@@ -1,0 +1,104 @@
+'use strict';
+const {test} = require('node:test'), assert = require('node:assert/strict');
+const {browser,fixture} = require('./device-tools-fixture.cjs');
+const trigger = '[data-wf-app-permissions]', dialog = '#wfAppPermissions';
+function instrument() {
+  window.calls = []; window.stopped = 0; window.requests = 0; window.locationRequests = 0;
+  Object.defineProperty(navigator,'permissions',{configurable:true,value:{query:async ({name})=>{
+    if (name !== 'microphone') throw new TypeError('unknown descriptor');
+    return {state:'denied'};
+  }}});
+  Object.defineProperty(navigator,'mediaDevices',{configurable:true,value:{getUserMedia:constraints=>{
+    window.calls.push(constraints);
+    return new Promise((resolve,reject)=>{
+      window.deliver = () => resolve({getTracks:()=>[{kind:constraints.video?'video':'audio',readyState:'live',stop(){window.stopped++;}}]});
+      window.refuse = (name) => reject(Object.assign(new Error(),{name}));
+    });
+  }}});
+  Object.defineProperty(window,'Notification',{configurable:true,value:{permission:'granted',requestPermission(){window.requests++;}}});
+  Object.defineProperty(navigator,'geolocation',{configurable:true,value:{getCurrentPosition:()=>window.locationRequests++,watchPosition:()=>window.locationRequests++}});
+  window.WFCloud = {getSnapshot:()=>({authenticated:true})};
+  window.WFAccountAccess = {can:()=>true};
+  window.WFPush = {getSnapshot:()=>({status:'ready',canEnable:true}),subscribe:()=>()=>{}};
+  window.WFLocationShare = {state:()=>({authenticated:true,available:true,recipientLabel:'Company management'}),open:()=>window.locationRequests++};
+  window.showPage = page=>{window.route=page;};
+}
+test('opening permissions, querying state and signing in never request camera, microphone, location or notifications',async t => {
+  const page = await fixture(await browser(t),{setup:instrument,ua:'iPhone'});
+  await page.locator(trigger).click();
+  const d = page.locator(dialog), alerts = d.locator('[data-permission="notifications"]'), location = d.locator('[data-permission="location"]');
+  await d.getByText('Blocked on device').waitFor();
+  assert.equal(await d.locator('[data-permission="camera"] .wf-permission-state').innerText(),'Permission status unavailable');
+  assert.match(await alerts.innerText(),/Home Screen.*Sign in/s);
+  assert.equal(await alerts.locator('button').isVisible(),false); assert.equal(await location.locator('button').isVisible(),false);
+  assert.doesNotMatch(await alerts.innerText(),/enabled on this device/);
+  assert.deepEqual(await page.evaluate(()=>[calls.length,requests,locationRequests]),[0,0,0]);
+  await page.keyboard.press('Escape'); assert.equal(await page.locator(trigger).evaluate(n=>n===document.activeElement),true);
+  await page.evaluate(()=>{document.documentElement.dataset.wfAccountState='ready';});
+  await page.locator(trigger).click();
+  await location.getByRole('button',{name:'Share my location with management'}).click();
+  assert.equal(await page.evaluate(()=>locationRequests),1);
+  await alerts.getByRole('button',{name:'Set up account notifications'}).click();
+  assert.equal(await page.evaluate(()=>window.route),'notifications'); assert.equal(await page.evaluate(()=>requests),0);
+});
+test('user-triggered individual media checks stop all acquired tracks even after closing; rejected requests can be retried',async t => {
+  const page = await fixture(await browser(t),{setup:instrument});
+  await page.locator(trigger).click();
+  const d = page.locator(dialog), camera = d.getByRole('button',{name:'Test camera'}), microphone = d.getByRole('button',{name:'Test microphone'});
+  await camera.click(); assert.equal(await camera.isDisabled(),true);
+  await page.keyboard.press('Escape'); await page.locator(trigger).click();
+  assert.equal(await camera.isDisabled(),true); await page.evaluate(()=>deliver());
+  await page.waitForFunction(()=>window.stopped===1);
+  assert.equal(await d.getByText(/Check passed/).count(),0,'late results must not update a new dialog');
+  await microphone.click(); await page.evaluate(()=>refuse('NotAllowedError'));
+  await d.getByText(/Check permissions for this site/).waitFor();
+  await microphone.click(); await page.evaluate(()=>deliver()); await d.getByText('Check passed. Capture has stopped.').waitFor();
+  assert.deepEqual(await page.evaluate(()=>calls),[{video:true,audio:false},{video:false,audio:true},{video:false,audio:true}]);
+  assert.equal(await page.evaluate(()=>window.stopped),2);
+  assert.equal(await page.evaluate(()=>window.requests+window.locationRequests),0);
+});
+test('localized permission actions stay inside the lock and fit narrow widths',async t => {
+  const page = await fixture(await browser(t),{setup:instrument}); await page.setViewportSize({width:320,height:518});
+  for (const [lang,title] of [['ar','أذونات التطبيق'],['en','App permissions'],['tr','Uygulama izinleri'],['fr','Autorisations de l’application'],['ru','Разрешения приложения']]) {
+    await page.evaluate(lang=>document.documentElement.lang=lang,lang);
+    await page.getByRole('button',{name:title}).click();
+    const d = page.locator(dialog); assert.equal(await d.getAttribute('dir'),lang==='ar'?'rtl':'ltr');
+    assert.equal(await d.locator('h2').innerText(),title);assert.equal(await d.locator('section').count(),5);
+    assert.equal(await d.evaluate(n=>n.scrollWidth <= n.clientWidth && !!n.closest('#wfAccountLock')),true);
+    await d.locator('.wf-device-close').click();
+  }
+});
+test('nested form dialogs keep text controls in their tab order and restore focus to their launcher',async t => {
+  const page = await fixture(await browser(t),{setup:instrument});
+  await page.locator(trigger).click();
+  await page.evaluate(()=>{
+    const launch = document.querySelector('#wfAppPermissions [data-permission="camera"] button');
+    const child = WFDeviceUI.dialog(launch,'nestedForm','en','Close',()=>{});
+    child.title.textContent = 'Address';
+    const input = document.createElement('input'); input.type='text';
+    const disabled = document.createElement('input'); disabled.disabled=true;
+    const hidden = document.createElement('textarea'); hidden.hidden=true;
+    child.panel.append(input,disabled,hidden); child.close.focus();
+  });
+  const child = page.locator('#nestedForm');
+  await page.keyboard.press('Shift+Tab');
+  assert.equal(await child.locator('input:not(:disabled)').evaluate(n=>n===document.activeElement),true);
+  await page.keyboard.press('Tab');
+  assert.equal(await child.locator('.wf-device-close').evaluate(n=>n===document.activeElement),true);
+  await page.keyboard.press('Escape');
+  assert.equal(await page.locator(dialog).isVisible(),true); assert.equal(await child.count(),0);
+  assert.equal(await page.locator(dialog+' [data-permission="camera"] button').evaluate(n=>n===document.activeElement),true);
+});
+test('an unanswered media prompt times out and late tracks never complete a newer test',async t => {
+  const page=await fixture(await browser(t),{setup:instrument});
+  await page.clock.install();await page.locator(trigger).click();
+  const d=page.locator(dialog),camera=d.getByRole('button',{name:'Test camera'});
+  await camera.click();await page.evaluate(()=>{window.first=window.deliver;});
+  await page.clock.fastForward(31000);
+  assert.equal(await camera.isDisabled(),false);assert(await d.getByText(/did not respond/).isVisible());
+  await camera.click();await page.evaluate(()=>window.first());
+  assert.equal(await page.evaluate(()=>window.stopped),1);
+  assert.equal(await camera.isDisabled(),true);assert.equal(await d.getByText(/Check passed/).count(),0);
+  await page.evaluate(()=>window.deliver());await d.getByText(/Check passed/).waitFor();
+  assert.equal(await camera.isDisabled(),false);assert.equal(await page.evaluate(()=>window.stopped),2);
+});

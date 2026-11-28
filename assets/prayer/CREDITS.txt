@@ -7,7 +7,39 @@ https://www.masmaa.org/en/audio/call-to-prayer-sai-route
 Original MP3 (WOW edition reduces rumble and steady noise and normalizes loudness):
 https://cdn.masmaa.org/audio/whatsapp-audio-2026-03-27-at-23121-pmmpeg-143840.mp3
 
-The separate full-length online recording is "AZAAN" in makkah by Seyfula Islam,
-Creative Commons Attribution 3.0, streamed from Wikimedia Commons.
+The separate Makkah recording is "AZAAN" in makkah by Seyfula Islam,
+Creative Commons Attribution 3.0. The original video is on Wikimedia Commons.
 https://commons.wikimedia.org/wiki/File:Adhan,_Great_Mosque_of_Mecca_-_Jan_21,_2013.webm
 https://creativecommons.org/licenses/by/3.0/
+
+Regional MP3 edition
+The four audio-only recordings listed below are served by the app itself on
+selection or playback. Their field ambience, performers and timings are
+preserved. The files were downmixed to mono, loudness-normalized and encoded
+as variable bitrate MP3 at 44.1 kHz. Audio was not synthesized.
+
+makkah-haram.mp3 · 3:17
+"AZAAN" in makkah, Seyfula Islam, 21 January 2013. CC BY 3.0.
+Audio extracted from the video described above.
+https://commons.wikimedia.org/wiki/File:Adhan,_Great_Mosque_of_Mecca_-_Jan_21,_2013.webm
+https://creativecommons.org/licenses/by/3.0/
+
+damascus-old-city.mp3 · 1:00
+Maghrib Call to Prayer from Old Damascus. Masmaa, credit to Fatema Omrani.
+Field recording at Sayyida Fatima al-Zahra Mosque, Al-Amin Street, Damascus,
+8 October 2026. The published recording is an excerpt. CC BY Masmaa 4.0.
+https://www.masmaa.org/en/audio/maghrib-call-to-prayer-from-old-damascus
+https://creativecommons.org/licenses/by/4.0/
+
+istanbul-mosques.mp3 · 4:53
+"istanbul-mosque-01.wav" by pravda23, 16 May 2022. CC0 1.0.
+Simultaneous calls from several Istanbul mosques, with street ambience.
+https://freesound.org/people/pravda23/sounds/634304/
+https://www.masmaa.org/en/audio/multiple-mosque-calls-to-prayer-istanbul
+https://creativecommons.org/publicdomain/zero/1.0/
+
+cairo-morning.mp3 · 1:03
+Morning Call to Prayer in Cairo, musesdelight, archived by Masmaa, 22 May 2013.
+Cairo, Egypt. The published recording is a morning excerpt. CC0 1.0.
+https://www.masmaa.org/en/audio/morning-call-to-prayer-in-cairo
+https://creativecommons.org/publicdomain/zero/1.0/

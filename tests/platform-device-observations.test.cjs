@@ -19,7 +19,7 @@ test('company client reports limited diagnostic metadata using its authenticated
   assert.match(source,/state\?\.authenticated/);
   assert.match(source,/client\.request\('device\.observe'/);
   assert.match(source,/String\(root\.navigator\.userAgent\|\|''\)\.slice\(0,512\)/);
-  assert.match(source,/observationAttempt<3600000/);
+  assert.match(source,/elapsed<3600000/);
   assert.match(source,/observationCopy/);
   assert.doesNotMatch(source,/fetch\(['"]https?:\/\/[^'"]*ipify/i);
 });

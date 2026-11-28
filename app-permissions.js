@@ -1,0 +1,183 @@
+(() => {
+  'use strict';
+  const ui = window.WFDeviceUI, languages = ['ar','en','tr','fr','ru'];
+  const copy = {
+    title:['أذونات التطبيق','App permissions','Uygulama izinleri','Autorisations de l’application','Разрешения приложения'],
+    close:['إغلاق','Close','Kapat','Fermer','Закрыть'],
+    intro:['اختر الميزة التي تريد استخدامها. يُغلق اختبار الكاميرا أو الميكروفون فورًا دون تسجيل أو إرسال.','Choose a feature to use. Camera and microphone checks stop immediately without recording or sending anything.','Kullanmak istediğiniz özelliği seçin. Kamera ve mikrofon testleri kayıt veya aktarım yapmadan hemen sona erer.','Choisissez une fonctionnalité. Les tests de la caméra et du micro s’arrêtent aussitôt, sans enregistrement ni envoi.','Выберите нужную функцию. Проверка камеры или микрофона сразу завершается, ничего не записывая и не отправляя.'],
+    camera:['الكاميرا','Camera','Kamera','Caméra','Камера'], microphone:['الميكروفون','Microphone','Mikrofon','Microphone','Микрофон'],
+    notifications:['الإشعارات','Notifications','Bildirimler','Notifications','Уведомления'], files:['الصور والملفات','Photos and files','Fotoğraflar ve dosyalar','Photos et fichiers','Фото и файлы'],
+    location:['مشاركة الموقع','Location sharing','Konum paylaşımı','Partage de position','Передача местоположения'],
+    cameraUse:['لمسح رمز QR ومكالمات الفيديو.','For scanning QR codes and video calls.','QR kod tarama ve görüntülü aramalar için.','Pour scanner les QR codes et passer des appels vidéo.','Для сканирования QR-кодов и видеозвонков.'],
+    microphoneUse:['للمكالمات والرسائل الصوتية.','For calls and voice messages.','Aramalar ve sesli mesajlar için.','Pour les appels et les messages vocaux.','Для звонков и голосовых сообщений.'],
+    filesUse:['تختار الصور أو الملفات عند إرفاقها. لا تحتاج إلى إذن دائم.','Choose photos or files when attaching them. No ongoing permission is needed.','Fotoğrafları veya dosyaları eklerken seçersiniz. Kalıcı izin gerekmez.','Choisissez les photos ou fichiers au moment de les joindre. Aucune autorisation permanente n’est nécessaire.','Вы выбираете фото или файлы при добавлении вложения. Постоянное разрешение не требуется.'],
+    granted:['مسموح على الجهاز','Allowed on device','Cihazda izin verildi','Autorisé sur l’appareil','Разрешено на устройстве'],
+    denied:['محظور على الجهاز','Blocked on device','Cihazda engellendi','Bloqué sur l’appareil','Заблокировано на устройстве'],
+    prompt:['سيطلب الجهاز الإذن عند الحاجة','Device will ask when needed','Gerektiğinde cihaz izin ister','L’appareil demandera l’autorisation','Устройство запросит разрешение'],
+    unknown:['حالة الإذن غير متاحة','Permission status unavailable','İzin durumu bilinmiyor','État de l’autorisation indisponible','Статус разрешения неизвестен'],
+    unsupported:['غير متاح في هذه البيئة','Unavailable here','Burada kullanılamıyor','Indisponible ici','Здесь недоступно'],
+    checkCamera:['اختبار الكاميرا','Test camera','Kamerayı dene','Tester la caméra','Проверить камеру'],
+    checkMic:['اختبار الميكروفون','Test microphone','Mikrofonu dene','Tester le micro','Проверить микрофон'],
+    timeout:['انتهت مهلة انتظار الإذن. أعد الاختبار عندما تكون جاهزًا.','The device did not respond. Start another check when ready.','Cihaz yanıt vermedi. Hazır olduğunuzda yeniden deneyin.','L’appareil n’a pas répondu. Relancez le test quand vous le souhaitez.','Устройство не ответило. При необходимости повторите проверку.'],
+    waiting:['بانتظار استجابة الجهاز…','Waiting for the device…','Cihaz yanıtı bekleniyor…','En attente de l’appareil…','Ожидаем ответа устройства…'],
+    tested:['نجح الاختبار وانتهى الالتقاط.','Check passed. Capture has stopped.','Test başarılı. Yakalama durduruldu.','Test réussi. La capture est arrêtée.','Проверка пройдена. Захват завершён.'],
+    settings:['راجع أذونات هذا الموقع وإعدادات الخصوصية في جهازك، ثم أعد الاختبار.','Check permissions for this site and your device’s privacy settings, then test again.','Bu sitenin izinlerini ve cihazın gizlilik ayarlarını kontrol edip yeniden deneyin.','Vérifiez les autorisations du site et les réglages de confidentialité de l’appareil, puis réessayez.','Проверьте разрешения сайта и настройки конфиденциальности устройства, затем повторите проверку.'],
+    missing:['لم يعثر الجهاز على المُدخل المطلوب. تحقّق من توصيله.','Your device could not find this input. Check that it is connected.','Cihaz bu girişi bulamadı. Bağlantısını kontrol edin.','Cette entrée est introuvable. Vérifiez son branchement.','Устройство ввода не найдено. Проверьте подключение.'],
+    busy:['تعذّر استخدام هذا المُدخل. أغلق التطبيق الذي يستخدمه ثم أعد الاختبار.','This input could not be opened. Close any app using it and test again.','Bu giriş açılamadı. Kullanan uygulamayı kapatıp tekrar deneyin.','Impossible d’ouvrir cette entrée. Fermez l’application qui l’utilise puis réessayez.','Не удалось открыть устройство ввода. Закройте использующее его приложение и повторите проверку.'],
+    account:['سجّل الدخول بحساب مؤهل لتفعيل إشعاراته على هذا الجهاز.','Sign in with an eligible account to enable its notifications on this device.','Bu cihazda hesap bildirimlerini açmak için yetkili bir hesapla giriş yapın.','Connectez-vous avec un compte autorisé pour activer ses notifications sur cet appareil.','Войдите в учётную запись с правом на уведомления, чтобы включить их на этом устройстве.'],
+    iosPush:['للإشعارات على iPhone أو iPad، أضف التطبيق إلى الشاشة الرئيسية وافتحه من أيقونته. يتطلب ذلك إصدار 16.4 أو أحدث.','For notifications on iPhone or iPad, add the app to the Home Screen and open its icon. Requires iOS or iPadOS 16.4 or later.','iPhone veya iPad bildirimleri için uygulamayı Ana Ekrana ekleyip simgesinden açın. Sürüm 16.4 veya sonrası gerekir.','Sur iPhone ou iPad, ajoutez l’app à l’écran d’accueil et ouvrez son icône pour activer les notifications. Version 16.4 ou ultérieure requise.','Для уведомлений на iPhone или iPad добавьте приложение на экран «Домой» и откройте его со значка. Требуется версия 16.4 или новее.'],
+    openAlerts:['إعداد إشعارات الحساب','Set up account notifications','Hesap bildirimlerini ayarla','Configurer les notifications du compte','Настроить уведомления аккаунта'],
+    accountAlerts:['تحقّق من تسجيل هذا الجهاز في إعدادات إشعارات حسابك.','Check this device’s registration in your account notification settings.','Bu cihazın kaydını hesap bildirim ayarlarında kontrol edin.','Vérifiez l’enregistrement de cet appareil dans les réglages de notification du compte.','Проверьте регистрацию устройства в настройках уведомлений аккаунта.'],
+    subscribed:['إشعارات هذا الحساب مفعّلة على الجهاز.','Notifications for this account are enabled on this device.','Bu hesap için bildirimler cihazda etkin.','Les notifications de ce compte sont activées sur cet appareil.','Уведомления этой учётной записи включены на устройстве.'],
+    locUse:['تشارك موقعك الحالي مرة واحدة بعد مراجعة التفاصيل وتأكيد الإرسال.','Share your current location once after reviewing the details and confirming.','Ayrıntıları inceleyip onayladıktan sonra güncel konumunuzu bir kez paylaşın.','Partagez votre position actuelle une seule fois, après vérification et confirmation.','Передайте текущее местоположение один раз после проверки данных и подтверждения.'],
+    locAccount:['سجّل الدخول بحساب شركتك لمشاركة موقعك مع الإدارة.','Sign in to your company account to share your location with management.','Yönetimle konum paylaşmak için şirket hesabınıza giriş yapın.','Connectez-vous au compte de votre entreprise pour partager votre position avec la direction.','Войдите в аккаунт компании, чтобы поделиться местоположением с руководством.'],
+    shareLocation:['مشاركة موقعي مع الإدارة','Share my location with management','Konumumu yönetimle paylaş','Partager ma position avec la direction','Передать моё местоположение руководству']
+  };
+  const mounted = new WeakMap(), pending = new Map();
+  let active = null;
+  function word(key,lang) { return copy[key][languages.indexOf(lang)]; }
+  function mount(button, options = {}) {
+    if (!button || mounted.has(button)) return;
+    button.type = 'button'; button.dataset.wfAppPermissions = '';
+    button.classList.add('wf-permissions-trigger'); button.setAttribute('aria-controls','wfAppPermissions'); button.setAttribute('aria-haspopup','dialog');
+    const label = ui.element('span','',word('title',ui.language(options.language?.())));
+    mounted.set(button,{label,language:options.language}); button.replaceChildren(ui.icon('settings'),label);
+    button.addEventListener('click',() => open(button));
+  }
+  function refreshButtons() {
+    for (const button of document.querySelectorAll('[data-wf-app-permissions]')) {
+      const data = mounted.get(button);
+      if (data) data.label.textContent = word('title',ui.language(data.language?.())); else mount(button);
+    }
+  }
+  function row(view, name, symbol, label, description) {
+    const section = ui.element('section','wf-permission-row'); section.dataset.permission = name;
+    const glyph = ui.element('span','wf-permission-icon'); glyph.append(ui.icon(symbol));
+    const heading = ui.element('h3','',view.t(label)), state = ui.element('p','wf-permission-state');
+    const detail = ui.element('p','wf-permission-description',description ? view.t(description) : '');
+    const action = ui.element('button','wf-permission-action'); action.type = 'button'; action.hidden = true;
+    const feedback = ui.element('p','wf-permission-feedback'); feedback.setAttribute('role','status');
+    const body = ui.element('div','wf-permission-body'); body.append(heading,state,detail,action,feedback);
+    section.append(glyph,body); view.list.append(section);
+    return {section,state,detail,action,feedback};
+  }
+  function locked() { return ['locked','checking'].includes(document.documentElement.dataset.wfAccountState); }
+  function signedIn() { return !locked() && window.WFCloud?.getSnapshot?.()?.authenticated === true; }
+  function mediaAvailable() { return window.isSecureContext && typeof navigator.mediaDevices?.getUserMedia === 'function'; }
+  function setState(view,key,state) {
+    const item = view.rows[key];
+    item.state.textContent = view.t(state);
+    item.state.dataset.state = state;
+  }
+  function paint(view) {
+    if (active !== view) return;
+    const {t,rows,states} = view;
+    for (const kind of ['camera','microphone']) {
+      const item = rows[kind];
+      setState(view,kind,mediaAvailable() ? states[kind] || 'unknown' : 'unsupported');
+      item.action.hidden = !mediaAvailable(); item.action.disabled = pending.has(kind);
+      item.feedback.textContent = pending.has(kind) ? t('waiting') : view.feedback[kind] ? t(view.feedback[kind]) : states[kind] === 'denied' ? t('settings') : '';
+    }
+    const apple = ['iphone','ipad'].includes(ui.device(navigator));
+    const home = navigator.standalone === true || window.matchMedia?.('(display-mode: standalone)').matches;
+    const permission = window.Notification?.permission;
+    setState(view,'notifications',({granted:'granted',denied:'denied',default:'prompt'})[permission] || 'unsupported');
+    const account = signedIn(), push = account ? window.WFPush?.getSnapshot?.() : null;
+    const eligible = account && push && push.status !== 'account' && window.WFAccountAccess?.can?.('@route:notifications') === true;
+    const notification = rows.notifications;
+    const explanation = [];
+    if (apple && !home) explanation.push(t('iosPush'));
+    if (!eligible) explanation.push(t('account'));
+    else if (permission === 'denied') explanation.push(t('settings'));
+    else explanation.push(t(push.status === 'enabled' && push.bound ? 'subscribed' : 'accountAlerts'));
+    notification.detail.textContent = explanation.join(' ');
+    notification.action.hidden = !(eligible && typeof window.showPage === 'function');
+    const location = rows.location;
+    const state = window.WFLocationShare?.state?.();
+    const canShare = !locked() && state?.authenticated === true && state.available === true && !!navigator.geolocation;
+    setState(view,'location',navigator.geolocation && window.isSecureContext ? states.location || 'unknown' : 'unsupported');
+    location.detail.textContent = canShare ? [t('locUse'),state.recipientLabel].filter(Boolean).join(' ') : t(!locked() && state?.authenticated ? 'unsupported' : 'locAccount');
+    location.action.hidden = !canShare;
+  }
+  async function watchPermission(view,key,name) {
+    try {
+      const permission = await navigator.permissions?.query({name});
+      if (!permission || active !== view) return;
+      function update() { if (active === view) { view.states[key] = ['granted','denied','prompt'].includes(permission.state) ? permission.state : 'unknown'; paint(view); } }
+      permission.addEventListener?.('change',update);
+      view.cleanups.push(() => permission.removeEventListener?.('change',update));
+      update();
+    } catch { /* Some engines expose Permissions without supporting this descriptor. */ }
+  }
+  async function testMedia(view,kind) {
+    if (active !== view || !mediaAvailable() || pending.has(kind)) return;
+    const attempt = Symbol(kind);
+    pending.set(kind,attempt); paint(view);
+    function finish(result) {
+      if (pending.get(kind) !== attempt) return;
+      pending.delete(kind);
+      if (active === view) view.feedback[kind] = result;
+      if (active) paint(active);
+    }
+    const deadline = setTimeout(() => finish('timeout'),30000);
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({video:kind === 'camera',audio:kind === 'microphone'});
+      const tracks = stream.getTracks();
+      let usable = false;
+      try { usable = tracks.some(track => track.kind === (kind === 'camera' ? 'video' : 'audio') && track.readyState !== 'ended'); }
+      finally { for (const track of tracks) { try { track.stop(); } catch {} } }
+      finish(usable ? 'tested' : 'missing');
+    } catch (error) {
+      finish(({NotAllowedError:'settings',SecurityError:'settings',NotFoundError:'missing',DevicesNotFoundError:'missing'})[error?.name] || 'busy');
+    } finally {
+      clearTimeout(deadline);
+    }
+  }
+  function open(trigger) {
+    if (active) return;
+    const lang = ui.language(mounted.get(trigger)?.language?.()), t = key => word(key,lang);
+    const view = {t,states:{},rows:{},feedback:{},cleanups:[]};
+    active = view;
+    const dialog = ui.dialog(trigger,'wfAppPermissions',lang,t('close'),() => {
+      active = null;
+      for (const cleanup of view.cleanups) cleanup();
+    });
+    view.dialog = dialog; dialog.title.textContent = t('title');
+    const intro = ui.element('p','wf-device-description',t('intro'));
+    view.list = ui.element('div','wf-permission-list');
+    dialog.panel.append(intro,view.list);
+    for (const kind of ['camera','microphone']) {
+      const item = row(view,kind,kind,kind,kind+'Use'); view.rows[kind] = item;
+      item.action.textContent = t(kind === 'camera' ? 'checkCamera' : 'checkMic');
+      item.action.addEventListener('click',() => testMedia(view,kind));
+    }
+    const alerts = row(view,'notifications','bell','notifications'); view.rows.notifications = alerts;
+    alerts.action.textContent = t('openAlerts');
+    alerts.action.addEventListener('click',() => {
+      if (!signedIn() || !window.WFAccountAccess?.can?.('@route:notifications') || window.WFPush?.getSnapshot?.()?.status === 'account') return paint(view);
+      dialog.dismiss(); window.showPage?.('notifications');
+    });
+    const location = row(view,'location','location','location'); view.rows.location = location;
+    location.action.textContent = t('shareLocation');
+    location.action.addEventListener('click',() => {
+      const state = window.WFLocationShare?.state?.();
+      if (locked() || !state?.authenticated || !state.available) return paint(view);
+      window.WFLocationShare?.open?.(location.action);
+    });
+    const files = row(view,'files','files','files','filesUse'); files.state.hidden = true;
+    const refresh = () => paint(view);
+    window.addEventListener('focus',refresh); view.cleanups.push(() => window.removeEventListener('focus',refresh));
+    const observer = new MutationObserver(() => {
+      if (trigger && !trigger.getClientRects().length) dialog.dismiss(); else refresh();
+    });
+    observer.observe(document.documentElement,{attributes:true,attributeFilter:['data-wf-account-state']});
+    view.cleanups.push(() => observer.disconnect());
+    const unsubscribe = window.WFPush?.subscribe?.(refresh);
+    if (typeof unsubscribe === 'function') view.cleanups.push(unsubscribe);
+    paint(view);
+    for (const [key,name] of [['camera','camera'],['microphone','microphone'],['location','geolocation']]) void watchPermission(view,key,name);
+  }
+  window.WFAppPermissions = Object.freeze({mount,open});
+  new MutationObserver(refreshButtons).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+  refreshButtons();
+})();

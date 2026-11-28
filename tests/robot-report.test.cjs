@@ -78,7 +78,7 @@ function reportUIFixture(){
  document={documentElement:html,body,activeElement:behind,createElement:tag=>new Element(tag),getElementById:id=>nodes.find(node=>node.id===id)||null,querySelector:selector=>{if(selector==='.page.active'){routeReads++;return activePage;}return selector==='#mainContent'?main:selector==='#page-dashboard'?dashboard:selector==='.wf-greeting-flip'?card:selector==='.wf-greeting-faces'?faces:null;},
   querySelectorAll:()=>nodes.filter(node=>node.tagName==='BUTTON'||node.tabIndex>=0),addEventListener:(name,listener)=>documentEvents.set(name,listener),removeEventListener:name=>documentEvents.delete(name)};
  class CustomEvent{constructor(type,{detail}={}){this.type=type;this.detail=detail;}}
- const window={addEventListener(name,listener){const group=events.get(name)||[];group.push(listener);events.set(name,group);},dispatchEvent(event){if(event.type==='wf-robot-report-control')calls.push(event.detail.action);for(const listener of events.get(event.type)||[])listener(event);},
+ const window={WFMarkVoice:{accountScope:()=>window.scope||'report-user'},addEventListener(name,listener){const group=events.get(name)||[];group.push(listener);events.set(name,group);},dispatchEvent(event){if(event.type==='wf-robot-report-control')calls.push(event.detail.action);for(const listener of events.get(event.type)||[])listener(event);},
   showPage(name){activePage.classList.remove('active');activePage=name==='dashboard'?dashboard:settings;activePage.classList.add('active');},
   WFProgramSpeech:{pause(){calls.push('pause');},resume(){calls.push('resume');},stop(){calls.push('stop');}},visualViewport:{width:390,height:844,offsetLeft:0,offsetTop:0,addEventListener(){}}};
  const schedule=callback=>{const id=++timerId;timers.set(id,callback);return id;};
@@ -87,7 +87,10 @@ function reportUIFixture(){
   MutationObserver:class{constructor(callback){this.callback=callback;observers.push(this);}observe(target,options){this.target=target;this.options=options;}}});
  const get=className=>nodes.find(node=>node.classList.contains(className));
  return {window,document,nodes,calls,behind,main,dashboard,card,faces,get,observers,materialValues,get styleReads(){return styleReads;},get routeReads(){return routeReads;},
-  emit(type,detail){window.dispatchEvent(new CustomEvent(type,{detail}));},
+  emit(type,detail){
+    if(type==='wf-robot-report-open')detail={scope:window.WFMarkVoice.accountScope({report:true}),...detail};
+    window.dispatchEvent(new CustomEvent(type,{detail}));
+  },
   click(className){get(className).events.click({isTrusted:true});},
   key(key,shiftKey=false){let prevented=false;documentEvents.get('keydown')?.({key,shiftKey,preventDefault(){prevented=true;}});return prevented;},
   flush(){for(const[id,callback]of [...timers]){timers.delete(id);callback();}}};
@@ -319,4 +322,41 @@ test('download failures stay localized and never display raw runtime or server d
  assert(!unknown.hint.includes('private value'));
  assert.match(unknown.hint,/حاول مجددًا/);
  assert.match(voiceSetupFor(reportVoiceState({state:'unsupported'}),'ar').hint,/التقرير المكتوب/);
+});
+
+test('identity changes immediately clear visible and minimized private report text and reject stale reopen',()=>{
+ for(const minimized of [false,true]){
+  const f=reportUIFixture();f.emit('wf-robot-report-open',{snapshot:exampleReport(),locale:'en',scope:'report-user'});
+  if(minimized)f.window.WFRobotReport.minimize();
+  f.window.scope='next-user';assert.equal(f.window.WFRobotReport.show(),false);
+  assert.equal(f.window.WFRobotReport.hasReport(),false);assert.equal(f.window.WFRobotReport.isMinimized(),false);
+  f.emit('wf-robot-report-open',{snapshot:exampleReport(),locale:'en',scope:'report-user'});
+  assert.equal(f.window.WFRobotReport.hasReport(),false);assert.equal(f.window.WFRobotReport.isOpen(),false);
+ }
+});
+
+test('the daily summary uses exact original segments; all amounts and qualifications remain in full report order',()=>{
+ const f=reportUIFixture(),parts=['Test date.','Sales 1,234.56 USD.','Collections 44.25 USD.','Refunds 0.90 USD.','Receivables 12.01 USD.',
+   'Credits 2.10 USD.','Unpaid 2. Overdue 1.','Pending 1.','Clients 7.','Cash 12.12 TRY, 8.90 USD.','Amounts use recorded currency.','One deposit lacks a date.'];
+ let start=0;const narrationSegments=parts.map(text=>{const segment={text,start,end:start+text.length};start=segment.end+1;return segment;});
+ const ids=[1,2,3,6,10,11],snapshot={date:'2026-11-28',complete:true,reportComplete:true,warnings:[{code:'missing-date'}],narration:parts.join(' '),narrationSegments,summarySegmentIndexes:ids};
+ f.emit('wf-robot-report-open',{snapshot,locale:'en'});
+ const full=f.get('wf-report-full'),brief=f.nodes.find(node=>node.classList.contains('wf-report-group')&&node.children[0]?.textContent==='Daily summary');
+ assert.ok(!full.open);assert.deepEqual(brief.children.slice(1).map(x=>x.textContent),ids.map(i=>parts[i]));
+ assert.equal(full.children[0].textContent,'Full report');assert.deepEqual(f.nodes.filter(n=>n.classList.contains('wf-report-sentence')).map(n=>n.textContent),parts);
+ assert.equal(f.get('wf-report-empty').textContent,'Some records need review.');
+ f.emit('wf-robot-report-boundary',{charIndex:narrationSegments[4].start,charLength:1});assert.equal(full.open,true);
+});
+
+test('the report receiver rejects untagged private results even while a different active account has report access',()=>{
+ const f=reportUIFixture(),snapshot=exampleReport(),type='wf-robot-report-open';
+ f.emit(type,{snapshot,locale:'en'});assert.equal(f.window.WFRobotReport.isOpen(),true);
+ f.window.scope='next-user';
+ for(const detail of [{snapshot,locale:'en'},{scope:'',snapshot,locale:'en'},{scope:null,snapshot,locale:'en'}]){
+   f.window.dispatchEvent({type,detail});
+   assert.equal(f.window.WFRobotReport.hasReport(),false);
+   assert.equal(f.window.WFRobotReport.show(),false);
+   assert.equal(f.get('wf-robot-report-sheet').hidden,true);
+ }
+ f.emit(type,{snapshot,locale:'en',scope:'next-user'});assert.equal(f.window.WFRobotReport.isOpen(),true);
 });

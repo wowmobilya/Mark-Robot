@@ -167,36 +167,115 @@
 
   // Advisory, authenticated session diagnostics. Never used as a device identity or authorization proof.
   const observationCopy={
-    ar:'قد تظهر لإدارة WOW معلومات تقريبية عن نوع جهازك ونظامه ومتصفحه. عنوان IP لدى مزوّد الخدمة قد يخص خادم الوساطة، وليس موقع هاتفك.',
-    en:'WOW administration can see approximate device, system and browser details. The provider IP may belong to a relay server, not your phone.',
-    tr:'WOW yönetimi yaklaşık cihaz, sistem ve tarayıcı bilgilerini görebilir. Sağlayıcı IP adresi telefonunuza değil aracı sunucuya ait olabilir.',
-    fr:'L’administration WOW peut voir le type d’appareil, le système et le navigateur estimés. L’IP du fournisseur peut être celle du serveur relais.',
-    ru:'Администрации WOW доступны приблизительные сведения об устройстве, системе и браузере. IP провайдера может принадлежать промежуточному серверу.'
+    ar:'بعد تسجيل الدخول، يمكن لإدارة المنصّة الاطلاع على نوع الجهاز وطرازه عند توفّره، والنظام والمتصفح وإصداريهما، وأبعاد الشاشة والنافذة ونسبة كثافة البكسل. قد يكون عنوان IP المسجّل لدى المزوّد لخادم الوساطة.',
+    en:'After sign-in, platform administrators can see the device type and reported model, OS and browser versions, screen and window dimensions, and pixel ratio. The provider IP may belong to a relay.',
+    tr:'Oturum açıldıktan sonra platform yöneticileri cihaz türünü, bildirilen modeli, sistem ve tarayıcı sürümlerini, ekran ve pencere boyutlarını ve piksel oranını görebilir. Sağlayıcı IP adresi aracı sunucuya ait olabilir.',
+    fr:'Après la connexion, les administrateurs de la plateforme peuvent voir le type et le modèle déclaré, les versions du système et du navigateur, les dimensions de l’écran et de la fenêtre et le rapport de pixels. L’IP du fournisseur peut être celle d’un relais.',
+    ru:'После входа администраторам платформы доступны тип и указанная модель устройства, версии ОС и браузера, размеры экрана и окна и плотность пикселей. IP провайдера может принадлежать промежуточному серверу.'
   };
-  let observationKey='',observationAttempt=0;
-  function observeAuthenticatedDevice(state){
-    if(!state?.authenticated||!state.userId||!state.workspaceId||!Number.isSafeInteger(state.authGeneration)||
-      root.navigator?.onLine===false||!root.navigator)return;
-    const key=[state.workspaceId,state.userId,state.authGeneration].join(':');
-    if(key===observationKey&&Date.now()-observationAttempt<3600000)return;
-    const userAgent=String(root.navigator.userAgent||'').slice(0,512);
-    const tablet=/iPad|Tablet|Android(?!.*Mobile)/i.test(userAgent)||
-      root.navigator.platform==='MacIntel'&&root.navigator.maxTouchPoints>1;
-    const phone=!tablet&&(root.navigator.userAgentData?.mobile===true||/iPhone|iPod|Android.*Mobile|Mobile/i.test(userAgent));
-    const formFactor=tablet?'tablet':phone?'phone':userAgent?'desktop':'unknown';
-    const platformName=String(root.navigator.userAgentData?.platform||
-      (/Android/i.test(userAgent)?'Android':/iPad|iPhone|iPod/i.test(userAgent)?'iOS':
-      /Windows/i.test(userAgent)?'Windows':/Macintosh|Mac OS X/i.test(userAgent)?'macOS':
-      /Linux/i.test(userAgent)?'Linux':'Unknown')).slice(0,80);
-    const browserMatch=userAgent.match(/(?:Edg|OPR|FxiOS|Firefox|CriOS|Chrome|Safari)\//i);
-    const browserNames={edg:'Edge',opr:'Opera',fxios:'Firefox',firefox:'Firefox',crios:'Chrome',chrome:'Chrome',safari:'Safari'};
-    const browserName=browserNames[browserMatch?.[0]?.slice(0,-1)?.toLowerCase()]||'Unknown';
-    const dimension=value=>Number.isInteger(value)&&value>=0&&value<=10000?value:null;
-    observationKey=key;observationAttempt=Date.now();
-    // An observation is best-effort: no sign-in, navigation, or sync action waits for it.
-    Promise.resolve().then(()=>client.request('device.observe',{formFactor,platformName,browserName,
-      userAgent,screenWidth:dimension(root.screen?.width),screenHeight:dimension(root.screen?.height)})).catch(()=>{});
+  let observationKey='',observationAttempt=0,lastGeometry='',resizeTimer,retryTimer,retries=0,observationGeneration=0;
+  function sessionKey(state){
+    const lock=doc.documentElement.dataset.wfAccountState;
+    if(lock&&lock!=='ready')return '';
+    return state?.authenticated&&state.userId&&state.workspaceId&&Number.isSafeInteger(state.authGeneration)
+      ?[state.workspaceId,state.userId,state.authGeneration].join(':'):'';
   }
+  function geometry(){
+    const dimension=value=>Number.isInteger(value)&&value>0&&value<=10000?value:null;
+    const ratio=root.devicePixelRatio;
+    return {screenWidth:dimension(root.screen?.width),screenHeight:dimension(root.screen?.height),
+      viewportWidth:dimension(root.innerWidth),viewportHeight:dimension(root.innerHeight),
+      pixelRatio:Number.isFinite(ratio)&&ratio>=0.01&&ratio<=16?Math.round(ratio*100)/100:null};
+  }
+  const reportedVersion=value=>typeof value==='string'&&/^\d+(?:\.\d+){0,5}$/.test(value)&&value.length<=32?value:null;
+  async function readDevice(){
+    const nav=root.navigator,userAgent=String(root.navigator.userAgent||'').slice(0,512),data=nav.userAgentData;
+    const ipad=/iPad/i.test(userAgent)||nav.platform==='MacIntel'&&nav.maxTouchPoints>1;
+    const tablet=ipad||/Tablet|Android(?!.*Mobile)/i.test(userAgent);
+    const phone=!tablet&&(data?.mobile===true||/iPhone|iPod|Mobile/i.test(userAgent));
+    const formFactor=tablet?'tablet':phone?'phone':userAgent?'desktop':'unknown';
+    const platformName=ipad?'iPadOS':/iPhone|iPod/i.test(userAgent)?'iOS':data?.platform||
+      (/Android/i.test(userAgent)?'Android':/Windows/i.test(userAgent)?'Windows':/CrOS/i.test(userAgent)?'Chrome OS':
+        /Macintosh|Mac OS X/i.test(userAgent)?'macOS':/Linux/i.test(userAgent)?'Linux':'Unknown');
+    let hints={},timer;
+    if(typeof data?.getHighEntropyValues==='function'){
+      const fields=['platformVersion','fullVersionList'];
+      if(platformName==='Android')fields.push('model');
+      try{
+        hints=await Promise.race([data.getHighEntropyValues(fields),
+          new Promise(resolve=>{timer=setTimeout(()=>resolve({}),1200);})])||{};
+      }catch{/* Browsers can omit or deny client hints. */}finally{clearTimeout(timer);}
+    }
+    const types=[
+      ['Edge','Microsoft Edge',/\b(?:Edg|EdgA|EdgiOS)\/([\d.]+)/i],
+      ['Opera','Opera',/\b(?:OPR|OPiOS)\/([\d.]+)/i],
+      ['Samsung Internet','Samsung Internet',/\bSamsungBrowser\/([\d.]+)/i],
+      ['Firefox','Firefox',/\b(?:Firefox|FxiOS)\/([\d.]+)/i],
+      ['Chrome','Google Chrome',/\b(?:Chrome|CriOS)\/([\d.]+)/i],
+      ['Chromium','Chromium',/\bChromium\/([\d.]+)/i],
+      ['Safari','Safari',/\bVersion\/([\d.]+).*\bSafari\//i]
+    ];
+    const brands=Array.isArray(hints.fullVersionList)?hints.fullVersionList:Array.isArray(data?.brands)?data.brands:[];
+    // Chromium is also listed by branded browsers. Prefer a named brand or a specific product token.
+    const namedBrand=([,brand])=>brands.some(item=>item.brand===brand);
+    const uaMatches=([,,pattern])=>pattern.test(userAgent);
+    const match=types.slice(0,4).find(type=>namedBrand(type)||uaMatches(type))||
+      types.find(namedBrand)||types.find(uaMatches);
+    const browserName=match?.[0]||'Unknown';
+    const versionHint=match&&reportedVersion(brands.find(item=>item.brand===match[1])?.version);
+    const uaVersion=match&&reportedVersion(userAgent.match(match[2])?.[1]);
+    const browserVersion=versionHint||uaVersion?.replace(/\.0\.0\.0$/,'')||null;
+    let platformVersion=reportedVersion(hints.platformVersion);
+    if(platformName==='Windows'&&platformVersion){
+      const major=Number(platformVersion.split('.')[0]);
+      platformVersion=major>=13?'11+':major>=1&&major<=10?'10':null;
+    }else if(!platformVersion&&['iPadOS','iOS'].includes(platformName)){
+      // Desktop-mode iPad can send a macOS UA. Only use an explicit iOS token.
+      platformVersion=reportedVersion(userAgent.match(/\b(?:CPU (?:iPhone )?OS|iPhone OS) ([\d_]+)/i)?.[1]?.replace(/_/g,'.'));
+      // Safari 26 freezes the old OS token on current iPhone and iPad releases.
+      if(browserName==='Safari'&&parseInt(browserVersion,10)>=26)platformVersion=null;
+    }else if(!platformVersion&&platformName==='Android'&&!/Android 10; K\b/i.test(userAgent)){
+      platformVersion=reportedVersion(userAgent.match(/Android ([\d.]+)/i)?.[1]);
+    }
+    const model=typeof hints.model==='string'?hints.model.trim():'';
+    return {formFactor,platformName:String(platformName).slice(0,80),platformVersion,browserName,browserVersion,
+      model:/^[\p{L}\p{N} ._()+/-]{1,80}$/u.test(model)&&!['K','Unknown'].includes(model)?model:null,userAgent};
+  }
+  function observeAuthenticatedDevice(state,resized=false,retry=false){
+    const key=sessionKey(state);
+    if(key!==observationKey){
+      clearTimeout(resizeTimer);clearTimeout(retryTimer);retries=0;observationGeneration++;
+      observationKey='';lastGeometry='';
+    }
+    if(!key)return;
+    if(root.navigator?.onLine===false||!root.navigator||doc.hidden)return;
+    const view=geometry(),signature=JSON.stringify(view),elapsed=Date.now()-observationAttempt;
+    if(key===observationKey&&elapsed<3600000&&!retry){
+      if(!resized||signature===lastGeometry)return;
+      if(elapsed<300000){
+        clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>observeAuthenticatedDevice(client.getSnapshot(),true),300000-elapsed);
+        return;
+      }
+    }
+    observationKey=key;observationAttempt=Date.now();lastGeometry=signature;
+    // Resolve optional hints outside the login path and discard them after an account change.
+    clearTimeout(retryTimer);
+    const generation=observationGeneration;
+    const authorized=()=>generation===observationGeneration&&key===sessionKey(client.getSnapshot());
+    const assertAuthorized=()=>{if(!authorized())throw Object.assign(Error('STALE_SESSION'),{local:true});};
+    readDevice().then(report=>{assertAuthorized();return client.request('device.observe',{...report,...view},{assertAuthorized});})
+      .then(()=>{if(authorized())retries=0;}).catch(()=>{
+        if(!authorized()||retries>=3)return;
+        const delay=[60000,300000,900000][retries++];
+        retryTimer=setTimeout(()=>{if(authorized())observeAuthenticatedDevice(client.getSnapshot(),false,true);},delay);
+      });
+  }
+  root.addEventListener?.('wf-account-access-change',()=>observeAuthenticatedDevice(client.getSnapshot()));
+  root.addEventListener?.('resize',()=>{
+    if(!observationKey)return;
+    clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>observeAuthenticatedDevice(client.getSnapshot(),true),900);
+  });
+  doc.addEventListener('visibilitychange',()=>{if(!doc.hidden)observeAuthenticatedDevice(client.getSnapshot(),true);});
   function updateStatus(){
     if(!metrics)return;bindEngine();const state=client.getSnapshot();syncState=engineRef?.getSnapshot?.()||syncState;
     observeAuthenticatedDevice(state);

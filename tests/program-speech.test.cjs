@@ -141,3 +141,20 @@ test('loading with a real header retains normalization without mounting the remo
   assert.equal(window.WFProgramSpeech, backend);
   assert.equal(window.WFProgramSpeechReader.normalizeText('0.00', 'en'), 'zero');
 });
+
+test('spoken Arabic zero supports one or two decimal digits, true minor units and explicit dollar context',()=>{
+  const speech=require('../arabic-report-speech');
+  const sy={dialect:'sy'};
+  assert.equal(plain(normalize('0.0؛ -0.00؛ ٠٫٠؛ −۰,۰۰؛ 0.05؛ ٠٫٠٥؛ SKU-0.0؛ v0.00.1','ar',speech,sy)),
+    'صفر؛ صفر؛ صفر؛ صفر؛ صفر فاصلة صفر خمسة؛ صفر فاصلة صفر خمسة؛ SKU-0.0؛ v0.00.1');
+  for(const [text,value,code] of [['$0.0',0,'USD'],['٠٫٠٠ USD',0,'USD'],['€0,00',0,'EUR'],
+    ['0.0 EUR',0,'EUR'],['₺٠٫٠٥',.05,'TRY'],['0,50 TRY',.5,'TRY'],['EUR 0,05',.05,'EUR'],['٠٫٥٠ €',.5,'EUR'],
+    ['CAD 0.00',0,'CAD'],['AUD 0.05',.05,'AUD']]){
+    assert.equal(normalize(text,'ar',speech,sy),speech.moneyWords(value,code,sy),text);
+  }
+  assert.equal(plain(normalize('المجموع 0.50؛ الإصدار 0.0؛ https://example.test/?v=0.00','ar',speech,sy)),
+    'المجموع صفر فاصلة خمسة صفر؛ الإصدار 0.0؛ https://example.test/?v=0.00');
+  assert.equal(normalize('$0.00','ar',speech,{...sy,currency:'CAD'}),speech.moneyWords(0,'CAD',sy));
+  assert.equal(normalize('$0.00','ar',speech,{...sy,currency:'EUR'}),'$0.00');
+  assert.equal(normalize('CAS-AUD 1.00; CAD $0.00','ar',speech,sy),'CAS-AUD 1.00; CAD $0.00');
+});

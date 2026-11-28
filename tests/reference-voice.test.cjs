@@ -156,7 +156,7 @@ async function browserFixture(t,{stubPlayer=false,onEvent}={}) {
   const context=vm.createContext({window,document:{baseURI:appBase},location:{origin:new URL(appBase).origin},
     navigator:{gpu:{requestAdapter:async()=>({limits:{maxBufferSize:268435456,maxStorageBufferBindingSize:268435456}})}},
     Audio,Worker,URL:FakeURL,Blob,Response,ArrayBuffer,Float32Array,CustomEvent,WebAssembly,AbortController,crypto:crypto.webcrypto,setTimeout:schedule,clearTimeout:id=>timers.delete(id)});
-  for(const name of ['offline-voice.js','reference-voice.js']) {
+  for(const name of ['offline-voice.js','arabic-report-speech.js','program-speech.js','reference-voice.js']) {
     if(name==='reference-voice.js'&&stubPlayer){
       let current=null;
       window.WFOfflineVoice={...window.WFOfflineVoice,preparePlayback:options=>({options}),speakGenerated(options,source){
@@ -169,6 +169,7 @@ async function browserFixture(t,{stubPlayer=false,onEvent}={}) {
   }
   const api=window.WFReferenceVoice;
   t.after(()=>api.remove());
+  assert.equal(api.getStatus('ar').state,'checking');await api.refresh('ar');
   await flushUntil(()=>api.getStatus('ar').ready);
   return {api,requests,workers,events,audioElements,playbacks,objectURLs,timers,
     get networkCalls(){return networkCalls;},
@@ -484,4 +485,25 @@ test('an adopted warm phrase forwards live progress only to the current reader',
     assert.deepEqual(oldProgress,['loading','generating']);assert.deepEqual(currentProgress,['generating']);
     f.respond(1);await flushUntil(()=>started===1);
   }finally{current.cancel();}
+});
+
+test('explicit Arabic reference playback preserves the visible source while handing currency names and zero to the player',async t=>{
+  const f=await browserFixture(t,{stubPlayer:true});
+  const text='الرصيد ٠٫٠٠ USD؛ السعر 0.0؛ المتبقي 0,05 EUR.';
+  f.api.speak({text,locale:'ar',dialect:'sy'});
+  const options=f.playbacks.at(-1).options;
+  assert.equal(options.text,text);
+  const spoken=options.chunks.map(chunk=>chunk.text).join(' ').normalize('NFD').replace(/\p{M}/gu,'');
+  assert.match(spoken,/صفر دولار/);assert.match(spoken,/السعر صفر/);assert.match(spoken,/سنتات.*يورو/);
+  assert.doesNotMatch(spoken,/USD|EUR|0[.,]|٠٫/);
+  assert.equal(options.chunks[0].charIndex,0);
+  assert.equal(options.chunks.at(-1).charIndex+options.chunks.at(-1).charLength,text.length);
+});
+
+test('changing accounts invalidates in-flight and cached private phrase audio while preserving the installed public pack',async t=>{
+  const f=await browserFixture(t),phrase='Previous user report – fixture';
+  const first=f.api.synthesize(phrase,{locale:'en'});f.respond(0);f.api.clearPrivateSpeech();await first.catch(()=>{});
+  assert.equal(f.api.getStatus('en').ready,true);
+  const second=f.api.synthesize(phrase,{locale:'en'});assert.equal(f.requests.length,2);f.respond(1);await second;
+  f.api.clearPrivateSpeech();const next=f.api.synthesize(phrase,{locale:'en'});assert.equal(f.requests.length,3);f.respond(2);await next;
 });

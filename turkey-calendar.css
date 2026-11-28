@@ -1,0 +1,43 @@
+@media screen {
+  /* Keep the carousel faces and their pager in their original, user-selected frame. */
+  html body #mainContent #page-dashboard .wf-greeting-flip:has(> .wf-turkey-calendar) {
+    grid-template-rows:var(--wf-smart-card-height) auto;
+    block-size:auto;
+    row-gap:8px;
+  }
+  html body #mainContent #page-dashboard .wf-greeting-flip:has(> .wf-turkey-calendar) .wf-smart-pager {
+    inset-block-start:calc(var(--wf-smart-card-height) / 2);
+  }
+  #page-dashboard .wf-greeting-flip > .wf-turkey-calendar {
+    grid-row:2; display:flex; align-items:center; gap:.65rem;
+    inline-size:100%; min-inline-size:0; min-block-size:44px; box-sizing:border-box;
+    padding:.7rem .85rem; margin:0; text-align:start; font:inherit; line-height:1.35;
+    color:var(--text,#172f36); background:var(--card,#fff); border:1px solid var(--dash-line,#bdcdce);
+    border-radius:14px; cursor:pointer; touch-action:manipulation;
+  }
+  .wf-turkey-calendar:focus-visible,.wf-calendar-year label:has(:focus-visible) {outline:3px solid var(--ui-accent,#33766f);outline-offset:2px}
+  .wf-calendar-icon {display:grid;place-items:center;flex:none;color:var(--ui-accent,var(--text,#175955))}
+  .wf-calendar-icon svg {inline-size:21px;block-size:21px}
+  .wf-calendar-summary {display:grid;min-inline-size:0;gap:.15rem;overflow-wrap:anywhere}
+  .wf-calendar-summary time {font-weight:700}
+  .wf-calendar-summary small {color:var(--text2,#4c6271);font-size:.81rem}
+  .wf-calendar-today {font-size:.87rem}
+  .wf-calendar-today[hidden] {display:none}
+  .wf-calendar-arrow {margin-inline-start:auto;font-size:1.4rem;line-height:1}
+  [dir=rtl] .wf-calendar-arrow {transform:scaleX(-1)}
+}
+#wfTurkeyCalendarDialog {width:min(32rem,calc(100% - 24px))}
+.wf-calendar-year {margin:0;padding:0;border:0;min-inline-size:0;font-size:.95rem;font-weight:650}
+.wf-calendar-year legend {margin-block-end:.45rem;padding:0}
+.wf-calendar-year-options {display:flex;flex-wrap:wrap;gap:.4rem}
+.wf-calendar-year label {display:inline-flex;align-items:center;gap:.42rem;min-block-size:44px;box-sizing:border-box;padding:.35rem .72rem;border-radius:10px;cursor:pointer;color:var(--device-ink);border:1px solid var(--device-line)}
+.wf-calendar-year label:has(input:checked) {background:var(--device-soft);border-color:var(--device-action)}
+.wf-calendar-year input {appearance:auto;inline-size:1rem;block-size:1rem;min-block-size:0;padding:0;margin:0;accent-color:var(--device-action)}
+.wf-calendar-list {list-style:none;margin:0;padding:0}
+.wf-calendar-list li {display:grid;grid-template-columns:minmax(4.5rem,.57fr) minmax(0,1fr);gap:.75rem;align-items:start;padding:.66rem .25rem;border-top:1px solid var(--device-line);font-size:.9rem}
+.wf-calendar-list li[aria-current=date] {border-inline-start:3px solid var(--device-action);padding-inline-start:.6rem;background:var(--device-soft)}
+.wf-calendar-list time {font-weight:650}
+.wf-calendar-list p {margin:0;display:grid;gap:.15rem}
+.wf-calendar-list p + p {margin-block-start:.4rem}
+.wf-calendar-list small {color:var(--device-muted)}
+@media print {.wf-turkey-calendar,#wfTurkeyCalendarDialog {display:none!important}}

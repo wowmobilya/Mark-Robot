@@ -27,6 +27,14 @@ test('one scan creates an independent scoped device session for staff or owner',
  const svc=createCompanyJoin({moduleRpc:rpc,auth,origins:[origin]});
  const issue=async(actor,target)=>svc.actions['device.issuePairing']({body:{accountId:target.userId},actor,request});
  await assert.rejects(issue(worker,worker),/ACCESS_DENIED/);await assert.rejects(issue(owner,foreign),/ACCESS_DENIED/);
+ // A link that is syntactically correct is still subject to expiry on the server.
+ const expired=await issue(owner,worker);
+ const expiredProof=JSON.parse(Buffer.from(new URL(expired.url).hash.slice('#wf-device-pair='.length),'base64url'));
+ await db.query("update wow_pairing_codes set expires_at=now()-interval '1 second' where account_id=$1",[worker.userId]);
+ let opened=false;
+ await assert.rejects(svc.publicActions['auth.devicePair']({request,body:expiredProof,installationProof:'a'.repeat(64),
+  authenticate:async()=>{opened=true;}}),/ACCESS_DENIED/);
+ assert.equal(opened,false);
  for(const target of [worker,owner]){
   const {url}=await issue(owner,target);
   const proof=JSON.parse(Buffer.from(new URL(url).hash.slice('#wf-device-pair='.length),'base64url'));

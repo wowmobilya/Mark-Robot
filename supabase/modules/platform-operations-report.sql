@@ -25,6 +25,11 @@ begin
       count(*) filter(where status='failed' and created_at>=now()-interval '24 hours') as failed
     from public.wow_push_jobs
     where status='pending' or (status='failed' and created_at>=now()-interval '24 hours')
+  ), object_sizes as (
+    select case when metadata->>'size' ~ '^[0-9]{1,18}$' then (metadata->>'size')::bigint end as size
+    from storage.objects
+  ), objects as (
+    select count(*) as entries,count(*)-count(size) as missing,coalesce(sum(size),0) as known_bytes from object_sizes
   ), reviewed_incidents as (
     select i.code,i.severity,i.active,i.first_seen_at,i.last_seen_at,i.resolved_at
     from wow_ops.incidents i join public.wow_workspaces w on w.id=i.workspace_id
@@ -36,6 +41,8 @@ begin
       and p.configured and p.overdue=0 and i.active=0,
     'database',jsonb_build_object('bytes',pg_database_size(current_database()),'maxConnections',current_setting('max_connections')::integer,
       'clientConnections',(select count(*) from pg_stat_activity where datname=current_database() and backend_type='client backend')),
+    'storage',jsonb_build_object('objectCount',o.entries,'unknownSizes',o.missing,'knownBytes',o.known_bytes,
+      'bytes',case when o.missing=0 then o.known_bytes end),
     'scheduler',jsonb_build_object('configured',s.configured,'lastRunAt',s.last_run_at,'staleWorkspaces',s.stale,
       'enabledWorkspaces',s.enabled,'failedRuns24h',s.failed_runs),
     'push',jsonb_build_object('configured',p.configured,'pending',p.pending,'overdue',p.overdue,'failed24h',p.failed),
@@ -49,7 +56,7 @@ begin
       from (select coalesce(finished_at,started_at) as at,case when error_code~'^[A-Z0-9]{5}$' then error_code end as code
         from wow_ops.runs where status='failed' and started_at>=now()-interval '24 hours'
         order by at desc,id desc limit 10) f))
-  into report from scheduler s cross join push p cross join incident_count i;
+  into report from scheduler s cross join push p cross join incident_count i cross join objects o;
   return report;
 end $$;
 revoke all on function public.wow_platform_operations_report(uuid,uuid) from public,anon,authenticated;

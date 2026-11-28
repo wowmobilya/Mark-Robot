@@ -24,7 +24,10 @@ export function createPlatformActions({platformRpc,storage,auth,requirePlatformF
     if(!Number.isSafeInteger(offset)||offset<0||offset>2147483647)throw failure('INVALID_REQUEST',422);
     return ownerApprovalAlerts(actor,offset);
   };
-  handlers['device.observe']=async({actor,body})=>deviceObservations(actor,'report',body);
+  const observationFields=['formFactor','platformName','browserName','userAgent','screenWidth','screenHeight',
+    'model','platformVersion','browserVersion','viewportWidth','viewportHeight','pixelRatio'];
+  handlers['device.observe']=async({actor,body})=>deviceObservations(actor,'report',
+    Object.fromEntries(observationFields.filter(field=>Object.hasOwn(body,field)).map(field=>[field,body[field]])));
   handlers['platform.company.inspect']=async({actor,body})=>{
     if(typeof body.workspaceId!=='string'||!/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(body.workspaceId)||
       !['summary','accounts','companies','products','invoices','payments','settings','audit','gallery-orders','gallery-listings','files','storage','calls','devices'].includes(body.section)||

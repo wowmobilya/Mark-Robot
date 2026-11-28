@@ -117,7 +117,8 @@
   let deferredPrompt=null,installationObserved=false,installing=false,preparing=false;
   let downloadSource='/app-icon-512.png?v=224',downloadBlob=null;
   let current={mode:'default',reason:'public-default',personalization:'public',custom:false,name:DEFAULTS.name,platform:device};
-  function installed(){return installationObserved||navigator.standalone===true||!!window.matchMedia?.('(display-mode: standalone)').matches;}
+  const displayModes=['standalone','window-controls-overlay','minimal-ui'].map(mode=>window.matchMedia?.('(display-mode: '+mode+')'));
+  function installed(){return installationObserved||navigator.standalone===true||displayModes.some(query=>query?.matches);}
   function status(){return {...current,installed:installed(),preparing,canInstall:!installed()&&!preparing&&!installing&&(typeof navigator.install==='function'||!!deferredPrompt),canDownloadIcon:true};}
   function notify(){window.dispatchEvent(new CustomEvent('wf-install-identity-change',{detail:status()}));return status();}
   function meta(name,content){let item=document.querySelector(`meta[name="${name}"]`);if(!item){item=document.createElement('meta');item.name=name;document.head.append(item);}item.content=content;}
@@ -159,6 +160,9 @@
     return rendered.map(icon=>({...icon,url:icon.path+'?wf-identity='+version}));
   }
   function apply(settings,force=false){
+    // A company installation has its own stable launch identity and public icon.
+    // Device-specific appearance must not change these metadata or the generic manifest cache.
+    if(window.WFCompanyInstall)return Promise.resolve(status());
     lastSettings=settings||{};
     const identity=normalize(settings),key=identity.name+'\0'+identity.mode+'\0'+identity.source;
     if(!force&&key===lastKey)return pending;
@@ -208,8 +212,11 @@
     installing=true;const prompt=deferredPrompt;deferredPrompt=null;notify();
     try{
       // Keep the browser API call before any await to retain the user's activation.
-      if(typeof navigator.install==='function'){await navigator.install();return {outcome:'installed-or-opened'};}
-      await prompt.prompt();const result=await prompt.userChoice;return {outcome:result?.outcome==='accepted'?'accepted':'dismissed'};
+      if(prompt){
+        const choice=await prompt.prompt();const result=choice||await prompt.userChoice;
+        return {outcome:result?.outcome==='accepted'?'accepted':'dismissed'};
+      }
+      await navigator.install();return {outcome:'installed-or-opened'};
     }catch(error){return {outcome:error?.name==='AbortError'?'dismissed':'failed',reason:error?.name||'unavailable'};}
     finally{installing=false;notify();}
   }
@@ -224,6 +231,7 @@
     finally{if(objectURL)setTimeout(()=>URL.revokeObjectURL(objectURL),30000);}
   }
   window.wfInstallIdentity={apply,status,install,downloadIcon};
+  for(const query of displayModes)query?.addEventListener?.('change',notify);
   window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();deferredPrompt=event;notify();});
   window.addEventListener('appinstalled',()=>{installationObserved=true;deferredPrompt=null;notify();});
   navigator.serviceWorker?.addEventListener('controllerchange',()=>{if(lastKey)apply(lastSettings,true);});

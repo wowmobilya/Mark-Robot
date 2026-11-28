@@ -10,7 +10,8 @@
   // avoids excessive backtracking on long, non-monetary numeric identifiers.
   const NUMBER = '[+\\-\\u2212]?[' + DIGITS + '](?:[' + DIGITS + '.,\\u066b\\u066c\\u00a0\\u202f ]{0,60}[' + DIGITS + '])?';
   const SYMBOLS = { '$': 'USD', 'US$': 'USD', '₺': 'TRY', '€': 'EUR', '£': 'GBP' };
-  const TOKEN = '([+\\-\\u2212]?)(?:(USD|TRY|EUR|SYP)' + SPACE + '+|(US\\$|[$₺€£])' + SPACE + '*)(' + NUMBER + ')|(' + NUMBER + ')(?:' + SPACE + '+(USD|TRY|EUR|SYP)|' + SPACE + '*(US\\$|[$₺€£]))';
+  const ISO_CODES = 'USD|TRY|EUR|SYP|CAD|AUD|GBP|SAR|AED|QAR|JOD|KWD|BHD|OMR|EGP|IQD|LBP|CHF|RUB|JPY|CNY';
+  const TOKEN = '([+\\-\\u2212]?)(?:(' + ISO_CODES + ')' + SPACE + '+|(US\\$|[$₺€£])' + SPACE + '*)(' + NUMBER + ')|(' + NUMBER + ')(?:' + SPACE + '+(' + ISO_CODES + ')|' + SPACE + '*(US\\$|[$₺€£]))';
   const ZERO = { ar: 'صِفْر', en: 'zero', tr: 'sıfır', fr: 'zéro', ru: 'ноль' };
   const canonicalMoney = new Intl.NumberFormat('en-US', {useGrouping: false, minimumFractionDigits: 2, maximumFractionDigits: 2});
   const asciiDigits = value => value.replace(/[\u0660-\u0669\u06f0-\u06f9]/g, digit => String(digit.charCodeAt(0) & 15));
@@ -19,6 +20,9 @@
 
   function boundary(text, start, end) {
     const before = text[start - 1] || '', after = text[end] || '';
+    const prefix = text.slice(Math.max(0,start-120),start);
+    if (/(?:^|\s)(?:v|ver|version|id|sku|الإصدار|رقم الإصدار|المعرّف)\s*[:=#]?\s*$/iu.test(prefix) ||
+        /(?:https?:\/\/\S*|[?&][\w.-]+=\S*)$/i.test(prefix)) return false;
     // Do not read part of a product ID, date, URL, version or malformed number.
     if (/[\p{L}\p{N}\p{M}_/\\+\-\u2212]/u.test(before + after)) return false;
     if (/[.,\u066b\u066c]/.test(before) && /[\p{L}\p{N}.,\u066b\u066c]/u.test(text[start - 2] || '')) return false;
@@ -30,6 +34,8 @@
     let text = asciiDigits(value).replace(/\u2212/g, '-');
     const sign = /^[+-]/.test(text) ? text[0] : '';
     if (sign) text = text.slice(1);
+    // A leading zero and one or two fractional digits cannot be a thousands group.
+    if (locale === 'ar' && /^0,\d{1,2}$/.test(text)) text = text.replace(',', '.');
     let group, decimal;
     if (locale === 'ar' && /[\u066b\u066c]/.test(text)) { group = '\u066c'; decimal = '\u066b'; }
     else if (locale === 'ar' || locale === 'en') { group = ','; decimal = '.'; }
@@ -54,7 +60,7 @@
     return parsed;
   }
 
-  function normalizeText(text, locale, moneyApi) {
+  function normalizeText(text, locale, moneyApi, options = {}) {
     if (typeof text !== 'string') fail('invalid-text');
     if (text.length > MAX_TEXT) fail('text-length');
     locale = localeKey(locale);
@@ -66,7 +72,11 @@
       protectedAmounts.push({start, end});
       const prefix = match[4] !== undefined;
       const marker = match[2] || match[3] || match[6] || match[7];
-      const currency = SYMBOLS[marker] || marker;
+      let currency = SYMBOLS[marker] || marker;
+      if (marker === '$' && options.currency) {
+        if (!['USD','CAD','AUD'].includes(options.currency)) continue;
+        currency = options.currency;
+      }
       const raw = prefix ? (match[1] || '') + match[4] : match[5];
       const before = text.slice(0, start), after = text.slice(end);
       // Adjacent currency markers or a currency between two amounts are
@@ -76,17 +86,19 @@
       const parsed = amount(raw, locale);
       if (parsed === null || typeof moneyApi?.moneyWords !== 'function') continue;
       try {
-        const spoken = moneyApi.moneyWords(parsed, currency);
+        const spoken = moneyApi.moneyWords(parsed, currency, options.dialect === 'sy' ? {dialect:'sy'} : undefined);
         if (typeof spoken === 'string' && spoken.trim()) changes.push({start, end, text: spoken});
       } catch (_) { /* Unsupported or unsafe tokens remain exactly as selected. */ }
     }
-    const decimal = locale === 'ar' ? '[.\u066b]' : locale === 'en' ? '\\.' : ',';
-    const zeros = new RegExp('[+\\-\\u2212]?[0\u0660\u06f0]' + decimal + '[0\u0660\u06f0]{2}', 'gu');
-    for (const match of text.matchAll(zeros)) {
+    const decimal = locale === 'ar' ? '[.,\u066b]' : locale === 'en' ? '\\.' : ',';
+    const fractions = locale === 'ar' && typeof moneyApi?.fractionWords === 'function' ? '['+DIGITS+']' : '[0\u0660\u06f0]';
+    const decimals = new RegExp('[+\\-\\u2212]?[0\u0660\u06f0]' + decimal + fractions + '{1,2}', 'gu');
+    for (const match of text.matchAll(decimals)) {
       const start = match.index, end = start + match[0].length;
-      if (boundary(text, start, end) && !protectedAmounts.some(range => start < range.end && end > range.start)) {
-        changes.push({start, end, text: ZERO[locale]});
-      }
+      if (!boundary(text, start, end) || protectedAmounts.some(range => start < range.end && end > range.start)) continue;
+      const canonical = asciiDigits(match[0]).replace(/[٫,]/u,'.').replace('−','-');
+      const spoken = /[1-9]/.test(canonical) ? moneyApi.fractionWords(canonical,options) : ZERO[locale];
+      changes.push({start, end, text: spoken});
     }
     changes.sort((left, right) => left.start - right.start);
     let result = '', cursor = 0;

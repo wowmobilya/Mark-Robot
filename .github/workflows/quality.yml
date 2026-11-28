@@ -75,6 +75,11 @@ jobs:
         if: ${{ !cancelled() && steps.browser_ready.outcome == 'success' }}
         timeout-minutes: 2
         run: node --test tests/platform-login-experience.browser.cjs tests/platform-dashboard.browser.cjs tests/platform-account-password.browser.cjs tests/platform-server-robot.browser.cjs tests/platform-brand.browser.cjs tests/platform-preferences.browser.cjs tests/finance-startup.browser.cjs tests/owner-alerts.browser.cjs tests/owner-enrollment.browser.cjs tests/company-invite-install.browser.cjs
+      - name: Verify smart entry, QR codes, install, permissions and location consent
+        if: ${{ !cancelled() && steps.browser_ready.outcome == 'success' }}
+        timeout-minutes: 3
+        # Routed synthetic accounts and mocked device data; no customer location or provider traffic.
+        run: WF_DESKTOP_APP_TEST=1 xvfb-run -a node --test tests/accounts-login.browser.cjs tests/company-install-routes.browser.cjs tests/qr-onboarding.browser.cjs tests/install-guide.browser.cjs tests/app-permissions.browser.cjs tests/location-share.browser.cjs tests/platform-install.browser.cjs tests/prayer-card.browser.cjs tests/turkey-calendar.browser.cjs tests/hosting-billing.browser.cjs
       - name: Verify invoice delivery and release notes in five languages
         if: ${{ !cancelled() && steps.browser_ready.outcome == 'success' }}
         timeout-minutes: 2
@@ -126,4 +131,4 @@ jobs:
         env:
           BROWSER_ENGINE: webkit
         # Local synthetic fixtures only; this is browser-engine coverage, not a physical iPhone test.
-        run: node --test tests/chat-layout.browser.cjs tests/platform-account-password.browser.cjs tests/release-notes.browser.cjs
+        run: node --test tests/chat-layout.browser.cjs tests/platform-account-password.browser.cjs tests/release-notes.browser.cjs tests/accounts-login.browser.cjs tests/install-guide.browser.cjs tests/app-permissions.browser.cjs tests/location-share.browser.cjs tests/touch-keyboard.browser.cjs tests/qr-onboarding.browser.cjs tests/company-install-routes.browser.cjs tests/prayer-card.browser.cjs tests/turkey-calendar.browser.cjs tests/hosting-billing.browser.cjs

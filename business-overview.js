@@ -161,6 +161,9 @@
       L.recordedCash + ': ' + snapshot.cashboxes.map(row => amount(row.balance, row.currency)).join('، ') + '.', L.base + '.'];
     if (snapshot.daily.excludedUndatedDeposits) sentences.push(L.depositNote);
     if (!snapshot.counts.invoices && !snapshot.daily.paymentCount && !snapshot.cashboxes.some(row => row.entries)) sentences.push(L.noData);
+    // Summary entries refer to complete issued sentences, including all qualifications.
+    result.summarySegmentIndexes=[1,2,3,...(snapshot.counts.unpaid||snapshot.counts.overdue?[6]:[]),
+      ...sentences.slice(10).map((_,index)=>index+10)];
     result.narration = sentences.join(' ');
     let offset = 0;
     result.narrationSegments = sentences.map(sentence => {

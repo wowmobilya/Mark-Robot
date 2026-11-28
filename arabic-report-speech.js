@@ -228,6 +228,16 @@
   // Shared with explicit monetary tokens in the program reader; no display or
   // business state is changed. Uses the same rounding/currency/safety checks.
   function moneyWords(value, currency = 'USD', options = {}) { return money(value, currency, options?.dialect).speech; }
+  // A fractional quantity without a currency has no minor-unit name. Keep each
+  // nonzero fractional digit, including a leading zero in five hundredths.
+  function fractionWords(value, options = {}) {
+    const match = /^([+-]?)0\.([0-9]{1,2})$/.exec(value);
+    if (!match) fail('invalid-number');
+    const digits = options.dialect === 'sy' ? SY_DIGITS : DIGITS;
+    if (/^0+$/.test(match[2])) return digits[0];
+    const sign = match[1] === '-' ? 'سَالِب ' : '';
+    return sign + digits[0] + ' فَاصِلَة ' + [...match[2]].map(digit => digits[Number(digit)]).join(' ');
+  }
   function date(value, dialect) {
     if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) fail('invalid-date');
     const instant = new Date(value + 'T12:00:00Z');
@@ -423,7 +433,7 @@
     return spokenParts.flatMap(part => boundedSpeech(part.speech, part.charIndex, part.charLength));
   }
 
-  const api = Object.freeze({ prepare, moneyWords });
+  const api = Object.freeze({ prepare, moneyWords, fractionWords });
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.WFArabicReportSpeech = api;
 })(typeof window === 'object' ? window : globalThis);

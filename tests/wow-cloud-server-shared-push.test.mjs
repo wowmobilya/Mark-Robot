@@ -7,6 +7,16 @@ import {createProviderTestDatabase} from '../supabase/testing/provider-fixtures.
 import {createPushWorker} from '../supabase/functions/wow-cloud/push-worker.mjs';
 const require=createRequire(new URL('../supabase/package.json',import.meta.url));
 const webPush=require('web-push'),ece=require('http_ece');
+// Routing UUIDs may contain these digits by chance. Match the private amount as
+// an amount, while retaining all content/key canaries across the whole payload.
+const privatePushContent=/SECRET|PRIVATE CUSTOMER|(?<![a-f\d-])9988(?![a-f\d-])|price|cost/i;
+
+test('the private amount canary detects content without mistaking a routing UUID for an amount',()=>{
+  assert.doesNotMatch(JSON.stringify({eventId:'3250242d-9fed-4074-9988-a892144869ab'}),privatePushContent);
+  for(const payload of [{body:'USD 9988'},{amount:9988},{body:'SECRET CHAT'},{customer:'PRIVATE CUSTOMER'},{price:1},{cost:1}]){
+    assert.match(JSON.stringify(payload),privatePushContent);
+  }
+});
 
 test('committed chat, gallery and owner notices cross the durable encrypted worker with exact recipients and fresh authorization',async()=>{
   const db=await createProviderTestDatabase(),workspace=randomUUID(),foreign=randomUUID(),devices=new Map();
@@ -93,7 +103,7 @@ test('committed chat, gallery and owner notices cross the durable encrypted work
     assert.deepEqual(received('chat'),[staff.userId]);assert.deepEqual(received('stock.updated'),[buyer.userId]);assert.deepEqual(received('test'),[buyer.userId]);
     assert.match(attempts.find(p=>p.kind==='proforma').body,/PRIVATE CUSTOMER/);
     const chatNotice=attempts.find(p=>p.kind==='chat');assert.equal(chatNotice.title,'Recipients · Yeni mesaj');assert.deepEqual(chatNotice.params,{roomId,messageId});
-    for(const item of attempts.filter(p=>p.kind!=='proforma'))assert.doesNotMatch(JSON.stringify(item),/SECRET|PRIVATE CUSTOMER|9988|price|cost/);
+    for(const item of attempts.filter(p=>p.kind!=='proforma'))assert.doesNotMatch(JSON.stringify(item),privatePushContent);
 
     // The original event is retried, then muted after encryption and immediately before the provider call.
     await rows("update public.wow_push_jobs set next_attempt_at=now() where status='pending'");

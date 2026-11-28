@@ -44,7 +44,13 @@
   const copy={
     title:['لوحة المفاتيح','Klavye','Keyboard','Clavier','Клавиатура'],
     device:['لوحة الجهاز','Cihaz klavyesi','Device keyboard','Clavier de l’appareil','Клавиатура устройства'],
-    custom:['لوحة WOW','WOW klavyesi','WOW keyboard','Clavier WOW','Клавиатура WOW'],
+    custom:['لوحة مارك','Mark klavyesi','Mark keyboard','Clavier Mark','Клавиатура Марка'],
+    preference:['اختر طريقة الكتابة المناسبة لك. يمكنك تغييرها في أي وقت.','Size uygun yazma yöntemini seçin. İstediğiniz zaman değiştirebilirsiniz.','Choose how you want to type. You can change this any time.','Choisissez votre mode de saisie. Vous pourrez le modifier à tout moment.','Выберите удобный способ ввода. Его можно изменить в любое время.'],
+    deviceHelp:['لوحة هاتفك أو لوحة المفاتيح المتصلة بالكمبيوتر.','Telefonunuzun veya bilgisayara bağlı klavyenin kullanımı.','Use your phone keyboard or a keyboard connected to your computer.','Utilisez le clavier du téléphone ou celui connecté à votre ordinateur.','Клавиатура телефона или подключённая к компьютеру клавиатура.'],
+    customHelp:['لوحة داخل التطبيق بخمس لغات، مع أزرار واضحة للكتابة والإخفاء.','Beş dilde yazma ve gizleme kontrolleri sunan uygulama içi klavye.','An on-screen keyboard with five languages and clear typing and hide controls.','Un clavier dans l’application, avec cinq langues et un bouton pour le masquer.','Экранная клавиатура на пяти языках с понятными кнопками ввода и скрытия.'],
+    show:['إظهار لوحة مارك','Mark klavyesini göster','Show Mark keyboard','Afficher le clavier Mark','Показать клавиатуру Марка'],
+    hide:['إخفاء لوحة المفاتيح','Klavyeyi gizle','Hide keyboard','Masquer le clavier','Скрыть клавиатуру'],
+    chooseField:['اختر حقلًا للكتابة بعد إغلاق هذه النافذة.','Bu pencereyi kapattıktan sonra bir yazı alanı seçin.','Choose a field to type in after closing this window.','Fermez cette fenêtre, puis choisissez un champ de saisie.','Закройте это окно и выберите поле для ввода.'],
     tools:['أدوات التحرير','Düzenleme araçları','Editing tools','Outils de saisie','Инструменты ввода'],
     close:['إغلاق','Kapat','Close','Fermer','Закрыть'],
     done:['تم','Tamam','Done','Terminé','Готово'],
@@ -84,6 +90,7 @@
   let suppressFocus=0, lastIntercept=null, focusFrame=0, repeatTimer=0, repeatInterval=0, repeated=false;
   let gesture=null, ignoredClick=null, ignoreClickUntil=0;
   let transferField=null;
+  let preferenceDialog=null,lastField=null;
   let chosenLanguage=null;
   try { const saved=global.localStorage.getItem('wf_touch_keyboard_language'); if(locales.includes(saved))chosenLanguage=saved; } catch (_) {}
   const uiLanguage=()=>locales.includes(root.lang)?root.lang:'en';
@@ -97,25 +104,77 @@
     const {width,height}=global.screen||{};
     return smallTouch?.matches||(width>0&&height>0&&Math.min(width,height)<=600);
   }
-  function mode(){return preferred==='device'||preferred==='wow'?preferred:phoneLayout()?'device':'wow';}
-  function intercept(){return isTouchDevice()&&mode()==='wow';}
+  function mode(){return preferred==='device'||preferred==='wow'?preferred:isTouchDevice()&&!phoneLayout()?'wow':'device';}
+  function intercept(){return mode()==='wow'&&(isTouchDevice()||preferred==='wow');}
   function refreshChoices(){
     for(const control of doc.querySelectorAll('.wf-tk-choice')){
-      control.hidden=!isTouchDevice();
-      const select=control.querySelector('select');
-      control.querySelector('span').textContent=t('title');select.options[0].text=t('device');select.options[1].text=t('custom');
-      select.value=mode();
+      control.dataset.mode=mode();
+      control.querySelector('.wf-tk-choice-title').textContent=t('custom');
+      control.querySelector('.wf-tk-choice-current').textContent=t(mode()==='wow'?'custom':'device');
+      control.querySelector('button').setAttribute('aria-label',t('custom')+' · '+t(mode()==='wow'?'custom':'device'));
     }
+  }
+  function preferenceIcon(name){
+    const svg=doc.createElementNS('http://www.w3.org/2000/svg','svg');
+    for(const [key,value]of Object.entries({viewBox:'0 0 24 24',fill:'none',stroke:'currentColor','stroke-width':'1.7','stroke-linecap':'round','stroke-linejoin':'round','aria-hidden':'true',focusable:'false'}))svg.setAttribute(key,value);
+    const path=doc.createElementNS('http://www.w3.org/2000/svg','path');
+    path.setAttribute('d',({keyboard:'M3 5h18v14H3Z M6 9h.01M10 9h.01M14 9h.01M18 9h.01M6 12h.01M10 12h.01M14 12h.01M18 12h.01M7 16h10',device:'M7 2h10v20H7Z M10 18h4',chevron:'m8 10 4 4 4-4',close:'m6 6 12 12M6 18 18 6',check:'m5 12 4 4L19 6'})[name]);svg.append(path);return svg;
+  }
+  function setPreference(value){
+    preferred=value;try{global.localStorage.setItem(preferenceKey,preferred);}catch(_){}
+    cancelAnimationFrame(focusFrame);if(active)close('dismiss',false);refreshChoices();
+  }
+  function preferenceField(trigger){
+    const lock=trigger?.closest('#wfAccountLock'),scope=lock||doc.querySelector('.page.active')||doc;
+    if(lastField&&supports(lastField)&&visible(lastField)&&scope.contains(lastField))return lastField;
+    return [...scope.querySelectorAll('input,textarea')].find(field=>supports(field)&&visible(field))||null;
+  }
+  function openPreferences(trigger){
+    if(preferenceDialog)return;
+    if(active)close('dismiss',false);
+    cancelAnimationFrame(focusFrame);
+    const panel=make('dialog','wf-keyboard-preferences');panel.id='wfKeyboardPreferences';panel.dir=uiLanguage()==='ar'?'rtl':'ltr';panel.lang=uiLanguage();
+    panel.setAttribute('aria-labelledby','wfKeyboardPreferencesTitle');panel.setAttribute('aria-describedby','wfKeyboardPreferencesDescription');
+    const heading=make('header','wf-tk-preference-header'),title=make('h2','',t('custom'));title.id='wfKeyboardPreferencesTitle';title.tabIndex=-1;
+    const dismiss=make('button','wf-tk-preference-close');dismiss.type='button';dismiss.setAttribute('aria-label',t('close'));dismiss.append(preferenceIcon('close'));
+    const description=make('p','wf-tk-preference-description',t('preference'));description.id='wfKeyboardPreferencesDescription';
+    const choices=make('div','wf-tk-preference-options');choices.setAttribute('role','radiogroup');choices.setAttribute('aria-label',t('title'));
+    let settled=false;
+    function cleanup(restore=true){
+      if(settled)return;settled=true;preferenceDialog=null;
+      panel.close();panel.remove();
+      if(restore&&trigger?.isConnected&&visible(trigger)&&!trigger.closest('[inert]'))trigger.focus({preventScroll:true});
+    }
+    for(const value of ['device','wow']){
+      const selected=mode()===value,option=make('button','wf-tk-preference-option');option.type='button';option.dataset.keyboardMode=value;
+      option.setAttribute('role','radio');option.setAttribute('aria-checked',String(selected));option.tabIndex=selected?0:-1;
+      const words=make('span','wf-tk-preference-copy');words.append(make('strong','',t(value==='wow'?'custom':'device')),make('small','',t(value==='wow'?'customHelp':'deviceHelp')));
+      const check=make('span','wf-tk-preference-check');check.append(preferenceIcon('check'));
+      option.append(preferenceIcon(value==='wow'?'keyboard':'device'),words,check);
+      option.addEventListener('click',()=>{setPreference(value);cleanup();});choices.append(option);
+    }
+    choices.addEventListener('keydown',event=>{
+      if(!['ArrowDown','ArrowUp','ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;
+      const buttons=[...choices.querySelectorAll('button')],index=buttons.indexOf(doc.activeElement);
+      if(index<0)return;event.preventDefault();
+      const next=event.key==='Home'?0:event.key==='End'?buttons.length-1:(index+1)%buttons.length;
+      buttons.forEach((button,i)=>button.tabIndex=i===next?0:-1);buttons[next].focus();
+    });
+    const show=make('button','wf-tk-preference-show',t('show'));show.type='button';show.dataset.action='show-keyboard';
+    const field=preferenceField(trigger);show.disabled=!field;
+    show.addEventListener('click',()=>{const target=preferenceField(trigger);if(!target)return;setPreference('wow');cleanup(false);open(target);});
+    dismiss.addEventListener('click',()=>cleanup());panel.addEventListener('cancel',event=>{event.preventDefault();cleanup();});
+    panel.addEventListener('close',()=>cleanup());panel.addEventListener('click',event=>{if(event.target===panel){const box=panel.getBoundingClientRect();if(event.clientX<box.left||event.clientX>box.right||event.clientY<box.top||event.clientY>box.bottom)cleanup();}});
+    heading.append(title,dismiss);panel.append(heading,description,choices,show);
+    if(!field)panel.append(make('p','wf-tk-preference-description',t('chooseField')));
+    (trigger?.closest('#wfAccountLock,dialog[open]')||doc.body).append(panel);preferenceDialog={close:cleanup};panel.showModal();title.focus({preventScroll:true});
   }
   function mountPreference(host){
     if(!host||host.querySelector('.wf-tk-choice'))return;
-    const label=make('label','wf-tk-choice'),select=make('select');
-    for(const value of ['device','wow']){const option=make('option');option.value=value;select.append(option);}
-    select.addEventListener('change',()=>{
-      preferred=select.value;try{global.localStorage.setItem(preferenceKey,preferred);}catch(_){}
-      cancelAnimationFrame(focusFrame);if(active)close('dismiss',false);refreshChoices();
-    });
-    label.append(make('span'),select);host.append(label);refreshChoices();
+    const control=make('div','wf-tk-choice'),trigger=make('button','wf-tk-choice-button');trigger.type='button';trigger.setAttribute('aria-haspopup','dialog');
+    const words=make('span','wf-tk-choice-copy');words.append(make('span','wf-tk-choice-title'),make('small','wf-tk-choice-current'));
+    trigger.append(preferenceIcon('keyboard'),words,preferenceIcon('chevron'));trigger.addEventListener('click',()=>openPreferences(trigger));
+    control.append(trigger);host.append(control);refreshChoices();
   }
   function supports(field) {
     return !!field && !registrations.get(field.id)?.picker && (field.tagName==='TEXTAREA'||field.tagName==='INPUT'&&supported.has(field.type||'text')) && !field.readOnly&&!field.disabled&&!field.matches(':disabled')&&!field.closest('[inert]')&&!dialog?.contains(field);
@@ -168,7 +227,7 @@
     dialog=make('dialog','wf-touch-keyboard');dialog.id='wfTouchKeyboard';dialog.setAttribute('aria-labelledby','wfTouchKeyboardTitle');
     const header=make('header','wf-tk-header'),heading=make('div','wf-tk-heading');
     title=make('h2');title.id='wfTouchKeyboardTitle';caption=make('p','wf-tk-caption');heading.append(title,caption);
-    const closeButton=button('close','×','close');closeButton.classList.add('wf-tk-close');const toolsButton=button('tools','⋯','tools');toolsButton.classList.add('wf-tk-tools-toggle');toolsButton.setAttribute('aria-controls','wfTouchEditTools');header.append(heading,toolsButton,closeButton);
+    const closeButton=button('close','⌄','hide');closeButton.classList.add('wf-tk-close');const toolsButton=button('tools','⋯','tools');toolsButton.classList.add('wf-tk-tools-toggle');toolsButton.setAttribute('aria-controls','wfTouchEditTools');header.append(heading,toolsButton,closeButton);
     const editHost=make('div','wf-tk-edit-host');editHost.id='wfTouchKeyboardEditHost';
     toolbar=make('div','wf-tk-toolbar');toolbar.id='wfTouchEditTools';languageBar=make('div','wf-tk-languages');languageBar.setAttribute('role','group');
     keys=make('div','wf-tk-keys');keys.setAttribute('dir','ltr');
@@ -228,8 +287,8 @@
     dialog.dir=uiLanguage()==='ar'?'rtl':'ltr';dialog.dataset.numeric=String(active.numeric);
     dialog.dataset.tools=String(!!active.tools);
     const toolsButton=dialog.querySelector('[data-action="tools"]');toolsButton.setAttribute('aria-label',t('tools'));toolsButton.setAttribute('aria-expanded',String(!!active.tools));
-    title.textContent=t('title');caption.textContent=active.options.title||describe(active.field);
-    const closeButton=dialog.querySelector('[data-action="close"]');closeButton.setAttribute('aria-label',t('close'));closeButton.title=t('close');
+    title.textContent=t('custom');caption.textContent=active.options.title||describe(active.field);
+    const closeButton=dialog.querySelector('[data-action="close"]');closeButton.setAttribute('aria-label',t('hide'));closeButton.title=t('hide');
     toolbar.replaceChildren(...[['select','▣'],['left','←'],['right','→'],['undo','↶'],['paste',t('paste')],['clear',t('clear')]].map(([action,text])=>button(action,text)));
     toolbar.querySelector('[data-action="undo"]').disabled=!active.undo.length;
     languageBar.setAttribute('aria-label',t('language'));
@@ -370,6 +429,7 @@
   function open(field,options={}) {
     if(typeof field==='string')field=doc.getElementById(field);
     if(!intercept()||!supports(field)||!visible(field))return false;
+    lastField=field;
     if(active?.field===field){focusEditor();return true;}
     if(active)close('switch',false);
     build();
@@ -485,6 +545,7 @@
   for(const type of ['blur','focusout'])doc.addEventListener(type,event=>{if(event.target===transferField)event.stopImmediatePropagation();},true);
   doc.addEventListener('focusin',event=>{
     if(dialog?.contains(event.target)){event.stopPropagation();return;}
+    const candidate=targetField(event.target);if(candidate&&visible(candidate))lastField=candidate;
     if(suppressFocus||!intercept())return;
     const field=targetField(event.target);if(!field)return;
     // Focus can be requested by existing search buttons and validation code.
@@ -493,17 +554,18 @@
     try{field.blur();}finally{field.readOnly=readonly;transferField=previousTransfer;}
     cancelAnimationFrame(focusFrame);focusFrame=requestAnimationFrame(()=>{const current=resolve(locator);if(supports(current)&&visible(current))open(current);});
   },true);
-  global.addEventListener('pagehide',()=>{if(gesture)finishGesture(gesture,false);close('navigation',false);});
-  global.addEventListener('popstate',()=>close('navigation',false));
-  new MutationObserver(()=>{refreshChoices();if(active)render();}).observe(root,{attributes:true,attributeFilter:['lang']});
+  global.addEventListener('pagehide',()=>{if(gesture)finishGesture(gesture,false);preferenceDialog?.close(false);close('navigation',false);lastField=null;});
+  global.addEventListener('popstate',()=>{preferenceDialog?.close(false);close('navigation',false);});
+  global.addEventListener('wf-account-access-change',()=>{if(root.dataset.wfAccountState!=='ready'){lastField=null;preferenceDialog?.close(false);}});
+  new MutationObserver(()=>{preferenceDialog?.close();refreshChoices();if(active)render();}).observe(root,{attributes:true,attributeFilter:['lang']});
   if(isTouchDevice())root.classList.add('wf-touch-device');
   global.WFTouchKeyboard={
-    open,close,isTouchDevice,mountPreference,
+    open,close,isTouchDevice,mountPreference,openPreferences,
     register(field,options){if(typeof field==='string')registrations.set(field,options);else if(field)nodeRegistrations.set(field,options);},
     get isOpen(){return !!active;},get activeField(){return active?.field||null;}
   };
   mountPreference(doc.getElementById('stab-language'));
-  mountPreference(doc.querySelector('.wf-account-login'));
+  mountPreference(doc.querySelector('#wfAccountLock .wf-login-tools')||doc.querySelector('.wf-account-login'));
   smallTouch?.addEventListener?.('change',refreshChoices);
   // Keep the scanner's existing camera lifecycle and search action. Register by
   // ID so recreated controls retain the same behavior without new listeners.

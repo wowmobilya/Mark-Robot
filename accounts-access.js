@@ -16,10 +16,21 @@
     subscriptionExpired:['انتهى اشتراك الشركة. اطلب من مسؤول الشركة تجديده لتفعيل هذا الجهاز.','The company subscription has expired. Ask your company administrator to renew it to activate this device.','Şirket aboneliği sona erdi. Bu cihazı etkinleştirmek için yöneticinizden aboneliği yenilemesini isteyin.','L’abonnement de la société a expiré. Demandez à votre administrateur de le renouveler pour activer cet appareil.','Подписка компании истекла. Попросите администратора продлить её, чтобы активировать устройство.'],
     deviceStorage:['حدّث التطبيق واسمح بالتخزين على هذا الجهاز، ثم أعد المحاولة.','Update WOW and allow device storage, then try again.','WOW’u güncelleyin ve cihaz depolamasına izin verip tekrar deneyin.','Mettez WOW à jour et autorisez le stockage sur cet appareil, puis réessayez.','Обновите WOW и разрешите хранение данных на этом устройстве, затем повторите попытку.'],
     title:['تسجيل الدخول','Sign in','Giriş yap','Connexion','Вход'],
-    intro:['ادخل بحسابك لفتح مساحة العمل المسموحة لك.','Use your account to open your permitted workspace.','İzin verilen çalışma alanını açmak için hesabınızla giriş yapın.','Connectez-vous pour ouvrir votre espace autorisé.','Войдите, чтобы открыть разрешённые разделы.'],
+    introLocal:['استخدم حسابًا محفوظًا على هذا الجهاز.','Use an account saved on this device.','Bu cihazda kayıtlı bir hesabı kullanın.','Utilisez un compte enregistré sur cet appareil.','Используйте аккаунт, сохранённый на этом устройстве.'],
+    introCloud:['استخدم الحساب الذي حصلت عليه من شركتك.','Use the account provided by your company.','Şirketinizin verdiği hesabı kullanın.','Utilisez le compte fourni par votre entreprise.','Используйте аккаунт, выданный вашей компанией.'],
+    productLine:['الفواتير والمخزون والحسابات في مكان واحد.','Invoices, inventory and accounts in one place.','Faturalar, stok ve hesaplar tek yerde.','Factures, stocks et comptes au même endroit.','Счета, товары и учёт в одном месте.'],
+    setup:['إعداد الوصول','Set up access','Erişimi ayarla','Configurer l’accès','Настроить доступ'],
+    sessionInfo:['عن هذه الجلسة','About this session','Oturum hakkında','À propos de la session','Об этом сеансе'],
+    chooseLanguage:['اختر اللغة','Choose a language','Dil seçin','Choisir une langue','Выберите язык'],
+    close:['إغلاق','Close','Kapat','Fermer','Закрыть'],
+    signIn:['دخول','Sign in','Giriş yap','Se connecter','Войти'],
+    entered:['تم تسجيل الدخول','Signed in','Oturum açıldı','Connexion réussie','Вход выполнен'],
+    codeFailed:['تعذّر استخدام رمز الدخول. قد تكون صلاحيته انتهت أو تم استخدامه. اطلب رمزًا جديدًا أو ادخل باسم المستخدم وكلمة المرور.','This sign-in code could not be used. It may have expired or already been used. Request a new code or enter your username and password.','Giriş kodu kullanılamadı. Süresi dolmuş veya daha önce kullanılmış olabilir. Yeni bir kod isteyin ya da kullanıcı adınız ve parolanızla giriş yapın.','Ce code de connexion ne fonctionne pas. Il a peut-être expiré ou déjà été utilisé. Demandez un nouveau code ou saisissez votre identifiant et votre mot de passe.','Код входа не сработал. Возможно, он истёк или уже использован. Запросите новый код или введите имя пользователя и пароль.'],
+    missingUser:['أدخل اسم الدخول.','Enter your username.','Kullanıcı adınızı girin.','Saisissez votre identifiant.','Введите имя пользователя.'],
+    missingPassword:['أدخل كلمة المرور.','Enter your password.','Parolanızı girin.','Saisissez votre mot de passe.','Введите пароль.'],
     username:['اسم الدخول','Username','Kullanıcı adı','Identifiant','Имя пользователя'],
     password:['كلمة المرور','Password','Parola','Mot de passe','Пароль'],
-    show:['إظهار','Show','Göster','Afficher','Показать'],hide:['إخفاء','Hide','Gizle','Masquer','Скрыть'],
+    show:['إظهار كلمة المرور','Show password','Parolayı göster','Afficher le mot de passe','Показать пароль'],hide:['إخفاء كلمة المرور','Hide password','Parolayı gizle','Masquer le mot de passe','Скрыть пароль'],
     entering:['جارٍ التحقق…','Checking…','Kontrol ediliyor…','Vérification…','Проверка…'],
     local:['حسابات هذا الجهاز. إدارة الربط السحابي متاحة في الإعدادات.','Accounts on this device. Manage the cloud connection in Settings.','Bu cihazdaki hesaplar. Bulut bağlantısını Ayarlar bölümünde yönetin.','Comptes de cet appareil. Gérez la connexion cloud dans les paramètres.','Учётные записи этого устройства. Облачное подключение настраивается в параметрах.'],
     cloud:['هذه مساحة حساب سحابي. يُتحقق من حسابك وصلاحياتك على خادم WOW.','This is a cloud account workspace. WOW verifies your account and permissions on the server.','Bu bir bulut hesabı çalışma alanıdır. WOW, hesabınızı ve izinlerinizi sunucuda doğrular.','Cet espace utilise un compte cloud. WOW vérifie le compte et ses droits sur le serveur.','Это рабочее пространство облачной учётной записи. WOW проверяет учётную запись и права на сервере.'],
@@ -49,9 +60,74 @@
   const make=(tag,cls,caption)=>{const el=doc.createElement(tag);if(cls)el.className=cls;if(caption!==undefined)el.textContent=caption;return el;};
   const lockIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg>';
   const ownerIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3 4 6v6c0 5 8 9 8 9s8-4 8-9V6zM8 12l3 3 5-6"/></svg>';
+  const icons={
+    user:'<circle cx="12" cy="8" r="3.5"/><path d="M5 20v-1a7 7 0 0 1 14 0v1"/>',
+    key:'<rect x="4.5" y="10" width="15" height="10.5" rx="2.5"/><path d="M8 10V7a4 4 0 1 1 8 0v3m-4 4v2.5"/>',
+    eye:'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>',
+    eyeOff:'<path d="M3 3l18 18M10.6 5.1 12 5c6.5 0 10 7 10 7a19 19 0 0 1-3.5 4.5M6 6.8A19 19 0 0 0 2 12s3.5 7 10 7c1.6 0 3-.4 4.3-1M10 10a3 3 0 0 0 4.1 4.1"/>',
+    arrow:'<path d="M4 12h15m-6-6 6 6-6 6"/>',down:'<path d="m7 10 5 5 5-5"/>',
+    globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c-5 5-5 13 0 18 5-5 5-13 0-18Z"/>',
+    check:'<path d="m5 12 4.5 4.5L19 7"/>',close:'<path d="m6 6 12 12M18 6 6 18"/>',
+    info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.2"/>',
+    retry:'<path d="M20 7v5h-5M20 12a8 8 0 1 0-2 5"/>'
+  };
+  const icon=name=>'<svg class="wf-login-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+icons[name]+'</svg>';
+  const symbol=name=>{const span=make('span','wf-login-symbol');span.innerHTML=icon(name);return span;};
+  const languageNames={ar:'العربية',en:'English',tr:'Türkçe',fr:'Français',ru:'Русский'};
+  function languageFlag(lang){
+    const node=make('span','wf-login-flag');node.setAttribute('aria-hidden','true');
+    const flag=doc.querySelector('.wf-language-card[data-language="'+lang+'"] .wf-flag');
+    if(flag){const copy=flag.cloneNode(true);copy.removeAttribute('role');copy.removeAttribute('aria-label');copy.removeAttribute('data-wf-ui-aria-label');node.append(copy);}
+    else node.textContent=({ar:'🇸🇾',en:'🇬🇧',tr:'🇹🇷',fr:'🇫🇷',ru:'🇷🇺'})[lang];
+    return node;
+  }
+  function languagePicker(){
+    const trigger=make('button','wf-login-language'),current=make('span'),dialog=make('dialog','wf-login-language-dialog');
+    trigger.id='wfAccountLanguage';trigger.type='button';trigger.setAttribute('aria-haspopup','dialog');
+    dialog.id='wfAccountLanguageDialog';trigger.setAttribute('aria-controls',dialog.id);
+    const heading=make('div','wf-login-dialog-head'),title=make('h2'),close=make('button','wf-login-close');
+    title.id='wfAccountLanguageTitle';dialog.setAttribute('aria-labelledby',title.id);
+    close.type='button';close.append(symbol('close'));heading.append(title,close);dialog.append(heading);
+    const choices=new Map(),list=make('div','wf-login-language-list');
+    for(const lang of locales){
+      const button=make('button','wf-login-language-option'),name=make('span','',languageNames[lang]);
+      name.lang=lang;name.dir=lang==='ar'?'rtl':'ltr';button.type='button';button.dataset.lang=lang;
+      button.append(languageFlag(lang),name,symbol('check'));list.append(button);choices.set(lang,button);
+      button.addEventListener('click',()=>{
+        doc.documentElement.lang=lang;doc.documentElement.dir=lang==='ar'?'rtl':'ltr';
+        try{root.localStorage.setItem('wf_lang',lang);}catch(_){}
+        translateLock();dialog.close();
+      });
+    }
+    trigger.append(symbol('globe'),current,symbol('down'));dialog.append(list);
+    trigger.addEventListener('click',()=>{if(!dialog.open){dialog.showModal();choices.get(locale()).focus();}});
+    close.addEventListener('click',()=>dialog.close());
+    dialog.addEventListener('click',event=>{if(event.target===dialog){const r=dialog.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)dialog.close();}});
+    dialog.addEventListener('close',()=>{if(!lockSurface.hidden)trigger.focus({preventScroll:true});});
+    function translate(){
+      const lang=locale();current.textContent=languageNames[lang];current.lang=lang;
+      trigger.setAttribute('aria-label',text('language')+' · '+languageNames[lang]);
+      title.textContent=text('chooseLanguage');close.setAttribute('aria-label',text('close'));
+      for(const [id,b] of choices)b.setAttribute('aria-pressed',String(id===lang));
+    }
+    return {trigger,dialog,translate};
+  }
+  function markFace(){
+    const face=make('div','wf-login-face');face.setAttribute('aria-hidden','true');face.dataset.pose='idle';
+    // Original Mark eye, brow, glints and two mouth poses from the logo and dashboard face.
+    const eye=x=>'<g transform="translate('+x+' 147.84)"><path class="wf-login-brow" d="M -29 -70 Q 0 -80 29 -70"/><g class="wf-login-gaze"><g class="wf-login-blink"><ellipse rx="34" ry="50"/><ellipse class="wf-login-glint" cx="-10" cy="-18" rx="10" ry="13"/><circle class="wf-login-small-glint" cx="13" cy="19" r="4"/></g></g></g>';
+    face.innerHTML='<svg viewBox="94 44 412 255" focusable="false">'+eye(174)+eye(426)+'<path class="wf-login-smile" d="M 274 252.72 Q 300 273.72 326 252.72"/><path class="wf-login-success-smile" d="M 264 252.72 Q 300 284.72 336 252.72"/></svg>';
+    return face;
+  }
   let service,ready,booted=false,checking=true,refreshing=null,reloading=false,loginBusy=false,loginResolve,loginWait;
   let explicitLockPending=false,resumeChecking=false;
-  let lockSurface,loginForm,username,password,submit,status,showPassword,loginTitle,loginIntro,localNote,sessionNote,langSelect,sessionButton;
+  let lockSurface,loginForm,username,password,submit,status,showPassword,loginTitle,loginIntro,localNote,sessionNote,picker,sessionButton;
+  let face,productLine,setupTitle,sessionInfo,userCaption,passwordCaption,submitCaption,cancelCaption,retryButton,retryCaption;
+  let statusKey='',translatedLanguage='',deviceCode;
+  function feedback(key='',tone=''){
+    statusKey=key;status.dataset.tone=tone;status.textContent=key?text(key):'';
+  }
+  function pose(next){if(face)face.dataset.pose=next;}
   let rememberMember,rememberCaption,waitingForApproval=false,cancelWait;
   function celebrateActivation(){
     const notice=make('aside','wf-activation-notice'),message=make('strong'),bubbles=make('span','wf-activation-bubbles');
@@ -62,7 +138,7 @@
     root.setTimeout(()=>notice.remove(),6000);
   }
   async function waitForApproval(workspaceId,approvalToken){
-    waitingForApproval=true;cancelWait.hidden=false;translateLock();
+    waitingForApproval=true;cancelWait.hidden=false;feedback('approvalWaiting','pending');translateLock();
     let delay=4000;
     try{
       while(waitingForApproval){
@@ -86,7 +162,7 @@
         }
       }
       return false;
-    }finally{waitingForApproval=false;cancelWait.onclick=null;cancelWait.hidden=true;status.textContent='';}
+    }finally{waitingForApproval=false;cancelWait.onclick=null;cancelWait.hidden=true;feedback();}
   }
   let ownerInvite,companyJoin,customerAuthSurface,founderBadge,founderScope='',founderVerified=false,founderGeneration=0;
   function badgeScope(state){
@@ -116,7 +192,7 @@
   function assert(key){if(!can(key)){const error=new Error('ACCESS_DENIED');error.code='ACCESS_DENIED';throw error;}return snapshot().currentAccount;}
   function allow(key){return can(key)||denied();}
   function setLocked(locked){
-    if(!locked){ownerInvite?.stop();companyJoin?.stop();}
+    if(!locked){ownerInvite?.stop();companyJoin?.stop();deviceCode?.stop();if(picker?.dialog.open)picker.dialog.close();}
     doc.documentElement.dataset.wfAccountState=locked?'locked':'ready';
     if(lockSurface)lockSurface.hidden=!locked;
     for(const node of doc.body.children){
@@ -133,61 +209,107 @@
       if(sessionButton.dataset.wfSessionRole!==account?.role){sessionButton.dataset.wfSessionRole=account?.role||'';sessionButton.children[0].innerHTML=account?.role==='owner'?ownerIcon:lockIcon;}
     }
     if(!lockSurface)return;
-    if(waitingForApproval){status.textContent=text('approvalWaiting');cancelWait.textContent=text('cancelWait');}
     lockSurface.dir=locale()==='ar'?'rtl':'ltr';lockSurface.lang=locale();
     if(rememberCaption)rememberCaption.textContent=text('rememberMember');
-    loginTitle.textContent=text('title');loginIntro.textContent=text('intro');
-    username.previousElementSibling.textContent=text('username');
-    password.parentElement.previousElementSibling.textContent=text('password');
-    submit.textContent=text(loginBusy?'entering':'title');showPassword.textContent=text(password.type==='password'?'show':'hide');
-    showPassword.setAttribute('aria-label',text(password.type==='password'?'show':'hide')+' '+text('password'));
-    localNote.textContent=text(remoteMode?'cloud':'local');sessionNote.textContent=text('session');
-    langSelect.setAttribute('aria-label',text('language'));langSelect.value=locale();
-    customerAuthSurface?.updateLanguage?.(locale());ownerInvite?.updateLanguage(locale());companyJoin?.updateLanguage(locale());
+    loginTitle.textContent=text('title');loginIntro.textContent=text(remoteMode?'introCloud':'introLocal');
+    userCaption.textContent=text('username');passwordCaption.textContent=text('password');
+    productLine.textContent=text('productLine');setupTitle.textContent=text('setup');sessionInfo.textContent=text('sessionInfo');
+    submitCaption.textContent=text(loginBusy?(face.dataset.pose==='success'?'entered':'entering'):'signIn');
+    showPassword.innerHTML=icon(password.type==='password'?'eye':'eyeOff');
+    showPassword.title=text(password.type==='password'?'show':'hide');
+    showPassword.setAttribute('aria-label',showPassword.title);
+    localNote.textContent=text(remoteMode?'cloud':'local');
+    sessionNote.textContent=remoteMode?'':text('session');
+    cancelCaption.textContent=text('cancelWait');retryCaption.textContent=text('retry');picker.translate();
+    if(statusKey)status.textContent=text(statusKey);
+    if(translatedLanguage!==locale()){
+      translatedLanguage=locale();customerAuthSurface?.updateLanguage?.(locale());
+      ownerInvite?.updateLanguage(locale());companyJoin?.updateLanguage(locale());deviceCode?.updateLanguage(locale());
+    }
   }
   function buildLock(){
     if(lockSurface)return;
-    lockSurface=make('section');lockSurface.id='wfAccountLock';lockSurface.hidden=true;lockSurface.setAttribute('role','dialog');lockSurface.setAttribute('aria-modal','true');lockSurface.setAttribute('aria-labelledby','wfAccountLoginTitle');
-    const card=make('div','wf-account-login'),brand=make('div','wf-account-login-brand');
-    const emblem=make('span','wf-account-login-emblem');emblem.innerHTML=lockIcon;
-    const brandName=make('span','',root.WFAppIdentity?.current?.().name||doc.querySelector('#wfSidebarBrand > strong')?.textContent?.trim()||'WOW FURNITURE');
-    const logo=doc.getElementById('wfSidebarLogo');
-    if(logo){const copy=logo.cloneNode(false);copy.removeAttribute('id');copy.alt='';brand.append(copy);}else brand.append(emblem);
-    brand.append(brandName);
-    const languages=make('div','wf-account-login-languages');langSelect=make('select');
-    for(const [id,title]of [['ar','العربية'],['en','English'],['tr','Türkçe'],['fr','Français'],['ru','Русский']]){const option=make('option','',title);option.value=id;langSelect.append(option);}
-    languages.append(langSelect);langSelect.addEventListener('change',()=>{doc.documentElement.lang=langSelect.value;doc.documentElement.dir=langSelect.value==='ar'?'rtl':'ltr';try{root.localStorage.setItem('wf_lang',langSelect.value);}catch(_){}translateLock();});
-    loginTitle=make('h1');loginTitle.id='wfAccountLoginTitle';loginIntro=make('p');loginForm=make('form');loginForm.id='wfAccountLoginForm';
-    const userLabel=make('label'),passwordLabel=make('label');
-    username=make('input','fi');username.id='wfAccountLoginUsername';username.name='username';username.type='text';username.autocomplete='username';username.required=true;username.maxLength=64;username.dir='auto';username.spellcheck=false;
-    password=make('input','fi');password.id='wfAccountLoginPassword';password.name='password';password.type='password';password.autocomplete='current-password';password.required=true;password.maxLength=128;
-    const row=make('span','wf-account-password-row');showPassword=make('button');showPassword.type='button';showPassword.setAttribute('aria-controls',password.id);showPassword.setAttribute('aria-pressed','false');
-    showPassword.addEventListener('click',()=>{password.type=password.type==='password'?'text':'password';showPassword.setAttribute('aria-pressed',String(password.type==='text'));translateLock();});
-    row.append(password,showPassword);userLabel.append(make('span'),username);passwordLabel.append(make('span'),row);
-    submit=make('button','btn btn-p wf-account-login-submit');submit.type='submit';
-    status=make('p','wf-account-login-status');status.id='wfAccountLoginStatus';status.setAttribute('role','status');status.setAttribute('aria-live','polite');
-    password.setAttribute('aria-describedby',status.id);sessionNote=make('p');localNote=make('small','wf-account-login-local');
-    const header=make('header','wf-account-login-header');header.append(brand,languages);
-    loginForm.append(userLabel,passwordLabel);
+    try{
+      const saved=root.localStorage.getItem('wf_lang');
+      if(locales.includes(saved)){doc.documentElement.lang=saved;doc.documentElement.dir=saved==='ar'?'rtl':'ltr';}
+    }catch(_){}
+    lockSurface=make('section');lockSurface.id='wfAccountLock';lockSurface.hidden=true;
+    lockSurface.setAttribute('role','dialog');lockSurface.setAttribute('aria-modal','true');lockSurface.setAttribute('aria-labelledby','wfAccountLoginTitle');
+    const shell=make('div','wf-account-login'),hero=make('header','wf-login-hero'),wordmark=make('div','wf-login-wordmark');
+    const sidebarName=doc.querySelector('#wfSidebarBrand > strong')?.textContent?.trim();
+    const name=root.WFAppIdentity?.current?.().name||(!/^wow furniture$/i.test(sidebarName||'')&&sidebarName)||'Mark Robot';
+    const brandName=make('strong','wf-login-brand-name',name);brandName.dir='auto';
+    productLine=make('p','wf-login-product-line');wordmark.append(brandName,productLine);
+    face=markFace();hero.append(face,wordmark);
+    const card=make('section','wf-login-card'),header=make('header','wf-account-login-header');
+    loginTitle=make('h1');loginTitle.id='wfAccountLoginTitle';loginIntro=make('p','wf-login-intro');picker=languagePicker();
+    header.append(loginTitle,picker.trigger);loginForm=make('form');loginForm.id='wfAccountLoginForm';
+    loginForm.noValidate=true; // Render localized inline feedback while preserving native constraint and autofill semantics.
+    const userLabel=make('label'),passwordLabel=make('label');userCaption=make('span');passwordCaption=make('span');
+    username=make('input','fi');username.id='wfAccountLoginUsername';username.name='username';username.type='text';username.autocomplete='username';username.required=true;username.maxLength=64;username.dir='auto';username.spellcheck=false;username.autocapitalize='none';username.enterKeyHint='next';
+    password=make('input','fi');password.id='wfAccountLoginPassword';password.name='password';password.type='password';password.autocomplete='current-password';password.required=true;password.maxLength=128;password.dir='auto';password.enterKeyHint='go';
+    userLabel.htmlFor=username.id;passwordLabel.htmlFor=password.id;userLabel.append(userCaption);passwordLabel.append(passwordCaption);
+    const userField=make('div','wf-login-field'),passField=make('div','wf-login-field wf-login-password');
+    userField.append(symbol('user'),username);showPassword=make('button','wf-login-visibility');showPassword.type='button';
+    showPassword.setAttribute('aria-controls',password.id);showPassword.setAttribute('aria-pressed','false');
+    showPassword.addEventListener('click',()=>{
+      password.type=password.type==='password'?'text':'password';
+      showPassword.setAttribute('aria-pressed',String(password.type==='text'));translateLock();
+    });
+    passField.append(symbol('key'),password,showPassword);
+    const userGroup=make('div','wf-login-field-group'),passGroup=make('div','wf-login-field-group');
+    userGroup.append(userLabel,userField);passGroup.append(passwordLabel,passField);loginForm.append(userGroup,passGroup);
+    for(const [field,state] of [[username,'username'],[password,'password']]){
+      field.addEventListener('focus',()=>{if(!loginBusy&&!statusKey)pose(state);});
+      field.addEventListener('blur',()=>{if(!loginBusy&&!statusKey)pose('idle');});
+      field.addEventListener('input',()=>{
+        if(!loginBusy){feedback();field.removeAttribute('aria-invalid');pose(state);}
+      });
+    }
     if(remoteMode&&root.WFCloudClient?.getClient?.()?.canRememberMember?.()){
       const label=make('label','wf-account-remember');rememberMember=make('input');rememberMember.type='checkbox';
       rememberCaption=make('span');label.append(rememberMember,rememberCaption);loginForm.append(label);
     }
-    cancelWait=make('button','btn');cancelWait.type='button';cancelWait.hidden=true;
-    loginForm.append(submit);card.append(header,loginTitle,loginIntro,loginForm,status,cancelWait,sessionNote,localNote);lockSurface.append(card);doc.body.append(lockSurface);
-    ownerInvite=root.WFOwnerInvite?.mount(card,new URL('./',root.location.href),locale());
-    if(root.WFCompanyJoin){
-      const cloud=root.WFCloudClient?.getClient?.(),base=new URL('./',root.location.href);
+    submit=make('button','wf-account-login-submit');submit.type='submit';submitCaption=make('span');submit.append(submitCaption,symbol('arrow'));loginForm.append(submit);
+    status=make('p','wf-account-login-status');status.id='wfAccountLoginStatus';status.setAttribute('role','status');status.setAttribute('aria-live','polite');status.setAttribute('aria-atomic','true');
+    for(const field of [username,password])field.setAttribute('aria-describedby',status.id);
+    cancelWait=make('button','wf-login-secondary');cancelWait.type='button';cancelWait.hidden=true;
+    cancelCaption=make('span');cancelWait.append(symbol('close'),cancelCaption);
+    retryButton=make('button','wf-login-secondary');retryButton.type='button';retryButton.hidden=true;
+    retryCaption=make('span');retryButton.append(symbol('retry'),retryCaption);retryButton.addEventListener('click',()=>root.location.reload());
+    const session=make('details','wf-login-session-info'),summary=make('summary');
+    sessionInfo=make('span');localNote=make('p');sessionNote=make('p');summary.append(symbol('info'),sessionInfo);
+    session.append(summary,localNote,sessionNote);
+    const visitor=make('div','wf-login-visitor');card.append(header,loginIntro,loginForm,status,cancelWait,retryButton,visitor);
+    const setup=make('section','wf-login-setup'),onboarding=make('div','wf-login-onboarding');setupTitle=make('h2');
+    setup.append(setupTitle,onboarding);
+    const utilities=make('footer','wf-login-utilities'),tools=make('div','wf-login-tools');
+    const install=make('button'),permissions=make('button');
+    install.type=permissions.type='button';install.setAttribute('data-wf-install-guide','');permissions.setAttribute('data-wf-app-permissions','');
+    tools.append(install,permissions);utilities.append(tools,session);
+    shell.append(hero,card,setup,utilities);lockSurface.append(shell,picker.dialog);doc.body.append(lockSurface);
+    root.WFInstallGuide?.mount(install);root.WFAppPermissions?.mount(permissions);
+    if(root.WFOwnerInvite||root.WFCompanyJoin){
+      const base=new URL('./',root.location.href),cloud=root.WFCloudClient?.getClient?.();
       const workspace=new URLSearchParams(root.location.search).get('workspace')||cloud?.getSnapshot()?.workspaceId||root.WOW_CLOUD_CONFIG?.workspaceId;
-      companyJoin=root.WFCompanyJoin.mountApplicant({container:card,client:cloud,workspace,base,lang:locale()});
+      ownerInvite=root.WFOwnerInvite?.mount(onboarding,base,locale());
+      companyJoin=root.WFCompanyJoin?.mountApplicant({container:onboarding,client:cloud,workspace,base,lang:locale()});
+      deviceCode=root.WFOwnerInvite?.mount(onboarding,base,locale(),{type:'device'});
     }
-    root.WFTouchKeyboard?.mountPreference?.(card);
-    if(remoteMode)customerAuthSurface=root.WFCustomerAuth?.mountVisitor?.({container:card,client:service,loginForm,lang:locale(),
-      onComplete:(value,message)=>{username.value=value||'';status.textContent=message;password.focus();}});
+    setup.hidden=onboarding.children.length===0;
+    root.WFTouchKeyboard?.mountPreference?.(tools);
+    if(remoteMode)customerAuthSurface=root.WFCustomerAuth?.mountVisitor?.({container:visitor,client:service,loginForm,lang:locale(),
+      onComplete:(value,message)=>{username.value=value||'';feedback();status.textContent=message;password.focus();}});
     loginForm.addEventListener('submit',async event=>{
-      event.preventDefault();if(loginBusy||!loginForm.reportValidity())return;
-      loginBusy=true;submit.disabled=true;status.textContent='';translateLock();
-      const value=password.value;password.value='';password.type='password';showPassword.setAttribute('aria-pressed','false');
+      event.preventDefault();if(loginBusy||lockSurface.dataset.unavailable==='true')return;
+      for(const [field,key] of [[username,'missingUser'],[password,'missingPassword']]){
+        if(field.validity&&!field.validity.valid){
+          feedback(key,'error');pose('error');field.setAttribute('aria-invalid','true');field.focus();return;
+        }
+        field.removeAttribute('aria-invalid');
+      }
+      loginBusy=true;submit.disabled=true;loginForm.setAttribute('aria-busy','true');feedback();pose('checking');
+      const value=password.value;password.value='';password.type='password';showPassword.setAttribute('aria-pressed','false');translateLock();
       try{
         const credentials={username:username.value,password:value,...(rememberMember?.checked?{rememberDevice:true}:{})};
         const approvalToken=remoteMode&&root.crypto?.getRandomValues
@@ -195,22 +317,38 @@
         let result=await service.signIn({...credentials,...(approvalToken?{approvalToken}:{})});
         const pending=result?.pendingApproval===true;
         if(pending){
-          if(!await waitForApproval(result.workspaceId,approvalToken))return;
+          if(!await waitForApproval(result.workspaceId,approvalToken)){pose('idle');return;}
           result=await service.signIn(credentials);
         }
         if(rememberMember)rememberMember.checked=false;
-        if(!policy.safeHome(snapshot().currentAccount)){status.textContent=text('noAccess');await service.signOut();}
-        else{setLocked(false);loginResolve?.();loginResolve=null;if(pending)celebrateActivation();}
+        if(!policy.safeHome(snapshot().currentAccount)){feedback('noAccess','error');pose('error');await service.signOut();}
+        else{
+          pose('success');translateLock();
+          if(root.matchMedia?.('(prefers-reduced-motion: no-preference)').matches&&doc.documentElement.dataset.wfMotion!=='reduced')
+            await new Promise(resolve=>root.setTimeout(resolve,220));
+          if(!policy.safeHome(snapshot().currentAccount)){feedback('failed','error');pose('error');return;}
+          setLocked(false);loginResolve?.();loginResolve=null;if(pending)celebrateActivation();
+        }
       }
-      catch(error){status.textContent=text(signInErrors.get(error?.code)||'failed');password.focus();}
-      finally{loginBusy=false;submit.disabled=false;translateLock();}
+      catch(error){feedback(signInErrors.get(error?.code)||'failed','error');pose('error');password.focus();}
+      finally{loginBusy=false;submit.disabled=false;loginForm.removeAttribute('aria-busy');translateLock();}
     });
     translateLock();
   }
   function showLogin(error){
-    buildLock();setLocked(true);
-    if(error){loginForm.hidden=true;status.textContent=text(error?.code==='CLOUD_UNCONFIGURED'?'cloudUnavailable':remoteMode?'network':'storage');const retry=make('button','btn btn-p wf-account-login-submit',text('retry'));retry.type='button';retry.addEventListener('click',()=>root.location.reload());status.after(retry);}
-    else{loginForm.hidden=false;status.textContent='';customerAuthSurface?.updateLanguage?.(locale());username.focus({preventScroll:true});}
+    buildLock();setLocked(true);retryButton.hidden=!error;lockSurface.dataset.unavailable=String(!!error);
+    if(error){loginForm.hidden=true;feedback(error?.code==='CLOUD_UNCONFIGURED'?'cloudUnavailable':remoteMode?'network':'storage','error');pose('error');}
+    else{
+      loginForm.hidden=false;customerAuthSurface?.updateLanguage?.(locale());
+      if(snapshot().lastError==='OWNER_ACTIVATION_FAILED'){feedback('codeFailed','error');pose('error');}
+      else{feedback();pose('idle');}
+      const openJoin=lockSurface.querySelector('.wf-company-join-applicant[open] > summary');
+      if(openJoin){openJoin.focus();return;}
+      // Only explicitly selected Mark keyboards open on entry to a touch screen.
+      let focusField=!root.WFTouchKeyboard?.isTouchDevice?.();
+      try{if(root.localStorage.getItem('wf_touch_keyboard_mode')==='wow')focusField=true;}catch(_){}
+      if(focusField&&!loginForm.hidden)username.focus({preventScroll:true});
+    }
   }
   function fresh(){
     if(refreshing)return refreshing;
@@ -248,7 +386,7 @@
     if(booted&&state.configured&&!state.currentAccount){if(!explicitLockPending)invalidate();return;}
     if(previous?.currentAccount&&state.currentAccount&&previous.currentAccount.id!==state.currentAccount.id&&booted){invalidate();return;}
     const account=state.currentAccount,key=[state.configured,account?.id,account?.sessionVersion,account?.updatedAt,account?.role,account?.permissions?.join('|')].join(':');
-    if(loginResolve&&remoteOwner(state)&&policy.safeHome(account)&&!explicitLockPending&&!reloading){const resolve=loginResolve;loginResolve=null;resolve();}
+    if(loginResolve&&!loginBusy&&remoteOwner(state)&&policy.safeHome(account)&&!explicitLockPending&&!reloading){const resolve=loginResolve;loginResolve=null;resolve();}
     if(key!==lastUIKey){lastUIKey=key;updateSession();scheduleControls();root.dispatchEvent?.(new root.Event('wf-account-access-change'));}
   }
   async function beforeInit(){

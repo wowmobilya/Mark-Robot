@@ -1,80 +1,251 @@
 (function(root){
   'use strict';
-  const labels={
-    ar:['مسح رمز دخول الجهاز أو دعوة المالك','مسح رمز QR بالكاميرا','رابط دعوة المالك','فتح الدعوة','إيقاف الكاميرا','تعذرت قراءة الدعوة. تحقق من رابط WOW ورمز الإعداد.','تعذّر فتح الكاميرا. تحقق من الإذن أو الصق الرابط.'],
-    en:['Scan a device sign-in QR or owner invitation','Scan the QR code with camera','Owner invitation link','Open invitation','Stop camera','Check the WOW invitation link and setup code.','Camera unavailable. Check permission or paste the link.'],
-    tr:['Cihaz giriş QR kodu veya sahip daveti','Kamerayla QR kodunu tara','Sahip davet bağlantısı','Daveti aç','Kamerayı kapat','WOW davet bağlantısını ve kurulum kodunu kontrol edin.','Kamera açılamadı. İzni kontrol edin veya bağlantıyı yapıştırın.'],
-    fr:['QR de connexion ou invitation du propriétaire','Scanner le code QR avec la caméra','Lien d’invitation du propriétaire','Ouvrir l’invitation','Arrêter la caméra','Vérifiez le lien WOW et le code de configuration.','Caméra indisponible. Vérifiez l’autorisation ou collez le lien.'],
-    ru:['QR для входа или приглашение владельца','Сканировать QR-код камерой','Ссылка-приглашение владельца','Открыть приглашение','Остановить камеру','Проверьте ссылку WOW и код настройки.','Камера недоступна. Проверьте разрешение или вставьте ссылку.']
+  const uuid=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
+  function companyLink(base,workspace,id){
+    if(!uuid.test(workspace)||id!=null&&!uuid.test(id))return null;
+    const url=new URL('./',base);
+    url.searchParams.set('wf-cloud','employee');
+    url.searchParams.set('workspace',workspace);
+    if(id){
+      url.searchParams.set('reviewJoin',id);
+      url.searchParams.set('wf-accounts','cloud');
+      url.hash='settings';
+    }else url.searchParams.set('join','1');
+    return url.href;
+  }
+  function pairingProof(hash,workspace){
+    const match=/^#wf-device-pair=([A-Za-z0-9_-]{1,2048})$/.exec(hash);
+    if(!match||match[1].length%4===1)return false;
+    const proof=JSON.parse(root.atob(match[1].replace(/-/g,'+').replace(/_/g,'/')));
+    const canonical=root.btoa(JSON.stringify(proof)).replace(/=+$/,'').replace(/\+/g,'-').replace(/\//g,'_');
+    if(match[1]!==canonical)return false;
+    return proof&&typeof proof==='object'&&!Array.isArray(proof)&&Object.keys(proof).length===3&&
+      proof.workspaceId===workspace&&uuid.test(proof.userId)&&typeof proof.tokenHash==='string'&&/^[a-f0-9]{64}$/.test(proof.tokenHash);
+  }
+  // Identify an installation URL for display. The destination independently verifies every proof and account.
+  function classify(value,base){
+    try{
+      if(typeof value!=='string'||value.length>4096)return null;
+      const url=new URL(value),app=new URL('./',base);
+      if(!['https:','http:'].includes(app.protocol)||url.origin!==app.origin||url.username||url.password||value!==url.href)return null;
+      const owner=new URL('platform/',app);
+      if(url.pathname===owner.pathname||url.pathname===owner.pathname+'index.html'){
+        const workspace=url.searchParams.get('setup');
+        if(!uuid.test(workspace)||url.search!=='?setup='+workspace||!/^#invite=[a-f0-9]{64}$/.test(url.hash))return null;
+        owner.search=url.search;owner.hash=url.hash;
+        return {type:'owner',workspace,url:owner.href};
+      }
+      const workspace=url.searchParams.get('workspace');
+      if(url.pathname!==app.pathname||!uuid.test(workspace)||url.searchParams.get('wf-cloud')!=='employee')return null;
+      if(url.hash.startsWith('#wf-device-pair=')){
+        app.searchParams.set('wf-cloud','employee');app.searchParams.set('workspace',workspace);app.hash=url.hash;
+        return app.href===value&&pairingProof(url.hash,workspace)?{type:'device',workspace,url:value}:null;
+      }
+      const review=url.searchParams.has('reviewJoin'),id=url.searchParams.get('reviewJoin');
+      const expected=companyLink(base,workspace,review?id:undefined);
+      if(!expected)return null;
+      const canonical=new URL(expected);
+      // Accept the existing company links with query parameters in another order, retaining exact names/values.
+      if(value!==url.origin+url.pathname+url.search+url.hash||url.hash!==canonical.hash||url.search.slice(1).split('&').sort().join('&')!==canonical.search.slice(1).split('&').sort().join('&'))return null;
+      return {type:review?'review':'company',workspace,url:expected};
+    }catch{return null;}
+  }
+  function parse(value,base){
+    const result=classify(value,base);
+    return result?.type==='owner'?result.url:null;
+  }
+  if(typeof module==='object'&&module.exports){module.exports={classify,companyLink,parse};return;}
+
+  // Each purpose has a heading, caption, paste label, submit action, explanation and switch action.
+  const copy={
+    en:{
+      owner:['Activate an owner account','Scan the owner invitation from WOW.','Owner invitation link','Open invitation','This is an owner activation QR. It opens setup for the company owner.','Open owner setup'],
+      company:['Join as an employee','Scan the company QR to request access.','Company link','Open company','This is a company invitation QR. Employees use it to request access.','Open employee join request'],
+      device:['Sign in on a new device','Use a device code for an existing account.','Device sign-in link','Check device code','This device QR signs you in to the existing account selected by the owner. Continue only if it was issued for you.','Sign in with this device code'],
+      review:['Scan a request QR','For the company owner to review an employee request.','Request link','Review request','This is an employee request QR. The company owner must sign in to review it.','Open request for owner review'],
+      scan:'Scan the QR code with camera',stop:'Stop camera',invalid:'This link is not a valid Mark Robot QR for this site. Check the link and try again.',
+      foreign:'This QR belongs to another company. Use a QR issued for this company.',camera:'Camera unavailable. Allow camera access or paste the link below.',
+      navigation:'The link could not be opened. Reopen the app and scan again.',timeout:'The camera timed out. Scan again or paste the link below.',session:'To use this QR, sign out of the current account first.'
+    },
+    ar:{
+      owner:['تفعيل حساب المالك','امسح رمز دعوة المالك الذي أرسلته WOW.','رابط دعوة المالك','فتح الدعوة','هذا رمز تفعيل المالك. يفتح إعداد حساب مالك الشركة.','فتح إعداد حساب المالك'],
+      company:['الانضمام كموظف','امسح رمز الشركة لطلب الانضمام.','رابط الشركة','فتح الشركة','هذا رمز دعوة الشركة. يستخدمه الموظف لإرسال طلب انضمام.','فتح طلب انضمام موظف'],
+      device:['الدخول على جهاز جديد','استخدم رمز دخول الجهاز لحساب موجود.','رابط دخول الجهاز','التحقق من رمز الجهاز','هذا رمز دخول إلى الحساب الذي حدده المالك. تابع فقط إذا أصدره المالك لك.','الدخول باستخدام رمز الجهاز'],
+      review:['مسح رمز طلب انضمام','لمالك الشركة لمراجعة طلب الموظف.','رابط الطلب','مراجعة الطلب','هذا رمز طلب انضمام موظف. يجب أن يدخل مالك الشركة بحسابه لمراجعته.','فتح الطلب لمراجعة المالك'],
+      scan:'مسح رمز QR بالكاميرا',stop:'إيقاف الكاميرا',invalid:'هذا الرابط لا يحمل رمز Mark Robot صالحًا لهذا الموقع. تحقق من الرابط وأعد المحاولة.',
+      foreign:'هذا الرمز يخص شركة أخرى. استخدم رمزًا صادرًا لهذه الشركة.',camera:'تعذّر فتح الكاميرا. اسمح باستخدامها أو الصق الرابط أدناه.',
+      navigation:'تعذّر فتح الرابط. افتح التطبيق مجددًا وأعد المسح.',timeout:'انتهت مهلة الكاميرا. أعد المسح أو الصق الرابط أدناه.',session:'سجّل الخروج من الحساب الحالي أولًا لاستخدام هذا الرمز.'
+    },
+    tr:{
+      owner:['Şirket sahibi hesabını etkinleştir','WOW tarafından gönderilen sahip davetini tarayın.','Sahip davet bağlantısı','Daveti aç','Bu kod şirket sahibi hesabının kurulumunu açar.','Sahip hesabı kurulumunu aç'],
+      company:['Çalışan olarak katıl','Erişim istemek için şirket kodunu tarayın.','Şirket bağlantısı','Şirketi aç','Bu bir şirket davet kodudur. Çalışanlar bu kodla katılma isteği gönderir.','Çalışan katılma isteğini aç'],
+      device:['Yeni cihazda oturum aç','Mevcut bir hesap için cihaz kodunu kullanın.','Cihaz giriş bağlantısı','Cihaz kodunu kontrol et','Bu kod, şirket sahibinin seçtiği hesapla oturum açar. Yalnızca sizin için oluşturulduysa devam edin.','Bu cihaz koduyla oturum aç'],
+      review:['Talep QR kodunu tara','Şirket sahibi çalışan talebini buradan inceler.','Talep bağlantısı','Talebi incele','Bu bir çalışan talep kodudur. İncelemek için şirket sahibi oturum açmalıdır.','Talebi sahip incelemesine aç'],
+      scan:'Kamerayla QR kodunu tara',stop:'Kamerayı kapat',invalid:'Bu bağlantı bu siteye ait geçerli bir Mark Robot kodu değil. Bağlantıyı kontrol edin.',
+      foreign:'Bu kod başka bir şirkete ait. Bu şirket için oluşturulan kodu kullanın.',camera:'Kamera açılamadı. Kameraya izin verin veya bağlantıyı aşağıya yapıştırın.',
+      navigation:'Bağlantı açılamadı. Uygulamayı yeniden açıp tekrar tarayın.',timeout:'Kamera zaman aşımına uğradı. Tekrar tarayın veya bağlantıyı yapıştırın.',session:'Bu kodu kullanmak için önce mevcut hesaptan çıkış yapın.'
+    },
+    fr:{
+      owner:['Activer un compte propriétaire','Scannez l’invitation du propriétaire envoyée par WOW.','Lien d’invitation du propriétaire','Ouvrir l’invitation','Ce QR ouvre la configuration du compte propriétaire de la société.','Configurer le compte propriétaire'],
+      company:['Rejoindre en tant que salarié','Scannez le QR de la société pour demander l’accès.','Lien de la société','Ouvrir la société','Ce QR est une invitation de la société. Les salariés l’utilisent pour demander l’accès.','Ouvrir la demande d’adhésion'],
+      device:['Se connecter sur un nouvel appareil','Utilisez un code pour un compte existant.','Lien de connexion de l’appareil','Vérifier le code','Ce QR connecte l’appareil au compte choisi par le propriétaire. Continuez uniquement si le code vous est destiné.','Se connecter avec ce code'],
+      review:['Scanner une demande','Le propriétaire peut examiner la demande d’un salarié.','Lien de demande','Examiner la demande','Ce QR correspond à la demande d’un salarié. Le propriétaire doit se connecter pour l’examiner.','Ouvrir la demande à examiner'],
+      scan:'Scanner le code QR avec la caméra',stop:'Arrêter la caméra',invalid:'Ce lien ne correspond pas à un QR Mark Robot valide pour ce site. Vérifiez le lien.',
+      foreign:'Ce QR appartient à une autre société. Utilisez un QR émis pour cette société.',camera:'Caméra indisponible. Autorisez son accès ou collez le lien ci-dessous.',
+      navigation:'Impossible d’ouvrir le lien. Relancez l’application et scannez à nouveau.',timeout:'Le délai de la caméra a expiré. Scannez à nouveau ou collez le lien.',session:'Déconnectez-vous du compte actuel avant d’utiliser ce QR.'
+    },
+    ru:{
+      owner:['Активировать аккаунт владельца','Отсканируйте приглашение владельца от WOW.','Ссылка-приглашение владельца','Открыть приглашение','Этот QR-код открывает настройку аккаунта владельца компании.','Открыть настройку аккаунта владельца'],
+      company:['Вступить как сотрудник','Отсканируйте QR-код компании и запросите доступ.','Ссылка компании','Открыть компанию','Это приглашение в компанию. Сотрудник может подать по нему заявку на доступ.','Открыть заявку на вступление'],
+      device:['Войти на новом устройстве','Используйте код для существующего аккаунта.','Ссылка для входа на устройстве','Проверить код','Этот код выполнит вход в аккаунт, который выбрал владелец. Продолжайте, только если код выдан вам.','Войти по этому коду'],
+      review:['Сканировать заявку','Владелец компании может проверить заявку сотрудника.','Ссылка на заявку','Рассмотреть заявку','Это QR-код заявки сотрудника. Для её рассмотрения требуется вход владельца компании.','Открыть заявку для владельца'],
+      scan:'Сканировать QR-код камерой',stop:'Остановить камеру',invalid:'В ссылке нет действительного QR-кода Mark Robot для этого сайта. Проверьте ссылку.',
+      foreign:'Этот QR-код принадлежит другой компании. Используйте код своей компании.',camera:'Камера недоступна. Разрешите доступ к ней или вставьте ссылку ниже.',
+      navigation:'Не удалось открыть ссылку. Откройте приложение заново и повторите сканирование.',timeout:'Время сканирования истекло. Повторите сканирование или вставьте ссылку.',session:'Чтобы воспользоваться кодом, выйдите из текущего аккаунта.'
+    }
   };
-  const scriptUrl=root.document?.currentScript?.src;
-  let decoderLoad;
+  const doc=root.document,scriptUrl=doc.currentScript?.src;
+  let decoderLoad,activeStop;
   function decoder(){
     if(root.ZXingBrowser)return Promise.resolve(root.ZXingBrowser);
     if(root.qblLoadFallback)return root.qblLoadFallback();
     if(!decoderLoad)decoderLoad=new Promise((resolve,reject)=>{
-      const script=document.createElement('script');
+      const script=doc.createElement('script');
       script.src=new URL('vendor/zxing-browser.min.js?v=26',scriptUrl).href;
       const fail=()=>{script.remove();decoderLoad=null;reject(new Error('SCANNER_UNAVAILABLE'));};
       script.onload=()=>root.ZXingBrowser?resolve(root.ZXingBrowser):fail();
-      script.onerror=fail;document.head.append(script);
+      script.onerror=fail;doc.head.append(script);
     });
     return decoderLoad;
   }
-  function parse(value,base){
-    try{
-      const url=new URL(value),target=new URL('platform/',base);
-      if(url.origin!==target.origin||!['https:','http:'].includes(url.protocol)||url.username||url.password||
-        ![target.pathname,target.pathname+'index.html'].includes(url.pathname))return null;
-      const workspace=url.searchParams.get('setup'),claim=/^#invite=([a-f0-9]{64})$/.exec(url.hash);
-      if(!claim||!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(workspace)||[...url.searchParams].length!==1)return null;
-      target.searchParams.set('setup',workspace);target.hash='invite='+claim[1];return target.href;
-    }catch{return null;}
-  }
-  if(typeof module==='object'&&module.exports){module.exports={parse};return;}
-  const doc=root.document;
+  const paths={
+    owner:'M12 3l8 3v5c0 5-4 8-8 10-4-2-8-5-8-10V6z M8.5 11.5l2.5 2.5 4.5-5',
+    company:'M3 21h18 M5 21V6l9-3v18 M14 9h5v12 M8 8h2 M8 12h2 M8 16h2',
+    device:'M7 3h10a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z M10 6h4 M11 18h2',
+    review:'M9 4h6v3H9z M9 5H6v16h12V5h-3 M8.5 13l2.5 2.5 4.5-5'
+  };
   function mount(container,base,lang,options={}){
-    const create=tag=>doc.createElement(tag),details=create('details'),summary=create('summary'),panel=create('div'),
-      start=create('button'),stop=create('button'),label=create('label'),labelText=create('span'),input=create('input'),
-      open=create('button'),video=create('video'),status=create('p');
-    details.className='wf-owner-invite';details.append(summary,panel);panel.append(start,video,stop,label,open,status);label.append(labelText,input);
-    video.playsInline=true;video.muted=true;video.hidden=stop.hidden=true;input.type='url';input.autocomplete='off';input.dir='ltr';
-    input.spellcheck=false;start.type=stop.type=open.type='button';status.setAttribute('role','status');
-    const text=i=>options.labels?.(lang)?.[i]||(labels[lang]||labels.en)[i];
-    function translate(value){lang=value;[summary,start,labelText,open,stop].forEach((node,i)=>{node.textContent=text(i);});}
-    let generation=0,stream=null,timer;
-    function end(){generation++;clearTimeout(timer);stream?.getTracks().forEach(track=>track.stop());stream=null;
-      video.srcObject=null;video.hidden=stop.hidden=true;start.disabled=false;}
-    function accept(raw){const url=options.parse?options.parse(raw,base):(parse(raw,base)||root.WFCompanyJoin?.readPairing?.(raw,base));if(!url){status.textContent=text(5);return false;}
-      end();input.value='';if(options.onAccept)options.onAccept(url);else root.location.assign(url);return true;}
+    const type=options.type||'owner',create=tag=>doc.createElement(tag);
+    const details=create('details'),summary=create('summary'),icon=create('span'),caption=create('span'),title=create('strong'),hint=create('small');
+    const panel=create('div'),start=create('button'),stop=create('button'),label=create('label'),labelText=create('span'),input=create('input');
+    const open=create('button'),video=create('video'),status=create('p'),proceed=create('button');
+    details.className='wf-owner-invite';details.dataset.qrType=type;icon.className='wf-entry-icon';caption.className='wf-entry-copy';
+    const ns='http://www.w3.org/2000/svg',svg=doc.createElementNS(ns,'svg'),path=doc.createElementNS(ns,'path');
+    for(const [name,value] of Object.entries({viewBox:'0 0 24 24',width:22,height:22,fill:'none',stroke:'currentColor','stroke-width':1.8,'stroke-linecap':'round','stroke-linejoin':'round','aria-hidden':true}))svg.setAttribute(name,value);
+    path.setAttribute('d',paths[type]);svg.append(path);icon.append(svg);caption.append(title,doc.createElement('br'),hint);summary.append(icon,caption);
+    details.append(summary,panel);panel.append(start,video,stop,label,open,status,proceed);label.append(labelText,input);
+    video.playsInline=true;video.muted=true;video.hidden=stop.hidden=proceed.hidden=true;
+    input.type='url';input.autocomplete='off';input.dir='ltr';input.spellcheck=false;input.maxLength=4096;
+    start.type=stop.type=open.type=proceed.type='button';status.setAttribute('role','status');status.setAttribute('aria-live','polite');
+    proceed.className='btn btn-p wf-qr-continue';
+    let generation=0,stream=null,timer,deadline,pending=null,message='',detected='',disposed=false;
+    const words=()=>copy[lang]||copy.en;
+    function translate(value){
+      lang=value;const w=words(),t=w[type];
+      title.textContent=t[0];hint.textContent=t[1];labelText.textContent=t[2];open.textContent=t[3];start.textContent=w.scan;stop.textContent=w.stop;
+      status.textContent=message?w[message]:detected?w[detected][4]:'';
+      status.hidden=!status.textContent;proceed.hidden=!pending;proceed.textContent=pending?w[pending.type][5]:'';
+    }
+    function endCamera(){
+      generation++;clearTimeout(timer);clearTimeout(deadline);
+      stream?.getTracks().forEach(track=>track.stop());stream=null;video.srcObject=null;
+      video.hidden=stop.hidden=true;start.disabled=false;
+    }
+    function reset(){
+      endCamera();pending=null;detected=message='';input.value='';
+      if(activeStop===reset)activeStop=null;
+      translate(lang);
+    }
+    function active(){
+      if(activeStop&&activeStop!==reset)activeStop();
+      activeStop=reset;
+    }
+    function error(key){pending=null;detected='';message=key;translate(lang);}
+    function allowed(result){
+      const query=new URLSearchParams(root.location.search),scope=options.workspace||query.get('workspace');
+      if(query.getAll('workspace').length>1||scope&&scope!==result.workspace){error('foreign');return false;}
+      if(type==='review'){
+        if(!options.isAvailable?.()){error('session');return false;}
+      }else if(root.WFCloudClient?.getClient?.()?.getSnapshot?.()?.authenticated){error('session');return false;}
+      return true;
+    }
+    function navigate(result){
+      const target=new URL(result.url),here=root.location;
+      if((result.type==='device'||result.type==='owner')&&target.pathname===here.pathname&&target.search===here.search){
+        // A hash-only navigation would bypass the document-start proof scrubber.
+        // Replace silently so the running app never receives a hashchange containing the proof.
+        try{root.history.replaceState(null,'',result.url);}catch{return error('navigation');}
+        here.reload();return;
+      }
+      here.assign(result.url);
+    }
+    function enter(result){
+      if(disposed||!details.isConnected||!details.open||!allowed(result))return;
+      reset();
+      if(result.type===type&&options.onAccept)options.onAccept(result.url);
+      else navigate(result);
+    }
+    function accept(raw){
+      if(disposed||!details.isConnected||!details.open)return;
+      active();endCamera();input.value='';pending=null;message=detected='';
+      const result=classify(raw,base);
+      if(!result)return error('invalid');
+      if(!allowed(result))return;
+      if(result.type===type&&type!=='device'){enter(result);return;}
+      detected=result.type;
+      // The owner review surface remains in the signed-in account. A public entry may
+      // switch purpose only on a new click. Even a matching device code requires consent.
+      if(type!=='review')pending=result;
+      translate(lang);
+    }
+    proceed.onclick=()=>{if(pending)enter(pending);};
+    input.oninput=()=>{pending=null;detected=message='';translate(lang);};
     start.onclick=async()=>{
-      end();const ticket=generation;start.disabled=true;stop.hidden=false;status.textContent='';
+      if(disposed||!details.open)return;
+      reset();active();const ticket=generation;start.disabled=true;stop.hidden=false;
+      const current=()=>ticket===generation&&!disposed&&details.isConnected&&details.open&&!doc.hidden;
+      deadline=setTimeout(()=>{if(ticket===generation){endCamera();error('timeout');}},45000);
       try{
-        const acquired=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'}}});
-        if(ticket!==generation){acquired.getTracks().forEach(track=>track.stop());return;}
+        const acquired=await root.navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'}}});
+        if(!current()){acquired.getTracks().forEach(track=>track.stop());return;}
         stream=acquired;video.srcObject=acquired;video.hidden=false;await video.play();
+        if(!current())return;
         let native;
         if(root.BarcodeDetector)try{
           const supported=await root.BarcodeDetector.getSupportedFormats?.();
           if(!supported||supported.includes('qr_code'))native=new root.BarcodeDetector({formats:['qr_code']});
         }catch{}
-        const reader=native?null:new (await decoder()).BrowserQRCodeReader();
+        if(!current())return;
+        let reader=native?null:new (await decoder()).BrowserQRCodeReader();
         async function scan(){
-          if(ticket!==generation)return;
+          if(!current())return;
           let raw;
-          try{if(native)raw=(await native.detect(video))[0]?.rawValue;else if(video.readyState>=2)raw=reader.decode(video).getText();}catch{}
-          if(ticket!==generation)return;
-          if(raw&&accept(raw))return;
+          try{
+            if(native)raw=(await native.detect(video))[0]?.rawValue;
+            else if(video.readyState>=2)raw=reader.decode(video).getText();
+          }catch(cause){
+            if(!current())return;
+            if(native&&cause?.name==='NotSupportedError'){
+              native=null;
+              try{reader=new (await decoder()).BrowserQRCodeReader();}
+              catch{if(current()){endCamera();error('camera');}return;}
+            }
+          }
+          if(!current())return;
+          if(raw){accept(raw);return;}
           timer=setTimeout(scan,250);
         }
         await scan();
-      }catch{if(generation===ticket){end();status.textContent=text(6);}}
+      }catch{if(current()){endCamera();error('camera');}}
     };
-    stop.onclick=end;open.onclick=()=>accept(input.value.trim());details.ontoggle=()=>{if(!details.open)end();};
-    function hide(){if(doc.hidden)end();}
-    root.addEventListener('pagehide',end);doc.addEventListener('visibilitychange',hide);
+    stop.onclick=reset;open.onclick=()=>accept(input.value.trim());
+    details.ontoggle=()=>{if(!details.open)reset();else if(activeStop&&activeStop!==reset)activeStop();};
+    function hide(){if(doc.hidden)reset();}
+    root.addEventListener('pagehide',reset);doc.addEventListener('visibilitychange',hide);
     container.append(details);translate(lang);
-    return {updateLanguage:translate,stop:end,dispose(){end();root.removeEventListener('pagehide',end);doc.removeEventListener('visibilitychange',hide);details.remove();}};
+    return {details,panel,updateLanguage:translate,stop:reset,dispose(){
+      disposed=true;reset();root.removeEventListener('pagehide',reset);doc.removeEventListener('visibilitychange',hide);details.remove();
+    }};
   }
-  root.WFOwnerInvite={mount,parse,loadQrTools:decoder};
+  root.WFOwnerInvite={mount,parse,classify,companyLink,loadQrTools:decoder};
 })(globalThis);

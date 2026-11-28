@@ -13,3 +13,36 @@ test('owner scanner only opens canonical WOW owner invitations under the current
     assert.equal(parse(bad,base),null);
   }
 });
+
+const {classify,companyLink}=require('../owner-invite');
+const {readLink,readPairing}=require('../company-join');
+test('classifies only the four installation routes with their exact proof and workspace',()=>{
+  const base='https://fixture.test/app/',workspace=randomUUID(),userId=randomUUID(),request=randomUUID();
+  const proof={tokenHash:randomBytes(32).toString('hex'),workspaceId:workspace,userId};
+  const encode=value=>Buffer.from(value).toString('base64url');
+  const account=base+'?wf-cloud=employee&workspace='+workspace;
+  const device=account+'#wf-device-pair=',json=JSON.stringify(proof);
+  const values={
+    owner:base+'platform/?setup='+workspace+'#invite='+randomBytes(32).toString('hex'),
+    company:companyLink(base,workspace),review:companyLink(base,workspace,request),device:device+encode(json)
+  };
+  for(const [type,value] of Object.entries(values)){
+    assert.deepEqual(classify(value,base),{type,workspace,url:value});
+    for(const bad of [value.replace('fixture.test','foreign.test'),value.replace('/app/','/app2/'),
+      value.replace('https://','https://n@'),value.replace('?','?next=x&')])assert.equal(classify(bad,base),null);
+    for(const other of Object.keys(values))assert.equal(readLink(value,base,other),type===other?value:null);
+  }
+  assert.equal(readPairing(values.device,base),values.device);
+  const reordered=base+'?join=1&workspace='+workspace+'&wf-cloud=employee';
+  assert.equal(classify(reordered,base).url,values.company);
+  for(const bad of [
+    values.company+'#',values.company+'#settings',values.company+'&join=1',values.company+'&reviewJoin='+request,
+    values.company+'#invite='+'1'.repeat(64),values.review.replace('#settings','#wf-device-pair='+encode(json)),
+    values.owner.replace('?setup=','?%73etup='),values.owner+'&join=1',
+    device+'eA',device+'a',device+'x'.repeat(2049),device+encode(JSON.stringify({...proof,workspaceId:randomUUID()})),
+    device+encode(JSON.stringify({...proof,tokenHash:'invalid'})),device+encode(JSON.stringify({...proof,userId:null})),
+    device+encode(JSON.stringify({...proof,role:'owner'})),device+encode('{"userId":"other",'+json.slice(1)),
+    device.replace('employee','owner')+encode(json),device.replace('#','&join=1#')+encode(json)
+  ])assert.equal(classify(bad,base),null);
+  assert.equal(readLink(values.company,base,'company',randomUUID()),null);
+});

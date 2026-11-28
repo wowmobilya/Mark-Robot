@@ -4,10 +4,14 @@ const fs=require('node:fs'),http=require('node:http'),path=require('node:path');
 const {chromium}=require('playwright');
 const base=path.resolve(__dirname,'..');
 const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.webmanifest':'application/manifest+json','.png':'image/png'};
-test('direct admin install is separate from WOW and offline launch keeps reconnect inside the admin app',async()=>{
+test('direct admin install is separate from WOW and offline launch keeps reconnect inside the admin app',async t=>{
   const server=http.createServer((req,res)=>{
     const url=new URL(req.url,'http://localhost');
     const pathname=decodeURIComponent(url.pathname.replace(/\/$/,'/index.html'));
+    if(pathname.endsWith('/wow-cloud-config.js')){
+      res.writeHead(200,{'Content-Type':'application/javascript'});
+      return res.end("window.WOW_CLOUD_CONFIG={enabled:true,endpoint:location.origin+'/fixture',publishableKey:'fixture'}");
+    }
     const file=path.resolve(base,'.'+pathname);
     if(!file.startsWith(base+path.sep)||!fs.statSync(file,{throwIfNoEntry:false})?.isFile())return res.writeHead(404).end();
     res.setHeader('Content-Type',mime[path.extname(file)]||'application/octet-stream');fs.createReadStream(file).pipe(res);
@@ -25,19 +29,33 @@ test('direct admin install is separate from WOW and offline launch keeps reconne
     for(const key of ['id','start_url','scope'])assert.equal(new URL(config[key],manifest.url).href,admin);
     const check=await cdp.send('Page.getInstallabilityErrors');assert.deepEqual(check.installabilityErrors,[]);
     for(const icon of config.icons){const image=await page.request.get(new URL(icon.src,manifest.url).href);assert.equal(image.status(),200);assert.equal((await image.body()).readUInt32BE(16),Number(icon.sizes.split('x')[0]));}
-    await page.selectOption('#lang','en');assert.equal(await page.locator('#backToWow').count(),0);
-    await page.locator('#installPlatform').click();if(await page.locator('#installHint').isVisible())assert.match(await page.locator('#installHint').innerText(),/Home Screen/);
-    const standalone=await chromium.launchPersistentContext('',{executablePath:process.env.CHROMIUM_PATH||undefined,headless:true,args:['--app='+admin]});
+    await page.evaluate(()=>WFPlatformPreferences.openLanguageDialog());await page.locator('[data-lang-choice="en"]').click();assert.equal(await page.locator('#backToWow').count(),0);
+    await page.locator('#installPlatform').click();await page.getByRole('dialog',{name:'Install admin app'}).waitFor();
+    assert.equal(await page.locator('#wfInstallGuide .wf-install-identity strong').innerText(),'WOW Admin');await page.keyboard.press('Escape');
+    const desktop=process.env.WF_DESKTOP_APP_TEST==='1';
+    const standalone=await chromium.launchPersistentContext('',{
+      executablePath:process.env.CHROMIUM_PATH||undefined,headless:!desktop,
+      ignoreDefaultArgs:desktop?['about:blank']:undefined,args:['--app='+admin]
+    });
     try{
-      const app=standalone.pages()[0];await app.waitForURL(admin);
-      await app.waitForFunction(()=>matchMedia('(display-mode: standalone)').matches&&document.querySelector('#installPlatform')?.hidden);
+      const app=standalone.pages().find(page=>page.url()===admin)||standalone.pages()[0];
+      // The standalone headless shell lacks desktop app windows. Full Chrome
+      // still exercises the real --app launch. Local shell runs also exercise the iOS launch signal. CI requires the actual --app launch.
+      const shell=(await cdp.send('Browser.getVersion')).product.startsWith('HeadlessChrome/');
+      if(!desktop&&process.env.CI!=='true'&&shell&&app.url()==='about:blank'){
+        t.diagnostic('Headless shell: exercising the iOS standalone launch signal on the real admin document.');
+        await standalone.addInitScript(()=>Object.defineProperty(navigator,'standalone',{value:true}));
+        await app.goto(admin);
+      }else await app.waitForURL(admin);
+      await app.waitForFunction(()=>(navigator.standalone===true||matchMedia('(display-mode: standalone)').matches)&&document.querySelector('#installPlatform')?.hidden);
       assert.equal(await app.locator('#installPlatform').isVisible(),false);
       assert.equal(await app.locator('input[type=password]').isVisible(),true);
       assert.equal(await app.locator('#backToWow').count(),0);
     }finally{await standalone.close();}
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
     assert.deepEqual(await page.evaluate(()=>caches.keys()),[]);
-    await page.selectOption('#lang','tr');await page.selectOption('#platformTheme','dark');
+    await page.evaluate(()=>WFPlatformPreferences.openLanguageDialog());await page.locator('[data-lang-choice="tr"]').click();
+    await page.evaluate(()=>WFPlatformPreferences.setTheme('dark'));
     await context.setOffline(true);await page.reload();
     assert.equal(await page.locator('html').getAttribute('lang'),'tr');
     assert.equal(await page.locator('html').evaluate(node=>node.style.colorScheme),'dark');

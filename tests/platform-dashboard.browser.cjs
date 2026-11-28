@@ -23,6 +23,11 @@ test('founder can provision, scan the owner setup URL, and save a plan in mobile
         switch(body.action){
           case 'auth.signIn':response={session:{access_token:'local-fixture',expires_at:Math.floor(Date.now()/1000)+300}};break;
           case 'platform.operationsReport':response={healthy:true,checkedAt:new Date().toISOString()};break;
+          case 'platform.hostingBilling.get':response={billing:{provider:'Supabase',source:null,revision:0,dueDate:null,amount:null,currency:null,remindDays:7,timeZone:'Europe/Istanbul',serverDate:'2026-11-29',daysRemaining:null,checkedAt:'2026-11-29T08:00:00Z'}};break;
+          case 'platform.locations.list':
+            assert.equal(body.workspaceId,wid);assert.equal(body.offset,0);
+            response={serverCheckedAt:new Date().toISOString(),workspaceId:wid,offset:0,total:1,items:[{accountId:linked[0].accountId,name:'Fixture location share',username:'fixture',latitude:40.08,longitude:29.51,accuracy:18,
+              sampledAt:new Date().toISOString(),sharedAt:new Date().toISOString(),expiresAt:new Date(Date.now()+86400000).toISOString(),address:{country:'Türkiye',region:'Bursa',city:'İnegöl',street:'Fixture street'}}]};break;
           case 'platform.support.list':response={cases:[],unreadCases:0};break;
           case 'platform.company.list':response={total:created?1:0,companies:created?[{id:wid,name:companyName,accounts:0,status:companyStatus}]:[]};break;
           case 'platform.company.subscriptionSummaries':
@@ -36,7 +41,8 @@ test('founder can provision, scan the owner setup URL, and save a plan in mobile
             if(body.section==='devices'){
               const reportedAt=new Date().toISOString();
               response.items=[
-                {name:'Fixture mobile session',username:'mobile',reportedDevice:'phone',reportedPlatform:'iOS',providerIp:'203.0.113.7',reportedAt},
+                {name:'Fixture mobile session',username:'mobile',reportedDevice:'phone',reportedPlatform:'Android',reportedModel:'Pixel 8 Pro',reportedPlatformVersion:'15.0.0',reportedBrowser:'Chrome',reportedBrowserVersion:'130.1.2.4',
+                  reportedWidth:412,reportedHeight:915,reportedViewportWidth:412,reportedViewportHeight:812,reportedPixelRatio:2.63,providerIp:'203.0.113.7',reportedAt},
                 {name:'Fixture desktop session',username:'desktop',reportedDevice:'desktop',reportedPlatform:'Windows',providerIp:'2001:db8::7',reportedAt}
               ];
               response.total=response.items.length;
@@ -87,7 +93,7 @@ test('founder can provision, scan the owner setup URL, and save a plan in mobile
       let f=u.pathname==='/platform/'?'platform/index.html':u.pathname.slice(1);
       if(f==='vendor/zxing-browser.min.js')qrDownloads++;
       if(f==='platform/admin-icon-192.png')return route.fulfill({path:path.join(__dirname,'..',f),contentType:'image/png'});
-      if(!['platform/index.html','ui-identity.css','platform/dashboard.css','platform/home-command-center.css','platform/login-experience.css','platform/login-experience.js','platform/dashboard.js','platform/account-password.css','platform/account-password.js','platform/admin-shell.js','platform/qr-invite.js','platform/analytics.js','platform/admin-audio.js','platform/pricing-cards.js','platform/support.js','platform/preferences.js','platform/relay.js','owner-invite.js','vendor/zxing-browser.min.js','platform/company-inspect.css','platform/company-inspect.js','platform/subscription-clocks.js','platform/developer-entry.js','developer-profile.js','developer-profile.css','platform/server-robot.css','platform/server-robot.js','platform/robot-briefing.js'].includes(f))return route.abort();
+      if(!['platform/index.html','ui-identity.css','platform/dashboard.css','platform/home-command-center.css','platform/login-experience.css','platform/login-experience.js','platform/dashboard.js','platform/account-password.css','platform/account-password.js','platform/admin-shell.js','platform/qr-invite.js','platform/analytics.js','platform/admin-audio.js','platform/pricing-cards.js','platform/support.js','platform/preferences.js','platform/relay.js','owner-invite.js','vendor/zxing-browser.min.js','platform/company-inspect.css','platform/company-inspect.js','platform/subscription-clocks.js','platform/developer-entry.js','developer-profile.js','developer-profile.css','platform/server-robot.css','platform/server-robot.js','platform/robot-briefing.js','mark-voice.js','platform/hosting-billing.js','platform/hosting-billing.css','device-dialog.js','install-identity.js','install-guide.js','install-guide.css','app-permissions.js','app-permissions.css','location-share.js','location-share.css'].includes(f))return route.abort();
       return route.fulfill({path:path.join(__dirname,'..',f),contentType:f.endsWith('.js')?'application/javascript':f.endsWith('.css')?'text/css':'text/html; charset=utf-8'});
     });
     await page.goto(scope+'/platform/#support');assert.equal(qrDownloads,0,'login does not download the QR engine');
@@ -290,10 +296,24 @@ test('founder can provision, scan the owner setup URL, and save a plan in mobile
     assert.equal(await sessionLink.getAttribute('href'),'#company/'+wid+'/devices');
     await profileLink.click();
     await page.getByRole('heading',{name:'Company settings · Test'}).waitFor();
+    await page.getByRole('link',{name:'Manage company',exact:true}).click();
+    await page.locator('.platform-tool-locations').click();
+    await page.locator('#wfSharedLocations').getByText('Fixture location share',{exact:true}).waitFor();
+    assert.match(await page.locator('#wfSharedLocations').innerText(),/Bursa/);
+    assert.match(await page.locator('#wfSharedLocations').innerText(),/İnegöl/);
+    assert.match(await page.locator('#wfSharedLocations').innerText(),/Fixture street/);
+    assert.equal(await page.locator('#wfSharedLocations').evaluate(node=>node.scrollWidth<=node.clientWidth),true);
+    await page.keyboard.press('Escape');
+    assert.equal(await page.locator('.platform-tool-locations').evaluate(node=>node===document.activeElement),true);
     await page.getByRole('link',{name:'Devices & sessions',exact:true}).click();
     await page.locator('.wf-inspect-inline .wf-inspect-device-icon[data-device=phone]').waitFor();
     assert.equal(await page.locator('.wf-inspect-inline .wf-inspect-device-icon[data-device=desktop]').count(),1);
     assert.deepEqual(await page.locator('.wf-inspect-inline .wf-inspect-provider-ip').allTextContents(),['203.0.113.7','2001:db8::7']);
+    const deviceCards=page.locator('.wf-inspect-inline .wf-inspect-device');
+    for(const text of ['Pixel 8 Pro','Android 15.0.0','Chrome 130.1.2.4','412 × 915 CSS px','412 × 812 CSS px','2.63×'])
+      await deviceCards.first().getByText(text,{exact:true}).waitFor();
+    assert.equal(await deviceCards.nth(1).getByText('Not reported',{exact:true}).count(),5);
+    assert.equal(await deviceCards.first().evaluate(node=>node.scrollWidth<=node.clientWidth),true);
     await page.getByText(/Supabase IP may belong to the WOW relay server/).waitFor();
     await page.getByRole('link',{name:'Company usage',exact:true}).click();
     const usage=page.locator('.platform-company-usage');
@@ -421,7 +441,7 @@ test('founder can provision, scan the owner setup URL, and save a plan in mobile
     }
     await pricing.locator('[data-tier=month] .platform-plan-edit').click();
     assert.equal(await page.getByLabel('Subscription price').inputValue(),'100');
-    assert.equal(await page.getByLabel('Currency').inputValue(),'USD');
+    assert.equal(await page.locator('.platform-plan-editor').getByLabel('Currency',{exact:true}).inputValue(),'USD');
     assert.equal(await page.getByLabel('Duration in days').inputValue(),'30');
     assert.equal(await page.getByLabel('Monthly voice minutes').inputValue(),'500');
     assert.equal(await page.getByLabel('Monthly video minutes').inputValue(),'250');
@@ -454,7 +474,7 @@ test('founder can provision, scan the owner setup URL, and save a plan in mobile
     await page.locator('.platform-plan-editor > select').selectOption('');
     await page.getByLabel('Plan',{exact:true}).last().fill('Test plan');await page.getByLabel('Active user limit').fill('5');
     await page.getByLabel('File storage limit').fill('1.5');await page.getByLabel('Storage unit').selectOption('GB');
-    await page.getByLabel('Subscription price').fill('14.9975');await page.getByLabel('Currency').fill('eur');await page.getByLabel('Duration in days').fill('30');
+    await page.getByLabel('Subscription price').fill('14.9975');await page.locator('.platform-plan-editor').getByLabel('Currency',{exact:true}).fill('eur');await page.getByLabel('Duration in days').fill('30');
     await page.getByLabel('Device limit').fill('3');await page.getByRole('button',{name:'Save'}).click();await page.waitForFunction(()=>!document.querySelector('form button:disabled'));
     assert(events.includes('platform.plans.save'));
     await page.goBack();
@@ -493,9 +513,9 @@ test('founder can provision, scan the owner setup URL, and save a plan in mobile
       assert(metrics.controls.every(height=>height>=44));assert(metrics.checkboxLabel>=44,'checkbox has a >=44px labelled touch target');
     }
     await page.goto(scope+'/platform/');await page.locator('#lang').selectOption('en',{force:true});
-    await page.getByText('Scan a device sign-in QR or owner invitation').click();
+    await page.getByText('Activate an owner account').click();
     await page.getByLabel('Owner invitation link').fill('https://outside.invalid/platform/');await page.getByRole('button',{name:'Open invitation'}).click();
-    await page.getByText('Check the WOW invitation link and setup code.').waitFor();assert.equal(new URL(page.url()).origin,scope);
+    await page.getByText('This link is not a valid Mark Robot QR for this site. Check the link and try again.').waitFor();assert.equal(new URL(page.url()).origin,scope);
     await page.evaluate(link=>{
       const canvas=document.createElement('canvas');canvas.width=canvas.height=100;
       const context=canvas.getContext('2d');context.fillRect(0,0,100,100);
