@@ -5,6 +5,7 @@ import {randomUUID,createHash} from 'node:crypto';
 import vm from 'node:vm';
 import {createProviderTestDatabase} from '../supabase/testing/provider-fixtures.mjs';
 import {createPublicShareActions,createPublicShareAPI} from '../supabase/functions/wow-cloud/modules/public-share.mjs';
+import {createRestDependencies} from '../supabase/functions/wow-cloud/rest.mjs';
 import {createPublicShareFrontend,renderPublicShare} from '../modules/gallery/public-share-render.mjs';
 import {localDOM} from './fixtures/module-dom.mjs';
 
@@ -134,6 +135,53 @@ test('provider transfer rejects mismatched bytes and signed-object redirects bef
   const actions=createPublicShareActions({...f.options,...overrides});
   await assert.rejects(()=>actions['gallery.share.publish']({actor:f.owner,body:{revision:0,presentationVersion:1,confirmed:true,language:'en',commandId:randomUUID()}}),{code:'SHARE_UNAVAILABLE'});
  }
+ assert.equal((await f.db.query('select count(*)::int n from public.wow_gallery_public_share')).rows[0].n,0);
+});
+
+test('public share publishes the prepared image through company-folder storage',async(t)=>{
+ const f=await fixture(t),named='companies/Review--'+f.wid+'/'+f.path;
+ const signed=project+'/storage/v1/object/sign/mark-robot-private/'+named+'?token=fixture';
+ const remote=createRestDependencies({url:project,serviceKey:'sb_secret_fixture',companyFolders:true,fetch:async(url,options)=>{
+  if(url===project+'/rest/v1/rpc/wow_company_storage_resolve'){
+   assert.deepEqual(JSON.parse(options.body),{p_path:f.path,p_mode:'read'});
+   return Response.json({path:named});
+  }
+  assert.equal(url,project+'/storage/v1/object/sign/mark-robot-private/'+named);
+  assert.deepEqual(JSON.parse(options.body),{expiresIn:60});
+  return Response.json({signedURL:'/object/sign/mark-robot-private/'+named+'?token=fixture'});
+ }});
+ const actions=createPublicShareActions({...f.options,storage:remote.storage,fetch:async(url,options)=>{
+  assert.equal(url,signed);assert.equal(options.redirect,'error');
+  return new Response(png,{headers:{'content-type':'image/png'}});
+ }});
+ const published=await actions['gallery.share.publish']({actor:f.owner,body:{commandId:randomUUID(),revision:0,presentationVersion:1,confirmed:true,language:'en'}});
+ assert.equal(published.published,true);
+ const image=await f.api(new Request(project+'/functions/v1/wow-cloud/public-share/'+published.publicId+'/image/'+hash+'.png'));
+ assert.equal(image.status,200);assert.deepEqual(Buffer.from(await image.arrayBuffer()),png);
+});
+
+test('company-folder share URLs reject tenant, asset and provider substitutions before fetching',async(t)=>{
+ const f=await fixture(t),prefix=project+'/storage/v1/object/sign/mark-robot-private/';
+ const folder='companies/Review--'+f.wid+'/',named=prefix+folder+f.path;
+ const invalid=[
+  prefix+'companies/Review--'+f.other+'/'+f.path,
+  prefix+folder+f.path.replace(f.wid,f.other),
+  prefix+folder+f.path.replace(f.owner.userId,f.foreign.userId),
+  prefix+folder+f.path.replace(f.imageId,randomUUID()),
+  prefix+'companies/%2fReview--'+f.wid+'/'+f.path,
+  named.replace('.png','%2epng'),named+'/extra',
+  named.replace(project,'https://attacker.test'),named.replace('mark-robot-private','other-bucket'),
+  named.replace('https://','https://user:secret@'),named+'#fragment'
+ ];
+ let fetches=0;
+ for(const url of invalid){
+  const actions=createPublicShareActions({...f.options,storage:{sign:async()=>url},fetch:async()=>{
+   fetches++;return new Response(png,{headers:{'content-type':'image/png'}});
+  }});
+  await assert.rejects(()=>actions['gallery.share.publish']({actor:f.owner,body:{commandId:randomUUID(),revision:0,presentationVersion:1,confirmed:true,language:'en'}}),{code:'SHARE_UNAVAILABLE'});
+  assert.equal(fetches,0,'A substituted URL must be rejected before fetching: '+url);
+ }
+ assert.equal(f.calls.some(call=>call.action==='gallery.share.commit'),false);
  assert.equal((await f.db.query('select count(*)::int n from public.wow_gallery_public_share')).rows[0].n,0);
 });
 

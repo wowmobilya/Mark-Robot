@@ -14,6 +14,9 @@
     if(!info.url)return '';
     try{
       const url=new URL(info.url),parts=url.pathname.split('/');
+      // The named company folder may wrap only this company's canonical logo key.
+      if(parts[6]==='companies'&&/^[A-Za-z0-9][A-Za-z0-9_-]{0,100}--[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(parts[7]||'')&&
+        parts[7].endsWith('--'+id))parts.splice(6,2);
       if(url.protocol==='https:'&&url.origin===new URL(config.projectUrl).origin&&!url.username&&!url.password&&!url.hash&&
         parts.slice(0,6).join('/')==='/storage/v1/object/sign/mark-robot-private'&&parts.length===9&&parts[6]===id&&
         /^[a-f0-9]{64}$/.test(parts[7])&&/^[a-f0-9]{64}\.(png|jpg|jpeg|gif|avif|webp)$/.test(parts[8]))return url.href;

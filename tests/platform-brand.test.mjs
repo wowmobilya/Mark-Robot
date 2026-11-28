@@ -2,8 +2,25 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
+import vm from 'node:vm';
 import {createBrandActions} from '../supabase/functions/wow-cloud/modules/platform-brand.mjs';
 import {createProviderTestDatabase} from '../supabase/testing/provider-fixtures.mjs';
+
+test('company logo source accepts its own named folder and keeps tenant and provider boundaries',async()=>{
+  const script=await readFile(new URL('../platform/company-brand.js',import.meta.url),'utf8'),window={};
+  // Expose the existing pure URL guard only inside this test sandbox.
+  vm.runInNewContext(script.replace('window.WFPlatformBrand={create};','window.WFPlatformBrand={create,source};'),{window,URL});
+  const source=window.WFPlatformBrand.source,company='00112233-4455-6677-8899-aabbccddeeff',other='00112233-4455-6677-8899-ffeeddccbbaa';
+  const projectUrl='https://fixture.invalid',prefix=projectUrl+'/storage/v1/object/sign/mark-robot-private/';
+  const key=company+'/'+'a'.repeat(64)+'/'+'b'.repeat(64)+'.png',legacy=prefix+key+'?token=fixture';
+  const named=prefix+'companies/Review_Company--'+company+'/'+key+'?token=fixture';
+  for(const url of [legacy,named])assert.equal(source({url},{projectUrl},company),url);
+  for(const url of [named.replace('Review_Company--'+company,'Review_Company--'+other),named.replace('/'+key,'/'+key.replace(company,other)),
+    named.replace('Review_Company','Bad%2fFolder'),named.replace('mark-robot-private','other-bucket'),named.replace(projectUrl,'https://untrusted.invalid'),
+    named.replace('https:','http:'),named.replace('https://','https://user:secret@'),named+'#fragment',named.replace('b'.repeat(64)+'.png','not-a-digest.png')]){
+    assert.equal(source({url},{projectUrl},company),'',url);
+  }
+});
 
 test('founder updates actual tenant identity, preserving private settings, quota staging, revision and isolation',async t=>{
   const db=await createProviderTestDatabase();t.after(()=>db.close());
