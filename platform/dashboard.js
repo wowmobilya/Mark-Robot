@@ -75,7 +75,8 @@
     resuming=task;try{await task;}finally{if(resuming===task)resuming=null;}
   }
   let brandList=null,subscriptionClocks=null,remoteClock=null,companyProfilePanel=null;
-  function clear(){window.WFLocationShare?.close();window.WFPlatformAccountPassword?.close();loginExperience?.dispose();loginExperience=null;serverRobot?.dispose();serverRobot=null;hostingBilling?.dispose();hostingBilling=null;ownerAlerts?.dispose();ownerAlerts=null;remoteClock?.dispose();remoteClock=null;subscriptionClocks?.dispose();subscriptionClocks=null;companyProfilePanel?.close();companyProfilePanel=null;window.WFPlatformCompanyInspector?.close();window.WFPlatformShell?.reset();brandList?.dispose();brandList=null;authEpoch++;rememberedId='';showDestination=null;supportInbox?.dispose();supportInbox=null;supportAlerts={enabled:false,seen:new Set()};scanner?.dispose();scanner=null;failureIndex=null;generation++;clearTimeout(expiryTimer);token='';adminUserId='';verifiedName='';offset=0;setup=null;draft=null;content.replaceChildren();status.textContent='';}
+  let companyTranslation=null;
+  function clear(){companyTranslation?.dispose();companyTranslation=null;window.WFLocationShare?.close();window.WFPlatformAccountPassword?.close();loginExperience?.dispose();loginExperience=null;serverRobot?.dispose();serverRobot=null;hostingBilling?.dispose();hostingBilling=null;ownerAlerts?.dispose();ownerAlerts=null;remoteClock?.dispose();remoteClock=null;subscriptionClocks?.dispose();subscriptionClocks=null;companyProfilePanel?.close();companyProfilePanel=null;window.WFPlatformCompanyInspector?.close();window.WFPlatformShell?.reset();brandList?.dispose();brandList=null;authEpoch++;rememberedId='';showDestination=null;supportInbox?.dispose();supportInbox=null;supportAlerts={enabled:false,seen:new Set()};scanner?.dispose();scanner=null;failureIndex=null;generation++;clearTimeout(expiryTimer);token='';adminUserId='';verifiedName='';offset=0;setup=null;draft=null;content.replaceChildren();status.textContent='';}
   const authWords={
     ar:['تحقق من اسم المستخدم وكلمة المرور.','محاولات كثيرة. انتظر قليلًا ثم أعد المحاولة.','تعذّر الاتصال بالخادم. تحقق من الشبكة ثم أعد المحاولة.','يحتاج هذا الحساب إلى صلاحية مؤسس المنصة لإدارة الشركات.','انتهت جلسة الدخول. سجّل الدخول مجددًا.','إلغاء','تعديل الاسم'],
     en:['Check your username and password.','Too many attempts. Wait a moment before trying again.','Could not reach the server. Check your network and try again.','This account needs platform founder access to manage companies.','Your session expired. Sign in again.','Cancel','Rename'],
@@ -715,6 +716,7 @@
   window.addEventListener('hashchange',()=>showDestination?.());
   const directoryPageSize=12;
   async function list(){
+    companyTranslation?.dispose();companyTranslation=null;
     window.WFLocationShare?.close();window.WFPlatformAccountPassword?.close();
     const ticket=++generation,result=await request('company.list',{offset});if(ticket!==generation)return;
     const state={...result,companies:result.companies.slice(0,directoryPageSize)};
@@ -804,6 +806,7 @@
     profile.append(profileHeader,profileNav,profileBody,profilePanel);companies.after(profile);
     let shownCompany=null,routeTicket=0;
     function releaseCompany(){
+      companyTranslation?.dispose();companyTranslation=null;
       if(!shownCompany)return;
       const {row,marker,hidden,detail,shortcuts}=shownCompany;
       row.querySelector('.platform-company-edit-dialog[open]')?.close();
@@ -837,6 +840,8 @@
           if(remote)remoteClock=window.WFPlatformSubscriptionClocks?.mount({cards:[clock],request,language:lang.value});
           if(setup?.workspace===id){const invite=companies.querySelector('.platform-invite-card');if(invite)profileBody.append(invite);}
           shownCompany={...entry,id,hidden,marker};
+          companyTranslation=window.WFLabelTranslationUI?.mountAdmin(detail,{workspaceId:id,request,language:lang.value,
+            scope:()=>ticket===generation&&shownCompany?.id===id&&shownCompany.section!=='devices'&&shownCompany.section!=='usage'&&document.contains(detail)?id+'/'+ticket:null});
           profileTitle.replaceChildren(profileWords[2]+' · ',el('bdi',entry.name));
           profileTitle.focus({preventScroll:true});
         }catch(error){
@@ -847,6 +852,7 @@
       }
       if(shownCompany?.id!==id)return;
       shownCompany.section=section;
+      if(externalPanel&&companyTranslation?.panel.open)companyTranslation.panel.open=false;
       profile.dataset.companyView=section;
       for(const [key,link] of profileLinks){
         link.href='#company/'+id+(key==='overview'?'':'/'+key);

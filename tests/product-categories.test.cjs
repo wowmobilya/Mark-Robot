@@ -80,3 +80,31 @@ test('saved and validation statuses retranslate with severity intact, while a cl
  context.language='fr';run('translateSettings();refresh()');assert.equal(statusNode.textContent,'','cancelled/new-draft status must not return after translation');
  run('announce("imageLoading");announce("")');context.language='tr';run('translateSettings()');assert.equal(statusNode.textContent,'','cleared upload status must not return');
 });
+
+test('generated suggestions yield to another writer and empty manual pins survive rebuild, backup and archive',async()=>{
+ const a=fixture();const id=await a.manager.save({labels:{en:'Hardware',tr:'Donanım'},origins:{en:'manual',tr:'domain-glossary',fr:'manual'},sourceLanguage:'en',image:''},'en');
+ const opened=structuredClone(a.manager.list().find(row=>row.id===id));
+ await a.manager.save({id,labels:{tr:'Özel donanım'},origins:{tr:'manual'},image:''},'tr');
+ await a.manager.save({id,sourceLanguage:'en',labels:{...opened.labels,ar:'تجهيزات'},origins:{...opened.origins,ar:'domain-glossary'},baseline:opened,image:''},'en');
+ await a.manager.archive(id,true);
+ const after=a.manager.list().find(row=>row.id===id);
+ assert.equal(after.labels.tr,'Özel donanım');assert.equal(after.origins.tr,'manual');assert.equal(after.origins.fr,'manual');assert.equal(after.labels.fr,undefined);assert.equal(after.labels.ar,'تجهيزات');assert.equal(after.sourceLanguage,'en');
+ const original=a.manager.list().find(row=>row.id==='coffee_table');await a.manager.save({id:original.id,labels:{...original.labels,fr:''},origins:{fr:'manual'},sourceLanguage:'en',image:''},'en');
+ assert.equal(a.manager.list().find(row=>row.id===original.id).labels.fr,undefined);
+});
+
+test('changing a source to an unmatched term removes its former generated slots from durable data',async()=>{
+ const a=fixture(),id=await a.manager.save({labels:{en:'Hinge',tr:'Menteşe',fr:'Charnière'},origins:{en:'manual',tr:'domain-glossary',fr:'manual'},sourceLanguage:'en',image:''},'en');
+ const baseline=structuredClone(a.manager.list().find(row=>row.id===id));
+ await a.manager.save({id,baseline,labels:{en:'Sample term',fr:'Charnière'},origins:{en:'manual',fr:'manual'},sourceLanguage:'en',image:''},'en');
+ const fresh=a.manager.list().find(row=>row.id===id);
+ assert.equal(fresh.labels.tr,undefined);assert.equal(fresh.origins.tr,undefined);assert.equal(fresh.labels.fr,'Charnière');
+});
+
+test('a stale description change cannot revert a concurrently selected manual source language',async()=>{
+ const a=fixture(),id=await a.manager.save({labels:{en:'Hinge',fr:'Charnière'},origins:{en:'manual',fr:'manual'},sourceLanguage:'en',image:''},'en');
+ const baseline=structuredClone(a.manager.list().find(row=>row.id===id));
+ await a.manager.save({...baseline,baseline,sourceLanguage:'fr'},'fr');
+ await assert.rejects(a.manager.save({...baseline,baseline,descriptions:{en:'Fixture edit'}},'en'),/conflict/);
+ assert.equal(a.manager.list().find(row=>row.id===id).sourceLanguage,'fr');
+});

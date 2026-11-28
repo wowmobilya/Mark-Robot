@@ -121,6 +121,12 @@
         remove.setAttribute('aria-label', text('remove') + ' · ' + product.name);
         remove.title = text('remove');
       }
+      if(panel&&window.WFLabelTranslationUI){
+        const description=typeof product.desc==='string'?product.desc.trim():'',translated=window.WFLabelTranslationUI.display('productDescription',description,document.documentElement.lang);
+        let caption=panel.querySelector('.wf-product-description');
+        if(description){if(!caption){caption=make('p','wf-product-description');panel.append(caption);}caption.textContent=translated;caption.dir='auto';caption.title=translated!==description?description:'';}
+        else caption?.remove();
+      }
       syncDisclosure(panel, details);
       // WOW owns the model. The optional showcase merely edits its existing
       // cloud publication and stock; it never creates another product record.
@@ -262,5 +268,6 @@
   new MutationObserver(refresh).observe(document.documentElement, {attributes: true, attributeFilter: ['lang']});
   window.addEventListener('wf-account-access-change',catalog);
   window.addEventListener('wf-cloud-session-change',catalog);
+  window.addEventListener('wf-translation-settings-change',catalog);
   refresh();
 })();

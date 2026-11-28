@@ -55,7 +55,8 @@
     "modules/location-share.sql",
     "modules/platform-operations-report.sql",
     "modules/legacy-client-access.sql",
-    "modules/hosting-billing.sql"
+    "modules/hosting-billing.sql",
+    "modules/label-translation.sql"
   ],
   "liveAcceptanceRequired": [
     "authorized-target-inventory-and-backup",

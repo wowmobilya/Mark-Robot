@@ -288,7 +288,7 @@
         const paint=()=>{if(!alive())return;hero.replaceChildren();const slide=slides[slideIndex%slides.length];
           appendPresentationPhoto(hero,slide,slide.title);
           const panel=el('div','wfg-hero-copy');panel.append(el('h3','',slide.title));
-          for(const str of [slide.subtitle,slide.description,slide.priceLabel])if(str)panel.append(el('p','',str));
+          for(const str of [slide.subtitle,root.WFLabelTranslationUI?.display('galleryDescription',slide.description,language)??slide.description,slide.priceLabel])if(str)panel.append(el('p','',str));
           const nav=group(button(slide.buttonText||text('category'),()=>openCollection(slide.collection),'wfg-primary'));
           if(slides.length>1){nav.append(button('‹',()=>advance(-1)),button('›',()=>advance(1)));nav.children[1].setAttribute('aria-label',text('previous'));nav.children[2].setAttribute('aria-label',text('next'));}
           panel.append(nav);hero.append(panel);
@@ -305,7 +305,7 @@
         for(const card of cards){const cardButton=button('',()=>openCollection(card.collection),'wfg-collection');
           appendPresentationPhoto(cardButton,card,'');
           const info=el('span','wfg-collection-info');info.append(el('strong','',card.title));
-          for(const str of [card.subtitle,card.description,card.countLabel,card.buttonText])if(str)info.append(el('span','',str));
+          for(const str of [card.subtitle,root.WFLabelTranslationUI?.display('galleryDescription',card.description,language)??card.description,card.countLabel,card.buttonText])if(str)info.append(el('span','',str));
           cardButton.append(info);grid.append(cardButton);
         }body.append(grid);
       }
@@ -793,6 +793,8 @@
       }
     }
     const refresh=()=>{if(!doc.hidden&&!dialogs.size&&!dirty&&alive()&&!main.contains(doc.activeElement))load(true);};
+    const terminology=()=>{if((route==='gallery'||previewMode)&&alive()&&!dirty&&!dialogs.size&&!main.contains(doc.activeElement))render();};
+    root.addEventListener('wf-translation-settings-change',terminology);
     pollTimer=root.setInterval(refresh,25000);root.addEventListener('online',refresh);doc.addEventListener('visibilitychange',refresh);
     let opened=false;
     load().then(()=>{if(!alive()||opened)return;opened=true;
@@ -808,7 +810,7 @@
       if(disposed)return;disposed=true;++generation;abort.abort();root.clearInterval(slideTimer);root.clearInterval(pollTimer);
       music?.dispose();
       sharePanel?.dispose();sharePanel=null;
-      root.removeEventListener('online',refresh);doc.removeEventListener('visibilitychange',refresh);
+      root.removeEventListener('wf-translation-settings-change',terminology);root.removeEventListener('online',refresh);doc.removeEventListener('visibilitychange',refresh);
       observer?.disconnect();lazy.clear();for(const modal of dialogs){if(modal.node.open)modal.node.close();modal.node.remove();}dialogs.clear();
       for(const url of objectUrls)URL.revokeObjectURL(url);objectUrls.clear();imageCache.clear();selected.clear();draft.clear();pending.clear();cart.clear();products=[];orders=[];main.remove();
     },updateLanguage(next){language=typeof next==='string'?next:api.locale?.()||doc.documentElement.lang||language;
