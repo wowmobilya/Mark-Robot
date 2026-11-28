@@ -56,5 +56,39 @@ const {chromium}=require('playwright');
     assert.equal(await page.evaluate(()=>window.saved[0].revision),5);
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
     assert.equal(outbound,0);console.log('Passed company logo read, safe fallback and upload at 360px in '+browser.version());
+
+    const signedPage=await browser.newPage();
+    await signedPage.route('**/*',route=>route.fulfill({contentType:'image/png',body:Buffer.from(file,'base64')}));
+    await signedPage.setContent('<main></main>');
+    await signedPage.evaluate(()=>{window.IntersectionObserver=undefined;});
+    await signedPage.addScriptTag({path:path.resolve('platform/company-brand.js')});
+    const companyId='00112233-4455-6677-8899-aabbccddeeff',otherId='00112233-4455-6677-8899-ffeeddccbbaa';
+    const project='https://fixture.invalid',prefix=project+'/storage/v1/object/sign/mark-robot-private/';
+    const key=companyId+'/'+'a'.repeat(64)+'/'+'b'.repeat(64)+'.png';
+    const named=prefix+'companies/Review_Company--'+companyId+'/'+key+'?token=fixture';
+    const cases=[
+      {name:'Legacy key',url:prefix+key+'?token=fixture',accepted:true},
+      {name:'Company folder',url:named,accepted:true},
+      {name:'Foreign folder',url:named.replace('Review_Company--'+companyId,'Review_Company--'+otherId),accepted:false},
+      {name:'Foreign inner key',url:named.replace('/'+key,'/'+key.replace(companyId,otherId)),accepted:false},
+      {name:'Malformed folder',url:named.replace('Review_Company','Bad%2fFolder'),accepted:false},
+      {name:'Wrong bucket',url:named.replace('mark-robot-private','other-bucket'),accepted:false},
+      {name:'Other provider',url:named.replace(project,'https://untrusted.invalid'),accepted:false},
+      {name:'HTTP URL',url:named.replace('https:','http:'),accepted:false},
+      {name:'Credentials',url:named.replace('https://','https://user:secret@'),accepted:false},
+      {name:'Fragment',url:named+'#fragment',accepted:false},
+      {name:'Malformed object',url:named.replace('b'.repeat(64)+'.png','not-a-digest.png'),accepted:false}
+    ];
+    await signedPage.evaluate(({cases,companyId,project})=>{
+      for(const item of cases){
+        const row=document.createElement('article'),title=document.createElement('strong'),detail=document.createElement('details');
+        title.textContent=item.name;row.append(title,detail);document.querySelector('main').append(row);
+        window.WFPlatformBrand.create({config:{projectUrl:project},language:'en',request:async()=>({revision:1,url:item.url})})
+          .attach(row,detail,{id:companyId,name:item.name});
+      }
+    },{cases,companyId,project});
+    const rendered=await signedPage.locator('article').evaluateAll(rows=>rows.map(row=>row.querySelector('.platform-brand-title img')?.getAttribute('src')||''));
+    assert.deepEqual(rendered,cases.map(item=>item.accepted?item.url:''),'Only the exact company logo key may load from its matching company folder');
+    console.log('Passed legacy and named company-logo URLs with tenant and provider isolation');
   }finally{await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});
