@@ -83,7 +83,7 @@ test('switch requires a click, device use always requires consent, and workspace
   }
   assert(![...requests,...logs].some(value=>value.includes(secret)||value.includes(encoded)));
 });
-test('camera denial and timeout leave paste available and cancelled acquisition and detection cannot navigate',async t=>{
+test('camera denial and timeout leave paste available and cancelled acquisition releases the late track',async t=>{
   const {page,mount,paste}=await fixture(t);
   for(const lang of ['ar','en','tr','fr','ru']){
     await mount('owner',lang);
@@ -97,7 +97,7 @@ test('camera denial and timeout leave paste available and cancelled acquisition 
   await page.evaluate(()=>{
     navigator.mediaDevices.getUserMedia=()=>new Promise(resolve=>{window.acquired=resolve;});
   });
-  const scan=page.getByRole('button',{name:'Scan the QR code with camera'}),stop=page.getByRole('button',{name:'Stop camera'});
+  const scan=page.getByRole('button',{name:'Scan the QR code with camera'});
   await scan.click();await page.clock.fastForward(46000);
   assert.match(await page.getByRole('status').innerText(),/timed out/);
   await page.evaluate(()=>{
@@ -105,19 +105,52 @@ test('camera denial and timeout leave paste available and cancelled acquisition 
     acquired(new MediaStream([lateTrack]));
   });
   assert.equal(await page.evaluate(()=>lateTrack.readyState),'ended');
+  assert.equal(page.url(),base);
+});
+
+test('both stopping and disposing the scanner reject a late result from their own in-flight detector',async t=>{
+  // The preceding test advances the permission timeout. A fresh page uses the real
+  // browser clock for media acquisition and does not poll a virtual animation frame.
+  const {page,mount}=await fixture(t);await mount();
   await page.evaluate(()=>{
+    const canvas=document.createElement('canvas');canvas.width=canvas.height=16;
+    const surface=canvas.getContext('2d');
+    window.cameraAttempts=[];
     navigator.mediaDevices.getUserMedia=async()=>{
-      window.track=document.createElement('canvas').captureStream().getVideoTracks()[0];
-      return new MediaStream([track]);
+      const stream=canvas.captureStream(5);
+      const track=stream.getVideoTracks()[0];if(!track)throw Error('Fixture canvas has no video track');
+      surface.fillRect(0,0,16,16);
+      cameraAttempts.push({stream,track,resolve:null,delivered:false});return stream;
     };
     HTMLMediaElement.prototype.play=async()=>{};
-    window.BarcodeDetector=class{detect(){return new Promise(resolve=>{window.finishDetection=resolve;});}};
+    Object.defineProperty(window,'BarcodeDetector',{configurable:true,value:class{
+      detect(video){
+        const attempt=cameraAttempts.find(candidate=>candidate.stream===video.srcObject);
+        if(!attempt)throw Error('Unexpected detector stream');
+        return new Promise(resolve=>{attempt.resolve=async value=>{
+          resolve([{rawValue:value}]);await Promise.resolve();attempt.delivered=true;
+        };});
+      }
+    }});
   });
-  await scan.click();await page.waitForFunction(()=>!!window.finishDetection);await stop.click();
-  await page.evaluate(value=>finishDetection([{rawValue:value}]),links.owner);
-  assert.equal(await page.evaluate(()=>track.readyState),'ended');assert.equal(page.url(),base);
-  await scan.click();await page.evaluate(value=>{scanner.dispose();finishDetection([{rawValue:value}]);},links.owner);
-  assert.equal(await page.evaluate(()=>track.readyState),'ended');assert.equal(page.url(),base);assert.equal(await page.locator('details').count(),0);
+  const scan=page.getByRole('button',{name:'Scan the QR code with camera'});
+  for(const [index,action] of ['stop','dispose'].entries()){
+    await scan.click();
+    // Each cancellation must interrupt the new scan, even if an older resolver exists.
+    try{await page.waitForFunction(i=>typeof cameraAttempts[i]?.resolve==='function',index,{polling:50,timeout:8000});}
+    catch(error){
+      const state=await page.evaluate(()=>({hidden:document.hidden,open:document.querySelector('details')?.open,
+        status:document.querySelector('[role=status]')?.textContent,tracks:cameraAttempts.map(a=>a.track.readyState)}));
+      throw Error('Camera fixture did not reach detection on '+action+' '+JSON.stringify(state),{cause:error});
+    }
+    if(action==='stop')await page.getByRole('button',{name:'Stop camera'}).click();
+    else await page.evaluate(()=>scanner.dispose());
+    assert.equal(await page.evaluate(i=>cameraAttempts[i].track.readyState,index),'ended');
+    await page.evaluate(async({index,value})=>{await cameraAttempts[index].resolve(value);},{index,value:links.owner});
+    assert.equal(await page.evaluate(i=>cameraAttempts[i].delivered,index),true);
+    assert.equal(page.url(),base);
+  }
+  assert.equal(await page.locator('details').count(),0);
 });
 
 test('device sign-in on the same workspace URL restarts the real bootstrap and scrubs the proof before app scripts',async t=>{
