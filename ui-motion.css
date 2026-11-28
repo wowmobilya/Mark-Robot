@@ -5,6 +5,9 @@
  html body #wfSettingsDialog,html body #wfSettingsDialog::backdrop {backdrop-filter:none;-webkit-backdrop-filter:none;}
 }
 @media screen and (prefers-reduced-motion:no-preference) {
+ /* Enter a section immediately; animate only its opacity, never a layout size. */
+ html.wf-section-mode:not([data-wf-motion="reduced"]) body .main>.page.active {animation:wf-section-arrive .14s ease-out!important;}
+ html:not([data-wf-motion="reduced"]) body :is(.wf-device-dialog,.wf-login-language-dialog)[open] {animation:wf-settings-arrive .14s ease-out;}
  html:not([data-wf-motion="reduced"]) body .page.active {animation:wf-page-arrive .18s ease-out both;}
  html:not([data-wf-motion="reduced"]) body :is(.wf-settings-panel-enter,.wf-business-details:not([hidden])) {animation:wf-panel-arrive .18s ease-out both;}
  html:not([data-wf-motion="reduced"]) body :is(.wf-settings-workspace .tab-btn,.wf-category-choice) {transition:border-color .15s ease,background-color .15s ease,box-shadow .15s ease;}
@@ -34,6 +37,7 @@
  }
 }
 @keyframes wf-page-arrive {from{opacity:.3;transform:translateY(4px)}to{opacity:1;transform:none}}
+@keyframes wf-section-arrive {from{opacity:.55}to{opacity:1}}
 @keyframes wf-panel-arrive {from{opacity:.35;transform:translateY(6px)}to{opacity:1;transform:none}}
 @keyframes wf-settings-arrive {from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce) {html body :is(.page.active,.wf-settings-panel-enter,.wf-business-details) {animation:none!important;}}

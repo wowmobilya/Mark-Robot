@@ -1,0 +1,98 @@
+{
+  "version": 1,
+  "voiceId": 224932,
+  "voice": "Mark - Natural Conversations",
+  "engine": "Eleven v3 via Artlist",
+  "locale": "ar",
+  "stability": 0.5,
+  "voiceEffect": "NONE",
+  "verification": {
+    "decoded": true,
+    "auditoryReviewed": false,
+    "accentVerified": false,
+    "note": "Provider identity and submitted Syrian wording are pinned. Acoustic identity and accent require listening; no exact-match claim."
+  },
+  "clips": {
+    "idle": {
+      "path": "assets/mark-admin/ar-idle.mp3",
+      "text": "أهلين، معك مارك. أنا جاهز لفحص السيرفر. اضغط تحديث لنبلّش.",
+      "generationId": "01a2244a-4d52-770e-bc02-98f8f0dc83d6",
+      "sha256": "6a70070c9232e9bf5abc43591ebd5c41d07fa3d1cb016ac182300b9b6fff09c9",
+      "bytes": 86561,
+      "durationSeconds": 5.407313,
+      "processing": "Original downloaded MP3 bytes; no pitch or speed edits."
+    },
+    "checking": {
+      "path": "assets/mark-admin/ar-checking.mp3",
+      "text": "هلّق عم افحص حالة السيرفر. بس يخلص الفحص، فيك تسمع النتيجة.",
+      "generationId": "01a2244a-cb94-772d-8176-96d35913fdde",
+      "sha256": "7b711c230e95c6b63721e0396a46e54f656b207fd500f21c2ebe18ba9a039bae",
+      "bytes": 74858,
+      "durationSeconds": 4.675875,
+      "processing": "Original downloaded MP3 bytes; no pitch or speed edits."
+    },
+    "ready": {
+      "path": "assets/mark-admin/ar-ready.mp3",
+      "text": "خلص الفحص. السيرفر عم يستجيب، والتقرير جاهز قدامك.",
+      "generationId": "01a2244a-f83b-7f90-8a2f-fbe502daf092",
+      "sha256": "9bdc68c84929cf40408017a01df78d49d21e76e4b116e071f0a18744499079bb",
+      "bytes": 64827,
+      "durationSeconds": 4.048938,
+      "processing": "Original downloaded MP3 bytes; no pitch or speed edits."
+    },
+    "attention": {
+      "path": "assets/mark-admin/ar-attention.mp3",
+      "text": "السيرفر عم يستجيب، بس في شغلات بدها انتباهك. راجع التفاصيل الظاهرة بالتقرير.",
+      "generationId": "01a2244b-1daa-702a-98d2-4cee33592552",
+      "sha256": "b9dd78d7bc89af0e1309c82cb53bb367deb61a5f0ce9021bfbe9835f6a9f055d",
+      "bytes": 92830,
+      "durationSeconds": 5.799125,
+      "processing": "Original downloaded MP3 bytes; no pitch or speed edits."
+    },
+    "partial": {
+      "path": "assets/mark-admin/ar-partial.mp3",
+      "text": "السيرفر عم يستجيب، بس ما قدرت جيب تقرير مراقبة جديد. فيك تعيد المحاولة.",
+      "generationId": "01a2244b-4c1c-7f95-8154-10ce2a32fcad",
+      "sha256": "15d7003872d5e0e5a7e18face5251e85f569e740d7b9da8e7a3d4dbd824dd681",
+      "bytes": 87815,
+      "durationSeconds": 5.485688,
+      "processing": "Original downloaded MP3 bytes; no pitch or speed edits."
+    },
+    "staleState": {
+      "path": "assets/mark-admin/ar-staleState.mp3",
+      "text": "القراءة الموجودة قديمة. اضغط تحديث حتى نشوف حالة السيرفر هلّق.",
+      "generationId": "01a2244b-728e-761f-bb0e-a80dfd2c7d3d",
+      "sha256": "c2b4cb0b8de5124538b0e80ea5dffaf7eacdb762f08eff4dc8b76aa9fe3a0c72",
+      "bytes": 72350,
+      "durationSeconds": 4.519125,
+      "processing": "Original downloaded MP3 bytes; no pitch or speed edits."
+    },
+    "unavailable": {
+      "path": "assets/mark-admin/ar-unavailable.mp3",
+      "text": "السيرفر ردّ إنّه مو جاهز هلّق. جرّب تعيد الفحص بعد شوي.",
+      "generationId": "01a2244b-9935-7baa-8eeb-ca5f3c8303b8",
+      "sha256": "b537056280986a93dc77434d65c2b329fe50de0ea07cefc74fcfa56aae58f918",
+      "bytes": 63573,
+      "durationSeconds": 3.970563,
+      "processing": "Original downloaded MP3 bytes; no pitch or speed edits."
+    },
+    "unreachable": {
+      "path": "assets/mark-admin/ar-unreachable.mp3",
+      "text": "ما قدرت وصل للسيرفر من هالجهاز. تأكّد من الإنترنت، وبعدين جرّب من جديد.",
+      "generationId": "01a2244b-beb5-7ec3-ad96-7fdcc3596b78",
+      "sha256": "b256f7ded577aa5a03ed96d8cdbd98f636f8d01b452ce8fa952530d1ca014302",
+      "bytes": 92830,
+      "durationSeconds": 5.799125,
+      "processing": "Original downloaded MP3 bytes; no pitch or speed edits."
+    },
+    "unverified": {
+      "path": "assets/mark-admin/ar-unverified.mp3",
+      "text": "ما قدرت أتأكّد من حالة السيرفر. اضغط تحديث لنحاول مرة تانية.",
+      "generationId": "01a2244b-eb54-785f-9d4d-ec246dd2d071",
+      "sha256": "0c096a1b76c1b527eb1fb42862a55162d56c49329a232e28e702cedc90a5ec6e",
+      "bytes": 73604,
+      "durationSeconds": 4.5975,
+      "processing": "Original downloaded MP3 bytes; no pitch or speed edits."
+    }
+  }
+}

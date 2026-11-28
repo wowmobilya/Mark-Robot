@@ -52,13 +52,13 @@ test('applicant gets a non-authorizing request QR and owner explicitly reviews a
   }
   const requestLink=await page.getByRole('textbox',{name:'Review request',exact:true}).inputValue();
   const rid=new URL(requestLink).searchParams.get('reviewJoin');assert.equal(requestLink,link(base,workspace,rid));
-  assert.equal((await page.locator('svg').count()),1);assert(!requestLink.includes(pw));assert.equal(await decode('Review request'),requestLink);
+  assert.equal((await page.locator('.wf-join-qr svg').count()),1);assert(!requestLink.includes(pw));assert.equal(await decode('Review request'),requestLink);
   assert.deepEqual(await page.evaluate(()=>actions),['auth.companyJoin']);
   await page.evaluate(({base})=>{visitor.dispose();window.admin=WFCompanyJoin.mountOwner({container:document.querySelector('main'),client,base,lang:'en'});},{base});
   await page.getByText('Join requests',{exact:true}).click();const companyLink=await page.getByRole('textbox',{name:'Company invitation',exact:true}).inputValue();
   assert.equal(companyLink,link(base,workspace));assert.equal(await decode('Company invitation'),companyLink);await page.getByText('Scan a request QR').click();
   await page.getByLabel('Request link',{exact:true}).fill(requestLink.replace(workspace,randomUUID()));
-  await page.getByRole('button',{name:'Review request'}).click();await page.getByText('Check the company link or QR.').waitFor();
+  await page.getByRole('button',{name:'Review request'}).click();await page.getByText('This QR belongs to another company. Use a QR issued for this company.').waitFor();
   await page.getByLabel('Request link',{exact:true}).fill(requestLink);await page.getByRole('button',{name:'Review request'}).click();
   await page.getByRole('button',{name:'Approve',exact:true}).click();
   assert.equal(await page.evaluate(()=>actions.includes('companyJoin.decide')),false);

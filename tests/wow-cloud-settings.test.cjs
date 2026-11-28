@@ -35,7 +35,7 @@ function fixture({mode='local',accounts=false}={}){
   const api=createUI(root);if(accounts)createAccountsUI(root);doc.dispatchEvent(new Event('DOMContentLoaded'));root.switchTab('cloud');
   const settle=async()=>{for(let i=0;i<6;i++){await Promise.resolve();if(pending.length)await Promise.all(pending.splice(0));}};
   const input=(key,value)=>{const field=doc.getElementById('wfCloud-'+key);assert(field,key);field.value=value;field.dispatchEvent(new Event('input'));return field;};
-  return {root,doc,api,calls,client,settle,input,panel:doc.getElementById('stab-cloud'),fail:value=>{fail=value;},button:caption=>doc.getElementById('stab-cloud').querySelectorAll('button').find(button=>button.textContent===caption),language:value=>{doc.documentElement.lang=value;for(const observe of observers)observe();}};
+  return {root,doc,api,calls,client,settle,input,setState:patch=>{Object.assign(state,patch);publish();},panel:doc.getElementById('stab-cloud'),fail:value=>{fail=value;},button:caption=>doc.getElementById('stab-cloud').querySelectorAll('button').find(button=>button.textContent===caption),language:value=>{doc.documentElement.lang=value;for(const observe of observers)observe();}};
 }
 
 test('cloud sign-in uses shared settings actions, clears secrets, and does not leave a dirty hidden form',async()=>{
@@ -118,4 +118,76 @@ test('conflict records identify affected rows and require an explicit inline con
   assert(h.panel.textContent.includes('dependent operations'));
   h.button('Confirm this choice').click();await h.settle();
   assert.deepEqual(h.calls.find(call=>call.action==='resolve'),{action:'resolve',batchId:'a',options:{strategy:'server'}});
+});
+
+function observedDevice(navigator){
+  const h=fixture({mode:'remote'}),requests=[];
+  Object.assign(h.root.navigator,navigator);
+  Object.assign(h.root,{screen:{width:390,height:844},innerWidth:390,innerHeight:714,devicePixelRatio:3});
+  h.client.request=async(action,report,options)=>{options.assertAuthorized();requests.push({action,report});};
+  h.setState({authenticated:true,userId:'user-test',workspaceId:'workspace-test',authGeneration:1});
+  return {...h,requests};
+}
+test('device observation uses explicit Android model and product versions and releases only permitted hints',async()=>{
+  let requested;
+  const h=observedDevice({userAgent:'Mozilla/5.0 (Linux; Android 10; K) Chrome/131.0.0.0 Mobile Safari/537.36 EdgA/131.0.0.0',
+    userAgentData:{platform:'Android',mobile:true,async getHighEntropyValues(fields){requested=fields;return {model:'SM-S928B',
+      platformVersion:'15.0.0',fullVersionList:[{brand:'Chromium',version:'131.0.0.0'},{brand:'Microsoft Edge',version:'131.0.22.4'}]};}}});
+  await h.settle();
+  assert.deepEqual(requested,['platformVersion','fullVersionList','model']);
+  assert.equal(h.requests.length,1);
+  const {userAgent,...report}=h.requests[0].report;
+  assert.deepEqual(report,{formFactor:'phone',platformName:'Android',platformVersion:'15.0.0',browserName:'Edge',
+    browserVersion:'131.0.22.4',model:'SM-S928B',screenWidth:390,screenHeight:844,viewportWidth:390,viewportHeight:714,pixelRatio:3});
+  h.api.refresh();await h.settle();assert.equal(h.requests.length,1);
+});
+test('iOS Safari preserves real versions, omits frozen OS, and never infers a model from a screen',async()=>{
+  for(const [ua,platform,expected] of [
+    ['(iPhone; CPU iPhone OS 17_4 like Mac OS X) Version/17.4 Mobile/15E148 Safari/604.1','iPhone',['phone','iOS','17.4','17.4']],
+    ['(iPhone; CPU iPhone OS 18_7 like Mac OS X) Version/26.1 Mobile/15E148 Safari/604.1','iPhone',['phone','iOS',null,'26.1']],
+    ['(Macintosh; Intel Mac OS X 10_15_7) Version/18.4 Safari/605.1.15','MacIntel',['tablet','iPadOS',null,'18.4']]
+  ]){
+    const h=observedDevice({userAgent:'Mozilla/5.0 '+ua,platform,maxTouchPoints:5});
+    await h.settle();const r=h.requests[0].report;
+    assert.deepEqual([r.formFactor,r.platformName,r.platformVersion,r.browserVersion],expected);
+    assert.equal(r.browserName,'Safari');assert.equal(r.model,null);
+  }
+});
+test('denied or stale UA hints preserve a coarse report only in its original session',async()=>{
+  const basic=observedDevice({userAgent:'Mozilla/5.0 (Linux; Android 10; K) Chrome/130.0.0.0 Mobile Safari/537.36',
+    userAgentData:{platform:'Android',getHighEntropyValues:()=>Promise.reject(Error('denied'))}});
+  await basic.settle();
+  assert.equal(basic.requests[0].report.model,null);assert.equal(basic.requests[0].report.platformVersion,null);
+  assert.equal(basic.requests[0].report.browserVersion,'130');
+  let finish;
+  const stale=observedDevice({userAgent:'Windows NT 10.0 Chrome/130.0.0.0 Edg/130.0.0.0',
+    userAgentData:{platform:'Windows',getHighEntropyValues:()=>new Promise(resolve=>{finish=resolve;})}});
+  stale.setState({authenticated:false,authGeneration:2});finish({platformVersion:'15.0.0'});
+  await stale.settle();assert.equal(stale.requests.length,0);
+});
+test('resizing coalesces orientation changes and stores the most recent geometry once',async(t)=>{
+  t.mock.timers.enable({apis:['Date','setTimeout'],now:1730000000000});
+  const h=observedDevice({userAgent:'Firefox/137.0'});
+  await h.settle();assert.equal(h.requests.length,1);
+  Object.assign(h.root,{screen:{width:844,height:390},innerWidth:844,innerHeight:309});
+  h.root.dispatchEvent(new h.root.CustomEvent('resize'));
+  t.mock.timers.tick(950);await h.settle();assert.equal(h.requests.length,1);
+  h.root.innerHeight=320;h.root.dispatchEvent(new h.root.CustomEvent('resize'));
+  t.mock.timers.tick(950);await h.settle();
+  t.mock.timers.tick(300000);await h.settle();assert.equal(h.requests.length,2);
+  assert.equal(h.requests[1].report.viewportHeight,320);assert.equal(h.requests[1].report.screenWidth,844);
+  h.root.dispatchEvent(new h.root.CustomEvent('resize'));t.mock.timers.tick(3600);await h.settle();assert.equal(h.requests.length,2);
+});
+
+test('transient observation failure retries once after backoff and cancels when the workspace locks',async(t)=>{
+  t.mock.timers.enable({apis:['Date','setTimeout'],now:1730000000000});
+  const h=observedDevice({userAgent:'Mozilla/5.0 (Windows NT 10.0) Chrome/130.0.0.0 Edg/130.0.0.0',
+    userAgentData:{platform:'Windows',async getHighEntropyValues(){return {platformVersion:'15.0.0'};}}});
+  let attempts=0;h.client.request=async(action,report)=>{attempts++;assert.equal(report.platformVersion,'11+');if(attempts===1)throw Error('offline');};
+  await h.settle();assert.equal(attempts,1);
+  h.api.refresh();await h.settle();assert.equal(attempts,1);
+  t.mock.timers.tick(60000);await h.settle();assert.equal(attempts,2);
+  h.root.document.documentElement.dataset.wfAccountState='locked';
+  h.root.dispatchEvent(new h.root.CustomEvent('wf-account-access-change'));h.api.refresh();
+  t.mock.timers.tick(3600000);await h.settle();assert.equal(attempts,2);
 });

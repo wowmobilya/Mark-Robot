@@ -53,12 +53,13 @@
     const reason=String(voice.reason||'').toLowerCase();
     const textUnsupported={ar:'تعذّرت مطابقة نص هذا التقرير للقراءة الصوتية. التقرير المكتوب متاح؛ راجع بياناته ثم افتحه مجددًا.',en:'This report could not be matched for accurate speech. The written report is available; review its data and reopen it.',tr:'Bu rapor doğru seslendirme için eşleştirilemedi. Yazılı rapor kullanılabilir; verileri kontrol edip yeniden açın.',fr:'Ce rapport ne peut pas être lu avec précision. Le texte reste disponible ; vérifiez ses données puis rouvrez-le.',ru:'Не удалось подготовить точное чтение этого отчёта. Текст доступен; проверьте данные и откройте отчёт снова.'};
     const integrity={ar:'لم يطابق أحد ملفات الصوت النسخة المطلوبة. أعد التنزيل.',en:'A voice file did not match the required version. Download again.',tr:'Bir ses dosyası gereken sürümle eşleşmedi. Yeniden indirin.',fr:'Un fichier vocal ne correspond pas à la version attendue. Relancez le téléchargement.',ru:'Файл голоса не соответствует требуемой версии. Загрузите снова.'};
+    const exactUnavailable={ar:'يتوفر التقرير مكتوبًا. لا يوجد تسجيل أصلي لصوت مارك يطابق أرقام هذا التقرير.',en:'The written report is available. There is no original Mark recording for these figures.',tr:'Yazılı rapor mevcut. Bu değerlere karşılık gelen özgün bir Mark kaydı yok.',fr:'Le rapport écrit est disponible. Aucun enregistrement original de Mark ne correspond à ces chiffres.',ru:'Отчёт доступен для чтения. Оригинальной записи Марка для этих показателей нет.'};
     const referenceUnavailable={ar:'الصوت المحلي المبني على عيّنة مارك يحتاج جهازًا ومتصفحًا يدعمان WebGPU. راجع التوافق في إعدادات الروبوت.',en:'The local voice based on the Mark sample needs a WebGPU-compatible device and browser. Check compatibility in Robot settings.',tr:'Mark örneğine dayalı yerel ses, WebGPU uyumlu cihaz ve tarayıcı gerektirir. Robot ayarlarından uyumluluğu kontrol edin.',fr:'La voix locale fondée sur l’extrait Mark nécessite un appareil et un navigateur compatibles WebGPU. Vérifiez les réglages du robot.',ru:'Локальный голос по образцу голоса «Марк» требует устройства и браузера с WebGPU. Проверьте совместимость в настройках робота.'};
     const referenceNote={ar:'محاكاة محلية تعتمد على عيّنة مارك؛ قد تختلف عن التسجيل الأصلي.',en:'A local approximation based on the Mark sample; it may differ from the original recording.',tr:'Mark örneğine dayalı yerel bir benzetimdir; özgün kayıttan farklı olabilir.',fr:'Une approximation locale fondée sur l’extrait Mark, pouvant différer de l’enregistrement original.',ru:'Локальная имитация по образцу голоса «Марк»; голос может отличаться от исходной записи.'};
     const failure=/quota|space|storage-full/.test(reason)?L.storage:/storage|cache|indexeddb|permission/.test(reason)?L.blocked:/integrity|checksum|verification/.test(reason)?integrity[language]:/network|offline|fetch/.test(reason)?L.network:L.generic;
     const transfer=voice.total>0?replace(L.transfer,{loaded:format(voice.loaded),total:format(voice.total)}):L.local;
     return {visible:true,label:L.title,title:reason==='report-text-unsupported'?L.title:downloading?L.downloading:error?L.failed:unsupported?L.unsupported:L.missing,
-      hint:reason==='report-text-unsupported'?textUnsupported[language]:/webgpu|reference-unavailable/.test(reason)?referenceUnavailable[language]:downloading?transfer:error?failure:unsupported?L.unavailable:[size,L.local,voice.voiceName==='Mark · local reference'?referenceNote[language]:''].filter(Boolean).join(' · '),
+      hint:reason==='exact-recording-unavailable'?exactUnavailable[language]:reason==='report-text-unsupported'?textUnsupported[language]:/webgpu|reference-unavailable/.test(reason)?referenceUnavailable[language]:downloading?transfer:error?failure:unsupported?L.unavailable:[size,L.local,voice.voiceName==='Mark · local reference'?referenceNote[language]:''].filter(Boolean).join(' · '),
       progress:percent,progressText:new Intl.NumberFormat(language,{style:'percent',maximumFractionDigits:0}).format(percent/100),showProgress:downloading,
       actionLabel:downloading?L.cancel:error?L.retry:unsupported?L.unsupported:L.install,
       actionIcon:downloading?'close':error?'retry':'download'};
@@ -182,8 +183,18 @@
     cardAnimation=animation;
     animation.finished.then(()=>{if(cardAnimation===animation){cardAnimation=null;animation.cancel();}}).catch(()=>{});
   }
+  const summaryLabels={
+    ar:['ملخّص اليوم','التقرير الكامل','بعض السجلات تحتاج إلى مراجعة.'],
+    en:['Daily summary','Full report','Some records need review.'],
+    tr:['Günlük özet','Tam rapor','Bazı kayıtların incelenmesi gerekiyor.'],
+    fr:['Résumé du jour','Rapport complet','Certaines écritures doivent être vérifiées.'],
+    ru:['Сводка за день','Полный отчёт','Некоторые записи требуют проверки.']
+  };
+  let snapshotScope=null,fullView=null;
+  function reportScope(){return window.WFMarkVoice?.accountScope({report:true})||null;}
   function open(detail){
-    if(!detail?.snapshot)return;
+    const current=reportScope();if(!detail?.snapshot||!current||detail.scope!==current){purge();return;}
+    snapshotScope=current;
     if(detail.reveal!==false){clearTimeout(closing);sheet.classList.remove('is-closing');}
     snapshot=detail.snapshot;locale=copy[detail.locale]?detail.locale:'en';segments=segmentsFor(snapshot);paragraphs=[];active=-1;following=true;
     const L=labels();sheet.lang=locale;sheet.dir=locale==='ar'?'rtl':'ltr';title.textContent=L.title;minimizeText.textContent=L.collapse;minimize.title=L.keepReading;minimize.setAttribute('aria-label',L.keepReading);
@@ -193,9 +204,20 @@
     speedUp.title=rateActions[locale][1];speedUp.setAttribute('aria-label',speedUp.title);
     identity.textContent=document.querySelector('#wfGreetingRobot #wfRobotTitle span')?.textContent?.trim() || L.identity;
     try{date.textContent=L.date+' · '+new Intl.DateTimeFormat(locale,{dateStyle:'long',timeZone:'UTC'}).format(new Date(snapshot.date+'T12:00:00Z'));}catch(_){date.textContent=snapshot.date||'';}
-    body.replaceChildren(voiceSetup);
+    body.replaceChildren(voiceSetup);fullView=null;
+    const [summaryLabel,detailLabel,warning]=summaryLabels[locale];
+    if(snapshot.warnings?.length)body.append(node('p','wf-report-empty',warning));
     if(!segments.length){const warning=node('p','wf-report-empty',snapshot.unavailableReason||L.empty);body.append(warning);}
     else {
+      const selected=snapshot.summarySegmentIndexes;
+      if(snapshot.reportComplete===true&&Array.isArray(selected)&&selected.length>0&&selected.length<segments.length&&
+        selected.every(i=>Number.isSafeInteger(i)&&i>=0&&i<segments.length)){
+        const brief=node('section','wf-report-group'),heading=node('h3','',summaryLabel);
+        brief.append(heading,...selected.map(i=>node('p','',segments[i].text)));
+        fullView=node('details','wf-report-full');fullView.append(node('summary','',detailLabel));
+        const full=fullView;full.addEventListener('toggle',()=>{brief.hidden=full.open;});
+        body.append(brief,full);
+      }
       const groups=segments.length<11?[['written',0,Infinity]]:[['today',0,4],['balances',4,6],['activity',6,9],['cash',9,Infinity]];
       for(const [name,start,end] of groups){
         if(start>=segments.length)continue;
@@ -204,7 +226,7 @@
         for(let i=start;i<Math.min(end,segments.length);i++){
           const p=node('p','wf-report-sentence',segments[i].text);p.dataset.segment=String(i);paragraphs[i]=p;group.append(p);
         }
-        body.append(group);
+        (fullView||body).append(group);
       }
     }
     progress.firstElementChild.style.width='0%';
@@ -213,6 +235,7 @@
   }
   function show(){
     if(!snapshot||!card.isConnected)return false;
+    if(!snapshotScope||snapshotScope!==reportScope()){purge();return false;}
     const dashboard=card.closest('.page');
     if(dashboard&&!dashboard.classList.contains('active')){
       window.showPage?.('dashboard');
@@ -284,6 +307,7 @@
       paragraphs[i].classList.toggle('is-reading',segments[i].start<end&&segments[i].end>index);
       if(i===found)paragraphs[i].setAttribute('aria-current','true');else paragraphs[i].removeAttribute('aria-current');
     }
+    if(fullView&&following)fullView.open=true;
     if(found!==active){active=found;followActive();}
     progress.firstElementChild.style.width=Math.min(100,Math.max(0,index/Math.max(1,snapshot.narration.length)*100))+'%';
   }
@@ -308,6 +332,15 @@
     if(sheet.hidden||sheet.classList.contains('is-closing'))return;
     if(event.key==='Escape'&&sheet.contains(document.activeElement)){event.preventDefault();dismiss(false);}
   });
+  function purge(){
+    clearTimeout(closing);closing=0;if(frame)cancelAnimationFrame(frame);frame=0;cardAnimation?.cancel();cardAnimation=null;
+    snapshotScope=null;fullView=null;snapshot=null;segments=[];paragraphs=[];preparation=null;minimized=false;returnFocus=null;following=true;active=-1;
+    pendingPlayback={state:'ready'};voiceStates.clear();sheet.hidden=true;sheet.inert=false;sheet.classList.remove('is-closing');
+    delete card.dataset.reportExpanded;document.documentElement.classList.remove('wf-robot-report-open');
+    body.replaceChildren(voiceSetup);date.textContent=status.textContent=voiceHint.textContent='';voiceSetup.hidden=true;
+    window.dispatchEvent(new CustomEvent('wf-robot-report-visibility',{detail:{open:false,minimized:false,locale}}));
+  }
+  window.addEventListener('wf-robot-report-purge',purge);
   window.addEventListener('wf-robot-report-open',event=>{preparation=null;open(event.detail);});
   window.addEventListener('wf-robot-report-show',show);
   window.addEventListener('wf-robot-report-playback',event=>{pendingPlayback={state:event.detail?.state||'ready',reason:event.detail?.reason};if(!sheet.hidden)setState(pendingPlayback.state,pendingPlayback.reason);});

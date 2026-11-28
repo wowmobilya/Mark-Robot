@@ -107,3 +107,18 @@ test('modern installation reports browser outcome and never presents an unavaila
   const unavailable=browserFixture();const applied=await unavailable.api.apply({appIdentity:{version:1,name:'Personal'}});
   assert.equal(applied.mode,'static-fallback');assert.equal(applied.installed,false);assert.equal(unavailable.nodes.get('meta[name="application-name"]').content,'Personal');
 });
+
+test('dismissal consumes the event and a fresh opportunity can be used without assuming installation', async () => {
+  const fixture = browserFixture();
+  const fire = outcome => fixture.handlers.get('beforeinstallprompt')({preventDefault(){},prompt:()=>Promise.resolve({outcome})});
+  fire('dismissed');
+  assert.equal((await fixture.api.install()).outcome,'dismissed');
+  assert.equal(fixture.api.status().installed,false);
+  assert.equal(fixture.api.status().canInstall,false);
+  fire('accepted');
+  assert.equal((await fixture.api.install()).outcome,'accepted');
+  assert.equal(fixture.api.status().installed,false);
+  fixture.handlers.get('appinstalled')();
+  assert.equal(fixture.api.status().installed,true);
+  assert.equal(fixture.api.status().canInstall,false);
+});

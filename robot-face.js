@@ -14,8 +14,6 @@
       speak: 'هوية الروبوت', stop: 'إيقاف',
       report: 'عرض التقرير اليومي', reportLoading: 'جارٍ إعداد التقرير…', collapseReport: 'طيّ التقرير', reportUnavailable: 'التقرير يحتاج صوتًا عربيًا مثبتًا يعمل دون اتصال',
       reportEmpty: 'بيانات التقرير اليومي غير متاحة الآن',
-      audioURL: "assets/robot-identity/ar.mp3?v=3",
-      greeting: "أهلين أستاذ حَسَن الحِلو. أنا مساعدك الذكي في واو فِرْنِتْشَر. هون لَساعدك بتنظيم الشغل وقراءة التقارير بوضوح. صمّمني وبرمجني المهندس مُعتَز بالله حاج شعبان. أنا جاهز، خلّينا نبلّش.",
     },
     tr: {
       title: 'Mark Robot', ready: 'Bir dokunuşla ses ve ifade', speaking: 'Konuşuyorum…',
@@ -25,8 +23,6 @@
       speak: 'Robot kimliği', stop: 'Durdur',
       report: 'Günlük raporu göster', reportLoading: 'Rapor hazırlanıyor…', collapseReport: 'Raporu daralt', reportUnavailable: 'Rapor için cihazda çevrimdışı Türkçe ses gerekir',
       reportEmpty: 'Günlük rapor verileri şu anda kullanılamıyor',
-      audioURL: "assets/robot-identity/tr.mp3?v=2",
-      greeting: "Merhaba Hasan El Helo Bey. Ben WOW Furniture’daki akıllı asistanınızım. İşlerinizi düzenlemek ve raporlarınızı açıkça okumak için buradayım. Beni mühendis Moataz Bellah Haj Shaaban tasarladı ve programladı. Hazırım, başlayalım.",
     },
     en: {
       title: 'Mark Robot', ready: 'A voice and a smile, on tap', speaking: 'Speaking…',
@@ -36,8 +32,6 @@
       speak: 'Robot identity', stop: 'Stop',
       report: 'View daily report', reportLoading: 'Preparing the report…', collapseReport: 'Collapse report', reportUnavailable: 'The report needs an installed offline English voice',
       reportEmpty: 'Daily report data is unavailable right now',
-      audioURL: "assets/robot-identity/en.mp3?v=2",
-      greeting: "Hello, Mr. Hassan Al-Hilou. I am your smart assistant at WOW Furniture. I'm here to help organize your work and read your reports clearly. I was designed and programmed by engineer Moataz Bellah Haj Shaaban. I'm ready, let's begin.",
     },
     fr: {
       title: 'Robot Mark', ready: 'Une voix et un sourire au toucher', speaking: 'Je parle…',
@@ -47,8 +41,6 @@
       speak: 'Identité du robot', stop: 'Arrêter',
       report: 'Voir le rapport du jour', reportLoading: 'Préparation du rapport…', collapseReport: 'Replier le rapport', reportUnavailable: 'Le rapport nécessite une voix française hors ligne installée',
       reportEmpty: 'Le rapport du jour est indisponible pour le moment',
-      audioURL: "assets/robot-identity/fr.mp3?v=2",
-      greeting: "Bonjour, Monsieur Hassan Al-Hilou. Je suis votre assistant intelligent de WOW Furniture. Je suis là pour organiser votre travail et lire clairement vos rapports. J’ai été conçu et programmé par l’ingénieur Moataz Bellah Haj Shaaban. Je suis prêt, commençons.",
     },
     ru: {
       title: 'Робот Марк', ready: 'Голос и улыбка по касанию', speaking: 'Говорю…',
@@ -58,11 +50,8 @@
       speak: 'О роботе', stop: 'Стоп',
       report: 'Показать отчёт за день', reportLoading: 'Подготовка отчёта…', collapseReport: 'Свернуть отчёт', reportUnavailable: 'Для отчёта нужен установленный русский голос без сети',
       reportEmpty: 'Данные дневного отчёта сейчас недоступны',
-      audioURL: "assets/robot-identity/ru.mp3?v=2",
-      greeting: "Здравствуйте, господин Хасан Аль-Хилу. Я ваш умный помощник в WOW Furniture. Я помогу организовать работу и ясно прочитать ваши отчёты. Меня создал и запрограммировал инженер Моатаз Беллах Хадж Шаабан. Я готов, давайте начнём.",
     },
   };
-  const identityRecordings = new Set(Object.values(messages).map(copy => copy.audioURL));
   const speechLanguages = ['ar', 'en', 'tr', 'fr', 'ru'];
   const speechCopy = {
     openReport: ['فتح التقرير', 'Open report', 'Raporu aç', 'Ouvrir le rapport', 'Открыть отчёт'],
@@ -159,11 +148,8 @@
     const reportButton = face.querySelector('.wf-robot-report');
     const mouth = face.querySelector('.wf-robot-mouth');
     const synth = window.speechSynthesis;
-    const supported = !!synth && typeof synth.speak === 'function' && typeof synth.cancel === 'function' &&
-      typeof synth.getVoices === 'function' && typeof window.SpeechSynthesisUtterance === 'function';
     let locale = language();
     let state = 'ready';
-    let utterance = null;
     let recording = null;
     let offlineRequest = null;
     let reportRequest = null;
@@ -175,7 +161,6 @@
     let beatTimer = null;
     let expressionTimer = null;
     let expressionStep = 0, spokenClause = "";
-    let voices = [];
     let disposed = false;
     let preferences = {autoExpressions: true, idleMotion: true, speechEnabled: true, speechRate: 1, speechVolume: 1, arabicDialect: 'sy', speechBackend: 'reference', continuousSpeech: false};
     let speakerName = '';
@@ -190,18 +175,11 @@
       return Object.prototype.hasOwnProperty.call(messages, lang) ? lang : 'en';
     }
 
-    function currentVoice() { return null; }
-
-    function recordingURL() {
-      // Only recordings bundled with this application are allowed for offline playback.
-      const value = greeting().audioURL;
-      return typeof window.Audio === 'function' && typeof value === 'string' &&
-        identityRecordings.has(value) ? value : '';
-    }
-
-    function greeting() { return messages[locale]; }
-
-    function voiceManager() { return window.WFReferenceVoice; }
+    const approved=()=>window.WFMarkVoice?.identity(locale);
+    const approximation=()=>window.WFRobotSettings?.useApproximation?.()===true;
+    const scope=(report=false)=>window.WFMarkVoice?.accountScope({report})||null;
+    function recordingURL(){return typeof window.Audio==='function'?(approved()?.url||''):'';}
+    function voiceManager(){return approximation()?window.WFReferenceVoice:null;}
 
     function offlineReady() {
       try { const manager = voiceManager(); return preferences.speechBackend !== 'device' && typeof manager?.speak === 'function' && manager.getStatus(locale).ready === true; }
@@ -209,6 +187,7 @@
     }
 
     function voicePackState() {
+      if(!approximation())return {state:'unsupported',ready:false,reason:'exact-recording-unavailable',name:'Mark - Natural Conversations'};
       const missing = {state: 'unsupported', reason: preferences.speechBackend === 'reference' ? 'reference-unavailable' : 'browser-unsupported'};
       try { return voiceManager()?.getStatus(locale) || missing; }
       catch (_) { return missing; }
@@ -219,7 +198,7 @@
         loaded: pack.loaded || 0, total: pack.total || 0, reason: pack.reason || '', voiceName: pack.name || speakerName});
     }
 
-    function active() { return !!utterance || !!recording || !!offlineRequest || !!reportRequest; }
+    function active() { return !!recording || !!offlineRequest || !!reportRequest; }
 
     function robotVisible() {
       return !disposed && !document.hidden && face.isConnected &&
@@ -227,7 +206,17 @@
     }
 
     // Playback belongs to the application, not to the currently visible card.
-    function visible() { return !disposed; }
+    let playbackScope=null,lastScope=scope(),lastReportScope=scope(true);
+    function visible(){return !disposed&&!!playbackScope&&playbackScope===scope(sessionKind==='report');}
+    function identityChanged(){
+      const next=scope(),nextReport=scope(true);
+      if(next===lastScope&&nextReport===lastReportScope)return;
+      lastScope=next;lastReportScope=nextReport;
+      cancelReportView();cancelReportPreload();retainedReport=null;
+      if(active())finish('stopped',true);
+      referenceWarmRequested=false;window.WFReferenceVoice?.clearPrivateSpeech?.();
+      playbackScope=null;reportEvent('wf-robot-report-purge',{});
+    }
 
     function setExpression(expression) {
       delete face.dataset.robotMood;
@@ -246,7 +235,11 @@
       const bounded = (value, min, max, fallback) => typeof value === 'number' && Number.isFinite(value) ? Math.max(min, Math.min(max, value)) : fallback;
       preferences = {autoExpressions: stored.autoExpressions !== false, idleMotion: stored.idleMotion !== false,
         speechEnabled: stored.speechEnabled !== false, speechRate: bounded(stored.speechRate, .75, 1.25, 1), speechVolume: bounded(stored.speechVolume, 0, 1, 1),
-        arabicDialect: 'sy', speechBackend: 'reference', continuousSpeech: false};
+        arabicDialect: 'sy', speechBackend: approximation()?'reference':'exact', continuousSpeech: false};
+      if(previous.speechBackend!==preferences.speechBackend){
+        cancelReportPreload();
+        if(retainedReport)reportVoice(approximation()&&offlineReady()?'ready':voicePackState().state==='unsupported'?'unsupported':'missing');
+      }
       if (active() && ['speechEnabled', 'speechVolume', 'arabicDialect', 'speechBackend', 'continuousSpeech'].some(key => previous[key] !== preferences[key])) finish('stopped', true);
       if (active() && previous.speechRate !== preferences.speechRate) {
         const nextRate = preferences.speechRate;
@@ -265,12 +258,12 @@
 
     function warmReferenceVoice() {
       const manager = window.WFReferenceVoice;
-      const selected = !disposed && preferences.speechBackend === 'reference' &&
+      const selected = !disposed && approximation() && scope() &&
         preferences.speechEnabled && preferences.speechVolume > 0;
       if (!selected) {
         if (active()) return;
-        referenceWarmRequested = false;
-        try { manager?.release?.(); } catch (_) {}
+        const previouslyWarm=referenceWarmRequested;referenceWarmRequested=false;
+        try { if(manager&&previouslyWarm)manager.release?.(); } catch (_) {}
         return;
       }
       if (document.hidden) return;
@@ -300,8 +293,7 @@
     function render() {
       const copy = messages[locale];
       title.textContent = copy.title;
-      const statusKey = state === 'ready' && !supported && !recordingURL() && !offlineReady() ? 'unsupported' :
-        state === 'ready' && !currentVoice() && !recordingURL() && !offlineReady() ? 'unavailable' : state;
+      const statusKey=state==='ready'&&!recordingURL()&&!offlineReady()?'unavailable':state;
       status.textContent = reportViewRequest ? copy.reportLoading : speechMessage(statusKey);
       status.title = status.textContent;
       const introActive = active() && sessionKind === 'intro';
@@ -329,6 +321,11 @@
     function speechAllowed() { return preferences.speechEnabled && preferences.speechVolume > 0; }
     function speechMessage(statusKey) {
       let key;
+      if(!approximation()&&['reportUnavailable','unavailable','unsupported'].includes(statusKey))return [
+        'يتوفر هذا النص مكتوبًا. لا يوجد تسجيل مطابق بصوت مارك الأصلي.','This text is available to read. A matching original Mark recording is unavailable.',
+        'Metin okunabilir. Eşleşen özgün Mark kaydı mevcut değil.','Le texte reste disponible. Aucun enregistrement original de Mark ne correspond à ce texte.',
+        'Текст доступен для чтения. Соответствующей оригинальной записи Марка нет.'][Math.max(0,speechLanguages.indexOf(locale))];
+      if(statusKey==='failed'&&recordingURL()&&['intro','preview'].includes(sessionKind))return messages[locale].failed;
       if (statusKey === 'paused') key = pauseReason === 'background' ? 'background' : 'paused';
       else if (statusKey === 'preparing') key = ({'audio-unlock': 'unlocking', 'audio-resume': 'unlocking', loading: 'loading', initializing: 'initializing', ready: 'generating', generating: 'generating', streaming: 'streaming'})[phase] || 'generating';
       else if (statusKey === 'failed') key = failureReason === 'playback-blocked' ? 'blocked' : failureReason === 'playback-interrupted' ? 'interrupted' : /worker-startup|engine-load/.test(failureReason) ? 'workerFailed' : /timeout/.test(failureReason) ? 'timeout' : /gpu-device-lost|gpu-operation-failed|webgpu/.test(failureReason) ? 'deviceLost' : /pack-not-installed|integrity-failed/.test(failureReason) ? 'packMissing' : 'engineFailed';
@@ -368,7 +365,8 @@
     }
 
     function resumeSpeech() {
-      if (!active() || !paused) return Promise.resolve(false);
+      if (!active() || !paused)return Promise.resolve(false);
+      if(!visible()){identityChanged();if(active())finish('stopped',true);return Promise.resolve(false);}
       const request = recording, handle = offlineRequest?.handle;
       paused = false; pauseReason = ''; state = 'preparing'; phase = 'audio-resume';
       render(); reportPlayback('preparing', speechMessage('preparing'));
@@ -382,7 +380,10 @@
         } else if (typeof handle?.resume === 'function') result = handle.resume();
         else { markPaused('user'); return Promise.resolve(false); }
       } catch (problem) { finish('failed', true, problem); return Promise.resolve(false); }
-      return Promise.resolve(result).then(() => true, problem => {
+      return Promise.resolve(result).then(() => {
+        if(!visible()){identityChanged();return false;}
+        return !!((request&&recording===request)||(handle&&offlineRequest?.handle===handle));
+      }, problem => {
         if ((request && recording === request) || (handle && offlineRequest?.handle === handle)) finish('failed', true, problem);
         return false;
       });
@@ -400,12 +401,11 @@
 
     function finish(nextState = 'ready', cancel = false, problem) {
       const wasActive = active();
-      const ownedSpeech = !!utterance;
       const oldRecording = recording;
       const oldOffline = offlineRequest;
       const oldReport = reportRequest;
       // Invalidate callbacks before cancel() because some engines dispatch synchronously.
-      utterance = null;
+      spokenClause='';
       recording = null;
       offlineRequest = null;
       reportRequest = null;
@@ -426,9 +426,6 @@
       oldReport?.controller?.abort();
       oldReport?.playback?.dispose();
       cancelReportPreload();
-      if (cancel && ownedSpeech) {
-        try { synth.cancel(); } catch (_) { /* The visible state still returns to idle. */ }
-      }
       render();
       if (wasActive) announceActivity(false);
       if (wasActive) {
@@ -441,20 +438,19 @@
 
     function refreshVoices() {
       if (disposed) return;
-      try { voices = supported ? synth.getVoices() : []; } catch (_) { voices = []; }
-      const available = currentVoice() || offlineReady() || ((sessionKind === 'intro' || sessionKind === 'preview') && recordingURL());
+      const available = offlineReady() || ((sessionKind === 'intro' || sessionKind === 'preview') && recordingURL());
       if (!active() && available && ['unavailable', 'reportUnavailable'].includes(state)) state = 'ready';
       render();
     }
 
     function refreshOfflineStatus(event) {
       const selectedEvent = preferences.speechBackend === 'reference' ? 'wf-reference-voice-change' : 'wf-offline-voice-change';
-      if (event?.type && event.type !== selectedEvent) return;
+      if (!approximation() || event?.type && event.type !== selectedEvent) return;
       refreshVoices();
       warmReferenceVoice();
       if (sessionKind !== 'report' || (preferences.speechBackend !== 'reference' && event?.detail?.locale !== locale)) return;
       const pack = voicePackState();
-      const state = pack.ready || currentVoice() ? 'ready' : pack.state === 'downloading' ? 'downloading' :
+      const state = pack.ready ? 'ready' : pack.state === 'downloading' ? 'downloading' :
         pack.state === 'error' ? 'error' : pack.state === 'unsupported' ? 'unsupported' : 'missing';
       reportVoice(state, pack);
     }
@@ -464,7 +460,7 @@
       const engine=window.WFRobotExpression;
       if(engine)engine.apply(face,engine.analyze(line,'',phase));
     }
-    function beginTalking(line = greeting().greeting) {
+    function beginTalking(line = approved()?.text||'') {
       if (paused || disposed) return;
       phase = ''; failureReason = '';
       clearTimeout(startTimer);
@@ -490,15 +486,12 @@
     function playRecording(url) {
       let request;
       try { request = new window.Audio(url); }
-      catch (_) {
-        if (!speakIdentityFallback()) { state = 'failed'; render(); }
-        return;
-      }
-      let started = false;
+      catch (_) {state='failed';render();return;}
+
       request.volume = preferences.speechVolume;
       request.playbackRate = preferences.speechRate;
       request.preservesPitch = true;
-      speakerName = 'Mark · Natural Conversations';
+      speakerName = window.WFMarkVoice.voice;
       recording = request;
       state = 'preparing'; paused = false; pauseReason = ''; phase = ''; failureReason = '';
       automaticExpression('thinking');
@@ -507,15 +500,7 @@
       announceActivity(true);
       const failed = () => {
         if (recording !== request) return;
-        // Recover only before audible playback. Never replay a partially spoken identity.
-        const canFallback = !started && visible() && (offlineReady() || currentVoice()) &&
-          !(synth?.speaking || synth?.pending || synth?.paused);
-        if (canFallback) {
-          recording = null;
-          clearTimeout(startTimer); startTimer = null;
-          releaseRecording(request);
-          speakIdentityFallback(true);
-        } else finish('failed', true);
+        finish('failed',true);
       };
       const waiting = () => {
         if (recording !== request || paused) return;
@@ -533,7 +518,6 @@
         if (recording !== request) return;
         if (paused) { try { request.pause(); } catch (_) {} return; }
         if (!visible()) { finish('ready', true); return; }
-        started = true;
         beginTalking();
       };
       request.onwaiting = waiting;
@@ -547,18 +531,14 @@
       } catch (_) { failed(); }
     }
 
-    function speakIdentityFallback(alreadyActive = false) {
-      if (offlineReady()) { speakOffline(greeting().greeting, alreadyActive); return true; }
-      return false;
-    }
-
     function toggleSpeech(event) {
       event.stopPropagation();
       if (!event.isTrusted) return;
+      identityChanged();
       if (active()) { finish('stopped', true); return; }
-      if (!speechAllowed()) return;
+      playbackScope=scope();if(!playbackScope||!speechAllowed())return;
       // A new dashboard action must not inherit a finished Settings session.
-      if ((!supported && !recordingURL() && !offlineReady()) || !robotVisible()) return;
+      if(!robotVisible())return;
       refreshVoices();
       // Do not interrupt speech owned by another part of the page.
       if (synth?.speaking || synth?.pending || synth?.paused) { state = 'busy'; render(); return; }
@@ -566,7 +546,7 @@
       // Invoke play synchronously in the trusted click; downloaded packs are for dynamic text.
       const url = recordingURL();
       if (url) { playRecording(url); return; }
-      if (!speakIdentityFallback()) { state = 'unavailable'; render(); }
+      state='unavailable';render();
     }
 
     function speakOffline(text, alreadyActive = false, chunks, playback) {
@@ -594,20 +574,23 @@
           continuous: false, dialect: 'sy',
           onProgress(progress) {
             if (offlineRequest !== request || paused) return;
+            if(!visible()){finish('stopped',true);return;}
             if (progress.phase) phase = progress.phase;
             if (!request.started || state === 'preparing') { resetPreparationTimer(); render(); reportPlayback('preparing', speechMessage('preparing')); }
             if (sessionKind === 'report') reportEvent('wf-robot-report-preparation', {completed: progress.completed, total: progress.total});
           },
           onStart() {
             if (offlineRequest !== request || paused) return;
+            if(!visible()){finish('stopped',true);return;}
             if (!visible()) { finish('ready', true); return; }
             request.started = true;
             beginTalking(chunks?.[0]?.text||text);
           },
           onPause(detail) { if (offlineRequest === request) markPaused(detail?.reason || 'user'); },
-          onResume() { if (offlineRequest === request) { paused = false; pauseReason = ''; state = 'preparing'; phase = 'audio-resume'; resetPreparationTimer(); render(); reportPlayback('preparing', speechMessage('preparing')); } },
+          onResume() { if (offlineRequest === request) { if(!visible()){finish('stopped',true);return;} paused = false; pauseReason = ''; state = 'preparing'; phase = 'audio-resume'; resetPreparationTimer(); render(); reportPlayback('preparing', speechMessage('preparing')); } },
           onWaiting() {
             if (offlineRequest !== request || paused) return;
+            if(!visible()){finish('stopped',true);return;}
             face.dataset.speaking = 'false';
             state = 'preparing';
             clearTimeout(expressionTimer); expressionTimer = null;
@@ -616,6 +599,7 @@
           },
           onBoundary(boundary) {
             if (offlineRequest !== request || paused) return;
+            if(!visible()){finish('stopped',true);return;}
             const charIndex = Math.max(0, Math.min(text.length, Number(boundary?.charIndex) || 0));
             const charLength = Math.max(0, Math.min(text.length - charIndex, Number(boundary?.charLength) || 0));
             spokenClause=text.slice(charIndex,charIndex+charLength);
@@ -657,7 +641,7 @@
     }
 
     function warmReport(detail) {
-      if (!detail?.unplayed || detail.locale !== locale || !detail.snapshot?.narration?.trim() ||
+      if (!detail?.scope || detail.scope!==scope(true) || !detail.unplayed || detail.locale !== locale || !detail.snapshot?.narration?.trim() ||
           !speechAllowed() || !offlineReady() || active() || reportPreload?.report === detail || typeof voiceManager()?.preload !== 'function') return;
       cancelReportPreload();
       try {
@@ -675,7 +659,8 @@
 
     async function openReport(event) {
       event.stopPropagation();
-      if (event.isTrusted !== true || !robotVisible()) return;
+      identityChanged();const reportScope=scope(true);
+      if (event.isTrusted !== true || !robotVisible() || !reportScope) return;
       const reader = window.WFRobotReport;
       if (reader?.isOpen?.()) { reader.minimize?.(); return; }
       if (reader?.isMinimized?.() && reader.show()) return;
@@ -683,13 +668,13 @@
         reportEvent('wf-robot-report-open', retainedReport); return;
       }
       if (reportViewRequest) return;
-      const token = {locale}; reportViewRequest = token; render();
+      const token = {locale,scope:reportScope}; reportViewRequest = token; render();
       const publish = snapshot => {
         if (reportViewRequest !== token) return;
         cancelReportView();
-        if (!robotVisible() || locale !== token.locale) { render(); return; }
+        if (!robotVisible() || locale !== token.locale || token.scope!==scope(true)) { render(); return; }
         cancelReportPreload();
-        retainedReport = {snapshot: snapshot || {narration:'',unavailableReason:messages[locale].reportEmpty}, locale, unplayed:true};
+        retainedReport = {snapshot: snapshot || {narration:'',unavailableReason:messages[locale].reportEmpty}, locale, scope:token.scope, unplayed:true};
         let validSpeech = true;
         if (retainedReport.snapshot.narration?.trim()) {
           try { retainedReport.chunks = reportChunks(retainedReport.snapshot); }
@@ -700,7 +685,8 @@
         reportEvent('wf-robot-report-playback', {state:'ready'});
         reportEvent('wf-robot-report-open', retainedReport);
         const pack = voicePackState();
-        if (!validSpeech) reportVoice('unsupported', {...pack,reason:'report-text-unsupported'});
+        if(!approximation())reportVoice('unsupported',pack);
+        else if (!validSpeech) reportVoice('unsupported', {...pack,reason:'report-text-unsupported'});
         else {
           reportVoice(offlineReady() ? 'ready' : pack.state === 'downloading' ? 'downloading' : pack.state === 'unsupported' || !voiceManager()?.download ? 'unsupported' : 'missing', pack);
           warmReport(retainedReport);
@@ -715,13 +701,16 @@
 
     async function toggleReport(event) {
       event.stopPropagation();
-      if (event.control !== true) return;
+      identityChanged();const reportScope=scope(true);
+      if(event.control!==true||!reportScope)return;
       cancelReportView();
       if (active()) { if (sessionKind === 'report') finish('stopped', true); return; }
       if (!speechAllowed()) return;
       if (!robotVisible() && event.control !== true) return;
       refreshVoices();
-      const retained = retainedReport?.locale === locale && retainedReport.unplayed ? retainedReport : null;
+      playbackScope=reportScope;
+      if(!approximation()){reportVoice('unsupported',voicePackState());return;}
+      const retained = retainedReport?.scope===reportScope && retainedReport.locale === locale && retainedReport.unplayed ? retainedReport : null;
       const token = {controller: null, playback: null};
       // Prime audio in the click itself, before reading records or downloading a pack.
       try { token.playback = voiceManager()?.preparePlayback?.(); } catch (_) {}
@@ -741,17 +730,15 @@
       try { snapshot = retained ? retained.snapshot : await window.wfBusinessOverviewSnapshot?.({locale}); } catch (_) { /* A failed report never starts speech. */ }
       if (reportRequest !== token) return;
       if (!visible()) { finish('ready', true); return; }
-      retainedReport = retained || {snapshot: snapshot || {narration: '', unavailableReason: messages[locale].reportEmpty}, locale};
+      retainedReport = retained || {snapshot: snapshot || {narration: '', unavailableReason: messages[locale].reportEmpty}, locale,scope:reportScope};
       retainedReport.unplayed = false;
       if (!retained) reportEvent('wf-robot-report-open', {...retainedReport, reveal:false});
       if (reportRequest !== token) return;
       const narration = typeof snapshot?.narration === 'string' ? snapshot.narration.trim() : '';
       if (!narration) { finish('reportEmpty'); return; }
-      const voice = currentVoice();
-      if (!voice && !offlineReady()) {
+      if (!offlineReady()) {
         clearTimeout(startTimer); startTimer = null;
         const pack = voicePackState();
-        if (preferences.speechBackend === 'device') { reportVoice('unsupported', {...pack, reason: 'device-voice-unavailable'}); finish('reportUnavailable'); return; }
         if (pack.state === 'unsupported' || typeof voiceManager()?.download !== 'function') {
           reportVoice('unsupported', pack); finish('reportUnavailable'); return;
         }
@@ -797,16 +784,19 @@
     // All user-requested text shares this owner, so recordings, reports and text
     // selection cannot overlap. No microphone or network synthesis is involved.
     function speakProgram({text, event, locale: requestedLocale, kind, rate} = {}) {
+      identityChanged();
       if (event?.isTrusted !== true || disposed || document.hidden || !speechAllowed()) return false;
       if (typeof text !== 'string' || !text.trim() || text.length > 16000) return false;
       if (requestedLocale && String(requestedLocale).toLowerCase().split(/[-_]/)[0] !== locale) return false;
       if (active()) finish('stopped', true);
+      playbackScope=scope();if(!playbackScope)return false;
       sessionKind = kind === 'preview' ? 'preview' : 'program';
       if (typeof rate === 'number') setSpeechRate(rate);
       sessionPage = document.querySelector('.page.active');
       refreshVoices();
       if (synth?.speaking || synth?.pending || synth?.paused) { state = 'busy'; render(); return false; }
       text = text.trim();
+      if(text===approved()?.text&&recordingURL()){playRecording(recordingURL());return true;}
       if (offlineReady()) {
         let playback;
         try { playback = voiceManager()?.preparePlayback?.(); } catch (_) {}
@@ -816,8 +806,10 @@
     }
 
     function previewGreeting({event, rate} = {}) {
+      identityChanged();
       if (event?.isTrusted !== true || disposed || document.hidden || !speechAllowed()) return false;
       if (active()) finish('stopped', true);
+      playbackScope=scope();if(!playbackScope)return false;
       sessionKind = 'preview';
       if (typeof rate === 'number') setSpeechRate(rate);
       sessionPage = document.querySelector('.page.active');
@@ -825,7 +817,6 @@
       if (synth?.speaking || synth?.pending || synth?.paused) { state = 'busy'; render(); return false; }
       const url = recordingURL();
       if (url) { playRecording(url); return true; }
-      if (speakIdentityFallback()) return true;
       state = 'unavailable'; render(); return false;
     }
 
@@ -847,6 +838,7 @@
     function syncLanguage() {
       const next = language();
       if (next === locale) return;
+      retainedReport=null;reportEvent('wf-robot-report-purge',{});
       cancelReportView();
       cancelReportPreload();
       if (active()) finish('ready', true);
@@ -871,7 +863,8 @@
       warmReferenceVoice();
       visibilityObserver.disconnect();
       pageObserver.disconnect();
-      languageObserver.disconnect();
+      languageObserver.disconnect();accountObserver.disconnect();
+      window.removeEventListener('wf-account-access-change',identityChanged);window.removeEventListener('wf-cloud-session-change',identityChanged);
       speakButton.removeEventListener('click', toggleSpeech);
       reportButton?.removeEventListener('click', openReport);
       document.removeEventListener('visibilitychange', checkVisibility);
@@ -883,10 +876,11 @@
       window.removeEventListener('wf-robot-report-visibility', reportVisibility);
       window.removeEventListener('wf-offline-voice-change', refreshOfflineStatus);
       window.removeEventListener('wf-reference-voice-change', refreshOfflineStatus);
-      synth?.removeEventListener?.('voiceschanged', refreshVoices);
       if (window.WFProgramSpeech === programSpeech) delete window.WFProgramSpeech;
     }
 
+    const accountObserver=new MutationObserver(identityChanged);accountObserver.observe(root,{attributes:true,attributeFilter:['data-wf-account-state']});
+    window.addEventListener('wf-account-access-change',identityChanged);window.addEventListener('wf-cloud-session-change',identityChanged);
     const visibilityObserver = new MutationObserver(checkVisibility);
     visibilityObserver.observe(face, {attributes: true, attributeFilter: ['aria-hidden']});
     if (dashboard) visibilityObserver.observe(dashboard, {attributes: true, attributeFilter: ['class']});
@@ -909,7 +903,6 @@
     window.addEventListener('wf-robot-report-visibility', reportVisibility);
     window.addEventListener('wf-offline-voice-change', refreshOfflineStatus);
     window.addEventListener('wf-reference-voice-change', refreshOfflineStatus);
-    synth?.addEventListener?.('voiceschanged', refreshVoices);
     applyPreferences();
     refreshVoices();
     window.dispatchEvent(new CustomEvent('wf-robot-ready'));

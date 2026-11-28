@@ -76,7 +76,7 @@ const wfTakeOwnerActivation=(()=>{
 <title>Mark Robot</title>
 
 <!-- ربط ملف الـ Manifest -->
-<link rel="manifest" href="manifest.json?v=9">
+<script>/* Company launches receive their verified tenant manifest before installation. */if(!new URLSearchParams(location.search).getAll('wf-cloud').includes('employee')){const manifest=document.createElement('link');manifest.rel='manifest';manifest.href='manifest.json?v=9';document.head.append(manifest);}</script>
 <meta name="application-name" content="Mark Robot">
 <meta name="apple-mobile-web-app-title" content="Mark Robot">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=224">
@@ -6470,20 +6470,20 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
 <style>html.wf-booting .navbar,html.wf-booting .main,html.wf-booting .sidebar,html.wf-booting .bottom-nav{visibility:hidden!important}</style>
 <link rel="stylesheet" href="modern-ui.css?v=47">
      <link rel="stylesheet" href="ui-identity.css?v=36">
-     <link rel="stylesheet" href="accounts-access.css?v=266">
+     <link rel="stylesheet" href="accounts-access.css?v=268">
 <link rel="stylesheet" href="accounts-settings.css?v=2">
 <script src="accounts-policy.js?v=2" defer></script>
 <script src="accounts-data-policy.js?v=1" defer></script>
 <script src="accounts-core.js?v=3" defer></script>
 <script src="accounts-local-provider.js?v=1" defer></script>
-<script src="modules/platform/cloud/wow-cloud-config.js?v=2" defer></script><script src="company-install.js?v=1" defer></script>
+<script src="modules/platform/cloud/wow-cloud-config.js?v=2" defer></script><script src="company-install.js?v=268" defer></script>
 <script src="modules/platform/cloud/installation.js?v=1" defer></script><script src="modules/platform/cloud/wow-cloud-client.js?v=266" defer></script>
 <script src="modules/platform/cloud/wow-cloud-sync.js?v=267" defer></script>
 <link rel="stylesheet" href="wow-dialog.css?v=1">
 <script src="wow-dialog.js?v=1" defer></script>
-<script src="owner-invite.js?v=266" defer></script>
-<script src="company-join.js?v=266" defer></script>
-<script src="accounts-access.js?v=266" defer></script>
+<script src="owner-invite.js?v=268" defer></script>
+<script src="company-join.js?v=268" defer></script>
+<script src="accounts-access.js?v=268" defer></script>
 <script src="cart-page.js?v=1" defer></script>
 <script src="operations-workspace.js?v=8" defer></script>
 <script src="ui-navigation.js?v=34" defer></script>
@@ -6493,23 +6493,30 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
      <script src="ui-logo.js?v=4" defer></script>
 <script src="ui-settings.js?v=2" defer></script>
 <script src="product-categories.js?v=4" defer></script>
-<script src="install-identity.js?v=5" defer></script>
+<script src="install-identity.js?v=268" defer></script>
+<link rel="stylesheet" href="install-guide.css?v=268">
+<link rel="stylesheet" href="app-permissions.css?v=268">
+<link rel="stylesheet" href="location-share.css?v=268">
+<script src="device-dialog.js?v=268" defer></script>
+<script src="install-guide.js?v=268" defer></script>
+<script src="app-permissions.js?v=268" defer></script>
+<script src="location-share.js?v=268" defer></script>
 <script src="app-identity.js?v=7" defer></script>
 <script src="voice-loudness.js?v=1" defer></script>
 <script src="offline-voice.js?v=12" defer></script>
 <script src="reference-voice-assets.js?v=1" defer></script>
-<script src="reference-voice.js?v=5" defer></script>
-<script src="robot-settings.js?v=12" defer></script>
+<script src="reference-voice.js?v=268" defer></script>
+<script src="robot-settings.js?v=268" defer></script>
 <script src="smart-card-settings.js?v=3" defer></script>
 <script src="accounts-settings.js?v=266" defer></script>
-<script src="modules/platform/cloud/wow-cloud-settings.js?v=7" defer></script>
+<script src="modules/platform/cloud/wow-cloud-settings.js?v=268" defer></script>
 <script src="support-settings.js?v=1" defer></script>
 <link rel="stylesheet" href="modules/platform/cloud/wow-cloud-settings.css?v=1">
 <script src="settings-navigation.js?v=22" defer></script>
 <script src="branding-settings.js?v=4" defer></script>
 <script src="company-identity.js?v=5" defer></script>
 <script src="color-picker.js?v=1" defer></script>
-<script src="business-overview.js?v=3" defer></script>
+<script src="business-overview.js?v=268" defer></script>
 <script src="annual-sales.js?v=2" defer></script>
 <script src="currency-bank-catalog.js?v=1" defer></script>
 <script src="currency-sources.js?v=3" defer></script>
@@ -6543,12 +6550,12 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
 <script src="global-search.js?v=2" defer></script>
 <script src="business-workspace.js?v=1" defer></script>
 <script src="topbar-dock.js?v=6" defer></script>
-<script src="arabic-report-speech.js?v=4" defer></script>
+<script src="arabic-report-speech.js?v=268" defer></script>
 <script src="turkish-report-speech.js?v=1" defer></script>
-<script src="robot-report.js?v=10" defer></script>
+<script src="robot-report.js?v=268" defer></script>
 <script src="robot-expression.js?v=1" defer></script>
-<script src="robot-face.js?v=15" defer></script>
-<script src="program-speech.js?v=5" defer></script>
+<script src="mark-voice.js?v=268" defer></script><script src="robot-face.js?v=268" defer></script>
+<script src="program-speech.js?v=268" defer></script>
 <script src="notifications-workspace.js?v=2" defer></script>
 <script src="modules/platform/push/wow-push-device.js?v=8" defer></script>
 <script src="modules/platform/push/wow-push-client.js?v=5" defer></script>
@@ -6599,8 +6606,10 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
 <script src="speech-controls.js?v=5" defer></script>
 <script src="vendor/adhan/adhan.umd.min.js?v=1" defer></script>
 <script src="vendor/tz-lookup/tz.js?v=1" defer></script>
-<link rel="stylesheet" href="prayer-card.css?v=2">
-<script src="prayer-card.js?v=2" defer></script>
+<link rel="stylesheet" href="prayer-card.css?v=268">
+<script src="prayer-card.js?v=268" defer></script>
+<link rel="stylesheet" href="turkey-calendar.css?v=268">
+<script src="turkey-calendar.js?v=268" defer></script>
 <script src="greeting-carousel.js?v=21" defer></script>
 <script src="home-layout.js?v=2" defer></script>
 <script src="home-dock.js?v=2" defer></script>
@@ -6608,11 +6617,11 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
 <script src="invoice-workspace.js?v=1" defer></script>
 <script src="invoice-preview.js?v=1" defer></script>
 <script src="barcode-workspace.js?v=1" defer></script>
-<script src="touch-keyboard.js?v=5" defer></script>
+<script src="touch-keyboard.js?v=268" defer></script>
 <script src="developer-profile.js?v=250" defer></script>
-<script src="app-updates.js?v=267" defer data-release="267"></script>
+<script src="app-updates.js?v=268" defer data-release="268"></script>
 <link rel="stylesheet" href="release-notes.css?v=267">
-<script src="release-notes.js?v=267" defer data-surface="main" data-release="267"></script>
+<script src="release-notes.js?v=268" defer data-surface="main" data-release="268"></script>
 <link rel="stylesheet" href="currency-calculator.css?v=11">
 <link rel="stylesheet" href="business-ui.css?v=1">
 <link rel="stylesheet" href="settings-responsive.css?v=6">
@@ -6632,12 +6641,12 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
 <link rel="stylesheet" href="business-overview.css?v=3">
 <link rel="stylesheet" href="app-identity.css?v=2">
 <link rel="stylesheet" href="settings-unified.css?v=3">
-<link rel="stylesheet" href="ui-motion.css?v=2">
+<link rel="stylesheet" href="ui-motion.css?v=268">
 <link rel="stylesheet" href="annual-sales.css?v=1">
 <link rel="stylesheet" href="robot-settings.css?v=5">
 <link rel="stylesheet" href="program-speech.css?v=5">
 <link rel="stylesheet" href="speech-controls.css?v=3">
-<link rel="stylesheet" href="robot-report.css?v=6">
+<link rel="stylesheet" href="robot-report.css?v=268">
 <link rel="stylesheet" href="developer-profile.css?v=253">
 <link rel="stylesheet" href="app-updates.css?v=1">
 <link rel="stylesheet" href="smart-card-settings.css?v=1">
@@ -6650,7 +6659,7 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
 <link rel="stylesheet" href="home-customizer.css?v=5">
 <link rel="stylesheet" href="invoice-workspace.css?v=267">
 <link rel="stylesheet" href="barcode-workspace.css?v=2">
-<link rel="stylesheet" href="touch-keyboard.css?v=3">
+<link rel="stylesheet" href="touch-keyboard.css?v=268">
 <link rel="stylesheet" href="notifications-workspace.css?v=2">
 <link rel="stylesheet" href="unified-workspaces.css?v=2">
 <link rel="stylesheet" href="operations-workspace.css?v=3">

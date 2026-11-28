@@ -31,7 +31,9 @@ test('invitation installs the company app and preserves workspace after a clean 
   const page=await context.newPage();await page.goto(invite);
   assert.equal(await page.locator('link[rel="apple-touch-icon"]').getAttribute('href'),origin+'/apple-touch-icon.png');
   await page.selectOption('#lang','en',{force:true});assert.equal(await page.locator('#installPlatform').innerText(),'Install company app');
-  assert.match(await page.locator('#installHint').innerText(),/Safari.*Add to Home Screen/);
+  await page.locator('#installPlatform').click();
+  await page.locator('#wfInstallGuide').getByText(/Choose Add to Home Screen/).waitFor();
+  await page.keyboard.press('Escape');
   await page.waitForFunction(()=>document.querySelector('link[rel="manifest"]')?.href.includes('/company.webmanifest?'));
   const cdp=await context.newCDPSession(page);
   let initial,data;

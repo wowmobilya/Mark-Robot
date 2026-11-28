@@ -190,7 +190,7 @@
 
   function ensureWorker(){
     if(worker)return worker;
-    worker=new Worker(new URL('reference-voice-host.js?v=6',appBase),{type:'module'});
+    worker=new Worker(new URL('reference-voice-host.js?v=268',appBase),{type:'module'});
     const instance=worker;
     worker.onmessage=event=>{
       if(worker!==instance)return;
@@ -299,13 +299,24 @@
     warming=null;task.controller.abort();
   }
 
-  function speechPlan(text,chunks){
+  function speechPlan(options){
+    const {text,chunks}=options;
     if(typeof text!=='string'||!text.trim()||text.length>16000)throw fail('text-length');
-    return groupPhrases(text,base.speechChunks(text,chunks));
+    let planned=base.speechChunks(text,chunks);
+    // Structured report chunks already carry verified pronunciation and source offsets.
+    // Format free text only for explicit Arabic playback, preserving its original highlight span.
+    if(chunks===undefined&&localeKey(options.locale||options.lang||'ar')==='ar'&&window.WFProgramSpeechReader){
+      planned=planned.flatMap(chunk=>{
+        const spoken=window.WFProgramSpeechReader.normalizeText(chunk.text,'ar',window.WFArabicReportSpeech,options);
+        if(spoken===chunk.text)return [chunk];
+        return base.splitText(spoken,220).map(part=>({...chunk,text:part.text}));
+      });
+    }
+    return groupPhrases(text,planned);
   }
 
   function preload(options={}){
-    const locale=localeKey(options.locale||options.lang||'ar'),chunks=speechPlan(options.text,options.chunks);
+    const locale=localeKey(options.locale||options.lang||'ar'),chunks=speechPlan(options);
     // Only an explicit report-open action calls this. It renders one bounded
     // opening phrase in RAM, and never creates/unlocks an audio player.
     if(playbackOwner!==null||!getStatus(locale).ready||job&&(!warming||warming.claimed))return {promise:Promise.resolve(false),cancel(){}};
@@ -355,7 +366,7 @@
   }
 
   function speak(options={}){
-    const chunks=speechPlan(options.text,options.chunks),owner=++speechOwner;
+    const chunks=speechPlan(options),owner=++speechOwner;
     const key=localeKey(options.locale||options.lang||'ar')+'\u0000'+chunks[0]?.text;
     const adopted=warming&&!warming.claimed&&warming.key===key?warming:null;
     let openingProgress=null;
@@ -376,11 +387,11 @@
     return activeHandle;
   }
 
-  window.WFReferenceVoice=Object.freeze({getStatus,refresh,download,synthesize,stream,prepare,preload,release,speak,
+  function clearPrivateSpeech(){activeHandle?.cancel();cancelPreload(true);terminate();clearPhraseCache();}
+  window.WFReferenceVoice=Object.freeze({getStatus,refresh,clearPrivateSpeech,download,synthesize,stream,prepare,preload,release,speak,
     preparePlayback:()=>player.preparePlayback({streaming:false}),
     list:()=>Object.keys(LANGUAGES).map(locale=>({locale,id:voice.id,name:NAME,language:locale,bytes:voice.bytes,sharedBytes:0,quality:'reference',sourceURL:voice.sourceURL,licenseURL:voice.licenseURL})),
     cancelDownload:()=>manager.cancelDownload('ref'),
-    remove:async(locale='ar')=>{activeHandle?.cancel();cancelPreload(true);terminate();clearPhraseCache();await manager.remove('ref');return refresh(locale);}});
-  window.addEventListener('pagehide',()=>{activeHandle?.cancel();cancelPreload(true);terminate();});
-  refresh();
+    remove:async(locale='ar')=>{clearPrivateSpeech();await manager.remove('ref');return refresh(locale);}});
+  window.addEventListener('pagehide',clearPrivateSpeech);
 })();

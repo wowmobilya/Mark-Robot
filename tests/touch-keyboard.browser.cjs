@@ -1,12 +1,12 @@
 // Optional real-browser boundary checks: node --test tests/touch-keyboard.browser.cjs
 const {test,after}=require('node:test');
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
-const {chromium}=require('playwright');
+const {chromium,webkit}=require('playwright');
 const root=path.resolve(__dirname,'..');let browser;
 after(async()=>{await browser?.close();});
 
 async function fixture(t,{touch=true,lang='en',html='',localAccounts=false}={}){
-  browser ||= await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',args:['--no-sandbox']});
+  browser ||= process.env.BROWSER_ENGINE==='webkit'?await webkit.launch():await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',args:['--no-sandbox']});
   const context=await browser.newContext({hasTouch:touch,viewport:{width:1280,height:900}});
   const page=await context.newPage();t.after(()=>context.close());
   if(localAccounts){
@@ -24,6 +24,7 @@ const action=(page,key)=>page.locator('#wfTouchKeyboard [data-action="'+key+'"]'
 const key=(page,value)=>page.locator('#wfTouchKeyboard [data-key]').evaluateAll((buttons,text)=>{const button=buttons.find(b=>b.dataset.key===text);if(!button)throw new Error('No key '+text);button.click();},value);
 const select=async(page,start,end=start)=>page.locator('#wfTouchKeyboardEditor:not([hidden])').evaluate((el,range)=>{el.setSelectionRange(...range);},[start,end]);
 const paste=async(page,text)=>page.locator('#wfTouchKeyboardEditor:not([hidden])').evaluate((el,text)=>{const data=new DataTransfer();data.setData('text/plain',text);el.dispatchEvent(new ClipboardEvent('paste',{bubbles:true,cancelable:true,clipboardData:data}));},text);
+const preference=async(page,scope,value)=>{await page.locator(scope+' .wf-tk-choice-button').click();await page.locator('#wfKeyboardPreferences [data-keyboard-mode="'+value+'"]').click();};
 
 test('a wide touch PC gets the app keyboard while an ordinary desktop keeps direct typing',async t=>{
   const desktop=await fixture(t,{touch:false});await desktop.locator('#name').fill('Hardware');
@@ -110,7 +111,7 @@ test('cancelled beforeinput and existing input normalizers are respected',async 
 test('account login accepts touch typing while the rest of the app stays locked',async t=>{
   for(const reuse of [false,true])await t.test(reuse?'keyboard used before locking':'first keyboard opened at login',async t=>{
     const page=await fixture(t,{localAccounts:true,lang:reuse?'ar':'en',html:'<div id="stab-language"></div>'});
-    await page.locator('#stab-language .wf-tk-choice select').selectOption('wow');
+    await preference(page,'#stab-language','wow');
     if(reuse)await page.setViewportSize({width:667,height:320});
     await page.addStyleTag({path:path.join(root,'accounts-access.css')});
     for(const file of ['accounts-policy.js','accounts-data-policy.js','accounts-core.js','accounts-local-provider.js','accounts-access.js']){
@@ -137,7 +138,7 @@ test('account login accepts touch typing while the rest of the app stays locked'
       return {box:box.toJSON(),done:done.toJSON(),form:form.toJSON(),width:innerWidth,height:innerHeight};
     });
     assert(geometry.box.x>=0&&geometry.box.right<=geometry.width+1);
-    if(!reuse)assert(geometry.box.height<=geometry.height*.55,'compact WOW keyboard occupies at most 55% of portrait phone');
+    if(!reuse)assert(geometry.box.height<=geometry.height*.55,'compact Mark keyboard occupies at most 55% of portrait phone');
     assert(geometry.form.x>=0&&geometry.form.right<=geometry.width+1);
     assert(geometry.done.top>=0&&geometry.done.bottom<=geometry.height+1&&geometry.done.height>=44);
     const background=page.locator('#workspace');
@@ -177,20 +178,68 @@ test('phone login defaults to editable native fields and the device preference s
     await WFAccountAccess.service.signOut();
     window.loginReady=WFAccountAccess.beforeInit();
   });
-  const choice=page.locator('.wf-account-login .wf-tk-choice select');
-  await choice.waitFor();assert.equal(await choice.inputValue(),'device');
+  const choice=page.locator('.wf-account-login .wf-tk-choice');
+  await choice.waitFor();assert.equal(await choice.getAttribute('data-mode'),'device');
   const user=page.locator('#wfAccountLoginUsername'),password=page.locator('#wfAccountLoginPassword');
   for(const [field,value] of [[user,'owner'],[password,'passwordtest']]){
     await field.tap();assert.equal(await field.evaluate(el=>el===document.activeElement&&!el.readOnly&&el.inputMode!=='none'),true);
     await field.pressSequentially(value);assert.equal(await page.locator('#wfTouchKeyboard[open]').count(),0);
   }
-  await choice.selectOption('wow');await user.tap();await action(page,'done');
-  await choice.selectOption('device');await page.locator('#wfAccountLoginForm [type=submit]').tap();
+  await preference(page,'.wf-account-login','wow');await user.tap();await action(page,'done');
+  await preference(page,'.wf-account-login','device');await page.locator('#wfAccountLoginForm [type=submit]').tap();
   await page.evaluate(()=>loginReady);
   const field=page.locator('#name');await field.tap();await field.fill('edited');assert.equal(await field.inputValue(),'edited');
   assert.equal(await page.locator('#wfTouchKeyboard[open]').count(),0);
   await page.reload();await page.setContent('<div id="stab-language"></div>');
   await page.addScriptTag({path:path.join(root,'touch-keyboard.js')});
   await page.setViewportSize({width:1100,height:800});
-  assert.equal(await page.locator('.wf-tk-choice select').inputValue(),'device');
+  assert.equal(await page.locator('.wf-tk-choice').getAttribute('data-mode'),'device');
+});
+
+test('Mark keyboard preferences are a localized app dialog and an explicit desktop choice enables typing',async t=>{
+  const page=await fixture(t,{touch:false,html:'<div id="stab-language"></div>'});
+  assert.equal(await page.locator('.wf-tk-choice select').count(),0);
+  assert.equal(await page.locator('.wf-tk-choice').getAttribute('data-mode'),'device');
+  const trigger=page.locator('.wf-tk-choice-button');
+  for(const [lang,label]of [['ar','لوحة مارك'],['tr','Mark klavyesi'],['en','Mark keyboard'],['fr','Clavier Mark'],['ru','Клавиатура Марка']]){
+    await page.evaluate(lang=>document.documentElement.lang=lang,lang);
+    await trigger.click();
+    const dialog=page.locator('#wfKeyboardPreferences');
+    assert.equal(await dialog.isVisible(),true);
+    assert.equal(await dialog.locator('h2').innerText(),label);
+    assert.equal(await dialog.getAttribute('dir'),lang==='ar'?'rtl':'ltr');
+    await dialog.press('Escape');
+    assert.equal(await trigger.evaluate(node=>node===document.activeElement),true);
+    assert.equal(await page.locator('#wfTouchKeyboard[open]').count(),0);
+  }
+  await page.evaluate(()=>document.documentElement.lang='en');
+  await preference(page,'#stab-language','wow');
+  await page.locator('#name').click();await key(page,'x');await action(page,'close');
+  assert.equal(await page.locator('#name').inputValue(),'draftx');
+  assert.equal(await page.locator('#wfTouchKeyboardEditor').inputValue(),'');
+  await preference(page,'#stab-language','device');
+  await page.locator('#name').fill('hardware again');
+  assert.equal(await page.locator('#wfTouchKeyboard[open]').count(),0);
+});
+
+test('keyboard preferences fit a narrow screen, support keyboard navigation and never reopen on dismissal',async t=>{
+  const page=await fixture(t,{touch:false,html:'<div id="stab-language"></div>'});
+  await page.setViewportSize({width:320,height:568});
+  await page.locator('.wf-tk-choice-button').click();
+  const dialog=page.locator('#wfKeyboardPreferences');
+  const box=await dialog.boundingBox();assert(box.x>=0&&box.x+box.width<=321);
+  assert.equal(await dialog.evaluate(node=>node.scrollWidth<=node.clientWidth),true);
+  await page.mouse.click(box.x+3,box.y+3);assert.equal(await dialog.isVisible(),true,'padding is inside the app dialog');
+  await dialog.locator('[data-keyboard-mode="device"]').focus();
+  await page.keyboard.press('ArrowDown');
+  assert.equal(await dialog.locator('[data-keyboard-mode="wow"]').evaluate(node=>node===document.activeElement),true);
+  await page.keyboard.press('Enter');
+  assert.equal(await dialog.count(),0);
+  assert.equal(await page.locator('.wf-tk-choice').getAttribute('data-mode'),'wow');
+  assert.equal(await page.locator('#wfTouchKeyboard[open]').count(),0);
+  await page.locator('.wf-tk-choice-button').click();
+  await page.locator('#wfKeyboardPreferences [data-action="show-keyboard"]').click();
+  assert.equal(await page.locator('#wfTouchKeyboard[open]').count(),1);
+  await action(page,'close');await page.waitForTimeout(30);
+  assert.equal(await page.locator('#wfTouchKeyboard[open]').count(),0);
 });

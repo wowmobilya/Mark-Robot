@@ -17,9 +17,7 @@ test('admin robot uses actual server and tenant readings and marks unreachable s
       const ready=transport==='ready';
       return route.fulfill({status:ready?200:503,json:{ok:ready,service:'mark-robot',checkedAt:at}});
     });
-    await page.route('https://robot.test/briefing-audio/en.mp3',route=>route.fulfill({
-      contentType:'audio/mpeg',path:path.resolve(__dirname,'../platform/briefing-audio/en.mp3')
-    }));
+    const legacyRequests=[];await page.route('**/briefing-audio/**',route=>{legacyRequests.push(route.request().url());return route.abort();});
     await page.goto('https://robot.test/');
     await page.addStyleTag({path:path.resolve(__dirname,'../platform/server-robot.css')});
     await page.addStyleTag({path:path.resolve(__dirname,'../platform/home-command-center.css')});
@@ -46,6 +44,8 @@ test('admin robot uses actual server and tenant readings and marks unreachable s
           if(action==='operationsReport'&&window.reportDown)throw Error('offline');
           if(action==='operationsReport')return {
             checkedAt:at,healthy:false,database:{bytes:315e6,clientConnections:2,maxConnections:75},
+            ...(window.legacyReport?{}:{storage:{objectCount:11,knownBytes:125e6,bytes:window.partialObjects?null:125e6,unknownSizes:window.partialObjects?1:0},
+              host:{checkedAt:at,logicalCpus:2,memory:{total:2e9,available:1.1e9},disk:{mount:'/data',total:8.2e9,available:4.2e9}}}),
             scheduler:{lastRunAt:at,staleWorkspaces:1},push:{pending:7,overdue:3},activeIncidents:1,
             incidents:[{active:true,code:'PUSH_BACKLOG',lastSeenAt:at}],recentFailures:[{code:'XX000',at},{code:'raw error: internal detail',at}]
           };
@@ -60,22 +60,20 @@ test('admin robot uses actual server and tenant readings and marks unreachable s
     assert.equal(await robot.locator('.platform-server-robot-head time').getAttribute('datetime'),at);
     assert.equal(await robot.locator('.platform-robot-blink').first().evaluate(node=>getComputedStyle(node).animationName),'none');
     assert.equal(await robot.locator('.platform-server-robot-face').evaluate(node=>getComputedStyle(node).color),'rgb(63, 124, 148)');
+    const resources=robot.locator('.platform-project-resources');
+    await resources.getByText('Project resources').waitFor();
+    assert.equal(await resources.locator('dt svg').count(),7);
+    assert.equal(await resources.locator('[data-resource=storage] dd').first().innerText(),'125 MB');
+    assert.equal(await resources.locator('[data-resource=objects] dd').first().innerText(),'11');
+    assert.equal(await resources.locator('[data-resource=memory] dd').first().innerText(),'2 GB');
+    assert.match(await resources.locator('[data-resource=filesystem]').innerText(),/Host filesystem \(\/data\).*8.2 GB.*4.2 GB/s);
+    assert.equal(await resources.locator('time').getAttribute('datetime'),at);
     await robot.getByText('Health request latency',{exact:true}).waitFor();
     const listen=robot.getByRole('button',{name:'Listen to Mark’s briefing'});
     await listen.click();
-    const [spoken]=await page.evaluate(()=>window.briefingCalls);
-    assert.equal(spoken.lang,'en-GB');
-    assert.match(spoken.text,/Hello, engineer.*need your attention/);
-    assert.match(spoken.text,/Active incidents: 1.*Overdue notifications: 3.*Pending notifications: 7/);
-    await page.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pagehide',{persisted:true})));
-    assert.equal(await page.evaluate(()=>window.briefingCalls.at(-1)),'stopped');
-    await listen.click();
-    await robot.getByRole('button',{name:'Stop reading'}).click();
-    await page.evaluate(()=>{window.briefingVoices=window.briefingVoices.filter(voice=>!voice.localService);});
-    await listen.click();
-    await robot.locator('.platform-robot-briefing [role=status]').getByText(/Active incidents: 1/).waitFor();
-    await robot.getByRole('button',{name:'Stop reading'}).click();
-    assert.equal(await page.evaluate(()=>window.briefingCalls.length),4);
+    await robot.locator('.platform-robot-briefing [role=status]').getByText(/original Mark recording.*unavailable/).waitFor();
+    assert.equal(await page.evaluate(()=>window.briefingCalls.length),0);assert.deepEqual(legacyRequests,[]);
+    await robot.locator('dt').filter({hasText:'Pending notifications'}).first().waitFor();
 
     const jump=robot.locator('.platform-server-robot-jump').last();
     await jump.focus();await page.keyboard.press('Enter');
@@ -83,7 +81,7 @@ test('admin robot uses actual server and tenant readings and marks unreachable s
     await robot.getByText('315 MB').waitFor();
     await robot.getByText('2 / 75',{exact:false}).waitFor();
     assert.equal(await robot.locator('.platform-reading-ring').innerText(),'3%');
-    await robot.getByText('Overdue notifications').waitFor();
+    await robot.getByText('Overdue notifications',{exact:true}).waitFor();
     await robot.getByText('Recent failures', {exact:true}).click();
     await robot.getByText('PUSH_BACKLOG').waitFor();
     await robot.getByText('Diagnostic summary',{exact:true}).first().click();
@@ -137,48 +135,71 @@ test('admin robot uses actual server and tenant readings and marks unreachable s
     transport='unreachable';
     await robot.getByRole('button',{name:'Refresh server status'}).click();
     await robot.getByText('Could not reach the server from this device').waitFor();
+    assert.match(await resources.locator('time').textContent(),/Previous reading/);
+    transport='ready';await page.evaluate(()=>{window.reportDown=false;window.partialObjects=true;});
+    await robot.getByRole('button',{name:'Refresh server status'}).click();
+    await resources.locator('[data-resource=storage]').getByText('Objects with unknown size · 1').waitFor();
+    assert.equal(await resources.locator('[data-resource=storage] dd').first().innerText(),'≥ 125 MB');
+    await page.evaluate(()=>window.legacyReport=true);await robot.getByRole('button',{name:'Refresh server status'}).click();
+    await resources.locator('[data-resource=cpu]').getByText('Unavailable',{exact:true}).waitFor();
+    assert.equal(await resources.locator('[data-resource=objects] dd').first().innerText(),'Unavailable');
+    assert.equal(await resources.locator('[data-resource=database] dd').first().innerText(),'315 MB');
   }finally{
     await browser.close();
   }
 });
 
-test('Mark narrates distinct server states in five languages and rotates Arabic greetings',async()=>{
+test('original Mark never delegates a missing admin status clip to device voices in any supported locale',async()=>{
   const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH});
   try{
     const page=await browser.newPage();
     await page.addScriptTag({path:path.resolve(__dirname,'../platform/robot-briefing.js')});
-    const result=await page.evaluate(()=>{
-      const voices=['ar-SY','ar-SA','en-GB','tr-TR','fr-FR','ru-RU'].map(lang=>({lang,localService:true}));
-      const readings=[];
-      let current;
-      window.SpeechSynthesisUtterance=class { constructor(text){this.text=text;} };
-      Object.defineProperty(window,'speechSynthesis',{value:{
-        getVoices:()=>voices,
-        speak:utterance=>{current=utterance;utterance.onstart();readings.push([utterance.lang,utterance.text]);}
-      }});
-      for(const language of ['ar','en','tr','fr','ru']){
-        const host=document.createElement('section');
-        document.body.append(host);
-        let state='ready';
-        const dispose=window.WFPlatformRobotBriefing.mount({host,language,read:()=>({state,details:['طابور الإرسال متأخر.']})});
-        const listen=host.querySelector('button');
-        listen.click();
-        current.onend();
-        if(language==='ar'){
-          state='attention';listen.click();current.onend();
-          state='staleState';listen.click();current.onend();
-        }
-        dispose();
-      }
-      return readings;
+    for(const [lang,needle] of [['ar','غير متاح'],['en','unavailable'],['tr','mevcut değil'],['fr','indisponible'],['ru','недоступна']]){
+      await page.evaluate(language=>{
+        window.spoken=0;Object.defineProperty(window,'speechSynthesis',{configurable:true,value:{speak:()=>window.spoken++}});
+        const host=document.createElement('div');document.body.append(host);
+        window.stopBriefing=window.WFPlatformRobotBriefing.mount({host,language,read:()=>({state:'ready',readings:['123']})});
+      },lang);
+      await page.getByRole('button').click();await page.getByRole('status').getByText(needle,{exact:false}).waitFor();
+      assert.equal(await page.evaluate(()=>spoken),0);await page.evaluate(()=>stopBriefing());
+    }
+  }finally{await browser.close();}
+});
+
+test('verified Arabic Mark status clips decode, stay scoped to their exact state and never speak changing numbers',async()=>{
+  const engine=process.env.BROWSER_ENGINE==='webkit'?require('playwright').webkit:chromium;
+  const browser=await engine.launch(engine===chromium?{executablePath:process.env.CHROMIUM_PATH}:{});
+  try{
+    const page=await browser.newPage();const origin='https://mark-voice.test',root=path.resolve(__dirname,'..');
+    let corrupt=false,delay=false,resume,started;
+    await page.route('**/*',async route=>{
+      const url=new URL(route.request().url());assert.equal(url.origin,origin);
+      if(url.pathname==='/')return route.fulfill({contentType:'text/html; charset=utf-8',body:'<section class="platform-server-robot" data-state="ready"><header></header></section><script src="/mark-voice.js"></script><script src="/platform/robot-briefing.js"></script>'});
+      if(url.pathname==='/assets/mark-admin/ar-ready.mp3'&&corrupt)return route.fulfill({contentType:'audio/mpeg',body:'corrupt fixture'});
+      if(url.pathname==='/assets/mark-admin/ar-ready.mp3'&&delay){started();await new Promise(ok=>{resume=ok;});}
+      if(!['/mark-voice.js','/platform/robot-briefing.js','/assets/mark-admin/metadata.json'].includes(url.pathname)&&!/^\/assets\/mark-admin\/ar-[A-Za-z]+\.mp3$/.test(url.pathname))return route.abort();
+      return route.fulfill({path:path.join(root,url.pathname)});
     });
-    assert.deepEqual(result.map(([lang])=>lang),['ar-SA','ar-SA','ar-SA','en-GB','tr-TR','fr-FR','ru-RU']);
-    assert.match(result[0][1],/مهندسي\. معك مارك.*التقرير جاهز.*طابور الإرسال متأخر/);
-    assert.match(result[1][1],/مهندسي معتز.*تحتاج إلى انتباهك.*طابور الإرسال متأخر/);
-    assert.match(result[2][1],/أستاذي.*القراءة المتاحة قديمة/);
-    assert.match(result[3][1],/report is ready/);
-    assert.match(result[4][1],/rapor hazır/);
-    assert.match(result[5][1],/rapport est prêt/);
-    assert.match(result[6][1],/отчёт готов/);
+    await page.goto(origin);
+    await page.evaluate(()=>{
+      const host=document.querySelector('header'),report=host.parentElement;
+      window.spoken=0;Object.defineProperty(window,'speechSynthesis',{value:{speak:()=>window.spoken++}});
+      window.disposeBrief=WFPlatformRobotBriefing.mount({host,language:'ar',read:()=>({state:report.dataset.state,details:['تنبيه'],readings:['الحوادث النشطة · ١٢']})});
+    });
+    const listen=page.getByRole('button',{name:'استمع إلى ملخص مارك'}),stop=page.getByRole('button',{name:'أوقف القراءة'});
+    const note=page.getByRole('status'),data=require('../assets/mark-admin/metadata.json');
+    for(const [state,clip] of Object.entries(data.clips)){
+      await page.locator('section').evaluate((el,state)=>{el.dataset.state=state;},state);
+      await listen.click();await note.getByText(clip.text,{exact:false}).waitFor();
+      assert.ok(!(await note.innerText()).includes('١٢'));await stop.click();
+    }
+    await page.locator('section').evaluate(el=>el.dataset.state='ready');await listen.click();await note.getByText(data.clips.ready.text,{exact:false}).waitFor();
+    await page.getByText('تفاصيل الفحص',{exact:true}).click();await page.getByText('الحوادث النشطة · ١٢',{exact:true}).waitFor();await stop.click();
+    corrupt=true;await listen.click();await note.getByText('غير متاح',{exact:false}).waitFor();
+    assert.equal(await stop.count(),0);assert.equal(await page.evaluate(()=>spoken),0);
+    corrupt=false;delay=true;const waiting=new Promise(resolve=>{started=resolve;});await listen.click();await waiting;
+    await page.locator('section').evaluate(el=>el.dataset.state='unreachable');resume();await listen.waitFor();
+    assert.equal(await note.innerText(),'');assert.equal(await page.getByText('الحوادث النشطة · ١٢',{exact:true}).count(),0);
+    await page.evaluate(()=>disposeBrief());assert.equal(await listen.count(),0);
   }finally{await browser.close();}
 });

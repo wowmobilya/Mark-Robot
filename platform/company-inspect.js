@@ -68,19 +68,19 @@
   const deviceCopy={
     ar:{warning:'هذه مؤشرات تقنية تقديرية وليست إثباتًا لهوية الجهاز أو موقعه. عنوان IP من اتصال Supabase وقد يكون عنوان خادم WOW الوسيط. الجلسة غير المغلقة لا تعني أن الجهاز متصل الآن.',
       phone:'هاتف',tablet:'تابلت',desktop:'كمبيوتر',unknown:'جهاز غير معروف',notReported:'لم يُرسل الجهاز معلوماته بعد',
-      account:'الحساب',device:'نوع الجهاز المبلّغ عنه',system:'نظام الجهاز',browser:'المتصفح',ip:'IP اتصال مزوّد الخدمة',started:'بداية الجلسة',last:'آخر نشاط مسجّل',reported:'آخر تقرير',status:'الجلسة',closed:'مغلقة',notClosed:'لم تُغلق',resolution:'أبعاد الشاشة'},
+      account:'الحساب',device:'نوع الجهاز المبلّغ عنه',system:'نظام الجهاز',browser:'المتصفح',ip:'IP اتصال مزوّد الخدمة',started:'بداية الجلسة',last:'آخر نشاط مسجّل',reported:'آخر تقرير',status:'الجلسة',closed:'مغلقة',notClosed:'لم تُغلق',resolution:'أبعاد الشاشة',model:'الطراز المبلّغ عنه',viewport:'نافذة المتصفح',ratio:'نسبة كثافة البكسل',missing:'لم يُبلّغ عنه'},
     en:{warning:'These are approximate technical hints, not proof of device identity or location. Supabase IP may belong to the WOW relay server. An unclosed session does not mean the device is online.',
-      phone:'Phone',tablet:'Tablet',desktop:'Computer',unknown:'Unknown device',notReported:'No client report yet',
-      account:'Account',device:'Client-reported device',system:'Platform',browser:'Browser',ip:'Provider connection IP',started:'Session started',last:'Last recorded activity',reported:'Last report',status:'Session',closed:'Closed',notClosed:'Not closed',resolution:'Screen size'},
+      phone:'Phone',tablet:'Tablet',desktop:'Desktop / laptop',unknown:'Unknown device',notReported:'No client report yet',
+      account:'Account',device:'Client-reported device',system:'Platform',browser:'Browser',ip:'Provider connection IP',started:'Session started',last:'Last recorded activity',reported:'Last report',status:'Session',closed:'Closed',notClosed:'Not closed',resolution:'Screen size',model:'Reported model',viewport:'Browser viewport',ratio:'Device pixel ratio',missing:'Not reported'},
     tr:{warning:'Bu bilgiler yaklaşık teknik ipuçlarıdır; cihaz kimliği veya konum kanıtı değildir. Supabase IP adresi WOW ara sunucusuna ait olabilir. Açık oturum çevrimiçi anlamına gelmez.',
       phone:'Telefon',tablet:'Tablet',desktop:'Bilgisayar',unknown:'Bilinmeyen cihaz',notReported:'Cihaz henüz bilgi göndermedi',
-      account:'Hesap',device:'Bildirilen cihaz',system:'İşletim sistemi',browser:'Tarayıcı',ip:'Sağlayıcı bağlantı IP',started:'Oturum başlangıcı',last:'Son kayıtlı etkinlik',reported:'Son rapor',status:'Oturum',closed:'Kapalı',notClosed:'Kapatılmadı',resolution:'Ekran boyutu'},
+      account:'Hesap',device:'Bildirilen cihaz',system:'İşletim sistemi',browser:'Tarayıcı',ip:'Sağlayıcı bağlantı IP',started:'Oturum başlangıcı',last:'Son kayıtlı etkinlik',reported:'Son rapor',status:'Oturum',closed:'Kapalı',notClosed:'Kapatılmadı',resolution:'Ekran boyutu',model:'Bildirilen model',viewport:'Tarayıcı görünüm alanı',ratio:'Piksel oranı',missing:'Bildirilmedi'},
     fr:{warning:'Ces indications techniques sont approximatives, et ne prouvent ni l’identité ni la localisation. L’IP Supabase peut désigner le relais WOW. Une session non fermée ne prouve pas une connexion active.',
       phone:'Téléphone',tablet:'Tablette',desktop:'Ordinateur',unknown:'Appareil inconnu',notReported:'Aucun rapport du client',
-      account:'Compte',device:'Appareil déclaré',system:'Système',browser:'Navigateur',ip:'IP connexion fournisseur',started:'Début de session',last:'Dernière activité enregistrée',reported:'Dernier rapport',status:'Session',closed:'Fermée',notClosed:'Non fermée',resolution:'Taille écran'},
+      account:'Compte',device:'Appareil déclaré',system:'Système',browser:'Navigateur',ip:'IP connexion fournisseur',started:'Début de session',last:'Dernière activité enregistrée',reported:'Dernier rapport',status:'Session',closed:'Fermée',notClosed:'Non fermée',resolution:'Taille écran',model:'Modèle déclaré',viewport:'Fenêtre du navigateur',ratio:'Rapport de pixels',missing:'Non communiqué'},
     ru:{warning:'Это приблизительные технические сведения, не подтверждающие личность или местоположение. IP Supabase может принадлежать серверу WOW. Незакрытая сессия не означает, что устройство в сети.',
       phone:'Телефон',tablet:'Планшет',desktop:'Компьютер',unknown:'Неизвестное устройство',notReported:'Нет отчёта от клиента',
-      account:'Аккаунт',device:'Сообщённое устройство',system:'Система',browser:'Браузер',ip:'IP провайдера',started:'Начало сессии',last:'Последняя активность',reported:'Последний отчёт',status:'Сессия',closed:'Закрыта',notClosed:'Не закрыта',resolution:'Размер экрана'}
+      account:'Аккаунт',device:'Сообщённое устройство',system:'Система',browser:'Браузер',ip:'IP провайдера',started:'Начало сессии',last:'Последняя активность',reported:'Последний отчёт',status:'Сессия',closed:'Закрыта',notClosed:'Не закрыта',resolution:'Размер экрана',model:'Указанная модель',viewport:'Область просмотра',ratio:'Плотность пикселей',missing:'Нет данных'}
   };
   const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=String(text);return n;};
   const clean=(val)=>{
@@ -198,11 +198,16 @@
       title.append(el('strong','',clean(record.name||record.username)),el('small','',record.reportedAt?w[type]:w.notReported));
       top.append(icon,title);item.append(top);
       const grid=el('dl','wf-inspect-record-data');
+      const dimensions=(width,height)=>width>0&&height>0?width+' × '+height+' CSS px':w.missing;
+      const software=(name,version)=>name&&name!=='Unknown'?[name,version].filter(Boolean).join(' '):w.missing;
       const rows=[
         [w.account,record.username],[w.device,record.reportedAt?w[type]:null],
-        [w.system,record.reportedPlatform],[w.browser,record.reportedBrowser],
-        [w.resolution,record.reportedWidth!=null&&record.reportedHeight!=null?
-          record.reportedWidth+' × '+record.reportedHeight:null],
+        [w.model,record.reportedModel||w.missing],
+        [w.system,software(record.reportedPlatform,record.reportedPlatformVersion)],
+        [w.browser,software(record.reportedBrowser,record.reportedBrowserVersion)],
+        [w.resolution,dimensions(record.reportedWidth,record.reportedHeight)],
+        [w.viewport,dimensions(record.reportedViewportWidth,record.reportedViewportHeight)],
+        [w.ratio,record.reportedPixelRatio>0?new Intl.NumberFormat(language).format(record.reportedPixelRatio)+'×':w.missing],
         [w.ip,record.providerIp],[w.status,record.closedAt?w.closed:w.notClosed],
         [w.started,date(record.startedAt)],[w.last,date(record.lastActivityAt)],
         [w.reported,record.reportedAt?date(record.reportedAt):w.notReported]

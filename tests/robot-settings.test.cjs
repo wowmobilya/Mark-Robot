@@ -79,7 +79,7 @@ test('one shared reference card retains its own manager and real status across l
   assert.equal(missing.status.state,'unsupported'); assert.equal(missing.status.reason,'reference-unavailable');
 });
 
-function settingsUIFixture({localReady = false, referenceReady = false, engineReady = false, preferences = {}, scheduledFrames = false, connect = async () => { throw Error('No database fixture'); }} = {}) {
+function settingsUIFixture({approximate=true,localReady = false, referenceReady = false, engineReady = false, preferences = {}, scheduledFrames = false, connect = async () => { throw Error('No database fixture'); }} = {}) {
   const nodes = [], trace = [], listeners = new Map(), frames = new Map();let frameId=0,referenceReads=0;
   class Element {
     constructor(tag) { this.tagName=tag.toUpperCase();this.children=[];this.events={};this.attributes={};this.dataset={};this.style={setProperty(){}};this.textContent='';this.classes=new Set();this.classList={contains:name=>this.classes.has(name),add:name=>this.classes.add(name),remove:name=>this.classes.delete(name),toggle:(name,enabled)=>enabled?this.classes.add(name):this.classes.delete(name)};nodes.push(this); }
@@ -111,7 +111,11 @@ function settingsUIFixture({localReady = false, referenceReady = false, engineRe
     WFProgramSpeech:{speak(options){trace.push({kind:'speak',options});speechActive=audioActive=true;window.dispatchEvent(new CustomEvent('wf-program-speech-state',{detail:{state:'ready',active:false}}));window.dispatchEvent(new CustomEvent('wf-program-speech-state',{detail:{state:'preparing',active:true,voiceName:'Mark · local reference'}}));return true;},preview(options){trace.push({kind:'recording',options});return true;},
       stop(){trace.push({kind:'stop'});speechActive=audioActive=false;window.dispatchEvent(new CustomEvent('wf-program-speech-state',{detail:{state:'stopped',active:false}}));}}};
   if(scheduledFrames){window.requestAnimationFrame=callback=>{frames.set(++frameId,callback);return frameId;};window.cancelAnimationFrame=id=>frames.delete(id);}
+  window.WFMarkVoice={accountScope:()=>window.accountScope||'user-1'};
   vm.runInNewContext(readFileSync(require.resolve('../robot-settings.js'),'utf8'),{window,document,S:state,initDB:connect,navigator:{mediaDevices:{}},MutationObserver:class{observe(){}disconnect(){}},CustomEvent,AbortController,Intl,setTimeout,clearTimeout});
+  if(approximate){
+    const mode=nodes.find(node=>node.name==='approximateVoiceSession');mode.checked=true;mode.events.change({isTrusted:true});
+  }
   return {nodes,trace,root,page,state,window,speechState:()=>({active:speechActive,audioActive}),
     reading:nodes.find(node=>node.dataset.wfReadingPreview==='true'),
     status:nodes.find(node=>node.className==='wf-robot-reading-preview-status'),
@@ -508,4 +512,13 @@ test('playback/frame failures and revoked tracks release camera resources', asyn
 test('destroy stops capture and permanently prevents reactivation', async () => {
   const f = trackerFixture(); await f.tracker.start({userInitiated: true}); f.tracker.destroy();
   assert.equal(await f.tracker.start({userInitiated: true}), false); assert.equal(f.calls.length, 1); assert.equal(f.track.stops, 1);
+});
+
+test('the original voice is the default, and local approximation requires a fresh explicit session choice',()=>{
+ const f=settingsUIFixture({approximate:false,referenceReady:true,preferences:{speechBackend:'reference',approximateVoiceSession:true}});
+ const mode=f.nodes.find(node=>node.name==='approximateVoiceSession');
+ assert.equal(mode.checked,false);assert.equal(f.reading.hidden,true);assert.equal(f.window.WFRobotSettings.useApproximation(),false);
+ mode.checked=true;mode.events.change({isTrusted:true});assert.equal(f.window.WFRobotSettings.useApproximation(),true);assert.equal(f.reading.hidden,false);
+ f.window.accountScope='other-user';f.window.dispatchEvent({type:'wf-robot-report-purge'});
+ assert.equal(f.window.WFRobotSettings.useApproximation(),false);assert.equal(mode.checked,false);assert.equal(f.reading.hidden,true);
 });

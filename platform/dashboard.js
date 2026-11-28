@@ -13,6 +13,7 @@
   let token='',adminUserId='',verifiedName='',offset=0,generation=0,expiryTimer,setup=null,draft=null;
   let ownerAlerts=null;
   let serverRobot=null;
+  let hostingBilling=null;
   let loginExperience=null;
   let scanner=null,supportInbox=null,supportAlerts={enabled:false,seen:new Set()};
   const trustKey='wow.platform.remember.v1:'+config.endpoint+':'+config.workspaceId;
@@ -74,7 +75,7 @@
     resuming=task;try{await task;}finally{if(resuming===task)resuming=null;}
   }
   let brandList=null,subscriptionClocks=null,remoteClock=null,companyProfilePanel=null;
-  function clear(){window.WFPlatformAccountPassword?.close();loginExperience?.dispose();loginExperience=null;serverRobot?.dispose();serverRobot=null;ownerAlerts?.dispose();ownerAlerts=null;remoteClock?.dispose();remoteClock=null;subscriptionClocks?.dispose();subscriptionClocks=null;companyProfilePanel?.close();companyProfilePanel=null;window.WFPlatformCompanyInspector?.close();window.WFPlatformShell?.reset();brandList?.dispose();brandList=null;authEpoch++;rememberedId='';showDestination=null;supportInbox?.dispose();supportInbox=null;supportAlerts={enabled:false,seen:new Set()};scanner?.dispose();scanner=null;failureIndex=null;generation++;clearTimeout(expiryTimer);token='';adminUserId='';verifiedName='';offset=0;setup=null;draft=null;content.replaceChildren();status.textContent='';}
+  function clear(){window.WFLocationShare?.close();window.WFPlatformAccountPassword?.close();loginExperience?.dispose();loginExperience=null;serverRobot?.dispose();serverRobot=null;hostingBilling?.dispose();hostingBilling=null;ownerAlerts?.dispose();ownerAlerts=null;remoteClock?.dispose();remoteClock=null;subscriptionClocks?.dispose();subscriptionClocks=null;companyProfilePanel?.close();companyProfilePanel=null;window.WFPlatformCompanyInspector?.close();window.WFPlatformShell?.reset();brandList?.dispose();brandList=null;authEpoch++;rememberedId='';showDestination=null;supportInbox?.dispose();supportInbox=null;supportAlerts={enabled:false,seen:new Set()};scanner?.dispose();scanner=null;failureIndex=null;generation++;clearTimeout(expiryTimer);token='';adminUserId='';verifiedName='';offset=0;setup=null;draft=null;content.replaceChildren();status.textContent='';}
   const authWords={
     ar:['تحقق من اسم المستخدم وكلمة المرور.','محاولات كثيرة. انتظر قليلًا ثم أعد المحاولة.','تعذّر الاتصال بالخادم. تحقق من الشبكة ثم أعد المحاولة.','يحتاج هذا الحساب إلى صلاحية مؤسس المنصة لإدارة الشركات.','انتهت جلسة الدخول. سجّل الدخول مجددًا.','إلغاء','تعديل الاسم'],
     en:['Check your username and password.','Too many attempts. Wait a moment before trying again.','Could not reach the server. Check your network and try again.','This account needs platform founder access to manage companies.','Your session expired. Sign in again.','Cancel','Rename'],
@@ -714,11 +715,11 @@
   window.addEventListener('hashchange',()=>showDestination?.());
   const directoryPageSize=12;
   async function list(){
-    window.WFPlatformAccountPassword?.close();
+    window.WFLocationShare?.close();window.WFPlatformAccountPassword?.close();
     const ticket=++generation,result=await request('company.list',{offset});if(ticket!==generation)return;
     const state={...result,companies:result.companies.slice(0,directoryPageSize)};
     loginExperience?.dispose();loginExperience=null;
-    serverRobot?.dispose();serverRobot=null;
+    serverRobot?.dispose();serverRobot=null;hostingBilling?.dispose();hostingBilling=null;
     scanner?.dispose();scanner=null;remoteClock?.dispose();remoteClock=null;subscriptionClocks?.dispose();subscriptionClocks=null;
     companyProfilePanel?.close();companyProfilePanel=null;content.replaceChildren();failureIndex=null;status.textContent='';const nav=el('div'),menu=el('nav'),form=el('form');
     const labels=destinations[lang.value],settingsText=settingsWords[lang.value],homepage=homeWords[lang.value];
@@ -936,6 +937,7 @@
     account.append(el('h3',settingsText[2]));if(verifiedName)account.append(el('bdi',verifiedName));passwordSettings(account);
     const signOut=btn(account,4,()=>window.WFPlatformLogout?.());signOut.className='platform-signout platform-signout-settings';
     panels.settings.append(preferences,account);
+    hostingBilling=window.WFHostingBilling?.mount({settings:panels.settings,home:panels.home,request,language:lang.value});
     ownerAlerts?.dispose();
     ownerAlerts=window.WFPlatformOwnerAlerts?.mount({nav,request,language:lang.value,userId:adminUserId});
     supportInbox?.dispose();
@@ -1074,6 +1076,13 @@
       passwordButton.type='button';passwordButton.className='platform-tool platform-tool-accounts platform-tool-password';passwordButton.disabled=!passwordTool||!active;
       passwordButton.onclick=()=>passwordTool.open({company,request,language:lang.value,actorId:adminUserId,trigger:passwordButton,
         onSuccess:result=>{document.querySelector('#status').textContent=result.message+' · '+result.username;}});tools.append(passwordButton);
+      const locationTool=window.WFLocationShare;
+      if(locationTool){
+        const locations=el('button',locationTool.label(lang.value));locations.type='button';locations.className='platform-tool-link platform-tool-locations';
+        locations.prepend(window.WFDeviceUI.icon('location'));
+        locations.onclick=()=>locationTool.openList({workspaceId:company.id,companyName:company.name,language:lang.value,trigger:locations,
+          request:params=>request('locations.list',{workspaceId:company.id,...params})});tools.append(locations);
+      }
       const editArea=el('section');editArea.className='platform-inline-editor';
       function editCompany(trigger,renaming){
         const dialog=el('dialog'),editor=el('form'),title=el('h3',renaming?word(6):t(17)),cancel=el('button',word(5));

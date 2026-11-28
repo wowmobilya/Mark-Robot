@@ -1,0 +1,86 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs/promises');
+const path = require('node:path');
+const {chromium, webkit} = require('playwright');
+const base = path.resolve(__dirname, '..');
+const load = file => fs.readFile(path.join(base, file), 'utf8');
+
+(async () => {
+  const browser = process.env.BROWSER_ENGINE === 'webkit' ? await webkit.launch() :
+    await chromium.launch({headless:true, executablePath:process.env.CHROMIUM_PATH || undefined});
+  try {
+    const index = await load('index.html');
+    const overview = index.slice(index.indexOf('<section class="page active" id="page-dashboard">'), index.indexOf('<div id="wfDashRates">'));
+    assert.ok(overview.includes('id="greetingCard"'));
+    const context = await browser.newContext({viewport:{width:320,height:640}, timezoneId:'America/Los_Angeles', reducedMotion:'reduce'});
+    const page = await context.newPage(), errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.route('**/*', route => route.request().url() === 'https://calendar-fixture.invalid/' ?
+      route.fulfill({contentType:'text/html',body:'<!doctype html><html lang="en"><meta name="viewport" content="width=device-width"><main id="mainContent">' + overview + '</section></main></html>'}) : route.abort());
+    await page.goto('https://calendar-fixture.invalid');
+    const before = new Date('2027-05-15T09:59:55Z');
+    await page.clock.install({time:before});
+    await page.clock.pauseAt(new Date(before.getTime()+100));
+    for (const file of ['dashboard-visuals.css','robot-face.css','install-guide.css','turkey-calendar.css']) await page.addStyleTag({content:await load(file)});
+    for (const file of ['device-dialog.js','robot-face.js','greeting-carousel.js','turkey-calendar.js']) await page.addScriptTag({content:await load(file)});
+
+    const card = page.locator('#wfTurkeyCalendar'), dialog = page.locator('#wfTurkeyCalendarDialog');
+    const face = page.locator('#wfGreetingRobot'), pager = page.locator('.wf-smart-page[aria-current=page]');
+    assert.equal(await face.locator('svg.wf-robot-face').count(), 1);
+    assert.equal(await pager.getAttribute('aria-controls'), 'wfGreetingRobot');
+    assert.ok((await card.innerText()).includes('Saturday'));
+    assert.ok((await card.innerText()).includes('Starts today at 13:00'));
+    assert.ok((await card.innerText()).includes('in 1 minute'));
+    const bounds = await page.locator('.wf-greeting-faces').boundingBox(), footer = await card.boundingBox();
+    assert.ok(footer.y >= bounds.y + bounds.height - 1);
+    await page.clock.runFor(5000);
+    assert.ok((await card.innerText()).includes('In effect since 13:00'));
+    assert.ok((await card.innerText()).includes('tomorrow'));
+
+    await card.focus();
+    await page.keyboard.press('Enter');
+    assert.equal(await dialog.evaluate(node=>node.matches(':modal')), true);
+    const selectedYear = dialog.locator('.wf-calendar-year input:checked');
+    assert.equal(await dialog.getByRole('combobox').count(),0);
+    for (const [locale,title] of [['ar','العطل الرسمية في تركيا'],['tr','Türkiye’de resmî tatiller'],['fr','Jours fériés en Turquie'],['ru','Государственные праздники Турции'],['en','Public holidays in Türkiye']]) {
+      await page.evaluate(locale => {document.documentElement.lang=locale; document.documentElement.dir=locale==='ar'?'rtl':'ltr';}, locale);
+      const heading = dialog.getByRole('heading',{name:title});
+      await heading.waitFor();
+      assert.equal(await dialog.getAttribute('dir'), locale==='ar'?'rtl':'ltr');
+      assert.equal(await selectedYear.inputValue(), '2027');
+      assert.equal(await dialog.locator('li[aria-current=date] time').getAttribute('datetime'), '2027-05-15');
+      assert.equal(await dialog.locator('li:has(time[datetime="2027-05-19"]) strong').count(), 2);
+      assert.equal(await dialog.evaluate(node=>node.scrollWidth<=node.clientWidth), true);
+    }
+    await selectedYear.focus(); await page.keyboard.press('ArrowRight');
+    assert.equal(await selectedYear.inputValue(),'2028');
+    assert.equal(await selectedYear.evaluate(node=>node===document.activeElement),true);
+    assert.ok((await dialog.locator('li:has(time[datetime="2028-02-26"])').innerText()).includes('Eid al-Fitr'));
+    await page.keyboard.press('Escape');
+    assert.equal(await dialog.count(), 0);
+    assert.equal(await card.evaluate(node=>node===document.activeElement), true);
+    assert.equal(await pager.getAttribute('aria-controls'), 'wfGreetingRobot');
+
+    // A backgrounded page skips timer work and recomputes the local day immediately on return.
+    await page.evaluate(() => {
+      Object.defineProperty(document,'hidden',{configurable:true,value:true});
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await page.clock.fastForward(24 * 3600 * 1000);
+    assert.equal(await card.locator('time').getAttribute('datetime'), '2027-05-15');
+    await page.evaluate(() => {
+      delete document.hidden;
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    assert.equal(await card.locator('time').getAttribute('datetime'), '2027-05-16');
+    await page.clock.setSystemTime(new Date('2029-01-03T00:00:00Z'));
+    await page.evaluate(()=>window.dispatchEvent(new Event('pageshow')));
+    await card.click();
+    assert.equal(await selectedYear.inputValue(), '2029');
+    assert.ok((await dialog.locator('.wf-device-description').innerText()).includes('Only fixed-date holidays'));
+    assert.equal(await card.evaluate(node=>node.scrollWidth<=node.clientWidth), true);
+    assert.deepEqual(errors, []);
+    await context.close();
+    console.log('Türkiye calendar browser checks passed in five languages.');
+  } finally { await browser.close(); }
+})().catch(error => {console.error(error); process.exitCode=1;});

@@ -13,7 +13,9 @@ const source = fs.readFileSync(process.argv[2] || path.resolve(__dirname, '../ro
 let assertionCount = 0;
 function check(condition, message) { assertionCount++; assert.ok(condition, message); }
 
-function fixture({lang = 'ar', voices = [{lang: 'ar-SA', localService: true}], supported = true, recordings = false, audioPlay, snapshot, preferences = {autoExpressions:true,idleMotion:true}, offline = false, offlineReady = true, reference = true, referenceReady = true} = {}) {
+const markSource=fs.readFileSync(path.resolve(__dirname,'../mark-voice.js'),'utf8');
+// Lifecycle tests exercise the deliberate, session-only local reading option.
+function fixture({approximate=true,lang = 'ar', voices = [{lang: 'ar-SA', localService: true}], supported = true, recordings = false, audioPlay, snapshot, preferences = {autoExpressions:true,idleMotion:true}, offline = false, offlineReady = true, reference = true, referenceReady = true} = {}) {
   const observers = [];
   const timers = new Map();
   let timerId = 0,styleWrites = 0;
@@ -103,7 +105,11 @@ function fixture({lang = 'ar', voices = [{lang: 'ar-SA', localService: true}], s
   }
   if (recordings) win.Audio = Audio;
   win.wfBusinessOverviewSnapshot = snapshot;
-  win.WFRobotSettings = {getPreferences:()=>({...preferences})};
+  root.dataset.wfAccountState='ready';doc.baseURI='https://mark.test/';
+  win.local={configured:true,currentAccount:{id:'fixture',status:'active',role:'owner',sessionVersion:1}};
+  win.privileged=true;win.WFAccountAccess={isRemote:()=>false,service:{getSnapshot:()=>win.local},can:key=>key==='reports.view'&&win.privileged};
+  win.WFRobotSettings = {getPreferences:()=>({...preferences}),useApproximation:()=>approximate};
+  vm.runInNewContext(markSource,{window:win,document:doc,URL});
   // Lifecycle fixtures use a transparent pronunciation adapter; separate suites
   // validate real financial snapshots and the exact money wording.
   win.WFArabicReportSpeech = win.WFTurkishReportSpeech = {prepare:value=>[{text:value.narration,charIndex:0,charLength:value.narration.length}]};
@@ -175,7 +181,7 @@ test('opening the written report never prepares playback or starts voice',async(
 });
 
 test('the decorative robot face cannot open reports or start voice',async()=>{
-  let reads=0;const f=fixture({snapshot:()=>{reads++;return{narration:'Daily figures'};}});
+  let reads=0;const f=fixture({recordings:true,snapshot:()=>{reads++;return{narration:'Daily figures'};}});
   f.reveal();f.display.click();
   f.display.dispatchEvent({type:'keydown',key:'Enter',isTrusted:true,preventDefault(){},stopPropagation(){}});
   await flush();
@@ -217,7 +223,7 @@ test('leaving during written-report loading cannot open it later or leave its bu
 });
 
 test('mounting and dashboard controls require a visible robot and a trusted action',async()=>{
-  let reads=0;const f=fixture({snapshot:()=>{reads++;return{narration:'Daily figures'};}});
+  let reads=0;const f=fixture({recordings:true,snapshot:()=>{reads++;return{narration:'Daily figures'};}});
   check(f.track.children.length===5&&f.face.getAttribute('aria-hidden')==='true'&&f.face.inert,'Fifth face mounts hidden');
   check(!f.referenceVoice.calls.length&&!f.activity.some(Boolean),'Mounting never starts speech');
   f.speak.click();f.report.click();await flush();
@@ -225,16 +231,16 @@ test('mounting and dashboard controls require a visible robot and a trusted acti
   f.reveal();f.speak.click(false);f.report.click(false);await flush();
   check(!f.referenceVoice.calls.length&&!reads,'Programmatic dashboard clicks cannot start speech');
   check(!f.face.html.includes('wf-robot-expression'),'Manual expression selector stays removed');
-  f.speak.click();const request=f.referenceVoice.calls[0];
-  check(!!request&&request.locale==='ar','Trusted identity generation uses Mark in the current language');
+  f.speak.click();const request=f.audioRequests[0];
+  check(request?.src.includes('/ar.mp3'),'Trusted action uses the pinned Arabic greeting');
   check(f.face.dataset.voiceActive==='true'&&f.face.dataset.speaking==='false','Queued speech never animates a fake start');
   check(f.activity.join(',')==='true','Queued speech acquires its activity owner');
-  request.onStart();check(f.face.dataset.speaking==='true'&&f.face.dataset.expression==='happy','Actual audio starts the mouth');
-  request.onEnd();check(!state(f).active&&f.activity.join(',')==='true,false','Natural end releases ownership');
+  request.onplaying();check(f.face.dataset.speaking==='true'&&f.face.dataset.expression==='happy','Actual audio starts the mouth');
+  request.onended();check(!state(f).active&&f.activity.join(',')==='true,false','Natural end releases ownership');
   check(f.referenceVoice.cancels===0,'Natural completion does not cancel another session');noAlternative(f);
  });
 
-for(const backend of [undefined,'local','device','reference'])test('legacy '+String(backend)+' preferences always select Syrian Mark',async()=>{
+for(const backend of [undefined,'local','device','reference'])test('legacy '+String(backend)+' preferences never override explicit local approximation or its Syrian wording',async()=>{
   const preferences={speechBackend:backend,arabicDialect:'eg',continuousSpeech:true,speechRate:1.1,speechVolume:.6};
   const f=fixture({offline:true,preferences,snapshot:()=>({narration:'Reference report'})});f.reveal();f.readReport();await flush();
   const request=f.referenceVoice.calls[0];check(!!request,'The reference engine owns the report');
@@ -258,14 +264,13 @@ for(const lang of ['ar','tr','en','fr','ru'])test('the '+lang+' fixed Mark recor
   audio.onended();check(!state(f).active&&audio.pauseCount===1,'Completion frees the recording');
 });
 
-test('recording startup failures may use Mark but never another voice',async()=>{
+test('recording startup failures never substitute a generated voice even with local reading enabled',async()=>{
   for(const audioPlay of [undefined,()=>Promise.reject(new Error('blocked')),()=>{throw new Error('unsupported codec');}]){
     const f=fixture({recordings:true,offline:true,audioPlay});f.reveal();f.speak.click();
     if(!audioPlay)f.audioRequests[0].onerror();await flush();
-    check(f.referenceVoice.calls.length===1,'The installed Mark engine can recover a greeting startup failure');
-    check(f.face.dataset.speaking==='false','Fallback generation cannot fake audio start');noAlternative(f);
-    f.referenceVoice.calls[0].onStart();f.referenceVoice.calls[0].onEnd();
-    check(f.activity.join(',')==='true,false','A recovered greeting retains one owner');
+    check(f.referenceVoice.calls.length===0,'An unavailable fixed recording never becomes generated speech');
+    check(!state(f).active&&f.face.dataset.speaking==='false','An unavailable recording releases its owner');noAlternative(f);
+    check(f.activity.join(',')==='true,false','A failed greeting retains no activity owner');
   }
 });
 
@@ -456,7 +461,7 @@ for(const [name,stop]of [['cancel',f=>f.send('wf-robot-report-control',{action:'
 });
 
 test('saved expression and camera gaze preferences remain independent of persistent audio',()=>{
-  const f=fixture({preferences:{autoExpressions:false,idleMotion:false}});f.reveal();f.speak.click();f.referenceVoice.calls[0].onStart();
+  const f=fixture({recordings:true,preferences:{autoExpressions:false,idleMotion:false}});f.reveal();f.speak.click();f.audioRequests[0].onplaying();
   check(f.face.dataset.expression==='calm'&&f.face.dataset.idleMotion==='false','Saved expression controls remain effective');
   f.send('wf-robot-motion',{active:true,x:2,y:-2});
   check(f.face.dataset.tracking==='true'&&f.face.styles['--wf-robot-look-x']==='22px'&&f.face.styles['--wf-robot-look-y']==='-12px','Camera gaze is bounded');
@@ -522,7 +527,7 @@ test('real page teardown removes listeners and stale callbacks cannot revive aud
   const f=fixture();f.win.WFProgramSpeech.speak({text:'Owned text',event:{isTrusted:true}});const request=f.referenceVoice.calls[0];request.onStart();
   f.pagehide(true);check(f.referenceVoice.cancels===1&&!state(f).active,'BFCache teardown releases its actual audio session');
   f.pagehide(false);check(!f.win.WFProgramSpeech&&f.observers.every(observer=>observer.targets.length===0),'Final teardown removes the controller and observers');
-  check(f.synth.listeners.voiceschanged.size===0,'Final teardown removes platform availability listeners too');
+  check(!(f.synth.listeners.voiceschanged?.size),'Final teardown removes platform availability listeners too');
   request.onStart();request.onEnd();check(f.face.dataset.speaking==='false','Post-disposal callbacks cannot restart the mouth');
 });
 test('pressing the smart card report button reopens a minimized report without restarting or stopping its voice',async()=>{
@@ -551,4 +556,41 @@ test('generated preview uses the draft rate while recorded playback changes spee
   assert.equal(state(generated).kind,'preview');assert.equal(generated.referenceVoice.calls[0].rate,.85);
   const f=fixture({recordings:true});f.win.WFProgramSpeech.preview({event:{isTrusted:true},rate:1.1});const recording=f.audioRequests[0];recording.onplaying();recording.currentTime=3.2;
   assert.equal(f.win.WFProgramSpeech.setRate(.9),true);assert.equal(recording.playbackRate,.9);assert.equal(recording.preservesPitch,true);assert.equal(recording.currentTime,3.2);assert.equal(recording.pauseCount,0);
+});
+
+test('strict original voice stays fast and never downloads, prewarms or generates an unregistered phrase',async()=>{
+  const f=fixture({approximate:false,recordings:true,snapshot:()=>({narration:'Private figures'})});
+  f.reveal();f.report.click();await flush();
+  assert.equal(f.reportEvents.find(e=>e.type==='wf-robot-report-open').snapshot.narration,'Private figures');
+  assert.equal(f.reportEvents.at(-1).reason,'exact-recording-unavailable');
+  f.send('wf-robot-report-control',{action:'install'});await flush();
+  assert.equal(f.win.WFProgramSpeech.speak({text:'Any new sentence',event:{isTrusted:true}}),false);
+  assert.deepEqual(f.referenceVoice.prepares,[]);assert.equal(f.referenceVoice.unlocks,0);assert.equal(f.referenceVoice.calls.length,0);
+  assert.equal(f.win.WFProgramSpeech.speak({text:f.win.WFMarkVoice.identity('ar').text,event:{isTrusted:true}}),true);
+  assert.equal(f.audioRequests.length,1);assert.equal(f.audioRequests[0].playbackRate,1);assert.equal(f.audioRequests[0].preservesPitch,true);
+});
+test('a late business snapshot cannot open or speak after reports permission is withdrawn',async()=>{
+  let resolve;const f=fixture({snapshot:()=>new Promise(done=>{resolve=done;})});
+  f.reveal();f.report.click();f.win.privileged=false;f.send('wf-account-access-change',{});
+  resolve({narration:'Former account report'});await flush();
+  assert.equal(f.reportEvents.some(e=>e.type==='wf-robot-report-open'),false);
+  f.send('wf-robot-report-control',{action:'replay'});await flush();assert.equal(f.referenceVoice.calls.length,0);
+});
+test('identity switches cancel an opted-in local report, clear its retained draft and invalidate its resume',async()=>{
+  let reads=0,purges=0;
+  const f=fixture({snapshot:()=>({narration:'Report '+(++reads)})});f.win.addEventListener('wf-robot-report-purge',()=>purges++);
+  f.reveal();f.readReport();await flush();const old=f.referenceVoice.calls[0];old.onStart();f.win.WFProgramSpeech.pause();
+  f.win.local.currentAccount={...f.win.local.currentAccount,id:'next-account'};
+  assert.equal(await f.win.WFProgramSpeech.resume(),false);
+  assert.equal(purges,1);assert.equal(f.referenceVoice.cancels,1);assert.equal(state(f).active,false);
+  old.onResume();old.onBoundary({charIndex:0,charLength:3});assert.equal(state(f).active,false);
+  f.report.click();await flush();assert.equal(f.reportEvents.filter(e=>e.type==='wf-robot-report-open').at(-1).snapshot.narration,'Report 2');
+});
+test('locked and mismatched remote identities cannot open, prime or recover private readings',async()=>{
+  let reads=0;const f=fixture({snapshot:()=>{reads++;return {narration:'Secret'};}});
+  f.reveal();f.win.WFAccountAccess.isRemote=()=>true;
+  f.win.WFCloud={getSnapshot:()=>({authenticated:true,workspaceId:'workspace',userId:'different',authGeneration:1,currentAccount:f.win.local.currentAccount})};
+  f.send('wf-cloud-session-change',{});f.report.click();await flush();assert.equal(reads,0);assert.equal(f.referenceVoice.unlocks,0);
+  f.win.WFAccountAccess.isRemote=()=>false;f.root.dataset.wfAccountState='locked';f.send('wf-account-access-change',{});
+  assert.equal(f.win.WFProgramSpeech.speak({text:'A private amount',event:{isTrusted:true}}),false);
 });

@@ -1,3 +1,4 @@
+/* Generated using AppDeploy UI skill */
 /* App-owned touch input uses the same primary color and surface tokens. */
 @media screen {
   html body #wfTouchKeyboard {
@@ -100,11 +101,47 @@
   #wfTouchKeyboard .wf-tk-key { min-block-size:36px; }
 }
 @media screen {
-  .wf-tk-choice { display:flex;align-items:center;justify-content:space-between;gap:12px;margin-block:6px;color:var(--text2);font:inherit;font-size:13px; }
+  .wf-tk-choice { min-inline-size:0;margin-block:4px;color:var(--text2,#68788b);font:inherit;font-size:13px; }
   .wf-tk-choice[hidden] { display:none!important; }
-  .wf-tk-choice select { max-inline-size:70%;min-block-size:44px;padding:4px 8px;border:1px solid var(--border);border-radius:8px;background:var(--card);color:var(--text);font:inherit;font-size:16px; }
-  .wf-account-login > .wf-tk-choice { border-block-start:1px solid var(--border);padding-block-start:6px; }
+  .wf-tk-choice-button { display:inline-flex;align-items:center;gap:8px;min-block-size:44px;max-inline-size:100%;padding:6px 10px;border:1px solid var(--border,#dfe5ed);border-radius:10px;background:var(--card,#fff);color:var(--text,#243247);font:inherit;text-align:start;cursor:pointer;touch-action:manipulation; }
+  .wf-tk-choice svg { inline-size:19px;block-size:19px;flex:none; }
+  .wf-tk-choice svg:last-child { inline-size:14px;block-size:14px;color:var(--text2,#68788b); }
+  .wf-tk-choice-copy { display:grid;gap:1px;min-inline-size:0; }
+  .wf-tk-choice-title { font-weight:650;line-height:1.45; }
+  .wf-tk-choice-current { font-size:11px;color:var(--text2,#68788b);line-height:1.4; }
+  #wfAccountLock .wf-login-tools .wf-tk-choice { margin:0; }
+  #wfAccountLock .wf-login-tools .wf-tk-choice-button { padding:5px;border:0;background:transparent;color:var(--login-copy,var(--text,#243247)); }
+  #wfAccountLock .wf-login-tools .wf-tk-choice-current { display:none; }
+  html body .wf-keyboard-preferences { box-sizing:border-box;inline-size:min(460px,calc(100% - 24px));max-inline-size:calc(100% - 24px);max-block-size:calc(100dvh - 24px);margin:auto;padding:22px;border:1px solid var(--dialog-line,var(--border,#dfe5ed));border-radius:22px;background:var(--window-surface,var(--card,#fff));color:var(--text,#243247);box-shadow:0 22px 70px rgb(13 29 38 / 25%);font-family:inherit;overflow:auto;overscroll-behavior:contain; }
+  .wf-keyboard-preferences::backdrop { background:rgb(13 29 38 / 40%);backdrop-filter:blur(5px); }
+  .wf-tk-preference-header { display:flex;align-items:center;gap:12px; }
+  .wf-tk-preference-header h2 { margin:0;flex:1;min-inline-size:0;font-size:21px;line-height:1.45; }
+  .wf-tk-preference-close { display:grid;place-items:center;flex:0 0 44px;inline-size:44px;block-size:44px;border:1px solid var(--border,#dfe5ed);border-radius:12px;background:var(--window-muted,var(--input,#f4f7fa));color:inherit;cursor:pointer; }
+  .wf-tk-preference-close svg { inline-size:20px;block-size:20px; }
+  .wf-tk-preference-description { margin:8px 0 18px;color:var(--text2,#68788b);font-size:14px;line-height:1.7; }
+  .wf-tk-preference-options { display:grid;gap:10px; }
+  .wf-tk-preference-option { display:flex;align-items:center;gap:12px;inline-size:100%;min-inline-size:0;padding:15px 12px;border:1px solid var(--border,#dfe5ed);border-radius:14px;background:var(--window-surface,var(--card,#fff));color:inherit;font:inherit;text-align:start;cursor:pointer;touch-action:manipulation; }
+  .wf-tk-preference-option>svg { inline-size:26px;block-size:26px;flex:none;color:var(--brand-primary,#3f7c94); }
+  .wf-tk-preference-copy { display:grid;gap:4px;flex:1;min-inline-size:0; }
+  .wf-tk-preference-copy strong { font-size:15px;line-height:1.45; }
+  .wf-tk-preference-copy small { font-size:12px;line-height:1.65;color:var(--text2,#68788b); }
+  .wf-tk-preference-check { display:grid;place-items:center;inline-size:20px;block-size:20px;flex:none;border:1px solid var(--border,#dfe5ed);border-radius:50%; }
+  .wf-tk-preference-check svg { inline-size:14px;block-size:14px;opacity:0; }
+  .wf-tk-preference-option[aria-checked=true] { border-color:var(--brand-primary,#3f7c94);background:color-mix(in srgb,var(--brand-primary,#3f7c94) 7%,var(--card,#fff)); }
+  .wf-tk-preference-option[aria-checked=true] .wf-tk-preference-check { border-color:var(--brand-primary,#3f7c94);background:var(--brand-primary,#3f7c94);color:#fff; }
+  .wf-tk-preference-option[aria-checked=true] .wf-tk-preference-check svg { opacity:1; }
+  .wf-tk-preference-show { inline-size:100%;min-block-size:46px;margin-block-start:16px;padding:9px 14px;border:1px solid var(--brand-primary,#3f7c94);border-radius:12px;background:var(--brand-primary,#3f7c94);color:#fff;font:inherit;font-size:14px;font-weight:650;cursor:pointer; }
+  .wf-tk-preference-show:disabled { opacity:.45;cursor:default; }
+  :is(.wf-tk-choice-button,.wf-keyboard-preferences button):focus-visible { outline:3px solid var(--brand-primary,#3f7c94);outline-offset:3px; }
   #wfTouchKeyboard .wf-tk-tools-toggle { display:none; }
+}
+@media screen and (prefers-reduced-motion:no-preference) {
+  html:not([data-wf-motion=reduced]) .wf-keyboard-preferences[open] { animation:wf-tk-preference-in 160ms ease-out; }
+  @keyframes wf-tk-preference-in { from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)} }
+}
+@media screen and (max-width:360px) {
+  html body .wf-keyboard-preferences { padding:15px;border-radius:18px; }
+  .wf-tk-preference-option { gap:9px;padding:12px 9px; }
 }
 @media screen and (max-width:600px), screen and (orientation:landscape) and (max-height:500px) {
   html body #wfTouchKeyboard { border-radius:14px 14px 0 0; }

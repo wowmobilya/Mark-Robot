@@ -224,7 +224,7 @@ test('DOM: all five layouts and Turkish shift work without changing the interfac
   const f=domFixture();f.tap(f.name);f.action('clear');
   for(const [language,char]of [['ar','ض'],['tr','ğ'],['en','q'],['fr','é'],['ru','й']]){f.byId('wfTouchKeyboard').querySelector('[data-language="'+language+'"]').click();f.key(char);}
   assert.equal(f.name.value,'ضğqéй');f.byId('wfTouchKeyboard').querySelector('[data-language="tr"]').click();f.action('shift');f.key('İ');assert.equal(f.name.value,'ضğqéйİ');assert.equal(f.doc.documentElement.lang,'en');
-  f.doc.documentElement.lang='fr';f.flush(f.doc.documentElement,'lang');assert.equal(f.name.value,'ضğqéйİ');assert.equal(f.byId('wfTouchKeyboardTitle').textContent,'Clavier');
+  f.doc.documentElement.lang='fr';f.flush(f.doc.documentElement,'lang');assert.equal(f.name.value,'ضğqéйİ');assert.equal(f.byId('wfTouchKeyboardTitle').textContent,'Clavier Mark');
 });
 
 test('DOM: multiline Enter, password masking, max length and blur-only commits preserve field semantics',()=>{

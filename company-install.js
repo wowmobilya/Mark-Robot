@@ -1,8 +1,20 @@
 (() => {
   'use strict';
   const url=new URL(location.href),inInvitation=url.pathname.endsWith('/platform/')||url.pathname.endsWith('/platform/index.html');
-  const workspace=inInvitation?url.searchParams.get('setup'):url.searchParams.get('wf-cloud')==='employee'?url.searchParams.get('workspace'):null;
-  if(!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(workspace||''))return;
+  const p=url.searchParams,uuid=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
+  if(inInvitation?!p.has('setup'):!p.getAll('wf-cloud').includes('employee'))return;
+  const workspace=p.get(inInvitation?'setup':'workspace');
+  const unique=['setup','wf-cloud','workspace','wf-accounts','join','reviewJoin'].every(key=>p.getAll(key).length<=1);
+  // The platform also supports a manually entered setup code, so an empty fragment is valid.
+  const route=inInvitation
+    ?p.size===1&&(!url.hash||/^#invite=[a-f0-9]{64}$/.test(url.hash))
+    :!p.has('setup')&&(!p.has('join')||p.get('join')==='1'&&!p.has('reviewJoin'))&&
+      (!p.has('reviewJoin')||uuid.test(p.get('reviewJoin')))&&(!p.has('wf-accounts')||p.get('wf-accounts')==='cloud');
+  if(!unique||!uuid.test(workspace)||!route){
+    // The shell may still carry its stock manifest when opened through a malformed company link.
+    document.querySelector('link[rel~="manifest"]')?.remove();
+    return;
+  }
   const entry=new URL('/',url.origin);
   entry.searchParams.set('wf-cloud','employee');entry.searchParams.set('workspace',workspace);
   const manifest=new URL(window.WOW_CLOUD_CONFIG.endpoint+'/company.webmanifest');

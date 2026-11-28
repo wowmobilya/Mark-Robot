@@ -231,6 +231,9 @@
     return locales.includes(value) ? value : 'en';
   };
   const copy = {
+    original:['التسجيل الأصلي لصوت مارك','Original Mark recording','Özgün Mark kaydı','Enregistrement original de Mark','Исходная запись Марка'],
+    localSession:['استخدام محاكاة صوت محلية لقراءة النصوص المتغيرة خلال هذه الجلسة','Use an approximate local voice for variable text during this session','Bu oturumda değişken metinleri yaklaşık yerel sesle oku','Utiliser une voix locale approximative pour les textes variables pendant cette session','Использовать локальную имитацию голоса для меняющегося текста в этом сеансе'],
+    exactScope:['يشغّل مارك تسجيلاته الأصلية. الأرقام والنصوص المتغيّرة متاحة مكتوبة.','Mark plays his original recordings. Variable figures and text are available in writing.','Mark özgün kayıtlarını çalar. Değişen değerler ve metinler yazılı olarak sunulur.','Mark lit ses enregistrements originaux. Les chiffres et textes variables sont disponibles à l’écrit.','Марк воспроизводит оригинальные записи. Меняющиеся цифры и тексты доступны для чтения.'],
     previewFailed: ["تعذّر بدء العينة. أوقف أي قراءة جارية ثم حاول مجددًا.", "The sample could not start. Stop any current reading and try again.", "Örnek başlatılamadı. Devam eden okumayı durdurup yeniden deneyin.", "Impossible de lancer l’extrait. Arrêtez la lecture en cours et réessayez.", "Не удалось запустить пример. Остановите текущее чтение и повторите."],
     referenceInstalledHint: ["حزمة مارك محفوظة على هذا الجهاز، بحجم يقارب {size} م.ب.", "The Mark pack is stored on this device, about {size} MB.", "Mark paketi bu cihazda kayıtlı, yaklaşık {size} MB.", "Le pack Mark est conservé sur cet appareil, environ {size} Mo.", "Голос «Марк» сохранён на устройстве и занимает около {size} МБ."],
     movementTitle: ["تعبيرات الروبوت وحركته", "Robot expressions and movement", "Robot ifadeleri ve hareketi", "Expressions et mouvements du robot", "Выражения и движения робота"],
@@ -340,6 +343,25 @@
   speechControls.append(text('h3', 'speechTitle'));
   const selectedVoice = create('strong', 'wf-robot-selected-voice');
   speechControls.append(selectedVoice);
+  const localMode=create('input');localMode.type='checkbox';localMode.name='approximateVoiceSession';localMode.checked=false;
+  let localScope=null;
+  const useApproximation=()=>!!localScope&&localMode.checked&&localScope===window.WFMarkVoice?.accountScope();
+  const localRow=create('label','wf-robot-preference');localRow.append(localMode,text('span','localSession'));
+  speechControls.append(text('p','exactScope','wf-robot-recording-hint'),localRow);
+  function updateMode(){
+    if(!useApproximation()){localMode.checked=false;localScope=null;}
+    previewReading.hidden=voiceSection.hidden=approxHint.hidden=!useApproximation();
+    window.dispatchEvent(new CustomEvent('wf-robot-preferences',{detail:{preferences:getPreferences()}}));
+    translate();scheduleVoicePacks();
+  }
+  localMode.addEventListener('change',event=>{
+    if(!event.isTrusted){localMode.checked=useApproximation();return;}
+    localScope=localMode.checked?window.WFMarkVoice?.accountScope():null;updateMode();
+    if(useApproximation())window.WFReferenceVoice?.refresh?.(language()).catch(()=>{});
+    else window.WFReferenceVoice?.clearPrivateSpeech?.();
+  });
+  const accountChanged=()=>{if(localScope&&!useApproximation())updateMode();};
+  window.addEventListener('wf-robot-report-purge',accountChanged);
   const voiceSection = create('section', 'wf-robot-voice-settings');
   const voiceList = create('div', 'wf-robot-voice-list'); voiceSection.append(voiceList); speechControls.append(voiceSection);
   for (const key of ['speechEnabled']) {
@@ -383,7 +405,8 @@
     if (event.isTrusted && current.active && (current.kind === 'preview' || readingRequested && !current.kind)) window.WFProgramSpeech?.stop?.();
   });
   const readingStatus = create('p', 'wf-robot-reading-preview-status'); readingStatus.setAttribute('role', 'status');
-  speechActions.append(previewReading, stopSpeech, previewSpeech); speechControls.append(speechActions, readingStatus, text('p', 'markScope', 'wf-robot-recording-hint')); preferencesFieldset.append(speechControls);
+  const approxHint=text('p','markScope','wf-robot-recording-hint');
+  speechActions.append(previewReading, stopSpeech, previewSpeech); speechControls.append(speechActions, readingStatus, approxHint); preferencesFieldset.append(speechControls);
   const movementSection = create('details', 'wf-robot-movement-settings');
   movementSection.append(text('summary', 'movementTitle')); preferencesFieldset.append(movementSection);
   for (const [key, label] of [['autoExpressions', 'expressions'], ['idleMotion', 'idle']]) {
@@ -431,7 +454,7 @@
     previewSpeech.disabled = !!current.active;
   }
   function previewReadingClick(event) {
-    if (event.isTrusted !== true || disposed) return;
+    if (event.isTrusted !== true || disposed || !useApproximation()) return;
     const owner = window.WFProgramSpeech, current = owner?.getState?.() || lastSpeech;
     if (current.active) {
       if (readingRequested && (!current.kind || current.kind === 'preview') && current.canPause === true) {
@@ -578,7 +601,7 @@
   }
   function translate() {
     for (const [node, key] of textNodes) node.textContent = t(key);
-    selectedVoice.textContent = t('reference');updatePreviewControls();updateRateReset();
+    selectedVoice.textContent=t(useApproximation()?'reference':'original');previewReading.hidden=approxHint.hidden=voiceSection.hidden=!useApproximation();updatePreviewControls();updateRateReset();
     if (readingStatusKey) setReadingStatus(readingStatusKey, readingVoiceName, readingMessage, readingMessageLocale);
     if (store.busy) save.textContent = t('saving');
     saveStatus.textContent = saveState ? t(saveState) : '';
@@ -599,7 +622,7 @@
     if (voiceRenderFrame !== null) window.cancelAnimationFrame?.(voiceRenderFrame);
     voiceRenderQueued = false; voiceRenderFrame = null;
     const entries = voicePackEntries(null, window.WFReferenceVoice, language());
-    voiceSection.hidden = false;
+    voiceSection.hidden=!useApproximation();
     const anyDownloading = entries.some(entry => entry.status.state === 'downloading');
     for (const entry of entries) {
       const {pack, key, backend} = entry;
@@ -746,8 +769,8 @@
       document.removeEventListener('visibilitychange', checkVisibility); window.removeEventListener('wf-robot-ready', populatePreview);
       window.removeEventListener('wf-reference-voice-change', scheduleVoicePacks); window.removeEventListener('wf-reference-voice-progress', scheduleVoicePacks);
       window.removeEventListener('wf-reference-voice-loading', scheduleVoicePacks);
-      window.removeEventListener('wf-program-speech-state', readingStateChanged); }
+      window.removeEventListener('wf-program-speech-state', readingStateChanged);window.removeEventListener('wf-robot-report-purge',accountChanged); }
   });
-  window.WFRobotSettings = {getPreferences, displayVoiceName, stopTracking: () => tracker.stop('off'), checkVisibility, getSettingsActions};
+  window.WFRobotSettings = {getPreferences,useApproximation, displayVoiceName, stopTracking: () => tracker.stop('off'), checkVisibility, getSettingsActions};
   syncFields(); translate(); populatePreview(); publishPreferences();
 })();

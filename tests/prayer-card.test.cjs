@@ -25,3 +25,30 @@ test('the prayer card rejects incomplete locations, accepts the equator and cove
   assert.deepEqual(parseLocation('39.939382, 32.819713'),{lat:39.939,lon:32.82});
   for(const value of Object.values(copy))assert.equal(value.length,5);
 });
+
+test('Cairo schedule agrees within two minutes with the Egyptian General Authority of Survey city table',()=>{
+  // https://www.esa.gov.eg/praytimes.aspx, Cairo, 2026-11-28; minutes from local midnight.
+  const {zone,rows}=calculate({lat:30.044,lon:31.236,method:'Egyptian',school:'Shafi'},new Date('2026-11-28T10:00:00Z'),adhan,timezone);
+  assert.equal(zone,'Africa/Cairo');
+  const expected=[299,703,875,1015,1097];
+  rows.filter(r=>r.offset===0).forEach((r,i)=>{
+    const [h,m]=new Intl.DateTimeFormat('en-GB',{timeZone:zone,hour:'2-digit',minute:'2-digit'}).format(r.at).split(':').map(Number);
+    assert.ok(Math.abs(h*60+m-expected[i])<=2);
+  });
+});
+test('Makkah method calculates the seasonal Isha interval in the location’s calendar',()=>{
+  const cfg={lat:21.422,lon:39.826,method:'UmmAlQura',school:'Shafi'};
+  for(const [day,interval] of [['2026-02-24',120],['2026-11-28',90]]){
+    const {zone,rows}=calculate(cfg,new Date(day+'T11:00:00Z'),adhan,timezone);
+    assert.equal(zone,'Asia/Riyadh');const today=rows.filter(r=>r.offset===0);
+    assert.equal((today.find(r=>r.key==='isha').at-today.find(r=>r.key==='maghrib').at)/60000,interval);
+  }
+});
+test('all regional audio modes have source credit and Cairo morning recording is scoped to Fajr',()=>{
+  const {soundsAt,recordings}=require('../prayer-card');
+  for(const [key,source] of Object.entries(recordings)){
+    assert.ok(source.url.startsWith('https://'));assert.ok(source.license.startsWith('CC'));assert.ok(source.author);
+    assert.equal(soundsAt(key,'fajr'),true);assert.equal(soundsAt(key,'asr'),key!=='cairo');
+  }
+  assert.equal(soundsAt('off','fajr'),false);assert.equal(soundsAt('notice','fajr'),false);
+});

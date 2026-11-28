@@ -1,0 +1,39 @@
+.wf-device-dialog {
+  --device-ink:var(--text,#152b39); --device-muted:var(--text2,#4c6271); --device-card:var(--card,#fff);
+  --device-line:var(--border,#d5e0e6); --device-soft:var(--input,#f4f7f8);
+  --device-action:#174b50; --device-action-text:#fff;
+  box-sizing:border-box; position:fixed; inset:0; margin:auto; padding:0; border:0;
+  width:min(440px,calc(100% - 28px)); max-width:100%; max-height:min(92vh,760px);
+  max-height:min(calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 24px),760px);
+  overflow:auto; overscroll-behavior:contain; border-radius:22px; color:var(--device-ink); background:var(--device-card);
+  font:inherit; text-align:start; box-shadow:0 22px 80px rgb(5 21 34 / .30); z-index:2147483600;
+}
+html[data-theme=dark] .wf-device-dialog{--device-action:#9cdbcf;--device-action-text:#123331}
+.wf-device-dialog:not([open]),.wf-device-dialog [hidden],.wf-install-trigger[hidden],.wf-permissions-trigger[hidden]{display:none!important}
+.wf-device-dialog::backdrop{background:rgb(11 27 38 / .55)}
+.wf-device-panel{box-sizing:border-box;display:flex;flex-direction:column;gap:14px;align-items:stretch;padding:clamp(20px,5vw,32px);overflow-wrap:anywhere}
+.wf-device-panel .wf-device-title{font:inherit;font-size:clamp(1.25rem,4vw,1.55rem);font-weight:750;line-height:1.35;letter-spacing:normal;color:var(--device-ink);margin:0;padding-inline-end:38px}
+.wf-device-dialog button{font:inherit;cursor:pointer;margin:0;line-height:1.4;text-align:center;min-width:0}
+.wf-device-panel .wf-device-close{position:absolute;inset-block-start:12px;inset-inline-end:12px;width:44px;height:44px;min-height:44px;padding:11px;border:0;border-radius:50%;color:var(--device-muted);background:transparent}
+.wf-device-close svg,.wf-install-trigger svg,.wf-permissions-trigger svg,.wf-device-badge svg,.wf-install-steps svg,.wf-permission-row svg{width:20px;height:20px;flex:none;display:block}
+.wf-device-dialog :is(button,a):focus-visible,.wf-install-trigger:focus-visible,.wf-permissions-trigger:focus-visible{outline:3px solid var(--ui-accent,#33766f);outline-offset:2px}
+.wf-device-dialog h2:focus{outline:0}
+.wf-device-dialog button:disabled{opacity:.7;cursor:wait}
+.wf-device-panel .wf-device-primary,.wf-device-panel .wf-device-secondary{min-height:46px;border-radius:12px;padding:10px 16px;font:inherit;font-size:.94rem;font-weight:700}
+.wf-device-panel .wf-device-primary{border:1px solid transparent;color:var(--device-action-text);background:var(--device-action)}
+.wf-device-panel .wf-device-secondary{color:var(--device-ink);background:var(--device-soft);border:1px solid var(--device-line)}
+.wf-device-panel .wf-device-description,.wf-device-panel .wf-device-status{margin:0;color:var(--device-muted);font:inherit;font-size:.92rem;line-height:1.6}
+.wf-device-status:empty{display:none}
+.wf-device-status:not(:empty){padding:10px 14px;border-inline-start:3px solid var(--device-action);background:var(--device-soft);border-radius:6px}
+.wf-install-trigger,.wf-permissions-trigger{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;min-height:44px;max-width:100%;font:inherit}
+.wf-install-identity{display:flex;align-items:center;gap:13px;min-width:0;padding-block:4px 10px;border-bottom:1px solid var(--device-line)}
+.wf-install-identity img{width:52px;height:52px;object-fit:contain;flex:none;border-radius:12px}
+.wf-install-identity strong{display:block;font-size:1.05rem;line-height:1.35}
+.wf-device-badge{display:inline-flex;align-items:center;gap:.36rem;color:var(--device-muted);font-size:.84rem}
+.wf-device-badge svg{width:16px;height:16px}
+.wf-install-steps{list-style:none;display:grid;gap:0;margin:0;padding:0}
+.wf-install-steps li{display:flex;align-items:flex-start;gap:12px;padding:12px 0;color:var(--device-ink);font-size:.92rem;line-height:1.55}
+.wf-install-steps li+li{border-block-start:1px solid var(--device-line)}
+.wf-install-step-icon{display:grid;place-items:center;flex:none;inline-size:32px;block-size:32px;border-radius:9px;background:var(--device-soft);color:var(--device-action)}
+.wf-install-steps li>span:last-child{margin-block:auto}
+@media(max-height:450px){.wf-device-panel{gap:10px;padding-block:16px}.wf-install-steps li{padding-block:8px}}

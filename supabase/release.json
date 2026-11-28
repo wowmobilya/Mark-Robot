@@ -51,7 +51,11 @@
     "modules/device-pairing.sql",
     "modules/platform-account-password.sql",
     "modules/transactional-email.sql",
-    "modules/mark-invoice.sql"
+    "modules/mark-invoice.sql",
+    "modules/location-share.sql",
+    "modules/platform-operations-report.sql",
+    "modules/legacy-client-access.sql",
+    "modules/hosting-billing.sql"
   ],
   "liveAcceptanceRequired": [
     "authorized-target-inventory-and-backup",

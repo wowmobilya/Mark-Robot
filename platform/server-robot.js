@@ -278,6 +278,13 @@
       month:'Минуты за текущий месяц UTC.',details:'Открыть подробный расход'
     }
   };
+  const resourceLabels={
+    ar:['موارد المشروع','حجم ملفات التخزين','عناصر التخزين','معالجات منطقية','ذاكرة خادم قاعدة البيانات','نظام ملفات الخادم','السعة المتاحة','جميع حاويات التخزين','عناصر بلا حجم مسجّل','آخر قياس للخادم','لم يوفّر المصدر هذه القراءة','القراءة السابقة','قاعدة البيانات الحالية','الاتصالات الحالية / الحد المضبوط'],
+    en:['Project resources','Stored object bytes','Storage objects','Logical processors','Database host RAM','Host filesystem','Available','All project buckets','Objects with unknown size','Host measured','Measurement unavailable','Previous reading','Current database','Connected / configured maximum'],
+    tr:['Proje kaynakları','Depolanan dosya boyutu','Depolama nesneleri','Mantıksal işlemciler','Veritabanı sunucusu RAM’i','Sunucu dosya sistemi','Kullanılabilir','Tüm proje depolama alanları','Boyutu bilinmeyen nesneler','Sunucu ölçümü','Ölçüm alınamadı','Önceki ölçüm','Geçerli veritabanı','Bağlı / yapılandırılan üst sınır'],
+    fr:['Ressources du projet','Volume des objets stockés','Objets stockés','Processeurs logiques','RAM du serveur de base de données','Système de fichiers du serveur','Disponible','Tous les buckets du projet','Objets de taille inconnue','Mesure du serveur','Mesure indisponible','Mesure précédente','Base de données actuelle','Connexions / maximum configuré'],
+    ru:['Ресурсы проекта','Размер сохранённых объектов','Объекты в хранилище','Логические процессоры','ОЗУ сервера базы данных','Файловая система сервера','Доступно','Все хранилища проекта','Объекты неизвестного размера','Замер сервера','Измерение недоступно','Предыдущий замер','Текущая база данных','Подключения / заданный предел']
+  };
   const make=(tag,cls,text)=>{
     const node=document.createElement(tag);
     if(cls)node.className=cls;
@@ -286,6 +293,11 @@
   };
   const icons={
     server:'<rect x="3" y="3" width="18" height="7" rx="2"/><rect x="3" y="14" width="18" height="7" rx="2"/><path d="M7 6.5h.01M7 17.5h.01M12 7h5M12 18h5"/>',
+    database:'<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 4 16 4 16 0V5M4 12c0 4 16 4 16 0"/>',
+    cpu:'<rect x="5" y="5" width="14" height="14" rx="3"/><rect x="9" y="9" width="6" height="6" rx="1"/><path d="M9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3"/>',
+    ram:'<rect x="2" y="6" width="20" height="11" rx="2"/><path d="M6 10h3v3H6zM12 10h3v3h-3zM5 17v3m4-3v3m4-3v3m4-3v3"/>',
+    disk:'<path d="m5 5-3 9v5h20v-5l-3-9zM2 14h20m-6 3h.01m3 0h.01"/>',
+    objects:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
     companies:'<path d="M4 21V4h11v17M15 10h5v11M2 21h20M7 8h1m3 0h1m-5 4h1m3 0h1m-5 4h1m3 0h1"/>',
     accounts:'<circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M16 7a3 3 0 0 1 0 6m2 2a5 5 0 0 1 3 5"/>',
     devices:'<rect x="3" y="3" width="15" height="12" rx="2"/><path d="M9 15v4m-4 1h7"/><rect x="14" y="9" width="7" height="12" rx="2"/>',
@@ -482,7 +494,40 @@
     directory.href='#companies';
     directory.append(titled('span','',t.directory,'companies'));
     if(quantity(state?.total))directory.append(make('strong','',format(state.total)));
-    report.append(directory,sections);host.append(report);
+    const resources=make('section','platform-project-resources'),resourceHead=make('header'),resourceTime=make('time'),tiles=make('dl','platform-project-resource-grid');
+    const [resourceTitle,objectBytes,objectCount,cpuLabel,memoryLabel,diskLabel,availableLabel,bucketsLabel,missingLabel,hostStamp,unavailableLabel,previousLabel,dbScope,connectionScope]=resourceLabels[language]||resourceLabels.ar;
+    resourceHead.append(titled('h5','',resourceTitle,'server'),resourceTime);resources.append(resourceHead,tiles);
+    report.append(resources,directory,sections);host.append(report);
+    function renderResources(data,fresh){
+      setTime(resourceTime,fresh?t.last:previousLabel,parseTime(data?.checkedAt));tiles.replaceChildren();
+      const {database,storage,host}=data||{},hostDate=parseTime(host?.checkedAt);
+      const observedHost=hostDate?host:null;
+      const cpu=observedHost?.logicalCpus,memory=observedHost?.memory,disk=observedHost?.disk;
+      const sampled=hostDate?hostStamp+' · '+timeFormat.format(hostDate):unavailableLabel;
+      const availability=part=>quantity(part?.available)?availableLabel+' · '+bytes(part.available):sampled;
+      const missing=quantity(storage?.unknownSizes)&&storage.unknownSizes>0;
+      const connectionRatio=quantity(database?.clientConnections)&&quantity(database?.maxConnections)&&database.maxConnections>0?database.clientConnections/database.maxConnections:null;
+      const totalConnections=quantity(database?.maxConnections)?' / '+format(database.maxConnections):'';
+      function tile(key,glyph,label,value,hint,ratio){
+        const cell=make('div','platform-project-resource'),term=titled('dt','',label,glyph),reading=make('dd','',value);
+        cell.dataset.resource=key;
+        if(Number.isFinite(ratio)){
+          const ring=make('span','platform-reading-ring',new Intl.NumberFormat(language,{style:'percent'}).format(ratio));
+          ring.style.setProperty('--reading-fill',Math.min(100,ratio*100)+'%');reading.prepend(ring);
+        }
+        cell.append(term,reading,make('dd','platform-resource-detail',hint));tiles.append(cell);
+      }
+      tile('database','database',t.database,bytes(database?.bytes),dbScope);
+      const stored=missing?(storage.knownBytes>0?'≥ '+bytes(storage.knownBytes):t.unknown):bytes(storage?.bytes);
+      tile('storage','storage',objectBytes,stored,missing?missingLabel+' · '+format(storage.unknownSizes):bucketsLabel);
+      tile('objects','objects',objectCount,format(storage?.objectCount),bucketsLabel);
+      tile('connections','server',t.connections,quantity(database?.clientConnections)?format(database.clientConnections)+totalConnections:t.unknown,connectionScope,connectionRatio);
+      tile('cpu','cpu',cpuLabel,format(cpu),sampled);
+      tile('memory','ram',memoryLabel,bytes(memory?.total),availability(memory));
+      const mount=disk&&['/','/data'].includes(disk.mount)?' ('+disk.mount+')':'';
+      tile('filesystem','disk',diskLabel+mount,bytes(disk?.total),availability(disk));
+    }
+    renderResources(null,false);
 
     function setTime(node,label,date){
       node.textContent=date?label+' · '+timeFormat.format(date):'';
@@ -534,6 +579,7 @@
     function showOperations(data,latency){
       serverData.replaceChildren();
       const fresh=typeof data?.healthy==='boolean' && Boolean(parseTime(data.checkedAt));
+      renderResources(fresh?data:previousReport,fresh);
       if(fresh)previousReport=data;
       else{
         serverData.append(make('p','platform-server-robot-notice',previousReport?t.older:t.monitoring));
@@ -592,7 +638,7 @@
         if(reasons.length)guide.append(list);else guide.append(make('p','',t.other));
         serverData.append(guide);
       }else if(fresh)serverData.append(make('p','platform-server-robot-note',t.normal));
-      serverData.append(metrics(rows));
+      serverData.append(metrics(rows.filter(([label])=>label!==t.database&&label!==t.connections)));
       const active=Array.isArray(data.incidents)?data.incidents.filter(item=>item.active).map(item=>({code:item.code,at:item.lastSeenAt})):[];
       const failures=Array.isArray(data.recentFailures)?data.recentFailures:[];
       const entries=[...active,...failures].filter(item=>typeof item?.code==='string'&&/^[A-Z0-9_]{2,64}$/i.test(item.code)).slice(0,8);
@@ -631,7 +677,7 @@
         if(complete&&publicHealth.state==='ready'){
           const markOld=()=>{
             if(!report.isConnected)return;
-            setState('staleState');
+            setState('staleState');renderResources(previousReport,false);
             if(currentDiagnostic){
               const {data,rows,reasons,entries}=currentDiagnostic;
               showDiagnostic(data,rows,reasons,entries,false);
