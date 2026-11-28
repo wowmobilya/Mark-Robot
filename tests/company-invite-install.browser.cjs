@@ -28,6 +28,12 @@ test('invitation installs the company app and preserves workspace after a clean 
   const options={executablePath:process.env.CHROMIUM_PATH||undefined,headless:true};
   const app=origin+'/?wf-cloud=employee&workspace='+wid,invite=origin+'/platform/?setup='+wid+'#invite='+'a'.repeat(64);
   const context=await chromium.launchPersistentContext('',{...options,viewport:{width:390,height:844},userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit Safari',hasTouch:true});t.after(()=>context.close());
+  // An iPhone fixture must model its installation capabilities as well as its user agent.
+  // Desktop Chromium may offer a native install prompt or navigator.install on loopback.
+  await context.addInitScript(()=>{
+    Object.defineProperty(navigator,'install',{configurable:true,value:undefined});
+    addEventListener('beforeinstallprompt',event=>{event.preventDefault();event.stopImmediatePropagation();},{capture:true});
+  });
   const page=await context.newPage();await page.goto(invite);
   assert.equal(await page.locator('link[rel="apple-touch-icon"]').getAttribute('href'),origin+'/apple-touch-icon.png');
   await page.selectOption('#lang','en',{force:true});assert.equal(await page.locator('#installPlatform').innerText(),'Install company app');

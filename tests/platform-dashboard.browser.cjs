@@ -441,7 +441,7 @@ test('founder can provision, scan the owner setup URL, and save a plan in mobile
     }
     await pricing.locator('[data-tier=month] .platform-plan-edit').click();
     assert.equal(await page.getByLabel('Subscription price').inputValue(),'100');
-    assert.equal(await page.getByLabel('Currency').inputValue(),'USD');
+    assert.equal(await page.locator('.platform-plan-editor').getByLabel('Currency',{exact:true}).inputValue(),'USD');
     assert.equal(await page.getByLabel('Duration in days').inputValue(),'30');
     assert.equal(await page.getByLabel('Monthly voice minutes').inputValue(),'500');
     assert.equal(await page.getByLabel('Monthly video minutes').inputValue(),'250');
@@ -474,7 +474,7 @@ test('founder can provision, scan the owner setup URL, and save a plan in mobile
     await page.locator('.platform-plan-editor > select').selectOption('');
     await page.getByLabel('Plan',{exact:true}).last().fill('Test plan');await page.getByLabel('Active user limit').fill('5');
     await page.getByLabel('File storage limit').fill('1.5');await page.getByLabel('Storage unit').selectOption('GB');
-    await page.getByLabel('Subscription price').fill('14.9975');await page.getByLabel('Currency').fill('eur');await page.getByLabel('Duration in days').fill('30');
+    await page.getByLabel('Subscription price').fill('14.9975');await page.locator('.platform-plan-editor').getByLabel('Currency',{exact:true}).fill('eur');await page.getByLabel('Duration in days').fill('30');
     await page.getByLabel('Device limit').fill('3');await page.getByRole('button',{name:'Save'}).click();await page.waitForFunction(()=>!document.querySelector('form button:disabled'));
     assert(events.includes('platform.plans.save'));
     await page.goBack();

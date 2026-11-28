@@ -12,9 +12,14 @@ const base=path.resolve(__dirname,'..');
         permissions:['geolocation'],geolocation:{latitude:39.939382,longitude:32.819713}});
       const page=await context.newPage(),errors=[];
       page.on('pageerror',e=>errors.push(e.message));
-      await page.route('**/*',route=>new URL(route.request().url()).origin==='https://prayer-fixture.invalid'
-        ?route.fulfill({contentType:'text/html',body:'<meta name="viewport" content="width=device-width"><main id="mainContent"><section id="page-dashboard"><div class="wf-greeting-faces"></div></section></main>'})
-        :route.abort());
+      const origin='https://prayer-fixture.invalid';
+      await page.route('**/*',route=>{
+        const url=new URL(route.request().url());
+        // WebKit exposes same-origin blob loads to page routes. Let the browser resolve the actual audio bytes.
+        if(url.protocol==='blob:'&&url.origin===origin)return route.continue();
+        if(url.href===origin+'/')return route.fulfill({contentType:'text/html',body:'<meta name="viewport" content="width=device-width"><main id="mainContent"><section id="page-dashboard"><div class="wf-greeting-faces"></div></section></main>'});
+        return route.abort();
+      });
       const fetched=[];
       await page.route('**/assets/prayer/*.mp3',route=>{
         const url=new URL(route.request().url());fetched.push(url.pathname);
@@ -48,7 +53,17 @@ const base=path.resolve(__dirname,'..');
         assert.equal(await dialog.locator('.wf-prayer-credit a').count()>0,true);
         if(value==='cairo')await dialog.getByText(/Other prayers use an on-screen reminder/).waitFor();
         await dialog.locator('.wf-prayer-listen').click();
-        await page.waitForFunction(d=>Math.abs(window.fixtureAudio.duration-d)<1&&!window.fixtureAudio.paused,duration);
+        try{
+          await page.waitForFunction(d=>Math.abs(window.fixtureAudio.duration-d)<1&&!window.fixtureAudio.paused,duration,{timeout:10000,polling:100});
+        }catch(error){
+          const media=await page.evaluate(()=>{
+            const audio=window.fixtureAudio;
+            return {duration:String(audio.duration),ready:audio.readyState,network:audio.networkState,paused:audio.paused,
+              time:audio.currentTime,error:audio.error?.code||0,mp3:audio.canPlayType('audio/mpeg'),
+              status:document.querySelector('dialog [role=status]')?.textContent};
+          });
+          throw new Error('Adhan preview '+value+' ('+lang+') failed: '+JSON.stringify(media),{cause:error});
+        }
         await dialog.locator('.wf-prayer-listen').click();
         assert.equal(await page.evaluate(()=>window.fixtureAudio.paused),true);
       }
