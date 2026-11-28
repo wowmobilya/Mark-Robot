@@ -9,32 +9,37 @@
  const videoLimits={width:{ideal:640,max:960},height:{ideal:360,max:540},frameRate:{ideal:15,max:24}};
  function create({api,invitation,onState=()=>{},onRemote=()=>{},onPresence=()=>{},onHistory=()=>{},onError=()=>{}}){
   if(!api?.realtimeCredentials||!root.WFCallRealtime||!root.RTCPeerConnection)throw fail('CALLS_UNSUPPORTED');
-  let alive=true,room=null,channel=null,callChannel=null,call=null,local=null,ice=null,muted=false;
+  let alive=true,room=null,channel=null,callChannel=null,call=null,local=null,ice=null,iceLoading=null,muted=false;
    let relayReady=null,iceExpiresAt=0,facingMode='user',cameraChanging=false,quality='unknown',qualityAt=0;
   let peers=new Map(),joining=false,busy=false,polling=false,mediaToken=0,heartAt=0,connectedAck=false;
+  let networkOffline=root.navigator?.onLine===false;
   const getMe=()=>api.getSession?.()?.userId||api.getSession?.()?.currentAccount?.id;
   const me=getMe();
   if(!valid(me))throw fail('CALLS_AUTH_REQUIRED');
   let notified=valid(invitation?.roomId)&&valid(invitation?.callId)?invitation:null;
   const request=(name,data={})=>api.request('chat.call.'+name,data);
-  const connected=()=>[...peers.values()].some(peer=>peer.pc.connectionState==='connected');
+  const failed=pc=>['failed','disconnected'].includes(pc.connectionState)||['failed','disconnected'].includes(pc.iceConnectionState);
+  const connected=()=>[...peers.values()].some(peer=>peer.pc.connectionState==='connected'&&!failed(peer.pc));
   const emit=()=>{if(alive)onState({call,muted,localStream:local,peers:[...peers.keys()],connected:connected(),relayReady,quality,busy});};
-  const message=err=>{if(alive)onError(err?.code||err?.name||'CALL_FAILED');};
+  const message=err=>{if(alive&&!['REALTIME_DISCONNECTED','REALTIME_ACK_TIMEOUT','REALTIME_CONNECTION_FAILED','REALTIME_JOIN_TIMEOUT'].includes(err?.code))onError(err?.code||err?.name||'CALL_FAILED');};
   const channelFor=(topic,onBroadcast,onPres)=>root.WFCallRealtime.create({
     topic,credentials:()=>api.realtimeCredentials(),onBroadcast,onPresence:onPres||(()=>{}),
-    onStatus:state=>{if(state==='denied'&&call)finish(false).catch(()=>{});}
+    onStatus:state=>{
+     if(state==='denied'&&call)finish(false).catch(()=>{});
+     else if(state==='connected'&&call?.status==='active')syncPeers().catch(message);
+    }
   });
   function disconnectPeer(uid,p){
    peers.delete(uid);
    if(p.restartTimer!==null&&p.restartTimer!==undefined)root.clearTimeout(p.restartTimer);
-   p.pc.onnegotiationneeded=null;p.pc.onicecandidate=null;p.pc.ontrack=null;p.pc.onconnectionstatechange=null;
+   p.pc.onnegotiationneeded=null;p.pc.onicecandidate=null;p.pc.ontrack=null;p.pc.onconnectionstatechange=null;p.pc.oniceconnectionstatechange=null;
    try{p.pc.close();}catch(_){}onRemote(uid,null);
   }
   function cleanup(){
    mediaToken++;
    for(const [uid,p] of peers)disconnectPeer(uid,p);
    if(local){for(const tr of local.getTracks())tr.stop();local=null;}
-   callChannel?.stop();callChannel=null;call=null;ice=null;iceExpiresAt=0;relayReady=null;quality='unknown';qualityAt=0;
+   callChannel?.stop();callChannel=null;call=null;ice=null;iceLoading=null;iceExpiresAt=0;relayReady=null;quality='unknown';qualityAt=0;
    muted=false;connectedAck=false;heartAt=0;facingMode='user';cameraChanging=false;busy=false;emit();
   }
   const callValid=c=>c&&valid(c.id)&&valid(c.roomId)&&['ringing','active'].includes(c.status);
@@ -78,21 +83,78 @@
    if(!callChannel||!call?.id||!callChannel.isConnected())throw fail('REALTIME_DISCONNECTED');
    return callChannel.broadcast({type:'signal',callId:call.id,from:me,to,...data});
   }
+  async function loadIce(callId,refresh=false){
+   if(!refresh&&ice&&(!iceExpiresAt||Date.now()<iceExpiresAt-60000))return ice;
+   if(iceLoading?.callId===callId)return iceLoading.promise;
+   const token=mediaToken,entry={callId,promise:null};
+   entry.promise=(async()=>{
+    const next=await request('ice',{callId});
+    if(!alive||token!==mediaToken||call?.id!==callId)throw fail('CALL_CANCELLED');
+    ice=next;relayReady=next.relayReady===true;
+    iceExpiresAt=Number.isFinite(next.expiresIn)&&next.expiresIn>0?Date.now()+next.expiresIn*1000:0;
+    return next;
+   })();
+   iceLoading=entry;
+   try{return await entry.promise;}finally{if(iceLoading===entry)iceLoading=null;}
+  }
+  function recoverPeer(uid,peer,delay=350){
+   if(!alive||!call||peers.get(uid)!==peer||peer.pc.connectionState==='closed')return;
+   peer.recoveryPending=true;
+   if(peer.restartTimer!==null||peer.recovering)return;
+   const token=mediaToken,callId=call.id;
+   const current=()=>alive&&token===mediaToken&&call?.id===callId&&peers.get(uid)===peer;
+   peer.restartTimer=root.setTimeout(async()=>{
+    peer.restartTimer=null;
+    if(!current()||!peer.recoveryPending)return;
+    // Do not spend the bounded ICE retry budget while mobile data/signaling is
+    // unavailable. Realtime reconnection or the online event resumes recovery.
+    if(root.navigator?.onLine===false){networkOffline=true;return;}
+    if(!callChannel?.isConnected())return;
+    if(peer.retry>=3){
+     if(!peer.failureReported){peer.failureReported=true;message(fail('CALL_CONNECTION_FAILED'));}
+     emit();return;
+    }
+    const round=peer.recoveryRound;peer.retry++;peer.recovering=true;
+    try{
+     let next;
+     try{next=await loadIce(callId,true);}
+     catch(error){
+      if([401,403].includes(error?.status)||['AUTH_REQUIRED','SESSION_REVOKED','SESSION_EXPIRED','ACCESS_DENIED'].includes(error?.code))throw error;
+      if(!ice||iceExpiresAt&&Date.now()>=iceExpiresAt)throw error;
+      next=ice;
+     }
+     if(!current()||!peer.recoveryPending||round!==peer.recoveryRound)return;
+     if(root.navigator?.onLine===false||!callChannel?.isConnected()){peer.retry--;return;}
+     peer.pc.setConfiguration?.({iceServers:next.iceServers||[]});
+     if(typeof peer.pc.restartIce==='function')peer.pc.restartIce();
+     else{
+      const offer=await peer.pc.createOffer({iceRestart:true});
+      if(!current())return;
+      await peer.pc.setLocalDescription(offer);
+      await sendSignal(uid,{description:{type:offer.type,sdp:offer.sdp}});
+     }
+    }catch(error){
+     if(current()&&([401,403].includes(error?.status)||['AUTH_REQUIRED','SESSION_REVOKED','SESSION_EXPIRED','ACCESS_DENIED'].includes(error?.code))){cleanup();message(error);}
+    }finally{
+     peer.recovering=false;
+     if(current()&&peer.recoveryPending)recoverPeer(uid,peer,round===peer.recoveryRound?8000:350);
+     emit();
+    }
+   },delay);
+  }
   async function buildPeer(peerId){
    if(!call||!callChannel?.isConnected()||!local||!valid(peerId)||peerId===me)return null;
    if(peers.has(peerId))return peers.get(peerId);
    if(peers.size>=3)throw fail('VOICE_GROUP_LIMIT');
    if(!accepted(call).some(p=>p.id===peerId))return null;
    const token=mediaToken,callId=call.id;
-   const result=ice&&(!iceExpiresAt||Date.now()<iceExpiresAt-60000)?ice:await request('ice',{callId});
+   const result=await loadIce(callId);
    if(!alive||token!==mediaToken||call?.id!==callId||!accepted(call).some(p=>p.id===peerId))return null;
    if(peers.has(peerId))return peers.get(peerId);
-   ice=result;relayReady=ice.relayReady===true;
-   iceExpiresAt=Number.isFinite(ice.expiresIn)&&ice.expiresIn>0?Date.now()+ice.expiresIn*1000:0;
-   const conf={iceServers:ice.iceServers||[]};
+   const conf={iceServers:result.iceServers||[]};
    const pc=new root.RTCPeerConnection(conf);
    const peer={pc,polite:me.localeCompare(peerId)>0,makingOffer:false,ignoreOffer:false,
-    answerPending:false,pending:[],retry:0,restartTimer:null,ready:false};
+    answerPending:false,pending:[],retry:0,recoveryRound:0,restartTimer:null,recovering:false,recoveryPending:false,failureReported:false,renegotiate:false,ready:false};
    peers.set(peerId,peer);
    pc.onicecandidate=event=>{
     if(!event.candidate||token!==mediaToken||call?.id!==callId)return;
@@ -102,42 +164,28 @@
     const stream=event.streams?.[0]||new root.MediaStream([event.track]);
     onRemote(peerId,stream);
    };
-   pc.onconnectionstatechange=()=>{
+   pc.onconnectionstatechange=pc.oniceconnectionstatechange=()=>{
     if(!alive||call?.id!==callId)return;
-    if(pc.connectionState==='connected'){
-     peer.ready=true;peer.retry=0;
+    if(pc.connectionState==='connected'&&!failed(pc)){
+     peer.ready=true;peer.retry=0;peer.recoveryPending=false;peer.failureReported=false;
      if(peer.restartTimer!==null){root.clearTimeout(peer.restartTimer);peer.restartTimer=null;}
      if(!connectedAck){connectedAck=true;request('connected',{callId}).catch(()=>{});}
-    }else if(['failed','disconnected'].includes(pc.connectionState)&&peer.retry<3&&peer.restartTimer===null){
-     // Bounded ICE restarts handle short network handovers without retry storms.
-     peer.restartTimer=root.setTimeout(async()=>{
-      peer.restartTimer=null;
-      if(!alive||call?.id!==callId||!['failed','disconnected'].includes(pc.connectionState))return;
-      peer.retry++;
-      try{
-       if(iceExpiresAt&&Date.now()>iceExpiresAt-60000){
-        const next=await request('ice',{callId});
-        if(!alive||call?.id!==callId)return;
-        ice=next;relayReady=next.relayReady===true;
-        iceExpiresAt=next.expiresIn>0?Date.now()+next.expiresIn*1000:0;
-        pc.setConfiguration?.({iceServers:next.iceServers||[]});
-       }
-       pc.restartIce?.();
-      }catch(err){message(err);}
-      emit();
-     },pc.connectionState==='disconnected'?1800:350);
+    }else if(failed(pc)){
+     quality='unknown';recoverPeer(peerId,peer,pc.connectionState==='disconnected'||pc.iceConnectionState==='disconnected'?1800:350);
     }else if(pc.connectionState==='closed'){onRemote(peerId,null);}
     emit();
    };
    pc.onnegotiationneeded=async()=>{
     try{
-     if(!alive||!call||!callChannel?.isConnected())return;
+     if(!alive||call?.id!==callId||peer.makingOffer)return;
+     if(!callChannel?.isConnected()){peer.renegotiate=true;return;}
      // Both devices add tracks as soon as they join. Give the first offer to
      // one device so rolling back a simultaneous offer cannot lose its ICE candidates.
      if(peer.polite&&!pc.remoteDescription)return;
      peer.makingOffer=true;
      await pc.setLocalDescription();
      if(pc.localDescription)await sendSignal(peerId,{description:{type:pc.localDescription.type,sdp:pc.localDescription.sdp}});
+     peer.renegotiate=false;
     }catch(error){message(error);}finally{peer.makingOffer=false;}
    };
    for(const tr of local.getTracks())pc.addTrack(tr,local);
@@ -145,6 +193,10 @@
   }
   async function syncPeers(){
    if(!call||call.status!=='active'||!callChannel?.isConnected()||!local)return;
+   for(const [uid,peer] of peers){
+    if(peer.recoveryPending||failed(peer.pc))recoverPeer(uid,peer);
+    else if(peer.renegotiate)peer.pc.onnegotiationneeded?.();
+   }
    const present=callChannel.presence();
    const online=new Set(present.map(p=>p.key));
    // Presence is advisory only. SQL decides actual call membership.
@@ -371,10 +423,26 @@
    if(kind==='audio'&&local?.getVideoTracks().some(t=>t.enabled))await cameraToggle();
   }
   function stop(){
-   alive=false;channel?.stop();channel=null;
+   alive=false;root.removeEventListener?.('online',resume);root.removeEventListener?.('offline',offline);channel?.stop();channel=null;
    const prev=call;cleanup();
    if(prev&&(prev.callerId===me||accepted(prev).some(p=>p.id===me)))request(prev.callerId===me?'end':'leave',{callId:prev.id}).catch(()=>{});
   }
+  function resume(){
+   if(!alive||root.navigator?.onLine===false)return;
+   const newNetwork=networkOffline;networkOffline=false;
+   if(!call)return;
+   for(const [uid,peer] of peers)if(peer.recoveryPending||failed(peer.pc)){
+    if(newNetwork){
+     peer.retry=0;peer.recoveryRound++;peer.failureReported=false;
+     if(peer.restartTimer!==null){root.clearTimeout(peer.restartTimer);peer.restartTimer=null;}
+    }
+    recoverPeer(uid,peer);
+   }
+   poll().catch(message);
+  }
+  function offline(){if(alive&&root.navigator?.onLine===false)networkOffline=true;}
+  root.addEventListener?.('online',resume);
+  root.addEventListener?.('offline',offline);
   emit();
   return Object.freeze({selectRoom:joinRoom,start,accept,decline,finish,poll,micToggle,cameraToggle,switchCamera,switchMode,stop,
    getState:()=>({call,muted,localStream:local,peers:[...peers.keys()],connected:connected(),relayReady,quality,busy})});

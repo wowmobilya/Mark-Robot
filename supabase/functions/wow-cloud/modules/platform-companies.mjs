@@ -1,10 +1,24 @@
-import {sha256,failure} from '../core.mjs';
+import {sha256,failure,updatePasswordWithReceipt} from '../core.mjs';
 
-export function createPlatformActions({platformRpc,storage,requirePlatformFounder,manageDevices,inspectCompany,subscriptionSummaries,deviceObservations,ownerApprovalAlerts}){
+export function createPlatformActions({platformRpc,storage,auth,requirePlatformFounder,manageDevices,inspectCompany,subscriptionSummaries,deviceObservations,ownerApprovalAlerts,accountPasswordReset,completePasswordReset}){
   const handlers={'platform.identity':async({actor})=>{
     try{await requirePlatformFounder(actor);return {verifiedFounder:true};}
     catch(error){if(error?.code==='ACCESS_DENIED')return {verifiedFounder:false};throw error;}
   }};
+  handlers['platform.company.setAccountPassword']=async({actor,body})=>{
+    const uuid=/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
+    if(typeof body.workspaceId!=='string'||!uuid.test(body.workspaceId)||typeof body.accountId!=='string'||
+      !uuid.test(body.accountId)||body.confirmed!==true)throw failure('INVALID_REQUEST',422);
+    if(typeof body.newPassword!=='string'||Array.from(body.newPassword).length<12||Array.from(body.newPassword).length>128)
+      throw failure('INVALID_PASSWORD',422);
+    if(typeof accountPasswordReset!=='function'||typeof completePasswordReset!=='function'||typeof auth?.updatePassword!=='function')throw failure('SERVICE_UNAVAILABLE',503);
+    const workspaceId=body.workspaceId.toLowerCase(),accountId=body.accountId.toLowerCase();
+    // SQL repeats founder/session checks, binds the tenant and revokes only this target.
+    // The password stays solely in memory until sent to the Auth admin endpoint.
+    const target=await accountPasswordReset(actor,workspaceId,accountId);
+    return updatePasswordWithReceipt({actor,target,workspaceId,accountId,
+      update:()=>auth.updatePassword(accountId,body.newPassword),complete:completePasswordReset});
+  };
   handlers['platform.company.ownerAlerts']=async({actor,body})=>{
     const offset=body.offset??0;
     if(!Number.isSafeInteger(offset)||offset<0||offset>2147483647)throw failure('INVALID_REQUEST',422);

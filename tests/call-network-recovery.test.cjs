@@ -1,0 +1,117 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const {readFileSync}=require('node:fs');
+const {join}=require('node:path');
+const vm=require('node:vm');
+
+const source=readFileSync(join(__dirname,'../modules/chat/call-manager.js'),'utf8');
+const flush=async()=>{for(let n=0;n<16;n++)await Promise.resolve();};
+async function fixture(){
+ let now=1000000,sequence=0,iceRequests=0,iceRequestHook;
+ const me='11111111-1111-4111-8111-111111111111',other='22222222-2222-4222-8222-222222222222';
+ const roomId='33333333-3333-4333-8333-333333333333',callId='44444444-4444-4444-8444-444444444444';
+ const tasks=new Map(),listeners=new Map(),channels=new Map(),connections=[],errors=[],states=[],requests=[];
+ const track={kind:'audio',enabled:true,readyState:'live',stop(){this.readyState='ended';}};
+ const stream={getTracks:()=>[track],getAudioTracks:()=>[track],getVideoTracks:()=>[]};
+ const call={id:callId,roomId,callerId:me,kind:'audio',status:'active',participants:[{id:me,status:'joined'},{id:other,status:'joined'}]};
+ class PeerConnection{
+  constructor(configuration){this.configuration=configuration;this.connectionState='new';this.iceConnectionState='new';
+   this.signalingState='stable';this.remoteDescription=null;this.restarts=0;this.configurations=[];this.senders=[];connections.push(this);}
+  addTrack(track){this.senders.push({track});queueMicrotask(()=>this.onnegotiationneeded?.());}
+  async setLocalDescription(description){this.localDescription=description||{type:this.remoteDescription?.type==='offer'?'answer':'offer',sdp:'fixture SDP'};this.signalingState=this.localDescription.type==='offer'?'have-local-offer':'stable';}
+  async setRemoteDescription(description){this.remoteDescription=description;this.signalingState='stable';}
+  async addIceCandidate(){}
+  getSenders(){return this.senders;}
+  restartIce(){this.restarts++;this.onnegotiationneeded?.();}
+  setConfiguration(configuration){assert.notEqual(this.connectionState,'closed');this.configuration=configuration;this.configurations.push(configuration);}
+  close(){this.connectionState='closed';this.iceConnectionState='closed';}
+  setState(state){this.connectionState=state;this.iceConnectionState=state;this.onconnectionstatechange?.();this.oniceconnectionstatechange?.();}
+ }
+ const context={URL,Map,Set,Promise,JSON,console,Date:class extends Date{static now(){return now;}},isSecureContext:true,RTCPeerConnection:PeerConnection,
+  navigator:{onLine:true,mediaDevices:{getUserMedia:async()=>stream}},
+  setTimeout:(fn,delay)=>{const id=++sequence;tasks.set(id,{fn,at:now+delay});return id;},clearTimeout:id=>tasks.delete(id),
+  addEventListener:(name,fn)=>listeners.set(name,fn),removeEventListener:(name,fn)=>{if(listeners.get(name)===fn)listeners.delete(name);},
+  WFCallRealtime:{create(options){
+   const channel={connected:false,signals:[],connect:async()=>{channel.connected=true;options.onStatus?.('connected');options.onPresence?.(channel.presence());},
+    isConnected:()=>channel.connected,presence:()=>channel.connected?[{key:me},{key:other}]:[],
+    broadcast:async frame=>{if(!channel.connected)throw Object.assign(new Error('REALTIME_DISCONNECTED'),{code:'REALTIME_DISCONNECTED'});channel.signals.push(frame);},
+    stop:()=>{channel.connected=false;},setConnected(value){channel.connected=value;options.onStatus?.(value?'connected':'disconnected');options.onPresence?.(channel.presence());}};
+   channels.set(options.topic,channel);return channel;
+  }}};
+ vm.runInNewContext(source,context);
+ const api={getSession:()=>({authenticated:true,userId:me}),realtimeCredentials:async()=>({}),request:async(action,body)=>{
+  requests.push(action);
+  if(action==='chat.call.ice'){iceRequests++;await iceRequestHook?.();return {iceServers:[{urls:'turns:fixture.invalid:443?transport=tcp',username:'fixture-'+iceRequests,credential:'ephemeral-fixture'}],relayReady:true,expiresIn:7200};}
+  if(action==='chat.call.history')return {history:[]};
+  return call;
+ }};
+ const manager=context.WFCallManager.create({api,onError:code=>errors.push(code),onState:state=>states.push(state)});
+ await manager.selectRoom({id:roomId});await manager.start({id:roomId});await manager.poll();await flush();
+ assert.equal(connections.length,1);
+ const pc=connections[0];pc.remoteDescription={type:'answer',sdp:'fixture answer'};pc.signalingState='stable';pc.setState('connected');await flush();
+ async function tick(ms){
+  const end=now+ms;
+  for(let guard=0;guard<500;guard++){
+   const next=[...tasks.entries()].filter(([,task])=>task.at<=end).sort((a,b)=>a[1].at-b[1].at)[0];
+   if(!next)break;const [id,task]=next;now=task.at;tasks.delete(id);task.fn();await flush();
+  }
+  now=end;await flush();
+ }
+ return {manager,pc,context,track,errors,states,requests,listeners,tick,flush,callChannel:channels.get('wow-call:'+callId),iceRequests:()=>iceRequests,onIceRequest:fn=>{iceRequestHook=fn;}};
+}
+
+test('persistent failed ICE retries are bounded and report actual failure without inventing connectivity',async()=>{
+ const f=await fixture();f.pc.setState('failed');await f.tick(30000);
+ assert.equal(f.pc.restarts,3,'Recovery must continue even if the browser stays in failed state');
+ assert.equal(f.manager.getState().connected,false);
+ assert.deepEqual(f.errors,['CALL_CONNECTION_FAILED']);
+ await f.tick(60000);assert.equal(f.pc.restarts,3);f.manager.stop();
+});
+
+test('a signaling outage preserves the retry budget and reconnect restarts with fresh TURN credentials',async()=>{
+ const f=await fixture(),before=f.iceRequests();f.callChannel.setConnected(false);f.pc.setState('failed');
+ await f.tick(15000);assert.equal(f.pc.restarts,0);assert.equal(f.iceRequests(),before);
+ f.callChannel.setConnected(true);await f.tick(400);
+ assert.equal(f.pc.restarts,1);assert.equal(f.iceRequests(),before+1);
+ assert.equal(f.pc.configuration.iceServers[0].username,'fixture-'+(before+1));
+ f.pc.setState('connected');await f.tick(30000);assert.equal(f.pc.restarts,1);assert.deepEqual(f.errors,[]);f.manager.stop();
+});
+
+test('ICE failure recovers when only the ICE state changes, and cleanup cancels pending retries',async()=>{
+ const f=await fixture();f.pc.connectionState='connecting';f.pc.iceConnectionState='failed';f.pc.oniceconnectionstatechange?.();
+ await f.tick(400);assert.equal(f.pc.restarts,1);
+ f.manager.stop();await f.tick(60000);assert.equal(f.pc.restarts,1);assert.equal(f.track.readyState,'ended');assert.equal(f.listeners.size,0);
+});
+
+test('offline time consumes no retries and coming online resumes the existing call',async()=>{
+ const f=await fixture();f.context.navigator.onLine=false;f.pc.setState('disconnected');
+ await f.tick(20000);assert.equal(f.pc.restarts,0);
+ f.context.navigator.onLine=true;f.listeners.get('online')?.();await f.tick(2000);
+ assert.equal(f.pc.restarts,1);assert(f.manager.getState().call);f.pc.setState('connected');
+ await f.tick(30000);assert.equal(f.pc.restarts,1);assert.equal(f.manager.getState().connected,true);f.manager.stop();
+});
+
+test('a genuine new network permits one bounded recovery round after retries were exhausted',async()=>{
+ const f=await fixture();f.pc.setState('failed');await f.tick(30000);assert.equal(f.pc.restarts,3);
+ f.context.navigator.onLine=false;f.listeners.get('offline')?.();f.callChannel.setConnected(false);
+ await f.tick(5000);assert.equal(f.pc.restarts,3);
+ f.context.navigator.onLine=true;f.listeners.get('online')?.();f.callChannel.setConnected(true);
+ await f.tick(400);assert.equal(f.pc.restarts,4,'An actual offline to online transition starts a fresh retry round');
+ await f.tick(30000);assert.equal(f.pc.restarts,6,'The new network still has a three-attempt budget');
+ for(let n=0;n<3;n++){
+  f.listeners.get('online')?.();f.callChannel.setConnected(false);f.callChannel.setConnected(true);await f.manager.poll();
+ }
+ await f.tick(30000);assert.equal(f.pc.restarts,6,'Duplicate online events, polls and socket reconnects cannot replenish the budget');
+ assert.equal(f.manager.getState().connected,false);assert(f.manager.getState().call);f.manager.stop();
+});
+
+test('a TURN refresh from the previous network cannot spend or exceed the new recovery budget',async()=>{
+ const f=await fixture();let release;
+ const hold=new Promise(resolve=>{release=resolve;});f.onIceRequest(()=>hold);
+ f.pc.setState('failed');await f.tick(400);assert.equal(f.pc.restarts,0);
+ f.context.navigator.onLine=false;f.listeners.get('offline')?.();f.callChannel.setConnected(false);
+ f.context.navigator.onLine=true;f.listeners.get('online')?.();f.callChannel.setConnected(true);
+ f.onIceRequest(null);release();await f.flush();await f.tick(400);
+ assert.equal(f.pc.restarts,1,'Only a recovery attempt belonging to the current network can restart ICE');
+ await f.tick(30000);assert.equal(f.pc.restarts,3);f.manager.stop();
+});

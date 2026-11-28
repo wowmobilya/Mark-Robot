@@ -1,6 +1,6 @@
-import {failure,sha256} from '../core.mjs';
+import {failure,sha256,updatePasswordWithReceipt} from '../core.mjs';
 const uuid=v=>typeof v==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(v);
-export function createFounderActivation({founderActivation,auth,consumeOwnerRecovery,origin,enabled=false}){
+export function createFounderActivation({founderActivation,auth,consumeOwnerRecovery,completePasswordReset,origin,enabled=false}){
  const configured=enabled===true&&typeof origin==='string'&&/^https:\/\/[A-Za-z0-9.-]+$/.test(origin);
  const actions={};
  for(const action of ['company.activation','company.approveOwner','company.reissue','company.recover']){
@@ -34,8 +34,12 @@ export function createFounderActivation({founderActivation,auth,consumeOwnerReco
   const session=await auth.verifyOwnerRecovery(body.tokenHash);
   try{
    const user=await auth.getUser(session.access_token);
-   if(!uuid(user?.id)||user.is_anonymous||!user.email_confirmed_at||typeof user.email!=='string'||!await consumeOwnerRecovery(body.requestId,user.id,user.email))throw failure('INVALID_EMAIL_LINK',401);
-   await auth.updateOwnPassword(session.access_token,body.newPassword);
+   if(!uuid(user?.id)||user.is_anonymous||!user.email_confirmed_at||typeof user.email!=='string')throw failure('INVALID_EMAIL_LINK',401);
+   const target=await consumeOwnerRecovery(body.requestId,user.id,user.email);
+   if(!target)throw failure('INVALID_EMAIL_LINK',401);
+   if(completePasswordReset)await updatePasswordWithReceipt({actor:{userId:user.id},target,workspaceId:target.workspaceId,accountId:user.id,
+     update:()=>auth.updateOwnPassword(session.access_token,body.newPassword),complete:completePasswordReset});
+   else await auth.updateOwnPassword(session.access_token,body.newPassword);
    await auth.closeAll(session.access_token);
    return {changed:true};
   }finally{if(session?.access_token)try{await auth.signOut(session.access_token);}catch{}}

@@ -406,3 +406,14 @@ test('a delayed sync authorization failure cannot revoke a newer login for the s
   assert.equal(h.client.getSnapshot().authenticated,true);assert.deepEqual(h.invalidations,[]);
   await h.engine.syncNow();assert.equal(h.engine.getSnapshot().connection,'idle');
 });
+
+test('invoice delivery requires the displayed buyer and invoice to match acknowledged records',async()=>{
+  const h=harness();await h.engine.start({seedExisting:false});
+  const refs=[{store:'invoices',id:7,matches:row=>row.invNo==='F-7'},{store:'companies',id:'7',matches:row=>row.email==='buyer@example.test'}];
+  await localBatch(h,[record('invoices',7,{invNo:'F-7'}),record('companies','7',{email:'buyer@example.test'})]);
+  await assert.rejects(h.engine.confirmedRevisions(refs),/SYNC_REQUIRED/);
+  await h.engine.syncNow();assert.deepEqual(await h.engine.confirmedRevisions(refs),[1,1]);
+  await assert.rejects(h.engine.confirmedRevisions([refs[0],{...refs[1],matches:()=>false}]),/SYNC_REQUIRED/);
+  h.remote.put('companies','7',{id:'7',email:'buyer-changed@example.test'});await h.engine.syncNow();
+  await assert.rejects(h.engine.confirmedRevisions(refs),/SYNC_REQUIRED/);
+});

@@ -1,10 +1,15 @@
 import {failure} from '../core.mjs';
+import {renderEmailV1,statementLanguage} from './email-template.mjs';
 import {validMailAddress} from './mail-provider.mjs';
 
 export function createStatementDelivery({moduleRpc,statementWorker,config={},fetch:send=globalThis.fetch}){
-  const {emailKey,emailFrom,emailWorkspace,waToken,waPhone,waVersion,waTemplate,waLocale,waWorkspace}=config;
+  const {emailKey,emailFrom,emailWorkspace,waToken,waPhone,waVersion,waTemplate,waInvoiceTemplate,waLocale,waWorkspace}=config;
   const email=!!(config.emailEnabled&&emailKey&&validMailAddress(emailFrom)&&emailWorkspace);
-  const whatsapp=!!(config.waEnabled&&waToken&&/^\d+$/.test(waPhone)&&/^v\d+\.\d+$/.test(waVersion)&&/^[a-z0-9_]+$/.test(waTemplate)&&/^[a-z]{2}(?:_[A-Z]{2})?$/.test(waLocale)&&waWorkspace);
+  const waReady=!!(config.waEnabled&&waToken&&/^\d+$/.test(waPhone)&&/^v\d+\.\d+$/.test(waVersion)&&/^[a-z]{2}(?:_[A-Z]{2})?$/.test(waLocale)&&waWorkspace);
+  const validTemplate=name=>typeof name==='string'&&/^[a-z0-9_]{1,512}$/.test(name);
+  const whatsapp=waReady&&validTemplate(waTemplate);
+  const invoiceProviders=w=>({email:email&&w===emailWorkspace&&emailFrom.toLowerCase()==='info@wowfurniture.com.tr',
+    whatsapp:waReady&&w===waWorkspace&&validTemplate(waInvoiceTemplate)});
   const permit=(channel,w)=>channel==='email'?email&&w===emailWorkspace:whatsapp&&w===waWorkspace;
   const actions={};
   for(const action of ['statement.list','statement.schedule','statement.cancel']){
@@ -29,24 +34,31 @@ export function createStatementDelivery({moduleRpc,statementWorker,config={},fet
     const channels=[...(email?['email']:[]),...(whatsapp?['whatsapp']:[])];
     const job=await statementWorker('claim',{channels});
     if(!job?.id)return;
+    const outcome=await deliver(job);
+    await statementWorker('finish',{id:job.id,...outcome});
+  }
+  async function deliver(job,authorize){
+    const invoice=job.kind==='invoice',filename=invoice?'invoice.pdf':'statement.pdf';
     let status='uncertain',receipt;
     try{
-      if(!permit(job.channel,job.workspace))throw Object.assign(Error(),{definitive:true});
+      if(!(invoice?invoiceProviders(job.workspace)[job.channel]:permit(job.channel,job.workspace)))throw Object.assign(Error(),{definitive:true});
       if(job.channel==='email'){
-        const result=await post('https://api.resend.com/emails',{headers:{Authorization:'Bearer '+emailKey,'Content-Type':'application/json','Idempotency-Key':'statement/'+job.id},body:JSON.stringify({from:emailFrom,to:[job.destination],subject:job.label,text:job.label,attachments:[{filename:'statement.pdf',content:job.pdf}]})});
+        const html=renderEmailV1(invoice?{language:job.language,subject:job.label,text:job.message}:{language:statementLanguage(job.label),subject:job.label,statement:true});
+        const result=await post('https://api.resend.com/emails',{headers:{Authorization:'Bearer '+emailKey,'Content-Type':'application/json','Idempotency-Key':(invoice?'invoice/':'statement/')+job.id},body:JSON.stringify({from:emailFrom,to:[job.destination],subject:job.label,text:job.message||job.label,html,attachments:[{filename,content:job.pdf}]})});
         receipt=result.id;
       }else{
         const base='https://graph.facebook.com/'+waVersion+'/'+waPhone,headers={Authorization:'Bearer '+waToken};
         const data=new FormData();data.set('messaging_product','whatsapp');data.set('type','application/pdf');
-        data.set('file',new Blob([Uint8Array.from(atob(job.pdf),c=>c.charCodeAt(0))],{type:'application/pdf'}),'statement.pdf');
+        data.set('file',new Blob([Uint8Array.from(atob(job.pdf),c=>c.charCodeAt(0))],{type:'application/pdf'}),filename);
         const media=await post(base+'/media',{headers,body:data});
         if(typeof media.id!=='string'||!/^\d+$/.test(media.id))throw Error();
-        const result=await post(base+'/messages',{headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify({messaging_product:'whatsapp',to:job.destination,type:'template',template:{name:waTemplate,language:{code:waLocale},components:[{type:'header',parameters:[{type:'document',document:{id:media.id,filename:'statement.pdf'}}]}]}})});
+        if(invoice&&!await authorize())return {status:'cancelled'};
+        const result=await post(base+'/messages',{headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify({messaging_product:'whatsapp',to:job.destination,type:'template',template:{name:invoice?waInvoiceTemplate:waTemplate,language:{code:waLocale},components:[{type:'header',parameters:[{type:'document',document:{id:media.id,filename}}]}]}})});
         receipt=result.messages?.[0]?.id;
       }
       if(typeof receipt==='string'&&receipt.length)status='accepted';
     }catch(error){status=error?.definitive?'failed':'uncertain';}
-    await statementWorker('finish',{id:job.id,status,receipt});
+    return {status,receipt};
   }
-  return {actions,process,configured:{email,whatsapp}};
+  return {actions,process,deliver,invoiceProviders,configured:{email,whatsapp}};
 }

@@ -26,15 +26,109 @@
     const now = options.now || Date.now;
     const uuid = options.uuid || (() => root.crypto.randomUUID());
     const max = {...limits,...options.limits};
+    const crypto = Object.hasOwn(options,'crypto') ? options.crypto : root.crypto;
+    const encoder = new TextEncoder(), decoder = new TextDecoder('utf-8',{fatal:true});
+    let keys;
+    const opaqueId = async (purpose,value) => {
+      const digest = await crypto.subtle.sign('HMAC',keys.index,encoder.encode(key(purpose,value)));
+      return 'v3.'+Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('');
+    };
+    const aad = (purpose,row,id) => encoder.encode(key('WOW private modules v3',purpose,row.owner,row.seal,id));
+
+    // Only the defined payload formats contain a Blob, at the top-level blob property.
+    // Keep binary uploads binary. An authenticated header preserves the content type.
+    async function sealValue(purpose,row,id,value) {
+      const blob = value?.blob instanceof Blob ? value.blob : null;
+      const data = blob ? {...value,blob:null} : value;
+      const header = encoder.encode(JSON.stringify({data,type:blob?blob.type:null}));
+      const length = new Uint8Array(4);
+      new DataView(length.buffer).setUint32(0,header.length);
+      const bytes = await new Blob(blob?[length,header,blob]:[length,header]).arrayBuffer();
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const ciphertext = await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:aad(purpose,row,id)},keys.encryption,bytes);
+      return {iv,ciphertext};
+    }
+    async function openValue(purpose,row,id,value) {
+      try {
+        const bytes = await crypto.subtle.decrypt({name:'AES-GCM',iv:value.iv,additionalData:aad(purpose,row,id)},keys.encryption,value.ciphertext);
+        const length = new DataView(bytes).getUint32(0);
+        if (length>bytes.byteLength-4) throw Error();
+        const {data,type} = JSON.parse(decoder.decode(new Uint8Array(bytes,4,length)));
+        if (type!==null) data.blob=new Blob([new Uint8Array(bytes,4+length)],{type});
+        return data;
+      } catch (_) {throw failure('DEVICE_STORAGE_UNAVAILABLE');}
+    }
+    // Migration commits one record and its index together. A quota failure leaves that
+    // record intact; a restarted/competing tab skips records another tab has committed.
+    async function prepare(db) {
+      if (!crypto?.subtle) throw failure('DEVICE_STORAGE_UNAVAILABLE');
+      const keyTx=(mode,fn)=>transaction(db,['cryptoKeys'],mode,s=>fn(s.cryptoKeys));
+      keys=await transaction(db,['cryptoKeys','cache','jobs'],'readonly',async s=>{
+        const existing=await request(s.cryptoKeys.get('device'));
+        if(existing)return existing;
+        // A replacement would hide cached projections and strand pending commands.
+        // Inspect their indexes before generating either key. Payloads stay untouched.
+        const ids=await request(s.cache.getAllKeys());
+        if(ids.some(id=>String(id).startsWith('v3.')))throw failure('DEVICE_STORAGE_UNAVAILABLE');
+        const jobs=await request(s.jobs.getAll());
+        if(jobs.some(row=>row.sealed))throw failure('DEVICE_STORAGE_UNAVAILABLE');
+        return null;
+      });
+      if (!keys) {
+        const [encryption,index] = await Promise.all([
+          crypto.subtle.generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt']),
+          crypto.subtle.generateKey({name:'HMAC',hash:'SHA-256',length:256},false,['sign'])
+        ]);
+        await keyTx('readwrite',async s=>{
+          if (!await request(s.get('device'))) s.add({id:'device',encryption,index,complete:false});
+        });
+        // Test the actual persistent structured clone before writing any protected data.
+        keys=await keyTx('readonly',s=>request(s.get('device')));
+      }
+      if (keys?.encryption?.extractable!==false||keys?.index?.extractable!==false) throw failure('DEVICE_STORAGE_UNAVAILABLE');
+      if (keys.complete) return;
+      const fetchKeys=name=>transaction(db,[name],'readonly',s=>request(s[name].getAllKeys()));
+      for (const legacyId of await fetchKeys('cache')) {
+        if (String(legacyId).startsWith('v3.')) continue;
+        const {row,content}=await transaction(db,['cache','content'],'readonly',async s=>({
+          row:await request(s.cache.get(legacyId)),content:await request(s.content.get(legacyId))
+        }));
+        if (!row) continue;
+        const id=await opaqueId('cache',legacyId);
+        const value=content?await sealValue('cache',row,id,content.value):null;
+        await transaction(db,['cache','content'],'readwrite',async s=>{
+          if (!await request(s.cache.get(legacyId))) return;
+          if (content) {s.cache.put({...row,id});s.content.put({id,value});}
+          dropCache(s,row);
+        });
+      }
+      for (const id of await fetchKeys('jobs')) {
+        const {row,payload}=await transaction(db,['jobs','payload'],'readonly',async s=>({
+          row:await request(s.jobs.get(id)),payload:await request(s.payload.get(id))
+        }));
+        if (!row||row.sealed) continue;
+        const next={...row,sealed:true,fingerprint:await opaqueId('fingerprint',row.fingerprint)};
+        if (row.fileName) next.fileName=await sealValue('filename',row,id,row.fileName);
+        if (row.result!=null) next.result=await sealValue('receipt',row,id,row.result);
+        const value=payload?await sealValue('command',row,id,payload.value):null;
+        await transaction(db,['jobs','payload'],'readwrite',async s=>{
+          const live=await request(s.jobs.get(id));
+          if (!live||live.sealed) return;
+          s.jobs.put(next);if (payload) s.payload.put({id,value});
+        });
+      }
+      await keyTx('readwrite',s=>s.put({...keys,complete:true}));
+    }
     let opened;
     function open() {
       if (opened) return opened;
       opened = new Promise((resolve,reject) => {
         if (!factory) throw failure('DEVICE_STORAGE_UNAVAILABLE');
         let blocked=false;
-        const req = factory.open(options.name || 'MarkRobotPrivateModules_v1',2);
+        const req = factory.open(options.name || 'MarkRobotPrivateModules_v1',3);
         req.onupgradeneeded = () => {
           const db = req.result;
+          if (!db.objectStoreNames.contains('cryptoKeys')) db.createObjectStore('cryptoKeys',{keyPath:'id'});
           if (!db.objectStoreNames.contains('grantState')) db.createObjectStore('grantState',{keyPath:'id'});
           if (db.objectStoreNames.contains('bindings')) return;
           db.createObjectStore('bindings',{keyPath:'owner'});
@@ -50,15 +144,18 @@
           const db = req.result;
           if(blocked){db.close();return;}
           db.onversionchange = () => { db.close(); opened = null; };
-          resolve(db);
+          prepare(db).then(()=>resolve(db),error=>{db.close();reject(error);});
         };
       }).catch(error => { opened = null; throw storageError(error); });
       return opened;
     }
     // Only IndexedDB requests are awaited inside a transaction. Crypto and network I/O finish outside it.
     async function tx(names,mode,run,guard=()=>{}) {
-      const db = await open(); guard();
-      const stores = [...new Set(['bindings',...names])];
+      return transaction(await open(),['bindings',...names],mode,run,guard);
+    }
+    async function transaction(db,names,mode,run,guard=()=>{}) {
+      guard();
+      const stores = [...new Set(names)];
       let transaction;
       try { transaction = db.transaction(stores,mode,mode === 'readwrite' ? {durability:'strict'} : {}); }
       catch (error) {
@@ -164,8 +261,9 @@
         return true;
       },guard);
     }
-    function read(b,id,family,guard) {
-      return scoped(b,['cache','content'],'readwrite',async (s,live) => {
+    async function read(b,logicalId,family,guard) {
+      await open();const id=await opaqueId('cache',logicalId);
+      const item=await scoped(b,['cache','content'],'readwrite',async (s,live) => {
         const row = await request(s.cache.get(id)), version = live.versions[family] || 0;
         if (row?.seal !== b.seal) return {version};
         const value = await request(s.content.get(id));
@@ -173,9 +271,21 @@
         if (now() - row.touched > 30000) s.cache.put({...row,touched:now()});
         return {version,row,value:value.value};
       },guard);
+      if (!item.row) return item;
+      const value=await openValue('cache',b,id,item.value);
+      // Decryption yields. Recheck that no other tab revoked this row meanwhile.
+      return scoped(b,['cache'],'readonly',async(s,live)=>{
+        const current=await request(s.cache.get(id));
+        return current?.stamp===item.row.stamp ? {...item,value} : {version:live.versions[family]||0};
+      },guard);
     }
     // Eviction sees only size/time metadata for the entire origin. Queued payloads are never candidates.
-    function writeCache(b,record,value,{budget,version,previous,rooms},guard) {
+    async function writeCache(b,record,value,{budget,version,previous,rooms,changedRooms},guard) {
+      await open();
+      const id=await opaqueId('cache',record.id);
+      record={...record,id};
+      const sealed=value&&record.bytes<=budget&&record.bytes<=(record.kind==='blob'?max.blobBytes:max.pageBytes)
+        ?await sealValue('cache',b,id,value):null;
       return scoped(b,['cache','content','jobs'],'readwrite',async (s,live) => {
         if ((live.versions[record.family]||0) !== version) return 'changed';
         const old = await request(s.cache.get(record.id));
@@ -195,7 +305,17 @@
           }
           if (revoked) { live.versions.chat = version+1; s.bindings.put(live); }
         }
-        if (!value || record.bytes>budget || record.bytes>(record.kind==='blob'?max.blobBytes:max.pageBytes)) {
+        if (changedRooms?.length) {
+          const affected=new Set(changedRooms);
+          rows=rows.filter(row=>{
+            if (row.id===record.id||row.owner!==b.owner||row.family!=='chat') return true;
+            if (row.action!=='chat.rooms'&&!(row.action==='chat.feed'&&affected.has(row.roomId))) return true;
+            dropCache(s,row);return false;
+          });
+          // In-flight responses based on the old version must revalidate too.
+          live.versions.chat=(live.versions.chat||0)+1;s.bindings.put(live);
+        }
+        if (!sealed) {
           if (old) dropCache(s,old);
           return 'omitted';
         }
@@ -205,7 +325,7 @@
           if (used<=budget && count<=max.cacheEntries) break;
           dropCache(s,row); used-=row.bytes; count--;
         }
-        s.content.put({id:record.id,value});
+        s.content.put({id:record.id,value:sealed});
         s.cache.put({...record,owner:b.owner,seal:b.seal,version:live.versions[record.family]||0,stamp:uuid(),touched:now()});
         return 'stored';
       },guard);
@@ -229,8 +349,15 @@
     function dirty(b,family,details,guard) {
       return scoped(b,['cache','content'],'readwrite',(s,live)=>invalidate(s,live,family,details),guard);
     }
-    function enqueue(b,draft,payload,budget,guard) {
-      return scoped(b,['jobs','payload'],'readwrite',async (s,live) => {
+    async function enqueue(b,draft,payload,budget,guard) {
+      await open();
+      const id=uuid();
+      const [protectedPayload,fingerprint,fileName]=await Promise.all([
+        sealValue('command',b,id,payload),opaqueId('fingerprint',draft.fingerprint),
+        draft.fileName?sealValue('filename',b,id,draft.fileName):null
+      ]);
+      draft={...draft,fingerprint,fileName};
+      const stored=await scoped(b,['jobs','payload'],'readwrite',async (s,live) => {
         const intent = key(b.owner,draft.commandKey), prior = await request(s.jobs.index('intent').get(intent));
         if (prior) {
           if (prior.fingerprint!==draft.fingerprint || prior.action!==draft.action) throw failure('IDEMPOTENCY_MISMATCH',409);
@@ -243,27 +370,39 @@
             pending.reduce((n,row) => n+row.bytes,draft.bytes)>budget) throw failure('DEVICE_QUEUE_FULL');
         const receipts = rows.filter(row => row.status==='posted').sort((a,c) => c.finishedAt-a.finishedAt);
         for (const [i,row] of receipts.entries()) if (i>=max.receipts-1 || now()-row.finishedAt>max.receiptAge) dropJob(s,row);
-        const row = {...draft,id:uuid(),owner:b.owner,scope:b.scope,seal:b.seal,intent,
+        const row = {...draft,id,sealed:true,owner:b.owner,scope:b.scope,seal:b.seal,intent,
           ordinal:++live.seq,createdAt:now(),attempts:0,nextAt:0,lease:null,status:'pending'};
-        s.bindings.put(live); s.jobs.add(row); s.payload.add({id:row.id,value:payload});
+        s.bindings.put(live); s.jobs.add(row); s.payload.add({id:row.id,value:protectedPayload});
         return row;
       },guard);
+      return restoreJob(stored,b,guard);
     }
-    function list(b,guard) {
-      return scoped(b,['jobs'],'readonly',s=>owned(s.jobs,b.owner),guard);
+    async function restoreJob(row,b,guard,withReceipt=true) {
+      if (!row||(!row.fileName&&(!withReceipt||row.result==null))) return row;
+      const fileName=row.fileName?await openValue('filename',row,row.id,row.fileName):null;
+      const result=withReceipt&&row.result!=null?await openValue('receipt',row,row.id,row.result):undefined;
+      await assert(b,guard);
+      return {...row,fileName,result};
     }
-    function job(b,id,guard) {
-      return scoped(b,['jobs'],'readonly',async s=>{
+    async function list(b,guard) {
+      const rows=await scoped(b,['jobs'],'readonly',s=>owned(s.jobs,b.owner),guard);
+      return Promise.all(rows.map(row=>restoreJob(row,b,guard,false)));
+    }
+    async function job(b,id,guard) {
+      const row=await scoped(b,['jobs'],'readonly',async s=>{
         const row=await request(s.jobs.get(id));
         return row?.owner===b.owner ? row : null;
       },guard);
+      return restoreJob(row,b,guard);
     }
-    function draft(b,id,guard) {
-      return scoped(b,['jobs','payload'],'readonly',async s=>{
+    async function draft(b,id,guard) {
+      const item=await scoped(b,['jobs','payload'],'readonly',async s=>{
         const row=await request(s.jobs.get(id));
         if (!row || row.owner!==b.owner || row.status==='posted') throw failure('DRAFT_UNAVAILABLE');
         return {row,payload:(await request(s.payload.get(id)))?.value};
       },guard);
+      item.payload=await openValue('command',item.row,item.row.id,item.payload);
+      await assert(b,guard);return item;
     }
     function discard(b,id,guard) {
       return scoped(b,['jobs','payload'],'readwrite',async s=>{
@@ -272,8 +411,8 @@
         dropJob(s,row);
       },guard);
     }
-    function claim(b,leaseMs,guard) {
-      return scoped(b,['jobs','payload'],'readwrite',async s=>{
+    async function claim(b,leaseMs,guard) {
+      const item=await scoped(b,['jobs','payload'],'readwrite',async s=>{
         const row=(await owned(s.jobs,b.owner)).filter(item=>item.seal===b.seal && item.status==='pending')
           .sort((a,c)=>a.ordinal-c.ordinal)[0];
         if (!row) return {};
@@ -285,9 +424,15 @@
         s.jobs.put({...row,lease});
         return {row:{...row,lease},payload:value.value};
       },guard);
+      if (item.row) {
+        item.payload=await openValue('command',item.row,item.row.id,item.payload);
+        await assert(b,guard);
+      }
+      return item;
     }
-    function settle(b,claim,outcome,guard) {
-      return scoped(b,['jobs','payload','cache','content'],'readwrite',async (s,live)=>{
+    async function settle(b,claim,outcome,guard) {
+      if (outcome.result!=null) outcome={...outcome,result:await sealValue('receipt',b,claim.id,outcome.result)};
+      const updated=await scoped(b,['jobs','payload','cache','content'],'readwrite',async (s,live)=>{
         const row=await request(s.jobs.get(claim.id));
         if (row?.status!=='pending' || row.lease?.token!==claim.lease.token) return null;
         const next={...row,...outcome,attempts:row.attempts+1,lease:null};
@@ -301,6 +446,7 @@
         s.jobs.put(next);
         return next;
       },guard);
+      return restoreJob(updated,b,guard);
     }
     const assert=(b,guard)=>scoped(b,[],'readonly',()=>true,guard);
     const version=(b,family,guard)=>scoped(b,[],'readonly',(_,live)=>live.versions[family]||0,guard);

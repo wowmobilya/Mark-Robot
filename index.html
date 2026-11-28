@@ -43,6 +43,7 @@ const wfTakeOwnerActivation=(()=>{
 <script src="./account-statement-core.js?v=25" defer></script>
 <script src="./account-statement.js?v=29" defer></script>
 <script src="./statement-delivery.js?v=1" defer></script>
+<script src="./mark-invoice.js?v=267" defer></script>
 <script id="wf-bg-pair-bootstrap-v3">
 (function(){
   try{
@@ -6477,7 +6478,7 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
 <script src="accounts-local-provider.js?v=1" defer></script>
 <script src="modules/platform/cloud/wow-cloud-config.js?v=2" defer></script><script src="company-install.js?v=1" defer></script>
 <script src="modules/platform/cloud/installation.js?v=1" defer></script><script src="modules/platform/cloud/wow-cloud-client.js?v=266" defer></script>
-<script src="modules/platform/cloud/wow-cloud-sync.js?v=1" defer></script>
+<script src="modules/platform/cloud/wow-cloud-sync.js?v=267" defer></script>
 <link rel="stylesheet" href="wow-dialog.css?v=1">
 <script src="wow-dialog.js?v=1" defer></script>
 <script src="owner-invite.js?v=266" defer></script>
@@ -6558,9 +6559,9 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
 <link rel="stylesheet" href="modules/platform/push/wow-push-settings.css?v=2">
 <!-- Modular Mark Robot sections: one shared identity, local cache and API. -->
 <script src="modules/platform/delta.js?v=1" defer></script>
-<script src="modules/platform/offline/store.js?v=1" defer></script>
+<script src="modules/platform/offline/store.js?v=267" defer></script>
 <script src="modules/platform/offline/grant.js?v=1" defer></script>
-<script src="modules/platform/offline/transport.js?v=1" defer></script>
+<script src="modules/platform/offline/transport.js?v=267" defer></script>
 <script src="modules/platform/offline/status.js?v=4" defer></script>
 <link rel="stylesheet" href="modules/platform/offline/styles.css?v=1">
 <script src="modules/platform/registry.js?v=5" defer></script>
@@ -6576,11 +6577,11 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
 <link rel="stylesheet" href="modules/gallery/styles.css?v=5">
 <script src="modules/files/workspace.js?v=2" defer></script>
 <link rel="stylesheet" href="modules/files/styles.css?v=2">
-<script src="modules/chat/realtime-channel.js?v=1" defer></script>
- <script src="modules/chat/call-manager.js?v=6" defer></script>
+<script src="modules/chat/realtime-channel.js?v=267" defer></script>
+ <script src="modules/chat/call-manager.js?v=267" defer></script>
  <script src="modules/chat/call-ui.js?v=8" defer></script>
- <script src="modules/chat/workspace.js?v=9" defer></script>
-<link rel="stylesheet" href="modules/chat/styles.css?v=7">
+ <script src="modules/chat/workspace.js?v=267" defer></script>
+<link rel="stylesheet" href="modules/chat/styles.css?v=267">
  <link rel="stylesheet" href="modules/chat/call-ui.css?v=4">
 <script src="modules/communications/core.js?v=1" defer></script>
 <script src="modules/communications/workspace.js?v=1" defer></script>
@@ -6609,7 +6610,9 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
 <script src="barcode-workspace.js?v=1" defer></script>
 <script src="touch-keyboard.js?v=5" defer></script>
 <script src="developer-profile.js?v=250" defer></script>
-<script src="app-updates.js?v=4" defer data-release="266"></script>
+<script src="app-updates.js?v=267" defer data-release="267"></script>
+<link rel="stylesheet" href="release-notes.css?v=267">
+<script src="release-notes.js?v=267" defer data-surface="main" data-release="267"></script>
 <link rel="stylesheet" href="currency-calculator.css?v=11">
 <link rel="stylesheet" href="business-ui.css?v=1">
 <link rel="stylesheet" href="settings-responsive.css?v=6">
@@ -6645,7 +6648,7 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
 <link rel="stylesheet" href="business-workspace.css?v=1">
 <link rel="stylesheet" href="home-layout.css?v=3">
 <link rel="stylesheet" href="home-customizer.css?v=5">
-<link rel="stylesheet" href="invoice-workspace.css?v=1">
+<link rel="stylesheet" href="invoice-workspace.css?v=267">
 <link rel="stylesheet" href="barcode-workspace.css?v=2">
 <link rel="stylesheet" href="touch-keyboard.css?v=3">
 <link rel="stylesheet" href="notifications-workspace.css?v=2">
@@ -17430,6 +17433,7 @@ function renderInvList(){
 
     </div>`;
   }).join('');
+  window.WFMarkInvoice?.mount(container,list,wfCompanyIndex,lang);
 }
 
 

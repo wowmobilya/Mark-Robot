@@ -100,7 +100,7 @@ test('a crashed lease holder cannot double-post across tabs and a late acknowled
   finish.release();await first;
   assert.equal(h2.calls.length,1);assert.equal(h2.calls[0].p.requestId,p.requestId);
   const final=(await rows(h.store,'jobs'))[0];assert.equal(final.id,ack.queueId);assert.equal(final.status,'posted');
-  assert.equal(final.result.id,'authoritative-replayed-id');h.engine.dispose();h2.engine.dispose();
+  assert.equal(final.result.id,undefined);assert.equal((await api2.request('chat.send',p)).id,'authoritative-replayed-id');h.engine.dispose();h2.engine.dispose();
 });
 
 test('PostgreSQL and the production file Edge handler replay a committed upload after a lost acknowledgement and reload',async()=>{
@@ -120,8 +120,8 @@ test('PostgreSQL and the production file Edge handler replay a committed upload 
     const p={requestId:uu(),name:'invoice.txt',mime:'text/plain',data:btoa('a bounded private file'),originalBytes:22};
     const ack=await api.request('files.upload',p);assert.equal(ack.queued,true);
     assert.equal(h.calls.filter(c=>c.action==='files.upload').length,1);assert.equal(writes,1);
-    const payloads=await rows(h.store,'payload');assert.equal(payloads.length,1);assert.equal(payloads[0].value.blob.size,22);
-    assert.equal(payloads[0].value.fields.data,undefined);h.engine.dispose();
+    const payloads=await rows(h.store,'payload');assert.equal(payloads.length,1);assert(payloads[0].value.ciphertext instanceof ArrayBuffer);
+    assert.equal(payloads[0].value.fields,undefined);assert.equal((await api.getDraft(ack.queueId)).blob.size,22);h.engine.dispose();
     const restored=harness({clock:h.clock,factory:h.factory,remote}),v=restored.view('files.view'),receipts=[];
     v.subscribeReceipts(r=>receipts.push(r));await v.syncNow();assert.equal(restored.calls.length,0);
     h.advance(2000);await v.syncNow();assert.equal(writes,1);
@@ -255,15 +255,248 @@ test('the additive owner-grant schema upgrade preserves an existing command and 
   });
   const seal=uu(),fields={commandId,description:'old private expense'};
   await new Promise((resolve,reject)=>{
-    const tx=old.transaction(['bindings','jobs','payload'],'readwrite');tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error);
+    const tx=old.transaction(['bindings','jobs','payload','cache','content'],'readwrite');tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error);
     tx.objectStore('bindings').put({...id,seal,seq:1,versions:{},frozen:false});
+    tx.objectStore('cache').put({id:'private legacy search',owner:id.owner,seal,stamp:uu(),family:'chat',kind:'page',bytes:100});
+    tx.objectStore('content').put({id:'private legacy search',value:{messages:[{text:'private legacy message'}]}});
     tx.objectStore('jobs').put({id:queueId,owner:id.owner,scope:id.scope,seal,origin:'finance.view',required:['finance.view','finance.edit'],action:'finance.transaction',
       commandKey:commandId,idField:'commandId',intent:JSON.stringify([id.owner,commandId]),fingerprint:'original',family:'money',bytes:100,status:'pending',createdAt:1000,ordinal:1,attempts:0,nextAt:0});
     tx.objectStore('payload').put({id:queueId,value:{fields,blob:null,blobHash:null}});
   });
   old.close();
+  // Fail in the second half of a migrated queue transaction. The saved instruction
+  // must still be usable on restart, even though earlier cache rows were migrated.
+  const original=IDBObjectStore.prototype.put;
+  IDBObjectStore.prototype.put=function(...args){
+    if(this.name==='payload')throw new DOMException('full','QuotaExceededError');
+    return original.apply(this,args);
+  };
+  try {await assert.rejects(Store.create({indexedDB:factory}).open(),{code:'DEVICE_STORAGE_FULL'});}
+  finally {IDBObjectStore.prototype.put=original;}
   const h=harness({factory,online:false}),v=h.view('finance.view');
-  assert.equal((await h.store.open()).version,2);assert((await h.store.open()).objectStoreNames.contains('grantState'));
+  assert.equal((await h.store.open()).version,3);assert((await h.store.open()).objectStoreNames.contains('grantState'));
   assert.equal((await v.listOutbox())[0].queueId,queueId);assert.deepEqual((await v.getDraft(queueId)).payload,fields);
+  assert.doesNotMatch(JSON.stringify(await rows(h.store,'payload')),/old private expense/);
+  const bound=await h.store.bind(id);
+  assert.equal((await h.store.read(bound,'private legacy search','chat')).value.messages[0].text,'private legacy message');
+  for(const name of ['content','cache']) assert.doesNotMatch(JSON.stringify(await rows(h.store,name)),/private legacy/);
   h.setOnline(true);await v.syncNow();assert.deepEqual(h.calls,[{action:'finance.transaction',p:fields}]);h.engine.dispose();
+});
+
+
+test('offline contents, filenames, receipts and search terms are sealed; ciphertext cannot be swapped between rows',async()=>{
+  const h=harness(),v=h.view('chat.view'),files=h.view('files.view'),roomId=uu(),bindingId=defaultId();
+  h.remote(()=>({messages:[{id:'1',text:'confidential-body'}],prefs:{draft:'confidential-server-draft'}}));
+  await v.request('chat.feed',{roomId,query:'confidential-search-one'});
+  await v.request('chat.feed',{roomId,query:'confidential-search-two'});
+  const c=await rows(h.store,'content'),keys=await rows(h.store,'cryptoKeys');
+  assert.equal(keys[0].encryption.extractable,false);assert.equal(keys[0].encryption.algorithm.length,256);
+  assert.equal(keys[0].index.extractable,false);
+  assert.equal(c.length,2);assert(c[0].value.ciphertext instanceof ArrayBuffer);
+  assert.notDeepEqual(c[0].value.iv,c[1].value.iv);
+  h.setOnline(false);
+  const q=await files.request('files.upload',{requestId:uu(),name:'confidential-file.txt',mime:'text/plain',data:btoa('confidential-bytes')});
+  const saved=await files.getDraft(q.queueId);assert.equal(saved.fileName,'confidential-file.txt');assert.equal(await saved.blob.text(),'confidential-bytes');
+  for(const name of ['cache','content','jobs','payload'])assert.doesNotMatch(JSON.stringify(await rows(h.store,name)),/confidential-/);
+  const db=await h.store.open();await new Promise((resolve,reject)=>{
+    const tx=db.transaction('content','readwrite');tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error);
+    tx.objectStore('content').put({...c[0],value:c[1].value});
+    tx.objectStore('content').put({...c[1],value:c[0].value});
+  });
+  const binding=await h.store.bind(bindingId);
+  await assert.rejects(h.store.read(binding,JSON.stringify([bindingId.owner,'page','chat.feed',JSON.stringify({before:null,kind:null,mentioned:false,query:'confidential-search-one',roomId,starred:false})]),'chat'),{code:'DEVICE_STORAGE_UNAVAILABLE'});
+  h.engine.dispose();
+});
+
+test('private storage fails closed when the browser cannot persist a non-extractable key',async()=>{
+  const factory=new IDBFactory();
+  await assert.rejects(Store.create({indexedDB:factory,crypto:null}).open(),{code:'DEVICE_STORAGE_UNAVAILABLE'});
+  const original=IDBObjectStore.prototype.add;
+  IDBObjectStore.prototype.add=function(...args){
+    if(this.name==='cryptoKeys')throw new DOMException('CryptoKey clone failed','DataCloneError');
+    return original.apply(this,args);
+  };
+  const h=harness({factory,online:false}),v=h.view('chat.view');
+  try {
+    await assert.rejects(v.request('chat.send',{roomId:uu(),requestId:uu(),text:'never write plaintext'}),{code:'DEVICE_STORAGE_UNAVAILABLE'});
+    assert.equal(h.calls.length,0);
+  } finally {IDBObjectStore.prototype.add=original;h.engine.dispose();}
+  const healthy=Store.create({indexedDB:factory});
+  assert.deepEqual(await rows(healthy,'payload'),[]);
+  assert.deepEqual(await rows(healthy,'jobs'),[]);
+});
+
+test('a missing device key leaves encrypted cache and queued commands intact for recovery',async()=>{
+  for(const kind of ['cache','jobs']){
+    const factory=new IDBFactory(),original=Store.create({indexedDB:factory}),binding=await original.bind(defaultId());
+    const text='private recovery fixture',logicalId='cached conversation';
+    let queueId;
+    if(kind==='cache'){
+      await original.writeCache(binding,{id:logicalId,bytes:100,kind:'page',family:'chat'},{text},{budget:1000,version:0});
+    }else{
+      const queued=await original.enqueue(binding,{commandKey:uu(),fingerprint:'recovery',action:'chat.send',bytes:100},{fields:{text}},1000);
+      queueId=queued.id;
+    }
+    const db=await original.open(),[key]=await rows(original,'cryptoKeys');
+    const changeKey=write=>new Promise((resolve,reject)=>{
+      const tx=db.transaction('cryptoKeys','readwrite');
+      tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error);write(tx.objectStore('cryptoKeys'));
+    });
+    await changeKey(store=>store.delete('device'));
+    const reopened=Store.create({indexedDB:factory});
+    await assert.rejects(reopened.open(),{code:'DEVICE_STORAGE_UNAVAILABLE'});
+    assert.deepEqual(await rows(original,'cryptoKeys'),[],'a replacement key must not strand existing content');
+    await changeKey(store=>store.put(key));
+    const restored=await reopened.bind(defaultId());
+    const value=kind==='cache'?(await reopened.read(restored,logicalId,'chat')).value.text:(await reopened.draft(restored,queueId)).payload.fields.text;
+    assert.equal(value,text);
+  }
+});
+
+test('online chat uses the server receipt when the encrypted store cannot open',async()=>{
+  const factory=new IDBFactory(),original=Store.create({indexedDB:factory}),b=await original.bind(defaultId());
+  const first=await original.enqueue(b,{commandKey:uu(),fingerprint:'prior',action:'chat.send',bytes:100},{fields:{text:'existing unsent draft'}},1000);
+  const unavailable=Store.create({indexedDB:factory,crypto:null});
+  const h=harness({store:unavailable,remote:()=>({id:'42'})}),view=h.view('chat.view'),roomId=uu();
+  for(const [action,params] of [
+    ['chat.send',{text:'hello'}],
+    ['chat.sendFile',{name:'test.bin',mime:'application/octet-stream',data:'AQI='}],
+    ['chat.forward',{sourceRoomId:uu(),messageId:'5'}]
+  ]){
+    const command={roomId,requestId:uu(),...params};
+    assert.deepEqual(await view.request(action,command),{id:'42'});
+    assert.deepEqual(h.calls.at(-1),{action,p:command});
+  }
+  await assert.rejects(view.request('chat.send',{roomId,requestId:'invalid',text:'hello'}),{code:'INVALID_COMMAND_ID'});
+  await assert.rejects(view.request('chat.sendFile',{roomId,requestId:uu(),data:'invalid'}),{code:'INVALID_MEDIA'});
+  await assert.rejects(h.view('finance.view').request('finance.transaction',{commandId:uu()}),{code:'DEVICE_STORAGE_UNAVAILABLE'});
+  h.setAllowed(p=>p!=='chat.edit');
+  await assert.rejects(view.request('chat.send',{roomId,requestId:uu(),text:'no grant'}),{code:'AUTH_REQUIRED'});
+  h.setAllowed(()=>true);
+  h.setOnline(false);
+  await assert.rejects(view.request('chat.send',{roomId,requestId:uu(),text:'offline'}),{code:'DEVICE_STORAGE_UNAVAILABLE'});
+  assert.equal(h.calls.length,3);
+  h.setOnline(true);h.remote(()=>{throw network();});
+  await assert.rejects(view.request('chat.send',{roomId,requestId:uu(),text:'uncertain'}),{code:'NETWORK'});
+  assert.equal(h.calls.length,4,'an unknown network outcome is never retried or reported as queued');
+  h.remote(()=>({queued:true,id:'42'}));
+  await assert.rejects(view.request('chat.send',{roomId,requestId:uu(),text:'invalid receipt'}),{code:'INVALID_RESPONSE'});
+  h.setId({...defaultId(),runtime:'offline-grant',offlineVerified:true});
+  await assert.rejects(h.view('chat.view').request('chat.send',{roomId,requestId:uu(),text:'local identity'}),{code:'DEVICE_STORAGE_UNAVAILABLE'});
+  assert.equal(h.calls.length,5);
+  assert.equal((await original.job(b,first.id)).status,'pending');
+  assert.equal((await original.draft(b,first.id)).payload.fields.text,'existing unsent draft');
+  assert.equal((await rows(original,'jobs')).length,1);
+  h.engine.dispose();
+});
+
+test('an unavailable receipt lookup after a normal queued send never triggers a second network submission',async()=>{
+  const store=Store.create({indexedDB:new IDBFactory()}),brokenReceipt={...store,job:async()=>{throw Store.failure('DEVICE_STORAGE_UNAVAILABLE');}};
+  const h=harness({store:brokenReceipt,remote:()=>({id:'43'})}),view=h.view('chat.view');
+  const command={roomId:uu(),requestId:uu(),text:'one submission'};
+  await assert.rejects(view.request('chat.send',command),{code:'DEVICE_STORAGE_UNAVAILABLE'});
+  assert.deepEqual(h.calls,[{action:'chat.send',p:command}]);
+  assert.equal((await rows(store,'jobs'))[0].status,'posted');
+  h.engine.dispose();
+});
+
+test('the account and session binding authenticate each private command',async()=>{
+  const store=Store.create({indexedDB:new IDBFactory()}),a=await store.bind(defaultId());
+  const b=await store.bind({...defaultId(),owner:'another user',scope:'another session'});
+  const command={commandKey:uu(),action:'chat.send',fingerprint:'test',bytes:200};
+  const item=await store.enqueue(a,command,{fields:{text:'author only'},blob:null},2000);
+  const db=await store.open();
+  await new Promise((resolve,reject)=>{
+    const tx=db.transaction('jobs','readwrite'),jobs=tx.objectStore('jobs');
+    tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error);
+    const req=jobs.get(item.id);
+    req.onsuccess=()=>jobs.put({...req.result,owner:b.owner,scope:b.scope,seal:b.seal});
+  });
+  await assert.rejects(store.draft(b,item.id),{code:'DEVICE_STORAGE_UNAVAILABLE'});
+});
+
+test('a verified edit or removal stops sibling offline chat queries from resurfacing the old message',async()=>{
+  const h=harness(),api=h.view('chat.view'),roomId=uu(),original='previous confidential text';
+  let text=original;
+  h.remote(action=>action==='chat.rooms'?{rooms:[{id:roomId,last:text==null?null:{id:'5',text}}]}:
+    {messages:text==null?[]:[{id:'5',text}],prefs:{},more:false});
+  await api.request('chat.rooms',{});
+  await api.request('chat.feed',{roomId,query:original});
+  await api.request('chat.feed',{roomId});
+  text='corrected text';
+  await api.request('chat.feed',{roomId},{refresh:true});
+  h.setOnline(false);
+  assert.equal((await api.request('chat.feed',{roomId})).messages[0].text,text);
+  await assert.rejects(api.request('chat.feed',{roomId,query:original}),{code:'OFFLINE_NOT_CACHED'});
+  await assert.rejects(api.request('chat.rooms',{}),{code:'OFFLINE_NOT_CACHED'});
+  h.setOnline(true);
+  await api.request('chat.rooms',{},{refresh:true});await api.request('chat.feed',{roomId,query:text});
+  text=null;
+  await api.request('chat.rooms',{},{refresh:true});
+  h.setOnline(false);
+  assert.equal((await api.request('chat.rooms',{})).rooms[0].last,null);
+  await assert.rejects(api.request('chat.feed',{roomId,query:'corrected text'}),{code:'OFFLINE_NOT_CACHED'});
+  await assert.rejects(api.request('chat.feed',{roomId}),{code:'OFFLINE_NOT_CACHED'});
+  h.engine.dispose();
+});
+
+test('rolling past the oldest row of a full chat page preserves the newly refreshed offline inbox',async()=>{
+  const h=harness(),view=h.view('chat.view'),roomId=uu(),start=9007199254740991n;
+  const message=i=>({id:String(start+BigInt(i)),text:'message '+i});
+  const all=Array.from({length:50},(_,i)=>message(i+1));
+  h.remote((action,p)=>{
+    if(action==='chat.rooms')return {rooms:[{id:roomId,last:all.at(-1)}]};
+    const filtered=p.query?all.filter(m=>m.text===p.query):all;
+    return {messages:filtered.slice(-50),more:filtered.length>50,prefs:{}};
+  });
+  try{
+    await view.request('chat.rooms',{});
+    await view.request('chat.feed',{roomId});
+    await view.request('chat.feed',{roomId,query:'message 35'});
+    all.push(message(51));
+    await view.request('chat.rooms',{},{refresh:true});
+    await view.request('chat.feed',{roomId},{refresh:true});
+    h.setOnline(false);
+    assert.equal((await view.request('chat.rooms',{})).rooms[0].last.text,'message 51');
+    assert.equal((await view.request('chat.feed',{roomId})).messages[0].text,'message 2');
+    assert.equal((await view.request('chat.feed',{roomId,query:'message 35'})).messages.length,1);
+
+    h.setOnline(true);
+    all.push(message(52));all.splice(all.findIndex(m=>m.text==='message 35'),1);
+    const updated=await view.request('chat.feed',{roomId},{refresh:true});
+    assert.equal(updated.more,true);assert(!updated.messages.some(m=>m.text==='message 35'));
+    h.setOnline(false);
+    await assert.rejects(view.request('chat.feed',{roomId,query:'message 35'}),{code:'OFFLINE_NOT_CACHED'});
+  }finally{h.engine.dispose();}
+});
+
+test('an unchanged expiring reply stays out of the cache without repeatedly evicting the inbox',async()=>{
+  const h=harness(),view=h.view('chat.view'),roomId=uu();
+  const m={id:'20',text:'see earlier',reply:{text:'temporary',expiresAt:'2035-01-01T00:00:00Z'}};
+  h.remote(action=>action==='chat.rooms'?{rooms:[{id:roomId,last:{id:m.id,text:m.text}}]}:{messages:[m],more:false,prefs:{}});
+  try{
+    await view.request('chat.rooms',{});await view.request('chat.feed',{roomId});
+    await view.request('chat.feed',{roomId},{refresh:true});
+    h.setOnline(false);
+    assert.equal((await view.request('chat.rooms',{})).rooms[0].id,roomId);
+    assert.equal((await view.request('chat.feed',{roomId})).messages[0].reply,null);
+  }finally{h.engine.dispose();}
+});
+
+test('the server page boundary still retires a previously cached row that becomes ephemeral',async()=>{
+  const h=harness(),view=h.view('chat.view'),roomId=uu();
+  const messages=Array.from({length:50},(_,i)=>({id:String(i+1),text:'message '+(i+1)}));
+  h.remote((action,p)=>{
+    const matches=p.query?messages.filter(m=>m.text===p.query):messages;
+    return {messages:matches.slice(-50),more:matches.length>50,prefs:{}};
+  });
+  try{
+    await view.request('chat.feed',{roomId,query:'message 2'});
+    await view.request('chat.feed',{roomId});
+    messages.push({id:'51',text:'new'});messages[1].expiresAt='2035-01-01T00:00:00Z';
+    await view.request('chat.feed',{roomId},{refresh:true});
+    h.setOnline(false);
+    assert.equal((await view.request('chat.feed',{roomId})).messages[0].id,'3');
+    await assert.rejects(view.request('chat.feed',{roomId,query:'message 2'}),{code:'OFFLINE_NOT_CACHED'});
+  }finally{h.engine.dispose();}
 });

@@ -12,7 +12,7 @@ const origin='https://owner-activation.example',project='https://owner-provider.
 const jwt=id=>'fixture.'+Buffer.from(JSON.stringify({session_id:id})).toString('base64url')+'.fixture';
 
 async function application(db){
-  for(const name of ['platform-companies','account-installations'])await db.exec(await readFile(new URL('../supabase/modules/'+name+'.sql',import.meta.url),'utf8'));
+  for(const name of ['platform-companies','founder-activation','customer-auth','account-installations','platform-account-password'])await db.exec(await readFile(new URL('../supabase/modules/'+name+'.sql',import.meta.url),'utf8'));
   const deviceProof='a'.repeat(64);
   const workspaceId=randomUUID(),otherWorkspace=randomUUID(),ownerId=randomUUID(),workerId=randomUUID();
   await db.query("insert into public.wow_workspaces(id,name) values($1,'Owner activation'),($2,'Other workspace')",[workspaceId,otherWorkspace]);
@@ -33,6 +33,7 @@ async function application(db){
     try{
       if(url.pathname==='/rest/v1/rpc/wow_device_session')return Response.json((await db.query('select public.wow_device_session($1,$2::jsonb) result',[body.p_action,JSON.stringify(body.p_data)])).rows[0].result);
       if(url.pathname==='/rest/v1/rpc/wow_service')return Response.json((await db.query('select public.wow_service($1,$2::jsonb) result',[body.p_action,JSON.stringify(body.p_data)])).rows[0].result);
+      if(url.pathname==='/rest/v1/rpc/wow_password_login_version')return Response.json((await db.query('select public.wow_password_login_version($1) result',[body.p_user])).rows[0].result);
       if(url.pathname==='/auth/v1/admin/generate_link'){
         assert.equal(options.headers.authorization,undefined);assert.equal(options.redirect,'error');
         assert.deepEqual(Object.keys(body).sort(),['email','type']);assert.equal(body.type,'magiclink');

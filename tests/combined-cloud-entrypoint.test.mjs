@@ -52,6 +52,7 @@ test('the complete repeatable release installs and the production Edge entrypoin
   const fn=path.split('/').at(-1);
   try{
    if(fn==='wow_operations_health')return Response.json((await db.query('select public.wow_operations_health() v')).rows[0].v);
+   if(fn==='wow_password_login_version')return Response.json((await db.query('select public.wow_password_login_version($1) v',[JSON.parse(options.body).p_user])).rows[0].v);
    if(fn==='wow_offline_owner_signing_key'){
     assert.deepEqual(JSON.parse(options.body),{});assert.equal(options.headers.authorization,'Bearer local-fixture-service');
     return Response.json((await db.query('select public.wow_offline_owner_signing_key() v')).rows[0].v);

@@ -1,3 +1,4 @@
+import {renderEmailV1} from './email-template.mjs';
 // Documented Resend HTTP and Svix HMAC contracts; no SDK or browser credential.
 const endpoint='https://api.resend.com/emails';
 export const mailSender='WOW FURNITURE <info@wowfurniture.com.tr>';
@@ -57,8 +58,10 @@ export function createMailProvider({apiKey,enabled=false,webhookSecret,fetch:fet
    !validMailAddress(job.payload.to[0])||
    typeof job.payload.subject!=='string'||job.payload.subject.length>200||/[\r\n]/.test(job.payload.subject)||
    typeof job.payload.text!=='string'||!job.payload.text||job.payload.text.length>10000||utf8.encode(job.payload.text).length>40000)throw failure('INVALID_MAIL_PAYLOAD',422);
+  if(job.payload.format!==undefined&&job.payload.format!=='wow-mail-v1')throw failure('INVALID_MAIL_PAYLOAD',422);
+  const html=job.payload.format==='wow-mail-v1'?renderEmailV1({language:job.payload.language,subject:job.payload.subject,text:job.payload.text}):undefined;
   const data=await request(endpoint,{method:'POST',key:job.idempotencyKey,body:{from:mailSender,to:[job.payload.to[0]],
-   subject:job.payload.subject,text:job.payload.text,tags:[{name:'wow_message',value:job.id},{name:'wow_workspace',value:job.workspace},{name:'wow_digest',value:job.digest}]}});
+   subject:job.payload.subject,text:job.payload.text,html,tags:[{name:'wow_message',value:job.id},{name:'wow_workspace',value:job.workspace},{name:'wow_digest',value:job.digest}]}});
   if(!uuid.test(data?.id))throw failure();
   return {id:data.id};
  }

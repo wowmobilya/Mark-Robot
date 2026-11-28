@@ -237,3 +237,7 @@
     html body #mainContent #page-create-invoice.wf-invoice-workspace .wf-invoice-cell-volume {grid-column:1/-1;grid-row:4;}
   }
 }
+
+.wf-mark-invoice { display:grid; gap:.38rem; margin-block-start:.65rem; min-width:0; }
+.wf-mark-invoice > button { min-height:44px; max-width:100%; white-space:normal; overflow-wrap:anywhere; }
+.wf-mark-invoice > [role=status]:not([hidden]) { display:grid; gap:.18rem; color:var(--text2); font-size:.85rem; line-height:1.4; overflow-wrap:anywhere; }

@@ -1,6 +1,6 @@
 /* Customer email proofs are handled only on the server. Every authorization
  * decision comes from private application rows plus a verified Auth identity. */
-import {failure,sha256,normalizeUsername} from '../core.mjs';
+import {failure,sha256,normalizeUsername,updatePasswordWithReceipt} from '../core.mjs';
 const uuid=value=>typeof value==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
 const need=(test,code='INVALID_CUSTOMER_REQUEST',status=422)=>{if(!test)throw failure(code,status);};
 const clean=(value,max,required=false)=>{
@@ -28,7 +28,7 @@ function verifiedSession(session){
 }
 const accepted=()=>({accepted:true});
 
-export function createCustomerAuthActions({provider,auth,origins=[],enabled=false,requireCompanyApproval=false}){
+export function createCustomerAuthActions({provider,auth,completePasswordReset,origins=[],enabled=false,requireCompanyApproval=false}){
  const allowed=new Set(origins.filter(origin=>{try{const url=new URL(origin);return url.protocol==='https:'&&url.origin===origin;}catch(_){return false;}}));
  const configured=enabled===true&&provider?.configured===true&&allowed.size>0;
  const scope=(body,request)=>{
@@ -68,12 +68,14 @@ export function createCustomerAuthActions({provider,auth,origins=[],enabled=fals
     session=await provider.verify(body.tokenHash,proof.kind==='recover'?'recovery':'email');
     const sessionId=verifiedSession(session),user=await auth.getUser(session.access_token);
     need(uuid(user?.id)&&user.is_anonymous!==true&&user.email_confirmed_at&&normalizeCustomerEmail(user.email)===proof.email,'INVALID_EMAIL_LINK',401);
-    const claim={...data,userId:user.id,sessionId,lease:crypto.randomUUID()};
+    const claim={...data,userId:user.id,sessionId,lease:crypto.randomUUID(),passwordProtocol:1};
     const prepared=await provider.rpc('claim',claim);need(prepared.allowed===true,'INVALID_EMAIL_LINK',401);
     if(proof.kind==='recover')logoutScope='global';
     // The mailbox holder chooses this password after proof; no password supplied
     // by an earlier, possibly malicious signup initiator can create an account.
-    await provider.setPassword(session.access_token,body.password);
+    if(proof.kind==='recover'&&completePasswordReset)await updatePasswordWithReceipt({actor:{userId:user.id},target:prepared.passwordRotation,
+     workspaceId:data.workspaceId,accountId:user.id,update:()=>auth.updateOwnPassword(session.access_token,body.password),complete:completePasswordReset});
+    else await provider.setPassword(session.access_token,body.password);
     const result=await provider.rpc('finish',claim);need(result.allowed===true,'INVALID_EMAIL_LINK',401);
     logoutScope='global';
     return {completed:true,username:result.username};
@@ -135,7 +137,7 @@ export function createCustomerAuthProvider({url,serviceKey,fetch:fetcher=globalT
     if(response.status===429)throw failure('RATE_LIMITED',429,{retryAfter:60});
     if(rpc&&data.code==='P0001'&&/^[A-Z][A-Z0-9_]{2,60}$/.test(data.message||''))throw failure(data.message,
      ['ACCESS_DENIED','ACCOUNT_UNAVAILABLE'].includes(data.message)?403:['AUTH_REQUIRED','SESSION_REVOKED','SESSION_EXPIRED'].includes(data.message)?401:
-      ['IDENTITY_CONFLICT','CUSTOMER_REGISTRATION_CONFLICT'].includes(data.message)?409:data.message.startsWith('INVALID_')?422:503);
+      ['IDENTITY_CONFLICT','CUSTOMER_REGISTRATION_CONFLICT','PASSWORD_RESET_PENDING'].includes(data.message)?409:data.message.startsWith('INVALID_')?422:503);
     if([400,401,403,404,422].includes(response.status))throw failure('INVALID_EMAIL_LINK',401);
     throw failure('SERVICE_UNAVAILABLE',503);
    }

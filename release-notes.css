@@ -1,0 +1,29 @@
+.wf-release-notes-link {min-height:44px;padding:.5rem .95rem;border:1px solid var(--border,#b8c9d2);background:var(--card,#fff);border-radius:999px;color:var(--text,#153b4c);font:inherit;font-weight:650;cursor:pointer}
+.wf-release-notes-link[hidden] {display:none!important}
+dialog.wf-release-notes {box-sizing:border-box;width:min(31rem,calc(100vw - 2rem));max-height:calc(100vh - 2rem);max-height:calc(100dvh - 2rem - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));margin:auto;padding:0;overflow:auto;overscroll-behavior:contain;border:1px solid var(--border,#cedce2);border-radius:1.2rem;background:var(--card,#fff);color:var(--text,#17394a);text-align:start;font:inherit;box-shadow:0 18px 68px rgb(8 31 44 / .24)}
+dialog.wf-release-notes::backdrop {background:rgb(10 28 41 / .58)}
+dialog.wf-release-notes>header {position:static;display:block;margin:0;padding:1.5rem 1.5rem 1rem;background:var(--ui-soft,var(--input,#eef5f6));border:0;border-bottom:1px solid var(--border,#cedce2);border-radius:0;box-shadow:none}
+.wf-release-version {display:block;font-size:.82rem;font-weight:650;color:var(--text2,var(--muted,#425966))}
+dialog.wf-release-notes h2 {margin:.35rem 0 0;font-size:clamp(1.55rem,4vw,2rem);line-height:1.25;color:inherit}
+dialog.wf-release-notes ul {list-style:none;padding:0 1.5rem;margin:0}
+dialog.wf-release-notes li {margin:0;padding:.85rem 0;border-bottom:1px solid var(--border,#cedce2)}
+dialog.wf-release-notes li:last-child {border:0}
+dialog.wf-release-notes h3 {margin:0 0 .18rem;font-size:1rem;line-height:1.35;color:inherit}
+dialog.wf-release-notes p {margin:0;font-size:.92rem;line-height:1.55;color:var(--text2,var(--muted,#405864))}
+dialog.wf-release-notes footer {display:flex;justify-content:flex-end;padding:.3rem 1.5rem 1.15rem;background:var(--card,#fff)}
+dialog.wf-release-notes .wf-release-done {min-height:44px;min-width:6rem;padding:.55rem 1rem;background:var(--brand-primary,var(--accent,#24647a));border:1px solid transparent;border-radius:.75rem;color:white;font:inherit;font-weight:700;cursor:pointer}
+.wf-release-notes-link:focus-visible,.wf-release-notes button:focus-visible {outline:3px solid var(--ui-accent,var(--brand-primary,#35788f));outline-offset:2px}
+@media(max-width:380px){dialog.wf-release-notes>header,dialog.wf-release-notes ul,dialog.wf-release-notes footer{padding-inline:1rem}}
+dialog.wf-release-notes .wf-release-author {display:flex;align-items:center;gap:.7rem;margin-block-start:.85rem}
+dialog.wf-release-notes .wf-release-portrait {flex:none;width:clamp(58px,12vw,78px);height:auto;display:block;border-radius:18%}
+dialog.wf-release-notes .wf-release-intro {position:relative;flex:1;margin:0;padding:.55rem .75rem;background:var(--card,#fff);border:1px solid var(--border,#cedce2);border-radius:.9rem;font-size:.9rem;line-height:1.5;color:var(--text,#17394a)}
+dialog.wf-release-notes .wf-release-intro::before {content:'';position:absolute;inset-inline-start:-.31rem;top:calc(50% - .26rem);width:.5rem;height:.5rem;background:var(--card,#fff);border-inline-start:1px solid var(--border,#cedce2);border-block-end:1px solid var(--border,#cedce2);transform:rotate(45deg)}
+dialog.wf-release-notes[dir=rtl] .wf-release-intro::before {transform:rotate(-45deg)}
+@media (prefers-reduced-motion:no-preference){html:not([data-wf-motion="reduced"]) .wf-release-portrait{animation:wf-release-greet .6s ease-out}@keyframes wf-release-greet{0%{transform:translateY(3px)}45%{transform:translateY(-2px)}100%{transform:none}}}
+dialog.wf-release-notes[open]{display:flex;flex-direction:column}
+dialog.wf-release-notes>header,dialog.wf-release-notes>footer{flex:none}
+dialog.wf-release-notes h2:focus{outline:none}
+dialog.wf-release-notes ul{min-height:0;overflow-y:auto;overscroll-behavior:contain}
+dialog.wf-release-notes ul:focus-visible{outline:2px solid var(--ui-accent,#35788f);outline-offset:-3px}
+dialog.wf-release-notes footer{border-top:1px solid var(--border,#cedce2);padding-block-start:.6rem}
+@media(max-height:440px){dialog.wf-release-notes>header{padding-block:.55rem}dialog.wf-release-notes .wf-release-author{margin-block-start:.3rem}dialog.wf-release-notes .wf-release-portrait{width:44px}dialog.wf-release-notes .wf-release-intro{font-size:.8rem;padding:.3rem .55rem}dialog.wf-release-notes footer{padding-block:.4rem}}
