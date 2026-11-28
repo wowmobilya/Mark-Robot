@@ -167,7 +167,8 @@
     for (const row of found.slice(0,visible)) {
       const control = make('button','wf-mat-item'); control.type = 'button'; control.setAttribute('aria-pressed',String(String(row.id) === selectedId));
       const label = make('span','wf-mat-item-name'); label.append(make('strong','',row.name || text('newMaterial')));
-      const details = [row.unit,row.category].filter(Boolean).join(' · '); label.append(make('span','wf-ops-muted',details || '—'));
+      const category=root.WFLabelTranslationUI?.display('materialCategory',row.category,ops.locale())??row.category;
+      const details = [row.unit,category].filter(Boolean).join(' · '); label.append(make('span','wf-ops-muted',details || '—'));
       const draft = drafts.get(String(row.id)); if (draft && dirty(draft)) label.append(copy('span','wf-mat-draft-tag','draft'));
       const value = make('span','wf-mat-item-price',cost.missing(row.unitPrice) ? text('unknown') : money(row.unitPrice,row.currency)); value.dir = 'auto';
       control.append(label,value); control.addEventListener('click',() => choose(row.id)); list.append(control);
@@ -317,6 +318,7 @@
     renderList(); sync(); refreshComputed();
   }
   surface = ops.register({id:'material-library',title:titles('title'),subtitle:titles('subtitle'),icon:'material',parent:'products',onEnter:enter,onLanguage:translate});
+  root.addEventListener('wf-translation-settings-change',()=>{if(mounted&&surface.page.classList.contains('active'))renderList();});
   root.WFMaterialLibrary = Object.freeze({
     open(materialId) {
       if (root.WFAccountAccess && !root.WFAccountAccess.allow('materials.view')) return false;

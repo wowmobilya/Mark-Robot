@@ -2661,12 +2661,12 @@ const COPY={
     "fr": "Table basse",
     "ru": "Журнальный столик"
   },
-  "Dresser": {
-    "en": "Dresser",
-    "ar": "مدخل",
-    "tr": "DRESUAR",
-    "fr": "Commode",
-    "ru": "Комод"
+  "Console table": {
+    "en": "Console table",
+    "ar": "طاولة كونسول",
+    "tr": "Dresuar",
+    "fr": "Table console",
+    "ru": "Консольный столик"
   },
   "Side Table": {
     "en": "Side Table",
@@ -6385,12 +6385,12 @@ const COPY={
     "fr": "Meilleure vente",
     "ru": "Хит продаж"
   },
-  "Mirror & drawers unit": {
-    "en": "Mirror & drawers unit",
-    "ar": "تسريحة بمرآة وأدراج",
-    "tr": "Aynalı şifonyer",
-    "fr": "Meuble avec miroir et tiroirs",
-    "ru": "Мебель с зеркалом и ящиками"
+  "Narrow table for an entryway": {
+    "en": "Narrow table for an entryway",
+    "ar": "طاولة ضيقة للمدخل",
+    "tr": "Antre için dar masa",
+    "fr": "Table étroite pour l’entrée",
+    "ru": "Узкий столик для прихожей"
   },
   "Top Demand": {
     "en": "Top Demand",

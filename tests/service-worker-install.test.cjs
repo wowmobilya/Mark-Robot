@@ -65,7 +65,7 @@ test('a release 266 installation downloads the encrypted store, chat and admin a
     './modules/platform/offline/transport.js?v=1','./platform/dashboard.js?v=266'];
   const after=['./modules/chat/call-manager.js?v=267','./modules/chat/realtime-channel.js?v=267',
     './modules/chat/workspace.js?v=267','./modules/chat/styles.css?v=267','./modules/platform/offline/store.js?v=267',
-    './modules/platform/offline/transport.js?v=267','./platform/dashboard.js?v=268',
+    './modules/platform/offline/transport.js?v=267','./platform/dashboard.js?v=269',
     './platform/account-password.js?v=267','./platform/account-password.css?v=267'];
   const f=fixture({seed:before});await f.install();
   for(const asset of after)assert(f.calls.includes(url(asset)),asset+' must download a fresh version');

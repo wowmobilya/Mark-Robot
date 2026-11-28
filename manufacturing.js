@@ -31,7 +31,7 @@
     cm:['سم','cm','cm','cm','см'],
     coffee_table:['طاولة قهوة','Orta Sehpa','Coffee table','Table basse','Журнальный столик'],
     side_table:['طاولة جانبية','Yan Sehpa','Side table','Table d’appoint','Приставной столик'],
-    dresser:['مدخل','Dresuar','Dresser','Commode','Комод'],
+    dresser:['طاولة كونسول','Dresuar','Console table','Table console','Консольный столик'],
     tv_table:['طاولة تلفاز','TV Ünitesi','TV table','Meuble TV','Тумба под телевизор'],
     other:['أخرى','Diğer','Other','Autre','Другое'],
     line:['البند','Kalem','Line','Ligne','Позиция'],

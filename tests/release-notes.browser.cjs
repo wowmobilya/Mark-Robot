@@ -20,7 +20,7 @@ async function fixture(context,surface,lang='en',authenticated=true,persistence=
     if(url.pathname.endsWith('/')){
       const markup=surface==='main'?'<main><section id="page-dashboard" class="page active"></section><div id="stab-about"><div class="wf-about-identity"></div></div></main>':
         '<section id="content">'+(authenticated?'<nav class="platform-account-bar"></nav><section id="platform-page-home"></section>':'')+'</section><footer class="platform-app-actions"></footer>';
-      return route.fulfill({contentType:'text/html',body:'<!doctype html><html lang="'+lang+'" data-wf-account-state="ready"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/ui-identity.css"><link rel="stylesheet" href="/release-notes.css"><script defer src="/release-notes.js" data-release="268" data-surface="'+surface+'"></script></head><body>'+markup+'</body></html>'});
+      return route.fulfill({contentType:'text/html',body:'<!doctype html><html lang="'+lang+'" data-wf-account-state="ready"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/ui-identity.css"><link rel="stylesheet" href="/release-notes.css"><script defer src="/release-notes.js" data-release="269" data-surface="'+surface+'"></script></head><body>'+markup+'</body></html>'});
     }
     if(!['/release-notes.js','/release-notes.css','/assets/mark-robot-logo.svg','/ui-identity.css'].includes(url.pathname))return route.abort();
     return route.fulfill({path:path.join(root,url.pathname.slice(1))});
@@ -35,7 +35,7 @@ test('safe automatic opening, separate release acknowledgements and manual reope
     const context=await browser.newContext({viewport:{width:390,height:844},reducedMotion:'reduce'});
     const main=await fixture(context,'main','ar',false);await main.clock.runFor(6000);
     assert.equal(await main.locator(dlg).count(),0);
-    await main.evaluate(()=>{localStorage.setItem('wf_release_notes_seen_v1.main.267','1');authenticated=true;safety.dirty=true;dispatchEvent(new Event('wf-account-access-change'));});
+    await main.evaluate(()=>{localStorage.setItem('wf_release_notes_seen_v1.main.268','1');authenticated=true;safety.dirty=true;dispatchEvent(new Event('wf-account-access-change'));});
     await main.clock.runFor(6200);assert.equal(await main.locator(dlg).count(),0);
     await main.evaluate(()=>{safety.dirty=false;safety.busy=true;});await main.clock.runFor(5000);
     assert.equal(await main.locator(dlg).count(),0);
@@ -48,7 +48,7 @@ test('safe automatic opening, separate release acknowledgements and manual reope
     assert.equal(await main.locator(dlg).getAttribute('dir'),'rtl');
     assert.equal(await main.locator('.wf-release-portrait').evaluate(img=>img.currentSrc),'https://notes.test/assets/mark-robot-logo.svg');
     assert.equal(await main.locator('.wf-release-portrait').evaluate(img=>getComputedStyle(img).animationName),'none');
-    await main.keyboard.press('Escape');assert.equal(await main.evaluate(key=>localStorage.getItem(key),seenKey('main','268')),'1');
+    await main.keyboard.press('Escape');assert.equal(await main.evaluate(key=>localStorage.getItem(key),seenKey('main','269')),'1');
     await main.reload();await main.clock.runFor(6000);assert.equal(await main.locator(dlg).count(),0);
     await main.evaluate(()=>{authenticated=true;dispatchEvent(new Event('wf-account-access-change'));});
     await main.locator('.wf-release-notes-link').click();assert.equal(await main.locator(dlg).count(),1);
@@ -61,7 +61,7 @@ test('safe automatic opening, separate release acknowledgements and manual reope
     await admin.clock.runFor(5000);assert.equal(await admin.locator(dlg).count(),0);
     await admin.evaluate(()=>document.querySelector('dialog').remove());
     await admin.clock.runFor(5000);assert.equal(await admin.locator(dlg).count(),1);
-    await admin.locator('.wf-release-done').click();assert.equal(await admin.evaluate(key=>localStorage.getItem(key),seenKey('admin','268')),'1');
+    await admin.locator('.wf-release-done').click();assert.equal(await admin.evaluate(key=>localStorage.getItem(key),seenKey('admin','269')),'1');
     await context.close();
   }finally{await browser.close();}
 });
@@ -73,13 +73,13 @@ test('Mark introduces the correct notes in all five languages, and dismissal wor
       await page.clock.runFor(4000);
       for(const lang of ['en','fr','ru','tr','ar']){
         await page.evaluate(lang=>{document.documentElement.lang=lang;document.documentElement.dataset.theme=lang==='ru'?'dark':'light';},lang);
-        const copy=notesFor('268',surface,lang),dialog=page.locator(dlg);
+        const copy=notesFor('269',surface,lang),dialog=page.locator(dlg);
         assert.equal(await dialog.locator('h2').innerText(),copy.title);
         assert.equal(await dialog.locator('.wf-release-intro').innerText(),copy.intro);
         assert.deepEqual(await dialog.locator('li h3').allTextContents(),copy.items.map(n=>n.title));
         const geometry=await dialog.evaluate(n=>({x:n.getBoundingClientRect().x,right:n.getBoundingClientRect().right,bottom:n.getBoundingClientRect().bottom,viewport:innerWidth,footer:n.querySelector('footer').getBoundingClientRect().bottom,overflow:n.scrollWidth>n.clientWidth+1,face:n.querySelector('img').naturalWidth,button:n.querySelector('button').getBoundingClientRect().height}));
         assert(geometry.x>=0&&geometry.right<=width&&geometry.bottom<=height&&geometry.footer<=height&&!geometry.overflow&&geometry.face>0&&geometry.button>=44,JSON.stringify(geometry));
-        if(process.env.RELEASE_SCREENSHOT_DIR&&lang==='ar')await page.screenshot({path:path.join(process.env.RELEASE_SCREENSHOT_DIR,'release-268-'+surface+'-ar.png')});
+        if(process.env.RELEASE_SCREENSHOT_DIR&&lang==='ar')await page.screenshot({path:path.join(process.env.RELEASE_SCREENSHOT_DIR,'release-269-'+surface+'-ar.png')});
       }
       await page.locator('.wf-release-done').click();await page.clock.runFor(20000);assert.equal(await page.locator(dlg).count(),0);
       await page.locator('.wf-release-notes-link').click();await page.evaluate(()=>dispatchEvent(new PageTransitionEvent('pagehide')));

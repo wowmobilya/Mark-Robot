@@ -11,6 +11,20 @@ for(const unit of units){
 const propertyKey=property=>property.key.name??property.key.value;
 const properties=node=>Object.fromEntries((node?.properties||[]).filter(property=>property.type==='Property').map(property=>[propertyKey(property),property.value]));
 const literal=node=>node?.type==='Literal'?node.value:node?.type==='TemplateLiteral'&&!node.expressions.length?node.quasis[0].value.cooked:undefined;
+// The last element in a catalog row can hold per-language spelling variants.
+// Its five canonical translations precede it. A standalone UI map of arrays
+// still has to provide every locale.
+function translationMap(node,parent){
+  const map=properties(node);
+  if(!map.ar||!map.en)return null;
+  const row=parent?.elements;
+  if(parent?.type==='ArrayExpression'&&row.length===7&&row[6]===node&&
+    row.slice(0,6).every(value=>typeof literal(value)==='string'&&literal(value).trim())&&
+    /^[a-z][a-z0-9-]*$/.test(literal(row[0]))&&/\p{Script=Arabic}/u.test(literal(row[2]))&&/\p{Script=Cyrillic}/u.test(literal(row[5]))&&
+    Object.entries(map).every(([key,value])=>languages.includes(key)&&value.type==='ArrayExpression'&&
+      value.elements.length>0&&value.elements.every(alias=>typeof literal(alias)==='string'&&literal(alias).trim())))return null;
+  return {map,missing:languages.filter(language=>!map[language])};
+}
 const tokens=text=>[...new Set([...text.matchAll(/\{([A-Za-z_][A-Za-z0-9_]*)\}/g)].map(match=>match[1]))].sort();
 const uiContext={window:{},document:{documentElement:{lang:'en'},querySelectorAll:()=>[]}};
 vm.runInNewContext(fs.readFileSync(path.join(root,'ui-i18n.js'),'utf8'),uiContext);
@@ -25,14 +39,15 @@ test('all shipped script translation maps have five languages, matching keys and
   }
   for(const {name,ast}of units)walk.ancestor(ast,{
     ObjectExpression(node,ancestors){
-      const map=properties(node);if(!map.ar||!map.en)return;
+      const candidate=translationMap(node,ancestors.at(-2));if(!candidate)return;
+      const {map,missing}=candidate;
       const scope=ancestors.filter(parent=>parent.type==='VariableDeclarator'||parent.type==='FunctionDeclaration').map(parent=>parent.id?.name).filter(Boolean);
       // These number algorithms intentionally have different implementations;
       // TR is assembled below, and plural categories are language-specific.
       if(scope.includes('_toWordsCore')||scope.includes('numberToWords')||scope.length===1&&scope[0]==='TR'||name==='ui-i18n.js'&&scope.includes('forms'))return;
       maps++;const where={file:name,line:node.loc.start.line};
       for(const language of languages){
-        if(!map[language]){failures.push({...where,language,error:'missing language'});continue;}
+        if(missing.includes(language)){failures.push({...where,language,error:'missing language'});continue;}
         if(typeof literal(map.en)==='string'&&typeof literal(map[language])==='string')checkText(literal(map.en),literal(map[language]),{...where,language});
         if(map.en.type==='ObjectExpression'&&map[language].type==='ObjectExpression'){
           const english=properties(map.en),localized=properties(map[language]);
@@ -49,6 +64,17 @@ test('all shipped script translation maps have five languages, matching keys and
   });
   assert(maps>1800);assert(strings>13000);assert(arrays>200);assert(placeholderMessages>0);assert.deepEqual(failures,[]);
   t.diagnostic(`${maps} language maps; ${arrays} five-language arrays; ${strings} translated string checks; ${placeholderMessages} placeholder checks`);
+});
+
+test('catalog spelling aliases may be sparse while genuine missing UI translations still fail the map audit',()=>{
+  const expression=code=>acorn.parseExpressionAt(code,0,{ecmaVersion:'latest'});
+  const row=expression("['hardware-hinge','Hinges','مفصلات','Menteşeler','Charnières','Петли',{en:['Hinge'],ar:['مفصلة']}]");
+  assert.equal(translationMap(row.elements[6],row),null);
+  for(const source of ["{ar:'افتح',en:'Open'}","{ar:['افتح'],en:['Open']}"]){
+    assert.deepEqual(translationMap(expression(source),null).missing,['tr','fr','ru']);
+  }
+  const malformed=expression("['hardware-hinge','Hinges','مفصلات','Menteşeler','Charnières','Петли',{en:'Hinge',ar:['مفصلة']}]");
+  assert.deepEqual(translationMap(malformed.elements[6],malformed).missing,['tr','fr','ru']);
 });
 
 test('the assembled primary UI dictionary includes all five languages and every authored data-i18n key',t=>{

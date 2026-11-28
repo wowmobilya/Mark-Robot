@@ -7,7 +7,7 @@
   const maxImageLength=720000;
   const defaults=[
     {id:'coffee_table',labels:{ar:'طاولة قهوة',en:'Coffee Table',tr:'Orta Sehpa',fr:'Table basse',ru:'Журнальный столик'}},
-    {id:'dresser',labels:{ar:'مدخل',en:'Dresser',tr:'DRESUAR',fr:'Commode',ru:'Комод'}},
+    {id:'dresser',labels:{ar:'طاولة كونسول',en:'Console table',tr:'Dresuar',fr:'Table console',ru:'Консольный столик'}},
     {id:'side_table',labels:{ar:'طاولة جانبية',en:'Side Table',tr:'Yan Sehpa',fr:'Table d’appoint',ru:'Приставной столик'}},
     {id:'tv_table',labels:{ar:'طاولة تلفاز',en:'TV Table',tr:'TV Ünitesi',fr:'Meuble TV',ru:'Тумба под телевизор'}}
   ];
@@ -31,13 +31,19 @@
   function languageMap(value,max){
     const result={};for(const lang of locales){const text=cleanText(value?.[lang],max);if(text)result[lang]=text;}return result;
   }
+  const generatedOrigins=new Set(['company-glossary','domain-glossary','general-glossary','provider','preserved']);
+  function labelMetadata(value){
+    const origins={};for(const lang of locales)if(value?.origins?.[lang]==='manual'||generatedOrigins.has(value?.origins?.[lang]))origins[lang]=value.origins[lang];
+    return locales.includes(value?.sourceLanguage)?{sourceLanguage:value.sourceLanguage,origins,
+      ...(Number.isSafeInteger(value.translationRevision)&&value.translationRevision>=0?{translationRevision:value.translationRevision}:{})}:{};
+  }
   function records(settings){
     const payload=settings?.productCategories;
     if(payload?.version!==1||!Array.isArray(payload.categories))return [];
     const seen=new Set();
     return payload.categories.slice(0,100).flatMap(raw=>{
       if(!raw||!validId(raw.id)||seen.has(raw.id))return [];seen.add(raw.id);
-      const record={id:raw.id,name:cleanText(raw.name,80),labels:languageMap(raw.labels,80),descriptions:languageMap(raw.descriptions,240),archived:raw.archived===true};
+      const record={id:raw.id,name:cleanText(raw.name,80),labels:languageMap(raw.labels,80),descriptions:languageMap(raw.descriptions,240),archived:raw.archived===true,...labelMetadata(raw)};
       if(own(raw,'image'))record.image=cleanImage(raw.image)||'';
       return [record];
     });
@@ -47,7 +53,9 @@
     const map=new Map(defaults.map(base=>[base.id,{...base,labels:{...base.labels},name:base.labels.en,descriptions:{},image:cleanImage(images[base.id])||'',archived:false,builtin:true,count:0,references:0}]));
     for(const record of records(settings)){
       const base=map.get(record.id)||{id:record.id,labels:{},descriptions:{},image:'',builtin:false,count:0,references:0};
-      map.set(record.id,{...base,...record,labels:{...base.labels,...record.labels},descriptions:{...base.descriptions,...record.descriptions}});
+      const labels={...base.labels,...record.labels};
+      for(const lang of locales)if(record.origins?.[lang]==='manual'&&!own(record.labels,lang))delete labels[lang];
+      map.set(record.id,{...base,...record,labels,descriptions:{...base.descriptions,...record.descriptions}});
     }
     const register=type=>{
       const id=type||'other';if(!validId(id))return null;
@@ -62,23 +70,25 @@
     if(!file||!['image/jpeg','image/png','image/webp'].includes(file.type))throw new Error('imageType');
     if(!file.size||file.size>5*1024*1024)throw new Error('imageSize');
   }
-  function createManager({getState,read,write,images={},idFactory=()=>globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+'_'+Math.random().toString(36).slice(2)}){
+  function createManager({getState,read,write,mergeSettings,images={},idFactory=()=>globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+'_'+Math.random().toString(36).slice(2)}){
     let pending=false;
     const list=()=>{const state=getState();return all(state.settings,state.products,state.invoices,images);};
     async function commit(change){
       if(pending)throw new Error('busy');pending=true;
       try{
-        const state=getState(),stored=await read();
-        const base={...state.settings,...(stored||{})};
-        const categories=change(base,all(base,state.products,state.invoices,images));
-        const payload={version:1,categories};
-        await write({...base,id:'main',productCategories:payload});
-        // Publish only after IndexedDB confirms the complete transaction.
-        state.settings.productCategories=payload;
-        return payload;
+        const state=getState();
+        const update=stored=>{
+          const base={...state.settings,...(stored||{})},categories=change(base,all(base,state.products,state.invoices,images));
+          return {...base,id:'main',productCategories:{version:1,categories}};
+        };
+        let result;
+        if(mergeSettings)result=await mergeSettings(update);
+        else{result=update(await read());await write(result);}
+        state.settings.productCategories=result.productCategories;
+        return result.productCategories;
       }finally{pending=false;}
     }
-    const rowFrom=category=>({id:category.id,name:category.name,labels:{...category.labels},descriptions:{...category.descriptions},image:category.image||'',archived:!!category.archived});
+    const rowFrom=category=>({id:category.id,name:category.name,labels:{...category.labels},descriptions:{...category.descriptions},image:category.image||'',archived:!!category.archived,...labelMetadata(category)});
     return {
       list,
       get busy(){return pending;},
@@ -97,11 +107,28 @@
           savedId=existing?.id||'wfcat_'+idFactory().replace(/[^a-zA-Z0-9_-]/g,'');
           if(!validId(savedId)||(!existing&&categories.some(category=>category.id===savedId)))throw new Error('invalid');
           const labels={...existing?.labels},descriptions={...existing?.descriptions};
+          const meta=labelMetadata(existing),origins={...meta.origins};
+          const sourceLanguage=locales.includes(input.sourceLanguage)?input.sourceLanguage:meta.sourceLanguage;
+          if(input.baseline&&existing&&own(input.baseline,'sourceLanguage')&&
+             input.baseline.sourceLanguage!==meta.sourceLanguage&&sourceLanguage!==meta.sourceLanguage)throw new Error('conflict');
+          if(input.baseline&&existing&&existing.labels?.[sourceLanguage]!==input.baseline.labels?.[sourceLanguage]&&
+             input.labels?.[sourceLanguage]!==existing.labels?.[sourceLanguage])throw new Error('conflict');
           for(const locale of locales){
+            const base=input.baseline,origin=input.origins?.[locale];
+            // A second editor's persisted changes take precedence over stale suggestions.
+            if(base&&existing&&((existing.labels?.[locale]||'')!==(base.labels?.[locale]||'')||
+                existing.origins?.[locale]!==base.origins?.[locale])){
+              if(origin==='manual'&&input.labels[locale]!==base.labels?.[locale]&&input.labels[locale]!==existing.labels?.[locale])throw new Error('conflict');
+              continue;
+            }
+            if(base&&generatedOrigins.has(base.origins?.[locale])&&!own(input.labels,locale)&&!origin){
+              delete labels[locale];delete origins[locale];
+            }
+            if(origin==='manual'||generatedOrigins.has(origin))origins[locale]=origin;
             if(own(input.labels,locale)){const value=cleanText(input.labels[locale],80);if(value)labels[locale]=value;else delete labels[locale];}
             if(own(input.descriptions,locale)){const value=cleanText(input.descriptions[locale],240);if(value)descriptions[locale]=value;else delete descriptions[locale];}
           }
-          const next=records(base),record={id:savedId,name:cleanText(name,80),labels,descriptions,image,archived:existing?.archived===true};
+          const next=records(base),record={id:savedId,name:cleanText(name,80),labels,descriptions,image,archived:existing?.archived===true,...labelMetadata({sourceLanguage,origins,translationRevision:input.translationRevision??meta.translationRevision})};
           const index=next.findIndex(category=>category.id===savedId);
           if(index<0){if(next.length>=100)throw new Error('limit');next.push(record);}else next[index]=record;
           return next;
@@ -127,6 +154,9 @@
   const root=document.documentElement;
   const currentLanguage=()=>locales.includes(state().lang)?state().lang:'en';
   const copy={
+    terminologyChanged:['تغيّرت مصطلحات الشركة أثناء الترجمة. اضغط حفظ مجددًا لتطبيق القاموس الأحدث على مسودّتك.','Company terminology changed during translation. Save again to apply the latest glossary to your draft.','Çeviri sırasında şirket terimleri değişti. Taslağınıza güncel sözlüğü uygulamak için tekrar kaydedin.','La terminologie de l’entreprise a changé pendant la traduction. Enregistrez à nouveau pour appliquer le dernier glossaire à votre brouillon.','Терминология компании изменилась во время перевода. Сохраните ещё раз, чтобы применить к черновику обновлённый словарь.'],
+    savedOffline:['حُفظ باستخدام المصطلحات المتاحة على هذا الجهاز.','Saved using the terminology available on this device.','Bu cihazdaki terimlerle kaydedildi.','Enregistré avec les termes disponibles sur cet appareil.','Сохранено с доступным на устройстве словарём.'],
+    conflict:['تغيّر اسم هذا القسم. افتحه مجددًا لتطبيق تعديلك.','This category changed. Reopen it to apply your edit.','Kategori değişti. Düzenlemek için yeniden açın.','La catégorie a changé. Rouvrez-la pour la modifier.','Категория изменилась. Откройте её снова для редактирования.'],
     title:['أقسام المنتجات','Product categories','Ürün kategorileri','Catégories de produits','Категории товаров'],
     hint:['أضف الأقسام وصورها. الأرشفة تخفي القسم من الإضافة وتُبقي منتجاته وفواتيره.','Add categories and their images. Archiving hides a category from new products and keeps its products and invoices.','Kategoriler ve görseller ekleyin. Arşivleme yeni ürünlerden gizler; mevcut ürün ve faturalar korunur.','Ajoutez des catégories et leurs images. L’archivage masque les nouveaux ajouts et conserve les produits et factures.','Добавляйте категории и изображения. Архив скрывает категорию при добавлении, сохраняя товары и счета.'],
     add:['إضافة قسم','Add category','Kategori ekle','Ajouter une catégorie','Добавить категорию'],
@@ -174,7 +204,8 @@
     const source=own(window.WF_CATEGORY_IMAGES,item.id)?window.WF_CATEGORY_IMAGES[item.id]:temporaryImages[item.id].url;
     initialImages[item.id]=cleanImage(source)||'';
   }
-  const manager=createManager({getState:state,read:()=>dbGet('settings','main'),write:value=>dbPut('settings',value),images:initialImages});
+  const manager=createManager({getState:state,read:()=>dbGet('settings','main'),write:value=>dbPut('settings',value),
+    mergeSettings:typeof wfWriteBatch==='function'?async update=>(await wfWriteBatch([{store:'settings',type:'merge',id:'main',value:{},merge:update}]))[0]:null,images:initialImages});
   const create=(tag,className,text)=>{const el=document.createElement(tag);if(className)el.className=className;if(text!=null)el.textContent=text;return el;};
   const text=(tag,key,className)=>{const el=create(tag,className,t(key));el.dataset.wfCategoryText=key;return el;};
   const button=(key,handler,className='')=>{const el=text('button',key,className);el.type='button';el.addEventListener('click',handler);return el;};
@@ -183,7 +214,12 @@
     const fallback=create('span','wf-category-placeholder','▦');
     // Keep the app's SVG icon inside its own shell so icon refreshes cannot
     // replace a loaded photograph, and a failed image reveals the same icon.
-    fallback.dataset.wfProductType=defaults.some(item=>item.id===category?.id)?category.id:'other';wrap.append(fallback);
+    fallback.dataset.wfProductType=defaults.some(item=>item.id===category?.id)?category.id:'other';
+    if(fallback.dataset.wfProductType==='other'&&window.WFLabelBusinessIcons&&window.WFLabelTranslationUI){
+      const sourceLanguage=category?.sourceLanguage||currentLanguage(),text=category?.labels?.[sourceLanguage]||category?.name||'';
+      fallback.dataset.wfLabelIcon=window.WFLabelTranslationCore.iconForLabel({settings:window.WFLabelTranslationUI.fallback(),sourceLanguage,text});
+    }
+    wrap.append(fallback);
     const source=cleanImage(category?.image);
     if(source){const img=create('img');img.src=source;img.alt='';img.loading='lazy';img.decoding='async';if(Object.values(temporaryImages).some(reference=>reference.url===source))img.style.objectFit='contain';img.addEventListener('error',()=>img.remove(),{once:true});wrap.append(img);}
     window.wfRefreshIcons?.();return wrap;
@@ -280,18 +316,101 @@
   function announce(key,error=false){statusKey=key;statusError=!!key&&error;renderStatus();}
   function updateBusy(){if(!fieldset)return;fieldset.disabled=busy;saveButton.disabled=busy||fileLoading;panel.setAttribute('aria-busy',String(busy||fileLoading));list.querySelectorAll('button').forEach(el=>el.disabled=busy);const add=panel.querySelector('.wf-category-new');if(add)add.disabled=busy;window.dispatchEvent(new CustomEvent('wf-settings-actions-change'));}
   function renderPreview(){if(preview)preview.replaceChildren(photo(draft,'wf-category-editor-photo'));}
+  let languageControls,translationBox,translationTicket=0,translationTimer,queuedTranslation,translationPromise,translationMessage='';
   function setDraft(category){
     uploadVersion++;fileLoading=false;urlDirty=false;
     draft=category?{id:category.id,labels:{...category.labels},descriptions:{...category.descriptions},image:category.image||'',archived:category.archived}: {id:null,labels:{},descriptions:{},image:'',archived:false};
+    draft.sourceLanguage=category?.sourceLanguage||currentLanguage();
+    draft.origins={...category?.origins};
+    for(const lang of locales)if(draft.labels[lang]&&!draft.origins[lang])draft.origins[lang]='manual';
+    draft.translationRevision=category?.translationRevision;
+    draft.baseline={labels:{...category?.labels},origins:{...category?.origins},sourceLanguage:category?.sourceLanguage};
     editingLanguage=currentLanguage();languageField.value=editingLanguage;
-    nameField.value=draft.labels[editingLanguage]||category?.name||'';
+    nameField.value=draft.labels[editingLanguage]||(draft.origins[editingLanguage]!=='manual'&&editingLanguage===draft.sourceLanguage?category?.name:'')||'';nameField.required=editingLanguage===draft.sourceLanguage;
     descriptionField.value=draft.descriptions[editingLanguage]||'';
     urlField.value=/^https:/.test(draft.image)?draft.image:'';fileField.value='';
-    draftBaseline={labels:{...draft.labels,[editingLanguage]:nameField.value},descriptions:{...draft.descriptions,[editingLanguage]:descriptionField.value},image:draft.image};
+    draftBaseline={sourceLanguage:draft.sourceLanguage,origins:{...draft.origins},labels:{...draft.labels,[editingLanguage]:nameField.value},descriptions:{...draft.descriptions,[editingLanguage]:descriptionField.value},image:draft.image};
+    if(typeof resetTranslations==='function')resetTranslations();
     announce('');
     formTitle.textContent=t(draft.id?'editTitle':'add');renderPreview();renderList();updateBusy();
   }
   function rememberFields(){draft.labels[editingLanguage]=nameField.value;draft.descriptions[editingLanguage]=descriptionField.value;}
+  const trUI=()=>window.WFLabelTranslationUI;
+  function cancelTranslations(){translationTicket++;if(translationTimer)clearTimeout(translationTimer);queuedTranslation=null;translationPromise=null;translationMessage='';}
+  function resetTranslations(){cancelTranslations();drawTranslations();}
+  function drawTranslations(){
+    const ui=trUI();if(!ui||!translationBox||!draft)return;const lang=currentLanguage(),w=k=>ui.word(k,lang);
+    languageControls?.set(editingLanguage);
+    const info=create('div','wf-lt-source'),badge=create('small','',w('sourceUsed')+' · '+ui.languageNames[draft.sourceLanguage]);info.append(badge);
+    if(editingLanguage!==draft.sourceLanguage){
+      const use=create('button','',w('sourceAction'));use.type='button';use.addEventListener('click',()=>{
+        draft.sourceLanguage=editingLanguage;nameField.required=true;draft.origins[editingLanguage]='manual';scheduleTranslations();drawTranslations();
+      });info.append(use);
+    }
+    const summary=create('summary','wf-lt-category-summary');summary.append(ui.labelIcon(ui.fallback(),draft.sourceLanguage,draft.labels[draft.sourceLanguage]||''),create('span','',w('translations')));
+    const rows=locales.map(l=>{
+      const row=create('div','wf-lt-category-row'),value=create('bdi','',draft.labels[l]||'—');value.lang=l;
+      row.append(create('span','',ui.languageNames[l]),value,create('small','',l===draft.sourceLanguage?w('sourceUsed'):ui.originLabel(draft.origins[l],lang)));return row;
+    });
+    translationBox.replaceChildren(summary,info,...rows);
+    const message=translationMessage||(navigator.onLine===false?'off':'');
+    if(message){const note=create('p','wf-lt-status',(message==='terminologyChanged'?t(message):w(message)));note.setAttribute('role','status');translationBox.append(note);}
+  }
+  function checkOpenedPolicy(){
+    const ui=trUI(),owner=draft,ticket=translationTicket;
+    if(!ui||!Object.values(owner.origins).some(origin=>generatedOrigins.has(origin)))return;
+    const key=ui.identity(),live=()=>!busy&&key&&key===ui.identity()&&owner===draft&&ticket===translationTicket&&draftActive();
+    if(!live())return;
+    ui.editPolicy().then(current=>{if(live()&&owner.translationRevision!==current.revision)scheduleTranslations(current);})
+      .catch(()=>{if(live()){translationMessage='failure';drawTranslations();}});
+  }
+  function draftActive(){
+    if(!panel?.isConnected||panel.style.display==='none'||!document.getElementById('page-settings')?.classList.contains('active'))return false;
+    const dialog=document.getElementById('wfSettingsDialog');return !dialog||dialog.open;
+  }
+  function scheduleTranslations(verifiedPolicy){
+    cancelTranslations();const ui=trUI(),core=window.WFLabelTranslationCore;if(!ui||!core||!draftActive())return;
+    const key=ui.identity(),owner=draft,source=draft.sourceLanguage,text=(draft.labels[source]||'').trim(),ticket=translationTicket,uiLanguage=currentLanguage();
+    if(!key)return;
+    for(const l of locales)if(l!==source&&generatedOrigins.has(draft.origins[l])){delete draft.labels[l];delete draft.origins[l];}
+    const targets=locales.filter(l=>l!==source&&draft.origins[l]!=='manual'&&!draft.labels[l]);
+    if(!targets.length||!core.isSafeLabel(text)){drawTranslations();return;}
+    const live=()=>owner===draft&&ticket===translationTicket&&key===ui.identity()&&uiLanguage===currentLanguage()&&draftActive()&&source===draft.sourceLanguage&&(draft.labels[source]||'').trim()===text;
+    const applyDraft=async()=>{
+      if(!live())return;
+      function apply(result){
+        if(!live())return;
+        for(const l of targets)if(draft.origins[l]!=='manual'&&result.labels[l]&&generatedOrigins.has(result.origins[l])){
+          draft.labels[l]=result.labels[l];draft.origins[l]=result.origins[l];if(l===editingLanguage)nameField.value=result.labels[l];
+        }
+        drawTranslations();
+      }
+      try{const settings=verifiedPolicy||await ui.editPolicy();if(!live())return;
+        draft.translationRevision=settings.revision;
+        apply(core.resolve({settings,sourceLanguage:source,text,targets}));
+        apply(await ui.suggest(settings,source,text,targets,live));
+      }catch(error){
+        if(!live())return;
+        if(ui.errorWord(error)==='changed'){
+          // The server explicitly rejected this policy revision. Only manual entries remain valid.
+          draft.translationRevision=undefined;
+          for(const l of targets)if(generatedOrigins.has(draft.origins[l])){
+            delete draft.labels[l];delete draft.origins[l];if(l===editingLanguage)nameField.value='';
+          }
+          translationMessage='terminologyChanged';drawTranslations();return 'stale-policy';
+        }
+        apply(core.resolve({settings:ui.fallback(),sourceLanguage:source,text,targets}));
+        translationMessage=ui.errorWord(error);drawTranslations();
+      }
+    };
+    queuedTranslation=()=>{queuedTranslation=null;translationPromise=applyDraft();return translationPromise;};
+    translationTimer=setTimeout(queuedTranslation,400);drawTranslations();
+  }
+  async function flushTranslation(){
+    if(translationTimer)clearTimeout(translationTimer);
+    return queuedTranslation?queuedTranslation():translationPromise;
+  }
+  function changeEditorLanguage(value){rememberFields();editingLanguage=value;languageField.value=value;nameField.required=value===draft.sourceLanguage;nameField.value=draft.labels[value]||'';descriptionField.value=draft.descriptions[value]||'';drawTranslations();}
   function draftSignature(value){
     return JSON.stringify(locales.map(lang=>[cleanText(value.labels[lang],80),cleanText(value.descriptions[lang],240)]));
   }
@@ -302,13 +421,13 @@
     const values={labels:{...draft.labels,[editingLanguage]:nameField.value},descriptions:{...draft.descriptions,[editingLanguage]:descriptionField.value},
       image:urlDirty?(cleanImage(urlField.value)??urlField.value.trim()):draft.image};
     return {key:'product-categories:'+(draft.id||'new'),scope:panel,save:saveButton,cancel:cancelButton,
-      dirty:(values.image||'')!==(draftBaseline.image||'')||draftSignature(values)!==draftSignature(draftBaseline),busy:busy||fileLoading};
+      dirty:draft.sourceLanguage!==draftBaseline.sourceLanguage||locales.some(l=>draft.origins[l]!==draftBaseline.origins?.[l])||(values.image||'')!==(draftBaseline.image||'')||draftSignature(values)!==draftSignature(draftBaseline),busy:busy||fileLoading};
   }
   function renderList(){
     if(!list)return;
     list.replaceChildren(...manager.list().map(category=>{
       const row=create('div','wf-category-row');row.classList.toggle('is-archived',category.archived);
-      const edit=button('edit',()=>{setDraft(category);nameField.focus();},'wf-category-edit');edit.replaceChildren(photo(category),create('span','wf-category-row-name',label(category,currentLanguage())));edit.setAttribute('aria-label',t('edit')+' '+label(category,currentLanguage()));edit.setAttribute('aria-pressed',String(category.id===draft?.id));
+      const edit=button('edit',()=>{setDraft(category);checkOpenedPolicy();nameField.focus();},'wf-category-edit');edit.replaceChildren(photo(category),create('span','wf-category-row-name',label(category,currentLanguage())));edit.setAttribute('aria-label',t('edit')+' '+label(category,currentLanguage()));edit.setAttribute('aria-pressed',String(category.id===draft?.id));
       const meta=create('span','wf-category-meta',category.count+' '+t('products')+(category.archived?' · '+t('archived'):''));
       const toggle=button(category.archived?'restore':'archive',async()=>{
         if(busy)return;busy=true;updateBusy();announce('saving');
@@ -341,21 +460,32 @@
     for(const [value,caption] of [['ar','العربية'],['en','English'],['tr','Türkçe'],['fr','Français'],['ru','Русский']]){const option=create('option','',caption);option.value=value;languageField.append(option);}
     nameField=create('input');nameField.id='wfCategoryName';nameField.type='text';nameField.required=true;nameField.maxLength=80;nameField.autocomplete='off';
     descriptionField=create('textarea');descriptionField.id='wfCategoryDescription';descriptionField.rows=2;descriptionField.maxLength=240;
-    const names=create('div','wf-category-name-grid');names.append(field('language',languageField),field('name',nameField));
+    const names=create('div','wf-category-name-grid');
+    const langWrap=trUI()?create('div','wf-category-field'):field('language',languageField);if(trUI()){
+      langWrap.append(text('span','language'),languageField);
+      languageField.hidden=true;langWrap.firstChild.id='wfCategoryLanguageTitle';
+      languageControls=trUI().languageButtons(currentLanguage(),changeEditorLanguage,t('language'));
+      languageControls.group.setAttribute('aria-labelledby','wfCategoryLanguageTitle');langWrap.append(languageControls.group);
+    }
+    names.append(langWrap,field('name',nameField));
+    translationBox=create('details','wf-category-translation');translationBox.hidden=!trUI();
     preview=create('div','wf-category-preview');const imageBlock=create('div','wf-category-image-block');
     const uploadLabel=text('label','upload','wf-category-upload');uploadLabel.htmlFor='wfCategoryImage';fileField=create('input');fileField.id='wfCategoryImage';fileField.type='file';fileField.accept='image/jpeg,image/png,image/webp';
     const imageHint=text('small','imageHint');imageHint.id='wfCategoryImageHint';fileField.setAttribute('aria-describedby',imageHint.id);
     const imageControls=create('div','wf-category-image-controls');imageControls.append(uploadLabel,fileField,imageHint,button('removeImage',()=>{uploadVersion++;fileLoading=false;draft.image='';urlField.value='';urlDirty=false;fileField.value='';renderPreview();updateBusy();},'wf-category-remove-image'));imageBlock.append(preview,imageControls);
     urlField=create('input');urlField.type='url';urlField.inputMode='url';urlField.maxLength=2048;urlField.placeholder='https://';urlField.dir='ltr';
     const actions=create('div','wf-category-form-actions');saveButton=text('button','save','wf-category-save');saveButton.type='submit';cancelButton=button('cancel',()=>setDraft(null));actions.append(saveButton,cancelButton);
-    fieldset.append(names,field('description',descriptionField),text('h4','photo'),imageBlock,field('imageURLLabel',urlField),actions);form.append(formTitle,fieldset);
+    fieldset.append(names,translationBox,field('description',descriptionField),text('h4','photo'),imageBlock,field('imageURLLabel',urlField),actions);form.append(formTitle,fieldset);
     status=create('p','wf-category-status');status.setAttribute('role','status');status.setAttribute('aria-live','polite');
     const credits=create('details','wf-category-credits');credits.append(text('summary','imageSources'));
     const creditList=create('ul');
     for(const source of Object.values(temporaryImages)){const item=create('li'),link=create('a','',source.site+' · '+source.product);link.href=source.source;link.target='_blank';link.rel='noopener noreferrer';item.append(link);creditList.append(item);}
     credits.append(creditList);panel.append(heading,list,form,status,credits);content.append(panel);
-    nameField.addEventListener('input',rememberFields);descriptionField.addEventListener('input',rememberFields);
-    languageField.addEventListener('change',()=>{rememberFields();editingLanguage=languageField.value;nameField.value=draft.labels[editingLanguage]||'';descriptionField.value=draft.descriptions[editingLanguage]||'';});
+    nameField.addEventListener('input',()=>{
+      if(!draft.id&&!draft.labels[draft.sourceLanguage]&&nameField.value.trim()){draft.sourceLanguage=editingLanguage;nameField.required=true;}
+      rememberFields();draft.origins[editingLanguage]='manual';if(editingLanguage===draft.sourceLanguage)scheduleTranslations();drawTranslations();});
+    descriptionField.addEventListener('input',rememberFields);
+    languageField.addEventListener('change',()=>changeEditorLanguage(languageField.value));
     urlField.addEventListener('input',()=>urlDirty=true);
     urlField.addEventListener('change',()=>{const value=cleanImage(urlField.value);if(value===null){announce('imageURL',true);return;}draft.image=value;urlDirty=false;renderPreview();});
     fileField.addEventListener('change',async()=>{
@@ -367,16 +497,38 @@
     form.addEventListener('submit',async event=>{
       event.preventDefault();if(busy||fileLoading||!form.reportValidity())return;rememberFields();
       if(urlDirty){const image=cleanImage(urlField.value);if(image===null){announce('imageURL',true);return;}draft.image=image;urlDirty=false;}
+      const sending=draft,scope=trUI()?.identity();
       busy=true;updateBusy();announce('saving');
-      try{const id=await manager.save(draft,editingLanguage);refresh();setDraft(manager.list().find(category=>category.id===id));announce('saved');}
+      try{
+        const first=await flushTranslation();
+        if(sending!==draft||(trUI()&&(scope!==trUI().identity()||!draftActive())))return;
+        if(trUI()&&locales.some(l=>l!==draft.sourceLanguage&&draft.origins[l]!=='manual')){
+          const current=await trUI().editPolicy();
+          if(sending!==draft||scope!==trUI().identity()||!draftActive())return;
+          if(first==='stale-policy'||draft.translationRevision!==current.revision){
+            scheduleTranslations(current);
+            const outcome=await flushTranslation();
+            if(outcome==='stale-policy'){announce('terminologyChanged',true);return;}
+            if(sending!==draft||scope!==trUI().identity()||!draftActive())return;
+          }
+        }
+        const id=await manager.save(draft,draft.sourceLanguage);if(sending!==draft||scope!==trUI()?.identity())return;refresh();setDraft(manager.list().find(category=>category.id===id));announce(trUI()&&navigator.onLine===false?'savedOffline':'saved');}
       catch(error){announce(copy[error.message]?error.message:'failed',true);}finally{busy=false;updateBusy();}
     });
     setDraft(null);
-    hook('switchTab',key=>{panel.style.display=key==='product-categories'?'block':'none';tab.classList.toggle('active',key==='product-categories');if(key==='product-categories'){renderList();translateSettings();}});
+    if(trUI()){
+      let accountKey=trUI().identity();
+      const check=()=>{const now=trUI().identity();if(accountKey!==now){accountKey=now;setDraft(null);}else if(!draftActive())cancelTranslations();};
+      for(const event of ['wf-cloud-session-change','wf-account-access-change'])window.addEventListener(event,check);
+      window.addEventListener('wf-translation-settings-change',event=>{check();if(!event.detail?.revalidated&&draftActive()&&draftSignature(draft)!==draftSignature(draftBaseline))scheduleTranslations();});
+      document.addEventListener('close',()=>{if(!draftActive())cancelTranslations();},true);
+      const page=document.getElementById('page-settings');if(page)new MutationObserver(check).observe(page,{attributes:true,attributeFilter:['class']});
+    }
+    hook('switchTab',key=>{if(key!=='product-categories')cancelTranslations();panel.style.display=key==='product-categories'?'block':'none';tab.classList.toggle('active',key==='product-categories');if(key==='product-categories'){renderList();translateSettings();}});
   }
   function translateSettings(){
     document.querySelectorAll('[data-wf-category-text]').forEach(el=>el.textContent=t(el.dataset.wfCategoryText));
-    renderStatus();
+    renderStatus();if(typeof drawTranslations==='function')drawTranslations();
     if(formTitle)formTitle.textContent=t(draft?.id?'editTitle':'add');
     if(list){list.setAttribute('aria-label',t('title'));renderList();}
   }

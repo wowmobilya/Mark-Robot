@@ -25,6 +25,7 @@ import {createFinanceActions} from './modules/finance.mjs';
 import {createQuoteProvider} from './modules/quote-provider.mjs';
 import {createOperationsActions} from './modules/operations.mjs';
 import {createAssistantActions} from './modules/assistant.mjs';
+import {createLabelActions} from './modules/label-translation.mjs';
 import {createAssistantProvider} from './modules/assistant-provider.mjs';
 import {createOfflineGrantActions} from './modules/offline-grant.mjs';
 import {createStorageMaintenance} from './modules/maintenance.mjs';
@@ -83,7 +84,7 @@ const voiceTurn={url:Deno.env.get('WOW_TURN_URL'),urls:Deno.env.get('WOW_TURN_UR
 const relay=turnConfiguration(voiceTurn);
 const relayActions=createRelayActions({...remote,managed:relay.managed,accountId:Deno.env.get('WOW_CF_ACCOUNT_ID'),
   analyticsToken:Deno.env.get('WOW_CF_ANALYTICS_TOKEN')});
-const moduleActions={...createHostingBillingActions(remote),...createLocationActions(remote),...relayActions,...createCentralBankActions(remote),...companyJoin.actions,...founderActivation.actions,...orderSms.actions,...statements.actions,...markInvoice.actions,...createPlatformActions(remote),...createSupportActions(remote),...createAnnouncementActions(remote),...createBrandActions(remote),...createGalleryActions(remote),...createChatActions({...remote,voiceTurn}),...createFilesActions(remote),
+const moduleActions={...createLabelActions({...remote,provider:assistantProvider}),...createHostingBillingActions(remote),...createLocationActions(remote),...relayActions,...createCentralBankActions(remote),...companyJoin.actions,...founderActivation.actions,...orderSms.actions,...statements.actions,...markInvoice.actions,...createPlatformActions(remote),...createSupportActions(remote),...createAnnouncementActions(remote),...createBrandActions(remote),...createGalleryActions(remote),...createChatActions({...remote,voiceTurn}),...createFilesActions(remote),
   ...customerAuth.actions,...ownerActivation.actions,...createPublicShareActions(publicShareOptions),...communications.actions,
   ...createFinanceActions({...remote,quoteProvider:createQuoteProvider({goldApiKey:Deno.env.get('GOLDAPI_KEY')})}),
   ...createOperationsActions({...remote,configuration:{aiConfigured:assistantProvider.configured===true}}),...createOperationsReportAction({...remote,readHostResources:createHostResourceReader({

@@ -1,0 +1,9 @@
+# Authorized next work: visual business workflows
+
+Owner requests a touch-friendly, white-background workflow designer with draggable stages/circles and clear connectors, available in settings, plus any necessary new product sections. Users choose where a process starts, assigned people/owner recipients, channels and subsequent stages. Example: showroom sale/order -> named employee and company owner informed -> model-specific bill of materials with quantities per order -> aggregate fabric/wood/hardware requirements -> manufacturing and completion tracking.
+
+Cover furniture accessories, sofa manufacture, kitchens, bedroom manufacture, general showrooms and general/custom business processes. Preserve each company's authority and source records. Reuse existing orders, manufacturing, materials and procurement rather than create parallel inconsistent totals. Distinguish per-order requirements, aggregate demand, availability, reservations and shortfall; never assume that all inventory is available.
+
+Messaging/notification/automated-call actions require explicit configured recipients, tenant permissions, opt-in and actual transport/provider capability. Simulation/test mode must identify itself; no real customer communications as development tests. Changes to live workflow should have a reviewable preview, revision/cycle/role validation, idempotent event handling, clear failure/retry history and an audit trail. Mark explains the current stage and next action with original identity.
+
+Owner repeatedly grants engineering discretion, requests independent multi-agent design/implementation review and asks to publish. Complete ongoing release268 publication and release269 translation work in their own branches, then implement this next release with its own scoped plan based on actual code and verified sources.

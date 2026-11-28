@@ -22,6 +22,9 @@ Object.assign(icons,{
  'furniture-console':furnitureOutline('<rect x="3" y="6" width="18" height="8" rx="2" fill="currentColor" fill-opacity=".1"/><path d="M12 6v8M5 14v6m14-6v6M7 10h1m8 0h1M5 18h14"/>'),
  'furniture-tv-console':furnitureOutline('<rect x="5" y="3" width="14" height="9" rx="1.5"/><path d="M12 12v3m-3 0h6"/><rect x="2" y="15" width="20" height="5" rx="1.5" fill="currentColor" fill-opacity=".1"/><path d="M9 15v5m6-5v5M4 20v1m16-1v1"/>')
 });
+// Register the fixed product outlines in the company icon catalog.
+const labelIcons=window.WFLabelBusinessIcons;
+if(labelIcons)for(const name of labelIcons.added)icons[name]=labelIcons.svg(name);
 glyphs['▦']='layout-grid';
 const keys=Object.keys(glyphs).sort((a,b)=>b.length-a.length);
 const selector=['#sidebar .nav-icon','.bnav-icon','#bnavCircleIcon','.stat-icon','.tip-card-icon','.empty .ei','.ai-badge [data-wf-ui]','#greetingTimeIcon','.curr-flag','.curr-refresh','#qblFinalImg div','#qblFinalDetails span:first-child','.qbl-cart-item-img','.ctsc-icon','label.fl','label.fl [data-wf-ui]','.wf-restore-icon','.card-title','.co-toolbar-title','.sct-sticky-title h1','.sct-sticky-title h2','#qblPageTitle','#wfLanguageTab','#page-settings .tab-btn','#wf-settings-tab-product-categories > span:first-child','#page-settings h2','section.page button','nav button','.modal-ov button','.wf-restore-ov button','.delete-modal-ov button','.co-card-actions button','.pr-card-new-actions button','.inv-card-actions button','.pay-item-del','#qblCartList button','#qblDdList button','#prSelectorList button','#pmGrid button','#page-quick-barcode .qbl-dd-img','#page-quick-barcode .qbl-cart-item-img','#page-select-invoice-type .client-type-icon','.client-type-step-icon','.co-stat-pill .csp-icon','.wf-share-head-icon','.wf-bg-icon','.wf13-format-icon:not(.pdf):not(.xls)','[data-i18n]'].join(',');
@@ -91,7 +94,9 @@ function refreshBusinessIcons(){
  });
  document.querySelectorAll('[data-wf-product-type]').forEach(element=>{
   const category=element.dataset.wfProductType;
-  const icon=Object.hasOwn(categoryIcons,category)?categoryIcons[category]:specialty||'package';
+  const semantic=element.dataset.wfLabelIcon;
+  const icon=Object.hasOwn(categoryIcons,category)?categoryIcons[category]:
+   labelIcons?.has(semantic)&&Object.hasOwn(icons,semantic)?semantic:specialty||'package';
   let shell=element.firstElementChild;
   if(!shell){
    shell=document.createElement('span');
