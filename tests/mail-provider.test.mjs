@@ -78,3 +78,28 @@ test('webhook HTTP handler authenticates before any SQL call and does not expose
  assert.equal((await service.webhook(signed(value,{signature:'v1,'+Buffer.alloc(32).toString('base64')}))).status,401);assert.equal(calls,1);
  assert.equal((await service.webhook(new Request('https://fixture.example/webhook'))).status,405);
 });
+
+test('new approved correspondence sends its localized branded alternative and preserves plain text, recipients and retry identity',async()=>{
+ const value=job(),requests=[];
+ Object.assign(value.payload,{format:'wow-mail-v1',language:'ar',subject:'أهلاً & مرحباً',text:'رسالة العميل\n\n<img src=x>\n"quote" & links https://untrusted.example'});
+ const providerId=randomUUID(),provider=createMailProvider({enabled:true,apiKey,fetch:async(_url,request)=>{
+   requests.push({key:request.headers['Idempotency-Key'],body:JSON.parse(request.body)});return Response.json({id:providerId});}});
+ await provider.send(value);await provider.send(value);
+ assert.deepEqual(requests[0],requests[1]);const {key,body}=requests[0];
+ assert.equal(key,value.idempotencyKey);assert.equal(body.text,value.payload.text);assert.equal(body.subject,value.payload.subject);
+ assert.deepEqual(body.to,value.payload.to);assert.equal(body.from,mailSender);
+ assert.match(body.html,/<html lang="ar" dir="rtl">/);assert.match(body.html,/&lt;img src=x&gt;/);
+ assert.doesNotMatch(body.html,/<img|href="https:\/\/untrusted|<script/i);
+});
+
+test('all five statement report titles render in their selected languages without exposing PDF data or constructing recipient links',async()=>{
+ const {renderEmailV1,statementLanguage}=await import('../supabase/functions/wow-cloud/modules/email-template.mjs');
+ for(const [language,subject] of Object.entries({ar:'كشف الحساب',en:'Account Statement',tr:'Hesap Ekstresi',fr:'Relevé de compte',ru:'Выписка по счёту'})){
+   assert.equal(statementLanguage(subject),language);
+   const html=renderEmailV1({language,subject,text:'private attachment bytes fixture',statement:true});
+   assert(html.includes('<html lang="'+language+'" dir="'+(language==='ar'?'rtl':'ltr')+'">'));
+   assert.match(html,/href="https:\/\/markrobot\.wowfurniture\.com\.tr\/"/);
+   assert.doesNotMatch(html,/private attachment bytes fixture|cid:|<img|<script/i);
+ }
+ assert.equal(statementLanguage('Custom historical label'),'en');
+});

@@ -20,6 +20,28 @@ const validId = id => typeof id === 'string' && id.length > 0 && id.length <= 18
 export function failure(code,status=400,details={}) {
   const e = new Error(code); e.code = code; e.status = status; Object.assign(e,details); return e;
 }
+// The protected receipt serializes provider writes. An uncertain provider response
+// remains pending until an operator has definitive provider-completion evidence.
+export async function updatePasswordWithReceipt({actor,target,workspaceId,accountId,update,complete}) {
+  const uuid=/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
+  if(target?.workspaceId!==workspaceId||target?.accountId!==accountId||!uuid.test(target?.operationId||'')||
+    !Number.isSafeInteger(target?.sessionVersion)||target.sessionVersion<1||typeof complete!=='function')
+    throw failure('PASSWORD_RESET_UNCONFIRMED',503);
+  let outcome='changed',rejection;
+  try {
+    const result=await update();
+    if((result?.user||result)?.id!==accountId)throw failure('PASSWORD_RESET_UNCONFIRMED',503);
+  } catch(error) {rejection=error;outcome=error?.code==='INVALID_PASSWORD'||error?.providerRejected===true?'rejected':'unconfirmed';}
+  let finalized;
+  for(let attempt=0;attempt<2;attempt++){
+    try{finalized=await complete(actor,target,outcome);break;}
+    catch(error){if(error?.status<500)break;}
+  }
+  const bound=finalized?.workspaceId===workspaceId&&finalized?.accountId===accountId&&finalized?.operationId===target.operationId;
+  if(outcome==='unconfirmed'||!bound||finalized.completed!==true)throw failure('PASSWORD_RESET_UNCONFIRMED',503,{sessionsRevoked:true});
+  if(outcome==='rejected')throw failure(rejection?.code||'INVALID_PASSWORD',rejection?.status||422,{sessionsRevoked:true});
+  return {changed:true,sessionsRevoked:true,workspaceId,accountId};
+}
 function requireValue(condition,code='INVALID_REQUEST',status=422) { if (!condition) throw failure(code,status); }
 function textValue(value,max,code,required=false,multiline=false) {
   if (value == null && !required) return '';
@@ -161,7 +183,8 @@ function safeError(error) {
   let status=Number.isInteger(error?.status)?error.status:0;
   if(!status) status=code==='ACCESS_DENIED'||code==='PERMISSION_DENIED'?403:code.startsWith('INVALID_')?422:503;
   return {status:Math.min(599,Math.max(400,status)),body:{ok:false,error:{code,message:code,
-    ...(Array.isArray(error?.conflicts)?{conflicts:error.conflicts}:{}),...(error?.retryAfter?{retryAfter:error.retryAfter}:{})}}};
+    ...(Array.isArray(error?.conflicts)?{conflicts:error.conflicts}:{}),...(error?.retryAfter?{retryAfter:error.retryAfter}:{}),
+    ...(error?.sessionsRevoked===true&&['INVALID_PASSWORD','PASSWORD_RESET_UNCONFIRMED'].includes(code)?{sessionsRevoked:true}:{})}}};
 }
 
 export function createHandler(deps) {
@@ -183,15 +206,20 @@ export function createHandler(deps) {
     requireValue(user && typeof user.id==='string' && user.is_anonymous!==true,'AUTH_REQUIRED',401);
     return {userId:user.id,sessionId:jwtSession(token)};
   }
-  async function authenticatedResult(session,open,input={},pairingDigest) {
+  async function prepareLogin(userId) {
+    if(typeof deps.loginVersion!=='function')return undefined;
+    const version=await deps.loginVersion(userId);
+    requireValue(Number.isSafeInteger(version)&&version>0,'AUTH_REQUIRED',401);return version;
+  }
+  async function authenticatedResult(session,open,input={},pairingDigest,expectedSessionVersion) {
     const clean=sessionResult(session),actor=await verifyToken(clean.access_token);
     const action=open?'session.open':'session.snapshot';
     let state;
     if(deps.deviceSession){
       const installationHash=/^[0-9a-f]{64}$/.test(input.installationProof||'')?await sha256(actor.userId+':'+input.installationProof):null;
-      try{state=await deps.deviceSession(action,{...actor,installationHash,founderOnly:input.founderOnly===true,activationWorkspace:input.activationWorkspace,...(pairingDigest?{pairingDigest}:{})});}
+      try{state=await deps.deviceSession(action,{...actor,installationHash,founderOnly:input.founderOnly===true,activationWorkspace:input.activationWorkspace,...(expectedSessionVersion===undefined?{}:{expectedSessionVersion}),...(pairingDigest?{pairingDigest}:{})});}
       catch(error){if(open&&!input.activationWorkspace)await auth.signOut(clean.access_token).catch(()=>{});throw error;}
-    }else state=await rpc(action,actor);
+    }else state=await rpc(action,{...actor,...(expectedSessionVersion===undefined?{}:{expectedSessionVersion})});
     return {ok:true,session:clean,workspaceId:state.workspaceId,identity:state.identity};
   }
   async function resolveMedia(actor,context,ids) {
@@ -269,7 +297,9 @@ export function createHandler(deps) {
     const {action}=body;requireValue(knownAction(action),'UNKNOWN_ACTION',400);
     if(publicActions.has(action)){
       const {installationProof,...publicBody}=body;
-      return {ok:true,...await publicActions.get(action)({body:publicBody,request,verifyToken,installationProof,authenticate:(session,pairingDigest)=>authenticatedResult(session,true,{installationProof,activationWorkspace:action==='auth.activateOwner'?body.workspaceId:undefined},action==='auth.devicePair'?pairingDigest:undefined)})};
+      let expectedLoginVersion;
+      const prepareAuthentication=async userId=>{expectedLoginVersion=await prepareLogin(userId);};
+      return {ok:true,...await publicActions.get(action)({body:publicBody,request,verifyToken,installationProof,prepareAuthentication,authenticate:(session,pairingDigest)=>authenticatedResult(session,true,{installationProof,activationWorkspace:action==='auth.activateOwner'?body.workspaceId:undefined},action==='auth.devicePair'?pairingDigest:undefined,expectedLoginVersion)})};
     }
     const validApprovalToken=typeof body.approvalToken==='string'&&/^[a-f0-9]{64}$/.test(body.approvalToken);
     async function pendingApproval(workspaceId,userId){
@@ -289,8 +319,9 @@ export function createHandler(deps) {
       const setup=await enroll('setup.inspect',{claimHash,username:profile.username});
       if(body.workspaceId!=null&&body.workspaceId!==setup.workspaceId)throw failure('SETUP_PROOF_INVALID',403);
       if(setup.enrolledUser){
+        const expectedLoginVersion=setup.pendingApproval?undefined:await prepareLogin(setup.enrolledUser);
         const session=await auth.signIn(setup.email,pass);
-        if(!setup.pendingApproval&&session.user?.id===setup.enrolledUser)return authenticatedResult(session,true,body);
+        if(!setup.pendingApproval&&session.user?.id===setup.enrolledUser)return authenticatedResult(session,true,body,undefined,expectedLoginVersion);
         try{requireValue(session.user?.id===setup.enrolledUser,'SETUP_PROOF_INVALID',403);}
         finally{await auth.signOut(session.access_token);}
         return pendingApproval(setup.workspaceId,setup.enrolledUser);
@@ -313,13 +344,22 @@ export function createHandler(deps) {
         claim=receipt;
       }
       if(claim?.pendingApproval===true)return pendingApproval(setup.workspaceId,created.id);
-      return authenticatedResult(await auth.signIn(email,pass),true,body);
+      const expectedLoginVersion=await prepareLogin(created.id);
+      return authenticatedResult(await auth.signIn(email,pass),true,body,undefined,expectedLoginVersion);
     }
     if(action==='auth.signIn') {
       const username=normalizeUsername(body.username);requireValue(typeof body.password==='string'&&body.password.length<=512,'AUTH_REQUIRED',401);
       const login=await rpc('auth.resolve',{workspaceId:body.workspaceId||null,username});
       const pending=!login.email&&login.userId&&body.workspaceId&&validApprovalToken&&!body.founderOnly&&deps.ownerEnrollment
         ?await deps.ownerEnrollment('approval.login',{workspaceId:body.workspaceId,userId:login.userId}):null;
+      let expectedLoginVersion;
+      try{expectedLoginVersion=login.email?await prepareLogin(login.userId):undefined;}
+      catch(error){
+        if(['PASSWORD_RESET_PENDING','AUTH_REQUIRED'].includes(error?.code)){
+          await rpc('auth.failed',{attemptId:login.attemptId});throw failure('AUTH_REQUIRED',401);
+        }
+        throw error;
+      }
       let session;
       try { session=await auth.signIn(login.email||pending?.email||'unknown@wow.invalid',body.password); }
       catch(error) { if(error?.status>=500||error?.status===429)throw error;await rpc('auth.failed',{attemptId:login.attemptId}); throw failure('AUTH_REQUIRED',401); }
@@ -330,7 +370,7 @@ export function createHandler(deps) {
         return pendingApproval(body.workspaceId,login.userId);
       }
       if(!login.email || session.user?.id && session.user.id!==login.userId) throw failure('AUTH_REQUIRED',401);
-      const result=await authenticatedResult(session,true,{installationProof:body.installationProof,founderOnly:body.founderOnly===true});
+      const result=await authenticatedResult(session,true,{installationProof:body.installationProof,founderOnly:body.founderOnly===true},undefined,expectedLoginVersion);
       await rpc('auth.succeeded',{attemptId:login.attemptId,userId:login.userId});
       return result;
     }
@@ -444,8 +484,10 @@ export function createHandler(deps) {
       let check;try{check=await auth.signIn(target.email,body.currentPassword);}catch(error){if(error?.status>=500||error?.status===429)throw error;throw failure('CURRENT_PASSWORD_INCORRECT',403);}
       try {const verified=await verifyToken(check?.access_token);requireValue(verified.userId===account.id,'CURRENT_PASSWORD_INCORRECT',403);}
       finally {if(check?.access_token)try{await auth.signOut(check.access_token);}catch(_){}}
-      await rpc('accounts.passwordBegin',{...actor,accountId:account.id,keepCurrent:true,expectedSessionVersion:account.sessionVersion});
-      await auth.updatePassword(account.id,newPassword);
+      const rotation=await rpc('accounts.passwordBegin',{...actor,accountId:account.id,keepCurrent:body.reauthenticate!==true,passwordProtocol:1,expectedSessionVersion:account.sessionVersion});
+      if(deps.completePasswordReset)await updatePasswordWithReceipt({actor,target:rotation,workspaceId:state.workspaceId,accountId:account.id,
+        update:()=>body.reauthenticate===true?auth.updatePassword(account.id,newPassword):auth.updateOwnPassword(token,newPassword),complete:deps.completePasswordReset});
+      else await auth.updatePassword(account.id,newPassword);
       // The provider can retire the caller's session during the password update.
       // A client explicitly requiring reauthentication needs only that acknowledgement.
       if(body.reauthenticate===true)return {ok:true,reauthenticate:true};
@@ -468,8 +510,10 @@ export function createHandler(deps) {
     }
     if(action==='accounts.setPassword') {
       const pass=password(body.password);
-      await rpc('accounts.passwordBegin',{...actor,accountId:body.accountId,expectedSessionVersion:account.sessionVersion});
-      await auth.updatePassword(body.accountId,pass);
+      const rotation=await rpc('accounts.passwordBegin',{...actor,accountId:body.accountId,passwordProtocol:1,expectedSessionVersion:account.sessionVersion});
+      if(deps.completePasswordReset)await updatePasswordWithReceipt({actor,target:rotation,workspaceId:state.workspaceId,accountId:body.accountId,
+        update:()=>auth.updatePassword(body.accountId,pass),complete:deps.completePasswordReset});
+      else await auth.updatePassword(body.accountId,pass);
       return {ok:true,...await snapshot(actor)};
     }
     return {ok:true,...await rpc(action,{...actor,accountId:body.accountId,status:body.status,

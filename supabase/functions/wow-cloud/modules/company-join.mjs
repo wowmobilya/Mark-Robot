@@ -45,11 +45,12 @@ export function createCompanyJoin({moduleRpc,auth,origins=[]}){
   url.hash='wf-device-pair='+btoa(JSON.stringify(proof)).replace(/=+$/,'').replace(/\+/g,'-').replace(/\//g,'_');
   return {url:url.href};
  };
- const redeem=async({body,request,installationProof,authenticate})=>{
+ const redeem=async({body,request,installationProof,authenticate,prepareAuthentication})=>{
   originFor(request);
   if(!uuid(body.userId)||!uuid(body.workspaceId)||!/^[a-f0-9]{64}$/.test(body.tokenHash)||!/^[a-f0-9]{64}$/.test(installationProof))throw failure('ACCESS_DENIED',403);
   const digest=await sha256(body.tokenHash),installation=await sha256(body.userId+':'+installationProof);
   const {email}=await pair('claim',{digest,installation,accountId:body.userId,workspaceId:body.workspaceId});
+  await prepareAuthentication?.(body.userId);
   const generated=await auth.generateLink(email),user=generated.user||generated,properties=generated.properties||generated;
   if(user.id!==body.userId||user.email!==email||properties.verification_type!=='magiclink'||!properties.hashed_token)throw failure('ACCESS_DENIED',403);
   const session=await auth.verifyOtp(properties.hashed_token);

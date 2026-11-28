@@ -11,6 +11,7 @@
   const fail=Store.failure, key=Store.key, MiB=1024*1024;
   const uuidPattern=/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
   const hashPattern=/^[a-f0-9]{64}$/;
+  const messageIdPattern=/^[1-9]\d{0,18}$/;
   const reads={
     'gallery.snapshot':30000,'gallery.orders':15000,'gallery.personal':15000,'gallery.sales':15000,
     'chat.init':60000,'chat.rooms':4500,'chat.feed':4500,'chat.members':10000,
@@ -22,6 +23,7 @@
     'payroll.employee','payroll.attendance','payroll.remove','payroll.pay','payroll.reverse',
     'metals.trade','metals.quote.manual','metals.reverse']);
   const binaries=new Set(['files.upload','chat.sendFile']);
+  const liveChatCommands=new Set(['chat.send','chat.sendFile','chat.forward']);
   const directReads=new Set(['gallery.image','gallery.command.review','chat.people','chat.info','chat.asset','files.open',
     'files.share','finance.archive','finance.attachment']);
   const noisy=new Set(['chat.typing','chat.draft','chat.read']);
@@ -139,6 +141,37 @@
     }
     if (value!==result) delete value._deltaState;
     return value;
+  }
+  // A refresh of one search, history page, or inbox can establish that text on
+  // another cached page is obsolete. Retire those copies in the same cache commit.
+  function changedChatRooms(action,params,previous,current,projected) {
+    if (!previous) return [];
+    if (action==='chat.feed'&&Array.isArray(previous.messages)&&Array.isArray(current.messages)) {
+      const visible=new Map((projected?.messages||[]).map(m=>[m.id,m]));
+      const content=m=>JSON.stringify([m.text,m.asset,m.reply,m.expiresAt]);
+      // The server returns the newest matching rows in ascending ID order.
+      // Older IDs can fall off a full page without being edited or removed.
+      // Use the server boundary even if the first row is excluded from offline storage.
+      const first=current.messages[0]?.id;
+      const floor=current.more===true&&messageIdPattern.test(first)?BigInt(first):null;
+      const changed=previous.messages.some(m=>{
+        const next=visible.get(m.id);
+        if(next)return content(m)!==content(next);
+        return floor===null||!messageIdPattern.test(m.id)||BigInt(m.id)>=floor;
+      });
+      if(changed)return [params.roomId];
+    }
+    if (action==='chat.rooms'&&Array.isArray(previous.rooms)&&Array.isArray(current.rooms)) {
+      const latest=new Map(current.rooms.map(r=>[r.id,r.last]));
+      return previous.rooms.filter(room=>{
+        const old=room.last,next=latest.get(room.id);
+        if (!old||!latest.has(room.id)) return false; // Membership removals already retire the whole room.
+        if (!next) return true;
+        if (old.id===next.id) return old.text!==next.text||old.attachment!==next.attachment||old.expiresAt!==next.expiresAt;
+        return /^[0-9]+$/.test(old.id)&&/^[0-9]+$/.test(next.id)&&BigInt(next.id)<BigInt(old.id);
+      }).map(r=>r.id);
+    }
+    return [];
   }
   function create(options) {
     const {identity,can,remote}=options, crypto=options.crypto||root.crypto, now=options.now||Date.now;
@@ -317,7 +350,7 @@
         const row={id,kind:'page',family:f,action,roomId:normalized.roomId||null,bytes,cachedAt:timestamp};
         try {
           const saved=await durable(c,b,()=>db.writeCache(b,row,value,{budget:config.cache,version:cached.version,
-            previous:cached.row?.stamp,rooms},verify),verify);
+            previous:cached.row?.stamp,rooms,changedRooms:changedChatRooms(action,normalized,cached.value,server,value)},verify),verify);
           if (saved==='changed') {
             if (retry===0) return read(c,b,action,p,required,guard,true,1);
             throw fail('PROJECTION_CHANGED');
@@ -398,7 +431,18 @@
       const idField=action.startsWith('files.')||action.startsWith('chat.')?'requestId':'commandId';
       const commandKey=p[idField];validateIntent(action,p);
       if (typeof commandKey!=='string'||!uuidPattern.test(commandKey)) throw fail('INVALID_COMMAND_ID',422);
-      const verify=alive(c,required,guard), options=await budgets();verify();
+      const verify=alive(c,required,guard);
+      if (!b) {
+        // Binding failed before an outbox or network operation was attempted.
+        // The server reconciles these chat actions by the caller's requestId.
+        if (action==='chat.sendFile') await decode64(p.data,db.limits.blobBytes);
+        if (c.blocked) throw fail('ACCESS_REVALIDATION_REQUIRED',403);
+        const receipt=await contact(c,null,action,p,required,guard);
+        if (receipt?.queued||typeof receipt?.id!=='string'||!messageIdPattern.test(receipt.id)) throw fail('INVALID_RESPONSE',502);
+        c.readFloor=Math.max(c.readFloor,now()+1);
+        return receipt;
+      }
+      const options=await budgets();verify();
       let prepared;
       try { prepared=await pack(action,p,crypto,db.limits.blobBytes); }
       catch(error) {
@@ -454,7 +498,11 @@
         let b;
         try {
           if (commands.has(action) || Object.hasOwn(reads,action)) {
-            try {b=await binding(c);}catch(error){if (!diskError(error)||commands.has(action)) throw error;storageProblem(error);}
+            try {b=await binding(c);}catch(error){
+              const liveChat=liveChatCommands.has(action)&&isOnline()&&!c.blocked&&!c.id.offlineVerified;
+              if (!diskError(error)||(commands.has(action)&&!liveChat)) throw error;
+              storageProblem(error);
+            }
           }
           verify();
           if (commands.has(action)) return await submit(c,b,action,p,required,origin,guard);

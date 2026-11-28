@@ -48,7 +48,10 @@
     "modules/company-storage-folders.sql",
     "modules/company-storage-consumers.sql",
     "modules/company-creation-plan.sql",
-    "modules/device-pairing.sql"
+    "modules/device-pairing.sql",
+    "modules/platform-account-password.sql",
+    "modules/transactional-email.sql",
+    "modules/mark-invoice.sql"
   ],
   "liveAcceptanceRequired": [
     "authorized-target-inventory-and-backup",

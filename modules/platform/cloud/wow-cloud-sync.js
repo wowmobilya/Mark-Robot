@@ -295,6 +295,25 @@
     async function knownRecords(changes){
       return scopedTransaction([META],'readonly',(tx,set)=>{const found=new Map();set(found);for(const change of changes){const req=tx.objectStore(META).get(recordMetaId(binding.scope,change.store,change.id));req.onsuccess=()=>found.set(recordKey(change.store,change.id),req.result);}});
     }
+    // Read what the operator saw and its acknowledged revision in one transaction.
+    // Pending local writes have no server revision that is safe to send externally.
+    async function confirmedRevisions(refs){
+      if(!authorized()||!Array.isArray(refs)||!refs.length||refs.length>8||
+        refs.some(ref=>!BUSINESS.includes(ref.store)||!validId(ref.id)||typeof ref.matches!=='function'))throw error('SYNC_REQUIRED');
+      return scopedTransaction([...new Set([META,...refs.map(ref=>ref.store)])],'readonly',(tx,set,fail)=>{
+        const revisions=[];set(revisions);
+        for(const [index,ref] of refs.entries()){
+          const meta=tx.objectStore(META).get(recordMetaId(binding.scope,ref.store,ref.id));
+          meta.onsuccess=()=>{
+            const item=meta.result;
+            if(!item||item.deleted||item.pending?.length||!Number.isSafeInteger(item.revision)||item.revision<1)return fail(error('SYNC_REQUIRED'));
+            revisions[index]=item.revision;
+          };
+          const record=tx.objectStore(ref.store).get(ref.id);
+          record.onsuccess=()=>{try{if(!record.result||!ref.matches(record.result))fail(error('SYNC_REQUIRED'));}catch(cause){fail(cause);}};
+        }
+      });
+    }
     async function materialize(changes,media=new Map(),force=false){
       const known=await knownRecords(changes),result=[];
       for(const change of changes){
@@ -593,7 +612,7 @@
       }catch(cause){publish({connection:'conflict',lastError:cause.code||'CONFLICT_RESOLUTION_FAILED'});throw cause;}
       finally{if(leased)await releaseLease().catch(()=>{});resolving=false;schedule(0);}
     }
-    return Object.freeze({start,stop,linkedScope,writeStores,enqueue,afterCommit,syncNow,getSnapshot:snapshot,subscribe,listConflicts,resolveConflict,exportConflict});
+    return Object.freeze({start,stop,linkedScope,confirmedRevisions,writeStores,enqueue,afterCommit,syncNow,getSnapshot:snapshot,subscribe,listConflicts,resolveConflict,exportConflict});
   }
   return Object.freeze({STORES,BUSINESS,upgrade,create});
 });

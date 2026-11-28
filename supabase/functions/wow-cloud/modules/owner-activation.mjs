@@ -42,11 +42,12 @@ export function createOwnerActivationActions({rpc,auth,origins=[],productionOrig
     }
   };
   const publicActions={
-    'auth.activateOwner':async({body,request,verifyToken,authenticate})=>{
+    'auth.activateOwner':async({body,request,verifyToken,authenticate,prepareAuthentication})=>{
       scope(request);
       need(Object.keys(body).every(key=>['action','tokenHash','workspaceId','userId'].includes(key))&&proof(body.tokenHash)&&uuid(body.workspaceId)&&uuid(body.userId));
       let session,actor;
       try{
+        await prepareAuthentication?.(body.userId);
         session=await auth.verifyOtp(body.tokenHash);
         // Auth /user verification precedes trust in the JWT's session identifier.
         actor=await verifyToken(session?.access_token);

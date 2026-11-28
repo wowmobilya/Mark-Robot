@@ -14,7 +14,10 @@ test('release verification rejects a stale page update guard before publication'
       if(name==='scripts'||name==='index.html'||name.startsWith('.git'))continue;
       const source=path.join(root,name),target=path.join(fixture,name);
       if((await stat(source)).isDirectory())await symlink(source,target,'junction');
-      else await link(source,target);
+      else {
+        try{await link(source,target);}
+        catch(error){if(error.code!=='EXDEV')throw error;await copyFile(source,target);}
+      }
     }
     await mkdir(path.join(fixture,'scripts'));
     await copyFile(path.join(root,'scripts/verify-release.mjs'),path.join(fixture,'scripts/verify-release.mjs'));

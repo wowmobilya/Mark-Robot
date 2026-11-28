@@ -41,10 +41,12 @@ function application(db,workspaceId){
   const storage={async put(path,bytes,mime){objects.set(path,{bytes,mime});},async remove(path){objects.delete(path);},
     async sign(path,ttl){assert(objects.has(path));signed.push({path,ttl});return origin+signPath+path+'?ttl='+ttl;}};
   const sql=new Map(['wow_service','wow_owner_enrollment','wow_device_session','wow_gallery_service','wow_chat_service','wow_files_service'].map(name=>[name,'select public.'+name+'($1,$2::jsonb) result']));
+  sql.set('wow_password_login_version','select public.wow_password_login_version($1) result');
   const remote=createRestDependencies({url:origin,serviceKey:'fixture',fetch:async(url,options)=>{
-    const query=sql.get(new URL(url).pathname.split('/').at(-1));assert(query);
-    const {p_action,p_data}=JSON.parse(options.body);
-    try{return Response.json((await db.query(query,[p_action,JSON.stringify(p_data)])).rows[0].result);}
+    const rpc=new URL(url).pathname.split('/').at(-1),query=sql.get(rpc);assert(query,'Unhandled fixture RPC '+rpc);
+    const body=JSON.parse(options.body);
+    const args=rpc==='wow_password_login_version'?[body.p_user]:[body.p_action,JSON.stringify(body.p_data)];
+    try{return Response.json((await db.query(query,args)).rows[0].result);}
     catch(error){if(error.code!=='P0001')throw error;return Response.json({code:error.code,message:error.message},{status:400});}
   }});
   const deps={...remote,auth,storage,policy};
@@ -79,7 +81,7 @@ async function filesPage(client,fetchBlob){
 
 test('owner-provisioned customers sign in with restricted galleries, conversations and private files',async t=>{
   const db=await createProviderTestDatabase();t.after(()=>db.close());
-  for(const module of ['gallery','files','chat','platform-companies','founder-activation','account-installations'])await db.exec(await read('supabase/modules/'+module+'.sql'));
+  for(const module of ['gallery','files','chat','platform-companies','founder-activation','customer-auth','account-installations','platform-account-password'])await db.exec(await read('supabase/modules/'+module+'.sql'));
   const wid=randomUUID(),setupToken=randomUUID(),{client,fetchBlob,signed}=application(db,wid);
   await db.query('insert into public.wow_workspaces(id,name) values($1,$2)',[wid,'Gallery']);
   await db.query("insert into public.wow_setup_claims(token_hash,workspace_id,expires_at) values($1,$2,now()+interval '1 hour')",[await sha256(setupToken),wid]);

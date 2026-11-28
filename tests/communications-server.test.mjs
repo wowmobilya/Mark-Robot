@@ -228,3 +228,17 @@ test('communication validation rejects malformed source ids, headers, unknown va
  assert.throws(()=>validateCommunicationAction('communications.delete',{commandId,ids:Array.from({length:51},()=>randomUUID())}));
  assert.throws(()=>validateCommunicationAction('communications.worker',{id}));
 });
+
+test('the email format migration preserves existing approved requests and freezes each new correspondence language with its digest',async t=>{
+ const f=await communicationsFixture();t.after(()=>f.db.close());
+ const existing=await f.draft({language:'tr'});await f.queue(existing);
+ const migration=await readFile(new URL('../supabase/modules/transactional-email.sql',import.meta.url),'utf8');
+ await f.db.exec(migration);await f.db.exec(migration);
+ const added=await f.draft({language:'fr',subject:'Visite au showroom',body:'Votre rendez-vous est confirmé.'});await f.queue(added);
+ const get=async id=>(await f.db.query("select send_payload, send_digest=encode(extensions.digest(convert_to(send_payload::text,'UTF8'),'sha256'),'hex') as valid_digest from wow_mail.messages where id=$1",[id])).rows[0];
+ assert.equal((await get(existing.id)).send_payload.format,undefined);
+ const row=await get(added.id);assert.equal(row.send_payload.format,'wow-mail-v1');assert.equal(row.send_payload.language,'fr');assert(row.valid_digest);
+ await f.service.process(existing.id);await f.service.process(added.id);
+ assert.equal(f.sends[0].payload.html,undefined);assert.match(f.sends[1].payload.html,/<html lang="fr" dir="ltr">/);
+ assert.equal(f.sends[1].payload.text,'Votre rendez-vous est confirmé.');
+});

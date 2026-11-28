@@ -4,8 +4,8 @@ import {failure} from './core.mjs';
 import {createCompanyStorage,workspaceOwnsPath} from './company-storage.mjs';
 const AUTH_CODES=new Set(['AUTH_REQUIRED','SESSION_REVOKED','SESSION_EXPIRED']);
 const FORBIDDEN_CODES=new Set(['DEVICE_ALREADY_BOUND','DEVICE_PROOF_REQUIRED','DEVICE_BLOCKED','ACCESS_DENIED','PERMISSION_DENIED','ACCOUNT_UNAVAILABLE','SETUP_PROOF_INVALID','SETUP_PROOF_REQUIRED','SUBSCRIPTION_EXPIRED','SELF_PROTECTION','LAST_OWNER','CUSTOMER_PRINCIPAL_ROLE_FIXED']);
-const CONFLICT_CODES=new Set(['COMPANY_NAME_TAKEN','DEVICE_NOT_BOUND','JOIN_APPROVAL_REQUIRED','DEVICE_LIMIT_REACHED','STORAGE_LIMIT_REACHED','USER_LIMIT_REACHED','PLAN_NAME_EXISTS','VOICE_MINUTES_EXHAUSTED','VIDEO_MINUTES_EXHAUSTED','CONFLICT','IDENTITY_CONFLICT','IDEMPOTENCY_MISMATCH','BATCH_SESSION_CHANGED','DUPLICATE_INVOICE_NUMBER','DUPLICATE_RECORD','USERNAME_TAKEN','ALREADY_CONFIGURED','MEDIA_REVISION_MISMATCH','MEDIA_NOT_UPLOADED','SUBSCRIPTION_BOUND_TO_OTHER_IDENTITY','PUSH_SUBSCRIPTION_REQUIRED']);
-const MODULE_RPCS=new Set(['wow_device_pairing','wow_company_join','wow_order_sms','wow_statement_service','wow_gallery_service','wow_chat_service','wow_voice_service','wow_files_service','wow_finance_service','wow_operations_service','wow_assistant_service','wow_communications_service','wow_public_share_service']);
+const CONFLICT_CODES=new Set(['PASSWORD_RESET_PENDING','COMPANY_NAME_TAKEN','DEVICE_NOT_BOUND','JOIN_APPROVAL_REQUIRED','DEVICE_LIMIT_REACHED','STORAGE_LIMIT_REACHED','USER_LIMIT_REACHED','PLAN_NAME_EXISTS','VOICE_MINUTES_EXHAUSTED','VIDEO_MINUTES_EXHAUSTED','CONFLICT','IDENTITY_CONFLICT','IDEMPOTENCY_MISMATCH','BATCH_SESSION_CHANGED','DUPLICATE_INVOICE_NUMBER','DUPLICATE_RECORD','USERNAME_TAKEN','ALREADY_CONFIGURED','MEDIA_REVISION_MISMATCH','MEDIA_NOT_UPLOADED','SUBSCRIPTION_BOUND_TO_OTHER_IDENTITY','PUSH_SUBSCRIPTION_REQUIRED']);
+const MODULE_RPCS=new Set(['wow_mark_invoice','wow_device_pairing','wow_company_join','wow_order_sms','wow_statement_service','wow_gallery_service','wow_chat_service','wow_voice_service','wow_files_service','wow_finance_service','wow_operations_service','wow_assistant_service','wow_communications_service','wow_public_share_service']);
 const UUID='[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
 const MODULE_OBJECT_PATH=new RegExp('^(?:chat|files)/'+UUID+'/'+UUID+'/'+UUID+'/[0-9a-f]{64}$');
 const GALLERY_OBJECT_PATH=new RegExp('^'+UUID+'/gallery/'+UUID+'/'+UUID+'\\.(?:jpeg|png|webp)$');
@@ -36,6 +36,11 @@ export function createRestDependencies({url,serviceKey,fetch:fetcher=globalThis.
         if(removeObject&&response.status===404&&[data?.code,data?.error].includes('NoSuchKey'))return [];
         if(allowDuplicate&&[400,409].includes(response.status)&&(['Duplicate','ResourceAlreadyExists'].includes(data?.error)||['Duplicate','ResourceAlreadyExists'].includes(data?.code)||/already exists/i.test(data?.message||'')))return {duplicate:true};
         if(kind==='rpc')throw rpcError(data);
+        if(['auth-password','auth-admin-password'].includes(kind)&&[400,401,403,404,422,429].includes(response.status)){
+          const invalid=[400,422].includes(response.status),unauthorized=kind==='auth-password'&&[401,403].includes(response.status);
+          throw failure(invalid?'INVALID_PASSWORD':unauthorized?'AUTH_REQUIRED':response.status===429?'RATE_LIMITED':'SERVICE_UNAVAILABLE',
+            invalid?422:unauthorized?401:response.status===429?429:503,{providerRejected:true});
+        }
         if(kind==='auth'&&[400,401,403].includes(response.status))throw failure('AUTH_REQUIRED',401);
         if(response.status===429)throw failure('RATE_LIMITED',429,{retryAfter:60});
         if(kind==='auth-admin'&&response.status===422)throw failure('INVALID_PASSWORD',422);
@@ -53,14 +58,14 @@ export function createRestDependencies({url,serviceKey,fetch:fetcher=globalThis.
     refresh:refreshToken=>call('/auth/v1/token?grant_type=refresh_token',{body:{refresh_token:refreshToken},kind:'auth'}),
     ownerRecoveryMail:(email,redirect)=>call('/auth/v1/recover?redirect_to='+encodeURIComponent(redirect),{body:{email},kind:'auth'}),
     verifyOwnerRecovery:token=>call('/auth/v1/verify',{body:{token_hash:token,type:'recovery'},kind:'auth'}),
-    updateOwnPassword:(token,password)=>call('/auth/v1/user',{method:'PUT',body:{password},token,kind:'auth'}),
+    updateOwnPassword:(token,password)=>call('/auth/v1/user',{method:'PUT',body:{password},token,kind:'auth-password'}),
     closeAll:token=>call('/auth/v1/logout?scope=global',{token,kind:'auth'}),
     generateLink:email=>call('/auth/v1/admin/generate_link',{body:{type:'magiclink',email},redirect:'error'}),
     verifyOtp:tokenHash=>call('/auth/v1/verify',{body:{token_hash:tokenHash,type:'email'},kind:'auth',redirect:'error'}),
     signOut:token=>call('/auth/v1/logout?scope=local',{token,kind:'auth'}),
     async createUser(input){const data=await call('/auth/v1/admin/users',{body:input,kind:'auth-admin'});return data.user||data;},
     deleteUser:id=>call('/auth/v1/admin/users/'+encodeURIComponent(id),{method:'DELETE',kind:'auth-admin'}),
-    updatePassword:(id,password)=>call('/auth/v1/admin/users/'+encodeURIComponent(id),{method:'PUT',body:{password},kind:'auth-admin'})
+    updatePassword:(id,password)=>call('/auth/v1/admin/users/'+encodeURIComponent(id),{method:'PUT',body:{password},kind:'auth-admin-password'})
   };
   const objectPath=path=>'mark-robot-private/'+path.split('/').map(encodeURIComponent).join('/');
   const folders=createCompanyStorage({base,serviceHeaders,call,fetcher,objectPath,timeoutMs});
@@ -83,12 +88,17 @@ export function createRestDependencies({url,serviceKey,fetch:fetcher=globalThis.
       p_user:actor.userId,p_session:actor.sessionId,p_enabled:enabled,p_accept_pricing:acceptPricing}}),
     // Fixed service-only credential lookup; never part of module/app dispatch.
     founderActivation:(actor,action,data)=>call('/rest/v1/rpc/wow_founder_activation',{body:{p_user:actor.userId,p_session:actor.sessionId,p_action:action,p_data:data},kind:'rpc'}),
-    consumeOwnerRecovery:(id,owner,email)=>call('/rest/v1/rpc/wow_owner_recovery_consume',{body:{p_request:id,p_owner:owner,p_email:email},kind:'rpc'}),
+    consumeOwnerRecovery:(id,owner,email)=>call('/rest/v1/rpc/wow_password_recovery_consume',{body:{p_request:id,p_owner:owner,p_email:email},kind:'rpc'}),
     offlineSigningKey:()=>call('/rest/v1/rpc/wow_offline_owner_signing_key',{body:{},kind:'rpc'}),
     supportRpc:(actor,action,data)=>call('/rest/v1/rpc/wow_support_service',{body:{p_user:actor.userId,p_session:actor.sessionId,p_action:action,p_data:data},kind:'rpc'}),
     announcementRpc:(actor,action,data)=>call('/rest/v1/rpc/wow_announcement_service',{body:{p_user:actor.userId,p_session:actor.sessionId,p_action:action,p_data:data},kind:'rpc'}),
     operationsReport:actor=>call('/rest/v1/rpc/wow_platform_operations_report',{body:{p_user:actor.userId,p_session:actor.sessionId},kind:'rpc'}),
     requirePlatformFounder:actor=>call('/rest/v1/rpc/wow_platform_require',{body:{p_user:actor.userId,p_session:actor.sessionId},kind:'rpc'}),
+    loginVersion:userId=>call('/rest/v1/rpc/wow_password_login_version',{body:{p_user:userId},kind:'rpc'}),
+    completePasswordReset:(actor,target,outcome)=>call('/rest/v1/rpc/wow_password_rotation_complete',{body:{
+      p_actor:actor.userId,p_workspace:target.workspaceId,p_account:target.accountId,p_operation:target.operationId,p_outcome:outcome},kind:'rpc'}),
+    accountPasswordReset:(actor,workspaceId,accountId)=>call('/rest/v1/rpc/wow_platform_account_password',{
+      body:{p_user:actor.userId,p_session:actor.sessionId,p_workspace:workspaceId,p_account:accountId,p_confirmed:true},kind:'rpc'}),
     inspectCompany:(actor,workspaceId,section,offset)=>call('/rest/v1/rpc/wow_platform_inspect',{
       body:{p_user:actor.userId,p_session:actor.sessionId,p_workspace:workspaceId,p_section:section,p_offset:offset},kind:'rpc'}),
     ownerApprovalAlerts:(actor,offset)=>call('/rest/v1/rpc/wow_platform_owner_alerts',{

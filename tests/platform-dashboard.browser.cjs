@@ -87,7 +87,7 @@ test('founder can provision, scan the owner setup URL, and save a plan in mobile
       let f=u.pathname==='/platform/'?'platform/index.html':u.pathname.slice(1);
       if(f==='vendor/zxing-browser.min.js')qrDownloads++;
       if(f==='platform/admin-icon-192.png')return route.fulfill({path:path.join(__dirname,'..',f),contentType:'image/png'});
-      if(!['platform/index.html','ui-identity.css','platform/dashboard.css','platform/home-command-center.css','platform/login-experience.css','platform/login-experience.js','platform/dashboard.js','platform/admin-shell.js','platform/qr-invite.js','platform/analytics.js','platform/admin-audio.js','platform/pricing-cards.js','platform/support.js','platform/preferences.js','platform/relay.js','owner-invite.js','vendor/zxing-browser.min.js','platform/company-inspect.css','platform/company-inspect.js','platform/subscription-clocks.js','platform/developer-entry.js','developer-profile.js','developer-profile.css','platform/server-robot.css','platform/server-robot.js','platform/robot-briefing.js'].includes(f))return route.abort();
+      if(!['platform/index.html','ui-identity.css','platform/dashboard.css','platform/home-command-center.css','platform/login-experience.css','platform/login-experience.js','platform/dashboard.js','platform/account-password.css','platform/account-password.js','platform/admin-shell.js','platform/qr-invite.js','platform/analytics.js','platform/admin-audio.js','platform/pricing-cards.js','platform/support.js','platform/preferences.js','platform/relay.js','owner-invite.js','vendor/zxing-browser.min.js','platform/company-inspect.css','platform/company-inspect.js','platform/subscription-clocks.js','platform/developer-entry.js','developer-profile.js','developer-profile.css','platform/server-robot.css','platform/server-robot.js','platform/robot-briefing.js'].includes(f))return route.abort();
       return route.fulfill({path:path.join(__dirname,'..',f),contentType:f.endsWith('.js')?'application/javascript':f.endsWith('.css')?'text/css':'text/html; charset=utf-8'});
     });
     await page.goto(scope+'/platform/#support');assert.equal(qrDownloads,0,'login does not download the QR engine');
@@ -613,4 +613,93 @@ test('trusted founder device rotates, revalidates founder access and forgets log
     assert(!retained[0].some(key=>key.startsWith('wow.platform.remember')));assert(!retained.slice(1).join().includes(nextSecret));
     assert.equal(new URL(page.url()).pathname,'/platform/');await signin(false);
   }finally{await browser.close();}
+});
+
+async function passwordDashboard(t) {
+  const {createServer}=require('node:http');
+  const company={id:randomUUID(),name:'Fixture company',status:'active',accounts:1};
+  const account={id:randomUUID(),username:'fixture.employee',name:'Fixture employee',role:'sales',status:'active'};
+  let resets=0,finish;
+  // Stream a real HTTP response so a timeout after the headers also exercises response.json().
+  const server=createServer(async(req,res)=>{
+    const chunks=[];for await(const part of req)chunks.push(part);
+    const body=JSON.parse(Buffer.concat(chunks).toString());
+    if(req.url!=='/api'||body.action!=='platform.company.setAccountPassword'||body.accountId!==account.id||body.workspaceId!==company.id){
+      res.writeHead(400).end();return;
+    }
+    resets++;
+    const receipt=JSON.stringify({ok:true,changed:true,sessionsRevoked:true,accountId:account.id,workspaceId:company.id});
+    res.writeHead(200,{'content-type':'application/json','Cache-Control':'no-store'});
+    res.write(receipt.slice(0,1));
+    finish=()=>res.end(receipt.slice(1));
+  });
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  t.after(()=>{server.closeAllConnections();return new Promise(resolve=>server.close(resolve));});
+  const origin='http://127.0.0.1:'+server.address().port;
+  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,headless:true});t.after(()=>browser.close());
+  const page=await browser.newPage({serviceWorkers:'block',viewport:{width:1024,height:800}});
+  page.setDefaultTimeout(4000);
+  const assets=new Set(['platform/index.html','platform/dashboard.js','platform/dashboard.css','platform/admin-shell.js',
+    'platform/account-password.js','platform/account-password.css','ui-identity.css']);
+  await page.route('**/*',async route=>{
+    const url=new URL(route.request().url());
+    if(url.origin!==origin)return route.abort();
+    if(url.pathname.endsWith('/wow-cloud-config.js'))return route.fulfill({contentType:'text/javascript',
+      body:'window.WOW_CLOUD_CONFIG='+JSON.stringify({workspaceId:company.id,publishableKey:'fixture',endpoint:origin+'/api'})});
+    if(url.pathname==='/api'){
+      const body=route.request().postDataJSON();
+      switch(body.action){
+        case 'auth.signIn':return route.fulfill({json:{ok:true,workspaceId:company.id,identity:{currentAccount:{id:randomUUID(),status:'active',sessionVersion:1}},
+          session:{access_token:'fixture-access',refresh_token:'fixture-refresh',expires_at:Math.floor(Date.now()/1000)+3600}}});
+        case 'platform.company.list':return route.fulfill({json:{ok:true,total:1,companies:[company]}});
+        case 'platform.company.inspect':return route.fulfill({json:{ok:true,readOnly:true,workspace:company,section:'accounts',offset:0,total:1,items:[account]}});
+        case 'platform.company.setAccountPassword':return route.continue();
+        default:return route.fulfill({status:404,json:{ok:false}});
+      }
+    }
+    const file=url.pathname==='/platform/'?'platform/index.html':url.pathname.slice(1);
+    return assets.has(file)?route.fulfill({path:path.join(__dirname,'..',file)}):route.abort();
+  });
+  await page.goto(origin+'/platform/#company/'+company.id+'/management');
+  await page.locator('#lang').selectOption('en',{force:true});
+  await page.getByLabel('Founder username').fill('fixture.admin');
+  await page.getByLabel('Password',{exact:true}).fill('fixture-admin-only');
+  await page.getByRole('button',{name:'Sign in',exact:true}).click();
+  await page.getByRole('button',{name:'Set account password',exact:true}).click();
+  const dialog=page.locator('.platform-account-password-dialog');
+  await dialog.locator('select').selectOption(account.id);
+  const secret=randomUUID(),inputs=dialog.locator('input[autocomplete="new-password"]');
+  await inputs.nth(0).fill(secret);await inputs.nth(1).fill(secret);await dialog.locator('input[type=checkbox]').check();
+  async function submit(){
+    const headers=page.waitForResponse(response=>response.url()===origin+'/api'&&response.request().postDataJSON()?.action==='platform.company.setAccountPassword');
+    await dialog.getByRole('button',{name:'Set password',exact:true}).click();
+    await headers;
+  }
+  return {page,dialog,inputs,secret,submit,finish:()=>finish(),resets:()=>resets};
+}
+
+test('a background online event preserves an unsent founder password draft',async t=>{
+  const f=await passwordDashboard(t);
+  await f.page.evaluate(()=>dispatchEvent(new Event('online')));
+  assert(await f.dialog.isVisible(),'reconnecting the same session must preserve the open password form');
+  assert.equal(await f.inputs.first().inputValue(),f.secret);
+  assert.equal(await f.dialog.locator('input[type=checkbox]').isChecked(),true);
+  assert.equal(f.resets(),0);
+});
+
+test('a background online event preserves the outcome of an in-flight founder password assignment',async t=>{
+  const f=await passwordDashboard(t);await f.submit();
+  await f.page.evaluate(()=>dispatchEvent(new Event('online')));
+  assert(await f.dialog.isVisible(),'the founder must receive the in-flight operation outcome');
+  f.finish();await f.page.locator('#status').getByText(/Password updated.*fixture\.employee/).waitFor();
+  assert.equal(await f.dialog.count(),0);assert.equal(f.resets(),1);
+});
+
+test('a founder password response that stalls after its headers unlocks the dialog without another mutation',async t=>{
+  const f=await passwordDashboard(t);
+  await f.page.clock.install();await f.submit();await f.page.clock.fastForward(31000);
+  await f.dialog.locator('.platform-account-password-cancel:not(:disabled)').waitFor({timeout:2500});
+  assert.match(await f.dialog.locator('[role=status]').innerText(),/confirm|uncertain|verify/i);
+  assert.equal(await f.inputs.first().inputValue(),'');
+  assert.equal(f.resets(),1);
 });
