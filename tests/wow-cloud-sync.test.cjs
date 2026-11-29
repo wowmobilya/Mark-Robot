@@ -132,11 +132,30 @@ test('verified owner bootstrap queues all six stores before pulling remote data'
 
 test('media Blobs are uploaded explicitly and projected media pulls hydrate local image bytes',async()=>{
   const h=harness();await h.engine.start({seedExisting:false});
+  const guarded=new Set();
+  h.client.request=(action,payload,options)=>{
+    if(typeof options?.assertAuthorized==='function'){options.assertAuthorized();guarded.add(action);}
+    return h.remote.request(action,payload);
+  };
   await localBatch(h,[record('media','m',{data:new Blob([new Uint8Array([1,2,3])],{type:'image/png'}),kind:'image',size:3})]);await h.engine.syncNow();
   assert.equal(h.remote.calls.find(row=>row.action==='media.upload').payload.data,'data:image/png;base64,AQID');
   const pushed=h.remote.calls.find(row=>row.action==='sync.push').payload.operations[0].value;assert.equal(pushed.data,undefined);assert(pushed.storagePath);
   h.remote.put('media','other',{id:'other',storagePath:'work/media/hash.png',kind:'image',size:3});await h.engine.syncNow();
   assert.equal(h.get('media','other').data,'data:image/png;base64,AQID');
+  assert.deepEqual([...guarded].sort(),['media.download','media.upload','sync.pull','sync.push']);
+});
+
+test('an account change during queued Blob preparation cancels its upload and keeps the original batch',async t=>{
+  const h=harness({}, {mode:'remote'});h.setIdentity({authGeneration:1});await h.engine.start({initialPull:true});
+  await localBatch(h,[record('media','m',{data:new Blob(['fixture'],{type:'image/png'}),size:7})]);
+  const before=h.remote.calls.length,original=Blob.prototype.arrayBuffer;
+  let entered,release;
+  const reading=new Promise(resolve=>{entered=resolve;}),paused=new Promise(resolve=>{release=resolve;});
+  t.mock.method(Blob.prototype,'arrayBuffer',async function(){entered();await paused;return original.call(this);});
+  const run=h.engine.syncNow();await reading;
+  h.setIdentity({userId:'second-account',authGeneration:2});release();await run;
+  assert.equal(h.remote.calls.length,before);
+  assert.equal(h.rows(sync.STORES[0])[0].status,'pending');h.engine.stop();
 });
 
 test('owner auth loss keeps atomic capture bound to the original workspace and never sends to another',async()=>{
@@ -180,6 +199,101 @@ test('a restarted owner engine loads the durable binding without an authenticate
   h.engine=sync.create({getDB:async()=>h.db,client:h.client,crypto:webcrypto,setTimeout:()=>1,clearTimeout(){}});
   await h.engine.start({seedExisting:false});await localBatch(h,[record('products','offline',{name:'Retained'})]);
   assert.equal(h.engine.linkedScope().workspaceId,'workspace-a');assert.equal(h.rows(sync.STORES[0]).length,1);assert.equal(h.remote.calls.length,0);
+  h.engine.stop();
+});
+
+test('a signed offline employee reopens only the completed scoped projection and queues edits until live verification',async()=>{
+  const h=harness({}, {mode:'remote'});
+  h.remote.put('products','saved',{id:'saved',name:'Saved table'});
+  await h.engine.start({initialPull:true});h.engine.stop();
+  const before=h.remote.calls.length;
+  h.setIdentity({authenticated:false,offlineVerified:true,offlineExpiresAt:20000,grantSeal:'signed-member-grant'});
+  await h.engine.start({initialPull:true});
+  assert.equal(h.get('products','saved').name,'Saved table');
+  assert.equal(h.engine.getSnapshot().connection,'offline');
+  await localBatch(h,[record('products','draft',{name:'Prepared offline'})]);
+  assert.equal(h.rows(sync.STORES[0]).length,1);
+  await h.engine.syncNow();h.engine.afterCommit();
+  assert.equal(h.remote.calls.length,before,'an online network flag cannot send under an offline grant');
+  assert.equal(h.scheduled.size,0);
+  h.setIdentity({authenticated:true,offlineVerified:false});
+  await h.engine.syncNow();
+  assert.equal(h.remote.rows.get(key('products','draft')).value.name,'Prepared offline');
+  assert.equal(h.rows(sync.STORES[0]).length,0);
+  h.engine.stop();
+});
+
+test('offline employee startup rejects missing, incomplete and changed cached bindings without modifying data',async()=>{
+  for(const condition of ['missing','incomplete','epoch','identity','expired']){
+    const h=harness({products:[{id:'private',name:'Keep existing bytes'}]},{mode:'remote'});
+    if(condition==='incomplete')await h.engine.start();
+    else if(condition!=='missing'){
+      h.remote.put('products','saved',{id:'saved',name:'Previously authorized'});
+      await h.engine.start({initialPull:true});
+    }
+    h.engine.stop();
+    const before=copy(h.rows(sync.STORES[1])),products=copy(h.rows('products')),calls=h.remote.calls.length;
+    h.setIdentity({authenticated:false,offlineVerified:true,offlineExpiresAt:condition==='expired'?9999:20000,grantSeal:'signed-member-grant',
+      ...(condition==='epoch'?{sessionVersion:2}:{}),...(condition==='identity'?{userId:'different-worker'}:{})});
+    await assert.rejects(h.engine.start({initialPull:true}),condition);
+    assert.deepEqual(h.rows(sync.STORES[1]),before,condition+' does not initialize or retire a cached binding');
+    assert.deepEqual(h.rows('products'),products,condition+' does not overwrite old projection');
+    assert.equal(h.remote.calls.length,calls,condition+' makes no server call');
+    h.engine.stop();
+  }
+});
+
+test('an interrupted first employee pull is not accepted as a completed offline copy',async()=>{
+  const h=harness({}, {mode:'remote'});
+  for(let n=0;n<120;n++)h.remote.put('products',n,{id:n,name:'Product '+n});
+  const request=h.client.request;let pulls=0;
+  h.client.request=async(action,payload,options)=>{
+    if(action==='sync.pull'&&++pulls===2)throw Object.assign(Error('Network interrupted'),{code:'NETWORK_ERROR'});
+    return request(action,payload,options);
+  };
+  await assert.rejects(h.engine.start({initialPull:true}));h.engine.stop();
+  h.setIdentity({authenticated:false,offlineVerified:true,offlineExpiresAt:20000,grantSeal:'signed-member-grant'});
+  await assert.rejects(h.engine.start({initialPull:true}),{code:'REMOTE_OFFLINE_COPY_REQUIRED'});
+  assert.equal(h.rows('products').length,100,'partial bytes stay retained but are not exposed through startup');
+  await assert.rejects(localBatch(h,[record('products','blocked',{name:'An incomplete copy cannot accept changes'})]));
+  assert.equal(h.get('products','blocked'),undefined);
+  h.engine.stop();
+});
+
+test('remote startup waits for the final page across bounded sync runs',async()=>{
+  const h=harness({}, {mode:'remote'});
+  for(let n=0;n<21;n++)h.remote.put('products',n,{id:n,name:'Product '+n});
+  h.client.request=(action,payload)=>h.remote.request(action,action==='sync.pull'?{...payload,limit:1}:payload);
+  await h.engine.start({initialPull:true});
+  assert.equal(h.remote.calls.filter(c=>c.action==='sync.pull').length,21);
+  assert.equal(h.rows('products').length,21);
+  assert.equal(h.engine.canWriteLocally(),true);
+  h.engine.stop();
+});
+
+test('a newly authenticated tab can use its completed remote copy if the pull loses connectivity',async()=>{
+  const h=harness({}, {mode:'remote'});h.remote.put('products','p',{id:'p',name:'Table'});
+  await h.engine.start({initialPull:true});h.engine.stop();
+  const fresh=sync.create({getDB:async()=>h.db,client:h.client,crypto:webcrypto,isOnline:()=>true,isVisible:()=>true,
+    setTimeout:()=>1,clearTimeout(){}});
+  h.remote.fail(Object.assign(Error('NETWORK'),{code:'NETWORK'}));
+  await fresh.start({initialPull:true});
+  assert.equal(fresh.canWriteLocally(),true);assert.equal(h.get('products','p').name,'Table');
+  await localBatch({...h,engine:fresh},[record('products','draft',{name:'Saved offline'})]);
+  assert.equal(h.rows(sync.STORES[0]).length,1);
+  await fresh.syncNow();assert.equal(h.remote.rows.get(key('products','draft')).value.name,'Saved offline');
+  fresh.stop();h.setIdentity({sessionVersion:2});
+  h.remote.fail(Object.assign(Error('NETWORK'),{code:'NETWORK'}));
+  await assert.rejects(fresh.start({initialPull:true}),{code:'NETWORK'});
+  assert.equal(fresh.canWriteLocally(),false);fresh.stop();
+});
+
+test('expiring an offline employee grant aborts local edits atomically',async()=>{
+  const h=harness({}, {mode:'remote'});await h.engine.start({initialPull:true});h.engine.stop();
+  h.setIdentity({authenticated:false,offlineVerified:true,offlineExpiresAt:10050,grantSeal:'signed-member-grant'});
+  await h.engine.start({initialPull:true});h.advance(51);
+  await assert.rejects(localBatch(h,[record('products','expired',{name:'No longer authorized'})]));
+  assert.equal(h.get('products','expired'),undefined);assert.equal(h.rows(sync.STORES[0]).length,0);
   h.engine.stop();
 });
 

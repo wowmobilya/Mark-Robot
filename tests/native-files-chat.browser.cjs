@@ -50,7 +50,7 @@ test('phone chat records and reviews media, attaches native files, and reads new
   assert.equal(await page.evaluate(()=>events.some(e=>['files.open','files.upload','chat.upload','chat.sendFile','files.share'].includes(e[0]))),false);
   await page.getByLabel('Layout',{exact:true}).selectOption('dense');assert.equal(await page.locator('.wf-files-entries.dense').count(),1);
   await page.evaluate(()=>{m.dispose();allowed=false;m=chatMount();});
-  await page.locator('.wf-chat-send-tools').getByRole('button',{name:'Send',exact:true}).waitFor();
+  await page.locator('.wf-chat-primary-action[data-action=voice]').waitFor();
   await page.locator('.wf-chat-attachments > summary').click();
   assert.equal(await page.getByRole('button',{name:'My files',exact:true}).count(),0);
   await page.locator('.wf-chat-attachments > summary').click();
@@ -65,7 +65,7 @@ test('phone chat records and reviews media, attaches native files, and reads new
     assert.equal(await page.evaluate(()=>captureStreams.at(-1).getTracks().every(tr=>tr.readyState==='ended')),true);
     if(tag==='audio'){
       await page.waitForFunction(()=>events.filter(([a,p])=>a==='chat.sendFile'&&p.mime.startsWith('audio/')&&p.data.length>20).length===1);
-      assert.equal(await tools.getByRole('button',{name:'Send',exact:true}).count(),1,'voice sends once with no second Send tap');
+      assert.equal(await tools.locator('.wf-chat-primary-action[data-action=voice]').count(),1,'voice sends once and returns to the idle microphone with no second Send tap');
       assert.equal(await info.getByRole('button',{name:'Preview',exact:true}).count(),0);
     }else{
       await page.waitForFunction(()=>events.some(([a,p])=>a==='chat.sendFile'&&p.mime.startsWith('video/')&&p.data.length>20));

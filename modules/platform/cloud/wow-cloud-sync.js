@@ -87,6 +87,7 @@
     const later=options.setTimeout||root.setTimeout.bind(root),cancel=options.clearTimeout||root.clearTimeout.bind(root);
     const fetch=options.fetch||root.fetch?.bind(root),pollMs=options.pollMs||30000;
     let db,binding=null,started=false,starting=null,flight=null,timer=null,failures=0,epoch=0,unsubscribe=null,initialPulled=false,resolving=false,bootstrapPending=false;
+    let lastRunResult='';
     let state={connection:'unlinked',pending:0,conflicts:0,quarantined:0,lastSyncAt:null,lastError:null};
     const listeners=new Set(),disposers=[];
     const snapshot=()=>Object.freeze({...state,linked:!!binding,scope:binding?Object.freeze({mode:binding.mode,workspaceId:binding.workspaceId,userId:binding.userId,scopeKey:binding.scope,...(binding.mode==='remote'?{sessionVersion:binding.sessionVersion}:{})}):null,
@@ -98,9 +99,16 @@
       return value;
     }
     function linkedScope(){return snapshot().scope;}
+    // The cloud client verifies the signed device grant. Saved authorization
+    // permits local work only; a reachable network is not a live login.
+    function savedIdentity(current=client.getSnapshot()){
+      const expires=typeof current?.offlineExpiresAt==='number'?current.offlineExpiresAt:Date.parse(current?.offlineExpiresAt||'');
+      return current?.mode==='remote'&&current.authenticated!==true&&current.offlineVerified===true&&
+        typeof current.grantSeal==='string'&&!!current.grantSeal&&Number.isFinite(expires)&&expires>now();
+    }
     function verified(){
       const current=client.getSnapshot();
-      if(!current?.authenticated||!current.workspaceId||!current.userId)return null;
+      if((!current?.authenticated&&!savedIdentity(current))||!current.workspaceId||!current.userId)return null;
       if(!['local','remote'].includes(current.mode)||current.mode==='local'&&current.role!=='owner')return null;
       const scope={mode:current.mode,workspaceId:current.workspaceId,userId:current.userId};
       if(current.mode==='remote'){
@@ -109,7 +117,22 @@
       }
       return scope;
     }
-    function authorized(){const current=verified();return !!current&&!!binding&&scopeKey(current)===binding.scope;}
+    function authorized(){const current=verified();return !!current&&!!binding&&scopeKey(current)===binding.scope&&(!savedIdentity()||initialPulled);}
+    function canWriteLocally(){return started&&authorized()&&(binding.mode!=='remote'||initialPulled);}
+    function onlineAuthorized(){return client.getSnapshot().authenticated===true&&authorized();}
+    function liveRequests(permitted){
+      const scope=binding.scope,generation=client.getSnapshot().authGeneration;
+      function assertAuthorized(){
+        if(binding?.scope!==scope||client.getSnapshot().authGeneration!==generation||!permitted())
+          throw Object.assign(error('SYNC_CANCELLED'),{local:true});
+      }
+      async function request(action,payload){
+        assertAuthorized();
+        const reply=await client.request(action,payload,{authenticated:true,assertAuthorized});
+        assertAuthorized();return reply;
+      }
+      return {scope,generation,assertAuthorized,request};
+    }
     // Another tab can verify a newer permission version while a request is in
     // flight. Check the persisted binding inside the transaction that reads or
     // writes the employee cache so a stale tab cannot repopulate the new one.
@@ -129,7 +152,7 @@
     }
     function cancelTimer(){if(timer!==null){cancel(timer);timer=null;}}
     function schedule(ms=150){
-      cancelTimer();if(!started||!binding||resolving||bootstrapPending||!isOnline()||!isVisible()||!authorized())return;
+      cancelTimer();if(!started||!binding||resolving||bootstrapPending||!isOnline()||!isVisible()||!onlineAuthorized())return;
       timer=later(()=>{timer=null;syncNow().catch(()=>{});},ms);
     }
     async function counts(){
@@ -158,8 +181,8 @@
       const current=verified();
       if(client.getSnapshot().mode==='remote'&&!current)throw error('AUTH_REQUIRED');
       if(current?.mode==='remote'&&(typeof client.cacheName!=='function'||db.name==='WowFurnitureDB'||db.name!==client.cacheName()))throw error('REMOTE_DATABASE_SCOPE_MISMATCH');
-      const remote=current?.mode==='remote',names=remote?[...BUSINESS,...STORES]:[META];
-      let reset=false;
+      const remote=current?.mode==='remote',saved=savedIdentity(),names=remote?[...BUSINESS,...STORES]:[META];
+      let reset=false,complete=false;
       const result=await transact(db,names,'readwrite',(tx,set,fail)=>{
         const os=tx.objectStore(META),req=os.get('binding');
         req.onsuccess=()=>{try{
@@ -167,16 +190,35 @@
           if(next&&(next.schemaVersion!==1||!['local','remote'].includes(next.mode)||!next.workspaceId||!next.userId||next.scope!==scopeKey(next)||!next.deviceId))throw error('SYNC_BINDING_INVALID');
           if(remote){
             const latest=verified();if(!latest||scopeKey(latest)!==scopeKey(current))throw error('SESSION_REVOKED');
+            if(!saved&&client.getSnapshot().authenticated!==true)throw error('SESSION_REVOKED');
             if(next&&(next.mode!=='remote'||next.workspaceId!==current.workspaceId||next.userId!==current.userId))throw error('REMOTE_DATABASE_SCOPE_MISMATCH');
             if(next?.sessionVersion!==undefined&&(!Number.isSafeInteger(next.sessionVersion)||next.sessionVersion<1))throw error('SYNC_BINDING_INVALID');
-            if(next?.sessionVersion>current.sessionVersion)throw error('SESSION_REVOKED');
-            if(next?.sessionVersion!==current.sessionVersion){resetProjection(tx);reset=true;next=null;}
+            // Never create, reset or upgrade a projection under a saved grant.
+            // The first complete pull and every permission change need a server.
+            if(saved){
+              if(!next||next.sessionVersion!==current.sessionVersion)throw error('REMOTE_OFFLINE_COPY_REQUIRED');
+            }else{
+              if(next?.sessionVersion>current.sessionVersion)throw error('SESSION_REVOKED');
+              if(next?.sessionVersion!==current.sessionVersion){resetProjection(tx);reset=true;next=null;}
+            }
+            if(next){
+              const head=os.get(scopeMetaId(next.scope));
+              head.onsuccess=()=>{try{
+                const account=verified();
+                if(!account||scopeKey(account)!==next.scope||(saved?!savedIdentity():client.getSnapshot().authenticated!==true))throw error('SESSION_REVOKED');
+                complete=head.result?.scope===next.scope&&head.result?.initialPullComplete===true;
+                if(saved&&!complete)throw error('REMOTE_OFFLINE_COPY_REQUIRED');
+                set(next);
+              }catch(cause){fail(cause);}};
+              return;
+            }
           }
           if(!next&&current){next={id:'binding',schemaVersion:1,...current,scope:scopeKey(current),deviceId:previousDeviceId||uuid(),createdAt:now()};os.put(next);}
           set(next||null);
         }catch(cause){fail(cause);}};
       });
       binding=result;
+      if(remote)initialPulled=complete;
       if(reset){
         epoch++;initialPulled=false;publish({lastSyncAt:null});
         try{options.onRemoteCommit?.({projectionReset:true,stores:[...BUSINESS],changes:[]});}catch(_){}
@@ -266,14 +308,14 @@
     async function firstBatch(){
       return scopedTransaction([OUTBOX],'readonly',(tx,set)=>{const req=tx.objectStore(OUTBOX).openCursor();req.onsuccess=()=>{const cursor=req.result;if(!cursor){set(null);return;}if(cursor.value.scope===binding.scope){set(cursor.value);return;}cursor.continue();};});
     }
-    async function preparePush(batch){
+    async function preparePush(batch,requests){
       const operations=[],media=new Map();
       for(const op of batch.operations){
         if(op.store==='media'&&op.kind==='put'){
           let record;
           if(op.value.data!==undefined){
             const data=await dataURL(op.value.data);
-            const uploaded=await client.request('media.upload',{...jsonValue({...op.value,data:undefined}),id:op.id,data},{authenticated:true});
+            const uploaded=await requests.request('media.upload',{...jsonValue({...op.value,data:undefined}),id:op.id,data});
             record=uploaded?.record;if(!record||!sameId(record.id,op.id)||typeof record.storagePath!=='string')throw error('INVALID_MEDIA_RESPONSE');
             media.set(recordKey(op.store,op.id),{data,storagePath:record.storagePath});
           }else{record=jsonValue(op.value);if(typeof record.storagePath!=='string')throw error('UNSUPPORTED_MEDIA');}
@@ -314,7 +356,7 @@
         }
       });
     }
-    async function materialize(changes,media=new Map(),force=false){
+    async function materialize(changes,requests,media=new Map(),force=false){
       const known=await knownRecords(changes),result=[];
       for(const change of changes){
         const key=recordKey(change.store,change.id),meta=known.get(key);
@@ -322,11 +364,13 @@
         const inline=media.get(key);
         if(inline&&inline.storagePath===change.value.storagePath){result.push({...change,value:{...change.value,data:inline.data}});continue;}
         if(change.value.data!==undefined){result.push({...change,value:{...change.value,data:await dataURL(change.value.data)}});continue;}
-        const signed=await client.request('media.download',{id:change.id,storagePath:change.value.storagePath},{authenticated:true});
+        const signed=await requests.request('media.download',{id:change.id,storagePath:change.value.storagePath});
         if(!signed?.url||!/^https:\/\//.test(signed.url)||typeof fetch!=='function')throw error('INVALID_MEDIA_RESPONSE');
+        requests.assertAuthorized();
         const response=await fetch(signed.url,{method:'GET',credentials:'omit'});if(!response.ok)throw error('MEDIA_DOWNLOAD_FAILED');
         const blob=await response.blob();result.push({...change,value:{...change.value,data:await dataURL(blob)}});
       }
+      requests.assertAuthorized();
       return result;
     }
     function notifyRemote(changes){
@@ -367,9 +411,9 @@
         tx.objectStore(OUTBOX).put({...req.result,status:'conflict',error:cause.code||'CONFLICT'});
         tx.objectStore(CONFLICTS).put({id:'batch:'+batch.batchId,scope:binding.scope,batchId:batch.batchId,reason:cause.code||'CONFLICT',conflicts:jsonValue(cause.conflicts||[]),seenAt:now()});};});
     }
-    async function applyPull(reply,cursor,runEpoch){
+    async function applyPull(reply,cursor,runEpoch,requests){
       if(reply?.ok!==true||!Number.isSafeInteger(reply.cursor)||reply.cursor<cursor||typeof reply.hasMore!=='boolean'||reply.hasMore&&reply.cursor===cursor)throw error('INVALID_SYNC_RESPONSE');
-      const changes=await materialize(changesValid(reply.changes)),applied=[];
+      const changes=await materialize(changesValid(reply.changes),requests),applied=[];
       if(!active(runEpoch))throw error('SYNC_CANCELLED');
       await scopedTransaction([META,CONFLICTS,...new Set(changes.map(change=>change.store))],'readwrite',(tx,set,fail)=>{
         const metadata=tx.objectStore(META),head=metadata.get(scopeMetaId(binding.scope));
@@ -391,33 +435,35 @@
               metadata.put({...current,revision:change.revision,deleted:change.deleted});tx.objectStore(CONFLICTS).delete('remote:'+id);applied.push(change);
             }catch(cause){fail(cause);}};
           }
-          metadata.put({...previous,cursor:reply.cursor,lastSyncAt:now()});set(true);
+          metadata.put({...previous,cursor:reply.cursor,lastSyncAt:now(),initialPullComplete:previous.initialPullComplete===true||!reply.hasMore});set(true);
         };
       });
-      initialPulled=true;notifyRemote(applied);publish({lastSyncAt:now()});return reply.hasMore;
+      if(!reply.hasMore)initialPulled=true;notifyRemote(applied);publish({lastSyncAt:now()});return reply.hasMore;
     }
-    function active(runEpoch){return started&&!resolving&&!bootstrapPending&&runEpoch===epoch&&isOnline()&&isVisible()&&authorized();}
+    function active(runEpoch){return started&&!resolving&&!bootstrapPending&&runEpoch===epoch&&isOnline()&&isVisible()&&onlineAuthorized();}
     async function run(){
+      lastRunResult='';
       if(!binding)return publish({connection:'unlinked'});
       if(bootstrapPending)return publish({connection:'error',lastError:'BOOTSTRAP_INCOMPLETE'});
       if(!isOnline())return publish({connection:'offline'});
       if(!isVisible())return publish({connection:'paused'});
       if(!verified())return publish({connection:'auth-required',lastError:'AUTH_REQUIRED'});
       if(!authorized())return publish({connection:'scope-mismatch',lastError:'WORKSPACE_RELINK_REQUIRED'});
-      const runEpoch=epoch,runScope=binding.scope,runAuthGeneration=client.getSnapshot().authGeneration;let leased=false,blocked=false,more=false;
+      if(savedIdentity())return publish({connection:'offline',lastError:null});
+      const runEpoch=epoch,requests=liveRequests(()=>active(runEpoch));let leased=false,blocked=false,more=false;
       try{
         leased=await acquireLease();if(!leased)return snapshot();
         publish({connection:'syncing',lastError:null});
         for(let count=0;count<20&&active(runEpoch);count++){
           const batch=await firstBatch();if(!batch)break;if(batch.status!=='pending'){blocked=true;break;}
           let payload;
-          try{payload=await preparePush(batch);}catch(cause){
+          try{payload=await preparePush(batch,requests);}catch(cause){
             if(BLOCKED_CODES.has(cause?.code)||[400,413,422].includes(cause?.status)){await markConflict(batch,cause);blocked=true;break;}throw cause;
           }
           if(!active(runEpoch))return snapshot();
           if(!await acquireLease())return snapshot();
           try{
-            const reply=await client.request('sync.push',{batchId:batch.batchId,deviceId:batch.deviceId,origin:batch.origin??'live',operations:payload.operations},{authenticated:true});
+            const reply=await requests.request('sync.push',{batchId:batch.batchId,deviceId:batch.deviceId,origin:batch.origin??'live',operations:payload.operations});
             if(!active(runEpoch))return snapshot();if(!await acquireLease())return snapshot();
             await acknowledge(batch,reply,payload.media,runEpoch);
           }catch(cause){
@@ -428,12 +474,14 @@
         for(let page=0;page<20&&active(runEpoch);page++){
           if(!await acquireLease())return snapshot();
           const info=await scopedTransaction([META],'readonly',(tx,set)=>{const req=tx.objectStore(META).get(scopeMetaId(binding.scope));req.onsuccess=()=>set(req.result);}),cursor=info?.cursor||0;
-          const reply=await client.request('sync.pull',{cursor,limit:100},{authenticated:true});
+          const reply=await requests.request('sync.pull',{cursor,limit:100});
           if(!active(runEpoch))return snapshot();if(!await acquireLease())return snapshot();
-          const hasMore=await applyPull(reply,cursor,runEpoch);if(!hasMore)break;if(page===19)more=true;
+          const hasMore=await applyPull(reply,cursor,runEpoch,requests);if(!hasMore)break;
+          if(page===19){more=true;lastRunResult='more-pages';}
         }
         failures=0;await counts();publish({connection:blocked||state.conflicts?'conflict':'idle',lastError:blocked?'CONFLICT':null});
       }catch(cause){
+        lastRunResult='';
         if(cause?.code==='SYNC_CANCELLED'){
           if(!authorized())publish({connection:verified()?'scope-mismatch':'auth-required',lastError:verified()?'WORKSPACE_RELINK_REQUIRED':'AUTH_REQUIRED'});
           else if(!isOnline()||!isVisible())publish({connection:!isOnline()?'offline':'paused'});
@@ -441,10 +489,12 @@
         }
         const auth=cause?.status===401||cause?.status===403||['AUTH_REQUIRED','SESSION_REVOKED','ACCOUNT_UNAVAILABLE','REVOKED'].includes(cause?.code);
         const current=verified();
-        if(auth&&(client.getSnapshot().authGeneration!==runAuthGeneration||current&&scopeKey(current)!==runScope)){
+        if(auth&&(client.getSnapshot().authGeneration!==requests.generation||current&&scopeKey(current)!==requests.scope)){
           more=true;return current&&authorized()?publish({connection:'idle',lastError:null}):snapshot();
         }
         failures++;
+        if(!auth&&(['NETWORK','SERVICE_UNAVAILABLE','RATE_LIMITED'].includes(cause?.code)||
+          cause?.code==='CLOUD_ERROR'&&([408,425,429].includes(cause.status)||cause.status>=500&&cause.status<600)))lastRunResult='unavailable';
         if(auth&&binding.mode==='remote'&&current)try{client.invalidateSession?.(cause.code||'ACCESS_DENIED');}catch(_){}
         publish({connection:auth?'auth-required':'error',lastError:cause?.code||'SYNC_FAILED'});await counts().catch(()=>{});
       }finally{
@@ -471,7 +521,10 @@
           // pending. Attach after that startup, rather than losing its only event.
           if(starting)starting.then(attachAfterLoad,()=>{});else attachAfterLoad();
         }
-        else if(authorized())schedule(0);else{
+        else if(authorized()){
+          if(savedIdentity()){cancelTimer();publish({connection:'offline',lastError:null});}
+          else schedule(0);
+        }else{
           cancelTimer();const current=verified();
           if(current?.mode==='remote'&&binding?.mode==='remote'&&current.workspaceId===binding.workspaceId&&current.userId===binding.userId&&current.sessionVersion>binding.sessionVersion){
             const reopen=()=>{if(started&&verified()?.sessionVersion===current.sessionVersion&&binding.sessionVersion!==current.sessionVersion){
@@ -489,6 +542,7 @@
     function start({seedExisting:seed=false,initialPull=false}={}){
       if(seed&&client.getSnapshot().mode==='remote')return Promise.reject(error('REMOTE_SEED_FORBIDDEN'));
       if(starting)return starting;
+      if(savedIdentity())initialPulled=false;
       started=true;listen();
       starting=(async()=>{
         let mismatch=false;
@@ -504,8 +558,14 @@
           try{await seedExisting();bootstrapPending=false;}
           catch(cause){publish({connection:'error',lastError:'BOOTSTRAP_INCOMPLETE'});throw cause;}
         }
-        await counts();publish({connection:mismatch?'scope-mismatch':authorized()?(isOnline()?'idle':'offline'):'auth-required',...(mismatch?{lastError:'WORKSPACE_RELINK_REQUIRED'}:{})});
-        if(initialPull){await syncNow();if(!initialPulled||!authorized()||!['idle','conflict'].includes(state.connection))throw error(state.lastError||'REMOTE_INITIAL_SYNC_REQUIRED');}
+        await counts();publish({connection:mismatch?'scope-mismatch':authorized()?(!savedIdentity()&&isOnline()?'idle':'offline'):'auth-required',...(mismatch?{lastError:'WORKSPACE_RELINK_REQUIRED'}:{})});
+        if(savedIdentity())return snapshot();
+        if(initialPull){
+          // Start another bounded run only when the preceding pull made progress to its page limit.
+          do{await syncNow();}while(!initialPulled&&lastRunResult==='more-pages'&&onlineAuthorized()&&started&&isOnline()&&isVisible());
+          const usable=['idle','conflict','offline'].includes(state.connection)||lastRunResult==='unavailable';
+          if(!initialPulled||!authorized()||!usable)throw error(state.lastError||'REMOTE_INITIAL_SYNC_REQUIRED');
+        }
         else schedule(0);
         return snapshot();
       })().finally(()=>{starting=null;});return starting;
@@ -556,6 +616,7 @@
       if(!['local','server'].includes(strategy))throw error('INVALID_CONFLICT_STRATEGY');
       if(resolving)throw error('SYNC_BUSY');if(!isOnline())throw error('OFFLINE');
       resolving=true;cancelTimer();let leased=false;
+      const requests=liveRequests(()=>resolving&&isOnline()&&onlineAuthorized()&&client.getSnapshot().role==='owner');
       try{
         if(flight)await flight;
         if(!authorized()||client.getSnapshot().role!=='owner')throw error('OWNER_REQUIRED');
@@ -567,13 +628,14 @@
         let authoritative=[];
         for(let offset=0;offset<records.length;offset+=100){
           if(!authorized()||client.getSnapshot().role!=='owner'||!await acquireLease())throw error('SYNC_BUSY');
-          const requested=records.slice(offset,offset+100),reply=await client.request('sync.inspect',{records:requested},{authenticated:true});
+          const requested=records.slice(offset,offset+100),reply=await requests.request('sync.inspect',{records:requested});
           if(reply?.ok!==true)throw error('INVALID_SYNC_RESPONSE');const values=changesValid(reply.changes,{allowMissing:true});
           if(values.length!==requested.length||requested.some(item=>!values.some(value=>value.store===item.store&&sameId(value.id,item.id))))throw error('INVALID_SYNC_RESPONSE');
           authoritative.push(...values);
         }
-        if(strategy==='server')authoritative=await materialize(authoritative,new Map(),true);
+        if(strategy==='server')authoritative=await materialize(authoritative,requests,new Map(),true);
         if(!authorized()||client.getSnapshot().role!=='owner'||!await acquireLease())throw error('OWNER_REQUIRED');
+        requests.assertAuthorized();
         const remote=new Map(authoritative.map(change=>[recordKey(change.store,change.id),change]));
         // A user can correct a blocked record in a later local batch. Their
         // explicit local choice sends the final state, not the invalid interim
@@ -612,7 +674,7 @@
       }catch(cause){publish({connection:'conflict',lastError:cause.code||'CONFLICT_RESOLUTION_FAILED'});throw cause;}
       finally{if(leased)await releaseLease().catch(()=>{});resolving=false;schedule(0);}
     }
-    return Object.freeze({start,stop,linkedScope,confirmedRevisions,writeStores,enqueue,afterCommit,syncNow,getSnapshot:snapshot,subscribe,listConflicts,resolveConflict,exportConflict});
+    return Object.freeze({start,stop,linkedScope,canWriteLocally,confirmedRevisions,writeStores,enqueue,afterCommit,syncNow,getSnapshot:snapshot,subscribe,listConflicts,resolveConflict,exportConflict});
   }
   return Object.freeze({STORES,BUSINESS,upgrade,create});
 });

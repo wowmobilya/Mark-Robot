@@ -177,7 +177,7 @@
     control.append(trigger);host.append(control);refreshChoices();
   }
   function supports(field) {
-    return !!field && !registrations.get(field.id)?.picker && (field.tagName==='TEXTAREA'||field.tagName==='INPUT'&&supported.has(field.type||'text')) && !field.readOnly&&!field.disabled&&!field.matches(':disabled')&&!field.closest('[inert]')&&!dialog?.contains(field);
+    return !!field && !registrations.get(field.id)?.picker && (field.tagName==='TEXTAREA'||field.tagName==='INPUT'&&supported.has(field.type||'text')) && !field.readOnly&&!field.disabled&&!field.matches(':disabled')&&!field.closest('[inert],[data-wf-native-keyboard]')&&!dialog?.contains(field);
   }
   function visible(field) {
     if(!field?.isConnected||field.closest('[hidden],dialog:not([open])'))return false;

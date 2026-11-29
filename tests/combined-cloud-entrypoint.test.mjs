@@ -68,7 +68,7 @@ test('the complete repeatable release installs and the production Edge entrypoin
  let jwt='header.'+Buffer.from(JSON.stringify({session_id:sid})).toString('base64url')+'.signature';
  const call=(action,body={},authenticated=true)=>serve(new Request(base+'/functions/v1/wow-cloud',{method:'POST',headers:{'content-type':'application/json',origin:release.productionOrigin,...(authenticated?{authorization:'Bearer '+jwt}:{})},body:JSON.stringify({action,...body})}));
  assert.equal((await serve(new Request(base+'/functions/v1/wow-cloud/health'))).status,503,'a project without a heartbeat is not ready');
- for(const action of ['gallery.snapshot','chat.rooms','files.list','finance.list','payroll.list','metals.list','assistant.status','operations.snapshot','offline.ownerGrant','customerAuth.snapshot','gallery.share.status','communications.status','auth.ownerActivationLink']){
+ for(const action of ['gallery.snapshot','chat.rooms','files.list','finance.list','payroll.list','metals.list','assistant.status','operations.snapshot','offline.ownerGrant','offline.memberGrant','customerAuth.snapshot','gallery.share.status','communications.status','auth.ownerActivationLink']){
   const count=calls;assert.equal((await call(action,{},false)).status,401,action);assert.equal(calls,count,'unauthenticated input never reaches provider services');
  }
  for(const [action,body] of [['gallery.snapshot',{}],['chat.init',{}],['files.list',{}],['finance.list',{tab:'boxes'}],['payroll.list',{tab:'resources'}],['metals.list',{tab:'holdings'}],['assistant.status',{}],['operations.check',{}],['customerAuth.snapshot',{}],['gallery.share.status',{}],['communications.status',{}]]){

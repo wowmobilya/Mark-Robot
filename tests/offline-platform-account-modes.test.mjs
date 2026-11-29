@@ -114,3 +114,16 @@ test('explicit local sign-out invalidates ordinary cloud callers synchronously a
  await blank.app.WFCloud.signIn({username:'owner',password:'fixture'});assert(blank.app.WFCloud.getSnapshot().authenticated);assert(!blank.tab.has(key));
  const reload=realApp(unconfigured,blank.tab);await reload.ready();assert.equal(reload.calls.length,0);assert(!reload.app.WFCloud.getSnapshot().authenticated);
 });
+
+
+test('opening a fresh tab without a local continuation does not revoke another verified local owner grant on offline password entry',async()=>{
+ const f=fixture(),existing=realApp(f);await pair(existing);
+ const fresh=realApp(f);fresh.app.navigator={onLine:false};await fresh.ready();
+ assert.equal(fresh.app.WFAccountAccess.service.getSnapshot().currentAccount,null);
+ assert.equal(fresh.app.WFCloud.getSnapshot().authenticated,false);
+ await fresh.app.WFAccountAccess.service.signIn({username:'owner',password:pass});
+ assert.equal(fresh.app.WFAccountAccess.service.getSnapshot().currentAccount.id,localId);
+ assert.notEqual(fresh.app.WFCloud.getSnapshot().connection,'signed-out');
+ assert.equal(fresh.calls.length,0);
+ assert.equal(existing.app.WFCloud.getSnapshot().authenticated,true);
+});

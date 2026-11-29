@@ -31,6 +31,7 @@
   }
   const hash=async(crypto,text)=>encode(await crypto.subtle.digest('SHA-256',te.encode(text)));
   const thumb=(crypto,jwk)=>hash(crypto,JSON.stringify(part(jwk)));
+  const staffRoles=new Set(['owner','manager','sales','carpentry','assembly','warehouse','custom']);
   async function verify(envelope,cfg,device,expected,crypto=root.crypto,clock=Date.now) {
     requireValue(cfg?.origin?.startsWith('https://')&&cfg.endpoint?.startsWith('https://')&&word.test(cfg.pin||''));
     const key=part(envelope?.publicKey);requireValue(await thumb(crypto,key)===cfg.pin);
@@ -41,9 +42,15 @@
     const publicKey=await crypto.subtle.importKey('jwk',key,alg,false,['verify']);
     requireValue(await crypto.subtle.verify(sig,publicKey,bytes,te.encode(h+'.'+p)));
     const c=JSON.parse(td.decode(decode(p))),now=Math.floor(clock()/1000);
-    requireValue(c.v===1&&c.purpose==='module-saved-copies'&&c.role==='owner'&&c.aud===cfg.origin&&c.iss===cfg.endpoint&&
+    if(expected.continuationId){
+      requireValue(c.purpose==='remote-saved-copies'&&uid.test(expected.continuationId)&&c.continuationId===expected.continuationId&&
+        staffRoles.has(c.role)&&c.role===expected.role&&c.sub===expected.user&&c.workspace===expected.workspace&&c.serverEpoch===expected.serverEpoch&&
+        Array.isArray(c.permissions)&&c.permissions.every(p=>cfg.permissionKeys.includes(p))&&
+        (c.role==='owner'||c.exp-c.iat<=1800)&&typeof c.name==='string'&&typeof c.username==='string');
+    }else requireValue(c.purpose==='module-saved-copies'&&c.role==='owner'&&validLocal(c.localOwner)&&c.localOwner===expected.localOwner&&
+      Number.isSafeInteger(c.localEpoch)&&c.localEpoch===expected.localEpoch&&c.localFence===(expected.localFence||'initial'));
+    requireValue(c.v===1&&c.aud===cfg.origin&&c.iss===cfg.endpoint&&
       uid.test(c.workspace||'')&&uid.test(c.sub||'')&&Number.isSafeInteger(c.serverEpoch)&&c.serverEpoch>0&&
-      validLocal(c.localOwner)&&c.localOwner===expected.localOwner&&Number.isSafeInteger(c.localEpoch)&&c.localEpoch===expected.localEpoch&&c.localFence===(expected.localFence||'initial')&&
       Number.isSafeInteger(c.iat)&&Number.isSafeInteger(c.exp)&&c.exp>c.iat&&c.exp-c.iat<=86400&&c.iat<=now+30&&now<c.exp&&
       (!c.cloudExpiresAt||Date.parse(c.cloudExpiresAt)>=c.exp*1000)&&
       (!expected.workspace||expected.workspace===c.workspace)&&(!expected.user||expected.user===c.sub)&&
@@ -71,9 +78,46 @@
     const bytes=te.encode(JSON.stringify(['mark-robot-offline-device-v1',cfg.origin,cfg.endpoint,who.localOwner,who.localEpoch,localFence,id,at]));
     return {...who,localFence,at,deviceJwk:device.publicJwk,deviceProof:encode(await crypto.subtle.sign(sig,device.privateKey,bytes))};
   }
+  function remoteBinding(endpoint,workspace,a,verifiedAt,local=a) {
+    const owner=JSON.stringify([endpoint,workspace,a.id,'remote',true,local.id]),version=a.sessionVersion;
+    const permissions=a.role==='owner'?'*':a.permissions.slice().sort();
+    const localPermissions=local.role==='owner'?'*':local.permissions.slice().sort();
+    const scope=JSON.stringify([owner,version,a.role,a.expiresAt||'',permissions,local.sessionVersion,local.role,local.expiresAt||'',localPermissions]);
+    return {owner,scope,cloudVersion:version,localVersion:local.sessionVersion,verifiedAt};
+  }
+  function remoteCopies({store,config,now=Date.now,crypto=root.crypto}) {
+    const slot=d=>'remote:'+JSON.stringify([config.endpoint,config.origin,d.workspace,d.user,d.continuationId]);
+    async function read(d,guard) {
+      const record=await store.savedGrant(slot(d),guard);
+      if(!record)return null;
+      const device=await deviceFor(store,crypto,false,guard);
+      const claims=await verify(record.envelope,config,device,d,crypto,now);guard();
+      const account={id:claims.sub,role:claims.role,status:'active',permissions:claims.permissions,
+        sessionVersion:claims.serverEpoch,expiresAt:claims.cloudExpiresAt,name:claims.name,username:claims.username};
+      const binding=remoteBinding(config.endpoint,claims.workspace,account,claims.iat*1000);
+      requireValue(binding.owner===record.owner&&binding.scope===record.scope);
+      return {claims,account,seal:record.seal,lastSeen:Math.max(record.lastSeen,now())};
+    }
+    async function enroll(d,account,verifiedAt,send,guard) {
+      const binding=await store.bind(remoteBinding(config.endpoint,d.workspace,account,verifiedAt),guard);
+      const old=await read(d,guard).catch(()=>null);guard();
+      if(old&&old.claims.exp*1000-now()>(d.role==='owner'?4*3600000:5*60000))return old.claims.exp*1000;
+      const device=await deviceFor(store,crypto,true,guard);guard();
+      const at=Math.floor(now()/1000),deviceId=await thumb(crypto,device.publicJwk);
+      const proof=te.encode(JSON.stringify(['mark-robot-offline-remote-v1',config.origin,config.endpoint,d.workspace,d.user,d.serverEpoch,d.continuationId,deviceId,at]));
+      const body={at,continuationId:d.continuationId,deviceJwk:device.publicJwk,deviceProof:encode(await crypto.subtle.sign(sig,device.privateKey,proof))};
+      guard();const envelope=await send(body,guard);guard();
+      const c=await verify(envelope,config,device,d,crypto,now);guard();
+      requireValue((account.role==='owner'||JSON.stringify([...account.permissions].sort())===JSON.stringify(c.permissions))&&
+        (account.expiresAt||null)===(c.cloudExpiresAt||null));
+      await store.saveGrant(binding,slot(d),{grant:envelope.grant,publicKey:part(envelope.publicKey)},guard);
+      return c.exp*1000;
+    }
+    return {read,enroll,retire:d=>store.revokeSlot(slot(d),'REMOTE_ACCESS_CHANGED')};
+  }
   function create({store,cloud,local,config,liveIdentity,notify,crypto=root.crypto,now=Date.now,
     online=()=>root.navigator?.onLine!==false,setTimer=setTimeout,clearTimer=clearTimeout,retirementStore=()=>root.localStorage}) {
-    let restored=null,lastSlot='',lastKey='',nextTry=0,inflight=null,timer=null,serial=0,highWater=0;
+    let restorable=null,restored=null,lastSlot='',lastKey='',nextTry=0,inflight=null,timer=null,serial=0,highWater=0;
     const terminal=s=>s.connection==='signed-out'||['AUTH_REQUIRED','SESSION_REVOKED','ACCESS_DENIED','PERMISSION_DENIED','ACCOUNT_UNAVAILABLE','ACCOUNT_REVOKED','SESSION_EXPIRED'].includes(s.lastError);
     function localOwner(initialize=false) {
       const l=local(),a=l?.currentAccount;
@@ -114,12 +158,13 @@
       if(root.document?.hidden&&!terminal(s))return;
       const id=s.authenticated?liveIdentity(s):null;
       const mode=terminal(s)?'deny':s.authenticated&&id&&s.currentAccount?.role==='owner'?'live':
-        !s.authenticated&&(!online()||s.connection==='offline'||restored)?'saved':'idle';
+        !s.authenticated&&(!online()||s.connection==='offline'||s.connection==='error'&&['SERVICE_UNAVAILABLE','RATE_LIMITED'].includes(s.lastError)||restored)?'saved':'idle';
       const k=JSON.stringify([slot,who.localFence,cfg.pin,mode,s.authGeneration,id?.scope]);
       if(k===lastKey && (inflight||now()<nextTry))return inflight;
       const stamp=++serial;lastKey=k;nextTry=now()+60000;
       const old=restored;
       if(mode!=='saved')clear();
+      restorable=null;
       function guard(){
         const l=localOwner(),cur=cloud.getSnapshot(),latest=config();
         if(stamp!==serial||cur.authGeneration!==s.authGeneration||!l||l.localOwner!==who.localOwner||l.localEpoch!==who.localEpoch||l.localFence!==who.localFence||cur.mode!=='local'||
@@ -141,31 +186,37 @@
         }
         if(mode==='saved') {
           if(!claims){clear();if(old)notify();return;}
-          restored={claims,seal:record.seal,pin:cfg.pin};highWater=Math.max(record.lastSeen,now());
+          restorable=claims;restored={claims,seal:record.seal,pin:cfg.pin};highWater=Math.max(record.lastSeen,now());
           if(timer!==null)clearTimer(timer);
           timer=setTimer(()=>{clear();lastKey='';notify();},Math.max(1,claims.exp*1000-now()));
           nextTry=claims.exp*1000;if(!old||old.seal!==record.seal||old.claims.iat!==claims.iat)notify();return;
         }
-        if(claims && claims.exp*1000-now()>4*60*60*1000){nextTry=claims.exp*1000-4*60*60*1000;return;}
+        if(claims && claims.exp*1000-now()>4*60*60*1000){restorable=claims;nextTry=claims.exp*1000-4*60*60*1000;return;}
         const proof=await enrollment(device,cfg,who,crypto,now);guard();
         const issued=await cloud.request('offline.ownerGrant',proof,{authenticated:true,assertAuthorized:guard});guard();
         const checked=await verify(issued,cfg,device,expected,crypto,now);guard();
         await store.saveGrant(b,slot,{grant:issued.grant,publicKey:part(issued.publicKey)},guard);
-        nextTry=checked.exp*1000-4*60*60*1000;
+        guard();restorable=checked;nextTry=checked.exp*1000-4*60*60*1000;
       })();
       inflight=task;
       try {await task;}catch(error){
         if(!error?.local && [401,403].includes(error?.status)) await store.revokeSlot(slot,'GRANT_ACCESS_DENIED').catch(()=>{});
       }finally{if(inflight===task)inflight=null;}
     }
-    function recheck(){const had=!!restored;clear();lastKey='';serial++;if(had)notify();update().catch(()=>{});}
+    function recheck(){restorable=null;const had=!!restored;clear();lastKey='';serial++;if(had)notify();update().catch(()=>{});}
     function retire(details) {
       const cfg=config();if(details?.endpoint!==cfg.endpoint||!validLocal(details.localOwner)||!Number.isSafeInteger(details.localEpoch))return;
       const slot=location(details,cfg);
-      if(slot===lastSlot){clear();lastKey='';lastSlot='';serial++;}
+      if(slot===lastSlot){restorable=null;clear();lastKey='';lastSlot='';serial++;}
       return store.revokeSlot(slot,'LOCAL_OWNER_CHANGED').catch(()=>{});
     }
-    return Object.freeze({active,update,recheck,retire});
+    function canResumeAfterReload(){
+      const c=restorable,l=localOwner(),s=cloud.getSnapshot();
+      return !!(c&&l&&s.mode==='local'&&!terminal(s)&&c.localOwner===l.localOwner&&c.localEpoch===l.localEpoch&&c.localFence===l.localFence&&
+        (!s.userId||s.userId===c.sub)&&(!s.workspaceId||s.workspaceId===c.workspace)&&(!s.sessionVersion||s.sessionVersion===c.serverEpoch)&&
+        now()>=c.iat*1000-30000&&now()<c.exp*1000);
+    }
+    return Object.freeze({active,update,recheck,retire,canResumeAfterReload});
   }
-  return Object.freeze({create,verify,enrollment,deviceFor,retirement});
+  return Object.freeze({create,verify,enrollment,deviceFor,retirement,remoteCopies,remoteBinding});
 });

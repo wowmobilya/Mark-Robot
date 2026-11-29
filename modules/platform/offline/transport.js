@@ -40,7 +40,7 @@
     else if (part==='chat' || part==='files') {
       if (action==='files.share' || (action==='files.open' && p.download===true)) result.add('files.export');
       else if (Object.hasOwn(reads,action)) result.add(part+'.view');
-      else if (commands.has(action)) result.add(part+'.edit');
+      else if (commands.has(action)||action==='chat.pollVote') result.add(part+'.edit');
     } else if (['finance','payroll','metals'].includes(part) && (Object.hasOwn(reads,action)||commands.has(action))) {
       result.add(part+(action.endsWith('.list')?'.view':action.endsWith('.reverse')||action==='payroll.remove'?'.delete':'.edit'));
       if (p.profile?.active===false) result.add(part+'.delete');
@@ -66,6 +66,8 @@
   }
   function validateIntent(action,p) {
     const version=v=>Number.isSafeInteger(v)&&v>=0;
+    if(action==='chat.send'&&Object.hasOwn(p,'poll')&&(p.poll!==true||p.productionRef||p.fileId||p.assetId||
+      typeof p.text!=='string'||!p.text.trim()||p.text.length>240))throw fail('INVALID_REQUEST',422);
     if (action==='gallery.stock' && (!Array.isArray(p.rows)||!p.rows.length||p.rows.length>100||!p.rows.every(row=>version(row?.version)))) throw fail('INVALID_GALLERY_INPUT',422);
     if (['gallery.order.update','gallery.presentation','gallery.preferences'].includes(action) && !version(p.version)) throw fail('INVALID_GALLERY_INPUT',422);
     if (action==='gallery.order.place' && (p.accepted!==true||!Array.isArray(p.items)||!p.items.length||p.items.length>100||
@@ -267,6 +269,7 @@
     function summary(row) {
       return {queueId:row.id,action:row.action,[row.idField]:row.commandKey,status:row.status,
         createdAt:new Date(row.createdAt).toISOString(),...(row.errorCode?{errorCode:row.errorCode}:{}),
+        ...(row.status!=='quarantined'&&row.poll===true?{poll:true}:{}),
         ...(row.status!=='quarantined' && row.rooms?.[0]?{roomId:row.rooms[0]}:{}),...(row.status!=='quarantined' && row.fileName?{fileName:row.fileName}:{})};
     }
     function permitted(c,row,origin) {
@@ -482,6 +485,7 @@
       verify();
       const row=await durable(c,b,()=>db.enqueue(b,{
         idField,commandKey:commandKey.toLowerCase(),origin,required,action,family:family(action),fingerprint:prepared.fingerprint,bytes:prepared.bytes,
+        ...(action==='chat.send'&&p.poll===true?{poll:true}:{}),
         rooms:[p.roomId,p.sourceRoomId].filter(Boolean),fileName:binaries.has(action)?String(p.name||'').slice(0,180):null
       },prepared.payload,options.queue,verify),verify);
       verify();

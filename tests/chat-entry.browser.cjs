@@ -1,0 +1,60 @@
+'use strict';
+const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const {chromium,webkit}=require('playwright'),webKit=process.env.BROWSER_ENGINE==='webkit',repo=path.resolve(__dirname,'..'),source=fs.readFileSync(path.join(repo,'index.html'),'utf8');
+const styles=[...source.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>|<link\b[^>]*rel="stylesheet"[^>]*href="([^"]+)"[^>]*>/gi)].map(m=>m[1]||(!m[2]?.includes(':')&&fs.existsSync(path.join(repo,m[2].split('?')[0]))?fs.readFileSync(path.join(repo,m[2].split('?')[0]),'utf8'):'')).join('\n');
+const nav=source.match(/<nav class="navbar">[\s\S]*?<\/nav>/)[0];
+test('Mark Chat header shortcut opens once, shows scoped message/missed-call alerts, and clears read or retired state',async t=>{
+  const browser=await (webKit?webkit:chromium).launch(webKit?{headless:true}:{executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true});t.after(()=>browser.close());
+  for(const [width,lang,theme] of [[320,'ar','light'],[390,'ar','dark'],[320,'tr','light'],[320,'fr','light'],[320,'ru','light'],[1280,'en','light']]){
+    const page=await browser.newPage({viewport:{width,height:800},hasTouch:width<500});page.setDefaultTimeout(6000);
+    await page.route('https://entry.test/',r=>r.fulfill({contentType:'text/html',body:'<!doctype html>'}));await page.goto('https://entry.test/');
+    await page.setContent('<html lang="'+lang+'" dir="'+(lang==='ar'?'rtl':'ltr')+'" data-theme="'+theme+'" class="wf-program-speech-enabled"><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body>'+nav+'<main id="mainContent"><section id="page-dashboard" class="page active">Dashboard</section><section id="page-chat" class="page wf-module-page wf-ops-page"><div class="wf-ops-body"></div></section></main></body></html>');
+    await page.addStyleTag({content:styles});await page.addStyleTag({path:path.join(repo,'modules/chat/entry.css')});
+    await page.evaluate(()=>{
+      const speech=document.createElement('button');speech.id='wfProgramSpeechButton';speech.textContent='◖';speech.title='Read page';document.querySelector('.wf-header-controls').append(speech);
+      document.querySelector('.wf-nav-wordmark').textContent='WOW · Mark Robot';
+      const actor={id:crypto.randomUUID(),name:'Member',role:'custom',status:'active',sessionVersion:1};
+      window.fixture={actor,allowed:false,entries:[],listeners:{access:[],cloud:[],push:[]},opened:[],requests:[],room:{id:crypto.randomUUID(),name:'Team',kind:'group',unread:1,last:{id:'5',text:'No private text in header'}}};
+      const f=fixture;f.noticeOwner=actor.id;f.session=()=>({authenticated:true,mode:'remote',currentAccount:f.actor,userId:f.actor?.id,workspaceId:'00000000-0000-4000-8000-000000000001',sessionVersion:1,authGeneration:f.actor?.id});
+      f.emit=key=>f.listeners[key].forEach(listener=>listener());
+      window.WFAccountAccess={can:()=>f.allowed,actor:()=>f.actor,service:{getSnapshot:()=>({configured:true,currentAccount:f.actor}),subscribe:listener=>{f.listeners.access.push(listener);return ()=>{};}}};
+      window.WFCloud={getSnapshot:f.session,subscribe:listener=>{f.listeners.cloud.push(listener);return ()=>{};}};
+      window.WFPush={getSnapshot:()=>({bound:f.noticeOwner===f.actor?.id,entries:f.noticeOwner===f.actor?.id?f.entries:[]}),subscribe:listener=>{f.listeners.push.push(listener);return ()=>{};},async openEntry(id){const entry=f.entries.find(item=>item.eventId===id);if(!entry||!f.allowed)return false;entry.read=true;f.emit('push');await WFModules.open('chat',entry.params);return true;}};
+      const api={can:()=>f.allowed,getSession:f.session,async request(action,data={}){f.requests.push(action);if(action==='chat.init')return {me:f.actor};if(action==='chat.rooms')return {rooms:[f.room]};if(action==='chat.members')return {members:[]};if(action==='chat.feed')return {messages:[{id:'5',roomId:f.room.id,author:'Other',authorId:'other',text:'Private fixture message',createdAt:new Date().toISOString()}],prefs:{readId:'0',wallpaper:'plain'}};return {};}};
+      window.WFModules={register(){},async open(id,params={}){if(!f.allowed)return false;f.opened.push({id,params});document.querySelector('#page-dashboard').classList.remove('active');document.querySelector('#page-chat').classList.add('active');f.mount=WFChat.mount({container:document.querySelector('.wf-ops-body'),api,lang:document.documentElement.lang,params:{roomId:f.room.id,...params}});return true;}};
+      f.back=()=>{f.mount?.dispose();document.querySelector('#page-chat').classList.remove('active');document.querySelector('#page-dashboard').classList.add('active');};
+      f.add=(kind,id)=>f.entries.push({eventId:kind+'-'+id,kind,route:'chat',read:false,params:{roomId:f.room.id,...(kind==='chat'?{messageId:id}:{})}});
+    });
+    for(const file of ['modules/files/core.js','modules/chat/core.js','modules/chat/workspace.js','modules/chat/entry.js'])await page.addScriptTag({path:path.join(repo,file)});
+    const button=page.locator('#wfMarkChatButton'),badge=button.locator('.wf-chat-entry-badge');
+    assert.equal(await button.isVisible(),false);await button.evaluate(node=>node.dispatchEvent(new MouseEvent('click',{bubbles:true})));assert.equal(await page.evaluate(()=>fixture.opened.length),0);
+    await page.evaluate(()=>{fixture.allowed=true;fixture.emit('access');fixture.emit('push');});await button.waitFor();
+    assert.equal(await button.locator('.wf-chat-entry-label').innerText(),lang==='ar'?'مارك شات':lang==='ru'?'Марк Чат':'Mark Chat');
+    const geometry=await page.evaluate(()=>[...document.querySelectorAll('#desktopSidebarToggle,#wfProgramSpeechButton,#themeBtn,#wfMarkChatButton,#headerSettingsBtn')].map(node=>{const r=node.getBoundingClientRect();return {id:node.id,left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height};}));
+    for(const box of geometry)assert(box.left>=0&&box.right<=width&&box.width>=44&&box.height>=44,JSON.stringify(geometry));
+    for(let i=0;i<geometry.length;i++)for(let j=i+1;j<geometry.length;j++)assert(geometry[i].right<=geometry[j].left+.5||geometry[j].right<=geometry[i].left+.5,JSON.stringify(geometry));
+    assert.equal(await page.evaluate(()=>fixture.requests.length),0,'the header does not poll chat or fetch previews');
+    const [oneAlert,twoAlerts]=await page.evaluate(locale=>{
+      const numbers=new Intl.NumberFormat(locale);return [numbers.format(1),numbers.format(2)];
+    },lang);
+    await page.evaluate(()=>{fixture.add('chat','5');fixture.add('call.missed','1');fixture.emit('push');});assert.equal(await button.getAttribute('data-missed'),'true');assert.equal(await badge.innerText(),twoAlerts);
+    const badgeBox=await badge.boundingBox(),buttonBox=await button.boundingBox();assert(badgeBox.x>=buttonBox.x-5&&badgeBox.x+badgeBox.width<=buttonBox.x+buttonBox.width+5,'the alert badge stays attached to the chat shortcut');
+    assert.doesNotMatch(await button.innerText(),/private|fixture|Team/i);
+    if(process.env.CHAT_SCREENSHOT_DIR)await page.screenshot({path:path.join(process.env.CHAT_SCREENSHOT_DIR,'header-chat-'+width+'-'+lang+'.png')});
+    await button.click();await page.locator('[data-msg="5"]').waitFor();await page.waitForFunction(()=>fixture.requests.includes('chat.read'));
+    assert.equal(await page.evaluate(()=>fixture.opened.length),1,'one tap follows the authorized missed-call notice into the existing chat module');
+    assert.equal(await page.evaluate(()=>fixture.opened[0].id),'chat');assert.equal(await page.locator('.navbar').isVisible(),false,'the shortcut shares chat fullscreen chrome hiding');
+    await page.waitForFunction(()=>document.querySelector('#wfMarkChatButton').dataset.unread==='false');await page.evaluate(()=>fixture.back());
+    await page.evaluate(()=>{fixture.add('chat','6');fixture.emit('push');});assert.equal(await badge.innerText(),oneAlert);assert.equal(await button.getAttribute('data-missed'),'false');
+    await page.evaluate(()=>{fixture.entries.forEach(item=>item.read=true);fixture.emit('push');});assert.equal(await badge.isVisible(),false);
+    await page.evaluate(()=>WFChatEntry.updateRooms(fixture.session(),[{id:fixture.room.id,unread:2,last:{id:'7'}}]));assert.equal(await badge.getAttribute('data-dot'),'true');assert.equal(await badge.isVisible(),true);
+    await page.evaluate(()=>WFChatEntry.acknowledgeRead(fixture.session(),fixture.room.id,'7'));assert.equal(await badge.isVisible(),false);
+    await button.click();await page.locator('[data-msg="5"]').waitFor();assert.equal(await page.evaluate(()=>fixture.opened.length),2,'one normal tap opens the same chat module without a notice');await page.evaluate(()=>fixture.back());
+    await page.evaluate(()=>{fixture.entries=[];for(let i=0;i<105;i++)fixture.add('chat',String(i+20));fixture.emit('push');});assert.equal(await badge.innerText(),'99+');
+    await page.evaluate(()=>{fixture.oldSession=fixture.session();fixture.actor={...fixture.actor,id:crypto.randomUUID()};fixture.emit('access');});assert.equal(await badge.isVisible(),false,'changing account clears old alert and room state immediately');
+    await page.evaluate(()=>WFChatEntry.updateRooms(fixture.oldSession,[{id:fixture.room.id,unread:3,last:{id:'99'}}]));assert.equal(await badge.isVisible(),false,'an old workspace cannot restore its indicator');
+    await page.evaluate(()=>{fixture.allowed=false;fixture.emit('access');});await button.evaluate(node=>node.dispatchEvent(new MouseEvent('click',{bubbles:true})));assert.equal(await page.evaluate(()=>fixture.opened.length),2,'revoked permission cannot open chat through a stale button');
+    await page.evaluate(()=>{fixture.actor=null;fixture.emit('cloud');});assert.equal(await button.isVisible(),false);
+    await page.close();
+  }
+});

@@ -512,6 +512,16 @@
       if (!liveAccount()) {emit(); return false;}
       session.lastActiveAt = timestamp(); return true;
     }
+    function canResumeAfterReload() {
+      const account=liveAccount();
+      if (!account) return true;
+      if (account.role!=='owner' || !continuationHash || !account.ownerResumeHashes?.includes(continuationHash)) return false;
+      try {
+        const stored=resumeStore?.read();
+        return resumeEnvelopeValid(stored) && stored.accountId===account.id && stored.sessionVersion===account.sessionVersion &&
+          stored.capability===continuation?.capability;
+      } catch (_) {return false;}
+    }
     function subscribe(listener) {
       if (typeof listener !== 'function') fail('INVALID_LISTENER');
       listeners.add(listener); return () => listeners.delete(listener);
@@ -527,7 +537,7 @@
       }
     } catch (_) {clearResumeStore(); resumeStore = null;}
     return Object.freeze({refresh: () => enqueue(refreshInternal), bootstrapOwner, signIn, signOut, createAccount, updateAccount,
-      setStatus, setPassword, changePassword, revokeSessions, restoreAccount, assertPermission, recordActivity, getSnapshot, touch, subscribe});
+      setStatus, setPassword, changePassword, revokeSessions, restoreAccount, assertPermission, recordActivity, getSnapshot, canResumeAfterReload, touch, subscribe});
   }
   return Object.freeze({createService, normalizeUsername});
 });

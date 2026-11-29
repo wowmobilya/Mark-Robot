@@ -41,9 +41,16 @@
     const AudioContext=root.AudioContext||root.webkitAudioContext;
     if(!AudioContext)return;
     audio||=new AudioContext();
-    if(audio.state==='suspended')audio.resume().catch(()=>{});
+    if(audio.state==='suspended'||audio.state==='interrupted')audio.resume().catch(()=>{});
     return audio;
   }
+  // A login or navigation gesture can precede the authenticated call surface.
+  function primeAudio(event){
+    if(event.isTrusted&&!root.document.hidden&&(prefs.sound||prefs.touch)&&audio?.state!=='running'){
+      try{context();}catch{}
+    }
+  }
+  for(const name of ['click','pointerup','touchend','keydown'])root.document.addEventListener(name,primeAudio,{capture:true,passive:true});
   function tone(touch=false){
     if(!audio||audio.state!=='running'||!prefs.volume)return;
     const notes=touch?[620]:[660,880];
@@ -77,8 +84,9 @@
       if(key==='volume'){input.min=0;input.max=100;}
       label.append(caption,input);group.append(label);controls.set(key,{input,caption});
       if(key==='haptics'){input.setAttribute('aria-describedby',hint.id);group.append(hint);}
-      input.addEventListener('change',()=>{
+      input.addEventListener('change',event=>{
         prefs[key]=key==='volume'?Number(input.value):input.checked;
+        if((key==='sound'||key==='touch')&&prefs[key])primeAudio(event);
         const disabledVibration=(key==='haptics'||key==='vibration')&&!prefs[key];
         const mutedDuringFeedback=key==='sound'&&!prefs.sound&&performance.now()<vibratingUntil;
         if(disabledVibration||mutedDuringFeedback)vibrate(0);
@@ -86,7 +94,7 @@
       });
     }
     const preview=doc.createElement('button');preview.type='button';preview.className='btn';
-    preview.onclick=async()=>{const ctx=context();if(ctx?.state==='suspended')await ctx.resume().catch(()=>{});alert();};
+    preview.onclick=async event=>{if(!event.isTrusted)return;const ctx=context();if(ctx?.state==='suspended')await ctx.resume().catch(()=>{});alert();};
     group.append(preview);host.append(group);
     function draw(){
       const lang=Math.max(0,langs.indexOf(locale()));
@@ -99,14 +107,17 @@
       }
     }
     draw();root.addEventListener('wf-device-feedback',draw);
-    new MutationObserver(draw).observe(doc.documentElement,{attributes:true,attributeFilter:['lang']});
+    const observer=new MutationObserver(draw);observer.observe(doc.documentElement,{attributes:true,attributeFilter:['lang']});
+    return {dispose(){observer.disconnect();root.removeEventListener('wf-device-feedback',draw);group.remove();}};
   }
   root.document.addEventListener('click',event=>{
     if(!event.isTrusted||root.document.hidden||event.target.closest?.('[inert],[aria-disabled="true"]')||
       !event.target.closest?.('button:not(:disabled),a[href],[role="button"]'))return;
     const now=performance.now();
-    if(prefs.haptics&&canVibrate()&&now-lastTap>=120){lastTap=now;vibrate(12);}
-    if(prefs.touch||prefs.sound)context();
+    if(prefs.haptics&&canVibrate()&&now-lastTap>=120){
+      const action=event.target.closest('[data-wf-haptic]')?.dataset.wfHaptic;
+      lastTap=now;vibrate(action==='record-start'?22:action==='record-stop'?16:12);
+    }
     if(prefs.touch)tone(true);
   },{capture:true,passive:true});
   root.addEventListener('storage',event=>{
@@ -115,5 +126,5 @@
     prefs=next;root.dispatchEvent(new Event('wf-device-feedback'));
   });
   root.document.addEventListener('visibilitychange',()=>{if(root.document.hidden&&performance.now()<vibratingUntil)vibrate(0);});
-  root.WFDeviceFeedback=Object.freeze({mount,alert});
+  root.WFDeviceFeedback=Object.freeze({mount,alert,getPreferences:()=>({...prefs}),getAudioContext:()=>audio||null});
 })(window);

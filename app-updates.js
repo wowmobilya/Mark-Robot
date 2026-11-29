@@ -6,6 +6,7 @@
   function blocking(safety){
     if(safety.dirty||safety.editing)return 'draft';
     if(safety.dialog)return 'dialog';
+    if(safety.sessionUnsafe)return 'session';
     if(safety.busy||safety.speech||safety.camera||safety.downloading)return 'busy';
     if(!safety.visible)return 'hidden';
     return '';
@@ -77,11 +78,11 @@
   const script=document.currentScript||document.querySelector('script[src*="app-updates.js"]');
   const release=String(script?.dataset.release||'174').replace(/[^a-zA-Z0-9._-]/g,'').slice(0,40)||'174';
   const copy={
-    ar:{title:'يتوفر تحديث جديد',ready:'التحديث جاهز. يمكنك تحديث البرنامج الآن.',draft:'احفظ التعديلات أو ألغها قبل التحديث.',dialog:'أغلق النافذة المفتوحة عندما تنتهي لتحديث البرنامج.',busy:'سينتظر التحديث انتهاء العملية الحالية.',refresh:'تحديث الآن',later:'لاحقًا',version:'الإصدار',check:'التحقق من التحديثات',checking:'جارٍ التحقق…',checked:'تم التحقق من التحديثات',failed:'تعذّر التحقق الآن. حاول عند توفر الاتصال.'},
-    en:{title:'An update is ready',ready:'You can refresh the app now.',draft:'Save or discard your edits before refreshing.',dialog:'Close the open window when you finish to refresh the app.',busy:'The update will wait for the current activity to finish.',refresh:'Refresh now',later:'Later',version:'Version',check:'Check for updates',checking:'Checking…',checked:'Update check complete',failed:'Could not check now. Try again when connected.'},
-    tr:{title:'Yeni güncelleme hazır',ready:'Uygulamayı şimdi yenileyebilirsiniz.',draft:'Yenilemeden önce değişiklikleri kaydedin veya iptal edin.',dialog:'İşiniz bitince açık pencereyi kapatıp uygulamayı yenileyin.',busy:'Güncelleme mevcut işlemin bitmesini bekleyecek.',refresh:'Şimdi yenile',later:'Daha sonra',version:'Sürüm',check:'Güncellemeleri kontrol et',checking:'Kontrol ediliyor…',checked:'Güncelleme kontrolü tamamlandı',failed:'Şimdi kontrol edilemedi. Bağlantı varken tekrar deneyin.'},
-    fr:{title:'Une mise à jour est prête',ready:'Vous pouvez actualiser l’application.',draft:'Enregistrez ou annulez vos modifications avant d’actualiser.',dialog:'Fermez la fenêtre ouverte après avoir terminé pour actualiser.',busy:'La mise à jour attend la fin de l’activité en cours.',refresh:'Actualiser',later:'Plus tard',version:'Version',check:'Rechercher des mises à jour',checking:'Vérification…',checked:'Vérification terminée',failed:'Vérification impossible. Réessayez avec une connexion.'},
-    ru:{title:'Доступно обновление',ready:'Теперь можно обновить приложение.',draft:'Сохраните или отмените изменения перед обновлением.',dialog:'Завершите работу и закройте открытое окно для обновления.',busy:'Обновление дождётся завершения текущей операции.',refresh:'Обновить сейчас',later:'Позже',version:'Версия',check:'Проверить обновления',checking:'Проверка…',checked:'Проверка завершена',failed:'Проверка недоступна. Повторите при подключении.'}
+    ar:{session:'سيُطبّق التحديث عندما يمكن استعادة حسابك دون تسجيل خروج.',title:'يتوفر تحديث جديد',ready:'التحديث جاهز. يمكنك تحديث البرنامج الآن.',draft:'احفظ التعديلات أو ألغها قبل التحديث.',dialog:'أغلق النافذة المفتوحة عندما تنتهي لتحديث البرنامج.',busy:'سينتظر التحديث انتهاء العملية الحالية.',refresh:'تحديث الآن',later:'لاحقًا',version:'الإصدار',check:'التحقق من التحديثات',checking:'جارٍ التحقق…',checked:'تم التحقق من التحديثات',failed:'تعذّر التحقق الآن. حاول عند توفر الاتصال.'},
+    en:{session:'The update will wait until your account can reopen without signing out.',title:'An update is ready',ready:'You can refresh the app now.',draft:'Save or discard your edits before refreshing.',dialog:'Close the open window when you finish to refresh the app.',busy:'The update will wait for the current activity to finish.',refresh:'Refresh now',later:'Later',version:'Version',check:'Check for updates',checking:'Checking…',checked:'Update check complete',failed:'Could not check now. Try again when connected.'},
+    tr:{session:'Güncelleme, hesabınız çıkış yapılmadan yeniden açılabilene kadar bekleyecek.',title:'Yeni güncelleme hazır',ready:'Uygulamayı şimdi yenileyebilirsiniz.',draft:'Yenilemeden önce değişiklikleri kaydedin veya iptal edin.',dialog:'İşiniz bitince açık pencereyi kapatıp uygulamayı yenileyin.',busy:'Güncelleme mevcut işlemin bitmesini bekleyecek.',refresh:'Şimdi yenile',later:'Daha sonra',version:'Sürüm',check:'Güncellemeleri kontrol et',checking:'Kontrol ediliyor…',checked:'Güncelleme kontrolü tamamlandı',failed:'Şimdi kontrol edilemedi. Bağlantı varken tekrar deneyin.'},
+    fr:{session:'La mise à jour attendra que votre compte puisse être rouvert sans déconnexion.',title:'Une mise à jour est prête',ready:'Vous pouvez actualiser l’application.',draft:'Enregistrez ou annulez vos modifications avant d’actualiser.',dialog:'Fermez la fenêtre ouverte après avoir terminé pour actualiser.',busy:'La mise à jour attend la fin de l’activité en cours.',refresh:'Actualiser',later:'Plus tard',version:'Version',check:'Rechercher des mises à jour',checking:'Vérification…',checked:'Vérification terminée',failed:'Vérification impossible. Réessayez avec une connexion.'},
+    ru:{session:'Обновление подождёт, пока учётная запись сможет открыться без выхода.',title:'Доступно обновление',ready:'Теперь можно обновить приложение.',draft:'Сохраните или отмените изменения перед обновлением.',dialog:'Завершите работу и закройте открытое окно для обновления.',busy:'Обновление дождётся завершения текущей операции.',refresh:'Обновить сейчас',later:'Позже',version:'Версия',check:'Проверить обновления',checking:'Проверка…',checked:'Проверка завершена',failed:'Проверка недоступна. Повторите при подключении.'}
   };
   const language=()=>copy[document.documentElement.lang]||copy.en;
   const state=()=>typeof S==='object'?S:{};
@@ -107,7 +108,8 @@
   const content=document.createElement('div'),title=document.createElement('strong'),detail=document.createElement('p'),actions=document.createElement('div'),refreshButton=document.createElement('button'),laterButton=document.createElement('button');
   content.className='wf-app-update-copy';actions.className='wf-app-update-actions';refreshButton.type=laterButton.type='button';refreshButton.className='wf-app-update-refresh';laterButton.className='wf-app-update-later';content.append(title,detail);actions.append(refreshButton,laterButton);banner.append(content,actions);document.body.append(banner);
   function safety(){
-    const data=state();let extra=false,downloading=false;
+    const data=state();let extra=false,downloading=false,sessionUnsafe=false;
+    try{sessionUnsafe=window.WFCloud?.canResumeAfterReload?.()===false;}catch(_){sessionUnsafe=true;}
     for(const check of guards.values()){try{if(check())extra=true;}catch(_){extra=true;}}
     try{downloading=[window.WFOfflineVoice,window.WFReferenceVoice].some(api=>api?.list().some(voice=>api.getStatus(voice.locale).state==='downloading'));}catch(_){downloading=true;}
     const active=document.activeElement;
@@ -119,7 +121,7 @@
     const media=[...document.querySelectorAll('audio,video')].some(item=>(item.srcObject?.active===true)||(!item.paused&&!item.ended));
     return {route,visible:document.visibilityState==='visible',idle:Date.now()-lastInteraction>2500,
       dirty:drafts.dirty(),editing:focused||(route==='add-company'&&!!data.editCoId)||(route==='add-product'&&!!data.editPrId)||(route==='create-invoice'&&!!data.editInvId)||(!data.editInvId&&(!!data.invItems?.length||!!data.currentInvPayments?.length))||extra,
-      dialog:dialogs,busy:!ready||pending||media||!!document.querySelector('[aria-busy="true"]:not(#wfAppUpdate)'),
+      dialog:dialogs,sessionUnsafe,busy:!ready||pending||media||!!document.querySelector('[aria-busy="true"]:not(#wfAppUpdate)'),
       speech:document.getElementById('wfGreetingRobot')?.dataset.voiceActive==='true'||!!window.speechSynthesis?.speaking||!!window.speechSynthesis?.pending,
       camera:cameraBusy||document.querySelector('#stab-robot .wf-robot-camera-toggle')?.getAttribute('aria-checked')==='true',downloading};
   }

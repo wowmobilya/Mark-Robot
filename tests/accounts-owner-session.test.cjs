@@ -35,6 +35,15 @@ test('the authenticated owner remains active through employee idle and maximum s
   assert.equal(owner.getSnapshot().currentAccount?.role,'owner');
 });
 
+test('automatic update readiness requires the same verified local owner capability still in this tab',async()=>{
+  const h=harness(),storage=tab(),service=h.service(storage);await login(service);
+  assert.equal(service.canResumeAfterReload(),true);
+  const correct=storage.saved();storage.adapter.write({...correct,capability:'f'.repeat(64)});
+  assert.equal(service.canResumeAfterReload(),false);
+  storage.adapter.write(correct);await service.signIn({username:'worker',password:PASSWORD});
+  assert.equal(service.canResumeAfterReload(),false);
+});
+
 test('successful owner setup stores a random capability after its hash is committed and never exposes it publicly',async()=>{
   const h=harness(null),storage=tab();let writes=0;
   const write=storage.adapter.write;

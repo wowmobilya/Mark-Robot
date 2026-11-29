@@ -501,13 +501,14 @@
   function remoteOwner(state=snapshot()){
     return remoteMode&&state.authenticated===true&&state.currentAccount?.role==='owner'&&state.currentAccount.status==='active';
   }
-  function transientOwnerFailure(error){
-    if(!remoteOwner()||error?.status===401||error?.status===403||
+  function transientSessionFailure(error){
+    const state=snapshot();
+    if(!remoteMode||!(state.authenticated||state.offlineVerified)||state.currentAccount?.status!=='active'||error?.status===401||error?.status===403||
       ['AUTH_REQUIRED','SESSION_REVOKED','SESSION_EXPIRED','ACCOUNT_UNAVAILABLE','ACCOUNT_REVOKED','ACCOUNT_SUSPENDED','ACCOUNT_DELETED',
-        'IDENTITY_STORAGE','STORAGE_ERROR','IDENTITY_STATE_INVALID','CONFLICT'].includes(error?.code))return false;
-    return error?.code==='NETWORK'||Number.isInteger(error?.status)&&error.status>=500&&error.status<600;
+        'IDENTITY_STORAGE','STORAGE_ERROR','IDENTITY_STATE_INVALID','DEVICE_PROOF_REQUIRED','DEVICE_BLOCKED','ACCESS_DENIED','PERMISSION_DENIED','CONFLICT'].includes(error?.code))return false;
+    return error?.code==='NETWORK'||[408,425,429].includes(error?.status)||Number.isInteger(error?.status)&&error.status>=500&&error.status<600;
   }
-  function refreshFailed(error){if(booted&&!transientOwnerFailure(error))invalidate();}
+  function refreshFailed(error){if(booted&&!transientSessionFailure(error))invalidate();}
   function verifyResume(){
     // A restored page must not use cached permissions while its current account
     // status is being read. Periodic refreshes can remain visually unobtrusive.
@@ -646,8 +647,23 @@
   let lastTouch=0;
   const touch=()=>{const now=Date.now();if(now-lastTouch>1000){lastTouch=now;service?.touch();}};
   doc.addEventListener('pointerdown',touch,{passive:true});doc.addEventListener('keydown',touch,{passive:true});
+  async function freshForWrite(){
+    const before=snapshot();
+    try{await fresh();}
+    catch(error){
+      const current=snapshot(),account=current.currentAccount,prior=before.currentAccount;
+      const engine=root.WFCloudSyncEngine,scope=engine?.linkedScope?.();
+      // A transient refresh cannot discard already verified local work. The
+      // actual transaction still checks this same persisted binding atomically.
+      if(!transientSessionFailure(error)||!prior||!account||account.id!==prior.id||
+        account.sessionVersion!==prior.sessionVersion||before.workspaceId!==current.workspaceId||
+        current.userId!==account.id||scope?.mode!=='remote'||scope.workspaceId!==current.workspaceId||
+        scope.userId!==account.id||scope.sessionVersion!==account.sessionVersion||engine?.canWriteLocally?.()!==true)throw error;
+    }
+    if(checking||resumeChecking||explicitLockPending||reloading)throw new Error('ACCESS_DENIED');
+  }
   async function prepareWrites(operations){
-    await fresh();const state=snapshot();if(!state.configured)return operations;
+    await freshForWrite();const state=snapshot();if(!state.configured)return operations;
     const account=state.currentAccount;if(!account)assert('unknown.permission');
     return operations.map(operation=>{
       if(operation.type==='merge'){
@@ -660,7 +676,7 @@
     });
   }
   function assertSameSession(account){const current=snapshot().currentAccount;if(!current||current.id!==account.id||current.sessionVersion!==account.sessionVersion)throw new Error('ACCESS_DENIED');}
-  async function assertCurrentSession(){await fresh();const state=snapshot();if(state.configured&&!state.currentAccount)throw new Error('ACCESS_DENIED');}
+  async function assertCurrentSession(){await freshForWrite();const state=snapshot();if(state.configured&&!state.currentAccount)throw new Error('ACCESS_DENIED');}
   function finalizeWrite(operation,latest,next){
     const state=snapshot();if(!state.configured)return next;
     const account=state.currentAccount;if(!account)throw new Error('ACCESS_DENIED');
@@ -738,12 +754,12 @@
     service=root.WFAccountsCore.createService({read:provider.read,commit:async(revision,state)=>{await provider.commit(revision,state);channel?.postMessage({revision:state.revision});},crypto:root.crypto,policy,sessionStore});
     }
     service.subscribe(onSnapshot);
-    ready=service.refresh().catch(error=>{if(!transientOwnerFailure(error))throw error;return service.getSnapshot();})
+    ready=service.refresh().catch(error=>{if(!transientSessionFailure(error))throw error;return service.getSnapshot();})
       .then(state=>{checking=false;lastSnapshot=service.getSnapshot();if(!remoteMode)root.WFCloud?.localIdentityChanged?.();if(!lastSnapshot.configured)setLocked(false);scheduleControls();return state;});
   }catch(error){ready=Promise.reject(error);}
   // Keep a rejected initialization visible without turning it into a new owner setup.
   ready.catch(error=>{if(!remoteMode)root.WFCloud?.lockLocalAccess?.();showLogin(error);});
-  root.WFAccountAccess={ready,service,beforeInit,can,canRoute,allow,assert,initialRoute,requestLock,prepareWrites,assertCurrentSession,finalizeWrite,needsInvoiceCosts,captureInvoiceCosts,projectRead,projectKeys,cartKey,actor,recordCommit,requiredForElement,
+  root.WFAccountAccess={ready,service,isRevalidating:()=>resumeChecking,beforeInit,can,canRoute,allow,assert,initialRoute,requestLock,prepareWrites,assertCurrentSession,finalizeWrite,needsInvoiceCosts,captureInvoiceCosts,projectRead,projectKeys,cartKey,actor,recordCommit,requiredForElement,
     hasAccounts:()=>snapshot().configured,isRemote:()=>remoteMode,refresh:fresh,syncControls:scheduleControls};
   if(channel)channel.onmessage=()=>fresh().catch(()=>{if(booted)invalidate();});
   const observer=new MutationObserver(records=>{if(records.some(record=>record.type==='childList'&&(record.addedNodes.length||record.removedNodes.length)||record.type==='attributes'))scheduleControls();});
@@ -751,6 +767,6 @@
   new MutationObserver(()=>{translateLock();updateSession();}).observe(doc.documentElement,{attributes:true,attributeFilter:['lang']});
   doc.addEventListener('visibilitychange',()=>{if(doc.visibilityState==='visible')verifyResume();});
   root.addEventListener('pageshow',event=>{if(event.persisted)verifyResume();});
-  for(const event of ['online','focus'])root.addEventListener(event,()=>{if(booted&&remoteOwner())verifyResume();});
+  for(const event of ['online','focus'])root.addEventListener(event,()=>{if(booted&&remoteMode&&snapshot().currentAccount)verifyResume();});
   root.setInterval(()=>{if(booted&&snapshot().configured&&doc.visibilityState==='visible')fresh().catch(refreshFailed);},30000);
 })(typeof window==='object'?window:globalThis);

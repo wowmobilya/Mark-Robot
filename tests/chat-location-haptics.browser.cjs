@@ -102,6 +102,11 @@ test('button vibration requires an opted-in real click, tolerates unavailable ha
  await page.evaluate(()=>WFDeviceFeedback.alert());assert.deepEqual(await page.evaluate(()=>pulses.filter(n=>Array.isArray(n)||n>0)),values);
  const prefs=await page.evaluate(()=>JSON.parse(localStorage.getItem('wf-device-feedback-v1')));assert.equal(prefs.haptics,true);assert.equal(prefs.sound,false);assert.equal(prefs.vibration,false);
  const state=await page.evaluate(async()=>WFPushDevice.create(indexedDB).read());assert.equal(state.feedback.sound,false);assert.equal(state.feedback.vibration,false);
+ for(const [action,pulse] of [['record-start',22],['record-stop',16]]){
+  await normal.evaluate((button,action)=>{button.dataset.wfHaptic=action;},action);
+  await page.waitForTimeout(125);const before=await page.evaluate(()=>pulses.length);await normal.click();
+  assert.deepEqual(await page.evaluate(index=>pulses.slice(index),before),[pulse],'recording actions produce one preference-controlled pulse');
+ }
  await page.reload();await page.addScriptTag({path:path.join(repo,'modules/platform/push/wow-device-feedback.js')});await page.evaluate(()=>WFDeviceFeedback.mount(host,()=>'en'));assert.equal(await haptic.isChecked(),true);
  await haptic.uncheck();assert(await page.evaluate(()=>pulses.includes(0)));await normal.click();assert.deepEqual(await page.evaluate(()=>pulses.filter(n=>Array.isArray(n)||n>0)),[]);
  await haptic.check();await page.evaluate(()=>{

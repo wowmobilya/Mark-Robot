@@ -174,3 +174,32 @@ test('one authenticated call UI persists on non-chat routes and is retired at si
   await assert.rejects(callUi.api.request('chat.call.inbox',{}),{code:'AUTH_REQUIRED'});
   assert.equal(requests,1);
 });
+
+test('global caller photos resolve only for pictured active participants while the call and session are current',async()=>{
+  const f=fixture();let api;
+  f.root.WFChatCallUI={mount(options){api=options.api;return {dispose(){},updateLanguage(){}};}};
+  const members=[
+    {id:'caller',state:'active',avatar:'image'},{id:'no-photo',state:'active'},
+    {id:'outside-call',state:'active',avatar:'other'},{id:'removed',state:'banned',avatar:'gone'},
+    {id:'bad-handle',state:'active',avatar:'invalid'}
+  ];
+  const signed=[],verified=[];
+  f.root.WFFileCore={authorizedUrl(url){verified.push(url);if(url==='invalid')throw Error('INVALID_RESPONSE');return url;}};
+  const snapshot=deferred();let delayMembers=false;
+  f.root.WFCloud.request=async(action,body,{assertAuthorized})=>{
+    assertAuthorized();
+    if(action==='chat.members'){assert.equal(body.roomId,'incoming-room');return delayMembers?snapshot.promise:{members};}
+    assert.equal(action,'chat.asset');assert.equal(body.purpose,'profile');signed.push(body.targetId);
+    return {url:body.targetId==='caller'?'authorized-photo':'invalid'};
+  };
+  await settle();f.verify();await settle();f.root.showPage('dashboard');await settle();
+  const ids=['caller','no-photo','removed','bad-handle'];
+  const photos=await api.getCallPhotos('incoming-room',ids,()=>true);
+  assert.deepEqual([...photos.keys()],['caller']);assert.equal(photos.get('caller'),'authorized-photo');
+  assert.deepEqual(signed,['caller','bad-handle']);assert.deepEqual(verified,['authorized-photo','invalid']);
+  delayMembers=true;let current=true;
+  const pending=api.getCallPhotos('incoming-room',ids,()=>current);current=false;snapshot.resolve({members});
+  await assert.rejects(pending,{code:'CALL_CANCELLED',local:true});assert.equal(signed.length,2);
+  f.setCloud({authenticated:false});await settle();
+  await assert.rejects(api.getCallPhotos('incoming-room',ids,()=>true),{code:'AUTH_REQUIRED',local:true});
+});
