@@ -22,9 +22,11 @@
     quickTooLong:['Make room in the draft before inserting this reply.','اختصر المسودة قبل إدراج الرد.','Bu yanıtı eklemeden önce taslağı kısaltın.','Raccourcissez le brouillon avant d’insérer cette réponse.','Сократите черновик перед вставкой ответа.'],
     draftConflict:['Another device saved a newer draft. Your text is still here.','جهاز آخر حفظ مسودة أحدث. النص اللي عم تكتبه لسه هون.','Başka bir cihaz daha yeni bir taslak kaydetti. Yazdığınız metin burada.','Un autre appareil a enregistré un brouillon plus récent. Votre texte est toujours ici.','На другом устройстве сохранён новый черновик. Ваш текст остался здесь.'],
     sentOrderDraft:['The earlier order was sent. Choose an order for your new text, or use it as a regular message.','أُرسل الطلب السابق. اختر طلباً لنصّك الجديد أو استخدمه كرسالة عادية.','Önceki sipariş gönderildi. Yeni metniniz için bir sipariş seçin veya normal mesaj olarak kullanın.','La commande précédente a été envoyée. Associez votre nouveau texte à une commande ou utilisez-le comme message ordinaire.','Предыдущий заказ отправлен. Прикрепите к новому тексту заказ или используйте его как обычное сообщение.'],
+    sourceUnavailable:['The original message is unavailable. Choose another message or use this text on its own.','الرسالة الأصلية ما عادت متاحة. اختار رسالة تانية أو استخدم هالنص لحاله.','Önceki mesaj artık kullanılamıyor. Başka bir mesaj seçin veya bu metni tek başına kullanın.','Le message d’origine est indisponible. Choisissez un autre message ou utilisez ce texte seul.','Исходное сообщение недоступно. Выберите другое сообщение или используйте этот текст отдельно.'],
     releaseCaption:['Use as regular message','استخدم النص كرسالة عادية','Normal mesaj olarak kullan','Utiliser comme message ordinaire','Использовать как обычное сообщение'],
     blockedOrder:['This order is unavailable. Remove it or choose another order before sending.','طلب التصنيع غير متاح. احذفه من الرسالة أو اختر طلباً آخر قبل الإرسال.','Bu sipariş kullanılamıyor. Göndermeden önce kaldırın veya başka bir sipariş seçin.','Cette commande est indisponible. Retirez-la ou choisissez une autre commande avant l’envoi.','Заказ недоступен. Перед отправкой удалите вложение или выберите другой заказ.'],
     removeOrder:['Remove order','إزالة الطلب من الرسالة','Siparişi kaldır','Retirer la commande','Убрать заказ'],
+    deviceDraftFailed:['This device could not save your draft. Keep this conversation open.','ما قدر هالجهاز يحفظ المسودة. خلّي المحادثة مفتوحة.','Bu cihaz taslağınızı kaydedemedi. Sohbeti açık tutun.','Cet appareil n’a pas pu enregistrer votre brouillon. Gardez cette conversation ouverte.','Не удалось сохранить черновик на этом устройстве. Оставьте чат открытым.'],
     keepDraft:['Keep my draft','احتفظ بمسودتي','Taslağımı koru','Garder mon brouillon','Оставить мой черновик'],
     useDraft:['Use newer draft','استخدم المسودة الأحدث','Yeni taslağı kullan','Utiliser le brouillon plus récent','Использовать новый черновик'],
     waitingReceipt:['The earlier order may have been sent. Its confirmation is pending. Your new text is still here.','قد يكون طلب التصنيع السابق قد أُرسل. ننتظر التأكيد، ونحتفظ بنصك الجديد هنا.','Önceki sipariş gönderilmiş olabilir. Onay bekleniyor. Yeni metniniz burada korunuyor.','L’envoi de la commande précédente reste à confirmer. Votre nouveau texte est conservé ici.','Предыдущий заказ мог быть отправлен. Ожидаем подтверждения. Новый текст сохранён здесь.'],
@@ -155,7 +157,7 @@
     let noticesReady=false,incomingNotice=null,targeting=null,noticeWatermark='0';
     const staff=()=>{const session=api.getSession?.(),role=session?.currentAccount?.role||session?.role;return !!role&&role!=='customer';};
     let reportedRead='0',reportingRead=null,pendingIncoming=0,unreadStart=null;
-    let reply=null,editing=null,attached=null,sending=false,recording=null,requestingCapture=false,recordRequest=0,lastTyping=0,draftTimer,searchTimer,expiryTimer,written=false;
+    let restoringComposer=null,reply=null,lostReply=false,contextOrigin=null,editing=null,attached=null,sending=false,recording=null,requestingCapture=false,recordRequest=0,lastTyping=0,draftTimer,searchTimer,expiryTimer,written=false;
     const retrySends=new Map(),durable=new Map(),drafts=new Map(),thumbs=new Map(),previewJobs=new Map(),previewQueue=[],previewTargets=new WeakMap(),ui=C.surface(container,api,()=>language,words),{t,run}=ui;
     let settingsPanel=null;
     const dialog=caption=>settingsPanel?.isOpen()?settingsPanel.dialog(caption):ui.dialog(caption);
@@ -204,11 +206,13 @@
     function captureViewState(){
       if(!alive||!mountedIdentity||identity()!==mountedIdentity||!api.can('chat.view'))return null;
       rememberRoom();
-      if(room&&written&&!editing&&!productionDraft&&!sending)drafts.set(room.id,draft.value);
+      if(room&&written&&plainComposer()&&!sending)drafts.set(room.id,draft.value);
       const inbox=savedProjection('rooms',{rooms}),profile=savedProjection('init',{me});
       if(!inbox||!profile)return null;
       const state={identity:mountedIdentity,me:profile.me,rooms:inbox.rooms,roomId:screen==='room'?room?.id:null,roomFilter,roomSearch,archived,
-        listScroll:roomList.scrollTop,views:[...roomViews],drafts:[...drafts],draftBases:[...draftBases],draftConflicts:[...draftConflicts],
+        listScroll:roomList.scrollTop,views:[...roomViews],drafts:[...drafts].map(([id,text])=>{
+          return [id,text,observedDraft(id,text)];
+        }),draftBases:[...draftBases],draftConflicts:[...draftConflicts],
         draftMentions:[...draftMentions].map(([id,value])=>[id,[...value]])};
       try{if(JSON.stringify(state).length<=2097152)return state;state.views=[];return JSON.stringify(state).length<=2097152?state:null;}catch(_){return null;}
     }
@@ -254,7 +258,7 @@
     const heldCaptions=new Map();
     const production=root.WFChatProduction?.create({api,lang:()=>language,room:()=>room,me:()=>me,roomNow,dialog,t,notice:ui.notice,el,act,stage:descriptor=>{
       if(!room||!edit()||sending||!room.productionAllowed)return;
-      clearTimeout(draftTimer);productionDraft={...descriptor,key:++stageSerial};attached=null;editing=null;drawComposer();draft.focus();
+      beginContext();clearTimeout(draftTimer);productionDraft={...descriptor,key:++stageSerial};attached=null;editing=null;drawComposer();draft.focus();
     }});
     const voiceNotes=root.WFChatVoiceNotes?.create({lang:()=>language,el,act,roomNow,isCapturing:()=>requestingCapture||!!recording,
       load:async(message,signal)=>{
@@ -372,8 +376,8 @@
       const signIn=error?.status===401||['AUTH_REQUIRED','SESSION_EXPIRED','SESSION_REVOKED'].includes(error?.code);
       if(signIn||error?.code==='ACCESS_DENIED'||error?.code==='PERMISSION_DENIED'||error?.status===403){
         incomingNotice=null;drawNotice();
-        if(signIn){roomViews.clear();noticeCursors.clear();noticesReady=false;noticeWatermark='0';draftMentions.clear();draftBases.clear();draftConflicts.clear();heldCaptions.clear();roomSeq++;me=null;rooms=[];drafts.clear();retrySends.clear();durable.clear();clearPreviewImages();}
-        else if(room){roomViews.delete(room.id);drafts.delete(room.id);draftBases.delete(room.id);draftConflicts.delete(room.id);draftMentions.delete(room.id);retrySends.delete(room.id);
+        if(signIn){suspendedDrafts.clear();composers.clear();roomViews.clear();noticeCursors.clear();noticesReady=false;noticeWatermark='0';draftMentions.clear();draftBases.clear();draftConflicts.clear();heldCaptions.clear();roomSeq++;me=null;rooms=[];drafts.clear();retrySends.clear();durable.clear();clearPreviewImages();}
+        else if(room){suspendedDrafts.delete(room.id);composers.delete(room.id);roomViews.delete(room.id);drafts.delete(room.id);draftBases.delete(room.id);draftConflicts.delete(room.id);draftMentions.delete(room.id);retrySends.delete(room.id);
           for(const [key,item] of durable)if(item.roomId===room.id)durable.delete(key);rooms=rooms.filter(r=>r.id!==room.id);}
         leaveRoom(false);closeDialogs();if(signIn)sideHeader();
         status.textContent=t(signIn?'sessionNeeded':'denied');return;
@@ -512,7 +516,7 @@
       const seq=++roomSeq;let result;
       try{result=await api.request('chat.rooms',{},{refresh:force===true});}
       catch(error){if(alive&&seq===roomSeq&&(error.code==='ACCESS_DENIED'||error.status===401||error.status===403)){
-        rooms=[];drafts.clear();draftBases.clear();draftConflicts.clear();heldCaptions.clear();draftMentions.clear();clearPreviewImages();durable.clear();retrySends.clear();noticeCursors.clear();noticesReady=false;noticeWatermark='0';incomingNotice=null;drawNotice();leaveRoom(false);closeDialogs();}throw error;}
+        rooms=[];suspendedDrafts.clear();composers.clear();drafts.clear();draftBases.clear();draftConflicts.clear();heldCaptions.clear();draftMentions.clear();clearPreviewImages();durable.clear();retrySends.clear();noticeCursors.clear();noticesReady=false;noticeWatermark='0';incomingNotice=null;drawNotice();leaveRoom(false);closeDialogs();}throw error;}
       if(!alive||seq!==roomSeq)return;
       rooms=result.rooms||[];roomsLoaded=true;directory?.reconcile(rooms);scrubInbox();
       if(!result._sync?.stale&&result._sync?.source!=='device'){
@@ -520,7 +524,8 @@
         for(const [key,item] of durable)if(!authorized.has(item.roomId))durable.delete(key);
       }
       for(const id of roomViews.keys())if(!rooms.some(r=>r.id===id))roomViews.delete(id);
-      for(const id of drafts.keys())if(!rooms.some(r=>r.id===id)){drafts.delete(id);draftBases.delete(id);draftConflicts.delete(id);draftMentions.delete(id);}
+      for(const id of composers.keys())if(!rooms.some(r=>r.id===id))composers.delete(id);
+      for(const id of drafts.keys())if(!rooms.some(r=>r.id===id)){suspendedDrafts.delete(id);drafts.delete(id);draftBases.delete(id);draftConflicts.delete(id);draftMentions.delete(id);}
       for(const id of heldCaptions.keys())if(!rooms.some(r=>r.id===id))heldCaptions.delete(id);
       if(room){
         const latest=rooms.find(r=>r.id===room.id);
@@ -553,14 +558,14 @@
       if(room&&productionDraft){
         if(flush)heldCaptions.set(room.id,{text:draft.value,key:productionDraft.key,settled:productionDraft.settled===true});
         else heldCaptions.delete(room.id);
-      }else if(flush&&room&&written&&!editing&&!sending)saveDraft(room.id,draft.value);
+      }else if(flush&&room&&written&&plainComposer()&&!sending)saveDraft(room.id,draft.value);
       clearTimer();stopRecord();targeting=null;reportedRead='0';reportingRead=null;pendingIncoming=0;unreadStart=null;generation++;feedSeq++;room=null;feed=null;members=[];before=null;stack=[];filter='';query='';lastFeed='';written=false;
-      callUI?.selectRoom?.(null)?.catch?.(()=>{});selected.clear();reply=null;editing=null;attached=null;productionDraft=null;draft.value='';mentions.replaceChildren();head.replaceChildren();browse.replaceChildren();selection.replaceChildren();feedBox.replaceChildren(el('p',t('choose'),'wf-collab-empty'));
+      callUI?.selectRoom?.(null)?.catch?.(()=>{});selected.clear();reply=null;lostReply=false;contextOrigin=null;editing=null;attached=null;productionDraft=null;draft.value='';mentions.replaceChildren();head.replaceChildren();browse.replaceChildren();selection.replaceChildren();feedBox.replaceChildren(el('p',t('choose'),'wf-collab-empty'));
       feedBox.style.removeProperty('background-image');feedBox.dataset.wallpaper='plain';delete feedBox.dataset.markPaper;pagingView='';paging.replaceChildren();indicators.replaceChildren();composer.hidden=true;status.textContent='';showScreen('rooms');drawRooms();
     }
     async function openRoom(id,target){
       const next=rooms.find(r=>r.id===id);if(!next){status.textContent=t('denied');return;}
-      leaveRoom();room=next;voiceNotes?.sync([],id);drawNotice();callUI?.selectRoom?.(next)?.catch?.(()=>{});const current=++generation;showScreen('room');draft.value=drafts.get(id)||'';written=drafts.has(id);
+      leaveRoom();room=next;voiceNotes?.sync([],id);drawNotice();callUI?.selectRoom?.(next)?.catch?.(()=>{});const current=++generation;restoringComposer=api.localComposer&&edit()?current:null;showScreen('room');draft.value=drafts.get(id)||'';written=drafts.has(id);
       const held=heldCaptions.get(id);
       if(held){heldCaptions.delete(id);productionDraft={blocked:true,key:held.key,settled:held.settled};draft.value=held.text;written=true;}
       const anchored=typeof target==='string'&&/^[1-9]\d{0,18}$/.test(target)&&BigInt(target)<=9223372036854775807n;
@@ -570,7 +575,10 @@
       req('members',{roomId:id}).then(r=>{if(alive&&current===generation)members=r.members||[];}).catch(e=>{if(current===generation)actionStatus(e);});
       targeting=anchored?current:null;
       try{
-        const initialRequest=feedSeq,preview=saved?.feed||await api.readCached?.('chat.feed',feedQuery());
+        const initialRequest=feedSeq;
+        const [preview]=await Promise.all([saved?.feed||api.readCached?.('chat.feed',feedQuery()),restoreComposer(id,current,true).finally(()=>{
+          if(restoringComposer===current){restoringComposer=null;if(roomNow(id)&&generation===current)drawComposer();}
+        })]);
         if(current!==generation||!roomNow(id))return;
         if(initialRequest!==feedSeq)return;
         if(preview){await loadFeed(true,asPreview(preview));if(current!==generation||feedSeq!==initialRequest+1)return;restoreReading(saved);}
@@ -644,23 +652,46 @@
       const pendingDraft=[...durable.values()].some(item=>item.roomId===id&&!['chat.forward','chat.poll'].includes(item.action));
       const attempt=retrySends.get(id);
       if(verified&&attempt?.stageKey&&result.messages.some(m=>m.authorId===me.id&&m.roomId===id&&m.requestId===attempt.requestId)){
+        // The posted message also confirms an order whose original response was lost.
+        if(attempt.intent){
+          const {state,previous}=attempt.intent;
+          await inComposerOrder(state,async()=>{
+            const expected=await previous;
+            if(expected!==undefined&&await api.localComposer.markSent(id,expected,attempt.requestId,attempt.draftRevision)){
+              state.row=sentComposer(attempt.requestId,attempt.draftRevision);
+            }
+          });
+          if(!roomNow(id)||seq!==feedSeq)return;
+        }
         retrySends.delete(id);
         if(productionDraft?.key===attempt.stageKey){
           productionDraft=null;
           if(!editing&&draft.value===attempt.caption){
-            clearTimeout(draftTimer);drafts.delete(id);draftBases.delete(id);draftConflicts.delete(id);draftMentions.delete(id);
-            draft.value='';written=false;reply=null;
+            clearTimeout(draftTimer);
+            if(attempt.carriesOrdinary){drafts.delete(id);draftBases.delete(id);draftConflicts.delete(id);draftMentions.delete(id);}
+            draft.value=attempt.carriesOrdinary?'':(drafts.get(id)??contextOrigin?.text??result.prefs.draft??'');
+            written=drafts.has(id);reply=null;
           }else productionDraft={blocked:true,key:attempt.stageKey,settled:true};
           drawComposer();
         }
       }
-      if(!pendingDraft&&!productionDraft&&!editing&&!draftWrites.has(id)&&(verified||first)&&!H.after(draftBases.get(id),result.prefs.draftRevision)){
-        const remote=result.prefs.draft||'',revision=result.prefs.draftRevision??null;
+      const checkpoint=composers.get(id)?.row?.value,revision=result.prefs.draftRevision??null;
+      const sentFloor=checkpoint?.kind==='sent'&&(!verified||revision!==null&&!H.after(revision,checkpoint.revision)&&!!result.prefs.draft);
+      if(!pendingDraft&&!sentFloor&&!composers.get(id)?.conflict&&plainComposer()&&!draftWrites.has(id)&&(verified||first)&&!H.after(draftBases.get(id),result.prefs.draftRevision)){
+        const remote=result.prefs.draft||'',remoteMentions=result.prefs.draftMentions||[];
+        const selected=mentionData(draftMentions.get(id),draft.value).mentionTargets||[];
+        const matches=draft.value===remote&&sameMentions(selected,remoteMentions);
         if(!written&&!drafts.has(id)&&(!sending||!draftBases.has(id))){
           useServerDraft(id,result.prefs);
-        }else if(!sending&&(draft.value===remote||!draftBases.has(id)||draftBases.get(id)!==revision)){
-          if(draft.value===remote){draftBases.set(id,revision);if(draftConflicts.delete(id))drawComposer();}
+          if(verified&&checkpoint&&checkpoint.kind!=='edit'&&(checkpoint.kind==='sent'||checkpoint.revision!==revision))checkpointServer(id,result.prefs);
+        }else if(!sending&&(matches||!draftBases.has(id)||draftBases.get(id)!==revision)){
+          if(matches){
+            draftBases.set(id,revision);if(draftConflicts.delete(id))drawComposer();
+            if(verified&&checkpoint?.kind==='edit'){useServerDraft(id,result.prefs);checkpointServer(id,result.prefs);}
+          }
           else if(verified){draftConflicts.add(id);drawComposer();}
+        }else if(verified&&!sending&&checkpoint?.kind==='edit'&&checkpoint.revision===revision&&!matches&&!draftConflicts.has(id)){
+          saveDraft(id,draft.value);
         }
       }
       if(first&&Number(room.unread)>0){
@@ -757,15 +788,15 @@
       if(refs.length===1)d.dataset.messageId=refs[0].id;
       d.addEventListener('close',()=>boundDialogs.delete(d),{once:true});
     }
+    function sourceChanged(prev,next){
+      return !prev||!next||next.text!==prev.text||next.editedAt!==prev.editedAt||next.author!==prev.author||
+        next.asset?.id!==prev.asset?.id||next.asset?.name!==prev.asset?.name||!!next.production!==!!prev.production;
+    }
+    function hasReplyContent(){return !!(draft.value||attached||productionDraft||recording||requestingCapture);}
     function reconcileTargets(previous){
-      const changed=ref=>{
-        if(!previous)return false;
-        const prev=previous.messages.find(m=>m.id===ref.id),next=currentMessage(ref);
-        return !next||!prev||next.text!==prev.text||next.editedAt!==prev.editedAt||next.author!==prev.author||
-          next.asset?.id!==prev.asset?.id||next.asset?.name!==prev.asset?.name||!!next.production!==!!prev.production;
-      };
+      const changed=ref=>previous&&sourceChanged(previous.messages.find(m=>m.id===ref.id),currentMessage(ref));
       let composerChanged=!!reply&&changed(reply);
-      if(reply&&(!edit()||!currentMessage(reply))){reply=null;composerChanged=true;}
+      if(reply&&(!edit()||!currentMessage(reply))){lostReply=hasReplyContent();reply=null;composerChanged=true;}
       if(editing){
         const m=currentMessage(editing);
         if(!m||m.production||!canEditMessage(m)||changed(editing)){
@@ -779,20 +810,22 @@
     function quote(m){return m.production?t('attachment'):(m.text||m.asset?.name||t('attachment'));}
     function setReply(ref){
       const m=currentMessage(ref);if(!edit()||!m)return;
-      if(editing)draft.value=drafts.get(room.id)||'';
-      editing=null;reply=reference(m);drawComposer();draft.focus();
+      beginContext();if(editing)draft.value=drafts.get(room.id)||'';
+      editing=null;lostReply=false;reply=reference(m);drawComposer();draft.focus();
     }
     function setEdit(ref){
       const m=currentMessage(ref);if(productionDraft||!m||!canEditMessage(m)||m.production)return;
-      editingMentions.clear();
-      if(!editing)drafts.set(room.id,draft.value);
-      editing=reference(m);reply=null;attached=null;draft.value=m.text;drawComposer();draft.focus();
+      beginContext();editingMentions.clear();
+      if(plainComposer())drafts.set(room.id,draft.value);
+      editing=reference(m);reply=null;lostReply=false;attached=null;draft.value=m.text;drawComposer();draft.focus();
     }
     function clearComposeAction(){
       if(editing)draft.value=drafts.get(room.id)||'';
       const releasingOrder=!!productionDraft;
+      if(!editing&&contextOrigin)draftMentions.set(room.id,contextOrigin.chosen);
       editing=null;reply=null;attached=null;productionDraft=null;
-      if(releasingOrder&&room){written=true;drafts.set(room.id,draft.value);}
+      if(lostReply&&!hasReplyContent())lostReply=false;
+      if(releasingOrder&&room){written=true;drafts.set(room.id,draft.value);checkpointInput(room.id,draft.value);}
       drawComposer();
     }
     function drawSelection(){
@@ -1102,9 +1135,33 @@
     function notificationSettings(){
       const {d,body}=dialog(t('settingsNotifications')),push=root.WFPush;
       if(push?.getSnapshot){
-        const label=el('p'),control=act('',async()=>{const state=push.getSnapshot();if(state.canEnable)await push.enable();else root.showPage?.('notifications');});
-        const draw=()=>{if(!d.open)return;const state=push.getSnapshot();label.textContent=root.WFCallPushStatus?.describe?.(state)||t('settingsNotificationsHint');control.textContent=t(state.canEnable?'enableNotifications':'openNotifications');control.disabled=!!state.busy;};
-        body.append(label,control);draw();const off=push.subscribe?.(draw);d.addEventListener('close',()=>off?.(),{once:true});
+        const copy=root.WFCallPushStatus,label=el('p'),feedback=el('p');feedback.setAttribute('role','status');
+        const current=()=>alive&&d.open&&body.isConnected&&identity()===mountedIdentity&&api.can('chat.view');
+        let testing=false,result='';
+        const control=act('',async()=>{
+          if(!current())return;
+          const state=push.getSnapshot();if(state.canEnable)await push.enable();else root.showPage?.('notifications');
+        });
+        const test=push.test&&copy?.text?act(copy.text('test',language),async()=>{
+          if(!current()||testing||!push.getSnapshot().canTest)return;
+          testing=true;result='';draw();
+          try{
+            await push.test();
+            if(current())result=push.getSnapshot().feedback==='testQueued'?'testQueued':'failed';
+          }catch(_){if(current())result='failed';}
+          finally{testing=false;draw();}
+        }):null;
+        const draw=()=>{
+          if(!current())return;
+          const state=push.getSnapshot();
+          label.textContent=[copy?.text?.(state.status,language)||copy?.describe?.(state)||t('settingsNotificationsHint'),
+            test&&state.status==='enabled'?copy.text('callDelivery',language):''].filter(Boolean).join(' ');
+          control.textContent=t(state.canEnable?'enableNotifications':'openNotifications');control.disabled=!!state.busy||testing;
+          if(test){test.hidden=state.status!=='enabled';test.disabled=testing||!state.canTest;}
+          feedback.textContent=result?copy.text(result,language):'';feedback.hidden=!result;
+        };
+        body.append(label,control);if(test)body.append(test,feedback);
+        draw();const off=push.subscribe?.(draw);d.addEventListener('close',()=>off?.(),{once:true});
       }
       const feedback=root.WFDeviceFeedback?.mount?.(body,()=>language);d.addEventListener('close',()=>feedback?.dispose?.(),{once:true});
     }
@@ -1237,9 +1294,140 @@
         if(wp.value==='custom'){data.assetId=picture.files?.[0]?(await uploadFile('wallpaper',picture.files[0],id)).id:prefs.wallpaperAsset;if(!data.assetId){picture.focus();return;}}
         await req('prefs',data);d.close();await refreshRooms();await loadFeed();}finally{save.disabled=false;}},'wf-collab-primary');body.append(save);
       if(edit()&&room.kind!=='direct'&&['owner','moderator'].includes(room.role))body.append(act(t('manage'),()=>{d.close();manageDialog();}));
-      body.append(act(t('clear'),()=>checkConfirm(t('clearAsk'),async()=>{await req('clear',{roomId:id});drafts.delete(id);draftBases.delete(id);draftConflicts.delete(id);draftMentions.delete(id);draft.value='';written=false;reply=null;editing=null;attached=null;d.close();await loadFeed();await refreshRooms();drawComposer();}),'wf-collab-danger'));
+      body.append(act(t('clear'),()=>checkConfirm(t('clearAsk'),async()=>{await req('clear',{roomId:id});checkpointText(id,'','synced',draftBases.get(id));drafts.delete(id);draftBases.delete(id);draftConflicts.delete(id);draftMentions.delete(id);draft.value='';written=false;reply=null;editing=null;attached=null;d.close();await loadFeed();await refreshRooms();drawComposer();}),'wf-collab-danger'));
     }
-    const draftWrites=new Map(),draftFlights=new Map(),draftEpochs=new Map();
+    const draftWrites=new Map(),draftFlights=new Map(),draftEpochs=new Map(),composers=new Map(),suspendedDrafts=new Map();
+    const plainComposer=()=>!editing&&!reply&&!lostReply&&!attached&&!productionDraft;
+    function beginContext(){
+      if(plainComposer())contextOrigin={text:draft.value,chosen:new Map(draftMentions.get(room.id))};
+    }
+    function sameMentions(a=[],b=[]){
+      return a.length===b.length&&a.every(p=>b.some(other=>other.id===p.id&&other.username===p.username));
+    }
+    function matchesComposer(value,text,targets){
+      return !!value&&value.kind!=='sent'&&value.text===text&&sameMentions((value.mentions||[]).map(([id,username])=>({id,username})),targets);
+    }
+    // Serialize only device work. An unanswered cloud autosave must never block a checkpoint.
+    function composerState(id){
+      if(!api.localComposer||!edit())return null;
+      let state=composers.get(id);
+      if(!state){
+        state={row:null,ready:false,conflict:false,pending:null,edits:0};
+        state.tail=api.localComposer.get(id).then(row=>{state.row=row;state.ready=true;}).catch(()=>{});
+        composers.set(id,state);
+      }
+      return state;
+    }
+    function inComposerOrder(state,work){
+      const result=state.tail.then(work);
+      state.tail=result.catch(()=>{});return result;
+    }
+    function observedDraft(id,text){
+      const state=composers.get(id),row=state?.row;
+      if(!state?.ready)return suspendedDrafts.get(id);
+      return {stamp:row?.stamp??null,stored:matchesComposer(row?.value,text,mentionData(draftMentions.get(id),text).mentionTargets),conflict:state.conflict};
+    }
+    async function restoreComposer(id,current,entering=false){
+      const retained=composers.has(id),state=composerState(id);if(!state)return;
+      const active=()=>current===generation&&roomNow(id)&&plainComposer();
+      await inComposerOrder(state,async()=>{
+        if(!active())return;
+        const prior=suspendedDrafts.get(id)||(entering&&retained&&written?observedDraft(id,draft.value):null);
+        if(entering&&retained){
+          // A sibling may have edited or sent while this mounted workspace displayed the room list.
+          let row;
+          try{row=await api.localComposer.get(id);}
+          catch(error){
+            if(!String(error?.code).startsWith('DEVICE_STORAGE'))throw error;
+            if(active()){if(prior)suspendedDrafts.set(id,prior);state.ready=false;state.failed=true;}
+            return;
+          }
+          if(!active())return;
+          state.row=row;state.ready=true;
+        }
+        if(!state.ready)return;
+        suspendedDrafts.delete(id);
+        if(prior&&written){
+          const matches=matchesComposer(state.row?.value,draft.value,mentionData(draftMentions.get(id),draft.value).mentionTargets);
+          if(!prior.stored&&!matches){
+            if(prior.conflict||prior.stamp!==(state.row?.stamp??null)){state.conflict=true;draftConflicts.add(id);drawComposer();}
+            else checkpointInput(id,draft.value);
+            return;
+          }
+          written=false;drafts.delete(id);state.failed=false;
+          if(!state.row){draft.value='';draftMentions.delete(id);draftBases.delete(id);}
+        }
+        if(written||!state.row)return;
+        const {kind,text,mentions:chosen,revision}=state.row.value;
+        draftBases.set(id,revision);draftMentions.set(id,new Map(chosen||[]));
+        draft.value=kind==='sent'?'':text;written=kind==='edit';
+        if(written)drafts.set(id,text);fitDraft();updateComposeAction();
+      });
+    }
+    function checkpoint(id,value){
+      const state=composerState(id);if(!state)return;
+      if(state.pending)state.pending.superseded=true;
+      const entry={superseded:false,observed:state.ready};state.pending=entry;
+      inComposerOrder(state,async()=>{
+        if(entry.superseded||state.conflict)return;
+        if(state.pending===entry)state.pending=null;
+        if(!state.ready){state.row=await api.localComposer.get(id);state.ready=true;}
+        const stamp=root.crypto.randomUUID();
+        if((entry.observed||!state.row)&&await api.localComposer.put(id,state.row?.stamp??null,stamp,value)){
+          state.row={stamp,value};
+          if(state.failed){state.failed=false;if(roomNow(id))drawComposer();}
+        }
+        else{
+          state.row=await api.localComposer.get(id);state.conflict=true;draftConflicts.add(id);
+          if(roomNow(id))drawComposer();
+        }
+      }).catch(()=>{
+        if(!state.failed){state.failed=true;if(roomNow(id))drawComposer();}
+      });
+    }
+    function checkpointText(id,text,kind,revision,chosen){
+      checkpoint(id,{kind,text,revision:revision??null,mentions:chosen||[]});
+    }
+    function checkpointServer(id,prefs){
+      checkpointText(id,prefs.draft||'','synced',prefs.draftRevision,(prefs.draftMentions||[]).map(p=>[p.id,p.username]));
+    }
+    function checkpointInput(id,text,kind='edit'){
+      const targets=mentionData(draftMentions.get(id),text).mentionTargets||[];
+      checkpointText(id,text,kind,draftBases.get(id),targets.map(p=>[p.id,p.username]));
+    }
+    function captureComposer(id,text,targets){
+      const state=composerState(id);if(!state)return null;
+      // Freeze this edit's slot. Later input may supersede only other, still-unsubmitted edits.
+      state.pending=null;
+      const previous=inComposerOrder(state,async()=>{
+        if(!state.ready){
+          try{state.row=await api.localComposer.get(id);state.ready=true;}
+          catch(error){
+            // Before admission, an unavailable device store still permits the authenticated online path.
+            if(String(error?.code).startsWith('DEVICE_STORAGE'))return undefined;
+            throw error;
+          }
+        }
+        // A stale editor can send its own text but cannot consume a competing checkpoint.
+        const value=state.row?.value;
+        const mismatched=value&&value.kind!=='sent'&&!matchesComposer(value,text,targets);
+        return state.conflict||mismatched?root.crypto.randomUUID():state.row?.stamp??null;
+      });
+      return {state,previous,edits:state.edits};
+    }
+    const sentComposer=(stamp,revision)=>({stamp,value:{kind:'sent',revision:revision??null}});
+    function submitComposer(intent,action,payload,mode,permitted){
+      if(!intent)return req(action,payload,mode);
+      const {state,previous}=intent;
+      return inComposerOrder(state,async()=>{
+        const expected=await previous;
+        if(!permitted())throw Object.assign(Error('ACCESS_DENIED'),{code:'ACCESS_DENIED'});
+        const receipt=await req(action,payload,{...mode,composer:{previous:expected??null}});
+        requireSendReceipt(payload.requestId,receipt);
+        if(!state.conflict&&(state.row?.stamp??null)===expected)state.row=sentComposer(payload.requestId,payload.draftRevision);
+        return receipt;
+      });
+    }
     function useServerDraft(id,prefs){
       if(!roomNow(id))return;
       const wasConflicted=draftConflicts.delete(id);
@@ -1251,11 +1439,12 @@
       if(wasConflicted)drawComposer();
     }
     function saveDraft(id,text){
-      if(!edit()||!alive||draftConflicts.has(id)||(room?.id===id&&productionDraft)||heldCaptions.has(id))return Promise.resolve();
+      if(!edit()||!alive||draftConflicts.has(id)||(room?.id===id&&!plainComposer())||heldCaptions.has(id))return Promise.resolve();
       drafts.set(id,text);
-      const picked=mentionData(draftMentions.get(id),text),epoch=draftEpochs.get(id);
+      const picked=mentionData(draftMentions.get(id),text),epoch=draftEpochs.get(id),state=composers.get(id),editVersion=state?.edits;
       const pending=(draftWrites.get(id)||Promise.resolve()).catch(()=>{}).then(async()=>{
-        if(!alive||identity()!==mountedIdentity||draftEpochs.get(id)!==epoch||draftConflicts.has(id)||!draftBases.has(id)||(room?.id===id&&productionDraft)||heldCaptions.has(id))return;
+        await composers.get(id)?.tail;
+        if(!alive||identity()!==mountedIdentity||draftEpochs.get(id)!==epoch||draftConflicts.has(id)||!draftBases.has(id)||(room?.id===id&&!plainComposer())||heldCaptions.has(id))return;
         const flight={draftRevision:draftBases.get(id),draftWriteId:root.crypto.randomUUID()};draftFlights.set(id,flight);
         let saved;
         try{saved=await req('draft',{roomId:id,text,...flight,...picked});}
@@ -1266,8 +1455,16 @@
           return;
         }
         if(saved.saved===true){
+          if(H.after(draftBases.get(id),saved.draftRevision))return;
           draftBases.set(id,saved.draftRevision);
-          if(drafts.get(id)===text){drafts.delete(id);if(roomNow(id)&&!editing&&draft.value===text)written=false;}
+          const latest=drafts.get(id);
+          if(latest===text&&state?.edits===editVersion&&sameMentions(picked.mentionTargets,mentionData(draftMentions.get(id),latest).mentionTargets)){
+            drafts.delete(id);if(roomNow(id)&&plainComposer()&&draft.value===text)written=false;
+            checkpointInput(id,text,'synced');
+          }else if(latest!==undefined){
+            // This device advanced the server revision; a subsequent edit still needs its own save.
+            checkpointInput(id,latest);
+          }
         }else if(saved.saved===false){
           draftConflicts.add(id);
           if(roomNow(id)){drawComposer();await loadFeed();if(roomNow(id))drawComposer();}
@@ -1276,15 +1473,28 @@
       draftWrites.set(id,pending);pending.catch(()=>{}).finally(()=>{if(draftWrites.get(id)===pending)draftWrites.delete(id);});return pending;
     }
     function drawDraftConflict(){
-      const id=room?.id;if(!id||!draftConflicts.has(id)||editing||productionDraft)return;
+      const id=room?.id;if(!id||!draftConflicts.has(id)||!plainComposer())return;
       const label=el('span',t('draftConflict'));draftInfo.append(label);
-      const hasNewRevision=()=>feed&&!feed._sync?.stale&&feed._sync?.source!=='device'&&
+      const state=composers.get(id);
+      const hasNewRevision=()=>state?.conflict||feed&&!feed._sync?.stale&&feed._sync?.source!=='device'&&
         (!draftBases.has(id)||H.after(feed.prefs.draftRevision,draftBases.get(id)));
       if(!hasNewRevision())return;
       const confirmed=()=>roomNow(id)&&edit()&&draftConflicts.has(id)&&!editing&&!sending&&hasNewRevision();
-      draftInfo.append(act(t('useDraft'),()=>{if(confirmed())useServerDraft(id,feed.prefs);}),act(t('keepDraft'),async()=>{
+      draftInfo.append(act(t('useDraft'),async()=>{
         if(!confirmed())return;
-        draftBases.set(id,feed.prefs.draftRevision??null);draftConflicts.delete(id);drawComposer();await saveDraft(id,draft.value);
+        if(state?.conflict){
+          const row=await api.localComposer.get(id);if(!confirmed())return;
+          state.row=row;state.conflict=false;draftConflicts.delete(id);drafts.delete(id);written=false;
+          if(row)await restoreComposer(id,generation);else useServerDraft(id,feed.prefs);
+          drawComposer();return;
+        }
+        useServerDraft(id,feed.prefs);checkpointServer(id,feed.prefs);
+      }),act(t('keepDraft'),async()=>{
+        if(!confirmed())return;
+        // Keep compares against the checkpoint that raised this conflict, even if another tab has written again.
+        if(state?.conflict)state.conflict=false;
+        else draftBases.set(id,feed.prefs.draftRevision??null);
+        draftConflicts.delete(id);checkpointInput(id,draft.value);drawComposer();await saveDraft(id,draft.value);
       }));
     }
     function pollOnline(){return root.navigator.onLine!==false&&api.getSession?.()?.offlineVerified!==true;}
@@ -1296,7 +1506,7 @@
     }
     function attach(file,recordedDuration=0){
       if(productionDraft||!file)return;if(!file.size||file.size>C.maxBytes){ui.notice(Error('MEDIA_TOO_LARGE'));return;}
-      attached={file,recordedDuration,requestId:root.crypto.randomUUID(),serverId:null};editing=null;drawComposer();
+      beginContext();attached={file,recordedDuration,requestId:root.crypto.randomUUID(),serverId:null};editing=null;drawComposer();
     }
     async function chooseNativeFile(){
       if(productionDraft||!room||!edit()||!api.can('files.view')||!api.can('files.export'))return;
@@ -1311,7 +1521,7 @@
         if(!files.length&&!offset)list.append(el('p',t('noFiles')));
         for(const f of files)list.append(act(f.name+' · '+C.humanBytes(f.bytes,language),()=>{
           if(productionDraft||!roomNow(id)||!edit()||!api.can('files.export'))return;
-          attached={nativeId:f.id,file:{name:f.name,size:f.bytes,type:f.mime},requestId:root.crypto.randomUUID()};editing=null;d.close();drawComposer();
+          beginContext();attached={nativeId:f.id,file:{name:f.name,size:f.bytes,type:f.mime},requestId:root.crypto.randomUUID()};editing=null;d.close();drawComposer();
         }));
         offset+=files.length;more.hidden=!files.length||offset>=result.count;
       }
@@ -1328,8 +1538,8 @@
       if(!room||!edit()||sending)return;
       const before=draft.value.slice(0,start),insert=(before&&!/\s$/u.test(before)?' ':'')+'@'+person.username+' ';
       if(draft.value.length-end+start+insert.length>draft.maxLength){status.textContent=t('quickTooLong');return;}
-      const picked=editing?editingMentions:(draftMentions.get(room.id)||new Map());
-      picked.set(person.id,person.username);if(!editing)draftMentions.set(room.id,picked);
+      const picked=editing?editingMentions:(!plainComposer()&&contextOrigin?contextOrigin.chosen:draftMentions.get(room.id)||new Map());
+      picked.set(person.id,person.username);if(plainComposer())draftMentions.set(room.id,picked);
       draft.setRangeText(insert,start,end,'end');draft.dispatchEvent(new Event('input'));draft.focus();
     }
     async function chooseMention(){
@@ -1367,7 +1577,7 @@
       reconcileTargets();
       if(recording)composer.dataset.recording=recording.kind;else delete composer.dataset.recording;
       composer.toggleAttribute('data-capture-pending',requestingCapture);
-      composer.hidden=!room||!edit();if(composer.hidden){draftInfo.replaceChildren();mentions.replaceChildren();return;}draft.placeholder=t('messageField');draft.setAttribute('aria-label',t('write'));draft.disabled=sending;
+      composer.hidden=!room||!edit();if(composer.hidden){draftInfo.replaceChildren();mentions.replaceChildren();return;}draft.placeholder=t('messageField');draft.setAttribute('aria-label',t('write'));draft.disabled=sending||restoringComposer===generation;
       const heldMic=micGesture?.held();
       draft.hidden=!!(recording||heldMic);
       const localAudio=attached&&!attached.nativeId&&attached.file.type.startsWith('audio/');
@@ -1376,6 +1586,7 @@
         if(productionDraft)draftInfo.append(el('span',productionDraft.blocked?t(productionDraft.settled?'sentOrderDraft':'blockedOrder'):productionDraft.label));
         const target=currentMessage(editing||reply);
         if(target)draftInfo.append(el('span',t(editing?'edit':'reply')+' · '+quote(target).slice(0,130)));
+        if(sending&&reply&&(before||query||filter))draftInfo.append(el('small',t('sendingNote')));
         if(attached){if(!localAudio||!voiceNotes?.draftPlayer)draftInfo.append(el('span',attached.file.name+' · '+C.humanBytes(attached.file.size,language)));
           const kind=attached.file.type.split('/')[0],tag={audio:'audio',video:'video',image:'img'}[kind];
           if(tag==='img'&&!attached.nativeId){
@@ -1389,7 +1600,13 @@
             d.addEventListener('close',()=>{media.removeAttribute('src');if(typeof media.load==='function')media.load();URL.revokeObjectURL(url);},{once:true});}));}
         draftInfo.append(act(t(productionDraft?(productionDraft.settled?'releaseCaption':'removeOrder'):'cancel'),clearComposeAction));
       }
+      if(lostReply)draftInfo.append(el('span',t('sourceUnavailable')),act(t('releaseCaption'),()=>{
+        lostReply=false;
+        if(plainComposer()){if(contextOrigin)draftMentions.set(room.id,contextOrigin.chosen);written=true;drafts.set(room.id,draft.value);checkpointInput(room.id,draft.value);saveDraft(room.id,draft.value);}
+        drawComposer();draft.focus();
+      }));
       drawDraftConflict();
+      if(plainComposer()&&composers.get(room.id)?.failed)draftInfo.append(el('span',t('deviceDraftFailed')));
       if(recording?.kind==='video'){
         const preview=el('video',null,'wf-chat-camera-preview');preview.muted=true;preview.autoplay=true;preview.playsInline=true;preview.setAttribute('aria-label',t('cameraPreview'));preview.srcObject=recording.stream;draftInfo.append(preview);
       }
@@ -1482,7 +1699,7 @@
           const action=voice?'voice':'send',label=t(voice?(available?'voice':'voiceFailed'):editing?'save':'send');
           if(primary.dataset.action!==action){primary.dataset.action=action;primary.replaceChildren(glyph(action));}
           primary.classList.toggle('wf-chat-voice-trigger',voice);primary.classList.toggle('wf-collab-primary',!voice);
-          primary.title=label;primary.setAttribute('aria-label',label);primary.disabled=sending||requestingCapture||(voice&&!available);
+          primary.title=label;primary.setAttribute('aria-label',label);primary.disabled=lostReply||sending||restoringComposer===generation||requestingCapture||(voice&&!available);
           if(voice){primary.dataset.wfHaptic='record-start';primary.setAttribute('aria-description',t('micHint'));}else{delete primary.dataset.wfHaptic;primary.removeAttribute('aria-description');}
         };
         trailingTools.append(primary);updateComposeAction();
@@ -1542,14 +1759,20 @@
     }
     const textCommands=new Map();
     const uncertainText=()=>[...durable.values()].some(item=>item.state==='failed'&&item.retry);
-    function stageOutgoing(key,item){
+    function leaveHistory(){
+      clearTimeout(searchTimer);before=null;query='';filter='';stack=[];feed=null;lastFeed='';
+      drawRoomHead();redrawTimeline(true);drawPaging();
+    }
+    function stageOutgoing(key,item,keepSource=false){
       // An unsynchronized device clock must not place a new local send before an event already visible.
       const latest=Math.max(Date.now(),...(feed?.messages||[]).map(m=>Date.parse(m.createdAt)||0),...(callUI?.timelineRows?.(item.roomId)||[]).map(c=>Date.parse(c.endedAt||c.createdAt)||0),
         ...[...durable.values()].filter(row=>row.roomId===item.roomId).map(row=>Date.parse(row.createdAt)||0));
       const replacing=durable.has(key),fromHistory=!!(before||query||filter);
       item.createdAt=new Date(latest).toISOString();item.state='sending';durable.set(key,item);
-      before=null;query='';filter='';stack=[];feedSeq++;
-      if(fromHistory){feed=null;lastFeed='';redrawTimeline(true);loadFeed(false,null,true).catch(actionStatus);}
+      // The historical page is the authority for a reply target until the transport accepts it.
+      if(fromHistory&&keepSource)return;
+      if(!keepSource)feedSeq++;
+      if(fromHistory){leaveHistory();loadFeed(false,null,true).catch(actionStatus);}
       else if(replacing)redrawTimeline(true);
       else{
         if(!feedBox.querySelector('[data-timeline-key]'))feedBox.replaceChildren();
@@ -1558,6 +1781,11 @@
         appendOutgoing(key,item);feedBox.scrollTop=feedBox.scrollHeight;
       }
       drawPaging();
+    }
+    function requireSendReceipt(key,receipt){
+      const accepted=receipt?.queued?receipt.queued===true&&receipt.requestId===key&&H.validRoom(receipt.queueId):
+        typeof receipt?.id==='string'&&/^[1-9]\d{0,18}$/.test(receipt.id)&&BigInt(receipt.id)<=9223372036854775807n;
+      if(!accepted)throw Object.assign(Error('INVALID_RESPONSE'),{code:'INVALID_RESPONSE'});
     }
     function receiveOutgoing(key,receipt){
       const item=durable.get(key);if(!item)return;
@@ -1574,7 +1802,7 @@
       const key=root.crypto.randomUUID(),flight=draftFlights.get(id),draftRevision=draftBases.get(id)??null;
       const payload={roomId:id,text,requestId:key,replyId:null,draftRevision,...(flight&&flight.draftRevision===draftRevision?{draftWriteId:flight.draftWriteId}:{}),
         ...(room.kind==='direct'?{}:mentionData(draftMentions.get(id),text))};
-      const item={roomId:id,action:'chat.send',text,original};
+      const intent=captureComposer(id,original,payload.mentionTargets),item={roomId:id,action:'chat.send',text,original};
       clearTimeout(draftTimer);draftEpochs.set(id,(draftEpochs.get(id)||0)+1);
       stageOutgoing(key,item);
       const submit=()=>{
@@ -1582,15 +1810,14 @@
         const retrying=item.state==='failed';item.state='sending';item.running=true;if(retrying&&roomNow(id))redrawTimeline();
         const run=async()=>{
           if(!alive||identity()!==mountedIdentity||!edit()||!rooms.some(r=>r.id===id))throw Object.assign(Error('ACCESS_DENIED'),{code:'ACCESS_DENIED'});
-          const result=await req('send',payload,{localTextReceipt:true});
+          const result=await submitComposer(intent,'send',payload,{localTextReceipt:true},()=>alive&&identity()===mountedIdentity&&edit()&&rooms.some(r=>r.id===id));
           if(!alive||identity()!==mountedIdentity)return;
-          const accepted=result?.queued===true?result.requestId===key&&H.validRoom(result.queueId):
-            typeof result?.id==='string'&&/^[1-9]\d{0,18}$/.test(result.id);
-          if(!accepted)throw Object.assign(Error('INVALID_RESPONSE'),{code:'INVALID_RESPONSE'});
+          requireSendReceipt(key,result);
           // A cleared field acknowledges only a committed encrypted outbox entry or a server receipt.
           // Keep any newer input, including an edit made while this device was writing.
-          if(drafts.get(id)===original)drafts.delete(id);
-          if(roomNow(id)&&!editing&&!productionDraft&&draft.value===original){
+          const sameEdit=!intent||intent.edits===intent.state.edits;
+          if(sameEdit&&drafts.get(id)===original)drafts.delete(id);
+          if(sameEdit&&roomNow(id)&&plainComposer()&&draft.value===original){
             draft.value='';written=false;draftMentions.delete(id);draftConflicts.delete(id);mentions.replaceChildren();drawComposer();
           }
           receiveOutgoing(key,result);
@@ -1608,21 +1835,23 @@
       item.retry=submit;return submit();
     }
     async function send(){
-      if(sending||!room||!edit()||recording||requestingCapture)return;const id=room.id,started=generation,editRef=editing,replyRef=reply,editMessage=currentMessage(editRef),attachment=attached,staged=productionDraft;
+      if(sending||restoringComposer===generation||!room||!edit()||recording||requestingCapture)return;const id=room.id,started=generation,editRef=editing,replyRef=reply,editMessage=currentMessage(editRef),attachment=attached,staged=productionDraft;
+      if(lostReply){status.textContent=t('sourceUnavailable');return;}
+      const replySource=currentMessage(replyRef);
       if(staged?.blocked){status.textContent=t(staged.settled?'sentOrderDraft':'blockedOrder');return;}
       const live=()=>{
         const target=currentMessage(editRef);
-        return roomNow(id)&&generation===started&&edit()&&(!editRef||(editing===editRef&&target&&canEditMessage(target)))&&
-          (!replyRef||(reply===replyRef&&currentMessage(replyRef)))&&(!staged||(productionDraft===staged&&productionAccess()));
+        return roomNow(id)&&generation===started&&edit()&&attached===attachment&&(!editRef||(editing===editRef&&target&&canEditMessage(target)))&&
+          (!replyRef||(reply===replyRef&&!sourceChanged(replySource,currentMessage(replyRef))))&&(!staged||(productionDraft===staged&&productionAccess()));
       };
       if(!live()){reconcileTargets();drawComposer();return;}
-      const originalDraft=draft.value,text=originalDraft.trim();
+      const originalDraft=draft.value,text=originalDraft.trim(),origin=contextOrigin;
       if(!text&&!attachment&&!staged&&!editMessage?.asset)return;
       if(text&&!attachment&&!staged&&!editRef&&!replyRef)return sendText(id,text);
-      let outgoingKey=null,accepted=false;
+      let outgoingKey=null,accepted=false,carriesOrdinary=false;
       clearTimeout(draftTimer);sending=true;drawComposer();
       try{
-        const picked=room.kind==='direct'?{}:mentionData(editMessage?editingMentions:draftMentions.get(id),text);
+        const picked=room.kind==='direct'?{}:mentionData(editMessage?editingMentions:origin?.chosen||draftMentions.get(id),text);
         const replyId=reply?.id||null;
         if(editMessage){await draftWrites.get(id)?.catch(()=>{});if(!live())return;await req('edit',{roomId:id,messageId:editMessage.id,text,...picked});}
         else {
@@ -1630,18 +1859,24 @@
           if(staged&&prior?.stageKey===staged.key&&prior.signature!==signature){
             api.notify?.(t('waitingReceipt'),'info');status.textContent=t('waitingReceipt');return;
           }
-          const requestId=attachment?.requestId||(prior?.signature===signature?prior.requestId:root.crypto.randomUUID());
+          const requestId=prior?.signature===signature?prior.requestId:root.crypto.randomUUID();
+          const retry=prior?.signature===signature;
+          carriesOrdinary=retry?prior.carriesOrdinary:!!origin&&origin.text===originalDraft&&
+            sameMentions(mentionData(draftMentions.get(id),text).mentionTargets,picked.mentionTargets);
           outgoingKey=requestId;stageOutgoing(requestId,{roomId:id,action:attachment&&!attachment.nativeId?'chat.sendFile':'chat.send',
-            text:staged?t('attachment'):text||attachment?.file.name,production:!!staged,fileName:attachment?.file.name,previewData:attachment?.previewData});
+            text:staged?t('attachment'):text||attachment?.file.name,production:!!staged,fileName:attachment?.file.name,previewData:attachment?.previewData},!!replyRef);
           await textCommands.get(id);await draftWrites.get(id)?.catch(()=>{});if(!live())return;
-          const draftRevision=prior?.signature===signature?prior.draftRevision:(draftBases.get(id)??null);
-          retrySends.set(id,{signature,requestId,draftRevision,...(staged?{stageKey:staged.key,caption:originalDraft}:{})});
+          const intent=retry?prior.intent:carriesOrdinary?captureComposer(id,originalDraft,picked.mentionTargets):null;
+          const draftRevision=retry?prior.draftRevision:carriesOrdinary?(draftBases.get(id)??null):null;
+          retrySends.set(id,{signature,requestId,draftRevision,intent,carriesOrdinary,...(staged?{stageKey:staged.key,caption:originalDraft}:{})});
           const payload={roomId:id,text,requestId,replyId,draftRevision,...picked};
           if(staged)payload.productionRef=staged.ref;
           if(attachment?.nativeId)payload.fileId=attachment.nativeId;
           else if(attachment)Object.assign(payload,{name:C.baseName(attachment.file.name),mime:attachment.file.type,data:await C.base64(attachment.file)});
           if(!live())return;
-          const receipt=await req(attachment&&!attachment.nativeId?'sendFile':'send',payload);accepted=true;retrySends.delete(id);
+          const action=attachment&&!attachment.nativeId?'sendFile':'send';
+          const receipt=await submitComposer(intent,action,payload,{},live);
+          requireSendReceipt(requestId,receipt);accepted=true;retrySends.delete(id);
           receiveOutgoing(requestId,receipt);
         }
         if(roomNow(id)&&generation===started){
@@ -1649,12 +1884,14 @@
           if(attached===attachment)attached=null;
           if(reply===replyRef)reply=null;
           if(editing===editRef&&draft.value===originalDraft){
-            draft.value=editMessage?(drafts.get(id)||''):'';
-            if(!editMessage){drafts.delete(id);draftBases.delete(id);draftConflicts.delete(id);draftMentions.delete(id);}
-            editing=null;written=editMessage?drafts.has(id):false;mentions.replaceChildren();
+            const restore=!!editMessage||!carriesOrdinary;
+            draft.value=restore?(drafts.get(id)??origin?.text??''):'';
+            if(!restore){drafts.delete(id);draftBases.delete(id);draftConflicts.delete(id);draftMentions.delete(id);}
+            if(replyRef&&!reply)lostReply=false;
+            editing=null;written=restore&&drafts.has(id);mentions.replaceChildren();
           }
         }
-        if(roomNow(id)&&generation===started){before=null;stack=[];filter='';query='';await loadFeed(false,null,true);}
+        if(roomNow(id)&&generation===started){if(before||query||filter)leaveHistory();await loadFeed(false,null,true);}
         if(alive)await refreshRooms();
       }catch(error){
         if(staged&&productionDraft===staged&&roomNow(id)){
@@ -1673,7 +1910,12 @@
     draft.oninput=()=>{
       fitDraft();if(feedBox.clientHeight)readingPosition();
       if(!room||sending)return;written=true;const id=room.id;
-      if(!editing&&!productionDraft){drafts.set(id,draft.value);clearTimeout(draftTimer);draftTimer=setTimeout(()=>saveDraft(id,draft.value),550);}
+      if(lostReply&&!hasReplyContent()){lostReply=false;drawComposer();}
+      if(plainComposer()){
+        const state=composerState(id);if(state)state.edits++;
+        const text=draft.value;drafts.set(id,text);checkpointInput(id,text);
+        clearTimeout(draftTimer);draftTimer=setTimeout(()=>saveDraft(id,text),550);
+      }
       if(Date.now()-lastTyping>3200){lastTyping=Date.now();req('typing',{roomId:id,typing:!!draft.value}).catch(()=>{});}
       mentions.replaceChildren();const prefix=draft.value.slice(0,draft.selectionStart),tag=/(?:^|\s)@([\p{L}\p{N}@_.-]*)$/u.exec(prefix);if(!tag)return;
       for(const m of members.filter(p=>p.id!==me.id&&p.state==='active'&&p.eligible!==false&&p.username&&(p.username.toLowerCase().startsWith(tag[1].toLowerCase())||p.name.toLowerCase().includes(tag[1].toLowerCase()))).slice(0,6)){
@@ -1715,7 +1957,9 @@
       me=saved.me;rooms=saved.rooms;roomsLoaded=true;scrubInbox();restoredView=true;
       const available=new Set(rooms.map(r=>r.id));
       for(const [id,value] of saved.views||[])if(available.has(id)&&value?.feed)roomViews.set(id,value);
-      for(const [id,value] of saved.drafts||[])if(available.has(id)&&typeof value==='string')drafts.set(id,value.slice(0,8000));
+      for(const [id,value,observed] of saved.drafts||[])if(available.has(id)&&typeof value==='string'){
+        drafts.set(id,value.slice(0,8000));suspendedDrafts.set(id,observed||{stamp:null,stored:false});
+      }
       for(const [id,value] of saved.draftBases||[])if(available.has(id))draftBases.set(id,value);
       for(const id of saved.draftConflicts||[])if(available.has(id))draftConflicts.add(id);
       for(const [id,value] of saved.draftMentions||[])if(available.has(id))draftMentions.set(id,new Map(value));

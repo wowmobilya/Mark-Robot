@@ -2,16 +2,22 @@ import {validatePushEndpoint,normalizeSubscription,digest,constantEqual,pushErro
 import {formatPushPayload} from './push-events.mjs';
 export async function sendEncryptedPush({subscription,payload,vapid,generateRequestDetails,fetch:fetcher=globalThis.fetch,beforeSend=async()=>true,now=Date.now,timeoutMs=8000}){
   const endpoint=validatePushEndpoint(subscription.endpoint);
-  const ttl=payload.validUntil==null?86400:Math.min(86400,Math.floor((Date.parse(payload.validUntil)-now())/1000));
+  const deadline=Date.parse(payload.validUntil);
+  const remainingTtl=()=>payload.validUntil==null&&payload.kind!=='call'?86400:Math.min(86400,Math.floor((deadline-now())/1000));
+  const ttl=remainingTtl();
   if(!Number.isFinite(ttl)||ttl<=0)return {status:'cancelled',errorCode:'NOTICE_EXPIRED',httpStatus:null};
   let details;try{details=generateRequestDetails(subscription,JSON.stringify(payload),{vapidDetails:vapid,contentEncoding:'aes128gcm',TTL:ttl,urgency:'high',topic:(await digest(payload.eventId)).slice(0,32)});}catch(_){return {status:'failed',errorCode:'ENCRYPTION_FAILED',httpStatus:null};}
   if(details.endpoint!==endpoint||details.method!=='POST')throw pushError('INVALID_PUSH_ENDPOINT');
   if(!await beforeSend())return {status:'cancelled',errorCode:'SUBSCRIPTION_REVOKED',httpStatus:null};
+  // A delayed authorization recheck can consume a short invitation's remaining lifetime.
+  const handoffTtl=remainingTtl();
+  if(!Number.isFinite(handoffTtl)||handoffTtl<=0)return {status:'cancelled',errorCode:'NOTICE_EXPIRED',httpStatus:null};
+  details.headers.TTL=handoffTtl;
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),timeoutMs);
   try{
     const response=await fetcher(endpoint,{method:'POST',headers:details.headers,body:new Uint8Array(details.body),redirect:'error',signal:controller.signal});
     const httpStatus=response.status,rawRetry=response.headers.get('retry-after');
-    const seconds=rawRetry&&/^\d+$/.test(rawRetry.trim())?Number(rawRetry):rawRetry?Math.ceil((Date.parse(rawRetry)-Date.now())/1000):NaN;
+    const seconds=rawRetry&&/^\d+$/.test(rawRetry.trim())?Number(rawRetry):rawRetry?Math.ceil((Date.parse(rawRetry)-now())/1000):NaN;
     const retryAfter=Number.isFinite(seconds)?Math.max(15,Math.min(3600,Math.ceil(seconds))):null;
     if(response.body)try{await response.body.cancel();}catch(_){}
     if(httpStatus>=200&&httpStatus<300)return {status:'sent',httpStatus,errorCode:null};

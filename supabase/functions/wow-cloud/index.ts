@@ -109,8 +109,9 @@ Deno.serve(async(req:Request)=>{
     try{
       const state=await remote.health();
       if(state?.ok!==true)throw new Error('UNAVAILABLE');
-      const turnConfigured=!!(relay.secret&&relay.urls.length)||(relay.managed&&await remote.relayEnabled().catch(()=>false)===true);
-      return Response.json({ok:true,service:'mark-robot',checkedAt:state.checkedAt,turnConfigured,orderSmsConfigured:orderSms.configured,statementChannels:statements.configured},{headers:{'Cache-Control':'no-store','Access-Control-Allow-Origin':'*'}});
+      const turnProvider=relay.secret&&relay.urls.length?'coturn':relay.managed&&await remote.relayEnabled().catch(()=>false)===true?'cloudflare':null;
+      const turnConfigured=turnProvider!==null;
+      return Response.json({ok:true,service:'mark-robot',checkedAt:state.checkedAt,turnConfigured,turnProvider,orderSmsConfigured:orderSms.configured,statementChannels:statements.configured},{headers:{'Cache-Control':'no-store','Access-Control-Allow-Origin':'*'}});
     }catch(_){return Response.json({ok:false,service:'mark-robot'},{status:503,headers:{'Cache-Control':'no-store','Access-Control-Allow-Origin':'*'}});}
   }
   if(new URL(req.url).pathname.endsWith('/push-worker')){

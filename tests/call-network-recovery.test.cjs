@@ -27,7 +27,7 @@ test('room call history loads during signaling setup and rejects delayed results
 
 const source=readFileSync(join(__dirname,'../modules/chat/call-manager.js'),'utf8');
 const flush=async()=>{for(let n=0;n<16;n++)await Promise.resolve();};
-async function fixture(){
+async function fixture(iceMetadata=()=>({})){
  let now=1000000,sequence=0,iceRequests=0,iceRequestHook;
  const me='11111111-1111-4111-8111-111111111111',other='22222222-2222-4222-8222-222222222222';
  const roomId='33333333-3333-4333-8333-333333333333',callId='44444444-4444-4444-8444-444444444444';
@@ -65,7 +65,7 @@ async function fixture(){
  vm.runInNewContext(source,context);
  const api={getSession:()=>({authenticated:true,userId:me}),realtimeCredentials:async()=>({}),request:async(action,body)=>{
   requests.push(action);
-  if(action==='chat.call.ice'){iceRequests++;await iceRequestHook?.();return {iceServers:[{urls:'turns:fixture.invalid:443?transport=tcp',username:'fixture-'+iceRequests,credential:'ephemeral-fixture'}],relayReady:true,expiresIn:7200};}
+  if(action==='chat.call.ice'){iceRequests++;await iceRequestHook?.();return {iceServers:[{urls:'turns:fixture.invalid:443?transport=tcp',username:'fixture-'+iceRequests,credential:'ephemeral-fixture'}],relayReady:true,expiresIn:7200,...iceMetadata(iceRequests)};}
   if(action==='chat.call.history')return {history:[]};
   return call;
  }};
@@ -167,4 +167,18 @@ test('Wi-Fi to cellular refreshes a still-connected call without replacing the p
  assert.equal(f.pc.getSenders()[0].track,f.track);
  assert.equal(f.track.readyState,'live');
  f.pc.setState('connected');f.manager.stop();
+});
+
+test('authorized relay-only configuration is kept on peer creation, renewal and a downgraded response',async()=>{
+ for(const relay of [{relayProvider:'coturn'},{iceTransportPolicy:'relay',relayProvider:'cloudflare'}]){
+  const f=await fixture(count=>count<3?relay:{iceTransportPolicy:'all',relayProvider:null});
+  try{
+   assert.equal(f.pc.configuration.iceTransportPolicy,'relay');
+   f.pc.setState('failed');await f.tick(400);assert.equal(f.pc.configurations[0].iceTransportPolicy,'relay');
+   assert.equal(f.pc.configuration.iceServers[0].username,'fixture-2');
+   await f.tick(8200);assert.equal(f.pc.configuration.iceTransportPolicy,'relay');
+   assert.equal(f.pc.configuration.iceServers[0].username,'fixture-2');
+  }finally{f.manager.stop();}
+ }
+ const legacy=await fixture();try{assert.notEqual(legacy.pc.configuration.iceTransportPolicy,'relay');}finally{legacy.manager.stop();}
 });

@@ -40,7 +40,8 @@ async function fixture({delayAcceptance=false}={}){
       }};
     const context={RTCPeerConnection:PC,MediaStream:Stream,isSecureContext:true,setTimeout,clearTimeout,
       navigator:{onLine:true,mediaDevices:{getUserMedia:async options=>{
-        captures.push(options);return new Stream(['audio','video'].filter(kind=>options[kind]).map(kind=>new Track(kind)));
+        captures.push(options);const facing=options.video?.facingMode?.exact||'user';
+        return new Stream(['audio','video'].filter(kind=>options[kind]).map(kind=>kind==='video'?cameraTrack(facing,facing):new Track(kind)));
       }}},WFCallRealtime:{create(options){
         const channel={id,options,connected:false,isConnected(){return this.connected;},
           presence(){return channels.filter(c=>c.connected&&c.options.topic===options.topic).map(c=>({key:c.id}));},
@@ -57,7 +58,7 @@ async function fixture({delayAcceptance=false}={}){
       }}};
     vm.runInNewContext(source,context);
     const manager=context.WFCallManager.create({api,onRemote:(uid,stream)=>streams.set(uid,stream),onState:s=>states.push(s),onError:code=>errors.push(code)});
-    return {id,api,manager,pcs,captures,states,streams,get state(){return manager.getState();},
+    return {id,api,manager,pcs,captures,states,streams,mediaDevices:context.navigator.mediaDevices,get state(){return manager.getState();},
       get channel(){return channels.find(c=>c.id===id&&c.options.topic==='wow-call:'+callId);}};
   }
   const a=endpoint(caller),b=endpoint(callee);
@@ -227,4 +228,261 @@ test('a delayed local SDP offer belongs to its original call and never uses the 
   release.resolve();await negotiation;await flush();
   assert.equal(a.state.call.id,call.id);assert.equal(frames.some(frame=>frame.description?.sdp==='fixture-retired-offer'),false);
   b.manager.stop();a.manager.stop();
+});
+
+test('ended microphone is reported immediately; explicit audio-only recovery preserves mute and video',async t=>{
+  const {a,b}=await fixture();t.after(()=>{a.manager.stop();b.manager.stop();});
+  const local=a.state.localStream,old=local.getAudioTracks()[0],camera=local.getVideoTracks()[0];
+  const pc=a.pcs[0],sender=pc.getSenders().find(r=>r.track===old);pc.connectionState='connected';
+  a.manager.micToggle();
+  const count=a.states.length;old.loseDevice();
+  assert.equal(a.states.length,count+1);assert.equal(a.state.localMicrophone,'unavailable');assert.equal(a.state.connected,true);
+  assert.equal(a.captures.length,1,'loss alone cannot request capture');
+  const held=deferred(),replace=sender.replaceTrack.bind(sender),entered=deferred();
+  sender.replaceTrack=async next=>{assert.equal(next.enabled,false);entered.resolve();await held.promise;await replace(next);};
+  const retry=a.manager.retryMicrophone();await entered.promise;
+  const duplicate=a.manager.retryMicrophone();
+  assert.equal(a.state.retryingMicrophone,true);assert.equal(a.captures.length,2);
+  assert.equal(a.captures[1].video,false);assert(a.captures[1].audio);
+  assert.equal(a.state.localMicrophone,'unavailable');
+  held.resolve();await Promise.all([retry,duplicate]);const next=local.getAudioTracks()[0];
+  assert.notEqual(next,old);assert.equal(local.getAudioTracks().length,1);assert.equal(next, sender.track);
+  assert.equal(next.enabled,false);assert.equal(a.state.muted,true);assert.equal(a.state.retryingMicrophone,false);
+  assert.equal(a.state.localMicrophone,'ready');assert.equal(local.getVideoTracks()[0],camera);assert.equal(camera.readyState,'live');
+  const updated=a.states.length;old.dispatchEvent(new Event('ended'));assert.equal(a.states.length,updated);
+});
+
+test('capture cancelled by hangup or account change releases the late microphone and leaves senders untouched',async()=>{
+  for(const cancel of ['hangup','successor','account']){
+    const {a,b,call,roomId}=await fixture();
+    try{
+      const old=a.state.localStream.getAudioTracks()[0];old.loseDevice();
+      const stream=new Stream([new Track('audio')]),held=deferred(),media=a.mediaDevices;
+      const getUserMedia=media.getUserMedia;media.getUserMedia=()=>held.promise;
+      const retry=a.manager.retryMicrophone();
+      if(cancel==='account')a.api.getSession=()=>({authenticated:true,userId:randomUUID()});
+      else await a.manager.finish();
+      if(cancel==='successor'){call.id=randomUUID();media.getUserMedia=getUserMedia;await a.manager.start({id:roomId},'video');}
+      held.resolve(stream);await assert.rejects(retry,{code:'CALL_CANCELLED'});
+      assert.equal(stream.getAudioTracks()[0].readyState,'ended');
+      assert.equal(a.pcs[0].getSenders().find(s=>s.track.kind==='audio').track,old);
+      if(cancel==='successor'){assert.equal(a.state.localMicrophone,'ready');assert.equal(a.state.call.id,call.id);}
+    }finally{a.manager.stop();b.manager.stop();}
+  }
+});
+
+test('a failed microphone replacement retains an interrupted state and allows another explicit retry',async t=>{
+  const {a,b,call}=await fixture();t.after(()=>{a.manager.stop();b.manager.stop();});
+  const third=randomUUID();call.participants.push({id:third,status:'joined'});await a.manager.poll();
+  a.channel.options.onBroadcast({type:'signal',callId:call.id,from:third,to:a.id,camera:{state:'on',revision:1}});await flush();
+  const local=a.state.localStream,old=local.getAudioTracks()[0],candidate=new Track('audio');
+  old.mute(true);const capture=a.mediaDevices.getUserMedia;a.mediaDevices.getUserMedia=async()=>new Stream([candidate]);
+  const senders=a.pcs.map(pc=>pc.getSenders().find(s=>s.track===old));assert.equal(senders.length,2);
+  const replace=senders[1].replaceTrack;senders[1].replaceTrack=async()=>{throw Error('fixture sender refused');};
+  await assert.rejects(a.manager.retryMicrophone(),/fixture sender refused/);
+  assert(senders.every(s=>s.track===old));assert.equal(candidate.readyState,'ended');assert.equal(a.state.localMicrophone,'unavailable');
+  // If one peer also refuses rollback, a later hardware unmute cannot claim every peer has input.
+  const partial=new Track('audio'),firstReplace=senders[0].replaceTrack;
+  a.mediaDevices.getUserMedia=async()=>new Stream([partial]);
+  senders[0].replaceTrack=async function(next){if(next===old)throw Error('fixture rollback failed');await firstReplace.call(this,next);};
+  await assert.rejects(a.manager.retryMicrophone(),/fixture sender refused/);old.mute(false);
+  assert.equal(partial.readyState,'ended');assert.equal(senders[0].track,partial);assert.equal(a.state.localMicrophone,'unavailable');
+  a.mediaDevices.getUserMedia=capture;senders[0].replaceTrack=firstReplace;senders[1].replaceTrack=replace;await a.manager.retryMicrophone();
+  assert(senders.every(s=>s.track===local.getAudioTracks()[0]));assert.equal(a.state.localMicrophone,'ready');
+});
+
+test('a pending decline suppresses its own inbox and push invitations while another call remains discoverable',async t=>{
+  const {a,b,call,roomId}=await fixture();t.after(()=>{a.manager.stop();b.manager.stop();});
+  await b.manager.finish();call.id=randomUUID();call.status='ringing';call.participants[1].status='invited';
+  const id=call.id;await b.manager.notifyInvitation({roomId,callId:id});assert.equal(b.state.call.id,id);
+  const pending=deferred(),other={...structuredClone(call),id:randomUUID()},request=b.api.request;
+  let inbox=[{...call,participantStatus:'invited'}],statusIds=[];
+  b.api.request=async(action,body)=>{
+    if(action==='chat.call.decline')return pending.promise;
+    if(action==='chat.call.inbox')return {calls:inbox};
+    if(action==='chat.call.status'){statusIds.push(body.callId);return body.callId===id?structuredClone(call):other;}
+    return request(action,body);
+  };
+  const declining=b.manager.decline();await b.manager.poll();assert.equal(b.state.call,null);
+  await b.manager.notifyInvitation({roomId,callId:id});assert.equal(b.state.call,null);
+  inbox.push({...other,participantStatus:'invited'});await b.manager.poll();assert.equal(b.state.call.id,other.id);
+  pending.resolve({});await declining;assert.equal(b.state.call.id,other.id);assert.deepEqual(statusIds,[other.id]);
+});
+
+test('a status read that began before decline cannot revive the invitation or consume a newer push',async t=>{
+ const {a,b,call,roomId}=await fixture();t.after(()=>{a.manager.stop();b.manager.stop();});
+ await b.manager.finish();call.id=randomUUID();call.status='ringing';call.participants[1].status='invited';
+ const old=structuredClone(call),next={...old,id:randomUUID()};
+ await b.manager.notifyInvitation({roomId,callId:old.id});
+ const stale=deferred(),pendingDecline=deferred(),request=b.api.request;
+ b.api.request=(action,body)=>action==='chat.call.status'?(body.callId===old.id?stale.promise:Promise.resolve(next)):
+   action==='chat.call.decline'?pendingDecline.promise:request(action,body);
+ const checking=b.manager.poll(),declining=b.manager.decline(),after=b.states.length;
+ await b.manager.notifyInvitation({roomId,callId:next.id});stale.resolve(old);await checking;await flush();
+ assert.equal(b.state.call.id,next.id);assert.equal(b.states.slice(after).some(s=>s.call?.id===old.id),false);
+ pendingDecline.resolve({});await declining;
+});
+
+test('mute changes during sender replacement apply at commit and hangup immediately stops any staged microphone',async()=>{
+ for(const hangup of [false,true]){
+  const {a,b}=await fixture();try{
+   const old=a.state.localStream.getAudioTracks()[0],next=new Track('audio'),entered=deferred(),release=deferred();
+   old.loseDevice();a.mediaDevices.getUserMedia=async()=>new Stream([next]);
+   const sender=a.pcs[0].getSenders().find(s=>s.track===old);
+   sender.replaceTrack=async tr=>{entered.resolve();await release.promise;sender.track=tr;};
+   const retry=a.manager.retryMicrophone();await entered.promise;assert.equal(next.enabled,false);
+   if(hangup){await a.manager.finish();assert.equal(next.readyState,'ended');}
+   else{a.manager.micToggle();assert.equal(a.state.muted,true);}
+   release.resolve();
+   if(hangup){await assert.rejects(retry,{code:'CALL_CANCELLED'});assert.equal(a.state.call,null);}
+   else{await retry;assert.equal(next.enabled,false);assert.equal(sender.track,next);}
+  }finally{a.manager.stop();b.manager.stop();}
+ }
+});
+
+function cameraTrack(deviceId,facingMode){
+ const track=new Track('video');track.getSettings=()=>({deviceId,facingMode});return track;
+}
+
+test('flipping a rear-first camera requests the actual opposite side and rejects a repeated device',async t=>{
+ const {a,b}=await fixture();t.after(()=>{a.manager.stop();b.manager.stop();});
+ const local=a.state.localStream,old=local.getVideoTracks()[0],mic=local.getAudioTracks()[0];
+ old.getSettings=()=>({facingMode:'environment',deviceId:'rear'});
+ const first=cameraTrack('front','user'),same=cameraTrack('front','user'),choices=[first,same],constraints=[];
+ a.mediaDevices.getUserMedia=async({video,audio})=>{assert.equal(audio,false);constraints.push(video);return new Stream([choices.shift()]);};
+ await a.manager.switchCamera();
+ assert.equal(constraints[0].facingMode.exact,'user');assert.equal(old.readyState,'ended');
+ await assert.rejects(a.manager.switchCamera(),{code:'CAMERA_SWITCH_UNAVAILABLE'});
+ assert.equal(same.readyState,'ended');assert.equal(local.getVideoTracks()[0],first);assert.equal(first.readyState,'live');
+ assert.equal(a.pcs[0].getSenders().find(s=>s.track.kind==='video').track,first);assert.equal(mic.readyState,'live');
+});
+
+test('an interrupted live camera can be reconnected with a video-only capture',async t=>{
+ const {a,b}=await fixture();t.after(()=>{a.manager.stop();b.manager.stop();});
+ const local=a.state.localStream,old=local.getVideoTracks()[0],microphone=local.getAudioTracks()[0];
+ old.mute(true);const enabled=await a.manager.cameraToggle();
+ assert.equal(enabled,true);assert.equal(a.captures.length,2);assert.equal(a.captures[1].audio,false);
+ assert.equal(a.state.localCamera,'on');assert.equal(old.readyState,'ended');
+ assert.equal(a.pcs[0].getSenders().find(s=>s.track.kind==='video').track,local.getVideoTracks()[0]);
+ assert.equal(local.getAudioTracks()[0],microphone);
+});
+
+test('an exclusive interrupted camera retries once after releasing only its original video capture',async t=>{
+ const {a,b}=await fixture();t.after(()=>{a.manager.stop();b.manager.stop();});
+ const local=a.state.localStream,old=local.getVideoTracks()[0],mic=local.getAudioTracks()[0],capture=a.mediaDevices.getUserMedia;
+ const requests=[];a.mediaDevices.getUserMedia=opts=>{
+  requests.push(opts);assert.equal(opts.audio,false);
+  if(old.readyState==='live')throw Object.assign(Error('exclusive capture'),{name:'NotReadableError'});
+  return capture(opts);
+ };
+ old.mute(true);assert.equal(await a.manager.cameraToggle(),true);
+ assert.equal(requests.length,2);assert.equal(old.readyState,'ended');assert.equal(a.state.localCamera,'on');
+ assert.equal(a.pcs[0].getSenders().find(s=>s.track.kind==='video').track,local.getVideoTracks()[0]);
+ assert.equal(local.getAudioTracks()[0],mic);assert.equal(mic.readyState,'live');
+});
+
+for(const change of ['off','resumed','account','busy again']){
+ test('exclusive camera retry rechecks '+change+' before releasing or reopening capture',async t=>{
+  const {a,b}=await fixture();t.after(()=>{a.manager.stop();b.manager.stop();});
+  const local=a.state.localStream,original=local.getVideoTracks()[0],mic=local.getAudioTracks()[0];
+  const held=deferred(),busy=Object.assign(Error('busy'),{name:'NotReadableError'});let attempts=0;
+  a.mediaDevices.getUserMedia=async({audio})=>{assert.equal(audio,false);if(++attempts===1)return held.promise;throw busy;};
+  original.mute(true);const retry=a.manager.cameraToggle();
+  if(change==='off')await a.manager.switchMode('audio');
+  if(change==='resumed')original.mute(false);
+  if(change==='account')a.api.getSession=()=>({userId:b.id,authenticated:true});
+  held.reject(busy);
+  if(change==='account')await assert.rejects(retry,{code:'CALL_CANCELLED'});
+  else if(change==='busy again')await assert.rejects(retry,{code:'CAMERA_UNAVAILABLE'});
+  else assert.equal(await retry,change==='resumed');
+  assert.equal(attempts,change==='busy again'?2:1);
+  if(change==='account')assert.equal(a.state.call,null);
+  else{
+   assert.equal(local.getAudioTracks()[0],mic);assert.equal(mic.readyState,'live');
+   assert.equal(original.readyState,change==='busy again'?'ended':'live');
+   assert.equal(a.state.localCamera,{'off':'off','resumed':'on','busy again':'unavailable'}[change]);
+  }
+ });
+}
+
+test('a delayed camera switch after an account change stops capture and never installs its track',async t=>{
+ const {a,b}=await fixture();t.after(()=>{a.manager.stop();b.manager.stop();});
+ const old=a.state.localStream.getVideoTracks()[0],late=cameraTrack('rear','environment'),held=deferred();
+ old.getSettings=()=>({facingMode:'user',deviceId:'front'});a.mediaDevices.getUserMedia=()=>held.promise;
+ const switching=a.manager.switchCamera();a.api.getSession=()=>({userId:b.id,authenticated:true});held.resolve(new Stream([late]));
+ await assert.rejects(switching,{code:'CALL_CANCELLED'});assert.equal(late.readyState,'ended');
+ assert.equal(a.pcs[0].getSenders().find(s=>s.track.kind==='video').track,old);assert.equal(a.state.call,null);
+});
+
+test('exclusive camera devices release only video for a verified alternate and restore the original if it fails',async()=>{
+ for(const fails of [false,true]){
+  const {a,b}=await fixture();
+  try{
+   const local=a.state.localStream,old=local.getVideoTracks()[0],microphone=local.getAudioTracks()[0];
+   old.getSettings=()=>({facingMode:'user',deviceId:'front'});
+   a.mediaDevices.enumerateDevices=async()=>['front','rear'].map(deviceId=>({kind:'videoinput',deviceId}));
+   const requests=[];a.mediaDevices.getUserMedia=async({video,audio})=>{
+    assert.equal(audio,false);const front=video.deviceId?.exact==='front'||video.facingMode?.exact==='user';
+    requests.push(front?'front':'rear');
+    if(old.readyState==='live'||fails&&!front)throw Object.assign(Error('busy'),{name:'NotReadableError'});
+    return new Stream([front?cameraTrack('front','user'):cameraTrack('rear','environment')]);
+   };
+   if(fails)await assert.rejects(a.manager.switchCamera(),{code:'CAMERA_SWITCH_UNAVAILABLE'});
+   else await a.manager.switchCamera();
+   assert.deepEqual(requests,fails?['rear','rear','front']:['rear','rear']);
+   const next=local.getVideoTracks()[0];assert.equal(next.getSettings().deviceId,fails?'front':'rear');
+   assert.equal(a.pcs[0].getSenders().find(s=>s.track.kind==='video').track,next);assert.equal(next.readyState,'live');
+   assert.equal(local.getAudioTracks()[0],microphone);assert.equal(microphone.readyState,'live');
+  }finally{a.manager.stop();b.manager.stop();}
+ }
+});
+
+test('explicit audio-only mode during camera loss or staged replacement immediately disables video and never acquires it',async t=>{
+ const {a,b}=await fixture();t.after(()=>{a.manager.stop();b.manager.stop();});
+ const local=a.state.localStream,old=local.getVideoTracks()[0],sender=a.pcs[0].getSenders().find(s=>s.track===old);
+ old.mute(true);await a.manager.switchMode('audio');assert.equal(a.captures.length,1);assert.equal(old.enabled,false);
+ old.mute(false);await a.manager.switchMode('video');assert.equal(old.enabled,true);
+ const entered=deferred(),release=deferred(),replace=sender.replaceTrack.bind(sender);
+ sender.replaceTrack=async track=>{await replace(track);entered.resolve();await release.promise;};
+ const flipping=a.manager.switchCamera();await entered.promise;
+ assert.equal(sender.track.enabled,false,'a staged group sender must wait for commit');
+ await a.manager.switchMode('audio');assert.equal(old.enabled,false);
+ release.resolve();await flipping;assert.equal(local.getVideoTracks()[0].enabled,false);assert.equal(a.state.localCamera,'off');
+});
+
+test('fixed-resolution cameras can start video and permission denial leaves capture and the server call unopened',async t=>{
+ const {a,b,roomId,call}=await fixture();t.after(()=>{a.manager.stop();b.manager.stop();});
+ await a.manager.finish();call.id=randomUUID();call.status='ringing';
+ let starts=0;const request=a.api.request;a.api.request=(name,...args)=>{if(name==='chat.call.start')starts++;return request(name,...args);};
+ const capture=a.mediaDevices.getUserMedia;a.mediaDevices.getUserMedia=async options=>{
+  assert.equal(options.video.facingMode.ideal,'user');assert(options.audio);
+  if(options.video.width.max<1280||options.video.height.max<720||options.video.frameRate.max<30)
+   throw Object.assign(Error('fixed native mode'),{name:'OverconstrainedError'});
+  return capture(options);
+ };
+ await a.manager.start({id:roomId},'video');assert.equal(a.state.localCamera,'on');assert.equal(starts,1);
+ await a.manager.finish();call.id=randomUUID();
+ a.mediaDevices.getUserMedia=async()=>{throw Object.assign(Error('denied'),{name:'NotAllowedError'});};
+ await assert.rejects(a.manager.start({id:roomId},'video'),{code:'VIDEO_CAPTURE_FAILED'});
+ assert.equal(a.state.localStream,null);assert.equal(a.state.call,null);assert.equal(starts,1);
+});
+
+test('a delayed video start or acceptance does not install capture or send a leave under a different session',async()=>{
+ for(const action of ['start','accept']){
+  const {a,b,roomId,call}=await fixture();const actor=action==='start'?a:b;
+  try{
+   await actor.manager.finish();call.id=randomUUID();call.status='ringing';call.participants[1].status='invited';
+   if(action==='accept')await actor.manager.notifyInvitation({roomId,callId:call.id});
+   const entered=deferred(),held=deferred(),request=actor.api.request,after=[];
+   actor.api.request=(name,...args)=>{
+    if(name==='chat.call.'+action){entered.resolve();return held.promise;}
+    after.push(name);return request(name,...args);
+   };
+   const pending=action==='start'?actor.manager.start({id:roomId},'video'):actor.manager.accept();await entered.promise;
+   const stream=actor.state.localStream;
+   actor.api.getSession=()=>({authenticated:true,userId:randomUUID()});held.resolve(structuredClone(call));
+   await assert.rejects(pending,{code:'CALL_CANCELLED'});assert.equal(actor.state.call,null);
+   assert(stream.getTracks().every(track=>track.readyState==='ended'));assert.deepEqual(after,[]);
+  }finally{a.manager.stop();b.manager.stop();}
+ }
 });

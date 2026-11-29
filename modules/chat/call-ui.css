@@ -182,7 +182,8 @@ dialog.wf-calling-panel::backdrop{background:#0b1419}
 
 /* Main/PiP roles move the existing media elements without changing their streams. */
 .wf-call-pip-area{position:absolute;inset:12px max(12px,env(safe-area-inset-right,0px)) 12px max(12px,env(safe-area-inset-left,0px));pointer-events:none;visibility:hidden}
-.wf-call-pip-help{position:absolute;inline-size:1px;block-size:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.wf-calling-panel button[aria-disabled=true],.wf-call-restore button[aria-disabled=true]{opacity:.6;cursor:wait}
+.wf-call-pip-help,.wf-call-mic-announcement{position:absolute;inline-size:1px;block-size:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .wf-call-stage .wf-calling-tile.wf-call-main{position:absolute;inset:0;z-index:1;inline-size:100%;block-size:100%;max-block-size:none;aspect-ratio:auto;border:0;border-radius:0;box-shadow:none}
 .wf-call-stage .wf-calling-tile.wf-call-pip{
  position:absolute;inset:auto;inset-inline:auto;inset-block:auto;left:var(--wf-pip-x,12px);top:var(--wf-pip-y,126px);right:auto;bottom:auto;z-index:3;
@@ -214,7 +215,7 @@ dialog.wf-calling-panel::backdrop{background:#0b1419}
 /* The minimized call stays above the current app surface; the inset exists only
    while a live compact bar is visible and is removed on restore/end/dispose. */
 .wf-call-restore{
- inset-block-start:0;inset-block-end:auto;inset-inline:0;inline-size:100%;max-inline-size:none;min-block-size:64px;
+ inset-block-start:0;inset-block-end:auto;inset-inline:0;box-sizing:border-box;inline-size:100%;max-inline-size:none;min-block-size:64px;
  gap:7px;padding:calc(8px + env(safe-area-inset-top,0px)) max(8px,env(safe-area-inset-right,0px)) 8px max(8px,env(safe-area-inset-left,0px));
  border:0;border-block-end:1px solid #ffffff24;border-radius:0 0 18px 18px;background:#14272ef5;
 }
@@ -233,7 +234,7 @@ html.wf-call-minimized body .sidebar{top:calc(var(--nav-h,72px) + var(--wf-call-
 html.wf-call-minimized:not(.wf-section-mode) body #mainContent .page :is(.co-page-sticky,.sct-sticky-header,.page-sticky-bar){top:calc(var(--nav-h,72px) + var(--wf-call-bar-space,64px))!important}
 html.wf-call-minimized.wf-section-mode body #mainContent .page :is(.co-page-sticky,.sct-sticky-header,.page-sticky-bar){position:sticky!important;top:var(--wf-call-bar-space,64px)!important}
 html.wf-call-minimized body #mainContent #page-chat.active,html.wf-call-minimized body #page-chat.active:has(.wf-chat){top:var(--wf-call-bar-space,64px)!important;bottom:auto!important;height:var(--wf-chat-keyboard-space,calc(100dvh - var(--wf-call-bar-space,64px)))!important}
-@media(max-width:359px){.wf-call-restore [data-call-compact=camera]{display:none!important}.wf-call-restore{gap:5px}}
+@media(max-width:359px){.wf-call-restore{gap:5px}}
 @media(max-height:500px){.wf-call-camera-placeholder{gap:8px}.wf-call-main .wf-call-camera-placeholder .wf-call-initial{inline-size:clamp(88px,30vh,142px)}.wf-call-camera-status{font-size:12px}}
 @media(prefers-reduced-motion:reduce){.wf-call-stage .wf-call-pip,.wf-call-restore button{transition:none}.wf-call-restore button:active,.wf-call-restore button:first-child:active,.wf-call-collapse:active,.wf-calling-button:active:not(:disabled) .wf-call-control-icon{transform:none}}
 html[data-wf-motion=reduced] .wf-call-stage .wf-call-pip,html[data-wf-motion=reduced] .wf-call-restore button{transition:none}

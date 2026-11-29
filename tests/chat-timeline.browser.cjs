@@ -24,7 +24,7 @@ async function fixture(t,restoreQueued=false){
     window.WFCallManager={create(options){T.changeCalls=()=>options.onHistory([...calls]);return {
       async selectRoom(r){options.onHistory(r?calls.filter(c=>c.roomId===r.id):[]);},poll:async()=>{},stop(){}};}};
     const queuedId=uid(42);T.queuedId=queuedId;
-    const api={getSession:()=>({authenticated:true,currentAccount:me,userId:me.id,workspaceId:uid(5)}),can:()=>true,
+    const api={getSession:()=>({authenticated:true,currentAccount:me,userId:me.id,workspaceId:uid(5)}),can:permission=>permission!=='chat.edit'||T.editAllowed!==false,
       listOutbox:async()=>restoreQueued?[{requestId:queuedId,queueId:uid(44),action:'chat.send',roomId:rooms[0].id,status:'pending',createdAt:at(58)}]:[],
       getDraft:async()=>({payload:{text:'Saved offline text'}}),subscribeReceipts(fn){T.receipt=fn;return ()=>{};},
       async request(action,p){
@@ -32,7 +32,8 @@ async function fixture(t,restoreQueued=false){
         if(action==='chat.rooms')return {rooms};
         if(action==='chat.members')return {members:[]};
         if(action==='chat.feed'){
-          const rows=p.roomId===rooms[0].id?data.filter(m=>!p.before||BigInt(m.id)<BigInt(p.before)):[msg(900,22,rooms[1].id)];
+          T.feedCalls=(T.feedCalls||0)+1;
+          const rows=p.roomId===rooms[0].id?data.filter(m=>(!p.before||BigInt(m.id)<BigInt(p.before))&&(!p.query||m.text.includes(p.query))):[msg(900,22,rooms[1].id)];
           const result={messages:structuredClone(rows.slice(-50)),more:rows.length>50,prefs:{...prefs},readByPeer:'0'};
           if(T.gateFeed&&p.roomId===rooms[0].id)await new Promise(resolve=>T.heldFeeds.push(resolve));
           return result;
@@ -43,15 +44,20 @@ async function fixture(t,restoreQueued=false){
           if(p.draftRevision!==prefs.draftRevision)return {saved:false};
           prefs.draft=p.text;T.lastDraftWrite=p.draftWriteId;prefs.draftRevision=String(Number(prefs.draftRevision)+1);return {saved:true,draftRevision:prefs.draftRevision};
         }
-        if(action==='chat.send'){
+        if(action==='chat.send'||action==='chat.sendFile'){
           T.writes.push(structuredClone(p));
           if(T.holdWrites)await new Promise(resolve=>T.release.push(resolve));
           if(T.emptyNext){T.emptyNext=false;return {};}
+          if(T.overflowNext){T.overflowNext=false;return {id:'9223372036854775808'};}
+          if(T.mismatchedNext){T.mismatchedNext=false;return {queued:true,queueId:uid(44),requestId:uid(45)};}
+          if(T.queueNext){T.queueNext=false;return {queued:true,queueId:uid(44),requestId:p.requestId};}
           if(T.failNext){T.failNext=false;throw Object.assign(Error('NETWORK'),{code:'NETWORK'});}
           const id=String(data.length+1),row={...msg(id,151+data.length),authorId:me.id,author:'Me',text:p.text,requestId:p.requestId};
           if(p.draftRevision===prefs.draftRevision||p.draftWriteId&&p.draftWriteId===T.lastDraftWrite&&Number(p.draftRevision)+1===Number(prefs.draftRevision)){
             prefs.draft='';T.lastDraftWrite=null;prefs.draftRevision=String(Number(prefs.draftRevision)+1);
           }
+          const source=data.find(m=>m.id===p.replyId);
+          if(source)row.reply={id:source.id,author:source.author,text:source.text};
           data.push(row);return {id};
         }
         return {};
@@ -129,6 +135,126 @@ test('an incomplete online response preserves the composer and retries the same 
   assert.equal(await draft.inputValue(),'');assert.equal(await page.evaluate(()=>JSON.stringify(T.writes[0])===JSON.stringify(T.writes[1])),true);
 });
 
+async function replyTo(page,id){
+  await page.locator('[data-msg="'+id+'"] .wf-chat-menu').click();
+  await page.getByRole('dialog').getByRole('button',{name:'Reply',exact:true}).click();
+}
+
+test('an older-page reply keeps its source through dispatch and returns to the latest quoted message after acceptance',async t=>{
+  const page=await fixture(t),draft=page.locator('.wf-chat-composer textarea'),quote=page.locator('.wf-chat-draft-info');
+  await page.getByRole('button',{name:'Older',exact:true}).click();
+  await replyTo(page,'4');await draft.fill('Reply to message four');await draft.press('Enter');
+  await page.waitForFunction(()=>T.writes.length||!document.querySelector('.wf-chat-draft-info').textContent.includes('Reply'));
+  assert.match(await quote.innerText(),/Reply · Message 4/);
+  assert.equal(await page.locator('[data-msg="4"]').count(),1);
+  assert.deepEqual(await page.evaluate(()=>T.writes.map(p=>[p.replyId,p.text])),[['4','Reply to message four']]);
+  await page.evaluate(()=>T.release.shift()());
+  await page.locator('[data-msg="57"] .wf-chat-quote').waitFor();
+  assert.match(await page.locator('[data-msg="57"] .wf-chat-quote').innerText(),/Message 4/);
+  assert.equal(await page.locator('[data-msg="4"]').count(),0);
+  assert.equal(await draft.inputValue(),'');assert(await distance(page)<3);
+});
+
+test('a search-result reply returns to the conversation after its matching queued receipt',async t=>{
+  const page=await fixture(t),draft=page.locator('.wf-chat-composer textarea'),browse=page.locator('.wf-chat-browse');
+  await page.locator('.wf-chat-head .wf-chat-more-tools>summary').click();
+  await page.locator('.wf-chat-find').click();await browse.locator('input[type=search]').fill('Message 4');
+  await page.locator('[data-msg="4"] mark').waitFor();await replyTo(page,'4');
+  await page.evaluate(()=>{T.holdWrites=false;T.queueNext=true;});
+  await draft.fill('Queued historical reply');await draft.press('Enter');
+  await page.locator('[data-pending]').getByText('Queued historical reply').waitFor();
+  await page.locator('[data-msg="56"]').waitFor();
+  assert.equal(await page.evaluate(()=>T.writes[0].replyId),'4');
+  assert.equal(await draft.inputValue(),'');assert.equal(await browse.isVisible(),false);
+  assert.equal(await browse.locator('input[type=search]').inputValue(),'');
+});
+
+test('submitting a revised attachment caption uses a new request identity',async t=>{
+  const page=await fixture(t),draft=page.locator('.wf-chat-composer textarea');
+  await replyTo(page,'54');await draft.fill('Original caption');
+  await page.locator('.wf-chat-composer input[type=file]').setInputFiles({name:'fixture.txt',mimeType:'text/plain',buffer:Buffer.from('Synthetic')});
+  await page.evaluate(()=>{T.holdWrites=false;T.emptyNext=true;});
+  await draft.press('Enter');await page.waitForFunction(()=>T.writes.length===1&&!document.querySelector('.wf-chat-composer textarea').disabled);
+  await draft.fill('Revised caption');await draft.press('Enter');
+  await page.locator('[data-msg="57"] .wf-chat-quote').waitFor();
+  const [first,second]=await page.evaluate(()=>T.writes);
+  assert.equal(second.text,'Revised caption');assert.equal(second.replyId,'54');
+  assert.equal(second.data,first.data);assert.notEqual(second.requestId,first.requestId);
+});
+
+test('a captionless file whose reply source disappears requires an explicit release before sending',async t=>{
+  const page=await fixture(t),draft=page.locator('.wf-chat-composer textarea');
+  await replyTo(page,'54');
+  await page.locator('.wf-chat-composer input[type=file]').setInputFiles({name:'fixture.txt',mimeType:'text/plain',buffer:Buffer.from('Synthetic')});
+  await page.evaluate(()=>{T.data.splice(T.data.findIndex(m=>m.id==='54'),1);T.holdWrites=false;dispatchEvent(new Event('online'));});
+  await page.locator('[data-msg="54"]').waitFor({state:'detached'});
+  await draft.fill('Temporary caption');await draft.fill('');await draft.press('Enter');
+  assert.equal(await page.evaluate(()=>T.writes.length),0);
+  assert(await page.locator('.wf-chat-primary-action').isDisabled());
+  await page.getByRole('button',{name:'Use as regular message',exact:true}).click();await draft.press('Enter');
+  await page.waitForFunction(()=>T.writes.length===1);
+  const [sent]=await page.evaluate(()=>T.writes);assert.equal(sent.replyId,null);assert.equal(sent.name,'fixture.txt');
+});
+
+for(const change of ['edit','remove','permission','room']){
+  test('a waiting historical reply rechecks its source before dispatch ('+change+')',async t=>{
+    const page=await fixture(t),draft=page.locator('.wf-chat-composer textarea'),quote=page.locator('.wf-chat-draft-info');
+    await page.getByRole('button',{name:'Older',exact:true}).click();
+    await page.evaluate(()=>{T.holdDraft=true;});
+    await draft.fill('An ordinary draft still being saved');await page.waitForFunction(()=>T.heldDrafts.length);
+    await replyTo(page,'4');await draft.fill('Answer for the original room');await draft.press('Enter');
+    if(change==='room'){
+      await page.locator('.wf-chat-back').click();await page.locator('.wf-chat-room').filter({hasText:'Second room'}).click();
+      await page.locator('[data-msg="900"]').waitFor();
+    }else if(change==='permission'){
+      await page.evaluate(()=>{T.editAllowed=false;dispatchEvent(new Event('wf-account-access-change'));});
+      await page.locator('.wf-chat-composer').waitFor({state:'hidden'});
+    }else{
+      await page.evaluate(change=>{
+        if(change==='edit')T.data[3].text='Corrected original';else T.data.splice(3,1);
+        dispatchEvent(new Event('online'));
+      },change);
+      if(change==='edit')await quote.getByText(/Corrected original/).waitFor();
+      else await page.locator('[data-msg="4"]').waitFor({state:'detached'});
+    }
+    await page.evaluate(()=>{T.holdDraft=false;T.heldDrafts.shift()();});
+    await page.waitForFunction(()=>T.prefs.draftRevision==='5'&&(!document.querySelector('.wf-chat-composer textarea').disabled||T.editAllowed===false));
+    assert.equal(await page.evaluate(()=>T.writes.length),0);
+    if(change==='room'){
+      assert.equal(await draft.inputValue(),'');assert.equal(await quote.innerText(),'');
+      assert.equal(await page.locator('[data-msg="4"],[data-pending]').count(),0);
+    }else if(change==='edit'||change==='remove'){
+      assert.equal(await draft.inputValue(),'Answer for the original room');
+    }
+  });
+}
+
+for(const withFile of [false,true]){
+  test('an unconfirmed '+(withFile?'file':'text')+' reply retains its quote and exact request until accepted',async t=>{
+    const page=await fixture(t),draft=page.locator('.wf-chat-composer textarea'),quote=page.locator('.wf-chat-draft-info');
+    await replyTo(page,'54');await draft.fill('Retain this reply');
+    if(withFile)await page.locator('.wf-chat-composer input[type=file]').setInputFiles({
+      name:'fixture.txt',mimeType:'text/plain',buffer:Buffer.from('Synthetic fixture attachment')
+    });
+    await page.evaluate(()=>{T.holdWrites=false;});
+    let count=0;
+    for(const key of ['emptyNext','overflowNext','mismatchedNext','failNext']){
+      await page.evaluate(k=>{T[k]=true;},key);await draft.press('Enter');
+      await page.waitForFunction(n=>T.writes.length===n&&!document.querySelector('.wf-chat-composer textarea').disabled,++count);
+      assert.equal(await draft.inputValue(),'Retain this reply');
+      assert.match(await quote.innerText(),/Reply · Message 54/);
+      if(withFile)assert.match(await quote.innerText(),/fixture.txt/);
+      assert.equal(await page.locator('[data-pending]').count(),0);
+    }
+    await draft.press('Enter');await page.locator('[data-msg="57"] .wf-chat-quote').waitFor();
+    const writes=await page.evaluate(()=>T.writes);
+    assert.equal(writes.length,5);assert.equal(writes[0].replyId,'54');
+    if(withFile)assert.equal(writes[0].data,Buffer.from('Synthetic fixture attachment').toString('base64'));
+    for(const write of writes.slice(1))assert.deepEqual(write,writes[0]);
+    assert.equal(await draft.inputValue(),'');
+  });
+}
+
 test('the pending bubble paints while a prior draft, feed and send are held; the receipt clears only the revision that was sent',async t=>{
   const page=await fixture(t),draft=page.locator('.wf-chat-composer textarea');
   await page.evaluate(()=>{T.holdDraft=true;T.gateFeed=true;dispatchEvent(new Event('online'));});
@@ -152,4 +278,18 @@ test('the pending bubble paints while a prior draft, feed and send are held; the
   await page.evaluate(()=>{T.gateFeed=false;T.holdDraft=false;T.heldFeeds.splice(0).forEach(r=>r());T.release.shift()();});
   await page.locator('[data-msg="57"]').waitFor();assert.equal(await draft.inputValue(),'');
   assert.equal(await page.evaluate(()=>T.prefs.draft),'');
+});
+
+test('a remote draft refresh after a rejected historical reply preserves the quoted text and exact retry request',async t=>{
+  const page=await fixture(t),draft=page.locator('.wf-chat-composer textarea');
+  await page.getByRole('button',{name:'Older',exact:true}).click();
+  await draft.fill('My older-page response');await page.waitForFunction(()=>T.prefs.draftRevision==='5');
+  await replyTo(page,'4');await page.evaluate(()=>{T.holdWrites=false;T.emptyNext=true;});await draft.press('Enter');
+  await page.waitForFunction(()=>T.writes.length===1&&!document.querySelector('.wf-chat-composer textarea').disabled);
+  const count=await page.evaluate(()=>{T.prefs.draft='Draft on a second device';T.prefs.draftRevision='6';const count=T.feedCalls;dispatchEvent(new Event('online'));return count;});
+  await page.waitForFunction(count=>T.feedCalls>count,count);
+  assert.equal(await draft.inputValue(),'My older-page response');assert.match(await page.locator('.wf-chat-draft-info').innerText(),/Reply · Message 4/);
+  await draft.press('Enter');await page.locator('[data-msg="57"] .wf-chat-quote').waitFor();
+  const writes=await page.evaluate(()=>T.writes);assert.deepEqual(writes[1],writes[0]);assert.equal(writes[0].replyId,'4');
+  assert.equal(await page.evaluate(()=>T.prefs.draft),'Draft on a second device');
 });

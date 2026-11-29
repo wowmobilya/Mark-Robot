@@ -34,6 +34,20 @@
     const windows = await root.clients.matchAll({type: 'window', includeUncontrolled: true});
     for (const client of windows) client.postMessage(message);
   }
+  async function tellRecipient(scope,entry,match) {
+    const windows=(await root.clients.matchAll({type:'window',includeUncontrolled:true})).filter(surface);
+    if(!windows.length)return;
+    const {binding}=await store.read();
+    if(!binding?.active||binding.bindingId!==scope.bindingId||binding.deviceId!==scope.deviceId||
+      binding.userId!==scope.userId||binding.workspaceId!==scope.workspaceId||binding.sessionVersion!==scope.sessionVersion)return;
+    await Promise.allSettled(windows.map(async client=>{
+      if(!await matchesAccount(client,binding))return;
+      if(entry.kind==='call'&&!match.duplicate&&Date.parse(scope.validUntil)>Date.now()){
+        client.postMessage({type:'wf-incoming-call',userId:scope.userId,workspaceId:scope.workspaceId,...entry.params});
+      }
+      client.postMessage({type:'wf-push-changed',audible:!match.duplicate&&!['call','call.missed'].includes(entry.kind)});
+    }));
+  }
   async function deliver(event) {
     const parsed = payload(event);
     let match;
@@ -67,16 +81,15 @@
       const labels={ar:'الرد',en:'Reply',tr:'Yanıtla',fr:'Répondre',ru:'Ответить'};
       options.actions=[{action:'reply',title:labels[lang]}];
     }
-    if(match)await Promise.resolve(match.unread?root.navigator?.setAppBadge?.(match.unread):root.navigator?.clearAppBadge?.()).catch(()=>{});
     if (entry) options.timestamp = entry.timestamp;
     if (match?.duplicate || !entry&&parsed?.scope?.kind==='call'){
       options.silent=true;delete options.vibrate;
     }
-    if(match&&entry.kind==='call'&&!match.duplicate){
-      await tellWindows({type:'wf-incoming-call',userId:parsed.scope.userId,workspaceId:parsed.scope.workspaceId,...entry.params}).catch(()=>{});
-    }
     await root.registration.showNotification(entry?.title || brand[lang], options);
-    if (match) await tellWindows({type: 'wf-push-changed',audible:!match.duplicate&&!['call','call.missed'].includes(entry.kind)}).catch(() => {});
+    if(match)await Promise.allSettled([
+      Promise.resolve().then(()=>match.unread?root.navigator?.setAppBadge?.(match.unread):root.navigator?.clearAppBadge?.()),
+      tellRecipient(parsed.scope,entry,match)
+    ]);
   }
   function destination(binding) {
     const url = new URL(binding?.destination?.route === 'chat' ? 'chat/' : base.href, base);

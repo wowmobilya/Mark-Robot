@@ -143,8 +143,8 @@ test('TURN credentials are short-lived and never reveal the shared secret',async
  await calls['chat.call.start']({actor,body:{roomId,kind:'video'}});
  assert.deepEqual(events[0].data,{roomId,kind:'video',userId:user,sessionId:sid});
  const ice=await calls['chat.call.ice']({actor,body:{callId}});
- assert.equal(ice.relayReady,true);assert.equal(ice.iceServers.length,2);assert.equal(ice.iceServers[1].urls.length,2);
- assert.equal(ice.iceServers[1].credential,createHmac('sha1',secret).update(ice.iceServers[1].username).digest('base64'));
+ assert.equal(ice.relayReady,true);assert.equal(ice.iceServers.length,1);assert.equal(ice.iceServers[0].urls.length,2);
+ assert.equal(ice.iceServers[0].credential,createHmac('sha1',secret).update(ice.iceServers[0].username).digest('base64'));
  const fallback=await createChatActions({moduleRpc,storage:{},voiceTurn:{}})['chat.call.ice']({actor,body:{callId}});
  assert.equal(fallback.relayReady,false);
 });

@@ -15,11 +15,11 @@
     ru:['Сведения о сервере','Сервис Mark Robot','Доступен','Недоступен','Последняя проверка','Открыть проект Supabase','Проверить сервис']
   };
   const capabilities={
-    ar:['زمن الاستجابة','تمرير المكالمات','رسائل الطلبات SMS','كشوف الحساب بالبريد','كشوف الحساب عبر واتساب','مُعدّ','غير مُعدّ'],
-    en:['Response time','Call relay','Order SMS','Statements by email','Statements via WhatsApp','Configured','Unconfigured'],
-    tr:['Yanıt süresi','Arama aktarma','Sipariş SMS','E-posta ile ekstre','WhatsApp ile ekstre','Yapılandırıldı','Yapılandırılmadı'],
-    fr:['Temps de réponse','Relais des appels','SMS de commande','Relevés par e-mail','Relevés via WhatsApp','Configuré','Non configuré'],
-    ru:['Время отклика','Ретрансляция звонков','SMS о заказе','Выписки по почте','Выписки в WhatsApp','Настроено','Не настроено']
+    ar:['زمن الاستجابة','تمرير المكالمات','رسائل الطلبات SMS','كشوف الحساب بالبريد','كشوف الحساب عبر واتساب','مُعدّ','غير مُعدّ','مزوّد تمرير المكالمات المُعدّ'],
+    en:['Response time','Call relay','Order SMS','Statements by email','Statements via WhatsApp','Configured','Unconfigured','Configured relay provider'],
+    tr:['Yanıt süresi','Arama aktarma','Sipariş SMS','E-posta ile ekstre','WhatsApp ile ekstre','Yapılandırıldı','Yapılandırılmadı','Yapılandırılmış aktarma sağlayıcısı'],
+    fr:['Temps de réponse','Relais des appels','SMS de commande','Relevés par e-mail','Relevés via WhatsApp','Configuré','Non configuré','Fournisseur de relais configuré'],
+    ru:['Время отклика','Ретрансляция звонков','SMS о заказе','Выписки по почте','Выписки в WhatsApp','Настроено','Не настроено','Настроенный провайдер ретрансляции']
   };
   function mount(host,lang,request){
     const t=words[lang]||words.ar;
@@ -56,6 +56,8 @@
         details.append(make('dt',labels[0]),make('dd',timing));
         const flags=[data.turnConfigured,data.orderSmsConfigured,data.statementChannels?.email,data.statementChannels?.whatsapp];
         flags.forEach((flag,index)=>details.append(make('dt',labels[index+1]),make('dd',typeof flag==='boolean'?labels[flag?5:6]:t[10])));
+        const provider=data.turnConfigured===false?labels[6]:data.turnConfigured===true&&data.turnProvider==='coturn'?'coturn':data.turnConfigured===true&&data.turnProvider==='cloudflare'?'Cloudflare TURN':t[10];
+        details.append(make('dt',labels[7]),make('dd',provider));
       }catch{health.textContent=service[1]+' · '+service[3];}
       finally{
         clearTimeout(timeout);check.disabled=false;

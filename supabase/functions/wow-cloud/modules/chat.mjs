@@ -149,17 +149,19 @@ export function createChatActions({moduleRpc,storage,voiceTurn={},fetchImpl=fetc
     const snapshot=await moduleRpc('wow_voice_service','status',{callId,...callContext(actor)});
     if(snapshot.status!=='active'||!snapshot.participants?.some(p=>p.id===actor.userId&&p.status==='joined'))
       demand(false,'VOICE_CALL_UNAVAILABLE');
-    const iceServers=[{urls:['stun:stun.cloudflare.com:3478','stun:stun.l.google.com:19302']}];
     const {urls,secret,managed}=turnConfiguration(voiceTurn);
     if(urls.length && secret){
       const expiry=Math.floor(Date.now()/1000)+relayLifetime,username=expiry+':'+uuid(actor.userId);
       const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(secret),{name:'HMAC',hash:'SHA-1'},false,['sign']);
       const bytes=new Uint8Array(await crypto.subtle.sign('HMAC',key,new TextEncoder().encode(username)));
       const credential=btoa(String.fromCharCode(...bytes));
-      iceServers.push({urls,username,credential});
+      return {iceServers:[{urls,username,credential}],relayProvider:'coturn',iceTransportPolicy:'relay',relayReady:true,expiresIn:relayLifetime};
     }
+    const iceServers=[{urls:['stun:stun.cloudflare.com:3478','stun:stun.l.google.com:19302']}];
     if(managed&&await relayEnabled().catch(()=>false)===true)iceServers.push(...await managedRelay(voiceTurn,fetchImpl));
-    return {iceServers,relayReady:iceServers.length>1,expiresIn:iceServers.length>1?relayLifetime:0};
+    const relayReady=iceServers.length>1;
+    return {iceServers,relayProvider:relayReady?'cloudflare':null,iceTransportPolicy:'all',
+      relayReady,expiresIn:relayReady?relayLifetime:0};
   };
   return {...Object.fromEntries(Object.entries(handlers).map(([action,run])=>['chat.'+action,({actor,body})=>run(actor,body)])),...voiceActions,...createProductionActions({moduleRpc,storage})};
 }

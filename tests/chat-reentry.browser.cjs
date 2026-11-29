@@ -1,65 +1,7 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const {chromium,webkit}=require('playwright');
-const root=path.resolve(__dirname,'..'),webKit=process.env.BROWSER_ENGINE==='webkit';
-const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
-const styles=[...html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>|<link\b[^>]*rel="stylesheet"[^>]*href="([^"]+)"[^>]*>/gi)]
-  .map(m=>m[1]||(!m[2]?.includes(':')&&fs.existsSync(path.join(root,m[2].split('?')[0]))?fs.readFileSync(path.join(root,m[2].split('?')[0]),'utf8'):'')).join('\n');
-const scripts=['accounts-policy.js','modules/platform/delta.js','modules/platform/offline/store.js','modules/platform/offline/device-folder.js','modules/platform/offline/transport.js','modules/platform/offline/status.js','modules/files/core.js','modules/chat/core.js','modules/chat/settings.js','modules/platform/push/wow-device-feedback.js','modules/platform/registry.js','modules/chat/workspace.js'];
-const launch=()=> (webKit?webkit:chromium).launch(webKit?{headless:true}:{headless:true,executablePath:process.env.CHROMIUM_PATH||'/tmp/chromium'});
-const screenshot=async(page,name)=>{if(process.env.CHAT_SCREENSHOT_DIR){fs.mkdirSync(process.env.CHAT_SCREENSHOT_DIR,{recursive:true});await page.screenshot({path:path.join(process.env.CHAT_SCREENSHOT_DIR,name+'.png')});}};
-async function prepare(page,{lang='en',hold=false,initial=true,media=false,folder=false,offset=0}={}){
-  await page.route('https://reentry.test/**',async route=>{
-    const asset=new URL(route.request().url()).pathname;
-    if(asset.startsWith('/assets/')&&fs.existsSync(path.join(root,asset)))return route.fulfill({body:fs.readFileSync(path.join(root,asset)),contentType:'image/svg+xml'});
-    return route.fulfill({contentType:'text/html',body:'<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"></head><body><nav class="navbar">WOW</nav><nav id="wf-nav-main"></nav><main id="mainContent" class="main"><section id="page-dashboard" class="page active">Dashboard</section></main><nav id="bottomNav">App navigation</nav></body></html>'});
-  });
-  if(initial)await page.goto('https://reentry.test/');
-  await page.addStyleTag({content:styles});
-  await page.evaluate(({lang,hold,media,folder,offset})=>{
-    document.documentElement.dir=lang==='ar'?'rtl':'ltr';document.documentElement.dataset.theme=lang==='ar'?'dark':'light';
-    Object.defineProperty(window,'showDirectoryPicker',{configurable:true,value:undefined});
-    if(folder){window.folderChoices=[];window.showDirectoryPicker=options=>{folderChoices.push({options,trusted:navigator.userActivation.isActive});return navigator.storage.getDirectory();};}
-    const actualNow=Date.now;window.clockOffset=offset;Date.now=()=>actualNow()+clockOffset;
-    window.requestLog=[];window.waiters=[];window.networkHeld=hold;window.confirmCalls=0;window.confirm=()=>{confirmCalls++;return true;};
-    window.allowed=true;window.messageCount=64;window.prefs={wallpaper:'plain',markWallpaper:'auto',draft:'',draftRevision:'1',readId:'64',disappearing:'off'};
-    window.person={id:'00000000-0000-4000-8000-000000000001',name:'Sam Registered Name',username:'sam',role:'owner',status:'active',sessionVersion:1};
-    window.scope={authenticated:true,mode:'local',workspaceId:'00000000-0000-4000-8000-000000000009',userId:person.id,currentAccount:person,sessionVersion:1,authGeneration:1,lastVerifiedAt:Date.now()};
-    window.room={id:'00000000-0000-4000-8000-000000000002',kind:'group',name:'Saved Workshop',role:'owner',unread:0,last:{id:'64',text:'Latest confirmed message',at:new Date().toISOString()}};
-    window.unlockNetwork=()=>{networkHeld=false;for(const resolve of waiters.splice(0))resolve();};
-    window.WOW_CLOUD_CONFIG={projectUrl:'https://private.test'};
-    window.WFCloud={getSnapshot:()=>scope,getConfig:()=>({endpoint:'https://private.test/functions/v1/wow-cloud'}),subscribe:()=>()=>{},refresh:async()=>scope,
-      async request(action,payload={}){
-        requestLog.push({action,payload:structuredClone(payload)});
-        if(networkHeld)await new Promise(resolve=>waiters.push(resolve));
-        if(window.handoffServer&&['chat.send','chat.draft','chat.feed'].includes(action)){
-          const result=await window.handoffServer(action,payload);
-          if(action!=='chat.feed')return result;
-          return {messages:[{id:'64',roomId:room.id,authorId:person.id,author:person.name,text:'Confirmed room',createdAt:'2026-01-01T00:00:00Z'},...result.messages],prefs:{...prefs,...result.prefs},readByPeer:'64'};
-        }
-        if(action==='chat.init')return {me:person};
-        if(action==='chat.rooms')return {rooms:[room]};
-        if(action==='chat.members')return {members:[person]};
-        if(action==='chat.feed')return {messages:Array.from({length:messageCount},(_,i)=>({id:String(i+1),roomId:room.id,authorId:i%2?person.id:room.id,author:i%2?person.name:'Ada',text:'Private cached message '+(i+1),createdAt:new Date(1700000000000+i*60000).toISOString(),
-          ...(media&&i===messageCount-1?{text:'Photo caption',asset:{id:'photo-1',kind:'image',name:'workshop-photo.png',bytes:2000,mime:'image/png'}}:{})})),prefs:{...prefs},readByPeer:'64'};
-        if(action==='chat.draft'){prefs.draft=payload.text;return {saved:true,draftRevision:'1'};}
-        if(action==='chat.prefs'){Object.assign(prefs,payload);return {ok:true};}
-        if(action==='chat.profile'){person={...person,name:payload.name,status:payload.status};return {me:person};}
-        if(action==='chat.asset')return {url:'https://private.test/storage/v1/object/sign/mark-robot-private/photo.png?token=fixture',mime:'image/png',expiresAt:new Date(Date.now()+60000).toISOString()};
-        return {ok:true};
-      }};
-    window.WFAccountAccess={can:()=>allowed,service:{getSnapshot:()=>({configured:true,currentAccount:person})},syncControls(){}};
-    window.WFOperations={locale:()=>lang,icon:()=>'',notify(){},register(definition){
-      const page=document.createElement('section');page.id='page-'+definition.id;page.className='page wf-ops-page';
-      page.innerHTML='<header class="wf-heading-row"><button class="sct-back-btn">Back</button><h1>Chat</h1></header><div class="wf-ops-body"></div>';
-      page.querySelector('button').onclick=()=>showPage('dashboard');document.querySelector('main').append(page);
-      return {page,body:page.querySelector('.wf-ops-body')};
-    }};
-    window.showPage=id=>{for(const page of document.querySelectorAll('.page'))page.classList.toggle('active',page.id==='page-'+id);};
-  },{lang,hold,media,folder,offset});
-  for(const script of scripts)await page.addScriptTag({path:path.join(root,script)});
-  await page.evaluate(()=>WFModules.open('chat',{roomId:room.id}));
-}
+const {prepare,launch,webKit,screenshot}=require('./fixtures/chat-reentry.cjs');
 test('two explicit sends commit ciphertext before blocked draft and delivery finish, survive a browser restart and replay once in FIFO order',async t=>{
   const os=require('node:os'),profile=fs.mkdtempSync(path.join(os.tmpdir(),'mark-chat-handoff-'));
   const engine=webKit?webkit:chromium,options=webKit?{}:{executablePath:process.env.CHROMIUM_PATH||'/tmp/chromium'};
@@ -273,4 +215,38 @@ test('a trusted folder choice writes actual encrypted bytes through native file 
     await page.evaluate(()=>{allowed=false;dispatchEvent(new Event('wf-account-access-change'));});await page.locator('.wf-module-notice').waitFor();assert.equal(await page.locator('.wf-chat-settings-page').count(),0);
     assert.equal(await page.evaluate(()=>folderChoices.length),1,'revocation never opens another picker');await page.close();
   }finally{await browser.close();}
+});
+
+test('chat-only staff can explicitly request one test notification for their enabled device',async t=>{
+  const browser=await launch();t.after(()=>browser.close());
+  const page=await browser.newPage();await prepare(page,{employee:true});await page.locator('[data-msg="64"]').waitFor();
+  await page.evaluate(()=>{
+    document.documentElement.lang='en';
+    const listeners=new Set();window.pushState={status:'ready',busy:false,canEnable:true,canTest:false,entries:[],feedback:''};
+    window.pushGestures=[];window.pushChanged=patch=>{Object.assign(pushState,patch);for(const draw of listeners)draw(pushState);};
+    window.WFPush={getSnapshot:()=>({...pushState}),subscribe:fn=>{listeners.add(fn);return ()=>listeners.delete(fn);},
+      async test(){pushGestures.push(navigator.userActivation.isActive);pushChanged({busy:true,canTest:false,feedback:''});
+        const accepted=await new Promise(resolve=>window.finishTest=resolve);
+        pushChanged({busy:false,canTest:true,feedback:accepted?'testQueued':'failed'});}};
+  });
+  await page.addScriptTag({path:path.resolve(__dirname,'../modules/platform/push/wow-push-settings.js')});
+  assert.equal(await page.evaluate(()=>WFAccountAccess.can('settings.view')),false);
+  await page.locator('.wf-chat-head .wf-chat-more-tools>summary').click();
+  await page.getByRole('button',{name:'Chat settings',exact:true}).click();
+  const settings=page.locator('.wf-chat-settings-page'),open=()=>settings.locator('[data-setting="notifications"]').click();
+  await open();const request=settings.getByRole('button',{name:'Send a test notification',exact:true});
+  assert.equal(await request.count(),0);
+  await page.evaluate(()=>pushChanged({status:'enabled',canEnable:false,canTest:true}));await request.waitFor();
+  assert.deepEqual(await page.evaluate(()=>pushGestures),[]);
+  await request.click();assert.equal(await request.isDisabled(),true);
+  await request.evaluate(button=>button.click());assert.deepEqual(await page.evaluate(()=>pushGestures),[true]);
+  await page.evaluate(()=>finishTest(true));await settings.getByText('A test notification was requested for this device.',{exact:true}).waitFor();
+  await request.click();await page.evaluate(()=>finishTest(false));await settings.getByText('The request could not be completed.',{exact:true}).waitFor();
+  await request.click();await settings.locator('.wf-chat-settings-back').click();await open();
+  await page.evaluate(()=>finishTest(true));await page.waitForFunction(()=>!WFPush.getSnapshot().busy);
+  assert.equal(await settings.getByText('A test notification was requested for this device.',{exact:true}).count(),0);
+  await request.click();
+  await page.evaluate(()=>{window.oldResult=document.querySelector('.wf-chat-settings-form [role="status"]');scope={...scope,authGeneration:scope.authGeneration+1};finishTest(true);});
+  await page.waitForFunction(()=>!WFPush.getSnapshot().busy);
+  assert.equal(await page.evaluate(()=>oldResult.textContent),'');assert.deepEqual(await page.evaluate(()=>pushGestures),[true,true,true,true]);
 });

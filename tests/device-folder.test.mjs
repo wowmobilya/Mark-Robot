@@ -53,7 +53,8 @@ test('mirror bytes seal the index with the existing nonextractable key and conta
   const store=Store.create({indexedDB:new IDBFactory(),crypto:webcrypto,uuid:randomUUID}),identity={owner:'tenant-A/account-A',scope:'epoch-1',cloudVersion:1,localVersion:1,verifiedAt:1};
   const b=await store.bind(identity),guard=()=>{};
   const write=(id,action,required,value,kind='page')=>store.writeCache(b,{id,action,required,family:'chat',kind,bytes:200,cachedAt:1},value,{budget:100000,version:0},guard);
-  await write('chat-page','chat.feed',['chat.view'],{messages:[{text:'private visible message'}]});
+  const page={messages:[{text:'private visible message'}],prefs:{wallpaper:'plain',draft:'private server draft',draftMentions:[{id:'draft-author'}],draftRevision:'42'},_deltaState:{revision:'draft metadata hash'}};
+  await write('chat-page','chat.feed',['chat.view'],page);
   await write('payroll-page','payroll.list',['payroll.view'],{salary:'excluded payroll'});
   await write('legacy-no-proof','chat.init',undefined,{name:'excluded old projection'});
   await write('binary','files.open',['files.view'],{blob:new Blob(['excluded binary'])},'blob');
@@ -70,6 +71,8 @@ test('mirror bytes seal the index with the existing nonextractable key and conta
   assert.equal(header.data.format,'MarkRobot-local-copy-v1');assert.deepEqual(Object.keys(header.data).sort(),['blob','createdAt','entries','format']);
   const row=header.data.entries[0],body=new Uint8Array(clear,4+size),rowAad=new TextEncoder().encode(JSON.stringify(['WOW private modules v3','cache',b.owner,b.seal,row.id]));
   const inner=await webcrypto.subtle.decrypt({name:'AES-GCM',iv:new Uint8Array(row.iv),additionalData:rowAad},keys.encryption,body.slice(row.offset,row.offset+row.bytes));
-  assert.match(new TextDecoder().decode(inner),/private visible message/);
+  const innerSize=new DataView(inner).getUint32(0),exported=JSON.parse(new TextDecoder().decode(new Uint8Array(inner,4,innerSize))).data;
+  assert.deepEqual(exported,{messages:page.messages,prefs:{wallpaper:'plain'}});
+  assert.deepEqual((await store.read(b,'chat-page','chat',guard)).value,page);
   await store.revoke(b,'ACCESS_CHANGED');await assert.rejects(copy.assertCurrent(),{code:'SCOPE_CHANGED'});await assert.rejects(store.mirrorSnapshot(b,allowed,guard),{code:'SCOPE_CHANGED'});db.close();
 });

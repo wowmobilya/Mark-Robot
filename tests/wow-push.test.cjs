@@ -225,6 +225,7 @@ test('chat notifications prefer the matching standalone chat and never take over
     }});
   const main=tab('main','','workspace',true),chat=tab('chat','chat/index.html'),admin=tab('admin','platform/','workspace',true),other=tab('other','chat/','other',true);
   const w=worker(store,[admin,other,main,chat]);await w.run('push',{data:{json:()=>notice}});
+  assert.deepEqual(messages.filter(([,value])=>value.type==='wf-incoming-call').map(([id])=>id).sort(),['chat','main']);
   messages.length=0;
   await w.run('notificationclick',{notification:{...w.shown[0],close(){}}});
   assert.deepEqual(focus,['chat']);assert.equal(messages.length,1);assert.equal(messages[0][0],'chat');assert.equal(messages[0][1].eventId,event.eventId);assert.equal(w.opened.length,0);
@@ -233,6 +234,21 @@ test('chat notifications prefer the matching standalone chat and never take over
   assert.deepEqual(focus,['main']);assert.equal(mainOnly.opened.length,0);
   const unrelated=worker(store,[admin,other]);await unrelated.run('notificationclick',{notification:{...w.shown[0],close(){}}});
   assert.equal(new URL(unrelated.opened[0]).pathname,'/app/chat/');assert.equal(new URL(unrelated.opened[0]).searchParams.get('workspace'),'workspace');
+});
+
+test('incoming OS notification is posted before a suspended app window can delay delivery',async()=>{
+  const store=storage();await store.replace(null,binding);
+  let openGate,started;
+  const blocked=new Promise(resolve=>{openGate=resolve;});
+  const enumeration=new Promise(resolve=>{started=resolve;});
+  const shown=[],root={navigator:{},registration:{scope:'https://wow.test/app/',async showNotification(title){shown.push(title);}},
+    clients:{async matchAll(){started();await blocked;return [];}},
+    addEventListener(type,fn){if(type==='push')this.push=fn;}};
+  installWorker(root,store);
+  const data={...event,kind:'call',route:'chat',params:{roomId:'00000000-0000-4000-8000-000000000002',callId:'00000000-0000-4000-8000-000000000003'}};
+  let pending;root.push({data:{json:()=>data},waitUntil(promise){pending=promise;}});
+  await enumeration;
+  try{assert.deepEqual(shown,[event.title]);}finally{openGate();await pending;}
 });
 
 test('business notifications open the main program even when standalone chat is focused',async()=>{
