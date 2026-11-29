@@ -4,6 +4,7 @@
   const locales=['ar','en','tr','fr','ru'];
   const words={
     show:['عرض الرسالة','View message','Mesajı görüntüle','Voir le message','Показать сообщение'],
+    production:['افتح المحادثة للاطلاع على رسالة التصنيع.','Open the conversation to view this production message.','Bu üretim mesajını görmek için sohbeti açın.','Ouvrez la conversation pour consulter ce message de fabrication.','Откройте чат, чтобы посмотреть это сообщение о производстве.'],
     reply:['الرد','Reply','Yanıt','Répondre','Ответить'],
     send:['إرسال الرد','Send reply','Yanıtı gönder','Envoyer la réponse','Отправить ответ'],
     sent:['تم إرسال الرد','Reply sent','Yanıt gönderildi','Réponse envoyée','Ответ отправлен'],
@@ -41,6 +42,11 @@
           if(expires-Date.now()<2147483647)timer=setTimeout(dispose,Math.max(0,expires-Date.now()));
         }
         if(!live())return;
+        if(message.production){
+          result.replaceChildren(el('p',label('production')));
+          view.hidden=true;
+          return;
+        }
         result.replaceChildren(el('p',message.text));
         if(message.asset?.kind==='image'){
           const handle=await api.request('chat.asset',{roomId,messageId});
