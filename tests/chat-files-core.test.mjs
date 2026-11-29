@@ -11,6 +11,8 @@ if(!globalThis.crypto)Object.defineProperty(globalThis,'crypto',{value:webcrypto
 test('projection changes reconcile deletions, order and private metadata against the exact baseline',async()=>{
   const before={messages:[{id:'8',text:'first'},{id:'9',text:'expire'}],prefs:{muted:false},typing:[]},initial=await projectDelta(before,'messages');
   assert.equal(D.applyDelta(initial,await projectDelta(before,'messages',initial._deltaState)),initial);
+  const max={messages:[{id:'9223372036854775807'}]},maxPage=await projectDelta(max,'messages');
+  assert((await projectDelta(max,'messages',maxPage._deltaState))._delta.unchanged);
   const after={messages:[{id:'10',text:'new'},{id:'8',text:'changed'}],prefs:{muted:true},typing:[]};
   const patch=await projectDelta(after,'messages',initial._deltaState);
   assert.deepEqual(patch._delta.removed,['9']);assert.deepEqual(patch._delta.order,['10','8']);assert(!JSON.stringify(patch).includes('expire'));
@@ -36,6 +38,11 @@ test('ZIP has unique UTF-8 file names, a valid checksum, STORE / native DEFLATE 
 test('chat highlights literal characters, allows only web links, orders bigint cursors and picks a supported voice container',()=>{
   assert.deepEqual(C.parts('a.b+b','.'),[{value:'a',match:false},{value:'.',match:true},{value:'b+b',match:false}]);
   assert.deepEqual(C.links('javascript:alert(9) https://example.org/a. https://user:pass@example.org'),['https://example.org/a']);
+  const text='See https://example.org/sofa_(blue).',runs=C.content(text,'ee https');
+  assert.equal(runs.flatMap(r=>r.parts).map(p=>p.value).join(''),text);
+  assert.equal(runs.flatMap(r=>r.parts).filter(p=>p.match).map(p=>p.value).join(''),'ee https');
+  assert.equal(runs.filter(r=>r.href)[0].href,'https://example.org/sofa_(blue)');
+  assert.equal(C.links('https://name:secret@example.org https://example.org/\u202Eabc').length,0);
   assert(C.after('180000000000000000','179999999999999999'));assert(!C.validRoom('../..'));
   assert.equal(C.recorderType({isTypeSupported:t=>t==='audio/mp4'}),'audio/mp4');
 });

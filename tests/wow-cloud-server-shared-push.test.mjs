@@ -43,7 +43,7 @@ test('committed chat, gallery and owner notices cross the durable encrypted work
     const device={...result,deviceId,key,auth,actor,data};devices.set(endpoint,device);return device;
   }
   try{
-    for(const name of ['chat','gallery','operations','notifications','notifications']){
+    for(const name of ['chat','gallery','operations','notifications','notifications','chat-business']){
       await db.exec(await readFile(new URL('../supabase/modules/'+name+'.sql',import.meta.url),'utf8'));
     }
     assert.deepEqual((await rows("select has_schema_privilege('authenticated','wow_notify','usage') as schema,has_function_privilege('anon','wow_notify.handoff(integer)','execute') as handoff,has_table_privilege('authenticated','public.wow_push_active_devices','select') as devices"))[0],
@@ -68,6 +68,7 @@ test('committed chat, gallery and owner notices cross the durable encrypted work
     const message={roomId,requestId:randomUUID(),text:'SECRET CHAT USD 9988'};
     const wakeCount=async()=>(await rows('select count(*)::int as n from net.local_test_calls'))[0].n;
     const wakesBefore=await wakeCount();
+    message.text+=' @staff';message.mentionIds=[staff.userId];
     const {id:messageId}=await chat(owner,'send',message);
     assert.equal(await wakeCount(),wakesBefore+1,'a committed chat alone wakes the private worker before any finance jobs exist');
     assert.equal((await chat(owner,'send',message)).id,messageId);
@@ -102,7 +103,7 @@ test('committed chat, gallery and owner notices cross the durable encrypted work
     assert.deepEqual(received('proforma'),[owner.userId]);assert.deepEqual(received('operations'),[owner.userId]);
     assert.deepEqual(received('chat'),[staff.userId]);assert.deepEqual(received('stock.updated'),[buyer.userId]);assert.deepEqual(received('test'),[buyer.userId]);
     assert.match(attempts.find(p=>p.kind==='proforma').body,/PRIVATE CUSTOMER/);
-    const chatNotice=attempts.find(p=>p.kind==='chat');assert.equal(chatNotice.title,'Recipients · Yeni mesaj');assert.deepEqual(chatNotice.params,{roomId,messageId});
+    const chatNotice=attempts.find(p=>p.kind==='chat');assert.equal(chatNotice.title,'Recipients · Sizden bahsedildi');assert.deepEqual(chatNotice.params,{roomId,messageId});
     for(const item of attempts.filter(p=>p.kind!=='proforma'))assert.doesNotMatch(JSON.stringify(item),privatePushContent);
 
     // The original event is retried, then muted after encryption and immediately before the provider call.

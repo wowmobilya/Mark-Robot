@@ -1,10 +1,40 @@
 (function(root){
   'use strict';
   const uuid=/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
-  function links(text){
-    const matches=String(text||'').match(/https?:\/\/[^\s<>"']+/giu)||[],result=[];
-    for(const m of matches){try{const u=new URL(m.replace(/[.,;!?)\]]+$/u,''));if(['http:','https:'].includes(u.protocol)&&!u.username&&!u.password)result.push(u.href);}catch{}}
-    return [...new Set(result)];
+  function linkSpans(text){
+    const spans=[];
+    for(const hit of text.matchAll(/https?:\/\/[^\s<>"']+/giu)){
+      let value=hit[0].replace(/[.,;!?،؛؟。]+$/u,'');
+      // Keep balanced parentheses in model links, such as /sofa_(blue).
+      while(/[)\]]$/u.test(value)){
+        const end=value.at(-1),start=end===')'?'(':'[';
+        if(value.split(end).length<=value.split(start).length)break;
+        value=value.slice(0,-1);
+      }
+      if(/[\\\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/u.test(value))continue;
+      try{
+        const url=new URL(value);
+        if(['http:','https:'].includes(url.protocol)&&!url.username&&!url.password)
+          spans.push({start:hit.index,end:hit.index+value.length,href:url.href});
+      }catch{}
+    }
+    return spans;
+  }
+  function links(text){return [...new Set(linkSpans(String(text||'')).map(span=>span.href))];}
+  function content(text,query){
+    const source=String(text||''),spans=linkSpans(source),runs=[];
+    let offset=0,index=0;
+    for(const part of parts(source,query)){
+      const limit=offset+part.value.length;
+      while(offset<limit){
+        const link=spans[index],inside=link&&offset>=link.start,end=Math.min(limit,link?(inside?link.end:link.start):limit);
+        const href=inside?link.href:null;
+        if(!runs.length||runs.at(-1).href!==href)runs.push({href,parts:[]});
+        runs.at(-1).parts.push({value:source.slice(offset,end),match:part.match});
+        offset=end;if(link&&offset===link.end)index++;
+      }
+    }
+    return runs;
   }
   function parts(text,query){
     const source=String(text||''),term=String(query||'');
@@ -19,6 +49,6 @@
   }
   function isTransient(error){return ['NETWORK','STORAGE_UNAVAILABLE','SERVICE_UNAVAILABLE'].includes(error?.code);}
   function after(value,other){try{return BigInt(value||0)>BigInt(other||0);}catch{return false;}}
-  const core={validRoom:v=>typeof v==='string'&&uuid.test(v),links,parts,after,recorderType,isTransient,reactions:['👍','❤️','😂','😮','😢','🙏','🎉','🔥','👏','👎']};
+  const core={validRoom:v=>typeof v==='string'&&uuid.test(v),links,parts,content,after,recorderType,isTransient,reactions:['👍','❤️','😂','😮','😢','🙏','🎉','🔥','👏','👎']};
   root.WFChatCore=core;if(typeof module!=='undefined'&&module.exports)module.exports=core;
 })(globalThis);

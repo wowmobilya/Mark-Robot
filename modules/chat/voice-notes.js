@@ -1,0 +1,412 @@
+/* Private audio from the current room, and local recording review. */
+(function (root) {
+  'use strict';
+  if (root.WFChatVoiceNotes) return;
+
+  const words = {
+    note: ['Voice note', 'رسالة صوتية', 'Sesli mesaj', 'Message vocal', 'Голосовое сообщение'],
+    draft: ['Voice draft', 'مسودة صوتية', 'Sesli taslak', 'Brouillon vocal', 'Черновик записи'],
+    play: ['Play voice note', 'تشغيل الرسالة الصوتية', 'Sesli mesajı oynat', 'Lire le message vocal', 'Воспроизвести сообщение'],
+    pause: ['Pause voice note', 'إيقاف الرسالة مؤقتاً', 'Sesli mesajı duraklat', 'Mettre le message en pause', 'Приостановить сообщение'],
+    cancelLoad: ['Cancel loading', 'إلغاء التحميل', 'Yüklemeyi iptal et', 'Annuler le chargement', 'Отменить загрузку'],
+    loading: ['Loading…', 'جارٍ التحميل…', 'Yükleniyor…', 'Chargement…', 'Загрузка…'],
+    retry: ['Retry voice note', 'إعادة محاولة التشغيل', 'Sesli mesajı yeniden dene', 'Réessayer la lecture', 'Повторить воспроизведение'],
+    failed: ['Couldn’t play audio', 'تعذّر تشغيل الصوت', 'Ses oynatılamadı', 'Lecture impossible', 'Не удалось воспроизвести'],
+    unavailable: ['Audio unavailable', 'الصوت غير متاح', 'Ses kullanılamıyor', 'Audio indisponible', 'Аудио недоступно'],
+    expired: ['Voice note expired', 'انتهت صلاحية الرسالة الصوتية', 'Sesli mesajın süresi doldu', 'Message vocal expiré', 'Срок сообщения истёк'],
+    ready: ['Tap play to listen', 'اضغط للتشغيل', 'Dinlemek için oynata dokunun', 'Appuyez pour écouter', 'Нажмите для прослушивания'],
+    seek: ['Playback position', 'موضع التشغيل', 'Oynatma konumu', 'Position de lecture', 'Позиция воспроизведения'],
+    speed: ['Playback speed', 'سرعة التشغيل', 'Oynatma hızı', 'Vitesse de lecture', 'Скорость воспроизведения'],
+    recording: ['Recording', 'جارٍ التسجيل', 'Kaydediliyor', 'Enregistrement', 'Идёт запись'],
+    paused: ['Paused', 'متوقف مؤقتاً', 'Duraklatıldı', 'En pause', 'Пауза'],
+    pauseRecording: ['Pause recording', 'إيقاف التسجيل مؤقتاً', 'Kaydı duraklat', 'Mettre en pause', 'Приостановить запись'],
+    resumeRecording: ['Resume recording', 'متابعة التسجيل', 'Kayda devam et', 'Reprendre l’enregistrement', 'Продолжить запись'],
+    review: ['Review recording', 'مراجعة التسجيل', 'Kaydı dinle', 'Réécouter le message', 'Прослушать запись'],
+    reviewShort: ['Review', 'مراجعة', 'Dinle', 'Réécouter', 'Прослушать'],
+    send: ['Send voice note', 'إرسال الرسالة الصوتية', 'Sesli mesajı gönder', 'Envoyer le message vocal', 'Отправить голосовое сообщение'],
+    discard: ['Discard recording', 'حذف التسجيل', 'Kaydı sil', 'Supprimer l’enregistrement', 'Удалить запись']
+  };
+  const paths = {
+    play: 'M8 5.5 19 12 8 18.5Z',
+    pause: 'M8.5 6.5v11m7-11v11',
+    stop: 'M7 7h10v10H7z',
+    retry: 'M19 10a7 7 0 1 0-1.2 6.4M19 4v6h-6',
+    trash: 'M4 7h16M9 7V4h6v3m-9 0 1 13h10l1-13m-8 3v7m4-7v7',
+    send: 'm3 10 18-7-6.5 18-3.3-8zM11.2 13 21 3'
+  };
+  const ns = 'http://www.w3.org/2000/svg';
+  function icon(name) {
+    const svg = document.createElementNS(ns, 'svg'), path = document.createElementNS(ns, 'path');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('aria-hidden', 'true');
+    path.setAttribute('d', paths[name]);
+    if (name === 'play' || name === 'stop') path.setAttribute('fill', 'currentColor');
+    svg.append(path);
+    return svg;
+  }
+  function waveform(decoded) {
+    const peaks = new Float32Array(48);
+    for (let channel = 0; channel < Math.min(decoded.numberOfChannels, 2); channel++) {
+      const samples = decoded.getChannelData(channel);
+      for (let bin = 0; bin < peaks.length; bin++) {
+        const start = Math.floor(bin * samples.length / peaks.length);
+        const end = Math.floor((bin + 1) * samples.length / peaks.length);
+        let peak = peaks[bin];
+        for (let i = start; i < end; i++) peak = Math.max(peak, Math.abs(samples[i]));
+        peaks[bin] = peak;
+      }
+    }
+    const max = Math.max(...peaks);
+    if (!max) return null;
+    const svg = document.createElementNS(ns,'svg');
+    svg.setAttribute('class','wf-voice-wave');svg.setAttribute('viewBox','0 0 144 28');
+    svg.setAttribute('preserveAspectRatio','none');svg.setAttribute('aria-hidden','true');
+    const strokes = [];
+    peaks.forEach((p,i) => {
+      const height = Math.round(12*p/max);
+      if (height) strokes.push('M'+(i*3+1.5)+' '+(14-height)+'v'+(height*2));
+    });
+    const path = document.createElementNS(ns,'path');
+    path.setAttribute('d',strokes.join(' '));svg.append(path,path.cloneNode());
+    return svg;
+  }
+  function clock(seconds) {
+    const value = Math.max(0, Math.floor(seconds) || 0);
+    return Math.floor(value / 60) + ':' + String(value % 60).padStart(2, '0');
+  }
+  function label(node, value) {
+    node.setAttribute('aria-label', value);
+    node.title = value;
+  }
+
+  function create({lang, el, act, roomNow, load}) {
+    const t = root.WFFileCore.translator(words, lang);
+    const entries = new Map();
+    let visible = new Map(), roomId = null, local = null, current = null, recorder = null;
+    let disposed = false, monitor = 0, frame = 0, rate = 1, decoding = false;
+
+    function expired(entry) {
+      return !!entry.message?.expiresAt && !(Date.parse(entry.message.expiresAt) > Date.now());
+    }
+    function authorized(entry) {
+      if (disposed || entry.retired || !roomNow(entry.room) || entry.room !== roomId) return false;
+      if (entry.file) return entry === local;
+      const row = visible.get(entry.message.id);
+      return row?.asset?.id === entry.message.asset.id && !expired(entry);
+    }
+    function paint(entry) {
+      const media = entry.media;
+      if (media) {
+        if (Number.isFinite(media.duration) && media.duration > 0) entry.duration = media.duration;
+        if (Number.isFinite(media.currentTime) && !entry.restore) entry.position = media.currentTime;
+      }
+      const progress = entry.duration > 0 ? Math.min(1, entry.position / entry.duration) : 0;
+      const readout = clock(entry.position) + (entry.duration ? ' / ' + clock(entry.duration) : '');
+      if (entry.time.textContent !== readout) entry.time.textContent = readout;
+      entry.seek.disabled = !media || !entry.duration || entry.retired;
+      entry.seek.max = String(entry.duration || 1);
+      entry.seek.value = String(entry.position);
+      entry.seek.setAttribute('aria-valuetext', readout);
+      entry.timeline.style.setProperty('--voice-progress', (progress * 100).toFixed(2) + '%');
+    }
+    function state(entry, name, hint = '') {
+      const flags = {
+        loading: ['cancelLoad','stop'], playing: ['pause','pause'], waiting: ['pause','pause'],
+        error: ['retry','retry'], unavailable: ['unavailable','play'], expired: ['expired','play']
+      };
+      const [action, glyph] = flags[name] || ['play','play'];
+      entry.node.dataset.state = name;entry.hintKey = hint;
+      label(entry.toggle, t(action));
+      entry.toggle.replaceChildren(icon(glyph));
+      entry.hint.textContent = hint ? t(hint) : '';
+      entry.toggle.disabled = entry.retired;
+      entry.speedButton.disabled = entry.retired;
+      paint(entry);
+    }
+    function speed(entry) {
+      entry.speedButton.textContent = rate + '×';
+      label(entry.speedButton, t('speed') + ' · ' + rate + '×');
+    }
+    function release(entry) {
+      entry.sequence++;
+      entry.controller?.abort();entry.controller = null;
+      if (current === entry) {
+        current = null;
+        clearInterval(monitor);cancelAnimationFrame(frame);frame = 0;
+      }
+      stopProbe(entry);
+      const media = entry.media;
+      if (media) {
+        paint(entry);
+        entry.media = null;
+        media.pause();
+        media.removeAttribute('src');media.load();media.remove();
+      }
+      entry.restore = 0;entry.source = null;
+      if (entry.url) { URL.revokeObjectURL(entry.url);entry.url = null; }
+    }
+    function retire(entry) {
+      if (entry.retired) return;
+      release(entry);
+      entry.retired = true;
+      entry.timeline.querySelector('.wf-voice-wave')?.remove();
+      const reason = expired(entry) ? 'expired' : 'unavailable';
+      state(entry, reason, reason);
+    }
+    function park(entry) {
+      release(entry);
+      state(entry, 'idle');
+    }
+    function interrupt() { if (current) park(current); }
+    function guard(entry) {
+      if (!authorized(entry)) { retire(entry);return false; }
+      if (document.hidden || !entry.node.isConnected || recorder?.node.isConnected) { park(entry);return false; }
+      return true;
+    }
+    function watch(entry) {
+      clearInterval(monitor);
+      monitor = setInterval(() => { if (current === entry) guard(entry); }, 200);
+    }
+    function animate(entry) {
+      cancelAnimationFrame(frame);
+      function tick() {
+        if (current !== entry || !entry.media || entry.media.paused || entry.node.dataset.state !== 'playing') return;
+        paint(entry);
+        frame = requestAnimationFrame(tick);
+      }
+      tick();
+    }
+    function restorePosition(entry) {
+      const duration = entry.duration || entry.media?.duration;
+      if (!entry.restore || !entry.media || !Number.isFinite(duration) || !duration) return;
+      const target = Math.min(entry.restore, duration);
+      try { entry.media.currentTime = target;entry.restore = 0; } catch { /* Metadata is still arriving. */ }
+    }
+    function stopProbe(entry) {
+      const probe = entry.probe;
+      if (!probe) return;
+      entry.probe = null;clearTimeout(entry.probeTimer);
+      probe.removeAttribute('src');probe.load();
+    }
+    // Streaming WebM recorders may omit the duration. Ask a muted metadata
+    // reader to locate the end inside the already-authorized local Blob.
+    function probeDuration(entry) {
+      if (entry.duration || entry.probe || entry.probeTried || !entry.url) return;
+      entry.probeTried = true;
+      const probe = el('audio');
+      entry.probe = probe;probe.preload = 'metadata';probe.muted = true;
+      function measured() {
+        if (entry.probe !== probe || current !== entry || !authorized(entry)) return;
+        if (Number.isFinite(probe.duration) && probe.duration > 0) {
+          entry.duration = probe.duration;stopProbe(entry);
+          restorePosition(entry);paint(entry);drawWave(entry);
+        }
+      }
+      probe.addEventListener('loadedmetadata',() => {
+        measured();
+        if (entry.probe === probe) {
+          try { probe.currentTime = Number.MAX_SAFE_INTEGER; } catch { stopProbe(entry); }
+        }
+      });
+      probe.addEventListener('durationchange',measured);probe.addEventListener('seeked',measured);
+      probe.addEventListener('error',() => { if (entry.probe === probe) stopProbe(entry); });
+      entry.probeTimer = setTimeout(() => stopProbe(entry),4000);
+      probe.src = entry.url;
+    }
+    // Decode one short, bounded clip at a time. Long files and unsupported codecs
+    // keep the native seek bar, and a late decode never updates a retired note.
+    async function drawWave(entry) {
+      const media = entry?.media, blob = entry?.source;
+      if (!media || !blob || decoding || entry.waveTried || !root.OfflineAudioContext ||
+          blob.size > 2*1024*1024 || !entry.duration || entry.duration > 185) return;
+      decoding = true;entry.waveTried = true;
+      const active = () => current === entry && entry.media === media && authorized(entry) && !document.hidden;
+      try {
+        const bytes = await blob.arrayBuffer();
+        if (!active()) return;
+        const context = new OfflineAudioContext(1,1,8000);
+        const decoded = await context.decodeAudioData(bytes);
+        if (!active()) return;
+        const svg = waveform(decoded);
+        if (svg) entry.timeline.prepend(svg);
+      } catch { /* Audio playback and native seeking work without a waveform decoder. */ }
+      finally { decoding = false;if (current && current !== entry) drawWave(current); }
+    }
+    function bindMedia(entry) {
+      const media = el('audio');
+      media.preload = 'none';media.hidden = true;media.setAttribute('playsinline','');
+      entry.media = media;
+      function on(type, fn) {
+        media.addEventListener(type, () => {
+          if (entry.media === media && current === entry && guard(entry)) fn();
+        });
+      }
+      on('loadedmetadata', () => { restorePosition(entry);paint(entry);probeDuration(entry);drawWave(entry); });
+      on('durationchange', () => { restorePosition(entry);paint(entry);drawWave(entry); });
+      on('timeupdate', () => paint(entry));
+      on('playing', () => { state(entry,'playing');animate(entry); });
+      on('waiting', () => { if (!media.paused) state(entry,'waiting','loading'); });
+      on('pause', () => { if (media.paused && !media.ended) state(entry,'paused'); });
+      on('ended', () => {
+        if (!entry.duration && Number.isFinite(media.currentTime)) entry.duration = media.currentTime;
+        state(entry,'ended');
+      });
+      on('error', () => { release(entry);state(entry,'error','failed'); });
+      document.body.append(media);
+      return media;
+    }
+    async function toggle(entry) {
+      if (!guard(entry)) return;
+      if (entry.node.dataset.state === 'loading') { park(entry);return; }
+      if (entry.media && !entry.media.paused) { entry.media.pause();state(entry,'paused');return; }
+      if (current && current !== entry) interrupt();
+      current = entry;watch(entry);
+      const seq = ++entry.sequence;
+      if (!entry.media) {
+        entry.controller = new AbortController();
+        state(entry,'loading','loading');
+        try {
+          const blob = entry.file || await load(entry.message, entry.controller.signal);
+          if (entry.sequence !== seq || !guard(entry)) return;
+          if (!(blob instanceof Blob) || !blob.size) throw Error('EMPTY_AUDIO');
+          entry.restore = entry.position && entry.position < entry.duration ? entry.position : 0;
+          entry.source = blob;entry.probeTried = false;entry.url = URL.createObjectURL(blob);
+          bindMedia(entry).src = entry.url;
+        } catch (error) {
+          if (entry.sequence !== seq || !guard(entry)) return;
+          if (['ACCESS_DENIED','PERMISSION_DENIED','FORBIDDEN','SESSION_EXPIRED'].includes(error?.code || error?.message) || [401,403,404,410].includes(error?.status)) retire(entry);
+          else { release(entry);state(entry,'error','failed'); }
+          return;
+        }
+      }
+      const media = entry.media;
+      if (media.ended) media.currentTime = 0;
+      media.playbackRate = rate;
+      try { await media.play(); }
+      catch (error) {
+        if (entry.sequence !== seq || entry.media !== media || !guard(entry)) return;
+        if (error?.name === 'NotAllowedError') state(entry,'paused','ready');
+        else if (error?.name === 'AbortError') state(entry,'paused');
+        else { release(entry);state(entry,'error','failed'); }
+      }
+    }
+
+    function translate(entry) {
+      if (entry.language === lang()) return;
+      entry.language = lang();
+      const filename = entry.message?.asset.name;
+      entry.title.textContent = entry.file ? t('draft') : (/^voice-\d+\.[a-z0-9]+$/i.test(filename || '') ? t('note') : filename || t('note'));
+      entry.node.setAttribute('aria-label',entry.title.textContent);
+      label(entry.seek,t('seek'));speed(entry);
+      state(entry,entry.node.dataset.state || 'idle',entry.hintKey);
+    }
+    function make(message, file) {
+      const node = el('div',null,'wf-voice-note'), title = el('strong',null,'wf-voice-title');
+      const entry = {node,title,message,file,room:roomId,sequence:0,position:0,duration:0,retired:false};
+      title.dir = 'auto';node.setAttribute('role','group');
+      entry.toggle = act('', () => toggle(entry), 'wf-voice-toggle');
+      entry.time = el('span',null,'wf-voice-time');entry.time.dir = 'ltr';
+      entry.hint = el('span',null,'wf-voice-hint');entry.hint.setAttribute('role','status');
+      entry.timeline = el('div',null,'wf-voice-timeline');
+      entry.seek = el('input',null,'wf-voice-seek');entry.seek.type = 'range';entry.seek.step = '0.1';
+      entry.seek.min = '0';entry.seek.dir = 'ltr';
+      entry.seek.addEventListener('input', () => {
+        if (!guard(entry) || !entry.media || !entry.duration) return;
+        const target = Number(entry.seek.value);
+        if (!Number.isFinite(target)) return;
+        try { entry.media.currentTime = Math.max(0,Math.min(entry.duration,target));paint(entry); } catch { /* Stream is not seekable yet. */ }
+      });
+      entry.speedButton = act('', () => {
+        if (!guard(entry)) return;
+        rate = rate === 1 ? 1.5 : rate === 1.5 ? 2 : 1;
+        if (current?.media) current.media.playbackRate = rate;
+        for (const other of entries.values()) speed(other);
+        if (local) speed(local);
+      }, 'wf-voice-speed');
+      const body = el('div',null,'wf-voice-body'), line = el('div',null,'wf-voice-meta');
+      entry.timeline.append(entry.seek);line.append(entry.time, entry.hint);
+      body.append(title,entry.timeline,line);node.append(entry.toggle,body,entry.speedButton);
+      translate(entry);return entry;
+    }
+    function clearDraft() { if (local) retire(local);local = null; }
+    function sync(messages, nextRoom) {
+      if (disposed) return;
+      if (roomId !== nextRoom) clearDraft();
+      roomId = nextRoom;
+      visible = new Map(messages.filter(m => m.roomId === roomId && m.asset?.kind === 'audio').map(m => [m.id,m]));
+      for (const [id,entry] of entries) {
+        const latest = visible.get(id);
+        if (latest?.asset?.id === entry.message.asset.id) entry.message = latest;
+        if (!authorized(entry)) { retire(entry);entries.delete(id); }
+      }
+      if (local && !authorized(local)) clearDraft();
+    }
+    function player(message) {
+      if (disposed || !visible.has(message.id) || !roomNow(message.roomId)) return null;
+      let entry = entries.get(message.id);
+      if (!entry) { entry = make(message,null);entries.set(message.id,entry); }
+      if (!authorized(entry)) retire(entry);
+      translate(entry);return entry.node;
+    }
+    function draftPlayer(file) {
+      if (disposed || !(file instanceof Blob) || !roomNow(roomId)) return null;
+      if (local?.file !== file) { clearDraft();local = make(null,file); }
+      translate(local);return local.node;
+    }
+
+    function stopClock() { if (recorder) clearInterval(recorder.timer);recorder = null; }
+    function recordControls({elapsed,paused,canPause,togglePause,review,send,cancel}) {
+      interrupt();stopClock();
+      const node = el('div',null,'wf-voice-record'), readout = el('div',null,'wf-voice-record-readout');
+      const status = el('span',null,'wf-voice-record-status'), time = el('span',null,'wf-voice-time');
+      status.setAttribute('role','status');time.dir = 'ltr';readout.append(status,time);
+      let pauseButton, previous;
+      function update() {
+        const isPaused = !!paused();
+        if (previous !== isPaused) {
+          node.dataset.paused = String(isPaused);status.textContent = t(isPaused ? 'paused' : 'recording');
+          if (pauseButton) {
+            label(pauseButton, t(isPaused ? 'resumeRecording' : 'pauseRecording'));
+            pauseButton.replaceChildren(icon(isPaused ? 'play' : 'pause'));
+          }
+          previous = isPaused;
+        }
+        const value = clock(elapsed()/1000);if (time.textContent !== value) time.textContent = value;
+      }
+      function action(key, glyph, callback, className, text) {
+        const button = act('', () => {
+          if (!disposed && recorder?.node === node && node.isConnected && !document.hidden && roomNow(recordRoom)) callback();
+        }, className);
+        label(button,t(key));button.append(icon(glyph));if (text) button.append(el('span',t(text)));return button;
+      }
+      const recordRoom = roomId;
+      node.setAttribute('role','group');node.setAttribute('aria-label',t('recording'));
+      node.append(readout,action('discard','trash',cancel,'wf-voice-record-icon'));
+      if (typeof canPause === 'function' ? canPause() : canPause) {
+        pauseButton = action('pauseRecording','pause',() => { togglePause();update(); },'wf-voice-record-icon');
+        node.append(pauseButton);
+      }
+      node.append(action('review','stop',review,'wf-voice-review','reviewShort'),action('send','send',send,'wf-voice-send'));
+      update();
+      recorder = {node,timer:setInterval(() => {
+        if (!node.isConnected || disposed) { stopClock();return; }
+        update();
+      },250)};
+      return node;
+    }
+    function onVisibility() { if (document.hidden) interrupt(); }
+    function otherMedia(event) { if (current && event.target !== current.media) interrupt(); }
+    document.addEventListener('visibilitychange',onVisibility);
+    document.addEventListener('play',otherMedia,true);
+    root.addEventListener('pagehide',interrupt);
+    function dispose() {
+      disposed = true;stopClock();clearDraft();
+      for (const entry of entries.values()) retire(entry);
+      entries.clear();visible.clear();
+      document.removeEventListener('visibilitychange',onVisibility);
+      document.removeEventListener('play',otherMedia,true);root.removeEventListener('pagehide',interrupt);
+    }
+    return {player,draftPlayer,clearDraft,sync,recordControls,dispose};
+  }
+  root.WFChatVoiceNotes = {create};
+})(window);

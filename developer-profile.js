@@ -76,133 +76,162 @@
   if (typeof module === 'object' && module.exports) module.exports = {identity, copy};
   if (typeof document === 'undefined') return;
   const dialog = document.getElementById('wfDevDialog');
-  const header = dialog?.querySelector(':scope > header'), profile = dialog?.querySelector('.wf-dev-profile');
-  const name = dialog?.querySelector('#wfDevName'), bio = dialog?.querySelector('.wf-dev-bio');
-  if (!dialog || !header || !profile || !name || !bio || dialog.dataset.wfDeveloperProfile === 'ready') return;
-  dialog.dataset.wfDeveloperProfile = 'ready'; dialog.classList.add('wf-developer-profile');
-  const node = (tag, className, content) => { const element = document.createElement(tag); if (className) element.className = className; if (content != null) element.textContent = content; return element; };
-  const symbol = type => {
-    const paths = {
-      business:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 5V3h10v2M7 11h3m4 0h3M7 16h3m4 0h3"/>',
-      robotics:'<rect x="4" y="7" width="16" height="13" rx="4"/><path d="M12 3v4M2 12h2m16 0h2M8 3h8M9 16h6"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/>',
-      ai:'<rect x="6" y="6" width="12" height="12" rx="3"/><path d="M9 2v4m6-4v4M9 18v4m6-4v4M2 9h4m-4 6h4m12-6h4m-4 6h4M10 10h4v4h-4z"/>',
-      code:'<path d="m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/>',
-      approach:'<path d="M4 6h8m4 0h4M4 12h2m4 0h10M4 18h10m4 0h2"/><circle cx="14" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="16" cy="18" r="2"/>',
-      app:'<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18m-11 0v11"/>',
-      close:'<path d="m6 6 12 12M18 6 6 18"/>'
-    };
-    const element = node('span', 'wf-dev-icon'); element.setAttribute('aria-hidden', 'true');
-    element.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + paths[type] + '</svg>';
+  const locale = () => document.documentElement.lang.toLowerCase().split(/[-_]/)[0];
+  const labelsForPage = () => Object.hasOwn(copy, locale()) ? copy[locale()] : copy.en;
+  const storyForPage = () => globalThis.WFMarkProductStory?.forLanguage?.(locale());
+  const scriptURL = document.currentScript?.src;
+  const asset = file => scriptURL ? new URL(file, scriptURL).href : (/\/platform(?:\/|$)/.test(location.pathname) ? '../' : './') + file;
+
+  function node(tag, className, text) {
+    const element = document.createElement(tag);
+    if (className) element.className = className;
+    if (text != null) element.textContent = text;
     return element;
-  };
-  const headerLabel = header.querySelector('strong'), close = header.querySelector('[data-dialog-close]');
-  const extras = [...dialog.children].filter(child => child !== header && child !== profile);
-  const originalDescription = bio.querySelector('p');
-  for (const child of [...bio.children]) if (child !== name) { if (child !== originalDescription) extras.push(child); child.remove(); }
-  extras.forEach(element => element.remove());
-  headerLabel?.removeAttribute('data-i18n'); name.removeAttribute('data-i18n');
-  const tools = node('div', 'wf-dev-tools'), mark = node('span', 'wf-dev-mark');
-  mark.setAttribute('role', 'img');
-  mark.innerHTML = '<svg viewBox="85 48 430 250" aria-hidden="true" focusable="false">' +
-    '<g transform="translate(192 146)"><ellipse rx="30" ry="44"/><circle class="wf-dev-mark-glint" cx="-9" cy="-15" r="8"/></g>' +
-    '<g transform="translate(408 146)"><ellipse rx="30" ry="44"/><circle class="wf-dev-mark-glint" cx="-9" cy="-15" r="8"/></g>' +
-    '<path class="wf-dev-mark-mouth" d="M 269 237 C 284 253 314 253 331 237"/></svg>';
-  tools.append(mark);
-  if (close) {
-    close.removeAttribute('data-wf-ui-aria-label');
-    close.replaceChildren(symbol('close'));
-    tools.append(close);
   }
-  const codeMark = symbol('code');
-  codeMark.classList.add('wf-dev-code-mark');
-  const tag = node('div', 'wf-dev-tag');
-  if (headerLabel) tag.append(codeMark, headerLabel);
-  const role = node('p', 'wf-dev-role');
-  bio.append(role);
-  header.append(tag, tools);
-
-  const body = node('div', 'wf-dev-body'), overview = node('div', 'wf-dev-overview');
-  body.tabIndex = 0;
-  body.setAttribute('role', 'region');
-  body.setAttribute('aria-labelledby', name.id);
-  body.append(profile, overview);
-
-  function card(type, contentClass = '') {
-    const section = node('section', 'wf-dev-block' + (contentClass ? ' ' + contentClass : ''));
-    const title = node('h3');
-    const heading = node('div', 'wf-dev-block-heading');
-    heading.append(symbol(type), title);
-    section.append(heading);
-    overview.append(section);
-    return {section, title};
-  }
-  const summary = card('approach', 'wf-dev-summary');
-  const introduction = node('p'), approach = node('p');
-  summary.section.append(introduction, approach);
-
-  const terminal = card('code', 'wf-dev-code');
-  const snippet = node('pre'), source = node('code');
-  snippet.dir = 'ltr';
-  snippet.append(source);
-  terminal.section.append(snippet);
-  function codeLine(label, value, suffix = '') {
-    return [node('span', 'wf-dev-code-key', label), node('span', 'wf-dev-code-value', value), document.createTextNode(suffix)];
+  function symbol(type) {
+    const paths = {
+      code: 'm7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16',
+      close: 'm6 6 12 12M18 6 6 18'
+    };
+    const wrap = node('span', 'wf-dev-icon');
+    wrap.setAttribute('aria-hidden', 'true');
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    const path = document.createElementNS(svg.namespaceURI, 'path');
+    path.setAttribute('d', paths[type]);
+    svg.append(path);
+    wrap.append(svg);
+    return wrap;
   }
 
-  const focus = node('section', 'wf-dev-focus'), focusTitle = node('h3');
-  const disciplines = node('div', 'wf-dev-disciplines');
-  const fields = ['business', 'robotics', 'ai'].map(key => {
-    const tile = node('article', 'wf-dev-discipline');
-    tile.dataset.focus = key;
-    const title = node('h4'), detail = node('p');
-    tile.append(symbol(key), title, detail);
-    disciplines.append(tile);
-    return {key, title, detail};
-  });
-  focus.append(focusTitle, disciplines);
-  overview.append(focus);
+  function mountAbout() {
+    const host = document.getElementById('stab-about'), identityCard = host?.querySelector('.wf-about-identity');
+    if (!identityCard || !storyForPage() || host.querySelector('.wf-product-story')) return;
+    const section = node('section', 'wf-product-story'), title = node('h3');
+    title.id = 'wfProductStoryTitle';
+    section.setAttribute('aria-labelledby', title.id);
+    const introduction = node('p');
+    const list = node('dl', 'wf-product-features');
+    section.append(title, introduction, list);
+    identityCard.after(section);
 
-  const app = card('app', 'wf-dev-app');
-  const brand = node('div', 'wf-dev-app-identity'), logo = node('img'), appName = node('bdi');
-  logo.width = 423; logo.height = 165; logo.alt = '';
-  appName.dir = 'auto';
-  logo.addEventListener('error', () => { if (logo.getAttribute('src') !== DEFAULT_LOGO) logo.src = DEFAULT_LOGO; });
-  const appDescription = node('p');
-  brand.append(logo, appName);
-  app.section.append(brand, appDescription);
-  if (extras.length) body.append(...extras);
-  dialog.append(body);
-
-  function refresh() {
-    const labels = copy[document.documentElement.lang] || copy.en;
-    const appIdentity = identity(window.WFAppIdentity, typeof S === 'object' ? S.settings : {});
-    if (headerLabel) headerLabel.textContent = labels.heading;
-    name.textContent = labels.name;
-    role.textContent = labels.role;
-    mark.setAttribute('aria-label', labels.markRobot);
-    if (close) { close.title = labels.close; close.setAttribute('aria-label', labels.close); }
-    summary.title.textContent = labels.approachTitle;
-    introduction.textContent = labels.bio;
-    approach.textContent = labels.approach;
-    terminal.title.textContent = labels.code;
-    source.replaceChildren(...codeLine('const ', 'workspace', ' = {\n'),
-      ...codeLine('  name: ', JSON.stringify(appIdentity.name), ',\n'),
-      ...codeLine('  focus: ', '["business", "robotics", "AI"]', '\n};'));
-    focusTitle.textContent = labels.focus;
-    for (const {key, title, detail} of fields) {
-      title.textContent = labels[key];
-      detail.textContent = labels[key + 'Body'];
+    const name = host.querySelector('[data-i18n="name_mutez"]');
+    const desc = host.querySelector('[data-i18n="desc_mutez"]');
+    const photo = host.querySelector('img[alt="Mutez Billah"]');
+    if (photo) photo.src = asset('developer-portrait.jpg');
+    name?.removeAttribute('data-i18n');
+    desc?.removeAttribute('data-i18n');
+    let link;
+    if (desc && dialog) {
+      link = node('button', 'wf-product-profile-link');
+      link.type = 'button';
+      link.setAttribute('aria-haspopup', 'dialog');
+      link.setAttribute('aria-controls', dialog.id);
+      link.addEventListener('click', () => { if (!dialog.open) dialog.showModal(); });
+      desc.after(link);
     }
-    app.title.textContent = labels.app;
-    logo.src = appIdentity.logo;
-    appName.textContent = appIdentity.name;
-    appDescription.textContent = labels.appBody;
+    return () => {
+      const info = storyForPage();
+      title.textContent = info.heading;
+      introduction.textContent = info.story[0];
+      list.setAttribute('aria-label', info.featuresHeading);
+      list.replaceChildren(...info.features.map(feature => {
+        const pair = node('div');
+        pair.append(node('dt', '', feature.title), node('dd', '', feature.body));
+        return pair;
+      }));
+      if (name) name.textContent = info.name;
+      if (desc) desc.textContent = info.story[1];
+      if (photo) photo.alt = info.name;
+      if (link) link.textContent = info.profileLink;
+    };
   }
-  let wasOpen = dialog.open;
-  new MutationObserver(() => {
-    if (dialog.open && !wasOpen) { refresh(); body.scrollTop = 0; }
-    wasOpen = dialog.open;
-  }).observe(dialog, {attributes:true, attributeFilter:['open']});
-  new MutationObserver(refresh).observe(document.documentElement, {attributes:true, attributeFilter:['lang']});
+
+  function mountProfile() {
+    const header = dialog?.querySelector(':scope > header'), profile = dialog?.querySelector('.wf-dev-profile');
+    const name = profile?.querySelector('#wfDevName'), bio = profile?.querySelector('.wf-dev-bio');
+    if (!header || !profile || !name || !bio || dialog.dataset.wfDeveloperProfile === 'ready') return;
+    dialog.dataset.wfDeveloperProfile = 'ready';
+    dialog.classList.add('wf-developer-profile');
+
+    const headerLabel = header.querySelector('strong'), close = header.querySelector('[data-dialog-close]');
+    const tag = node('div', 'wf-dev-tag'), tools = node('div', 'wf-dev-tools');
+    const face = node('img', 'wf-dev-mark');
+    face.width = 44; face.height = 44;
+    face.src = asset('assets/mark-face.svg');
+    tools.append(face);
+    if (headerLabel) {
+      headerLabel.removeAttribute('data-i18n');
+      tag.append(symbol('code'), headerLabel);
+    }
+    if (close) {
+      close.removeAttribute('data-wf-ui-aria-label');
+      close.replaceChildren(symbol('close'));
+      tools.append(close);
+    }
+    header.append(tag, tools);
+    name.removeAttribute('data-i18n');
+    const role = node('p', 'wf-dev-role');
+    const originalDescription = bio.querySelector('p');
+    originalDescription?.remove();
+    bio.prepend(name, role);
+    const photo = profile.querySelector('.wf-dev-photo img');
+    if (photo) photo.src = asset('developer-portrait.jpg');
+    const body = node('div', 'wf-dev-body'), overview = node('div', 'wf-dev-overview');
+    body.tabIndex = 0;
+    body.setAttribute('role','region');
+    body.setAttribute('aria-labelledby',name.id);
+    const extras = [...dialog.children].filter(child => child !== header && child !== profile);
+    body.append(profile, overview, ...extras);
+    dialog.append(body);
+
+    const summary = node('section', 'wf-dev-block wf-dev-summary'), summaryTitle = node('h3'), paragraphs = node('div');
+    summary.append(summaryTitle, paragraphs);
+    const focus = node('section', 'wf-dev-block wf-dev-focus'), focusTitle = node('h3');
+    const fields = node('dl', 'wf-dev-disciplines');
+    focus.append(focusTitle, fields);
+    const app = node('section', 'wf-dev-block wf-dev-app'), appTitle = node('h3'), brand = node('div', 'wf-dev-app-identity');
+    const logo = node('img'), appName = node('bdi'), appDescription = node('p');
+    logo.alt = ''; logo.width = 88; logo.height = 36;
+    appName.dir = 'auto';
+    const defaultLogo = asset('assets/wow-furniture-logo.svg');
+    logo.addEventListener('error', () => { if (logo.getAttribute('src') !== defaultLogo) logo.src = defaultLogo; });
+    brand.append(logo, appName);
+    app.append(appTitle, brand, appDescription);
+    overview.append(summary, focus, app);
+
+    const refresh = () => {
+      const labels = labelsForPage(), info = storyForPage();
+      const current = identity(window.WFAppIdentity, typeof S === 'object' ? S.settings : {});
+      if (headerLabel) headerLabel.textContent = labels.heading;
+      name.textContent = info?.name || labels.name;
+      role.textContent = labels.role;
+      if (photo) photo.alt = name.textContent;
+      face.alt = labels.markRobot;
+      if (close) { close.title = labels.close; close.setAttribute('aria-label', labels.close); }
+      summaryTitle.textContent = info?.storyHeading || labels.approachTitle;
+      paragraphs.replaceChildren(...(info?.story || [labels.bio, labels.approach]).map(text => node('p', '', text)));
+      focusTitle.textContent = labels.focus;
+      fields.replaceChildren(...['business','robotics','ai'].map(key => {
+        const field = node('div', 'wf-dev-discipline');
+        field.append(node('dt', '', labels[key]), node('dd', '', labels[key + 'Body']));
+        return field;
+      }));
+      appTitle.textContent = labels.app;
+      logo.src = current.logo === DEFAULT_LOGO ? defaultLogo : current.logo;
+      appName.textContent = current.name;
+      appDescription.textContent = labels.appBody;
+    };
+    let wasOpen = dialog.open;
+    new MutationObserver(() => {
+      if (dialog.open && !wasOpen) { refresh(); body.scrollTop = 0; }
+      wasOpen = dialog.open;
+    }).observe(dialog, {attributes:true, attributeFilter:['open']});
+    return refresh;
+  }
+
+  const refreshers = [mountAbout(), mountProfile()].filter(Boolean);
+  const refresh = () => refreshers.forEach(update => update());
   refresh();
+  if (refreshers.length) new MutationObserver(refresh).observe(document.documentElement, {attributes:true, attributeFilter:['lang']});
 })();

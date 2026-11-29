@@ -24,7 +24,7 @@
     'metals.trade','metals.quote.manual','metals.reverse']);
   const binaries=new Set(['files.upload','chat.sendFile']);
   const liveChatCommands=new Set(['chat.send','chat.sendFile','chat.forward']);
-  const directReads=new Set(['gallery.image','gallery.command.review','chat.people','chat.info','chat.asset','files.open',
+  const directReads=new Set(['gallery.image','gallery.command.review','chat.people','chat.info','chat.asset','chat.production.orders','chat.production.order','files.open',
     'files.share','finance.archive','finance.attachment']);
   const noisy=new Set(['chat.typing','chat.draft','chat.read']);
   const family=a=>['finance','payroll','metals'].includes(a.split('.')[0])?'money':a.split('.')[0];
@@ -48,9 +48,22 @@
       if (p.tab==='invoices') {result.add('invoices.view');result.add('payments.view');}
     }
     if(action==='chat.send'&&p.fileId){result.add('files.view');result.add('files.export');}
+    if (action.startsWith('chat.production.') || action==='chat.send' && p.productionRef) {
+      result.add('chat.view');result.add('manufacturing.view');
+    }
     return [...result];
   }
-  // Include default parameters in the query identity. Keep numeric product IDs distinct from strings.
+  // Ref-bearing chat sends are admitted only for the online path. Other outbox actions must never store a reference.
+  function validateProduction(action,p){
+    if(!Object.hasOwn(p,'productionRef'))return;
+    const ref=p.productionRef;
+    const id=v=>typeof v==='string'&&v.length>0&&v.length<=180&&!/[\u0000-\u001f]/.test(v);
+    if(action!=='chat.send'||Object.hasOwn(p,'assetId')||Object.hasOwn(p,'fileId')||
+      !ref||typeof ref!=='object'||Array.isArray(ref)||!Object.keys(ref).every(k=>['invoiceId','ticketId','lineId'].includes(k))||
+      !Object.hasOwn(ref,'invoiceId')||!Object.hasOwn(ref,'ticketId')||
+      !(id(ref.invoiceId)||Number.isSafeInteger(ref.invoiceId))||!id(ref.ticketId)||(Object.hasOwn(ref,'lineId')&&!id(ref.lineId)))
+      throw fail('INVALID_REQUEST',422);
+  }
   function validateIntent(action,p) {
     const version=v=>Number.isSafeInteger(v)&&v>=0;
     if (action==='gallery.stock' && (!Array.isArray(p.rows)||!p.rows.length||p.rows.length>100||!p.rows.every(row=>version(row?.version)))) throw fail('INVALID_GALLERY_INPUT',422);
@@ -58,6 +71,7 @@
     if (action==='gallery.order.place' && (p.accepted!==true||!Array.isArray(p.items)||!p.items.length||p.items.length>100||
       !p.items.every(row=>Number.isSafeInteger(row?.quantity)&&row.quantity>0&&version(row.priceMinor)&&typeof row.currency==='string'))) throw fail('INVALID_GALLERY_INPUT',422);
   }
+  // Include default parameters in the query identity. Keep numeric product IDs distinct from strings.
   function query(action,input) {
     const p={...input}; delete p._known;delete p._sync;delete p.cleanup;
     let defaults={};
@@ -130,14 +144,19 @@
     return {payload:{fields,blob,blobHash},bytes:encoded.byteLength+(blob?.size||0),fingerprint:await digest(crypto,encoded)};
   }
   async function unpack(payload) {return payload.blob?{...payload.fields,data:await encode64(payload.blob)}:payload.fields;}
-  function projection(action,result) {
+  function projection(action,result,params={}) {
     if (!safe(result)) return null;
     let value=result;
     // Ephemeral message text, previews, replies and live typing indicators have no offline lifetime.
-    if (action==='chat.feed' && (result.typing?.length || result.messages?.some(m=>m.expiresAt||m.reply?.expiresAt))) {
-      value={...result,typing:[],messages:result.messages.filter(m=>!m.expiresAt).map(m=>m.reply?.expiresAt?{...m,reply:null}:m)};
-    } else if (action==='chat.rooms' && result.rooms?.some(r=>r.last?.expiresAt)) {
-      value={...result,rooms:result.rooms.map(r=>r.last?.expiresAt?{...r,last:null}:r)};
+    if (action==='chat.feed' && (result.typing?.length || result.messages?.some(m=>m.production||m.expiresAt||m.reply?.expiresAt))) {
+      const privateFilter=params.mentioned===true||params.kind==='links';
+      const omitted=privateFilter&&result.messages.some(m=>m.production);
+      value={...result,...(omitted?{more:false}:{}),typing:[],messages:result.messages.filter(m=>!m.expiresAt&&!(privateFilter&&m.production)).map(m=>({
+        ...m,...(m.reply?.expiresAt?{reply:null}:{}),...(m.production?{text:'',mentions:[],production:{available:false}}:{})
+      }))};
+    } else if (action==='chat.rooms' && result.rooms?.some(r=>r.last?.expiresAt||r.last?.production)) {
+      value={...result,rooms:result.rooms.map(r=>r.last?.expiresAt?{...r,last:null}:r.last?.production
+        ?{...r,last:{...r.last,text:'',incoming:false,mentionedMe:false}}:r)};
     }
     if (value!==result) delete value._deltaState;
     return value;
@@ -310,10 +329,11 @@
       } else b=null;
       verify();
       const fresh=cached.value && cached.row.version===cached.version && cached.row.cachedAt>=c.readFloor &&
-        now()>=cached.row.cachedAt && now()-cached.row.cachedAt<reads[action];
+        now()>=cached.row.cachedAt && now()-cached.row.cachedAt<reads[action] && !(action==='chat.feed' && cached.value.messages?.some(m=>m.production)) &&
+        !(action==='chat.rooms' && cached.value.rooms?.some(r=>r.last?.production));
       if (c.id.offlineVerified || !isOnline() || fresh && !force) {
         if (!cached.value) throw fail('OFFLINE_NOT_CACHED');
-        return mark(cached.value,'device',!!c.id.offlineVerified||!isOnline()||!state.online||!fresh,cached.row.cachedAt);
+        return mark(projection(action,cached.value,normalized),'device',!!c.id.offlineVerified||!isOnline()||!state.online||!fresh,cached.row.cachedAt);
       }
       const pass={...normalized};
       if (action==='files.list' && p.cleanup===true) pass.cleanup=true;
@@ -336,7 +356,7 @@
         if (retryable(error)) {
           if (cached.value && b) {
             const latest=await db.read(b,id,f,verify);verify();
-            if (latest.value) return mark(latest.value,'device',true,latest.row.cachedAt);
+            if (latest.value) return mark(projection(action,latest.value,normalized),'device',true,latest.row.cachedAt);
           }
           if (error.code==='NETWORK') throw fail('OFFLINE_NOT_CACHED');
         }
@@ -344,7 +364,7 @@
       }
       const timestamp=now();verify();
       if (b) {
-        const value=projection(action,server), bytes=value?size(value):0;
+        const value=projection(action,server,normalized), bytes=value?size(value):0;
         const rooms=action==='chat.rooms' && Array.isArray(server.rooms)?new Set(server.rooms.map(r=>r.id)):undefined;
         const config=await budgets();verify();
         const row={id,kind:'page',family:f,action,roomId:normalized.roomId||null,bytes,cachedAt:timestamp};
@@ -357,7 +377,7 @@
           }
           if (saved==='raced') {
             const winner=await db.read(b,id,f,verify);verify();
-            if (winner.value && winner.row.version===winner.version) return mark(winner.value,'device',false,winner.row.cachedAt);
+            if (winner.value && winner.row.version===winner.version) return mark(projection(action,winner.value,normalized),'device',false,winner.row.cachedAt);
             if (!retry) return read(c,b,action,p,required,guard,true,1);
             throw fail('PROJECTION_CHANGED');
           }
@@ -432,6 +452,13 @@
       const commandKey=p[idField];validateIntent(action,p);
       if (typeof commandKey!=='string'||!uuidPattern.test(commandKey)) throw fail('INVALID_COMMAND_ID',422);
       const verify=alive(c,required,guard);
+      if (action==='chat.send' && p.productionRef) {
+        const receipt=await contact(c,b,action,p,required,guard);
+        if (receipt?.queued||typeof receipt?.id!=='string'||!messageIdPattern.test(receipt.id)) throw fail('INVALID_RESPONSE',502);
+        c.readFloor=Math.max(c.readFloor,now()+1);
+        if (b) try {await db.dirty(b,'chat',{},verify);} catch(error){if (!diskError(error)) throw error;storageProblem(error);}
+        return receipt;
+      }
       if (!b) {
         // Binding failed before an outbox or network operation was attempted.
         // The server reconciles these chat actions by the caller's requestId.
@@ -492,7 +519,7 @@
       async function rpc(action,input={},mode={}) {
         validate();
         if (typeof action!=='string' || !input || typeof input!=='object' || Array.isArray(input)) throw fail('INVALID_REQUEST',422);
-        const p={...input};delete p._known;delete p._sync;
+        const p={...input};delete p._known;delete p._sync;validateProduction(action,p);
         const required=permissions(action,p,origin), verify=alive(c,required,guard);
         verify();
         let b;

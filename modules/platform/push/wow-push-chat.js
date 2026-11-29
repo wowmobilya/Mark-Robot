@@ -10,7 +10,7 @@
     unavailable:['تعذّر عرض الرسالة','Message unavailable','Mesaj görüntülenemiyor','Message indisponible','Сообщение недоступно'],
     failed:['تعذّر إرسال الرد','Could not send reply','Yanıt gönderilemedi','Échec de l’envoi','Не удалось отправить ответ']
   };
-  const id=value=>typeof value==='string'&&/^[1-9]\d{0,17}$/.test(value);
+  const id=value=>typeof value==='string'&&/^[1-9]\d{0,18}$/.test(value)&&BigInt(value)<=9223372036854775807n;
   function mount(host,item,api){
     const initial=api.getSession(),{roomId,messageId}=item.params||{};
     const allowed=()=>{
@@ -33,7 +33,7 @@
     view.onclick=async()=>{
       if(!live()||view.disabled)return;view.disabled=true;status.textContent='';
       try{
-        const feed=await api.request('chat.feed',{roomId,before:String(BigInt(messageId)+1n)});
+        const feed=await api.request('chat.feed',{roomId,before:messageId==='9223372036854775807'?null:String(BigInt(messageId)+1n)});
         const message=feed.messages?.find(m=>m.id===messageId&&m.roomId===roomId);
         if(!message)throw Error();
         if(message.expiresAt){
@@ -63,7 +63,7 @@
         if(attempt?.text!==text)attempt={text,requestId:root.crypto.randomUUID()};
         send.disabled=true;field.readOnly=true;
         try{
-          const receipt=await api.request('chat.send',{roomId,replyId:messageId,...attempt});
+          const receipt=await api.request('chat.send',{roomId,replyId:messageId,draftRevision:null,...attempt});
           if(!id(receipt?.id))throw Error();
           if(live()){field.value='';attempt=null;status.textContent=label('sent');}
         }catch{if(live())status.textContent=label('failed');}

@@ -2,7 +2,7 @@
 (function (root, factory) {
   'use strict';
   if (typeof module === 'object' && module.exports) { module.exports = factory; return; }
-  root.importScripts('./modules/platform/push/wow-push-device.js?v=271');
+  root.importScripts('./modules/platform/push/wow-push-device.js?v=274');
   factory(root, root.WFPushDevice.create(root.indexedDB));
 })(typeof self === 'object' ? self : globalThis, function installPush(root, store) {
   'use strict';

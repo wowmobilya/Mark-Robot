@@ -1,0 +1,114 @@
+/* Voice controls share the active company's surface and accent colors. */
+.wf-voice-note,.wf-voice-record {
+  --voice-accent:var(--brand-primary,var(--primary,#24624a));
+  --voice-surface:var(--card,#fff);
+  --voice-soft:color-mix(in srgb,var(--voice-accent) 12%,var(--voice-surface));
+  --voice-line:color-mix(in srgb,var(--voice-accent) 27%,var(--voice-surface));
+  color:var(--text,#18271e);
+  box-sizing:border-box;
+}
+.wf-voice-note {
+  display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;
+  gap:.42rem;inline-size:17.25rem;max-inline-size:100%;padding-block:.2rem;
+}
+.wf-voice-body,.wf-voice-meta {min-inline-size:0}
+.wf-voice-title {
+  display:block;text-align:start;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  font-size:.84rem;font-weight:650;line-height:1.35;
+}
+.wf-voice-note svg,.wf-voice-record svg {
+  inline-size:20px;block-size:20px;flex:none;fill:none;stroke:currentColor;
+  stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;pointer-events:none;
+}
+#page-chat .wf-voice-note button,#page-chat .wf-chat .wf-chat-send-tools .wf-voice-record button {
+  appearance:none;display:inline-flex;align-items:center;justify-content:center;
+  box-sizing:border-box;min-inline-size:44px;min-block-size:44px;margin:0;padding:0;
+  border:0;box-shadow:none;cursor:pointer;line-height:1;font-family:inherit;
+}
+#page-chat .wf-voice-toggle,#page-chat .wf-chat .wf-chat-send-tools .wf-voice-record .wf-voice-send {
+  border-radius:50%;background:var(--voice-accent);color:var(--brand-on-primary,#fff);
+}
+#page-chat .wf-voice-speed {
+  border-radius:12px;background:transparent;color:var(--text,#18271e);
+  font-variant-numeric:tabular-nums;font-size:.82rem;font-weight:700;direction:ltr;
+  position:relative;isolation:isolate;
+}
+#page-chat .wf-voice-speed::before {
+  content:"";z-index:-1;position:absolute;inset:8px 1px;
+  border:1px solid var(--voice-line);border-radius:1rem;background:var(--voice-soft);
+}
+#page-chat .wf-voice-note :is(button,input):focus-visible,#page-chat .wf-chat .wf-chat-send-tools .wf-voice-record button:focus-visible {
+  outline:2px solid var(--voice-accent);outline-offset:2px;
+}
+#page-chat .wf-voice-note button:disabled {opacity:.48;cursor:default}
+.wf-voice-timeline {
+  position:relative;direction:ltr;block-size:30px;display:flex;align-items:center;isolation:isolate;
+}
+.wf-voice-note .wf-voice-wave {
+  position:absolute;inset-inline:5px;inline-size:calc(100% - 10px);block-size:26px;
+  fill:none;stroke:var(--voice-line);stroke-width:1.8;stroke-linecap:round;overflow:visible;
+}
+.wf-voice-wave path:last-child {
+  stroke:var(--voice-accent);clip-path:inset(0 calc(100% - var(--voice-progress)) 0 0);
+}
+.wf-voice-wave + .wf-voice-seek::-webkit-slider-runnable-track {background:transparent}
+.wf-voice-wave + .wf-voice-seek::-moz-range-track,.wf-voice-wave + .wf-voice-seek::-moz-range-progress {background:transparent}
+#page-chat .wf-voice-seek {
+  -webkit-appearance:none;appearance:none;position:relative;z-index:1;
+  margin:0;padding:0;inline-size:100%;max-inline-size:100%;min-inline-size:0;block-size:30px;min-block-size:0;
+  border:0;border-radius:3px;background:transparent;box-shadow:none;cursor:pointer;direction:ltr;
+}
+.wf-voice-seek::-webkit-slider-runnable-track {
+  block-size:4px;border-radius:2px;background:linear-gradient(to right,var(--voice-accent) var(--voice-progress),var(--voice-line) var(--voice-progress));
+}
+.wf-voice-seek::-moz-range-track {height:4px;border-radius:2px;background:var(--voice-line)}
+.wf-voice-seek::-moz-range-progress {height:4px;border-radius:2px;background:var(--voice-accent)}
+.wf-voice-seek::-webkit-slider-thumb {
+  -webkit-appearance:none;appearance:none;inline-size:12px;block-size:12px;margin-top:-4px;border:0;border-radius:50%;
+  background:var(--voice-accent);
+}
+.wf-voice-seek::-moz-range-thumb {width:12px;height:12px;border:0;border-radius:50%;background:var(--voice-accent)}
+.wf-voice-seek:disabled {opacity:.7;cursor:default}
+.wf-voice-seek:disabled::-webkit-slider-thumb {visibility:hidden}
+.wf-voice-seek:disabled::-moz-range-thumb {visibility:hidden}
+.wf-voice-meta {
+  display:flex;align-items:baseline;gap:.3rem;flex-wrap:wrap;min-block-size:1em;
+  color:var(--text2,#536258);font-size:.7rem;line-height:1.3;
+}
+.wf-voice-time {font-variant-numeric:tabular-nums;unicode-bidi:isolate;white-space:nowrap}
+.wf-voice-hint:empty {display:none}
+#page-chat .wf-chat-draft-info:has(.wf-voice-note) {flex-wrap:wrap}
+#page-chat .wf-chat-draft-info .wf-voice-note {flex:1 1 15rem}
+#page-chat .wf-chat-trailing-tools:has(.wf-voice-record) {flex:1;min-inline-size:0;container-type:inline-size}
+.wf-voice-record {
+  display:flex;flex:1;align-items:center;gap:.25rem;
+  min-inline-size:0;max-inline-size:100%;
+}
+.wf-voice-record-readout {
+  display:grid;flex:1;min-inline-size:0;gap:.12rem;padding-inline:.2rem;overflow-wrap:anywhere;
+  color:var(--text,#18271e);font-size:.78rem;line-height:1.3;
+}
+.wf-voice-record-readout .wf-voice-time {font-size:.85rem;font-weight:650}
+.wf-voice-record-status {display:flex;align-items:center;gap:.3rem;color:var(--text2,#536258)}
+.wf-voice-record-status::before {
+  content:"";display:inline-block;flex:none;inline-size:7px;block-size:7px;border-radius:50%;background:#bc4141;
+}
+.wf-voice-record[data-paused=true] .wf-voice-record-status::before {background:currentColor}
+#page-chat .wf-chat .wf-chat-send-tools .wf-voice-record .wf-voice-record-icon,#page-chat .wf-chat .wf-chat-send-tools .wf-voice-record .wf-voice-review {
+  color:var(--text,#18271e);background:var(--voice-soft);border-radius:50%;
+}
+#page-chat .wf-chat .wf-chat-send-tools .wf-voice-record .wf-voice-review {gap:.25rem;padding:0 .55rem;border-radius:22px;font-size:.79rem;font-weight:650}
+.wf-voice-review svg {inline-size:16px;block-size:16px}
+:dir(rtl) .wf-voice-send svg {transform:scaleX(-1)}
+@media (prefers-reduced-motion:no-preference) {
+  .wf-voice-record[data-paused=false] .wf-voice-record-status::before {animation:wf-voice-recording 1.5s ease-in-out infinite alternate}
+  @keyframes wf-voice-recording {from{opacity:1}to{opacity:.4}}
+}
+
+@container (max-width:20rem) {
+  .wf-voice-record {display:grid;grid-template-columns:auto auto minmax(0,1fr) auto}
+  .wf-voice-record-readout {grid-column:1/-1;display:flex;align-items:baseline;gap:.4rem}
+  .wf-voice-record-readout .wf-voice-time {margin-inline-start:auto}
+  .wf-voice-record .wf-voice-review {grid-column:3}
+  .wf-voice-record .wf-voice-send {grid-column:4}
+}

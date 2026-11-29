@@ -59,7 +59,9 @@
     "modules/label-translation.sql",
     "modules/visual-workflows.sql",
     "modules/platform-workflows.sql",
-    "modules/workflow-push.sql"
+    "modules/workflow-push.sql",
+    "modules/chat-business.sql",
+    "modules/chat-production.sql"
   ],
   "liveAcceptanceRequired": [
     "authorized-target-inventory-and-backup",

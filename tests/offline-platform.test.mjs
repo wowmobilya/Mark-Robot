@@ -91,14 +91,15 @@ test('pending financial instructions remain separate from posted balances and co
 });
 
 test('a crashed lease holder cannot double-post across tabs and a late acknowledgement cannot win a newer lease',async()=>{
-  const h=harness({online:false}),p={requestId:uu(),roomId:uu(),text:'draft'},api=h.view('chat.view'),ack=await api.request('chat.send',p);
+  const h=harness({online:false}),p={requestId:uu(),roomId:uu(),text:'@maker draft',draftRevision:'4',mentionIds:[uu()]},api=h.view('chat.view'),ack=await api.request('chat.send',p);
+  assert.equal(h.calls.length,0,'queuing a chat send with its draft version and chosen mention needs no network read');
   const h2=harness({clock:h.clock,factory:h.factory,online:true}),api2=h2.view('chat.view'),started=pause(),finish=pause();
   h.setOnline(true);h.remote(async()=>{started.release();await finish.promise;return {id:'old'};});
   const first=api.syncNow();await started.promise;await api2.syncNow();
   assert.equal(h2.calls.length,0);
   h.advance(61000);h2.remote(()=>({id:'authoritative-replayed-id'}));await api2.syncNow();
   finish.release();await first;
-  assert.equal(h2.calls.length,1);assert.equal(h2.calls[0].p.requestId,p.requestId);
+  assert.equal(h2.calls.length,1);assert.deepEqual(h2.calls[0].p,p,'the original revision and mention identity survive replay in another browser tab');
   const final=(await rows(h.store,'jobs'))[0];assert.equal(final.id,ack.queueId);assert.equal(final.status,'posted');
   assert.equal(final.result.id,undefined);assert.equal((await api2.request('chat.send',p)).id,'authoritative-replayed-id');h.engine.dispose();h2.engine.dispose();
 });
@@ -499,4 +500,25 @@ test('the server page boundary still retires a previously cached row that become
     assert.equal((await view.request('chat.feed',{roomId})).messages[0].id,'3');
     await assert.rejects(view.request('chat.feed',{roomId,query:'message 2'}),{code:'OFFLINE_NOT_CACHED'});
   }finally{h.engine.dispose();}
+});
+
+test('live production cards, source identities, and captions never enter the cache or outbox',async()=>{
+  const h=harness(),api=h.view('chat.view'),roomId=uu();
+  let model='PRIVATE_MODEL_1';
+  h.remote(action=>action==='chat.feed'?{messages:[{id:'1',text:'CAPTION_SECRET',mentions:['PRIVATE_MENTION'],production:{available:true,number:'PRIVATE_NUMBER',lines:[{model,qty:1,status:'pending'}]}}],prefs:{},typing:[],_deltaState:{rows:{'1':'PRIVATE_HASH'}}}:action==='chat.rooms'?{rooms:[{id:roomId,last:{id:'1',production:true,text:'',mentionedMe:true,incoming:true}}]}:{id:'2'});
+  assert.equal((await api.request('chat.feed',{roomId})).messages[0].production.lines[0].model,model);
+  model='PRIVATE_MODEL_2';assert.equal((await api.request('chat.feed',{roomId})).messages[0].production.lines[0].model,model);
+  await api.request('chat.feed',{roomId,mentioned:true});await api.request('chat.feed',{roomId,kind:'links'});
+  const input={requestId:uu(),roomId,text:'',productionRef:{invoiceId:123,ticketId:'PRIVATE_TICKET'}};
+  const posted=await api.request('chat.send',input);assert.deepEqual(posted,{id:'2'});
+  assert.equal((await api.request('chat.rooms')).rooms[0].last.mentionedMe,true);
+  h.setOnline(false);await assert.rejects(api.request('chat.send',{...input,requestId:uu()}));
+  const last=(await api.request('chat.rooms')).rooms[0].last;assert.equal(last.mentionedMe,false);assert.equal(last.incoming,false);
+  assert.deepEqual((await api.request('chat.feed',{roomId})).messages[0],{id:'1',text:'',mentions:[],production:{available:false}});
+  for(const filter of [{mentioned:true},{kind:'links'}])assert.deepEqual((await api.request('chat.feed',{roomId,...filter})).messages,[]);
+  for(const [action,body] of [['chat.forward',input],['chat.sendFile',input],['files.upload',input],['chat.send',{...input,fileId:uu()}],
+    ['chat.send',{...input,productionRef:null}],['chat.send',{...input,productionRef:{...input.productionRef,price:4}}]])
+    await assert.rejects(api.request(action,body),{code:'INVALID_REQUEST'});
+  assert.doesNotMatch(JSON.stringify(await rows(h.store,'content')),/PRIVATE_|CAPTION_SECRET/);
+  assert.equal((await rows(h.store,'jobs')).length,0);h.engine.dispose();
 });

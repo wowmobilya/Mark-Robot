@@ -1,0 +1,27 @@
+.wf-production-card,.wf-production-picker .wf-collab-dialog-body{display:grid;gap:.65rem;min-inline-size:0}
+.wf-production-card{padding-block:.4rem;max-inline-size:100%}
+.wf-production-card>strong,.wf-production-picker h4{margin:0;overflow-wrap:anywhere}
+.wf-production-summary{border-inline-start:3px solid var(--brand-primary,var(--gold));padding-inline-start:.6rem;display:grid;gap:.35rem}
+.wf-production-summary strong,.wf-production-summary ul,.wf-production-summary li,.wf-production-pager{display:flex;align-items:center;flex-wrap:wrap;gap:.4rem}
+.wf-production-summary strong img{inline-size:22px;block-size:22px}
+.wf-production-summary ul{list-style:none;margin:0;padding:0;column-gap:.8rem;font-size:.8rem}
+.wf-production-summary li b{font-variant-numeric:tabular-nums}
+.wf-production-summary p{color:var(--text2);overflow-wrap:anywhere}
+.wf-production-lines{display:grid;gap:.5rem;min-inline-size:0}
+.wf-production-lines select{justify-self:start;max-inline-size:100%;font:inherit}
+.wf-production-lines table{inline-size:100%;border-collapse:collapse;font-size:.86rem;table-layout:auto}
+.wf-production-lines :is(th,td){padding:.4rem .3rem;text-align:start;vertical-align:middle;border-block-end:1px solid var(--border);overflow-wrap:anywhere}
+.wf-production-lines th{color:var(--text2);font-weight:600}
+.wf-production-state{border-inline-start:3px solid var(--border);padding-inline-start:.35rem}
+.wf-production-state[data-state="completed"]{border-color:var(--green,#31784a)}
+.wf-production-state[data-state="in_progress"]{border-color:var(--brand-primary,var(--gold,#af782d))}
+.wf-production-picker .wf-production-search{display:flex;gap:.4rem}
+.wf-production-search input{flex:1;min-inline-size:0}
+.wf-production-orders{display:grid;gap:.35rem}
+.wf-production-orders>button{text-align:start;overflow-wrap:anywhere}
+.wf-production-picker :is(button,select,input),.wf-production-card select{min-block-size:44px}
+@media(max-width:480px){
+  .wf-production-picker .wf-collab-dialog-body{padding:.7rem}
+  .wf-production-lines :is(th,td){padding:.35rem .2rem}
+  .wf-production-picker td button{font-size:.8rem;padding:.3rem .4rem}
+}
