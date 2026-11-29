@@ -13,6 +13,12 @@
    let relayReady=null,iceExpiresAt=0,facingMode='user',cameraChanging=false,quality='unknown',qualityAt=0;
   let peers=new Map(),joining=false,busy=false,polling=false,mediaToken=0,heartAt=0,connectedAck=false;
   let networkOffline=root.navigator?.onLine===false;
+  const networkConnection=root.navigator?.connection;
+  const networkType=()=>{
+   const type=networkConnection?.type;
+   return type&&type!=='none'&&type!=='unknown'?type:null;
+  };
+  let lastNetworkType=networkType();
   const getMe=()=>api.getSession?.()?.userId||api.getSession?.()?.currentAccount?.id;
   const me=getMe();
   if(!valid(me))throw fail('CALLS_AUTH_REQUIRED');
@@ -137,7 +143,11 @@
      if(current()&&([401,403].includes(error?.status)||['AUTH_REQUIRED','SESSION_REVOKED','SESSION_EXPIRED','ACCESS_DENIED'].includes(error?.code))){cleanup();message(error);}
     }finally{
      peer.recovering=false;
-     if(current()&&peer.recoveryPending)recoverPeer(uid,peer,round===peer.recoveryRound?8000:350);
+     if(current()&&peer.recoveryPending){
+      if(round===peer.recoveryRound&&peer.pc.connectionState==='connected'&&!failed(peer.pc)){
+       peer.recoveryPending=false;peer.retry=0;
+      }else recoverPeer(uid,peer,round===peer.recoveryRound?8000:350);
+     }
      emit();
     }
    },delay);
@@ -425,15 +435,16 @@
    if(kind==='audio'&&local?.getVideoTracks().some(t=>t.enabled))await cameraToggle();
   }
   function stop(){
-   alive=false;root.removeEventListener?.('online',resume);root.removeEventListener?.('offline',offline);channel?.stop();channel=null;
+   alive=false;root.removeEventListener?.('online',resume);root.removeEventListener?.('offline',offline);networkConnection?.removeEventListener?.('change',networkChanged);channel?.stop();channel=null;
    const prev=call;cleanup();
    if(prev&&(prev.callerId===me||accepted(prev).some(p=>p.id===me)))request(prev.callerId===me?'end':'leave',{callId:prev.id}).catch(()=>{});
   }
-  function resume(){
+  function resume(forceNewRoute=false){
    if(!alive||root.navigator?.onLine===false)return;
-   const newNetwork=networkOffline;networkOffline=false;
+   const newNetwork=networkOffline||forceNewRoute===true;networkOffline=false;
+   if(newNetwork)lastNetworkType=networkType()||lastNetworkType;
    if(!call)return;
-   for(const [uid,peer] of peers)if(peer.recoveryPending||failed(peer.pc)){
+   for(const [uid,peer] of peers)if(newNetwork||peer.recoveryPending||failed(peer.pc)){
     if(newNetwork){
      peer.retry=0;peer.recoveryRound++;peer.failureReported=false;
      if(peer.restartTimer!==null){root.clearTimeout(peer.restartTimer);peer.restartTimer=null;}
@@ -443,6 +454,12 @@
    poll().catch(message);
   }
   function offline(){if(alive&&root.navigator?.onLine===false)networkOffline=true;}
+  function networkChanged(){
+   const nextType=networkType();
+   // Throughput and round-trip updates can also emit change on the same route.
+   if(nextType&&nextType!==lastNetworkType)resume(true);
+  }
+  networkConnection?.addEventListener?.('change',networkChanged);
   root.addEventListener?.('online',resume);
   root.addEventListener?.('offline',offline);
   emit();
