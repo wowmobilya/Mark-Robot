@@ -27,11 +27,13 @@ test('unknown input and private error messages cannot become guide copy',()=>{
   assert.equal(copy.locale('ar-SY'),'ar');
   assert.equal(copy.topicForPage('page-manufacturing'),'manufacturing');
   assert.equal(copy.topicForPage('page-gallery-orders'),'gallery');
+  assert.equal(copy.topicForPage('page-cad'),'cad');
+  assert.match(copy.guide('cad','en').detail,/DXF/i);
   assert.equal(copy.topicForPage('/external?secret'),'onboarding');
 });
-test('six reviewed recording scripts use bounded static Arabic text and supported guide IDs',()=>{
+test('recording scripts use bounded static Arabic text and supported guide IDs',()=>{
   assert.equal(scripts.voice,'Mark - Natural Conversations');
-  assert.deepEqual(Object.keys(scripts.scripts),['onboarding','workflowDesign','workflowRules','materials','materialTotals','runs']);
+  assert.deepEqual(Object.keys(scripts.scripts),['onboarding','workflowDesign','workflowRules','materials','materialTotals','runs','cad']);
   for(const [topic,text] of Object.entries(scripts.scripts)){
     assert.ok(copy.topics.includes(topic));
     assert.ok(text.split(/\s+/).length>=50 && text.split(/\s+/).length<=100);
@@ -40,7 +42,7 @@ test('six reviewed recording scripts use bounded static Arabic text and supporte
   }
 });
 
-test('released guide catalog pins all six exact scripts to intact original-provider MP3 bytes',()=>{
+test('released guide catalog pins every exact script to intact original-provider MP3 bytes',()=>{
   const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
   const manifest=require('../assets/mark-help/metadata.json');
   assert.equal(manifest.voice,scripts.voice);assert.equal(manifest.voiceId,224932);
@@ -51,6 +53,7 @@ test('released guide catalog pins all six exact scripts to intact original-provi
     assert.equal(clip.text,scripts.scripts[topic]);
     assert.equal(clip.path,'assets/mark-help/ar-'+topic+'.mp3');
     const bytes=fs.readFileSync(path.join(__dirname,'..',clip.path));
+    assert.equal(clip.bytes,bytes.length);
     assert.equal(clip.sha256,crypto.createHash('sha256').update(bytes).digest('hex'));
     assert.match(clip.generationId,/^[a-f0-9-]{36}$/i);
   }

@@ -186,7 +186,7 @@
   const auditActions=new WeakMap();
   const hiddenDisplays=new WeakMap();
   function snapshot(){return service?.getSnapshot()||lastSnapshot||{configured:true,currentAccount:null,revision:0};}
-  function can(key){if(checking||resumeChecking||explicitLockPending)return false;const state=snapshot();return !state.configured||(key==='@route:notifications'?policy.canNotifications?.(state.currentAccount)===true:key==='@route:workflows'?policy.canRoute(state.currentAccount,'workflows'):policy.can(state.currentAccount,key));}
+  function can(key){if(checking||resumeChecking||explicitLockPending)return false;const state=snapshot();return !state.configured||(key==='@route:notifications'?policy.canNotifications?.(state.currentAccount)===true:['@route:workflows','@route:cad'].includes(key)?policy.canRoute(state.currentAccount,key.slice(7)):policy.can(state.currentAccount,key));}
   function canRoute(route){if(checking||resumeChecking||explicitLockPending)return false;const state=snapshot();return !state.configured||policy.canRoute(state.currentAccount,route);}
   function denied(){root.showToast?.(text('denied'),'er');return false;}
   function assert(key){if(!can(key)){const error=new Error('ACCESS_DENIED');error.code='ACCESS_DENIED';throw error;}return snapshot().currentAccount;}
@@ -450,7 +450,7 @@
     for(const [selector,key]of Object.entries(selectorPermissions))if(element.matches?.(selector))return key;
     const handler=element.getAttribute?.('onclick')||'';
     const route=element.dataset?.page||handler.match(/showPage\(\s*['"]([^'"]+)['"]/)?.[1];
-    if(route){const id=route.replace(/^#/,'');return ['notifications','workflows'].includes(id)?'@route:'+id:policy.permissionForRoute(route)||'unknown.view';}
+    if(route){const id=route.replace(/^#/,'');return ['notifications','workflows','cad'].includes(id)?'@route:'+id:policy.permissionForRoute(route)||'unknown.view';}
     for(const [pattern,key]of functionMatchers)if(pattern.test(handler))return key;
     if(/switchTab\(/.test(handler))return 'settings.view';
     return null;

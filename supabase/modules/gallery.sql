@@ -404,9 +404,11 @@ begin
      end if;
    end loop;
    if p_action='gallery.order.update' then
+     perform set_config('wow.workflow_gallery_acceptance',jsonb_build_object('actor',uid,'orderId',oid)::text,true);
      update public.wow_gallery_orders set status=target_status,updated_at=now(),version=version+1,admin_note=coalesce(p_data->>'adminNote',admin_note),customer_note=coalesce(p_data->>'customerNote',customer_note),
        delivered_at=case when target_status='delivered' then coalesce(delivered_at,now()) else null end,archived_at=case when archive then now() else archived_at end
        where id=oid returning * into ord;
+     perform set_config('wow.workflow_gallery_acceptance','',true);
    end if;
    if p_action='gallery.order.place' then
      perform public.wow_gallery_enqueue_notice(wid,uid,'order.created',to_jsonb(oid),ord.version,oid,null,ord.account_id,ord.status);

@@ -66,6 +66,17 @@ const callCopy={
 };
 function invalidNotice(){throw Object.assign(Error('INVALID_NOTICE'),{code:'INVALID_NOTICE'});}
 function sharedNotice(kind,d,language){
+  if(kind==='workflow.task'||kind==='workflow.notice'){
+    if(d.route!=='workflows'||d.tab!=='inbox')invalidNotice();
+    const labels={
+      ar:['مهمة جديدة','إشعار جديد في سير العمل','افتح صندوق مهام سير العمل للاطلاع على التفاصيل.'],
+      en:['New task','New workflow notification','Open your workflow inbox to review the details.'],
+      tr:['Yeni görev','Yeni iş akışı bildirimi','Ayrıntıları görmek için iş akışı gelen kutunuzu açın.'],
+      fr:['Nouvelle tâche','Nouvelle notification de processus','Ouvrez votre boîte de réception des processus pour consulter les détails.'],
+      ru:['Новая задача','Новое уведомление рабочего процесса','Откройте входящие рабочего процесса, чтобы посмотреть подробности.']
+    };
+    const copy=labels[language];return {title:copy[kind==='workflow.task'?0:1],body:copy[2],route:'workflows',params:{tab:'inbox'}};
+  }
   if(kind==='platform.announcement'){
     if(d.route!=='notifications')invalidNotice();
     const bodies={ar:'لديك رسالة جديدة من إدارة WOW. افتح التطبيق لقراءتها.',en:'You have a new message from WOW Admin. Open the app to read it.',
@@ -131,7 +142,7 @@ export function formatPushPayload(event,recipient){
   const notice=sharedNotice(kind,d,language);
   const company=cleanPushText(recipient.companyName,60).replace(/\s+/g,' ').trim();
   const brandedTitle=title=>cleanPushText(company?company+' · '+title:title,120);
-  if(notice)return {...envelope,...notice,title:(kind.startsWith('support.')||kind==='owner.approval'||kind==='platform.announcement')?notice.title:brandedTitle(notice.title)};
+  if(notice)return {...envelope,...notice,title:(kind.startsWith('support.')||kind.startsWith('workflow.')||kind==='owner.approval'||kind==='platform.announcement')?notice.title:brandedTitle(notice.title)};
   if(!['test','proforma','payment','expense','receipt'].includes(kind))invalidNotice();
   const number=new Intl.NumberFormat(language==='ar'?'ar-u-nu-latn':language,{minimumFractionDigits:2,maximumFractionDigits:2});
   const money=(amount,code=d.currency)=>amount!==null&&Number.isFinite(Number(amount))?currency(code)+' '+number.format(Number(amount)):'';

@@ -41,7 +41,7 @@ async function fixture(t){
       opts?.assertAuthorized?.();
       if(action==='workflow.status')return {workspaceId:'test-workspace',canDesign:person.role==='owner',canViewRuns:WFAccountAccess.can('manufacturing.view'),
         canStart:WFAccountAccess.can('manufacturing.edit'),canViewInbox:WFAccountAccess.can('tasks.view'),canViewMaterials:WFAccountAccess.can('materials.view')||WFAccountAccess.can('manufacturing.view')};
-      if(action==='workflow.definitions')return {items:['galleryAcceptance','invoiceTicket'].map(trigger=>({id:trigger,graph:{trigger},publishedTrigger:trigger,publishedTitle:trigger,publishedRevision:1}))};
+      if(action==='workflow.definitions')return {items:['galleryAcceptance','invoiceTicket'].map(trigger=>({id:trigger,title:trigger,revision:1,graph:{...WowWorkflowCore.template('general'),trigger},publishedTrigger:trigger,publishedTitle:trigger,publishedRevision:1}))};
       if(['workflow.runs','workflow.inbox','workflow.recipes','workflow.materials'].includes(action))return {items:[],totals:[],unresolved:[],catalog:[]};
       throw Error(action);
     }};
@@ -110,4 +110,43 @@ test('offline manufacturing and unlinked gallery source buttons explain recovery
   assert.ok(await page.locator('#fixtureGallery').getByText(reason,{exact:true}).count(),'the gallery must explain its unavailable workflow');
   await page.evaluate(()=>{linked=true;});await gallery.click();await selectFlow('galleryAcceptance');
   assert.equal(await page.getByLabel('Source record ID').inputValue(),galleryId);
+});
+
+test('company CAD handoff waits for workflow authority before changing the active page',async t=>{
+  const page=await fixture(t);assert.equal(await page.evaluate(()=>typeof WFFlowWorkspace.prepareRecipeDraft),'function');
+  await page.evaluate(()=>{
+    const original=WFCloud.request;WFCloud.request=async(action,payload,opts)=>{
+      if(action==='workflow.status')await new Promise(resolve=>window.releaseWorkflowAuthority=resolve);
+      return original(action,payload,opts);
+    };
+    window.handoffResult='pending';WFFlowWorkspace.prepareRecipeDraft({productId:7,variantKey:'base',yieldQuantity:'1',yieldUnit:'pc',components:[{id:'part',catalogId:null,label:'CAD panel',quantity:'0.125001',unit:'m²'}]}).then(value=>handoffResult=value);
+  });await page.waitForFunction(()=>typeof releaseWorkflowAuthority==='function');
+  assert.equal(await page.locator('#page-dashboard.active').count(),1);assert.equal(await page.evaluate(()=>handoffResult),'pending');
+  await page.evaluate(()=>releaseWorkflowAuthority());await page.waitForFunction(()=>handoffResult!=='pending');
+  assert.equal(await page.evaluate(()=>handoffResult),true);assert.equal(await page.locator('#page-workflows.active').count(),1);
+  assert.equal(await page.getByLabel('Quantity',{exact:true}).inputValue(),'0.125001');
+});
+
+test('failed authorization or cancelled navigation cannot acknowledge a company CAD handoff',async t=>{
+  const page=await fixture(t);assert.equal(await page.evaluate(()=>typeof WFFlowWorkspace.prepareRecipeDraft),'function');
+  const result=await page.evaluate(async()=>{
+    const recipe={productId:7,variantKey:'base',yieldQuantity:'1',yieldUnit:'pc',components:[]},request=WFCloud.request;
+    WFCloud.request=async()=>{throw Error('OFFLINE');};const failed=await WFFlowWorkspace.prepareRecipeDraft(recipe);
+    WFCloud.request=request;const show=window.showPage;window.showPage=id=>id==='workflows'?false:show(id);
+    const cancelled=await WFFlowWorkspace.prepareRecipeDraft(recipe);window.showPage=show;
+    return {failed,cancelled,shells:document.querySelectorAll('.ww-shell').length,active:document.querySelector('.page.active').id};
+  });assert.deepEqual(result,{failed:false,cancelled:false,shells:0,active:'page-dashboard'});
+});
+
+test('a synchronous company recipe handoff cannot acknowledge an uninitialized workspace',async t=>{
+  const page=await fixture(t);const accepted=await page.evaluate(()=>WFFlowWorkspace.openRecipeDraft({productId:7,variantKey:'base',yieldQuantity:'1',yieldUnit:'pc',components:[]}));
+  assert.equal(accepted,false);assert.equal(await page.locator('#page-dashboard.active').count(),1);
+});
+
+test('declining a workflow departure restores the active workflow URL and retains the draft',async t=>{
+ const page=await fixture(t);await page.evaluate(()=>WFFlowWorkspace.open());await page.getByLabel('Workflow name',{exact:true}).waitFor();
+ await page.getByLabel('Workflow name',{exact:true}).fill('Keep this workflow draft');let prompts=0;page.on('dialog',async dialog=>{prompts++;await dialog.dismiss();});
+ const result=await page.evaluate(()=>{history.replaceState({page:'dashboard'},'','#dashboard');return showPage('dashboard',null,false);});
+ assert.equal(result,false);assert.equal(prompts,1);assert.equal(await page.evaluate(()=>location.hash),'#workflows');assert.equal(await page.locator('#page-workflows.active').count(),1);
+ assert.equal(await page.getByLabel('Workflow name',{exact:true}).inputValue(),'Keep this workflow draft');
 });

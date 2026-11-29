@@ -413,6 +413,13 @@ test('denied controls override important layout rules and restore their original
   const settled=h.frameRuns();await h.settle();assert.equal(h.frameRuns(),settled);
 });
 
+test('material-only staff see the CAD route through the same policy as direct navigation',async()=>{
+  const h=runtime({initial:identity([row('owner'),row('planner','custom',['materials.view'])])});await h.signed('planner');
+  const button=h.document.createElement('button');button.className='nav-item';button.setAttribute('data-page','cad');h.document.getElementById('sidebar').append(button);await h.settle();
+  assert.equal(h.access.requiredForElement(button),'@route:cad');assert.equal(h.access.can('@route:cad'),true);
+  assert.equal(button.hasAttribute('data-wf-access-hidden'),false);assert.equal(h.access.can('manufacturing.edit'),false);
+});
+
 test('a reused bottom navigation control restores its display after its denied route metadata is removed',async()=>{
   const h=runtime();await h.signed();
   const button=h.document.createElement('button');button.className='bnav-btn';button.style.setProperty('display','inline-flex');button.setAttribute('data-page','invoices');

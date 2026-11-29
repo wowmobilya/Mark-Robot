@@ -82,6 +82,15 @@ test('workflow entry accepts its operational audiences without granting other ca
   assert.equal(policy.canRoute(actor('custom',['tasks.edit']),'workflows'),false);
 });
 
+test('CAD opens for manufacturing or material staff without granting recipe acceptance',()=>{
+  for(const grant of ['manufacturing.view','materials.view']){
+    const user=actor('custom',[grant]);assert.equal(policy.canRoute(user,'cad'),true);assert.equal(policy.canRoute(user,'#cad'),true);
+    assert.equal(policy.can(user,'settings.edit'),false);assert.equal(policy.canRoute({...user,status:'suspended'},'cad'),false);
+  }
+  assert.equal(policy.canRoute(actor('custom',['tasks.view']),'cad'),false);
+  assert.equal(policy.canRoute(actor('customer',policy.permissionKeys),'cad'),false);
+});
+
 test('only an active owner has account, settings and whole-data administration', () => {
   const reserved = policy.sections.filter(section => section.ownerOnly).map(section => section.id);
   assert.deepEqual(reserved, ['server','settings','accounts','data']);

@@ -6,13 +6,13 @@
   const scriptUrl=doc.currentScript?.src;
   const markImage=scriptUrl?new URL('assets/mark-face.svg',scriptUrl).href:'assets/mark-face.svg';
   const actions=Object.freeze({
-    onboarding:[], workflowDesign:['designer'],workflowRules:['designer'],materials:['recipes'],materialTotals:['materials'],
+    onboarding:[], cad:['cad'],workflowDesign:['designer'],workflowRules:['designer'],materials:['recipes'],materialTotals:['materials'],
     runs:['inbox'],translation:['translation'],invoices:['invoices'],chat:['chat'],devicePermissions:[],
     products:['products'],accounts:['accounts'],reports:['reports'],purchasing:['purchasing'],gallery:['gallery'],
     finance:['finance'],labels:['labels'],files:['files'],settings:['settings']
   });
   const actionTopics={designer:'workflowDesign',recipes:'materials',materials:'materialTotals',inbox:'runs'};
-  const recordable=new Set(['onboarding','workflowDesign','workflowRules','materials','materialTotals','runs']);
+  const recordable=new Set(['onboarding','workflowDesign','workflowRules','materials','materialTotals','runs','cad']);
   const scope=()=>root.WFMarkVoice?.accountScope?.() ?? null;
   const route=()=>doc.querySelector('.page.active')?.id || '';
   const language=()=>copy.locale(doc.documentElement.lang || 'ar');
@@ -35,6 +35,7 @@
     if(!options || typeof options!=='object') options={};
     if(current) current.close(false);
     const previous=doc.activeElement, openedScope=scope(), openedRoute=route(), locale=language();
+    const source=options.sourceElement?.ownerDocument===doc?options.sourceElement:null;
     const word=key=>copy.string(key,locale);
     const buttons=new Map();
     for(const name of new Set(Object.values(actions).flat())) {
@@ -77,7 +78,7 @@
     const lifecycle=new AbortController(), signal=lifecycle.signal;
     let alive=true,playing=null;
     function sameContext() {
-      return alive && dialog.isConnected && dialog.open && !doc.hidden && language()===locale && scope()===openedScope && route()===openedRoute;
+      return alive && (!source||source.isConnected) && dialog.isConnected && dialog.open && !doc.hidden && language()===locale && scope()===openedScope && route()===openedRoute;
     }
     function supportsClip() {
       const catalog=root.WFMarkVoice;
@@ -195,6 +196,7 @@
     observer.observe(doc.documentElement,{attributes:true,attributeFilter:['lang','data-wf-account-state']});
     if(platform)observer.observe(platform,{childList:true});
     for(const page of doc.querySelectorAll('.page.active'))observer.observe(page,{attributes:true,attributeFilter:['class']});
+    if(source?.parentElement)observer.observe(source.parentElement,{childList:true,attributes:true,attributeFilter:['class']});
     render();title.focus({preventScroll:true});return true;
   }
   root.WFMarkHelp=Object.freeze({open,close:()=>current?.close(),topics:copy.topics,topicForPage:copy.topicForPage});

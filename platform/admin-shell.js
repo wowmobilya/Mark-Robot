@@ -246,5 +246,9 @@
     nav=null;preferenceHosts=[];
   }
   updateAppearance();
-  window.WFPlatformShell=Object.freeze({mount,reset});
+  function updateLanguage(links){
+    button.setAttribute('aria-label',language().menu);button.title=language().menu;
+    buildDrawer(links);updateAppearance();queueOrbit();
+  }
+  window.WFPlatformShell=Object.freeze({mount,reset,updateLanguage});
 })();

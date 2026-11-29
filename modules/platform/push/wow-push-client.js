@@ -18,7 +18,7 @@
     if (!state?.authenticated || !state.workspaceId || !state.userId || account?.id!==state.userId ||
       account.status!=='active' || account.sessionVersion!==state.sessionVersion || account.role!==state.role) return null;
     const remote=state.mode==='remote', financial=account.role==='owner', local=localState();
-    if (!financial && (!remote || !['chat.view','gallery.view','orders.view','myorders.view'].some(p=>account.permissions?.includes(p)))) return null;
+    if (!financial && (!remote || !['chat.view','gallery.view','orders.view','myorders.view','tasks.view'].some(p=>account.permissions?.includes(p)))) return null;
     if (local?.configured && (remote ? local.currentAccount?.id!==account.id : local.currentAccount?.role!=='owner')) return null;
     return {workspaceId:state.workspaceId,userId:account.id,sessionVersion:account.sessionVersion,mode:remote?'remote':'local',owner:financial};
   }
@@ -242,6 +242,11 @@
     }
     if(dest.route==='founder-support'){
       root.location.assign(new URL('./platform/#support',root.location.href).href);return true;
+    }
+    if(dest.route==='workflows'){
+      if(access?.can?.(dest.permission)&&root.WFFlowWorkspace?.open)await root.WFFlowWorkspace.open('inbox');
+      else root.WFNotifications?.open();
+      return true;
     }
     if(dest.route==='notifications' || !root.WFModules?.open || !access?.can?.(dest.permission))root.WFNotifications?.open();
     else root.WFModules.open(dest.route,dest.params);

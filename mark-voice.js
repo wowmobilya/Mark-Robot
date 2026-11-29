@@ -58,7 +58,7 @@
   const identity=locale=>matchesVoice(identityProvenance)&&Object.hasOwn(identityClips,locale)?identityClips[locale]:null;
   let catalog=null,helpCatalog=null;const approvedClips=new WeakSet();
   for(const clip of Object.values(identityClips)){Object.freeze(clip);if(matchesVoice(identityProvenance))approvedClips.add(clip);}
-  const helpTopics=new Set(['onboarding','workflowDesign','workflowRules','materials','materialTotals','runs']);
+  const helpTopics=new Set(['onboarding','workflowDesign','workflowRules','materials','materialTotals','runs','cad']);
   async function digest(bytes){
     const hash=await crypto.subtle.digest('SHA-256',bytes);
     return Array.from(new Uint8Array(hash),value=>value.toString(16).padStart(2,'0')).join('');
@@ -88,10 +88,10 @@
   async function helpClip(locale,topic,signal){
     if(!profile||locale!=='ar'||!helpTopics.has(topic))return null;
     if(!helpCatalog){
-      const response=await fetch(new URL('assets/mark-help/metadata.json?v=270',base),{credentials:'omit',redirect:'error',signal});
+      const response=await fetch(new URL('assets/mark-help/metadata.json?v=271',base),{credentials:'omit',redirect:'error',signal});
       if(!response.ok)throw Error('VOICE_UNAVAILABLE');
       const descriptor=await response.arrayBuffer();
-      if(descriptor.byteLength>32768||await digest(descriptor)!=='2705cb95b36f052da0aea4d60fa7fac7776b72b43cf572e3b2fdf709e1cd14c6')throw Error('VOICE_INTEGRITY');
+      if(descriptor.byteLength>32768||await digest(descriptor)!=='e56a14676136a43d3d24a1b0034c4cf014e89d421c23ef1c3656c43d7cccb106')throw Error('VOICE_INTEGRITY');
       const data=JSON.parse(new TextDecoder().decode(descriptor));
       if(data?.version!==1||!matchesVoice(data)||data.locale!=='ar'||!data.clips)throw Error('VOICE_UNAVAILABLE');
       const result=new Map();

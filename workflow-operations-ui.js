@@ -32,7 +32,11 @@
       scope = 0,
       selection = [],
       materialMode = 'allActive',
-      validation = [];
+      validation = [],
+      recipeBase = '',
+      repairDraft = null,
+      advanceDraft = null,
+      replacementRecipe = null;
     const blankRequest = () => ({
       manualId: crypto.randomUUID(),
       definitionId: '',
@@ -64,6 +68,10 @@
       materialMode = 'allActive';
       confirmCancel = false;
       validation = [];
+      recipeBase = '';
+      repairDraft = null;
+      advanceDraft = null;
+      replacementRecipe = null;
     }
     const allowedStart = () => v.status.canStart || v.status.canDesign;
     const modelName = id => v.products.find(p => p.id === id)?.name || String(id ?? '—');
@@ -117,7 +125,8 @@
           data.recipes = all[i].items || [];
           data.catalog = all[i].catalog || [];
         }
-        detail = null;
+        const reviewedId = detail?.run?.id;
+        if (!reviewedId || repairDraft?.id !== reviewedId && advanceDraft?.id !== reviewedId) detail = null;
       }
       if (tab === 'inbox') {
         const result = await v.request('inbox', {
@@ -172,8 +181,18 @@
       if (!product) return;
       draft = core.seedRecipe(product);
       savedRecipe = null;
+      recipeBase = '';
+      replacementRecipe = null;
       validation = [];
       v.redraw();
+    }
+    function useRecipe(recipe) {
+      if (!core.isRecordId(recipe?.productId) || !Array.isArray(recipe.components) || recipe.components.length > 500 ||
+          !['variantKey','yieldQuantity','yieldUnit'].every(key => typeof recipe[key] === 'string' && recipe[key].length <= 128) ||
+          !recipe.components.every(c => c && ['id','label','quantity','unit'].every(key => typeof c[key] === 'string' && c[key].length <= 180) &&
+            (c.catalogId == null || typeof c.catalogId === 'string' && c.catalogId.length <= 128))) return false;
+      draft = strip(structuredClone(recipe)); savedRecipe = null; recipeBase = ''; replacementRecipe = null; validation = [];
+      return true;
     }
     function recipeFields(r, {
       isOrder = false,
@@ -182,6 +201,7 @@
     } = {}) {
       const form = el('div', 'ww-recipe-fields');
       const variant = input(r.variantKey, fixedVariant ? null : s => r.variantKey = s, 128);
+      variant.dataset.recipeVariant = '';
       variant.readOnly = fixedVariant;
       form.append(field(w('variant'), variant), field(w('yield'), input(r.yieldQuantity, s => r.yieldQuantity = s, 30)), field(w('unit'), input(r.yieldUnit, s => r.yieldUnit = s, 48)));
       for (const c of r.components) {
@@ -231,6 +251,8 @@
       for (const r of data.recipes || []) {
         rows.append(button(modelName(r.productId) + ' · ' + r.variantKey + ' · ' + r.yieldQuantity + ' ' + r.yieldUnit, () => {
           draft = strip(r);
+          recipeBase = JSON.stringify(draft);
+          replacementRecipe = null;
           savedRecipe = {productId: r.productId, variantKey: r.variantKey, revision: r.revision};
           validation = [];
           v.redraw();
@@ -242,9 +264,10 @@
       block.append(field(w('chooseModel'), pick(w('chooseModel'), choices, null, i => newRecipe(v.products[i].id))));
       v.body.append(block);
       if (!draft) return;
-      const form = section(modelName(draft.productId), recipeFields(draft, {fixedVariant: !!savedRecipe}));
+      const fields = recipeFields(draft, {fixedVariant: !!savedRecipe}), review = el('div', 'ww-recipe-review'),
+        form = section(modelName(draft.productId), review, fields);
       for (const e of validation) form.append(el('p', 'ww-warning', recipeProblem(e)));
-      form.append(k('acceptRecipe', () => {
+      const accept = k('acceptRecipe', () => {
         validation = errorsFor(draft);
         if (validation.length) {
           v.redraw();
@@ -261,13 +284,42 @@
           expectedRevision: savedRecipe?.revision || 0
         }, async () => {
           draft = null;
+          recipeBase = '';
+          replacementRecipe = null;
           savedRecipe = null;
           validation = [];
           await load('recipes');
           v.redraw();
         });
-      }, 'save', 'ww-primary'), k('cancel', () => {
+      }, 'save', 'ww-primary');
+      function replacementReview() {
+        review.replaceChildren();
+        const previous = data.recipes?.find(r => r.productId === draft.productId && r.variantKey === draft.variantKey);
+        accept.disabled = !savedRecipe && !!previous;
+        if (replacementRecipe) review.append(el('p', 'ww-warning', w('replacementSelected') + ' · ' + savedRecipe.revision));
+        else if (!savedRecipe && previous) {
+          const current = section(w('recipeExists'), el('p', 'ww-muted', w('replacementHint')));
+          current.append(el('strong', '', w('capturedRecipe') + ' · ' + previous.yieldQuantity + ' ' + previous.yieldUnit));
+          for (const c of previous.components || []) current.append(el('p', 'ww-muted', c.label + ' · ' + c.quantity + ' ' + c.unit));
+          current.append(k('replaceRecipe', () => {
+            const selected = data.recipes.find(r => r.productId === draft.productId && r.variantKey === draft.variantKey);
+            if (!selected) return v.redraw();
+            savedRecipe = {productId:selected.productId, variantKey:selected.variantKey, revision:selected.revision};
+            replacementRecipe = strip(selected); v.redraw();
+          }, 'edit'), k('newVariant', () => {
+            draft.variantKey = ''; savedRecipe = null; replacementRecipe = null; v.redraw();
+            v.body.querySelector('[data-recipe-variant]')?.focus();
+          }, 'add'));
+          review.append(current);
+        }
+      }
+      const variant = fields.querySelector('[data-recipe-variant]'), changeVariant = variant.oninput;
+      variant.oninput = event => { changeVariant?.(event); replacementReview(); };
+      replacementReview();
+      form.append(accept, k('cancel', () => {
         draft = null;
+        recipeBase = '';
+        replacementRecipe = null;
         savedRecipe = null;
         validation = [];
         v.redraw();
@@ -285,21 +337,49 @@
         box.append(el('p', 'ww-warning', w('unresolved')));
         return box;
       }
-      for (const row of rows) {
+      function materialRow(row) {
         const item = el('article', 'ww-material-row');
         item.append(el('strong', '', row.label || row.catalogId), el('bdi', 'ww-amount', row.quantity + ' ' + row.unit));
         if (row.sources?.length) {
           const sources = el('details', 'ww-card-details');
           sources.append(el('summary', '', w('source') + ' · ' + row.sources.length));
-          for (const s of row.sources) sources.append(el('p', '', String(s.sourceId) + ' · ' + s.lineId + ' · ' + s.quantity + ' ' + row.unit));
+          for (const s of row.sources) {
+            const source = el('p', 'ww-material-source');
+            source.append(el('bdi', '', String(s.sourceId)), el('span', '', modelName(s.productId) + ' · ' + s.variantKey),
+              el('bdi', '', s.quantity + ' ' + row.unit), el('small', 'ww-muted', s.lineId));
+            sources.append(source);
+          }
           item.append(sources);
         }
-        box.append(item);
+        return item;
+      }
+      if (perRun && report.lines?.length) {
+        for (const line of report.lines) {
+          const group = el('section', 'ww-material-model');
+          group.dataset.lineId = line.lineId;
+          group.append(el('h4', '', line.label || modelName(line.productId)), el('p', 'ww-muted', line.quantity + ' ' + line.unit + ' · ' + line.variantKey));
+          if (line.recipe) {
+            const basis = el('div', 'ww-material-basis');
+            basis.append(el('strong', '', w('capturedRecipe') + ' · ' + w('recipeBasis') + ' ' + line.recipe.yieldQuantity + ' ' + line.recipe.yieldUnit));
+            for (const component of line.recipe.components || []) basis.append(el('p', '', component.label + ' · ' + component.quantity + ' ' + component.unit));
+            group.append(basis);
+          }
+          const needs = rows.filter(row => row.lineId === line.lineId);
+          group.append(el('strong', 'ww-label', w('lineDemand')));
+          for (const row of needs) group.append(materialRow(row));
+          if (!needs.length) group.append(el('p', 'ww-warning', w('unresolved')));
+          box.append(group);
+        }
+        const totals = core.aggregateOrders([report]).totals;
+        if (totals.length) box.append(section(w('orderTotal'), ...totals.map(materialRow)));
+      } else {
+        for (const row of rows) box.append(materialRow(row));
       }
       if (!rows.length && !report.unresolved?.length) box.append(el('p', 'ww-empty', w('empty')));
       for (const warning of report.unresolved || []) {
         const msg = el('div', 'ww-warning');
-        msg.append(el('strong', '', w('unmapped')), el('bdi', '', [warning.sourceId, warning.lineId, warning.componentId].filter(x => x != null).join(' · ')), button(w('help'), () => v.help('materials', warning.code), 'help'));
+        const line = report.lines?.find(l => l.lineId === warning.lineId);
+        msg.append(el('strong', '', w('unmapped')), el('bdi', '', [warning.sourceId, line?.label || warning.lineId, warning.componentId].filter(x => x != null).join(' · ')), button(w('help'), () => v.help('materials', warning.code), 'help'));
         box.append(msg);
       }
       box.append(el('small', 'ww-muted', w('availability')));
@@ -307,6 +387,24 @@
     }
     function labelLine(l) {
       return [l.label || modelName(l.productId), l.quantity + ' ' + l.unit, l.variantKey].filter(Boolean).join(' · ');
+    }
+    function sourceContext(record) {
+      const box = el('div', 'ww-source-context');
+      if (record.sourceId != null) box.append(el('bdi', '', w(record.sourceKind || 'source') + ' · ' + String(record.sourceId)));
+      if (record.lines?.length) {
+        const list = el('ul', 'ww-source-lines');
+        for (const line of record.lines) list.append(el('li', '', labelLine(line)));
+        box.append(list);
+      }
+      if (record.linesTruncated) box.append(el('small', 'ww-muted', w('moreLines')));
+      return box;
+    }
+    function orderGuide(record) {
+      const guide = el('div', 'ww-stage-guide'), face = el('img');
+      face.src = v.faceSrc; face.alt = ''; face.width = 34; face.height = 34;
+      const text = el('div'); text.append(el('strong', '', w('markExplains')), el('p', '', w('orderGuide')));
+      if (record.currentNode?.label) text.append(el('p', '', w('task') + ' · ' + record.currentNode.label));
+      guide.append(face, text); return guide;
     }
     function scopeSource(d) {
       if (d.sourceKind === 'invoiceTicket' && d.sourceType === 'numberId') {
@@ -400,6 +498,7 @@
         box.append(el('p', 'ww-muted', w('sourceHint')));
         if (!d.heldRun && d.sourceKind === 'invoiceTicket') box.append(field(w('sourceType'), pick(w('sourceType'), ['textId', 'numberId'].map(id => [id, w(id)]), d.sourceType, id => {
           d.sourceType = id;
+          d.edited = true;
           resetSource(d);
           v.redraw();
         })));
@@ -409,12 +508,14 @@
             const r = tickets[i];
             d.sourceId = String(r.id);
             d.sourceType = typeof r.id === 'number' ? 'numberId' : 'textId';
+            d.edited = true;
             resetSource(d);
             v.redraw();
           })));
         }
         const source = input(d.sourceId, d.heldRun ? null : s => {
           d.sourceId = s;
+          d.edited = true;
           resetSource(d);
           box.querySelector('.ww-import-preview')?.remove();
         }, d.sourceKind === 'invoiceTicket' ? 180 : 36);
@@ -483,12 +584,50 @@
         }, () => freshness('work', ticket) && selection === detailTicket);
         if (freshness('work', ticket) && selection === detailTicket) {
           detail = result;
+          repairDraft = null;
+          advanceDraft = null;
           confirmCancel = false;
           v.redraw();
         }
       } catch (error) {
         if (freshness('work', ticket)) v.warn(error);
       }
+    }
+    function repairPanel(record, materials) {
+      const panel = section(w('repairMaterials'), el('p', 'ww-muted', w('repairHint')));
+      panel.classList.add('ww-repair');
+      const draft = repairDraft;
+      for (const line of materials.lines || []) {
+        const current = draft.overrides.find(row => row.lineId === line.lineId),
+          stored = data.recipes?.find(recipe => recipe.productId === line.productId && recipe.variantKey === line.variantKey),
+          recipe = current?.recipe || line.recipe || stored;
+        const row = section(labelLine(line));
+        if (current) row.append(recipeFields(current.recipe, {isOrder:true, fixedVariant:true}));
+        else if (recipe) {
+          const basis = el('div', 'ww-material-basis');
+          basis.append(el('strong', '', w(line.recipe ? 'capturedRecipe' : 'recipes') + ' · ' + w('recipeBasis') + ' ' + recipe.yieldQuantity + ' ' + recipe.yieldUnit));
+          for (const c of recipe.components || []) basis.append(el('p', '', c.label + ' · ' + c.quantity + ' ' + c.unit));
+          row.append(basis);
+        } else row.append(el('p', 'ww-warning', w('unmapped')));
+        row.append(k(current ? 'reset' : 'override', () => {
+          if (current) draft.overrides = draft.overrides.filter(item => item !== current);
+          else draft.overrides.push({lineId:line.lineId, recipe:recipe ? strip(recipe) : {
+            productId:line.productId, variantKey:line.variantKey, yieldQuantity:'1', yieldUnit:line.unit, components:[]
+          }});
+          v.redraw();
+        }, current ? 'undo' : 'edit'));
+        panel.append(row);
+      }
+      panel.append(k('recalculate', () => {
+        if (draft.overrides.some(row => errorsFor(row.recipe).length)) return v.note(w('recipeHint'), true);
+        const payload = {id:record.id, expectedRevision:draft.revision};
+        if (draft.overrides.length) payload.lineOverrides = structuredClone(draft.overrides);
+        return v.mutate('run.recalculate', payload, async () => {
+          repairDraft = null; await load('work');
+          detail = await v.request('run', {id:record.id}); v.redraw();
+        });
+      }, 'refresh', 'ww-primary'), k('cancel', () => { repairDraft = null; v.redraw(); }, 'close'));
+      return panel;
     }
     function runs() {
       if (allowedStart()) v.body.append(startPanel());
@@ -498,6 +637,7 @@
         const item = el('div', 'ww-record-row');
         item.append(button(row.title, () => show(row.id), 'work'), el('span', 'ww-badge', w(row.state)));
         if (row.currentNode?.label) item.append(el('span', '', row.currentNode.label));
+        item.append(sourceContext(row));
         list.append(item);
       }
       if (data.moreRuns) list.append(k('more', () => more('runs'), 'add'));
@@ -508,12 +648,14 @@
         history = el('ol', 'ww-path');
       for (const h of record.history || []) {
         const node = record.path?.find(n => n.id === h.nodeId);
-        history.append(el('li', '', [node?.label || h.nodeId, h.at ? new Date(h.at).toLocaleString(v.locale()) : ''].filter(Boolean).join(' · ')));
+        const event = el('li', '', [node?.label || h.nodeId, h.at ? new Date(h.at).toLocaleString(v.locale()) : ''].filter(Boolean).join(' · '));
+        if (h.reason) event.append(el('p', 'ww-muted', w('advanceReason') + ' · ' + h.reason));
+        history.append(event);
       }
-      const focus = section(record.title, el('bdi', '', String(record.sourceId)), el('strong', '', w(record.state)), section(w('history'), history));
-      if (allowedStart() && record.reviewCode === 'SOURCE_CHANGED' && record.definitionId &&
+      const focus = section(record.title, sourceContext(record), el('strong', '', w(record.state)), orderGuide(record), section(w('history'), history));
+      if (allowedStart() && ['SOURCE_CHANGED','SOURCE_NOT_ACCEPTED'].includes(record.reviewCode) && record.definitionId &&
           normalizeSourceId(record.sourceKind, record.sourceId) != null) {
-        focus.append(el('p', 'ww-warning', w('sourceChanged')), k('reviewSource', () => {
+        focus.append(el('p', 'ww-warning', w(record.reviewCode === 'SOURCE_NOT_ACCEPTED' ? 'notAccepted' : 'sourceChanged')), k('reviewSource', () => {
           useSource({kind: record.sourceKind, id: record.sourceId});
           requestDraft.definitionId = record.definitionId;
           requestDraft.heldRun = {title: record.title};
@@ -536,21 +678,54 @@
           v.redraw();
         }, 'remove'));
       }
+      if (v.status.canDesign && record.state === 'active' && ['task','materialReview'].includes(record.currentNode?.type)) {
+        const blocked = record.currentNode.type === 'materialReview' && (!detail.materials || detail.materials.unresolved?.length > 0 || record.materialsUnresolved);
+        if (blocked) focus.append(el('p', 'ww-warning', w('stageGuidematerialReview')));
+        else if (advanceDraft?.id === record.id) {
+          const form = section(w('managerAdvance'), el('p', 'ww-muted', w('managerAdvanceHint')));
+          const confirm = k('confirmAdvance', () => {
+            const reason = advanceDraft.reason.trim();
+            if (reason.length < 3) return;
+            return v.mutate('run.advance', {id:record.id, expectedRevision:advanceDraft.revision, reason}, async () => {
+              advanceDraft = null; await load('work'); detail = await v.request('run', {id:record.id}); v.redraw();
+            });
+          }, 'publish', 'ww-primary');
+          confirm.disabled = advanceDraft.reason.trim().length < 3;
+          form.append(field(w('advanceReason'), input(advanceDraft.reason, text => { advanceDraft.reason = text; confirm.disabled = text.trim().length < 3; }, 300)),
+            confirm, k('cancel', () => { advanceDraft = null; v.redraw(); }, 'close'));
+          focus.append(form);
+        } else focus.append(k('managerAdvance', () => { advanceDraft = {id:record.id, revision:record.revision, reason:''}; v.redraw(); }, 'publish'));
+      }
       v.body.append(focus);
-      if (v.status.canViewMaterials || v.status.canDesign) v.body.append(demand(detail.materials, true));
+      if (v.status.canViewMaterials || v.status.canDesign) {
+        v.body.append(demand(detail.materials, true));
+        if (allowedStart() && ['active','needsReview'].includes(record.state) &&
+            !['SOURCE_CHANGED','SOURCE_NOT_ACCEPTED'].includes(record.reviewCode) && detail.materials?.unresolved?.length) {
+          if (repairDraft?.id === record.id) v.body.append(repairPanel(record, detail.materials));
+          else v.body.append(k('repairMaterials', () => {
+            repairDraft = {id:record.id, revision:record.revision, overrides:[]}; v.redraw();
+          }, 'materials', 'ww-primary'));
+        }
+      }
     }
     function inbox() {
       const list = section(w('inbox'));
       if (!data.inbox?.length) list.append(el('p', 'ww-empty', w('empty')));
       for (const i of data.inbox || []) {
-        const row = section(i.label, el('p', '', i.title), el('span', 'ww-badge', w(i.state)));
-        if (i.state === 'open' && v.status.canEditTasks) row.append(k('complete', () => v.mutate('task.complete', {
+        const row = section(i.label, el('p', '', i.title), sourceContext(i), el('span', 'ww-badge', w(i.state)));
+        if (i.state === 'open') row.append(el('p', 'ww-muted', w('orderGuide')));
+        if (i.type === 'materialReview' && i.materialsUnresolved) row.append(el('p', 'ww-warning', w('stageGuidematerialReview')));
+        if (i.state === 'open' && v.status.canEditTasks) {
+          const complete = k('complete', () => v.mutate('task.complete', {
           id: i.id,
           expectedRevision: i.revision
         }, async () => {
           await load('inbox');
           v.redraw();
-        }), 'publish', 'ww-primary'));
+          }), 'publish', 'ww-primary');
+          complete.disabled = i.type === 'materialReview' && i.materialsUnresolved === true;
+          row.append(complete);
+        }
         list.append(row);
       }
       if (data.moreInbox) list.append(k('more', () => more('inbox'), 'add'));
@@ -609,7 +784,10 @@
       clear,
       load,
       draw,
-      useSource
+      useSource,
+      useRecipe,
+      hasUnsavedChanges: () => !!(draft && JSON.stringify(draft) !== recipeBase || repairDraft || advanceDraft?.reason ||
+        requestDraft?.definitionId && (requestDraft.lines.length || requestDraft.edited || requestDraft.overrides.length))
     };
   }
   root.WFFlowOperationsUI = {

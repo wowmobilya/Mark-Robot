@@ -189,6 +189,19 @@ test('verified worker devices receive generic chat and typed gallery targets and
   await f.api.test();assert.equal(f.api.getSnapshot().feedback,'testQueued');
 });
 
+test('task-only worker push opens the authenticated workflow inbox and rejects another tenant or design target',async()=>{
+  const opened=[],f=fixture({state:{role:'custom',userId:'worker',permissions:['tasks.view','tasks.edit']},root:{
+    WFModules:{open:()=>assert.fail('workflow routing uses its own workspace')},WFFlowWorkspace:{open:tab=>{opened.push(tab);return true;}}}});
+  await f.api.ready;assert.equal(f.api.getSnapshot().status,'ready');await f.api.enable();const binding=(await f.store.read()).binding;
+  const w=worker(f.store),base={...event,...binding,kind:'workflow.task',title:'New task',body:'Open your workflow inbox.',route:'workflows',params:{tab:'inbox'},eventId:'workflow-1'};
+  await w.run('push',{data:{json:()=>({...base,workspaceId:'another-company'})}});
+  await w.run('push',{data:{json:()=>({...base,params:{tab:'design'}})}});assert.equal((await f.store.read()).entries.length,0);
+  await w.run('push',{data:{json:()=>base}});await w.run('push',{data:{json:()=>base}});assert.equal((await f.store.read()).entries.length,1);
+  await w.run('notificationclick',{notification:{...w.shown.at(-1),close(){}}});
+  const address=new URL(w.opened.at(-1));assert.equal(address.hash,'#workflows');assert.equal(address.searchParams.get('workspace'),binding.workspaceId);
+  assert(await f.api.openEntry('workflow-1'));assert.deepEqual(opened,['inbox']);
+});
+
 test('a generic success response never confirms device enrollment or test delivery',async()=>{
   const failed=fixture({subscribeResult:{ok:true}});await failed.api.ready;await failed.api.enable();
   assert.equal(failed.api.getSnapshot().canTest,false);assert.equal((await failed.store.read()).binding.active,false);

@@ -139,3 +139,56 @@ test('released catalog and pinned Mark clip play through the real dialog',async 
   await page.getByRole('button',{name:'أوقف الصوت'}).click();
   await page.locator('.wf-mark-help-listen').waitFor({state:'visible'});
 });
+
+test('CAD guide plays the pinned original clip from the real workspace and closes on company change',async t=>{
+  const scripts=require('../docs/research/mark-help-arabic-scripts.json');
+  const engine=process.env.BROWSER_ENGINE==='webkit'?webkit:chromium;
+  const browser=await engine.launch(engine===chromium?{executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium'}:{});
+  t.after(()=>browser.close());const page=await browser.newPage(),loaded=[];
+  const files=['mark-voice-profile.js','voice-loudness.js','mark-voice.js','mark-help-copy.js','mark-help.js','cad-core.js','cad-copy.js','cad-workspace.js'];
+  await page.route('https://cad-guide.invalid/**',async route=>{
+    const name=new URL(route.request().url()).pathname.slice(1);
+    if(!name)return route.fulfill({contentType:'text/html; charset=utf-8',body:'<!doctype html><html lang="ar"><meta charset="utf-8"><body><main class="page active" id="page-cad"></main>'+files.map(f=>'<script src="/'+f+'"></script>').join('')+'</body></html>'});
+    if(!files.includes(name)&&!['assets/mark-face.svg','assets/mark-help/metadata.json','assets/mark-help/ar-cad.mp3'].includes(name))return route.abort();
+    loaded.push(name);return route.fulfill({path:path.join(__dirname,'..',name)});
+  });
+  await page.goto('https://cad-guide.invalid/');
+  await page.evaluate(()=>{
+    window.company='first';window.cad=WFCadWorkspace.mount(document.querySelector('main'),{language:'ar',getScope:()=>({companyId:company,userId:'owner',canEdit:true})});
+  });
+  await page.locator('[data-cad-action="askMark"]').click();
+  assert.equal(await page.locator('.wf-mark-help-picker select').inputValue(),'cad');
+  assert.equal(loaded.includes('assets/mark-help/ar-cad.mp3'),false);
+  await page.locator('.wf-mark-help-listen').click();
+  const transcript=page.locator('.wf-mark-help-transcript p');
+  await page.waitForFunction(()=>document.querySelector('.wf-mark-help-transcript')?.open||document.querySelector('.wf-mark-help-status')?.textContent.includes('غير متاح'),null,{timeout:10000});
+  assert.equal(await transcript.innerText(),scripts.scripts.cad);assert.equal(await transcript.isVisible(),true);
+  assert.equal(loaded.includes('assets/mark-help/ar-cad.mp3'),true);
+  await page.getByRole('button',{name:'إيقاف مؤقت'}).click();await page.getByRole('button',{name:'تابع الاستماع'}).waitFor();
+  await page.evaluate(()=>{company='second';cad.refreshScope();});
+  await page.locator('.wf-mark-help').waitFor({state:'detached'});
+});
+
+test('the global Mark guide offers its CAD shortcut only for a current authorized CAD scope',async t=>{
+  const engine=process.env.BROWSER_ENGINE==='webkit'?webkit:chromium;
+  const browser=await engine.launch(engine===chromium?{executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium'}:{});
+  t.after(()=>browser.close());const page=await browser.newPage();
+  await page.addInitScript(()=>{
+    window.permitted=false;window.opens=0;
+    window.WFAccountAccess={canRoute:key=>key==='cad'};
+    window.WFCad={canOpen:()=>window.permitted,open:()=>window.opens++};
+  });
+  const files=['mark-help-copy.js','mark-help.js','mark-help-entry.js','assets/mark-face.svg'];
+  await page.route('https://cad-shortcut.invalid/**',route=>{
+    const name=new URL(route.request().url()).pathname.slice(1);
+    if(!name)return route.fulfill({contentType:'text/html; charset=utf-8',body:'<!doctype html><html lang="en"><body><nav id="wf-nav-main"></nav><main class="page active" id="page-dashboard"></main>'+files.slice(0,3).map(f=>'<script src="/'+f+'"></script>').join('')+'</body></html>'});
+    return files.includes(name)?route.fulfill({path:path.join(__dirname,'..',name)}):route.abort();
+  });
+  await page.goto('https://cad-shortcut.invalid/');
+  async function openCadGuide(){await page.locator('#wfMarkHelpNav').click();await page.locator('.wf-mark-help-picker select').selectOption('cad');}
+  const link=page.locator('.wf-mark-help-link');
+  await openCadGuide();assert.equal(await link.count(),0);await page.keyboard.press('Escape');
+  await page.evaluate(()=>{permitted=true;});await openCadGuide();
+  await page.evaluate(()=>{permitted=false;});await link.click();assert.equal(await page.evaluate(()=>opens),0);
+  await page.evaluate(()=>{permitted=true;});await openCadGuide();await link.click();assert.equal(await page.evaluate(()=>opens),1);
+});

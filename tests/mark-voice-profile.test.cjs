@@ -28,13 +28,18 @@ test('the installed shared profile matches every released original Mark catalog 
   for(const value of [profile,...Object.values(profile).filter(x=>x&&typeof x==='object')])assert.equal(Object.isFrozen(value),true);
 });
 test('both deployed shells load the same voice profile before the loudness and original voice catalog',()=>{
+  const versions=[];
   for(const file of ['index.html','platform/index.html']){
     const html=fs.readFileSync(path.join(root,file),'utf8');
-    const start=html.indexOf('mark-voice-profile.js?v=270');assert.ok(start>=0,file);
-    assert.ok(start<html.indexOf('voice-loudness.js?v=270'),file);
-    assert.ok(start<html.indexOf('mark-voice.js?v=270'),file);
-    assert.ok(html.includes('voice-profile-settings.js?v=270'),file);
+    const assets=[...html.matchAll(/<script\b[^>]*\bsrc="(?:\.\.\/)?([^"?]+)\?v=(\d+)"/g)].map(m=>({name:m[1],version:m[2]}));
+    const start=assets.findIndex(a=>a.name==='mark-voice-profile.js');assert.ok(start>=0,file);
+    assert.ok(start<assets.findIndex(a=>a.name==='voice-loudness.js'),file);
+    assert.ok(start<assets.findIndex(a=>a.name==='mark-voice.js'),file);
+    const names=['mark-voice-profile.js','voice-loudness.js','mark-voice.js','voice-profile-settings.js'];
+    for(const name of names)assert.equal(assets.filter(a=>a.name===name).length,1,file+' '+name);
+    versions.push(names.map(name=>assets.find(a=>a.name===name).version));
   }
+  assert.deepEqual(versions[0],versions[1]);
 });
 
 test('the runtime shared profile authorizes every committed original recording',async()=>{
