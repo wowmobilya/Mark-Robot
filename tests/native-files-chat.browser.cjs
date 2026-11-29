@@ -20,6 +20,7 @@ test('phone chat records and reviews media, attaches native files, and reads new
      this.addEventListener('dataavailable',e=>{run.bytes+=e.data.size;});
     }
    };
+   const schedule=window.setTimeout.bind(window);window.setTimeout=(fn,ms,...args)=>{if(ms===180000)window.expireRecording=fn;return schedule(fn,ms,...args);};
    window.captureStreams=[];const capture=navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
    navigator.mediaDevices.getUserMedia=async spec=>{const stream=await capture(spec);captureStreams.push(stream);return stream;};
    window.events=[];window.sentFile=file.id;window.allowed=true;
@@ -76,6 +77,11 @@ test('phone chat records and reviews media, attaches native files, and reads new
       await page.waitForFunction(()=>events.some(([a,p])=>a==='chat.sendFile'&&p.mime.startsWith('video/')&&p.data.length>20));
     }
   }
+  await tools.getByRole('button',{name:'Voice note',exact:true}).click();
+  await page.waitForFunction(()=>captureRuns.at(-1)?.kind==='audio'&&captureRuns.at(-1)?.bytes>0);
+  await page.evaluate(()=>expireRecording());await info.getByRole('button',{name:'Preview',exact:true}).waitFor();
+  assert.equal(await page.evaluate(()=>events.filter(([a,p])=>a==='chat.sendFile'&&p.mime.startsWith('audio/')).length),1,'the time limit stages a reviewable draft without a second transmission');
+  await info.getByRole('button',{name:'Cancel',exact:true}).click();
   await page.locator('.wf-chat-attachments > summary').click();
   await tools.getByRole('button',{name:'Record video',exact:true}).click();await info.locator('video').waitFor();
   await tools.getByRole('button',{name:'Cancel',exact:true}).click();

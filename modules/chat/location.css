@@ -1,0 +1,8 @@
+.wf-chat-location-picker .wf-collab-dialog-body,.wf-chat-location-card{min-inline-size:0;overflow-wrap:anywhere}
+.wf-chat-location-picker .wf-chat-location-details{display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr);gap:.5rem .8rem}
+.wf-chat-location-picker [hidden]{display:none!important}
+.wf-chat-location-details dd,.wf-chat-location-card bdi{font-variant-numeric:tabular-nums}
+.wf-chat-location-actions{display:flex;flex-wrap:wrap;gap:.5rem}
+.wf-chat-location-actions button,.wf-chat-location-card a{min-block-size:44px}
+.wf-chat-location-card{display:grid;gap:.25rem;padding:.4rem .55rem;border-inline-start:3px solid var(--brand-primary,var(--gold))}
+.wf-chat-location-card a{display:inline-flex;align-items:center;justify-self:start}

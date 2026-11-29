@@ -125,7 +125,8 @@ function sharedNotice(kind,d,language){
   if(kind==='chat'){
     if(typeof d.roomId!=='string'||!/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(d.roomId)||
       typeof d.messageId!=='string'||!/^[1-9]\d{0,18}$/.test(d.messageId)||BigInt(d.messageId)>9223372036854775807n)invalidNotice();
-    const [title,body]=sharedCopy[language].chat;
+    const [baseTitle,body]=sharedCopy[language].chat;
+    const title=d.mentioned===true?{ar:'تمت الإشارة إليك',en:'You were mentioned',tr:'Sizden bahsedildi',fr:'On vous a mentionné',ru:'Вас упомянули'}[language]:baseTitle;
     return {title,body,route:'chat',params:{roomId:d.roomId,messageId:d.messageId}};
   }
   if(kind==='operations'){

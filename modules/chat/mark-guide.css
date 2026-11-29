@@ -1,0 +1,36 @@
+/* A clear, light reading surface around the original Mark identity. */
+.wf-mark-chat-guide-trigger{display:inline-flex;align-items:center;justify-content:center;gap:.35rem;white-space:nowrap}
+.wf-mark-chat-face{display:block;inline-size:44px;block-size:44px;flex:none}
+.wf-mark-chat-guide-trigger .wf-mark-chat-face{inline-size:30px;block-size:30px;border-radius:50%;background:#fff}
+.wf-mark-chat-wink{transform-box:fill-box;transform-origin:center;animation:wf-mark-chat-wink 1.65s ease-in-out 1}
+@keyframes wf-mark-chat-wink{0%,58%,77%,100%{transform:scaleY(1)}65%,69%{transform:scaleY(.08)}}
+dialog.wf-mark-chat-guide{box-sizing:border-box;inline-size:min(620px,calc(100vw - 24px));max-inline-size:calc(100vw - 24px);max-block-size:calc(100dvh - 24px);padding:0;border:1px solid #dbe3e5;border-radius:24px;background:#fff;color:#182d32;box-shadow:0 24px 70px #12292e38;font:14px/1.5 var(--font,system-ui,sans-serif);overflow:auto}
+dialog.wf-mark-chat-guide[open]{display:flex;flex-direction:column;overflow:hidden}
+.wf-mark-chat-guide::backdrop{background:#12292e66;backdrop-filter:blur(4px)}
+.wf-mark-chat-guide>header{display:flex;flex:none;align-items:center;justify-content:space-between;gap:10px;padding:10px 16px;border-bottom:1px solid #e6edef}
+.wf-mark-chat-guide>header h3{font-size:17px;margin:0}
+.wf-mark-chat-guide button{font:inherit;cursor:pointer;min-block-size:36px;border:1px solid #d5e2e4;border-radius:11px;background:#fff;color:#183f45;padding:6px 10px}
+.wf-mark-chat-guide button:focus-visible{outline:3px solid #338b94;outline-offset:2px}
+.wf-mark-chat-guide .wf-collab-dialog-body{padding:16px;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;gap:12px;min-block-size:0;max-block-size:none;overflow:hidden}
+.wf-mark-chat-intro{display:flex;gap:12px;align-items:center;min-inline-size:0}
+.wf-mark-chat-avatar{display:grid;place-items:center;flex:none;inline-size:60px;block-size:60px;border:1px solid #dbe8e9;border-radius:20px;background:#f1f8f8}
+.wf-mark-chat-intro strong{font-size:15px}.wf-mark-chat-intro p{margin:4px 0 0;color:#48626a}
+.wf-mark-chat-topics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.wf-mark-chat-topics button[aria-pressed=true]{background:#e8f4f3;border-color:#629b9e;color:#153f45}
+.wf-mark-chat-answer{min-inline-size:0;min-block-size:0;overflow:auto;overscroll-behavior:contain;padding:12px 14px;border:1px solid #dcebea;border-radius:4px 18px 18px 18px;background:#f1f8f7}
+[dir=rtl] .wf-mark-chat-answer{border-radius:18px 4px 18px 18px}
+.wf-mark-chat-answer p{margin:5px 0 0;color:#3e5960}
+.wf-mark-chat-creator{float:inline-end;inline-size:46px;block-size:46px;object-fit:cover;border-radius:13px;margin-inline-start:10px;border:1px solid #dbe4e6}
+.wf-mark-chat-guide-footer{display:grid;gap:10px}.wf-mark-chat-guide-footer small{font-size:11px;color:#5b6e74;text-align:center}
+.wf-mark-chat-guide .wf-mark-chat-done{background:#205c62;border-color:#205c62;color:#fff;font-weight:650}
+@media (min-width:560px) and (max-height:450px){
+ dialog.wf-mark-chat-guide{inline-size:min(760px,calc(100vw - 16px));max-block-size:calc(100dvh - 12px);font-size:12px;border-radius:18px}
+ .wf-mark-chat-guide>header{padding:5px 12px}.wf-mark-chat-guide>header h3{font-size:15px}
+ .wf-mark-chat-guide .wf-collab-dialog-body{padding:9px 12px;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;gap:8px}
+ .wf-mark-chat-intro{gap:7px}.wf-mark-chat-avatar{inline-size:40px;block-size:40px;border-radius:12px}.wf-mark-chat-avatar .wf-mark-chat-face{inline-size:34px;block-size:34px}
+ .wf-mark-chat-intro strong{font-size:13px}.wf-mark-chat-topics{gap:4px}.wf-mark-chat-guide button{min-block-size:30px;padding:3px 7px}
+ .wf-mark-chat-answer{grid-column:1/-1;padding:7px 10px}.wf-mark-chat-answer p{margin-top:2px}
+ .wf-mark-chat-guide-footer{grid-column:1/-1;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px}
+ .wf-mark-chat-guide-footer small{font-size:10px;text-align:start}
+}
+@media (prefers-reduced-motion:reduce){.wf-mark-chat-wink{animation:none}}

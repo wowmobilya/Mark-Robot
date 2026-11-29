@@ -95,7 +95,9 @@
         const same = binding && binding.deviceId === expectedId;
         const sameAccount = same && state.binding.userId===binding.userId && state.binding.workspaceId===binding.workspaceId && state.binding.sessionVersion===binding.sessionVersion;
         const preserve = sameAccount && state.binding.bindingId === binding.bindingId;
-        return {next: {...(preserve ? state : empty()),pendingOpen:sameAccount ? state.pendingOpen : null,binding}, result: true};
+        // Feedback belongs to this browser profile. Retiring an account still discards its messages and deep links.
+        const feedback=state.feedback?{sound:state.feedback.sound===true,vibration:state.feedback.vibration===true}:null;
+        return {next: {...(preserve ? state : empty()),...(feedback?{feedback}:{}),pendingOpen:sameAccount ? state.pendingOpen : null,binding}, result: true};
       });
     }
 

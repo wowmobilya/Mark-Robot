@@ -1,5 +1,6 @@
 import {failure} from '../core.mjs';
 
+const validKey=id=>/^[a-f0-9-]{36}$/.test(id)||(/^[1-9]\d{0,18}$/.test(id)&&BigInt(id)<=9223372036854775807n);
 const HASH=/^[a-f0-9]{64}$/;
 async function fingerprint(value){
   const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(value)));
@@ -18,7 +19,7 @@ export async function projectDelta(result,field,known){
   if(typeof known!=='object'||Array.isArray(known)||!known.rows||Array.isArray(known.rows)||typeof known.rows!=='object'||
      Object.keys(known).length!==4||![known.revision,known.meta,known.order].every(x=>typeof x==='string'&&HASH.test(x)))throw failure('INVALID_DELTA',422);
   const previous=Object.entries(known.rows);
-  if(previous.length>500||previous.some(([id,hash])=>!/^([a-f0-9-]{36}|[1-9][0-9]{0,17})$/.test(id)||typeof hash!=='string'||!HASH.test(hash)))throw failure('INVALID_DELTA',422);
+  if(previous.length>500||previous.some(([id,hash])=>!validKey(id)||typeof hash!=='string'||!HASH.test(hash)))throw failure('INVALID_DELTA',422);
   if(revision===known.revision)return {_delta:{field,base:known.revision,unchanged:true}};
   const upsert=rows.filter(row=>known.rows[row.id]!==hashes[row.id]),removed=Object.keys(known.rows).filter(key=>!(key in hashes));
   return {_delta:{field,base:known.revision,upsert,removed,...(orderHash!==known.order?{order}:{}),...(metaHash!==known.meta?{meta}:{})},

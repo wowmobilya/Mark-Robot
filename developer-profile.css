@@ -1,16 +1,32 @@
-/* A single responsive profile shared by the workspace and admin console. */
+/* Local portrait, shared story and original Mark artwork in both application shells. */
 @media screen {
+  #stab-about .wf-product-story,
   html:root body #wfDevDialog.wf-developer-profile {
     --dev-surface: var(--window-surface, var(--card, #fff));
-    --dev-muted: var(--window-muted, var(--input, #edf3f4));
-    --dev-line: color-mix(in srgb, var(--dev-accent) 22%, var(--window-edge, var(--border, #d7e0e5)));
-    --dev-accent: var(--ui-accent, var(--brand-primary, #245b6c));
-    --dev-glow: color-mix(in srgb, var(--dev-accent) 17%, transparent);
-    --dev-gutter: max(clamp(12px, 2.5vw, 28px), env(safe-area-inset-left), env(safe-area-inset-right));
-    --dev-width: 65rem;
+    --dev-canvas: var(--window-muted, var(--input, #edf2f3));
+    --dev-line: var(--window-edge, var(--border, #d5dfe1));
+    --dev-ink: var(--text, #1d333b);
+    --dev-secondary: var(--text2, #465c65);
+    --dev-accent: var(--ui-accent, var(--brand-primary, #21576a));
+    color: var(--dev-ink);
+    text-align: start;
+  }
+  html[data-theme="dark"] #stab-about .wf-product-story,
+  html:root[data-theme="dark"] body #wfDevDialog.wf-developer-profile {
+    --dev-surface: var(--window-surface, var(--card, #19272e));
+    --dev-canvas: var(--window-muted, var(--input, #101d25));
+    --dev-line: var(--window-edge, var(--border, #475965));
+    --dev-ink: var(--text, #f1f4f6);
+    --dev-secondary: var(--text2, #c7d5da);
+    --dev-accent: var(--ui-accent, var(--brand-primary, #a2d7df));
+  }
+  html:root body #wfDevDialog.wf-developer-profile {
+    --dev-width: 62rem;
+    --dev-gutter: max(clamp(14px, 2.8vw, 32px), env(safe-area-inset-left), env(safe-area-inset-right));
     position: fixed;
     inset: 0;
     inline-size: 100% !important;
+    block-size: 100vh !important;
     block-size: 100dvh !important;
     max-inline-size: none !important;
     max-block-size: none !important;
@@ -19,227 +35,108 @@
     border: 0 !important;
     border-radius: 0 !important;
     overflow: hidden !important;
-    background: var(--dev-muted);
-    color: var(--text, #213547);
-    text-align: start;
+    background: var(--dev-canvas);
   }
   html:root body #wfDevDialog.wf-developer-profile[open] { display: flex; flex-direction: column; }
-  #wfDevDialog.wf-developer-profile, #wfDevDialog.wf-developer-profile * { box-sizing: border-box; }
+  #wfDevDialog.wf-developer-profile, #wfDevDialog.wf-developer-profile *,
+  #stab-about .wf-product-story, #stab-about .wf-product-story * { box-sizing: border-box; }
   html body #wfDevDialog.wf-developer-profile > header {
-    position: relative;
-    flex: none;
     display: flex;
-    justify-content: space-between;
+    flex: none;
+    flex-wrap: nowrap;
     align-items: center;
-    gap: 8px 12px;
-    min-inline-size: 0;
+    justify-content: space-between;
+    gap: 1rem;
     margin: 0;
     padding: max(.5rem, env(safe-area-inset-top)) max(var(--dev-gutter), calc((100% - var(--dev-width)) / 2)) .5rem !important;
     border: 0;
     border-block-end: 1px solid var(--dev-line);
     background: var(--dev-surface);
   }
-  #wfDevDialog :is(.wf-dev-tag,.wf-dev-tools,.wf-dev-block-heading) { display: flex; align-items: center; gap: .55rem; min-inline-size: 0; }
-  #wfDevDialog .wf-dev-tag strong { font-size: clamp(.78rem, 1.75vw, 1rem); line-height: 1.3; overflow-wrap: anywhere; }
+  #wfDevDialog :is(.wf-dev-tag,.wf-dev-tools,.wf-dev-app-identity) { display: flex; align-items: center; gap: .65rem; min-inline-size: 0; }
+  #wfDevDialog .wf-dev-tag strong { font-size: clamp(.84rem, 2vw, 1.02rem); line-height: 1.4; }
   #wfDevDialog .wf-dev-tools { flex: none; }
-  #wfDevDialog .wf-dev-mark {
-    display: grid;
-    place-items: center;
-    inline-size: 44px;
-    block-size: 44px;
-    border: 1px solid var(--dev-line);
-    border-radius: 12px;
-    background: var(--dev-muted);
-    color: var(--dev-accent);
-  }
-  #wfDevDialog .wf-dev-mark svg { display: block; inline-size: 31px; block-size: auto; fill: currentColor; }
-  #wfDevDialog .wf-dev-mark-glint { fill: var(--dev-muted); }
-  #wfDevDialog .wf-dev-mark-mouth { fill: none; stroke: currentColor; stroke-width: 10; stroke-linecap: round; }
+  html body #wfDevDialog img.wf-dev-mark { display: block; width: 43px; height: 43px; padding: 2px; border-radius: 12px; background: #f5f4ef; object-fit: contain; }
+  #wfDevDialog .wf-dev-icon { display: grid; place-items: center; flex: none; }
+  #wfDevDialog .wf-dev-icon svg { display: block; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  #wfDevDialog .wf-dev-tag .wf-dev-icon { color: var(--dev-accent); }
   html body #wfDevDialog.wf-developer-profile .wf-dev-tools > button {
     display: grid;
     place-items: center;
-    flex: none;
     inline-size: 44px;
     min-block-size: 44px;
     padding: 0;
     border: 1px solid var(--dev-line);
     border-radius: 12px;
+    color: var(--dev-ink);
     background: var(--dev-surface);
-    color: var(--dev-accent);
-    touch-action: manipulation;
+    cursor: pointer;
   }
-  #wfDevDialog .wf-dev-icon {
-    display: inline-grid;
-    place-items: center;
-    flex: none;
-    inline-size: 34px;
-    block-size: 34px;
-    border-radius: 10px;
-    background: color-mix(in srgb, var(--dev-accent) 10%, var(--dev-surface));
-    color: var(--dev-accent);
-  }
-  #wfDevDialog .wf-dev-icon svg { display: block; inline-size: 20px; block-size: 20px; }
-  #wfDevDialog .wf-dev-tools button .wf-dev-icon { background: none; }
   html body #wfDevDialog.wf-developer-profile > .wf-dev-body {
     flex: 1 1 0;
-    min-inline-size: 0;
     min-block-size: 0;
-    padding: clamp(.65rem, 2vw, 1.35rem) var(--dev-gutter) max(1rem, env(safe-area-inset-bottom));
+    min-inline-size: 0;
+    padding: clamp(1rem, 3vw, 2rem) var(--dev-gutter) max(1.5rem, env(safe-area-inset-bottom));
     overflow: auto;
     overscroll-behavior: contain;
   }
   #wfDevDialog .wf-dev-body > * { max-inline-size: var(--dev-width); margin-inline: auto; }
   #wfDevDialog .wf-dev-profile {
     display: grid;
-    grid-template-columns: clamp(58px, 9vw, 96px) minmax(0, 1fr);
+    grid-template-columns: clamp(88px, 14vw, 148px) minmax(0,1fr);
     align-items: center;
-    gap: clamp(.65rem, 2.1vw, 1.25rem);
-    margin-block: 0 clamp(.6rem, 1.3vw, .95rem);
-    padding: clamp(.65rem, 2vw, 1.15rem);
+    gap: clamp(12px, 3vw, 36px);
+    margin-block: 0 1rem;
+    padding: clamp(.8rem, 2.3vw, 1.65rem);
     border: 1px solid var(--dev-line);
     border-radius: 18px;
-    background:
-      radial-gradient(ellipse at 50% 0, var(--dev-glow), transparent 80%),
-      var(--dev-surface);
+    background: var(--dev-surface);
   }
-  #wfDevDialog .wf-dev-photo {
-    display: block;
+  #wfDevDialog .wf-dev-photo { display: block; padding: 0; border: 0; background: none; }
+  html body #wfDevDialog.wf-developer-profile .wf-dev-photo img { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; border-radius: 13px; }
+  #wfDevDialog .wf-dev-bio { min-inline-size: 0; padding: 0; }
+  #wfDevDialog.wf-developer-profile #wfDevName { margin: 0; font-size: clamp(1.2rem, 3.5vw, 2.25rem); line-height: 1.3; overflow-wrap: anywhere; }
+  html body #wfDevDialog.wf-developer-profile .wf-dev-role { margin: .35rem 0 0; color: var(--dev-secondary); font-size: clamp(.84rem, 1.8vw, 1rem); }
+  #wfDevDialog .wf-dev-overview { display: grid; grid-template-columns: minmax(0,1.65fr) minmax(0,1fr); gap: 1rem; align-items: start; }
+  #wfDevDialog .wf-dev-summary { grid-row: span 2; }
+  #wfDevDialog .wf-dev-block, #stab-about .wf-product-story {
     min-inline-size: 0;
-    padding: 3px;
+    margin-block: 0;
+    padding: clamp(1rem, 2.5vw, 1.65rem);
     border: 1px solid var(--dev-line);
     border-radius: 15px;
     background: var(--dev-surface);
   }
-  html body #wfDevDialog.wf-developer-profile .wf-dev-photo img {
-    display: block;
-    inline-size: 100%;
-    block-size: auto;
-    aspect-ratio: 1;
-    object-fit: cover;
-    border-radius: 11px;
-  }
-  #wfDevDialog .wf-dev-bio { display: block; min-inline-size: 0; padding: 0; }
-  #wfDevDialog.wf-developer-profile #wfDevName {
+  #wfDevDialog .wf-dev-block h3, #stab-about .wf-product-story h3 { margin: 0 0 .8em; color: var(--dev-ink); font-size: clamp(1.05rem, 2vw, 1.35rem); line-height: 1.35; }
+  html body #wfDevDialog.wf-developer-profile .wf-dev-block p, #stab-about .wf-product-story p {
+    max-inline-size: 66ch;
     margin: 0;
-    font-size: clamp(1.08rem, 3.3vw, 2rem);
-    font-weight: 820;
-    line-height: 1.3;
+    color: var(--dev-secondary);
+    font-size: .97rem;
+    line-height: 1.7;
     overflow-wrap: anywhere;
   }
-  #wfDevDialog .wf-dev-role { margin: .2rem 0 0; font-size: clamp(.76rem, 1.8vw, .96rem); color: var(--text2, #5d6f7d); }
-  #wfDevDialog .wf-dev-overview {
-    display: grid;
-    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
-    gap: clamp(.6rem, 1.3vw, .95rem);
-  }
-  #wfDevDialog :is(.wf-dev-focus,.wf-dev-app) { grid-column: 1/-1; }
-  #wfDevDialog :is(.wf-dev-block,.wf-dev-focus) {
-    display: grid;
-    align-content: start;
-    gap: .55rem;
-    min-inline-size: 0;
-    margin: 0;
-    padding: clamp(.65rem, 1.8vw, 1.1rem);
-    border: 1px solid var(--dev-line);
-    border-radius: 16px;
-    background: var(--dev-surface);
-  }
-  #wfDevDialog :is(.wf-dev-block,.wf-dev-focus) :is(h3,h4,p) { margin: 0; overflow-wrap: anywhere; }
-  #wfDevDialog :is(.wf-dev-block,.wf-dev-focus) h3 { font-size: clamp(.9rem, 1.9vw, 1.07rem); line-height: 1.35; }
-  #wfDevDialog :is(.wf-dev-block,.wf-dev-discipline) p { color: var(--text2, #5d6f7d); font-size: .86rem; line-height: 1.55; }
-  #wfDevDialog .wf-dev-code {
-    align-content: start;
-    background:
-      linear-gradient(#a1d8df14 1px, transparent 1px) 0 0/24px 24px,
-      linear-gradient(90deg, #a1d8df14 1px, transparent 1px) 0 0/24px 24px,
-      #142c37;
-    color: #e0f2f4;
-  }
-  #wfDevDialog .wf-dev-code :is(h3,.wf-dev-icon) { color: #b0edf0; }
-  #wfDevDialog .wf-dev-code .wf-dev-icon { background: #244653; }
-  #wfDevDialog .wf-dev-code pre {
-    min-inline-size: 0;
-    margin: 0;
-    padding: .65rem .75rem;
-    border: 1px solid #3d6474;
-    border-radius: 10px;
-    background: #102431;
-    color: #d8eaee;
-    font: clamp(.7rem, 1.5vw, .85rem)/1.55 ui-monospace, SFMono-Regular, Consolas, monospace;
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-    text-align: left;
-  }
-  #wfDevDialog .wf-dev-code-key { color: #a8dcfa; }
-  #wfDevDialog .wf-dev-code-value { color: #a5e8c5; }
-  #wfDevDialog .wf-dev-disciplines { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .55rem; }
-  #wfDevDialog .wf-dev-discipline {
-    display: grid;
-    grid-template-columns: 34px minmax(0,1fr);
-    align-items: center;
-    gap: .25rem .5rem;
-    min-inline-size: 0;
-    margin: 0;
-    padding: .55rem;
-    border: 1px solid var(--dev-line);
-    border-radius: 12px;
-    background: var(--dev-muted);
-  }
-  #wfDevDialog .wf-dev-discipline h4 { font-size: .84rem; line-height: 1.35; }
-  #wfDevDialog .wf-dev-discipline p { grid-column: 1/-1; font-size: .79rem; }
-  #wfDevDialog .wf-dev-app-identity { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem; min-inline-size: 0; }
-  html body #wfDevDialog .wf-dev-app-identity img {
-    inline-size: clamp(78px, 16vw, 110px);
-    block-size: auto;
-    padding: .15rem;
-    border: 1px solid var(--dev-line);
-    border-radius: 8px;
-    background: #fff;
-    object-fit: contain;
-  }
-  #wfDevDialog .wf-dev-app-identity bdi { min-inline-size: 0; font-size: .88rem; font-weight: 750; overflow-wrap: anywhere; }
-  #wfDevDialog :is(button,a):focus-visible { outline: 2px solid var(--dev-accent); outline-offset: 2px; }
-  #wfDevDialog .wf-dev-body:focus-visible { outline: 2px solid var(--dev-accent); outline-offset: -2px; }
-  @media (max-width: 650px) {
+  html body #wfDevDialog.wf-developer-profile .wf-dev-summary p + p { margin-block-start: 1em; }
+  #wfDevDialog .wf-dev-disciplines, #stab-about .wf-product-features { display: grid; gap: .65rem 1.25rem; margin: 0; padding: 0; }
+  #wfDevDialog .wf-dev-discipline + .wf-dev-discipline { border-block-start: 1px solid var(--dev-line); padding-block-start: .65rem; }
+  #wfDevDialog .wf-dev-discipline dt, #stab-about .wf-product-features dt { font-weight: 700; line-height: 1.5; }
+  #wfDevDialog .wf-dev-discipline dd, #stab-about .wf-product-features dd { margin: .1rem 0 0; font-size: .91rem; color: var(--dev-secondary); line-height: 1.6; }
+  #wfDevDialog .wf-dev-app-identity { flex-wrap: wrap; margin-block-end: .6rem; overflow-wrap: anywhere; }
+  html body #wfDevDialog .wf-dev-app-identity img { width: 80px; height: 35px; padding: 3px; border: 1px solid var(--dev-line); border-radius: 6px; background: #fff; object-fit: contain; }
+  #wfDevDialog .wf-dev-app-identity bdi { font-size: .92rem; font-weight: 700; }
+  #wfDevDialog :is(button,.wf-dev-body):focus-visible, #stab-about .wf-product-profile-link:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+  #stab-about .wf-product-story { margin-block-start: 1.15rem; }
+  #stab-about .wf-product-features { grid-template-columns: repeat(2,minmax(0,1fr)); margin-block-start: 1.1rem; }
+  #stab-about .wf-product-features > div { border-block-start: 1px solid var(--dev-line); padding-block-start: .7rem; }
+  #stab-about .wf-product-profile-link { display: inline-flex; align-items: center; min-block-size: 44px; margin-block-start: .4rem; padding: .4rem .6rem; color: var(--text, #203a46); border: 1px solid var(--border, #c5d3d7); border-radius: 7px; background: var(--card, white); font: inherit; font-size: .85rem; cursor: pointer; }
+  @media (max-width: 720px) {
     #wfDevDialog .wf-dev-overview { grid-template-columns: minmax(0,1fr); }
-    #wfDevDialog .wf-dev-disciplines { grid-template-columns: minmax(0,1fr); }
-    #wfDevDialog .wf-dev-discipline { align-items: start; }
-    #wfDevDialog .wf-dev-discipline .wf-dev-icon { grid-row: 1/3; }
-    #wfDevDialog .wf-dev-discipline p { grid-column: 2; }
+    #wfDevDialog .wf-dev-summary { grid-row: auto; }
   }
-}
-
-@media screen {
-  #wfDevDialog .wf-dev-overview { gap:.45rem; }
-  #wfDevDialog :is(.wf-dev-block,.wf-dev-focus) { padding:.55rem .7rem; gap:.28rem; }
-  #wfDevDialog .wf-dev-summary p { line-height:1.35; }
-  #wfDevDialog .wf-dev-summary p + p { display:none; }
-  #wfDevDialog .wf-dev-discipline { padding:.35rem; }
-  #wfDevDialog .wf-dev-discipline p { display:none; }
-  #wfDevDialog .wf-dev-disciplines { grid-template-columns:repeat(3,minmax(0,1fr)); }
-  #wfDevDialog .wf-dev-discipline .wf-dev-icon { grid-row:auto; }
-  #wfDevDialog .wf-dev-discipline h4 { font-size:.72rem; }
-  #wfDevDialog .wf-dev-code pre { margin:0; padding:.4rem; }
-  @media (max-height:540px) {
-    #wfDevDialog .wf-dev-overview { grid-template-columns:repeat(2,minmax(0,1fr)); }
-    #wfDevDialog .wf-dev-profile { padding:.4rem; margin-block-end:.35rem; grid-template-columns:44px minmax(0,1fr); }
-    #wfDevDialog .wf-dev-app { grid-column:auto; }
-    #wfDevDialog .wf-dev-focus { grid-column:auto; }
-    #wfDevDialog .wf-dev-disciplines { grid-template-columns:minmax(0,1fr); }
+  @media (max-width: 480px) {
+    #stab-about .wf-product-features { grid-template-columns: minmax(0,1fr); }
   }
-}
-@media screen and (max-width:420px), screen and (max-height:540px) {
-  #wfDevDialog .wf-dev-overview { grid-template-columns:repeat(2,minmax(0,1fr)); }
-  #wfDevDialog .wf-dev-summary { grid-column:1/-1; }
-  #wfDevDialog .wf-dev-code { display:none; }
-  #wfDevDialog .wf-dev-focus { grid-column:1/-1; }
-  #wfDevDialog .wf-dev-app { grid-column:1/-1; }
-  #wfDevDialog .wf-dev-disciplines { grid-template-columns:repeat(3,minmax(0,1fr)); gap:.25rem; }
-  #wfDevDialog .wf-dev-discipline { grid-template-columns:minmax(0,1fr); justify-items:center; text-align:center; }
-  #wfDevDialog .wf-dev-discipline .wf-dev-icon { display:none; }
-}
-@media screen and (max-height:480px) and (min-width:540px) {
-  #wfDevDialog .wf-dev-overview > * { grid-column:auto; }
-  #wfDevDialog .wf-dev-app { grid-column:1/-1; }
-  #wfDevDialog .wf-dev-app-identity img { inline-size:58px; }
+  @media (max-height: 480px) {
+    #wfDevDialog .wf-dev-profile { grid-template-columns: clamp(78px, 11vw, 100px) minmax(0,1fr); padding: .75rem; }
+  }
 }

@@ -90,6 +90,11 @@ jobs:
         timeout-minutes: 4
         # Synthetic company operations; original public audio assets, no customer sends.
         run: node --test --test-concurrency=2 tests/workflow-workspace.browser.cjs tests/mark-help.browser.cjs tests/mark-voice-consistency.browser.cjs tests/platform-server-robot.browser.cjs tests/platform-mark-speech.browser.cjs tests/workflow-entrypoints.browser.cjs tests/cad-workspace.browser.cjs tests/cad-cloud-entry.browser.cjs tests/platform-manufacturing.browser.cjs tests/manufacturing-entrypoints.browser.cjs
+      - name: Verify commercial chat, live order privacy, voice, location and Mark guide
+        if: ${{ !cancelled() && steps.browser_ready.outcome == 'success' }}
+        timeout-minutes: 4
+        # Synthetic company data and browser device fixtures; no real recipients or locations.
+        run: node --test --test-concurrency=2 tests/chat-production.browser.cjs tests/chat-voice-notes.browser.cjs tests/chat-location-haptics.browser.cjs tests/chat-live-targets.browser.cjs tests/mark-chat-guide.browser.cjs tests/mark-product-story.browser.cjs tests/chat-commercial-integration.browser.cjs
       - name: Verify synthetic closed-app push with a native service worker
         if: ${{ !cancelled() && steps.browser_ready.outcome == 'success' }}
         timeout-minutes: 2
@@ -142,3 +147,9 @@ jobs:
         env:
           BROWSER_ENGINE: webkit
         run: node --test --test-concurrency=2 tests/workflow-workspace.browser.cjs tests/mark-help.browser.cjs tests/mark-voice-consistency.browser.cjs tests/platform-mark-speech.browser.cjs tests/workflow-entrypoints.browser.cjs tests/cad-workspace.browser.cjs tests/cad-cloud-entry.browser.cjs tests/platform-manufacturing.browser.cjs tests/manufacturing-entrypoints.browser.cjs
+      - name: Verify commercial chat and device consent in WebKit
+        timeout-minutes: 4
+        env:
+          BROWSER_ENGINE: webkit
+        # Linux WebKit lacks MediaRecorder; native recording cases declare that limitation.
+        run: node --test --test-concurrency=2 tests/chat-production.browser.cjs tests/chat-voice-notes.browser.cjs tests/chat-location-haptics.browser.cjs tests/chat-live-targets.browser.cjs tests/mark-chat-guide.browser.cjs tests/mark-product-story.browser.cjs tests/chat-commercial-integration.browser.cjs

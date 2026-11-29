@@ -1,7 +1,28 @@
 import {arrayOf,bool,choice,demand,integer,name,privateActions,short,uuid} from './files.mjs';
+import {createProductionActions,normalizeProductionRef} from './chat-production.mjs';
 import {projectDelta} from './delta.mjs';
 
-const id=value=>{demand(typeof value==='string'&&/^[1-9][0-9]{0,17}$/.test(value));return value;};
+const bigint=(value,allowZero=false)=>{
+  demand(typeof value==='string'&&/^(?:0|[1-9][0-9]{0,18})$/.test(value)&&(value!=='0'||allowZero)&&BigInt(value)<=9223372036854775807n);
+  return value;
+};
+const id=value=>bigint(value);
+const draftGuard=body=>Object.hasOwn(body,'draftRevision')
+  ? {draftRevision:body.draftRevision===null?null:bigint(body.draftRevision,true)} : {};
+function chosenMentions(body){
+  const ids=Object.hasOwn(body,'mentionIds')?arrayOf(body.mentionIds,uuid,99):null;
+  if(!Object.hasOwn(body,'mentionTargets'))return ids?{mentionIds:ids}:{};
+  const targets=body.mentionTargets;
+  demand(Array.isArray(targets)&&targets.length>0&&targets.length<=99,'INVALID_MENTION');
+  const mentionTargets=targets.map(target=>{
+    demand(target&&typeof target==='object'&&Object.keys(target).length===2&&
+      typeof target.username==='string'&&/^[\p{L}\p{N}_.@-]{3,64}$/u.test(target.username),'INVALID_MENTION');
+    return {id:uuid(target.id),username:target.username};
+  });
+  const selected=new Set(mentionTargets.map(target=>target.id));
+  demand(selected.size===mentionTargets.length&&(!ids||ids.length===selected.size&&ids.every(id=>selected.has(id))),'INVALID_MENTION');
+  return {mentionIds:ids||[...selected],mentionTargets};
+}
 const optional=(value,fn)=>value==null?null:fn(value);
 const emoji=value=>short(value??'',16,true);
 const reactions=['👍','❤️','😂','😮','😢','🙏','🎉','🔥','👏','👎',''];
@@ -40,7 +61,7 @@ export function createChatActions({moduleRpc,storage,voiceTurn={},fetchImpl=fetc
   const {rpc,sign,upload,collect}=privateActions('chat',moduleRpc,storage);
   const room=b=>({roomId:uuid(b.roomId)});
   const message=b=>({...room(b),messageId:id(b.messageId)});
-  const group=b=>({name:name(b.name,100),description:short(b.description??'',500,true),emoji:emoji(b.emoji)});
+  const group=b=>({name:name(b.name,100),description:short(b.description??'',500,true),emoji:emoji(b.emoji),...(b.groupType===undefined?{}:{groupType:choice(b.groupType,['general','manufacturing'])})});
   const handlers={
     init:async(a)=>{const me=await rpc(a,'init');await collect(a).catch(()=>{});return me;},
     rooms:async(a,b)=>projectDelta(await rpc(a,'rooms'),'rooms',b._known),
@@ -54,28 +75,39 @@ export function createChatActions({moduleRpc,storage,voiceTurn={},fetchImpl=fetc
     member:(a,b)=>rpc(a,'member',{...room(b),targetId:uuid(b.targetId),operation:choice(b.operation,['add','remove','ban','unban','promote','demote'])}),
     'room.update':(a,b)=>rpc(a,'room.update',{...room(b),...group(b),assetId:optional(b.assetId,uuid)}),
     'room.delete':(a,b)=>rpc(a,'room.delete',room(b)),
-    send:(a,b)=>rpc(a,'send',{...room(b),requestId:uuid(b.requestId),text:short(b.text??'',8000,true),messageId:optional(b.replyId,id),assetId:optional(b.assetId,uuid),...(b.fileId?{fileId:uuid(b.fileId)}:{})}),
-    sendFile:async(a,b)=>{
-      const roomId=uuid(b.roomId),requestId=uuid(b.requestId),text=short(b.text??'',8000,true),messageId=optional(b.replyId,id);
-      const uploaded=await upload(a,b,()=>({roomId,purpose:'message'}));
-      return rpc(a,'send',{roomId,requestId,text,messageId,assetId:uuid(uploaded.asset.id)});
+    send:(a,b)=>{
+      const production=Object.hasOwn(b,'productionRef');
+      if(production)demand(!Object.hasOwn(b,'fileId')&&!Object.hasOwn(b,'assetId'));
+      return rpc(a,'send',{...room(b),requestId:uuid(b.requestId),text:short(b.text??'',8000,true),messageId:optional(b.replyId,id),assetId:optional(b.assetId,uuid),...draftGuard(b),...chosenMentions(b),...(b.fileId?{fileId:uuid(b.fileId)}:{}),...(production?{productionRef:normalizeProductionRef(b.productionRef)}:{})});
     },
-    edit:(a,b)=>rpc(a,'edit',{...message(b),text:short(b.text??'',8000,true)}),
+    sendFile:async(a,b)=>{
+      demand(!Object.hasOwn(b,'productionRef'));
+      const roomId=uuid(b.roomId),requestId=uuid(b.requestId),text=short(b.text??'',8000,true),messageId=optional(b.replyId,id);
+      const guard={...draftGuard(b),...chosenMentions(b)};
+      const uploaded=await upload(a,b,()=>({roomId,purpose:'message'}));
+      return rpc(a,'send',{roomId,requestId,text,messageId,assetId:uuid(uploaded.asset.id),...guard});
+    },
+    edit:(a,b)=>rpc(a,'edit',{...message(b),text:short(b.text??'',8000,true),...chosenMentions(b)}),
     delete:(a,b)=>rpc(a,'delete',message(b)),
     hide:(a,b)=>rpc(a,'hide',message(b)),
-    forward:(a,b)=>rpc(a,'forward',{...message(b),sourceRoomId:uuid(b.sourceRoomId),requestId:uuid(b.requestId)}),
+    forward:(a,b)=>{
+      demand(!Object.hasOwn(b,'productionRef'));
+      return rpc(a,'forward',{...message(b),sourceRoomId:uuid(b.sourceRoomId),requestId:uuid(b.requestId)});
+    },
     info:(a,b)=>rpc(a,'info',message(b)),
     react:(a,b)=>rpc(a,'react',{...message(b),emoji:choice(b.emoji,reactions)}),
     star:(a,b)=>rpc(a,'star',{...message(b),active:bool(b.active)}),
     typing:(a,b)=>rpc(a,'typing',{...room(b),typing:bool(b.typing)}),
     read:(a,b)=>rpc(a,'read',message(b)),
-    draft:(a,b)=>rpc(a,'draft',{...room(b),text:short(b.text??'',8000,true)}),
+    draft:(a,b)=>rpc(a,'draft',{...room(b),text:short(b.text??'',8000,true),...draftGuard(b),...chosenMentions(b)}),
     prefs:(a,b)=>{
       const data=room(b);
       if(b.muted!==undefined)data.muted=bool(b.muted);
+      if(b.followUp!==undefined)data.followUp=choice(b.followUp,['none','measurements','approval','production','delivery']);
       if(b.archived!==undefined)data.archived=bool(b.archived);
       if(b.disappearing!==undefined)data.disappearing=choice(b.disappearing,['off','24h','7d','30d']);
       if(b.wallpaper!==undefined){data.wallpaper=choice(b.wallpaper,['plain','cool','warm','custom']);data.assetId=data.wallpaper==='custom'?uuid(b.assetId):null;}
+      if(b.markWallpaper!==undefined){demand(data.wallpaper==='plain');data.markWallpaper=choice(b.markWallpaper,['auto','day','night','off']);}
       return rpc(a,'prefs',data);
     },
     clear:(a,b)=>rpc(a,'clear',room(b)),
@@ -123,5 +155,5 @@ export function createChatActions({moduleRpc,storage,voiceTurn={},fetchImpl=fetc
     if(managed&&await relayEnabled().catch(()=>false)===true)iceServers.push(...await managedRelay(voiceTurn,fetchImpl));
     return {iceServers,relayReady:iceServers.length>1,expiresIn:iceServers.length>1?relayLifetime:0};
   };
-  return {...Object.fromEntries(Object.entries(handlers).map(([action,run])=>['chat.'+action,({actor,body})=>run(actor,body)])),...voiceActions};
+  return {...Object.fromEntries(Object.entries(handlers).map(([action,run])=>['chat.'+action,({actor,body})=>run(actor,body)])),...voiceActions,...createProductionActions({moduleRpc,storage})};
 }
