@@ -145,11 +145,12 @@ Final focused Chromium founder session/dashboard checks passed sixteen cases; th
 
 ### Candidate gate corrections
 
-The first combined candidate passed all 2,145 source and PostgreSQL checks. Its native browser gates found four test-contract issues, all corrected while preserving the assertions for the real product behavior:
+The first combined candidate passed all 2,145 source and PostgreSQL checks. Subsequent exact-commit gates found the following test-contract issues, all corrected while preserving the assertions for the real product behavior:
 
 - Legacy keyboard cases still expected the removed duplicate login editor. They now sign in through the original masked native fields, retain the background lock checks, and verify that an explicitly saved Mark keyboard choice still works after unlocking. The complete keyboard fixture passed twenty WebKit cases.
 - The native encrypted-directory fixture returned an asynchronous predicate to a polling API which accepted the Promise before its false result. It now awaits bounded repeated native reads before asserting the actual ciphertext, header, file count, trusted picker invocation and scope retirement.
 - Chrome's DevTools installation bypasses the install dialog and defaults to the browser display preference. The headed test now sets the documented standalone user preference before closing and reopening the saved profile. All three distinct manifest IDs, actual app-window display modes, launch destinations and route guards remain mandatory. Reference: [Chrome DevTools PWA tools](https://github.com/ChromeDevTools/chrome-devtools-mcp/blob/main/docs/tool-reference.md#install_pwa).
 - The four-person native-media fixture checked the active encryption indicator after hanging up. It now checks the indicator while all twelve receiving paths have decoded media and verifies their negotiated non-NULL SRTP cipher and local/remote DTLS certificates. After hangup it requires every indicator to clear, every peer connection to close and all eight native capture tracks to end.
+- An existing workflow privacy check matched the price sentinel `777` inside a randomly generated workspace UUID and aborted setup needed by later cases. The same colliding UUID now forms a deterministic regression, and the captured SQL input must match the complete authorized field/value structure rather than a substring pattern. Extra price fields, private customer text and substituted numeric/string sentinel values still fail. All nineteen real Edge/PostgreSQL cases pass, including the three dependent cases that previously stopped before their setup completed.
 
 Final exact-commit CI and public-byte results are recorded on the publishing pull request; no native gate is bypassed or replaced with simulated success.

@@ -28,7 +28,8 @@ test('visual workflows enforce trusted capture, tenant permissions and exact mat
  for(const file of JSON.parse(await read('release.json')).migrations.slice(1))await db.exec(await read(file));
  await db.exec(await read('modules/workflow-push.sql'));
  await db.exec(await read('modules/visual-workflows.sql'));
- const wid=uid(),other=uid(),tokens=new Map();
+ // A valid workspace ID can contain the same digits as the private material price.
+ const wid='7b677716-160d-49fc-b5f4-2e098454f414',other=uid(),tokens=new Map();
  for(const id of [wid,other])await db.query('insert into wow_workspaces(id,name) values($1,$2)',[id,id]);
  async function account(w,role,permissions=[]){
    const userId=uid(),sessionId=uid(),login=userId.slice(0,8),email=login+'@fixture.invalid';
@@ -145,7 +146,11 @@ test('visual workflows enforce trusted capture, tenant permissions and exact mat
    await commit(original.id,0,original,'live',batch);await commit(original.id,0,original,'live',batch);
    const first=await db.query("select id,state,input from wow_workflow.runs where source_kind='invoiceTicket'");
    assert.equal(first.rows.length,1);auto=first.rows[0].id;assert.equal(first.rows[0].state,'preparing');
-   assert.doesNotMatch(JSON.stringify(first.rows[0].input),/price|PRIVATE CUSTOMER|9999|777/i);
+   assert.deepEqual(first.rows[0].input,{
+     workspaceId:wid,sourceId:original.id,sourceKind:'invoiceTicket',sourceRevision:1,
+     lines:[line()],recipes:[{...recipe(),workspaceId:wid,revision:1}],
+     catalog:[{id:'fabric',label:'Fabric',unit:'m'}],overrides:[]
+   },'capture includes only the manufacturing fields and values');
    const edited=recipe();edited.components[0].quantity='20';
    await call(owner,'recipe.save',fields({expectedRevision:1,recipe:edited}));
    // Use the real scheduled SQL target, authenticated worker and empty push queue.
