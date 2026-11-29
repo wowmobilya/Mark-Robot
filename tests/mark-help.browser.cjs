@@ -42,7 +42,7 @@ test('modal keyboard, scoped actions, no arbitrary context, trusted original-cli
   assert.ok(await guide.locator('.wf-mark-help-recovery').isVisible());
   assert.ok(!(await guide.innerText()).includes('SECRET'));
   assert.deepEqual(await page.evaluate(()=>trace),[]);
-  assert.ok((await guide.locator('.wf-mark-help-volume').innerText()).includes(new Intl.NumberFormat('ar',{style:'percent'}).format(.45)));
+  assert.ok((await guide.locator('.wf-mark-help-volume').innerText()).includes(await page.evaluate(()=>new Intl.NumberFormat('ar',{style:'percent'}).format(.45))));
   assert.ok(await page.evaluate(()=>document.querySelector('dialog').scrollWidth<=document.querySelector('dialog').clientWidth));
   await page.keyboard.press('Escape');await guide.waitFor({state:'detached'});
   assert.equal(await page.evaluate(()=>document.activeElement.id),'launch');

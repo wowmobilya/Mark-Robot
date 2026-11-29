@@ -2,7 +2,7 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),path=require('node:path');
 const {chromium,webkit}=require('playwright');
 const base=path.resolve(__dirname,'..'),origin='https://mark-recording.test';
-const scripts=['mark-voice-profile.js','voice-loudness.js','mark-voice.js','offline-voice.js','robot-face.js'];
+const scripts=['mark-voice-profile.js','voice-loudness.js','mark-voice.js','offline-voice.js','robot-face.js','speech-controls.js'];
 async function fixture(t){
   const engine=process.env.BROWSER_ENGINE==='webkit'?webkit:chromium;
   const browser=await engine.launch(engine===chromium?{executablePath:process.env.CHROMIUM_PATH||undefined}:{});t.after(()=>browser.close());
@@ -10,7 +10,7 @@ async function fixture(t){
   await page.route('**/*',route=>{
     const url=new URL(route.request().url());assert.equal(url.origin,origin);
     if(url.protocol==='blob:')return route.continue();
-    if(url.pathname==='/')return route.fulfill({contentType:'text/html; charset=utf-8',body:'<html lang="ar" data-wf-account-state="ready"><body><main id="mainContent"><section class="page active"><div class="wf-greeting-faces"></div></section></main>'+scripts.map(file=>'<script src="/'+file+'"></script>').join('')+'</body></html>'});
+    if(url.pathname==='/')return route.fulfill({contentType:'text/html; charset=utf-8',body:'<html lang="ar" data-wf-account-state="ready"><body><header class="navbar"></header><main id="mainContent"><section class="page active"><div class="wf-greeting-faces"></div></section></main>'+scripts.map(file=>'<script src="/'+file+'"></script>').join('')+'</body></html>'});
     if(url.pathname==='/assets/robot-identity/ar.mp3'){
       requests.push(url.href);if(corrupt)return route.fulfill({body:'fixture corrupted audio',contentType:'audio/mpeg'});
       return route.fulfill({path:path.join(base,url.pathname),contentType:'audio/mpeg'});
@@ -46,9 +46,11 @@ test('the original greeting starts on a trusted gesture, applies shared loudness
   const observed=await page.evaluate(()=>{const a=audioEntries[0];return [normalized,a.volume,a.playbackRate,a.preservesPitch,a.duration,a.src.startsWith('blob:')];});
   assert.equal(requests.length,1);assert.deepEqual(observed.slice(0,4),[1,.5,1.15,true]);
   assert.ok(observed[4]>15&&observed[4]<16);assert.equal(observed[5],true);
-  const pausedAt=await page.evaluate(()=>{WFProgramSpeech.pause();return audioEntries[0].currentTime;});
+  await page.locator('#wfSpeechControlsToggle').click();
+  const pausedAt=await page.evaluate(()=>audioEntries[0].currentTime);
   assert.ok(pausedAt>0);assert.equal(await page.evaluate(()=>audioEntries[0].paused),true);
-  await page.evaluate(()=>{WFProgramSpeech.setRate(.9);return WFProgramSpeech.resume();});
+  await page.evaluate(()=>WFProgramSpeech.setRate(.9));
+  await page.locator('#wfSpeechControlsToggle').click();
   await page.waitForFunction(time=>audioEntries[0].currentTime>time+.03,pausedAt,{polling:80});
   assert.deepEqual(await page.evaluate(()=>[normalized,audioEntries[0].playbackRate,audioEntries[0].preservesPitch]),[1,.9,true]);
   await page.evaluate(()=>{settings.speechVolume=0;dispatchEvent(new Event('wf-robot-preferences'));});
