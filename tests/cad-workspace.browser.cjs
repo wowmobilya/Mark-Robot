@@ -5,7 +5,7 @@ const path=require('node:path');
 const {chromium,webkit}=require('playwright');
 const root=path.resolve(__dirname,'..');
 const scripts=['cad-core.js','cad-copy.js','cad-workspace.js'];
-async function fixture(t,{width=1100,language='en',capability=false}={}){
+async function fixture(t,{width=1100,language='en',capability=false,cloud=false}={}){
   const engine=process.env.BROWSER_ENGINE==='webkit'?webkit:chromium;
   const browser=await engine.launch(engine===chromium?{executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium'}:{});
   t.after(()=>browser.close());
@@ -18,10 +18,30 @@ async function fixture(t,{width=1100,language='en',capability=false}={}){
     return route.fulfill({contentType:'text/html',body:'<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="cad-workspace.css"></head><body style="margin:0"><div id="cad"></div>'+scripts.map(s=>'<script src="'+s+'"></script>').join('')+'</body></html>'});
   });
   await page.goto('https://cad.invalid/');
-  await page.evaluate(({language,capability})=>{
+  await page.evaluate(({language,capability,cloud})=>{
     window.company='aa';window.scope='owner';window.payloads=[];
+    window.cloudCalls=[];
+    async function cloudCall(kind,payload,guard){
+      guard.assertAuthorized();cloudCalls.push({kind,payload});
+      if(window.holdCloud===kind)await new Promise(resolve=>window.releaseCloud=resolve);
+      if(window.failCloud===kind)throw Error(window.cloudError||'NETWORK');
+      guard.assertAuthorized();
+    }
     window.space=WFCadWorkspace.mount(document.querySelector('#cad'),{language,adapter:{
       getScope:()=>window.scope,getWorkspaceId:()=>window.company,subscribe(fn){window.refresh=fn;return()=>{window.refresh=null;};},
+      ...(cloud?{privateCopies:{
+        canSave:()=>window.cloudSaveAllowed!==false,canOpen:()=>window.cloudOpenAllowed!==false,
+        async save(payload,guard){
+          await cloudCall('save',payload,guard);window.cloudReceipts=(window.cloudReceipts||0)+1;return {id:'one',name:payload.name,createdAt:'2026-01-01T12:00:00Z'};
+        },
+        async list(payload,guard){
+          await cloudCall('list',payload,guard);return payload.offset===0&&window.firstPageEmpty?{files:[],nextOffset:60}:
+            {files:[{id:'one',name:'Top.markcad.json',bytes:512,createdAt:'2026-01-01T12:00:00Z'}],nextOffset:null};
+        },
+        async read(payload,guard){
+          await cloudCall('read',payload,guard);return {name:'Top.markcad.json',text:window.cloudText||'invalid'};
+        }
+      }}:{}),
       ...(capability?{canPrepareRecipe:()=>window.recipeAllowed===true}:{}),
       getRecipeChoices:async()=>{
         window.choiceCalls=(window.choiceCalls||0)+1;
@@ -35,7 +55,7 @@ async function fixture(t,{width=1100,language='en',capability=false}={}){
         guard.assertAuthorized();window.payloads.push(value);
       }
     }});
-  },{language,capability});
+  },{language,capability,cloud});
   return page;
 }
 const btn=(p,k)=>p.locator('[data-cad-action="'+k+'"]');
@@ -174,4 +194,152 @@ test('a failed recipe handoff retains model and material choices for retry but c
   assert.equal(await p.evaluate(()=>payloads[0].modelId),3);assert.deepEqual(await p.evaluate(()=>payloads[0].lines),[{materialId:'oak',parts:1,areaM2:'0.21'}]);
   await btn(p,'handoff').click();await field(p,'model').selectOption('0');await field(p,'catalog').selectOption('0');
   await p.evaluate(()=>{company='bb';refresh();});assert.equal(await field(p,'model').count(),0);assert.equal(await field(p,'catalog').count(),0);assert.equal(await p.locator('[data-cad-shape]').count(),0);
+});
+
+test('private copy saves explicitly, retries exact bytes and UUID, and keeps later edits dirty',async t=>{
+  const p=await fixture(t,{cloud:true,width:390});await btn(p,'rounded').click();
+  await field(p,'width').fill('850.125');await field(p,'quantity').fill('3');await btn(p,'apply').click();
+  await btn(p,'files').click();assert.equal(await p.evaluate(()=>cloudCalls.length),0);
+  await p.evaluate(()=>{window.failCloud='save';});await btn(p,'cloudSave').click();
+  await p.waitForFunction(()=>cloudCalls.length===1&&!document.querySelector('[data-cad-action="cloudSave"]').disabled);
+  assert.equal(await p.evaluate(()=>space.hasUnsavedChanges()),true);
+  const first=await p.evaluate(()=>cloudCalls[0].payload);assert.match(first.name,/\.markcad\.json$/);
+  assert.match(first.requestId,/^[0-9a-f-]{36}$/);assert.equal(JSON.parse(first.text).parts[0].width,850.125);
+  await p.evaluate(()=>{window.cloudSaveAllowed=false;refresh();space.updateLanguage('fr');window.cloudSaveAllowed=true;refresh();
+    failCloud='';window.holdCloud='save';});await btn(p,'cloudSave').click();
+  await p.waitForFunction(()=>typeof window.releaseCloud==='function');
+  assert.deepEqual(await p.evaluate(()=>cloudCalls[1].payload),first);
+  await btn(p,'circle').click();await p.evaluate(()=>{window.holdCloud='';releaseCloud();});
+  await p.waitForFunction(()=>!document.querySelector('[data-cad-action="cloudSave"]').disabled);
+  assert.equal(await p.evaluate(()=>space.hasUnsavedChanges()),true);assert.equal(await p.locator('[data-cad-shape]').count(),2);
+  assert.equal(await p.evaluate(()=>cloudReceipts),1);assert.equal(await p.locator('.cad-cloud-status').textContent(),await p.evaluate(()=>WFCadCopy.fr.cloudSavedEarlier));
+  await btn(p,'cloudSave').click();await p.waitForFunction(()=>!space.hasUnsavedChanges());
+  const last=await p.evaluate(()=>cloudCalls[2].payload);assert.notEqual(last.requestId,first.requestId);
+  assert.equal(JSON.parse(last.text).parts.length,2);assert.equal(await p.evaluate(()=>cloudCalls.length),3);
+});
+
+test('My Files pages through filtered snapshots, checks geometry, and confirms before replacing a dirty drawing',async t=>{
+  const p=await fixture(t,{cloud:true,width:320,language:'ar'});await btn(p,'panel').tap();
+  await p.evaluate(()=>{window.firstPageEmpty=true;window.confirmations=0;window.allowDiscard=false;
+    window.confirm=()=>{confirmations++;return allowDiscard;};});
+  await btn(p,'files').tap();await btn(p,'cloudOpen').tap();await btn(p,'cloudNext').tap();
+  assert.deepEqual(await p.evaluate(()=>cloudCalls.map(c=>c.payload.offset)),[0,60]);
+  const file=p.getByRole('button',{name:/Top\.markcad\.json/});
+  assert.ok((await file.boundingBox()).height>=44);
+  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await file.tap();await p.waitForFunction(()=>document.body.innerText.includes(WFCadCopy.ar.invalidProject));
+  assert.equal(await p.evaluate(()=>confirmations),0);assert.equal(await p.locator('[data-cad-shape]').count(),1);
+  await p.evaluate(()=>{window.cloudText=WFCadCore.exportProject({...WFCadCore.emptyProject('Private cabinet'),parts:WFCadCore.template('cabinet',k=>k)});});
+  await file.tap();await p.waitForFunction(()=>confirmations===1);
+  assert.equal(await p.evaluate(()=>space.hasUnsavedChanges()),true);assert.equal(await p.locator('[data-cad-shape]').count(),1);
+  await p.evaluate(()=>{window.allowDiscard=true;});await file.tap();await p.waitForFunction(()=>!space.hasUnsavedChanges());
+  assert.equal(await field(p,'name').inputValue(),'Private cabinet');
+  assert.equal(await p.evaluate(()=>confirmations),2);assert.ok(await p.locator('[data-cad-shape]').count()>1);
+});
+
+test('private copy permissions, dirty forms, and scope changes fence late reads and file names',async t=>{
+  const p=await fixture(t,{cloud:true});await btn(p,'panel').click();await btn(p,'files').click();await btn(p,'cloudOpen').click();
+  const file=p.getByRole('button',{name:/Top\.markcad\.json/});
+  await p.evaluate(()=>{window.holdCloud='read';window.cloudText=WFCadCore.exportProject(WFCadCore.emptyProject('Old company'));});
+  await file.click();await p.waitForFunction(()=>!!window.releaseCloud);await field(p,'width').fill('799');
+  await p.evaluate(()=>{releaseCloud();window.holdCloud='';});
+  await p.waitForFunction(()=>!document.querySelector('[data-cad-action="cloudSave"]').disabled);
+  assert.equal(await field(p,'width').inputValue(),'799');assert.equal(await p.locator('[data-cad-shape]').count(),1);
+  await btn(p,'apply').click();await p.evaluate(()=>{window.holdCloud='read';window.releaseCloud=null;});
+  await file.click();await p.waitForFunction(()=>!!window.releaseCloud);
+  await p.evaluate(()=>{window.cloudOpenAllowed=false;refresh();window.cloudOpenAllowed=true;refresh();releaseCloud();});
+  assert.equal(await file.count(),0);assert.equal(await field(p,'width').inputValue(),'799');
+  await p.evaluate(()=>{window.holdCloud='list';window.releaseCloud=null;});await btn(p,'cloudOpen').click();
+  await p.waitForFunction(()=>!!window.releaseCloud);await p.evaluate(()=>{window.company='other';refresh();releaseCloud();});
+  assert.equal(await p.locator('[data-cad-shape]').count(),0);assert.equal(await file.count(),0);
+  assert.equal(await p.evaluate(()=>document.body.textContent.includes('Old company')),false);
+  await p.evaluate(()=>{window.cloudSaveAllowed=false;window.cloudOpenAllowed=false;refresh();});
+  assert.equal(await btn(p,'cloudSave').count(),0);assert.equal(await btn(p,'cloudOpen').count(),0);
+  assert.equal(await btn(p,'save').count(),1);assert.equal(await btn(p,'open').count(),1);
+});
+
+test('a cloud read completing during a drag or after a cancelled form edit preserves the edited drawing',async t=>{
+  const p=await fixture(t,{cloud:true});await btn(p,'panel').click();await btn(p,'files').click();await btn(p,'cloudOpen').click();
+  const file=p.getByRole('button',{name:/Top\.markcad\.json/});
+  await p.evaluate(()=>{window.holdCloud='read';window.confirmations=0;window.confirm=()=>{confirmations++;return true;};
+    window.cloudText=WFCadCore.exportProject(WFCadCore.emptyProject('Different drawing'));});
+  await file.click();await p.waitForFunction(()=>!!window.releaseCloud);
+  const part=p.locator('[data-cad-shape]');await part.scrollIntoViewIfNeeded();
+  const shape=await part.boundingBox(),x=shape.x+shape.width/2,y=shape.y+shape.height/2;
+  assert.ok(await p.evaluate(([x,y])=>!!document.elementFromPoint(x,y)?.closest('[data-cad-shape]'),[x,y]));
+  await p.mouse.move(x,y);await p.mouse.down();await p.mouse.move(x+12,y+7);
+  await p.evaluate(()=>{releaseCloud();});await p.waitForFunction(()=>!document.querySelector('[data-cad-action="cloudSave"]').disabled);
+  await p.mouse.up();assert.ok(Number(await field(p,'x').inputValue())>0);
+  await p.evaluate(()=>{releaseCloud=null;});await file.click();await p.waitForFunction(()=>!!window.releaseCloud);
+  await field(p,'width').fill('987');await p.locator('.cad-inspector [data-cad-action="cancel"]').click();await p.evaluate(()=>{releaseCloud();});
+  await p.waitForFunction(()=>!document.querySelector('[data-cad-action="cloudSave"]').disabled);
+  assert.equal(await field(p,'width').inputValue(),'600');assert.equal(await p.evaluate(()=>confirmations),0);
+  assert.equal(await p.evaluate(()=>space.hasUnsavedChanges()),true);
+});
+
+test('server-side access denial removes private file names and preserves geometry when local permissions lag',async t=>{
+  const p=await fixture(t,{cloud:true});await btn(p,'panel').click();await btn(p,'files').click();await btn(p,'cloudOpen').click();
+  const file=p.getByRole('button',{name:/Top\.markcad\.json/});
+  await p.evaluate(()=>{window.failCloud='read';window.cloudError='ACCESS_DENIED';});await file.click();
+  await p.waitForFunction(()=>document.body.textContent.includes(WFCadCopy.en.cloudDenied));
+  assert.equal(await p.evaluate(()=>document.body.textContent.includes('Top.markcad.json')),false);
+  assert.equal(await p.locator('[data-cad-shape]').count(),1);assert.equal(await p.evaluate(()=>space.hasUnsavedChanges()),true);
+});
+
+test('the local-only host has no cloud controls and private file actions fit all five languages on a phone',async t=>{
+  const local=await fixture(t);await btn(local,'files').click();
+  assert.equal(await btn(local,'cloudSave').count(),0);assert.equal(await btn(local,'cloudOpen').count(),0);
+  const p=await fixture(t,{cloud:true,width:320});await btn(p,'files').click();
+  for(const lang of ['en','ar','tr','fr','ru']){
+    await p.evaluate(l=>space.updateLanguage(l),lang);
+    for(const key of ['cloudSave','cloudOpen']){
+      assert.equal(await btn(p,key).textContent(),await p.evaluate(([l,k])=>WFCadCopy[l][k],[lang,key]));
+      const box=await btn(p,key).boundingBox();assert.ok(box.height>=44&&box.width>=44);
+    }
+    assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  }
+  assert.equal(await p.evaluate(()=>cloudCalls.length),0);
+});
+
+test('after an unconfirmed upload, saving changed bytes requires a fresh explicit copy and an independent UUID',async t=>{
+  const p=await fixture(t,{cloud:true});await btn(p,'panel').click();await btn(p,'files').click();
+  await p.evaluate(()=>{window.failCloud='save';window.allowNew=false;window.prompts=[];window.confirm=prompt=>{prompts.push(prompt);return allowNew;};});
+  await btn(p,'cloudSave').click();await p.waitForFunction(()=>!document.querySelector('[data-cad-action="cloudSave"]').disabled);
+  await btn(p,'circle').click();await p.evaluate(()=>{window.failCloud='';});await btn(p,'cloudSave').click();
+  assert.equal(await p.evaluate(()=>cloudCalls.length),1);assert.equal(await p.evaluate(()=>space.hasUnsavedChanges()),true);
+  assert.deepEqual(await p.evaluate(()=>prompts),[await p.evaluate(()=>WFCadCopy.en.cloudNewCopy)]);
+  await p.evaluate(()=>{allowNew=true;});await btn(p,'cloudSave').click();await p.waitForFunction(()=>!space.hasUnsavedChanges());
+  const [a,b]=await p.evaluate(()=>cloudCalls.map(c=>c.payload));assert.notEqual(a.requestId,b.requestId);
+  assert.equal(JSON.parse(a.text).parts.length,1);assert.equal(JSON.parse(b.text).parts.length,2);
+});
+
+test('a retired cloud save attempt offers an explicit new copy without losing the current drawing',async t=>{
+  const p=await fixture(t,{cloud:true});await btn(p,'panel').click();await btn(p,'files').click();
+  await p.evaluate(()=>{window.failCloud='save';window.allowNew=false;window.prompts=[];window.confirm=prompt=>{prompts.push(prompt);return allowNew;};});
+  await btn(p,'cloudSave').click();await p.waitForFunction(()=>!document.querySelector('[data-cad-action="cloudSave"]').disabled);
+  await p.evaluate(()=>{window.cloudError='IDEMPOTENCY_MISMATCH';});await btn(p,'cloudSave').click();
+  await p.waitForFunction(()=>!document.querySelector('[data-cad-action="cloudSave"]').disabled);
+  assert.equal(await p.locator('.cad-cloud-status').textContent(),await p.evaluate(()=>WFCadCopy.en.cloudRetryRetired));
+  const attempts=await p.evaluate(()=>cloudCalls.map(c=>c.payload));assert.equal(attempts.length,2);assert.deepEqual(attempts[0],attempts[1]);
+  assert.equal(await p.evaluate(()=>space.hasUnsavedChanges()),true);assert.equal(await p.locator('[data-cad-shape]').count(),1);
+  await p.evaluate(()=>{window.failCloud='';});await btn(p,'cloudSave').click();
+  await p.waitForFunction(()=>!document.querySelector('[data-cad-action="cloudSave"]').disabled);
+  assert.equal(await p.evaluate(()=>cloudCalls.length),2);
+  assert.deepEqual(await p.evaluate(()=>prompts),[await p.evaluate(()=>WFCadCopy.en.cloudRetryNewCopy)]);
+  assert.equal(await p.evaluate(()=>space.hasUnsavedChanges()),true);
+  await p.evaluate(()=>{allowNew=true;});await btn(p,'cloudSave').click();await p.waitForFunction(()=>!space.hasUnsavedChanges());
+  const last=await p.evaluate(()=>cloudCalls.at(-1).payload);assert.notEqual(last.requestId,attempts[0].requestId);
+  assert.equal(last.name,attempts[0].name);assert.equal(last.text,attempts[0].text);assert.equal(await p.evaluate(()=>cloudReceipts),1);
+});
+
+test('both storage quota errors keep the drawing editable and expose the storage message',async t=>{
+  const p=await fixture(t,{cloud:true});await btn(p,'panel').click();await btn(p,'files').click();
+  for(const code of ['STORAGE_LIMIT_REACHED','INVALID_STORAGE_QUOTA']){
+    await p.evaluate(value=>{window.failCloud='save';window.cloudError=value;},code);await btn(p,'cloudSave').click();
+    await p.waitForFunction(()=>!document.querySelector('[data-cad-action="cloudSave"]').disabled);
+    assert.equal(await p.locator('.cad-cloud-status').textContent(),await p.evaluate(()=>WFCadCopy.en.cloudQuota));
+    assert.equal(await p.evaluate(()=>space.hasUnsavedChanges()),true);assert.equal(await p.locator('[data-cad-shape]').count(),1);
+    assert.equal(await btn(p,'save').isEnabled(),true);assert.equal(await p.evaluate(()=>window.cloudReceipts||0),0);
+  }
+  await field(p,'width').fill('903');await btn(p,'apply').click();assert.equal(await field(p,'width').inputValue(),'903');
 });

@@ -107,3 +107,14 @@
   .wf-cad .cad-view-tools .cad-button { min-width:36px; min-height:40px; }
   .wf-cad .cad-inspector,.wf-cad .cad-takeoff,.wf-cad .cad-parts { padding:11px; }
 }
+.wf-cad .cad-cloud { display:grid; flex:1 0 100%; gap:8px; min-width:0; padding-block-start:10px; border-block-start:1px solid var(--cad-rule); }
+.wf-cad .cad-cloud-content { display:grid; gap:8px; min-width:0; }
+.wf-cad .cad-cloud-status:empty { display:none; }
+.wf-cad .cad-cloud-actions,.wf-cad .cad-cloud-pages { display:flex; flex-wrap:wrap; gap:6px; }
+.wf-cad .cad-cloud button { min-height:44px; min-width:44px; }
+.wf-cad .cad-cloud-browser { display:grid; gap:8px; min-width:0; padding:12px; border:1px solid var(--cad-rule); border-radius:10px; background:#fff; }
+.wf-cad .cad-cloud-list { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr)); gap:5px; max-height:18rem; overflow:auto; }
+.wf-cad .cad-cloud-file { display:grid; justify-items:start; justify-content:start; gap:2px; width:100%; text-align:start; }
+.wf-cad .cad-cloud-file span { overflow-wrap:anywhere; unicode-bidi:plaintext; }
+.wf-cad .cad-cloud-file time { font-size:12px; color:var(--cad-muted); font-weight:450; }
+.wf-cad .cad-cloud-status { font-size:13px; color:var(--cad-ink); }

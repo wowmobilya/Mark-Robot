@@ -1,4 +1,4 @@
-// Release 271: live manufacturing and CAD remain private to the active session.
+// Release 272: live manufacturing and CAD remain private to the active session.
 'use strict';
 // Only a plain, public launch gets an offline explanation. Private requests,
 // recovery callbacks and database responses never enter Cache Storage.

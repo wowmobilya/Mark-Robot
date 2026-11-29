@@ -34,7 +34,9 @@
     const pointers=new Set();
     let history=[],future=[],saved='',pendingFile=null,recipe=null,recipeBusy=false,recipeAllowed=false,recipeGeneration=0,revision=0;
     let surface,board,inspector,takeoff,partList,status,toolsRow,traceActions,recipeBox,projectInput,info,docState,files,unitBox,homeWidth=1;
-    let observer,unsubscribe;
+    let observer,unsubscribe,editGeneration=0;
+    let cloudBox,cloudSaveAllowed=false,cloudOpenAllowed=false,cloudOperation=null,cloudRetry=null,cloudRetryRetired=false,cloudPage=null,cloudMessage='';
+    const privateCopies=adapter.privateCopies;
     const projectKey=()=>JSON.stringify(project);
     function currentScope(){
       try{
@@ -53,14 +55,21 @@
     function refreshScope(){
       if(!alive)return false;
       const key=currentScope(),mayPrepare=!!key&&canPrepareRecipe();
+      const canSave=!!key&&cloudCapability('canSave'),canOpen=!!key&&cloudCapability('canOpen');
       if(key===scope&&project){
+        if(canSave!==cloudSaveAllowed||canOpen!==cloudOpenAllowed){
+          cloudSaveAllowed=canSave;cloudOpenAllowed=canOpen;
+          if(!canOpen)cloudPage=null;
+          if(cloudOperation&&!(cloudOperation.kind==='save'?canSave:canOpen))cancelCloudOperation();
+          cloudMessage='';renderCloud();
+        }
         if(mayPrepare!==recipeAllowed){
           recipeAllowed=mayPrepare;recipeGeneration++;recipe=null;recipeBusy=false;
           if(takeoff)renderParts();
         }
         return !!key;
       }
-      scope=key;epoch++;fileToken++;recipeGeneration++;recipeAllowed=mayPrepare;recipeBusy=false;reset(core.emptyProject(t('untitled')),true);
+      cloudSaveAllowed=canSave;cloudOpenAllowed=canOpen;scope=key;epoch++;recipeGeneration++;recipeAllowed=mayPrepare;recipeBusy=false;reset(core.emptyProject(t('untitled')),true);
       build();return !!scope;
     }
     function guard(){const before=epoch;return refreshScope()&&before===epoch;}
@@ -72,6 +81,7 @@
     function changed(){return !!scope&&(formDirty||titleDirty||trace.length>0||mode==='outline'||saved!==projectKey());}
     function canLeave(){return !guard()||!changed()||root.confirm(t('discard'));}
     function reset(p,clean){
+      cancelCloudOperation();cloudPage=null;cloudRetry=null;cloudRetryRetired=false;cloudMessage='';fileToken++;
       project=p;selected=p.parts[0]?.id||'';history=[];future=[];pendingFile=null;
       trace=[];mode='select';gesture=null;ignorePointers=false;pointers.clear();unitBox?.replaceChildren();
       recipe=null;formDirty=false;titleDirty=false;revision++;cam=null;if(clean)saved=projectKey();
@@ -140,7 +150,7 @@
       selected=partId;refresh();return true;
     }
     function newOutline(){
-      if(!beforeAction())return;trace=[];mode='outline';recipe=null;refresh();msg('trace');
+      if(!beforeAction())return;editGeneration++;trace=[];mode='outline';recipe=null;refresh();msg('trace');
     }
     function parsePoints(value){
       if(!value.trim())throw Error('badGeometry');
@@ -284,7 +294,7 @@
           const text=await file.text();check();if(own!==fileToken||v!==revision||!beforeAction())return;
           if(kind==='project'){
             const value=core.parseProject(text);if(changed()&&!root.confirm(t('discard')))return;
-            reset(value,true);fitCamera();refresh();msg('opened');
+            reset(value,true);fitCamera();refresh();renderCloud();msg('opened');
           }else importText(text);
         }catch(e){if(alive&&epochScope(check)&&own===fileToken)handle(e);}
       });
@@ -305,10 +315,134 @@
       const parts=result.parts.map(p=>({...p,id:id()}));
       commit({...project,parts:[...project.parts,...parts]},parts[0].id,{fit:true});msg('imported','· '+t('importedUnit')+' '+unitNames[result.unit]);
     }
+    function cloudCapability(name){
+      try{return privateCopies?.[name]?.()===true;}catch{return false;}
+    }
+    function cancelCloudOperation(){
+      const previous=cloudOperation;cloudOperation=null;previous?.controller.abort();
+    }
+    function closeCloudPage(){
+      if(cloudOperation&&cloudOperation.kind!=='save')cancelCloudOperation();
+      cloudPage=null;if(!cloudOperation)cloudMessage='';renderCloud();
+    }
+    function cloudError(err,kind){
+      const code=err?.code||err?.message;
+      if(['NETWORK','OFFLINE_NOT_CACHED','DOWNLOAD_FAILED'].includes(code))return 'cloudNetwork';
+      if(['ACCESS_DENIED','AUTH_REQUIRED','SESSION_EXPIRED','CANCELLED'].includes(code))return 'cloudDenied';
+      if(code==='INVALID_STORAGE_QUOTA'||code==='STORAGE_LIMIT_REACHED')return 'cloudQuota';
+      if(kind==='save'&&code==='IDEMPOTENCY_MISMATCH')return 'cloudRetryRetired';
+      if(code==='CAD_FILE_TOO_LARGE')return 'tooLarge';
+      if(code==='INVALID_CAD_FILE'||(kind==='read'&&code==='INVALID_RESPONSE'))return 'invalidProject';
+      return copy.en[code]?code:'failed';
+    }
+    async function runCloud(kind,perform){
+      if(cloudOperation||!beforeAction()||!(kind==='save'?cloudSaveAllowed:cloudOpenAllowed))return;
+      if(kind==='read')fileToken++;
+      const checkScope=token(),startRevision=revision,edits=editGeneration,fileVersion=fileToken;
+      const op={kind,controller:new AbortController()};
+      const stale=()=>revision!==startRevision||editGeneration!==edits||fileToken!==fileVersion||formDirty||titleDirty||mode==='outline'||['move','resize'].includes(gesture?.kind);
+      function check(){
+        checkScope();
+        if(cloudOperation!==op||op.controller.signal.aborted)throw Error('scopeChanged');
+        if(kind!=='save'&&stale())throw Error('cloudChanged');
+      }
+      cloudOperation=op;cloudMessage={list:'cloudLoading',read:'cloudReading',save:'cloudSaving'}[kind];renderCloud();
+      try{
+        check();if(stale())throw Error('cloudChanged');await perform({assertAuthorized:check,signal:op.controller.signal},check,stale);
+      }catch(err){
+        if(epochScope(checkScope)&&cloudOperation===op){
+          const errorKey=cloudError(err,kind);
+          if(errorKey==='cloudRetryRetired')cloudRetryRetired=true;
+          if(errorKey==='cloudDenied')cloudPage=null;
+          cloudMessage=kind!=='save'&&stale()?'cloudChanged':errorKey;
+        }
+      }finally{
+        if(cloudOperation===op){cloudOperation=null;renderCloud();}
+      }
+    }
+    function savePrivateCopy(){
+      return runCloud('save',async(guard,check,stale)=>{
+        const text=core.exportProject(project),name=filename('.markcad.json');
+        if(new Blob([text]).size>core.limits.bytes)throw Error('tooLarge');
+        if(!cloudRetry||cloudRetryRetired||cloudRetry.text!==text||cloudRetry.name!==name){
+          if(cloudRetry&&!root.confirm(t(cloudRetryRetired?'cloudRetryNewCopy':'cloudNewCopy'))){cloudMessage=cloudRetryRetired?'cloudRetryRetired':'';return;}
+          check();if(stale())throw Error('cloudChanged');
+          cloudRetry=Object.freeze({requestId:root.crypto.randomUUID(),name,text});cloudRetryRetired=false;
+        }
+        await privateCopies.save(cloudRetry,guard);check();cloudRetry=null;cloudRetryRetired=false;cloudPage=null;
+        if(stale()){cloudMessage='cloudSavedEarlier';return;}
+        saved=projectKey();updateFlags();cloudMessage='cloudSaved';
+      });
+    }
+    function listPrivateCopies(offset,back){
+      return runCloud('list',async(guard,check)=>{
+        const result=await privateCopies.list({offset},guard);check();
+        cloudPage={offset,back,files:result.files,next:result.nextOffset,loaded:true};cloudMessage='';
+      });
+    }
+    function openPrivateCopy(id){
+      return runCloud('read',async(guard,check)=>{
+        const file=await privateCopies.read({id},guard);check();
+        if(!/\.markcad\.json$/i.test(file.name)||typeof file.text!=='string')throw Error('invalidProject');
+        if(file.text.length>core.limits.bytes||new Blob([file.text]).size>core.limits.bytes)throw Error('tooLarge');
+        const value=core.parseProject(file.text);
+        if(changed()&&!root.confirm(t('discard'))){cloudMessage='';return;}
+        check();reset(value,true);fitCamera();refresh();renderCloud();msg('opened');
+      });
+    }
+    function renderCloud(){
+      if(!cloudBox)return;
+      // Retain keyboard focus as busy and paging controls change.
+      const content=cloudBox.firstElementChild,note=cloudBox.lastElementChild;
+      const active=cloudBox.contains(document.activeElement)?document.activeElement:null;
+      const focused=active?.dataset.cadAction?{key:active.dataset.cadAction,id:active.dataset.fileId}:cloudBox.focusTarget;
+      cloudBox.focusTarget=active?focused:null;
+      content.replaceChildren();note.textContent=cloudMessage?t(cloudMessage):'';
+      cloudBox.hidden=!cloudSaveAllowed&&!cloudOpenAllowed;if(cloudBox.hidden)return;
+      const actions=el('div','cad-cloud-actions');
+      if(cloudSaveAllowed){const save=btn('cloudSave',savePrivateCopy);save.disabled=!!cloudOperation;actions.append(save);}
+      if(cloudOpenAllowed){
+        const open=btn('cloudOpen',()=>{
+          if(cloudPage){closeCloudPage();return;}
+          if(!beforeAction())return;
+          cloudPage={offset:0,back:[],files:[],next:null,loaded:false};return listPrivateCopies(0,[]);
+        });
+        open.disabled=cloudOperation?.kind==='save';open.setAttribute('aria-expanded',String(!!cloudPage));actions.append(open);
+      }
+      content.append(actions,el('p','cad-muted',t('cloudHint')));
+      if(cloudOpenAllowed&&cloudPage){
+        const page=cloudPage,panel=el('section','cad-cloud-browser'),list=el('div','cad-cloud-list'),pages=el('div','cad-cloud-pages');
+        panel.setAttribute('aria-label',t('cloudCopies'));panel.append(el('h3','',t('cloudCopies')));
+        for(const file of page.files){
+          const row=btn('cloudOpen',()=>openPrivateCopy(file.id));row.dataset.cadAction='cloudFile';row.dataset.fileId=file.id;
+          row.classList.add('cad-cloud-file');row.disabled=!!cloudOperation;row.replaceChildren(el('span','',file.name));
+          const date=new Date(file.createdAt);
+          if(Number.isFinite(date.getTime())){
+            const when=el('time','',date.toLocaleString(lang));when.dateTime=date.toISOString();row.append(when);
+          }
+          row.title=row.textContent;row.removeAttribute('aria-label');list.append(row);
+        }
+        if(page.loaded&&!page.files.length)panel.append(el('p','cad-muted',t('cloudEmpty')));
+        function pageButton(key,offset,back){
+          const b=btn(key,()=>listPrivateCopies(offset,back));b.disabled=!!cloudOperation;pages.append(b);
+        }
+        if(page.back.length)pageButton('cloudBack',page.back.at(-1),page.back.slice(0,-1));
+        if(page.next!==null)pageButton('cloudNext',page.next,[...page.back,page.offset]);
+        pageButton('cloudRefresh',page.offset,page.back);panel.append(list,pages);content.append(panel);
+      }
+      if(active&&focused){
+        const buttons=Array.from(content.querySelectorAll('button'));
+        const match=buttons.find(b=>!b.disabled&&b.dataset.cadAction===focused.key&&b.dataset.fileId===focused.id);
+        (match||(!cloudOperation&&buttons.find(b=>!b.disabled))||cloudBox).focus({preventScroll:true});
+      }
+    }
+    function filename(extension){
+      return (Array.from(project.name.replace(/[^\p{L}\p{N}_. -]/gu,'_')).slice(0,70).join('')||'Drawing')+extension;
+    }
     function download(kind){
       if(!beforeAction())return;const text=kind==='project'?core.exportProject(project):core.exportDxf(project);
       const url=URL.createObjectURL(new Blob([text],{type:kind==='project'?'application/json':'application/dxf'}));
-      const a=el('a');a.href=url;a.download=(project.name.replace(/[^\p{L}\p{N}_. -]/gu,'_').slice(0,70)||'Drawing')+(kind==='project'?'.markcad.json':'.dxf');
+      const a=el('a');a.href=url;a.download=filename(kind==='project'?'.markcad.json':'.dxf');
       document.body.append(a);try{a.click();}finally{a.remove();root.setTimeout(()=>URL.revokeObjectURL(url),1500);}
       if(kind==='project'){saved=projectKey();updateFlags();msg('saved');}
     }
@@ -401,7 +535,7 @@
       }else if(mode==='pan')gesture={kind:'pan',id:e.pointerId,start:[e.clientX,e.clientY],camera:{...cam}};
       else if(hit||handle){
         const next=hit||handle;if(next!==selected)selectPart(next);
-        gesture={kind:handle?'resize':'move',id:e.pointerId,xy,part:getPart()};
+        editGeneration++;gesture={kind:handle?'resize':'move',id:e.pointerId,xy,part:getPart()};
       }else return;
       board.focus({preventScroll:true});e.preventDefault();
     }
@@ -456,9 +590,12 @@
     }
     function build(){
       observer?.disconnect();surface?.replaceChildren();host.replaceChildren();surface=el('section','wf-cad');surface.dir=lang==='ar'?'rtl':'ltr';surface.lang=lang;host.append(surface);
-      board=toolsRow=status=projectInput=inspector=takeoff=partList=traceActions=recipeBox=info=docState=files=unitBox=null;
+      board=toolsRow=status=projectInput=inspector=takeoff=partList=traceActions=recipeBox=info=docState=files=unitBox=cloudBox=null;
       if(!scope){surface.append(el('p','cad-locked',t('locked')));return;}
       surface.addEventListener('keydown',keydown);
+      surface.addEventListener('input',event=>{
+        if(event.currentTarget===surface&&(event.target===projectInput||inspector?.contains(event.target)))editGeneration++;
+      });
       const bar=el('div','cad-head'),title=el('div','cad-title'),titleLine=el('div','cad-title-line');docState=el('span','cad-doc-state');
       titleLine.append(el('h2','',t('title')),docState);const docField=field('name',project.name);projectInput=docField.input;
       projectInput.addEventListener('input',()=>{if(guard()){titleDirty=true;updateFlags();}});
@@ -469,11 +606,14 @@
       });
       title.append(titleLine,docField.label);bar.append(title);
       const actions=el('div','cad-top-actions');files=el('div','cad-file-actions');files.hidden=true;
-      const filesButton=btn('files',()=>{files.hidden=!files.hidden;filesButton.setAttribute('aria-expanded',String(!files.hidden));});
+      const filesButton=btn('files',()=>{files.hidden=!files.hidden;if(files.hidden)closeCloudPage();filesButton.setAttribute('aria-expanded',String(!files.hidden));});
       filesButton.setAttribute('aria-expanded','false');actions.append(btn('save',()=>download('project'),{primary:true}),filesButton);bar.append(actions);
-      const prj=freshFileInput('project'),dxf=freshFileInput('dxf');files.append(btn('open',()=>{if(beforeAction())prj.click();}),btn('newProject',()=>{
-        if(!canLeave())return;reset(core.emptyProject(t('untitled')),true);unitBox.replaceChildren();files.hidden=true;filesButton.setAttribute('aria-expanded','false');fitCamera();refresh();msg('');
-      }),btn('importDxf',()=>{if(beforeAction())dxf.click();}),btn('exportDxf',()=>download('dxf')),el('p','cad-muted',t('dxfNote')),el('small','cad-muted',t('limits')),prj,dxf);
+      const prj=freshFileInput('project'),dxf=freshFileInput('dxf');files.append(btn('open',()=>{if(beforeAction()){fileToken++;prj.click();}}),btn('newProject',()=>{
+        if(!canLeave())return;reset(core.emptyProject(t('untitled')),true);renderCloud();unitBox.replaceChildren();files.hidden=true;filesButton.setAttribute('aria-expanded','false');fitCamera();refresh();msg('');
+      }),btn('importDxf',()=>{if(beforeAction()){fileToken++;dxf.click();}}),btn('exportDxf',()=>download('dxf')),el('p','cad-muted',t('dxfNote')),el('small','cad-muted',t('limits')),prj,dxf);
+      cloudBox=el('div','cad-cloud');cloudBox.tabIndex=-1;
+      const cloudStatus=el('p','cad-cloud-status');cloudStatus.setAttribute('role','status');
+      cloudBox.append(el('div','cad-cloud-content'),cloudStatus);files.append(cloudBox);renderCloud();
       unitBox=el('div','cad-units');status=el('p','cad-status');status.setAttribute('role','status');
       const kit=el('div','cad-kit'),choices=el('div','cad-tools'),templates=el('div','cad-tools');
       choices.append(el('h3','',t('draw')),...['panel','rounded','circle'].map(k=>btn(k,()=>newShape(k))),btn('outline',newOutline));
@@ -504,7 +644,8 @@
       if(!guard()){lang=next;build();return;}
       const draft=formDirty?Array.from(inspector.querySelectorAll('[data-cad-field]'),n=>[n.dataset.cadField,n.value]):[];
       const title=titleDirty?projectInput.value:null,oldMessage=status?.textContent,waitingFile=pendingFile;
-      lang=next;build();
+      const showFiles=!files.hidden;lang=next;build();
+      if(showFiles){files.hidden=false;surface.querySelector('[data-cad-action="files"]').setAttribute('aria-expanded','true');}
       for(const [key,value] of draft){const n=inspector.querySelector('[data-cad-field="'+key+'"]');if(n)n.value=value;}
       if(title!==null)projectInput.value=title;if(oldMessage&&mode==='outline')msg('trace');
       if(waitingFile)importText(waitingFile);
@@ -512,7 +653,7 @@
     function dispose(){
       if(!alive)return;alive=false;epoch++;unsubscribe?.();observer?.disconnect();
       surface?.replaceChildren();host.replaceChildren();scope='';reset(core.emptyProject('—'),true);
-      board=surface=toolsRow=status=projectInput=inspector=takeoff=partList=traceActions=recipeBox=info=docState=files=unitBox=null;
+      board=surface=toolsRow=status=projectInput=inspector=takeoff=partList=traceActions=recipeBox=info=docState=files=unitBox=cloudBox=null;
       root.removeEventListener('beforeunload',unload);
     }
     function unload(e){if(alive&&guard()&&changed()){e.preventDefault();e.returnValue='';}}

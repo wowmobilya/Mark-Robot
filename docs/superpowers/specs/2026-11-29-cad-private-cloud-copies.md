@@ -38,6 +38,8 @@ Save returns an immutable file identity/name/time. List returns bounded CAD cand
 
 The UI pins exact serialized text, filename and UUID for an uncertain save retry. Both layers check the same original scope around every asynchronous boundary. Signed downloads are origin/redirect/size/digest checked and are never persisted as project data or exposed in labels. Cloud opening commits only after current authority, unchanged originating project revision and any required discard confirmation still agree.
 
+A definitive retired-request response preserves the drawing and explains that the former save cannot be retried. A later explicit save must ask before creating an independent copy with a new UUID; declining sends nothing. This recovery must never rotate an uncertain network attempt automatically.
+
 ## Ownership and review
 
 - CAD UI specialist: workspace, copy, styles and actual browser regressions in the isolated UI worktree.
