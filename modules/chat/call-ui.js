@@ -5,6 +5,7 @@
  if(root.WFChatCallUI)return;
  const locales=['ar','en','tr','fr','ru'];
  const text={
+  videoCallRequired:['لتشغيل الكاميرا، أنهِ المكالمة الصوتية وابدأ مكالمة فيديو.','To use the camera, end this voice call and start a video call.','Kamerayı kullanmak için sesli aramayı bitirip görüntülü arama başlatın.','Pour utiliser la caméra, terminez cet appel vocal et lancez un appel vidéo.','Чтобы включить камеру, завершите голосовой звонок и начните видеозвонок.'],
   audio:['اتصال صوتي','Voice call','Sesli ara','Appel vocal','Голосовой звонок'],
   video:['اتصال فيديو','Video call','Görüntülü ara','Appel vidéo','Видеозвонок'],
   inbound:['مكالمة واردة','Incoming call','Gelen arama','Appel entrant','Входящий вызов'],
@@ -300,7 +301,8 @@
    for(const item of remote.values())if(item.playBlocked){
     actions.append(control('play',async()=>{await item.video.play();item.playBlocked=false;render();},'play'));
    }
-   problem.textContent=error||(state.relayReady===false?t('relayUnavailable'):'');
+   problem.textContent=error||(state.relayReady===false?t('relayUnavailable'):
+    c.kind==='audio'&&c.status==='active'?t('videoCallRequired'):'');
    problem.hidden=!problem.textContent;panel.dir=language==='ar'?'rtl':'ltr';
    collapse.setAttribute('aria-label',t('minimize'));collapse.title=t('minimize');
    bar.hidden=!minimized;bar.dir=panel.dir;restore.textContent=t('restore')+' · '+title.textContent;

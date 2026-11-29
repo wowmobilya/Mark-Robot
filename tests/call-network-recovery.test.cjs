@@ -60,6 +60,19 @@ async function fixture(){
  return {manager,pc,context,track,errors,states,requests,listeners,tick,flush,callChannel:channels.get('wow-call:'+callId),iceRequests:()=>iceRequests,onIceRequest:fn=>{iceRequestHook=fn;}};
 }
 
+test('a voice call cannot capture or attach a camera through any mode-switch entry point',async()=>{
+ const f=await fixture();
+ let captures=0;
+ f.context.navigator.mediaDevices.getUserMedia=async()=>{captures++;throw Error('unexpected capture');};
+ for(const change of [()=>f.manager.cameraToggle(),()=>f.manager.switchMode('video'),()=>f.manager.switchCamera()]){
+  await assert.rejects(change(),{code:'VIDEO_CALL_REQUIRED'});
+ }
+ assert.equal(captures,0);
+ assert.equal(f.pc.getSenders().some(sender=>sender.track.kind==='video'),false);
+ assert.equal(f.manager.getState().connected,true);
+ f.manager.stop();
+});
+
 test('persistent failed ICE retries are bounded and report actual failure without inventing connectivity',async()=>{
  const f=await fixture();f.pc.setState('failed');await f.tick(30000);
  assert.equal(f.pc.restarts,3,'Recovery must continue even if the browser stays in failed state');

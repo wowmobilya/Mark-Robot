@@ -7,6 +7,8 @@ test('founder can provision, scan the owner setup URL, and save a plan in mobile
     const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true});
     const linked=[{accountId:randomUUID(),name:'Fixture employee',username:'test.employee',role:'sales',boundAt:new Date().toISOString()},{accountId:randomUUID(),name:'Fixture owner',username:'test.owner',role:'owner',boundAt:new Date().toISOString()}];
     let qrDownloads=0;
+    let callControls={enabled:true,voiceMinutes:null,videoMinutes:null,version:0,periodStart:'2026-11-01',periodEnd:'2026-12-01'};
+    const companyLimits=()=>({callControls,usedUsers:3,usedBytes:500000000,usedDevices:1,usedVoiceMinutes:12.34,usedVideoMinutes:0,effectiveVoiceMinutes:callControls.voiceMinutes??500,effectiveVideoMinutes:callControls.videoMinutes,planId:assigned?.id||null,plan:assigned,expiresAt,version:0,extraDevices:addonExtra,doubleBundle:addonDouble});
     let relayConfigured=false,relayEnabled=false,serverHealthy=true;const relayWrites=[];
     const events=[],wid=randomUUID(),scope='https://platform.test';let plans=[],assigned=null,expiresAt=null,addonExtra=0,addonDouble=false,created=false,rejection='wrong',companyName='Test',companyStatus='active',activation='pending',canRecover=false;
     await page.route('**/*',async route=>{
@@ -72,9 +74,14 @@ test('founder can provision, scan the owner setup URL, and save a plan in mobile
           case 'platform.plans.list':response={plans};break;
           case 'platform.fx.get':response={available:true,source:'TCMB',rateType:'forex_selling',date:'2026-11-20',
             rates:{USD:50.4936,EUR:55.3970,TRY:1}};break;
-          case 'platform.limits.get':assert.equal(body.workspaceId,wid);response={usedUsers:3,usedBytes:500000000,usedDevices:1,usedVoiceMinutes:12.34,usedVideoMinutes:0,effectiveVoiceMinutes:500,effectiveVideoMinutes:null,planId:assigned?.id||null,plan:assigned,expiresAt,version:0,extraDevices:addonExtra,doubleBundle:addonDouble};break;
+          case 'platform.limits.get':assert.equal(body.workspaceId,wid);response=companyLimits();break;
           case 'platform.limits.set':
             assert.equal(body.workspaceId,wid);
+            if(body.callControls){
+              assert.deepEqual(Object.keys(body).sort(),['action','callControls','workspaceId']);
+              assert.deepEqual(body.callControls,{enabled:false,voiceMinutes:null,videoMinutes:0,version:0});
+              callControls={...callControls,...body.callControls,version:1};response=companyLimits();break;
+            }
             if(!assigned){assert.ok(Date.parse(body.expiresAt)>Date.now()+29*86400000);expiresAt=body.expiresAt.replace('00.000Z','13.072Z');}
             else if(body.planId)assert.equal(body.expiresAt,expiresAt);
             else {assert.equal(body.expiresAt,null);expiresAt=null;}
@@ -324,6 +331,14 @@ test('founder can provision, scan the owner setup URL, and save a plan in mobile
     await voice.first().waitFor();
     assert.deepEqual(await voice.allTextContents(),['12.34','500','487.66']);
     assert.deepEqual(await video.allTextContents(),['0','Unlimited','Unlimited']);
+    assert.equal(await usage.getByRole('meter',{name:'Monthly voice minutes'}).getAttribute('aria-valuenow'),'12.34');
+    const controls=usage.locator('.platform-company-call-policy');
+    await controls.getByRole('checkbox',{name:'Allow company calls'}).uncheck();
+    await controls.getByRole('spinbutton',{name:'Monthly video limit in minutes'}).fill('0');
+    await controls.getByRole('button',{name:'Save call controls'}).click();
+    await usage.getByText('Call controls saved for this company.').waitFor();
+    assert.deepEqual(await video.allTextContents(),['0','0','0']);
+    assert.equal(await controls.getByRole('checkbox').isChecked(),false);
     await page.getByRole('link',{name:'Overview',exact:true}).click();
     await page.getByRole('link',{name:'Back to companies'}).click();
     await profileLink.waitFor();

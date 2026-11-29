@@ -314,7 +314,18 @@
     });
     container.append(usageMetrics(state),form);
   }
-  function usageMetrics(state){
+  const callSymbols={
+    phone:'M21 16.5v3a1.5 1.5 0 0 1-1.7 1.5A19 19 0 0 1 3 4.7 1.5 1.5 0 0 1 4.5 3h3l1.3 4.8-2 1.8a15 15 0 0 0 7.6 7.6l1.8-2Z',
+    video:'M3 6h12v12H3z M15 10l6-4v12l-6-4z',
+    time:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM12 6v6l4 2',
+    settings:'M3 7h8m5 0h5M3 17h2m5 0h11M14 4v6M7 14v6'
+  };
+  function callIcon(name){
+    const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),path=document.createElementNS(ns,'path');
+    svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('class','platform-call-symbol');svg.setAttribute('aria-hidden','true');
+    path.setAttribute('d',callSymbols[name]);svg.append(path);return svg;
+  }
+  function usageMetrics(state,animateFrom){
     const usage=el('dl'),number=new Intl.NumberFormat(lang.value,{maximumFractionDigits:2});
     const numeric=value=>Number.isFinite(value)&&value>=0;
     const capFor=(effective,base)=>Object.hasOwn(state,effective)?state[effective]:
@@ -336,29 +347,103 @@
       for(const [caption,value] of [[sale(10),valid?format(used):sale(15)],[sale(18),allowed],[sale(11),remaining]]){
         const item=el('span');item.className='platform-usage-value';item.append(el('small',caption),el('bdi',value));values.append(item);
       }
-      usage.append(el('dt',title),values);
+      const term=el('dt',title);
+      if(animateFrom&&(title===addon(0)||title===addon(1))){
+        const kind=title===addon(0)?'phone':'video';term.prepend(callIcon(kind));
+        if(limited&&valid&&limit>0){
+          const fraction=Math.min(1,used/limit),before=animateFrom.get(kind)??0;
+          const bar=el('div'),fill=el('span');bar.className='platform-company-minute-bar';
+          bar.setAttribute('role','meter');bar.setAttribute('aria-label',title);bar.setAttribute('aria-valuemin','0');
+          bar.setAttribute('aria-valuemax',String(limit));bar.setAttribute('aria-valuenow',String(Math.min(limit,used)));
+          fill.style.inlineSize=(fraction*100)+'%';bar.append(fill);values.append(bar);
+          if(before!==fraction&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+            fill.animate([{inlineSize:(before*100)+'%'},{inlineSize:(fraction*100)+'%'}],{duration:260,easing:'ease-out'});
+          }
+          animateFrom.set(kind,fraction);
+        }else animateFrom.delete(kind);
+      }
+      usage.append(term,values);
     }
     return usage;
   }
+  const companyCallCopy={
+    ar:['ضوابط مكالمات الشركة','السماح بمكالمات الشركة','حدّ الصوت الشهري بالدقائق','حدّ الفيديو الشهري بالدقائق','اترك الحقل فارغاً لاعتماد حدّ الباقة. الصفر يمنع هذا النوع من المكالمات.','حفظ ضوابط المكالمات','جارٍ الحفظ…','تم حفظ ضوابط هذه الشركة.','تعذّر تأكيد الحفظ. حدّث القراءة وراجع القيم قبل إعادة المحاولة.','ضوابط المكالمات غير متاحة لهذه الشركة حالياً.','تبدأ دورة الدقائق في','تبدأ الدورة التالية في','آخر قراءة','تُحسب مدة الاتصال مرة واحدة لكل مكالمة، حتى في المكالمات الجماعية.'],
+    en:['Company call controls','Allow company calls','Monthly voice limit in minutes','Monthly video limit in minutes','Leave a field empty to use the plan allowance. Zero blocks that call type.','Save call controls','Saving…','Call controls saved for this company.','Could not confirm the save. Refresh and review the values before retrying.','Call controls are currently unavailable for this company.','Minute cycle starts','Next cycle starts','Last checked','Connected time counts once per call, including group calls.'],
+    tr:['Şirket arama ayarları','Şirket aramalarına izin ver','Aylık sesli arama sınırı (dakika)','Aylık görüntülü arama sınırı (dakika)','Paket sınırını kullanmak için alanı boş bırakın. Sıfır bu arama türünü engeller.','Arama ayarlarını kaydet','Kaydediliyor…','Bu şirketin arama ayarları kaydedildi.','Kayıt doğrulanamadı. Tekrar denemeden önce yenileyip değerleri kontrol edin.','Şu anda bu şirketin arama ayarlarına erişilemiyor.','Dakika dönemi başlangıcı','Sonraki dönem başlangıcı','Son kontrol','Bağlantı süresi grup aramaları dahil her arama için bir kez sayılır.'],
+    fr:['Contrôle des appels de la société','Autoriser les appels de la société','Plafond mensuel des appels audio (minutes)','Plafond mensuel des appels vidéo (minutes)','Laissez un champ vide pour utiliser le forfait. Zéro bloque ce type d’appel.','Enregistrer les réglages','Enregistrement…','Réglages enregistrés pour cette société.','Enregistrement non confirmé. Actualisez les valeurs avant de réessayer.','Les réglages des appels sont momentanément indisponibles pour cette société.','Début du cycle des minutes','Début du prochain cycle','Dernière lecture','La durée connectée est comptée une fois par appel, y compris en groupe.'],
+    ru:['Управление звонками компании','Разрешить звонки компании','Месячный лимит голосовых звонков в минутах','Месячный лимит видеозвонков в минутах','Пустое поле означает лимит тарифа. Ноль блокирует этот тип звонков.','Сохранить настройки звонков','Сохранение…','Настройки звонков компании сохранены.','Сохранение не подтверждено. Обновите данные и проверьте значения перед повтором.','Настройки звонков компании сейчас недоступны.','Начало периода учёта минут','Начало следующего периода','Последняя проверка','Время соединения учитывается один раз за звонок, в том числе групповой.']
+  };
   function mountCompanyUsage(host,workspaceId,words){
     const panel=el('section'),head=el('header'),title=el('h3',words[6]),reload=el('button',words[7]);
     const note=el('p'),body=el('div');
     panel.className='platform-company-usage';body.className='platform-subscription';
     reload.type='button';note.setAttribute('role','status');head.append(title,reload);
     panel.append(head,el('p',addon(9)),el('p',addon(4)),note,body);host.replaceChildren(panel);
-    let alive=true;
-    reload.onclick=async()=>{
-      if(reload.disabled)return;
-      reload.disabled=true;note.textContent=words[8];body.replaceChildren();
+    const copy=companyCallCopy[lang.value]||companyCallCopy.en,progress=new Map();
+    let alive=true,dirty=false,saving=false,reading=false;
+    const active=()=>alive&&panel.isConnected;
+    function render(data){
+      dirty=false;
+      const policy=data.callControls;
+      body.replaceChildren(usageMetrics(data,progress));
+      if(typeof policy?.enabled!=='boolean'||!Number.isSafeInteger(policy.version)){
+        body.append(el('p',copy[9]));return;
+      }
+      const form=el('form'),enabled=el('input'),toggle=el('label'),actions=el('div');
+      form.className='platform-company-call-policy';enabled.type='checkbox';enabled.checked=policy.enabled;
+      toggle.className='platform-addon-toggle';toggle.append(enabled,el('span',copy[1]));
+      const heading=el('h4',copy[0]);heading.prepend(callIcon('settings'));form.append(heading,toggle);
+      const voice=namedField(form,copy[2],'number'),video=namedField(form,copy[3],'number');
+      voice.parentElement.prepend(callIcon('phone'));video.parentElement.prepend(callIcon('video'));
+      for(const [input,cap] of [[voice,policy.voiceMinutes],[video,policy.videoMinutes]]){
+        input.min='0';input.max='100000';input.step='1';input.value=cap==null?'':String(cap);
+      }
+      form.append(el('small',copy[4]),el('small',copy[13]));
+      const utcDate=new Intl.DateTimeFormat(lang.value,{dateStyle:'medium',timeZone:'UTC'});
+      for(const [caption,stamp] of [[copy[10],policy.periodStart],[copy[11],policy.periodEnd]]){
+        if(Number.isFinite(Date.parse(stamp))){
+          const date=el('small',caption+' · '+utcDate.format(new Date(stamp))+' UTC');date.prepend(callIcon('time'));form.append(date);
+        }
+      }
+      const submitButton=el('button',copy[5]);submitButton.type='submit';submitButton.disabled=true;
+      actions.append(submitButton);form.append(actions);body.prepend(form);
+      const capValue=input=>input.value===''?null:input.valueAsNumber;
+      function changed(){
+        dirty=enabled.checked!==policy.enabled||capValue(voice)!==policy.voiceMinutes||capValue(video)!==policy.videoMinutes;
+        submitButton.disabled=!dirty||!form.checkValidity();
+      }
+      form.addEventListener('input',changed);form.addEventListener('change',changed);
+      form.onsubmit=async event=>{
+        event.preventDefault();if(saving||reading||!dirty||!form.reportValidity())return;
+        const callControls={version:policy.version,enabled:enabled.checked,voiceMinutes:capValue(voice),videoMinutes:capValue(video)};
+        saving=true;note.textContent=copy[6];reload.disabled=true;
+        for(const input of form.elements)input.disabled=true;
+        try{
+          const updated=await request('limits.set',{workspaceId,callControls});
+          const saved=updated.callControls;
+          if(!saved||saved.enabled!==callControls.enabled||saved.voiceMinutes!==callControls.voiceMinutes||saved.videoMinutes!==callControls.videoMinutes)throw Error();
+          if(active()){render(updated);note.textContent=copy[7];}
+        }catch{
+          if(active()){dirty=true;note.textContent=copy[8];}
+        }finally{saving=false;reload.disabled=false;}
+      };
+    }
+    async function read(automatic=false){
+      if(!active()||reading||saving||(automatic&&(document.hidden||dirty||panel.contains(document.activeElement))))return;
+      reading=true;reload.disabled=true;
+      const previous=body.querySelector('form');
+      if(previous)previous.inert=true;
+      if(!automatic)note.textContent=words[8];
       try{
         const data=await request('limits.get',{workspaceId});
-        if(alive&&panel.isConnected){body.append(usageMetrics(data));note.textContent='';}
+        if(active()){render(data);note.textContent=copy[12]+' · '+new Intl.DateTimeFormat(lang.value,{timeStyle:'short'}).format(new Date());}
       }catch{
-        if(alive&&panel.isConnected)note.textContent=words[9];
-      }finally{reload.disabled=false;}
-    };
-    reload.click();
-    return {close(){alive=false;panel.remove();}};
+        if(active())note.textContent=words[9];
+      }finally{reading=false;reload.disabled=false;if(previous)previous.inert=false;}
+    }
+    reload.onclick=()=>read();read();
+    const timer=setInterval(()=>read(true),60000);
+    return {close(){alive=false;clearInterval(timer);panel.remove();}};
   }
   const activationWords={
     ar:['إعداد المالك','مالك نشط','دعوة بانتظار التفعيل','انتهت صلاحية الدعوة','لم تُصدر دعوة','إصدار دعوة جديدة','إرسال بريد استعادة الحساب','تأكيد إرسال رابط الاستعادة إلى البريد الموثّق للمالك','طُلب إرسال رابط الاستعادة.','تُلغي الدعوة الجديدة أي دعوة معلّقة لهذه الشركة.'],

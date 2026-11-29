@@ -137,7 +137,7 @@ test('WOW familiar chat UI, in-chat events, customer signup and release source p
  read('../supabase/release.json')]);
  assert.match(signup,/actions\.append\(button\('register'/);
  assert.match(signup,/if\(!options\.registrationEnabled\)/);
- assert.match(html,/modules\/chat\/call-ui\.js\?v=8/);
+ assert.match(html,/modules\/chat\/call-ui\.js\?v=276/);
  const channelAsset=/<script\b[^>]*src="(modules\/chat\/realtime-channel\.js\?v=\d+)"/.exec(html)?.[1];
  assert(channelAsset,"load the realtime call transport");
  assert(sw.includes("'./"+channelAsset+"'"),"precache the exact call transport used by the page");
@@ -150,4 +150,37 @@ test('WOW familiar chat UI, in-chat events, customer signup and release source p
  assert.match(workspace,/wf-chat-bubble/);assert.match(ui,/wf-chat-call-chip/);
  assert.match(manager,/WFCallManager/);assert.match(channel,/config:\{private:true/);
  assert.equal(JSON.parse(manifest).version,228);
+});
+
+test('founder can independently limit or pause one company and call leases honor its UTC budget',async t=>{
+ const {db,workspace,people,direct,request}=await fixture();t.after(()=>db.close());
+ for(const name of ['gallery','platform-companies','tenant-limits','tenant-seats','account-installations','platform-plan-entitlements','company-call-controls','company-call-controls']){
+   await db.exec(await read('../supabase/modules/'+name+'.sql'));
+ }
+ await db.query('insert into public.wow_platform_owners(user_id) values($1)',[people.owner.id]);
+ const limits=(action,data,who='owner')=>db.query('select public.wow_platform_limits($1,$2,$3,$4::jsonb) r',
+   [people[who].id,people[who].sid,'platform.limits.'+action,JSON.stringify({workspaceId:workspace,...data})]).then(x=>x.rows[0].r);
+ const set=(version,enabled,voiceMinutes,videoMinutes)=>limits('set',{callControls:{version,enabled,voiceMinutes,videoMinutes}});
+ assert.equal((await limits('get',{})).callControls.version,0);
+ await assert.rejects(limits('get',{},'outside'),/ACCESS_DENIED/);
+ const limited=await set(0,true,1,0);
+ assert.equal(limited.effectiveVoiceMinutes,1);assert.equal(limited.effectiveVideoMinutes,0);
+ const outside=(await db.query('select workspace_id as id from wow_accounts where id=$1',[people.outside.id])).rows[0].id;
+ assert.equal((await limits('get',{workspaceId:outside})).effectiveVideoMinutes,null);
+ assert.equal(limited.callControls.version,1);assert.equal((await set(0,true,1,0)).callControls.version,1);
+ await assert.rejects(set(0,false,null,null),/CONFLICT/);
+ await assert.rejects(set(1,true,-1,null),/INVALID_LIMITS/);
+ await assert.rejects(request('owner','start',{roomId:direct,kind:'video'}),/VIDEO_MINUTES_EXHAUSTED/);
+ const {id}=await request('owner','start',{roomId:direct,kind:'audio'});const call={callId:id};
+ await request('customer','accept',call);await request('owner','connected',call);
+ await db.query("update wow_voice.calls set started_at=now()-interval '45 seconds' where id=$1",[id]);
+ const leased=await request('owner','heartbeat',call);
+ assert.ok(new Date(leased.expiresAt).getTime()-Date.now()<16500);
+ await set(1,false,1,0);
+ assert.equal((await request('owner','heartbeat',call)).status,'completed');
+ assert.ok((await limits('get',{})).usedVoiceMinutes>=0.75);
+ await assert.rejects(request('owner','start',{roomId:direct,kind:'audio'}),/ACCESS_DENIED/);
+ const inherited=await set(2,true,null,null);
+ assert.equal(inherited.callControls.version,3);assert.equal(inherited.effectiveVideoMinutes,null);
+ assert.ok((await request('owner','start',{roomId:direct,kind:'video'})).id);
 });

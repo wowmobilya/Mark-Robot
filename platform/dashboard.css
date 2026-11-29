@@ -1343,6 +1343,15 @@ main>header .platform-header-link[href="#support"]:not([aria-label*="0"]):focus-
 .platform-company-usage p{margin:.45rem 0;color:var(--text2);font-size:.85rem;line-height:1.5}
 .platform-company-usage p:empty{display:none}
 .platform-company-usage .platform-subscription dl{margin-block:.8rem 0}
+.platform-call-symbol{display:inline-block;inline-size:1.1em;block-size:1.1em;vertical-align:-.15em;margin-inline-end:.4em;
+  fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.platform-company-usage .platform-company-call-policy{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:.65rem 1rem;
+  margin:0;padding:1rem;border:1px solid var(--border);border-radius:14px;background:var(--card);min-inline-size:0}
+.platform-company-call-policy :is(h4,small,div,.platform-addon-toggle){grid-column:1/-1;margin:0}
+.platform-company-call-policy label:has(input[type=number]){display:block}
+.platform-company-call-policy input[type=number]{display:block;width:100%;box-sizing:border-box;margin-block-start:.35rem}
+.platform-company-minute-bar{grid-column:1/-1;block-size:.4rem;border-radius:1rem;background:var(--border);overflow:hidden}
+.platform-company-minute-bar>span{display:block;height:100%;background:var(--accent,#29788d);border-radius:inherit}
 
 .platform-announcement-form.platform-create-form{grid-template-columns:minmax(0,1fr);margin:.65rem}
 .platform-announcement-fields,.platform-announcement-review{display:grid;gap:.7rem;min-width:0}
