@@ -47,9 +47,11 @@
     function action(key, handler, primary = false) {
       const button = node('button', primary ? 'btn btn-p' : 'btn'); button.type = 'button'; button.addEventListener('click', handler); bar.append(button); buttons[key] = button;
     }
-    action('enable', push.enable, true); action('test', push.test); action('disable', push.disable); action('retry', push.refresh);
-    if (inbox) action('connect', () => root.WFCloudSettings?.open());
-    const calls=node('p');section.append(title, intro, status, calls, bar); host.append(section);root.WFDeviceFeedback?.mount(section,locale);
+    const calls=node('p');
+    if(!inbox){
+      action('enable', push.enable, true); action('test', push.test); action('disable', push.disable); action('retry', push.refresh);
+      section.append(title, intro, status, calls, bar);host.append(section);root.WFDeviceFeedback?.mount(section,locale);
+    }
     let history, heading, list, empty, previous;const chatViews=[];
     if (inbox) {
       history = node('section', 'wf-push-inbox'); heading = node('h2'); heading.id = 'wfPushInboxTitle'; history.setAttribute('aria-labelledby', heading.id);
@@ -63,7 +65,7 @@
       status.dataset.state=state.status;
       for (const [key, button] of Object.entries(buttons)) { button.textContent = text(key); button.hidden = !visible[key]; button.disabled = state.busy || !visible[key]; }
       if (!history) return;
-      history.hidden = !state.bound; heading.textContent = text('history'); empty.textContent = text('empty'); empty.hidden = state.entries.length > 0;
+      heading.textContent = text('history'); empty.textContent = text('empty'); empty.hidden = state.entries.length > 0;
       const signature = JSON.stringify([locale(), state.selected, state.entries.map(entry => [entry.eventId,!!entry.read]),root.WFCloud?.getSnapshot?.()?.userId,root.WFAccountAccess?.can?.('chat.edit')]);
       if (signature === previous) return; previous = signature;
       for(const view of chatViews.splice(0))view?.dispose?.();

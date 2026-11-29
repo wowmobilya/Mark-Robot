@@ -14,7 +14,7 @@
     fr:['Activer les alertes tant que l’administration est ouverte','Désactiver les alertes de support','Votre boîte de support a été mise à jour.','Les notifications de l’appareil ne sont pas autorisées.','Voir les messages précédents'],
     ru:['Включить уведомления, пока управление открыто','Отключить уведомления поддержки','В обращениях есть обновление.','Уведомления устройства не разрешены.','Показать предыдущие сообщения']
   };
-  function mount({nav,container,routeLink,request,lang,alerts={enabled:false,seen:new Set()},userId}){
+  function mount({nav,settings,container,routeLink,request,lang,alerts={enabled:false,seen:new Set()},userId}){
     const notices=alertCopy[lang]||alertCopy.ar;
     const strings=copy[lang]||copy.ar;
     const make=(tag,text)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;return e;};
@@ -53,24 +53,26 @@
       await registration.showNotification('WOW Admin',{body:notices[2],tag:'wow-platform-support',icon:new URL('./admin-icon-192.png',location.href).href});
     }
     async function refreshCount(){const seq=++countSeq;try{const result=await request('support.list',{});if(alive&&seq===countSeq){showCount(result.unreadCases);await signal(result);}}catch{/* Opening the inbox exposes a retry on errors. */}}
+    let clearAlertControl=()=>{};
     function alertControl(){
-      if(!available)return;
+      if(!available||!settings)return;
+      const setupStatus=make('p');setupStatus.setAttribute('role','status');
       const control=button(notices[enabled()?1:0],async()=>{
         if(control.getAttribute('aria-pressed')==='true'){setEnabled(false);alerts.seen.clear();alerts.baselined=false;sync();return;}
         control.disabled=true;
         try{
           const permission=Notification.permission==='granted'?'granted':await Notification.requestPermission();
           if(!alive)return;
-          if(permission!=='granted'){status.textContent=notices[3];return;}
+          if(permission!=='granted'){setupStatus.textContent=notices[3];return;}
           const baseline=await request('support.list',{});if(!alive)return;
           const reg=await navigator.serviceWorker.getRegistration(location.href);
-          if(!reg||reg.scope!==new URL('./',location.href).href){status.textContent=strings[14];return;}
+          if(!reg||reg.scope!==new URL('./',location.href).href){setupStatus.textContent=strings[14];return;}
           if(!alive)return;alerts.seen.clear();remember(baseline.cases||[]);alerts.baselined=true;setEnabled(true);sync();
-        }catch{if(alive)status.textContent=strings[14];}finally{control.disabled=false;}
+        }catch{if(alive)setupStatus.textContent=strings[14];}finally{if(alive)sync();}
       });
-      const sync=()=>{const on=enabled();control.textContent=notices[on?1:0];control.setAttribute('aria-pressed',String(on));};
+      const sync=()=>{const on=enabled();control.textContent=notices[on?1:0];control.disabled=Notification.permission==='denied';control.setAttribute('aria-pressed',String(on));if(control.disabled)setupStatus.textContent=notices[3];else if(on)setupStatus.textContent='';};
       syncAlertControl=sync;
-      sync();body.append(control);
+      sync();settings.append(control,setupStatus);clearAlertControl=()=>{control.remove();setupStatus.remove();};
     }
     function close(){++serial;view='closed';rows=[];next=null;body.replaceChildren();status.textContent='';panel.hidden=true;toggle.setAttribute('aria-expanded','false');toggle.focus();}
     function heading(title){if(routeLink&&view==='list')return;const h=make('h2',title);h.tabIndex=-1;body.append(h);h.focus({preventScroll:true});}
@@ -82,7 +84,7 @@
         if(!current(key))return;if(seq===countSeq){showCount(result.unreadCases);await signal(result).catch(()=>{});}
         if(!current(key))return;
         const seen=new Set(rows.map(item=>item.id));rows.push(...(result.cases||[]).filter(item=>!seen.has(item.id)));next=result.nextCursor||null;
-        body.replaceChildren();heading(strings[0]);body.append(button(strings[3],()=>list()));if(!routeLink)body.append(button(strings[16],close));alertControl();
+        body.replaceChildren();heading(strings[0]);body.append(button(strings[3],()=>list()));if(!routeLink)body.append(button(strings[16],close));
         if(!rows.length)body.append(make('p',strings[4]));
         for(const row of rows){
           const b=button('',()=>open(row.id));b.className='platform-support-row';
@@ -135,9 +137,9 @@
     const onTarget=()=>{if(location.hash==='#support'&&view==='closed')list();};
     const onWorker=event=>{if(event.data?.type==='wow-platform-open-support'&&event.source?.scriptURL===new URL('./sw.js',location.href).href&&view!=='list'){if(routeLink&&location.hash!=='#support')location.hash='support';else list();}};
     window.addEventListener('hashchange',onTarget);navigator.serviceWorker?.addEventListener('message',onWorker);
-    if(location.hash==='#support')onTarget();else refreshCount();
+    alertControl();if(location.hash==='#support')onTarget();else refreshCount();
     const timer=setInterval(()=>{if(document.visibilityState==='visible')refreshCount();},60000);
-    return {dispose(){alive=false;++serial;++countSeq;clearInterval(timer);window.removeEventListener('hashchange',onTarget);navigator.serviceWorker?.removeEventListener('message',onWorker);body.replaceChildren();panel.remove();if(!routeLink)toggle.remove();else badge.remove();}};
+    return {dispose(){alive=false;++serial;++countSeq;clearInterval(timer);clearAlertControl();window.removeEventListener('hashchange',onTarget);navigator.serviceWorker?.removeEventListener('message',onWorker);body.replaceChildren();panel.remove();if(!routeLink)toggle.remove();else badge.remove();}};
   }
   window.WFPlatformSupport=Object.freeze({mount});
 })();

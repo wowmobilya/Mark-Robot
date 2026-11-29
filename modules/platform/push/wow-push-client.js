@@ -23,6 +23,9 @@
     return {workspaceId:state.workspaceId,userId:account.id,sessionVersion:account.sessionVersion,mode:remote?'remote':'local',owner:financial};
   }
   const same = (left, right) => !!left && !!right && left.workspaceId === right.workspaceId && left.userId === right.userId && left.sessionVersion === right.sessionVersion;
+  const preferenceKey=identity=>'wow.push.enabled:'+identity.workspaceId+':'+identity.userId;
+  function remembers(identity){try{return root.localStorage?.getItem(preferenceKey(identity))==='1';}catch{return false;}}
+  function remember(identity,on){try{if(on)root.localStorage?.setItem(preferenceKey(identity),'1');else root.localStorage?.removeItem(preferenceKey(identity));}catch{}}
   const blank = () => ({binding: null, entries: [], selected: ''});
   function snapshot() {
     const current = accountIdentity(), mine = same(current, device.binding);
@@ -121,10 +124,14 @@
     guard(run, identity);
     const key = keyBytes(config.publicKey);
     await checkWorker(registration);
-    const subscription = await registration.pushManager.getSubscription(); guard(run, identity);
+    let subscription = await registration.pushManager.getSubscription(); guard(run, identity);
     const binding = device.binding;
     prepared = {identity, key, registration, bindingId: binding?.deviceId || null};
     if (subscription && !matchesKey(subscription, key)) { status = 'keyChanged'; return; }
+    if(root.Notification.permission==='granted'&&(!subscription||!binding)&&(binding?.active||remembers(identity))){
+      subscription=subscription||await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key});guard(run,identity);
+      await register(subscription,prepared,identity,run);return;
+    }
     if (!binding || !subscription || root.Notification.permission !== 'granted') { status = 'ready'; return; }
     const language = locale(), fingerprint = JSON.stringify([binding.deviceId, subscription.toJSON(), language]);
     if (verified !== fingerprint || !binding.active) {
@@ -133,7 +140,7 @@
       if (!await store.replace(binding.deviceId, {...next,...enrolled(result,identity)},binding.bindingId||null)) throw problem('PUSH_BINDING_CHANGED');
       guard(run, identity); verified = fingerprint; await loadDevice(); guard(run, identity);
     }
-    status = 'enabled';
+    remember(identity,true);status = 'enabled';
   }
   function refresh() {
     if (!started) return Promise.resolve();
@@ -169,16 +176,7 @@
     catch (error) { if (error?.code !== 'PUSH_ACCOUNT_CHANGED') { status = errorStatus(error); feedback = error?.name === 'NotAllowedError' ? 'permission' : 'failed'; } }
     finally { busy = false; emit(); if (refreshPending) { refreshPending = false; await refresh(); } }
   }
-  function enable() {
-    const setup = prepared, identity = accountIdentity();
-    if (!snapshot().canEnable || !setup || !same(setup.identity, identity)) return Promise.resolve();
-    const run = ++generation;
-    // Call subscribe directly on the click stack. Browser permission prompts, including iOS Home Screen, need this gesture.
-    let native;
-    try { native = setup.registration.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: setup.key}); }
-    catch (error) { native = Promise.reject(error); }
-    return runAction(async () => {
-      const subscription = await native; guard(run, identity);
+  async function register(subscription,setup,identity,run){
       const state = await store.read(); guard(run, identity);
       if ((state.binding?.deviceId || null) !== setup.bindingId || state.binding && !same(state.binding, identity)) throw problem('PUSH_BINDING_CHANGED');
       const binding = {...identity,deviceId:setup.bindingId || root.crypto.randomUUID(),language:locale(),endpoint:subscription.endpoint,
@@ -189,7 +187,19 @@
       if (!await store.replace(binding.deviceId,{...binding,...enrolled(result,identity)},binding.bindingId)) throw problem('PUSH_BINDING_CHANGED');
       guard(run, identity); await loadDevice(); guard(run, identity);
       verified = JSON.stringify([binding.deviceId, subscription.toJSON(), binding.language]);
-      prepared.bindingId = binding.deviceId; status = 'enabled';
+      setup.bindingId = binding.deviceId;remember(identity,true);status = 'enabled';
+  }
+  function enable() {
+    const setup = prepared, identity = accountIdentity();
+    if (!snapshot().canEnable || !setup || !same(setup.identity, identity)) return Promise.resolve();
+    const run = ++generation;
+    // Call subscribe directly on the click stack. Browser permission prompts, including iOS Home Screen, need this gesture.
+    let native;
+    try { native = setup.registration.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: setup.key}); }
+    catch (error) { native = Promise.reject(error); }
+    return runAction(async () => {
+      const subscription = await native; guard(run, identity);
+      await register(subscription,setup,identity,run);
     });
   }
   function disable() {
@@ -197,6 +207,7 @@
     const identity = accountIdentity(), reg = prepared?.registration, run = ++generation;
     return runAction(async () => {
       const state = await store.read(); guard(run, identity);
+      remember(identity,false);
       if (same(state.binding, identity)) await detach(state.binding, true, reg);
       else if (status === 'keyChanged' && !state.binding) await (await reg?.pushManager.getSubscription())?.unsubscribe();
       guard(run, identity); prepared = null; status = 'checking'; feedback = 'disabled'; refreshPending = true;

@@ -78,6 +78,21 @@ test('uninstalled iOS, denied browser permission, signed-out accounts and worker
   for (const f of [ios, denied, staff, signedOut, localStaff]) { await f.api.ready; await f.api.enable(); assert(!f.calls.includes('browser.subscribe')); assert(!f.calls.some(item => item.action === 'push.subscribe')); }
 });
 
+test('only a previously opted-in account silently re-enrolls with granted browser permission',async()=>{
+  const values=new Map(),localStorage={getItem:k=>values.get(k),setItem:(k,v)=>values.set(k,v),removeItem:k=>values.delete(k)};
+  const first=fixture({root:{localStorage}});await first.api.ready;await first.api.enable();await first.api.beforeSignOut();
+  assert.equal((await first.store.read()).binding,null);
+  const next=fixture({root:{localStorage}});next.Notification.permission='granted';await next.api.ready;
+  assert.equal(next.api.getSnapshot().status,'enabled');
+  next.native(null);await next.api.refresh();assert.equal(next.api.getSnapshot().status,'enabled');
+  const revoked=fixture({root:{localStorage}});await revoked.api.ready;assert(!revoked.calls.includes('browser.subscribe'));
+  const other=fixture({root:{localStorage},state:{workspaceId:'other'}});other.Notification.permission='granted';await other.api.ready;
+  assert(!other.calls.includes('browser.subscribe'));
+  await next.api.disable();await next.api.refresh();assert.equal(next.api.getSnapshot().status,'ready');
+  const off=fixture({root:{localStorage}});off.Notification.permission='granted';await off.api.ready;
+  assert(!off.calls.includes('browser.subscribe'));
+});
+
 test('sign-out clears the device and dismisses old financial notifications; cold signed-out startup preserves an existing opt-in', async () => {
   const f = fixture(); await f.api.ready; await f.api.enable(); const binding = (await f.store.read()).binding;
   await f.store.receive({...binding,validUntil:validity()}, {eventId:'one',kind:'expense',title:'Private amount'});

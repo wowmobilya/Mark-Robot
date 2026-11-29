@@ -26,7 +26,7 @@ test('founder can provision, scan the owner setup URL, and save a plan in mobile
         switch(body.action){
           case 'auth.signIn':response={session:{access_token:'local-fixture',expires_at:Math.floor(Date.now()/1000)+300}};break;
           case 'platform.operationsReport':response={healthy:true,checkedAt:new Date().toISOString()};break;
-          case 'platform.hostingBilling.get':response={billing:{provider:'Supabase',source:null,revision:0,dueDate:null,amount:null,currency:null,remindDays:7,timeZone:'Europe/Istanbul',serverDate:'2026-11-29',daysRemaining:null,checkedAt:'2026-11-29T08:00:00Z'}};break;
+          case 'platform.hostingBilling.get':response={billing:{provider:'Supabase',source:'manual-invoice',revision:1,dueDate:'2026-11-30',amount:'30',currency:'USD',remindDays:7,timeZone:'Europe/Istanbul',serverDate:'2026-11-29',daysRemaining:1,checkedAt:'2026-11-29T08:00:00Z'}};break;
           case 'platform.locations.list':
             assert.equal(body.workspaceId,wid);assert.equal(body.offset,0);
             response={serverCheckedAt:new Date().toISOString(),workspaceId:wid,offset:0,total:1,items:[{accountId:linked[0].accountId,name:'Fixture location share',username:'fixture',latitude:40.08,longitude:29.51,accuracy:18,
@@ -76,6 +76,8 @@ test('founder can provision, scan the owner setup URL, and save a plan in mobile
             if(body.includeServerUsage===true){
               response={serverUsage:{provider:'supabase',source:'billing_dashboard',periodStart:'2026-11-01',periodEnd:'2026-12-01',verifiedAt:'2026-11-29T09:00:00Z',stale:false,metrics:[
                 {key:'file_storage_gb',used:2,limit:100,remaining:98,unit:'GB-month'},
+                {key:'egress_gb',used:96,limit:100,remaining:4,unit:'GB'},
+                {key:'edge_invocations',used:120,limit:100,remaining:0,unit:'requests'},
                 {key:'cached_egress_gb',used:null,limit:250,remaining:null,unit:'GB'}]}};break;
             }
             if(!body.founderGuide){response={plans};break;}
@@ -278,6 +280,11 @@ test('founder can provision, scan the owner setup URL, and save a plan in mobile
       assert(layout.display==='grid'&&layout.columns===(width>=1050?2:1)&&!layout.overflow&&layout.fits,JSON.stringify({width,layout}));
     }
     await page.setViewportSize({width:390,height:844});
+    const homeOrder=await homePage.evaluate(el=>{
+      const top=selector=>el.querySelector(selector).getBoundingClientRect().top;
+      return ['.platform-server-robot','.hosting-billing-cue','.platform-provider-usage','.platform-analytics-traffic','.platform-home-directory'].map(top);
+    });
+    assert.deepEqual(homeOrder,[...homeOrder].sort((a,b)=>a-b));
     const stats=page.locator('.platform-analytics');
     await stats.getByRole('heading',{name:'Platform pulse'}).waitFor();
     assert.equal(await stats.locator('[data-metric=companies] .platform-analytics-value').textContent(),'0');
@@ -290,6 +297,20 @@ test('founder can provision, scan the owner setup URL, and save a plan in mobile
     const cachedTile=page.locator('.platform-provider-tile').filter({hasText:'Cached outbound transfer'});
     assert.equal(await cachedTile.getByText('Unavailable',{exact:true}).count(),2);
     assert.equal(await cachedTile.getByRole('meter').count(),0);
+    const notices=page.locator('.platform-ops-alerts');await notices.getByText('Allowance reached or exceeded').waitFor();
+    assert.match(await notices.locator('li').first().innerText(),/Edge Function invocations 120%/);
+    assert.equal(await notices.getByText('Recorded invoice date').count(),1);
+    assert.equal(await notices.getByText('Almost at allowance').count(),1);
+    assert.equal(await notices.getByText('Metrics with incomplete readings').count(),1);
+    const robotReadings=page.locator('.platform-server-readings'),alertControls=page.locator('.platform-server-alert-settings');
+    if(!await robotReadings.evaluate(details=>details.open))await robotReadings.locator(':scope > summary').click();
+    if(!await alertControls.evaluate(details=>details.open))await alertControls.locator(':scope > summary').click();
+    const providerPreference=alertControls.getByRole('checkbox',{name:'Provider allowances',exact:true});
+    await providerPreference.uncheck();assert.equal(await notices.getByText('Almost at allowance').count(),0);
+    assert.equal(await notices.getByText('Recorded invoice date').count(),1);
+    assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('wow.admin.server-alerts')).provider),false);
+    await providerPreference.check();assert.equal(await notices.getByText('Almost at allowance').count(),1);
+    await robotReadings.locator(':scope > summary').click();
     await stats.getByText('Upper bound based on TURN usage alone').waitFor();
     await stats.getByText('998.75 GB').waitFor();
     assert.equal(await stats.getByRole('link',{name:'Manage call relay'}).getAttribute('href'),'#calls');

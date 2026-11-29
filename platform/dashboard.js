@@ -1089,9 +1089,12 @@
     panels.settings.append(preferences,account);
     hostingBilling=window.WFHostingBilling?.mount({settings:panels.settings,home:panels.home,request,language:lang.value});
     ownerAlerts?.dispose();
-    ownerAlerts=window.WFPlatformOwnerAlerts?.mount({nav,request,language:lang.value,userId:adminUserId});
+    const notificationSettings=el('section');notificationSettings.className='platform-notification-settings';
+    notificationSettings.append(el('h3',({ar:'إشعارات هذا الجهاز',en:'Device notifications',tr:'Cihaz bildirimleri',fr:'Notifications de cet appareil',ru:'Уведомления устройства'})[lang.value]));
+    panels.settings.append(notificationSettings);
+    ownerAlerts=window.WFPlatformOwnerAlerts?.mount({nav,settings:notificationSettings,request,language:lang.value,userId:adminUserId});
     supportInbox?.dispose();
-    supportInbox=window.WFPlatformSupport?.mount({nav,container:panels.support,routeLink:links.support,request,lang:lang.value,alerts:supportAlerts,userId:adminUserId});
+    supportInbox=window.WFPlatformSupport?.mount({nav,settings:notificationSettings,container:panels.support,routeLink:links.support,request,lang:lang.value,alerts:supportAlerts,userId:adminUserId});
     window.WFPlatformAnnouncements?.mount({container:panels.support,request,language:lang.value});
     const name=field(form,5);name.required=true;name.maxLength=100;
     const creationPlan=window.WFCompanyCreatePlan?.mount({form,request,language:lang.value});
@@ -1373,7 +1376,8 @@
     // without altering the authenticated data source or modifying server state.
     subscriptionClocks=window.WFPlatformSubscriptionClocks?.mount({cards:clockCards,request,language:lang.value})||null;
     window.WFPlatformShell?.mount({state,companies,menu,links,preferences:preferred});
-    window.WFPlatformAnalytics?.mount({host:panels.home,state,request,language:lang.value});
+    window.WFPlatformAnalytics?.mount({host:panels.home,state,request,language:lang.value,
+      billingNotice:()=>hostingBilling?.notice?.(),noticePreferences:()=>serverRobot?.noticePreferences?.()});
     showDestination();
   }
   let submittedWorkspace='',ownerApproval=null,approvalTimer=null;

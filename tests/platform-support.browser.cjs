@@ -41,7 +41,7 @@ test('read-only inbox polling never prompts, explicit alerts are generic, scoped
       navigator.serviceWorker.getRegistration=async()=>({scope:location.origin+'/platform/',async showNotification(title,options){sent.push({title,options});}});
       window.mountSupport=()=>{
         window.supportHandle?.dispose();
-        window.supportHandle=WFPlatformSupport.mount({nav:document.querySelector('nav'),container:document.querySelector('main'),lang:'en',userId:'founder',async request(){
+        window.supportHandle=WFPlatformSupport.mount({nav:document.querySelector('nav'),settings:document.body,container:document.querySelector('main'),lang:'en',userId:'founder',async request(){
           return {cases:[{id:'case-secret',companyName:'Private company',text:'Private topic',unread:true,createdAt:'2026-01-01',updatedAt:window.update}],unreadCases:1};
         }});
       };

@@ -94,6 +94,7 @@
     const dateFormat=new Intl.DateTimeFormat(lang,{dateStyle:'medium',calendar:'gregory',timeZone:'UTC'});
     const relative=new Intl.RelativeTimeFormat(lang,{numeric:'always'});
     function mirror(){
+      home.dispatchEvent(new Event('wow-admin-notices-changed'));
       if(!guideCard)return;
       guideCard.replaceChildren(node('h5','',w[12]),node('p','',cueText.textContent));
       if(!source.hidden)guideCard.append(node('p','hosting-billing-help',source.textContent));
@@ -182,7 +183,12 @@
     const resumed=event=>{if(event.persisted)visible();};
     document.addEventListener('visibilitychange',visible);window.addEventListener('pageshow',resumed);
     source.hidden=true;void run('get');
-    return {attachGuide(host){guideCard?.remove();guideCard=node('section','hosting-invoice-guide');host.append(guideCard);mirror();},dispose(){disposed=true;clearTimeout(timer);document.removeEventListener('visibilitychange',visible);window.removeEventListener('pageshow',resumed);model=null;section.remove();cue.remove();guideCard?.remove();}};
+    return {notice(){
+      if(!model)return cue.dataset.state==='unavailable'?{unavailable:true}:null;
+      if(!model.dueDate)return null;
+      const now=Date.parse(model.checkedAt)+Math.max(0,performance.now()-anchor);
+      return {days:(day(model.dueDate)-day(istanbulDate(now)))/dayMs,due:model.dueDate,projected:providerModel(model),text:cueText.textContent};
+    },attachGuide(host){guideCard?.remove();guideCard=node('section','hosting-invoice-guide');host.append(guideCard);mirror();},dispose(){disposed=true;clearTimeout(timer);document.removeEventListener('visibilitychange',visible);window.removeEventListener('pageshow',resumed);model=null;section.remove();cue.remove();guideCard?.remove();}};
   }
   window.WFHostingBilling=Object.freeze({mount});
 })();

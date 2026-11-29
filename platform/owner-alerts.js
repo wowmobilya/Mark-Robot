@@ -13,14 +13,14 @@
     if(text!==undefined)node.textContent=text;
     return node;
   }
-  function mount({nav,request,language,userId}){
+  function mount({nav,settings,request,language,userId}){
     const words=copy[language]||copy.ar;
     const box=element('details'),summary=element('summary'),count=element('span'),items=element('ul'),feedback=element('p'),pager=element('div');
     box.className='platform-owner-alerts';
     count.className='platform-owner-count';count.setAttribute('aria-live','polite');count.hidden=true;
     feedback.setAttribute('role','status');summary.append(words[0]+' ',count);
     box.append(summary,feedback,items,pager);nav.append(box);
-    const device=window.WFPlatformOwnerAlertDevice?.mount({box,request,language,userId});
+    const device=settings&&window.WFPlatformOwnerAlertDevice?.mount({box:settings,request,language,userId});
     let alive=true,offset=0,serial=0,last='',timer;
     function button(label,action){
       const b=element('button',label);b.type='button';b.onclick=action;return b;
