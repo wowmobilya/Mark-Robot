@@ -14,6 +14,42 @@ alter table wow_ops.hosting_billing enable row level security;
 revoke all on wow_ops.hosting_billing from public,anon,authenticated;
 insert into wow_ops.hosting_billing(singleton) values(true) on conflict do nothing;
 
+-- Populated from verified organization billing observations, independently of founder reminders.
+create table if not exists wow_ops.hosting_billing_provider(
+  singleton boolean primary key default true check(singleton),
+  period_start date not null,
+  period_end date not null check(period_end>period_start),
+  due_date date not null,
+  verified_at timestamptz not null,
+  plan text not null,
+  subtotal numeric(15,3) not null check(subtotal>=0),
+  estimated_tax numeric(15,3) not null check(estimated_tax>=0),
+  currency text not null check(currency~'^[A-Z]{3}$'),
+  spend_cap_enabled boolean
+);
+alter table wow_ops.hosting_billing_provider enable row level security;
+revoke all on wow_ops.hosting_billing_provider from public,anon,authenticated;
+
+create or replace function wow_ops.hosting_provider_projection(p_today date)
+returns jsonb language sql stable set search_path='' as $$
+  with snapshot as (
+    select s.*, greatest(0,(extract(year from p_today)::int-extract(year from due_date)::int)*12+
+      extract(month from p_today)::int-extract(month from due_date)::int) as months
+    from wow_ops.hosting_billing_provider s where singleton
+  ), cycle as (
+    select snapshot.*,months+case when (due_date+make_interval(months=>months))::date<p_today then 1 else 0 end as n
+    from snapshot
+  ) select jsonb_build_object(
+    'source',case when n=0 then 'supabase-dashboard' else 'monthly-projection' end,
+    'periodStart',case when n=0 then period_start else (period_end+make_interval(months=>n-1))::date end,
+    'periodEnd',(period_end+make_interval(months=>n))::date,'dueDate',(due_date+make_interval(months=>n))::date,
+    'daysRemaining',(due_date+make_interval(months=>n))::date-p_today,
+    'verifiedAt',verified_at,'plan',plan,'subtotal',trim_scale(subtotal)::text,'estimatedTax',trim_scale(estimated_tax)::text,
+    'amount',trim_scale(subtotal+estimated_tax)::text,'estimatedAmount',true,'currency',currency,'spendCapEnabled',spend_cap_enabled)
+  from cycle
+$$;
+revoke all on function wow_ops.hosting_provider_projection(date) from public,anon,authenticated;
+
 create or replace function public.wow_hosting_billing(p_user uuid,p_session uuid,p_action text,p_data jsonb)
 returns jsonb language plpgsql security definer set search_path='' as $$
 declare
@@ -61,7 +97,8 @@ begin
   checked=clock_timestamp();today=(checked at time zone 'Europe/Istanbul')::date;
   return jsonb_build_object('billing',jsonb_build_object('provider','Supabase','source',case when cfg.due_date is not null then 'manual-invoice' end,
     'revision',cfg.revision,'dueDate',cfg.due_date,'amount',trim_scale(cfg.expected_amount)::text,'currency',cfg.currency,
-    'remindDays',cfg.remind_days,'timeZone','Europe/Istanbul','serverDate',today,'daysRemaining',cfg.due_date-today,'checkedAt',checked));
+    'remindDays',cfg.remind_days,'timeZone','Europe/Istanbul','serverDate',today,'daysRemaining',cfg.due_date-today,'checkedAt',checked)
+    || coalesce(wow_ops.hosting_provider_projection(today),'{}'::jsonb));
 end $$;
 revoke all on function public.wow_hosting_billing(uuid,uuid,text,jsonb) from public,anon,authenticated;
 grant execute on function public.wow_hosting_billing(uuid,uuid,text,jsonb) to service_role;

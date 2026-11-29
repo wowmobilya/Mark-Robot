@@ -160,6 +160,17 @@ test('founder can independently limit or pause one company and call leases honor
  await db.query('insert into public.wow_platform_owners(user_id) values($1)',[people.owner.id]);
  const report=(extra,actor=people.owner)=>db.query("select public.wow_platform_limits($1,$2,'platform.plans.list',$3) r",
    [actor.id,actor.sid,JSON.stringify(extra)]).then(x=>x.rows[0].r);
+ await db.exec(await read('../supabase/modules/provider-usage.sql'));
+ assert.equal((await report({includeServerUsage:true})).serverUsage,null);
+ const metric={key:'egress_gb',unit:'GB',scope:'organization',used:0.125,limit:250};
+ const importUsage=(stamp,values)=>db.query("select public.wow_record_provider_usage('2020-01-21','2020-02-21',$1,$2) saved",
+   [stamp,JSON.stringify(values)]).then(r=>r.rows[0].saved);
+ assert.equal(await importUsage('2020-02-01T00:00:00Z',[metric]),true);
+ assert.equal(await importUsage('2020-01-30T00:00:00Z',[{...metric,used:50}]),false);
+ await assert.rejects(importUsage('2020-02-02T00:00:00Z',[metric,metric]),/INVALID_REQUEST/);
+ await assert.rejects(report({includeServerUsage:true},people.worker),/ACCESS_DENIED/);
+ const snap=(await report({includeServerUsage:true})).serverUsage;
+ assert.equal(snap.stale,true);assert.equal(snap.periodStart,'2020-01-21');assert.equal(snap.metrics[0].remaining,249.875);
  assert.equal((await report({includeFounderCostReport:true})).founderCostReport,null);
  await db.exec("insert into wow_limits.founder_cost_report(html) values('<h1>Private fixture</h1>')");
  assert.ok(!Object.hasOwn(await report({}),'founderCostReport'));

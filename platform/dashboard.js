@@ -1019,7 +1019,7 @@
         if(key===id)links[key]?.setAttribute('aria-current','page');else links[key]?.removeAttribute('aria-current');
       }
       if(changed&&lastPage==='server-guide'){guideView?.close();guideView=null;}
-      if(id==='server-guide'&&!guideView)guideView=window.WFPlatformServerGuide?.mount(guidePanel,lang.value,request);
+      if(id==='server-guide'&&!guideView)guideView=window.WFPlatformServerGuide?.mount(guidePanel,lang.value,request,hostingBilling);
       if(id==='manufacturing'&&!manufacturingControl){
         const route=manufacturingRoute();
         manufacturingControl=window.WFPlatformManufacturing?.mount({host:manufacturingHost,request,language:lang.value,

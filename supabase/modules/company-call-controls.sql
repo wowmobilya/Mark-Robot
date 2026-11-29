@@ -129,6 +129,9 @@ declare wid uuid; settings wow_limits.company_calls; payload jsonb; result jsonb
  period_start timestamptz:=date_trunc('month',now() at time zone 'UTC') at time zone 'UTC';
 begin
  perform public.wow_platform_require(p_user,p_session);
+ if p_action='platform.plans.list' and p_data->'includeServerUsage'='true'::jsonb then
+   return jsonb_build_object('serverUsage',wow_limits.provider_usage_snapshot());
+ end if;
  if p_data?'founderGuide' then
    return wow_limits.founder_guides_action(p_action,p_data->'founderGuide');
  end if;

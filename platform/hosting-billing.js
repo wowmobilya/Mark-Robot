@@ -42,11 +42,22 @@
     return fields.year.padStart(4,'0')+'-'+fields.month+'-'+fields.day;
   }
   const amountPattern=/^(0|[1-9]\d{0,11})(\.\d{1,3})?$/;
+  const invoiceCopy={
+    ar:['تقدير فاتورة الاستضافة','تقدير شهري مبني على آخر دورة مؤكدة','تاريخ الفاتورة المتوقع','الإجمالي التقديري','قبل الضريبة','الضريبة التقديرية','سقف الإنفاق','مفعّل','متوقف','آخر تحقق من لوحة Supabase','دورة الفوترة','الخطة','تنبيه الفاتورة'],
+    en:['Hosting invoice estimate','Monthly projection from the last verified cycle','Expected invoice date','Estimated total','Subtotal','Estimated tax','Spend cap','On','Off','Last verified in Supabase Dashboard','Billing period','Plan','Invoice reminder'],
+    tr:['Tahmini barındırma faturası','Son doğrulanan dönemden aylık tahmin','Beklenen fatura tarihi','Tahmini toplam','Ara toplam','Tahmini vergi','Harcama sınırı','Açık','Kapalı','Supabase panelinde son doğrulama','Fatura dönemi','Plan','Fatura hatırlatıcısı'],
+    fr:['Estimation de la facture','Projection mensuelle du dernier cycle vérifié','Date de facture prévue','Total estimé','Sous-total','Taxe estimée','Plafond de dépenses','Activé','Désactivé','Dernière vérification dans le tableau de bord Supabase','Période de facturation','Forfait','Rappel de facture'],
+    ru:['Оценка счёта за хостинг','Месячный прогноз по последнему проверенному периоду','Ожидаемая дата счёта','Расчётная сумма','Без налога','Расчётный налог','Лимит расходов','Включён','Выключен','Последняя проверка в панели Supabase','Расчётный период','Тариф','Напоминание о счёте']
+  };
+  const providerModel=m=>m?.source==='supabase-dashboard'||m?.source==='monthly-projection';
+  const decimalAmount=x=>(typeof x==='string'||typeof x==='number')&&amountPattern.test(String(x));
   function valid(b){
     if(!b||b.provider!=='Supabase'||b.timeZone!==billingZone||!Number.isSafeInteger(b.revision)||b.revision<0||!Number.isInteger(b.remindDays)||b.remindDays<0||b.remindDays>365||
       !Number.isFinite(day(b.serverDate))||typeof b.checkedAt!=='string'||!Number.isFinite(Date.parse(b.checkedAt))||istanbulDate(Date.parse(b.checkedAt))!==b.serverDate)return false;
     if(b.dueDate===null)return b.source===null&&b.daysRemaining===null&&b.amount===null&&b.currency===null;
-    return b.source==='manual-invoice'&&Number.isFinite(day(b.dueDate))&&b.daysRemaining===(day(b.dueDate)-day(b.serverDate))/dayMs&&
+    if(!Number.isFinite(day(b.dueDate))||b.daysRemaining!==(day(b.dueDate)-day(b.serverDate))/dayMs)return false;
+    if(providerModel(b))return Number.isFinite(Date.parse(b.verifiedAt))&&decimalAmount(b.amount)&&/^[A-Z]{3}$/.test(b.currency)&&b.estimatedAmount===true;
+    return b.source==='manual-invoice'&&
       ((b.amount===null&&b.currency===null)||(typeof b.amount==='string'&&amountPattern.test(b.amount)&&typeof b.currency==='string'&&/^[A-Z]{3}$/.test(b.currency)));
   }
   function decimal(raw){
@@ -55,6 +66,7 @@
   function mount({settings,home,request,language='ar'}){
     if(!settings||!home||typeof request!=='function')return;
     const lang=languages.includes(language)?language:'ar',t=key=>words[key][languages.indexOf(lang)];
+    const w=invoiceCopy[lang];
     const section=node('section','platform-hosting-billing'),title=node('h3','',t('title')),provider=node('span','hosting-billing-provider','Supabase');
     title.tabIndex=-1;const heading=node('div','hosting-billing-heading');heading.append(title,provider);
     const summary=node('p','hosting-billing-summary',t('loading')),source=node('p','hosting-billing-help');
@@ -73,26 +85,51 @@
     const confirm=node('div','hosting-billing-confirm'),yes=button('remove',''),cancel=button('cancel','');confirm.hidden=true;
     confirm.append(node('p','',t('question')),yes,cancel);
     const status=node('p','hosting-billing-feedback');status.setAttribute('role','status');
-    form.append(fields,actions,confirm,status);section.append(heading,intro,summary,source,form);settings.append(section);
+    const facts=node('dl','hosting-invoice-facts');
+    form.append(fields,actions,confirm,status);section.append(heading,intro,summary,source,facts,form);settings.append(section);
     const cue=node('a','hosting-billing-cue'),cueTitle=node('strong','','Supabase · '+t('title')),cueText=node('span','',t('loading'));
     cue.href='#settings';cue.append(cueTitle,cueText);home.append(cue);
     cue.addEventListener('click',()=>setTimeout(()=>{if(section.isConnected){title.focus({preventScroll:true});section.scrollIntoView({block:'start'});}},0));
-    let model=null,anchor=0,dirty=false,busy=false,disposed=false,blocked=false,timer;
+    let model=null,anchor=0,dirty=false,busy=false,disposed=false,blocked=false,timer,guideCard=null;
     const dateFormat=new Intl.DateTimeFormat(lang,{dateStyle:'medium',calendar:'gregory',timeZone:'UTC'});
     const relative=new Intl.RelativeTimeFormat(lang,{numeric:'always'});
+    function mirror(){
+      if(!guideCard)return;
+      guideCard.replaceChildren(node('h5','',w[12]),node('p','',cueText.textContent));
+      if(!source.hidden)guideCard.append(node('p','hosting-billing-help',source.textContent));
+      if(facts.children.length)guideCard.append(facts.cloneNode(true));
+    }
     function render(){
       clearTimeout(timer);
       if(!model)return;
-      if(!model.dueDate){cue.dataset.state=section.dataset.state='unset';cueText.textContent=summary.textContent=t('empty');source.hidden=true;return;}
+      facts.replaceChildren();const auto=providerModel(model);
+      form.hidden=intro.hidden=auto;
+      if(!model.dueDate){cue.dataset.state=section.dataset.state='unset';cueText.textContent=summary.textContent=t('empty');source.hidden=true;mirror();return;}
       const now=Date.parse(model.checkedAt)+Math.max(0,performance.now()-anchor);
       const remaining=(day(model.dueDate)-day(istanbulDate(now)))/dayMs;
-      if(!document.hidden)timer=setTimeout(render,60000-(now%60000));
+      if(!document.hidden)timer=setTimeout(()=>{
+        if(auto&&istanbulDate(now)!==istanbulDate(Date.parse(model.checkedAt)+Math.max(0,performance.now()-anchor)))void run('get');
+        else render();
+      },60000-(now%60000));
       const state=remaining<0?'past':remaining===0?'today':remaining<=model.remindDays?'prepare':'scheduled';
       cue.dataset.state=section.dataset.state=state;
-      const parts=[t(state),dateFormat.format(new Date(day(model.dueDate)))];
-      if(remaining!==0)parts.push(relative.format(remaining,'day'));
+      const parts=[auto?(state==='scheduled'?w[2]:state==='prepare'?t('prepare'):w[2]):t(state),dateFormat.format(new Date(day(model.dueDate)))];
+      if(remaining!==0)parts.push(relative.format(remaining,'day'));else if(auto)parts.push(new Intl.RelativeTimeFormat(lang,{numeric:'auto'}).format(0,'day'));
       if(model.amount!==null)parts.push(new Intl.NumberFormat(lang,{style:'currency',currency:model.currency,currencyDisplay:'code',minimumFractionDigits:0,maximumFractionDigits:3}).format(Number(model.amount)));
       cueText.textContent=summary.textContent=parts.join(' · ');source.textContent=t('source');source.hidden=false;
+      if(auto){
+        const money=new Intl.NumberFormat(lang,{style:'currency',currency:model.currency});
+        function fact(label,value){if(value!=null)facts.append(node('dt','',label),node('dd','',value));}
+        source.textContent=model.source==='monthly-projection'?w[1]:w[0];
+        const stamp=new Intl.DateTimeFormat(lang,{dateStyle:'medium',timeStyle:'short',timeZone:billingZone}).format(Date.parse(model.verifiedAt));
+        fact(w[9],stamp+' · Istanbul');fact(w[11],model.plan);
+        if(Number.isFinite(day(model.periodStart))&&Number.isFinite(day(model.periodEnd)))fact(w[10],[model.periodStart,model.periodEnd].map(d=>dateFormat.format(day(d))).join(' – '));
+        if(decimalAmount(model.subtotal))fact(w[4],money.format(Number(model.subtotal)));
+        if(decimalAmount(model.estimatedTax))fact(w[5],money.format(Number(model.estimatedTax)));
+        fact(w[3],money.format(Number(model.amount)));if(typeof model.spendCapEnabled==='boolean')fact(w[6],w[model.spendCapEnabled?7:8]);
+        cueText.textContent=[source.textContent,summary.textContent].join(' · ');
+      }
+      mirror();
     }
     function controls(){
       fields.disabled=busy||!model||blocked;save.disabled=fields.disabled;remove.hidden=!model?.dueDate||blocked;remove.disabled=busy;
@@ -118,8 +155,9 @@
       }catch(error){
         if(disposed)return;
         blocked=true;reload.hidden=false;confirm.hidden=true;
-        model=null;source.hidden=true;cue.dataset.state=section.dataset.state='unavailable';
+        clearTimeout(timer);model=null;source.hidden=true;facts.replaceChildren();form.hidden=false;cue.dataset.state=section.dataset.state='unavailable';
         cueText.textContent=summary.textContent=t('unavailable');
+        mirror();
         const code=error?.publicCode||error?.code;
         if(['ACCESS_DENIED','AUTH_REQUIRED','SESSION_EXPIRED','SESSION_REVOKED'].includes(code)){
           due.value=lead.value=amount.value=currency.value='';dirty=false;
@@ -144,7 +182,7 @@
     const resumed=event=>{if(event.persisted)visible();};
     document.addEventListener('visibilitychange',visible);window.addEventListener('pageshow',resumed);
     source.hidden=true;void run('get');
-    return {dispose(){disposed=true;clearTimeout(timer);document.removeEventListener('visibilitychange',visible);window.removeEventListener('pageshow',resumed);model=null;section.remove();cue.remove();}};
+    return {attachGuide(host){guideCard?.remove();guideCard=node('section','hosting-invoice-guide');host.append(guideCard);mirror();},dispose(){disposed=true;clearTimeout(timer);document.removeEventListener('visibilitychange',visible);window.removeEventListener('pageshow',resumed);model=null;section.remove();cue.remove();guideCard?.remove();}};
   }
   window.WFHostingBilling=Object.freeze({mount});
 })();

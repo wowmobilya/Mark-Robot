@@ -9,6 +9,62 @@
     ru:{title:'Сводка платформы',subtitle:'Данные доступных администратору компаний',all:'Всего компаний',active:'Активные на странице',paused:'Приостановлены на странице',accounts:'Аккаунтов на странице',chart:'Состояние компаний на странице',loaded:'Загружено компаний',traffic:'Трафик ретрансляции звонков',trafficNote:'Исходящий TURN-трафик текущего месяца UTC; не весь трафик сервера.',getTraffic:'Проверить расход',loading:'Загрузка...',unknown:'Нет данных',failed:'Не удалось получить расход',usage:'от общей квоты',part:'На этой странице',total:'Всего компаний',units:'ГБ'}
   };
   const make=(tag,css,text)=>{const e=document.createElement(tag);if(css)e.className=css;if(text!==undefined)e.textContent=text;return e;};
+  const providerText={
+    ar:['استهلاك حساب Supabase','من لوحة فوترة المؤسسة، لجميع مشاريعها','المستهلك','الحصة','المتبقي','آخر قراءة من المزوّد','قراءة سابقة','لم تتوفر قراءة موثقة من المزوّد.','فترة الفوترة (UTC)، حتى بداية','مساحة أقراص قواعد البيانات','تخزين الملفات','النقل الصادر العادي','النقل الصادر المخبّأ','المستخدمون النشطون شهرياً','رسائل Realtime','ذروة اتصالات Realtime','استدعاءات Edge Functions','تحويلات الصور','ساعات الحوسبة','آخر قراءة محفوظة؛ تعذّر تحديثها.','غير محدود'],
+    en:['Supabase account usage','Organization billing dashboard · all its projects','Used','Allowance','Remaining','Provider reading','Previous reading','No verified provider reading is available.','Billing period (UTC), until the start of','Database disk','File storage','Regular outbound transfer','Cached outbound transfer','Monthly active users','Realtime messages','Peak Realtime connections','Edge Function invocations','Image transformations','Compute hours','Showing saved readings; refresh failed.','Unlimited'],
+    tr:['Supabase hesap kullanımı','Kuruluşun faturalama paneli · tüm projeler','Kullanılan','Kota','Kalan','Sağlayıcı ölçümü','Önceki ölçüm','Doğrulanmış sağlayıcı ölçümü yok.','Fatura dönemi (UTC), bitiş başlangıcı','Veritabanı diski','Dosya depolama','Normal giden trafik','Önbellekli giden trafik','Aylık etkin kullanıcı','Realtime mesajları','En yüksek Realtime bağlantısı','Edge Function çağrıları','Görsel dönüşümleri','İşlem saati','Kayıtlı ölçümler gösteriliyor; yenileme başarısız.','Sınırsız'],
+    fr:['Utilisation du compte Supabase','Facturation de l’organisation · tous ses projets','Utilisé','Quota','Restant','Mesure du fournisseur','Mesure antérieure','Aucune mesure vérifiée du fournisseur.','Période UTC, jusqu’au début du','Disque des bases','Stockage des fichiers','Trafic sortant ordinaire','Trafic sortant en cache','Utilisateurs actifs mensuels','Messages Realtime','Pic de connexions Realtime','Invocations Edge Functions','Transformations d’images','Heures de calcul','Dernières mesures conservées. Actualisation impossible.','Illimité'],
+    ru:['Использование аккаунта Supabase','Панель биллинга организации · все проекты','Использовано','Лимит','Остаток','Показания провайдера','Предыдущее измерение','Нет проверенных показаний провайдера.','Период UTC, до начала','Диск баз данных','Хранилище файлов','Обычный исходящий трафик','Кэшированный исходящий трафик','Активные пользователи за месяц','Сообщения Realtime','Пик соединений Realtime','Вызовы Edge Functions','Преобразования изображений','Часы вычислений','Показаны сохранённые данные. Не удалось обновить.','Без лимита']
+  };
+  const providerKeys=['database_disk_gb','file_storage_gb','egress_gb','cached_egress_gb','mau','realtime_messages','realtime_peak_connections','edge_invocations','image_transformations','compute_hours','log_query_gb','log_ingestion_gb','sso_mau','third_party_mau'];
+  const providerExtra={
+    ar:['قرص المشروع المحجوز ضمن الباقة','تخزين الملفات المحتسب للفوترة','بيانات استعلامات السجل','بيانات السجلات المستقبلة','مستخدمو الدخول الموحّد شهرياً','مستخدمو تسجيل الدخول الخارجي شهرياً'],
+    en:['Provisioned project disk · included allocation','File storage · prorated billing usage','Log query data','Log ingestion','Monthly SSO users','Monthly third-party auth users'],
+    tr:['Proje diski · pakete dahil ayrılan alan','Dosya depolama · oranlanmış fatura kullanımı','Günlük sorgu verileri','Alınan günlük verileri','Aylık SSO kullanıcıları','Aylık üçüncü taraf giriş kullanıcıları'],
+    fr:['Disque provisionné du projet · capacité incluse','Stockage de fichiers · facturation au prorata','Requêtes de journaux','Ingestion des journaux','Utilisateurs SSO mensuels','Utilisateurs mensuels avec authentification tierce'],
+    ru:['Выделенный диск проекта · квота тарифа','Хранилище файлов · расчёт за период','Данные запросов к журналам','Приём данных журналов','Пользователи SSO за месяц','Пользователи сторонней авторизации за месяц']
+  };
+  function providerMeter(language,unknown){
+    const w=providerText[language]||providerText.en,box=make('section','platform-provider-usage'),meta=make('p'),status=make('p'),tiles=make('div','platform-provider-tiles');
+    const more=make('details'),extraTiles=make('div','platform-provider-tiles');
+    const extraLabel={ar:'مقاييس الحساب الإضافية',en:'Additional account metrics',tr:'Diğer hesap ölçümleri',fr:'Autres mesures du compte',ru:'Дополнительные показатели аккаунта'};
+    more.append(make('summary','',extraLabel[language]||extraLabel.en),extraTiles);more.hidden=true;
+    box.append(make('h4','',w[0]),make('small','',w[1]),meta,tiles,more,status);status.setAttribute('role','status');status.textContent=w[7];
+    const previous=new Map(),number=new Intl.NumberFormat(language,{maximumFractionDigits:4}),date=new Intl.DateTimeFormat(language,{dateStyle:'medium',timeZone:'UTC'});
+    const stamp=new Intl.DateTimeFormat(language,{dateStyle:'medium',timeStyle:'short',timeZone:'UTC'});
+    const numeric=n=>typeof n==='number'&&Number.isFinite(n)&&n>=0;
+    const formatDate=value=>typeof value==='string'&&Number.isFinite(Date.parse(value))?date.format(new Date(value)):unknown;
+    function draw(data,failed){
+      if(failed){status.textContent=previous.size?w[19]:w[7];return;}
+      if(data?.provider!=='supabase'||data.source!=='billing_dashboard'||!Array.isArray(data.metrics)||!Number.isFinite(Date.parse(data.verifiedAt))){
+        tiles.replaceChildren();extraTiles.replaceChildren();more.hidden=true;meta.textContent='';previous.clear();status.textContent=w[7];return;
+      }
+      meta.textContent=(data.stale?w[6]:w[5])+' · '+stamp.format(new Date(data.verifiedAt))+' UTC · '+formatDate(data.periodStart)+' — '+w[8]+' '+formatDate(data.periodEnd);
+      status.textContent='';const visible=new Set();
+      for(const m of data.metrics){
+        const index=providerKeys.indexOf(m.key);if(index<0||visible.has(m.key))continue;visible.add(m.key);
+        let row=previous.get(m.key);
+        if(!row){
+          const extra=providerExtra[language]||providerExtra.en,label=index<2?extra[index]:index>=10?extra[index-8]:w[9+index];
+          const tile=make('article','platform-provider-tile'),heading=make('h5','',label),cells=make('dl'),track=make('div','platform-provider-meter'),fill=make('span');
+          const fields=[w[2],w[3],w[4]].map(label=>{const group=make('div'),reading=make('dd');group.append(make('dt','',label),reading);cells.append(group);return reading;});
+          track.setAttribute('role','meter');track.setAttribute('aria-label',label);track.setAttribute('aria-valuemin','0');track.append(fill);tile.append(heading,cells,track);(index<4?tiles:extraTiles).append(tile);
+          row={tile,fields,track,fill};previous.set(m.key,row);
+        }
+        const unit=['GB','GB-month'].includes(m.unit)?' '+m.unit:'';
+        for(const [i,value] of [m.used,m.limit,m.remaining].entries())row.fields[i].textContent=numeric(value)?number.format(value)+unit:m.unlimited===true&&i!==0?w[20]:unknown;
+        const hasRatio=numeric(m.used)&&numeric(m.limit)&&m.limit>0;row.track.hidden=!hasRatio;
+        if(hasRatio){
+          const used=Math.min(m.used,m.limit);row.track.setAttribute('aria-valuemax',String(m.limit));row.track.setAttribute('aria-valuenow',String(used));
+          row.fill.style.inlineSize=String(100*used/m.limit)+'%';
+        }
+      }
+      for(const [key,row] of previous)if(!visible.has(key)){row.tile.remove();previous.delete(key);}
+      more.hidden=!extraTiles.childElementCount;
+      if(!visible.size)status.textContent=w[7];
+    }
+    return {box,draw};
+  }
   const fmt=(locale,n)=>new Intl.NumberFormat(locale,{maximumFractionDigits:2}).format(n);
   const relayWords={
     ar:['إعداد خادم الترحيل','مكتمل','غير مكتمل','ترحيل المكالمات','مفعّل','متوقف','آخر فحص','الحصة الشهرية المشتركة','المتبقي حسب الفوترة','أقصى متبقٍ محسوب من استهلاك TURN وحده','إدارة ترحيل المكالمات','دليل تشغيل السيرفر'],
@@ -70,13 +126,17 @@
     network.append(head,value,track,usage,facts,links,status);
     const size=n=>fmt(language,n)+' '+t.units;
     const valid=n=>Number.isFinite(n)&&n>=0;
+    const provider=providerMeter(language,t.unknown);
     let lastAttempt=0;
     refresh.onclick=async()=>{
       if(refresh.disabled||!section.isConnected)return;
       lastAttempt=Date.now();refresh.disabled=true;network.setAttribute('aria-busy','true');status.textContent=t.loading;
       try{
-        const data=await request('relay.get');
+        const [relay,snapshot]=await Promise.allSettled([request('relay.get'),request('plans.list',{includeServerUsage:true})]);
         if(!section.isConnected)return;
+        provider.draw(snapshot.value?.serverUsage,snapshot.status==='rejected');
+        if(relay.status==='rejected')throw relay.reason;
+        const data=relay.value;
         const bytes=data?.turnEgressBytes;
         configuration.result.textContent=typeof data?.configured==='boolean'?words[data.configured?1:2]:t.unknown;
         activation.result.textContent=typeof data?.enabled==='boolean'?words[data.enabled?4:5]:t.unknown;
@@ -99,7 +159,7 @@
       }catch{if(section.isConnected){status.textContent=t.failed;}}
       finally{refresh.disabled=false;network.removeAttribute('aria-busy');}
     };
-    section.append(header,cards,viz,network);
+    section.append(header,cards,viz,network,provider.box);
     const hero=host.querySelector('.platform-home-hero');
     const form=host.querySelector('.platform-create-form');
     if(hero)hero.after(section);else if(form)form.before(section);else host.prepend(section);

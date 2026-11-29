@@ -66,7 +66,17 @@
       table.append(el('dt',label),el('dd',value));
     }
     const source=el('a',w[15]);source.href='https://supabase.com/pricing';source.target='_blank';source.rel='noopener noreferrer';
-    card.append(title,list,el('h5',w[6]),table,el('p',w[12]),source);return card;
+    const distinctions={
+      ar:['كيف تقرأ الحصص؟','رفع صورة يزيد حجم الملفات المخزنة، بينما تنزيل الزبائن للصورة يستهلك نقلاً صادراً في كل تحميل بحسب التخزين المؤقت. مساحة قرص قاعدة البيانات تخص الجداول والفهارس. يطبّق المزوّد تعرفة التجاوز على كل بند بشكل مستقل.','Pro اشتراك المنصّة لدى Supabase. اشتراك الشركة في Mark Robot يحدّد ما تبيعه لها من أجهزة ودقائق ومساحة. تعرض صفحة الشركة حصتها داخل التطبيق، وتعرض فاتورة المزوّد إجمالي خدمات الحساب.','نسخ قاعدة البيانات تحفظ سجلات الملفات وبياناتها الوصفية فقط. يلزم نسخ محتوى الصور وملفات PDF المخزنة بصورة منفصلة لاستعادتها. خدمة TURN منفصلة لمرور الصوت والفيديو عند تعذّر الاتصال المباشر.','حدود نسخ Supabase الاحتياطية'],
+      en:['Reading the allowances','Uploading a photo adds to stored file size. Customer downloads consume outgoing transfer for each delivery according to caching. Database disk holds tables and indexes. Each provider meter has its own overage rate.','Pro is the platform’s Supabase subscription. A company’s Mark Robot plan sets the devices, minutes and storage you sell. Its page shows app allowances; the provider invoice covers account-wide services.','Database backups contain file metadata. Back up the stored photo and PDF objects separately to restore their contents. A separate TURN service carries media when a direct connection fails.','Supabase backup coverage'],
+      tr:['Kotaları okuma','Fotoğraf yüklemek depolanan dosya boyutunu artırır. Müşterinin her indirmesi önbelleğe göre giden trafik oluşturur. Veritabanı diski tablo ve indeksleri tutar. Her kalemin aşım fiyatı ayrıdır.','Pro, platformun Supabase aboneliğidir. Şirketin Mark Robot paketi sattığınız cihazları, dakikaları ve alanı belirler. Şirket sayfası uygulama kotalarını, sağlayıcı faturası hesap genelini gösterir.','Veritabanı yedeğinde dosya üst verileri bulunur. Fotoğraf ve PDF içeriklerini geri yüklemek için Storage nesnelerini ayrıca yedekleyin. Doğrudan bağlantı kurulamazsa ayrı TURN hizmeti medyayı aktarır.','Supabase yedek kapsamı'],
+      fr:['Comprendre les quotas','Importer une photo ajoute du stockage. Les téléchargements des clients génèrent du trafic sortant selon le cache. Le disque de la base contient tables et index. Chaque compteur a son tarif de dépassement.','Pro est l’abonnement Supabase de la plateforme. Le forfait Mark Robot d’une société définit les appareils, minutes et espace vendus. Sa page montre les quotas applicatifs; la facture fournisseur couvre tout le compte.','La sauvegarde de base contient les métadonnées des fichiers. Sauvegardez les objets photo et PDF séparément pour en restaurer le contenu. Un service TURN distinct relaie les médias si la connexion directe échoue.','Périmètre des sauvegardes Supabase'],
+      ru:['Как читать квоты','Загрузка фото увеличивает занятое место файлов. Каждое скачивание расходует исходящий трафик в зависимости от кэша. Диск базы хранит таблицы и индексы. Для каждого показателя действует свой тариф превышения.','Pro — подписка платформы Supabase. Тариф Mark Robot определяет устройства, минуты и объём, проданные компании. На странице компании видны её лимиты приложения, а счёт провайдера охватывает все сервисы аккаунта.','Резервная копия базы содержит метаданные файлов. Для восстановления фото и PDF отдельно копируйте содержимое объектов Storage. Отдельный сервис TURN передаёт медиа при невозможности прямого соединения.','Состав резервных копий Supabase']
+    }[lang]||[];
+    const more=el('details'),summary=el('summary',distinctions[0]||'Details');more.append(summary);
+    for(const description of distinctions.slice(1,4))more.append(el('p',description));
+    const backup=el('a',distinctions[4]||'Supabase backups');backup.href='https://supabase.com/docs/guides/platform/backups';backup.rel='noopener noreferrer';backup.target='_blank';more.append(backup);
+    card.append(title,list,el('h5',w[6]),table,el('p',w[12]),source,more);return card;
   }
   const fileWords={
     ar:['العودة إلى الإعدادات','الملفات الخاصة','إضافة ملف','التصنيف','اختر ملف PDF أو TXT أو MD حتى ١ ميبيبايت','عام','تسعير','قراءة','تنزيل','إغلاق المعاينة','تعذّر إتمام العملية. أعد المحاولة.','تم حفظ الملف.','لا توجد ملفات متاحة.','جارٍ التحميل…','تحديث قائمة الملفات'],
@@ -150,7 +160,7 @@
     };
     refresh.onclick=list;list();return cleanup;
   }
-  function mount(host,lang,request){
+  function mount(host,lang,request,billing){
     const t=copy[lang]||copy.en,guide=el('div'),back=el('a',(fileWords[lang]||fileWords.en)[0]),content=el('div'),live=el('section'),facts=el('dl'),feedback=el('p'),refresh=el('button',t.refresh);
     guide.className='platform-server-guide';back.href='#settings';guide.append(back,content);host.append(guide);
     refresh.type='button';feedback.setAttribute('role','status');live.append(el('h4',t.live),refresh,facts,feedback);content.append(live);
@@ -178,16 +188,27 @@
         feedback.textContent=relay.status==='rejected'||service.status==='rejected'?t.retry:'';
       }catch{facts.replaceChildren();feedback.textContent=t.retry;}finally{clearTimeout(timeout);refresh.disabled=false;}
     }
-    const clearFiles=mountFiles(content,lang,request);content.append(supabaseCard(lang));
+    const clearFiles=mountFiles(content,lang,request),hosting=supabaseCard(lang);
+    content.append(hosting);billing?.attachGuide(hosting);
+    const ideas={
+      ar:['شو ممكن أستفيد كمان؟','للمعرض والورشة، ابدأ بنسخ صور الموديلات والكتالوجات إلى وجهة نسخ مستقلة، وجرّب استرجاع ملف قبل الاعتماد عليها.','إذا احتجت تنبيه الزبون عند جاهزية الطلب، تحقّق من حالة SMS أعلاه. يحتاج الإرسال مزوّداً وهوية إرسال معتمدة. وينطبق الأمر على كشف الحساب بالبريد أو واتساب؛ جهّز القناة المطلوبة فقط وراجع سعر الإرسال عند مزوّدها.','للاجتماعات التي تتجاوز أربعة أشخاص، يمكن تطوير دعم SFU لاحقاً بحيث يوزّع السيرفر الفيديو على المشاركين. هذه خدمة تحتاج دمجاً منفصلاً، وقد تشارك TURN في حصة النقل.'],
+      en:['What else can I use?','For a showroom and workshop, start with a separate backup of model photos and catalogs. Test restoring one file before relying on it.','For order-ready alerts, check the SMS reading above. Delivery requires a provider and an approved sender. Email or WhatsApp statements likewise need a configured channel. Review that provider’s delivery prices.','Meetings beyond four participants could use a future SFU integration to distribute video. This requires additional development and can share the TURN transfer allowance.'],
+      tr:['Başka nasıl yararlanabilirim?','Mağaza ve atölye için model fotoğraflarını ve katalogları ayrı bir yere yedekleyin. Kullanıma almadan önce bir dosyayı geri yüklemeyi deneyin.','Hazır sipariş bildirimi için yukarıdaki SMS durumunu kontrol edin. Sağlayıcı ve onaylı gönderici gerekir. E-posta veya WhatsApp ekstresi için de ilgili kanal ayarlanmalı; gönderim fiyatını sağlayıcıdan kontrol edin.','Dört kişiyi aşan toplantılar için ileride videoyu dağıtan SFU eklenebilir. Ayrı geliştirme gerektirir ve TURN ile ortak trafik kotasını kullanabilir.'],
+      fr:['Autres usages possibles','Pour le magasin et l’atelier, commencez par sauvegarder séparément photos de modèles et catalogues. Testez la restauration d’un fichier.','Pour prévenir un client qu’une commande est prête, vérifiez le statut SMS ci-dessus. Il faut un fournisseur et un expéditeur approuvé. Les relevés par e-mail ou WhatsApp nécessitent aussi leur canal. Vérifiez le tarif de livraison du fournisseur.','Pour les réunions de plus de quatre personnes, une intégration SFU pourrait distribuer la vidéo. Elle exige un développement distinct et peut partager le quota de transfert TURN.'],
+      ru:['Чем ещё можно воспользоваться?','Для салона и мастерской начните с отдельной копии фотографий моделей и каталогов. Проверьте восстановление одного файла.','Чтобы уведомлять клиентов о готовности заказа, проверьте статус SMS выше. Нужны провайдер и одобренный отправитель. Для выписок по почте или WhatsApp также настройте нужный канал и проверьте тариф поставщика.','Для совещаний более чем на четыре человека можно в будущем интегрировать SFU для распределения видео. Нужна отдельная разработка; трафик может расходовать общую квоту TURN.']
+    }[lang]||[];
     for(const [title,description] of t.notes.filter((_,i)=>i!==0&&i!==3)){
       const chapter=el('section');chapter.append(el('h4',title),el('p',description));content.append(chapter);
     }
+    if(ideas.length){const chapter=el('section');chapter.append(el('h4',ideas[0]));for(const item of ideas.slice(1))chapter.append(el('p',item));content.append(chapter);}
     const nav=el('nav');
     for(const [label,href] of [[t.companies,'#companies'],[t.calls,'#calls']]){const a=el('a',label);a.href=href;nav.append(a);}
     content.append(nav);refresh.onclick=load;load();
-    const observer=new MutationObserver(()=>{if(!guide.isConnected){observer.disconnect();clearFiles();}});
+    const stopSpeech=window.WFPlatformGuideSpeech?.mount(content,lang);
+    const cleanup=()=>{clearFiles();stopSpeech?.();};
+    const observer=new MutationObserver(()=>{if(!guide.isConnected){observer.disconnect();cleanup();}});
     observer.observe(document.getElementById('platform-content')||document.body,{childList:true,subtree:true});
-    return {close(){observer.disconnect();clearFiles();guide.remove();}};
+    return {close(){observer.disconnect();cleanup();guide.remove();}};
   }
   window.WFPlatformServerGuide=Object.freeze({mount,title:lang=>(copy[lang]||copy.en).title});
 })();

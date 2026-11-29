@@ -73,6 +73,11 @@ test('founder can provision, scan the owner setup URL, and save a plan in mobile
             response={enabled:relayEnabled,configured:relayConfigured,active:relayEnabled&&relayConfigured,includedGb:1000,overageUsdPerGb:.05,remainingGb:null,turnEgressBytes:1250000000};
             break;
           case 'platform.plans.list':
+            if(body.includeServerUsage===true){
+              response={serverUsage:{provider:'supabase',source:'billing_dashboard',periodStart:'2026-11-01',periodEnd:'2026-12-01',verifiedAt:'2026-11-29T09:00:00Z',stale:false,metrics:[
+                {key:'file_storage_gb',used:2,limit:100,remaining:98,unit:'GB-month'},
+                {key:'cached_egress_gb',used:null,limit:250,remaining:null,unit:'GB'}]}};break;
+            }
             if(!body.founderGuide){response={plans};break;}
             assert.equal(body.founderGuide.language,'en');
             if(body.founderGuide.operation==='list')response={files:[...guideFiles.values()].map(({base64,...meta})=>meta)};
@@ -279,6 +284,12 @@ test('founder can provision, scan the owner setup URL, and save a plan in mobile
     assert.equal(await stats.locator('[data-metric=active] .platform-analytics-value').textContent(),'0');
     await stats.getByText('1.25 GB',{exact:true}).waitFor();
     assert(events.includes('platform.relay.get'),'visible home reads real relay status');
+    const providerTile=page.locator('.platform-provider-tile').filter({hasText:'File storage'});
+    await providerTile.getByText('98 GB-month',{exact:true}).waitFor();
+    assert.equal(await providerTile.getByRole('meter').getAttribute('aria-valuenow'),'2');
+    const cachedTile=page.locator('.platform-provider-tile').filter({hasText:'Cached outbound transfer'});
+    assert.equal(await cachedTile.getByText('Unavailable',{exact:true}).count(),2);
+    assert.equal(await cachedTile.getByRole('meter').count(),0);
     await stats.getByText('Upper bound based on TURN usage alone').waitFor();
     await stats.getByText('998.75 GB').waitFor();
     assert.equal(await stats.getByRole('link',{name:'Manage call relay'}).getAttribute('href'),'#calls');

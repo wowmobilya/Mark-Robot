@@ -40,6 +40,19 @@ async function fixture(t,{initial=empty,lang='en',error=null,clock=false}={}){
   await page.waitForFunction(()=>document.querySelector('section').getAttribute('aria-busy')==='false');return page;
 }
 const cue='.hosting-billing-cue',status='[role=status]',input=name=>'input[name="'+name+'"]';
+test('provider estimates show their origin, verified time and tax on home and in the guide',async t=>{
+  const initial={...empty,source:'supabase-dashboard',estimate:true,estimatedAmount:true,verifiedAt:'2026-11-27T12:00:00Z',periodStart:'2026-11-03',periodEnd:'2026-12-02',
+    dueDate:'2026-12-03',daysRemaining:5,amount:'54',subtotal:'50',estimatedTax:'4',currency:'EUR',plan:'Demo',spendCapEnabled:false};
+  const page=await fixture(t,{initial});
+  await page.evaluate(()=>{const guide=document.createElement('div');guide.id='guide';document.body.append(guide);active.attachGuide(guide);});
+  assert.match(await page.locator(cue).innerText(),/invoice estimate.*Prepare your card balance/is);
+  await page.locator('#guide').getByText('Estimated tax').waitFor();
+  assert.match(await page.locator('#guide').innerText(),/54.00/);
+  assert.match(await page.locator('#guide').innerText(),/Istanbul/);
+  assert.equal(await page.getByRole('button',{name:'Save reminder'}).count(),0);
+  await page.evaluate(()=>{model.source='monthly-projection';draw('en');});
+  await page.locator(cue).getByText(/Monthly projection/).waitFor();
+});
 test('a founder saves an optional amount and gets an Istanbul-date home cue; removing requires a separate choice',async t=>{
   const page=await fixture(t);assert.match(await page.locator(cue).innerText(),/No payment date/);
   assert.equal(await page.locator(input('due')).inputValue(),'');assert.equal(await page.locator(input('currency')).isDisabled(),true);
