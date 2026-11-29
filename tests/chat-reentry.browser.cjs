@@ -250,18 +250,24 @@ test('a trusted folder choice writes actual encrypted bytes through native file 
     await page.locator('.wf-chat-head .wf-chat-more-tools>summary').click();await page.locator('.wf-chat-head').getByRole('button',{name:'Chat settings',exact:true}).click();
     await page.locator('[data-setting="storage"]').click();assert.equal(await page.evaluate(()=>folderChoices.length),0);
     await page.locator('[data-device-folder="choose"]').click();await page.locator('[data-folder-state="ready"]').waitFor();
-    await page.waitForFunction(async()=>{
-      const root=await navigator.storage.getDirectory();
-      try{
-        const dir=await root.getDirectoryHandle('Mark Robot');
-        for await(const item of dir.values()){
-          const file=await item.getFile();
-          if(file.size>100&&(await file.slice(0,4).text())==='MRC1')return true;
-        }
-      }catch(error){if(error.name!=='NotFoundError')throw error;}
-      return false;
-    });
-    const copy=await page.evaluate(async()=>{const root=await navigator.storage.getDirectory(),dir=await root.getDirectoryHandle('Mark Robot'),files=[];for await(const [name,item] of dir.entries()){const data=new Uint8Array(await (await item.getFile()).arrayBuffer());files.push({name,length:data.length,header:new TextDecoder().decode(data.slice(0,4)),text:new TextDecoder().decode(data)});}return {choices:folderChoices,files};});
+    // Poll the completed async read, not a Promise returned to waitForFunction.
+    // The picker first reports ready, then commits its encrypted native write.
+    let copy;const deadline=Date.now()+10000;
+    do{
+      copy=await page.evaluate(async()=>{
+        const root=await navigator.storage.getDirectory(),files=[];
+        try{
+          const dir=await root.getDirectoryHandle('Mark Robot');
+          for await(const [name,item] of dir.entries()){
+            const data=new Uint8Array(await (await item.getFile()).arrayBuffer());
+            files.push({name,length:data.length,header:new TextDecoder().decode(data.slice(0,4)),text:new TextDecoder().decode(data)});
+          }
+        }catch(error){if(error.name!=='NotFoundError')throw error;}
+        return {choices:folderChoices,files};
+      });
+      if(copy.files.some(file=>file.length>100))break;
+      await new Promise(resolve=>setTimeout(resolve,25));
+    }while(Date.now()<deadline);
     assert.equal(copy.choices.length,1);assert.equal(copy.choices[0].trusted,true);assert.equal(copy.choices[0].options.mode,'readwrite');assert.equal(copy.files.length,1);
     assert.equal(copy.files[0].header,'MRC1');assert.doesNotMatch(copy.files[0].text,/Sam Registered Name|Saved Workshop|Private cached message|CryptoKey|access_token/);assert(copy.files[0].length>100);
     await page.evaluate(()=>{allowed=false;dispatchEvent(new Event('wf-account-access-change'));});await page.locator('.wf-module-notice').waitFor();assert.equal(await page.locator('.wf-chat-settings-page').count(),0);

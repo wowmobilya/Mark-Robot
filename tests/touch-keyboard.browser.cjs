@@ -113,8 +113,8 @@ test('cancelled beforeinput and existing input normalizers are respected',async 
   await page.locator('#wfTouchKeyboardEditor').press('Escape');assert.equal(await page.locator('#wfTouchKeyboard[open]').count(),0);
 });
 
-test('account login accepts touch typing while the rest of the app stays locked',async t=>{
-  for(const reuse of [false,true])await t.test(reuse?'keyboard used before locking':'first keyboard opened at login',async t=>{
+test('account login accepts native touch typing while keeping the saved Mark keyboard for the unlocked app',async t=>{
+  for(const reuse of [false,true])await t.test(reuse?'Mark keyboard used before locking':'saved Mark keyboard has never been opened',async t=>{
     const page=await fixture(t,{localAccounts:true,lang:reuse?'ar':'en',html:'<div id="stab-language"></div>'});
     await preference(page,'#stab-language','wow');
     if(reuse)await page.setViewportSize({width:667,height:320});
@@ -128,46 +128,36 @@ test('account login accepts touch typing while the rest of the app stays locked'
       await WFAccountAccess.service.bootstrapOwner({name:'Keyboard Test',username,password});
       await WFAccountAccess.service.signOut();
     },{username,password});
-    const pad=page.locator('#wfTouchKeyboard'),editor=page.locator('#wfTouchKeyboardEditor');
-    const tapKey=character=>pad.locator('[data-key="'+character+'"]').tap();
+    const pad=page.locator('#wfTouchKeyboard');
     if(reuse){
       await page.locator('#name').tap();
       await pad.locator('[data-action="done"]').tap();
     }
     await page.evaluate(()=>{window.loginReady=WFAccountAccess.beforeInit();});
-    await page.waitForSelector('#wfTouchKeyboard[open]',{state:'attached'});
-    assert.equal(await pad.isVisible(),true,'login autofocus must show the app keyboard');
-    const geometry=await pad.evaluate(node=>{
-      const box=node.getBoundingClientRect(),done=node.querySelector('[data-action="done"]').getBoundingClientRect();
-      const form=document.querySelector('.wf-account-login').getBoundingClientRect();
-      return {box:box.toJSON(),done:done.toJSON(),form:form.toJSON(),width:innerWidth,height:innerHeight};
-    });
-    assert(geometry.box.x>=0&&geometry.box.right<=geometry.width+1);
-    if(!reuse)assert(geometry.box.height<=geometry.height*.55,'compact Mark keyboard occupies at most 55% of portrait phone');
-    assert(geometry.form.x>=0&&geometry.form.right<=geometry.width+1);
-    assert(geometry.done.top>=0&&geometry.done.bottom<=geometry.height+1&&geometry.done.height>=44,JSON.stringify(geometry));
+    const user=page.locator('#wfAccountLoginUsername'),secret=page.locator('#wfAccountLoginPassword');
+    const submit=page.locator('#wfAccountLoginForm [type="submit"]');
+    await user.waitFor();
     const background=page.locator('#workspace');
     assert.equal(await background.evaluate(el=>el.inert),true);
     assert.equal(await background.isVisible(),false);
-    for(const [language,character]of [['ar','ض'],['tr','ğ'],['en','q'],['fr','é'],['ru','й']]){
-      await chooseKeys(page,language);
-      await tapKey(character);
+    for(const [field,value]of [[user,username],[secret,password]]){
+      await field.tap();
+      assert.equal(await field.evaluate(el=>el===document.activeElement&&!el.readOnly&&el.inputMode!=='none'),true);
+      await page.keyboard.insertText(value);
+      assert.equal(await field.inputValue(),value);
+      assert.equal(await page.locator('#wfTouchKeyboard[open]').count(),0);
     }
-    assert.equal(await page.locator('#wfAccountLoginUsername').inputValue(),username);
-    await pad.locator('[data-action="next"]').tap();
-    assert.equal(await editor.getAttribute('type'),'password');
-    assert.equal(await editor.getAttribute('inputmode'),'none');
-    assert.equal(await editor.evaluate(el=>el.readOnly),true);
-    await chooseKeys(page,'en');
-    for(const character of password)await tapKey(character);
-    await pad.locator('[data-action="done"]').tap();
-    assert.equal(await page.locator('#wfAccountLoginPassword').inputValue(),password);
+    assert.equal(await secret.getAttribute('type'),'password');
+    assert.equal(await secret.getAttribute('autocomplete'),'current-password');
+    assert.equal(await page.locator('#wfTouchKeyboardEditor').evaluateAll(fields=>fields.every(el=>el.value==='')),true);
     assert.equal(await background.evaluate(el=>el.inert),true);
-    await page.locator('#wfAccountLoginForm [type="submit"]').tap();
+    await submit.tap();
     await page.evaluate(()=>window.loginReady);
     assert.equal(await page.evaluate(()=>WFAccountAccess.actor().username),username);
+    assert.equal(await background.evaluate(el=>el.inert),false);
+    assert.equal(await page.evaluate(()=>localStorage.getItem('wf_touch_keyboard_mode')),'wow');
     await page.locator('#name').tap();
-    await tapKey('x');
+    await chooseKeys(page,'en');await pad.locator('[data-key="x"]').tap();
     await pad.locator('[data-action="done"]').tap();
     assert.equal(await page.locator('#name').inputValue(),'draftx');
   });
@@ -175,6 +165,7 @@ test('account login accepts touch typing while the rest of the app stays locked'
 
 test('phone login defaults to editable native fields and the device preference survives reload',async t=>{
   const page=await fixture(t,{localAccounts:true,html:'<div id="stab-language"></div>'});
+  await page.addStyleTag({path:path.join(root,'accounts-access.css')});
   for(const file of ['accounts-policy.js','accounts-data-policy.js','accounts-core.js','accounts-local-provider.js','accounts-access.js'])
     await page.addScriptTag({path:path.join(root,file)});
   await page.evaluate(async()=>{
@@ -183,16 +174,20 @@ test('phone login defaults to editable native fields and the device preference s
     await WFAccountAccess.service.signOut();
     window.loginReady=WFAccountAccess.beforeInit();
   });
-  const choice=page.locator('.wf-account-login .wf-tk-choice');
-  await choice.waitFor();assert.equal(await choice.getAttribute('data-mode'),'device');
+  const choice=page.locator('#stab-language .wf-tk-choice');
+  assert.equal(await choice.getAttribute('data-mode'),'device');
   const user=page.locator('#wfAccountLoginUsername'),password=page.locator('#wfAccountLoginPassword');
+  await user.waitFor();
+  assert.equal(await page.locator('.wf-account-login .wf-tk-choice-button:visible').count(),0);
   for(const [field,value] of [[user,'owner'],[password,'passwordtest']]){
     await field.tap();assert.equal(await field.evaluate(el=>el===document.activeElement&&!el.readOnly&&el.inputMode!=='none'),true);
     await field.pressSequentially(value);assert.equal(await page.locator('#wfTouchKeyboard[open]').count(),0);
   }
-  await preference(page,'.wf-account-login','wow');await user.tap();await action(page,'done');
-  await preference(page,'.wf-account-login','device');await page.locator('#wfAccountLoginForm [type=submit]').tap();
+  await page.locator('#wfAccountLoginForm [type=submit]').tap();
   await page.evaluate(()=>loginReady);
+  assert.equal(await page.evaluate(()=>WFAccountAccess.actor().username),'owner');
+  await preference(page,'#stab-language','wow');await page.locator('#name').tap();await action(page,'done');
+  await preference(page,'#stab-language','device');
   const field=page.locator('#name');await field.tap();await field.fill('edited');assert.equal(await field.inputValue(),'edited');
   assert.equal(await page.locator('#wfTouchKeyboard[open]').count(),0);
   await page.reload();await page.setContent('<div id="stab-language"></div>');

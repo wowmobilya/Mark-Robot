@@ -18,7 +18,12 @@ async function verifyInstalledLaunches(origin,admin,headed){
   const ids=[origin+'/',admin,origin+'/chat/'];
   try{
     let browser=await start();
-    for(const id of ids)await browser.send('PWA.install',{manifestId:id,installUrlOrBundleUrl:id});
+    for(const id of ids){
+      await browser.send('PWA.install',{manifestId:id,installUrlOrBundleUrl:id});
+      // CDP installs bypass the user dialog and default to browser windows.
+      // Persist the same standalone preference as an accepted app installation.
+      await browser.send('PWA.changeAppUserSettings',{manifestId:id,displayMode:'standalone'});
+    }
     await context.close();context=null;browser=await start();
     for(const id of ids){
       const ready=context.waitForEvent('page');

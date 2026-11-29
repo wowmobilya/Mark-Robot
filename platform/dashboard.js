@@ -27,7 +27,7 @@
   const trustKey='wow.platform.remember.v1:'+config.endpoint+':'+config.workspaceId;
   const choiceKey='wf.platform.remember-choice.v1:'+config.endpoint+':'+config.workspaceId;
   const retiredKey='wf.platform.session-retired.v1:'+config.endpoint+':'+config.workspaceId+':';
-  let authEpoch=0,rememberedId='',pendingContinuationId='',resuming=null,sessionExpiry=0,sessionExpiryTimer,sessionPaused=false,renewFailures=0,sessionRequest=null;
+  let authEpoch=0,rememberedId='',pendingContinuationId='',resuming=null,bearerContinuation=null,sessionExpiry=0,sessionExpiryTimer,sessionPaused=false,renewFailures=0,sessionRequest=null;
   function saved(){
     try{
       const raw=localStorage.getItem(trustKey);if(!raw)return null;
@@ -109,6 +109,34 @@
     delete content.dataset.sessionState;
     failureIndex=null;status.textContent='';
   }
+  function supersededDenial(active,stamp){
+    if(active!==token)return true;
+    if(!stamp)return false;
+    const latest=saved();
+    if(!latest||latest.id!==stamp.id||latest.userId!==stamp.userId||latest.version!==stamp.version){
+      // Another explicit sign-in or sign-out owns the device record now.
+      // Never retire that replacement using this request's older authority.
+      clear();login();return true;
+    }
+    if(latest.refresh!==stamp.refresh){
+      // A sibling tab rotated this continuation. Reject this operation without
+      // replay, conceal the old view, and verify the winning continuation here.
+      pauseSession();void resume(true).catch(restoreFailed);return true;
+    }
+    return false;
+  }
+  async function retireDenied(active,stamp,epoch,actor){
+    const current=()=>epoch===authEpoch&&actor===adminUserId;
+    if(!current()||supersededDenial(active,stamp))return false;
+    pauseSession();
+    const retire=()=>{
+      if(!current()||supersededDenial(active,stamp))return false;
+      forget(stamp?.id||rememberedId);clear();login();return true;
+    };
+    // Comparing and deleting under the same lock prevents a sibling refresh
+    // from installing a new stamp between the check and retirement.
+    return stamp?rotationTurn(current,retire):retire();
+  }
   function retrySession(epoch){
     clearTimeout(expiryTimer);
     if(epoch!==authEpoch||!saved())return;
@@ -131,6 +159,9 @@
     if(resuming)return resuming;
     if(token&&!renew||!canRemember()||navigator.onLine===false||new URL(location.href).searchParams.has('setup'))return;
     const entry=saved();if(!entry)return;
+    if(token&&(!bearerContinuation||entry.id!==bearerContinuation.id||entry.userId!==bearerContinuation.userId||entry.version!==bearerContinuation.version)){
+      clear();login();return;
+    }
     const epoch=authEpoch,hasView=!!token;pendingContinuationId=entry.id;
     const current=()=>authEpoch===epoch&&navigator.onLine!==false&&saved()?.id===entry.id;
     const task=(async()=>{
@@ -139,28 +170,29 @@
           check();const latest=saved(),used=latest.refresh;
           const {reply,data}=await sessionJson('auth.refresh',{refreshToken:used});check();
           if(saved()?.refresh!==used)throw failure(-1);
-          if([401,403].includes(reply.status))throw failure(4);
+          if([401,403].includes(reply.status)){forget(entry.id);throw failure(4);}
           if(!reply.ok)throw failure(reply.status===429?1:2);
           const stamp=stampSession(data);
-          if(!stamp||stamp.userId!==entry.userId||stamp.version!==entry.version)throw failure(4);
+          if(!stamp||stamp.userId!==entry.userId||stamp.version!==entry.version){forget(entry.id);throw failure(4);}
           // Store the provider rotation immediately. It alone does not authorize
           // any admin screen; a fresh founder-only request below is still required.
           localStorage.setItem(trustKey,JSON.stringify({...stamp,id:entry.id,verifiedAt:Date.now()}));check();
           const probe=await sessionJson('platform.company.list',{offset:0},data.session.access_token);check();
           if(saved()?.refresh!==stamp.refresh)throw failure(-1);
-          if(probe.reply.status===401)throw failure(4);
-          if(probe.reply.status===403)throw failure(3);
+          if(probe.reply.status===401){forget(entry.id);throw failure(4);}
+          if(probe.reply.status===403){forget(entry.id);throw failure(3);}
           if(!probe.reply.ok||probe.data?.ok!==true||!Array.isArray(probe.data.companies))throw failure(probe.reply.status===429?1:2);
           return {data,companies:probe.data};
         });
         if(!current())return;
         const {data,companies}=restored;rememberedId=entry.id;
+        bearerContinuation={id:entry.id,userId:entry.userId,version:entry.version,refresh:data.session.refresh_token};
         adminUserId=data.identity.currentAccount.id;token=data.session.access_token;verifiedName=data.identity.currentAccount.name||'';
         if(hasView)unpauseSession();else await list(companies);
         if(current()&&token)schedule(data.session);
       }catch(error){
         if(authEpoch!==epoch)return;
-        if(error?.index===3||error?.index===4){forget(entry.id);clear();login();}
+        if(error?.index===3||error?.index===4){clear();login();}
         else if(error?.index!==-1||current()){
           if(!hasView&&error?.index!==-1)login();else if(hasView&&Date.now()>=sessionExpiry)pauseSession();
           retrySession(epoch);
@@ -174,7 +206,7 @@
   let companyTranslation=null;
   let manufacturingControl=null;
   let manufacturingLanguage=null;
-  function clear(){sessionRequest?.abort();sessionRequest=null;clearTimeout(sessionExpiryTimer);sessionExpiry=0;sessionPaused=false;pendingContinuationId='';resuming=null;content.hidden=false;content.inert=false;content.style.removeProperty('display');headerActions.style.removeProperty('display');delete content.dataset.sessionState;manufacturingControl?.dispose();manufacturingControl=null;manufacturingLanguage=null;window.WFPlatformAudio?.setSpeechUser?.(null);companyTranslation?.dispose();companyTranslation=null;window.WFLocationShare?.close();window.WFPlatformAccountPassword?.close();loginExperience?.dispose();loginExperience=null;serverRobot?.dispose();serverRobot=null;hostingBilling?.dispose();hostingBilling=null;ownerAlerts?.dispose();ownerAlerts=null;remoteClock?.dispose();remoteClock=null;subscriptionClocks?.dispose();subscriptionClocks=null;companyProfilePanel?.close();companyProfilePanel=null;window.WFPlatformCompanyInspector?.close();window.WFPlatformShell?.reset();brandList?.dispose();brandList=null;authEpoch++;rememberedId='';showDestination=null;supportInbox?.dispose();supportInbox=null;supportAlerts={enabled:false,seen:new Set()};scanner?.dispose();scanner=null;failureIndex=null;generation++;clearTimeout(expiryTimer);token='';adminUserId='';verifiedName='';offset=0;setup=null;draft=null;content.replaceChildren();status.textContent='';}
+  function clear(){sessionRequest?.abort();sessionRequest=null;clearTimeout(sessionExpiryTimer);sessionExpiry=0;sessionPaused=false;pendingContinuationId='';resuming=null;bearerContinuation=null;content.hidden=false;content.inert=false;content.style.removeProperty('display');headerActions.style.removeProperty('display');delete content.dataset.sessionState;manufacturingControl?.dispose();manufacturingControl=null;manufacturingLanguage=null;window.WFPlatformAudio?.setSpeechUser?.(null);companyTranslation?.dispose();companyTranslation=null;window.WFLocationShare?.close();window.WFPlatformAccountPassword?.close();loginExperience?.dispose();loginExperience=null;serverRobot?.dispose();serverRobot=null;hostingBilling?.dispose();hostingBilling=null;ownerAlerts?.dispose();ownerAlerts=null;remoteClock?.dispose();remoteClock=null;subscriptionClocks?.dispose();subscriptionClocks=null;companyProfilePanel?.close();companyProfilePanel=null;window.WFPlatformCompanyInspector?.close();window.WFPlatformShell?.reset();brandList?.dispose();brandList=null;authEpoch++;rememberedId='';showDestination=null;supportInbox?.dispose();supportInbox=null;supportAlerts={enabled:false,seen:new Set()};scanner?.dispose();scanner=null;failureIndex=null;generation++;clearTimeout(expiryTimer);token='';adminUserId='';verifiedName='';offset=0;setup=null;draft=null;content.replaceChildren();status.textContent='';}
   const authWords={
     ar:['تحقق من اسم المستخدم وكلمة المرور.','محاولات كثيرة. انتظر قليلًا ثم أعد المحاولة.','تعذّر الاتصال بالخادم. تحقق من الشبكة ثم أعد المحاولة.','يحتاج هذا الحساب إلى صلاحية مؤسس المنصة لإدارة الشركات.','انتهت جلسة الدخول. سجّل الدخول مجددًا.','إلغاء','تعديل الاسم'],
     en:['Check your username and password.','Too many attempts. Wait a moment before trying again.','Could not reach the server. Check your network and try again.','This account needs platform founder access to manage companies.','Your session expired. Sign in again.','Cancel','Rename'],
@@ -201,15 +233,16 @@
     if(rememberedId&&(sessionPaused||sessionExpiry&&Date.now()>=sessionExpiry-10000))await resume(true);
     if(epoch!==authEpoch||actor!==adminUserId)throw failure(-1);
     if(!token||sessionPaused||sessionExpiry&&Date.now()>=sessionExpiry)throw failure(2);
-    const active=token,reply=await platformFetch(config.endpoint,{method:'POST',cache:'no-store',credentials:'omit',redirect:'error',signal,headers:{'Content-Type':'application/json',apikey:config.publishableKey,Authorization:'Bearer '+active},body:JSON.stringify({...params,action:['push.config','push.subscribe','push.unsubscribe'].includes(action)?action:'platform.'+action})});
+    const active=token,sent=bearerContinuation,reply=await platformFetch(config.endpoint,{method:'POST',cache:'no-store',credentials:'omit',redirect:'error',signal,headers:{'Content-Type':'application/json',apikey:config.publishableKey,Authorization:'Bearer '+active},body:JSON.stringify({...params,action:['push.config','push.subscribe','push.unsubscribe'].includes(action)?action:'platform.'+action})});
     if(epoch!==authEpoch||actor!==adminUserId)throw failure(-1);
-    if([401,403].includes(reply.status)&&active!==token)throw failure(-1);
+    if([401,403].includes(reply.status)&&supersededDenial(active,sent))throw failure(-1);
     if(reply.status===429)throw failure(1);
-    if(reply.status===401){forget();clear();login();throw failure(4);}
+    if(reply.status===401){if(!await retireDenied(active,sent,epoch,actor))throw failure(-1);throw failure(4);}
     if(reply.status===403&&action==='company.list'){
       const reason=await reply.json().catch(()=>({}));
-      if(epoch!==authEpoch||actor!==adminUserId||active!==token)throw failure(-1);
-      forget();clear();login();throw (reason.code==='ACCESS_DENIED'||reason.error==='ACCESS_DENIED'||reason.error?.code==='ACCESS_DENIED')?failure(3):new Error();
+      if(epoch!==authEpoch||actor!==adminUserId||supersededDenial(active,sent))throw failure(-1);
+      if(!await retireDenied(active,sent,epoch,actor))throw failure(-1);
+      throw (reason.code==='ACCESS_DENIED'||reason.error==='ACCESS_DENIED'||reason.error?.code==='ACCESS_DENIED')?failure(3):new Error();
     }
     const result=await reply.json().catch(()=>null);
     if(epoch!==authEpoch||actor!==adminUserId)throw failure(-1);
@@ -277,13 +310,13 @@
       if(result.status===429)throw failure(1);
       if(!result.ok)throw Error();const data=await result.json(),{session,identity}=data;
       if(epoch!==authEpoch||!form.isConnected)return;
-      forget(saved()?.id);adminUserId=identity?.currentAccount?.id;token=session.access_token;verifiedName=identity?.currentAccount?.name||'';
+      forget(saved()?.id);bearerContinuation=null;adminUserId=identity?.currentAccount?.id;token=session.access_token;verifiedName=identity?.currentAccount?.name||'';
       try{await list();}catch(error){if(epoch===authEpoch){clear();login();}throw error;}
       if(epoch!==authEpoch||!token)return;
       const stamp=stampSession(data);
       if(remember.checked&&stamp&&canRemember()){
         const entry={...stamp,id:crypto.randomUUID(),verifiedAt:Date.now()};
-        try{localStorage.setItem(trustKey,JSON.stringify(entry));rememberedId=entry.id;}catch{}
+        try{localStorage.setItem(trustKey,JSON.stringify(entry));rememberedId=entry.id;bearerContinuation={id:entry.id,...stamp};}catch{}
       }
       schedule(session);
     });
@@ -913,14 +946,14 @@
         if(rememberedId&&(sessionPaused||sessionExpiry&&Date.now()>=sessionExpiry-10000))await resume(true);
         if(epoch!==authEpoch||actor!==adminUserId||!form.isConnected)return;
         if(!token||sessionPaused||sessionExpiry&&Date.now()>=sessionExpiry)throw failure(2);
-        const active=token;
+        const active=token,sent=bearerContinuation;
         const reply=await platformFetch(config.endpoint,{method:'POST',cache:'no-store',credentials:'omit',redirect:'error',
           headers:{'Content-Type':'application/json',apikey:config.publishableKey,Authorization:'Bearer '+active},
           body:JSON.stringify({action:'accounts.changePassword',founderOnly:true,reauthenticate:true,currentPassword:current.value,newPassword:next.value})});
         const result=await reply.json();
         if(epoch!==authEpoch||actor!==adminUserId)return;
-        if([401,403].includes(reply.status)&&active!==token)return;
-        if(reply.status===401){forget(remember);clear();login();throw failure(4);}
+        if([401,403].includes(reply.status)&&supersededDenial(active,sent))return;
+        if(reply.status===401){if(!await retireDenied(active,sent,epoch,actor))return;throw failure(4);}
         if(reply.status===429)throw failure(1);
         if(result.error?.code==='CURRENT_PASSWORD_INCORRECT'){current.value='';note.textContent=words[5];current.focus();return;}
         if(!reply.ok||result.ok!==true)throw Error();

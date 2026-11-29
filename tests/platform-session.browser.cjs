@@ -35,6 +35,7 @@ async function fixture(context,{locks=false}={}){
           return send({status:state.permitted?200:403,json:state.permitted?{ok:true,total:0,companies:[]}:{ok:false,error:{code:'ACCESS_DENIED'}}});
         }
         if(body.action==='platform.company.create'&&state.createHook)return state.createHook(route,body);
+        if(body.action==='accounts.changePassword'&&state.passwordHook)return state.passwordHook(route,body);
         if(body.action==='auth.signOut'){state.refresh='';return send({json:{ok:true}});}
         return send({json:{ok:true,plans:[],cases:[],unreadCases:0}});
       }
@@ -144,6 +145,58 @@ test('a delayed old-bearer authorization denial cannot retire a freshly verified
     assert.equal(f.state.events.filter(row=>row.action==='platform.company.create').length,1,'the mutation is never replayed');
   }finally{await browser.close();}
 });
+for(const mode of ['in-flight company mutation','already superseded company bearer','founder password'])test('a sibling-tab rotation survives a stale denial: '+mode,async()=>{
+  const browser=await engine.launch(launchOptions);try{
+    const context=await browser.newContext({serviceWorkers:'block'}),f=await fixture(context),page=await open(context);await signIn(page);
+    const password=mode==='founder password';let input,submit;
+    if(password){
+      await page.evaluate(()=>{location.hash='settings';});const form=page.locator('.platform-password-settings');await form.locator('summary').click();
+      await form.getByLabel('Current password',{exact:true}).fill('fixture-password-only');input=form.getByLabel('New password (12–128 characters)',{exact:true});await input.fill('Unsent-private-password');
+      await form.getByLabel('Confirm new password',{exact:true}).fill('Unsent-private-password');submit=form.getByRole('button',{name:'Change password',exact:true});
+    }else{
+      await page.evaluate(()=>{location.hash='companies';});await page.locator('.platform-create-panel>summary').click();input=page.getByLabel('Company name',{exact:true});await input.fill('Unsent company draft');submit=page.getByRole('button',{name:'Create company',exact:true});
+    }
+    const draft=await input.inputValue();await input.evaluate(node=>{window.originalFounderDraft=node;});
+    const entered=deferred(),release=deferred(),hook=async route=>{entered.resolve();await release.promise;await route.fulfill({status:401,json:{ok:false}});};
+    if(password)f.state.passwordHook=hook;else f.state.createHook=hook;
+    const before=await continuation(page);let peer;
+    const rotatePeer=async()=>{peer=await context.newPage();await peer.goto(origin+'/platform/');await peer.locator('.wf-founder-check').waitFor();};
+    if(mode==='already superseded company bearer')await rotatePeer();
+    await submit.click();await entered.promise;
+    if(!peer)await rotatePeer();
+    const winning=await continuation(peer);assert.notEqual(winning.value.refresh,before.value.refresh);
+    const reverify=deferred(),reverifyEntered=deferred();f.state.refreshHook=async body=>{assert.equal(body.refreshToken,winning.value.refresh);reverifyEntered.resolve();await reverify.promise;};
+    release.resolve();await reverifyEntered.promise;
+    assert.equal((await continuation(peer)).value.refresh,winning.value.refresh,'A must never erase or replace the newer continuation before verification');
+    assert.equal(await page.locator('#content').getAttribute('data-session-state'),'verifying');assert.equal(await input.isVisible(),false);
+    assert.equal(await peer.locator('.wf-founder-check').isVisible(),true,'B stays authenticated');
+    reverify.resolve();await page.waitForFunction(()=>!document.querySelector('#content').hidden);
+    assert.equal(await input.inputValue(),draft);assert.equal(await input.evaluate(node=>node===window.originalFounderDraft),true);
+    const renewed=await continuation(page);assert.equal(renewed.value.id,winning.value.id);assert.notEqual(renewed.value.refresh,winning.value.refresh);assert.equal((await continuation(peer)).value.refresh,renewed.value.refresh);
+    await page.evaluate(()=>{location.hash='plans';});await page.locator('.platform-plan-editor').waitFor();
+    const read=f.state.events.filter(row=>row.action==='platform.plans.list').at(-1);assert(read);assert.equal(read.authorization,'Bearer '+f.state.access,'a subsequent safe read uses A’s newly verified bearer');
+    assert.equal(f.state.events.filter(row=>row.action===(password?'accounts.changePassword':'platform.company.create')).length,1,'the original mutation is never replayed');
+  }finally{await browser.close();}
+});
+test('conditional retirement waits for an in-progress sibling rotation before comparing the winning stamp',async()=>{
+  const browser=await engine.launch(launchOptions);try{
+    const context=await browser.newContext({serviceWorkers:'block'}),f=await fixture(context),page=await open(context);await signIn(page);
+    await page.evaluate(()=>{location.hash='companies';});await page.locator('.platform-create-panel>summary').click();const input=page.getByLabel('Company name',{exact:true});await input.fill('Pending retirement draft');
+    const sent=deferred(),denied=deferred();f.state.createHook=async route=>{sent.resolve();await denied.promise;await route.fulfill({status:401,json:{ok:false}});};
+    await page.getByRole('button',{name:'Create company',exact:true}).click();await sent.promise;
+    const bStarted=deferred(),releaseB=deferred(),aStarted=deferred(),releaseA=deferred();let rotations=0;
+    f.state.refreshHook=async body=>{assert.equal(body.refreshToken,f.state.refresh);if(++rotations===1){bStarted.resolve();await releaseB.promise;}else{aStarted.resolve();await releaseA.promise;}};
+    const peer=await context.newPage();await peer.goto(origin+'/platform/');await bStarted.promise;
+    const initial=await continuation(page);denied.resolve();await page.waitForFunction(()=>document.querySelector('#content').dataset.sessionState==='verifying');
+    assert.equal((await continuation(page)).value.refresh,initial.value.refresh,'retirement does not erase a credential while its rotation owns the lock');
+    releaseB.resolve();await peer.locator('.wf-founder-check').waitFor();await aStarted.promise;
+    const winning=await continuation(peer);assert.notEqual(winning.value.refresh,initial.value.refresh);assert.equal(winning.value.id,initial.value.id);
+    releaseA.resolve();await page.waitForFunction(()=>!document.querySelector('#content').hidden);assert.equal(await input.inputValue(),'Pending retirement draft');
+    await page.evaluate(()=>{location.hash='plans';});await page.locator('.platform-plan-editor').waitFor();
+    assert.equal(f.state.events.filter(row=>row.action==='platform.plans.list').at(-1).authorization,'Bearer '+f.state.access);
+    assert.equal(f.state.events.filter(row=>row.action==='platform.company.create').length,1);assert.equal(await peer.locator('.wf-founder-check').isVisible(),true);
+  }finally{await browser.close();}
+});
 test('provider revocation, changed identity or session epoch, suspension and loss of founder permission never restore admin data',async()=>{
   const browser=await engine.launch(launchOptions);try{
     for(const mode of ['revoked','identity','epoch','suspended','founder']){
@@ -156,6 +209,22 @@ test('provider revocation, changed identity or session epoch, suspension and los
       await page.reload();await page.locator('.platform-login').waitFor();assert.equal(await continuation(page),null,mode);assert.equal(await page.locator('.wf-founder-check').count(),0,mode);
       await context.close();
     }
+  }finally{await browser.close();}
+});
+test('a suspended tab that missed storage delivery cannot adopt a replacement account into its old private view',async()=>{
+  const browser=await engine.launch(launchOptions);try{
+    const context=await browser.newContext({serviceWorkers:'block'}),f=await fixture(context),page=await context.newPage();
+    // Simulate a suspended page that observes connectivity before its queued
+    // storage notification; the resume path must independently check its scope.
+    await page.addInitScript(()=>{const add=window.addEventListener;window.addEventListener=function(type,...args){if(type!=='storage')return add.call(this,type,...args);};});
+    await page.goto(origin+'/platform/');await page.locator('#lang').selectOption('en',{force:true});await signIn(page);
+    await page.evaluate(()=>{location.hash='companies';});await page.locator('.platform-create-panel>summary').click();await page.getByLabel('Company name',{exact:true}).fill('Account A private draft');
+    const peer=await context.newPage();await peer.goto(origin+'/platform/');await peer.locator('.wf-founder-check').waitFor();await signOut(peer);
+    f.state.founder=randomUUID();await signIn(peer);const replacement=await continuation(peer),refreshes=f.state.events.filter(row=>row.action==='auth.refresh').length;
+    await page.evaluate(()=>dispatchEvent(new Event('online')));await page.locator('.platform-login').waitFor();
+    assert.equal(await page.locator('.wf-founder-check').count(),0);assert.doesNotMatch(await page.locator('body').innerText(),/Account A private draft/);
+    assert.equal((await continuation(peer)).value.id,replacement.value.id);assert.equal(await peer.locator('.wf-founder-check').isVisible(),true);
+    assert.equal(f.state.events.filter(row=>row.action==='auth.refresh').length,refreshes,'a warm A view never silently adopts the unrelated B continuation');
   }finally{await browser.close();}
 });
 test('a deliberate founder remember opt-out persists as a preference and never writes a restart credential',async()=>{

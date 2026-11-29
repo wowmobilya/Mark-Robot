@@ -29,6 +29,14 @@ const {chromium}=require('playwright');
      window.setup=(peer,index)=>{
        const me=ids[index],newId=()=>crypto.randomUUID();peer.userId=me;peer.events=[];
        peer.received=[];peer.errors=[];peer.connections=[];
+       peer.encryptedInbound=async pc=>{
+         const report=await pc.getStats(),rtp=[...report.values()].filter(stat=>stat.type==='inbound-rtp'&&stat.packetsReceived>0);
+         return rtp.length>0&&rtp.every(stat=>{
+           const link=report.get(stat.transportId);
+           return link?.dtlsState==='connected'&&!!link.srtpCipher&&!/NULL/i.test(link.srtpCipher)&&
+             !!report.get(link.localCertificateId)?.fingerprint&&!!report.get(link.remoteCertificateId)?.fingerprint;
+         });
+       };
        const Native=peer.originalPeerConnection||peer.RTCPeerConnection;peer.originalPeerConnection=Native;
        peer.RTCPeerConnection=class extends Native{
          constructor(config){super(testRelay?{...config,iceTransportPolicy:'relay'}:config);peer.connections.push(this);}
@@ -87,12 +95,7 @@ const {chromium}=require('playwright');
          if(!received)await new Promise(resolve=>setTimeout(resolve,150));
        }
        assert.equal(received,true,'both peers must receive actual '+mode+' RTP');
-       const encrypted=await f.evaluate(async()=>{
-         const pc=connections.at(-1),report=await pc.getStats(),rtp=[...report.values()].filter(s=>s.type==='inbound-rtp'&&s.packetsReceived>0);
-         const links=rtp.map(s=>report.get(s.transportId));
-         return {ui:manager.getState().mediaEncrypted,secure:links.length>0&&links.every(link=>link?.dtlsState==='connected'&&
-           !!link.srtpCipher&&!/NULL/i.test(link.srtpCipher)&&!!report.get(link.localCertificateId)?.fingerprint&&!!report.get(link.remoteCertificateId)?.fingerprint)};
-       });
+       const encrypted=await f.evaluate(async()=>({ui:manager.getState().mediaEncrypted,secure:await encryptedInbound(connections.at(-1))}));
        assert.deepEqual(encrypted,{ui:true,secure:true},'every live RTP stream negotiated SRTP with a DTLS certificate at each end');
        if(testRelay){
          const types=await f.evaluate(async()=>{
@@ -195,8 +198,23 @@ const {chromium}=require('playwright');
      await new Promise(resolve=>setTimeout(resolve,200));
    }while(Date.now()<groupDeadline);
    assert.deepEqual(counts,[3,3,3,3],'four participants must each receive three audio and video streams');
-   await a.evaluate(()=>manager.finish());
-   for(const f of group)assert.equal(await f.evaluate(()=>manager.getState().mediaEncrypted),true,'all three peer transports must be established for the group indicator');
+   for(const frame of group){
+     const protectedMedia=await frame.evaluate(async()=>{
+       const pcs=connections.filter(pc=>pc.connectionState==='connected');
+       return {indicator:manager.getState().mediaEncrypted,links:await Promise.all(pcs.map(encryptedInbound))};
+     });
+     assert.deepEqual(protectedMedia,{indicator:true,links:[true,true,true]},'each of the three active media links has a negotiated cipher and both DTLS certificates');
+   }
+   const groupTracks=await Promise.all(group.map(frame=>frame.evaluateHandle(()=>manager.getState().localStream.getTracks())));
+   try{
+     await a.evaluate(()=>manager.finish());
+     for(const [index,frame] of group.entries()){
+       await frame.waitForFunction(()=>manager.getState().call===null);
+       assert.equal(await frame.evaluate(()=>manager.getState().mediaEncrypted),false);
+       assert.equal(await frame.evaluate(()=>connections.every(pc=>pc.connectionState==='closed')),true);
+       assert.equal(await groupTracks[index].evaluate(tracks=>tracks.length===2&&tracks.every(track=>track.readyState==='ended')),true);
+     }
+   }finally{await Promise.all(groupTracks.map(handle=>handle.dispose()));}
    console.log('Four participants exchanged protected audio/video on all twelve inbound paths.');
 
 
