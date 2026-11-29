@@ -127,10 +127,11 @@ test('browser integration registers the real worker without cache reuse or an ex
   f.registration.installing={state:'installed',addEventListener(){}};f.registration.emit('updatefound');assert.equal(f.context.WFAppUpdates.status().available,false);
   f.sw.controller={state:'activated',addEventListener(){}};f.sw.emit('controllerchange');assert.equal(f.context.WFAppUpdates.status().available,true);assert.equal(f.reloads,0);
 });
-test('an update waits for a reload-safe remembered session without signing out a memory-only account',async()=>{
+for(const provider of ['local','cloud'])test('an update waits for a reload-safe '+provider+' session without signing out a memory-only account',async()=>{
   const f=browserFixture();await settleUpdate();
   let resumable=false;
-  f.context.WFCloud={canResumeAfterReload:()=>resumable};
+  const service={canResumeAfterReload:()=>resumable};
+  if(provider==='local')f.context.WFAccountAccess={service};else f.context.WFCloud=service;
   f.sw.controller={state:'activated',addEventListener(){}};f.sw.emit('controllerchange');
   assert.equal(f.context.WFAppUpdates.status().reason,'session');
   assert.equal(f.context.WFAppUpdates.status().canAutoReload,false);

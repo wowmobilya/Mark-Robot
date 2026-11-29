@@ -78,34 +78,10 @@ function fixture(module) {
 }
 const tick = async () => { for (let n = 0; n < 12; n++) await Promise.resolve(); };
 
-test('app identity actions follow visibility and use real draft rollback without writing', async () => {
-  const f = fixture('app-identity');
-  assert.equal(typeof f.api().getSettingsActions, 'function');
-  assert.equal(f.api().getSettingsActions(), null);
-  f.select('app-identity');
-  let actions = f.api().getSettingsActions();
-  assert.equal(actions.key, 'app-identity'); assert.equal(actions.scope.id, 'stab-app-identity'); assert.equal(actions.dirty, false); assert.equal(actions.busy, false);
-  assert.equal(actions.save, f.document.querySelector('.wf-app-identity-actions').querySelector('button[type="submit"]'));
-  assert.equal(actions.cancel, f.document.querySelector('.wf-app-identity-actions').querySelector('button[type="button"]'));
-  await f.change(f.byId('wfAppIdentityName'), 'Changed app'); assert.equal(f.api().getSettingsActions().dirty, true);
-  await f.change(f.byId('wfAppIdentityName'), '  Saved app  '); assert.equal(f.api().getSettingsActions().dirty, false);
-  await f.change(f.byId('wfAppIdentityName'), ''); assert.equal(f.api().getSettingsActions().dirty, true, 'invalid empty drafts still require cancel or correction');
-  await actions.cancel.click(); assert.equal(f.byId('wfAppIdentityName').value, 'Saved app'); assert.equal(f.api().getSettingsActions().dirty, false); assert.equal(f.writes.length, 0);
-  await f.document.querySelector('.wf-app-identity-card').querySelector('button').click(); assert.equal(f.api().getSettingsActions().dirty, true, 'resetting a saved logo changes the image draft');
-  await actions.cancel.click(); assert.equal(f.api().getSettingsActions().dirty, false);
-  f.host.open = false; assert.equal(f.api().getSettingsActions(), null);
-  f.host.open = true; f.page.classList.remove('active'); assert.equal(f.api().getSettingsActions(), null);
-});
-
-test('app identity adapter stays busy during a write and preserves failed edits for retry', async () => {
-  const f = fixture('app-identity'); assert.equal(typeof f.api().getSettingsActions, 'function'); f.select('app-identity');
-  await f.change(f.byId('wfAppIdentityName'), 'Updated identity'); f.failWrite = true; f.blockWrite();
-  const pending = f.api().getSettingsActions().save.click(); await tick();
-  let actions = f.api().getSettingsActions(); assert.equal(actions.busy, true); assert.equal(actions.dirty, true); assert.equal(actions.save.matches(':disabled'), true); assert.equal(actions.cancel.matches(':disabled'), true); assert.equal(f.state.settings.appIdentity.name, 'Saved app');
-  f.releaseWrite(); await pending;
-  actions = f.api().getSettingsActions(); assert.equal(actions.busy, false); assert.equal(actions.dirty, true); assert.equal(f.byId('wfAppIdentityName').value, 'Updated identity'); assert.equal(f.writes.length, 0);
-  const before = f.notifications.length; f.failWrite = false; await actions.save.click();
-  assert.equal(f.api().getSettingsActions().dirty, false); assert.equal(f.state.settings.appIdentity.name, 'Updated identity'); assert.equal(f.state.settings.companyName, 'Unrelated company'); assert.equal(f.writes.length, 1); assert(f.notifications.length > before, 'async completion notifies the common menu');
+test('the app installation panel uses the stock brand and leaves saved tenant identity untouched',()=>{
+  const f=fixture('app-identity');
+  f.select('app-identity');assert.equal(f.api().getSettingsActions(),null);assert.equal(f.api().current().name,'Mark Robot');
+  assert.equal(f.document.getElementById('wfAppIdentityName'),null);assert.equal(f.writes.length,0);
 });
 
 test('category actions compare translated names and image drafts and reuse the original cancel', async () => {

@@ -330,6 +330,38 @@
         return 'stored';
       },guard);
     }
+    async function mirrorKey(b,guard){
+      await open();await assert(b,guard);
+      const id=await opaqueId('mirror',key(b.owner,b.seal));await assert(b,guard);return id;
+    }
+    // A local folder copy contains only already-encrypted, currently authorized
+    // projections. Its index is sealed too; no CryptoKey, grant or command is exported.
+    async function mirrorSnapshot(b,allowed,guard){
+      const id=await mirrorKey(b,guard);
+      const captured=await scoped(b,['cache','content'],'readonly',async(s,live)=>{
+        const records=[];
+        for(const row of await owned(s.cache,b.owner)){
+          if(row.seal!==b.seal||row.kind!=='page'||row.version!==(live.versions[row.family]||0)||!allowed(row))continue;
+          const content=await request(s.content.get(row.id));
+          if(content?.value?.iv&&content.value.ciphertext)records.push({row,value:content.value});
+        }
+        return {versions:JSON.stringify(live.versions),records};
+      },guard);
+      const check=()=>scoped(b,['cache'],'readonly',async(s,live)=>{
+        if(JSON.stringify(live.versions)!==captured.versions)throw failure('PROJECTION_CHANGED');
+        for(const {row} of captured.records){
+          if(!allowed(row)||(await request(s.cache.get(row.id)))?.stamp!==row.stamp)throw failure('PROJECTION_CHANGED');
+        }
+      },guard);
+      let offset=0;const parts=[],entries=[];
+      for(const {row,value} of captured.records){
+        const bytes=value.ciphertext.byteLength;
+        entries.push({...row,iv:Array.from(value.iv),offset,bytes});parts.push(value.ciphertext);offset+=bytes;
+      }
+      const sealed=await sealValue('mirror',b,id,{format:'MarkRobot-local-copy-v1',createdAt:now(),entries,blob:new Blob(parts,{type:'application/octet-stream'})});
+      await check();
+      return {fileName:'saved-'+id+'.mrc',blob:new Blob(['MRC1',sealed.iv,sealed.ciphertext],{type:'application/octet-stream'}),count:entries.length,assertCurrent:check};
+    }
     function evict(b,guard) {
       return scoped(b,['cache','content'],'readwrite',async s => {
         // Reclaim only this principal's clean data after a real browser quota error.
@@ -450,7 +482,7 @@
     }
     const assert=(b,guard)=>scoped(b,[],'readonly',()=>true,guard);
     const version=(b,family,guard)=>scoped(b,[],'readonly',(_,live)=>live.versions[family]||0,guard);
-    return Object.freeze({open,bind,revoke,device,saveGrant,savedGrant,revokeSlot,assert,version,read,writeCache,evict,dirty,enqueue,list,job,draft,discard,claim,settle,limits:max});
+    return Object.freeze({open,bind,revoke,device,saveGrant,savedGrant,revokeSlot,assert,version,read,writeCache,mirrorKey,mirrorSnapshot,evict,dirty,enqueue,list,job,draft,discard,claim,settle,limits:max});
   }
   return Object.freeze({create,limits,key,failure});
 });

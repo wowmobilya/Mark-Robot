@@ -85,13 +85,13 @@
           const cache=await caches.open(CACHE);
           const response=await cache.match(manifest?new URL(MANIFEST,origin).href:request.url);
           if(response){
-            // A returning browser can request its manifest before settings load.
-            // Retire only the old stock identity; other device branding survives.
+            // Replace historical custom manifests/icons with the published Mark identity.
             if(manifest){
-              const name=(await response.clone().json()).name;
-              if(legacyName(name)||/^(?:wow(?: furniture| mobilya)?|واو موبيليا|galeri)$/i.test(name||''))await cache.delete(new URL(MANIFEST,origin).href);
-              else return response;
-            }else return response;
+              const item=await response.clone().json();
+              const stock=['Mark Robot','مارك ربوت'].includes(item.name)&&item.icons?.length&&item.icons.every(icon=>DEFAULTS.icons.some(original=>original.src===icon.src));
+              if(stock)return response;
+              await cache.delete(new URL(MANIFEST,origin).href);
+            }
           }
         }catch(_){}
         // Remote packaging and cleared/unsupported local caches still get a real file.
@@ -121,8 +121,8 @@
   const device=platform(navigator);
   let generation=0,lastKey='',pending=Promise.resolve(),lastSettings={},prepared=false;
   let deferredPrompt=null,installationObserved=false,installing=false,preparing=false;
-  let downloadSource='/app-icon-512.png?v=224',downloadBlob=null;
-  let current={mode:'default',reason:'public-default',personalization:'public',custom:false,name:normalize({},document.documentElement?.lang).name,platform:device};
+  let downloadSource=window.WFMarkChatApp?'/chat/icon-512.png':'/app-icon-512.png?v=224',downloadBlob=null;
+  let current={mode:'default',reason:'public-default',personalization:'public',custom:false,name:window.WFMarkChatApp?(document.documentElement?.lang==='ar'?'مارك شات':'Mark Chat'):normalize({},document.documentElement?.lang).name,platform:device};
   const displayModes=['standalone','window-controls-overlay','minimal-ui'].map(mode=>window.matchMedia?.('(display-mode: '+mode+')'));
   function installed(){return installationObserved||navigator.standalone===true||displayModes.some(query=>query?.matches);}
   function status(){return {...current,installed:installed(),preparing,canInstall:!installed()&&!preparing&&!installing&&(typeof navigator.install==='function'||!!deferredPrompt),canDownloadIcon:true};}
@@ -168,9 +168,9 @@
   function apply(settings,force=false){
     // A company installation has its own stable launch identity and public icon.
     // Device-specific appearance must not change these metadata or the generic manifest cache.
-    if(window.WFCompanyInstall)return Promise.resolve(status());
+    if(window.WFMarkChatApp||window.WFCompanyInstall)return Promise.resolve(status());
     lastSettings=settings||{};
-    const identity=normalize(settings,document.documentElement?.lang),key=identity.name+'\0'+identity.mode+'\0'+identity.source;
+    const identity=normalize({},document.documentElement?.lang),key=identity.name+'\0'+identity.mode+'\0'+identity.source;
     if(!force&&key===lastKey)return pending;
     lastKey=key;const version=++generation,isCurrent=()=>version===generation;
     preparing=true;meta('application-name',identity.name);meta('apple-mobile-web-app-title',identity.name);

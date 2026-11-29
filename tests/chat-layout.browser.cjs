@@ -187,7 +187,7 @@ test('business chat inserts editable replies, keeps private stages and opens a f
   try{
     const page=await browser.newPage({viewport:{width:390,height:844}});
     await page.route('https://chat.test/',r=>r.fulfill({contentType:'text/html',body:'<meta name="viewport" content="width=device-width,initial-scale=1"><main id="page-chat" class="active wf-module-page"><div class="wf-ops-body"></div></main>'}));
-    await page.route('**/assets/mark-face.svg',r=>r.fulfill({path:path.join(repo,'assets/mark-face.svg'),contentType:'image/svg+xml'}));
+    await page.route('**/assets/mark-chat-doodles.svg',r=>r.fulfill({path:path.join(repo,'assets/mark-chat-doodles.svg'),contentType:'image/svg+xml'}));
     await page.goto('https://chat.test/');await page.addStyleTag({content:styles});
     for(const file of ['modules/files/core.js','modules/chat/core.js','modules/chat/workspace.js'])await page.addScriptTag({path:path.join(repo,file)});
     await page.evaluate(()=>{
@@ -264,7 +264,7 @@ test('business chat inserts editable replies, keeps private stages and opens a f
     await page.locator('.wf-chat-head .wf-chat-more-tools > summary').click();await page.getByRole('button',{name:'Room settings'}).click();
     await page.getByLabel('My follow-up stage').selectOption('approval');await page.getByLabel('Wallpaper').selectOption('markAuto');await page.getByRole('dialog').getByRole('button',{name:'Save'}).click();
     await page.waitForFunction(()=>document.querySelector('.wf-chat-feed').dataset.markPaper==='auto');
-    const thread=page.locator('.wf-chat-thread');assert.match(await thread.evaluate(n=>getComputedStyle(n,'::before').backgroundImage),/mark-face.svg/);
+    const thread=page.locator('.wf-chat-thread');assert.match(await thread.evaluate(n=>getComputedStyle(n,'::before').backgroundImage),/mark-chat-doodles.svg/);
     const day=await thread.evaluate(n=>getComputedStyle(n).backgroundColor);
     await page.evaluate(()=>document.documentElement.dataset.theme='dark');assert.notEqual(await thread.evaluate(n=>getComputedStyle(n).backgroundColor),day,'the original Mark paper follows the active app theme');
     assert.equal(await page.evaluate(()=>rooms[0].followUp),'approval');await page.locator('.wf-chat-back').click();
@@ -342,7 +342,9 @@ test('profile photos save explicitly, full names stay intact, and chat uses its 
   await page.evaluate(()=>WFTouchKeyboard.close('dismiss',false));await profile.getByRole('button',{name:'إغلاق',exact:true}).click();
   if(await page.evaluate(()=>typeof MediaRecorder==='function')){
     await page.evaluate(()=>{navigator.mediaDevices.getUserMedia=async()=>{const context=new AudioContext();window.fixtureContext=context;await context.resume();const out=context.createMediaStreamDestination(),tone=context.createOscillator(),gain=context.createGain();gain.gain.value=.02;tone.connect(gain).connect(out);tone.start();return out.stream;};});
-    const normal=await page.locator('.wf-chat-primary-action').boundingBox();await page.locator('.wf-chat-attachments>summary').click();await page.waitForTimeout(140);await page.locator('[data-attachment=voice]').click();await page.locator('.wf-chat-record-active').waitFor();
+    await draft.fill('');const normal=await page.locator('.wf-chat-primary-action').boundingBox();
+    assert.equal(await page.locator('[data-attachment=voice]').count(),0,'only the bottom microphone starts a voice note');
+    await page.waitForTimeout(140);await page.locator('.wf-chat-primary-action[data-action=voice]').click();await page.locator('.wf-chat-record-active').waitFor();
     const active=await page.locator('.wf-chat-record-active').boundingBox();assert(active.width>normal.width&&active.height>normal.height,'recording has a larger active microphone control');
     assert(await page.evaluate(()=>pulses.includes(22)),'the actual start tap uses opted-in device haptics');
     await page.emulateMedia({reducedMotion:'reduce'});assert.equal(await page.locator('.wf-chat-record-active').evaluate(node=>getComputedStyle(node).animationName),'none');await page.emulateMedia({reducedMotion:'no-preference'});
@@ -350,7 +352,7 @@ test('profile photos save explicitly, full names stay intact, and chat uses its 
     if(process.env.CHAT_SCREENSHOT_DIR)await page.screenshot({path:path.join(process.env.CHAT_SCREENSHOT_DIR,'recording-390-ar.png')});
     await page.locator('.wf-chat-record-active').click();await page.locator('.wf-chat-draft-info .wf-voice-note').waitFor();
     assert(await page.evaluate(()=>pulses.includes(16)),'the actual review tap uses the stop feedback');
-    assert.equal(await draft.inputValue(),'رسالة من الحقل نفسه');
+    await draft.fill('رسالة من الحقل نفسه');assert.equal(await draft.inputValue(),'رسالة من الحقل نفسه');
     assert.equal(await page.evaluate(()=>requests.some(row=>['chat.send','chat.sendFile'].includes(row.action))),false,'recording review preserves the unsent draft');
     await page.locator('.wf-chat-draft-info').getByRole('button',{name:'إلغاء',exact:true}).click();await page.evaluate(()=>fixtureContext.close());
   }

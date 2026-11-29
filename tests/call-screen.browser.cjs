@@ -2,7 +2,33 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const path=require('node:path');
 const fs=require('node:fs/promises');
-const {chromium}=require('playwright');
+const {chromium,webkit}=require('playwright');
+
+const webkitPresentation=process.env.BROWSER_ENGINE==='webkit';
+function launchPresentationBrowser(){
+ if(webkitPresentation)return webkit.launch({headless:true});
+ return chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']});
+}
+async function installPresentationMedia(page){
+ if(!webkitPresentation)return;
+ // WebKit exercises native layout, hit-testing and controls with synthetic tracks.
+ // Chromium uses its native fake capture devices and HTMLMediaElement playback.
+ await page.evaluate(()=>{
+  function stream(withVideo){
+   const track=kind=>Object.assign(new EventTarget(),{kind,id:crypto.randomUUID(),enabled:true,muted:false,readyState:'live',getSettings(){return {};},stop(){this.readyState='ended';}});
+   const audio=track('audio'),video=withVideo?track('video'):null;
+   return Object.assign(new EventTarget(),{id:crypto.randomUUID(),getAudioTracks:()=>[audio],getVideoTracks:()=>video?[video]:[],
+    getTracks:()=>video?[audio,video]:[audio],clone:()=>stream(withVideo)});
+  }
+  window.callPresentationStream=stream;
+  const devices=Object.assign(new EventTarget(),{getUserMedia:async options=>stream(!!options.video)});
+  Object.defineProperty(navigator,'mediaDevices',{configurable:true,value:devices});
+  const attached=new WeakMap();
+  Object.defineProperty(HTMLMediaElement.prototype,'srcObject',{configurable:true,get(){return attached.get(this)||null;},set(value){attached.set(this,value);}});
+  Object.defineProperty(HTMLMediaElement.prototype,'readyState',{configurable:true,get(){return attached.get(this)?4:0;}});
+  HTMLMediaElement.prototype.play=async function(){};
+ });
+}
 
 async function capture(page,name){
  if(!process.env.CALL_SCREENSHOTS_DIR)return;
@@ -14,13 +40,13 @@ async function screenGeometry(page,width,height){
  for(const [key,value] of Object.entries({x:0,y:0,width,height}))assert(Math.abs(box[key]-value)<1,'call canvas '+key+' covers the viewport');
  const controls=await dialog.locator('button:visible').evaluateAll(buttons=>buttons.map(button=>{
    const rect=button.getBoundingClientRect(),svg=button.querySelector('svg'),icon=svg?.getBoundingClientRect();
-   return {name:button.getAttribute('aria-label'),x:rect.x,y:rect.y,width:rect.width,height:rect.height,
+   return {name:button.getAttribute('aria-label')||button.textContent,hasIcon:!!svg,x:rect.x,y:rect.y,width:rect.width,height:rect.height,
      right:rect.right,bottom:rect.bottom,iconWidth:icon?.width,iconHeight:icon?.height};
  }));
  for(const control of controls){
   assert(control.width>=44&&control.height>=44,control.name+' has a 44px touch target');
   assert(control.x>=0&&control.y>=0&&control.right<=width+1&&control.bottom<=height+1,control.name+' stays reachable inside the viewport');
-  assert(control.iconWidth>=22&&control.iconWidth<=24&&control.iconHeight>=22&&control.iconHeight<=24,control.name+' uses the consistent icon size');
+  if(control.hasIcon)assert(control.iconWidth>=22&&control.iconWidth<=24&&control.iconHeight>=22&&control.iconHeight<=24,control.name+' uses the consistent icon size');
  }
  const actions=await dialog.locator('.wf-calling-actions').boundingBox();
  assert(actions.y>height*.6,'call actions stay within lower thumb reach');
@@ -34,6 +60,24 @@ async function screenGeometry(page,width,height){
   assert(Math.max(...centers)-Math.min(...centers)<1,'video control icons share one horizontal baseline');
  }
 }
+
+test('native Chromium audio and video offers require DTLS-SRTP before any media is connected',async t=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});t.after(()=>browser.close());
+ const page=await browser.newPage();
+ await page.route('https://voice.test/',r=>r.fulfill({contentType:'text/html',body:'<!doctype html>'}));
+ await page.goto('https://voice.test/');
+ const media=await page.evaluate(async()=>{
+   const pc=new RTCPeerConnection();
+   try{
+     for(const kind of ['audio','video'])pc.addTransceiver(kind,{direction:'sendrecv'});
+     const offer=await pc.createOffer(),sections=offer.sdp.split(/(?=^m=)/m).slice(1);
+     return sections.map(section=>({kind:section.match(/^m=(\w+)/)[1],
+       secure:/^m=(?:audio|video) \d+ UDP\/TLS\/RTP\/SAVPF /m.test(section),
+       fingerprint:/^a=fingerprint:sha-256 (?:[\dA-F]{2}:){31}[\dA-F]{2}/im.test(section)}));
+   }finally{pc.close();}
+ });
+ assert.deepEqual(media,[{kind:'audio',secure:true,fingerprint:true},{kind:'video',secure:true,fingerprint:true}]);
+});
 
 test('global call pictures and notices follow the current caller through recovery and hangup',async t=>{
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});t.after(()=>browser.close());
@@ -68,11 +112,12 @@ test('global call pictures and notices follow the current caller through recover
  assert.match(await inCall.innerText(),/microphone/i);
  await page.evaluate(()=>{photoRequests[0].finish();accept();});
  await page.waitForFunction(()=>document.querySelector('.wf-call-avatar img')?.naturalWidth===10);
- assert.equal(await inCall.isVisible(),false,'successful acceptance clears the permission failure');
+ const heldAudioNotice='Incoming audio is paused. Choose an audio output before playing it.';
+ assert.equal(await inCall.innerText(),heldAudioNotice,'successful acceptance clears the permission failure and shows the private-audio guidance');
  await page.evaluate(()=>{problem('NETWORK');emit({call,connected:true,muted:true});});
  assert.equal(await inCall.innerText(),'Offline','a local mute has not confirmed network recovery');
  await page.evaluate(()=>{window.call={...call};emit({call,connected:true});});
- assert.equal(await inCall.isVisible(),false,'a successful server status clears the old network failure');
+ assert.equal(await inCall.innerText(),heldAudioNotice,'a successful server status clears the old network failure');
  assert.equal(await page.evaluate(()=>photoRequests.length),1,'status polls reuse call pictures');
  await page.evaluate(()=>{problem('NETWORK');emit({call:null});});
  assert.equal(await banner.innerText(),'Call ended');
@@ -84,43 +129,72 @@ test('global call pictures and notices follow the current caller through recover
 });
 
 test('focused incoming, connected, compact and restored calls on mobile and desktop',async t=>{
- const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,
-   args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']});t.after(()=>browser.close());
+ const browser=await launchPresentationBrowser();t.after(()=>browser.close());
+ const repo=path.resolve(__dirname,'..'),shell=await fs.readFile(path.join(repo,'index.html'),'utf8');
+ const shellStyles=await Promise.all(Array.from(shell.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>|<link\b[^>]*rel="stylesheet"[^>]*href="([^"]+)"[^>]*>/gi),async match=>{
+   if(match[1])return match[1];
+   if(!match[2]||match[2].includes(':'))return '';
+   return fs.readFile(path.join(repo,match[2].split('?')[0]),'utf8');
+ }));
  for(const [width,height] of [[320,640],[390,844],[844,390],[1280,800]]){
    const page=await browser.newPage({viewport:{width,height}});page.setDefaultTimeout(5000);
-   await page.route('https://voice.test/',r=>r.fulfill({contentType:'text/html',body:'<html lang="ar" dir="rtl"><body><main id="page-chat"><section class="wf-chat"><div id="test-chat"></div></section></main></body></html>'}));
+   await page.route('https://voice.test/',r=>r.fulfill({contentType:'text/html; charset=utf-8',body:`<!doctype html><html class="wf-section-mode" lang="ar" dir="rtl" data-theme="light"><head><meta charset="utf-8"></head><body>
+     <nav class="navbar"><span class="wf-nav-wordmark">WOW</span><div class="wf-header-controls"><button type="button" id="headerSettingsBtn" aria-label="الإعدادات">⚙</button></div></nav>
+     <main id="mainContent" class="main"><section id="page-chat" class="page active wf-ops-page wf-module-page"><div class="wf-ops-body"><section class="wf-chat">
+       <div class="wf-chat-side"><div class="wf-chat-sidebar-tools"><header class="wf-chat-inbox-heading"><button type="button" class="wf-chat-exit wf-chat-icon" aria-label="العودة للرئيسية">‹</button><h3>المحادثات</h3></header></div></div><div id="test-chat"></div>
+     </section></div></section><section id="page-dashboard" class="page" hidden><h1>لوحة التحكم</h1></section></main></body></html>`}));
    await page.goto('https://voice.test/');
-   for(const css of ['styles.css','call-ui.css'])await page.addStyleTag({path:path.join(__dirname,'../modules/chat',css)});
-   await page.addStyleTag({content:'body{margin:0;font-family:Arial,sans-serif}'});
+   await page.addStyleTag({content:shellStyles.join('\n')});
    await page.addScriptTag({path:path.join(__dirname,'../modules/chat/core.js')});
    await page.addScriptTag({path:path.join(__dirname,'../modules/chat/call-ui.js')});
-   await page.evaluate(async()=>{
+   await installPresentationMedia(page);
+   await page.evaluate(async synthetic=>{
      const me=crypto.randomUUID(),peer=crypto.randomUUID();
      window.vibrations=[];Object.defineProperty(navigator,'vibrate',{configurable:true,value:pattern=>{vibrations.push(pattern);return true;}});
-     window.fixtureStream=await navigator.mediaDevices.getUserMedia({audio:true,video:true});
+     window.fixtureStream=synthetic?window.callPresentationStream(true):await navigator.mediaDevices.getUserMedia({audio:true,video:true});
      const videoTrack=fixtureStream.getVideoTracks()[0],settings=videoTrack.getSettings.bind(videoTrack);
      videoTrack.getSettings=()=>({...settings(),facingMode:window.cameraFlips%2?'environment':'user'});
      window.outputSelections=0;
-     Object.defineProperty(navigator.mediaDevices,'selectAudioOutput',{configurable:true,value:async()=>({deviceId:'fixture-output-'+(++outputSelections)})});
+     const device=(deviceId,label)=>({kind:'audiooutput',deviceId,label,groupId:'fixture'});
+     window.outputs=[device('default','Default'),device('fixture-output-1','External speaker'),device('fixture-output-2','Handset receiver')];
+     Object.defineProperty(navigator.mediaDevices,'enumerateDevices',{configurable:true,value:async()=>outputs});
+     Object.defineProperty(navigator.mediaDevices,'selectAudioOutput',{configurable:true,value:async()=>outputs[++outputSelections]});
+     Object.defineProperty(HTMLMediaElement.prototype,'sinkId',{configurable:true,get(){return this.dataset.fixtureSink||'';}});
      HTMLMediaElement.prototype.setSinkId=async function(value){this.dataset.fixtureSink=value;};
+     window.attachments=[];
+     const nativeSource=Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype,'srcObject');
+     Object.defineProperty(HTMLMediaElement.prototype,'srcObject',{...nativeSource,set(stream){
+       if(stream)attachments.push({stream,muted:this.muted,sink:this.sinkId});
+       nativeSource.set.call(this,stream);
+     }});
      const state={call:{id:crypto.randomUUID(),roomId:crypto.randomUUID(),callerId:peer,kind:'video',status:'ringing',
        participants:[{id:me,status:'invited'},{id:peer,name:'لينا أحمد الزهراني',status:'joined'}]},busy:false,muted:false};
      let callbacks;
      window.emit=()=>callbacks.onState(state);
      window.fixtureState=state;
      window.reportNetworkFailure=()=>callbacks.onError('CALL_CONNECTION_FAILED');
-     window.WFCallManager={create(options){callbacks=options;return {poll:async()=>{},selectRoom:async()=>{},stop(){},
-       accept(){state.call.status='active';state.call.participants[0].status='joined';state.localStream=fixtureStream;emit();},
+     window.managerStarts=0;window.managerStops=0;
+     window.WFCallManager={create(options){managerStarts++;callbacks=options;return {poll:async()=>{},selectRoom:async()=>{},stop(){managerStops++;},
+       accept(){state.call.status='active';state.call.participants[0].status='joined';state.localStream=fixtureStream;state.localCamera='on';emit();},
        micToggle(){state.muted=!state.muted;fixtureStream.getAudioTracks()[0].enabled=!state.muted;emit();},
-       cameraToggle(){const track=fixtureStream.getVideoTracks()[0];track.enabled=!track.enabled;emit();},
+       cameraToggle(){const track=fixtureStream.getVideoTracks()[0];track.enabled=!track.enabled;state.localCamera=track.enabled?'on':'off';emit();},
        switchCamera(){window.cameraFlips=(window.cameraFlips||0)+1;emit();},
        finish(){state.call=null;emit();},decline(){state.call=null;emit();}
      };}};
-     window.markConnected=()=>{state.connected=true;state.call.startedAt=new Date().toISOString();callbacks.onRemote(peer,fixtureStream.clone());emit();};
-     window.reconnectRemote=()=>{callbacks.onRemote(peer,null);callbacks.onRemote(peer,fixtureStream.clone());};
+     window.markConnected=()=>{state.connected=true;state.mediaEncrypted=true;state.remoteCameras={[peer]:'on'};state.call.startedAt=new Date().toISOString();window.peerStream=fixtureStream.clone();callbacks.onRemote(peer,peerStream);emit();};
+     window.peerCamera=value=>{state.remoteCameras[peer]=value;emit();};
+     window.reconnectRemote=()=>{callbacks.onRemote(peer,null);window.peerStream=fixtureStream.clone();callbacks.onRemote(peer,peerStream);};
      window.view=WFChatCallUI.mount({container:document.body,api:{getSession:()=>({userId:me}),can:()=>true}});emit();
-   });
+     window.detachChat=view.attach(document.querySelector('.wf-chat'),document.querySelector('#test-chat'));
+     window.leaveChat=()=>{
+       detachChat();const chat=document.querySelector('#page-chat'),dashboard=document.querySelector('#page-dashboard');
+       chat.classList.remove('active');chat.hidden=true;dashboard.hidden=false;dashboard.classList.add('active');
+       document.documentElement.classList.remove('wf-section-mode');
+     };
+     document.querySelector('.wf-chat-exit').onclick=leaveChat;
+   },webkitPresentation);
    const dialog=page.getByRole('dialog',{name:'لينا أحمد الزهراني'});await dialog.waitFor();
+   assert.equal(await dialog.locator('.wf-call-media-security').isVisible(),false);
    assert.equal(await dialog.locator('.wf-call-avatar').innerText(),'لينا أحمد الزهراني','the no-photo avatar displays the full registered name');
    assert.equal(await dialog.evaluate(node=>!!node.closest('#page-chat')),false,'incoming call is mounted outside the chat route');
    assert.equal(await page.evaluate(()=>vibrations.some(v=>Array.isArray(v)&&v.length>1)),true,'foreground incoming call vibrates when supported');
@@ -133,15 +207,45 @@ test('focused incoming, connected, compact and restored calls on mobile and desk
    await page.waitForFunction(()=>document.querySelector('.wf-call-preview video').readyState>=2);
    if(width===390)await capture(page,'call-video-local-390x844');
    await page.evaluate(()=>markConnected());
+   assert.equal(await dialog.locator('.wf-call-media-security').isVisible(),true);
    await dialog.locator('.wf-call-preview video').waitFor();await dialog.locator('.wf-calling-videos video').waitFor();
    await screenGeometry(page,width,height);
    const remoteVideo=dialog.locator('.wf-calling-videos video'),remoteBox=await remoteVideo.boundingBox();
+   assert.equal(await page.evaluate(()=>attachments.find(item=>item.stream===peerStream)?.muted),true,'the first remote attachment is already muted before autoplay can run');
    assert.equal(Math.round(remoteBox.width),width,'remote video reaches both viewport edges');
    assert.equal(Math.round(remoteBox.height),height,'remote video fills the viewport behind the controls');
    assert.equal(await remoteVideo.evaluate(el=>getComputedStyle(el).objectFit),'cover');
    const previewBox=await dialog.locator('.wf-call-preview').boundingBox();
    assert(previewBox.width<width*.4,'local preview becomes a separate corner tile after a remote video arrives');
-   if(width===390)await capture(page,'call-video-390x844');
+   if(width===390){
+     await capture(page,'call-video-390x844');
+     const localTile=dialog.locator('.wf-call-preview'),remoteTile=remoteVideo.locator('..');
+     await page.evaluate(()=>{window.videoNodes=[document.querySelector('.wf-call-preview video'),document.querySelector('.wf-calling-videos video')];});
+     assert.equal(await localTile.getAttribute('data-call-pip'),'true');
+     await localTile.click();assert.equal(Math.round((await localTile.boundingBox()).width),width,'tapping the small self view makes it the main view');
+     assert.equal(await dialog.getAttribute('data-main-view'),'local');assert.equal(await remoteTile.getAttribute('role'),'button');
+     const before=await remoteTile.boundingBox();assert(before.width<width*.5,'the peer is now in the small view');
+     const from={x:before.x+before.width/2,y:before.y+before.height/2};
+     await page.mouse.move(from.x,from.y);await page.mouse.down();await page.mouse.move(width-from.x,from.y+155,{steps:12});await page.mouse.up();
+     const after=await remoteTile.boundingBox();
+     assert(after.width<width*.5&&Math.hypot(after.x-before.x,after.y-before.y)>30,'dragging moves the preview without accidentally swapping it');
+     assert(after.x>=0&&after.y>=0&&after.x+after.width<=width+1&&after.y+after.height<=height+1,'the floating view stays on screen');
+     await page.mouse.click(after.x+after.width/2,after.y+after.height/2);
+     assert.equal(await dialog.getAttribute('data-main-view'),'remote','a deliberate new tap immediately after dragging still swaps');
+     await localTile.press('Space');assert.equal(await dialog.getAttribute('data-main-view'),'local');
+     await capture(page,'call-swapped-after-drag-390-ar');
+     await page.evaluate(()=>{fixtureState.connected=false;emit();fixtureState.connected=true;emit();});
+     assert.equal(Math.round((await localTile.boundingBox()).width),width,'reconnection preserves the chosen main view');
+     for(const [axis,expected] of Object.entries(after))assert(Math.abs((await remoteTile.boundingBox())[axis]-expected)<2,'reconnection preserves preview '+axis);
+     await remoteTile.press('Enter');assert.equal(Math.round((await remoteVideo.boundingBox()).width),width,'keyboard activation swaps back');
+     assert(await page.evaluate(()=>videoNodes[0]===document.querySelector('.wf-call-preview video')&&videoNodes[0].srcObject===fixtureStream&&videoNodes[1]===document.querySelector('.wf-calling-videos video')&&videoNodes[1].srcObject===peerStream),'swapping and moving retain both media elements and streams');
+     await page.evaluate(()=>peerCamera('off'));
+     assert.equal(await remoteVideo.isVisible(),false);assert.equal(await remoteTile.getAttribute('data-camera-status'),'off');
+     assert.equal(await remoteTile.locator('.wf-call-camera-placeholder .wf-call-camera-status:visible').count(),1,'the peer camera-off icon replaces the picture');
+     assert.equal(await remoteVideo.evaluate(el=>el.srcObject===peerStream),true,'peer camera off preserves incoming audio');
+     await capture(page,'call-camera-off-390x844');
+     await page.evaluate(()=>peerCamera('on'));await remoteVideo.waitFor();
+   }
    await dialog.getByRole('button',{name:'اختيار مخرج الصوت'}).click();
    assert.equal(await page.evaluate(()=>outputSelections),1);
    assert.equal(await remoteVideo.getAttribute('data-fixture-sink'),'fixture-output-1','native output selection uses setSinkId');
@@ -151,7 +255,7 @@ test('focused incoming, connected, compact and restored calls on mobile and desk
      const interrupted=document.querySelector('.wf-calling-header>span').textContent;
      reportNetworkFailure();const lost=document.querySelector('.wf-calling-header>span').textContent;
      fixtureState.connected=true;emit();
-     if(!interrupted.includes('إعادة الاتصال')||lost!=='انقطع الاتصال')return false;
+     if(!interrupted.includes('إعادة الاتصال')||!lost.includes('انقطع الاتصال'))return false;
      return remote===document.querySelector('.wf-calling-videos video')&&stream===remote.srcObject&&local===document.querySelector('.wf-call-preview video')&&local.srcObject===fixtureStream;
    });assert(mediaStable,'a transient connecting state retains the same camera, media elements and streams');
    await dialog.getByRole('button',{name:'كتم صوت الطرف الآخر'}).click();
@@ -167,12 +271,41 @@ test('focused incoming, connected, compact and restored calls on mobile and desk
    assert.equal(await dialog.getByRole('button',{name:'تشغيل الميكروفون'}).getAttribute('aria-pressed'),'true');
    assert.equal(await page.evaluate(()=>fixtureStream.getAudioTracks()[0].enabled),false);
    await dialog.getByText(/الميكروفون مكتوم/).waitFor();
-   await dialog.getByRole('button',{name:'إيقاف الكاميرا'}).click();assert.equal(await dialog.locator('.wf-call-preview').isVisible(),false);
+   await dialog.getByRole('button',{name:'إيقاف الكاميرا'}).click();
+   assert.equal(await dialog.locator('.wf-call-preview video').isVisible(),false);assert.equal(await dialog.locator('.wf-call-preview .wf-call-camera-status:visible').count(),1,'disabling the local camera leaves an identifiable camera-off view');
+   if(width===390)await capture(page,'call-camera-off-pip-390-ar');
    await dialog.getByRole('button',{name:'تصغير المكالمة'}).click();assert.equal(await dialog.isVisible(),false);
    assert.equal(await page.evaluate(()=>fixtureStream.getVideoTracks()[0].readyState),'live');
+   const bar=page.locator('.wf-call-restore'),barBox=await bar.boundingBox();
+   assert(barBox.y>=0&&barBox.y<height*.15&&barBox.x>=0&&barBox.x+barBox.width<=width+1,'compact call bar stays at the top and within the viewport');
+   for(const box of await bar.locator('button:visible').evaluateAll(items=>items.map(item=>{const r=item.getBoundingClientRect();return {w:r.width,h:r.height};})))assert(box.w>=44&&box.h>=44,'compact bar keeps each action reachable');
    const restore=page.getByRole('button',{name:/فتح شاشة المكالمة/});assert.equal(await restore.evaluate(el=>el===document.activeElement),true);
+   const chatExit=page.locator('.wf-chat-exit'),exitBox=await chatExit.boundingBox();
+   assert(exitBox&&exitBox.y>=barBox.y+barBox.height-1,'chat navigation stays below the compact call bar');
+   if(width===320||width===844)await capture(page,'call-compact-chat-'+width+'x'+height+'-ar');
+   if(width===390){
+     await page.evaluate(()=>{fixtureState.call.startedAt=new Date(Date.now()-65000).toISOString();emit();});
+     await capture(page,'call-compact-chat-390-ar');await chatExit.click();
+     assert.equal(await bar.isVisible(),true);assert.equal(await page.locator('#page-dashboard').isVisible(),true);
+     const navBox=await page.locator('.navbar').boundingBox();assert(navBox&&navBox.y>=barBox.y+barBox.height-1,'program navigation stays below the compact call bar');
+     await page.evaluate(()=>{window.actionBeforeTick=document.querySelector('.wf-calling-actions button');});
+     const timer=await bar.innerText(),elapsed=timer.match(/\d+:\d{2}/)?.[0];assert(elapsed,'compact bar displays elapsed call time');
+     await page.waitForFunction(previous=>{const value=document.querySelector('.wf-call-restore')?.textContent.match(/\d+:\d{2}/)?.[0];return value&&value!==previous;},elapsed,{timeout:4000});
+     assert(await page.evaluate(()=>actionBeforeTick===document.querySelector('.wf-calling-actions button')),'the timer updates its text without rebuilding the call controls');
+     await page.evaluate(()=>{fixtureState.connected=false;emit();});
+     assert.match(await bar.innerText(),/إعادة الاتصال/);
+     await page.evaluate(()=>{fixtureState.connected=true;emit();});
+     assert.match(await bar.innerText(),/متصل/);
+     assert(await page.evaluate(()=>managerStarts===1&&managerStops===0&&videoNodes[0]===document.querySelector('.wf-call-preview video')&&videoNodes[1]===document.querySelector('.wf-calling-videos video')&&videoNodes[0].srcObject===fixtureStream&&videoNodes[1].srcObject===peerStream),'navigation and elapsed-time updates retain the call manager and both media elements and streams');
+     await capture(page,'call-compact-390x844');
+     const mic=bar.locator('[data-call-compact="mic"]'),beforePress=await mic.boundingBox();
+     await page.mouse.move(beforePress.x+beforePress.width/2,beforePress.y+beforePress.height/2);await page.mouse.down();
+     await page.waitForFunction(width=>document.querySelector('[data-call-compact="mic"]').getBoundingClientRect().width>width+1,beforePress.width,{timeout:1500});
+     await page.mouse.move(0,height-1);await page.mouse.up();
+   }
    await page.locator('.wf-call-restore').getByRole('button',{name:'تشغيل الميكروفون'}).click();
    assert.equal(await page.evaluate(()=>fixtureStream.getAudioTracks()[0].enabled),true);
+   assert.equal(await dialog.isVisible(),false,'compact mute does not restore the full call');
    await restore.click();await dialog.waitFor();await dialog.getByRole('button',{name:'تشغيل الكاميرا'}).click();
    assert.equal(await dialog.locator('.wf-call-preview').isVisible(),true);
    await page.evaluate(()=>{fixtureState.call.kind='audio';emit();});assert.equal(await dialog.getByRole('button',{name:'إيقاف الكاميرا'}).count(),0);
@@ -191,48 +324,179 @@ test('focused incoming, connected, compact and restored calls on mobile and desk
    await page.evaluate(()=>{fixtureState.call.participants.push({id:crypto.randomUUID(),name:'Lina',status:'joined'},{id:crypto.randomUUID(),name:'Tarek',status:'invited'});emit();});
    const group=page.getByRole('dialog',{name:/Lina/});await group.getByText(/المشاركون 3\/4/).waitFor();
    assert.equal(await group.locator('.wf-calling-videos .wf-calling-tile:visible').count(),3);
-   await group.getByText(/Tarek ·/).waitFor();await group.getByRole('button',{name:'إنهاء'}).click();
+   await group.getByText(/Tarek ·/).waitFor();await group.getByRole('button',{name:'تصغير المكالمة'}).click();
+   await page.evaluate(()=>{const panel=document.querySelector('dialog.wf-calling-panel'),show=panel.showModal.bind(panel);window.reopened=0;panel.showModal=()=>{reopened++;return show();};});
+   await bar.getByRole('button',{name:'إنهاء'}).click();assert.equal(await page.evaluate(()=>reopened),0,'compact hangup does not reopen the full call');
    assert.equal(await group.isVisible(),false);assert.equal(await restore.isVisible(),false);
    await page.getByText('انتهت المكالمة',{exact:true}).waitFor();
-   await page.evaluate(()=>{view.dispose();fixtureStream.getTracks().forEach(t=>t.stop());});await page.close();
+   assert.equal(await page.locator('html').evaluate(el=>el.classList.contains('wf-call-minimized')),false,'ending releases the compact-bar inset');
+   if(width===390)assert(Math.abs((await page.locator('.navbar').boundingBox()).y)<1,'ending releases the top bar space for app navigation');
+   await page.evaluate(()=>{view.dispose();fixtureStream.getTracks().forEach(t=>t.stop());});
+   assert.equal(await bar.count(),0,'disposing the call surface removes its compact bar');await page.close();
  }
 });
 
-test('audio controls stay readable and functional in five languages at narrow phone width',async t=>{
- const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});t.after(()=>browser.close());
+test('remote audio waits for explicit output selection, survives stream changes privately and retires pending routes',async t=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']});
+ t.after(()=>browser.close());
+ const page=await browser.newPage();page.setDefaultTimeout(5000);
+ await page.route('https://voice.test/',route=>route.fulfill({contentType:'text/html',body:'<html lang="en"><body></body></html>'}));
+ await page.goto('https://voice.test/');await page.addScriptTag({path:path.join(__dirname,'../modules/chat/call-ui.js')});
+ await page.evaluate(async()=>{
+   const source=await navigator.mediaDevices.getUserMedia({audio:true});
+   const output={kind:'audiooutput',deviceId:'test-receiver',label:'Handset receiver',groupId:'handset'};
+   let me=crypto.randomUUID();const peer=crypto.randomUUID();
+   const f=window.routeFixture={selections:0,output,choice:output,available:[output],attempts:[],attachments:[],failure:null};
+   let callbacks;
+   Object.defineProperty(navigator.mediaDevices,'enumerateDevices',{configurable:true,value:async()=>{
+     if(f.failure==='enumerate')throw new DOMException('Denied','NotAllowedError');return f.available;
+   }});
+   Object.defineProperty(navigator.mediaDevices,'selectAudioOutput',{configurable:true,value:async()=>{
+     f.selections++;if(f.failure==='picker')throw new DOMException('Cancelled','NotAllowedError');return f.choice;
+   }});
+   Object.defineProperty(HTMLMediaElement.prototype,'sinkId',{configurable:true,get(){return this.dataset.sink||'';}});
+   HTMLMediaElement.prototype.setSinkId=function(id){
+     if(id===''&&!f.deferSystem){this.dataset.sink='';return Promise.resolve();}
+     return new Promise((resolve,reject)=>f.attempts.push({
+       element:this,id,mutedAtStart:this.muted,accept:()=>{this.dataset.sink=id;resolve();},
+       fail:()=>reject(new DOMException('Unavailable','NotFoundError'))
+     }));
+   };
+   const descriptor=Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype,'srcObject');
+   Object.defineProperty(HTMLMediaElement.prototype,'srcObject',{...descriptor,set(stream){
+     if(stream)f.attachments.push({element:this,muted:this.muted,sink:this.sinkId});
+     descriptor.set.call(this,stream);
+   }});
+   window.WFCallManager={create(options){callbacks=options;return {poll:async()=>{},stop(){}};}};
+   f.mount=()=>{f.view=WFChatCallUI.mount({container:document.body,api:{getSession:()=>({userId:me}),can:()=>true},lang:'en'});};
+   f.begin=()=>{f.call={id:crypto.randomUUID(),roomId:crypto.randomUUID(),kind:'audio',status:'active',callerId:me,
+     participants:[{id:me,status:'joined'},{id:peer,status:'joined',name:'Caller'}]};callbacks.onState({call:f.call,connected:true});};
+   f.replace=()=>{callbacks.onRemote(peer,null);callbacks.onRemote(peer,source);};
+   f.closed=()=>callbacks.onState({call:null});f.dispose=()=>{f.view.dispose();};
+   f.switchAccount=()=>{f.dispose();me=crypto.randomUUID();f.mount();f.begin();f.replace();};
+   f.mount();f.begin();f.replace();
+ });
+ const dialog=page.getByRole('dialog',{name:'Caller'}),output=dialog.locator('[data-call-control="output"]');
+ const remote=dialog.locator('.wf-calling-videos video');
+ const expectHeld=async()=>{await page.waitForFunction(()=>document.querySelector('dialog[open]')?.dataset.audioOutput==='held');assert.equal(await remote.evaluate(v=>v.muted),true);};
+ await expectHeld();assert.equal(await page.evaluate(()=>routeFixture.selections),0,'the default never opens a picker or trusts a receiver label without a choice');
+ await page.evaluate(()=>{routeFixture.failure='picker';});await output.click();await expectHeld();
+ assert.equal(await page.evaluate(()=>routeFixture.attempts.length),0,'cancelled selection never starts routing');
+ await page.evaluate(()=>{routeFixture.failure=null;});await output.click();
+ await page.waitForFunction(()=>routeFixture.attempts.length===1);
+ assert.equal(await remote.evaluate(v=>v.muted),true,'a chosen ID cannot unmute while the sink switch is pending');
+ await page.evaluate(()=>routeFixture.attempts[0].fail());await expectHeld();
+ await output.click();await page.waitForFunction(()=>routeFixture.attempts.length===2);
+ await page.evaluate(()=>routeFixture.attempts[1].accept());await page.waitForFunction(()=>!document.querySelector('.wf-calling-videos video').muted);
+ assert.equal(await dialog.getAttribute('data-audio-output'),'selected');
+ assert.equal(await remote.evaluate(v=>v.sinkId),'test-receiver');
+ await page.evaluate(()=>routeFixture.replace());await page.waitForFunction(()=>routeFixture.attempts.length===3);
+ assert.equal(await remote.evaluate(v=>v.muted),true,'replacement stream cannot leak through a fresh element using default output');
+ await page.evaluate(()=>routeFixture.attempts[2].accept());await page.waitForFunction(()=>!document.querySelector('.wf-calling-videos video').muted);
+ await page.evaluate(()=>{routeFixture.available=[];navigator.mediaDevices.dispatchEvent(new Event('devicechange'));});await expectHeld();
+ await page.evaluate(()=>{routeFixture.closed();routeFixture.available=[routeFixture.output];routeFixture.begin();routeFixture.replace();});await expectHeld();
+ assert.equal(await page.evaluate(()=>routeFixture.attempts.length),3,'new calls must not inherit the previous choice');
+ await output.click();await page.waitForFunction(()=>routeFixture.attempts.length===4);
+ await page.evaluate(()=>{routeFixture.switchAccount();routeFixture.attempts[3].accept();});
+ await expectHeld();
+ assert.equal(await page.evaluate(()=>routeFixture.attempts[3].element.muted),true,'a stale output promise cannot start playback on a retired element');
+ await output.click();await page.waitForFunction(()=>routeFixture.attempts.length===5);
+ const nextOutput='other-receiver';
+ await page.evaluate(id=>{
+   navigator.mediaDevices.dispatchEvent(new Event('devicechange'));
+   routeFixture.choice={...routeFixture.output,deviceId:id};routeFixture.available.push(routeFixture.choice);
+ },nextOutput);
+ await output.click();
+ assert.equal(await page.evaluate(()=>routeFixture.attempts.length),5,'a superseded hardware switch must settle before another can switch the same live element');
+ await page.evaluate(()=>routeFixture.attempts[4].accept());await page.waitForFunction(()=>routeFixture.attempts.length===6);
+ assert.equal(await remote.evaluate(v=>v.muted),true,'the obsolete physical switch completes in silence');
+ await page.evaluate(()=>routeFixture.attempts[5].accept());await page.waitForFunction(()=>!document.querySelector('.wf-calling-videos video').muted);
+ assert.equal(await remote.evaluate(v=>v.sinkId),nextOutput);
+ await page.evaluate(()=>{
+   Object.defineProperty(navigator.mediaDevices,'selectAudioOutput',{configurable:true,value:undefined});
+   routeFixture.available=[{kind:'audioinput',deviceId:'input',label:'Input microphone'},{kind:'audiooutput',deviceId:'default',label:'Default'},{kind:'audiooutput',deviceId:'communications',label:'Communications'},routeFixture.output];
+   navigator.mediaDevices.dispatchEvent(new Event('devicechange'));
+ });await expectHeld();await output.click();
+ const listChoice=dialog.locator('[data-call-output-device]');
+ await listChoice.waitFor();assert.equal(await listChoice.count(),1,'the in-app output list offers exposed specific outputs only');
+ assert.match(await listChoice.innerText(),/Handset receiver/);assert.equal(await remote.evaluate(v=>v.muted),true,'listing permission-exposed devices never chooses one');
+ await listChoice.click();await page.waitForFunction(()=>routeFixture.attempts.length===7);
+ assert.equal(await remote.evaluate(v=>v.muted),true);await page.evaluate(()=>routeFixture.attempts[6].accept());
+ await page.waitForFunction(()=>!document.querySelector('.wf-calling-videos video').muted);
+ assert.equal(await remote.evaluate(v=>v.sinkId),'test-receiver');
+ for(const failure of [null,'enumerate']){
+   await page.evaluate(mode=>{routeFixture.failure=mode;routeFixture.available=[];navigator.mediaDevices.dispatchEvent(new Event('devicechange'));},failure);
+   await expectHeld();await output.click();await dialog.locator('[data-call-output-confirm]').waitFor();
+   assert.equal(await listChoice.count(),0);assert.equal(await remote.evaluate(v=>v.muted),true,'empty or denied enumeration keeps playback held behind system confirmation');
+ }
+ await page.evaluate(()=>{routeFixture.deferSystem=true;});await dialog.locator('[data-call-output-confirm]').click();
+ await page.waitForFunction(()=>routeFixture.attempts.length===8);
+ assert.equal(await remote.evaluate(v=>v.muted),true,'a pending return to system audio cannot play through the old specific sink');
+ assert.equal(await output.isDisabled(),true);assert.equal(await dialog.locator('[data-call-control="speaker"]').isDisabled(),true);
+ await page.evaluate(()=>{navigator.mediaDevices.dispatchEvent(new Event('devicechange'));routeFixture.attempts[7].accept();});await expectHeld();
+ await output.click();await dialog.locator('[data-call-output-confirm]').click();await page.waitForFunction(()=>routeFixture.attempts.length===9);
+ await page.evaluate(()=>routeFixture.attempts[8].accept());await page.waitForFunction(()=>!document.querySelector('.wf-calling-videos video').muted);
+ assert.equal(await dialog.getAttribute('data-audio-output'),'system');
+ assert.equal(await remote.evaluate(v=>v.sinkId),'','explicit system-output confirmation retires the previously selected sink');
+ assert.equal(await page.evaluate(()=>routeFixture.attempts.every(a=>a.mutedAtStart)),true);
+ assert.equal(await page.evaluate(()=>routeFixture.attachments.every(a=>a.muted)),true,'all remote attachments were silent before autoplay');
+ await page.evaluate(()=>routeFixture.dispose());
+});
+
+test('system output requires consent and audio controls stay readable in five languages at narrow phone width',async t=>{
+ const browser=await launchPresentationBrowser();t.after(()=>browser.close());
  const page=await browser.newPage({viewport:{width:320,height:568}});page.setDefaultTimeout(5000);
  await page.route('https://voice.test/',route=>route.fulfill({contentType:'text/html',body:'<html lang="ar" dir="rtl"><body></body></html>'}));
  await page.goto('https://voice.test/');
  await page.addStyleTag({path:path.join(__dirname,'../modules/chat/call-ui.css')});
  await page.addStyleTag({content:'body{margin:0;font-family:Arial,sans-serif}'});
  await page.addScriptTag({path:path.join(__dirname,'../modules/chat/call-ui.js')});
- await page.evaluate(()=>{
+ await installPresentationMedia(page);
+ await page.evaluate(async synthetic=>{
   Object.defineProperty(navigator.mediaDevices,'selectAudioOutput',{configurable:true,value:undefined});
+  Object.defineProperty(HTMLMediaElement.prototype,'setSinkId',{configurable:true,value:undefined});
   const me=crypto.randomUUID(),peer=crypto.randomUUID();let callbacks;
+  window.remoteStream=synthetic?window.callPresentationStream(false):await navigator.mediaDevices.getUserMedia({audio:true});
   window.fixtureState={call:{id:crypto.randomUUID(),roomId:crypto.randomUUID(),callerId:me,kind:'audio',status:'active',participants:[{id:me,status:'joined'},{id:peer,name:'Lina',status:'joined'}]},connected:true,muted:false};
   window.WFCallManager={create(options){callbacks=options;return {poll:async()=>{},stop(){},micToggle(){fixtureState.muted=!fixtureState.muted;callbacks.onState(fixtureState);},finish(){fixtureState.call=null;callbacks.onState(fixtureState);}};}};
   window.view=WFChatCallUI.mount({container:document.body,api:{getSession:()=>({userId:me}),can:()=>true}});callbacks.onState(fixtureState);
- });
+  callbacks.onRemote(peer,remoteStream);
+ },webkitPresentation);
  const labels={ar:['كتم الصوت','تشغيل الميكروفون','كتم صوت الطرف الآخر','تصغير المكالمة','فتح شاشة المكالمة'],en:['Mute','Unmute','Mute incoming audio','Minimize call','Return to call'],
   tr:['Sessize al','Mikrofonu aç','Karşı tarafın sesini kapat','Aramayı küçült','Aramaya dön'],fr:['Couper micro','Activer micro','Couper le son reçu','Réduire l’appel','Revenir à l’appel'],
   ru:['Микрофон выкл.','Микрофон вкл.','Выключить звук собеседника','Свернуть звонок','Вернуться к звонку']};
- for(const [language,[mute,unmute,incoming,minimize,restore]] of Object.entries(labels)){
+ for(const language of ['en','ar','tr','fr','ru']){
+  const [mute,unmute,incoming,minimize,restore]=labels[language];
   await page.evaluate(language=>{document.documentElement.lang=language;view.updateLanguage();},language);
   const dialog=page.getByRole('dialog',{name:'Lina'});await screenGeometry(page,320,568);
   assert.equal(await dialog.getAttribute('dir'),language==='ar'?'rtl':'ltr');
   const avatar=await dialog.locator('.wf-call-avatar').boundingBox();assert(Math.abs(avatar.x+avatar.width/2-160)<1,'avatar follows '+language+' direction');
   if(language==='en'){
-   await dialog.getByRole('button',{name:'Device audio output'}).click();
-   await dialog.getByText('Use your device’s audio controls to choose a speaker or headphones.').waitFor();
-   await dialog.getByRole('button',{name:'Device audio output'}).click();
+   const output=dialog.locator('[data-call-control="output"]'),confirmation=dialog.locator('[data-call-output-confirm]'),remote=dialog.locator('.wf-calling-videos video');
+   assert.equal(await dialog.getAttribute('data-audio-output'),'held');assert.equal(await remote.evaluate(el=>el.muted),true);
+   await output.click();await confirmation.waitFor();
+   assert.match(await dialog.innerText(),/speaker/i,'the fallback discloses that the device may use a speaker');
+   assert.equal(await remote.evaluate(el=>el.muted),true,'opening system-output guidance does not authorize sound');
+   assert.equal(await confirmation.innerText(),'Play through current device output');await confirmation.click();
+   await page.waitForFunction(()=>document.querySelector('dialog[open]').dataset.audioOutput==='system'&&!document.querySelector('.wf-calling-videos video').muted);
+   const playback=dialog.locator('[data-call-control="speaker"]');await playback.click();assert.equal(await remote.evaluate(el=>el.muted),true);
+   await playback.click();assert.equal(await remote.evaluate(el=>el.muted),false);
+   assert.equal(await page.evaluate(()=>fixtureState.muted),false,'changing incoming audio does not change the microphone');
   }
   await dialog.getByRole('button',{name:incoming,exact:true}).waitFor();
   await dialog.getByRole('button',{name:mute,exact:true}).click();assert.equal(await page.evaluate(()=>fixtureState.muted),true);
   await dialog.getByRole('button',{name:unmute,exact:true}).click();assert.equal(await page.evaluate(()=>fixtureState.muted),false);
   await dialog.getByRole('button',{name:minimize,exact:true}).click();assert.equal(await dialog.isVisible(),false);
-  await page.getByRole('button',{name:restore+' · Lina',exact:true}).click();await dialog.waitFor();
+  const compact=page.locator('.wf-call-restore'),returnButton=compact.getByRole('button',{name:new RegExp(restore)});
+  assert.match(await returnButton.getAttribute('aria-label'),/Lina/);await returnButton.click();await dialog.waitFor();
  }
- await page.evaluate(()=>view.dispose());
+ await page.evaluate(()=>navigator.mediaDevices.dispatchEvent(new Event('devicechange')));
+ await page.waitForFunction(()=>document.querySelector('dialog[open]').dataset.audioOutput==='held'&&document.querySelector('.wf-calling-videos video').muted);
+ await page.locator('dialog .wf-call-collapse').click();
+ assert.equal(await page.locator('html').evaluate(el=>el.classList.contains('wf-call-minimized')),true);
+ await page.evaluate(()=>{view.dispose();remoteStream.getTracks().forEach(track=>track.stop());});
+ assert.equal(await page.locator('.wf-call-restore').count(),0);
+ assert.equal(await page.locator('html').evaluate(el=>el.classList.contains('wf-call-minimized')),false,'disposal while minimized releases app navigation');
 });
 
 test('foreground ringtone is gesture-unlocked, louder with bounded harmonics, and stops for mute, hide, answer or decline',async t=>{

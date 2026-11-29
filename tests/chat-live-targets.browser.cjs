@@ -33,7 +33,7 @@ async function setup(t) {
         fixture.rows.push({id:String(fixture.rows.length+1),roomId:room.id,authorId:me.id,author:'Worker',text:data.text,requestId:data.requestId,
           production:data.productionRef?{available:true,lines:[]}:null,createdAt:new Date().toISOString()});
         if(data.draftRevision===fixture.prefs.draftRevision){fixture.prefs.draft='';fixture.prefs.draftRevision=String(Number(fixture.prefs.draftRevision)+1);}
-        if(fixture.loseAck)throw Object.assign(Error('NETWORK'),{code:'NETWORK'});return {};
+        if(fixture.loseAck)throw Object.assign(Error('NETWORK'),{code:'NETWORK'});return {id:fixture.rows.at(-1).id};
       }
       if(a==='chat.draft'){
         fixture.writes.push([a,data]);if(data.draftRevision!==fixture.prefs.draftRevision)return {saved:false};

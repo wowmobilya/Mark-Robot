@@ -216,7 +216,7 @@
     event.stopImmediatePropagation();
     if (busy()) return;
     rev.logo = (rev.logo || 0)+1; deletePending('logo');
-    setLogo(DEFAULT_WOW_LOGO); logoStatus.textContent = '';
+    setLogo(''); logoStatus.textContent = '';
   }, true);
 
   const hub = node('section', 'wf-company-hub'), tileGrid = node('div', 'wf-company-tiles'), storage = node('div');
@@ -259,6 +259,7 @@
 
   function setLogo(src) {
     wfPendingSettingsLogo = src;
+    if (!src) { const placeholder = node('span'); placeholder.textContent = '◇'; logoPreview.replaceChildren(placeholder); return; }
     const img = node('img'); img.alt = ''; img.src = src; logoPreview.replaceChildren(img);
   }
   function busy() { return writing || uploading; }
@@ -499,7 +500,7 @@
     window.WFAppUpdates?.registerGuard('company-settings', () => {
       if (busy()) return true;
       if (!settingsPage.classList.contains('active')) return false;
-      if (Object.keys(artChanges).length || Object.keys(window.WFCompanyBranding.changes()).length || (wfPendingSettingsLogo !== undefined && wfPendingSettingsLogo !== (S.settings.logo || DEFAULT_WOW_LOGO))) return true;
+      if (Object.keys(artChanges).length || Object.keys(window.WFCompanyBranding.changes()).length || (wfPendingSettingsLogo !== undefined && wfPendingSettingsLogo !== (S.settings.logo || ''))) return true;
       return ['company', 'bank', 'invoice', 'currency'].some(scope => Object.entries(valuesFor(scope)).some(([key, value]) => baseline[key] !== value));
     });
   }, { once: true });

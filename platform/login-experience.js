@@ -44,7 +44,32 @@
   function mount({content,form=null,language='ar',endpoint,feedback}={}){
     if(!content||content.querySelector('.platform-auth-experience'))return null;
     const msg=messages[language]||messages.ar;
-    document.documentElement.classList.add('platform-auth-screen');
+    const page=document.documentElement,viewport=window.visualViewport;
+    page.classList.add('platform-auth-screen');
+    content.dataset.wfNativeKeyboard='';
+    if(form)form.dataset.wfNativeKeyboard='';
+    let layoutFrame=0;
+    function layout(){
+      layoutFrame=0;
+      const width=Math.round(viewport?.width||window.innerWidth),height=Math.round(viewport?.height||window.innerHeight);
+      page.style.setProperty('--auth-vw',width+'px');page.style.setProperty('--auth-vh',height+'px');
+      page.style.setProperty('--auth-top',(viewport?.offsetTop||0)+'px');page.style.setProperty('--auth-left',(viewport?.offsetLeft||0)+'px');
+      const focused=content.contains(document.activeElement)&&document.activeElement?.matches('input:not([type=checkbox]),textarea');
+      page.dataset.authKeyboard=String(height+100<window.innerHeight||(focused&&height<540));
+    }
+    function scheduleLayout(){if(!layoutFrame)layoutFrame=requestAnimationFrame(layout);}
+    window.addEventListener('resize',scheduleLayout);viewport?.addEventListener('resize',scheduleLayout);viewport?.addEventListener('scroll',scheduleLayout);
+    content.addEventListener('focusin',scheduleLayout);content.addEventListener('focusout',scheduleLayout);layout();
+    let languageButton=null;
+    if(window.WFPlatformPreferences?.openLanguageDialog){
+      const names={ar:'لغة الدخول',en:'Sign-in language',tr:'Giriş dili',fr:'Langue de connexion',ru:'Язык входа'};
+      languageButton=node('button','platform-language-open platform-auth-language');languageButton.type='button';
+      languageButton.setAttribute('aria-label',names[language]||names.en);languageButton.title=names[language]||names.en;
+      languageButton.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5 5 13 0 18-5-5-5-13 0-18Z"/></svg>';
+      languageButton.append(node('span','',language.toUpperCase()));
+      languageButton.addEventListener('click',()=>window.WFPlatformPreferences.openLanguageDialog(languageButton));
+      document.querySelector('main>header .platform-preferences')?.prepend(languageButton);
+    }
     const hero=node('section','platform-auth-experience');
     hero.setAttribute('aria-label',msg.eyebrow);
     const head=node('div','platform-auth-overline',msg.eyebrow),stage=node('div','platform-auth-stage');
@@ -113,8 +138,13 @@
     return {setPhase:change,dispose(){
       disposed=true;controller?.abort();observer.disconnect();
       window.removeEventListener('online',online);window.removeEventListener('offline',offline);
-      hero.remove();
-      document.documentElement.classList.remove('platform-auth-screen');
+      hero.remove();languageButton?.remove();
+      if(layoutFrame)cancelAnimationFrame(layoutFrame);
+      window.removeEventListener('resize',scheduleLayout);viewport?.removeEventListener('resize',scheduleLayout);viewport?.removeEventListener('scroll',scheduleLayout);
+      content.removeEventListener('focusin',scheduleLayout);content.removeEventListener('focusout',scheduleLayout);
+      delete content.dataset.wfNativeKeyboard;if(form)delete form.dataset.wfNativeKeyboard;
+      for(const key of ['--auth-vw','--auth-vh','--auth-top','--auth-left'])page.style.removeProperty(key);
+      delete page.dataset.authKeyboard;page.classList.remove('platform-auth-screen');
     }};
   }
   window.WFPlatformLoginExperience=Object.freeze({mount});

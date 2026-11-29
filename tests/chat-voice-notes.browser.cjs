@@ -289,6 +289,10 @@ test('the real workspace rechecks the bound account before using a signed audio 
   const {page,downloads}=await workspace(t,'ar');
   const first=page.locator('[data-msg="1"]'),second=page.locator('[data-msg="2"]');
   assert.equal(await page.evaluate(()=>requests.includes('chat.asset')),false);
+  await first.locator('.wf-chat-menu').click();
+  await page.getByRole('dialog').getByRole('button',{name:'تفاصيل الملف الصوتي'}).waitFor();
+  await page.getByRole('dialog').evaluate(dialog=>dialog.close());
+  assert.equal(await page.evaluate(()=>requests.includes('chat.asset')),false);
   assert.equal(await first.getByRole('button',{name:'تشغيل الرسالة الصوتية'}).count(),1);
   await first.getByRole('button',{name:'تشغيل الرسالة الصوتية'}).click();
   await page.waitForFunction(()=>document.querySelector('audio')?.currentTime>.5);
@@ -330,4 +334,122 @@ test('reviewing and discarding real workspace capture keeps the synthetic record
   assert.equal(await draft.locator('.wf-voice-note').count(),0);
   assert.deepEqual(await page.evaluate(()=>[requests.includes('chat.sendFile'),requests.includes('chat.send'),micRequests]),[false,false,1]);
   await page.evaluate(async()=>{chat.dispose();await fixtureContext.close();});
+});
+
+async function recordingWorkspace(t,lang='ar'){
+  const result=await workspace(t,lang),{page}=result;
+  if(!await page.evaluate(()=>typeof MediaRecorder==='function')){t.skip('This engine build has no native MediaRecorder');return;}
+  await page.evaluate(async()=>{
+    const context=new AudioContext(),oscillator=context.createOscillator(),gain=context.createGain();
+    await context.resume();gain.gain.value=.03;oscillator.connect(gain);oscillator.start();
+    window.captureTest={context,streams:[],mode:'ready'};
+    navigator.mediaDevices.getUserMedia=async()=>{
+      micRequests++;
+      if(captureTest.mode==='denied')throw new DOMException('Denied','NotAllowedError');
+      const out=context.createMediaStreamDestination();gain.connect(out);captureTest.streams.push(out.stream);
+      if(captureTest.mode==='pending')await new Promise(resolve=>captureTest.allow=resolve);
+      return out.stream;
+    };
+  });
+  return result;
+}
+async function pressMic(page){
+  const mic=page.locator('.wf-chat-primary-action[data-action=voice]');
+  await mic.hover(); // Wait for the composer to settle after a cancellation or room redraw.
+  const {x,y,width,height}=await mic.boundingBox();
+  const point={x:x+width/2,y:y+height/2};
+  await page.mouse.move(point.x,point.y);await page.mouse.down();return point;
+}
+test('holding the bottom mic stages real audio on release, previews its measured waveform, and sends only on explicit request',async t=>{
+  const h=await recordingWorkspace(t);if(!h)return;
+  const {page}=h,info=page.locator('.wf-chat-draft-info');
+  assert.equal(await page.locator('[data-attachment=voice]').count(),0);
+  const original=await page.locator('.wf-chat-primary-action').elementHandle();
+  await pressMic(page);await page.getByText('اسحب للإلغاء',{exact:true}).waitFor();
+  assert.equal(await original.evaluate(n=>n===document.querySelector('.wf-chat-held-mic')),true);
+  await page.waitForFunction(()=>document.querySelector('.wf-chat-record-time')?.textContent.includes('0:01'));
+  await page.mouse.up();await info.locator('.wf-voice-note').waitFor();
+  assert.equal(await page.locator('.wf-chat-slide-hint').count(),0);
+  await info.locator('.wf-voice-wave').waitFor();
+  assert.match(await info.locator('.wf-voice-time').innerText(),/0:00 \/ 0:0[1-9]/);
+  assert.deepEqual(await page.evaluate(()=>[micRequests,requests.includes('chat.sendFile'),captureTest.streams[0].active]),[1,false,false]);
+  await page.locator('.wf-chat-primary-action[data-action=send]').click();
+  await page.waitForFunction(()=>requests.filter(a=>a==='chat.sendFile').length===1);
+  await page.evaluate(()=>captureTest.context.close());
+});
+
+test('sliding inward cancels and sliding up locks without sending in both layout directions',async t=>{
+  for(const lang of ['ar','en']){
+    const h=await recordingWorkspace(t,lang);if(!h)return;
+    const {page}=h,held=page.locator('.wf-chat-slide-hint'),info=page.locator('.wf-chat-draft-info');
+    let p=await pressMic(page);await held.waitFor();
+    const inward=await held.getAttribute('data-inward')==='right'?1:-1;
+    await page.mouse.move(p.x+inward*78,p.y,{steps:4});await page.mouse.up();
+    await page.getByText(lang==='ar'?'أُلغي التسجيل':'Recording canceled',{exact:true}).waitFor();
+    assert.equal(await info.locator('.wf-voice-note').count(),0);
+    p=await pressMic(page);await held.waitFor();
+    await page.mouse.move(p.x,p.y-78,{steps:4});await page.mouse.up();
+    await page.locator('.wf-voice-record').waitFor();assert.equal(await held.count(),0);
+    await page.waitForFunction(()=>captureTest.streams.at(-1).active);
+    await page.getByRole('button',{name:lang==='ar'?'حذف التسجيل':'Discard recording',exact:true}).click();
+    assert.deepEqual(await page.evaluate(()=>[micRequests,requests.includes('chat.sendFile'),captureTest.streams.some(s=>s.active)]),[2,false,false]);
+    await page.evaluate(()=>captureTest.context.close());
+  }
+});
+
+test('release during microphone permission, interrupted capture, rejected permission and keyboard activation respect the original gesture',async t=>{
+  const h=await recordingWorkspace(t,'en');if(!h)return;
+  const {page}=h,button=page.locator('.wf-chat-primary-action[data-action=voice]');
+  await page.evaluate(()=>{captureTest.mode='pending';});
+  await pressMic(page);
+  await page.evaluate(()=>chat.updateLanguage('en')); // A normal composer redraw can arrive during the hold threshold.
+  await page.waitForFunction(()=>typeof captureTest.allow==='function');
+  assert.equal(await page.evaluate(()=>chat.hasUnsavedChanges()),true);
+  assert.equal(await page.locator('.wf-chat-slide-hint').count(),0);
+  await page.mouse.up();await page.evaluate(()=>captureTest.allow());
+  await page.waitForFunction(()=>!captureTest.streams[0].active);
+  assert.equal(await page.locator('[data-recording],.wf-chat-draft-info .wf-voice-note').count(),0);
+  await page.evaluate(()=>{captureTest.mode='ready';});
+  await pressMic(page);await page.locator('.wf-chat-slide-hint').waitFor();
+  await page.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pagehide')));await page.mouse.up();
+  assert.equal(await page.locator('[data-recording],.wf-chat-slide-hint').count(),0);
+  await page.evaluate(()=>{captureTest.mode='denied';});await button.click();
+  await page.waitForFunction(()=>!document.querySelector('[data-capture-pending]')&&micRequests===3);
+  assert.equal(await page.locator('[data-recording]').count(),0);
+  await page.evaluate(()=>{captureTest.mode='ready';});await button.focus();await page.keyboard.press('Enter');
+  await page.locator('.wf-voice-record').waitFor();
+  assert.equal(await page.locator('.wf-voice-review').evaluate(button=>document.activeElement===button),true);
+  await page.getByRole('button',{name:'Discard recording'}).click();
+  assert.deepEqual(await page.evaluate(()=>[micRequests,requests.includes('chat.sendFile'),captureTest.streams.some(s=>s.active)]),[4,false,false]);
+  await page.evaluate(()=>captureTest.context.close());
+});
+
+test('a real Chromium touch hold shows the Arabic hint and honors the device vibration preference on cancellation',async t=>{
+  if(engine!=='chromium'){t.skip('Chromium DevTools touchscreen input');return;}
+  const h=await recordingWorkspace(t);if(!h)return;
+  const {page}=h;
+  await page.evaluate(()=>{
+    window.pulses=[];Object.defineProperty(navigator,'vibrate',{configurable:true,value:n=>{pulses.push(n);return true;}});
+    localStorage.setItem('wf-device-feedback-v1',JSON.stringify({haptics:true,vibration:false,sound:false,touch:false}));
+  });
+  await page.addScriptTag({path:path.join(repo,'modules/platform/push/wow-device-feedback.js')});
+  const session=await page.context().newCDPSession(page);
+  const touch=(type,points)=>session.send('Input.dispatchTouchEvent',{type,touchPoints:points});
+  for(const enabled of [true,false]){
+    if(!enabled)await page.evaluate(()=>{
+      localStorage.setItem('wf-device-feedback-v1',JSON.stringify({haptics:false,vibration:false,sound:false,touch:false}));
+      window.dispatchEvent(new StorageEvent('storage',{key:'wf-device-feedback-v1'}));pulses.length=0;
+    });
+    const mic=page.locator('.wf-chat-primary-action[data-action=voice]'),box=await mic.boundingBox();
+    const x=box.x+box.width/2,y=box.y+box.height/2;
+    await touch('touchStart',[{x,y,id:1}]);const hint=page.getByText('اسحب للإلغاء',{exact:true});await hint.waitFor();
+    assert.equal(await hint.evaluate(n=>n.getBoundingClientRect().bottom<=innerHeight),true);
+    if(enabled&&process.env.VOICE_SCREENSHOT_DIR)await page.screenshot({path:path.join(process.env.VOICE_SCREENSHOT_DIR,'arabic-held-microphone.png')});
+    const dir=await hint.getAttribute('data-inward')==='right'?1:-1;
+    await page.waitForTimeout(140);await touch('touchMove',[{x:x+76*dir,y,id:1}]);await touch('touchEnd',[]);
+    await page.getByText('أُلغي التسجيل',{exact:true}).waitFor();assert.equal(await hint.count(),0);
+    assert.deepEqual(await page.evaluate(()=>pulses.filter(n=>n>0)),enabled?[22,16]:[]);
+  }
+  assert.deepEqual(await page.evaluate(()=>[micRequests,requests.includes('chat.sendFile'),captureTest.streams.some(s=>s.active)]),[2,false,false]);
+  await session.detach();await page.evaluate(()=>captureTest.context.close());
 });

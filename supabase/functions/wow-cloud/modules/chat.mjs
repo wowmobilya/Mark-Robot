@@ -8,7 +8,8 @@ const bigint=(value,allowZero=false)=>{
 };
 const id=value=>bigint(value);
 const draftGuard=body=>Object.hasOwn(body,'draftRevision')
-  ? {draftRevision:body.draftRevision===null?null:bigint(body.draftRevision,true)} : {};
+  ? {draftRevision:body.draftRevision===null?null:bigint(body.draftRevision,true),
+    ...(body.draftRevision!==null&&Object.hasOwn(body,'draftWriteId')?{draftWriteId:uuid(body.draftWriteId)}:{})} : {};
 function chosenMentions(body){
   const ids=Object.hasOwn(body,'mentionIds')?arrayOf(body.mentionIds,uuid,99):null;
   if(!Object.hasOwn(body,'mentionTargets'))return ids?{mentionIds:ids}:{};
@@ -65,7 +66,7 @@ export function createChatActions({moduleRpc,storage,voiceTurn={},fetchImpl=fetc
   const handlers={
     init:async(a)=>{const me=await rpc(a,'init');await collect(a).catch(()=>{});return me;},
     rooms:async(a,b)=>projectDelta(await rpc(a,'rooms'),'rooms',b._known),
-    people:(a,b)=>rpc(a,'people',{query:short(b.query??'',100,true),offset:integer(b.offset??0,0,100000),staffOnly:bool(b.staffOnly??false)}),
+    people:(a,b)=>rpc(a,'people',{query:short(b.query??'',100,true),offset:integer(b.offset??0,0,100000),staffOnly:bool(b.staffOnly??false),...(b.callableOnly===undefined?{}:{callableOnly:bool(b.callableOnly)})}),
     profile:(a,b)=>rpc(a,'profile',{name:short(b.name??'',100,true),status:short(b.status??'',160,true),assetId:optional(b.assetId,uuid)}),
     group:(a,b)=>rpc(a,'group',{...group(b),members:b.members?.length?arrayOf(b.members,uuid,98):[]}),
     direct:(a,b)=>rpc(a,'direct',{targetId:uuid(b.targetId)}),

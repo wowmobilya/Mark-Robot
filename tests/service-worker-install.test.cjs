@@ -130,7 +130,7 @@ test('an update downloads new versions and retains installed speech compatibilit
   const f=fixture({seed:['./index.html','./speech-controls.js?v=4','./accounts-core.js?v=1','./accounts-access.js?v=1',unchanged,...aliases]});
   await f.install();
   assert(f.calls.includes(documentAsset('speech-controls.js')),'changed code must be downloaded');
-  assert(f.calls.includes(url('./purchase-planner.js?v=3')),'new modules must be downloaded');
+  assert(f.calls.includes(documentAsset('purchase-planner.js')),'new modules must be downloaded');
   for(const asset of ['accounts-core.js','accounts-access.js','modules/platform/cloud/wow-cloud-client.js','modules/platform/cloud/wow-cloud-sync.js'])assert(f.calls.includes(documentAsset(asset)),'current owner and cloud code must replace previous '+asset);
   for(const address of f.imports)assert(f.calls.includes(address),'the current push worker must download');
   assert.equal(f.calls.includes(url(unchanged)),false,'only exact unchanged URLs may be reused');
@@ -154,7 +154,7 @@ test('an installed release 214 device downloads the corrected owner startup code
   }
 });
 test('failed HTML, CSS or JavaScript installation leaves every previous-cache entry intact',async()=>{
-  for(const asset of ['./index.html','./invoice-preview.css?v=1','./purchase-planner.js?v=3']){
+  for(const asset of ['./index.html',documentAsset('invoice-preview.css'),documentAsset('purchase-planner.js')]){
     const f=fixture({seed:['./index.html','./speech-controls.js?v=4','./reference-voice.js?v=1'],fail:value=>value===url(asset)});
     const previous=f.stores.get('wow-furniture-v205-test'),before=[...previous].map(([key,value])=>[key,value.tag]);
     await assert.rejects(f.install());
@@ -196,11 +196,25 @@ test('warm navigation uses exact active-release asset hits without issuing netwo
   f.stores.get(f.context.qa.CACHE_NAME).delete(url(asset));
   assert.match((await f.request(asset)).tag,/^network:/);assert.deepEqual(f.calls,[url(asset)]);
 });
-test('configuration, navigation, unlisted versions and sensitive requests keep the network path',async()=>{
+test('main and chat reopen use the matching installed shell without waiting on a stalled connection',async()=>{
+  let stalled=false;
+  const f=fixture({networkResponse:()=>stalled?new Promise(()=>{}):undefined});
+  await f.install();f.calls.length=0;stalled=true;
+  const current=f.stores.get(f.context.qa.CACHE_NAME).get(url('./index.html'));
+  for(const entry of ['./','./index.html','./?wf-cloud=employee&workspace=fixture','./chat/','./chat/index.html']){
+    let timer;
+    try{
+      const saved=await Promise.race([f.request(entry,{mode:'navigate'}),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('shell waited for the stalled network: '+entry)),250);})]);
+      assert.equal(saved.tag,current.tag,entry+' must reuse only this release shell');
+    }finally{clearTimeout(timer);}
+  }
+  assert.deepEqual(f.calls,[],'opening an installed shell must not issue a foreground network fetch');
+});
+test('configuration, uncached navigation, unlisted versions and sensitive requests keep the network path',async()=>{
   const f=fixture();await f.install();f.calls.length=0;
   const current=documentAsset('modules/platform/cloud/wow-cloud-client.js');
   await f.request('./modules/platform/cloud/wow-cloud-config.js?v=2');
-  await f.request('./index.html',{mode:'navigate'});
+  await f.request('./index.html',{mode:'navigate',cache:'no-store'});
   await f.request('./modules/platform/cloud/wow-cloud-client.js?v=900');
   await f.request(current,{cache:'no-store'});
   await f.request('https://example.supabase.co/rest/v1/private',{headers:{has:()=>true}});
@@ -208,6 +222,16 @@ test('configuration, navigation, unlisted versions and sensitive requests keep t
   assert.deepEqual(f.calls,[url('./modules/platform/cloud/wow-cloud-config.js?v=2'),url('./index.html'),url('./modules/platform/cloud/wow-cloud-client.js?v=900'),current,'https://example.supabase.co/rest/v1/private',url('./sensitive')]);
   assert.equal(f.stores.get(f.context.qa.CACHE_NAME).has('https://example.supabase.co/rest/v1/private'),false);
   assert.equal(f.stores.get(f.context.qa.CACHE_NAME).has(url('./sensitive')),false);
+});
+
+test('an evicted main or chat shell does not retain a private or newer network response',async()=>{
+  for(const entry of ['./','./chat/'])for(const control of ['private, no-store','public, max-age=0']){
+    const f=fixture({networkResponse:()=>({...response('fresh navigation'),headers:{get:key=>key==='cache-control'?control:null}})});
+    const result=await f.request(entry,{mode:'navigate'});
+    assert.equal(result.tag,'fresh navigation');assert.deepEqual(f.calls,[url('./index.html')]);
+    assert.equal(f.stores.get(f.context.qa.CACHE_NAME).has(url('./index.html')),false);
+    assert.equal(f.stores.get(f.context.qa.CACHE_NAME).has(url(entry)),false);
+  }
 });
 
 test('withdrawable share HTML and images stay network-only and cannot replay a poisoned cache offline',async()=>{
@@ -359,6 +383,8 @@ test('music cache handling does not widen to authenticated, no-store, navigation
 });
 test('offline navigation preserves the platform shell and does not replay enrollment or recovery URLs',async()=>{
  let offline=false;const f=fixture({fail:()=>offline});await f.install();offline=true;
+ const bare=await f.request('./platform',{mode:'navigate'});
+ assert.equal(bare.status,302);assert.equal(bare.headers.get('location'),url('./platform/'));
  const dashboard=await f.request('./platform/',{mode:'navigate'});
  assert.equal(dashboard.tag,'network:'+url('./platform/index.html'));
  for(const page of ['./platform/?setup=fixture','./platform/recover.html?request=fixture']){

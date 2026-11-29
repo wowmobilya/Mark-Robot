@@ -14,7 +14,7 @@
   const messageIdPattern=/^[1-9]\d{0,18}$/;
   const reads={
     'gallery.snapshot':30000,'gallery.orders':15000,'gallery.personal':15000,'gallery.sales':15000,
-    'chat.init':60000,'chat.rooms':4500,'chat.feed':4500,'chat.members':10000,
+    'chat.init':60000,'chat.rooms':4500,'chat.feed':4500,'chat.members':10000,'chat.call.history':4500,
     'files.list':20000,'finance.list':15000,'payroll.list':15000,'metals.list':15000
   };
   const commands=new Set(['gallery.stock','gallery.order.place','gallery.order.update','gallery.sale','gallery.sale.reverse',
@@ -38,7 +38,8 @@
     else if (action==='gallery.order.update') result.add(p.archive?'orders.delete':'orders.edit');
     else if (['gallery.sale','gallery.sale.reverse','gallery.preferences'].includes(action)) result.add('myorders.edit');
     else if (part==='chat' || part==='files') {
-      if (action==='files.share' || (action==='files.open' && p.download===true)) result.add('files.export');
+      if (action==='chat.call.history') {result.add('chat.view');result.add('chat.edit');}
+      else if (action==='files.share' || (action==='files.open' && p.download===true)) result.add('files.export');
       else if (Object.hasOwn(reads,action)) result.add(part+'.view');
       else if (commands.has(action)||action==='chat.pollVote') result.add(part+'.edit');
     } else if (['finance','payroll','metals'].includes(part) && (Object.hasOwn(reads,action)||commands.has(action))) {
@@ -205,6 +206,8 @@
     const listeners=new Set(),receiptListeners=new Set(),readsInFlight=new Map();
     let current=null,transition=Promise.resolve(),timer=null,timerAt=0,disposed=false,agedAt=0,lastBudget;
     let state={online:isOnline(),syncing:false,pending:0,conflicts:0,quarantined:0,failed:0,storage:'available',persistent:null,lastError:''};
+    const folder=options.deviceFolder||root.WFModuleDeviceFolder?.create({onChange:deviceFolder=>change({deviceFolder})});
+    if(folder)state.deviceFolder=folder.snapshot();
     function change(patch) {
       if (Object.entries(patch).every(([k,v])=>state[k]===v)) return;
       state={...state,...patch};
@@ -238,6 +241,7 @@
       }
       const prev=current;
       current=id?{id,binding:null,blocked:false,downloads:new Map(),running:null,rows:[],readFloor:0}:null;
+      folder?.reset();
       if (timer!==null) cancel(timer);timer=null;readsInFlight.clear();
       const mayResume=prev?.id.offlineVerified && (!id || prev.id.owner===id.owner && prev.id.scope===id.scope);
       if (prev?.binding && !mayResume) {
@@ -257,7 +261,17 @@
         c.binding=promise;
         promise.catch(e=>{if (c.binding===promise) c.binding=null;if (e.code==='ACCESS_REVALIDATION_REQUIRED') c.blocked=true;});
       }
-      const b=await c.binding; check(c); return b;
+      const b=await c.binding;check(c);if(folder)prepareMirror(c,b).catch(()=>{});return b;
+    }
+    async function prepareMirror(c,b){
+      if(!folder)return null;
+      if(!c.mirrorReady)c.mirrorReady=(async()=>{
+        const key=await db.mirrorKey(b,alive(c));check(c);
+        const allowed=row=>Object.hasOwn(reads,row.action)&&Array.isArray(row.required)&&row.required.length>0&&row.required.every(can);
+        const context={key,guard:alive(c),build:()=>db.mirrorSnapshot(b,allowed,alive(c))};
+        c.folderContext=context;await folder.use(context);check(c);return context;
+      })().catch(error=>{c.mirrorReady=null;c.folderContext=null;throw error;});
+      return c.mirrorReady;
     }
     async function budgets() {
       if (lastBudget && now()-agedAt<60000) return lastBudget;
@@ -292,7 +306,7 @@
       } catch(_){}
     }
     async function quarantine(c,b,error) {
-      if (c===current) {c.blocked=true;c.downloads.clear();readsInFlight.clear();change({lastError:error.code||'ACCESS_DENIED'});}
+      if (c===current) {c.blocked=true;c.downloads.clear();readsInFlight.clear();c.mirrorReady=null;c.folderContext=null;folder?.reset();change({lastError:error.code||'ACCESS_DENIED'});}
       if (b) await db.revoke(b,error.code||'ACCESS_DENIED').catch(storageProblem);
       if (c===current) {c.binding=null;c.rows=[];change(recounted([]));}
       pulse('revoked');options.onBindingRevoked?.();
@@ -370,7 +384,7 @@
         const value=projection(action,server,normalized), bytes=value?size(value):0;
         const rooms=action==='chat.rooms' && Array.isArray(server.rooms)?new Set(server.rooms.map(r=>r.id)):undefined;
         const config=await budgets();verify();
-        const row={id,kind:'page',family:f,action,roomId:normalized.roomId||null,bytes,cachedAt:timestamp};
+        const row={id,kind:'page',family:f,action,required:[...required],roomId:normalized.roomId||null,bytes,cachedAt:timestamp};
         try {
           const saved=await durable(c,b,()=>db.writeCache(b,row,value,{budget:config.cache,version:cached.version,
             previous:cached.row?.stamp,rooms,changedRooms:changedChatRooms(action,normalized,cached.value,server,value)},verify),verify);
@@ -385,6 +399,7 @@
             throw fail('PROJECTION_CHANGED');
           }
           if (rooms && c.rows.length) await refreshCounts(c);
+          if(saved==='stored'&&JSON.stringify(value)!==JSON.stringify(cached.value))folder?.markDirty();
         } catch(error) {if (!diskError(error)) throw error;storageProblem(error);}
       }
       verify();return mark(server,'server',false,timestamp);
@@ -419,7 +434,7 @@
             } else outcome={status:conflict(error)?'conflict':'failed',errorCode:error.code||'COMMAND_REJECTED',errorStatus:error.status||422};
           }
           verify();
-          const updated=await durable(c,b,()=>db.settle(b,row,outcome,verify),verify);
+          const updated=await durable(c,b,()=>db.settle(b,row,outcome,verify),verify);folder?.markDirty();
           if (updated && updated.status!=='pending') {
             notifyReceipt(c,updated,result);pulse('receipt',row.id);
           }
@@ -450,7 +465,7 @@
       }
       await c.running;
     }
-    async function submit(c,b,action,p,required,origin,guard) {
+    async function submit(c,b,action,p,required,origin,guard,localReceipt) {
       const idField=action.startsWith('files.')||action.startsWith('chat.')?'requestId':'commandId';
       const commandKey=p[idField];validateIntent(action,p);
       if (typeof commandKey!=='string'||!uuidPattern.test(commandKey)) throw fail('INVALID_COMMAND_ID',422);
@@ -491,6 +506,15 @@
       verify();
       if (row.status==='pending') {
         if (state.storage!=='available') change({storage:'available',lastError:''});
+        if (localReceipt) {
+          // enqueue resolved after the scoped ciphertext and FIFO ordinal committed together.
+          // Network delivery belongs to the transport, and may outlive this chat view.
+          pulse('queued');
+          if(c.running)c.running.finally(()=>{if(c===current)schedule(0);}).catch(()=>{});
+          else schedule(0);
+          refreshCounts(c).catch(storageProblem);
+          return {queued:true,queueId:row.id,[idField]:commandKey};
+        }
         await refreshCounts(c);verify();pulse('queued');
         if (!c.id.offlineVerified && isOnline() && visible()) {
           try {await run();} catch(error){if (!diskError(error)) throw error;storageProblem(error);}
@@ -520,6 +544,24 @@
       let released=false;
       const guard=()=>{if (released || !mounted()) throw fail('AUTH_REQUIRED',401);};
       const validate=alive(c,[origin],guard);
+      // Presentation may render an authorized saved copy before the normal request
+      // revalidates it. This never starts network work or bypasses cache invalidation.
+      async function readCached(action,input={}) {
+        validate();
+        if (!Object.hasOwn(reads,action)||!input||typeof input!=='object'||Array.isArray(input)) return null;
+        const p=query(action,input), required=permissions(action,p,origin), verify=alive(c,required,guard);
+        verify();
+        if (!safe(p)) return null;
+        const encoded=JSON.stringify(canonical(p));if(encoded.length>12000)return null;
+        try {
+          const b=await binding(c), cached=await db.read(b,key(c.id.owner,'page',action,encoded),family(action),verify);
+          verify();
+          if(!cached.value||cached.row.version!==cached.version)return null;
+          const value=projection(action,cached.value,p);if(!value)return null;
+          // A preview is not fresh evidence for read receipts or online-only actions.
+          return mark(value,'device',true,cached.row.cachedAt);
+        } catch(error) {if(!diskError(error))throw error;storageProblem(error);return null;}
+      }
       async function rpc(action,input={},mode={}) {
         validate();
         if (typeof action!=='string' || !input || typeof input!=='object' || Array.isArray(input)) throw fail('INVALID_REQUEST',422);
@@ -536,7 +578,11 @@
             }
           }
           verify();
-          if (commands.has(action)) return await submit(c,b,action,p,required,origin,guard);
+          if (commands.has(action)){
+            const localReceipt=mode?.localTextReceipt===true&&action==='chat.send'&&!p.productionRef&&!p.poll&&!p.fileId&&!p.assetId;
+            const result=await submit(c,b,action,p,required,origin,guard,localReceipt);
+            folder?.markDirty();return result;
+          }
           if (Object.hasOwn(reads,action)) {
             const forced=mode?.refresh===true||p.cleanup===true;
             const id=key(viewId,action,canonical(query(action,p)),forced);
@@ -555,7 +601,7 @@
           if (downloadVersion!==null) grantDownload(c,p,value,downloadVersion);
           if (b && ['chat','gallery','files','money'].includes(family(action)) && !directReads.has(action) && !noisy.has(action)) {
             const purgeFamily=['chat.member','chat.room.delete','chat.clear','chat.hide','chat.delete','chat.edit','files.delete'].includes(action);
-            try {await db.dirty(b,family(action),{purgeFamily,blobIds:action==='files.delete'?p.ids:[]},verify);}
+            try {await db.dirty(b,family(action),{purgeFamily,blobIds:action==='files.delete'?p.ids:[]},verify);folder?.markDirty();}
             catch(error){if (!diskError(error)) throw error;storageProblem(error);}
           }
           verify();return value;
@@ -620,6 +666,16 @@
         const result=typeof manager?.persist==='function'?await manager.persist():false;
         validate();change({persistent:!!result});return !!result;
       }
+      async function chooseDeviceFolder(){
+        validate();if(!folder)throw fail('DEVICE_FOLDER_UNSUPPORTED');
+        const selected=folder.pick(); // Native picker must run in this trusted click, before any await.
+        const [parent,context]=await Promise.all([selected,binding(c).then(b=>prepareMirror(c,b))]);
+        validate();return folder.select(context,parent);
+      }
+      async function disableDeviceFolder(){
+        validate();if(!folder)return;
+        const context=await prepareMirror(c,await binding(c));validate();return folder.disable(context);
+      }
       async function fileGet(id) {
         const verify=alive(c,[origin,'files.view'],guard);verify();
         if (origin!=='files.view'||!uuidPattern.test(id)) throw fail('ACCESS_DENIED',403);
@@ -647,8 +703,8 @@
           c.downloads.delete(id);
         } catch(error){storageProblem(error);throw error;}
       }
-      return Object.freeze({request:rpc,getConnection:connection,subscribeConnection:fn=>watch(fn),subscribeReceipts:fn=>watch(fn,true),
-        listOutbox,getDraft,discardDraft,syncNow,requestPersistence,localFiles:Object.freeze({get:fileGet,put:filePut}),
+      return Object.freeze({request:rpc,readCached,cacheAuthorized:()=>{try{validate();return !c.blocked;}catch(_){return false;}},getConnection:connection,subscribeConnection:fn=>watch(fn),subscribeReceipts:fn=>watch(fn,true),
+        listOutbox,getDraft,discardDraft,syncNow,requestPersistence,chooseDeviceFolder,disableDeviceFolder,localFiles:Object.freeze({get:fileGet,put:filePut}),
         dispose(){released=true;for(const off of [...subscriptions]) off();}});
     }
     function resumed() {
@@ -683,9 +739,9 @@
       disposed=true;if (timer!==null) cancel(timer);
       root.removeEventListener?.('online',resumed);root.removeEventListener?.('offline',resumed);root.removeEventListener?.('pageshow',resumed);
       root.document?.removeEventListener?.('visibilitychange',resumed);
-      channel?.close?.();listeners.clear();receiptListeners.clear();readsInFlight.clear();
+      channel?.close?.();folder?.dispose();listeners.clear();receiptListeners.clear();readsInFlight.clear();
     }
     return Object.freeze({view,update,start,dispose,resumed,run});
   }
-  return Object.freeze({create,permissions,query});
+  return Object.freeze({create,permissions,query,projection});
 });

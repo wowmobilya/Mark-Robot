@@ -43,7 +43,7 @@ test('committed chat, gallery and owner notices cross the durable encrypted work
     const device={...result,deviceId,key,auth,actor,data};devices.set(endpoint,device);return device;
   }
   try{
-    for(const name of ['chat','gallery','operations','notifications','notifications','chat-business']){
+    for(const name of ['chat','gallery','operations','notifications','notifications','chat-business','push-session-continuation']){
       await db.exec(await readFile(new URL('../supabase/modules/'+name+'.sql',import.meta.url),'utf8'));
     }
     assert.deepEqual((await rows("select has_schema_privilege('authenticated','wow_notify','usage') as schema,has_function_privilege('anon','wow_notify.handoff(integer)','execute') as handoff,has_table_privilege('authenticated','public.wow_push_active_devices','select') as devices"))[0],
@@ -133,6 +133,9 @@ test('committed chat, gallery and owner notices cross the durable encrypted work
     assert.deepEqual(await workerRpc('recheck',revoked),{allowed:false});
     await foundation(buyer,'push.test',{deviceId:buyerDevice.deviceId});const [expired]=(await workerRpc('claim',{})).jobs;
     await rows("update public.wow_sessions set last_active_at=now()-interval '31 minutes' where session_id=$1",[buyer.sessionId]);
+    // An idle interactive lease is not a sign-out from opted-in background push.
+    assert.deepEqual(await workerRpc('recheck',expired),{allowed:true});
+    await rows('update public.wow_sessions set closed_at=now() where session_id=$1',[buyer.sessionId]);
     assert.deepEqual(await workerRpc('recheck',expired),{allowed:false});
     assert.deepEqual((await rows('select count(*)::int as n from public.wow_push_active_devices where account_id=any($1::uuid[])',[[staff.userId,buyer.userId]]))[0],{n:0});
   }finally{await db.close();}

@@ -174,3 +174,14 @@ test('backup validation accepts existing sparse records, multilingual strings, n
   const b=backup();b.data.companies=[{id:quotedId,name:'عميل <حرفي> & Özel'}];b.data.products=[{id:23,name:'Стол',dimPieces:null,image:goodImage}];b.data.invoices=[{id:'i',invNo:2026,items:[{productId:23,name:'Table',qty:2,dimPieces:[{l:'30',w:40,h:50}]}],payments:null}];b.data.settings={futureSection:{version:9,data:['kept']}};
   const before=structuredClone(b);assert.equal(backupFixture().valid(b),true);assert.deepEqual(b,before);
 });
+
+test('invoice and QR seller identity follow saved tenant settings without an inherited company',()=>{
+ const invoice={id:'i',invNo:'A-5001',companyName:'Customer',companyType:'external',date:'2026-11-29',currency:'USD',grandTotal:100,subtotalUSD:100,items:[],payments:[]};
+ for(const companyName of ['', 'North & Sons', 'WOW Furniture'])for(const lang of ['ar','tr','en','fr','ru']){
+  const f=fixture(['buildInvoiceHTML'],{settings:{companyName}}),qr=[];f.context.invoice=invoice;f.context.printLang=lang;f.context.renderQrHtmlSync=value=>{qr.push(value);return '';};
+  const output=f.run('buildInvoiceHTML(invoice,printLang)');
+  if(companyName){assert.ok(decode(output).includes(companyName));assert.ok(qr.every(payload=>payload.includes(companyName)));}
+  if(companyName!=='WOW Furniture'){assert.ok(!/WOW FURNITURE|WOW Furniture|WOW MOBİLYA|واو فيرنيتشر|wowmobilya/.test(output));assert.ok(qr.every(payload=>!/WOW|واو فيرنيتشر/.test(payload)));}
+  assert.equal(invoice.companyName,'Customer');
+ }
+});

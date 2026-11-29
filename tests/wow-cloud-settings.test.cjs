@@ -46,10 +46,10 @@ test('cloud sign-in uses shared settings actions, clears secrets, and does not l
 });
 
 test('owner enrollment submits explicit setup proof and clears it after failure',async()=>{
-  const h=fixture();h.button('Set up WOW owner').click();h.input('setupToken','private-proof');h.input('name','Owner');h.input('username','owner');h.input('password','Owner password 2026');h.input('confirmPassword','Owner password 2026');
+  const h=fixture();h.button('Set up Mark Robot owner').click();h.input('setupToken','private-proof');h.input('name','Owner');h.input('username','owner');h.input('password','Owner password 2026');h.input('confirmPassword','Owner password 2026');
   h.fail(Object.assign(Error('NETWORK'),{code:'NETWORK'}));h.api.getSettingsActions().save.click();await h.settle();
   assert.equal(h.calls[0].input.setupToken,'private-proof');assert.equal(h.doc.getElementById('wfCloud-setupToken').value,'');
-  assert(h.panel.textContent.includes('Could not reach WOW'));assert(!h.panel.textContent.includes('Account verified'));
+  assert(h.panel.textContent.includes('Could not reach Mark Robot'));assert(!h.panel.textContent.includes('Account verified'));
 });
 
 test('a locally linked owner keeps the explicit same-tab remote account administration link',async()=>{

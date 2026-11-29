@@ -15,7 +15,7 @@ function row(id,role='owner',permissions=policy.presets(role)){
 }
 function identity(rows=[row('owner'),row('worker','carpentry')]){return {schemaVersion:1,revision:1,accounts:rows,audit:[]};}
 function extract(name){let start=html.indexOf('function '+name+'(');assert(start>=0,name+' must exist');if(html.slice(start-6,start)==='async ')start-=6;return html.slice(start,acorn.parseExpressionAt(html,start,{ecmaVersion:'latest'}).end);}
-function runtime({initial=identity(),readFailure=false,missingPolicy=false,tabStorage=new Map(),storageBlocked=false,search='',cloud=null}={}){
+function runtime({initial=identity(),readFailure=false,missingPolicy=false,tabStorage=new Map(),deviceStorage=null,storageBlocked=false,search='',cloud=null}={}){
   let saved=copy(initial),clock=Date.parse('2026-11-21T10:00:00.000Z'),reloads=0,readHold=null;
   const channels=[],frames=[],intervals=[],toasts=[],events=new Map(),reloadEvents=[],emittedEvents=[],observers=[];
   let frameRuns=0;
@@ -76,7 +76,7 @@ function runtime({initial=identity(),readFailure=false,missingPolicy=false,tabSt
     requestAnimationFrame:callback=>frames.push(callback),setInterval:callback=>intervals.push(callback),
     Event:class{constructor(type){this.type=type;}},dispatchEvent(event){emittedEvents.push({type:event.type,canPrint:context.WFAccountAccess?.can('manufacturing.print')||false});events.get(event.type)?.(event);return true;},
     addEventListener(type,callback){events.set(type,callback);},location:{search,reload(){reloads++;reloadEvents.push(copy(saved?.audit||[]));}},WFDialog:{confirm:async()=>true},
-    localStorage:{setItem(){}},sessionStorage:{
+    localStorage:deviceStorage?{getItem:k=>deviceStorage.get(k)??null,setItem:(k,v)=>deviceStorage.set(k,String(v)),removeItem:k=>deviceStorage.delete(k)}:{setItem(){}},sessionStorage:{
       getItem(key){if(storageBlocked)throw Error('Storage blocked');return tabStorage.get(key)??null;},
       setItem(key,value){if(storageBlocked)throw Error('Storage blocked');tabStorage.set(key,String(value));},
       removeItem(key){if(storageBlocked)throw Error('Storage blocked');tabStorage.delete(key);}
@@ -85,7 +85,7 @@ function runtime({initial=identity(),readFailure=false,missingPolicy=false,tabSt
   context.window=context;vm.createContext(context);vm.runInContext(accessSource,context);
   const access=context.WFAccountAccess;
   return {context,access,document,channels,intervals,events,toasts,adapter,saved:()=>copy(saved),reloads:()=>reloads,reloadEvents,emittedEvents,frameRuns:()=>frameRuns,pendingFrames:()=>frames.length,
-    advance:ms=>{clock+=ms;},async signed(username='worker'){await access.ready;await access.service.signIn({username,password:PASSWORD});await access.beforeInit();return access;},
+    advance:ms=>{clock+=ms;},async signed(username='worker',rememberDevice){await access.ready;await access.service.signIn({username,password:PASSWORD,rememberDevice});await access.beforeInit();return access;},
     holdReads(){let release;readHold=new Promise(resolve=>{release=resolve;});return()=>{readHold=null;release();};},
     async admin(){const service=core.createService({...adapter,crypto:webcrypto,policy,now:()=>clock});await service.signIn({username:'owner',password:PASSWORD});return service;},
     async settle(){let drained=0;for(let i=0;i<4;i++){while(frames.length){assert(++drained<=50,'permission controls must not create an animation-frame loop');frameRuns++;frames.shift()();}await flush();}assert.equal(frames.length,0,'permission controls must settle');}};
@@ -232,6 +232,17 @@ test('background employee snapshots do not replace the explicit employee login f
   assert.equal(h.document.documentElement.dataset.wfAccountState,'ready');assert.equal(h.access.can('accounts.edit'),false);
 });
 
+test('a waiting entry opens when the cloud verifies this device’s remembered employee after connectivity returns',async()=>{
+  const underlying=remoteService('sales'),listeners=new Set();let restored=false;
+  const service={...underlying.client,getSnapshot:()=>({...underlying.client.getSnapshot(),resumedDevice:restored}),
+    subscribe(fn){listeners.add(fn);return ()=>listeners.delete(fn);}};
+  underlying.client.subscribe(()=>{for(const fn of listeners)fn(service.getSnapshot());});
+  const h=runtime({cloud:service,search:'?wf-cloud=employee'});await h.access.ready;
+  const pending=h.access.beforeInit();await h.settle();
+  restored=true;await underlying.client.signIn({username:'worker',password:PASSWORD});await pending;
+  assert.equal(h.document.documentElement.dataset.wfAccountState,'ready');assert.equal(h.access.can('accounts.edit'),false);
+});
+
 test('a live owner restoration can finish application startup when its follow-up refresh temporarily loses the network',async()=>{
   const remote=remoteService();await remote.client.signIn({username:'owner',password:PASSWORD});remote.fail({code:'NETWORK'});
   const h=runtime({cloud:remote.client,search:'?wf-cloud=owner'});await h.access.beforeInit();await h.settle();
@@ -282,7 +293,7 @@ test('a verified employee retains their own workspace through a transient failur
 });
 
 test('synchronous printing/navigation guards see idle expiry before the periodic refresh',async()=>{
-  const h=runtime();await h.signed();assert.equal(h.access.can('manufacturing.print'),true);
+  const h=runtime();await h.signed('worker',false);assert.equal(h.access.can('manufacturing.print'),true);
   h.advance(30*60*1000);
   assert.equal(h.access.can('manufacturing.print'),false);assert.equal(h.access.canRoute('manufacturing'),false);
   assert.throws(()=>h.access.assert('manufacturing.print'),/ACCESS_DENIED/);
@@ -303,7 +314,7 @@ test('verified owner keeps full application access during inactivity and same-ta
   assert.equal(reloaded.document.documentElement.dataset.wfAccountState,'ready');
 });
 
-test('owner continuation stays in its tab and worker switching cannot inherit it',async()=>{
+test('a tab-only storage fallback restores only the local worker after an owner locks and another user signs in',async()=>{
   const tabStorage=new Map(),h=runtime({tabStorage});await h.signed('owner');
   const independent=runtime({initial:h.saved()});await independent.access.ready;
   assert.equal(independent.access.can('accounts.edit'),false);
@@ -311,10 +322,49 @@ test('owner continuation stays in its tab and worker switching cannot inherit it
   await h.access.requestLock();assert.equal(tabStorage.size,0);
   const worker=runtime({initial:h.saved(),tabStorage});await worker.signed();
   assert.equal(worker.access.can('accounts.edit'),false);assert.equal(worker.access.can('manufacturing.print'),true);
-  assert.equal(tabStorage.size,0);
+  assert.equal(worker.access.service.canResumeAfterReload(),true);
   const workerReload=runtime({initial:worker.saved(),tabStorage});await workerReload.access.ready;
-  assert.equal(workerReload.access.service.getSnapshot().currentAccount,null);
-  assert.equal(workerReload.access.can('accounts.edit'),false);assert.equal(workerReload.access.can('manufacturing.print'),false);
+  assert.equal(workerReload.access.service.getSnapshot().currentAccount.id,'worker');
+  assert.equal(workerReload.access.can('accounts.edit'),false);assert.equal(workerReload.access.can('manufacturing.print'),true);
+});
+
+test('local owner and employee survive an update, a new tab and a full restart using only their verified device identity',async()=>{
+  for(const username of ['owner','worker']){
+    const deviceStorage=new Map(),tabStorage=new Map(),first=runtime({deviceStorage,tabStorage});await first.signed(username);
+    assert.equal(first.access.service.canResumeAfterReload(),true);
+    for(const tab of [tabStorage,new Map()]){
+      const reopened=runtime({deviceStorage,tabStorage:tab,initial:first.saved()});
+      reopened.advance(9*24*3600000);await reopened.access.ready;
+      assert.equal(reopened.access.service.getSnapshot().currentAccount.id,username);
+      assert.equal(reopened.access.can('accounts.edit'),username==='owner');assert.equal(reopened.access.service.canResumeAfterReload(),true);
+    }
+    const open=runtime({deviceStorage,initial:first.saved()});await open.access.ready;
+    await first.access.service.signOut();
+    assert.equal(open.access.service.getSnapshot().currentAccount,null,'another tab must honor logout before its next private read');
+    const ended=runtime({deviceStorage,initial:first.saved()});await ended.access.ready;
+    assert.equal(ended.access.service.getSnapshot().currentAccount,null);
+  }
+});
+
+test('explicitly unchecking the default remember option keeps the login private to its live page',async()=>{
+  const deviceStorage=new Map(),h=runtime({deviceStorage});await h.access.ready;
+  const startup=h.access.beforeInit();await h.settle();
+  const remember=h.document.querySelector('.wf-account-remember').children[0];assert.equal(remember.checked,true);
+  remember.checked=false;
+  h.document.getElementById('wfAccountLoginUsername').value='worker';h.document.getElementById('wfAccountLoginPassword').value=PASSWORD;
+  await h.document.getElementById('wfAccountLoginForm').listeners.submit[0]({preventDefault(){}});await startup;
+  assert.equal(h.access.service.getSnapshot().currentAccount.id,'worker');assert.equal(h.access.service.canResumeAfterReload(),false);
+  const reopened=runtime({deviceStorage,initial:h.saved()});await reopened.access.ready;assert.equal(reopened.access.service.getSnapshot().currentAccount,null);
+});
+
+test('a v281 verified owner tab promotes its original capability without prompting, and stale credentials cannot remove a newer device login',async()=>{
+  const tabStorage=new Map(),legacy=runtime({tabStorage});await legacy.signed('owner');
+  const deviceStorage=new Map(),updated=runtime({deviceStorage,tabStorage,initial:legacy.saved()});await updated.access.ready;
+  assert.equal(updated.access.service.getSnapshot().currentAccount.id,'owner');
+  const fresh=runtime({deviceStorage,initial:updated.saved()});await fresh.access.ready;assert.equal(fresh.access.service.getSnapshot().currentAccount.id,'owner');
+  await fresh.access.service.signIn({username:'worker',password:PASSWORD});assert.equal(updated.access.service.getSnapshot().currentAccount,null);
+  await updated.access.service.signOut();
+  const worker=runtime({deviceStorage,initial:fresh.saved()});await worker.access.ready;assert.equal(worker.access.service.getSnapshot().currentAccount.id,'worker');
 });
 
 test('blocked browser session storage keeps verified access in memory without reopening on reload',async()=>{
@@ -323,6 +373,16 @@ test('blocked browser session storage keeps verified access in memory without re
   const reloaded=runtime({initial:h.saved(),storageBlocked:true});await reloaded.access.ready;
   assert.equal(reloaded.access.service.getSnapshot().currentAccount,null);
   assert.equal(reloaded.access.can('accounts.edit'),false);
+});
+
+test('a browser that denies device storage can still reload this verified tab but cannot cold-open a new one',async()=>{
+  const blocked={get(){throw Error('Storage blocked');},set(){throw Error('Storage blocked');},delete(){throw Error('Storage blocked');}};
+  const tabStorage=new Map(),first=runtime({deviceStorage:blocked,tabStorage});await first.signed('worker');
+  assert.equal(first.access.service.canResumeAfterReload(),true);
+  const updated=runtime({initial:first.saved(),deviceStorage:blocked,tabStorage});await updated.access.ready;
+  assert.equal(updated.access.service.getSnapshot().currentAccount?.id,'worker');
+  const fresh=runtime({initial:first.saved(),deviceStorage:blocked});await fresh.access.ready;
+  assert.equal(fresh.access.service.getSnapshot().currentAccount,null);
 });
 
 test('cross-tab suspension locks rendered work and invalidates an already prepared merge',async()=>{

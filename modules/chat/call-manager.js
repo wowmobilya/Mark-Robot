@@ -13,6 +13,7 @@
    let relayReady=null,iceExpiresAt=0,facingMode='user',cameraChanging=false,quality='unknown',qualityAt=0;
   let peers=new Map(),joining=false,busy=false,polling=false,mediaToken=0,heartAt=0,connectedAck=false;
   let networkOffline=root.navigator?.onLine===false;
+  let stopLocalVideoWatch=null,stagedCamera=null,lastCamera='unknown',cameraRevision=0;
   const networkConnection=root.navigator?.connection;
   const networkType=()=>{
    const type=networkConnection?.type;
@@ -24,25 +25,82 @@
   if(!valid(me))throw fail('CALLS_AUTH_REQUIRED');
   let notified=valid(invitation?.roomId)&&valid(invitation?.callId)?invitation:null;
   const request=(name,data={})=>api.request('chat.call.'+name,data);
+  const currentCall=(id,token)=>alive&&call?.id===id&&mediaToken===token;
   const failed=pc=>['failed','disconnected'].includes(pc.connectionState)||['failed','disconnected'].includes(pc.iceConnectionState);
   const connected=()=>[...peers.values()].some(peer=>peer.pc.connectionState==='connected'&&!failed(peer.pc));
-  const emit=()=>{if(alive)onState({call,muted,localStream:local,peers:[...peers.keys()],connected:connected(),relayReady,quality,busy});};
+  function mediaEncrypted(){
+   if(call?.status!=='active')return false;
+   const others=accepted(call).filter(person=>person.id!==me);
+   return others.length>0&&others.every(person=>{
+    const pc=peers.get(person.id)?.pc;
+    if(!pc||pc.connectionState!=='connected'||failed(pc))return false;
+    // WebRTC SRTP uses the negotiated DTLS transport of each active RTP sender/receiver.
+    // If a browser does not expose it, the UI cannot attest its current state.
+    const media=[...(pc.getSenders?.()||[]),...(pc.getReceivers?.()||[])].filter(rtp=>rtp.track&&rtp.track.readyState!=='ended');
+    return media.length>0&&media.every(rtp=>rtp.transport?.state==='connected');
+   });
+  }
+  function trackCamera(track,localTrack=false){
+   if(!track)return 'unknown';
+   if(localTrack&&track.enabled===false)return 'off';
+   return track.readyState==='ended'||track.muted||track.enabled===false?'unavailable':'on';
+  }
+  function localCamera(){
+   if(call?.kind!=='video'||!local)return 'unknown';
+   const tracks=local.getVideoTracks(),track=tracks.find(t=>t.readyState!=='ended')||tracks[0];
+   return track?trackCamera(track,true):'unavailable';
+  }
+  function remoteCamera(peer){
+   if(peer.camera==='off'||peer.camera==='unavailable')return peer.camera;
+   if(failed(peer.pc)||peer.pc.connectionState==='closed')return 'unavailable';
+   return trackCamera(peer.videoTrack);
+  }
+  const snapshot=()=>({call,muted,localStream:local,peers:[...peers.keys()],connected:connected(),mediaEncrypted:mediaEncrypted(),relayReady,quality,busy,
+   localCamera:localCamera(),remoteCameras:Object.fromEntries(Array.from(peers,([uid,peer])=>[uid,remoteCamera(peer)]))});
+  const emit=()=>{if(alive)onState(snapshot());};
+  function watchVideo(track,changed){
+   for(const event of ['mute','unmute','ended'])track?.addEventListener?.(event,changed);
+   return ()=>{for(const event of ['mute','unmute','ended'])track?.removeEventListener?.(event,changed);};
+  }
+  function publishCamera(uid){
+   const state=localCamera();
+   if(state==='unknown'||!callChannel?.isConnected())return;
+   sendSignal(uid,{camera:{state,revision:cameraRevision}}).catch(()=>{});
+  }
+  function cameraChanged(){
+   const state=localCamera();
+   if(state!==lastCamera){
+    lastCamera=state;cameraRevision++;
+    for(const uid of peers.keys())publishCamera(uid);
+   }
+   emit();
+  }
+  function observeLocal(track){
+   stopLocalVideoWatch?.();stopLocalVideoWatch=watchVideo(track,cameraChanged);
+  }
   const message=err=>{if(alive&&!['REALTIME_DISCONNECTED','REALTIME_ACK_TIMEOUT','REALTIME_CONNECTION_FAILED','REALTIME_JOIN_TIMEOUT'].includes(err?.code))onError(err?.code||err?.name||'CALL_FAILED');};
-  const channelFor=(topic,onBroadcast,onPres)=>root.WFCallRealtime.create({
+  function channelFor(topic,onBroadcast,onPres){
+   let subscription;
+   subscription=root.WFCallRealtime.create({
     topic,credentials:()=>api.realtimeCredentials(),onBroadcast,onPresence:onPres||(()=>{}),
     onStatus:state=>{
-     if(state==='denied'&&call)finish(false).catch(()=>{});
-     else if(state==='connected'&&call?.status==='active')syncPeers().catch(message);
+     if(!call||topic!=='wow-call:'+call.id||callChannel!==subscription)return;
+     if(state==='denied')finish(false).catch(()=>{});
+     else if(state==='connected'&&call.status==='active')syncPeers().catch(message);
     }
-  });
+   });
+   return subscription;
+  }
   function disconnectPeer(uid,p){
    peers.delete(uid);
+   p.stopVideoWatch?.();
    if(p.restartTimer!==null&&p.restartTimer!==undefined)root.clearTimeout(p.restartTimer);
    p.pc.onnegotiationneeded=null;p.pc.onicecandidate=null;p.pc.ontrack=null;p.pc.onconnectionstatechange=null;p.pc.oniceconnectionstatechange=null;
    try{p.pc.close();}catch(_){}onRemote(uid,null);
   }
   function cleanup(){
    mediaToken++;
+   stopLocalVideoWatch?.();stopLocalVideoWatch=null;stagedCamera?.stop();stagedCamera=null;lastCamera='unknown';cameraRevision=0;
    for(const [uid,p] of peers)disconnectPeer(uid,p);
    if(local){for(const tr of local.getTracks())tr.stop();local=null;}
    callChannel?.stop();callChannel=null;call=null;ice=null;iceLoading=null;iceExpiresAt=0;relayReady=null;quality='unknown';qualityAt=0;
@@ -51,22 +109,27 @@
   const callValid=c=>c&&valid(c.id)&&valid(c.roomId)&&['ringing','active'].includes(c.status);
   function accepted(c){return c?.participants?.filter(p=>p.status==='joined'&&valid(p.id))||[];}
   function incoming(c){return c?.callerId!==me&&!c.participants?.some(p=>p.id===me&&p.status==='joined');}
-  async function fetchHistory(){
-   if(!room||!alive)return;const id=room.id;
-   try{const response=await request('history',{roomId:id});if(alive&&room?.id===id)onHistory(response.history||[]);}catch(_){}
+  let historyRequest=0;
+  async function fetchHistory(fresh=true){
+   if(!room||!alive)return;const id=room.id,requestId=++historyRequest;
+   try{const response=await api.request('chat.call.history',{roomId:id},fresh?{refresh:true}:undefined);
+    if(alive&&room?.id===id&&requestId===historyRequest&&Array.isArray(response.history))onHistory(response.history);
+   }catch(_){}
   }
   async function joinRoom(next){
    if(!alive)return;
    const id=next?.id;
    if(room?.id===id)return;
-   channel?.stop();channel=null;room=next||null;
+   channel?.stop();channel=null;room=next||null;historyRequest++;
    onPresence([]);onHistory([]);if(!room||!valid(room.id))return;
+   const selected=room;
    channel=channelFor('wow-call-room:'+room.id,data=>{
-    if(data?.callId&&valid(data.callId)&&['ring','accept','decline','end','leave'].includes(data.type))
+    if(alive&&room===selected&&valid(data?.callId)&&['ring','accept','decline','end','leave'].includes(data.type)){
       poll().catch(message);
-   },states=>{if(alive)onPresence(states.map(x=>({id:x.key,online:true})));});
-   await channel.connect().catch(message);
-   fetchHistory();
+      if(['decline','end','leave'].includes(data.type)&&room?.id===id)fetchHistory();
+    }
+   },states=>{if(alive&&room===selected)onPresence(states.map(x=>({id:x.key,online:true})));});
+   fetchHistory(false);await channel.connect().catch(message);
   }
   async function publishRoom(type,c=call){
    if(!c||!channel||room?.id!==c.roomId)return;
@@ -75,15 +138,16 @@
   async function openCallChannel(){
    if(!call||call.status!=='active'||callChannel||!local)return;
    const callId=call.id;
-   callChannel=channelFor('wow-call:'+callId,payload=>signal(payload).catch(message),()=>{
+   const subscription=channelFor('wow-call:'+callId,payload=>signal(payload).catch(message),()=>{
     if(alive&&call?.id===callId)syncPeers().catch(message);
    });
+   callChannel=subscription;
    try{
-    await callChannel.connect();
-    if(!alive||call?.id!==callId)return;
-    await callChannel.broadcast({type:'hello',callId,from:me});
+    await subscription.connect();
+    if(!alive||call?.id!==callId||callChannel!==subscription)return;
+    await subscription.broadcast({type:'hello',callId,from:me});
     await syncPeers();
-   }catch(error){callChannel?.stop();callChannel=null;message(error);}
+   }catch(error){if(callChannel===subscription){subscription.stop();callChannel=null;message(error);}}
   }
   async function sendSignal(to,data){
    if(!callChannel||!call?.id||!callChannel.isConnected())throw fail('REALTIME_DISCONNECTED');
@@ -165,14 +229,22 @@
    const pc=new root.RTCPeerConnection(conf);
    const peer={pc,polite:me.localeCompare(peerId)>0,makingOffer:false,ignoreOffer:false,
     answerPending:false,pending:[],retry:0,recoveryRound:0,restartTimer:null,recovering:false,recoveryPending:false,failureReported:false,renegotiate:false,ready:false};
+   peer.current=()=>currentCall(callId,token)&&peers.get(peerId)===peer&&accepted(call).some(person=>person.id===peerId);
    peers.set(peerId,peer);
    pc.onicecandidate=event=>{
-    if(!event.candidate||token!==mediaToken||call?.id!==callId)return;
+    if(!event.candidate||!peer.current())return;
     sendSignal(peerId,{candidate:event.candidate.toJSON()}).catch(message);
    };
-   pc.ontrack=event=>{if(!alive||!call)return;
-    const stream=event.streams?.[0]||new root.MediaStream([event.track]);
-    onRemote(peerId,stream);
+   pc.ontrack=event=>{if(!alive||token!==mediaToken||call?.id!==callId||peers.get(peerId)!==peer)return;
+    const announced=event.streams?.[0];
+    if(announced)peer.remoteStream=announced;
+    else if(!peer.remoteStream)peer.remoteStream=new root.MediaStream([event.track]);
+    else if(!peer.remoteStream.getTracks().includes(event.track))peer.remoteStream.addTrack(event.track);
+    if(event.track?.kind==='video'){
+     peer.stopVideoWatch?.();peer.videoTrack=event.track;
+     peer.stopVideoWatch=watchVideo(event.track,()=>{if(alive&&peers.get(peerId)===peer)emit();});
+    }
+    onRemote(peerId,peer.remoteStream);emit();
    };
    pc.onconnectionstatechange=pc.oniceconnectionstatechange=()=>{
     if(!alive||call?.id!==callId)return;
@@ -187,16 +259,17 @@
    };
    pc.onnegotiationneeded=async()=>{
     try{
-     if(!alive||call?.id!==callId||peer.makingOffer)return;
+     if(!peer.current()||peer.makingOffer)return;
      if(!callChannel?.isConnected()){peer.renegotiate=true;return;}
      // Both devices add tracks as soon as they join. Give the first offer to
      // one device so rolling back a simultaneous offer cannot lose its ICE candidates.
      if(peer.polite&&!pc.remoteDescription)return;
      peer.makingOffer=true;
      await pc.setLocalDescription();
+     if(!peer.current())return;
      if(pc.localDescription)await sendSignal(peerId,{description:{type:pc.localDescription.type,sdp:pc.localDescription.sdp}});
      peer.renegotiate=false;
-    }catch(error){message(error);}finally{peer.makingOffer=false;}
+    }catch(error){if(peer.current())message(error);}finally{peer.makingOffer=false;}
    };
    for(const tr of local.getTracks())pc.addTrack(tr,local);
    emit();return peer;
@@ -207,34 +280,42 @@
     if(peer.recoveryPending||failed(peer.pc))recoverPeer(uid,peer);
     else if(peer.renegotiate)peer.pc.onnegotiationneeded?.();
    }
-   const present=callChannel.presence();
+   const callId=call.id,token=mediaToken,present=callChannel.presence();
    const online=new Set(present.map(p=>p.key));
    // Presence is advisory only. SQL decides actual call membership.
    for(const p of accepted(call))if(p.id!==me&&online.has(p.id)){
-    const peer=await buildPeer(p.id);
-    if(peer?.pc.signalingState==='have-local-offer'&&peer.pc.localDescription){
+    if(!currentCall(callId,token))return;
+    const peer=await buildPeer(p.id);if(!peer?.current())continue;
+    publishCamera(p.id);
+    if(peer.pc.signalingState==='have-local-offer'&&peer.pc.localDescription){
      await sendSignal(p.id,{description:{type:'offer',sdp:peer.pc.localDescription.sdp}}).catch(()=>{});
     }
    }
   }
   async function signal(frame){
-   if(!frame||frame.type!=='signal'||!call||frame.callId!==call.id||
-     frame.to!==me||!valid(frame.from)||frame.from===me||
+   if(!frame||!call||frame.callId!==call.id||!valid(frame.from)||frame.from===me||
      !accepted(call).some(p=>p.id===frame.from))return;
-   const peer=await buildPeer(frame.from);if(!peer)return;
+   if(frame.type==='hello'){publishCamera(frame.from);return;}
+   if(frame.type!=='signal'||frame.to!==me)return;
+   const peer=await buildPeer(frame.from);if(!peer||call?.id!==frame.callId||peers.get(frame.from)!==peer)return;
    const pc=peer.pc;
    try{
-    if(frame.description){
+    if(frame.camera){
+     const {state,revision}=frame.camera;
+     if(call.kind!=='video'||!['off','on','unavailable'].includes(state)||!Number.isSafeInteger(revision)||revision<0||
+       revision<=(peer.cameraRevision??-1))return;
+     peer.camera=state;peer.cameraRevision=revision;emit();
+    }else if(frame.description){
      const description=frame.description;
      if(!['offer','answer'].includes(description.type)||typeof description.sdp!=='string'||description.sdp.length>24000)return;
      const collision=description.type==='offer'&&(peer.makingOffer||pc.signalingState!=='stable');
      peer.ignoreOffer=!peer.polite&&collision;if(peer.ignoreOffer)return;
      peer.answerPending=description.type==='answer';
-     await pc.setRemoteDescription(description);
+     await pc.setRemoteDescription(description);if(!peer.current())return;
      peer.answerPending=false;
      for(const candidate of peer.pending.splice(0))await pc.addIceCandidate(candidate).catch(()=>{});
      if(description.type==='offer'){
-      await pc.setLocalDescription();
+      await pc.setLocalDescription();if(!peer.current()||!pc.localDescription)return;
       await sendSignal(frame.from,{description:{type:'answer',sdp:pc.localDescription.sdp}});
      }
     }else if(frame.candidate){
@@ -245,14 +326,14 @@
      if(pc.remoteDescription)await pc.addIceCandidate(c).catch(e=>{if(!peer.ignoreOffer)throw e;});
      else if(peer.pending.length<80)peer.pending.push(c);
     }
-   }catch(error){message(error);}
+   }catch(error){if(peer.current())message(error);}
   }
   async function acquire(kind,token){
    if(!root.navigator?.mediaDevices?.getUserMedia)throw fail('MICROPHONE_UNAVAILABLE');
    const stream=await root.navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},
     video:kind==='video'?videoLimits:false});
    if(!alive||mediaToken!==token){for(const tr of stream.getTracks())tr.stop();throw fail('CALL_CANCELLED');}
-   local=stream;emit();return stream;
+   local=stream;observeLocal(stream.getVideoTracks()[0]);emit();return stream;
   }
   async function start(target,kind='audio'){
    if(!alive||call||busy||!target||!valid(target.id)||!['audio','video'].includes(kind))throw fail('CALL_BUSY');
@@ -290,24 +371,35 @@
     throw error;
    }
   }
+  async function sendCallEnd(action,callId){
+   const token=mediaToken;
+   try{await request(action,{callId});}catch(error){if(!call&&mediaToken===token)message(error);}
+  }
   async function decline(){
    const row=call;if(!row)return;cleanup();
-   await request('decline',{callId:row.id}).catch(message);await publishRoom('decline',row);fetchHistory();
+   await sendCallEnd('decline',row.id);await publishRoom('decline',row);fetchHistory();
   }
   async function finish(all=false){
    const row=call;if(!row)return;cleanup();
-   await request(all||row.callerId===me?'end':'leave',{callId:row.id}).catch(message);
+   await sendCallEnd(all||row.callerId===me?'end':'leave',row.id);
    await publishRoom('end',row);fetchHistory();
   }
   async function refreshCall(){
-   if(!call||busy)return;const cid=call.id;
+   if(!call||busy)return;const cid=call.id,token=mediaToken;
    // A heartbeat rechecks the same session and room membership and returns
    // the full server snapshot, just like status. Use that snapshot on renewal.
    const renew=local&&call.status==='active'&&Date.now()-heartAt>14000;
+   function handleError(error){
+    if(!currentCall(cid,token))return;
+    if([401,403].includes(error?.status)||['AUTH_REQUIRED','SESSION_EXPIRED','SESSION_REVOKED','ACCESS_DENIED','VOICE_CALL_UNAVAILABLE'].includes(error?.code)){
+     cleanup();if(renew&&error?.code==='VOICE_CALL_UNAVAILABLE')fetchHistory();
+    }
+    message(error);
+   }
    if(renew)heartAt=Date.now();
    try{
     const row=await request(renew?'heartbeat':'status',{callId:cid});
-    if(!alive||call?.id!==cid)return;
+    if(!currentCall(cid,token))return;
     if(!callValid(row)||!row.participants?.some(p=>p.id===me&&['invited','joined'].includes(p.status))){cleanup();fetchHistory();return;}
     call=row;
     const joined=new Set(accepted(row).map(p=>p.id));
@@ -316,15 +408,10 @@
     if(call.status==='active'&&local)await openCallChannel();
     // Ringing can become active during the status request. Send its first
     // heartbeat immediately, including when the call channel took time to join.
-    if(!renew&&local&&call.status==='active'&&Date.now()-heartAt>14000){
-     heartAt=Date.now();request('heartbeat',{callId:cid}).catch(message);
+    if(currentCall(cid,token)&&!renew&&local&&call.status==='active'&&Date.now()-heartAt>14000){
+     heartAt=Date.now();request('heartbeat',{callId:cid}).catch(handleError);
     }
-   }catch(error){
-    if(call?.id===cid&&([401,403].includes(error?.status)||['AUTH_REQUIRED','SESSION_EXPIRED','SESSION_REVOKED','ACCESS_DENIED','VOICE_CALL_UNAVAILABLE'].includes(error?.code))){
-     cleanup();if(renew&&error?.code==='VOICE_CALL_UNAVAILABLE')fetchHistory();
-    }
-    message(error);
-   }
+   }catch(error){handleError(error);}
   }
   async function poll(){
    if(!alive||polling||busy)return;
@@ -365,10 +452,12 @@
    await poll();
   }
   async function sampleQuality(){
+   const cid=call?.id,token=mediaToken;
    const activePeers=[...peers.values()].filter(peer=>peer.pc.connectionState==='connected');
    if(!activePeers.length){quality='unknown';emit();return;}
    let worstRtt=0,worstLoss=0,measured=false;
    for(const peer of activePeers){
+    if(!currentCall(cid,token))return;
     if(typeof peer.pc.getStats!=='function')continue;
     try{
      const stats=await peer.pc.getStats();
@@ -384,6 +473,7 @@
      }
     }catch(_){}
    }
+   if(!currentCall(cid,token))return;
    quality=!measured?'unknown':worstRtt>.6||worstLoss>.08?'poor':worstRtt>.25||worstLoss>.03?'fair':'good';
    emit();
   }
@@ -394,21 +484,44 @@
   async function cameraToggle(){
    if(!call||!local||!root.navigator?.mediaDevices?.getUserMedia)throw fail('CALLS_UNSUPPORTED');
    if(call.kind!=='video')throw fail('VIDEO_CALL_REQUIRED');
-   const track=local.getVideoTracks()[0];
-   if(track&&track.readyState!=='ended'&&track.enabled){
-    track.enabled=false;emit();return false;
+   const tracks=local.getVideoTracks(),track=tracks.find(t=>t.readyState!=='ended')||tracks[0];
+   if(track&&track.readyState!=='ended'){
+    track.enabled=!track.enabled;if(stagedCamera)stagedCamera.enabled=track.enabled;
+    cameraChanged();return track.enabled;
    }
-   if(track&&track.readyState!=='ended'){track.enabled=true;emit();return true;}
+   if(cameraChanging)throw fail('CALL_BUSY');
    const token=mediaToken;
-   const stream=await root.navigator.mediaDevices.getUserMedia({video:videoLimits,audio:false});
-   if(!alive||!call||token!==mediaToken){stream.getTracks().forEach(t=>t.stop());throw fail('CALL_CANCELLED');}
-   const next=stream.getVideoTracks()[0];local.addTrack(next);
-   for(const p of peers.values()){
-    const sender=p.pc.getSenders().find(s=>s.track?.kind==='video');
-    if(sender)await sender.replaceTrack(next);
-    else p.pc.addTrack(next,local);
+   cameraChanging=true;let stream=null;
+   try{
+    stream=await root.navigator.mediaDevices.getUserMedia({video:videoLimits,audio:false});
+    if(!alive||token!==mediaToken||!call)throw fail('CALL_CANCELLED');
+    await replaceCamera(stream.getVideoTracks()[0],track,token);cameraChanged();return true;
+   }finally{
+    if(stream)for(const t of stream.getTracks())if(!local?.getTracks().includes(t))t.stop();
+    if(token===mediaToken)cameraChanging=false;
    }
-   emit();return true;
+  }
+  async function replaceCamera(next,previous,token){
+   if(!next)throw fail('CALLS_UNSUPPORTED');
+   stagedCamera=next;
+   if(previous&&previous.readyState!=='ended')next.enabled=previous.enabled;
+   const changes=[];
+   try{
+    for(const {pc} of peers.values()){
+     if(token!==mediaToken)throw fail('CALL_CANCELLED');
+     const sender=pc.getSenders().find(s=>s.track?.kind==='video');
+     if(sender){
+      const old=sender.track;await sender.replaceTrack(next);changes.push(()=>sender.replaceTrack(old));
+     }else{
+      const added=pc.addTrack(next,local);changes.push(()=>pc.removeTrack(added));
+     }
+    }
+    if(!alive||token!==mediaToken||!local)throw fail('CALL_CANCELLED');
+    local.addTrack(next);if(previous)local.removeTrack(previous);
+    observeLocal(next);previous?.stop();
+   }catch(error){
+    await Promise.allSettled(changes.map(async undo=>undo()));throw error;
+   }finally{if(stagedCamera===next)stagedCamera=null;}
   }
   async function switchCamera(){
    if(cameraChanging||!call||!local||!root.navigator?.mediaDevices?.getUserMedia)throw fail('CALLS_UNSUPPORTED');
@@ -424,15 +537,11 @@
     const next=stream.getVideoTracks()[0];
     if(!next||!alive||token!==mediaToken||call?.id!==callId||!local?.getVideoTracks().includes(previous))
      throw fail('CALL_CANCELLED');
-    const senders=[...peers.values()].flatMap(p=>p.pc.getSenders().filter(s=>s.track===previous));
-    const changed=[];
-    try{for(const sender of senders){await sender.replaceTrack(next);changed.push(sender);}}
-    catch(error){await Promise.allSettled(changed.map(sender=>sender.replaceTrack(previous)));throw error;}
-    local.addTrack(next);local.removeTrack(previous);previous.stop();facingMode=target;
-    emit();return true;
+    await replaceCamera(next,previous,token);facingMode=target;
+    cameraChanged();return true;
    }finally{
     if(stream)for(const track of stream.getTracks())if(!local?.getTracks().includes(track))track.stop();
-    cameraChanging=false;
+    if(token===mediaToken)cameraChanging=false;
    }
   }
   async function switchMode(kind){
@@ -470,7 +579,7 @@
   root.addEventListener?.('offline',offline);
   emit();
   return Object.freeze({selectRoom:joinRoom,start,accept,decline,finish,poll,notifyInvitation,micToggle,cameraToggle,switchCamera,switchMode,stop,
-   getState:()=>({call,muted,localStream:local,peers:[...peers.keys()],connected:connected(),relayReady,quality,busy})});
+   getState:snapshot});
  }
  root.WFCallManager=Object.freeze({create});
  if(typeof module==='object'&&module.exports)module.exports={create};

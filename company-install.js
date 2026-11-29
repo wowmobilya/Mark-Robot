@@ -1,6 +1,7 @@
 (() => {
   'use strict';
   const url=new URL(location.href),inInvitation=url.pathname.endsWith('/platform/')||url.pathname.endsWith('/platform/index.html');
+  if(window.WFMarkChatApp)return;
   const p=url.searchParams,uuid=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
   if(inInvitation?!p.has('setup'):!p.getAll('wf-cloud').includes('employee'))return;
   const workspace=p.get(inInvitation?'setup':'workspace');

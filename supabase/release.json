@@ -64,7 +64,13 @@
     "modules/chat-production.sql",
     "modules/company-call-controls.sql",
     "modules/provider-usage.sql",
-    "modules/chat-polls.sql"
+    "modules/chat-polls.sql",
+    "modules/session-renewal.sql",
+    "modules/call-history-participant.sql",
+    "modules/call-people.sql",
+    "modules/push-session-continuation.sql",
+    "modules/mark-mail-brand.sql",
+    "modules/chat-draft-handoff.sql"
   ],
   "liveAcceptanceRequired": [
     "authorized-target-inventory-and-backup",

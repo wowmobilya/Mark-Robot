@@ -1,4 +1,4 @@
-/* Only a previously verified device owner resumes automatically. Local owners remain independent. */
+/* Restore only the same server-verified account on this device. Local accounts remain independent. */
 (function(root,factory){
   'use strict';
   const api=factory(root);
@@ -14,29 +14,101 @@
   function ownerRequest(search){try{return new URLSearchParams(search||'').get('wf-cloud')==='owner';}catch(_){return false;}}
   function remoteRequest(search){try{return ['employee','owner'].includes(new URLSearchParams(search||'').get('wf-cloud'));}catch(_){return false;}}
   const uuid=value=>typeof value==='string'&&/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value);
-  function browserStore(){return {
-    read(){root.sessionStorage?.removeItem(OLD_OWNER_KEY);const value=root.sessionStorage?.getItem(OWNER_KEY);return value?JSON.parse(value):null;},
-    write(value){if(!root.sessionStorage)throw Error('SESSION_STORAGE');root.sessionStorage.removeItem(OLD_OWNER_KEY);root.sessionStorage.setItem(OWNER_KEY,JSON.stringify(value));},
-    clear(){root.sessionStorage?.removeItem(OWNER_KEY);root.sessionStorage?.removeItem(OLD_OWNER_KEY);}
-  };}
+  function browserStore(scope){
+    let activeKey=null,tag=null,durable=false,lastToken=null;
+    const keyFor=value=>'wf_wow_linked_owner_v3:'+JSON.stringify([value.endpoint,value.localOwnerId,value.localVersion]);
+    const tab=()=>root.sessionStorage;
+    const parse=raw=>raw?JSON.parse(raw):null;
+    function read(){
+      try{tab()?.removeItem(OLD_OWNER_KEY);}catch{}
+      const owner=scope();if(!owner)return null;
+      const key=keyFor(owner);let saved;
+      try{saved=parse(root.localStorage?.getItem(key));}
+      catch(error){if(durable)throw error;}
+      if(saved){
+        if(!uuid(saved.continuationId)||root.localStorage.getItem(key+':retired:'+saved.continuationId)||durable&&(key!==activeKey||saved.continuationId!==tag))return null;
+        if(!durable)lastToken=saved.refreshToken;
+        activeKey=key;tag=saved.continuationId;durable=true;return saved;
+      }
+      if(durable)return null;
+      return parse(tab()?.getItem(OWNER_KEY));
+    }
+    function write(value){
+      const key=keyFor(value);
+      if(durable){
+        const current=read();if(!current||current.continuationId!==tag)throw Error('LINK_RETIRED');
+        if(current.refreshToken!==lastToken&&value.refreshToken===lastToken)value={...value,refreshToken:current.refreshToken};
+      }
+      try{
+        const storage=root.localStorage;if(!storage)throw Error('LOCAL_STORAGE');
+        const id=tag||root.crypto.randomUUID();
+        storage.setItem(key,JSON.stringify({...value,continuationId:id}));
+        activeKey=key;tag=id;durable=true;lastToken=value.refreshToken;
+      }catch(error){
+        if(durable||!tab())throw error;
+        tab().setItem(OWNER_KEY,JSON.stringify(value));return;
+      }
+      try{tab()?.removeItem(OWNER_KEY);tab()?.removeItem(OLD_OWNER_KEY);}catch{}
+      return value.refreshToken;
+    }
+    function clear(){
+      if(durable)try{
+        const current=parse(root.localStorage?.getItem(activeKey));
+        if(current?.continuationId===tag)root.localStorage.removeItem(activeKey);
+      }catch{try{root.localStorage?.setItem(activeKey+':retired:'+tag,'1');}catch{}}finally{activeKey=null;tag=null;durable=false;}
+      tab()?.removeItem(OWNER_KEY);tab()?.removeItem(OLD_OWNER_KEY);
+    }
+    return {read,write,clear,key:()=>activeKey,current:()=>!durable||!!read()};
+  }
   function create(options={}){
     // The first head script keeps the fragment out of DOM properties and storage.
     // Consuming its lexical closure here also prevents a second client from replaying it.
     let activation=null;try{if(typeof wfTakeOwnerActivation==='function')activation=wfTakeOwnerActivation();}catch(_){activation={invalid:true};}
     const config=options.config||root.WOW_CLOUD_CONFIG||{};
-    const fetcher=options.fetch||root.fetch?.bind(root),now=options.now||Date.now,store=options.sessionStore||browserStore();
+    const fetcher=options.fetch||root.fetch?.bind(root),now=options.now||Date.now,store=options.sessionStore||browserStore(()=>mode==='local'&&localChecked&&localScope?.ownerId?{endpoint:config.endpoint,localOwnerId:localScope.ownerId,localVersion:localScope.version}:null);
     const configured=config.enabled===true&&typeof config.endpoint==='string'&&/^https:\/\//.test(config.endpoint)&&typeof config.publishableKey==='string'&&!!config.publishableKey;
     let workspaceHint=config.workspaceId||'';try{workspaceHint=new URLSearchParams(root.location?.search||'').get('workspace')||workspaceHint;}catch(_){}
     let durableUsable=true,remoteStoreUsable=true,remoteContinuation=null,remoteSource=null,recovering=null;
     const explicitOwner=options.mode!=='local'&&ownerRequest(root.location?.search);
     let ordinaryEntry=!options.mode;try{ordinaryEntry=ordinaryEntry&&!new URLSearchParams(root.location?.search||'').has('wf-cloud');}catch(_){ordinaryEntry=false;}
+    // Older browsers can serialize rotating refresh tokens with a transactional IDB lease.
+    // No credential is stored here. A closed tab releases its claim by the timeout.
+    async function rotationTurn(key,run,expected){
+      const locks=root.navigator?.locks;if(typeof locks?.request==='function')return locks.request(key,run);
+      let database;try{database=root.indexedDB;}catch{throw failure('SESSION_STORAGE_UNAVAILABLE',503);}
+      if(!database)return run();
+      const id=root.crypto.randomUUID();
+      const db=await new Promise((resolve,reject)=>{
+        let open;try{open=database.open('wf_session_rotation_v1',1);}catch{reject(failure('SESSION_STORAGE_UNAVAILABLE',503));return;}
+        open.onupgradeneeded=()=>open.result.createObjectStore('claims');
+        open.onsuccess=()=>resolve(open.result);open.onerror=()=>reject(failure('SESSION_STORAGE_UNAVAILABLE',503));
+      });
+      function claim(release){
+        return new Promise((resolve,reject)=>{
+          const tx=db.transaction('claims','readwrite'),claims=tx.objectStore('claims'),get=claims.get(key);let held=false;
+          get.onsuccess=()=>{
+            const prior=get.result,at=Date.now();
+            if(release){if(prior?.id===id)claims.delete(key);}
+            else if(!prior||prior.until<=at||prior.until>at+45000){claims.put({id,until:at+45000},key);held=true;}
+          };
+          tx.oncomplete=()=>resolve(held);tx.onabort=()=>reject(failure('SESSION_STORAGE_UNAVAILABLE',503));
+        });
+      }
+      let acquired=false;
+      try{
+        while(!acquired){checkGeneration(expected);acquired=await claim(false);if(!acquired)await new Promise(resolve=>setTimeout(resolve,120));}
+        checkGeneration(expected);return await run();
+      }finally{if(acquired)await claim(true).catch(()=>{});db.close();}
+    }
     function ownerEnvelope(value,legacy=false){
       if(!value||value.mode!=='owner'||value.endpoint!==config.endpoint||!uuid(config.workspaceId)||value.workspaceId!==config.workspaceId||
         value.workspaceId!==workspaceHint||!uuid(value.userId)||!Number.isSafeInteger(value.cloudVersion)||value.cloudVersion<1||
         typeof value.refreshToken!=='string'||!value.refreshToken||value.refreshToken.length>8192)return false;
       if(legacy&&value.version===1)return true;
+      // The legacy retention dates describe the last verification. Only a fresh provider
+      // check or an unexpired signed grant can authorize a reopened device.
       return value.version===2&&uuid(value.continuationId)&&Number.isSafeInteger(value.verifiedAt)&&value.verifiedAt>=0&&value.verifiedAt<=now()+30000&&
-        Number.isSafeInteger(value.expiresAt)&&value.expiresAt>now()&&value.expiresAt>value.verifiedAt&&value.expiresAt-value.verifiedAt<=OWNER_RETENTION_MS;
+        Number.isSafeInteger(value.expiresAt)&&value.expiresAt>value.verifiedAt&&value.expiresAt-value.verifiedAt<=OWNER_RETENTION_MS;
     }
     const remoteStorage=source=>source==='local'?root.localStorage:root.sessionStorage;
     function ownerRetirementKey(value){
@@ -80,7 +152,7 @@
     if(ownerEntry&&savedOwner){remoteContinuation=savedOwner.value;remoteSource=savedOwner.source;}
     const memberKey='wf_wow_member_v1:'+JSON.stringify([config.endpoint,workspaceHint]);
     const employeeEntry=mode==='remote'&&!ownerEntry&&uuid(workspaceHint);
-    let memberTag=null,memberRecovery=null;
+    let memberTag=null,memberRecovery=null,resumedDevice=false;
     const copyPolicy=root.WFAccountPolicy;
     const copies=mode==='remote'&&root.WFOfflineOwnerGrant?.remoteCopies&&root.WFModuleStore&&copyPolicy&&
       /^[A-Za-z0-9_-]{43}$/.test(config.offlineGrantPin||'')&&root.location?.origin?.startsWith('https://')?
@@ -99,6 +171,10 @@
       savedTimer=null;savedAccess=null;enrolledCopy=null;enrolling=null;nextEnrollment=0;
       if(scope)copies?.retire(scope).catch(()=>{});
     }
+    function lockSavedCopy(reason){
+      // An expired offline authorization locks its data until renewed; it does not retire the same identity’s pending work.
+      discardCopies(null);generation++;lastVerifiedAt=0;lastError=reason;connection='offline';emit();
+    }
     function guardCopy(expected,d,live){
       checkGeneration(expected);
       const latest=rememberedScope();
@@ -112,19 +188,19 @@
       const guard=()=>guardCopy(expected,d,false);
       try{
         const result=await copies.read(d,guard);guard();
-        if(!result){if(savedAccess)invalidateSession('ACCESS_DENIED');return;}
+        if(!result){if(savedAccess)lockSavedCopy('ACCESS_DENIED');return;}
         savedAccess={...result,scope:d};lastVerifiedAt=result.claims.iat*1000;
         if(savedTimer!==null)clearTimeout(savedTimer);
         savedTimer=setTimeout(()=>expire(),Math.max(1,result.claims.exp*1000-now()));
         savedTimer?.unref?.();emit();
-      }catch(_){if(savedAccess&&expected===generation)invalidateSession('ACCESS_DENIED');}
+      }catch(_){if(savedAccess&&expected===generation)lockSavedCopy('ACCESS_DENIED');}
     }
     async function recoveryFailed(error,expected){
       if(expected!==generation)return snapshot();
       if(!temporary(error))return invalidateSession(error.code);
       connection=error.code==='NETWORK'?'offline':'error';lastError=error.code;
       if(unavailable(error))await restoreCopies(expected);
-      else discardCopies(savedAccess?.scope);
+      else discardCopies(null);
       return emit();
     }
     function enrollCopies(){
@@ -142,16 +218,16 @@
         .finally(()=>{if(enrolling===task)enrolling=null;});
       enrolling=task;return task;
     }
-    function canRememberMember(){try{return employeeEntry&&!!root.navigator?.locks?.request&&!!root.localStorage&&!!root.crypto?.randomUUID;}catch{return false;}}
+    function canRememberMember(){try{return employeeEntry&&!!root.localStorage&&!!root.crypto?.randomUUID;}catch{return false;}}
+    const leaseExpired=(started,active)=>now()<started||now()<active||now()-started>=SESSION_MS||now()-active>=IDLE_MS;
     function readMember(){
       try{
         const raw=root.localStorage?.getItem(memberKey);if(!raw)return null;
         const row=JSON.parse(raw);
         if(uuid(row?.tag)&&root.localStorage.getItem(memberKey+':retired:'+row.tag))return null;
-        if(row?.kind==='member'&&uuid(row.tag)&&uuid(row.userId)&&roles.has(row.role)&&row.role!=='owner'&&
+        if(row?.kind==='member'&&uuid(row.tag)&&uuid(row.userId)&&roles.has(row.role)&&
           Number.isSafeInteger(row.cloudVersion)&&row.cloudVersion>0&&typeof row.refreshToken==='string'&&row.refreshToken.length>0&&row.refreshToken.length<=4096&&
-          Number.isSafeInteger(row.started)&&row.started<=row.active&&Number.isSafeInteger(row.active)&&row.active<=now()&&
-          now()-row.started<SESSION_MS&&now()-row.active<IDLE_MS)return row;
+          Number.isSafeInteger(row.started)&&row.started>=0&&row.started<=row.active&&Number.isSafeInteger(row.active))return row;
         root.localStorage.removeItem(memberKey);
       }catch{}
       return null;
@@ -174,8 +250,17 @@
       }
       if(session)lastActiveAt=Math.max(lastActiveAt,saved.active);
     }
+    function retirePreviousEntry(){
+      try{
+        const previous=root.localStorage?.getItem(memberHome);
+        if(!uuid(previous)||employeeEntry&&previous===workspaceHint)return;
+        const key='wf_wow_member_v1:'+JSON.stringify([config.endpoint,previous]);
+        root.localStorage.removeItem(key);root.localStorage.removeItem(memberHome);
+      }catch{}
+    }
     function saveMemberLogin(){
-      if(!session||!canRememberMember()||workspaceId!==workspaceHint||identity.currentAccount?.role==='owner')return;
+      if(!session||!canRememberMember()||workspaceId!==workspaceHint)return;
+      retirePreviousEntry();
       const account=identity.currentAccount,tag=root.crypto.randomUUID();
       try{
         root.localStorage.setItem(memberKey,JSON.stringify({kind:'member',tag,userId:account.id,role:account.role,cloudVersion:account.sessionVersion,
@@ -188,21 +273,34 @@
       if(!memberTag)return;
       try{const row=readMember();if(row?.tag===memberTag&&row.active<lastActiveAt)root.localStorage.setItem(memberKey,JSON.stringify({...row,active:lastActiveAt}));}catch{}
     }
-    async function rotateMember(expected){
-      return root.navigator.locks.request(memberKey,async()=>{
+    async function rotateMember(expected,renewLease=false){
+      const run=async()=>{
         checkGeneration(expected);
-        const row=readMember();if(!memberTag||row?.tag!==memberTag)throw failure('AUTH_REQUIRED',401);
-        const result=await transport('auth.refresh',{refreshToken:row.refreshToken});
+        let row=readMember();if(!memberTag||row?.tag!==memberTag)throw failure('AUTH_REQUIRED',401);
+        let result;
+        try{result=await transport('auth.refresh',{refreshToken:row.refreshToken});}
+        catch(error){
+          checkGeneration(expected);const newer=readMember();
+          if(!terminalAuth(error)||newer?.tag!==row.tag||newer.refreshToken===row.refreshToken)throw error;
+          row=newer;result=await transport('auth.refresh',{refreshToken:row.refreshToken});
+        }
         checkGeneration(expected);
         const latest=readMember(),account=safeIdentity(result.identity).currentAccount,next=result.session;
         if(!latest||latest.tag!==row.tag||result.workspaceId!==workspaceHint||account.id!==row.userId||account.role!==row.role||
           account.sessionVersion!==row.cloudVersion||typeof next?.refresh_token!=='string'||!next.refresh_token||next.refresh_token.length>4096)
           throw failure('SESSION_REVOKED',401);
-        try{root.localStorage.setItem(memberKey,JSON.stringify({...latest,refreshToken:next.refresh_token}));}catch{throw failure('AUTH_REQUIRED',401);}
-        const active=session?Math.max(latest.active,lastActiveAt):latest.active,pending=pendingActivity;
-        const value=adopt(result,expected,{authentication:true,memberClock:{...latest,active}});
+        // A live provider renewal may start a fresh authorization window. Local timestamps
+        // only schedule that verification and cannot prolong a signed offline grant.
+        const renewed=renewLease||leaseExpired(latest.started,latest.active);
+        const active=renewed?now():Math.max(latest.active,session?lastActiveAt:0);
+        const saved={...latest,started:renewed?active:latest.started,active,
+          refreshToken:latest.refreshToken===row.refreshToken?next.refresh_token:latest.refreshToken};
+        try{root.localStorage.setItem(memberKey,JSON.stringify(saved));}catch{throw failure('SESSION_STORAGE_UNAVAILABLE',503);}
+        const pending=pendingActivity;
+        const value=adopt({...result,session:{...next,refresh_token:saved.refreshToken}},expected,{authentication:true,memberClock:saved});
         pendingActivity=pending;return value;
-      });
+      };
+      return rotationTurn(memberKey,run,expected);
     }
     function recoverMember(){
       if(memberRecovery||session)return memberRecovery||Promise.resolve(snapshot());
@@ -214,7 +312,7 @@
         if(root.navigator?.onLine===false)throw failure('NETWORK');
         await rotateMember(expected);
       };
-      const task=verify().then(snapshot).catch(error=>recoveryFailed(error,expected)).finally(()=>{if(memberRecovery===task)memberRecovery=null;});
+      const task=verify().then(()=>{checkGeneration(expected);resumedDevice=true;return emit();}).catch(error=>recoveryFailed(error,expected)).finally(()=>{if(memberRecovery===task)memberRecovery=null;});
       memberRecovery=task;return task;
     }
     const empty=()=>({configured:true,revision:0,currentAccount:null,accounts:[],audit:[]});
@@ -249,6 +347,7 @@
       if(mode!=='local'||!localChecked)return;
       const next=principal(),previous=localScope;localScope=next;
       if(previous&&previous.key!==next?.key)dropLocal(previous);
+      else if(session&&store.current){try{if(!store.current()){link=null;invalidateSession('SESSION_REVOKED');}}catch{} }
     }
     function localIdentityChanged(){
       if(mode!=='local')return;
@@ -320,7 +419,7 @@
       expire();
       const saved=session?null:savedAccess,account=identity.currentAccount||saved?.account;
       const view=saved?{configured:true,revision:0,currentAccount:account,accounts:[account],audit:[]}:identity;
-      return freeze({...copy(view),configured:true,mode,authenticated:!!(session&&account),
+      return freeze({...copy(view),configured:true,mode,authenticated:!!(session&&account),resumedDevice:!!saved||!!(session&&resumedDevice),
         workspaceId:saved?.claims.workspace||workspaceId||link?.workspaceId||workspaceHint||null,userId:account?.id||link?.userId||null,
         sessionVersion:account?.sessionVersion||null,authGeneration:saved?'saved-'+generation+'-'+saved.seal:generation,...(saved?{offlineVerified:true,offlineExpiresAt:saved.claims.exp*1000,grantSeal:saved.seal}:{}),role:account?.role||null,status:account?.status||'signed-out',
         connection:saved?'offline':connection,lastError,lastVerifiedAt,linkedOwner:mode==='local'&&!!link});
@@ -330,18 +429,22 @@
     function invalidateSession(reason='AUTH_REQUIRED'){
       let prior=savedAccess?.scope;
       if(!prior)try{prior=rememberedScope();}catch{}
-      discardCopies(prior);clearMember();generation++;refreshing=null;linkedRecovering=null;session=null;identity=empty();pendingActivity=false;lastVerifiedAt=0;lastError=String(reason);connection=configured?'signed-out':'unconfigured';clearStored();if(mode==='remote')clearRemoteStored();return emit();
+      discardCopies(prior);clearMember();resumedDevice=false;generation++;refreshing=null;linkedRecovering=null;session=null;identity=empty();pendingActivity=false;lastVerifiedAt=0;lastError=String(reason);connection=configured?'signed-out':'unconfigured';clearStored();if(mode==='remote')clearRemoteStored();return emit();
     }
     function expire(){reconcileLocal();reconcileRemote();reconcileMember();
       if(savedAccess){
         const t=now();
         if(t>=savedAccess.claims.exp*1000||t<savedAccess.lastSeen-1000){
-          discardCopies(savedAccess.scope);generation++;lastVerifiedAt=0;lastError='OFFLINE_GRANT_EXPIRED';connection='offline';emit();return;
+          lockSavedCopy('OFFLINE_GRANT_EXPIRED');return;
         }
         savedAccess.lastSeen=Math.max(t,savedAccess.lastSeen);
       }
       if(session&&identity.currentAccount?.expiresAt&&Date.parse(identity.currentAccount.expiresAt)<=now()){invalidateSession('ACCOUNT_UNAVAILABLE');return;}
-      if(session&&identity.currentAccount?.role!=='owner'&&(now()<signedAt||now()<lastActiveAt||now()-signedAt>=SESSION_MS||now()-lastActiveAt>=IDLE_MS)){invalidateSession('SESSION_EXPIRED');}}
+      if(session&&identity.currentAccount?.role!=='owner'&&leaseExpired(signedAt,lastActiveAt)){
+        if(!memberTag){invalidateSession('SESSION_EXPIRED');return;}
+        generation++;session=null;identity=empty();refreshing=null;lastVerifiedAt=0;connection='checking';
+        const expected=generation;Promise.resolve().then(()=>{if(expected===generation&&!session&&memberTag)return recoverMember();}).catch(()=>{});
+      }}
     function checkGeneration(expected){reconcileLocal();reconcileRemote();reconcileMember();if(expected!==generation||mode==='local'&&(!localChecked||!localScope))throw failure('AUTH_REQUIRED',401);}
     function safeIdentity(value){
       const account=value?.currentAccount;
@@ -388,8 +491,8 @@
         return;
       }
       if(!localChecked||!localScope?.ownerId||!storeUsable||!session||identity.currentAccount?.role!=='owner'){clearStored();return;}
-      try{store.write({version:2,mode:'local',endpoint:config.endpoint,workspaceId,userId:identity.currentAccount.id,
-        cloudVersion:identity.currentAccount.sessionVersion,localOwnerId:localScope.ownerId,localVersion:localScope.version,refreshToken:session.refresh_token});}
+      try{const persisted=store.write({version:2,mode:'local',endpoint:config.endpoint,workspaceId,userId:identity.currentAccount.id,
+        cloudVersion:identity.currentAccount.sessionVersion,localOwnerId:localScope.ownerId,localVersion:localScope.version,refreshToken:session.refresh_token});if(typeof persisted==='string')session.refresh_token=persisted;}
       catch(_){clearStored();storeUsable=false;}
     }
     function adopt(result,expected,{authentication=false,allowEpochChange=false,restoreOwner=false,memberClock=null}={}){
@@ -469,8 +572,10 @@
           // A retry must not recreate a credential removed or replaced while
           // the server was verifying it. The binding hint alone grants nothing.
           const current=readLinkedOwner();
-          if(!current||current.refreshToken!==restoreOwner.refreshToken||current.userId!==restoreOwner.userId||
+          const sameBinding=!!restoreOwner.continuationId&&current?.continuationId===restoreOwner.continuationId;
+          if(!current||(!sameBinding&&current.refreshToken!==restoreOwner.refreshToken)||current.userId!==restoreOwner.userId||
             current.workspaceId!==restoreOwner.workspaceId||current.cloudVersion!==restoreOwner.cloudVersion)throw failure('AUTH_REQUIRED',401);
+          if(sameBinding&&current.refreshToken!==token&&result.session)result.session.refresh_token=current.refreshToken;
         }
         const previous=identity.currentAccount,next=result.identity?.currentAccount;
         if(previous&&(previous.id!==next?.id||previous.role!==next?.role||previous.sessionVersion!==next?.sessionVersion))throw failure('SESSION_REVOKED',401);
@@ -513,6 +618,19 @@
       const task=verify.catch(error=>recoveryFailed(error,expected)).finally(()=>{if(recovering===task)recovering=null;});
       recovering=task;return task;
     }
+    function linkedRefresh(expected){
+      const run=async()=>{
+        checkGeneration(expected);
+        const row=readLinkedOwner();if(!row)throw failure('AUTH_REQUIRED',401);
+        try{return await refreshToken(row.refreshToken,expected,row);}
+        catch(error){
+          checkGeneration(expected);const newer=readLinkedOwner();
+          if(!terminalAuth(error)||!newer||!row.continuationId||newer.continuationId!==row.continuationId||newer.refreshToken===row.refreshToken)throw error;
+          return refreshToken(newer.refreshToken,expected,newer);
+        }
+      };
+      const key=store.key?.();return key?rotationTurn(key,run,expected):run();
+    }
     function recoverLinkedOwner(){
       if(linkedRecovering)return linkedRecovering;
       if(mode!=='local'||session)return Promise.resolve(snapshot());
@@ -522,7 +640,7 @@
         link={workspaceId:saved.workspaceId,userId:saved.userId};connection='offline';lastError='NETWORK';return Promise.resolve(emit());
       }
       connection='checking';emit();
-      const task=refreshToken(saved.refreshToken,expected,saved).catch(error=>{
+      const task=linkedRefresh(expected).catch(error=>{
         if(expected===generation){
           if(temporary(error)){
             // Keep only a remembered binding until live identity verification
@@ -535,19 +653,24 @@
       }).finally(()=>{if(linkedRecovering===task)linkedRecovering=null;});
       linkedRecovering=task;return task;
     }
+    function refreshLive(expected,renewLease=false){
+      if(refreshing)return refreshing;
+      const rotation=ownerEntry?ownerRefresh(expected):memberTag?rotateMember(expected,renewLease):mode==='local'&&store.key?.()?linkedRefresh(expected):refreshToken(session.refresh_token,expected);
+      const task=rotation.catch(error=>{if(expected===generation&&terminalAuth(error))invalidateSession(error.code);throw error;})
+        .finally(()=>{if(refreshing===task)refreshing=null;});refreshing=task;return task;
+    }
     async function ensureAccess(){
-      expire();if(savedAccess)throw failure('NETWORK');if(!session||!identity.currentAccount)throw failure('AUTH_REQUIRED',401);
+      expire();if(!session&&memberTag&&!savedAccess)await recoverMember();
+      if(savedAccess||!session&&memberTag&&['offline','error'].includes(connection))throw failure(lastError||'NETWORK',connection==='error'?503:0);
+      if(!session||!identity.currentAccount)throw failure('AUTH_REQUIRED',401);
       if(session.expires_at*1000-now()>30000)return;
-      if(!refreshing){const expected=generation,token=session.refresh_token;
-        const task=(ownerEntry?ownerRefresh(expected):memberTag?rotateMember(expected):refreshToken(token,expected)).catch(error=>{if(expected===generation&&terminalAuth(error))invalidateSession(error.code);throw error;})
-          .finally(()=>{if(refreshing===task)refreshing=null;});refreshing=task;}
-      await refreshing;expire();if(!session)throw failure('AUTH_REQUIRED',401);
+      await refreshLive(generation);expire();if(!session)throw failure('AUTH_REQUIRED',401);
     }
     // In-memory credentials for short-lived, private Supabase Realtime channels.
     // Caller must hold a live verified session with chat permissions. Never
     // write access tokens to a URL, log, IndexedDB, or exported files.
     async function realtimeCredentials(){
-      await ready;const expected=generation;await ensureAccess();checkGeneration(expected);
+      await ready;expire();const expected=generation;await ensureAccess();checkGeneration(expected);
       const account=identity.currentAccount;
       if(!account||!can('chat.view')||!can('chat.edit')||!/^https:\/\//.test(config.projectUrl||''))
         throw failure('ACCESS_DENIED',403);
@@ -555,13 +678,23 @@
         accessToken:session.access_token,userId:account.id,workspaceId,sessionVersion:account.sessionVersion});
     }
     async function request(action,payload={},options={}){
-      await ready;const expected=generation;
+      await ready;expire();const expected=generation;
       if(options.authenticated===false)return transport(action,payload);
       await ensureAccess();checkGeneration(expected);
       // The local owner can lock or switch accounts while an access token refreshes.
       // Module callers supply their live local and cloud authorization guard.
       options.assertAuthorized?.();
-      try{const result=await transport(action,payload,session.access_token);checkGeneration(expected);options.assertAuthorized?.();return result;}
+      const firstToken=session.access_token;
+      const send=async token=>{const result=await transport(action,payload,token);checkGeneration(expected);options.assertAuthorized?.();return result;};
+      try{
+        try{return await send(firstToken);}catch(error){
+          if(error?.local||error?.code!=='SESSION_EXPIRED'||!memberTag)throw error;
+          checkGeneration(expected);
+          if(session.access_token===firstToken)await refreshLive(expected,true);
+          checkGeneration(expected);options.assertAuthorized?.();
+          return await send(session.access_token);
+        }
+      }
       catch(error){if(expected===generation&&!error?.local){if(terminalAuth(error))invalidateSession(error.code);else{lastError=error.code||'CLOUD_ERROR';emit();}}throw error;}
     }
     async function authenticate(action,input){
@@ -588,7 +721,7 @@
         const account=result?.identity?.currentAccount;
         if(result.workspaceId!==expectedWorkspace||account?.id!==expectedUser||(!paired&&account.role!=='owner')||account.status!=='active')throw failure('OWNER_ACTIVATION_FAILED');
         const state=adopt(result,expected,{authentication:true});
-        if(paired&&canRememberMember())saveMemberLogin();
+        if(paired&&canRememberMember()){clearRemoteStored(true);saveMemberLogin();}else if(ownerEntry)retirePreviousEntry();
         return state;
       }catch(_){
         await discardReturnedSession(result);
@@ -615,7 +748,7 @@
         result=await transport('auth.refresh',{refreshToken:row.refreshToken},undefined,{quiet:true});
         const account=result?.identity?.currentAccount;
         if(result.workspaceId!==workspaceHint||account?.id!==row.userId||account.role!=='owner')throw failure('OWNER_ACTIVATION_FAILED');
-        const state=adopt(result,expected,{authentication:true});approvedOwnerId=account.id;return state;
+        const state=adopt(result,expected,{authentication:true});approvedOwnerId=account.id;clearRemoteStored(true);saveMemberLogin();return state;
       }catch{
         await discardReturnedSession(result);
         if(expected===generation)invalidateSession('OWNER_ACTIVATION_FAILED');
@@ -626,10 +759,12 @@
       const id=approvedOwnerId;approvedOwnerId=null;
       return !!id&&snapshot().currentAccount?.id===id;
     }
-    async function signIn({username,password,workspaceId:requestedWorkspace,rememberDevice=false,approvalToken}={}){
+    async function signIn({username,password,workspaceId:requestedWorkspace,rememberDevice=true,approvalToken}={}){
       const state=await authenticate('auth.signIn',{workspaceId:requestedWorkspace||workspaceHint||link?.workspaceId||undefined,username,password,...(approvalToken?{approvalToken}:{})});
+      if(state.authGeneration===generation&&state.authenticated)retirePreviousEntry();
       if(state.authGeneration===generation&&state.authenticated&&employeeEntry){
         // Explicit switching to a different account also cancels the old device continuation.
+        clearRemoteStored(true);
         if(canRememberMember()){const old=readMember();if(old){memberTag=old.tag;clearMember();}}
         if(rememberDevice===true)saveMemberLogin();
         else try{if(root.localStorage?.getItem(memberHome)===workspaceHint)root.localStorage.removeItem(memberHome);}catch{}
@@ -705,7 +840,9 @@
         clearStored();
         if(activation){const proof=activation;activation=null;return activateOwner(proof);}
         if(!ownerEntry){
-          clearRemoteStored(true);
+          // An opener may clone tab storage; this entry never uses its owner fallback.
+          // The independent durable owner is retired only after an explicit account switch.
+          try{root.sessionStorage?.removeItem(REMOTE_OWNER_KEY);}catch{}
           const handoff=takeEnrolledSession();
           if(configured&&handoff)return resumeEnrolledOwner(handoff);
           return configured?recoverMember():snapshot();
@@ -729,8 +866,12 @@
       });
     }else if(employeeEntry){
       root.addEventListener?.('storage',event=>{if(event.key===memberKey||event.key===null)reconcileMember();});
-      root.addEventListener?.('online',()=>ready.then(()=>{if(!session&&memberTag)return recoverMember();}).catch(()=>{}));
+      const resume=()=>{if(root.navigator?.onLine===false||root.document?.visibilityState==='hidden')return;
+        return ready.then(()=>{expire();if(!session&&memberTag)return recoverMember();}).catch(()=>{});};
+      for(const type of ['online','focus','pageshow'])root.addEventListener?.(type,resume);
+      root.document?.addEventListener?.('visibilitychange',resume);
     }else if(mode==='local'){
+      root.addEventListener?.('storage',event=>{if(store.key?.()&&(event.key===store.key()||event.key===null))reconcileLocal();});
       const resume=()=>{if(root.navigator?.onLine===false||root.document?.visibilityState==='hidden')return;
         return ready.then(()=>{expire();if(!session)return recoverLinkedOwner();}).catch(()=>{});};
       for(const type of ['online','focus','pageshow'])root.addEventListener?.(type,resume);

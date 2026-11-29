@@ -83,6 +83,26 @@ test('Group calls only invite eligible members (3-person mesh)',async t=>{
  assert.equal((await db.query('select count(*)::int n from wow_collab.messages')).rows[0].n,0);
 });
 
+test('History returns only the signed-in participant disposition for a real group call',async t=>{
+ const {request,group,people,db}=await fixture();t.after(()=>db.close());
+ const migration=await read('../supabase/modules/call-history-participant.sql');
+ await db.exec(migration);await db.exec(migration);
+ const {id}=await request('worker','start',{roomId:group,kind:'audio'}),target={callId:id};
+ await request('owner','accept',target);await request('third','decline',target);
+ await request('worker','connected',target);await request('worker','end',target);
+ const first=async who=>(await request(who,'history',{roomId:group})).history.find(row=>row.id===id);
+ const owner=await first('owner'),third=await first('third');
+ assert.equal(third.status,'completed');assert.equal(third.selfParticipantStatus,'declined');assert.equal(third.selfJoinedAt,null);
+ assert.ok(third.selfLeftAt);assert.ok(owner.selfJoinedAt);assert.ok(owner.selfLeftAt);
+ const second=await request('worker','start',{roomId:group,kind:'video'});
+ await request('owner','accept',{callId:second.id});await request('worker','connected',{callId:second.id});await request('worker','end',{callId:second.id});
+ const missed=(await request('third','history',{roomId:group})).history.find(row=>row.id===second.id);
+ assert.equal(missed.status,'completed');assert.equal(missed.selfParticipantStatus,'left');assert.equal(missed.selfJoinedAt,null);
+ await assert.rejects(request('outside','history',{roomId:group}),/ACCESS_DENIED/);
+ await db.query("update wow_collab.members set state='removed' where room_id=$1 and account_id=$2",[group,people.third.id]);
+ await assert.rejects(request('third','history',{roomId:group}),/ACCESS_DENIED/);
+});
+
 test('Session revocation and realtime topic RLS block unauthorized listening',async t=>{
  const x=await fixture();t.after(()=>x.db.close());
  const {request,direct,group,people,db}=x;

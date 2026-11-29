@@ -52,6 +52,26 @@ test('coalesced reads use normalized query scope, bounded freshness, authorized 
   h.engine.dispose();
 });
 
+test('saved presentation reads return immediately without network and respect mutation, revocation and account fences',async()=>{
+  const h=harness(),api=h.view('chat.view'),roomId=uu();
+  h.remote(()=>({messages:[{id:'1',text:'authorized saved message'}],prefs:{},typing:[]}));
+  await api.request('chat.feed',{roomId});h.advance(9000);
+  const hold=pause();h.remote(async()=>{await hold.promise;return {messages:[{id:'2',text:'fresh message'}],prefs:{},typing:[]};});
+  const refresh=api.request('chat.feed',{roomId});
+  const saved=await api.readCached('chat.feed',{roomId});
+  assert.equal(saved.messages[0].text,'authorized saved message');assert.equal(saved._sync.stale,true);
+  assert.equal(await api.readCached('chat.asset',{assetId:uu()}),null,'signed URLs are not cache preview sources');
+  hold.release();await refresh;
+  h.remote(()=>({ok:true}));await api.request('chat.edit',{roomId,messageId:'2',text:'edited'});
+  assert.equal(await api.readCached('chat.feed',{roomId}),null,'invalidated text is never returned as a preview');
+  h.setAllowed(p=>p!=='chat.view');
+  assert.equal(api.cacheAuthorized(),false);await assert.rejects(api.readCached('chat.feed',{roomId}),{code:'AUTH_REQUIRED'});
+  h.setAllowed(()=>true);h.setId({...defaultId(),owner:'owner-B',scope:'other-account',runtime:'run-B'});
+  await assert.rejects(api.readCached('chat.feed',{roomId}),{code:'AUTH_REQUIRED'});
+  assert.equal(await h.view('chat.view').readCached('chat.feed',{roomId}),null);
+  api.dispose();h.engine.dispose();
+});
+
 test('private responses and expiring messages stay out of storage; signed endpoints and assistant requests are live only',async()=>{
   const h=harness(),api=h.view('chat.view'),roomId=uu(),url='https://private.invalid/storage/v1/object/sign/name?token=sensitive';
   h.remote((a,p)=>a==='chat.feed'?{messages:[{id:'1',text:'kept',reply:{text:'ephemeral quote',expiresAt:'2030-01-01'}},
@@ -88,6 +108,20 @@ test('pending financial instructions remain separate from posted balances and co
   assert.equal((await api.listOutbox())[0].status,'conflict');assert.equal((await api.getDraft(ack.queueId)).payload.amount,'21.00');
   await api.syncNow();assert.equal(h.calls.filter(c=>c.action==='finance.transaction').length,1);
   await api.discardDraft(ack.queueId);assert.deepEqual(await api.listOutbox(),[]);h.engine.dispose();
+});
+
+test('an immediate text admission remains private to its account and a revoked edit right prevents any queued delivery',async()=>{
+  const h=harness(),api=h.view('chat.view');
+  const p={requestId:uu(),roomId:uu(),text:'Private held text',draftRevision:'2',draftWriteId:uu()};
+  const receipt=await api.request('chat.send',p,{localTextReceipt:true});
+  assert.equal(receipt.queued,true);assert.equal(receipt.requestId,p.requestId);assert.equal(h.calls.length,0);
+  assert.equal((await api.getDraft(receipt.queueId)).payload.draftWriteId,p.draftWriteId);
+  const other=harness({factory:h.factory,id:{...defaultId(),owner:'other/account',runtime:'other-runtime'}});
+  const foreign=other.view('chat.view');assert.deepEqual(await foreign.listOutbox(),[]);
+  await assert.rejects(foreign.getDraft(receipt.queueId),{code:'DRAFT_UNAVAILABLE'});await other.engine.run();assert.equal(other.calls.length,0);
+  h.setAllowed(permission=>permission!=='chat.edit');await h.engine.run();
+  assert.equal(h.calls.length,0);assert.equal((await rows(h.store,'jobs'))[0].status,'quarantined');
+  assert.deepEqual(await api.listOutbox(),[]);h.engine.dispose();other.engine.dispose();
 });
 
 test('a crashed lease holder cannot double-post across tabs and a late acknowledgement cannot win a newer lease',async()=>{
@@ -521,4 +555,18 @@ test('live production cards, source identities, and captions never enter the cac
     await assert.rejects(api.request(action,body),{code:'INVALID_REQUEST'});
   assert.doesNotMatch(JSON.stringify(await rows(h.store,'content')),/PRIVATE_|CAPTION_SECRET/);
   assert.equal((await rows(h.store,'jobs')).length,0);h.engine.dispose();
+});
+
+test('call history uses an encrypted exact-room read and requires both chat rights on cached reopen',async()=>{
+ const h=harness(),api=h.view('chat.view'),roomId=uu(),callId=uu(),peer=uu();
+ const history=[{id:callId,roomId,kind:'audio',status:'completed',callerId:peer,selfJoinedAt:'2026-11-29T10:10:00Z'}];
+ h.remote((action,p)=>{assert.equal(action,'chat.call.history');assert.equal(p.roomId,roomId);return {history};});
+ assert.deepEqual((await api.request('chat.call.history',{roomId})).history,history);h.engine.dispose();
+ const next=harness({factory:h.factory,online:false}),saved=next.view('chat.view');
+ try{
+  const answer=await saved.request('chat.call.history',{roomId});assert.deepEqual(answer.history,history);assert.equal(answer._sync.stale,true);
+  await assert.rejects(saved.request('chat.call.history',{roomId:uu()}),e=>e.code==='OFFLINE_NOT_CACHED');
+  next.setAllowed(p=>p!=='chat.edit');await assert.rejects(saved.request('chat.call.history',{roomId}),e=>e.code==='AUTH_REQUIRED');
+  assert.equal(next.calls.length,0);
+ }finally{next.engine.dispose();}
 });

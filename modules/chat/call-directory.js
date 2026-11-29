@@ -1,0 +1,158 @@
+/* Participant-scoped call history and the people selector for real room calls. */
+(function(root){
+  'use strict';
+  const words={
+    calls:['المكالمات','Calls','Aramalar','Appels','Звонки'],back:['العودة إلى الدردشات','Back to chats','Sohbetlere dön','Retour aux discussions','Назад к чатам'],
+    all:['الكل','All','Tümü','Tous','Все'],missed:['فائتة','Missed','Cevapsız','Manqués','Пропущенные'],
+    incoming:['واردة','Incoming','Gelen','Entrant','Входящий'],outgoing:['صادرة','Outgoing','Giden','Sortant','Исходящий'],
+    completed:['مكتملة','Completed','Tamamlandı','Terminé','Завершён'],declined:['مرفوضة','Declined','Reddedildi','Refusé','Отклонён'],
+    unanswered:['دون إجابة','No answer','Yanıtsız','Sans réponse','Нет ответа'],
+    audio:['اتصال صوتي','Voice call','Sesli arama','Appel audio','Аудиозвонок'],video:['اتصال فيديو','Video call','Görüntülü arama','Appel vidéo','Видеозвонок'],
+    empty:['لا توجد مكالمات سابقة.','No calls yet.','Henüz arama yok.','Aucun appel pour le moment.','Пока нет звонков.'],
+    noMissed:['لا توجد مكالمات فائتة.','No missed calls.','Cevapsız arama yok.','Aucun appel manqué.','Нет пропущенных звонков.'],
+    loading:['جاري تحميل المكالمات…','Loading calls…','Aramalar yükleniyor…','Chargement des appels…','Загрузка звонков…'],
+    saved:['عرض السجل المحفوظ على الجهاز','Showing history saved on this device','Cihazda kayıtlı geçmiş gösteriliyor','Historique enregistré sur cet appareil','Показана сохранённая история'],
+    uncached:['بعض السجلات غير محفوظة على هذا الجهاز.','Some history is unavailable on this device.','Bazı kayıtlar bu cihazda yok.','Une partie de l’historique est indisponible sur cet appareil.','Часть истории недоступна на этом устройстве.'],
+    failed:['تعذّر تحميل بعض المكالمات.','Some calls could not be loaded.','Bazı aramalar yüklenemedi.','Certains appels ne sont pas disponibles.','Не удалось загрузить часть звонков.'],
+    refresh:['تحديث','Refresh','Yenile','Actualiser','Обновить'],more:['عرض المزيد','Show more','Daha fazla göster','Afficher plus','Показать ещё'],
+    nextRooms:['تحميل سجل محادثات أخرى','Load history from more chats','Diğer sohbetlerin geçmişini yükle','Charger l’historique d’autres discussions','Загрузить историю других чатов'],
+    groupNote:['سيُنشأ شات جماعي للمشاركين المحددين.','A group chat will be created for the selected people.','Seçilen kişiler için grup sohbeti oluşturulacak.','Une discussion de groupe sera créée pour ces contacts.','Для выбранных участников будет создан групповой чат.'],
+    group:['مكالمة جماعية','Group call','Grup araması','Appel de groupe','Групповой звонок'],
+    selected:['المحددون','Selected','Seçilenler','Sélection','Выбрано'],call:['اتصال','Call','Ara','Appeler','Позвонить'],
+    unavailable:['تعذّر بدء المكالمة. تحقق من الاتصال وتوفر المشاركين.','Could not start the call. Check your connection and participant availability.','Arama başlatılamadı. Bağlantıyı ve katılımcıları kontrol edin.','Impossible de démarrer l’appel. Vérifiez la connexion et les participants.','Не удалось начать звонок. Проверьте связь и доступность участников.']
+  };
+  const paths={audio:'M20 16v3a2 2 0 0 1-2.3 2C9 20 4 15 3 6.3A2 2 0 0 1 5 4h3l2 5-2 2a15 15 0 0 0 5 5l2-2z',video:'M3 6h12v12H3z M15 10l6-3v10l-6-3',
+    incoming:'M18 6 6 18m0-8v8h8',outgoing:'M6 18 18 6m-8 0h8v8',missed:'m3 7 7 7 9-9m-7 0h7v7',back:'m14 5-7 7 7 7',refresh:'M20 10a8 8 0 1 0-1 7M20 4v6h-6',check:'m5 12 5 5L20 7'};
+  function disposition(item,me){
+    if(item.callerId===me||!Object.hasOwn(item,'selfJoinedAt'))return item.status;
+    if(item.selfParticipantStatus==='declined')return 'declined';
+    return !item.selfJoinedAt?'missed':item.status;
+  }
+  function duration(item,room){
+    if(!Object.hasOwn(item,'selfJoinedAt'))return room.kind==='direct'&&Number.isFinite(item.durationSeconds)?item.durationSeconds:null;
+    const start=Math.max(Date.parse(item.startedAt),Date.parse(item.selfJoinedAt));
+    const end=Math.min(Date.parse(item.endedAt),item.selfLeftAt?Date.parse(item.selfLeftAt):Infinity);
+    return Number.isFinite(start)&&Number.isFinite(end)?Math.max(0,Math.floor((end-start)/1000)):null;
+  }
+  function create({host,lang,request,allowed,online,userId,roomName,addAvatar,personAvatar,redial,busy,resolveRoom,start,staff,chatText,dialog}){
+    const doc=host.ownerDocument;
+    const tr=k=>words[k][Math.max(0,['ar','en','tr','fr','ru'].indexOf(lang()))];
+    const el=(tag,text,cls)=>{const n=doc.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;return n;};
+    const icon=key=>{const ns='http://www.w3.org/2000/svg',svg=doc.createElementNS(ns,'svg'),p=doc.createElementNS(ns,'path');
+      svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');p.setAttribute('d',paths[key]);svg.append(p);return svg;};
+    const button=(label,fn,cls,key)=>{const n=el('button',null,cls);n.type='button';n.setAttribute('aria-label',label);n.title=label;
+      if(key)n.append(icon(key));else n.textContent=label;n.onclick=fn;return n;};
+    let page=null,opener=null,version=0,rooms=[],records=[],cursor=0,limit=60,filter='all',loading=false,stale=false,failed=false,uncached=false,selectionDialog=null;
+    const permitted=()=>!!userId()&&allowed();
+    const current=seq=>!!page&&seq===version&&permitted();
+    function close(){version++;page?.remove();page=null;delete host.dataset.callHistory;records=[];rooms=[];if(opener?.isConnected)opener.focus({preventScroll:true});opener=null;}
+    function render(){
+      if(!page)return;if(!permitted()){close();return;}
+      const header=el('header',null,'wf-call-directory-head'),back=button(tr('back'),close,'wf-directory-icon wf-directory-back','back');
+      header.append(back,el('h1',tr('calls')),button(tr('refresh'),()=>load(true),'wf-directory-icon','refresh'));
+      const toolbar=el('div',null,'wf-call-directory-filters');for(const k of ['all','missed']){
+        const b=button(tr(k),()=>{filter=k;limit=60;render();});b.setAttribute('aria-pressed',String(k===filter));toolbar.append(b);}
+      const status=el('p',null,'wf-directory-status');status.setAttribute('role','status');
+      status.textContent=[loading&&tr('loading'),(stale||!online())&&tr('saved'),uncached&&tr('uncached'),failed&&tr('failed')].filter(Boolean).join(' · ');
+      const list=el('div',null,'wf-directory-list'),visible=records.filter(({item})=>filter==='all'||disposition(item,userId())==='missed'&&item.callerId!==userId());
+      const dates=new Intl.DateTimeFormat(lang(),{dateStyle:'medium',timeStyle:'short'});
+      for(const {item,room} of visible.slice(0,limit)){
+        const outcome=disposition(item,userId()),outbound=item.callerId===userId(),missed=!outbound&&outcome==='missed',direction=outbound?'outgoing':'incoming';
+        const row=el('article',null,'wf-directory-row');row.dataset.direction=missed?'missed':direction;row.dataset.callId=item.id;
+        addAvatar(row,room);
+        const info=el('div',null,'wf-directory-info'),name=el('strong',roomName(room));name.dir='auto';
+        const detail=el('span',null,'wf-directory-detail');detail.append(icon(missed?'missed':direction),tr(direction)+' · '+tr(outcome==='missed'?(outbound?'unanswered':'missed'):outcome));
+        const seconds=outcome==='completed'?duration(item,room):null;if(seconds!==null){const s=Math.max(0,Math.floor(seconds));detail.append(' · '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0'));}
+        const when=el('time',dates.format(new Date(item.createdAt)));when.dateTime=item.createdAt;
+        info.append(name,detail,when);row.append(info);
+        if(room.kind==='direct'&&room.peer?.id){
+          const b=button(tr(item.kind)+' · '+roomName(room),()=>{if(permitted()&&online()&&!busy()&&rooms.some(r=>r.id===room.id&&r.peer?.id===room.peer.id))redial(room,item.kind);},'wf-directory-icon',item.kind);
+          b.disabled=!online()||busy();row.append(b);
+        }else{const kind=el('span',null,'wf-directory-kind');kind.setAttribute('role','img');kind.setAttribute('aria-label',tr(item.kind));kind.append(icon(item.kind));row.append(kind);}
+        list.append(row);
+      }
+      if(!visible.length&&!loading&&!failed&&!uncached)list.append(el('p',tr(filter==='all'?'empty':'noMissed'),'wf-directory-empty'));
+      if(visible.length>limit)list.append(button(tr('more'),()=>{limit+=60;render();},'wf-directory-more'));
+      if(cursor<rooms.length&&!loading)list.append(button(tr('nextRooms'),()=>batch(version,false),'wf-directory-more'));
+      const previous=page.querySelector('.wf-directory-scroll')?.scrollTop||0,scroll=el('div',null,'wf-directory-scroll');
+      scroll.append(toolbar,status,list);page.replaceChildren(header,scroll);scroll.scrollTop=previous;
+    }
+    async function batch(seq,force){
+      if(!current(seq)||loading)return;loading=true;
+      const chunk=rooms.slice(cursor,cursor+12);cursor+=chunk.length;render();
+      let next=0;
+      async function read(){
+        while(current(seq)&&next<chunk.length){
+          const room=chunk[next++];
+          try{const result=await request('call.history',{roomId:room.id},force);
+            if(!current(seq)||!rooms.some(r=>r.id===room.id))continue;
+            if(!Array.isArray(result.history))throw Error('INVALID_RESPONSE');
+            stale||=result._sync?.stale===true;
+            for(const item of result.history)if(item.roomId===room.id&&item.id&&item.callerId&&['audio','video'].includes(item.kind)&&['completed','declined','missed'].includes(item.status)&&Number.isFinite(Date.parse(item.createdAt)))records.push({item,room});
+          }catch(e){if(!current(seq))return;if(e.code==='OFFLINE_NOT_CACHED'||e.code==='NETWORK')uncached=true;else failed=true;}
+        }
+      }
+      await Promise.all([read(),read(),read()]);if(!current(seq))return;
+      records.sort((a,b)=>Date.parse(b.item.createdAt)-Date.parse(a.item.createdAt));loading=false;render();
+    }
+    async function load(force=false){
+      const seq=++version;records=[];rooms=[];cursor=0;limit=60;loading=true;stale=false;failed=false;uncached=false;render();
+      try{const result=await request('rooms',{},force);if(!current(seq))return;
+        rooms=(result.rooms||[]).filter(r=>['group','direct'].includes(r.kind));stale=result._sync?.stale===true;loading=false;await batch(seq,force);
+      }catch(e){if(!current(seq))return;loading=false;uncached=['OFFLINE_NOT_CACHED','NETWORK'].includes(e.code);failed=!uncached;render();}
+    }
+    function open(){if(!permitted()||page)return;opener=doc.activeElement;host.dataset.callHistory='open';page=el('section',null,'wf-call-directory-page');
+      page.setAttribute('aria-label',tr('calls'));page.tabIndex=-1;host.append(page);filter='all';page.onkeydown=e=>{if(e.key==='Escape'){e.stopPropagation();close();}};load();page.focus({preventScroll:true});}
+    function reconcile(list){
+      if(!page)return;if(!permitted()){close();return;}const usable=new Map(list.map(r=>[r.id,r]));
+      if(rooms.some(r=>!usable.has(r.id))){load(true);return;}
+      let changed=false;for(const row of records){const r=usable.get(row.room.id);if(r&&(roomName(r)!==roomName(row.room)||r.avatar!==row.room.avatar||r.peer?.avatar!==row.room.peer?.avatar)){row.room=r;changed=true;}}
+      if(changed)render();
+    }
+    function entry(){const b=button(tr('calls'),open,'wf-call-directory-entry','audio');b.append(el('span',tr('calls')));return b;}
+    function pick(kind,emptyLabel){
+      if(!permitted()||!online()||busy()||selectionDialog?.open)return;
+      const {d,body}=dialog(chatText('chooseCallPeer'));selectionDialog=d;body.classList.add('wf-directory-picker');const picked=new Map();let rev=0,offset=0,shown=20,pageSize=0,timer,pending=false,people=[],resolved=null;
+      const valid=()=>d.open&&d.isConnected&&selectionDialog===d&&permitted()&&online()&&!busy(),max=staff()?3:1;
+      const query=el('input');query.type='search';query.placeholder=chatText('searchPeople');query.maxLength=100;query.setAttribute('aria-label',query.placeholder);
+      const chips=el('div',null,'wf-directory-chips'),count=el('strong'),list=el('div',null,'wf-directory-people'),nav=el('div',null,'wf-directory-paging'),notice=el('p',null,'wf-directory-status'),hint=el('p',null,'wf-directory-hint'),go=button(tr('call'),dial,'wf-directory-dial',kind);
+      count.setAttribute('aria-live','polite');notice.setAttribute('role','status');body.append(query,count,chips,list,nav,hint,notice,go);
+      function change(p){if(!valid()||pending)return;if(picked.has(p.id))picked.delete(p.id);else if(picked.size<max)picked.set(p.id,p);else return;resolved=null;notice.textContent='';paint();}
+      function paint(){
+        count.textContent=tr('selected')+' · '+picked.size+' / '+max;chips.replaceChildren();list.replaceChildren();go.disabled=!picked.size||pending||!valid();
+        go.replaceChildren(icon(kind),el('span',tr(kind)+(picked.size?' ('+picked.size+')':'')));go.setAttribute('aria-label',tr(kind));
+        hint.textContent=picked.size>1?tr('groupNote'):'';
+        for(const p of picked.values()){const chip=button(p.name||p.username,()=>change(p),'wf-directory-chip');chip.append(' ×');chip.disabled=pending;chips.append(chip);}
+        for(const p of people.slice(0,shown)){
+          const name=p.name||p.username,b=button(name,()=>change(p),'wf-directory-person');b.setAttribute('aria-pressed',String(picked.has(p.id)));b.replaceChildren();personAvatar(b,p,()=>valid()&&people.some(v=>v.id===p.id&&v.avatar===p.avatar));
+          const title=el('span',null,'wf-directory-info');title.append(el('strong',name));if(p.username)title.append(el('small','@'+p.username));b.append(title);
+          const mark=el('span',null,'wf-directory-check');if(picked.has(p.id))mark.append(icon('check'));b.append(mark);b.disabled=pending||!picked.has(p.id)&&picked.size>=max;list.append(b);
+        }
+      }
+      function pages(){
+        nav.replaceChildren();
+        if(offset)nav.append(button(chatText('previous'),()=>{offset-=100;find();}));
+        if(shown<people.length)nav.append(button(tr('more'),()=>{shown+=20;paint();pages();}));
+        else if(pageSize===100)nav.append(button(chatText('next'),()=>{offset+=100;find();}));
+      }
+      async function find(){
+        const seq=++rev;try{const result=await request('people',{query:query.value,offset,staffOnly:true,callableOnly:true});if(!valid()||rev!==seq)return;
+          const all=result.people||[];shown=20;pageSize=all.length;people=all.filter(p=>p.id&&p.id!==userId());paint();pages();notice.textContent='';
+          if(!people.length)list.append(el('p',chatText(query.value.trim()||offset?'noCallMatch':emptyLabel),'wf-chat-call-empty'));
+        }catch(e){if(valid()&&seq===rev){people=[];paint();nav.replaceChildren();notice.textContent=tr('failed');}}
+      }
+      async function dial(){
+        if(!valid()||pending||!picked.size||picked.size>max)return;pending=true;paint();const selected=[...picked.values()];
+        try{const target=await resolveRoom(selected,valid,()=>resolved,id=>{resolved=id;});
+          if(!valid()||!target)return;d.close();await start(target,kind);
+        }catch(e){if(valid()){notice.textContent=tr('unavailable');}}
+        finally{pending=false;if(valid())paint();}
+      }
+      d.addEventListener('close',()=>{clearTimeout(timer);rev++;if(selectionDialog===d)selectionDialog=null;},{once:true});
+      query.oninput=()=>{rev++;offset=0;clearTimeout(timer);timer=setTimeout(find,200);};paint();find();query.focus();
+    }
+    root.addEventListener('online',render);root.addEventListener('offline',render);
+    return Object.freeze({open,entry,pick,reconcile,render,close,checkAccess(){if(!permitted()){selectionDialog?.close();close();}},dispose(){root.removeEventListener('online',render);root.removeEventListener('offline',render);selectionDialog?.close();close();}});
+  }
+  root.WFChatCallDirectory=Object.freeze({create});
+})(globalThis);

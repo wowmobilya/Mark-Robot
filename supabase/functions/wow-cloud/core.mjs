@@ -211,13 +211,14 @@ export function createHandler(deps) {
     const version=await deps.loginVersion(userId);
     requireValue(Number.isSafeInteger(version)&&version>0,'AUTH_REQUIRED',401);return version;
   }
-  async function authenticatedResult(session,open,input={},pairingDigest,expectedSessionVersion) {
+  async function authenticatedResult(session,open,input={},pairingDigest,expectedSessionVersion,renew=false) {
     const clean=sessionResult(session),actor=await verifyToken(clean.access_token);
     const action=open?'session.open':'session.snapshot';
     let state;
     if(deps.deviceSession){
       const installationHash=/^[0-9a-f]{64}$/.test(input.installationProof||'')?await sha256(actor.userId+':'+input.installationProof):null;
-      try{state=await deps.deviceSession(action,{...actor,installationHash,founderOnly:input.founderOnly===true,activationWorkspace:input.activationWorkspace,...(expectedSessionVersion===undefined?{}:{expectedSessionVersion}),...(pairingDigest?{pairingDigest}:{})});}
+      const data={...actor,installationHash,founderOnly:input.founderOnly===true,...(input.activationWorkspace?{activationWorkspace:input.activationWorkspace}:{}),...(expectedSessionVersion===undefined?{}:{expectedSessionVersion}),...(pairingDigest?{pairingDigest}:{})};
+      try{state=renew&&typeof deps.renewSession==='function'?await deps.renewSession(data):await deps.deviceSession(action,data);}
       catch(error){if(open&&!input.activationWorkspace)await auth.signOut(clean.access_token).catch(()=>{});throw error;}
     }else state=await rpc(action,{...actor,...(expectedSessionVersion===undefined?{}:{expectedSessionVersion})});
     return {ok:true,session:clean,workspaceId:state.workspaceId,identity:state.identity};
@@ -377,7 +378,9 @@ export function createHandler(deps) {
     if(action==='auth.refresh') {
       requireValue(typeof body.refreshToken==='string'&&body.refreshToken.length>0&&body.refreshToken.length<=4096,'AUTH_REQUIRED',401);
       let session;try{session=await auth.refresh(body.refreshToken);}catch(error){if(error?.status>=500||error?.status===429)throw error;throw failure('AUTH_REQUIRED',401);}
-      return authenticatedResult(session,false,body); // Refresh is never employee activity.
+      // Only this freshly provider-verified path may renew an expired device window.
+      // No browser identity, epoch, activation or pairing claims reach the renewal RPC.
+      return authenticatedResult(session,false,{installationProof:body.installationProof,founderOnly:body.founderOnly===true},undefined,undefined,true);
     }
     const token=(request.headers.get('authorization')||'').match(/^Bearer\s+(.+)$/i)?.[1];
     const actor=await verifyToken(token);

@@ -110,14 +110,20 @@
     const observer=new MutationObserver(draw);observer.observe(doc.documentElement,{attributes:true,attributeFilter:['lang']});
     return {dispose(){observer.disconnect();root.removeEventListener('wf-device-feedback',draw);group.remove();}};
   }
+  function haptic(event,action){
+    if(!event.isTrusted||root.document.hidden)return;
+    const now=performance.now();
+    if(prefs.haptics&&canVibrate()&&now-lastTap>=120){
+      lastTap=now;vibrate(action==='record-start'?22:action==='record-stop'?16:12);
+    }
+  }
+  function recordGesture(event,action){
+    if(event instanceof root.PointerEvent&&['record-start','record-stop'].includes(action))haptic(event,action);
+  }
   root.document.addEventListener('click',event=>{
     if(!event.isTrusted||root.document.hidden||event.target.closest?.('[inert],[aria-disabled="true"]')||
       !event.target.closest?.('button:not(:disabled),a[href],[role="button"]'))return;
-    const now=performance.now();
-    if(prefs.haptics&&canVibrate()&&now-lastTap>=120){
-      const action=event.target.closest('[data-wf-haptic]')?.dataset.wfHaptic;
-      lastTap=now;vibrate(action==='record-start'?22:action==='record-stop'?16:12);
-    }
+    haptic(event,event.target.closest('[data-wf-haptic]')?.dataset.wfHaptic);
     if(prefs.touch)tone(true);
   },{capture:true,passive:true});
   root.addEventListener('storage',event=>{
@@ -126,5 +132,5 @@
     prefs=next;root.dispatchEvent(new Event('wf-device-feedback'));
   });
   root.document.addEventListener('visibilitychange',()=>{if(root.document.hidden&&performance.now()<vibratingUntil)vibrate(0);});
-  root.WFDeviceFeedback=Object.freeze({mount,alert,getPreferences:()=>({...prefs}),getAudioContext:()=>audio||null});
+  root.WFDeviceFeedback=Object.freeze({mount,alert,recordGesture,getPreferences:()=>({...prefs}),getAudioContext:()=>audio||null});
 })(window);

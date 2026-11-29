@@ -29,6 +29,12 @@
   switchAudio:['صوت فقط','Audio only','Sadece ses','Audio seul','Только аудио'],
   local:['أنت','You','Sen','Vous','Вы'],
   preview:['معاينة الكاميرا','Camera preview','Kamera önizlemesi','Aperçu de la caméra','Предпросмотр камеры'],
+  cameraOffState:['الكاميرا متوقفة','Camera is off','Kamera kapalı','Caméra désactivée','Камера выключена'],
+  cameraUnavailable:['الكاميرا غير متاحة حالياً','Camera temporarily unavailable','Kamera geçici olarak kullanılamıyor','Caméra temporairement indisponible','Камера временно недоступна'],
+  cameraWaiting:['بانتظار صورة الكاميرا','Waiting for video','Video bekleniyor','En attente de la vidéo','Ожидание видео'],
+  swapPreview:['تبديل الصورة الرئيسية والمعاينة','Swap main view and preview','Ana görüntü ile önizlemeyi değiştir','Permuter la vue principale et l’aperçu','Поменять основное видео и предпросмотр'],
+  movePreview:['اسحب المعاينة لتحريكها، أو استخدم مفاتيح الأسهم.','Drag the preview or use arrow keys to move it.','Önizlemeyi sürükleyin veya ok tuşlarıyla taşıyın.','Déplacez l’aperçu par glissement ou avec les flèches.','Перетаскивайте предпросмотр или используйте клавиши со стрелками.'],
+  swapPreviewHelp:['اضغط للتبديل. اسحب للتحريك، أو استخدم مفاتيح الأسهم.','Tap or press Enter to swap. Drag or use arrow keys to move.','Değiştirmek için dokunun veya Enter’a basın. Taşımak için sürükleyin ya da okları kullanın.','Touchez ou appuyez sur Entrée pour permuter. Déplacez avec les flèches ou par glissement.','Нажмите или используйте Enter для смены вида. Перемещайте мышью или стрелками.'],
   minimize:['تصغير المكالمة','Minimize call','Aramayı küçült','Réduire l’appel','Свернуть звонок'],
   restore:['فتح شاشة المكالمة','Return to call','Aramaya dön','Revenir à l’appel','Вернуться к звонку'],
   joined:['انضمّ','Joined','Katıldı','En ligne','В звонке'],
@@ -57,8 +63,15 @@
   audioOutput:['اختيار مخرج الصوت','Choose audio output','Ses çıkışını seç','Choisir la sortie audio','Выбрать аудиовыход'],
   deviceOutput:['مخرج صوت الجهاز','Device audio output','Cihaz ses çıkışı','Sortie audio de l’appareil','Аудиовыход устройства'],
   outputHelp:['لتغيير السماعة أو سماعات الرأس، افتح خيارات إخراج الصوت في جهازك.','Use your device’s audio controls to choose a speaker or headphones.','Hoparlör veya kulaklık seçmek için cihazınızın ses çıkışı ayarlarını kullanın.','Sélectionnez un haut-parleur ou un casque dans les commandes audio de votre appareil.','Выберите динамик или наушники в настройках звука устройства.'],
+  audioHeld:['الصوت متوقف. اختر مخرج الصوت قبل تشغيله.','Incoming audio is paused. Choose an audio output before playing it.','Gelen ses duraklatıldı. Çalmadan önce bir ses çıkışı seçin.','Le son reçu est en pause. Choisissez une sortie avant de l’activer.','Входящий звук приостановлен. Выберите аудиовыход перед воспроизведением.'],
+  audioPaused:['الصوت متوقف','Audio paused','Ses duraklatıldı','Son en pause','Звук на паузе'],
+  outputChanged:['تغيّر مخرج الصوت؛ توقف الصوت حتى تختاره مجدداً.','Audio output changed. Sound is paused until you choose it again.','Ses çıkışı değişti. Yeniden seçene kadar ses duraklatıldı.','La sortie audio a changé. Le son reste en pause jusqu’à votre nouveau choix.','Аудиовыход изменился. Звук приостановлен до повторного выбора.'],
+  outputFailed:['تعذّر تطبيق مخرج الصوت. بقي الصوت متوقفاً؛ اختره مجدداً.','The audio output could not be applied. Sound remains paused; choose it again.','Ses çıkışı uygulanamadı. Ses duraklatıldı; yeniden seçin.','La sortie audio n’a pas pu être appliquée. Le son reste en pause ; choisissez-la à nouveau.','Не удалось применить аудиовыход. Звук остаётся на паузе; выберите его снова.'],
+  currentOutputHelp:['اختر سماعة الأذن أو سماعات الرأس من خيارات الصوت في جهازك أولاً، ثم شغّل الصوت من المخرج الحالي. لا يستطيع المتصفح التحقق من السماعة الفعلية.','First choose the earpiece or headphones in your device’s audio controls, then play through its current output. The browser cannot verify the physical speaker.','Önce cihazınızın ses ayarlarından ahizeyi veya kulaklığı seçin, sonra mevcut çıkıştan oynatın. Tarayıcı fiziksel hoparlörü doğrulayamaz.','Choisissez d’abord l’écouteur ou un casque dans les réglages audio de l’appareil, puis activez la sortie actuelle. Le navigateur ne peut pas vérifier le haut-parleur physique.','Сначала выберите разговорный динамик или наушники в настройках устройства, затем включите текущий выход. Браузер не может проверить физический динамик.'],
+  confirmOutput:['تشغيل الصوت من المخرج الحالي للجهاز','Play through current device output','Mevcut cihaz çıkışından oynat','Activer la sortie actuelle de l’appareil','Воспроизводить через текущий выход устройства'],
   flipCamera:['تبديل الكاميرا','Flip camera','Kamerayı çevir','Changer de caméra','Сменить камеру'],
   relayUnavailable:['خادم عبور الشبكات غير متاح حالياً؛ قد تفشل المكالمات بين شبكتين مختلفتين.','Network relay unavailable; calls across different networks may fail.','Aktarma sunucusu kullanılamıyor; farklı ağlarda aramalar başarısız olabilir.','Relais indisponible ; les appels entre réseaux peuvent échouer.','Ретранслятор недоступен; звонки между сетями могут не пройти.'],
+  encryptedMedia:['وسائط المكالمة مشفّرة','Encrypted call media','Şifreli arama medyası','Média de l’appel chiffré','Медиа звонка зашифрованы'],
   qualityGood:['إشارة قوية','Good signal','İyi bağlantı','Bon signal','Хороший сигнал'],
   qualityFair:['إشارة متوسطة','Fair signal','Orta bağlantı','Signal moyen','Средний сигнал'],
   qualityPoor:['إشارة ضعيفة','Weak signal','Zayıf bağlantı','Signal faible','Слабый сигнал']
@@ -68,25 +81,34 @@
   const layout=doc.createElement('section'),panel=doc.createElement('dialog'),head=doc.createElement('header');
   const avatar=doc.createElement('div'),kindLabel=doc.createElement('small'),stage=doc.createElement('div'),problem=doc.createElement('p');
   const title=doc.createElement('strong'),info=doc.createElement('span'),videos=doc.createElement('div'),actions=doc.createElement('div');
-  const utilities=doc.createElement('div'),dock=doc.createElement('footer');
+  const utilities=doc.createElement('div'),dock=doc.createElement('footer'),outputChoicesBox=doc.createElement('div');
   const note=doc.createElement('p'),history=doc.createElement('section'),historyTitle=doc.createElement('button'),historyList=doc.createElement('div');
   const selfCard=doc.createElement('div'),selfVideo=doc.createElement('video'),selfLabel=doc.createElement('small');
+  const selfFace=doc.createElement('span'),selfPlaceholder=doc.createElement('div'),selfCameraStatus=doc.createElement('span'),pipArea=doc.createElement('div'),pipHelp=doc.createElement('p');
+  const security=doc.createElement('span');security.className='wf-call-media-security';security.hidden=true;
+  security.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10V7a5 5 0 0 1 10 0v3m-12 0h14v11H5z"/></svg>';
+  const securityLabel=doc.createElement('span');security.append(securityLabel);
   const remote=new Map();
   layout.className='wf-calling';panel.className='wf-calling-panel';head.className='wf-calling-header';
   videos.className='wf-calling-videos';actions.className='wf-calling-actions';note.className='wf-calling-notice';
-  utilities.className='wf-call-utilities';dock.className='wf-call-dock';
+  utilities.className='wf-call-utilities';dock.className='wf-call-dock';outputChoicesBox.className='wf-call-output-choices';outputChoicesBox.hidden=true;
   selfCard.className='wf-calling-tile wf-call-preview';selfVideo.autoplay=true;selfVideo.muted=true;selfVideo.playsInline=true;
-  selfLabel.className='wf-calling-label';selfCard.append(selfVideo,selfLabel);
+  selfLabel.className='wf-calling-label';selfFace.className='wf-call-initial';selfPlaceholder.className='wf-call-camera-placeholder';selfCameraStatus.className='wf-call-camera-status';
+  selfPlaceholder.append(selfFace,selfCameraStatus);selfCard.append(selfVideo,selfPlaceholder,selfLabel);
+  pipArea.className='wf-call-pip-area';pipArea.setAttribute('aria-hidden','true');pipHelp.className='wf-call-pip-help';pipHelp.id='wf-call-pip-help';
   panel.setAttribute('aria-labelledby','wf-call-person');title.id='wf-call-person';
   let minimized=false,presentedId=null,silencedCallId=null;
   let previouslyConnected=false,connectionLost=false,endedTimer=null;
-  const collapse=doc.createElement('button'),bar=doc.createElement('section'),restore=doc.createElement('button'),compactMic=doc.createElement('button'),compactEnd=doc.createElement('button');
-  collapse.type=restore.type=compactMic.type=compactEnd.type='button';collapse.className='wf-call-collapse';bar.className='wf-call-restore';bar.hidden=true;
-  bar.append(restore,compactMic,compactEnd);
+  const collapse=doc.createElement('button'),bar=doc.createElement('section'),restore=doc.createElement('button'),compactMic=doc.createElement('button'),compactCamera=doc.createElement('button'),compactEnd=doc.createElement('button');
+  const restoreName=doc.createElement('span'),restoreState=doc.createElement('span');restoreName.className='wf-call-restore-name';restoreState.className='wf-call-restore-state';restore.append(restoreName,restoreState);
+  collapse.type=restore.type=compactMic.type=compactCamera.type=compactEnd.type='button';collapse.className='wf-call-collapse';bar.className='wf-call-restore';bar.hidden=true;
+  compactMic.dataset.callCompact='mic';compactCamera.dataset.callCompact='camera';compactEnd.dataset.callCompact='end';
+  bar.append(restore,compactCamera,compactMic,compactEnd);
   collapse.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
   collapse.onclick=()=>{minimized=true;render();restore.focus({preventScroll:true});};
   restore.onclick=()=>{minimized=false;render();collapse.focus({preventScroll:true});};
   compactMic.onclick=()=>manager?.micToggle();
+  compactCamera.onclick=()=>{const c=lastState?.call;if(c?.kind==='video')Promise.resolve(manager?.cameraToggle()).catch(reason=>reportError(reason,c.id));};
   compactEnd.onclick=()=>{const c=lastState?.call;if(!c)return;
    silenceCall();
    const invited=c.participants?.some(p=>p.id===api.getSession?.()?.userId&&p.status==='invited');
@@ -94,15 +116,18 @@
   panel.addEventListener('cancel',event=>{event.preventDefault();collapse.click();});
   avatar.className='wf-call-avatar';avatar.setAttribute('aria-hidden','true');stage.className='wf-call-stage';
   problem.className='wf-calling-notice';problem.setAttribute('role','status');
-  stage.append(avatar,videos,selfCard);head.append(collapse,kindLabel,title,info);dock.append(problem,actions);panel.append(stage,head,utilities,dock);
+  stage.append(avatar,videos,selfCard,pipArea,pipHelp);head.append(collapse,kindLabel,title,info,security);dock.append(problem,outputChoicesBox,actions);panel.append(stage,head,utilities,dock);
   note.setAttribute('role','status');
   history.className='wf-calling-history';historyTitle.className='wf-calling-history-title';
   historyTitle.type='button';historyList.className='wf-calling-history-list';
   historyTitle.setAttribute('aria-expanded','false');historyList.hidden=true;history.append(historyTitle,historyList);
   layout.append(panel,note,history);container.append(layout);doc.body.append(bar);
   let manager=null,lastState=null,historyRows=[],language='ar',error=null,shownRoom=null,presence=[],disposed=false;
-  let remoteMuted=false,outputDeviceId=null,outputHelp=false,choosingOutput=false,controlsContainer=container,drawRoomAvatar=null;
+  let remoteMuted=true,outputDeviceId=null,outputHelp=false,choosingOutput=false,outputState='held',outputEpoch=0,outputReason='',controlsContainer=container,drawRoomAvatar=null;
+  let outputChoices=[],enumeratingOutputs=false;
   let photosRequestedFor=null,callPhotos=new Map();
+  let swapped=false,pipPosition=null,pipTarget=null,pipSwappable=false,drag=null,suppressTapUntil=0,pipFrame=null,layoutObserver=null,callClock=null;
+  const selfUnit={card:selfCard,video:selfVideo,initial:selfFace,placeholder:selfPlaceholder,cameraStatus:selfCameraStatus};
   const renderedFaces=new WeakMap();
   // Original WOW ringtone: audio needs an unlocked AudioContext from a user gesture.
   // Vibration is best-effort and depends on browser/OS support and settings.
@@ -258,22 +283,31 @@
    });
    control.setAttribute('aria-label',description);control.disabled=!enabled||!!lastState?.busy||!!lastState?.call;card.append(control);
   }
-  function feedHistory(){
-   if(!historyContainer)return;
-   historyContainer.querySelector?.('[data-wf-call-history]')?.remove();
-   if(!shownRoom||!historyRows.length)return;
-   const section=doc.createElement('section');section.dataset.wfCallHistory='true';section.className='wf-chat-call-events';
-   section.setAttribute('aria-label',t('history'));
-   for(const item of [...historyRows].sort((a,b)=>Date.parse(a.createdAt)-Date.parse(b.createdAt))){
-    if(item.roomId!==shownRoom.id)continue;
+  const timelineRows=id=>id&&shownRoom?.id===id?historyRows.filter(item=>item.roomId===id):[];
+  function timelineCard(item){
+    if(!shownRoom||item.roomId!==shownRoom.id||!historyRows.includes(item))return null;
     const row=doc.createElement('div');row.className='wf-chat-line system wf-chat-call-event';
     const chip=doc.createElement('span');chip.className='wf-chat-call-chip';
     const icon=doc.createElement('span');icon.setAttribute('aria-hidden','true');icon.textContent=item.kind==='video'?'▣':'☎';
     const name=doc.createElement('span');name.textContent=t(item.status==='completed'?'completed':item.status==='declined'?'declined':'missed');
     const time=doc.createElement('small');
-    time.textContent=timestamp(item.createdAt)+(item.status==='completed'?' · '+duration(item.durationSeconds||0):'');
-    chip.append(icon,name,time);callbackAction(chip,item);row.append(chip);section.append(row);
+    time.textContent=timestamp(item.endedAt||item.createdAt)+(item.status==='completed'?' · '+duration(item.durationSeconds||0):'');
+    chip.append(icon,name,time);callbackAction(chip,item);row.append(chip);return row;
+  }
+  let lastHistoryFeed=null,historySignature='';
+  function feedHistory(){
+   if(!historyContainer)return;
+   if(historyContainer.dataset?.chatTimeline==='room'){
+    const signature=JSON.stringify([shownRoom?.id,language,enabled,!!lastState?.busy,!!lastState?.call,historyRows]);
+    if(lastHistoryFeed!==historyContainer||signature!==historySignature){
+     lastHistoryFeed=historyContainer;historySignature=signature;
+     historyContainer.dispatchEvent(new Event('wf-chat-call-history'));
+    }
+    return;
    }
+   historyContainer.querySelector?.('[data-wf-call-history]')?.remove();
+   const section=doc.createElement('section');section.dataset.wfCallHistory='true';section.className='wf-chat-call-events';section.setAttribute('aria-label',t('history'));
+   for(const item of timelineRows(shownRoom?.id).sort((a,b)=>Date.parse(a.endedAt||a.createdAt)-Date.parse(b.endedAt||b.createdAt)))section.append(timelineCard(item));
    if(section.childElementCount)historyContainer.append(section);
   }
   function displayHistory(){
@@ -294,9 +328,10 @@
   function remoteUnit(uid){
    let unit=remote.get(uid);
    if(!unit){
-    const card=doc.createElement('div'),video=doc.createElement('video'),label=doc.createElement('small'),initial=doc.createElement('span');
-    card.className='wf-calling-tile';video.autoplay=true;video.playsInline=true;label.className='wf-calling-label';
-    initial.className='wf-call-initial';initial.setAttribute('aria-hidden','true');card.append(initial,video,label);unit={card,video,label,initial};remote.set(uid,unit);
+    const card=doc.createElement('div'),video=doc.createElement('video'),label=doc.createElement('small'),initial=doc.createElement('span'),placeholder=doc.createElement('div'),cameraStatus=doc.createElement('span');
+    card.className='wf-calling-tile';video.autoplay=true;video.muted=true;video.playsInline=true;label.className='wf-calling-label';
+    initial.className='wf-call-initial';initial.setAttribute('aria-hidden','true');placeholder.className='wf-call-camera-placeholder';cameraStatus.className='wf-call-camera-status';
+    placeholder.append(initial,cameraStatus);card.append(placeholder,video,label);unit={card,video,label,initial,placeholder,cameraStatus,routeReady:false,routeToken:0};remote.set(uid,unit);
    }
    return unit;
   }
@@ -315,6 +350,110 @@
    if(asset&&drawRoomAvatar(node,direct,person.id))return;
    if(photo){const img=doc.createElement('img');img.alt='';img.referrerPolicy='no-referrer';img.onerror=()=>img.remove();img.src=photo;node.append(img);}
   }
+  function cameraView(stream,declared){
+   if(declared==='off'||declared==='unavailable')return declared;
+   const track=stream?.getVideoTracks?.().find(item=>item.readyState==='live');
+   if(!track)return declared==='on'?'unavailable':'unknown';
+   if(!track.enabled)return 'off';return track.muted?'unavailable':'on';
+  }
+  function watchVideo(unit,stream){
+   const tracks=stream?.getVideoTracks?.()||[];
+   if(unit.watchedStream===stream&&tracks.length===unit.watchedTracks?.length&&tracks.every((track,i)=>track===unit.watchedTracks[i]))return;
+   unit.stopWatch?.();unit.watchedStream=stream;unit.watchedTracks=tracks;
+   const changed=()=>{if(!disposed){watchVideo(unit,stream);render();}};
+   for(const track of tracks)for(const event of ['mute','unmute','ended'])track.addEventListener?.(event,changed);
+   for(const event of ['addtrack','removetrack'])stream?.addEventListener?.(event,changed);
+   unit.stopWatch=()=>{for(const track of tracks)for(const event of ['mute','unmute','ended'])track.removeEventListener?.(event,changed);for(const event of ['addtrack','removetrack'])stream?.removeEventListener?.(event,changed);};
+  }
+  function drawCamera(unit,state,videoCall){
+   unit.card.dataset.cameraStatus=state;unit.video.hidden=state!=='on'||!videoCall;unit.placeholder.hidden=!unit.video.hidden;unit.cameraStatus.hidden=!videoCall;
+   const key=state+':'+language;if(unit.cameraStatus.dataset.state===key)return;unit.cameraStatus.dataset.state=key;
+   const label=t(state==='off'?'cameraOffState':state==='unavailable'?'cameraUnavailable':'cameraWaiting');
+   unit.cameraStatus.innerHTML='<svg data-camera-icon aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+glyphs.camera+(state==='off'||state==='unavailable'?'<path d="m3 3 18 18"/>':'')+'</svg>';
+   const caption=doc.createElement('span');caption.textContent=label;unit.cameraStatus.append(caption);unit.cameraStatus.title=label;
+  }
+  function cancelDrag(){
+   const current=drag;drag=null;if(!current)return;current.card.removeAttribute('data-dragging');
+   try{if(current.card.hasPointerCapture?.(current.id))current.card.releasePointerCapture(current.id);}catch(_){}
+  }
+  function resetPreview(){cancelDrag();swapped=false;pipPosition=null;pipTarget=null;pipSwappable=false;suppressTapUntil=0;
+   for(const unit of [selfUnit,...remote.values()]){unit.card.classList.remove('wf-call-main','wf-call-pip');unit.card.removeAttribute('data-call-pip');unit.card.removeAttribute('data-call-view');unit.card.removeAttribute('role');unit.card.removeAttribute('tabindex');}
+  }
+  function pipGeometry(){
+   if(!pipTarget||minimized||!panel.open||pipTarget.hidden)return null;
+   const area=pipArea.getBoundingClientRect(),base=stage.getBoundingClientRect(),header=head.getBoundingClientRect(),footer=dock.getBoundingClientRect();
+   const left=area.left-base.left,right=area.right-base.left,top=Math.max(area.top,header.bottom+10)-base.top,bottom=Math.min(area.bottom,footer.top-10)-base.top;
+   if(bottom-top<44||right-left<44){pipTarget.style.visibility='hidden';return null;}pipTarget.style.removeProperty('visibility');
+   const width=Math.min(148,Math.max(88,base.width*.24),Math.max(44,(bottom-top)*.75),Math.max(44,right-left)),height=Math.min(width*4/3,Math.max(44,bottom-top));
+   pipTarget.style.setProperty('--wf-pip-width',width+'px');pipTarget.style.setProperty('--wf-pip-height',height+'px');
+   return {left,right:Math.max(left,right-width),top,bottom:Math.max(top,bottom-height),width,height,base};
+  }
+  function placePip(x,y,geometry=pipGeometry()){
+   if(!geometry||!pipTarget)return;const g=geometry;
+   x=Math.min(g.right,Math.max(g.left,x));y=Math.min(g.bottom,Math.max(g.top,y));
+   if(!utilities.hidden){
+    const box=utilities.getBoundingClientRect(),obstacle={left:box.left-g.base.left-8,right:box.right-g.base.left+8,top:box.top-g.base.top-8,bottom:box.bottom-g.base.top+8};
+    const intersects=(a,b)=>a<obstacle.right&&a+g.width>obstacle.left&&b<obstacle.bottom&&b+g.height>obstacle.top;
+    if(intersects(x,y)){
+     const candidates=[[obstacle.left-g.width,y],[obstacle.right,y],[x,obstacle.top-g.height],[x,obstacle.bottom]].filter(([a,b])=>a>=g.left&&a<=g.right&&b>=g.top&&b<=g.bottom&&!intersects(a,b));
+     candidates.sort((a,b)=>(a[0]-x)**2+(a[1]-y)**2-((b[0]-x)**2+(b[1]-y)**2));if(candidates.length)[x,y]=candidates[0];
+    }
+   }
+   pipTarget.style.setProperty('--wf-pip-x',x+'px');pipTarget.style.setProperty('--wf-pip-y',y+'px');
+   pipPosition={x:g.right>g.left?(x-g.left)/(g.right-g.left):0,y:g.bottom>g.top?(y-g.top)/(g.bottom-g.top):0};
+  }
+  function fitPip(){
+   pipFrame=null;updateCompactInset();const g=pipGeometry();if(!g)return;
+   const position=pipPosition||{x:panel.dir==='rtl'?1:0,y:0};placePip(g.left+(g.right-g.left)*position.x,g.top+(g.bottom-g.top)*position.y,g);
+  }
+  function schedulePip(){if(!disposed&&pipFrame===null)pipFrame=root.requestAnimationFrame(fitPip);}
+  function setViews(mainPeer,groupStage,localCanvas){
+   const canSwap=!!mainPeer&&!groupStage&&!selfCard.hidden&&lastState?.call?.kind==='video';
+   const selfMain=localCanvas||canSwap&&swapped,nextPip=groupStage?!selfCard.hidden&&selfCard:canSwap?(selfMain?mainPeer.card:selfCard):null;
+   if(nextPip!==pipTarget)cancelDrag();pipTarget=nextPip||null;pipSwappable=canSwap;
+   for(const unit of [selfUnit,...remote.values()]){
+    const pip=unit.card===pipTarget,main=unit===selfUnit?selfMain:!groupStage&&unit===mainPeer&&!selfMain;
+    unit.card.classList.toggle('wf-call-pip',pip);unit.card.classList.toggle('wf-call-main',!!main);unit.card.dataset.callView=pip?'pip':main?'main':'tile';
+    if(pip){unit.card.dataset.callPip='true';unit.card.tabIndex=0;unit.card.setAttribute('role',canSwap?'button':'group');unit.card.setAttribute('aria-describedby',pipHelp.id);unit.card.setAttribute('aria-label',(canSwap?t('swapPreview')+' · ':'')+(unit===selfUnit?t('local'):unit.label.textContent)+(unit.card.dataset.cameraStatus!=='on'?' · '+unit.cameraStatus.title:''));}
+    else{unit.card.style.removeProperty('visibility');unit.card.removeAttribute('data-call-pip');unit.card.removeAttribute('role');unit.card.removeAttribute('tabindex');unit.card.removeAttribute('aria-describedby');unit.card.removeAttribute('aria-label');}
+   }
+   pipHelp.textContent=t(canSwap?'swapPreviewHelp':'movePreview');panel.dataset.mainView=groupStage?'group':selfMain?'local':'remote';
+   schedulePip();
+  }
+  function swapPreview(){if(!pipTarget||!pipSwappable||minimized)return;swapped=!swapped;render();pipTarget?.focus({preventScroll:true});}
+  const pointerDown=event=>{
+   if(!pipTarget||minimized||!pipTarget.contains(event.target)||event.isPrimary===false||event.button!==0)return;
+   suppressTapUntil=0;
+   const box=pipTarget.getBoundingClientRect(),base=stage.getBoundingClientRect();drag={id:event.pointerId,card:pipTarget,x:event.clientX,y:event.clientY,left:box.left-base.left,top:box.top-base.top,moved:false};
+   pipTarget.focus({preventScroll:true});try{pipTarget.setPointerCapture(event.pointerId);}catch(_){}
+  };
+  const pointerMove=event=>{if(!drag||event.pointerId!==drag.id)return;const dx=event.clientX-drag.x,dy=event.clientY-drag.y;
+   if(!drag.moved&&Math.hypot(dx,dy)<8)return;drag.moved=true;drag.card.dataset.dragging='true';event.preventDefault();placePip(drag.left+dx,drag.top+dy);
+  };
+  const pointerEnd=event=>{if(!drag||event.pointerId!==drag.id)return;if(drag.moved||event.type!=='pointerup'){suppressTapUntil=Date.now()+600;event.preventDefault();}cancelDrag();};
+  const previewClick=event=>{if(!pipTarget?.contains(event.target))return;if(event.detail&&Date.now()<suppressTapUntil){event.preventDefault();return;}swapPreview();};
+  const previewKey=event=>{if(!pipTarget||event.target!==pipTarget)return;
+   if((event.key==='Enter'||event.key===' ')&&pipSwappable){event.preventDefault();swapPreview();return;}
+   const delta={ArrowLeft:[-24,0],ArrowRight:[24,0],ArrowUp:[0,-24],ArrowDown:[0,24]}[event.key];if(!delta)return;
+   event.preventDefault();const box=pipTarget.getBoundingClientRect(),base=stage.getBoundingClientRect();placePip(box.left-base.left+delta[0],box.top-base.top+delta[1]);
+  };
+  stage.addEventListener('pointerdown',pointerDown);stage.addEventListener('pointermove',pointerMove);stage.addEventListener('pointerup',pointerEnd);stage.addEventListener('pointercancel',pointerEnd);stage.addEventListener('lostpointercapture',pointerEnd);stage.addEventListener('click',previewClick);stage.addEventListener('keydown',previewKey);
+  function updateCompactInset(){
+   const visible=[...doc.querySelectorAll('.wf-call-restore:not([hidden])')],bottom=Math.max(0,...visible.map(node=>node.getBoundingClientRect().bottom));
+   doc.documentElement.classList.toggle('wf-call-minimized',bottom>0);
+   if(bottom>0)doc.documentElement.style.setProperty('--wf-call-bar-space',Math.ceil(bottom)+'px');else doc.documentElement.style.removeProperty('--wf-call-bar-space');
+  }
+  function updateClock(){
+   const state=lastState,c=state?.call;if(disposed||!c)return;
+   const invited=c.participants?.some(p=>p.id===api.getSession?.()?.userId&&p.status==='invited');
+   let status=invited||c.status==='ringing'?t('ringing'):t(state.connected?'connected':connectionLost?'lost':previouslyConnected?'reconnecting':'connecting');
+   if(c.startedAt&&c.status==='active')status+=' · '+duration(Math.max(0,Math.floor((Date.now()-Date.parse(c.startedAt))/1000)));
+   const indicator={good:'qualityGood',fair:'qualityFair',poor:'qualityPoor'}[state.quality];if(state.connected&&indicator)status+=' · '+t(indicator);
+   if(!invited&&state.muted)status+=' · '+t('micMuted');info.textContent=status;
+   restoreName.textContent=title.textContent;restoreState.textContent=(c.status==='active'&&remoteMuted?t('audioPaused')+' · ':'')+status;
+   restore.setAttribute('aria-label',t('restore')+' · '+title.textContent+' · '+restoreState.textContent);restore.title=restore.getAttribute('aria-label');
+  }
+  function syncClock(){if(lastState?.call&&!callClock)callClock=root.setInterval(updateClock,1000);else if(!lastState?.call&&callClock){root.clearInterval(callClock);callClock=null;}updateClock();}
   function loadCallPhotos(c,others){
    const hasRoomPhoto=drawRoomAvatar&&shownRoom?.id===c.roomId&&shownRoom.kind==='direct'&&(shownRoom.avatar||shownRoom.peer?.avatar);
    if(!api.getCallPhotos||photosRequestedFor===c.id||hasRoomPhoto)return;
@@ -328,40 +467,96 @@
   }
   function updateRemote(uid,stream){
    if(disposed)return;
-   if(!stream){const old=remote.get(uid);if(old){old.video.pause?.();old.video.srcObject=null;old.card.remove();remote.delete(uid);}render();return;}
+   if(!stream){const old=remote.get(uid);if(old){old.stopWatch?.();old.video.pause?.();old.video.srcObject=null;old.card.remove();remote.delete(uid);}render();return;}
    const unit=remoteUnit(uid);
-   unit.video.muted=remoteMuted;
-   const cid=lastState?.call?.id;
-   if(outputDeviceId!==null&&typeof unit.video.setSinkId==='function'&&unit.video.sinkId!==outputDeviceId){
-    unit.video.setSinkId(outputDeviceId).catch(()=>{if(!disposed&&lastState?.call?.id===cid&&remote.get(uid)===unit){outputHelp=true;render();}});
-   }
+   unit.video.muted=true;unit.routeReady=false;unit.video.dataset.audioReady='false';
    if(unit.video.srcObject!==stream){unit.video.srcObject=stream;
     Promise.resolve(unit.video.play()).catch(()=>{unit.playBlocked=true;render();});}
+   watchVideo(unit,stream);
+   if(outputState!=='held'){
+    const cid=lastState?.call?.id,epoch=outputEpoch;
+    applyOutput(unit,uid,cid,epoch).catch(()=>{if(!disposed&&lastState?.call?.id===cid&&outputEpoch===epoch&&remote.get(uid)===unit){holdAudio('outputFailed');render();}});
+   }
    render();
+  }
+  function holdAudio(reason=''){
+   outputEpoch++;outputState='held';outputDeviceId=null;remoteMuted=true;outputReason=reason;choosingOutput=false;enumeratingOutputs=false;outputChoices=[];
+   for(const unit of remote.values()){unit.video.muted=true;unit.routeReady=false;unit.routeToken++;unit.video.dataset.audioReady='false';}syncAudioState();
+  }
+  function syncAudioState(){panel.dataset.audioOutput=outputState;panel.dataset.audioPlaying=String(outputState!=='held'&&!remoteMuted&&[...remote.values()].some(unit=>unit.routeReady&&!unit.video.muted));}
+  function setIncomingAudio(){
+   for(const unit of remote.values()){
+    const play=outputState!=='held'&&unit.routeReady&&!remoteMuted;unit.video.muted=!play;
+    if(play)Promise.resolve(unit.video.play()).catch(()=>{if(!disposed&&unit.video.isConnected){unit.playBlocked=true;render();}});
+   }syncAudioState();
+  }
+  async function applyOutput(unit,uid,cid,epoch){
+   const token=++unit.routeToken,stream=unit.video.srcObject;unit.video.muted=true;unit.routeReady=false;unit.video.dataset.audioReady='false';
+   if(outputState==='held')return false;
+   const route=outputState,deviceId=route==='system'?'':outputDeviceId;
+   const current=()=>!disposed&&lastState?.call?.id===cid&&epoch===outputEpoch&&remote.get(uid)===unit&&unit.routeToken===token&&unit.video.srcObject===stream&&outputState===route;
+   const commit=Promise.resolve(unit.sinkQueue).catch(()=>{}).then(async()=>{
+    if(!current())return false;
+    if(typeof unit.video.setSinkId==='function')await unit.video.setSinkId(deviceId);
+    else if(route==='selected')throw Error('AUDIO_OUTPUT_UNAVAILABLE');
+    return current();
+   });
+   unit.sinkQueue=commit.catch(()=>{});if(!await commit||!current())return false;
+   unit.routeReady=true;unit.video.dataset.audioReady='true';unit.video.muted=remoteMuted;
+   if(!remoteMuted)Promise.resolve(unit.video.play()).catch(()=>{if(!disposed&&remote.get(uid)===unit){unit.playBlocked=true;render();}});syncAudioState();return true;
+  }
+  const canChooseOutput=()=>!!root.navigator?.mediaDevices?.selectAudioOutput&&typeof selfVideo.setSinkId==='function';
+  async function askForOutput(cid){
+   if(canChooseOutput())return chooseOutput(cid);
+   holdAudio();outputHelp=true;const epoch=outputEpoch;
+   const available=typeof selfVideo.setSinkId==='function'&&typeof root.navigator?.mediaDevices?.enumerateDevices==='function';
+   enumeratingOutputs=available;render();if(!available)return;
+   try{
+    const devices=await root.navigator.mediaDevices.enumerateDevices();
+    if(disposed||lastState?.call?.id!==cid||outputEpoch!==epoch)return;
+    const seen=new Set();outputChoices=devices.filter(device=>device.kind==='audiooutput'&&device.deviceId&&!['default','communications'].includes(device.deviceId)&&!seen.has(device.deviceId)&&seen.add(device.deviceId));
+   }catch(_){}finally{if(!disposed&&lastState?.call?.id===cid&&outputEpoch===epoch){enumeratingOutputs=false;render();}}
+  }
+  async function acceptCurrentOutput(cid){
+   if(disposed||lastState?.call?.id!==cid||canChooseOutput()||choosingOutput)return;
+   holdAudio();const epoch=outputEpoch;outputState='system';outputHelp=false;choosingOutput=true;render();
+   try{await Promise.all([...remote].map(([uid,unit])=>applyOutput(unit,uid,cid,epoch)));
+    if(disposed||lastState?.call?.id!==cid||epoch!==outputEpoch)return;remoteMuted=false;setIncomingAudio();
+   }catch(_){if(!disposed&&lastState?.call?.id===cid&&epoch===outputEpoch)holdAudio('outputFailed');}
+   finally{if(!disposed&&lastState?.call?.id===cid){if(epoch===outputEpoch)choosingOutput=false;render();}}
+  }
+  async function selectListedOutput(deviceId,cid){
+   if(disposed||lastState?.call?.id!==cid||!outputChoices.some(device=>device.deviceId===deviceId))return;
+   holdAudio();const epoch=outputEpoch;choosingOutput=true;outputHelp=false;outputState='selected';outputDeviceId=deviceId;render();
+   try{
+    await Promise.all([...remote].map(([uid,unit])=>applyOutput(unit,uid,cid,epoch)));
+    if(disposed||lastState?.call?.id!==cid||epoch!==outputEpoch)return;remoteMuted=false;setIncomingAudio();
+   }catch(_){if(!disposed&&lastState?.call?.id===cid&&epoch===outputEpoch)holdAudio('outputFailed');}
+   finally{if(!disposed&&lastState?.call?.id===cid){if(epoch===outputEpoch)choosingOutput=false;render();}}
   }
   async function chooseOutput(cid){
    if(choosingOutput)return;
-   choosingOutput=true;const previous=outputDeviceId;
-   const current=()=>!disposed&&lastState?.call?.id===cid;
+   holdAudio();choosingOutput=true;outputHelp=false;const epoch=outputEpoch;render();
+   const current=()=>!disposed&&lastState?.call?.id===cid&&epoch===outputEpoch;
    try{
     const selected=await root.navigator.mediaDevices.selectAudioOutput();
     if(!current()||typeof selected?.deviceId!=='string')return;
-    outputDeviceId=selected.deviceId;
-    const results=await Promise.allSettled([...remote.values()].map(unit=>unit.video.setSinkId(selected.deviceId)));
+    outputDeviceId=selected.deviceId;outputState='selected';
+    const results=await Promise.allSettled([...remote].map(([uid,unit])=>applyOutput(unit,uid,cid,epoch)));
     if(results.some(result=>result.status==='rejected'))throw Error('AUDIO_OUTPUT_UNAVAILABLE');
-    if(current())outputHelp=false;
+    if(current()){outputHelp=false;remoteMuted=false;setIncomingAudio();}
    }catch{
-    if(current()){
-     if(outputDeviceId!==previous){
-      outputDeviceId=previous;await Promise.allSettled([...remote.values()].map(unit=>unit.video.setSinkId(previous||'')));
-     }
-     if(current())outputHelp=true;
-    }
-   }finally{if(current()){choosingOutput=false;render();}}
+    if(current())holdAudio('outputFailed');
+   }finally{if(!disposed&&lastState?.call?.id===cid){if(epoch===outputEpoch)choosingOutput=false;render();}}
   }
+  const outputChanged=()=>{if(lastState?.call){holdAudio('outputChanged');outputHelp=false;render();}};
+  root.navigator?.mediaDevices?.addEventListener?.('devicechange',outputChanged);
+  root.addEventListener('resize',schedulePip);root.addEventListener('orientationchange',schedulePip);root.visualViewport?.addEventListener('resize',schedulePip);
+  if(root.ResizeObserver){layoutObserver=new root.ResizeObserver(schedulePip);for(const node of [panel,head,dock,utilities,bar])layoutObserver.observe(node);}
   function render(){
    if(disposed)return;
    language=locale();displayHistory();const state=lastState;const c=state?.call;
+   security.hidden=state?.mediaEncrypted!==true||c?.status!=='active';securityLabel.textContent=t('encryptedMedia');
    for(const start of controlsContainer.querySelectorAll('[data-call-start]'))start.disabled=!enabled||!!c||!!state?.busy||!api.can?.('chat.edit');
    const ringing=!!c&&c.id!==silencedCallId&&['ringing','active'].includes(c.status)&&c.callerId!==api.getSession?.()?.userId&&
       c.participants?.some(p=>p.id===api.getSession?.()?.userId&&p.status==='invited')&&doc.visibilityState!=='hidden';
@@ -370,8 +565,8 @@
     root.clearTimeout(endedTimer);endedTimer=root.setTimeout(()=>{endedTimer=null;render();},3500);
    }else if(endedTimer&&(c||state?.busy)){root.clearTimeout(endedTimer);endedTimer=null;}
    note.textContent=error?t(error.key):!c&&state?.busy?t('connecting'):endedTimer?t('ended'):'';note.hidden=!note.textContent||!!c;panel.hidden=!c;layout.classList.toggle('wf-calling-active',!!c||!note.hidden);
-   if(!c){if(panel.open)panel.close();bar.hidden=true;presentedId=null;silencedCallId=null;minimized=false;selfVideo.srcObject=null;photosRequestedFor=null;callPhotos.clear();renderedFaces.delete(avatar);avatar.replaceChildren();for(const [id,item] of remote){item.video.srcObject=null;item.card.remove();remote.delete(id);}return;}
-   if(presentedId!==c.id){presentedId=c.id;minimized=false;remoteMuted=false;outputDeviceId=null;outputHelp=false;choosingOutput=false;previouslyConnected=false;connectionLost=false;photosRequestedFor=null;callPhotos.clear();}
+   if(!c){if(panel.open)panel.close();bar.hidden=true;presentedId=null;silencedCallId=null;minimized=false;holdAudio();resetPreview();selfUnit.stopWatch?.();selfUnit.watchedStream=null;selfVideo.srcObject=null;photosRequestedFor=null;callPhotos.clear();renderedFaces.delete(avatar);avatar.replaceChildren();for(const [id,item] of remote){item.stopWatch?.();item.video.srcObject=null;item.card.remove();remote.delete(id);}syncClock();updateCompactInset();return;}
+   if(presentedId!==c.id){presentedId=c.id;minimized=false;holdAudio();resetPreview();outputHelp=false;previouslyConnected=false;connectionLost=false;photosRequestedFor=null;callPhotos.clear();}
    const invited=c.participants?.some(p=>p.id===api.getSession?.()?.userId&&p.status==='invited');
    const kind=t(c.kind==='video'?'video':'audio');
    const caller=invited&&c.participants?.find(p=>p.id===c.callerId);
@@ -398,28 +593,34 @@
 
    const cameraTrack=c.kind==='video'&&state.localStream?.getVideoTracks().find(track=>track.enabled&&track.readyState==='live');
    const cameraOn=!!cameraTrack;
+   const localPicture=cameraView(state.localStream,state.localCamera);
    if(state.localStream&&c.kind==='video'){
     if(selfVideo.srcObject!==state.localStream)selfVideo.srcObject=state.localStream;
-    selfCard.hidden=!cameraOn;
+    selfVideo.muted=true;selfCard.hidden=false;
     selfCard.classList.toggle('wf-call-rear-camera',cameraTrack?.getSettings?.().facingMode==='environment');
    }else{selfCard.hidden=true;selfVideo.srcObject=null;}
+   watchVideo(selfUnit,state.localStream);drawCamera(selfUnit,localPicture,c.kind==='video');
+   const myself=c.participants?.find(p=>p.id===api.getSession?.()?.userId)||api.getSession?.()?.currentAccount;
+   drawFace(selfFace,myself?.name||api.getSession?.()?.currentAccount?.name||t('local'),myself,c);
    const groupStage=group&&!invited&&c.status==='active';
    if(groupStage){for(const p of others)if(['joined','invited'].includes(p.status))remoteUnit(p.id);}
-   for(const [uid,item] of remote){const track=item.video.srcObject?.getVideoTracks?.()[0],member=others.find(p=>p.id===uid);
-    const name=member?.name||t('participants');item.video.hidden=!(c.kind==='video'&&track&&track.readyState==='live'&&track.enabled);
-    drawFace(item.initial,name,member,c);item.initial.hidden=!item.video.hidden;
+   else if(c.kind==='video'&&!invited&&c.status==='active')for(const p of others)if(state.remoteCameras?.[p.id]&&state.remoteCameras[p.id]!=='unknown')remoteUnit(p.id);
+   for(const [uid,item] of remote){const member=others.find(p=>p.id===uid);
+    const name=member?.name||t('participants');watchVideo(item,item.video.srcObject);drawCamera(item,cameraView(item.video.srcObject,state.remoteCameras?.[uid]),c.kind==='video');
+    drawFace(item.initial,name,member,c);
     item.label.textContent=name+(groupStage&&member?.status==='invited'?' · '+t('ringing'):'');
-    item.card.hidden=groupStage?!member||!['joined','invited'].includes(member.status):item.video.hidden;
+    item.card.hidden=groupStage?!member||!['joined','invited'].includes(member.status):c.kind!=='video'||!member;
     if(item.card.parentNode!==videos)videos.append(item.card);}
    const hasRemoteVideo=[...remote.values()].some(item=>!item.card.hidden&&!item.video.hidden);
-   const localCanvas=cameraOn&&!hasRemoteVideo&&!groupStage;
+   const mainPeer=[...remote.values()].find(item=>!item.card.hidden),localCanvas=!selfCard.hidden&&!mainPeer&&!groupStage;
    panel.classList.toggle('wf-call-local-canvas',localCanvas);
-   panel.classList.toggle('wf-call-has-video',hasRemoteVideo||localCanvas);
+   panel.classList.toggle('wf-call-has-video',hasRemoteVideo||localCanvas&&localPicture==='on');
    selfLabel.textContent=t(localCanvas?'preview':'local');
    selfVideo.setAttribute('aria-label',t(localCanvas?'preview':'local'));
-   avatar.hidden=localCanvas||[...remote.values()].some(item=>!item.card.hidden);
+   avatar.hidden=localCanvas||!!mainPeer;
+   setViews(mainPeer,groupStage,localCanvas);
    const focused=doc.activeElement?.dataset?.callControl;
-   actions.replaceChildren();utilities.replaceChildren();
+   actions.replaceChildren();utilities.replaceChildren();outputChoicesBox.replaceChildren();outputChoicesBox.hidden=true;
    const myId=api.getSession?.()?.userId;
    if(invited){
     const accept=control('answer',()=>{silenceCall();return manager.accept();},'handset','wf-calling-accept');accept.disabled=!!state.busy;
@@ -429,15 +630,19 @@
    }else{
     if(c.status==='active'){
      const incomingAudio=control(remoteMuted?'unremoteAudio':'remoteAudio',()=>{
-       remoteMuted=!remoteMuted;for(const unit of remote.values())unit.video.muted=remoteMuted;render();
+       if(outputState==='held')return askForOutput(c.id);remoteMuted=!remoteMuted;setIncomingAudio();render();
      },'speaker','',remoteMuted,'incomingAudio');
-     incomingAudio.setAttribute('aria-pressed',String(remoteMuted));actions.append(incomingAudio);
-     const canChoose=!!root.navigator?.mediaDevices?.selectAudioOutput&&typeof selfVideo.setSinkId==='function';
-     const output=control(canChoose?'audioOutput':'deviceOutput',()=>{
-      if(canChoose)return chooseOutput(c.id);
-      outputHelp=!outputHelp;render();
-     },'output');
-     output.disabled=choosingOutput;utilities.append(output);
+     incomingAudio.setAttribute('aria-pressed',String(remoteMuted));incomingAudio.disabled=choosingOutput;actions.append(incomingAudio);
+     const output=control(canChooseOutput()?'audioOutput':'deviceOutput',()=>askForOutput(c.id),'output');
+     output.disabled=choosingOutput||enumeratingOutputs;utilities.append(output);
+     if(outputHelp&&!canChooseOutput()){
+      outputChoicesBox.hidden=false;outputChoicesBox.setAttribute('aria-label',t('audioOutput'));
+      for(const [index,device] of outputChoices.entries()){
+       const choice=control('audioOutput',()=>selectListedOutput(device.deviceId,c.id),'output'),name=device.label||t('audioOutput')+' '+(index+1);
+       choice.dataset.callOutputDevice=device.deviceId;choice.title=name;choice.setAttribute('aria-label',name);choice.querySelector('.wf-call-control-label').textContent=name;outputChoicesBox.append(choice);
+      }
+      const confirm=control('confirmOutput',()=>acceptCurrentOutput(c.id),'play');confirm.dataset.callOutputConfirm='';confirm.disabled=enumeratingOutputs;outputChoicesBox.append(confirm);
+     }
      if(c.kind==='video'){
       const camera=control(cameraOn?'nocamera':'camera',()=>manager.cameraToggle(),'camera','',!cameraOn);
       camera.setAttribute('aria-pressed',String(cameraOn));actions.append(camera);
@@ -450,21 +655,24 @@
     actions.append(control('end',()=>{silenceCall();return manager.finish(c.callerId===myId);},'hangup','wf-calling-danger'));
    }
    for(const item of remote.values())if(item.playBlocked){
-    utilities.append(control('play',async()=>{await item.video.play();item.playBlocked=false;render();},'play'));
+    utilities.append(control('play',async()=>{if(outputState==='held')return askForOutput(c.id);await item.video.play();item.playBlocked=false;render();},'play'));
    }
    actions.style.setProperty('--call-control-count',String(actions.childElementCount));
    utilities.hidden=!utilities.childElementCount;
-   problem.textContent=error?t(error.key):outputHelp?t('outputHelp'):state.relayReady===false?t('relayUnavailable'):'';
+   problem.textContent=error?t(error.key):outputHelp?t('currentOutputHelp'):outputReason?t(outputReason):c.status==='active'&&outputState==='held'?t('audioHeld'):state.relayReady===false?t('relayUnavailable'):'';
    problem.hidden=!problem.textContent;panel.dir=language==='ar'?'rtl':'ltr';
    collapse.setAttribute('aria-label',t('minimize'));collapse.title=t('minimize');
-   bar.hidden=!minimized;bar.dir=panel.dir;restore.textContent=t('restore')+' · '+title.textContent;
+   bar.hidden=!minimized;bar.dir=panel.dir;
    compactMic.hidden=invited||c.status!=='active';
-   for(const [compact,key,glyph,off] of [[compactMic,state.muted?'unmic':'mic','mic',!!state.muted],[compactEnd,invited?'reject':'end','hangup',false]]){
+   compactCamera.hidden=invited||c.status!=='active'||c.kind!=='video';
+   for(const [compact,key,glyph,off] of [[compactMic,state.muted?'unmic':'mic','mic',!!state.muted],[compactCamera,cameraOn?'nocamera':'camera','camera',!cameraOn],[compactEnd,invited?'reject':'end','hangup',false]]){
     compact.setAttribute('aria-label',t(key));compact.title=t(key);
+    if(compact!==compactEnd)compact.setAttribute('aria-pressed',String(compact===compactMic?!!state.muted:cameraOn));
     compact.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round" stroke-linecap="round">'+glyphs[glyph]+(off?'<path d="m3 3 18 18"/>':'')+'</svg>';
    }
    if(minimized&&panel.open)panel.close();
    if(!minimized&&!panel.open&&panel.isConnected){if(panel.showModal)panel.showModal();else panel.setAttribute('open','');}
+   if(minimized)cancelDrag();syncAudioState();syncClock();updateCompactInset();schedulePip();
    if(focused)panel.querySelector('[data-call-control="'+focused+'"]')?.focus({preventScroll:true});
   }
   let enabled=!!root.isSecureContext&&!!root.RTCPeerConnection&&!!root.navigator?.mediaDevices?.getUserMedia;
@@ -514,9 +722,16 @@
    }
    return wrapper;
   }
+  let historySelection=0;
   async function selectRoom(room){
-   shownRoom=room;if(!lastState?.call)error=null;render();historyRows=[];displayHistory();
+   if(room&&shownRoom?.id===room.id){shownRoom=room;render();return;}
+   const selection=++historySelection;
+   shownRoom=room;if(!lastState?.call)error=null;historyRows=[];render();displayHistory();
    if(manager)await manager.selectRoom(room).catch(()=>{});
+   else if(room&&api.can?.('chat.edit'))try{
+    const result=await api.request('chat.call.history',{roomId:room.id});
+    if(!disposed&&selection===historySelection&&api.can('chat.edit')&&Array.isArray(result.history)){historyRows=result.history;displayHistory();}
+   }catch(_){}
   }
   const tick=()=>{if(doc.visibilityState==='visible'||lastState?.call?.status==='active')manager?.poll().catch(()=>{});};
   const wake=event=>{
@@ -530,11 +745,12 @@
    root.navigator?.serviceWorker?.addEventListener('message',wake);
   }
   render();
-  function startPrivate(room,kind){
-   if(!enabled||lastState?.call||!api.can?.('chat.edit')||room?.kind!=='direct'||!['audio','video'].includes(kind))return;
+  function startRoom(room,kind){
+   if(!enabled||lastState?.busy||lastState?.call||!api.can?.('chat.edit')||!['direct','group'].includes(room?.kind)||!['audio','video'].includes(kind))return;
    error=null;return Promise.resolve(manager.start(room,kind)).catch(reason=>reportError(reason,null));
   }
-  return Object.freeze({controls,startPrivate,selectRoom,renderHistoryInFeed:feedHistory,refresh:()=>manager?.poll(),
+  const startPrivate=(room,kind)=>room?.kind==='direct'?startRoom(room,kind):undefined;
+  return Object.freeze({controls,startRoom,startPrivate,selectRoom,timelineRows,timelineCard,renderHistoryInFeed:feedHistory,refresh:()=>manager?.poll(),
    hasActiveCall:()=>!!lastState?.call,updateLanguage:render,receiveInvitation,
    attach(chatContainer,feed,drawAvatar){
     controlsContainer=chatContainer;historyContainer=feed;drawRoomAvatar=drawAvatar;chatContainer.append(history);
@@ -545,7 +761,11 @@
      selectRoom(null).catch(()=>{});
     };
    },
-   dispose(){disposed=true;root.clearTimeout(endedTimer);doc.removeEventListener('visibilitychange',tick);root.removeEventListener('online',tick);root.navigator?.serviceWorker?.removeEventListener('message',wake);ringer.dispose();unsubscribeAlerts?.();if(ticking)root.clearInterval(ticking);manager?.stop();bar.remove();historyContainer?.querySelector?.('[data-wf-call-history]')?.remove();layout.remove();}});
+   dispose(){disposed=true;holdAudio();cancelDrag();selfUnit.stopWatch?.();selfVideo.srcObject=null;for(const unit of remote.values()){unit.stopWatch?.();unit.video.srcObject=null;}
+    if(callClock)root.clearInterval(callClock);if(pipFrame!==null)root.cancelAnimationFrame(pipFrame);layoutObserver?.disconnect();
+    root.removeEventListener('resize',schedulePip);root.removeEventListener('orientationchange',schedulePip);root.visualViewport?.removeEventListener('resize',schedulePip);root.navigator?.mediaDevices?.removeEventListener?.('devicechange',outputChanged);
+    stage.removeEventListener('pointerdown',pointerDown);stage.removeEventListener('pointermove',pointerMove);stage.removeEventListener('pointerup',pointerEnd);stage.removeEventListener('pointercancel',pointerEnd);stage.removeEventListener('lostpointercapture',pointerEnd);stage.removeEventListener('click',previewClick);stage.removeEventListener('keydown',previewKey);
+    root.clearTimeout(endedTimer);doc.removeEventListener('visibilitychange',tick);root.removeEventListener('online',tick);root.navigator?.serviceWorker?.removeEventListener('message',wake);ringer.dispose();unsubscribeAlerts?.();if(ticking)root.clearInterval(ticking);manager?.stop();bar.remove();updateCompactInset();historyContainer?.querySelector?.('[data-wf-call-history]')?.remove();layout.remove();}});
  }
  root.WFChatCallUI=Object.freeze({mount});
 })(globalThis);

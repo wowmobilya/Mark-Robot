@@ -64,7 +64,7 @@ Files: `modules/platform/cloud/wow-cloud-sync.js`, `index.html`, `tests/wow-clou
 
 Files: root/platform HTML asset references, `sw.js`, `release-notes.js`, QA record.
 
-- [ ] Align all changed asset URLs and release 281 identity; register accurate five-language notes.
-- [ ] Review the combined diff and run relevant browser/auth/sync tests, release verification and required CI gates.
-- [ ] Compare active Edge source, deploy only the compatible change, then publish through a reviewed branch/PR after successful exact-head quality checks.
-- [ ] Verify the Pages result and current public bytes; report tested behavior and remaining physical-device/network limits accurately.
+- [x] Align all changed asset URLs and release 281 identity; register accurate five-language notes.
+- [x] Review the combined diff and run relevant browser/auth/sync tests, release verification and required CI gates.
+- [x] Compare active Edge source, deploy only the compatible change, then publish through a reviewed branch/PR after successful exact-head quality checks.
+- [x] Verify the Pages result and current public bytes; report tested behavior and remaining physical-device/network limits accurately.

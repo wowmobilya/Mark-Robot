@@ -59,7 +59,7 @@
   // Each purpose has a heading, caption, paste label, submit action, explanation and switch action.
   const copy={
     en:{
-      owner:['Activate an owner account','Scan the owner invitation from WOW.','Owner invitation link','Open invitation','This is an owner activation QR. It opens setup for the company owner.','Open owner setup'],
+      owner:['Activate an owner account','Scan the owner invitation from Mark Robot.','Owner invitation link','Open invitation','This is an owner activation QR. It opens setup for the company owner.','Open owner setup'],
       company:['Join as an employee','Scan the company QR to request access.','Company link','Open company','This is a company invitation QR. Employees use it to request access.','Open employee join request'],
       device:['Sign in on a new device','Use a device code for an existing account.','Device sign-in link','Check device code','This device QR signs you in to the existing account selected by the owner. Continue only if it was issued for you.','Sign in with this device code'],
       review:['Scan a request QR','For the company owner to review an employee request.','Request link','Review request','This is an employee request QR. The company owner must sign in to review it.','Open request for owner review'],
@@ -68,7 +68,7 @@
       navigation:'The link could not be opened. Reopen the app and scan again.',timeout:'The camera timed out. Scan again or paste the link below.',session:'To use this QR, sign out of the current account first.'
     },
     ar:{
-      owner:['تفعيل حساب المالك','امسح رمز دعوة المالك الذي أرسلته WOW.','رابط دعوة المالك','فتح الدعوة','هذا رمز تفعيل المالك. يفتح إعداد حساب مالك الشركة.','فتح إعداد حساب المالك'],
+      owner:['تفعيل حساب المالك','امسح رمز دعوة المالك الذي أرسلته مارك ربوت.','رابط دعوة المالك','فتح الدعوة','هذا رمز تفعيل المالك. يفتح إعداد حساب مالك الشركة.','فتح إعداد حساب المالك'],
       company:['الانضمام كموظف','امسح رمز الشركة لطلب الانضمام.','رابط الشركة','فتح الشركة','هذا رمز دعوة الشركة. يستخدمه الموظف لإرسال طلب انضمام.','فتح طلب انضمام موظف'],
       device:['الدخول على جهاز جديد','استخدم رمز دخول الجهاز لحساب موجود.','رابط دخول الجهاز','التحقق من رمز الجهاز','هذا رمز دخول إلى الحساب الذي حدده المالك. تابع فقط إذا أصدره المالك لك.','الدخول باستخدام رمز الجهاز'],
       review:['مسح رمز طلب انضمام','لمالك الشركة لمراجعة طلب الموظف.','رابط الطلب','مراجعة الطلب','هذا رمز طلب انضمام موظف. يجب أن يدخل مالك الشركة بحسابه لمراجعته.','فتح الطلب لمراجعة المالك'],
@@ -77,7 +77,7 @@
       navigation:'تعذّر فتح الرابط. افتح التطبيق مجددًا وأعد المسح.',timeout:'انتهت مهلة الكاميرا. أعد المسح أو الصق الرابط أدناه.',session:'سجّل الخروج من الحساب الحالي أولًا لاستخدام هذا الرمز.'
     },
     tr:{
-      owner:['Şirket sahibi hesabını etkinleştir','WOW tarafından gönderilen sahip davetini tarayın.','Sahip davet bağlantısı','Daveti aç','Bu kod şirket sahibi hesabının kurulumunu açar.','Sahip hesabı kurulumunu aç'],
+      owner:['Şirket sahibi hesabını etkinleştir','Mark Robot tarafından gönderilen sahip davetini tarayın.','Sahip davet bağlantısı','Daveti aç','Bu kod şirket sahibi hesabının kurulumunu açar.','Sahip hesabı kurulumunu aç'],
       company:['Çalışan olarak katıl','Erişim istemek için şirket kodunu tarayın.','Şirket bağlantısı','Şirketi aç','Bu bir şirket davet kodudur. Çalışanlar bu kodla katılma isteği gönderir.','Çalışan katılma isteğini aç'],
       device:['Yeni cihazda oturum aç','Mevcut bir hesap için cihaz kodunu kullanın.','Cihaz giriş bağlantısı','Cihaz kodunu kontrol et','Bu kod, şirket sahibinin seçtiği hesapla oturum açar. Yalnızca sizin için oluşturulduysa devam edin.','Bu cihaz koduyla oturum aç'],
       review:['Talep QR kodunu tara','Şirket sahibi çalışan talebini buradan inceler.','Talep bağlantısı','Talebi incele','Bu bir çalışan talep kodudur. İncelemek için şirket sahibi oturum açmalıdır.','Talebi sahip incelemesine aç'],
@@ -86,7 +86,7 @@
       navigation:'Bağlantı açılamadı. Uygulamayı yeniden açıp tekrar tarayın.',timeout:'Kamera zaman aşımına uğradı. Tekrar tarayın veya bağlantıyı yapıştırın.',session:'Bu kodu kullanmak için önce mevcut hesaptan çıkış yapın.'
     },
     fr:{
-      owner:['Activer un compte propriétaire','Scannez l’invitation du propriétaire envoyée par WOW.','Lien d’invitation du propriétaire','Ouvrir l’invitation','Ce QR ouvre la configuration du compte propriétaire de la société.','Configurer le compte propriétaire'],
+      owner:['Activer un compte propriétaire','Scannez l’invitation du propriétaire envoyée par Mark Robot.','Lien d’invitation du propriétaire','Ouvrir l’invitation','Ce QR ouvre la configuration du compte propriétaire de la société.','Configurer le compte propriétaire'],
       company:['Rejoindre en tant que salarié','Scannez le QR de la société pour demander l’accès.','Lien de la société','Ouvrir la société','Ce QR est une invitation de la société. Les salariés l’utilisent pour demander l’accès.','Ouvrir la demande d’adhésion'],
       device:['Se connecter sur un nouvel appareil','Utilisez un code pour un compte existant.','Lien de connexion de l’appareil','Vérifier le code','Ce QR connecte l’appareil au compte choisi par le propriétaire. Continuez uniquement si le code vous est destiné.','Se connecter avec ce code'],
       review:['Scanner une demande','Le propriétaire peut examiner la demande d’un salarié.','Lien de demande','Examiner la demande','Ce QR correspond à la demande d’un salarié. Le propriétaire doit se connecter pour l’examiner.','Ouvrir la demande à examiner'],
@@ -95,7 +95,7 @@
       navigation:'Impossible d’ouvrir le lien. Relancez l’application et scannez à nouveau.',timeout:'Le délai de la caméra a expiré. Scannez à nouveau ou collez le lien.',session:'Déconnectez-vous du compte actuel avant d’utiliser ce QR.'
     },
     ru:{
-      owner:['Активировать аккаунт владельца','Отсканируйте приглашение владельца от WOW.','Ссылка-приглашение владельца','Открыть приглашение','Этот QR-код открывает настройку аккаунта владельца компании.','Открыть настройку аккаунта владельца'],
+      owner:['Активировать аккаунт владельца','Отсканируйте приглашение владельца от Mark Robot.','Ссылка-приглашение владельца','Открыть приглашение','Этот QR-код открывает настройку аккаунта владельца компании.','Открыть настройку аккаунта владельца'],
       company:['Вступить как сотрудник','Отсканируйте QR-код компании и запросите доступ.','Ссылка компании','Открыть компанию','Это приглашение в компанию. Сотрудник может подать по нему заявку на доступ.','Открыть заявку на вступление'],
       device:['Войти на новом устройстве','Используйте код для существующего аккаунта.','Ссылка для входа на устройстве','Проверить код','Этот код выполнит вход в аккаунт, который выбрал владелец. Продолжайте, только если код выдан вам.','Войти по этому коду'],
       review:['Сканировать заявку','Владелец компании может проверить заявку сотрудника.','Ссылка на заявку','Рассмотреть заявку','Это QR-код заявки сотрудника. Для её рассмотрения требуется вход владельца компании.','Открыть заявку для владельца'],

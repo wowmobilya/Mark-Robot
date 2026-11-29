@@ -24,7 +24,7 @@
   async function load(){
     const assets=[];
     if(!root.WFFinanceCore)assets.push(script('core.js?v=2'));
-    if(!implementation)assets.push(script('workspace.js?v=3'));
+    if(!implementation)assets.push(script('workspace.js?v=282'));
     // Ordered classic scripts download together and also work on local file installations.
     await Promise.allSettled(assets);
     if(!root.WFFinanceCore||typeof implementation!=='function')throw Error('FINANCE_ASSET_UNAVAILABLE');

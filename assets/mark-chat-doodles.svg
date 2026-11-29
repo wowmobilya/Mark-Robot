@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320" fill="none">
+  <defs>
+    <symbol id="mark" viewBox="60 -70 480 480">
+      <!-- Exact face geometry from assets/mark-face.svg. -->
+      <g id="eye"><path d="M -29 -70 Q 0 -80 29 -70" fill="none" stroke="#171923" stroke-width="7" stroke-linecap="round"/><ellipse rx="34" ry="50" fill="#171923"/><ellipse cx="-10" cy="-18" rx="10" ry="13" fill="#fff"/><circle cx="13" cy="19" r="4" fill="#d7d7dd"/></g>
+      <use href="#eye" transform="translate(174 147.84)"/><use href="#eye" transform="translate(426 147.84)"/>
+      <path d="M 274 252.72 Q 300 273.72 326 252.72" fill="none" stroke="#171923" stroke-width="9" stroke-linecap="round"/>
+    </symbol>
+  </defs>
+  <use href="#mark" x="15" y="14" width="64" height="64" transform="rotate(-12 47 46)"/>
+  <use href="#mark" x="178" y="175" width="68" height="68" transform="rotate(13 212 209)"/>
+  <g stroke="#172a30" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <g transform="translate(120 22) rotate(13)"><path d="M3 3h33v24H15l-9 8V27H3Z"/><path d="M11 11h17m-17 7h10"/></g>
+    <g transform="translate(238 39) rotate(-12)"><rect x="0" y="7" width="42" height="28" rx="7"/><path d="m11 7 4-7h12l4 7"/><circle cx="21" cy="21" r="8"/></g>
+    <g transform="translate(75 118) rotate(-14)"><path d="M2 1h23l11 11v34H2Z M25 1v12h11 M9 24h19m-19 8h14"/></g>
+    <g transform="translate(183 99) rotate(18)"><path d="m2 3 40 15-17 9-8 17Z M17 44l8-17L2 3"/></g>
+    <g transform="translate(265 156) rotate(11)"><path d="M0 4c0 18 15 33 33 33l5-11-11-5-5 6A29 29 0 0 1 10 15l6-5-5-11Z"/></g>
+    <g transform="translate(29 232) rotate(8)"><path d="M5 5h29v22H18l-8 8v-8H5Z"/><path d="m13 15 4 4 10-10"/></g>
+    <g transform="translate(122 262) rotate(-15)"><rect width="35" height="30" rx="5"/><path d="m2 24 10-11 9 8 5-5 7 8"/><circle cx="24" cy="8" r="3"/></g>
+    <path d="m286 270 3 8 8 3-8 3-3 8-3-8-8-3 8-3Z M44 169l2 5 5 2-5 2-2 5-2-5-5-2 5-2Z M229 292l2 5 5 2-5 2-2 5-2-5-5-2 5-2Z"/>
+    <path d="M174 50q9-13 18 0M7 106q7-8 14 0M106 204q8-9 16 0M289 101q8-9 16 0"/>
+    <circle cx="164" cy="185" r="3"/><circle cx="81" cy="294" r="3"/><circle cx="310" cy="13" r="3"/>
+  </g>
+</svg>

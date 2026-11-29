@@ -23,13 +23,16 @@ test('the app and admin on the same origin reuse one installation across tabs an
   }finally{await browser.close();}
 });
 
-test('Chromium restores a trusted employee from installed launch URL only after live verification',async()=>{
+test('Chromium restores the default employee login after a full browser restart and respects later revocation',async()=>{
   const {randomUUID}=require('node:crypto'),workspaceId=randomUUID(),userId=randomUUID(),origin='https://employee.test',events=[];
-  const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH});
+  const fs=require('node:fs/promises'),os=require('node:os'),profile=await fs.mkdtemp(path.join(os.tmpdir(),'wf-employee-'));
+  let context,refresh='',online=true;
   try{
-    const context=await browser.newContext(),page=await context.newPage();let refresh='',online=true;
     const config={enabled:true,endpoint:origin+'/service',workspaceId,publishableKey:'fixture'};
-    await context.route('**/*',async route=>{
+    async function reopenBrowser(){
+     context=await chromium.launchPersistentContext(profile,{headless:true,executablePath:process.env.CHROMIUM_PATH});
+     await context.addInitScript(()=>Object.defineProperty(navigator,'locks',{configurable:true,value:undefined}));
+     await context.route('**/*',async route=>{
       const pathName=new URL(route.request().url()).pathname;
       if(pathName==='/service'){
         if(!online)return route.abort('connectionrefused');const body=route.request().postDataJSON();events.push(body.action);
@@ -42,14 +45,16 @@ test('Chromium restores a trusted employee from installed launch URL only after 
       if(pathName==='/cloud.js')return route.fulfill({path:path.resolve(__dirname,'../modules/platform/cloud/wow-cloud-client.js'),contentType:'text/javascript'});
       return route.fulfill({contentType:'text/html',body:'<script>window.WOW_CLOUD_CONFIG='+JSON.stringify(config)+'</script><script src="/cloud.js"></script>'});
     });
-    await page.goto(origin+'/?wf-cloud=employee&workspace='+workspaceId);
+     return context.newPage();
+    }
+    const page=await reopenBrowser();await page.goto(origin+'/?wf-cloud=employee&workspace='+workspaceId);
     assert(await page.evaluate(()=>WFCloud.canRememberMember()));
-    await page.evaluate(()=>WFCloud.signIn({username:'fixture',password:'test input',rememberDevice:true}));
-    const next=await context.newPage();await next.goto(origin+'/');
+    await page.evaluate(()=>WFCloud.signIn({username:'fixture',password:'test input'}));
+    await context.close();const next=await reopenBrowser();await next.goto(origin+'/');
     assert.equal(await next.evaluate(async()=>{await WFCloud.ready;return WFCloud.getSnapshot().authenticated;}),true);assert(events.includes('auth.refresh'));
     online=false;await next.reload();assert.equal(await next.evaluate(async()=>{await WFCloud.ready;return WFCloud.getSnapshot().authenticated;}),false);
-    online=true;await next.reload();await next.evaluate(()=>WFCloud.ready);await page.evaluate(()=>WFCloud.signOut());
+    online=true;await next.reload();await next.evaluate(()=>WFCloud.ready);const second=await context.newPage();await second.goto(origin+'/');await second.evaluate(()=>WFCloud.ready);await second.evaluate(()=>WFCloud.signOut());
     await next.waitForFunction(()=>!WFCloud.getSnapshot().authenticated);assert(!events.includes('session.touch'));
-  }finally{await browser.close();}
+  }finally{await context?.close();await fs.rm(profile,{recursive:true,force:true});}
 });
 

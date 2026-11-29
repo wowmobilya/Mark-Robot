@@ -36,12 +36,24 @@ const wfTakeOwnerActivation=(()=>{
   return take;
 })();
 </script>
+<script>
+if(/^\/chat(?:\/index\.html|\/)?$/.test(location.pathname)){
+  window.WFMarkChatApp=true;
+  document.documentElement.dataset.wfChatApp='';
+  const base=document.createElement('base');base.href='/';document.head.append(base);
+}
+</script>
+<style>html[data-wf-chat-app] :is(.navbar,#sidebar,#bottomNav,.page:not(#page-chat),.wf-chat-exit,.sct-back-btn){display:none!important}
+html[data-wf-chat-app] #mainContent{margin:0!important;padding:0!important}
+html[data-wf-chat-app] #page-chat{margin:0!important}
+html[data-wf-chat-app] #wf-mark-chat-access{max-width:32rem;margin:10dvh auto;padding:1.4rem;font:inherit;color:var(--text);text-align:center}</style>
+
 <script src="./modules/customer-auth/workspace.js?v=5"></script>
 <link rel="stylesheet" href="./modules/customer-auth/styles.css?v=1">
 <!-- WOW V22: read-only statement model and scoped UI; no database migration. -->
 <link rel="stylesheet" href="./account-statement.css?v=26">
 <script src="./account-statement-core.js?v=25" defer></script>
-<script src="./account-statement.js?v=29" defer></script>
+<script src="./account-statement.js?v=282" defer></script>
 <script src="./statement-delivery.js?v=1" defer></script>
 <script src="./mark-invoice.js?v=267" defer></script>
 <script id="wf-bg-pair-bootstrap-v3">
@@ -71,13 +83,13 @@ const wfTakeOwnerActivation=(()=>{
 })();
 </script>
 <meta name="google" content="notranslate">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <script src="label-business-icons.js?v=269" defer></script>
 <script src="ui-icons.js?v=269" defer></script>
 <title>مارك ربوت</title>
 
 <!-- ربط ملف الـ Manifest -->
-<script>/* Company launches receive their verified tenant manifest before installation. */if(!new URLSearchParams(location.search).getAll('wf-cloud').includes('employee')){const manifest=document.createElement('link');manifest.rel='manifest';manifest.href='manifest.json?v=276';document.head.append(manifest);}</script>
+<script>/* Company launches receive their verified tenant manifest before installation. */if(window.WFMarkChatApp||!new URLSearchParams(location.search).getAll('wf-cloud').includes('employee')){const manifest=document.createElement('link');manifest.rel='manifest';manifest.href=window.WFMarkChatApp?'/chat/manifest.webmanifest?v=282':'manifest.json?v=276';document.head.append(manifest);}</script>
 <meta name="application-name" content="مارك ربوت">
 <meta name="apple-mobile-web-app-title" content="مارك ربوت">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=224">
@@ -92,6 +104,7 @@ const wfTakeOwnerActivation=(()=>{
 <!-- Google Identity loads when a Google connection is requested. -->
 <!-- أيقونة أجهزة آبل (iOS) -->
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=224">
+<script>if(window.WFMarkChatApp){document.title='مارك شات';document.querySelector('link[rel=apple-touch-icon]').href='/chat/icon-180.png';document.querySelector('link[rel=icon]').href='/chat/icon-192.png';document.querySelector('meta[name=apple-mobile-web-app-title]').content=document.title;document.querySelector('meta[name=application-name]').content=document.title;}</script>
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -6471,22 +6484,22 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
 <style>html.wf-booting .navbar,html.wf-booting .main,html.wf-booting .sidebar,html.wf-booting .bottom-nav{visibility:hidden!important}</style>
 <link rel="stylesheet" href="modern-ui.css?v=47">
      <link rel="stylesheet" href="ui-identity.css?v=36">
-     <link rel="stylesheet" href="accounts-access.css?v=273">
+     <link rel="stylesheet" href="accounts-access.css?v=282">
 <link rel="stylesheet" href="accounts-settings.css?v=2">
 <script src="accounts-policy.js?v=271" defer></script>
 <script src="accounts-data-policy.js?v=1" defer></script>
-<script src="accounts-core.js?v=281" defer></script>
+<script src="accounts-core.js?v=282" defer></script>
 <script src="accounts-local-provider.js?v=1" defer></script>
-<script src="modules/platform/cloud/wow-cloud-config.js?v=2" defer></script><script src="company-install.js?v=276" defer></script>
-<script src="modules/platform/cloud/installation.js?v=1" defer></script><script src="modules/platform/offline/store.js?v=267" defer></script>
+<script src="modules/platform/cloud/wow-cloud-config.js?v=2" defer></script><script src="company-install.js?v=282" defer></script>
+<script src="modules/platform/cloud/installation.js?v=1" defer></script><script src="modules/platform/offline/store.js?v=282" defer></script>
 <script src="modules/platform/offline/grant.js?v=281" defer></script>
-<script src="modules/platform/cloud/wow-cloud-client.js?v=281" defer></script>
+<script src="modules/platform/cloud/wow-cloud-client.js?v=282" defer></script>
 <script src="modules/platform/cloud/wow-cloud-sync.js?v=281" defer></script>
 <link rel="stylesheet" href="wow-dialog.css?v=1">
 <script src="wow-dialog.js?v=1" defer></script>
-<script src="owner-invite.js?v=268" defer></script>
+<script src="owner-invite.js?v=282" defer></script>
 <script src="company-join.js?v=268" defer></script>
-<script src="accounts-access.js?v=281" defer></script>
+<script src="accounts-access.js?v=282" defer></script>
 <script src="cart-page.js?v=1" defer></script>
 <script src="operations-workspace.js?v=271" defer></script>
 <link rel="stylesheet" href="workflow-workspace.css?v=271">
@@ -6507,15 +6520,16 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
 <link rel="stylesheet" href="label-translation-ui.css?v=269">
 <script src="label-translation-ui.js?v=269" defer></script>
 <script src="product-categories.js?v=269" defer></script>
-<script src="install-identity.js?v=276" defer></script>
+<script src="install-identity.js?v=282" defer></script>
+<script src="chat/app.js?v=282" defer></script>
 <link rel="stylesheet" href="install-guide.css?v=268">
 <link rel="stylesheet" href="app-permissions.css?v=268">
 <link rel="stylesheet" href="location-share.css?v=268">
 <script src="device-dialog.js?v=268" defer></script>
-<script src="install-guide.js?v=276" defer></script>
+<script src="install-guide.js?v=282" defer></script>
 <script src="app-permissions.js?v=268" defer></script>
 <script src="location-share.js?v=268" defer></script>
-<script src="app-identity.js?v=276" defer></script>
+<script src="app-identity.js?v=282" defer></script>
 <script src="mark-voice-profile.js?v=270" defer></script>
 <script src="voice-loudness.js?v=270" defer></script>
 <script src="offline-voice.js?v=12" defer></script>
@@ -6524,12 +6538,12 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
 <script src="robot-settings.js?v=276" defer></script>
 <script src="smart-card-settings.js?v=276" defer></script>
 <script src="accounts-settings.js?v=276" defer></script>
-<script src="modules/platform/cloud/wow-cloud-settings.js?v=276" defer></script>
+<script src="modules/platform/cloud/wow-cloud-settings.js?v=282" defer></script>
 <script src="support-settings.js?v=1" defer></script>
 <link rel="stylesheet" href="modules/platform/cloud/wow-cloud-settings.css?v=1">
 <script src="settings-navigation.js?v=22" defer></script>
-<script src="branding-settings.js?v=4" defer></script>
-<script src="company-identity.js?v=5" defer></script>
+<script src="branding-settings.js?v=282" defer></script>
+<script src="company-identity.js?v=282" defer></script>
 <script src="color-picker.js?v=1" defer></script>
 <script src="business-overview.js?v=268" defer></script>
 <script src="annual-sales.js?v=2" defer></script>
@@ -6551,14 +6565,14 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
 <script src="manufacturing-core.js?v=1" defer></script>
 <script src="manufacturing.js?v=270" defer></script>
 <script src="invoice-archive-core.js?v=1" defer></script>
-<script src="invoice-archive.js?v=2" defer></script>
+<script src="invoice-archive.js?v=282" defer></script>
 <script src="label-reprint-history-core.js?v=1" defer></script>
 <script src="label-reprint-history.js?v=2" defer></script>
 <script src="package-labels.js?v=8" defer></script>
 <script src="daily-tasks-core.js?v=1" defer></script>
 <script src="daily-tasks.js?v=2" defer></script>
 <script src="purchase-planner-core.js?v=2" defer></script>
-<script src="purchase-planner.js?v=3" defer></script>
+<script src="purchase-planner.js?v=282" defer></script>
 <script src="procurement-followup-core.js?v=1" defer></script>
 <script src="procurement-followup.js?v=2" defer></script>
 <script src="review-center.js?v=2" defer></script>
@@ -6580,52 +6594,57 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
 <script src="program-speech.js?v=268" defer></script>
 <script src="notifications-workspace.js?v=2" defer></script>
 <script src="modules/platform/push/wow-push-device.js?v=274" defer></script>
-<script src="modules/platform/push/wow-push-client.js?v=281" defer></script>
-<script src="modules/platform/push/wow-device-feedback.js?v=281" defer></script>
+<script src="modules/platform/push/wow-push-client.js?v=282" defer></script>
+<script src="modules/platform/push/wow-device-feedback.js?v=282" defer></script>
 <script src="modules/platform/push/wow-push-chat.js?v=275" defer></script>
-<script src="modules/platform/push/wow-push-settings.js?v=276" defer></script>
+<script src="modules/platform/push/wow-push-settings.js?v=282" defer></script>
 <script src="modules/platform/push/wow-announcements.js?v=276" defer></script>
 <link rel="stylesheet" href="modules/platform/push/wow-push-settings.css?v=2">
 <!-- Modular Mark Robot sections: one shared identity, local cache and API. -->
 <script src="modules/platform/delta.js?v=1" defer></script>
-<script src="modules/platform/offline/transport.js?v=281" defer></script>
-<script src="modules/platform/offline/status.js?v=4" defer></script>
-<link rel="stylesheet" href="modules/platform/offline/styles.css?v=1">
-<script src="modules/platform/registry.js?v=281" defer></script>
+<script src="modules/platform/offline/device-folder.js?v=282" defer></script>
+<script src="modules/platform/offline/transport.js?v=282" defer></script>
+<script src="modules/platform/offline/status.js?v=282" defer></script>
+<link rel="stylesheet" href="modules/platform/offline/styles.css?v=282">
+<script src="modules/platform/registry.js?v=282" defer></script>
 <link rel="stylesheet" href="modules/platform/styles.css?v=4">
 <script src="modules/files/core.js?v=1" defer></script>
-<script src="modules/chat/core.js?v=281" defer></script>
-<script src="modules/gallery/core.js?v=276" defer></script>
-<script src="modules/gallery/exports.js?v=2" defer></script>
+<script src="modules/chat/core.js?v=282" defer></script>
+<script src="modules/gallery/core.js?v=282" defer></script>
+<script src="modules/gallery/exports.js?v=282" defer></script>
 <script src="modules/gallery/public-share.js?v=1" defer></script>
 <script src="modules/gallery/music.js?v=1" defer></script>
 <script src="modules/gallery/legacy-layout.js?v=2" defer></script>
-<script src="modules/gallery/workspace.js?v=270" defer></script>
+<script src="modules/gallery/workspace.js?v=282" defer></script>
 <link rel="stylesheet" href="modules/gallery/styles.css?v=5">
 <script src="modules/files/workspace.js?v=2" defer></script>
 <link rel="stylesheet" href="modules/files/styles.css?v=2">
 <script src="modules/chat/realtime-channel.js?v=267" defer></script>
- <script src="modules/chat/call-manager.js?v=277" defer></script>
- <script src="modules/chat/call-ui.js?v=281" defer></script>
+ <script src="modules/chat/call-manager.js?v=282" defer></script>
+ <script src="modules/chat/call-ui.js?v=282" defer></script>
+ <script src="modules/chat/call-directory.js?v=282" defer></script>
 <script src="mark-product-story.js?v=274" defer></script>
 <script src="modules/chat/production.js?v=274" defer></script>
-<script src="modules/chat/voice-notes.js?v=274" defer></script>
+<script src="modules/chat/voice-notes.js?v=282" defer></script>
 <script src="modules/chat/location.js?v=274" defer></script>
 <script src="modules/chat/mark-guide.js?v=276" defer></script>
  <script src="modules/chat/polls.js?v=281" defer></script>
 <link rel="stylesheet" href="modules/chat/polls.css?v=281">
-<script src="modules/chat/workspace.js?v=281" defer></script>
+<script src="modules/chat/settings.js?v=282" defer></script>
+<script src="modules/chat/workspace.js?v=282" defer></script>
 <script src="modules/chat/entry.js?v=281" defer></script>
-<link rel="stylesheet" href="modules/chat/styles.css?v=281">
+<link rel="stylesheet" href="modules/chat/styles.css?v=282">
+<link rel="stylesheet" href="modules/chat/settings.css?v=282">
 <link rel="stylesheet" href="modules/chat/production.css?v=274">
-<link rel="stylesheet" href="modules/chat/voice-notes.css?v=274">
+<link rel="stylesheet" href="modules/chat/voice-notes.css?v=282">
 <link rel="stylesheet" href="modules/chat/location.css?v=274">
 <link rel="stylesheet" href="modules/chat/mark-guide.css?v=274">
- <link rel="stylesheet" href="modules/chat/call-ui.css?v=281">
-<script src="modules/communications/core.js?v=1" defer></script>
+ <link rel="stylesheet" href="modules/chat/call-ui.css?v=282">
+ <link rel="stylesheet" href="modules/chat/call-directory.css?v=282">
+<script src="modules/communications/core.js?v=282" defer></script>
 <script src="modules/communications/workspace.js?v=1" defer></script>
 <link rel="stylesheet" href="modules/communications/styles.css?v=1">
-<script src="modules/finance/entry.js?v=1" defer></script>
+<script src="modules/finance/entry.js?v=282" defer></script>
 <link rel="stylesheet" href="modules/finance/styles.css?v=1">
 <script src="modules/server/core.js?v=1" defer></script>
 <script src="modules/server/workspace.js?v=1" defer></script>
@@ -6651,9 +6670,9 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
 <script src="barcode-workspace.js?v=1" defer></script>
 <script src="touch-keyboard.js?v=281" defer></script>
 <script src="developer-profile.js?v=276" defer></script>
-<script src="app-updates.js?v=281" defer data-release="281"></script>
+<script src="app-updates.js?v=282" defer data-release="282"></script>
 <link rel="stylesheet" href="release-notes.css?v=267">
-<script src="release-notes.js?v=281" defer data-surface="main" data-release="281"></script>
+<script src="release-notes.js?v=282" defer data-surface="main" data-release="282"></script>
 <link rel="stylesheet" href="currency-calculator.css?v=11">
 <link rel="stylesheet" href="business-ui.css?v=1">
 <link rel="stylesheet" href="settings-responsive.css?v=6">
@@ -9163,7 +9182,7 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
             <button class="btn btn-s btn-sm">🖼️ <span data-i18n="change_logo">تغيير اللوجو</span></button>
             <input type="file" accept="image/*" onchange="handleSettingsLogo(event)" style="position:absolute;inset:0;opacity:0;cursor:pointer;">
           </div>
-          <button class="btn btn-s btn-sm" onclick="resetSettingsLogo()">🔄 <span data-i18n="reset_logo">استعادة الافتراضي</span></button>
+          <button class="btn btn-s btn-sm" onclick="resetSettingsLogo()">🔄 <span data-i18n="reset_logo">إزالة الشعار</span></button>
         </div>
       </div>
       <div class="card">
@@ -9818,7 +9837,7 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
 <!-- ============================================================
      JAVASCRIPT
 ============================================================ -->
-<script src="ui-i18n.js?v=276"></script>
+<script src="ui-i18n.js?v=282"></script>
 <script>
 'use strict';
 
@@ -10723,12 +10742,12 @@ const WF_DRIVE_RECOVERY_KEY='wf_drive_recovery_v21';
 const WF_DRIVE_SETUP_KEY='wf_drive_setup_seen_v21';
 function wfRecoveryTexts(){
   const all={
-    ar:{welcome:'بياناتك ترجع معك',welcomeSub:'هل استخدمت WOW من قبل؟ اتصل بحساب Google نفسه للبحث عن نسختك الاحتياطية.',connect:'الاتصال بـ Google Drive',later:'لاحقًا',privacy:'لن نغيّر أي نسخة محفوظة قبل اختيارك.',search:'جارٍ البحث عن نسختك',searchSub:'نتحقق من النسخ المحفوظة في الحساب الذي اخترته.',found:'توجد نسخة احتياطية سابقة',foundSub:'يمكنك استعادة بياناتك ومتابعة العمل من حيث توقفت.',safeCancel:'إلغاء الاستعادة لا يحذف النسخة ولا يستبدلها. يمكنك استعادتها لاحقًا من الإعدادات.',paused:'النسخ متوقف مؤقتًا',timeout:'انتهت مهلة الاتصال. تحقق من الإنترنت وأعد المحاولة.',held:'نسخة سابقة محفوظة',heldSub:'أوقفنا رفع بيانات هذا الجهاز لحماية نسختك السابقة. استعدها أو اختر بدء نسخة جديدة.',newBackup:'بدء نسخة جديدة',replaceConfirm:'سيتم استبدال النسخة السابقة في Google Drive ببيانات هذا الجهاز. لن تتمكن من استعادة النسخة السابقة من داخل البرنامج بعد ذلك. هل تريد المتابعة؟',noBackup:'الحساب متصل — لا توجد نسخة سابقة',noBackupSub:'لم نجد نسخة محفوظة لهذا البرنامج في الحساب الذي اخترته. يمكنك اختيار حساب آخر أو البدء ببيانات هذا الجهاز.',start:'بدء النسخ الاحتياطي',switchAccount:'اختيار حساب آخر',retry:'إعادة المحاولة',failedSearch:'تعذر البحث عن النسخة',failedSub:'لم نغيّر أي ملف في Google Drive. تحقق من الإنترنت والإذن ثم أعد المحاولة.',download:'تنزيل النسخة',check:'التحقق من البيانات',save:'حفظ البيانات على الجهاز',done:'اكتملت الاستعادة',restoreTitle:'نستعيد بياناتك',restoreSub:'أبقِ هذه الشاشة مفتوحة حتى اكتمال الاستعادة.',success:'كل شيء جاهز',successSub:'تمت استعادة بياناتك بنجاح. يمكنك الآن العودة إلى العمل.',continue:'الدخول إلى البرنامج',clients:'عميل',products:'منتج',invoices:'فاتورة',payments:'دفعة',wait:'انتظر اكتمال العملية الحالية ثم حاول مجددًا.',authTimeout:'انتهت مهلة اختيار الحساب. اضغط إعادة المحاولة.',missing:'لم تعد النسخة متاحة في هذا الحساب. أعد البحث أو اختر الحساب الصحيح.',close:'إغلاق',cloud:'نسخة Google Drive',local:'نسخة من الجهاز',restoreFailed:'لم تكتمل الاستعادة. بقيت بيانات الجهاز والنسخة السحابية محفوظة.'},
-    tr:{welcome:'Verileriniz sizinle gelir',welcomeSub:'WOW’u daha önce kullandınız mı? Yedeğinizi bulmak için aynı Google hesabına bağlanın.',connect:'Google Drive’a Bağlan',later:'Daha sonra',privacy:'Seçiminizden önce mevcut yedeğe dokunulmaz.',search:'Yedeğiniz aranıyor',searchSub:'Seçtiğiniz hesaptaki yedekler kontrol ediliyor.',found:'Önceki yedek bulundu',foundSub:'Verilerinizi geri yükleyip kaldığınız yerden devam edin.',safeCancel:'İptal etmek yedeği silmez veya değiştirmez. Ayarlardan daha sonra geri yükleyebilirsiniz.',paused:'Yedekleme duraklatıldı',timeout:'Bağlantı zaman aşımına uğradı. İnterneti kontrol edip tekrar deneyin.',held:'Önceki yedek korundu',heldSub:'Eski yedeği korumak için bu cihazdan yükleme duraklatıldı. Geri yükleyin veya yeni bir yedek başlatın.',newBackup:'Yeni yedek başlat',replaceConfirm:'Google Drive’daki önceki yedek bu cihazın verileriyle değiştirilecek. Önceki yedek artık uygulamadan geri yüklenemez. Devam edilsin mi?',noBackup:'Hesap bağlandı — yedek bulunamadı',noBackupSub:'Bu hesapta bu uygulamanın yedeğini bulamadık. Başka hesap seçebilir veya bu cihazın verileriyle başlayabilirsiniz.',start:'Yedeklemeyi başlat',switchAccount:'Başka hesap seç',retry:'Tekrar dene',failedSearch:'Yedek aranamadı',failedSub:'Google Drive’da hiçbir dosya değiştirilmedi. İnterneti ve izni kontrol edip tekrar deneyin.',download:'Yedek indiriliyor',check:'Veriler doğrulanıyor',save:'Cihaza kaydediliyor',done:'Geri yükleme tamamlandı',restoreTitle:'Verileriniz geri yükleniyor',restoreSub:'Geri yükleme bitene kadar bu ekranı açık tutun.',success:'Her şey hazır',successSub:'Verileriniz başarıyla geri yüklendi. Çalışmaya devam edebilirsiniz.',continue:'Uygulamaya devam et',clients:'müşteri',products:'ürün',invoices:'fatura',payments:'ödeme',wait:'İşlemin tamamlanmasını bekleyip yeniden deneyin.',authTimeout:'Hesap seçimi zaman aşımına uğradı. Tekrar deneyin.',missing:'Yedek bu hesapta artık bulunamıyor. Yeniden arayın veya doğru hesabı seçin.',close:'Kapat',cloud:'Google Drive yedeği',local:'Cihazdaki yedek',restoreFailed:'Geri yükleme tamamlanamadı. Cihaz verileri ve bulut yedeği korundu.'},
-    en:{welcome:'Bring your data with you',welcomeSub:'Used WOW before? Connect the same Google account to find your backup.',connect:'Connect Google Drive',later:'Later',privacy:'Your existing backup stays unchanged until you choose.',search:'Looking for your backup',searchSub:'Checking saved backups in your selected account.',found:'Previous backup found',foundSub:'Restore your data and pick up where you left off.',safeCancel:'Canceling does not delete or replace your backup. You can restore it later in Settings.',paused:'Backups paused',timeout:'The connection timed out. Check your internet connection and try again.',held:'Previous backup preserved',heldSub:'Uploads from this device are paused to protect your previous backup. Restore it or choose to start a new backup.',newBackup:'Start a new backup',replaceConfirm:'Your previous Google Drive backup will be replaced with the data on this device. The previous backup will no longer be restorable from this app. Continue?',noBackup:'Account connected — no backup found',noBackupSub:'We could not find a backup for this app in the selected account. Choose another account or start with the data on this device.',start:'Start backing up',switchAccount:'Choose another account',retry:'Try again',failedSearch:'Could not search for a backup',failedSub:'No Google Drive files were changed. Check your connection and permission, then try again.',download:'Downloading backup',check:'Checking your data',save:'Saving to this device',done:'Restore complete',restoreTitle:'Restoring your data',restoreSub:'Keep this screen open until the restore finishes.',success:'You’re all set',successSub:'Your data was restored successfully. You can continue working now.',continue:'Continue to the app',clients:'clients',products:'products',invoices:'invoices',payments:'payments',wait:'Wait for the current operation to finish and try again.',authTimeout:'Account selection timed out. Please try again.',missing:'This backup is no longer available in this account. Search again or choose the correct account.',close:'Close',cloud:'Google Drive backup',local:'Backup from this device',restoreFailed:'Restore did not finish. Your device data and cloud backup were preserved.'}
+    ar:{welcome:'بياناتك ترجع معك',welcomeSub:'هل استخدمت مارك ربوت من قبل؟ اتصل بحساب Google نفسه للبحث عن نسختك الاحتياطية.',connect:'الاتصال بـ Google Drive',later:'لاحقًا',privacy:'لن نغيّر أي نسخة محفوظة قبل اختيارك.',search:'جارٍ البحث عن نسختك',searchSub:'نتحقق من النسخ المحفوظة في الحساب الذي اخترته.',found:'توجد نسخة احتياطية سابقة',foundSub:'يمكنك استعادة بياناتك ومتابعة العمل من حيث توقفت.',safeCancel:'إلغاء الاستعادة لا يحذف النسخة ولا يستبدلها. يمكنك استعادتها لاحقًا من الإعدادات.',paused:'النسخ متوقف مؤقتًا',timeout:'انتهت مهلة الاتصال. تحقق من الإنترنت وأعد المحاولة.',held:'نسخة سابقة محفوظة',heldSub:'أوقفنا رفع بيانات هذا الجهاز لحماية نسختك السابقة. استعدها أو اختر بدء نسخة جديدة.',newBackup:'بدء نسخة جديدة',replaceConfirm:'سيتم استبدال النسخة السابقة في Google Drive ببيانات هذا الجهاز. لن تتمكن من استعادة النسخة السابقة من داخل البرنامج بعد ذلك. هل تريد المتابعة؟',noBackup:'الحساب متصل — لا توجد نسخة سابقة',noBackupSub:'لم نجد نسخة محفوظة لهذا البرنامج في الحساب الذي اخترته. يمكنك اختيار حساب آخر أو البدء ببيانات هذا الجهاز.',start:'بدء النسخ الاحتياطي',switchAccount:'اختيار حساب آخر',retry:'إعادة المحاولة',failedSearch:'تعذر البحث عن النسخة',failedSub:'لم نغيّر أي ملف في Google Drive. تحقق من الإنترنت والإذن ثم أعد المحاولة.',download:'تنزيل النسخة',check:'التحقق من البيانات',save:'حفظ البيانات على الجهاز',done:'اكتملت الاستعادة',restoreTitle:'نستعيد بياناتك',restoreSub:'أبقِ هذه الشاشة مفتوحة حتى اكتمال الاستعادة.',success:'كل شيء جاهز',successSub:'تمت استعادة بياناتك بنجاح. يمكنك الآن العودة إلى العمل.',continue:'الدخول إلى البرنامج',clients:'عميل',products:'منتج',invoices:'فاتورة',payments:'دفعة',wait:'انتظر اكتمال العملية الحالية ثم حاول مجددًا.',authTimeout:'انتهت مهلة اختيار الحساب. اضغط إعادة المحاولة.',missing:'لم تعد النسخة متاحة في هذا الحساب. أعد البحث أو اختر الحساب الصحيح.',close:'إغلاق',cloud:'نسخة Google Drive',local:'نسخة من الجهاز',restoreFailed:'لم تكتمل الاستعادة. بقيت بيانات الجهاز والنسخة السحابية محفوظة.'},
+    tr:{welcome:'Verileriniz sizinle gelir',welcomeSub:'Mark Robot’u daha önce kullandınız mı? Yedeğinizi bulmak için aynı Google hesabına bağlanın.',connect:'Google Drive’a Bağlan',later:'Daha sonra',privacy:'Seçiminizden önce mevcut yedeğe dokunulmaz.',search:'Yedeğiniz aranıyor',searchSub:'Seçtiğiniz hesaptaki yedekler kontrol ediliyor.',found:'Önceki yedek bulundu',foundSub:'Verilerinizi geri yükleyip kaldığınız yerden devam edin.',safeCancel:'İptal etmek yedeği silmez veya değiştirmez. Ayarlardan daha sonra geri yükleyebilirsiniz.',paused:'Yedekleme duraklatıldı',timeout:'Bağlantı zaman aşımına uğradı. İnterneti kontrol edip tekrar deneyin.',held:'Önceki yedek korundu',heldSub:'Eski yedeği korumak için bu cihazdan yükleme duraklatıldı. Geri yükleyin veya yeni bir yedek başlatın.',newBackup:'Yeni yedek başlat',replaceConfirm:'Google Drive’daki önceki yedek bu cihazın verileriyle değiştirilecek. Önceki yedek artık uygulamadan geri yüklenemez. Devam edilsin mi?',noBackup:'Hesap bağlandı — yedek bulunamadı',noBackupSub:'Bu hesapta bu uygulamanın yedeğini bulamadık. Başka hesap seçebilir veya bu cihazın verileriyle başlayabilirsiniz.',start:'Yedeklemeyi başlat',switchAccount:'Başka hesap seç',retry:'Tekrar dene',failedSearch:'Yedek aranamadı',failedSub:'Google Drive’da hiçbir dosya değiştirilmedi. İnterneti ve izni kontrol edip tekrar deneyin.',download:'Yedek indiriliyor',check:'Veriler doğrulanıyor',save:'Cihaza kaydediliyor',done:'Geri yükleme tamamlandı',restoreTitle:'Verileriniz geri yükleniyor',restoreSub:'Geri yükleme bitene kadar bu ekranı açık tutun.',success:'Her şey hazır',successSub:'Verileriniz başarıyla geri yüklendi. Çalışmaya devam edebilirsiniz.',continue:'Uygulamaya devam et',clients:'müşteri',products:'ürün',invoices:'fatura',payments:'ödeme',wait:'İşlemin tamamlanmasını bekleyip yeniden deneyin.',authTimeout:'Hesap seçimi zaman aşımına uğradı. Tekrar deneyin.',missing:'Yedek bu hesapta artık bulunamıyor. Yeniden arayın veya doğru hesabı seçin.',close:'Kapat',cloud:'Google Drive yedeği',local:'Cihazdaki yedek',restoreFailed:'Geri yükleme tamamlanamadı. Cihaz verileri ve bulut yedeği korundu.'},
+    en:{welcome:'Bring your data with you',welcomeSub:'Used Mark Robot before? Connect the same Google account to find your backup.',connect:'Connect Google Drive',later:'Later',privacy:'Your existing backup stays unchanged until you choose.',search:'Looking for your backup',searchSub:'Checking saved backups in your selected account.',found:'Previous backup found',foundSub:'Restore your data and pick up where you left off.',safeCancel:'Canceling does not delete or replace your backup. You can restore it later in Settings.',paused:'Backups paused',timeout:'The connection timed out. Check your internet connection and try again.',held:'Previous backup preserved',heldSub:'Uploads from this device are paused to protect your previous backup. Restore it or choose to start a new backup.',newBackup:'Start a new backup',replaceConfirm:'Your previous Google Drive backup will be replaced with the data on this device. The previous backup will no longer be restorable from this app. Continue?',noBackup:'Account connected — no backup found',noBackupSub:'We could not find a backup for this app in the selected account. Choose another account or start with the data on this device.',start:'Start backing up',switchAccount:'Choose another account',retry:'Try again',failedSearch:'Could not search for a backup',failedSub:'No Google Drive files were changed. Check your connection and permission, then try again.',download:'Downloading backup',check:'Checking your data',save:'Saving to this device',done:'Restore complete',restoreTitle:'Restoring your data',restoreSub:'Keep this screen open until the restore finishes.',success:'You’re all set',successSub:'Your data was restored successfully. You can continue working now.',continue:'Continue to the app',clients:'clients',products:'products',invoices:'invoices',payments:'payments',wait:'Wait for the current operation to finish and try again.',authTimeout:'Account selection timed out. Please try again.',missing:'This backup is no longer available in this account. Search again or choose the correct account.',close:'Close',cloud:'Google Drive backup',local:'Backup from this device',restoreFailed:'Restore did not finish. Your device data and cloud backup were preserved.'}
   ,
-  fr: {welcome:"Retrouvez vos données",welcomeSub:"Vous avez déjà utilisé WOW ? Connectez le même compte Google pour retrouver votre sauvegarde.",connect:"Connecter Google Drive",later:"Plus tard",privacy:"La sauvegarde existante reste inchangée jusqu’à votre choix.",search:"Recherche de votre sauvegarde",searchSub:"Vérification des sauvegardes dans le compte choisi.",found:"Sauvegarde précédente trouvée",foundSub:"Restaurez vos données et reprenez votre travail.",safeCancel:"Annuler ne supprime ni ne remplace votre sauvegarde. Vous pourrez la restaurer dans les paramètres.",paused:"Sauvegardes suspendues",timeout:"Délai de connexion dépassé. Vérifiez votre connexion et réessayez.",held:"Sauvegarde précédente conservée",heldSub:"Les envois de cet appareil sont suspendus pour protéger votre ancienne sauvegarde. Restaurez-la ou créez-en une nouvelle.",newBackup:"Créer une nouvelle sauvegarde",replaceConfirm:"La sauvegarde Google Drive précédente sera remplacée par les données de cet appareil et ne pourra plus être restaurée depuis cette application. Continuer ?",noBackup:"Compte connecté — aucune sauvegarde trouvée",noBackupSub:"Aucune sauvegarde de cette application dans ce compte. Choisissez un autre compte ou utilisez les données de cet appareil.",start:"Démarrer les sauvegardes",switchAccount:"Choisir un autre compte",retry:"Réessayer",failedSearch:"Recherche de sauvegarde impossible",failedSub:"Aucun fichier Google Drive n’a été modifié. Vérifiez la connexion et les autorisations, puis réessayez.",download:"Téléchargement de la sauvegarde",check:"Vérification des données",save:"Enregistrement sur cet appareil",done:"Restauration terminée",restoreTitle:"Restauration des données",restoreSub:"Gardez cet écran ouvert jusqu’à la fin de la restauration.",success:"Tout est prêt",successSub:"Vos données ont été restaurées. Vous pouvez continuer à travailler.",continue:"Continuer vers l’application",clients:"clients",products:"produits",invoices:"factures",payments:"paiements",wait:"Attendez la fin de l’opération en cours et réessayez.",authTimeout:"Délai de sélection du compte dépassé. Réessayez.",missing:"Cette sauvegarde n’est plus disponible dans ce compte. Relancez la recherche ou choisissez le bon compte.",close:"Fermer",cloud:"Sauvegarde Google Drive",local:"Sauvegarde de cet appareil",restoreFailed:"La restauration n’a pas abouti. Les données de l’appareil et la sauvegarde en ligne ont été conservées."},
-  ru: {welcome:"Перенесите свои данные",welcomeSub:"Уже использовали WOW? Подключите тот же аккаунт Google, чтобы найти копию.",connect:"Подключить Google Диск",later:"Позже",privacy:"Существующая копия не изменится до вашего решения.",search:"Поиск вашей копии",searchSub:"Проверка копий в выбранном аккаунте.",found:"Найдена предыдущая копия",foundSub:"Восстановите данные и продолжайте работу.",safeCancel:"Отмена не удаляет и не заменяет копию. Её можно восстановить позже в настройках.",paused:"Копирование приостановлено",timeout:"Время подключения истекло. Проверьте интернет и повторите попытку.",held:"Предыдущая копия сохранена",heldSub:"Загрузка с устройства приостановлена для защиты предыдущей копии. Восстановите её или создайте новую.",newBackup:"Создать новую копию",replaceConfirm:"Предыдущая копия в Google Диске будет заменена данными этого устройства. Восстановить прежнюю копию из приложения будет невозможно. Продолжить?",noBackup:"Аккаунт подключён — копия не найдена",noBackupSub:"В выбранном аккаунте копий приложения нет. Выберите другой аккаунт или используйте данные устройства.",start:"Начать копирование",switchAccount:"Выбрать другой аккаунт",retry:"Повторить",failedSearch:"Не удалось найти копию",failedSub:"Файлы Google Диска не изменены. Проверьте подключение и разрешения и повторите попытку.",download:"Загрузка копии",check:"Проверка данных",save:"Сохранение на устройстве",done:"Восстановление завершено",restoreTitle:"Восстановление данных",restoreSub:"Не закрывайте экран до завершения восстановления.",success:"Всё готово",successSub:"Данные восстановлены. Можно продолжать работу.",continue:"Перейти в приложение",clients:"клиентов",products:"товаров",invoices:"счетов",payments:"платежей",wait:"Дождитесь завершения текущей операции и повторите попытку.",authTimeout:"Время выбора аккаунта истекло. Повторите попытку.",missing:"Эта копия больше недоступна в аккаунте. Повторите поиск или выберите нужный аккаунт.",close:"Закрыть",cloud:"Копия в Google Диске",local:"Копия с этого устройства",restoreFailed:"Восстановление не завершено. Данные устройства и облачная копия сохранены."}
+  fr: {welcome:"Retrouvez vos données",welcomeSub:"Vous avez déjà utilisé Mark Robot ? Connectez le même compte Google pour retrouver votre sauvegarde.",connect:"Connecter Google Drive",later:"Plus tard",privacy:"La sauvegarde existante reste inchangée jusqu’à votre choix.",search:"Recherche de votre sauvegarde",searchSub:"Vérification des sauvegardes dans le compte choisi.",found:"Sauvegarde précédente trouvée",foundSub:"Restaurez vos données et reprenez votre travail.",safeCancel:"Annuler ne supprime ni ne remplace votre sauvegarde. Vous pourrez la restaurer dans les paramètres.",paused:"Sauvegardes suspendues",timeout:"Délai de connexion dépassé. Vérifiez votre connexion et réessayez.",held:"Sauvegarde précédente conservée",heldSub:"Les envois de cet appareil sont suspendus pour protéger votre ancienne sauvegarde. Restaurez-la ou créez-en une nouvelle.",newBackup:"Créer une nouvelle sauvegarde",replaceConfirm:"La sauvegarde Google Drive précédente sera remplacée par les données de cet appareil et ne pourra plus être restaurée depuis cette application. Continuer ?",noBackup:"Compte connecté — aucune sauvegarde trouvée",noBackupSub:"Aucune sauvegarde de cette application dans ce compte. Choisissez un autre compte ou utilisez les données de cet appareil.",start:"Démarrer les sauvegardes",switchAccount:"Choisir un autre compte",retry:"Réessayer",failedSearch:"Recherche de sauvegarde impossible",failedSub:"Aucun fichier Google Drive n’a été modifié. Vérifiez la connexion et les autorisations, puis réessayez.",download:"Téléchargement de la sauvegarde",check:"Vérification des données",save:"Enregistrement sur cet appareil",done:"Restauration terminée",restoreTitle:"Restauration des données",restoreSub:"Gardez cet écran ouvert jusqu’à la fin de la restauration.",success:"Tout est prêt",successSub:"Vos données ont été restaurées. Vous pouvez continuer à travailler.",continue:"Continuer vers l’application",clients:"clients",products:"produits",invoices:"factures",payments:"paiements",wait:"Attendez la fin de l’opération en cours et réessayez.",authTimeout:"Délai de sélection du compte dépassé. Réessayez.",missing:"Cette sauvegarde n’est plus disponible dans ce compte. Relancez la recherche ou choisissez le bon compte.",close:"Fermer",cloud:"Sauvegarde Google Drive",local:"Sauvegarde de cet appareil",restoreFailed:"La restauration n’a pas abouti. Les données de l’appareil et la sauvegarde en ligne ont été conservées."},
+  ru: {welcome:"Перенесите свои данные",welcomeSub:"Уже использовали Mark Robot? Подключите тот же аккаунт Google, чтобы найти копию.",connect:"Подключить Google Диск",later:"Позже",privacy:"Существующая копия не изменится до вашего решения.",search:"Поиск вашей копии",searchSub:"Проверка копий в выбранном аккаунте.",found:"Найдена предыдущая копия",foundSub:"Восстановите данные и продолжайте работу.",safeCancel:"Отмена не удаляет и не заменяет копию. Её можно восстановить позже в настройках.",paused:"Копирование приостановлено",timeout:"Время подключения истекло. Проверьте интернет и повторите попытку.",held:"Предыдущая копия сохранена",heldSub:"Загрузка с устройства приостановлена для защиты предыдущей копии. Восстановите её или создайте новую.",newBackup:"Создать новую копию",replaceConfirm:"Предыдущая копия в Google Диске будет заменена данными этого устройства. Восстановить прежнюю копию из приложения будет невозможно. Продолжить?",noBackup:"Аккаунт подключён — копия не найдена",noBackupSub:"В выбранном аккаунте копий приложения нет. Выберите другой аккаунт или используйте данные устройства.",start:"Начать копирование",switchAccount:"Выбрать другой аккаунт",retry:"Повторить",failedSearch:"Не удалось найти копию",failedSub:"Файлы Google Диска не изменены. Проверьте подключение и разрешения и повторите попытку.",download:"Загрузка копии",check:"Проверка данных",save:"Сохранение на устройстве",done:"Восстановление завершено",restoreTitle:"Восстановление данных",restoreSub:"Не закрывайте экран до завершения восстановления.",success:"Всё готово",successSub:"Данные восстановлены. Можно продолжать работу.",continue:"Перейти в приложение",clients:"клиентов",products:"товаров",invoices:"счетов",payments:"платежей",wait:"Дождитесь завершения текущей операции и повторите попытку.",authTimeout:"Время выбора аккаунта истекло. Повторите попытку.",missing:"Эта копия больше недоступна в аккаунте. Повторите поиск или выберите нужный аккаунт.",close:"Закрыть",cloud:"Копия в Google Диске",local:"Копия с этого устройства",restoreFailed:"Восстановление не завершено. Данные устройства и облачная копия сохранены."}
 };return all[S.lang]||all.en;
 }
 function wfRecoveryGet(){
@@ -11200,18 +11219,18 @@ invClientFilter:null,
   printOpts:{...WF_DEFAULT_PRINT_OPTS},
   currentPayInvId:null,
   settings:{
-    companyName:'WOW Furniture',
-    address:'Türkiye · BURSA · İnegöl / MESUDİYE MAH. ALPER SOK. NO:1/1',
-    phone:'+90 538 626 37 00',email:'wowmobilya@hotmail.com',
-    website:'www.wowmobilya.net',mersis:'0086121803200001',
-    bankName:'ZİRAAT BANK',
-    beneficiary:'WOW MOBİLYA METAL TEKSTİL İTHALAT İHRACAT SANAYİ VE TİCARET LİMİTED ŞİRKETİ',
-    ibanUSD:'TR77 0001 0026 6092 2620 3350 02',
-    ibanTRY:'TR07 0001 0026 6092 2620 3350 01',
-    ibanEUR:'TR00 0001 0026 6092 2620 3350 03',
-    swift:'TCZBTR2AXXX',accountNo:'555412222482',
-    authPerson:'MUTEZ BILLAH',
-       defaultNotes:'DELIVERY AFTER 45 DAYS OF RECEIVING THE DEPOSIT',
+    companyName:'',
+    address:'',
+    phone:'',email:'',
+    website:'',mersis:'',
+    bankName:'',
+    beneficiary:'',
+    ibanUSD:'',
+    ibanTRY:'',
+    ibanEUR:'',
+    swift:'',accountNo:'',
+    authPerson:'',
+       defaultNotes:'',
     kdvRate:20,manualUsdTry:null,manualUsdEur:null,
     logo: '',
       prefixExt: 'A', nextNoExt: 5000,
@@ -11561,7 +11580,7 @@ name_hasan: 'أ. حسن الحلو',
     opt_barcode:'الباركود',opt_images:'الصور',opt_weights:'الأوزان',
     opt_signatures:'التوقيعات',opt_notes:'الملاحظات',opt_bank:'البنك',opt_rates:'أسعار الصرف',
     btn_add_payment:'💰 إضافة دفعة',
-    reset_logo:'استعادة الافتراضي', logo_restored:'✅ تم استعادة اللوجو الافتراضي',
+    reset_logo:'إزالة الشعار', logo_restored:'✅ تمت إزالة الشعار',
     ai_greet_morning:['صباح النور! يوم جديد مليء بالفرص 🌟','صباح الخير! جاهز لإنشاء فواتير رائعة؟ ✨','بداية رائعة! الصباح وقت الإنجاز 💪'],
     ai_greet_noon:['يومك سعيد! كيف يسير العمل؟ 😊','نهار مثمر! الفواتير في انتظارك 📄','وقت الذروة! لنُنجز معاً 🚀'],
     ai_greet_evening:['مساء الخير! وقت مراجعة الأعمال 📊','مساء النور! كيف كان يومك؟ 🌆','أمسية هادئة للعمل بتركيز 💼'],
@@ -11628,7 +11647,7 @@ sum_balance_due: 'Kalan Tutar',
 sum_btn_preview: 'Önizle',
 sum_btn_save:    'Kaydet',
 sum_btn_print:   'Yazdır',
-    reset_logo:'Varsayılana Dön', logo_restored:'✅ Varsayılan logo geri yüklendi',
+    reset_logo:'Logoyu kaldır', logo_restored:'✅ Logo kaldırıldı',
  pr_tab_coffee:'Orta Sehpa', pr_tab_dresser:'Dresuar', pr_tab_side:'Yan Sehpa', pr_tab_tv:'TV Ünitesi',
 st_seq_ext: 'Dış Fatura Serisi (A)', st_seq_ret: 'Perakende Serisi (B)', st_seq_whl: 'Toptan Serisi (C)',
 kdv_rate_word: 'Oran:',
@@ -11776,7 +11795,7 @@ sum_balance_due: 'Balance Due',
 sum_btn_preview: 'Preview',
 sum_btn_save:    'Save',
 sum_btn_print:   'Print',
-    reset_logo:'Restore Default', logo_restored:'✅ Default logo restored',
+    reset_logo:'Remove logo', logo_restored:'✅ Logo removed',
     pr_tab_coffee:'Coffee Table', pr_tab_dresser:'Console table', pr_tab_side:'Side Table', pr_tab_tv:'TV Table',
 st_seq_ext: 'External Sequence (A)', st_seq_ret: 'Retail Sequence (B)', st_seq_whl: 'Wholesale Sequence (C)',
 kdv_rate_word: 'Rate:',
@@ -11897,7 +11916,7 @@ const WF_UI_COPY = [
   ["inv_client_filter_all", "Afficher toutes les factures", "Показать все счета"],
   ["nav_panel", "Tableau de bord", "Панель управления"],
   ["nav_barcode opt_barcode", "Code-barres", "Штрихкод"],
-  ["logo_restored", "✅ Logo par défaut restauré", "✅ Логотип по умолчанию восстановлен"],
+  ["logo_restored", "✅ Logo supprimé", "✅ Логотип удалён"],
   ["pr_tab_coffee", "Table basse", "Журнальный столик"],
   ["pr_tab_dresser", "Table console", "Консольный столик"],
   ["pr_tab_side", "Table d’appoint", "Приставной столик"],
@@ -12075,7 +12094,7 @@ const WF_UI_COPY = [
   ['cancel','Annuler','Отмена'],
   ['settings','Paramètres','Настройки'],
   ['change_logo','Changer le logo','Изменить логотип'],
-  ['reset_logo','Rétablir le logo par défaut','Восстановить исходный логотип'],
+  ['reset_logo','Supprimer le logo','Удалить логотип'],
   ['tab_bank','Banque','Банк'],
   ['tab_invoice','Paramètres des factures','Настройки счетов'],
   ['tab_data','Données','Данные'],
@@ -13833,6 +13852,7 @@ function wfIsTouchTablet(){
 ============================================================ */
 let _isPopState=false;
 function showPage(id,pushHistory=true){
+  if(window.WFMarkChatApp&&id!=='chat')return false;
   if(window.WFAccountAccess&&!window.WFAccountAccess.canRoute(id)){window.WFAccountAccess.allow('unknown.route');return false;}
   wfCancelPendingRenders();
   const root=document.documentElement;
@@ -13898,13 +13918,14 @@ closeSidebar();
 updateQabActive(id); // ✅ أضف هنا
 window.scrollTo({top:0,behavior:'auto'});
   if(pushHistory&&!_isPopState){
-    const url='#'+id;
+    const url=window.WFMarkChatApp?location.pathname+location.search+'#chat':'#'+id;
     if(window.location.hash===url)history.replaceState({page:id},'',url);
     else history.pushState({page:id},'',url);
   }
 }
 function getCurrentPage(){const active=document.querySelector('.page.active');return active?active.id.replace('page-',''):'dashboard';}
 window.addEventListener('popstate',(e)=>{
+  if(window.WFMarkChatApp){showPage('chat',false);return;}
   if(window.WFOperations?.handleHistory(e))return;
   if(window.WFNotifications?.handleHistory(e))return;
   const openModalEl=document.querySelector('.modal-ov.open');
@@ -13977,6 +13998,7 @@ const PARENT_MAP = {
 };
 
 function goBack() {
+  if(window.WFMarkChatApp)return;
   const cur = getCurrentPage();
 
   // ── صفحة إضافة/تعديل منتج
@@ -14094,7 +14116,7 @@ function wfRenderReports(total){
 
 function wfRenderAiBrief(total){
   const host=document.getElementById('dashAiBrief');if(!host)return;const lang=S.lang||'ar';
-  const tx={ar:{title:'مساعد WOW الذكي',ready:'تم تحليل بيانات اليوم',empty:'ابدأ بإضافة أول عميل لتكوين قاعدة عملك.',products:'أضف أول منتج ليصبح الباركود والفواتير جاهزين.',invoice:'أنشئ أول فاتورة لبدء متابعة المبيعات بذكاء.',active:'البيانات مرتبة — حدّث سعر الصرف للحصول على أحدث تحويلات.',client:'إضافة عميل',product:'إضافة منتج',create:'إنشاء فاتورة',rates:'تحديث الأسعار'},tr:{title:'WOW Akıllı Asistan',ready:'Bugünün verileri analiz edildi',empty:'İş temelini oluşturmak için ilk müşterinizi ekleyin.',products:'Barkod ve faturaların hazır olması için ilk ürününüzü ekleyin.',invoice:'Satışları akıllıca takip etmeye başlamak için ilk faturayı oluşturun.',active:'Veriler düzenli — en güncel dönüşümler için kuru güncelleyin.',client:'Müşteri ekle',product:'Ürün ekle',create:'Fatura oluştur',rates:'Kurları güncelle'},en:{title:'WOW Smart Assistant',ready:'Today’s data has been analyzed',empty:'Add your first client to establish your workspace.',products:'Add your first product to enable barcode and invoices.',invoice:'Create your first invoice to begin tracking sales.',active:'Your data is organized — refresh exchange rates for current conversions.',client:'Add client',product:'Add product',create:'Create invoice',rates:'Update rates'},fr:{title:'Assistant intelligent WOW',ready:'Les données du jour ont été analysées',empty:'Ajoutez votre premier client pour créer votre espace de travail.',products:'Ajoutez votre premier produit pour activer le code-barres et les factures.',invoice:'Créez votre première facture pour suivre les ventes.',active:'Vos données sont organisées — actualisez les taux de change.',client:'Ajouter un client',product:'Ajouter un produit',create:'Créer une facture',rates:'Actualiser les taux'},ru:{title:'Умный помощник WOW',ready:'Данные за сегодня проанализированы',empty:'Добавьте первого клиента, чтобы начать работу.',products:'Добавьте первый товар для штрихкодов и счетов.',invoice:'Создайте первый счёт, чтобы отслеживать продажи.',active:'Данные в порядке — обновите курсы валют.',client:'Добавить клиента',product:'Добавить товар',create:'Создать счёт',rates:'Обновить курсы'}}[lang];
+  const tx={ar:{title:'مساعد مارك ربوت',ready:'تم تحليل بيانات اليوم',empty:'ابدأ بإضافة أول عميل لتكوين قاعدة عملك.',products:'أضف أول منتج ليصبح الباركود والفواتير جاهزين.',invoice:'أنشئ أول فاتورة لبدء متابعة المبيعات بذكاء.',active:'البيانات مرتبة — حدّث سعر الصرف للحصول على أحدث تحويلات.',client:'إضافة عميل',product:'إضافة منتج',create:'إنشاء فاتورة',rates:'تحديث الأسعار'},tr:{title:'Mark Robot Akıllı Asistan',ready:'Bugünün verileri analiz edildi',empty:'İş temelini oluşturmak için ilk müşterinizi ekleyin.',products:'Barkod ve faturaların hazır olması için ilk ürününüzü ekleyin.',invoice:'Satışları akıllıca takip etmeye başlamak için ilk faturayı oluşturun.',active:'Veriler düzenli — en güncel dönüşümler için kuru güncelleyin.',client:'Müşteri ekle',product:'Ürün ekle',create:'Fatura oluştur',rates:'Kurları güncelle'},en:{title:'Mark Robot Smart Assistant',ready:'Today’s data has been analyzed',empty:'Add your first client to establish your workspace.',products:'Add your first product to enable barcode and invoices.',invoice:'Create your first invoice to begin tracking sales.',active:'Your data is organized — refresh exchange rates for current conversions.',client:'Add client',product:'Add product',create:'Create invoice',rates:'Update rates'},fr:{title:'Assistant intelligent Mark Robot',ready:'Les données du jour ont été analysées',empty:'Ajoutez votre premier client pour créer votre espace de travail.',products:'Ajoutez votre premier produit pour activer le code-barres et les factures.',invoice:'Créez votre première facture pour suivre les ventes.',active:'Vos données sont organisées — actualisez les taux de change.',client:'Ajouter un client',product:'Ajouter un produit',create:'Créer une facture',rates:'Actualiser les taux'},ru:{title:'Умный помощник Mark Robot',ready:'Данные за сегодня проанализированы',empty:'Добавьте первого клиента, чтобы начать работу.',products:'Добавьте первый товар для штрихкодов и счетов.',invoice:'Создайте первый счёт, чтобы отслеживать продажи.',active:'Данные в порядке — обновите курсы валют.',client:'Добавить клиента',product:'Добавить товар',create:'Создать счёт',rates:'Обновить курсы'}}[lang];
   let message=tx.active,label=tx.rates,action='fetchRate()';if(!S.companies.length){message=tx.empty;label=tx.client;action="showPage('select-client-type')"}else if(!S.products.length){message=tx.products;label=tx.product;action="showPage('add-product')"}else if(!S.invoices.length){message=tx.invoice;label=tx.create;action="showPage('select-invoice-type')"}
   host.innerHTML=`<section class="wf-ai-panel"><div class="wf-ai-orb">✦</div><div class="wf-ai-copy"><div class="wf-ai-title">${tx.title}<span>${tx.ready}</span></div><p>${message}</p></div><button class="btn btn-p wf-ai-action" onclick="${action}">${label}</button></section>`;
 }
@@ -18785,7 +18807,7 @@ async function saveSettings(){
 
   const aboutLogo = document.getElementById('about-app-logo');
   if(aboutLogo) {
-    aboutLogo.onerror = () => { aboutLogo.onerror = null; aboutLogo.src = DEFAULT_WOW_LOGO; };
+    aboutLogo.onerror = () => { aboutLogo.onerror = null; aboutLogo.src = DEFAULT_COMPANY_PLACEHOLDER; };
     aboutLogo.src = normalizeImageSrc(S.settings.logo, DEFAULT_WOW_LOGO);
   }
 
@@ -18817,7 +18839,7 @@ function handleSettingsLogo(e){
 
 
 function resetSettingsLogo() {
-  const defaultLogo = DEFAULT_WOW_LOGO;
+  const defaultLogo = '';
   wfPendingSettingsLogo = defaultLogo;
   
   // تحديث المعاينة في الإعدادات
@@ -18829,7 +18851,7 @@ function resetSettingsLogo() {
   if(nl) nl.innerHTML = renderSafeImg(defaultLogo, 'logo', 'width:100%;height:100%;object-fit:contain;display:block;', DEFAULT_WOW_LOGO);
     // تحديث اللوجو في قسم عن البرنامج
   const aboutLogo = document.getElementById('about-app-logo');
-  if(aboutLogo) aboutLogo.src = defaultLogo;
+  if(aboutLogo) aboutLogo.src = DEFAULT_COMPANY_PLACEHOLDER;
 
   // استخدام دالة الترجمة للإشعار
   showToast(t('logo_restored'), 'ok');
@@ -18880,19 +18902,19 @@ function wfImageSource(src,fallback=''){
 }
 
 function wfCompanyLogo(src) {
-  if (!src || typeof src !== 'string') return DEFAULT_WOW_LOGO;
+  if (!src || typeof src !== 'string') return DEFAULT_COMPANY_PLACEHOLDER;
   const s=src.trim();
-  if (!s || /top4top\.io\/p_3861refg81\.png/.test(s)) return DEFAULT_WOW_LOGO;
-  // Remove only the artificial gold placeholder introduced by the old repair.
-  // Unrelated user-uploaded logos are never replaced.
-  if(s.startsWith('data:image/svg+xml') && /wowGold|INVOICE%20SYSTEM|INVOICE SYSTEM/.test(s)) return DEFAULT_WOW_LOGO;
-  return wfImageSource(s,DEFAULT_WOW_LOGO);
+  if (!s) return DEFAULT_COMPANY_PLACEHOLDER;
+  // A saved legacy WOW logo is an explicit tenant choice, never a new-company default.
+  if (/top4top\.io\/p_3861refg81\.png/.test(s)) return DEFAULT_WOW_LOGO;
+  if(s.startsWith('data:image/svg+xml') && /wowGold|INVOICE%20SYSTEM|INVOICE SYSTEM/.test(s)) return DEFAULT_COMPANY_PLACEHOLDER;
+  return wfImageSource(s,DEFAULT_COMPANY_PLACEHOLDER);
 }
-function normalizeImageSrc(src, fallback=DEFAULT_WOW_LOGO) {
-  return wfImageSource(src,fallback);
+function normalizeImageSrc(src, fallback=DEFAULT_COMPANY_PLACEHOLDER) {
+  return wfImageSource(src,fallback===DEFAULT_WOW_LOGO ? DEFAULT_COMPANY_PLACEHOLDER : fallback);
 }
-function renderSafeImg(src,alt,style,fallback=DEFAULT_WOW_LOGO) {
-  const value=fallback===DEFAULT_WOW_LOGO ? wfCompanyLogo(src) : normalizeImageSrc(src,fallback);
+function renderSafeImg(src,alt,style,fallback=DEFAULT_COMPANY_PLACEHOLDER) {
+  const value=(fallback===DEFAULT_WOW_LOGO || fallback===DEFAULT_COMPANY_PLACEHOLDER) ? wfCompanyLogo(src) : normalizeImageSrc(src,fallback);
   return `<img src="${wfEsc(value)}" alt="${wfEsc(alt)}" style="${wfEsc(style)}" decoding="sync" data-wf-image="1">`;
 }
 function wfQrObject(text) {
@@ -18948,15 +18970,15 @@ function renderQrHtmlSync(text,alt='qr code') {
     return `<span data-wf-export-error="${wfEsc(error.message)}" style="font-size:10px;color:#b91c1c;white-space:normal">${wfEsc(msg)}</span>`;
   }
 }
-if(typeof S!=='undefined' && S.settings) S.settings.logo=wfCompanyLogo(S.settings.logo);
+if(typeof S!=='undefined' && S.settings?.logo) S.settings.logo=wfCompanyLogo(S.settings.logo);
 
 
 /* ============================================================
    BUILD INVOICE HTML — A4 CLEAN WHITE
 ============================================================ */
 const PDF_TR={
-  fr:{proforma:'FACTURE PRO FORMA',companyName:'NOM DE LA SOCIÉTÉ',orderDate:'DATE DE COMMANDE',country:'PAYS',province:'RÉGION',city:'VILLE',invoice:'FACTURE',seller:'VENDEUR',buyer:'ACHETEUR',no:'N° DE FACTURE',date:'Date',loadDate:'DATE DE CHARGEMENT',plate:'IMMATRICULATION',truck:'N° DU CAMION',item:'#',name:'Désignation',dims:'Dimensions',color:'Couleur',qty:'Qté',price:'Prix unitaire',total:'Total',cbm:'CBM',weight:'Poids',subtotal:'Sous-total',discount:'Remise',kdv:'TVA',grandTotal:'TOTAL GÉNÉRAL',deposit:'Acompte',paid:'Total payé',remaining:'Solde restant',payMethod:'Mode de paiement',bankInfo:'COORDONNÉES BANCAIRES',bank:'Banque',beneficiary:'Bénéficiaire',iban_usd:'IBAN USD',iban_try:'IBAN TRY',iban_eur:'IBAN EUR',swift:'SWIFT',account:'N° de compte',rates:'Taux de change',notes:'Conditions de livraison et de vente',seller_sig:'Signature du vendeur',buyer_sig:'Signature de l’acheteur',stamp:'Cachet',verify:'Facture émise par WOW Furniture — www.wowmobilya.net',tier:'Catégorie de prix',packets:'Colis',payHistory:'Historique des paiements',mersis:'N° Mersis'},
-  ru:{proforma:'СЧЁТ-ПРОФОРМА',companyName:'НАЗВАНИЕ КОМПАНИИ',orderDate:'ДАТА ЗАКАЗА',country:'СТРАНА',province:'РЕГИОН',city:'ГОРОД',invoice:'СЧЁТ',seller:'ПРОДАВЕЦ',buyer:'ПОКУПАТЕЛЬ',no:'НОМЕР СЧЁТА',date:'Дата',loadDate:'ДАТА ПОГРУЗКИ',plate:'НОМЕРНОЙ ЗНАК',truck:'НОМЕР ГРУЗОВИКА',item:'№',name:'Наименование товара',dims:'Размеры',color:'Цвет',qty:'Кол-во',price:'Цена за единицу',total:'Сумма',cbm:'CBM',weight:'Вес',subtotal:'Промежуточный итог',discount:'Скидка',kdv:'НДС',grandTotal:'ИТОГО',deposit:'Аванс',paid:'Всего оплачено',remaining:'Остаток',payMethod:'Способ оплаты',bankInfo:'БАНКОВСКИЕ РЕКВИЗИТЫ',bank:'Банк',beneficiary:'Получатель',iban_usd:'IBAN USD',iban_try:'IBAN TRY',iban_eur:'IBAN EUR',swift:'SWIFT',account:'Номер счёта',rates:'Курсы валют',notes:'Условия доставки и продажи',seller_sig:'Подпись продавца',buyer_sig:'Подпись покупателя',stamp:'Печать',verify:'Счёт выдан WOW Furniture — www.wowmobilya.net',tier:'Категория цены',packets:'Упаковки',payHistory:'История платежей',mersis:'Номер Mersis'},
+  fr:{proforma:'FACTURE PRO FORMA',companyName:'NOM DE LA SOCIÉTÉ',orderDate:'DATE DE COMMANDE',country:'PAYS',province:'RÉGION',city:'VILLE',invoice:'FACTURE',seller:'VENDEUR',buyer:'ACHETEUR',no:'N° DE FACTURE',date:'Date',loadDate:'DATE DE CHARGEMENT',plate:'IMMATRICULATION',truck:'N° DU CAMION',item:'#',name:'Désignation',dims:'Dimensions',color:'Couleur',qty:'Qté',price:'Prix unitaire',total:'Total',cbm:'CBM',weight:'Poids',subtotal:'Sous-total',discount:'Remise',kdv:'TVA',grandTotal:'TOTAL GÉNÉRAL',deposit:'Acompte',paid:'Total payé',remaining:'Solde restant',payMethod:'Mode de paiement',bankInfo:'COORDONNÉES BANCAIRES',bank:'Banque',beneficiary:'Bénéficiaire',iban_usd:'IBAN USD',iban_try:'IBAN TRY',iban_eur:'IBAN EUR',swift:'SWIFT',account:'N° de compte',rates:'Taux de change',notes:'Conditions de livraison et de vente',seller_sig:'Signature du vendeur',buyer_sig:'Signature de l’acheteur',stamp:'Cachet',verify:'Facture émise par le vendeur indiqué sur ce document',tier:'Catégorie de prix',packets:'Colis',payHistory:'Historique des paiements',mersis:'N° Mersis'},
+  ru:{proforma:'СЧЁТ-ПРОФОРМА',companyName:'НАЗВАНИЕ КОМПАНИИ',orderDate:'ДАТА ЗАКАЗА',country:'СТРАНА',province:'РЕГИОН',city:'ГОРОД',invoice:'СЧЁТ',seller:'ПРОДАВЕЦ',buyer:'ПОКУПАТЕЛЬ',no:'НОМЕР СЧЁТА',date:'Дата',loadDate:'ДАТА ПОГРУЗКИ',plate:'НОМЕРНОЙ ЗНАК',truck:'НОМЕР ГРУЗОВИКА',item:'№',name:'Наименование товара',dims:'Размеры',color:'Цвет',qty:'Кол-во',price:'Цена за единицу',total:'Сумма',cbm:'CBM',weight:'Вес',subtotal:'Промежуточный итог',discount:'Скидка',kdv:'НДС',grandTotal:'ИТОГО',deposit:'Аванс',paid:'Всего оплачено',remaining:'Остаток',payMethod:'Способ оплаты',bankInfo:'БАНКОВСКИЕ РЕКВИЗИТЫ',bank:'Банк',beneficiary:'Получатель',iban_usd:'IBAN USD',iban_try:'IBAN TRY',iban_eur:'IBAN EUR',swift:'SWIFT',account:'Номер счёта',rates:'Курсы валют',notes:'Условия доставки и продажи',seller_sig:'Подпись продавца',buyer_sig:'Подпись покупателя',stamp:'Печать',verify:'Счёт выдан указанным в нём продавцом',tier:'Категория цены',packets:'Упаковки',payHistory:'История платежей',mersis:'Номер Mersis'},
   en:{
     proforma:'PROFORMA INVOICE',
     companyName:'COMPANY NAME',
@@ -18964,7 +18986,7 @@ const PDF_TR={
     country:'COUNTRY',
     province:'PROVINCE',
     city:'CITY',
-    invoice:'INVOICE',seller:'SELLER',buyer:'BUYER',no:'INVOICE NO',date:'Date',loadDate:'LOADING DATE',plate:'PLATE NUMBER',truck:'TRUCK NUMBER',item:'#',name:'Product Name',dims:'Dimensions',color:'Color',qty:'Qty',price:'Unit Price',total:'Total',cbm:'CBM',weight:'Weight',subtotal:'Subtotal',discount:'Discount',kdv:'VAT',grandTotal:'GRAND TOTAL',deposit:'Deposit',paid:'Total Paid',remaining:'Remaining',payMethod:'Payment Method',bankInfo:'BANK INFORMATION',bank:'Bank',beneficiary:'Beneficiary',iban_usd:'IBAN USD',iban_try:'IBAN TRY',iban_eur:'IBAN EUR',swift:'SWIFT',account:'Account No',rates:'Exchange Rates',notes:'Delivery and Sales Terms',seller_sig:'Seller Signature',buyer_sig:'Buyer Signature',stamp:'Stamp',verify:'This invoice was issued by WOW Furniture — www.wowmobilya.net',tier:'Price Tier',packets:'Packets',payHistory:'Payment History',mersis:'Mersis No',
+    invoice:'INVOICE',seller:'SELLER',buyer:'BUYER',no:'INVOICE NO',date:'Date',loadDate:'LOADING DATE',plate:'PLATE NUMBER',truck:'TRUCK NUMBER',item:'#',name:'Product Name',dims:'Dimensions',color:'Color',qty:'Qty',price:'Unit Price',total:'Total',cbm:'CBM',weight:'Weight',subtotal:'Subtotal',discount:'Discount',kdv:'VAT',grandTotal:'GRAND TOTAL',deposit:'Deposit',paid:'Total Paid',remaining:'Remaining',payMethod:'Payment Method',bankInfo:'BANK INFORMATION',bank:'Bank',beneficiary:'Beneficiary',iban_usd:'IBAN USD',iban_try:'IBAN TRY',iban_eur:'IBAN EUR',swift:'SWIFT',account:'Account No',rates:'Exchange Rates',notes:'Delivery and Sales Terms',seller_sig:'Seller Signature',buyer_sig:'Buyer Signature',stamp:'Stamp',verify:'Issued by the seller shown on this invoice',tier:'Price Tier',packets:'Packets',payHistory:'Payment History',mersis:'Mersis No',
   },
   tr:{
     proforma:'PROFORMA FATURA',
@@ -18973,7 +18995,7 @@ const PDF_TR={
     country:'ÜLKE',
     province:'İL',
     city:'ŞEHİR',
-    invoice:'FATURA',seller:'SATICI',buyer:'ALICI',no:'Fatura No',date:'Tarih',loadDate:'Yükleme Tarihi',plate:'Plaka No',truck:'Kamyon No',item:'#',name:'Ürün Adı',dims:'Boyutlar',color:'Renk',qty:'Adet',price:'Birim Fiyat',total:'Toplam',cbm:'CBM',weight:'Ağırlık',subtotal:'Ara Toplam',discount:'İndirim',kdv:'KDV',grandTotal:'GENEL TOPLAM',deposit:'Depozito',paid:'Toplam Ödenen',remaining:'Kalan',payMethod:'Ödeme Yöntemi',bankInfo:'BANKA BİLGİLERİ',bank:'Banka',beneficiary:'Lehdar',iban_usd:'IBAN USD',iban_try:'IBAN TRY',iban_eur:'IBAN EUR',swift:'SWIFT',account:'Hesap No',rates:'Döviz Kurları',notes:'Teslimat ve Satış Şartları',seller_sig:'Satıcı İmzası',buyer_sig:'Alıcı İmzası',stamp:'Mühür',verify:'Bu fatura WOW Furniture tarafından düzenlenmiştir — www.wowmobilya.net',tier:'Fiyat Kademesi',packets:'Paket',payHistory:'Ödeme Geçmişi',mersis:'Mersis No',
+    invoice:'FATURA',seller:'SATICI',buyer:'ALICI',no:'Fatura No',date:'Tarih',loadDate:'Yükleme Tarihi',plate:'Plaka No',truck:'Kamyon No',item:'#',name:'Ürün Adı',dims:'Boyutlar',color:'Renk',qty:'Adet',price:'Birim Fiyat',total:'Toplam',cbm:'CBM',weight:'Ağırlık',subtotal:'Ara Toplam',discount:'İndirim',kdv:'KDV',grandTotal:'GENEL TOPLAM',deposit:'Depozito',paid:'Toplam Ödenen',remaining:'Kalan',payMethod:'Ödeme Yöntemi',bankInfo:'BANKA BİLGİLERİ',bank:'Banka',beneficiary:'Lehdar',iban_usd:'IBAN USD',iban_try:'IBAN TRY',iban_eur:'IBAN EUR',swift:'SWIFT',account:'Hesap No',rates:'Döviz Kurları',notes:'Teslimat ve Satış Şartları',seller_sig:'Satıcı İmzası',buyer_sig:'Alıcı İmzası',stamp:'Mühür',verify:'Bu fatura, üzerinde belirtilen satıcı tarafından düzenlenmiştir',tier:'Fiyat Kademesi',packets:'Paket',payHistory:'Ödeme Geçmişi',mersis:'Mersis No',
   },
   ar:{
     proforma:'فاتورة طلب مبدئية',
@@ -18982,7 +19004,7 @@ const PDF_TR={
     country:'الدولة',
     province:'المحافظة',
     city:'المدينة',
-    invoice:'فاتورة',seller:'البائع',buyer:'المشتري',no:'رقم الفاتورة',date:'التاريخ',loadDate:'تاريخ التحميل',plate:'رقم اللوحة',truck:'رقم الشاحنة',item:'#',name:'اسم المنتج',dims:'الأبعاد',color:'اللون',qty:'الكمية',price:'سعر الوحدة',total:'المجموع',cbm:'CBM',weight:'الوزن',subtotal:'المجموع الفرعي',discount:'الخصم',kdv:'ضريبة KDV',grandTotal:'المجموع النهائي',deposit:'العربون',paid:'إجمالي المدفوع',remaining:'المتبقي',payMethod:'طريقة الدفع',bankInfo:'معلومات البنك',bank:'البنك',beneficiary:'المستفيد',iban_usd:'IBAN USD',iban_try:'IBAN TRY',iban_eur:'IBAN EUR',swift:'SWIFT',account:'رقم الحساب',rates:'أسعار الصرف',notes:'شروط التسليم والبيع',seller_sig:'توقيع البائع',buyer_sig:'توقيع المشتري',stamp:'الختم',verify:'هذه الفاتورة صادرة من WOW Furniture — www.wowmobilya.net',tier:'درجة التسعير',packets:'الباكيتات',payHistory:'سجل الدفعات',mersis:'رقم Mersis',
+    invoice:'فاتورة',seller:'البائع',buyer:'المشتري',no:'رقم الفاتورة',date:'التاريخ',loadDate:'تاريخ التحميل',plate:'رقم اللوحة',truck:'رقم الشاحنة',item:'#',name:'اسم المنتج',dims:'الأبعاد',color:'اللون',qty:'الكمية',price:'سعر الوحدة',total:'المجموع',cbm:'CBM',weight:'الوزن',subtotal:'المجموع الفرعي',discount:'الخصم',kdv:'ضريبة KDV',grandTotal:'المجموع النهائي',deposit:'العربون',paid:'إجمالي المدفوع',remaining:'المتبقي',payMethod:'طريقة الدفع',bankInfo:'معلومات البنك',bank:'البنك',beneficiary:'المستفيد',iban_usd:'IBAN USD',iban_try:'IBAN TRY',iban_eur:'IBAN EUR',swift:'SWIFT',account:'رقم الحساب',rates:'أسعار الصرف',notes:'شروط التسليم والبيع',seller_sig:'توقيع البائع',buyer_sig:'توقيع المشتري',stamp:'الختم',verify:'صادرة عن البائع المبيّن في هذه الفاتورة',tier:'درجة التسعير',packets:'الباكيتات',payHistory:'سجل الدفعات',mersis:'رقم Mersis',
   },
 };
 
@@ -19246,7 +19268,7 @@ function buildInvoiceHTML(inv, lang, opts) {
   ══════════════════════════════════════════ */
   const qrLabels = {
     en: {
-      company:  'WOW FURNITURE',
+      company:  st.companyName || '',
       type:     'PROFORMA INVOICE',
       sep:      '-------------------',
       invNo:    'INVOICE NO',
@@ -19260,7 +19282,7 @@ function buildInvoiceHTML(inv, lang, opts) {
       total:    'TOTAL AMOUNT',
     },
     tr: {
-      company:  'WOW MOBİLYA',
+      company:  st.companyName || '',
       type:     'PROFORMA FATURA',
       sep:      '-------------------',
       invNo:    'FATURA NO',
@@ -19274,7 +19296,7 @@ function buildInvoiceHTML(inv, lang, opts) {
       total:    'TOPLAM TUTAR',
     },
     ar: {
-      company:  'واو فيرنيتشر',
+      company:  st.companyName || '',
       type:     'فاتورة مبدئية',
       sep:      '-------------------',
       invNo:    'رقم الفاتورة',
@@ -19289,7 +19311,7 @@ function buildInvoiceHTML(inv, lang, opts) {
     },
 
   fr: {
-      company:  "WOW FURNITURE",
+      company:  st.companyName || '',
       type:     'PROFORMA INVOICE',
       sep:      "-------------------",
       invNo:    "N° DE FACTURE",
@@ -19303,7 +19325,7 @@ function buildInvoiceHTML(inv, lang, opts) {
       total:    "MONTANT TOTAL",
     },
   ru: {
-      company:  "WOW FURNITURE",
+      company:  st.companyName || '',
       type:     'PROFORMA INVOICE',
       sep:      "-------------------",
       invNo:    "НОМЕР СЧЁТА",
@@ -19348,7 +19370,7 @@ function buildInvoiceHTML(inv, lang, opts) {
 
   const bottomQrLabels = {
     en: {
-      company:   'WOW FURNITURE',
+      company:   st.companyName || '',
       invNo:     'INVOICE NO',
       regDate:   'ORDER DATE',
       sep:       '--------------------',
@@ -19366,7 +19388,7 @@ function buildInvoiceHTML(inv, lang, opts) {
       remaining: 'REMAINING',
     },
     tr: {
-      company:   'WOW MOBİLYA',
+      company:   st.companyName || '',
       invNo:     'FATURA NO',
       regDate:   'SİPARİŞ TARİHİ',
       sep:       '--------------------',
@@ -19384,7 +19406,7 @@ function buildInvoiceHTML(inv, lang, opts) {
       remaining: 'KALAN',
     },
     ar: {
-      company:   'واو فيرنيتشر',
+      company:   st.companyName || '',
       invNo:     'رقم الفاتورة',
       regDate:   'التاريخ',
       sep:       '--------------------',
@@ -19403,7 +19425,7 @@ function buildInvoiceHTML(inv, lang, opts) {
     },
 
   fr: {
-      company:   "WOW FURNITURE",
+      company:   st.companyName || '',
       invNo:     "N° DE FACTURE",
       regDate:   "DATE DE COMMANDE",
       sep:       "--------------------",
@@ -19421,7 +19443,7 @@ function buildInvoiceHTML(inv, lang, opts) {
       remaining: "SOLDE RESTANT",
     },
   ru: {
-      company:   "WOW FURNITURE",
+      company:   st.companyName || '',
       invNo:     "НОМЕР СЧЁТА",
       regDate:   "ДАТА ЗАКАЗА",
       sep:       "--------------------",
@@ -20467,9 +20489,9 @@ const sellerSig = `
         display:flex;flex-direction:column;align-items:flex-start;gap:0px;
         direction:${dir};
       ">
-        <!-- Original WOW brand, proportionally fitted on white -->
+        <!-- Saved tenant logo, proportionally fitted on white -->
         <div style="width:270px;height:90px;margin:0 0 10px;display:flex;align-items:center;justify-content:flex-start;${globalThis.WFCompanyIdentity?.documentLogoStyle(st)||''}">
-          ${renderSafeImg(st.logo, 'WOW Furniture Logo', `width:100%;height:100%;object-fit:contain;object-position:${isRtl?'right':'left'} center;display:block;`, DEFAULT_WOW_LOGO)}
+          ${renderSafeImg(st.logo, 'Company logo', `width:100%;height:100%;object-fit:contain;object-position:${isRtl?'right':'left'} center;display:block;`, DEFAULT_WOW_LOGO)}
         </div>
 
         <!-- ✅ معلومات البائع (مقيّدة بعرض اللوجو لضمان التفاف النص) -->
@@ -20480,7 +20502,7 @@ const sellerSig = `
           white-space: normal;
         ">
           <strong style="font-size:11px;color:#1a1a2e;display:block;margin-bottom:3px;font-weight:800;">
-            ${wfEsc(st.companyName||'WOW Furniture')}
+            ${wfEsc(st.companyName||'—')}
           </strong>
           ${wfEsc(st.address||'')}<br>
           📞 <bdi dir="ltr" style="display:inline-block">${wfEsc(st.phone||'')}</bdi><br>
@@ -21090,6 +21112,13 @@ async function init(){
   loadTheme();
   if(!window.WFAccountAccess)throw new Error('IDENTITY_MODULES');
   await window.WFAccountAccess.beforeInit();
+  if(window.WFMarkChatApp){
+    let lang='ar';try{lang=localStorage.getItem('wf_lang')||'ar';}catch(_){}
+    S.lang=['ar','en','tr','fr','ru'].includes(lang)?lang:'ar';
+    document.documentElement.lang=S.lang;document.documentElement.dir=S.lang==='ar'?'rtl':'ltr';
+    showPage('chat',false);history.replaceState({page:'chat'},'',location.pathname+location.search+'#chat');
+    return;
+  }
   await initDB();
   await wfInitializeCloudSync();
   // load settings
@@ -21133,11 +21162,11 @@ startGreetingRotation();
     navTxt.innerHTML=`<span>${wfEsc(parts[0])}</span> ${wfEsc(parts.slice(1).join(' '))}`;
   }
   // handle hash routing
-  const hash=window.WFAccountAccess.initialRoute(window.location.hash.replace('#',''));
+  const hash=window.WFMarkChatApp?'chat':window.WFAccountAccess.initialRoute(window.location.hash.replace('#',''));
 const validPages=['dashboard','companies','products','cart','invoices','add-company','add-product','create-invoice','select-client-type','select-invoice-type','payment-management','reports','exchange','settings','quick-barcode','notifications','package-labels','product-costs','invoice-archive','manufacturing','workflows','cad','material-library','cost-analysis','print-history','review-center','daily-tasks','global-search','purchase-planner','purchase-followup','gallery','gallery-orders','my-orders','gallery-studio','chat','files','finance','payroll','metals','assistant','server-admin'];
   if(hash&&validPages.includes(hash)){
     if(hash==='settings')loadSettingsToForm();
-    showPage(hash,false);history.replaceState({page:hash},'','#'+hash);
+    showPage(hash,false);history.replaceState({page:hash},'',window.WFMarkChatApp?location.pathname+location.search+'#chat':'#'+hash);
   }
   else{showPage('dashboard',false);history.replaceState({page:'dashboard'},'','#dashboard');}
   // Preserve saved source and manual quotes until an explicit refresh.
@@ -24562,7 +24591,7 @@ const STEP1_TEXTS = {
     lbl_clientShipping:      'الشحن على العميل',
     lbl_clientShippingSub:   'يدفع العميل تكلفة الشحن',
     lbl_companyShipping:     'الشحن على الشركة',
-    lbl_companyShippingSub:  'WOW Furniture تتحمل الشحن',
+    lbl_companyShippingSub:  'الشركة تتحمل الشحن',
      lbl_notes: 'شروط التسليم والبيع',
   lbl_noteTemplates: 'صيغ جاهزة',
     deliveryModeBadge_manual:'يدوي',
@@ -24592,7 +24621,7 @@ const STEP1_TEXTS = {
     lbl_clientShipping:      'Alıcı Öder',
     lbl_clientShippingSub:   'Nakliye masrafı alıcıya aittir',
     lbl_companyShipping:     'Şirket Öder',
-    lbl_companyShippingSub:  'WOW Furniture nakliyeyi üstlenir',
+    lbl_companyShippingSub:  'Şirket nakliyeyi üstlenir',
      lbl_notes: 'Teslimat ve Satış Şartları',
   lbl_noteTemplates: 'Hazır Şablonlar',
     deliveryModeBadge_manual:'Manuel',
@@ -24622,7 +24651,7 @@ const STEP1_TEXTS = {
     lbl_clientShipping:      'Shipping on Buyer',
     lbl_clientShippingSub:   'Buyer pays all shipping costs',
     lbl_companyShipping:     'Shipping on Company',
-    lbl_companyShippingSub:  'WOW Furniture covers shipping',
+    lbl_companyShippingSub:  'The company covers shipping',
    lbl_notes: 'Delivery and Sales Terms',
   lbl_noteTemplates: 'Quick Templates',
     deliveryModeBadge_manual:'Manual',
@@ -24652,7 +24681,7 @@ const STEP1_TEXTS = {
     "lbl_clientShipping": "Transport à la charge du client",
     "lbl_clientShippingSub": "Le client paie les frais de transport",
     "lbl_companyShipping": "Transport à la charge de la société",
-    "lbl_companyShippingSub": "WOW Furniture prend en charge le transport",
+    "lbl_companyShippingSub": "La société prend en charge le transport",
     "lbl_notes": "Conditions de livraison et de vente",
     "lbl_noteTemplates": "Modèles prédéfinis",
     "deliveryModeBadge_manual": "Manuel",
@@ -24682,7 +24711,7 @@ const STEP1_TEXTS = {
     "lbl_clientShipping": "Доставка за счёт клиента",
     "lbl_clientShippingSub": "Клиент оплачивает доставку",
     "lbl_companyShipping": "Доставка за счёт компании",
-    "lbl_companyShippingSub": "WOW Furniture оплачивает доставку",
+    "lbl_companyShippingSub": "Компания оплачивает доставку",
     "lbl_notes": "Условия доставки и продажи",
     "lbl_noteTemplates": "Готовые шаблоны",
     "deliveryModeBadge_manual": "Вручную",
@@ -24727,7 +24756,7 @@ function updateStep1Texts() {
 
   const shippingOptLabels = {
     ar: { client: '👤 يدفع العميل تكلفة الشحن', company: '🏢 تتحمل الشركة تكاليف الشحن' },
-    tr: { client: '👤 Nakliye alıcıya ait', company: '🏢 WOW Furniture nakliyeyi üstlenir' },
+    tr: { client: '👤 Nakliye alıcıya ait', company: '🏢 Şirket nakliyeyi üstlenir' },
     en: { client: '👤 Buyer pays shipping costs', company: '🏢 Company covers shipping costs' },
     fr: { client: '👤 Transport à la charge du client', company: '🏢 Transport à la charge de la société' },
     ru: { client: '👤 Доставка за счёт клиента', company: '🏢 Доставка за счёт компании' },
@@ -26601,7 +26630,7 @@ for(const lang of ['ar','tr','en','fr','ru']){
 }
 function safeExcelFileName(invNo){
   const base=String(invNo||'invoice').replace(/[\\/:*?"<>|\x00-\x1f]+/g,'-').replace(/\s+/g,'-').replace(/-+/g,'-').replace(/^-|-$/g,'')||'invoice';
-  return (/^WOW(?:[-_ ]|$)/i.test(base)?base:'WOW_'+base).slice(0,100)+'.xlsx';
+  return base.slice(0,100)+'.xlsx';
 }
 function wfExcelXml(s){
   return String(s??'').replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]/g,'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;');
@@ -26681,7 +26710,7 @@ function wfMakeExcelWorkbook(model){
   const freeze=model.firstItemRow?model.firstItemRow-1:1;
   const widths=model.columns===17?[14,24,11,19,12,11,7,13,13,13,13,8,9,11,11,10,11]:[14,24,11,19,12,11,7,14,14,8,9,11,11,10,11];
   const dataImages=model.images||[];
-  files.push(['xl/worksheets/sheet1.xml',xml+`<worksheet xmlns="${ns}" xmlns:r="${rel}"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><dimension ref="A1:${last}${model.rows.length}"/><sheetViews><sheetView workbookViewId="0" showGridLines="0" rightToLeft="${model.lang==='ar'?1:0}" zoomScale="85"><pane ySplit="${freeze}" topLeftCell="A${freeze+1}" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="24"/><cols>${widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${dataRows}</sheetData>${merges.length?`<mergeCells count="${merges.length}">${merges.map(r=>`<mergeCell ref="${r}"/>`).join('')}</mergeCells>`:''}${margins}<pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/><headerFooter><oddFooter>${wfExcelXml('&L WOW '+model.invNo+' &R &P / &N')}</oddFooter></headerFooter>${dataImages.length?'<drawing r:id="rId1"/>':''}</worksheet>`]);
+  files.push(['xl/worksheets/sheet1.xml',xml+`<worksheet xmlns="${ns}" xmlns:r="${rel}"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><dimension ref="A1:${last}${model.rows.length}"/><sheetViews><sheetView workbookViewId="0" showGridLines="0" rightToLeft="${model.lang==='ar'?1:0}" zoomScale="85"><pane ySplit="${freeze}" topLeftCell="A${freeze+1}" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="24"/><cols>${widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${dataRows}</sheetData>${merges.length?`<mergeCells count="${merges.length}">${merges.map(r=>`<mergeCell ref="${r}"/>`).join('')}</mergeCells>`:''}${margins}<pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/><headerFooter><oddFooter>${wfExcelXml('&L '+model.invNo+' &R &P / &N')}</oddFooter></headerFooter>${dataImages.length?'<drawing r:id="rId1"/>':''}</worksheet>`]);
   const drawings=[dataImages];
   let media=0;const drawingIds=[];
   drawings.forEach((images,index)=>{
@@ -26803,7 +26832,7 @@ function wfExcelReadPageData(set,lang,invNo,inv={}){
     const sellerImage=seller.querySelector('img'),buyerImages=[...buyer.querySelectorAll('img')];
     const top=rows.length,leftSpan=5,rightSpan=4,midSpan=N-leftSpan-rightSpan;
     rows.push({cells:[{value:'',span:leftSpan},{value:middle.firstElementChild?.innerText||wfExcelText('view',lang),span:midSpan,title:true},{value:'',span:rightSpan}],height:82});
-    if(sellerImage){seenImages.add(sellerImage);const w=sellerImage.naturalWidth||270,h=sellerImage.naturalHeight||90,k=Math.min(280/w,90/h);images.push({uri:sellerImage.src,row:top,col:0,width:w*k,height:h*k,x:5,y:6,name:sellerImage.alt||'WOW logo'});}
+    if(sellerImage){seenImages.add(sellerImage);const w=sellerImage.naturalWidth||270,h=sellerImage.naturalHeight||90,k=Math.min(280/w,90/h);images.push({uri:sellerImage.src,row:top,col:0,width:w*k,height:h*k,x:5,y:6,name:sellerImage.alt||'Company logo'});}
     buyerImages.forEach((img,i)=>{seenImages.add(img);const w=img.naturalWidth||99,h=img.naturalHeight||99,k=Math.min(90/w,90/h);images.push({uri:img.src,row:top,col:N-rightSpan+i*2,width:w*k,height:h*k,x:3,y:6,name:img.alt||'Buyer image'});});
     const sellerLines=seller.innerText.split('\n').map(x=>x.trim()).filter(Boolean),fields=[...middle.children].slice(1);
     for(let i=0;i<Math.max(sellerLines.length,fields.length);i++){
@@ -27631,7 +27660,7 @@ function setStaticText(){
   if(q('wfShareExcelDesc'))q('wfShareExcelDesc').textContent=t('xlsx');
   if(q('wfShareNote'))q('wfShareNote').textContent=t('note');
 }
-function stem(){const no=(typeof _lastPreviewInv!=='undefined'&&_lastPreviewInv&&_lastPreviewInv.invNo)||'INVOICE';return 'WOW_'+String(no).replace(/[^A-Za-z0-9_.-]+/g,'_').replace(/^_+|_+$/g,'')}
+function stem(){const no=(typeof _lastPreviewInv!=='undefined'&&_lastPreviewInv&&_lastPreviewInv.invNo)||'INVOICE';return 'INVOICE_'+String(no).replace(/[^A-Za-z0-9_.-]+/g,'_').replace(/^_+|_+$/g,'')}
 function previewKey(){try{return typeof getInvoicePdfRenderKey==='function'?getInvoicePdfRenderKey():stem()}catch(_){return stem()}}
 function exactCanShare(file){if(!file||!navigator.share)return false;try{return typeof navigator.canShare==='function'?!!navigator.canShare({files:[file]}):true}catch(_){return false}}
 async function xlsxVariants(original){
@@ -27752,7 +27781,6 @@ function wf11Lang(){
 function wf11Logo(){
   const candidates=[];
   try{if(typeof S!=='undefined'&&S.settings?.logo)candidates.push(S.settings.logo)}catch(_){ }
-  try{if(typeof DEFAULT_WOW_LOGO!=='undefined')candidates.push(DEFAULT_WOW_LOGO)}catch(_){ }
   return candidates.find(v=>/^data:image\/(?:png|jpe?g);base64,/i.test(String(v||'')))||null;
 }
 function wf11Atom(value,x,y,w,h,size,color,bold,align,rtl,font){
@@ -27765,20 +27793,21 @@ function wf11NoticePage(model){
   const lang=(model?.lang||wf11Lang()).toLowerCase();
   const invNo=String(model?.invNo||'—');
   const logo=wf11Logo();
+  const companyName=String(model?.seller?.companyName ?? (typeof S!=='undefined' ? S.settings?.companyName : '') ?? '');
   const now=new Date();
   const date=now.toLocaleDateString(({ar:'ar-SA',tr:'tr-TR',en:'en-US',fr:'fr-FR',ru:'ru-RU'})[lang],{year:'numeric',month:'2-digit',day:'2-digit'});
   const y=String(now.getFullYear());
   const m=String(now.getMonth()+1).padStart(2,'0');
   const d=String(now.getDate()).padStart(2,'0');
   const cleanInv=invNo.replace(/[^A-Za-z0-9_-]/g,'').slice(0,28)||'PROFORMA';
-  const refId='WOW-XLSX-'+cleanInv+'-'+y+m+d;
+  const refId='XLSX-'+cleanInv+'-'+y+m+d;
 
   const arTitle='تنبيه رسمي بشأن نسخة Excel القابلة للتعديل';
-  const arBody='هذه نسخة Excel قابلة للتعديل من فاتورة WOW Furniture الأولية (Proforma Invoice)، تم إنشاؤها لتسهيل المراجعة والعمل على البيانات. أي تعديل لاحق على الأسعار أو الصور أو الكميات أو المواصفات أو بيانات العميل أو أي معلومات أخرى يتم من طرف المستلم فقط، ولا يُعد معتمداً أو مصدقاً من WOW Furniture، ولا يتم تحديثه أو تثبيته تلقائياً في أنظمة الشركة. المرجع المعتمد هو النسخة الأصلية الخام الصادرة مباشرة من WOW Furniture والمحفوظة ضمن أنظمتنا.';
+  const arBody='هذا المصنف نسخة قابلة للتعديل من الفاتورة المبدئية في الأوراق التالية. التعديلات داخل Excel لا تُحدّث فاتورة البائع الأصلية أو سجلات الشركة. يُرجى تأكيد أي تغيير في الأسعار أو الكميات أو المواصفات أو بيانات الدفع مباشرةً مع البائع المبيّن في الفاتورة.';
   const enTitle='OFFICIAL NOTICE — EDITABLE EXCEL COPY';
-  const enBody='This workbook is an editable copy of the WOW Furniture Proforma Invoice, generated for review and data work. Any later change to prices, images, quantities, specifications, customer details or other information is made solely by the recipient and is not approved, certified or automatically recorded by WOW Furniture. The reference copy is the original raw Proforma issued directly by WOW Furniture and stored in our systems.';
+  const enBody='This workbook is an editable copy of the proforma invoice shown in the following worksheets. Changes made in Excel do not update the seller’s original invoice or company records. Confirm any revised prices, quantities, specifications or payment details directly with the seller shown on the invoice.';
   const trTitle='RESMÎ BİLGİ — DÜZENLENEBİLİR EXCEL KOPYASI';
-  const trBody='Bu çalışma kitabı, inceleme ve veri düzenleme amacıyla oluşturulan WOW Furniture Proforma Faturasının düzenlenebilir bir kopyasıdır. Fiyatlar, görseller, adetler, teknik bilgiler, müşteri bilgileri veya diğer veriler üzerinde sonradan yapılan değişiklikler yalnızca alıcı tarafından yapılmış sayılır; WOW Furniture tarafından onaylanmış, tasdik edilmiş veya şirket sistemlerine otomatik olarak kaydedilmiş sayılmaz. Esas alınacak nüsha, WOW Furniture tarafından doğrudan düzenlenen ve sistemlerimizde kayıtlı olan orijinal ham Proforma nüshasıdır.';
+  const trBody='Bu çalışma kitabı, sonraki sayfalardaki proforma faturanın düzenlenebilir kopyasıdır. Excel içindeki değişiklikler satıcının asıl faturasını veya şirket kayıtlarını güncellemez. Fiyat, miktar, özellik veya ödeme bilgilerindeki değişiklikleri faturada belirtilen satıcıyla doğrulayın.';
 
   const decor=[
     {x:0,y:0,w:794,h:1139,fill:'FFFFFF'},
@@ -27814,10 +27843,10 @@ function wf11NoticePage(model){
     {x:649,y:866,w:34,h:2,fill:'C8A96E'}
   ];
   const images=[];
-  if(logo)images.push({uri:logo,x:208,y:58,width:338,height:124,name:'WOW Furniture logo'});
+  if(logo)images.push({uri:logo,x:208,y:58,width:338,height:124,name:companyName || 'Company logo'});
   const atoms=[
-    wf11Atom('W',652,77,62,48,27,'FFFFFF',true,'center',false,'Arial'),
-    wf11Atom('WOW FURNITURE',162,187,470,30,20,'1A1A2E',true,'center',false,'Segoe UI'),
+    wf11Atom('↗',652,77,62,48,27,'FFFFFF',true,'center',false,'Arial'),
+    wf11Atom(companyName,162,187,470,30,20,'1A1A2E',true,'center',false,'Segoe UI'),
     wf11Atom(wfUiText("PROFORMA  ·  EDITABLE EXCEL COPY",lang),162,219,470,24,13.5,'C8A96E',true,'center',lang==='ar','Segoe UI'),
     wf11Atom(wfUiText("CONTROLLED WORKING COPY",lang),162,245,470,18,8.8,'687386',true,'center',lang==='ar','Segoe UI'),
 
@@ -27826,7 +27855,7 @@ function wf11NoticePage(model){
     wf11Atom(wfUiText(enBody,lang),84,390,618,356,14,'343A46',false,lang==='ar'?'right':'left',lang==='ar','Segoe UI'),
 
     wf11Atom(wfUiText("SYSTEM GENERATED",lang),96,843,146,17,9.5,'1A1A2E',true,'center',lang==='ar','Segoe UI'),
-    wf11Atom(wfUiText("WOW DIGITAL DOCUMENT ENGINE",lang),80,876,520,24,15.8,'FFFFFF',true,lang==='ar'?'right':'left',lang==='ar','Segoe UI'),
+    wf11Atom(wfUiText("MARK ROBOT DOCUMENT ENGINE",lang),80,876,520,24,15.8,'FFFFFF',true,lang==='ar'?'right':'left',lang==='ar','Segoe UI'),
     wf11Atom(wfUiText("TECHNICAL EXPORT MODULE  •  XLSX DOCUMENT PIPELINE",lang),80,898,520,16,8.2,'AEB4C2',true,lang==='ar'?'right':'left',lang==='ar','Segoe UI'),
 
     wf11Atom(wfUiText("DOCUMENT REFERENCE",lang),94,916,168,15,8,'9CA3B5',true,lang==='ar'?'right':'left',lang==='ar','Segoe UI'),
@@ -27838,11 +27867,11 @@ function wf11NoticePage(model){
     wf11Atom(wfUiText("PROFORMA / DATE",lang),518,916,182,15,8,'9CA3B5',true,lang==='ar'?'right':'left',lang==='ar','Segoe UI'),
     wf11Atom(invNo+'  •  '+date,518,938,182,19,9.2,'FFFFFF',true,'left',false,'Segoe UI'),
 
-    wf11Atom(wfUiText("GENERATED BY WOW TECH SYSTEM",lang),80,1004,634,18,10.2,'C8A96E',true,'center',lang==='ar','Segoe UI'),
+    wf11Atom(wfUiText("GENERATED BY MARK ROBOT",lang),80,1004,634,18,10.2,'C8A96E',true,'center',lang==='ar','Segoe UI'),
     wf11Atom(wfUiText("Digital document export • Editable XLSX • Source-controlled proforma workflow",lang),80,1027,634,18,8.5,'B8BECA',false,'center',lang==='ar','Segoe UI'),
     wf11Atom(wfUiText("NEXT WORKSHEET  →  EDITABLE INVOICE",lang),80,1052,634,18,9.6,'FFFFFF',true,'center',lang==='ar','Segoe UI')
   ];
-  return {name:wfUiText('WOW NOTICE',lang),width:794,height:1139,decor,images,atoms};
+  return {name:wfUiText('DOCUMENT NOTICE',lang),width:794,height:1139,decor,images,atoms};
 }
 
 if(_wf11LayoutBuilder){
@@ -27860,12 +27889,12 @@ const WF11={token:0,pdf:null,busyExcel:false,busyPdf:false};
 function wf11Q(id){return document.getElementById(id)}
 function wf11Text(key){
   const D={
-    ar:{title:'مشاركة وحفظ الفاتورة',sub:'PDF للمشاركة مباشرة — Excel يتم تنزيله إلى الجهاز',pdfDesc:'PDF الأصلي — مشاركة مباشرة من نافذة الجهاز',pdfPrep:'جاري تجهيز PDF…',pdfReady:'جاهز للمشاركة',pdfFail:'تعذر فتح مشاركة PDF على هذا الجهاز',excelDesc:'Excel XLSX قابل للتعديل — تنزيل مباشر',excelReady:'اضغط لتنزيله إلى مجلد التنزيلات',excelPrep:'جاري تجهيز ملف Excel الكبير…',excelDone:'تم تنزيل ملف Excel في مجلد التنزيلات (Downloads)',note:'لضمان ثبات ملف Excel الكبير على الكمبيوتر والتابلت والهاتف، يتم تنزيل XLSX الحقيقي مباشرة. PDF يبقى للمشاركة النظامية.',noInvoice:'لا توجد فاتورة جاهزة.',downloadToast:'تم تنزيل ملف Excel في مجلد التنزيلات (Downloads). الصفحة الأولى تحتوي على تنبيه WOW الرسمي، والفاتورة تبدأ من الورقة التالية.',excelFail:'تعذر تنزيل ملف Excel.'},
-    tr:{title:'Faturayı paylaş / kaydet',sub:'PDF doğrudan paylaşılır — Excel cihaza indirilir',pdfDesc:'Orijinal PDF — cihaz paylaşım penceresiyle doğrudan paylaşım',pdfPrep:'PDF hazırlanıyor…',pdfReady:'Paylaşıma hazır',pdfFail:'Bu cihazda PDF paylaşımı açılamadı',excelDesc:'Düzenlenebilir gerçek XLSX — doğrudan indirme',excelReady:'Downloads klasörüne indirmek için dokunun',excelPrep:'Büyük Excel dosyası hazırlanıyor…',excelDone:'Excel dosyası Downloads klasörüne indirildi',note:'Büyük Excel dosyasının bilgisayar, tablet ve telefonda güvenilir olması için gerçek XLSX doğrudan indirilir. PDF sistem paylaşımıyla açılır.',noInvoice:'Hazır fatura yok.',downloadToast:'Excel dosyası Downloads klasörüne indirildi. İlk sayfada WOW resmî bilgi notu vardır; fatura sonraki çalışma sayfasından başlar.',excelFail:'Excel dosyası indirilemedi.'},
-    en:{title:'Share / Save invoice',sub:'PDF shares directly — Excel downloads to the device',pdfDesc:'Original PDF — direct system share',pdfPrep:'Preparing PDF…',pdfReady:'Ready to share',pdfFail:'PDF sharing is unavailable on this device',excelDesc:'Editable real XLSX — direct download',excelReady:'Tap to download to Downloads',excelPrep:'Preparing the large Excel file…',excelDone:'Excel downloaded to the Downloads folder',note:'For reliable use of the large Excel file on desktop, tablet and phone, the real XLSX is downloaded directly. PDF continues to use the system share sheet.',noInvoice:'No invoice is ready.',downloadToast:'Excel was downloaded to the Downloads folder. The first worksheet contains the WOW official notice; the editable invoice starts on the next worksheet.',excelFail:'Excel could not be downloaded.'}
+    ar:{title:'مشاركة وحفظ الفاتورة',sub:'PDF للمشاركة مباشرة — Excel يتم تنزيله إلى الجهاز',pdfDesc:'PDF الأصلي — مشاركة مباشرة من نافذة الجهاز',pdfPrep:'جاري تجهيز PDF…',pdfReady:'جاهز للمشاركة',pdfFail:'تعذر فتح مشاركة PDF على هذا الجهاز',excelDesc:'Excel XLSX قابل للتعديل — تنزيل مباشر',excelReady:'اضغط لتنزيله إلى مجلد التنزيلات',excelPrep:'جاري تجهيز ملف Excel الكبير…',excelDone:'تم تنزيل ملف Excel في مجلد التنزيلات (Downloads)',note:'لضمان ثبات ملف Excel الكبير على الكمبيوتر والتابلت والهاتف، يتم تنزيل XLSX الحقيقي مباشرة. PDF يبقى للمشاركة النظامية.',noInvoice:'لا توجد فاتورة جاهزة.',downloadToast:'تم تنزيل ملف Excel في مجلد التنزيلات (Downloads). الصفحة الأولى تحتوي على تنبيه المستند، والفاتورة تبدأ من الورقة التالية.',excelFail:'تعذر تنزيل ملف Excel.'},
+    tr:{title:'Faturayı paylaş / kaydet',sub:'PDF doğrudan paylaşılır — Excel cihaza indirilir',pdfDesc:'Orijinal PDF — cihaz paylaşım penceresiyle doğrudan paylaşım',pdfPrep:'PDF hazırlanıyor…',pdfReady:'Paylaşıma hazır',pdfFail:'Bu cihazda PDF paylaşımı açılamadı',excelDesc:'Düzenlenebilir gerçek XLSX — doğrudan indirme',excelReady:'Downloads klasörüne indirmek için dokunun',excelPrep:'Büyük Excel dosyası hazırlanıyor…',excelDone:'Excel dosyası Downloads klasörüne indirildi',note:'Büyük Excel dosyasının bilgisayar, tablet ve telefonda güvenilir olması için gerçek XLSX doğrudan indirilir. PDF sistem paylaşımıyla açılır.',noInvoice:'Hazır fatura yok.',downloadToast:'Excel dosyası Downloads klasörüne indirildi. İlk sayfada belge bilgi notu vardır; fatura sonraki çalışma sayfasından başlar.',excelFail:'Excel dosyası indirilemedi.'},
+    en:{title:'Share / Save invoice',sub:'PDF shares directly — Excel downloads to the device',pdfDesc:'Original PDF — direct system share',pdfPrep:'Preparing PDF…',pdfReady:'Ready to share',pdfFail:'PDF sharing is unavailable on this device',excelDesc:'Editable real XLSX — direct download',excelReady:'Tap to download to Downloads',excelPrep:'Preparing the large Excel file…',excelDone:'Excel downloaded to the Downloads folder',note:'For reliable use of the large Excel file on desktop, tablet and phone, the real XLSX is downloaded directly. PDF continues to use the system share sheet.',noInvoice:'No invoice is ready.',downloadToast:'Excel was downloaded to the Downloads folder. The first worksheet contains the document notice; the editable invoice starts on the next worksheet.',excelFail:'Excel could not be downloaded.'}
   ,
-  fr: {title:"Partager / enregistrer la facture",sub:"Partage direct du PDF — téléchargement d’Excel sur l’appareil",pdfDesc:"PDF original — partage système direct",pdfPrep:"Préparation du PDF…",pdfReady:"Prêt à partager",pdfFail:"Partage de PDF indisponible sur cet appareil",excelDesc:"Partager le classeur Excel modifiable direct",excelReady:"Appuyez pour télécharger dans Téléchargements",excelPrep:"Préparation du fichier Excel volumineux…",excelDone:"Excel enregistré dans Téléchargements",note:"Pour un fonctionnement fiable sur ordinateur, tablette et téléphone, le véritable XLSX est téléchargé directement. Le PDF utilise le partage système.",noInvoice:"Aucune facture prête.",downloadToast:"Excel enregistré dans Téléchargements. La première feuille contient l’avis officiel WOW ; la facture modifiable commence sur la suivante.",excelFail:"Téléchargement d’Excel impossible."},
-  ru: {title:"Отправить / сохранить счёт",sub:"PDF отправляется напрямую — Excel скачивается на устройство",pdfDesc:"Исходный PDF — прямая отправка через систему",pdfPrep:"Подготовка PDF…",pdfReady:"Готово к отправке",pdfFail:"Отправка PDF недоступна на этом устройстве",excelDesc:"Настоящий редактируемый XLSX — прямое скачивание",excelReady:"Нажмите для сохранения в «Загрузки»",excelPrep:"Подготовка большого файла Excel…",excelDone:"Excel скачан в папку «Загрузки»",note:"Для надёжной работы на компьютере, планшете и телефоне XLSX скачивается напрямую. PDF отправляется через системное окно.",noInvoice:"Нет готового счёта.",downloadToast:"Excel скачан в «Загрузки». Первый лист содержит официальное уведомление WOW, редактируемый счёт начинается со следующего листа.",excelFail:"Не удалось скачать Excel."}
+  fr: {title:"Partager / enregistrer la facture",sub:"Partage direct du PDF — téléchargement d’Excel sur l’appareil",pdfDesc:"PDF original — partage système direct",pdfPrep:"Préparation du PDF…",pdfReady:"Prêt à partager",pdfFail:"Partage de PDF indisponible sur cet appareil",excelDesc:"Partager le classeur Excel modifiable direct",excelReady:"Appuyez pour télécharger dans Téléchargements",excelPrep:"Préparation du fichier Excel volumineux…",excelDone:"Excel enregistré dans Téléchargements",note:"Pour un fonctionnement fiable sur ordinateur, tablette et téléphone, le véritable XLSX est téléchargé directement. Le PDF utilise le partage système.",noInvoice:"Aucune facture prête.",downloadToast:"Excel enregistré dans Téléchargements. La première feuille contient la notice du document ; la facture modifiable commence sur la suivante.",excelFail:"Téléchargement d’Excel impossible."},
+  ru: {title:"Отправить / сохранить счёт",sub:"PDF отправляется напрямую — Excel скачивается на устройство",pdfDesc:"Исходный PDF — прямая отправка через систему",pdfPrep:"Подготовка PDF…",pdfReady:"Готово к отправке",pdfFail:"Отправка PDF недоступна на этом устройстве",excelDesc:"Настоящий редактируемый XLSX — прямое скачивание",excelReady:"Нажмите для сохранения в «Загрузки»",excelPrep:"Подготовка большого файла Excel…",excelDone:"Excel скачан в папку «Загрузки»",note:"Для надёжной работы на компьютере, планшете и телефоне XLSX скачивается напрямую. PDF отправляется через системное окно.",noInvoice:"Нет готового счёта.",downloadToast:"Excel скачан в «Загрузки». Первый лист содержит примечание к документу, редактируемый счёт начинается со следующего листа.",excelFail:"Не удалось скачать Excel."}
 };
   const L=D[wf11Lang()]||D.ar;return L[key]||key;
 }
@@ -27965,12 +27994,12 @@ window.downloadSavedExcel=async function(id){
 
 try{
   if(typeof WF_EXCEL_TEXT==='object'){
-    if(WF_EXCEL_TEXT.ar){WF_EXCEL_TEXT.ar.hint='Excel XLSX قابل للتعديل بالكامل. الصفحة الأولى تنبيه WOW رسمي، ثم تبدأ الفاتورة من الورقة التالية. يتم تنزيل Excel مباشرة إلى مجلد التنزيلات.';WF_EXCEL_TEXT.ar.fallback='تم تنزيل ملف Excel في مجلد التنزيلات (Downloads).';}
-    if(WF_EXCEL_TEXT.tr){WF_EXCEL_TEXT.tr.hint='Excel tamamen düzenlenebilir gerçek XLSX dosyasıdır. İlk çalışma sayfasında WOW resmî bilgi notu bulunur; fatura sonraki sayfadan başlar. Excel doğrudan Downloads klasörüne indirilir.';WF_EXCEL_TEXT.tr.fallback='Excel dosyası Downloads klasörüne indirildi.';}
-    if(WF_EXCEL_TEXT.en){WF_EXCEL_TEXT.en.hint='Excel remains a fully editable real XLSX. The first worksheet is the WOW official notice, followed by the invoice worksheets. Excel downloads directly to Downloads.';WF_EXCEL_TEXT.en.fallback='Excel downloaded to the Downloads folder.';}
+    if(WF_EXCEL_TEXT.ar){WF_EXCEL_TEXT.ar.hint='Excel XLSX قابل للتعديل بالكامل. الصفحة الأولى تنبيه المستند، ثم تبدأ الفاتورة من الورقة التالية. يتم تنزيل Excel مباشرة إلى مجلد التنزيلات.';WF_EXCEL_TEXT.ar.fallback='تم تنزيل ملف Excel في مجلد التنزيلات (Downloads).';}
+    if(WF_EXCEL_TEXT.tr){WF_EXCEL_TEXT.tr.hint='Excel tamamen düzenlenebilir gerçek XLSX dosyasıdır. İlk çalışma sayfasında belge bilgi notu bulunur; fatura sonraki sayfadan başlar. Excel doğrudan Downloads klasörüne indirilir.';WF_EXCEL_TEXT.tr.fallback='Excel dosyası Downloads klasörüne indirildi.';}
+    if(WF_EXCEL_TEXT.en){WF_EXCEL_TEXT.en.hint='Excel remains a fully editable real XLSX. The first worksheet is the document notice, followed by the invoice worksheets. Excel downloads directly to Downloads.';WF_EXCEL_TEXT.en.fallback='Excel downloaded to the Downloads folder.';}
   }
 }catch(_){ }
-window.WF_SHARE_DIAGNOSTICS=function(){return {version:'V12-PREMIUM-TECH-NOTICE',pdfShare:true,excelShare:false,excelDownload:true,firstSheet:'WOW NOTICE',htmlFallback:false,csvFallback:false}};
+window.WF_SHARE_DIAGNOSTICS=function(){return {version:'V12-PREMIUM-TECH-NOTICE',pdfShare:true,excelShare:false,excelDownload:true,firstSheet:'DOCUMENT NOTICE',htmlFallback:false,csvFallback:false}};
 window.WF_EXCEL_NOTICE_V11=true;
 window.WF_EXCEL_NOTICE_V12=true;
 })();
@@ -28289,7 +28318,7 @@ function bgErrorCode(err){
 function bgErrorMessage(err){
   const code=bgErrorCode(err),lang=(typeof S!=='undefined'&&S.lang)||'en';
   const messages={
-    refresh_token_missing:['Google لم يمنح إذن العمل أثناء الإغلاق. أزل إذن WOW من اتصالات حساب Google ثم اربطه مجدداً. النسخة في Drive تبقى محفوظة.','Google çevrimdışı izin vermedi. Google hesap bağlantılarından WOW iznini kaldırıp yeniden bağlayın. Drive yedeği korunur.','Google did not grant offline access. Remove WOW from Google account connections, then reconnect. Your Drive backup is kept.',"Google n’a pas accordé l’accès hors connexion. Retirez WOW des applications connectées au compte Google, puis reconnectez-le. La sauvegarde Drive est conservée.","Google не предоставил доступ без подключения. Удалите WOW из подключений аккаунта Google и подключите снова. Копия в Диске сохранится."],
+    refresh_token_missing:['Google لم يمنح إذن العمل أثناء الإغلاق. أزل إذن مارك ربوت من اتصالات حساب Google ثم اربطه مجدداً. النسخة في Drive تبقى محفوظة.','Google çevrimdışı izin vermedi. Google hesap bağlantılarından Mark Robot iznini kaldırıp yeniden bağlayın. Drive yedeği korunur.','Google did not grant offline access. Remove Mark Robot from Google account connections, then reconnect. Your Drive backup is kept.',"Google n’a pas accordé l’accès hors connexion. Retirez Mark Robot des applications connectées au compte Google, puis reconnectez-le. La sauvegarde Drive est conservée.","Google не предоставил доступ без подключения. Удалите Mark Robot из подключений аккаунта Google и подключите снова. Копия в Диске сохранится."],
     invalid_client:['مفتاح Google السري على خدمة النسخ غير صالح. يجب تصحيح Client secret في إعدادات الخدمة.','Yedekleme hizmetindeki Google istemci sırrı geçersiz. Hizmetin Client secret ayarını düzeltin.','The backup service Google client secret is invalid. Correct its Client secret setting.',"Le secret client Google du service de sauvegarde est invalide. Corrigez ce paramètre du service.","Неверный секрет клиента Google в сервисе копирования. Исправьте настройку секрета клиента."],
     redirect_uri_mismatch:['عنوان الربط غير مطابق لإعدادات Google.','Bağlantı adresi Google ayarlarıyla eşleşmiyor.','The authorization address does not match the Google configuration.',"L’adresse d’autorisation ne correspond pas à la configuration Google.","Адрес авторизации не соответствует настройкам Google."],
     invalid_grant:['انتهت صلاحية إذن الربط. اضغط تفعيل لطلب إذن جديد.','Bağlantı izni sona erdi. Yeni izin için Etkinleştir’e basın.','The authorization code expired. Press Enable for a new code.',"Le code d’autorisation a expiré. Appuyez sur Activer pour en obtenir un nouveau.","Код авторизации истёк. Нажмите «Включить» для нового кода."],

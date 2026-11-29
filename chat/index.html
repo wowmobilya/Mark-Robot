@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>مارك شات</title><meta name="apple-mobile-web-app-title" content="مارك شات"><meta name="theme-color" content="#176558">
+<link rel="manifest" href="/chat/manifest.webmanifest?v=282"><link rel="apple-touch-icon" href="/chat/icon-180.png">
+</head><body>
+<main role="status"><h1>مارك شات</h1><p id="state">جارٍ فتح المحادثات…</p><button id="retry" hidden>إعادة المحاولة</button></main>
+<script>
+(async()=>{
+  const locales={ar:['مارك شات','جارٍ فتح المحادثات…','تعذّر فتح المحادثات. تحقق من اتصالك وأعد المحاولة.','إعادة المحاولة'],en:['Mark Chat','Opening chats…','Could not open chats. Check your connection and retry.','Retry'],fr:['Mark Chat','Ouverture des discussions…','Vérifiez la connexion et réessayez.','Réessayer'],tr:['Mark Chat','Sohbetler açılıyor…','Bağlantıyı kontrol edip yeniden deneyin.','Yeniden dene'],ru:['Mark Chat','Открываем чаты…','Проверьте подключение и попробуйте снова.','Повторить']};
+  const lang=navigator.language.split('-')[0],copy=locales[lang]||locales.en;
+  document.documentElement.lang=locales[lang]?lang:'en';document.documentElement.dir=lang==='ar'?'rtl':'ltr';
+  document.title=copy[0];document.querySelector('h1').textContent=copy[0];state.textContent=copy[1];retry.textContent=copy[3];
+  try{
+    const response=await fetch('/index.html',{credentials:'same-origin',cache:'no-cache',redirect:'error'});
+    if(!response.ok||!/^text\/html\b/i.test(response.headers.get('content-type')||''))throw Error('SHELL_UNAVAILABLE');
+    const shell=await response.text();if(!shell.includes('id="wf-owner-activation-bootstrap"'))throw Error('SHELL_UNAVAILABLE');
+    document.open();document.write(shell);document.close();
+  }catch(_){state.textContent=copy[2];retry.hidden=false;retry.onclick=()=>location.reload();}
+})();
+</script></body></html>

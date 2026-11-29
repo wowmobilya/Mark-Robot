@@ -151,7 +151,7 @@
 
   function issuerLogo() {
     const current = operations.state()?.settings?.logo;
-    return typeof root.wfCompanyLogo === 'function' ? root.wfCompanyLogo(current) : current || './assets/wow-furniture-logo.svg';
+    return typeof root.wfCompanyLogo === 'function' ? root.wfCompanyLogo(current) : current || '';
   }
 
   function capture(invoice, {capturedAt = new Date().toISOString(), archiving = !!invoice?.archived} = {}) {

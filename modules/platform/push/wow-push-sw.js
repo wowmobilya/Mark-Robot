@@ -79,18 +79,35 @@
     if (match) await tellWindows({type: 'wf-push-changed',audible:!match.duplicate&&!['call','call.missed'].includes(entry.kind)}).catch(() => {});
   }
   function destination(binding) {
-    const url = new URL(base.href);
+    const url = new URL(binding?.destination?.route === 'chat' ? 'chat/' : base.href, base);
     if (binding?.mode === 'remote') { url.searchParams.set('wf-cloud', binding.financial === true ? 'owner' : 'employee'); url.searchParams.set('workspace', binding.workspaceId); }
     if (binding?.destination && binding.destination.route!=='notifications') url.searchParams.set('wf-notice',binding.eventId);
     url.hash = binding ? binding.destination?.route || 'notifications' : 'dashboard';
     return url;
   }
-  function sameApp(client, destination) {
+  function surface(client) {
     try {
       const url = new URL(client.url);
-      return url.origin === base.origin && [base.pathname, new URL('index.html', base).pathname].includes(url.pathname) &&
-        url.searchParams.get('wf-cloud') === destination.searchParams.get('wf-cloud') && url.searchParams.get('workspace') === destination.searchParams.get('workspace');
-    } catch (_) { return false; }
+      if (url.origin!==base.origin)return null;
+      if ([base.pathname,new URL('index.html',base).pathname].includes(url.pathname))return 'main';
+      if ([new URL('chat/',base).pathname,new URL('chat/index.html',base).pathname].includes(url.pathname))return 'chat';
+    } catch (_) {}
+    return null;
+  }
+  // WindowClient.url remains the original document URL after history.replaceState.
+  // Ask the current document through a private port on each click, including after worker restart.
+  function matchesAccount(client,binding) {
+    if (!client.id||!binding||typeof root.MessageChannel!=='function')return Promise.resolve(false);
+    return new Promise(resolve=>{
+      const channel=new root.MessageChannel();
+      const done=value=>{clearTimeout(timer);channel.port1.close();resolve(value);};
+      const timer=setTimeout(()=>done(false),650);
+      channel.port1.onmessage=({data})=>done(!!data&&data.workspaceId===binding.workspaceId&&data.userId===binding.userId&&
+        data.sessionVersion===binding.sessionVersion&&data.mode===binding.mode&&data.owner===(binding.financial===true));
+      channel.port1.onmessageerror=()=>done(false);
+      // Neither the intended recipient nor any notification content is broadcast to candidate windows.
+      try{client.postMessage({type:'wf-push-client-scope'},[channel.port2]);}catch(_){channel.port2.close();done(false);}
+    });
   }
   async function open(event) {
     const data = event.notification.data || {};
@@ -102,8 +119,13 @@
     if(binding)await Promise.resolve(binding.unread?root.navigator?.setAppBadge?.(binding.unread):root.navigator?.clearAppBadge?.()).catch(()=>{});
     const url = destination(binding);
     const windows = await root.clients.matchAll({type: 'window', includeUncontrolled: true});
-    const client = windows.find(item => item.focused && sameApp(item, url)) || windows.find(item => sameApp(item, url));
-    if (client) {
+    const chat=url.hash==='#chat';
+    const candidates=windows.map(client=>({client,surface:surface(client)}))
+      .filter(item=>item.surface==='main'||chat&&item.surface==='chat');
+    const replies=await Promise.all(candidates.map(item=>matchesAccount(item.client,binding)));
+    const matching=candidates.filter((_,index)=>replies[index]).sort((a,b)=>
+      Number(b.surface==='chat')-Number(a.surface==='chat')||Number(b.client.focused)-Number(a.client.focused));
+    for (const {client} of matching) {
       try {
         await client.focus();
         if (binding) client.postMessage({type:'wf-push-open',deviceId:binding.deviceId,eventId:binding.eventId});

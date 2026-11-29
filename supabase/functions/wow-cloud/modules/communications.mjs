@@ -1,3 +1,4 @@
+import {mailFormat} from './email-template.mjs';
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const fail=(code='INVALID_COMMUNICATION_INPUT',status=422)=>{throw Object.assign(Error(code),{code,status});};
 const id=value=>{if(typeof value!=='string'||!UUID.test(value))fail();return value.toLowerCase();};
@@ -57,7 +58,7 @@ export function createCommunications({moduleRpc,workerRpc,provider}){
  }
  async function process(onlyId){
   if(provider?.configured!==true)return;
-  const claimed=await workerRpc('claim',onlyId?{id:id(onlyId)}:{});
+  const claimed=await workerRpc('claim',{mailFormat,...(onlyId?{id:id(onlyId)}:{})});
   if(!Array.isArray(claimed?.jobs)||claimed.jobs.length>6)fail('MAIL_WORKER_UNAVAILABLE',503);
   let next=0,failed=false;
   await Promise.all(Array.from({length:Math.min(2,claimed.jobs.length)},async()=>{

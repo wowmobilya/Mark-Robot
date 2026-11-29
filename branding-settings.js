@@ -109,7 +109,7 @@
   section.append(hint);
 
   function companyName() {
-    return String(S.settings.companyName || 'WOW Furniture').trim() || 'WOW Furniture';
+    return String(S.settings.companyName || '').trim() || '—';
   }
   function syncPreview() {
     section.dataset.logoShape = draft.logoShape;

@@ -84,6 +84,22 @@ test('worker sign-in discards and revokes the prior owner continuation without o
   storage.inject(old);assert.equal((await service.refresh()).currentAccount,null,'a live service never re-runs automatic owner restoration');
 });
 
+test('a remembered worker capability checks the original account, role, epoch, expiry and current permissions on every cold reopen',async()=>{
+  const h=harness(),saved=tab(),first=h.service(saved);
+  await first.signIn({username:'worker',password:PASSWORD,rememberDevice:true});
+  const original=saved.saved();assert.equal(original.role,'carpentry');
+  assert.equal(h.saved().accounts[1].deviceResumeHashes.length,1);assert(!JSON.stringify(first.getSnapshot()).includes('deviceResumeHashes'));
+  for(const patch of [{role:'owner'},{accountId:'owner'},{sessionVersion:7},{schemaVersion:1},{capability:'a'.repeat(64)}]){
+    const other=h.service(tab({...original,...patch}));assert.equal((await other.refresh()).currentAccount,null);
+  }
+  h.advance(10*24*3600000);const reopened=h.service(tab(original));
+  assert.equal((await reopened.refresh()).currentAccount.id,'worker');
+  await assert.rejects(reopened.assertPermission('accounts.edit'),{code:'PERMISSION_DENIED'});
+  h.change(state=>{state.accounts[1].expiresAt=new Date(START+60000).toISOString();});
+  assert.equal((await reopened.refresh()).currentAccount,null);
+  assert.equal((await h.service(tab(original)).refresh()).currentAccount,null);
+});
+
 test('a failed account switch cannot leave an owner continuation behind',async()=>{
   const h=harness(),storage=tab(),service=h.service(storage);await login(service);const old=storage.saved();assert(old);
   await assert.rejects(service.signIn({username:'worker',password:'Incorrect password!'}),{code:'LOGIN_FAILED'});

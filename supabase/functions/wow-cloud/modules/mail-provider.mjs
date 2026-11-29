@@ -1,7 +1,9 @@
-import {renderEmailV1} from './email-template.mjs';
+import {mailFormat,renderEmailV1,renderEmailV2} from './email-template.mjs';
 // Documented Resend HTTP and Svix HMAC contracts; no SDK or browser credential.
 const endpoint='https://api.resend.com/emails';
-export const mailSender='WOW FURNITURE <info@wowfurniture.com.tr>';
+export const mailSender='Mark Robot <info@wowfurniture.com.tr>';
+export const legacyMailSender='WOW FURNITURE <info@wowfurniture.com.tr>';
+const validSender=value=>value===mailSender||value===legacyMailSender;
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const hash=/^[0-9a-f]{64}$/;
 const utf8=new TextEncoder(),decode=new TextDecoder('utf-8',{fatal:true});
@@ -28,7 +30,7 @@ function tagsOf(value){
 function eventData(data,status,at,eventId){
  const tags=tagsOf(data.tags),to=data.to;
  if(!uuid.test(data.email_id||data.id)||!uuid.test(tags.wow_message)||!uuid.test(tags.wow_workspace)||!hash.test(tags.wow_digest)||
-   !Array.isArray(to)||to.length!==1||typeof to[0]!=='string'||to[0].length>254||data.from!==mailSender||
+   !Array.isArray(to)||to.length!==1||typeof to[0]!=='string'||to[0].length>254||!validSender(data.from)||
    typeof at!=='string'||!Number.isFinite(Date.parse(at)))throw failure('INVALID_MAIL_EVENT',400);
  return {id:tags.wow_message,workspace:tags.wow_workspace,digest:tags.wow_digest,
   providerId:data.email_id||data.id,status,at:new Date(at).toISOString(),eventId,to:to[0].toLowerCase(),from:data.from};
@@ -54,13 +56,16 @@ export function createMailProvider({apiKey,enabled=false,webhookSecret,fetch:fet
  }
  async function send(job){
   if(!uuid.test(job?.id)||!uuid.test(job?.workspace)||!hash.test(job?.digest)||job.idempotencyKey!=='wow-mail/'+job.workspace+'/'+job.id||
-   !plain(job.payload)||job.payload.from!==mailSender||!Array.isArray(job.payload.to)||job.payload.to.length!==1||
+   !plain(job.payload)||!validSender(job.payload.from)||!Array.isArray(job.payload.to)||job.payload.to.length!==1||
    !validMailAddress(job.payload.to[0])||
    typeof job.payload.subject!=='string'||job.payload.subject.length>200||/[\r\n]/.test(job.payload.subject)||
    typeof job.payload.text!=='string'||!job.payload.text||job.payload.text.length>10000||utf8.encode(job.payload.text).length>40000)throw failure('INVALID_MAIL_PAYLOAD',422);
-  if(job.payload.format!==undefined&&job.payload.format!=='wow-mail-v1')throw failure('INVALID_MAIL_PAYLOAD',422);
-  const html=job.payload.format==='wow-mail-v1'?renderEmailV1({language:job.payload.language,subject:job.payload.subject,text:job.payload.text}):undefined;
-  const data=await request(endpoint,{method:'POST',key:job.idempotencyKey,body:{from:mailSender,to:[job.payload.to[0]],
+  const {format,from}=job.payload;
+  if(format!==undefined&&format!=='wow-mail-v1'&&format!==mailFormat)throw failure('INVALID_MAIL_PAYLOAD',422);
+  if(from!==(format===mailFormat?mailSender:legacyMailSender))throw failure('INVALID_MAIL_PAYLOAD',422);
+  const renderer=format===mailFormat?renderEmailV2:format==='wow-mail-v1'?renderEmailV1:null;
+  const html=renderer?.({language:job.payload.language,subject:job.payload.subject,text:job.payload.text});
+  const data=await request(endpoint,{method:'POST',key:job.idempotencyKey,body:{from,to:[job.payload.to[0]],
    subject:job.payload.subject,text:job.payload.text,html,tags:[{name:'wow_message',value:job.id},{name:'wow_workspace',value:job.workspace},{name:'wow_digest',value:job.digest}]}});
   if(!uuid.test(data?.id))throw failure();
   return {id:data.id};
