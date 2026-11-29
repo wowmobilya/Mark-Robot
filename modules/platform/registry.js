@@ -75,18 +75,28 @@
   const transport=root.WFModuleTransport?.create({store:deviceStore,identity:moduleIdentity,can,remote:(action,payload,assertAuthorized)=>cloud.request(action,payload,{authenticated:true,assertAuthorized}),
     verifySession:()=>cloud.refresh(),onBindingRevoked:()=>{cloud?.recheckSavedAccess?.();ownerGrant?.recheck();schedule();}});
   transport?.start();
-  let lastScope=scope(moduleSession()),queued=false,callIdentity='',callUi=null;
+  let lastScope=scope(moduleSession()),queued=false,callIdentity='',callUi=null,callHistory=null;
+  function releaseCalls(){
+    callUi?.dispose();callUi=null;callHistory?.dispose();callHistory=null;callIdentity='';
+  }
   function syncCalls(){
     const identity=session().authenticated&&can('chat.edit')&&scope(session());
     if(identity===callIdentity&&callUi)return callUi;
-    callUi?.dispose();callUi=null;callIdentity='';
+    releaseCalls();
     if(!identity||!root.WFChatCallUI||!doc.body)return null;
     const assertAuthorized=()=>{if(identity!==scope(session())||!session().authenticated||!can('chat.edit'))throw Object.assign(failure(),{local:true});};
     const scopedRequest=async(action,payload,check=assertAuthorized)=>{
       check();const result=await cloud.request(action,payload,{authenticated:true,assertAuthorized:check});check();return result;
     };
-    const api={getSession:session,can,request:async(action,payload)=>{
+    const api={getSession:session,can,request:async(action,payload,mode)=>{
       if(!action.startsWith('chat.call.'))throw failure();
+      if(action==='chat.call.history'){
+        assertAuthorized();if(!can('chat.view'))throw failure();
+        if(transport){
+          if(!callHistory)callHistory=transport.view('chat.view',()=>identity===callIdentity&&session().authenticated&&can('chat.edit'));
+          return callHistory.request(action,payload,mode);
+        }
+      }
       return scopedRequest(action,payload);
     },getCallPhotos:async(roomId,participantIds,isCurrent)=>{
       const check=()=>{
@@ -112,6 +122,13 @@
   doc.getElementById('wf-nav-main')?.append(group);
 
   function release(entry){
+    const identity=scope(moduleSession());
+    if(entry.id==='chat'){
+      if(!identity||!can(entry.definition.permission)||entry.mountedScope&&entry.mountedScope!==identity)entry.savedView=null;
+      else if(entry.instance?.captureViewState){
+        try{const value=entry.instance.captureViewState();entry.savedView=value?{identity,value}:null;}catch(_){entry.savedView=null;}
+      }else if(entry.savedView?.identity!==identity)entry.savedView=null;
+    }
     entry.generation++;entry.loading=false;
     try{typeof entry.instance==='function'?entry.instance():entry.instance?.dispose?.();}catch(_){}
     entry.status?.dispose();entry.transport?.dispose();entry.status=null;entry.transport=null;
@@ -163,7 +180,12 @@
     if(current()!==entry.id)return;
     const state=moduleSession(),identity=scope(state);
     if(!identity){release(entry);notice(entry,connectionNotice(entry,state));return;}
-    if(state.offlineVerified&&!offlineRoute(entry.definition.permission)){release(entry);notice(entry,connectionNotice(entry,session()));return;}
+    if(state.offlineVerified&&!offlineRoute(entry.definition.permission)){
+      const permission=entry.definition.permission;
+      const permitted=root.WFAccountAccess?.can?.(permission)&&root.WFAccountPolicy?.can(state.currentAccount,permission);
+      const live=state.mode==='local'?connectionNotice(entry,session()):'unavailable';
+      release(entry);notice(entry,permitted?live:'denied');return;
+    }
     if(!can(entry.definition.permission)){release(entry);notice(entry,'denied');return;}
     if(!force&&(entry.loading||entry.mountedScope===identity))return;
     release(entry);const generation=entry.generation;entry.loading=true;
@@ -182,10 +204,11 @@
       if(!active()||value.userId!==session().userId)throw failure();
       return value;
     };
-    const api=Object.freeze({...scoped,request,realtimeCredentials,can,getSession:moduleSession,open,callUi:entry.id==='chat'?syncCalls():null,notify:(message,type)=>ops.notify(message,type)});
+    const api=Object.freeze({...scoped,request,realtimeCredentials,can,getSession:moduleSession,getCacheIdentity:()=>active()&&(!scoped||scoped.cacheAuthorized())?identity:null,mountSavedCopies:host=>entry.status?.openIn(host),open,callUi:entry.id==='chat'?syncCalls():null,notify:(message,type)=>ops.notify(message,type)});
     if(scoped)entry.status=root.WFModuleStatus?.mount(entry.surface.statusbar,api,locale);
     try{
-      const instance=await entry.definition.mount({container:entry.surface.body,api,lang:locale(),locale,params:entry.params,route:entry.id,
+      const initialState=entry.savedView?.identity===identity?entry.savedView.value:null;entry.savedView=null;
+      const instance=await entry.definition.mount({container:entry.surface.body,api,lang:locale(),locale,params:entry.params,initialState,route:entry.id,
         request,can,onNavigate:open});
       if(generation!==entry.generation||identity!==scope(moduleSession())||!can(entry.definition.permission)){
         try{typeof instance==='function'?instance():instance?.dispose?.();}catch(_){}return;
@@ -207,7 +230,7 @@
       entry.button.hidden=!allowed;entry.button.classList.toggle('active',current()===entry.id);
       entry.caption.textContent=label(entry.definition.title);
       if(!can(entry.definition.permission)&&(entry.instance||entry.loading))release(entry);
-      if(current()===entry.id)activate(entry);else if((entry.instance||entry.loading)&&!dirty(entry))release(entry);
+      if(current()===entry.id)activate(entry);else if((entry.instance||entry.loading)&&(!dirty(entry)||suspendable(entry)))release(entry);
     }
   }
   function schedule(){if(queued)return;queued=true;queueMicrotask(()=>{queued=false;sync();});}
@@ -242,8 +265,9 @@
     root.showPage(id);schedule();
   }
   function dirty(entry){try{return !!entry?.instance?.hasUnsavedChanges?.();}catch(_){return true;}}
+  function suspendable(entry){try{return entry?.instance?.canSuspend?.()===true;}catch(_){return false;}}
   function mayLeave(entry){
-    if(!dirty(entry))return true;
+    if(!dirty(entry)||suspendable(entry))return true;
     return !!root.confirm?.(label({ar:'لديك تغييرات غير محفوظة. هل تريد مغادرة القسم؟',en:'You have unsaved changes. Leave this section?',tr:'Kaydedilmemiş değişiklikleriniz var. Bölümden çıkılsın mı?',fr:'Des modifications ne sont pas enregistrées. Quitter cette section ?',ru:'Есть несохранённые изменения. Покинуть раздел?'}));
   }
   const originalShow=root.showPage;
@@ -257,7 +281,7 @@
   root.addEventListener('wf-account-access-change',schedule);
   root.addEventListener('wf-cloud-session-change',schedule);
   root.addEventListener('hashchange',schedule);
-  root.addEventListener('pagehide',()=>{for(const entry of entries.values())release(entry);callUi?.dispose();callUi=null;callIdentity='';});
+  root.addEventListener('pagehide',()=>{for(const entry of entries.values())release(entry);releaseCalls();});
   root.addEventListener('pageshow',schedule);root.addEventListener('online',schedule);root.addEventListener('offline',schedule);doc.addEventListener?.('visibilitychange',schedule);
   root.addEventListener('beforeunload',event=>{if(callUi?.hasActiveCall()||[...entries.values()].some(dirty)){event.preventDefault();event.returnValue='';}});
   function guard(){root.WFAppUpdates?.registerGuard?.('mark-robot-modules',()=>!!callUi?.hasActiveCall()||[...entries.values()].some(dirty));}

@@ -60,7 +60,7 @@
       typeof value.hash === 'string' && /^[0-9a-f]{64}$/.test(value.hash);
   }
   function resumeEnvelopeValid(value) {
-    return plain(value) && value.schemaVersion === 1 && typeof value.accountId === 'string' &&
+    return plain(value) && (value.schemaVersion === 1 || value.schemaVersion === 2 && ROLES.has(value.role)) && typeof value.accountId === 'string' &&
       value.accountId.length > 0 && value.accountId.length <= 128 && Number.isSafeInteger(value.sessionVersion) &&
       value.sessionVersion >= 1 && typeof value.capability === 'string' && /^[0-9a-f]{64}$/.test(value.capability);
   }
@@ -75,9 +75,11 @@
         !Array.isArray(account.permissions) || !account.permissions.every(key => typeof key === 'string') ||
         !Number.isSafeInteger(account.sessionVersion) || account.sessionVersion < 1 || !credentialValid(account.credential) ||
         !Number.isSafeInteger(account.failedAttempts) || account.failedAttempts < 0 || account.failedAttempts > MAX_FAILURES) fail('IDENTITY_STATE_INVALID');
-      if (own(account, 'ownerResumeHashes') && (!Array.isArray(account.ownerResumeHashes) ||
-        account.ownerResumeHashes.length > OWNER_RESUME_LIMIT || new Set(account.ownerResumeHashes).size !== account.ownerResumeHashes.length ||
-        !account.ownerResumeHashes.every(hash => typeof hash === 'string' && /^[0-9a-f]{64}$/.test(hash)))) fail('IDENTITY_STATE_INVALID');
+      for (const field of ['ownerResumeHashes','deviceResumeHashes']) {
+        const hashes=account[field];
+        if (own(account,field) && (!Array.isArray(hashes) || hashes.length>OWNER_RESUME_LIMIT ||
+          new Set(hashes).size!==hashes.length || !hashes.every(hash=>typeof hash==='string' && /^[0-9a-f]{64}$/.test(hash)))) fail('IDENTITY_STATE_INVALID');
+      }
       try {
         if (normalizeUsername(account.username) !== account.username || usernames.has(account.username) ||
           normalizeExpiry(account.expiresAt) !== account.expiresAt || normalizeExpiry(account.lockedUntil) !== account.lockedUntil) fail('IDENTITY_STATE_INVALID');
@@ -126,32 +128,53 @@
     function randomHex(bytes) {return bytesHex(crypto.getRandomValues(new Uint8Array(bytes)));}
     function id(prefix) {return prefix + '_' + randomHex(16);}
     const capabilityHash = async capability => bytesHex(new Uint8Array(await crypto.subtle.digest('SHA-256', hexBytes(capability))));
-    function clearResumeStore() {
-      try {resumeStore?.clear();} catch (_) {resumeStore = null;}
+    // Keep v1 owner capabilities valid during upgrades. New staff capabilities never use the owner hash list.
+    const hashField = envelope => envelope.schemaVersion===2?'deviceResumeHashes':'ownerResumeHashes';
+    function matchesAccount(account,envelope,hash) {
+      return !!envelope && account?.id===envelope.accountId && account.sessionVersion===envelope.sessionVersion &&
+        account.role===(envelope.schemaVersion===2?envelope.role:'owner') && account[hashField(envelope)]?.includes(hash);
+    }
+    function revokeContinuations(account) {
+      account.sessionVersion++;delete account.ownerResumeHashes;delete account.deviceResumeHashes;
+    }
+    function clearResumeStore(previous=continuation) {
+      try {resumeStore?.clear(previous);} catch (_) {resumeStore = null;}
     }
     function retireContinuation() {
       if (continuation) retiredContinuations.push({envelope: continuation, hash: continuationHash});
-      continuation = null; continuationHash = null; resumeAttempted = true; clearResumeStore();
+      clearResumeStore(); continuation = null; continuationHash = null; resumeAttempted = true;
     }
     async function removeRetiredContinuations(next, retired) {
       for (const item of retired) {
         const account = next.accounts.find(row => row.id === item.envelope.accountId);
-        if (!account?.ownerResumeHashes?.length) continue;
+        const field=hashField(item.envelope);
+        if (!account?.[field]?.length || account.sessionVersion!==item.envelope.sessionVersion ||
+          account.role!==(item.envelope.schemaVersion===2?item.envelope.role:'owner')) continue;
         try {item.hash = item.hash || await capabilityHash(item.envelope.capability);} catch (_) {continue;}
-        account.ownerResumeHashes = account.ownerResumeHashes.filter(hash => hash !== item.hash);
+        account[field] = account[field].filter(hash => hash !== item.hash);
       }
     }
-    async function prepareContinuation(account, expectedGeneration) {
-      if (!resumeStore || account.role !== 'owner') return null;
+    async function prepareContinuation(account, expectedGeneration, rememberDevice) {
+      if (!resumeStore || rememberDevice===false || account.role!=='owner' && !(rememberDevice??resumeStore.rememberByDefault)) return null;
       // Reauthentication replaces this tab's previous capability before the
       // bound is applied, so it cannot evict an unrelated owner's tab.
       await removeRetiredContinuations({accounts: [account]}, retiredContinuations.slice());
+      // A new tab verifying the same password can rejoin the current device login without replacing another tab's fence.
+      let existing;
+      try {existing=resumeStore.deviceCandidate?.();} catch (_) {}
+      if(resumeEnvelopeValid(existing)&&existing.accountId===account.id&&existing.sessionVersion===account.sessionVersion){
+        const hash=await capabilityHash(existing.capability);checkGeneration(expectedGeneration);
+        if(matchesAccount(account,existing,hash))return {envelope:existing,hash};
+      }
       let capability, hash;
       try {capability = randomHex(32); hash = await capabilityHash(capability);}
       catch (_) {clearResumeStore(); resumeStore = null; return null;}
       checkGeneration(expectedGeneration);
-      account.ownerResumeHashes = [...(account.ownerResumeHashes || []), hash].slice(-OWNER_RESUME_LIMIT);
-      return {envelope: {schemaVersion: 1, accountId: account.id, sessionVersion: account.sessionVersion, capability}, hash};
+      const envelope={...(account.role==='owner'?{schemaVersion:1}:{schemaVersion:2,role:account.role}),
+        accountId:account.id,sessionVersion:account.sessionVersion,capability};
+      const field=hashField(envelope);
+      account[field]=[...(account[field]||[]),hash].slice(-OWNER_RESUME_LIMIT);
+      return {envelope,hash};
     }
     function rememberContinuation(prepared, expectedGeneration) {
       if (!prepared || expectedGeneration !== generation || !session || !resumeStore) return;
@@ -166,10 +189,12 @@
     function liveAccount() {
       if (!session) return null;
       const account = state?.accounts.find(row => row.id === session.accountId), at = timestamp();
-      // Employee sessions expire on inactivity and length. A verified owner
-      // remains signed in; status, version, clock and account expiry still apply.
+      // A remembered device must retain its current account's verified capability.
+      if (continuationHash && (!matchesAccount(account,continuation,continuationHash) || resumeStore?.isCurrent?.(continuation)===false)) {
+        lock();return null;
+      }
       const timedOut = at < session.startedAt || at < session.lastActiveAt ||
-        (account?.role !== 'owner' && (at - session.startedAt >= SESSION_MS || at - session.lastActiveAt >= IDLE_MS)) ||
+        (account?.role !== 'owner' && !continuationHash && (at - session.startedAt >= SESSION_MS || at - session.lastActiveAt >= IDLE_MS)) ||
         (account?.expiresAt != null && Date.parse(account.expiresAt) <= at);
       if (!active(account, at) || account.sessionVersion !== session.sessionVersion || timedOut) {
         if (timedOut && account) pendingExpiry = {accountId: account.id};
@@ -220,7 +245,7 @@
       try {await commit(expected, clone(next));}
       catch (error) {
         const conflict = error?.code === 'CONFLICT' || error?.message === 'CONFLICT';
-        // Only an append-only activity operation may reload and retry. Privilege
+        // Activity and logout may reread the current identity state and retry. Privilege
         // edits remain fail-closed. A lost initial owner claim must never reopen
         // the legacy, unconfigured application while the winning row is unknown.
         if (conflict && retryAuditConflict) fail('CONFLICT');
@@ -231,12 +256,12 @@
       state = clone(next); configured = configured || !!state.accounts.length;
       retiredContinuations = retiredContinuations.filter(item => !retired.includes(item));
       onSuccess?.();
-      // A failed sessionStorage write must leave only the in-memory login.
+      // A failed continuation write must leave only the in-memory login.
       // Remove its newly committed hash before reporting authentication success.
       if (retiredContinuations.length) return persist(nextState());
       return emit();
     }
-    async function restoreOwnerContinuation() {
+    async function restoreContinuation() {
       if (resumeAttempted) return;
       resumeAttempted = true;
       if (!continuation || !resumeStore) return;
@@ -248,13 +273,13 @@
       // Authorization may change in another tab while WebCrypto is working.
       await load(); if (expected !== generation) return;
       const account = state?.accounts.find(row => row.id === candidate.accountId);
-      if (!active(account) || account.role !== 'owner' || account.sessionVersion !== candidate.sessionVersion ||
-        !account.ownerResumeHashes?.includes(hash)) {retireContinuation(); return;}
+      if (!active(account) || !matchesAccount(account,candidate,hash) || resumeStore.isCurrent?.(candidate)===false) {retireContinuation(); return;}
+      try {resumeStore.verified?.(candidate);} catch (_) {/* The already verified source remains usable. */}
       continuationHash = hash; startSession(account, expected);
     }
     async function refreshInternal() {
       await load();
-      await restoreOwnerContinuation();
+      await restoreContinuation();
       if (pendingExpiry && state) {
         const account = state.accounts.find(row => row.id === pendingExpiry.accountId); pendingExpiry = null;
         if (account) {const next = nextState(); audit(next, 'session_expired', account); return persist(next);}
@@ -333,7 +358,7 @@
         const snapshot = await persist(next, () => {startSession(account, request); rememberContinuation(prepared, request);}); checkGeneration(request); return snapshot;
       });
     }
-    function signIn({username, password} = {}) {
+    function signIn({username, password, rememberDevice} = {}) {
       const request = cancelAuthentication();
       return enqueue(async () => {
         await load(); let normalized = '';
@@ -355,7 +380,8 @@
         }
         const next = nextState(), target = targetAccount(next, account.id);
         target.failedAttempts = 0; target.lockedUntil = null; target.lastLoginAt = new Date(at).toISOString();
-        const prepared = await prepareContinuation(target, request); checkGeneration(request);
+        const prepared = await prepareContinuation(target, request, rememberDevice); checkGeneration(request);
+        if(rememberDevice===false)resumeStore?.temporary?.();
         audit(next, 'login_success', target);
         const snapshot = await persist(next, () => {startSession(target, request); rememberContinuation(prepared, request);}); checkGeneration(request); return snapshot;
       });
@@ -363,10 +389,14 @@
     function signOut() {
       const previous = session && {...session}; cancelAuthentication();
       return enqueue(async () => {
-        await load();
-        const actor = previous && state?.accounts.find(row => row.id === previous.accountId);
-        if (!state || (!actor && !retiredContinuations.length)) return emit();
-        const next = nextState(); if (actor) audit(next, 'logout', actor); return persist(next);
+        for(let attempt=0;attempt<3;attempt++){
+          await load();
+          const actor=previous&&state?.accounts.find(row=>row.id===previous.accountId);
+          if(!state||!actor&&!retiredContinuations.length)return emit();
+          const next=nextState();if(actor)audit(next,'logout',actor);
+          try{return await persist(next,undefined,true);}
+          catch(error){if(error?.code!=='CONFLICT'||attempt===2)throw error;}
+        }
       });
     }
     function createAccount(input) {
@@ -394,7 +424,7 @@
         if (!changes.length) return emit();
         if (target.id === actor.id && (fields.role !== 'owner' || (fields.expiresAt !== target.expiresAt && fields.expiresAt != null))) fail('SELF_PROTECTION');
         const invalidates = changes.some(key => ['role', 'permissions', 'expiresAt'].includes(key));
-        Object.assign(target, fields, {updatedAt: iso()}); if (invalidates) {target.sessionVersion++; delete target.ownerResumeHashes;}
+        Object.assign(target, fields, {updatedAt: iso()}); if (invalidates) {revokeContinuations(target);}
         ownerInvariant(next); audit(next, 'account_updated', actor, target, {changes}); return persist(next);
       });
     }
@@ -405,7 +435,7 @@
         if (target.status === status) return emit();
         if (target.status === 'deleted') fail('INVALID_STATUS');
         if (target.id === actor.id && status !== 'active') fail('SELF_PROTECTION');
-        target.status = status; target.updatedAt = iso(); target.sessionVersion++; delete target.ownerResumeHashes;
+        target.status = status; target.updatedAt = iso(); revokeContinuations(target);
         if (status === 'deleted') target.deletedAt = target.updatedAt;
         if (status === 'active') {target.failedAttempts = 0; target.lockedUntil = null;}
         ownerInvariant(next);
@@ -417,7 +447,7 @@
       return enqueue(async () => {
         const actor = await requireOwner(), next = nextState(), target = targetAccount(next, accountId);
         if (target.status !== 'deleted') fail('INVALID_STATUS');
-        target.status = 'suspended'; target.updatedAt = iso(); target.deletedAt = null; target.sessionVersion++; delete target.ownerResumeHashes;
+        target.status = 'suspended'; target.updatedAt = iso(); target.deletedAt = null; revokeContinuations(target);
         target.failedAttempts = 0; target.lockedUntil = null; audit(next, 'account_restored', actor, target); return persist(next);
       });
     }
@@ -427,7 +457,7 @@
         if (target.id === actor.id) fail('CURRENT_PASSWORD_REQUIRED');
         if (target.status === 'deleted') fail('INVALID_STATUS');
         const request = generation, credential = await hashPassword(password); checkGeneration(request); requireCurrent();
-        target.credential = credential; target.updatedAt = iso(); target.sessionVersion++; delete target.ownerResumeHashes; target.failedAttempts = 0; target.lockedUntil = null;
+        target.credential = credential; target.updatedAt = iso(); revokeContinuations(target); target.failedAttempts = 0; target.lockedUntil = null;
         audit(next, 'password_reset', actor, target); return persist(next);
       });
     }
@@ -439,13 +469,13 @@
         if (!matches) {const denied = nextState(); audit(denied, 'login_failed', actor, actor, {outcome: 'failure'}); await persist(denied); fail('LOGIN_FAILED');}
         const credential = await hashPassword(newPassword); checkGeneration(request); requireCurrent();
         const next = nextState(), target = targetAccount(next, actor.id);
-        target.credential = credential; target.updatedAt = iso(); target.sessionVersion++; delete target.ownerResumeHashes; target.failedAttempts = 0; target.lockedUntil = null;
-        const prepared = await prepareContinuation(target, request); checkGeneration(request); requireCurrent();
+        target.credential = credential; target.updatedAt = iso(); revokeContinuations(target); target.failedAttempts = 0; target.lockedUntil = null;
+        const prepared = await prepareContinuation(target, request, !!continuationHash); checkGeneration(request); requireCurrent();
         audit(next, 'password_changed', actor, target);
         return persist(next, () => {
           if (session && generation === request) {
             session.sessionVersion = target.sessionVersion; session.lastActiveAt = timestamp();
-            continuation = null; continuationHash = null; clearResumeStore(); rememberContinuation(prepared, request);
+            clearResumeStore(); continuation = null; continuationHash = null; rememberContinuation(prepared, request);
           }
         });
       });
@@ -453,7 +483,7 @@
     function revokeSessions(accountId) {
       return enqueue(async () => {
         const actor = await requireOwner(), next = nextState(), target = targetAccount(next, accountId);
-        target.sessionVersion++; delete target.ownerResumeHashes; target.updatedAt = iso(); audit(next, 'sessions_revoked', actor, target); return persist(next);
+        revokeContinuations(target); target.updatedAt = iso(); audit(next, 'sessions_revoked', actor, target); return persist(next);
       });
     }
     function assertPermission(key) {
@@ -515,18 +545,18 @@
     function canResumeAfterReload() {
       const account=liveAccount();
       if (!account) return true;
-      if (account.role!=='owner' || !continuationHash || !account.ownerResumeHashes?.includes(continuationHash)) return false;
+      if (!continuationHash || !matchesAccount(account,continuation,continuationHash)) return false;
       try {
         const stored=resumeStore?.read();
         return resumeEnvelopeValid(stored) && stored.accountId===account.id && stored.sessionVersion===account.sessionVersion &&
-          stored.capability===continuation?.capability;
+          stored.schemaVersion===continuation.schemaVersion && stored.role===continuation.role && stored.capability===continuation.capability;
       } catch (_) {return false;}
     }
     function subscribe(listener) {
       if (typeof listener !== 'function') fail('INVALID_LISTENER');
       listeners.add(listener); return () => listeners.delete(listener);
     }
-    // The adapter is optional and synchronous (normally tab-scoped sessionStorage).
+    // The adapter is optional and synchronous (device storage or a tab fallback).
     // Its capability is never accepted as a role flag or included in public state.
     try {
       if (sessionStore && ['read', 'write', 'clear'].every(method => typeof sessionStore[method] === 'function')) {

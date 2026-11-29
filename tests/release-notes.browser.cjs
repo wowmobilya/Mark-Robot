@@ -4,7 +4,7 @@ const fs=require('node:fs'),path=require('node:path');
 const {chromium,webkit}=require('playwright'),root=path.resolve(__dirname,'..');
 const {notesFor,seenKey}=require('../release-notes.js');
 const launch=()=>process.env.BROWSER_ENGINE==='webkit'?webkit.launch():chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium'});
-async function fixture(context,surface,lang='en',authenticated=true,persistence=true){
+async function fixture(context,surface,lang='en',authenticated=true,persistence=true,release='270'){
   const page=await context.newPage();await page.clock.install();
   await page.addInitScript(({surface,authenticated,persistence})=>{
     window.authenticated=authenticated;
@@ -20,7 +20,7 @@ async function fixture(context,surface,lang='en',authenticated=true,persistence=
     if(url.pathname.endsWith('/')){
       const markup=surface==='main'?'<main><section id="page-dashboard" class="page active"></section><div id="stab-about"><div class="wf-about-identity"></div></div></main>':
         '<section id="content">'+(authenticated?'<nav class="platform-account-bar"></nav><section id="platform-page-home"></section><section id="platform-page-settings"><div data-admin-app-settings></div></section>':'')+'</section><footer class="platform-app-actions"></footer>';
-      return route.fulfill({contentType:'text/html',body:'<!doctype html><html lang="'+lang+'" data-wf-account-state="ready"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/ui-identity.css"><link rel="stylesheet" href="/release-notes.css"><script defer src="/release-notes.js" data-release="270" data-surface="'+surface+'"></script></head><body>'+markup+'</body></html>'});
+      return route.fulfill({contentType:'text/html',body:'<!doctype html><html lang="'+lang+'" data-wf-account-state="ready"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/ui-identity.css"><link rel="stylesheet" href="/release-notes.css"><script defer src="/release-notes.js" data-release="'+release+'" data-surface="'+surface+'"></script></head><body>'+markup+'</body></html>'});
     }
     if(!['/release-notes.js','/release-notes.css','/assets/mark-robot-logo.svg','/ui-identity.css'].includes(url.pathname))return route.abort();
     return route.fulfill({path:path.join(root,url.pathname.slice(1))});
@@ -70,18 +70,21 @@ test('Mark introduces the correct notes in all five languages, and dismissal wor
   const browser=await launch();
   try{
     for(const [surface,width,height] of [['main',320,640],['admin',768,1024]]){
-      const context=await browser.newContext({viewport:{width,height},hasTouch:true}),page=await fixture(context,surface,'en',true,false);
+      const shell=fs.readFileSync(path.join(root,surface==='main'?'index.html':'platform/index.html'),'utf8');
+      const release=/<script\b[^>]*src="[^"]*release-notes\.js[^"]*"[^>]*data-release="(\d+)"/i.exec(shell)?.[1];
+      assert(release,'the installed shell must declare a release');
+      const context=await browser.newContext({viewport:{width,height},hasTouch:true}),page=await fixture(context,surface,'en',true,false,release);
       await page.clock.runFor(4000);
       if(surface==='admin')await page.locator('#platform-page-settings .wf-release-notes-link').click();
       for(const lang of ['en','fr','ru','tr','ar']){
         await page.evaluate(lang=>{document.documentElement.lang=lang;document.documentElement.dataset.theme=lang==='ru'?'dark':'light';},lang);
-        const copy=notesFor('270',surface,lang),dialog=page.locator(dlg);
+        const copy=notesFor(release,surface,lang),dialog=page.locator(dlg);
         assert.equal(await dialog.locator('h2').innerText(),copy.title);
         assert.equal(await dialog.locator('.wf-release-intro').innerText(),copy.intro);
         assert.deepEqual(await dialog.locator('li h3').allTextContents(),copy.items.map(n=>n.title));
         const geometry=await dialog.evaluate(n=>({x:n.getBoundingClientRect().x,right:n.getBoundingClientRect().right,bottom:n.getBoundingClientRect().bottom,viewport:innerWidth,footer:n.querySelector('footer').getBoundingClientRect().bottom,overflow:n.scrollWidth>n.clientWidth+1,face:n.querySelector('img').naturalWidth,button:n.querySelector('button').getBoundingClientRect().height}));
         assert(geometry.x>=0&&geometry.right<=width&&geometry.bottom<=height&&geometry.footer<=height&&!geometry.overflow&&geometry.face>0&&geometry.button>=44,JSON.stringify(geometry));
-        if(process.env.RELEASE_SCREENSHOT_DIR&&lang==='ar')await page.screenshot({path:path.join(process.env.RELEASE_SCREENSHOT_DIR,'release-270-'+surface+'-ar.png')});
+        if(process.env.RELEASE_SCREENSHOT_DIR&&lang==='ar')await page.screenshot({path:path.join(process.env.RELEASE_SCREENSHOT_DIR,'release-'+release+'-'+surface+'-ar.png')});
       }
       await page.locator('.wf-release-done').click();await page.clock.runFor(20000);assert.equal(await page.locator(dlg).count(),0);
       await page.locator('.wf-release-notes-link').click();await page.evaluate(()=>dispatchEvent(new PageTransitionEvent('pagehide')));

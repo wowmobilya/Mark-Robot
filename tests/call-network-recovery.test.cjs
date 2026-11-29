@@ -4,6 +4,27 @@ const {readFileSync}=require('node:fs');
 const {join}=require('node:path');
 const vm=require('node:vm');
 
+test('room call history loads during signaling setup and rejects delayed results and events from an earlier visit',async()=>{
+ const me='11111111-1111-4111-8111-111111111111',a={id:'22222222-2222-4222-8222-222222222222'},b={id:'33333333-3333-4333-8333-333333333333'};
+ const channels=[],queries=[],history=[];
+ const context={RTCPeerConnection:class{},navigator:{onLine:true},WFCallRealtime:{create(options){
+  let connect;channels.push({options,release:()=>connect()});return {connect:()=>new Promise(resolve=>{connect=resolve;}),stop(){}};
+ }}};
+ vm.runInNewContext(source,context);
+ const manager=context.WFCallManager.create({api:{getSession:()=>({authenticated:true,userId:me}),realtimeCredentials:async()=>({}),
+  request(action,params,mode){
+   if(action!=='chat.call.history')return Promise.resolve({});
+   return new Promise(resolve=>queries.push({id:params.roomId,fresh:mode?.refresh,release:label=>resolve({history:[label]})}));
+  }},onHistory:rows=>history.push([...rows])});
+ const visits=[manager.selectRoom(a),manager.selectRoom(b),manager.selectRoom({...a})];
+ assert.deepEqual(queries.map(r=>r.id),[a.id,b.id,a.id]);
+ channels[0].options.onBroadcast({type:'end',callId:me});assert.equal(queries.length,3);
+ channels[2].options.onBroadcast({type:'end',callId:me});assert.equal(queries[3].fresh,true);
+ for(const [i,label] of [[3,'finished'],[2,'earlier same visit'],[0,'retired visit'],[1,'other room']])queries[i].release(label);
+ channels.forEach(r=>r.release());await Promise.all(visits);
+ assert.deepEqual(history.filter(r=>r.length),[['finished']]);manager.stop();
+});
+
 const source=readFileSync(join(__dirname,'../modules/chat/call-manager.js'),'utf8');
 const flush=async()=>{for(let n=0;n<16;n++)await Promise.resolve();};
 async function fixture(){

@@ -66,8 +66,8 @@ html[data-theme=dark] #wfAccountLock{
 #wfAccountLoginForm .fi:focus{outline:2px solid var(--login-accent);outline-offset:0;border-color:transparent}
 #wfAccountLoginForm .fi[aria-invalid=true]{border-color:var(--login-error)}
 .wf-login-visibility{position:absolute;inset-inline-end:3px;display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:9px;background:transparent;color:var(--login-copy)}
-#wfAccountLoginForm .wf-account-remember{display:flex;align-items:center;gap:9px;min-block-size:36px;cursor:pointer;color:var(--login-copy);font-size:12px;font-weight:550}
-#wfAccountLoginForm .wf-account-remember input{inline-size:17px;block-size:17px;flex:none;accent-color:var(--login-accent)}
+#wfAccountLoginForm .wf-account-remember{display:flex;align-items:center;gap:9px;min-block-size:44px;cursor:pointer;color:var(--login-copy);font-size:12px;font-weight:550}
+#wfAccountLoginForm .wf-account-remember input{inline-size:17px;block-size:44px;flex:none;accent-color:var(--login-accent)}
 #wfAccountLock .wf-account-login-submit{display:flex;gap:9px;align-items:center;justify-content:center;margin-block-start:3px;min-block-size:50px;width:100%;padding:10px 14px;border:0;border-radius:11px;
   background:var(--login-button);color:var(--login-on-button);font:inherit;font-weight:700;line-height:1.4;box-shadow:none}
 #wfAccountLock[dir=rtl] .wf-account-login-submit .wf-login-symbol{transform:scaleX(-1)}
@@ -201,178 +201,163 @@ html[data-theme=dark] .wf-login-onboarding > details[data-qr-type=device] > summ
 @keyframes wf-approval-bubble{from{transform:translateY(0) scale(.6)}to{transform:translateY(-5rem) scale(1.2);opacity:0}}
 @media(prefers-reduced-motion:reduce){.wf-activation-bubbles i{animation:none}}
 
-/* The live visual viewport also changes when a device keyboard or browser chrome opens. */
-#wfAccountLock[data-entry-fit] {
+/* The native credential fields stay in the visual viewport, including device keyboards. */
+#wfAccountLock[data-entry-fit]{
   inset:auto;top:var(--entry-top,0);left:var(--entry-left,0);
   inline-size:var(--entry-vw,100%);block-size:var(--entry-vh,100dvh);
-  container-type:inline-size;
+  padding:max(18px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left));
+  overflow:auto;scroll-padding-block:14px;container-type:inline-size;
 }
-#wfAccountLock[data-wf-keyboard-open=true] {
-  display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(min-content,1fr) var(--entry-pad-height);
-  grid-template-areas:"entry" "keyboard";gap:4px;
+#wfAccountLock[data-entry-layout] .wf-account-login{inline-size:min(100%,1056px);padding:0;gap:24px 64px;margin:auto;min-block-size:0}
+#wfAccountLock .wf-login-brand-name{font-family:inherit;letter-spacing:-.035em;font-weight:800}
+#wfAccountLock .wf-login-brand-name:dir(rtl){letter-spacing:0}
+#wfAccountLock .wf-login-chat-icon{display:block;width:100%;height:auto;border-radius:24%}
+#wfAccountLock .wf-login-face[data-chat=true]{inline-size:100px;aspect-ratio:1}
+#wfAccountLock .wf-login-face[data-chat=true] svg{display:none}
+#wfAccountLock .wf-tk-choice{display:none!important}
+#wfAccountLock .wf-login-tools .wf-tk-choice-button{display:none!important}
+#wfAccountLock[data-entry-layout] .wf-login-setup h2{font-size:12px;margin:0 0 8px}
+#wfAccountLock[data-entry-layout] .wf-login-onboarding{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#wfAccountLock[data-entry-layout] .wf-login-onboarding>details>summary{min-height:64px;padding:9px;gap:8px;border-radius:14px}
+#wfAccountLock[data-entry-layout] .wf-login-utilities{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#wfAccountLock[data-entry-layout] .wf-login-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#wfAccountLock[data-entry-layout] .wf-login-utilities :is(button,summary){min-height:44px}
+#wfAccountLock[data-entry-layout] .wf-login-card{border-radius:24px}
+#wfAccountLock[data-entry-layout] #wfAccountLoginForm{gap:12px}
+#wfAccountLock[data-entry-layout] .wf-login-intro{margin:5px 0 18px}
+#wfAccountLock[data-entry-layout] .wf-account-login-submit{border-radius:13px}
+#wfAccountLock[data-entry-layout] :is(button,summary):active:not(:disabled){transform:scale(1.025)}
+/* Mobile presents a single clear form, then the existing setup and help actions. */
+#wfAccountLock[data-entry-layout=mobile] .wf-account-login{inline-size:min(100%,460px);grid-template-columns:minmax(0,1fr);gap:16px}
+#wfAccountLock[data-entry-layout=mobile] .wf-login-hero{display:flex;align-items:center;justify-content:center;text-align:start;gap:15px;padding:6px 0}
+#wfAccountLock[data-entry-layout=mobile] .wf-login-face{inline-size:82px;flex:none}
+#wfAccountLock[data-entry-layout=mobile] .wf-login-brand-name{font-size:30px;line-height:1.15}
+#wfAccountLock[data-entry-layout=mobile] .wf-login-product-line{font-size:12px;line-height:1.45;margin:4px 0 0}
+#wfAccountLock[data-entry-layout=mobile] .wf-login-card{padding:20px}
+#wfAccountLock[data-entry-layout=mobile] h1{font-size:27px;letter-spacing:-.025em}
+#wfAccountLock[data-entry-layout=mobile] .wf-login-hero::before{inset:0}
+#wfAccountLock[data-entry-layout] .wf-login-onboarding .wf-entry-copy small{display:none}
+#wfAccountLock[data-entry-layout=mobile] .wf-login-onboarding>details>summary{display:flex;flex-direction:column;justify-content:center;text-align:center;gap:5px;padding:8px 4px;min-height:64px}
+#wfAccountLock[data-entry-layout=mobile] .wf-login-onboarding .wf-entry-icon{inline-size:26px;block-size:26px;border-radius:8px}
+#wfAccountLock[data-entry-layout=mobile] .wf-login-onboarding .wf-entry-icon svg{width:19px;height:19px}
+#wfAccountLock[data-entry-layout=mobile] .wf-login-onboarding>details>summary::after{display:none}
+#wfAccountLock[data-entry-layout=mobile] .wf-login-onboarding .wf-entry-copy strong{font-size:11px;line-height:1.3}
+#wfAccountLock[data-entry-layout=mobile] .wf-login-utilities{justify-content:center;gap:0 9px}
+#wfAccountLock[data-entry-layout=mobile] .wf-login-tools{gap:5px}
+#wfAccountLock[data-entry-layout=mobile] .wf-login-utilities :is(button,summary){font-size:11px;padding-inline:5px}
+#wfAccountLock[data-entry-fit=mini][data-entry-layout=mobile]{padding:8px 12px}
+#wfAccountLock[data-entry-fit=mini][data-entry-layout=mobile] .wf-account-login{gap:9px}
+#wfAccountLock[data-entry-fit=mini][data-entry-layout=mobile] .wf-login-hero{padding:0}
+#wfAccountLock[data-entry-fit=mini][data-entry-layout=mobile] .wf-login-face{inline-size:54px}
+#wfAccountLock[data-entry-fit=mini][data-entry-layout=mobile] .wf-login-brand-name{font-size:24px}
+#wfAccountLock[data-entry-fit=mini][data-entry-layout=mobile] .wf-login-card{padding:12px 14px}
+#wfAccountLock[data-entry-fit=mini][data-entry-layout=mobile] .wf-login-intro{display:none}
+#wfAccountLock[data-entry-fit=mini][data-entry-layout=mobile] #wfAccountLoginForm{gap:7px}
+#wfAccountLock[data-entry-fit=mini][data-entry-layout=mobile] .wf-login-field-group{gap:3px}
+#wfAccountLock[data-entry-fit=mini][data-entry-layout=mobile] #wfAccountLoginForm .fi{height:46px}
+#wfAccountLock[data-entry-fit=mini][data-entry-layout=mobile] .wf-account-login-submit{min-height:46px;margin:0}
+#wfAccountLock[data-entry-fit=mini][data-entry-layout=mobile] .wf-login-setup h2{margin:0 0 4px}
+/* Short landscapes retain two useful input columns without shrinking touch targets. */
+#wfAccountLock[data-entry-layout=landscape]{padding:7px 12px}
+#wfAccountLock[data-entry-layout=landscape] .wf-account-login{inline-size:min(100%,760px);grid-template-columns:minmax(0,1fr);gap:5px}
+#wfAccountLock[data-entry-layout=landscape] .wf-login-hero{display:flex;justify-content:center;gap:10px;padding:0;text-align:start}
+#wfAccountLock[data-entry-layout=landscape] .wf-login-face{inline-size:45px}
+#wfAccountLock[data-entry-layout=landscape] .wf-login-brand-name{font-size:22px}
+#wfAccountLock[data-entry-layout=landscape] :is(.wf-login-product-line,.wf-login-intro,.wf-login-setup h2){display:none}
+#wfAccountLock[data-entry-layout=landscape] .wf-login-card{padding:7px 12px;border-radius:16px}
+#wfAccountLock[data-entry-layout=landscape] h1{font-size:21px}
+#wfAccountLock[data-entry-layout=landscape] #wfAccountLoginForm{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 10px;align-items:center}
+#wfAccountLock[data-entry-layout=landscape] .wf-login-field-group{gap:2px}
+#wfAccountLock[data-entry-layout=landscape] #wfAccountLoginForm .fi{height:44px}
+#wfAccountLock[data-entry-layout=landscape] .wf-account-login-submit{min-height:44px;margin:0;padding:6px 10px}
+#wfAccountLock[data-entry-layout=landscape] #wfAccountLoginForm:not(:has(.wf-account-remember)) .wf-account-login-submit{grid-column:1/-1}
+#wfAccountLock[data-entry-layout=landscape] .wf-login-onboarding>details>summary{min-height:44px;padding:4px 9px}
+#wfAccountLock[data-entry-layout=landscape] .wf-login-onboarding .wf-entry-icon{inline-size:23px;block-size:23px}
+#wfAccountLock[data-entry-layout=landscape] .wf-login-onboarding .wf-entry-copy strong{font-size:11px}
+#wfAccountLock[data-entry-layout=landscape] .wf-login-utilities{justify-content:center;gap:3px 10px}
+#wfAccountLock[data-entry-layout=landscape] .wf-account-login-status{margin:4px 0;padding:6px 8px;font-size:12px}
+#wfAccountLock[data-entry-layout=landscape]:has(.wf-account-login-status:not(:empty)) .wf-login-hero{display:none}
+/* During native typing, the credential controls take the available area. Other actions return on blur. */
+#wfAccountLock[data-entry-keyboard=true] :is(.wf-login-hero,.wf-login-setup,.wf-login-utilities,.wf-login-intro){display:none}
+#wfAccountLock[data-entry-keyboard=true] .wf-account-login{margin:auto;inline-size:min(100%,520px);grid-template-columns:minmax(0,1fr)}
+#wfAccountLock[data-entry-keyboard=true] .wf-login-card{padding:12px 14px;border-radius:18px}
+#wfAccountLock[data-entry-keyboard=true] #wfAccountLoginForm{gap:7px}
+#wfAccountLock[data-entry-keyboard=true] #wfAccountLoginForm .fi{height:46px}
+#wfAccountLock[data-entry-keyboard=true] .wf-account-login-submit{min-height:46px}
+#wfAccountLock[data-entry-keyboard=true]:has(.wf-entry-sheet:focus-within) :is(.wf-login-setup,.wf-login-utilities){display:revert}
+/* Existing setup panels keep their live camera/form nodes and scroll only when needed. */
+#wfAccountLock details[open]>.wf-entry-sheet{position:fixed;z-index:5;inset:auto auto var(--entry-sheet-bottom,10%) var(--entry-sheet-left,8px);box-sizing:border-box;inline-size:var(--entry-sheet-width,min(470px,95vw));max-block-size:var(--entry-sheet-height,85dvh);display:grid;gap:8px;margin:0;padding:14px;border:1px solid var(--login-line);border-radius:18px;background:var(--login-card);box-shadow:var(--login-shadow);overflow:auto;overscroll-behavior:contain}
+#wfAccountLock .wf-entry-sheet-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#wfAccountLock .wf-entry-sheet-head strong{color:var(--login-ink);font-size:15px}
+#wfAccountLock .wf-entry-sheet-close{display:grid;place-items:center;flex:none;width:44px;height:44px;padding:0;border:0;border-radius:10px;background:var(--login-soft);color:var(--login-accent)}
+#wfAccountLock .wf-entry-sheet-hint{margin:0;font-size:12px;line-height:1.4;color:var(--login-copy)}
+#wfAccountLock .wf-entry-sheet-hint:empty{display:none}
+#wfAccountLock .wf-entry-sheet video{max-block-size:clamp(65px,18dvh,170px);object-fit:contain}
+#wfAccountLock .wf-entry-modes{display:flex;gap:6px}
+#wfAccountLock .wf-entry-modes button{min-height:44px;padding:6px 10px;border:1px solid var(--login-line);border-radius:10px;background:var(--login-card);color:var(--login-ink)}
+#wfAccountLock .wf-entry-modes button[aria-pressed=true]{background:var(--login-soft);border-color:var(--login-accent)}
+#wfAccountLock .wf-entry-sheet[data-mode=scan]>.wf-entry-application,#wfAccountLock .wf-entry-sheet[data-mode=apply]>:not(.wf-entry-sheet-head,.wf-entry-modes,.wf-entry-application){display:none!important}
+#wfAccountLock .wf-entry-sheet .wf-join-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#wfAccountLock .wf-entry-sheet .wf-join-form>label{grid-column:auto;min-width:0;margin:0;font-size:12px;line-height:1.3}
+#wfAccountLock .wf-entry-sheet .wf-join-form>:is(label:nth-of-type(3),button,small,p){grid-column:1/-1}
+#wfAccountLock .wf-entry-sheet .wf-join-form input{display:block;box-sizing:border-box;width:100%;min-width:0;min-height:44px;margin:3px 0;padding:5px 8px;font-size:16px}
+#wfAccountLock .wf-entry-sheet .wf-join-form p:empty{display:none}
+#wfAccountLock .wf-entry-sheet .wf-join-form button[type=submit]{min-height:44px}
+#wfAccountLock .wf-entry-sheet:has(>video:not([hidden]))>.wf-entry-camera:disabled{display:none}
+#wfAccountLock .wf-entry-session-copy{font-size:13px;line-height:1.5;margin:4px 0}
+@media(max-height:620px){
+ #wfAccountLock[data-entry-layout=mobile]{padding:8px 12px}
+ #wfAccountLock[data-entry-layout=mobile] .wf-account-login{gap:8px}
+ #wfAccountLock[data-entry-layout=mobile] .wf-login-face{inline-size:60px}
+ #wfAccountLock[data-entry-layout=mobile] .wf-login-brand-name{font-size:25px}
+ #wfAccountLock[data-entry-layout=mobile] .wf-login-card{padding:12px 14px}
+ #wfAccountLock[data-entry-layout=mobile] .wf-login-intro{display:none}
+ #wfAccountLock[data-entry-layout=mobile] #wfAccountLoginForm{gap:7px}
+ #wfAccountLock[data-entry-layout=mobile] .wf-login-field-group{gap:3px}
+ #wfAccountLock[data-entry-layout=mobile] #wfAccountLoginForm .fi{height:46px}
+ #wfAccountLock[data-entry-layout=mobile] .wf-account-login-submit{min-height:46px;margin:0}
+ #wfAccountLock[data-entry-layout=mobile] .wf-login-onboarding>details>summary{min-height:54px;padding:5px 3px}
 }
-#wfAccountLock[data-wf-keyboard-open=true][data-entry-dock=side] {
-  grid-template-columns:minmax(0,1fr) var(--entry-pad-width);grid-template-rows:minmax(min-content,1fr);
-  grid-template-areas:"entry keyboard";align-items:center;
+@media(max-height:390px){
+ #wfAccountLock .wf-login-language-dialog{inline-size:min(460px,calc(100% - 24px));padding:12px}
+ #wfAccountLock .wf-login-language-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+ #wfAccountLock .wf-login-dialog-head{margin-block-end:5px}
 }
-#wfAccountLock[data-wf-keyboard-open=true] .wf-account-login {grid-area:entry}
-html body #wfAccountLock #wfTouchKeyboard[data-docked=true][open] {
-  grid-area:keyboard;position:relative;inset:auto;align-self:stretch;justify-self:stretch;
-  inline-size:100%;block-size:100%;max-inline-size:none;max-block-size:none;min-inline-size:0;min-block-size:0;margin:0;
+@media(prefers-reduced-motion:reduce){#wfAccountLock[data-entry-layout] :is(button,summary):active:not(:disabled){transform:none}}
+/* Compact translated labels keep all three help actions on one mobile row. */
+#wfAccountLock:is([data-entry-layout=mobile],[data-entry-layout=landscape]) .wf-login-utilities{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;align-items:start}
+#wfAccountLock:is([data-entry-layout=mobile],[data-entry-layout=landscape]) :is(.wf-login-tools,.wf-login-session-info){display:contents}
+#wfAccountLock:is([data-entry-layout=mobile],[data-entry-layout=landscape]) .wf-login-utilities :is(.wf-install-trigger,.wf-permissions-trigger,summary){display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:48px;gap:3px;inline-size:100%;padding:3px;text-align:center}
+#wfAccountLock:is([data-entry-layout=mobile],[data-entry-layout=landscape]) .wf-login-utilities [data-entry-label]::before{content:attr(data-entry-label);order:2;font-size:11px;font-weight:600;line-height:1.2}
+#wfAccountLock:is([data-entry-layout=mobile],[data-entry-layout=landscape]) :is(.wf-install-trigger>span,.wf-permissions-trigger>span,.wf-login-session-info>summary>span:not(.wf-login-symbol)){position:absolute;inline-size:1px;block-size:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#wfAccountLock[data-entry-keyboard=true] .wf-login-utilities{display:none}
+@media(max-height:620px){#wfAccountLock[data-entry-layout=mobile] .wf-login-card{padding:10px 12px}#wfAccountLock[data-entry-layout=mobile] .wf-login-hero{padding:2px 0}#wfAccountLock[data-entry-layout=mobile] .wf-login-face{inline-size:54px}}
+@media(max-height:620px){
+ #wfAccountLock[data-entry-layout=mobile] .wf-login-setup h2{position:absolute;inline-size:1px;block-size:1px;margin:0;overflow:hidden;clip-path:inset(50%)}
+ #wfAccountLock[data-entry-layout=mobile] .wf-login-onboarding>details>summary{min-height:48px;gap:3px;padding:4px 2px}
+ #wfAccountLock[data-entry-layout=mobile] .wf-login-onboarding>details>summary::before{content:attr(data-entry-label);order:2;font-size:11px;font-weight:600;line-height:1.2}
+ #wfAccountLock[data-entry-layout=mobile] .wf-login-onboarding .wf-entry-copy{position:absolute;inline-size:1px;block-size:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+ #wfAccountLock[data-entry-layout=mobile] .wf-login-onboarding .wf-entry-icon{inline-size:22px;block-size:22px}
 }
-#wfAccountLock:is([data-entry-fit=compact],[data-entry-fit=mini]) {
-  padding:max(5px,env(safe-area-inset-top)) max(7px,env(safe-area-inset-right)) max(5px,env(safe-area-inset-bottom)) max(7px,env(safe-area-inset-left));
+@media(max-height:620px){
+ #wfAccountLock[data-entry-layout=mobile] .wf-account-login{gap:6px}
+ #wfAccountLock[data-entry-layout=mobile] .wf-login-face{inline-size:44px}
+ #wfAccountLock[data-entry-layout=mobile] .wf-login-product-line{display:none}
 }
-#wfAccountLock:is([data-entry-fit=compact],[data-entry-fit=mini]) .wf-account-login {
-  grid-template-columns:minmax(0,1fr);gap:6px;inline-size:min(100%,520px);padding:0;margin:auto;align-content:center;
-}
-#wfAccountLock:is([data-entry-fit=compact],[data-entry-fit=mini]) .wf-login-hero {
-  display:flex;align-items:center;justify-content:center;gap:12px;padding:2px 0;text-align:start;
-}
-#wfAccountLock:is([data-entry-fit=compact],[data-entry-fit=mini]) .wf-login-hero::before {inset:0}
-#wfAccountLock:is([data-entry-fit=compact],[data-entry-fit=mini]) .wf-login-face {inline-size:62px}
-#wfAccountLock:is([data-entry-fit=compact],[data-entry-fit=mini]) .wf-login-brand-name {font-size:26px;line-height:1.12}
-#wfAccountLock:is([data-entry-fit=compact],[data-entry-fit=mini]) .wf-login-product-line {font-size:11px;margin:1px 0;line-height:1.25}
-#wfAccountLock:is([data-entry-fit=compact],[data-entry-fit=mini]) .wf-login-card {padding:10px 12px;border-radius:16px}
-#wfAccountLock:is([data-entry-fit=compact],[data-entry-fit=mini]) h1 {font-size:23px}
-#wfAccountLock:is([data-entry-fit=compact],[data-entry-fit=mini]) .wf-login-intro {display:block;font-size:12px;line-height:1.3;margin:0 0 6px}
-#wfAccountLock:is([data-entry-fit=compact],[data-entry-fit=mini]) #wfAccountLoginForm {gap:5px 8px}
-#wfAccountLock:is([data-entry-fit=compact],[data-entry-fit=mini]) .wf-login-field-group {gap:1px}
-#wfAccountLock:is([data-entry-fit=compact],[data-entry-fit=mini]) #wfAccountLoginForm .fi {height:44px}
-#wfAccountLock:is([data-entry-fit=compact],[data-entry-fit=mini]) .wf-account-login-submit {margin:0;min-height:44px;padding:5px 8px}
-#wfAccountLock:is([data-entry-fit=compact],[data-entry-fit=mini]) .wf-account-login-status {margin:3px 0;padding:4px 8px;line-height:1.25}
-#wfAccountLock:is([data-entry-fit=compact],[data-entry-fit=mini]) .wf-login-setup h2 {margin:0 0 2px;font-size:12px;line-height:1.3}
-#wfAccountLock:is([data-entry-fit=compact],[data-entry-fit=mini]) .wf-login-onboarding {
-  grid-template-columns:repeat(3,minmax(0,1fr));gap:4px
-}
-#wfAccountLock:is([data-entry-fit=compact],[data-entry-fit=mini]) .wf-login-onboarding > details > summary {
-  flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:2px;
-  padding:4px 2px;min-height:49px;overflow-wrap:anywhere;
-}
-#wfAccountLock:is([data-entry-fit=compact],[data-entry-fit=mini]) .wf-login-onboarding .wf-entry-icon {
-  inline-size:22px;block-size:22px;border-radius:6px;
-}
-#wfAccountLock:is([data-entry-fit=compact],[data-entry-fit=mini]) .wf-login-onboarding .wf-entry-icon svg {width:17px;height:17px}
-#wfAccountLock:is([data-entry-fit=compact],[data-entry-fit=mini]) .wf-login-onboarding > details > summary::after {display:none}
-#wfAccountLock:is([data-entry-fit=compact],[data-entry-fit=mini]) [data-entry-label]::before,
-#wfAccountLock:is([data-entry-fit=compact],[data-entry-fit=mini]) .wf-tk-choice-button::before {
-  content:attr(data-entry-label);order:2;font-family:inherit;font-weight:600;font-size:11px;line-height:1.12;
-}
-#wfAccountLock:is([data-entry-fit=compact],[data-entry-fit=mini]) :is(.wf-entry-copy,.wf-install-trigger>span,.wf-permissions-trigger>span,.wf-login-session-info>summary>span:not(.wf-login-symbol),.wf-tk-choice-copy) {
-  position:absolute!important;inline-size:1px!important;block-size:1px!important;padding:0!important;overflow:hidden;clip-path:inset(50%);white-space:nowrap
-}
-#wfAccountLock:is([data-entry-fit=compact],[data-entry-fit=mini]) .wf-login-utilities {
-  display:flex;align-items:start;justify-content:space-evenly;flex-wrap:nowrap;gap:3px;
-}
-#wfAccountLock:is([data-entry-fit=compact],[data-entry-fit=mini]) .wf-login-tools {display:contents}
-#wfAccountLock:is([data-entry-fit=compact],[data-entry-fit=mini]) .wf-login-utilities :is(.wf-tk-choice-button,.wf-install-trigger,.wf-permissions-trigger,summary) {
-  display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
-  min-block-size:44px;min-inline-size:44px;padding:3px 2px;text-align:center;
-}
-#wfAccountLock:is([data-entry-fit=compact],[data-entry-fit=mini]) .wf-tk-choice-button svg:last-child {display:none}
-#wfAccountLock:is([data-entry-fit=compact],[data-entry-fit=mini]) .wf-login-session-info {text-align:center}
-#wfAccountLock[data-entry-fit=mini] .wf-account-login {
-  grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 4px
-}
-#wfAccountLock[data-entry-fit=mini] .wf-login-card {display:contents}
-#wfAccountLock[data-entry-fit=mini] .wf-account-login-header {gap:2px;margin:0;grid-column:2;grid-row:1}
-#wfAccountLock[data-entry-fit=mini] .wf-login-hero {grid-column:1;grid-row:1;justify-content:start;gap:4px}
-#wfAccountLock[data-entry-fit=mini] .wf-login-brand-name {font-size:18px;letter-spacing:-.04em}
-#wfAccountLock[data-entry-fit=mini] .wf-login-face {inline-size:38px}
-#wfAccountLock[data-entry-fit=mini] h1 {font-size:16px;line-height:1.12}
-#wfAccountLock[data-entry-fit=mini] .wf-login-language {padding:1px 3px;font-size:11px}
-#wfAccountLock[data-entry-fit=mini] .wf-login-language svg {width:15px}
-#wfAccountLock[data-entry-fit=mini] :is(.wf-login-product-line,.wf-login-intro,.wf-login-setup h2) {
-  position:absolute;inline-size:1px;block-size:1px;padding:0;margin:0;overflow:hidden;clip-path:inset(50%);
-}
-#wfAccountLock[data-entry-fit=mini] #wfAccountLoginForm,
-#wfAccountLock[data-entry-fit=mini] :is(.wf-login-visitor,.wf-account-login-status,.wf-login-secondary) {grid-column:1/-1}
-#wfAccountLock[data-entry-fit=mini] #wfAccountLoginForm {grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 6px;align-items:center;}
-#wfAccountLock[data-entry-fit=mini] #wfAccountLoginForm .fi {padding:0 7px}
-#wfAccountLock[data-entry-fit=mini] #wfAccountLoginForm .wf-login-password .fi {padding-inline-end:44px}
-#wfAccountLock[data-entry-fit=mini] .wf-login-field>.wf-login-symbol {display:none}
-#wfAccountLock[data-entry-fit=mini] #wfAccountLoginForm label {font-size:11px;line-height:1.2}
-#wfAccountLock[data-entry-fit=mini] .wf-account-login-submit:only-child,
-#wfAccountLock[data-entry-fit=mini] .wf-login-field-group+.wf-account-login-submit {grid-column:1/-1}
-#wfAccountLock[data-entry-fit=mini] .wf-account-remember {font-size:10px;line-height:1.2;gap:4px}
-#wfAccountLock[data-entry-fit=mini] .wf-login-onboarding>details>summary {min-height:44px}
-#wfAccountLock[data-entry-fit=mini] .wf-login-visitor .wf-customer-auth-actions {margin:0}
-#wfAccountLock[data-entry-fit=mini] .wf-login-visitor .wf-customer-auth-actions button {min-height:32px;padding:2px 0;font-size:12px}
-#wfAccountLock[data-entry-fit=mini] .wf-account-login-status {font-size:12px}
-#wfAccountLock[data-entry-fit=mini] .wf-login-secondary {min-height:32px;padding:3px 8px;margin:0}
-
-#wfAccountLock[data-entry-wide=true][data-entry-fit=compact] .wf-account-login {
-  inline-size:min(100%,960px);grid-template-columns:minmax(0,.8fr) minmax(0,1fr);gap:12px 20px;
-}
-#wfAccountLock[data-entry-wide=true][data-entry-fit=compact] .wf-login-hero {display:grid;justify-items:center;text-align:center}
-#wfAccountLock[data-entry-wide=true][data-entry-fit=compact] .wf-login-face {inline-size:120px}
-#wfAccountLock[data-entry-wide=true][data-entry-fit=compact] .wf-login-brand-name {font-size:38px}
-#wfAccountLock[data-entry-wide=true][data-entry-fit=compact] .wf-login-onboarding>details>summary {flex-direction:row;gap:7px}
-#wfAccountLock[data-entry-wide=true][data-entry-fit=mini] .wf-account-login {max-width:720px}
-#wfAccountLock[data-entry-wide=true][data-entry-fit=mini] .wf-login-brand-name {font-size:24px}
-#wfAccountLock[data-entry-wide=true][data-entry-fit=mini] .wf-login-onboarding>details>summary {flex-direction:row;gap:5px}
-#wfAccountLock[data-entry-wide=true][data-entry-fit=mini] .wf-login-utilities :is(.wf-tk-choice-button,.wf-install-trigger,.wf-permissions-trigger,summary) {flex-direction:row}
-
-/* The original details bodies keep their camera and form nodes while their summaries stay in the grid. */
-#wfAccountLock details[open]>.wf-entry-sheet {
-  position:fixed;z-index:5;inset:auto auto var(--entry-sheet-bottom,10%) var(--entry-sheet-left,8px);
-  box-sizing:border-box;inline-size:var(--entry-sheet-width,min(460px,95%));max-block-size:var(--entry-sheet-height,80dvh);
-  margin:0;padding:10px 12px 12px;overflow:auto;overscroll-behavior:contain;text-align:start;
-  border:1px solid var(--login-line);border-radius:14px;background:var(--login-card);color:var(--login-ink);box-shadow:0 10px 40px #1639324d;
-}
-#wfAccountLock .wf-entry-sheet-head {display:flex;align-items:center;justify-content:space-between;gap:8px}
-#wfAccountLock .wf-entry-sheet-head strong {color:var(--login-ink);font-size:15px}
-#wfAccountLock .wf-entry-sheet-close {display:grid;place-items:center;flex:none;width:44px;height:44px;padding:0;border:0;border-radius:9px;background:var(--login-soft);color:var(--login-accent)}
-#wfAccountLock .wf-entry-sheet-hint {margin:0 0 5px;font-size:12px;line-height:1.4;color:var(--login-copy)}
-#wfAccountLock .wf-entry-sheet-hint:empty {display:none}
-#wfAccountLock .wf-entry-sheet video {max-block-size:clamp(65px,18dvh,170px);object-fit:contain}
-#wfAccountLock[data-entry-fit=mini] .wf-login-language > span:not(.wf-login-symbol) {
-  position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);
-}
-#wfAccountLock[data-entry-fit=mini] .wf-login-language {gap:0}
-#wfAccountLock[data-entry-fit=mini] .wf-account-login-submit {font-size:14px;line-height:1.15;gap:3px;}
-#wfAccountLock[data-entry-fit=mini] .wf-login-visitor .wf-customer-auth {margin-block-start:0}
-#wfAccountLock .wf-entry-modes {display:flex;gap:4px;margin-block:3px}
-#wfAccountLock .wf-entry-modes button {
-  flex:1;min-width:0;min-height:34px;padding:3px 5px;border:1px solid var(--login-line);border-radius:8px;
-  background:var(--login-field);color:var(--login-ink);line-height:1.2;font-family:inherit;font-size:12px;font-weight:600;
-}
-#wfAccountLock .wf-entry-modes button[aria-pressed=true] {background:var(--login-soft);border-color:var(--login-accent)}
-#wfAccountLock .wf-entry-sheet[data-mode=scan]>.wf-entry-application,
-#wfAccountLock .wf-entry-sheet[data-mode=apply]>:not(.wf-entry-sheet-head,.wf-entry-modes,.wf-entry-application) {display:none!important}
-#wfAccountLock details[open]>.wf-entry-sheet .wf-join-form {
-  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 8px;padding:0;margin:4px 0 0;
-}
-#wfAccountLock .wf-entry-sheet .wf-join-form > label {grid-column:auto;min-width:0;margin:0;font-size:12px;line-height:1.25}
-#wfAccountLock .wf-entry-sheet .wf-join-form > :is(label:nth-of-type(3),button,small,p) {grid-column:1/-1}
-#wfAccountLock .wf-entry-sheet .wf-join-form input {display:block;box-sizing:border-box;width:100%;min-width:0;min-height:36px;margin:2px 0;padding:4px 7px;font-size:16px}
-#wfAccountLock .wf-entry-sheet .wf-join-form small {font-size:11px;line-height:1.2}
-#wfAccountLock .wf-entry-sheet .wf-join-form p:empty {display:none}
-#wfAccountLock .wf-entry-sheet .wf-join-form button[type=submit] {min-height:36px;margin:0}
-#wfAccountLock[data-wf-keyboard-open=true] details[open]>.wf-entry-sheet {z-index:6}
-#wfAccountLock[data-entry-fit=mini] details[open]>.wf-entry-sheet {gap:2px;padding:5px 8px 7px}
-#wfAccountLock[data-entry-fit=mini] .wf-entry-sheet .wf-join-form>label {gap:1px}
-#wfAccountLock[data-entry-fit=mini] .wf-login-visitor .wf-customer-auth-form {
-  grid-template-columns:repeat(2,minmax(0,1fr));align-items:end;gap:3px 8px;margin-block-start:2px;
-}
-#wfAccountLock[data-entry-fit=mini] .wf-customer-auth-form>p {grid-column:1/-1;font-size:12px;line-height:1.25;margin:0}
-#wfAccountLock[data-entry-fit=mini] .wf-customer-auth-form label {gap:1px;min-width:0;font-size:12px;line-height:1.25}
-#wfAccountLock[data-entry-fit=mini] .wf-customer-auth-form input {min-width:0;font-size:16px}
-#wfAccountLock[data-entry-fit=mini][data-entry-wide=true] .wf-account-login:has(.wf-login-secondary:not([hidden])) {
-  grid-template-columns:repeat(12,minmax(0,1fr));
-}
-#wfAccountLock[data-entry-fit=mini][data-entry-wide=true] .wf-account-login:has(.wf-login-secondary:not([hidden])) .wf-login-hero {grid-column:1/6}
-#wfAccountLock[data-entry-fit=mini][data-entry-wide=true] .wf-account-login:has(.wf-login-secondary:not([hidden])) .wf-account-login-header {grid-column:6/-1}
-#wfAccountLock[data-entry-fit=mini][data-entry-wide=true] .wf-account-login:has(.wf-login-secondary:not([hidden])) .wf-account-login-status {grid-column:1/7}
-#wfAccountLock[data-entry-fit=mini][data-entry-wide=true] .wf-login-secondary:not([hidden]) {grid-column:7/10;min-inline-size:0;white-space:normal}
-#wfAccountLock[data-entry-fit=mini][data-entry-wide=true] .wf-account-login:has(.wf-login-secondary:not([hidden])) .wf-login-visitor {grid-column:10/-1;min-inline-size:0}
-/* Pending approval adds a genuine status row. Share the final row instead of relying
-   on one platform's font metrics to fit both complete sets of entry actions. */
-#wfAccountLock[data-entry-fit=mini][data-entry-wide=true] .wf-account-login:has(.wf-login-secondary:not([hidden])) .wf-login-brand-name {font-size:18px}
-#wfAccountLock[data-entry-fit=mini][data-entry-wide=true] .wf-account-login:has(.wf-login-secondary:not([hidden])) .wf-login-setup {grid-column:1/6}
-#wfAccountLock[data-entry-fit=mini][data-entry-wide=true] .wf-account-login:has(.wf-login-secondary:not([hidden])) .wf-login-onboarding>details>summary {flex-direction:column;gap:2px}
-#wfAccountLock[data-entry-fit=mini][data-entry-wide=true] .wf-account-login:has(.wf-login-secondary:not([hidden])) .wf-login-utilities {grid-column:6/-1}
-#wfAccountLock[data-entry-fit=mini][data-entry-wide=true] .wf-account-login:has(.wf-login-secondary:not([hidden])) .wf-login-utilities :is(.wf-tk-choice-button,.wf-install-trigger,.wf-permissions-trigger,summary) {flex-direction:column;min-inline-size:44px;overflow-wrap:anywhere}
+#wfAccountLock[data-entry-layout=landscape] .wf-account-login{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+#wfAccountLock[data-entry-layout=landscape] .wf-login-card{display:contents}
+#wfAccountLock[data-entry-layout=landscape] .wf-login-hero{grid-column:1;grid-row:1;justify-content:start}
+#wfAccountLock[data-entry-layout=landscape] .wf-account-login-header{grid-column:2;grid-row:1;gap:6px}
+#wfAccountLock[data-entry-layout=landscape] #wfAccountLoginForm{grid-column:1/-1}
+#wfAccountLock[data-entry-layout=landscape] :is(.wf-login-visitor,.wf-account-login-status,.wf-login-secondary){grid-column:1/-1}
+#wfAccountLock[data-entry-layout=landscape] .wf-login-setup{grid-column:1}
+#wfAccountLock[data-entry-layout=landscape] .wf-login-utilities{grid-column:2}
+#wfAccountLock[data-entry-layout=landscape] .wf-login-onboarding>details>summary{flex-direction:column;justify-content:center;gap:3px;min-height:48px;padding:3px 2px;text-align:center}
+#wfAccountLock[data-entry-layout=landscape] .wf-login-onboarding>details>summary::before{content:attr(data-entry-label);order:2;font-size:11px;font-weight:600;line-height:1.2}
+#wfAccountLock[data-entry-layout=landscape] .wf-login-onboarding .wf-entry-copy{position:absolute;inline-size:1px;block-size:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#wfAccountLock[data-entry-layout=landscape] .wf-login-onboarding>details>summary::after{display:none}
+#wfAccountLock[data-entry-layout=landscape] .wf-login-language>span:not(.wf-login-symbol){position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%)}
+#wfAccountLock[data-entry-layout=landscape][data-entry-keyboard=true] .wf-account-login-header{grid-column:1/-1}
 #wfAccountLock[data-entry-fit=mini] .wf-entry-sheet[data-wide=true]:has(>video):not([data-mode=apply]) {
   grid-template-columns:repeat(2,minmax(0,1fr));align-items:end;column-gap:8px;
   grid-template-areas:"head head" "mode mode" "hint hint" "camera link" "stop open" "status status" "continue continue";
@@ -386,16 +371,9 @@ html body #wfAccountLock #wfTouchKeyboard[data-docked=true][open] {
 #wfAccountLock[data-entry-fit=mini] .wf-entry-sheet[data-wide=true]>label+button {grid-area:open}
 #wfAccountLock[data-entry-fit=mini] .wf-entry-sheet[data-wide=true]>[role=status] {grid-area:status}
 #wfAccountLock[data-entry-fit=mini] .wf-entry-sheet[data-wide=true]>.wf-qr-continue {grid-area:continue}
-#wfAccountLock .wf-entry-sheet:has(>video:not([hidden]))>.wf-entry-camera:disabled {display:none}
+#wfAccountLock[data-entry-layout=landscape]:has(.wf-customer-auth-form) :is(.wf-login-setup,.wf-login-utilities),
+#wfAccountLock[data-entry-layout=landscape]:has(.wf-login-secondary:not([hidden])) :is(.wf-login-setup,.wf-login-utilities){display:none}
+#wfAccountLock[data-entry-layout=landscape]:has(.wf-login-secondary:not([hidden])) .wf-account-login-status{grid-column:1;align-self:center}
+#wfAccountLock[data-entry-layout=landscape]:has(.wf-login-secondary:not([hidden])) .wf-login-secondary:not([hidden]){grid-column:2;align-self:center;justify-self:stretch;margin:0}
 
-#wfAccountLock:not([data-entry-fit=mini]) .wf-entry-session-copy {display:none}
-@media (min-width:420px) and (max-height:420px) {
-  #wfAccountLock .wf-login-language-dialog {inline-size:min(460px,calc(100% - 24px));padding:12px}
-  #wfAccountLock .wf-login-language-list {grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
-  #wfAccountLock .wf-login-dialog-head {margin-block-end:5px}
-}
-
-#wfAccountLock[data-entry-fit=mini] .wf-entry-sheet[data-wide=false]>:is(.wf-entry-camera,.wf-entry-stop,label+button) {
-  min-height:44px;padding:4px 7px;font-size:13px;line-height:1.25;
-}
-#wfAccountLock[data-entry-fit=mini] .wf-entry-sheet[data-wide=false]>label {gap:1px;font-size:12px;line-height:1.25}
+html[data-wf-motion=reduced] #wfAccountLock[data-entry-layout] :is(button,summary):active:not(:disabled){transform:none}

@@ -4,7 +4,7 @@
   else root.WFGalleryExports=factory(root,root.WFGalleryCore);
 })(typeof window==='object'?window:globalThis,function(root,core){
   'use strict';
-  function safeName(value){return String(value||'WOW').normalize('NFC').replace(/[\\/:*?"<>|\u0000-\u001f]+/g,'_').replace(/^\.+|\.+$/g,'').slice(0,110)||'WOW';}
+  function safeName(value){return String(value||'Document').normalize('NFC').replace(/[\\/:*?"<>|\u0000-\u001f]+/g,'_').replace(/^\.+|\.+$/g,'').slice(0,110)||'Document';}
   function dimsText(item,presentation,lang){
     const parts=[item.name,core.t('dims',lang)];
     for(const dim of item.dims||[]){
@@ -23,7 +23,7 @@
     }
     return parts.join('\n');
   }
-  function makeDocument(orders,{lang='ar',personal=false,profile={},only=null}={}){
+  function makeDocument(orders,{lang='ar',personal=false,profile={},only=null,companyName}={}){
     const text=key=>core.t(key,lang);
     const rows=[];
     for(const order of orders){
@@ -41,7 +41,7 @@
       }
     }
     const first=orders[0]||{};
-    return {lang,title:personal?text('personalStock'):text('order')+' '+(first.number||''),company:personal?profile.name||root.WFAppIdentity?.current?.().name||'WOW Furniture':root.WFAppIdentity?.current?.().name||'WOW Furniture',
+    return {lang,title:personal?text('personalStock'):text('order')+' '+(first.number||''),company:personal?String(profile.name||''):String(companyName ?? root.WFOperations?.state?.()?.settings?.companyName ?? ''),
       phone:personal?profile.phone||'':'',logoId:personal?profile.logoId||null:null,meta:personal?'':[first.customer,first.createdAt?new Date(first.createdAt).toLocaleDateString(lang):'',first.status?text(first.status):''].filter(Boolean).join(' · '),
       note:personal?'':first.note||'',footer:personal?profile.footer||'':'',rows,totals:core.totals(rows)};
   }
@@ -163,7 +163,7 @@
   }
   async function printPages(pages,active){
     if(!active())throw new Error('AUTH_REQUIRED');
-    const frame=root.document.createElement('iframe');frame.title='WOW';frame.style.cssText='position:fixed;width:1px;height:1px;border:0;inset:0;opacity:0;pointer-events:none';
+    const frame=root.document.createElement('iframe');frame.title='Document preview';frame.style.cssText='position:fixed;width:1px;height:1px;border:0;inset:0;opacity:0;pointer-events:none';
     root.document.body.append(frame);const doc=frame.contentDocument;
     const style=doc.createElement('style');style.textContent='@page{size:A4;margin:0}body{margin:0}img{display:block;width:210mm;height:297mm;break-after:page}img:last-child{break-after:auto}';doc.head.append(style);
     try{

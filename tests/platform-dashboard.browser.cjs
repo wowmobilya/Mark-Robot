@@ -681,7 +681,7 @@ test('trusted founder device rotates, revalidates founder access and forgets log
     const signin=async trusted=>{
       await page.getByLabel('Founder username').fill('local-fixture');
       await page.getByLabel('Password',{exact:true}).fill(password);
-      if(trusted)await page.getByRole('checkbox').check();
+      await page.getByRole('checkbox').setChecked(trusted);
       await page.getByRole('button',{name:'Sign in',exact:true}).click();await page.locator('.wf-founder-check').waitFor();
     };
     const open=async()=>{await page.goto(endpoint+'/platform/');await page.locator('#lang').selectOption('en',{force:true});};
@@ -738,7 +738,7 @@ test('trusted founder device rotates, revalidates founder access and forgets log
     await cards.first().waitFor();assert.equal(await cards.count(),12);
     const stored=await page.evaluate(()=>Object.values(localStorage).join());assert(stored.includes(first)&&!stored.includes('not-a-real-password')&&!stored.includes('access-'));
     await page.reload();await page.locator('.wf-founder-check').waitFor();assert.notEqual(refresh,first);
-    await page.evaluate(()=>dispatchEvent(new Event('offline')));assert.equal(await page.locator('.wf-founder-check').count(),0);
+    await page.evaluate(()=>dispatchEvent(new Event('offline')));assert.equal(await page.locator('.wf-founder-check').isVisible(),false);
     await page.evaluate(()=>dispatchEvent(new Event('online')));await page.locator('.wf-founder-check').waitFor();
     const peer=await context.newPage();await peer.goto(endpoint+'/platform/');await peer.locator('.wf-founder-check').waitFor();
     await page.locator('#lang').selectOption('en',{force:true});

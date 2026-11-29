@@ -71,6 +71,7 @@
   confirmOutput:['تشغيل الصوت من المخرج الحالي للجهاز','Play through current device output','Mevcut cihaz çıkışından oynat','Activer la sortie actuelle de l’appareil','Воспроизводить через текущий выход устройства'],
   flipCamera:['تبديل الكاميرا','Flip camera','Kamerayı çevir','Changer de caméra','Сменить камеру'],
   relayUnavailable:['خادم عبور الشبكات غير متاح حالياً؛ قد تفشل المكالمات بين شبكتين مختلفتين.','Network relay unavailable; calls across different networks may fail.','Aktarma sunucusu kullanılamıyor; farklı ağlarda aramalar başarısız olabilir.','Relais indisponible ; les appels entre réseaux peuvent échouer.','Ретранслятор недоступен; звонки между сетями могут не пройти.'],
+  encryptedMedia:['وسائط المكالمة مشفّرة','Encrypted call media','Şifreli arama medyası','Média de l’appel chiffré','Медиа звонка зашифрованы'],
   qualityGood:['إشارة قوية','Good signal','İyi bağlantı','Bon signal','Хороший сигнал'],
   qualityFair:['إشارة متوسطة','Fair signal','Orta bağlantı','Signal moyen','Средний сигнал'],
   qualityPoor:['إشارة ضعيفة','Weak signal','Zayıf bağlantı','Signal faible','Слабый сигнал']
@@ -84,6 +85,9 @@
   const note=doc.createElement('p'),history=doc.createElement('section'),historyTitle=doc.createElement('button'),historyList=doc.createElement('div');
   const selfCard=doc.createElement('div'),selfVideo=doc.createElement('video'),selfLabel=doc.createElement('small');
   const selfFace=doc.createElement('span'),selfPlaceholder=doc.createElement('div'),selfCameraStatus=doc.createElement('span'),pipArea=doc.createElement('div'),pipHelp=doc.createElement('p');
+  const security=doc.createElement('span');security.className='wf-call-media-security';security.hidden=true;
+  security.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10V7a5 5 0 0 1 10 0v3m-12 0h14v11H5z"/></svg>';
+  const securityLabel=doc.createElement('span');security.append(securityLabel);
   const remote=new Map();
   layout.className='wf-calling';panel.className='wf-calling-panel';head.className='wf-calling-header';
   videos.className='wf-calling-videos';actions.className='wf-calling-actions';note.className='wf-calling-notice';
@@ -112,7 +116,7 @@
   panel.addEventListener('cancel',event=>{event.preventDefault();collapse.click();});
   avatar.className='wf-call-avatar';avatar.setAttribute('aria-hidden','true');stage.className='wf-call-stage';
   problem.className='wf-calling-notice';problem.setAttribute('role','status');
-  stage.append(avatar,videos,selfCard,pipArea,pipHelp);head.append(collapse,kindLabel,title,info);dock.append(problem,outputChoicesBox,actions);panel.append(stage,head,utilities,dock);
+  stage.append(avatar,videos,selfCard,pipArea,pipHelp);head.append(collapse,kindLabel,title,info,security);dock.append(problem,outputChoicesBox,actions);panel.append(stage,head,utilities,dock);
   note.setAttribute('role','status');
   history.className='wf-calling-history';historyTitle.className='wf-calling-history-title';
   historyTitle.type='button';historyList.className='wf-calling-history-list';
@@ -279,22 +283,31 @@
    });
    control.setAttribute('aria-label',description);control.disabled=!enabled||!!lastState?.busy||!!lastState?.call;card.append(control);
   }
-  function feedHistory(){
-   if(!historyContainer)return;
-   historyContainer.querySelector?.('[data-wf-call-history]')?.remove();
-   if(!shownRoom||!historyRows.length)return;
-   const section=doc.createElement('section');section.dataset.wfCallHistory='true';section.className='wf-chat-call-events';
-   section.setAttribute('aria-label',t('history'));
-   for(const item of [...historyRows].sort((a,b)=>Date.parse(a.createdAt)-Date.parse(b.createdAt))){
-    if(item.roomId!==shownRoom.id)continue;
+  const timelineRows=id=>id&&shownRoom?.id===id?historyRows.filter(item=>item.roomId===id):[];
+  function timelineCard(item){
+    if(!shownRoom||item.roomId!==shownRoom.id||!historyRows.includes(item))return null;
     const row=doc.createElement('div');row.className='wf-chat-line system wf-chat-call-event';
     const chip=doc.createElement('span');chip.className='wf-chat-call-chip';
     const icon=doc.createElement('span');icon.setAttribute('aria-hidden','true');icon.textContent=item.kind==='video'?'▣':'☎';
     const name=doc.createElement('span');name.textContent=t(item.status==='completed'?'completed':item.status==='declined'?'declined':'missed');
     const time=doc.createElement('small');
-    time.textContent=timestamp(item.createdAt)+(item.status==='completed'?' · '+duration(item.durationSeconds||0):'');
-    chip.append(icon,name,time);callbackAction(chip,item);row.append(chip);section.append(row);
+    time.textContent=timestamp(item.endedAt||item.createdAt)+(item.status==='completed'?' · '+duration(item.durationSeconds||0):'');
+    chip.append(icon,name,time);callbackAction(chip,item);row.append(chip);return row;
+  }
+  let lastHistoryFeed=null,historySignature='';
+  function feedHistory(){
+   if(!historyContainer)return;
+   if(historyContainer.dataset?.chatTimeline==='room'){
+    const signature=JSON.stringify([shownRoom?.id,language,enabled,!!lastState?.busy,!!lastState?.call,historyRows]);
+    if(lastHistoryFeed!==historyContainer||signature!==historySignature){
+     lastHistoryFeed=historyContainer;historySignature=signature;
+     historyContainer.dispatchEvent(new Event('wf-chat-call-history'));
+    }
+    return;
    }
+   historyContainer.querySelector?.('[data-wf-call-history]')?.remove();
+   const section=doc.createElement('section');section.dataset.wfCallHistory='true';section.className='wf-chat-call-events';section.setAttribute('aria-label',t('history'));
+   for(const item of timelineRows(shownRoom?.id).sort((a,b)=>Date.parse(a.endedAt||a.createdAt)-Date.parse(b.endedAt||b.createdAt)))section.append(timelineCard(item));
    if(section.childElementCount)historyContainer.append(section);
   }
   function displayHistory(){
@@ -543,6 +556,7 @@
   function render(){
    if(disposed)return;
    language=locale();displayHistory();const state=lastState;const c=state?.call;
+   security.hidden=state?.mediaEncrypted!==true||c?.status!=='active';securityLabel.textContent=t('encryptedMedia');
    for(const start of controlsContainer.querySelectorAll('[data-call-start]'))start.disabled=!enabled||!!c||!!state?.busy||!api.can?.('chat.edit');
    const ringing=!!c&&c.id!==silencedCallId&&['ringing','active'].includes(c.status)&&c.callerId!==api.getSession?.()?.userId&&
       c.participants?.some(p=>p.id===api.getSession?.()?.userId&&p.status==='invited')&&doc.visibilityState!=='hidden';
@@ -708,9 +722,16 @@
    }
    return wrapper;
   }
+  let historySelection=0;
   async function selectRoom(room){
-   shownRoom=room;if(!lastState?.call)error=null;render();historyRows=[];displayHistory();
+   if(room&&shownRoom?.id===room.id){shownRoom=room;render();return;}
+   const selection=++historySelection;
+   shownRoom=room;if(!lastState?.call)error=null;historyRows=[];render();displayHistory();
    if(manager)await manager.selectRoom(room).catch(()=>{});
+   else if(room&&api.can?.('chat.edit'))try{
+    const result=await api.request('chat.call.history',{roomId:room.id});
+    if(!disposed&&selection===historySelection&&api.can('chat.edit')&&Array.isArray(result.history)){historyRows=result.history;displayHistory();}
+   }catch(_){}
   }
   const tick=()=>{if(doc.visibilityState==='visible'||lastState?.call?.status==='active')manager?.poll().catch(()=>{});};
   const wake=event=>{
@@ -724,11 +745,12 @@
    root.navigator?.serviceWorker?.addEventListener('message',wake);
   }
   render();
-  function startPrivate(room,kind){
-   if(!enabled||lastState?.call||!api.can?.('chat.edit')||room?.kind!=='direct'||!['audio','video'].includes(kind))return;
+  function startRoom(room,kind){
+   if(!enabled||lastState?.busy||lastState?.call||!api.can?.('chat.edit')||!['direct','group'].includes(room?.kind)||!['audio','video'].includes(kind))return;
    error=null;return Promise.resolve(manager.start(room,kind)).catch(reason=>reportError(reason,null));
   }
-  return Object.freeze({controls,startPrivate,selectRoom,renderHistoryInFeed:feedHistory,refresh:()=>manager?.poll(),
+  const startPrivate=(room,kind)=>room?.kind==='direct'?startRoom(room,kind):undefined;
+  return Object.freeze({controls,startRoom,startPrivate,selectRoom,timelineRows,timelineCard,renderHistoryInFeed:feedHistory,refresh:()=>manager?.poll(),
    hasActiveCall:()=>!!lastState?.call,updateLanguage:render,receiveInvitation,
    attach(chatContainer,feed,drawAvatar){
     controlsContainer=chatContainer;historyContainer=feed;drawRoomAvatar=drawAvatar;chatContainer.append(history);

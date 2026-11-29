@@ -3,6 +3,9 @@
 .wf-calling{position:relative;min-width:0;pointer-events:none}
 .wf-calling:not(.wf-calling-active),.wf-calling-history,
 .wf-calling-panel:not([open]),.wf-call-restore[hidden],.wf-call-restore [hidden],.wf-calling-panel [hidden]{display:none!important}
+/* The app shell reserves a scrollbar even on short pages. Release its gutter
+   while the full-screen call is open, including on left-scrollbar RTL systems. */
+html:has(dialog.wf-calling-panel[open]),body:has(dialog.wf-calling-panel[open]){overflow:hidden}
 dialog.wf-calling-panel[open]{
  --call-control-size:clamp(48px,13vw,58px);
  position:fixed;inset:0;box-sizing:border-box;display:block;
@@ -235,3 +238,6 @@ html.wf-call-minimized body #mainContent #page-chat.active,html.wf-call-minimize
 @media(prefers-reduced-motion:reduce){.wf-call-stage .wf-call-pip,.wf-call-restore button{transition:none}.wf-call-restore button:active,.wf-call-restore button:first-child:active,.wf-call-collapse:active,.wf-calling-button:active:not(:disabled) .wf-call-control-icon{transform:none}}
 html[data-wf-motion=reduced] .wf-call-stage .wf-call-pip,html[data-wf-motion=reduced] .wf-call-restore button{transition:none}
 html[data-wf-motion=reduced] .wf-call-restore button:active,html[data-wf-motion=reduced] .wf-call-restore button:first-child:active,html[data-wf-motion=reduced] .wf-call-collapse:active,html[data-wf-motion=reduced] .wf-calling-button:active:not(:disabled) .wf-call-control-icon{transform:none}
+
+.wf-calling-header .wf-call-media-security{display:inline-flex;align-items:center;gap:.35rem;font-size:11px;line-height:1.25;color:#d6eee6}
+.wf-call-media-security svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}

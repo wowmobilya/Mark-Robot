@@ -47,6 +47,15 @@ test('chat highlights literal characters, allows only web links, orders bigint c
   assert.equal(C.recorderType({isTypeSupported:t=>t==='audio/mp4'}),'audio/mp4');
 });
 
+test('timeline ties preserve bigint message order, terminal call time and local enqueue order across page boundaries',()=>{
+  const at='2026-01-01T12:00:00.000Z',earlier='2026-01-01T11:00:00.000Z',later='2026-01-01T13:00:00.000Z';
+  const messages=['9007199254740993','10','9','9007199254740992'].map(id=>({id,createdAt:at}));
+  const calls=[{id:'uuid-old',createdAt:earlier,endedAt:earlier},{id:'uuid-final',createdAt:earlier,endedAt:at},{id:'uuid-next',createdAt:later,endedAt:later}];
+  const pending=[['zz',{createdAt:at}],['aa',{createdAt:at}]];
+  assert.deepEqual(C.timeline(messages,calls,pending,{more:true}).map(row=>row.key),['9','10','9007199254740992','9007199254740993','uuid-final','zz','aa','uuid-next']);
+  assert.deepEqual(C.timeline([{id:'1',createdAt:earlier}],calls,pending,{before:'9',until:Date.parse(at)}).map(row=>row.key),['1','uuid-old']);
+});
+
 test('server rejects misleading image bytes and caller paths, and sends only verified actor and bounded values to SQL',async()=>{
   const a={userId:randomUUID(),sessionId:randomUUID()},input={fileId:randomUUID(),userId:randomUUID(),sessionId:randomUUID(),workspaceId:randomUUID(),storagePath:'outside'};
   const calls=[],api=createFilesActions({moduleRpc:async(fn,action,data)=>{calls.push({fn,action,data});return {path:'wrong',ttl:60};},storage:{sign:()=>assert.fail('No unverified path should be signed')}});

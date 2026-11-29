@@ -1,0 +1,270 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const {chromium,webkit}=require('playwright');
+const root=path.resolve(__dirname,'..'),webKit=process.env.BROWSER_ENGINE==='webkit';
+const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
+const styles=[...html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>|<link\b[^>]*rel="stylesheet"[^>]*href="([^"]+)"[^>]*>/gi)]
+  .map(m=>m[1]||(!m[2]?.includes(':')&&fs.existsSync(path.join(root,m[2].split('?')[0]))?fs.readFileSync(path.join(root,m[2].split('?')[0]),'utf8'):'')).join('\n');
+const scripts=['accounts-policy.js','modules/platform/delta.js','modules/platform/offline/store.js','modules/platform/offline/device-folder.js','modules/platform/offline/transport.js','modules/platform/offline/status.js','modules/files/core.js','modules/chat/core.js','modules/chat/settings.js','modules/platform/push/wow-device-feedback.js','modules/platform/registry.js','modules/chat/workspace.js'];
+const launch=()=> (webKit?webkit:chromium).launch(webKit?{headless:true}:{headless:true,executablePath:process.env.CHROMIUM_PATH||'/tmp/chromium'});
+const screenshot=async(page,name)=>{if(process.env.CHAT_SCREENSHOT_DIR){fs.mkdirSync(process.env.CHAT_SCREENSHOT_DIR,{recursive:true});await page.screenshot({path:path.join(process.env.CHAT_SCREENSHOT_DIR,name+'.png')});}};
+async function prepare(page,{lang='en',hold=false,initial=true,media=false,folder=false,offset=0}={}){
+  await page.route('https://reentry.test/**',async route=>{
+    const asset=new URL(route.request().url()).pathname;
+    if(asset.startsWith('/assets/')&&fs.existsSync(path.join(root,asset)))return route.fulfill({body:fs.readFileSync(path.join(root,asset)),contentType:'image/svg+xml'});
+    return route.fulfill({contentType:'text/html',body:'<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"></head><body><nav class="navbar">WOW</nav><nav id="wf-nav-main"></nav><main id="mainContent" class="main"><section id="page-dashboard" class="page active">Dashboard</section></main><nav id="bottomNav">App navigation</nav></body></html>'});
+  });
+  if(initial)await page.goto('https://reentry.test/');
+  await page.addStyleTag({content:styles});
+  await page.evaluate(({lang,hold,media,folder,offset})=>{
+    document.documentElement.dir=lang==='ar'?'rtl':'ltr';document.documentElement.dataset.theme=lang==='ar'?'dark':'light';
+    Object.defineProperty(window,'showDirectoryPicker',{configurable:true,value:undefined});
+    if(folder){window.folderChoices=[];window.showDirectoryPicker=options=>{folderChoices.push({options,trusted:navigator.userActivation.isActive});return navigator.storage.getDirectory();};}
+    const actualNow=Date.now;window.clockOffset=offset;Date.now=()=>actualNow()+clockOffset;
+    window.requestLog=[];window.waiters=[];window.networkHeld=hold;window.confirmCalls=0;window.confirm=()=>{confirmCalls++;return true;};
+    window.allowed=true;window.messageCount=64;window.prefs={wallpaper:'plain',markWallpaper:'auto',draft:'',draftRevision:'1',readId:'64',disappearing:'off'};
+    window.person={id:'00000000-0000-4000-8000-000000000001',name:'Sam Registered Name',username:'sam',role:'owner',status:'active',sessionVersion:1};
+    window.scope={authenticated:true,mode:'local',workspaceId:'00000000-0000-4000-8000-000000000009',userId:person.id,currentAccount:person,sessionVersion:1,authGeneration:1,lastVerifiedAt:Date.now()};
+    window.room={id:'00000000-0000-4000-8000-000000000002',kind:'group',name:'Saved Workshop',role:'owner',unread:0,last:{id:'64',text:'Latest confirmed message',at:new Date().toISOString()}};
+    window.unlockNetwork=()=>{networkHeld=false;for(const resolve of waiters.splice(0))resolve();};
+    window.WOW_CLOUD_CONFIG={projectUrl:'https://private.test'};
+    window.WFCloud={getSnapshot:()=>scope,getConfig:()=>({endpoint:'https://private.test/functions/v1/wow-cloud'}),subscribe:()=>()=>{},refresh:async()=>scope,
+      async request(action,payload={}){
+        requestLog.push({action,payload:structuredClone(payload)});
+        if(networkHeld)await new Promise(resolve=>waiters.push(resolve));
+        if(window.handoffServer&&['chat.send','chat.draft','chat.feed'].includes(action)){
+          const result=await window.handoffServer(action,payload);
+          if(action!=='chat.feed')return result;
+          return {messages:[{id:'64',roomId:room.id,authorId:person.id,author:person.name,text:'Confirmed room',createdAt:'2026-01-01T00:00:00Z'},...result.messages],prefs:{...prefs,...result.prefs},readByPeer:'64'};
+        }
+        if(action==='chat.init')return {me:person};
+        if(action==='chat.rooms')return {rooms:[room]};
+        if(action==='chat.members')return {members:[person]};
+        if(action==='chat.feed')return {messages:Array.from({length:messageCount},(_,i)=>({id:String(i+1),roomId:room.id,authorId:i%2?person.id:room.id,author:i%2?person.name:'Ada',text:'Private cached message '+(i+1),createdAt:new Date(1700000000000+i*60000).toISOString(),
+          ...(media&&i===messageCount-1?{text:'Photo caption',asset:{id:'photo-1',kind:'image',name:'workshop-photo.png',bytes:2000,mime:'image/png'}}:{})})),prefs:{...prefs},readByPeer:'64'};
+        if(action==='chat.draft'){prefs.draft=payload.text;return {saved:true,draftRevision:'1'};}
+        if(action==='chat.prefs'){Object.assign(prefs,payload);return {ok:true};}
+        if(action==='chat.profile'){person={...person,name:payload.name,status:payload.status};return {me:person};}
+        if(action==='chat.asset')return {url:'https://private.test/storage/v1/object/sign/mark-robot-private/photo.png?token=fixture',mime:'image/png',expiresAt:new Date(Date.now()+60000).toISOString()};
+        return {ok:true};
+      }};
+    window.WFAccountAccess={can:()=>allowed,service:{getSnapshot:()=>({configured:true,currentAccount:person})},syncControls(){}};
+    window.WFOperations={locale:()=>lang,icon:()=>'',notify(){},register(definition){
+      const page=document.createElement('section');page.id='page-'+definition.id;page.className='page wf-ops-page';
+      page.innerHTML='<header class="wf-heading-row"><button class="sct-back-btn">Back</button><h1>Chat</h1></header><div class="wf-ops-body"></div>';
+      page.querySelector('button').onclick=()=>showPage('dashboard');document.querySelector('main').append(page);
+      return {page,body:page.querySelector('.wf-ops-body')};
+    }};
+    window.showPage=id=>{for(const page of document.querySelectorAll('.page'))page.classList.toggle('active',page.id==='page-'+id);};
+  },{lang,hold,media,folder,offset});
+  for(const script of scripts)await page.addScriptTag({path:path.join(root,script)});
+  await page.evaluate(()=>WFModules.open('chat',{roomId:room.id}));
+}
+test('two explicit sends commit ciphertext before blocked draft and delivery finish, survive a browser restart and replay once in FIFO order',async t=>{
+  const os=require('node:os'),profile=fs.mkdtempSync(path.join(os.tmpdir(),'mark-chat-handoff-'));
+  const engine=webKit?webkit:chromium,options=webKit?{}:{executablePath:process.env.CHROMIUM_PATH||'/tmp/chromium'};
+  const captures=[],attempts=[],messages=[],receipts=new Map(),gates=[];
+  const prefs={draft:'',draftRevision:'1'},actor='00000000-0000-4000-8000-000000000001';
+  let blocked=true,draftWriter,context;
+  const server=async(action,p)=>{
+    if(action==='chat.feed')return {messages:[...messages],prefs:{...prefs}};
+    if(action==='chat.draft'){
+      captures.push(p);
+      if(p.draftRevision!==prefs.draftRevision)return {saved:false};
+      prefs.draft=p.text;prefs.draftRevision=String(+prefs.draftRevision+1);draftWriter=p.draftWriteId;
+      const result={saved:true,draftRevision:prefs.draftRevision};
+      if(blocked)await new Promise(resolve=>gates.push(resolve));
+      return result;
+    }
+    attempts.push(p);
+    if(!receipts.has(p.requestId)){
+      const id=String(65+messages.length);receipts.set(p.requestId,{id});
+      messages.push({id,requestId:p.requestId,createdAt:new Date().toISOString(),authorId:actor,roomId:p.roomId,author:'Sam',text:p.text});
+      if(p.draftRevision===prefs.draftRevision||draftWriter===p.draftWriteId&&Number(p.draftRevision)+1===Number(prefs.draftRevision)){
+        prefs.draft='';prefs.draftRevision=String(+prefs.draftRevision+1);draftWriter=null;
+      }
+    }
+    // The first browser loses the response after the server has accepted the first UUID.
+    if(blocked)await new Promise(resolve=>gates.push(resolve));
+    return receipts.get(p.requestId);
+  };
+  const open=async optionsForPage=>{
+    context=await engine.launchPersistentContext(profile,options);
+    const page=context.pages()[0]||await context.newPage();
+    await page.exposeFunction('handoffServer',server);await prepare(page,optionsForPage);return page;
+  };
+  const disk=page=>page.evaluate(async()=>{
+    const read=(req)=>new Promise((resolve,reject)=>{req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});
+    const db=await read(indexedDB.open('MarkRobotPrivateModules_v1'));
+    try{
+      const tx=db.transaction(['jobs','payload'],'readonly');
+      const [rows,sealed]=await Promise.all([read(tx.objectStore('jobs').getAll()),read(tx.objectStore('payload').getAll())]);
+      return {rows:rows.sort((a,b)=>a.ordinal-b.ordinal).map(r=>[r.commandKey,r.status]),
+        encrypted:sealed.every(r=>r.value?.iv?.length===12&&r.value?.ciphertext?.byteLength>0&&!r.value.fields)};
+    }finally{db.close();}
+  });
+  t.after(async()=>{blocked=false;gates.splice(0).forEach(r=>r());await context?.close();fs.rmSync(profile,{recursive:true,force:true});});
+  let page=await open({});await page.locator('[data-msg="64"]').waitFor();
+  const draft=page.locator('.wf-chat-composer textarea'),texts=['First held message','Second held message'];
+  await draft.fill(texts[0]);await page.waitForFunction(()=>requestLog.some(row=>row.action==='chat.draft'));
+  await draft.press('Enter');await page.waitForFunction(()=>document.querySelector('.wf-chat-composer textarea').value==='');
+  await page.waitForFunction(()=>requestLog.some(row=>row.action==='chat.send'));
+  await draft.fill(texts[1]);
+  await draft.evaluate(field=>{
+    const prop=Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value'),timing=window.sendTiming={};
+    field.addEventListener('keydown',()=>{timing.start=performance.now();},{capture:true,once:true});
+    Object.defineProperty(field,'value',{get:()=>prop.get.call(field),set:value=>{
+      prop.set.call(field,value);if(value===''&&timing.start!==undefined&&timing.commit===undefined)timing.commit=performance.now()-timing.start;
+    }});
+    const feed=document.querySelector('.wf-chat-feed');
+    const observer=new MutationObserver(()=>{
+      if(feed.querySelectorAll('[data-pending]').length!==2)return;
+      timing.echo=performance.now()-timing.start;observer.disconnect();
+    });observer.observe(feed,{subtree:true,childList:true});
+  });
+  await draft.press('Enter');
+  await page.waitForFunction(()=>document.querySelector('.wf-chat-composer textarea').value==='');
+  const timing=await page.evaluate(()=>sendTiming);
+  assert(Number.isFinite(timing.echo)&&Number.isFinite(timing.commit)&&timing.echo<=timing.commit);
+  t.diagnostic('Second send, blocked draft and first delivery: pending DOM '+timing.echo.toFixed(1)+' ms, strict encrypted IDB commit and editor clear '+timing.commit.toFixed(1)+' ms from keydown.');
+  const initial=await disk(page),ids=initial.rows.map(r=>r[0]);
+  assert.equal(new Set(ids).size,2);assert(initial.encrypted);assert.deepEqual(initial.rows.map(r=>r[1]),['pending','pending']);
+  assert.equal(attempts.length,1);assert.equal(attempts[0].draftWriteId,captures[0].draftWriteId);assert.equal(prefs.draft,'');
+  await context.close();context=null;
+  page=await open({hold:true,offset:70000});
+  await page.locator('[data-pending]').getByText(texts[1]).waitFor();
+  assert.deepEqual(await page.locator('[data-pending] p').allTextContents(),texts);
+  assert.deepEqual((await disk(page)).rows,initial.rows);
+  blocked=false;gates.splice(0).forEach(resolve=>resolve());await page.evaluate(()=>unlockNetwork());
+  await page.locator('[data-msg="66"]').waitFor();
+  assert.deepEqual(messages.map(m=>m.text),texts);assert.deepEqual(messages.map(m=>m.requestId),ids);
+  assert.deepEqual(attempts.map(p=>p.requestId),[ids[0],...ids]);assert.deepEqual(attempts[0],attempts[1]);
+  assert.deepEqual((await disk(page)).rows.map(r=>r[1]),['posted','posted']);
+  assert.equal(await page.locator('[data-pending]').count(),0);
+});
+test('a denied real outbox budget preserves the editable text and nonce until retry commits it',async t=>{
+  const browser=await launch();t.after(()=>browser.close());const page=await browser.newPage();
+  await page.addInitScript(()=>{
+    window.testQuota=0;
+    const storage=navigator.storage;
+    Object.defineProperty(navigator,'storage',{get:()=>storage});
+    Object.defineProperty(storage,'estimate',{value:async()=>({quota:window.testQuota})});
+  });
+  await prepare(page);await page.locator('[data-msg="64"]').waitFor();const draft=page.locator('.wf-chat-composer textarea');
+  assert.equal(await page.evaluate(async()=>(await navigator.storage.estimate()).quota),0);
+  await draft.fill('Keep my work on quota failure');await draft.press('Enter');
+  const row=page.locator('[data-pending]'),retry=row.getByRole('button',{name:'Retry'});await retry.waitFor();
+  const key=await row.getAttribute('data-pending');
+  assert.equal(await draft.inputValue(),'Keep my work on quota failure');
+  assert.equal(await page.evaluate(()=>requestLog.some(r=>r.action==='chat.send')),false);
+  await page.evaluate(()=>{testQuota=1024**3;clockOffset+=70000;});await retry.click();
+  await page.waitForFunction(()=>document.querySelector('.wf-chat-composer textarea').value==='');
+  await page.waitForFunction(()=>requestLog.some(r=>r.action==='chat.send'));
+  assert.deepEqual(await page.evaluate(()=>requestLog.filter(r=>r.action==='chat.send').map(r=>r.payload.requestId)),[key]);
+});
+test('real registry reentry paints cached rooms, history, scroll and unsent draft while network is blocked; scope changes discard them',async()=>{
+  const browser=await launch();try{
+    const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});await prepare(page);
+    await page.locator('[data-msg="64"]').waitFor({state:'attached'});
+    const draft=page.locator('.wf-chat-composer textarea'),feed=page.locator('.wf-chat-feed');
+    await feed.evaluate(node=>{node.scrollTop=640;});const top=await feed.evaluate(node=>node.scrollTop);
+    await draft.fill('This draft must stay in this account');
+    await page.evaluate(()=>{clockOffset=7000;networkHeld=true;WFModules.open('dashboard');});
+    await page.waitForFunction(()=>!document.querySelector('.wf-chat'));
+    await page.evaluate(()=>{window.emptyFlashes=[];window.observeChat=new MutationObserver(()=>{const text=document.querySelector('.wf-chat-rooms')?.textContent||'';if(text.includes('No conversations yet'))emptyFlashes.push(text);});observeChat.observe(document.querySelector('main'),{childList:true,subtree:true});WFModules.open('chat');});
+    await page.locator('[data-msg="64"]').waitFor({state:'attached',timeout:1500});
+    assert.match(await page.locator('.wf-chat-rooms').innerText(),/Saved Workshop/);assert.equal(await draft.inputValue(),'This draft must stay in this account');
+    assert(Math.abs(await feed.evaluate(node=>node.scrollTop)-top)<3,'reading position survives leave and return');
+    assert.equal(await page.evaluate(()=>confirmCalls),0,'a retained text draft needs no leave confirmation');assert.deepEqual(await page.evaluate(()=>emptyFlashes),[]);
+    assert.equal(await page.locator('.wf-chat-status').innerText(),'','routine cache dates do not clutter the composer');
+    await page.evaluate(()=>{messageCount=65;unlockNetwork();});await page.locator('[data-msg="65"]').waitFor({state:'attached'});
+    assert.equal(await draft.inputValue(),'This draft must stay in this account');assert(Math.abs(await feed.evaluate(node=>node.scrollTop)-top)<3,'background refresh preserves the reading anchor');
+    await page.evaluate(()=>{WFModules.open('dashboard');});await page.waitForFunction(()=>!document.querySelector('.wf-chat'));
+    await page.evaluate(()=>{networkHeld=true;person={...person,id:'00000000-0000-4000-8000-000000000008',name:'Different account'};scope={...scope,userId:person.id,currentAccount:person,authGeneration:2};dispatchEvent(new Event('wf-cloud-session-change'));WFModules.open('chat');});
+    await page.locator('.wf-chat-loading').waitFor();assert.equal(await page.locator('[data-msg]').count(),0);assert.doesNotMatch(await page.locator('.wf-chat').innerText(),/This draft must stay|Saved Workshop|Private cached message/);
+    await page.evaluate(()=>{allowed=false;dispatchEvent(new Event('wf-account-access-change'));unlockNetwork();});await page.locator('.wf-module-notice').waitFor();assert.equal(await page.locator('.wf-chat').count(),0);
+    await page.close();
+  }finally{await browser.close();}
+});
+test('a cold reload shows encrypted cached conversation before deferred network and a first uncached load shows loading, never confirmed empty',async()=>{
+  const browser=await launch();try{
+    const page=await browser.newPage({viewport:{width:390,height:844}});await prepare(page,{hold:true});
+    await page.locator('.wf-chat-loading').waitFor();assert.equal(await page.locator('.wf-chat-empty').count(),0);await page.evaluate(()=>unlockNetwork());
+    await page.locator('[data-msg="64"]').waitFor({state:'attached'});await page.reload();await prepare(page,{hold:true,initial:false});
+    await page.locator('[data-msg="64"]').waitFor({state:'attached',timeout:2500});assert.match(await page.locator('.wf-chat-rooms').innerText(),/Saved Workshop/);
+    assert.equal(await page.locator('.wf-chat-empty').count(),0);await page.evaluate(()=>unlockNetwork());await page.close();
+  }finally{await browser.close();}
+});
+test('chat settings are full pages with working profile, room preferences, feedback and saved-copy panels in five languages',async()=>{
+  const browser=await launch();try{
+    for(const [lang,width,height] of [['ar',320,740],['en',390,844],['tr',430,900],['fr',1024,768],['ru',390,844]]){
+      const page=await browser.newPage({viewport:{width,height},isMobile:width<500,hasTouch:width<500});await prepare(page,{lang});await page.locator('[data-msg="64"]').waitFor({state:'attached'});
+      await page.locator('.wf-chat-head .wf-chat-more-tools>summary').click();
+      const labels={en:'Chat settings',ar:'إعدادات الدردشة',tr:'Mark Sohbet ayarları',fr:'Réglages du chat',ru:'Настройки чата'};
+      await page.locator('.wf-chat-head').getByRole('button',{name:labels[lang],exact:true}).click();
+      const settings=page.locator('.wf-chat-settings-page'),box=await settings.boundingBox();assert.equal(box.x,0);assert.equal(box.y,0);assert.equal(box.width,width);assert.equal(box.height,height);
+      assert.equal(await page.locator('dialog[open]').count(),0);assert.equal(await settings.locator('[data-setting]').count(),4);
+      if(lang==='ar'||lang==='en')await screenshot(page,'settings-home-'+lang);
+      await settings.locator('[data-setting="profile"]').click();const name=settings.locator('input:not([type="file"]):not([type="checkbox"])').first();await name.fill('Updated Registered Name');
+      await settings.locator('.wf-collab-primary').click();await settings.locator('[data-setting="profile"]').waitFor();assert.match(await settings.innerText(),/Updated Registered Name/);
+      await settings.locator('[data-setting="chats"]').click();
+      // The disappearing selector can move when staff-only follow-up is present.
+      await settings.locator('select').evaluateAll(nodes=>{const field=nodes.find(n=>Array.from(n.options).some(o=>o.value==='24h'));field.value='7d';field.dispatchEvent(new Event('change',{bubbles:true}));});
+      await settings.locator('.wf-collab-primary').click();await settings.locator('[data-setting="chats"]').waitFor();assert.equal(await page.evaluate(()=>prefs.disappearing),'7d');
+      await settings.locator('[data-setting="notifications"]').click();assert(await settings.locator('input[type="range"]').count()>0);await page.locator('.wf-chat-settings-back').click();
+      await settings.locator('[data-setting="storage"]').click();await settings.locator('[data-folder-state="unsupported"]').waitFor();
+      assert.equal(await settings.locator('[data-device-folder="choose"]').isVisible(),false);assert.equal(await settings.evaluate(n=>n.scrollWidth>innerWidth),false);
+      if(lang==='ar'||lang==='en')await screenshot(page,'settings-storage-'+lang);
+      await page.locator('.wf-chat-settings-back').click();await page.locator('.wf-chat-settings-back').click();assert.equal(await settings.count(),0);assert.equal(await page.locator('.wf-chat-main').evaluate(node=>node.inert),false);
+      await page.close();
+    }
+  }finally{await browser.close();}
+});
+test('sent and received images render as real authorized inline previews, drafts show the selected photo, and offline/scope changes stay honest',async()=>{
+  const browser=await launch();try{
+    const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+    const png=Buffer.from((await page.evaluate(()=>{const canvas=document.createElement('canvas');canvas.width=600;canvas.height=360;const c=canvas.getContext('2d');c.fillStyle='#c7dcd8';c.fillRect(0,0,600,360);c.fillStyle='#5b8276';c.fillRect(60,100,480,190);c.fillStyle='#2f534a';c.fillRect(85,285,18,55);c.fillRect(495,285,18,55);return canvas.toDataURL('image/png');})).split(',')[1],'base64');
+    await page.route('https://private.test/storage/**',route=>route.fulfill({body:png,contentType:'image/png'}));
+    await prepare(page,{media:true});const image=page.locator('[data-media-kind="image"] img');
+    await page.waitForFunction(()=>document.querySelector('[data-media-kind="image"] img')?.naturalWidth===600);
+    assert.equal(await image.locator('..').getAttribute('data-media-state'),'ready');assert.doesNotMatch(await page.locator('[data-msg="64"]').innerText(),/https:\/\/|token=/);
+    await screenshot(page,'inline-photo-and-mark-wallpaper');
+    await image.click();await page.waitForFunction(()=>document.querySelector('dialog .wf-chat-media')?.naturalWidth===600);
+    assert.match(await page.locator('dialog .wf-chat-media').getAttribute('src'),/^blob:/);await page.getByRole('button',{name:'Close',exact:true}).click();
+    await page.locator('.wf-chat-composer input[type="file"]').setInputFiles({name:'chosen-photo.png',mimeType:'image/png',buffer:png});
+    await page.waitForFunction(()=>document.querySelector('.wf-chat-draft-image')?.naturalWidth===600);
+    assert.equal(await page.evaluate(()=>requestLog.filter(x=>x.action==='chat.sendFile'||x.action==='chat.upload').length),0,'selecting a picture does not upload before Send');
+    await screenshot(page,'photo-draft-preview');await page.locator('.wf-chat-draft-info').getByRole('button',{name:'Cancel',exact:true}).click();
+    await page.evaluate(()=>{WFModules.open('dashboard');});await page.waitForFunction(()=>!document.querySelector('.wf-chat'));
+    await page.context().setOffline(true);await page.evaluate(()=>WFModules.open('chat',{roomId:room.id}));await page.locator('[data-media-state="offline"]').waitFor({state:'attached'});
+    assert.match(await page.locator('[data-media-state="offline"]').innerText(),/Connect to load/);assert.equal(await page.locator('[data-media-state="offline"] img').getAttribute('src'),null);
+    await page.evaluate(()=>{allowed=false;dispatchEvent(new Event('wf-account-access-change'));});await page.locator('.wf-module-notice').waitFor();assert.equal(await image.count(),0);
+    await page.context().setOffline(false);await page.close();
+  }finally{await browser.close();}
+});
+test('a trusted folder choice writes actual encrypted bytes through native file handles and stops on account switch',async t=>{
+  const browser=await launch();try{
+    const page=await browser.newPage({viewport:{width:390,height:844}});await prepare(page,{folder:true});await page.locator('[data-msg="64"]').waitFor({state:'attached'});
+    const native=await page.evaluate(async()=>{try{return typeof (await navigator.storage.getDirectory()).queryPermission==='function';}catch(_){return false;}});
+    if(!native){t.skip('This engine has no permission-queryable native file handle; unsupported settings and controller permission tests cover its fallback.');return;}
+    await page.locator('.wf-chat-head .wf-chat-more-tools>summary').click();await page.locator('.wf-chat-head').getByRole('button',{name:'Chat settings',exact:true}).click();
+    await page.locator('[data-setting="storage"]').click();assert.equal(await page.evaluate(()=>folderChoices.length),0);
+    await page.locator('[data-device-folder="choose"]').click();await page.locator('[data-folder-state="ready"]').waitFor();
+    await page.waitForFunction(async()=>{
+      const root=await navigator.storage.getDirectory();
+      try{
+        const dir=await root.getDirectoryHandle('Mark Robot');
+        for await(const item of dir.values()){
+          const file=await item.getFile();
+          if(file.size>100&&(await file.slice(0,4).text())==='MRC1')return true;
+        }
+      }catch(error){if(error.name!=='NotFoundError')throw error;}
+      return false;
+    });
+    const copy=await page.evaluate(async()=>{const root=await navigator.storage.getDirectory(),dir=await root.getDirectoryHandle('Mark Robot'),files=[];for await(const [name,item] of dir.entries()){const data=new Uint8Array(await (await item.getFile()).arrayBuffer());files.push({name,length:data.length,header:new TextDecoder().decode(data.slice(0,4)),text:new TextDecoder().decode(data)});}return {choices:folderChoices,files};});
+    assert.equal(copy.choices.length,1);assert.equal(copy.choices[0].trusted,true);assert.equal(copy.choices[0].options.mode,'readwrite');assert.equal(copy.files.length,1);
+    assert.equal(copy.files[0].header,'MRC1');assert.doesNotMatch(copy.files[0].text,/Sam Registered Name|Saved Workshop|Private cached message|CryptoKey|access_token/);assert(copy.files[0].length>100);
+    await page.evaluate(()=>{allowed=false;dispatchEvent(new Event('wf-account-access-change'));});await page.locator('.wf-module-notice').waitFor();assert.equal(await page.locator('.wf-chat-settings-page').count(),0);
+    assert.equal(await page.evaluate(()=>folderChoices.length),1,'revocation never opens another picker');await page.close();
+  }finally{await browser.close();}
+});

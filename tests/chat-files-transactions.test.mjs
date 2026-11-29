@@ -13,6 +13,8 @@ test('PostgreSQL enforces private files, membership, moderated writes, retries, 
     for(const module of ['files','chat'])await db.exec(await readFile(new URL('../supabase/modules/'+module+'.sql',import.meta.url),'utf8'));
     const upgrade=await readFile(new URL('../supabase/modules/chat-business.sql',import.meta.url),'utf8');
     await db.exec(upgrade);await db.exec(upgrade);
+    const handoff=await readFile(new URL('../supabase/modules/chat-draft-handoff.sql',import.meta.url),'utf8');
+    await db.exec(handoff);await db.exec(handoff);
     const moduleRpc=async(fn,action,data)=>{
       const result=await db.query('select public.'+fn+'($1,$2::jsonb) as result',[action,JSON.stringify(data)]);
       return result.rows[0].result;
@@ -121,6 +123,20 @@ test('PostgreSQL enforces private files, membership, moderated writes, retries, 
     await member.call('chat.send',posted);
     await member.call('chat.send',{roomId,text:'different device draft',draftRevision:saved.draftRevision,requestId:uu()});
     assert.equal((await member.call('chat.feed',{roomId})).prefs.draft,'different device draft','replay and another device with an obsolete version preserve the newer draft even with identical text');
+    const guard={roomId,draftRevision:nextDevice.draftRevision,draftWriteId:uu()};
+    assert.equal((await member.call('chat.draft',{...guard,text:'partial local draft'})).saved,true);
+    const handoffSend={...guard,text:'completed local message',requestId:uu()};
+    await member.call('chat.send',handoffSend);
+    const afterGuard=(await member.call('chat.feed',{roomId})).prefs;
+    assert.equal(afterGuard.draft,'','the matching in-flight save may finish first');
+    const race={roomId,draftRevision:afterGuard.draftRevision,draftWriteId:uu()};
+    await member.call('chat.send',{...race,text:'send arrives first',requestId:uu()});
+    assert.equal((await member.call('chat.draft',{...race,text:'must stay cleared'})).saved,false);
+    const otherWrite={roomId,draftRevision:(await member.call('chat.feed',{roomId})).prefs.draftRevision,draftWriteId:uu(),text:'identical text'};
+    await member.call('chat.draft',otherWrite);
+    await member.call('chat.send',{...otherWrite,draftWriteId:uu(),requestId:uu()});
+    await member.call('chat.send',handoffSend);
+    assert.equal((await member.call('chat.feed',{roomId})).prefs.draft,otherWrite.text,'a different writer and an old receipt both preserve the next draft');
     await member.call('chat.draft',{roomId,text:'private draft'});assert.equal((await owner.call('chat.feed',{roomId})).prefs.draft,'');
     const hidden=await owner.call('chat.send',{roomId,text:'Hide this',requestId:uu()});
     const previousFeed=await member.call('chat.feed',{roomId});await member.call('chat.hide',{roomId,messageId:hidden.id});
@@ -163,10 +179,11 @@ test('PostgreSQL enforces private files, membership, moderated writes, retries, 
 test('full release keeps exact picked handles and lets authorized managers retire ineligible memberships',async t=>{
   const db=await createProviderTestDatabase();t.after(()=>db.close());
   const read=name=>readFile(new URL('../supabase/'+name,import.meta.url),'utf8');
-  const upgrades=['modules/chat-business.sql','modules/chat-production.sql'];
+  const handoff='modules/chat-draft-handoff.sql',upgrades=['modules/chat-business.sql','modules/chat-production.sql'];
   const manifest=JSON.parse(await read('release.json'));
-  for(const path of manifest.migrations.slice(1).filter(path=>!upgrades.includes(path)))await db.exec(await read(path));
+  for(const path of manifest.migrations.slice(1).filter(path=>!upgrades.includes(path)&&path!==handoff))await db.exec(await read(path));
   for(let pass=0;pass<2;pass++)for(const path of upgrades)await db.exec(await read(path));
+  await db.exec(await read(handoff));
   const query=async(sql,args=[])=>(await db.query(sql,args)).rows;
   const [installed]=await query(`select
     pg_get_functiondef('public.wow_chat_service(text,jsonb)'::regprocedure) like '%wow_storage_company.object_present(wow_collab.asset_path(b))%' storage,

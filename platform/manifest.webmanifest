@@ -1,9 +1,9 @@
 {
-  "id": "./",
+  "id": "/platform/",
   "name": "إدارة مارك",
   "short_name": "إدارة مارك",
-  "start_url": "./",
-  "scope": "./",
+  "start_url": "/platform/",
+  "scope": "/platform/",
   "display": "standalone",
   "theme_color": "#153847",
   "background_color": "#f3f7fa",

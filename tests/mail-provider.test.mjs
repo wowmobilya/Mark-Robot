@@ -1,14 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {randomUUID,createHmac} from 'node:crypto';
-import {createMailProvider,mailSender,validMailAddress} from '../supabase/functions/wow-cloud/modules/mail-provider.mjs';
+import {randomUUID,createHmac,createHash} from 'node:crypto';
+import {createMailProvider,legacyMailSender,mailSender,validMailAddress} from '../supabase/functions/wow-cloud/modules/mail-provider.mjs';
+import {mailFormat,renderEmailV1,renderEmailV2} from '../supabase/functions/wow-cloud/modules/email-template.mjs';
 import {createCommunications} from '../supabase/functions/wow-cloud/modules/communications.mjs';
 import {normalizeCustomerEmail} from '../supabase/functions/wow-cloud/modules/customer-auth.mjs';
 
 const now=Date.now(),apiKey='re_fixture_key_only_123456',secret='whsec_'+Buffer.from('fixture webhook signing key only').toString('base64');
 const job=()=>{const id=randomUUID(),workspace=randomUUID();return {id,workspace,digest:'a'.repeat(64),idempotencyKey:'wow-mail/'+workspace+'/'+id,
- payload:{from:mailSender,to:["o'brien!box=tag@example.test"],subject:'Reviewed subject',text:'Plain <script>alert(1)</script> body'}};};
-function event(job,overrides={}){return {type:'email.delivered',created_at:new Date(now).toISOString(),data:{email_id:randomUUID(),from:mailSender,to:job.payload.to,
+ payload:{from:legacyMailSender,to:["o'brien!box=tag@example.test"],subject:'Reviewed subject',text:'Plain <script>alert(1)</script> body'}};};
+function event(job,overrides={}){return {type:'email.delivered',created_at:new Date(now).toISOString(),data:{email_id:randomUUID(),from:legacyMailSender,to:job.payload.to,
  tags:{wow_message:job.id,wow_workspace:job.workspace,wow_digest:job.digest}},...overrides};}
 function signed(payload,{id='msg_'+randomUUID(),stamp=Math.floor(now/1000),signature,body}={}){
  const raw=body??JSON.stringify(payload),hash=createHmac('sha256',Buffer.from(secret.slice(6),'base64')).update(id+'.'+stamp+'.'+raw).digest('base64');
@@ -18,7 +19,7 @@ test('mail adapter has an explicit enable gate, fixed sender and endpoint, immut
  let calls=0;const value=job(),providerId=randomUUID();
  const fetcher=async(url,request)=>{calls++;assert.equal(url,'https://api.resend.com/emails');assert.equal(request.method,'POST');
   assert.equal(request.redirect,'error');assert.equal(request.headers.Authorization,'Bearer '+apiKey);assert.equal(request.headers['Idempotency-Key'],value.idempotencyKey);
-  const payload=JSON.parse(request.body);assert.equal(payload.text,value.payload.text);assert.equal(payload.html,undefined);assert.equal(payload.from,mailSender);
+  const payload=JSON.parse(request.body);assert.equal(payload.text,value.payload.text);assert.equal(payload.html,undefined);assert.equal(payload.from,legacyMailSender);
   assert.deepEqual(payload.to,value.payload.to);assert.equal(payload.tags.length,3);return Response.json({id:providerId});};
  const absent=createMailProvider({apiKey,fetch:fetcher});assert.equal(absent.configured,false);await assert.rejects(()=>absent.send(value),{code:'MAIL_NOT_CONFIGURED'});assert.equal(calls,0);
  const provider=createMailProvider({apiKey,enabled:true,fetch:fetcher});assert.deepEqual(await provider.send(value),{id:providerId});assert.equal(calls,1);
@@ -51,7 +52,7 @@ test('provider retrieval verifies frozen message and recipient bindings and does
  const value=job(),providerId=randomUUID();let state='delivered';
  const provider=createMailProvider({apiKey,enabled:true,now:()=>now,fetch:async(url,request)=>{
   assert.equal(url,'https://api.resend.com/emails/'+providerId);assert.equal(request.method,'GET');
-  return Response.json({id:providerId,last_event:state,from:mailSender,to:value.payload.to,
+  return Response.json({id:providerId,last_event:state,from:legacyMailSender,to:value.payload.to,
    tags:[{name:'wow_message',value:value.id},{name:'wow_workspace',value:value.workspace},{name:'wow_digest',value:value.digest}]});}});
  const result=await provider.retrieve({...value,providerId});assert.equal(result.status,'delivered');assert.equal(result.providerId,providerId);
  await assert.rejects(()=>provider.retrieve({...value,workspace:randomUUID(),providerId}));
@@ -87,7 +88,7 @@ test('new approved correspondence sends its localized branded alternative and pr
  await provider.send(value);await provider.send(value);
  assert.deepEqual(requests[0],requests[1]);const {key,body}=requests[0];
  assert.equal(key,value.idempotencyKey);assert.equal(body.text,value.payload.text);assert.equal(body.subject,value.payload.subject);
- assert.deepEqual(body.to,value.payload.to);assert.equal(body.from,mailSender);
+ assert.deepEqual(body.to,value.payload.to);assert.equal(body.from,legacyMailSender);
  assert.match(body.html,/<html lang="ar" dir="rtl">/);assert.match(body.html,/&lt;img src=x&gt;/);
  assert.doesNotMatch(body.html,/<img|href="https:\/\/untrusted|<script/i);
 });
@@ -102,4 +103,28 @@ test('all five statement report titles render in their selected languages withou
    assert.doesNotMatch(html,/private attachment bytes fixture|cid:|<img|<script/i);
  }
  assert.equal(statementLanguage('Custom historical label'),'en');
+});
+
+test('the legacy renderer remains byte-identical and current correspondence accepts only its approved sender and format',async()=>{
+ const languages=['en','ar','tr','fr','ru'],opts=language=>({language,subject:'',text:'Test <tag> WOW Furniture\r\nnext'});
+ const legacy=languages.flatMap(language=>[false,true].map(statement=>renderEmailV1({...opts(language),statement})));
+ assert.equal(createHash('sha256').update(JSON.stringify(legacy)).digest('hex'),'71565548e41aebc4775f7b3b622df418c78b07992716aee55e86c2052b194935');
+ for(const language of languages){
+  const html=renderEmailV2(opts(language));assert.match(html,/>Mark<\/span>/);assert.match(html,/>Robot<\/span>/);
+  assert.match(html,/Test &lt;tag&gt; WOW Furniture<br>next/);assert(!html.includes('>FURNITURE</span>'));
+ }
+ const value=job(),sent=[],provider=createMailProvider({apiKey,enabled:true,webhookSecret:secret,now:()=>now,
+  fetch:async(_,request)=>{sent.push(request.body);return Response.json({id:randomUUID()});}});
+ value.payload={...value.payload,format:mailFormat,from:mailSender,language:'en'};
+ await provider.send(value);await provider.send(value);assert.equal(sent[0],sent[1]);
+ assert.equal(JSON.parse(sent[0]).from,mailSender);assert.equal(JSON.parse(sent[0]).html,renderEmailV2(value.payload));
+ for(const [format,from] of [[undefined,mailSender],['wow-mail-v1',mailSender],[mailFormat,legacyMailSender],['unknown',mailSender],[mailFormat,'Mark Robot <user@example.test>']]){
+  await assert.rejects(()=>provider.send({...value,payload:{...value.payload,format,from}}),{code:'INVALID_MAIL_PAYLOAD'});
+ }
+ assert.equal(sent.length,2);
+ for(const from of [legacyMailSender,mailSender,'Display <info@wowfurniture.com.tr>']){
+  const notice=event(value);notice.data.from=from;
+  if(from.startsWith('Display'))await assert.rejects(()=>provider.verifyWebhook(signed(notice)),{code:'INVALID_MAIL_EVENT'});
+  else assert.equal((await provider.verifyWebhook(signed(notice))).from,from);
+ }
 });

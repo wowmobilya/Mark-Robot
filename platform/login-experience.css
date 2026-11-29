@@ -328,3 +328,50 @@ html[data-wf-motion=reduced] .platform-server-startup :is(.platform-startup-prog
 @media(max-height:500px){
  .platform-auth-terminal,.platform-auth-rack{min-block-size:33px;padding:.22rem}
 }
+
+/* A native, full viewport sign-in with one editor per field. The scroll fallback
+   remains available for enlarged text, a very short keyboard viewport or errors. */
+html.platform-auth-screen main{position:fixed;inset:auto;top:var(--auth-top,0);left:var(--auth-left,0);inline-size:var(--auth-vw,100%);block-size:var(--auth-vh,100dvh);min-block-size:0;min-height:0;max-width:none;margin:0;overflow:auto;overscroll-behavior:contain;padding:max(14px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left))}
+html.platform-auth-screen main>header{inline-size:min(100%,1080px);margin-inline:auto;flex:none;min-block-size:48px}
+html.platform-auth-screen #content{inline-size:min(100%,1080px);margin:20px auto;flex:1 0 auto;background:transparent;border:0;box-shadow:none;padding:0;gap:22px 60px;align-content:center}
+html.platform-auth-screen #content>.platform-login{background:var(--card,#fff)!important;backdrop-filter:none;-webkit-backdrop-filter:none;gap:11px!important;padding:28px!important;border-radius:22px!important;box-shadow:0 15px 50px -35px #123a4d55!important}
+html.platform-auth-screen #content>.platform-login label{font-size:13px;font-weight:650;gap:6px}
+html.platform-auth-screen #content>.platform-login .platform-remember{font-size:12px;font-weight:450;line-height:1.45}
+html.platform-auth-screen #content>.platform-login :is(input:not([type=checkbox]),.platform-password button){min-height:48px}
+html.platform-auth-screen #content>.platform-login>button[type=submit]{min-height:48px}
+html.platform-auth-screen #content>.platform-login>button[type=submit]:not(:disabled):active{transform:scale(1.025)}
+html.platform-auth-screen #content>.wf-owner-invite{inline-size:100%;max-inline-size:27rem;justify-self:center;margin:0!important}
+html.platform-auth-screen main>.platform-app-actions{inline-size:min(100%,1080px);margin:0 auto;flex:none;justify-content:center;font-size:12px;gap:5px 14px}
+html.platform-auth-screen #status:empty{display:none}
+html.platform-auth-screen #status:not(:empty){margin:0 auto 10px;max-inline-size:34rem;flex:none}
+html.platform-auth-screen .platform-auth-description p{font-size:14px}
+@media(max-width:899px){
+ html.platform-auth-screen #content{grid-template-columns:minmax(0,1fr);inline-size:min(100%,440px);gap:16px;margin:12px auto}
+ html.platform-auth-screen #content>.platform-auth-experience{display:grid;grid-column:1;grid-template-columns:72px minmax(0,1fr);grid-template-rows:auto auto;column-gap:14px;row-gap:5px;min-height:0;padding:0;justify-items:start;text-align:start}
+ html.platform-auth-screen .platform-auth-stage{grid-column:1;grid-row:1/3;inline-size:72px;align-self:center}
+ html.platform-auth-screen .platform-auth-description{grid-column:2;grid-row:1;justify-items:start;gap:0}
+ html.platform-auth-screen .platform-auth-description h2{font-size:21px;line-height:1.35;text-align:start}
+ html.platform-auth-screen .platform-auth-description p{display:none}
+ html.platform-auth-screen :is(.platform-auth-overline,.platform-auth-network,.platform-auth-orbit,.platform-auth-ring){display:none}
+ html.platform-auth-screen .platform-auth-state{grid-column:2;grid-row:2;font-size:12px;min-height:28px;padding:3px 8px;border-radius:9px}
+ html.platform-auth-screen #content>.platform-login{grid-column:1!important;width:100%!important;max-width:none!important;margin:0!important;padding:20px!important}
+ html.platform-auth-screen #content>.wf-owner-invite{grid-column:1;max-inline-size:none}
+ html.platform-auth-screen main>header .platform-brand h1{font-size:17px}
+}
+@media(max-height:620px){
+ html.platform-auth-screen main{padding:6px 12px}
+ html.platform-auth-screen #content{gap:9px;margin:7px auto}
+ html.platform-auth-screen #content>.platform-login{padding:12px 16px!important;gap:7px!important}
+ html.platform-auth-screen #content>.platform-auth-experience{grid-template-columns:50px minmax(0,1fr);column-gap:10px}
+ html.platform-auth-screen .platform-auth-stage{inline-size:50px}
+ html.platform-auth-screen .platform-auth-description h2{font-size:18px}
+}
+html.platform-auth-screen[data-auth-keyboard=true] #content{inline-size:min(100%,440px);grid-template-columns:minmax(0,1fr);margin:4px auto;align-content:center;gap:6px}
+html.platform-auth-screen[data-auth-keyboard=true] #content>.platform-login{grid-column:1!important;padding:12px 14px!important}
+html.platform-auth-screen[data-auth-keyboard=true] :is(.platform-auth-experience,#content>.wf-owner-invite,main>.platform-app-actions){display:none!important}
+html.platform-auth-screen[data-auth-keyboard=true] main>header{padding:0 0 4px;min-height:44px}
+html.platform-auth-screen[data-auth-keyboard=true] main>header .platform-brand img{inline-size:28px;block-size:28px}
+@media(prefers-reduced-motion:reduce){html.platform-auth-screen #content>.platform-login>button[type=submit]:active{transform:none}}
+
+html.platform-auth-screen .platform-auth-language{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:44px;height:44px;min-width:55px;padding:5px 7px;font-size:12px;border-radius:12px}
+html[data-wf-motion=reduced].platform-auth-screen #content>.platform-login>button[type=submit]:active{transform:none}

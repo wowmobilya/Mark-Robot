@@ -11,8 +11,16 @@ const escaped=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;
 export function statementLanguage(title){
  return Object.keys(languages).find(code=>languages[code].statement===title)||'en';
 }
-export function renderEmailV1({language,subject,text='',statement=false}){
- const lang=Object.hasOwn(languages,language)?language:'en',copy=languages[lang];
+const currentCopy={
+ ar:{subject:'رسالة من مارك ربوت',reply:'مراسلة مارك ربوت'},en:{subject:'A message from Mark Robot',reply:'Email Mark Robot'},
+ tr:{subject:'Mark Robot’tan bir mesaj',reply:'Mark Robot’a yazın'},fr:{subject:'Un message de Mark Robot',reply:'Écrire à Mark Robot'},
+ ru:{subject:'Сообщение от Mark Robot',reply:'Написать в Mark Robot'}
+};
+export const mailFormat='mark-mail-v2';
+export const renderEmailV1=options=>renderEmail(options,false);
+export const renderEmailV2=options=>renderEmail(options,true);
+function renderEmail({language,subject,text='',statement=false},current){
+ const lang=Object.hasOwn(languages,language)?language:'en',copy=current?{...languages[lang],...currentCopy[lang]}:languages[lang];
  const rtl=lang==='ar',dir=rtl?'rtl':'ltr',align=rtl?'right':'left';
  const title=escaped(subject||copy.subject);
  const body=statement?copy.attachment:escaped(text).replace(/\r\n?|\n/g,'<br>');
@@ -27,8 +35,8 @@ export function renderEmailV1({language,subject,text='',statement=false}){
 <!--[if mso]><table role="presentation" width="600" cellspacing="0" cellpadding="0" border="0"><tr><td><![endif]-->
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="#ffffff" style="max-width:600px;background-color:#ffffff;border:1px solid #d4dfdf;border-radius:12px;border-collapse:separate;">
 <tr><td bgcolor="#16313e" class="inset" align="${align}" style="padding:25px 34px;background-color:#16313e;border-radius:11px 11px 0 0;border-bottom:4px solid #31968e;color:#ffffff;">
-<span dir="ltr" style="display:inline-block;white-space:nowrap;"><span style="display:inline-block;color:#ffffff;font-family:Georgia,'Times New Roman',serif;font-size:34px;line-height:38px;font-weight:bold;">WOW</span>
-<span dir="ltr" style="display:inline-block;color:#cce4df;font-family:Arial,sans-serif;font-size:12px;line-height:20px;font-weight:bold;letter-spacing:1.6px;">FURNITURE</span></span>
+<span dir="ltr" style="display:inline-block;white-space:nowrap;"><span style="display:inline-block;color:#ffffff;font-family:Georgia,'Times New Roman',serif;font-size:34px;line-height:38px;font-weight:bold;">${current?'Mark':'WOW'}</span>
+<span dir="ltr" style="display:inline-block;color:#cce4df;font-family:Arial,sans-serif;font-size:12px;line-height:20px;font-weight:bold;letter-spacing:1.6px;">${current?'Robot':'FURNITURE'}</span></span>
 </td></tr>
 <tr><td class="inset" dir="${dir}" align="${align}" style="padding:31px 34px 28px;font-family:Arial,Tahoma,Helvetica,sans-serif;">
 <p style="margin:0 0 8px;color:#306860;font-size:13px;line-height:22px;font-weight:bold;">${statement?copy.file+' · PDF':copy.message}</p>

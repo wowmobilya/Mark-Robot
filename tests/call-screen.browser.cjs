@@ -61,6 +61,24 @@ async function screenGeometry(page,width,height){
  }
 }
 
+test('native Chromium audio and video offers require DTLS-SRTP before any media is connected',async t=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});t.after(()=>browser.close());
+ const page=await browser.newPage();
+ await page.route('https://voice.test/',r=>r.fulfill({contentType:'text/html',body:'<!doctype html>'}));
+ await page.goto('https://voice.test/');
+ const media=await page.evaluate(async()=>{
+   const pc=new RTCPeerConnection();
+   try{
+     for(const kind of ['audio','video'])pc.addTransceiver(kind,{direction:'sendrecv'});
+     const offer=await pc.createOffer(),sections=offer.sdp.split(/(?=^m=)/m).slice(1);
+     return sections.map(section=>({kind:section.match(/^m=(\w+)/)[1],
+       secure:/^m=(?:audio|video) \d+ UDP\/TLS\/RTP\/SAVPF /m.test(section),
+       fingerprint:/^a=fingerprint:sha-256 (?:[\dA-F]{2}:){31}[\dA-F]{2}/im.test(section)}));
+   }finally{pc.close();}
+ });
+ assert.deepEqual(media,[{kind:'audio',secure:true,fingerprint:true},{kind:'video',secure:true,fingerprint:true}]);
+});
+
 test('global call pictures and notices follow the current caller through recovery and hangup',async t=>{
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});t.after(()=>browser.close());
  const page=await browser.newPage();
@@ -163,7 +181,7 @@ test('focused incoming, connected, compact and restored calls on mobile and desk
        switchCamera(){window.cameraFlips=(window.cameraFlips||0)+1;emit();},
        finish(){state.call=null;emit();},decline(){state.call=null;emit();}
      };}};
-     window.markConnected=()=>{state.connected=true;state.remoteCameras={[peer]:'on'};state.call.startedAt=new Date().toISOString();window.peerStream=fixtureStream.clone();callbacks.onRemote(peer,peerStream);emit();};
+     window.markConnected=()=>{state.connected=true;state.mediaEncrypted=true;state.remoteCameras={[peer]:'on'};state.call.startedAt=new Date().toISOString();window.peerStream=fixtureStream.clone();callbacks.onRemote(peer,peerStream);emit();};
      window.peerCamera=value=>{state.remoteCameras[peer]=value;emit();};
      window.reconnectRemote=()=>{callbacks.onRemote(peer,null);window.peerStream=fixtureStream.clone();callbacks.onRemote(peer,peerStream);};
      window.view=WFChatCallUI.mount({container:document.body,api:{getSession:()=>({userId:me}),can:()=>true}});emit();
@@ -176,6 +194,7 @@ test('focused incoming, connected, compact and restored calls on mobile and desk
      document.querySelector('.wf-chat-exit').onclick=leaveChat;
    },webkitPresentation);
    const dialog=page.getByRole('dialog',{name:'لينا أحمد الزهراني'});await dialog.waitFor();
+   assert.equal(await dialog.locator('.wf-call-media-security').isVisible(),false);
    assert.equal(await dialog.locator('.wf-call-avatar').innerText(),'لينا أحمد الزهراني','the no-photo avatar displays the full registered name');
    assert.equal(await dialog.evaluate(node=>!!node.closest('#page-chat')),false,'incoming call is mounted outside the chat route');
    assert.equal(await page.evaluate(()=>vibrations.some(v=>Array.isArray(v)&&v.length>1)),true,'foreground incoming call vibrates when supported');
@@ -188,6 +207,7 @@ test('focused incoming, connected, compact and restored calls on mobile and desk
    await page.waitForFunction(()=>document.querySelector('.wf-call-preview video').readyState>=2);
    if(width===390)await capture(page,'call-video-local-390x844');
    await page.evaluate(()=>markConnected());
+   assert.equal(await dialog.locator('.wf-call-media-security').isVisible(),true);
    await dialog.locator('.wf-call-preview video').waitFor();await dialog.locator('.wf-calling-videos video').waitFor();
    await screenGeometry(page,width,height);
    const remoteVideo=dialog.locator('.wf-calling-videos video'),remoteBox=await remoteVideo.boundingBox();

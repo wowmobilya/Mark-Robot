@@ -2,7 +2,7 @@ import {readFile} from 'node:fs/promises';
 import {randomUUID} from 'node:crypto';
 import {createProviderTestDatabase} from '../../supabase/testing/provider-fixtures.mjs';
 import {createCommunications} from '../../supabase/functions/wow-cloud/modules/communications.mjs';
-import {createMailProvider} from '../../supabase/functions/wow-cloud/modules/mail-provider.mjs';
+import {createMailProvider,legacyMailSender} from '../../supabase/functions/wow-cloud/modules/mail-provider.mjs';
 
 export async function communicationsFixture(options={}){
  const db=await createProviderTestDatabase();
@@ -35,7 +35,9 @@ export async function communicationsFixture(options={}){
   const key=request.headers['Idempotency-Key'];if(!providerIds.has(key))providerIds.set(key,randomUUID());
   sends.push({url,request,payload:JSON.parse(request.body)});return Response.json({id:providerIds.get(key)});
  });
- const provider=options.provider||createMailProvider({apiKey:'re_fixture_key_only_123456',enabled:true,fetch:fetcher});
+ const adapter=createMailProvider({apiKey:'re_fixture_key_only_123456',enabled:true,fetch:fetcher});
+ // This fixture initially applies communications.sql, before either approved-format upgrade.
+ const provider=options.provider||(options.currentSender?adapter:{...adapter,from:legacyMailSender});
  const service=createCommunications({moduleRpc,workerRpc,provider});
  const call=(suffix,data={},actor=owner)=>service.actions['communications.'+suffix]({body:data,actor});
  const draft=async({actor=owner,channel='email',source={kind:'company',id:7},body='Reviewed message',subject='Hello',...rest}={})=>

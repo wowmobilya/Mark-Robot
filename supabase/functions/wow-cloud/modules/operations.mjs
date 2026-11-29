@@ -12,7 +12,7 @@ export function createOperationsActions({moduleRpc,configuration={}}){
    if(!uuid(body.incidentId))fail('INVALID_INCIDENT');payload={incidentId:body.incidentId};
   }
   const data=await moduleRpc('wow_operations_service',action,{...payload,userId:actor.userId,sessionId:actor.sessionId});
-  return {...data,deployment:{name:'مارك ربوت',company:'WOW FURNITURE',
+  return {...data,deployment:{name:'مارك ربوت',company:'Mark Robot',
    origin:'https://markrobot.wowfurniture.com.tr',contactEmail:'info@wowfurniture.com.tr',
    planVerified:configuration.planVerified===true,databaseBackupVerified:configuration.databaseBackupVerified===true,
    objectBackupVerified:configuration.objectBackupVerified===true,emailVerified:configuration.emailVerified===true,

@@ -38,7 +38,7 @@
   const device = ui.device(navigator);
   const url = new URL(location.href);
   const isAdmin = /\/platform\/(?:index\.html)?$/.test(url.pathname);
-  const companyRoute = isAdmin ? url.searchParams.has('setup') : url.searchParams.get('wf-cloud') === 'employee' && url.searchParams.has('workspace');
+  const companyRoute = !window.WFMarkChatApp && (isAdmin ? url.searchParams.has('setup') : url.searchParams.get('wf-cloud') === 'employee' && url.searchParams.has('workspace'));
   const surface = companyRoute ? 'company' : isAdmin ? 'admin' : 'app';
   const routes = {ios:[['share','share'],['add','home'],['check','webapp']],android:[['menu','androidMenu'],['add','androidAdd'],['check','finish']],mac:[['share','dock'],['add','dockAdd']],edge:[['menu','edgeMenu'],['add','edgeAdd']],desktop:[['install','address'],['check','finish']]};
   function manualRoute() {
@@ -83,8 +83,8 @@
     if (!active) return;
     const {dialog, name, badge, image, list, help, status, action, other, lang, manual} = active;
     const current = window.wfInstallIdentity.status(), route = manualRoute(), t = key => text(key,lang);
-    dialog.title.textContent = t(surface);
-    name.textContent = companyRoute ? (lang==='ar'?'مارك ربوت':'Mark Robot') : isAdmin ? document.querySelector('meta[name="apple-mobile-web-app-title"]')?.content || 'Mark Admin' : current.name;
+    dialog.title.textContent = window.WFMarkChatApp?(lang==='ar'?'تثبيت مارك شات':'Mark Chat'):t(surface);
+    name.textContent = window.WFMarkChatApp?(lang==='ar'?'مارك شات':'Mark Chat'):companyRoute ? (lang==='ar'?'مارك ربوت':'Mark Robot') : isAdmin ? document.querySelector('meta[name="apple-mobile-web-app-title"]')?.content || 'Mark Admin' : current.name;
     badge.textContent = ({iphone:'iPhone',ipad:'iPad',android:'Android'})[device] || t('desktop');
     const href = document.querySelector('link[rel~="apple-touch-icon"]')?.href;
     if (href && image.getAttribute('src') !== href) image.src = href;

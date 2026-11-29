@@ -1,5 +1,5 @@
 import {failure} from '../core.mjs';
-import {renderEmailV1,statementLanguage} from './email-template.mjs';
+import {mailFormat,renderEmailV1,renderEmailV2,statementLanguage} from './email-template.mjs';
 import {validMailAddress} from './mail-provider.mjs';
 
 export function createStatementDelivery({moduleRpc,statementWorker,config={},fetch:send=globalThis.fetch}){
@@ -32,7 +32,7 @@ export function createStatementDelivery({moduleRpc,statementWorker,config={},fet
   }
   async function process(){
     const channels=[...(email?['email']:[]),...(whatsapp?['whatsapp']:[])];
-    const job=await statementWorker('claim',{channels});
+    const job=await statementWorker('claim',{channels,mailFormat});
     if(!job?.id)return;
     const outcome=await deliver(job);
     await statementWorker('finish',{id:job.id,...outcome});
@@ -43,8 +43,11 @@ export function createStatementDelivery({moduleRpc,statementWorker,config={},fet
     try{
       if(!(invoice?invoiceProviders(job.workspace)[job.channel]:permit(job.channel,job.workspace)))throw Object.assign(Error(),{definitive:true});
       if(job.channel==='email'){
-        const html=renderEmailV1(invoice?{language:job.language,subject:job.label,text:job.message}:{language:statementLanguage(job.label),subject:job.label,statement:true});
-        const result=await post('https://api.resend.com/emails',{headers:{Authorization:'Bearer '+emailKey,'Content-Type':'application/json','Idempotency-Key':(invoice?'invoice/':'statement/')+job.id},body:JSON.stringify({from:emailFrom,to:[job.destination],subject:job.label,text:job.message||job.label,html,attachments:[{filename,content:job.pdf}]})});
+        if(job.mailFormat!=null&&job.mailFormat!==mailFormat)throw Object.assign(Error('INVALID_MAIL_FORMAT'),{definitive:true});
+        const current=job.mailFormat===mailFormat,render=current?renderEmailV2:renderEmailV1;
+        const html=render(invoice?{language:job.language,subject:job.label,text:job.message}:{language:statementLanguage(job.label),subject:job.label,statement:true});
+        const from=current&&emailFrom.toLowerCase()==='info@wowfurniture.com.tr'?'Mark Robot <'+emailFrom+'>':emailFrom;
+        const result=await post('https://api.resend.com/emails',{headers:{Authorization:'Bearer '+emailKey,'Content-Type':'application/json','Idempotency-Key':(invoice?'invoice/':'statement/')+job.id},body:JSON.stringify({from,to:[job.destination],subject:job.label,text:job.message||job.label,html,attachments:[{filename,content:job.pdf}]})});
         receipt=result.id;
       }else{
         const base='https://graph.facebook.com/'+waVersion+'/'+waPhone,headers={Authorization:'Bearer '+waToken};

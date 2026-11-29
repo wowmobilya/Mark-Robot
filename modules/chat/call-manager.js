@@ -28,6 +28,18 @@
   const currentCall=(id,token)=>alive&&call?.id===id&&mediaToken===token;
   const failed=pc=>['failed','disconnected'].includes(pc.connectionState)||['failed','disconnected'].includes(pc.iceConnectionState);
   const connected=()=>[...peers.values()].some(peer=>peer.pc.connectionState==='connected'&&!failed(peer.pc));
+  function mediaEncrypted(){
+   if(call?.status!=='active')return false;
+   const others=accepted(call).filter(person=>person.id!==me);
+   return others.length>0&&others.every(person=>{
+    const pc=peers.get(person.id)?.pc;
+    if(!pc||pc.connectionState!=='connected'||failed(pc))return false;
+    // WebRTC SRTP uses the negotiated DTLS transport of each active RTP sender/receiver.
+    // If a browser does not expose it, the UI cannot attest its current state.
+    const media=[...(pc.getSenders?.()||[]),...(pc.getReceivers?.()||[])].filter(rtp=>rtp.track&&rtp.track.readyState!=='ended');
+    return media.length>0&&media.every(rtp=>rtp.transport?.state==='connected');
+   });
+  }
   function trackCamera(track,localTrack=false){
    if(!track)return 'unknown';
    if(localTrack&&track.enabled===false)return 'off';
@@ -43,7 +55,7 @@
    if(failed(peer.pc)||peer.pc.connectionState==='closed')return 'unavailable';
    return trackCamera(peer.videoTrack);
   }
-  const snapshot=()=>({call,muted,localStream:local,peers:[...peers.keys()],connected:connected(),relayReady,quality,busy,
+  const snapshot=()=>({call,muted,localStream:local,peers:[...peers.keys()],connected:connected(),mediaEncrypted:mediaEncrypted(),relayReady,quality,busy,
    localCamera:localCamera(),remoteCameras:Object.fromEntries(Array.from(peers,([uid,peer])=>[uid,remoteCamera(peer)]))});
   const emit=()=>{if(alive)onState(snapshot());};
   function watchVideo(track,changed){
@@ -97,22 +109,27 @@
   const callValid=c=>c&&valid(c.id)&&valid(c.roomId)&&['ringing','active'].includes(c.status);
   function accepted(c){return c?.participants?.filter(p=>p.status==='joined'&&valid(p.id))||[];}
   function incoming(c){return c?.callerId!==me&&!c.participants?.some(p=>p.id===me&&p.status==='joined');}
-  async function fetchHistory(){
-   if(!room||!alive)return;const id=room.id;
-   try{const response=await request('history',{roomId:id});if(alive&&room?.id===id)onHistory(response.history||[]);}catch(_){}
+  let historyRequest=0;
+  async function fetchHistory(fresh=true){
+   if(!room||!alive)return;const id=room.id,requestId=++historyRequest;
+   try{const response=await api.request('chat.call.history',{roomId:id},fresh?{refresh:true}:undefined);
+    if(alive&&room?.id===id&&requestId===historyRequest&&Array.isArray(response.history))onHistory(response.history);
+   }catch(_){}
   }
   async function joinRoom(next){
    if(!alive)return;
    const id=next?.id;
    if(room?.id===id)return;
-   channel?.stop();channel=null;room=next||null;
+   channel?.stop();channel=null;room=next||null;historyRequest++;
    onPresence([]);onHistory([]);if(!room||!valid(room.id))return;
+   const selected=room;
    channel=channelFor('wow-call-room:'+room.id,data=>{
-    if(data?.callId&&valid(data.callId)&&['ring','accept','decline','end','leave'].includes(data.type))
+    if(alive&&room===selected&&valid(data?.callId)&&['ring','accept','decline','end','leave'].includes(data.type)){
       poll().catch(message);
-   },states=>{if(alive)onPresence(states.map(x=>({id:x.key,online:true})));});
-   await channel.connect().catch(message);
-   fetchHistory();
+      if(['decline','end','leave'].includes(data.type)&&room?.id===id)fetchHistory();
+    }
+   },states=>{if(alive&&room===selected)onPresence(states.map(x=>({id:x.key,online:true})));});
+   fetchHistory(false);await channel.connect().catch(message);
   }
   async function publishRoom(type,c=call){
    if(!c||!channel||room?.id!==c.roomId)return;
@@ -212,9 +229,10 @@
    const pc=new root.RTCPeerConnection(conf);
    const peer={pc,polite:me.localeCompare(peerId)>0,makingOffer:false,ignoreOffer:false,
     answerPending:false,pending:[],retry:0,recoveryRound:0,restartTimer:null,recovering:false,recoveryPending:false,failureReported:false,renegotiate:false,ready:false};
+   peer.current=()=>currentCall(callId,token)&&peers.get(peerId)===peer&&accepted(call).some(person=>person.id===peerId);
    peers.set(peerId,peer);
    pc.onicecandidate=event=>{
-    if(!event.candidate||token!==mediaToken||call?.id!==callId)return;
+    if(!event.candidate||!peer.current())return;
     sendSignal(peerId,{candidate:event.candidate.toJSON()}).catch(message);
    };
    pc.ontrack=event=>{if(!alive||token!==mediaToken||call?.id!==callId||peers.get(peerId)!==peer)return;
@@ -241,16 +259,17 @@
    };
    pc.onnegotiationneeded=async()=>{
     try{
-     if(!alive||call?.id!==callId||peer.makingOffer)return;
+     if(!peer.current()||peer.makingOffer)return;
      if(!callChannel?.isConnected()){peer.renegotiate=true;return;}
      // Both devices add tracks as soon as they join. Give the first offer to
      // one device so rolling back a simultaneous offer cannot lose its ICE candidates.
      if(peer.polite&&!pc.remoteDescription)return;
      peer.makingOffer=true;
      await pc.setLocalDescription();
+     if(!peer.current())return;
      if(pc.localDescription)await sendSignal(peerId,{description:{type:pc.localDescription.type,sdp:pc.localDescription.sdp}});
      peer.renegotiate=false;
-    }catch(error){message(error);}finally{peer.makingOffer=false;}
+    }catch(error){if(peer.current())message(error);}finally{peer.makingOffer=false;}
    };
    for(const tr of local.getTracks())pc.addTrack(tr,local);
    emit();return peer;
@@ -261,13 +280,14 @@
     if(peer.recoveryPending||failed(peer.pc))recoverPeer(uid,peer);
     else if(peer.renegotiate)peer.pc.onnegotiationneeded?.();
    }
-   const present=callChannel.presence();
+   const callId=call.id,token=mediaToken,present=callChannel.presence();
    const online=new Set(present.map(p=>p.key));
    // Presence is advisory only. SQL decides actual call membership.
    for(const p of accepted(call))if(p.id!==me&&online.has(p.id)){
-    const peer=await buildPeer(p.id);
-    if(peer)publishCamera(p.id);
-    if(peer?.pc.signalingState==='have-local-offer'&&peer.pc.localDescription){
+    if(!currentCall(callId,token))return;
+    const peer=await buildPeer(p.id);if(!peer?.current())continue;
+    publishCamera(p.id);
+    if(peer.pc.signalingState==='have-local-offer'&&peer.pc.localDescription){
      await sendSignal(p.id,{description:{type:'offer',sdp:peer.pc.localDescription.sdp}}).catch(()=>{});
     }
    }
@@ -291,11 +311,11 @@
      const collision=description.type==='offer'&&(peer.makingOffer||pc.signalingState!=='stable');
      peer.ignoreOffer=!peer.polite&&collision;if(peer.ignoreOffer)return;
      peer.answerPending=description.type==='answer';
-     await pc.setRemoteDescription(description);
+     await pc.setRemoteDescription(description);if(!peer.current())return;
      peer.answerPending=false;
      for(const candidate of peer.pending.splice(0))await pc.addIceCandidate(candidate).catch(()=>{});
      if(description.type==='offer'){
-      await pc.setLocalDescription();
+      await pc.setLocalDescription();if(!peer.current()||!pc.localDescription)return;
       await sendSignal(frame.from,{description:{type:'answer',sdp:pc.localDescription.sdp}});
      }
     }else if(frame.candidate){
@@ -306,7 +326,7 @@
      if(pc.remoteDescription)await pc.addIceCandidate(c).catch(e=>{if(!peer.ignoreOffer)throw e;});
      else if(peer.pending.length<80)peer.pending.push(c);
     }
-   }catch(error){message(error);}
+   }catch(error){if(peer.current())message(error);}
   }
   async function acquire(kind,token){
    if(!root.navigator?.mediaDevices?.getUserMedia)throw fail('MICROPHONE_UNAVAILABLE');

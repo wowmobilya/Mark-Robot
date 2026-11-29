@@ -109,7 +109,10 @@
   content.className='wf-app-update-copy';actions.className='wf-app-update-actions';refreshButton.type=laterButton.type='button';refreshButton.className='wf-app-update-refresh';laterButton.className='wf-app-update-later';content.append(title,detail);actions.append(refreshButton,laterButton);banner.append(content,actions);document.body.append(banner);
   function safety(){
     const data=state();let extra=false,downloading=false,sessionUnsafe=false;
-    try{sessionUnsafe=window.WFCloud?.canResumeAfterReload?.()===false;}catch(_){sessionUnsafe=true;}
+    try{
+      const sessions=typeof window.WFCloud?.canResumeAfterReload==='function'?window.WFCloud:window.WFAccountAccess?.service;
+      sessionUnsafe=sessions?.canResumeAfterReload?.()===false;
+    }catch(_){sessionUnsafe=true;}
     for(const check of guards.values()){try{if(check())extra=true;}catch(_){extra=true;}}
     try{downloading=[window.WFOfflineVoice,window.WFReferenceVoice].some(api=>api?.list().some(voice=>api.getStatus(voice.locale).state==='downloading'));}catch(_){downloading=true;}
     const active=document.activeElement;

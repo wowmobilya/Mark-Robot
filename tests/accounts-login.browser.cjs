@@ -190,38 +190,41 @@ test('the complete company entry fits the visual viewport in both directions wit
     await page.setViewportSize({width,height});await choose(page,language);
     await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
     await assertEntryFits(page);
+    if(process.env.ENTRY_SCREENSHOTS)await page.screenshot({path:path.join(process.env.ENTRY_SCREENSHOTS,'entry-'+width+'x'+height+'-'+language+'.png')});
   }
 });
 
-test('the open Mark keyboard and original company login share the same usable viewport through rotation',async t=>{
+test('native sign-in keeps the original fields and submit above the device keyboard across mobile and desktop',async t=>{
   const browser=await launch();t.after(()=>browser.close());
-  const context=await browser.newContext({viewport:{width:320,height:568},hasTouch:true,serviceWorkers:'block'});
-  const {page,requested}=await app(context,true);await choose(page,'fr');
-  await page.locator('.wf-login-tools .wf-tk-choice-button').click();
-  await page.locator('#wfKeyboardPreferences [data-action="show-keyboard"]').click();
-  const pad=page.locator('#wfAccountLock>#wfTouchKeyboard[open][data-docked=true]');
-  await pad.waitFor();
-  await pad.locator('[data-action=language]').click();await pad.locator('[data-language=ar]').click();
-  await pad.locator('[data-key="ض"]').tap();
-  for(const [width,height] of [[320,568],[568,320],[667,320],[390,844],[768,1024],[1024,768],[1440,900]]){
-    await page.setViewportSize({width,height});
+  const context=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,serviceWorkers:'block'});
+  await context.addInitScript(()=>localStorage.setItem('wf_touch_keyboard_mode','wow'));
+  const {page}=await app(context,true);await choose(page,'ar');
+  await page.evaluate(()=>{window.savedLoginForm=document.querySelector('#wfAccountLoginForm');Object.defineProperty(visualViewport,'height',{configurable:true,get(){return window.fixtureKeyboardHeight||innerHeight;}});});
+  for(const [width,height,lang]of [[320,568,'ar'],[390,844,'en'],[430,932,'ar'],[1024,768,'fr']]){
+    await page.evaluate(()=>{window.fixtureKeyboardHeight=0;visualViewport.dispatchEvent(new Event('resize'));});
+    await page.setViewportSize({width,height});await choose(page,lang);
+    await page.locator(user).tap();await page.locator(user).fill('native_employee');
+    await page.locator(pass).tap();await page.keyboard.insertText('Native-Only-282');
+    await page.evaluate(()=>{window.fixtureKeyboardHeight=400;visualViewport.dispatchEvent(new Event('resize'));});
     await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
-    await assertEntryFits(page,{keyboard:true});assert.equal(await page.locator(user).inputValue(),'ض');
-    if(process.env.ENTRY_SCREENSHOTS&&[320,568,390,1024].includes(width))
-      await page.screenshot({path:path.join(process.env.ENTRY_SCREENSHOTS,'keyboard-'+width+'x'+height+'.png')});
+    assert.equal(await page.locator('#wfTouchKeyboard[open],#wfTouchKeyboardEditor').count(),0);
+    assert.equal(await page.locator(user).inputValue(),'native_employee');
+    assert.equal(await page.locator(pass).getAttribute('type'),'password');
+    assert.equal(await page.evaluate(()=>window.savedLoginForm===document.querySelector('#wfAccountLoginForm')),true);
+    assert.equal(await page.evaluate(()=>localStorage.getItem('wf_touch_keyboard_mode')),'wow','native login leaves the preference for other app fields unchanged');
+    const bounds=await page.locator('#wfAccountLock').evaluate(g=>({bottom:g.getBoundingClientRect().bottom,scroll:g.scrollHeight,height:g.clientHeight,controls:[...g.querySelectorAll('#wfAccountLoginUsername,#wfAccountLoginPassword,.wf-account-login-submit')].map(n=>n.getBoundingClientRect().toJSON())}));
+    assert.equal(bounds.bottom,400);
+    for(const r of bounds.controls)assert.ok(r.top>=0&&r.bottom<=400&&r.left>=0&&r.right<=width&&r.height>=44,JSON.stringify({width,bounds}));
+    assert.equal(await page.locator(pass).evaluate(n=>document.activeElement===n),true);
+    if(process.env.ENTRY_SCREENSHOTS)await page.screenshot({path:path.join(process.env.ENTRY_SCREENSHOTS,'native-keyboard-'+width+'-'+lang+'.png'),clip:{x:0,y:0,width,height:400}});
+    await page.locator(pass).fill('');
   }
-  await pad.locator('[data-action=next]').tap();
-  await pad.locator('[data-key="ض"]').tap();
-  assert.equal(await page.locator('#wfTouchKeyboardEditor').getAttribute('type'),'password');
-  await page.locator(submit).tap();const release=await requested;
-  try{
-    assert.equal(await page.locator(pass).inputValue(),'');assert.equal(await page.locator('#wfTouchKeyboardEditor').inputValue(),'');
-    assert.equal(await page.locator('#wfAccountLock').getAttribute('data-wf-keyboard-open'),null);
-  }finally{release();}
-  await page.waitForFunction(()=>document.querySelector('.wf-login-face').dataset.pose==='error');
+  const remember=page.locator('.wf-account-remember input');assert.equal(await remember.isChecked(),true);await remember.uncheck();assert.equal(await remember.isChecked(),false);
+  await page.evaluate(()=>{window.fixtureKeyboardHeight=0;visualViewport.dispatchEvent(new Event('resize'));document.activeElement.blur();});
   await page.setViewportSize({width:320,height:568});
-  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
-  await assertEntryFits(page,{keyboard:await pad.isVisible()});
+  await page.addStyleTag({content:'#wfAccountLock{font-size:200%}#wfAccountLock label,#wfAccountLock button{font-size:inherit!important}'});
+  for(const selector of [user,pass,submit]){const field=page.locator(selector);await field.scrollIntoViewIfNeeded();await field.focus();assert.equal(await field.evaluate(n=>document.activeElement===n),true);}
+  assert.equal(await page.locator('#wfAccountLock').evaluate(n=>getComputedStyle(n).overflowY),'auto','large text keeps a real scrolling escape');
 });
 
 test('opening a QR panel points upward, closing releases the camera and restores the trigger and sign-in draft',async t=>{
@@ -264,29 +267,26 @@ async function assertPanelFits(panel){
     }return result;
   });assert.deepEqual(problems,[]);
 }
-test('employee application and Mark keyboard fit together with the original application inputs during rotation',async t=>{
+test('employee entry uses its original native fields and a scrollable panel when the device keyboard opens',async t=>{
   const browser=await launch();t.after(()=>browser.close());
   const context=await browser.newContext({viewport:{width:320,height:568},hasTouch:true,serviceWorkers:'block'});
+  await context.addInitScript(()=>localStorage.setItem('wf_touch_keyboard_mode','wow'));
   const {page}=await app(context,true);await choose(page,'fr');
-  await page.locator('.wf-login-tools .wf-tk-choice-button').click();await page.locator('[data-keyboard-mode=wow]').click();
   const join=page.locator('.wf-login-onboarding details[data-qr-type=company]');
   await join.locator('summary').tap();await join.getByRole('button',{name:'Demande d’accès'}).tap();
-  const input=join.locator('input[autocomplete=name]');await input.tap();
-  const pad=page.locator('#wfAccountLock>#wfTouchKeyboard[open][data-docked=true]');await pad.waitFor();
-  await pad.locator('[data-key=a]').tap();
-  for(const size of [{width:320,height:568},{width:568,height:320}]){
-    await page.setViewportSize(size);
-    await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
-    await assertPanelFits(join.locator('.wf-entry-sheet'));
-    if(process.env.ENTRY_SCREENSHOTS)await page.screenshot({path:path.join(process.env.ENTRY_SCREENSHOTS,'employee-qr-'+size.width+'.png')});
+  const input=join.locator('input[autocomplete=name]');await input.tap();await page.keyboard.insertText('Native applicant');
+  assert.equal(await page.locator('#wfTouchKeyboard[open],#wfTouchKeyboardEditor').count(),0);
+  await page.evaluate(()=>{Object.defineProperty(visualViewport,'height',{configurable:true,value:350});visualViewport.dispatchEvent(new Event('resize'));});
+  const panel=join.locator('.wf-entry-sheet');
+  await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+  for(const field of await panel.locator('input:visible,button:visible').all()){
+    await field.scrollIntoViewIfNeeded();
+    const r=await field.boundingBox();assert.ok(r&&r.y>=-1&&r.y+r.height<=351,JSON.stringify(r));
   }
-  assert.equal(await input.inputValue(),'a');await join.locator('.wf-entry-sheet-close').tap();
-  assert.equal(await pad.count(),0);assert.equal(await join.evaluate(el=>el.open),false);
-  await join.locator('summary').tap();assert.equal(await input.inputValue(),'a');
-  await join.getByRole('button',{name:'Scanner le QR',exact:true}).tap();
-  await join.locator('input[type=url]').tap();await pad.waitFor();
-  await assertPanelFits(join.locator('.wf-entry-sheet'));
-  await page.setViewportSize({width:320,height:568});await assertPanelFits(join.locator('.wf-entry-sheet'));
+  assert.equal(await input.inputValue(),'Native applicant');await join.locator('.wf-entry-sheet-close').click();
+  assert.equal(await join.evaluate(el=>el.open),false);assert.equal(await page.locator('#wfTouchKeyboard[open]').count(),0);
+  await page.evaluate(()=>{Object.defineProperty(visualViewport,'height',{configurable:true,value:568});visualViewport.dispatchEvent(new Event('resize'));});
+  await join.locator('summary').tap();assert.equal(await input.inputValue(),'Native applicant');
 });
 
 test('the recovery form and a pending approval with cancellation stay reachable in the shortest landscape',async t=>{

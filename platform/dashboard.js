@@ -25,68 +25,156 @@
   let loginExperience=null;
   let scanner=null,supportInbox=null,supportAlerts={enabled:false,seen:new Set()};
   const trustKey='wow.platform.remember.v1:'+config.endpoint+':'+config.workspaceId;
-  const retention=7*86400000;
-  let authEpoch=0,rememberedId='',resuming=null;
+  const choiceKey='wf.platform.remember-choice.v1:'+config.endpoint+':'+config.workspaceId;
+  const retiredKey='wf.platform.session-retired.v1:'+config.endpoint+':'+config.workspaceId+':';
+  let authEpoch=0,rememberedId='',pendingContinuationId='',resuming=null,sessionExpiry=0,sessionExpiryTimer,sessionPaused=false,renewFailures=0,sessionRequest=null;
   function saved(){
     try{
       const raw=localStorage.getItem(trustKey);if(!raw)return null;
       const entry=JSON.parse(raw);
-      if(typeof entry.id==='string'&&entry.id&&typeof entry.userId==='string'&&entry.userId&&Number.isInteger(entry.version)&&
-        typeof entry.refresh==='string'&&entry.refresh.length>0&&entry.refresh.length<=4096&&
-        Number.isFinite(entry.until)&&entry.until>Date.now()&&entry.until<=Date.now()+retention)return entry;
+      if(typeof entry.id==='string'&&entry.id&&entry.id.length<=128&&typeof entry.userId==='string'&&entry.userId&&entry.userId.length<=128&&Number.isInteger(entry.version)&&entry.version>=1&&
+        typeof entry.refresh==='string'&&entry.refresh.length>0&&entry.refresh.length<=4096&&!localStorage.getItem(retiredKey+entry.id))return entry;
       localStorage.removeItem(trustKey);
     }catch{}
     return null;
   }
   function forget(id=rememberedId){
-    try{if(id&&saved()?.id===id)localStorage.removeItem(trustKey);}catch{}
+    if(!id)return;
+    // This credential-free marker also fences a refresh already in flight in another tab.
+    try{localStorage.setItem(retiredKey+id,'1');}catch{}
+    try{const entry=JSON.parse(localStorage.getItem(trustKey)||'null');if(entry?.id===id)localStorage.removeItem(trustKey);}catch{}
     if(rememberedId===id)rememberedId='';
   }
-  function canRemember(){try{return isSecureContext&&!!navigator.locks?.request&&!!window.localStorage;}catch{return false;}}
+  function canRemember(){try{return isSecureContext&&!!crypto.randomUUID&&!!window.localStorage&&(typeof navigator.locks?.request==='function'||!!window.indexedDB);}catch{return false;}}
+  function rememberChoice(){try{return localStorage.getItem(choiceKey)!=='0';}catch{return true;}}
   function stampSession(result){
     const account=result.identity?.currentAccount,session=result.session;
-    return result.workspaceId===config.workspaceId&&account?.status==='active'&&account.id&&Number.isInteger(account.sessionVersion)&&
+    return result.workspaceId===config.workspaceId&&account?.status==='active'&&account.id&&Number.isInteger(account.sessionVersion)&&account.sessionVersion>=1&&
+      typeof session?.access_token==='string'&&session.access_token&&Number.isFinite(session.expires_at)&&session.expires_at*1000>Date.now()&&
       typeof session?.refresh_token==='string'&&session.refresh_token.length>0&&session.refresh_token.length<=4096
       ?{userId:account.id,version:account.sessionVersion,refresh:session.refresh_token}:null;
   }
-  function schedule(session){
-    clearTimeout(expiryTimer);
-    const expiry=session.expires_at*1000;
-    // Rotate shortly before expiry so edits have a usable bearer. sign-in without opt-in keeps its original lifetime.
-    const deadline=rememberedId?Math.min(saved()?.until||0,expiry-30000):expiry;
-    expiryTimer=setTimeout(()=>{clear();login();if(saved())resume().catch(fail);else fail(failure(4));},
-      Math.max(0,Math.min(3600000,deadline-Date.now())));
-  }
-  async function resume(){
-    if(resuming||token||!canRemember()||navigator.onLine===false||new URL(location.href).searchParams.has('setup'))return;
-    const entry=saved();if(!entry)return;
-    const epoch=authEpoch;
-    const current=()=>authEpoch===epoch&&navigator.onLine!==false&&saved()?.id===entry.id;
-    const task=navigator.locks.request(trustKey,async()=>{
-      if(!current())return;
-      const reply=await platformFetch(config.endpoint,{method:'POST',cache:'no-store',credentials:'omit',redirect:'error',
-        headers:{apikey:config.publishableKey,'Content-Type':'application/json'},body:JSON.stringify({action:'auth.refresh',refreshToken:saved().refresh})});
-      if(!current())return;
-      if([401,403].includes(reply.status)){forget(entry.id);throw failure(4);}
-      if(!reply.ok)throw failure(reply.status===429?1:2);
-      const data=await reply.json(),stamp=stampSession(data);
-      if(!current())return;
-      if(!stamp||stamp.userId!==entry.userId||stamp.version!==entry.version||!data.session.access_token){
-        forget(entry.id);throw failure(4);
-      }
-      // Save rotation before a transient list failure; lists still require live founder authorization.
-      localStorage.setItem(trustKey,JSON.stringify({...entry,...stamp}));rememberedId=entry.id;
-      adminUserId=data.identity.currentAccount.id;token=data.session.access_token;verifiedName=data.identity.currentAccount.name;
-      try{await list();if(current()&&token)schedule(data.session);}
-      catch(error){if(authEpoch===epoch){clear();login();}throw error;}
+  // Web Locks are optional. IndexedDB transactions serialize the same scoped
+  // continuation on older browsers; the lease contains no token or user data.
+  async function rotationTurn(current,run){
+    const check=()=>{if(!current())throw failure(-1);};
+    if(typeof navigator.locks?.request==='function')return navigator.locks.request(trustKey,()=>{check();return run(check);});
+    if(!window.indexedDB)throw failure(2);
+    const owner=crypto.randomUUID(),db=await new Promise((resolve,reject)=>{
+      const open=indexedDB.open('wf_session_rotation_v1',1);
+      open.onupgradeneeded=()=>open.result.createObjectStore('claims');
+      open.onsuccess=()=>resolve(open.result);open.onerror=()=>reject(failure(2));open.onblocked=()=>reject(failure(2));
     });
-    resuming=task;try{await task;}finally{if(resuming===task)resuming=null;}
+    let held=false,lost=false,heartbeat;
+    const claim=mode=>new Promise((resolve,reject)=>{
+      const tx=db.transaction('claims','readwrite'),store=tx.objectStore('claims'),get=store.get(trustKey);let owned=false;
+      get.onsuccess=()=>{
+        const previous=get.result,now=Date.now();
+        if(mode==='release'){if(previous?.id===owner)store.delete(trustKey);}
+        else if(previous?.id===owner||mode==='acquire'&&(!previous||previous.until<=now||previous.until>now+65000)){
+          store.put({id:owner,until:now+60000},trustKey);owned=true;
+        }
+      };
+      tx.oncomplete=()=>resolve(owned);tx.onabort=()=>reject(failure(2));tx.onerror=()=>{};
+    });
+    const guard=()=>{check();if(lost)throw failure(-1);};
+    try{
+      const deadline=Date.now()+65000;
+      while(!held){check();if(Date.now()>deadline)throw failure(2);held=await claim('acquire');if(!held)await new Promise(resolve=>setTimeout(resolve,120));}
+      guard();heartbeat=setInterval(()=>{claim('renew').then(ok=>{if(!ok){lost=true;sessionRequest?.abort();}}).catch(()=>{lost=true;sessionRequest?.abort();});},10000);
+      return await run(guard);
+    }finally{clearInterval(heartbeat);if(held)await claim('release').catch(()=>{});db.close();}
+  }
+  async function sessionJson(action,params={},bearer){
+    const controller=new AbortController(),deadline=setTimeout(()=>controller.abort(),20000);sessionRequest=controller;
+    try{
+      const reply=await platformFetch(config.endpoint,{method:'POST',cache:'no-store',credentials:'omit',redirect:'error',signal:controller.signal,
+        headers:{apikey:config.publishableKey,'Content-Type':'application/json',...(bearer?{Authorization:'Bearer '+bearer}:{})},body:JSON.stringify({action,...params})});
+      const data=await reply.json().catch(()=>null);
+      return {reply,data};
+    }finally{clearTimeout(deadline);if(sessionRequest===controller)sessionRequest=null;}
+  }
+  function pauseSession(){
+    if(!token)return;sessionPaused=true;content.hidden=true;content.inert=true;headerActions.hidden=true;
+    window.WFPlatformAccountPassword?.close();window.WFPlatformCompanyInspector?.close();window.WFLocationShare?.close();companyProfilePanel?.close();companyProfilePanel=null;
+    // #content is a grid in the shared stylesheet; its author display rule can
+    // override the browser's [hidden] rule, so a paused private view is explicit.
+    content.style.setProperty('display','none','important');headerActions.style.setProperty('display','none','important');
+    content.dataset.sessionState='verifying';
+    status.textContent=navigator.onLine===false?word(2):({ar:'جارٍ التحقق من الجلسة. تعديلاتك غير المكتملة محفوظة في هذه الصفحة.',en:'Verifying your session. Your unfinished changes stay in this page.',tr:'Oturum doğrulanıyor. Tamamlanmamış değişiklikleriniz bu sayfada korunuyor.',fr:'Vérification de la session. Vos modifications en cours restent dans cette page.',ru:'Проверка сеанса. Незавершённые изменения сохраняются на этой странице.'})[lang.value];
+  }
+  function unpauseSession(){
+    sessionPaused=false;content.hidden=false;content.inert=false;headerActions.hidden=false;
+    content.style.removeProperty('display');headerActions.style.removeProperty('display');
+    delete content.dataset.sessionState;
+    failureIndex=null;status.textContent='';
+  }
+  function retrySession(epoch){
+    clearTimeout(expiryTimer);
+    if(epoch!==authEpoch||!saved())return;
+    if(token&&Date.now()>=sessionExpiry)pauseSession();
+    const delay=Math.min(300000,15000*2**Math.min(renewFailures++,5));
+    expiryTimer=setTimeout(()=>{if(epoch===authEpoch&&navigator.onLine!==false)resume(true).catch(restoreFailed);},delay);
+  }
+  function schedule(session){
+    clearTimeout(expiryTimer);clearTimeout(sessionExpiryTimer);renewFailures=0;sessionExpiry=session.expires_at*1000;
+    const epoch=authEpoch,deadline=rememberedId?sessionExpiry-30000:sessionExpiry;
+    if(rememberedId)sessionExpiryTimer=setTimeout(()=>{if(epoch===authEpoch&&Date.now()>=sessionExpiry)pauseSession();},Math.max(0,Math.min(2147483647,sessionExpiry-Date.now())));
+    expiryTimer=setTimeout(()=>{
+      if(epoch!==authEpoch)return;
+      if(rememberedId){if(navigator.onLine===false)pauseSession();else resume(true).catch(restoreFailed);}
+      else if(Date.now()<sessionExpiry)schedule(session);
+      else{clear();login();fail(failure(4));}
+    },Math.max(0,Math.min(3600000,deadline-Date.now())));
+  }
+  async function resume(renew=false){
+    if(resuming)return resuming;
+    if(token&&!renew||!canRemember()||navigator.onLine===false||new URL(location.href).searchParams.has('setup'))return;
+    const entry=saved();if(!entry)return;
+    const epoch=authEpoch,hasView=!!token;pendingContinuationId=entry.id;
+    const current=()=>authEpoch===epoch&&navigator.onLine!==false&&saved()?.id===entry.id;
+    const task=(async()=>{
+      try{
+        const restored=await rotationTurn(current,async check=>{
+          check();const latest=saved(),used=latest.refresh;
+          const {reply,data}=await sessionJson('auth.refresh',{refreshToken:used});check();
+          if(saved()?.refresh!==used)throw failure(-1);
+          if([401,403].includes(reply.status))throw failure(4);
+          if(!reply.ok)throw failure(reply.status===429?1:2);
+          const stamp=stampSession(data);
+          if(!stamp||stamp.userId!==entry.userId||stamp.version!==entry.version)throw failure(4);
+          // Store the provider rotation immediately. It alone does not authorize
+          // any admin screen; a fresh founder-only request below is still required.
+          localStorage.setItem(trustKey,JSON.stringify({...stamp,id:entry.id,verifiedAt:Date.now()}));check();
+          const probe=await sessionJson('platform.company.list',{offset:0},data.session.access_token);check();
+          if(saved()?.refresh!==stamp.refresh)throw failure(-1);
+          if(probe.reply.status===401)throw failure(4);
+          if(probe.reply.status===403)throw failure(3);
+          if(!probe.reply.ok||probe.data?.ok!==true||!Array.isArray(probe.data.companies))throw failure(probe.reply.status===429?1:2);
+          return {data,companies:probe.data};
+        });
+        if(!current())return;
+        const {data,companies}=restored;rememberedId=entry.id;
+        adminUserId=data.identity.currentAccount.id;token=data.session.access_token;verifiedName=data.identity.currentAccount.name||'';
+        if(hasView)unpauseSession();else await list(companies);
+        if(current()&&token)schedule(data.session);
+      }catch(error){
+        if(authEpoch!==epoch)return;
+        if(error?.index===3||error?.index===4){forget(entry.id);clear();login();}
+        else if(error?.index!==-1||current()){
+          if(!hasView&&error?.index!==-1)login();else if(hasView&&Date.now()>=sessionExpiry)pauseSession();
+          retrySession(epoch);
+        }
+        throw error;
+      }
+    })();
+    resuming=task;try{await task;}finally{if(resuming===task)resuming=null;if(pendingContinuationId===entry.id)pendingContinuationId='';}
   }
   let brandList=null,subscriptionClocks=null,remoteClock=null,companyProfilePanel=null;
   let companyTranslation=null;
   let manufacturingControl=null;
   let manufacturingLanguage=null;
-  function clear(){manufacturingControl?.dispose();manufacturingControl=null;manufacturingLanguage=null;window.WFPlatformAudio?.setSpeechUser?.(null);companyTranslation?.dispose();companyTranslation=null;window.WFLocationShare?.close();window.WFPlatformAccountPassword?.close();loginExperience?.dispose();loginExperience=null;serverRobot?.dispose();serverRobot=null;hostingBilling?.dispose();hostingBilling=null;ownerAlerts?.dispose();ownerAlerts=null;remoteClock?.dispose();remoteClock=null;subscriptionClocks?.dispose();subscriptionClocks=null;companyProfilePanel?.close();companyProfilePanel=null;window.WFPlatformCompanyInspector?.close();window.WFPlatformShell?.reset();brandList?.dispose();brandList=null;authEpoch++;rememberedId='';showDestination=null;supportInbox?.dispose();supportInbox=null;supportAlerts={enabled:false,seen:new Set()};scanner?.dispose();scanner=null;failureIndex=null;generation++;clearTimeout(expiryTimer);token='';adminUserId='';verifiedName='';offset=0;setup=null;draft=null;content.replaceChildren();status.textContent='';}
+  function clear(){sessionRequest?.abort();sessionRequest=null;clearTimeout(sessionExpiryTimer);sessionExpiry=0;sessionPaused=false;pendingContinuationId='';resuming=null;content.hidden=false;content.inert=false;content.style.removeProperty('display');headerActions.style.removeProperty('display');delete content.dataset.sessionState;manufacturingControl?.dispose();manufacturingControl=null;manufacturingLanguage=null;window.WFPlatformAudio?.setSpeechUser?.(null);companyTranslation?.dispose();companyTranslation=null;window.WFLocationShare?.close();window.WFPlatformAccountPassword?.close();loginExperience?.dispose();loginExperience=null;serverRobot?.dispose();serverRobot=null;hostingBilling?.dispose();hostingBilling=null;ownerAlerts?.dispose();ownerAlerts=null;remoteClock?.dispose();remoteClock=null;subscriptionClocks?.dispose();subscriptionClocks=null;companyProfilePanel?.close();companyProfilePanel=null;window.WFPlatformCompanyInspector?.close();window.WFPlatformShell?.reset();brandList?.dispose();brandList=null;authEpoch++;rememberedId='';showDestination=null;supportInbox?.dispose();supportInbox=null;supportAlerts={enabled:false,seen:new Set()};scanner?.dispose();scanner=null;failureIndex=null;generation++;clearTimeout(expiryTimer);token='';adminUserId='';verifiedName='';offset=0;setup=null;draft=null;content.replaceChildren();status.textContent='';}
   const authWords={
     ar:['تحقق من اسم المستخدم وكلمة المرور.','محاولات كثيرة. انتظر قليلًا ثم أعد المحاولة.','تعذّر الاتصال بالخادم. تحقق من الشبكة ثم أعد المحاولة.','يحتاج هذا الحساب إلى صلاحية مؤسس المنصة لإدارة الشركات.','انتهت جلسة الدخول. سجّل الدخول مجددًا.','إلغاء','تعديل الاسم'],
     en:['Check your username and password.','Too many attempts. Wait a moment before trying again.','Could not reach the server. Check your network and try again.','This account needs platform founder access to manage companies.','Your session expired. Sign in again.','Cancel','Rename'],
@@ -109,15 +197,22 @@
   }
   async function performRequest(action,params,signal){
     if(navigator.onLine===false)throw failure(2);
+    const epoch=authEpoch,actor=adminUserId;
+    if(rememberedId&&(sessionPaused||sessionExpiry&&Date.now()>=sessionExpiry-10000))await resume(true);
+    if(epoch!==authEpoch||actor!==adminUserId)throw failure(-1);
+    if(!token||sessionPaused||sessionExpiry&&Date.now()>=sessionExpiry)throw failure(2);
     const active=token,reply=await platformFetch(config.endpoint,{method:'POST',cache:'no-store',credentials:'omit',redirect:'error',signal,headers:{'Content-Type':'application/json',apikey:config.publishableKey,Authorization:'Bearer '+active},body:JSON.stringify({...params,action:['push.config','push.subscribe','push.unsubscribe'].includes(action)?action:'platform.'+action})});
-    if(active!==token)throw failure(-1);
+    if(epoch!==authEpoch||actor!==adminUserId)throw failure(-1);
+    if([401,403].includes(reply.status)&&active!==token)throw failure(-1);
     if(reply.status===429)throw failure(1);
     if(reply.status===401){forget();clear();login();throw failure(4);}
     if(reply.status===403&&action==='company.list'){
       const reason=await reply.json().catch(()=>({}));
+      if(epoch!==authEpoch||actor!==adminUserId||active!==token)throw failure(-1);
       forget();clear();login();throw (reason.code==='ACCESS_DENIED'||reason.error==='ACCESS_DENIED'||reason.error?.code==='ACCESS_DENIED')?failure(3):new Error();
     }
     const result=await reply.json().catch(()=>null);
+    if(epoch!==authEpoch||actor!==adminUserId)throw failure(-1);
     if(!reply.ok||result?.ok!==true){
       const code=result?.error?.code;
       throw Object.assign(new Error(),{code:typeof code==='string'&&/^[A-Z][A-Z0-9_]{2,60}$/.test(code)?code:'SERVICE_UNAVAILABLE',publicCode:typeof code==='string'&&/^[A-Z][A-Z0-9_]{2,60}$/.test(code)?code:'HTTP '+reply.status,sessionsRevoked:result?.error?.sessionsRevoked===true});
@@ -165,10 +260,11 @@
     toggle.onclick=()=>{const show=pass.type==='password';pass.type=show?'text':'password';
       toggle.setAttribute('aria-pressed',String(show));toggle.textContent=visibility[show?1:0];toggle.setAttribute('aria-label',toggle.textContent+' '+t(2));};
     email.required=pass.required=true;email.autocomplete='username';pass.autocomplete='current-password';content.append(form);
-    const remember=el('input');remember.type='checkbox';
+    const remember=el('input');remember.type='checkbox';remember.checked=rememberChoice();
     if(canRemember()){
-      const names={ar:'تذكّرني على هذا الجهاز لمدة ٧ أيام',en:'Remember me on this device for 7 days',tr:'Bu cihazda beni 7 gün hatırla',fr:'Se souvenir de moi sur cet appareil pendant 7 jours',ru:'Запомнить меня на этом устройстве на 7 дней'};
+      const names={ar:'البقاء مسجّلًا على هذا الجهاز',en:'Stay signed in on this device',tr:'Bu cihazda oturum açık kalsın',fr:'Rester connecté sur cet appareil',ru:'Оставаться в системе на этом устройстве'};
       const label=el('label');label.className='platform-remember';label.append(remember,document.createTextNode(names[lang.value]));form.append(label);
+      remember.onchange=()=>{try{localStorage.setItem(choiceKey,remember.checked?'1':'0');}catch{}};
     }
     scanner=window.WFOwnerInvite?.mount(content,new URL('../',location.href),lang.value);
     loginExperience=window.WFPlatformLoginExperience?.mount({content,form,language:lang.value,endpoint:config.endpoint,feedback:status})||null;
@@ -186,7 +282,7 @@
       if(epoch!==authEpoch||!token)return;
       const stamp=stampSession(data);
       if(remember.checked&&stamp&&canRemember()){
-        const entry={...stamp,id:crypto.randomUUID(),until:Date.now()+retention};
+        const entry={...stamp,id:crypto.randomUUID(),verifiedAt:Date.now()};
         try{localStorage.setItem(trustKey,JSON.stringify(entry));rememberedId=entry.id;}catch{}
       }
       schedule(session);
@@ -812,13 +908,18 @@
       event.preventDefault();if(save.disabled||!token)return;
       if(Array.from(next.value).length<12||Array.from(next.value).length>128){note.textContent=words[2];next.focus();return;}
       if(next.value!==confirm.value){note.textContent=words[4];confirm.focus();return;}
-      const active=token,epoch=authEpoch,remember=rememberedId;save.disabled=true;note.textContent='';
+      const epoch=authEpoch,actor=adminUserId,remember=rememberedId;save.disabled=true;note.textContent='';
       try{
+        if(rememberedId&&(sessionPaused||sessionExpiry&&Date.now()>=sessionExpiry-10000))await resume(true);
+        if(epoch!==authEpoch||actor!==adminUserId||!form.isConnected)return;
+        if(!token||sessionPaused||sessionExpiry&&Date.now()>=sessionExpiry)throw failure(2);
+        const active=token;
         const reply=await platformFetch(config.endpoint,{method:'POST',cache:'no-store',credentials:'omit',redirect:'error',
           headers:{'Content-Type':'application/json',apikey:config.publishableKey,Authorization:'Bearer '+active},
           body:JSON.stringify({action:'accounts.changePassword',founderOnly:true,reauthenticate:true,currentPassword:current.value,newPassword:next.value})});
         const result=await reply.json();
-        if(epoch!==authEpoch||active!==token)return;
+        if(epoch!==authEpoch||actor!==adminUserId)return;
+        if([401,403].includes(reply.status)&&active!==token)return;
         if(reply.status===401){forget(remember);clear();login();throw failure(4);}
         if(reply.status===429)throw failure(1);
         if(result.error?.code==='CURRENT_PASSWORD_INCORRECT'){current.value='';note.textContent=words[5];current.focus();return;}
@@ -844,11 +945,11 @@
   const pageFromUrl=()=>manufacturingRoute()?'manufacturing':companyRoute()?'companies':['home','companies','plans','support','calls','settings','server-guide'].includes(location.hash.slice(1))?location.hash.slice(1):'home';
   window.addEventListener('hashchange',()=>showDestination?.());
   const directoryPageSize=12;
-  async function list(){
-    const sequence=++listSequence,epoch=authEpoch,activeToken=token,activeView=manufacturingControl;
-    const current=()=>sequence===listSequence&&epoch===authEpoch&&activeToken===token;
+  async function list(preloaded){
+    const sequence=++listSequence,epoch=authEpoch,activeAccount=adminUserId,activeView=manufacturingControl;
+    const current=()=>sequence===listSequence&&epoch===authEpoch&&activeAccount===adminUserId;
     let result;
-    try{result=await request('company.list',{offset});}
+    try{result=preloaded||await request('company.list',{offset});}
     catch(error){
       // An authorization failure has already cleared the session; keep its login explanation.
       if(!current()&&error?.index!==3&&error?.index!==4)return;
@@ -1101,7 +1202,7 @@
       tr:'Bu cihazda Mark Yönetimi’nden çıkış yapılsın mı?',fr:'Se déconnecter de l’administration Mark sur cet appareil ?',ru:'Выйти из панели администрирования Марк на этом устройстве?'};
     window.WFPlatformLogout=async()=>{
       if(!token||content.querySelector('.platform-signout-dialog'))return;
-      const session=token,dialog=el('dialog'),form=el('form'),title=el('h3',t(4));
+      const epoch=authEpoch,actor=adminUserId,dialog=el('dialog'),form=el('form'),title=el('h3',t(4));
       dialog.className='platform-signout-dialog';dialog.setAttribute('aria-label',title.textContent);
       form.method='dialog';
       const cancel=el('button',word(5)),confirm=el('button',t(4));
@@ -1110,7 +1211,7 @@
       dialog.append(form);content.append(dialog);dialog.showModal();
       await new Promise(resolve=>dialog.addEventListener('close',resolve,{once:true}));
       dialog.remove();
-      if(dialog.returnValue!=='confirm'||token!==session)return;
+      if(dialog.returnValue!=='confirm'||epoch!==authEpoch||actor!==adminUserId)return;
       const previous=token;ownerAlerts?.detachDevice();forget();clear();login();
       try{await platformFetch(config.endpoint,{method:'POST',cache:'no-store',redirect:'error',credentials:'omit',
         headers:{apikey:config.publishableKey,'Content-Type':'application/json',Authorization:'Bearer '+previous},
@@ -1633,6 +1734,7 @@
   }
   function lockDisconnected(){
     if(token&&adminUserId&&manufacturingControl){status.textContent=word(2);return;}
+    if(token&&rememberedId){pauseSession();return;}
     clear();if(!new URL(location.href).searchParams.has('setup'))login();status.textContent=word(2);
   }
   function restoreFailed(error){
@@ -1643,9 +1745,11 @@
   window.addEventListener('pagehide',()=>{clear();clearTimeout(approvalTimer);ownerApproval=null;});
   window.addEventListener('pageshow',event=>{if(event.persisted){render();resume().catch(restoreFailed);}});
   window.addEventListener('storage',event=>{
-    if((event.key===trustKey||event.key===null)&&rememberedId&&saved()?.id!==rememberedId){clear();login();}
+    const id=rememberedId||pendingContinuationId;
+    if((event.key===trustKey||event.key===retiredKey+id||event.key===null)&&id&&saved()?.id!==id){clear();login();}
   });
-  window.addEventListener('online',()=>{if(token){if(manufacturingControl){manufacturingControl.revalidate().then(()=>{if(token)status.textContent='';}).catch(fail);}else if(!window.WFPlatformAccountPassword?.isOpen())list().catch(fail);}else resume().catch(restoreFailed);});
+  window.addEventListener('online',()=>{if(token&&rememberedId)resume(true).catch(restoreFailed);else if(token){if(manufacturingControl){manufacturingControl.revalidate().then(()=>{if(token)status.textContent='';}).catch(fail);}else if(!window.WFPlatformAccountPassword?.isOpen())list().catch(fail);}else resume().catch(restoreFailed);});
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&token&&rememberedId&&(sessionPaused||Date.now()>=sessionExpiry-30000))resume(true).catch(restoreFailed);});
   lang.onchange=()=>{
     if(manufacturingLanguage?.())return;
     if(manufacturingControl&&!manufacturingControl.canLeave()){lang.value=document.documentElement.lang;return;}

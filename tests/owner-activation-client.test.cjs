@@ -135,19 +135,20 @@ test('owner reload validates its session continuation against the live provider 
  release();await reload.client.ready;assert.equal(reload.client.getSnapshot().currentAccount.id,owner);
  assert.equal(reload.client.isRemote(),true);assert.equal(reload.client.isLinkedOwner(),false);
 });
-test('employee entry clears inherited owner continuations without trying to restore them',async()=>{
+test('opening an employee link does not inherit owner authority or log the verified owner out',async()=>{
  const first=boot();await first.client.ready;
  first.storageMap.set('wf_wow_cloud_linked_owner_v2',JSON.stringify({refreshToken:'inherited-local-owner'}));
  const worker=boot({hash:'#dashboard',query:'?wf-cloud=employee&workspace='+workspace,storageMap:first.storageMap,durableMap:first.durableMap});await worker.client.ready;
- assert.equal(worker.client.getSnapshot().authenticated,false);assert.equal(worker.calls.length,0);assert.equal(worker.storageMap.size,0);assert.equal(worker.durableMap.size,0);
+ assert.equal(worker.client.getSnapshot().authenticated,false);assert.equal(worker.calls.length,0);assert.equal(worker.storageMap.size,0);assert.equal(worker.durableMap.size,1);
+ const reopened=boot({hash:'#dashboard',query:'',durableMap:first.durableMap});await reopened.client.ready;assert(reopened.client.getSnapshot().authenticated);
 });
-test('employee entry removes malformed inherited owner records without authenticating',async()=>{
+test('employee entry drops cloned tab records without touching the independent durable owner',async()=>{
  const key='wf_wow_cloud_remote_owner_v1',storageMap=new Map([[key,'not-json']]),durableMap=new Map([[key,'{unfinished']]);
  const worker=boot({hash:'#dashboard',query:'?wf-cloud=employee&workspace='+workspace,storageMap,durableMap});await worker.client.ready;
  assert.equal(worker.client.getSnapshot().authenticated,false);assert.equal(worker.calls.length,0);
- assert.equal(storageMap.has(key),false);assert.equal(durableMap.has(key),false);
+ assert.equal(storageMap.has(key),false);assert.equal(durableMap.has(key),true);
 });
-test('employee entry removes an inherited owner even when reading its record fails',async t=>{
+test('employee entry ignores unreadable durable owners and drops cloned tab fallbacks',async t=>{
  for(const source of ['local','session'])await t.test(source,async()=>{
   const key='wf_wow_cloud_remote_owner_v1',first=boot({durableBlocked:source==='session'});await first.client.ready;
   const map=source==='local'?first.durableMap:first.storageMap,get=map.get;
@@ -155,10 +156,10 @@ test('employee entry removes an inherited owner even when reading its record fai
   const worker=boot({hash:'#dashboard',query:'?wf-cloud=employee&workspace='+workspace,durableBlocked:source==='session',durableMap:first.durableMap,storageMap:first.storageMap});await worker.client.ready;
   map.get=get;
   assert.equal(worker.client.getSnapshot().authenticated,false);assert.equal(worker.calls.length,0);
-  assert.equal(map.has(key),false,'employee cleanup must attempt removal even when reading the owner record fails');
+  assert.equal(map.has(key),source==='local');
   const reopened=boot({hash:'#dashboard',query:'',durableBlocked:source==='session',durableMap:first.durableMap,storageMap:first.storageMap});
   reopened.client.localIdentityChanged();await reopened.client.ready;
-  assert.equal(reopened.client.getSnapshot().authenticated,false);assert.equal(reopened.calls.length,0);
+  assert.equal(reopened.client.getSnapshot().authenticated,source==='local');assert.equal(reopened.calls.length,source==='local'?1:0);
  });
 });
 test('owner reload rejects workspace, user, epoch, role, expiry and revocation mismatches',async t=>{
@@ -230,7 +231,7 @@ test('explicit local mode preserves the device workspace without consuming its s
  assert.equal(forced.isRemoteMode(),false);assert.equal(local.calls.length,0);
 });
 
-test('expired or wrong deployment owner continuations cannot select automatic cloud access',async t=>{
+test('older owner continuations require live verification and invalid deployment records stay locked',async t=>{
  const first=boot();await first.client.ready;
  for(const kind of ['expired','future','endpoint','workspace','user','epoch'])await t.test(kind,async()=>{
   const durableMap=new Map(first.durableMap),[key,raw]=[...durableMap][0],saved=JSON.parse(raw);
@@ -242,7 +243,7 @@ test('expired or wrong deployment owner continuations cannot select automatic cl
   if(kind==='epoch')saved.cloudVersion=0;
   durableMap.set(key,JSON.stringify(saved));
   const reopened=boot({hash:'#dashboard',query:'',durableMap});reopened.client.localIdentityChanged();await reopened.client.ready;
-  assert.equal(reopened.client.isRemoteMode(),false);assert.equal(reopened.calls.length,0);assert.equal(reopened.client.getSnapshot().authenticated,false);
+  assert.equal(reopened.client.isRemoteMode(),kind==='expired');assert.equal(reopened.calls.length,kind==='expired'?1:0);assert.equal(reopened.client.getSnapshot().authenticated,kind==='expired');
  });
 });
 

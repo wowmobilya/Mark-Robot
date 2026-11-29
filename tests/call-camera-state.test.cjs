@@ -97,6 +97,26 @@ test('camera off crosses the private signal independently of RTP track muting, i
   assert.equal(Object.keys(b.state.remoteCameras).length,0);assert.equal(callId,early.callId);a.manager.stop();
 });
 
+test('encrypted-media indicator requires every joined peer and every live RTP transport',async()=>{
+  const {a,b,call}=await fixture();
+  try{
+    const pc=a.pcs[0],receiver={track:new Track('audio'),transport:{state:'connecting'}};
+    pc.connectionState='connected';pc.getReceivers=()=>[receiver];
+    assert.equal(a.state.mediaEncrypted,false);
+    for(const sender of pc.getSenders())sender.transport={state:'connected'};
+    assert.equal(a.state.mediaEncrypted,false,'DTLS must be connected in both directions');
+    receiver.transport.state='connected';assert.equal(a.state.mediaEncrypted,true);
+    await a.manager.cameraToggle();assert.equal(a.state.mediaEncrypted,true);
+    pc.connectionState='disconnected';assert.equal(a.state.mediaEncrypted,false);
+    pc.connectionState='connected';
+    call.participants.push({id:randomUUID(),status:'joined'});await a.manager.poll();
+    assert.equal(a.state.mediaEncrypted,false,'a newly joined group member has no peer transport yet');
+    call.participants.at(-1).status='left';await a.manager.poll();
+    assert.equal(a.state.mediaEncrypted,true);
+    await a.manager.finish();assert.equal(a.state.mediaEncrypted,false);
+  }finally{a.manager.stop();b.manager.stop();}
+});
+
 test('capture failure, replacement and remote track ending keep audio live and stop tracking retired cameras',async()=>{
   const {a,b,errors}=await fixture();
   const local=a.state.localStream,old=local.getVideoTracks()[0],microphone=local.getAudioTracks()[0];
@@ -197,3 +217,14 @@ for(const action of ['end','leave','decline']){
     }
   });
 }
+
+test('a delayed local SDP offer belongs to its original call and never uses the successor channel',async()=>{
+  const {a,b,call,roomId,frames}=await fixture(),old=a.pcs[0],entered=deferred(),release=deferred();
+  old.remoteDescription={type:'answer'};old.setLocalDescription=async()=>{entered.resolve();await release.promise;old.localDescription={type:'offer',sdp:'fixture-retired-offer'};};
+  const negotiation=old.onnegotiationneeded();await entered.promise;
+  await a.manager.finish(false);call.id=randomUUID();call.callerId=a.id;
+  await a.manager.start({id:roomId},'video');await a.manager.poll();
+  release.resolve();await negotiation;await flush();
+  assert.equal(a.state.call.id,call.id);assert.equal(frames.some(frame=>frame.description?.sdp==='fixture-retired-offer'),false);
+  b.manager.stop();a.manager.stop();
+});

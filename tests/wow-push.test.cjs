@@ -163,7 +163,7 @@ test('same-owner native key rotation is re-registered after verified authenticat
 });
 
 function worker(store, windows = [],language='en-US') {
-  const handlers = {}, shown = [], opened = [], root = {navigator:{language}, addEventListener(key, fn) { handlers[key] = fn; },
+  const handlers = {}, shown = [], opened = [], root = {MessageChannel,navigator:{language}, addEventListener(key, fn) { handlers[key] = fn; },
     registration:{scope:'https://wow.test/app/',async showNotification(title, options) { shown.push({title, ...options}); }},
     clients:{async matchAll() { return windows; }, async openWindow(url) { opened.push(url); }}};
   installWorker(root, store);
@@ -172,6 +172,23 @@ function worker(store, windows = [],language='en-US') {
 const binding = {workspaceId:'workspace',userId:'owner',deviceId:'device-id',mode:'remote',language:'ar',active:true,sessionVersion:1,bindingId:issuedBinding,financial:true};
 const event = {...binding,validUntil:validity(),eventId:'invoice.23.created.1', kind:'proforma', title:'بروفرما جديدة', body:'العميل ١\nالإجمالي ٣٠٠ دولار', timestamp:'2026-11-21T02:00:00Z', url:'https://other.invalid/'};
 
+test('a window answers only its controlling worker with the current verified routing fields',async()=>{
+  const f=fixture();await f.api.ready;
+  f.nav.serviceWorker.controller=f.registration.active;
+  const replies=[],port={postMessage(value){replies.push(value);},close(){}};
+  const probe=source=>f.serviceEvents.message({source,ports:[port],data:{type:'wf-push-client-scope',userId:'forged'}});
+  probe({});assert.deepEqual(replies,[]);
+  const identity={workspaceId:'workspace',userId:'owner',sessionVersion:1,mode:'remote',owner:true};
+  probe(f.registration.active);assert.deepEqual(replies.pop(),identity);
+  f.state({authenticated:false,offlineVerified:true,grantSeal:'fixture',offlineExpiresAt:Date.now()+60000});
+  probe(f.registration.active);assert.deepEqual(replies.pop(),identity);
+  f.state({offlineExpiresAt:Date.now()-1});probe(f.registration.active);assert.equal(replies.pop(),null);
+  for(const patch of [{id:'other'},{role:'sales'},{sessionVersion:2},{status:'suspended'},{expiresAt:new Date(0).toISOString()}]){
+    f.state({authenticated:true,currentAccount:{id:'owner',role:'owner',sessionVersion:1,status:'active',permissions:[],...patch}});
+    probe(f.registration.active);assert.equal(replies.pop(),null);
+  }
+});
+
 test('closed-window pushes save the authorized full body, replace repeated tags and navigate only to the bound workspace', async () => {
   const store = storage(), w = worker(store); assert(await store.replace(null, binding));
   await Promise.all([w.run('push', {data:{json:() => event}}), w.run('push', {data:{json:() => event}})]);
@@ -179,7 +196,9 @@ test('closed-window pushes save the authorized full body, replace repeated tags 
   assert.equal(w.shown[0].body, event.body); assert.equal(w.shown[1].silent, true); assert.equal(w.shown[0].renotify, false);
   await w.run('notificationclick', {notification:{...w.shown[0],close(){}}});
   assert.deepEqual(w.opened, ['https://wow.test/app/?wf-cloud=owner&workspace=workspace#notifications']); assert.equal((await store.read()).selected, event.eventId);
-  const messages = [], tab = {url:'https://wow.test/app/?wf-cloud=owner&workspace=workspace#invoices', async focus(){},postMessage(value){messages.push(value);}};
+  const messages = [], tab = {id:'main',url:'https://wow.test/app/?wf-cloud=owner&workspace=workspace#invoices', async focus(){},postMessage(value,ports){
+    if(value.type==='wf-push-client-scope'){ports[0].postMessage({...user,owner:true});ports[0].close();}else messages.push(value);
+  }};
   const withTab = worker(store, [tab]); await withTab.run('notificationclick', {notification:{...w.shown[0],close(){}}});
   assert.deepEqual(messages, [{type:'wf-push-open',deviceId:binding.deviceId,eventId:event.eventId}]); assert.equal(withTab.opened.length, 0);
 });
@@ -191,7 +210,38 @@ test('incoming call action opens the bound workspace and leaves media consent to
   assert.equal(w.shown[0].actions[0].action,'open-call');assert.equal(w.shown[0].requireInteraction,true);
   await w.run('notificationclick',{action:'open-call',notification:{...w.shown[0],close(){}}});
   assert.equal(new URL(w.opened[0]).hash,'#chat');
+  assert.equal(new URL(w.opened[0]).pathname,'/app/chat/');
   assert.equal(new URL(w.opened[0]).searchParams.get('wf-notice'),event.eventId);
+});
+
+test('chat notifications prefer the matching standalone chat and never take over admin or another workspace',async()=>{
+  const store=storage();await store.replace(null,binding);
+  const notice={...event,kind:'call',route:'chat',params:{roomId:'00000000-0000-4000-8000-000000000002',callId:'00000000-0000-4000-8000-000000000003'}};
+  const focus=[],messages=[];
+  const tab=(id,path,workspace='workspace',focused=false)=>({id,url:'https://wow.test/app/'+path+'?wf-cloud=owner&workspace='+workspace,focused,
+    async focus(){focus.push(id);},postMessage(value,ports){
+      if(value.type==='wf-push-client-scope'){ports[0].postMessage({...user,owner:true,workspaceId:workspace});ports[0].close();}
+      else messages.push([id,value]);
+    }});
+  const main=tab('main','','workspace',true),chat=tab('chat','chat/index.html'),admin=tab('admin','platform/','workspace',true),other=tab('other','chat/','other',true);
+  const w=worker(store,[admin,other,main,chat]);await w.run('push',{data:{json:()=>notice}});
+  messages.length=0;
+  await w.run('notificationclick',{notification:{...w.shown[0],close(){}}});
+  assert.deepEqual(focus,['chat']);assert.equal(messages.length,1);assert.equal(messages[0][0],'chat');assert.equal(messages[0][1].eventId,event.eventId);assert.equal(w.opened.length,0);
+  focus.length=0;messages.length=0;
+  const mainOnly=worker(store,[admin,other,main]);await mainOnly.run('notificationclick',{notification:{...w.shown[0],close(){}}});
+  assert.deepEqual(focus,['main']);assert.equal(mainOnly.opened.length,0);
+  const unrelated=worker(store,[admin,other]);await unrelated.run('notificationclick',{notification:{...w.shown[0],close(){}}});
+  assert.equal(new URL(unrelated.opened[0]).pathname,'/app/chat/');assert.equal(new URL(unrelated.opened[0]).searchParams.get('workspace'),'workspace');
+});
+
+test('business notifications open the main program even when standalone chat is focused',async()=>{
+  const store=storage();await store.replace(null,binding);
+  const chat={url:'https://wow.test/app/chat/?wf-cloud=owner&workspace=workspace',focused:true,
+    async focus(){assert.fail('a business notice must not take over the chat app');},postMessage(){}};
+  const w=worker(store,[chat]);await w.run('push',{data:{json:()=>event}});
+  await w.run('notificationclick',{notification:{...w.shown[0],close(){}}});
+  assert.equal(new URL(w.opened[0]).pathname,'/app/');assert.equal(new URL(w.opened[0]).hash,'#notifications');
 });
 
 test('a missed call replaces its ring and opens only the conversation; expired invitations stay quiet',async()=>{

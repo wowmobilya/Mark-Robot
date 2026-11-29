@@ -62,11 +62,11 @@ test('worker serves only local manifest and versioned icon requests, with a publ
   const caches=fakeCaches(),store=createStore({caches,origin}),fetches=[];
   const responder=createResponder({caches,origin,fetch:async request=>{fetches.push(request.url);return new Response('public',{headers:{'Content-Type':'image/png'}});}});
   await store.publish({...DEFAULTS,name:'Personal'},[{url:'/app-icon-512.png?wf-identity=0123456789abcdef',blob:new Blob(['custom'])}]);
-  const local=await responder.respond(new Request(origin+'/manifest.json?v=4'));assert.equal(local.headers.get('X-WF-Install-Identity'),'local');assert.equal((await local.json()).name,'Personal');
-  assert.equal(await(await responder.respond(new Request(origin+'/app-icon-512.png?wf-identity=0123456789abcdef'))).text(),'custom');
+  const local=await responder.respond(new Request(origin+'/manifest.json?v=4'));assert.equal(local.headers.get('X-WF-Install-Identity'),null);assert.equal(await local.text(),'public');
+  assert.equal(await(await responder.respond(new Request(origin+'/app-icon-512.png?wf-identity=0123456789abcdef'))).text(),'public');
   for(const url of [origin+'/manifest.json?wf-static=1',origin+'/app-icon-512.png',origin+'/index.html','https://other.example/manifest.json'])assert.equal(responder.respond(new Request(url)),null,url);
   assert.equal(responder.respond(new Request(origin+'/manifest.json',{method:'POST'})),null);
-  assert.equal(await(await responder.respond(new Request(origin+'/app-icon-512.png?wf-identity=ffffffffffffffff'))).text(),'public');assert.equal(fetches[0],origin+'/app-icon-512.png');
+  assert.equal(await(await responder.respond(new Request(origin+'/app-icon-512.png?wf-identity=ffffffffffffffff'))).text(),'public');assert.equal(fetches.at(-1),origin+'/app-icon-512.png');
 });
 test('reset changes only derived installation metadata and retains the offline public fallback',async()=>{
   const caches=fakeCaches(),store=createStore({caches,origin});await store.publish({...DEFAULTS,name:'Personal'});
@@ -105,7 +105,7 @@ test('modern installation reports browser outcome and never presents an unavaila
   let invoked=0;const fixture=browserFixture({navigator:{install(){invoked++;return Promise.resolve();}}});
   const result=fixture.api.install();assert.equal(invoked,1);assert.equal((await result).outcome,'installed-or-opened');
   const unavailable=browserFixture();const applied=await unavailable.api.apply({appIdentity:{version:1,name:'Personal'}});
-  assert.equal(applied.mode,'static-fallback');assert.equal(applied.installed,false);assert.equal(unavailable.nodes.get('meta[name="application-name"]').content,'Personal');
+  assert.equal(applied.mode,'default');assert.equal(applied.installed,false);assert.equal(unavailable.nodes.get('meta[name="application-name"]').content,'Mark Robot');
 });
 
 test('dismissal consumes the event and a fresh opportunity can be used without assuming installation', async () => {

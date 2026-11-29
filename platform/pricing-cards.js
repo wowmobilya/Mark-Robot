@@ -4,9 +4,9 @@
 (() => {
   'use strict';
   const tiers=[
-    {key:'month',id:'a0e8f0db-7cf8-4d2a-a230-10f4ddc44a01',name:'WOW Monthly',price:'100',days:30,months:1,deviceLimit:2,storageBytes:4000000000},
-    {key:'year',id:'a0e8f0db-7cf8-4d2a-a230-10f4ddc44a02',name:'WOW Annual',price:'1000',days:365,months:12,deviceLimit:3,storageBytes:16000000000},
-    {key:'twoYears',id:'a0e8f0db-7cf8-4d2a-a230-10f4ddc44a03',name:'WOW Two Years',price:'1800',days:730,months:24,deviceLimit:6,storageBytes:32000000000,voiceMinutes:1000,videoMinutes:500}
+    {key:'month',id:'a0e8f0db-7cf8-4d2a-a230-10f4ddc44a01',name:'Mark Robot Monthly',price:'100',days:30,months:1,deviceLimit:2,storageBytes:4000000000},
+    {key:'year',id:'a0e8f0db-7cf8-4d2a-a230-10f4ddc44a02',name:'Mark Robot Annual',price:'1000',days:365,months:12,deviceLimit:3,storageBytes:16000000000},
+    {key:'twoYears',id:'a0e8f0db-7cf8-4d2a-a230-10f4ddc44a03',name:'Mark Robot Two Years',price:'1800',days:730,months:24,deviceLimit:6,storageBytes:32000000000,voiceMinutes:1000,videoMinutes:500}
   ];
   const copy={
     ar:{title:'باقات مارك',lead:'اختر مدة تناسب شركتك، وقارن السعر وحدود الأجهزة والتخزين والمكالمات.',month:'الشهري',year:'السنوي',twoYears:'سنتان',
@@ -158,7 +158,7 @@
       if(lowestDailyCost)card.dataset.recommended='true';
       const visualNode=visual(item.key);
       const eyebrow=make('span','platform-plan-eyebrow',lowestDailyCost?w.recommended:w[item.key]);
-      const planName=plan?.name&&plan.name!==item.name?plan.name:w[item.key];
+      const planName=plan?.name&&plan.name!==item.name&&plan.name!==item.name.replace(/^Mark Robot /,'WOW ')?plan.name:w[item.key];
       const name=make('h4','',planName);
       const pitch=make('p','platform-plan-pitch',days===item.days?w.pitch[index]:'');
       pitch.hidden=!pitch.textContent;

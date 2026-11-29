@@ -188,3 +188,12 @@ test('company action state blocks cancellation while saving and restores retry a
   f.failWrite=false;assert.equal(await api.save(),true);assert.equal(api.getSettingsActions(),null);
   assert.equal(f.state.settings.companyName,'Pending company');
 });
+
+test('removing a company logo is an explicit saveable draft and never inserts a platform or another tenant logo',async()=>{
+ const f=fixture(),saved=f.database.logo;
+ f.open('logo');f.byId('resetLogo').click();
+ assert.equal(f.context.wfPendingSettingsLogo,'');assert.equal(f.logo.querySelector('img'),null);assert.equal(f.writes.length,0);
+ f.byId('wfCompanySectionCancel').click();assert.equal(f.database.logo,saved);assert.equal(f.logo.querySelector('img').src,saved);
+ f.open('logo');f.byId('resetLogo').click();f.byId('wfCompanySectionSave').click();await tick();
+ assert.equal(f.database.logo,'');assert.equal(f.state.settings.logo,'');assert.equal(f.database.companyName,'WOW Furniture');assert.equal(f.database.ibanUSD,'USD');
+});

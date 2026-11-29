@@ -15,7 +15,8 @@
   const localState = () => access?.service?.getSnapshot?.();
   function scopedIdentity(state) {
     const account=state?.currentAccount;
-    if (!state?.workspaceId || !state.userId || account?.id!==state.userId ||
+    if (!state?.workspaceId || !state.userId || account?.id!==state.userId || !['local','remote'].includes(state.mode) ||
+      !Number.isSafeInteger(state.sessionVersion)||state.sessionVersion<1||account?.expiresAt&&!(Date.parse(account.expiresAt)>Date.now())||
       account.status!=='active' || account.sessionVersion!==state.sessionVersion || account.role!==state.role) return null;
     const remote=state.mode==='remote', financial=account.role==='owner', local=localState();
     if (!financial && (!remote || !['chat.view','gallery.view','orders.view','myorders.view','tasks.view'].some(p=>account.permissions?.includes(p)))) return null;
@@ -266,9 +267,10 @@
   }
   async function openSelected(eventId,deviceId) {
     const identity=accountIdentity(),binding=device.binding;
-    if(!identity || !same(binding,identity) || binding.deviceId!==deviceId || !eventId)return false;
+    if(!identity || !same(binding,identity) || binding.mode!==identity.mode || binding.deviceId!==deviceId || !eventId)return false;
     const dest=await store.takeOpen(binding,eventId);
-    if(!dest || !same(identity,accountIdentity()))return false;
+    const current=accountIdentity();
+    if(!dest || !same(identity,current)||identity.mode!==current.mode)return false;
     if(dest.route==='member-support' && root.WFPlatformSupport?.open){await root.WFPlatformSupport.open();return true;}
     if(dest.route==='owner-approval'){
       root.location.assign(new URL('./platform/#company/'+dest.params.workspaceId+'/activation',root.location.href).href);return true;
@@ -302,8 +304,23 @@
       return await openSelected(eventId,binding.deviceId);
     }catch{return false;}
   }
-  async function onMessage({data}) {
+  async function onMessage({data,ports,source}) {
+    if (data?.type==='wf-push-client-scope') {
+      const port=ports?.[0];
+      if (!port||!source||source!==nav.serviceWorker?.controller)return;
+      try{port.postMessage(accountIdentity()||savedIdentity());}finally{port.close();}
+      return;
+    }
     if (data?.type === 'wf-push-subscription-change') { verified = ''; await refresh(); return; }
+    if (data?.type==='wf-push-open'&&!accountIdentity()&&savedIdentity()&&source&&source===nav.serviceWorker?.controller) {
+      await loadDevice();
+      const saved=savedIdentity();
+      if(!same(device.binding,saved)||device.binding.mode!==saved.mode||device.binding.deviceId!==data.deviceId||!device.binding.active)return;
+      if(!device.entries.some(entry=>entry.eventId===data.eventId))return;
+      // The existing live-authorized openFromAddress path will consume the selection on reconnect.
+      const url=new URL(root.location.href);url.searchParams.set('wf-notice',data.eventId);
+      root.history.replaceState(root.history.state,'',url.href);return;
+    }
     if (!['wf-push-changed', 'wf-push-open'].includes(data?.type) || !accountIdentity()) return;
     await loadDevice(); emit();
     if(data.type==='wf-push-changed'&&data.audible&&doc.visibilityState==='visible')root.WFDeviceFeedback?.alert();

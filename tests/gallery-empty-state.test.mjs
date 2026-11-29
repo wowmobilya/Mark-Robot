@@ -42,8 +42,8 @@ test('catalog with no published products hides irrelevant actions and offers man
     assert.equal(f.musicMounts(),0,'Music belongs to the management route, not product browsing');
     const controls=descendants(f.container).filter(e=>e.tagName==='BUTTON');
     assert.ok(controls.some(e=>e.textContent==='Retry'));
-    const canonical=controls.find(e=>e.textContent==='Open WOW products');
-    assert.ok(canonical,'Primary WOW products must be accessible directly');
+    const canonical=controls.find(e=>e.textContent==='Open Mark Robot products');
+    assert.ok(canonical,'Primary Mark Robot products must be accessible directly');
     await canonical.fire('click');assert.deepEqual(f.opened,['main:products']);
     const management=controls.find(e=>e.textContent==='Showcase settings');
     assert.ok(management,'Owner can reach the existing management section');
@@ -57,7 +57,7 @@ test('empty catalog for customers does not expose staff management',async()=>{
   try{
     await settle(()=>f.container.textContent.includes('لا توجد منتجات منشورة'));
     assert.equal(f.musicMounts(),0);
-    assert.ok(!descendants(f.container).some(e=>e.tagName==='BUTTON'&&/إدارة عرض|فتح منتجات WOW/.test(e.textContent)));
+    assert.ok(!descendants(f.container).some(e=>e.tagName==='BUTTON'&&/إدارة عرض|فتح منتجات مارك ربوت/.test(e.textContent)));
     assert.equal(f.requests[0].action,'gallery.snapshot');
     assert.equal(f.requests[0].payload.manage,false);
   }finally{handle.dispose();}
@@ -71,7 +71,7 @@ test('gallery music remains available within its management section',async()=>{
     await settle(()=>descendants(f.container).some(e=>e.tagName==='BUTTON'&&e.textContent==='Products'));
     const nativeProducts=descendants(f.container).find(e=>e.tagName==='BUTTON'&&e.textContent==='Products');
     await nativeProducts.fire('click');
-    assert.deepEqual(f.opened,['main:products'],'Gallery management must open WOW primary products, not an unregistered module');
+    assert.deepEqual(f.opened,['main:products'],'Gallery management opens the primary product directory');
   }finally{handle.dispose();}
 });
 
@@ -129,7 +129,7 @@ test('first offline visit explains why the phone has no records and preserves ow
  try{
   await settle(()=>f.container.textContent.includes('No saved copy on this phone'));
   assert.ok(f.container.textContent.includes('verified account'));
-  assert.equal(descendants(f.container).some(e=>e.tagName==='BUTTON'&&e.textContent==='Open WOW products'),false);
+  assert.equal(descendants(f.container).some(e=>e.tagName==='BUTTON'&&e.textContent==='Open Mark Robot products'),false);
  }finally{handle.dispose();}
 });
 

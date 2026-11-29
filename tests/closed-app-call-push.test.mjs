@@ -9,13 +9,13 @@ const require=createRequire(import.meta.url);
 const device=require('../modules/platform/push/wow-push-device.js');
 const read=path=>readFile(new URL(path,import.meta.url),'utf8');
 
-async function setup(){
+async function setup({recipientRole='customer'}={}){
  const db=await createProviderTestDatabase(),manifest=JSON.parse(await read('../supabase/release.json'));
  for(const migration of manifest.migrations.slice(1))await db.exec(await read('../supabase/'+migration));
  const workspace=randomUUID(),owner=randomUUID(),customer=randomUUID(),ownerSid=randomUUID(),customerSid=randomUUID();
  await db.query("insert into public.wow_workspaces(id,name) values($1,'WOW')",[workspace]);
  for(const [id,sid,email,username,role] of [[owner,ownerSid,'test-owner@example.invalid','owner','owner'],
-  [customer,customerSid,'test-customer@example.invalid','customer','customer']]){
+  [customer,customerSid,'test-customer@example.invalid','customer',recipientRole]]){
   await db.query("insert into auth.users(id,email,email_confirmed_at) values($1,$2,now())",[id,email]);
   await db.query("insert into auth.sessions(id,user_id) values($1,$2)",[sid,id]);
   await db.query("insert into public.wow_accounts(id,workspace_id,login_email,username,name,role,permissions) values($1,$2,$3,$4,$4,$5,$6)",
@@ -85,6 +85,50 @@ test('without an opted-in device, the application does not fabricate push delive
  assert.equal(call.status,'ringing');
  const count=(await db.query("select count(*)::int n from public.wow_push_events where kind='call'")).rows[0].n;
  assert.equal(count,0);
+});
+
+test('a closed employee app remains reachable after idle expiry without granting protected access',async t=>{
+ const {db,workspace,owner,customer,ownerSid,customerSid,room}=await setup({recipientRole:'sales'});t.after(()=>db.close());
+ const proof='a'.repeat(64),subId=randomUUID(),endpoint='https://fcm.googleapis.com/fcm/send/closed-employee-fixture';
+ await db.query('insert into public.wow_account_installations(account_id,digest) values($1,$2)',[customer,proof]);
+ await db.query("insert into public.wow_push_subscriptions(id,workspace_id,account_id,session_id,session_version,device_id,endpoint,endpoint_hash,p256dh,auth_key,language) values($1,$2,$3,$4,1,'remembered-employee',$5,$6,$7,$8,'ar')",
+  [subId,workspace,customer,customerSid,endpoint,createHash('sha256').update(endpoint).digest('hex'),'A'.repeat(87),'B'.repeat(22)]);
+ await db.query("update public.wow_sessions set started_at=now()-interval '45 days',last_active_at=now()-interval '45 days' where session_id=$1",[customerSid]);
+ const reachable=async()=>(await db.query('select count(*)::int n from public.wow_push_active_devices where id=$1',[subId])).rows[0].n;
+ assert.equal(await reachable(),1);
+ const actor={userId:customer,sessionId:customerSid,installationHash:proof};
+ await assert.rejects(db.query("select public.wow_service('session.snapshot',$1)",[actor]),/SESSION_EXPIRED/);
+ const call=await makeCall(db,owner,ownerSid,room,'audio');assert.equal(call.status,'ringing');
+ const jobs=(await db.query("select count(*)::int n from public.wow_push_events e join public.wow_push_jobs j on j.event_id=e.id where e.kind='call' and e.recipient_id=$1 and j.subscription_id=$2",[customer,subId])).rows[0];
+ assert.equal(jobs.n,1,'a real call creates the opted-in employee delivery job after a long browser absence');
+ const payload=(await db.query("select wow_notify.payload('call',$1,$2,$3) body",[call.id,workspace,customer])).rows[0].body;
+ assert.equal(payload.callId,call.id);assert.ok(Date.parse(payload.expiresAt)>Date.now());
+ // Every actual revocation boundary still removes the delivery target. These
+ // transactions roll back, so each case independently checks the same device.
+ const denials=[
+  ["update public.wow_push_subscriptions set active=false where id=$1",subId],
+  ["update public.wow_push_subscriptions set expires_at=now()-interval '1 second' where id=$1",subId],
+  ['update public.wow_sessions set closed_at=now() where session_id=$1',customerSid],
+  ['update public.wow_sessions set session_version=2 where session_id=$1',customerSid],
+  ["update public.wow_accounts set status='suspended' where id=$1",customer],
+  ["update public.wow_accounts set expires_at=now()-interval '1 second' where id=$1",customer],
+  ["update public.wow_accounts set permissions='{}' where id=$1",customer],
+  ["update public.wow_workspaces set status='suspended' where id=$1",workspace],
+  ["update auth.sessions set not_after=now()-interval '1 second' where id=$1",customerSid],
+  ['delete from auth.sessions where id=$1',customerSid],
+  ['update auth.users set deleted_at=now() where id=$1',customer],
+  ["update auth.users set banned_until=now()+interval '1 day' where id=$1",customer],
+  ['update auth.users set is_anonymous=true where id=$1',customer]
+ ];
+ for(const [sql,id] of denials){await db.exec('begin');try{await db.query(sql,[id]);assert.equal(await reachable(),0,sql);}finally{await db.exec('rollback');}}
+ assert.equal((await db.query("select has_table_privilege('anon','public.wow_push_active_devices','select') anon,has_table_privilege('authenticated','public.wow_push_active_devices','select') authenticated")).rows[0].anon,false);
+ assert.equal((await db.query("select has_table_privilege('authenticated','public.wow_push_active_devices','select') allowed")).rows[0].allowed,false);
+ // Opening the invitation must renew through the fresh-provider-only RPC first.
+ const renewed=(await db.query('select public.wow_session_refresh($1) result',[actor])).rows[0].result;
+ assert.equal(renewed.identity.currentAccount.id,customer);assert.equal(renewed.identity.currentAccount.role,'sales');
+ const status=(await db.query("select public.wow_voice_service('status',$1) result",[{...actor,callId:call.id}])).rows[0].result;
+ assert.equal(status.id,call.id);
+ await db.query("select public.wow_service('session.close',$1)",[actor]);assert.equal(await reachable(),0);
 });
 
 test('notification navigation rejects arbitrary routes and forged call identifiers',()=>{

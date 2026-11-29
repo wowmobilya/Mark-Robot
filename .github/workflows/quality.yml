@@ -70,16 +70,16 @@ jobs:
         if: ${{ !cancelled() && steps.browser_ready.outcome == 'success' }}
         timeout-minutes: 2
         # Synthetic browser fixtures with local assets; no live account or credentials.
-        run: node --test tests/touch-keyboard.browser.cjs tests/dashboard-startup.browser.cjs tests/owner-recovery.browser.cjs tests/call-entrypoints.browser.cjs tests/platform-support.browser.cjs tests/support-settings.browser.cjs tests/company-join.browser.cjs tests/chat-layout.browser.cjs tests/chat-polls.browser.cjs tests/chat-entry.browser.cjs
+        run: node --test tests/touch-keyboard.browser.cjs tests/dashboard-startup.browser.cjs tests/owner-recovery.browser.cjs tests/call-entrypoints.browser.cjs tests/platform-support.browser.cjs tests/support-settings.browser.cjs tests/company-join.browser.cjs tests/chat-layout.browser.cjs tests/chat-reentry.browser.cjs tests/chat-timeline.browser.cjs tests/chat-polls.browser.cjs tests/chat-entry.browser.cjs
       - name: Verify founder navigation, preferences, company branding and deferred finance startup
         if: ${{ !cancelled() && steps.browser_ready.outcome == 'success' }}
         timeout-minutes: 2
-        run: node --test tests/platform-login-experience.browser.cjs tests/platform-dashboard.browser.cjs tests/server-reader.browser.cjs tests/server-guide-speech.browser.cjs tests/platform-account-password.browser.cjs tests/platform-server-robot.browser.cjs tests/platform-brand.browser.cjs tests/platform-preferences.browser.cjs tests/finance-startup.browser.cjs tests/owner-alerts.browser.cjs tests/owner-enrollment.browser.cjs tests/company-invite-install.browser.cjs
+        run: node --test tests/platform-login-experience.browser.cjs tests/platform-session.browser.cjs tests/platform-dashboard.browser.cjs tests/server-reader.browser.cjs tests/server-guide-speech.browser.cjs tests/platform-account-password.browser.cjs tests/platform-server-robot.browser.cjs tests/platform-brand.browser.cjs tests/platform-preferences.browser.cjs tests/finance-startup.browser.cjs tests/owner-alerts.browser.cjs tests/owner-enrollment.browser.cjs tests/company-invite-install.browser.cjs
       - name: Verify smart entry, QR codes, install, permissions and location consent
         if: ${{ !cancelled() && steps.browser_ready.outcome == 'success' }}
         timeout-minutes: 3
         # Routed synthetic accounts and mocked device data; no customer location or provider traffic.
-        run: WF_DESKTOP_APP_TEST=1 xvfb-run -a node --test tests/accounts-login.browser.cjs tests/company-install-routes.browser.cjs tests/qr-onboarding.browser.cjs tests/install-guide.browser.cjs tests/app-permissions.browser.cjs tests/location-share.browser.cjs tests/platform-install.browser.cjs tests/prayer-card.browser.cjs tests/turkey-calendar.browser.cjs tests/hosting-billing.browser.cjs
+        run: WF_DESKTOP_APP_TEST=1 xvfb-run -a node --test tests/accounts-login.browser.cjs tests/accounts-device-reopen.browser.cjs tests/company-install-routes.browser.cjs tests/qr-onboarding.browser.cjs tests/install-guide.browser.cjs tests/app-permissions.browser.cjs tests/location-share.browser.cjs tests/platform-install.browser.cjs tests/prayer-card.browser.cjs tests/turkey-calendar.browser.cjs tests/hosting-billing.browser.cjs
       - name: Verify invoice delivery and release notes in five languages
         if: ${{ !cancelled() && steps.browser_ready.outcome == 'success' }}
         timeout-minutes: 2
@@ -99,7 +99,9 @@ jobs:
         if: ${{ !cancelled() && steps.browser_ready.outcome == 'success' }}
         timeout-minutes: 2
         # Loopback server and DevTools events only; no push provider or credentials.
-        run: node tests/wow-push.browser.cjs
+        run: |
+          node tests/wow-push.browser.cjs
+          node --test tests/push-window-routing.browser.cjs
       - name: Verify integrated WOW mobile RTL workspaces
         if: ${{ !cancelled() && steps.browser_ready.outcome == 'success' }}
         timeout-minutes: 2
@@ -141,13 +143,15 @@ jobs:
         env:
           BROWSER_ENGINE: webkit
         # Local synthetic fixtures only; this is browser-engine coverage, not a physical iPhone test.
-        run: node --test tests/chat-layout.browser.cjs tests/chat-polls.browser.cjs tests/chat-entry.browser.cjs tests/platform-account-password.browser.cjs tests/release-notes.browser.cjs tests/accounts-login.browser.cjs tests/install-guide.browser.cjs tests/app-permissions.browser.cjs tests/location-share.browser.cjs tests/touch-keyboard.browser.cjs tests/qr-onboarding.browser.cjs tests/company-install-routes.browser.cjs tests/prayer-card.browser.cjs tests/turkey-calendar.browser.cjs tests/hosting-billing.browser.cjs tests/label-translation-ui.browser.cjs
+        run: node --test tests/chat-layout.browser.cjs tests/chat-reentry.browser.cjs tests/chat-timeline.browser.cjs tests/chat-polls.browser.cjs tests/chat-entry.browser.cjs tests/platform-account-password.browser.cjs tests/release-notes.browser.cjs tests/accounts-login.browser.cjs tests/platform-login-experience.browser.cjs tests/platform-session.browser.cjs tests/install-guide.browser.cjs tests/app-permissions.browser.cjs tests/location-share.browser.cjs tests/touch-keyboard.browser.cjs tests/qr-onboarding.browser.cjs tests/company-install-routes.browser.cjs tests/prayer-card.browser.cjs tests/turkey-calendar.browser.cjs tests/hosting-billing.browser.cjs tests/label-translation-ui.browser.cjs
       - name: Verify movable call presentation and explicit output consent in WebKit
         timeout-minutes: 2
         env:
           BROWSER_ENGINE: webkit
         # Presentation-only media fixtures; native RTP and capture remain Chromium release gates.
-        run: node --test --test-name-pattern='focused incoming|system output requires' tests/call-screen.browser.cjs
+        run: |
+          node --test --test-name-pattern='focused incoming|system output requires' tests/call-screen.browser.cjs
+          node --test tests/push-window-routing.browser.cjs
       - name: Verify workflow and Mark playback in WebKit
         timeout-minutes: 4
         env:

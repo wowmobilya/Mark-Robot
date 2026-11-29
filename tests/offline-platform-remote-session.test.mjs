@@ -24,17 +24,18 @@ async function company(role='sales'){
   const issue=createOfflineGrantActions({rpc:async()=>snapshot(),offlineSessionTimes:async()=>({started_at:new Date(f.started),last_active_at:new Date(f.active)}),
     origins:[origin],endpoint,permissionKeys:policy.permissionKeys,signingKey:jwk,now:()=>f.clock})['offline.memberGrant'];
   f.tab=function({online=true,disk=f.disk,storage=f.storage,query,roleHint=role}={}){
-    const calls=[],events=new Map(),mounted=[],localStorage={getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)};
+    const calls=[],events=new Map(),mounted=[],surfaces=new Map(),localStorage={getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)};
+    let route='chat';
     const store=Store.create({indexedDB:disk,crypto:webcrypto,now:()=>f.clock});
     const element=()=>({children:[],dataset:{},classList:{add(){},toggle(){}},append(...n){this.children.push(...n);},
       replaceChildren(...n){this.children=n;},addEventListener(){},setAttribute(){}});
-    const doc={visibilityState:'visible',addEventListener(){},querySelector:()=>({id:'page-chat'}),createElement:element,getElementById:()=>element()};
+    const doc={visibilityState:'visible',addEventListener(){},querySelector:()=>({id:'page-'+route}),createElement:element,getElementById:()=>element()};
     const root={location:new URL(origin+(query??('?wf-cloud='+(roleHint==='owner'?'owner':'employee')+'&workspace='+f.workspace))),
       localStorage,sessionStorage:{removeItem(){},getItem:()=>null},navigator:{onLine:online,locks:{request:(key,...args)=>args.at(-1)()}},
       crypto:webcrypto,document:doc,WFModuleStore:{create:()=>store},WFOfflineOwnerGrant:Grant,WFAccountPolicy:policy,
       WOW_CLOUD_CONFIG:{enabled:true,endpoint,workspaceId:f.workspace,publishableKey:'public-fixture',offlineGrantPin:pin},
-      addEventListener(type,fn){if(!events.has(type))events.set(type,[]);events.get(type).push(fn);},showPage(){},
-      WFOperations:{locale:()=>'en',icon:()=>'',register:()=>({body:element(),page:element(),actions:element()})},
+      addEventListener(type,fn){if(!events.has(type))events.set(type,[]);events.get(type).push(fn);},showPage(id){route=id;},
+      WFOperations:{locale:()=>'en',icon:()=>'',register:def=>{const surface={body:element(),page:element(),actions:element()};surfaces.set(def.id,surface);return surface;}},
       WFModuleTransport:{create:opts=>Transport.create({...opts,now:()=>f.clock,channel:null,isOnline:()=>root.navigator.onLine,
         isVisible:()=>true,setTimeout:()=>1,clearTimeout(){}})},
       fetch:async(url,opts)=>{
@@ -53,19 +54,71 @@ async function company(role='sales'){
           payload=await issue({actor:{userId:f.account.id,sessionId:f.session},body,request:new Request(endpoint,{headers:{origin}})});
         }else if(body.action==='chat.rooms')payload={rooms:[{id:f.room,name:'Saved room'}]};
         else if(body.action==='chat.send'){f.posted.push(body.requestId);f.lastSent=body;payload={id:randomUUID()};}
+        else if(f.readResults?.has(body.action))payload=f.readResults.get(body.action);
         return Response.json({ok:true,...payload});
       }};
+    if(f.useGlobalCalls){
+      doc.body=element();root.WFChatCallUI={mount:({api})=>({api,dispose(){},updateLanguage(){}})};
+    }
     const ctx=vm.createContext({window:root,Date:class extends Date{static now(){return f.clock;}},URL,URLSearchParams,setTimeout,clearTimeout,queueMicrotask});
     vm.runInContext(scripts[0],ctx);
     const cloud=root.WFCloud;
     root.WFAccountAccess={service:cloud,can:key=>policy.can(cloud.getSnapshot().currentAccount,key)};
     vm.runInContext(scripts[1],ctx);
-    root.WFModules.register({id:'chat',permission:'chat.view',title:{en:'Chat'},mount({api}){mounted.push(api);return {dispose(){}};}});
-    return {cloud,calls,mounted,root,fire:async type=>{for(const fn of events.get(type)||[])await fn({type});}};
+    const register=id=>root.WFModules.register({id,permission:policy.permissionForRoute(id),title:{en:id},mount({api}){mounted.push(api);return {dispose(){}};}});
+    register('chat');
+    return {cloud,calls,mounted,root,surfaces,register,fire:async type=>{for(const fn of events.get(type)||[])await fn({type});}};
   };
   f.room=randomUUID();return f;
 }
 const login=(c,rememberDevice=true)=>c.signIn({username:'fixture',password:'test-password',rememberDevice});
+
+test('ordinary online room-call history persists for a signed employee cold reopen while signaling stays live-only',async()=>{
+ const f=await company();f.useGlobalCalls=true;
+ const call={id:randomUUID(),roomId:f.room,status:'completed',kind:'audio',endedAt:new Date(f.clock).toISOString()};
+ f.readResults=new Map([['chat.call.history',{history:[call]}]]);
+ const online=f.tab();await online.cloud.ready;await login(online.cloud);await until(()=>online.mounted.length);
+ const service=online.mounted.at(-1).callUi;
+ await online.mounted.at(-1).request('chat.rooms');
+ const realTime=await service.api.request('chat.call.history',{roomId:f.room},{refresh:true});assert.equal(realTime._sync.source,'server');
+ const saved=f.tab({online:false,query:''});await saved.cloud.ready;await until(()=>saved.mounted.length);
+ const api=saved.mounted.at(-1);assert.equal(api.callUi,null);
+ const cached=await api.request('chat.call.history',{roomId:f.room});assert.equal(cached._sync.stale,true);assert.deepEqual(cached.history,[call]);
+ await assert.rejects(api.request('chat.call.history',{roomId:randomUUID()}),{code:'OFFLINE_NOT_CACHED'});
+ await assert.rejects(api.request('chat.call.start',{roomId:f.room,kind:'audio'}),{code:'NETWORK'});assert.deepEqual(saved.calls,[]);
+});
+
+test('a signed employee cold start restores precise saved routes and distinguishes live-only, unsaved and denied sections without requesting credentials',async()=>{
+ const f=await company('custom');
+ const pages=[
+  ['gallery','gallery.snapshot',{}],['gallery-studio','gallery.snapshot',{manage:true}],
+  ['my-orders','gallery.orders',{scope:'own'}],['gallery-orders','gallery.orders',{scope:'staff'}],
+  ['files','files.list',{query:'saved'}],['finance','finance.list',{tab:'transactions'}],
+  ['payroll','payroll.list',{tab:'employees'}],['metals','metals.list',{tab:'trades'}]
+ ];
+ f.account.permissions=[...new Set(['chat.view','chat.edit','assistant.view','communications.view',...pages.map(([route])=>policy.permissionForRoute(route))])];
+ f.readResults=new Map(pages.map(([,action])=>[action,{items:[{id:'saved-'+action}]}]));
+ function routes(tab){for(const id of [...pages.map(([id])=>id),'assistant','communications','server-admin'])tab.register(id);}
+ async function open(tab,id){const n=tab.mounted.length;tab.root.showPage(id);await until(()=>tab.mounted.length>n);return tab.mounted.at(-1);}
+ const online=f.tab();routes(online);await online.cloud.ready;await login(online.cloud);await until(()=>online.mounted.length);
+ for(const [route,action,params] of pages){
+  const value=await (await open(online,route)).request(action,params);assert.equal(value._sync.source,'server');
+ }
+ const saved=f.tab({online:false,query:''});routes(saved);await saved.cloud.ready;await until(()=>saved.mounted.length);
+ for(const [route,action,params] of pages){
+  const value=await (await open(saved,route)).request(action,params);assert.equal(value._sync.stale,true);
+  assert.deepEqual(value.items,[{id:'saved-'+action}]);
+ }
+ const files=await open(saved,'files');
+ await assert.rejects(files.request('files.list',{query:'never viewed'}),{code:'OFFLINE_NOT_CACHED'});
+ for(const [id,caption] of [['assistant','This section needs internet access.'],['communications','This section needs internet access.'],['server-admin','Your account does not have permission']]){
+  const mounts=saved.mounted.length;saved.root.showPage(id);
+  const body=saved.surfaces.get(id).body;await until(()=>body.children[0]?.children[0]?.textContent);
+  assert(body.children[0].children[0].textContent.startsWith(caption));assert.equal(body.children[0].children.length,1);
+  assert.equal(saved.mounted.length,mounts);assert.equal(saved.cloud.getSnapshot().currentAccount.id,f.account.id);
+ }
+ assert.deepEqual(saved.calls,[]);
+});
 
 for(const role of ['sales','owner'])test('page update and new offline tab restore only signed '+role+' copies and keep the outbox until live recovery',async()=>{
   const f=await company(role),first=f.tab();await first.cloud.ready;await login(first.cloud);
@@ -115,6 +168,18 @@ test('signed employee deadline uses the server idle and absolute clocks even if 
   f.clock+=61000;const row=JSON.parse(f.storage.get(key));f.storage.set(key,JSON.stringify({...row,active:f.clock,started:f.clock}));
   assert.equal(cold.cloud.getSnapshot().currentAccount,null);
   const replay=f.tab({online:false});await replay.cloud.ready;assert.equal(replay.cloud.getSnapshot().currentAccount,null);
+});
+
+test('offline grant expiry locks saved content but retains the refresh credential and draft for the same verified member',async()=>{
+  const f=await company();f.active=f.clock-29*60000;
+  const live=f.tab();await login(live.cloud);await until(()=>live.mounted.length);
+  await live.mounted.at(-1).request('chat.rooms');
+  const cold=f.tab({online:false,query:''});await cold.cloud.ready;await until(()=>cold.mounted.length);
+  const id=randomUUID();assert.equal((await cold.mounted.at(-1).request('chat.send',{roomId:f.room,requestId:id,text:'Private draft'})).queued,true);
+  f.clock+=61000;assert.equal(cold.cloud.getSnapshot().currentAccount,null);
+  const waiting=f.tab({online:false,query:''});await waiting.cloud.ready;assert.equal(waiting.cloud.getSnapshot().currentAccount,null);assert.deepEqual(f.posted,[]);
+  f.active=f.started=f.clock;waiting.root.navigator.onLine=true;await waiting.fire('online');await until(()=>waiting.mounted.at(-1)?.getSession().authenticated);
+  await waiting.mounted.at(-1).syncNow();assert.deepEqual(f.posted,[id]);assert.equal(waiting.cloud.getSnapshot().resumedDevice,true);
 });
 
 test('gateway outages preserve cold saved access and its queued draft until a live refresh succeeds',async()=>{

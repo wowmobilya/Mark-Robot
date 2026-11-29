@@ -75,6 +75,8 @@ export function createRestDependencies({url,serviceKey,fetch:fetcher=globalThis.
     ownerEnrollment:(action,data)=>call('/rest/v1/rpc/wow_owner_enrollment',{body:{p_action:action,p_data:data},kind:'rpc'}),
     rpc:(action,data)=>call('/rest/v1/rpc/wow_service',{body:{p_action:action,p_data:data},kind:'rpc'}),
     deviceSession:(action,data)=>call('/rest/v1/rpc/wow_device_session',{body:{p_action:action,p_data:data},kind:'rpc'}),
+    // Fixed internal RPC: the handler invokes it only after verified Auth refresh.
+    renewSession:data=>call('/rest/v1/rpc/wow_session_refresh',{body:{p_data:data},kind:'rpc'}),
     hostingBillingRpc:(actor,action,data)=>call('/rest/v1/rpc/wow_hosting_billing',{body:{p_user:actor.userId,p_session:actor.sessionId,p_action:action,p_data:data},kind:'rpc'}),
     labelRpc:(actor,action,data)=>call('/rest/v1/rpc/wow_label_service',{body:{p_user:actor.userId,p_session:actor.sessionId,p_action:action,p_data:data},kind:'rpc'}),
     workflowRpc:(actor,action,data)=>call('/rest/v1/rpc/wow_workflow_service',{body:{p_user:actor.userId,p_session:actor.sessionId,p_action:action,p_data:data},kind:'rpc'}),

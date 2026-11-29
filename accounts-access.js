@@ -9,12 +9,12 @@
     approvalWaiting:['طلب تفعيل حسابك قيد المراجعة. سيفتح البرنامج تلقائيًا بعد الموافقة.','Your activation request is under review. The app will open automatically after approval.','Etkinleştirme isteğiniz inceleniyor. Onaydan sonra uygulama otomatik olarak açılacak.','Votre demande est en cours d’examen. L’application s’ouvrira automatiquement après validation.','Заявка на активацию рассматривается. После одобрения приложение откроется автоматически.'],
     cancelWait:['إلغاء الانتظار','Cancel waiting','Beklemeyi iptal et','Arrêter l’attente','Отменить ожидание'],
     approved:['مبروك! تم تفعيل حسابك.','Congratulations! Your account is active.','Tebrikler! Hesabınız etkinleştirildi.','Félicitations ! Votre compte est activé.','Поздравляем! Ваш аккаунт активирован.'],
-    rememberMember:['تذكّر حساب الموظف على هذا الجهاز ضمن مدة الجلسة','Remember this employee account for the session','Oturum süresince bu çalışanı hatırla','Mémoriser ce compte employé pour la durée de la session','Запомнить сотрудника на время сеанса'],
+    rememberMember:['البقاء مسجّل الدخول على هذا الجهاز','Stay signed in on this device','Bu cihazda oturumumu açık tut','Rester connecté sur cet appareil','Оставаться в системе на этом устройстве'],
     deviceBound:['هذا الحساب مرتبط بجهاز آخر. اطلب من مالك الشركة إضافة حساب لهذا الجهاز أو فك ربط الجهاز السابق.','This account is linked to another device. Ask the company owner for an account for this device or to release the previous device.','Bu hesap başka bir cihaza bağlı. Şirket sahibinden bu cihaz için bir hesap açmasını veya önceki cihazın bağlantısını kaldırmasını isteyin.','Ce compte est associé à un autre appareil. Demandez au propriétaire un compte pour cet appareil ou la dissociation de l’ancien appareil.','Аккаунт привязан к другому устройству. Попросите владельца компании создать аккаунт для этого устройства или отвязать прежнее устройство.'],
     deviceBlocked:['هذا الجهاز محظور. اطلب من مسؤول الشركة إلغاء الحظر.','This device is blocked. Ask your company administrator to unblock it.','Bu cihaz engellendi. Şirket yöneticinizden engeli kaldırmasını isteyin.','Cet appareil est bloqué. Demandez à votre administrateur de le débloquer.','Устройство заблокировано. Попросите администратора компании разблокировать его.'],
     deviceLimit:['وصلت الشركة إلى الحد المسموح للأجهزة. اطلب من المالك إدارة الأجهزة المرتبطة أو زيادة سعة الباقة.','The company has reached its device limit. Ask the owner to manage linked devices or increase the plan limit.','Şirket cihaz sınırına ulaştı. Şirket sahibinden bağlı cihazları yönetmesini veya paket sınırını artırmasını isteyin.','La société a atteint sa limite d’appareils. Demandez au propriétaire de gérer les appareils associés ou d’augmenter la limite du forfait.','Компания достигла лимита устройств. Попросите владельца проверить связанные устройства или увеличить лимит тарифа.'],
     subscriptionExpired:['انتهى اشتراك الشركة. اطلب من مسؤول الشركة تجديده لتفعيل هذا الجهاز.','The company subscription has expired. Ask your company administrator to renew it to activate this device.','Şirket aboneliği sona erdi. Bu cihazı etkinleştirmek için yöneticinizden aboneliği yenilemesini isteyin.','L’abonnement de la société a expiré. Demandez à votre administrateur de le renouveler pour activer cet appareil.','Подписка компании истекла. Попросите администратора продлить её, чтобы активировать устройство.'],
-    deviceStorage:['حدّث التطبيق واسمح بالتخزين على هذا الجهاز، ثم أعد المحاولة.','Update WOW and allow device storage, then try again.','WOW’u güncelleyin ve cihaz depolamasına izin verip tekrar deneyin.','Mettez WOW à jour et autorisez le stockage sur cet appareil, puis réessayez.','Обновите WOW и разрешите хранение данных на этом устройстве, затем повторите попытку.'],
+    deviceStorage:['حدّث التطبيق واسمح بالتخزين على هذا الجهاز، ثم أعد المحاولة.','Update Mark Robot and allow device storage, then try again.','Mark Robot’u güncelleyin ve cihaz depolamasına izin verip tekrar deneyin.','Mettez Mark Robot à jour et autorisez le stockage sur cet appareil, puis réessayez.','Обновите Mark Robot и разрешите хранение данных на этом устройстве, затем повторите попытку.'],
     title:['تسجيل الدخول','Sign in','Giriş yap','Connexion','Вход'],
     introLocal:['استخدم حسابًا محفوظًا على هذا الجهاز.','Use an account saved on this device.','Bu cihazda kayıtlı bir hesabı kullanın.','Utilisez un compte enregistré sur cet appareil.','Используйте аккаунт, сохранённый на этом устройстве.'],
     introCloud:['استخدم الحساب الذي حصلت عليه من شركتك.','Use the account provided by your company.','Şirketinizin verdiği hesabı kullanın.','Utilisez le compte fourni par votre entreprise.','Используйте аккаунт, выданный вашей компанией.'],
@@ -42,10 +42,10 @@
     show:['إظهار كلمة المرور','Show password','Parolayı göster','Afficher le mot de passe','Показать пароль'],hide:['إخفاء كلمة المرور','Hide password','Parolayı gizle','Masquer le mot de passe','Скрыть пароль'],
     entering:['جارٍ التحقق…','Checking…','Kontrol ediliyor…','Vérification…','Проверка…'],
     local:['حسابات هذا الجهاز. إدارة الربط السحابي متاحة في الإعدادات.','Accounts on this device. Manage the cloud connection in Settings.','Bu cihazdaki hesaplar. Bulut bağlantısını Ayarlar bölümünde yönetin.','Comptes de cet appareil. Gérez la connexion cloud dans les paramètres.','Учётные записи этого устройства. Облачное подключение настраивается в параметрах.'],
-    cloud:['هذه مساحة حساب سحابي. يُتحقق من حسابك وصلاحياتك على خادم WOW.','This is a cloud account workspace. WOW verifies your account and permissions on the server.','Bu bir bulut hesabı çalışma alanıdır. WOW, hesabınızı ve izinlerinizi sunucuda doğrular.','Cet espace utilise un compte cloud. WOW vérifie le compte et ses droits sur le serveur.','Это рабочее пространство облачной учётной записи. WOW проверяет учётную запись и права на сервере.'],
-    network:['تعذّر الاتصال بخادم WOW. تحقق من الإنترنت ثم أعد المحاولة.','Could not connect to WOW. Check your connection and retry.','WOW sunucusuna bağlanılamadı. Bağlantınızı kontrol edip yeniden deneyin.','Connexion à WOW impossible. Vérifiez Internet et réessayez.','Не удалось подключиться к WOW. Проверьте Интернет и повторите попытку.'],
+    cloud:['هذه مساحة حساب سحابي. يُتحقق من حسابك وصلاحياتك على خادم مارك ربوت.','This is a cloud account workspace. Mark Robot verifies your account and permissions on the server.','Bu bir bulut hesabı çalışma alanıdır. Mark Robot, hesabınızı ve izinlerinizi sunucuda doğrular.','Cet espace utilise un compte cloud. Mark Robot vérifie le compte et ses droits sur le serveur.','Это рабочее пространство облачной учётной записи. Mark Robot проверяет учётную запись и права на сервере.'],
+    network:['تعذّر الاتصال بخادم مارك ربوت. تحقق من الإنترنت ثم أعد المحاولة.','Could not connect to Mark Robot. Check your connection and retry.','Mark Robot sunucusuna bağlanılamadı. Bağlantınızı kontrol edip yeniden deneyin.','Connexion à Mark Robot impossible. Vérifiez Internet et réessayez.','Не удалось подключиться к Mark Robot. Проверьте Интернет и повторите попытку.'],
     cloudUnavailable:['الربط السحابي غير جاهز على هذه النسخة. أعد تحميل البرنامج أو راجع المالك.','Cloud access is not ready in this version. Reload the app or contact the owner.','Bu sürümde bulut erişimi hazır değil. Uygulamayı yenileyin veya işletme sahibine başvurun.','L’accès cloud n’est pas prêt dans cette version. Rechargez l’application ou contactez le propriétaire.','Облачный доступ в этой версии не готов. Обновите приложение или обратитесь к владельцу.'],
-    session:['جلسة الأدمن تبقى مفتوحة أثناء الخمول وتحديث الصفحة في هذه النافذة. حساب العامل يُقفل بعد 30 دقيقة دون استخدام وعند تحديث الصفحة.','The owner stays signed in during inactivity and page reloads in this tab. Employee accounts lock after 30 idle minutes and on reload.','Sahip bu sekmede işlem yapmadığında ve sayfa yenilendiğinde oturumunu korur. Çalışan hesapları 30 dakika kullanılmadığında ve sayfa yenilendiğinde kilitlenir.','Le propriétaire reste connecté dans cet onglet pendant l’inactivité et au rechargement. Les comptes employés se verrouillent après 30 minutes d’inactivité et au rechargement.','Владелец остаётся в системе при бездействии и перезагрузке этой вкладки. Учётные записи сотрудников блокируются после 30 минут бездействия и при перезагрузке.'],
+    session:['عند تذكّر هذا الجهاز، تستطيع فتح البرنامج من جديد بحسابك. سجّل الخروج قبل تسليم الجهاز لشخص آخر.','A remembered device can reopen your account. Sign out before handing it to another person.','Hatırlanan cihazda hesabınızı yeniden açabilirsiniz. Cihazı başka birine vermeden önce çıkış yapın.','Un appareil mémorisé peut rouvrir votre compte. Déconnectez-vous avant de le confier à une autre personne.','На запомненном устройстве можно снова открыть ваш аккаунт. Выйдите перед передачей устройства другому человеку.'],
     failed:['اسم الدخول أو كلمة المرور غير صحيحين، أو الحساب غير متاح.','The username or password is incorrect, or the account is unavailable.','Kullanıcı adı veya parola yanlış ya da hesap kullanılamıyor.','Identifiant ou mot de passe incorrect, ou compte indisponible.','Неверное имя или пароль, либо учётная запись недоступна.'],
     storage:['تعذّر قراءة حسابات الجهاز. أعد المحاولة؛ لم تُفتح البيانات.','Device accounts could not be read. Retry; business data remains locked.','Cihaz hesapları okunamadı. Yeniden deneyin; veriler kilitli kalır.','Impossible de lire les comptes. Réessayez ; les données restent verrouillées.','Не удалось прочитать учётные записи. Данные остаются заблокированы.'],
     retry:['إعادة المحاولة','Retry','Yeniden dene','Réessayer','Повторить'],
@@ -220,6 +220,8 @@
     }
     if(!lockSurface)return;
     lockSurface.dir=locale()==='ar'?'rtl':'ltr';lockSurface.lang=locale();
+    const brand=lockSurface.querySelector?.('.wf-login-brand-name');
+    if(brand)brand.textContent=root.WFMarkChatApp?(locale()==='ar'?'مارك شات':'Mark Chat'):(locale()==='ar'?'مارك ربوت':'Mark Robot');
     if(rememberCaption)rememberCaption.textContent=text('rememberMember');
     loginTitle.textContent=text('title');loginIntro.textContent=text(remoteMode?'introCloud':'introLocal');
     userCaption.textContent=text('username');passwordCaption.textContent=text('password');
@@ -260,14 +262,14 @@
       const keyboard=gate.querySelector('#wfTouchKeyboard[data-docked=true][open]');
       const editing=keyboard&&panel.contains(root.WFTouchKeyboard?.activeField);
       const edge=keyboard&&gate.dataset.entryDock!=='side'?keyboard.getBoundingClientRect().top:box.bottom;
-      panel.style.setProperty('--entry-sheet-left',(x-box.left)+'px');
+      panel.style.setProperty('--entry-sheet-left',x+'px');
       panel.style.setProperty('--entry-sheet-width',width+'px');
       panel.dataset.wide=String(width>=365);
       // On short screens the sheet can overlap its opener to keep every panel action in reach.
       panel.style.setProperty('--entry-sheet-height',Math.max(54,edge-box.top-2*gap)+'px');
       const required=panel.scrollHeight+panel.offsetHeight-panel.clientHeight;
       const bottom=editing?edge-gap:Math.min(edge-gap,Math.max(triggerBox.top-gap,box.top+gap+required));
-      panel.style.setProperty('--entry-sheet-bottom',(box.bottom-bottom)+'px');
+      panel.style.setProperty('--entry-sheet-bottom',(root.innerHeight-bottom)+'px');
     }
     function layout(){
       frame=0;
@@ -275,15 +277,13 @@
       if(!width||!height)return;
       gate.style.setProperty('--entry-vw',width+'px');gate.style.setProperty('--entry-vh',height+'px');
       gate.style.setProperty('--entry-top',(viewport?.offsetTop||0)+'px');gate.style.setProperty('--entry-left',(viewport?.offsetLeft||0)+'px');
-      const dock=gate.dataset.wfKeyboardOpen==='true',side=dock&&width>=545&&width>height*1.08;
-      const dockWidth=Math.max(276,Math.min(660,Math.round(width*.51))),dockHeight=Math.round(Math.max(210,Math.min(310,height*.37)));
-      gate.style.setProperty('--entry-pad-width',dockWidth+'px');gate.style.setProperty('--entry-pad-height',dockHeight+'px');
-      const availableWidth=width-(side?dockWidth+8:0),availableHeight=height-(dock&&!side?dockHeight+8:0);
-      gate.dataset.entryDock=side?'side':'bottom';
-      gate.dataset.entryFit=availableHeight<490?'mini':availableWidth<720||availableHeight<825||dock?'compact':'roomy';
-      gate.dataset.entryWide=String(availableWidth>=510);
-      if(gate.dataset.entryFit==='roomy'&&shell.offsetHeight>availableHeight-48)gate.dataset.entryFit='compact';
-      if(gate.dataset.entryFit==='compact'&&shell.offsetHeight>availableHeight-12)gate.dataset.entryFit='mini';
+      // Native fields remain the only editors. Adapt to the visible area without
+      // reserving space for a second keyboard or hiding overflowed form controls.
+      const focused=gate.contains(doc.activeElement)&&doc.activeElement?.matches('input:not([type=checkbox]),textarea');
+      gate.dataset.entryKeyboard=String(height+100<root.innerHeight||(focused&&height<540));
+      gate.dataset.entryFit=height<490?'mini':width<900||height<750?'compact':'roomy';
+      gate.dataset.entryWide=String(width>=510);
+      gate.dataset.entryLayout=width>=900&&height>=650?'desktop':width>=540&&height<520?'landscape':'mobile';
       placePanel();
     }
     function schedule(){if(!frame)frame=root.requestAnimationFrame(layout);}
@@ -366,6 +366,7 @@
     }
     root.addEventListener('resize',schedule);viewport?.addEventListener('resize',schedule);viewport?.addEventListener('scroll',schedule);
     root.addEventListener('wf-touch-keyboard-visibility',layout);
+    gate.addEventListener('focusin',schedule);gate.addEventListener('focusout',schedule);
     if(root.ResizeObserver){const observer=new root.ResizeObserver(schedule);observer.observe(shell);}
     root.addEventListener('pagehide',()=>closePanel(false));layout();
     return {translate,layout,closePanel};
@@ -377,13 +378,15 @@
       if(locales.includes(saved)){doc.documentElement.lang=saved;doc.documentElement.dir=saved==='ar'?'rtl':'ltr';}
     }catch(_){}
     lockSurface=make('section');lockSurface.id='wfAccountLock';lockSurface.hidden=true;
+    lockSurface.dataset.wfNativeKeyboard='';
     lockSurface.setAttribute('role','dialog');lockSurface.setAttribute('aria-modal','true');lockSurface.setAttribute('aria-labelledby','wfAccountLoginTitle');
     const shell=make('div','wf-account-login'),hero=make('header','wf-login-hero'),wordmark=make('div','wf-login-wordmark');
-    const sidebarName=doc.querySelector('#wfSidebarBrand > strong')?.textContent?.trim();
-    const name=root.WFAppIdentity?.current?.().name||(!/^wow furniture$/i.test(sidebarName||'')&&sidebarName)||(doc.documentElement?.lang==='ar'?'مارك ربوت':'Mark Robot');
+    const name=root.WFMarkChatApp?(locale()==='ar'?'مارك شات':'Mark Chat'):(locale()==='ar'?'مارك ربوت':'Mark Robot');
     const brandName=make('strong','wf-login-brand-name',name);brandName.dir='auto';
     productLine=make('p','wf-login-product-line');wordmark.append(brandName,productLine);
-    face=markFace();hero.append(face,wordmark);
+    face=markFace();
+    if(root.WFMarkChatApp){const image=make('img','wf-login-chat-icon');image.src='/chat/icon-192.png';image.alt='';face.dataset.chat='true';face.append(image);}
+    hero.append(face,wordmark);
     const card=make('section','wf-login-card'),header=make('header','wf-account-login-header');
     loginTitle=make('h1');loginTitle.id='wfAccountLoginTitle';loginIntro=make('p','wf-login-intro');picker=languagePicker();
     header.append(loginTitle,picker.trigger);loginForm=make('form');loginForm.id='wfAccountLoginForm';
@@ -409,8 +412,8 @@
         if(!loginBusy){feedback();field.removeAttribute('aria-invalid');pose(state);}
       });
     }
-    if(remoteMode&&root.WFCloudClient?.getClient?.()?.canRememberMember?.()){
-      const label=make('label','wf-account-remember');rememberMember=make('input');rememberMember.type='checkbox';
+    if(!remoteMode||root.WFCloudClient?.getClient?.()?.canRememberMember?.()){
+      const label=make('label','wf-account-remember');rememberMember=make('input');rememberMember.type='checkbox';rememberMember.checked=true;
       rememberCaption=make('span');label.append(rememberMember,rememberCaption);loginForm.append(label);
     }
     submit=make('button','wf-account-login-submit');submit.type='submit';submitCaption=make('span');submit.append(submitCaption,symbol('arrow'));loginForm.append(submit);
@@ -455,7 +458,7 @@
       loginBusy=true;submit.disabled=true;loginForm.setAttribute('aria-busy','true');feedback();pose('checking');
       const value=password.value;password.value='';password.type='password';showPassword.setAttribute('aria-pressed','false');translateLock();
       try{
-        const credentials={username:username.value,password:value,...(rememberMember?.checked?{rememberDevice:true}:{})};
+        const credentials={username:username.value,password:value,...(rememberMember?{rememberDevice:rememberMember.checked}:{})};
         const approvalToken=remoteMode&&root.crypto?.getRandomValues
           ?Array.from(root.crypto.getRandomValues(new Uint8Array(32)),byte=>byte.toString(16).padStart(2,'0')).join(''):null;
         let result=await service.signIn({...credentials,...(approvalToken?{approvalToken}:{})});
@@ -464,7 +467,7 @@
           if(!await waitForApproval(result.workspaceId,approvalToken)){pose('idle');return;}
           result=await service.signIn(credentials);
         }
-        if(rememberMember)rememberMember.checked=false;
+        if(rememberMember)rememberMember.checked=true;
         if(!policy.safeHome(snapshot().currentAccount)){feedback('noAccess','error');pose('error');await service.signOut();}
         else{
           pose('success');translateLock();
@@ -531,7 +534,8 @@
     if(booted&&state.configured&&!state.currentAccount){if(!explicitLockPending)invalidate();return;}
     if(previous?.currentAccount&&state.currentAccount&&previous.currentAccount.id!==state.currentAccount.id&&booted){invalidate();return;}
     const account=state.currentAccount,key=[state.configured,account?.id,account?.sessionVersion,account?.updatedAt,account?.role,account?.permissions?.join('|')].join(':');
-    if(loginResolve&&!loginBusy&&remoteOwner(state)&&policy.safeHome(account)&&!explicitLockPending&&!reloading){const resolve=loginResolve;loginResolve=null;resolve();}
+    const resumed=remoteMode&&state.resumedDevice===true&&(state.authenticated||state.offlineVerified)&&account?.status==='active';
+    if(loginResolve&&!loginBusy&&(remoteOwner(state)||resumed)&&policy.safeHome(account)&&!explicitLockPending&&!reloading){const resolve=loginResolve;loginResolve=null;resolve();}
     if(key!==lastUIKey){lastUIKey=key;updateSession();scheduleControls();root.dispatchEvent?.(new root.Event('wf-account-access-change'));}
   }
   async function beforeInit(){
@@ -731,26 +735,92 @@
     if(!can(action))return;
     service.recordActivity({action,targetType:first.store,targetId:String(first.id??first.value?.id??''),details:{store:first.store,id:String(first.id??first.value?.id??''),count:operations.length}}).catch(()=>{root.showToast?.(text('auditFailed'),'er');});
   }
+  const localSessionKey='wf_local_account_session_v2',tabSessionKey='wf_owner_session_v1',tabFence='wf_local_account_tab_v2',
+    hideLocalSession='wf_local_account_hidden_v2';
+  function browserLocalSession(){
+    let source='',deviceRaw='';
+    const storage=kind=>{try{return root[kind];}catch{return null;}};
+    const tab=storage('sessionStorage'),device=storage('localStorage');
+    const sharedUsable=typeof device?.getItem==='function'&&typeof device.setItem==='function'&&typeof device.removeItem==='function';
+    const same=(a,b)=>!!a&&!!b&&a.capability===b.capability&&a.accountId===b.accountId&&a.sessionVersion===b.sessionVersion&&a.schemaVersion===b.schemaVersion&&a.role===b.role;
+    function read(){
+      let fence,tabRaw;
+      try{fence=tab?.getItem(tabFence);tabRaw=tab?.getItem(tabSessionKey);}catch{}
+      if(fence==='closed')return null;
+      if(fence==='device'){
+        let raw;try{raw=device?.getItem(localSessionKey);}catch{return null;}
+        if(!tabRaw||raw!==tabRaw)return null;
+        source='device';deviceRaw=raw;return JSON.parse(raw);
+      }
+      if(tabRaw){source='tab';return JSON.parse(tabRaw);}
+      let raw;try{raw=sharedUsable&&!device.getItem(hideLocalSession)&&device.getItem(localSessionKey);}catch{return null;}
+      if(!raw)return null;
+      source='device';deviceRaw=raw;return JSON.parse(raw);
+    }
+    function mirror(raw,onDevice){
+      if(!tab)throw Error('TAB_STORAGE');
+      tab.setItem(tabSessionKey,raw);
+      if(onDevice)tab.setItem(tabFence,'device');else tab.removeItem(tabFence);
+    }
+    function write(value){
+      const raw=JSON.stringify(value);let onDevice=false;
+      if(sharedUsable)try{
+        device.setItem(localSessionKey,raw);
+        onDevice=device.getItem(localSessionKey)===raw;
+        if(onDevice)device.removeItem(hideLocalSession);
+      }catch{}
+      if(sharedUsable&&!onDevice)temporary();
+      source=onDevice?'device':'tab';deviceRaw=onDevice?raw:'';
+      try{mirror(raw,onDevice);}catch(error){if(!onDevice)throw error;}
+    }
+    function verified(value){
+      if(source==='device'){mirror(deviceRaw,true);return;}
+      // Promote an already verified v1 tab only when no different device login or remote entry superseded it.
+      if(sharedUsable&&!device.getItem(localSessionKey)&&!device.getItem(hideLocalSession))write(value);
+    }
+    function clear(previous){
+      if(previous&&sharedUsable)try{
+        const raw=device.getItem(localSessionKey);
+        if(raw&&same(JSON.parse(raw),previous))device.removeItem(localSessionKey);
+      }catch{}
+      try{
+        const raw=tab?.getItem(tabSessionKey);
+        if(!raw||!previous||same(JSON.parse(raw),previous)){
+          tab?.removeItem(tabSessionKey);
+          if(tab?.getItem(tabFence)==='device')tab.setItem(tabFence,'closed');
+        }
+      }catch{}
+      source='';deviceRaw='';
+    }
+    function temporary(){
+      try{if(sharedUsable&&device.getItem(localSessionKey))device.setItem(hideLocalSession,'1');}catch{}
+      try{tab?.setItem(tabFence,'closed');}catch{}
+    }
+    function isCurrent(value){
+      try{
+        if(source==='device')return device.getItem(localSessionKey)===deviceRaw;
+        const raw=tab?.getItem(tabSessionKey);return !!raw&&same(JSON.parse(raw),value);
+      }catch{return false;}
+    }
+    function deviceCandidate(){
+      const raw=sharedUsable&&device.getItem(localSessionKey);return raw?JSON.parse(raw):null;
+    }
+    return {read,write,clear,verified,temporary,isCurrent,deviceCandidate,rememberByDefault:true};
+  }
   try{
     if(!policy||!dataPolicy)throw new Error('IDENTITY_MODULES');
     if(remoteMode){
       // This entry is a separate cloud identity, including when a browser clones
       // sessionStorage from an owner tab. It must not carry the local owner back.
-      try{root.sessionStorage?.removeItem('wf_owner_session_v1');}catch(_){}
+      try{root.sessionStorage?.removeItem(tabSessionKey);root.sessionStorage?.setItem(tabFence,'closed');}catch(_){}
+      try{if(root.localStorage?.getItem(localSessionKey))root.localStorage.setItem(hideLocalSession,'1');}catch(_){}
       service=root.WFCloudClient?.getClient?.();
       if(!service?.isConfigured?.())throw Object.assign(new Error('CLOUD_UNCONFIGURED'),{code:'CLOUD_UNCONFIGURED'});
     }else{
     if(!root.WFAccountsCore||!root.WFAccountsLocalProvider)throw new Error('IDENTITY_MODULES');
     const provider=root.WFAccountsLocalProvider.create();
     try{if(root.BroadcastChannel)channel=new root.BroadcastChannel('wow-local-accounts-v1');}catch(_){}
-    // Only a verified owner receives a continuation capability. Keep it in this
-    // tab, outside business data/backups; workers never inherit it on reload.
-    const ownerSessionKey='wf_owner_session_v1';
-    const sessionStore={
-      read(){const value=root.sessionStorage?.getItem(ownerSessionKey);return value?JSON.parse(value):null;},
-      write(value){root.sessionStorage.setItem(ownerSessionKey,JSON.stringify(value));},
-      clear(){root.sessionStorage?.removeItem(ownerSessionKey);}
-    };
+    const sessionStore=browserLocalSession();
     service=root.WFAccountsCore.createService({read:provider.read,commit:async(revision,state)=>{await provider.commit(revision,state);channel?.postMessage({revision:state.revision});},crypto:root.crypto,policy,sessionStore});
     }
     service.subscribe(onSnapshot);

@@ -79,7 +79,7 @@
     node.title = value;
   }
 
-  function create({lang, el, act, roomNow, load}) {
+  function create({lang, el, act, roomNow, load, isCapturing}) {
     const t = root.WFFileCore.translator(words, lang);
     const entries = new Map();
     let visible = new Map(), roomId = null, local = null, current = null, recorder = null;
@@ -101,7 +101,9 @@
         if (Number.isFinite(media.currentTime) && !entry.restore) entry.position = media.currentTime;
       }
       const progress = entry.duration > 0 ? Math.min(1, entry.position / entry.duration) : 0;
-      const readout = clock(entry.position) + (entry.duration ? ' / ' + clock(entry.duration) : '');
+      const bytes=entry.file?.size||entry.message?.asset.bytes;
+      const readout = entry.duration ? clock(entry.position)+' / '+clock(Math.max(1,Math.round(entry.duration)))
+        : entry.position ? clock(entry.position) : bytes ? root.WFFileCore.humanBytes(bytes,lang()) : '';
       if (entry.time.textContent !== readout) entry.time.textContent = readout;
       entry.seek.disabled = !media || !entry.duration || entry.retired;
       entry.seek.max = String(entry.duration || 1);
@@ -160,7 +162,7 @@
     function interrupt() { if (current) park(current); }
     function guard(entry) {
       if (!authorized(entry)) { retire(entry);return false; }
-      if (document.hidden || !entry.node.isConnected || recorder?.node.isConnected) { park(entry);return false; }
+      if (document.hidden || !entry.node.isConnected || isCapturing?.() || recorder?.node.isConnected) { park(entry);return false; }
       return true;
     }
     function watch(entry) {
@@ -216,17 +218,18 @@
     // Decode one short, bounded clip at a time. Long files and unsupported codecs
     // keep the native seek bar, and a late decode never updates a retired note.
     async function drawWave(entry) {
-      const media = entry?.media, blob = entry?.source;
-      if (!media || !blob || decoding || entry.waveTried || !root.OfflineAudioContext ||
+      const media = entry?.media, blob = entry?.file || entry?.source;
+      if (!blob || decoding || entry.waveTried || !root.OfflineAudioContext ||
           blob.size > 2*1024*1024 || !entry.duration || entry.duration > 185) return;
       decoding = true;entry.waveTried = true;
-      const active = () => current === entry && entry.media === media && authorized(entry) && !document.hidden;
+      const active = () => (entry===local || current === entry && entry.media === media) && authorized(entry) && !document.hidden;
       try {
         const bytes = await blob.arrayBuffer();
         if (!active()) return;
         const context = new OfflineAudioContext(1,1,8000);
         const decoded = await context.decodeAudioData(bytes);
         if (!active()) return;
+        if(entry===local&&Number.isFinite(decoded.duration)&&decoded.duration>0){entry.duration=decoded.duration;paint(entry);}
         const svg = waveform(decoded);
         if (svg) entry.timeline.prepend(svg);
       } catch { /* Audio playback and native seeking work without a waveform decoder. */ }
@@ -348,10 +351,11 @@
       if (!authorized(entry)) retire(entry);
       translate(entry);return entry.node;
     }
-    function draftPlayer(file) {
+    function draftPlayer(file,recordedDuration) {
       if (disposed || !(file instanceof Blob) || !roomNow(roomId)) return null;
       if (local?.file !== file) { clearDraft();local = make(null,file); }
-      translate(local);return local.node;
+      if(recordedDuration>0&&!local.duration){local.duration=recordedDuration;paint(local);}
+      drawWave(local);translate(local);return local.node;
     }
 
     function stopClock() { if (recorder) clearInterval(recorder.timer);recorder = null; }
@@ -406,7 +410,71 @@
       document.removeEventListener('visibilitychange',onVisibility);
       document.removeEventListener('play',otherMedia,true);root.removeEventListener('pagehide',interrupt);
     }
-    return {player,draftPlayer,clearDraft,sync,recordControls,dispose};
+    return {player,draftPlayer,clearDraft,sync,stopPlayback:interrupt,recordControls,dispose};
   }
-  root.WFChatVoiceNotes = {create};
+  // A short native click (including keyboard activation) starts hands-free recording.
+  // Capture a sustained pointer on the stable composer while its buttons are redrawn.
+  function bindMicrophone(composer,{start,finish,lock,isRecording}) {
+    let press=null,consumed=null;
+    const events=new AbortController(),options={capture:true,signal:events.signal};
+    function clear(){
+      const current=press;if(!current)return;
+      press=null;clearTimeout(current.timer);
+      if(current.held)consumed=current.id;
+      composer.style.removeProperty('--wf-voice-slide');
+      if(composer.hasPointerCapture(current.id))composer.releasePointerCapture(current.id);
+    }
+    function end(event,cancel=false){
+      if(!press||event.pointerId!==press.id)return;
+      const active=press.held;clear();
+      if(!active)return;
+      consumed=event.pointerId;
+      const recorded=isRecording();
+      if(recorded)root.WFDeviceFeedback?.recordGesture?.(event,'record-stop');
+      finish(recorded&&!cancel);
+    }
+    function down(event){
+      const button=event.target.closest?.('.wf-chat-voice-trigger:not(:disabled)');
+      if(!button||press||!event.isPrimary||event.button!==0)return;
+      consumed=null;
+      const current={button,id:event.pointerId,x:event.clientX,y:event.clientY,held:false,
+        inward:button.getBoundingClientRect().left<composer.getBoundingClientRect().left+composer.clientWidth/2?1:-1};
+      press=current;
+      current.timer=setTimeout(()=>{
+        if(press!==current||!button.isConnected||button.disabled||button.dataset.action!=='voice'||document.hidden){clear();return;}
+        try{composer.setPointerCapture(current.id);}catch{clear();return;}
+        current.held=true;
+        root.WFDeviceFeedback?.recordGesture?.(event,'record-start');
+        start();
+      },280);
+    }
+    function move(event){
+      if(!press||event.pointerId!==press.id)return;
+      const inward=(event.clientX-press.x)*press.inward,up=press.y-event.clientY;
+      if(!press.held){
+        if(Math.hypot(inward,up)>16){consumed=press.id;clear();}
+        return;
+      }
+      composer.style.setProperty('--wf-voice-slide',(press.inward*Math.max(0,Math.min(24,inward/3)))+'px');
+      if(inward>=64&&inward>=up){end(event,true);return;}
+      if(up>=64&&up>inward&&isRecording()){
+        consumed=press.id;clear();lock();
+      }
+    }
+    composer.addEventListener('pointerdown',down,options);
+    document.addEventListener('pointermove',move,options);
+    document.addEventListener('pointerup',event=>end(event),options);
+    document.addEventListener('pointercancel',event=>end(event,true),options);
+    composer.addEventListener('lostpointercapture',event=>{if(event.target===composer&&press?.held)end(event,true);},options);
+    composer.addEventListener('contextmenu',event=>{if(press)event.preventDefault();},options);
+    composer.addEventListener('click',event=>{
+      if(consumed!==null&&event.detail>0&&(event.pointerId===undefined||event.pointerId===consumed)){
+        event.preventDefault();event.stopImmediatePropagation();consumed=null;
+      }
+    },options);
+    // Drop a suppressed click if the browser did not generate one for the previous gesture.
+    document.addEventListener('pointerdown',()=>{consumed=null;},options);
+    return {held:()=>press?.held?press.button:null,inward:()=>press?.inward,clear,dispose(){clear();events.abort();}};
+  }
+  root.WFChatVoiceNotes = {create,bindMicrophone};
 })(window);

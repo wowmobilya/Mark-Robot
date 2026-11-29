@@ -38,10 +38,20 @@
     newInRoom:['New message','رسالة جديدة','Yeni mesaj','Nouveau message','Новое сообщение'],
     dismiss:['Dismiss','إغلاق التنبيه','Kapat','Fermer','Закрыть'],
     noRooms:['No conversations yet.','لا توجد محادثات بعد.','Henüz sohbet yok.','Aucune discussion pour le moment.','Пока нет бесед.'],
-    backToApp:['Back to WOW','الرجوع إلى WOW','WOW’a dön','Retour à WOW','Вернуться в WOW'],
+    backToApp:['Back to Mark Robot','الرجوع إلى مارك ربوت','Mark Robot’a dön','Retour à Mark Robot','Вернуться в Mark Robot'],
     chatOptions:['Conversation options','خيارات المحادثات','Sohbet seçenekleri','Options des discussions','Параметры бесед'],
     syncStatus:['Connection and sync','الاتصال والمزامنة','Bağlantı ve eşitleme','Connexion et synchronisation','Подключение и синхронизация'],
     soundTouch:['Sound and touch','الصوت واللمس','Ses ve dokunma','Son et toucher','Звук и касания'],
+    chatSettings:['Chat settings','إعدادات الدردشة','Mark Sohbet ayarları','Réglages du chat','Настройки чата'],
+    settingsAccount:['Your account','حسابك','Hesabınız','Votre compte','Ваша учётная запись'],
+    settingsChats:['Chats and privacy','المحادثات والخصوصية','Sohbetler ve gizlilik','Discussions et confidentialité','Чаты и конфиденциальность'],
+    settingsChatHint:['Wallpaper, muted conversations, archive and disappearing messages','الخلفية وكتم المحادثة والأرشيف والرسائل ذاتية الاختفاء','Duvar kâğıdı, sessize alma, arşiv ve kaybolan mesajlar','Fond d’écran, sourdine, archives et messages éphémères','Фон, отключение уведомлений, архив и исчезающие сообщения'],
+    settingsNotifications:['Notifications, sound and touch','الإشعارات والصوت واللمس','Bildirimler, ses ve dokunma','Notifications, son et toucher','Уведомления, звук и касания'],
+    settingsNotificationsHint:['Incoming alerts, volume and button feedback','التنبيهات الواردة ومستوى الصوت وتأثير الأزرار','Gelen uyarılar, ses düzeyi ve düğme geri bildirimi','Alertes, volume et retour des boutons','Входящие оповещения, громкость и отклик кнопок'],
+    settingsStorage:['Storage and saved copies','التخزين والنسخ المحفوظة','Depolama ve kayıtlı kopyalar','Stockage et copies enregistrées','Хранилище и сохранённые копии'],
+    settingsStorageHint:['Encrypted device copies, Mark Robot folder and synchronization','نسخ الجهاز المشفّرة ومجلد Mark Robot والمزامنة','Şifreli cihaz kopyaları, Mark Robot klasörü ve eşitleme','Copies chiffrées, dossier Mark Robot et synchronisation','Зашифрованные копии, папка Mark Robot и синхронизация'],
+    openNotifications:['Open notification settings','فتح إعدادات الإشعارات','Bildirim ayarlarını aç','Ouvrir les réglages des notifications','Открыть настройки уведомлений'],
+    enableNotifications:['Enable notifications','تفعيل الإشعارات','Bildirimleri etkinleştir','Activer les notifications','Включить уведомления'],
     callNotifications:['Call notifications','إشعارات المكالمات','Arama bildirimleri','Notifications d’appel','Уведомления о звонках'],
     document:['Document','مستند','Belge','Document','Документ'],
     gallery:['Gallery','المعرض','Galeri','Galerie','Галерея'],
@@ -49,6 +59,7 @@
     allChats:['All','الكل','Tümü','Toutes','Все'],groups:['Groups','المجموعات','Gruplar','Groupes','Группы'],
     groupChat:['Group chat','محادثة جماعية','Grup sohbeti','Discussion de groupe','Групповой чат'],
     sent:['Sent','تم الإرسال','Gönderildi','Envoyé','Отправлено'],
+    sendingNote:['Sending…','جارٍ الإرسال…','Gönderiliyor…','Envoi…','Отправляется…'],
     read:['Read','تمت القراءة','Okundu','Lu','Прочитано'],
     readInGroup:['Read by at least one member','قرأها عضو واحد على الأقل','En az bir üye okudu','Lu par au moins un membre','Прочитано хотя бы одним участником'],
     searchRooms:['Search conversations','بحث في المحادثات','Sohbetlerde ara','Rechercher une discussion','Поиск чатов'],
@@ -91,6 +102,12 @@
     write:['Write a message','اكتب رسالة','Mesaj yaz','Écrire un message','Написать сообщение'],send:['Send','إرسال','Gönder','Envoyer','Отправить'],attach:['Attach','إرفاق','Dosya ekle','Joindre','Прикрепить'],
     messageField:['Message','الرسالة','Mesaj','Message','Сообщение'],
     voice:['Voice note','رسالة صوتية','Sesli mesaj','Message vocal','Голосовое сообщение'],
+    slideCancel:['Slide to cancel','اسحب للإلغاء','İptal etmek için kaydırın','Glissez pour annuler','Сдвиньте для отмены'],
+    holdHint:['Release to review · Slide up to lock','ارفع إصبعك للمراجعة · اسحب للأعلى للتثبيت','Dinlemek için bırakın · Kilitlemek için yukarı kaydırın','Relâchez pour réécouter · Glissez vers le haut pour verrouiller','Отпустите для прослушивания · Вверх для фиксации'],
+    micHint:['Tap to record hands-free, or hold to record and release to review.','اضغط للتسجيل دون إمساك الزر، أو اضغط مطوّلًا ثم ارفع إصبعك لمراجعة التسجيل.','Eller serbest kayıt için dokunun veya basılı tutup dinlemek için bırakın.','Touchez pour enregistrer en mains libres, ou maintenez et relâchez pour réécouter.','Коснитесь для записи без удержания или удерживайте и отпустите для прослушивания.'],
+    recordCanceled:['Recording canceled','أُلغي التسجيل','Kayıt iptal edildi','Enregistrement annulé','Запись отменена'],
+    micPending:['Waiting for microphone…','بانتظار إذن الميكروفون…','Mikrofon bekleniyor…','En attente du micro…','Ожидание микрофона…'],
+    handsFree:['Hands-free recording','التسجيل مستمر دون إمساك الزر','Eller serbest kayıt','Enregistrement mains libres','Запись без удержания'],
     sendVoice:['Send voice note','إرسال الرسالة الصوتية','Sesli mesajı gönder','Envoyer le message vocal','Отправить голосовое сообщение'],stop:['Finish recording','إنهاء التسجيل','Kaydı bitir','Terminer l’enregistrement','Завершить запись'],
     cancel:['Cancel','إلغاء','İptal','Annuler','Отмена'],recording:['Recording','جار التسجيل','Kaydediliyor','Enregistrement','Запись'],voiceFailed:['Microphone access is unavailable.','تعذر استخدام الميكروفون.','Mikrofon kullanılamıyor.','Le microphone est indisponible.','Микрофон недоступен.'],
     emoji:['Emoji','رمز تعبيري','Emoji','Émoji','Эмодзи'],reply:['Reply','رد','Yanıtla','Répondre','Ответить'],edit:['Edit','تعديل','Düzenle','Modifier','Изменить'],delete:['Delete','حذف','Sil','Supprimer','Удалить'],
@@ -118,16 +135,20 @@
     moreFiles:['More files','المزيد من الملفات','Daha fazla dosya','Plus de fichiers','Ещё файлы'],
     nativeFiles:['My files','ملفاتي','Dosyalarım','Mes fichiers','Мои файлы'],
     noFiles:['No files available.','لا توجد ملفات متاحة.','Kullanılabilir dosya yok.','Aucun fichier disponible.','Нет доступных файлов.'],
-    loading:['Loading…','جار التحميل…','Yükleniyor…','Chargement…','Загрузка…']
+    loading:['Loading…','جار التحميل…','Yükleniyor…','Chargement…','Загрузка…'],
+    mediaOffline:['Connect to load this preview.','اتصل بالإنترنت لتحميل المعاينة.','Bu önizlemeyi yüklemek için bağlanın.','Connectez-vous pour charger cet aperçu.','Подключитесь для загрузки предпросмотра.'],
+    mediaFailed:['Preview unavailable. Tap to open or retry.','المعاينة غير متاحة. اضغط لفتحها أو إعادة المحاولة.','Önizleme kullanılamıyor. Açmak veya yeniden denemek için dokunun.','Aperçu indisponible. Touchez pour ouvrir ou réessayer.','Предпросмотр недоступен. Нажмите, чтобы открыть или повторить.']
   };
-  function mount({container,api,lang,params={}}){
+  function mount({container,api,lang,params={},initialState=null}){
     let language=lang||'en',me=null,rooms=[],room=null,feed=null,members=[],generation=0,feedSeq=0,roomSeq=0,alive=true,polling=false;
     let filter='',query='',before=null,stack=[],archived=false,screen='rooms',selected=new Set(),lastFeed='',roomsView='',matchAt=0;
     let roomFilter='allChats',roomSearch='',pagingView='';
     const stages=['measurements','approval','production','delivery'];
     const draftBases=new Map(),draftMentions=new Map(),noticeCursors=new Map(),draftConflicts=new Set();
-    const identity=()=>{const s=api.getSession?.();return JSON.stringify([s?.currentAccount?.id,s?.workspaceId,s?.sessionVersion,s?.authGeneration]);};
+    const identity=()=>{if(api.getCacheIdentity)return api.getCacheIdentity()||'';const s=api.getSession?.();return JSON.stringify([s?.currentAccount?.id,s?.workspaceId,s?.sessionVersion,s?.authGeneration]);};
     const mountedIdentity=identity();
+    const roomViews=new Map();
+    let restoredView=false,openingRoom=false,initializing=true,roomsLoaded=false;
     const boundDialogs=new Map();
     let editingMentions=new Map();
     let sheetObserver=null,fitSheet=()=>{},updateComposeAction=()=>{};
@@ -135,12 +156,61 @@
     const staff=()=>{const session=api.getSession?.(),role=session?.currentAccount?.role||session?.role;return !!role&&role!=='customer';};
     let reportedRead='0',reportingRead=null,pendingIncoming=0,unreadStart=null;
     let reply=null,editing=null,attached=null,sending=false,recording=null,requestingCapture=false,recordRequest=0,lastTyping=0,draftTimer,searchTimer,expiryTimer,written=false;
-    const retrySends=new Map(),durable=new Map(),drafts=new Map(),thumbs=new Map(),previewJobs=new Map(),previewQueue=[],previewTargets=new WeakMap(),ui=C.surface(container,api,()=>language,words),{t,run,dialog}=ui;
+    const retrySends=new Map(),durable=new Map(),drafts=new Map(),thumbs=new Map(),previewJobs=new Map(),previewQueue=[],previewTargets=new WeakMap(),ui=C.surface(container,api,()=>language,words),{t,run}=ui;
+    let settingsPanel=null;
+    const dialog=caption=>settingsPanel?.isOpen()?settingsPanel.dialog(caption):ui.dialog(caption);
     let previewActive=0;
     const edit=()=>api.can('chat.edit'),del=()=>api.can('chat.delete');
-    async function req(action,data={}){
-      try{return await api.request('chat.'+action,data);}
+    async function req(action,data={},options){
+      try{return await api.request('chat.'+action,data,options);}
       catch(error){throw Object.assign(new Error(error?.message||'CHAT_REQUEST_FAILED'),{code:error?.code,status:error?.status,action});}
+    }
+    const feedQuery=()=>({roomId:room?.id,before,query,starred:filter==='starred',mentioned:filter==='mentioned',kind:['image','video','audio','files','links'].includes(filter)?filter:null});
+    function savedProjection(action,value,p={}){
+      if(!value)return null;
+      const projected=root.WFModuleTransport?.projection?.('chat.'+action,value,p)||null;
+      if(!projected)return null;
+      try{const text=JSON.stringify(projected);return text.length<=1048576?JSON.parse(text):null;}catch(_){return null;}
+    }
+    const asPreview=value=>({...value,_sync:{source:'device',stale:true,cachedAt:value?._sync?.cachedAt||new Date().toISOString()}});
+    const pageCeilings=new Map();
+    let visibleReading=null,displayedQuery='';
+    function readingPosition(){
+      if(!feedBox.clientHeight&&visibleReading?.roomId===room?.id)return visibleReading;
+      const top=feedBox.getBoundingClientRect().top;
+      const anchor=Array.from(feedBox.querySelectorAll('[data-timeline-key]')).find(row=>row.getBoundingClientRect().bottom>top);
+      const position={roomId:room?.id,scroll:feedBox.scrollTop,bottom:nearLatest(),anchor:anchor?.dataset.timelineKey||null,offset:anchor?anchor.getBoundingClientRect().top-top:0};
+      if(room&&feedBox.clientHeight)visibleReading=position;
+      return position;
+    }
+    function rememberRoom(){
+      if(!room||!feed||!alive||identity()!==mountedIdentity||!api.can('chat.view'))return;
+      const value=savedProjection('feed',feed,feedQuery());if(!value)return;
+      const view={id:room.id,feed:value,members:savedProjection('members',{members})?.members||[],before,query,filter,stack:[...stack],
+        until:pageCeilings.get(room.id+':'+before),...readingPosition()};
+      roomViews.delete(room.id);roomViews.set(room.id,view);
+      while(roomViews.size>8)roomViews.delete(roomViews.keys().next().value);
+    }
+    function restoreReading(view){
+      if(!view)return;
+      if(view.bottom&&!before&&!query&&!filter)feedBox.scrollTop=feedBox.scrollHeight;
+      else{
+        feedBox.scrollTop=view.scroll||0;
+        const row=Array.from(feedBox.querySelectorAll('[data-timeline-key]')).find(item=>item.dataset.timelineKey===view.anchor||item.dataset.msg===view.anchor);
+        if(row)feedBox.scrollTop+=row.getBoundingClientRect().top-feedBox.getBoundingClientRect().top-(view.offset||0);
+      }
+      toggleLatest();
+    }
+    function captureViewState(){
+      if(!alive||!mountedIdentity||identity()!==mountedIdentity||!api.can('chat.view'))return null;
+      rememberRoom();
+      if(room&&written&&!editing&&!productionDraft&&!sending)drafts.set(room.id,draft.value);
+      const inbox=savedProjection('rooms',{rooms}),profile=savedProjection('init',{me});
+      if(!inbox||!profile)return null;
+      const state={identity:mountedIdentity,me:profile.me,rooms:inbox.rooms,roomId:screen==='room'?room?.id:null,roomFilter,roomSearch,archived,
+        listScroll:roomList.scrollTop,views:[...roomViews],drafts:[...drafts],draftBases:[...draftBases],draftConflicts:[...draftConflicts],
+        draftMentions:[...draftMentions].map(([id,value])=>[id,[...value]])};
+      try{if(JSON.stringify(state).length<=2097152)return state;state.views=[];return JSON.stringify(state).length<=2097152?state:null;}catch(_){return null;}
     }
     const act=(label,fn,cls)=>button(label,run(fn),cls);
     const shapes={back:'M19 12H5m6-6-6 6 6 6',search:'M21 21l-5-5 M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0',direct:'M4 5h12M4 9h9M4 13h6M14 20l2.5-.5L22 14l-2-2-5.5 5.5z',group:'M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M14 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0M20 8v6m-3-3h6',profile:'M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0',archive:'M3 4h18v4H3zM5 8v12h14V8M10 12h4',voice:'M9 5a3 3 0 0 1 6 0v7a3 3 0 0 1-6 0zM5 11v1a7 7 0 0 0 14 0v-1M12 19v3m-3 0h6',send:'M22 2L9 15m13-13-7 20-4-9-9-4z',attach:'M17 7v10a5 5 0 0 1-10 0V5a3 3 0 0 1 6 0v12a1 1 0 0 1-2 0V6',more:'M12 4h.01M12 12h.01M12 20h.01',close:'M6 6l12 12M6 18 18 6',document:'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h5',gallery:'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM3 16l5-5 5 5 3-3 5 5M15 7h.01',camera:'M8 5l1-2h6l1 2h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM16 13a4 4 0 1 1-8 0 4 4 0 0 1 8 0',quick:'m13 2-9 12h7l-1 8 10-13h-7z',order:'M9 4H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-4M9 2h6v4H9zM7 11h10M7 16h7',location:'M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0ZM15 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0',folder:'M3 5h6l2 2h10v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 11h18',video:'M4 5h11a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM17 10l5-3v10l-5-3'};
@@ -171,6 +241,14 @@
     const thread=el('div',null,'wf-chat-thread'),leadingTools=el('div',null,'wf-chat-leading-tools'),emojiTools=el('div',null,'wf-chat-emoji-tools'),trailingTools=el('div',null,'wf-chat-trailing-tools'),inputShell=el('div',null,'wf-chat-input-shell');
     draft.maxLength=8000;draft.rows=1;draft.dir='auto';draft.dataset.wfNativeKeyboard='';app.append(side,main);side.append(sideTools,roomList);main.append(head,browse,selection,thread,indicators,composer,status);thread.append(feedBox,paging);composer.append(draftInfo,mentions,sendTools);inputShell.append(emojiTools,draft,leadingTools);sendTools.append(inputShell,trailingTools);container.append(app);
     const incoming=el('div',null,'wf-chat-incoming');
+    feedBox.dataset.chatTimeline='room';
+    feedBox.addEventListener('wf-chat-call-history',()=>{if(feed&&roomNow(room?.id))redrawTimeline();});
+    const composerPrimary=iconButton('voice',t('voice'),()=>composerPrimary.dataset.action==='voice'?startRecord('audio'):send(),'wf-chat-primary-action');
+    const micGesture=root.WFChatVoiceNotes?.bindMicrophone?.(composer,{
+      start:()=>startRecord('audio'),isRecording:()=>recording?.kind==='audio',
+      finish:keep=>{stopRecord(keep);drawComposer();if(!keep)status.textContent=t('recordCanceled');},
+      lock:()=>{drawComposer();status.textContent=t('handsFree');}
+    });
     incoming.hidden=true;incoming.setAttribute('aria-live','polite');
     let productionDraft=null,stageSerial=0,productionCheck=0;
     const heldCaptions=new Map();
@@ -178,7 +256,7 @@
       if(!room||!edit()||sending||!room.productionAllowed)return;
       clearTimeout(draftTimer);productionDraft={...descriptor,key:++stageSerial};attached=null;editing=null;drawComposer();draft.focus();
     }});
-    const voiceNotes=root.WFChatVoiceNotes?.create({lang:()=>language,el,act,roomNow,
+    const voiceNotes=root.WFChatVoiceNotes?.create({lang:()=>language,el,act,roomNow,isCapturing:()=>requestingCapture||!!recording,
       load:async(message,signal)=>{
         const authorized=()=>roomNow(message.roomId)&&identity()===mountedIdentity&&api.can('chat.view')&&
           feed?.messages.some(row=>row.id===message.id&&row.asset?.id===message.asset?.id&&(!row.expiresAt||Date.parse(row.expiresAt)>Date.now()));
@@ -204,6 +282,21 @@
     const detachCalls=api.callUi?.attach(app,feedBox,drawCallAvatar);
     if(params.callId)api.callUi?.receiveInvitation({roomId:params.roomId,callId:params.callId});
     const roomName=r=>H.avatarName(r?.name,H.avatarName(r?.peer?.name,r?.peer?.username||r?.username))||t(r?.kind==='team'?'team':r?.kind==='group'?'groupChat':'direct');
+    const directory=root.WFChatCallDirectory?.create({host:app,lang:()=>language,
+      request:(action,data,force)=>api.request('chat.'+action,data,{refresh:force===true}),
+      allowed:()=>alive&&identity()===mountedIdentity&&api.can('chat.view')&&edit(),online:()=>pollOnline()&&api.getSession?.()?.authenticated!==false,
+      userId:()=>api.getSession?.()?.userId||me?.id,roomName,addAvatar,personAvatar,staff,chatText:t,dialog,
+      busy:()=>!callUI||callUI.hasActiveCall?.(),redial:(r,kind)=>callUI?.startPrivate(r,kind),resolveRoom:resolveCallRoom,
+      start:(r,kind)=>{const entering=openRoom(r.id);
+        const calling=roomNow(r.id)&&edit()&&!callUI?.hasActiveCall?.()?(r.kind==='direct'?callUI?.startPrivate(r,kind):callUI?.startRoom(r,kind)):null;
+        return Promise.all([entering,calling]);}});
+    function openCallHistory(){directory?.open();}
+    function personAvatar(where,person,current){
+      const face=el('span',null,'wf-chat-avatar');face.setAttribute('aria-hidden','true');avatarLabel(face,person.name,person.username);where.append(face);
+      if(!person.avatar)return;
+      const img=el('img');img.alt='';img.referrerPolicy='no-referrer';img.onerror=()=>img.remove();face.append(img);
+      queueMicrotask(()=>setPreviewImage(img,{purpose:'profile',targetId:person.id},person.avatar,()=>alive&&identity()===mountedIdentity&&edit()&&current()));
+    }
     const roomKind=r=>t(r.kind==='team'?'team':r.kind==='group'?'groupChat':'direct');
     function roomNow(id){return alive&&room?.id===id&&identity()===mountedIdentity&&api.can('chat.view');}
     function fitDraft(){
@@ -220,6 +313,7 @@
     const escapeMenus=event=>{if(event.key!=='Escape')return;const group=app.querySelector('.wf-chat-more-tools[open]');if(group){event.preventDefault();group.open=false;group.querySelector('summary')?.focus();}};
     root.document.addEventListener('pointerdown',dismissMenus);root.document.addEventListener('focusin',dismissMenus);root.document.addEventListener('keydown',escapeMenus);
     function exitChat(){
+      if(root.WFMarkChatApp)return;
       // Keep the shared navigation guard in charge of unsent text and media.
       const back=chatPage?.querySelector(':scope > .wf-heading-row .sct-back-btn');
       if(back)back.click();else if(api.open)api.open('dashboard');else root.showPage?.('dashboard');
@@ -242,7 +336,7 @@
     viewport?.addEventListener('resize',fitKeyboard);viewport?.addEventListener('scroll',fitKeyboard);
     app.addEventListener('focusin',fitKeyboard);app.addEventListener('focusout',()=>queueMicrotask(fitKeyboard));
     root.addEventListener('resize',fitDraft);
-    function closeDialogs(){for(const d of container.querySelectorAll('dialog[open]'))d.close();}
+    function closeDialogs(){settingsPanel?.close();for(const d of container.querySelectorAll('dialog[open]'))d.close();}
     function showScreen(value){
       for(const group of app.querySelectorAll('.wf-chat-more-tools[open]'))group.open=false;
       screen=value;app.dataset.screen=screen;(screen==='rooms'?side:main).append(status);
@@ -278,8 +372,9 @@
       const signIn=error?.status===401||['AUTH_REQUIRED','SESSION_EXPIRED','SESSION_REVOKED'].includes(error?.code);
       if(signIn||error?.code==='ACCESS_DENIED'||error?.code==='PERMISSION_DENIED'||error?.status===403){
         incomingNotice=null;drawNotice();
-        if(signIn){noticeCursors.clear();noticesReady=false;noticeWatermark='0';draftMentions.clear();draftBases.clear();draftConflicts.clear();heldCaptions.clear();roomSeq++;me=null;rooms=[];drafts.clear();retrySends.clear();durable.clear();clearPreviewImages();}
-        else if(room){drafts.delete(room.id);draftBases.delete(room.id);draftConflicts.delete(room.id);draftMentions.delete(room.id);rooms=rooms.filter(r=>r.id!==room.id);}
+        if(signIn){roomViews.clear();noticeCursors.clear();noticesReady=false;noticeWatermark='0';draftMentions.clear();draftBases.clear();draftConflicts.clear();heldCaptions.clear();roomSeq++;me=null;rooms=[];drafts.clear();retrySends.clear();durable.clear();clearPreviewImages();}
+        else if(room){roomViews.delete(room.id);drafts.delete(room.id);draftBases.delete(room.id);draftConflicts.delete(room.id);draftMentions.delete(room.id);retrySends.delete(room.id);
+          for(const [key,item] of durable)if(item.roomId===room.id)durable.delete(key);rooms=rooms.filter(r=>r.id!==room.id);}
         leaveRoom(false);closeDialogs();if(signIn)sideHeader();
         status.textContent=t(signIn?'sessionNeeded':'denied');return;
       }
@@ -315,15 +410,15 @@
           const consumers=[...job.consumers].filter(consumer=>consumer.current());if(!consumers.length)return;
           const url=C.authorizedUrl(handle.url);thumbs.set(job.key,{url,until:Date.parse(handle.expiresAt)});
           for(const consumer of consumers)if(consumer.current())consumer.img.src=url;
-        }).catch(()=>{}).finally(()=>{
+        }).catch(error=>{for(const consumer of job.consumers)if(consumer.current())consumer.failed?.(error);}).finally(()=>{
           if(previewJobs.get(job.key)===job)previewJobs.delete(job.key);
           job.consumers.clear();previewActive--;drainPreviewImages();
         });
       }
     }
-    function setPreviewImage(img,request,asset,scope=()=>true){
+    function setPreviewImage(img,request,asset,scope=()=>true,failed=null){
       const key='preview:'+JSON.stringify([request.purpose,request.roomId,request.targetId,request.messageId,String(asset)]);
-      const consumer={img,current:()=>alive&&!!me&&identity()===mountedIdentity&&api.can('chat.view')&&img.isConnected&&previewTargets.get(img)===consumer&&scope()};
+      const consumer={img,failed,current:()=>alive&&!!me&&identity()===mountedIdentity&&api.can('chat.view')&&img.isConnected&&previewTargets.get(img)===consumer&&scope()};
       previewTargets.set(img,consumer);if(!consumer.current())return;
       const cached=thumbs.get(key);if(cached&&cached.until>Date.now()+3000){img.src=cached.url;return;}
       let job=previewJobs.get(key);
@@ -357,22 +452,24 @@
     }
     function sideHeader(){
       const heading=el('div',null,'wf-chat-inbox-heading'),controls=el('div',null,'wf-chat-chips wf-chat-side-actions');
-      const caption=el('div',null,'wf-chat-inbox-title');caption.append(el('small','WOW · '+(title[language]||title.en),'wf-chat-brand'),el('h3',t(archived?'archived':'rooms')));
+      const caption=el('div',null,'wf-chat-inbox-title');caption.append(el('small',(language==='ar'?'مارك شات · ':'Mark Chat · ')+(title[language]||title.en),'wf-chat-brand'),el('h3',t(archived?'archived':'rooms')));
       heading.append(iconButton('back',t('backToApp'),exitChat,'wf-chat-exit'),caption,controls);sideTools.replaceChildren(heading);
       const tools=moreTools('more',t('chatOptions'),'wf-chat-inbox-options');
+      tools.menu.append(act(t('chatSettings'),()=>openChatSettings()));
       const toggle=act(t(archived?'rooms':'archived'),()=>{archived=!archived;roomsView='';sideHeader();drawRooms();});toggle.setAttribute('aria-pressed',String(archived));tools.menu.append(toggle);
       if(edit()){
         controls.append(iconButton('direct',t('direct'),()=>peopleDialog('direct')));
         if(staff())tools.menu.append(act(t('group'),groupDialog));
-        tools.menu.append(act(t('profile'),profileDialog));
+        tools.menu.append(act(t('profile'),()=>openChatSettings('profile')));
       }
       if(guide&&me?.id&&api.getSession?.()?.authenticated&&identity()===mountedIdentity)tools.menu.append(guide.button());
-      const sync=chatPage?.querySelector('.wf-module-sync-trigger');if(sync)tools.menu.append(act(t('syncStatus'),()=>sync.click()));
-      if(root.WFDeviceFeedback?.mount)tools.menu.append(act(t('soundTouch'),feedbackDialog));
+      const sync=chatPage?.querySelector('.wf-module-sync-trigger');if(sync)tools.menu.append(act(t('syncStatus'),()=>openChatSettings('storage')));
+      if(root.WFDeviceFeedback?.mount)tools.menu.append(act(t('soundTouch'),()=>openChatSettings('notifications')));
+      if(root.WFMarkChatInstall)tools.menu.append(root.WFMarkChatInstall.button(language));
       controls.append(tools.group);
       if(edit()&&callUI){
         const calls=callUI.controls(null,pickCallRecipient),alerts=calls.querySelector('[data-call-alerts]');
-        if(alerts){alerts.append(el('span',t('callNotifications')));tools.menu.append(alerts);}sideTools.append(calls);
+        if(alerts){alerts.append(el('span',t('callNotifications')));tools.menu.append(alerts);}if(directory)calls.prepend(directory.entry());sideTools.append(calls);
       }
       const search=input(roomSearch,120);search.type='search';search.placeholder=t('searchRooms');search.setAttribute('aria-label',t('searchRooms'));
       search.oninput=()=>{roomSearch=search.value;drawRooms();};
@@ -385,7 +482,12 @@
       sideTools.append(searchBox,filters);
     }
     function drawRooms(){
-      const signature=JSON.stringify([rooms,rooms.filter(r=>r.last?.expiresAt&&Date.parse(r.last.expiresAt)<=Date.now()).map(r=>r.id),room?.id,language,archived,roomSearch,roomFilter]);if(roomsView===signature)return;roomsView=signature;roomList.replaceChildren();
+      const signature=JSON.stringify([roomsLoaded,rooms,rooms.filter(r=>r.last?.expiresAt&&Date.parse(r.last.expiresAt)<=Date.now()).map(r=>r.id),room?.id,language,archived,roomSearch,roomFilter]);if(roomsView===signature)return;roomsView=signature;roomList.replaceChildren();roomList.setAttribute('aria-busy',String(!roomsLoaded));
+      if(!roomsLoaded){
+        const loading=el('div',null,'wf-chat-loading');loading.setAttribute('role','status');loading.append(el('span',t('loading')));
+        for(let i=0;i<4;i++){const row=el('div',null,'wf-chat-skeleton-row');row.setAttribute('aria-hidden','true');row.append(el('i'),el('b'));loading.append(row);}
+        roomList.append(loading);return;
+      }
       const needle=roomSearch.trim().toLocaleLowerCase(language);
       const matches=rooms.filter(r=>!!r.archived===archived&&
         (roomFilter!=='followUp'||stages.includes(r.followUp))&&(roomFilter!=='unread'||Number(r.unread)>0)&&(roomFilter!=='groups'||['group','team'].includes(r.kind))&&
@@ -406,13 +508,19 @@
         if(r.unread){const count=el('span',String(r.unread),'wf-chat-badge');count.setAttribute('aria-label',r.unread+' '+t('unread'));meta.append(count);}b.append(meta);roomList.append(b);
       }
     }
-    async function refreshRooms(){
+    async function refreshRooms(force=false){
       const seq=++roomSeq;let result;
-      try{result=await req('rooms');}
+      try{result=await api.request('chat.rooms',{},{refresh:force===true});}
       catch(error){if(alive&&seq===roomSeq&&(error.code==='ACCESS_DENIED'||error.status===401||error.status===403)){
         rooms=[];drafts.clear();draftBases.clear();draftConflicts.clear();heldCaptions.clear();draftMentions.clear();clearPreviewImages();durable.clear();retrySends.clear();noticeCursors.clear();noticesReady=false;noticeWatermark='0';incomingNotice=null;drawNotice();leaveRoom(false);closeDialogs();}throw error;}
       if(!alive||seq!==roomSeq)return;
-      rooms=result.rooms||[];scrubInbox();
+      rooms=result.rooms||[];roomsLoaded=true;directory?.reconcile(rooms);scrubInbox();
+      if(!result._sync?.stale&&result._sync?.source!=='device'){
+        const authorized=new Set(rooms.map(r=>r.id));
+        for(const [key,item] of durable)if(!authorized.has(item.roomId))durable.delete(key);
+      }
+      for(const id of roomViews.keys())if(!rooms.some(r=>r.id===id))roomViews.delete(id);
+      for(const id of drafts.keys())if(!rooms.some(r=>r.id===id)){drafts.delete(id);draftBases.delete(id);draftConflicts.delete(id);draftMentions.delete(id);}
       for(const id of heldCaptions.keys())if(!rooms.some(r=>r.id===id))heldCaptions.delete(id);
       if(room){
         const latest=rooms.find(r=>r.id===room.id);
@@ -432,10 +540,13 @@
     }
     function clearTimer(){clearTimeout(draftTimer);clearTimeout(searchTimer);clearTimeout(expiryTimer);}
     function stopRecord(accept=false,sendAfterStop=false){
+      micGesture?.clear();
       recordRequest++;requestingCapture=false;if(!recording)return;const rec=recording;rec.accept=accept;rec.sendAfterStop=sendAfterStop;rec.finishToken=recordRequest;clearInterval(rec.clock);clearTimeout(rec.timeout);
+      rec.duration=Math.max(0,(rec.pauseStarted||Date.now())-rec.started-rec.pausedDuration)/1000;
       if(rec.device.state!=='inactive')rec.device.stop();for(const track of rec.stream.getTracks())track.stop();recording=null;
     }
     function leaveRoom(flush=true){
+      if(flush)rememberRoom();
       chatLocation?.close();
       for(const d of boundDialogs.keys())d.close();boundDialogs.clear();
       production?.permissionsChanged?.();voiceNotes?.sync([],null);voiceNotes?.clearDraft?.();
@@ -452,12 +563,18 @@
       leaveRoom();room=next;voiceNotes?.sync([],id);drawNotice();callUI?.selectRoom?.(next)?.catch?.(()=>{});const current=++generation;showScreen('room');draft.value=drafts.get(id)||'';written=drafts.has(id);
       const held=heldCaptions.get(id);
       if(held){heldCaptions.delete(id);productionDraft={blocked:true,key:held.key,settled:held.settled};draft.value=held.text;written=true;}
+      const anchored=typeof target==='string'&&/^[1-9]\d{0,18}$/.test(target)&&BigInt(target)<=9223372036854775807n;
+      const saved=!anchored&&roomViews.get(id);
+      if(saved){before=saved.before;query=saved.query;filter=saved.filter;stack=[...saved.stack];members=saved.members||[];if(before&&saved.until)pageCeilings.set(id+':'+before,saved.until);}
       drawRoomHead();drawComposer();drawRooms();status.textContent=t('loading');
       req('members',{roomId:id}).then(r=>{if(alive&&current===generation)members=r.members||[];}).catch(e=>{if(current===generation)actionStatus(e);});
-      const anchored=typeof target==='string'&&/^[1-9]\d{0,18}$/.test(target)&&BigInt(target)<=9223372036854775807n;
       targeting=anchored?current:null;
       try{
-        await loadFeed(true);
+        const initialRequest=feedSeq,preview=saved?.feed||await api.readCached?.('chat.feed',feedQuery());
+        if(current!==generation||!roomNow(id))return;
+        if(initialRequest!==feedSeq)return;
+        if(preview){await loadFeed(true,asPreview(preview));if(current!==generation||feedSeq!==initialRequest+1)return;restoreReading(saved);}
+        await loadFeed(!feed);
         if(!anchored||current!==generation)return;
         const find=()=>Array.from(feedBox.querySelectorAll('[data-msg]')).find(row=>row.dataset.msg===target);
         let row=find();
@@ -475,14 +592,14 @@
       const calls=edit()&&callUI?(room.kind==='team'?callUI.controls(room,pickCallRecipient):callUI.controls(room)):null;
       if(calls)head.append(calls);
       const tools=moreTools('more',t('chatOptions'));
-      tools.menu.append(act(t('members'),membersDialog),act(t('settings'),settingsDialog),act(t('top'),()=>{feedBox.scrollTop=0;}));browse.replaceChildren();
+      tools.menu.append(act(t('members'),membersDialog),act(t('chatSettings'),()=>openChatSettings()),act(t('settings'),()=>openChatSettings('chats')),act(t('top'),()=>{feedBox.scrollTop=0;}));browse.replaceChildren();
       const alerts=calls?.querySelector('[data-call-alerts]');if(alerts){alerts.append(el('span',t('callNotifications')));tools.menu.append(alerts);}
       browse.hidden=!(filter||query);
       const find=iconButton('search',t('search'),()=>{browse.hidden=!browse.hidden;find.setAttribute('aria-expanded',String(!browse.hidden));if(!browse.hidden)search.focus();});
       find.setAttribute('aria-expanded',String(!browse.hidden));find.classList.add('wf-chat-find');
       if(chatPage){find.append(el('span',t('search')));tools.menu.prepend(find);}else head.append(find);
       head.append(tools.group);
-      const sync=chatPage?.querySelector('.wf-module-sync-trigger');if(sync)tools.menu.append(act(t('syncStatus'),()=>sync.click()));
+      const sync=chatPage?.querySelector('.wf-module-sync-trigger');if(sync)tools.menu.append(act(t('syncStatus'),()=>openChatSettings('storage')));
       tools.menu.append(act(t('backToApp'),exitChat));
       const search=input(query,160);search.type='search';search.placeholder=t('search');search.setAttribute('aria-label',t('search'));
       search.oninput=()=>{clearTimeout(searchTimer);searchTimer=setTimeout(()=>applyFilter(filter,search.value),240);};
@@ -504,15 +621,27 @@
       const h=await req('asset',{roomId:id,purpose:'wallpaper'});if(!roomNow(id)||feed?.prefs?.wallpaperAsset!==key)return;
       const url=C.authorizedUrl(h.url);thumbs.set(key,{url,until:Date.parse(h.expiresAt)});feedBox.style.backgroundImage='url("'+url+'")';
     }
-    async function loadFeed(first=false){
-      if(!room)return;const id=room.id,seq=++feedSeq;
-      const result=await req('feed',{roomId:id,before,query,starred:filter==='starred',mentioned:filter==='mentioned',kind:['image','video','audio','files','links'].includes(filter)?filter:null});
-      if(!roomNow(id)||seq!==feedSeq)return;first=first||!feed;const previous=feed,previousTail=previous?.messages.at(-1)?.id;feed=result;redactProduction(!!result._sync?.stale||result._sync?.source==='device');if(reconcileTargets(previous))drawComposer();
-      if(!result._sync?.stale)for(const m of result.messages)if(m.requestId)durable.delete(m.requestId);
-      if(first&&result._sync?.stale)await pendingOutbox;
+    async function loadFeed(first=false,preview=null,force=false){
+      if(!room)return;const id=room.id,seq=++feedSeq,params=feedQuery(),key=JSON.stringify(params);
+      let result;
+      try{result=preview||await req('feed',params,force?{refresh:true}:undefined);}
+      catch(error){if(!roomNow(id)||seq!==feedSeq)return;throw error;}
+      if(!roomNow(id)||seq!==feedSeq)return;
+      if(feed&&key===displayedQuery&&result._sync?.source==='device'&&Date.parse(result._sync.cachedAt)<Date.parse(feed._sync?.cachedAt)){
+        const safe=savedProjection('feed',feed,params);if(safe)result={...safe,_sync:{...result._sync,cachedAt:feed._sync.cachedAt}};
+      }
+      first=first||!feed;const previous=feed,previousTail=previous?.messages.at(-1)?.id;feed=result;displayedQuery=key;
+      redactProduction(!!result._sync?.stale||result._sync?.source==='device');if(reconcileTargets(previous))drawComposer();
+      const verified=!result._sync?.stale&&result._sync?.source!=='device';
+      if(verified&&durable.size){
+        const own=result.messages.filter(m=>m.authorId===me.id&&m.roomId===id),requests=new Set(own.map(m=>m.requestId)),ids=new Set(own.map(m=>m.id));
+        const latest=!before&&!query&&!filter&&result.messages.at(-1)?.id;
+        for(const [requestId,item] of durable)if(item.roomId===id&&(requests.has(requestId)||item.serverId&&
+          (ids.has(item.serverId)||item.state==='sent'&&latest&&!H.after(item.serverId,latest)))){durable.delete(requestId);lastFeed='';}
+      }
+      if(first&&result._sync?.stale&&!preview)await pendingOutbox;
       if(!roomNow(id)||seq!==feedSeq)return;
       const pendingDraft=[...durable.values()].some(item=>item.roomId===id&&!['chat.forward','chat.poll'].includes(item.action));
-      const verified=!result._sync?.stale&&result._sync?.source!=='device';
       const attempt=retrySends.get(id);
       if(verified&&attempt?.stageKey&&result.messages.some(m=>m.authorId===me.id&&m.roomId===id&&m.requestId===attempt.requestId)){
         retrySends.delete(id);
@@ -538,21 +667,18 @@
         unreadStart=result.messages.find(m=>m.authorId!==me.id&&H.after(m.id,result.prefs.readId)&&(!m.expiresAt||Date.parse(m.expiresAt)>Date.now()))?.id||null;
       }
       const signature=JSON.stringify([result.messages,result.readByPeer,before,query,language,pollOnline()]);
-      if(lastFeed!==signature){const bottom=nearLatest(),top=feedBox.getBoundingClientRect().top;
-        const anchor=!first&&!bottom&&!before&&!filter&&!query&&Array.from(feedBox.querySelectorAll('[data-msg]')).find(row=>row.getBoundingClientRect().bottom>top);
-        const offset=anchor?anchor.getBoundingClientRect().top-top:0;lastFeed=signature;
+      if(lastFeed!==signature){const position=readingPosition(),bottom=position.bottom;lastFeed=signature;
         if(!first&&!bottom&&!before&&!query&&!filter&&previousTail)
           pendingIncoming+=result.messages.filter(m=>m.authorId!==me.id&&H.after(m.id,previousTail)).length;
         if(first||bottom||before||query||filter)pendingIncoming=0;
         drawMessages(previous?.messages);drawPaging();
         if((first||bottom)&&!before&&!query&&!filter)feedBox.scrollTop=feedBox.scrollHeight;
-        else if(anchor){const retained=Array.from(feedBox.querySelectorAll('[data-msg]')).find(row=>row.dataset.msg===anchor.dataset.msg);
-          if(retained)feedBox.scrollTop+=retained.getBoundingClientRect().top-top-offset;}
+        else if(!first)restoreReading(position);
       }
       scheduleExpiry();
       drawPaging();indicators.textContent=!result._sync?.stale&&result.typing?.length?result.typing.map(p=>p.name).join(language==='ar'?'، ':', ')+' · '+t('typing'):'';
       if(durable.size)pendingStatus();
-      else status.textContent=result._sync?.source==='device'?[t('device'),new Date(result._sync.cachedAt).toLocaleString(language)].filter(Boolean).join(' · '):'';wallpaper(id,result.prefs).catch(()=>{});
+      else status.textContent='';wallpaper(id,result.prefs).catch(()=>{});
       acknowledgeVisible();
     }
     function scheduleExpiry(){
@@ -576,13 +702,15 @@
         .finally(()=>{if(reportingRead===receipt)reportingRead=null;});
     }
     function toggleLatest(){const latest=paging.querySelector('.wf-chat-latest');if(latest)latest.hidden=!before&&!pendingIncoming&&nearLatest();}
-    feedBox.addEventListener('scroll',()=>{acknowledgeVisible();toggleLatest();},{passive:true});
+    feedBox.addEventListener('scroll',()=>{if(feedBox.clientHeight)readingPosition();acknowledgeVisible();toggleLatest();},{passive:true});
     function drawPaging(){
       const signature=JSON.stringify([!!feed?.more,before,pendingIncoming,language]);
       if(pagingView===signature){toggleLatest();return;}
       pagingView=signature;
       paging.replaceChildren();
-      if(feed?.more)paging.append(act(t('older'),async()=>{stack.push(before);before=feed.messages[0].id;lastFeed='';await loadFeed();feedBox.scrollTop=feedBox.scrollHeight;}));
+      if(feed?.more)paging.append(act(t('older'),async()=>{const id=room.id,cursor=feed.messages[0];stack.push(before);before=cursor.id;
+        pageCeilings.set(id+':'+before,Date.parse(cursor.createdAt));if(pageCeilings.size>80)pageCeilings.delete(pageCeilings.keys().next().value);
+        lastFeed='';await loadFeed();if(roomNow(id)&&before===cursor.id)feedBox.scrollTop=feedBox.scrollHeight;}));
       if(before)paging.append(act(t('newer'),async()=>{before=stack.pop()||null;lastFeed='';await loadFeed();}));
       const latest=act(pendingIncoming?t('newMessages')+' ('+pendingIncoming+')':t('latest'),async()=>{
         if(before){before=null;stack=[];lastFeed='';await loadFeed();}
@@ -699,24 +827,50 @@
       else {const {d,body}=dialog(t('copy'));bindDialog(d,refs);const a=el('textarea');a.readOnly=true;a.value=text;body.append(a);a.select();}
     }
     async function react(ref,value){const m=currentMessage(ref);if(!m||!edit())return;await req('react',{roomId:m.roomId,messageId:m.id,emoji:m.myReaction===value?'':value});await loadFeed();}
+    function appendDay(posted){
+      const date=el('time',new Intl.DateTimeFormat(language,{dateStyle:'medium'}).format(posted),'wf-chat-day');
+      date.dateTime=posted.toISOString();feedBox.append(date);
+    }
+    const pendingLabel=item=>t(item.state==='sent'?'sent':item.state==='sending'?'sendingNote':item.state==='failed'?'retry':'queued');
+    function appendOutgoing(key,item){
+      const row=el('article',null,'wf-chat-line own'),bubble=el('div',null,'wf-chat-bubble');
+      row.dataset.timelineKey='pending:'+key;row.dataset.pending=key;
+      if(item.previewData){const picture=el('img',null,'wf-chat-draft-image');picture.src=item.previewData;picture.alt=item.fileName||t('attachment');bubble.append(picture);}
+      bubble.append(el('p',item.text||t('attachment')),el('small',pendingLabel(item)));
+      if(item.state==='failed'&&item.retry)bubble.append(act(t('retry'),item.retry),act(t('cancel'),()=>{
+        if(durable.get(key)===item&&!item.running){durable.delete(key);redrawTimeline();}
+      }));
+      row.append(bubble);feedBox.append(row);
+    }
     function drawMessages(priorMessages=[]){
       const priorPolls=new Map(priorMessages.filter(m=>m.poll).map(m=>[m.id,m.poll]));
       if(reconcileTargets())drawComposer();
       voiceNotes?.sync(feed?.messages.filter(m=>!m.expiresAt||Date.parse(m.expiresAt)>Date.now())||[],room?.id||null);
-      feedBox.replaceChildren();drawSelection();if(!feed)return;
-      if(!feed.messages.length)feedBox.append(el('p',t('none'),'wf-collab-empty'));
+      feedBox.replaceChildren();drawSelection();if(!room)return;
+      const visible=(feed?.messages||[]).filter(m=>!m.expiresAt||Date.parse(m.expiresAt)>Date.now());
+      const own=visible.filter(m=>m.authorId===me?.id);
+      const pending=[...durable].filter(([key,item])=>item.roomId===room.id&&item.createdAt&&(!item.production||productionAccess()&&pollOnline())&&
+        !own.some(m=>m.requestId===key||m.id===item.serverId));
+      const events=H.timeline(visible,query||filter?[]:callUI?.timelineRows?.(room.id)||[],query||filter?[]:pending,{
+        before,more:feed?.more,until:pageCeilings.get(room.id+':'+before)});
+      if(!events.length&&feed)feedBox.append(el('p',t('none'),'wf-collab-empty'));
       let dayKey='',previous=null;
-      for(const m of feed.messages){
-        if(m.expiresAt&&Date.parse(m.expiresAt)<=Date.now())continue;
-        const posted=new Date(m.createdAt);
+      for(const event of events){
+        const m=event.value,posted=new Date(event.at),key=event.kind+':'+event.key;
         const dayChanged=posted.toDateString()!==dayKey;
         if(Number.isFinite(posted.getTime())&&dayChanged){
-          dayKey=posted.toDateString();const date=el('time',new Intl.DateTimeFormat(language,{dateStyle:'medium'}).format(posted),'wf-chat-day');
-          date.dateTime=posted.toISOString();feedBox.append(date);
+          dayKey=posted.toDateString();appendDay(posted);
+        }
+        if(event.kind==='call'){
+          const row=callUI.timelineCard(m);if(row){row.dataset.timelineKey=key;feedBox.append(row);}
+          previous=null;continue;
+        }
+        if(event.kind==='pending'){
+          appendOutgoing(event.key,m);previous=null;continue;
         }
         const unreadBoundary=m.id===unreadStart&&!before&&!query&&!filter;
         if(unreadBoundary){const divider=el('div',t('newMessages'),'wf-chat-unread-marker');feedBox.append(divider);}
-        const row=el('article',null,'wf-chat-line'+(m.authorId===me.id?' own':'')+(selected.has(m.id)?' chosen':''));row.dataset.msg=m.id;
+        const row=el('article',null,'wf-chat-line'+(m.authorId===me.id?' own':'')+(selected.has(m.id)?' chosen':''));row.dataset.msg=m.id;row.dataset.timelineKey=key;
         if(m.event){previous=null;row.classList.add('system');row.append(el('small',[m.author,t(m.event),m.text].filter(Boolean).join(' · ')));feedBox.append(row);continue;}
         const delta=posted.getTime()-Date.parse(previous?.createdAt);
         row.dataset.continuation=String(!dayChanged&&!unreadBoundary&&previous?.authorId===m.authorId&&delta>=0&&delta<=300000);
@@ -752,7 +906,19 @@
           fileButton.setAttribute('aria-label',m.asset.name+' · '+t('play'));
           const player=kind==='audio'?voiceNotes?.player(m):null;
           if(player){
-            bubble.append(player);meta.append(act(t('audioDetails'),()=>openAsset(m),'wf-chat-audio-details'));
+            bubble.append(player);
+          }else if(kind==='image'||kind==='video'){
+            const ref=reference(m),card=act('',()=>openAsset(m),'wf-chat-inline-media'),visual=el(kind==='image'?'img':'video'),hint=el('span',t('loading'),'wf-chat-media-hint');
+            card.setAttribute('aria-label',m.asset.name+' · '+t('play'));card.dataset.mediaKind=kind;card.dataset.mediaState='loading';
+            visual.referrerPolicy='no-referrer';visual.loading='lazy';visual.decoding='async';
+            if(kind==='image')visual.alt=m.asset.name;else{visual.muted=true;visual.playsInline=true;visual.preload='metadata';visual.setAttribute('aria-label',m.asset.name);}
+            const scope=()=>roomNow(ref.roomId)&&currentMessage(ref)?.asset?.id===m.asset.id;
+            const failed=()=>{if(!scope()||!card.isConnected)return;card.dataset.mediaState=pollOnline()?'error':'offline';hint.textContent=t(pollOnline()?'mediaFailed':'mediaOffline');};
+            const ready=()=>{if(scope()){card.dataset.mediaState='ready';hint.textContent='';}};
+            if(kind==='image')visual.onload=ready;else visual.onloadedmetadata=ready;visual.onerror=failed;
+            const mark=el('span',null,'wf-chat-media-mark');mark.append(glyph(kind==='image'?'gallery':'video'));mark.setAttribute('aria-hidden','true');
+            card.append(visual,mark,hint,el('span',m.asset.name,'wf-chat-media-caption'));bubble.append(card);
+            queueMicrotask(()=>{if(!scope()||!card.isConnected)return;if(!pollOnline()){failed();return;}setPreviewImage(visual,{roomId:ref.roomId,messageId:ref.id},m.asset.id,scope,failed);});
           }else bubble.append(fileButton);
         }
         const time=el('time',posted.toLocaleTimeString(language,{hour:'2-digit',minute:'2-digit'}));
@@ -801,7 +967,14 @@
           if(Math.abs(dx)<8&&Math.abs(dy)<8){if(selected.size)toggleSelect(m);else if(Date.now()-lastTap<320&&edit()){run(()=>react(m,'❤️'))();lastTap=0;return;}lastTap=Date.now();}
         };
       }
-      callUI?.renderHistoryInFeed?.();
+      if(!callUI?.timelineRows)callUI?.renderHistoryInFeed?.();
+    }
+    function redrawTimeline(follow=false){
+      if(!room||!roomNow(room.id))return;
+      const position=readingPosition();drawMessages();
+      if(follow||position.bottom&&!before&&!query&&!filter)feedBox.scrollTop=feedBox.scrollHeight;
+      else restoreReading(position);
+      toggleLatest();
     }
     function canEditMessage(m){return edit()&&!m.poll&&m.authorId===me.id&&!m.forwarded&&(room.role!=='member'||Date.now()-Date.parse(m.createdAt)<=1800000);}
     function canDeleteMessage(m){return del()&&!m.event&&(room.role!=='member'||(m.authorId===me.id&&Date.now()-Date.parse(m.createdAt)<=3600000));}
@@ -812,6 +985,7 @@
       const item=(label,fn)=>actions.append(act(t(label),async()=>{
         const latest=currentMessage(ref);if(!d.open||!latest)return;d.close();await fn(latest);
       }));
+      if(m.asset?.kind==='audio')item('audioDetails',openAsset);
       if(edit()){
         const box=el('div',null,'wf-chat-chips');
         for(const emoji of H.reactions)box.append(act(emoji,async()=>{if(!d.open)return;await react(ref,emoji);d.close();}));body.append(box);
@@ -901,6 +1075,45 @@
       return {box,setName(value){const name=H.avatarName(value,username);fallback.textContent=name;frame.title=name;frame.setAttribute('aria-label',name);frame.dataset.avatarTone=String(H.avatarTone(name));frame.dataset.avatarSize=H.avatarNameSize(name);},
         id:async(purpose,id)=>control.files?.[0]?(await uploadFile(purpose,control.files[0],id)).id:reset.checked?null:current};
     }
+    function openChatSettings(section='home'){
+      if(!alive||identity()!==mountedIdentity||!api.can('chat.view'))return;
+      if(!root.WFChatSettings){
+        if(section==='profile')profileDialog();else if(section==='notifications')feedbackDialog();
+        else if(section==='storage')chatPage?.querySelector('.wf-module-sync-trigger')?.click();else settingsDialog();return;
+      }
+      stopRecord(true);if(room)drawComposer();
+      settingsPanel ||= root.WFChatSettings.create({host:app,covered:[side,main],title:()=>t('chatSettings'),back:()=>t('back'),icon:glyph,signal:ui.signal,
+        groups:()=>[
+          {title:t('settingsAccount'),items:[edit()&&{id:'profile',title:me?.name||me?.username||t('profile'),description:t('profile'),icon:'profile',onSelect:profileDialog}]},
+          {title:t('chatSettings'),items:[
+            {id:'chats',title:t('settingsChats'),description:t('settingsChatHint'),icon:'direct',onSelect:chatPreferences},
+            (root.WFPush||root.WFDeviceFeedback)&&{id:'notifications',title:t('settingsNotifications'),description:t('settingsNotificationsHint'),icon:'voice',onSelect:notificationSettings},
+            api.mountSavedCopies&&{id:'storage',title:t('settingsStorage'),description:t('settingsStorageHint'),icon:'folder',onSelect:storageSettings}
+          ]}
+        ]});
+      settingsPanel.open();
+      if(section==='profile')profileDialog();else if(section==='chats')chatPreferences();else if(section==='notifications')notificationSettings();else if(section==='storage')storageSettings();
+    }
+    function chatPreferences(){
+      if(room&&feed){settingsDialog();return;}
+      const {d,body}=dialog(t('settingsChats'));body.append(el('p',t('choose')));
+      for(const value of rooms)body.append(act(roomName(value),async()=>{await openRoom(value.id);if(d.open&&roomNow(value.id)&&feed)settingsDialog();},'wf-chat-settings-room'));
+    }
+    function notificationSettings(){
+      const {d,body}=dialog(t('settingsNotifications')),push=root.WFPush;
+      if(push?.getSnapshot){
+        const label=el('p'),control=act('',async()=>{const state=push.getSnapshot();if(state.canEnable)await push.enable();else root.showPage?.('notifications');});
+        const draw=()=>{if(!d.open)return;const state=push.getSnapshot();label.textContent=root.WFCallPushStatus?.describe?.(state)||t('settingsNotificationsHint');control.textContent=t(state.canEnable?'enableNotifications':'openNotifications');control.disabled=!!state.busy;};
+        body.append(label,control);draw();const off=push.subscribe?.(draw);d.addEventListener('close',()=>off?.(),{once:true});
+      }
+      const feedback=root.WFDeviceFeedback?.mount?.(body,()=>language);d.addEventListener('close',()=>feedback?.dispose?.(),{once:true});
+    }
+    function storageSettings(){
+      const {d,body}=dialog(t('settingsStorage'));
+      if(feed?._sync?.cachedAt)body.append(el('p',t('device')+' · '+new Date(feed._sync.cachedAt).toLocaleString(language),'wf-chat-saved-at'));
+      const saved=api.mountSavedCopies?.(body);
+      d.addEventListener('close',()=>saved?.dispose?.(),{once:true});
+    }
     function profileDialog(){
       if(!me||!edit()||identity()!==mountedIdentity)return;
       const {d,body}=dialog(t('profile')),n=input(me.name,100),s=input(me.status,160),photo=avatarInput(t('photo'),me.avatar,{name:me.name,username:me.username,request:{purpose:'profile',targetId:me.id}});
@@ -928,28 +1141,33 @@
       }
       search.oninput=()=>{clearTimeout(timer);offset=0;timer=setTimeout(run(find),200);};run(find)();
     }
+    async function resolveCallRoom(people,valid,previous,remember){
+      if(!valid())return;
+      const one=people.length===1;
+      if(one){
+        const direct=rooms.find(r=>r.kind==='direct'&&r.peer?.id===people[0].id);
+        if(direct)return direct;
+      }
+      let id=previous();
+      if(!id){
+        const names=people.map(p=>H.avatarName(p.name,p.username)).join('، ');
+        const result=one?await req('direct',{targetId:people[0].id}):
+          await req('group',{name:names.slice(0,100).replace(/[\uD800-\uDBFF]$/u,''),members:people.map(p=>p.id)});
+        if(!valid())return;id=result.roomId;remember(id);
+      }
+      await refreshRooms(true);if(!valid())return;
+      const target=rooms.find(r=>r.id===id&&(one?r.kind==='direct'&&r.peer?.id===people[0].id:r.kind==='group'));
+      if(!target)throw Error('ACCESS_DENIED');
+      if(!one){
+        const actual=await api.request('chat.members',{roomId:id},{refresh:true});if(!valid())return;
+        const ids=new Set((actual.members||[]).filter(p=>p.state==='active'&&p.eligible!==false).map(p=>p.id));
+        if(ids.size!==people.length+1||!ids.has(me.id)||people.some(p=>!ids.has(p.id)))throw Error('ACCESS_DENIED');
+      }
+      return target;
+    }
     function pickCallRecipient(kind){
-      if(!alive||!me||!edit()||!callUI||callUI.hasActiveCall?.())return;
-      const {d,body}=dialog(t('chooseCallPeer')),scope=generation;
-      let opening=false;
-      personSearch(body,async person=>{
-        if(opening||!d.open||!alive||generation!==scope||!edit()||person.id===me.id)return;
-        opening=true;
-        try{
-          const matches=r=>r.kind==='direct'&&r.peer?.id===person.id;
-          let direct=rooms.find(matches);
-          if(!direct){
-            const result=await req('direct',{targetId:person.id});
-            if(!d.open||!alive||scope!==generation)return;
-            await refreshRooms();direct=rooms.find(r=>r.id===result.roomId&&matches(r));
-          }
-          if(!d.open||!alive||scope!==generation||!edit())return;
-          if(!direct)throw Object.assign(Error('ACCESS_DENIED'),{code:'ACCESS_DENIED'});
-          d.close();const openingRoom=openRoom(direct.id);
-          const calling=roomNow(direct.id)&&edit()&&!callUI.hasActiveCall?.()?callUI.startPrivate(direct,kind):null;
-          await Promise.all([openingRoom,calling]);
-        }finally{opening=false;}
-      },new Set([me.id]),false,true,me.owner===true||me.role==='owner'||api.getSession?.()?.role==='owner'?'noCallOwner':'noCallPeer');
+      if(!me)return;
+      directory?.pick(kind,me.owner===true||me.role==='owner'||api.getSession?.()?.role==='owner'?'noCallOwner':'noCallPeer');
     }
     function peopleDialog(mode){
       const {d,body}=dialog(t(mode==='direct'?'direct':'add')),rid=room?.id;
@@ -1021,7 +1239,7 @@
       if(edit()&&room.kind!=='direct'&&['owner','moderator'].includes(room.role))body.append(act(t('manage'),()=>{d.close();manageDialog();}));
       body.append(act(t('clear'),()=>checkConfirm(t('clearAsk'),async()=>{await req('clear',{roomId:id});drafts.delete(id);draftBases.delete(id);draftConflicts.delete(id);draftMentions.delete(id);draft.value='';written=false;reply=null;editing=null;attached=null;d.close();await loadFeed();await refreshRooms();drawComposer();}),'wf-collab-danger'));
     }
-    const draftWrites=new Map();
+    const draftWrites=new Map(),draftFlights=new Map(),draftEpochs=new Map();
     function useServerDraft(id,prefs){
       if(!roomNow(id))return;
       const wasConflicted=draftConflicts.delete(id);
@@ -1035,11 +1253,18 @@
     function saveDraft(id,text){
       if(!edit()||!alive||draftConflicts.has(id)||(room?.id===id&&productionDraft)||heldCaptions.has(id))return Promise.resolve();
       drafts.set(id,text);
-      const picked=mentionData(draftMentions.get(id),text);
+      const picked=mentionData(draftMentions.get(id),text),epoch=draftEpochs.get(id);
       const pending=(draftWrites.get(id)||Promise.resolve()).catch(()=>{}).then(async()=>{
-        if(!alive||identity()!==mountedIdentity||draftConflicts.has(id)||!draftBases.has(id)||(room?.id===id&&productionDraft)||heldCaptions.has(id))return;
-        const saved=await req('draft',{roomId:id,text,draftRevision:draftBases.get(id),...picked});
+        if(!alive||identity()!==mountedIdentity||draftEpochs.get(id)!==epoch||draftConflicts.has(id)||!draftBases.has(id)||(room?.id===id&&productionDraft)||heldCaptions.has(id))return;
+        const flight={draftRevision:draftBases.get(id),draftWriteId:root.crypto.randomUUID()};draftFlights.set(id,flight);
+        let saved;
+        try{saved=await req('draft',{roomId:id,text,...flight,...picked});}
+        finally{if(draftFlights.get(id)===flight)draftFlights.delete(id);}
         if(!alive||identity()!==mountedIdentity)return;
+        if(draftEpochs.get(id)!==epoch){
+          if(saved.saved===true&&!H.after(draftBases.get(id),saved.draftRevision))draftBases.set(id,saved.draftRevision);
+          return;
+        }
         if(saved.saved===true){
           draftBases.set(id,saved.draftRevision);
           if(drafts.get(id)===text){drafts.delete(id);if(roomNow(id)&&!editing&&draft.value===text)written=false;}
@@ -1064,13 +1289,14 @@
     }
     function pollOnline(){return root.navigator.onLine!==false&&api.getSession?.()?.offlineVerified!==true;}
     function pendingStatus(){
-      if(!durable.size)return;
-      const poll=[...durable.values()].findLast(item=>item.roomId===room?.id&&item.action==='chat.poll'&&item.text);
-      status.textContent=[t('queued')+' ('+durable.size+')',poll?.text].filter(Boolean).join(' · ');
+      const queued=[...durable.values()].filter(item=>item.roomId===room?.id&&(!item.state||item.state==='queued'));
+      if(!queued.length)return;
+      const poll=queued.findLast(item=>item.action==='chat.poll'&&item.text);
+      status.textContent=[t('queued')+' ('+queued.length+')',poll?.text].filter(Boolean).join(' · ');
     }
-    function attach(file){
+    function attach(file,recordedDuration=0){
       if(productionDraft||!file)return;if(!file.size||file.size>C.maxBytes){ui.notice(Error('MEDIA_TOO_LARGE'));return;}
-      attached={file,requestId:root.crypto.randomUUID(),serverId:null};editing=null;drawComposer();
+      attached={file,recordedDuration,requestId:root.crypto.randomUUID(),serverId:null};editing=null;drawComposer();
     }
     async function chooseNativeFile(){
       if(productionDraft||!room||!edit()||!api.can('files.view')||!api.can('files.export'))return;
@@ -1142,16 +1368,22 @@
       if(recording)composer.dataset.recording=recording.kind;else delete composer.dataset.recording;
       composer.toggleAttribute('data-capture-pending',requestingCapture);
       composer.hidden=!room||!edit();if(composer.hidden){draftInfo.replaceChildren();mentions.replaceChildren();return;}draft.placeholder=t('messageField');draft.setAttribute('aria-label',t('write'));draft.disabled=sending;
-      draft.hidden=!!recording;
+      const heldMic=micGesture?.held();
+      draft.hidden=!!(recording||heldMic);
       const localAudio=attached&&!attached.nativeId&&attached.file.type.startsWith('audio/');
       if(!localAudio)voiceNotes?.clearDraft?.();
       draftInfo.replaceChildren();if(editing||reply||attached||productionDraft){
         if(productionDraft)draftInfo.append(el('span',productionDraft.blocked?t(productionDraft.settled?'sentOrderDraft':'blockedOrder'):productionDraft.label));
         const target=currentMessage(editing||reply);
         if(target)draftInfo.append(el('span',t(editing?'edit':'reply')+' · '+quote(target).slice(0,130)));
-        if(attached){draftInfo.append(el('span',attached.file.name+' · '+C.humanBytes(attached.file.size,language)));
+        if(attached){if(!localAudio||!voiceNotes?.draftPlayer)draftInfo.append(el('span',attached.file.name+' · '+C.humanBytes(attached.file.size,language)));
           const kind=attached.file.type.split('/')[0],tag={audio:'audio',video:'video',image:'img'}[kind];
-          const player=localAudio?voiceNotes?.draftPlayer?.(attached.file):null;
+          if(tag==='img'&&!attached.nativeId){
+            const selection=attached,picture=el('img',null,'wf-chat-draft-image');picture.alt=selection.file.name;draftInfo.append(picture);
+            if(selection.previewData)picture.src=selection.previewData;
+            else {const reader=new FileReader();reader.onload=()=>{if(attached===selection&&picture.isConnected){selection.previewData=reader.result;picture.src=reader.result;}};reader.readAsDataURL(selection.file);}
+          }
+          const player=localAudio?voiceNotes?.draftPlayer?.(attached.file,attached.recordedDuration):null;
           if(player)draftInfo.append(player);else if(tag&&!attached.nativeId)draftInfo.append(act(t('preview'),()=>{const {d,body}=dialog(attached.file.name),media=el(tag,null,'wf-chat-media'),url=URL.createObjectURL(attached.file);
             if(tag==='img')media.alt=attached.file.name;else media.controls=true;media.src=url;body.append(media);
             d.addEventListener('close',()=>{media.removeAttribute('src');if(typeof media.load==='function')media.load();URL.revokeObjectURL(url);},{once:true});}));}
@@ -1214,7 +1446,16 @@
         }
         emojiTools.append(emoji.group);
       }
-      if(recording?.kind==='audio'&&voiceNotes){
+      if(heldMic){
+        const info=el('div',null,'wf-chat-held-info');
+        if(recording){
+          const line=el('div',null,'wf-chat-held-line'),direction=el('span',null,'wf-chat-slide-hint');
+          direction.dataset.inward=micGesture.inward()===1?'right':'left';direction.textContent=t('slideCancel');
+          line.append(el('span',t('recording')+' 0:00','wf-chat-record-time'),direction);
+          info.append(line,el('small',t('holdHint')));
+        }else info.append(el('span',t('micPending')));
+        heldMic.classList.add('wf-chat-held-mic');trailingTools.append(info,heldMic);
+      }else if(recording?.kind==='audio'&&voiceNotes){
         const rec=recording,finish=(keep,send=false)=>{if(recording===rec){stopRecord(keep,send);drawComposer();}};
         const controls=voiceNotes.recordControls({
           elapsed:()=>Math.max(0,(rec.pauseStarted||Date.now())-rec.started-rec.pausedDuration),
@@ -1231,12 +1472,10 @@
         trailingTools.append(controls);
       }else if(recording){const time=el('span',t('recording'),'wf-chat-record-time');trailingTools.append(time,iconButton('send',t(recording.kind==='audio'?'sendVoice':'send'),()=>{stopRecord(true,true);drawComposer();},'wf-collab-primary'));if(recording.kind==='video')trailingTools.append(act(t('stop'),()=>{stopRecord(true);drawComposer();}));trailingTools.append(act(t('cancel'),()=>{stopRecord();drawComposer();}));}
       else if(root.navigator.mediaDevices?.getUserMedia&&root.MediaRecorder&&!attached&&!productionDraft&&!editing&&!sending){
-        for(const [kind,label] of [['audio','voice'],['video','videoNote']]){
-          const recordButton=act(t(label),()=>startRecord(kind));recordButton.dataset.wfHaptic='record-start';recordButton.disabled=requestingCapture;attachTile(recordButton,kind==='audio'?'voice':'video');
-        }
+        const video=act(t('videoNote'),()=>startRecord('video'));video.dataset.wfHaptic='record-start';video.disabled=requestingCapture;attachTile(video,'video');
       }
-      if(!recording){
-        const primary=iconButton('voice',t('voice'),()=>primary.dataset.action==='voice'?startRecord('audio'):send(),'wf-chat-primary-action');
+      if(!recording&&!heldMic){
+        const primary=composerPrimary;primary.classList.remove('wf-chat-held-mic');
         updateComposeAction=()=>{
           const hasContent=!!(draft.value.trim()||attached||productionDraft||editing),voice=!hasContent;
           const available=!!(root.navigator.mediaDevices?.getUserMedia&&root.MediaRecorder);
@@ -1244,7 +1483,7 @@
           if(primary.dataset.action!==action){primary.dataset.action=action;primary.replaceChildren(glyph(action));}
           primary.classList.toggle('wf-chat-voice-trigger',voice);primary.classList.toggle('wf-collab-primary',!voice);
           primary.title=label;primary.setAttribute('aria-label',label);primary.disabled=sending||requestingCapture||(voice&&!available);
-          if(voice)primary.dataset.wfHaptic='record-start';else delete primary.dataset.wfHaptic;
+          if(voice){primary.dataset.wfHaptic='record-start';primary.setAttribute('aria-description',t('micHint'));}else{delete primary.dataset.wfHaptic;primary.removeAttribute('aria-description');}
         };
         trailingTools.append(primary);updateComposeAction();
       }
@@ -1254,12 +1493,13 @@
     async function startRecord(kind='audio'){
       if(requestingCapture||recording||attached||productionDraft||editing||sending||!room||!edit())return;
       const id=room.id,scope=generation,capture=++recordRequest,isVideo=kind==='video';
-      let stream;requestingCapture=true;drawComposer();
+      const focusReview=!isVideo&&!micGesture?.held()&&root.document.activeElement?.matches?.('.wf-chat-voice-trigger');
+      let stream;requestingCapture=true;voiceNotes?.stopPlayback?.();status.textContent='';drawComposer();
       try{
         stream=await root.navigator.mediaDevices.getUserMedia({audio:true,video:isVideo?{
           facingMode:{ideal:'user'},width:{ideal:640,max:960},height:{ideal:360,max:540},frameRate:{ideal:15,max:24}
         }:false});
-        if(!roomNow(id)||scope!==generation||capture!==recordRequest||attached||productionDraft||editing||root.document.hidden)return;
+        if(!roomNow(id)||!edit()||scope!==generation||capture!==recordRequest||attached||productionDraft||editing||root.document.hidden)return;
         const mime=H.recorderType(root.MediaRecorder,kind),device=new root.MediaRecorder(stream,{
           ...(mime?{mimeType:mime}:{}),audioBitsPerSecond:64000,...(isVideo?{videoBitsPerSecond:650000}:{})
         });
@@ -1274,27 +1514,98 @@
         device.onstop=()=>{
           for(const track of stream.getTracks())track.stop();
           if(recording===rec){clearInterval(rec.clock);clearTimeout(rec.timeout);recording=null;drawComposer();}
-          if(!rec.accept||rec.finishToken!==recordRequest||rec.oversize||!roomNow(id)||scope!==generation||attached||!edit())return;
+          if(!rec.accept||rec.finishToken!==recordRequest||rec.oversize||!roomNow(id)||scope!==generation||attached||!edit()||root.document.hidden)return;
           if(!rec.parts.length){status.textContent=t('captureFailed');return;}
           const type=(device.mimeType||mime||rec.parts[0].type).split(';')[0];
           if(!type.startsWith(kind+'/')){status.textContent=t('captureFailed');return;}
           const extension=type.includes('mp4')?(isVideo?'mp4':'m4a'):type.includes('ogg')?'ogg':'webm';
           const file=new File(rec.parts,(isVideo?'video':'voice')+'-'+Date.now()+'.'+extension,{type});
-          attach(file);
+          attach(file,rec.duration);
           // The time limit keeps a draft. An explicit Send tap transmits the recording.
           if(rec.sendAfterStop&&roomNow(id)&&attached?.file===file)send().catch(actionStatus);
         };
         device.onerror=()=>{if(recording===rec){stopRecord();drawComposer();status.textContent=t('captureFailed');}};
         device.start(500);requestingCapture=false;drawComposer();
-        rec.clock=setInterval(()=>{const d=sendTools.querySelector('.wf-chat-record-time');if(d)d.textContent=t('recording')+' '+Math.floor((Date.now()-rec.started)/1000)+' s';},500);
+        rec.clock=setInterval(()=>{const d=sendTools.querySelector('.wf-chat-record-time');if(!d)return;const n=Math.floor((Date.now()-rec.started)/1000);d.textContent=t('recording')+' '+Math.floor(n/60)+':'+String(n%60).padStart(2,'0');},500);
         rec.timeout=setTimeout(()=>{if(recording===rec){stopRecord(true);drawComposer();}},isVideo?60000:180000);
       }catch{
+        if(capture===recordRequest)micGesture?.clear();
         if(recording&&recording.stream===stream)stopRecord();
-        if(roomNow(id)&&scope===generation)status.textContent=t('captureFailed');
+        if(capture===recordRequest&&roomNow(id)&&scope===generation)status.textContent=t('captureFailed');
       }finally{
         if(stream&&recording?.stream!==stream)for(const track of stream.getTracks())track.stop();
-        if(capture===recordRequest){requestingCapture=false;if(alive)drawComposer();}
+        if(capture===recordRequest){
+          requestingCapture=false;if(!recording)micGesture?.clear();
+          if(alive){drawComposer();if(focusReview&&recording&&root.document.activeElement===root.document.body)trailingTools.querySelector('.wf-voice-review')?.focus();}
+        }
       }
+    }
+    const textCommands=new Map();
+    const uncertainText=()=>[...durable.values()].some(item=>item.state==='failed'&&item.retry);
+    function stageOutgoing(key,item){
+      // An unsynchronized device clock must not place a new local send before an event already visible.
+      const latest=Math.max(Date.now(),...(feed?.messages||[]).map(m=>Date.parse(m.createdAt)||0),...(callUI?.timelineRows?.(item.roomId)||[]).map(c=>Date.parse(c.endedAt||c.createdAt)||0),
+        ...[...durable.values()].filter(row=>row.roomId===item.roomId).map(row=>Date.parse(row.createdAt)||0));
+      const replacing=durable.has(key),fromHistory=!!(before||query||filter);
+      item.createdAt=new Date(latest).toISOString();item.state='sending';durable.set(key,item);
+      before=null;query='';filter='';stack=[];feedSeq++;
+      if(fromHistory){feed=null;lastFeed='';redrawTimeline(true);loadFeed(false,null,true).catch(actionStatus);}
+      else if(replacing)redrawTimeline(true);
+      else{
+        if(!feedBox.querySelector('[data-timeline-key]'))feedBox.replaceChildren();
+        const lastDay=feedBox.querySelector('.wf-chat-day:last-of-type'),posted=new Date(latest);
+        if(!lastDay||new Date(lastDay.dateTime).toDateString()!==posted.toDateString())appendDay(posted);
+        appendOutgoing(key,item);feedBox.scrollTop=feedBox.scrollHeight;
+      }
+      drawPaging();
+    }
+    function receiveOutgoing(key,receipt){
+      const item=durable.get(key);if(!item)return;
+      if(receipt?.queued&&item.state==='sent')return;
+      item.state=receipt?.queued?'queued':'sent';item.serverId=receipt?.id||item.serverId;
+      if(roomNow(item.roomId)){
+        const row=Array.from(feedBox.querySelectorAll('[data-pending]')).find(r=>r.dataset.pending===key);
+        if(row)row.querySelector('small').textContent=pendingLabel(item);
+      }
+    }
+    function sendText(id,text){
+      const original=draft.value;
+      for(const pending of durable.values())if(pending.roomId===id&&pending.original===original&&pending.retry&&(pending.running||pending.state==='failed'))return pending.retry();
+      const key=root.crypto.randomUUID(),flight=draftFlights.get(id),draftRevision=draftBases.get(id)??null;
+      const payload={roomId:id,text,requestId:key,replyId:null,draftRevision,...(flight&&flight.draftRevision===draftRevision?{draftWriteId:flight.draftWriteId}:{}),
+        ...(room.kind==='direct'?{}:mentionData(draftMentions.get(id),text))};
+      const item={roomId:id,action:'chat.send',text,original};
+      clearTimeout(draftTimer);draftEpochs.set(id,(draftEpochs.get(id)||0)+1);
+      stageOutgoing(key,item);
+      const submit=()=>{
+        if(!alive||identity()!==mountedIdentity||!edit()||!rooms.some(r=>r.id===id)||durable.get(key)!==item||item.running)return;
+        const retrying=item.state==='failed';item.state='sending';item.running=true;if(retrying&&roomNow(id))redrawTimeline();
+        const run=async()=>{
+          if(!alive||identity()!==mountedIdentity||!edit()||!rooms.some(r=>r.id===id))throw Object.assign(Error('ACCESS_DENIED'),{code:'ACCESS_DENIED'});
+          const result=await req('send',payload,{localTextReceipt:true});
+          if(!alive||identity()!==mountedIdentity)return;
+          const accepted=result?.queued===true?result.requestId===key&&H.validRoom(result.queueId):
+            typeof result?.id==='string'&&/^[1-9]\d{0,18}$/.test(result.id);
+          if(!accepted)throw Object.assign(Error('INVALID_RESPONSE'),{code:'INVALID_RESPONSE'});
+          // A cleared field acknowledges only a committed encrypted outbox entry or a server receipt.
+          // Keep any newer input, including an edit made while this device was writing.
+          if(drafts.get(id)===original)drafts.delete(id);
+          if(roomNow(id)&&!editing&&!productionDraft&&draft.value===original){
+            draft.value='';written=false;draftMentions.delete(id);draftConflicts.delete(id);mentions.replaceChildren();drawComposer();
+          }
+          receiveOutgoing(key,result);
+          if(!result?.queued&&roomNow(id))loadFeed(false,null,true).catch(actionStatus);
+          if(!result?.queued)refreshRooms().catch(actionStatus);
+        };
+        const job=(textCommands.get(id)||Promise.resolve()).then(run).catch(error=>{
+          if(durable.get(key)!==item||!alive)return;
+          if(identity()!==mountedIdentity||['AUTH_REQUIRED','SESSION_REVOKED','ACCESS_DENIED','PERMISSION_DENIED'].includes(error?.code))durable.delete(key);
+          else item.state='failed';
+          if(roomNow(id)){redrawTimeline();actionStatus(error);}
+        }).finally(()=>{item.running=false;if(textCommands.get(id)===job)textCommands.delete(id);});
+        textCommands.set(id,job);return job;
+      };
+      item.retry=submit;return submit();
     }
     async function send(){
       if(sending||!room||!edit()||recording||requestingCapture)return;const id=room.id,started=generation,editRef=editing,replyRef=reply,editMessage=currentMessage(editRef),attachment=attached,staged=productionDraft;
@@ -1306,18 +1617,23 @@
       };
       if(!live()){reconcileTargets();drawComposer();return;}
       const originalDraft=draft.value,text=originalDraft.trim();
-      if(!text&&!attachment&&!staged&&!editMessage?.asset)return;clearTimeout(draftTimer);sending=true;drawComposer();
+      if(!text&&!attachment&&!staged&&!editMessage?.asset)return;
+      if(text&&!attachment&&!staged&&!editRef&&!replyRef)return sendText(id,text);
+      let outgoingKey=null,accepted=false;
+      clearTimeout(draftTimer);sending=true;drawComposer();
       try{
         const picked=room.kind==='direct'?{}:mentionData(editMessage?editingMentions:draftMentions.get(id),text);
         const replyId=reply?.id||null;
-        await draftWrites.get(id)?.catch(()=>{});if(!live())return;
-        if(editMessage){await req('edit',{roomId:id,messageId:editMessage.id,text,...picked});}
+        if(editMessage){await draftWrites.get(id)?.catch(()=>{});if(!live())return;await req('edit',{roomId:id,messageId:editMessage.id,text,...picked});}
         else {
           const signature=JSON.stringify([text,replyId,attachment?.requestId,picked.mentionTargets,staged?.ref]),prior=retrySends.get(id);
           if(staged&&prior?.stageKey===staged.key&&prior.signature!==signature){
             api.notify?.(t('waitingReceipt'),'info');status.textContent=t('waitingReceipt');return;
           }
           const requestId=attachment?.requestId||(prior?.signature===signature?prior.requestId:root.crypto.randomUUID());
+          outgoingKey=requestId;stageOutgoing(requestId,{roomId:id,action:attachment&&!attachment.nativeId?'chat.sendFile':'chat.send',
+            text:staged?t('attachment'):text||attachment?.file.name,production:!!staged,fileName:attachment?.file.name,previewData:attachment?.previewData});
+          await textCommands.get(id);await draftWrites.get(id)?.catch(()=>{});if(!live())return;
           const draftRevision=prior?.signature===signature?prior.draftRevision:(draftBases.get(id)??null);
           retrySends.set(id,{signature,requestId,draftRevision,...(staged?{stageKey:staged.key,caption:originalDraft}:{})});
           const payload={roomId:id,text,requestId,replyId,draftRevision,...picked};
@@ -1325,8 +1641,8 @@
           if(attachment?.nativeId)payload.fileId=attachment.nativeId;
           else if(attachment)Object.assign(payload,{name:C.baseName(attachment.file.name),mime:attachment.file.type,data:await C.base64(attachment.file)});
           if(!live())return;
-          const receipt=await req(attachment&&!attachment.nativeId?'sendFile':'send',payload);retrySends.delete(id);
-          if(receipt.queued)durable.set(payload.requestId,{roomId:id,text:text||attachment?.file.name});
+          const receipt=await req(attachment&&!attachment.nativeId?'sendFile':'send',payload);accepted=true;retrySends.delete(id);
+          receiveOutgoing(requestId,receipt);
         }
         if(roomNow(id)&&generation===started){
           if(productionDraft===staged)productionDraft=staged&&draft.value!==originalDraft?{blocked:true,key:staged.key,settled:true}:null;
@@ -1338,7 +1654,8 @@
             editing=null;written=editMessage?drafts.has(id):false;mentions.replaceChildren();
           }
         }
-        await refreshRooms();if(roomNow(id)){before=null;stack=[];await loadFeed();feedBox.scrollTop=feedBox.scrollHeight;}
+        if(roomNow(id)&&generation===started){before=null;stack=[];filter='';query='';await loadFeed(false,null,true);}
+        if(alive)await refreshRooms();
       }catch(error){
         if(staged&&productionDraft===staged&&roomNow(id)){
           if(['INVALID_PRODUCTION_UNAVAILABLE','ACCESS_DENIED','PERMISSION_DENIED'].includes(error.code))blockStagedOrder();
@@ -1351,10 +1668,10 @@
         else if(roomNow(id)&&error.code==='INVALID_MENTION')status.textContent=t('mentionChanged');
         else throw error;
       }
-      finally{sending=false;if(alive){drawComposer();pendingStatus();}}
+      finally{sending=false;if(outgoingKey&&!accepted){durable.delete(outgoingKey);if(roomNow(id))redrawTimeline();}if(alive){drawComposer();pendingStatus();}}
     }
     draft.oninput=()=>{
-      fitDraft();
+      fitDraft();if(feedBox.clientHeight)readingPosition();
       if(!room||sending)return;written=true;const id=room.id;
       if(!editing&&!productionDraft){drafts.set(id,draft.value);clearTimeout(draftTimer);draftTimer=setTimeout(()=>saveDraft(id,draft.value),550);}
       if(Date.now()-lastTyping>3200){lastTyping=Date.now();req('typing',{roomId:id,typing:!!draft.value}).catch(()=>{});}
@@ -1386,18 +1703,45 @@
       scrubInbox();drawNotice();drawRooms();
     }
     async function poll(){
-      if(polling||!alive||root.document.hidden||!me)return;polling=true;
+      if(polling||initializing||openingRoom||!alive||root.document.hidden||!me)return;polling=true;
       try{
         await refreshRooms();await loadFeed();
         refreshProduction(root.navigator.onLine!==false&&!api.getConnection?.()?.offlineVerified&&!feed?._sync?.stale);
         await callUI?.refresh?.();pendingStatus();
       }catch(e){refreshProduction(false);actionStatus(e);}finally{polling=false;}
     }
+    function restoreView(saved){
+      if(!saved||saved.identity!==mountedIdentity||identity()!==mountedIdentity||!api.can('chat.view')||!saved.me||!Array.isArray(saved.rooms))return false;
+      me=saved.me;rooms=saved.rooms;roomsLoaded=true;scrubInbox();restoredView=true;
+      const available=new Set(rooms.map(r=>r.id));
+      for(const [id,value] of saved.views||[])if(available.has(id)&&value?.feed)roomViews.set(id,value);
+      for(const [id,value] of saved.drafts||[])if(available.has(id)&&typeof value==='string')drafts.set(id,value.slice(0,8000));
+      for(const [id,value] of saved.draftBases||[])if(available.has(id))draftBases.set(id,value);
+      for(const id of saved.draftConflicts||[])if(available.has(id))draftConflicts.add(id);
+      for(const [id,value] of saved.draftMentions||[])if(available.has(id))draftMentions.set(id,new Map(value));
+      roomFilter=saved.roomFilter||'allChats';roomSearch=saved.roomSearch||'';archived=!!saved.archived;
+      sideHeader();drawRooms();roomList.scrollTop=saved.listScroll||0;
+      const requested=params.ownerSupport?rooms.find(r=>r.kind==='direct'&&r.peer?.owner)?.id:params.roomId||saved.roomId;
+      if(requested&&available.has(requested)){
+        openingRoom=true;openRoom(requested,params.messageId).finally(()=>{openingRoom=false;});
+      }
+      return true;
+    }
+    async function restoreDeviceView(){
+      if(restoredView||!api.readCached)return;
+      const [profile,inbox]=await Promise.all([api.readCached('chat.init'),api.readCached('chat.rooms')]);
+      if(!alive||identity()!==mountedIdentity||!inbox?.rooms)return;
+      restoreView({identity:mountedIdentity,me:profile?.me||api.getSession?.()?.currentAccount,rooms:inbox.rooms});
+    }
     async function init(){
+      initializing=true;
+      try{
+      await restoreDeviceView();
       try{const r=await req('init');if(!alive)return;me=r.me;}
       catch(e){if(!['NETWORK','OFFLINE_NOT_CACHED'].includes(e?.code))throw e;me=api.getSession?.()?.currentAccount;if(!me)throw e;}
       sideHeader();await refreshRooms();if(!alive)return;await callUI?.refresh?.();
       if(me&&api.getSession?.()?.authenticated&&identity()===mountedIdentity)guide?.maybeOpen({deepLink:!!(params.roomId||params.callId||params.ownerSupport)});
+      if(restoredView&&(openingRoom||room||!params.roomId&&!params.ownerSupport))return;
       if(params.ownerSupport===true){
         const support=rooms.find(r=>r.kind==='direct'&&r.peer?.owner===true);
         if(support)await openRoom(support.id);
@@ -1409,45 +1753,58 @@
         return;
       }
       if(root.matchMedia?.('(min-width: 720px) and (min-height: 501px), (min-width: 951px)').matches&&rooms.length)await openRoom(rooms.find(x=>!x.archived)?.id||rooms[0].id);
+      }finally{initializing=false;}
     }
     const rightsChanged=()=>{
-      if(!alive)return;
+      if(!alive)return;directory?.checkAccess();
       if(identity()!==mountedIdentity||!api.can('chat.view')){actionStatus({code:'SESSION_REVOKED',status:401});return;}
       if(room&&!roomNow(room.id)){actionStatus({code:'ACCESS_DENIED'});return;}
       scrubInbox();drawNotice();drawRooms();
+      if(!edit()&&(requestingCapture||recording))stopRecord();
       if(!productionAccess()||!edit()){blockStagedOrder();production?.permissionsChanged?.();redactProduction();}
       if(room){lastFeed='';drawMessages();drawRoomHead();drawComposer();}poll();
     };
     const rightsEvents=['wf-cloud-session-change','wf-account-access-change'];
     for(const event of rightsEvents)root.addEventListener(event,rightsChanged);
     const stopCapture=()=>{if(recording||requestingCapture){stopRecord();drawComposer();}};
-    const conceal=()=>{stopCapture();offlineProduction();};
+    const blurMic=()=>{if(micGesture?.held())stopCapture();else micGesture?.clear();};
+    root.addEventListener('blur',blurMic);
+    const conceal=()=>{micGesture?.clear();stopCapture();offlineProduction();};
     const resume=()=>{if(root.document.hidden)conceal();else poll();};
     const pendingOutbox=api.listOutbox?.().then(async rows=>{
       if(!alive)return;
       await Promise.all(rows.filter(item=>item.requestId&&['chat.send','chat.sendFile','chat.forward'].includes(item.action)&&item.status==='pending').map(async item=>{
-        const preview={roomId:item.roomId,action:item.poll?'chat.poll':item.action};durable.set(item.requestId,preview);
-        if(item.poll&&api.getDraft){
+        if(durable.has(item.requestId))return;
+        const preview={roomId:item.roomId,action:item.poll?'chat.poll':item.action,createdAt:item.createdAt,state:'queued',text:item.fileName};durable.set(item.requestId,preview);
+        if(item.action==='chat.send'&&api.getDraft){
           const draft=await api.getDraft(item.queueId).catch(()=>null);
-          if(alive&&durable.get(item.requestId)===preview&&draft?.payload?.poll===true)preview.text=draft.payload.text;
+          if(alive&&durable.get(item.requestId)===preview&&typeof draft?.payload?.text==='string')preview.text=draft.payload.text;
         }
       }));
-      if(alive)pendingStatus();
+      if(alive){pendingStatus();if(feed&&roomNow(room?.id))redrawTimeline();}
     }).catch(()=>{});
     const offReceipts=api.subscribeReceipts?.(receipt=>{
       if(!alive||!receipt?.requestId||!['chat.send','chat.sendFile','chat.forward'].includes(receipt.action))return;
-      durable.delete(receipt.requestId);if(receipt.status==='posted'){poll();}else ui.notice({code:receipt.errorCode||'CONFLICT'});
+      if(receipt.status==='posted'){
+        receiveOutgoing(receipt.requestId,receipt.result);
+        if(roomNow(receipt.roomId))loadFeed(false,null,true).catch(actionStatus);
+      }else{
+        const item=durable.get(receipt.requestId);if(item){item.state='failed';if(roomNow(item.roomId))redrawTimeline();}
+        ui.notice({code:receipt.errorCode||'CONFLICT'});
+      }
     });
-    sideHeader();leaveRoom(false);init().catch(actionStatus);
+    sideHeader();leaveRoom(false);restoreView(initialState);init().catch(actionStatus);
     let lastConnection=String(root.navigator.onLine);
     const unsubscribe=api.subscribeConnection?.(state=>{const marker=String(state?.online??state?.connection??state?.status??root.navigator.onLine);
       if(marker!==lastConnection){lastConnection=marker;if(alive&&me){if(state?.online===false)offlineProduction();poll();}}});
     const clock=setInterval(poll,4400);root.addEventListener('online',resume);root.addEventListener('offline',offlineProduction);root.addEventListener('pagehide',conceal);root.document.addEventListener('visibilitychange',resume);
-    return {dispose(){alive=false;for(const event of rightsEvents)root.removeEventListener(event,rightsChanged);boundDialogs.clear();unsubscribe?.();offReceipts?.();generation++;clearInterval(clock);clearTimer();stopRecord();root.removeEventListener('online',resume);root.removeEventListener('offline',offlineProduction);root.removeEventListener('pagehide',conceal);root.document.removeEventListener('visibilitychange',resume);
+    return {captureViewState,canSuspend:()=>!!api.getCacheIdentity&&!!root.WFModuleTransport?.projection&&!recording&&!requestingCapture&&!attached&&!productionDraft&&!sending&&!editing&&!textCommands.size&&!uncertainText(),
+      dispose(){alive=false;for(const event of rightsEvents)root.removeEventListener(event,rightsChanged);boundDialogs.clear();unsubscribe?.();offReceipts?.();generation++;clearInterval(clock);clearTimer();stopRecord();root.removeEventListener('online',resume);root.removeEventListener('offline',offlineProduction);root.removeEventListener('pagehide',conceal);root.document.removeEventListener('visibilitychange',resume);
       viewport?.removeEventListener('resize',fitKeyboard);viewport?.removeEventListener('scroll',fitKeyboard);root.removeEventListener('resize',fitDraft);root.document.removeEventListener('pointerdown',dismissMenus);root.document.removeEventListener('focusin',dismissMenus);root.document.removeEventListener('keydown',escapeMenus);sheetObserver?.disconnect();chatPage?.style.removeProperty('--wf-chat-keyboard-space');
-      guide?.dispose();chatLocation?.dispose();voiceNotes?.dispose();production?.dispose?.();if(detachCalls)detachCalls();else callUI?.dispose?.();noticeCursors.clear();draftMentions.clear();draftBases.clear();draftConflicts.clear();heldCaptions.clear();retrySends.clear();durable.clear();drafts.clear();clearPreviewImages();members=[];rooms=[];feed=null;me=null;selected.clear();ui.dispose();app.remove();},
-      updateLanguage(value){language=value;guide?.updateLanguage();drawNotice();callUI?.updateLanguage?.();lastFeed='';roomsView='';sideHeader();drawRooms();if(room){drawRoomHead();drawMessages();drawPaging();drawComposer();}else leaveRoom(false);},
-      hasUnsavedChanges:()=>!!(recording||attached||productionDraft||sending||written||(!detachCalls&&callUI?.hasActiveCall?.()))};
+      root.removeEventListener('blur',blurMic);micGesture?.dispose();
+      directory?.dispose();guide?.dispose();chatLocation?.dispose();voiceNotes?.dispose();production?.dispose?.();if(detachCalls)detachCalls();else callUI?.dispose?.();roomViews.clear();noticeCursors.clear();draftMentions.clear();draftBases.clear();draftConflicts.clear();heldCaptions.clear();retrySends.clear();durable.clear();drafts.clear();clearPreviewImages();members=[];rooms=[];feed=null;me=null;selected.clear();ui.dispose();app.remove();},
+      updateLanguage(value){language=value;settingsPanel?.updateLanguage();directory?.render();guide?.updateLanguage();drawNotice();callUI?.updateLanguage?.();lastFeed='';roomsView='';sideHeader();drawRooms();if(room){drawRoomHead();drawMessages();drawPaging();drawComposer();}else leaveRoom(false);},
+      hasUnsavedChanges:()=>!!(textCommands.size||uncertainText()||requestingCapture||recording||attached||productionDraft||sending||written||(!detachCalls&&callUI?.hasActiveCall?.()))};
   }
   const definition={id:'chat',title,permission:'chat.view',icon:'message-circle',mount,openRoom:id=>H.validRoom(id)&&root.WFModules?.open('chat',{roomId:id})};
   root.WFChat=definition;root.WFModules?.register(definition);
