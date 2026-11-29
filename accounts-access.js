@@ -23,6 +23,15 @@
     sessionInfo:['عن هذه الجلسة','About this session','Oturum hakkında','À propos de la session','Об этом сеансе'],
     chooseLanguage:['اختر اللغة','Choose a language','Dil seçin','Choisir une langue','Выберите язык'],
     close:['إغلاق','Close','Kapat','Fermer','Закрыть'],
+    ownerQr:['رمز المالك','Owner QR','Sahip QR','QR gérant','QR владельца'],
+    companyQr:['انضمام','Join company','Şirkete katıl','Rejoindre','Вступить'],
+    deviceQr:['رمز الجهاز','Device QR','Cihaz QR','QR appareil','QR устройства'],
+    entryScan:['مسح الرمز','Scan QR','QR tara','Scanner le QR','Сканировать QR'],
+    entryApply:['طلب انضمام','Join request','Katılma isteği','Demande d’accès','Заявка'],
+    entryInstall:['تثبيت','Install','Yükle','Installer','Установка'],
+    entryPermissions:['الأذونات','Permissions','İzinler','Permissions','Доступ'],
+    entryKeyboard:['اللوحة','Keyboard','Klavye','Clavier','Клавиатура'],
+    entrySession:['الجلسة','Session','Oturum','Session','Сеанс'],
     signIn:['دخول','Sign in','Giriş yap','Se connecter','Войти'],
     entered:['تم تسجيل الدخول','Signed in','Oturum açıldı','Connexion réussie','Вход выполнен'],
     codeFailed:['تعذّر استخدام رمز الدخول. قد تكون صلاحيته انتهت أو تم استخدامه. اطلب رمزًا جديدًا أو ادخل باسم المستخدم وكلمة المرور.','This sign-in code could not be used. It may have expired or already been used. Request a new code or enter your username and password.','Giriş kodu kullanılamadı. Süresi dolmuş veya daha önce kullanılmış olabilir. Yeni bir kod isteyin ya da kullanıcı adınız ve parolanızla giriş yapın.','Ce code de connexion ne fonctionne pas. Il a peut-être expiré ou déjà été utilisé. Demandez un nouveau code ou saisissez votre identifiant et votre mot de passe.','Код входа не сработал. Возможно, он истёк или уже использован. Запросите новый код или введите имя пользователя и пароль.'],
@@ -194,6 +203,7 @@
   function setLocked(locked){
     if(!locked){ownerInvite?.stop();companyJoin?.stop();deviceCode?.stop();if(picker?.dialog.open)picker.dialog.close();}
     doc.documentElement.dataset.wfAccountState=locked?'locked':'ready';
+    if(!locked)entryLayout?.closePanel(false);
     if(lockSurface)lockSurface.hidden=!locked;
     for(const node of doc.body.children){
       if(node===lockSurface||['SCRIPT','STYLE','LINK'].includes(node.tagName))continue;
@@ -226,6 +236,139 @@
       translatedLanguage=locale();customerAuthSurface?.updateLanguage?.(locale());
       ownerInvite?.updateLanguage(locale());companyJoin?.updateLanguage(locale());deviceCode?.updateLanguage(locale());
     }
+    entryLayout?.translate();
+  }
+  let entryLayout=null;
+  function mountEntryLayout(shell,session){
+    if(!lockSurface.getBoundingClientRect)return null;
+    const gate=lockSurface,panels=[],viewport=root.visualViewport;
+    let activePanel=null,frame=0;
+    function closePanel(restore=true){
+      if(!activePanel)return;
+      const row=activePanel;activePanel=null;
+      if(root.WFTouchKeyboard?.activeField&&row.panel.contains(root.WFTouchKeyboard.activeField))root.WFTouchKeyboard.close('dismiss',false);
+      row.details.open=false;row.stop?.();
+      if(restore&&!gate.hidden)row.trigger.focus({preventScroll:true});
+    }
+    function placePanel(){
+      if(!activePanel||gate.hidden)return;
+      const {panel,trigger}=activePanel,box=gate.getBoundingClientRect(),triggerBox=trigger.getBoundingClientRect();
+      const shellBox=shell.getBoundingClientRect(),gap=6;
+      const left=Math.max(box.left+gap,shellBox.left),right=Math.min(box.right-gap,shellBox.right);
+      const width=Math.min(470,right-left);
+      const x=Math.max(left,Math.min(right-width,(triggerBox.left+triggerBox.right-width)/2));
+      const keyboard=gate.querySelector('#wfTouchKeyboard[data-docked=true][open]');
+      const editing=keyboard&&panel.contains(root.WFTouchKeyboard?.activeField);
+      const edge=keyboard&&gate.dataset.entryDock!=='side'?keyboard.getBoundingClientRect().top:box.bottom;
+      panel.style.setProperty('--entry-sheet-left',(x-box.left)+'px');
+      panel.style.setProperty('--entry-sheet-width',width+'px');
+      panel.dataset.wide=String(width>=365);
+      // On short screens the sheet can overlap its opener to keep every panel action in reach.
+      panel.style.setProperty('--entry-sheet-height',Math.max(54,edge-box.top-2*gap)+'px');
+      const required=panel.scrollHeight+panel.offsetHeight-panel.clientHeight;
+      const bottom=editing?edge-gap:Math.min(edge-gap,Math.max(triggerBox.top-gap,box.top+gap+required));
+      panel.style.setProperty('--entry-sheet-bottom',(box.bottom-bottom)+'px');
+    }
+    function layout(){
+      frame=0;
+      const width=Math.round(viewport?.width||root.innerWidth),height=Math.round(viewport?.height||root.innerHeight);
+      if(!width||!height)return;
+      gate.style.setProperty('--entry-vw',width+'px');gate.style.setProperty('--entry-vh',height+'px');
+      gate.style.setProperty('--entry-top',(viewport?.offsetTop||0)+'px');gate.style.setProperty('--entry-left',(viewport?.offsetLeft||0)+'px');
+      const dock=gate.dataset.wfKeyboardOpen==='true',side=dock&&width>=545&&width>height*1.08;
+      const dockWidth=Math.max(276,Math.min(660,Math.round(width*.51))),dockHeight=Math.round(Math.max(210,Math.min(310,height*.37)));
+      gate.style.setProperty('--entry-pad-width',dockWidth+'px');gate.style.setProperty('--entry-pad-height',dockHeight+'px');
+      const availableWidth=width-(side?dockWidth+8:0),availableHeight=height-(dock&&!side?dockHeight+8:0);
+      gate.dataset.entryDock=side?'side':'bottom';
+      gate.dataset.entryFit=availableHeight<490?'mini':availableWidth<720||availableHeight<825||dock?'compact':'roomy';
+      gate.dataset.entryWide=String(availableWidth>=510);
+      if(gate.dataset.entryFit==='roomy'&&shell.offsetHeight>availableHeight-48)gate.dataset.entryFit='compact';
+      if(gate.dataset.entryFit==='compact'&&shell.offsetHeight>availableHeight-12)gate.dataset.entryFit='mini';
+      placePanel();
+    }
+    function schedule(){if(!frame)frame=root.requestAnimationFrame(layout);}
+    function openPanel(row){
+      if(activePanel!==row)closePanel(false);
+      if(!row.details.open)return;
+      activePanel=row;
+      if(root.WFTouchKeyboard?.isOpen&&!row.panel.contains(root.WFTouchKeyboard.activeField))root.WFTouchKeyboard.close('dismiss',false);
+      layout();row.close.focus({preventScroll:true});
+    }
+    function addPanel(details,kind,stop){
+      const trigger=details.querySelector('summary'),panel=trigger.nextElementSibling;
+      const heading=make('div','wf-entry-sheet-head'),caption=make('strong'),close=make('button','wf-entry-sheet-close');
+      const hint=make('p','wf-entry-sheet-hint');close.type='button';close.innerHTML=icon('close');
+      heading.append(caption,close);panel.prepend(heading,hint);panel.classList.add('wf-entry-sheet');
+      panel.id='wfEntrySheet-'+kind;trigger.setAttribute('aria-controls',panel.id);
+      panel.setAttribute('role','region');caption.id=panel.id+'-title';panel.setAttribute('aria-labelledby',caption.id);
+      const row={details,trigger,panel,caption,hint,close,kind,stop};panels.push(row);
+      if(kind==='entrySession'){
+        row.intro=make('p','wf-entry-session-copy');row.product=make('p','wf-entry-session-copy');
+        panel.append(row.intro,row.product);
+      }
+      const video=panel.querySelector('video');
+      if(video){
+        video.previousElementSibling.classList.add('wf-entry-camera');
+        video.nextElementSibling.classList.add('wf-entry-stop');
+      }
+      const application=panel.querySelector('.wf-join-form')?.parentElement;
+      if(application){
+        application.classList.add('wf-entry-application');
+        const modes=make('div','wf-entry-modes');heading.after(modes);
+        const scan=make('button'),apply=make('button');scan.type=apply.type='button';modes.append(scan,apply);
+        function choose(mode){
+          const field=root.WFTouchKeyboard?.activeField;
+          if(field&&panel.contains(field))root.WFTouchKeyboard.close('dismiss',false);
+          if(mode==='apply'&&panel.dataset.mode==='scan')stop?.();
+          panel.dataset.mode=mode;schedule();scan.setAttribute('aria-pressed',String(mode==='scan'));apply.setAttribute('aria-pressed',String(mode==='apply'));
+        }
+        scan.onclick=()=>choose('scan');apply.onclick=()=>choose('apply');choose(details.open?'apply':'scan');
+        row.scan=scan;row.apply=apply;
+      }
+      close.addEventListener('click',()=>closePanel());
+      details.addEventListener('toggle',()=>{
+        if(details.open)openPanel(row);else if(activePanel===row)closePanel(false);
+      });
+      if(root.MutationObserver){
+        const observer=new root.MutationObserver(()=>{if(activePanel===row)schedule();});
+        observer.observe(panel,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden','disabled']});
+      }
+      if(details.open)openPanel(row);
+    }
+    for(const [controller,kind] of [[ownerInvite,'owner'],[companyJoin,'company'],[deviceCode,'device']]){
+      const details=shell.querySelector('details[data-qr-type="'+kind+'"]');
+      if(details)addPanel(details,kind+'Qr',controller?.stop);
+    }
+    addPanel(session,'entrySession');
+    gate.addEventListener('pointerdown',event=>{
+      if(activePanel&&!activePanel.details.contains(event.target)&&!event.target.closest('#wfTouchKeyboard,dialog')){
+        closePanel(!event.target.closest('button,input,select,textarea,a[href],summary,[tabindex]'));
+      }
+    },true);
+    doc.addEventListener('keydown',event=>{
+      if(event.key==='Escape'&&activePanel&&!gate.hidden&&!event.defaultPrevented&&!root.WFTouchKeyboard?.isOpen&&!doc.querySelector('dialog:modal')){
+        event.preventDefault();closePanel();
+      }
+    });
+    function translate(){
+      for(const row of panels){
+        row.trigger.dataset.entryLabel=text(row.kind);
+        row.caption.textContent=row.trigger.querySelector('strong')?.textContent||text('sessionInfo');
+        row.hint.textContent=row.trigger.querySelector('small')?.textContent||'';
+        if(row.scan){row.scan.textContent=text('entryScan');row.apply.textContent=text('entryApply');}
+        if(row.intro){row.intro.textContent=loginIntro.textContent;row.product.textContent=productLine.textContent;}
+        row.close.setAttribute('aria-label',text('close'));row.close.title=text('close');
+      }
+      for(const [selector,key] of [['[data-wf-install-guide]','entryInstall'],['[data-wf-app-permissions]','entryPermissions'],['.wf-tk-choice-button','entryKeyboard']]){
+        const button=shell.querySelector(selector);if(button)button.dataset.entryLabel=text(key);
+      }
+      schedule();
+    }
+    root.addEventListener('resize',schedule);viewport?.addEventListener('resize',schedule);viewport?.addEventListener('scroll',schedule);
+    root.addEventListener('wf-touch-keyboard-visibility',layout);
+    if(root.ResizeObserver){const observer=new root.ResizeObserver(schedule);observer.observe(shell);}
+    root.addEventListener('pagehide',()=>closePanel(false));layout();
+    return {translate,layout,closePanel};
   }
   function buildLock(){
     if(lockSurface)return;
@@ -279,7 +422,7 @@
     retryCaption=make('span');retryButton.append(symbol('retry'),retryCaption);retryButton.addEventListener('click',()=>root.location.reload());
     const session=make('details','wf-login-session-info'),summary=make('summary');
     sessionInfo=make('span');localNote=make('p');sessionNote=make('p');summary.append(symbol('info'),sessionInfo);
-    session.append(summary,localNote,sessionNote);
+    const sessionBody=make('div');sessionBody.append(localNote,sessionNote);session.append(summary,sessionBody);
     const visitor=make('div','wf-login-visitor');card.append(header,loginIntro,loginForm,status,cancelWait,retryButton,visitor);
     const setup=make('section','wf-login-setup'),onboarding=make('div','wf-login-onboarding');setupTitle=make('h2');
     setup.append(setupTitle,onboarding);
@@ -297,6 +440,7 @@
       deviceCode=root.WFOwnerInvite?.mount(onboarding,base,locale(),{type:'device'});
     }
     setup.hidden=onboarding.children.length===0;
+    entryLayout=mountEntryLayout(shell,session);
     root.WFTouchKeyboard?.mountPreference?.(tools);
     if(remoteMode)customerAuthSurface=root.WFCustomerAuth?.mountVisitor?.({container:visitor,client:service,loginForm,lang:locale(),
       onComplete:(value,message)=>{username.value=value||'';feedback();status.textContent=message;password.focus();}});
@@ -336,7 +480,7 @@
     translateLock();
   }
   function showLogin(error){
-    buildLock();setLocked(true);retryButton.hidden=!error;lockSurface.dataset.unavailable=String(!!error);
+    buildLock();setLocked(true);entryLayout?.layout();retryButton.hidden=!error;lockSurface.dataset.unavailable=String(!!error);
     if(error){loginForm.hidden=true;feedback(error?.code==='CLOUD_UNCONFIGURED'?'cloudUnavailable':remoteMode?'network':'storage','error');pose('error');}
     else{
       loginForm.hidden=false;customerAuthSurface?.updateLanguage?.(locale());

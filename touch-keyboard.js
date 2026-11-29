@@ -86,7 +86,7 @@
   // MediaQueryList.matches stays live as devices change; pointer/focus events
   // can reuse it instead of allocating another query on every desktop event.
   const coarsePointer=global.matchMedia?.('(any-pointer: coarse)');
-  let observedTouch=false, active=null, dialog, editor, title, caption, toolbar, languageBar, keys, footer, error;
+  let observedTouch=false, active=null, dialog, editor, title, caption, toolbar, languageBar, languageButton, keys, footer, error;
   let suppressFocus=0, lastIntercept=null, focusFrame=0, repeatTimer=0, repeatInterval=0, repeated=false;
   let gesture=null, ignoredClick=null, ignoreClickUntil=0;
   let transferField=null;
@@ -118,7 +118,7 @@
     const svg=doc.createElementNS('http://www.w3.org/2000/svg','svg');
     for(const [key,value]of Object.entries({viewBox:'0 0 24 24',fill:'none',stroke:'currentColor','stroke-width':'1.7','stroke-linecap':'round','stroke-linejoin':'round','aria-hidden':'true',focusable:'false'}))svg.setAttribute(key,value);
     const path=doc.createElementNS('http://www.w3.org/2000/svg','path');
-    path.setAttribute('d',({keyboard:'M3 5h18v14H3Z M6 9h.01M10 9h.01M14 9h.01M18 9h.01M6 12h.01M10 12h.01M14 12h.01M18 12h.01M7 16h10',device:'M7 2h10v20H7Z M10 18h4',chevron:'m8 10 4 4 4-4',close:'m6 6 12 12M6 18 18 6',check:'m5 12 4 4L19 6'})[name]);svg.append(path);return svg;
+    path.setAttribute('d',({keyboard:'M3 5h18v14H3Z M6 9h.01M10 9h.01M14 9h.01M18 9h.01M6 12h.01M10 12h.01M14 12h.01M18 12h.01M7 16h10',device:'M7 2h10v20H7Z M10 18h4',chevron:'m8 10 4 4 4-4',globe:'M2.5 12a9.5 9.5 0 1 0 19 0 9.5 9.5 0 1 0-19 0Zm0 0h19M12 2.5c-5 5-5 14 0 19 5-5 5-14 0-19Z',close:'m6 6 12 12M6 18 18 6',check:'m5 12 4 4L19 6'})[name]);svg.append(path);return svg;
   }
   function setPreference(value){
     preferred=value;try{global.localStorage.setItem(preferenceKey,preferred);}catch(_){}
@@ -227,13 +227,19 @@
     dialog=make('dialog','wf-touch-keyboard');dialog.id='wfTouchKeyboard';dialog.setAttribute('aria-labelledby','wfTouchKeyboardTitle');
     const header=make('header','wf-tk-header'),heading=make('div','wf-tk-heading');
     title=make('h2');title.id='wfTouchKeyboardTitle';caption=make('p','wf-tk-caption');heading.append(title,caption);
-    const closeButton=button('close','⌄','hide');closeButton.classList.add('wf-tk-close');const toolsButton=button('tools','⋯','tools');toolsButton.classList.add('wf-tk-tools-toggle');toolsButton.setAttribute('aria-controls','wfTouchEditTools');header.append(heading,toolsButton,closeButton);
     const editHost=make('div','wf-tk-edit-host');editHost.id='wfTouchKeyboardEditHost';
-    toolbar=make('div','wf-tk-toolbar');toolbar.id='wfTouchEditTools';languageBar=make('div','wf-tk-languages');languageBar.setAttribute('role','group');
+    languageButton=button('language','','language');languageButton.classList.add('wf-tk-language-toggle');
+    languageButton.setAttribute('aria-controls','wfTouchLanguages');languageButton.append(preferenceIcon('globe'),make('span','wf-tk-language-code'));
+    const toolsButton=button('tools','⋯','tools');toolsButton.setAttribute('aria-controls','wfTouchEditTools');
+    const closeButton=button('close','⌄','hide');closeButton.classList.add('wf-tk-close');
+    footer=make('div','wf-tk-navigation');
+    header.append(heading,editHost,languageButton,toolsButton,footer,closeButton);
+    toolbar=make('div','wf-tk-toolbar');toolbar.id='wfTouchEditTools';toolbar.setAttribute('role','group');
+    languageBar=make('div','wf-tk-languages');languageBar.id='wfTouchLanguages';languageBar.setAttribute('role','group');
     keys=make('div','wf-tk-keys');keys.setAttribute('dir','ltr');
-    const body=make('div','wf-tk-body');body.append(languageBar,keys);
+    const body=make('div','wf-tk-body');body.append(keys);
     error=make('p','wf-tk-error');error.hidden=true;error.setAttribute('role','status');
-    footer=make('footer','wf-tk-footer');dialog.append(header,editHost,toolbar,body,error,footer);
+    dialog.append(header,languageBar,toolbar,error,body);
     dialog.addEventListener('cancel',event=>{event.preventDefault();close('dismiss');});
     // Native close events are queued. Next/Previous may have already reopened
     // this dialog for another field before an old session's event is delivered.
@@ -241,9 +247,14 @@
     dialog.addEventListener('click',event=>{
       const node=event.target.closest('button');
       if(!node){if(event.target===dialog){const rect=dialog.getBoundingClientRect();if(event.clientX<rect.left||event.clientX>rect.right||event.clientY<rect.top||event.clientY>rect.bottom)close('dismiss');}return;}
-      if(node.disabled)return;
-      if(node.dataset.action==='tools'){active.tools=!active.tools;render();return;}
-      if(node.dataset.language){active.language=node.dataset.language;chosenLanguage=active.language;try{global.localStorage.setItem('wf_touch_keyboard_language',chosenLanguage);}catch(_){}render();focusEditor();return;}
+      if(node.disabled||!active)return;
+      if(node.dataset.action==='tools'||node.dataset.action==='language'){
+        active.panel=active.panel===node.dataset.action?'':node.dataset.action;
+        render();
+        if(active.panel==='language')languageBar.querySelector('[aria-pressed="true"]').focus({preventScroll:true});
+        return;
+      }
+      if(node.dataset.language){active.panel='';active.language=node.dataset.language;chosenLanguage=active.language;try{global.localStorage.setItem('wf_touch_keyboard_language',chosenLanguage);}catch(_){}render();focusEditor();return;}
       if(node.dataset.key!==undefined){edit('insert',node.dataset.key);return;}
       if(repeated&&node.dataset.action==='backspace'){repeated=false;return;}
       runAction(node.dataset.action);
@@ -256,7 +267,21 @@
     for(const event of ['pointerup','pointercancel','lostpointercapture'])global.addEventListener(event,stopRepeat,true);
     dialog.addEventListener('keydown',event=>{
       event.stopPropagation();
-      if(event.key==='Escape'){event.preventDefault();close('dismiss');return;}
+      if(event.key==='Escape'){
+        event.preventDefault();
+        if(active?.panel){
+          const previous=active.panel;active.panel='';render();
+          dialog.querySelector('[data-action="'+previous+'"]').focus({preventScroll:true});
+        }else close('dismiss');
+        return;
+      }
+      if(languageBar.contains(event.target)&&['ArrowDown','ArrowUp','ArrowLeft','ArrowRight','Home','End'].includes(event.key)){
+        event.preventDefault();
+        const options=Array.from(languageBar.children),index=options.indexOf(event.target);
+        const next=event.key==='Home'?0:event.key==='End'?options.length-1:
+          (index+(['ArrowDown','ArrowRight'].includes(event.key)?1:-1)+options.length)%options.length;
+        options[next].focus({preventScroll:true});return;
+      }
       if(event.target!==editor)return;
       if((event.ctrlKey||event.metaKey)&&!event.altKey){
         if(event.key.toLowerCase()==='a'){event.preventDefault();editor.select();}
@@ -267,7 +292,6 @@
       if(event.altKey||event.isComposing)return;
       if(event.key==='Backspace'||event.key==='Delete'){event.preventDefault();edit(event.key==='Backspace'?'backspace':'delete');}
       else if(event.key==='Enter'){event.preventDefault();runAction('enter');}
-      else if(event.key==='Tab'){event.preventDefault();moveField(event.shiftKey?-1:1);}
       else if(event.key.length===1||Array.from(event.key).length===1){event.preventDefault();edit('insert',event.key);}
     });
   }
@@ -276,7 +300,7 @@
     editor=make(field.tagName==='TEXTAREA'?'textarea':'input','wf-tk-editor');editor.id='wfTouchKeyboardEditor';
     if(editor.tagName==='INPUT')editor.type=field.type==='password'?'password':'text';else editor.rows=2;
     editor.readOnly=true;editor.inputMode='none';editor.setAttribute('inputmode','none');editor.autocomplete='off';editor.spellcheck=false;
-    editor.setAttribute('autocapitalize','off');editor.setAttribute('aria-label',describe(field));editor.placeholder=field.placeholder||'';
+    editor.setAttribute('autocapitalize','off');editor.setAttribute('aria-label',describe(field));editor.placeholder=field.placeholder||editor.getAttribute('aria-label');
     editor.dir=active.numeric||['email','url','tel','password'].includes(field.type)?'ltr':(field.getAttribute('dir')||'auto');
     editor.addEventListener('paste',event=>{event.preventDefault();edit('insert',event.clipboardData?.getData('text/plain')||'');});
     editor.addEventListener('cut',event=>{event.preventDefault();if(field.type==='password')return;event.clipboardData?.setData('text/plain',editor.value.slice(editor.selectionStart,editor.selectionEnd));edit('insert','');});
@@ -285,8 +309,13 @@
   function render() {
     if(!active)return;
     dialog.dir=uiLanguage()==='ar'?'rtl':'ltr';dialog.dataset.numeric=String(active.numeric);
-    dialog.dataset.tools=String(!!active.tools);
-    const toolsButton=dialog.querySelector('[data-action="tools"]');toolsButton.setAttribute('aria-label',t('tools'));toolsButton.setAttribute('aria-expanded',String(!!active.tools));
+    toolbar.hidden=active.panel!=='tools';languageBar.hidden=active.panel!=='language';
+    const toolsButton=dialog.querySelector('[data-action="tools"]');toolsButton.title=t('tools');
+    toolsButton.setAttribute('aria-label',t('tools'));toolsButton.setAttribute('aria-expanded',String(!toolbar.hidden));toolbar.setAttribute('aria-label',t('tools'));
+    const languageLabel=t('language')+' · '+names[active.language];
+    languageButton.title=languageLabel;languageButton.setAttribute('aria-label',languageLabel);
+    languageButton.setAttribute('aria-expanded',String(!languageBar.hidden));
+    languageButton.querySelector('.wf-tk-language-code').textContent=active.language.toUpperCase();
     title.textContent=t('custom');caption.textContent=active.options.title||describe(active.field);
     const closeButton=dialog.querySelector('[data-action="close"]');closeButton.setAttribute('aria-label',t('hide'));closeButton.title=t('hide');
     toolbar.replaceChildren(...[['select','▣'],['left','←'],['right','→'],['undo','↶'],['paste',t('paste')],['clear',t('clear')]].map(([action,text])=>button(action,text)));
@@ -306,8 +335,8 @@
       const space=button('space',t('space'));space.classList.add('wf-tk-space');
       row([shift,mode,keyButton('@'),keyButton('.'),space,button('backspace','⌫'),button('enter','↵')]);
     }
-    keys.replaceChildren(...rows);
-    footer.replaceChildren(button('previous','‹ '+t('previous')),button('next',t('next')+' ›'),button('done',t(active.search?'search':'done'),active.search?'search':'done'));
+    keys.replaceChildren(...rows);dialog.style.setProperty('--wf-keyboard-row-count',String(rows.length));
+    footer.replaceChildren(button('previous','‹'),button('next','›'),button('done',active.search?'⌕':'✓',active.search?'search':'done'));
     footer.querySelector('[data-action="done"]').classList.add('wf-tk-done');
     const adjacent=neighbors();
     for(const action of ['previous','next'])footer.querySelector('[data-action="'+action+'"]').disabled=!adjacent[action];
@@ -418,13 +447,18 @@
   function watch(session) {
     const check=()=>{
       if(active!==session)return;
-      const field=source();if(!field||!supports(field)||!visible(field))close('navigation');
+      const field=source();
+      if(!field||!supports(field)||!visible(field)){close('navigation');return;}
+      if(editor.tagName==='INPUT'&&field.type==='password'&&editor.type!=='password')editor.type='password';
     };
     session.ancestors=new MutationObserver(check);
     // Only the active form/container is watched. Added inputs elsewhere require
     // no scanning: pointer/focus delegation discovers them at interaction time.
     session.children=new MutationObserver(()=>{if(active===session&&!session.field.isConnected)check();});
     observeActiveField(session);
+  }
+  function announceVisibility(open,gate){
+    global.dispatchEvent(new CustomEvent('wf-touch-keyboard-visibility',{detail:{open,ownerId:gate?.id||''}}));
   }
   function open(field,options={}) {
     if(typeof field==='string')field=doc.getElementById(field);
@@ -443,7 +477,7 @@
     const locator=locate(field),value=field.value;
     const focused=doc.activeElement===field;
     const start=focused?(field.selectionStart??value.length):value.length,end=focused?(field.selectionEnd??start):value.length;
-    active={field,locator,options:settings,initial:value,publishedValue:value,numeric:settings.numeric===true||field.type==='number'||['decimal','numeric'].includes(field.inputMode),search:settings.action==='search'||field.type==='search'||field.enterKeyHint==='search',language:chosenLanguage||uiLanguage(),symbols:false,shift:false,undo:[],redo:[]};
+    active={field,locator,gate:lock,form:field.form,options:settings,initial:value,publishedValue:value,numeric:settings.numeric===true||field.type==='number'||['decimal','numeric'].includes(field.inputMode),search:settings.action==='search'||field.type==='search'||field.enterKeyHint==='search',language:chosenLanguage||uiLanguage(),symbols:false,shift:false,undo:[],redo:[]};
     const session=active;
     settings.onOpen?.(field);
     if(active!==session)return false;
@@ -452,8 +486,13 @@
     // programmatic focus can request the OS keyboard on iOS/Android/Windows.
     const wasReadonly=field.readOnly,previousTransfer=transferField;field.readOnly=true;transferField=field;
     suppressFocus++;
-    try { if(!dialog.open)dialog.showModal();focusEditor(); } finally { suppressFocus--;field.readOnly=wasReadonly;transferField=previousTransfer; }
-    watch(session);
+    if(lock){dialog.dataset.docked='true';lock.dataset.wfKeyboardOpen='true';}
+    try {
+      if(!dialog.open){if(lock)dialog.show();else dialog.showModal();}
+      // WebKit resets selection when dialog autofocus first reaches its readonly field.
+      editor.focus({preventScroll:true});editor.setSelectionRange(start,end);
+    } finally { suppressFocus--;field.readOnly=wasReadonly;transferField=previousTransfer; }
+    watch(session);announceVisibility(true,lock);
     // Some fields render their row on blur when showModal moves focus.
     if(!source()){close('unavailable');return false;}
     return true;
@@ -468,6 +507,7 @@
     suppressFocus++;
     try{
       if(dialog.open)dialog.close();
+      if(session.gate){session.gate.removeAttribute('data-wf-keyboard-open');dialog.removeAttribute('data-docked');}
       if(restoreFocus&&field?.isConnected&&visible(field)){
         // Return focus to the field's context, never to an editable input that
         // would immediately summon a second keyboard after dismissing this one.
@@ -480,7 +520,7 @@
       // Inline custom-value controls use blur rather than change to commit.
       field.dispatchEvent(new FocusEvent('blur',{bubbles:false}));field.dispatchEvent(new FocusEvent('focusout',{bubbles:true}));
     }
-    session.options.onClose?.({reason,field});
+    announceVisibility(false,session.gate);session.options.onClose?.({reason,field});
     return true;
   }
   function finishGesture(current,activate) {
@@ -553,6 +593,11 @@
     const locator=locate(field),readonly=field.readOnly,previousTransfer=transferField;transferField=field;field.readOnly=true;
     try{field.blur();}finally{field.readOnly=readonly;transferField=previousTransfer;}
     cancelAnimationFrame(focusFrame);focusFrame=requestAnimationFrame(()=>{const current=resolve(locator);if(supports(current)&&visible(current))open(current);});
+  },true);
+  // A docked keyboard leaves the original form's submit button usable.
+  // Clear its private mirror before the form's own handler consumes the draft.
+  doc.addEventListener('submit',event=>{
+    if(active?.gate&&active.form===event.target)close('submit',false);
   },true);
   global.addEventListener('pagehide',()=>{if(gesture)finishGesture(gesture,false);preferenceDialog?.close(false);close('navigation',false);lastField=null;});
   global.addEventListener('popstate',()=>{preferenceDialog?.close(false);close('navigation',false);});

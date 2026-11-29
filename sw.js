@@ -1,6 +1,6 @@
 importScripts('./install-identity.js?v=268');
 importScripts('./modules/platform/push/wow-push-sw.js?v=271');
-const CACHE_NAME = 'wow-furniture-v272-cloud';
+const CACHE_NAME = 'wow-furniture-v273-cloud';
 const urlsToCache = [
   './modules/platform/delta.js?v=1',
   './modules/platform/offline/store.js?v=267',
@@ -149,8 +149,8 @@ const urlsToCache = [
   './platform/dashboard.js?v=271',
   './platform/home-command-center.css?v=263',
   './platform/dashboard.css?v=261',
-  './touch-keyboard.js?v=268',
-  './touch-keyboard.css?v=268',
+  './touch-keyboard.js?v=273',
+  './touch-keyboard.css?v=273',
   './settings-actions.css?v=1',
   './',
   './bottomnav-fit.css?v=1',
@@ -176,9 +176,9 @@ const urlsToCache = [
   './modules/platform/push/wow-push-sw.js?v=271',
   './owner-invite.js?v=268',
   './company-join.js?v=268',
-  './accounts-access.js?v=271',
+  './accounts-access.js?v=273',
   './accounts-settings.js?v=266',
-  './accounts-access.css?v=268',
+  './accounts-access.css?v=273',
   './accounts-settings.css?v=2',
 
   './developer-portrait.jpg',
@@ -312,7 +312,7 @@ const urlsToCache = [
   './developer-profile.css?v=253',
   './app-updates.js?v=270',
   './app-updates.css?v=1',
-  './release-notes.js?v=272',
+  './release-notes.js?v=273',
   './release-notes.css?v=267',
   './assets/robot-identity/ar.mp3?v=3',
   './assets/robot-identity/ar-EG.mp3?v=1',
