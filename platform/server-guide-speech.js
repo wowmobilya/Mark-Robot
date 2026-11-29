@@ -41,7 +41,7 @@
     }
     function failed(){stop();notice.textContent='تعذّر تشغيل التسجيل. فيك تقرأ الشرح المكتوب أو تعيد المحاولة.';}
     async function play(){
-      if(!player.paused){player.pause();sync();return;}
+      if(!player.paused){player.pause();reader?.clearActiveSegment();sync();return;}
       try{openText();}catch{failed();return;}
       if(!applyPrefs())return;
       const profile=window.WFMarkVoiceProfile;
@@ -67,8 +67,8 @@
       }catch{if(attempt===sequence)failed();}
       finally{if(attempt===sequence){loading=false;sync();}}
     }
-    player.onplaying=()=>{if(reader&&clipUrl){reader.setActiveSegment(position,{scroll:true});sync();}};
-    player.onpause=()=>{reader?.clearActiveSegment();sync();};
+    player.onplaying=()=>{if(reader&&clipUrl&&!player.paused){reader.setActiveSegment(position,{scroll:true});sync();}};
+    player.onpause=()=>{if(player.paused){reader?.clearActiveSegment();sync();}};
     player.onended=()=>{reader?.clearActiveSegment();clearClip();if(++position<scripts.length){void play();}else{stop();notice.textContent='انتهت القراءة.';}};
     player.onerror=()=>{if(clipUrl)failed();};
     const clear=()=>{stop();notice.textContent='';};
