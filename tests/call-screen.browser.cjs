@@ -13,15 +13,16 @@ async function installPresentationMedia(page){
  if(!webkitPresentation)return;
  // WebKit exercises native layout, hit-testing and controls with synthetic tracks.
  // Chromium uses its native fake capture devices and HTMLMediaElement playback.
- await page.addInitScript(()=>{
+ await page.evaluate(()=>{
   function stream(withVideo){
    const track=kind=>Object.assign(new EventTarget(),{kind,id:crypto.randomUUID(),enabled:true,muted:false,readyState:'live',getSettings(){return {};},stop(){this.readyState='ended';}});
    const audio=track('audio'),video=withVideo?track('video'):null;
    return Object.assign(new EventTarget(),{id:crypto.randomUUID(),getAudioTracks:()=>[audio],getVideoTracks:()=>video?[video]:[],
     getTracks:()=>video?[audio,video]:[audio],clone:()=>stream(withVideo)});
   }
-  if(!navigator.mediaDevices)Object.defineProperty(navigator,'mediaDevices',{configurable:true,value:new EventTarget()});
-  Object.defineProperty(navigator.mediaDevices,'getUserMedia',{configurable:true,value:async options=>stream(!!options.video)});
+  window.callPresentationStream=stream;
+  const devices=Object.assign(new EventTarget(),{getUserMedia:async options=>stream(!!options.video)});
+  Object.defineProperty(navigator,'mediaDevices',{configurable:true,value:devices});
   const attached=new WeakMap();
   Object.defineProperty(HTMLMediaElement.prototype,'srcObject',{configurable:true,get(){return attached.get(this)||null;},set(value){attached.set(this,value);}});
   Object.defineProperty(HTMLMediaElement.prototype,'readyState',{configurable:true,get(){return attached.get(this)?4:0;}});
@@ -118,7 +119,7 @@ test('focused incoming, connected, compact and restored calls on mobile and desk
    return fs.readFile(path.join(repo,match[2].split('?')[0]),'utf8');
  }));
  for(const [width,height] of [[320,640],[390,844],[844,390],[1280,800]]){
-   const page=await browser.newPage({viewport:{width,height}});page.setDefaultTimeout(5000);await installPresentationMedia(page);
+   const page=await browser.newPage({viewport:{width,height}});page.setDefaultTimeout(5000);
    await page.route('https://voice.test/',r=>r.fulfill({contentType:'text/html; charset=utf-8',body:`<!doctype html><html class="wf-section-mode" lang="ar" dir="rtl" data-theme="light"><head><meta charset="utf-8"></head><body>
      <nav class="navbar"><span class="wf-nav-wordmark">WOW</span><div class="wf-header-controls"><button type="button" id="headerSettingsBtn" aria-label="الإعدادات">⚙</button></div></nav>
      <main id="mainContent" class="main"><section id="page-chat" class="page active wf-ops-page wf-module-page"><div class="wf-ops-body"><section class="wf-chat">
@@ -128,10 +129,11 @@ test('focused incoming, connected, compact and restored calls on mobile and desk
    await page.addStyleTag({content:shellStyles.join('\n')});
    await page.addScriptTag({path:path.join(__dirname,'../modules/chat/core.js')});
    await page.addScriptTag({path:path.join(__dirname,'../modules/chat/call-ui.js')});
-   await page.evaluate(async()=>{
+   await installPresentationMedia(page);
+   await page.evaluate(async synthetic=>{
      const me=crypto.randomUUID(),peer=crypto.randomUUID();
      window.vibrations=[];Object.defineProperty(navigator,'vibrate',{configurable:true,value:pattern=>{vibrations.push(pattern);return true;}});
-     window.fixtureStream=await navigator.mediaDevices.getUserMedia({audio:true,video:true});
+     window.fixtureStream=synthetic?window.callPresentationStream(true):await navigator.mediaDevices.getUserMedia({audio:true,video:true});
      const videoTrack=fixtureStream.getVideoTracks()[0],settings=videoTrack.getSettings.bind(videoTrack);
      videoTrack.getSettings=()=>({...settings(),facingMode:window.cameraFlips%2?'environment':'user'});
      window.outputSelections=0;
@@ -172,7 +174,7 @@ test('focused incoming, connected, compact and restored calls on mobile and desk
        document.documentElement.classList.remove('wf-section-mode');
      };
      document.querySelector('.wf-chat-exit').onclick=leaveChat;
-   });
+   },webkitPresentation);
    const dialog=page.getByRole('dialog',{name:'لينا أحمد الزهراني'});await dialog.waitFor();
    assert.equal(await dialog.locator('.wf-call-avatar').innerText(),'لينا أحمد الزهراني','the no-photo avatar displays the full registered name');
    assert.equal(await dialog.evaluate(node=>!!node.closest('#page-chat')),false,'incoming call is mounted outside the chat route');
@@ -423,22 +425,23 @@ test('remote audio waits for explicit output selection, survives stream changes 
 
 test('system output requires consent and audio controls stay readable in five languages at narrow phone width',async t=>{
  const browser=await launchPresentationBrowser();t.after(()=>browser.close());
- const page=await browser.newPage({viewport:{width:320,height:568}});page.setDefaultTimeout(5000);await installPresentationMedia(page);
+ const page=await browser.newPage({viewport:{width:320,height:568}});page.setDefaultTimeout(5000);
  await page.route('https://voice.test/',route=>route.fulfill({contentType:'text/html',body:'<html lang="ar" dir="rtl"><body></body></html>'}));
  await page.goto('https://voice.test/');
  await page.addStyleTag({path:path.join(__dirname,'../modules/chat/call-ui.css')});
  await page.addStyleTag({content:'body{margin:0;font-family:Arial,sans-serif}'});
  await page.addScriptTag({path:path.join(__dirname,'../modules/chat/call-ui.js')});
- await page.evaluate(async()=>{
+ await installPresentationMedia(page);
+ await page.evaluate(async synthetic=>{
   Object.defineProperty(navigator.mediaDevices,'selectAudioOutput',{configurable:true,value:undefined});
   Object.defineProperty(HTMLMediaElement.prototype,'setSinkId',{configurable:true,value:undefined});
   const me=crypto.randomUUID(),peer=crypto.randomUUID();let callbacks;
-  window.remoteStream=await navigator.mediaDevices.getUserMedia({audio:true});
+  window.remoteStream=synthetic?window.callPresentationStream(false):await navigator.mediaDevices.getUserMedia({audio:true});
   window.fixtureState={call:{id:crypto.randomUUID(),roomId:crypto.randomUUID(),callerId:me,kind:'audio',status:'active',participants:[{id:me,status:'joined'},{id:peer,name:'Lina',status:'joined'}]},connected:true,muted:false};
   window.WFCallManager={create(options){callbacks=options;return {poll:async()=>{},stop(){},micToggle(){fixtureState.muted=!fixtureState.muted;callbacks.onState(fixtureState);},finish(){fixtureState.call=null;callbacks.onState(fixtureState);}};}};
   window.view=WFChatCallUI.mount({container:document.body,api:{getSession:()=>({userId:me}),can:()=>true}});callbacks.onState(fixtureState);
   callbacks.onRemote(peer,remoteStream);
- });
+ },webkitPresentation);
  const labels={ar:['كتم الصوت','تشغيل الميكروفون','كتم صوت الطرف الآخر','تصغير المكالمة','فتح شاشة المكالمة'],en:['Mute','Unmute','Mute incoming audio','Minimize call','Return to call'],
   tr:['Sessize al','Mikrofonu aç','Karşı tarafın sesini kapat','Aramayı küçült','Aramaya dön'],fr:['Couper micro','Activer micro','Couper le son reçu','Réduire l’appel','Revenir à l’appel'],
   ru:['Микрофон выкл.','Микрофон вкл.','Выключить звук собеседника','Свернуть звонок','Вернуться к звонку']};

@@ -36,6 +36,8 @@ The output checks cover muted-before-stream-attachment, selected outputs and the
 
 The required quality workflow runs the final source/transaction, standard Chromium and WebKit jobs on the actual PR head. WebKit additionally exercises the same call presentation and five-language output-consent journeys with explicit synthetic media objects; this tests WebKit DOM, CSS, pointers and timers, not physical capture. Successful exact-head checks and public-byte verification are recorded on the publishing PR before announcing the release.
 
+The first CI run passed all **2,073 source/transaction tests** and the complete standard Chromium job, including actual RTP and the new remote camera-state checks. Its new WebKit presentation case stopped during setup because a native camera permission request escaped the initialization mock. The fixture now explicitly supplies its synthetic stream after navigation. Native Chromium capture and every presentation assertion remain unchanged; a fresh six-test Chromium call-screen run passed after that test-only correction. Exact-head WebKit remains a required gate.
+
 ## Call lifecycle findings resolved
 
 - A denied channel for another chat room could end a valid active call. Denial now affects only the exact current call channel; denial on that call still immediately stops capture.
