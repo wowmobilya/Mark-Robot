@@ -1,6 +1,6 @@
 importScripts('./install-identity.js?v=276');
 importScripts('./modules/platform/push/wow-push-sw.js?v=277');
-const CACHE_NAME = 'wow-furniture-v278-cloud';
+const CACHE_NAME = 'wow-furniture-v279-cloud';
 const urlsToCache = [
   './modules/platform/delta.js?v=1',
   './modules/platform/offline/store.js?v=267',
@@ -38,7 +38,7 @@ const urlsToCache = [
   './modules/chat/mark-guide.css?v=274',
   './modules/chat/workspace.js?v=278',
   './modules/chat/styles.css?v=278',
-  './modules/chat/call-ui.css?v=4',
+  './modules/chat/call-ui.css?v=279',
   './modules/communications/core.js?v=1',
   './modules/communications/workspace.js?v=1',
   './modules/communications/styles.css?v=1',
