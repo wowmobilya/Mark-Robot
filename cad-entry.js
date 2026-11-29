@@ -9,7 +9,7 @@
  function scope(){
   const access=root.WFAccountAccess,local=access?.service?.getSnapshot?.().currentAccount,c=root.WFCloud?.getSnapshot?.();
   if(doc.documentElement.dataset.wfAccountState!=='ready'||!local||local.status!=='active'||!root.WFAccountPolicy.canRoute(local,'cad')||
-    !c?.authenticated||!c.workspaceId||c.currentAccount?.id!==c.userId||c.currentAccount?.status!=='active'||
+    !c?.authenticated||!c.workspaceId||c.currentAccount?.id!==c.userId||c.currentAccount?.status!=='active'||!root.WFAccountPolicy.canRoute(c.currentAccount,'cad')||
     !Number.isSafeInteger(c.sessionVersion)||!Number.isSafeInteger(local.sessionVersion)||c.sessionVersion!==c.currentAccount.sessionVersion||
     c.role!==c.currentAccount.role||!Number.isSafeInteger(c.authGeneration))return '';
   if(access.isRemote?.()?local.id!==c.userId||local.role!==c.role||local.sessionVersion!==c.sessionVersion:
@@ -22,11 +22,26 @@
   const authorized=(captured=scope())=>{if(!live||!captured||captured!==scope()||!page.page.classList.contains('active'))throw denied();};
   const products=()=>root.WFOperations.state().products||[];
   const canPrepareRecipe=()=>!!scope()&&root.WFCloud?.getSnapshot?.().currentAccount?.role==='owner';
-  const request=async(action,payload={})=>{
-   const captured=scope(),check=()=>authorized(captured);check();const result=await root.WFCloud.request(action,payload,{assertAuthorized:check});check();return result;
+  const request=async(action,payload={},options={})=>{
+   const captured=scope(),check=()=>{authorized(captured);options.assertAuthorized?.();};check();
+   const result=await root.WFCloud.request(action,payload,{...options,assertAuthorized:check});check();return result;
   };
+  const canFile=permission=>{
+   if(!live||!scope())return false;
+   const local=root.WFAccountAccess?.service?.getSnapshot?.().currentAccount,current=root.WFCloud?.getSnapshot?.().currentAccount;
+   return !!local&&!!current&&root.WFAccountPolicy.can(local,permission)&&root.WFAccountPolicy.can(current,permission);
+  };
+  let privateCopies;
+  if(root.WFCadCloud?.create){
+   try{
+    const endpoint=new URL(root.WFCloud.getConfig().endpoint);
+    if(endpoint.protocol==='https:'&&!endpoint.username&&!endpoint.password)privateCopies=root.WFCadCloud.create({
+     getScope:()=>live?scope():'',getIdentity:()=>root.WFCloud?.getSnapshot?.(),can:canFile,request,projectUrl:endpoint.origin
+    });
+   }catch{/* Local project files remain available when cloud storage is not configured. */}
+  }
   instance=root.WFCadWorkspace.mount(page.body,{language:root.WFOperations.locale(),adapter:{
-   getScope:()=>live?scope():'',getWorkspaceId:()=>root.WFCloud?.getSnapshot?.().workspaceId||'',getProducts:products,canPrepareRecipe,
+   getScope:()=>live?scope():'',getWorkspaceId:()=>root.WFCloud?.getSnapshot?.().workspaceId||'',getProducts:products,canPrepareRecipe,privateCopies,
    subscribe(callback){
     const events=['wf-cloud-session-change','wf-account-access-change'];for(const event of events)root.addEventListener(event,callback);
     const observer=new MutationObserver(callback);observer.observe(doc.documentElement,{attributes:true,attributeFilter:['data-wf-account-state']});

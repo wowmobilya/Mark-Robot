@@ -1,0 +1,264 @@
+'use strict';
+const {test,before,after}=require('node:test');
+const assert=require('node:assert/strict');
+const {randomUUID,createHash}=require('node:crypto');
+const {readFile}=require('node:fs/promises');
+const path=require('node:path');
+const {chromium,webkit}=require('playwright');
+const root=path.resolve(__dirname,'..');
+const app='https://cad-company.fixture.invalid',project='https://cad-storage.fixture.invalid';
+const endpoint=project+'/functions/v1/wow-cloud',signingPath='/storage/v1/object/sign/mark-robot-private/';
+const scripts=['accounts-policy.js','modules/platform/cloud/wow-cloud-client.js','operations-workspace.js',
+  'cad-core.js','cad-recipe-core.js','cad-copy.js','cad-workspace.js','cad-cloud.js','cad-entry.js'];
+const styles=['ui-identity.css','operations-workspace.css','cad-workspace.css'];
+const grants=['manufacturing.view','files.view','files.edit','files.export'];
+const cors={'access-control-allow-origin':app,'access-control-allow-methods':'GET, POST, OPTIONS',
+  'access-control-allow-headers':'content-type, apikey, authorization'};
+let db,browser,createFilesActions;
+before(async()=>{
+  const {createProviderTestDatabase}=await import('../supabase/testing/provider-fixtures.mjs');
+  ({createFilesActions}=await import('../supabase/functions/wow-cloud/modules/files.mjs'));
+  db=await createProviderTestDatabase();
+  await db.exec(await readFile(path.join(root,'supabase/modules/files.sql'),'utf8'));
+  const engine=process.env.BROWSER_ENGINE==='webkit'?webkit:chromium;
+  browser=await engine.launch(engine===chromium?{executablePath:process.env.CHROMIUM_PATH}:{});
+});
+after(async()=>{await browser?.close();await db?.close();});
+
+const button=(page,action)=>page.locator('[data-cad-action="'+action+'"]');
+const field=(page,key)=>page.locator('[data-cad-field="'+key+'"]');
+const cloudFile=(page,name)=>page.locator('.cad-cloud-file').filter({has:page.getByText(name,{exact:true})});
+async function setLocal(page,patch){
+  await page.evaluate(p=>{Object.assign(window.localActor,p);dispatchEvent(new Event('wf-account-access-change'));},patch);
+}
+async function fixture(t,{linked=false,shortToken=false}={}){
+  const workspaceId=randomUUID(),people=new Map(),objects=new Map(),calls=[],reads=[],errors=[];
+  await db.query('insert into public.wow_workspaces(id,name) values($1,$2)',[workspaceId,'Fixture furniture']);
+  async function newAccount(username,role='custom'){
+    const id=randomUUID(),sessionId=randomUUID(),permissions=[...grants];
+    await db.query('insert into auth.users(id) values($1)',[id]);
+    await db.query('insert into public.wow_accounts(id,workspace_id,login_email,username,name,role,permissions) values($1,$2,$3,$4,$4,$5,$6::text[])',
+      [id,workspaceId,id+'@fixture.invalid',username,role,permissions]);
+    await db.query('insert into auth.sessions(id,user_id) values($1,$2)',[sessionId,id]);
+    await db.query('insert into public.wow_sessions(session_id,account_id,session_version) values($1,$2,1)',[sessionId,id]);
+    const account={sessionId,actor:{id,name:username,role,permissions,status:'active',sessionVersion:1}};
+    people.set(username,account);return account;
+  }
+  const alice=await newAccount('designer',linked?'owner':'custom');
+  const local=linked?{...alice.actor,id:'device-owner'}:alice.actor;
+  const actions=createFilesActions({
+    async moduleRpc(fn,act,payload){
+      assert.equal(fn,'wow_files_service');
+      return (await db.query('select public.wow_files_service($1,$2::jsonb) as value',[act,JSON.stringify(payload)])).rows[0].value;
+    },
+    storage:{
+      async put(key,bytes){objects.set(key,Buffer.from(bytes));},
+      async sign(key,ttl){
+        assert.equal(ttl,60);assert.ok(objects.has(key));
+        return project+signingPath+'companies/fixture-studio--'+workspaceId+'/'+key+'?token=synthetic-signature';
+      }
+    }
+  });
+  const context=await browser.newContext({viewport:{width:320,height:850},hasTouch:true,serviceWorkers:'block'});
+  const page=await context.newPage();
+  page.setDefaultTimeout(8000);
+  page.on('pageerror',e=>errors.push(e.message));
+  t.after(async()=>{await context.close();assert.deepEqual(errors,[]);});
+  await page.addInitScript(({endpoint,workspaceId,local,linked})=>{
+    window.WOW_CLOUD_CONFIG={enabled:true,endpoint,workspaceId,publishableKey:'fixture-only'};
+    window.localActor=local;
+    window.S={products:[],invoices:[],lang:'en'};
+    window.WFAccountAccess={isRemote:()=>!linked,can:key=>WFAccountPolicy.can(localActor,key),
+      canRoute:route=>WFAccountPolicy.canRoute(localActor,route),service:{getSnapshot:()=>({configured:true,currentAccount:localActor})}};
+    window.showPage=(id,push=true)=>{
+      if(!WFAccountAccess.canRoute(id))return false;
+      for(const node of document.querySelectorAll('.page'))node.classList.toggle('active',node.id==='page-'+id);
+      if(push)history.pushState({page:id},'','#'+id);return true;
+    };
+    window.prompts=[];window.confirm=message=>{prompts.push(message);return true;};
+  },{endpoint,workspaceId,local,linked});
+  const state={corrupt:false,hold:null};
+  function delayNext(action){
+    const entered=Promise.withResolvers(),released=Promise.withResolvers();
+    state.hold={action,entered:entered.resolve,wait:released.promise};
+    t.after(released.resolve);
+    return {entered:entered.promise,release:released.resolve};
+  }
+  async function act(user,action,body){
+    return actions[action]({actor:{userId:user.actor.id,sessionId:user.sessionId},body});
+  }
+  async function seed(user,name,text){
+    return (await act(user,'files.upload',{name,mime:'text/plain',data:Buffer.from(text).toString('base64'),requestId:randomUUID()})).file;
+  }
+  const html='<!doctype html><html lang="en" data-wf-account-state="ready"><head><meta charset="utf-8">'+
+    '<meta name="viewport" content="width=device-width,initial-scale=1">'+styles.map(s=>'<link rel="stylesheet" href="/'+s+'">').join('')+
+    '<style>.page:not(.active){display:none}body{margin:0}</style></head><body><nav id="wf-nav-main"></nav>'+
+    '<main id="mainContent"><section class="page active" id="page-dashboard"></section></main>'+
+    scripts.map(s=>'<script src="/'+s+'"></script>').join('')+'</body></html>';
+  await context.route('**/*',async route=>{
+    const request=route.request(),url=new URL(request.url());
+    if(url.origin===app){
+      const file=url.pathname.slice(1);
+      if(!file)return route.fulfill({contentType:'text/html; charset=utf-8',body:html});
+      if(scripts.includes(file)||styles.includes(file)||file==='assets/mark-face.svg')return route.fulfill({path:path.join(root,file)});
+      return route.abort();
+    }
+    if(url.origin!==project)return route.abort();
+    if(request.method()==='OPTIONS')return route.fulfill({status:204,headers:cors});
+    if(url.href===endpoint&&request.method()==='POST'){
+      const body=request.postDataJSON(),action=body.action;
+      calls.push(body);
+      const user=action==='auth.signIn'?people.get(body.username):[...people.values()].find(person=>
+        action==='auth.refresh'?body.refreshToken===person.sessionId:request.headers().authorization==='Bearer '+person.sessionId);
+      let result;
+      try{
+        assert.ok(user,'synthetic session required');
+        if(['auth.signIn','auth.refresh','session.snapshot'].includes(action)){
+          result={workspaceId,identity:{currentAccount:user.actor,accounts:[user.actor],audit:[]},
+            session:{access_token:user.sessionId,refresh_token:user.sessionId,
+              expires_at:Math.floor(Date.now()/1000)+(shortToken&&action==='auth.signIn'?10:3600)}};
+        }else if(['files.upload','files.list','files.open'].includes(action))result=await act(user,action,body);
+        else assert.fail('Unexpected action '+action);
+      }catch(e){
+        errors.push(action+' '+e.message);return route.fulfill({headers:cors,status:500,json:{ok:false,error:{code:'FIXTURE_ERROR'}}});
+      }
+      const response=JSON.stringify({ok:true,...result}),hold=state.hold;
+      if(hold?.action===action){state.hold=null;hold.entered();await hold.wait;}
+      return route.fulfill({headers:cors,contentType:'application/json',body:response});
+    }
+    if(url.pathname.startsWith(signingPath)&&request.method()==='GET'){
+      reads.push(url);
+      const prefix=signingPath+'companies/fixture-studio--'+workspaceId+'/';
+      const bytes=url.pathname.startsWith(prefix)&&objects.get(url.pathname.slice(prefix.length));
+      if(!bytes||url.searchParams.get('token')!=='synthetic-signature')return route.abort();
+      const body=Buffer.from(bytes);if(state.corrupt)body[body.length-1]^=1;
+      return route.fulfill({headers:cors,contentType:'text/plain; charset=utf-8',body});
+    }
+    return route.abort();
+  });
+  await page.goto(app+'/'+(linked?'':'?wf-cloud=employee&workspace='+workspaceId)+'#dashboard');
+  await page.evaluate(async name=>{WFCloud.localIdentityChanged();await WFCloud.signIn({username:name,password:'fixture-only'});},alice.actor.name);
+  await page.getByRole('button',{name:'Furniture CAD',exact:true}).click();
+  await button(page,'panel').waitFor();
+  return {workspaceId,page,alice,objects,calls,reads,state,newAccount,delayNext,seed};
+}
+
+test('linked owner saves a private CAD copy to their real account and reopens its exact UTF-8 drawing through My Files',async t=>{
+  const {workspaceId,page,alice,objects,calls,reads}=await fixture(t,{linked:true});
+  const title='طاولة Atelier';
+  await field(page,'name').fill(title);await field(page,'name').press('Tab');
+  await button(page,'panel').tap();await field(page,'width').fill('875.125');await button(page,'apply').tap();
+  await button(page,'files').tap();
+  assert.equal(await button(page,'cloudSave').getAttribute('aria-label'),'Save private cloud copy');
+  assert.equal(await button(page,'cloudOpen').getAttribute('aria-label'),'Open from My Files');
+  await page.getByText('Each save adds a separate copy to My Files in your company account.',{exact:true}).waitFor();
+  for(const control of ['cloudSave','cloudOpen']){
+    const box=await button(page,control).boundingBox();assert.ok(box.x>=0&&box.x+box.width<=321&&box.height>=44);
+  }
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  assert.deepEqual(calls.map(c=>c.action),['auth.signIn']);
+  await button(page,'cloudSave').tap();
+  await page.getByText('Private copy saved in My Files.',{exact:true}).waitFor();
+  assert.equal(await page.locator('.cad-doc-state').getAttribute('data-dirty'),'false');
+  const upload=calls.find(c=>c.action==='files.upload');
+  assert.match(upload.requestId,/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
+  const bytes=Buffer.from(upload.data,'base64'),drawing=JSON.parse(bytes.toString('utf8'));
+  assert.equal(drawing.name,title);assert.equal(drawing.parts[0].width,875.125);assert.equal(upload.originalBytes,bytes.length);
+  const digest=createHash('sha256').update(bytes).digest('hex');
+  const stored=(await db.query('select id,owner_id,request_id,digest from wow_collab.files where workspace_id=$1',[workspaceId])).rows;
+  assert.equal(stored.length,1);
+  const id=stored[0].id,key=['files',workspaceId,alice.actor.id,id,digest].join('/');
+  assert.deepEqual(stored[0],{id,owner_id:alice.actor.id,request_id:upload.requestId,digest});
+  assert.deepEqual(objects.get(key),bytes);
+  await button(page,'circle').tap();assert.equal(await page.locator('[data-cad-shape]').count(),2);
+  await button(page,'cloudOpen').tap();
+  const row=cloudFile(page,upload.name);await row.waitFor();assert.ok((await row.boundingBox()).height>=44);
+  assert.equal(reads.length,0);await row.tap();
+  await page.locator('.cad-doc-state[data-dirty="false"]').waitFor();
+  assert.equal(await field(page,'width').inputValue(),'875.125');assert.equal(await field(page,'name').inputValue(),title);
+  assert.equal(await page.locator('[data-cad-shape]').count(),1);assert.equal(await page.evaluate(()=>prompts.length),1);
+  assert.deepEqual(calls.map(c=>c.action),['auth.signIn','files.upload','files.list','files.open']);
+  assert.deepEqual(calls.at(-1),{action:'files.open',fileId:id,download:true});
+  assert.equal(reads[0].pathname,signingPath+'companies/fixture-studio--'+workspaceId+'/'+key);
+  assert.equal(reads[0].searchParams.get('download'),upload.name);
+});
+
+test('signed bytes with a bad digest or a valid digest but invalid CAD geometry preserve the edited drawing',async t=>{
+  const {page,alice,calls,reads,state,seed}=await fixture(t);
+  const valid={format:'mark-furniture-cad',version:1,units:'mm',name:'Stored design',parts:[]};
+  await seed(alice,'Valid.markcad.json',JSON.stringify(valid));
+  const impossibleCircle={type:'circle',id:'hole',name:'Hole',x:0,y:0,quantity:1,material:'',diameter:-40};
+  await seed(alice,'Invalid.markcad.json',JSON.stringify({...valid,parts:[impossibleCircle]}));
+  await button(page,'panel').click();await field(page,'width').fill('743.25');await button(page,'apply').click();
+  await button(page,'files').click();await button(page,'cloudOpen').click();
+  for(const name of ['Valid.markcad.json','Invalid.markcad.json']){
+    state.corrupt=name.startsWith('Valid');
+    await cloudFile(page,name).click();
+    await page.waitForFunction(key=>document.querySelector('.cad-cloud-status')?.textContent===WFCadCopy.en[key]&&
+      !document.querySelector('[data-cad-action="cloudSave"]').disabled,state.corrupt?'invalidProject':'badGeometry');
+    assert.equal(await field(page,'width').inputValue(),'743.25');
+    assert.equal(await page.locator('[data-cad-shape]').count(),1);
+    assert.equal(await page.locator('.cad-doc-state').getAttribute('data-dirty'),'true');
+    assert.equal(await page.evaluate(()=>prompts.length),0);
+  }
+  assert.equal(reads.length,2);assert.deepEqual(calls.map(c=>c.action),['auth.signIn','files.list','files.open','files.open']);
+});
+
+test('company CAD requires both permission snapshots for each private action and current CAD authority',async t=>{
+  const {page,alice,calls}=await fixture(t);
+  for(const [local,cloud,save,open] of [
+    [grants,['manufacturing.view','files.view','files.export'],false,true],
+    [['manufacturing.view','files.view','files.edit'],grants,true,false],
+    [grants,['manufacturing.view','files.edit','files.export'],false,false],
+    [['manufacturing.view','files.edit','files.export'],grants,false,false],
+    [grants,grants,true,true]
+  ]){
+    alice.actor.permissions=cloud;
+    await page.evaluate(()=>WFCloud.refresh());
+    await setLocal(page,{permissions:local});
+    if(await button(page,'files').getAttribute('aria-expanded')!=='true')await button(page,'files').click();
+    assert.equal(await button(page,'cloudSave').isVisible(),save);assert.equal(await button(page,'cloudOpen').isVisible(),open);
+    assert.ok(await button(page,'save').isVisible());assert.ok(await button(page,'open').isVisible());
+  }
+  alice.actor.permissions=['files.view','files.edit','files.export'];await page.evaluate(()=>WFCloud.refresh());
+  await page.locator('.cad-locked').waitFor();
+  assert.equal(await button(page,'cloudSave').count(),0);assert.equal(await button(page,'cloudOpen').count(),0);
+  assert.ok(calls.every(c=>['auth.signIn','session.snapshot'].includes(c.action)));
+});
+
+test('a real token refresh that revokes cloud upload permission stops the send and retains the same actor’s edits',{timeout:30000},async t=>{
+  const {page,alice,calls,delayNext}=await fixture(t,{shortToken:true});
+  await button(page,'panel').click();await field(page,'width').fill('529.5');await button(page,'apply').click();
+  await button(page,'files').click();
+  const gate=delayNext('auth.refresh');
+  alice.actor.permissions=grants.filter(p=>p!=='files.edit');
+  await button(page,'cloudSave').click();await gate.entered;
+  const finished=page.waitForResponse(r=>r.request().method()==='POST'&&r.request().postDataJSON().action==='auth.refresh');
+  gate.release();await (await finished).finished();
+  // Drain promises queued by the refresh before checking the absence of a send.
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+  assert.deepEqual(calls.map(c=>c.action),['auth.signIn','auth.refresh']);
+  assert.equal(await field(page,'width').inputValue(),'529.5');assert.equal(await page.locator('.cad-doc-state').getAttribute('data-dirty'),'true');
+  assert.equal(await button(page,'cloudSave').count(),0);
+});
+
+test('switching account while files.open is in flight fences the old signed download and private list',{timeout:30000},async t=>{
+  const {page,alice,calls,reads,newAccount,delayNext,seed}=await fixture(t);
+  const bob=await newAccount('second-designer');
+  await seed(alice,'First account only.markcad.json',JSON.stringify({format:'mark-furniture-cad',version:1,units:'mm',name:'Private project',parts:[]}));
+  await button(page,'files').click();await button(page,'cloudOpen').click();
+  const gate=delayNext('files.open');await cloudFile(page,'First account only.markcad.json').click();await gate.entered;
+  await page.evaluate(async account=>{
+    window.localActor=account;await WFCloud.signIn({username:account.name,password:'fixture-only'});
+  },bob.actor);
+  await button(page,'circle').click();
+  const finished=page.waitForResponse(r=>r.request().method()==='POST'&&r.request().postDataJSON().action==='files.open');
+  gate.release();await (await finished).finished();
+  await button(page,'files').click();await button(page,'cloudOpen').click();
+  await page.getByText('No CAD copies on this page.',{exact:true}).waitFor();
+  assert.equal(await page.locator('[data-cad-shape="circle"]').count(),1);
+  assert.equal(await page.locator('.cad-doc-state').getAttribute('data-dirty'),'true');
+  assert.ok(!(await page.locator('body').innerText()).includes('First account only'));
+  assert.equal(reads.length,0);
+  assert.deepEqual(calls.map(c=>c.action),['auth.signIn','files.list','files.open','auth.signIn','files.list']);
+});

@@ -33,6 +33,10 @@ The upgrade rehearsal loaded all 52 migrations from the exact Release 270 baseli
 
 ## Publication order
 
+**Completed publication:** [PR67](https://github.com/wowmobilya/Mark-Robot/pull/67) merged to `a94a0f630f5a09350700f04fd74d929c37435fbf`, with final tree `bba049ad0abbdde0fdef5590540807de04cfdf5c`. PR quality `46214522708`, main quality `46218644420` and Pages `46218644198` all passed. Independent public fetching matched 33/33 checked assets. The migrations were recorded as `20261129030148`, `20261129030153` and `20261129030158`; Edge version 28 is active and all 50 deployed source files match. Bundle SHA-256: `a477c656c3829be0efbf942a70b5f490aa0aeb73c8f4bbf2dd897d01ccf0ec8b`. This publication did not use real orders or customer messages as test data.
+
+The verified sequence was:
+
 1. Publish and review the exact source tree, with current-head source/PostgreSQL, Chromium and WebKit CI.
 2. Apply `supabase/modules/visual-workflows.sql`, then `platform-workflows.sql`, then `workflow-push.sql` through named additive migrations. Do not replay historical gallery or push modules.
 3. Deploy the complete `wow-cloud` dependency bundle, retaining its existing application-authenticated `verify_jwt=false` configuration.
