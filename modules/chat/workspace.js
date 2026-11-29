@@ -345,8 +345,8 @@
       observeInbox(result);drawRooms();
     }
     function clearTimer(){clearTimeout(draftTimer);clearTimeout(searchTimer);clearTimeout(expiryTimer);}
-    function stopRecord(accept=false,sendVoice=false){
-      recordRequest++;requestingCapture=false;if(!recording)return;const rec=recording;rec.accept=accept;rec.sendVoice=sendVoice;rec.finishToken=recordRequest;clearInterval(rec.clock);clearTimeout(rec.timeout);
+    function stopRecord(accept=false,sendAfterStop=false){
+      recordRequest++;requestingCapture=false;if(!recording)return;const rec=recording;rec.accept=accept;rec.sendAfterStop=sendAfterStop;rec.finishToken=recordRequest;clearInterval(rec.clock);clearTimeout(rec.timeout);
       if(rec.device.state!=='inactive')rec.device.stop();for(const track of rec.stream.getTracks())track.stop();recording=null;
     }
     function leaveRoom(flush=true){
@@ -453,9 +453,7 @@
           pendingIncoming+=result.messages.filter(m=>m.authorId!==me.id&&H.after(m.id,previousTail)).length;
         if(first||bottom||before||query||filter)pendingIncoming=0;
         drawMessages();drawPaging();
-        const marker=first&&feedBox.querySelector('.wf-chat-unread-marker');
-        if(marker)feedBox.scrollTop+=marker.getBoundingClientRect().top-top;
-        else if((first||bottom)&&!before&&!query&&!filter)feedBox.scrollTop=feedBox.scrollHeight;
+        if((first||bottom)&&!before&&!query&&!filter)feedBox.scrollTop=feedBox.scrollHeight;
         else if(anchor){const retained=Array.from(feedBox.querySelectorAll('[data-msg]')).find(row=>row.dataset.msg===anchor.dataset.msg);
           if(retained)feedBox.scrollTop+=retained.getBoundingClientRect().top-top-offset;}
       }
@@ -1028,7 +1026,7 @@
             else if(rec.device.state==='paused'){rec.device.resume();rec.pausedDuration+=Date.now()-rec.pauseStarted;rec.pauseStarted=0;}
           },review:()=>finish(true),send:()=>finish(true,true),cancel:()=>finish(false)
         }));
-      }else if(recording){const time=el('span',t('recording'),'wf-chat-record-time');trailingTools.append(time,act(t(recording.kind==='audio'?'sendVoice':'stop'),()=>{stopRecord(true,recording.kind==='audio');drawComposer();}),act(t('cancel'),()=>{stopRecord();drawComposer();}));}
+      }else if(recording){const time=el('span',t('recording'),'wf-chat-record-time');trailingTools.append(time,iconButton('send',t(recording.kind==='audio'?'sendVoice':'send'),()=>{stopRecord(true,true);drawComposer();},'wf-collab-primary'));if(recording.kind==='video')trailingTools.append(act(t('stop'),()=>{stopRecord(true);drawComposer();}));trailingTools.append(act(t('cancel'),()=>{stopRecord();drawComposer();}));}
       else if(root.navigator.mediaDevices?.getUserMedia&&root.MediaRecorder&&!attached&&!productionDraft&&!editing&&!sending){
         for(const [kind,label] of [['audio','voice'],['video','videoNote']]){
           const recordButton=kind==='audio'?iconButton('voice',t(label),()=>startRecord(kind)):act(t(label),()=>startRecord(kind));recordButton.disabled=requestingCapture;(kind==='audio'?trailingTools:attachmentMenu.menu).append(recordButton);
@@ -1068,8 +1066,8 @@
           const extension=type.includes('mp4')?(isVideo?'mp4':'m4a'):type.includes('ogg')?'ogg':'webm';
           const file=new File(rec.parts,(isVideo?'video':'voice')+'-'+Date.now()+'.'+extension,{type});
           attach(file);
-          // At the time limit the recording becomes a draft. Only an explicit Send tap transmits audio.
-          if(rec.sendVoice&&!isVideo&&roomNow(id)&&attached?.file===file)send().catch(actionStatus);
+          // The time limit keeps a draft. An explicit Send tap transmits the recording.
+          if(rec.sendAfterStop&&roomNow(id)&&attached?.file===file)send().catch(actionStatus);
         };
         device.onerror=()=>{if(recording===rec){stopRecord();drawComposer();status.textContent=t('captureFailed');}};
         device.start(500);requestingCapture=false;drawComposer();
