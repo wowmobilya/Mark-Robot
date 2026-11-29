@@ -25,7 +25,7 @@ export function createPlatformActions({platformRpc,storage,auth,requirePlatformF
     return ownerApprovalAlerts(actor,offset);
   };
   const observationFields=['formFactor','platformName','browserName','userAgent','screenWidth','screenHeight',
-    'model','platformVersion','browserVersion','viewportWidth','viewportHeight','pixelRatio'];
+    'model','platformVersion','browserVersion','viewportWidth','viewportHeight','pixelRatio','launchMode'];
   handlers['device.observe']=async({actor,body})=>deviceObservations(actor,'report',
     Object.fromEntries(observationFields.filter(field=>Object.hasOwn(body,field)).map(field=>[field,body[field]])));
   handlers['platform.company.inspect']=async({actor,body})=>{
@@ -33,7 +33,13 @@ export function createPlatformActions({platformRpc,storage,auth,requirePlatformF
       !['summary','accounts','companies','products','invoices','payments','settings','audit','gallery-orders','gallery-listings','files','storage','calls','devices'].includes(body.section)||
       !Number.isSafeInteger(body.offset)||body.offset<0||body.offset>(body.section==='storage'?2147483600:10000))throw failure('INVALID_REQUEST',422);
     // Founder identity and company scope are reverified by the service-only PostgreSQL RPC.
-    return body.section==='devices'?deviceObservations(actor,'list',{workspaceId:body.workspaceId,offset:body.offset}):inspectCompany(actor,body.workspaceId,body.section,body.offset);
+    if(body.section!=='devices')return inspectCompany(actor,body.workspaceId,body.section,body.offset);
+    const query={workspaceId:body.workspaceId,offset:body.offset};
+    if(Object.hasOwn(body,'reference')){
+      if(typeof body.reference!=='string'||!/^[0-9a-f]{32}$/.test(body.reference))throw failure('INVALID_REQUEST',422);
+      query.reference=body.reference;
+    }
+    return deviceObservations(actor,'list',query);
   };
   handlers['platform.company.subscriptionSummaries']=async({actor,body})=>{
     const ids=body.workspaceIds;

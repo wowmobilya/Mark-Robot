@@ -55,11 +55,11 @@
   }
   function displayVoiceName(name, locale) {
     const labels = {
-      ar: ['مارك روبوت · صوت محلي', 'مارك روبوت · التسجيل المحفوظ'],
+      ar: ['مارك ربوت · صوت محلي', 'مارك ربوت · التسجيل المحفوظ'],
       en: ['Mark Robot · local voice', 'Mark Robot · saved recording'],
       tr: ['Mark Robot · yerel ses', 'Mark Robot · kayıtlı ses'],
-      fr: ['Robot Mark · voix locale', 'Robot Mark · enregistrement'],
-      ru: ['Робот Марк · локальный голос', 'Робот Марк · запись'],
+      fr: ['Mark Robot · voix locale', 'Mark Robot · enregistrement'],
+      ru: ['Mark Robot · локальный голос', 'Mark Robot · запись'],
     };
     const pair = labels[String(locale || '').toLowerCase().split(/[-_]/)[0]] || labels.en;
     if (name === 'Mark · local reference') return pair[0];

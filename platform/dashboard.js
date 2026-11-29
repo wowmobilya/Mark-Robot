@@ -1,13 +1,21 @@
 (() => {
   'use strict';
   const dict={
-    ar:['إدارة الشركات','اسم مستخدم المؤسس','كلمة المرور','تسجيل الدخول','تسجيل الخروج','اسم الشركة','إنشاء شركة','نشطة','موقوفة','إيقاف','تفعيل','السابق','التالي','الحسابات','رمز إعداد مالك الشركة، صالح لساعة','تعذّر إتمام العملية. تحقق من الاتصال والصلاحيات.','فتح برنامج الشركة','تأكيد تغيير حالة الشركة؟','الاشتراك والاستخدام','حفظ','السعة التخزينية بالبايت','عدد الأجهزة','الخطة','تاريخ انتهاء الاشتراك','الاستخدام'],
-    en:['Company administration','Founder username','Password','Sign in','Sign out','Company name','Create company','Active','Suspended','Suspend','Activate','Previous','Next','Accounts','Owner setup code, valid for one hour','Request failed. Check your connection and permissions.','Open company program','Confirm company status change?','Subscription and usage','Save','Storage limit in bytes','Device limit','Plan','Subscription expiry','Usage'],
-    tr:['Şirket yönetimi','Kurucu kullanıcı adı','Parola','Oturum aç','Çıkış','Şirket adı','Şirket oluştur','Etkin','Askıda','Askıya al','Etkinleştir','Önceki','Sonraki','Hesaplar','Bir saat geçerli sahip kurulum kodu','İstek başarısız. Bağlantı ve izinleri kontrol edin.','Şirket programını aç','Şirket durumu değiştirilsin mi?','Abonelik ve kullanım','Kaydet','Depolama sınırı (bayt)','Cihaz sınırı','Plan','Abonelik bitişi','Kullanım'],
-    fr:['Administration des sociétés','Identifiant du fondateur','Mot de passe','Connexion','Déconnexion','Nom de société','Créer une société','Active','Suspendue','Suspendre','Activer','Précédent','Suivant','Comptes','Code de configuration du propriétaire valable une heure','Échec de la requête. Vérifiez la connexion et vos droits.','Ouvrir le programme','Confirmer le changement de statut ?','Abonnement et utilisation','Enregistrer','Limite de stockage en octets','Limite d’appareils','Formule','Fin de l’abonnement','Utilisation'],
-    ru:['Управление компаниями','Имя пользователя основателя','Пароль','Войти','Выйти','Название компании','Создать компанию','Активна','Приостановлена','Приостановить','Активировать','Назад','Далее','Аккаунты','Код настройки владельца действует один час','Не удалось выполнить запрос. Проверьте сеть и права.','Открыть программу','Изменить статус компании?','Подписка и использование','Сохранить','Объём хранилища в байтах','Лимит устройств','Тариф','Окончание подписки','Использование']
+    ar:['إدارة مارك','اسم مستخدم المؤسس','كلمة المرور','تسجيل الدخول','تسجيل الخروج','اسم الشركة','إنشاء شركة','نشطة','موقوفة','إيقاف','تفعيل','السابق','التالي','الحسابات','رمز إعداد مالك الشركة، صالح لساعة','تعذّر إتمام العملية. تحقق من الاتصال والصلاحيات.','فتح برنامج الشركة','تأكيد تغيير حالة الشركة؟','الاشتراك والاستخدام','حفظ','السعة التخزينية بالبايت','عدد الأجهزة','الخطة','تاريخ انتهاء الاشتراك','الاستخدام'],
+    en:['Mark Admin','Founder username','Password','Sign in','Sign out','Company name','Create company','Active','Suspended','Suspend','Activate','Previous','Next','Accounts','Owner setup code, valid for one hour','Request failed. Check your connection and permissions.','Open company program','Confirm company status change?','Subscription and usage','Save','Storage limit in bytes','Device limit','Plan','Subscription expiry','Usage'],
+    tr:['Mark Yönetimi','Kurucu kullanıcı adı','Parola','Oturum aç','Çıkış','Şirket adı','Şirket oluştur','Etkin','Askıda','Askıya al','Etkinleştir','Önceki','Sonraki','Hesaplar','Bir saat geçerli sahip kurulum kodu','İstek başarısız. Bağlantı ve izinleri kontrol edin.','Şirket programını aç','Şirket durumu değiştirilsin mi?','Abonelik ve kullanım','Kaydet','Depolama sınırı (bayt)','Cihaz sınırı','Plan','Abonelik bitişi','Kullanım'],
+    fr:['Administration Mark','Identifiant du fondateur','Mot de passe','Connexion','Déconnexion','Nom de société','Créer une société','Active','Suspendue','Suspendre','Activer','Précédent','Suivant','Comptes','Code de configuration du propriétaire valable une heure','Échec de la requête. Vérifiez la connexion et vos droits.','Ouvrir le programme','Confirmer le changement de statut ?','Abonnement et utilisation','Enregistrer','Limite de stockage en octets','Limite d’appareils','Formule','Fin de l’abonnement','Utilisation'],
+    ru:['Администрирование Марк','Имя пользователя основателя','Пароль','Войти','Выйти','Название компании','Создать компанию','Активна','Приостановлена','Приостановить','Активировать','Назад','Далее','Аккаунты','Код настройки владельца действует один час','Не удалось выполнить запрос. Проверьте сеть и права.','Открыть программу','Изменить статус компании?','Подписка и использование','Сохранить','Объём хранилища в байтах','Лимит устройств','Тариф','Окончание подписки','Использование']
   };
   const lang=document.querySelector('#lang'),content=document.querySelector('#content'),status=document.querySelector('#status');
+  function updateBrand(){
+    if(window.WFCompanyInstall||new URL(location.href).searchParams.has('setup'))return;
+    const label=dict[lang.value][0];
+    const installTitle=document.querySelector('meta[name="apple-mobile-web-app-title"]');
+    if(installTitle)installTitle.content=label;
+    const release=document.querySelector('.platform-release');
+    if(release)release.textContent=label+release.textContent.replace(/^.*?(?= · v|$)/,'');
+  }
   const config=window.WOW_CLOUD_CONFIG,t=i=>dict[lang.value][i];
   const el=(tag,text)=>{const node=document.createElement(tag);if(text!=null)node.textContent=text;return node;};
   let token='',adminUserId='',verifiedName='',offset=0,generation=0,listSequence=0,expiryTimer,setup=null,draft=null;
@@ -480,16 +488,44 @@
       const identity=el('p',activation.name+' · '+activation.username);identity.dir='auto';
       container.replaceChildren(el('h3',copy[0]),identity);
       if(!activation.canApprove){container.append(el('p',copy[2]));return;}
+      const review={
+        ar:['مراجعة طلب التفعيل','بعد الموافقة، يقدر هذا الشخص يدخل كمالك للشركة.','الشركة','صاحب الطلب','تأكيد تفعيل المالك','رجوع','تحقّق من حالة الطلب'],
+        en:['Review activation request','Approval gives this person access as the company owner.','Company','Applicant','Confirm owner activation','Back','Check request status'],
+        tr:['Etkinleştirme talebini incele','Onay verdiğinizde bu kişi şirket sahibi olarak giriş yapabilir.','Şirket','Başvuran','Sahip etkinleştirmesini onayla','Geri','Talep durumunu kontrol et'],
+        fr:['Examiner la demande','Après approbation, cette personne pourra se connecter en tant que propriétaire.','Société','Demandeur','Confirmer l’activation du propriétaire','Retour','Vérifier la demande'],
+        ru:['Проверка заявки','После одобрения этот пользователь сможет войти как владелец компании.','Компания','Заявитель','Подтвердить активацию владельца','Назад','Проверить статус заявки']
+      }[lang.value];
+      const confirmBox=el('section');confirmBox.className='platform-owner-review';confirmBox.hidden=true;
       const approve=btn(container,19,async()=>{
-        const result=await request('company.approveOwner',{workspaceId:company.id,ownerId:activation.ownerId});
-        if(result.state!=='active')throw Error();
-        window.dispatchEvent(new Event('wow-owner-approval-changed'));
-        if(container.isConnected){
-          onVerified?.(result);
-          container.replaceChildren(el('p',w[1]));
-          container.firstChild.setAttribute('role','status');
+        if(confirmBox.hidden){confirmBox.hidden=false;approve.hidden=true;cancel.focus();}
+      });
+      const heading=el('h4',review[0]),identityList=el('dl');
+      for(const [label,value] of [[review[2],company.name],[review[3],activation.name+' · @'+activation.username]]){
+        const item=el('dd');item.append(el('bdi',value));identityList.append(el('dt',label),item);
+      }
+      const actions=el('div'),cancel=el('button',review[5]);cancel.type='button';
+      cancel.onclick=()=>{confirmBox.hidden=true;approve.hidden=false;approve.focus();};
+      actions.append(cancel);
+      const confirm=btn(actions,19,async()=>{
+        if(!container.isConnected||confirmBox.hidden||!activation.ownerId)return;
+        cancel.disabled=true;
+        try{
+          const reply=await request('company.approveOwner',{workspaceId:company.id,ownerId:activation.ownerId});
+          if(reply.state!=='active')throw Error('INVALID_RESPONSE');
+          window.dispatchEvent(new Event('wow-owner-approval-changed'));
+          if(container.isConnected)await ownerSetup(container,company,onVerified);
+        }catch(error){
+          if(container.isConnected){
+            const message=el('p',t(15));message.setAttribute('role','status');
+            container.replaceChildren(message);
+            const retry=btn(container,19,()=>ownerSetup(container,company,onVerified));
+            retry.textContent=review[6];retry.focus();
+          }
+          throw error;
         }
       });
+      confirm.textContent=review[4];confirm.disabled=!activation.ownerId;
+      confirmBox.append(heading,identityList,el('p',review[1]),actions);container.append(confirmBox);
       approve.textContent=copy[1];return;
     }
     const inactive=inactiveOwnerLabels();
@@ -724,27 +760,27 @@
     ru:['Вернуться на главную','Обращения в поддержку']
   };
   const homeWords={
-    ar:{navHome:'الرئيسية',heading:'مركز إدارة WOW',caption:'ملخص موثّق واختصارات مباشرة لإدارة المنصة',quick:'الأقسام السريعة',
+    ar:{navHome:'الرئيسية',heading:'إدارة مارك',caption:'ملخص موثّق واختصارات مباشرة لإدارة المنصة',quick:'الأقسام السريعة',
       companies:'الشركات',companyNote:'قائمة الشركات والصلاحيات والتفعيل',create:'إضافة شركة',createNote:'إنشاء شركة وإعداد حساب مالكها',
       plans:'الباقات',plansNote:'الأسعار والاشتراكات والحدود',support:'الدعم',supportNote:'طلبات العملاء والردود',
       calls:'المكالمات',callsNote:'العبور واستهلاك المكالمات',settings:'الإعدادات',settingsNote:'المظهر والحساب',
       formHelp:'أنشئ شركة جديدة ثم شارك رابط إعداد المالك الآمن',openForm:'إضافة شركة جديدة'},
-    en:{navHome:'Home',heading:'WOW Control Center',caption:'Verified overview and quick routes to your administration',quick:'Quick sections',
+    en:{navHome:'Home',heading:'Mark Admin',caption:'Verified overview and quick routes to your administration',quick:'Quick sections',
       companies:'Companies',companyNote:'Company list, permissions and activation',create:'Add company',createNote:'Create a workspace and invite the owner',
       plans:'Plans',plansNote:'Pricing, subscriptions and limits',support:'Support',supportNote:'Customer requests and replies',
       calls:'Calls',callsNote:'Relay and call usage',settings:'Settings',settingsNote:'Appearance and account',
       formHelp:'Create a company and share its secure owner setup invitation',openForm:'Add a new company'},
-    tr:{navHome:'Ana sayfa',heading:'WOW Yönetim Merkezi',caption:'Doğrulanmış özet ve yönetim kısayolları',quick:'Hızlı bölümler',
+    tr:{navHome:'Ana sayfa',heading:'Mark Yönetimi',caption:'Doğrulanmış özet ve yönetim kısayolları',quick:'Hızlı bölümler',
       companies:'Şirketler',companyNote:'Şirketler, izinler ve etkinleştirme',create:'Şirket ekle',createNote:'Şirket oluşturun ve sahibini davet edin',
       plans:'Paketler',plansNote:'Fiyatlar, abonelikler ve sınırlar',support:'Destek',supportNote:'Müşteri talepleri ve yanıtlar',
       calls:'Aramalar',callsNote:'Aktarım ve kullanım',settings:'Ayarlar',settingsNote:'Görünüm ve hesap',
       formHelp:'Yeni bir şirket oluşturun ve güvenli sahip davetini paylaşın',openForm:'Yeni şirket ekle'},
-    fr:{navHome:'Accueil',heading:'Centre de gestion WOW',caption:'Vue vérifiée et accès rapides à l’administration',quick:'Accès rapides',
+    fr:{navHome:'Accueil',heading:'Administration Mark',caption:'Vue vérifiée et accès rapides à l’administration',quick:'Accès rapides',
       companies:'Sociétés',companyNote:'Liste, droits et activation',create:'Ajouter une société',createNote:'Créer et inviter le propriétaire',
       plans:'Formules',plansNote:'Tarifs, abonnements et quotas',support:'Assistance',supportNote:'Demandes et réponses',
       calls:'Appels',callsNote:'Relais et consommation',settings:'Réglages',settingsNote:'Affichage et compte',
       formHelp:'Créez la société puis partagez l’invitation sécurisée',openForm:'Ajouter une société'},
-    ru:{navHome:'Главная',heading:'Центр управления WOW',caption:'Проверенная сводка и быстрый переход к управлению',quick:'Быстрые разделы',
+    ru:{navHome:'Главная',heading:'Администрирование Марк',caption:'Проверенная сводка и быстрый переход к управлению',quick:'Быстрые разделы',
       companies:'Компании',companyNote:'Список, права и активация',create:'Добавить компанию',createNote:'Создать компанию и пригласить владельца',
       plans:'Тарифы',plansNote:'Цены, подписки и лимиты',support:'Поддержка',supportNote:'Запросы клиентов и ответы',
       calls:'Звонки',callsNote:'Ретрансляция и использование',settings:'Настройки',settingsNote:'Оформление и аккаунт',
@@ -793,7 +829,10 @@
     };
     return section;
   }
-  const companyRoute=()=>/^#company\/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})(?:\/(activation|devices|usage|subscription|management))?$/i.exec(location.hash);
+  const companyRoute=()=>{
+    const match=/^#company\/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})(?:\/(activation|devices|usage|subscription|management)(?:\/([0-9a-f]{32}))?)?$/i.exec(location.hash);
+    return match&&(!match[3]||match[2].toLowerCase()==='devices')?match:null;
+  };
   const companyPageWords={
     ar:['صفحة الشركة','العودة إلى الشركات','إعدادات الشركة','إعادة المحاولة','نظرة عامة','الأجهزة والجلسات','استهلاك الشركة','تحديث الاستهلاك','جارِ قراءة الاستهلاك من الخادم…','تعذّر قراءة استهلاك الشركة.'],
     en:['Company page','Back to companies','Company settings','Try again','Overview','Devices & sessions','Company usage','Refresh usage','Reading server usage…','Could not load company usage.'],
@@ -940,6 +979,7 @@
       const sequence=++routeTicket,id=route[1].toLowerCase(),section=route[2]?.toLowerCase()||'overview';
       const viewDevices=section==='devices',viewUsage=section==='usage',externalPanel=viewDevices||viewUsage;
       const previousSection=shownCompany?.id===id?shownCompany.section:null;
+      const reference=route[3]?.toLowerCase()||null,previousReference=shownCompany?.deviceReference||null;
       if(shownCompany?.id!==id){
         releaseCompany();profileNav.hidden=true;profileTitle.textContent=profileWords[2];profileBody.replaceChildren();profileBody.setAttribute('aria-busy','true');
         try{
@@ -969,7 +1009,7 @@
         }finally{if(sequence===routeTicket)profileBody.removeAttribute('aria-busy');}
       }
       if(shownCompany?.id!==id)return;
-      shownCompany.section=section;
+      shownCompany.section=section;shownCompany.deviceReference=reference;
       if(externalPanel&&companyTranslation?.panel.open)companyTranslation.panel.open=false;
       profile.dataset.companyView=section;
       for(const [key,link] of profileLinks){
@@ -978,12 +1018,12 @@
         else link.removeAttribute('aria-current');
       }
       profileNav.hidden=false;profilePanel.hidden=!externalPanel;shownCompany.detail.hidden=externalPanel;
-      if(previousSection===section)return;
+      if(previousSection===section&&reference===previousReference)return;
       shownCompany.row.querySelector('.platform-company-edit-dialog[open]')?.close();
       companyProfilePanel?.close();companyProfilePanel=null;
       if(viewDevices){
         companyProfilePanel=window.WFPlatformCompanyInspector?.mountDevices({
-          host:profilePanel,company:{id,name:shownCompany.name},request,language:lang.value
+          host:profilePanel,company:{id,name:shownCompany.name},request,language:lang.value,reference
         });
       }else if(viewUsage){
         companyProfilePanel=mountCompanyUsage(profilePanel,id,profileWords);
@@ -1000,7 +1040,7 @@
       if(!manufacturingControl||lastPage!=='manufacturing')return false;
       const w=destinations[lang.value],h=homeWords[lang.value],s=settingsWords[lang.value];
       const names={home:h.navHome,companies:w[0],plans:w[1],support:w[2],calls:w[5],settings:s[0]};
-      document.documentElement.lang=lang.value;document.documentElement.dir=lang.value==='ar'?'rtl':'ltr';document.title=t(0);document.querySelector('h1').textContent=t(0);
+      document.documentElement.lang=lang.value;document.documentElement.dir=lang.value==='ar'?'rtl':'ltr';updateBrand();document.title=t(0);document.querySelector('h1').textContent=t(0);
       for(const [id,name] of Object.entries(names)){links[id].querySelector('.platform-nav-label').textContent=name;links[id].title=name;}
       home.title=topLabels[lang.value][0];home.setAttribute('aria-label',home.title);inbox.title=topLabels[lang.value][1];inbox.setAttribute('aria-label',inbox.title);
       manufacturingTitle.textContent=window.WFPlatformManufacturing.title(lang.value);manufacturingControl.updateLanguage(lang.value);
@@ -1057,8 +1097,8 @@
     const founder=el('strong',verifiedName||label),badge=el('span','✓');
     badge.className='wf-founder-check';badge.setAttribute('role','img');badge.setAttribute('aria-label',label);badge.title=label;
     badge.hidden=navigator.onLine===false;founder.append(badge);nav.append(founder);
-    const logoutWords={ar:'هل تريد تسجيل الخروج من إدارة WOW على هذا الجهاز؟',en:'Sign out of WOW Admin on this device?',
-      tr:'Bu cihazda WOW yönetiminden çıkış yapılsın mı?',fr:'Se déconnecter de WOW Admin sur cet appareil ?',ru:'Выйти из WOW Admin на этом устройстве?'};
+    const logoutWords={ar:'هل تريد تسجيل الخروج من إدارة مارك على هذا الجهاز؟',en:'Sign out of Mark Admin on this device?',
+      tr:'Bu cihazda Mark Yönetimi’nden çıkış yapılsın mı?',fr:'Se déconnecter de l’administration Mark sur cet appareil ?',ru:'Выйти из панели администрирования Марк на этом устройстве?'};
     window.WFPlatformLogout=async()=>{
       if(!token||content.querySelector('.platform-signout-dialog'))return;
       const session=token,dialog=el('dialog'),form=el('form'),title=el('h3',t(4));
@@ -1127,7 +1167,7 @@
         qr.classList.add('platform-setup-qr');qr.setAttribute('shape-rendering','crispEdges');
         qr.style.background='white';qr.setAttribute('role','img');qr.setAttribute('aria-label',setupLabels[lang.value][1]);
         invitation.append(qr);
-        window.WFPlatformInviteShare?.attach(invitation,{svg:qr,url:url.href,name:state.companies.find(item=>item.id===setup.workspace)?.name||'WOW'});
+        window.WFPlatformInviteShare?.attach(invitation,{svg:qr,url:url.href,name:state.companies.find(item=>item.id===setup.workspace)?.name||'Mark Robot'});
       }).catch(()=>{}); // The selectable setup URL and code are already available.
     }
     renderSetupInvitation();
@@ -1557,7 +1597,7 @@
   }
   function render(){
     window.WFPlatformAccountPassword?.close();
-    document.documentElement.lang=lang.value;document.documentElement.dir=lang.value==='ar'?'rtl':'ltr';document.title=t(0);document.querySelector('h1').textContent=t(0);
+    document.documentElement.lang=lang.value;document.documentElement.dir=lang.value==='ar'?'rtl':'ltr';updateBrand();document.title=t(0);document.querySelector('h1').textContent=t(0);
     const ws=new URLSearchParams(location.search).get('setup');
     if(/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(ws)){enroll(ws);return;}
     if(token){list().catch(fail);return;}

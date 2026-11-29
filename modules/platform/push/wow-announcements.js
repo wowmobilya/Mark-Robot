@@ -2,11 +2,11 @@
   'use strict';
   const doc=root.document;
   const copy={
-    ar:['رسائل إدارة WOW','لا توجد رسائل من الإدارة.','تعذّر تحديث الرسائل.','تحديث','عرض رسائل أكثر','تحديد كمقروءة','غير مقروءة'],
-    en:['Messages from WOW Admin','No messages from WOW Admin.','Messages could not be updated.','Refresh','Show more messages','Mark as read','Unread'],
-    tr:['WOW Yönetim mesajları','WOW Yönetim’den mesaj yok.','Mesajlar güncellenemedi.','Yenile','Daha fazla mesaj göster','Okundu olarak işaretle','Okunmadı'],
-    fr:['Messages de WOW Admin','Aucun message de WOW Admin.','Impossible de mettre à jour les messages.','Actualiser','Afficher plus de messages','Marquer comme lu','Non lu'],
-    ru:['Сообщения администрации WOW','Сообщений от администрации WOW пока нет.','Не удалось обновить сообщения.','Обновить','Показать ещё сообщения','Отметить прочитанным','Не прочитано']
+    ar:['رسائل إدارة مارك','لا توجد رسائل من الإدارة.','تعذّر تحديث الرسائل.','تحديث','عرض رسائل أكثر','تحديد كمقروءة','غير مقروءة'],
+    en:['Messages from Mark Admin','No messages from Mark Admin.','Messages could not be updated.','Refresh','Show more messages','Mark as read','Unread'],
+    tr:['Mark Yönetim mesajları','Mark Yönetim’den mesaj yok.','Mesajlar güncellenemedi.','Yenile','Daha fazla mesaj göster','Okundu olarak işaretle','Okunmadı'],
+    fr:['Messages de l’administration Mark','Aucun message de l’administration Mark.','Impossible de mettre à jour les messages.','Actualiser','Afficher plus de messages','Marquer comme lu','Non lu'],
+    ru:['Сообщения администрации Марк','Сообщений от администрации Марк пока нет.','Не удалось обновить сообщения.','Обновить','Показать ещё сообщения','Отметить прочитанным','Не прочитано']
   };
   const locale=()=>String(doc.documentElement.lang||'ar').toLowerCase().split('-')[0];
   function el(tag,text){const node=doc.createElement(tag);if(text!==undefined)node.textContent=text;return node;}

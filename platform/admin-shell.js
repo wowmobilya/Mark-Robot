@@ -93,7 +93,7 @@
     const top=create('header','platform-drawer-head');
     const identity=create('div','platform-drawer-identity');
     const icon=create('img');icon.src='admin-icon-192.png';icon.alt='';icon.width=42;icon.height=42;
-    const heading=create('strong','', 'WOW Admin');
+    const heading=create('strong','', doc.title);
     identity.append(icon,heading);
     const closeButton=create('button','platform-drawer-close','×');closeButton.type='button';closeButton.setAttribute('aria-label',w.close);closeButton.addEventListener('click',close);
     top.append(identity,closeButton);drawer.append(top);
@@ -125,7 +125,7 @@
       tr:['Programlama ve geliştirme','Müh. Mutez Billah Haj Shaban'],
       fr:['Programmation et développement','Ing. Mutez Billah Haj Shaban'],
       ru:['Программирование и разработка','Инженер Мутаз Биллах Хадж Шаабан']
-    }[doc.getElementById('lang')?.value]||['Programming & development','WOW FURNITURE'];
+    }[doc.getElementById('lang')?.value]||['Programming & development','Eng. Mutez Billah Haj Shaban'];
     const developer=create('button','platform-drawer-developer');
     developer.type='button';
     developer.setAttribute('aria-label',developerText.join(' · '));
@@ -172,23 +172,41 @@
   window.addEventListener('resize',queueOrbit,{passive:true});
   window.visualViewport?.addEventListener('resize',queueOrbit,{passive:true});
   window.addEventListener('hashchange',()=>{syncDrawerActive();queueOrbit();});
+  let directoryObserver;
   function mountOverview(companies,state){
+    directoryObserver?.disconnect();directoryObserver=null;
     const cards=[...companies.querySelectorAll(':scope > .platform-company-card')];
     if(!cards.length)return;
     const w=language(),outer=create('section','platform-company-overview');
+    const locale=doc.documentElement.lang||'ar';
+    const filterWords={
+      ar:['طلبات موافقة المالك','اشتراك منتهٍ','حالات قيد التحقق أو غير متاحة'],
+      en:['Owner approval requested','Subscription expired','Unverified statuses'],
+      tr:['Sahip onayı bekliyor','Aboneliği sona erdi','Doğrulanmamış durumlar'],
+      fr:['Approbation du propriétaire en attente','Abonnement expiré','Statuts non vérifiés'],
+      ru:['Ожидает одобрения владельца','Подписка истекла','Непроверенные статусы']
+    }[locale]||['Owner approval requested','Subscription expired','Unverified statuses'];
     const tools=create('div','platform-overview-tools');
     const searchLabel=create('label','platform-overview-search'),search=create('input');
     search.type='search';search.autocomplete='off';search.placeholder=w.search;search.setAttribute('aria-label',w.search);
     searchLabel.append(search);
     const filterLabel=create('label','platform-overview-status'),filter=create('select');
     filter.setAttribute('aria-label',w.filter);
-    for(const [value,text] of [['all',w.all],['active',w.active],['suspended',w.suspended]]){
-      const opt=create('option','',text);opt.value=value;filter.append(opt);
+    const groups={
+      ar:['حالة الشركة','حساب المالك','الاشتراك'],en:['Company access','Owner account','Subscription'],
+      tr:['Şirket erişimi','Sahip hesabı','Abonelik'],fr:['Accès de la société','Compte propriétaire','Abonnement'],
+      ru:['Доступ компании','Учётная запись владельца','Подписка']
+    }[locale]||['Company access','Owner account','Subscription'];
+    const all=create('option','',w.all);all.value='all';filter.append(all);
+    for(const [label,items] of [[groups[0],[['active',w.active],['suspended',w.suspended]]],
+      [groups[1],[['awaiting_approval',filterWords[0]]]],[groups[2],[['expired',filterWords[1]]]]]){
+      const group=create('optgroup');group.label=label;
+      for(const [value,text] of items){const option=create('option','',text);option.value=value;group.append(option);}
+      filter.append(group);
     }
     filterLabel.append(filter);tools.append(searchLabel,filterLabel);
     const stats=create('p','platform-overview-count'),empty=create('p','platform-overview-empty',w.empty);
     empty.hidden=true;
-    const locale=doc.documentElement.lang||'ar';
     const normalize=value=>value.toLocaleLowerCase(locale).normalize('NFD')
       .replace(/[\p{M}ـ]/gu,'').replace(/ى/g,'ي');
     const entries=cards.map(card=>({
@@ -198,15 +216,35 @@
     }));
     const apply=()=>{
       const terms=normalize(search.value).trim().split(/\s+/),kind=filter.value;
-      let visible=0;
+      let visible=0,unverified=0;
       for(const {card,name,status} of entries){
-        const show=(kind==='all'||kind===status)&&terms.every(term=>name.includes(term));
+        if(card.parentElement!==companies)continue;
+        const matches=terms.every(term=>name.includes(term));
+        let current=status;
+        if(kind==='awaiting_approval')current=card.querySelector('[data-link-state]')?.dataset.linkState;
+        if(kind==='expired')current=card.querySelector('.wf-subscription-clock')?.dataset.state;
+        if(matches&&[undefined,'checking','unknown','unavailable'].includes(current))unverified++;
+        const show=matches&&(kind==='all'||kind===current);
         card.hidden=!show;if(show)visible++;
       }
       stats.textContent=w.results+': '+visible+' / '+cards.length+' · '+w.page;
-      empty.hidden=visible!==0;
+      if(unverified&&['awaiting_approval','expired'].includes(kind))stats.textContent+=' · '+filterWords[2]+' '+unverified;
+      empty.hidden=visible!==0||unverified!==0;
     };
-    search.addEventListener('input',apply);filter.addEventListener('change',apply);
+    search.addEventListener('input',apply);
+    filter.addEventListener('change',()=>{
+      if(filter.value==='awaiting_approval'){
+        for(const {card} of entries){
+          const state=card.querySelector('[data-link-state]')?.dataset.linkState;
+          if(card.parentElement===companies&&['checking','unknown'].includes(state))card.querySelector('.platform-company-refresh')?.click();
+        }
+      }
+      apply();
+    });
+    directoryObserver=new MutationObserver(()=>{
+      if(['awaiting_approval','expired'].includes(filter.value))apply();
+    });
+    directoryObserver.observe(companies,{subtree:true,attributes:true,attributeFilter:['data-link-state','data-state']});
     outer.append(tools,stats,empty);
     const panel=companies.querySelector('.platform-create-panel');
     if(panel)panel.after(outer);else companies.prepend(outer);
@@ -237,6 +275,7 @@
     updateAppearance();queueOrbit();
   }
   function reset(){
+    directoryObserver?.disconnect();directoryObserver=null;
     close();button.hidden=true;themeButton.hidden=false;
     header.classList.remove('platform-authenticated');
     updateAppearance();

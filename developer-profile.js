@@ -1,7 +1,7 @@
 /* Shared developer profile for the WOW workspace and admin console. */
 (() => {
   'use strict';
-  const DEFAULT_NAME = 'WOW FURNITURE', DEFAULT_LOGO = './assets/wow-furniture-logo.svg';
+  const DEFAULT_NAME = 'Mark Robot', DEFAULT_LOGO = './assets/mark-robot-logo.svg';
   const copy = {
     ar: {
       heading: 'برمجة وتطوير', name: 'المهندس معتز بالله حاج شعبان', role: 'برمجيات وأنظمة ذكية',
@@ -54,23 +54,25 @@
       code: 'Эскиз кода', close: 'Закрыть профиль разработчика'
     }
   };
-  function identity(api, settings) {
+  function identity(api, settings, language='en') {
     let raw;
     try { raw = api?.current?.(); } catch (_) {}
     raw ||= settings?.appIdentity || {};
     const value = typeof raw.name === 'string' ? raw.name.replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, '').trim() : '';
-    if (/^(?:infinity|إنفنتي|انفنتي)$/i.test(value)) return {name:DEFAULT_NAME, logo:DEFAULT_LOGO};
-    const name = value && value.length <= 60 ? value : DEFAULT_NAME;
+    const stockName=language==='ar'?'مارك ربوت':DEFAULT_NAME;
+    if (/^(?:infinity|إنفنتي|انفنتي)$/i.test(value)) return {name:stockName, logo:DEFAULT_LOGO};
+    const stock=/^(?:wow(?: furniture| mobilya)?|واو موبيليا|galeri|mark robot|مارك روبوت|مارك ربوت)$/i.test(value);
+    const name = value && value.length <= 60 && !stock ? value : stockName;
     const logo = typeof raw.logo === 'string' && raw.logo.length <= 2100000 && /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(raw.logo) ? raw.logo : DEFAULT_LOGO;
     return { name, logo };
   }
 
   const profileLabels = {
-    ar: {approachTitle:'منهج التطوير', markRobot:'مارك روبوت'},
+    ar: {approachTitle:'منهج التطوير', markRobot:'مارك ربوت'},
     en: {approachTitle:'Development approach', markRobot:'Mark Robot'},
     tr: {approachTitle:'Geliştirme yaklaşımı', markRobot:'Mark Robot'},
-    fr: {approachTitle:'Approche de développement', markRobot:'Robot Mark'},
-    ru: {approachTitle:'Подход к разработке', markRobot:'Робот Марк'}
+    fr: {approachTitle:'Approche de développement', markRobot:'Mark Robot'},
+    ru: {approachTitle:'Подход к разработке', markRobot:'Mark Robot'}
   };
   for (const [locale, labels] of Object.entries(profileLabels)) Object.assign(copy[locale], labels);
   if (typeof module === 'object' && module.exports) module.exports = {identity, copy};
@@ -194,7 +196,7 @@
     const logo = node('img'), appName = node('bdi'), appDescription = node('p');
     logo.alt = ''; logo.width = 88; logo.height = 36;
     appName.dir = 'auto';
-    const defaultLogo = asset('assets/wow-furniture-logo.svg');
+    const defaultLogo = asset('assets/mark-robot-logo.svg');
     logo.addEventListener('error', () => { if (logo.getAttribute('src') !== defaultLogo) logo.src = defaultLogo; });
     brand.append(logo, appName);
     app.append(appTitle, brand, appDescription);
@@ -202,7 +204,7 @@
 
     const refresh = () => {
       const labels = labelsForPage(), info = storyForPage();
-      const current = identity(window.WFAppIdentity, typeof S === 'object' ? S.settings : {});
+      const current = identity(window.WFAppIdentity, typeof S === 'object' ? S.settings : {},locale());
       if (headerLabel) headerLabel.textContent = labels.heading;
       name.textContent = info?.name || labels.name;
       role.textContent = labels.role;

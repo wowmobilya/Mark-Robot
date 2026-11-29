@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "Mark Robot Admin",
-  "short_name": "WOW Admin",
+  "name": "إدارة مارك",
+  "short_name": "إدارة مارك",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -20,5 +20,61 @@
       "type": "image/png",
       "purpose": "any maskable"
     }
-  ]
+  ],
+  "lang": "ar",
+  "dir": "rtl",
+  "short_name_localized": {
+    "ar": {
+      "value": "إدارة مارك",
+      "lang": "ar",
+      "dir": "rtl"
+    },
+    "en": {
+      "value": "Mark Admin",
+      "lang": "en",
+      "dir": "ltr"
+    },
+    "tr": {
+      "value": "Mark Yönetimi",
+      "lang": "tr",
+      "dir": "ltr"
+    },
+    "fr": {
+      "value": "Administration Mark",
+      "lang": "fr",
+      "dir": "ltr"
+    },
+    "ru": {
+      "value": "Администрирование Марк",
+      "lang": "ru",
+      "dir": "ltr"
+    }
+  },
+  "name_localized": {
+    "ar": {
+      "value": "إدارة مارك",
+      "lang": "ar",
+      "dir": "rtl"
+    },
+    "en": {
+      "value": "Mark Admin",
+      "lang": "en",
+      "dir": "ltr"
+    },
+    "tr": {
+      "value": "Mark Yönetimi",
+      "lang": "tr",
+      "dir": "ltr"
+    },
+    "fr": {
+      "value": "Administration Mark",
+      "lang": "fr",
+      "dir": "ltr"
+    },
+    "ru": {
+      "value": "Администрирование Марк",
+      "lang": "ru",
+      "dir": "ltr"
+    }
+  }
 }

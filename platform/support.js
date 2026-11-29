@@ -50,7 +50,7 @@
       const registration=await navigator.serviceWorker.getRegistration(location.href);
       if(!alive||!enabled()||registration?.scope!==new URL('./',location.href).href)return;
       remember(unread);
-      await registration.showNotification('WOW Admin',{body:notices[2],tag:'wow-platform-support',icon:new URL('./admin-icon-192.png',location.href).href});
+      await registration.showNotification(document.title,{body:notices[2],tag:'wow-platform-support',icon:new URL('./admin-icon-192.png',location.href).href});
     }
     async function refreshCount(){const seq=++countSeq;try{const result=await request('support.list',{});if(alive&&seq===countSeq){showCount(result.unreadCases);await signal(result);}}catch{/* Opening the inbox exposes a retry on errors. */}}
     let clearAlertControl=()=>{};

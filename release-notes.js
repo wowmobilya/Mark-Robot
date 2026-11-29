@@ -179,7 +179,7 @@
     const copy=text();dialog.lang=copy.language;dialog.dir=copy.language==='ar'?'rtl':'ltr';
     dialog.querySelector('h2').textContent=copy.title;
     dialog.querySelector('.wf-release-intro').textContent=copy.intro;
-    dialog.querySelector('.wf-release-version').textContent=(main?'WOW':'WOW Admin')+' · '+copy.version;
+    dialog.querySelector('.wf-release-version').textContent=(main?'WOW':({"ar":"إدارة مارك","en":"Mark Admin","tr":"Mark Yönetimi","fr":"Administration Mark","ru":"Администрирование Марк"})[copy.language])+' · '+copy.version;
     const list=dialog.querySelector('ul');list.replaceChildren();
     for(const item of copy.items){
       const row=el('li'),title=el('h3'),body=el('p');title.textContent=item.title;body.textContent=item.body;row.append(title,body);list.append(row);

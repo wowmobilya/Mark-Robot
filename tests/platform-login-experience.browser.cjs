@@ -19,7 +19,7 @@ test('server login animation uses real health, frameless robot and preserves for
    }
    if(u.pathname==='/')return route.fulfill({contentType:'text/html',body:
     '<!doctype html><html lang="ar" dir="rtl" style="--brand-primary:#3f7c94;--bg:#eaf2f6;--card:#fff;--input:#f8fbfc;--text:#102c3c;--text2:#516575;--border:#dbe4e8;--ui-accent:#3f7c94;--ui-control:12px">'+
-    '<meta name="viewport" content="width=device-width,initial-scale=1"><main><header><div class="platform-brand"><h1>WOW Admin</h1></div></header>'+
+    '<meta name="viewport" content="width=device-width,initial-scale=1"><main><header><div class="platform-brand"><h1>Mark Admin</h1></div></header>'+
     '<section id="content"><form class="platform-login"><label>الاسم<input autocomplete="username"></label><label>كلمة المرور<input type="password"></label>'+
     '<button type="submit">تسجيل الدخول</button></form></section><p id="status" role="status"></p><nav class="platform-app-actions">WOW</nav></main></html>'});
    return route.abort();

@@ -66,19 +66,19 @@
     return node;
   }
   const deviceCopy={
-    ar:{warning:'هذه مؤشرات تقنية تقديرية وليست إثباتًا لهوية الجهاز أو موقعه. عنوان IP من اتصال Supabase وقد يكون عنوان خادم WOW الوسيط. الجلسة غير المغلقة لا تعني أن الجهاز متصل الآن.',
+    ar:{warning:'هذه مؤشرات تقنية تقديرية وليست إثباتًا لهوية الجهاز أو موقعه. عنوان IP من اتصال Supabase وقد يكون عنوان خادم مارك الوسيط. الجلسة غير المغلقة لا تعني أن الجهاز متصل الآن.',
       phone:'هاتف',tablet:'تابلت',desktop:'كمبيوتر',unknown:'جهاز غير معروف',notReported:'لم يُرسل الجهاز معلوماته بعد',
       account:'الحساب',device:'نوع الجهاز المبلّغ عنه',system:'نظام الجهاز',browser:'المتصفح',ip:'IP اتصال مزوّد الخدمة',started:'بداية الجلسة',last:'آخر نشاط مسجّل',reported:'آخر تقرير',status:'الجلسة',closed:'مغلقة',notClosed:'لم تُغلق',resolution:'أبعاد الشاشة',model:'الطراز المبلّغ عنه',viewport:'نافذة المتصفح',ratio:'نسبة كثافة البكسل',missing:'لم يُبلّغ عنه'},
-    en:{warning:'These are approximate technical hints, not proof of device identity or location. Supabase IP may belong to the WOW relay server. An unclosed session does not mean the device is online.',
+    en:{warning:'These are approximate technical hints, not proof of device identity or location. Supabase IP may belong to the Mark relay server. An unclosed session does not mean the device is online.',
       phone:'Phone',tablet:'Tablet',desktop:'Desktop / laptop',unknown:'Unknown device',notReported:'No client report yet',
       account:'Account',device:'Client-reported device',system:'Platform',browser:'Browser',ip:'Provider connection IP',started:'Session started',last:'Last recorded activity',reported:'Last report',status:'Session',closed:'Closed',notClosed:'Not closed',resolution:'Screen size',model:'Reported model',viewport:'Browser viewport',ratio:'Device pixel ratio',missing:'Not reported'},
-    tr:{warning:'Bu bilgiler yaklaşık teknik ipuçlarıdır; cihaz kimliği veya konum kanıtı değildir. Supabase IP adresi WOW ara sunucusuna ait olabilir. Açık oturum çevrimiçi anlamına gelmez.',
+    tr:{warning:'Bu bilgiler yaklaşık teknik ipuçlarıdır; cihaz kimliği veya konum kanıtı değildir. Supabase IP adresi Mark ara sunucusuna ait olabilir. Açık oturum çevrimiçi anlamına gelmez.',
       phone:'Telefon',tablet:'Tablet',desktop:'Bilgisayar',unknown:'Bilinmeyen cihaz',notReported:'Cihaz henüz bilgi göndermedi',
       account:'Hesap',device:'Bildirilen cihaz',system:'İşletim sistemi',browser:'Tarayıcı',ip:'Sağlayıcı bağlantı IP',started:'Oturum başlangıcı',last:'Son kayıtlı etkinlik',reported:'Son rapor',status:'Oturum',closed:'Kapalı',notClosed:'Kapatılmadı',resolution:'Ekran boyutu',model:'Bildirilen model',viewport:'Tarayıcı görünüm alanı',ratio:'Piksel oranı',missing:'Bildirilmedi'},
-    fr:{warning:'Ces indications techniques sont approximatives, et ne prouvent ni l’identité ni la localisation. L’IP Supabase peut désigner le relais WOW. Une session non fermée ne prouve pas une connexion active.',
+    fr:{warning:'Ces indications techniques sont approximatives, et ne prouvent ni l’identité ni la localisation. L’IP Supabase peut désigner le relais Mark. Une session non fermée ne prouve pas une connexion active.',
       phone:'Téléphone',tablet:'Tablette',desktop:'Ordinateur',unknown:'Appareil inconnu',notReported:'Aucun rapport du client',
       account:'Compte',device:'Appareil déclaré',system:'Système',browser:'Navigateur',ip:'IP connexion fournisseur',started:'Début de session',last:'Dernière activité enregistrée',reported:'Dernier rapport',status:'Session',closed:'Fermée',notClosed:'Non fermée',resolution:'Taille écran',model:'Modèle déclaré',viewport:'Fenêtre du navigateur',ratio:'Rapport de pixels',missing:'Non communiqué'},
-    ru:{warning:'Это приблизительные технические сведения, не подтверждающие личность или местоположение. IP Supabase может принадлежать серверу WOW. Незакрытая сессия не означает, что устройство в сети.',
+    ru:{warning:'Это приблизительные технические сведения, не подтверждающие личность или местоположение. IP Supabase может принадлежать серверу Марк. Незакрытая сессия не означает, что устройство в сети.',
       phone:'Телефон',tablet:'Планшет',desktop:'Компьютер',unknown:'Неизвестное устройство',notReported:'Нет отчёта от клиента',
       account:'Аккаунт',device:'Сообщённое устройство',system:'Система',browser:'Браузер',ip:'IP провайдера',started:'Начало сессии',last:'Последняя активность',reported:'Последний отчёт',status:'Сессия',closed:'Закрыта',notClosed:'Не закрыта',resolution:'Размер экрана',model:'Указанная модель',viewport:'Область просмотра',ratio:'Плотность пикселей',missing:'Нет данных'}
   };

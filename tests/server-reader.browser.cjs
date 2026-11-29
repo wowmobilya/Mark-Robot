@@ -24,6 +24,23 @@ test('private reader preserves safe document text, preferences, synchronized sel
     });
     assert.equal(await page.locator('#preview img, #preview a[href]').count(),0);
     assert.deepEqual(foreign,[]);
+    const share=page.getByRole('button',{name:'مشاركة التقرير'});
+    await page.evaluate(()=>{
+      window.shares=[];
+      Object.defineProperty(navigator,'canShare',{configurable:true,value:({files})=>files?.length===1});
+      Object.defineProperty(navigator,'share',{configurable:true,value:async({files,title,url})=>{
+        if(window.cancelShare)throw new DOMException('cancelled','AbortError');
+        shares.push({name:files[0].name,title,url,text:await files[0].text()});
+      }});
+    });
+    assert.equal(await page.evaluate(()=>shares.length),0);
+    await share.click();await page.waitForFunction(()=>shares.length===1);
+    assert.equal(await page.evaluate(()=>shares[0].name===shares[0].title&&!shares[0].url&&shares[0].text.startsWith('<main>')),true);
+    await page.evaluate(()=>{window.cancelShare=true;});await share.click();
+    assert.equal(await page.getByRole('link',{name:'تنزيل الملف'}).count(),0);
+    await page.evaluate(()=>Object.defineProperty(navigator,'canShare',{value:()=>false}));
+    await share.click();const fallback=page.getByRole('link',{name:'تنزيل الملف'});
+    assert.match(await fallback.getAttribute('href'),/^blob:/);
     assert.equal(await page.locator('.wf-guide-reader').getAttribute('dir'),'rtl');
     const parts=await page.evaluate(()=>window.reader.getNarrationSegments());
     assert.equal(parts[0],'اختبار الدليل.');

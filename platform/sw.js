@@ -3,11 +3,11 @@
 // Only a plain, public launch gets an offline explanation. Private requests,
 // recovery callbacks and database responses never enter Cache Storage.
 const offlineCopy={
-  ar:['إدارة الشركات','تحتاج لوحة الإدارة إلى الإنترنت. أعد الاتصال ثم أعد المحاولة.','إعادة المحاولة'],
-  en:['Company administration','The admin app needs internet access. Reconnect and try again.','Try again'],
-  tr:['Şirket yönetimi','Yönetim için internet gerekir. Bağlanıp yeniden deneyin.','Yeniden dene'],
-  fr:['Administration des sociétés','Une connexion Internet est nécessaire. Reconnectez-vous et réessayez.','Réessayer'],
-  ru:['Управление компаниями','Для управления нужен интернет. Подключитесь и повторите попытку.','Повторить']
+  ar:['إدارة مارك','تحتاج لوحة الإدارة إلى الإنترنت. أعد الاتصال ثم أعد المحاولة.','إعادة المحاولة'],
+  en:['Mark Admin','The admin app needs internet access. Reconnect and try again.','Try again'],
+  tr:['Mark Yönetimi','Yönetim için internet gerekir. Bağlanıp yeniden deneyin.','Yeniden dene'],
+  fr:['Administration Mark','Une connexion Internet est nécessaire. Reconnectez-vous et réessayez.','Réessayer'],
+  ru:['Администрирование Марк','Для управления нужен интернет. Подключитесь и повторите попытку.','Повторить']
 };
 self.addEventListener('install',event=>event.waitUntil(self.skipWaiting()));
 self.addEventListener('activate',event=>event.waitUntil(self.clients.claim()));
@@ -37,7 +37,7 @@ self.addEventListener('push',event=>{
     !Number.isFinite(Date.parse(data.validUntil))||Date.parse(data.validUntil)<=Date.now())return;
   const body={ar:'طلب تفعيل مالك جديد في إدارة الشركات.',en:'A company owner is waiting for approval.',tr:'Bir şirket sahibi onay bekliyor.',
     fr:'Un propriétaire attend votre approbation.',ru:'Владелец компании ожидает подтверждения.'}[data.language]||'A company owner is waiting for approval.';
-  event.waitUntil(self.registration.showNotification('WOW Admin',{body,tag:'wow-owner-approval/'+data.params.workspaceId,
+  event.waitUntil(self.registration.showNotification((offlineCopy[data.language]||offlineCopy.en)[0],{body,tag:'wow-owner-approval/'+data.params.workspaceId,
     icon:new URL('admin-icon-192.png',self.location.href).href,data:{workspaceId:data.params.workspaceId}}));
 });
 self.addEventListener('notificationclick',event=>{

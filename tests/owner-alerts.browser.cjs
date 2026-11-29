@@ -88,7 +88,7 @@ test('admin service worker displays only approval notices and scopes their desti
     await cdp.send('ServiceWorker.deliverPushMessage',{origin,registrationId,data:JSON.stringify(message)});
     await page.waitForFunction(async()=>!!(await (await navigator.serviceWorker.ready).getNotifications()).length);
     const notices=await page.evaluate(async()=> (await (await navigator.serviceWorker.ready).getNotifications()).map(n=>({tag:n.tag,title:n.title,data:n.data,body:n.body})));
-    assert.deepEqual(notices,[{title:'WOW Admin',tag:'wow-owner-approval/'+id,data:{workspaceId:id},body:'طلب تفعيل مالك جديد في إدارة الشركات.'}]);
+    assert.deepEqual(notices,[{title:'إدارة مارك',tag:'wow-owner-approval/'+id,data:{workspaceId:id},body:'طلب تفعيل مالك جديد في إدارة الشركات.'}]);
     await page.addScriptTag({url:base+'install.js'});
     await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
     const worker=ctx.serviceWorkers().find(sw=>sw.url()===base+'sw.js');

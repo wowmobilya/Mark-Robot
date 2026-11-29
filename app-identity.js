@@ -12,19 +12,20 @@
     if (value == null || value === '') return '';
     return typeof value === 'string' && value.length <= MAX_IMAGE_LENGTH && /^data:image\/(?:png|jpeg|webp);base64,(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(value) && value.includes(',') && value.split(',')[1] ? value : null;
   }
-  function normalize(settings) {
+  function normalize(settings,language='en') {
     const raw = settings?.appIdentity || {};
+    const stockName=/^ar(?:[-_]|$)/i.test(language)?'مارك ربوت':DEFAULT_NAME;
     const savedName = cleanName(raw.name);
     const legacyDefault = /^(?:infinity|إنفنتي|انفنتي)$/i.test(savedName);
     // Resolve the retired stock identity on read, including its uploaded
     // artwork. Unrelated custom identities and stored company data stay intact.
-    const defaultAlias = /^(?:wow furniture|galeri|مارك ربوت|mark robot)$/i.test(savedName);
-    const name = legacyDefault || defaultAlias ? DEFAULT_NAME : savedName;
+    const defaultAlias = /^(?:wow(?: furniture| mobilya)?|واو موبيليا|galeri|مارك روبوت|مارك ربوت|mark robot)$/i.test(savedName);
+    const name = legacyDefault || defaultAlias ? stockName : savedName;
     const logo = legacyDefault ? '' : cleanImage(raw.logo) || '';
     const installIcon = legacyDefault ? '' : cleanImage(raw.installIcon) || '';
     let installIconMode = !legacyDefault && modes.includes(raw.installIconMode) ? raw.installIconMode : 'default';
     if (installIconMode === 'custom' && !installIcon) installIconMode = 'default';
-    return { version: 1, name: name && name.length <= 60 ? name : DEFAULT_NAME, logo, installIcon, installIconMode };
+    return { version: 1, name: name && name.length <= 60 ? name : stockName, logo, installIcon, installIconMode };
   }
   function validate(input) {
     const name = cleanName(input?.name);
@@ -42,11 +43,11 @@
   function sources(identity) {
     return { logo: identity.logo || DEFAULT_LOGO, icon: identity.installIconMode === 'app' ? identity.logo || DEFAULT_LOGO : identity.installIconMode === 'custom' ? identity.installIcon || DEFAULT_ICON : DEFAULT_ICON };
   }
-  function createManager({ getState, read, write }) {
+  function createManager({ getState, read, write, language=()=>'en' }) {
     let pending = false;
     return {
       get busy() { return pending; },
-      current: () => normalize(getState().settings),
+      current: () => normalize(getState().settings,language()),
       async save(input) {
         if (pending) throw new Error('busy');
         const payload = validate(input);
@@ -67,7 +68,7 @@
   if (typeof module === 'object' && module.exports) module.exports = core;
   if (typeof document === 'undefined' || window.WFAppIdentity) return;
   const state = () => typeof S === 'object' ? S : { settings: {} };
-  const manager = createManager({ getState: state, read: () => dbGet('settings', 'main'), write: row => dbPut('settings', row) });
+  const manager = createManager({ getState: state, read: () => dbGet('settings', 'main'), write: row => dbPut('settings', row),language:()=>locale() });
   const copy = {
     title: ['هوية التطبيق والتثبيت', 'App identity and installation', 'Uygulama kimliği ve yükleme', 'Identité et installation', 'Оформление и установка'],
     intro: ['اسم التطبيق وشعاره وأيقونة التثبيت مستقلة عن بيانات الشركة وشعار الفواتير.', 'The app name, logo and installation icon are separate from your company details and invoice logo.', 'Uygulama adı, logosu ve yükleme simgesi şirket bilgilerinden ve fatura logosundan bağımsızdır.', 'Le nom, le logo et l’icône de l’application sont indépendants de votre entreprise et du logo des factures.', 'Название, логотип и значок приложения не связаны с реквизитами компании и логотипом в счетах.'],
@@ -266,7 +267,7 @@
   for (const host of [document.getElementById('wfSidebarBrand'), document.querySelector('#stab-about .wf-about-identity')]) {
     if (host) new MutationObserver(queueApply).observe(host, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['src'] });
   }
-  new MutationObserver(translate).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
+  new MutationObserver(()=>{if(!dirty)reloadDraft();translate();apply();}).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
   window.addEventListener('load', () => { apply(); updateBusy(); }, { once: true });
   window.addEventListener('wf-install-identity-change', updateBusy);
   reloadDraft(); translate(); apply();

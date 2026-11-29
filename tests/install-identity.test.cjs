@@ -42,7 +42,7 @@ test('icon writes must succeed before a manifest can expose the new identity',as
   const response=await(await caches.open(CACHE)).match(origin+'/manifest.json');assert.equal((await response.json()).name,'Mark Robot');
 });
 test('worker retires an old personalized stock manifest before app settings initialize',async()=>{
-  for(const name of ['INFINITY','إنفنتي','انفنتي']){
+  for(const name of ['INFINITY','إنفنتي','انفنتي','WOW FURNITURE','WOW']){
     const caches=fakeCaches(),store=createStore({caches,origin});
     await store.publish({...DEFAULTS,name,icons:[{src:'/app-icon-512.png?wf-identity=0123456789abcdef'}]},[{url:'/app-icon-512.png?wf-identity=0123456789abcdef',blob:new Blob(['old-stock-artwork'])}]);
     const responder=createResponder({caches,origin,fetch:async()=>new Response(JSON.stringify(DEFAULTS),{headers:{'Content-Type':'application/manifest+json'}})});

@@ -11,7 +11,7 @@
     wfGreetingWeather: ['الطقس','Weather','Hava durumu','Météo','Погода'],
     wfGreetingLogo: ['هوية البرنامج','App identity','Uygulama kimliği','Identité de l’application','Оформление приложения'],
     wfPrayer: ['مواقيت الصلاة','Prayer times','Namaz vakitleri','Horaires de prière','Время молитвы'],
-    wfGreetingRobot: ['مارك روبوت','Mark Robot','Mark Robot','Robot Mark','Робот Марк'],
+    wfGreetingRobot: ['مارك ربوت','Mark Robot','Mark Robot','Mark Robot','Mark Robot'],
     up: ['تحريك لأعلى','Move up','Yukarı taşı','Déplacer vers le haut','Передвинуть вверх'],
     down: ['تحريك لأسفل','Move down','Aşağı taşı','Déplacer vers le bas','Передвинуть вниз'],
     initial: ['الصفحة الأولى','Opening page','Açılış sayfası','Page d’ouverture','Начальная страница'],

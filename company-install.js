@@ -24,6 +24,15 @@
   if(previous)previous.replaceWith(link);else document.head.append(link);
   const icon=document.querySelector('link[rel~="apple-touch-icon"]'),title=document.querySelector('meta[name="apple-mobile-web-app-title"]');
   if(icon)icon.href=new URL('/apple-touch-icon.png',url.origin).href;
-  if(title)title.content='Mark Robot';
-  window.WFCompanyInstall=Object.freeze({manifest:manifest.href,entry:entry.href});
+  function updateLanguage(){
+    const lang=document.documentElement.lang.toLowerCase().split('-')[0];
+    const locale=['ar','en','tr','fr','ru'].includes(lang)?lang:'en';
+    if(manifest.searchParams.get('lang')!==locale){manifest.searchParams.set('lang',locale);link.href=manifest.href;}
+    const name=locale==='ar'?'مارك ربوت':'Mark Robot';
+    if(title)title.content=name;
+    const application=document.querySelector('meta[name="application-name"]');if(application)application.content=name;
+  }
+  updateLanguage();
+  new MutationObserver(updateLanguage).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+  window.WFCompanyInstall=Object.freeze({get manifest(){return manifest.href;},entry:entry.href});
 })();

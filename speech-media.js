@@ -6,11 +6,11 @@
   try { media = root?.navigator?.mediaSession; } catch (_) { return; }
   if (!media || typeof media.setActionHandler !== 'function') return;
   const labels = {
-    ar: {report: 'تقرير اليوم · مارك روبوت', program: 'قراءة النص · مارك روبوت', intro: 'مساعد واو · مارك روبوت'},
-    en: {report: 'Daily report · Mark Robot', program: 'Text reading · Mark Robot', intro: 'WOW assistant · Mark Robot'},
-    tr: {report: 'Günlük rapor · Mark Robot', program: 'Metin okuma · Mark Robot', intro: 'WOW asistanı · Mark Robot'},
-    fr: {report: 'Rapport du jour · Robot Mark', program: 'Lecture du texte · Robot Mark', intro: 'Assistant WOW · Robot Mark'},
-    ru: {report: 'Отчёт за день · Робот Марк', program: 'Чтение текста · Робот Марк', intro: 'Помощник WOW · Робот Марк'},
+    ar: {report: 'تقرير اليوم · مارك ربوت', program: 'قراءة النص · مارك ربوت', intro: 'المساعد الصوتي · مارك ربوت'},
+    en: {report: 'Daily report · Mark Robot', program: 'Text reading · Mark Robot', intro: 'Voice assistant · Mark Robot'},
+    tr: {report: 'Günlük rapor · Mark Robot', program: 'Metin okuma · Mark Robot', intro: 'Sesli asistan · Mark Robot'},
+    fr: {report: 'Rapport du jour · Mark Robot', program: 'Lecture du texte · Mark Robot', intro: 'Assistant vocal · Mark Robot'},
+    ru: {report: 'Отчёт за день · Mark Robot', program: 'Чтение текста · Mark Robot', intro: 'Голосовой помощник · Mark Robot'},
   };
   let owned = false, identity = '', heard = false;
   function state() { try { return root.WFProgramSpeech?.getState?.() || {}; } catch (_) { return {}; } }
@@ -41,7 +41,7 @@
       identity = next;
       // Notification metadata is generic, never customer names or financial text.
       if (typeof root.MediaMetadata === 'function') try {
-        media.metadata = new root.MediaMetadata({title: labels[language][kind], artist: 'WOW FURNITURE',
+        media.metadata = new root.MediaMetadata({title: labels[language][kind], artist: language === 'ar' ? 'مارك ربوت' : 'Mark Robot',
           artwork: [{src: 'app-icon-512.png', sizes: '512x512', type: 'image/png'}]});
       } catch (_) {}
     }

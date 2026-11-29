@@ -187,7 +187,7 @@ test('founder can provision, scan the owner setup URL, and save a plan in mobile
     const [download]=await Promise.all([page.waitForEvent('download'),guide.getByRole('button',{name:'Download',exact:true}).click()]);
     assert.equal(download.suggestedFilename(),'Workshop.txt');
     await guide.getByRole('link',{name:'Back to settings',exact:true}).click();
-    assert.equal(await guide.locator('.platform-guide-files').count(),0);
+    await guide.locator('.platform-guide-files').waitFor({state:'detached'});
     await page.getByRole('button',{name:'Compact'}).click();
     assert.equal(await page.locator('html').getAttribute('data-admin-density'),'compact');
     await page.getByRole('button',{name:'Comfortable'}).click();
@@ -268,7 +268,7 @@ test('founder can provision, scan the owner setup URL, and save a plan in mobile
     const homePage=page.locator('#platform-page-home');
     await homePage.waitFor();
     assert.equal(await homePage.locator('.platform-home-masthead,.platform-home-actions').count(),0);
-    assert.equal(await homePage.getByRole('heading',{name:'WOW Control Center'}).count(),0);
+    assert.equal(await homePage.getByRole('heading',{name:'Mark Admin'}).count(),0);
     await homePage.locator('.platform-home-directory').getByText('No company records on this page').waitFor();
     await homePage.locator('.platform-server-robot').waitFor();
     for(const width of [320,390,768,1024,1280,1440,1920]){
@@ -386,7 +386,7 @@ test('founder can provision, scan the owner setup URL, and save a plan in mobile
       await deviceCards.first().getByText(text,{exact:true}).waitFor();
     assert.equal(await deviceCards.nth(1).getByText('Not reported',{exact:true}).count(),5);
     assert.equal(await deviceCards.first().evaluate(node=>node.scrollWidth<=node.clientWidth),true);
-    await page.getByText(/Supabase IP may belong to the WOW relay server/).waitFor();
+    await page.getByText(/Supabase IP may belong to the Mark relay server/).waitFor();
     await page.getByRole('link',{name:'Company usage',exact:true}).click();
     const usage=page.locator('.platform-company-usage');
     const voice=usage.locator('dt').filter({hasText:'Monthly voice minutes'}).locator('xpath=following-sibling::dd[1]').locator('bdi');
@@ -504,7 +504,7 @@ test('founder can provision, scan the owner setup URL, and save a plan in mobile
       assert.equal(link.pathname,'/905386263700');
       assert.equal(link.searchParams.has('text'),true);
       const message=link.searchParams.get('text');
-      assert.match(message,/WOW Furniture/);
+      assert.match(message,/Mark Robot/);
       assert.match(message,new RegExp(days+' days'));
       assert.match(message,new RegExp(amount==='100'?'100':amount==='1000'?'1,000':'1,800'));
       assert.equal(await entry.getAttribute('target'),'_blank');
@@ -615,6 +615,7 @@ test('trusted founder device rotates, revalidates founder access and forgets log
     const context=await browser.newContext(),page=await context.newPage();
     let refresh='',revision=0,permitted=true,revoked=false,password='not-a-real-password';
     const workspace=randomUUID(),founder=randomUUID(),events=[];
+    const applicant=randomUUID();let approved=false;
     const directory=Array.from({length:14},(_,i)=>({id:randomUUID(),name:'Office '+(i+1),accounts:i,status:'active'}));
     const endpoint='https://founder.test';
     await context.route('**/*',async route=>{
@@ -635,15 +636,25 @@ test('trusted founder device rotates, revalidates founder access and forgets log
             session:{access_token:'access-'+revision,refresh_token:refresh,expires_at:Math.floor(Date.now()/1000)+3600}}});
         }
         if(body.action==='platform.company.list')return route.fulfill({status:permitted?200:403,json:permitted?{ok:true,total:directory.length,companies:directory.slice(body.offset,body.offset+50)}:{ok:false,error:{code:'ACCESS_DENIED'}}});
+        if(body.action==='platform.company.subscriptionSummaries')return route.fulfill({json:{ok:true,checkedAt:new Date().toISOString(),
+          subscriptions:body.workspaceIds.map(workspaceId=>({workspaceId,hasSubscription:true,
+            expiresAt:new Date(Date.now()+(workspaceId===directory[1].id?-1:1)*86400000).toISOString()}))}});
         if(body.action==='platform.company.inspect'){
           const workspace=directory.find(row=>row.id===body.workspaceId);assert.equal(body.section,'summary');
           return route.fulfill({json:{ok:true,workspace,summary:{accounts:workspace.accounts}}});
         }
-        if(body.action==='platform.company.activation')return route.fulfill({json:{ok:true,state:'awaiting_approval',name:'Pending owner',username:'owner.test',canApprove:true}});
+        if(body.action==='platform.company.activation'){
+          const pending=body.workspaceId===directory[0].id||body.workspaceId===directory[13].id&&!approved;
+          return route.fulfill({json:pending?{ok:true,state:'awaiting_approval',ownerId:applicant,name:'Pending owner',username:'owner.test',canApprove:true}:{ok:true,state:'active'}});
+        }
+        if(body.action==='platform.company.approveOwner'){
+          assert.equal(body.workspaceId,directory[13].id);assert.equal(body.ownerId,applicant);
+          approved=true;return route.fulfill({json:{ok:true,state:'active'}});
+        }
         return route.fulfill({json:{ok:true,cases:[],unreadCases:0}});
       }
       if(file==='platform/'||file==='platform/index.html')return route.fulfill({path:path.join(__dirname,'../platform/index.html')});
-      if(['platform/dashboard.js','platform/dashboard.css','platform/admin-shell.js','platform/analytics.js','platform/qr-invite.js','platform/admin-audio.js','platform/pricing-cards.js','platform/preferences.js','platform/support.js','platform/company-brand.css','ui-identity.css'].includes(file))return route.fulfill({path:path.join(__dirname,'..',file)});
+      if(['platform/dashboard.js','platform/dashboard.css','platform/admin-shell.js','platform/analytics.js','platform/qr-invite.js','platform/admin-audio.js','platform/pricing-cards.js','platform/preferences.js','platform/support.js','platform/subscription-clocks.js','platform/company-brand.css','ui-identity.css'].includes(file))return route.fulfill({path:path.join(__dirname,'..',file)});
       return route.abort();
     });
     const signin=async trusted=>{
@@ -658,6 +669,14 @@ test('trusted founder device rotates, revalidates founder access and forgets log
     await page.evaluate(()=>{location.hash='companies';});
     const cards=page.locator('#platform-page-companies > .platform-company-card:visible');
     await cards.first().waitFor();assert.equal(await cards.count(),12);
+    const directoryFilter=page.locator('.platform-overview-status select');
+    await directoryFilter.selectOption('awaiting_approval');
+    await page.waitForFunction(()=>document.querySelectorAll('#platform-page-companies > .platform-company-card:not([hidden])').length===1);
+    assert.equal(await cards.first().getAttribute('aria-labelledby'),'company-name-'+directory[0].id);
+    await directoryFilter.selectOption('expired');
+    await page.waitForFunction(id=>document.querySelectorAll('#platform-page-companies > .platform-company-card:not([hidden])').length===1&&
+      document.querySelector('#platform-page-companies > .platform-company-card:not([hidden])').getAttribute('aria-labelledby')==='company-name-'+id,directory[1].id);
+    await directoryFilter.selectOption('all');
     for(const width of [360,900,1440]){
       await page.setViewportSize({width,height:900});
       const grid=await cards.evaluateAll(rows=>rows.map(row=>row.getBoundingClientRect().toJSON()));
@@ -683,6 +702,16 @@ test('trusted founder device rotates, revalidates founder access and forgets log
     await page.evaluate(id=>{location.hash='company/'+id+'/activation';},directory[13].id);
     await page.getByRole('heading',{name:'Company settings · Office 14'}).waitFor();
     await page.getByRole('button',{name:'Activate owner account'}).waitFor();
+    const approve=page.getByRole('button',{name:'Activate owner account',exact:true});
+    await approve.click();
+    const review=page.locator('.platform-owner-review:visible');
+    assert.match(await review.innerText(),/Office 14/);assert.match(await review.innerText(),/owner.test/);
+    await review.getByRole('button',{name:'Back',exact:true}).click();
+    assert.equal(events.filter(x=>x==='platform.company.approveOwner').length,0);
+    await approve.click();await review.getByRole('button',{name:'Confirm owner activation',exact:true}).click();
+    await page.getByText('Owner active',{exact:true}).last().waitFor();
+    assert.equal(events.filter(x=>x==='platform.company.approveOwner').length,1);
+    assert(events.lastIndexOf('platform.company.activation')>events.indexOf('platform.company.approveOwner'));
     assert.equal(await cards.count(),0);
     await page.getByRole('link',{name:'Back to companies'}).click();
     await cards.first().waitFor();assert.equal(await cards.count(),12);

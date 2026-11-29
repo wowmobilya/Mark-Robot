@@ -12,19 +12,19 @@ test('developer profile follows committed app identity instead of company invoic
 });
 
 test('malformed restored identity cannot introduce unsafe image sources or remove defaults', () => {
-  assert.deepEqual(identity(null, { appIdentity: { name: '', logo: 'javascript:alert(1)' } }), { name: 'WOW FURNITURE', logo: './assets/wow-furniture-logo.svg' });
+  assert.deepEqual(identity(null, { appIdentity: { name: '', logo: 'javascript:alert(1)' } }), { name: 'Mark Robot', logo: './assets/mark-robot-logo.svg' });
   assert.equal(identity({ current() { throw new Error('Unavailable'); } }, { appIdentity: { name: 'Saved app' } }).name, 'Saved app');
-  assert.equal(identity(null, { appIdentity: { name: 'x'.repeat(61), logo: 'data:image/svg+xml,<svg/>' } }).name, 'WOW FURNITURE');
-  assert.equal(identity(null, { appIdentity: { name: 'WOW FURNITURE\u202e' } }).name, 'WOW FURNITURE');
+  assert.equal(identity(null, { appIdentity: { name: 'x'.repeat(61), logo: 'data:image/svg+xml,<svg/>' } }).name, 'Mark Robot');
+  assert.equal(identity(null, { appIdentity: { name: 'WOW FURNITURE\u202e' } }).name, 'Mark Robot');
 });
 
-test('legacy app branding resolves to WOW even when the identity manager is unavailable', () => {
+test('legacy app branding resolves to Mark Robot even when the identity manager is unavailable', () => {
   const logo = 'data:image/png;base64,iVBORw0KGgo=';
   for (const name of ['INFINITY', 'infinity', 'إنفنتي', 'انفنتي', ' INFINITY\u202e ']) {
     const settings = {appIdentity:{name, logo}};
     const before = structuredClone(settings);
-    assert.deepEqual(identity(null, settings), {name:'WOW FURNITURE', logo:'./assets/wow-furniture-logo.svg'});
-    assert.deepEqual(identity({current() { throw new Error('Unavailable'); }}, settings), {name:'WOW FURNITURE', logo:'./assets/wow-furniture-logo.svg'});
+    assert.deepEqual(identity(null, settings), {name:'Mark Robot', logo:'./assets/mark-robot-logo.svg'});
+    assert.deepEqual(identity({current() { throw new Error('Unavailable'); }}, settings), {name:'Mark Robot', logo:'./assets/mark-robot-logo.svg'});
     assert.deepEqual(settings, before, 'rendering does not mutate stored preferences');
   }
 });

@@ -101,6 +101,34 @@
     button(t[10],()=>{p.zoom=100;apply();});
     let follow;
     if(isText){const label=node('label'),box=node('input');follow=box;box.type='checkbox';box.checked=p.follow;box.onchange=()=>{p.follow=box.checked;save(p);};label.append(box,' '+t[12]);bar.append(label);}
+    const sharing={
+      ar:['مشاركة التقرير','يمكنك تنزيل الملف ومشاركته من جهازك.','تنزيل الملف'],
+      en:['Share report','Download the file to share it from your device.','Download file'],
+      tr:['Raporu paylaş','Cihazınızdan paylaşmak için dosyayı indirin.','Dosyayı indir'],
+      fr:['Partager le rapport','Téléchargez le fichier pour le partager depuis votre appareil.','Télécharger le fichier'],
+      ru:['Поделиться отчётом','Скачайте файл, чтобы поделиться им с устройства.','Скачать файл']
+    }[lang];
+    const shareStatus=node('span'),localCopy=node('a',sharing[2]);
+    shareStatus.setAttribute('role','status');localCopy.download=filename;localCopy.hidden=true;
+    let shareUrl;
+    const shareButton=button(sharing[0],async()=>{
+      if(closed||shareButton.disabled)return;
+      const type=pdf?'application/pdf':kind==='html'?'text/html':'text/plain';
+      const blob=new Blob([bytes],{type});
+      function fallback(){
+        if(closed)return;
+        localCopy.href=shareUrl??=URL.createObjectURL(blob);localCopy.hidden=false;shareStatus.textContent=sharing[1];
+      }
+      try{
+        if(typeof navigator.share!=='function'||typeof navigator.canShare!=='function'||typeof File!=='function'){fallback();return;}
+        const files=[new File([blob],filename,{type})];
+        if(!navigator.canShare({files})){fallback();return;}
+        shareButton.disabled=true;shareStatus.textContent='';localCopy.hidden=true;
+        await navigator.share({files,title:filename});
+      }catch(e){if(e?.name!=='AbortError')fallback();}
+      finally{if(!closed)shareButton.disabled=false;}
+    });
+    bar.append(shareStatus,localCopy);
     button(t[11],()=>{handle.close();onClose?.();});
     function apply(){
       root.dataset.surface=p.surface;root.dataset.face=p.face;root.style.setProperty('--wf-reader-size',p.zoom/100+'rem');
@@ -142,7 +170,7 @@
       }
     }
     const handle={getNarrationSegments:()=>closed?[]:getEntries().map(e=>e.phrase),setActiveSegment,clearActiveSegment:clear,close(){
-      if(closed)return;closed=true;clear();entries=null;if(url){frame.remove();URL.revokeObjectURL(url);}root.remove();
+      if(closed)return;closed=true;clear();entries=null;if(url){frame.remove();URL.revokeObjectURL(url);}if(shareUrl)URL.revokeObjectURL(shareUrl);root.remove();
       if(preview.WFGuideActiveReader===handle)delete preview.WFGuideActiveReader;
       preview.dispatchEvent(new CustomEvent('wf-guide-reader-closed',{bubbles:true}));
     }};

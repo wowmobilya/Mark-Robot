@@ -12,7 +12,16 @@ function fixture(options = {}) {
   return { state, manager, written, get stored() { return stored; }, set stored(value) { stored = value; } };
 }
 
-test('defaults are WOW FURNITURE and independent from the existing company identity without seeding storage', () => {
+test('stock name uses the app language and preserves company and custom app identities', () => {
+  const settings={companyName:'WOW Furniture',appIdentity:{version:1,name:'WOW',installIconMode:'default'}};
+  for(const locale of ['ar','ar-TR','en','tr','fr','ru']){
+    assert.equal(normalize(settings,locale).name,locale.startsWith('ar')?'مارك ربوت':'Mark Robot');
+  }
+  assert.equal(normalize({...settings,appIdentity:{name:'My Company'}},'ar').name,'My Company');
+  assert.equal(settings.companyName,'WOW Furniture');
+});
+
+test('defaults are Mark Robot and independent from the existing company identity without seeding storage', () => {
   const a = fixture(), before = structuredClone(a.state);
   assert.equal(DEFAULT_NAME, 'Mark Robot');
   assert.equal(DEFAULT_LOGO, './assets/mark-robot-logo.svg');
