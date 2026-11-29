@@ -345,9 +345,11 @@
   speechControls.append(selectedVoice);
   const localMode=create('input');localMode.type='checkbox';localMode.name='approximateVoiceSession';localMode.checked=false;
   let localScope=null;
-  const useApproximation=()=>!!localScope&&localMode.checked&&localScope===window.WFMarkVoice?.accountScope();
+  const fixedVoiceProfile=window.WFMarkVoiceProfile?.fallback==='written-text';
+  const useApproximation=()=>!fixedVoiceProfile&&!!localScope&&localMode.checked&&localScope===window.WFMarkVoice?.accountScope();
   const localRow=create('label','wf-robot-preference');localRow.append(localMode,text('span','localSession'));
-  speechControls.append(text('p','exactScope','wf-robot-recording-hint'),localRow);
+  speechControls.append(text('p','exactScope','wf-robot-recording-hint'));
+  if(!fixedVoiceProfile)speechControls.append(localRow);
   function updateMode(){
     if(!useApproximation()){localMode.checked=false;localScope=null;}
     previewReading.hidden=voiceSection.hidden=approxHint.hidden=!useApproximation();
@@ -771,6 +773,6 @@
       window.removeEventListener('wf-reference-voice-loading', scheduleVoicePacks);
       window.removeEventListener('wf-program-speech-state', readingStateChanged);window.removeEventListener('wf-robot-report-purge',accountChanged); }
   });
-  window.WFRobotSettings = {getPreferences,useApproximation, displayVoiceName, stopTracking: () => tracker.stop('off'), checkVisibility, getSettingsActions};
+  window.WFRobotSettings = {getPreferences,useApproximation,getVoiceProfile:()=>window.WFMarkVoiceProfile||null, displayVoiceName, stopTracking: () => tracker.stop('off'), checkVisibility, getSettingsActions};
   syncFields(); translate(); populatePreview(); publishPreferences();
 })();

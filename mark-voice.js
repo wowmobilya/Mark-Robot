@@ -1,12 +1,31 @@
 /* Licensed Mark recordings. A committed catalog and the corresponding audio are released together. */
 (() => {
   'use strict';
-  const voice='Mark - Natural Conversations',engine='Eleven v3 via Artlist';
+  function readProfile(value){
+    const text=(item,max)=>typeof item==='string'&&item.trim()===item&&item.length>0&&item.length<=max;
+    const provider=value?.provider,generation=value?.generation,reference=value?.reference;
+    if(!value||Array.isArray(value)||!text(value.id,100)||!Number.isSafeInteger(value.version)||value.version<1||
+      !text(value.name,120)||!text(provider?.name,80)||!text(provider?.modelName,80)||
+      !Number.isSafeInteger(provider?.voiceId)||provider.voiceId<1||!Number.isSafeInteger(provider?.modelId)||provider.modelId<1||
+      generation?.language!=='Arabic'||!Number.isFinite(generation.voice_stability)||generation.voice_stability<0||generation.voice_stability>1||
+      !text(generation.voiceEffect,40)||value.fallback!=='written-text'||value.automaticVoiceSubstitution!==false||
+      typeof reference?.path!=='string'||!/^assets\/robot-identity\/[A-Za-z0-9][A-Za-z0-9_-]*\.mp3$/.test(reference.path)||
+      typeof reference.sha256!=='string'||!/^[a-f0-9]{64}$/.test(reference.sha256))return null;
+    // Snapshot the validated configuration; recording metadata below describes
+    // what was generated and cannot silently select a different runtime voice.
+    return Object.freeze({voice:value.name,engine:provider.modelName+' via '+provider.name,voiceId:provider.voiceId,
+      stability:generation.voice_stability,voiceEffect:generation.voiceEffect,referencePath:reference.path,referenceHash:reference.sha256});
+  }
+  const profile=readProfile(window.WFMarkVoiceProfile),voice=profile?.voice||'';
+  const matchesVoice=data=>!!profile&&data?.voice===voice&&data.engine===profile.engine&&data.voiceId===profile.voiceId&&
+    data.stability===profile.stability&&data.voiceEffect===profile.voiceEffect;
+  // Provenance of the committed greetings, retained with their scripts and hashes.
+  const identityProvenance=Object.freeze({voice:'Mark - Natural Conversations',engine:'Eleven v3 via Artlist',voiceId:224932,stability:0.5,voiceEffect:'NONE'});
   const identityClips={
   "ar": {
-    "url": "assets/robot-identity/ar.mp3?v=3",
+    "url": (profile?.referencePath||'')+'?v=3',
     "text": "أهلين أستاذ حَسَن الحِلو. أنا مساعدك الذكي في واو فِرْنِتْشَر. هون لَساعدك بتنظيم الشغل وقراءة التقارير بوضوح. صمّمني وبرمجني المهندس مُعتَز بالله حاج شعبان. أنا جاهز، خلّينا نبلّش.",
-    "sha256": "890d644129456c4f77cefe9402ecdb380944a401a11ca1e9681269f1a636d0b7",
+    "sha256": profile?.referenceHash||'',
     "generationId": "01a1f54b-787b-72e1-816b-3ff922f4f45e"
   },
   "tr": {
@@ -36,8 +55,10 @@
 };
   const states=new Set(['idle','checking','ready','attention','partial','staleState','unavailable','unreachable','unverified']);
   const base=new URL('.',document.currentScript?.src||document.baseURI);
-  const identity=locale=>Object.hasOwn(identityClips,locale)?Object.freeze({...identityClips[locale]}):null;
-  let catalog=null;const approvedAdminClips=new WeakSet();
+  const identity=locale=>matchesVoice(identityProvenance)&&Object.hasOwn(identityClips,locale)?identityClips[locale]:null;
+  let catalog=null,helpCatalog=null;const approvedClips=new WeakSet();
+  for(const clip of Object.values(identityClips)){Object.freeze(clip);if(matchesVoice(identityProvenance))approvedClips.add(clip);}
+  const helpTopics=new Set(['onboarding','workflowDesign','workflowRules','materials','materialTotals','runs']);
   async function digest(bytes){
     const hash=await crypto.subtle.digest('SHA-256',bytes);
     return Array.from(new Uint8Array(hash),value=>value.toString(16).padStart(2,'0')).join('');
@@ -49,24 +70,45 @@
     const descriptor=await response.arrayBuffer();
     if(descriptor.byteLength>32768||await digest(descriptor)!=='a0bb20f7c6cbb63107e9f9daa9a38c66ee940d7f77de12fb346c374741b75b72')throw Error('VOICE_INTEGRITY');
     const data=JSON.parse(new TextDecoder().decode(descriptor));
-    if(data?.version!==1||data.voiceId!==224932||data.voice!==voice||data.engine!==engine||data.locale!=='ar'||data.stability!==0.5||data.voiceEffect!=='NONE'||!data.clips)throw Error('VOICE_UNAVAILABLE');
+    if(data?.version!==1||!matchesVoice(data)||data.locale!=='ar'||!data.clips)throw Error('VOICE_UNAVAILABLE');
     const result=new Map();
     for(const [state,clip] of Object.entries(data.clips)){
       const path='assets/mark-admin/ar-'+state+'.mp3';
       if(!states.has(state)||clip?.path!==path||typeof clip.text!=='string'||!clip.text.trim()||clip.text.length>700||
         typeof clip.sha256!=='string'||!/^[a-f0-9]{64}$/.test(clip.sha256)||typeof clip.generationId!=='string'||!/^[a-f0-9-]{36}$/i.test(clip.generationId))continue;
       const entry=Object.freeze({url:new URL(path,base).href,text:clip.text,sha256:clip.sha256});
-      approvedAdminClips.add(entry);result.set(state,entry);
+      approvedClips.add(entry);result.set(state,entry);
     }
     catalog=result;return result;
   }
   async function adminClip(locale,state,signal){
-    if(locale!=='ar'||!states.has(state))return null;
+    if(!profile||locale!=='ar'||!states.has(state))return null;
     return (await adminCatalog(signal)).get(state)||null;
   }
+  async function helpClip(locale,topic,signal){
+    if(!profile||locale!=='ar'||!helpTopics.has(topic))return null;
+    if(!helpCatalog){
+      const response=await fetch(new URL('assets/mark-help/metadata.json?v=270',base),{credentials:'omit',redirect:'error',signal});
+      if(!response.ok)throw Error('VOICE_UNAVAILABLE');
+      const descriptor=await response.arrayBuffer();
+      if(descriptor.byteLength>32768||await digest(descriptor)!=='2705cb95b36f052da0aea4d60fa7fac7776b72b43cf572e3b2fdf709e1cd14c6')throw Error('VOICE_INTEGRITY');
+      const data=JSON.parse(new TextDecoder().decode(descriptor));
+      if(data?.version!==1||!matchesVoice(data)||data.locale!=='ar'||!data.clips)throw Error('VOICE_UNAVAILABLE');
+      const result=new Map();
+      for(const [key,clip] of Object.entries(data.clips)){
+        const path='assets/mark-help/ar-'+key+'.mp3';
+        if(!helpTopics.has(key)||clip?.path!==path||typeof clip.text!=='string'||!clip.text.trim()||clip.text.length>2200||
+          typeof clip.sha256!=='string'||!/^[a-f0-9]{64}$/.test(clip.sha256)||typeof clip.generationId!=='string'||!/^[a-f0-9-]{36}$/i.test(clip.generationId))continue;
+        const entry=Object.freeze({url:new URL(path,base).href,text:clip.text,sha256:clip.sha256});
+        approvedClips.add(entry);result.set(key,entry);
+      }
+      helpCatalog=result;
+    }
+    return helpCatalog.get(topic)||null;
+  }
   async function audioBytes(clip,signal){
-    if(!approvedAdminClips.has(clip))throw Error('VOICE_UNAVAILABLE');
-    const response=await fetch(clip.url,{credentials:'omit',redirect:'error',signal});
+    if(!approvedClips.has(clip))throw Error('VOICE_UNAVAILABLE');
+    const response=await fetch(new URL(clip.url,base),{credentials:'omit',redirect:'error',signal});
     if(!response.ok)throw Error('VOICE_UNAVAILABLE');
     const bytes=await response.arrayBuffer();
     if(!bytes.byteLength||bytes.byteLength>5*1024*1024)throw Error('VOICE_UNAVAILABLE');
@@ -88,5 +130,5 @@
     return JSON.stringify([remote,local.configured,account?.id,account?.role,account?.sessionVersion,cloud?.authenticated,
       cloud?.workspaceId,cloud?.userId,cloud?.authGeneration,cloud?.sessionVersion]);
   }
-  window.WFMarkVoice=Object.freeze({voice,identity,adminClip,audioBytes,accountScope});
+  window.WFMarkVoice=Object.freeze({voice,identity,adminClip,helpClip,audioBytes,accountScope});
 })();

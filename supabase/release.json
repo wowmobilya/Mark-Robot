@@ -56,7 +56,8 @@
     "modules/platform-operations-report.sql",
     "modules/legacy-client-access.sql",
     "modules/hosting-billing.sql",
-    "modules/label-translation.sql"
+    "modules/label-translation.sql",
+    "modules/visual-workflows.sql"
   ],
   "liveAcceptanceRequired": [
     "authorized-target-inventory-and-backup",

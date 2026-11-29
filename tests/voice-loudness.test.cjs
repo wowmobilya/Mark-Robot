@@ -126,3 +126,38 @@ test('the stored Arabic generated sample matches the identity loudness without c
   assert.equal(after.durationSeconds, before.durationSeconds);
   assert.deepEqual(Buffer.from(await input.arrayBuffer()), original);
 });
+
+test('original Mark playback uses a bounded louder target, preserves voice timing, and keeps transient headroom', async () => {
+  const {prepareMarkBuffer}=require('../voice-loudness.js');
+  const {processing}=require('../mark-voice-profile.js');
+  const rate=16000, samples=new Float32Array(rate);
+  for(let i=0;i<samples.length;i++)samples[i]=.08*Math.sin(2*Math.PI*240*i/rate);
+  samples[10000]=.96;
+  const original=new Float32Array(samples);
+  const buffer={numberOfChannels:1,length:samples.length,sampleRate:rate,getChannelData:()=>samples};
+  const before=await measure(wav(original,rate));
+  assert.equal(await prepareMarkBuffer(buffer),buffer);
+  const after=await measure(wav(samples,rate));
+  assert.ok(after.lufs>before.lufs+1.5 && after.lufs<before.lufs+processing.maxGainDb+.1);
+  assert.ok(after.estimatedTruePeakDbFS<=PEAK_CEILING_DB+.05);
+  assert.equal(after.samples,before.samples);assert.equal(after.sampleRate,before.sampleRate);
+  for(let i=0;i<samples.length;i++)assert.equal(Math.sign(samples[i]),Math.sign(original[i]));
+  const once=new Float32Array(samples);
+  await prepareMarkBuffer(buffer);assert.deepEqual(samples,once);
+  const controller=new AbortController(), other=new Float32Array(original);
+  const pending=prepareMarkBuffer({...buffer,getChannelData:()=>other},{signal:controller.signal});
+  controller.abort();await assert.rejects(pending,{name:'AbortError'});assert.deepEqual(other,original);
+});
+
+test('Mark playback reads the shared volume setting and honors mute, disabled speech and selected speed', () => {
+  const {markPreferences}=require('../voice-loudness.js');
+  const saved=global.WFRobotSettings;
+  try{
+    delete global.WFRobotSettings;
+    assert.deepEqual(markPreferences(),{speechEnabled:true,speechVolume:1,speechRate:1});
+    global.WFRobotSettings={getPreferences:()=>({speechEnabled:false,speechVolume:0,speechRate:1.15})};
+    assert.deepEqual(markPreferences(),{speechEnabled:false,speechVolume:0,speechRate:1.15});
+    global.WFRobotSettings.getPreferences=()=>({speechVolume:.35,speechRate:1});
+    assert.equal(markPreferences().speechVolume,.35);
+  }finally{if(saved===undefined)delete global.WFRobotSettings;else global.WFRobotSettings=saved;}
+});

@@ -150,7 +150,7 @@
     const synth = window.speechSynthesis;
     let locale = language();
     let state = 'ready';
-    let recording = null;
+    let recording = null, recordingTask=null;
     let offlineRequest = null;
     let reportRequest = null;
     let reportViewRequest = null;
@@ -178,7 +178,10 @@
     const approved=()=>window.WFMarkVoice?.identity(locale);
     const approximation=()=>window.WFRobotSettings?.useApproximation?.()===true;
     const scope=(report=false)=>window.WFMarkVoice?.accountScope({report})||null;
-    function recordingURL(){return typeof window.Audio==='function'?(approved()?.url||''):'';}
+    function recordingAvailable(){
+      return !!(approved()&&window.WFOfflineVoice?.preparePlayback&&window.WFOfflineVoiceCore?.pcmToWav&&
+        window.WFVoiceLoudness?.prepareMarkBuffer&&(window.OfflineAudioContext||window.webkitOfflineAudioContext));
+    }
     function voiceManager(){return approximation()?window.WFReferenceVoice:null;}
 
     function offlineReady() {
@@ -293,7 +296,7 @@
     function render() {
       const copy = messages[locale];
       title.textContent = copy.title;
-      const statusKey=state==='ready'&&!recordingURL()&&!offlineReady()?'unavailable':state;
+      const statusKey=state==='ready'&&!recordingAvailable()&&!offlineReady()?'unavailable':state;
       status.textContent = reportViewRequest ? copy.reportLoading : speechMessage(statusKey);
       status.title = status.textContent;
       const introActive = active() && sessionKind === 'intro';
@@ -303,7 +306,7 @@
       speakButton.setAttribute('aria-label', copy[cardSpeechActive ? 'stop' : 'speak']);
       speakButton.title = copy[cardSpeechActive ? 'stop' : 'speak'];
       speakButton.setAttribute('aria-pressed', String(cardSpeechActive));
-      speakButton.disabled = !active() && (!speechAllowed() || (!recordingURL() && !offlineReady()));
+      speakButton.disabled = !active() && (!speechAllowed() || (!recordingAvailable() && !offlineReady()));
       if (reportButton) {
         const reportOpen = window.WFRobotReport?.isOpen?.() === true;
         const reportLabel = reportOpen ? copy.collapseReport : window.WFRobotReport?.isMinimized?.() ? speechCopy.openReport[Math.max(0, speechLanguages.indexOf(locale))] : copy.report;
@@ -325,7 +328,7 @@
         'يتوفر هذا النص مكتوبًا. لا يوجد تسجيل مطابق بصوت مارك الأصلي.','This text is available to read. A matching original Mark recording is unavailable.',
         'Metin okunabilir. Eşleşen özgün Mark kaydı mevcut değil.','Le texte reste disponible. Aucun enregistrement original de Mark ne correspond à ce texte.',
         'Текст доступен для чтения. Соответствующей оригинальной записи Марка нет.'][Math.max(0,speechLanguages.indexOf(locale))];
-      if(statusKey==='failed'&&recordingURL()&&['intro','preview'].includes(sessionKind))return messages[locale].failed;
+      if(statusKey==='failed'&&recordingAvailable()&&['intro','preview'].includes(sessionKind))return messages[locale].failed;
       if (statusKey === 'paused') key = pauseReason === 'background' ? 'background' : 'paused';
       else if (statusKey === 'preparing') key = ({'audio-unlock': 'unlocking', 'audio-resume': 'unlocking', loading: 'loading', initializing: 'initializing', ready: 'generating', generating: 'generating', streaming: 'streaming'})[phase] || 'generating';
       else if (statusKey === 'failed') key = failureReason === 'playback-blocked' ? 'blocked' : failureReason === 'playback-interrupted' ? 'interrupted' : /worker-startup|engine-load/.test(failureReason) ? 'workerFailed' : /timeout/.test(failureReason) ? 'timeout' : /gpu-device-lost|gpu-operation-failed|webgpu/.test(failureReason) ? 'deviceLost' : /pack-not-installed|integrity-failed/.test(failureReason) ? 'packMissing' : 'engineFailed';
@@ -373,6 +376,10 @@
       let result;
       try {
         // Keep resume/play in this gesture, including a lock-screen media action.
+        if(request&&recordingTask&&!recordingTask.ready){
+          // The gesture already unlocked this element. Completion will use its latest rate and pause state.
+          return recordingTask.prepared.then(()=>recording===request&&visible()&&!paused);
+        }
         if (request) {
           result = request.play();
           clearTimeout(startTimer);
@@ -395,8 +402,9 @@
 
     function releaseRecording(request) {
       request.onplaying = request.onwaiting = request.onpause = request.onended = request.onerror = null;
-      try { request.pause(); request.removeAttribute('src'); request.load(); }
-      catch (_) { /* Its callbacks are already detached and the session invalidated. */ }
+      const task=recordingTask;recordingTask=null;
+      task?.controller.abort();try{task?.lease.dispose();}catch(_){}
+      if(task?.url)URL.revokeObjectURL(task.url);
     }
 
     function finish(nextState = 'ready', cancel = false, problem) {
@@ -438,7 +446,7 @@
 
     function refreshVoices() {
       if (disposed) return;
-      const available = offlineReady() || ((sessionKind === 'intro' || sessionKind === 'preview') && recordingURL());
+      const available = offlineReady() || ((sessionKind === 'intro' || sessionKind === 'preview') && recordingAvailable());
       if (!active() && available && ['unavailable', 'reportUnavailable'].includes(state)) state = 'ready';
       render();
     }
@@ -483,52 +491,88 @@
       if (active() && !paused && state === 'speaking') reportPlayback('speaking');
     }
 
-    function playRecording(url) {
-      let request;
-      try { request = new window.Audio(url); }
-      catch (_) {state='failed';render();return;}
-
+    function playRecording(clip) {
+      let lease;
+      try {
+        // Prime this element in the trusted gesture before verification and processing.
+        lease = window.WFOfflineVoice.preparePlayback({streaming: false});
+      } catch {
+        state = 'failed';
+        render();
+        return;
+      }
+      const request = lease.audio;
+      const controller = new AbortController();
+      const task = {lease, controller, url: null, ready: false, prepared: null};
+      recording = request;
+      recordingTask = task;
       request.volume = preferences.speechVolume;
       request.playbackRate = preferences.speechRate;
       request.preservesPitch = true;
       speakerName = window.WFMarkVoice.voice;
-      recording = request;
-      state = 'preparing'; paused = false; pauseReason = ''; phase = ''; failureReason = '';
-      automaticExpression('thinking');
-      render();
-      if (recording !== request) return;
-      announceActivity(true);
-      const failed = () => {
-        if (recording !== request) return;
-        finish('failed',true);
-      };
-      const waiting = () => {
-        if (recording !== request || paused) return;
+      state = 'preparing'; paused = false; pauseReason = ''; phase = 'loading'; failureReason = '';
+
+      function valid() {
+        if (recording !== request || controller.signal.aborted) return false;
+        if (visible() && speechAllowed()) return true;
+        finish('stopped', true);
+        return false;
+      }
+      function failed() { if (recording === request) finish('failed', true); }
+      function waiting() {
+        if (!valid() || paused) return;
         face.dataset.speaking = 'false';
         state = 'preparing';
         clearTimeout(expressionTimer); expressionTimer = null;
         automaticExpression('thinking');
         render();
+        if (!valid() || paused) return;
         clearTimeout(startTimer);
         startTimer = setTimeout(() => {
-          if (recording === request && state === 'preparing') failed();
+          if (recording === request && state === 'preparing' && !paused) failed();
         }, 8000);
-      };
-      request.onplaying = () => {
-        if (recording !== request) return;
-        if (paused) { try { request.pause(); } catch (_) {} return; }
-        if (!visible()) { finish('ready', true); return; }
-        beginTalking();
-      };
-      request.onwaiting = waiting;
-      request.onpause = () => { if (recording === request && !paused) markPaused('background'); };
-      request.onended = () => { if (recording === request) finish(); };
-      request.onerror = failed;
-      waiting();
-      try {
-        const playing = request.play();
-        playing?.catch(failed);
-      } catch (_) { failed(); }
+      }
+      async function prepareClip() {
+        try {
+          if (!valid()) return;
+          const [bytes] = await Promise.all([window.WFMarkVoice.audioBytes(clip, controller.signal), lease.unlock]);
+          if (!valid()) return;
+          // The original mono identity masters are 44.1 kHz on every output device.
+          const Offline = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+          const decoded = await new Offline(1, 1, 44100).decodeAudioData(bytes);
+          if (!valid()) return;
+          const buffer = await window.WFVoiceLoudness.prepareMarkBuffer(decoded, {signal: controller.signal});
+          if (!valid()) return;
+          // A native media element adjusts tempo while preserving pitch at the selected speed.
+          const wav = window.WFOfflineVoiceCore.pcmToWav(buffer.getChannelData(0), buffer.sampleRate);
+          task.url = URL.createObjectURL(new Blob([wav], {type: 'audio/wav'}));
+          request.onplaying = () => {
+            if (!valid()) return;
+            if (paused) { request.pause(); return; }
+            beginTalking();
+          };
+          request.onwaiting = waiting;
+          request.onpause = () => { if (recording === request && !paused) markPaused('background'); };
+          request.onended = () => { if (recording === request) finish(); };
+          request.onerror = failed;
+          request.src = task.url;
+          request.volume = preferences.speechVolume;
+          request.preservesPitch = true;
+          request.playbackRate = preferences.speechRate;
+          task.ready = true;
+          clearTimeout(startTimer); startTimer = null;
+          if (!paused) {
+            waiting();
+            if (valid() && !paused) await request.play();
+          }
+        } catch { failed(); }
+      }
+      // Synchronous UI listeners may pause, resume, or cancel before processing begins.
+      task.prepared = Promise.resolve().then(prepareClip);
+      startTimer = setTimeout(failed, 15000);
+      automaticExpression('thinking');
+      render();
+      if (recording === request) announceActivity(true);
     }
 
     function toggleSpeech(event) {
@@ -543,9 +587,8 @@
       // Do not interrupt speech owned by another part of the page.
       if (synth?.speaking || synth?.pending || synth?.paused) { state = 'busy'; render(); return; }
       sessionKind = 'intro';
-      // Invoke play synchronously in the trusted click; downloaded packs are for dynamic text.
-      const url = recordingURL();
-      if (url) { playRecording(url); return; }
+      // Prime native playback synchronously in the trusted click.
+      if(recordingAvailable()){playRecording(approved());return; }
       state='unavailable';render();
     }
 
@@ -796,7 +839,7 @@
       refreshVoices();
       if (synth?.speaking || synth?.pending || synth?.paused) { state = 'busy'; render(); return false; }
       text = text.trim();
-      if(text===approved()?.text&&recordingURL()){playRecording(recordingURL());return true;}
+      if(text===approved()?.text&&recordingAvailable()){playRecording(approved());return true;}
       if (offlineReady()) {
         let playback;
         try { playback = voiceManager()?.preparePlayback?.(); } catch (_) {}
@@ -815,8 +858,7 @@
       sessionPage = document.querySelector('.page.active');
       refreshVoices();
       if (synth?.speaking || synth?.pending || synth?.paused) { state = 'busy'; render(); return false; }
-      const url = recordingURL();
-      if (url) { playRecording(url); return true; }
+      if(recordingAvailable()){playRecording(approved());return true; }
       state = 'unavailable'; render(); return false;
     }
 

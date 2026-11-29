@@ -268,6 +268,8 @@ test('founder can provision, scan the owner setup URL, and save a plan in mobile
     await homePage.locator('.platform-server-robot').getByRole('link',{name:'Add company',exact:true}).click();
     await page.getByLabel('Company name').fill('Test');await page.getByRole('button',{name:'Create company'}).click();
     const link=await page.getByText('Owner setup link').getAttribute('href');assert.equal(new URL(link).searchParams.get('setup'),wid);
+    // The setup invitation is available immediately; counters follow the refreshed company list.
+    await page.locator('[data-metric=companies] .platform-analytics-value').filter({hasText:/^1$/}).waitFor({state:'attached'});
     assert.equal(await page.locator('[data-metric=companies] .platform-analytics-value').textContent(),'1');
     assert.equal(await page.locator('[data-metric=active] .platform-analytics-value').textContent(),'1');
     assert.equal(await page.locator('[data-metric=paused] .platform-analytics-value').textContent(),'0');

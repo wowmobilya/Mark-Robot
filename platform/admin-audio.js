@@ -10,15 +10,51 @@
     fr:{heading:'Sons WOW',feedback:'Sons des boutons',feedbackInfo:'Retours discrets, désactivables',music:'Ambiance WOW originale',play:'Écouter',stop:'Arrêter',on:'Activés',off:'Muets',paused:'Lecture arrêtée',unavailable:'Impossible de lire le son'},
     ru:{heading:'Звуки WOW',feedback:'Звуки кнопок',feedbackInfo:'Тихие сигналы по желанию',music:'Оригинальная музыка WOW',play:'Включить',stop:'Остановить',on:'Включены',off:'Выключены',paused:'Воспроизведение остановлено',unavailable:'Не удалось воспроизвести звук'}
   };
+  const speechLabels={
+    ar:['صوت مارك','مستوى صوت مارك'],en:['Mark speech','Mark voice volume'],
+    tr:['Mark konuşması','Mark ses düzeyi'],fr:['Voix de Mark','Volume de Mark'],
+    ru:['Речь Марка','Громкость голоса Марка']
+  };
   const KEY='wow.platform.uiSounds.v1',pick=()=>labels[root.lang]||labels.ar;
   let enabled=false,ctx=null,last=0,ambient=null,playing=false,widget=null,feedback=null,musicBtn=null,status=null;
   try{enabled=localStorage.getItem(KEY)==='on';}catch{}
   const make=(tag,css,txt)=>{const x=document.createElement(tag);if(css)x.className=css;if(txt!==undefined)x.textContent=txt;return x;};
+  let speechKey='',speechEnabled=true,speechVolume=1;
+  let speechButton,volumeCaption,volumeControl;
+  function readSpeech(){
+    let stored;
+    try{if(speechKey)stored=JSON.parse(localStorage.getItem(speechKey));}catch{}
+    speechEnabled=stored?.speechEnabled!==false;
+    speechVolume=Number.isFinite(stored?.speechVolume)?Math.max(0,Math.min(1,stored.speechVolume)):1;
+  }
+  function speechPreferences(){return {speechEnabled,speechVolume};}
+  function publishSpeech(){
+    sync();window.dispatchEvent(new Event('wf-robot-preferences'));
+  }
+  function setSpeechUser(userId){
+    const key=typeof userId==='string' && userId?'wow.platform.markSpeech.v1:'+userId:'';
+    if(key===speechKey)return;
+    speechKey=key;readSpeech();publishSpeech();
+  }
+  function saveSpeech(){
+    try{if(speechKey)localStorage.setItem(speechKey,JSON.stringify(speechPreferences()));}catch{}
+    publishSpeech();
+  }
+  window.addEventListener('storage',event=>{
+    if(speechKey && (event.key===speechKey || event.key===null)){readSpeech();publishSpeech();}
+  });
   function sync(){
     const t=pick();
     if(!widget)return;
     widget.querySelector('.platform-audio-title').textContent=t.heading;
     widget.querySelector('.platform-audio-description').textContent=t.feedbackInfo;
+    const [voice,volume]=speechLabels[root.lang]||speechLabels.ar;
+    speechButton.textContent=voice+' · '+t[speechEnabled?'on':'off'];
+    speechButton.setAttribute('aria-pressed',String(speechEnabled));
+    const percent=new Intl.NumberFormat(root.lang||'ar',{style:'percent'}).format(speechVolume);
+    volumeCaption.textContent=volume+' · '+percent;
+    volumeControl.value=String(Math.round(speechVolume*100));
+    volumeControl.setAttribute('aria-valuetext',percent);
     feedback.textContent=t.feedback+' · '+t[enabled?'on':'off'];
     feedback.setAttribute('aria-pressed',String(enabled));
     musicBtn.textContent=t.music+' · '+t[playing?'stop':'play'];
@@ -56,8 +92,9 @@
     enabled=!!value;try{localStorage.setItem(KEY,enabled?'on':'off');}catch{}
     sync();if(enabled)tone('success');else if(ctx){void ctx.suspend().catch(()=>{});}
   }
-  function mount(host){
+  function mount(host,userId){
     if(!host)return;
+    setSpeechUser(userId);
     widget=make('section','platform-audio-widget');
     const title=make('strong','platform-audio-title');
     const description=make('p','platform-audio-description');
@@ -66,7 +103,13 @@
     feedback.addEventListener('click',()=>setEnabled(!enabled));
     musicBtn=make('button','platform-audio-music');musicBtn.type='button';musicBtn.addEventListener('click',toggleMusic);
     status=make('p','platform-audio-status');status.setAttribute('role','status');
-    controls.append(feedback,musicBtn);widget.append(title,description,controls,status);host.append(widget);
+    speechButton=make('button','platform-mark-voice');speechButton.type='button';
+    speechButton.addEventListener('click',()=>{speechEnabled=!speechEnabled;saveSpeech();});
+    const volumeLabel=make('label');volumeCaption=make('span');volumeControl=make('input','platform-mark-volume');
+    volumeControl.type='range';volumeControl.min='0';volumeControl.max='100';volumeControl.step='1';
+    volumeControl.addEventListener('input',()=>{speechVolume=volumeControl.valueAsNumber/100;saveSpeech();});
+    volumeLabel.append(volumeCaption,volumeControl);
+    controls.append(feedback,musicBtn);widget.append(title,description,controls,speechButton,volumeLabel,status);host.append(widget);
     sync();return widget;
   }
   document.addEventListener('click',event=>{
@@ -84,5 +127,5 @@
   },true);
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&playing)pause();});
   window.addEventListener('pagehide',()=>{pause();if(ctx){void ctx.close().catch(()=>{});ctx=null;}});
-  window.WFPlatformAudio=Object.freeze({mount,pause,setEnabled,isEnabled:()=>enabled});
+  window.WFPlatformAudio=Object.freeze({mount,pause,setEnabled,isEnabled:()=>enabled,speechPreferences,setSpeechUser});
 })();

@@ -533,6 +533,14 @@
       if(order.note)card.append(el('p','',order.note));if(order.customerNote)card.append(el('p','',text('customerNote')+' · '+order.customerNote));if(order.adminNote)card.append(el('p','',text('adminNote')+' · '+order.adminNote));
       const buttons=group(button(text('preview'),()=>showDoc(exportsApi.makeDocument([order],{lang:language}),section)));
       if(section==='orders'&&can('orders.edit'))buttons.append(button(text('edit'),()=>orderEditor(order)),button((smsCopy[language]||smsCopy.en)[0],()=>orderSms(order)));
+      if(section==='orders'&&order.status==='manufacturing'&&can('orders.view')&&root.WFAccountAccess?.can?.('manufacturing.edit')&&root.WFFlowWorkspace?.openSource){
+        const label={ar:'افتح مسار العمل',en:'Open workflow',tr:'İş akışını aç',fr:'Ouvrir le parcours',ru:'Открыть процесс'}[language]||'Open workflow';
+        const notice=el('p','wfg-status');notice.setAttribute('role','status');notice.hidden=true;
+        buttons.append(button(label,()=>{
+          if(can('orders.view')&&root.WFAccountAccess?.can?.('manufacturing.edit')&&root.WFFlowWorkspace.openSource({kind:'galleryAcceptance',id:order.id}))return;
+          notice.textContent=root.WFWorkflowEntry?.unavailableReason(language)||root.WFFlowCopy.word('unavailable',language);notice.hidden=false;
+        }),notice);
+      }
       if(section==='orders'&&can('orders.delete'))buttons.append(button(text('archive'),async()=>{
         if(await root.WFDialog.confirm(text('confirmArchive')))await changed('gallery.order.update',{orderId:order.id,version:order.version,archive:true},null,'archive.'+order.id);
       },'wfg-quiet'));

@@ -174,31 +174,45 @@ test('verified Arabic Mark status clips decode, stay scoped to their exact state
     let corrupt=false,delay=false,resume,started;
     await page.route('**/*',async route=>{
       const url=new URL(route.request().url());assert.equal(url.origin,origin);
-      if(url.pathname==='/')return route.fulfill({contentType:'text/html; charset=utf-8',body:'<section class="platform-server-robot" data-state="ready"><header></header></section><script src="/mark-voice.js"></script><script src="/platform/robot-briefing.js"></script>'});
+      if(url.pathname==='/')return route.fulfill({contentType:'text/html; charset=utf-8',body:'<section class="platform-server-robot" data-state="ready"><header></header></section><aside></aside><script src="/platform/admin-audio.js"></script><script src="/mark-voice-profile.js"></script><script src="/voice-loudness.js"></script><script src="/mark-voice.js"></script><script src="/platform/robot-briefing.js"></script>'});
       if(url.pathname==='/assets/mark-admin/ar-ready.mp3'&&corrupt)return route.fulfill({contentType:'audio/mpeg',body:'corrupt fixture'});
       if(url.pathname==='/assets/mark-admin/ar-ready.mp3'&&delay){started();await new Promise(ok=>{resume=ok;});}
-      if(!['/mark-voice.js','/platform/robot-briefing.js','/assets/mark-admin/metadata.json'].includes(url.pathname)&&!/^\/assets\/mark-admin\/ar-[A-Za-z]+\.mp3$/.test(url.pathname))return route.abort();
+      if(!['/platform/admin-audio.js','/mark-voice-profile.js','/voice-loudness.js','/mark-voice.js','/platform/robot-briefing.js','/assets/mark-admin/metadata.json'].includes(url.pathname)&&!/^\/assets\/mark-admin\/ar-[A-Za-z]+\.mp3$/.test(url.pathname))return route.abort();
       return route.fulfill({path:path.join(root,url.pathname)});
     });
     await page.goto(origin);
     await page.evaluate(()=>{
       const host=document.querySelector('header'),report=host.parentElement;
       window.spoken=0;Object.defineProperty(window,'speechSynthesis',{value:{speak:()=>window.spoken++}});
+      WFPlatformAudio.mount(document.querySelector('aside'),'fixture-founder');
+      const AudioEngine=window.AudioContext||window.webkitAudioContext;
+      const originalGain=AudioEngine.prototype.createGain;
+      AudioEngine.prototype.createGain=function(){return window.briefGain=originalGain.call(this);};
       window.disposeBrief=WFPlatformRobotBriefing.mount({host,language:'ar',read:()=>({state:report.dataset.state,details:['تنبيه'],readings:['الحوادث النشطة · ١٢']})});
     });
+    const volume=page.locator('.platform-mark-volume'),voice=page.locator('.platform-mark-voice');
+    await volume.fill('60');
     const listen=page.getByRole('button',{name:'استمع إلى ملخص مارك'}),stop=page.getByRole('button',{name:'أوقف القراءة'});
-    const note=page.getByRole('status'),data=require('../assets/mark-admin/metadata.json');
+    const note=page.locator('.platform-robot-briefing').getByRole('status'),data=require('../assets/mark-admin/metadata.json');
     for(const [state,clip] of Object.entries(data.clips)){
-      await page.locator('section').evaluate((el,state)=>{el.dataset.state=state;},state);
+      await page.locator('.platform-server-robot').evaluate((el,state)=>{el.dataset.state=state;},state);
       await listen.click();await note.getByText(clip.text,{exact:false}).waitFor();
       assert.ok(!(await note.innerText()).includes('١٢'));await stop.click();
     }
-    await page.locator('section').evaluate(el=>el.dataset.state='ready');await listen.click();await note.getByText(data.clips.ready.text,{exact:false}).waitFor();
-    await page.getByText('تفاصيل الفحص',{exact:true}).click();await page.getByText('الحوادث النشطة · ١٢',{exact:true}).waitFor();await stop.click();
+    await page.locator('.platform-server-robot').evaluate(el=>el.dataset.state='ready');await listen.click();await note.getByText(data.clips.ready.text,{exact:false}).waitFor();
+    await page.getByText('تفاصيل الفحص',{exact:true}).click();await page.getByText('الحوادث النشطة · ١٢',{exact:true}).waitFor();
+    assert.ok(Math.abs(await page.evaluate(()=>briefGain.gain.value)-.6)<.00001);
+    await volume.fill('25');
+    assert.equal(await page.evaluate(()=>briefGain.gain.value),.25);
+    await voice.click();
+    await listen.waitFor();await note.getByText('صوت مارك مكتوم.',{exact:true}).waitFor();
+    assert.equal(await page.evaluate(()=>briefGain.context.state),'closed');
+    await listen.click();assert.equal(await stop.count(),0);
+    await voice.click();
     corrupt=true;await listen.click();await note.getByText('غير متاح',{exact:false}).waitFor();
     assert.equal(await stop.count(),0);assert.equal(await page.evaluate(()=>spoken),0);
     corrupt=false;delay=true;const waiting=new Promise(resolve=>{started=resolve;});await listen.click();await waiting;
-    await page.locator('section').evaluate(el=>el.dataset.state='unreachable');resume();await listen.waitFor();
+    await page.locator('.platform-server-robot').evaluate(el=>el.dataset.state='unreachable');resume();await listen.waitFor();
     assert.equal(await note.innerText(),'');assert.equal(await page.getByText('الحوادث النشطة · ١٢',{exact:true}).count(),0);
     await page.evaluate(()=>disposeBrief());assert.equal(await listen.count(),0);
   }finally{await browser.close();}

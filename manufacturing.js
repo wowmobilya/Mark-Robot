@@ -293,6 +293,15 @@
       header.append(make('p','',t('createHelp')),create);return;
     }
     if(!core.isTicket(ticket)){header.append(make('p','',t('unsupported')));return;}
+    if(root.WFFlowWorkspace?.openSource && root.WFAccountAccess?.can?.('manufacturing.edit')){
+      const caption={ar:'افتح مسار العمل',en:'Open workflow',tr:'İş akışını aç',fr:'Ouvrir le parcours',ru:'Открыть процесс'}[lang()]||'Open workflow';
+      const notice=make('p','wf-ops-muted');notice.setAttribute('role','status');notice.hidden=true;
+      const action=button(caption,()=>{
+        if(root.WFAccountAccess?.can?.('manufacturing.edit')&&root.WFFlowWorkspace.openSource({kind:'invoiceTicket',id:row.id}))return;
+        notice.textContent=root.WFWorkflowEntry?.unavailableReason(lang())||root.WFFlowCopy.word('unavailable',lang());notice.hidden=false;
+      });
+      action.dataset.wfPermission='manufacturing.edit';header.append(action,notice);
+    }
     const progress=core.progress(ticket);
     header.append(make('p','',t('captured')+' '+date(ticket.createdAt)),make('strong','',t(progress.status)+' · '+t('lines')+' '+progress.completed+'/'+progress.total));
     if(ticket.archivedAtCapture)header.append(make('small','wf-ops-muted',t('archivedCapture')));
