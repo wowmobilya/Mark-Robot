@@ -279,7 +279,10 @@
     const token = unitAliases.get(input.unit) || input.unit;
     if (typeof token !== 'string' || !Object.hasOwn(measures,token)) fail('unsupported-measure');
     const [singular, formalDual, syDual, plural, feminine] = measures[token];
-    if (fraction || BigInt(integer) > MAX_SAFE) return decimalSpeech(integer,fraction,dialect) + ' ' + singular;
+    // Zero-only decimals do not change a quantity or its counted unit form.
+    // A real fraction retains all source digits, including leading/trailing zeroes.
+    const spokenFraction = /[1-9]/.test(fraction) ? fraction : '';
+    if (spokenFraction || BigInt(integer) > MAX_SAFE) return decimalSpeech(integer,spokenFraction,dialect) + ' ' + singular;
     return namedAmount(integer,{singular,dual:dialect === 'sy' ? syDual : formalDual,plural,feminine},dialect);
   }
   // Shared with explicit monetary tokens in the program reader; no display or

@@ -546,3 +546,31 @@ test('typed quantities retain fractional digits, choose unit or currency morphol
     {kind:'count',value:'13',productId:13},{kind:'measure',value:'13.1234567',unit:'m'}
   ]) assert.throws(()=>quantityWords(input,{dialect:'sy'}));
 });
+
+test('whole measured quantities omit zero decimals and keep their counted unit form', () => {
+  for(const [value,unit,expected] of [
+    ['0.0','m','صفر متر'],['0.000000','kg','صفر كيلوغرام'],['٠٫٠','m²','صفر متر مربع'],
+    ['1.00','pc','قطعة واحدة'],['٢٫٠','m','مترين'],['13.0','m','تلطعشر متر'],
+    ['13.000000','L','تلطعشر ليتر']
+  ]) {
+    const input=Object.freeze({kind:'measure',value,unit});
+    assert.equal(plain(quantityWords(input,{dialect:'sy'})),expected,value+' '+unit);
+    assert.deepEqual(input,{kind:'measure',value,unit},'speech preserves the exact source field');
+  }
+});
+
+test('whole-quantity speech normalization preserves real fractions and identifier boundaries', () => {
+  for(const [value,expected] of [
+    ['13.50','تلطعش فاصلة خمسة صفر متر'],['13.05','تلطعش فاصلة صفر خمسة متر'],
+    ['13.005','تلطعش فاصلة صفر صفر خمسة متر'],['0.000001','صفر فاصلة صفر صفر صفر صفر صفر واحد متر'],
+    ['1.250','واحد فاصلة تنين خمسة صفر متر']
+  ]) {
+    const input=Object.freeze({kind:'measure',value,unit:'m'});
+    assert.equal(plain(quantityWords(input,{dialect:'sy'})),expected);
+    assert.deepEqual(input,{kind:'measure',value,unit:'m'});
+  }
+  for(const input of [
+    {kind:'count',value:'13.0'}, {kind:'measure',value:'013.0',unit:'m'},
+    {kind:'measure',value:'Model13.0',unit:'m'}, {kind:'barcode',value:'13.0'}
+  ]) assert.throws(()=>quantityWords(input,{dialect:'sy'}),{code:'unsupported-report'});
+});

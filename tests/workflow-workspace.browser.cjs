@@ -183,3 +183,28 @@ test('manual orders combine approved variants and unmapped models while preservi
  await picker.getByRole('button',{name:/Unmapped bench/}).click();await key(page,'Start work').click();await page.waitForFunction(()=>runRows.length===1);
  assert.deepEqual(await page.evaluate(()=>calls.find(c=>c.a==='run.start').p.lines.map(l=>[l.productId,l.variantKey,l.unit])),[[7,'base','pc'],['7','base','pc']]);
 });
+
+test('gallery amendment forms omit untouched overrides and submit only deliberately edited lines',async t=>{
+ const page=await fixture(t),galleryId='b2622ac4-3213-4c99-80a6-8717f951807a';
+ await page.evaluate(galleryId=>{
+   defs.push({id:'flow',title:'Showroom',revision:1,graph:{trigger:'galleryAcceptance'},publishedRevision:1,publishedTitle:'Showroom',publishedTrigger:'galleryAcceptance'});
+   runRows.push({id:'held',title:'Held gallery work',definitionId:'flow',definitionRevision:1,sourceKind:'galleryAcceptance',sourceId:galleryId,state:'needsReview',reviewCode:'SOURCE_CHANGED',revision:3});
+   for(const productId of [70,80])recipes.push({productId,variantKey:'base',yieldQuantity:'1',yieldUnit:'pc',revision:1,components:[{id:'panel',catalogId:'M-7',label:'Birch panel',unit:'m²',quantity:'10'}]});
+   const original=WFCloud.request;WFCloud.request=async(action,payload,options)=>{
+     if(action!=='workflow.source.preview')return original(action,payload,options);
+     options.assertAuthorized();return {sourceKind:payload.sourceKind,sourceId:payload.sourceId,sourceRevision:4,lines:[70,80].map(productId=>({lineId:'source-'+productId,productId,variantKey:'base',label:'Model '+productId,quantity:'2',unit:'pc'}))};
+   };
+ },galleryId);
+ await tab(page,'work');
+ const openAmendment=async()=>{
+   await key(page,'Held gallery work').click();await key(page,'Review changed order').click();await key(page,'Check source order').click();await page.locator('.ww-import-preview').waitFor();
+ };
+ await openAmendment();await key(page,'Start work').click();await page.waitForFunction(()=>calls.filter(c=>c.a==='run.start').length===1);
+ let sent=await page.evaluate(()=>calls.filter(c=>c.a==='run.start')[0].p);assert.equal(Object.hasOwn(sent,'overrides'),false);assert.equal(sent.sourceRevision,4);
+ await openAmendment();await page.locator('.ww-import-preview').getByRole('button',{name:'Adjust for this order',exact:true}).first().click();
+ await page.locator('.ww-import-preview').getByLabel('Quantity',{exact:true}).fill('4');await key(page,'Start work').click();await page.waitForFunction(()=>calls.filter(c=>c.a==='run.start').length===2);
+ sent=await page.evaluate(()=>calls.filter(c=>c.a==='run.start')[1].p);assert.deepEqual(sent.overrides.map(o=>({lineId:o.lineId,productId:o.recipe.productId,quantity:o.recipe.components[0].quantity})),[{lineId:'source-70',productId:70,quantity:'4'}]);assert.equal(sent.sourceId,galleryId);assert.equal(sent.sourceRevision,4);
+ await openAmendment();await page.locator('.ww-import-preview').getByRole('button',{name:'Adjust for this order',exact:true}).first().click();await key(page,'Restore recipe').click();
+ await key(page,'Start work').click();await page.waitForFunction(()=>calls.filter(c=>c.a==='run.start').length===3);
+ assert.equal(await page.evaluate(()=>Object.hasOwn(calls.filter(c=>c.a==='run.start')[2].p,'overrides')),false);
+});

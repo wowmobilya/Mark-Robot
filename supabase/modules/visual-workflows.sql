@@ -389,8 +389,17 @@ begin
  if found and r.definition=key_id and kind='galleryAcceptance' and r.state='needsReview' and r.review_code='SOURCE_CHANGED'
  and (p_data->>'sourceRevision')::bigint>r.source_revision then
  insert into wow_workflow.source_history values(w,r.id,r.source_revision,r.input,r.materials,r.path);
- payload=wow_workflow.make_input(w,kind,source,(p_data->>'sourceRevision')::bigint,lines,coalesce(p_data->'overrides',
- (select coalesce(jsonb_agg(o),'[]') from jsonb_array_elements(r.input->'overrides') o where exists(select from jsonb_array_elements(lines) l where l->>'lineId'=o->>'lineId'))),r.input);
+ -- Amendment edits replace only their own line. An omitted field retains prior
+ -- matching overrides; an explicit empty list deliberately clears them all.
+ if p_data->'overrides'='[]'::jsonb then items='[]';
+ else
+ select coalesce(jsonb_agg(o order by pos),'[]') into items from jsonb_array_elements(r.input->'overrides') with ordinality old(o,pos)
+ where exists(select from jsonb_array_elements(lines) l where l->>'lineId'=o->>'lineId'
+   and l->'productId'=o#>'{recipe,productId}' and l->>'variantKey'=o#>>'{recipe,variantKey}')
+ and not exists(select from jsonb_array_elements(coalesce(p_data->'overrides','[]')) edited where edited->>'lineId'=o->>'lineId');
+ items=items||coalesce(p_data->'overrides','[]');
+ end if;
+ payload=wow_workflow.make_input(w,kind,source,(p_data->>'sourceRevision')::bigint,lines,items,r.input);
  if octet_length(payload::text)>1500000 then raise exception 'PAYLOAD_TOO_LARGE';end if;
  update wow_workflow.runs set input=payload,state='preparing',review_code=null,source_revision=(p_data->>'sourceRevision')::bigint,materials=null,
  path='[]',current_index=-1,revision=revision+1 where wid=w and id=r.id;

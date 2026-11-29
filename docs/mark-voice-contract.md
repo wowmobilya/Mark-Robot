@@ -2,6 +2,8 @@
 
 The owner asked that future features use one voice and a consistent Syrian Arabic speaking style automatically. `mark-voice-profile.js` is the shared, versioned application setting. Both shells load it before speech modules. It contains no credential or private voice sample.
 
+The recording loader validates and snapshots this profile at runtime. Greeting, administration and guidance provenance must match its selected identity before a clip can play. Missing or malformed profile data leaves written guidance available without choosing another voice. Catalog and audio byte hashes remain separately pinned, so changing configuration never authorizes altered recording bytes by itself.
+
 ## Generation
 
 Use the original **Mark - Natural Conversations** library voice with **Eleven v3**, Arabic language, stability 0.5 and no voice effect. The exact routing values are in the profile. The provider currently exposes an Arabic language option and a generic voice accent classification; it does not expose a verified Syrian dialect switch for this voice. Syrian wording and contextual pronunciation therefore come from the shared lexicon and reviewed scripts. Generation success alone does not establish accent quality.

@@ -14,6 +14,7 @@ let assertionCount = 0;
 function check(condition, message) { assertionCount++; assert.ok(condition, message); }
 
 const markSource=fs.readFileSync(path.resolve(__dirname,'../mark-voice.js'),'utf8');
+const profileSource=fs.readFileSync(path.resolve(__dirname,'../mark-voice-profile.js'),'utf8');
 // Lifecycle tests exercise the deliberate, session-only local reading option.
 function fixture({approximate=true,lang = 'ar', voices = [{lang: 'ar-SA', localService: true}], supported = true, recordings = false, audioPlay, snapshot, preferences = {autoExpressions:true,idleMotion:true}, offline = false, offlineReady = true, reference = true, referenceReady = true} = {}) {
   const observers = [];
@@ -109,6 +110,7 @@ function fixture({approximate=true,lang = 'ar', voices = [{lang: 'ar-SA', localS
   win.local={configured:true,currentAccount:{id:'fixture',status:'active',role:'owner',sessionVersion:1}};
   win.privileged=true;win.WFAccountAccess={isRemote:()=>false,service:{getSnapshot:()=>win.local},can:key=>key==='reports.view'&&win.privileged};
   win.WFRobotSettings = {getPreferences:()=>({...preferences}),useApproximation:()=>approximate};
+  vm.runInNewContext(profileSource,{window:win});
   vm.runInNewContext(markSource,{window:win,document:doc,URL});
   // Lifecycle fixtures use a transparent pronunciation adapter; separate suites
   // validate real financial snapshots and the exact money wording.

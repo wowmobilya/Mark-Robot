@@ -285,4 +285,49 @@ test('visual workflows enforce trusted capture, tenant permissions and exact mat
    const result=await call(owner,'run',{id:f.runId});assert.equal(result.run.state,'completed');
    assert.equal(result.run.history.filter(e=>e.nodeId==='build'&&e.kind==='completed').length,1);
  });
+ await t.test('partial gallery amendments retain unchanged line overrides and explicit clearing stays deliberate',async()=>{
+   const def=uid(),order=uid();await define(def,graph('galleryAcceptance'));
+   for(const id of [70,80,'80']){
+     await record('products',id,{name:'Amendment model '+id});
+     const standard=recipe(id);standard.components[0].quantity='10';
+     await call(owner,'recipe.save',fields({expectedRevision:0,recipe:standard}));
+   }
+   await db.query("insert into wow_gallery_orders(id,workspace_id,account_id,number,customer_name,status) values($1,$2,$3,$4,'Fixture','manufacturing')",[order,wid,owner.userId,order]);
+   for(const id of [70,80])await db.query("insert into wow_gallery_lines(order_id,product_id,name,price_minor,currency,quantity,position) values($1,$2::jsonb,'Amendment model',0,'USD',1,$3)",[order,JSON.stringify(id),id]);
+   const src={definitionId:def,sourceKind:'galleryAcceptance',sourceId:order};
+   let pv=await call(owner,'source.preview',src);
+   const override=(productId,quantity)=>{
+     const body=recipe(productId);body.components[0].quantity=quantity;
+     return {lineId:pv.lines.find(l=>l.productId===productId).lineId,recipe:body};
+   };
+   const start=await call(owner,'run.start',fields({...src,sourceRevision:pv.sourceRevision,overrides:[override(70,'2'),override(80,'3')]}));
+   const requirements=async()=>{
+     const result=await call(owner,'run',{id:start.runId});
+     return result.materials.lines.map(l=>({productId:l.productId,override:l.override,quantity:result.materials.requirements.find(r=>r.lineId===l.lineId).quantity}));
+   };
+   const changeQuantity=async quantity=>{
+     await db.query('update wow_gallery_lines set quantity=$2 where order_id=$1',[order,quantity]);
+     await db.query('update wow_gallery_orders set version=version+1 where id=$1',[order]);
+     pv=await call(owner,'source.preview',src);
+   };
+   await changeQuantity(2);
+   const partial=fields({...src,sourceRevision:pv.sourceRevision,overrides:[override(70,'4')]});
+   await call(owner,'run.start',partial);
+   assert.deepEqual(await requirements(),[{productId:70,override:true,quantity:'8'},{productId:80,override:true,quantity:'6'}]);
+   assert.equal((await call(owner,'run.start',partial)).runId,start.runId);
+   await call(owner,'run.start',fields({...src,sourceRevision:1,overrides:[override(70,'5')]}),409);
+   assert.equal((await db.query('select count(*)::int n from wow_workflow.source_history where run_id=$1',[start.runId])).rows[0].n,1);
+   await changeQuantity(3);
+   await call(owner,'run.start',fields({...src,sourceRevision:pv.sourceRevision}));
+   assert.deepEqual(await requirements(),[{productId:70,override:true,quantity:'12'},{productId:80,override:true,quantity:'9'}]);
+   await db.query("delete from wow_gallery_lines where order_id=$1 and product_id='80'::jsonb",[order]);
+   await db.query("insert into wow_gallery_lines(order_id,product_id,name,price_minor,currency,quantity,position) values($1,'\"80\"'::jsonb,'Replacement model',0,'USD',4,80)",[order]);
+   await changeQuantity(4);
+   await call(owner,'run.start',fields({...src,sourceRevision:pv.sourceRevision}));
+   assert.deepEqual(await requirements(),[{productId:70,override:true,quantity:'16'},{productId:'80',override:false,quantity:'40'}]);
+   assert.equal((await db.query('select jsonb_array_length(input->\'overrides\') n from wow_workflow.runs where id=$1',[start.runId])).rows[0].n,1);
+   await changeQuantity(5);
+   await call(owner,'run.start',fields({...src,sourceRevision:pv.sourceRevision,overrides:[]}));
+   assert.deepEqual(await requirements(),[{productId:70,override:false,quantity:'50'},{productId:'80',override:false,quantity:'50'}]);
+ });
 });
