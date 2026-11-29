@@ -314,3 +314,25 @@ html[data-theme="dark"] .wf-chat-thread:has(.wf-chat-feed[data-mark-paper="auto"
   text-align:center;
   font-size:1.1rem;
 }
+
+.wf-collab-dialog .wf-chat-wallpaper-preview:not([hidden]) {
+  min-height:5.5rem;
+  height:auto;
+  display:grid;
+  place-items:center;
+  border:1px solid var(--border);
+  border-radius:14px;
+  font-weight:700;
+  color:var(--text);
+}
+.wf-collab-dialog .wf-chat-wallpaper-preview[data-mark-paper=day] {
+  background:linear-gradient(135deg,#e0f4fa,#f4f9ff);
+  color:#183e55;
+}
+.wf-collab-dialog .wf-chat-wallpaper-preview[data-mark-paper=night] {
+  background:linear-gradient(135deg,#183349,#24294c);
+  color:#f0f6ff;
+}
+.wf-collab-dialog .wf-chat-wallpaper-preview[data-mark-paper=auto] {
+  background:linear-gradient(120deg,var(--card),var(--ui-soft,var(--bg)));
+}

@@ -859,9 +859,19 @@
       const papers={markAuto:'auto',markDay:'day',markNight:'night'};
       const currentPaper=Object.keys(papers).find(key=>papers[key]===prefs.markWallpaper)||prefs.wallpaper;
       const wp=options(['plain','warm','cool',...Object.keys(papers),'custom'].map(k=>[k,t(k)]),currentPaper),picture=el('input');picture.type='file';picture.accept='image/png,image/jpeg,image/gif,image/webp,image/avif';
-      wp.onchange=()=>picture.hidden=wp.value!=='custom';picture.hidden=wp.value!=='custom';
+      const preview=el('div',roomName(room),'wf-chat-feed wf-chat-wallpaper-preview');
+      preview.setAttribute('aria-hidden','true');
+      function previewWallpaper(){
+        const selected=wp.value;
+        picture.hidden=selected!=='custom';
+        preview.hidden=selected==='custom';
+        preview.dataset.wallpaper=papers[selected]?'plain':selected;
+        if(papers[selected])preview.dataset.markPaper=papers[selected];
+        else delete preview.dataset.markPaper;
+      }
+      wp.onchange=previewWallpaper;previewWallpaper();
       const expire=options([['off',t('off')],['24h',t('day')],['7d',t('week')],['30d',t('month')]],prefs.disappearing);
-      body.append(field(t('muted'),mute),field(t('archived'),archive),field(t('disappearing'),expire),field(t('wallpaper'),wp),picture);
+      body.append(field(t('muted'),mute),field(t('archived'),archive),field(t('disappearing'),expire),field(t('wallpaper'),wp),preview,picture);
       const stage=options([['none',t('noStage')],...stages.map(key=>[key,t(key)])],prefs.followUp||'none');
       if(staff())body.prepend(field(t('followUpStage'),stage));
       const save=act(t('save'),async()=>{save.disabled=true;try{
