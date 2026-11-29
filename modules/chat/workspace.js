@@ -180,7 +180,9 @@
     const picker=el('input');picker.type='file';picker.hidden=true;composer.append(picker);
     // Calls never start automatically: only a user tap requests the microphone.
     // Owner/customer/staff identity and chat membership remain server-authoritative.
-    const callUI=root.WFChatCallUI?.mount?.({container:app,historyContainer:feedBox,api,lang:()=>language,invitation:params.callId?{roomId:params.roomId,callId:params.callId}:null});
+    const callUI=api.callUi||root.WFChatCallUI?.mount?.({container:app,historyContainer:feedBox,api,lang:()=>language,invitation:params.callId?{roomId:params.roomId,callId:params.callId}:null});
+    const detachCalls=api.callUi?.attach(app,feedBox);
+    if(params.callId)api.callUi?.receiveInvitation({roomId:params.roomId,callId:params.callId});
     const roomName=r=>r?.kind==='team'&&!r.name?t('team'):(r?.name||t('direct'));
     const roomKind=r=>t(r.kind==='team'?'team':r.kind==='group'?'groupChat':'direct');
     function roomNow(id){return alive&&room?.id===id&&identity()===mountedIdentity&&api.can('chat.view');}
@@ -1012,7 +1014,7 @@
         if(production&&!editing&&!sending){const choice=production.choice(room);if(choice)attachmentMenu.menu.append(choice);}
         if(chatLocation&&!editing&&!sending&&!productionDraft){const choice=chatLocation.choice(room);if(choice)attachmentMenu.menu.append(choice);}
         if(!productionDraft&&api.can('files.view')&&api.can('files.export'))attachmentMenu.menu.append(act(t('nativeFiles'),chooseNativeFile));
-        const emoji=options([['',t('emoji')],...H.reactions.map(e=>[e,e])],'');emoji.setAttribute('aria-label',t('emoji'));attachmentMenu.menu.append(emoji);
+        const emoji=options([['','\u{1F642}'],...H.reactions.map(e=>[e,e])],'');emoji.className='wf-chat-emoji';emoji.title=t('emoji');emoji.setAttribute('aria-label',t('emoji'));emoji.disabled=sending;leadingTools.append(emoji);
         emoji.onchange=()=>{if(emoji.value){draft.setRangeText(emoji.value,draft.selectionStart,draft.selectionEnd,'end');emoji.value='';attachmentMenu.group.open=false;draft.dispatchEvent(new Event('input'));draft.focus();}};
       }
       if(recording?.kind==='audio'&&voiceNotes){
@@ -1220,9 +1222,9 @@
     const clock=setInterval(poll,4400);root.addEventListener('online',resume);root.addEventListener('offline',offlineProduction);root.addEventListener('pagehide',conceal);root.document.addEventListener('visibilitychange',resume);
     return {dispose(){alive=false;for(const event of rightsEvents)root.removeEventListener(event,rightsChanged);boundDialogs.clear();unsubscribe?.();offReceipts?.();generation++;clearInterval(clock);clearTimer();stopRecord();root.removeEventListener('online',resume);root.removeEventListener('offline',offlineProduction);root.removeEventListener('pagehide',conceal);root.document.removeEventListener('visibilitychange',resume);
       viewport?.removeEventListener('resize',fitKeyboard);viewport?.removeEventListener('scroll',fitKeyboard);root.removeEventListener('resize',fitDraft);chatPage?.style.removeProperty('--wf-chat-keyboard-space');
-      guide?.dispose();chatLocation?.dispose();voiceNotes?.dispose();production?.dispose?.();callUI?.dispose?.();noticeCursors.clear();draftMentions.clear();draftBases.clear();draftConflicts.clear();heldCaptions.clear();retrySends.clear();durable.clear();drafts.clear();thumbs.clear();members=[];rooms=[];feed=null;me=null;selected.clear();ui.dispose();app.remove();},
+      guide?.dispose();chatLocation?.dispose();voiceNotes?.dispose();production?.dispose?.();if(detachCalls)detachCalls();else callUI?.dispose?.();noticeCursors.clear();draftMentions.clear();draftBases.clear();draftConflicts.clear();heldCaptions.clear();retrySends.clear();durable.clear();drafts.clear();thumbs.clear();members=[];rooms=[];feed=null;me=null;selected.clear();ui.dispose();app.remove();},
       updateLanguage(value){language=value;guide?.updateLanguage();drawNotice();callUI?.updateLanguage?.();lastFeed='';roomsView='';sideHeader();drawRooms();if(room){drawRoomHead();drawMessages();drawPaging();drawComposer();}else leaveRoom(false);},
-      hasUnsavedChanges:()=>!!(recording||attached||productionDraft||sending||written||callUI?.hasActiveCall?.())};
+      hasUnsavedChanges:()=>!!(recording||attached||productionDraft||sending||written||(!detachCalls&&callUI?.hasActiveCall?.()))};
   }
   const definition={id:'chat',title,permission:'chat.view',icon:'message-circle',mount,openRoom:id=>H.validRoom(id)&&root.WFModules?.open('chat',{roomId:id})};
   root.WFChat=definition;root.WFModules?.register(definition);

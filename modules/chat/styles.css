@@ -303,3 +303,14 @@ html[data-theme="dark"] .wf-chat-thread:has(.wf-chat-feed[data-mark-paper="auto"
   border-block-end:0;
   padding-block:.55rem;
 }
+
+#page-chat .wf-chat-leading-tools .wf-chat-emoji {
+  appearance:none;
+  cursor:pointer;
+  flex:none;
+  width:44px;
+  height:44px;
+  padding:0;
+  text-align:center;
+  font-size:1.1rem;
+}
