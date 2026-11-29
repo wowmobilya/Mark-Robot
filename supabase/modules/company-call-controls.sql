@@ -10,6 +10,107 @@ create table if not exists wow_limits.company_calls (
 alter table wow_limits.company_calls enable row level security;
 revoke all on wow_limits.company_calls from public,anon,authenticated;
 
+-- The founder's sales report is populated privately at deployment. Neither normal
+-- plan-list requests nor the static site contain the document.
+create table if not exists wow_limits.founder_cost_report (
+  singleton boolean primary key default true check(singleton),
+  html text not null check(octet_length(html) between 1 and 524288),
+  updated_at timestamptz not null default now()
+);
+alter table wow_limits.founder_cost_report enable row level security;
+revoke all on wow_limits.founder_cost_report from public,anon,authenticated,service_role;
+
+create table if not exists wow_limits.founder_cost_report_translations (
+  language text primary key check(language in ('en','tr','fr','ru')),
+  html text not null check(octet_length(html) between 1 and 524288),
+  updated_at timestamptz not null default now()
+);
+alter table wow_limits.founder_cost_report_translations enable row level security;
+revoke all on wow_limits.founder_cost_report_translations from public,anon,authenticated,service_role;
+
+create table if not exists wow_limits.founder_guides (
+  id uuid primary key,
+  filename text not null check(length(filename) between 1 and 128),
+  category text not null check(length(category) between 1 and 64),
+  content_type text not null check(content_type in ('application/pdf','text/plain;charset=utf-8','text/markdown;charset=utf-8')),
+  content bytea not null check(octet_length(content) between 1 and 1048576),
+  updated_at timestamptz not null default now()
+);
+alter table wow_limits.founder_guides enable row level security;
+revoke all on wow_limits.founder_guides from public,anon,authenticated,service_role;
+
+-- The built-in report is trusted deployment content. Uploaded files can never
+-- replace it or become executable markup in the founder's application.
+create or replace view wow_limits.founder_guide_files as
+ select id::text, filename, category, content_type, content, updated_at from wow_limits.founder_guides
+ union all select 'cost-report','Mark-Robot-Cost-Report-AR.html','pricing','text/html;charset=utf-8',
+   convert_to(html,'UTF8'),updated_at from wow_limits.founder_cost_report;
+revoke all on wow_limits.founder_guide_files from public,anon,authenticated,service_role;
+
+create or replace function wow_limits.founder_guides_action(action_name text,doc jsonb)
+returns jsonb language plpgsql set search_path='' as $$
+declare op text:=doc->>'operation'; target text:=doc->>'id'; filename_in text;
+ category_in text; mime text; data bytea; input_size integer; existing wow_limits.founder_guides;
+ file_count integer; file_bytes bigint; result jsonb;
+ lang text:=lower(split_part(replace(coalesce(doc->>'language','ar'),'_','-'),'-',1));
+begin
+ if jsonb_typeof(doc) is distinct from 'object' then raise exception 'INVALID_REQUEST';end if;
+ if op='add' and action_name='platform.plans.save' then
+   if target is null or target !~* '^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$'
+      or jsonb_typeof(doc->'filename') is distinct from 'string'
+      or jsonb_typeof(doc->'base64') is distinct from 'string'
+      or (doc?'category' and jsonb_typeof(doc->'category') is distinct from 'string')
+      then raise exception 'INVALID_REQUEST';end if;
+   target:=lower(target);filename_in:=btrim(doc->>'filename');category_in:=coalesce(btrim(doc->>'category'),'general');
+   if length(filename_in) not between 1 and 128 or length(category_in) not between 1 and 64
+      or (filename_in||category_in)~'[[:cntrl:]]' or filename_in~'[/\\:*?"<>|]'
+      or position(chr(8238) in filename_in)>0 or left(filename_in,1)='.' then raise exception 'INVALID_REQUEST';end if;
+   mime:=case lower(substring(filename_in from '[.]([[:alnum:]]+)$')) when 'pdf' then 'application/pdf'
+     when 'txt' then 'text/plain;charset=utf-8' when 'md' then 'text/markdown;charset=utf-8' end;
+   input_size:=length(doc->>'base64');
+   if mime is null or input_size not between 4 and 1398104 then raise exception 'INVALID_REQUEST';end if;
+   begin
+     data:=decode(doc->>'base64','base64');
+     if octet_length(data) not between 1 and 1048576 then raise exception 'INVALID_REQUEST';end if;
+     if mime='application/pdf' then
+       if substring(data from 1 for 5)<>convert_to('%PDF-','UTF8') then raise exception 'INVALID_REQUEST';end if;
+     else perform convert_from(data,'UTF8');end if;
+   exception when data_exception then raise exception 'INVALID_REQUEST';end;
+   perform pg_advisory_xact_lock(hashtextextended('wow-founder-guide-storage',0));
+   select * into existing from wow_limits.founder_guides where id=target::uuid;
+   if found then
+     if (existing.filename,existing.category,existing.content) is distinct from (filename_in,category_in,data)
+       then raise exception 'CONFLICT';end if;
+   else
+     select count(*),coalesce(sum(octet_length(content)),0) into file_count,file_bytes from wow_limits.founder_guides;
+     if file_count>=40 or file_bytes+octet_length(data)>10485760 then raise exception 'STORAGE_LIMIT_REACHED';end if;
+     insert into wow_limits.founder_guides(id,filename,category,content_type,content)
+       values(target::uuid,filename_in,category_in,mime,data);
+   end if;
+ elsif op in ('read','list') and action_name='platform.plans.list' then
+   if op='read' and (target is null or length(target)>36) then raise exception 'INVALID_REQUEST';end if;
+ else raise exception 'INVALID_REQUEST';end if;
+ with localized as (
+   select g.id,case when tr.language is null then g.filename else replace(g.filename,'-AR.','-'||upper(tr.language)||'.') end filename,
+     g.category,g.content_type,coalesce(convert_to(tr.html,'UTF8'),g.content) content,
+     coalesce(tr.updated_at,g.updated_at) updated_at,coalesce(tr.language,'ar') language
+   from wow_limits.founder_guide_files g left join wow_limits.founder_cost_report_translations tr
+     on g.id='cost-report' and tr.language=lang
+   where op='list' or g.id=target
+ )
+ select coalesce(jsonb_agg(jsonb_build_object('id',f.id,'filename',f.filename,'category',f.category,
+   'contentType',f.content_type,'sizeBytes',octet_length(f.content),'sha256',encode(sha256(f.content),'hex'),
+   'updatedAt',f.updated_at)||case when f.id='cost-report' then jsonb_build_object('language',f.language,
+       'supportedLanguages',array['ar']||(select coalesce(array_agg(language order by language),array[]::text[]) from wow_limits.founder_cost_report_translations))
+       else '{}'::jsonb end||case when op='read' then jsonb_build_object('base64',replace(encode(f.content,'base64'),chr(10),'')) else '{}'::jsonb end
+   order by (f.id='cost-report') desc,f.updated_at desc,f.id),'[]'::jsonb)
+   into result from localized f;
+ if op='list' then return jsonb_build_object('files',result);end if;
+ if jsonb_array_length(result)=0 then raise exception 'NOT_FOUND';end if;
+ return jsonb_build_object('file',result->0);
+end $$;
+revoke all on function wow_limits.founder_guides_action(text,jsonb) from public,anon,authenticated,service_role;
+
 -- Preserve the deployed plan implementation, including any deployment-specific fixes.
 -- A replay after a prior release file restored the plan endpoint refreshes this delegate.
 do $migration$
@@ -28,6 +129,16 @@ declare wid uuid; settings wow_limits.company_calls; payload jsonb; result jsonb
  period_start timestamptz:=date_trunc('month',now() at time zone 'UTC') at time zone 'UTC';
 begin
  perform public.wow_platform_require(p_user,p_session);
+ if p_data?'founderGuide' then
+   return wow_limits.founder_guides_action(p_action,p_data->'founderGuide');
+ end if;
+ if p_action='platform.plans.list' and p_data->'includeFounderCostReport'='true'::jsonb then
+   result:=wow_limits.company_calls_base(p_user,p_session,p_action,p_data);
+   return result||jsonb_build_object('founderCostReport',(select jsonb_build_object(
+     'filename','Mark-Robot-Cost-Report-AR.html','contentType','text/html;charset=utf-8',
+     'html',r.html,'sha256',encode(sha256(convert_to(r.html,'UTF8')),'hex'),'updatedAt',r.updated_at
+   ) from wow_limits.founder_cost_report r where r.singleton));
+ end if;
  if p_action not in ('platform.limits.get','platform.limits.set') then
    return wow_limits.company_calls_base(p_user,p_session,p_action,p_data);
  end if;

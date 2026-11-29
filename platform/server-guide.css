@@ -1,0 +1,27 @@
+.platform-server-guide{max-inline-size:100%;min-inline-size:0;border:1px solid var(--border);border-radius:16px;background:var(--card);padding:clamp(.8rem,2vw,1.25rem);overflow-wrap:anywhere}
+.platform-guide-entry{display:flex;gap:.85rem;align-items:center;padding:.8rem 1rem;min-block-size:56px;
+  border:1px solid var(--border);border-radius:16px;background:var(--card);text-decoration:none;color:inherit}
+.platform-guide-entry:is(:hover,:focus-visible){border-color:var(--accent,#29788d)}
+.platform-guide-entry-icon{inline-size:2.9rem;block-size:2.9rem;display:grid;place-items:center;flex-shrink:0;
+  border:1px solid var(--border);border-radius:.8rem;color:var(--accent,#29788d)}
+.platform-guide-entry-icon svg{inline-size:1.7rem;block-size:1.7rem;margin:0}
+.platform-server-guide>a{display:inline-block;padding:.55rem 0}
+.platform-server-guide>div{display:grid;gap:.8rem}
+.platform-server-guide section{padding:.8rem;border-block-start:1px solid var(--border);min-inline-size:0}
+.platform-server-guide h4{font-size:1rem;margin:.2rem 0 .4rem}
+.platform-server-guide p{margin:.3rem 0;line-height:1.65}
+.platform-server-guide p:empty{display:none}
+.platform-server-guide dl{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(5rem,1fr);gap:.35rem .8rem;font-variant-numeric:tabular-nums}
+.platform-server-guide dd{margin:0;text-align:end}
+.platform-server-guide nav{display:flex;align-items:center;flex-wrap:wrap;gap:.75rem}
+.platform-server-guide nav a{display:inline-flex;align-items:center;min-block-size:44px;text-decoration:underline}
+.platform-guide-file,.platform-guide-files form{display:flex;flex-wrap:wrap;align-items:center;gap:.55rem;margin-block:.5rem}
+.platform-guide-file bdi{flex:1 1 10rem;overflow-wrap:anywhere}
+.platform-guide-files :is(button,input){max-width:100%;min-block-size:40px}
+.platform-guide-files label{display:grid;gap:.3rem;min-inline-size:0}
+.platform-guide-files iframe{display:block;width:100%;min-block-size:min(74vh,48rem);background:white;border:1px solid var(--border);border-radius:8px}
+.platform-guide-files pre{max-height:65vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;unicode-bidi:plaintext}
+.platform-server-guide .platform-guide-supabase{border:1px solid var(--border);border-radius:14px;background:var(--card)}
+.platform-guide-supabase h4 svg{width:1.4em;height:1.4em}
+.platform-guide-supabase ul{padding-inline-start:1.4rem;line-height:1.6}
+.platform-guide-supabase dl{grid-template-columns:minmax(7rem,1fr) minmax(0,1.2fr)}

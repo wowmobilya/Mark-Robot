@@ -366,3 +366,14 @@ html[data-wf-motion=reduced] #platform-page-home > *{animation:none;transition:n
     animation:mark-signal 3.8s ease-in-out infinite;
   }
 }
+.platform-relay-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr));gap:.65rem;margin:.75rem 0}
+.platform-relay-facts>div{min-inline-size:0;padding:.5rem;border-inline-start:2px solid currentColor}
+.platform-relay-facts dt{display:flex;align-items:baseline;gap:.4em;font-size:.8rem;opacity:.85}
+.platform-relay-facts dd{margin:.25em 0 0;font-weight:650;overflow-wrap:anywhere}
+.platform-relay-links{display:flex;flex-wrap:wrap;gap:.5rem}
+.platform-relay-links a{color:inherit;padding:.55rem .7rem;text-decoration:underline;text-underline-offset:.16em}
+@media(prefers-reduced-motion:no-preference){
+  html:not([data-wf-motion=reduced]) .platform-analytics-progress{transition:inline-size .45s ease-out}
+  html:not([data-wf-motion=reduced]) .platform-analytics-traffic[aria-busy=true] .platform-analytics-refresh{animation:platform-relay-loading 1.2s ease-in-out infinite alternate}
+  @keyframes platform-relay-loading{to{opacity:.65}}
+}

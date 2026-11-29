@@ -318,7 +318,8 @@
     phone:'M21 16.5v3a1.5 1.5 0 0 1-1.7 1.5A19 19 0 0 1 3 4.7 1.5 1.5 0 0 1 4.5 3h3l1.3 4.8-2 1.8a15 15 0 0 0 7.6 7.6l1.8-2Z',
     video:'M3 6h12v12H3z M15 10l6-4v12l-6-4z',
     time:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM12 6v6l4 2',
-    settings:'M3 7h8m5 0h5M3 17h2m5 0h11M14 4v6M7 14v6'
+    settings:'M3 7h8m5 0h5M3 17h2m5 0h11M14 4v6M7 14v6',
+    server:'M3 4h18v6H3z M3 14h10v6H3z M6 7h.1 M6 17h.1 M16 12h4l2 2v7h-6z M19 12v3h3'
   };
   function callIcon(name){
     const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),path=document.createElementNS(ns,'path');
@@ -801,7 +802,7 @@
     ru:['Страница компании','К списку компаний','Настройки компании','Повторить','Обзор','Устройства и сеансы','Расход ресурсов','Обновить расход','Чтение данных сервера…','Не удалось загрузить расход ресурсов.']
   };
   const manufacturingRoute=()=>/^#manufacturing(?:\/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})(?:\/(cad))?)?$/i.exec(location.hash);
-  const pageFromUrl=()=>manufacturingRoute()?'manufacturing':companyRoute()?'companies':['home','companies','plans','support','calls','settings'].includes(location.hash.slice(1))?location.hash.slice(1):'home';
+  const pageFromUrl=()=>manufacturingRoute()?'manufacturing':companyRoute()?'companies':['home','companies','plans','support','calls','settings','server-guide'].includes(location.hash.slice(1))?location.hash.slice(1):'home';
   window.addEventListener('hashchange',()=>showDestination?.());
   const directoryPageSize=12;
   async function list(){
@@ -857,6 +858,13 @@
     manufacturingPanel.append(manufacturingTitle,manufacturingHost);content.append(manufacturingPanel);panels.manufacturing=manufacturingPanel;
     const manufacturingLink=()=>{const a=el('a',manufacturingTitle.textContent);a.href='#manufacturing';a.className='pm-entry';return a;};
     if(window.WFPlatformManufacturing)panels.settings.append(manufacturingLink());
+    const guidePanel=el('section'),guideTitle=el('h2',window.WFPlatformServerGuide?.title(lang.value)||'Server operations');
+    guidePanel.className='platform-page';guidePanel.id='platform-page-server-guide';guidePanel.hidden=true;
+    guideTitle.tabIndex=-1;guideTitle.id='platform-title-server-guide';guidePanel.setAttribute('aria-labelledby',guideTitle.id);
+    guidePanel.append(guideTitle);content.append(guidePanel);panels['server-guide']=guidePanel;
+    const guideLink=el('a'),guideGlyph=el('span');guideGlyph.className='platform-guide-entry-icon';guideGlyph.append(callIcon('server'));
+    guideLink.append(guideGlyph,el('strong',guideTitle.textContent));guideLink.href='#server-guide';guideLink.className='platform-guide-entry';panels.settings.append(guideLink);
+    let guideView=null;
     const companies=panels.companies,plansBox=el('div');panels.plans.append(plansBox);
     const hero=el('section');
     hero.className='platform-home-hero';
@@ -1006,10 +1014,12 @@
       }
       if(changed&&lastPage==='settings'){const details=panels.settings.querySelector('.platform-password-settings');if(details)details.open=false;}
       home.hidden=id==='home';inbox.hidden=false;
-      for(const key of [...ids,'manufacturing']){
+      for(const key of [...ids,'manufacturing','server-guide']){
         panels[key].hidden=key!==id;
         if(key===id)links[key]?.setAttribute('aria-current','page');else links[key]?.removeAttribute('aria-current');
       }
+      if(changed&&lastPage==='server-guide'){guideView?.close();guideView=null;}
+      if(id==='server-guide'&&!guideView)guideView=window.WFPlatformServerGuide?.mount(guidePanel,lang.value,request);
       if(id==='manufacturing'&&!manufacturingControl){
         const route=manufacturingRoute();
         manufacturingControl=window.WFPlatformManufacturing?.mount({host:manufacturingHost,request,language:lang.value,

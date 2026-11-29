@@ -158,6 +158,32 @@ test('founder can independently limit or pause one company and call leases honor
    await db.exec(await read('../supabase/modules/'+name+'.sql'));
  }
  await db.query('insert into public.wow_platform_owners(user_id) values($1)',[people.owner.id]);
+ const report=(extra,actor=people.owner)=>db.query("select public.wow_platform_limits($1,$2,'platform.plans.list',$3) r",
+   [actor.id,actor.sid,JSON.stringify(extra)]).then(x=>x.rows[0].r);
+ assert.equal((await report({includeFounderCostReport:true})).founderCostReport,null);
+ await db.exec("insert into wow_limits.founder_cost_report(html) values('<h1>Private fixture</h1>')");
+ assert.ok(!Object.hasOwn(await report({}),'founderCostReport'));
+ assert.equal((await report({includeFounderCostReport:true})).founderCostReport.html,'<h1>Private fixture</h1>');
+ await assert.rejects(report({includeFounderCostReport:true},people.worker),/ACCESS_DENIED/);
+ const guide=(name,doc,actor=people.owner)=>db.query('select public.wow_platform_limits($1,$2,$3,$4) r',
+   [actor.id,actor.sid,'platform.plans.'+name,JSON.stringify({founderGuide:doc})]).then(x=>x.rows[0].r);
+ await db.exec("insert into wow_limits.founder_cost_report_translations(language,html) values('tr','<h1>Özel</h1>')");
+ const translated=(await guide('list',{operation:'read',id:'cost-report',language:'tr-TR'})).file;
+ assert.equal(translated.language,'tr');assert.match(translated.filename,/-TR\.html$/);
+ assert.deepEqual(translated.supportedLanguages,['ar','tr']);
+ assert.equal(Buffer.from(translated.base64,'base64').toString(),'<h1>Özel</h1>');
+ assert.equal((await guide('list',{operation:'read',id:'cost-report',language:'en'})).file.language,'ar');
+ const upload={operation:'add',id:randomUUID(),filename:'guide.txt',category:'general',base64:Buffer.from('guide').toString('base64')};
+ const saved=await guide('save',upload);
+ assert.equal(saved.file.sizeBytes,5);assert.ok(!Object.hasOwn(saved.file,'base64'));
+ assert.deepEqual(await guide('save',upload),saved);
+ await assert.rejects(guide('save',{...upload,filename:'other.txt'}),/CONFLICT/);
+ await assert.rejects(guide('save',{...upload,id:randomUUID(),filename:'fake.pdf'}),/INVALID_REQUEST/);
+ await assert.rejects(guide('save',{...upload,id:randomUUID(),filename:'unsafe.html'}),/INVALID_REQUEST/);
+ await assert.rejects(guide('list',{operation:'list'},people.worker),/ACCESS_DENIED/);
+ assert.equal((await guide('list',{operation:'read',id:upload.id})).file.base64,upload.base64);
+ const list=await guide('list',{operation:'list'});assert.equal(list.files.length,2);
+ assert.equal(list.files[0].id,'cost-report');assert.ok(list.files.every(file=>!Object.hasOwn(file,'base64')));
  const limits=(action,data,who='owner')=>db.query('select public.wow_platform_limits($1,$2,$3,$4::jsonb) r',
    [people[who].id,people[who].sid,'platform.limits.'+action,JSON.stringify({workspaceId:workspace,...data})]).then(x=>x.rows[0].r);
  const set=(version,enabled,voiceMinutes,videoMinutes)=>limits('set',{callControls:{version,enabled,voiceMinutes,videoMinutes}});

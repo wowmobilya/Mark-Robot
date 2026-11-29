@@ -7,6 +7,7 @@ test('founder can provision, scan the owner setup URL, and save a plan in mobile
     const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true});
     const linked=[{accountId:randomUUID(),name:'Fixture employee',username:'test.employee',role:'sales',boundAt:new Date().toISOString()},{accountId:randomUUID(),name:'Fixture owner',username:'test.owner',role:'owner',boundAt:new Date().toISOString()}];
     let qrDownloads=0;
+    const guideFiles=new Map();
     let callControls={enabled:true,voiceMinutes:null,videoMinutes:null,version:0,periodStart:'2026-11-01',periodEnd:'2026-12-01'};
     const companyLimits=()=>({callControls,usedUsers:3,usedBytes:500000000,usedDevices:1,usedVoiceMinutes:12.34,usedVideoMinutes:0,effectiveVoiceMinutes:callControls.voiceMinutes??500,effectiveVideoMinutes:callControls.videoMinutes,planId:assigned?.id||null,plan:assigned,expiresAt,version:0,extraDevices:addonExtra,doubleBundle:addonDouble});
     let relayConfigured=false,relayEnabled=false,serverHealthy=true;const relayWrites=[];
@@ -16,7 +17,7 @@ test('founder can provision, scan the owner setup URL, and save a plan in mobile
       if(u.hostname!=='platform.test')return route.abort();
       if(u.pathname==='/service/health'){assert.equal(route.request().headers().authorization,undefined);return route.fulfill({status:serverHealthy?200:503,json:{service:'mark-robot',ok:serverHealthy}});}
       if(u.pathname==='/service'){
-        const body=route.request().postDataJSON();events.push(body.action);let response;
+        const body=route.request().postDataJSON();events.push(body.founderGuide?'guide.'+body.founderGuide.operation:body.action);let response;
         if(body.action==='auth.signIn'){
           if(rejection==='network')return route.abort('connectionrefused');
           if(rejection==='wrong'||rejection==='limit')return route.fulfill({status:rejection==='wrong'?401:429,json:{ok:false}});
@@ -71,7 +72,12 @@ test('founder can provision, scan the owner setup URL, and save a plan in mobile
           case 'platform.relay.get':
             response={enabled:relayEnabled,configured:relayConfigured,active:relayEnabled&&relayConfigured,includedGb:1000,overageUsdPerGb:.05,remainingGb:null,turnEgressBytes:1250000000};
             break;
-          case 'platform.plans.list':response={plans};break;
+          case 'platform.plans.list':
+            if(!body.founderGuide){response={plans};break;}
+            assert.equal(body.founderGuide.language,'en');
+            if(body.founderGuide.operation==='list')response={files:[...guideFiles.values()].map(({base64,...meta})=>meta)};
+            else response={file:guideFiles.get(body.founderGuide.id)};
+            break;
           case 'platform.fx.get':response={available:true,source:'TCMB',rateType:'forex_selling',date:'2026-11-20',
             rates:{USD:50.4936,EUR:55.3970,TRY:1}};break;
           case 'platform.limits.get':assert.equal(body.workspaceId,wid);response=companyLimits();break;
@@ -89,6 +95,11 @@ test('founder can provision, scan the owner setup URL, and save a plan in mobile
             addonExtra=body.extraDevices;addonDouble=body.doubleBundle;
             assigned=plans.find(p=>p.id===body.planId);response={};break;
           case 'platform.plans.save':
+            if(body.founderGuide){
+              const {id,filename,base64,category}=body.founderGuide,bytes=Buffer.from(base64,'base64');
+              const item={id,filename,base64,category,sizeBytes:bytes.length,sha256:require('node:crypto').createHash('sha256').update(bytes).digest('hex')};
+              guideFiles.set(id,item);response={file:item};break;
+            }
             assert.equal(body.userLimit,5);assert.equal(body.deviceLimit,3);assert.equal(body.storageBytes,1500000000);
             assert.equal(body.price,'14.9975');assert.equal(body.currency,'EUR');assert.equal(body.durationDays,30);
             plans=[{...body,version:1}];response={};break;
@@ -100,7 +111,7 @@ test('founder can provision, scan the owner setup URL, and save a plan in mobile
       let f=u.pathname==='/platform/'?'platform/index.html':u.pathname.slice(1);
       if(f==='vendor/zxing-browser.min.js')qrDownloads++;
       if(f==='platform/admin-icon-192.png')return route.fulfill({path:path.join(__dirname,'..',f),contentType:'image/png'});
-      if(!['platform/index.html','ui-identity.css','platform/dashboard.css','platform/home-command-center.css','platform/login-experience.css','platform/login-experience.js','platform/dashboard.js','platform/account-password.css','platform/account-password.js','platform/admin-shell.js','platform/qr-invite.js','platform/analytics.js','platform/admin-audio.js','platform/pricing-cards.js','platform/support.js','platform/preferences.js','platform/relay.js','owner-invite.js','vendor/zxing-browser.min.js','platform/company-inspect.css','platform/company-inspect.js','platform/subscription-clocks.js','platform/developer-entry.js','developer-profile.js','developer-profile.css','platform/server-robot.css','platform/server-robot.js','platform/robot-briefing.js','mark-voice.js','platform/hosting-billing.js','platform/hosting-billing.css','device-dialog.js','install-identity.js','install-guide.js','install-guide.css','app-permissions.js','app-permissions.css','location-share.js','location-share.css'].includes(f))return route.abort();
+      if(!['platform/server-guide.js','platform/server-guide.css','platform/server-reader.js','platform/server-reader.css','platform/index.html','ui-identity.css','platform/dashboard.css','platform/home-command-center.css','platform/login-experience.css','platform/login-experience.js','platform/dashboard.js','platform/account-password.css','platform/account-password.js','platform/admin-shell.js','platform/qr-invite.js','platform/analytics.js','platform/admin-audio.js','platform/pricing-cards.js','platform/support.js','platform/preferences.js','platform/relay.js','owner-invite.js','vendor/zxing-browser.min.js','platform/company-inspect.css','platform/company-inspect.js','platform/subscription-clocks.js','platform/developer-entry.js','developer-profile.js','developer-profile.css','platform/server-robot.css','platform/server-robot.js','platform/robot-briefing.js','mark-voice.js','platform/hosting-billing.js','platform/hosting-billing.css','device-dialog.js','install-identity.js','install-guide.js','install-guide.css','app-permissions.js','app-permissions.css','location-share.js','location-share.css'].includes(f))return route.abort();
       return route.fulfill({path:path.join(__dirname,'..',f),contentType:f.endsWith('.js')?'application/javascript':f.endsWith('.css')?'text/css':'text/html; charset=utf-8'});
     });
     await page.goto(scope+'/platform/#support');assert.equal(qrDownloads,0,'login does not download the QR engine');
@@ -153,6 +164,23 @@ test('founder can provision, scan the owner setup URL, and save a plan in mobile
     await sideButton.click();
     assert(await drawer.evaluate(el=>el.scrollHeight<=el.clientHeight));
     await drawer.getByRole('link',{name:'Settings'}).click();
+    await page.getByRole('link',{name:'Server operations guide'}).click();
+    const guide=page.locator('#platform-page-server-guide');
+    await guide.getByText('Reachable',{exact:true}).waitFor();
+    assert.equal(await guide.locator('h2').innerText(),'Server operations guide');
+    await guide.getByRole('heading',{name:'Mark Robot hosting on Supabase'}).waitFor();
+    assert.match(await guide.locator('.platform-guide-supabase').innerText(),/Edge Functions/);
+    await guide.getByLabel('Category',{exact:true}).fill('Workshop');
+    await guide.locator('input[type=file]').setInputFiles({name:'Workshop.txt',mimeType:'text/plain',buffer:Buffer.from('Cabinet assembly')});
+    await guide.getByRole('button',{name:'Add file',exact:true}).click();
+    await guide.getByText('File saved.',{exact:true}).waitFor();
+    await guide.getByRole('heading',{name:'Workshop',exact:true}).waitFor();
+    await guide.getByRole('button',{name:'Read',exact:true}).click();
+    await guide.getByText('Cabinet assembly',{exact:true}).waitFor();
+    const [download]=await Promise.all([page.waitForEvent('download'),guide.getByRole('button',{name:'Download',exact:true}).click()]);
+    assert.equal(download.suggestedFilename(),'Workshop.txt');
+    await guide.getByRole('link',{name:'Back to settings',exact:true}).click();
+    assert.equal(await guide.locator('.platform-guide-files').count(),0);
     await page.getByRole('button',{name:'Compact'}).click();
     assert.equal(await page.locator('html').getAttribute('data-admin-density'),'compact');
     await page.getByRole('button',{name:'Comfortable'}).click();
@@ -249,8 +277,11 @@ test('founder can provision, scan the owner setup URL, and save a plan in mobile
     await stats.getByRole('heading',{name:'Platform pulse'}).waitFor();
     assert.equal(await stats.locator('[data-metric=companies] .platform-analytics-value').textContent(),'0');
     assert.equal(await stats.locator('[data-metric=active] .platform-analytics-value').textContent(),'0');
-    assert.equal(await stats.locator('.platform-analytics-traffic-value').textContent(),'Unavailable');
-    assert.equal(events.filter(x=>x==='platform.relay.get').length,0,'no eager traffic polling');
+    await stats.getByText('1.25 GB',{exact:true}).waitFor();
+    assert(events.includes('platform.relay.get'),'visible home reads real relay status');
+    await stats.getByText('Upper bound based on TURN usage alone').waitFor();
+    await stats.getByText('998.75 GB').waitFor();
+    assert.equal(await stats.getByRole('link',{name:'Manage call relay'}).getAttribute('href'),'#calls');
     await stats.getByRole('button',{name:'Read usage'}).click();
     await stats.getByText('1.25 GB').waitFor();
     assert.equal(await stats.locator('.platform-analytics-track').getAttribute('aria-valuenow'),'1.25');

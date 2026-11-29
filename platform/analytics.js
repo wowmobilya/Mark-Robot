@@ -10,9 +10,17 @@
   };
   const make=(tag,css,text)=>{const e=document.createElement(tag);if(css)e.className=css;if(text!==undefined)e.textContent=text;return e;};
   const fmt=(locale,n)=>new Intl.NumberFormat(locale,{maximumFractionDigits:2}).format(n);
+  const relayWords={
+    ar:['إعداد خادم الترحيل','مكتمل','غير مكتمل','ترحيل المكالمات','مفعّل','متوقف','آخر فحص','الحصة الشهرية المشتركة','المتبقي حسب الفوترة','أقصى متبقٍ محسوب من استهلاك TURN وحده','إدارة ترحيل المكالمات','دليل تشغيل السيرفر'],
+    en:['Relay configuration','Configured','Incomplete','Call relay','Enabled','Off','Last checked','Shared monthly allowance','Billing allowance remaining','Upper bound based on TURN usage alone','Manage call relay','Server operations guide'],
+    tr:['Aktarım yapılandırması','Hazır','Eksik','Arama aktarımı','Etkin','Kapalı','Son kontrol','Ortak aylık kota','Faturaya göre kalan','Yalnız TURN kullanımına göre üst sınır','Arama aktarımını yönet','Sunucu işletim kılavuzu'],
+    fr:['Configuration du relais','Configuré','Incomplète','Relais des appels','Activé','Désactivé','Dernière vérification','Quota mensuel partagé','Solde selon la facturation','Maximum restant selon le seul trafic TURN','Gérer le relais','Guide du serveur'],
+    ru:['Настройка ретранслятора','Настроен','Не завершена','Ретрансляция звонков','Включена','Выключена','Последняя проверка','Общая месячная квота','Остаток по биллингу','Максимальный остаток только по трафику TURN','Управление ретрансляцией','Руководство по серверу']
+  };
   function mount({host,state,request,language='ar'}){
     if(!host||!Array.isArray(state?.companies)||host.querySelector('.platform-analytics'))return;
     const t=catalog[language]||catalog.ar;
+    const words=relayWords[language]||relayWords.ar;
     const rows=state.companies,active=rows.filter(x=>x.status==='active').length,paused=rows.filter(x=>x.status==='suspended').length;
     const accounts=rows.reduce((n,x)=>n+(Number.isSafeInteger(x.accounts)&&x.accounts>=0?x.accounts:0),0);
     const total=Number.isSafeInteger(state.total)&&state.total>=0?state.total:null,loaded=rows.length;
@@ -49,32 +57,62 @@
     track.setAttribute('role','progressbar');track.setAttribute('aria-label',t.traffic);track.setAttribute('aria-valuemin','0');
     track.hidden=true;track.append(progress);
     const status=make('p','platform-analytics-feedback');status.setAttribute('role','status');
-    network.append(head,value,track,usage,status);
+    const facts=make('dl','platform-relay-facts');
+    function fact(icon,label){
+      const row=make('div'),term=make('dt'),symbol=make('span','',icon),caption=make('span','',label),result=make('dd','',t.unknown);
+      symbol.setAttribute('aria-hidden','true');term.append(symbol,caption);row.append(term,result);facts.append(row);return {caption,result};
+    }
+    const configuration=fact('⚙',words[0]),activation=fact('◉',words[3]),quota=fact('▤',words[7]),remaining=fact('◔',words[8]),checked=fact('◷',words[6]);
+    const links=make('nav','platform-relay-links');
+    for(const [href,label] of [['#calls',words[10]],['#server-guide',words[11]]]){
+      const link=make('a','',label);link.href=href;links.append(link);
+    }
+    network.append(head,value,track,usage,facts,links,status);
+    const size=n=>fmt(language,n)+' '+t.units;
+    const valid=n=>Number.isFinite(n)&&n>=0;
+    let lastAttempt=0;
     refresh.onclick=async()=>{
       if(refresh.disabled||!section.isConnected)return;
-      refresh.disabled=true;status.textContent=t.loading;
+      lastAttempt=Date.now();refresh.disabled=true;network.setAttribute('aria-busy','true');status.textContent=t.loading;
       try{
         const data=await request('relay.get');
         if(!section.isConnected)return;
         const bytes=data?.turnEgressBytes;
-        if(!Number.isFinite(bytes)||bytes<0)throw Error('UNAVAILABLE');
-        const used=bytes/1e9;value.textContent=fmt(language,used)+' '+t.units;
-        if(Number.isFinite(data.includedGb)&&data.includedGb>0){
+        configuration.result.textContent=typeof data?.configured==='boolean'?words[data.configured?1:2]:t.unknown;
+        activation.result.textContent=typeof data?.enabled==='boolean'?words[data.enabled?4:5]:t.unknown;
+        checked.result.textContent=new Intl.DateTimeFormat(language,{dateStyle:'short',timeStyle:'medium'}).format(new Date());
+        const used=valid(bytes)?bytes/1e9:null;
+        value.textContent=used===null?t.unknown:size(used);
+        quota.result.textContent=valid(data.includedGb)?size(data.includedGb):t.unknown;
+        const actual=valid(data.remainingGb);
+        remaining.caption.textContent=words[actual||used===null?8:9];
+        remaining.result.textContent=actual?size(data.remainingGb):used!==null&&valid(data.includedGb)?size(Math.max(0,data.includedGb-used)):t.unknown;
+        if(used!==null&&valid(data.includedGb)&&data.includedGb>0){
           track.hidden=false;
           const percent=Math.max(0,Math.min(100,(used/data.includedGb)*100));
           progress.style.inlineSize=percent.toFixed(2)+'%';
           track.setAttribute('aria-valuemax',String(data.includedGb));
-          track.setAttribute('aria-valuenow',String(used));
+          track.setAttribute('aria-valuenow',String(Math.min(used,data.includedGb)));
           usage.textContent=fmt(language,used)+' / '+fmt(language,data.includedGb)+' '+t.units+' · '+t.usage+'. '+t.trafficNote;
         }else{track.hidden=true;usage.textContent=t.trafficNote;}
         status.textContent='';
-      }catch{if(section.isConnected){track.hidden=true;value.textContent=t.unknown;status.textContent=t.failed;}}
-      finally{refresh.disabled=false;}
+      }catch{if(section.isConnected){status.textContent=t.failed;}}
+      finally{refresh.disabled=false;network.removeAttribute('aria-busy');}
     };
     section.append(header,cards,viz,network);
     const hero=host.querySelector('.platform-home-hero');
     const form=host.querySelector('.platform-create-form');
     if(hero)hero.after(section);else if(form)form.before(section);else host.prepend(section);
+    function autoRefresh(){
+      if(!document.hidden&&!section.closest('[hidden]')&&Date.now()-lastAttempt>=60000)refresh.onclick();
+    }
+    const timer=setInterval(autoRefresh,60000);
+    const observer=new MutationObserver(()=>{
+      if(section.isConnected){autoRefresh();return;}
+      clearInterval(timer);observer.disconnect();document.removeEventListener('visibilitychange',autoRefresh);
+    });
+    observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden']});
+    document.addEventListener('visibilitychange',autoRefresh);autoRefresh();
     requestAnimationFrame(()=>{
       if(section.isConnected)circle.style.setProperty('--platform-active-share',ratio.toFixed(3)+'%');
     });
