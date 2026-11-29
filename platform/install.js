@@ -4,11 +4,13 @@
   const invitation=new URL(location.href).searchParams.has('setup'),company=window.WFCompanyInstall;
   if(company){
     const release=document.querySelector('.platform-release'),brand=document.querySelector('.platform-brand img');
+    const companyActions=button?.closest('.platform-app-actions');
+    if(companyActions)companyActions.hidden=false;
     if(release)release.textContent='Mark Robot';
     if(brand)brand.src='../app-icon-192.png';
   }
   if(hint)hint.hidden=true;
-  if(button){
+  if(button&&company){
     button.hidden=true;
     if(window.WFInstallGuide&&(!invitation||company))window.WFInstallGuide.mount(button);
   }

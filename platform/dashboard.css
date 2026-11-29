@@ -2011,3 +2011,5 @@ main:has(>#content>.platform-section-menu)>header{border-block-end-color:var(--a
 .platform-owner-review dd { margin: 0; font-weight: 650; overflow-wrap: anywhere; }
 .platform-owner-review > div { display: flex; flex-wrap: wrap; gap: .5rem; }
 .platform-owner-review button { min-block-size: 44px; }
+
+.platform-app-actions[hidden]{display:none}

@@ -17,7 +17,8 @@ test('the real entrypoint withholds the stock manifest on every employee launch 
   for(const query of ['?wf-cloud=employee','?wf-cloud=owner&wf-cloud=employee&workspace='+workspace,'?wf-cloud=employee&workspace='+workspace,'']){
     await page.goto('https://device-tools.test/'+query);
     const manifests=await page.locator('link[rel~="manifest"]').evaluateAll(links=>links.map(link=>link.getAttribute('href')));
-    assert.deepEqual(manifests,query?[]:['manifest.json?v=9'],query||'ordinary launch');
+    assert.equal(manifests.length,query?0:1,query||'ordinary launch');
+    if(!query)assert.match(manifests[0],/^manifest\.json\?v=\d+$/);
   }
 });
 

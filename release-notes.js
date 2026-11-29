@@ -164,7 +164,7 @@
   }
   function attach(){
     const sidebar=main&&authenticated()&&root.WFAccountAccess.canRoute?.('settings')===false;
-    const host=doc.querySelector(main?(sidebar?'#sidebar':'#stab-about .wf-about-identity'):'.platform-app-actions');
+    const host=doc.querySelector(main?(sidebar?'#sidebar':'#stab-about .wf-about-identity'):'#platform-page-settings [data-admin-app-settings]');
     if(!host)return;
     if(!launcher){
       launcher=el('button','wf-release-notes-link');launcher.type='button';launcher.setAttribute('aria-haspopup','dialog');
@@ -214,7 +214,7 @@
     if(paused||doc.visibilityState==='hidden')return;
     attach();
     if(dialog){if(!authenticated())close(false);return;}
-    if(seen()||!authenticated())return;
+    if(!main||seen()||!authenticated())return;
     timer=root.setTimeout(()=>{
       if(paused)return;
       if(!seen()&&!blocked()&&Date.now()-lastInput>=3000)open(true);

@@ -1131,7 +1131,23 @@
     ownerAlerts?.dispose();
     const notificationSettings=el('section');notificationSettings.className='platform-notification-settings';
     notificationSettings.append(el('h3',({ar:'إشعارات هذا الجهاز',en:'Device notifications',tr:'Cihaz bildirimleri',fr:'Notifications de cet appareil',ru:'Уведомления устройства'})[lang.value]));
-    panels.settings.append(notificationSettings);
+    const deviceLabels={
+      ar:['صلاحيات إدارة مارك على هذا الجهاز','اختر تنبيهات طلبات التفعيل والدعم التي تريد استلامها على هذا الجهاز. يمكنك تعديل إذن الإشعارات من إعدادات المتصفح.','تطبيق إدارة مارك','ثبّت تطبيق الإدارة للوصول إلى لوحة المؤسس من شاشة جهازك.'],
+      en:['Mark Admin device permissions','Choose which approval and support alerts this device receives. Change notification permission in your browser settings.','Mark Admin app','Install the admin app to open your founder dashboard from this device’s home screen.'],
+      tr:['Mark Yönetimi cihaz izinleri','Bu cihazda alacağınız onay ve destek bildirimlerini seçin. Bildirim iznini tarayıcı ayarlarından değiştirebilirsiniz.','Mark Yönetimi uygulaması','Kurucu panelini cihazın ana ekranından açmak için yönetim uygulamasını yükleyin.'],
+      fr:['Autorisations d’Administration Mark','Choisissez les alertes de validation et d’assistance reçues sur cet appareil. Modifiez l’autorisation des notifications dans votre navigateur.','Application Administration Mark','Installez l’application pour accéder au tableau de bord depuis l’écran d’accueil.'],
+      ru:['Разрешения панели Марк на устройстве','Выберите уведомления о запросах и поддержке для этого устройства. Разрешение на уведомления можно изменить в настройках браузера.','Приложение администрирования Марк','Установите приложение, чтобы открывать панель основателя с главного экрана устройства.']
+    }[lang.value];
+    notificationSettings.querySelector('h3').textContent=deviceLabels[0];
+    notificationSettings.append(el('p',deviceLabels[1]));
+    const adminApp=el('section');adminApp.className='platform-settings-group';adminApp.dataset.adminAppSettings='';
+    const install=el('button');install.type='button';install.id='adminInstallInSettings';install.hidden=true;
+    adminApp.append(el('h3',deviceLabels[2]),install);
+    window.WFInstallGuide?.mount(install,{language:()=>lang.value});
+    if(!install.hidden)adminApp.append(el('p',deviceLabels[3]));
+    const version=document.querySelector('.platform-release');
+    if(version)adminApp.append(el('small',version.textContent));
+    panels.settings.append(notificationSettings,adminApp);
     ownerAlerts=window.WFPlatformOwnerAlerts?.mount({nav,settings:notificationSettings,request,language:lang.value,userId:adminUserId});
     supportInbox?.dispose();
     supportInbox=window.WFPlatformSupport?.mount({nav,settings:notificationSettings,container:panels.support,routeLink:links.support,request,lang:lang.value,alerts:supportAlerts,userId:adminUserId});

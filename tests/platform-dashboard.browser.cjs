@@ -48,6 +48,8 @@ test('founder can provision, scan the owner setup URL, and save a plan in mobile
                   reportedWidth:412,reportedHeight:915,reportedViewportWidth:412,reportedViewportHeight:812,reportedPixelRatio:2.63,providerIp:'203.0.113.7',reportedAt},
                 {name:'Fixture desktop session',username:'desktop',reportedDevice:'desktop',reportedPlatform:'Windows',providerIp:'2001:db8::7',reportedAt}
               ];
+              response.items.forEach((row,index)=>Object.assign(row,{displayReference:(index?'b':'a').repeat(32),launchMode:index?null:'standalone',startedAt:reportedAt}));
+              if(body.reference)response.items=response.items.filter(row=>row.displayReference===body.reference);
               response.total=response.items.length;
             }
             break;
@@ -202,6 +204,10 @@ test('founder can provision, scan the owner setup URL, and save a plan in mobile
     await sideButton.click();await drawer.getByRole('link',{name:'Settings'}).first().click();
     const settingsPage=page.locator('#platform-page-settings');
     await settingsPage.getByRole('heading',{name:'Founder account'}).waitFor();
+    await settingsPage.getByRole('heading',{name:'Mark Admin device permissions'}).waitFor();
+    await settingsPage.locator('#adminInstallInSettings').click();
+    await page.getByRole('dialog',{name:'Install admin app'}).waitFor();await page.keyboard.press('Escape');
+    assert.equal(await page.locator('.platform-app-actions').isVisible(),false);
     assert.equal(await settingsLink.getAttribute('aria-current'),'page');
     // Sounds share the original WOW media. Buttons remain muted until opt-in.
     const audio=page.locator('.platform-audio-widget');
@@ -387,6 +393,21 @@ test('founder can provision, scan the owner setup URL, and save a plan in mobile
     assert.equal(await deviceCards.nth(1).getByText('Not reported',{exact:true}).count(),5);
     assert.equal(await deviceCards.first().evaluate(node=>node.scrollWidth<=node.clientWidth),true);
     await page.getByText(/Supabase IP may belong to the Mark relay server/).waitFor();
+    await deviceCards.first().getByRole('link',{name:'Device details'}).click();
+    await page.getByText('Standalone app',{exact:true}).waitFor();
+    assert.equal(await deviceCards.count(),1);
+    await page.evaluate(()=>Object.defineProperty(navigator,'share',{configurable:true,value:async data=>{window.deviceShare=data;throw new DOMException('Cancelled','AbortError');}}));
+    await page.getByRole('button',{name:'Share report'}).click();
+    assert.equal(await page.getByRole('button',{name:'Download text'}).count(),0);
+    const shareData=await page.evaluate(()=>window.deviceShare);
+    assert.match(shareData.text,/Pixel 8 Pro/);assert.doesNotMatch(shareData.text,/203\.0\.113|Fixture mobile session|aaaaaaaaa|https?:/);
+    await page.evaluate(()=>Object.defineProperty(navigator,'share',{configurable:true,value:undefined}));
+    await page.getByRole('button',{name:'Share report'}).click();
+    const downloaded=page.waitForEvent('download');
+    await page.getByRole('button',{name:'Download text'}).click();
+    assert.equal((await downloaded).suggestedFilename(),'device-report.txt');
+    await page.getByRole('link',{name:'Back to company devices'}).click();
+    await deviceCards.nth(1).waitFor();
     await page.getByRole('link',{name:'Company usage',exact:true}).click();
     const usage=page.locator('.platform-company-usage');
     const voice=usage.locator('dt').filter({hasText:'Monthly voice minutes'}).locator('xpath=following-sibling::dd[1]').locator('bdi');

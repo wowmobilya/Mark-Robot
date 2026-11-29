@@ -20,7 +20,7 @@ test('fresh dashboard keeps robot identity in the card and loads Google only for
   try{return await route.fulfill({path:file});}catch{return route.fulfill({status:404,body:''});}
  });
  await page.goto('https://dashboard.test/',{waitUntil:'load'});
- await page.waitForFunction(()=>document.querySelector('#wfGreetingLogoTitle')?.textContent==='Mark Robot'&&document.querySelector('#wfGreetingLogoImage img')?.complete);
+ await page.waitForFunction(()=>document.querySelector('#wfGreetingLogoTitle')?.textContent===(document.documentElement.lang==='ar'?'مارك ربوت':'Mark Robot')&&document.querySelector('#wfGreetingLogoImage img')?.complete);
  assert.equal(await page.locator('.navbar #navLogo,.navbar #navTitle,.navbar .wf-nav-wordmark>bdi').count(),0);
  assert.equal(await page.locator('#wfCartHeaderButton').count(),1);
  assert.equal(await page.locator('script[src*="statement"]:not([defer])').count(),0);
