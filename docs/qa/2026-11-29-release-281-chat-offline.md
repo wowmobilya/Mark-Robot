@@ -32,6 +32,8 @@ The browser fixtures exercise Arabic, English, Turkish, French and Russian at 32
 
 The final full local Node run passed **2,064 of 2,064 tests**, with no skips or failures. The initial run exposed a service-worker fixture's hard-coded previous cloud-client asset URL; it now resolves the active document URL, preserving the cache/no-network assertion. The final poll/release-notes browser run passed all five tests, and the final header/call-entrypoint run passed both tests. The header fixture covers six responsive/language/theme cases and mounts the actual chat module. The dependency audit found zero vulnerabilities. Final source, transaction and normal Chromium/WebKit checks are enforced on the actual pull-request commit before merging.
 
+The first CI WebKit shard exposed a cross-runtime test expectation: the browser rendered the localized Arabic alert count as `٢`, while the Node ICU runtime expected `2`. The fixture now derives its expected numeric text from the same browser locale implementation. It retains exact visible-count assertions; the correctly localized application output did not change.
+
 Local Chromium is the available `@sparticuz/chromium` executable. Its notification permission implementation rejects the native closed-app push fixture, and its native two-peer audio RTP assertion did not establish media transport. These assertions are **not disabled**; the normal Chromium CI job remains a release gate. Physical iPhone/Android, a real headset route and a two-phone cross-network call were not exercised by these synthetic checks.
 
 ## Backend rollout

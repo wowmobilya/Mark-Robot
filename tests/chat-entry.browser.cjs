@@ -34,7 +34,10 @@ test('Mark Chat header shortcut opens once, shows scoped message/missed-call ale
     for(const box of geometry)assert(box.left>=0&&box.right<=width&&box.width>=44&&box.height>=44,JSON.stringify(geometry));
     for(let i=0;i<geometry.length;i++)for(let j=i+1;j<geometry.length;j++)assert(geometry[i].right<=geometry[j].left+.5||geometry[j].right<=geometry[i].left+.5,JSON.stringify(geometry));
     assert.equal(await page.evaluate(()=>fixture.requests.length),0,'the header does not poll chat or fetch previews');
-    await page.evaluate(()=>{fixture.add('chat','5');fixture.add('call.missed','1');fixture.emit('push');});assert.equal(await button.getAttribute('data-missed'),'true');assert.equal(await badge.innerText(),new Intl.NumberFormat(lang).format(2));
+    const [oneAlert,twoAlerts]=await page.evaluate(locale=>{
+      const numbers=new Intl.NumberFormat(locale);return [numbers.format(1),numbers.format(2)];
+    },lang);
+    await page.evaluate(()=>{fixture.add('chat','5');fixture.add('call.missed','1');fixture.emit('push');});assert.equal(await button.getAttribute('data-missed'),'true');assert.equal(await badge.innerText(),twoAlerts);
     const badgeBox=await badge.boundingBox(),buttonBox=await button.boundingBox();assert(badgeBox.x>=buttonBox.x-5&&badgeBox.x+badgeBox.width<=buttonBox.x+buttonBox.width+5,'the alert badge stays attached to the chat shortcut');
     assert.doesNotMatch(await button.innerText(),/private|fixture|Team/i);
     if(process.env.CHAT_SCREENSHOT_DIR)await page.screenshot({path:path.join(process.env.CHAT_SCREENSHOT_DIR,'header-chat-'+width+'-'+lang+'.png')});
@@ -42,7 +45,7 @@ test('Mark Chat header shortcut opens once, shows scoped message/missed-call ale
     assert.equal(await page.evaluate(()=>fixture.opened.length),1,'one tap follows the authorized missed-call notice into the existing chat module');
     assert.equal(await page.evaluate(()=>fixture.opened[0].id),'chat');assert.equal(await page.locator('.navbar').isVisible(),false,'the shortcut shares chat fullscreen chrome hiding');
     await page.waitForFunction(()=>document.querySelector('#wfMarkChatButton').dataset.unread==='false');await page.evaluate(()=>fixture.back());
-    await page.evaluate(()=>{fixture.add('chat','6');fixture.emit('push');});assert.equal(await badge.innerText(),new Intl.NumberFormat(lang).format(1));assert.equal(await button.getAttribute('data-missed'),'false');
+    await page.evaluate(()=>{fixture.add('chat','6');fixture.emit('push');});assert.equal(await badge.innerText(),oneAlert);assert.equal(await button.getAttribute('data-missed'),'false');
     await page.evaluate(()=>{fixture.entries.forEach(item=>item.read=true);fixture.emit('push');});assert.equal(await badge.isVisible(),false);
     await page.evaluate(()=>WFChatEntry.updateRooms(fixture.session(),[{id:fixture.room.id,unread:2,last:{id:'7'}}]));assert.equal(await badge.getAttribute('data-dot'),'true');assert.equal(await badge.isVisible(),true);
     await page.evaluate(()=>WFChatEntry.acknowledgeRead(fixture.session(),fixture.room.id,'7'));assert.equal(await badge.isVisible(),false);
