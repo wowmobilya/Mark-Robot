@@ -359,12 +359,20 @@ html body #wfAccountLock #wfTouchKeyboard[data-docked=true][open] {
 #wfAccountLock[data-entry-fit=mini] .wf-customer-auth-form label {gap:1px;min-width:0;font-size:12px;line-height:1.25}
 #wfAccountLock[data-entry-fit=mini] .wf-customer-auth-form input {min-width:0;font-size:16px}
 #wfAccountLock[data-entry-fit=mini][data-entry-wide=true] .wf-account-login:has(.wf-login-secondary:not([hidden])) {
-  grid-template-columns:minmax(0,1fr) auto auto;
+  grid-template-columns:repeat(12,minmax(0,1fr));
 }
-#wfAccountLock[data-entry-fit=mini][data-entry-wide=true] .wf-account-login:has(.wf-login-secondary:not([hidden])) .wf-account-login-header {grid-column:2/-1}
-#wfAccountLock[data-entry-fit=mini][data-entry-wide=true] .wf-account-login:has(.wf-login-secondary:not([hidden])) .wf-account-login-status {grid-column:1}
-#wfAccountLock[data-entry-fit=mini][data-entry-wide=true] .wf-login-secondary:not([hidden]) {grid-column:2}
-#wfAccountLock[data-entry-fit=mini][data-entry-wide=true] .wf-account-login:has(.wf-login-secondary:not([hidden])) .wf-login-visitor {grid-column:3}
+#wfAccountLock[data-entry-fit=mini][data-entry-wide=true] .wf-account-login:has(.wf-login-secondary:not([hidden])) .wf-login-hero {grid-column:1/6}
+#wfAccountLock[data-entry-fit=mini][data-entry-wide=true] .wf-account-login:has(.wf-login-secondary:not([hidden])) .wf-account-login-header {grid-column:6/-1}
+#wfAccountLock[data-entry-fit=mini][data-entry-wide=true] .wf-account-login:has(.wf-login-secondary:not([hidden])) .wf-account-login-status {grid-column:1/7}
+#wfAccountLock[data-entry-fit=mini][data-entry-wide=true] .wf-login-secondary:not([hidden]) {grid-column:7/10;min-inline-size:0;white-space:normal}
+#wfAccountLock[data-entry-fit=mini][data-entry-wide=true] .wf-account-login:has(.wf-login-secondary:not([hidden])) .wf-login-visitor {grid-column:10/-1;min-inline-size:0}
+/* Pending approval adds a genuine status row. Share the final row instead of relying
+   on one platform's font metrics to fit both complete sets of entry actions. */
+#wfAccountLock[data-entry-fit=mini][data-entry-wide=true] .wf-account-login:has(.wf-login-secondary:not([hidden])) .wf-login-brand-name {font-size:18px}
+#wfAccountLock[data-entry-fit=mini][data-entry-wide=true] .wf-account-login:has(.wf-login-secondary:not([hidden])) .wf-login-setup {grid-column:1/6}
+#wfAccountLock[data-entry-fit=mini][data-entry-wide=true] .wf-account-login:has(.wf-login-secondary:not([hidden])) .wf-login-onboarding>details>summary {flex-direction:column;gap:2px}
+#wfAccountLock[data-entry-fit=mini][data-entry-wide=true] .wf-account-login:has(.wf-login-secondary:not([hidden])) .wf-login-utilities {grid-column:6/-1}
+#wfAccountLock[data-entry-fit=mini][data-entry-wide=true] .wf-account-login:has(.wf-login-secondary:not([hidden])) .wf-login-utilities :is(.wf-tk-choice-button,.wf-install-trigger,.wf-permissions-trigger,summary) {flex-direction:column;min-inline-size:44px;overflow-wrap:anywhere}
 #wfAccountLock[data-entry-fit=mini] .wf-entry-sheet[data-wide=true]:has(>video):not([data-mode=apply]) {
   grid-template-columns:repeat(2,minmax(0,1fr));align-items:end;column-gap:8px;
   grid-template-areas:"head head" "mode mode" "hint hint" "camera link" "stop open" "status status" "continue continue";

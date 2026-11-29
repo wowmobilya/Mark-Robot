@@ -24,6 +24,10 @@ Baseline production is `ef7794bda30684784e1dd020b00f56adf96fbd44` (Release 272).
 
 All accounts, camera streams and authentication responses used by the browser fixtures are synthetic. These are Chromium/WebKit engine checks, not tests on physical iOS/Android keyboards or proof of every possible screen, zoom or accessibility configuration.
 
+### CI-discovered font-metric correction
+
+The first current-head CI attempt (`46226429375`) passed the source/transaction job but found one real pending-approval layout defect in both browser engines: wider fallback fonts pushed the final utility row below a 320 px landscape viewport. Root reproduced it locally by selecting a wider monospace fallback, without weakening the existing no-scroll/hit-test assertions. The pending layout now uses bounded columns and shares the final row between QR and utility controls. The stronger regression passed Chromium and WebKit. Publication requires the new complete CI attempt; the earlier failed run is not treated as release approval.
+
 ## Publication gate
 
 This file records pre-publication evidence. It does not claim production deployment. Root must record the exact current PR head, passing CI, merged main, passing Pages deployment and actual public-file byte comparison in PR 69 before reporting this release as published. No SQL or Edge redeployment is needed for this entry-only increment.

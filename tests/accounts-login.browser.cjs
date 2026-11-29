@@ -298,6 +298,9 @@ test('the recovery form and a pending approval with cancellation stay reachable 
   await assertEntryFits(page);await page.locator('.wf-login-visitor .wf-customer-auth-actions button').tap();
   await page.locator(user).fill('fixture-worker');await page.locator(pass).fill('fixture-secret');await page.locator(submit).tap();
   const cancel=page.locator('.wf-login-secondary:visible');await cancel.waitFor();await assertEntryFits(page);
+  // System font fallbacks differ across devices; a wider font must not push utilities out of view.
+  await page.addStyleTag({content:'#wfAccountLock *{font-family:monospace!important}'});
+  await assertEntryFits(page);
   await cancel.tap();assert.equal(await page.locator('.wf-login-secondary:visible').count(),0);
   await assertEntryFits(page);assert.equal(await page.locator(user).inputValue(),'fixture-worker');
 });
