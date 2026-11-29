@@ -769,6 +769,16 @@
     function avatarInput(label,current){
       const control=el('input');control.type='file';control.accept='image/png,image/jpeg,image/webp,image/gif,image/avif';
       const box=el('div',null,'wf-chat-avatar-control'),reset=el('input');reset.type='checkbox';box.append(field(label,control));
+      const preview=el('img',null,'wf-chat-profile-image');
+      preview.alt='';preview.hidden=true;box.append(preview);
+      control.addEventListener('change',()=>{
+        const file=control.files?.[0];
+        preview.hidden=true;preview.removeAttribute('src');
+        if(!file||!file.type.startsWith('image/'))return;
+        const reader=new FileReader();
+        reader.onload=()=>{if(control.files?.[0]===file){preview.src=reader.result;preview.hidden=false;}};
+        if(file.size<=10*1024*1024)reader.readAsDataURL(file);
+      });
       if(current)box.append(field(t('removePhoto'),reset));
       return {box,id:async(purpose,id)=>control.files?.[0]?(await uploadFile(purpose,control.files[0],id)).id:reset.checked?null:current};
     }
@@ -1017,13 +1027,18 @@
       }
       leadingTools.replaceChildren();trailingTools.replaceChildren();
       const attachmentMenu=moreTools('attach',t('attach'),'wf-chat-attachments');
+      function attachTile(button,icon){
+        const symbol=el('span',icon,'wf-chat-attachment-icon');
+        symbol.setAttribute('aria-hidden','true');button.prepend(symbol);
+        attachmentMenu.menu.append(button);
+      }
       if(!recording&&!requestingCapture){
-        leadingTools.append(attachmentMenu.group);if(!productionDraft)attachmentMenu.menu.append(act(t('attach'),()=>{if(!productionDraft)picker.click();}));
-        if(staff()&&!editing&&!sending)attachmentMenu.menu.append(act(t('quickReplies'),quickReplies));
-        if(room.kind!=='direct'&&!sending)attachmentMenu.menu.append(act(t('mentionMember'),chooseMention));
-        if(production&&!editing&&!sending){const choice=production.choice(room);if(choice)attachmentMenu.menu.append(choice);}
-        if(chatLocation&&!editing&&!sending&&!productionDraft){const choice=chatLocation.choice(room);if(choice)attachmentMenu.menu.append(choice);}
-        if(!productionDraft&&api.can('files.view')&&api.can('files.export'))attachmentMenu.menu.append(act(t('nativeFiles'),chooseNativeFile));
+        leadingTools.append(attachmentMenu.group);if(!productionDraft)attachTile(act(t('attach'),()=>{if(!productionDraft)picker.click();}), '\u{1F4CE}');
+        if(staff()&&!editing&&!sending)attachTile(act(t('quickReplies'),quickReplies), '\u26A1');
+        if(room.kind!=='direct'&&!sending)attachTile(act(t('mentionMember'),chooseMention), '\u{1F464}');
+        if(production&&!editing&&!sending){const choice=production.choice(room);if(choice)attachTile(choice, '\u{1F4CB}');}
+        if(chatLocation&&!editing&&!sending&&!productionDraft){const choice=chatLocation.choice(room);if(choice)attachTile(choice, '\u{1F4CD}');}
+        if(!productionDraft&&api.can('files.view')&&api.can('files.export'))attachTile(act(t('nativeFiles'),chooseNativeFile), '\u{1F5C2}');
         const emoji=options([['','\u{1F642}'],...H.reactions.map(e=>[e,e])],'');emoji.className='wf-chat-emoji';emoji.title=t('emoji');emoji.setAttribute('aria-label',t('emoji'));emoji.disabled=sending;leadingTools.append(emoji);
         emoji.onchange=()=>{if(emoji.value){draft.setRangeText(emoji.value,draft.selectionStart,draft.selectionEnd,'end');emoji.value='';attachmentMenu.group.open=false;draft.dispatchEvent(new Event('input'));draft.focus();}};
       }
@@ -1041,7 +1056,7 @@
       }else if(recording){const time=el('span',t('recording'),'wf-chat-record-time');trailingTools.append(time,iconButton('send',t(recording.kind==='audio'?'sendVoice':'send'),()=>{stopRecord(true,true);drawComposer();},'wf-collab-primary'));if(recording.kind==='video')trailingTools.append(act(t('stop'),()=>{stopRecord(true);drawComposer();}));trailingTools.append(act(t('cancel'),()=>{stopRecord();drawComposer();}));}
       else if(root.navigator.mediaDevices?.getUserMedia&&root.MediaRecorder&&!attached&&!productionDraft&&!editing&&!sending){
         for(const [kind,label] of [['audio','voice'],['video','videoNote']]){
-          const recordButton=kind==='audio'?iconButton('voice',t(label),()=>startRecord(kind)):act(t(label),()=>startRecord(kind));recordButton.disabled=requestingCapture;(kind==='audio'?trailingTools:attachmentMenu.menu).append(recordButton);
+          const recordButton=kind==='audio'?iconButton('voice',t(label),()=>startRecord(kind)):act(t(label),()=>startRecord(kind));recordButton.disabled=requestingCapture;if(kind==='audio')trailingTools.append(recordButton);else attachTile(recordButton, '\u{1F4F9}');
         }
       }
       if(!recording){const sendBtn=iconButton('send',t(editing?'save':'send'),send,'wf-collab-primary');sendBtn.disabled=sending||requestingCapture;trailingTools.append(sendBtn);}
