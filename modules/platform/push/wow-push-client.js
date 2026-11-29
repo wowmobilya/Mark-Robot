@@ -13,14 +13,26 @@
   let previousAccount = null, flight = null, status = 'checking', feedback = '', device = {binding: null, entries: [], selected: ''};
   const locale = () => { const value = doc.documentElement.lang?.toLowerCase().split(/[-_]/)[0]; return ['ar','en','tr','fr','ru'].includes(value) ? value : 'ar'; };
   const localState = () => access?.service?.getSnapshot?.();
-  function accountIdentity() {
-    const state = cloud?.getSnapshot(), account = state?.currentAccount;
-    if (!state?.authenticated || !state.workspaceId || !state.userId || account?.id!==state.userId ||
+  function scopedIdentity(state) {
+    const account=state?.currentAccount;
+    if (!state?.workspaceId || !state.userId || account?.id!==state.userId ||
       account.status!=='active' || account.sessionVersion!==state.sessionVersion || account.role!==state.role) return null;
     const remote=state.mode==='remote', financial=account.role==='owner', local=localState();
     if (!financial && (!remote || !['chat.view','gallery.view','orders.view','myorders.view','tasks.view'].some(p=>account.permissions?.includes(p)))) return null;
     if (local?.configured && (remote ? local.currentAccount?.id!==account.id : local.currentAccount?.role!=='owner')) return null;
     return {workspaceId:state.workspaceId,userId:account.id,sessionVersion:account.sessionVersion,mode:remote?'remote':'local',owner:financial};
+  }
+  function accountIdentity() {
+    const state=cloud?.getSnapshot();
+    return state?.authenticated ? scopedIdentity(state) : null;
+  }
+  // A grant verified by WFCloud can retain an existing native subscription.
+  // It never authorizes enrollment, provider requests or notification history.
+  function savedIdentity() {
+    const state=cloud?.getSnapshot(),expires=Number(state?.offlineExpiresAt);
+    if(state?.authenticated||state?.mode!=='remote'||state?.offlineVerified!==true||
+      typeof state.grantSeal!=='string'||!state.grantSeal||!Number.isFinite(expires)||expires<=Date.now())return null;
+    return scopedIdentity(state);
   }
   const same = (left, right) => !!left && !!right && left.workspaceId === right.workspaceId && left.userId === right.userId && left.sessionVersion === right.sessionVersion;
   const preferenceKey=identity=>'wow.push.enabled:'+identity.workspaceId+':'+identity.userId;
@@ -28,8 +40,8 @@
   function remember(identity,on){try{if(on)root.localStorage?.setItem(preferenceKey(identity),'1');else root.localStorage?.removeItem(preferenceKey(identity));}catch{}}
   const blank = () => ({binding: null, entries: [], selected: ''});
   function snapshot() {
-    const current = accountIdentity(), mine = same(current, device.binding);
-    return {status: current ? status : 'account', busy, feedback: current ? feedback : '', bound: !!mine,owner:current?.owner===true,
+    const current = accountIdentity(), saved=current?null:savedIdentity(), mine = same(current, device.binding);
+    return {status: current ? status : saved ? 'offline' : 'account', busy, feedback: current ? feedback : '', bound: !!mine,owner:(current||saved)?.owner===true,
       entries: mine && device.binding.active ? device.entries.map(row => ({...row})) : [], selected: mine ? device.selected : '',
       canEnable: !!current && status === 'ready' && !busy, canDisable: !!current && (mine || status === 'keyChanged') && !busy,
       canTest: !!current && mine && status === 'enabled' && !busy};
@@ -146,8 +158,17 @@
     if (!started) return Promise.resolve();
     if (busy) { refreshPending = true; return Promise.resolve(); }
     if (flight) return flight;
-    const identity = accountIdentity();
-    if (!identity) { status = 'account'; prepared = null; emit(); return Promise.resolve(); }
+    const identity = accountIdentity(), saved=identity?null:savedIdentity();
+    if (!identity) {
+      status = saved?'offline':'account'; prepared = null; emit();
+      if(!saved)return Promise.resolve();
+      const run=++generation;
+      const operation=store.read().then(async value=>{
+        if(run!==generation||!same(saved,savedIdentity()))return;
+        if(value.binding&&!same(value.binding,saved))await detach(value.binding,false);
+      }).catch(()=>{}).finally(()=>{if(flight===operation)flight=null;emit();});
+      flight=operation;return operation;
+    }
     const run = ++generation;
     status = 'checking'; prepared = null; emit();
     const operation = prepare(run, identity).catch(error => {
@@ -157,16 +178,17 @@
   }
   function sessionChanged() {
     if (!started) return;
-    const identity = accountIdentity(), state = cloud?.getSnapshot(), local = localState();
-    const otherAccount = !!(!identity && (state?.authenticated || state?.mode === 'local' && local?.currentAccount && local.currentAccount.role !== 'owner'));
-    const nextKey = JSON.stringify([identity, otherAccount]);
+    const identity = accountIdentity(), retained=identity||savedIdentity(), state = cloud?.getSnapshot(), local = localState();
+    const otherAccount = !!(!retained && (state?.authenticated || state?.offlineVerified || state?.mode === 'local' && local?.currentAccount && local.currentAccount.role !== 'owner'));
+    const nextKey = JSON.stringify([retained, otherAccount,!!identity]);
     if (nextKey === scopeKey) return;
     const previous = previousAccount;
-    previousAccount = identity; scopeKey = nextKey; generation++; flight = null; prepared = null; verified = ''; feedback = ''; device = blank(); emit();
+    previousAccount = retained; scopeKey = nextKey; generation++; flight = null; prepared = null; verified = ''; feedback = ''; device = blank(); emit();
     // A fresh signed-out tab leaves the closed app's device enrolled. An actual account change detaches it.
-    if (previous && !same(identity, previous) || otherAccount) {
+    if (previous && !same(retained, previous) || otherAccount) {
       store.read().then(({binding}) => {
-        if (binding && (same(binding, previous) || otherAccount && !same(binding, accountIdentity()))) return detach(binding, same(binding, accountIdentity()));
+        const current=accountIdentity(),saved=current||savedIdentity();
+        if(binding&&!same(binding,saved)&&(same(binding,previous)||otherAccount))return detach(binding,same(binding,current));
       }).catch(() => {}).finally(refresh);
     } else refresh();
   }
@@ -225,17 +247,17 @@
     });
   }
   async function beforeSignOut() {
-    const identity = accountIdentity();
+    const live = accountIdentity(), identity=live||savedIdentity();
     if (!identity) return;
     generation++; verified = ''; flight = null; const registration = prepared?.registration; prepared = null;
     try {
       const {binding} = await store.read();
-      if (same(binding, identity)) await detach(binding, true, registration);
+      if (same(binding, identity)) await detach(binding, !!live, registration);
     } catch (_) {
       // Storage may be unavailable in a locked browser profile. Signing the app out must still work.
       const binding = device.binding;
       if (same(binding, identity)) {
-        const remove = cloud.request('push.unsubscribe', {endpoint: binding.endpoint, deviceId: binding.deviceId});
+        const remove = live ? cloud.request('push.unsubscribe', {endpoint: binding.endpoint, deviceId: binding.deviceId}) : Promise.resolve();
         const close = registration?.pushManager.getSubscription().then(sub => sub?.endpoint === binding.endpoint ? sub.unsubscribe() : null);
         await withTimeout(Promise.allSettled([remove, close]), 3000, 'PUSH_UNLINK_PENDING').catch(() => {});
       }

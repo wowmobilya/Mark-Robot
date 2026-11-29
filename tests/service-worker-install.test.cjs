@@ -191,20 +191,21 @@ test('the released HTML and offline shell use the same existing local script and
 });
 test('warm navigation uses exact active-release asset hits without issuing network requests',async()=>{
   const f=fixture();await f.install();f.calls.length=0;
-  const asset='./modules/platform/cloud/wow-cloud-client.js?v=266',cached=f.stores.get(f.context.qa.CACHE_NAME).get(url(asset));
+  const asset=documentAsset('modules/platform/cloud/wow-cloud-client.js'),cached=f.stores.get(f.context.qa.CACHE_NAME).get(url(asset));
   assert.equal((await f.request(asset)).tag,cached.tag);assert.equal(f.calls.length,0);
   f.stores.get(f.context.qa.CACHE_NAME).delete(url(asset));
   assert.match((await f.request(asset)).tag,/^network:/);assert.deepEqual(f.calls,[url(asset)]);
 });
 test('configuration, navigation, unlisted versions and sensitive requests keep the network path',async()=>{
   const f=fixture();await f.install();f.calls.length=0;
+  const current=documentAsset('modules/platform/cloud/wow-cloud-client.js');
   await f.request('./modules/platform/cloud/wow-cloud-config.js?v=2');
   await f.request('./index.html',{mode:'navigate'});
   await f.request('./modules/platform/cloud/wow-cloud-client.js?v=900');
-  await f.request('./modules/platform/cloud/wow-cloud-client.js?v=266',{cache:'no-store'});
+  await f.request(current,{cache:'no-store'});
   await f.request('https://example.supabase.co/rest/v1/private',{headers:{has:()=>true}});
   await f.request('./sensitive',{headers:{has:key=>key==='authorization'}});
-  assert.deepEqual(f.calls,[url('./modules/platform/cloud/wow-cloud-config.js?v=2'),url('./index.html'),url('./modules/platform/cloud/wow-cloud-client.js?v=900'),url('./modules/platform/cloud/wow-cloud-client.js?v=266'),'https://example.supabase.co/rest/v1/private',url('./sensitive')]);
+  assert.deepEqual(f.calls,[url('./modules/platform/cloud/wow-cloud-config.js?v=2'),url('./index.html'),url('./modules/platform/cloud/wow-cloud-client.js?v=900'),current,'https://example.supabase.co/rest/v1/private',url('./sensitive')]);
   assert.equal(f.stores.get(f.context.qa.CACHE_NAME).has('https://example.supabase.co/rest/v1/private'),false);
   assert.equal(f.stores.get(f.context.qa.CACHE_NAME).has(url('./sensitive')),false);
 });

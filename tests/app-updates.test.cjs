@@ -32,7 +32,7 @@ test('automatic reload rechecks current drafts and runs only once on a clean idl
   assert.deepEqual(a.stored,{key:'from-release:174',at:1000});
 });
 test('dialogs, editing, speech, camera, pending writes, packs and hidden pages block both refresh paths',()=>{
-  for(const key of ['dirty','editing','dialog','busy','speech','camera','downloading']){
+  for(const key of ['dirty','editing','dialog','busy','speech','camera','downloading','sessionUnsafe']){
     const a=coordinator();a.api.changed(worker());a.set({[key]:true});assert.equal(a.api.attempt(),false,key);assert.equal(a.api.attempt(true),false,key);
   }
   assert.equal(blocking({visible:false}),'hidden');
@@ -127,6 +127,26 @@ test('browser integration registers the real worker without cache reuse or an ex
   f.registration.installing={state:'installed',addEventListener(){}};f.registration.emit('updatefound');assert.equal(f.context.WFAppUpdates.status().available,false);
   f.sw.controller={state:'activated',addEventListener(){}};f.sw.emit('controllerchange');assert.equal(f.context.WFAppUpdates.status().available,true);assert.equal(f.reloads,0);
 });
+test('an update waits for a reload-safe remembered session without signing out a memory-only account',async()=>{
+  const f=browserFixture();await settleUpdate();
+  let resumable=false;
+  f.context.WFCloud={canResumeAfterReload:()=>resumable};
+  f.sw.controller={state:'activated',addEventListener(){}};f.sw.emit('controllerchange');
+  assert.equal(f.context.WFAppUpdates.status().reason,'session');
+  assert.equal(f.context.WFAppUpdates.status().canAutoReload,false);
+  assert.equal(f.context.WFAppUpdates.refresh(),false);assert.equal(f.reloads,0);
+  resumable=true;
+  assert.equal(f.context.WFAppUpdates.status().canReload,true);
+  assert.equal(f.context.WFAppUpdates.refresh(),true);assert.equal(f.reloads,1);
+});
+test('unavailable session continuation storage holds an update instead of forcing a sign-out',async()=>{
+  const f=browserFixture();await settleUpdate();
+  f.context.WFCloud={canResumeAfterReload(){throw Error('storage unavailable');}};
+  f.sw.controller={state:'activated',addEventListener(){}};f.sw.emit('controllerchange');
+  assert.equal(f.context.WFAppUpdates.refresh(),false);assert.equal(f.reloads,0);
+  assert.equal(f.context.WFAppUpdates.status().reason,'session');
+});
+function settleUpdate(){return new Promise(setImmediate);}
 test('ordinary typing and speech status do not scan dialog or header geometry without an update',async()=>{
   const f=browserFixture();await new Promise(setImmediate);const before=f.scans;
   const {target}=draftRoot(f,'page-add-company');

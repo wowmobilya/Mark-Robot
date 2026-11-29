@@ -91,19 +91,21 @@ function runtime({initial=identity(),readFailure=false,missingPolicy=false,tabSt
     async settle(){let drained=0;for(let i=0;i<4;i++){while(frames.length){assert(++drained<=50,'permission controls must not create an animation-frame loop');frameRuns++;frames.shift()();}await flush();}assert.equal(frames.length,0,'permission controls must settle');}};
 }
 function remoteService(role='owner',verifiedFounder=false){
-  let error=null,barrier=null;const calls=[];
+  let error=null,barrier=null;const calls=[],requests=[];
   const account=row('remote-'+role,role);delete account.credential;
   const state={configured:true,revision:1,currentAccount:account,accounts:[account],audit:[]};
   const client=cloudAPI.create({mode:'remote',config:{enabled:true,endpoint:'https://test.supabase.co/functions/v1/wow-cloud',publishableKey:'public-test-key'},
     fetch:async(_url,options)=>{
-      const request=JSON.parse(options.body);calls.push(request.action);if(barrier)await barrier;
+      const request=JSON.parse(options.body);calls.push(request.action);requests.push(copy(request));if(barrier)await barrier;
       if(error?.code==='NETWORK')throw new TypeError('Network unavailable');
       const status=error?.status||200,body=error?{ok:false,error}:{ok:true,workspaceId:'workspace-1',identity:state,
         ...(request.action==='platform.identity'?{verifiedFounder}:{}),
-        ...(request.action==='auth.signIn'?{session:{access_token:'fixture-access',refresh_token:'fixture-refresh',expires_at:Math.floor(Date.now()/1000)+3600}}:{})};
+        ...(request.action==='auth.signIn'?{session:{access_token:'fixture-access',refresh_token:'fixture-refresh',expires_at:Math.floor(Date.now()/1000)+3600}}:{}),
+        ...(request.action==='sync.pull'?{changes:[],cursor:0,hasMore:false}:{}),
+        ...(request.action==='sync.push'?{batchId:request.batchId,changes:request.operations.map(op=>({store:op.store,id:op.id,revision:op.baseRevision+1,deleted:op.kind==='delete',...(op.kind==='delete'?{}:{value:op.value})}))}:{})};
       return {ok:status>=200&&status<300,status,json:async()=>copy(body)};
     }});
-  return {client,calls,fail:value=>{error=value;},hold(){let release;barrier=new Promise(resolve=>{release=resolve;});return()=>{barrier=null;release();};}};
+  return {client,calls,requests,fail:value=>{error=value;},hold(){let release;barrier=new Promise(resolve=>{release=resolve;});return()=>{barrier=null;release();};}};
 }
 function businessDatabase(initial){
   const saved=new Map(Object.entries(initial).map(([store,rows])=>[store,new Map(rows.map(row=>[row.id,copy(row)]))]));
@@ -129,6 +131,54 @@ function installStorage(h,initial){
   vm.runInContext(extract('wfWriteBatch')+'\n'+extract('wfReadRaw'),ctx);
   return business;
 }
+async function installRemoteStorage(h,remote){
+  const sync=require('../modules/platform/cloud/wow-cloud-sync.js'),idb=new (require('fake-indexeddb').IDBFactory)();
+  const database=await new Promise((resolve,reject)=>{
+    const request=idb.open(remote.client.cacheName(),1);
+    request.onupgradeneeded=()=>{for(const name of ['companies','products','invoices','payments','settings','media'])request.result.createObjectStore(name,{keyPath:'id'});sync.upgrade(request.result);};
+    request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);
+  });
+  let online=true;
+  const engine=sync.create({getDB:async()=>database,client:remote.client,crypto:webcrypto,isOnline:()=>online,isVisible:()=>true,setTimeout:()=>1,clearTimeout(){}});
+  Object.assign(h.context,{db:database,WFCloudSyncEngine:engine,WF_MEDIA_STORE:'media',WF_MEDIA_PERSISTED:new Set(),wfDehydrateClone:copy,
+    initDB:async()=>database,wfStorageWriteError(){},wfDriveOnDatabaseCommit(){},wfReconnectDB:async()=>database});
+  vm.runInContext(extract('wfWriteBatch')+'\n'+extract('wfReadRaw'),h.context);
+  await engine.start({initialPull:true});
+  const read=(store,method,id)=>new Promise((resolve,reject)=>{const request=database.transaction(store).objectStore(store)[method](id);request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);});
+  return {engine,online:value=>{online=value;},get:(store,id)=>read(store,'get',id),rows:store=>read(store,'getAll'),close(){engine.stop();database.close();}};
+}
+
+test('the real public writer saves warm offline owner and employee edits and replays only after recovery',async()=>{
+  for(const role of ['owner','sales'])for(const failure of [{code:'NETWORK'},{code:'SERVICE_UNAVAILABLE',status:503}]){
+    const remote=remoteService(role),h=runtime({cloud:remote.client,search:'?wf-cloud='+ (role==='owner'?'owner':'employee')});await h.signed();
+    const business=await installRemoteStorage(h,remote);
+    try{
+      assert.equal(business.engine.canWriteLocally(),true);remote.fail(failure);business.online(false);
+      await h.context.wfWriteBatch([{store:'companies',value:{id:'offline-customer',name:'Saved while disconnected'}}]);
+      assert.equal((await business.get('companies','offline-customer')).name,'Saved while disconnected');
+      assert.equal((await business.rows('wf_cloud_outbox')).length,1);
+      assert.equal(remote.calls.filter(action=>action==='sync.push').length,0);assert.equal(h.reloads(),0);
+      assert.equal(remote.client.getSnapshot().authenticated,true);
+      if(role==='sales')await assert.rejects(h.context.wfWriteBatch([{store:'settings',value:{id:'main',companyName:'Unauthorized'}}]),/ACCESS_DENIED/);
+      remote.fail(null);business.online(true);await remote.client.refresh();await business.engine.syncNow();
+      assert.equal((await business.rows('wf_cloud_outbox')).length,0);
+      assert.equal(remote.calls.filter(action=>action==='sync.push').length,1);
+      assert.equal(remote.requests.find(request=>request.action==='sync.push').operations[0].value.name,'Saved while disconnected');
+    }finally{business.close();}
+  }
+});
+
+test('the public writer refuses transient fallback without a completed scoped projection and rejects real revocation',async()=>{
+  const remote=remoteService('sales'),h=runtime({cloud:remote.client,search:'?wf-cloud=employee'});await h.signed();
+  const unbound=installStorage(h,{companies:[],media:[]});remote.fail({code:'NETWORK'});
+  await assert.rejects(h.context.wfWriteBatch([{store:'companies',value:{id:'blocked',name:'No bound copy'}}]));assert.equal(unbound.get('companies','blocked'),undefined);
+  remote.fail(null);const business=await installRemoteStorage(h,remote);
+  try{
+    remote.fail({code:'SESSION_REVOKED',status:401});
+    await assert.rejects(h.context.wfWriteBatch([{store:'companies',value:{id:'revoked',name:'No longer allowed'}}]));
+    assert.equal(await business.get('companies','revoked'),undefined);assert.equal((await business.rows('wf_cloud_outbox')).length,0);
+  }finally{business.close();}
+});
 
 test('identity initialization failures leave every synchronous guard closed',async()=>{
   for(const options of [{readFailure:true},{missingPolicy:true}]){
@@ -220,9 +270,15 @@ test('owner revocation and storage failures still lock instead of being mistaken
   }
 });
 
-test('remote employee refresh failures retain the existing fail-closed lock behavior',async()=>{
-  const remote=remoteService('sales'),h=runtime({cloud:remote.client,search:'?wf-cloud=employee'});await h.signed('worker');remote.fail({code:'NETWORK'});
-  h.intervals[0]();await h.settle();assert.equal(h.reloads(),1);assert.equal(h.document.documentElement.dataset.wfAccountState,'locked');assert.equal(h.access.can('invoices.edit'),false);
+test('a verified employee retains their own workspace through a transient failure, and locks on a real denial',async()=>{
+  const remote=remoteService('sales'),h=runtime({cloud:remote.client,search:'?wf-cloud=employee'});await h.signed('worker');
+  for(const error of [{code:'NETWORK'},{code:'RATE_LIMITED',status:429},{code:'SERVICE_UNAVAILABLE',status:503}]){
+    remote.fail(error);h.intervals[0]();await h.settle();
+    assert.equal(h.reloads(),0);assert.equal(h.document.documentElement.dataset.wfAccountState,'ready');
+    assert.equal(h.access.can('invoices.edit'),true);assert.equal(h.access.can('accounts.edit'),false);
+  }
+  remote.fail({code:'SESSION_REVOKED',status:401});h.events.get('online')();await h.settle();
+  assert.equal(h.reloads(),1);assert.equal(h.access.can('invoices.edit'),false);
 });
 
 test('synchronous printing/navigation guards see idle expiry before the periodic refresh',async()=>{

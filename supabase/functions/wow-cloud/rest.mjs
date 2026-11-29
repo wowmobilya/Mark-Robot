@@ -96,6 +96,12 @@ export function createRestDependencies({url,serviceKey,fetch:fetcher=globalThis.
     // Fixed service-only credential lookup; never part of module/app dispatch.
     founderActivation:(actor,action,data)=>call('/rest/v1/rpc/wow_founder_activation',{body:{p_user:actor.userId,p_session:actor.sessionId,p_action:action,p_data:data},kind:'rpc'}),
     consumeOwnerRecovery:(id,owner,email)=>call('/rest/v1/rpc/wow_password_recovery_consume',{body:{p_request:id,p_owner:owner,p_email:email},kind:'rpc'}),
+    async offlineSessionTimes(actor,version){
+      const params=new URLSearchParams({select:'started_at,last_active_at',session_id:'eq.'+actor.sessionId,
+        account_id:'eq.'+actor.userId,session_version:'eq.'+version,closed_at:'is.null',limit:'1'});
+      const rows=await call('/rest/v1/wow_sessions?'+params,{method:'GET'});
+      return rows[0];
+    },
     offlineSigningKey:()=>call('/rest/v1/rpc/wow_offline_owner_signing_key',{body:{},kind:'rpc'}),
     supportRpc:(actor,action,data)=>call('/rest/v1/rpc/wow_support_service',{body:{p_user:actor.userId,p_session:actor.sessionId,p_action:action,p_data:data},kind:'rpc'}),
     announcementRpc:(actor,action,data)=>call('/rest/v1/rpc/wow_announcement_service',{body:{p_user:actor.userId,p_session:actor.sessionId,p_action:action,p_data:data},kind:'rpc'}),

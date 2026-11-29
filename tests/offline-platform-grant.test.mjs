@@ -61,16 +61,16 @@ test('ES256 saved-copy grant verifies exact app/issuer/pin, proof of device poss
 });
 
 const ownerMarkers=new WeakMap();
-function browser(f,factory,{live=false,localRole='owner',localVersion=localEpoch,mode='local',configured=true}={}) {
+function browser(f,factory,{live=false,localRole='owner',localVersion=localEpoch,mode='local',configured=true,outage=''}={}) {
   const mk=()=>({children:[],dataset:{},classList:{add(){},toggle(){}},setAttribute(){},addEventListener(){},
     append(...a){this.children.push(...a);},replaceChildren(...a){this.children=a;}});
   if(!ownerMarkers.has(factory))ownerMarkers.set(factory,new Map());
   const markers=ownerMarkers.get(factory),localStorage={getItem:k=>markers.get(k)||null,setItem:(k,v)=>markers.set(k,v)};
   const calls=[],subs=[],events=new Map(),mounted=[];
-  let connected=live,route='gallery',isLive=live,lastError='',generation=live?1:0;
+  let connected=live||!!outage,route='gallery',isLive=live,lastError='',generation=live?1:0;
   const local={configured,currentAccount:configured&&localRole?{id:localOwner,role:localRole,sessionVersion:localVersion,status:'active',permissions:['gallery.view']}:null};
   const current=()=>isLive?{authenticated:true,mode,workspaceId:f.workspace,userId:f.account.id,role:'owner',authGeneration:generation,sessionVersion:3,currentAccount:f.account,
-    connection:'online',lastVerifiedAt:f.clock.ms}:{authenticated:false,mode,workspaceId:null,userId:null,currentAccount:null,authGeneration:generation,connection:lastError?'signed-out':'offline',lastError};
+    connection:'online',lastVerifiedAt:f.clock.ms}:{authenticated:false,mode,workspaceId:null,userId:null,currentAccount:null,authGeneration:generation,connection:lastError?'signed-out':outage?'error':'offline',lastError:lastError||outage};
   const store=Store.create({indexedDB:factory,uuid,now:()=>f.clock.ms});
   const cloud={getSnapshot:current,subscribe:fn=>subs.push(fn),isConfigured:()=>true,getConfig:()=>({endpoint}),request:async(action,p,opts)=>{
     opts.assertAuthorized?.();calls.push(action);if(!isLive)assert.fail('cold offline grant initiated a cloud call');
@@ -121,6 +121,16 @@ test('a fresh offline app/window with a verified local owner reopens its real ca
   assert.equal(receipts[0].result.orderId,'server-confirmed');assert.equal(receipts[0].queueId,queued.queueId);
   cold.signOut();await until(async()=>!(await count(cold.store,'grantState')).some(r=>r.envelope));
   const reopened=browser(f,factory);await new Promise(r=>setTimeout(r,25));assert.equal(reopened.mounted.length,0);
+});
+
+test('a browser reporting online can open a signed local-owner copy on a temporary server failure',async()=>{
+  const f=await server(),factory=new IDBFactory(),first=browser(f,factory,{live:true});
+  await until(()=>first.mounted[0]?.result);await until(async()=>(await count(first.store,'grantState')).some(r=>r.envelope));
+  for(const outage of ['SERVICE_UNAVAILABLE','RATE_LIMITED']){
+    const cold=browser(f,factory,{outage});await until(()=>cold.mounted[0]?.result);
+    assert.equal(cold.root.navigator.onLine,true);assert.equal(cold.mounted[0].session.authenticated,false);
+    assert.equal(cold.mounted[0].result._sync.source,'device');assert.deepEqual(cold.calls,[]);
+  }
 });
 
 test('operator helper creates only a protected private file and refuses to overwrite it',async()=>{

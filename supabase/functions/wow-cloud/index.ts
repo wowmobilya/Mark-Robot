@@ -94,7 +94,7 @@ const moduleActions={...workflow.actions,...createPlatformWorkflowActions(remote
     projectUrl:Deno.env.get('SUPABASE_URL'),secretKey:secretKeys.default||Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
   })}),
   ...createAssistantActions({moduleRpc:remote.moduleRpc,provider:assistantProvider}),
-  ...createOfflineGrantActions({rpc:remote.rpc,origins,permissionKeys:policy.permissionKeys,
+  ...createOfflineGrantActions({rpc:remote.rpc,offlineSessionTimes:remote.offlineSessionTimes,origins,permissionKeys:policy.permissionKeys,
     endpoint:(Deno.env.get('SUPABASE_URL')||'').replace(/\/$/,'')+'/functions/v1/wow-cloud',
     signingKey:Deno.env.get('WOW_OFFLINE_OWNER_SIGNING_JWK'),loadSigningKey:remote.offlineSigningKey})};
 const app=createHandler({...remote,origins,moduleActions,publicActions:{...companyJoin.publicActions,...founderActivation.publicActions,...customerAuth.publicActions,...ownerActivation.publicActions},policy,dataPolicy:globals.WFAccountDataPolicy,costCore:globals.WFCostCore});

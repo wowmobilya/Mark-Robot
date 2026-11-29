@@ -31,6 +31,10 @@
     if(active.configured&&(!account||account.status&&account.status!=='active'||account.expiresAt&&Date.parse(account.expiresAt)<=Date.now()))return null;
     if(state.mode==='local'&&active.configured&&account?.role!=='owner')return null;
     if(state.mode==='remote'&&account?.id!==remote.id)return null;
+    if(state.mode==='remote'&&root.WFOfflineOwnerGrant?.remoteBinding){
+      const b=root.WFOfflineOwnerGrant.remoteBinding(cloud.getConfig().endpoint,state.workspaceId,remote,state.lastVerifiedAt||0,account);
+      return {...b,runtime:JSON.stringify([b.scope,state.authGeneration]),offlineVerified:state.offlineVerified===true,grantSeal:state.grantSeal};
+    }
     const grants=a=>a?.role==='owner'?'*':(a?.permissions||[]).slice().sort();
     const owner=JSON.stringify([cloud?.getConfig?.().endpoint||'',state.workspaceId,state.userId,state.mode,!!active.configured,account?.id||'']);
     const cloudVersion=state.sessionVersion||0,localVersion=account?.sessionVersion||0;
@@ -49,6 +53,9 @@
     const state=session(),active=local(),access=root.WFAccountAccess;
     if(!active||!access?.can?.(permission))return false;
     if(!state.authenticated){
+      if(state.mode==='remote'&&state.offlineVerified)return !!state.currentAccount&&active.currentAccount?.id===state.userId&&
+        (offlineRoute(permission)||['customers.view','invoices.view','payments.view'].includes(permission))&&
+        root.WFAccountPolicy?.can(state.currentAccount,permission)===true;
       const saved=ownerGrant?.active();
       return !!saved&&!!active.configured&&active.currentAccount?.role==='owner'&&
         (offlineRoute(permission)||['customers.view','invoices.view','payments.view'].includes(permission))&&
@@ -66,7 +73,7 @@
     config:()=>({enabled:cloud.isConfigured?.()===true,endpoint:cloud.getConfig?.().endpoint,pin:root.WOW_CLOUD_CONFIG?.offlineGrantPin,
       origin:root.location?.origin,permissionKeys:root.WFAccountPolicy?.permissionKeys||[]}),liveIdentity:state=>state.authenticated?moduleIdentity(state):null,notify:schedule});
   const transport=root.WFModuleTransport?.create({store:deviceStore,identity:moduleIdentity,can,remote:(action,payload,assertAuthorized)=>cloud.request(action,payload,{authenticated:true,assertAuthorized}),
-    verifySession:()=>cloud.refresh(),onBindingRevoked:()=>{ownerGrant?.recheck();schedule();}});
+    verifySession:()=>cloud.refresh(),onBindingRevoked:()=>{cloud?.recheckSavedAccess?.();ownerGrant?.recheck();schedule();}});
   transport?.start();
   let lastScope=scope(moduleSession()),queued=false,callIdentity='',callUi=null;
   function syncCalls(){
@@ -74,12 +81,26 @@
     if(identity===callIdentity&&callUi)return callUi;
     callUi?.dispose();callUi=null;callIdentity='';
     if(!identity||!root.WFChatCallUI||!doc.body)return null;
-    const assertAuthorized=()=>{if(identity!==scope(session())||!session().authenticated||!can('chat.edit'))throw failure();};
+    const assertAuthorized=()=>{if(identity!==scope(session())||!session().authenticated||!can('chat.edit'))throw Object.assign(failure(),{local:true});};
+    const scopedRequest=async(action,payload,check=assertAuthorized)=>{
+      check();const result=await cloud.request(action,payload,{authenticated:true,assertAuthorized:check});check();return result;
+    };
     const api={getSession:session,can,request:async(action,payload)=>{
-      assertAuthorized();
       if(!action.startsWith('chat.call.'))throw failure();
-      const result=await cloud.request(action,payload,{authenticated:true,assertAuthorized});
-      assertAuthorized();return result;
+      return scopedRequest(action,payload);
+    },getCallPhotos:async(roomId,participantIds,isCurrent)=>{
+      const check=()=>{
+        if(!isCurrent())throw Object.assign(Error('CALL_CANCELLED'),{code:'CALL_CANCELLED',local:true});
+        assertAuthorized();
+        if(!can('chat.view'))throw Object.assign(Error('ACCESS_DENIED'),{code:'ACCESS_DENIED',local:true});
+      };
+      const {members}=await scopedRequest('chat.members',{roomId},check);
+      const people=(members||[]).filter(p=>p.state==='active'&&p.avatar&&participantIds.includes(p.id));
+      const photos=await Promise.allSettled(people.map(async p=>{
+        const handle=await scopedRequest('chat.asset',{purpose:'profile',targetId:p.id},check);
+        return [p.id,root.WFFileCore.authorizedUrl(handle.url)];
+      }));
+      check();return new Map(photos.filter(result=>result.status==='fulfilled').map(result=>result.value));
     },realtimeCredentials:async()=>{
       assertAuthorized();const result=await cloud.realtimeCredentials();assertAuthorized();
       if(result.userId!==session().userId)throw failure();
@@ -173,8 +194,11 @@
     }catch(_){if(generation===entry.generation){release(entry);const latest=moduleSession();notice(entry,scope(latest)?'error':connectionNotice(entry,latest));}}
   }
   function sync(){
-    ownerGrant?.update().catch(()=>{});transport?.update();syncCalls()?.updateLanguage();
+    ownerGrant?.update().catch(()=>{});transport?.update();
     const nowScope=scope(moduleSession());
+    // A pending resume check temporarily closes guards. Keep this account’s existing drafts mounted until its result.
+    if(nowScope&&nowScope===lastScope&&root.WFAccountAccess?.isRevalidating?.())return;
+    syncCalls()?.updateLanguage();
     if(nowScope!==lastScope){lastScope=nowScope;for(const entry of entries.values())release(entry);}
     for(const entry of entries.values()){
       const active=local();
@@ -239,5 +263,5 @@
   function guard(){root.WFAppUpdates?.registerGuard?.('mark-robot-modules',()=>!!callUi?.hasActiveCall()||[...entries.values()].some(dirty));}
   guard();root.addEventListener('load',guard,{once:true});
   root.WFModules=Object.freeze({register,open,refresh:()=>{const entry=entries.get(current());if(entry&&mayLeave(entry))activate(entry,true);},
-    getSession:session,can,locale});
+    getSession:session,canResumeSavedOwner:()=>ownerGrant?.canResumeAfterReload()===true,can,locale});
 })(typeof window==='object'?window:globalThis);

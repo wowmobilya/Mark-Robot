@@ -63,7 +63,8 @@
     "modules/chat-business.sql",
     "modules/chat-production.sql",
     "modules/company-call-controls.sql",
-    "modules/provider-usage.sql"
+    "modules/provider-usage.sql",
+    "modules/chat-polls.sql"
   ],
   "liveAcceptanceRequired": [
     "authorized-target-inventory-and-backup",

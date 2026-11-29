@@ -49,6 +49,15 @@
   }
   function isTransient(error){return ['NETWORK','STORAGE_UNAVAILABLE','SERVICE_UNAVAILABLE'].includes(error?.code);}
   function after(value,other){try{return BigInt(value||0)>BigInt(other||0);}catch{return false;}}
-  const core={validRoom:v=>typeof v==='string'&&uuid.test(v),links,parts,content,after,recorderType,isTransient,reactions:['👍','❤️','😂','😮','😢','🙏','🎉','🔥','👏','👎']};
+  function avatarName(name,username=''){return (String(name??'').trim()||String(username??'').trim()).replace(/\s+/gu,' ');}
+  function avatarTone(name,username){
+    let hash=0;for(const character of avatarName(name,username).normalize('NFC').toLowerCase())hash=(Math.imul(hash,31)+character.codePointAt(0))>>>0;
+    return hash%6;
+  }
+  function avatarNameSize(name,username){
+    const value=avatarName(name,username),count=typeof Intl.Segmenter==='function'?Array.from(new Intl.Segmenter(undefined,{granularity:'grapheme'}).segment(value)).length:Array.from(value).length;
+    return count<=10?'short':count<=22?'medium':count<=40?'long':'extended';
+  }
+  const core={validRoom:v=>typeof v==='string'&&uuid.test(v),links,parts,content,after,recorderType,isTransient,avatarName,avatarTone,avatarNameSize,reactions:['👍','❤️','😂','😮','😢','🙏','🎉','🔥','👏','👎']};
   root.WFChatCore=core;if(typeof module!=='undefined'&&module.exports)module.exports=core;
 })(globalThis);

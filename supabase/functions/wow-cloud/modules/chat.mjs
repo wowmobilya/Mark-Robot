@@ -77,6 +77,10 @@ export function createChatActions({moduleRpc,storage,voiceTurn={},fetchImpl=fetc
     'room.delete':(a,b)=>rpc(a,'room.delete',room(b)),
     send:(a,b)=>{
       const production=Object.hasOwn(b,'productionRef');
+      if(Object.hasOwn(b,'poll')){
+        demand(b.poll===true&&!production&&!b.fileId&&!b.assetId);
+        return rpc(a,'send',{...room(b),requestId:uuid(b.requestId),text:short(b.text,240),poll:true,draftRevision:null});
+      }
       if(production)demand(!Object.hasOwn(b,'fileId')&&!Object.hasOwn(b,'assetId'));
       return rpc(a,'send',{...room(b),requestId:uuid(b.requestId),text:short(b.text??'',8000,true),messageId:optional(b.replyId,id),assetId:optional(b.assetId,uuid),...draftGuard(b),...chosenMentions(b),...(b.fileId?{fileId:uuid(b.fileId)}:{}),...(production?{productionRef:normalizeProductionRef(b.productionRef)}:{})});
     },
@@ -96,6 +100,7 @@ export function createChatActions({moduleRpc,storage,voiceTurn={},fetchImpl=fetc
     },
     info:(a,b)=>rpc(a,'info',message(b)),
     react:(a,b)=>rpc(a,'react',{...message(b),emoji:choice(b.emoji,reactions)}),
+    pollVote:(a,b)=>rpc(a,'pollVote',{...message(b),choice:choice(b.choice,['yes','no']),revision:integer(b.revision,0,999999999)}),
     star:(a,b)=>rpc(a,'star',{...message(b),active:bool(b.active)}),
     typing:(a,b)=>rpc(a,'typing',{...room(b),typing:bool(b.typing)}),
     read:(a,b)=>rpc(a,'read',message(b)),

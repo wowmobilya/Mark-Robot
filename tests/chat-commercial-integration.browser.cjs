@@ -101,7 +101,7 @@ test('the actual chat shell stages location in its existing draft and sends only
     assert.equal(payload.roomId,'00000000-0000-4000-8000-000000000002');assert.equal(payload.text,link);
     assert.equal(await page.locator('[data-msg="3"] a').count(),1,'one map action, no duplicate raw-link paragraph');
     const layout=await page.locator('.wf-chat-composer').evaluate(e=>{
-      const r=e.getBoundingClientRect(),button=e.querySelector('.wf-chat-trailing-tools .wf-collab-primary'),b=button.getBoundingClientRect();
+      const r=e.getBoundingClientRect(),button=e.querySelector('.wf-chat-primary-action'),b=button.getBoundingClientRect();
       return {fits:r.left>=-1&&r.right<=innerWidth+1&&r.top>=0&&r.bottom<=innerHeight+1,hit:document.elementFromPoint(b.x+b.width/2,b.y+b.height/2)?.closest('button')===button};
     });assert.ok(layout.fits&&layout.hit,JSON.stringify(layout));
     assert.equal(rejected.some(url=>/openstreetmap|geocod|maptile/i.test(url)),false,'preview/render sends no location to a map service');

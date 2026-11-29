@@ -110,6 +110,49 @@ test('a changed account cannot finish a previous in-flight enrollment or read it
   assert.equal((await f.store.read()).binding, null); assert(!f.api.getSnapshot().canTest); assert.deepEqual(f.api.getSnapshot().entries, []);
 });
 
+test('an enrolled owner or employee keeps closed-app call delivery through a verified offline reopen and reconnection',async()=>{
+  for(const identity of [{role:'owner'}, {role:'sales',userId:'employee',permissions:['chat.view']}]){
+    const f=fixture({state:identity});await f.api.ready;await f.api.enable();
+    const binding=(await f.store.read()).binding,requests=f.calls.length;
+    const offline={authenticated:false,offlineVerified:true,grantSeal:'verified-device-grant',offlineExpiresAt:Date.now()+60000,connection:'offline'};
+    f.state(offline);await settle();await f.api.refresh();
+    assert.equal((await f.store.read()).binding.deviceId,binding.deviceId);
+    assert.equal(f.calls.length,requests,'saved access must not request or unregister anything');
+    assert.equal(f.api.getSnapshot().status,'offline');assert.equal(f.api.getSnapshot().canEnable,false);
+    assert.equal(f.api.getSnapshot().canTest,false);assert.deepEqual(f.api.getSnapshot().entries,[]);
+    const cold=fixture({store:f.store,state:{...identity,...offline}});cold.native(f.subscription);await cold.api.ready;
+    assert.equal((await cold.store.read()).binding.deviceId,binding.deviceId);assert.equal(cold.calls.length,0);
+    const w=worker(cold.store);
+    await w.run('push',{data:{json:()=>({...event,...binding,kind:'call',route:'chat',params:{roomId:'00000000-0000-4000-8000-000000000002',callId:'00000000-0000-4000-8000-000000000003'}})}});
+    assert.equal(w.shown[0].actions[0].action,'open-call');assert.equal(w.shown[0].requireInteraction,true);
+    f.state({authenticated:true,offlineVerified:false,connection:'online'});await settle();await f.api.refresh();
+    assert.equal((await f.store.read()).binding.deviceId,binding.deviceId);assert.equal(f.api.getSnapshot().status,'enabled');
+    assert.equal(f.calls.filter(call=>call==='browser.subscribe').length,1);
+  }
+});
+
+test('unverified, expired, changed and locally mismatched saved sessions cannot retain an enrolled device',async()=>{
+  const saved={authenticated:false,offlineVerified:true,grantSeal:'verified-device-grant',offlineExpiresAt:Date.now()+60000};
+  for(const change of [{offlineVerified:false},{grantSeal:''},{offlineExpiresAt:1},{userId:'different'},
+    {sessionVersion:2},{currentAccount:{id:'owner',role:'owner',status:'disabled',sessionVersion:1}}]){
+    const f=fixture();await f.api.ready;await f.api.enable();f.state({...saved,...change});
+    await settle();await settle();
+    assert.equal((await f.store.read()).binding,null,JSON.stringify(change));assert(f.calls.includes('browser.unsubscribe'));
+  }
+  const f=fixture();await f.api.ready;await f.api.enable();f.state(saved);await settle();
+  f.local({configured:true,currentAccount:{id:'another',role:'sales'}});await settle();await settle();
+  assert.equal((await f.store.read()).binding,null);
+});
+
+test('explicit sign-out from saved access clears the device without using an offline grant as a server credential',async()=>{
+  const f=fixture();await f.api.ready;await f.api.enable();
+  f.state({authenticated:false,offlineVerified:true,grantSeal:'verified-device-grant',offlineExpiresAt:Date.now()+60000});await settle();
+  const before=f.calls.filter(call=>call.action).length;
+  await f.api.beforeSignOut();
+  assert.equal((await f.store.read()).binding,null);assert(f.calls.includes('browser.unsubscribe'));
+  assert.equal(f.calls.filter(call=>call.action).length,before);
+});
+
 test('same-owner native key rotation is re-registered after verified authentication; changed application keys require an explicit reset', async () => {
   const f = fixture(); await f.api.ready; await f.api.enable(); const id = (await f.store.read()).binding.deviceId;
   f.subscription.endpoint += '-renewed'; await f.api.refresh();
