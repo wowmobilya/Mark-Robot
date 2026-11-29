@@ -22,6 +22,9 @@ async function fixture(t){
     await page.goto(url);
     for(const file of ['owner-invite.js','company-join.js'])await page.addScriptTag({path:path.join(__dirname,'..',file)});
     await page.evaluate(({type,lang,base,workspace})=>{
+      // Keep camera mocks on a stable object. WebKit can collect the native
+      // MediaDevices wrapper and discard a method assigned directly to it.
+      Object.defineProperty(navigator,'mediaDevices',{configurable:true,value:{}});
       const container=document.querySelector('main');
       window.signedIn=false;
       window.WFCloudClient={getClient:()=>({getSnapshot:()=>({authenticated:window.signedIn})})};
@@ -98,7 +101,10 @@ test('camera denial and timeout leave paste available and cancelled acquisition 
     navigator.mediaDevices.getUserMedia=()=>new Promise(resolve=>{window.acquired=resolve;});
   });
   const scan=page.getByRole('button',{name:'Scan the QR code with camera'});
-  await scan.click();await page.clock.fastForward(46000);
+  await page.requestGC();
+  await scan.click();
+  assert.equal(await page.evaluate(()=>typeof window.acquired),'function','the permission request is pending before its deadline');
+  await page.clock.fastForward(46000);
   assert.match(await page.getByRole('status').innerText(),/timed out/);
   await page.evaluate(()=>{
     window.lateTrack=document.createElement('canvas').captureStream().getVideoTracks()[0];
