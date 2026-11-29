@@ -20,7 +20,12 @@ async function fixture(t,{touch=true,lang='en',html='',localAccounts=false}={}){
   await page.evaluate(()=>{window.seen=[];for(const event of ['input','change','blur'])document.addEventListener(event,e=>{if(e.target.closest?.('#workspace'))seen.push([e.target.id||e.target.name,event,e.target.value]);},true);});
   return page;
 }
-const action=(page,key)=>page.locator('#wfTouchKeyboard [data-action="'+key+'"]').click();
+const action=async(page,key)=>{
+  const target=page.locator('#wfTouchKeyboard [data-action="'+key+'"]:visible').first();
+  if(!await target.count()&&['select','undo','left','right','paste','clear'].includes(key))await page.locator('#wfTouchKeyboard [data-action="tools"]').click();
+  return target.click();
+};
+const chooseKeys=async(page,language)=>{await action(page,'language');await page.locator('#wfTouchKeyboard [data-language="'+language+'"]').click();};
 const key=(page,value)=>page.locator('#wfTouchKeyboard [data-key]').evaluateAll((buttons,text)=>{const button=buttons.find(b=>b.dataset.key===text);if(!button)throw new Error('No key '+text);button.click();},value);
 const select=async(page,start,end=start)=>page.locator('#wfTouchKeyboardEditor:not([hidden])').evaluate((el,range)=>{el.setSelectionRange(...range);},[start,end]);
 const paste=async(page,text)=>page.locator('#wfTouchKeyboardEditor:not([hidden])').evaluate((el,text)=>{const data=new DataTransfer();data.setData('text/plain',text);el.dispatchEvent(new ClipboardEvent('paste',{bubbles:true,cancelable:true,clipboardData:data}));},text);
@@ -66,8 +71,8 @@ test('file, date, select, readonly and disabled controls keep their existing beh
 
 test('all five layouts enter their own characters and Turkish shift preserves dotted I',async t=>{
   const page=await fixture(t);await page.locator('#name').click();await action(page,'clear');
-  for(const [lang,char]of [['ar','ض'],['tr','ğ'],['en','q'],['fr','é'],['ru','й']]){await page.locator('#wfTouchKeyboard [data-language="'+lang+'"]').click();await key(page,char);}
-  assert.equal(await page.locator('#name').inputValue(),'ضğqéй');await page.locator('[data-language="tr"]').click();await action(page,'shift');await key(page,'İ');
+  for(const [lang,char]of [['ar','ض'],['tr','ğ'],['en','q'],['fr','é'],['ru','й']]){await chooseKeys(page,lang);await key(page,char);}
+  assert.equal(await page.locator('#name').inputValue(),'ضğqéй');await chooseKeys(page,'tr');await action(page,'shift');await key(page,'İ');
   assert.equal(await page.locator('#name').inputValue(),'ضğqéйİ');
   await page.evaluate(()=>document.documentElement.lang='fr');await page.waitForTimeout(20);assert.equal(await page.locator('#name').inputValue(),'ضğqéйİ','interface translation preserves the draft');
 });
@@ -140,12 +145,12 @@ test('account login accepts touch typing while the rest of the app stays locked'
     assert(geometry.box.x>=0&&geometry.box.right<=geometry.width+1);
     if(!reuse)assert(geometry.box.height<=geometry.height*.55,'compact Mark keyboard occupies at most 55% of portrait phone');
     assert(geometry.form.x>=0&&geometry.form.right<=geometry.width+1);
-    assert(geometry.done.top>=0&&geometry.done.bottom<=geometry.height+1&&geometry.done.height>=44);
+    assert(geometry.done.top>=0&&geometry.done.bottom<=geometry.height+1&&geometry.done.height>=44,JSON.stringify(geometry));
     const background=page.locator('#workspace');
     assert.equal(await background.evaluate(el=>el.inert),true);
     assert.equal(await background.isVisible(),false);
     for(const [language,character]of [['ar','ض'],['tr','ğ'],['en','q'],['fr','é'],['ru','й']]){
-      await pad.locator('[data-language="'+language+'"]').tap();
+      await chooseKeys(page,language);
       await tapKey(character);
     }
     assert.equal(await page.locator('#wfAccountLoginUsername').inputValue(),username);
@@ -153,7 +158,7 @@ test('account login accepts touch typing while the rest of the app stays locked'
     assert.equal(await editor.getAttribute('type'),'password');
     assert.equal(await editor.getAttribute('inputmode'),'none');
     assert.equal(await editor.evaluate(el=>el.readOnly),true);
-    await pad.locator('[data-language="en"]').tap();
+    await chooseKeys(page,'en');
     for(const character of password)await tapKey(character);
     await pad.locator('[data-action="done"]').tap();
     assert.equal(await page.locator('#wfAccountLoginPassword').inputValue(),password);
@@ -242,4 +247,98 @@ test('keyboard preferences fit a narrow screen, support keyboard navigation and 
   assert.equal(await page.locator('#wfTouchKeyboard[open]').count(),1);
   await action(page,'close');await page.waitForTimeout(30);
   assert.equal(await page.locator('#wfTouchKeyboard[open]').count(),0);
+});
+
+test('the login dock fits every key and the language and editing controls of its assigned track',async t=>{
+  const page=await fixture(t,{html:'<div id="stab-language"></div><div id="wfAccountLock"><form><input id="dockName"><input id="dockNumber" type="number"><button id="sign">Sign in</button></form></div>'});
+  await preference(page,'#stab-language','wow');
+  await page.addStyleTag({content:`
+    #wfAccountLock{position:fixed;inset:0;display:grid;grid-template-rows:minmax(0,1fr) 210px;grid-template-areas:'form' 'keyboard';background:white}
+    #wfAccountLock>form{align-self:start}#wfAccountLock>form input{max-width:85px}
+    @media(orientation:landscape){#wfAccountLock{grid-template-columns:minmax(0,1fr) 55%;grid-template-rows:minmax(0,1fr);grid-template-areas:'form keyboard'}}
+    @media(min-width:750px) and (orientation:portrait){#wfAccountLock{grid-template-rows:minmax(0,1fr) 330px}}`});
+  const pad=page.locator('#wfTouchKeyboard');
+  async function check(selector,stage){
+    const failures=await pad.evaluate((node,filter)=>{
+      const viewport=window.visualViewport,outer=node.getBoundingClientRect();
+      const result=[];
+      for(const el of [node,...node.querySelectorAll('.wf-tk-body,.wf-tk-keys')])
+        if(el.scrollWidth>el.clientWidth+1||el.scrollHeight>el.clientHeight+1)result.push('scroll '+(el.id||el.className));
+      for(const el of node.querySelectorAll(filter)){
+        const r=el.getBoundingClientRect();if(!r.width||!r.height)continue;
+        const center=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);
+        if(r.x<outer.x-1||r.y<outer.y-1||r.right>outer.right+1||r.bottom>outer.bottom+1||
+           r.x<-.5||r.right>viewport.width+1||r.y<-.5||r.bottom>viewport.height+1||!el.contains(center))
+          result.push(el.dataset.key||el.dataset.action||el.dataset.language||el.id);
+      }
+      return result;
+    },selector);
+    assert.deepEqual(failures,[],stage);
+  }
+  for(const [width,height] of [[320,568],[568,320],[390,844],[667,320],[768,1024],[1024,768],[1440,900]]){
+    await page.setViewportSize({width,height});
+    await page.evaluate(()=>WFTouchKeyboard.open(document.getElementById('dockName')));
+    assert.equal(await pad.evaluate(n=>n.parentElement.id==='wfAccountLock'&&!n.matches(':modal')),true,'same-screen dock');
+    assert.equal(await page.locator('#wfAccountLock').getAttribute('data-wf-keyboard-open'),'true');
+    for(const [language,keyCount] of [['ar',59],['tr',49],['en',43],['fr',56],['ru',50]]){
+      await action(page,'language');
+      assert.equal(await pad.locator('[data-language]:visible').count(),5);
+      await check('[data-language],.wf-tk-editor','language chooser '+width);
+      await pad.locator('[data-language="'+language+'"]').click();
+      assert.equal(await pad.locator('[data-language]:visible').count(),0);
+      assert.equal(await pad.locator('.wf-tk-row button:visible').count(),keyCount);
+      await check('button,.wf-tk-editor',language+' '+width);
+      await action(page,'tools');await check('button,.wf-tk-editor','tools '+language+' '+width);
+      await action(page,'tools');
+    }
+    await action(page,'symbols');assert.equal(await pad.locator('.wf-tk-row button:visible').count(),55);
+    await check('button,.wf-tk-editor','symbols '+width);
+    await action(page,'next');assert.equal(await pad.locator('.wf-tk-row button:visible').count(),15);
+    await check('button,.wf-tk-editor','number '+width);await action(page,'done');
+  }
+});
+
+test('direct form submission from a dock clears the password mirror before the existing handler runs once',async t=>{
+  const page=await fixture(t,{html:'<div id="wfAccountLock"><form id="signForm"><input id="actualPassword" type="password"><button id="actualSubmit">Sign in</button></form></div>'});
+  await page.evaluate(()=>{
+    window.events=[];window.submits=[];
+    window.addEventListener('wf-touch-keyboard-visibility',e=>events.push(e.detail));
+    document.getElementById('signForm').addEventListener('submit',e=>{
+      e.preventDefault();submits.push([actualPassword.value,wfTouchKeyboardEditor.value,WFTouchKeyboard.isOpen]);
+      actualPassword.value='';
+    });
+  });
+  await page.locator('#actualPassword').click();await key(page,'x');
+  assert.equal(await page.locator('#wfTouchKeyboard').evaluate(n=>n.matches(':modal')),false);
+  await page.locator('#actualSubmit').click({timeout:1000});
+  assert.deepEqual(await page.evaluate(()=>submits),[['x','',false]]);
+  assert.deepEqual(await page.evaluate(()=>events),[{open:true,ownerId:'wfAccountLock'},{open:false,ownerId:'wfAccountLock'}]);
+  assert.equal(await page.locator('#wfAccountLock').getAttribute('data-wf-keyboard-open'),null);
+  await page.locator('#name').click();
+  assert.equal(await page.locator('#wfTouchKeyboard').evaluate(n=>n.matches(':modal')),true);
+});
+
+test('the language button is reachable from the editor and arrow selection preserves the draft',async t=>{
+  const page=await fixture(t);
+  await page.locator('#name').click();
+  const editor=page.locator('#wfTouchKeyboardEditor'),toggle=page.locator('#wfTouchKeyboard [data-action=language]');
+  await editor.press('Tab');
+  assert.equal(await toggle.evaluate(n=>n===document.activeElement),true);
+  await toggle.press('Enter');await page.keyboard.press('Home');await page.keyboard.press('ArrowRight');
+  assert.equal(await page.evaluate(()=>document.activeElement.dataset.language),'tr');
+  await page.keyboard.press('Enter');assert.equal(await toggle.getAttribute('aria-expanded'),'false');
+  assert.equal(await editor.evaluate(n=>n===document.activeElement),true);
+  await key(page,'ğ');assert.equal(await page.locator('#name').inputValue(), 'draftğ');
+  await action(page,'language');await page.keyboard.press('Escape');
+  assert.equal(await toggle.evaluate(n=>n===document.activeElement),true);
+  await page.keyboard.press('Escape');assert.equal(await page.locator('#wfTouchKeyboard[open]').count(),0);
+});
+
+test('concealing a source password while docked also re-masks the live editor',async t=>{
+  const page=await fixture(t,{html:'<div id="wfAccountLock"><form><input id="visiblePassword" autocomplete="current-password"><button id="mask" type="button" onclick="visiblePassword.type=\'password\'">Hide</button></form></div>'});
+  await page.locator('#visiblePassword').click();await key(page,'x');
+  await page.locator('#mask').click();
+  await page.waitForFunction(()=>document.querySelector('#wfTouchKeyboardEditor').type==='password');
+  assert.equal(await page.locator('#visiblePassword').inputValue(),'x');
+  await action(page,'done');assert.equal(await page.locator('#wfTouchKeyboardEditor').inputValue(),'');
 });

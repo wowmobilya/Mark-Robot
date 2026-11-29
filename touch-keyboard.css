@@ -1,105 +1,95 @@
-/* Generated using AppDeploy UI skill */
-/* App-owned touch input uses the same primary color and surface tokens. */
+/* The app keyboard uses a modal away from sign-in and a bounded grid track inside the account gate. */
 @media screen {
   html body #wfTouchKeyboard {
-    position: fixed; inset: auto 0 0; margin: 0 auto; padding: 0;
-    inline-size: min(820px,100%); max-inline-size: 100%;
-    max-block-size: min(620px,calc(100dvh - 10px)); box-sizing: border-box;
-    border: 1px solid var(--dialog-line,var(--border,#dfe5ed)); border-block-end: 0;
-    border-radius: 20px 20px 0 0; overflow: hidden;
-    background: var(--window-surface,var(--card,#fff)); color: var(--text,#243247);
-    box-shadow: 0 -8px 48px rgb(13 29 38 / 25%); font-family: inherit;
+    --key-surface:var(--window-surface,var(--card,#fff));
+    --key-well:var(--window-muted,var(--input,#eef2f5));
+    --key-accent:var(--brand-primary,#3f7c94);
+    --key-line:var(--dialog-line,var(--border,#c6d1d9));
+    --key-ink:var(--text,#20323a);
+    position:fixed;inset:auto 0 0;margin:0 auto;padding:4px;
+    padding-bottom:max(4px,env(safe-area-inset-bottom));
+    padding-inline:max(4px,env(safe-area-inset-left)) max(4px,env(safe-area-inset-right));
+    box-sizing:border-box;inline-size:100%;max-inline-size:100%;
+    block-size:min(calc(100dvh - 8px),calc(75px + var(--wf-keyboard-row-count,6) * 47px));
+    max-block-size:none;min-inline-size:0;min-block-size:0;
+    container:mark-keys / size;border:1px solid var(--key-line);border-radius:14px 14px 0 0;
+    background:var(--key-well);color:var(--key-ink);box-shadow:0 -4px 26px rgb(13 29 38 / 18%);font-family:inherit;
+    overflow:auto;overscroll-behavior:contain;
   }
-  #wfTouchKeyboard[open] { display: flex; flex-direction: column; }
-  #wfTouchKeyboard::backdrop { background: rgb(13 29 38 / 28%); }
-  #wfTouchKeyboard [hidden] { display: none !important; }
-  #wfTouchKeyboard button { font-family: inherit; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; }
-  #wfTouchKeyboard .wf-tk-header { display: flex; align-items: center; gap: 10px; padding: 9px 14px 7px; flex: none; }
-  #wfTouchKeyboard .wf-tk-heading { min-inline-size: 0; flex: 1; }
-  #wfTouchKeyboard h2 { margin: 0; font-size: 13px; font-weight: 750; line-height: 1.5; }
-  #wfTouchKeyboard .wf-tk-caption { margin: 1px 0 0; color: var(--text2,#68788b); font-size: 12px; line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  #wfTouchKeyboard .wf-tk-header > .wf-tk-close { flex: 0 0 38px; inline-size: 38px; min-block-size: 36px; font-size: 24px; }
-  #wfTouchKeyboard .wf-tk-edit-host { flex: none; padding: 0 12px; }
+  html body #wfTouchKeyboard[data-docked=true] {
+    position:relative;inset:auto;grid-area:keyboard;align-self:stretch;
+    inline-size:100%;block-size:100%;min-block-size:min(100%,220px);margin:0;padding:3px;
+    border-radius:12px;box-shadow:none;
+  }
+  html body #wfTouchKeyboard[open] {display:flex;flex-direction:column;gap:3px;}
+  #wfTouchKeyboard::backdrop {background:rgb(13 29 38 / 28%);}
+  #wfTouchKeyboard [hidden] {display:none!important;}
+  #wfTouchKeyboard :is(button,input,textarea) {box-sizing:border-box;font-family:inherit;}
+  #wfTouchKeyboard button {
+    display:inline-flex;align-items:center;justify-content:center;min-inline-size:0;min-block-size:0;
+    margin:0;padding:1px 2px;border:1px solid var(--key-line);border-radius:6px;
+    font-weight:550;line-height:1.1;color:var(--key-ink);background:var(--key-surface);
+    cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;
+  }
+  #wfTouchKeyboard button:disabled {opacity:.45;cursor:default;}
+  #wfTouchKeyboard button:not(:disabled):active,
+  #wfTouchKeyboard button[aria-pressed=true],#wfTouchKeyboard button[aria-expanded=true] {
+    color:var(--key-ink);border-color:var(--key-accent);background:color-mix(in srgb,var(--key-accent) 20%,var(--key-surface));
+  }
+  #wfTouchKeyboard :is(button,input,textarea):focus-visible {outline:2px solid var(--key-accent);outline-offset:-2px;}
+  #wfTouchKeyboard .wf-tk-header {
+    --step:clamp(25px,8cqi,44px);
+    display:flex;flex:none;align-items:stretch;gap:3px;min-inline-size:0;
+    block-size:44px;margin:0;padding:0;
+  }
+  #wfTouchKeyboard .wf-tk-heading {align-self:center;max-inline-size:12em;text-align:start;}
+  #wfTouchKeyboard .wf-tk-heading :is(h2,p) {margin:0;line-height:1.2;}
+  #wfTouchKeyboard .wf-tk-heading h2 {font-size:14px;font-weight:700;}
+  #wfTouchKeyboard .wf-tk-caption {color:var(--text2,#5c6c71);font-size:12px;overflow-wrap:anywhere;}
+  #wfTouchKeyboard .wf-tk-edit-host {flex:1;min-inline-size:0;min-block-size:0;}
   html body #wfTouchKeyboard .wf-tk-editor {
-    display: block; inline-size: 100%; min-inline-size: 0; min-block-size: 44px; max-block-size: 88px; box-sizing: border-box;
-    margin: 0; padding: 9px 12px; border: 1.5px solid var(--ui-accent,var(--brand-primary,#3f7c94)); border-radius: 11px;
-    background: var(--window-muted,var(--input,#f4f7fa)); color: var(--text,#243247); opacity: 1; -webkit-text-fill-color: currentColor;
-    font-family: inherit; font-size: 18px; font-weight: 500; line-height: 1.4;
-    caret-color: var(--brand-primary,#3f7c94); resize: none; cursor: text; -webkit-user-select: text; user-select: text;
+    display:block;inline-size:100%;block-size:100%;min-inline-size:0;min-block-size:0;max-block-size:none;
+    margin:0;padding:2px 6px;border:1px solid var(--key-accent);border-radius:7px;color:var(--key-ink);
+    background:var(--key-surface);font-size:16px;font-weight:500;line-height:1.2;
+    -webkit-text-fill-color:currentColor;resize:none;cursor:text;-webkit-user-select:text;user-select:text;
   }
-  #wfTouchKeyboard .wf-tk-editor::selection { background: var(--ui-accent,var(--brand-primary,#3f7c94)); color: #fff; }
-  #wfTouchKeyboard .wf-tk-toolbar { display: flex; align-items: center; gap: 6px; padding: 6px 12px; flex: none; }
-  #wfTouchKeyboard .wf-tk-toolbar .wf-tk-key { min-block-size: 32px; min-inline-size: 36px; flex: none; padding: 4px 9px; font-size: 12px; border-color: transparent; box-shadow: none; background: transparent; }
-  #wfTouchKeyboard .wf-tk-toolbar [data-action=paste] { margin-inline-start: auto; }
-  #wfTouchKeyboard .wf-tk-body { min-block-size: 0; overflow: auto; overscroll-behavior: contain; padding: 0 9px 8px; scrollbar-width: thin; }
-  #wfTouchKeyboard .wf-tk-languages { display: flex; gap: 5px; margin-block-end: 7px; padding: 3px; border-radius: 10px; background: var(--window-muted,var(--input,#f4f7fa)); direction: ltr; }
-  #wfTouchKeyboard .wf-tk-language { flex: 1; min-inline-size: 0; min-block-size: 32px; padding: 5px 2px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--text2,#68788b); font-size: 12px; font-weight: 650; }
-  #wfTouchKeyboard .wf-tk-language[aria-pressed=true] { background: var(--window-surface,var(--card,#fff)); color: var(--brand-primary,#3f7c94); border-color: var(--dialog-line,var(--border,#dfe5ed)); box-shadow: 0 1px 3px rgb(13 29 38 / 8%); }
-  #wfTouchKeyboard .wf-tk-keys { display: grid; gap: 5px; }
-  #wfTouchKeyboard .wf-tk-row { display: flex; justify-content: center; gap: 5px; }
-  #wfTouchKeyboard .wf-tk-key {
-    display: inline-flex; justify-content: center; align-items: center; flex: 1; min-inline-size: 0; min-block-size: 43px; box-sizing: border-box;
-    padding: 6px 3px; border: 1px solid var(--dialog-line,var(--border,#dfe5ed)); border-radius: 8px;
-    background: var(--window-surface,var(--card,#fff)); color: var(--text,#243247); box-shadow: 0 1px 1px rgb(13 29 38 / 12%);
-    font-size: 18px; font-weight: 550; line-height: 1.2;
+  #wfTouchKeyboard .wf-tk-header button {inline-size:var(--step);block-size:100%;flex:none;font-size:19px;}
+  #wfTouchKeyboard .wf-tk-header .wf-tk-language-toggle {inline-size:calc(var(--step) + 13px);gap:2px;font-size:11px;font-weight:750;}
+  #wfTouchKeyboard .wf-tk-language-toggle svg {width:15px;height:15px;flex:none;}
+  #wfTouchKeyboard .wf-tk-navigation {display:flex;align-items:stretch;gap:2px;}
+  #wfTouchKeyboard .wf-tk-done {background:var(--key-accent);border-color:var(--key-accent);color:var(--on-primary,#fff);}
+  #wfTouchKeyboard .wf-tk-languages,#wfTouchKeyboard .wf-tk-toolbar {
+    display:flex;flex:none;gap:3px;min-inline-size:0;block-size:clamp(24px,12cqh,35px);
   }
-  #wfTouchKeyboard .wf-tk-key[data-action] { background: var(--window-muted,var(--input,#f4f7fa)); font-size: 15px; }
-  #wfTouchKeyboard .wf-tk-key[data-action=backspace] { font-size: 21px; }
-  #wfTouchKeyboard .wf-tk-space { flex: 3.5; font-size: 12px !important; }
-  #wfTouchKeyboard button:active { background: var(--brand-primary,#3f7c94); color: #fff; }
-  #wfTouchKeyboard button[aria-pressed=true].wf-tk-key { background: var(--brand-primary,#3f7c94); color: #fff; }
-  #wfTouchKeyboard button:disabled { opacity: .38; cursor: default; }
-  #wfTouchKeyboard :is(button,.wf-tk-editor):focus-visible { outline: 2px solid var(--ui-accent,var(--brand-primary,#3f7c94)); outline-offset: -2px; }
-  #wfTouchKeyboard .wf-tk-number-keys { inline-size: 100%; max-inline-size: 540px; margin-inline: auto; }
-  #wfTouchKeyboard .wf-tk-number-keys .wf-tk-key { min-block-size: 48px; font-size: 22px; }
-  #wfTouchKeyboard .wf-tk-number-keys [data-action=clear] { flex: 2; font-size: 13px; }
-  #wfTouchKeyboard .wf-tk-error { margin: 0; padding: 4px 14px 8px; color: var(--danger,#b34444); font-size: 12px; line-height: 1.5; flex: none; }
-  #wfTouchKeyboard .wf-tk-footer { display: flex; gap: 7px; flex: none; padding: 8px 12px max(9px,env(safe-area-inset-bottom)); border-block-start: 1px solid var(--dialog-line,var(--border,#dfe5ed)); background: var(--window-muted,var(--input,#f4f7fa)); }
-  #wfTouchKeyboard .wf-tk-footer .wf-tk-key { min-block-size: 42px; font-size: 13px; padding-inline: 9px; }
-  #wfTouchKeyboard .wf-tk-footer .wf-tk-done { flex: 1.5; color: #fff; background: var(--brand-primary,#3f7c94); border-color: var(--brand-primary,#3f7c94); }
-  html.wf-touch-device .cc-number-pad { display: none; }
-  @media (max-width: 380px) {
-    #wfTouchKeyboard .wf-tk-body { padding-inline: 5px; }
-    #wfTouchKeyboard .wf-tk-row { gap: 3px; }
-    #wfTouchKeyboard .wf-tk-key { font-size: 17px; border-radius: 6px; }
-    #wfTouchKeyboard .wf-tk-language { font-size: 11px; }
-    #wfTouchKeyboard .wf-tk-toolbar { gap: 3px; padding-inline: 8px; }
+  #wfTouchKeyboard .wf-tk-languages {direction:ltr;}
+  #wfTouchKeyboard :is(.wf-tk-languages,.wf-tk-toolbar) button {flex:1;font-size:clamp(11px,3.2cqi,14px);}
+  #wfTouchKeyboard .wf-tk-toolbar button {font-size:clamp(12px,3.4cqi,15px);}
+  #wfTouchKeyboard .wf-tk-body {flex:1;min-block-size:0;min-inline-size:0;}
+  #wfTouchKeyboard .wf-tk-keys {
+    display:grid;grid-template-rows:repeat(var(--wf-keyboard-row-count,6),minmax(20px,1fr));
+    gap:2px;block-size:100%;min-inline-size:0;
   }
-  @media (max-height: 520px) {
-    html body #wfTouchKeyboard { max-block-size: calc(100dvh - 5px); }
-    #wfTouchKeyboard .wf-tk-header { padding-block: 5px; }
-    #wfTouchKeyboard .wf-tk-caption { display: none; }
-    #wfTouchKeyboard .wf-tk-toolbar { padding-block: 2px; }
-    #wfTouchKeyboard .wf-tk-key { min-block-size: 36px; }
+  #wfTouchKeyboard .wf-tk-row {display:flex;align-items:stretch;justify-content:center;gap:2px;min-inline-size:0;min-block-size:0;}
+  #wfTouchKeyboard .wf-tk-row .wf-tk-key {
+    flex:1;padding:0 1px;font-size:clamp(14px,4.5cqi,22px);box-shadow:0 1px 0 var(--key-line);
   }
+  #wfTouchKeyboard .wf-tk-row [data-action] {background:color-mix(in srgb,var(--key-accent) 11%,var(--key-surface));}
+  #wfTouchKeyboard .wf-tk-row .wf-tk-space {flex:3;font-size:clamp(11px,3.2cqi,14px);}
+  #wfTouchKeyboard .wf-tk-number-keys .wf-tk-key {font-variant-numeric:tabular-nums;}
+  #wfTouchKeyboard .wf-tk-error {flex:none;margin:0;padding:1px 3px;font-size:12px;line-height:1.2;color:var(--danger,#9d3030);}
+  @container mark-keys (max-height:210px) {
+    #wfTouchKeyboard .wf-tk-header {block-size:30px;}
+  }
+  @container mark-keys (max-width:610px) {
+    #wfTouchKeyboard .wf-tk-heading {position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);}
+  }
+  @container mark-keys (min-width:720px) and (min-height:300px) {
+    #wfTouchKeyboard .wf-tk-row,#wfTouchKeyboard .wf-tk-keys {gap:4px;}
+    #wfTouchKeyboard .wf-tk-key {border-radius:9px;}
+  }
+  html.wf-touch-device .cc-number-pad {display:none;}
 }
-@media print { #wfTouchKeyboard { display: none !important; } }
-@media screen {
-  html body #wfTouchKeyboard {
-    max-block-size:calc(100dvh - max(8px,env(safe-area-inset-top,0px)));
-    padding-inline:max(0px,env(safe-area-inset-left,0px)) max(0px,env(safe-area-inset-right,0px));
-  }
-  #wfTouchKeyboard .wf-tk-body { background:var(--window-muted,var(--input,#f4f7fa)); border-block-start:1px solid var(--border); padding-block-start:6px; }
-  #wfTouchKeyboard .wf-tk-header > .wf-tk-close { flex-basis:44px; min-block-size:44px; }
-  #wfTouchKeyboard .wf-tk-languages { background:transparent; padding:0; }
-  #wfTouchKeyboard .wf-tk-language { min-block-size:36px; }
-  #wfTouchKeyboard .wf-tk-footer .wf-tk-key { min-block-size:44px; }
-}
-@media screen and (orientation:landscape) and (max-height:500px) and (min-width:600px) {
-  html body #wfTouchKeyboard[open] {
-    display:grid; grid-template-columns:minmax(160px,.44fr) minmax(0,1fr);
-    grid-template-rows:auto auto auto minmax(0,1fr) auto;
-    grid-template-areas:"heading keys" "editor keys" "tools keys" "error keys" "footer footer";
-    align-content:start;
-  }
-  #wfTouchKeyboard .wf-tk-header { grid-area:heading; }
-  #wfTouchKeyboard .wf-tk-edit-host { grid-area:editor; }
-  #wfTouchKeyboard .wf-tk-toolbar { grid-area:tools; flex-wrap:wrap; }
-  #wfTouchKeyboard .wf-tk-body { grid-area:keys; border-block:0; border-inline-start:1px solid var(--border); }
-  #wfTouchKeyboard .wf-tk-footer { grid-area:footer; }
-  #wfTouchKeyboard .wf-tk-error { grid-area:error; overflow:auto; }
-  #wfTouchKeyboard .wf-tk-key { min-block-size:36px; }
-}
+@media print {#wfTouchKeyboard {display:none!important;}}
 @media screen {
   .wf-tk-choice { min-inline-size:0;margin-block:4px;color:var(--text2,#68788b);font:inherit;font-size:13px; }
   .wf-tk-choice[hidden] { display:none!important; }
@@ -133,7 +123,6 @@
   .wf-tk-preference-show { inline-size:100%;min-block-size:46px;margin-block-start:16px;padding:9px 14px;border:1px solid var(--brand-primary,#3f7c94);border-radius:12px;background:var(--brand-primary,#3f7c94);color:#fff;font:inherit;font-size:14px;font-weight:650;cursor:pointer; }
   .wf-tk-preference-show:disabled { opacity:.45;cursor:default; }
   :is(.wf-tk-choice-button,.wf-keyboard-preferences button):focus-visible { outline:3px solid var(--brand-primary,#3f7c94);outline-offset:3px; }
-  #wfTouchKeyboard .wf-tk-tools-toggle { display:none; }
 }
 @media screen and (prefers-reduced-motion:no-preference) {
   html:not([data-wf-motion=reduced]) .wf-keyboard-preferences[open] { animation:wf-tk-preference-in 160ms ease-out; }
@@ -142,20 +131,4 @@
 @media screen and (max-width:360px) {
   html body .wf-keyboard-preferences { padding:15px;border-radius:18px; }
   .wf-tk-preference-option { gap:9px;padding:12px 9px; }
-}
-@media screen and (max-width:600px), screen and (orientation:landscape) and (max-height:500px) {
-  html body #wfTouchKeyboard { border-radius:14px 14px 0 0; }
-  #wfTouchKeyboard .wf-tk-header { padding:1px 8px;gap:3px; }
-  #wfTouchKeyboard .wf-tk-heading { flex:1;min-inline-size:0; }
-  #wfTouchKeyboard .wf-tk-heading h2 { font-size:14px; }
-  #wfTouchKeyboard .wf-tk-caption { display:none; }
-  #wfTouchKeyboard .wf-tk-tools-toggle { display:flex;flex:0 0 42px;min-height:36px;border:0;box-shadow:none;background:transparent; }
-  #wfTouchKeyboard[data-tools=false] .wf-tk-toolbar { display:none; }
-  #wfTouchKeyboard .wf-tk-edit-host { padding:0 8px 4px; }
-  #wfTouchKeyboard .wf-tk-editor { min-block-size:36px;padding:4px 8px;font-size:16px; }
-  #wfTouchKeyboard .wf-tk-body { padding:2px 4px 4px; }
-  #wfTouchKeyboard .wf-tk-keys,#wfTouchKeyboard .wf-tk-row { gap:3px; }
-  #wfTouchKeyboard .wf-tk-language { min-block-size:30px; }
-  #wfTouchKeyboard .wf-tk-key { min-block-size:36px;padding:2px;border-radius:6px; }
-  #wfTouchKeyboard .wf-tk-footer { padding:3px 6px max(3px,env(safe-area-inset-bottom)); }
 }

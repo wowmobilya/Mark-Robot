@@ -35,7 +35,7 @@ function domFixture({touch=true,coarse=false,width=1280,lang='en',pickers=false}
     stopImmediatePropagation(){this.immediate=true;this.stopped=true;}
   }
   class Element {
-    constructor(tag){this.nodeType=1;this.tagName=tag.toUpperCase();this.children=[];this.attributes=new Map();this.listeners=[];this.style={};this.className='';this.id='';this.name='';this.type=this.tagName==='INPUT'?'text':'';this.inputMode='';this._value='';this.hidden=false;this.readOnly=false;this.disabled=false;this.open=false;this.maxLength=-1;this.selectionStart=0;this.selectionEnd=0;
+    constructor(tag){this.nodeType=1;this.tagName=tag.toUpperCase();this.children=[];this.attributes=new Map();this.listeners=[];this.style={setProperty(key,value){this[key]=value;}};this.className='';this.id='';this.name='';this.type=this.tagName==='INPUT'?'text':'';this.inputMode='';this._value='';this.hidden=false;this.readOnly=false;this.disabled=false;this.open=false;this.maxLength=-1;this.selectionStart=0;this.selectionEnd=0;
       this.dataset=new Proxy({}, {set:(target,key,value)=>{target[key]=String(value);this.attributes.set('data-'+key.replace(/[A-Z]/g,c=>'-'+c.toLowerCase()),String(value));return true;}});
     }
     get value(){return this._value;}
@@ -79,19 +79,20 @@ function domFixture({touch=true,coarse=false,width=1280,lang='en',pickers=false}
     blur(){if(doc.activeElement!==this)return;doc.activeElement=doc.body;this.dispatchEvent(new Event('blur'));this.dispatchEvent(new Event('focusout',{bubbles:true}));}
     setSelectionRange(start,end){this.selectionStart=start;this.selectionEnd=end;}
     select(){this.setSelectionRange(0,this.value.length);}
+    show(){this.open=true;}
     showModal(){this.open=true;this.querySelector('button')?.focus();}
     // Native dialog.close() clears open immediately but queues its close event.
     close(){if(!this.open)return;this.open=false;nativeEvents.push(()=>this.dispatchEvent(new Event('close')));}
     getClientRects(){return this.isConnected&&!this.closest('[hidden],dialog:not([open])')?[{width:300,height:44}]:[];}
     getBoundingClientRect(){return{left:0,top:0,right:800,bottom:600};}
   }
-  doc=new Element('document');doc.nodeType=9;doc.createElement=tag=>new Element(tag);doc.getElementById=id=>doc.querySelector('#'+id);
+  doc=new Element('document');doc.nodeType=9;doc.createElement=tag=>new Element(tag);doc.createElementNS=(_ns,tag)=>new Element(tag);doc.getElementById=id=>doc.querySelector('#'+id);
   doc.documentElement=new Element('html');doc.documentElement.lang=lang;doc.append(doc.documentElement);doc.body=new Element('body');doc.documentElement.append(doc.body);doc.activeElement=doc.body;
   const make=(tag,id,parent=doc.body)=>{const node=new Element(tag);node.id=id||'';parent.append(node);return node;};
   const scope=make('section','workspace'),name=make('input','name',scope),other=make('input','other',scope);name.value='draft';other.value='untouched';
   if(pickers){make('input','prHsCode',scope);make('input','prDesc',scope);}
-  const window={document:doc,innerWidth:width,navigator:{maxTouchPoints:touch?5:0},matchMedia:query=>{mediaQueries++;return query.includes('max-width')?{matches:width<=600}:pointerMedia;},PointerEvent:Event,addEventListener(){},getComputedStyle:()=>({visibility:'visible',display:'block'}),localStorage:{getItem(){return null;},setItem(){}},qblEnableSound(){},qblStopCamera(){}};
-  const context=vm.createContext({window,document:doc,Intl,Event,InputEvent:Event,FocusEvent:Event,KeyboardEvent:Event,
+  const window={document:doc,innerWidth:width,navigator:{maxTouchPoints:touch?5:0},matchMedia:query=>{mediaQueries++;return query.includes('max-width')?{matches:width<=600}:pointerMedia;},PointerEvent:Event,dispatchEvent(){},addEventListener(){},getComputedStyle:()=>({visibility:'visible',display:'block'}),localStorage:{getItem(){return null;},setItem(){}},qblEnableSound(){},qblStopCamera(){}};
+  const context=vm.createContext({window,document:doc,Intl,Event,CustomEvent:Event,InputEvent:Event,FocusEvent:Event,KeyboardEvent:Event,
     MutationObserver:class{constructor(callback){this.callback=callback;this.targets=[];observers.push(this);}observe(target,options){this.targets.push({target,options});}disconnect(){this.targets=[];}},
     requestAnimationFrame(callback){frames.push(callback);return frames.length;},cancelAnimationFrame(){},setTimeout,clearTimeout,setInterval,clearInterval});
   vm.runInContext(fs.readFileSync(path.join(root,'touch-keyboard.js'),'utf8'),context);
