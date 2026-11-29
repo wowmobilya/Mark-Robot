@@ -152,3 +152,39 @@ dialog.wf-calling-panel[open] .wf-calling-notice{
  .wf-calling-accept svg{animation:wow-call-attention 2.4s ease-in-out infinite}
  @keyframes wow-call-attention{0%,100%{box-shadow:0 0 0 0 #21724e2b}50%{box-shadow:0 0 0 9px #21724e00}}
 }
+
+/* Mark call canvas, with a separate identity header and control surface. */
+dialog.wf-calling-panel[open] {
+  background:radial-gradient(ellipse at 50% 35%,#20394b 0,#122633 48%,#091722 100%);
+  color:#f2f8fc;
+  border-color:#3e5768;
+}
+dialog.wf-calling-panel[open] .wf-call-stage {
+  background:radial-gradient(circle at 50% 40%,#34566a,#132532 72%);
+  border:1px solid #456275;
+  border-radius:clamp(16px,4vw,28px);
+}
+dialog.wf-calling-panel[open] .wf-call-avatar {
+  inline-size:clamp(4rem,26vmin,10rem);
+  background:linear-gradient(145deg,#214b66,#287974);
+  color:#efffff;
+  box-shadow:0 0 0 .45rem #83ddd02b,0 14px 32px #07152285;
+}
+dialog.wf-calling-panel[open] .wf-calling-actions {
+  background:#0c1c28;
+  border:1px solid #3d576a;
+  border-radius:18px;
+  padding:.45rem;
+}
+dialog.wf-calling-panel[open] .wf-call-stage:has(.wf-calling-tile video:not([hidden])) {
+  background:#0a1720;
+}
+dialog.wf-calling-panel[open] .wf-call-stage .wf-call-preview {
+  border:2px solid #b6d9e9;
+  box-shadow:0 8px 22px #0008;
+}
+@media(max-width:540px) {
+  dialog.wf-calling-panel[open] .wf-call-stage:not(.wf-group-call) .wf-calling-tile video {
+    object-fit:cover;
+  }
+}
