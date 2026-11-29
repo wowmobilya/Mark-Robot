@@ -12,6 +12,7 @@
   const uuidPattern=/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
   const hashPattern=/^[a-f0-9]{64}$/;
   const messageIdPattern=/^[1-9]\d{0,18}$/;
+  const postedMessage=receipt=>!receipt?.queued&&typeof receipt?.id==='string'&&messageIdPattern.test(receipt.id)&&BigInt(receipt.id)<=9223372036854775807n;
   const reads={
     'gallery.snapshot':30000,'gallery.orders':15000,'gallery.personal':15000,'gallery.sales':15000,
     'chat.init':60000,'chat.rooms':4500,'chat.feed':4500,'chat.members':10000,'chat.call.history':4500,
@@ -421,8 +422,8 @@
           try {
             const wire=await unpack(item.payload);verify();
             result=await contact(c,b,row.action,wire,row.required);
-            if (!result || typeof result!=='object' || result.queued===true) throw Object.assign(Error('INVALID_RESPONSE'),{code:'INVALID_RESPONSE',status:502});
-            const receipt=safe(result)&&size(result)<=db.limits.receiptBytes?result:{ok:true,requiresRefresh:true};
+            if (!result || typeof result!=='object' || result.queued===true || liveChatCommands.has(row.action)&&!postedMessage(result)) throw Object.assign(Error('INVALID_RESPONSE'),{code:'INVALID_RESPONSE',status:502});
+            const receipt=safe(result)&&size(result)<=db.limits.receiptBytes?result:liveChatCommands.has(row.action)?{id:result.id}:{ok:true,requiresRefresh:true};
             outcome={status:'posted',result:receipt,errorCode:''};
           } catch(error) {
             if (denied(error) || error.local && error.status===401 || c!==current) throw error;
@@ -465,15 +466,21 @@
       }
       await c.running;
     }
-    async function submit(c,b,action,p,required,origin,guard,localReceipt) {
+    function markSent(c,b,roomId,previous,requestId,revision,verify) {
+      if(previous!==null&&!uuidPattern.test(previous)||!uuidPattern.test(requestId)||
+          revision!=null&&!/^(0|[1-9][0-9]{0,18})$/.test(revision))throw fail('INVALID_REQUEST',422);
+      return durable(c,b,()=>db.putComposer(b,roomId,previous,requestId,{kind:'sent',revision:revision??null},verify),verify);
+    }
+    async function submit(c,b,action,p,required,origin,guard,localReceipt,composer) {
       const idField=action.startsWith('files.')||action.startsWith('chat.')?'requestId':'commandId';
       const commandKey=p[idField];validateIntent(action,p);
       if (typeof commandKey!=='string'||!uuidPattern.test(commandKey)) throw fail('INVALID_COMMAND_ID',422);
       const verify=alive(c,required,guard);
       if (action==='chat.send' && p.productionRef) {
         const receipt=await contact(c,b,action,p,required,guard);
-        if (receipt?.queued||typeof receipt?.id!=='string'||!messageIdPattern.test(receipt.id)) throw fail('INVALID_RESPONSE',502);
+        if (!postedMessage(receipt)) throw fail('INVALID_RESPONSE',502);
         c.readFloor=Math.max(c.readFloor,now()+1);
+        if(b&&composer)await markSent(c,b,p.roomId,composer.previous,commandKey,p.draftRevision,verify);
         if (b) try {await db.dirty(b,'chat',{},verify);} catch(error){if (!diskError(error)) throw error;storageProblem(error);}
         return receipt;
       }
@@ -483,7 +490,7 @@
         if (action==='chat.sendFile') await decode64(p.data,db.limits.blobBytes);
         if (c.blocked) throw fail('ACCESS_REVALIDATION_REQUIRED',403);
         const receipt=await contact(c,null,action,p,required,guard);
-        if (receipt?.queued||typeof receipt?.id!=='string'||!messageIdPattern.test(receipt.id)) throw fail('INVALID_RESPONSE',502);
+        if (!postedMessage(receipt)) throw fail('INVALID_RESPONSE',502);
         c.readFloor=Math.max(c.readFloor,now()+1);
         return receipt;
       }
@@ -493,6 +500,10 @@
       catch(error) {
         if (error.code==='PRIVATE_DATA_ONLINE_ONLY' && isOnline()) {
           const result=await contact(c,b,action,p,required,guard);verify();
+          if(liveChatCommands.has(action)&&!postedMessage(result))throw fail('INVALID_RESPONSE',502);
+          if(composer){
+            await markSent(c,b,p.roomId,composer.previous,commandKey,p.draftRevision,verify);
+          }
           await db.dirty(b,family(action),{},verify);return result;
         }
         throw error;
@@ -502,7 +513,7 @@
         idField,commandKey:commandKey.toLowerCase(),origin,required,action,family:family(action),fingerprint:prepared.fingerprint,bytes:prepared.bytes,
         ...(action==='chat.send'&&p.poll===true?{poll:true}:{}),
         rooms:[p.roomId,p.sourceRoomId].filter(Boolean),fileName:binaries.has(action)?String(p.name||'').slice(0,180):null
-      },prepared.payload,options.queue,verify),verify);
+      },prepared.payload,options.queue,verify,composer),verify);
       verify();
       if (row.status==='pending') {
         if (state.storage!=='available') change({storage:'available',lastError:''});
@@ -580,7 +591,10 @@
           verify();
           if (commands.has(action)){
             const localReceipt=mode?.localTextReceipt===true&&action==='chat.send'&&!p.productionRef&&!p.poll&&!p.fileId&&!p.assetId;
-            const result=await submit(c,b,action,p,required,origin,guard,localReceipt);
+            const composer=mode?.composer;
+            if(composer&&(origin!=='chat.view'||!['chat.send','chat.sendFile'].includes(action)||p.poll||
+                !Object.hasOwn(composer,'previous')||composer.previous!==null&&!uuidPattern.test(composer.previous)))throw fail('INVALID_REQUEST',422);
+            const result=await submit(c,b,action,p,required,origin,guard,localReceipt,composer);
             folder?.markDirty();return result;
           }
           if (Object.hasOwn(reads,action)) {
@@ -595,12 +609,14 @@
           }
           // Each online-only operation goes straight to the authenticated endpoint.
           // Reuse an existing binding solely for revocation and local invalidation.
-          b=c.binding?await c.binding.catch(()=>null):null;
+          b=action==='chat.room.delete'?await binding(c):c.binding?await c.binding.catch(()=>null):null;
           const downloadVersion=b && action==='files.open' && p.download===true?await db.version(b,'files',verify):null;
           const value=await contact(c,b,action,p,required,guard);
           if (downloadVersion!==null) grantDownload(c,p,value,downloadVersion);
-          if (b && ['chat','gallery','files','money'].includes(family(action)) && !directReads.has(action) && !noisy.has(action)) {
-            const purgeFamily=['chat.member','chat.room.delete','chat.clear','chat.hide','chat.delete','chat.edit','files.delete'].includes(action);
+          if(b&&action==='chat.room.delete'){
+            await durable(c,b,()=>db.removeRoom(b,p.roomId,verify),verify);folder?.markDirty();pulse('check');await refreshCounts(c);
+          }else if (b && ['chat','gallery','files','money'].includes(family(action)) && !directReads.has(action) && !noisy.has(action)) {
+            const purgeFamily=['chat.member','chat.clear','chat.hide','chat.delete','chat.edit','files.delete'].includes(action);
             try {await db.dirty(b,family(action),{purgeFamily,blobIds:action==='files.delete'?p.ids:[]},verify);folder?.markDirty();}
             catch(error){if (!diskError(error)) throw error;storageProblem(error);}
           }
@@ -676,6 +692,27 @@
         validate();if(!folder)return;
         const context=await prepareMirror(c,await binding(c));validate();return folder.disable(context);
       }
+      async function withComposer(roomId,operation) {
+        const verify=alive(c,['chat.view','chat.edit'],guard);verify();
+        if(origin!=='chat.view'||!uuidPattern.test(roomId))throw fail('ACCESS_DENIED',403);
+        try {
+          const b=await binding(c),result=await operation(b,verify);verify();return result;
+        } catch(error){storageProblem(error);throw error;}
+      }
+      const localComposer=Object.freeze({
+        get:roomId=>withComposer(roomId,(b,verify)=>db.composer(b,roomId,verify)),
+        markSent:(roomId,previous,requestId,revision)=>withComposer(roomId,(b,verify)=>markSent(c,b,roomId,previous,requestId,revision,verify)),
+        put:(roomId,previous,stamp,value)=>withComposer(roomId,(b,verify)=>{
+          if(previous!==null&&!uuidPattern.test(previous)||!uuidPattern.test(stamp)||stamp===previous||
+             !value||!['edit','synced'].includes(value.kind)||typeof value.text!=='string'||value.text.length>8000||
+             value.revision!==null&&!/^(0|[1-9][0-9]{0,18})$/.test(value.revision)||
+             !Array.isArray(value.mentions)||value.mentions.length>99||!value.mentions.every(pair=>Array.isArray(pair)&&pair.length===2&&
+               uuidPattern.test(pair[0])&&typeof pair[1]==='string'&&pair[1].length<=64))throw fail('INVALID_REQUEST',422);
+          if(!safe(value))throw fail('PRIVATE_DATA_ONLINE_ONLY');
+          const record={kind:value.kind,text:value.text,revision:value.revision,mentions:value.mentions.map(pair=>[...pair])};
+          return durable(c,b,()=>db.putComposer(b,roomId,previous,stamp,record,verify),verify);
+        })
+      });
       async function fileGet(id) {
         const verify=alive(c,[origin,'files.view'],guard);verify();
         if (origin!=='files.view'||!uuidPattern.test(id)) throw fail('ACCESS_DENIED',403);
@@ -704,7 +741,7 @@
         } catch(error){storageProblem(error);throw error;}
       }
       return Object.freeze({request:rpc,readCached,cacheAuthorized:()=>{try{validate();return !c.blocked;}catch(_){return false;}},getConnection:connection,subscribeConnection:fn=>watch(fn),subscribeReceipts:fn=>watch(fn,true),
-        listOutbox,getDraft,discardDraft,syncNow,requestPersistence,chooseDeviceFolder,disableDeviceFolder,localFiles:Object.freeze({get:fileGet,put:filePut}),
+        localComposer,listOutbox,getDraft,discardDraft,syncNow,requestPersistence,chooseDeviceFolder,disableDeviceFolder,localFiles:Object.freeze({get:fileGet,put:filePut}),
         dispose(){released=true;for(const off of [...subscriptions]) off();}});
     }
     function resumed() {

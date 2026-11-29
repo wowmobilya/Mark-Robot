@@ -128,14 +128,14 @@ test('a crashed lease holder cannot double-post across tabs and a late acknowled
   const h=harness({online:false}),p={requestId:uu(),roomId:uu(),text:'@maker draft',draftRevision:'4',mentionIds:[uu()]},api=h.view('chat.view'),ack=await api.request('chat.send',p);
   assert.equal(h.calls.length,0,'queuing a chat send with its draft version and chosen mention needs no network read');
   const h2=harness({clock:h.clock,factory:h.factory,online:true}),api2=h2.view('chat.view'),started=pause(),finish=pause();
-  h.setOnline(true);h.remote(async()=>{started.release();await finish.promise;return {id:'old'};});
+  h.setOnline(true);h.remote(async()=>{started.release();await finish.promise;return {id:'18'};});
   const first=api.syncNow();await started.promise;await api2.syncNow();
   assert.equal(h2.calls.length,0);
-  h.advance(61000);h2.remote(()=>({id:'authoritative-replayed-id'}));await api2.syncNow();
+  h.advance(61000);h2.remote(()=>({id:'19'}));await api2.syncNow();
   finish.release();await first;
   assert.equal(h2.calls.length,1);assert.deepEqual(h2.calls[0].p,p,'the original revision and mention identity survive replay in another browser tab');
   const final=(await rows(h.store,'jobs'))[0];assert.equal(final.id,ack.queueId);assert.equal(final.status,'posted');
-  assert.equal(final.result.id,undefined);assert.equal((await api2.request('chat.send',p)).id,'authoritative-replayed-id');h.engine.dispose();h2.engine.dispose();
+  assert.equal(final.result.id,undefined);assert.equal((await api2.request('chat.send',p)).id,'19');h.engine.dispose();h2.engine.dispose();
 });
 
 test('PostgreSQL and the production file Edge handler replay a committed upload after a lost acknowledgement and reload',async()=>{
@@ -239,7 +239,7 @@ test('global queue capacity and an actual failed IndexedDB write cannot acknowle
 });
 
 test('hidden tabs make no catch-up calls, no idle poll remains, and persistent storage is requested on demand',async()=>{
-  const h=harness({online:false}),v=h.view('chat.view');await v.request('chat.send',{roomId:uu(),requestId:uu(),text:'pending'});
+  const h=harness({online:false,remote:()=>({id:'41'})}),v=h.view('chat.view');await v.request('chat.send',{roomId:uu(),requestId:uu(),text:'pending'});
   h.hide(true);h.setOnline(true);await v.syncNow();assert.equal(h.calls.length,0);assert.equal(h.timers.size,0);assert.equal(h.persistCalls(),0);
   h.hide(false);assert.equal(h.timers.size,1);const [timer,{fn}]=[...h.timers][0];h.timers.delete(timer);fn();await h.engine.run();
   assert.equal(h.calls.length,1);assert.equal(h.timers.size,0);
@@ -309,7 +309,7 @@ test('the additive owner-grant schema upgrade preserves an existing command and 
   try {await assert.rejects(Store.create({indexedDB:factory}).open(),{code:'DEVICE_STORAGE_FULL'});}
   finally {IDBObjectStore.prototype.put=original;}
   const h=harness({factory,online:false}),v=h.view('finance.view');
-  assert.equal((await h.store.open()).version,3);assert((await h.store.open()).objectStoreNames.contains('grantState'));
+  assert.equal((await h.store.open()).version,4);assert((await h.store.open()).objectStoreNames.contains('grantState'));
   assert.equal((await v.listOutbox())[0].queueId,queueId);assert.deepEqual((await v.getDraft(queueId)).payload,fields);
   assert.doesNotMatch(JSON.stringify(await rows(h.store,'payload')),/old private expense/);
   const bound=await h.store.bind(id);
@@ -569,4 +569,151 @@ test('call history uses an encrypted exact-room read and requires both chat righ
   next.setAllowed(p=>p!=='chat.edit');await assert.rejects(saved.request('chat.call.history',{roomId}),e=>e.code==='AUTH_REQUIRED');
   assert.equal(next.calls.length,0);
  }finally{next.engine.dispose();}
+});
+
+test('composer drafts retain encrypted account, room and edit-version boundaries across reentry and clear',async()=>{
+  const h=harness(),v=h.view('chat.view'),r=uu(),s=uu(),first=uu(),clear=uu(),person=uu();
+  const draft={kind:'edit',text:'Private unsent @Ada',mentions:[[person,'Ada']],revision:'8'};
+  h.remote(()=>({rooms:[{id:r},{id:s}]}));await v.request('chat.rooms');
+  h.setOnline(false);
+  assert.equal(await v.localComposer.get(r),null);
+  await assert.rejects(v.localComposer.put(r,null,uu(),{...draft,text:'https://example.invalid/storage/v1/object/sign/file?token=private'}),{code:'PRIVATE_DATA_ONLINE_ONLY'});
+  assert.equal(await v.localComposer.put(r,null,first,draft),true);
+  assert.deepEqual(await v.localComposer.get(r),{stamp:first,value:draft});
+  assert.equal(await v.localComposer.get(s),null);
+  await assert.rejects(v.localComposer.get(uu()),{code:'ROOM_ACCESS_CHANGED'});
+  assert.equal((await rows(h.store,'jobs')).length,0);
+  const [stored]=await rows(h.store,'composers');assert(stored.value.ciphertext instanceof ArrayBuffer);
+  assert.doesNotMatch(JSON.stringify(stored),/Private unsent|Ada/);
+  const binding=await h.store.bind(defaultId());await h.store.evict(binding);
+  assert.deepEqual(await v.localComposer.get(r),{stamp:first,value:draft});
+  const empty={...draft,text:'',mentions:[]};
+  assert.equal(await v.localComposer.put(r,first,clear,empty),true);
+  assert.equal(await v.localComposer.put(r,first,uu(),draft),false);
+  assert.equal(await v.localComposer.put(r,null,uu(),draft),false);
+  assert.deepEqual(await v.localComposer.get(r),{stamp:clear,value:empty});
+  h.setAllowed(key=>key!=='chat.edit');await assert.rejects(v.localComposer.get(r),{code:'AUTH_REQUIRED'});
+  h.setAllowed(()=>true);await assert.rejects(h.view('files.view').localComposer.get(r),{code:'ACCESS_DENIED'});
+  h.remote(()=>({rooms:[{id:s}]}));h.setOnline(true);await v.request('chat.rooms',{},{refresh:true});
+  await assert.rejects(v.localComposer.put(r,clear,uu(),draft),{code:'ROOM_ACCESS_CHANGED'});
+  assert.equal((await rows(h.store,'composers')).length,0);
+  assert.equal(await v.localComposer.put(s,null,first,draft),true);
+  h.setId({...defaultId(),owner:'another user',scope:'other account',runtime:'other run'});
+  await assert.rejects(v.localComposer.get(s),{code:'AUTH_REQUIRED'});
+  const other=h.view('chat.view');await other.request('chat.rooms');
+  assert.equal(await other.localComposer.get(s),null);
+  assert.equal((await rows(h.store,'composers')).length,0);
+  h.engine.dispose();
+});
+
+test('explicit send and its exact local checkpoint transition together; other edits and failed admissions survive',async()=>{
+  const h=harness(),v=h.view('chat.view'),r=uu(),s=uu();h.remote(()=>({rooms:[{id:r},{id:s}]}));await v.request('chat.rooms');h.setOnline(false);
+  const value={kind:'edit',text:'Unsent',revision:'8',mentions:[]},first=uu(),newer=uu(),requestId=uu();
+  const p={roomId:r,requestId,text:value.text,draftRevision:'8'};
+  assert(await v.localComposer.put(r,null,first,value));assert(await v.localComposer.put(r,first,newer,{...value,text:'Newer unsent'}));
+  await v.request('chat.send',p,{localTextReceipt:true,composer:{previous:first}});
+  assert.equal((await v.localComposer.get(r)).stamp,newer);
+  const command={...p,requestId:uu(),text:'Newer unsent'},mode={localTextReceipt:true,composer:{previous:newer}};
+  const original=IDBObjectStore.prototype.put;
+  IDBObjectStore.prototype.put=function(...args){if(this.name==='composers')throw new DOMException('fixture full','QuotaExceededError');return original.apply(this,args);};
+  try{await assert.rejects(v.request('chat.send',command,mode),{code:'DEVICE_STORAGE_FULL'});}finally{IDBObjectStore.prototype.put=original;}
+  assert.equal((await v.listOutbox()).length,1);assert.equal((await v.localComposer.get(r)).stamp,newer);
+  const q=await v.request('chat.send',command,mode);
+  assert.deepEqual(await v.localComposer.get(r),{stamp:command.requestId,value:{kind:'sent',revision:'8'}});
+  assert.deepEqual((await v.getDraft(q.queueId)).payload,command);
+  assert.equal(await v.localComposer.put(r,newer,uu(),value),false);
+  const fresh=uu();assert(await v.localComposer.put(r,command.requestId,fresh,value));
+  await v.request('chat.send',command,mode);assert.equal((await v.localComposer.get(r)).stamp,fresh);
+  const fromServer={...p,roomId:s,requestId:uu()};
+  await v.request('chat.send',fromServer,{localTextReceipt:true,composer:{previous:null}});
+  assert.deepEqual(await v.localComposer.get(s),{stamp:fromServer.requestId,value:{kind:'sent',revision:'8'}});
+  h.engine.dispose();
+});
+
+test('composer ciphertext is bound to the room and edit stamp, stays outside mirrors and prevents replacement of a lost device key',async()=>{
+  const h=harness(),v=h.view('chat.view'),a=uu(),b=uu();h.remote(()=>({rooms:[{id:a},{id:b}]}));await v.request('chat.rooms');
+  const draft={kind:'edit',text:'Private held composer',revision:null,mentions:[]};
+  await v.localComposer.put(a,null,uu(),draft);await v.localComposer.put(b,null,uu(),{...draft,text:'Another private composer'});
+  const binding=await h.store.bind(defaultId());await h.store.evict(binding);
+  assert.equal((await h.store.mirrorSnapshot(binding,()=>true)).count,0);
+  const db=await h.store.open(),[first,second]=await rows(h.store,'composers');
+  const mutate=(name,write)=>new Promise((resolve,reject)=>{const tx=db.transaction(name,'readwrite');tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error);write(tx.objectStore(name));});
+  await mutate('composers',s=>s.put({...first,value:second.value}));
+  await assert.rejects(v.localComposer.get(first.roomId),{code:'DEVICE_STORAGE_UNAVAILABLE'});
+  await mutate('composers',s=>s.put({...first,stamp:uu()}));
+  await assert.rejects(v.localComposer.get(first.roomId),{code:'DEVICE_STORAGE_UNAVAILABLE'});
+  await mutate('composers',s=>s.put(first));await mutate('cryptoKeys',s=>s.delete('device'));
+  await assert.rejects(Store.create({indexedDB:h.factory}).open(),{code:'DEVICE_STORAGE_UNAVAILABLE'});
+  assert.equal((await rows(h.store,'cryptoKeys')).length,0);assert.equal((await rows(h.store,'composers')).length,2);
+  h.engine.dispose();
+});
+
+test('malformed message acknowledgements keep each encrypted command retryable under its original identity',async()=>{
+  for(const action of ['chat.send','chat.sendFile','chat.forward']){
+    const h=harness({online:false}),v=h.view('chat.view'),p={requestId:uu(),roomId:uu(),...(action==='chat.sendFile'?{data:'AQI=',name:'x',mime:'text/plain'}:
+      action==='chat.forward'?{sourceRoomId:uu(),messageId:'1'}:{text:'only once'})};
+    await v.request(action,p);h.remote(()=>({}));h.setOnline(true);await v.syncNow();
+    const [row]=await rows(h.store,'jobs');assert.equal(row.status,'pending');assert.equal(row.errorCode,'INVALID_RESPONSE');
+    h.advance(6000);h.remote(()=>({id:'9223372036854775808'}));await v.syncNow();
+    assert.equal((await rows(h.store,'jobs'))[0].status,'pending');
+    h.advance(12000);h.remote(()=>({id:'9223372036854775807'}));await v.syncNow();
+    assert.deepEqual(h.calls.map(c=>c.p),[p,p,p]);assert.equal((await rows(h.store,'jobs'))[0].status,'posted');
+    h.engine.dispose();
+  }
+});
+
+test('an open v3 tab yields its database connection for v4 without changing authorization or discarding a queued command',async()=>{
+  const factory=new IDBFactory(),name='existing-v3',owner=defaultId(),source=Store.create({indexedDB:factory,name:'seed'});
+  const original=await source.bind(owner),commandKey=uu();
+  const command=await source.enqueue(original,{commandKey,action:'chat.send',fingerprint:'prior',bytes:50},{fields:{requestId:commandKey,text:'saved before upgrade'}},1000);
+  const names=['bindings','jobs','payload','cryptoKeys'],data=await Promise.all(names.map(n=>rows(source,n)));
+  const open=factory.open(name,3);
+  open.onupgradeneeded=()=>{
+    const db=open.result;db.createObjectStore('bindings',{keyPath:'owner'});
+    for(const n of ['cache','content','jobs','payload','cryptoKeys','grantState']){
+      const s=db.createObjectStore(n,{keyPath:'id'});if(n==='jobs'||n==='cache')s.createIndex('owner','owner');
+      if(n==='jobs')s.createIndex('intent','intent',{unique:true});
+    }
+  };
+  const existing=await new Promise((resolve,reject)=>{open.onsuccess=()=>resolve(open.result);open.onerror=()=>reject(open.error);});
+  let yielded=false;existing.onversionchange=()=>{yielded=true;existing.close();};
+  await new Promise((resolve,reject)=>{
+    const tx=existing.transaction(names,'readwrite');tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error);
+    names.forEach((name,index)=>data[index].forEach(row=>tx.objectStore(name).put(row)));
+  });
+  const next=Store.create({indexedDB:factory,name}),binding=await next.bind(owner);
+  assert(yielded);assert.equal(binding.seal,original.seal);assert.equal((await next.open()).version,4);
+  assert.equal((await next.draft(binding,command.id)).payload.fields.text,'saved before upgrade');
+});
+
+test('a confirmed room deletion fences the old roster, checkpoints, pending sends and cached pages across tabs before reconnect',async()=>{
+  const h=harness(),other=harness({factory:h.factory,clock:h.clock}),v=h.view('chat.view'),tab=other.view('chat.view');
+  const removed=uu(),kept=uu(),initial=[{id:removed,name:'Deleted room'},{id:kept,name:'Other room'}];
+  let roster=initial,hold=false;const entered=pause(),release=pause();
+  const server=async(action,p)=>{
+    if(action==='chat.rooms'){
+      const result={rooms:[...roster]};if(hold){hold=false;entered.release();await release.promise;}return result;
+    }
+    if(action==='chat.feed')return {messages:[{id:'1',text:p.roomId===removed?'Removed secret':'Retained history'}],prefs:{}};
+    if(action==='chat.room.delete'){roster=[initial[1]];return {ok:true};}
+    return {id:'99'};
+  };
+  h.remote(server);other.remote(server);
+  await v.request('chat.rooms');await v.request('chat.feed',{roomId:removed});await v.request('chat.feed',{roomId:kept});
+  const value={kind:'edit',text:'Removed checkpoint',revision:'1',mentions:[]},stamp=uu(),next=uu();
+  await v.localComposer.put(removed,null,stamp,value);await v.localComposer.put(kept,null,next,{...value,text:'Other checkpoint'});
+  other.setOnline(false);const q=await tab.request('chat.send',{roomId:removed,requestId:uu(),text:'Pending removal'});
+  const keep=await tab.request('chat.send',{roomId:kept,requestId:uu(),text:'Other pending'});
+  hold=true;const oldRead=v.request('chat.rooms',{},{refresh:true});await entered.promise;
+  await v.request('chat.room.delete',{roomId:removed});h.setOnline(false);release.release();
+  assert.deepEqual((await oldRead).rooms.map(r=>r.id),[kept]);
+  await assert.rejects(tab.localComposer.get(removed),{code:'ROOM_ACCESS_CHANGED'});
+  await assert.rejects(tab.request('chat.send',{roomId:removed,requestId:uu(),text:'Too late'},{localTextReceipt:true,composer:{previous:stamp}}),{code:'ROOM_ACCESS_CHANGED'});
+  await assert.rejects(tab.request('chat.send',{roomId:removed,requestId:uu(),text:'Still revoked'}),{code:'ROOM_ACCESS_CHANGED'});
+  assert.equal(await tab.readCached('chat.feed',{roomId:removed}),null);await assert.rejects(tab.request('chat.feed',{roomId:removed}),{code:'OFFLINE_NOT_CACHED'});
+  assert.deepEqual((await tab.readCached('chat.rooms')).rooms,[initial[1]]);
+  assert.equal((await tab.readCached('chat.feed',{roomId:kept})).messages[0].text,'Retained history');
+  assert.equal((await tab.localComposer.get(kept)).stamp,next);
+  const jobs=await tab.listOutbox();assert.equal(jobs.find(r=>r.queueId===q.queueId).status,'quarantined');assert.equal(jobs.find(r=>r.queueId===keep.queueId).status,'pending');
+  h.engine.dispose();other.engine.dispose();
 });

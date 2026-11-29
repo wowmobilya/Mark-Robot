@@ -59,6 +59,19 @@ test('provider response classifies dead endpoints and bounded retry without read
     assert.equal(result.status,status);assert(!JSON.stringify(result).includes('private provider body'));
   }
 });
+test('call TTL and high urgency reflect the remaining ring time at provider handoff',async()=>{
+  const s=subscription(),vapid={...webPush.generateVAPIDKeys(),subject:'https://app.example'};
+  const base=Date.now(),validUntil=new Date(base+8000).toISOString();
+  for(const [delay,expectedTtl] of [[3000,5],[8500,null]]){
+    let time=base,headers=null;
+    const result=await sendEncryptedPush({subscription:s.value,payload:{eventId:'ring',kind:'call',validUntil},
+      vapid,now:()=>time,generateRequestDetails:webPush.generateRequestDetails,beforeSend:async()=>{time+=delay;return true;},
+      fetch:async(_url,request)=>{headers=new Headers(request.headers);return new Response(null,{status:201});}});
+    if(expectedTtl===null){assert.equal(result.status,'cancelled');assert.equal(headers,null);}
+    else{assert.equal(result.status,'sent');assert.equal(headers.get('TTL'),String(expectedTtl));assert.equal(headers.get('Urgency'),'high');}
+  }
+});
+
 test('unauthorized worker cannot claim jobs or obtain private configuration',async()=>{
   const calls=[],worker=createPushWorker({rpc:async(action)=>{calls.push(action);return{};},generateRequestDetails:()=>assert.fail('no encryption')});
   const response=await worker(new Request('https://edge.test/push-worker',{method:'POST'}));assert.equal(response.status,401);assert.deepEqual(calls,[]);

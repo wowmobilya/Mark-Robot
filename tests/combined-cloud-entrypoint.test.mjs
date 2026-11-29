@@ -52,6 +52,7 @@ test('the complete repeatable release installs and the production Edge entrypoin
   const fn=path.split('/').at(-1);
   try{
    if(fn==='wow_operations_health')return Response.json((await db.query('select public.wow_operations_health() v')).rows[0].v);
+   if(fn==='wow_relay_enabled')return Response.json((await db.query('select public.wow_relay_enabled() v')).rows[0].v);
    if(fn==='wow_password_login_version')return Response.json((await db.query('select public.wow_password_login_version($1) v',[JSON.parse(options.body).p_user])).rows[0].v);
    if(fn==='wow_offline_owner_signing_key'){
     assert.deepEqual(JSON.parse(options.body),{});assert.equal(options.headers.authorization,'Bearer local-fixture-service');
@@ -89,7 +90,22 @@ test('the complete repeatable release installs and the production Edge entrypoin
  assert.notEqual(unknownWebhook.status,200,'an unsigned callback cannot acknowledge email delivery');
  const health=await serve(new Request(base+'/functions/v1/wow-cloud/health'));assert.equal(health.status,200);
  const readiness=await health.json();assert.equal(typeof readiness.turnConfigured,'boolean');assert.deepEqual(readiness.statementChannels,{email:false,whatsapp:false});
- assert.deepEqual(Object.keys(readiness).sort(),['checkedAt','ok','orderSmsConfigured','service','statementChannels','turnConfigured'],'readiness has no workspace or credential data');
+ assert.deepEqual(Object.keys(readiness).sort(),['checkedAt','ok','orderSmsConfigured','service','statementChannels','turnConfigured','turnProvider'],'readiness has no workspace or credential data');
+ assert.equal(readiness.turnProvider,null,'unconfigured media relay has no inferred provider');
+ for(const [variant,settings,managedEnabled,provider] of [
+   ['coturn',{WOW_TURN_URLS:'turns:relay.example.test:5349?transport=tcp',WOW_TURN_SHARED_SECRET:'c'.repeat(64),WOW_CF_TURN_KEY_ID:'a'.repeat(32),WOW_CF_TURN_API_TOKEN:'b'.repeat(40)},true,'coturn'],
+   ['managed',{WOW_CF_TURN_KEY_ID:'a'.repeat(32),WOW_CF_TURN_API_TOKEN:'b'.repeat(40)},true,'cloudflare'],
+   ['disabled',{WOW_CF_TURN_KEY_ID:'a'.repeat(32),WOW_CF_TURN_API_TOKEN:'b'.repeat(40)},false,null]
+ ]){
+   for(const key of ['WOW_TURN_URLS','WOW_TURN_SHARED_SECRET','WOW_CF_TURN_KEY_ID','WOW_CF_TURN_API_TOKEN'])delete env[key];
+   Object.assign(env,settings);
+   await db.query('update public.wow_platform_relay_settings set enabled=$1 where singleton',[managedEnabled]);
+   await import('../supabase/functions/wow-cloud/index.ts?readiness='+variant);
+   const response=await serve(new Request(base+'/functions/v1/wow-cloud/health')),body=await response.json();
+   assert.equal(response.status,200);assert.equal(body.turnProvider,provider,variant);
+   assert.equal(body.turnConfigured,provider!==null,variant);
+   assert.deepEqual(Object.keys(body).sort(),['checkedAt','ok','orderSmsConfigured','service','statementChannels','turnConfigured','turnProvider'],'public health never includes TURN credentials or host');
+ }
  const count=calls;assert.equal((await call('wow_storage_maintenance',{p_action:'claim'})).status,400);assert.equal(calls,count,'private maintenance RPCs are not app actions');
  const devicePair=await webcrypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},false,['sign','verify']);
  const device={privateKey:devicePair.privateKey,publicJwk:await webcrypto.subtle.exportKey('jwk',devicePair.publicKey)};

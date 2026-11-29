@@ -10,12 +10,12 @@ test('founder can provision, scan the owner setup URL, and save a plan in mobile
     const guideFiles=new Map();
     let callControls={enabled:true,voiceMinutes:null,videoMinutes:null,version:0,periodStart:'2026-11-01',periodEnd:'2026-12-01'};
     const companyLimits=()=>({callControls,usedUsers:3,usedBytes:500000000,usedDevices:1,usedVoiceMinutes:12.34,usedVideoMinutes:0,effectiveVoiceMinutes:callControls.voiceMinutes??500,effectiveVideoMinutes:callControls.videoMinutes,planId:assigned?.id||null,plan:assigned,expiresAt,version:0,extraDevices:addonExtra,doubleBundle:addonDouble});
-    let relayConfigured=false,relayEnabled=false,serverHealthy=true;const relayWrites=[];
+    let relayConfigured=false,relayEnabled=false,serverHealthy=true,healthRelayProvider='cloudflare';const relayWrites=[];
     const events=[],wid=randomUUID(),scope='https://platform.test';let plans=[],assigned=null,expiresAt=null,addonExtra=0,addonDouble=false,created=false,rejection='wrong',companyName='Test',companyStatus='active',activation='pending',canRecover=false;
     await page.route('**/*',async route=>{
       const u=new URL(route.request().url());
       if(u.hostname!=='platform.test')return route.abort();
-      if(u.pathname==='/service/health'){assert.equal(route.request().headers().authorization,undefined);return route.fulfill({status:serverHealthy?200:503,json:{service:'mark-robot',ok:serverHealthy}});}
+      if(u.pathname==='/service/health'){assert.equal(route.request().headers().authorization,undefined);return route.fulfill({status:serverHealthy?200:503,json:{service:'mark-robot',ok:serverHealthy,turnConfigured:healthRelayProvider!==null,turnProvider:healthRelayProvider}});}
       if(u.pathname==='/service'){
         const body=route.request().postDataJSON();events.push(body.founderGuide?'guide.'+body.founderGuide.operation:body.action);let response;
         if(body.action==='auth.signIn'){
@@ -328,6 +328,13 @@ test('founder can provision, scan the owner setup URL, and save a plan in mobile
     await relay.getByText('Cloudflare relay setup is incomplete.').waitFor();
     await relay.getByText('Mark Robot service · Available').waitFor();
     assert(await relay.getByText('platform.test',{exact:true}).isVisible());
+    await relay.getByText('Cloudflare TURN',{exact:true}).waitFor();
+    healthRelayProvider='coturn';await relay.getByRole('button',{name:'Check service'}).click();
+    await relay.getByText('coturn',{exact:true}).waitFor();
+    healthRelayProvider=null;await relay.getByRole('button',{name:'Check service'}).click();
+    await relay.getByText('Configured relay provider',{exact:true}).locator('+ dd').filter({hasText:'Unconfigured'}).waitFor();
+    assert.equal(await relay.getByText('coturn',{exact:true}).count(),0);
+
     serverHealthy=false;await relay.getByRole('button',{name:'Check service'}).click();
     await relay.getByText('Mark Robot service · Unreachable').waitFor();serverHealthy=true;
     await relay.getByRole('button',{name:'Check service'}).click();

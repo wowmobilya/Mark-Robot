@@ -30,7 +30,7 @@ test('phone chat records and reviews media, attaches native files, and reads new
      case 'chat.init':return {me};case 'chat.rooms':return {rooms:[room,support]};case 'chat.members':return {members:[]};
      case 'chat.feed':return {messages:Array.from({length:messageCount},(_,i)=>({id:String(i+1),roomId:body.roomId,authorId:support.peer.id,author:'Actual owner',text:'Message '+(i+1),createdAt:new Date(0).toISOString()})),prefs:{wallpaper:'plain',readId:'0'},readByPeer:'0'};
      case 'files.list':return {files:[file],folders:[],count:1,used:10,quota:100000};
-     case 'chat.send':return {id:'1'};default:return {};
+     case 'chat.sendFile':case 'chat.send':return {id:'1'};default:return {};
     }
    }};
    window.chatMount=(params={roomId})=>WFChat.mount({container:document.querySelector('#chat'),api,lang:'en',params});

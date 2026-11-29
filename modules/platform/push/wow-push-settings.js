@@ -36,8 +36,8 @@
     empty: ['لم يصل أي إشعار إلى هذا الجهاز بعد.','No notifications have reached this device yet.','Bu cihaza henüz bildirim ulaşmadı.','Cet appareil n’a encore reçu aucune notification.','На это устройство ещё не поступали уведомления.']
   };
   const locale = () => { const lang = doc.documentElement.lang?.toLowerCase().split(/[-_]/)[0]; return languages.includes(lang) ? lang : 'ar'; };
-  const text = key => words[key]?.[languages.indexOf(locale())] || '';
-  root.WFCallPushStatus=Object.freeze({describe:state=>text(state?.status)});
+  const text = (key, language=locale()) => words[key]?.[languages.indexOf(language)] || '';
+  root.WFCallPushStatus=Object.freeze({describe:state=>text(state?.status),text});
   function node(tag, className) { const el = doc.createElement(tag); if (className) el.className = className; return el; }
   function mount(host, inbox) {
     const section = node('section', 'wf-push-card'), title = node(inbox ? 'h2' : 'h3'), intro = node('p'), status = node('p','wf-push-status');

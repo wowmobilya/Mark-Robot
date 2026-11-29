@@ -63,7 +63,7 @@
     async function prepare(db) {
       if (!crypto?.subtle) throw failure('DEVICE_STORAGE_UNAVAILABLE');
       const keyTx=(mode,fn)=>transaction(db,['cryptoKeys'],mode,s=>fn(s.cryptoKeys));
-      keys=await transaction(db,['cryptoKeys','cache','jobs'],'readonly',async s=>{
+      keys=await transaction(db,['cryptoKeys','cache','jobs','composers'],'readonly',async s=>{
         const existing=await request(s.cryptoKeys.get('device'));
         if(existing)return existing;
         // A replacement would hide cached projections and strand pending commands.
@@ -71,7 +71,7 @@
         const ids=await request(s.cache.getAllKeys());
         if(ids.some(id=>String(id).startsWith('v3.')))throw failure('DEVICE_STORAGE_UNAVAILABLE');
         const jobs=await request(s.jobs.getAll());
-        if(jobs.some(row=>row.sealed))throw failure('DEVICE_STORAGE_UNAVAILABLE');
+        if(jobs.some(row=>row.sealed)||await request(s.composers.count()))throw failure('DEVICE_STORAGE_UNAVAILABLE');
         return null;
       });
       if (!keys) {
@@ -125,11 +125,12 @@
       opened = new Promise((resolve,reject) => {
         if (!factory) throw failure('DEVICE_STORAGE_UNAVAILABLE');
         let blocked=false;
-        const req = factory.open(options.name || 'MarkRobotPrivateModules_v1',3);
+        const req = factory.open(options.name || 'MarkRobotPrivateModules_v1',4);
         req.onupgradeneeded = () => {
           const db = req.result;
           if (!db.objectStoreNames.contains('cryptoKeys')) db.createObjectStore('cryptoKeys',{keyPath:'id'});
           if (!db.objectStoreNames.contains('grantState')) db.createObjectStore('grantState',{keyPath:'id'});
+          if (!db.objectStoreNames.contains('composers')) db.createObjectStore('composers',{keyPath:'id'}).createIndex('owner','owner');
           if (db.objectStoreNames.contains('bindings')) return;
           db.createObjectStore('bindings',{keyPath:'owner'});
           for (const name of ['cache','content','jobs','payload']) {
@@ -186,12 +187,13 @@
     function dropJob(s,row) { s.jobs.delete(row.id); s.payload.delete(row.id); }
     async function quarantine(s,owner,reason) {
       for (const row of await owned(s.cache,owner)) dropCache(s,row);
+      for (const row of await owned(s.composers,owner)) s.composers.delete(row.id);
       for (const row of await owned(s.jobs,owner)) {
         if (row.status === 'posted') dropJob(s,row);
         else if (row.status !== 'quarantined') s.jobs.put({...row,status:'quarantined',lease:null,errorCode:reason});
       }
     }
-    const privateStores = ['cache','content','jobs','payload','grantState'];
+    const privateStores = ['cache','content','jobs','payload','grantState','composers'];
     async function bind(identity,guard) {
       return tx(privateStores,'readwrite',async s => {
         const old = await request(s.bindings.get(identity.owner));
@@ -286,7 +288,7 @@
       record={...record,id};
       const sealed=value&&record.bytes<=budget&&record.bytes<=(record.kind==='blob'?max.blobBytes:max.pageBytes)
         ?await sealValue('cache',b,id,value):null;
-      return scoped(b,['cache','content','jobs'],'readwrite',async (s,live) => {
+      return scoped(b,['cache','content','jobs','composers'],'readwrite',async (s,live) => {
         if ((live.versions[record.family]||0) !== version) return 'changed';
         const old = await request(s.cache.get(record.id));
         if ((old?.stamp||null) !== (previous||null)) return 'raced';
@@ -297,6 +299,9 @@
           rows = rows.filter(row => !removed.includes(row));
           const roster=JSON.stringify([...rooms].sort());
           let revoked=!!removed.length || live.roomRoster!==roster;
+          if (live.roomRoster!==roster) {
+            for (const row of await owned(s.composers,b.owner)) if (!rooms.has(row.roomId)) s.composers.delete(row.id);
+          }
           live.roomRoster=roster;
           for (const row of await owned(s.jobs,b.owner)) {
             if (row.status === 'pending' && row.rooms?.some(id => !rooms.has(id))) {
@@ -354,7 +359,17 @@
         }
       },guard);
       let offset=0;const parts=[],entries=[];
-      for(const {row,value} of captured.records){
+      for(const record of captured.records){
+        const {row}=record;let value=record.value;
+        if(row.action==='chat.feed'){
+          const page=await openValue('cache',b,row.id,value);
+          const draftFields=Object.keys(page.prefs||{}).filter(name=>name.startsWith('draft'));
+          if(draftFields.length){
+            for(const field of draftFields)delete page.prefs[field];
+            delete page._deltaState;
+            value=await sealValue('cache',b,row.id,page);
+          }
+        }
         const bytes=value.ciphertext.byteLength;
         entries.push({...row,iv:Array.from(value.iv),offset,bytes});parts.push(value.ciphertext);offset+=bytes;
       }
@@ -381,15 +396,83 @@
     function dirty(b,family,details,guard) {
       return scoped(b,['cache','content'],'readwrite',(s,live)=>invalidate(s,live,family,details),guard);
     }
-    async function enqueue(b,draft,payload,budget,guard) {
+    async function removeRoom(b,roomId,guard) {
+      // Prepare a redacted inbox outside the transaction so other rooms remain available offline.
+      const snapshots=await scoped(b,['cache','content'],'readonly',async s=>{
+        const inboxes=(await owned(s.cache,b.owner)).filter(row=>row.action==='chat.rooms');
+        return Promise.all(inboxes.map(async row=>({row,content:await request(s.content.get(row.id))})));
+      },guard);
+      const inboxes=new Map();
+      for(const {row,content} of snapshots){
+        if(!content)continue;
+        try{
+          const page=await openValue('cache',b,row.id,content.value);
+          if(!Array.isArray(page.rooms))continue;
+          page.rooms=page.rooms.filter(r=>r.id!==roomId);delete page._deltaState;
+          inboxes.set(row.stamp,{value:await sealValue('cache',b,row.id,page),bytes:encoder.encode(JSON.stringify(page)).byteLength});
+        }catch(_){/* Drop an unreadable inbox during revocation. */}
+      }
+      const id=await composerId(b,roomId);
+      await scoped(b,['cache','content','jobs','composers'],'readwrite',async(s,live)=>{
+        const previous=live.versions.chat||0,version=previous+1;
+        live.roomRoster=JSON.stringify(JSON.parse(live.roomRoster||'[]').filter(id=>id!==roomId));
+        live.versions.chat=version;s.bindings.put(live);s.composers.delete(id);
+        for(const row of await owned(s.cache,b.owner)){
+          if(row.family!=='chat')continue;
+          if(row.roomId===roomId){dropCache(s,row);continue;}
+          const next=row.version===previous?version:row.version;
+          if(row.action==='chat.rooms'){
+            const inbox=inboxes.get(row.stamp);
+            if(!inbox){dropCache(s,row);continue;} // A different tab replaced this inbox while encryption ran.
+            s.content.put({id:row.id,value:inbox.value});s.cache.put({...row,bytes:inbox.bytes,version:next,stamp:uuid()});
+          }else if(next!==row.version)s.cache.put({...row,version:next});
+        }
+        for(const row of await owned(s.jobs,b.owner)){
+          if(row.status==='pending'&&row.rooms?.includes(roomId))s.jobs.put({...row,status:'quarantined',lease:null,errorCode:'ROOM_ACCESS_CHANGED'});
+        }
+      },guard);
+    }
+    function checkRoom(live,roomId) {
+      if (!live.roomRoster || !JSON.parse(live.roomRoster).includes(roomId)) throw failure('ROOM_ACCESS_CHANGED',403);
+    }
+    const composerId=(b,roomId)=>opaqueId('composer',key(b.owner,roomId));
+    async function composer(b,roomId,guard) {
+      await open();const id=await composerId(b,roomId);
+      const read=()=>scoped(b,['composers'],'readonly',(s,live)=>{
+        checkRoom(live,roomId);return request(s.composers.get(id));
+      },guard);
+      for(let attempt=0;attempt<3;attempt++){
+        const row=await read();if(!row)return null;
+        const value=await openValue('composer',b,key(id,row.stamp),row.value);
+        if((await read())?.stamp===row.stamp)return {stamp:row.stamp,value};
+      }
+      throw failure('COMPOSER_CHANGED',409);
+    }
+    async function sealComposer(b,roomId,stamp,value) {
+      const id=await composerId(b,roomId);
+      return {id,roomId,owner:b.owner,stamp,value:await sealValue('composer',b,key(id,stamp),value)};
+    }
+    async function replaceComposer(s,live,row,previous) {
+      checkRoom(live,row.roomId);
+      const prior=await request(s.composers.get(row.id));
+      if((prior?.stamp??null)!==previous)return false;
+      s.composers.put(row);return true;
+    }
+    async function putComposer(b,roomId,previous,stamp,value,guard) {
+      await open();const row=await sealComposer(b,roomId,stamp,value);
+      return scoped(b,['composers'],'readwrite',(s,live)=>replaceComposer(s,live,row,previous),guard);
+    }
+    async function enqueue(b,draft,payload,budget,guard,consume) {
       await open();
       const id=uuid();
-      const [protectedPayload,fingerprint,fileName]=await Promise.all([
+      const [protectedPayload,fingerprint,fileName,marker]=await Promise.all([
         sealValue('command',b,id,payload),opaqueId('fingerprint',draft.fingerprint),
-        draft.fileName?sealValue('filename',b,id,draft.fileName):null
+        draft.fileName?sealValue('filename',b,id,draft.fileName):null,
+        consume?sealComposer(b,payload.fields.roomId,draft.commandKey,{kind:'sent',revision:payload.fields.draftRevision??null}):null
       ]);
       draft={...draft,fingerprint,fileName};
-      const stored=await scoped(b,['jobs','payload'],'readwrite',async (s,live) => {
+      const stored=await scoped(b,marker?['jobs','payload','composers']:['jobs','payload'],'readwrite',async (s,live) => {
+        if(draft.family==='chat'&&live.roomRoster)for(const roomId of draft.rooms||[])checkRoom(live,roomId);
         const intent = key(b.owner,draft.commandKey), prior = await request(s.jobs.index('intent').get(intent));
         if (prior) {
           if (prior.fingerprint!==draft.fingerprint || prior.action!==draft.action) throw failure('IDEMPOTENCY_MISMATCH',409);
@@ -404,6 +487,7 @@
         for (const [i,row] of receipts.entries()) if (i>=max.receipts-1 || now()-row.finishedAt>max.receiptAge) dropJob(s,row);
         const row = {...draft,id,sealed:true,owner:b.owner,scope:b.scope,seal:b.seal,intent,
           ordinal:++live.seq,createdAt:now(),attempts:0,nextAt:0,lease:null,status:'pending'};
+        if(marker) await replaceComposer(s,live,marker,consume.previous);
         s.bindings.put(live); s.jobs.add(row); s.payload.add({id:row.id,value:protectedPayload});
         return row;
       },guard);
@@ -482,7 +566,7 @@
     }
     const assert=(b,guard)=>scoped(b,[],'readonly',()=>true,guard);
     const version=(b,family,guard)=>scoped(b,[],'readonly',(_,live)=>live.versions[family]||0,guard);
-    return Object.freeze({open,bind,revoke,device,saveGrant,savedGrant,revokeSlot,assert,version,read,writeCache,mirrorKey,mirrorSnapshot,evict,dirty,enqueue,list,job,draft,discard,claim,settle,limits:max});
+    return Object.freeze({open,bind,revoke,device,saveGrant,savedGrant,revokeSlot,assert,version,read,writeCache,mirrorKey,mirrorSnapshot,evict,dirty,removeRoom,composer,putComposer,enqueue,list,job,draft,discard,claim,settle,limits:max});
   }
   return Object.freeze({create,limits,key,failure});
 });

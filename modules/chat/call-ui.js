@@ -14,6 +14,11 @@
   reconnecting:['انقطع الاتصال، جارٍ إعادة الاتصال…','Connection interrupted. Reconnecting…','Bağlantı kesildi. Yeniden bağlanıyor…','Connexion interrompue. Reconnexion…','Связь прервалась. Переподключение…'],
   lost:['انقطع الاتصال','Connection lost','Bağlantı koptu','Connexion perdue','Связь потеряна'],
   ended:['انتهت المكالمة','Call ended','Arama sona erdi','Appel terminé','Звонок завершён'],
+  micUnavailable:['الميكروفون غير متاح','Microphone unavailable','Mikrofon kullanılamıyor','Micro indisponible','Микрофон недоступен'],
+  retryMic:['إعادة توصيل الميكروفون','Reconnect microphone','Mikrofonu yeniden bağla','Reconnecter le micro','Подключить микрофон'],
+  retryMicShort:['إعادة التوصيل','Reconnect','Yeniden bağla','Reconnecter','Подключить'],
+  reconnectingMic:['جارٍ توصيل الميكروفون…','Reconnecting microphone…','Mikrofon yeniden bağlanıyor…','Reconnexion du micro…','Подключение микрофона…'],
+  retryMicFailed:['تعذّر توصيل الميكروفون. افحص الجهاز وإذن الميكروفون ثم حاول مجدداً.','Could not reconnect the microphone. Check the device and microphone permission, then retry.','Mikrofon bağlanamadı. Cihazı ve mikrofon iznini kontrol edip tekrar deneyin.','Impossible de reconnecter le micro. Vérifiez le périphérique et son autorisation, puis réessayez.','Не удалось подключить микрофон. Проверьте устройство и разрешение на доступ, затем повторите попытку.'],
   micMuted:['الميكروفون مكتوم','Microphone muted','Mikrofon kapalı','Micro coupé','Микрофон выключен'],
   minutesUsed:['نفدت دقائق المكالمات المتاحة للشركة.','The company has used its available call minutes.','Şirketin arama dakikaları tükendi.','Les minutes d’appel disponibles de l’entreprise sont épuisées.','Доступные минуты звонков компании закончились.'],
   busy:['المكالمة مشغولة حالياً.','Another call is in progress.','Başka bir görüşme sürüyor.','Un autre appel est en cours.','Уже идёт другой звонок.'],
@@ -31,6 +36,9 @@
   preview:['معاينة الكاميرا','Camera preview','Kamera önizlemesi','Aperçu de la caméra','Предпросмотр камеры'],
   cameraOffState:['الكاميرا متوقفة','Camera is off','Kamera kapalı','Caméra désactivée','Камера выключена'],
   cameraUnavailable:['الكاميرا غير متاحة حالياً','Camera temporarily unavailable','Kamera geçici olarak kullanılamıyor','Caméra temporairement indisponible','Камера временно недоступна'],
+  retryCamera:['إعادة توصيل الكاميرا','Reconnect camera','Kamerayı yeniden bağla','Reconnecter la caméra','Подключить камеру'],
+  cameraSwitchFailed:['تعذّر فتح كاميرا أخرى. تحقّق من الكاميرات المتاحة وأذونات الجهاز.','Could not switch cameras. Check the available cameras and device permissions.','Kamera değiştirilemedi. Kullanılabilir kameraları ve cihaz izinlerini kontrol edin.','Impossible de changer de caméra. Vérifiez les caméras disponibles et les autorisations.','Не удалось сменить камеру. Проверьте доступные камеры и разрешения устройства.'],
+  videoCaptureFailed:['تعذّر فتح الكاميرا أو الميكروفون. تحقّق من أذونات المتصفح والأجهزة المتاحة.','Could not open the camera or microphone. Check browser permissions and available devices.','Kamera veya mikrofon açılamadı. Tarayıcı izinlerini ve kullanılabilir cihazları kontrol edin.','Impossible d’ouvrir la caméra ou le micro. Vérifiez les autorisations du navigateur et les appareils disponibles.','Не удалось открыть камеру или микрофон. Проверьте разрешения браузера и доступные устройства.'],
   cameraWaiting:['بانتظار صورة الكاميرا','Waiting for video','Video bekleniyor','En attente de la vidéo','Ожидание видео'],
   swapPreview:['تبديل الصورة الرئيسية والمعاينة','Swap main view and preview','Ana görüntü ile önizlemeyi değiştir','Permuter la vue principale et l’aperçu','Поменять основное видео и предпросмотр'],
   movePreview:['اسحب المعاينة لتحريكها، أو استخدم مفاتيح الأسهم.','Drag the preview or use arrow keys to move it.','Önizlemeyi sürükleyin veya ok tuşlarıyla taşıyın.','Déplacez l’aperçu par glissement ou avec les flèches.','Перетаскивайте предпросмотр или используйте клавиши со стрелками.'],
@@ -67,7 +75,7 @@
   audioPaused:['الصوت متوقف','Audio paused','Ses duraklatıldı','Son en pause','Звук на паузе'],
   outputChanged:['تغيّر مخرج الصوت؛ توقف الصوت حتى تختاره مجدداً.','Audio output changed. Sound is paused until you choose it again.','Ses çıkışı değişti. Yeniden seçene kadar ses duraklatıldı.','La sortie audio a changé. Le son reste en pause jusqu’à votre nouveau choix.','Аудиовыход изменился. Звук приостановлен до повторного выбора.'],
   outputFailed:['تعذّر تطبيق مخرج الصوت. بقي الصوت متوقفاً؛ اختره مجدداً.','The audio output could not be applied. Sound remains paused; choose it again.','Ses çıkışı uygulanamadı. Ses duraklatıldı; yeniden seçin.','La sortie audio n’a pas pu être appliquée. Le son reste en pause ; choisissez-la à nouveau.','Не удалось применить аудиовыход. Звук остаётся на паузе; выберите его снова.'],
-  currentOutputHelp:['اختر سماعة الأذن أو سماعات الرأس من خيارات الصوت في جهازك أولاً، ثم شغّل الصوت من المخرج الحالي. لا يستطيع المتصفح التحقق من السماعة الفعلية.','First choose the earpiece or headphones in your device’s audio controls, then play through its current output. The browser cannot verify the physical speaker.','Önce cihazınızın ses ayarlarından ahizeyi veya kulaklığı seçin, sonra mevcut çıkıştan oynatın. Tarayıcı fiziksel hoparlörü doğrulayamaz.','Choisissez d’abord l’écouteur ou un casque dans les réglages audio de l’appareil, puis activez la sortie actuelle. Le navigateur ne peut pas vérifier le haut-parleur physique.','Сначала выберите разговорный динамик или наушники в настройках устройства, затем включите текущий выход. Браузер не может проверить физический динамик.'],
+  currentOutputHelp:['اختر سماعة الأذن أو سماعات الرأس أو مكبّر الصوت من إعدادات جهازك، ثم أكّد تشغيل الصوت من المخرج الحالي. لا يستطيع المتصفح التحقق من السماعة الفعلية.','Choose the earpiece, headphones or speaker in your device’s audio controls, then confirm to play through its current output. The browser cannot verify the physical speaker.','Cihazınızın ses ayarlarından ahizeyi, kulaklığı veya hoparlörü seçin, ardından mevcut çıkıştan oynatmayı onaylayın. Tarayıcı fiziksel hoparlörü doğrulayamaz.','Choisissez l’écouteur, un casque ou le haut-parleur dans les réglages audio de l’appareil, puis confirmez la lecture sur cette sortie. Le navigateur ne peut pas vérifier le haut-parleur physique.','Выберите разговорный динамик, наушники или громкую связь в настройках устройства, затем подтвердите воспроизведение через текущий выход. Браузер не может проверить физический динамик.'],
   confirmOutput:['تشغيل الصوت من المخرج الحالي للجهاز','Play through current device output','Mevcut cihaz çıkışından oynat','Activer la sortie actuelle de l’appareil','Воспроизводить через текущий выход устройства'],
   flipCamera:['تبديل الكاميرا','Flip camera','Kamerayı çevir','Changer de caméra','Сменить камеру'],
   relayUnavailable:['خادم عبور الشبكات غير متاح حالياً؛ قد تفشل المكالمات بين شبكتين مختلفتين.','Network relay unavailable; calls across different networks may fail.','Aktarma sunucusu kullanılamıyor; farklı ağlarda aramalar başarısız olabilir.','Relais indisponible ; les appels entre réseaux peuvent échouer.','Ретранслятор недоступен; звонки между сетями могут не пройти.'],
@@ -99,16 +107,18 @@
   panel.setAttribute('aria-labelledby','wf-call-person');title.id='wf-call-person';
   let minimized=false,presentedId=null,silencedCallId=null;
   let previouslyConnected=false,connectionLost=false,endedTimer=null;
-  const collapse=doc.createElement('button'),bar=doc.createElement('section'),restore=doc.createElement('button'),compactMic=doc.createElement('button'),compactCamera=doc.createElement('button'),compactEnd=doc.createElement('button');
+  const collapse=doc.createElement('button'),bar=doc.createElement('section'),restore=doc.createElement('button'),compactMic=doc.createElement('button'),compactRetry=doc.createElement('button'),compactCamera=doc.createElement('button'),compactEnd=doc.createElement('button');
   const restoreName=doc.createElement('span'),restoreState=doc.createElement('span');restoreName.className='wf-call-restore-name';restoreState.className='wf-call-restore-state';restore.append(restoreName,restoreState);
-  collapse.type=restore.type=compactMic.type=compactCamera.type=compactEnd.type='button';collapse.className='wf-call-collapse';bar.className='wf-call-restore';bar.hidden=true;
-  compactMic.dataset.callCompact='mic';compactCamera.dataset.callCompact='camera';compactEnd.dataset.callCompact='end';
-  bar.append(restore,compactCamera,compactMic,compactEnd);
+  collapse.type=restore.type=compactMic.type=compactRetry.type=compactCamera.type=compactEnd.type='button';collapse.className='wf-call-collapse';bar.className='wf-call-restore';bar.hidden=true;
+  compactRetry.dataset.callCompact='retryMic';compactMic.dataset.callCompact='mic';compactCamera.dataset.callCompact='camera';compactEnd.dataset.callCompact='end';
+  const compactMicStatus=doc.createElement('span');compactMicStatus.className='wf-call-mic-announcement';compactMicStatus.setAttribute('role','status');
+  bar.append(restore,compactMicStatus,compactCamera,compactRetry,compactMic,compactEnd);
   collapse.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
   collapse.onclick=()=>{minimized=true;render();restore.focus({preventScroll:true});};
   restore.onclick=()=>{minimized=false;render();collapse.focus({preventScroll:true});};
   compactMic.onclick=()=>manager?.micToggle();
-  compactCamera.onclick=()=>{const c=lastState?.call;if(c?.kind==='video')Promise.resolve(manager?.cameraToggle()).catch(reason=>reportError(reason,c.id));};
+  compactRetry.onclick=()=>retryMicrophone(lastState?.call?.id);
+  compactCamera.onclick=()=>changeCamera(lastState?.call?.id);
   compactEnd.onclick=()=>{const c=lastState?.call;if(!c)return;
    silenceCall();
    const invited=c.participants?.some(p=>p.id===api.getSession?.()?.userId&&p.status==='invited');
@@ -227,9 +237,22 @@
   function reportError(reason,callId=lastState?.call?.id||null){
    if(disposed||callId!==(lastState?.call?.id||null))return;
    const code=reason?.code||reason?.message||reason;
-   const key={VOICE_MINUTES_EXHAUSTED:'minutesUsed',VIDEO_MINUTES_EXHAUSTED:'minutesUsed',VOICE_BUSY:'busy',CALL_BUSY:'busy',
+   const key={VIDEO_CAPTURE_FAILED:'videoCaptureFailed',CAMERA_SWITCH_UNAVAILABLE:'cameraSwitchFailed',CAMERA_UNAVAILABLE:'cameraUnavailable',MICROPHONE_RETRY_FAILED:'retryMicFailed',VOICE_MINUTES_EXHAUSTED:'minutesUsed',VIDEO_MINUTES_EXHAUSTED:'minutesUsed',VOICE_BUSY:'busy',CALL_BUSY:'busy',
     VOICE_PARTICIPANTS_UNAVAILABLE:'unavailable',VOICE_CALL_UNAVAILABLE:'unavailable',SERVICE_UNAVAILABLE:'unavailable',RATE_LIMITED:'unavailable',NETWORK:'offline',OFFLINE:'offline'}[code];
    error={key:key||'failed',callId,snapshot:lastState?.call,transient:['NETWORK','OFFLINE','SERVICE_UNAVAILABLE','RATE_LIMITED'].includes(code)};render();
+  }
+  async function changeCamera(callId,flip=false){
+   if(!callId||lastState?.call?.id!==callId||lastState.call.kind!=='video')return;
+   if(['cameraSwitchFailed','cameraUnavailable'].includes(error?.key)){error=null;render();}
+   try{if(flip)await manager.switchCamera();else await manager.cameraToggle();}
+   catch(reason){if(reason?.code!=='CALL_CANCELLED')reportError(reason,callId);}
+  }
+  async function retryMicrophone(callId){
+   if(!callId||callId!==lastState?.call?.id||lastState.retryingMicrophone||lastState.localMicrophone!=='unavailable')return;
+   if(error?.key==='retryMicFailed')error=null;
+   try{await manager.retryMicrophone();}catch(reason){
+    if(reason?.code!=='CALL_CANCELLED'&&lastState?.localMicrophone==='unavailable')reportError('MICROPHONE_RETRY_FAILED',callId);
+   }
   }
   function receiveState(next){
    if(error){
@@ -239,7 +262,7 @@
     // Local-only events such as microphone changes reuse the same snapshot.
     const networkRecovered=c&&error.transient&&c!==error.snapshot;
     const accepted=myStatus(lastState?.call)==='invited'&&myStatus(c)==='joined';
-    if(error.callId!==(c?.id||null)||networkRecovered||accepted)error=null;
+    if(error.callId!==(c?.id||null)||networkRecovered||accepted||error.key==='retryMicFailed'&&next.localMicrophone==='ready')error=null;
    }
    lastState=next;render();
   }
@@ -254,6 +277,7 @@
   const glyphs={
    handset:'<path d="M21 16.5v3a2 2 0 0 1-2.2 2A19.6 19.6 0 0 1 2.5 5.2 2 2 0 0 1 4.5 3h3a2 2 0 0 1 2 1.7l.4 2.5a2 2 0 0 1-.6 1.8l-1.5 1.5a16 16 0 0 0 5.7 5.7L15 14.7a2 2 0 0 1 1.8-.6l2.5.4a2 2 0 0 1 1.7 2Z"/>',
    hangup:'<path d="M21 16.5h-3a1 1 0 0 1-1-1V13a15 15 0 0 0-10 0v2.5a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V13a2 2 0 0 1 .8-1.6 15.6 15.6 0 0 1 18.4 0A2 2 0 0 1 22 13v2.5a1 1 0 0 1-1 1Z"/>',
+   retryMic:'<path d="M20 4v5h-5m5 0a8 8 0 1 0 .1 6"/><rect x="10.5" y="7.5" width="3" height="6" rx="1.5"/><path d="M8.5 12.5a3.5 3.5 0 0 0 7 0M12 16v2"/>',
    mic:'<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2m-7 9v3m-3 0h6"/>',
    camera:'<rect x="2" y="6" width="14" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3"/>',
    play:'<path d="m8 5 11 7-11 7z"/>',
@@ -328,10 +352,12 @@
   function remoteUnit(uid){
    let unit=remote.get(uid);
    if(!unit){
-    const card=doc.createElement('div'),video=doc.createElement('video'),label=doc.createElement('small'),initial=doc.createElement('span'),placeholder=doc.createElement('div'),cameraStatus=doc.createElement('span');
+    const card=doc.createElement('div'),video=doc.createElement('video'),audio=doc.createElement('audio'),label=doc.createElement('small'),initial=doc.createElement('span'),placeholder=doc.createElement('div'),cameraStatus=doc.createElement('span');
     card.className='wf-calling-tile';video.autoplay=true;video.muted=true;video.playsInline=true;label.className='wf-calling-label';
     initial.className='wf-call-initial';initial.setAttribute('aria-hidden','true');placeholder.className='wf-call-camera-placeholder';cameraStatus.className='wf-call-camera-status';
-    placeholder.append(initial,cameraStatus);card.append(placeholder,video,label);unit={card,video,label,initial,placeholder,cameraStatus,routeReady:false,routeToken:0};remote.set(uid,unit);
+    // A hidden video may suspend its audio pipeline, particularly in an audio-only or minimized WebKit call.
+    audio.muted=true;audio.autoplay=true;
+    placeholder.append(initial,cameraStatus);card.append(placeholder,video,audio,label);unit={card,video,audio,label,initial,placeholder,cameraStatus,routeReady:false,routeToken:0,playAttempt:0,audioPlaying:false};remote.set(uid,unit);
    }
    return unit;
   }
@@ -357,7 +383,23 @@
    if(!track.enabled)return 'off';return track.muted?'unavailable':'on';
   }
   function watchVideo(unit,stream){
-   const tracks=stream?.getVideoTracks?.()||[];
+   if(unit.audio&&stream===unit.stream){
+    // An incoming stream may arrive before its audio track. Attach the sound renderer only when it can play.
+    const playable=stream?.getAudioTracks().some(track=>track.readyState==='live')?stream:null;
+    if(unit.audio.srcObject!==playable){
+     unit.audio.muted=true;unit.playAttempt++;unit.audioPlaying=false;unit.playBlocked=false;unit.audio.srcObject=playable;
+     if(playable){
+      if(unit.routeReady&&outputState!=='held'&&!remoteMuted){unit.audio.muted=false;playIncoming(unit);}
+      else Promise.resolve(unit.audio.play()).catch(()=>{});
+     }
+    }
+    const picture=stream?.getVideoTracks().some(track=>track.readyState==='live')?stream:null;
+    if(unit.video.srcObject!==picture){
+     unit.video.muted=true;unit.video.srcObject=picture;
+     if(picture)Promise.resolve(unit.video.play()).catch(()=>{});
+    }
+   }
+   const tracks=(unit.audio?stream?.getTracks?.():stream?.getVideoTracks?.())||[];
    if(unit.watchedStream===stream&&tracks.length===unit.watchedTracks?.length&&tracks.every((track,i)=>track===unit.watchedTracks[i]))return;
    unit.stopWatch?.();unit.watchedStream=stream;unit.watchedTracks=tracks;
    const changed=()=>{if(!disposed){watchVideo(unit,stream);render();}};
@@ -450,7 +492,8 @@
    if(c.startedAt&&c.status==='active')status+=' · '+duration(Math.max(0,Math.floor((Date.now()-Date.parse(c.startedAt))/1000)));
    const indicator={good:'qualityGood',fair:'qualityFair',poor:'qualityPoor'}[state.quality];if(state.connected&&indicator)status+=' · '+t(indicator);
    if(!invited&&state.muted)status+=' · '+t('micMuted');info.textContent=status;
-   restoreName.textContent=title.textContent;restoreState.textContent=(c.status==='active'&&remoteMuted?t('audioPaused')+' · ':'')+status;
+   const microphoneStatus=!invited&&state.localMicrophone==='unavailable'?t(state.retryingMicrophone?'reconnectingMic':'micUnavailable')+' · ':'';
+   restoreName.textContent=title.textContent;restoreState.textContent=microphoneStatus+(c.status==='active'&&remoteMuted?t('audioPaused')+' · ':'')+status;
    restore.setAttribute('aria-label',t('restore')+' · '+title.textContent+' · '+restoreState.textContent);restore.title=restore.getAttribute('aria-label');
   }
   function syncClock(){if(lastState?.call&&!callClock)callClock=root.setInterval(updateClock,1000);else if(!lastState?.call&&callClock){root.clearInterval(callClock);callClock=null;}updateClock();}
@@ -465,14 +508,19 @@
     callPhotos=photos;render();
    }).catch(()=>{});
   }
+  function detachRemote(unit){
+   unit.stopWatch?.();unit.routeReady=false;unit.routeToken++;unit.playAttempt++;
+   unit.stream=null;unit.audio.onpause=unit.audio.onplaying=null;
+   for(const media of [unit.audio,unit.video]){media.muted=true;media.pause();media.srcObject=null;}
+   unit.card.remove();
+  }
   function updateRemote(uid,stream){
    if(disposed)return;
-   if(!stream){const old=remote.get(uid);if(old){old.stopWatch?.();old.video.pause?.();old.video.srcObject=null;old.card.remove();remote.delete(uid);}render();return;}
+   if(!stream){const old=remote.get(uid);if(old){detachRemote(old);remote.delete(uid);}render();return;}
    const unit=remoteUnit(uid);
-   unit.video.muted=true;unit.routeReady=false;unit.video.dataset.audioReady='false';
-   if(unit.video.srcObject!==stream){unit.video.srcObject=stream;
-    Promise.resolve(unit.video.play()).catch(()=>{unit.playBlocked=true;render();});}
-   watchVideo(unit,stream);
+   if(unit.stream===stream){watchVideo(unit,stream);render();return;}
+   unit.audio.muted=true;unit.routeReady=false;unit.audio.dataset.audioReady='false';unit.playAttempt++;unit.audioPlaying=false;unit.playBlocked=false;
+   unit.stream=stream;watchVideo(unit,stream);
    if(outputState!=='held'){
     const cid=lastState?.call?.id,epoch=outputEpoch;
     applyOutput(unit,uid,cid,epoch).catch(()=>{if(!disposed&&lastState?.call?.id===cid&&outputEpoch===epoch&&remote.get(uid)===unit){holdAudio('outputFailed');render();}});
@@ -481,35 +529,64 @@
   }
   function holdAudio(reason=''){
    outputEpoch++;outputState='held';outputDeviceId=null;remoteMuted=true;outputReason=reason;choosingOutput=false;enumeratingOutputs=false;outputChoices=[];
-   for(const unit of remote.values()){unit.video.muted=true;unit.routeReady=false;unit.routeToken++;unit.video.dataset.audioReady='false';}syncAudioState();
+   for(const unit of remote.values()){unit.audio.muted=true;unit.routeReady=false;unit.routeToken++;unit.playAttempt++;unit.audioPlaying=false;unit.playBlocked=false;unit.audio.dataset.audioReady='false';}syncAudioState();
   }
-  function syncAudioState(){panel.dataset.audioOutput=outputState;panel.dataset.audioPlaying=String(outputState!=='held'&&!remoteMuted&&[...remote.values()].some(unit=>unit.routeReady&&!unit.video.muted));}
+  function syncAudioState(){
+   panel.dataset.audioOutput=outputState;
+   panel.dataset.audioPlaying=String(outputState!=='held'&&!remoteMuted&&[...remote.values()].some(unit=>
+    unit.routeReady&&unit.audioPlaying&&!unit.audio.muted&&unit.audio.srcObject?.getAudioTracks().some(track=>track.readyState==='live'&&!track.muted)));
+  }
+  async function playIncoming(unit){
+   const attempt=++unit.playAttempt,epoch=outputEpoch,cid=lastState?.call?.id;
+   const current=()=>!!cid&&lastState?.call?.id===cid&&!disposed&&attempt===unit.playAttempt&&epoch===outputEpoch&&
+    outputState!=='held'&&unit.audio.isConnected&&unit.routeReady&&!remoteMuted&&!unit.audio.muted&&!!unit.audio.srcObject;
+   if(!current())return;
+   let played=false;
+   try{await unit.audio.play();played=true;}catch(_){}
+   if(!current())return;
+   const wasBlocked=unit.playBlocked;
+   unit.playBlocked=!played;unit.audioPlaying=played;syncAudioState();if(wasBlocked!==unit.playBlocked)render();
+  }
   function setIncomingAudio(){
    for(const unit of remote.values()){
-    const play=outputState!=='held'&&unit.routeReady&&!remoteMuted;unit.video.muted=!play;
-    if(play)Promise.resolve(unit.video.play()).catch(()=>{if(!disposed&&unit.video.isConnected){unit.playBlocked=true;render();}});
+    const play=outputState!=='held'&&unit.routeReady&&!remoteMuted;unit.audio.muted=!play;
+    if(play)playIncoming(unit);
+    else{unit.playAttempt++;unit.audioPlaying=false;unit.playBlocked=false;}
    }syncAudioState();
   }
   async function applyOutput(unit,uid,cid,epoch){
-   const token=++unit.routeToken,stream=unit.video.srcObject;unit.video.muted=true;unit.routeReady=false;unit.video.dataset.audioReady='false';
+   const token=++unit.routeToken,stream=unit.stream;unit.audio.muted=true;unit.routeReady=false;unit.audio.dataset.audioReady='false';
    if(outputState==='held')return false;
    const route=outputState,deviceId=route==='system'?'':outputDeviceId;
-   const current=()=>!disposed&&lastState?.call?.id===cid&&epoch===outputEpoch&&remote.get(uid)===unit&&unit.routeToken===token&&unit.video.srcObject===stream&&outputState===route;
+   const current=()=>!disposed&&lastState?.call?.id===cid&&epoch===outputEpoch&&remote.get(uid)===unit&&unit.routeToken===token&&unit.stream===stream&&outputState===route;
    const commit=Promise.resolve(unit.sinkQueue).catch(()=>{}).then(async()=>{
     if(!current())return false;
-    if(typeof unit.video.setSinkId==='function')await unit.video.setSinkId(deviceId);
-    else if(route==='selected')throw Error('AUDIO_OUTPUT_UNAVAILABLE');
+    if(typeof unit.audio.setSinkId==='function'){
+     if(route!=='system'||unit.audio.sinkId!=='')await unit.audio.setSinkId(deviceId);
+    }else if(route==='selected')throw Error('AUDIO_OUTPUT_UNAVAILABLE');
     return current();
    });
    unit.sinkQueue=commit.catch(()=>{});if(!await commit||!current())return false;
-   unit.routeReady=true;unit.video.dataset.audioReady='true';unit.video.muted=remoteMuted;
-   if(!remoteMuted)Promise.resolve(unit.video.play()).catch(()=>{if(!disposed&&remote.get(uid)===unit){unit.playBlocked=true;render();}});syncAudioState();return true;
+   unit.routeReady=true;unit.audio.dataset.audioReady='true';unit.audio.muted=remoteMuted;
+   let pausedNatively=false;
+   const authorized=()=>current()&&unit.routeReady&&!remoteMuted&&!unit.audio.muted&&
+    stream?.getAudioTracks().some(track=>track.readyState==='live');
+   unit.audio.onpause=()=>{
+    if(!authorized()||!unit.audio.paused)return;
+    pausedNatively=true;unit.playAttempt++;unit.audioPlaying=false;unit.playBlocked=true;syncAudioState();render();
+   };
+   unit.audio.onplaying=()=>{
+    if(!pausedNatively||!authorized()||unit.audio.paused)return;
+    pausedNatively=false;unit.audioPlaying=true;unit.playBlocked=false;syncAudioState();render();
+   };
+   if(!remoteMuted)playIncoming(unit);syncAudioState();return true;
   }
-  const canChooseOutput=()=>!!root.navigator?.mediaDevices?.selectAudioOutput&&typeof selfVideo.setSinkId==='function';
+  const supportsSink=()=>typeof root.HTMLAudioElement?.prototype.setSinkId==='function';
+  const canChooseOutput=()=>!!root.navigator?.mediaDevices?.selectAudioOutput&&supportsSink();
   async function askForOutput(cid){
    if(canChooseOutput())return chooseOutput(cid);
    holdAudio();outputHelp=true;const epoch=outputEpoch;
-   const available=typeof selfVideo.setSinkId==='function'&&typeof root.navigator?.mediaDevices?.enumerateDevices==='function';
+   const available=supportsSink()&&typeof root.navigator?.mediaDevices?.enumerateDevices==='function';
    enumeratingOutputs=available;render();if(!available)return;
    try{
     const devices=await root.navigator.mediaDevices.enumerateDevices();
@@ -518,7 +595,7 @@
    }catch(_){}finally{if(!disposed&&lastState?.call?.id===cid&&outputEpoch===epoch){enumeratingOutputs=false;render();}}
   }
   async function acceptCurrentOutput(cid){
-   if(disposed||lastState?.call?.id!==cid||canChooseOutput()||choosingOutput)return;
+   if(disposed||lastState?.call?.id!==cid||!outputHelp||choosingOutput)return;
    holdAudio();const epoch=outputEpoch;outputState='system';outputHelp=false;choosingOutput=true;render();
    try{await Promise.all([...remote].map(([uid,unit])=>applyOutput(unit,uid,cid,epoch)));
     if(disposed||lastState?.call?.id!==cid||epoch!==outputEpoch)return;remoteMuted=false;setIncomingAudio();
@@ -540,13 +617,14 @@
    const current=()=>!disposed&&lastState?.call?.id===cid&&epoch===outputEpoch;
    try{
     const selected=await root.navigator.mediaDevices.selectAudioOutput();
-    if(!current()||typeof selected?.deviceId!=='string')return;
+    if(!current())return;
+    if(typeof selected?.deviceId!=='string'||['','default'].includes(selected.deviceId)){outputHelp=true;return;}
     outputDeviceId=selected.deviceId;outputState='selected';
     const results=await Promise.allSettled([...remote].map(([uid,unit])=>applyOutput(unit,uid,cid,epoch)));
     if(results.some(result=>result.status==='rejected'))throw Error('AUDIO_OUTPUT_UNAVAILABLE');
     if(current()){outputHelp=false;remoteMuted=false;setIncomingAudio();}
    }catch{
-    if(current())holdAudio('outputFailed');
+    if(current()){holdAudio('outputFailed');outputHelp=true;}
    }finally{if(!disposed&&lastState?.call?.id===cid){if(epoch===outputEpoch)choosingOutput=false;render();}}
   }
   const outputChanged=()=>{if(lastState?.call){holdAudio('outputChanged');outputHelp=false;render();}};
@@ -565,7 +643,7 @@
     root.clearTimeout(endedTimer);endedTimer=root.setTimeout(()=>{endedTimer=null;render();},3500);
    }else if(endedTimer&&(c||state?.busy)){root.clearTimeout(endedTimer);endedTimer=null;}
    note.textContent=error?t(error.key):!c&&state?.busy?t('connecting'):endedTimer?t('ended'):'';note.hidden=!note.textContent||!!c;panel.hidden=!c;layout.classList.toggle('wf-calling-active',!!c||!note.hidden);
-   if(!c){if(panel.open)panel.close();bar.hidden=true;presentedId=null;silencedCallId=null;minimized=false;holdAudio();resetPreview();selfUnit.stopWatch?.();selfUnit.watchedStream=null;selfVideo.srcObject=null;photosRequestedFor=null;callPhotos.clear();renderedFaces.delete(avatar);avatar.replaceChildren();for(const [id,item] of remote){item.stopWatch?.();item.video.srcObject=null;item.card.remove();remote.delete(id);}syncClock();updateCompactInset();return;}
+   if(!c){if(panel.open)panel.close();bar.hidden=true;presentedId=null;silencedCallId=null;minimized=false;holdAudio();resetPreview();selfUnit.stopWatch?.();selfUnit.watchedStream=null;selfVideo.srcObject=null;photosRequestedFor=null;callPhotos.clear();renderedFaces.delete(avatar);avatar.replaceChildren();for(const unit of remote.values())detachRemote(unit);remote.clear();syncClock();updateCompactInset();return;}
    if(presentedId!==c.id){presentedId=c.id;minimized=false;holdAudio();resetPreview();outputHelp=false;previouslyConnected=false;connectionLost=false;photosRequestedFor=null;callPhotos.clear();}
    const invited=c.participants?.some(p=>p.id===api.getSession?.()?.userId&&p.status==='invited');
    const kind=t(c.kind==='video'?'video':'audio');
@@ -592,8 +670,8 @@
    if(!invited&&state.muted)info.textContent+=' · '+t('micMuted');
 
    const cameraTrack=c.kind==='video'&&state.localStream?.getVideoTracks().find(track=>track.enabled&&track.readyState==='live');
-   const cameraOn=!!cameraTrack;
    const localPicture=cameraView(state.localStream,state.localCamera);
+   const cameraOn=localPicture==='on',cameraKey=cameraOn?'nocamera':localPicture==='unavailable'?'retryCamera':'camera';
    if(state.localStream&&c.kind==='video'){
     if(selfVideo.srcObject!==state.localStream)selfVideo.srcObject=state.localStream;
     selfVideo.muted=true;selfCard.hidden=false;
@@ -606,7 +684,7 @@
    if(groupStage){for(const p of others)if(['joined','invited'].includes(p.status))remoteUnit(p.id);}
    else if(c.kind==='video'&&!invited&&c.status==='active')for(const p of others)if(state.remoteCameras?.[p.id]&&state.remoteCameras[p.id]!=='unknown')remoteUnit(p.id);
    for(const [uid,item] of remote){const member=others.find(p=>p.id===uid);
-    const name=member?.name||t('participants');watchVideo(item,item.video.srcObject);drawCamera(item,cameraView(item.video.srcObject,state.remoteCameras?.[uid]),c.kind==='video');
+    const name=member?.name||t('participants');watchVideo(item,item.stream);drawCamera(item,cameraView(item.stream,state.remoteCameras?.[uid]),c.kind==='video');
     drawFace(item.initial,name,member,c);
     item.label.textContent=name+(groupStage&&member?.status==='invited'?' · '+t('ringing'):'');
     item.card.hidden=groupStage?!member||!['joined','invited'].includes(member.status):c.kind!=='video'||!member;
@@ -619,9 +697,16 @@
    selfVideo.setAttribute('aria-label',t(localCanvas?'preview':'local'));
    avatar.hidden=localCanvas||!!mainPeer;
    setViews(mainPeer,groupStage,localCanvas);
-   const focused=doc.activeElement?.dataset?.callControl;
+   const focused=doc.activeElement?.dataset?.callControl,focusedCompactRetry=doc.activeElement===compactRetry;
    actions.replaceChildren();utilities.replaceChildren();outputChoicesBox.replaceChildren();outputChoicesBox.hidden=true;
-   const myId=api.getSession?.()?.userId;
+   const myId=api.getSession?.()?.userId,micUnavailable=state.localMicrophone==='unavailable';
+   const micKey=state.muted?'unmic':'mic';
+   const blocked=[...remote.values()].filter(item=>item.playBlocked&&item.routeReady);
+   const retryIncoming=blocked.length>0&&![...remote.values()].some(item=>item.audioPlaying);
+   const ownsMicrophone=!invited&&(c.status==='active'||c.callerId===myId);
+   const showRetry=ownsMicrophone&&micUnavailable;
+   // An interrupted group can still carry the old microphone to some participants.
+   const showMute=ownsMicrophone&&(!micUnavailable||state.localStream?.getAudioTracks().some(track=>track.readyState==='live'));
    if(invited){
     const accept=control('answer',()=>{silenceCall();return manager.accept();},'handset','wf-calling-accept');accept.disabled=!!state.busy;
     actions.append(accept,control('reject',()=>{silenceCall();return manager.decline();},'hangup','wf-calling-danger'));
@@ -629,13 +714,17 @@
       utilities.append(control('ringSound',event=>Promise.resolve(ringer.unlock(event)).then(render),'speaker'));
    }else{
     if(c.status==='active'){
-     const incomingAudio=control(remoteMuted?'unremoteAudio':'remoteAudio',()=>{
-       if(outputState==='held')return askForOutput(c.id);remoteMuted=!remoteMuted;setIncomingAudio();render();
-     },'speaker','',remoteMuted,'incomingAudio');
-     incomingAudio.setAttribute('aria-pressed',String(remoteMuted));incomingAudio.disabled=choosingOutput;actions.append(incomingAudio);
+     const audioPaused=remoteMuted||retryIncoming;
+     const incomingAudio=control(audioPaused?'unremoteAudio':'remoteAudio',()=>{
+       if(disposed||lastState?.call?.id!==c.id)return;
+       if(outputState==='held')return askForOutput(c.id);
+       if(retryIncoming)return Promise.all(blocked.map(playIncoming));
+       remoteMuted=!remoteMuted;setIncomingAudio();render();
+     },'speaker','',audioPaused,'incomingAudio');
+     incomingAudio.setAttribute('aria-pressed',String(audioPaused));incomingAudio.disabled=choosingOutput;actions.append(incomingAudio);
      const output=control(canChooseOutput()?'audioOutput':'deviceOutput',()=>askForOutput(c.id),'output');
      output.disabled=choosingOutput||enumeratingOutputs;utilities.append(output);
-     if(outputHelp&&!canChooseOutput()){
+     if(outputHelp){
       outputChoicesBox.hidden=false;outputChoicesBox.setAttribute('aria-label',t('audioOutput'));
       for(const [index,device] of outputChoices.entries()){
        const choice=control('audioOutput',()=>selectListedOutput(device.deviceId,c.id),'output'),name=device.label||t('audioOutput')+' '+(index+1);
@@ -643,37 +732,50 @@
       }
       const confirm=control('confirmOutput',()=>acceptCurrentOutput(c.id),'play');confirm.dataset.callOutputConfirm='';confirm.disabled=enumeratingOutputs;outputChoicesBox.append(confirm);
      }
-     if(c.kind==='video'){
-      const camera=control(cameraOn?'nocamera':'camera',()=>manager.cameraToggle(),'camera','',!cameraOn);
-      camera.setAttribute('aria-pressed',String(cameraOn));actions.append(camera);
-      if(cameraOn&&root.navigator?.mediaDevices?.getUserMedia&&typeof manager.switchCamera==='function')
-        utilities.append(control('flipCamera',()=>manager.switchCamera(),'flip'));
-     }
-     const microphone=control(state.muted?'unmic':'mic',()=>manager.micToggle(),'mic','',!!state.muted);
+    }
+    if(ownsMicrophone&&c.kind==='video'&&state.localStream){
+     const camera=control(cameraKey,()=>changeCamera(c.id),'camera','',!cameraOn);
+     camera.setAttribute('aria-pressed',String(cameraOn));actions.append(camera);
+     if(cameraOn&&root.navigator?.mediaDevices?.getUserMedia&&typeof manager.switchCamera==='function')
+      utilities.append(control('flipCamera',()=>changeCamera(c.id,true),'flip'));
+    }
+    if(showMute){
+     const microphone=control(micKey,()=>{if(lastState?.call?.id===c.id)manager.micToggle();},'mic','',!!state.muted);
      microphone.setAttribute('aria-pressed',String(!!state.muted));actions.append(microphone);
+    }
+    if(showRetry){
+     const retry=control('retryMic',()=>retryMicrophone(c.id),'retryMic','',false,'retryMicShort');
+     if(state.retryingMicrophone)retry.setAttribute('aria-disabled','true');
+     (showMute?utilities:actions).append(retry);
     }
     actions.append(control('end',()=>{silenceCall();return manager.finish(c.callerId===myId);},'hangup','wf-calling-danger'));
    }
-   for(const item of remote.values())if(item.playBlocked){
-    utilities.append(control('play',async()=>{if(outputState==='held')return askForOutput(c.id);await item.video.play();item.playBlocked=false;render();},'play'));
-   }
+   if(blocked.length&&!remoteMuted&&!retryIncoming)utilities.append(control('play',()=>Promise.all(blocked.map(playIncoming)),'play'));
    actions.style.setProperty('--call-control-count',String(actions.childElementCount));
    utilities.hidden=!utilities.childElementCount;
-   problem.textContent=error?t(error.key):outputHelp?t('currentOutputHelp'):outputReason?t(outputReason):c.status==='active'&&outputState==='held'?t('audioHeld'):state.relayReady===false?t('relayUnavailable'):'';
-   problem.hidden=!problem.textContent;panel.dir=language==='ar'?'rtl':'ltr';
+   const notice=error?t(error.key):outputHelp?t('currentOutputHelp'):outputReason?t(outputReason):c.status==='active'&&outputState==='held'?t('audioHeld'):state.relayReady===false?t('relayUnavailable'):'';
+   const micNotice=!invited&&micUnavailable&&error?.key!=='retryMicFailed'?t(state.retryingMicrophone?'reconnectingMic':'micUnavailable'):'';
+   const message=[micNotice,notice].filter(Boolean).join(' · ');
+   if(problem.textContent!==message)problem.textContent=message;
+   problem.hidden=!message;panel.dir=language==='ar'?'rtl':'ltr';
    collapse.setAttribute('aria-label',t('minimize'));collapse.title=t('minimize');
    bar.hidden=!minimized;bar.dir=panel.dir;
-   compactMic.hidden=invited||c.status!=='active';
-   compactCamera.hidden=invited||c.status!=='active'||c.kind!=='video';
-   for(const [compact,key,glyph,off] of [[compactMic,state.muted?'unmic':'mic','mic',!!state.muted],[compactCamera,cameraOn?'nocamera':'camera','camera',!cameraOn],[compactEnd,invited?'reject':'end','hangup',false]]){
+   compactMic.hidden=!showMute;compactRetry.hidden=!showRetry;
+   compactCamera.hidden=!ownsMicrophone||c.kind!=='video'||!state.localStream;
+   const compactStatus=minimized?(error?.key==='retryMicFailed'?t('retryMicFailed'):micNotice):'';
+   if(compactMicStatus.textContent!==compactStatus)compactMicStatus.textContent=compactStatus;
+   compactRetry.setAttribute('aria-disabled',String(!!state.retryingMicrophone));
+   for(const [compact,key,glyph,off] of [[compactMic,micKey,'mic',!!state.muted],[compactRetry,'retryMic','retryMic',false],[compactCamera,cameraKey,'camera',!cameraOn],[compactEnd,invited?'reject':'end','hangup',false]]){
     compact.setAttribute('aria-label',t(key));compact.title=t(key);
-    if(compact!==compactEnd)compact.setAttribute('aria-pressed',String(compact===compactMic?!!state.muted:cameraOn));
+    if(compact===compactMic||compact===compactCamera)compact.setAttribute('aria-pressed',String(compact===compactMic?!!state.muted:cameraOn));
     compact.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round" stroke-linecap="round">'+glyphs[glyph]+(off?'<path d="m3 3 18 18"/>':'')+'</svg>';
    }
    if(minimized&&panel.open)panel.close();
    if(!minimized&&!panel.open&&panel.isConnected){if(panel.showModal)panel.showModal();else panel.setAttribute('open','');}
    if(minimized)cancelDrag();syncAudioState();syncClock();updateCompactInset();schedulePip();
-   if(focused)panel.querySelector('[data-call-control="'+focused+'"]')?.focus({preventScroll:true});
+   const focusControl=focused==='retryMic'&&!showRetry&&showMute?'mic':focused;
+   if(focusControl)panel.querySelector('[data-call-control="'+focusControl+'"]')?.focus({preventScroll:true});
+   if(focusedCompactRetry&&compactRetry.hidden&&!compactMic.hidden)compactMic.focus({preventScroll:true});
   }
   let enabled=!!root.isSecureContext&&!!root.RTCPeerConnection&&!!root.navigator?.mediaDevices?.getUserMedia;
   try{
@@ -761,7 +863,7 @@
      selectRoom(null).catch(()=>{});
     };
    },
-   dispose(){disposed=true;holdAudio();cancelDrag();selfUnit.stopWatch?.();selfVideo.srcObject=null;for(const unit of remote.values()){unit.stopWatch?.();unit.video.srcObject=null;}
+   dispose(){disposed=true;holdAudio();cancelDrag();selfUnit.stopWatch?.();selfVideo.srcObject=null;for(const unit of remote.values())detachRemote(unit);remote.clear();
     if(callClock)root.clearInterval(callClock);if(pipFrame!==null)root.cancelAnimationFrame(pipFrame);layoutObserver?.disconnect();
     root.removeEventListener('resize',schedulePip);root.removeEventListener('orientationchange',schedulePip);root.visualViewport?.removeEventListener('resize',schedulePip);root.navigator?.mediaDevices?.removeEventListener?.('devicechange',outputChanged);
     stage.removeEventListener('pointerdown',pointerDown);stage.removeEventListener('pointermove',pointerMove);stage.removeEventListener('pointerup',pointerEnd);stage.removeEventListener('pointercancel',pointerEnd);stage.removeEventListener('lostpointercapture',pointerEnd);stage.removeEventListener('click',previewClick);stage.removeEventListener('keydown',previewKey);
