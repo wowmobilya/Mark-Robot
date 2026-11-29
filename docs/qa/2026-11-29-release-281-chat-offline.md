@@ -52,4 +52,4 @@ Deployed `wow-cloud` **version 33**, preserving custom authentication and `verif
 - A closed PWA uses system Web Push notifications. Operating-system notification, Focus and battery settings control delivery and sound. This is not a claim of native continuous background ringing or guaranteed hardware earpiece selection on all browsers.
 - The full registered name is a presentation fallback; it does not manufacture a profile photo. Touch vibration requires platform support and respects saved preferences and reduced motion.
 
-Publish via the established GitHub PR, quality checks and Pages deployment at `https://markrobot.wowfurniture.com.tr`. Check the exact deployed commit and public asset bytes before reporting publication.
+Published through PR #77 at `https://markrobot.wowfurniture.com.tr`. All three quality jobs passed on head `0ab6e46a1e1f822a8a07705d835ab4f6595efd87` in run `46267537540`. Pages run `46268143923` deployed merge `c6bf32b7c81c72ce48f14259cd964035a505e8eb`, whose tree matches the tested PR tree. All 24 checked public client assets byte-matched the local tested files.

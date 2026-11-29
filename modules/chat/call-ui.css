@@ -95,7 +95,7 @@ dialog.wf-calling-panel::backdrop{background:#0b1419}
 .wf-calling-button[data-call-control="camera"].wf-call-control-off .wf-call-control-icon{background:#303b40;color:#bcc8ce}
 .wf-calling-button.wf-calling-danger .wf-call-control-icon{background:#f20d44;color:#fff;border-color:transparent}
 .wf-calling-button.wf-calling-accept .wf-call-control-icon{background:#21b77b;color:#fff;border-color:transparent}
-.wf-calling-button:active:not(:disabled) .wf-call-control-icon{transform:scale(.94)}
+.wf-calling-button:active:not(:disabled) .wf-call-control-icon{transform:scale(1.06)}
 .wf-calling-button:disabled{opacity:.5;cursor:wait}
 .wf-call-control-label{font-size:13px;line-height:1.4;max-inline-size:108px;overflow-wrap:anywhere;text-align:center}
 .wf-video-call .wf-calling-actions .wf-call-control-label,.wf-call-utilities .wf-call-control-label{
@@ -176,3 +176,62 @@ dialog.wf-calling-panel::backdrop{background:#0b1419}
  .wf-calling-icon svg{width:20px;height:20px}
  .wf-call-restore{inset-block-end:calc(env(safe-area-inset-bottom,0px) + 4.7rem)}
 }
+
+/* Main/PiP roles move the existing media elements without changing their streams. */
+.wf-call-pip-area{position:absolute;inset:12px max(12px,env(safe-area-inset-right,0px)) 12px max(12px,env(safe-area-inset-left,0px));pointer-events:none;visibility:hidden}
+.wf-call-pip-help{position:absolute;inline-size:1px;block-size:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.wf-call-stage .wf-calling-tile.wf-call-main{position:absolute;inset:0;z-index:1;inline-size:100%;block-size:100%;max-block-size:none;aspect-ratio:auto;border:0;border-radius:0;box-shadow:none}
+.wf-call-stage .wf-calling-tile.wf-call-pip{
+ position:absolute;inset:auto;inset-inline:auto;inset-block:auto;left:var(--wf-pip-x,12px);top:var(--wf-pip-y,126px);right:auto;bottom:auto;z-index:3;
+ inline-size:var(--wf-pip-width,clamp(88px,24vw,148px));block-size:var(--wf-pip-height,calc(clamp(88px,24vw,148px)*4/3));max-block-size:none;aspect-ratio:3/4;
+ border:1px solid #ffffff65;border-radius:18px;box-shadow:0 5px 24px #0006;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;
+ transition:box-shadow .15s,border-color .15s;
+}
+.wf-call-stage .wf-call-pip[data-dragging=true]{cursor:grabbing;box-shadow:0 10px 32px #0009;border-color:#c9f8ec}
+.wf-call-stage .wf-call-pip:focus-visible{outline:3px solid #89e8cf;outline-offset:3px}
+.wf-call-stage .wf-call-pip:active:not([data-dragging=true]){box-shadow:0 0 0 3px #ffffff35,0 6px 24px #0006}
+.wf-calling-panel:not(.wf-group-call) .wf-calling-videos .wf-call-pip .wf-calling-label{display:block}
+.wf-call-camera-placeholder{position:absolute;inset:0;display:grid;align-content:center;justify-items:center;gap:18px;padding:12px;background:radial-gradient(ellipse at 50% 35%,#253e48,#13252e);overflow:hidden}
+.wf-call-camera-placeholder .wf-call-initial{flex:none}
+.wf-call-main .wf-call-camera-placeholder .wf-call-initial{inline-size:clamp(132px,42vmin,244px);font-size:clamp(18px,5vmin,30px)}
+.wf-call-main .wf-call-camera-placeholder .wf-call-initial[data-avatar-size=long],.wf-call-main .wf-call-camera-placeholder .wf-call-initial[data-avatar-size=extended]{font-size:clamp(13px,3.8vmin,21px)}
+.wf-call-camera-status{display:flex;align-items:center;justify-content:center;gap:8px;max-inline-size:100%;text-align:center;color:#d9e5e9;font-size:13px;line-height:1.4}
+.wf-call-camera-status svg{inline-size:24px;block-size:24px;flex:none}
+.wf-call-pip .wf-call-camera-placeholder{gap:6px;padding:9px 5px 24px}
+.wf-call-pip .wf-call-initial{inline-size:min(76%,90px);font-size:12px;padding:4px}
+.wf-call-pip .wf-call-initial[data-avatar-size=long],.wf-call-pip .wf-call-initial[data-avatar-size=extended]{font-size:9px}
+.wf-call-pip .wf-call-camera-status svg{inline-size:21px;block-size:21px}
+.wf-call-pip .wf-call-camera-status>span{position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%)}
+.wf-call-pip .wf-calling-label{inset-inline:5px;inset-block-end:5px;max-inline-size:calc(100% - 10px);padding:3px 5px;font-size:10px;text-align:center}
+.wf-call-output-choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));gap:8px;inline-size:min(100%,520px);max-block-size:30dvh;overflow:auto;overscroll-behavior:contain;padding:4px}
+.wf-calling-panel .wf-call-output-choices .wf-calling-button{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:8px;min-block-size:48px;padding:7px 10px;border:1px solid #ffffff24;border-radius:14px;background:#24333c;text-align:start}
+.wf-call-output-choices .wf-call-control-icon{inline-size:32px;block-size:32px;background:transparent}
+.wf-call-output-choices .wf-call-control-label{position:static;inline-size:auto;block-size:auto;max-inline-size:none;padding:0;margin:0;overflow:visible;clip:auto;white-space:normal;text-align:start;font-size:12px}
+
+/* The minimized call stays above the current app surface; the inset exists only
+   while a live compact bar is visible and is removed on restore/end/dispose. */
+.wf-call-restore{
+ inset-block-start:0;inset-block-end:auto;inset-inline:0;inline-size:100%;max-inline-size:none;min-block-size:64px;
+ gap:7px;padding:calc(8px + env(safe-area-inset-top,0px)) max(8px,env(safe-area-inset-right,0px)) 8px max(8px,env(safe-area-inset-left,0px));
+ border:0;border-block-end:1px solid #ffffff24;border-radius:0 0 18px 18px;background:#14272ef5;
+}
+.wf-call-restore button:first-child{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:3px;padding:3px 8px;block-size:48px}
+.wf-call-restore-name,.wf-call-restore-state{display:block;max-inline-size:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wf-call-restore-name{font-size:13px;font-weight:650}
+.wf-call-restore-state{font-size:11px;line-height:1.4;color:#c5ddd9;font-variant-numeric:tabular-nums}
+.wf-call-restore button{transition:transform .14s,background .14s;touch-action:manipulation}
+.wf-call-restore button:active{transform:scale(1.06);background:#ffffff24}
+.wf-call-restore button:first-child:active{transform:scale(1.025)}
+.wf-call-collapse:active{transform:scale(1.06)}
+.wf-call-restore button[data-call-compact=end]:active{background:#dc0939}
+html.wf-call-minimized body{padding-block-start:var(--wf-call-bar-space,64px)}
+html.wf-call-minimized body nav.navbar{top:var(--wf-call-bar-space,64px)!important}
+html.wf-call-minimized body .sidebar{top:calc(var(--nav-h,72px) + var(--wf-call-bar-space,64px))!important;height:calc(100dvh - var(--nav-h,72px) - var(--wf-call-bar-space,64px))!important}
+html.wf-call-minimized:not(.wf-section-mode) body #mainContent .page :is(.co-page-sticky,.sct-sticky-header,.page-sticky-bar){top:calc(var(--nav-h,72px) + var(--wf-call-bar-space,64px))!important}
+html.wf-call-minimized.wf-section-mode body #mainContent .page :is(.co-page-sticky,.sct-sticky-header,.page-sticky-bar){position:sticky!important;top:var(--wf-call-bar-space,64px)!important}
+html.wf-call-minimized body #mainContent #page-chat.active,html.wf-call-minimized body #page-chat.active:has(.wf-chat){top:var(--wf-call-bar-space,64px)!important;bottom:auto!important;height:var(--wf-chat-keyboard-space,calc(100dvh - var(--wf-call-bar-space,64px)))!important}
+@media(max-width:359px){.wf-call-restore [data-call-compact=camera]{display:none!important}.wf-call-restore{gap:5px}}
+@media(max-height:500px){.wf-call-camera-placeholder{gap:8px}.wf-call-main .wf-call-camera-placeholder .wf-call-initial{inline-size:clamp(88px,30vh,142px)}.wf-call-camera-status{font-size:12px}}
+@media(prefers-reduced-motion:reduce){.wf-call-stage .wf-call-pip,.wf-call-restore button{transition:none}.wf-call-restore button:active,.wf-call-restore button:first-child:active,.wf-call-collapse:active,.wf-calling-button:active:not(:disabled) .wf-call-control-icon{transform:none}}
+html[data-wf-motion=reduced] .wf-call-stage .wf-call-pip,html[data-wf-motion=reduced] .wf-call-restore button{transition:none}
+html[data-wf-motion=reduced] .wf-call-restore button:active,html[data-wf-motion=reduced] .wf-call-restore button:first-child:active,html[data-wf-motion=reduced] .wf-call-collapse:active,html[data-wf-motion=reduced] .wf-calling-button:active:not(:disabled) .wf-call-control-icon{transform:none}

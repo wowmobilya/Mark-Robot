@@ -142,6 +142,12 @@ jobs:
           BROWSER_ENGINE: webkit
         # Local synthetic fixtures only; this is browser-engine coverage, not a physical iPhone test.
         run: node --test tests/chat-layout.browser.cjs tests/chat-polls.browser.cjs tests/chat-entry.browser.cjs tests/platform-account-password.browser.cjs tests/release-notes.browser.cjs tests/accounts-login.browser.cjs tests/install-guide.browser.cjs tests/app-permissions.browser.cjs tests/location-share.browser.cjs tests/touch-keyboard.browser.cjs tests/qr-onboarding.browser.cjs tests/company-install-routes.browser.cjs tests/prayer-card.browser.cjs tests/turkey-calendar.browser.cjs tests/hosting-billing.browser.cjs tests/label-translation-ui.browser.cjs
+      - name: Verify movable call presentation and explicit output consent in WebKit
+        timeout-minutes: 2
+        env:
+          BROWSER_ENGINE: webkit
+        # Presentation-only media fixtures; native RTP and capture remain Chromium release gates.
+        run: node --test --test-name-pattern='focused incoming|system output requires' tests/call-screen.browser.cjs
       - name: Verify workflow and Mark playback in WebKit
         timeout-minutes: 4
         env:

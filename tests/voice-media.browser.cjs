@@ -105,7 +105,10 @@ const {chromium}=require('playwright');
      }
      if(mode==='video'){
        assert.equal(await a.evaluate(()=>manager.cameraToggle()),false);
+       await b.waitForFunction(()=>Object.values(manager.getState().remoteCameras).includes('off'));
+       assert.equal(await b.evaluate(()=>connections.at(-1).getReceivers().find(r=>r.track.kind==='video').track.enabled),true);
        assert.equal(await a.evaluate(()=>manager.cameraToggle()),true);
+       await b.waitForFunction(()=>Object.values(manager.getState().remoteCameras).includes('on'));
      }
      // Five foreground polls include the ordinary 14-second keepalive window.
      const actions=await a.evaluate(async()=>{
