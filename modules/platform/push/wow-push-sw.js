@@ -7,10 +7,11 @@
 })(typeof self === 'object' ? self : globalThis, function installPush(root, store) {
   'use strict';
   const kinds = new Set(['proforma', 'payment', 'expense', 'receipt', 'test','chat','order.created','order.updated','stock.updated','operations','call','call.missed','owner.approval','support.ticket','support.reply','platform.announcement','workflow.task','workflow.notice']);
+  const brand = {ar:'مارك ربوت',en:'Mark Robot',tr:'Mark Robot',fr:'Mark Robot',ru:'Mark Robot'};
   const generic = {
-    ar: 'افتح WOW للاطّلاع على إشعاراتك.', en: 'Open WOW to check your notifications.',
-    tr: 'Bildirimlerinizi görmek için WOW uygulamasını açın.', fr: 'Ouvrez WOW pour consulter vos notifications.',
-    ru: 'Откройте WOW, чтобы посмотреть уведомления.'
+    ar: 'افتح مارك ربوت للاطلاع على إشعاراتك.', en: 'Open Mark Robot to check your notifications.',
+    tr: 'Bildirimlerinizi görmek için Mark Robot uygulamasını açın.', fr: 'Ouvrez Mark Robot pour consulter vos notifications.',
+    ru: 'Откройте Mark Robot, чтобы посмотреть уведомления.'
   };
   const base = new URL(root.registration.scope);
   const language = value => Object.hasOwn(generic, value) ? value : 'ar';
@@ -71,7 +72,7 @@
     if (match?.duplicate || !entry&&parsed?.scope?.kind==='call'){
       options.silent=true;delete options.vibrate;
     }
-    await root.registration.showNotification(entry?.title || 'WOW FURNITURE', options);
+    await root.registration.showNotification(entry?.title || brand[lang], options);
     if (match) await tellWindows({type: 'wf-push-changed',audible:!match.duplicate&&entry.kind!=='call.missed'}).catch(() => {});
   }
   function destination(binding) {

@@ -19,10 +19,17 @@ test('session observations accept legacy and detailed clients, restrict founder 
   assert.deepEqual(await report({}),{recorded:true});
   const own=async()=>(await list()).items.find(row=>row.id===f.owner.sessionId);
   assert.equal((await own()).reportedModel,null);
-  await report({model:'Pixel 8 Pro',platformVersion:'15.0.0',browserVersion:'130.1.2.4',viewportWidth:390,viewportHeight:712,pixelRatio:2.63,
+  await report({model:'Pixel 8 Pro',launchMode:'standalone',platformVersion:'15.0.0',browserVersion:'130.1.2.4',viewportWidth:390,viewportHeight:712,pixelRatio:2.63,
     accountId:f.foreign.userId,workspaceId:f.foreignWorkspace,sessionId:f.foreign.sessionId});
   await report({});
   const row=await own();
+  assert.equal(row.launchMode,'standalone');
+  assert.match(row.displayReference,/^[0-9a-f]{32}$/);
+  const selected=(reference,workspaceId=f.workspace)=>handlers['platform.company.inspect']({actor:f.foreign,body:{section:'devices',offset:0,workspaceId,reference}});
+  assert.equal((await selected(row.displayReference)).total,1);
+  assert.equal((await selected(row.displayReference,f.foreignWorkspace)).total,0);
+  await assert.rejects(selected(f.owner.sessionId),/INVALID_REQUEST/);
+  await assert.rejects(report({launchMode:'guessed'}),/INVALID_REQUEST/);
   assert.deepEqual([row.reportedModel,row.reportedPlatformVersion,row.reportedBrowserVersion,row.reportedViewportWidth,row.reportedViewportHeight,row.reportedPixelRatio],
     ['Pixel 8 Pro','15.0.0','130.1.2.4',390,712,2.63]);
   assert.equal((await list(f.foreign,f.foreignWorkspace)).items.some(r=>r.reportedModel==='Pixel 8 Pro'),false);

@@ -129,7 +129,7 @@ test('an update downloads new versions and retains installed speech compatibilit
   const unchanged='./vendor/JsBarcode.code128.min.js?v=3.11.5';
   const f=fixture({seed:['./index.html','./speech-controls.js?v=4','./accounts-core.js?v=1','./accounts-access.js?v=1',unchanged,...aliases]});
   await f.install();
-  assert(f.calls.includes(url('./speech-controls.js?v=5')),'changed code must be downloaded');
+  assert(f.calls.includes(documentAsset('speech-controls.js')),'changed code must be downloaded');
   assert(f.calls.includes(url('./purchase-planner.js?v=3')),'new modules must be downloaded');
   for(const asset of ['accounts-core.js','accounts-access.js','modules/platform/cloud/wow-cloud-client.js','modules/platform/cloud/wow-cloud-sync.js'])assert(f.calls.includes(documentAsset(asset)),'current owner and cloud code must replace previous '+asset);
   for(const address of f.imports)assert(f.calls.includes(address),'the current push worker must download');

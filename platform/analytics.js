@@ -9,10 +9,136 @@
     ru:{title:'Сводка платформы',subtitle:'Данные доступных администратору компаний',all:'Всего компаний',active:'Активные на странице',paused:'Приостановлены на странице',accounts:'Аккаунтов на странице',chart:'Состояние компаний на странице',loaded:'Загружено компаний',traffic:'Трафик ретрансляции звонков',trafficNote:'Исходящий TURN-трафик текущего месяца UTC; не весь трафик сервера.',getTraffic:'Проверить расход',loading:'Загрузка...',unknown:'Нет данных',failed:'Не удалось получить расход',usage:'от общей квоты',part:'На этой странице',total:'Всего компаний',units:'ГБ'}
   };
   const make=(tag,css,text)=>{const e=document.createElement(tag);if(css)e.className=css;if(text!==undefined)e.textContent=text;return e;};
+  const providerText={
+    ar:['استهلاك حساب Supabase','من لوحة فوترة المؤسسة، لجميع مشاريعها','المستهلك','الحصة','المتبقي','آخر قراءة من المزوّد','قراءة سابقة','لم تتوفر قراءة موثقة من المزوّد.','فترة الفوترة (UTC)، حتى بداية','مساحة أقراص قواعد البيانات','تخزين الملفات','النقل الصادر العادي','النقل الصادر المخبّأ','المستخدمون النشطون شهرياً','رسائل Realtime','ذروة اتصالات Realtime','استدعاءات Edge Functions','تحويلات الصور','ساعات الحوسبة','آخر قراءة محفوظة؛ تعذّر تحديثها.','غير محدود'],
+    en:['Supabase account usage','Organization billing dashboard · all its projects','Used','Allowance','Remaining','Provider reading','Previous reading','No verified provider reading is available.','Billing period (UTC), until the start of','Database disk','File storage','Regular outbound transfer','Cached outbound transfer','Monthly active users','Realtime messages','Peak Realtime connections','Edge Function invocations','Image transformations','Compute hours','Showing saved readings; refresh failed.','Unlimited'],
+    tr:['Supabase hesap kullanımı','Kuruluşun faturalama paneli · tüm projeler','Kullanılan','Kota','Kalan','Sağlayıcı ölçümü','Önceki ölçüm','Doğrulanmış sağlayıcı ölçümü yok.','Fatura dönemi (UTC), bitiş başlangıcı','Veritabanı diski','Dosya depolama','Normal giden trafik','Önbellekli giden trafik','Aylık etkin kullanıcı','Realtime mesajları','En yüksek Realtime bağlantısı','Edge Function çağrıları','Görsel dönüşümleri','İşlem saati','Kayıtlı ölçümler gösteriliyor; yenileme başarısız.','Sınırsız'],
+    fr:['Utilisation du compte Supabase','Facturation de l’organisation · tous ses projets','Utilisé','Quota','Restant','Mesure du fournisseur','Mesure antérieure','Aucune mesure vérifiée du fournisseur.','Période UTC, jusqu’au début du','Disque des bases','Stockage des fichiers','Trafic sortant ordinaire','Trafic sortant en cache','Utilisateurs actifs mensuels','Messages Realtime','Pic de connexions Realtime','Invocations Edge Functions','Transformations d’images','Heures de calcul','Dernières mesures conservées. Actualisation impossible.','Illimité'],
+    ru:['Использование аккаунта Supabase','Панель биллинга организации · все проекты','Использовано','Лимит','Остаток','Показания провайдера','Предыдущее измерение','Нет проверенных показаний провайдера.','Период UTC, до начала','Диск баз данных','Хранилище файлов','Обычный исходящий трафик','Кэшированный исходящий трафик','Активные пользователи за месяц','Сообщения Realtime','Пик соединений Realtime','Вызовы Edge Functions','Преобразования изображений','Часы вычислений','Показаны сохранённые данные. Не удалось обновить.','Без лимита']
+  };
+  const providerKeys=['database_disk_gb','file_storage_gb','egress_gb','cached_egress_gb','mau','realtime_messages','realtime_peak_connections','edge_invocations','image_transformations','compute_hours','log_query_gb','log_ingestion_gb','sso_mau','third_party_mau'];
+  const providerExtra={
+    ar:['قرص المشروع المحجوز ضمن الباقة','تخزين الملفات المحتسب للفوترة','بيانات استعلامات السجل','بيانات السجلات المستقبلة','مستخدمو الدخول الموحّد شهرياً','مستخدمو تسجيل الدخول الخارجي شهرياً'],
+    en:['Provisioned project disk · included allocation','File storage · prorated billing usage','Log query data','Log ingestion','Monthly SSO users','Monthly third-party auth users'],
+    tr:['Proje diski · pakete dahil ayrılan alan','Dosya depolama · oranlanmış fatura kullanımı','Günlük sorgu verileri','Alınan günlük verileri','Aylık SSO kullanıcıları','Aylık üçüncü taraf giriş kullanıcıları'],
+    fr:['Disque provisionné du projet · capacité incluse','Stockage de fichiers · facturation au prorata','Requêtes de journaux','Ingestion des journaux','Utilisateurs SSO mensuels','Utilisateurs mensuels avec authentification tierce'],
+    ru:['Выделенный диск проекта · квота тарифа','Хранилище файлов · расчёт за период','Данные запросов к журналам','Приём данных журналов','Пользователи SSO за месяц','Пользователи сторонней авторизации за месяц']
+  };
+  function providerMeter(language,unknown){
+    const w=providerText[language]||providerText.en,box=make('section','platform-provider-usage'),meta=make('p'),status=make('p'),tiles=make('div','platform-provider-tiles');
+    const more=make('details'),extraTiles=make('div','platform-provider-tiles');
+    const extraLabel={ar:'مقاييس الحساب الإضافية',en:'Additional account metrics',tr:'Diğer hesap ölçümleri',fr:'Autres mesures du compte',ru:'Дополнительные показатели аккаунта'};
+    more.append(make('summary','',extraLabel[language]||extraLabel.en),extraTiles);more.hidden=true;
+    box.append(make('h4','',w[0]),make('small','',w[1]),meta,tiles,more,status);status.setAttribute('role','status');status.textContent=w[7];
+    const previous=new Map(),number=new Intl.NumberFormat(language,{maximumFractionDigits:4}),date=new Intl.DateTimeFormat(language,{dateStyle:'medium',timeZone:'UTC'});
+    const stamp=new Intl.DateTimeFormat(language,{dateStyle:'medium',timeStyle:'short',timeZone:'UTC'});
+    const numeric=n=>typeof n==='number'&&Number.isFinite(n)&&n>=0;
+    const formatDate=value=>typeof value==='string'&&Number.isFinite(Date.parse(value))?date.format(new Date(value)):unknown;
+    function draw(data,failed){
+      if(failed){status.textContent=previous.size?w[19]:w[7];return;}
+      if(data?.provider!=='supabase'||data.source!=='billing_dashboard'||!Array.isArray(data.metrics)||!Number.isFinite(Date.parse(data.verifiedAt))){
+        tiles.replaceChildren();extraTiles.replaceChildren();more.hidden=true;meta.textContent='';previous.clear();status.textContent=w[7];return;
+      }
+      meta.textContent=(data.stale?w[6]:w[5])+' · '+stamp.format(new Date(data.verifiedAt))+' UTC · '+formatDate(data.periodStart)+' — '+w[8]+' '+formatDate(data.periodEnd);
+      status.textContent='';const visible=new Set();
+      for(const m of data.metrics){
+        const index=providerKeys.indexOf(m.key);if(index<0||visible.has(m.key))continue;visible.add(m.key);
+        let row=previous.get(m.key);
+        if(!row){
+          const extra=providerExtra[language]||providerExtra.en,label=index<2?extra[index]:index>=10?extra[index-8]:w[9+index];
+          const tile=make('article','platform-provider-tile'),heading=make('h5','',label),cells=make('dl'),track=make('div','platform-provider-meter'),fill=make('span');
+          const fields=[w[2],w[3],w[4]].map(label=>{const group=make('div'),reading=make('dd');group.append(make('dt','',label),reading);cells.append(group);return reading;});
+          track.setAttribute('role','meter');track.setAttribute('aria-label',label);track.setAttribute('aria-valuemin','0');track.append(fill);tile.append(heading,cells,track);(index<4?tiles:extraTiles).append(tile);
+          row={tile,fields,track,fill};previous.set(m.key,row);
+        }
+        const unit=['GB','GB-month'].includes(m.unit)?' '+m.unit:'';
+        for(const [i,value] of [m.used,m.limit,m.remaining].entries())row.fields[i].textContent=numeric(value)?number.format(value)+unit:m.unlimited===true&&i!==0?w[20]:unknown;
+        const hasRatio=numeric(m.used)&&numeric(m.limit)&&m.limit>0;row.track.hidden=!hasRatio;
+        if(hasRatio){
+          const used=Math.min(m.used,m.limit);row.track.setAttribute('aria-valuemax',String(m.limit));row.track.setAttribute('aria-valuenow',String(used));
+          row.fill.style.inlineSize=String(100*used/m.limit)+'%';
+        }
+      }
+      for(const [key,row] of previous)if(!visible.has(key)){row.tile.remove();previous.delete(key);}
+      more.hidden=!extraTiles.childElementCount;
+      if(!visible.size)status.textContent=w[7];
+    }
+    return {box,draw};
+  }
   const fmt=(locale,n)=>new Intl.NumberFormat(locale,{maximumFractionDigits:2}).format(n);
-  function mount({host,state,request,language='ar'}){
+  const relayWords={
+    ar:['إعداد خادم الترحيل','مكتمل','غير مكتمل','ترحيل المكالمات','مفعّل','متوقف','آخر فحص','الحصة الشهرية المشتركة','المتبقي حسب الفوترة','أقصى متبقٍ محسوب من استهلاك TURN وحده','إدارة ترحيل المكالمات','دليل تشغيل السيرفر'],
+    en:['Relay configuration','Configured','Incomplete','Call relay','Enabled','Off','Last checked','Shared monthly allowance','Billing allowance remaining','Upper bound based on TURN usage alone','Manage call relay','Server operations guide'],
+    tr:['Aktarım yapılandırması','Hazır','Eksik','Arama aktarımı','Etkin','Kapalı','Son kontrol','Ortak aylık kota','Faturaya göre kalan','Yalnız TURN kullanımına göre üst sınır','Arama aktarımını yönet','Sunucu işletim kılavuzu'],
+    fr:['Configuration du relais','Configuré','Incomplète','Relais des appels','Activé','Désactivé','Dernière vérification','Quota mensuel partagé','Solde selon la facturation','Maximum restant selon le seul trafic TURN','Gérer le relais','Guide du serveur'],
+    ru:['Настройка ретранслятора','Настроен','Не завершена','Ретрансляция звонков','Включена','Выключена','Последняя проверка','Общая месячная квота','Остаток по биллингу','Максимальный остаток только по трафику TURN','Управление ретрансляцией','Руководство по серверу']
+  };
+  const noticesCopy={
+    ar:['تنبيهات التشغيل','لا توجد تنبيهات ضمن القراءات المتاحة.','موعد الفاتورة المسجّل','موعد فوترة تقديري','راجع تاريخ الفاتورة','تجاوزت القراءة حد التنبيه','قراءة Supabase السابقة تحتاج إلى تحديث.','قراءة استهلاك Supabase غير متاحة.','استهلاك TURN غير متاح.','تعذّرت قراءة موعد الفوترة.','جارٍ قراءة المؤشرات…','مقاييس دون قراءة كاملة','متابعة','قريب من الحد','اقترب من نفاد الحصة','بلغ الحصة أو تجاوزها'],
+    en:['Operational alerts','No alerts in the available readings.','Recorded invoice date','Estimated billing date','Review the invoice date','Usage threshold reached','The previous Supabase reading needs updating.','Supabase usage reading unavailable.','TURN usage unavailable.','Billing date unavailable.','Reading indicators…','Metrics with incomplete readings','Review','Approaching allowance','Almost at allowance','Allowance reached or exceeded'],
+    tr:['İşletim bildirimleri','Mevcut ölçümlerde uyarı yok.','Kayıtlı fatura tarihi','Tahmini fatura tarihi','Fatura tarihini kontrol edin','Kullanım eşiğine ulaşıldı','Önceki Supabase ölçümü güncellenmeli.','Supabase kullanım ölçümü yok.','TURN kullanım verisi yok.','Fatura tarihi okunamadı.','Göstergeler okunuyor…','Eksik ölçümlü kalemler','İncele','Kotaya yaklaşıyor','Kota dolmak üzere','Kotaya ulaşıldı veya aşıldı'],
+    fr:['Alertes d’exploitation','Aucune alerte parmi les mesures disponibles.','Échéance de facture enregistrée','Date de facturation estimée','Vérifier la date de la facture','Seuil de consommation atteint','La mesure Supabase précédente doit être actualisée.','Mesure Supabase indisponible.','Trafic TURN indisponible.','Échéance indisponible.','Lecture des indicateurs…','Mesures incomplètes','Consulter','Quota approché','Quota presque atteint','Quota atteint ou dépassé'],
+    ru:['Системные уведомления','По доступным данным предупреждений нет.','Дата счёта по записи','Ожидаемая дата выставления счёта','Проверить дату счёта','Достигнут порог использования','Предыдущие показания Supabase нужно обновить.','Нет данных об использовании Supabase.','Нет данных о трафике TURN.','Нет данных о дате счёта.','Получение данных…','Показатели с неполными данными','Проверить','Приближение к квоте','Квота почти исчерпана','Квота достигнута или превышена']
+  };
+  function operationalNotices({host,language,billingNotice,noticePreferences,providerBox}){
+    const t=noticesCopy[language]||noticesCopy.en,w=providerText[language]||providerText.en,e=providerExtra[language]||providerExtra.en;
+    const panel=make('section','platform-ops-alerts'),list=make('ul'),feedback=make('p'),heading=make('h4','',t[0]);
+    panel.append(heading,feedback,list);feedback.textContent=t[10];
+    let current=null,last='';
+    function reveal(target){target.scrollIntoView({block:'center'});target.tabIndex=-1;target.focus({preventScroll:true});}
+    function render(){
+      if(!panel.isConnected)return;
+      const prefs=noticePreferences?.()||{},rows=[];
+      const add=(priority,order,title,detail,kind,target)=>rows.push({priority,order,title,detail,kind,target});
+      if(prefs.billing!==false){
+        const bill=billingNotice?.();
+        if(bill?.unavailable)add(3,0,t[9],'','billing');
+        else if(Number.isInteger(bill?.days)&&bill.days<=7){
+          const priority=bill.days<=0&&!bill.projected?0:bill.days<=1?1:2;
+          add(priority,Date.parse(bill.due),bill.projected?t[3]:bill.days<0?t[4]:t[2],bill.text,'billing');
+        }
+      }
+      if(current&&prefs.provider!==false){
+        const {snapshot,relay}=current,categories=new Map(),incomplete=[];
+        function check(label,used,limit,target){
+          if(!Number.isFinite(used)||used<0||!Number.isFinite(limit)||limit<0){incomplete.push(label);return;}
+          const ratio=limit===0?(used>0?Infinity:0):used/limit;
+          const band=ratio>=1?0:ratio>=.95?1:ratio>=.8?2:null;
+          if(band===null)return;
+          const key=band+target;if(!categories.has(key))categories.set(key,{band,target,items:[]});
+          const percent=Number.isFinite(ratio)?' '+new Intl.NumberFormat(language,{style:'percent',maximumFractionDigits:1}).format(ratio):'';
+          categories.get(key).items.push(label+percent);
+        }
+        if(!snapshot||snapshot.provider!=='supabase'||!Array.isArray(snapshot.metrics)||!snapshot.metrics.length||snapshot.source!=='billing_dashboard'||!Number.isFinite(Date.parse(snapshot.verifiedAt)))add(3,0,t[7],'','provider');
+        else if(snapshot.stale)add(3,0,t[6],new Intl.DateTimeFormat(language,{dateStyle:'medium',timeZone:'UTC'}).format(new Date(snapshot.verifiedAt)),'provider');
+        else for(const m of snapshot.metrics){
+          const i=providerKeys.indexOf(m.key);if(i<0||m.unlimited===true)continue;
+          check(i<2?e[i]:i>=10?e[i-8]:w[i+9],m.used,m.limit,'provider');
+        }
+        if(Number.isFinite(relay?.turnEgressBytes)&&Number.isFinite(relay?.includedGb))check('Cloudflare TURN',relay.turnEgressBytes/1e9,relay.includedGb,'calls');
+        else add(3,1,t[8],'','calls');
+        for(const {band,target,items} of categories.values())add(band,Number.MAX_SAFE_INTEGER,t[15-band],items.join(' · '),target);
+        if(incomplete.length)add(3,2,t[11],Array.from(new Set(incomplete)).join(' · '),'provider');
+      }
+      rows.sort((a,b)=>a.priority-b.priority||a.order-b.order);
+      const signature=JSON.stringify([Boolean(current),rows]);if(signature===last)return;last=signature;
+      feedback.textContent=rows.length?'':current?t[1]:t[10];list.replaceChildren();
+      for(const row of rows){
+        const item=make('li'),link=make('a'),strong=make('strong','',row.title);item.dataset.priority=String(row.priority);
+        link.href=row.kind==='billing'?'#settings':row.kind==='calls'?'#calls':'#home';
+        link.append(strong);if(row.detail)link.append(make('span','',row.detail));
+        if(row.kind==='billing')link.onclick=event=>{const cue=host.querySelector('.hosting-billing-cue');if(cue){event.preventDefault();cue.click();}};
+        else if(row.kind==='provider')link.onclick=event=>{event.preventDefault();reveal(providerBox);};
+        item.append(link);list.append(item);
+      }
+    }
+    const event='wow-admin-notices-changed';host.addEventListener(event,render);
+    return {panel,update(snapshot,relay){current={snapshot,relay};render();},render,dispose(){host.removeEventListener(event,render);panel.remove();}};
+  }
+  function mount({host,state,request,language='ar',billingNotice,noticePreferences}){
     if(!host||!Array.isArray(state?.companies)||host.querySelector('.platform-analytics'))return;
     const t=catalog[language]||catalog.ar;
+    const words=relayWords[language]||relayWords.ar;
     const rows=state.companies,active=rows.filter(x=>x.status==='active').length,paused=rows.filter(x=>x.status==='suspended').length;
     const accounts=rows.reduce((n,x)=>n+(Number.isSafeInteger(x.accounts)&&x.accounts>=0?x.accounts:0),0);
     const total=Number.isSafeInteger(state.total)&&state.total>=0?state.total:null,loaded=rows.length;
@@ -49,32 +175,74 @@
     track.setAttribute('role','progressbar');track.setAttribute('aria-label',t.traffic);track.setAttribute('aria-valuemin','0');
     track.hidden=true;track.append(progress);
     const status=make('p','platform-analytics-feedback');status.setAttribute('role','status');
-    network.append(head,value,track,usage,status);
+    const facts=make('dl','platform-relay-facts');
+    function fact(icon,label){
+      const row=make('div'),term=make('dt'),symbol=make('span','',icon),caption=make('span','',label),result=make('dd','',t.unknown);
+      symbol.setAttribute('aria-hidden','true');term.append(symbol,caption);row.append(term,result);facts.append(row);return {caption,result};
+    }
+    const configuration=fact('⚙',words[0]),activation=fact('◉',words[3]),quota=fact('▤',words[7]),remaining=fact('◔',words[8]),checked=fact('◷',words[6]);
+    const links=make('nav','platform-relay-links');
+    for(const [href,label] of [['#calls',words[10]],['#server-guide',words[11]]]){
+      const link=make('a','',label);link.href=href;links.append(link);
+    }
+    network.append(head,value,track,usage,facts,links,status);
+    const size=n=>fmt(language,n)+' '+t.units;
+    const valid=n=>Number.isFinite(n)&&n>=0;
+    const provider=providerMeter(language,t.unknown);
+    const notices=operationalNotices({host,language,billingNotice,noticePreferences,providerBox:provider.box});
+    let lastAttempt=0;
     refresh.onclick=async()=>{
       if(refresh.disabled||!section.isConnected)return;
-      refresh.disabled=true;status.textContent=t.loading;
+      lastAttempt=Date.now();refresh.disabled=true;network.setAttribute('aria-busy','true');status.textContent=t.loading;
       try{
-        const data=await request('relay.get');
+        const [relay,snapshot]=await Promise.allSettled([request('relay.get'),request('plans.list',{includeServerUsage:true})]);
         if(!section.isConnected)return;
+        provider.draw(snapshot.value?.serverUsage,snapshot.status==='rejected');
+        notices.update(snapshot.value?.serverUsage,relay.value);
+        if(relay.status==='rejected')throw relay.reason;
+        const data=relay.value;
         const bytes=data?.turnEgressBytes;
-        if(!Number.isFinite(bytes)||bytes<0)throw Error('UNAVAILABLE');
-        const used=bytes/1e9;value.textContent=fmt(language,used)+' '+t.units;
-        if(Number.isFinite(data.includedGb)&&data.includedGb>0){
+        configuration.result.textContent=typeof data?.configured==='boolean'?words[data.configured?1:2]:t.unknown;
+        activation.result.textContent=typeof data?.enabled==='boolean'?words[data.enabled?4:5]:t.unknown;
+        checked.result.textContent=new Intl.DateTimeFormat(language,{dateStyle:'short',timeStyle:'medium'}).format(new Date());
+        const used=valid(bytes)?bytes/1e9:null;
+        value.textContent=used===null?t.unknown:size(used);
+        quota.result.textContent=valid(data.includedGb)?size(data.includedGb):t.unknown;
+        const actual=valid(data.remainingGb);
+        remaining.caption.textContent=words[actual||used===null?8:9];
+        remaining.result.textContent=actual?size(data.remainingGb):used!==null&&valid(data.includedGb)?size(Math.max(0,data.includedGb-used)):t.unknown;
+        if(used!==null&&valid(data.includedGb)&&data.includedGb>0){
           track.hidden=false;
           const percent=Math.max(0,Math.min(100,(used/data.includedGb)*100));
           progress.style.inlineSize=percent.toFixed(2)+'%';
           track.setAttribute('aria-valuemax',String(data.includedGb));
-          track.setAttribute('aria-valuenow',String(used));
+          track.setAttribute('aria-valuenow',String(Math.min(used,data.includedGb)));
           usage.textContent=fmt(language,used)+' / '+fmt(language,data.includedGb)+' '+t.units+' · '+t.usage+'. '+t.trafficNote;
         }else{track.hidden=true;usage.textContent=t.trafficNote;}
         status.textContent='';
-      }catch{if(section.isConnected){track.hidden=true;value.textContent=t.unknown;status.textContent=t.failed;}}
-      finally{refresh.disabled=false;}
+      }catch{if(section.isConnected){status.textContent=t.failed;}}
+      finally{refresh.disabled=false;network.removeAttribute('aria-busy');}
     };
-    section.append(header,cards,viz,network);
+    section.append(provider.box,network,header,cards,viz);
     const hero=host.querySelector('.platform-home-hero');
     const form=host.querySelector('.platform-create-form');
-    if(hero)hero.after(section);else if(form)form.before(section);else host.prepend(section);
+    const billing=host.querySelector('.hosting-billing-cue');
+    if(hero&&billing){hero.after(billing,section);}
+    else if(hero)hero.after(section);else if(form)form.before(section);else host.prepend(section);
+    const alertSettings=host.querySelector('.platform-server-alert-settings');
+    const readings=alertSettings?.closest('.platform-server-readings');
+    if(readings)readings.before(notices.panel);else if(alertSettings)alertSettings.after(notices.panel);else section.append(notices.panel);
+    notices.render();
+    function autoRefresh(){
+      if(!document.hidden&&!section.closest('[hidden]')&&Date.now()-lastAttempt>=60000)refresh.onclick();
+    }
+    const timer=setInterval(autoRefresh,60000);
+    const observer=new MutationObserver(()=>{
+      if(section.isConnected){autoRefresh();return;}
+      clearInterval(timer);observer.disconnect();document.removeEventListener('visibilitychange',autoRefresh);notices.dispose();
+    });
+    observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden']});
+    document.addEventListener('visibilitychange',autoRefresh);autoRefresh();
     requestAnimationFrame(()=>{
       if(section.isConnected)circle.style.setProperty('--platform-active-share',ratio.toFixed(3)+'%');
     });

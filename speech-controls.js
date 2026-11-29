@@ -7,11 +7,11 @@
   const navbar = document.querySelector('.navbar'), home = navbar?.querySelector('.wf-header-controls') || navbar;
   if (!home) return;
   const copy = {
-    ar: {label:'التحكم بالقراءة',voice:'مارك روبوت',pause:'إيقاف مؤقت للقراءة',resume:'متابعة القراءة',stop:'إيقاف القراءة',report:'إظهار التقرير',preparing:'جارٍ تجهيز الصوت',speaking:'القراءة مستمرة',paused:'القراءة متوقفة مؤقتًا'},
+    ar: {label:'التحكم بالقراءة',voice:'مارك ربوت',pause:'إيقاف مؤقت للقراءة',resume:'متابعة القراءة',stop:'إيقاف القراءة',report:'إظهار التقرير',preparing:'جارٍ تجهيز الصوت',speaking:'القراءة مستمرة',paused:'القراءة متوقفة مؤقتًا'},
     en: {label:'Reading controls',voice:'Mark Robot',pause:'Pause reading',resume:'Resume reading',stop:'Stop reading',report:'Show report',preparing:'Preparing audio',speaking:'Reading in progress',paused:'Reading paused'},
     tr: {label:'Okuma kontrolleri',voice:'Mark Robot',pause:'Okumayı duraklat',resume:'Okumaya devam et',stop:'Okumayı durdur',report:'Raporu göster',preparing:'Ses hazırlanıyor',speaking:'Okuma sürüyor',paused:'Okuma duraklatıldı'},
-    fr: {label:'Commandes de lecture',voice:'Robot Mark',pause:'Mettre en pause',resume:'Reprendre la lecture',stop:'Arrêter la lecture',report:'Afficher le rapport',preparing:'Préparation audio',speaking:'Lecture en cours',paused:'Lecture en pause'},
-    ru: {label:'Управление чтением',voice:'Робот Марк',pause:'Приостановить чтение',resume:'Продолжить чтение',stop:'Остановить чтение',report:'Показать отчёт',preparing:'Подготовка звука',speaking:'Чтение продолжается',paused:'Чтение приостановлено'},
+    fr: {label:'Commandes de lecture',voice:'Mark Robot',pause:'Mettre en pause',resume:'Reprendre la lecture',stop:'Arrêter la lecture',report:'Afficher le rapport',preparing:'Préparation audio',speaking:'Lecture en cours',paused:'Lecture en pause'},
+    ru: {label:'Управление чтением',voice:'Mark Robot',pause:'Приостановить чтение',resume:'Продолжить чтение',stop:'Остановить чтение',report:'Показать отчёт',preparing:'Подготовка звука',speaking:'Чтение продолжается',paused:'Чтение приостановлено'},
   };
   const paths = {
     pause:'<path d="M8 6v12M16 6v12" stroke-width="3"/>',

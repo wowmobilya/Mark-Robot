@@ -58,7 +58,8 @@ test('the complete founder shell applies each founder’s saved mute and volume 
     proto.createGain=function(){const gain=create.call(this);window.observedMarkGain=gain;return gain;};
   });
   const openGuide=async()=>{
-    await page.locator('#wfMarkHelpPlatform').click();
+    assert.equal(await page.locator('#wfMarkHelpPlatform').count(),0);
+    await page.evaluate(()=>window.WFMarkHelp.open({}));
     const guide=page.locator('.wf-mark-help');
     await guide.locator('select').selectOption('onboarding');
     await guide.locator('.wf-mark-help-listen').click();return guide;

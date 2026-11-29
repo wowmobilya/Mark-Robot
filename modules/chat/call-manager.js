@@ -377,6 +377,7 @@
   }
   async function cameraToggle(){
    if(!call||!local||!root.navigator?.mediaDevices?.getUserMedia)throw fail('CALLS_UNSUPPORTED');
+   if(call.kind!=='video')throw fail('VIDEO_CALL_REQUIRED');
    const track=local.getVideoTracks()[0];
    if(track&&track.readyState!=='ended'&&track.enabled){
     track.enabled=false;emit();return false;
@@ -395,6 +396,7 @@
   }
   async function switchCamera(){
    if(cameraChanging||!call||!local||!root.navigator?.mediaDevices?.getUserMedia)throw fail('CALLS_UNSUPPORTED');
+   if(call.kind!=='video')throw fail('VIDEO_CALL_REQUIRED');
    const previous=local.getVideoTracks().find(tr=>tr.readyState==='live'&&tr.enabled);
    if(!previous)return false;
    cameraChanging=true;const token=mediaToken,callId=call.id;

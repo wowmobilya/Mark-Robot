@@ -7,7 +7,7 @@
 
   const messages = {
     ar: {
-      title: 'مارك روبوت', ready: 'صوت وتعبيرات بلمسة منك', speaking: 'أتحدث إليك…',
+      title: 'مارك ربوت', ready: 'صوت وتعبيرات بلمسة منك', speaking: 'أتحدث إليك…',
       preparing: 'جارٍ تشغيل الصوت…', stopped: 'تم إيقاف الصوت',
       unsupported: 'الصوت غير مدعوم في هذا المتصفح', unavailable: 'لا يتوفر صوت عربي دون اتصال على جهازك',
       failed: 'تعذّر تشغيل الصوت، حاول مجددًا', busy: 'الصوت مشغول الآن، حاول بعد قليل',
@@ -34,7 +34,7 @@
       reportEmpty: 'Daily report data is unavailable right now',
     },
     fr: {
-      title: 'Robot Mark', ready: 'Une voix et un sourire au toucher', speaking: 'Je parle…',
+      title: 'Mark Robot', ready: 'Une voix et un sourire au toucher', speaking: 'Je parle…',
       preparing: 'Démarrage de la voix…', stopped: 'Voix arrêtée',
       unsupported: 'Ce navigateur ne prend pas la voix en charge', unavailable: 'Aucune voix française hors ligne disponible',
       failed: 'La voix ne démarre pas. Réessayez', busy: 'La voix est occupée. Réessayez bientôt',
@@ -43,7 +43,7 @@
       reportEmpty: 'Le rapport du jour est indisponible pour le moment',
     },
     ru: {
-      title: 'Робот Марк', ready: 'Голос и улыбка по касанию', speaking: 'Говорю…',
+      title: 'Mark Robot', ready: 'Голос и улыбка по касанию', speaking: 'Говорю…',
       preparing: 'Запускаю голос…', stopped: 'Голос остановлен',
       unsupported: 'Этот браузер не поддерживает голос', unavailable: 'Нет русского голоса для работы без сети',
       failed: 'Не удалось включить голос. Повторите', busy: 'Голос занят. Повторите чуть позже',

@@ -56,6 +56,30 @@ test('invoice reminder is empty until a founder saves it, persists across sessio
   assert.deepEqual(acl,{schema_access:false,table_access:false,anon_rpc:false,client_rpc:false,service_rpc:true,rls:true});
 });
 
+test('provider snapshot takes precedence and projects calendar dates without treating a renewal as paid',async t=>{
+  const f=await communicationsFixture();t.after(()=>f.db.close());
+  await f.db.exec(await fromModules('platform-companies'));
+  await f.db.exec(await fromModules('hosting-billing'));
+  await f.db.exec(`insert into wow_ops.hosting_billing_provider
+    (period_start,period_end,due_date,verified_at,plan,subtotal,estimated_tax,currency,spend_cap_enabled)
+    values('2024-12-31','2025-01-31','2025-01-31','2025-01-01T12:00:00Z','Test',20,1.5,'USD',true)`);
+  const projection=async date=>(await f.db.query('select wow_ops.hosting_provider_projection($1) as state',[date])).rows[0].state;
+  const current=await projection('2025-01-31');
+  assert.deepEqual([current.source,current.daysRemaining,current.amount,current.estimatedAmount],['supabase-dashboard',0,'21.5',true]);
+  for(const [date,start,end,days] of [['2025-02-01','2025-01-31','2025-02-28',27],['2025-03-01','2025-02-28','2025-03-31',30],
+    ['2028-02-01','2028-01-31','2028-02-29',28]]){
+    const state=await projection(date);
+    assert.deepEqual([state.source,state.periodStart,state.periodEnd,state.dueDate,state.daysRemaining],
+      ['monthly-projection',start,end,end,days]);
+    assert.equal(state.verifiedAt,current.verifiedAt);
+  }
+  await f.db.query('insert into public.wow_platform_owners(user_id) values($1)',[f.foreign.userId]);
+  const rpc=async actor=>(await f.db.query("select public.wow_hosting_billing($1,$2,'get','{}') result",
+    [actor.userId,actor.sessionId])).rows[0].result.billing;
+  assert.equal((await rpc(f.foreign)).amount,'21.5');
+  await assert.rejects(rpc(f.owner),/ACCESS_DENIED/);
+});
+
 test('Edge accepts only the three invoice reminder actions and binds the authorized actor to the private RPC',async()=>{
   const actor={userId:'founder-user',sessionId:'verified-session'},calls=[];
   const remote=createRestDependencies({url:'https://host.test',serviceKey:'test-only',fetch:async(url,init)=>{

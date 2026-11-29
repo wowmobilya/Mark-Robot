@@ -19,7 +19,7 @@ async function fixture(context,surface,lang='en',authenticated=true,persistence=
     const url=new URL(route.request().url());
     if(url.pathname.endsWith('/')){
       const markup=surface==='main'?'<main><section id="page-dashboard" class="page active"></section><div id="stab-about"><div class="wf-about-identity"></div></div></main>':
-        '<section id="content">'+(authenticated?'<nav class="platform-account-bar"></nav><section id="platform-page-home"></section>':'')+'</section><footer class="platform-app-actions"></footer>';
+        '<section id="content">'+(authenticated?'<nav class="platform-account-bar"></nav><section id="platform-page-home"></section><section id="platform-page-settings"><div data-admin-app-settings></div></section>':'')+'</section><footer class="platform-app-actions"></footer>';
       return route.fulfill({contentType:'text/html',body:'<!doctype html><html lang="'+lang+'" data-wf-account-state="ready"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/ui-identity.css"><link rel="stylesheet" href="/release-notes.css"><script defer src="/release-notes.js" data-release="270" data-surface="'+surface+'"></script></head><body>'+markup+'</body></html>'});
     }
     if(!['/release-notes.js','/release-notes.css','/assets/mark-robot-logo.svg','/ui-identity.css'].includes(url.pathname))return route.abort();
@@ -60,7 +60,8 @@ test('safe automatic opening, separate release acknowledgements and manual reope
     await admin.evaluate(()=>{location.hash='home';const d=document.createElement('dialog');document.body.append(d);d.showModal();});
     await admin.clock.runFor(5000);assert.equal(await admin.locator(dlg).count(),0);
     await admin.evaluate(()=>document.querySelector('dialog').remove());
-    await admin.clock.runFor(5000);assert.equal(await admin.locator(dlg).count(),1);
+    await admin.clock.runFor(5000);assert.equal(await admin.locator(dlg).count(),0);
+    await admin.locator('#platform-page-settings .wf-release-notes-link').click();
     await admin.locator('.wf-release-done').click();assert.equal(await admin.evaluate(key=>localStorage.getItem(key),seenKey('admin','270')),'1');
     await context.close();
   }finally{await browser.close();}
@@ -71,6 +72,7 @@ test('Mark introduces the correct notes in all five languages, and dismissal wor
     for(const [surface,width,height] of [['main',320,640],['admin',768,1024]]){
       const context=await browser.newContext({viewport:{width,height},hasTouch:true}),page=await fixture(context,surface,'en',true,false);
       await page.clock.runFor(4000);
+      if(surface==='admin')await page.locator('#platform-page-settings .wf-release-notes-link').click();
       for(const lang of ['en','fr','ru','tr','ar']){
         await page.evaluate(lang=>{document.documentElement.lang=lang;document.documentElement.dataset.theme=lang==='ru'?'dark':'light';},lang);
         const copy=notesFor('270',surface,lang),dialog=page.locator(dlg);
@@ -126,7 +128,8 @@ test('unlocked local workspaces and restricted roles receive notes while account
     await admin.evaluate(()=>{document.querySelector('form').remove();const call=document.createElement('div');call.className='wf-calling-active';call.textContent='Active call';document.body.append(call);});
     await admin.clock.runFor(6000);assert.equal(await admin.locator(dlg).count(),0);
     await admin.evaluate(()=>document.querySelector('.wf-calling-active').remove());
-    await admin.clock.runFor(6000);assert.equal(await admin.locator(dlg).count(),1);
+    await admin.clock.runFor(6000);assert.equal(await admin.locator(dlg).count(),0);
+    await admin.locator('#platform-page-settings .wf-release-notes-link').click();assert.equal(await admin.locator(dlg).count(),1);
     await context.close();
   }finally{await browser.close();}
 });

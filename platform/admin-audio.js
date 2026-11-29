@@ -4,11 +4,11 @@
   'use strict';
   const root=document.documentElement;
   const labels={
-    ar:{heading:'أصوات WOW',feedback:'مؤثرات الأزرار',feedbackInfo:'نغمات قصيرة عند الأوامر، قابلة للكتم',music:'موسيقى WOW الأصلية',play:'تشغيل',stop:'إيقاف',on:'مفعّلة',off:'مكتومة',paused:'توقّف التشغيل',unavailable:'تعذّر تشغيل الصوت على هذا الجهاز'},
-    en:{heading:'WOW sounds',feedback:'Button feedback',feedbackInfo:'Subtle interaction tones, optional',music:'Original WOW ambience',play:'Play',stop:'Stop',on:'Enabled',off:'Muted',paused:'Playback paused',unavailable:'Audio could not start on this device'},
-    tr:{heading:'WOW sesleri',feedback:'Düğme sesleri',feedbackInfo:'İsteğe bağlı kısa etkileşim sesleri',music:'Orijinal WOW müziği',play:'Başlat',stop:'Durdur',on:'Açık',off:'Sessiz',paused:'Çalma durdu',unavailable:'Bu cihazda ses başlatılamadı'},
-    fr:{heading:'Sons WOW',feedback:'Sons des boutons',feedbackInfo:'Retours discrets, désactivables',music:'Ambiance WOW originale',play:'Écouter',stop:'Arrêter',on:'Activés',off:'Muets',paused:'Lecture arrêtée',unavailable:'Impossible de lire le son'},
-    ru:{heading:'Звуки WOW',feedback:'Звуки кнопок',feedbackInfo:'Тихие сигналы по желанию',music:'Оригинальная музыка WOW',play:'Включить',stop:'Остановить',on:'Включены',off:'Выключены',paused:'Воспроизведение остановлено',unavailable:'Не удалось воспроизвести звук'}
+    ar:{heading:'أصوات مارك',feedback:'مؤثرات الأزرار',feedbackInfo:'نغمات قصيرة عند الأوامر، قابلة للكتم',music:'موسيقى مارك الأصلية',play:'تشغيل',stop:'إيقاف',on:'مفعّلة',off:'مكتومة',paused:'توقّف التشغيل',unavailable:'تعذّر تشغيل الصوت على هذا الجهاز'},
+    en:{heading:'Mark sounds',feedback:'Button feedback',feedbackInfo:'Subtle interaction tones, optional',music:'Original Mark ambience',play:'Play',stop:'Stop',on:'Enabled',off:'Muted',paused:'Playback paused',unavailable:'Audio could not start on this device'},
+    tr:{heading:'Mark sesleri',feedback:'Düğme sesleri',feedbackInfo:'İsteğe bağlı kısa etkileşim sesleri',music:'Orijinal Mark müziği',play:'Başlat',stop:'Durdur',on:'Açık',off:'Sessiz',paused:'Çalma durdu',unavailable:'Bu cihazda ses başlatılamadı'},
+    fr:{heading:'Sons Mark',feedback:'Sons des boutons',feedbackInfo:'Retours discrets, désactivables',music:'Ambiance Mark originale',play:'Écouter',stop:'Arrêter',on:'Activés',off:'Muets',paused:'Lecture arrêtée',unavailable:'Impossible de lire le son'},
+    ru:{heading:'Звуки Марк',feedback:'Звуки кнопок',feedbackInfo:'Тихие сигналы по желанию',music:'Оригинальная музыка Марк',play:'Включить',stop:'Остановить',on:'Включены',off:'Выключены',paused:'Воспроизведение остановлено',unavailable:'Не удалось воспроизвести звук'}
   };
   const speechLabels={
     ar:['صوت مارك','مستوى صوت مارك'],en:['Mark speech','Mark voice volume'],

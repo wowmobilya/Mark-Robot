@@ -26,12 +26,16 @@ test('direct admin install is separate from WOW and offline launch keeps reconne
     const cdp=await context.newCDPSession(page);
     const manifest=await cdp.send('Page.getAppManifest');assert.deepEqual(manifest.errors,[]);
     const config=JSON.parse(manifest.data);
+    assert.equal(config.name,'إدارة مارك');assert.equal(config.short_name,'إدارة مارك');
+    for(const [locale,name] of Object.entries({ar:'إدارة مارك',en:'Mark Admin',tr:'Mark Yönetimi',fr:'Administration Mark',ru:'Администрирование Марк'})){
+      assert.equal(config.name_localized[locale].value,name);assert.equal(config.short_name_localized[locale].value,name);
+    }
     for(const key of ['id','start_url','scope'])assert.equal(new URL(config[key],manifest.url).href,admin);
     const check=await cdp.send('Page.getInstallabilityErrors');assert.deepEqual(check.installabilityErrors,[]);
     for(const icon of config.icons){const image=await page.request.get(new URL(icon.src,manifest.url).href);assert.equal(image.status(),200);assert.equal((await image.body()).readUInt32BE(16),Number(icon.sizes.split('x')[0]));}
     await page.evaluate(()=>WFPlatformPreferences.openLanguageDialog());await page.locator('[data-lang-choice="en"]').click();assert.equal(await page.locator('#backToWow').count(),0);
-    await page.locator('#installPlatform').click();await page.getByRole('dialog',{name:'Install admin app'}).waitFor();
-    assert.equal(await page.locator('#wfInstallGuide .wf-install-identity strong').innerText(),'WOW Admin');await page.keyboard.press('Escape');
+    assert.equal(await page.locator('#installPlatform').isVisible(),false);
+    assert.equal(await page.locator('meta[name=apple-mobile-web-app-title]').getAttribute('content'),'Mark Admin');
     const desktop=process.env.WF_DESKTOP_APP_TEST==='1';
     const standalone=await chromium.launchPersistentContext('',{
       executablePath:process.env.CHROMIUM_PATH||undefined,headless:!desktop,

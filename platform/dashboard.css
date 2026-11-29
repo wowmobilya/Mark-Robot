@@ -1343,6 +1343,15 @@ main>header .platform-header-link[href="#support"]:not([aria-label*="0"]):focus-
 .platform-company-usage p{margin:.45rem 0;color:var(--text2);font-size:.85rem;line-height:1.5}
 .platform-company-usage p:empty{display:none}
 .platform-company-usage .platform-subscription dl{margin-block:.8rem 0}
+.platform-call-symbol{display:inline-block;inline-size:1.1em;block-size:1.1em;vertical-align:-.15em;margin-inline-end:.4em;
+  fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.platform-company-usage .platform-company-call-policy{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:.65rem 1rem;
+  margin:0;padding:1rem;border:1px solid var(--border);border-radius:14px;background:var(--card);min-inline-size:0}
+.platform-company-call-policy :is(h4,small,div,.platform-addon-toggle){grid-column:1/-1;margin:0}
+.platform-company-call-policy label:has(input[type=number]){display:block}
+.platform-company-call-policy input[type=number]{display:block;width:100%;box-sizing:border-box;margin-block-start:.35rem}
+.platform-company-minute-bar{grid-column:1/-1;block-size:.4rem;border-radius:1rem;background:var(--border);overflow:hidden}
+.platform-company-minute-bar>span{display:block;height:100%;background:var(--accent,#29788d);border-radius:inherit}
 
 .platform-announcement-form.platform-create-form{grid-template-columns:minmax(0,1fr);margin:.65rem}
 .platform-announcement-fields,.platform-announcement-review{display:grid;gap:.7rem;min-width:0}
@@ -1916,6 +1925,23 @@ main:has(>#content>.platform-section-menu)>header{border-block-end-color:var(--a
   padding:.75rem;border:1px solid var(--border);border-radius:12px;background:var(--card);
 }
 .platform-announcement-review :is(h3,p){margin:0;overflow-wrap:anywhere}
+.platform-announcement-form .announcement-templates{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8.7rem),1fr));gap:.45rem;min-inline-size:0;padding:0;border:0}
+.announcement-templates legend{margin-block-end:.4rem}
+.platform-announcement-form .announcement-templates label{position:relative;display:flex;align-items:center;gap:.5rem;min-block-size:44px;padding:.45rem .55rem;border:1px solid var(--border);border-radius:.7rem;cursor:pointer;overflow-wrap:anywhere}
+.platform-announcement-form .announcement-templates input{position:absolute;inset:0;inline-size:100%;block-size:100%;z-index:1;margin:0;opacity:0;cursor:pointer}
+.announcement-templates label:has(:checked){border-color:var(--ui-accent);background:var(--ui-soft);font-weight:700}
+.announcement-templates label:has(:focus-visible){outline:2px solid var(--ui-accent);outline-offset:2px}
+.announcement-templates svg{flex:none;inline-size:1.22rem;block-size:1.22rem;fill:none;stroke:currentColor;stroke-linejoin:round;stroke-linecap:round;stroke-width:1.7}
+.announcement-draft-state,.platform-announcement-review>strong{color:var(--text2);font-size:.85rem}
+.platform-announcement-form .platform-announcement-review{border-inline-start:3px solid var(--ui-accent);padding:1rem;line-height:1.55}
+@media(min-width:850px){
+  .platform-announcement-form .platform-announcement-fields{grid-template-columns:minmax(13rem,.7fr) minmax(0,1.45fr);align-items:start}
+  .platform-announcement-fields>button{grid-column:1/-1;justify-self:end}
+}
+@media(prefers-reduced-motion:no-preference){
+  html:not([data-wf-motion=reduced]) .announcement-templates label:has(:checked) svg{animation:announcement-glyph .26s ease-out}
+  @keyframes announcement-glyph{from{transform:translateY(2px) scale(.9)}to{transform:translateY(0) scale(1)}}
+}
 
 /* Keep the selected destination visible in the dock and the desktop rail. */
 #content>.platform-section-menu>.platform-section-link:focus-visible{
@@ -1968,3 +1994,22 @@ main:has(>#content>.platform-section-menu)>header{border-block-end-color:var(--a
 @media(max-width:390px){
   .platform-pricing-card .platform-plan-features{grid-template-columns:minmax(0,1fr)}
 }
+.platform-owner-review {
+  max-inline-size: 38rem;
+  margin-block: .75rem;
+  padding: 1rem;
+  border: 1px solid currentColor;
+  border-radius: .8rem;
+}
+.platform-owner-review[hidden] { display: none; }
+.platform-owner-review h4 { margin-block: 0 .65rem; }
+.platform-owner-review dl {
+  display: grid;
+  grid-template-columns: minmax(5rem, auto) minmax(0, 1fr);
+  gap: .35rem .8rem;
+}
+.platform-owner-review dd { margin: 0; font-weight: 650; overflow-wrap: anywhere; }
+.platform-owner-review > div { display: flex; flex-wrap: wrap; gap: .5rem; }
+.platform-owner-review button { min-block-size: 44px; }
+
+.platform-app-actions[hidden]{display:none}

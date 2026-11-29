@@ -156,11 +156,11 @@ const COPY={
     "ru": "Быстрый сканер штрихкодов"
   },
   "Invoice management — WOW Furniture": {
-    "ar": "نظام إدارة الفواتير — WOW Furniture",
-    "en": "Invoice management — WOW Furniture",
-    "tr": "Fatura yönetimi — WOW Furniture",
-    "fr": "Gestion des factures — WOW Furniture",
-    "ru": "Управление счетами — WOW Furniture"
+    "ar": "نظام إدارة الفواتير — مارك ربوت",
+    "en": "Invoice management — Mark Robot",
+    "tr": "Fatura yönetimi — Mark Robot",
+    "fr": "Gestion des factures — Mark Robot",
+    "ru": "Управление счетами — Mark Robot"
   },
   "✨ AI": {
     "en": "✨ AI",
@@ -7631,12 +7631,12 @@ const COPY={
     "fr": "Cet aperçu de fichier bloque le stockage. Ouvrez l’application directement dans Chrome, hors aperçu et navigation privée.",
     "ru": "Просмотрщик файлов блокирует хранилище. Откройте приложение в Chrome вне предпросмотра и приватного режима."
   },
-  "Close other open copies of WOW, then save again.": {
-    "en": "Close other open copies of WOW, then save again.",
-    "ar": "أغلق النسخ الأخرى المفتوحة من برنامج WOW، ثم اضغط حفظ مجددًا.",
-    "tr": "Diğer açık WOW sekmelerini kapatıp yeniden kaydedin.",
-    "fr": "Fermez les autres onglets WOW, puis enregistrez à nouveau.",
-    "ru": "Закройте другие вкладки WOW и сохраните снова."
+  "Close other open copies of Mark Robot, then save again.": {
+    "en": "Close other open copies of Mark Robot, then save again.",
+    "ar": "أغلق النسخ الأخرى المفتوحة من برنامج مارك ربوت، ثم اضغط حفظ مجددًا.",
+    "tr": "Diğer açık Mark Robot sekmelerini kapatıp yeniden kaydedin.",
+    "fr": "Fermez les autres onglets Mark Robot, puis enregistrez à nouveau.",
+    "ru": "Закройте другие вкладки Mark Robot и сохраните снова."
   },
   "Storage disconnected. Try again; reopen the app if it persists.": {
     "en": "Storage disconnected. Try again; reopen the app if it persists.",

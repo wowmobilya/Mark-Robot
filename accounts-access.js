@@ -380,7 +380,7 @@
     lockSurface.setAttribute('role','dialog');lockSurface.setAttribute('aria-modal','true');lockSurface.setAttribute('aria-labelledby','wfAccountLoginTitle');
     const shell=make('div','wf-account-login'),hero=make('header','wf-login-hero'),wordmark=make('div','wf-login-wordmark');
     const sidebarName=doc.querySelector('#wfSidebarBrand > strong')?.textContent?.trim();
-    const name=root.WFAppIdentity?.current?.().name||(!/^wow furniture$/i.test(sidebarName||'')&&sidebarName)||'Mark Robot';
+    const name=root.WFAppIdentity?.current?.().name||(!/^wow furniture$/i.test(sidebarName||'')&&sidebarName)||(doc.documentElement?.lang==='ar'?'مارك ربوت':'Mark Robot');
     const brandName=make('strong','wf-login-brand-name',name);brandName.dir='auto';
     productLine=make('p','wf-login-product-line');wordmark.append(brandName,productLine);
     face=markFace();hero.append(face,wordmark);

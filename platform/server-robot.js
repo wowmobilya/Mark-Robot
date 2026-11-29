@@ -418,15 +418,19 @@
     const companyHeading=titled('h5','',t.agents,'companies');
     const companyHeader=make('div','platform-agent-company-head');
     companyHeader.append(companyHeading);
-    if(createCompany)companyHeader.append(createCompany);
+    if(createCompany)header.append(createCompany);
     company.append(companyHeader,control,pages,runCompany,companyStatus,timestamp,companyData,details);
     const jumps=make('div','platform-server-robot-jumps');
+    const readings=make('details','platform-server-readings');
+    const readingsLabel={ar:'الموارد وتشخيص السيرفر',en:'Resources and diagnostics',tr:'Kaynaklar ve tanılama',fr:'Ressources et diagnostic',ru:'Ресурсы и диагностика'};
+    readings.append(make('summary','',readingsLabel[language]||readingsLabel.en));
     jumps.setAttribute('role','group');jumps.setAttribute('aria-label',t.center);
     for(const [label,glyph,heading] of [[t.serverAgent,'server',serverHeading],[t.agents,'companies',companyHeading]]){
       heading.tabIndex=-1;
       const button=titled('button','platform-server-robot-jump',label,glyph);
       button.type='button';
       button.addEventListener('click',()=>{
+        readings.open=true;
         const reduceMotion=document.documentElement.dataset.wfMotion==='reduced'||matchMedia('(prefers-reduced-motion: reduce)').matches;
         heading.focus({preventScroll:true});
         heading.scrollIntoView({block:'start',behavior:reduceMotion?'instant':'smooth'});
@@ -441,10 +445,10 @@
       ru:['Настройка уведомлений','Порог заполнения хранилища (%)']
     }[language]||['Alert controls','Storage warning threshold (%)'];
     const alertKey='wow.admin.server-alerts';
-    const alertOptions={scheduler:true,push:true,storage:true,connections:true,threshold:80};
+    const alertOptions={scheduler:true,push:true,storage:true,connections:true,threshold:80,provider:true,billing:true};
     try{
       const saved=JSON.parse(localStorage.getItem(alertKey)||'null');
-      for(const key of ['scheduler','push','storage','connections']){
+      for(const key of ['scheduler','push','storage','connections','provider','billing']){
         if(typeof saved?.[key]==='boolean')alertOptions[key]=saved[key];
       }
       if(Number.isInteger(saved?.threshold)&&saved.threshold>=50&&saved.threshold<=99)alertOptions.threshold=saved.threshold;
@@ -456,13 +460,15 @@
       alertOptions[key]=value;
       try{localStorage.setItem(alertKey,JSON.stringify(alertOptions));}catch{}
       for(const notice of report.querySelectorAll('[data-alert-source]'))updateAlert(notice);
+      host.closest('#platform-page-home')?.dispatchEvent(new Event('wow-admin-notices-changed'));
     }
     function updateAlert(notice){
       const source=notice.dataset.alertSource;
       notice.hidden=!alertOptions[source]||
         (source==='storage'&&Number(notice.dataset.usage)<alertOptions.threshold);
     }
-    for(const [key,text] of [['scheduler',t.scheduler],['push',t.pending],['storage',t.storageAgent],['connections',t.connections]]){
+    const [resourceAlerts,billingAlerts]=({ar:['حصص مزوّدي الخدمة','موعد فوترة الاستضافة'],en:['Provider allowances','Hosting billing date'],tr:['Sağlayıcı kotaları','Barındırma fatura tarihi'],fr:['Quotas des fournisseurs','Échéance de l’hébergement'],ru:['Квоты провайдеров','Дата оплаты хостинга']})[language]||['Provider allowances','Hosting billing date'];
+    for(const [key,text] of [['scheduler',t.scheduler],['push',t.pending],['storage',t.storageAgent],['connections',t.connections],['provider',resourceAlerts],['billing',billingAlerts]]){
       const label=make('label',''),input=make('input');
       input.type='checkbox';input.checked=alertOptions[key];
       input.onchange=()=>setAlertOption(key,input.checked);
@@ -477,7 +483,7 @@
     };
     thresholdLabel.append(threshold);choices.append(thresholdLabel);
     settings.append(choices);
-    header.append(jumps,settings);
+    readings.append(jumps,settings);
     const stopBriefing=window.WFPlatformRobotBriefing?.mount({
       host:header,language,
       read:()=>({
@@ -497,7 +503,7 @@
     const resources=make('section','platform-project-resources'),resourceHead=make('header'),resourceTime=make('time'),tiles=make('dl','platform-project-resource-grid');
     const [resourceTitle,objectBytes,objectCount,cpuLabel,memoryLabel,diskLabel,availableLabel,bucketsLabel,missingLabel,hostStamp,unavailableLabel,previousLabel,dbScope,connectionScope]=resourceLabels[language]||resourceLabels.ar;
     resourceHead.append(titled('h5','',resourceTitle,'server'),resourceTime);resources.append(resourceHead,tiles);
-    report.append(resources,directory,sections);host.append(report);
+    readings.append(resources,directory,sections);report.append(readings);host.append(report);
     function renderResources(data,fresh){
       setTime(resourceTime,fresh?t.last:previousLabel,parseTime(data?.checkedAt));tiles.replaceChildren();
       const {database,storage,host}=data||{},hostDate=parseTime(host?.checkedAt);
@@ -790,7 +796,7 @@
       });
       observer.observe(report);
     }else refreshVisible();
-    return {dispose(){
+    return {noticePreferences:()=>({provider:alertOptions.provider,billing:alertOptions.billing}),dispose(){
       stopBriefing?.();
       observer?.disconnect();clearTimeout(ageTimer);clearInterval(refreshTimer);
       document.removeEventListener('visibilitychange',refreshVisible);

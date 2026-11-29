@@ -1,3 +1,4 @@
+const ADMIN_NAMES={ar:'إدارة مارك',en:'Mark Admin',tr:'Mark Yönetimi',fr:'Administration Mark',ru:'Администрирование Марк'};
 import {normalizeLanguage} from './push-security.mjs';
 import {formatGalleryNotice} from './modules/gallery.mjs';
 const key=(store,id)=>store+':'+JSON.stringify(id);
@@ -79,10 +80,10 @@ function sharedNotice(kind,d,language){
   }
   if(kind==='platform.announcement'){
     if(d.route!=='notifications')invalidNotice();
-    const bodies={ar:'لديك رسالة جديدة من إدارة WOW. افتح التطبيق لقراءتها.',en:'You have a new message from WOW Admin. Open the app to read it.',
-      tr:'WOW Yönetim’den yeni bir mesajınız var. Okumak için uygulamayı açın.',fr:'Vous avez un nouveau message de WOW Admin. Ouvrez l’application pour le lire.',
-      ru:'У вас новое сообщение от администрации WOW. Откройте приложение, чтобы прочитать его.'};
-    return {title:'WOW Admin',body:bodies[language],route:'notifications',params:{}};
+    const bodies={ar:'لديك رسالة جديدة من إدارة مارك. افتح التطبيق لقراءتها.',en:'You have a new message from Mark Admin. Open the app to read it.',
+      tr:'Mark Yönetimi’nden yeni bir mesajınız var. Okumak için uygulamayı açın.',fr:'Vous avez un nouveau message de l’administration Mark. Ouvrez l’application pour le lire.',
+      ru:'У вас новое сообщение от администрации Марк. Откройте приложение, чтобы прочитать его.'};
+    return {title:ADMIN_NAMES[language],body:bodies[language],route:'notifications',params:{}};
   }
   if(['order.created','order.updated','stock.updated'].includes(kind)){
     if(d.kind!==kind)invalidNotice();
@@ -95,15 +96,15 @@ function sharedNotice(kind,d,language){
     if(!/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(d.workspaceId))invalidNotice();
     const bodies={ar:'طلب تفعيل مالك جديد في إدارة الشركات.',en:'A company owner is waiting for approval.',
       tr:'Bir şirket sahibi onay bekliyor.',fr:'Un propriétaire attend votre approbation.',ru:'Владелец компании ожидает подтверждения.'};
-    return {title:'WOW Admin',body:bodies[language],route:'owner-approval',params:{workspaceId:d.workspaceId}};
+    return {title:ADMIN_NAMES[language],body:bodies[language],route:'owner-approval',params:{workspaceId:d.workspaceId}};
   }
   if(kind==='support.ticket'||kind==='support.reply'){
     const route=kind==='support.ticket'?'founder-support':'member-support';
     if(d.route!==route)invalidNotice();
     const labels={
-      ar:['دعم WOW','توجد رسالة جديدة في صندوق الدعم.'],en:['WOW Support','There is a new message in your support inbox.'],
-      tr:['WOW Destek','Destek kutunuzda yeni bir mesaj var.'],fr:['Assistance WOW','Vous avez un nouveau message dans votre boîte d’assistance.'],
-      ru:['Поддержка WOW','Новое сообщение в разделе поддержки.']
+      ar:['دعم مارك','توجد رسالة جديدة في صندوق الدعم.'],en:['Mark Support','There is a new message in your support inbox.'],
+      tr:['Mark Destek','Destek kutunuzda yeni bir mesaj var.'],fr:['Assistance Mark','Vous avez un nouveau message dans votre boîte d’assistance.'],
+      ru:['Поддержка Марк','Новое сообщение в разделе поддержки.']
     };
     const [title,body]=labels[language];return {title,body,route,params:{}};
   }

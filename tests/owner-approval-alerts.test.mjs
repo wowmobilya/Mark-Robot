@@ -30,7 +30,11 @@ test('only verified founders see the applicant or get a scoped owner request pus
       from wow_push_events e join wow_push_jobs j on j.event_id=e.id where e.kind='owner.approval'`)).rows;
   assert.deepEqual(await jobs(),[{recipient_id:f.foreign.userId,workspace_id:f.foreignWorkspace,notice:{workspaceId:f.workspace}}]);
   const payload=formatPushPayload({id:'event',kind:'owner.approval',details:{workspaceId:f.workspace}},{language:'en',companyName:'PRIVATE COMPANY'});
-  assert.equal(payload.title,'WOW Admin');assert.equal(payload.route,'owner-approval');
+  assert.equal(payload.title,'Mark Admin');assert.equal(payload.route,'owner-approval');
+  for(const [language,title] of Object.entries({ar:'إدارة مارك',en:'Mark Admin',tr:'Mark Yönetimi',fr:'Administration Mark',ru:'Администрирование Марк'})){
+    const localized=formatPushPayload({id:'event',kind:'owner.approval',details:{workspaceId:f.workspace}},{language,companyName:'PRIVATE COMPANY'});
+    assert.equal(localized.title,title);
+  }
   assert.deepEqual(pushDevice.create(null).target(payload).params,{workspaceId:f.workspace});
   assert.equal(pushDevice.create(null).target({...payload,params:{workspaceId:'https://example.test'}}),null);
   await q('update wow_platform_owners set active=false where user_id=$1',[f.foreign.userId]);

@@ -1,5 +1,5 @@
 /* Installation metadata is derived from committed device settings only.
-   Public WOW FURNITURE assets remain the fallback for first visits and remote installers.
+   Public Mark Robot assets provide the fallback for first visits and remote installers.
    No database, financial record, installed app, or browser storage is removed here. */
 (() => {
   'use strict';
@@ -18,18 +18,21 @@
   function legacyName(value){
     return typeof value==='string'&&/^(?:infinity|إنفنتي|انفنتي)$/i.test(value.replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g,'').trim());
   }
-  function normalize(settings){
+  function normalize(settings,language='en'){
+    const stockName=/^ar(?:[-_]|$)/i.test(language)?'مارك ربوت':DEFAULTS.name;
     const value=settings?.appIdentity?.version===1?settings.appIdentity:{};
     const savedName=typeof value.name==='string'?Array.from(value.name.replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g,'').trim()).slice(0,60).join(''):'';
-    if(legacyName(savedName))return {name:DEFAULTS.name,mode:'default',source:'',custom:false};
-    const name=/^(?:wow furniture|galeri|مارك ربوت|mark robot)$/i.test(savedName)?DEFAULTS.name:savedName;
+    if(legacyName(savedName))return {name:stockName,mode:'default',source:'',custom:false};
+    const name=/^(?:wow(?: furniture| mobilya)?|واو موبيليا|galeri|مارك روبوت|مارك ربوت|mark robot)$/i.test(savedName)?stockName:savedName;
     const mode=['app','custom'].includes(value.installIconMode)?value.installIconMode:'default';
     const source=mode==='app'?cleanImage(value.logo):mode==='custom'?cleanImage(value.installIcon):'';
-    return {name:name||DEFAULTS.name,mode,source,custom:(name||DEFAULTS.name)!==DEFAULTS.name||!!source};
+    return {name:name||stockName,mode,source,custom:(name||stockName)!==stockName||!!source};
   }
   function buildManifest(base,identity,icons){
-    return {...DEFAULTS,...base,id:'/',start_url:'/',scope:'/',name:identity.name,short_name:identity.name,
+    const manifest={...DEFAULTS,...base,id:'/',start_url:'/',scope:'/',name:identity.name,short_name:identity.name,
       display:'standalone',icons:icons?.length?icons:(Array.isArray(base?.icons)&&base.icons.length?base.icons:DEFAULTS.icons)};
+    delete manifest.name_localized;delete manifest.short_name_localized;
+    return manifest;
   }
   function platform(navigatorObject={}){
     const ua=navigatorObject.userAgent||'';
@@ -84,8 +87,11 @@
           if(response){
             // A returning browser can request its manifest before settings load.
             // Retire only the old stock identity; other device branding survives.
-            if(manifest&&legacyName((await response.clone().json()).name))await cache.delete(new URL(MANIFEST,origin).href);
-            else return response;
+            if(manifest){
+              const name=(await response.clone().json()).name;
+              if(legacyName(name)||/^(?:wow(?: furniture| mobilya)?|واو موبيليا|galeri)$/i.test(name||''))await cache.delete(new URL(MANIFEST,origin).href);
+              else return response;
+            }else return response;
           }
         }catch(_){}
         // Remote packaging and cleared/unsupported local caches still get a real file.
@@ -116,7 +122,7 @@
   let generation=0,lastKey='',pending=Promise.resolve(),lastSettings={},prepared=false;
   let deferredPrompt=null,installationObserved=false,installing=false,preparing=false;
   let downloadSource='/app-icon-512.png?v=224',downloadBlob=null;
-  let current={mode:'default',reason:'public-default',personalization:'public',custom:false,name:DEFAULTS.name,platform:device};
+  let current={mode:'default',reason:'public-default',personalization:'public',custom:false,name:normalize({},document.documentElement?.lang).name,platform:device};
   const displayModes=['standalone','window-controls-overlay','minimal-ui'].map(mode=>window.matchMedia?.('(display-mode: '+mode+')'));
   function installed(){return installationObserved||navigator.standalone===true||displayModes.some(query=>query?.matches);}
   function status(){return {...current,installed:installed(),preparing,canInstall:!installed()&&!preparing&&!installing&&(typeof navigator.install==='function'||!!deferredPrompt),canDownloadIcon:true};}
@@ -164,14 +170,17 @@
     // Device-specific appearance must not change these metadata or the generic manifest cache.
     if(window.WFCompanyInstall)return Promise.resolve(status());
     lastSettings=settings||{};
-    const identity=normalize(settings),key=identity.name+'\0'+identity.mode+'\0'+identity.source;
+    const identity=normalize(settings,document.documentElement?.lang),key=identity.name+'\0'+identity.mode+'\0'+identity.source;
     if(!force&&key===lastKey)return pending;
     lastKey=key;const version=++generation,isCurrent=()=>version===generation;
     preparing=true;meta('application-name',identity.name);meta('apple-mobile-web-app-title',identity.name);
     current={...current,name:identity.name,custom:identity.custom};notify();
     pending=(async()=>{
       try{
-        if(!identity.custom){
+        // A browser set to Arabic may choose the Arabic public manifest label
+        // even when the user selected another language inside the application.
+        const prefersArabic=/^ar(?:[-_]|$)/i.test(navigator.languages?.[0]||navigator.language||'');
+        if(!identity.custom&&identity.name===DEFAULTS.name&&!prefersArabic){
           if(store)await store.clear(isCurrent);if(!isCurrent())return status();
           downloadSource='/app-icon-512.png?v=224';downloadBlob=null;apple(initialApple);
           if(prepared)refreshManifest();prepared=true;current={...current,mode:'default',reason:'public-default',personalization:'public'};
@@ -225,7 +234,7 @@
     try{
       const link=document.createElement('a');objectURL=downloadBlob?URL.createObjectURL(downloadBlob):'';link.href=objectURL||downloadSource;
       const extension=downloadBlob?'png':downloadSource.startsWith('data:image/jpeg;')?'jpg':downloadSource.startsWith('data:image/webp;')?'webp':'png';
-      link.download=(current.name.replace(/[^\p{L}\p{N}_-]/gu,'_').slice(0,60)||'WOW_FURNITURE')+'-icon.'+extension;
+      link.download=(current.name.replace(/[^\p{L}\p{N}_-]/gu,'_').slice(0,60)||'Mark_Robot')+'-icon.'+extension;
       link.hidden=true;document.body.append(link);link.click();link.remove();return Promise.resolve({downloaded:true});
     }catch(_){return Promise.resolve({downloaded:false});}
     finally{if(objectURL)setTimeout(()=>URL.revokeObjectURL(objectURL),30000);}

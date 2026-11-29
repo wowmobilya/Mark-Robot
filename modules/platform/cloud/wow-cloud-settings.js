@@ -238,7 +238,9 @@
       platformVersion=reportedVersion(userAgent.match(/Android ([\d.]+)/i)?.[1]);
     }
     const model=typeof hints.model==='string'?hints.model.trim():'';
-    return {formFactor,platformName:String(platformName).slice(0,80),platformVersion,browserName,browserVersion,
+    const standalone=root.navigator?.standalone===true||['standalone','minimal-ui','window-controls-overlay'].some(mode=>root.matchMedia?.('(display-mode: '+mode+')')?.matches);
+    const launchMode=standalone?'standalone':root.matchMedia?.('(display-mode: browser)')?.matches?'browser':null;
+    return {formFactor,...(launchMode?{launchMode}:{}),platformName:String(platformName).slice(0,80),platformVersion,browserName,browserVersion,
       model:/^[\p{L}\p{N} ._()+/-]{1,80}$/u.test(model)&&!['K','Unknown'].includes(model)?model:null,userAgent};
   }
   function observeAuthenticatedDevice(state,resized=false,retry=false){

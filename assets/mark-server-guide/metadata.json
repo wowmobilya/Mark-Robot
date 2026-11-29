@@ -1,0 +1,45 @@
+{
+  "voiceProfile": "mark-original-syrian-v1",
+  "provider": "Artlist",
+  "voiceId": 224932,
+  "modelId": 2070,
+  "model": "Eleven v3",
+  "language": "Arabic",
+  "voice_stability": 0.5,
+  "voiceEffect": "NONE",
+  "auditoryReview": {
+    "status": "pending",
+    "dialectVerified": false
+  },
+  "processing": "Pinned original MP3, Chromium decoded. Normalization occurs only in playback memory.",
+  "timing": "One recorded sentence per file. The playing, pause and ended events control sentence selection.",
+  "clips": [
+    {
+      "path": "assets/mark-server-guide/ar-1.mp3",
+      "script": "من لوحة الإدارة فيك تشوف حالة تمرير المكالمات واستهلاك الحساب.",
+      "generationId": "01a22698-ef06-7d3c-b900-5a960d88d0b8",
+      "sha256": "0584cf855e8f86a5b7c0213b6e4493fc9f3f1eafb4068cb92268cf3f7070c2e2",
+      "bytes": 76112,
+      "durationSeconds": 4.754270833333333,
+      "channels": 1
+    },
+    {
+      "path": "assets/mark-server-guide/ar-2.mp3",
+      "script": "افتح صفحة الشركة لتشوف قديش بقي من دقايق الصوت والفيديو.",
+      "generationId": "01a22699-0b38-788a-80c0-f5e419033f39",
+      "sha256": "5db9f3ad0285ab9aa82567a993f216bd7df721978bc934a6d7afe38f4f1a2d07",
+      "bytes": 59394,
+      "durationSeconds": 3.709375,
+      "channels": 1
+    },
+    {
+      "path": "assets/mark-server-guide/ar-3.mp3",
+      "script": "إذا غيّرت حدّ الدقايق، احفظ التعديل وراجع الرقم الجديد بنفس الصفحة.",
+      "generationId": "01a22699-11dc-77d1-a8de-dea4cde4dfdf",
+      "sha256": "03a279d9a6bfe7951d1f1c1150bcfb01259a386fe0297053c01230e46aedec5e",
+      "bytes": 81128,
+      "durationSeconds": 5.06775,
+      "channels": 1
+    }
+  ]
+}

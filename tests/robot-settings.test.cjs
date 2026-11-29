@@ -142,7 +142,7 @@ test('settings renders only Mark and Syrian Arabic with a generated preview and 
   const event={isTrusted:true};f.reading.events.click(event);
   assert.equal(f.trace.length,1);assert.equal(f.trace[0].kind,'speak');assert.equal(f.trace[0].options.event,event);
   assert.equal(f.trace[0].options.locale,'ar');assert.match(f.trace[0].options.text,/مرحبا أستاذي.*قهوتي/);assert.equal(f.trace[0].options.kind,'preview');
-  assert(f.status.textContent.includes('مارك روبوت · صوت محلي'));
+  assert(f.status.textContent.includes('مارك ربوت · صوت محلي'));
   f.emitSpeech({state:'ready',active:false});assert.equal(f.status.textContent,'انتهت عينة القراءة.');
   f.root.lang='tr';f.window.applyTr();assert.equal(f.status.textContent,'Okuma örneği tamamlandı.');
   const rate=f.nodes.find(node=>node.name==='speechRate');rate.value=1.1;rate.events.input();f.reading.events.click({isTrusted:true});

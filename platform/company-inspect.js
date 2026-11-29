@@ -66,19 +66,19 @@
     return node;
   }
   const deviceCopy={
-    ar:{warning:'هذه مؤشرات تقنية تقديرية وليست إثباتًا لهوية الجهاز أو موقعه. عنوان IP من اتصال Supabase وقد يكون عنوان خادم WOW الوسيط. الجلسة غير المغلقة لا تعني أن الجهاز متصل الآن.',
+    ar:{warning:'هذه مؤشرات تقنية تقديرية وليست إثباتًا لهوية الجهاز أو موقعه. عنوان IP من اتصال Supabase وقد يكون عنوان خادم مارك الوسيط. الجلسة غير المغلقة لا تعني أن الجهاز متصل الآن.',
       phone:'هاتف',tablet:'تابلت',desktop:'كمبيوتر',unknown:'جهاز غير معروف',notReported:'لم يُرسل الجهاز معلوماته بعد',
       account:'الحساب',device:'نوع الجهاز المبلّغ عنه',system:'نظام الجهاز',browser:'المتصفح',ip:'IP اتصال مزوّد الخدمة',started:'بداية الجلسة',last:'آخر نشاط مسجّل',reported:'آخر تقرير',status:'الجلسة',closed:'مغلقة',notClosed:'لم تُغلق',resolution:'أبعاد الشاشة',model:'الطراز المبلّغ عنه',viewport:'نافذة المتصفح',ratio:'نسبة كثافة البكسل',missing:'لم يُبلّغ عنه'},
-    en:{warning:'These are approximate technical hints, not proof of device identity or location. Supabase IP may belong to the WOW relay server. An unclosed session does not mean the device is online.',
+    en:{warning:'These are approximate technical hints, not proof of device identity or location. Supabase IP may belong to the Mark relay server. An unclosed session does not mean the device is online.',
       phone:'Phone',tablet:'Tablet',desktop:'Desktop / laptop',unknown:'Unknown device',notReported:'No client report yet',
       account:'Account',device:'Client-reported device',system:'Platform',browser:'Browser',ip:'Provider connection IP',started:'Session started',last:'Last recorded activity',reported:'Last report',status:'Session',closed:'Closed',notClosed:'Not closed',resolution:'Screen size',model:'Reported model',viewport:'Browser viewport',ratio:'Device pixel ratio',missing:'Not reported'},
-    tr:{warning:'Bu bilgiler yaklaşık teknik ipuçlarıdır; cihaz kimliği veya konum kanıtı değildir. Supabase IP adresi WOW ara sunucusuna ait olabilir. Açık oturum çevrimiçi anlamına gelmez.',
+    tr:{warning:'Bu bilgiler yaklaşık teknik ipuçlarıdır; cihaz kimliği veya konum kanıtı değildir. Supabase IP adresi Mark ara sunucusuna ait olabilir. Açık oturum çevrimiçi anlamına gelmez.',
       phone:'Telefon',tablet:'Tablet',desktop:'Bilgisayar',unknown:'Bilinmeyen cihaz',notReported:'Cihaz henüz bilgi göndermedi',
       account:'Hesap',device:'Bildirilen cihaz',system:'İşletim sistemi',browser:'Tarayıcı',ip:'Sağlayıcı bağlantı IP',started:'Oturum başlangıcı',last:'Son kayıtlı etkinlik',reported:'Son rapor',status:'Oturum',closed:'Kapalı',notClosed:'Kapatılmadı',resolution:'Ekran boyutu',model:'Bildirilen model',viewport:'Tarayıcı görünüm alanı',ratio:'Piksel oranı',missing:'Bildirilmedi'},
-    fr:{warning:'Ces indications techniques sont approximatives, et ne prouvent ni l’identité ni la localisation. L’IP Supabase peut désigner le relais WOW. Une session non fermée ne prouve pas une connexion active.',
+    fr:{warning:'Ces indications techniques sont approximatives, et ne prouvent ni l’identité ni la localisation. L’IP Supabase peut désigner le relais Mark. Une session non fermée ne prouve pas une connexion active.',
       phone:'Téléphone',tablet:'Tablette',desktop:'Ordinateur',unknown:'Appareil inconnu',notReported:'Aucun rapport du client',
       account:'Compte',device:'Appareil déclaré',system:'Système',browser:'Navigateur',ip:'IP connexion fournisseur',started:'Début de session',last:'Dernière activité enregistrée',reported:'Dernier rapport',status:'Session',closed:'Fermée',notClosed:'Non fermée',resolution:'Taille écran',model:'Modèle déclaré',viewport:'Fenêtre du navigateur',ratio:'Rapport de pixels',missing:'Non communiqué'},
-    ru:{warning:'Это приблизительные технические сведения, не подтверждающие личность или местоположение. IP Supabase может принадлежать серверу WOW. Незакрытая сессия не означает, что устройство в сети.',
+    ru:{warning:'Это приблизительные технические сведения, не подтверждающие личность или местоположение. IP Supabase может принадлежать серверу Марк. Незакрытая сессия не означает, что устройство в сети.',
       phone:'Телефон',tablet:'Планшет',desktop:'Компьютер',unknown:'Неизвестное устройство',notReported:'Нет отчёта от клиента',
       account:'Аккаунт',device:'Сообщённое устройство',system:'Система',browser:'Браузер',ip:'IP провайдера',started:'Начало сессии',last:'Последняя активность',reported:'Последний отчёт',status:'Сессия',closed:'Закрыта',notClosed:'Не закрыта',resolution:'Размер экрана',model:'Указанная модель',viewport:'Область просмотра',ratio:'Плотность пикселей',missing:'Нет данных'}
   };
@@ -92,7 +92,14 @@
   };
   const date=val=>{if(!val)return '—';try{return new Intl.DateTimeFormat(document.documentElement.lang||'ar',{dateStyle:'medium',timeStyle:'short'}).format(new Date(val));}catch{return String(val);}};
   let active=null;
-  function open({company,request,language='ar',section='summary',host}={}){
+  const deviceGuide={
+    ar:['تفاصيل الجهاز','العودة إلى أجهزة الشركة','طريقة الفتح','تطبيق مستقل','متصفح','مرجع السجل','النشاط المسجل','مشاركة التقرير','نسخ النص','تنزيل نص','تم النسخ','تقرير الجهاز المحدد','وقت إعداد التقرير','اختر طريقة مشاركة التقرير','العودة إلى الشركة'],
+    en:['Device details','Back to company devices','Launch mode','Standalone app','Browser tab','Record reference','Recorded activity','Share report','Copy text','Download text','Copied','Selected device report','Report prepared','Choose how to share the report','Back to company'],
+    tr:['Cihaz ayrıntıları','Şirket cihazlarına dön','Açılış modu','Bağımsız uygulama','Tarayıcı sekmesi','Kayıt referansı','Kayıtlı etkinlik','Raporu paylaş','Metni kopyala','Metni indir','Kopyalandı','Seçili cihaz raporu','Rapor zamanı','Paylaşım yöntemini seçin','Şirkete dön'],
+    fr:['Détails de l’appareil','Retour aux appareils de la société','Mode d’ouverture','Application autonome','Onglet du navigateur','Référence du relevé','Activité enregistrée','Partager le rapport','Copier le texte','Télécharger le texte','Texte copié','Rapport de l’appareil sélectionné','Rapport préparé','Choisissez un mode de partage','Retour à la société'],
+    ru:['Сведения об устройстве','К устройствам компании','Режим запуска','Отдельное приложение','Вкладка браузера','Номер записи','История активности','Поделиться отчётом','Скопировать текст','Скачать текст','Скопировано','Отчёт о выбранном устройстве','Время отчёта','Выберите способ отправки','К компании']
+  };
+  function open({company,request,language='ar',section='summary',host,reference=null}={}){
     if(!company?.id||typeof request!=='function')return;
     if(!host)active?.close();
     let alive=true,serial=0,current=sections.includes(section)?section:'summary',offset=0,rows=[],lastTotal=0;
@@ -109,6 +116,9 @@
     modal.tabIndex=-1;modal.dir=language==='ar'?'rtl':'ltr';modal.lang=language;
     modal.append(top,nav,body);body.append(hero,message,results,pages);message.setAttribute('role','status');
     const controls={};
+    const labels=deviceGuide[language]||deviceGuide.ar,deviceList='#company/'+company.id+'/devices';
+    const refValid=value=>typeof value==='string'&&/^[0-9a-f]{32}$/.test(value);
+    const deviceLink=(label,href)=>{const link=el('a','wf-inspect-back',label);link.href=href;return link;};
     for(const name of sections){
       const b=el('button','wf-inspect-nav-item');b.type='button';b.dataset.section=name;
       const sym=el('span','wf-inspect-nav-icon',icons[name]);sym.setAttribute('aria-hidden','true');
@@ -119,7 +129,7 @@
     if(host){
       modal.className='wf-inspect-inline';modal.removeAttribute('role');modal.removeAttribute('aria-modal');
       modal.removeAttribute('tabindex');modal.setAttribute('aria-label',texts.devices);
-      top.replaceChildren(el('h3','',texts.devices),refresh);
+      top.replaceChildren(el('h3','',reference?labels[0]:texts.devices),deviceLink(reference?labels[1]:labels[14],reference?deviceList:'#company/'+company.id),refresh);
       nav.remove();hero.remove();host.replaceChildren(modal);
     }else{
       main?.setAttribute('inert','');main?.setAttribute('aria-hidden','true');document.body.append(modal);modal.focus();
@@ -218,7 +228,43 @@
         if(caption===w.ip)valueNode.className='wf-inspect-provider-ip';
         grid.append(label,valueNode);
       }
-      item.append(grid);return item;
+      item.append(grid);
+      if(host&&refValid(record.displayReference)){
+        if(reference)item.append(deviceReport(record,type,software));
+        else item.append(deviceLink(labels[0],deviceList+'/'+record.displayReference));
+      }
+      return item;
+    }
+    function deviceReport(record,type,software){
+      const w=deviceCopy[language]||deviceCopy.ar,section=el('section','wf-device-report');
+      const mode=({browser:labels[4],standalone:labels[3]})[record.launchMode]||w.missing;
+      const facts=[[labels[5],record.displayReference.slice(-8).toUpperCase()],[labels[2],mode]];
+      const grid=el('dl','wf-inspect-record-data');
+      for(const [key,value] of facts)grid.append(el('dt','',key),el('dd','',value));
+      const events=[[w.started,record.startedAt],[w.reported,record.reportedAt],[w.last,record.lastActivityAt],[w.closed,record.closedAt]].filter(([,at])=>at&&Number.isFinite(Date.parse(at))).sort((a,b)=>Date.parse(b[1])-Date.parse(a[1]));
+      const history=el('ul');
+      for(const [label,at] of events){const time=el('time','',date(at));time.dateTime=at;const li=el('li');li.append(label+' · ',time);history.append(li);}
+      section.append(grid,el('h4','',labels[6]),events.length?history:el('p','',w.missing));
+      const action=(label,fn)=>{const button=el('button','wf-inspect-refresh',label);button.type='button';button.onclick=fn;return button;};
+      const fallback=el('div','wf-device-share-tools'),notice=el('p');notice.setAttribute('role','status');fallback.hidden=true;
+      const safe=value=>String(value||'').replace(/https?:\/\/\S+|\b[\w.%+-]+@[\w.-]+\.[a-z]{2,}\b|\b[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\b|\b[a-z0-9_-]{28,}\b/gi,'').replace(/[\u0000-\u001f\u007f]/g,' ').trim().slice(0,100)||w.missing;
+      const report=()=>[labels[11],safe(company.name),labels[12]+' · '+new Date().toISOString(),...[
+        ...facts,[w.device,w[type]],[w.model,safe(record.reportedModel)],[w.system,safe(software(record.reportedPlatform,record.reportedPlatformVersion))],
+        [w.browser,safe(software(record.reportedBrowser,record.reportedBrowserVersion))],[w.status,record.closedAt?w.closed:w.notClosed]
+      ].map(pair=>pair.join(' · ')),labels[6],...(events.length?events.map(([key,at])=>key+' · '+new Date(at).toISOString()):[w.missing])].join('\n');
+      const share=action(labels[7],async()=>{
+        if(navigator.share){try{await navigator.share({title:labels[11],text:report()});return;}catch(error){if(error?.name==='AbortError')return;}}
+        fallback.hidden=false;notice.textContent=labels[13];fallback.querySelector('button')?.focus();
+      });
+      const manual=el('textarea');manual.readOnly=true;manual.hidden=true;manual.setAttribute('aria-label',labels[11]);
+      fallback.append(action(labels[8],async()=>{
+        const text=report();try{await navigator.clipboard.writeText(text);notice.textContent=labels[10];}
+        catch{manual.value=text;manual.hidden=false;manual.focus();manual.select();}
+      }),action(labels[9],()=>{
+        const link=el('a'),url=URL.createObjectURL(new Blob([report()],{type:'text/plain;charset=utf-8'}));
+        link.href=url;link.download='device-report.txt';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+      }),manual);
+      section.append(share,fallback,notice);return section;
     }
     function summary(data){
       const s=data.summary||{},w=data.workspace||{},grid=el('div','wf-inspect-summary');
@@ -235,15 +281,20 @@
       const info=el('section','wf-inspect-breakdown');info.append(el('h3','',texts.title),rowItem(w));results.append(info);
     }
     function render(data){
-      rows=data.items||[];lastTotal=Number(data.total)||0;results.replaceChildren();pages.replaceChildren();
+      rows=data.items||[];if(reference)rows=rows.filter(row=>row.displayReference===reference);
+      lastTotal=Number(data.total)||0;results.replaceChildren();pages.replaceChildren();
       if(current==='summary'){summary(data);return;}
       if(current==='storage')storageSummary(data);
       if(current==='devices')results.append(el('p','wf-inspect-device-warning',(deviceCopy[language]||deviceCopy.ar).warning));
       if(!rows.length){results.append(current==='storage'?storageLabel(el('p','wf-inspect-empty'),'empty',storageText[16]):el('p','wf-inspect-empty',texts.empty));return;}
+      if(current==='devices'&&reference){results.append(deviceRow(rows[0]));return;}
       const input=el('input','wf-inspect-search');input.type='search';input.placeholder=texts.search;input.setAttribute('aria-label',texts.search);
       const list=el('div','wf-inspect-record-list');results.append(input,list);
       const paint=()=>{const q=input.value.trim().toLocaleLowerCase();list.replaceChildren();
-        for(const row of rows)if(!q||JSON.stringify(row).toLocaleLowerCase().includes(q))list.append(current==='devices'?deviceRow(row):current==='storage'?storageRow(row):rowItem(row));
+        for(const row of rows){
+          const searchable=current==='devices'?[row.name,row.username,row.reportedDevice,row.reportedModel,row.reportedPlatform,row.reportedBrowser].join(' '):JSON.stringify(row);
+          if(!q||searchable.toLocaleLowerCase().includes(q))list.append(current==='devices'?deviceRow(row):current==='storage'?storageRow(row):rowItem(row));
+        }
         if(!list.childElementCount)list.append(el('p','wf-inspect-empty',texts.empty));
       };
       input.oninput=paint;paint();
@@ -257,7 +308,7 @@
       const ticket=++serial;message.textContent=texts.loading;message.dataset.type='loading';if(current==='storage')storageLabel(message,'loading',texts.loading);refresh.disabled=true;
       for(const [name,b] of Object.entries(controls))b.setAttribute('aria-current',name===current?'page':'false');
       try{
-        const data=await request('company.inspect',{workspaceId:company.id,section:current,offset});
+        const data=await request('company.inspect',{workspaceId:company.id,section:current,offset,...(refValid(reference)?{reference}:{})});
         if(!alive||ticket!==serial)return;
         if(data?.readOnly!==true||data.workspace?.id!==company.id)throw Error('INVALID_INSPECTION');
         render(data);message.textContent='';message.dataset.type='done';

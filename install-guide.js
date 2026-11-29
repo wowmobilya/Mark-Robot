@@ -84,7 +84,7 @@
     const {dialog, name, badge, image, list, help, status, action, other, lang, manual} = active;
     const current = window.wfInstallIdentity.status(), route = manualRoute(), t = key => text(key,lang);
     dialog.title.textContent = t(surface);
-    name.textContent = companyRoute ? 'Mark Robot' : isAdmin ? document.querySelector('meta[name="apple-mobile-web-app-title"]')?.content || 'WOW Admin' : current.name;
+    name.textContent = companyRoute ? (lang==='ar'?'مارك ربوت':'Mark Robot') : isAdmin ? document.querySelector('meta[name="apple-mobile-web-app-title"]')?.content || 'Mark Admin' : current.name;
     badge.textContent = ({iphone:'iPhone',ipad:'iPad',android:'Android'})[device] || t('desktop');
     const href = document.querySelector('link[rel~="apple-touch-icon"]')?.href;
     if (href && image.getAttribute('src') !== href) image.src = href;

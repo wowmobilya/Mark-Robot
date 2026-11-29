@@ -78,6 +78,21 @@ test('uninstalled iOS, denied browser permission, signed-out accounts and worker
   for (const f of [ios, denied, staff, signedOut, localStaff]) { await f.api.ready; await f.api.enable(); assert(!f.calls.includes('browser.subscribe')); assert(!f.calls.some(item => item.action === 'push.subscribe')); }
 });
 
+test('only a previously opted-in account silently re-enrolls with granted browser permission',async()=>{
+  const values=new Map(),localStorage={getItem:k=>values.get(k),setItem:(k,v)=>values.set(k,v),removeItem:k=>values.delete(k)};
+  const first=fixture({root:{localStorage}});await first.api.ready;await first.api.enable();await first.api.beforeSignOut();
+  assert.equal((await first.store.read()).binding,null);
+  const next=fixture({root:{localStorage}});next.Notification.permission='granted';await next.api.ready;
+  assert.equal(next.api.getSnapshot().status,'enabled');
+  next.native(null);await next.api.refresh();assert.equal(next.api.getSnapshot().status,'enabled');
+  const revoked=fixture({root:{localStorage}});await revoked.api.ready;assert(!revoked.calls.includes('browser.subscribe'));
+  const other=fixture({root:{localStorage},state:{workspaceId:'other'}});other.Notification.permission='granted';await other.api.ready;
+  assert(!other.calls.includes('browser.subscribe'));
+  await next.api.disable();await next.api.refresh();assert.equal(next.api.getSnapshot().status,'ready');
+  const off=fixture({root:{localStorage}});off.Notification.permission='granted';await off.api.ready;
+  assert(!off.calls.includes('browser.subscribe'));
+});
+
 test('sign-out clears the device and dismisses old financial notifications; cold signed-out startup preserves an existing opt-in', async () => {
   const f = fixture(); await f.api.ready; await f.api.enable(); const binding = (await f.store.read()).binding;
   await f.store.receive({...binding,validUntil:validity()}, {eventId:'one',kind:'expense',title:'Private amount'});
@@ -104,8 +119,8 @@ test('same-owner native key rotation is re-registered after verified authenticat
   await f.api.disable(); assert.equal((await f.store.read()).binding, null); assert.equal(f.api.getSnapshot().status, 'ready');
 });
 
-function worker(store, windows = []) {
-  const handlers = {}, shown = [], opened = [], root = {navigator:{language:'en-US'}, addEventListener(key, fn) { handlers[key] = fn; },
+function worker(store, windows = [],language='en-US') {
+  const handlers = {}, shown = [], opened = [], root = {navigator:{language}, addEventListener(key, fn) { handlers[key] = fn; },
     registration:{scope:'https://wow.test/app/',async showNotification(title, options) { shown.push({title, ...options}); }},
     clients:{async matchAll() { return windows; }, async openWindow(url) { opened.push(url); }}};
   installWorker(root, store);
@@ -154,7 +169,12 @@ test('malformed, unbound, mismatched, or stale payloads display only a generic n
   for (const change of [{deviceId:'old'}, {userId:'old'}, {workspaceId:'old'}, {kind:'unknown'}, {eventId:''},
     {bindingId:undefined},{bindingId:'b20f5773-5c7f-4277-a16e-4157824a53fd'},{sessionVersion:2},{validUntil:new Date(0).toISOString()}]) await w.run('push',{data:{json:()=>({...event,...change})}});
   await w.run('push', {data:{json(){throw Error('INVALID')}}}); await store.replace(binding.deviceId, null); await w.run('push',{data:{json:()=>event}});
-  for (const notice of w.shown) { assert.equal(notice.title,'WOW FURNITURE'); assert(!notice.body.includes(event.body)); assert.deepEqual(notice.data,{}); }
+  for (const notice of w.shown) { assert.equal(notice.title,'Mark Robot'); assert(!notice.body.includes(event.body)); assert.deepEqual(notice.data,{}); }
+  for(const language of ['ar','tr','fr','ru']){
+    const localized=worker(store,[],language);await localized.run('push',{});
+    const name=language==='ar'?'مارك ربوت':'Mark Robot';
+    assert.equal(localized.shown[0].title,name);assert(localized.shown[0].body.includes(name));
+  }
   assert.deepEqual((await store.read()).entries, []);
   await w.run('notificationclick', {notification:{...w.shown[0], data:{deviceId:'old',eventId:'old',url:'https://other.invalid/'},close(){}}});
   assert.deepEqual(w.opened, ['https://wow.test/app/#dashboard']);
@@ -176,7 +196,7 @@ test('verified worker devices receive generic chat and typed gallery targets and
   const deliver=p=>w.run('push',{data:{json:()=>({...base,...p})}});
   for(const p of [{kind:'expense'},{kind:'operations',route:'server-admin',params:{}},
     {kind:'chat',route:'https://other.invalid',params:{roomId:room,messageId:'3'}},{kind:'chat',route:'chat',params:{roomId:room,messageId:'99999999999999999999'}}])await deliver(p);
-  assert.equal((await f.store.read()).entries.length,0);assert(w.shown.every(n=>n.title==='WOW FURNITURE'));
+  assert.equal((await f.store.read()).entries.length,0);assert(w.shown.every(n=>n.title==='Mark Robot'));
   const params={roomId:room,messageId:'9223372036854775807'},notice={kind:'chat',title:'Yeni mesaj',body:'Sohbeti açın.',route:'chat',params:{...params,url:'https://other.invalid'},eventId:'chat-1'};
   await deliver(notice);await w.run('notificationclick',{notification:{...w.shown.at(-1),close(){}}});
   assert.equal(new URL(w.opened.at(-1)).hash,'#chat');assert.equal(new URL(w.opened.at(-1)).searchParams.get('wf-notice'),'chat-1');

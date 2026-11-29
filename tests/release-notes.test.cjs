@@ -8,7 +8,7 @@ test('both installed surfaces declare actual notes for their exact running relea
     const html=fs.readFileSync(path.join(root,file),'utf8');
     const script=html.match(/<script\b[^>]*\bsrc="[^"]*release-notes\.js[^"]*"[^>]*>/i)?.[0]||'';
     const release=script.match(/data-release="(\d+)"/)?.[1];
-    const running=surface==='main'?html.match(/app-updates\.js[^>]*data-release="(\d+)"/)?.[1]:html.match(/WOW Admin\s*·\s*v(\d+)/)?.[1];
+    const running=surface==='main'?html.match(/app-updates\.js[^>]*data-release="(\d+)"/)?.[1]:html.match(/class="platform-release"[^>]*>[^<]*?·\s*v(\d+)/)?.[1];
     assert.equal(release,running);assert.match(script,new RegExp('data-surface="'+surface+'"'));
     for(const lang of ['en','ar','tr','fr','ru']){
       const notes=notesFor(release,surface,lang);assert(notes?.intro&&notes.title&&notes.version&&notes.done);

@@ -51,9 +51,8 @@
   function translate(){const text=words[document.documentElement.lang]||words.ar;nodes.forEach(x=>x.node.textContent=text[x.index]);}
   function mount(){
     if(!window.WFMarkHelp)return;
-    const mainNav=document.getElementById('wf-nav-main'),platform=document.querySelector('.platform-app-actions');
+    const mainNav=document.getElementById('wf-nav-main');
     if(mainNav&&!document.getElementById('wfMarkHelpNav')){const b=button(mainNav,0,openHelp,'nav-item wf-mark-help-entry');b.id='wfMarkHelpNav';b.setAttribute('aria-haspopup','dialog');}
-    if(platform&&!document.getElementById('wfMarkHelpPlatform')){const b=button(platform,0,openHelp,'wf-mark-help-entry');b.id='wfMarkHelpPlatform';b.setAttribute('aria-haspopup','dialog');}
     const settings=document.getElementById('stab-company');
     if(settings&&!document.getElementById('wfWorkflowSettings')){
       const box=document.createElement('section');box.id='wfWorkflowSettings';box.className='wf-workflow-settings';box.dataset.wfPermission='settings.view';

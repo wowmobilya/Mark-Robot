@@ -24,6 +24,7 @@
     ru:['Получатели и доставка','Содержание сообщения','Вставить предложенный текст','Символы']
   };
   const suggestedText={
+    general:['لدينا إعلان لفريقكم. يرجى الاطلاع على التفاصيل والتواصل مع الإدارة عند وجود أسئلة.','We have an announcement for your team. Please review the details and contact the administrator with any questions.','Ekibiniz için bir duyurumuz var. Ayrıntıları inceleyin ve sorularınız için yöneticinizle iletişime geçin.','Une annonce concerne votre équipe. Consultez les détails et contactez votre administrateur pour toute question.','У нас объявление для вашей команды. Ознакомьтесь с подробностями и обратитесь к администратору, если есть вопросы.'],
     maintenance:[
       'نخطط لإجراء صيانة للخدمة. سنشارك موعدها المتوقع وأي تأثير على الاستخدام قبل البدء.',
       'We are planning service maintenance. We will share the schedule and any impact before work begins.',
@@ -64,10 +65,31 @@
   function option(value,label){const node=el('option',label);node.value=value;return node;}
   function field(label,input){const wrapper=el('label',label);wrapper.append(input);return wrapper;}
   function button(label,action){const node=el('button',label);node.type='button';node.addEventListener('click',action);return node;}
+  const icons={
+    general:'M3 10h4l11-5v14L7 14H3z M6 14l2 6h3l-2-5',
+    maintenance:'M13 6a6 6 0 0 0-7 7l-3 3a2.1 2.1 0 0 0 3 3l4-4a6 6 0 0 0 7-8l-3 3-3-3 3-3',
+    update:'M12 16V3m-5 5 5-5 5 5 M4 15v5h16v-5',
+    security:'M12 3 4 6v6c0 4 4 7 8 9 4-2 8-5 8-9V6z M8 12l3 3 5-6',
+    subscription:'M3 6h18v13H3z M3 10h18 M6 15h3',
+    service:'M2 12h5l3-7 4 14 3-7h5'
+  };
+  function icon(key){
+    const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),path=document.createElementNS(ns,'path');
+    svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');svg.setAttribute('focusable','false');
+    path.setAttribute('d',icons[key]);svg.append(path);return svg;
+  }
+  const languageNames=['العربية','English','Türkçe','Français','Русский'];
+  const stageWords={
+    ar:['لغة نص الرسالة','مسودة','معاينة الرسالة','داخل البرنامج','داخل البرنامج وعلى الجهاز','جارٍ التحقق من المستلمين…','جارٍ الإرسال…'],
+    en:['Message language','Draft','Message preview','In-app inbox','In-app inbox and device alert','Checking recipients…','Sending…'],
+    tr:['Mesaj dili','Taslak','Mesaj önizlemesi','Uygulama gelen kutusu','Gelen kutusu ve cihaz bildirimi','Alıcılar kontrol ediliyor…','Gönderiliyor…'],
+    fr:['Langue du message','Brouillon','Aperçu du message','Boîte de réception','Boîte de réception et alerte appareil','Vérification des destinataires…','Envoi…'],
+    ru:['Язык сообщения','Черновик','Предпросмотр сообщения','Входящие в приложении','Входящие и уведомление устройства','Проверяем получателей…','Отправляем…']
+  };
 
   function mount({container,request,language}){
     const w=words[language]||words.ar,locale=Math.max(0,languages.indexOf(language)),number=new Intl.NumberFormat(languages[locale]);
-    const c=composerCopy[languages[locale]];
+    const c=composerCopy[languages[locale]],stage=stageWords[languages[locale]];
     const details=el('details'),form=el('form'),fields=el('fieldset'),status=el('p'),review=el('section');
     const audienceGroup=el('fieldset'),messageGroup=el('fieldset');
     for(const [group,label] of [[audienceGroup,c[0]],[messageGroup,c[1]]]){
@@ -79,7 +101,17 @@
     const scope=el('select');scope.append(option('all',w[2]),option('company',w[3]));
     const company=el('select');company.append(option('',w[4]));
     const companyField=field(w[4],company);companyField.hidden=true;
-    const category=el('select');for(const [key,labels] of Object.entries(templates))category.append(option(key,labels[locale]));
+    const categoryGroup=el('fieldset'),categoryInputs={};categoryGroup.className='announcement-templates';categoryGroup.append(el('legend',w[6]));
+    let category='general',writing=locale;
+    const byLanguage=new Map(),languageChoice=el('select');
+    languages.forEach((code,i)=>languageChoice.append(option(code,languageNames[i])));
+    languageChoice.value=languages[writing];languageChoice.dir='auto';
+    for(const [key,names] of Object.entries(templates)){
+      const choice=el('input'),label=el('label');choice.type='radio';choice.name='announcement-template';choice.value=key;
+      choice.checked=choice.defaultChecked=key===category;label.append(choice,icon(key),el('span',names[locale]));categoryGroup.append(label);
+      choice.onchange=()=>{if(choice.checked){category=key;useTitle();syncDraftTools();}};
+      categoryInputs[key]=choice;
+    }
     const title=el('input'),message=el('textarea'),push=el('input');
     title.required=true;title.maxLength=120;message.required=true;message.maxLength=2500;message.rows=6;push.type='checkbox';
     for(const entry of [title,message])entry.dir='auto';
@@ -94,7 +126,7 @@
     counter.id='platform-announcement-message-length';
     message.setAttribute('aria-describedby',counter.id);
     const insert=button(c[2],()=>{
-      const suggestion=suggestedText[category.value]?.[locale];
+      const suggestion=suggestedText[category]?.[writing];
       if(!suggestion||message.value.trim())return;
       message.value=suggestion;
       syncDraftTools();
@@ -102,14 +134,17 @@
     });
     display.append(counter,insert);
     audienceGroup.append(field(w[1],scope),companyField,companiesMore,pushField);
-    messageGroup.append(field(w[6],category),field(w[7],title),field(w[8],message),display);
+    const editorState=el('small',stage[1]);editorState.className='announcement-draft-state';
+    messageGroup.append(field(stage[0],languageChoice),categoryGroup,field(w[7],title),field(w[8],message),display,editorState);
     fields.append(audienceGroup,messageGroup,submit);
     form.append(fields,review,status);details.append(el('summary',w[0]),form);container.append(details);
 
     function syncDraftTools(){
       counter.textContent=c[3]+' · '+number.format(message.value.length)+' / '+number.format(message.maxLength);
-      insert.hidden=!Object.hasOwn(suggestedText,category.value);
+      insert.hidden=!Object.hasOwn(suggestedText,category);
       insert.disabled=Boolean(message.value.trim());
+      title.lang=message.lang=languages[writing];
+      editorState.textContent=[stage[1],languageNames[writing],push.checked?stage[4]:stage[3]].join(' · ');
     }
     message.addEventListener('input',syncDraftTools);
     syncDraftTools();
@@ -131,21 +166,29 @@
       finally{loading=false;companiesMore.disabled=false;syncScope();}
     }
     scope.onchange=()=>{syncScope();if(scope.value==='company'&&!cursor)loadCompanies();};
-    category.onchange=()=>{
-      const next=templates[category.value][locale];
+    push.onchange=syncDraftTools;
+    function useTitle(){
+      const next=templates[category][writing];
       if(!title.value.trim()||title.value===previousTemplate)title.value=next;
       previousTemplate=next;
-      syncDraftTools();
+    }
+    languageChoice.onchange=()=>{
+      byLanguage.set(writing,{category,title:title.value,text:message.value,previousTemplate});
+      writing=languages.indexOf(languageChoice.value);
+      const saved=byLanguage.get(writing);
+      if(saved){category=saved.category;title.value=saved.title;message.value=saved.text;previousTemplate=saved.previousTemplate;}
+      else{title.value='';message.value='';previousTemplate='';useTitle();}
+      categoryInputs[category].checked=true;syncDraftTools();
     };
     function showEditor(){confirmation=null;review.hidden=true;review.replaceChildren();fields.hidden=false;submit.focus();}
 
     async function send(){
       if(pending||!confirmation||!details.isConnected)return;
-      pending=true;for(const item of review.querySelectorAll('button'))item.disabled=true;
+      pending=true;status.textContent=stage[6];for(const item of review.querySelectorAll('button'))item.disabled=true;
       try{
         const result=await request('announcement.send',{...confirmation.draft,confirmation:confirmation.hash});
         status.textContent=w[14]+' '+number.format(result.recipients)+' · '+w[15]+' '+number.format(result.pushJobs);
-        form.reset();syncScope();syncDraftTools();previousTemplate='';showEditor();
+        byLanguage.delete(writing);form.reset();category='general';languageChoice.value=languages[writing];syncScope();syncDraftTools();previousTemplate='';showEditor();
       }catch(error){
         if(error?.code==='INVALID_CONFIRMATION'){showEditor();status.textContent=w[16];}
         else status.textContent=w[17];
@@ -154,10 +197,10 @@
     form.onsubmit=async event=>{
       event.preventDefault();if(pending||confirmation)return;
       const audience=scope.value==='company'?company.selectedOptions[0]?.textContent:w[2];
-      const draft={title:title.value.trim(),text:message.value.trim(),category:category.value,push:push.checked,
+      const draft={title:title.value.trim(),text:message.value.trim(),category,push:push.checked,
         workspaceId:scope.value==='company'?company.value:null,requestId:crypto.randomUUID()};
       if(!draft.title||!draft.text||draft.workspaceId===''){status.textContent=w[18];return;}
-      pending=true;fields.disabled=true;status.textContent='';
+      pending=true;fields.disabled=true;status.textContent=stage[5];
       try{
         const result=await request('announcement.preview',draft);
         if(!result.recipients){status.textContent=w[13];return;}
@@ -165,8 +208,9 @@
         confirmation={draft,hash:result.confirmation};
         const heading=el('h3',draft.title),preview=el('p',draft.text);
         heading.dir=preview.dir='auto';heading.style.overflowWrap=preview.style.overflowWrap='anywhere';preview.style.whiteSpace='pre-line';
-        review.replaceChildren(heading,preview,el('p',w[19]+' '+number.format(result.recipients)),el('p',audience));
-        if(draft.push)review.append(el('p',w[9]));
+        heading.lang=preview.lang=languages[writing];status.textContent='';
+        review.replaceChildren(el('strong',stage[2]),heading,preview,el('p',w[19]+' '+number.format(result.recipients)),el('p',audience),
+          el('p',stage[0]+' · '+languageNames[writing]),el('p',draft.push?stage[4]:stage[3]));
         const actions=el('div');actions.dataset.actions='';actions.append(button(w[12],showEditor),button(w[11],send));review.append(actions);
         fields.hidden=true;review.hidden=false;review.querySelector('button').focus();
       }catch{status.textContent=w[17];}finally{pending=false;fields.disabled=false;}

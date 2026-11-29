@@ -26,7 +26,7 @@ test('owner inbox identifies applicant, opens scoped settings, and asks for push
       };
       window.remount=()=>{
         window.handle?.dispose();
-        window.handle=window.WFPlatformOwnerAlerts.mount({nav:document.querySelector('nav'),request,language:'ar',userId:'test-user'});
+        window.handle=window.WFPlatformOwnerAlerts.mount({nav:document.querySelector('nav'),settings:document.body,request,language:'ar',userId:'test-user'});
       };
       window.expire=()=>{subscription=null;subscribed=0;};
       remount();
@@ -40,7 +40,7 @@ test('owner inbox identifies applicant, opens scoped settings, and asks for push
     await page.getByText('إشعارات طلبات التفعيل مفعّلة.').waitFor();
     assert.deepEqual(await page.evaluate(()=>[prompts,subscribed]),[1,1]);
     await page.evaluate(()=>{expire();workerActive=false;remount();});
-    await page.waitForFunction(()=>document.querySelector('.platform-owner-alerts button')?.disabled===false);
+    await page.waitForFunction(()=>document.querySelector('body>button')?.disabled===false);
     await page.evaluate(()=>{
       workerActive=true;
       navigator.serviceWorker.dispatchEvent(new Event('controllerchange'));
@@ -73,7 +73,7 @@ test('admin service worker displays only approval notices and scopes their desti
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   let browser;
   try{
-    browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,headless:true});
+    browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,headless:true,args:process.platform==='win32'?['--disable-features=NativeNotifications']:[]});
     const ctx=await browser.newContext({permissions:['notifications']}),page=await ctx.newPage();
     const origin='http://127.0.0.1:'+server.address().port,base=origin+'/platform/';
     await page.goto(base);const cdp=await ctx.newCDPSession(page);
@@ -88,7 +88,7 @@ test('admin service worker displays only approval notices and scopes their desti
     await cdp.send('ServiceWorker.deliverPushMessage',{origin,registrationId,data:JSON.stringify(message)});
     await page.waitForFunction(async()=>!!(await (await navigator.serviceWorker.ready).getNotifications()).length);
     const notices=await page.evaluate(async()=> (await (await navigator.serviceWorker.ready).getNotifications()).map(n=>({tag:n.tag,title:n.title,data:n.data,body:n.body})));
-    assert.deepEqual(notices,[{title:'WOW Admin',tag:'wow-owner-approval/'+id,data:{workspaceId:id},body:'طلب تفعيل مالك جديد في إدارة الشركات.'}]);
+    assert.deepEqual(notices,[{title:'إدارة مارك',tag:'wow-owner-approval/'+id,data:{workspaceId:id},body:'طلب تفعيل مالك جديد في إدارة الشركات.'}]);
     await page.addScriptTag({url:base+'install.js'});
     await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
     const worker=ctx.serviceWorkers().find(sw=>sw.url()===base+'sw.js');

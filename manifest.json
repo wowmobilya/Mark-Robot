@@ -1,7 +1,10 @@
 {
   "name": "Mark Robot",
   "short_name": "Mark Robot",
-  "description": "Mark Robot — منصة الأعمال والمحادثات والمحاسبة",
+  "name_localized": {"ar":"مارك ربوت"},
+  "short_name_localized": {"ar":"مارك ربوت"},
+  "description": "Mark Robot — business, messaging and accounting",
+  "description_localized": {"ar":"مارك ربوت — منصة الأعمال والمحادثات والمحاسبة"},
   "id": "/",
   "start_url": "/",
   "scope": "/",

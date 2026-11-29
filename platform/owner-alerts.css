@@ -14,3 +14,7 @@
 .platform-owner-alerts[open]{padding:.75rem;border:1px solid var(--border);border-radius:18px;background:var(--card)}
 .platform-owner-alerts[open] summary{border-color:transparent;padding-inline:.25rem}
 .platform-owner-alerts li a:hover,.platform-owner-alerts li a:focus-visible{border-color:var(--ui-accent,var(--accent))}
+.platform-notification-settings{display:grid;gap:.5rem;justify-items:start;padding:1rem;border:1px solid var(--border);border-radius:16px;background:var(--card);text-align:start}
+.platform-notification-settings h3,.platform-notification-settings p{margin:0}
+.platform-notification-settings p:empty{display:none}
+.platform-notification-settings button{min-block-size:44px;max-inline-size:100%;white-space:normal}

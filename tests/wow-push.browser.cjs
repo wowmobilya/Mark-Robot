@@ -13,13 +13,14 @@ async function bounded(promise,ms,label){
 }
 async function waitForControls(page,lang){
   await page.waitForFunction(()=>window.WFPush?.getSnapshot().canEnable,{},{timeout:10000});
-  for(const host of ['#page-notifications','#stab-cloud']){
+  for(const host of ['#stab-cloud']){
     const button=page.locator(host).getByRole('button',{name:enableLabels[lang],exact:true});
     await button.waitFor({state:'visible',timeout:10000});
     assert.equal(await button.count(),1,host+' must have one exact localized enable control');
     assert.equal(await button.isEnabled(),true,host+' enable control must be usable');
   }
-  assert.equal(await page.getByText(enableLabels[lang],{exact:true}).count(),2,'both mounted controls must retain the exact '+lang+' text');
+  assert.equal(await page.locator('#page-notifications .wf-push-card').count(),0,'notification enrollment is available exclusively in settings');
+  assert.equal(await page.getByText(enableLabels[lang],{exact:true}).count(),1);
 }
 
 // Exercise real Chromium workers, notifications and IndexedDB locally. DevTools supplies the provider event.
@@ -50,7 +51,7 @@ async function main() {
   const watchdog=setTimeout(()=>{console.error('Push browser fixture exceeded 90 seconds during '+phase);process.exit(1);},90000);watchdog.unref();
   try {
     phase='launching Chromium';
-    browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH || '/usr/bin/chromium', args:['--no-sandbox'],timeout:20000});
+    browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH || '/usr/bin/chromium', args:['--no-sandbox',...(process.platform==='win32'?['--disable-features=NativeNotifications']:[])],timeout:20000});
     context = await browser.newContext({viewport:{width:390,height:820},permissions:['notifications']});
     context.setDefaultTimeout(10000);context.setDefaultNavigationTimeout(15000);
     context.on('page',page=>page.on('pageerror',error=>{if(pageErrors.length<20)pageErrors.push(error.message);}));
@@ -108,7 +109,7 @@ async function main() {
     await reopened.getByText(details.body,{exact:true}).waitFor();
     assert.equal(await reopened.locator('.wf-push-inbox li').count(),2); assert.equal(await reopened.getByText(details.title,{exact:true}).count(),1);
     assert.deepEqual(pageErrors,[]);assert.deepEqual(serverErrors,[]);
-    console.log('PASS: native Chromium call and payment notifications after closing all WOW windows and stopping its worker; Arabic inbox and both mobile controls verified. Provider transport was simulated.');
+    console.log('PASS: Chromium call and payment notifications after closing all WOW windows and stopping its worker; Arabic inbox and Settings-only enrollment verified. Provider transport was simulated.');
   }catch(error){
     let pages;
     try{pages=await bounded(Promise.all((context?.pages()||[]).filter(page=>!page.isClosed()).map(page=>page.evaluate(()=>({

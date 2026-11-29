@@ -7,6 +7,9 @@ test('founder can provision, scan the owner setup URL, and save a plan in mobile
     const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true});
     const linked=[{accountId:randomUUID(),name:'Fixture employee',username:'test.employee',role:'sales',boundAt:new Date().toISOString()},{accountId:randomUUID(),name:'Fixture owner',username:'test.owner',role:'owner',boundAt:new Date().toISOString()}];
     let qrDownloads=0;
+    const guideFiles=new Map();
+    let callControls={enabled:true,voiceMinutes:null,videoMinutes:null,version:0,periodStart:'2026-11-01',periodEnd:'2026-12-01'};
+    const companyLimits=()=>({callControls,usedUsers:3,usedBytes:500000000,usedDevices:1,usedVoiceMinutes:12.34,usedVideoMinutes:0,effectiveVoiceMinutes:callControls.voiceMinutes??500,effectiveVideoMinutes:callControls.videoMinutes,planId:assigned?.id||null,plan:assigned,expiresAt,version:0,extraDevices:addonExtra,doubleBundle:addonDouble});
     let relayConfigured=false,relayEnabled=false,serverHealthy=true;const relayWrites=[];
     const events=[],wid=randomUUID(),scope='https://platform.test';let plans=[],assigned=null,expiresAt=null,addonExtra=0,addonDouble=false,created=false,rejection='wrong',companyName='Test',companyStatus='active',activation='pending',canRecover=false;
     await page.route('**/*',async route=>{
@@ -14,7 +17,7 @@ test('founder can provision, scan the owner setup URL, and save a plan in mobile
       if(u.hostname!=='platform.test')return route.abort();
       if(u.pathname==='/service/health'){assert.equal(route.request().headers().authorization,undefined);return route.fulfill({status:serverHealthy?200:503,json:{service:'mark-robot',ok:serverHealthy}});}
       if(u.pathname==='/service'){
-        const body=route.request().postDataJSON();events.push(body.action);let response;
+        const body=route.request().postDataJSON();events.push(body.founderGuide?'guide.'+body.founderGuide.operation:body.action);let response;
         if(body.action==='auth.signIn'){
           if(rejection==='network')return route.abort('connectionrefused');
           if(rejection==='wrong'||rejection==='limit')return route.fulfill({status:rejection==='wrong'?401:429,json:{ok:false}});
@@ -23,7 +26,7 @@ test('founder can provision, scan the owner setup URL, and save a plan in mobile
         switch(body.action){
           case 'auth.signIn':response={session:{access_token:'local-fixture',expires_at:Math.floor(Date.now()/1000)+300}};break;
           case 'platform.operationsReport':response={healthy:true,checkedAt:new Date().toISOString()};break;
-          case 'platform.hostingBilling.get':response={billing:{provider:'Supabase',source:null,revision:0,dueDate:null,amount:null,currency:null,remindDays:7,timeZone:'Europe/Istanbul',serverDate:'2026-11-29',daysRemaining:null,checkedAt:'2026-11-29T08:00:00Z'}};break;
+          case 'platform.hostingBilling.get':response={billing:{provider:'Supabase',source:'manual-invoice',revision:1,dueDate:'2026-11-30',amount:'30',currency:'USD',remindDays:7,timeZone:'Europe/Istanbul',serverDate:'2026-11-29',daysRemaining:1,checkedAt:'2026-11-29T08:00:00Z'}};break;
           case 'platform.locations.list':
             assert.equal(body.workspaceId,wid);assert.equal(body.offset,0);
             response={serverCheckedAt:new Date().toISOString(),workspaceId:wid,offset:0,total:1,items:[{accountId:linked[0].accountId,name:'Fixture location share',username:'fixture',latitude:40.08,longitude:29.51,accuracy:18,
@@ -45,6 +48,8 @@ test('founder can provision, scan the owner setup URL, and save a plan in mobile
                   reportedWidth:412,reportedHeight:915,reportedViewportWidth:412,reportedViewportHeight:812,reportedPixelRatio:2.63,providerIp:'203.0.113.7',reportedAt},
                 {name:'Fixture desktop session',username:'desktop',reportedDevice:'desktop',reportedPlatform:'Windows',providerIp:'2001:db8::7',reportedAt}
               ];
+              response.items.forEach((row,index)=>Object.assign(row,{displayReference:(index?'b':'a').repeat(32),launchMode:index?null:'standalone',startedAt:reportedAt}));
+              if(body.reference)response.items=response.items.filter(row=>row.displayReference===body.reference);
               response.total=response.items.length;
             }
             break;
@@ -69,12 +74,29 @@ test('founder can provision, scan the owner setup URL, and save a plan in mobile
           case 'platform.relay.get':
             response={enabled:relayEnabled,configured:relayConfigured,active:relayEnabled&&relayConfigured,includedGb:1000,overageUsdPerGb:.05,remainingGb:null,turnEgressBytes:1250000000};
             break;
-          case 'platform.plans.list':response={plans};break;
+          case 'platform.plans.list':
+            if(body.includeServerUsage===true){
+              response={serverUsage:{provider:'supabase',source:'billing_dashboard',periodStart:'2026-11-01',periodEnd:'2026-12-01',verifiedAt:'2026-11-29T09:00:00Z',stale:false,metrics:[
+                {key:'file_storage_gb',used:2,limit:100,remaining:98,unit:'GB-month'},
+                {key:'egress_gb',used:96,limit:100,remaining:4,unit:'GB'},
+                {key:'edge_invocations',used:120,limit:100,remaining:0,unit:'requests'},
+                {key:'cached_egress_gb',used:null,limit:250,remaining:null,unit:'GB'}]}};break;
+            }
+            if(!body.founderGuide){response={plans};break;}
+            assert.equal(body.founderGuide.language,'en');
+            if(body.founderGuide.operation==='list')response={files:[...guideFiles.values()].map(({base64,...meta})=>meta)};
+            else response={file:guideFiles.get(body.founderGuide.id)};
+            break;
           case 'platform.fx.get':response={available:true,source:'TCMB',rateType:'forex_selling',date:'2026-11-20',
             rates:{USD:50.4936,EUR:55.3970,TRY:1}};break;
-          case 'platform.limits.get':assert.equal(body.workspaceId,wid);response={usedUsers:3,usedBytes:500000000,usedDevices:1,usedVoiceMinutes:12.34,usedVideoMinutes:0,effectiveVoiceMinutes:500,effectiveVideoMinutes:null,planId:assigned?.id||null,plan:assigned,expiresAt,version:0,extraDevices:addonExtra,doubleBundle:addonDouble};break;
+          case 'platform.limits.get':assert.equal(body.workspaceId,wid);response=companyLimits();break;
           case 'platform.limits.set':
             assert.equal(body.workspaceId,wid);
+            if(body.callControls){
+              assert.deepEqual(Object.keys(body).sort(),['action','callControls','workspaceId']);
+              assert.deepEqual(body.callControls,{enabled:false,voiceMinutes:null,videoMinutes:0,version:0});
+              callControls={...callControls,...body.callControls,version:1};response=companyLimits();break;
+            }
             if(!assigned){assert.ok(Date.parse(body.expiresAt)>Date.now()+29*86400000);expiresAt=body.expiresAt.replace('00.000Z','13.072Z');}
             else if(body.planId)assert.equal(body.expiresAt,expiresAt);
             else {assert.equal(body.expiresAt,null);expiresAt=null;}
@@ -82,6 +104,11 @@ test('founder can provision, scan the owner setup URL, and save a plan in mobile
             addonExtra=body.extraDevices;addonDouble=body.doubleBundle;
             assigned=plans.find(p=>p.id===body.planId);response={};break;
           case 'platform.plans.save':
+            if(body.founderGuide){
+              const {id,filename,base64,category}=body.founderGuide,bytes=Buffer.from(base64,'base64');
+              const item={id,filename,base64,category,sizeBytes:bytes.length,sha256:require('node:crypto').createHash('sha256').update(bytes).digest('hex')};
+              guideFiles.set(id,item);response={file:item};break;
+            }
             assert.equal(body.userLimit,5);assert.equal(body.deviceLimit,3);assert.equal(body.storageBytes,1500000000);
             assert.equal(body.price,'14.9975');assert.equal(body.currency,'EUR');assert.equal(body.durationDays,30);
             plans=[{...body,version:1}];response={};break;
@@ -93,7 +120,7 @@ test('founder can provision, scan the owner setup URL, and save a plan in mobile
       let f=u.pathname==='/platform/'?'platform/index.html':u.pathname.slice(1);
       if(f==='vendor/zxing-browser.min.js')qrDownloads++;
       if(f==='platform/admin-icon-192.png')return route.fulfill({path:path.join(__dirname,'..',f),contentType:'image/png'});
-      if(!['platform/index.html','ui-identity.css','platform/dashboard.css','platform/home-command-center.css','platform/login-experience.css','platform/login-experience.js','platform/dashboard.js','platform/account-password.css','platform/account-password.js','platform/admin-shell.js','platform/qr-invite.js','platform/analytics.js','platform/admin-audio.js','platform/pricing-cards.js','platform/support.js','platform/preferences.js','platform/relay.js','owner-invite.js','vendor/zxing-browser.min.js','platform/company-inspect.css','platform/company-inspect.js','platform/subscription-clocks.js','platform/developer-entry.js','developer-profile.js','developer-profile.css','platform/server-robot.css','platform/server-robot.js','platform/robot-briefing.js','mark-voice.js','platform/hosting-billing.js','platform/hosting-billing.css','device-dialog.js','install-identity.js','install-guide.js','install-guide.css','app-permissions.js','app-permissions.css','location-share.js','location-share.css'].includes(f))return route.abort();
+      if(!['platform/server-guide.js','platform/server-guide.css','platform/server-reader.js','platform/server-reader.css','platform/index.html','ui-identity.css','platform/dashboard.css','platform/home-command-center.css','platform/login-experience.css','platform/login-experience.js','platform/dashboard.js','platform/account-password.css','platform/account-password.js','platform/admin-shell.js','platform/qr-invite.js','platform/analytics.js','platform/admin-audio.js','platform/pricing-cards.js','platform/support.js','platform/preferences.js','platform/relay.js','owner-invite.js','vendor/zxing-browser.min.js','platform/company-inspect.css','platform/company-inspect.js','platform/subscription-clocks.js','platform/developer-entry.js','developer-profile.js','developer-profile.css','platform/server-robot.css','platform/server-robot.js','platform/robot-briefing.js','mark-voice.js','platform/hosting-billing.js','platform/hosting-billing.css','device-dialog.js','install-identity.js','install-guide.js','install-guide.css','app-permissions.js','app-permissions.css','location-share.js','location-share.css'].includes(f))return route.abort();
       return route.fulfill({path:path.join(__dirname,'..',f),contentType:f.endsWith('.js')?'application/javascript':f.endsWith('.css')?'text/css':'text/html; charset=utf-8'});
     });
     await page.goto(scope+'/platform/#support');assert.equal(qrDownloads,0,'login does not download the QR engine');
@@ -146,6 +173,23 @@ test('founder can provision, scan the owner setup URL, and save a plan in mobile
     await sideButton.click();
     assert(await drawer.evaluate(el=>el.scrollHeight<=el.clientHeight));
     await drawer.getByRole('link',{name:'Settings'}).click();
+    await page.getByRole('link',{name:'Server operations guide'}).click();
+    const guide=page.locator('#platform-page-server-guide');
+    await guide.getByText('Reachable',{exact:true}).waitFor();
+    assert.equal(await guide.locator('h2').innerText(),'Server operations guide');
+    await guide.getByRole('heading',{name:'Mark Robot hosting on Supabase'}).waitFor();
+    assert.match(await guide.locator('.platform-guide-supabase').innerText(),/Edge Functions/);
+    await guide.getByLabel('Category',{exact:true}).fill('Workshop');
+    await guide.locator('input[type=file]').setInputFiles({name:'Workshop.txt',mimeType:'text/plain',buffer:Buffer.from('Cabinet assembly')});
+    await guide.getByRole('button',{name:'Add file',exact:true}).click();
+    await guide.getByText('File saved.',{exact:true}).waitFor();
+    await guide.getByRole('heading',{name:'Workshop',exact:true}).waitFor();
+    await guide.getByRole('button',{name:'Read',exact:true}).click();
+    await guide.getByText('Cabinet assembly',{exact:true}).waitFor();
+    const [download]=await Promise.all([page.waitForEvent('download'),guide.getByRole('button',{name:'Download',exact:true}).click()]);
+    assert.equal(download.suggestedFilename(),'Workshop.txt');
+    await guide.getByRole('link',{name:'Back to settings',exact:true}).click();
+    await guide.locator('.platform-guide-files').waitFor({state:'detached'});
     await page.getByRole('button',{name:'Compact'}).click();
     assert.equal(await page.locator('html').getAttribute('data-admin-density'),'compact');
     await page.getByRole('button',{name:'Comfortable'}).click();
@@ -160,6 +204,10 @@ test('founder can provision, scan the owner setup URL, and save a plan in mobile
     await sideButton.click();await drawer.getByRole('link',{name:'Settings'}).first().click();
     const settingsPage=page.locator('#platform-page-settings');
     await settingsPage.getByRole('heading',{name:'Founder account'}).waitFor();
+    await settingsPage.getByRole('heading',{name:'Mark Admin device permissions'}).waitFor();
+    await settingsPage.locator('#adminInstallInSettings').click();
+    await page.getByRole('dialog',{name:'Install admin app'}).waitFor();await page.keyboard.press('Escape');
+    assert.equal(await page.locator('.platform-app-actions').isVisible(),false);
     assert.equal(await settingsLink.getAttribute('aria-current'),'page');
     // Sounds share the original WOW media. Buttons remain muted until opt-in.
     const audio=page.locator('.platform-audio-widget');
@@ -226,7 +274,7 @@ test('founder can provision, scan the owner setup URL, and save a plan in mobile
     const homePage=page.locator('#platform-page-home');
     await homePage.waitFor();
     assert.equal(await homePage.locator('.platform-home-masthead,.platform-home-actions').count(),0);
-    assert.equal(await homePage.getByRole('heading',{name:'WOW Control Center'}).count(),0);
+    assert.equal(await homePage.getByRole('heading',{name:'Mark Admin'}).count(),0);
     await homePage.locator('.platform-home-directory').getByText('No company records on this page').waitFor();
     await homePage.locator('.platform-server-robot').waitFor();
     for(const width of [320,390,768,1024,1280,1440,1920]){
@@ -238,12 +286,40 @@ test('founder can provision, scan the owner setup URL, and save a plan in mobile
       assert(layout.display==='grid'&&layout.columns===(width>=1050?2:1)&&!layout.overflow&&layout.fits,JSON.stringify({width,layout}));
     }
     await page.setViewportSize({width:390,height:844});
+    const homeOrder=await homePage.evaluate(el=>{
+      const top=selector=>el.querySelector(selector).getBoundingClientRect().top;
+      return ['.platform-server-robot','.hosting-billing-cue','.platform-provider-usage','.platform-analytics-traffic','.platform-home-directory'].map(top);
+    });
+    assert.deepEqual(homeOrder,[...homeOrder].sort((a,b)=>a-b));
     const stats=page.locator('.platform-analytics');
     await stats.getByRole('heading',{name:'Platform pulse'}).waitFor();
     assert.equal(await stats.locator('[data-metric=companies] .platform-analytics-value').textContent(),'0');
     assert.equal(await stats.locator('[data-metric=active] .platform-analytics-value').textContent(),'0');
-    assert.equal(await stats.locator('.platform-analytics-traffic-value').textContent(),'Unavailable');
-    assert.equal(events.filter(x=>x==='platform.relay.get').length,0,'no eager traffic polling');
+    await stats.getByText('1.25 GB',{exact:true}).waitFor();
+    assert(events.includes('platform.relay.get'),'visible home reads real relay status');
+    const providerTile=page.locator('.platform-provider-tile').filter({hasText:'File storage'});
+    await providerTile.getByText('98 GB-month',{exact:true}).waitFor();
+    assert.equal(await providerTile.getByRole('meter').getAttribute('aria-valuenow'),'2');
+    const cachedTile=page.locator('.platform-provider-tile').filter({hasText:'Cached outbound transfer'});
+    assert.equal(await cachedTile.getByText('Unavailable',{exact:true}).count(),2);
+    assert.equal(await cachedTile.getByRole('meter').count(),0);
+    const notices=page.locator('.platform-ops-alerts');await notices.getByText('Allowance reached or exceeded').waitFor();
+    assert.match(await notices.locator('li').first().innerText(),/Edge Function invocations 120%/);
+    assert.equal(await notices.getByText('Recorded invoice date').count(),1);
+    assert.equal(await notices.getByText('Almost at allowance').count(),1);
+    assert.equal(await notices.getByText('Metrics with incomplete readings').count(),1);
+    const robotReadings=page.locator('.platform-server-readings'),alertControls=page.locator('.platform-server-alert-settings');
+    if(!await robotReadings.evaluate(details=>details.open))await robotReadings.locator(':scope > summary').click();
+    if(!await alertControls.evaluate(details=>details.open))await alertControls.locator(':scope > summary').click();
+    const providerPreference=alertControls.getByRole('checkbox',{name:'Provider allowances',exact:true});
+    await providerPreference.uncheck();assert.equal(await notices.getByText('Almost at allowance').count(),0);
+    assert.equal(await notices.getByText('Recorded invoice date').count(),1);
+    assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('wow.admin.server-alerts')).provider),false);
+    await providerPreference.check();assert.equal(await notices.getByText('Almost at allowance').count(),1);
+    await robotReadings.locator(':scope > summary').click();
+    await stats.getByText('Upper bound based on TURN usage alone').waitFor();
+    await stats.getByText('998.75 GB').waitFor();
+    assert.equal(await stats.getByRole('link',{name:'Manage call relay'}).getAttribute('href'),'#calls');
     await stats.getByRole('button',{name:'Read usage'}).click();
     await stats.getByText('1.25 GB').waitFor();
     assert.equal(await stats.locator('.platform-analytics-track').getAttribute('aria-valuenow'),'1.25');
@@ -316,7 +392,22 @@ test('founder can provision, scan the owner setup URL, and save a plan in mobile
       await deviceCards.first().getByText(text,{exact:true}).waitFor();
     assert.equal(await deviceCards.nth(1).getByText('Not reported',{exact:true}).count(),5);
     assert.equal(await deviceCards.first().evaluate(node=>node.scrollWidth<=node.clientWidth),true);
-    await page.getByText(/Supabase IP may belong to the WOW relay server/).waitFor();
+    await page.getByText(/Supabase IP may belong to the Mark relay server/).waitFor();
+    await deviceCards.first().getByRole('link',{name:'Device details'}).click();
+    await page.getByText('Standalone app',{exact:true}).waitFor();
+    assert.equal(await deviceCards.count(),1);
+    await page.evaluate(()=>Object.defineProperty(navigator,'share',{configurable:true,value:async data=>{window.deviceShare=data;throw new DOMException('Cancelled','AbortError');}}));
+    await page.getByRole('button',{name:'Share report'}).click();
+    assert.equal(await page.getByRole('button',{name:'Download text'}).count(),0);
+    const shareData=await page.evaluate(()=>window.deviceShare);
+    assert.match(shareData.text,/Pixel 8 Pro/);assert.doesNotMatch(shareData.text,/203\.0\.113|Fixture mobile session|aaaaaaaaa|https?:/);
+    await page.evaluate(()=>Object.defineProperty(navigator,'share',{configurable:true,value:undefined}));
+    await page.getByRole('button',{name:'Share report'}).click();
+    const downloaded=page.waitForEvent('download');
+    await page.getByRole('button',{name:'Download text'}).click();
+    assert.equal((await downloaded).suggestedFilename(),'device-report.txt');
+    await page.getByRole('link',{name:'Back to company devices'}).click();
+    await deviceCards.nth(1).waitFor();
     await page.getByRole('link',{name:'Company usage',exact:true}).click();
     const usage=page.locator('.platform-company-usage');
     const voice=usage.locator('dt').filter({hasText:'Monthly voice minutes'}).locator('xpath=following-sibling::dd[1]').locator('bdi');
@@ -324,6 +415,14 @@ test('founder can provision, scan the owner setup URL, and save a plan in mobile
     await voice.first().waitFor();
     assert.deepEqual(await voice.allTextContents(),['12.34','500','487.66']);
     assert.deepEqual(await video.allTextContents(),['0','Unlimited','Unlimited']);
+    assert.equal(await usage.getByRole('meter',{name:'Monthly voice minutes'}).getAttribute('aria-valuenow'),'12.34');
+    const controls=usage.locator('.platform-company-call-policy');
+    await controls.getByRole('checkbox',{name:'Allow company calls'}).uncheck();
+    await controls.getByRole('spinbutton',{name:'Monthly video limit in minutes'}).fill('0');
+    await controls.getByRole('button',{name:'Save call controls'}).click();
+    await usage.getByText('Call controls saved for this company.').waitFor();
+    assert.deepEqual(await video.allTextContents(),['0','0','0']);
+    assert.equal(await controls.getByRole('checkbox').isChecked(),false);
     await page.getByRole('link',{name:'Overview',exact:true}).click();
     await page.getByRole('link',{name:'Back to companies'}).click();
     await profileLink.waitFor();
@@ -426,7 +525,7 @@ test('founder can provision, scan the owner setup URL, and save a plan in mobile
       assert.equal(link.pathname,'/905386263700');
       assert.equal(link.searchParams.has('text'),true);
       const message=link.searchParams.get('text');
-      assert.match(message,/WOW Furniture/);
+      assert.match(message,/Mark Robot/);
       assert.match(message,new RegExp(days+' days'));
       assert.match(message,new RegExp(amount==='100'?'100':amount==='1000'?'1,000':'1,800'));
       assert.equal(await entry.getAttribute('target'),'_blank');
@@ -537,6 +636,7 @@ test('trusted founder device rotates, revalidates founder access and forgets log
     const context=await browser.newContext(),page=await context.newPage();
     let refresh='',revision=0,permitted=true,revoked=false,password='not-a-real-password';
     const workspace=randomUUID(),founder=randomUUID(),events=[];
+    const applicant=randomUUID();let approved=false;
     const directory=Array.from({length:14},(_,i)=>({id:randomUUID(),name:'Office '+(i+1),accounts:i,status:'active'}));
     const endpoint='https://founder.test';
     await context.route('**/*',async route=>{
@@ -557,15 +657,25 @@ test('trusted founder device rotates, revalidates founder access and forgets log
             session:{access_token:'access-'+revision,refresh_token:refresh,expires_at:Math.floor(Date.now()/1000)+3600}}});
         }
         if(body.action==='platform.company.list')return route.fulfill({status:permitted?200:403,json:permitted?{ok:true,total:directory.length,companies:directory.slice(body.offset,body.offset+50)}:{ok:false,error:{code:'ACCESS_DENIED'}}});
+        if(body.action==='platform.company.subscriptionSummaries')return route.fulfill({json:{ok:true,checkedAt:new Date().toISOString(),
+          subscriptions:body.workspaceIds.map(workspaceId=>({workspaceId,hasSubscription:true,
+            expiresAt:new Date(Date.now()+(workspaceId===directory[1].id?-1:1)*86400000).toISOString()}))}});
         if(body.action==='platform.company.inspect'){
           const workspace=directory.find(row=>row.id===body.workspaceId);assert.equal(body.section,'summary');
           return route.fulfill({json:{ok:true,workspace,summary:{accounts:workspace.accounts}}});
         }
-        if(body.action==='platform.company.activation')return route.fulfill({json:{ok:true,state:'awaiting_approval',name:'Pending owner',username:'owner.test',canApprove:true}});
+        if(body.action==='platform.company.activation'){
+          const pending=body.workspaceId===directory[0].id||body.workspaceId===directory[13].id&&!approved;
+          return route.fulfill({json:pending?{ok:true,state:'awaiting_approval',ownerId:applicant,name:'Pending owner',username:'owner.test',canApprove:true}:{ok:true,state:'active'}});
+        }
+        if(body.action==='platform.company.approveOwner'){
+          assert.equal(body.workspaceId,directory[13].id);assert.equal(body.ownerId,applicant);
+          approved=true;return route.fulfill({json:{ok:true,state:'active'}});
+        }
         return route.fulfill({json:{ok:true,cases:[],unreadCases:0}});
       }
       if(file==='platform/'||file==='platform/index.html')return route.fulfill({path:path.join(__dirname,'../platform/index.html')});
-      if(['platform/dashboard.js','platform/dashboard.css','platform/admin-shell.js','platform/analytics.js','platform/qr-invite.js','platform/admin-audio.js','platform/pricing-cards.js','platform/preferences.js','platform/support.js','platform/company-brand.css','ui-identity.css'].includes(file))return route.fulfill({path:path.join(__dirname,'..',file)});
+      if(['platform/dashboard.js','platform/dashboard.css','platform/admin-shell.js','platform/analytics.js','platform/qr-invite.js','platform/admin-audio.js','platform/pricing-cards.js','platform/preferences.js','platform/support.js','platform/subscription-clocks.js','platform/company-brand.css','ui-identity.css'].includes(file))return route.fulfill({path:path.join(__dirname,'..',file)});
       return route.abort();
     });
     const signin=async trusted=>{
@@ -580,6 +690,14 @@ test('trusted founder device rotates, revalidates founder access and forgets log
     await page.evaluate(()=>{location.hash='companies';});
     const cards=page.locator('#platform-page-companies > .platform-company-card:visible');
     await cards.first().waitFor();assert.equal(await cards.count(),12);
+    const directoryFilter=page.locator('.platform-overview-status select');
+    await directoryFilter.selectOption('awaiting_approval');
+    await page.waitForFunction(()=>document.querySelectorAll('#platform-page-companies > .platform-company-card:not([hidden])').length===1);
+    assert.equal(await cards.first().getAttribute('aria-labelledby'),'company-name-'+directory[0].id);
+    await directoryFilter.selectOption('expired');
+    await page.waitForFunction(id=>document.querySelectorAll('#platform-page-companies > .platform-company-card:not([hidden])').length===1&&
+      document.querySelector('#platform-page-companies > .platform-company-card:not([hidden])').getAttribute('aria-labelledby')==='company-name-'+id,directory[1].id);
+    await directoryFilter.selectOption('all');
     for(const width of [360,900,1440]){
       await page.setViewportSize({width,height:900});
       const grid=await cards.evaluateAll(rows=>rows.map(row=>row.getBoundingClientRect().toJSON()));
@@ -605,6 +723,16 @@ test('trusted founder device rotates, revalidates founder access and forgets log
     await page.evaluate(id=>{location.hash='company/'+id+'/activation';},directory[13].id);
     await page.getByRole('heading',{name:'Company settings · Office 14'}).waitFor();
     await page.getByRole('button',{name:'Activate owner account'}).waitFor();
+    const approve=page.getByRole('button',{name:'Activate owner account',exact:true});
+    await approve.click();
+    const review=page.locator('.platform-owner-review:visible');
+    assert.match(await review.innerText(),/Office 14/);assert.match(await review.innerText(),/owner.test/);
+    await review.getByRole('button',{name:'Back',exact:true}).click();
+    assert.equal(events.filter(x=>x==='platform.company.approveOwner').length,0);
+    await approve.click();await review.getByRole('button',{name:'Confirm owner activation',exact:true}).click();
+    await page.getByText('Owner active',{exact:true}).last().waitFor();
+    assert.equal(events.filter(x=>x==='platform.company.approveOwner').length,1);
+    assert(events.lastIndexOf('platform.company.activation')>events.indexOf('platform.company.approveOwner'));
     assert.equal(await cards.count(),0);
     await page.getByRole('link',{name:'Back to companies'}).click();
     await cards.first().waitFor();assert.equal(await cards.count(),12);

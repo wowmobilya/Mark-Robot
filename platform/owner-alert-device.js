@@ -11,8 +11,10 @@
   const read=()=>{try{return JSON.parse(localStorage.getItem(key));}catch{return null;}};
   const preferenceKey=userId=>key+'.off:'+userId;
   const optedOut=userId=>{try{return localStorage.getItem(preferenceKey(userId))==='1';}catch{return false;}};
+  const optedIn=userId=>{try{return localStorage.getItem(key+'.on:'+userId)==='1';}catch{return false;}};
   const savePreference=(userId,off)=>{
-    try{if(off)localStorage.setItem(preferenceKey(userId),'1');else localStorage.removeItem(preferenceKey(userId));}catch{}
+    try{if(off){localStorage.setItem(preferenceKey(userId),'1');localStorage.removeItem(key+'.on:'+userId);}
+      else{localStorage.removeItem(preferenceKey(userId));localStorage.setItem(key+'.on:'+userId,'1');}}catch{}
   };
   const getReg=async()=>{
     const reg=await navigator.serviceWorker.getRegistration(location.href);
@@ -43,7 +45,7 @@
       const result=await request('push.subscribe',{deviceId,language,subscription:sub.toJSON()});
       if(!alive)return;
       if(result.subscribed!==true)throw Error();
-      enabled=true;
+      savePreference(userId,false);enabled=true;
     }
     function subscribe(){
       return prepared.reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:prepared.serverKey});
@@ -65,7 +67,7 @@
         }
         if(!alive)return;
         prepared={reg,serverKey,deviceId:same?saved.deviceId:'admin-approval-'+crypto.randomUUID()};
-        if(!optedOut(userId)&&Notification.permission==='granted'){
+        if(!optedOut(userId)&&(same||optedIn(userId))&&Notification.permission==='granted'){
           sub=sub||await subscribe();
           await bind(sub);
         }
@@ -91,7 +93,7 @@
       finally{busy=false;render(reason||(enabled?6:0));}
     };
     render();
-    const foreground=()=>{if(!document.hidden)prepare();};
+    const foreground=()=>{if(!document.hidden){enabled=false;render();prepare();}};
     navigator.serviceWorker?.addEventListener('controllerchange',foreground);
     document.addEventListener('visibilitychange',foreground);
     window.addEventListener('online',foreground);
@@ -101,6 +103,7 @@
       navigator.serviceWorker?.removeEventListener('controllerchange',foreground);
       document.removeEventListener('visibilitychange',foreground);
       window.removeEventListener('online',foreground);
+      b.remove();status.remove();
     },detach(){
       if(read()?.userId===userId){localStorage.removeItem(key);unlink().catch(()=>{});}
     }};

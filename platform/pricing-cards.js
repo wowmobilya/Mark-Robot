@@ -9,23 +9,23 @@
     {key:'twoYears',id:'a0e8f0db-7cf8-4d2a-a230-10f4ddc44a03',name:'WOW Two Years',price:'1800',days:730,months:24,deviceLimit:6,storageBytes:32000000000,voiceMinutes:1000,videoMinutes:500}
   ];
   const copy={
-    ar:{title:'باقات WOW',lead:'اختر مدة تناسب شركتك، وقارن السعر وحدود الأجهزة والتخزين والمكالمات.',month:'الشهري',year:'السنوي',twoYears:'سنتان',
+    ar:{title:'باقات مارك',lead:'اختر مدة تناسب شركتك، وقارن السعر وحدود الأجهزة والتخزين والمكالمات.',month:'الشهري',year:'السنوي',twoYears:'سنتان',
       pitch:['بداية مرنة لاحتياجات شركتك الحالية.','خطّة تناسب ميزانية العام.','خطّط لاشتراكك على مدى أطول.'],recommended:'أقل تكلفة يومية',saved:'محفوظة في النظام',
       draft:'قالب جاهز للحفظ',edit:'تعديل الباقة',create:'إنشاء الباقة',perMonth:'متوسط الشهر',noCharge:'الأسعار للعرض والإدارة فقط؛ لا يتم تحصيل دفعات تلقائيًا.',
       adjust:'اضبط السعر والمدة وحدود الحسابات والأجهزة والتخزين في المحرر قبل الحفظ',currency:'دولار أمريكي'},
-    en:{title:'WOW plans',lead:'Pick a term for your company and compare pricing, devices, storage and call allowances.',month:'Monthly',year:'Annual',twoYears:'Two years',
+    en:{title:'Mark plans',lead:'Pick a term for your company and compare pricing, devices, storage and call allowances.',month:'Monthly',year:'Annual',twoYears:'Two years',
       pitch:['A flexible start for your company.','A term that fits annual budgeting.','Plan your subscription further ahead.'],recommended:'Lowest daily cost',saved:'Saved in system',
       draft:'Ready to create',edit:'Edit plan',create:'Create plan',perMonth:'Monthly equivalent',noCharge:'Prices are for plan management only; no automatic billing.',
       adjust:'Adjust price, duration, seats, devices and storage in the editor before saving',currency:'US dollars'},
-    tr:{title:'WOW paketleri',lead:'Şirketinize uygun süreyi seçin. Fiyatları, cihaz, depolama ve arama limitlerini karşılaştırın.',month:'Aylık',year:'Yıllık',twoYears:'İki yıl',
+    tr:{title:'Mark paketleri',lead:'Şirketinize uygun süreyi seçin. Fiyatları, cihaz, depolama ve arama limitlerini karşılaştırın.',month:'Aylık',year:'Yıllık',twoYears:'İki yıl',
       pitch:['Şirketiniz için esnek bir başlangıç.','Yıllık bütçenize uygun bir süre.','Aboneliğinizi uzun vadeli planlayın.'],recommended:'En düşük günlük maliyet',saved:'Sistemde kayıtlı',
       draft:'Oluşturulmaya hazır',edit:'Paketi düzenle',create:'Paket oluştur',perMonth:'Aylık ortalama',noCharge:'Fiyatlar sadece paket yönetimi içindir; otomatik ödeme alınmaz.',
       adjust:'Kaydetmeden önce fiyat, süre, kullanıcı, cihaz ve depolama sınırlarını düzenleyin',currency:'ABD doları'},
-    fr:{title:'Formules WOW',lead:'Choisissez une durée et comparez les prix, les appareils, le stockage et les appels inclus.',month:'Mensuelle',year:'Annuelle',twoYears:'Deux ans',
+    fr:{title:'Formules Mark',lead:'Choisissez une durée et comparez les prix, les appareils, le stockage et les appels inclus.',month:'Mensuelle',year:'Annuelle',twoYears:'Deux ans',
       pitch:['Un démarrage flexible pour votre société.','Une durée adaptée au budget annuel.','Planifiez votre abonnement à plus long terme.'],recommended:'Coût journalier le plus bas',saved:'Enregistrée',
       draft:'Prête à créer',edit:'Modifier',create:'Créer',perMonth:'Équivalent mensuel',noCharge:'Prix indicatifs pour la gestion ; aucun débit automatique.',
       adjust:'Réglez prix, durée, comptes, appareils et stockage avant enregistrement',currency:'Dollars américains'},
-    ru:{title:'Тарифы WOW',lead:'Выберите срок для компании и сравните цены, лимиты устройств, хранилища и звонков.',month:'Месячный',year:'Годовой',twoYears:'Два года',
+    ru:{title:'Тарифы Марк',lead:'Выберите срок для компании и сравните цены, лимиты устройств, хранилища и звонков.',month:'Месячный',year:'Годовой',twoYears:'Два года',
       pitch:['Гибкий старт для вашей компании.','Срок, удобный для годового бюджета.','Запланируйте подписку на более долгий срок.'],recommended:'Самая низкая цена за день',saved:'Сохранён',
       draft:'Готов к созданию',edit:'Изменить тариф',create:'Создать тариф',perMonth:'За месяц',noCharge:'Цены только для управления тарифами; автоматических списаний нет.',
       adjust:'Перед сохранением измените цену, срок, пользователей, устройства и хранилище',currency:'Доллары США'}
@@ -54,11 +54,11 @@
     ru:{heading:'Связь для активации подписки',info:'Запрос отправляется администратору; подписка не включается автоматически.',whatsapp:'WhatsApp',call:'Позвонить',email:'Эл. почта'}
   };
   const activationCopy={
-    ar:{button:'طلب التفعيل عبر واتساب',message:(name,amount,days)=>`مرحبًا، أريد طلب تفعيل اشتراك ${name} في WOW Furniture بسعر ${amount} لمدة ${days} يومًا. الرجاء توضيح خطوات التفعيل.`},
-    en:{button:'Request activation on WhatsApp',message:(name,amount,days)=>`Hello, I'd like to request activation of the WOW Furniture ${name} plan for ${amount}, duration ${days} days. Please share the activation steps.`},
-    tr:{button:'WhatsApp üzerinden etkinleştirme iste',message:(name,amount,days)=>`Merhaba, WOW Furniture ${name} paketini ${days} gün için ${amount} fiyatla etkinleştirmek istiyorum. Aktivasyon adımlarını paylaşır mısınız?`},
-    fr:{button:'Demander l’activation sur WhatsApp',message:(name,amount,days)=>`Bonjour, je souhaite demander l'activation de l'abonnement WOW Furniture ${name}, pour ${days} jours au prix de ${amount}. Merci de m'indiquer les étapes.`},
-    ru:{button:'Запросить активацию в WhatsApp',message:(name,amount,days)=>`Здравствуйте! Хочу запросить подключение тарифа WOW Furniture «${name}» на ${days} дней за ${amount}. Сообщите, пожалуйста, порядок активации.`}
+    ar:{button:'طلب التفعيل عبر واتساب',message:(name,amount,days)=>`مرحبًا، أريد طلب تفعيل اشتراك ${name} في Mark Robot بسعر ${amount} لمدة ${days} يومًا. الرجاء توضيح خطوات التفعيل.`},
+    en:{button:'Request activation on WhatsApp',message:(name,amount,days)=>`Hello, I'd like to request activation of the Mark Robot ${name} plan for ${amount}, duration ${days} days. Please share the activation steps.`},
+    tr:{button:'WhatsApp üzerinden etkinleştirme iste',message:(name,amount,days)=>`Merhaba, Mark Robot ${name} paketini ${days} gün için ${amount} fiyatla etkinleştirmek istiyorum. Aktivasyon adımlarını paylaşır mısınız?`},
+    fr:{button:'Demander l’activation sur WhatsApp',message:(name,amount,days)=>`Bonjour, je souhaite demander l'activation de l'abonnement Mark Robot ${name}, pour ${days} jours au prix de ${amount}. Merci de m'indiquer les étapes.`},
+    ru:{button:'Запросить активацию в WhatsApp',message:(name,amount,days)=>`Здравствуйте! Хочу запросить подключение тарифа Mark Robot «${name}» на ${days} дней за ${amount}. Сообщите, пожалуйста, порядок активации.`}
   };
   const fxWords={
     ar:{equivalent:'المقابل بالليرة التركية',loading:'جارٍ قراءة سعر البنك المركزي...',unavailable:'السعر الرسمي غير متاح',rate:'سعر بيع العملات'},
@@ -158,7 +158,8 @@
       if(lowestDailyCost)card.dataset.recommended='true';
       const visualNode=visual(item.key);
       const eyebrow=make('span','platform-plan-eyebrow',lowestDailyCost?w.recommended:w[item.key]);
-      const name=make('h4','',plan?.name||w[item.key]);
+      const planName=plan?.name&&plan.name!==item.name?plan.name:w[item.key];
+      const name=make('h4','',planName);
       const pitch=make('p','platform-plan-pitch',days===item.days?w.pitch[index]:'');
       pitch.hidden=!pitch.textContent;
       const price=make('strong','platform-plan-price');
@@ -199,13 +200,13 @@
       const lang=document.documentElement.lang in activationCopy?document.documentElement.lang:'ar';
       const whats=activationCopy[lang];
       const formattedAmount=money(amount,currency,lang);
-      const activationText=whats.message(plan?.name||w[item.key],formattedAmount,Number(days));
+      const activationText=whats.message(planName,formattedAmount,Number(days));
       const whatsappUrl=new URL('https://wa.me/'+whatsappNumber);
       whatsappUrl.searchParams.set('text',activationText);
       const activate=addIcon(make('a','platform-plan-activate',whats.button),'whatsapp');
       activate.href=whatsappUrl.toString();
       activate.target='_blank';activate.rel='noopener noreferrer';activate.referrerPolicy='no-referrer';
-      activate.setAttribute('aria-label',whats.button+' · '+(plan?.name||w[item.key]));
+      activate.setAttribute('aria-label',whats.button+' · '+(planName));
       const actions=make('div','platform-plan-actions');
       actions.append(activate,button);
       card.append(visualNode,eyebrow,name,pitch,price,fx,duration,monthly,featureList,note,label,actions);
