@@ -199,7 +199,9 @@
       const inset=root.innerHeight-viewport.height;
       let available='';
       if(inset>100&&viewport.scale===1&&app.contains(document.activeElement)&&document.activeElement.matches('textarea,input')){
-        const height=viewport.offsetTop+viewport.height-chatPage.getBoundingClientRect().top;
+        // Keep the last row clear of the keyboard even when the viewport and layout round independently.
+        const keyboardClearance=4;
+        const height=viewport.offsetTop+viewport.height-chatPage.getBoundingClientRect().top-keyboardClearance;
         available=Math.max(0,height)+'px';
       }
       if(chatPage.style.getPropertyValue('--wf-chat-keyboard-space')===available)return;

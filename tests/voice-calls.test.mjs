@@ -137,7 +137,9 @@ test('WOW familiar chat UI, in-chat events, customer signup and release source p
  read('../supabase/release.json')]);
  assert.match(signup,/actions\.append\(button\('register'/);
  assert.match(signup,/if\(!options\.registrationEnabled\)/);
- assert.match(html,/modules\/chat\/call-ui\.js\?v=276/);
+ const callUIAsset=/<script\b[^>]*src="(modules\/chat\/call-ui\.js\?v=\d+)"/.exec(html)?.[1];
+ assert(callUIAsset,"load the call interface");
+ assert(sw.includes("'./"+callUIAsset+"'"),"precache the exact call interface used by the page");
  const channelAsset=/<script\b[^>]*src="(modules\/chat\/realtime-channel\.js\?v=\d+)"/.exec(html)?.[1];
  assert(channelAsset,"load the realtime call transport");
  assert(sw.includes("'./"+channelAsset+"'"),"precache the exact call transport used by the page");
