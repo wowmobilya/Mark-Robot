@@ -330,7 +330,7 @@
    if(!alive||polling||busy)return;
    const session=api.getSession?.();
    if(!session?.authenticated||getMe()!==me){if(call||local)cleanup();return;}
-   polling=true;
+   polling=true;const pending=notified;
    try{
     if(call){await refreshCall();if(call?.status==='active'&&connected()&&Date.now()-qualityAt>7500){
       qualityAt=Date.now();await sampleQuality();
@@ -338,7 +338,7 @@
     else if(notified){
      const target=notified;
      const row=await request('status',{callId:target.callId});
-     notified=null;
+     if(notified===target)notified=null;
      if(alive&&!call&&api.getSession?.()?.authenticated&&getMe()===me&&callValid(row)&&
        row.id===target.callId&&row.roomId===target.roomId&&row.callerId!==me&&row.participants?.some(p=>p.id===me&&p.status==='invited')){
       call=row;emit();
@@ -349,14 +349,20 @@
      const requestCall=(result.calls||[]).find(c=>c.participantStatus==='invited'&&c.callerId!==me);
      if(requestCall){
       const row=await request('status',{callId:requestCall.id});
-      if(!alive||call||!callValid(row))return;
+      if(!alive||call||!callValid(row)||row.callerId===me||
+         !row.participants?.some(p=>p.id===me&&p.status==='invited'))return;
       call=row;emit();
      }
     }
    }catch(error){
-    if(notified&&([401,403,404].includes(error?.status)||['ACCESS_DENIED','VOICE_CALL_UNAVAILABLE'].includes(error?.code)))notified=null;
+    if(notified===pending&&notified&&([401,403,404].includes(error?.status)||['ACCESS_DENIED','VOICE_CALL_UNAVAILABLE'].includes(error?.code)))notified=null;
     message(error);
-   }finally{polling=false;}
+   }finally{polling=false;if(notified&&notified!==pending)poll().catch(message);}
+  }
+  async function notifyInvitation(invite){
+   if(!alive||call||!valid(invite?.roomId)||!valid(invite?.callId))return;
+   notified={roomId:invite.roomId,callId:invite.callId};
+   await poll();
   }
   async function sampleQuality(){
    const activePeers=[...peers.values()].filter(peer=>peer.pc.connectionState==='connected');
@@ -463,7 +469,7 @@
   root.addEventListener?.('online',resume);
   root.addEventListener?.('offline',offline);
   emit();
-  return Object.freeze({selectRoom:joinRoom,start,accept,decline,finish,poll,micToggle,cameraToggle,switchCamera,switchMode,stop,
+  return Object.freeze({selectRoom:joinRoom,start,accept,decline,finish,poll,notifyInvitation,micToggle,cameraToggle,switchCamera,switchMode,stop,
    getState:()=>({call,muted,localStream:local,peers:[...peers.keys()],connected:connected(),relayReady,quality,busy})});
  }
  root.WFCallManager=Object.freeze({create});

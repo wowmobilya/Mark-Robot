@@ -24,7 +24,7 @@ function fixture({language='en',connection='idle',linkedOwner=false,configured=t
   let state={mode:'local',authenticated:false,linkedOwner,connection,workspaceId:'workspace',userId:null,currentAccount:null,authGeneration:0};
   const subscriptions=new Set(),events=new Map(),definitions=new Map(),mounts=[],calls={refresh:0,settings:0};
   const surface={body:new Element(),page:new Element(),actions:new Element()};
-  const document={createElement:tag=>new Element(tag),getElementById:()=>new Element(),querySelector:()=>({id:'page-'+route})};
+  const document={body:new Element('body'),createElement:tag=>new Element(tag),getElementById:()=>new Element(),querySelector:()=>({id:'page-'+route})};
   const root={document,navigator:{onLine:true},WFAccountPolicy:policy,showPage:id=>{route=id;},
     WFAccountAccess:{service:{getSnapshot:()=>local},can:key=>policy.can(local.currentAccount,key)},
     WFCloud:{getSnapshot:()=>state,getConfig:()=>({endpoint:'https://cloud.fixture.invalid'}),isConfigured:()=>configured,
@@ -149,4 +149,28 @@ test('published chat leads local workers directly to company login and returns t
   assert.equal(destination.searchParams.get('workspace'),'00000000-0000-4000-8000-000000000001');
   assert.equal(destination.hash,'#chat');
   assert.equal(f.calls.settings,0);assert.equal(f.mounts.length,0);
+});
+
+test('one authenticated call UI persists on non-chat routes and is retired at sign-out',async()=>{
+  const f=fixture(),instances=[];
+  f.root.WFChatCallUI={mount({container,api}){
+    assert.equal(container,f.root.document.body);
+    const instance={api,dispose(){this.retired=true;},updateLanguage(){}};
+    instances.push(instance);return instance;
+  }};
+  await settle();assert.equal(instances.length,0);
+  f.verify();await settle();
+  assert.equal(instances.length,1);
+  const callUi=instances[0];
+  let requests=0;f.root.WFCloud.request=async(action,body,{assertAuthorized})=>{
+    assertAuthorized();assert.equal(action,'chat.call.inbox');requests++;return {calls:[]};
+  };
+  await callUi.api.request('chat.call.inbox',{});
+  await assert.rejects(callUi.api.request('chat.send',{}),{code:'AUTH_REQUIRED'});
+  f.root.showPage('dashboard');await settle();
+  assert.equal(instances.length,1);assert.equal(callUi.retired,undefined);
+  f.setCloud({authenticated:false});await settle();
+  assert.equal(callUi.retired,true);
+  await assert.rejects(callUi.api.request('chat.call.inbox',{}),{code:'AUTH_REQUIRED'});
+  assert.equal(requests,1);
 });
