@@ -28,7 +28,10 @@ async function fixture(){
   setState(state){this.connectionState=state;this.iceConnectionState=state;this.onconnectionstatechange?.();this.oniceconnectionstatechange?.();}
  }
  const context={URL,Map,Set,Promise,JSON,console,Date:class extends Date{static now(){return now;}},isSecureContext:true,RTCPeerConnection:PeerConnection,
-  navigator:{onLine:true,mediaDevices:{getUserMedia:async()=>stream}},
+  navigator:{onLine:true,connection:{type:'wifi',
+   addEventListener:(name,fn)=>listeners.set('connection:'+name,fn),
+   removeEventListener:(name,fn)=>{if(listeners.get('connection:'+name)===fn)listeners.delete('connection:'+name);}},
+   mediaDevices:{getUserMedia:async()=>stream}},
   setTimeout:(fn,delay)=>{const id=++sequence;tasks.set(id,{fn,at:now+delay});return id;},clearTimeout:id=>tasks.delete(id),
   addEventListener:(name,fn)=>listeners.set(name,fn),removeEventListener:(name,fn)=>{if(listeners.get(name)===fn)listeners.delete(name);},
   WFCallRealtime:{create(options){
@@ -127,4 +130,20 @@ test('a TURN refresh from the previous network cannot spend or exceed the new re
  f.onIceRequest(null);release();await f.flush();await f.tick(400);
  assert.equal(f.pc.restarts,1,'Only a recovery attempt belonging to the current network can restart ICE');
  await f.tick(30000);assert.equal(f.pc.restarts,3);f.manager.stop();
+});
+
+test('Wi-Fi to cellular refreshes a still-connected call without replacing the peer or media',async()=>{
+ const f=await fixture(),before=f.iceRequests();
+ const connection=f.context.navigator.connection;
+ const change=f.listeners.get('connection:change');
+ connection.type='unknown';change();
+ connection.type='wifi';change();
+ await f.tick(400);assert.equal(f.pc.restarts,0);
+ connection.type='cellular';change();
+ await f.tick(400);assert.equal(f.pc.restarts,1);
+ assert.equal(f.iceRequests(),before+1);
+ assert.equal(f.manager.getState().connected,true);
+ assert.equal(f.pc.getSenders()[0].track,f.track);
+ assert.equal(f.track.readyState,'live');
+ f.pc.setState('connected');f.manager.stop();
 });

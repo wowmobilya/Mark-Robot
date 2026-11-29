@@ -29,9 +29,10 @@ test('focused incoming, connected, compact and restored calls on mobile and desk
        finish(){state.call=null;emit();},decline(){state.call=null;emit();}
      };}};
      window.markConnected=()=>{state.connected=true;state.call.startedAt=new Date().toISOString();callbacks.onRemote(peer,fixtureStream.clone());emit();};
-     window.view=WFChatCallUI.mount({container:document.getElementById('test-chat'),api:{getSession:()=>({userId:me}),can:()=>true}});emit();
+     window.view=WFChatCallUI.mount({container:document.body,api:{getSession:()=>({userId:me}),can:()=>true}});emit();
    });
    const dialog=page.getByRole('dialog',{name:'Mark'});await dialog.waitFor();
+   assert.equal(await dialog.evaluate(node=>!!node.closest('#page-chat')),false,'incoming call is mounted outside the chat route');
    assert.equal(await page.evaluate(()=>vibrations.some(v=>Array.isArray(v)&&v.length>1)),true,'foreground incoming call vibrates when supported');
    const size=await dialog.boundingBox();
    if(width<780||height<580){assert.equal(Math.round(size.width),width);assert.equal(Math.round(size.height),height);}

@@ -87,11 +87,11 @@
   historyTitle.setAttribute('aria-expanded','false');historyList.hidden=true;history.append(historyTitle,historyList);
   layout.append(panel,note,history);container.append(layout);doc.body.append(bar);
   let manager=null,lastState=null,historyRows=[],language='ar',error='',shownRoom=null,presence=[];
-  let remoteMuted=false,outputDeviceId=null;
+  let remoteMuted=false,outputDeviceId=null,controlsContainer=container;
   // Original WOW ringtone: audio needs an unlocked AudioContext from a user gesture.
   // Vibration is best-effort and depends on browser/OS support and settings.
   const ringer=(()=>{
-    let context=null,timer=null,active=false,unlockPending=false;
+    let context=null,timer=null,active=false;
     const playing=new Set();
     function stop(){
       active=false;if(timer!==null){root.clearInterval(timer);timer=null;}
@@ -116,13 +116,12 @@
       }
     }
     function unlock(){
-      if(unlockPending)return;
       const Audio=root.AudioContext||root.webkitAudioContext;
       if(!Audio)return;
-      try{if(!context)context=new Audio();unlockPending=true;
-        Promise.resolve(context.resume()).then(()=>{unlockPending=false;if(active)pulse();})
-          .catch(()=>{unlockPending=false;});
-      }catch(_){unlockPending=false;}
+      try{if(!context)context=new Audio();
+        Promise.resolve(context.resume()).then(()=>{if(active)pulse();})
+          .catch(()=>{});
+      }catch(_){}
     }
     function sync(next){
       if(active===next)return;
@@ -130,11 +129,14 @@
     }
     const onVisibility=()=>{if(doc.visibilityState==='hidden')sync(false);else render();};
     const onGesture=()=>{if(!context||context.state!=='running')unlock();};
-    doc.addEventListener('pointerdown',onGesture,{capture:true});
+    doc.addEventListener('click',onGesture,{capture:true});
+    doc.addEventListener('pointerup',onGesture,{capture:true});
+    doc.addEventListener('touchend',onGesture,{capture:true});
     doc.addEventListener('keydown',onGesture,{capture:true});
     doc.addEventListener('visibilitychange',onVisibility);
     return {unlock,sync,ready:()=>!!context&&context.state==='running',
-      dispose(){stop();doc.removeEventListener('pointerdown',onGesture,true);
+      dispose(){stop();doc.removeEventListener('click',onGesture,true);
+        doc.removeEventListener('pointerup',onGesture,true);doc.removeEventListener('touchend',onGesture,true);
         doc.removeEventListener('keydown',onGesture,true);doc.removeEventListener('visibilitychange',onVisibility);
         context?.close?.().catch?.(()=>{});}};
   })();
@@ -230,8 +232,8 @@
   }
   function render(){
    language=locale();displayHistory();const state=lastState;const c=state?.call;
-   for(const start of container.querySelectorAll('[data-call-start]'))start.disabled=!enabled||!!c||!!state?.busy||!api.can?.('chat.edit');
-   const ringing=!!c&&c.status==='ringing'&&c.callerId!==api.getSession?.()?.userId&&
+   for(const start of controlsContainer.querySelectorAll('[data-call-start]'))start.disabled=!enabled||!!c||!!state?.busy||!api.can?.('chat.edit');
+   const ringing=!!c&&['ringing','active'].includes(c.status)&&c.callerId!==api.getSession?.()?.userId&&
       c.participants?.some(p=>p.id===api.getSession?.()?.userId&&p.status==='invited')&&doc.visibilityState!=='hidden';
    ringer.sync(!!ringing);
    note.textContent=error;note.hidden=!error||!!c;panel.hidden=!c;layout.classList.toggle('wf-calling-active',!!c||!!error);
@@ -322,7 +324,7 @@
    });
   }catch(_){enabled=false;}
   const showAlertOption=snapshot=>{
-   for(const control of container.querySelectorAll('[data-call-alerts]')){
+   for(const control of controlsContainer.querySelectorAll('[data-call-alerts]')){
     control.disabled=!!snapshot?.busy;
     control.setAttribute('aria-label',t(snapshot?.canEnable?'alerts':'alertOptions'));
     control.title=root.WFCallPushStatus?.describe(snapshot)||t('alertOptions');
@@ -362,9 +364,16 @@
    shownRoom=room;error='';render();historyRows=[];displayHistory();
    if(manager)await manager.selectRoom(room).catch(()=>{});
   }
+  const tick=()=>{if(doc.visibilityState==='visible'||lastState?.call?.status==='active')manager?.poll().catch(()=>{});};
+  const wake=event=>{
+   const session=api.getSession?.();
+   if(event.data?.type==='wf-incoming-call'&&event.data.userId===session?.userId&&event.data.workspaceId===session?.workspaceId)receiveInvitation(event.data);
+  };
+  const receiveInvitation=invitation=>manager?.notifyInvitation(invitation).catch(()=>{});
   if(manager){
-   const tick=()=>{if(doc.visibilityState==='visible'||lastState?.call?.status==='active')manager.poll().catch(()=>{});};
-   ticking=root.setInterval(tick,3500);manager.poll().catch(()=>{});
+   ticking=root.setInterval(tick,3500);tick();
+   doc.addEventListener('visibilitychange',tick);root.addEventListener('online',tick);
+   root.navigator?.serviceWorker?.addEventListener('message',wake);
   }
   render();
   function startPrivate(room,kind){
@@ -372,8 +381,17 @@
    return manager.start(room,kind);
   }
   return Object.freeze({controls,startPrivate,selectRoom,renderHistoryInFeed:feedHistory,refresh:()=>manager?.poll(),
-   hasActiveCall:()=>!!lastState?.call,updateLanguage:render,
-   dispose(){ringer.dispose();unsubscribeAlerts?.();if(ticking)root.clearInterval(ticking);manager?.stop();bar.remove();historyContainer?.querySelector?.('[data-wf-call-history]')?.remove();layout.remove();}});
+   hasActiveCall:()=>!!lastState?.call,updateLanguage:render,receiveInvitation,
+   attach(chatContainer,feed){
+    controlsContainer=chatContainer;historyContainer=feed;chatContainer.append(history);
+    return ()=>{
+     if(historyContainer!==feed)return;
+     feed.querySelector('[data-wf-call-history]')?.remove();
+     controlsContainer=container;historyContainer=null;layout.append(history);
+     selectRoom(null).catch(()=>{});
+    };
+   },
+   dispose(){doc.removeEventListener('visibilitychange',tick);root.removeEventListener('online',tick);root.navigator?.serviceWorker?.removeEventListener('message',wake);ringer.dispose();unsubscribeAlerts?.();if(ticking)root.clearInterval(ticking);manager?.stop();bar.remove();historyContainer?.querySelector?.('[data-wf-call-history]')?.remove();layout.remove();}});
  }
  root.WFChatCallUI=Object.freeze({mount});
 })(globalThis);

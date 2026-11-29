@@ -68,7 +68,25 @@
   const transport=root.WFModuleTransport?.create({store:deviceStore,identity:moduleIdentity,can,remote:(action,payload,assertAuthorized)=>cloud.request(action,payload,{authenticated:true,assertAuthorized}),
     verifySession:()=>cloud.refresh(),onBindingRevoked:()=>{ownerGrant?.recheck();schedule();}});
   transport?.start();
-  let lastScope=scope(moduleSession()),queued=false;
+  let lastScope=scope(moduleSession()),queued=false,callIdentity='',callUi=null;
+  function syncCalls(){
+    const identity=session().authenticated&&can('chat.edit')&&scope(session());
+    if(identity===callIdentity&&callUi)return callUi;
+    callUi?.dispose();callUi=null;callIdentity='';
+    if(!identity||!root.WFChatCallUI||!doc.body)return null;
+    const assertAuthorized=()=>{if(identity!==scope(session())||!session().authenticated||!can('chat.edit'))throw failure();};
+    const api={getSession:session,can,request:async(action,payload)=>{
+      assertAuthorized();
+      if(!action.startsWith('chat.call.'))throw failure();
+      const result=await cloud.request(action,payload,{authenticated:true,assertAuthorized});
+      assertAuthorized();return result;
+    },realtimeCredentials:async()=>{
+      assertAuthorized();const result=await cloud.realtimeCredentials();assertAuthorized();
+      if(result.userId!==session().userId)throw failure();
+      return result;
+    }};
+    callUi=root.WFChatCallUI.mount({container:doc.body,api,lang:locale});callIdentity=identity;return callUi;
+  }
   const group=doc.createElement('div');group.className='wf-module-nav';
   doc.getElementById('wf-nav-main')?.append(group);
 
@@ -143,7 +161,7 @@
       if(!active()||value.userId!==session().userId)throw failure();
       return value;
     };
-    const api=Object.freeze({...scoped,request,realtimeCredentials,can,getSession:moduleSession,open,notify:(message,type)=>ops.notify(message,type)});
+    const api=Object.freeze({...scoped,request,realtimeCredentials,can,getSession:moduleSession,open,callUi:entry.id==='chat'?syncCalls():null,notify:(message,type)=>ops.notify(message,type)});
     if(scoped)entry.status=root.WFModuleStatus?.mount(entry.surface.statusbar,api,locale);
     try{
       const instance=await entry.definition.mount({container:entry.surface.body,api,lang:locale(),locale,params:entry.params,route:entry.id,
@@ -155,7 +173,7 @@
     }catch(_){if(generation===entry.generation){release(entry);const latest=moduleSession();notice(entry,scope(latest)?'error':connectionNotice(entry,latest));}}
   }
   function sync(){
-    ownerGrant?.update().catch(()=>{});transport?.update();
+    ownerGrant?.update().catch(()=>{});transport?.update();syncCalls()?.updateLanguage();
     const nowScope=scope(moduleSession());
     if(nowScope!==lastScope){lastScope=nowScope;for(const entry of entries.values())release(entry);}
     for(const entry of entries.values()){
@@ -215,10 +233,10 @@
   root.addEventListener('wf-account-access-change',schedule);
   root.addEventListener('wf-cloud-session-change',schedule);
   root.addEventListener('hashchange',schedule);
-  root.addEventListener('pagehide',()=>{for(const entry of entries.values())release(entry);});
+  root.addEventListener('pagehide',()=>{for(const entry of entries.values())release(entry);callUi?.dispose();callUi=null;callIdentity='';});
   root.addEventListener('pageshow',schedule);root.addEventListener('online',schedule);root.addEventListener('offline',schedule);doc.addEventListener?.('visibilitychange',schedule);
-  root.addEventListener('beforeunload',event=>{if([...entries.values()].some(dirty)){event.preventDefault();event.returnValue='';}});
-  function guard(){root.WFAppUpdates?.registerGuard?.('mark-robot-modules',()=>[...entries.values()].some(entry=>!!entry.instance?.hasUnsavedChanges?.()));}
+  root.addEventListener('beforeunload',event=>{if(callUi?.hasActiveCall()||[...entries.values()].some(dirty)){event.preventDefault();event.returnValue='';}});
+  function guard(){root.WFAppUpdates?.registerGuard?.('mark-robot-modules',()=>!!callUi?.hasActiveCall()||[...entries.values()].some(dirty));}
   guard();root.addEventListener('load',guard,{once:true});
   root.WFModules=Object.freeze({register,open,refresh:()=>{const entry=entries.get(current());if(entry&&mayLeave(entry))activate(entry,true);},
     getSession:session,can,locale});

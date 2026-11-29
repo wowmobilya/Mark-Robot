@@ -72,8 +72,11 @@
     if (match?.duplicate || !entry&&parsed?.scope?.kind==='call'){
       options.silent=true;delete options.vibrate;
     }
+    if(match&&entry.kind==='call'&&!match.duplicate){
+      await tellWindows({type:'wf-incoming-call',userId:parsed.scope.userId,workspaceId:parsed.scope.workspaceId,...entry.params}).catch(()=>{});
+    }
     await root.registration.showNotification(entry?.title || brand[lang], options);
-    if (match) await tellWindows({type: 'wf-push-changed',audible:!match.duplicate&&entry.kind!=='call.missed'}).catch(() => {});
+    if (match) await tellWindows({type: 'wf-push-changed',audible:!match.duplicate&&!['call','call.missed'].includes(entry.kind)}).catch(() => {});
   }
   function destination(binding) {
     const url = new URL(base.href);

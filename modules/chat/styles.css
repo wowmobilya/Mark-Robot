@@ -273,3 +273,66 @@ html[data-theme="dark"] .wf-chat-thread:has(.wf-chat-feed[data-mark-paper="auto"
 
 #page-chat .wf-chat-bubble footer .wf-chat-audio-details {min-height:40px;max-width:100%;margin-inline-end:auto;padding:.25rem .12rem;border:0;background:transparent;box-shadow:none;color:var(--text2);font-size:.78rem;text-decoration:underline;text-underline-offset:.18em;overflow-wrap:anywhere}
 @media(pointer:coarse) {#page-chat .wf-chat-bubble footer .wf-chat-audio-details {min-height:44px}}
+
+/* Focus the chat workspace while retaining its own back control. */
+@media screen {
+  body:has(#page-chat.active) :is(.navbar,#bottomNav) {display:none!important}
+  body:has(#page-chat.active) #mainContent {padding-block-end:0!important}
+  #page-chat.active:has(.wf-chat) {
+    height:var(--wf-chat-keyboard-space,calc(100dvh - 24px - env(safe-area-inset-bottom,0px)));
+  }
+}
+#page-chat .wf-chat {
+  --chat-accent:var(--brand-primary,#176880);
+  --chat-tint:color-mix(in srgb,var(--chat-accent) 10%,var(--card));
+  border-radius:clamp(12px,2vw,22px);
+}
+#page-chat .wf-chat-head {
+  background:linear-gradient(105deg,var(--chat-tint),var(--card) 80%);
+}
+#page-chat .wf-chat-side {background:var(--card)}
+#page-chat .wf-chat-avatar {color:var(--text);background:var(--chat-tint)}
+#page-chat .wf-chat .wf-chat-room.active {
+  background:var(--chat-tint);
+  border-inline-start-color:var(--chat-accent);
+}
+#page-chat .wf-chat-line.own .wf-chat-bubble {
+  background:color-mix(in srgb,var(--chat-accent) 18%,var(--card));
+}
+#page-chat .wf-chat-composer {
+  border-block-end:0;
+  padding-block:.55rem;
+}
+
+#page-chat .wf-chat-leading-tools .wf-chat-emoji {
+  appearance:none;
+  cursor:pointer;
+  flex:none;
+  width:44px;
+  height:44px;
+  padding:0;
+  text-align:center;
+  font-size:1.1rem;
+}
+
+.wf-collab-dialog .wf-chat-wallpaper-preview:not([hidden]) {
+  min-height:5.5rem;
+  height:auto;
+  display:grid;
+  place-items:center;
+  border:1px solid var(--border);
+  border-radius:14px;
+  font-weight:700;
+  color:var(--text);
+}
+.wf-collab-dialog .wf-chat-wallpaper-preview[data-mark-paper=day] {
+  background:linear-gradient(135deg,#e0f4fa,#f4f9ff);
+  color:#183e55;
+}
+.wf-collab-dialog .wf-chat-wallpaper-preview[data-mark-paper=night] {
+  background:linear-gradient(135deg,#183349,#24294c);
+  color:#f0f6ff;
+}
+.wf-collab-dialog .wf-chat-wallpaper-preview[data-mark-paper=auto] {
+  background:linear-gradient(120deg,var(--card),var(--ui-soft,var(--bg)));
+}
