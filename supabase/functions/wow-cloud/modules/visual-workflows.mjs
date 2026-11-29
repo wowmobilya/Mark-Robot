@@ -8,11 +8,14 @@ const materialsCore=globalThis.WowWorkflowMaterialsCore||materialModule.default;
 const keys={
   status:[],definitions:[],recipes:[],runs:['offset?'],run:['id'],inbox:['offset?'],materials:['runIds?'],
   'departments.save':['requestId','expectedRevision','departments'],
+  'automation.save':['requestId','expectedRevision','galleryDefinitionId','pushEnabled?'],
   'definition.save':['requestId','id','expectedRevision','title','graph'],
   'definition.publish':['requestId','id','expectedRevision'],
   'recipe.save':['requestId','expectedRevision','recipe'],
   'source.preview':['definitionId','sourceKind','sourceId'],
   'run.start':['requestId','definitionId','sourceKind','sourceId','sourceRevision','lines?','overrides?'],
+  'run.recalculate':['requestId','id','expectedRevision','lineOverrides?'],
+  'run.advance':['requestId','id','expectedRevision','reason'],
   'run.cancel':['requestId','id','expectedRevision'],'task.complete':['requestId','id','expectedRevision']
 };
 const exact=(o,list)=>o!==null&&typeof o==='object'&&!Array.isArray(o)&&
@@ -29,6 +32,9 @@ function validate(method,body){
   const {action,...data}=body;
   for(const key of ['requestId','id','definitionId'])if(key in data)data[key]=uuid(data[key]);
   if('expectedRevision' in data)demand(integer(data.expectedRevision));
+  if(method==='automation.save'&&data.galleryDefinitionId!==null)data.galleryDefinitionId=uuid(data.galleryDefinitionId);
+  if('pushEnabled' in data)demand(typeof data.pushEnabled==='boolean');
+  if(method==='run.advance')demand(text(data.reason,300)&&data.reason.length>=3);
   if('offset' in data)demand(integer(data.offset));
   if('runIds' in data){
     demand(Array.isArray(data.runIds)&&data.runIds.length<=100);
@@ -61,10 +67,39 @@ function validate(method,body){
         exact(l,['lineId','productId','variantKey','label','quantity','unit'])&&text(l.lineId,128)&&validId(l.productId)&&
         text(l.variantKey,128)&&text(l.label,160,true)&&text(l.unit,48)&&quantity(l.quantity))&&unique(data.lines,l=>l.lineId));
     }else demand(!('lines' in data));
-    if('overrides' in data)demand(Array.isArray(data.overrides)&&data.overrides.length<=500&&data.overrides.every(o=>
-      exact(o,['lineId','recipe'])&&text(o.lineId,128)&&recipeOK(o.recipe))&&unique(data.overrides,o=>o.lineId));
   }
+  for(const key of ['overrides','lineOverrides'])if(key in data)demand(Array.isArray(data[key])&&data[key].length<=500&&data[key].every(o=>
+    exact(o,['lineId','recipe'])&&text(o.lineId,128)&&recipeOK(o.recipe))&&unique(data[key],o=>o.lineId));
   return data;
+}
+
+// A repair is an explicit new material snapshot of the same source. Accepted
+// valid recipes and retained order overrides keep their original values and
+// catalog units; only missing/invalid model recipes take a newly accepted version.
+function repairedInput(prior,latest,lineOverrides){
+  demand(prior&&latest&&Array.isArray(prior.lines)&&Array.isArray(prior.recipes)&&Array.isArray(prior.catalog)&&
+    Array.isArray(prior.overrides)&&Array.isArray(latest.recipes)&&Array.isArray(latest.catalog));
+  const key=r=>JSON.stringify([r?.productId,r?.variantKey]);
+  const matches=(o,l)=>o.lineId===l.lineId&&o.recipe.productId===l.productId&&o.recipe.variantKey===l.variantKey;
+  const retained=prior.overrides.filter(o=>o?.recipe&&prior.lines.some(l=>matches(o,l)));
+  const edits=new Set((lineOverrides||[]).map(o=>o.lineId));
+  for(const o of lineOverrides||[])demand(prior.lines.some(l=>matches(o,l))&&materialsCore.validateRecipe(o.recipe,latest.catalog).ok);
+  const overrides=lineOverrides?.length===0?[]:[...retained.filter(o=>!edits.has(o.lineId)),...(lineOverrides||[])];
+  const counts=new Map();for(const r of prior.recipes)counts.set(key(r),(counts.get(key(r))||0)+1);
+  const pinned=prior.recipes.filter(r=>{
+    const used=prior.lines.filter(l=>key(l)===key(r)&&!overrides.some(o=>o.lineId===l.lineId));
+    return r&&used.length>0&&counts.get(key(r))===1&&r.workspaceId===prior.workspaceId&&
+      materialsCore.validateRecipe(r,prior.catalog).ok&&used.every(l=>l.unit===r.yieldUnit);
+  });
+  const pinnedKeys=new Set(pinned.map(key));
+  const pinnedCatalog=new Set(pinned.flatMap(r=>r.components.map(c=>c.catalogId)));
+  for(const o of retained)if(!edits.has(o.lineId)&&lineOverrides?.length!==0&&materialsCore.validateRecipe(o.recipe,prior.catalog).ok)
+    for(const c of o.recipe.components)pinnedCatalog.add(c.catalogId);
+  const recipes=[...pinned,...latest.recipes.filter(r=>!pinnedKeys.has(key(r)))];
+  const usedCatalog=new Set([...recipes,...overrides.map(o=>o.recipe)].flatMap(r=>(Array.isArray(r?.components)?r.components:[]).map(c=>c?.catalogId)));
+  return {workspaceId:prior.workspaceId,sourceKind:prior.sourceKind,sourceId:prior.sourceId,sourceRevision:prior.sourceRevision,
+    lines:prior.lines,recipes,overrides,catalog:[...prior.catalog.filter(c=>pinnedCatalog.has(c.id)),
+      ...latest.catalog.filter(c=>usedCatalog.has(c.id)&&!pinnedCatalog.has(c.id))]};
 }
 
 export function createWorkflowService({workflowRpc,workflowJobs,workflowReady}){
@@ -99,12 +134,16 @@ export function createWorkflowService({workflowRpc,workflowJobs,workflowReady}){
             data.verifiedGraph=prior.graph;
           }
         }
+        if(method==='run.recalculate'){
+          const prior=await call('recalculate.input',{id:data.id});
+          if(prior.revision===data.expectedRevision)data.verifiedInput=repairedInput(prior.input,prior.latest,data.lineOverrides);
+        }
         if(['runs','run','inbox','materials'].includes(method)){
           const {workspaceId}=await call('scope',{});
           await process(workspaceId,method==='run'?data.id:null);
         }
         const result=await call(method,data);
-        if(method==='run.start'){
+        if(method==='run.start'||method==='run.recalculate'){
           const {workspaceId}=await call('scope',{});
           await process(workspaceId,result.runId);
         }

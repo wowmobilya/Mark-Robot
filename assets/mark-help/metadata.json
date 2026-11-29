@@ -66,6 +66,31 @@
       "bytes": 490728,
       "durationSeconds": 30.66775,
       "processing": "Original downloaded MP3 bytes; no pitch or speed edits."
+    },
+    "cad": {
+      "path": "assets/mark-help/ar-cad.mp3",
+      "text": "أهلين، معك مارك. من قسم تصميم الأثاث، فيك ترسم لوح أو دائرة، وتغيّر الأبعاد بالملّيمتر. حرّك القطعة بإيدك، أو اكتب مكانها بدقّة. بعد ما تجهّز الرسم، راجع كمية القطع ومساحة كل مادة. إذا بدك تربطها بموديل، اختار تجهيز وصفة الموديل. احفظ ملف المشروع وافتح الوصفة للمراجعة، وبعدها اعتمد الكميات بإيدك. وإذا استوردت ملف من دون وحدة، اختار الوحدة الصحيحة قبل ما تكمل. احفظ المشروع حتى ترجع تعدّل عليه، وصدّر ملف دي إكس إف لتبادل الأشكال.",
+      "generationId": "01a224f2-afcf-7c1a-b427-4727cc318646",
+      "sha256": "acf5493e6040518d787fa59f5ea8ba994a78798f994820ff918daa1d7dcc91ed",
+      "bytes": 585604,
+      "durationSeconds": 36.5975,
+      "provider": {
+        "name": "Artlist",
+        "voiceId": 224932,
+        "modelId": 2070,
+        "modelName": "Eleven v3",
+        "language": "Arabic",
+        "voice_stability": 0.5,
+        "voiceEffect": "NONE",
+        "durationSeconds": 36.59755102040816,
+        "credits": 86
+      },
+      "verification": {
+        "decoded": true,
+        "auditoryReviewed": false,
+        "accentVerified": false
+      },
+      "processing": "Original downloaded MP3 bytes; no pitch or speed edits."
     }
   }
 }

@@ -1,0 +1,164 @@
+'use strict';
+const {test}=require('node:test'),assert=require('node:assert/strict'),path=require('node:path');
+const {chromium,webkit}=require('playwright');
+const root=path.resolve(__dirname,'..'),a='11111111-1111-4111-8111-111111111111',b='22222222-2222-4222-8222-222222222222';
+const common=['workflow-core.js','workflow-materials-core.js','workflow-copy.js','workflow-editor.js','workflow-operations-ui.js','workflow-workspace.js','cad-core.js','cad-recipe-core.js','cad-copy.js','cad-workspace.js'];
+const style=['ui-identity.css','workflow-workspace.css','cad-workspace.css','operations-workspace.css','platform/dashboard.css','platform/manufacturing-control.css','platform/home-command-center.css'];
+async function fixture(t,{platform=false,hash,width=390}={}){
+ const engine=process.env.BROWSER_ENGINE==='webkit'?webkit:chromium,browser=await engine.launch(engine===chromium?{executablePath:process.env.CHROMIUM_PATH}:{});t.after(()=>browser.close());
+ const page=await browser.newPage({viewport:{width,height:900},hasTouch:true}),errors=[],calls=[];page.on('pageerror',e=>errors.push(e.message));t.after(()=>assert.deepEqual(errors,[]));
+ page.setDefaultTimeout(8000);
+ const state={hold:null,pending:null,denied:false,statusDenied:false,statusUnavailable:false,listUnavailable:false,listDenied:false,listHold:false,listPending:[],listName:'Company A'};
+ await page.addInitScript(({platform,a})=>{
+  if(platform)return;
+  window.person={id:'owner',role:'owner',permissions:[],status:'active',sessionVersion:1};window.generation=1;window.tenant=a;
+  window.S={products:[{id:7,name:'Panel model'}],invoices:[],lang:'en'};
+  window.WFAccountAccess={isRemote:()=>true,can:key=>WFAccountPolicy.can(person,key),canRoute:route=>WFAccountPolicy.canRoute(person,route),service:{getSnapshot:()=>({configured:true,currentAccount:person})}};
+  window.WFCloud={getSnapshot:()=>({authenticated:true,workspaceId:tenant,userId:person.id,role:person.role,sessionVersion:person.sessionVersion,authGeneration:generation,currentAccount:person}),request:async(action,payload={},opts={})=>{
+   opts.assertAuthorized?.();const response=await fetch('/service',{method:'POST',body:JSON.stringify({action,...payload})}),result=await response.json();opts.assertAuthorized?.();if(!response.ok)throw Object.assign(Error(result.error.code),{code:result.error.code});return result;
+  }};
+  window.showPage=function(id,push=true){if(!WFAccountAccess.canRoute(id))return false;for(const p of document.querySelectorAll('.page'))p.classList.toggle('active',p.id==='page-'+id);if(push)history.pushState({page:id},'','#'+id);return true;};
+ },{platform,a});
+ await page.route('**/*',async route=>{
+  const u=new URL(route.request().url()),file=u.pathname.slice(1);if(u.hostname!=='manufacturing-entry.fixture.invalid')return route.abort();
+  if(file==='service'){
+   const data=route.request().postDataJSON();calls.push(data);
+   const op=data.action.replace(/^platform\./,'');let result={};
+   if(op==='auth.signIn')result={session:{access_token:'fixture-founder',expires_at:Math.floor(Date.now()/1000)+3600},identity:{currentAccount:{id:'founder',name:'Founder',status:'active',sessionVersion:1}}};
+   else if(op==='company.list'){
+    const name=state.listName;if(state.listHold)await new Promise(resolve=>state.listPending.push(resolve));
+    if(state.listDenied)return route.fulfill({status:403,json:{ok:false,error:{code:'ACCESS_DENIED'}}});
+    if(state.listUnavailable)return route.fulfill({status:503,json:{ok:false,error:{code:'SERVICE_UNAVAILABLE'}}});
+    result={companies:[{id:a,name,status:'active',accounts:1},{id:b,name:'Company B',status:'active',accounts:1}],total:2};
+   }
+   else if(op==='company.activation')result={state:'active',canRecover:false};
+   else if(op==='workflow.context'){
+    if(state.hold)await new Promise(r=>state.pending=r);
+    if(state.denied)return route.fulfill({status:403,json:{ok:false,error:{code:'ACCESS_DENIED'}}});
+    result={workspaceId:data.workspaceId,name:data.workspaceId===a?'Company A':'Company B',products:[{id:7,name:'Panel model'}],hasMore:false};
+   }else if(op==='workflow.status'){
+    if(state.statusUnavailable)return route.fulfill({status:503,json:{ok:false,error:{code:'SERVICE_UNAVAILABLE'}}});
+    if(state.statusDenied)return route.fulfill({status:403,json:{ok:false,error:{code:'ACCESS_DENIED'}}});
+    result={workspaceId:data.workspaceId||a,canDesign:true,canStart:true,canViewRuns:true,canViewMaterials:true,canViewInbox:!platform,canEditTasks:!platform,accounts:[{id:'owner',name:'Company owner',role:'owner'}],departments:[],departmentRevision:0,channels:{inApp:true,push:false,email:false,whatsapp:false,phone:false},automation:{revision:0,galleryDefinitionId:null,galleryTitle:null,pushEnabled:false,pushReady:false}};
+   }else if(op==='workflow.recipes')result={items:[],catalog:[{id:'sheet',label:'MDF',unit:'m²'}]};
+   else if(['workflow.definitions','workflow.runs','workflow.inbox'].includes(op))result={items:[],hasMore:false};
+   else if(op==='workflow.materials')result={totals:[],unresolved:[],availability:'unknown'};
+   else assert.fail('Unexpected operation '+op);
+   return route.fulfill({json:{ok:true,...result}});
+  }
+  if(file.endsWith('wow-cloud-config.js'))return route.fulfill({contentType:'application/javascript',body:"window.WOW_CLOUD_CONFIG={workspaceId:'home',endpoint:'/service',publishableKey:'fixture'}"});
+  if(file==='platform/'&&platform)return route.fulfill({path:path.join(root,'platform/index.html'),contentType:'text/html; charset=utf-8'});
+  if(!file&&!platform)return route.fulfill({contentType:'text/html; charset=utf-8',body:'<!doctype html><html lang="en" data-wf-account-state="ready"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+style.filter(s=>!s.startsWith('platform')).map(s=>'<link rel="stylesheet" href="/'+s+'">').join('')+'<style>.page:not(.active){display:none}body{margin:0}</style></head><body><nav id="wf-nav-main"></nav><main id="mainContent"><section class="page active" id="page-dashboard"></section></main>'+['accounts-policy.js','operations-workspace.js',...common,'cad-entry.js'].map(s=>'<script src="/'+s+'"></script>').join('')+'</body></html>'});
+  if([...common,...style,'accounts-policy.js','operations-workspace.js','cad-entry.js','platform/dashboard.js','platform/manufacturing-control.js','assets/mark-face.svg'].includes(file))return route.fulfill({path:path.join(root,file)});
+  return route.abort();
+ });
+ await page.goto('https://manufacturing-entry.fixture.invalid/'+(platform?'platform/':'')+(hash||'#dashboard'));
+ if(platform){await page.locator('#lang').selectOption('en');await page.getByLabel('Founder username').fill('fixture');await page.getByLabel('Password',{exact:true}).fill('synthetic-password');await page.getByRole('button',{name:'Sign in',exact:true}).click();await page.locator('.platform-account-bar').waitFor();}
+ return {page,calls,state};
+}
+const cad=(p,key)=>p.locator('[data-cad-action="'+key+'"]');
+async function waitForList(state,count=1){
+ const deadline=Date.now()+5000;
+ while(state.listPending.length<count){assert.ok(Date.now()<deadline,'the directory request must reach its controlled response');await new Promise(resolve=>setTimeout(resolve,10));}
+}
+
+test('company CAD is a real route; cancelled browser Back keeps one prompt, matching URL and drawing',async t=>{
+ const {page}=await fixture(t);await page.evaluate(()=>history.replaceState({page:'dashboard'},'','#dashboard'));
+ await page.locator('[data-page="cad"]').click();await cad(page,'panel').click();assert.equal(await page.locator('[data-cad-shape]').count(),1);
+ let dialogs=0;const refuse=dialog=>{dialogs++;void dialog.dismiss();};page.on('dialog',refuse);await page.goBack();await page.waitForTimeout(100);
+ assert.equal(dialogs,1);assert.equal(new URL(page.url()).hash,'#cad');assert.equal(await page.locator('#page-cad.active').count(),1);assert.equal(await page.locator('[data-cad-shape]').count(),1);
+ page.removeListener('dialog',refuse);
+ await page.context().setOffline(true);await page.locator('[data-cad-field="width"]').fill('512');await cad(page,'apply').click();await page.context().setOffline(false);
+ assert.equal(await page.locator('[data-cad-field="width"]').inputValue(),'512');
+ await page.evaluate(()=>{person={...person,sessionVersion:2};generation++;dispatchEvent(new Event('wf-cloud-session-change'));});
+ assert.equal(await page.locator('[data-cad-shape]').count(),0);
+});
+
+test('founder CAD starts only after context authorization and keeps the same drawing through offline and language changes',async t=>{
+ const {page,state,calls}=await fixture(t,{platform:true,hash:'#manufacturing'});
+ assert.equal(await page.locator('.platform-section-menu > a').count(),6);
+ state.hold=true;await page.getByLabel('Company',{exact:true}).selectOption(a);await page.waitForTimeout(20);
+ assert.equal(await page.getByRole('button',{name:'Furniture CAD',exact:true}).isDisabled(),true);assert.equal(await page.locator('.wf-cad').count(),0);
+ state.hold=false;state.pending();await page.getByRole('button',{name:'Furniture CAD',exact:true}).click();await cad(page,'panel').click();
+ await page.context().setOffline(true);assert.equal(await page.locator('[data-cad-shape]').count(),1);
+ await page.locator('[data-cad-field="width"]').fill('734.5');await cad(page,'apply').click();
+ let prompts=0;page.on('dialog',dialog=>{prompts++;void dialog.dismiss();});await page.locator('#lang').selectOption('ar');
+ assert.equal(prompts,0);assert.equal(await page.locator('.wf-cad').getAttribute('dir'),'rtl');assert.equal(await page.locator('[data-cad-field="width"]').inputValue(),'734.5');
+ await page.context().setOffline(false);await page.waitForTimeout(150);
+ assert.equal(await page.locator('[data-cad-field="width"]').inputValue(),'734.5');assert.equal(await page.locator('[data-cad-shape]').count(),1);
+ assert.equal(calls.some(c=>c.action.endsWith('recipe.save')),false);
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+});
+
+test('founder CAD handoff opens an authorized real recipe draft and preserves the drawing when destination loading fails',async t=>{
+ const {page,state,calls}=await fixture(t,{platform:true,hash:'#manufacturing/'+a+'/cad',width:1200});
+ await cad(page,'panel').click();await page.locator('[data-cad-field="width"]').fill('1000');await page.locator('[data-cad-field="height"]').fill('500');await cad(page,'apply').click();
+ const [download]=await Promise.all([page.waitForEvent('download'),cad(page,'save').click()]);assert.match(download.suggestedFilename(),/markcad\.json$/);
+ await cad(page,'handoff').click();await page.locator('[data-cad-field="model"]').selectOption('0');await page.locator('[data-cad-field="catalog"]').selectOption('0');
+ state.statusUnavailable=true;await cad(page,'review').click();await page.waitForFunction(()=>document.querySelector('.cad-status')?.textContent===WFCadCopy.en.failed&&document.querySelector('[data-cad-action="review"]')?.disabled===false);
+ assert.equal(await page.locator('[data-cad-shape]').count(),1);assert.equal(await page.locator('[data-cad-field="width"]').inputValue(),'1000');
+ assert.equal(await page.locator('[data-cad-field="model"]').inputValue(),'0');assert.equal(await page.locator('[data-cad-field="catalog"]').inputValue(),'0');assert.equal(await page.locator('.ww-shell').count(),0);
+ state.statusUnavailable=false;await cad(page,'review').click();
+ await page.locator('.ww-tabs [data-tab="recipes"][aria-current="page"]').waitFor();await page.getByRole('button',{name:'Accept recipe',exact:true}).waitFor();
+ assert.equal(await page.getByLabel('Quantity',{exact:true}).inputValue(),'0.5');
+ assert.equal(calls.some(c=>c.action.endsWith('recipe.save')),false);assert.equal(await page.locator('.wf-cad').count(),0);
+});
+
+test('a founder can leave a translated CAD view offline and refresh the visible destination on reconnect',async t=>{
+ const {page,state,calls}=await fixture(t,{platform:true,hash:'#manufacturing/'+a+'/cad'});await cad(page,'panel').click();await page.locator('#lang').selectOption('ar');
+ await page.context().setOffline(true);let prompts=0;page.on('dialog',dialog=>{prompts++;void dialog.accept();});
+ await page.locator('.platform-section-menu > a[href="#home"]').click();await page.waitForFunction(()=>location.hash==='#home');
+ assert.equal(await page.locator('#platform-page-home').isVisible(),true);assert.equal(await page.locator('#platform-page-manufacturing').isVisible(),false);assert.equal(prompts,1);
+ const before=calls.filter(c=>c.action==='platform.company.list').length;state.listUnavailable=true;await page.context().setOffline(false);
+ await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('SERVICE_UNAVAILABLE'));
+ assert.equal(calls.filter(c=>c.action==='platform.company.list').length,before+1);assert.equal(await page.locator('#platform-page-home').isVisible(),true);assert.equal(new URL(page.url()).hash,'#home');
+ await page.evaluate(()=>{window.retainedHome=document.querySelector('#platform-page-home');});state.listUnavailable=false;await page.evaluate(()=>dispatchEvent(new Event('online')));
+ await page.waitForFunction(()=>!retainedHome.isConnected&&document.querySelector('#platform-page-home')?.hidden===false);
+ assert.equal(await page.locator('html').getAttribute('lang'),'ar');assert.equal(await page.locator('#status').textContent(),'');assert.equal(prompts,1);
+});
+
+test('a transient directory failure retains the rendered founder authority for a new manufacturing view',async t=>{
+ const {page,state}=await fixture(t,{platform:true,hash:'#home',width:1200});state.listUnavailable=true;await page.locator('#lang').selectOption('ar');
+ await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('SERVICE_UNAVAILABLE'));
+ assert.equal(await page.locator('#platform-page-home').isVisible(),true);
+ await page.locator('#platform-page-home a.pm-entry').click();await page.locator('.pm-company select').waitFor();
+ assert.equal(await page.locator('.pm-company select').isEnabled(),true);await page.locator('.pm-company select').selectOption(a);
+ await page.locator('.ww-tabs').waitFor();await page.locator('.pm-modes button').nth(1).click();await cad(page,'panel').click();assert.equal(await page.locator('[data-cad-shape]').count(),1);
+});
+
+test('a delayed directory refresh cannot replace a newer founder drawing or ask again to discard it',async t=>{
+ const {page,state}=await fixture(t,{platform:true,hash:'#home',width:1200});state.listHold=true;await page.locator('#lang').selectOption('ar');
+ await page.waitForFunction(()=>document.documentElement.lang==='ar');await waitForList(state);
+ await page.locator('#platform-page-home a.pm-entry').click();await page.locator('.pm-company select').waitFor();assert.equal(await page.locator('.pm-company select').isEnabled(),true);
+ await page.locator('.pm-company select').selectOption(a);await page.locator('.ww-tabs').waitFor();await page.locator('.pm-modes button').nth(1).click();await cad(page,'panel').click();
+ await page.locator('[data-cad-field="width"]').fill('812.125');await cad(page,'apply').click();let prompts=0;page.on('dialog',dialog=>{prompts++;void dialog.dismiss();});
+ const response=page.waitForResponse(r=>r.url().endsWith('/service')&&r.request().postDataJSON().action==='platform.company.list');state.listHold=false;state.listPending.shift()();await (await response).finished();await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+ assert.equal(await page.locator('[data-cad-shape]').count(),1);assert.equal(await page.locator('[data-cad-field="width"]').inputValue(),'812.125');assert.equal(prompts,0);assert.equal(new URL(page.url()).hash,'#manufacturing');
+});
+
+test('only the latest directory response may replace the founder shell and old authority cannot restore it',async t=>{
+ const {page,state}=await fixture(t,{platform:true,hash:'#home',width:1200});state.listHold=true;state.listName='Older directory';await page.locator('#lang').selectOption('ar');
+ await waitForList(state);state.listName='Latest directory';await page.locator('#lang').selectOption('tr');
+ await waitForList(state,2);
+ const settle=async release=>{const response=page.waitForResponse(r=>r.url().endsWith('/service')&&r.request().postDataJSON().action==='platform.company.list');release();await (await response).finished();await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));};
+ await settle(state.listPending[1]);assert.equal(await page.getByText('Latest directory',{exact:true}).count()>0,true);await settle(state.listPending[0]);
+ assert.equal(await page.getByText('Older directory',{exact:true}).count(),0);assert.equal(await page.locator('html').getAttribute('lang'),'tr');
+ state.listPending=[];await page.locator('#lang').selectOption('fr');await waitForList(state);
+ await page.evaluate(()=>dispatchEvent(new Event('pagehide')));await settle(state.listPending[0]);assert.equal(await page.locator('.platform-account-bar').count(),0);assert.equal(await page.locator('.platform-company-card').count(),0);
+});
+
+test('a directory authorization rejection still clears the founder session and explains the required access',async t=>{
+ const {page,state}=await fixture(t,{platform:true,hash:'#home'});state.listDenied=true;await page.locator('#lang').selectOption('ar');
+ await page.locator('.platform-login').waitFor();assert.equal(await page.locator('.platform-account-bar').count(),0);assert.match(await page.locator('#status').textContent(),/صلاحية مؤسس المنصة/);
+});
+
+test('a successful directory refresh respects a clean workspace that temporarily blocks departure',async t=>{
+ const {page,state}=await fixture(t,{platform:true,hash:'#home',width:1200});await page.evaluate(id=>{
+  const service=WFPlatformManufacturing;window.pendingWorkflowSave=false;
+  window.WFPlatformManufacturing={...service,mount(options){const instance=service.mount(options),leave=instance.canLeave;instance.canLeave=()=>!pendingWorkflowSave&&leave();window.trackedManufacturing=instance;return instance;}};
+  location.hash='#manufacturing/'+id+'/cad';
+ },a);await cad(page,'panel').click();await Promise.all([page.waitForEvent('download'),cad(page,'save').click()]);assert.equal(await page.evaluate(()=>trackedManufacturing.hasUnsavedChanges()),false);
+ state.listHold=true;await page.evaluate(()=>dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true})));await waitForList(state);await page.evaluate(()=>{pendingWorkflowSave=true;});
+ const response=page.waitForResponse(r=>r.url().endsWith('/service')&&r.request().postDataJSON().action==='platform.company.list');state.listHold=false;state.listPending.shift()();await (await response).finished();await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+ assert.equal(await page.locator('[data-cad-shape]').count(),1);assert.equal(await page.evaluate(()=>trackedManufacturing.canLeave()),false);
+});

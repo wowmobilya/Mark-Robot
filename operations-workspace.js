@@ -13,6 +13,7 @@
     'product-costs': {ar:'كلفة المنتجات',tr:'Ürün maliyetleri',en:'Product costs',fr:'Coût des produits',ru:'Себестоимость товаров'},
     'invoice-archive': {ar:'أرشيف الفواتير',tr:'Fatura arşivi',en:'Invoice archive',fr:'Archives des factures',ru:'Архив счетов'},
     'workflows': {ar:'سير العمل الذكي',tr:'Akıllı iş akışları',en:'Smart workflows',fr:'Parcours de travail',ru:'Умные процессы'},
+    'cad': {ar:'CAD الأثاث',tr:'Mobilya CAD',en:'Furniture CAD',fr:'CAO mobilier',ru:'Мебель CAD'},
     'manufacturing': {ar:'بطاقات التصنيع',tr:'Üretim fişleri',en:'Manufacturing tickets',fr:'Fiches de fabrication',ru:'Производственные задания'},
     'material-library': {ar:'مكتبة المواد والخامات',tr:'Malzeme kütüphanesi',en:'Material library',fr:'Bibliothèque des matières',ru:'Библиотека материалов'},
     'cost-analysis': {ar:'تحليل الكلفة والربح',tr:'Maliyet ve kâr analizi',en:'Cost and profit analysis',fr:'Analyse des coûts et des bénéfices',ru:'Анализ себестоимости и прибыли'},
@@ -41,6 +42,7 @@
     cost:'<rect x="5" y="2" width="14" height="20" rx="3"/><path d="M8 6h8M8 11h1m4 0h3m-8 4h1m4 0h3m-8 4h1m4 0h3"/>',
     archive:'<rect x="3" y="3" width="18" height="4" rx="1"/><path d="M5 7v14h14V7M9 11h6"/>',
     workflow:'<circle cx="5" cy="5" r="2"/><circle cx="19" cy="12" r="2"/><circle cx="5" cy="19" r="2"/><path d="M7 5h3c4 0 3 7 7 7M7 19h3c4 0 3-7 7-7"/>',
+    design:'<path d="M4 4h16v16H4zM4 9h16M9 4v16M13 16l4-4m-4 0h4v4"/>',
     factory:'<path d="M3 21V10l6 3V8l6 3V3h5l1 18Zm4-4h1m4 0h1m4 0h1"/>',
     material:'<path d="m3 7 9-4 9 4-9 4Zm0 5 9 4 9-4M3 17l9 4 9-4"/>',
     chart:'<path d="M4 3v18h17M8 17v-4m5 4V9m5 8V5"/>',
@@ -74,7 +76,7 @@
   group.append(groupTitle);
   for (const [id, title] of Object.entries(names)) {
     const link = make('button', 'nav-item'); link.type = 'button'; link.dataset.page = id;
-    const symbol = make('span', 'nav-icon'); symbol.innerHTML = icon({'package-labels':'label','product-costs':'cost','invoice-archive':'archive','manufacturing':'factory','workflows':'workflow','material-library':'material','cost-analysis':'chart','print-history':'print','review-center':'review','daily-tasks':'calendar','global-search':'search','purchase-planner':'package','purchase-followup':'review'}[id]);
+    const symbol = make('span', 'nav-icon'); symbol.innerHTML = icon({'package-labels':'label','product-costs':'cost','invoice-archive':'archive','manufacturing':'factory','workflows':'workflow','cad':'design','material-library':'material','cost-analysis':'chart','print-history':'print','review-center':'review','daily-tasks':'calendar','global-search':'search','purchase-planner':'package','purchase-followup':'review'}[id]);
     const caption = make('span'); link.append(symbol, caption);
     // The shared sidebar search invokes the original item's onclick handler.
     link.onclick = () => open(id);

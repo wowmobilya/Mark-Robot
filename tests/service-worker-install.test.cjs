@@ -8,12 +8,25 @@ const {webcrypto}=require('node:crypto');
 const source=fs.readFileSync(path.join(__dirname,'..','sw.js'),'utf8');
 const base='https://example.test/app/';
 const url=value=>new URL(typeof value==='string'?value:value.url,base).href;
+function documentAssets(document='index.html'){
+  const html=fs.readFileSync(path.join(__dirname,'..',document),'utf8');
+  return [...html.matchAll(/(?:src|href)=["']([^"']+\.(?:m?js|css)(?:\?[^"']*)?)["']/g)]
+    .map(match=>match[1]).filter(value=>!/^(?:https?:|data:|blob:)/.test(value))
+    .map(reference=>({reference,address:new URL(reference,url(document)).href}));
+}
+function documentAsset(asset,document=asset.startsWith('platform/')?'platform/index.html':'index.html'){
+  const pathname=new URL(url(asset)).pathname;
+  const matches=[...new Set(documentAssets(document).filter(item=>new URL(item.address).pathname===pathname).map(item=>item.address))];
+  assert.equal(matches.length,1,asset+' must have one current URL in '+document);
+  assert(new URL(matches[0]).searchParams.has('v'),asset+' must have an explicit release version');
+  return matches[0];
+}
 const music='./assets/gallery/wow-ambient-v1.mp3';
 const musicBytes=fs.readFileSync(path.join(__dirname,'..',music));
 const response=tag=>({ok:true,tag,clone(){return response(tag);}});
-function fixture({fail=()=>false,seed=false,networkResponse}={}){
-  let active=0,maximum=0,skip=0;const calls=[],requests=[],handlers={},stores=new Map();
-  const previous=new Map();if(seed)stores.set('wow-furniture-v205-test',previous);
+function fixture({fail=()=>false,seed=false,previousName='wow-furniture-v205-test',networkResponse}={}){
+  let active=0,maximum=0,skip=0;const calls=[],requests=[],imports=[],handlers={},stores=new Map();
+  const previous=new Map();if(seed)stores.set(previousName,previous);
   const cache=name=>({
     async match(request){return stores.get(name)?.get(url(request))?.clone();},
     async put(request,value){stores.get(name).set(url(request),value.clone());},
@@ -24,7 +37,7 @@ function fixture({fail=()=>false,seed=false,networkResponse}={}){
       finally{active--;}
     }
   });
-  const context={importScripts(){},URL,Headers,Response,Uint8Array,crypto:webcrypto,Request:class extends Request{constructor(value,options={}){super(url(value),options);}},
+  const context={importScripts(...scripts){imports.push(...scripts.map(url));},URL,Headers,Response,Uint8Array,crypto:webcrypto,Request:class extends Request{constructor(value,options={}){super(url(value),options);}},
     fetch:async(request,options)=>{calls.push(url(request));requests.push({request,options});if(fail(url(request)))throw new Error('network unavailable');return networkResponse?.(request,options)||
       (url(request)===url(music)?new Response(musicBytes,{headers:{'Content-Type':'audio/mpeg','Content-Length':String(musicBytes.length)}}):response('network:'+url(request)));},
     caches:{async keys(){return [...stores.keys()];},async open(name){if(!stores.has(name))stores.set(name,new Map());return cache(name);},async delete(name){return stores.delete(name);},async match(request){for(const data of stores.values())if(data.has(url(request)))return data.get(url(request)).clone();}},
@@ -35,7 +48,7 @@ function fixture({fail=()=>false,seed=false,networkResponse}={}){
   function install(){let pending;handlers.install({waitUntil(value){pending=value;}});return pending;}
   function activate(){let pending;handlers.activate({waitUntil(value){pending=value;}});return pending;}
   function request(asset,options={}){let pending;handlers.fetch({request:{url:url(asset),method:'GET',mode:'cors',headers:new Headers(),...options},respondWith(value){pending=value;}});return pending;}
-  return{context,install,activate,request,calls,requests,stores,get maximum(){return maximum;},get skip(){return skip;}};
+  return{context,install,activate,request,calls,requests,imports,stores,get maximum(){return maximum;},get skip(){return skip;}};
 }
 test('offline installation bounds network work and activates only after the required shell is ready',async()=>{
   const f=fixture(),pending=f.install();assert.equal(f.skip,0);await pending;
@@ -43,14 +56,12 @@ test('offline installation bounds network work and activates only after the requ
   const stored=f.stores.get(f.context.qa.CACHE_NAME);
   assert(stored.has(url('./index.html')));assert(stored.has(url('./')));
   assert.equal(f.calls.filter(value=>value===url('./')||value===url('./index.html')).length,1,'fetch the HTML once for both cache aliases');
-  const adminHtml=fs.readFileSync(path.join(__dirname,'..','platform','index.html'),'utf8');
-  const assets=[...adminHtml.matchAll(/(?:src|href)="([^"]+\?v=[^"]+)"/g)];
-  assert(assets.length>0,'admin shell must include versioned assets');
-  for(const [,asset] of assets){
-    const address=new URL(asset,url('./platform/index.html')).href;
-    assert(stored.has(address),asset+' missing from precache');
-  }
-  for(const asset of ['wow-dialog.js?v=1','wow-dialog.css?v=1','touch-keyboard.js?v=268','touch-keyboard.css?v=268','purchase-planner.js?v=3','invoice-preview.css?v=1','label-reprint-history.js?v=2','accounts-access.js?v=270','accounts-settings.css?v=2','modules/platform/cloud/wow-cloud-client.js?v=266','modules/platform/cloud/wow-cloud-sync.js?v=267','modules/platform/cloud/wow-cloud-settings.js?v=268','modules/platform/push/wow-push-device.js?v=8','modules/platform/push/wow-push-client.js?v=5','modules/platform/push/wow-push-settings.js?v=4','modules/platform/push/wow-push-sw.js?v=10'])assert(stored.has(url('./'+asset)),asset+' missing from precache');
+  const assets=documentAssets('platform/index.html');
+  assert(assets.length>50,'check the complete admin shell');
+  for(const {reference,address} of assets)assert(stored.has(address),reference+' missing from document-relative precache');
+  for(const asset of ['wow-dialog.js','wow-dialog.css','touch-keyboard.js','touch-keyboard.css','purchase-planner.js','invoice-preview.css','label-reprint-history.js','accounts-access.js','accounts-settings.css','modules/platform/cloud/wow-cloud-client.js','modules/platform/cloud/wow-cloud-sync.js','modules/platform/cloud/wow-cloud-settings.js','modules/platform/push/wow-push-device.js','modules/platform/push/wow-push-client.js','modules/platform/push/wow-push-settings.js'])assert(stored.has(documentAsset(asset)),asset+' missing from precache');
+  assert(f.imports.length>0,'the push worker must remain imported');
+  for(const address of f.imports)assert(stored.has(address),address+' worker import missing from precache');
 });
 test('updates reuse exactly versioned prior assets and fetch fresh unversioned configuration and HTML',async()=>{
   const f=fixture({seed:true});await f.install();
@@ -59,17 +70,53 @@ test('updates reuse exactly versioned prior assets and fetch fresh unversioned c
   const stored=f.stores.get(f.context.qa.CACHE_NAME);
   assert.match(stored.get(url('./package-labels.js?v=8')).tag,/^previous:/);
 });
-test('a release 266 installation downloads the encrypted store, chat and admin assets for release 268',async()=>{
+test('a release 266 installation downloads the current encrypted store, chat and admin assets',async()=>{
   const before=['./modules/chat/call-manager.js?v=6','./modules/chat/realtime-channel.js?v=1',
     './modules/chat/workspace.js?v=9','./modules/chat/styles.css?v=7','./modules/platform/offline/store.js?v=1',
     './modules/platform/offline/transport.js?v=1','./platform/dashboard.js?v=266'];
-  const after=['./modules/chat/call-manager.js?v=267','./modules/chat/realtime-channel.js?v=267',
-    './modules/chat/workspace.js?v=267','./modules/chat/styles.css?v=267','./modules/platform/offline/store.js?v=267',
-    './modules/platform/offline/transport.js?v=267','./platform/dashboard.js?v=270',
-    './platform/account-password.js?v=267','./platform/account-password.css?v=267'];
+  const after=['modules/chat/call-manager.js','modules/chat/realtime-channel.js',
+    'modules/chat/workspace.js','modules/chat/styles.css','modules/platform/offline/store.js',
+    'modules/platform/offline/transport.js','platform/dashboard.js',
+    'platform/account-password.js','platform/account-password.css'];
   const f=fixture({seed:before});await f.install();
-  for(const asset of after)assert(f.calls.includes(url(asset)),asset+' must download a fresh version');
+  for(const asset of after)assert(f.calls.includes(documentAsset(asset)),asset+' must download its current document version');
   for(const asset of before)assert.equal(f.calls.includes(url(asset)),false,'old code must not be downloaded');
+});
+test('a release 270 upgrade replaces changed workflow, access and push code while reusing unchanged shared cores',async()=>{
+  const previous=['accounts-policy.js?v=270','accounts-access.js?v=270','platform/admin-shell.js?v=252','platform/dashboard.js?v=270',
+    'workflow-copy.js?v=270','workflow-editor.js?v=270','workflow-workspace.js?v=270','workflow-workspace.css?v=270',
+    'mark-voice.js?v=270','mark-help-copy.js?v=270','mark-help.js?v=270','mark-help-entry.js?v=270',
+    'modules/platform/push/wow-push-device.js?v=8','modules/platform/push/wow-push-client.js?v=5','modules/platform/push/wow-push-sw.js?v=10'];
+  const unchanged=['workflow-core.js?v=270','workflow-materials-core.js?v=270','mark-voice-profile.js?v=270'];
+  const added=['workflow-operations-ui.js','cad-core.js','cad-recipe-core.js','cad-copy.js','cad-workspace.js','cad-entry.js','cad-workspace.css',
+    'platform/manufacturing-control.js','platform/manufacturing-control.css'];
+  const previousName='wow-furniture-v270-cloud',f=fixture({seed:[...previous,...unchanged],previousName});
+  await f.install();
+  assert.notEqual(f.context.qa.CACHE_NAME,previousName,'changed code must install into a new release cache');
+  const current=f.stores.get(f.context.qa.CACHE_NAME);
+  for(const old of previous){
+    const asset=old.split('?')[0],address=asset.endsWith('/wow-push-sw.js')?
+      f.imports.find(value=>new URL(value).pathname===new URL(url(asset)).pathname):documentAsset(asset);
+    assert(address,asset+' must remain an explicit shell dependency');
+    assert.notEqual(address,url(old),asset+' must not retain its known release 270 URL');
+    assert(f.calls.includes(address),asset+' must download instead of copying release 270 bytes');
+    assert.match(current.get(address)?.tag||'',/^network:/,asset+' must contain newly fetched bytes');
+    assert.equal(f.calls.includes(url(old)),false,old+' must not be fetched');
+    assert.equal(current.has(url(old)),false,old+' must not enter the new cache');
+  }
+  for(const old of unchanged){
+    const asset=old.split('?')[0],address=documentAsset(asset);
+    assert.equal(address,url(old),asset+' remains unchanged in the company shell');
+    assert.equal(documentAsset(asset,'platform/index.html'),address,asset+' must resolve to the same URL from the founder document');
+    assert.equal(f.calls.includes(address),false,asset+' must reuse its exact existing bytes');
+    assert.match(current.get(address)?.tag||'',/^previous:/);
+  }
+  for(const asset of added){
+    const address=documentAsset(asset);
+    assert(f.calls.includes(address),asset+' must be available on the first upgraded launch');
+    assert.match(current.get(address)?.tag||'',/^network:/);
+  }
+  await f.activate();assert.equal(f.stores.has(previousName),false,'successful activation retires the release 270 cache');
 });
 test('a required script failure retains the old worker, while optional audio failure does not block the shell',async()=>{
   const required=fixture({fail:value=>value.includes('/purchase-planner.js')});
@@ -84,7 +131,8 @@ test('an update downloads new versions and retains installed speech compatibilit
   await f.install();
   assert(f.calls.includes(url('./speech-controls.js?v=5')),'changed code must be downloaded');
   assert(f.calls.includes(url('./purchase-planner.js?v=3')),'new modules must be downloaded');
-  for(const asset of ['accounts-core.js?v=3','accounts-access.js?v=270','modules/platform/cloud/wow-cloud-client.js?v=266','modules/platform/cloud/wow-cloud-sync.js?v=267','modules/platform/push/wow-push-sw.js?v=10'])assert(f.calls.includes(url('./'+asset)),'current owner and cloud code must replace previous '+asset);
+  for(const asset of ['accounts-core.js','accounts-access.js','modules/platform/cloud/wow-cloud-client.js','modules/platform/cloud/wow-cloud-sync.js'])assert(f.calls.includes(documentAsset(asset)),'current owner and cloud code must replace previous '+asset);
+  for(const address of f.imports)assert(f.calls.includes(address),'the current push worker must download');
   assert.equal(f.calls.includes(url(unchanged)),false,'only exact unchanged URLs may be reused');
   assert.equal(f.calls.includes(url('./speech-controls.js?v=4')),false);
   await f.activate();
@@ -127,12 +175,17 @@ test('an installed release 215 device downloads local-owner recovery and connect
   }
 });
 test('the released HTML and offline shell use the same existing local script and stylesheet versions',()=>{
-  const f=fixture(),root=path.join(__dirname,'..'),html=fs.readFileSync(path.join(root,'index.html'),'utf8');
+  const f=fixture(),root=path.join(__dirname,'..');
   const assets=new Set(f.context.qa.urlsToCache.map(value=>url(value)));
-  const references=[...html.matchAll(/(?:src|href)=["']([^"']+\.(?:m?js|css)(?:\?[^"']*)?)["']/g)]
-    .map(match=>match[1]).filter(value=>! /^(?:https?:|data:|blob:)/.test(value));
-  assert(references.length>100,'check the complete application shell');
-  for(const reference of references)assert(assets.has(url(reference)),reference+' must use the same precached version');
+  for(const document of ['index.html','platform/index.html']){
+    const references=documentAssets(document);
+    assert(references.length>(document==='index.html'?100:50),'check the complete '+document+' shell');
+    for(const {reference,address} of references){
+      assert(assets.has(address),document+': '+reference+' must use the same document-relative precached version');
+      const local=path.resolve(path.dirname(path.join(root,document)),reference.split('?')[0]);
+      assert(fs.existsSync(local),document+': '+reference+' must resolve to an existing file');
+    }
+  }
   for(const asset of f.context.qa.urlsToCache.filter(value=>value.startsWith('./')&&value!=='./'))
     assert(fs.existsSync(path.join(root,asset.split('?')[0])),asset+' must exist before release');
 });

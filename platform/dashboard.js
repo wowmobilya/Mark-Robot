@@ -10,7 +10,7 @@
   const lang=document.querySelector('#lang'),content=document.querySelector('#content'),status=document.querySelector('#status');
   const config=window.WOW_CLOUD_CONFIG,t=i=>dict[lang.value][i];
   const el=(tag,text)=>{const node=document.createElement(tag);if(text!=null)node.textContent=text;return node;};
-  let token='',adminUserId='',verifiedName='',offset=0,generation=0,expiryTimer,setup=null,draft=null;
+  let token='',adminUserId='',verifiedName='',offset=0,generation=0,listSequence=0,expiryTimer,setup=null,draft=null;
   let ownerAlerts=null;
   let serverRobot=null;
   let hostingBilling=null;
@@ -76,7 +76,9 @@
   }
   let brandList=null,subscriptionClocks=null,remoteClock=null,companyProfilePanel=null;
   let companyTranslation=null;
-  function clear(){window.WFPlatformAudio?.setSpeechUser?.(null);companyTranslation?.dispose();companyTranslation=null;window.WFLocationShare?.close();window.WFPlatformAccountPassword?.close();loginExperience?.dispose();loginExperience=null;serverRobot?.dispose();serverRobot=null;hostingBilling?.dispose();hostingBilling=null;ownerAlerts?.dispose();ownerAlerts=null;remoteClock?.dispose();remoteClock=null;subscriptionClocks?.dispose();subscriptionClocks=null;companyProfilePanel?.close();companyProfilePanel=null;window.WFPlatformCompanyInspector?.close();window.WFPlatformShell?.reset();brandList?.dispose();brandList=null;authEpoch++;rememberedId='';showDestination=null;supportInbox?.dispose();supportInbox=null;supportAlerts={enabled:false,seen:new Set()};scanner?.dispose();scanner=null;failureIndex=null;generation++;clearTimeout(expiryTimer);token='';adminUserId='';verifiedName='';offset=0;setup=null;draft=null;content.replaceChildren();status.textContent='';}
+  let manufacturingControl=null;
+  let manufacturingLanguage=null;
+  function clear(){manufacturingControl?.dispose();manufacturingControl=null;manufacturingLanguage=null;window.WFPlatformAudio?.setSpeechUser?.(null);companyTranslation?.dispose();companyTranslation=null;window.WFLocationShare?.close();window.WFPlatformAccountPassword?.close();loginExperience?.dispose();loginExperience=null;serverRobot?.dispose();serverRobot=null;hostingBilling?.dispose();hostingBilling=null;ownerAlerts?.dispose();ownerAlerts=null;remoteClock?.dispose();remoteClock=null;subscriptionClocks?.dispose();subscriptionClocks=null;companyProfilePanel?.close();companyProfilePanel=null;window.WFPlatformCompanyInspector?.close();window.WFPlatformShell?.reset();brandList?.dispose();brandList=null;authEpoch++;rememberedId='';showDestination=null;supportInbox?.dispose();supportInbox=null;supportAlerts={enabled:false,seen:new Set()};scanner?.dispose();scanner=null;failureIndex=null;generation++;clearTimeout(expiryTimer);token='';adminUserId='';verifiedName='';offset=0;setup=null;draft=null;content.replaceChildren();status.textContent='';}
   const authWords={
     ar:['تحقق من اسم المستخدم وكلمة المرور.','محاولات كثيرة. انتظر قليلًا ثم أعد المحاولة.','تعذّر الاتصال بالخادم. تحقق من الشبكة ثم أعد المحاولة.','يحتاج هذا الحساب إلى صلاحية مؤسس المنصة لإدارة الشركات.','انتهت جلسة الدخول. سجّل الدخول مجددًا.','إلغاء','تعديل الاسم'],
     en:['Check your username and password.','Too many attempts. Wait a moment before trying again.','Could not reach the server. Check your network and try again.','This account needs platform founder access to manage companies.','Your session expired. Sign in again.','Cancel','Rename'],
@@ -98,6 +100,7 @@
     finally{if(deadline!==null)clearTimeout(deadline);}
   }
   async function performRequest(action,params,signal){
+    if(navigator.onLine===false)throw failure(2);
     const active=token,reply=await platformFetch(config.endpoint,{method:'POST',cache:'no-store',credentials:'omit',redirect:'error',signal,headers:{'Content-Type':'application/json',apikey:config.publishableKey,Authorization:'Bearer '+active},body:JSON.stringify({...params,action:['push.config','push.subscribe','push.unsubscribe'].includes(action)?action:'platform.'+action})});
     if(active!==token)throw failure(-1);
     if(reply.status===429)throw failure(1);
@@ -109,7 +112,7 @@
     const result=await reply.json().catch(()=>null);
     if(!reply.ok||result?.ok!==true){
       const code=result?.error?.code;
-      throw Object.assign(new Error(),{publicCode:typeof code==='string'&&/^[A-Z][A-Z0-9_]{2,60}$/.test(code)?code:'HTTP '+reply.status,sessionsRevoked:result?.error?.sessionsRevoked===true});
+      throw Object.assign(new Error(),{code:typeof code==='string'&&/^[A-Z][A-Z0-9_]{2,60}$/.test(code)?code:'SERVICE_UNAVAILABLE',publicCode:typeof code==='string'&&/^[A-Z][A-Z0-9_]{2,60}$/.test(code)?code:'HTTP '+reply.status,sessionsRevoked:result?.error?.sessionsRevoked===true});
     }
     return result;
   }
@@ -712,14 +715,29 @@
     fr:['Page de la société','Retour aux sociétés','Paramètres de la société','Réessayer','Vue d’ensemble','Appareils et sessions','Utilisation de la société','Actualiser l’utilisation','Lecture de l’utilisation du serveur…','Impossible de charger l’utilisation.'],
     ru:['Страница компании','К списку компаний','Настройки компании','Повторить','Обзор','Устройства и сеансы','Расход ресурсов','Обновить расход','Чтение данных сервера…','Не удалось загрузить расход ресурсов.']
   };
-  const pageFromUrl=()=>companyRoute()?'companies':['home','companies','plans','support','calls','settings'].includes(location.hash.slice(1))?location.hash.slice(1):'home';
+  const manufacturingRoute=()=>/^#manufacturing(?:\/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})(?:\/(cad))?)?$/i.exec(location.hash);
+  const pageFromUrl=()=>manufacturingRoute()?'manufacturing':companyRoute()?'companies':['home','companies','plans','support','calls','settings'].includes(location.hash.slice(1))?location.hash.slice(1):'home';
   window.addEventListener('hashchange',()=>showDestination?.());
   const directoryPageSize=12;
   async function list(){
+    const sequence=++listSequence,epoch=authEpoch,activeToken=token,activeView=manufacturingControl;
+    const current=()=>sequence===listSequence&&epoch===authEpoch&&activeToken===token;
+    let result;
+    try{result=await request('company.list',{offset});}
+    catch(error){
+      // An authorization failure has already cleared the session; keep its login explanation.
+      if(!current()&&error?.index!==3&&error?.index!==4)return;
+      throw error;
+    }
+    if(!current()||manufacturingControl!==activeView||manufacturingControl?.hasUnsavedChanges?.())return;
+    if(manufacturingControl&&!manufacturingControl.canLeave())return;
+    const state={...result,companies:result.companies.slice(0,directoryPageSize)};
+    // Only a current successful read may replace the rendered authority scope.
+    // A workspace opened or edited while waiting keeps its view and draft.
+    const ticket=++generation;
+    manufacturingControl?.dispose();manufacturingControl=null;
     companyTranslation?.dispose();companyTranslation=null;
     window.WFLocationShare?.close();window.WFPlatformAccountPassword?.close();
-    const ticket=++generation,result=await request('company.list',{offset});if(ticket!==generation)return;
-    const state={...result,companies:result.companies.slice(0,directoryPageSize)};
     loginExperience?.dispose();loginExperience=null;
     serverRobot?.dispose();serverRobot=null;hostingBilling?.dispose();hostingBilling=null;
     scanner?.dispose();scanner=null;remoteClock?.dispose();remoteClock=null;subscriptionClocks?.dispose();subscriptionClocks=null;
@@ -748,6 +766,12 @@
       link.setAttribute('aria-controls',panel.id);menu.append(link);panels[id]=panel;links[id]=link;
     }
     arrangeMenu();
+    const manufacturingPanel=el('section'),manufacturingTitle=el('h2',window.WFPlatformManufacturing?.title(lang.value)||'Manufacturing'),manufacturingHost=el('div');
+    manufacturingPanel.className='platform-page platform-manufacturing-page';manufacturingPanel.id='platform-page-manufacturing';manufacturingPanel.hidden=true;
+    manufacturingTitle.id='platform-title-manufacturing';manufacturingTitle.tabIndex=-1;manufacturingPanel.setAttribute('aria-labelledby',manufacturingTitle.id);
+    manufacturingPanel.append(manufacturingTitle,manufacturingHost);content.append(manufacturingPanel);panels.manufacturing=manufacturingPanel;
+    const manufacturingLink=()=>{const a=el('a',manufacturingTitle.textContent);a.href='#manufacturing';a.className='pm-entry';return a;};
+    if(window.WFPlatformManufacturing)panels.settings.append(manufacturingLink());
     const companies=panels.companies,plansBox=el('div');panels.plans.append(plansBox);
     const hero=el('section');
     hero.className='platform-home-hero';
@@ -781,6 +805,7 @@
     }
     if(!previewList.childElementCount)previewList.append(el('p',previewWords[3]));
     panels.home.append(hero,preview);
+    if(window.WFPlatformManufacturing)panels.home.append(manufacturingLink());
     const createPanel=el('details'),createSummary=el('summary',homepage.openForm),createHint=el('p',homepage.formHelp);
     createPanel.className='platform-create-panel';createHint.className='platform-create-hint';
     form.className='platform-create-form';form.append(createHint);
@@ -877,14 +902,34 @@
         shownCompany.row.querySelector('.platform-tool-subscription').click();
       }
     }
-    let lastPage=null,loadingPlans=false;
+    let lastPage=null,lastHash=location.hash,loadingPlans=false,languageDeferred=false,languageRefreshing=false;
+    manufacturingLanguage=()=>{
+      if(!manufacturingControl||lastPage!=='manufacturing')return false;
+      const w=destinations[lang.value],h=homeWords[lang.value],s=settingsWords[lang.value];
+      const names={home:h.navHome,companies:w[0],plans:w[1],support:w[2],calls:w[5],settings:s[0]};
+      document.documentElement.lang=lang.value;document.documentElement.dir=lang.value==='ar'?'rtl':'ltr';document.title=t(0);document.querySelector('h1').textContent=t(0);
+      for(const [id,name] of Object.entries(names)){links[id].querySelector('.platform-nav-label').textContent=name;links[id].title=name;}
+      home.title=topLabels[lang.value][0];home.setAttribute('aria-label',home.title);inbox.title=topLabels[lang.value][1];inbox.setAttribute('aria-label',inbox.title);
+      manufacturingTitle.textContent=window.WFPlatformManufacturing.title(lang.value);manufacturingControl.updateLanguage(lang.value);
+      window.WFPlatformShell?.updateLanguage?.(links);languageDeferred=true;return true;
+    };
     showDestination=()=>{
       const id=pageFromUrl(),changed=id!==lastPage;
+      if(manufacturingControl&&lastHash!==location.hash){
+        if(!manufacturingControl.canLeave()){history.replaceState(history.state,'',lastHash||'#manufacturing');return;}
+        manufacturingControl.dispose();manufacturingControl=null;
+      }
       if(changed&&lastPage==='settings'){const details=panels.settings.querySelector('.platform-password-settings');if(details)details.open=false;}
       home.hidden=id==='home';inbox.hidden=false;
-      for(const key of ids){
+      for(const key of [...ids,'manufacturing']){
         panels[key].hidden=key!==id;
-        if(key===id)links[key].setAttribute('aria-current','page');else links[key].removeAttribute('aria-current');
+        if(key===id)links[key]?.setAttribute('aria-current','page');else links[key]?.removeAttribute('aria-current');
+      }
+      if(id==='manufacturing'&&!manufacturingControl){
+        const route=manufacturingRoute();
+        manufacturingControl=window.WFPlatformManufacturing?.mount({host:manufacturingHost,request,language:lang.value,
+          getScope:()=>ticket===generation&&token&&adminUserId?adminUserId+'/'+authEpoch:'',companies:result.companies,
+          initialCompanyId:route?.[1]?.toLowerCase()||'',initialMode:route?.[2]||'workflow'})||null;
       }
       const route=companyRoute();profile.hidden=!route;
       if(route){companies.hidden=true;void enterCompany(route);}
@@ -907,7 +952,11 @@
       if(changed&&lastPage!==null&&!route){
         const heading=id==='home'?panels.home:panels[id].querySelector('h2');heading.focus({preventScroll:true});heading.scrollIntoView({block:'nearest'});
       }
-      lastPage=id;
+      lastPage=id;lastHash=location.hash;
+      if(languageDeferred&&id!=='manufacturing'&&navigator.onLine!==false&&!languageRefreshing){
+        languageRefreshing=true;
+        void list().catch(fail).finally(()=>{languageRefreshing=false;});
+      }
     };
     const label={ar:'مدير المنصة الموثّق',en:'Verified platform administrator',tr:'Doğrulanmış platform yöneticisi',fr:'Administrateur de plateforme vérifié',ru:'Подтверждённый администратор платформы'}[lang.value];
     const founder=el('strong',verifiedName||label),badge=el('span','✓');
@@ -1076,6 +1125,7 @@
       const details=el('details'),summary=el('summary',companyMenu[lang.value]),tools=el('div');
       details.className='platform-company-tools';tools.className='platform-company-actions-grid';details.open=true;
       details.append(summary,tools);detail.append(details);
+      if(window.WFPlatformManufacturing){const production=el('a',window.WFPlatformManufacturing.title(lang.value));production.href='#manufacturing/'+company.id;production.className='platform-tool-link platform-tool-manufacturing';tools.append(production);}
       brandList?.attach(row,details,company);
       const accounts=el('button',sale(12));accounts.type='button';accounts.onclick=()=>window.WFPlatformCompanyInspector?.open({company,request,language:lang.value,section:'accounts'});accounts.className='platform-tool-link platform-tool-accounts';tools.append(accounts);
       const passwordTool=window.WFPlatformAccountPassword,passwordButton=el('button',passwordTool?.label(lang.value)||passwordWords[lang.value][0]);
@@ -1427,6 +1477,7 @@
     loginExperience?.dispose();loginExperience=null;
   }
   function lockDisconnected(){
+    if(token&&adminUserId&&manufacturingControl){status.textContent=word(2);return;}
     clear();if(!new URL(location.href).searchParams.has('setup'))login();status.textContent=word(2);
   }
   function restoreFailed(error){
@@ -1439,6 +1490,11 @@
   window.addEventListener('storage',event=>{
     if((event.key===trustKey||event.key===null)&&rememberedId&&saved()?.id!==rememberedId){clear();login();}
   });
-  window.addEventListener('online',()=>{if(token){if(!window.WFPlatformAccountPassword?.isOpen())list().catch(fail);}else resume().catch(restoreFailed);});
-  lang.onchange=()=>{if(failureIndex!=null)status.textContent=word(failureIndex);render();};render();resume().catch(restoreFailed);
+  window.addEventListener('online',()=>{if(token){if(manufacturingControl){manufacturingControl.revalidate().then(()=>{if(token)status.textContent='';}).catch(fail);}else if(!window.WFPlatformAccountPassword?.isOpen())list().catch(fail);}else resume().catch(restoreFailed);});
+  lang.onchange=()=>{
+    if(manufacturingLanguage?.())return;
+    if(manufacturingControl&&!manufacturingControl.canLeave()){lang.value=document.documentElement.lang;return;}
+    manufacturingControl?.dispose();manufacturingControl=null;
+    if(failureIndex!=null)status.textContent=word(failureIndex);render();
+  };render();resume().catch(restoreFailed);
 })();

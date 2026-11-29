@@ -1,0 +1,255 @@
+/* Nominal furniture geometry in millimetres. The DXF subset follows Autodesk's
+   HEADER, CIRCLE and LWPOLYLINE group-code reference (see docs/cad-formats.md). */
+(function (root, factory) {
+  'use strict';
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.WFCadCore = factory();
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+  const limits = Object.freeze({parts:256,vertices:128,totalVertices:8192,bytes:2000000,coordinate:1000000});
+  const format = 'mark-furniture-cad';
+  const unitFactors = new Map([[1,25.4],[2,304.8],[4,1],[5,10],[6,1000]]);
+  function fail(reason) { throw Error(reason); }
+  function coordinate(n) {
+    if (!Number.isFinite(n) || Math.abs(n)>limits.coordinate) fail('badGeometry');
+    return n === 0 ? 0 : n;
+  }
+  function length(n) { if (coordinate(n) < 0.000001) fail('badGeometry'); return n; }
+  function label(s, empty=false) {
+    if(typeof s!=='string' || (!empty&&!s.trim()) || s.length>160 || /[\u0000-\u001f\u007f]/.test(s)) fail('invalidName');
+    return s.trim();
+  }
+  function bounds(points) {
+    const xs=points.map(p=>p[0]), ys=points.map(p=>p[1]);
+    const x=Math.min(...xs),y=Math.min(...ys);
+    return {x,y,width:Math.max(...xs)-x,height:Math.max(...ys)-y};
+  }
+  function signedArea(points) {
+    let twice=0;
+    for(let i=0;i<points.length;i++){
+      const a=points[i],b=points[(i+1)%points.length];
+      twice+=a[0]*b[1]-b[0]*a[1];
+    }
+    return twice/2;
+  }
+  function cross(a,b,c) { return (b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]); }
+  function between(a,b,t) {
+    return t>=Math.min(a,b)&&t<=Math.max(a,b);
+  }
+  function onSegment(a,b,p) { return !cross(a,b,p)&&between(a[0],b[0],p[0])&&between(a[1],b[1],p[1]); }
+  function intersects(a,b,c,d) {
+    if(onSegment(a,b,c)||onSegment(a,b,d)||onSegment(c,d,a)||onSegment(c,d,b)) return true;
+    return Math.sign(cross(a,b,c))*Math.sign(cross(a,b,d))<0 && Math.sign(cross(c,d,a))*Math.sign(cross(c,d,b))<0;
+  }
+  function makeOutline(points) {
+    if(!Array.isArray(points)||points.length<3||points.length>limits.vertices) fail('badGeometry');
+    points=points.map(p=>{
+      if(!Array.isArray(p)||p.length!==2) fail('badGeometry');
+      return [coordinate(p[0]),coordinate(p[1])];
+    });
+    const {x,y,width,height}=bounds(points);length(width);length(height);
+    const pts=points.map(p=>[p[0]-x,p[1]-y]);
+    const n=pts.length;
+    for(let i=0;i<n;i++){
+      const a=pts[i],b=pts[(i+1)%n],c=pts[(i+2)%n];
+      if((a[0]===b[0]&&a[1]===b[1])||onSegment(a,b,c)||onSegment(b,c,a)) fail('badGeometry');
+      for(let j=i+2;j<n;j++){
+        if(i===0&&j===n-1) continue;
+        if(intersects(a,b,pts[j],pts[(j+1)%n])) fail('badGeometry');
+      }
+    }
+    if(Math.abs(signedArea(pts))<0.000001) fail('badGeometry');
+    return {type:'outline',x,y,points:pts};
+  }
+  function size(p) {
+    if(p.type==='circle') return {width:p.diameter,height:p.diameter};
+    if(p.type==='outline'){const {width,height}=bounds(p.points);return {width,height};}
+    return {width:p.width,height:p.height};
+  }
+  function area(p) {
+    if(p.type==='circle') return Math.PI*(p.diameter/2)**2;
+    if(p.type==='outline') return Math.abs(signedArea(p.points));
+    return p.width*p.height-(p.type==='rounded'?(4-Math.PI)*p.radius**2:0);
+  }
+  function validatePart(p) {
+    if(!p||!['panel','rounded','circle','outline'].includes(p.type)) fail('badGeometry');
+    const out={id:label(p.id),name:label(p.name),type:p.type,x:coordinate(p.x),y:coordinate(p.y),quantity:p.quantity,material:label(p.material,true)};
+    if(!Number.isSafeInteger(p.quantity)||p.quantity<1||p.quantity>9999) fail('badQuantity');
+    if(p.type==='circle') out.diameter=length(p.diameter);
+    else if(p.type==='outline'){
+      const shape=makeOutline(p.points);
+      if(shape.x!==0||shape.y!==0) fail('badGeometry');
+      out.points=shape.points;
+    } else {
+      out.width=length(p.width);out.height=length(p.height);
+      if(p.type==='rounded'){
+        out.radius=length(p.radius);
+        if(2*p.radius>Math.min(p.width,p.height)) fail('badGeometry');
+      }
+    }
+    const s=size(out);coordinate(out.x+s.width);coordinate(out.y+s.height);
+    return out;
+  }
+  function validateProject(p) {
+    if(!p||p.format!==format||p.version!==1||p.units!=='mm'||!Array.isArray(p.parts)) fail('invalidProject');
+    if(p.parts.length>limits.parts) fail('tooLarge');
+    const ids=new Set();let vertices=0;
+    const parts=p.parts.map(part=>{
+      vertices+=(part?.points?.length||0);if(vertices>limits.totalVertices) fail('tooLarge');
+      const value=validatePart(part);if(ids.has(value.id)) fail('invalidProject');ids.add(value.id);return value;
+    });
+    return {format,version:1,units:'mm',name:label(p.name),parts};
+  }
+  function emptyProject(name){return {format,version:1,units:'mm',name,parts:[]};}
+  function parseProject(text) {
+    if(typeof text!=='string'||text.length>limits.bytes) fail('tooLarge');
+    let p;try{p=JSON.parse(text);}catch{fail('invalidProject');}
+    return validateProject(p);
+  }
+  function exportProject(p){return JSON.stringify(validateProject(p),null,2);}
+  function summary(p) {
+    let count=0,totalMm2=0;const rows=new Map();
+    for(const part of p.parts){
+      const value=area(part)*part.quantity;count+=part.quantity;totalMm2+=value;
+      const row=rows.get(part.material)||{name:part.material,count:0,areaMm2:0};
+      row.count+=part.quantity;row.areaMm2+=value;rows.set(part.material,row);
+    }
+    return {count,totalMm2,materials:[...rows.values()]};
+  }
+  function scopeKey(scope) {
+    if(scope?.canEdit!==true||typeof scope.companyId!=='string'||!scope.companyId||typeof scope.userId!=='string'||!scope.userId) return '';
+    return JSON.stringify([scope.companyId,scope.userId]);
+  }
+  function template(key,t) {
+    const part=(id,name,width,height,x,y,quantity=1)=>({id,name:t(name),type:'panel',width,height,x,y,quantity,material:''});
+    if(key==='shelf')return [part('sides','side',280,720,0,0,2),part('shelves','shelfBoard',564,280,340,0,3)];
+    if(key==='desk')return [{...part('top','deskTop',1200,650,0,0),type:'rounded',radius:45},part('ends','side',600,710,1260,0,2)];
+    if(key==='cabinet')return [part('sides','side',560,720,0,0,2),part('panels','shelfBoard',764,560,620,0,2),part('back','back',800,720,1444,0)];
+    fail('invalidProject');
+  }
+  const bulge=Math.tan(Math.PI/8);
+  function rectVertices(w,h,r=0) {
+    if(!r) return [[0,0,0],[w,0,0],[w,h,0],[0,h,0]];
+    // A fillet at half the short dimension has adjacent arcs without a straight edge.
+    return [[r,0,0],[w-r,0,bulge],[w,r,0],[w,h-r,bulge],[w-r,h,0],[r,h,bulge],[0,h-r,0],[0,r,bulge]]
+      .filter((p,i,all)=>{const q=all[(i+1)%all.length];return p[0]!==q[0]||p[1]!==q[1];});
+  }
+  function exportDxf(project) {
+    const p=validateProject(project);if(!p.parts.length)fail('emptyDrawing');
+    const pairs=[];const put=(...v)=>pairs.push(...v);
+    put(0,'SECTION',2,'HEADER',9,'$ACADVER',1,'AC1015',9,'$INSUNITS',70,4,9,'$HANDSEED',5,(p.parts.length+257).toString(16),0,'ENDSEC');
+    // Entity geometry is emitted once per distinct part. Quantities and material
+    // assignments are preserved in the editable project, separately from CAD geometry.
+    put(0,'SECTION',2,'ENTITIES');
+    p.parts.forEach((part,i)=>{
+      const circle=part.type==='circle';
+      put(0,circle?'CIRCLE':'LWPOLYLINE',5,(256+i).toString(16).toUpperCase(),100,'AcDbEntity',8,'0');
+      if(circle) put(100,'AcDbCircle',10,part.x+part.diameter/2,20,part.y+part.diameter/2,30,0,40,part.diameter/2);
+      else {
+        const pts=part.type==='outline'?part.points:rectVertices(part.width,part.height,part.radius);
+        put(100,'AcDbPolyline',90,pts.length,70,1);
+        for(const [x,y,b] of pts){put(10,x+part.x,20,y+part.y);if(b)put(42,b);}
+      }
+    });
+    put(0,'ENDSEC',0,'EOF');return pairs.join('\r\n')+'\r\n';
+  }
+  const decimal=/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/;
+  function num(s){if(typeof s!=='string'||!decimal.test(s)||!Number.isFinite(Number(s))) fail('badEntity');return Number(s);}
+  function collectDxf(text) {
+    if(typeof text!=='string'||text.length>limits.bytes) fail('tooLarge');
+    if(text.includes('\x00')||text.startsWith('AutoCAD Binary DXF')) fail('binaryDxf');
+    const lines=text.replace(/^\uFEFF/,'').replace(/(?:\r?\n)+$/,'').split(/\r?\n/);
+    if(lines.length>250000) fail('tooLarge');
+    if(lines.length%2)fail('invalidDxf');
+    let section='',unit=null,ended=false,seenEntities=false,entity=null;
+    const entities=[];
+    for(let i=0;i<lines.length;i+=2){
+      const raw=lines[i].trim(),value=lines[i+1].trim();
+      if(!/^\d{1,4}$/.test(raw)||ended) fail('invalidDxf');
+      const code=Number(raw);
+      if(code===0&&value==='SECTION'){
+        if(section||lines[i+2]?.trim()!=='2') fail('invalidDxf');
+        section=lines[i+3]?.trim();i+=2;
+        if(section==='ENTITIES'){if(seenEntities)fail('invalidDxf');seenEntities=true;}
+      } else if(code===0&&value==='ENDSEC'){
+        if(!section)fail('invalidDxf');section='';entity=null;
+      } else if(code===0&&value==='EOF'){
+        if(section)fail('invalidDxf');ended=true;
+      } else if(section==='HEADER'&&code===9&&value==='$INSUNITS'){
+        if(unit!==null||lines[i+2]?.trim()!=='70') fail('invalidDxf');
+        unit=num(lines[i+3]?.trim());i+=2;
+      } else if(section==='ENTITIES'){
+        if(code===0){
+          if(entities.length>=limits.parts) fail('tooLarge');
+          entity={type:value,groups:[]};entities.push(entity);
+        } else if(entity) entity.groups.push([code,value]);
+        else if(code!==999)fail('invalidDxf');
+      }
+    }
+    if(!ended||!seenEntities) fail('invalidDxf');
+    return {unit,entities};
+  }
+  function readEntity({type,groups},factor,i) {
+    const mm=n=>factor===25.4?n*254/10:factor===304.8?n*3048/10:n*factor;
+    const first=(code,fallback)=>{const rows=groups.filter(([c])=>c===code);if(rows.length>1)fail('badEntity');return rows.length?num(rows[0][1]):fallback;};
+    if(type!=='CIRCLE'&&type!=='LWPOLYLINE')fail('unsupportedEntity');
+    if(first(210,0)!==0||first(220,0)!==0||first(230,1)!==1||first(38,0)!==0||first(39,0)!==0||first(30,0)!==0||first(67,0)!==0)fail('nonPlanar');
+    const layer=groups.find(([c])=>c===8)?.[1]||'0';
+    const base={id:'d'+(i+1),name:(layer==='0'?type:layer)+' '+(i+1),quantity:1,material:''};
+    if(type==='CIRCLE'){
+      const r=length(mm(first(40)));
+      return validatePart({...base,type:'circle',x:mm(first(10))-r,y:mm(first(20))-r,diameter:2*r});
+    }
+    const flags=first(70,0);
+    if(!Number.isInteger(flags)||flags<0||flags>129||(flags&~129))fail('badEntity');
+    if(!(flags&1)) fail('openContour');
+    if(groups.some(([c,v])=>[40,41,43].includes(c)&&num(v)!==0)) fail('widePolyline');
+    let cur=null;const vertices=[];
+    for(const [code,value] of groups){
+      if(code===10){cur=[coordinate(mm(num(value))),undefined,0];vertices.push(cur);}
+      if(code===20||code===42){
+        if(!cur||(code===20&&cur[1]!==undefined)||(code===42&&cur[2]!==0))fail('badEntity');
+        if(code===20) cur[1]=coordinate(mm(num(value)));else cur[2]=num(value);
+      }
+    }
+    if(first(90)!==vertices.length||vertices.length<3||vertices.some(v=>v[1]===undefined))fail('badEntity');
+    if(vertices.length>limits.vertices)fail('tooLarge');
+    const {x,y,width,height}=bounds(vertices);
+    const pts=vertices.map(p=>[p[0]-x,p[1]-y,p[2]]);
+    if(pts.some(p=>p[2]!==0)){
+      // Recognize exact, axis-aligned circular fillets. Reject other bulges rather
+      // than replacing a real arc with a straight chord.
+      const arc=pts.find(v=>v[2]!==0),j=pts.indexOf(arc),next=pts[(j+1)%pts.length];
+      const radius=Math.abs(next[0]-arc[0]);
+      const expected=rectVertices(width,height,radius);
+      const match=expected.length===pts.length&&expected.some((_,offset)=>pts.every((v,k)=>{
+        const a=expected[(k+offset)%pts.length];return v.every((n,m)=>Math.abs(a[m]-n)<1e-8);
+      }));
+      if(!match||!radius)fail('unsupportedCurve');
+      return validatePart({...base,type:'rounded',x,y,width,height,radius});
+    }
+    const shape=makeOutline(vertices.map(p=>p.slice(0,2)));
+    if(pts.length===4&&pts.every((p,i)=>{
+      const q=pts[(i+1)%4];return (p[0]===0||p[0]===width)&&(p[1]===0||p[1]===height)&&(p[0]===q[0]||p[1]===q[1]);
+    }))return validatePart({...base,type:'panel',x,y,width,height});
+    return validatePart({...base,...shape});
+  }
+  function importDxf(text,options={}) {
+    const bad=(code,unit=null)=>({ok:false,unit,issues:[{code}],parts:[]});
+    let doc;try{doc=collectDxf(text);}catch(e){return bad(e.message);}
+    const unit=doc.unit || options.unit;
+    if(!unit)return bad('chooseUnits');
+    if(!unitFactors.has(unit))return bad('unsupportedUnits',unit);
+    if(!doc.entities.length)return bad('emptyDrawing',unit);
+    const issues=[],parts=[];let points=0;
+    doc.entities.forEach((entity,i)=>{
+      try{
+        const p=readEntity(entity,unitFactors.get(unit),i);
+        points+=p.points?.length||0;if(points>limits.totalVertices)fail('tooLarge');
+        parts.push(p);
+      }catch(e){issues.push({code:e.message,entity:entity.type.slice(0,32),index:i+1});}
+    });
+    return {ok:issues.length===0,unit,issues,parts:issues.length?[]:parts};
+  }
+  return Object.freeze({limits,emptyProject,validateProject,validatePart,makeOutline,size,area,summary,template,scopeKey,parseProject,exportProject,importDxf,exportDxf});
+});

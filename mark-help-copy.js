@@ -15,6 +15,13 @@
       ['Premiers pas','Choisissez dans la liste le travail que vous souhaitez accomplir.','Le propriétaire configure l’espace de travail. Chaque personne voit les rubriques accessibles avec son compte.','Pour une nouvelle commande, préparez le modèle et la quantité demandée.'],
       ['С чего начать','Выберите в списке то, что хотите сделать.','Владелец настраивает рабочее пространство. Сотрудник видит разделы, доступные его аккаунту.','Для нового заказа подготовьте модель и нужное количество.']
     ],
+    cad:[
+      ['تصميم الأثاث','ارسم لوح أو دائرة أو محيط مغلق، أو بلّش بقالب أثاث. حرّك القطعة بإيدك أو اكتب مكانها وأبعادها بالملّيمتر.','حدّد الكمية والمادة لكل قطعة. ملف المشروع بيحفظ هالتفاصيل، وملف DXF بيتبادل شكل كل قطعة. إذا ملف الاستيراد بلا وحدة، اختار وحدته الأصلية.','راجع مساحة كل مادة. إذا عندك صلاحية تجهيز وصفة الموديل، اختار الموديل والمواد وافتح الوصفة للمراجعة.'],
+      ['Furniture CAD','Draw a panel, circle or closed outline, or start from a furniture template. Drag a part or enter its position and dimensions in millimetres.','Set each part’s quantity and material. Save the editable project to keep those details. DXF exchanges one outline per distinct part. Choose the source unit when importing a unitless file.','Review the area for each material. If you can prepare recipes, choose the model and catalog materials, then open the recipe for review.'],
+      ['Mobilya CAD','Panel, daire veya kapalı kontur çizin ya da bir mobilya şablonuyla başlayın. Parçayı sürükleyin veya konumunu ve ölçülerini milimetre olarak girin.','Her parçanın adet ve malzemesini belirtin. Bu bilgileri düzenlenebilir proje dosyasında saklayın. DXF her farklı parçanın konturunu aktarır. Dosyada birim yoksa kaynak birimini seçin.','Malzemelerin alanlarını inceleyin. Reçete hazırlama yetkiniz varsa modeli ve katalog malzemelerini seçip reçeteyi incelemeye açın.'],
+      ['CAO mobilier','Dessinez un panneau, un cercle ou un contour fermé, ou partez d’un modèle de mobilier. Déplacez une pièce ou saisissez sa position et ses dimensions en millimètres.','Indiquez la quantité et le matériau de chaque pièce. Enregistrez le projet modifiable pour les conserver. Le DXF échange un contour par pièce distincte. Précisez l’unité source si le fichier importé n’en indique aucune.','Vérifiez la surface par matériau. Si vous pouvez préparer une nomenclature, choisissez le modèle et les matériaux du catalogue, puis ouvrez la nomenclature pour vérification.'],
+      ['САПР мебели','Начните с шаблона мебели или начертите панель, круг или замкнутый контур. Переместите деталь или введите положение и размеры в миллиметрах.','Задайте количество и материал для каждой детали и сохраните редактируемый проект. DXF передаёт по одному контуру каждого вида детали. Если в исходном файле отсутствуют единицы, укажите их при импорте.','Проверьте расход по каждому материалу. Если у вас есть право готовить спецификации, выберите модель и материалы каталога и откройте спецификацию на проверку.']
+    ],
     workflowDesign:[
       ['رسم سير العمل','رتّب مين بيعمل شو من وقت وصول الطلب لحدّ نهاية الشغل.','لكل مرحلة اسم ومسؤول. حرّكها على اللوحة أو استعمل القائمة. الأسهم هي اللي بتحدّد ترتيب التنفيذ.','اختَر حدث البداية، وصّل المراحل، وجرّب المعاينة قبل النشر.'],
       ['Design a workflow','Map who does what from the moment an order arrives.','Give each task a name and a recipient. Move stages on the canvas or use the list. Arrows set the order of work.','Choose the start event, connect the stages and preview the path before publishing.'],
@@ -237,7 +244,7 @@
   }
   const routes={};
   for(const [topic,names] of Object.entries({
-    onboarding:'dashboard home assistant',workflowDesign:'workflows',products:'products add-product product-costs cost-analysis material-library',
+    onboarding:'dashboard home assistant',cad:'cad',workflowDesign:'workflows',products:'products add-product product-costs cost-analysis material-library',
     manufacturing:'manufacturing',dailyTasks:'daily-tasks',notifications:'notifications',search:'global-search',
     accounts:'companies add-company select-client-type',invoices:'invoices cart select-invoice-type create-invoice payment-management',
     reports:'reports annual-sales review-center',finance:'exchange cashboxes finance payroll metals',

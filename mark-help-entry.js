@@ -38,6 +38,8 @@
   function openHelp(){
     const actions={};
     for(const [key,page] of Object.entries({invoices:'invoices',products:'products',chat:'chat',reports:'reports',purchasing:'purchase-planner',gallery:'gallery',finance:'finance',labels:'package-labels',files:'files',settings:'settings',translation:'settings',accounts:'settings'}))if(can(page))actions[key]=()=>go(page);
+    const canOpenCad=()=>can('cad')&&window.WFCad?.canOpen?.()===true;
+    if(canOpenCad())actions.cad=()=>{if(canOpenCad())window.WFCad.open();};
     for(const [key,tab] of Object.entries(workflowTabs))if(canOpenTab(tab))actions[key]=()=>flow(tab);
     window.WFMarkHelp?.open({actions});
   }

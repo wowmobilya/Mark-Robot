@@ -2,11 +2,11 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),path=require('node:path');
 const {chromium,webkit}=require('playwright'),root=path.resolve(__dirname,'..');
 const scripts=['workflow-core.js','workflow-materials-core.js','workflow-copy.js','workflow-editor.js','workflow-operations-ui.js','workflow-workspace.js'];
-async function fixture(t,{worker=false,lang='en',width=1024,touch=false}={}){
+async function fixture(t,{worker=false,lang='en',width=1024,touch=false,entry='/'}={}){
  const engine=process.env.BROWSER_ENGINE==='webkit'?webkit:chromium,browser=await engine.launch(engine===chromium?{executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium'}:{});t.after(()=>browser.close());
  const page=await browser.newPage({viewport:{width,height:850},hasTouch:touch,reducedMotion:'reduce'}),errors=[];page.on('pageerror',e=>errors.push(e.message));t.after(()=>assert.deepEqual(errors,[]));
  await page.route('**/*',route=>{const url=new URL(route.request().url()),file=url.pathname.slice(1);if(scripts.includes(file)||file==='workflow-workspace.css'||file==='assets/mark-face.svg')return route.fulfill({path:path.join(root,file)});
-   if(file)return route.abort();return route.fulfill({contentType:'text/html',body:'<!DOCTYPE html><html lang="'+lang+'" dir="'+(lang==='ar'?'rtl':'ltr')+'" data-wf-account-state="ready"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/workflow-workspace.css"></head><body style="margin:0"><main id="fixture"></main>'+scripts.map(s=>'<script src="/'+s+'"></script>').join('')+'<script>window.workspace=WFFlowWorkspace.mount(document.querySelector("#fixture"));</script></body></html>'});});
+   if(file&&file!==entry.slice(1))return route.abort();return route.fulfill({contentType:'text/html',body:'<!DOCTYPE html><html lang="'+lang+'" dir="'+(lang==='ar'?'rtl':'ltr')+'" data-wf-account-state="ready"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/workflow-workspace.css"></head><body style="margin:0"><main id="fixture"></main>'+scripts.map(s=>'<script src="/'+s+'"></script>').join('')+'<script>window.workspace=WFFlowWorkspace.mount(document.querySelector("#fixture"));</script></body></html>'});});
  await page.addInitScript(({worker})=>{
    window.actor=worker?'worker':'owner';window.tenant='fixture-one';window.calls=[];window.defs=[];window.receipts=new Map();window.recipes=[];window.runRows=[];window.inboxRows=[];window.departments=[];window.deptRev=0;window.soundContexts=0;window.pendingGuard=null;window.pauseAction='';window.forceConflict=false;
    window.AudioContext=class{constructor(){window.soundContexts++;this.state='running';this.currentTime=0;}createOscillator(){return {frequency:{},connect(){},start(){},stop(){}};}createGain(){return {gain:{setValueAtTime(){},exponentialRampToValueAtTime(){}},connect(){}};}close(){return Promise.resolve();}};
@@ -33,7 +33,7 @@ async function fixture(t,{worker=false,lang='en',width=1024,touch=false}={}){
      if(a==='task.complete'){const item=inboxRows.find(i=>i.id===payload.id);item.state='done';return {runId:item.runId};}
      throw Error('Unexpected '+a);
    }};
- },{worker});await page.goto('https://workflow.invalid/');await page.waitForFunction(()=>!!document.querySelector('.ww-body .ww-section'));return page;
+ },{worker});await page.goto('https://workflow.invalid'+entry);await page.waitForFunction(()=>!!document.querySelector('.ww-body .ww-section'));return page;
 }
 const key=(page,name)=>page.getByRole('button',{name,exact:true});
 const tab=(page,id)=>page.locator('.ww-tabs button[data-tab="'+id+'"]').click();
@@ -99,13 +99,13 @@ test('owner sees real channel availability, five-language card layout and text e
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));assert.equal(await page.locator('.ww-board .ww-node').count(),6);
    assert.equal(await page.locator('.ww-lines').evaluate(svg=>getComputedStyle(svg.firstElementChild).animationName),'none');
  }
- await page.locator('[data-stage-id="notify"] .ww-node-main').click();await page.locator('.ww-inspector .ww-card-details summary').click();await page.getByText('Email · Unavailable').waitFor();await page.getByText('In-app inbox · Available').waitFor();
+ await page.locator('[data-stage-id="notify"] .ww-node-main').click();await page.locator('.ww-inspector summary').filter({hasText:'Delivery channels'}).click();await page.getByText('Email · Unavailable').waitFor();await page.getByText('In-app inbox · Available').waitFor();
 });
 
 test('the company brand and dark surface apply to controls while the operational canvas stays white and Mark remains frameless',async t=>{
  const page=await fixture(t);await page.evaluate(()=>{const css=document.documentElement.style;for(const [k,v] of Object.entries({'--brand-primary':'#904b6e','--brand-on-primary':'#ffffff','--card':'#181c24','--text':'#eef2f7','--text2':'#b3bdca','--border':'#394250'}))css.setProperty(k,v);});await create(page);
- const colors=await page.evaluate(()=>({action:getComputedStyle(document.querySelector('.ww-primary')).backgroundColor,paper:getComputedStyle(document.querySelector('.ww-board')).backgroundColor,ink:getComputedStyle(document.querySelector('.ww-node-main')).color,shell:getComputedStyle(document.querySelector('.ww-shell')).backgroundColor,face:document.querySelector('.ww-brand img').getAttribute('src'),frame:getComputedStyle(document.querySelector('.ww-brand img')).backgroundColor}));
- assert.deepEqual(colors,{action:'rgb(144, 75, 110)',paper:'rgb(255, 255, 255)',ink:'rgb(32, 40, 49)',shell:'rgb(24, 28, 36)',face:'assets/mark-face.svg',frame:'rgba(0, 0, 0, 0)'});
+ const colors=await page.evaluate(()=>({action:getComputedStyle(document.querySelector('.ww-primary')).backgroundColor,paper:getComputedStyle(document.querySelector('.ww-board')).backgroundColor,ink:getComputedStyle(document.querySelector('.ww-node-main')).color,shell:getComputedStyle(document.querySelector('.ww-shell')).backgroundColor,face:new URL(document.querySelector('.ww-brand img').src).pathname,frame:getComputedStyle(document.querySelector('.ww-brand img')).backgroundColor}));
+ assert.deepEqual(colors,{action:'rgb(144, 75, 110)',paper:'rgb(255, 255, 255)',ink:'rgb(32, 40, 49)',shell:'rgb(24, 28, 36)',face:'/assets/mark-face.svg',frame:'rgba(0, 0, 0, 0)'});
 });
 
 test('operational sources keep opaque invoice IDs intact in the entry point, preview and start',async t=>{
@@ -207,4 +207,257 @@ test('gallery amendment forms omit untouched overrides and submit only deliberat
  await openAmendment();await page.locator('.ww-import-preview').getByRole('button',{name:'Adjust for this order',exact:true}).first().click();await key(page,'Restore recipe').click();
  await key(page,'Start work').click();await page.waitForFunction(()=>calls.filter(c=>c.a==='run.start').length===3);
  assert.equal(await page.evaluate(()=>Object.hasOwn(calls.filter(c=>c.a==='run.start')[2].p,'overrides')),false);
+});
+
+test('selecting a lower mobile stage preserves the canvas position and keyboard focus',async t=>{
+ const page=await fixture(t,{width:390,touch:true});await create(page,'sofa');
+ const stage=page.locator('[data-stage-id="notify"] .ww-node-main');await stage.scrollIntoViewIfNeeded();
+ const before=await page.locator('.ww-viewport').evaluate(n=>n.scrollTop);assert.ok(before>100);
+ await stage.focus();await page.keyboard.press('Enter');
+ assert.ok(Math.abs(await page.locator('.ww-viewport').evaluate(n=>n.scrollTop)-before)<3,'selection must not reset the canvas');
+ assert.equal(await page.evaluate(()=>document.activeElement?.closest('[data-stage-id]')?.dataset.stageId),'notify');
+});
+
+test('same-account disconnection retains the draft while a real account change clears it',async t=>{
+ const page=await fixture(t);await create(page);await key(page,'Save draft').click();await page.waitForFunction(()=>defs.length===1);
+ await page.getByLabel('Workflow name',{exact:true}).fill('Draft after a brief outage');
+ await page.context().setOffline(true);await page.waitForFunction(()=>navigator.onLine===false);
+ await page.context().setOffline(false);await page.waitForFunction(()=>navigator.onLine&&document.querySelector('.ww-design-head input'));
+ assert.equal(await page.getByLabel('Workflow name',{exact:true}).inputValue(),'Draft after a brief outage');
+ assert.equal(await page.evaluate(()=>workspace.hasUnsavedChanges()),true);
+ await page.evaluate(()=>{actor='worker';window.dispatchEvent(new Event('wf-account-access-change'));});
+ await page.waitForFunction(()=>!document.querySelector('.ww-design-head'));assert.equal(await page.getByText('Draft after a brief outage').count(),0);
+});
+
+test('zoom converts a dragged stage to board coordinates and fit does not rewrite the graph',async t=>{
+ const page=await fixture(t,{width:1280});await create(page,'sofa');
+ assert.equal(await key(page,'Zoom in').count(),1);await key(page,'Zoom in').click();
+ const stage=page.locator('[data-stage-id="task-2"] .ww-node-main'),card=stage.locator('..');
+ const original=await card.evaluate(n=>({x:parseFloat(n.style.left),y:parseFloat(n.style.top)}));
+ const scale=await page.locator('.ww-board').evaluate(n=>Number(n.dataset.scale));assert.ok(scale>1);
+ await stage.scrollIntoViewIfNeeded();const p=await stage.boundingBox();
+ await page.mouse.move(p.x+p.width/2,p.y+p.height/2);await page.mouse.down();await page.mouse.move(p.x+p.width/2+60,p.y+p.height/2+30,{steps:8});await page.mouse.up();
+ await key(page,'Save draft').click();await page.waitForFunction(()=>!!defs[0]?.graph.layout?.['task-2']);
+ const position=await page.evaluate(()=>defs[0].graph.layout['task-2']);
+ assert.ok(Math.abs(position.x-original.x-60/scale)<2);assert.ok(Math.abs(position.y-original.y-30/scale)<2);
+ const graph=await page.evaluate(()=>JSON.stringify(defs[0].graph));await key(page,'Fit stages').click();
+ assert.equal(await page.evaluate(()=>workspace.hasUnsavedChanges()),false);assert.equal(await page.evaluate(()=>JSON.stringify(defs[0].graph)),graph);
+});
+
+test('a live connector highlights its destination and Escape cancels without changing routes',async t=>{
+ const page=await fixture(t,{width:1280});await create(page,'hardware');
+ const port=page.locator('[data-stage-id="start"] .ww-port'),target=page.locator('[data-stage-id="task-2"] .ww-node-main');
+ const a=await port.boundingBox(),b=await target.boundingBox();
+ await page.mouse.move(a.x+a.width/2,a.y+a.height/2);await page.mouse.down();await page.mouse.move(b.x+b.width/2,b.y+b.height/2,{steps:6});
+ assert.equal(await page.locator('.ww-live-line').count(),1);await page.waitForFunction(()=>document.querySelector('[data-stage-id="task-2"]').dataset.dropTarget==='valid');
+ await page.keyboard.press('Escape');await page.mouse.up();await key(page,'Save draft').click();await page.waitForFunction(()=>defs.length===1);
+ assert.equal(await page.evaluate(()=>defs[0].graph.edges.find(e=>e.from==='start').to),'materialReview');
+ const aa=await port.boundingBox(),bb=await target.boundingBox();await page.mouse.move(aa.x+aa.width/2,aa.y+aa.height/2);await page.mouse.down();await page.mouse.move(bb.x+bb.width/2,bb.y+bb.height/2,{steps:6});await page.mouse.up();
+ await key(page,'Save draft').click();await page.waitForFunction(()=>defs[0].revision===2);
+ assert.equal(await page.evaluate(()=>defs[0].graph.edges.find(e=>e.from==='start').to),'task-2');assert.equal(await page.locator('.ww-live-line').count(),0);
+});
+
+test('work and assigned tasks identify their captured model lines without commercial data',async t=>{
+ const page=await fixture(t);await page.evaluate(()=>{
+  const lines=[{lineId:'L-one',productId:7,variantKey:'oak',label:'Chair model',quantity:'2',unit:'pc'}];
+  runRows.push({id:'run-A',title:'Joinery flow',sourceKind:'invoiceTicket',sourceId:'ORDER-A',sourceRevision:4,state:'active',revision:1,lines,lineCount:1,linesTruncated:false});
+  inboxRows.push({id:'item-A',runId:'run-A',title:'Joinery flow',label:'Build frame',sourceKind:'invoiceTicket',sourceId:'ORDER-A',sourceRevision:4,state:'open',revision:1,lines,lineCount:1,linesTruncated:false});
+ });await tab(page,'work');
+ assert.match(await page.locator('.ww-record-row').textContent(),/ORDER-A/);assert.match(await page.locator('.ww-record-row').textContent(),/Chair model.*oak.*2 pc|Chair model.*2 pc.*oak/);
+ await tab(page,'inbox');assert.match(await page.locator('.ww-body').textContent(),/ORDER-A/);assert.match(await page.locator('.ww-body').textContent(),/Chair model/);
+});
+
+test('captured material requirements show model, recipe yield and exact extended amounts',async t=>{
+ const page=await fixture(t);await page.evaluate(()=>{
+  runRows.push({id:'run-A',title:'Sofa flow',sourceKind:'invoiceTicket',sourceId:'ORDER-A',sourceRevision:4,state:'active',revision:1});
+  const original=WFCloud.request;WFCloud.request=async(action,payload,opts)=>{
+   if(action!=='workflow.run')return original(action,payload,opts);opts.assertAuthorized();
+   return {run:runRows[0],materials:{lines:[{lineId:'sofa-line',productId:7,variantKey:'blue',label:'Blue sofa',quantity:'2',unit:'pc',recipe:{yieldQuantity:'1',yieldUnit:'pc',components:[{id:'fabric',catalogId:'F',label:'Linen',quantity:'6.5',unit:'m'}]}}],requirements:[{lineId:'sofa-line',productId:7,variantKey:'blue',componentId:'fabric',catalogId:'F',label:'Linen',quantity:'13',unit:'m'}],unresolved:[],availability:'unknown'}};
+  };
+ });await tab(page,'work');await key(page,'Sofa flow').click();
+ const text=await page.locator('.ww-body').textContent();assert.match(text,/Blue sofa/);assert.match(text,/6\.5 m/);assert.match(text,/13 m/);assert.match(text,/2 pc/);
+});
+
+test('CAD recipe handoff opens an unsaved reviewed recipe without writing it',async t=>{
+ const page=await fixture(t);assert.equal(await page.evaluate(()=>typeof workspace.openRecipeDraft),'function');
+ assert.equal(await page.evaluate(()=>workspace.openRecipeDraft({productId:7,variantKey:'base',yieldQuantity:'1',yieldUnit:'pc',components:[{id:'cad-panel',catalogId:'M-7',label:'Birch panel',quantity:'0.125001',unit:'m²'}]})),true);
+ await page.getByLabel('Variant key').waitFor();assert.equal(await page.getByLabel('Quantity',{exact:true}).inputValue(),'0.125001');
+ assert.equal(await page.evaluate(()=>workspace.hasUnsavedChanges()),true);assert.equal(await page.evaluate(()=>calls.filter(c=>c.a==='recipe.save').length),0);
+});
+
+test('automatic showroom selection changes only after explicit save with its revision',async t=>{
+ const page=await fixture(t);
+ await page.evaluate(async()=>{
+  const original=WFCloud.request;WFCloud.request=async(action,payload,opts)=>{
+   if(action==='workflow.status')return {...await original(action,payload,opts),automation:{revision:2,galleryDefinitionId:null,galleryTitle:null}};
+   if(action==='workflow.automation.save'){opts.assertAuthorized();calls.push({a:'automation.save',p:structuredClone(payload)});return {revision:3,galleryDefinitionId:payload.galleryDefinitionId,galleryTitle:'General business'};}
+   return original(action,payload,opts);
+  };await workspace.refresh();
+ });
+ await create(page);await select(page,'Work begins with','Accepted showroom order');await key(page,'Save draft').click();await key(page,'Activate').click();
+ assert.equal(await page.locator('.ww-automation').count(),1);await page.locator('.ww-automation>summary').click();
+ assert.equal(await page.locator('.ww-automation').getByRole('button',{name:'General business',exact:true,includeHidden:true}).count(),1,'a newly activated showroom flow must be available immediately');
+ await select(page,'Automatic showroom start','General business');assert.equal(await page.evaluate(()=>calls.filter(c=>c.a==='automation.save').length),0);
+ await key(page,'Save automatic start').click();await page.waitForFunction(()=>calls.some(c=>c.a==='automation.save'));
+ const p=await page.evaluate(()=>calls.find(c=>c.a==='automation.save').p);assert.equal(p.expectedRevision,2);assert.equal(p.galleryDefinitionId,await page.evaluate(()=>defs[0].id));assert.equal(typeof p.requestId,'string');
+});
+
+test('material repair reviews captured lines and preserves existing overrides by omitting replacements',async t=>{
+ const page=await fixture(t);await page.evaluate(()=>{
+  const line={lineId:'missing-line',productId:7,variantKey:'base',label:'Panel model',quantity:'2',unit:'pc'};
+  runRows.push({id:'repair-run',title:'Repair order',sourceKind:'invoiceTicket',sourceId:'ORDER-REPAIR',sourceRevision:4,state:'needsReview',reviewCode:'MATERIALS_UNRESOLVED',revision:5,lines:[line]});
+  recipes.push({productId:7,variantKey:'base',yieldQuantity:'1',yieldUnit:'pc',revision:2,components:[{id:'panel',catalogId:'M-7',label:'Birch panel',unit:'m²',quantity:'0.125001'}]});
+  const original=WFCloud.request;WFCloud.request=async(action,payload,opts)=>{
+   if(action==='workflow.run'){opts.assertAuthorized();return {run:runRows[0],materials:{lines:[line],requirements:[],unresolved:[{code:'RECIPE_MISSING',lineId:line.lineId}],availability:'unknown'}};}
+   if(action==='workflow.run.recalculate'){opts.assertAuthorized();calls.push({a:'run.recalculate',p:structuredClone(payload)});return {runId:'repair-run',revision:6};}
+   return original(action,payload,opts);
+  };
+ });await tab(page,'work');await key(page,'Repair order').click();
+ assert.equal(await key(page,'Review material repair').count(),1);await key(page,'Review material repair').click();
+ assert.match(await page.locator('.ww-repair').textContent(),/2 pc/);assert.match(await page.locator('.ww-repair').textContent(),/0\.125001 m²/);
+ await page.locator('.ww-repair').getByRole('button',{name:'Adjust for this order',exact:true}).click();await page.locator('.ww-repair').getByLabel('Quantity',{exact:true}).fill('0.333333');
+ await page.context().setOffline(true);await page.waitForFunction(()=>navigator.onLine===false);await page.context().setOffline(false);await page.waitForFunction(()=>navigator.onLine);await page.evaluate(()=>workspace.refresh());
+ assert.equal(await page.locator('.ww-repair').count(),1,'a reconnect must preserve the reviewed material draft');assert.equal(await page.locator('.ww-repair').getByLabel('Quantity',{exact:true}).inputValue(),'0.333333');
+ await page.locator('.ww-repair').getByRole('button',{name:'Restore recipe',exact:true}).click();
+ assert.equal(await page.evaluate(()=>calls.filter(c=>c.a==='run.recalculate').length),0);await key(page,'Apply reviewed material repair').click();
+ await page.waitForFunction(()=>calls.some(c=>c.a==='run.recalculate'));const p=await page.evaluate(()=>calls.find(c=>c.a==='run.recalculate').p);
+ assert.equal(p.id,'repair-run');assert.equal(p.expectedRevision,5);assert.equal(Object.hasOwn(p,'lineOverrides'),false);assert.equal(typeof p.requestId,'string');
+});
+
+test('an explicit founder adapter fences a pending write when the selected authority changes',async t=>{
+ const page=await fixture(t);await page.evaluate(()=>{
+  workspace.dispose();const request=WFCloud.request;window.adapterScope='founder:company-a:1';
+  workspace=WFFlowWorkspace.mount(document.getElementById('fixture'),{adapter:{
+   getScope:()=>adapterScope,getWorkspaceId:()=>tenant,getProducts:()=>[{id:7,name:'Founder product'}],getTickets:()=>[],
+   request:(action,payload,opts)=>request(action,payload,opts),subscribe:fn=>{window.scopeChanged=fn;return ()=>{window.adapterUnsubscribed=true;};}
+  }});
+ });await page.locator('[data-template="general"]').waitFor();await create(page);await page.getByLabel('Workflow name',{exact:true}).fill('Founder pending draft');
+ await page.evaluate(()=>{pauseAction='workflow.definition.save';});await key(page,'Save draft').click();await page.waitForFunction(()=>typeof pendingGuard==='function');
+ const before=await page.evaluate(()=>calls.filter(c=>c.a==='definition.save').length);
+ await page.evaluate(()=>{adapterScope='';scopeChanged();pendingGuard();});
+ await page.getByText('Connect with an authorized company account to open workflows.').waitFor();
+ assert.equal(await page.evaluate(()=>calls.filter(c=>c.a==='definition.save').length),before);assert.equal(await page.locator('.ww-design-head').count(),0);
+ await page.evaluate(()=>workspace.dispose());assert.equal(await page.evaluate(()=>adapterUnsubscribed),true);
+});
+
+test('manager completion requires an explicit reason and the captured run revision',async t=>{
+ const page=await fixture(t);await page.evaluate(()=>{
+  runRows.push({id:'manager-run',title:'Manager order',sourceKind:'invoiceTicket',sourceId:'M-20',sourceRevision:1,state:'active',revision:7,currentNode:{id:'build',type:'task',label:'Build frame'}});
+  const original=WFCloud.request;WFCloud.request=async(action,payload,opts)=>{
+   if(action==='workflow.run.advance'){opts.assertAuthorized();calls.push({a:'run.advance',p:structuredClone(payload)});return {runId:'manager-run'};}
+   return original(action,payload,opts);
+  };
+ });await tab(page,'work');await key(page,'Manager order').click();assert.equal(await key(page,'Complete as manager').count(),1);await key(page,'Complete as manager').click();
+ assert.equal(await key(page,'Record stage completion').isDisabled(),true);await page.getByLabel('Completion reason',{exact:true}).fill('Inspected the finished frame');await key(page,'Record stage completion').click();
+ await page.waitForFunction(()=>calls.some(c=>c.a==='run.advance'));const p=await page.evaluate(()=>calls.find(c=>c.a==='run.advance').p);
+ assert.equal(p.reason,'Inspected the finished frame');assert.equal(p.expectedRevision,7);assert.equal(p.id,'manager-run');
+});
+
+test('device notifications require a ready transport and an explicit saved choice',async t=>{
+ const page=await fixture(t);await page.evaluate(async()=>{
+  const original=WFCloud.request;window.pushReady=false;
+  WFCloud.request=async(action,payload,opts)=>{
+   if(action==='workflow.status')return {...await original(action,payload,opts),automation:{revision:3,galleryDefinitionId:null,pushEnabled:false,pushReady}};
+   if(action==='workflow.automation.save'){opts.assertAuthorized();calls.push({a:'automation.save',p:structuredClone(payload)});return {revision:4,galleryDefinitionId:null,pushEnabled:payload.pushEnabled,pushReady:true};}
+   return original(action,payload,opts);
+  };await workspace.refresh();
+ });await page.locator('.ww-automation>summary').click();
+ const toggle=page.getByLabel('Workflow device notifications',{exact:true});assert.equal(await toggle.count(),1);assert.equal(await toggle.isDisabled(),true);
+ await page.evaluate(async()=>{pushReady=true;await workspace.refresh();});await page.locator('.ww-automation>summary').click();await toggle.check();
+ assert.equal(await page.evaluate(()=>calls.some(c=>c.a==='automation.save')),false);await key(page,'Save automatic start').click();
+ await page.waitForFunction(()=>calls.some(c=>c.a==='automation.save'));assert.equal(await page.evaluate(()=>calls.find(c=>c.a==='automation.save').p.pushEnabled),true);
+});
+
+test('the original Mark face resolves beside the script in an administration subdirectory',async t=>{
+ const page=await fixture(t,{entry:'/platform/'});await create(page);await page.waitForFunction(()=>[...document.querySelectorAll('.ww-shell img')].every(n=>n.complete&&n.naturalWidth>0));
+ assert.deepEqual(await page.locator('.ww-shell img').evaluateAll(nodes=>[...new Set(nodes.map(n=>new URL(n.src).pathname))]),['/assets/mark-face.svg']);
+});
+
+test('workspace readiness waits for authority and fails closed before accepting a CAD recipe',async t=>{
+ const page=await fixture(t);await page.evaluate(()=>{
+  workspace.dispose();const request=WFCloud.request;window.adapterScope='founder:one';
+  workspace=WFFlowWorkspace.mount(document.getElementById('fixture'),{initialTab:'recipes',adapter:{
+   getScope:()=>adapterScope,getWorkspaceId:()=>tenant,request:async(action,payload,opts)=>{
+    if(action==='workflow.status')await new Promise(resolve=>{window.releaseAuthority=resolve;});return request(action,payload,opts);
+   },getProducts:()=>[{id:7,name:'Panel model'}]
+  }});
+ });assert.equal(await page.evaluate(()=>typeof workspace.ready?.then),'function');
+ await page.evaluate(()=>{window.readyResult='pending';workspace.ready.then(ok=>{readyResult=ok;});});assert.equal(await page.evaluate(()=>readyResult),'pending');
+ assert.equal(await page.evaluate(()=>workspace.openRecipeDraft({productId:7,variantKey:'base',yieldQuantity:'1',yieldUnit:'pc',components:[]})),false);
+ await page.evaluate(()=>releaseAuthority());await page.waitForFunction(()=>readyResult!=='pending');assert.equal(await page.evaluate(()=>readyResult),true);
+ await page.evaluate(()=>workspace.dispose());
+ await page.evaluate(()=>{workspace=WFFlowWorkspace.mount(document.getElementById('fixture'),{adapter:{getScope:()=>adapterScope,getWorkspaceId:()=>tenant,request:async()=>{throw Error('OFFLINE');}}});});
+ assert.equal(await page.evaluate(()=>workspace.ready),false);assert.equal(await page.evaluate(()=>workspace.openRecipeDraft({productId:7,variantKey:'base',yieldQuantity:'1',yieldUnit:'pc',components:[]})),false);
+});
+
+test('a CAD draft requires explicit replacement of an existing recipe and pins its current revision',async t=>{
+ const page=await fixture(t);await page.evaluate(()=>{
+  recipes.push({productId:7,variantKey:'base',yieldQuantity:'1',yieldUnit:'pc',revision:3,components:[{id:'panel',catalogId:'M-7',label:'Birch panel',quantity:'4',unit:'m²'}]});
+  const original=WFCloud.request;WFCloud.request=async(action,payload,opts)=>{
+   if(action!=='workflow.recipe.save')return original(action,payload,opts);opts.assertAuthorized();
+   if(payload.expectedRevision!==3)throw Error('CONFLICT');calls.push({a:'recipe.save',p:structuredClone(payload)});return {revision:4};
+  };
+  workspace.openRecipeDraft({productId:7,variantKey:'base',yieldQuantity:'1',yieldUnit:'pc',components:[{id:'cad-panel',catalogId:'M-7',label:'Birch panel',quantity:'0.125001',unit:'m²'}]});
+ });await page.getByLabel('Quantity',{exact:true}).waitFor();assert.equal(await key(page,'Accept recipe').isDisabled(),true);
+ assert.equal(await key(page,'Replace accepted recipe').count(),1);assert.match(await page.locator('.ww-recipe-review').textContent(),/4 m²/);
+ await key(page,'Replace accepted recipe').click();assert.equal(await page.evaluate(()=>calls.some(c=>c.a==='recipe.save')),false);
+ await key(page,'Accept recipe').click();await page.waitForFunction(()=>calls.some(c=>c.a==='recipe.save'));
+ const p=await page.evaluate(()=>calls.find(c=>c.a==='recipe.save').p);assert.equal(p.expectedRevision,3);assert.equal(p.recipe.variantKey,'base');assert.equal(p.recipe.components[0].quantity,'0.125001');
+});
+
+test('a pending save cannot be replaced by a CAD handoff or abandoned through a route guard',async t=>{
+ const page=await fixture(t);await create(page);await page.getByLabel('Workflow name',{exact:true}).fill('Save in progress');
+ await page.evaluate(()=>{pauseAction='workflow.definition.save';window.confirm=()=>true;});await key(page,'Save draft').click();await page.waitForFunction(()=>!!pendingGuard);
+ const result=await page.evaluate(()=>({leave:workspace.canLeave(),handoff:workspace.openRecipeDraft({productId:7,variantKey:'base',yieldQuantity:'1',yieldUnit:'pc',components:[]})}));
+ assert.deepEqual(result,{leave:false,handoff:false});await page.evaluate(()=>{pauseAction='';pendingGuard();});await page.waitForFunction(()=>defs.length===1&&!document.querySelector('.ww-shell[aria-busy]'));
+ assert.equal(await page.getByLabel('Workflow name',{exact:true}).inputValue(),'Save in progress');assert.equal(await page.locator('.ww-tabs [aria-current="page"]').getAttribute('data-tab'),'design');
+});
+
+test('pointer cancellation, a second pointer and canvas pan preserve the saved layout',async t=>{
+ const page=await fixture(t,{width:390,touch:true});await create(page,'sofa');await key(page,'Save draft').click();await page.waitForFunction(()=>defs.length===1);
+ const stage=page.locator('[data-stage-id="task-2"] .ww-node-main');await stage.scrollIntoViewIfNeeded();
+ const original=await stage.locator('..').evaluate(n=>({x:n.style.left,y:n.style.top}));
+ for(const cancellation of ['pointercancel','second-pointer']){
+  const p=await stage.boundingBox();await page.mouse.move(p.x+p.width/2,p.y+30);await page.mouse.down();await page.mouse.move(p.x+p.width/2+35,p.y+65,{steps:8});
+  await page.locator('.ww-viewport').evaluate((viewport,kind)=>{
+   viewport.dispatchEvent(new PointerEvent(kind==='pointercancel'?'pointercancel':'pointerdown',{bubbles:true,pointerId:22,pointerType:'touch',button:0,clientX:20,clientY:20}));
+   if(kind!=='pointercancel')viewport.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,pointerId:22,pointerType:'touch'}));
+  },cancellation);await page.mouse.up();
+  assert.deepEqual(await stage.locator('..').evaluate(n=>({x:n.style.left,y:n.style.top})),original,cancellation);
+  assert.equal(await page.evaluate(()=>workspace.hasUnsavedChanges()),false,cancellation);
+ }
+ await key(page,'Pan canvas').click();const viewport=page.locator('.ww-viewport'),bounds=await viewport.boundingBox(),before=await viewport.evaluate(n=>n.scrollTop);
+ await page.mouse.move(bounds.x+12,bounds.y+bounds.height/2);await page.mouse.down();await page.mouse.move(bounds.x+12,bounds.y+bounds.height/2-85,{steps:8});await page.mouse.up();
+ assert.ok(await viewport.evaluate(n=>n.scrollTop)>before+50);assert.equal(await page.evaluate(()=>workspace.hasUnsavedChanges()),false);
+ assert.equal(await page.evaluate(()=>Object.hasOwn(defs[0].graph,'layout')),false);
+});
+
+test('decision routes show localized labels and reject a connection that would create a cycle',async t=>{
+ const page=await fixture(t,{width:1280});await page.evaluate(async()=>{
+  const graph=WowWorkflowCore.template('general');graph.nodes[1]={id:'task-1',type:'decision',label:'Choose material path'};
+  graph.edges=[{from:'start',to:'task-1'},{from:'task-1',to:'notify',when:'materialsUnresolved'},{from:'task-1',to:'finish',when:'otherwise'},{from:'notify',to:'finish'}];
+  defs.push({id:'fixture-branches',title:'Material paths',revision:1,graph});workspace.dispose();workspace=WFFlowWorkspace.mount(document.getElementById('fixture'));await workspace.ready;
+ });assert.deepEqual(await page.locator('.ww-edge-label').allTextContents(),['Unresolved materials','Otherwise']);
+ const port=page.locator('[data-stage-id="notify"] .ww-port'),target=page.locator('[data-stage-id="task-1"] .ww-node-main'),a=await port.boundingBox(),b=await target.boundingBox();
+ await page.mouse.move(a.x+a.width/2,a.y+a.height/2);await page.mouse.down();await page.mouse.move(b.x+b.width/2,b.y+30,{steps:8});
+ await page.waitForFunction(()=>document.querySelector('[data-stage-id="task-1"]').dataset.dropTarget==='invalid');await page.mouse.up();
+ assert.equal(await page.evaluate(()=>workspace.hasUnsavedChanges()),false);
+ await page.evaluate(()=>{document.documentElement.lang='ar';document.documentElement.dir='rtl';workspace.updateLanguage();});
+ assert.deepEqual(await page.locator('.ww-edge-label').allTextContents(),await page.evaluate(()=>['materialsUnresolved','otherwise'].map(key=>WFFlowCopy.word(key,'ar'))));
+});
+
+test('keyboard movement keeps the selected circle visible on a scrolled mobile canvas',async t=>{
+ const page=await fixture(t,{width:390});await create(page,'sofa');const stage=page.locator('[data-stage-id="task-2"] .ww-node-main');
+ await stage.scrollIntoViewIfNeeded();await stage.focus();for(let i=0;i<10;i++)await page.keyboard.press('Shift+ArrowDown');
+ const viewport=await page.locator('.ww-viewport').boundingBox(),circle=await stage.locator('.ww-stage-symbol').boundingBox();
+ assert.ok(circle.y>=viewport.y&&circle.y+circle.height<=viewport.y+viewport.height,'the selected circle must stay inside the canvas view');
+ assert.equal(await page.evaluate(()=>document.activeElement?.closest('[data-stage-id]')?.dataset.stageId),'task-2');
+});
+
+test('design authority does not expose an inbox explicitly unavailable to the founder adapter',async t=>{
+ const page=await fixture(t);await page.evaluate(async()=>{
+  const original=WFCloud.request;WFCloud.request=async(action,payload,opts)=>action==='workflow.status'?{...await original(action,payload,opts),canViewInbox:false,canEditTasks:false}:original(action,payload,opts);
+  await workspace.refresh();
+ });assert.equal(await page.locator('.ww-tabs [data-tab="inbox"]').count(),0);
+ await page.evaluate(()=>workspace.go('inbox'));assert.equal(await page.evaluate(()=>calls.some(c=>c.a==='inbox')),false);
 });

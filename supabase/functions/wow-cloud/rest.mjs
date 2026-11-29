@@ -78,6 +78,7 @@ export function createRestDependencies({url,serviceKey,fetch:fetcher=globalThis.
     hostingBillingRpc:(actor,action,data)=>call('/rest/v1/rpc/wow_hosting_billing',{body:{p_user:actor.userId,p_session:actor.sessionId,p_action:action,p_data:data},kind:'rpc'}),
     labelRpc:(actor,action,data)=>call('/rest/v1/rpc/wow_label_service',{body:{p_user:actor.userId,p_session:actor.sessionId,p_action:action,p_data:data},kind:'rpc'}),
     workflowRpc:(actor,action,data)=>call('/rest/v1/rpc/wow_workflow_service',{body:{p_user:actor.userId,p_session:actor.sessionId,p_action:action,p_data:data},kind:'rpc'}),
+    platformWorkflowRpc:(actor,workspace,action,data)=>call('/rest/v1/rpc/wow_platform_workflow_service',{body:{p_user:actor.userId,p_session:actor.sessionId,p_workspace:workspace,p_action:action,p_data:data},kind:'rpc'}),
     workflowJobs:(workspace,id)=>call('/rest/v1/rpc/wow_workflow_jobs',{body:{p_workspace:workspace,p_id:id},kind:'rpc'}),
     workflowReady:(workspace,id,revision,materials,path)=>call('/rest/v1/rpc/wow_workflow_ready',{body:{p_workspace:workspace,p_id:id,p_revision:revision,p_materials:materials,p_path:path},kind:'rpc'}),
     locationRpc:(actor,action,data)=>call('/rest/v1/rpc/wow_location_service',{body:{p_user:actor.userId,p_session:actor.sessionId,p_action:action,p_data:data},kind:'rpc'}),

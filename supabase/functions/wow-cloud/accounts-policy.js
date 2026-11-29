@@ -151,6 +151,7 @@
     'invoice-archive':'archives.view',
     manufacturing:'manufacturing.view',
     workflows:'tasks.view',
+    cad:'manufacturing.view',
     'material-library':'materials.view',
     'cost-analysis':'costs.view',
     'print-history':'history.view',
@@ -180,6 +181,7 @@
   function canRoute(account, route) {
     if (route === 'notifications' || route === '#notifications') return canNotifications(account);
     if (route === 'workflows' || route === '#workflows') return ['settings.view','tasks.view','manufacturing.view','materials.view'].some(key => can(account,key));
+    if (route === 'cad' || route === '#cad') return ['settings.view','manufacturing.view','materials.view'].some(key => can(account,key));
     const key = permissionForRoute(route);
     return key !== null && can(account, key);
   }
@@ -190,7 +192,7 @@
   const preferredHomes = Object.freeze({owner:'dashboard', manager:'dashboard', sales:'invoices', carpentry:'manufacturing', assembly:'manufacturing', warehouse:'package-labels', customer:'gallery'});
   const homeRoutes = Object.freeze([
     'dashboard','invoices','manufacturing','package-labels','daily-tasks','companies','products',
-    'material-library','workflows','purchase-planner','product-costs','payment-management','invoice-archive',
+    'material-library','workflows','cad','purchase-planner','product-costs','payment-management','invoice-archive',
     'print-history','global-search','review-center','gallery','my-orders','gallery-orders',
     'chat','communications','files','finance','payroll','metals','assistant','server-admin','settings'
   ]);

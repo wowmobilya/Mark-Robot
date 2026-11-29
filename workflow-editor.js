@@ -39,6 +39,8 @@
       deptRev = 0,
       issues = [],
       adding = false;
+    const cameras = new Map();
+    let boardPoints = {}, revealStage = '', deptBase = '', wizardBase = '', automationDraft, pushDraft;
     const assigned = ['task', 'materialReview', 'notify'],
       clone = structuredClone;
     function clear() {
@@ -55,6 +57,12 @@
       deptDraft = null;
       issues = [];
       adding = false;
+      cameras.clear();
+      boardPoints = {};
+      revealStage = '';
+      deptBase = wizardBase = '';
+      automationDraft = undefined;
+      pushDraft = undefined;
     }
     async function load() {
       const result = await v.request('definitions');
@@ -66,6 +74,7 @@
       draft = clone(item);
       base = signature();
       selected = draft.graph.nodes[0]?.id || '';
+      revealStage = '';
       undo = [];
       redo = [];
       connectFrom = '';
@@ -118,6 +127,7 @@
     }
     function goWizard() {
       wizard = starter();
+      wizardBase = JSON.stringify(wizard);
       deptDraft = null;
       replace = null;
       v.redraw();
@@ -153,6 +163,7 @@
       });
       Object.assign(draft, from.pop());
       if (!current()) selected = draft.graph.nodes[0]?.id;
+      revealStage = selected;
       issues = [];
       preview = false;
       connectFrom = '';
@@ -192,7 +203,7 @@
       const g = draft.graph,
         source = g.nodes.find(n => n.id === from),
         target = g.nodes.find(n => n.id === to);
-      if (!source || !target || from === to || source.type === 'finish' || target.type === 'start') {
+      if (!canRoute(from, to)) {
         v.note(w('noRoute'), true);
         return;
       }
@@ -218,6 +229,19 @@
         selected = from;
       });
       v.tone('connect');
+    }
+    function canRoute(from, to) {
+      const source = draft.graph.nodes.find(n => n.id === from), target = draft.graph.nodes.find(n => n.id === to);
+      if (!source || !target || from === to || source.type === 'finish' || target.type === 'start') return false;
+      const pending = [to], seen = new Set();
+      while (pending.length) {
+        const id = pending.pop();
+        if (id === from) return false;
+        if (seen.has(id)) continue;
+        seen.add(id);
+        for (const edge of draft.graph.edges) if (edge.from === id) pending.push(edge.to);
+      }
+      return true;
     }
     function choose(id) {
       if (connectFrom) route(connectFrom, id, when);else {
@@ -399,6 +423,17 @@
       const head = el('div', 'ww-inspector-title');
       head.append(v.icon(n.type), el('h3', '', w(n.type)));
       aside.append(head);
+      const guide = el('div', 'ww-stage-guide');
+      const face = el('img'); face.src = v.faceSrc; face.alt = ''; face.width = 34; face.height = 34;
+      const words = el('div');
+      words.append(el('strong', '', w('markExplains')), el('p', '', w('stageGuide' + n.type)));
+      const names = (n.recipients || []).map(r => r.kind === 'owner' ? w('owner') :
+        (r.kind === 'department' ? v.status.departments : v.status.accounts)?.find(a => a.id === r.id)?.[r.kind === 'department' ? 'label' : 'name'] || r.id);
+      if (names.length) words.append(el('p', '', w('recipients') + ' · ' + names.join(' · ')));
+      const next = draft.graph.edges.filter(e => e.from === n.id).map(e =>
+        (e.when ? w(e.when) + ': ' : '') + (draft.graph.nodes.find(t => t.id === e.to)?.label || ''));
+      if (next.length) words.append(el('p', '', w('next') + ' · ' + next.join(' · ')));
+      guide.append(face, words); aside.append(guide);
       const label = input(n.label);
       recordText(label, n, 'label');
       aside.append(field(w('stageName'), label));
@@ -447,167 +482,254 @@
         aside.append(k('connect', () => beginConnect(n.id), 'connect'));
       }
       for (const error of issues.filter(e => e.nodeId === n.id)) aside.append(el('p', 'ww-warning', message(error.code)));
+      const movement = el('details', 'ww-card-details');
+      movement.append(el('summary', '', w('moveStage')));
+      const moves = el('div', 'ww-move-controls');
+      for (const [label, dx, dy] of [['moveLeft',-24,0],['moveUp',0,-24],['moveDown',0,24],['moveRight',24,0]]) {
+        moves.append(k(label, () => moveStage(n.id, dx, dy), 'pan'));
+      }
+      movement.append(moves); aside.append(movement);
       if (n.type !== 'start') aside.append(k('remove', removeStage, 'remove'));
       return aside;
     }
+    function moveStage(id, dx, dy) {
+      const p = draft.graph.layout?.[id] || boardPoints[id];
+      if (!p) return;
+      change(() => {
+        draft.graph.layout = {...draft.graph.layout, [id]: {x: Math.max(0, Math.min(3980, p.x + dx)), y: Math.max(0, Math.min(3980, p.y + dy))}};
+        selected = id;
+        revealStage = id;
+      });
+    }
+    function rememberView() {
+      const viewport = v.body.querySelector('.ww-viewport');
+      if (!viewport?.dataset.definitionId) return;
+      const camera = cameras.get(viewport.dataset.definitionId);
+      if (camera) Object.assign(camera, {left: viewport.scrollLeft, top: viewport.scrollTop});
+    }
+    function restoreView() {
+      const viewport = v.body.querySelector('.ww-viewport');
+      const camera = cameras.get(viewport?.dataset.definitionId);
+      if (!camera) return;
+      viewport.scrollLeft = camera.left; viewport.scrollTop = camera.top;
+      if (revealStage) {
+        const symbol = [...viewport.querySelectorAll('[data-stage-id]')].find(node => node.dataset.stageId === revealStage)?.querySelector('.ww-stage-symbol');
+        if (symbol) {
+          const circle = symbol.getBoundingClientRect(), frame = viewport.getBoundingClientRect();
+          if (circle.left < frame.left + 10) viewport.scrollLeft -= frame.left + 10 - circle.left;
+          else if (circle.right > frame.right - 10) viewport.scrollLeft += circle.right - frame.right + 10;
+          if (circle.top < frame.top + 10) viewport.scrollTop -= frame.top + 10 - circle.top;
+          else if (circle.bottom > frame.bottom - 10) viewport.scrollTop += circle.bottom - frame.bottom + 10;
+          camera.left = viewport.scrollLeft; camera.top = viewport.scrollTop;
+        }
+        revealStage = '';
+      }
+    }
     function drawBoard() {
-      const g = draft.graph,
-        viewport = el('div', 'ww-viewport'),
-        board = el('div', 'ww-board');
+      const g = draft.graph, canvas = el('div', 'ww-canvas'), toolbar = el('div', 'ww-canvas-tools'),
+        viewport = el('div', 'ww-viewport'), space = el('div', 'ww-board-space'), board = el('div', 'ww-board');
+      const camera = cameras.get(draft.id) || {zoom: 1, left: 0, top: 0, pan: false};
+      cameras.set(draft.id, camera);
+      viewport.dataset.definitionId = draft.id;
       viewport.tabIndex = 0;
       viewport.setAttribute('aria-label', w('board'));
+      viewport.setAttribute('aria-describedby', 'ww-canvas-hint-' + draft.id);
       board.dir = 'ltr';
       if (performance.now() < pulseUntil) board.classList.add('ww-just-connected');
-      viewport.append(board);
-      const ns = 'http://www.w3.org/2000/svg',
-        svg = document.createElementNS(ns, 'svg');
-      svg.setAttribute('aria-hidden', 'true');
-      svg.classList.add('ww-lines');
-      board.append(svg);
-      const points = {},
-        width = 170,
-        height = 76,
-        rtl = v.locale() === 'ar';
-      const parentWidth = v.body.clientWidth - 32,
+      viewport.append(space); space.append(board);
+      const ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg');
+      svg.setAttribute('aria-hidden', 'true'); svg.classList.add('ww-lines'); board.append(svg);
+      const points = {}, cards = new Map(), width = 170, height = 142, radius = 42, centerY = 47,
+        rtl = v.locale() === 'ar', parentWidth = v.body.clientWidth - 32,
         available = Math.max(208, parentWidth - (matchMedia('(min-width:851px)').matches ? 265 : 0));
-      const columns = Math.min(4, Math.max(1, Math.floor((available - 20) / 208)));
-      const stride = columns === 1 ? 0 : Math.min(258, Math.max(199, (available - width - 56) / (columns - 1)));
-      const inset = Math.max(22, Math.round((available - (width + (columns - 1) * stride)) / 2));
+      const columns = Math.min(4, Math.max(1, Math.floor((available - 20) / 220))),
+        stride = columns === 1 ? 0 : Math.min(278, Math.max(214, (available - width - 56) / (columns - 1))),
+        inset = Math.max(22, Math.round((available - (width + (columns - 1) * stride)) / 2));
       g.nodes.forEach((n, i) => {
-        const row = Math.floor(i / columns),
-          index = i % columns,
-          col = row % 2 === 0 !== rtl ? index : columns - 1 - index;
-        points[n.id] = g.layout?.[n.id] || {
-          x: Math.round(inset + col * stride),
-          y: 25 + row * 116
-        };
+        const row = Math.floor(i / columns), index = i % columns, col = (row % 2 === 0) !== rtl ? index : columns - 1 - index;
+        points[n.id] = g.layout?.[n.id] ? {...g.layout[n.id]} : {x: Math.round(inset + col * stride), y: 28 + row * 188};
       });
+      boardPoints = points;
+      let boardWidth = 0, boardHeight = 0, gesture = null, frame = 0, suppressedUntil = 0;
+      const pointers = new Set();
+      const zoomValue = el('output', 'ww-zoom-value');
+      zoomValue.setAttribute('aria-label', w('zoom'));
+      function transform() {
+        board.style.transform = 'scale(' + camera.zoom + ')'; board.dataset.scale = String(camera.zoom);
+        space.style.width = Math.ceil(boardWidth * camera.zoom) + 'px';
+        space.style.height = Math.ceil(boardHeight * camera.zoom) + 'px';
+        zoomValue.textContent = new Intl.NumberFormat(v.locale(), {style:'percent', maximumFractionDigits:0}).format(camera.zoom);
+        viewport.dataset.pan = String(camera.pan);
+      }
+      function zoomTo(value, anchorX = viewport.clientWidth / 2, anchorY = viewport.clientHeight / 2) {
+        const next = Math.max(.3, Math.min(2.4, value));
+        const worldX = (viewport.scrollLeft + anchorX) / camera.zoom, worldY = (viewport.scrollTop + anchorY) / camera.zoom;
+        camera.zoom = next; transform();
+        viewport.scrollLeft = Math.max(0, worldX * next - anchorX); viewport.scrollTop = Math.max(0, worldY * next - anchorY);
+        camera.left = viewport.scrollLeft; camera.top = viewport.scrollTop;
+      }
+      function fit() {
+        cancelGesture();
+        const values = Object.values(points), minX = Math.min(...values.map(p => p.x)), minY = Math.min(...values.map(p => p.y)),
+          maxX = Math.max(...values.map(p => p.x + width)), maxY = Math.max(...values.map(p => p.y + height));
+        zoomTo(Math.min((viewport.clientWidth - 24) / (maxX - minX + 32), (viewport.clientHeight - 24) / (maxY - minY + 32), 1.4), 0, 0);
+        viewport.scrollLeft = Math.max(0, (minX - 16) * camera.zoom); viewport.scrollTop = Math.max(0, (minY - 16) * camera.zoom);
+        camera.left = viewport.scrollLeft; camera.top = viewport.scrollTop;
+      }
+      const pan = k('panCanvas', () => { cancelGesture(); camera.pan = !camera.pan; pan.setAttribute('aria-pressed', String(camera.pan)); transform(); }, 'pan');
+      pan.setAttribute('aria-pressed', String(camera.pan));
+      toolbar.append(k('zoomOut', () => { cancelGesture(); zoomTo(camera.zoom / 1.2); }), zoomValue,
+        k('zoomIn', () => { cancelGesture(); zoomTo(camera.zoom * 1.2); }), k('fit', fit), pan,
+        k('resetView', () => { cancelGesture(); zoomTo(1, 0, 0); viewport.scrollLeft = viewport.scrollTop = 0; camera.left = camera.top = 0; }, 'refresh'));
+      const hint = el('p', 'ww-canvas-hint', w('canvasHint')); hint.id = 'ww-canvas-hint-' + draft.id;
+      canvas.append(toolbar, viewport, hint);
+      function shape(a, b, targetRadius = radius) {
+        const ax = a.x + width / 2, ay = a.y + centerY, bx = b.x + width / 2, by = b.y + centerY,
+          dx = bx - ax, dy = by - ay, horiz = Math.abs(dx) > Math.abs(dy), sign = Math.sign(horiz ? dx : dy) || 1,
+          x1 = ax + (horiz ? sign * radius : 0), y1 = ay + (horiz ? 0 : sign * radius),
+          x2 = bx - (horiz ? sign * targetRadius : 0), y2 = by - (horiz ? 0 : sign * targetRadius),
+          bend = Math.max(26, Math.min(110, Math.abs(horiz ? x2 - x1 : y2 - y1) / 2));
+        return {d: 'M' + x1 + ' ' + y1 + ' C' + [x1 + (horiz ? sign * bend : 0), y1 + (horiz ? 0 : sign * bend), x2 - (horiz ? sign * bend : 0), y2 - (horiz ? 0 : sign * bend), x2, y2].join(' '),
+          arrow: horiz ? 'M' + (x2 - 7 * sign) + ' ' + (y2 - 5) + 'L' + x2 + ' ' + y2 + ' ' + (x2 - 7 * sign) + ' ' + (y2 + 5) :
+            'M' + (x2 - 5) + ' ' + (y2 - 7 * sign) + 'L' + x2 + ' ' + y2 + ' ' + (x2 + 5) + ' ' + (y2 - 7 * sign),
+          x: (x1 + x2) / 2, y: (y1 + y2) / 2};
+      }
+      function addPath(d, cls = '') {
+        const path = document.createElementNS(ns, 'path'); path.setAttribute('d', d);
+        if (cls) path.setAttribute('class', cls); svg.append(path); return path;
+      }
       function lines() {
-        const px = Math.max(available, ...Object.values(points).map(p => p.x + width + 44)),
-          py = Math.max(255, ...Object.values(points).map(p => p.y + height + 44));
-        board.style.width = px + 'px';
-        board.style.height = py + 'px';
-        svg.setAttribute('viewBox', '0 0 ' + px + ' ' + py);
-        svg.replaceChildren();
+        boardWidth = Math.max(available, ...Object.values(points).map(p => p.x + width + 44));
+        boardHeight = Math.max(360, ...Object.values(points).map(p => p.y + height + 44));
+        board.style.width = boardWidth + 'px'; board.style.height = boardHeight + 'px';
+        svg.setAttribute('viewBox', '0 0 ' + boardWidth + ' ' + boardHeight); svg.replaceChildren();
         for (const edge of g.edges) {
-          const a = points[edge.from],
-            b = points[edge.to];
-          if (!a || !b) continue;
-          const dx = b.x - a.x,
-            dy = b.y - a.y,
-            horiz = Math.abs(dx) > Math.abs(dy),
-            sign = Math.sign(horiz ? dx : dy) || 1;
-          const x1 = a.x + width / 2 + (horiz ? sign * width / 2 : 0),
-            x2 = b.x + width / 2 - (horiz ? sign * width / 2 : 0),
-            y1 = a.y + height / 2 + (horiz ? 0 : sign * height / 2),
-            y2 = b.y + height / 2 - (horiz ? 0 : sign * height / 2);
-          const path = document.createElementNS(ns, 'path'),
-            bend = Math.max(24, Math.min(100, Math.abs(horiz ? x2 - x1 : y2 - y1) / 2));
-          path.setAttribute('d', 'M' + x1 + ' ' + y1 + ' C' + [x1 + (horiz ? sign * bend : 0), y1 + (horiz ? 0 : sign * bend), x2 - (horiz ? sign * bend : 0), y2 - (horiz ? 0 : sign * bend), x2, y2].join(' '));
-          svg.append(path);
-          const arrow = document.createElementNS(ns, 'path');
-          arrow.setAttribute('d', horiz ? 'M' + (x2 - 6 * sign) + ' ' + (y2 - 4) + 'l' + 6 * sign + ' 4 -' + 6 * sign + ' 4' : 'M' + (x2 - 4) + ' ' + (y2 - 6 * sign) + 'l4 ' + 6 * sign + ' 4 ' + -6 * sign);
-          if (horiz) arrow.setAttribute('d', 'M' + (x2 - 6 * sign) + ' ' + (y2 - 4) + 'L' + x2 + ' ' + y2 + ' ' + (x2 - 6 * sign) + ' ' + (y2 + 4));
-          svg.append(arrow);
+          const a = points[edge.from], b = points[edge.to]; if (!a || !b) continue;
+          const curve = shape(a, b); addPath(curve.d); addPath(curve.arrow);
+          if (edge.when) {
+            const text = document.createElementNS(ns, 'text'); text.setAttribute('x', curve.x); text.setAttribute('y', curve.y - 10);
+            text.setAttribute('class', 'ww-edge-label'); text.setAttribute('text-anchor', 'middle');
+            text.setAttribute('direction', rtl ? 'rtl' : 'ltr'); text.textContent = w(edge.when); svg.append(text);
+          }
+        }
+        if (gesture?.kind === 'connect' && gesture.pointer) {
+          const p = gesture.pointer, curve = shape(points[gesture.node], {x:p.x - width / 2, y:p.y - centerY}, 0);
+          const path = addPath(curve.d, 'ww-live-line'); path.dataset.valid = String(!!gesture.target);
+        }
+        transform();
+      }
+      function position(id) {
+        const card = cards.get(id); if (card) { card.style.left = points[id].x + 'px'; card.style.top = points[id].y + 'px'; }
+      }
+      function boardPoint(event) {
+        const rect = viewport.getBoundingClientRect();
+        return {x:(event.clientX - rect.left + viewport.scrollLeft) / camera.zoom, y:(event.clientY - rect.top + viewport.scrollTop) / camera.zoom};
+      }
+      function feedback() {
+        for (const [id, card] of cards) {
+          if (gesture?.kind === 'connect') card.dataset.dropTarget = gesture.hover === id ? (gesture.target === id ? 'valid' : 'invalid') : canRoute(gesture.node, id) ? 'available' : '';
+          else if (connectFrom) card.dataset.dropTarget = canRoute(connectFrom, id) ? 'available' : '';
+          else delete card.dataset.dropTarget;
         }
       }
+      function update(event) {
+        if (!gesture || gesture.id !== event.pointerId) return;
+        const dx = event.clientX - gesture.x, dy = event.clientY - gesture.y;
+        if (Math.abs(dx) + Math.abs(dy) > 7) gesture.moved = true;
+        if (gesture.kind === 'move' && gesture.moved) {
+          points[gesture.node] = {x:Math.max(0, Math.min(3980, Math.round(gesture.original.x + (dx + viewport.scrollLeft - gesture.left) / camera.zoom))),
+            y:Math.max(0, Math.min(3980, Math.round(gesture.original.y + (dy + viewport.scrollTop - gesture.top) / camera.zoom)))};
+        } else if (gesture.kind === 'pan') {
+          viewport.scrollLeft = gesture.left - dx; viewport.scrollTop = gesture.top - dy;
+          camera.left = viewport.scrollLeft; camera.top = viewport.scrollTop;
+        } else if (gesture.kind === 'connect') {
+          gesture.pointer = boardPoint(event);
+          const target = document.elementFromPoint(event.clientX, event.clientY)?.closest('[data-stage-id]');
+          gesture.hover = target && board.contains(target) ? target.dataset.stageId : '';
+          gesture.target = canRoute(gesture.node, gesture.hover) ? gesture.hover : '';
+        }
+      }
+      function paint() {
+        frame = 0;
+        if (!board.isConnected || !gesture) return;
+        if (gesture.kind === 'move') position(gesture.node);
+        if (gesture.kind !== 'pan') { lines(); feedback(); }
+      }
+      function schedule(event) { update(event); if (!frame) frame = requestAnimationFrame(paint); }
+      function cancelGesture() {
+        if (frame) cancelAnimationFrame(frame); frame = 0;
+        if (gesture?.kind === 'move') { points[gesture.node] = gesture.original; position(gesture.node); }
+        if (gesture) suppressedUntil = performance.now() + 200;
+        gesture = null; lines(); feedback();
+      }
+      function start(event, kind, node) {
+        if (event.button !== 0 || pointers.size > 1 || gesture || !v.now()) return;
+        gesture = {kind, node, id:event.pointerId, x:event.clientX, y:event.clientY, left:viewport.scrollLeft, top:viewport.scrollTop,
+          original:node ? {...points[node]} : null, moved:false};
+        if (kind === 'connect') gesture.pointer = boardPoint(event);
+        event.currentTarget.setPointerCapture?.(event.pointerId);
+        if (kind === 'connect') { lines(); feedback(); }
+      }
+      viewport.addEventListener('pointerdown', event => {
+        pointers.add(event.pointerId);
+        if (pointers.size > 1) cancelGesture();
+      }, true);
+      viewport.addEventListener('pointermove', event => { if (gesture?.id === event.pointerId) schedule(event); });
+      viewport.addEventListener('pointerup', event => {
+        pointers.delete(event.pointerId);
+        if (!gesture || gesture.id !== event.pointerId) return;
+        update(event); if (frame) cancelAnimationFrame(frame); frame = 0;
+        const ended = gesture; gesture = null;
+        if (ended.moved) suppressedUntil = performance.now() + 200;
+        if (ended.kind === 'move' && ended.moved && v.now()) {
+          point(); g.layout = {...g.layout, [ended.node]:{...points[ended.node]}}; selected = ended.node; revealStage = ended.node;
+          v.redraw();
+        } else if (ended.kind === 'connect' && ended.moved) {
+          lines(); feedback();
+          if (ended.target && v.now()) route(ended.node, ended.target, connectFrom === ended.node ? when :
+            g.nodes.find(n => n.id === ended.node)?.type === 'decision' ? 'materialsUnresolved' : 'otherwise');
+          else v.note(w('noRoute'), true);
+        } else { lines(); feedback(); }
+      });
+      viewport.addEventListener('pointercancel', event => { pointers.delete(event.pointerId); cancelGesture(); });
+      viewport.addEventListener('lostpointercapture', event => { if (gesture?.id === event.pointerId) cancelGesture(); });
+      viewport.onpointerdown = event => {
+        if (camera.pan || !event.target.closest('.ww-node') && event.pointerType !== 'touch') start(event, 'pan');
+      };
+      viewport.onscroll = () => { camera.left = viewport.scrollLeft; camera.top = viewport.scrollTop; };
+      viewport.onkeydown = event => {
+        if (event.key === 'Escape') {
+          event.preventDefault(); cancelGesture();
+          if (connectFrom) { connectFrom = ''; v.note(); v.redraw(); }
+        } else if (['+', '=', '-','0'].includes(event.key)) {
+          event.preventDefault(); if (event.key === '0') fit(); else zoomTo(camera.zoom * (event.key === '-' ? 1 / 1.2 : 1.2));
+        }
+      };
       for (const n of g.nodes) {
         const card = el('div', 'ww-node');
-        card.dataset.stageId = n.id;
-        card.dataset.type = n.type;
-        card.dataset.selected = String(n.id === selected);
-        card.dataset.invalid = String(issues.some(e => e.nodeId === n.id));
-        card.dir = rtl ? 'rtl' : 'ltr';
-        const b = button('', () => {
-          if (!b.dragged) choose(n.id);
-        });
+        card.dataset.stageId = n.id; card.dataset.type = n.type; card.dataset.selected = String(n.id === selected);
+        card.dataset.invalid = String(issues.some(e => e.nodeId === n.id)); card.dir = rtl ? 'rtl' : 'ltr';
+        const b = button('', () => { if (performance.now() >= suppressedUntil) choose(n.id); });
         b.className = 'ww-node-main';
-        b.replaceChildren(v.icon(n.type), el('span', 'ww-node-name', n.label));
-        b.setAttribute('aria-label', w(n.type) + ' · ' + n.label);
+        const symbol = el('span', 'ww-stage-symbol'); symbol.append(v.icon(n.type));
+        b.replaceChildren(symbol, el('span', 'ww-node-name', n.label));
+        b.setAttribute('aria-label', w(n.type) + ' · ' + n.label); b.setAttribute('aria-pressed', String(n.id === selected));
+        b.onpointerdown = event => { if (!camera.pan && !connectFrom) start(event, 'move', n.id); };
+        b.onkeydown = event => {
+          const d = {ArrowLeft:[-16,0], ArrowRight:[16,0], ArrowUp:[0,-16], ArrowDown:[0,16]}[event.key];
+          if (d) { event.preventDefault(); event.stopPropagation(); moveStage(n.id, d[0] * (event.shiftKey ? 3 : 1), d[1] * (event.shiftKey ? 3 : 1)); }
+        };
         card.append(b);
-        function position() {
-          card.style.left = points[n.id].x + 'px';
-          card.style.top = points[n.id].y + 'px';
-        }
-        position();
-        let drag = null;
-        b.onpointerdown = e => {
-          if (e.button !== 0 || connectFrom) return;
-          b.dragged = false;
-          drag = {
-            id: e.pointerId,
-            x: e.clientX,
-            y: e.clientY,
-            original: {
-              ...points[n.id]
-            }
-          };
-          b.setPointerCapture?.(e.pointerId);
-        };
-        b.onpointermove = e => {
-          if (!drag || e.pointerId !== drag.id) return;
-          const dx = e.clientX - drag.x,
-            dy = e.clientY - drag.y;
-          if (!b.dragged && Math.abs(dx) + Math.abs(dy) < 7) return;
-          b.dragged = true;
-          points[n.id] = {
-            x: Math.max(0, Math.min(3980, Math.round(drag.original.x + dx))),
-            y: Math.max(0, Math.min(3980, Math.round(drag.original.y + dy)))
-          };
-          position();
-          lines();
-        };
-        b.onpointerup = e => {
-          if (!drag || e.pointerId !== drag.id) return;
-          drag = null;
-          if (b.dragged && v.now()) {
-            point();
-            g.layout = {
-              ...g.layout,
-              [n.id]: {
-                ...points[n.id]
-              }
-            };
-            selected = n.id;
-            setTimeout(() => {
-              if (v.now() && board.isConnected) v.redraw();
-            }, 0);
-          }
-        };
-        b.onpointercancel = () => {
-          if (drag) {
-            points[n.id] = drag.original;
-            position();
-            lines();
-          }
-          drag = null;
-          b.dragged = false;
-        };
         if (n.type !== 'finish') {
-          const pin = k('connect', () => beginConnect(n.id), 'connect', 'ww-port');
+          const pin = k('connect', () => { if (performance.now() >= suppressedUntil) beginConnect(n.id); }, 'connect', 'ww-port');
           pin.setAttribute('aria-label', w('connect') + ' · ' + n.label);
-          let start = null;
-          pin.onpointerdown = e => {
-            start = [e.clientX, e.clientY];
-            pin.setPointerCapture?.(e.pointerId);
-          };
-          pin.onpointerup = e => {
-            if (!start) return;
-            const moved = Math.abs(start[0] - e.clientX) + Math.abs(start[1] - e.clientY) > 8;
-            start = null;
-            if (!moved) return;
-            const target = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-stage-id]');
-            if (target && v.now()) route(n.id, target.dataset.stageId, n.type === 'decision' ? 'materialsUnresolved' : 'otherwise');
-          };
-          pin.onpointercancel = () => {
-            start = null;
-          };
+          pin.onpointerdown = event => { if (!camera.pan) start(event, 'connect', n.id); };
           card.append(pin);
         }
-        board.append(card);
+        cards.set(n.id, card); position(n.id); board.append(card);
       }
-      lines();
-      return viewport;
+      lines(); feedback();
+      return canvas;
     }
     function drawList() {
       const list = el('ol', 'ww-ordered'),
@@ -629,6 +751,30 @@
         list.append(row);
       }
       return list;
+    }
+    function automation() {
+      const current = v.status.automation;
+      if (!current || !Number.isSafeInteger(current.revision)) return;
+      const box = el('details', 'ww-automation ww-section');
+      box.open = automationDraft !== undefined || pushDraft !== undefined;
+      box.append(el('summary', '', w('automaticGallery')), el('p', 'ww-muted', w('automationHint')));
+      const choices = [['', w('automaticOff')], ...items.filter(item => item.publishedTrigger === 'galleryAcceptance' && item.publishedRevision > 0)
+        .map(item => [item.id, item.publishedTitle || item.title])];
+      box.append(field(w('automaticGallery'), pick(w('automaticGallery'), choices, automationDraft === undefined ? current.galleryDefinitionId || '' : automationDraft, id => {
+        automationDraft = id; v.redraw();
+      })));
+      const push = check(w('workflowPush'), pushDraft === undefined ? current.pushEnabled : pushDraft, on => { pushDraft = on; v.redraw(); });
+      push.querySelector('input').disabled = current.pushReady !== true && current.pushEnabled !== true && pushDraft !== true;
+      box.append(push, el('p', 'ww-muted', w(current.pushReady ? 'pushReady' : 'pushNotReady')),
+        k('saveAutomation', () => v.mutate('automation.save', {
+        expectedRevision: current.revision,
+        galleryDefinitionId: (automationDraft === undefined ? current.galleryDefinitionId : automationDraft) || null,
+        ...(pushDraft === undefined ? {} : {pushEnabled:pushDraft})
+      }, result => {
+        v.status.automation = {...current, ...(result.automation || result)};
+        automationDraft = pushDraft = undefined; v.redraw();
+      }), 'save', 'ww-primary'));
+      v.body.append(box);
     }
     function draw() {
       if (replace) {
@@ -655,6 +801,7 @@
           v.status.accounts = s.accounts;
           v.status.departmentRevision = s.departmentRevision;
           deptDraft = clone(s.departments || []);
+          deptBase = JSON.stringify(deptDraft);
           deptRev = s.departmentRevision;
           v.redraw();
         } catch (error) {
@@ -666,8 +813,9 @@
         v.redraw();
       })));
       v.body.append(header);
+      automation();
       if (wizard || !draft) {
-        if (!wizard) wizard = starter();
+        if (!wizard) { wizard = starter(); wizardBase = JSON.stringify(wizard); }
         renderWizard();
         return;
       }
@@ -812,8 +960,9 @@
           id: draft.id,
           expectedRevision: draft.revision
         }, r => {
-          draft.publishedRevision = r.publishedRevision;
-          items.find(x => x.id === draft.id).publishedRevision = r.publishedRevision;
+          const published = {publishedRevision:r.publishedRevision, publishedTrigger:draft.graph.trigger, publishedTitle:draft.title};
+          Object.assign(draft, published);
+          Object.assign(items.find(x => x.id === draft.id), published);
           v.redraw();
         }, failed);
       }, 'publish'));
@@ -822,7 +971,12 @@
     return {
       clear,
       load,
-      draw
+      draw,
+      rememberView,
+      restoreView,
+      hasUnsavedChanges: () => dirty() || !!(deptDraft && JSON.stringify(deptDraft) !== deptBase) || !!(wizard && JSON.stringify(wizard) !== wizardBase) ||
+        automationDraft !== undefined && automationDraft !== (v.status.automation?.galleryDefinitionId || '')
+        || pushDraft !== undefined && pushDraft !== !!v.status.automation?.pushEnabled
     };
   }
   root.WFFlowEditor = {

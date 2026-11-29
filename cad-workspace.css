@@ -1,0 +1,109 @@
+/* Local drawing surfaces use the same light drafting sheet in either app theme. */
+.wf-cad {
+  --cad-ink:#182d38; --cad-muted:#4d6572; --cad-rule:#d4dfe3; --cad-teal:#006854;
+  container-type:inline-size; display:block; box-sizing:border-box; width:100%; min-width:0;
+  max-width:1500px; margin-inline:auto; padding:clamp(10px,2vw,28px);
+  background:#f1f5f5; border:1px solid var(--cad-rule); border-radius:19px;
+  color:var(--cad-ink); font:400 14px/1.45 var(--font,system-ui,sans-serif);
+  color-scheme:light; text-align:start;
+}
+.wf-cad *, .wf-cad *::after, .wf-cad *::before { box-sizing:border-box; }
+.wf-cad [hidden] { display:none!important; }
+.wf-cad h2,.wf-cad h3,.wf-cad p { margin:0; color:inherit; }
+.wf-cad h2 { font-size:clamp(1.35rem,3vw,2rem); line-height:1.2; font-weight:750; letter-spacing:-.035em; }
+.wf-cad h3 { font-size:1rem; font-weight:720; letter-spacing:-.012em; }
+.wf-cad .cad-head,.wf-cad .cad-title-line,.wf-cad .cad-top-actions,.wf-cad .cad-tools,.wf-cad .cad-view-tools,.wf-cad .cad-edit-actions,.wf-cad .cad-trace-actions,.wf-cad .cad-file-actions,.wf-cad .cad-units,.wf-cad .cad-section-heading {
+  display:flex; flex-wrap:wrap; align-items:center; gap:7px;
+}
+.wf-cad .cad-head { justify-content:space-between; gap:12px; margin-bottom:14px; }
+.wf-cad .cad-title { display:grid; gap:5px; flex:1 1 220px; min-width:0; }
+.wf-cad .cad-title-line { gap:10px; }
+.wf-cad .cad-doc-state,.wf-cad .cad-metric { font-size:12px; font-weight:650; color:#49636d; }
+.wf-cad .cad-doc-state { display:inline-flex; align-items:center; gap:5px; }
+.wf-cad .cad-doc-state::before { content:""; display:block; width:7px; height:7px; border-radius:100%; background:#3f8074; }
+.wf-cad .cad-doc-state[data-dirty="true"]::before { background:#b65f17; }
+.wf-cad .cad-title>.cad-field { display:flex; flex-wrap:wrap; align-items:center; gap:8px; width:max-content; max-width:100%; }
+.wf-cad .cad-title>.cad-field input { width:16em; max-width:100%; min-height:38px; font-weight:600; }
+.wf-cad .cad-button,.wf-cad .cad-part-row {
+  display:inline-flex; position:static; align-items:center; justify-content:center; gap:6px; max-width:100%; width:auto;
+  min-height:42px; min-width:42px; padding:7px 12px; border:1px solid #c5d3d8; border-radius:9px;
+  background:#fff; color:#25434e; box-shadow:none;
+  font-family:inherit; font-weight:650; font-size:13px; line-height:1.25; cursor:pointer; text-align:center;
+  touch-action:manipulation; overflow-wrap:anywhere; -webkit-tap-highlight-color:transparent; transform:none;
+}
+.wf-cad .cad-button:hover,.wf-cad .cad-part-row:hover { border-color:#718e96; background:#f3f9f8; }
+.wf-cad .cad-button:focus-visible,.wf-cad .cad-part-row:focus-visible,.wf-cad input:focus-visible,.wf-cad select:focus-visible,.wf-cad textarea:focus-visible,.wf-cad .cad-board:focus-visible { outline:3px solid #006eaf; outline-offset:2px; }
+.wf-cad .cad-button.cad-primary { color:#fff; background:var(--cad-teal); border-color:var(--cad-teal); }
+.wf-cad .cad-button.cad-primary:hover { background:#005445; }
+.wf-cad .cad-button[aria-pressed="true"],.wf-cad .cad-part-row[aria-pressed="true"] { background:#e1f2ec; border-color:#408a76; color:#004d3e; }
+.wf-cad .cad-button:disabled { opacity:.43; cursor:default; }
+.wf-cad svg.cad-icon { display:block; width:18px; height:18px; min-width:18px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; pointer-events:none; }
+.wf-cad .cad-file-actions,.wf-cad .cad-units:not(:empty) { padding:12px; border:1px solid var(--cad-rule); border-radius:12px; background:#fff; margin-bottom:10px; }
+.wf-cad .cad-file-actions p,.wf-cad .cad-file-actions small { flex:1 0 100%; }
+.wf-cad .cad-status:not(:empty) { padding:9px 13px; margin-bottom:12px; background:#fff6da; color:#663e06; border-inline-start:3px solid #c48b37; border-radius:4px 8px 8px 4px; overflow-wrap:anywhere; }
+.wf-cad .cad-kit { display:flex; align-items:flex-start; justify-content:space-between; flex-wrap:wrap; gap:14px; border-block:1px solid var(--cad-rule); padding:12px 0 14px; margin-bottom:14px; }
+.wf-cad .cad-tools { gap:6px; }
+.wf-cad .cad-tools h3 { flex:1 0 100%; color:var(--cad-muted); font-size:12px; }
+.wf-cad .cad-layout { display:grid; grid-template-columns:minmax(0,1fr) minmax(230px,29%); align-items:start; gap:14px; }
+.wf-cad .cad-drawing,.wf-cad .cad-inspector,.wf-cad .cad-takeoff,.wf-cad .cad-recipe:not(:empty) { min-width:0; border:1px solid var(--cad-rule); border-radius:14px; background:#fff; overflow:hidden; }
+.wf-cad .cad-view-tools { border-bottom:1px solid var(--cad-rule); padding:5px 8px; gap:2px; background:#f9fbfb; }
+.wf-cad .cad-view-tools .cad-button { padding:5px; border-color:transparent; background:transparent; }
+.wf-cad .cad-view-tools .cad-button[aria-pressed="true"] { background:#e1f2ec; border-color:#8ebbb0; }
+.wf-cad .cad-view-tools [data-cad-action="undo"] { margin-inline-start:auto; }
+.wf-cad .cad-stage { position:relative; isolation:isolate; direction:ltr; height:clamp(330px,52vh,580px); background:#fff; }
+.wf-cad .cad-board { display:block; width:100%; height:100%; border-radius:0; user-select:none; touch-action:none; direction:ltr; }
+.wf-cad[data-tool="pan"] .cad-board {cursor:grab;}
+.wf-cad[data-tool="outline"] .cad-board {cursor:crosshair;}
+.wf-cad .cad-axis { stroke:#c4d6d9; stroke-width:1; }
+.wf-cad .cad-view-info { position:absolute; inset:auto auto 10px 10px; padding:4px 8px; border:1px solid #d9e5e5; border-radius:6px; color:#45616c; background:rgba(255,255,255,.94); font:600 11px/1.4 ui-monospace,monospace; pointer-events:none; }
+.wf-cad .cad-empty { position:absolute; inset:50% 8% auto; transform:translateY(-50%); padding:10px; border-radius:10px; color:var(--cad-muted); background:rgba(255,255,255,.9); font-weight:600; text-align:center; pointer-events:none; }
+.wf-cad .cad-part { fill:#e3edf1; stroke:#466b7c; stroke-width:1.6; cursor:move; }
+.wf-cad .cad-part.is-active { fill:#d8eee4; stroke:#00705b; stroke-width:2; }
+.wf-cad .cad-part .cad-shape-label { fill:#193c45; stroke:none; font-family:system-ui,sans-serif; font-weight:650; pointer-events:none; }
+.wf-cad .cad-dim-label { fill:#146853; font-family:ui-monospace,monospace; }
+.wf-cad .cad-measure { stroke:#46997d; stroke-width:1; }
+.wf-cad .cad-grip { fill:#fff; stroke:#006d54; stroke-width:2; cursor:nesw-resize; }
+.wf-cad .cad-trace { fill:none; stroke:#006f59; stroke-width:2; stroke-dasharray:6 3; }
+.wf-cad .cad-help,.wf-cad .cad-trace-actions { display:flex; align-items:center; gap:8px; padding:8px 12px; background:#f2f7f5; border-block-start:1px solid var(--cad-rule); color:#405c55; font-size:12px; }
+.wf-cad .cad-help img { object-fit:contain; width:32px; height:32px; flex:none; }
+.wf-cad .cad-aside { display:grid; gap:10px; min-width:0; }
+.wf-cad .cad-inspector,.wf-cad .cad-takeoff,.wf-cad .cad-recipe:not(:empty),.wf-cad .cad-parts { padding:14px; }
+.wf-cad .cad-inspector h3,.wf-cad .cad-parts h3 { margin-bottom:9px; }
+.wf-cad .cad-field { display:grid; gap:3px; min-width:0; margin:0; color:#48616d; font-size:12px; font-weight:650; }
+.wf-cad .cad-field input,.wf-cad .cad-field select,.wf-cad .cad-field textarea {
+  display:block; width:100%; max-width:100%; min-width:0; min-height:40px; margin:0; padding:6px 8px;
+  font:500 15px/1.3 system-ui,sans-serif; border:1px solid #bdcdd2; border-radius:7px; background:#fff; color:#182d38;
+}
+.wf-cad .cad-field textarea { resize:vertical; min-height:88px; font-family:ui-monospace,monospace; }
+.wf-cad .cad-properties { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin:0; padding:0; }
+.wf-cad .cad-properties .cad-field:has(textarea) { grid-column:1/-1; }
+.wf-cad .cad-edit-actions { margin-top:12px; }
+.wf-cad .cad-edit-actions [data-cad-action="remove"] { color:#833b32; }
+.wf-cad .cad-muted { color:var(--cad-muted); font-size:13px; }
+.wf-cad .cad-part-list { display:flex; gap:6px; flex-wrap:wrap; }
+.wf-cad .cad-part-row { min-height:38px; font-weight:600; }
+.wf-cad .cad-part-row span,.wf-cad .cad-material-line span { min-width:0; overflow-wrap:anywhere; }
+.wf-cad .cad-part-row small { color:var(--cad-muted); }
+.wf-cad .cad-section-heading { justify-content:space-between; }
+.wf-cad .cad-material-line,.wf-cad .cad-material-total { display:flex; align-items:baseline; justify-content:space-between; gap:9px; padding:8px 0; }
+.wf-cad .cad-material-line { font-size:13px; border-block-end:1px solid #e6eded; }
+.wf-cad .cad-material-line b,.wf-cad .cad-material-total strong { white-space:nowrap; font-variant-numeric:tabular-nums; }
+.wf-cad .cad-material-total { font-weight:650; color:#175d4c; }
+.wf-cad .cad-recipe:not(:empty) { display:grid; gap:9px; }
+.wf-cad .cad-locked { padding:16px; }
+@container (max-width:740px) {
+  .wf-cad .cad-layout { grid-template-columns:minmax(0,1fr); }
+  .wf-cad .cad-aside { grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr)); }
+  .wf-cad .cad-kit { display:grid; }
+  .wf-cad .cad-stage { height:clamp(280px,47vh,430px); }
+}
+@container (max-width:400px) {
+  .wf-cad .cad-title>.cad-field { width:100%; display:grid; }
+  .wf-cad .cad-title>.cad-field input { width:100%; }
+  .wf-cad .cad-head { gap:8px; }
+  .wf-cad .cad-tools { gap:4px; }
+  .wf-cad .cad-tools .cad-button { padding-inline:8px; }
+  .wf-cad .cad-view-tools { gap:1px; padding:4px; }
+  .wf-cad .cad-view-tools .cad-button { min-width:36px; min-height:40px; }
+  .wf-cad .cad-inspector,.wf-cad .cad-takeoff,.wf-cad .cad-parts { padding:11px; }
+}

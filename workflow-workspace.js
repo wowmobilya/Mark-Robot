@@ -3,7 +3,9 @@
   'use strict';
 
   const doc = root.document,
-    C = root.WFFlowCopy;
+    C = root.WFFlowCopy,
+    scriptUrl = doc.currentScript?.src,
+    faceSrc = scriptUrl ? new URL('assets/mark-face.svg', scriptUrl).href : 'assets/mark-face.svg';
   const glyphs = {
     design: 'M4 4h6v6H4zM15 15h5v5h-5zM7 10v7h8',
     recipes: 'M4 5h7l2 2h7v13h-7l-2-2H4z',
@@ -34,7 +36,11 @@
     earlier: 'M12 20V4m-6 6 6-6 6 6',
     later: 'M12 4v16m-6-6 6 6 6-6',
     open: 'M8 4h12v12m0-12L4 20',
-    edit: 'M5 15 16 4l4 4L9 19l-5 1z'
+    edit: 'M5 15 16 4l4 4L9 19l-5 1z',
+    zoomIn: 'M4 10a6 6 0 1 0 12 0 6 6 0 1 0-12 0m11 5 6 6M7 10h6m-3-3v6',
+    zoomOut: 'M4 10a6 6 0 1 0 12 0 6 6 0 1 0-12 0m11 5 6 6M7 10h6',
+    fit: 'M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6',
+    pan: 'M12 3v18M3 12h18M8 7l4-4 4 4M8 17l4 4 4-4M7 8l-4 4 4 4m10-8 4 4-4 4'
   };
   function icon(key) {
     const ns = 'http://www.w3.org/2000/svg',
@@ -63,18 +69,38 @@
     const access = root.WFAccountAccess,
       local = access?.service?.getSnapshot?.().currentAccount,
       c = root.WFCloud?.getSnapshot?.();
-    if (navigator.onLine === false || doc.documentElement.dataset.wfAccountState !== 'ready' || !local || local.status !== 'active' || !c?.authenticated || !c.workspaceId || c.currentAccount?.id !== c.userId || c.currentAccount?.status !== 'active' || !Number.isSafeInteger(c.sessionVersion) || !Number.isSafeInteger(local.sessionVersion) || c.sessionVersion !== c.currentAccount.sessionVersion || c.role !== c.currentAccount.role || !Number.isSafeInteger(c.authGeneration)) return '';
+    if (doc.documentElement.dataset.wfAccountState !== 'ready' || !local || local.status !== 'active' || !c?.authenticated || !c.workspaceId || c.currentAccount?.id !== c.userId || c.currentAccount?.status !== 'active' || !Number.isSafeInteger(c.sessionVersion) || !Number.isSafeInteger(local.sessionVersion) || c.sessionVersion !== c.currentAccount.sessionVersion || c.role !== c.currentAccount.role || !Number.isSafeInteger(c.authGeneration)) return '';
     if (access.isRemote?.() ? local.id !== c.userId || local.role !== c.role || local.sessionVersion !== c.sessionVersion : !c.linkedOwner || local.role !== 'owner' || c.currentAccount.role !== 'owner') return '';
     return JSON.stringify([c.workspaceId, c.userId, c.sessionVersion, c.authGeneration, local.id, local.sessionVersion, local.role, local.permissions]);
   }
   const locale = () => C.languages.includes(doc.documentElement.lang) ? doc.documentElement.lang : 'en';
   function mount(container, {
     initialTab = 'design',
-    initialSource = null
+    initialSource = null,
+    initialRecipe = null,
+    adapter = null,
+    onClose = null
   } = {}) {
+    if (adapter && (typeof adapter !== 'object' ||
+        ['getScope', 'getWorkspaceId', 'request'].some(name => typeof adapter[name] !== 'function') ||
+        ['getProducts', 'getTickets', 'subscribe'].some(name => adapter[name] !== undefined && typeof adapter[name] !== 'function'))) throw TypeError('INVALID_WORKFLOW_ADAPTER');
+    const access = adapter || {
+      getScope: scope,
+      getWorkspaceId: () => root.WFCloud?.getSnapshot?.().workspaceId,
+      request: (action, payload, options) => root.WFCloud.request(action, payload, options),
+      getProducts: () => root.WFOperations?.state?.()?.products || [],
+      getTickets: () => (root.WFOperations?.state?.()?.invoices || []).filter(i => root.WFManufacturingCore?.isTicket?.(i.manufacturingTicket))
+    };
+    const identity = () => {
+      try { const value = access.getScope(); return typeof value === 'string' && value.length <= 32768 ? value : ''; }
+      catch { return ''; }
+    };
+    const online = () => navigator.onLine !== false;
+    let resolveReady;
+    const ready = new Promise(resolve => { resolveReady = resolve; });
     let live = true,
       epoch = 0,
-      key = scope(),
+      key = identity(),
       status = null,
       tab = initialTab,
       serial = 0,
@@ -83,7 +109,8 @@
       feedback = '',
       feedbackError = false,
       context = null,
-      sound = false;
+      sound = false,
+      pendingRecipe = initialRecipe;
     let pendingIds = new Map(),
       currentLoads = 0;
     try {
@@ -99,16 +126,16 @@
     container.append(host);
     const word = k => C.word(k, locale());
     function now() {
-      return live && host.isConnected && !!key && key === scope();
+      return live && host.isConnected && !!key && key === identity();
     }
     function can(action) {
       if (action === 'status') return true;
       if (!status) return false;
-      if (action.startsWith('definition.') || action === 'departments.save' || action === 'recipe.save') return status.canDesign;
-      if (action === 'definitions' || action === 'run.start' || action === 'source.preview' || action === 'run.cancel') return status.canStart || status.canDesign;
+      if (action.startsWith('definition.') || action === 'departments.save' || action === 'recipe.save' || action === 'automation.save' || action === 'run.advance') return status.canDesign;
+      if (action === 'definitions' || action === 'run.start' || action === 'run.recalculate' || action === 'source.preview' || action === 'run.cancel') return status.canStart || status.canDesign;
       if (action === 'runs' || action === 'run') return status.canViewRuns || status.canStart || status.canDesign;
       if (action === 'materials' || action === 'recipes') return status.canViewMaterials || status.canDesign;
-      if (action === 'inbox') return status.canViewInbox || status.canEditTasks || status.canDesign;
+      if (action === 'inbox') return status.canViewInbox || status.canEditTasks;
       return action === 'task.complete' && status.canEditTasks;
     }
     async function request(action, payload = {}, extra = () => true) {
@@ -119,9 +146,10 @@
           code: 'ACCESS_DENIED',
           local: true
         });
+        if (!online()) throw Object.assign(Error('OFFLINE'), {code: 'OFFLINE', local: true});
       };
       assertAuthorized();
-      const result = await root.WFCloud.request('workflow.' + action, payload, {
+      const result = await access.request('workflow.' + action, payload, {
         assertAuthorized
       });
       assertAuthorized();
@@ -177,10 +205,13 @@
       return b;
     }
     function keyButton(k, fn, symbol = k, cls = '') {
-      return button(word(k), fn, symbol, cls);
+      const b = button(word(k), fn, symbol, cls);
+      b.dataset.workflowAction = k;
+      return b;
     }
     function field(title, input) {
       const l = el(['INPUT','TEXTAREA','SELECT'].includes(input.tagName)?'label':'div', 'ww-field');
+      if (['INPUT','TEXTAREA','SELECT'].includes(input.tagName)) input.dataset.workflowFocus = title;
       l.append(el('span', '', title), input);
       return l;
     }
@@ -196,6 +227,7 @@
       const box = el('details', 'ww-picker'),
         summary = el('summary', '', items.find(([v]) => v === value)?.[1] || caption);
       summary.setAttribute('aria-label', caption + ' · ' + summary.textContent);
+      summary.dataset.workflowFocus = caption;
       const opts = el('div', 'ww-options');
       for (const [id, name] of items) {
         const b = button(name, () => {
@@ -214,6 +246,7 @@
       const n = el('input');
       n.type = 'checkbox';
       n.checked = !!on;
+      n.dataset.workflowFocus = caption;
       n.onchange = () => fn(n.checked);
       const l = el('label', 'ww-check');
       l.append(n, el('span', '', caption));
@@ -226,7 +259,7 @@
     }
     function warn(err) {
       const code = err?.code || err?.message;
-      note(word(code === 'CONFLICT' ? 'conflict' : code === 'ACCESS_DENIED' || code === 'AUTH_REQUIRED' ? 'unavailable' : 'error'), true);
+      note(word(code === 'OFFLINE' && !online() ? 'offlineDraft' : code === 'CONFLICT' ? 'conflict' : code === 'ACCESS_DENIED' || code === 'AUTH_REQUIRED' ? 'unavailable' : 'error'), true);
       tone('warn');
     }
     async function mutate(action, payload, onSaved, onFailed) {
@@ -278,6 +311,7 @@
       word,
       el,
       icon,
+      faceSrc,
       button,
       keyButton,
       field,
@@ -303,10 +337,10 @@
         return busy;
       },
       get products() {
-        return root.WFOperations?.state?.()?.products || [];
+        return access.getProducts?.() || [];
       },
       get tickets() {
-        return (root.WFOperations?.state?.()?.invoices || []).filter(i => root.WFManufacturingCore?.isTicket?.(i.manufacturingTicket));
+        return access.getTickets?.() || [];
       },
       help: (topic, code) => {
         const actions = {};
@@ -328,7 +362,7 @@
       top.replaceChildren();
       const brand = el('div', 'ww-brand');
       const face = el('img');
-      face.src = 'assets/mark-face.svg';
+      face.src = faceSrc;
       face.alt = '';
       face.width = 40;
       face.height = 40;
@@ -345,6 +379,7 @@
         });
       audio.setAttribute('aria-pressed', String(sound));
       tools.append(audio, keyButton('help', () => view.help(tab === 'design' ? 'workflowDesign' : tab === 'recipes' ? 'materials' : tab === 'materials' ? 'materialTotals' : 'runs')));
+      if (typeof onClose === 'function') tools.append(keyButton('close', () => { if (canLeave()) onClose(); }));
       top.append(brand, tools);
       nav.setAttribute('aria-label', word('workflows'));
       nav.replaceChildren();
@@ -357,20 +392,41 @@
     }
     function draw() {
       if (!live) return;
+      editor.rememberView?.();
+      const active = doc.activeElement;
+      let focus;
+      if (active && host.contains(active)) {
+        const stage = active.closest('[data-stage-id]');
+        if (stage) focus = {stage: stage.dataset.stageId, port: active.classList.contains('ww-port')};
+        else for (const attr of ['workflowFocus', 'workflowAction']) if (active.dataset[attr]) {
+          const nodes = [...host.querySelectorAll('[data-' + attr.replace(/[A-Z]/g, c => '-' + c.toLowerCase()) + ']')].filter(n => n.dataset[attr] === active.dataset[attr]);
+          focus = {attr, value: active.dataset[attr], index: nodes.indexOf(active)};
+          break;
+        }
+      }
       chrome();
       body.replaceChildren();
       if (!now() || !status) {
         body.append(el('p', 'ww-empty', word(loading ? 'loading' : 'unavailable')));
         return;
       }
+      if (!online()) body.append(el('p', 'ww-offline ww-warning', word('offlineDraft')));
       if (currentLoads) {
         body.append(el('p', 'ww-empty', word('loading')));
         return;
       }
       if (tab === 'design') editor.draw();else if (tabs().includes(tab)) ops.draw(tab);else body.append(el('p', 'ww-empty', word('unavailable')));
+      editor.restoreView?.();
+      if (focus?.stage) {
+        const stage = [...body.querySelectorAll('[data-stage-id]')].find(n => n.dataset.stageId === focus.stage);
+        stage?.querySelector(focus.port ? '.ww-port' : '.ww-node-main,button')?.focus({preventScroll:true});
+      } else if (focus) {
+        const name = 'data-' + focus.attr.replace(/[A-Z]/g, c => '-' + c.toLowerCase());
+        [...host.querySelectorAll('[' + name + ']')].filter(n => n.dataset[focus.attr] === focus.value)[focus.index]?.focus({preventScroll:true});
+      }
     }
     async function go(next, force = false) {
-      if (!now() || !status) return;
+      if (!now() || !status) return false;
       if (!tabs().includes(next)) next = tabs()[0];
       tab = next;
       note();
@@ -378,9 +434,12 @@
       currentLoads = ticket;
       draw();
       try {
+        if (!online()) return false;
         if (tab === 'design') await editor.load();else if (tab) await ops.load(tab, force);
+        return now() && ticket === serial;
       } catch (error) {
         if (ticket === serial && now()) warn(error);
+        return false;
       } finally {
         if (ticket === serial) {
           currentLoads = 0;
@@ -393,13 +452,18 @@
       loading = true;
       draw();
       try {
-        if (!now()) return;
+        if (!now() || !online()) { resolveReady(false); return; }
         const s = await request('status');
-        if (ticket !== serial || s.workspaceId !== root.WFCloud.getSnapshot().workspaceId) return;
+        if (ticket !== serial || s.workspaceId !== access.getWorkspaceId()) { resolveReady(false); return; }
         status = s;
+        if (pendingRecipe) {
+          if (pendingRecipe.scope === key && status.canDesign && ops.useRecipe(pendingRecipe.recipe)) tab = 'recipes';
+          pendingRecipe = null;
+        }
         loading = false;
-        await go(tab, true);
+        resolveReady(await go(tab, true));
       } catch (error) {
+        resolveReady(false);
         if (now() && ticket === serial) warn(error);
       } finally {
         if (ticket === serial) {
@@ -409,6 +473,7 @@
       }
     }
     function purge() {
+      resolveReady(false);
       epoch++;
       serial++;
       currentLoads = 0;
@@ -418,6 +483,7 @@
       body.inert = false;
       host.removeAttribute('aria-busy');
       pendingIds.clear();
+      pendingRecipe = null;
       editor.clear();
       ops.clear();
       note();
@@ -425,18 +491,31 @@
       nav.replaceChildren();
     }
     function session() {
-      const next = scope();
-      if (next === key) return;
+      const next = identity();
+      if (next === key) {
+        draw();
+        if (next && online()) refresh();
+        return;
+      }
       purge();
       key = next;
       draw();
-      if (key) refresh();
+      if (key && online()) refresh();
     }
+    function hasUnsavedChanges() { return !!(busy || editor.hasUnsavedChanges?.() || ops.hasUnsavedChanges?.()); }
+    function canLeave() {
+      if (busy) { note(word('waitSaving'), true); return false; }
+      return !hasUnsavedChanges() || !!root.confirm?.(word('leaveDraft'));
+    }
+    function beforeUnload(event) { if (hasUnsavedChanges()) { event.preventDefault(); event.returnValue = ''; } }
+    let unsubscribe;
     function destroy() {
       live = false;
       purge();
       for (const ev of ['wf-cloud-session-change', 'wf-account-access-change', 'offline', 'online']) root.removeEventListener(ev, session);
       observer.disconnect();
+      unsubscribe?.();
+      root.removeEventListener('beforeunload', beforeUnload);
       try {
         context?.close()?.catch(() => {});
       } catch {}
@@ -448,14 +527,25 @@
       attributeFilter: ['data-wf-account-state']
     });
     for (const ev of ['wf-cloud-session-change', 'wf-account-access-change', 'offline', 'online']) root.addEventListener(ev, session);
+    if (access.subscribe) unsubscribe = access.subscribe(session);
+    root.addEventListener('beforeunload', beforeUnload);
     refresh();
     return {
+      ready,
       dispose: destroy,
       refresh,
       go,
       updateLanguage: draw,
+      hasUnsavedChanges,
+      canLeave,
+      openRecipeDraft(recipe) {
+        if (!now() || !status?.canDesign || !canLeave()) return false;
+        if (!ops.useRecipe?.(recipe)) return false;
+        void go('recipes');
+        return true;
+      },
       openSource(source) {
-        if (!source || source.scope !== scope() || !now()) return false;
+        if (!source || source.scope !== identity() || !now() || !canLeave()) return false;
         ops.useSource(source);
         go('work');
         return true;
@@ -465,7 +555,9 @@
   let page,
     instance,
     initial = 'design',
-    incoming = null;
+    incoming = null,
+    incomingRecipe = null,
+    preparation = 0;
   const titles = Object.fromEntries(C.languages.map(l => [l, C.word('workflows', l)]));
   if (root.WFOperations && root.WFAccountPolicy?.permissionForRoute('workflows')) {
     page = root.WFOperations.register({
@@ -476,17 +568,29 @@
       parent: 'dashboard',
       onEnter() {
         const selected = incoming;
+        const recipe = incomingRecipe;
         incoming = null;
+        incomingRecipe = null;
         if (!instance) instance = mount(page.body, {
           initialTab: initial,
-          initialSource: selected
-        });else if (selected) instance.openSource(selected);else instance.go(initial);
+          initialSource: selected,
+          initialRecipe: recipe
+        });else if (recipe) recipe.accepted = instance.openRecipeDraft(recipe.recipe);else if (selected) instance.openSource(selected);else instance.go(initial);
       },
       onLanguage: () => instance?.updateLanguage()
     });
     if (page) {
+      const showPage = root.showPage;
+      if (typeof showPage === 'function') root.showPage = function (id, ...args) {
+        if (id !== 'workflows' && page.page.classList.contains('active') && instance && !instance.canLeave()) {
+          root.history?.replaceState({...root.history.state, page:'workflows'}, '', '#workflows');
+          return false;
+        }
+        return showPage.call(this, id, ...args);
+      };
+      root.WFAppUpdates?.registerGuard?.('workflows', () => !!instance?.hasUnsavedChanges());
       new MutationObserver(() => {
-        if (!page.page.classList.contains('active') && instance) {
+        if (!page.page.classList.contains('active') && instance && !instance.hasUnsavedChanges()) {
           instance.dispose();
           instance = null;
         }
@@ -498,8 +602,36 @@
   }
   root.WFFlowWorkspace = {
     mount,
+    hasUnsavedChanges: () => !!instance?.hasUnsavedChanges(),
+    canLeave: () => !instance || instance.canLeave(),
+    async prepareRecipeDraft(recipe) {
+      const captured = scope(), before = instance, ticket = ++preparation;
+      if (!page || !captured || navigator.onLine === false || root.WFCloud?.getSnapshot?.().role !== 'owner' || before && !before.canLeave()) return false;
+      const holder = el('div', 'ww-staged-workspace'); holder.hidden = true; page.body.append(holder);
+      const staged = mount(holder, {initialTab:'recipes'});
+      let accepted = false;
+      try {
+        if (!await staged.ready || ticket !== preparation || captured !== scope() || instance !== before || !staged.openRecipeDraft(recipe)) return false;
+        initial = 'recipes'; incoming = incomingRecipe = null; instance = staged; holder.hidden = false;
+        root.WFOperations?.open('workflows');
+        if (!page.page.classList.contains('active') || captured !== scope()) { instance = before; return false; }
+        accepted = true; before?.dispose(); staged.updateLanguage(); return true;
+      } finally {
+        if (!accepted) { if (instance === staged) instance = before; staged.dispose(); holder.remove(); }
+      }
+    },
+    openRecipeDraft(recipe) {
+      const current = scope();
+      if (!instance || !current || navigator.onLine === false || root.WFCloud?.getSnapshot?.().role !== 'owner') return false;
+      const packet = {scope: current, recipe: structuredClone(recipe), accepted: false};
+      incomingRecipe = packet; incoming = null; initial = 'recipes';
+      const ok = root.WFOperations?.open('workflows') || false;
+      incomingRecipe = null;
+      return ok && packet.accepted && (!page || page.page.classList.contains('active'));
+    },
     open(tab = 'design') {
       incoming = null;
+      incomingRecipe = null;
       initial = tab;
       return root.WFOperations?.open('workflows') || false;
     },
@@ -509,7 +641,7 @@
     } = {}) {
       const key = scope();
       id = root.WFFlowOperationsUI.normalizeSourceId(kind, id);
-      if (!key || id == null) return false;
+      if (!key || id == null || navigator.onLine === false) return false;
       incoming = {
         scope: key,
         kind,

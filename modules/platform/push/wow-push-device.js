@@ -11,6 +11,7 @@
   const uuid = value => typeof value === 'string' && /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(value);
   const finance = new Set(['proforma','payment','expense','receipt']);
   const routes = {
+    'workflow.task':['workflows','tasks.view'],'workflow.notice':['workflows','tasks.view'],
     'platform.announcement':['notifications',null],
     'owner.approval':['owner-approval',null],
     'support.ticket':['founder-support',null],'support.reply':['member-support',null],
@@ -23,7 +24,10 @@
     const spec = Object.hasOwn(routes, entry.kind) && routes[entry.kind], params = entry.params;
     if (!spec || entry.route !== spec[0] || !params || typeof params !== 'object' || Array.isArray(params)) return null;
     let safe = {};
-    if(entry.kind==='owner.approval'){
+    if(entry.kind==='workflow.task'||entry.kind==='workflow.notice'){
+      if(params.tab!=='inbox')return null;
+      safe={tab:'inbox'};
+    }else if(entry.kind==='owner.approval'){
       if(!uuid(params.workspaceId))return null;
       safe={workspaceId:params.workspaceId};
     }else if (entry.kind === 'chat') {
