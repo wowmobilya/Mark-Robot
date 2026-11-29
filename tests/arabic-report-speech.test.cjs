@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
 const vm = require('node:vm');
 const { build, localize } = require('../business-overview.js');
-const { prepare, moneyWords } = require('../arabic-report-speech.js');
+const { prepare, moneyWords, quantityWords } = require('../arabic-report-speech.js');
 
 const empty = () => ({ companies: [], products: [], invoices: [], payments: [], cashEntries: [] });
 function fixture(change = () => {}, date = '2026-11-19') {
@@ -510,4 +510,39 @@ test('compacted, skipped and long Syrian clauses retain ordered exact ranges acc
     }
     assert.equal(JSON.stringify(snapshot), before);
   }
+});
+
+test('Damascus thirteen distinguishes standalone counts from measured amounts and currency without changing source figures', () => {
+  const options = {dialect:'sy'};
+  assert.equal(quantityWords({kind:'count',value:13},options), 'تْلَطَعْش');
+  assert.equal(quantityWords({kind:'count',value:'١٣'}), 'تْلَطَعْش');
+  assert.equal(quantityWords({kind:'measure',value:'13',unit:'m'},options), 'تْلَطَعْشَر مِتْر');
+  assert.equal(plain(moneyWords(13,'USD',options)), 'تلطعشر دولار أمريكي');
+  assert.equal(plain(moneyWords(0.13,'USD',options)), 'تلطعشر سنت أمريكي');
+  assert.equal(plain(moneyWords(13000,'USD',options)), 'تلطعشر ألف دولار أمريكي');
+  assert.equal(plain(moneyWords(13,'USD')), 'ثلاثة عشر دولار أمريكي');
+  const snapshot=fixture(s=>{s.counts.clients=13;},'2026-11-13');
+  const before=JSON.stringify(snapshot);
+  assert.equal(speechFor(snapshot,'العملاء:',options),'عدد الزباين: تلطعش.');
+  assert.equal(speechFor(snapshot,'تاريخ التقرير:',options),'تاريخ التقرير: تلطعش تشرين التاني, سنة ألفين وستة وعشرين.');
+  assert.equal(JSON.stringify(snapshot),before);
+});
+
+test('typed quantities retain fractional digits, choose unit or currency morphology, and reject identifiers', () => {
+  const say=input=>plain(quantityWords(input,{dialect:'sy'}));
+  for(const [unit,value,expected] of [
+    ['pc','1','قطعة واحدة'],['قطعة','2','قطعتين'],['متر','3','تلات أمتار'],['m²','0.05','صفر فاصلة صفر خمسة متر مربع'],
+    ['m3','1.250','واحد فاصلة تنين خمسة صفر متر مكعب'],['kg','2','كيلوغرامين'],['L','13','تلطعشر ليتر'],['ليتر','13','تلطعشر ليتر']
+  ]) assert.equal(say({kind:'measure',value,unit}),expected);
+  assert.equal(say({kind:'money',value:'0.05',currency:'USD'}),'خمس سنتات أمريكية');
+  assert.equal(say({kind:'money',value:'−٠٫٠٥',currency:'USD'}),'سالب خمس سنتات أمريكية');
+  assert.equal(say({kind:'money',value:'0.005',currency:'USD'}),'صفر فاصلة صفر صفر خمسة دولار أمريكي');
+  assert.equal(say({kind:'money',value:'-0.005',currency:'KWD'}),'سالب صفر فاصلة صفر صفر خمسة دينار كويتي');
+  assert.ok(say({kind:'measure',value:'100000000000000013.000001',unit:'kg'}).endsWith('تلاتة فاصلة صفر صفر صفر صفر صفر واحد كيلوغرام'));
+  for(const input of [
+    {kind:'barcode',value:'13005'},{kind:'modelId',value:'13'},{kind:'measure',value:'13',unit:'Model 7'},
+    {kind:'count',value:'013'},{kind:'count',value:'13.5'},{kind:'measure',value:0.05,unit:'m'},
+    {kind:'money',value:'13USD',currency:'USD'},{kind:'money',value:'13',currency:'UNKNOWN'},
+    {kind:'count',value:'13',productId:13},{kind:'measure',value:'13.1234567',unit:'m'}
+  ]) assert.throws(()=>quantityWords(input,{dialect:'sy'}));
 });

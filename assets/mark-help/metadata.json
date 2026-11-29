@@ -1,0 +1,71 @@
+{
+  "version": 1,
+  "voiceId": 224932,
+  "voice": "Mark - Natural Conversations",
+  "engine": "Eleven v3 via Artlist",
+  "locale": "ar",
+  "stability": 0.5,
+  "voiceEffect": "NONE",
+  "verification": {
+    "decoded": true,
+    "auditoryReviewed": false,
+    "accentVerified": false,
+    "note": "Same provider identity and settings as the existing Mark recordings; Syrian conversational scripts. No independent acoustic or accent verification."
+  },
+  "clips": {
+    "onboarding": {
+      "path": "assets/mark-help/ar-onboarding.mp3",
+      "text": "أهلين، معك مارك. أول شي خلّينا نعرف من وين بدنا نبلّش. إذا بدك تسجّل طلب، حضّر اسم الموديل والكمية المطلوبة. وإذا بدك ترتّب شغل الفريق، افتح قسم سير العمل وشوف الخطوات اللي جهّزها صاحب الشركة. كل واحد بيشوف الخيارات المسموحة لحسابه. فيك ترجع لهالدليل بأي وقت، وتختار الموضوع اللي بدك تعرف عنه أكتر. خلّينا ناخدها خطوة خطوة.",
+      "generationId": "01a22486-2c7b-7781-9b56-38b37261939e",
+      "sha256": "ee2b43308aa94a532b038187169d341fc9e83cc223d3b16ed4d3e2efc4204d03",
+      "bytes": 421764,
+      "durationSeconds": 26.3575,
+      "processing": "Original downloaded MP3 bytes; no pitch or speed edits."
+    },
+    "workflowDesign": {
+      "path": "assets/mark-help/ar-workflowDesign.mp3",
+      "text": "تخيّل إنو وصلك طلب جديد، وبدك كل شخص يعرف دوره. بلّش بنقطة البداية واختار الحدث المناسب. ضيف مهمة، سمّيها باسم واضح، وحدّد مين رح يستلمها، موظف معيّن أو قسم أو أصحاب الشركة. وصّل المراحل بالترتيب لحدّ النهاية. فيك تسحب المرحلة لترتّب شكل اللوحة، أو تستخدم القائمة. جرّب المعاينة أول، ولما تشوف إنو المسار مظبوط، انشر النسخة.",
+      "generationId": "01a22486-a5c3-7f62-b4eb-6e2774b038d5",
+      "sha256": "d1fec81d7cae7c7dd846aebfaf03f64bdd9067a24faf86041ef8a7f0d00b37c3",
+      "bytes": 499923,
+      "durationSeconds": 31.242438,
+      "processing": "Original downloaded MP3 bytes; no pitch or speed edits."
+    },
+    "workflowRules": {
+      "path": "assets/mark-help/ar-workflowRules.mp3",
+      "text": "إذا الطلب إلو أكتر من طريق، ضيف مرحلة قرار. مثلاً، لما تكون في مادة بحاجة لمراجعة، خلّي المسار يروح لعند الشخص المسؤول عن الوصفة. رتّب الشروط حسب الأولوية، لأنو أول شرط بيتحقّق هو اللي بيختار الطريق. خلي آخر خيار للحالات الباقية. جرّب المعاينة بأكتر من حالة وشوف وين راح الطلب. وإذا لقيت سهم بيرجع لنقطة مرق فيها الطلب، عدّل الوصلة قبل النشر.",
+      "generationId": "01a22486-a8c3-7c97-b06f-1016c9af5de3",
+      "sha256": "f14203e33fae905eafc234e71c97437cfd96e665ffc93d4e423019d807a98511",
+      "bytes": 466486,
+      "durationSeconds": 29.152625,
+      "processing": "Original downloaded MP3 bytes; no pitch or speed edits."
+    },
+    "materials": {
+      "path": "assets/mark-help/ar-materials.mp3",
+      "text": "وصفة الموديل بتقول شو المواد اللي منحتاجها وقدّيش بيطلع معنا إنتاج. مثلاً، إذا الوصفة لكنبة وحدة، اكتب إنو الناتج قطعة وحدة، وبعدين ضيف القماش بالمتر والخشب بوحدته المناسبة. اختار كل مادة من دليل المواد حتى تنعرف بنفس المعرّف. راجع الكميات والوحدات قبل ما تعتمد الوصفة. وإذا طلب معيّن بدو كمية غير المعتاد، فيك تخصّص وصفة لهالسطر ضمن الطلب.",
+      "generationId": "01a22486-aca0-7ec1-8148-562a0d457b3b",
+      "sha256": "798d52d6b3c2ccad48fa887b7cb57ee645e542266a6613e80661c1f7cbd6ea80",
+      "bytes": 452693,
+      "durationSeconds": 28.290563,
+      "processing": "Original downloaded MP3 bytes; no pitch or speed edits."
+    },
+    "materialTotals": {
+      "path": "assets/mark-help/ar-materialTotals.mp3",
+      "text": "خلّينا نجمع القماش بمثال بسيط. عنا كنبتين، كل وحدة بدها ستة أمتار ونص، يعني سوا بدهن تْلَطَعْشَر مِتْر. وفي موديل تاني بدو تمان أمتار من نفس القماش. المجموع واحد وعشرين متر. فيك تشوف حصة كل طلب من هالرقم. إذا الوحدة مختلفة أو المادة مو مربوطة بالدليل، راجع السطر المعلّق. الرقم بيدلّ على المطلوب للشغل، والرصيد المتاح بده جرد مواد موثوق.",
+      "generationId": "01a2248d-660d-7935-a76a-6c66146234e9",
+      "sha256": "e472c6a108dfe1f472129d418b19c376a199714b917884e0a56c380ac9875c70",
+      "bytes": 498669,
+      "durationSeconds": 31.164063,
+      "processing": "Original downloaded MP3 bytes; no pitch or speed edits."
+    },
+    "runs": {
+      "path": "assets/mark-help/ar-runs.mp3",
+      "text": "بعد ما يبلّش الطلب، افتح صندوق المهام لتشوف شو واصل لحسابك. اقرأ اسم المرحلة وتأكد من الشغلة المطلوبة. لما تخلّصها فعلاً، اضغط إكمال، وساعتها بينتقل المسار للخطوة اللي بعدها. الإشعار ممكن يكون للعلم وبس. إذا المهمة سبق وكملها زميلك، حدّث القائمة وشوف آخر حالة. إكمال مهمة إدارية بيحدّث سير العمل، ودفع الفاتورة وتسليم البضاعة إلهم إجراءات خاصة فيهن.",
+      "generationId": "01a22486-b00e-7c1c-9630-2a4ff65a1d80",
+      "sha256": "f53ddf72a399a6ebf3ebe499d5c00f42b39b18913e0772239339b8f343cfa989",
+      "bytes": 490728,
+      "durationSeconds": 30.66775,
+      "processing": "Original downloaded MP3 bytes; no pitch or speed edits."
+    }
+  }
+}

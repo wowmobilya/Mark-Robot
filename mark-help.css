@@ -1,0 +1,32 @@
+.wf-mark-help {
+  box-sizing: border-box; color-scheme: light; inline-size: min(34rem, calc(100vw - 1.5rem));
+  max-block-size: min(48rem, calc(100dvh - 2rem)); margin: auto; padding: 0;
+  overflow: auto; overscroll-behavior: contain; border: 1px solid #aebfc3; border-radius: 1.25rem;
+  color: #172a31; background: #fff; box-shadow: 0 1rem 4rem #12282d38; font: inherit;
+}
+.wf-mark-help::backdrop { background: #0b242b80; }
+.wf-mark-help [hidden] {display:none !important}
+.wf-mark-help-head,.wf-mark-help-actions {display:flex;align-items:center;gap:.65rem;flex-wrap:wrap}
+.wf-mark-help-head {padding: .85rem 1.15rem;border-bottom:1px solid #d4dfe0;background:#f5f9f9}
+.wf-mark-help-face {border-radius:.65rem;flex:none}
+.wf-mark-help-brand {font-weight:700;flex:1}
+.wf-mark-help-body {padding:1rem 1.25rem 1.4rem;line-height:1.6;overflow-wrap:anywhere}
+.wf-mark-help-body h2 {margin:1.1rem 0 .35rem;font-size:1.45rem;line-height:1.25;color:inherit}
+.wf-mark-help-body h3 {margin:1rem 0 .2rem;font-size:1rem;color:inherit}
+.wf-mark-help-body p {margin:.35rem 0 .75rem;color:inherit}
+.wf-mark-help-picker {font-size:.9rem;font-weight:600;display:grid;gap:.3rem}
+.wf-mark-help select,.wf-mark-help button,.wf-mark-help summary {
+  min-height:44px;border:1px solid #9cafb1;border-radius:.6rem;padding:.4rem .8rem;
+  background:#fff;color:#18383d;font:inherit;text-align:start;
+}
+.wf-mark-help select {width:100%;min-width:0}
+.wf-mark-help button,.wf-mark-help summary {cursor:pointer}
+.wf-mark-help :is(button,summary,select):focus-visible {outline:3px solid #096b77;outline-offset:2px}
+.wf-mark-help .wf-mark-help-listen {background:#12656a;border-color:#12656a;color:#fff}
+.wf-mark-help-recovery {background:#f2f6f4;padding:.15rem .85rem;border-inline-start:.25rem solid #56867f;border-radius:.4rem}
+.wf-mark-help-actions:not([hidden]) {margin-block:.6rem}
+.wf-mark-help-status {font-size:.88rem}
+.wf-mark-help-status:empty {display:none}
+.wf-mark-help-transcript summary {padding-block:.55rem}
+@media (max-width:380px) { .wf-mark-help-body {padding-inline:.9rem} .wf-mark-help-head {padding-inline:.8rem} }
+@media (forced-colors:active) { .wf-mark-help,.wf-mark-help-recovery,.wf-mark-help :is(button,summary,select) {border-color:CanvasText} }

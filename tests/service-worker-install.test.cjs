@@ -50,7 +50,7 @@ test('offline installation bounds network work and activates only after the requ
     const address=new URL(asset,url('./platform/index.html')).href;
     assert(stored.has(address),asset+' missing from precache');
   }
-  for(const asset of ['wow-dialog.js?v=1','wow-dialog.css?v=1','touch-keyboard.js?v=268','touch-keyboard.css?v=268','purchase-planner.js?v=3','invoice-preview.css?v=1','label-reprint-history.js?v=2','accounts-access.js?v=268','accounts-settings.css?v=2','modules/platform/cloud/wow-cloud-client.js?v=266','modules/platform/cloud/wow-cloud-sync.js?v=267','modules/platform/cloud/wow-cloud-settings.js?v=268','modules/platform/push/wow-push-device.js?v=8','modules/platform/push/wow-push-client.js?v=5','modules/platform/push/wow-push-settings.js?v=4','modules/platform/push/wow-push-sw.js?v=10'])assert(stored.has(url('./'+asset)),asset+' missing from precache');
+  for(const asset of ['wow-dialog.js?v=1','wow-dialog.css?v=1','touch-keyboard.js?v=268','touch-keyboard.css?v=268','purchase-planner.js?v=3','invoice-preview.css?v=1','label-reprint-history.js?v=2','accounts-access.js?v=270','accounts-settings.css?v=2','modules/platform/cloud/wow-cloud-client.js?v=266','modules/platform/cloud/wow-cloud-sync.js?v=267','modules/platform/cloud/wow-cloud-settings.js?v=268','modules/platform/push/wow-push-device.js?v=8','modules/platform/push/wow-push-client.js?v=5','modules/platform/push/wow-push-settings.js?v=4','modules/platform/push/wow-push-sw.js?v=10'])assert(stored.has(url('./'+asset)),asset+' missing from precache');
 });
 test('updates reuse exactly versioned prior assets and fetch fresh unversioned configuration and HTML',async()=>{
   const f=fixture({seed:true});await f.install();
@@ -65,7 +65,7 @@ test('a release 266 installation downloads the encrypted store, chat and admin a
     './modules/platform/offline/transport.js?v=1','./platform/dashboard.js?v=266'];
   const after=['./modules/chat/call-manager.js?v=267','./modules/chat/realtime-channel.js?v=267',
     './modules/chat/workspace.js?v=267','./modules/chat/styles.css?v=267','./modules/platform/offline/store.js?v=267',
-    './modules/platform/offline/transport.js?v=267','./platform/dashboard.js?v=269',
+    './modules/platform/offline/transport.js?v=267','./platform/dashboard.js?v=270',
     './platform/account-password.js?v=267','./platform/account-password.css?v=267'];
   const f=fixture({seed:before});await f.install();
   for(const asset of after)assert(f.calls.includes(url(asset)),asset+' must download a fresh version');
@@ -84,7 +84,7 @@ test('an update downloads new versions and retains installed speech compatibilit
   await f.install();
   assert(f.calls.includes(url('./speech-controls.js?v=5')),'changed code must be downloaded');
   assert(f.calls.includes(url('./purchase-planner.js?v=3')),'new modules must be downloaded');
-  for(const asset of ['accounts-core.js?v=3','accounts-access.js?v=268','modules/platform/cloud/wow-cloud-client.js?v=266','modules/platform/cloud/wow-cloud-sync.js?v=267','modules/platform/push/wow-push-sw.js?v=10'])assert(f.calls.includes(url('./'+asset)),'current owner and cloud code must replace previous '+asset);
+  for(const asset of ['accounts-core.js?v=3','accounts-access.js?v=270','modules/platform/cloud/wow-cloud-client.js?v=266','modules/platform/cloud/wow-cloud-sync.js?v=267','modules/platform/push/wow-push-sw.js?v=10'])assert(f.calls.includes(url('./'+asset)),'current owner and cloud code must replace previous '+asset);
   assert.equal(f.calls.includes(url(unchanged)),false,'only exact unchanged URLs may be reused');
   assert.equal(f.calls.includes(url('./speech-controls.js?v=4')),false);
   await f.activate();

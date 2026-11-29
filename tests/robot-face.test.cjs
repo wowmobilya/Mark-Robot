@@ -95,7 +95,7 @@ function fixture({approximate=true,lang = 'ar', voices = [{lang: 'ar-SA', localS
   synth.error = error => { synth.pending = false; synth.speaking = false; synth.current?.onerror?.({error}); };
   win.speechSynthesis = supported ? synth : undefined;
   win.SpeechSynthesisUtterance = supported ? Utterance : undefined;
-  const audioRequests = [];
+  const audioRequests = [], verifiedUrls=[];
   class Audio {
     constructor(url) { this.src = url; this.pauseCount = 0; this.currentTime=0;this.paused=true;audioRequests.push(this); }
     play() { this.paused=false;this.playCount = (this.playCount || 0) + 1; return audioPlay ? audioPlay(this) : Promise.resolve(); }
@@ -127,18 +127,25 @@ function fixture({approximate=true,lang = 'ar', voices = [{lang: 'ar-SA', localS
       const handle={setRate:value=>{this.rates.push(value);return true;},cancel:()=>{if(!cancelled&&!finished){cancelled=true;this.cancels++;}},pause:()=>{if(cancelled||finished||paused)return false;paused=true;this.pauses++;request.onPause?.({reason:'user'});return true;},
         resume:()=>{if(cancelled||finished||!paused)return false;paused=false;this.resumes++;request.onResume?.();return true;}};this.handles.push(handle);return handle;}};
   if (reference) win.WFReferenceVoice = referenceVoice;
+  if(recordings){
+    win.WFOfflineVoice={...win.WFOfflineVoice,preparePlayback(){const audio=new Audio();return {audio,unlock:Promise.resolve(),dispose(){audio.pause();audio.removeAttribute('src');audio.load();}};}};
+    win.OfflineAudioContext=class{async decodeAudioData(){return {getChannelData:()=>new Float32Array(1),sampleRate:44100};}};
+    win.WFOfflineVoiceCore={pcmToWav:()=>new ArrayBuffer(2)};
+    win.WFVoiceLoudness={prepareMarkBuffer:async buffer=>buffer};
+    win.WFMarkVoice={...win.WFMarkVoice,audioBytes:async clip=>{verifiedUrls.push(clip.url);return new ArrayBuffer(1);}};
+  }
   const reportEvents = [];
   for (const type of ['wf-robot-report-open','wf-robot-report-playback','wf-robot-report-boundary','wf-robot-report-voice']) win.addEventListener(type,event=>reportEvents.push({type,...event.detail}));
   const activity = [];
   track.addEventListener('wf-robot-speaking', event => activity.push(event.detail.active));
   vm.runInNewContext(source, {
-    document: doc, window: win, MutationObserver, CustomEvent, AbortController,
+    document: doc, window: win, MutationObserver, CustomEvent, AbortController,URL,Blob,
     setTimeout: (fn, ms) => { const id = ++timerId; timers.set(id, {fn, ms}); return id; },
     clearTimeout: id => timers.delete(id),
   });
   const face = doc.getElementById('wfGreetingRobot');
   return {
-    face, track, doc, win, root, dashboard, synth, activity, observers, timers, audioRequests, reportEvents, offlineVoice, referenceVoice,get styleWrites(){return styleWrites;},
+    face, track, doc, win, root, dashboard, synth, activity, observers, timers, audioRequests, verifiedUrls, reportEvents, offlineVoice, referenceVoice,get styleWrites(){return styleWrites;},
     speak: face.querySelector('.wf-robot-speak'),
     report: face.querySelector('.wf-robot-report'),
     readReport() { win.dispatchEvent(new CustomEvent('wf-robot-report-control',{detail:{action:'replay'}})); },
@@ -163,7 +170,7 @@ function fixture({approximate=true,lang = 'ar', voices = [{lang: 'ar-SA', localS
   };
 }
 
-const flush=async()=>{for(let turn=0;turn<8;turn++)await Promise.resolve();};
+const flush=()=>new Promise(resolve=>setImmediate(resolve));
 const noAlternative=f=>check(!f.offlineVoice.calls.length&&!f.synth.calls.length,'No Nabra or platform voice is selected');
 const state=f=>f.win.WFProgramSpeech.getState();
 
@@ -232,7 +239,7 @@ test('mounting and dashboard controls require a visible robot and a trusted acti
   check(!f.referenceVoice.calls.length&&!reads,'Programmatic dashboard clicks cannot start speech');
   check(!f.face.html.includes('wf-robot-expression'),'Manual expression selector stays removed');
   f.speak.click();const request=f.audioRequests[0];
-  check(request?.src.includes('/ar.mp3'),'Trusted action uses the pinned Arabic greeting');
+  await flush();check(f.verifiedUrls[0]?.includes('/ar.mp3'),'Trusted action uses the pinned Arabic greeting');
   check(f.face.dataset.voiceActive==='true'&&f.face.dataset.speaking==='false','Queued speech never animates a fake start');
   check(f.activity.join(',')==='true','Queued speech acquires its activity owner');
   request.onplaying();check(f.face.dataset.speaking==='true'&&f.face.dataset.expression==='happy','Actual audio starts the mouth');
@@ -253,10 +260,10 @@ for(const backend of [undefined,'local','device','reference'])test('legacy '+Str
   check(!state(f).active&&f.face.dataset.speaking==='false','Stale Mark callbacks cannot revive a stopped session');
 });
 
-for(const lang of ['ar','tr','en','fr','ru'])test('the '+lang+' fixed Mark recording keeps the approved language and Syrian Arabic selection',()=>{
+for(const lang of ['ar','tr','en','fr','ru'])test('the '+lang+' fixed Mark recording keeps the approved language and Syrian Arabic selection',async()=>{
   const f=fixture({lang,supported:false,recordings:true,preferences:{arabicDialect:'eg',speechRate:1.15,speechVolume:.4}});f.reveal();f.speak.click();
   const audio=f.audioRequests[0];
-  check(audio?.src===`assets/robot-identity/${lang}.mp3?v=${lang==='ar'?3:2}`,'The approved bundled recording is selected');
+  await flush();check(audio.src.startsWith('blob:')&&f.verifiedUrls[0]===`assets/robot-identity/${lang}.mp3?v=${lang==='ar'?3:2}`,'The approved bundled recording is selected');
   check(audio.playCount===1&&audio.playbackRate===1.15&&audio.volume===.4,'Trusted click primes the recording with saved controls');
   check(!f.referenceVoice.calls.length&&!f.synth.calls.length,'A fixed greeting does not synthesize or switch voices');
   check(f.face.dataset.speaking==='false','A play promise does not imply audible playback');
@@ -267,15 +274,15 @@ for(const lang of ['ar','tr','en','fr','ru'])test('the '+lang+' fixed Mark recor
 test('recording startup failures never substitute a generated voice even with local reading enabled',async()=>{
   for(const audioPlay of [undefined,()=>Promise.reject(new Error('blocked')),()=>{throw new Error('unsupported codec');}]){
     const f=fixture({recordings:true,offline:true,audioPlay});f.reveal();f.speak.click();
-    if(!audioPlay)f.audioRequests[0].onerror();await flush();
+    await flush();if(!audioPlay)f.audioRequests[0].onerror();await flush();
     check(f.referenceVoice.calls.length===0,'An unavailable fixed recording never becomes generated speech');
     check(!state(f).active&&f.face.dataset.speaking==='false','An unavailable recording releases its owner');noAlternative(f);
     check(f.activity.join(',')==='true,false','A failed greeting retains no activity owner');
   }
 });
 
-test('a partially heard greeting is not repeated after an audio error',()=>{
-  const f=fixture({recordings:true,offline:true});f.reveal();f.speak.click();const audio=f.audioRequests[0];
+test('a partially heard greeting is not repeated after an audio error',async()=>{
+  const f=fixture({recordings:true,offline:true});f.reveal();f.speak.click();await flush();const audio=f.audioRequests[0];
   audio.onplaying();audio.onwaiting();audio.onerror();
   check(!state(f).active&&!f.referenceVoice.calls.length,'An error after playback does not replay the greeting');noAlternative(f);
 });
@@ -285,7 +292,7 @@ for(const kind of ['recording','report','program','preview'])test(kind+' playbac
   if(kind==='program')f.win.WFProgramSpeech.speak({text:'Selected text',event:{isTrusted:true}});
   else if(kind==='preview'){f.visitPage('settings');f.win.WFProgramSpeech.preview({event:{isTrusted:true}});}
   else{f.reveal();if(kind==='report')f.readReport();else f.speak.click();await flush();}
-  const audio=f.audioRequests[0],request=f.referenceVoice.calls[0];
+  await flush();const audio=f.audioRequests[0],request=f.referenceVoice.calls[0];
   if(audio)audio.onplaying();else request.onStart();
   for(const [name,change]of [['carousel',()=>f.hide()],['settings route',()=>f.visitPage('settings')],['background tab',()=>f.hideDocument()],['dashboard route',()=>f.visitPage('dashboard')],['history route',()=>f.send('hashchange')]]){
     change();check(state(f).active,'Existing '+kind+' retains ownership through '+name);
@@ -331,7 +338,7 @@ test('program pause and resume retain ownership and wait for actual resumed audi
 
 test('recording pause and resume preserve the media position and require a real playing event',async()=>{
   const f=fixture({recordings:true});const api=f.win.WFProgramSpeech;
-  api.preview({event:{isTrusted:true}});const audio=f.audioRequests[0];audio.onplaying();audio.currentTime=4.25;
+  api.preview({event:{isTrusted:true}});await flush();const audio=f.audioRequests[0];audio.onplaying();audio.currentTime=4.25;
   check(api.pause()!==false&&state(f).paused&&state(f).active,'A fixed greeting can be intentionally paused');
   check(audio.pauseCount===1&&audio.currentTime===4.25,'Pause retains the existing recording position');
   audio.onplaying();check(state(f).paused&&f.face.dataset.speaking==='false','A stale media playing event cannot clear pause');
@@ -460,8 +467,8 @@ for(const [name,stop]of [['cancel',f=>f.send('wf-robot-report-control',{action:'
   if(name==='cancel')check(f.referenceVoice.cancelledDownloads[0]==='ar','Cancellation targets the selected Mark manager');
 });
 
-test('saved expression and camera gaze preferences remain independent of persistent audio',()=>{
-  const f=fixture({recordings:true,preferences:{autoExpressions:false,idleMotion:false}});f.reveal();f.speak.click();f.audioRequests[0].onplaying();
+test('saved expression and camera gaze preferences remain independent of persistent audio',async()=>{
+  const f=fixture({recordings:true,preferences:{autoExpressions:false,idleMotion:false}});f.reveal();f.speak.click();await flush();f.audioRequests[0].onplaying();
   check(f.face.dataset.expression==='calm'&&f.face.dataset.idleMotion==='false','Saved expression controls remain effective');
   f.send('wf-robot-motion',{active:true,x:2,y:-2});
   check(f.face.dataset.tracking==='true'&&f.face.styles['--wf-robot-look-x']==='22px'&&f.face.styles['--wf-robot-look-y']==='-12px','Camera gaze is bounded');
@@ -480,7 +487,7 @@ test('recovered Settings sessions do not leak stale ownership into a later dashb
   for(const origin of ['preview','program'])for(const ending of ['completed','cancelled'])for(const next of ['report','identity']){
     let reads=0;const f=fixture({recordings:true,snapshot:()=>{reads++;return{narration:'Fresh figures'};}});f.visitPage('settings');
     check(origin==='preview'?f.win.WFProgramSpeech.preview({event:{isTrusted:true}}):f.win.WFProgramSpeech.speak({text:'Settings text',event:{isTrusted:true}}),'Settings starts its explicit speech session');
-    const oldAudio=f.audioRequests[0],oldRequest=f.referenceVoice.calls[0];if(origin==='preview')oldAudio.onplaying();else oldRequest.onStart();
+    await flush();const oldAudio=f.audioRequests[0],oldRequest=f.referenceVoice.calls[0];if(origin==='preview')oldAudio.onplaying();else oldRequest.onStart();
     if(ending==='cancelled')f.win.WFProgramSpeech.stop();else if(origin==='preview')oldAudio.onended();else oldRequest.onEnd();
     check(!state(f).active,'The earlier Settings session has ended');
     const recordings=f.audioRequests.length,calls=f.referenceVoice.calls.length;f.visitPage('dashboard');f.reveal();if(next==='report')f.readReport();else f.speak.click();await flush();
@@ -551,10 +558,10 @@ test('changing speed preserves the active report, paused position and original v
   assert.equal(state(f).paused,true);assert.equal(state(f).rate,.8);assert.equal(f.referenceVoice.rates.at(-1),.8);assert.equal(f.referenceVoice.cancels,0);
   assert.equal(f.win.WFProgramSpeech.setRate(NaN),false);assert.equal(state(f).rate,.8);
 });
-test('generated preview uses the draft rate while recorded playback changes speed without losing its position',()=>{
+test('generated preview uses the draft rate while recorded playback changes speed without losing its position',async()=>{
   const generated=fixture();generated.win.WFProgramSpeech.speak({text:'Preview',event:{isTrusted:true},kind:'preview',rate:.85});
   assert.equal(state(generated).kind,'preview');assert.equal(generated.referenceVoice.calls[0].rate,.85);
-  const f=fixture({recordings:true});f.win.WFProgramSpeech.preview({event:{isTrusted:true},rate:1.1});const recording=f.audioRequests[0];recording.onplaying();recording.currentTime=3.2;
+  const f=fixture({recordings:true});f.win.WFProgramSpeech.preview({event:{isTrusted:true},rate:1.1});await flush();const recording=f.audioRequests[0];recording.onplaying();recording.currentTime=3.2;
   assert.equal(f.win.WFProgramSpeech.setRate(.9),true);assert.equal(recording.playbackRate,.9);assert.equal(recording.preservesPitch,true);assert.equal(recording.currentTime,3.2);assert.equal(recording.pauseCount,0);
 });
 

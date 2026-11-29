@@ -5,6 +5,7 @@ import {createOperationsReportAction,createHostResourceReader} from './modules/p
 import {createRelayActions} from './modules/platform-relay.mjs';
 import {createCentralBankActions} from './modules/platform-fx.mjs';
 import {createHostingBillingActions} from './modules/hosting-billing.mjs';
+import {createWorkflowService} from './modules/visual-workflows.mjs';
 import {createLocationActions} from './modules/location-share.mjs';
 import {createCompanyJoin} from './modules/company-join.mjs';
 import {createFounderActivation} from './modules/founder-activation.mjs';
@@ -75,8 +76,9 @@ const companyJoin=createCompanyJoin({...remote,origins});
 const founderActivation=createFounderActivation({...remote,origin:origins[0],enabled:Deno.env.get('WOW_OWNER_RECOVERY_EMAIL_ENABLED')==='true'});
 const orderSms=createOrderSms({...remote,config:{enabled:Deno.env.get('WOW_NETGSM_ENABLED')==='true',tenants:Deno.env.get('WOW_NETGSM_TENANTS'),signingKey:Deno.env.get('WOW_ORDER_LINK_SIGNING_KEY'),projectUrl:Deno.env.get('SUPABASE_URL')}});
 const storageMaintenance=createStorageMaintenance(remote);
+const workflow=createWorkflowService(remote);
 const maintenance=async()=>{
-  const results=await Promise.allSettled([storageMaintenance(),communications.process(),statements.process(),markInvoice.process(),remote.organizeCompanyStorage()]);
+  const results=await Promise.allSettled([storageMaintenance(),workflow.process(),communications.process(),statements.process(),markInvoice.process(),remote.organizeCompanyStorage()]);
   if(results.some(result=>result.status==='rejected'))throw new Error('MAINTENANCE_DEFERRED');
 };
 const voiceTurn={url:Deno.env.get('WOW_TURN_URL'),urls:Deno.env.get('WOW_TURN_URLS'),secret:Deno.env.get('WOW_TURN_SHARED_SECRET'),
@@ -84,7 +86,7 @@ const voiceTurn={url:Deno.env.get('WOW_TURN_URL'),urls:Deno.env.get('WOW_TURN_UR
 const relay=turnConfiguration(voiceTurn);
 const relayActions=createRelayActions({...remote,managed:relay.managed,accountId:Deno.env.get('WOW_CF_ACCOUNT_ID'),
   analyticsToken:Deno.env.get('WOW_CF_ANALYTICS_TOKEN')});
-const moduleActions={...createLabelActions({...remote,provider:assistantProvider}),...createHostingBillingActions(remote),...createLocationActions(remote),...relayActions,...createCentralBankActions(remote),...companyJoin.actions,...founderActivation.actions,...orderSms.actions,...statements.actions,...markInvoice.actions,...createPlatformActions(remote),...createSupportActions(remote),...createAnnouncementActions(remote),...createBrandActions(remote),...createGalleryActions(remote),...createChatActions({...remote,voiceTurn}),...createFilesActions(remote),
+const moduleActions={...workflow.actions,...createLabelActions({...remote,provider:assistantProvider}),...createHostingBillingActions(remote),...createLocationActions(remote),...relayActions,...createCentralBankActions(remote),...companyJoin.actions,...founderActivation.actions,...orderSms.actions,...statements.actions,...markInvoice.actions,...createPlatformActions(remote),...createSupportActions(remote),...createAnnouncementActions(remote),...createBrandActions(remote),...createGalleryActions(remote),...createChatActions({...remote,voiceTurn}),...createFilesActions(remote),
   ...customerAuth.actions,...ownerActivation.actions,...createPublicShareActions(publicShareOptions),...communications.actions,
   ...createFinanceActions({...remote,quoteProvider:createQuoteProvider({goldApiKey:Deno.env.get('GOLDAPI_KEY')})}),
   ...createOperationsActions({...remote,configuration:{aiConfigured:assistantProvider.configured===true}}),...createOperationsReportAction({...remote,readHostResources:createHostResourceReader({

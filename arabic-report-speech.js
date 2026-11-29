@@ -60,7 +60,9 @@
   // validated digits and report clauses, never substitutions over report text.
   const SY_DIGITS = ['صِفْر', 'وَاحِد', 'تْنَيْن', 'تَلَاتَة', 'أَرْبَعَة', 'خَمْسَة', 'سِتَّة', 'سَبْعَة', 'تَمَانْيَة', 'تِسْعَة'];
   const SY_SHORT_DIGITS = ['صِفْر', 'وَاحِدَة', 'تْنَيْن', 'تَلَات', 'أَرْبَع', 'خَمْس', 'سِتّ', 'سَبْع', 'تَمَان', 'تِسْع'];
-  const SY_TEENS = ['عَشَرَة', 'حْدَعْش', 'طْنَعْش', 'تَلَتَّعْش', 'أَرْبَعْتَعْش', 'خَمِسْتَعْش', 'سِتَّعْش', 'سَبَعْتَعْش', 'تْمَنْتَعْش', 'تِسَعْتَعْش'];
+  const SY_TEENS = ['عَشَرَة', 'حْدَعْش', 'طْنَعْش', 'تْلَطَعْش', 'أَرْبَعْتَعْش', 'خَمِسْتَعْش', 'سِتَّعْش', 'سَبَعْتَعْش', 'تْمَنْتَعْش', 'تِسَعْتَعْش'];
+  // Damascene independent tlaṭaʿš and counted tlaṭaʿšar (Hallberg, Numerals 1–100).
+  const syThirteenBeforeNoun = 'تْلَطَعْشَر';
   const SY_TENS = ['', '', 'عِشْرِين', 'تَلَاتِين', 'أَرْبَعِين', 'خَمْسِين', 'سِتِّين', 'سَبْعِين', 'تَمَانِين', 'تِسْعِين'];
   const SY_HUNDREDS = ['', 'مِيَّة', 'مِيتَيْن', 'تَلَتْمِيَّة', 'أَرْبَعْمِيَّة', 'خَمْسْمِيَّة', 'سِتْمِيَّة', 'سَبْعْمِيَّة', 'تَمَانْمِيَّة', 'تِسْعْمِيَّة'];
   const SY_SCALE_DUALS = ['', 'أَلْفَيْن', 'مِلْيُونَيْن', 'مِلْيَارَيْن', 'تِرِيلْيُونَيْن', 'كُوَادْرِلْيُونَيْن'];
@@ -160,7 +162,7 @@
     if (value > 100 && rest > 0 && rest <= 10) {
       return underThousand(value - rest, oblique, true, false, dialect) + ' ' + singular + ' وَ' + scaledGroup(rest, scale, oblique, dialect);
     }
-    return underThousand(value, oblique, true, false, dialect) + ' ' + singular;
+    return (dialect === 'sy' && value === 13 ? syThirteenBeforeNoun : underThousand(value, oblique, true, false, dialect)) + ' ' + singular;
   }
   function integerWords(digits, oblique = false, feminine = false, dialect) {
     if (!/^\d+$/.test(String(digits))) fail('invalid-number');
@@ -181,7 +183,7 @@
     if (!Number.isSafeInteger(value) || value < 0) fail('invalid-count');
     const formatter = new Intl.NumberFormat('ar');
     const digits = asciiDigits(formatter.formatToParts(value).filter(part => part.type === 'integer').map(part => part.value).join(''));
-    return { display: formatter.format(value), speech: integerWords(digits, false, false, dialect) };
+    return { display: formatter.format(value), speech: quantityWords({kind:'count',value:digits},{dialect:dialect || 'formal'}) };
   }
   function namedAmount(digits, unit, dialect) {
     const value = BigInt(digits);
@@ -190,7 +192,7 @@
     else if (value === 2n) speech = unit.dual;
     else {
       const shortForm = dialect === 'sy' ? value >= 3n && value <= 10n : unit.feminine;
-      let number = integerWords(digits, false, shortForm, dialect);
+      let number = dialect === 'sy' && value === 13n ? syThirteenBeforeNoun : integerWords(digits, false, shortForm, dialect);
       // A final dual magnitude is in construct with the currency noun:
       // مائتا دولار / ألفا دولار / مليونا دولار, without changing its value.
       if (dialect !== 'sy' && value >= 100n && value % 100n === 0n) number = number.replace(/َانِ$/, 'َا');
@@ -213,17 +215,72 @@
     if (BigInt(integer) * 100n + BigInt(fraction) > MAX_SAFE) fail('unsafe-money');
     const whole = BigInt(integer), hundredths = BigInt(fraction);
     const sign = (whole || hundredths) && parts.some(part => part.type === 'minusSign') ? 'سَالِب ' : '';
-    const units = (dialect === 'sy' ? SY_MONEY_UNITS : MONEY_UNITS)[code];
-    let speech;
-    if (units) {
-      if (!hundredths) speech = namedAmount(integer, units.major, dialect);
-      else if (!whole) speech = namedAmount(fraction, units.minorAlone, dialect);
-      else speech = namedAmount(integer, units.major, dialect) + ' وَ' + namedAmount(fraction, units.minor, dialect);
-    } else {
-      const digits = dialect === 'sy' ? SY_DIGITS : DIGITS;
-      speech = integerWords(integer, false, false, dialect) + (hundredths ? ' فَاصِلَة ' + [...fraction].map(digit => digits[Number(digit)]).join(' ') : '') + ' ' + CURRENCIES[code];
-    }
+    const speech = moneyMagnitude(integer, fraction, code, dialect);
     return { display: formatter.format(value), speech: sign + speech, roundedZero: !whole && !hundredths };
+  }
+  function spokenDigits(digits, dialect) {
+    const names = dialect === 'sy' ? SY_DIGITS : DIGITS;
+    return [...digits].map(digit => names[Number(digit)]).join(' ');
+  }
+  function exactWhole(digits, dialect) {
+    // Beyond the named scales used in reports, read each digit of a verified quantity.
+    return BigInt(digits) > MAX_SAFE ? spokenDigits(digits, dialect) : integerWords(digits, false, false, dialect);
+  }
+  function decimalSpeech(integer, fraction, dialect) {
+    return exactWhole(integer, dialect) + (fraction ? ' فَاصِلَة ' + spokenDigits(fraction, dialect) : '');
+  }
+  function moneyMagnitude(integer, fraction, code, dialect) {
+    const units = (dialect === 'sy' ? SY_MONEY_UNITS : MONEY_UNITS)[code];
+    const hasFraction = /[1-9]/.test(fraction);
+    if (units && BigInt(integer) <= MAX_SAFE && fraction.length <= 2) {
+      if (!hasFraction) return namedAmount(integer, units.major, dialect);
+      const hundredths = fraction.padEnd(2, '0');
+      if (BigInt(integer) === 0n) return namedAmount(hundredths, units.minorAlone, dialect);
+      return namedAmount(integer, units.major, dialect) + ' وَ' + namedAmount(hundredths, units.minor, dialect);
+    }
+    const number = dialect === 'sy' && integer === '13' && !hasFraction ? syThirteenBeforeNoun :
+      decimalSpeech(integer, hasFraction ? fraction : '', dialect);
+    return number + ' ' + CURRENCIES[code];
+  }
+
+  // Physical unit tokens come from the typed measure field. The forms below describe
+  // speech only; there are no conversions of values or attempts to parse item labels.
+  const measures = {
+    pc: ['قِطْعَة', 'قِطْعَتَانِ', 'قِطْعْتَيْن', 'قِطَع', true],
+    m: ['مِتْر', 'مِتْرَانِ', 'مِتْرَيْن', 'أَمْتَار'],
+    'm²': ['مِتْر مُرَبَّع', 'مِتْرَانِ مُرَبَّعَانِ', 'مِتْرَيْن مُرَبَّعِين', 'أَمْتَار مُرَبَّعَة'],
+    'm³': ['مِتْر مُكَعَّب', 'مِتْرَانِ مُكَعَّبَانِ', 'مِتْرَيْن مُكَعَّبِين', 'أَمْتَار مُكَعَّبَة'],
+    kg: ['كِيلُوغْرَام', 'كِيلُوغْرَامَانِ', 'كِيلُوغْرَامَيْن', 'كِيلُوغْرَامَات'],
+    L: ['لِيتْر', 'لِيتْرَانِ', 'لِيتْرَيْن', 'لِيتْرَات']
+  };
+  const unitAliases = new Map([
+    ['pcs','pc'],['piece','pc'],['pieces','pc'],['قطعة','pc'],['adet','pc'],
+    ['metre','m'],['meter','m'],['متر','m'],['m2','m²'],['متر مربع','m²'],['m3','m³'],['متر مكعب','m³'],
+    ['kilogram','kg'],['كغ','kg'],['كيلوغرام','kg'],['l','L'],['litre','L'],['liter','L'],['لتر','L'],['ليتر','L']
+  ]);
+  // Use exact decimal strings from source fields for fractions. Numeric inputs must be safe integers.
+  // {kind:'count',value} | {kind:'measure',value,unit} | {kind:'money',value,currency}.
+  function quantityWords(input, options = {}) {
+    if (!input || typeof input !== 'object' || Array.isArray(input)) fail('invalid-quantity-field');
+    const {kind, value} = input, dialect = options?.dialect || 'sy';
+    const allowed = kind === 'count' ? ['kind','value'] : kind === 'measure' ? ['kind','value','unit'] :
+      kind === 'money' ? ['kind','value','currency'] : null;
+    if (!allowed || !allowed.every(key => Object.hasOwn(input,key)) || Object.keys(input).some(key => !allowed.includes(key))) fail('invalid-quantity-field');
+    const raw = typeof value === 'string' ? value : Number.isSafeInteger(value) ? String(value) : '';
+    if (raw.length > 56) fail('invalid-quantity-field');
+    const match = /^(-?)(0|[1-9][0-9]{0,47})(?:\.([0-9]{1,6}))?$/.exec(asciiDigits(raw).replace('٫','.').replace('−','-'));
+    if (!match || (match[1] && kind !== 'money') || (match[3] && kind === 'count')) fail('invalid-quantity-field');
+    const [, sign, integer, fraction = ''] = match;
+    if (kind === 'count') return exactWhole(integer, dialect);
+    if (kind === 'money') {
+      if (typeof input.currency !== 'string' || !Object.hasOwn(CURRENCIES,input.currency)) fail('unsupported-currency');
+      return (sign && /[1-9]/.test(integer + fraction) ? 'سَالِب ' : '') + moneyMagnitude(integer,fraction,input.currency,dialect);
+    }
+    const token = unitAliases.get(input.unit) || input.unit;
+    if (typeof token !== 'string' || !Object.hasOwn(measures,token)) fail('unsupported-measure');
+    const [singular, formalDual, syDual, plural, feminine] = measures[token];
+    if (fraction || BigInt(integer) > MAX_SAFE) return decimalSpeech(integer,fraction,dialect) + ' ' + singular;
+    return namedAmount(integer,{singular,dual:dialect === 'sy' ? syDual : formalDual,plural,feminine},dialect);
   }
   // Shared with explicit monetary tokens in the program reader; no display or
   // business state is changed. Uses the same rounding/currency/safety checks.
@@ -433,7 +490,7 @@
     return spokenParts.flatMap(part => boundedSpeech(part.speech, part.charIndex, part.charLength));
   }
 
-  const api = Object.freeze({ prepare, moneyWords, fractionWords });
+  const api = Object.freeze({ prepare, moneyWords, fractionWords, quantityWords });
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.WFArabicReportSpeech = api;
 })(typeof window === 'object' ? window : globalThis);

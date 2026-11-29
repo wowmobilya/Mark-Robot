@@ -36,8 +36,10 @@
 };
   const states=new Set(['idle','checking','ready','attention','partial','staleState','unavailable','unreachable','unverified']);
   const base=new URL('.',document.currentScript?.src||document.baseURI);
-  const identity=locale=>Object.hasOwn(identityClips,locale)?Object.freeze({...identityClips[locale]}):null;
-  let catalog=null;const approvedAdminClips=new WeakSet();
+  const identity=locale=>Object.hasOwn(identityClips,locale)?identityClips[locale]:null;
+  let catalog=null,helpCatalog=null;const approvedClips=new WeakSet();
+  for(const clip of Object.values(identityClips)){Object.freeze(clip);approvedClips.add(clip);}
+  const helpTopics=new Set(['onboarding','workflowDesign','workflowRules','materials','materialTotals','runs']);
   async function digest(bytes){
     const hash=await crypto.subtle.digest('SHA-256',bytes);
     return Array.from(new Uint8Array(hash),value=>value.toString(16).padStart(2,'0')).join('');
@@ -56,7 +58,7 @@
       if(!states.has(state)||clip?.path!==path||typeof clip.text!=='string'||!clip.text.trim()||clip.text.length>700||
         typeof clip.sha256!=='string'||!/^[a-f0-9]{64}$/.test(clip.sha256)||typeof clip.generationId!=='string'||!/^[a-f0-9-]{36}$/i.test(clip.generationId))continue;
       const entry=Object.freeze({url:new URL(path,base).href,text:clip.text,sha256:clip.sha256});
-      approvedAdminClips.add(entry);result.set(state,entry);
+      approvedClips.add(entry);result.set(state,entry);
     }
     catalog=result;return result;
   }
@@ -64,9 +66,30 @@
     if(locale!=='ar'||!states.has(state))return null;
     return (await adminCatalog(signal)).get(state)||null;
   }
+  async function helpClip(locale,topic,signal){
+    if(locale!=='ar'||!helpTopics.has(topic))return null;
+    if(!helpCatalog){
+      const response=await fetch(new URL('assets/mark-help/metadata.json?v=270',base),{credentials:'omit',redirect:'error',signal});
+      if(!response.ok)throw Error('VOICE_UNAVAILABLE');
+      const descriptor=await response.arrayBuffer();
+      if(descriptor.byteLength>32768||await digest(descriptor)!=='2705cb95b36f052da0aea4d60fa7fac7776b72b43cf572e3b2fdf709e1cd14c6')throw Error('VOICE_INTEGRITY');
+      const data=JSON.parse(new TextDecoder().decode(descriptor));
+      if(data?.version!==1||data.voiceId!==224932||data.voice!==voice||data.engine!==engine||data.locale!=='ar'||data.stability!==0.5||data.voiceEffect!=='NONE'||!data.clips)throw Error('VOICE_UNAVAILABLE');
+      const result=new Map();
+      for(const [key,clip] of Object.entries(data.clips)){
+        const path='assets/mark-help/ar-'+key+'.mp3';
+        if(!helpTopics.has(key)||clip?.path!==path||typeof clip.text!=='string'||!clip.text.trim()||clip.text.length>2200||
+          typeof clip.sha256!=='string'||!/^[a-f0-9]{64}$/.test(clip.sha256)||typeof clip.generationId!=='string'||!/^[a-f0-9-]{36}$/i.test(clip.generationId))continue;
+        const entry=Object.freeze({url:new URL(path,base).href,text:clip.text,sha256:clip.sha256});
+        approvedClips.add(entry);result.set(key,entry);
+      }
+      helpCatalog=result;
+    }
+    return helpCatalog.get(topic)||null;
+  }
   async function audioBytes(clip,signal){
-    if(!approvedAdminClips.has(clip))throw Error('VOICE_UNAVAILABLE');
-    const response=await fetch(clip.url,{credentials:'omit',redirect:'error',signal});
+    if(!approvedClips.has(clip))throw Error('VOICE_UNAVAILABLE');
+    const response=await fetch(new URL(clip.url,base),{credentials:'omit',redirect:'error',signal});
     if(!response.ok)throw Error('VOICE_UNAVAILABLE');
     const bytes=await response.arrayBuffer();
     if(!bytes.byteLength||bytes.byteLength>5*1024*1024)throw Error('VOICE_UNAVAILABLE');
@@ -88,5 +111,5 @@
     return JSON.stringify([remote,local.configured,account?.id,account?.role,account?.sessionVersion,cloud?.authenticated,
       cloud?.workspaceId,cloud?.userId,cloud?.authGeneration,cloud?.sessionVersion]);
   }
-  window.WFMarkVoice=Object.freeze({voice,identity,adminClip,audioBytes,accountScope});
+  window.WFMarkVoice=Object.freeze({voice,identity,adminClip,helpClip,audioBytes,accountScope});
 })();

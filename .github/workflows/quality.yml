@@ -85,6 +85,11 @@ jobs:
         timeout-minutes: 2
         # Synthetic invoice, buyer and provider results; no customer messages.
         run: node --test tests/mark-invoice.browser.cjs tests/release-notes.browser.cjs tests/label-translation-ui.browser.cjs
+      - name: Verify workflow design, contextual Mark guidance and original voice playback
+        if: ${{ !cancelled() && steps.browser_ready.outcome == 'success' }}
+        timeout-minutes: 4
+        # Synthetic company operations; original public audio assets, no customer sends.
+        run: node --test --test-concurrency=2 tests/workflow-workspace.browser.cjs tests/mark-help.browser.cjs tests/mark-voice-consistency.browser.cjs tests/platform-server-robot.browser.cjs tests/platform-mark-speech.browser.cjs tests/workflow-entrypoints.browser.cjs
       - name: Verify synthetic closed-app push with a native service worker
         if: ${{ !cancelled() && steps.browser_ready.outcome == 'success' }}
         timeout-minutes: 2
@@ -132,3 +137,8 @@ jobs:
           BROWSER_ENGINE: webkit
         # Local synthetic fixtures only; this is browser-engine coverage, not a physical iPhone test.
         run: node --test tests/chat-layout.browser.cjs tests/platform-account-password.browser.cjs tests/release-notes.browser.cjs tests/accounts-login.browser.cjs tests/install-guide.browser.cjs tests/app-permissions.browser.cjs tests/location-share.browser.cjs tests/touch-keyboard.browser.cjs tests/qr-onboarding.browser.cjs tests/company-install-routes.browser.cjs tests/prayer-card.browser.cjs tests/turkey-calendar.browser.cjs tests/hosting-billing.browser.cjs tests/label-translation-ui.browser.cjs
+      - name: Verify workflow and Mark playback in WebKit
+        timeout-minutes: 4
+        env:
+          BROWSER_ENGINE: webkit
+        run: node --test --test-concurrency=2 tests/workflow-workspace.browser.cjs tests/mark-help.browser.cjs tests/mark-voice-consistency.browser.cjs tests/platform-mark-speech.browser.cjs tests/workflow-entrypoints.browser.cjs

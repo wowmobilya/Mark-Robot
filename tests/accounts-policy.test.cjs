@@ -67,6 +67,21 @@ test('the notification bell uses module grants independently of access to financ
   for (const user of [null,actor('custom', ['files.view']),actor('unknown', ['reports.view'])]) assert(!policy.canNotifications(user));
 });
 
+test('workflow entry accepts its operational audiences without granting other capabilities',()=>{
+  for(const grant of ['tasks.view','manufacturing.view','materials.view']){
+    const user=actor('custom',[grant]);
+    assert.equal(policy.canRoute(user,'workflows'),true);
+    assert.equal(policy.canRoute(user,'#workflows'),true);
+    assert.equal(policy.canRoute(user,'settings'),false);
+    assert.equal(policy.can(user,'manufacturing.edit'),false);
+    assert.equal(policy.canRoute({...user,status:'suspended'},'workflows'),false);
+  }
+  assert.equal(policy.canRoute(actor('owner',[]),'workflows'),true);
+  assert.equal(policy.canRoute(actor('customer',policy.permissionKeys),'workflows'),false);
+  assert.equal(policy.canRoute(actor('custom',['invoices.view']),'workflows'),false);
+  assert.equal(policy.canRoute(actor('custom',['tasks.edit']),'workflows'),false);
+});
+
 test('only an active owner has account, settings and whole-data administration', () => {
   const reserved = policy.sections.filter(section => section.ownerOnly).map(section => section.id);
   assert.deepEqual(reserved, ['server','settings','accounts','data']);

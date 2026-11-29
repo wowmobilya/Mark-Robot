@@ -29,7 +29,7 @@ for(const match of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)){
 }
 acorn.parse(sw,{ecmaVersion:'latest',sourceType:'script'});
 if(/WF_PDF_CERT_KEY_PKCS8_B64|WF_PDF_OWNER_PASSWORD|AES-256 CERTIFIED/.test(html))throw Error('Retired PDF signing material/claim present');
-for(const name of ['accounts-policy.js','accounts-data-policy.js','product-cost-core.js','label-translation-core.js']){
+for(const name of ['accounts-policy.js','accounts-data-policy.js','product-cost-core.js','label-translation-core.js','workflow-core.js','workflow-materials-core.js']){
  const clientPolicy=await readFile(path.join(root,name),'utf8'),serverPolicy=await readFile(path.join(root,'supabase/functions/wow-cloud',name),'utf8');
  if(clientPolicy!==serverPolicy)throw Error('Client and server business policy differ: '+name);
 }
