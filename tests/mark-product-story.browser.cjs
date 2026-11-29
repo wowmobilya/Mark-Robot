@@ -74,7 +74,7 @@ test('actual About markup keeps identity, version and auditor, opens the shared 
     assert.equal(await panel.locator('img[alt="'+data.name+'"]').getAttribute('src'), origin+'/developer-portrait.jpg');
     assert.equal(await modal.locator('.wf-dev-app-identity bdi').textContent(), fakeName);
     assert.equal(await modal.locator('.wf-dev-app-identity bdi img').count(),0);
-    assert.equal(await modal.locator('.wf-dev-app-identity img').getAttribute('src'),origin+'/assets/wow-furniture-logo.svg');
+    assert.equal(await modal.locator('.wf-dev-app-identity img').getAttribute('src'),origin+'/assets/mark-robot-logo.svg');
   }
   assert.equal(await modal.locator('.wf-dev-mark').getAttribute('src'),origin+'/assets/mark-face.svg');
   assert.equal(await modal.locator('pre').count(),0);

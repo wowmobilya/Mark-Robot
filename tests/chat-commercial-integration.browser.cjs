@@ -16,9 +16,11 @@ test('the released company and founder entries load the shared story and chat ca
     const at=scripts.indexOf(matches[0]);assert.ok(at>prior,asset+' dependency order');prior=at;
     assert.ok(read('sw.js').includes("'./"+matches[0]+"'"),asset+' offline version');
   }
-  assert.ok(scripts.indexOf('mark-product-story.js?v=274')<scripts.indexOf('developer-profile.js?v=274'));
-  const founder=read('platform/index.html');
-  assert.ok(founder.indexOf('../mark-product-story.js?v=274')<founder.indexOf('../developer-profile.js?v=274'));
+  for(const [file,prefix] of [['index.html',''],['platform/index.html','../']]){
+    const paths=[...read(file).matchAll(/<script\b[^>]*src="([^"]+)"[^>]*>/g)].map(match=>match[1].split('?')[0]);
+    const story=paths.indexOf(prefix+'mark-product-story.js'),profile=paths.indexOf(prefix+'developer-profile.js');
+    assert.ok(story>=0&&profile>story,file+' loads story before profile');
+  }
   assert.ok(read('modules/platform/push/wow-push-sw.js').includes('wow-push-device.js?v=274'));
 });
 
@@ -31,7 +33,7 @@ async function fixture(t,width,lang){
   await page.route('**/*',route=>{
     const url=new URL(route.request().url());
     if(url.origin==='https://commercial-chat.test'&&url.pathname==='/')return route.fulfill({contentType:'text/html',body:'<!doctype html>'});
-    const permitted=['/assets/mark-face.svg','/developer-portrait.jpg','/assets/wow-furniture-logo.svg'];
+    const permitted=['/assets/mark-face.svg','/developer-portrait.jpg','/assets/mark-robot-logo.svg'];
     if(url.origin==='https://commercial-chat.test'&&permitted.includes(url.pathname))return route.fulfill({path:path.join(root,url.pathname)});
     rejected.push(url.href);return route.abort();
   });
@@ -103,8 +105,9 @@ test('the actual chat shell stages location in its existing draft and sends only
       return {fits:r.left>=-1&&r.right<=innerWidth+1&&r.top>=0&&r.bottom<=innerHeight+1,hit:document.elementFromPoint(b.x+b.width/2,b.y+b.height/2)?.closest('button')===button};
     });assert.ok(layout.fits&&layout.hit,JSON.stringify(layout));
     assert.equal(rejected.some(url=>/openstreetmap|geocod|maptile/i.test(url)),false,'preview/render sends no location to a map service');
-    fs.mkdirSync('/tmp/mark274-integrated-shots',{recursive:true});
-    await page.screenshot({path:'/tmp/mark274-integrated-shots/'+engine.name()+'-'+lang+'-'+width+'.png'});
+    const shots=path.join(require('node:os').tmpdir(),'mark274-integrated-shots');
+    fs.mkdirSync(shots,{recursive:true});
+    await page.screenshot({path:path.join(shots,engine.name()+'-'+lang+'-'+width+'.png')});
     await page.evaluate(()=>fixture.mount.dispose());await page.close();
   }
 });
