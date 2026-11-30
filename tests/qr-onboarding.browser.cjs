@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const path=require('node:path');
 const {randomUUID,randomBytes}=require('node:crypto');
 const {chromium,webkit}=require('playwright');
-const {companyLink}=require('../owner-invite');
+const {classify,companyLink}=require('../owner-invite');
 const base='https://fixture.test/app/',workspace=randomUUID(),actor=randomUUID(),other=randomUUID();
 const secret=randomBytes(32).toString('hex');
 const encoded=Buffer.from(JSON.stringify({tokenHash:secret,workspaceId:workspace,userId:actor})).toString('base64url');
@@ -31,7 +31,7 @@ async function fixture(t){
       if(type==='company')window.scanner=WFCompanyJoin.mountApplicant({container,base,lang});
       else window.scanner=WFOwnerInvite.mount(container,base,lang,{type,...(type==='review'?{workspace,isAvailable:()=>true,onAccept:()=>{window.reviewed=true;}}:{})});
       document.querySelector('details').open=true;
-    },{type,lang,base,workspace});
+    },{type,lang,base:new URL("./",url).href,workspace});
     await page.locator('summary').waitFor();
   }
   async function paste(value){
@@ -173,4 +173,60 @@ test('device sign-in on the same workspace URL restarts the real bootstrap and s
   assert.deepEqual(await page.evaluate(()=>checked),{paired:true,user:actor,workspace,hash:''});
   assert.equal(page.url(),account);
   assert(![...requests,...logs].some(value=>value.includes(secret)||value.includes(encoded)));
+});
+
+test('only the two official HTTPS hosts can exchange known login and invitation QR links',()=>{
+  const mark='https://markrobot.wowfurniture.com.tr/',galeri='https://galeri.wowfurniture.com.tr/';
+  for(const [source,destination] of [[mark,galeri],[galeri,mark]]){
+    const login=source+'?wf-cloud=employee';
+    assert.deepEqual(classify(login,destination),{type:'login',workspace:null,url:destination+'?wf-cloud=employee'});
+    assert.equal(classify(source+'index.html?workspace='+workspace+'&wf-cloud=employee',destination)?.url,
+      destination+'?wf-cloud=employee&workspace='+workspace);
+    for(const type of ['owner','device','company','review']){
+      const suffix=links[type].slice(base.length);
+      assert.deepEqual(classify(source+suffix,destination),{type,workspace,url:destination+suffix});
+    }
+    for(const value of [login+'&next=https://evil.test',login+'&wf-cloud=employee',
+      login+'#wf-device-pair='+encoded,login.replace('https:','http:'),
+      login.replace('wowfurniture.com.tr','wowfurniture.com.tr.evil.test'),login.replace('://','://user@'),
+      login.replace('/?','/other?')]){
+      assert.equal(classify(value,destination),null,value);
+    }
+  }
+  assert.equal(classify(mark+'?wf-cloud=employee',base),null);
+});
+
+test('decoded generic login QR opens directly, invalid codes give feedback, and company invites ask first',async t=>{
+  const {page,mount}=await fixture(t);
+  const mark='https://markrobot.wowfurniture.com.tr/', galeri='https://galeri.wowfurniture.com.tr/';
+  const login=mark+'?wf-cloud=employee';
+  await mount('device','en',mark);
+  await page.evaluate(()=>{
+    navigator.mediaDevices.getUserMedia=async()=>{
+      const canvas=document.createElement('canvas');canvas.width=canvas.height=16;
+      canvas.getContext('2d').fillRect(0,0,16,16);
+      const stream=canvas.captureStream(5);window.lastTrack=stream.getVideoTracks()[0];return stream;
+    };
+    HTMLMediaElement.prototype.play=async()=>{};
+    Object.defineProperty(window,'BarcodeDetector',{configurable:true,value:class{
+      async detect(){return [{rawValue:window.scanValue}];}
+    }});
+  });
+  const scan=page.getByRole('button',{name:'Scan the QR code with camera'}),status=page.getByRole('status');
+  await page.evaluate(()=>{window.scanValue='https://example.test/?wf-cloud=employee';});
+  await scan.click();
+  await page.waitForFunction(()=>document.querySelector('[role=status]').textContent.includes('Check the link'));
+  assert.equal(await status.evaluate(node=>document.activeElement===node),true);
+  assert.equal(await page.evaluate(()=>lastTrack.readyState),'ended');
+  await page.evaluate(value=>{window.scanValue=value;},companyLink(galeri,workspace));
+  await scan.click();
+  const open=page.getByRole('button',{name:'Open employee join request'});
+  await open.waitFor();
+  assert.equal(await open.evaluate(node=>document.activeElement===node),true);
+  assert.equal(await page.evaluate(()=>lastTrack.readyState),'ended');
+  assert.equal(page.url(),mark);
+
+  await page.evaluate(value=>{window.scanValue='\n '+value+' ';},galeri+'?wf-cloud=employee');
+  await scan.click();
+  await page.waitForURL(login);
 });

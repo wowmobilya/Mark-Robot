@@ -70,12 +70,77 @@ test('the application never prompts during startup; the gesture creates a native
   assert.equal((await f.store.read()).binding.deviceId, binding.deviceId);
 });
 
+test('the Android main-frame push port enrolls only on demand, binds the server-confirmed device, and clears locally on sign-out',async()=>{
+  const requests=[];
+  const opened=[];
+  const callId=webcrypto.randomUUID(),roomId=webcrypto.randomUUID(),eventId=webcrypto.randomUUID();
+  const token='fcm-test-:012345678901234567890123456789';
+  const native={transport:'fcm',token,endpoint:'https://fcm.googleapis.com/mark-robot/native/'+token};
+  let subscription=null,bindingId='';
+  let notice={kind:'call',eventId,bindingId:issuedBinding,roomId,callId,expiresAtMs:Date.now()+30000};
+  const port={postMessage(raw){
+    const req=JSON.parse(raw);requests.push(req);
+    if(req.action==='register')subscription=native;
+    if(req.action==='bind')bindingId=req.bindingId;
+    if(req.action==='unregister'){subscription=null;bindingId='';}
+    queueMicrotask(()=>port.onmessage({data:JSON.stringify({id:req.id,value:{permission:'granted',subscription,bindingId,notice}})}));
+  }};
+  const f=fixture({root:{MarkRobotPushPort:port,Notification:undefined,PushManager:undefined,
+    WFModules:{open:(...args)=>opened.push(args)}}});
+  await f.api.ready;
+  assert.equal(f.api.getSnapshot().status,'ready');
+  assert.deepEqual(requests.map(r=>r.action),['status']);
+  await f.api.enable();
+  assert.deepEqual(requests.map(r=>r.action),['status','register','bind']);
+  assert.equal(requests[1].vapid,undefined);
+  assert.equal(f.calls.some(c=>c.action==='push.config'),false);
+  assert.equal(requests[2].bindingId,issuedBinding);
+  assert.equal(f.api.getSnapshot().status,'enabled');
+  assert.equal((await f.store.read()).binding.native,true);
+  assert.deepEqual(f.calls.find(c=>c.action==='push.subscribe').payload.subscription,native);
+  await f.api.refresh(); await f.api.test();
+  assert.equal(f.calls.filter(c=>c.action==='push.subscribe').length,1);
+  assert.equal(await f.api.openNativeEvent(eventId),true);
+  assert.deepEqual(opened,[['chat',{roomId,callId}]]);
+  notice={...notice,bindingId:webcrypto.randomUUID()};
+  assert.equal(await f.api.openNativeEvent(eventId),false);
+  notice={...notice,bindingId:issuedBinding,expiresAtMs:Date.now()-1};
+  assert.equal(await f.api.openNativeEvent(eventId),false);
+  assert.equal(opened.length,1);
+  await f.api.beforeSignOut();
+  assert.equal((await f.store.read()).binding,null);
+  assert.equal(requests.at(-1).action,'unregister');assert.equal(requests.at(-1).endpoint,native.endpoint);
+  assert.equal(subscription,null);
+});
+
 test('uninstalled iOS, denied browser permission, signed-out accounts and workers without a notification grant cannot subscribe', async () => {
   const ios = fixture({ios:true}); await ios.api.ready; assert.equal(ios.api.getSnapshot().status, 'install');
   const denied = fixture(); denied.Notification.permission = 'denied'; await denied.api.ready; assert.equal(denied.api.getSnapshot().status, 'denied');
   const staff = fixture({state:{role:'sales'}}), signedOut = fixture({state:{authenticated:false}});
   const localStaff = fixture({state:{mode:'local'}, local:{configured:true,currentAccount:{role:'sales'}}});
   for (const f of [ios, denied, staff, signedOut, localStaff]) { await f.api.ready; await f.api.enable(); assert(!f.calls.includes('browser.subscribe')); assert(!f.calls.some(item => item.action === 'push.subscribe')); }
+});
+
+test('Android FCM enrollment rejects missing configuration, denied permission and an inconsistent token endpoint',async()=>{
+  for(const [settings,expected,enable] of [
+    [{permission:'granted',configured:false},'unavailable',false],
+    [{permission:'denied',configured:true},'denied',false],
+    [{permission:'granted',configured:true},'unavailable',true]
+  ]){
+    const actions=[];
+    const port={postMessage(raw) {
+      const request=JSON.parse(raw);actions.push(request.action);
+      const value={...settings,subscription:request.action==='register'?{
+        transport:'fcm',token:'fcm-012345678901234567890123456789012345',endpoint:'https://wrong.example/device'}:null};
+      queueMicrotask(()=>port.onmessage({data:JSON.stringify({id:request.id,value})}));
+    }};
+    const f=fixture({root:{MarkRobotPushPort:port,PushManager:undefined,Notification:undefined}});
+    await f.api.ready;
+    if(enable)await f.api.enable();
+    assert.equal(f.api.getSnapshot().status,expected);
+    assert.equal(actions.includes('bind'),false);
+    assert.equal(f.calls.some(c=>c.action==='push.subscribe'),false);
+  }
 });
 
 test('only a previously opted-in account silently re-enrolls with granted browser permission',async()=>{

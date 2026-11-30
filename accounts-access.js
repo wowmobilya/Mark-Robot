@@ -306,11 +306,6 @@
         row.intro=make('p','wf-entry-session-copy');row.product=make('p','wf-entry-session-copy');
         panel.append(row.intro,row.product);
       }
-      const video=panel.querySelector('video');
-      if(video){
-        video.previousElementSibling.classList.add('wf-entry-camera');
-        video.nextElementSibling.classList.add('wf-entry-stop');
-      }
       const application=panel.querySelector('.wf-join-form')?.parentElement;
       if(application){
         application.classList.add('wf-entry-application');

@@ -319,7 +319,9 @@ test('active QR controls fit short landscape including live camera and its manua
     const details=page.locator('.wf-login-onboarding details[data-qr-type='+kind+']');
     await details.locator('summary').tap();
     const panel=details.locator('.wf-entry-sheet');
-    await panel.locator('video + button').waitFor({state:'hidden'});
+    const stopCamera=panel.locator('.wf-entry-stop');
+    assert.equal(await stopCamera.count(),1);
+    await stopCamera.waitFor({state:'hidden'});
     await panel.getByRole('button',{name:'Scanner le code QR avec la caméra'}).tap();
     await panel.locator('video').waitFor();await assertPanelFits(panel);
     await panel.locator('.wf-entry-sheet-close').tap();

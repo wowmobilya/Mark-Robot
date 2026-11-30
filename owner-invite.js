@@ -1,6 +1,7 @@
 (function(root){
   'use strict';
   const uuid=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
+  const deployedOrigins=new Set(['https://markrobot.wowfurniture.com.tr','https://galeri.wowfurniture.com.tr']);
   function companyLink(base,workspace,id){
     if(!uuid.test(workspace)||id!=null&&!uuid.test(id))return null;
     const url=new URL('./',base);
@@ -27,7 +28,9 @@
     try{
       if(typeof value!=='string'||value.length>4096)return null;
       const url=new URL(value),app=new URL('./',base);
-      if(!['https:','http:'].includes(app.protocol)||url.origin!==app.origin||url.username||url.password||value!==url.href)return null;
+      if(!['https:','http:'].includes(app.protocol)||url.username||url.password||value!==url.origin+url.pathname+url.search+url.hash)return null;
+      const officialAlias=app.pathname==='/'&&deployedOrigins.has(app.origin)&&deployedOrigins.has(url.origin);
+      if(url.origin!==app.origin&&!officialAlias)return null;
       const owner=new URL('platform/',app);
       if(url.pathname===owner.pathname||url.pathname===owner.pathname+'index.html'){
         const workspace=url.searchParams.get('setup');
@@ -36,19 +39,28 @@
         return {type:'owner',workspace,url:owner.href};
       }
       const workspace=url.searchParams.get('workspace');
-      if(url.pathname!==app.pathname||!uuid.test(workspace)||url.searchParams.get('wf-cloud')!=='employee')return null;
+      if((url.pathname!==app.pathname&&url.pathname!==app.pathname+'index.html')||url.searchParams.get('wf-cloud')!=='employee')return null;
+      const company=new URL('./',app);
+      company.searchParams.set('wf-cloud','employee');
+      if(workspace!==null){if(!uuid.test(workspace))return null;company.searchParams.set('workspace',workspace);}
+      if(!url.hash&&sameQuery(url,company))return {type:'login',workspace,url:company.href};
+      if(!workspace)return null;
       if(url.hash.startsWith('#wf-device-pair=')){
-        app.searchParams.set('wf-cloud','employee');app.searchParams.set('workspace',workspace);app.hash=url.hash;
-        return app.href===value&&pairingProof(url.hash,workspace)?{type:'device',workspace,url:value}:null;
+        company.hash=url.hash;
+        return sameQuery(url,company)&&pairingProof(url.hash,workspace)?{type:'device',workspace,url:company.href}:null;
       }
       const review=url.searchParams.has('reviewJoin'),id=url.searchParams.get('reviewJoin');
       const expected=companyLink(base,workspace,review?id:undefined);
       if(!expected)return null;
       const canonical=new URL(expected);
       // Accept the existing company links with query parameters in another order, retaining exact names/values.
-      if(value!==url.origin+url.pathname+url.search+url.hash||url.hash!==canonical.hash||url.search.slice(1).split('&').sort().join('&')!==canonical.search.slice(1).split('&').sort().join('&'))return null;
+      if(url.hash!==canonical.hash||!sameQuery(url,canonical))return null;
       return {type:review?'review':'company',workspace,url:expected};
     }catch{return null;}
+  }
+  function sameQuery(url,expected){
+    const sorted=value=>value.search.slice(1).split('&').sort().join('&');
+    return sorted(url)===sorted(expected);
   }
   function parse(value,base){
     const result=classify(value,base);
@@ -63,6 +75,8 @@
       company:['Join as an employee','Scan the company QR to request access.','Company link','Open company','This is a company invitation QR. Employees use it to request access.','Open employee join request'],
       device:['Sign in on a new device','Use a device code for an existing account.','Device sign-in link','Check device code','This device QR signs you in to the existing account selected by the owner. Continue only if it was issued for you.','Sign in with this device code'],
       review:['Scan a request QR','For the company owner to review an employee request.','Request link','Review request','This is an employee request QR. The company owner must sign in to review it.','Open request for owner review'],
+      login:['Company sign-in','','','','This QR opens the sign-in form for an existing company account.','Open company sign-in'],
+      scanning:'Looking for a QR code. Hold it in the camera frame.',
       scan:'Scan the QR code with camera',stop:'Stop camera',invalid:'This link is not a valid Mark Robot QR for this site. Check the link and try again.',
       foreign:'This QR belongs to another company. Use a QR issued for this company.',camera:'Camera unavailable. Allow camera access or paste the link below.',
       navigation:'The link could not be opened. Reopen the app and scan again.',timeout:'The camera timed out. Scan again or paste the link below.',session:'To use this QR, sign out of the current account first.'
@@ -72,6 +86,8 @@
       company:['الانضمام كموظف','امسح رمز الشركة لطلب الانضمام.','رابط الشركة','فتح الشركة','هذا رمز دعوة الشركة. يستخدمه الموظف لإرسال طلب انضمام.','فتح طلب انضمام موظف'],
       device:['الدخول على جهاز جديد','استخدم رمز دخول الجهاز لحساب موجود.','رابط دخول الجهاز','التحقق من رمز الجهاز','هذا رمز دخول إلى الحساب الذي حدده المالك. تابع فقط إذا أصدره المالك لك.','الدخول باستخدام رمز الجهاز'],
       review:['مسح رمز طلب انضمام','لمالك الشركة لمراجعة طلب الموظف.','رابط الطلب','مراجعة الطلب','هذا رمز طلب انضمام موظف. يجب أن يدخل مالك الشركة بحسابه لمراجعته.','فتح الطلب لمراجعة المالك'],
+      login:['تسجيل دخول الشركة','','','','هالرمز بيفتح تسجيل الدخول لحساب موجود بالشركة.','افتح تسجيل دخول الشركة'],
+      scanning:'عم دوّر على رمز QR. خلّيه ضمن إطار الكاميرا.',
       scan:'مسح رمز QR بالكاميرا',stop:'إيقاف الكاميرا',invalid:'هذا الرابط لا يحمل رمز Mark Robot صالحًا لهذا الموقع. تحقق من الرابط وأعد المحاولة.',
       foreign:'هذا الرمز يخص شركة أخرى. استخدم رمزًا صادرًا لهذه الشركة.',camera:'تعذّر فتح الكاميرا. اسمح باستخدامها أو الصق الرابط أدناه.',
       navigation:'تعذّر فتح الرابط. افتح التطبيق مجددًا وأعد المسح.',timeout:'انتهت مهلة الكاميرا. أعد المسح أو الصق الرابط أدناه.',session:'سجّل الخروج من الحساب الحالي أولًا لاستخدام هذا الرمز.'
@@ -81,6 +97,8 @@
       company:['Çalışan olarak katıl','Erişim istemek için şirket kodunu tarayın.','Şirket bağlantısı','Şirketi aç','Bu bir şirket davet kodudur. Çalışanlar bu kodla katılma isteği gönderir.','Çalışan katılma isteğini aç'],
       device:['Yeni cihazda oturum aç','Mevcut bir hesap için cihaz kodunu kullanın.','Cihaz giriş bağlantısı','Cihaz kodunu kontrol et','Bu kod, şirket sahibinin seçtiği hesapla oturum açar. Yalnızca sizin için oluşturulduysa devam edin.','Bu cihaz koduyla oturum aç'],
       review:['Talep QR kodunu tara','Şirket sahibi çalışan talebini buradan inceler.','Talep bağlantısı','Talebi incele','Bu bir çalışan talep kodudur. İncelemek için şirket sahibi oturum açmalıdır.','Talebi sahip incelemesine aç'],
+      login:['Şirket girişi','','','','Bu QR, mevcut şirket hesabının giriş formunu açar.','Şirket girişini aç'],
+      scanning:'QR kodu aranıyor. Kodu kamera çerçevesinde tutun.',
       scan:'Kamerayla QR kodunu tara',stop:'Kamerayı kapat',invalid:'Bu bağlantı bu siteye ait geçerli bir Mark Robot kodu değil. Bağlantıyı kontrol edin.',
       foreign:'Bu kod başka bir şirkete ait. Bu şirket için oluşturulan kodu kullanın.',camera:'Kamera açılamadı. Kameraya izin verin veya bağlantıyı aşağıya yapıştırın.',
       navigation:'Bağlantı açılamadı. Uygulamayı yeniden açıp tekrar tarayın.',timeout:'Kamera zaman aşımına uğradı. Tekrar tarayın veya bağlantıyı yapıştırın.',session:'Bu kodu kullanmak için önce mevcut hesaptan çıkış yapın.'
@@ -90,6 +108,8 @@
       company:['Rejoindre en tant que salarié','Scannez le QR de la société pour demander l’accès.','Lien de la société','Ouvrir la société','Ce QR est une invitation de la société. Les salariés l’utilisent pour demander l’accès.','Ouvrir la demande d’adhésion'],
       device:['Se connecter sur un nouvel appareil','Utilisez un code pour un compte existant.','Lien de connexion de l’appareil','Vérifier le code','Ce QR connecte l’appareil au compte choisi par le propriétaire. Continuez uniquement si le code vous est destiné.','Se connecter avec ce code'],
       review:['Scanner une demande','Le propriétaire peut examiner la demande d’un salarié.','Lien de demande','Examiner la demande','Ce QR correspond à la demande d’un salarié. Le propriétaire doit se connecter pour l’examiner.','Ouvrir la demande à examiner'],
+      login:['Connexion à la société','','','','Ce QR ouvre la connexion à un compte existant de la société.','Ouvrir la connexion'],
+      scanning:'Recherche du code QR. Gardez-le dans le cadre de la caméra.',
       scan:'Scanner le code QR avec la caméra',stop:'Arrêter la caméra',invalid:'Ce lien ne correspond pas à un QR Mark Robot valide pour ce site. Vérifiez le lien.',
       foreign:'Ce QR appartient à une autre société. Utilisez un QR émis pour cette société.',camera:'Caméra indisponible. Autorisez son accès ou collez le lien ci-dessous.',
       navigation:'Impossible d’ouvrir le lien. Relancez l’application et scannez à nouveau.',timeout:'Le délai de la caméra a expiré. Scannez à nouveau ou collez le lien.',session:'Déconnectez-vous du compte actuel avant d’utiliser ce QR.'
@@ -99,6 +119,8 @@
       company:['Вступить как сотрудник','Отсканируйте QR-код компании и запросите доступ.','Ссылка компании','Открыть компанию','Это приглашение в компанию. Сотрудник может подать по нему заявку на доступ.','Открыть заявку на вступление'],
       device:['Войти на новом устройстве','Используйте код для существующего аккаунта.','Ссылка для входа на устройстве','Проверить код','Этот код выполнит вход в аккаунт, который выбрал владелец. Продолжайте, только если код выдан вам.','Войти по этому коду'],
       review:['Сканировать заявку','Владелец компании может проверить заявку сотрудника.','Ссылка на заявку','Рассмотреть заявку','Это QR-код заявки сотрудника. Для её рассмотрения требуется вход владельца компании.','Открыть заявку для владельца'],
+      login:['Вход в компанию','','','','Этот QR-код открывает вход в существующий аккаунт компании.','Открыть вход в компанию'],
+      scanning:'Поиск QR-кода. Держите его в рамке камеры.',
       scan:'Сканировать QR-код камерой',stop:'Остановить камеру',invalid:'В ссылке нет действительного QR-кода Mark Robot для этого сайта. Проверьте ссылку.',
       foreign:'Этот QR-код принадлежит другой компании. Используйте код своей компании.',camera:'Камера недоступна. Разрешите доступ к ней или вставьте ссылку ниже.',
       navigation:'Не удалось открыть ссылку. Откройте приложение заново и повторите сканирование.',timeout:'Время сканирования истекло. Повторите сканирование или вставьте ссылку.',session:'Чтобы воспользоваться кодом, выйдите из текущего аккаунта.'
@@ -128,16 +150,17 @@
     const type=options.type||'owner',create=tag=>doc.createElement(tag);
     const details=create('details'),summary=create('summary'),icon=create('span'),caption=create('span'),title=create('strong'),hint=create('small');
     const panel=create('div'),start=create('button'),stop=create('button'),label=create('label'),labelText=create('span'),input=create('input');
-    const open=create('button'),video=create('video'),status=create('p'),proceed=create('button');
+    const open=create('button'),viewport=create('div'),video=create('video'),status=create('p'),proceed=create('button');
     details.className='wf-owner-invite';details.dataset.qrType=type;icon.className='wf-entry-icon';caption.className='wf-entry-copy';
     const ns='http://www.w3.org/2000/svg',svg=doc.createElementNS(ns,'svg'),path=doc.createElementNS(ns,'path');
     for(const [name,value] of Object.entries({viewBox:'0 0 24 24',width:22,height:22,fill:'none',stroke:'currentColor','stroke-width':1.8,'stroke-linecap':'round','stroke-linejoin':'round','aria-hidden':true}))svg.setAttribute(name,value);
     path.setAttribute('d',paths[type]);svg.append(path);icon.append(svg);caption.append(title,doc.createElement('br'),hint);summary.append(icon,caption);
-    details.append(summary,panel);panel.append(start,video,stop,label,open,status,proceed);label.append(labelText,input);
-    video.playsInline=true;video.muted=true;video.hidden=stop.hidden=proceed.hidden=true;
+    details.append(summary,panel);panel.append(start,viewport,stop,label,open,status,proceed);viewport.className='wf-qr-viewport';viewport.append(video);label.append(labelText,input);
+    video.playsInline=true;video.muted=true;viewport.hidden=stop.hidden=proceed.hidden=true;
     input.type='url';input.autocomplete='off';input.dir='ltr';input.spellcheck=false;input.maxLength=4096;
     start.type=stop.type=open.type=proceed.type='button';status.setAttribute('role','status');status.setAttribute('aria-live','polite');
-    proceed.className='btn btn-p wf-qr-continue';
+    start.className='wf-entry-camera';stop.className='wf-entry-stop';
+    status.tabIndex=-1;proceed.className='btn btn-p wf-qr-continue';
     let generation=0,stream=null,timer,deadline,pending=null,message='',detected='',disposed=false;
     const words=()=>copy[lang]||copy.en;
     function translate(value){
@@ -149,7 +172,7 @@
     function endCamera(){
       generation++;clearTimeout(timer);clearTimeout(deadline);
       stream?.getTracks().forEach(track=>track.stop());stream=null;video.srcObject=null;
-      video.hidden=stop.hidden=true;start.disabled=false;
+      viewport.hidden=stop.hidden=true;start.disabled=false;
     }
     function reset(){
       endCamera();pending=null;detected=message='';input.value='';
@@ -160,10 +183,14 @@
       if(activeStop&&activeStop!==reset)activeStop();
       activeStop=reset;
     }
+    function announceResult(){
+      const target=pending?proceed:status;
+      if(!target.hidden)target.focus();
+    }
     function error(key){pending=null;detected='';message=key;translate(lang);}
     function allowed(result){
       const query=new URLSearchParams(root.location.search),scope=options.workspace||query.get('workspace');
-      if(query.getAll('workspace').length>1||scope&&scope!==result.workspace){error('foreign');return false;}
+      if(query.getAll('workspace').length>1||scope&&result.workspace&&scope!==result.workspace){error('foreign');return false;}
       if(type==='review'){
         if(!options.isAvailable?.()){error('session');return false;}
       }else if(root.WFCloudClient?.getClient?.()?.getSnapshot?.()?.authenticated){error('session');return false;}
@@ -185,30 +212,32 @@
       if(result.type===type&&options.onAccept)options.onAccept(result.url);
       else navigate(result);
     }
-    function accept(raw){
+    function accept(raw,fromCamera=false){
       if(disposed||!details.isConnected||!details.open)return;
       active();endCamera();input.value='';pending=null;message=detected='';
-      const result=classify(raw,base);
-      if(!result)return error('invalid');
-      if(!allowed(result))return;
-      if(result.type===type&&type!=='device'){enter(result);return;}
+      const result=classify(raw.trim(),base);
+      if(!result){error('invalid');if(fromCamera)announceResult();return;}
+      if(!allowed(result)){if(fromCamera)announceResult();return;}
+      if(fromCamera&&result.type==='login'&&type!=='review'){enter(result);return;}
+      if(result.type===type&&type!=='device'&&(!fromCamera||type!=='company')){enter(result);return;}
       detected=result.type;
       // The owner review surface remains in the signed-in account. A public entry may
       // switch purpose only on a new click. Even a matching device code requires consent.
       if(type!=='review')pending=result;
-      translate(lang);
+      translate(lang);if(fromCamera)announceResult();
     }
     proceed.onclick=()=>{if(pending)enter(pending);};
     input.oninput=()=>{pending=null;detected=message='';translate(lang);};
     start.onclick=async()=>{
       if(disposed||!details.open)return;
       reset();active();const ticket=generation;start.disabled=true;stop.hidden=false;
+      message='scanning';translate(lang);
       const current=()=>ticket===generation&&!disposed&&details.isConnected&&details.open&&!doc.hidden;
       deadline=setTimeout(()=>{if(ticket===generation){endCamera();error('timeout');}},45000);
       try{
         const acquired=await root.navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'}}});
         if(!current()){acquired.getTracks().forEach(track=>track.stop());return;}
-        stream=acquired;video.srcObject=acquired;video.hidden=false;await video.play();
+        stream=acquired;video.srcObject=acquired;viewport.hidden=false;await video.play();
         if(!current())return;
         let native;
         if(root.BarcodeDetector)try{
@@ -232,7 +261,7 @@
             }
           }
           if(!current())return;
-          if(raw){accept(raw);return;}
+          if(typeof raw==='string'&&raw.trim()){accept(raw,true);return;}
           timer=setTimeout(scan,250);
         }
         await scan();
