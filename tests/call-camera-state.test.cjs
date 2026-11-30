@@ -39,7 +39,7 @@ async function fixture({delayAcceptance=false}={}){
         return structuredClone(call);
       }};
     const context={RTCPeerConnection:PC,MediaStream:Stream,isSecureContext:true,setTimeout,clearTimeout,
-      navigator:{onLine:true,mediaDevices:{getUserMedia:async options=>{
+      navigator:{onLine:true,audioSession:{type:'auto'},mediaDevices:{getUserMedia:async options=>{
         captures.push(options);const facing=options.video?.facingMode?.exact||'user';
         return new Stream(['audio','video'].filter(kind=>options[kind]).map(kind=>kind==='video'?cameraTrack(facing,facing):new Track(kind)));
       }}},WFCallRealtime:{create(options){
@@ -58,7 +58,7 @@ async function fixture({delayAcceptance=false}={}){
       }}};
     vm.runInNewContext(source,context);
     const manager=context.WFCallManager.create({api,onRemote:(uid,stream)=>streams.set(uid,stream),onState:s=>states.push(s),onError:code=>errors.push(code)});
-    return {id,api,manager,pcs,captures,states,streams,mediaDevices:context.navigator.mediaDevices,get state(){return manager.getState();},
+    return {id,api,manager,pcs,captures,states,streams,mediaDevices:context.navigator.mediaDevices,audioSession:context.navigator.audioSession,get state(){return manager.getState();},
       get channel(){return channels.find(c=>c.id===id&&c.options.topic==='wow-call:'+callId);}};
   }
   const a=endpoint(caller),b=endpoint(callee);
@@ -485,4 +485,24 @@ test('a delayed video start or acceptance does not install capture or send a lea
    assert(stream.getTracks().every(track=>track.readyState==='ended'));assert.deepEqual(after,[]);
   }finally{a.manager.stop();b.manager.stop();}
  }
+});
+
+test('voice capture requests communications audio and restores the previous type',async()=>{
+  const {a,b,roomId}=await fixture();
+  assert.equal(a.audioSession.type,'auto');
+  await a.manager.finish();
+  const capture=a.mediaDevices.getUserMedia;
+  a.mediaDevices.getUserMedia=async()=>{
+    assert.equal(a.audioSession.type,'play-and-record');
+    throw new Error('capture failed');
+  };
+  await assert.rejects(a.manager.start({id:roomId},'audio'),/capture failed/);
+  assert.equal(a.audioSession.type,'auto');
+  a.mediaDevices.getUserMedia=capture;
+  await a.manager.start({id:roomId},'audio');
+  assert.equal(a.audioSession.type,'play-and-record');
+  await a.manager.finish();
+  assert.equal(a.audioSession.type,'auto');
+  a.manager.stop();
+  b.manager.stop();
 });

@@ -717,9 +717,23 @@ test('system output requires consent and audio controls stay readable in five la
     el.pause();await paused;
     delete track.muted;track.dispatchEvent(new Event('unmute'));
    });
-   assert.equal(await remote.evaluate(el=>el.paused),true);
-   assert.equal(await dialog.getAttribute('data-audio-playing'),'false','a recovered remote track cannot make a paused renderer audible');
-   assert.equal(await retryPlay.count(),1,'a pause during remote-track mute still offers one-tap playback');
+   // WebKit may resume a live stream after unmute and emit playing. Read the
+   // renderer and UI in one turn so a genuine transition cannot split assertions.
+   await page.waitForFunction(()=>{
+    const panel=document.querySelector('dialog[open]'),audio=panel.querySelector('.wf-calling-videos audio');
+    const retry=panel.querySelector('[data-call-control="speaker"]')?.getAttribute('aria-label')==='Play incoming audio';
+    return panel.dataset.audioPlaying===String(!audio.paused&&!audio.muted)&&retry===audio.paused;
+   });
+   // Model an OS interruption that remains paused until a user gesture.
+   // Keep the real native stream and original play method for the retry.
+   await remote.evaluate(el=>{
+    const previous=el.play;
+    Object.defineProperty(el,'paused',{configurable:true,get:()=>true});
+    el.play=function(){delete el.paused;el.play=previous;return previous.call(el);};
+    el.dispatchEvent(new Event('pause'));
+   });
+   assert.equal(await dialog.getAttribute('data-audio-playing'),'false','a paused renderer cannot be reported as audible');
+   assert.equal(await retryPlay.count(),1,'an interrupted renderer offers one-tap playback');
    await retryPlay.click();await page.waitForFunction(()=>document.querySelector('dialog').dataset.audioPlaying==='true');
    assert.equal(await remote.evaluate(el=>el.paused||el.muted),false);
    const playback=dialog.locator('[data-call-control="speaker"]');await playback.click();assert.equal(await remote.evaluate(el=>el.muted),true);

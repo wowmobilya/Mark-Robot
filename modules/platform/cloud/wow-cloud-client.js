@@ -144,10 +144,16 @@
     const automaticOwner=ordinaryEntry&&!!savedOwner;
     const memberHome='wf_wow_employee_home_v1:'+config.endpoint;
     let automaticMember=false;
-    if(configured&&ordinaryEntry&&!automaticOwner&&!new URLSearchParams(root.location?.search||'').has('workspace')){
+    const entryQuery=new URLSearchParams(root.location?.search||'');
+    const genericMember=!options.mode&&entryQuery.getAll('wf-cloud').length===1&&entryQuery.get('wf-cloud')==='employee';
+    // A public sign-in QR can reuse the device's last company. Explicit workspace links always win.
+    if(configured&&(ordinaryEntry||genericMember)&&!automaticOwner&&!entryQuery.has('workspace')){
       try{const last=root.localStorage?.getItem(memberHome);if(uuid(last)){workspaceHint=last;automaticMember=true;}}catch{}
     }
-    const mode=options.mode==='remote'||!options.mode&&(remoteRequest(root.location?.search)||automaticOwner||automaticMember)?'remote':'local';
+    // The Android launcher opens the ordinary site so verified owner and employee continuations still restore.
+    const nativeLaunch=ordinaryEntry&&configured&&root.location?.pathname==='/'&&
+      root.location.origin===config.productionOrigin&&/\bMarkRobotAndroid\/\d/.test(root.navigator?.userAgent||'');
+    const mode=options.mode==='remote'||!options.mode&&(remoteRequest(root.location?.search)||automaticOwner||automaticMember||nativeLaunch)?'remote':'local';
     const ownerEntry=mode==='remote'&&(explicitOwner||automaticOwner);
     if(ownerEntry&&savedOwner){remoteContinuation=savedOwner.value;remoteSource=savedOwner.source;}
     const memberKey='wf_wow_member_v1:'+JSON.stringify([config.endpoint,workspaceHint]);

@@ -356,7 +356,8 @@
     card.className='wf-calling-tile';video.autoplay=true;video.muted=true;video.playsInline=true;label.className='wf-calling-label';
     initial.className='wf-call-initial';initial.setAttribute('aria-hidden','true');placeholder.className='wf-call-camera-placeholder';cameraStatus.className='wf-call-camera-status';
     // A hidden video may suspend its audio pipeline, particularly in an audio-only or minimized WebKit call.
-    audio.muted=true;audio.autoplay=true;
+    // Playback is started explicitly when the route is ready. Native autoplay can restart a paused stream on track recovery.
+    audio.muted=true;
     placeholder.append(initial,cameraStatus);card.append(placeholder,video,audio,label);unit={card,video,audio,label,initial,placeholder,cameraStatus,routeReady:false,routeToken:0,playAttempt:0,audioPlaying:false};remote.set(uid,unit);
    }
    return unit;
@@ -386,7 +387,8 @@
    if(unit.audio&&stream===unit.stream){
     // An incoming stream may arrive before its audio track. Attach the sound renderer only when it can play.
     const playable=stream?.getAudioTracks().some(track=>track.readyState==='live')?stream:null;
-    if(unit.audio.srcObject!==playable){
+    if(unit.attachedAudio!==playable){
+     unit.attachedAudio=playable;
      unit.audio.muted=true;unit.playAttempt++;unit.audioPlaying=false;unit.playBlocked=false;unit.audio.srcObject=playable;
      if(playable){
       if(unit.routeReady&&outputState!=='held'&&!remoteMuted){unit.audio.muted=false;playIncoming(unit);}
@@ -394,7 +396,8 @@
      }
     }
     const picture=stream?.getVideoTracks().some(track=>track.readyState==='live')?stream:null;
-    if(unit.video.srcObject!==picture){
+    if(unit.attachedVideo!==picture){
+     unit.attachedVideo=picture;
      unit.video.muted=true;unit.video.srcObject=picture;
      if(picture)Promise.resolve(unit.video.play()).catch(()=>{});
     }

@@ -323,3 +323,32 @@ test('automatic linked owner retries wait for a visible online page',async()=>{
  browser.root.navigator.onLine=true;browser.root.document.visibilityState='hidden';await browser.fire('online');assert.equal(h.calls.length,1);
  browser.root.document.visibilityState='visible';await browser.fire('visibilitychange');assert.equal(h.client.getSnapshot().authenticated,true);
 });
+test('Android launcher opens cloud sign-in and generic QR reuses the remembered company without authenticating it',async()=>{
+ const origin='https://markrobot.wowfurniture.com.tr';
+ const defaultCompany='00000000-0000-4000-8000-000000000111';
+ const lastCompany='00000000-0000-4000-8000-000000000222';
+ const configWithOrigin={...config,productionOrigin:origin,workspaceId:defaultCompany};
+ async function entry(suffix,userAgent,remembered){
+   const fixture=browserRecovery();
+   fixture.root.location=new URL(suffix,origin);
+   fixture.root.navigator.userAgent=userAgent;
+   const data=new Map(remembered?[['wf_wow_employee_home_v1:'+config.endpoint,remembered]]:[]);
+   fixture.root.localStorage={getItem:key=>data.get(key)||null,removeItem:key=>data.delete(key)};
+   const client=fixture.create({config:configWithOrigin,getLocalSnapshot:()=>({configured:false}),sessionStore:{ready:Promise.resolve(),read:()=>null,clear(){},write(){}}});
+   await client.ready;
+   return client.getSnapshot();
+ }
+ const android='Mozilla/5.0 MarkRobotAndroid/0.6.0';
+ for(const [url,agent,last,mode,company] of [
+   ['/',android,null,'remote',defaultCompany],
+   ['/',android,lastCompany,'remote',lastCompany],
+   ['/?wf-cloud=employee',android,lastCompany,'remote',lastCompany],
+   ['/?wf-cloud=employee&workspace='+defaultCompany,android,lastCompany,'remote',defaultCompany],
+   ['/', 'Mozilla/5.0',null,'local',defaultCompany],
+   ['/?wf-cloud=local',android,null,'local',defaultCompany],
+   ['https://another.example/',android,null,'local',defaultCompany]
+ ]){
+   const state=await entry(url,agent,last);assert.equal(state.mode,mode,url);
+   assert.equal(state.workspaceId,company,url);assert.equal(state.authenticated,false,url);
+ }
+});

@@ -18,6 +18,7 @@
   let networkOffline=root.navigator?.onLine===false;
   let stopLocalVideoWatch=null,stagedCamera=null,lastCamera='unknown',cameraRevision=0;
   let stopMicrophoneWatch=null,retryingMicrophone=false,stagedMicrophone=null;
+  let releaseAudioSession=null;
   const declinedInvitations=new Set();
   const networkConnection=root.navigator?.connection;
   const networkType=()=>{
@@ -122,12 +123,29 @@
    p.pc.onnegotiationneeded=null;p.pc.onicecandidate=null;p.pc.ontrack=null;p.pc.onconnectionstatechange=null;p.pc.oniceconnectionstatechange=null;
    try{p.pc.close();}catch(_){}onRemote(uid,null);
   }
+  function configureAudioSession(kind){
+   const session=root.navigator?.audioSession;
+   const type=kind==='audio'?'play-and-record':null;
+   if(!session||!type)return;
+   try{
+    const previous=session.type;
+    if(previous===type)return;
+    session.type=type;
+    releaseAudioSession=()=>{
+     try{if(session.type===type)session.type=previous;}catch(_){}
+    };
+   }catch(_){}
+  }
+  function restoreAudioSession(){
+   releaseAudioSession?.();releaseAudioSession=null;
+  }
   function cleanup(){
    mediaToken++;
    stopMicrophoneWatch?.();stopMicrophoneWatch=null;stagedMicrophone?.stop();stagedMicrophone=null;retryingMicrophone=false;
    stopLocalVideoWatch?.();stopLocalVideoWatch=null;stagedCamera?.stop();stagedCamera=null;lastCamera='unknown';cameraRevision=0;
    for(const [uid,p] of peers)disconnectPeer(uid,p);
    if(local){for(const tr of local.getTracks())tr.stop();local=null;}
+   restoreAudioSession();
    callChannel?.stop();callChannel=null;call=null;ice=null;iceLoading=null;iceExpiresAt=0;relayReady=null;quality='unknown';qualityAt=0;
    muted=false;connectedAck=false;heartAt=0;cameraEnabled=true;cameraChanging=false;busy=false;emit();
   }
@@ -356,11 +374,13 @@
   async function acquire(kind,token){
    if(!root.navigator?.mediaDevices?.getUserMedia)throw fail('MICROPHONE_UNAVAILABLE');
    if(!initialScope||sessionScope()!==initialScope)throw fail('CALL_CANCELLED');
+   configureAudioSession(kind);
    let stream;
    try{
     stream=await root.navigator.mediaDevices.getUserMedia({audio:audioLimits,
      video:kind==='video'?{...videoLimits,facingMode:{ideal:'user'}}:false});
    }catch(error){
+    if(token===mediaToken)restoreAudioSession();
     if(kind==='video'&&['NotAllowedError','NotFoundError','NotReadableError','OverconstrainedError'].includes(error?.name))throw fail('VIDEO_CAPTURE_FAILED');
     throw error;
    }
