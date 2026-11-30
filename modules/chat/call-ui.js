@@ -830,11 +830,11 @@
     }
     if(showMute && typeof manager.setVoicePreset==='function' && root.AudioWorkletNode){
      const choice=doc.createElement('select'),voiceLabels={
-      ar:['تغيير صوتي','صوتي الطبيعي','دافئ','ناعم','طفولي','عميق','مشرق','هادئ','حاد','جهوري'],
-      en:['Voice effects','Natural voice','Warm','Soft','Youthful','Deep','Bright','Calm','High','Rich'],
-      tr:['Ses efektleri','Doğal ses','Sıcak','Yumuşak','Genç','Derin','Parlak','Sakin','Tiz','Gür'],
-      fr:['Effets vocaux','Voix naturelle','Chaleureuse','Douce','Jeune','Grave','Claire','Calme','Aiguë','Riche'],
-      ru:['Эффекты голоса','Обычный голос','Тёплый','Мягкий','Юный','Глубокий','Светлый','Спокойный','Высокий','Насыщенный']
+      ar:['تغيير صوتي','صوتي الطبيعي','دافئ','ناعم','طفولي','عميق','مشرق','هادئ','حاد','جهوري','صوت فتاة','صوت شاب'],
+      en:['Voice effects','Natural voice','Warm','Soft','Youthful','Deep','Bright','Calm','High','Rich','Young feminine voice','Young masculine voice'],
+      tr:['Ses efektleri','Doğal ses','Sıcak','Yumuşak','Genç','Derin','Parlak','Sakin','Tiz','Gür','Genç kadın sesi','Genç erkek sesi'],
+      fr:['Effets vocaux','Voix naturelle','Chaleureuse','Douce','Jeune','Grave','Claire','Calme','Aiguë','Riche','Voix féminine jeune','Voix masculine jeune'],
+      ru:['Эффекты голоса','Обычный голос','Тёплый','Мягкий','Юный','Глубокий','Светлый','Спокойный','Высокий','Насыщенный','Молодой женский голос','Молодой мужской голос']
      }[locale()];
      choice.setAttribute('aria-label',voiceLabels[0]);
      voiceLabels.slice(1).forEach((name,i)=>{const option=doc.createElement('option');option.value=i;option.textContent=name;choice.append(option);});
