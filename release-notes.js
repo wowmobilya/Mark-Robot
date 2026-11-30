@@ -56,6 +56,11 @@
       intro:['The navigation drawer leaves room for its controls in each language.','تترك القائمة الجانبية مساحة لأزرارها في كل لغة.','Gezinme menüsü her dilde düğmeler için yer bırakır.','Le menu latéral réserve de la place à ses commandes dans chaque langue.','В боковом меню для кнопок предусмотрено место на каждом языке.'],
       entries:[['Close menu','إغلاق القائمة','Menüyü kapat','Fermer le menu','Закрыть меню'],['The close button has a larger touch area beside the application name.','صار زر الإغلاق بجانب اسم التطبيق أسهل للمس.','Uygulama adının yanındaki kapat düğmesinin dokunma alanı büyütüldü.','Le bouton de fermeture à côté du nom de l’application dispose d’une zone tactile plus grande.','У кнопки закрытия рядом с названием приложения увеличена область нажатия.']]
     }},
+    '295':{main:{
+      intro:['Open Mark Robot in Contacts for today’s company report.','افتح مارك ربوت من جهات الاتصال للاطلاع على تقرير الشركة اليوم.','Günün şirket raporu için Kişiler üzerinden Mark Robot’u açın.','Ouvrez Mark Robot dans les contacts pour consulter le rapport du jour.','Откройте Mark Robot в контактах, чтобы посмотреть отчёт компании за сегодня.'],
+      entries:[['Company report','تقرير الشركة','Şirket raporu','Rapport de l’entreprise','Отчёт компании'],
+        ['Choose a topic to view figures available to your account.','اختر موضوعاً لعرض الأرقام المتاحة لحسابك.','Hesabınıza açık rakamları görmek için bir konu seçin.','Choisissez un sujet pour voir les chiffres accessibles à votre compte.','Выберите тему, чтобы посмотреть показатели, доступные вашему аккаунту.']]
+    }},
     '294':{main:deliveryUpdate,admin:deliveryUpdate},
     '293':{main:notificationActionsUpdate,admin:notificationActionsUpdate},
     '292':{main:videoEffectsUpdate,admin:videoEffectsUpdate},
