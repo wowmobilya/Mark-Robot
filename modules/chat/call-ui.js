@@ -753,9 +753,9 @@
        if(retryIncoming)return Promise.all(blocked.map(playIncoming));
        remoteMuted=!remoteMuted;setIncomingAudio();render();
      },'speaker','',audioPaused,'incomingAudio');
-     incomingAudio.setAttribute('aria-pressed',String(audioPaused));incomingAudio.disabled=choosingOutput;actions.append(incomingAudio);
+     incomingAudio.setAttribute('aria-pressed',String(audioPaused));incomingAudio.disabled=choosingOutput;utilities.append(incomingAudio);
      const output=control(canChooseOutput()?'audioOutput':'deviceOutput',()=>askForOutput(c.id),'output');
-     output.disabled=choosingOutput||enumeratingOutputs;utilities.append(output);
+     output.disabled=choosingOutput||enumeratingOutputs;actions.append(output);
      if(outputHelp){
       outputChoicesBox.hidden=false;outputChoicesBox.setAttribute('aria-label',t('audioOutput'));
       for(const [index,device] of outputChoices.entries()){
@@ -783,7 +783,7 @@
       }
      }
      if(cameraOn&&root.navigator?.mediaDevices?.getUserMedia&&typeof manager.switchCamera==='function')
-      utilities.append(control('flipCamera',()=>changeCamera(c.id,true),'flip'));
+      actions.append(control('flipCamera',()=>changeCamera(c.id,true),'flip'));
     }
     if(showMute && typeof manager.setVoicePreset==='function' && root.AudioWorkletNode){
      const choice=doc.createElement('select'),voiceLabels={

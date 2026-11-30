@@ -27,7 +27,7 @@
   const liveChatCommands=new Set(['chat.send','chat.sendFile','chat.forward']);
   const directReads=new Set(['gallery.image','gallery.command.review','chat.people','chat.info','chat.asset','chat.production.orders','chat.production.order','files.open',
     'files.share','finance.archive','finance.attachment']);
-  const noisy=new Set(['chat.typing','chat.draft','chat.read']);
+  const noisy=new Set(['chat.typing','chat.draft','chat.read','chat.receipts']);
   const family=a=>['finance','payroll','metals'].includes(a.split('.')[0])?'money':a.split('.')[0];
   function permissions(action,p,origin) {
     const result=new Set([origin]), part=action.split('.')[0];

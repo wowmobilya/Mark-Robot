@@ -50,6 +50,10 @@ async function screenGeometry(page,width,height){
   if(control.hasIcon)assert(control.iconWidth>=22&&control.iconWidth<=24&&control.iconHeight>=22&&control.iconHeight<=24,control.name+' uses the consistent icon size');
  }
  const actions=await dialog.locator('.wf-calling-actions').boundingBox();
+ if(await dialog.locator('[data-call-control="output"]').count()){
+  assert.equal(await dialog.locator('.wf-calling-actions [data-call-control="output"]').count(),1);
+  assert.equal(await dialog.locator('.wf-calling-actions [data-call-control="speaker"]').count(),0);
+ }
  assert(actions.y>height*.6,'call actions stay within lower thumb reach');
  assert(actions.y+actions.height<=height-8,'call actions clear the bottom edge');
  const captions=await dialog.locator('.wf-calling-button').evaluateAll(buttons=>buttons.map(button=>({
