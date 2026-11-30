@@ -359,7 +359,15 @@ test('signed-in sidebar keeps controls separate on phones, tablets and desktops 
       await page.waitForFunction(()=>!document.querySelector('#sidebar').inert&&!document.querySelector('#wfSidebarClose').hidden);
       await page.waitForFunction(()=>{
         const r=document.querySelector('#sidebar').getBoundingClientRect();
-        return document.documentElement.dir==='rtl'?Math.abs(r.right-innerWidth)<1:Math.abs(r.left)<1;
+        return document.documentElement.dir==='rtl'?Math.abs(r.right-document.documentElement.clientLeft-document.documentElement.clientWidth)<1:Math.abs(r.left-document.documentElement.clientLeft)<1;
+      });
+      // Language changes animate logical padding as well as the drawer's position.
+      await page.waitForFunction(()=>{
+        const brand=document.querySelector('#wfSidebarBrand'),box=brand.getBoundingClientRect();
+        const logo=document.querySelector('#wfSidebarLogo').getBoundingClientRect();
+        const button=document.querySelector('#wfSidebarClose').getBoundingClientRect();
+        const name=new Range();name.selectNodeContents(brand.querySelector('strong'));
+        return box.width>0 && [logo,...name.getClientRects()].every(b=>b.right<=button.left+1||b.left>=button.right-1||b.bottom<=button.top+1||b.top>=button.bottom-1);
       });
       const geometry=await page.evaluate(()=>{
         const get=q=>document.querySelector(q).getBoundingClientRect();
@@ -368,7 +376,7 @@ test('signed-in sidebar keeps controls separate on phones, tablets and desktops 
         const name=new Range();name.selectNodeContents(document.querySelector('#wfSidebarBrand strong'));
         return {dir:document.documentElement.dir,nameClash:[...name.getClientRects()].some(box=>overlaps(box,close)),
           logoClash:overlaps(logo,close),touchSize:Math.min(close.width,close.height),
-          correctEdge:document.documentElement.dir==='rtl'?Math.abs(drawer.right-innerWidth)<1:Math.abs(drawer.left)<1,
+          correctEdge:document.documentElement.dir==='rtl'?Math.abs(drawer.right-document.documentElement.clientLeft-document.documentElement.clientWidth)<1:Math.abs(drawer.left-document.documentElement.clientLeft)<1,
           closeHit:document.elementFromPoint(close.x+close.width/2,close.y+close.height/2)?.closest('button')?.id};
       });
       const label=width+'px '+lang;
