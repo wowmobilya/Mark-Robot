@@ -368,9 +368,10 @@ test('background call and member-directory denials retain the authorized room an
     }})};
   });
   await prepare(page,{employee:true});await page.locator('[data-msg="64"]').waitFor();
-  const input=page.locator('.wf-chat-composer textarea');await input.fill('keep this draft');
-  await page.evaluate(()=>dispatchEvent(new Event('online')));await page.waitForFunction(()=>deniedCalls>0);
-  assert.equal(await input.inputValue(),'keep this draft');assert.equal(await page.locator('[data-msg="64"]').count(),1);
+  const input=page.locator('.wf-chat-composer textarea');assert.equal(await page.evaluate(()=>requestLog.filter(r=>r.action==='chat.members').length),0);
+  await input.fill('keep this draft @a');await page.waitForFunction(()=>requestLog.some(r=>r.action==='chat.members'));
+  await page.evaluate(()=>dispatchEvent(new Event('online')));assert.equal(await page.evaluate(()=>deniedCalls),0);
+  assert.equal(await input.inputValue(),'keep this draft @a');assert.equal(await page.locator('[data-msg="64"]').count(),1);
 });
 test('unconfirmed empty encrypted inbox and a transient outage keep loading until the server supplies the target room without reentry',async t=>{
   const browser=await launch();t.after(()=>browser.close());const page=await browser.newPage({viewport:{width:390,height:844}});
