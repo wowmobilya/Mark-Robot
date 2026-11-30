@@ -3,6 +3,19 @@
   'use strict';
   const languages=['en','ar','tr','fr','ru'];
   const releases={
+    '287':{main:{
+      intro:['The Android app opens company sign-in on a new device.','يفتح تطبيق أندرويد تسجيل دخول الشركة على الجهاز الجديد.','Android uygulaması yeni cihazda şirket girişini açar.','L’application Android ouvre la connexion entreprise sur un nouvel appareil.','На новом устройстве Android открывается вход в компанию.'],
+      entries:[
+        ['Device notifications','إشعارات الجهاز','Cihaz bildirimleri','Notifications de l’appareil','Уведомления устройства'],
+        ['Enable notifications for your signed-in account in settings. Delivery requires the Android notification permission.','فعّل إشعارات حسابك من الإعدادات بعد تسجيل الدخول، واسمح لتطبيق أندرويد بإرسال الإشعارات.','Oturum açtıktan sonra ayarlarda bildirimleri etkinleştirin ve Android bildirim iznini verin.','Après connexion, activez les notifications du compte dans les réglages et accordez l’autorisation Android.','После входа включите уведомления аккаунта в настройках и разрешите уведомления Android.']
+      ]
+    },admin:{
+      intro:['Manage invitations from company administration.','أدِر دعوات التفعيل من إدارة الشركات.','Etkinleştirme davetlerini şirket yönetiminden yönetin.','Gérez les invitations depuis l’administration des sociétés.','Управляйте приглашениями из панели компаний.'],
+      entries:[
+        ['Android sign-in','الدخول من أندرويد','Android girişi','Connexion Android','Вход Android'],
+        ['Share the company invitation with the first owner device.','شارك دعوة الشركة مع المالك لتفعيل جهازه الأول.','İlk sahip cihazının kurulumu için şirket davetini paylaşın.','Partagez l’invitation de la société pour activer le premier appareil du propriétaire.','Отправьте приглашение компании для первого устройства владельца.']
+      ]
+    }},
     '286':{main:{
       intro:['Scan your sign-in code or activate your company with its owner invitation.','امسح باركود تسجيل الدخول أو فعّل شركتك بدعوة المالك.','Oturum açma kodunuzu tarayın veya sahip davetiyle şirketinizi etkinleştirin.','Scannez le QR de connexion ou activez votre société avec son invitation propriétaire.','Отсканируйте QR входа или активируйте компанию по приглашению владельца.'],
       entries:[
