@@ -246,3 +246,31 @@ test('a production caption stays out of ordinary draft autosave and room-exit wr
   await p.getByRole('button',{name:'Send',exact:true}).click();
   assert.equal(await p.evaluate(()=>fixture.writes.filter(([a])=>a==='chat.send').length),0);
 });
+
+test('long-press a file then select other messages without opening the file or replacing timeline nodes',async t=>{
+  const p=await setup(t);
+  await poll(p,()=>{fixture.rows[1]={...fixture.rows[1],production:null,text:'',asset:{id:crypto.randomUUID(),name:'order.pdf',kind:'pdf',bytes:456}};});
+  const pdf=p.locator('[data-msg="2"] .wf-chat-file');
+  await pdf.evaluate(node=>{window.originalFileNode=node;});
+  const touch={pointerType:'touch',pointerId:9,button:0,isPrimary:true,clientX:70,clientY:80};
+  await pdf.dispatchEvent('pointerdown',touch);
+  await p.waitForFunction(()=>document.querySelector('[data-msg="2"].chosen'));
+  await pdf.dispatchEvent('pointerup',touch);await pdf.dispatchEvent('click');
+  assert.equal(await p.locator('dialog[open]').count(),0);
+  const line=p.locator('[data-msg="1"] .wf-chat-bubble p');await line.click();
+  assert.equal(await p.locator('.wf-chat-line.chosen').count(),2);
+  await pdf.click();assert.equal(await p.locator('.wf-chat-line.chosen').count(),1);
+  assert.ok(await pdf.evaluate(el=>el===window.originalFileNode));assert.equal(await p.locator('dialog[open]').count(),0);
+  await p.locator('.wf-chat-selection').getByRole('button',{name:'Cancel'}).click();
+  await pdf.click();await p.getByRole('dialog').waitFor();
+});
+
+test('floating latest button moves to bottom and hides with reduced motion',async t=>{
+  const p=await setup(t);await p.emulateMedia({reducedMotion:'reduce'});
+  await p.addStyleTag({content:'.wf-chat-feed{height:100px;overflow:auto}.wf-chat-line{min-height:200px}'});
+  const feed=p.locator('.wf-chat-feed'),jump=p.locator('.wf-chat-latest');
+  await feed.evaluate(el=>{el.scrollTop=0;el.dispatchEvent(new Event('scroll'));});
+  await jump.waitFor();assert.equal(await jump.getAttribute('aria-label'),'Latest');
+  await jump.click();await jump.waitFor({state:'hidden'});
+  assert.ok(await feed.evaluate(el=>el.scrollHeight-el.clientHeight-el.scrollTop<2));
+});
