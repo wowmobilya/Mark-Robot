@@ -59,6 +59,31 @@ test('provider response classifies dead endpoints and bounded retry without read
     assert.equal(result.status,status);assert(!JSON.stringify(result).includes('private provider body'));
   }
 });
+
+test('private UnifiedPush accepts one configured topic origin and encrypts only the routing envelope',async()=>{
+  const origin='https://relay.example.org',topic='/upA1b2C3d4E5f6?up=1',s=subscription();
+  s.value.endpoint=origin+topic;
+  assert.throws(()=>validatePushEndpoint(s.value.endpoint));
+  for(const candidate of [origin+'/v1/account',origin+'/up0123456789?up=1&other=1',
+    origin+'.example.org'+topic,'https://user@relay.example.org'+topic,origin+'/path/../'+topic.slice(1)]){
+    assert.throws(()=>validatePushEndpoint(candidate,origin));
+  }
+  assert.equal((await normalizeSubscription(s.value,Date.now(),origin)).endpoint,s.value.endpoint);
+  const deadline=Date.now()+40_000,base={eventId:'evt',bindingId:'binding',validUntil:new Date(deadline).toISOString(),
+    title:'Private title',body:'Private caller',workspaceId:'private-workspace',params:{callId:'call',roomId:'room'}};
+  for(const kind of ['call','call.cancel','chat']){
+    const result=await sendEncryptedPush({subscription:s.value,payload:{...base,kind},unifiedOrigin:origin,
+      generateRequestDetails:webPush.generateRequestDetails,fetch:async(url,request)=>{
+        assert.equal(url,s.value.endpoint);assert.equal(request.redirect,'error');
+        assert.equal(request.headers['X-UnifiedPush'],'1');assert(!new Headers(request.headers).has('authorization'));
+        const clear=ece.decrypt(Buffer.from(request.body),{version:'aes128gcm',privateKey:s.key,authSecret:s.auth});
+        assert.deepEqual(JSON.parse(clear),{eventId:'evt',bindingId:'binding',kind:kind==='chat'?'notice':kind,
+          expiresAtMs:deadline,...(kind==='chat'?{}:base.params)});
+        return new Response(null,{status:200});
+      }});
+    assert.equal(result.status,'sent');
+  }
+});
 test('call TTL and high urgency reflect the remaining ring time at provider handoff',async()=>{
   const s=subscription(),vapid={...webPush.generateVAPIDKeys(),subject:'https://app.example'};
   const base=Date.now(),validUntil=new Date(base+8000).toISOString();

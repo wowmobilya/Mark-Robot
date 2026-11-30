@@ -1,6 +1,26 @@
 export function pushError(code,status=422){const error=new Error(code);error.code=code;error.status=status;return error;}
 const assert=(ok,code='INVALID_PUSH_SUBSCRIPTION')=>{if(!ok)throw pushError(code);};
-export function validatePushEndpoint(value){
+const fcmPrefix='https://fcm.googleapis.com/mark-robot/native/';
+const fcmTokenPattern=/^[A-Za-z0-9_:-]{32,2048}$/;
+// Internal storage key only. FCM sends always target the fixed v1 project URL.
+export function fcmToken(endpoint){
+  if(typeof endpoint!=='string'||!endpoint.startsWith(fcmPrefix))return null;
+  const token=endpoint.slice(fcmPrefix.length);return fcmTokenPattern.test(token)?token:null;
+}
+export function normalizeFcmSubscription(subscription){
+  assert(subscription?.transport==='fcm'&&typeof subscription.token==='string'&&fcmTokenPattern.test(subscription.token));
+  const endpoint=fcmPrefix+subscription.token;
+  assert(subscription.endpoint==null||subscription.endpoint===endpoint);
+  return {endpoint,expirationTime:null};
+}
+// Operator-provided bare HTTPS origin. The only accepted ntfy publishing URLs
+// are opaque UnifiedPush topics, never discovery, admin or arbitrary URL paths.
+export function isUnifiedEndpoint(value,origin){
+  if(typeof origin!=='string'||!/^https:\/\/(?:[a-z0-9-]+\.)+[a-z][a-z0-9-]+$/.test(origin))return false;
+  return typeof value==='string'&&value.startsWith(origin+'/')&&
+    /^\/up[A-Za-z0-9_-]{8,62}(?:\?up=1)?$/.test(value.slice(origin.length));
+}
+export function validatePushEndpoint(value,unifiedOrigin){
   assert(typeof value==='string'&&value.length>0&&value.length<=4096&&!/[\u0000-\u0020\u007f]/.test(value));
   let url;try{url=new URL(value);}catch(_){throw pushError('INVALID_PUSH_ENDPOINT');}
   assert(url.protocol==='https:'&&!url.username&&!url.password&&!url.hash&&(!url.port||url.port==='443'),'INVALID_PUSH_ENDPOINT');
@@ -9,7 +29,7 @@ export function validatePushEndpoint(value){
     host==='updates.push.services.mozilla.com'&&/^\/wpush\/v[12]\/.+/.test(url.pathname)||
     host==='web.push.apple.com'&&url.pathname.length>1||
     /^[a-z0-9-]+\.notify\.windows\.com$/.test(host)&&/^\/w\/?$/.test(url.pathname)&&!!url.search;
-  assert(allowed,'INVALID_PUSH_ENDPOINT');return url.href;
+  assert(allowed||isUnifiedEndpoint(value,unifiedOrigin),'INVALID_PUSH_ENDPOINT');return url.href;
 }
 function decodeKey(value,length){
   assert(typeof value==='string'&&value.length<=100&&/^[A-Za-z0-9_-]+={0,2}$/.test(value));
@@ -17,9 +37,9 @@ function decodeKey(value,length){
   assert(raw.length===length);return raw;
 }
 function base64url(bytes){return btoa(String.fromCharCode(...bytes)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}
-export async function normalizeSubscription(input,now=Date.now()){
+export async function normalizeSubscription(input,now=Date.now(),unifiedOrigin){
   assert(input&&typeof input==='object'&&!Array.isArray(input));
-  const endpoint=validatePushEndpoint(input.endpoint),p256dh=decodeKey(input.keys?.p256dh,65),auth=decodeKey(input.keys?.auth,16);
+  const endpoint=validatePushEndpoint(input.endpoint,unifiedOrigin),p256dh=decodeKey(input.keys?.p256dh,65),auth=decodeKey(input.keys?.auth,16);
   assert(p256dh[0]===4);
   try{await crypto.subtle.importKey('raw',p256dh,{name:'ECDH',namedCurve:'P-256'},false,[]);}catch(_){throw pushError('INVALID_PUSH_SUBSCRIPTION');}
   const expiry=input.expirationTime??null;

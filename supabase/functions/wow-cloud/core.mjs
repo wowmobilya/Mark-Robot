@@ -2,7 +2,7 @@
  * epoch is authoritative. Database calls use verified Auth identity and a live
  * server session; SQL repeats authorization inside every committing transaction. */
 import {derivePushEvents} from './push-events.mjs';
-import {normalizeSubscription,normalizeDevice,normalizeLanguage,digest,validatePushEndpoint} from './push-security.mjs';
+import {normalizeSubscription,normalizeDevice,normalizeLanguage,digest,validatePushEndpoint,isUnifiedEndpoint,normalizeFcmSubscription,fcmToken} from './push-security.mjs';
 const STORES = new Set(['companies','products','invoices','payments','settings','media']);
 const ACTIONS = new Set(['auth.ownerApprovalStatus','auth.enrollOwner','auth.signIn','auth.refresh','auth.signOut','session.snapshot','session.touch',
   'accounts.create','accounts.update','accounts.status','accounts.restore','accounts.setPassword','accounts.changePassword',
@@ -396,10 +396,14 @@ export function createHandler(deps) {
       const data={...actor,expectedSessionVersion:account.sessionVersion};
       if(action!=='push.config')data.deviceId=normalizeDevice(body.deviceId);
       if(action==='push.subscribe'){
-        data.subscription=await normalizeSubscription(body.subscription,now());
+        if(body.subscription?.transport==='fcm'){
+          requireValue(deps.fcmConfigured,'PUSH_NOT_CONFIGURED',503);
+          data.subscription=normalizeFcmSubscription(body.subscription);
+        }else data.subscription=await normalizeSubscription(body.subscription,now(),deps.unifiedPushOrigin);
+        if(isUnifiedEndpoint(data.subscription.endpoint,deps.unifiedPushOrigin))data.unifiedPushOrigin=deps.unifiedPushOrigin;
         data.endpointHash=await digest(data.subscription.endpoint);data.language=normalizeLanguage(body.language);
       }
-      if(action==='push.unsubscribe'){data.endpoint=validatePushEndpoint(body.endpoint);data.endpointHash=await digest(data.endpoint);}
+      if(action==='push.unsubscribe'){data.endpoint=fcmToken(body.endpoint)?body.endpoint:validatePushEndpoint(body.endpoint,deps.unifiedPushOrigin);data.endpointHash=await digest(data.endpoint);}
       return {ok:true,...await rpc(action,data)};
     }
     if(action==='sync.push') {

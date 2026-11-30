@@ -108,6 +108,11 @@ function sharedNotice(kind,d,language){
     };
     const [title,body]=labels[language];return {title,body,route,params:{}};
   }
+  if(kind==='call.cancel'){
+    const uuid=/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
+    if(!uuid.test(d.roomId)||!uuid.test(d.callId))invalidNotice();
+    return {title:'',body:'',route:'chat',params:{roomId:d.roomId,callId:d.callId}};
+  }
   if(kind==='call.missed'){
     const uuid=/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
     if(!uuid.test(d.roomId)||!uuid.test(d.callId))invalidNotice();

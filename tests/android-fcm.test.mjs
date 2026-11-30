@@ -1,0 +1,64 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {generateKeyPairSync,verify} from 'node:crypto';
+import {createAndroidFcm} from '../supabase/functions/wow-cloud/android-fcm.mjs';
+import {normalizeFcmSubscription,fcmToken} from '../supabase/functions/wow-cloud/push-security.mjs';
+
+const token='testOnlyToken_0123456789:abc0123456789';
+const project='mark-robot-39899',email='android@test.invalid',base='https://fcm.googleapis.com/mark-robot/native/';
+const {privateKey,publicKey}=generateKeyPairSync('rsa',{modulusLength:2048});
+const credential={project_id:project,client_email:'push@'+project+'.iam.gserviceaccount.com',
+  private_key:privateKey.export({type:'pkcs8',format:'pem'})};
+const clock=Date.now();
+const payload={kind:'call',eventId:'a',bindingId:'b',params:{callId:'c',roomId:'d'},title:'private',
+  userId:'private-user',validUntil:new Date(clock+40000).toISOString()};
+
+test('FCM tokens have a separate exact transport and never accept arbitrary URLs',()=>{
+  assert.equal(normalizeFcmSubscription({transport:'fcm',token}).endpoint,base+token);
+  assert.equal(fcmToken(base+token),token);
+  for(const value of [token+'/admin',token+'?x',token+'#test','short',token+'\n'])assert.throws(()=>normalizeFcmSubscription({transport:'fcm',token:value}));
+  assert.throws(()=>normalizeFcmSubscription({transport:'fcm',token,endpoint:'https://other.test/'}));
+  assert.equal(fcmToken('https://attacker.test/mark-robot/native/'+token),null);
+});
+
+test('native sender signs project-scoped OAuth, rechecks authorization and transmits only generic device-bound data',async()=>{
+  let authRequests=0,delivery=0,outcome='sent',time=clock;
+  const provider=createAndroidFcm({serviceAccount:JSON.stringify(credential),now:()=>time,fetch:async(url,request)=>{
+    assert.equal(request.redirect,'error');
+    if(url==='https://oauth2.googleapis.com/token'){
+      authRequests++;const [head,body,sig]=request.body.get('assertion').split('.');
+      assert(verify('sha256',Buffer.from(head+'.'+body),publicKey,Buffer.from(sig,'base64url')));
+      const claims=JSON.parse(Buffer.from(body,'base64url'));
+      assert.equal(claims.scope,'https://www.googleapis.com/auth/firebase.messaging');
+      assert.equal(claims.aud,url);assert.equal(claims.iss,credential.client_email);
+      assert.equal(claims.exp-claims.iat,3600);
+      return Response.json({access_token:'short-lived-fixture',token_type:'Bearer',expires_in:3600});
+    }
+    delivery++;assert.equal(url,'https://fcm.googleapis.com/v1/projects/'+project+'/messages:send');
+    assert.equal(request.headers.Authorization,'Bearer short-lived-fixture');
+    const {message}=JSON.parse(request.body);assert.equal(message.token,token);
+    assert.deepEqual(message.android,{priority:'HIGH',ttl:'40s',restricted_package_name:'tr.com.wowfurniture.markrobot'});
+    assert.equal(message.notification,undefined);
+    assert.deepEqual(Object.keys(message.data).sort(),['bindingId','eventId','expiresAtMs','kind',...(
+      message.data.kind==='notice'?[]:['callId','roomId'])].sort());
+    if(outcome==='dead')return Response.json({error:{details:[{'@type':'type.googleapis.com/google.firebase.fcm.v1.FcmError',errorCode:'UNREGISTERED'}]}},{status:404});
+    if(outcome==='rate')return Response.json({error:{}},{status:429,headers:{'retry-after':'90'}});
+    return Response.json({name:'projects/'+project+'/messages/fixture'});
+  }});
+  assert(provider.configured);
+  const send=(kind,beforeSend=async()=>true)=>provider.send({token,payload:{...payload,kind},beforeSend});
+  for(const kind of ['call','call.cancel','chat'])assert.equal((await send(kind)).status,'sent');
+  assert.equal((await send('call',async()=>false)).status,'cancelled');
+  assert.equal((await send('call',async()=>{time+=41_000;return true;})).status,'cancelled');
+  time=clock;outcome='dead';assert.equal((await send('call')).status,'dead');
+  outcome='rate';assert.equal((await send('call')).retryAfter,90);
+  assert.equal(authRequests,1);assert.equal(delivery,5);
+});
+
+test('absent or wrong-project credentials never contact Google',async()=>{
+  for(const value of ['',JSON.stringify({...credential,project_id:'other'}),JSON.stringify({...credential,client_email:email})]){
+    const sender=createAndroidFcm({serviceAccount:value,fetch:()=>assert.fail()});
+    assert.equal(sender.configured,false);
+    assert.equal((await sender.send({token,payload})).errorCode,'FCM_NOT_CONFIGURED');
+  }
+});

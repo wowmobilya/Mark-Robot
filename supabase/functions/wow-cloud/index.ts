@@ -19,6 +19,7 @@ import './accounts-policy.js';
 import './accounts-data-policy.js';
 import './product-cost-core.js';
 import {createHandler} from './core.mjs';
+import {createAndroidFcm} from './android-fcm.mjs';
 import {createRestDependencies} from './rest.mjs';
 import {createGalleryActions} from './modules/gallery.mjs';
 import {createChatActions,turnConfiguration} from './modules/chat.mjs';
@@ -97,7 +98,9 @@ const moduleActions={...workflow.actions,...createPlatformWorkflowActions(remote
   ...createOfflineGrantActions({rpc:remote.rpc,offlineSessionTimes:remote.offlineSessionTimes,origins,permissionKeys:policy.permissionKeys,
     endpoint:(Deno.env.get('SUPABASE_URL')||'').replace(/\/$/,'')+'/functions/v1/wow-cloud',
     signingKey:Deno.env.get('WOW_OFFLINE_OWNER_SIGNING_JWK'),loadSigningKey:remote.offlineSigningKey})};
-const app=createHandler({...remote,origins,moduleActions,publicActions:{...companyJoin.publicActions,...founderActivation.publicActions,...customerAuth.publicActions,...ownerActivation.publicActions},policy,dataPolicy:globals.WFAccountDataPolicy,costCore:globals.WFCostCore});
+const unifiedPushOrigin=Deno.env.get('WOW_UNIFIEDPUSH_ORIGIN');
+const androidFcm=createAndroidFcm({serviceAccount:Deno.env.get('WOW_FCM_SERVICE_ACCOUNT_JSON')});
+const app=createHandler({...remote,fcmConfigured:androidFcm.configured,unifiedPushOrigin,origins,moduleActions,publicActions:{...companyJoin.publicActions,...founderActivation.publicActions,...customerAuth.publicActions,...ownerActivation.publicActions},policy,dataPolicy:globals.WFAccountDataPolicy,costCore:globals.WFCostCore});
 let worker: ((req:Request)=>Promise<Response>)|undefined;
 Deno.serve(async(req:Request)=>{
   if(/^\/(?:functions\/v1\/)?wow-cloud\/company\.webmanifest$/.test(new URL(req.url).pathname))return companyManifest(req,origins);
@@ -111,13 +114,13 @@ Deno.serve(async(req:Request)=>{
       if(state?.ok!==true)throw new Error('UNAVAILABLE');
       const turnProvider=relay.secret&&relay.urls.length?'coturn':relay.managed&&await remote.relayEnabled().catch(()=>false)===true?'cloudflare':null;
       const turnConfigured=turnProvider!==null;
-      return Response.json({ok:true,service:'mark-robot',checkedAt:state.checkedAt,turnConfigured,turnProvider,orderSmsConfigured:orderSms.configured,statementChannels:statements.configured},{headers:{'Cache-Control':'no-store','Access-Control-Allow-Origin':'*'}});
+      return Response.json({ok:true,service:'mark-robot',checkedAt:state.checkedAt,turnConfigured,turnProvider,androidPushConfigured:Boolean(androidFcm.configured),orderSmsConfigured:orderSms.configured,statementChannels:statements.configured},{headers:{'Cache-Control':'no-store','Access-Control-Allow-Origin':'*'}});
     }catch(_){return Response.json({ok:false,service:'mark-robot'},{status:503,headers:{'Cache-Control':'no-store','Access-Control-Allow-Origin':'*'}});}
   }
   if(new URL(req.url).pathname.endsWith('/push-worker')){
     if(!worker){
       const [{createPushWorker},{generateRequestDetails}]=await Promise.all([import('./push-worker.mjs'),import('npm:web-push@4.0.0')]);
-      worker=createPushWorker({rpc:remote.pushRpc,generateRequestDetails,maintenance});
+      worker=createPushWorker({androidFcm,unifiedOrigin:unifiedPushOrigin,rpc:remote.pushRpc,generateRequestDetails,maintenance});
     }
     return worker(req);
   }
