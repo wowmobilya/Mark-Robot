@@ -242,3 +242,9 @@ html[data-wf-motion=reduced] .wf-call-restore button:active,html[data-wf-motion=
 
 .wf-calling-header .wf-call-media-security{display:inline-flex;align-items:center;gap:.35rem;font-size:11px;line-height:1.25;color:#d6eee6}
 .wf-call-media-security svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.wf-history-icon{display:inline-flex;align-items:center;gap:2px;color:#087655;vertical-align:middle}
+.wf-history-icon svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.wf-history-icon svg+svg{width:15px;height:15px}
+.wf-history-icon[data-missed=true]{color:#ba303c}
+html[data-theme=dark] .wf-history-icon{color:#62d7ad}
+html[data-theme=dark] .wf-history-icon[data-missed=true]{color:#ff9299}
