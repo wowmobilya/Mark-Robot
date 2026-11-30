@@ -16,6 +16,7 @@ All browser fixtures use synthetic accounts and routed local assets. No genuine 
 | --- | --- |
 | Release source verification | Release 285; 268 assets and 188 scripts verified |
 | Invitation URL, owner-invite and service-worker unit fixtures | 31 passed |
+| Release-note and displayed-version consistency fixtures | 2 passed; corrected the admin footer to match release 285 |
 | Admin dashboard browser fixtures | 6 passed |
 | Owner enrollment browser fixtures | 3 passed |
 | Release notes, company-invite install and QR onboarding browser fixtures | 10 passed |
