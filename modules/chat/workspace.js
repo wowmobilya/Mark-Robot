@@ -1177,22 +1177,24 @@
     function messageMenu(source){
       const ref=reference(source),m=currentMessage(ref);if(!m)return;
       const {d,body}=dialog(t('actions')),actions=el('div',null,'wf-chat-menu-actions');bindDialog(d,[ref]);
-      const item=(label,fn)=>actions.append(act(t(label),async()=>{
+      const item=(label,fn,style='')=>actions.append(act(t(label),async()=>{
         const latest=currentMessage(ref);if(!d.open||!latest)return;d.close();await fn(latest);
-      }));
-      if(m.asset?.kind==='audio')item('audioDetails',openAsset);
+      },style));
       if(edit()){
-        const box=el('div',null,'wf-chat-chips');
+        const box=el('div',null,'wf-chat-chips');box.setAttribute('role','group');box.setAttribute('aria-label',t('reactions'));
         for(const emoji of H.reactions)box.append(act(emoji,async()=>{if(!d.open)return;await react(ref,emoji);d.close();}));body.append(box);
-        item('reply',setReply);if(forwardable(m))item('forward',()=>forwardDialog([ref]));
+        item('reply',setReply);
       }
+      item('select',toggleSelect);
       if(!m.production)item('copy',()=>copy([ref]));
+      if(edit()&&forwardable(m))item('forward',()=>forwardDialog([ref]));
       item(m.starred?'unstar':'star',async value=>{await req('star',{roomId:ref.roomId,messageId:ref.id,active:!value.starred});await loadFeed();});
-      item('info',()=>infoDialog(ref));item('select',toggleSelect);
       if(!m.production&&root.navigator.share)item('share',value=>{if(!value.production)return value.asset?openAsset(ref):root.navigator.share({text:value.text});});
       if(!productionDraft&&!m.production&&canEditMessage(m))item('edit',setEdit);
+      if(m.asset?.kind==='audio')item('audioDetails',openAsset);
+      item('info',()=>infoDialog(ref));
       item('hide',()=>confirmMessages('hide',[ref]));
-      if(canDeleteMessage(m))item('delete',()=>confirmMessages('delete',[ref]));
+      if(canDeleteMessage(m))item('delete',()=>confirmMessages('delete',[ref]),'wf-collab-danger');
       body.append(actions);
     }
     async function infoDialog(source){
