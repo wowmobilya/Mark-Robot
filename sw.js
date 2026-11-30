@@ -26,6 +26,7 @@ const urlsToCache = [
   './modules/files/workspace.js?v=2',
   './modules/files/styles.css?v=2',
   './modules/chat/realtime-channel.js?v=267',
+  './modules/chat/video-effects.js?v=292',
   './modules/chat/call-manager.js?v=287',
   './modules/chat/call-ui.js?v=291',
   './modules/chat/call-directory.js?v=282',

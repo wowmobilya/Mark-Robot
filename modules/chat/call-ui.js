@@ -5,6 +5,13 @@
  if(root.WFChatCallUI)return;
  const locales=['ar','en','tr','fr','ru'];
  const text={
+  videoEffects:['مؤثرات الفيديو','Video effects','Video efektleri','Effets vidéo','Видеоэффекты'],
+  background:['الخلفية','Background','Arka plan','Arrière-plan','Фон'],
+  normalVideo:['الأصلية','Original','Orijinal','Original','Исходный'],
+  softBackground:['تمويه الخلفية','Blur background','Arka planı bulanıklaştır','Flouter le fond','Размыть фон'],
+  studioBackground:['خلفية استوديو','Studio background','Stüdyo arka planı','Fond studio','Студийный фон'],
+  faceSkin:['تنعيم بشرة الوجه','Face skin smoothing','Yüz cildini yumuşat','Adoucir la peau du visage','Сглаживание кожи лица'],
+  effectsFailed:['تعذّر تشغيل المؤثرات على هذا الجهاز.','Video effects are unavailable on this device.','Bu cihazda video efektleri kullanılamıyor.','Les effets vidéo sont indisponibles sur cet appareil.','На этом устройстве видеоэффекты недоступны.'],
   audio:['اتصال صوتي','Voice call','Sesli ara','Appel vocal','Голосовой звонок'],
   video:['اتصال فيديو','Video call','Görüntülü ara','Appel vidéo','Видеозвонок'],
   inbound:['مكالمة واردة','Incoming call','Gelen arama','Appel entrant','Входящий вызов'],
@@ -239,7 +246,7 @@
   function reportError(reason,callId=lastState?.call?.id||null){
    if(disposed||callId!==(lastState?.call?.id||null))return;
    const code=reason?.code||reason?.message||reason;
-   const key={VIDEO_CAPTURE_FAILED:'videoCaptureFailed',CAMERA_SWITCH_UNAVAILABLE:'cameraSwitchFailed',CAMERA_UNAVAILABLE:'cameraUnavailable',MICROPHONE_RETRY_FAILED:'retryMicFailed',VOICE_MINUTES_EXHAUSTED:'minutesUsed',VIDEO_MINUTES_EXHAUSTED:'minutesUsed',VOICE_BUSY:'busy',CALL_BUSY:'busy',
+   const key={VIDEO_EFFECTS_UNAVAILABLE:'effectsFailed',VIDEO_CAPTURE_FAILED:'videoCaptureFailed',CAMERA_SWITCH_UNAVAILABLE:'cameraSwitchFailed',CAMERA_UNAVAILABLE:'cameraUnavailable',MICROPHONE_RETRY_FAILED:'retryMicFailed',VOICE_MINUTES_EXHAUSTED:'minutesUsed',VIDEO_MINUTES_EXHAUSTED:'minutesUsed',VOICE_BUSY:'busy',CALL_BUSY:'busy',
     VOICE_PARTICIPANTS_UNAVAILABLE:'unavailable',VOICE_CALL_UNAVAILABLE:'unavailable',SERVICE_UNAVAILABLE:'unavailable',RATE_LIMITED:'unavailable',NETWORK:'offline',OFFLINE:'offline'}[code];
    error={key:key||'failed',callId,snapshot:lastState?.call,transient:['NETWORK','OFFLINE','SERVICE_UNAVAILABLE','RATE_LIMITED'].includes(code)};render();
   }
@@ -276,7 +283,9 @@
     catch(reason){reportError(reason,callId);}};return b;
   };
   const timestamp=value=>new Date(value||Date.now()).toLocaleString(locale(),{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
+  let effectsPanel=false;
   const glyphs={
+   effects:'<path d="m12 3 2 6 6 2-6 2-2 6-2-6-6-2 6-2Zm7 12 1 3 3 1-3 1-1 3-1-3-3-1 3-1Z"/>',
    handset:'<path d="M21 16.5v3a2 2 0 0 1-2.2 2A19.6 19.6 0 0 1 2.5 5.2 2 2 0 0 1 4.5 3h3a2 2 0 0 1 2 1.7l.4 2.5a2 2 0 0 1-.6 1.8l-1.5 1.5a16 16 0 0 0 5.7 5.7L15 14.7a2 2 0 0 1 1.8-.6l2.5.4a2 2 0 0 1 1.7 2Z"/>',
    hangup:'<path d="M21 16.5h-3a1 1 0 0 1-1-1V13a15 15 0 0 0-10 0v2.5a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V13a2 2 0 0 1 .8-1.6 15.6 15.6 0 0 1 18.4 0A2 2 0 0 1 22 13v2.5a1 1 0 0 1-1 1Z"/>',
    retryMic:'<path d="M20 4v5h-5m5 0a8 8 0 1 0 .1 6"/><rect x="10.5" y="7.5" width="3" height="6" rx="1.5"/><path d="M8.5 12.5a3.5 3.5 0 0 0 7 0M12 16v2"/>',
@@ -658,7 +667,7 @@
    }else if(endedTimer&&(c||state?.busy)){root.clearTimeout(endedTimer);endedTimer=null;}
    note.textContent=error?t(error.key):!c&&state?.busy?t('connecting'):endedTimer?t('ended'):'';note.hidden=!note.textContent||!!c;panel.hidden=!c;layout.classList.toggle('wf-calling-active',!!c||!note.hidden);
    if(!c){if(panel.open)panel.close();bar.hidden=true;presentedId=null;silencedCallId=null;minimized=false;holdAudio();resetPreview();selfUnit.stopWatch?.();selfUnit.watchedStream=null;selfVideo.srcObject=null;photosRequestedFor=null;callPhotos.clear();renderedFaces.delete(avatar);avatar.replaceChildren();for(const unit of remote.values())detachRemote(unit);remote.clear();syncClock();updateCompactInset();return;}
-   if(presentedId!==c.id){presentedId=c.id;minimized=false;holdAudio();resetPreview();outputHelp=false;previouslyConnected=false;connectionLost=false;photosRequestedFor=null;callPhotos.clear();}
+   if(presentedId!==c.id){presentedId=c.id;effectsPanel=false;minimized=false;holdAudio();resetPreview();outputHelp=false;previouslyConnected=false;connectionLost=false;photosRequestedFor=null;callPhotos.clear();}
    const invited=c.participants?.some(p=>p.id===api.getSession?.()?.userId&&p.status==='invited');
    const kind=t(c.kind==='video'?'video':'audio');
    const caller=invited&&c.participants?.find(p=>p.id===c.callerId);
@@ -757,6 +766,20 @@
     if(ownsMicrophone&&c.kind==='video'&&state.localStream){
      const camera=control(cameraKey,()=>changeCamera(c.id),'camera','',!cameraOn);
      camera.setAttribute('aria-pressed',String(cameraOn));actions.append(camera);
+     if((cameraOn||state.effects&&(state.effects.background!=='off'||state.effects.skin>0))&&root.WFCallVideoEffects?.supported()&&manager.setEffects){
+      const effectsButton=control('videoEffects',()=>{effectsPanel=!effectsPanel;render();},'effects');
+      effectsButton.setAttribute('aria-expanded',String(effectsPanel));utilities.append(effectsButton);
+      if(effectsPanel){
+       const settings=state.effects||{background:'off',skin:0},background=doc.createElement('select'),skin=doc.createElement('input');
+       const modify=next=>{if(lastState?.call?.id===c.id){error=null;manager.setEffects({...settings,...next}).catch(e=>{if(e.code!=='CALL_CANCELLED')reportError('VIDEO_EFFECTS_UNAVAILABLE',c.id);});}};
+       for(const [value,key] of [['off','normalVideo'],['blur','softBackground'],['studio','studioBackground']]){const opt=doc.createElement('option');opt.value=value;opt.textContent=t(key);background.append(opt);}
+       background.value=settings.background;background.onchange=()=>modify({background:background.value});
+       skin.type='range';skin.min='0';skin.max='100';skin.step='10';skin.value=String(settings.skin);skin.onchange=()=>modify({skin:Number(skin.value)});
+       for(const [key,input] of [['background',background],['faceSkin',skin]]){
+        const label=doc.createElement('label');label.className='wf-call-effect-option';label.textContent=t(key);label.append(input);input.disabled=settings.changing;utilities.append(label);
+       }
+      }
+     }
      if(cameraOn&&root.navigator?.mediaDevices?.getUserMedia&&typeof manager.switchCamera==='function')
       utilities.append(control('flipCamera',()=>changeCamera(c.id,true),'flip'));
     }
