@@ -12,8 +12,9 @@
       try{port.postMessage(raw);previous=raw;}catch(_){/* The web workspace remains usable if the host disconnects. */}
     };
     const hide=()=>publish({screen:'hide'});
-    const visible=()=>!disposed&&page?.classList.contains('active')&&!doc.hidden&&doc.documentElement.dataset.wfAccountState!=='locked'&&
-      context.authorized()&&!context.covered()&&!doc.querySelector('dialog[open]')&&mode==='native';
+    const surfaceVisible=()=>!disposed&&page?.classList.contains('active')&&!doc.hidden&&doc.documentElement.dataset.wfAccountState!=='locked'&&
+      !context.covered()&&!doc.querySelector('dialog[open]')&&mode==='native';
+    const visible=()=>surfaceVisible()&&context.authorized();
     const text=(node,selector,max)=>node.querySelector(selector)?.textContent?.trim().slice(0,max)||'';
     function items(thread){
       if(!thread)return Array.from(list.querySelectorAll('[data-room-id]')).slice(0,240).map(n=>({
@@ -27,11 +28,13 @@
         time:text(n,'time',42)||text(n,'.wf-chat-bubble > small',100)}));
     }
     function publishCurrent(){
-      if(!visible()){hide();return;}
-      const room=context.room(),thread=!!room;
-      if(!context.loaded()||thread&&!context.feedReady()){hide();return;}
-      publish({screen:thread?'thread':'rooms',scope,roomId:room?.id||'',title:thread?context.name(room):context.t('rooms'),items:items(thread),
-        draft:thread?draft.value:'',revision,canSend:thread&&!sending&&context.canCompose(),lang:context.language(),rtl:doc.documentElement.dir==='rtl',
+      if(!surfaceVisible()){hide();return;}
+      // A same-identity foreground gate temporarily pauses actions; recheck on its settled event.
+      if(context.checking())return;
+      if(!context.canShowShell()){hide();return;}
+      const room=context.room(),thread=!!room,loading=!context.authorized()||!context.loaded()||thread&&!context.feedReady();
+      publish({screen:thread?'thread':'rooms',scope,roomId:room?.id||'',title:thread?context.name(room):context.t('rooms'),loading,loadingText:loading?context.loadingText():'',items:loading?[]:items(thread),
+        draft:thread&&!loading?draft.value:'',revision,canSend:thread&&!loading&&!sending&&context.canCompose(),lang:context.language(),rtl:doc.documentElement.dir==='rtl',
         dark:doc.documentElement.dataset.theme==='dark',labels:{chats:context.t('rooms'),more:context.t('more'),send:context.t('send'),message:context.t('messageField'),back:context.t('back')}});
     }
     function schedule(){
@@ -61,7 +64,7 @@
     const publicApi=Object.freeze({action:m=>action(m).catch(()=>{schedule();return false;})});root.MarkNativeChat=publicApi;
     const observer=new MutationObserver(schedule);observer.observe(app,{subtree:true,childList:true,attributes:true,attributeFilter:['data-screen','data-call-history','hidden','open','disabled']});
     observer.observe(page,{attributes:true,attributeFilter:['class']});observer.observe(doc.documentElement,{attributes:true,attributeFilter:['data-theme','dir','data-wf-account-state']});
-    const check=()=>{if(!visible())hide();else schedule();};
+    const check=()=>{if(!surfaceVisible()||!context.checking()&&!context.canShowShell())hide();else schedule();};
     doc.addEventListener('visibilitychange',check);root.addEventListener('wf-cloud-session-change',check);root.addEventListener('wf-account-access-change',check);
     const overlays=new MutationObserver(check);overlays.observe(doc.body,{subtree:true,attributes:true,attributeFilter:['open']});
     app.addEventListener('input',schedule);schedule();

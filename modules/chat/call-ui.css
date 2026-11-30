@@ -248,3 +248,5 @@ html[data-wf-motion=reduced] .wf-call-restore button:active,html[data-wf-motion=
 .wf-history-icon[data-missed=true]{color:#ba303c}
 html[data-theme=dark] .wf-history-icon{color:#62d7ad}
 html[data-theme=dark] .wf-history-icon[data-missed=true]{color:#ff9299}
+.wf-call-effect-option {display:grid;gap:.35rem;align-content:center;min-height:44px;max-inline-size:min(15rem,100%);color:inherit;font:inherit;font-size:.82rem}
+.wf-call-effect-option select,.wf-call-effect-option input {max-inline-size:100%;min-height:32px;accent-color:var(--brand-primary,#278775)}

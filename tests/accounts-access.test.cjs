@@ -598,3 +598,11 @@ test('pending owner sign-in remains locked until live approval, then opens the a
   const notice=h.document.querySelector('.wf-activation-notice');
   assert.match(notice.textContent,/Congratulations/);assert.equal(notice.querySelectorAll('i').length,9);
 });
+test('overlapping employee foreground checks keep the signed-in page ready and emit one settled access update',async()=>{
+ const remote=remoteService('sales'),h=runtime({cloud:remote.client,search:'?wf-cloud=employee'});await h.signed('worker');
+ const before=h.emittedEvents.filter(e=>e.type==='wf-account-access-change').length,release=remote.hold();
+ h.events.get('pageshow')({persisted:true});h.events.get('focus')({});h.events.get('online')({});
+ assert(h.access.isRevalidating());assert.equal(h.document.documentElement.dataset.wfAccountState,'ready');
+ release();await h.settle();assert.equal(h.access.isRevalidating(),false);assert.equal(h.reloads(),0);
+ assert.equal(h.emittedEvents.filter(e=>e.type==='wf-account-access-change').length-before,1);
+});
