@@ -52,6 +52,10 @@
     ]
   };
   const releases={
+    '296':{main:{
+      intro:['The navigation drawer leaves room for its controls in each language.','تترك القائمة الجانبية مساحة لأزرارها في كل لغة.','Gezinme menüsü her dilde düğmeler için yer bırakır.','Le menu latéral réserve de la place à ses commandes dans chaque langue.','В боковом меню для кнопок предусмотрено место на каждом языке.'],
+      entries:[['Close menu','إغلاق القائمة','Menüyü kapat','Fermer le menu','Закрыть меню'],['The close button has a larger touch area beside the application name.','صار زر الإغلاق بجانب اسم التطبيق أسهل للمس.','Uygulama adının yanındaki kapat düğmesinin dokunma alanı büyütüldü.','Le bouton de fermeture à côté du nom de l’application dispose d’une zone tactile plus grande.','У кнопки закрытия рядом с названием приложения увеличена область нажатия.']]
+    }},
     '294':{main:deliveryUpdate,admin:deliveryUpdate},
     '293':{main:notificationActionsUpdate,admin:notificationActionsUpdate},
     '292':{main:videoEffectsUpdate,admin:videoEffectsUpdate},
