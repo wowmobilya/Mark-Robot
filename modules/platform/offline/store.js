@@ -386,10 +386,10 @@
     async function invalidate(s,live,family,options={}) {
       live.versions[family] = (live.versions[family]||0)+1;
       s.bindings.put(live);
-      if (options.blobIds?.length || options.purgeFamily) {
+      if (options.blobIds?.length || options.purgeFamily || options.actions?.length) {
         const ids = new Set(options.blobIds||[]);
         for (const row of await owned(s.cache,live.owner)) {
-          if ((options.purgeFamily && row.kind==='page' && row.family===family) || (row.kind==='blob' && ids.has(row.fileId))) dropCache(s,row);
+          if (((options.purgeFamily||options.actions?.includes(row.action)) && row.kind==='page' && row.family===family) || (row.kind==='blob' && ids.has(row.fileId))) dropCache(s,row);
         }
       }
     }

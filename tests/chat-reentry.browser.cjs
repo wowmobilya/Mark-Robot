@@ -313,6 +313,66 @@ test('native room, text outbox and advanced actions share the scoped web workspa
   await page.evaluate(()=>{allowed=false;dispatchEvent(new Event('wf-account-access-change'));});
   await page.locator('.wf-module-notice').waitFor();assert.deepEqual(await state(),{screen:'hide'});
 });
+test('native delivery ticks, viewport acknowledgements, emoji toggles and quoted sends use authenticated chat operations',async t=>{
+  const browser=await launch();t.after(()=>browser.close());const page=await browser.newPage({viewport:{width:390,height:844}});
+  await page.addInitScript(()=>{window.snapshots=[];window.testReceipt='delivered';window.MarkNativeChatPort={postMessage:raw=>snapshots.push(JSON.parse(raw))};});
+  await prepare(page,{employee:true,native:true});await page.waitForFunction(()=>snapshots.at(-1)?.canSend);
+  const state=()=>page.evaluate(()=>snapshots.at(-1)),first=await state();
+  const cmd=async(type,extra={})=>{const {scope,roomId,revision}=await state();return page.evaluate(m=>MarkNativeChat.action(m),{scope,roomId,revision,type,...extra});};
+  const find=id=>first.items.find(row=>row.messageId===id);
+  assert.equal(find('64').receipt,'delivered');assert.match(find('64').receiptLabel,/Deliver/i);assert.equal(find('63').receipt,undefined);
+  await page.waitForFunction(()=>requestLog.some(row=>row.action==='chat.receipts'&&row.payload.state==='delivered'));
+  const reads=()=>page.evaluate(()=>requestLog.filter(row=>row.action==='chat.receipts'&&row.payload.state==='read').flatMap(row=>row.payload.messageIds));
+  assert.deepEqual(await reads(),[]);await cmd('seen',{ids:['61','64','9999']});await cmd('seen',{ids:['61']});assert.deepEqual(await reads(),['61']);
+  assert.equal(await cmd('react',{id:'63',emoji:'x'}),false);assert.equal(await cmd('react',{id:'63',emoji:'👍'}),true);
+  await page.waitForFunction(()=>snapshots.at(-1).items.find(m=>m.messageId==='63')?.reactions?.['👍']===1);
+  await cmd('react',{id:'63',emoji:'👍'});await page.waitForFunction(()=>!snapshots.at(-1).items.find(m=>m.messageId==='63')?.myReaction);
+  assert.equal(await cmd('reply',{id:'63'}),true);await page.waitForFunction(()=>snapshots.at(-1)?.replyTo?.id==='63');
+  assert.equal((await state()).replyTo.text,'Private cached message 63');await cmd('cancelReply');await page.waitForFunction(()=>!snapshots.at(-1).replyTo);
+  await cmd('reply',{id:'63'});await page.waitForFunction(()=>snapshots.at(-1)?.replyTo?.id==='63');const text='Scoped quoted reply';
+  await cmd('draft',{text});await page.waitForFunction(txt=>snapshots.at(-1)?.draft===txt,text);assert.equal(await cmd('send',{text}),true);
+  await page.waitForFunction(()=>requestLog.some(row=>row.action==='chat.send'&&row.payload.replyId==='63'&&row.payload.text==='Scoped quoted reply'));
+});
+test('native timeline describes real call card markup and distinguishes voice, polls and generic documents without shared links',async t=>{
+  const browser=await launch();t.after(()=>browser.close());const page=await browser.newPage({viewport:{width:390,height:844}});
+  await page.addInitScript(()=>{window.snapshots=[];window.testNativeMedia=true;window.MarkNativeChatPort={postMessage:raw=>snapshots.push(JSON.parse(raw))};});
+  await prepare(page,{employee:true,native:true});await page.waitForFunction(()=>snapshots.at(-1)?.canSend);
+  await page.evaluate(()=>{
+    const row=document.createElement('div');row.className='wf-chat-line system wf-chat-call-event';row.dataset.timelineKey='call:test';
+    row.innerHTML='<span class="wf-chat-call-chip"><span class="wf-history-icon" role="img" aria-label="Outgoing · Video"></span><span>Missed call</span><small>15:26</small></span>';
+    document.querySelector('[data-chat-timeline]').append(row);
+  });
+  await page.waitForFunction(()=>snapshots.at(-1)?.items.some(i=>i.kind==='call'));
+  const items=await page.evaluate(()=>snapshots.at(-1).items),row=id=>items.find(i=>i.messageId===id);
+  assert.equal(items.at(-1).text,'Outgoing · Video · Missed call');assert.equal(items.at(-1).time,'15:26');
+  assert.equal(row('63').text,'Audio · voice-note.ogg');assert.equal(row('64').text,'PDF · brief.pdf');
+  assert.equal(row('64').title,'');assert.equal(items.some(r=>JSON.stringify(r).includes('token=')),false);
+});
+test('rooms-only Android shows the fully featured web thread, reports visible reads and returns to the native inbox',async t=>{
+  const browser=await launch();t.after(()=>browser.close());const page=await browser.newPage({viewport:{width:390,height:844}});
+  await page.addInitScript(()=>{window.snapshots=[];window.MarkNativeRoomsOnly={postMessage(){}};window.MarkNativeChatPort={postMessage:raw=>snapshots.push(JSON.parse(raw))};});
+  await prepare(page,{employee:true,native:true});await page.locator('.wf-chat-back').waitFor();
+  const bubble=page.locator('[data-msg="63"] .wf-chat-bubble');await bubble.waitFor({state:'attached'});
+  await bubble.evaluate(n=>{for(const [type,x] of [['pointerdown',80],['pointermove',165],['pointerup',165]])n.dispatchEvent(new PointerEvent(type,{pointerId:4,pointerType:'touch',isPrimary:true,button:0,clientX:x,clientY:150,bubbles:true}));});
+  await page.locator('.wf-chat-draft-info').getByRole('button',{name:'Cancel'}).click();
+  await page.waitForFunction(()=>snapshots.at(-1)?.screen==='hide');await page.locator('[data-msg="64"]').last().scrollIntoViewIfNeeded();
+  await page.waitForFunction(()=>requestLog.some(r=>r.action==='chat.receipts'&&r.payload.state==='read'));
+  await page.locator('.wf-chat-back').click();await page.waitForFunction(()=>snapshots.at(-1)?.screen==='rooms'&&snapshots.at(-1)?.items.length);
+});
+test('background call and member-directory denials retain the authorized room and unsent message',async t=>{
+  const browser=await launch();t.after(()=>browser.close());const page=await browser.newPage({viewport:{width:390,height:844}});
+  await page.addInitScript(()=>{
+    window.testDenyMembers=true;window.deniedCalls=0;
+    window.WFChatCallUI={mount:()=>({attach(){return ()=>{};},updateLanguage(){},dispose(){},hasActiveCall:()=>false,controls:()=>document.createElement('span'),refresh:async()=>{
+      window.deniedCalls++;throw Object.assign(Error('ACCESS_DENIED'),{status:403,code:'ACCESS_DENIED'});
+    }})};
+  });
+  await prepare(page,{employee:true});await page.locator('[data-msg="64"]').waitFor();
+  const input=page.locator('.wf-chat-composer textarea');assert.equal(await page.evaluate(()=>requestLog.filter(r=>r.action==='chat.members').length),0);
+  await input.fill('keep this draft @a');await page.waitForFunction(()=>requestLog.some(r=>r.action==='chat.members'));
+  await page.evaluate(()=>dispatchEvent(new Event('online')));assert.equal(await page.evaluate(()=>deniedCalls),0);
+  assert.equal(await input.inputValue(),'keep this draft @a');assert.equal(await page.locator('[data-msg="64"]').count(),1);
+});
 test('unconfirmed empty encrypted inbox and a transient outage keep loading until the server supplies the target room without reentry',async t=>{
   const browser=await launch();t.after(()=>browser.close());const page=await browser.newPage({viewport:{width:390,height:844}});
   await page.addInitScript(()=>{window.fixtureRooms=[];});await prepare(page,{employee:true});await page.locator('.wf-chat-rooms .wf-chat-empty').waitFor();

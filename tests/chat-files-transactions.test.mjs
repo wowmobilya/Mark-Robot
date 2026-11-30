@@ -15,6 +15,8 @@ test('PostgreSQL enforces private files, membership, moderated writes, retries, 
     await db.exec(upgrade);await db.exec(upgrade);
     const handoff=await readFile(new URL('../supabase/modules/chat-draft-handoff.sql',import.meta.url),'utf8');
     await db.exec(handoff);await db.exec(handoff);
+    const delivery=await readFile(new URL('../supabase/modules/chat-delivery-receipts.sql',import.meta.url),'utf8');
+    await db.exec(delivery);await db.exec(delivery);
     const moduleRpc=async(fn,action,data)=>{
       const result=await db.query('select public.'+fn+'($1,$2::jsonb) as result',[action,JSON.stringify(data)]);
       return result.rows[0].result;
@@ -66,6 +68,14 @@ test('PostgreSQL enforces private files, membership, moderated writes, retries, 
     const sharedFeed=(await member.call('chat.feed',{roomId,kind:'image'})).messages.find(m=>m.id===shared.id);
     assert.equal(sharedFeed.asset.source,'files');assert.equal(sharedFeed.asset.name,'lamp-new.png');
     assert.equal(sharedFeed.asset.path,undefined);
+    const status=async()=>(await owner.call('chat.feed',{roomId})).messages.find(m=>m.id===shared.id).receipt;
+    const acknowledge=(who,state)=>who.call('chat.receipts',{state,messageIds:[shared.id]});
+    assert.equal(await status(),'sent');
+    await acknowledge(owner,'read');await acknowledge(outsider,'delivered');await acknowledge(other,'read');
+    assert.equal(await status(),'sent','own, non-member and other-tenant acknowledgements have no effect');
+    await acknowledge(member,'delivered');assert.equal(await status(),'delivered');
+    await acknowledge(member,'read');await acknowledge(member,'delivered');assert.equal(await status(),'read');
+    assert.throws(()=>member.call('chat.receipts',{state:'seen',messageIds:[shared.id]}),/INVALID_REQUEST/);
     const searchByName=()=>member.call('chat.feed',{roomId,query:'lamp-NEW'});
     assert.deepEqual((await searchByName()).messages.map(m=>m.id),[shared.id],'find an authorized My Files drawing by its name');
     const readShared={roomId,messageId:shared.id};

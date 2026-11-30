@@ -44,7 +44,15 @@
       ['Reply after unlocking or call the person who rang you from a missed-call notification.','ردّ بعد فتح قفل الجهاز، أو اتصل بمن حاول الاتصال بك من إشعار المكالمة الفائتة.','Kilidi açıp yanıtlayın veya cevapsız arama bildiriminden arayan kişiyi geri arayın.','Après déverrouillage, répondez au message ou rappelez la personne depuis la notification.','После разблокировки ответьте на сообщение или перезвоните прямо из уведомления.']
     ]
   };
+  const deliveryUpdate={
+    intro:['Track sent, delivered and read messages.','تابع حالة إرسال الرسالة وتسليمها وقراءتها.','Mesajların gönderim, teslim ve okuma durumlarını takip edin.','Suivez les messages envoyés, distribués et lus.','Следите за отправкой, доставкой и прочтением сообщений.'],
+    entries:[
+      ['Chat and calls','الدردشة والمكالمات','Sohbet ve aramalar','Discussion et appels','Чат и звонки'],
+      ['React or reply to a message from Android chat and choose the audio output during a call.','تفاعل مع رسالة أو اسحب للرد عليها من محادثة أندرويد، واختر مخرج الصوت أثناء المكالمة.','Android sohbetinde mesajlara tepki verin veya yanıtlayın. Aramada ses çıkışını seçin.','Réagissez ou répondez à un message sur Android et choisissez la sortie audio pendant un appel.','На Android можно отвечать на сообщения и оставлять реакции. Во время звонка можно выбрать аудиовыход.']
+    ]
+  };
   const releases={
+    '294':{main:deliveryUpdate,admin:deliveryUpdate},
     '293':{main:notificationActionsUpdate,admin:notificationActionsUpdate},
     '292':{main:videoEffectsUpdate,admin:videoEffectsUpdate},
     '291':{main:privatePushUpdate,admin:privatePushUpdate},

@@ -75,7 +75,8 @@
     "modules/android-fcm-push.sql",
     "modules/native-smart-previews.sql",
     "modules/native-call-decline.sql",
-    "modules/native-notice-actions.sql"
+    "modules/native-notice-actions.sql",
+    "modules/chat-delivery-receipts.sql"
   ],
   "liveAcceptanceRequired": [
     "authorized-target-inventory-and-backup",

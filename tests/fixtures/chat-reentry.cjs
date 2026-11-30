@@ -40,12 +40,17 @@ async function prepare(page,{lang='en',hold=false,initial=true,media=false,folde
           if(action!=='chat.feed')return result;
           return {messages:[{id:'64',roomId:room.id,authorId:person.id,author:person.name,text:'Confirmed room',createdAt:'2026-01-01T00:00:00Z'},...result.messages],prefs:{...prefs,...result.prefs},readByPeer:'64'};
         }
+        if(action==='chat.members'&&window.testDenyMembers)throw Object.assign(Error('ACCESS_DENIED'),{status:403,code:'ACCESS_DENIED'});
         if(action==='chat.init')return {me:person};
         if(action==='chat.rooms'){if(window.roomsFailure)throw Object.assign(Error('NETWORK'),{code:'NETWORK'});return {rooms:window.fixtureRooms||[room]};}
         if(production&&action==='chat.production.orders')return {orders:[{number:'W-17',ref:{invoiceId:7,ticketId:'fixture-order'}}],more:false};
         if(production&&action==='chat.production.order')return {available:true,number:'W-17',scope:'order',lines:[{id:'bench',model:'Bench',qty:2,status:'pending'}]};
         if(action==='chat.members')return {members:window.fixtureMembers||[person]};
+        if(action==='chat.react'){window.testReactions={...(window.testReactions||{}),[payload.messageId]:payload.emoji};return {ok:true};}
+        if(action==='chat.send'&&window.testReceipt)return {id:'65'};
         if(action==='chat.feed')return {messages:Array.from({length:messageCount},(_,i)=>({id:String(i+1),roomId:room.id,authorId:i%2?person.id:room.id,author:i%2?person.name:'Ada',text:'Private cached message '+(i+1),createdAt:new Date(1700000000000+i*60000).toISOString(),
+          ...(window.testNativeMedia&&i>=62?{text:'',asset:{id:'file-'+i,kind:i===62?'audio':'pdf',name:i===62?'voice-note.ogg':'brief.pdf',bytes:1000}}:{}),
+          ...(window.testReceipt&&i%2?{receipt:window.testReceipt}:{}),...(window.testReactions?.[i+1]?{reactions:{[window.testReactions[i+1]]:1},myReaction:window.testReactions[i+1]}:{}),
           ...(media&&i===messageCount-1?{text:'Photo caption',asset:{id:'photo-1',kind:'image',name:'workshop-photo.png',bytes:2000,mime:'image/png'}}:{})})),prefs:{...prefs},readByPeer:'64'};
         if(action==='chat.draft'){prefs.draft=payload.text;return {saved:true,draftRevision:'1'};}
         if(action==='chat.prefs'){Object.assign(prefs,payload);return {ok:true};}

@@ -104,6 +104,7 @@ export function createChatActions({moduleRpc,storage,voiceTurn={},fetchImpl=fetc
     pollVote:(a,b)=>rpc(a,'pollVote',{...message(b),choice:choice(b.choice,['yes','no']),revision:integer(b.revision,0,999999999)}),
     star:(a,b)=>rpc(a,'star',{...message(b),active:bool(b.active)}),
     typing:(a,b)=>rpc(a,'typing',{...room(b),typing:bool(b.typing)}),
+    receipts:(a,b)=>rpc(a,'receipts',{state:choice(b.state,['delivered','read']),messageIds:arrayOf(b.messageIds,id,50)}),
     read:(a,b)=>rpc(a,'read',message(b)),
     draft:(a,b)=>rpc(a,'draft',{...room(b),text:short(b.text??'',8000,true),...draftGuard(b),...chosenMentions(b)}),
     prefs:(a,b)=>{

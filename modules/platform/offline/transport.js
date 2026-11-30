@@ -27,7 +27,7 @@
   const liveChatCommands=new Set(['chat.send','chat.sendFile','chat.forward']);
   const directReads=new Set(['gallery.image','gallery.command.review','chat.people','chat.info','chat.asset','chat.production.orders','chat.production.order','files.open',
     'files.share','finance.archive','finance.attachment']);
-  const noisy=new Set(['chat.typing','chat.draft','chat.read']);
+  const noisy=new Set(['chat.typing','chat.draft','chat.read','chat.receipts']);
   const family=a=>['finance','payroll','metals'].includes(a.split('.')[0])?'money':a.split('.')[0];
   function permissions(action,p,origin) {
     const result=new Set([origin]), part=action.split('.')[0];
@@ -325,7 +325,22 @@
         verify();change({online:true});
         return value;
       } catch(error) {
-        if (denied(error)) await quarantine(c,b,error);
+        if(denied(error)){
+          let optional=false;
+          if(error.status===403&&uuidPattern.test(p.roomId)&&['chat.members','chat.call.history'].includes(action)){
+            // An optional resource can have narrower eligibility than its conversation.
+            // Confirm current membership from the server before retaining any local chat state.
+            try{
+              const verify=alive(c,required,guard);verify();
+              const roster=await remote('chat.rooms',{},verify);verify();
+              if(Array.isArray(roster?.rooms)&&roster.rooms.some(room=>room.id===p.roomId)){
+                if(b){await db.dirty(b,'chat',{actions:[action]},verify);folder?.markDirty();}
+                optional=true;
+              }
+            }catch{/* Unverified access follows the normal revocation path. */}
+          }
+          if(!optional)await quarantine(c,b,error);
+        }
         else if (c===current && error.code==='NETWORK') change({online:false,lastError:'NETWORK'});
         throw error;
       }

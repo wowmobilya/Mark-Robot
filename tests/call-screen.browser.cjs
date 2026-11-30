@@ -50,6 +50,10 @@ async function screenGeometry(page,width,height){
   if(control.hasIcon)assert(control.iconWidth>=22&&control.iconWidth<=24&&control.iconHeight>=22&&control.iconHeight<=24,control.name+' uses the consistent icon size');
  }
  const actions=await dialog.locator('.wf-calling-actions').boundingBox();
+ if(await dialog.locator('[data-call-control="output"]').count()){
+  assert.equal(await dialog.locator('.wf-calling-actions [data-call-control="output"]').count(),1);
+  assert.equal(await dialog.locator('.wf-calling-actions [data-call-control="speaker"]').count(),0);
+ }
  assert(actions.y>height*.6,'call actions stay within lower thumb reach');
  assert(actions.y+actions.height<=height-8,'call actions clear the bottom edge');
  const captions=await dialog.locator('.wf-calling-button').evaluateAll(buttons=>buttons.map(button=>({
@@ -913,4 +917,31 @@ test('a login gesture primes native Web Audio for a later incoming call and its 
  assert(tail.loudest<.0001,'later scheduled notes are silent after disposal');
  assert.equal(tail.state,'running','the settings audio context remains available after a call surface is disposed');
  assert.equal(tail.gains,12);
+});
+test('Android ringing is handed to the call channel once per invitation and a trusted primary route gesture opens the scoped picker',async t=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});t.after(()=>browser.close());
+ const page=await browser.newPage();page.setDefaultTimeout(5000);
+ const origin='https://markrobot.wowfurniture.com.tr/';
+ await page.route(origin,r=>r.fulfill({contentType:'text/html',body:'<html lang="en"><body></body></html>'}));
+ await page.goto(origin);await page.addScriptTag({path:path.join(__dirname,'../modules/chat/call-ui.js')});
+ await page.evaluate(()=>{
+  const me=crypto.randomUUID(),peer=crypto.randomUUID();window.audioPackets=[];
+  window.MarkCallAudioPort={postMessage(raw){const msg=JSON.parse(raw);audioPackets.push(msg);
+   queueMicrotask(()=>this.onmessage?.({data:JSON.stringify({id:msg.id,value:{status:msg.action==='ring'?'suppressed':'handled',ready:msg.action==='chooseOutput',label:'Receiver'}})}));}};
+  window.WFCallManager={create(callbacks){window.emit=callbacks.onState;return {poll:async()=>{},stop(){}};}};
+  window.view=WFChatCallUI.mount({container:document.body,api:{can:()=>true,getSession:()=>({userId:me})},lang:'en'});
+  window.call={id:crypto.randomUUID(),roomId:crypto.randomUUID(),callerId:peer,kind:'audio',status:'ringing',participants:[{id:me,status:'invited'},{id:peer,status:'joined',name:'Peer'}]};
+  emit({call});emit({call});
+ });
+ assert.equal(await page.evaluate(()=>audioPackets.filter(p=>p.action==='ring'&&p.callId===call.id&&p.roomId===call.roomId).length),1);
+ await page.evaluate(()=>{call={...call,status:'active',participants:call.participants.map(p=>({...p,status:'joined'}))};emit({call,connected:true});});
+ const panel=page.locator('.wf-calling-panel'),button=panel.locator('.wf-calling-actions [data-call-control="output"]');
+ await button.waitFor();await page.waitForFunction(()=>audioPackets.some(p=>p.action==='routeState'));
+ assert.equal(await panel.getAttribute('data-mark-output'),'1');assert.equal(await panel.getAttribute('data-mark-incoming'),'0');
+ assert.equal(await page.evaluate(()=>audioPackets.filter(p=>p.action==='stopRing').length),1);
+ await button.evaluate(el=>el.click());assert.equal(await page.evaluate(()=>audioPackets.some(p=>p.action==='chooseOutput')),false);
+ await button.click();await page.waitForFunction(()=>audioPackets.some(p=>p.action==='chooseOutput'&&p.callId===call.id)&&document.querySelector('dialog').dataset.audioOutput==='system');
+ await page.evaluate(()=>dispatchEvent(new CustomEvent('mark-native-call-route',{detail:{callId:crypto.randomUUID(),ready:false}})));assert.equal(await panel.getAttribute('data-audio-output'),'system');
+ await page.evaluate(()=>dispatchEvent(new CustomEvent('mark-native-call-route',{detail:{callId:call.id,ready:false}})));assert.equal(await panel.getAttribute('data-audio-output'),'held');
+ await page.evaluate(()=>view.dispose());
 });
