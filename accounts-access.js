@@ -23,7 +23,7 @@
     sessionInfo:['عن هذه الجلسة','About this session','Oturum hakkında','À propos de la session','Об этом сеансе'],
     chooseLanguage:['اختر اللغة','Choose a language','Dil seçin','Choisir une langue','Выберите язык'],
     close:['إغلاق','Close','Kapat','Fermer','Закрыть'],
-    ownerQr:['رمز المالك','Owner QR','Sahip QR','QR gérant','QR владельца'],
+    ownerQr:['تفعيل شركتي','Set up company','Şirketi etkinleştir','Activer ma société','Активация компании'],
     companyQr:['انضمام','Join company','Şirkete katıl','Rejoindre','Вступить'],
     deviceQr:['رمز الجهاز','Device QR','Cihaz QR','QR appareil','QR устройства'],
     entryScan:['مسح الرمز','Scan QR','QR tara','Scanner le QR','Сканировать QR'],
@@ -305,11 +305,6 @@
       if(kind==='entrySession'){
         row.intro=make('p','wf-entry-session-copy');row.product=make('p','wf-entry-session-copy');
         panel.append(row.intro,row.product);
-      }
-      const video=panel.querySelector('video');
-      if(video){
-        video.previousElementSibling.classList.add('wf-entry-camera');
-        video.nextElementSibling.classList.add('wf-entry-stop');
       }
       const application=panel.querySelector('.wf-join-form')?.parentElement;
       if(application){

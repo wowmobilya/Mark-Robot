@@ -3,6 +3,19 @@
   'use strict';
   const languages=['en','ar','tr','fr','ru'];
   const releases={
+    '286':{main:{
+      intro:['Scan your sign-in code or activate your company with its owner invitation.','امسح باركود تسجيل الدخول أو فعّل شركتك بدعوة المالك.','Oturum açma kodunuzu tarayın veya sahip davetiyle şirketinizi etkinleştirin.','Scannez le QR de connexion ou activez votre société avec son invitation propriétaire.','Отсканируйте QR входа или активируйте компанию по приглашению владельца.'],
+      entries:[
+        ['Larger camera preview','معاينة أكبر للكاميرا','Daha büyük kamera önizlemesi','Aperçu caméra agrandi','Увеличенная область камеры'],
+        ['The scanner identifies sign-in, activation and employee invitation codes.','يتعرّف الماسح على رموز الدخول والتفعيل ودعوات الموظفين.','Tarayıcı giriş, etkinleştirme ve çalışan davet kodlarını tanır.','Le lecteur distingue connexion, activation et invitation des employés.','Сканер различает коды входа, активации и приглашения сотрудника.']
+      ]
+    },admin:{
+      intro:['Issue an owner invitation to set up a company on its first device.','أصدر دعوة المالك لتفعيل الشركة على جهازها الأول.','Şirketi ilk cihazında kurmak için sahip daveti oluşturun.','Émettez une invitation propriétaire pour activer la société sur son premier appareil.','Выдайте приглашение владельца для настройки компании на первом устройстве.'],
+      entries:[
+        ['Company activation','تفعيل الشركة','Şirket etkinleştirme','Activation de la société','Активация компании'],
+        ['Share the owner invitation from company administration.','شارك دعوة المالك من إدارة الشركات.','Sahip davetini şirket yönetiminden paylaşın.','Partagez l’invitation depuis la gestion des sociétés.','Отправьте приглашение владельца из управления компаниями.']
+      ]
+    }},
     '285':{main:{
       intro:['Open an owner invitation in your browser or a compatible Mark Robot Android app.','افتح دعوة المالك من المتصفح أو من نسخة Mark Robot لأندرويد التي تدعم روابط الدعوة.','Sahip davetini tarayıcıda veya davet bağlantılarını destekleyen Mark Robot Android sürümünde açın.','Ouvrez une invitation dans le navigateur ou une version Android compatible de Mark Robot.','Откройте приглашение в браузере или совместимой версии Mark Robot для Android.'],
       entries:[
