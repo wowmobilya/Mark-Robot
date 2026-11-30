@@ -736,3 +736,14 @@ test('opened chat media uses encrypted room-bound bytes with a live delivery pro
  assert.doesNotMatch(JSON.stringify(await rows(h.store,'content')),/synthetic-private|token=secret/);
  h.setAllowed(p=>p!=='chat.view');await assert.rejects(v.localChatMedia.get(rowsInRoom[0],chat));h.engine.dispose();
 });
+
+test('the full 8 MiB private chat attachment fits the file limit including encryption overhead in the cache budget',async()=>{
+ const h=harness(),v=h.view('chat.view'),roomId=uu(),chat={roomId};
+ const blob=new Blob([new Uint8Array(8*1024*1024)],{type:'application/pdf'});
+ const digest=Buffer.from(await webcrypto.subtle.digest('SHA-256',await blob.arrayBuffer())).toString('hex');
+ const msg={roomId,id:'1',asset:{id:uu(),kind:'pdf',bytes:blob.size}};
+ h.remote(action=>action==='chat.feed'?{messages:[msg],typing:[],prefs:{}}:{url:'https://bucket.invalid/test',digest,mime:blob.type,expiresAt:new Date(h.clock.ms+60000).toISOString()});
+ await v.request('chat.feed',chat,{refresh:true});await v.request('chat.asset',{roomId,messageId:msg.id});
+ await v.localChatMedia.put(msg,chat,blob);h.setOnline(false);
+ assert.equal((await v.localChatMedia.get(msg,chat)).size,blob.size);h.engine.dispose();
+});
