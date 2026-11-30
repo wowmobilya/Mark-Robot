@@ -1,12 +1,111 @@
 const {test}=require('node:test'),assert=require('node:assert/strict');
 const {chromium}=require('playwright'),path=require('node:path');
 const {randomUUID}=require('node:crypto');
+async function decodeInvitationQr(page){
+  return page.evaluate(async()=>{
+    const svg=document.querySelector('svg.platform-setup-qr').cloneNode(true);
+    const source=new Blob([new XMLSerializer().serializeToString(svg)],{type:'image/svg+xml'}),url=URL.createObjectURL(source);
+    try{
+      const img=new Image();img.src=url;await img.decode();
+      const canvas=document.createElement('canvas');canvas.width=img.naturalWidth;canvas.height=img.naturalHeight;
+      const context=canvas.getContext('2d');context.fillStyle='white';context.fillRect(0,0,canvas.width,canvas.height);context.drawImage(img,0,0);
+      return new ZXingBrowser.BrowserQRCodeReader(new Map([[1,true]])).decodeFromCanvas(canvas).getText();
+    }finally{URL.revokeObjectURL(url);}
+  });
+}
+test('owner invitation choices preserve the destination through copy, sharing and PNG export',async t=>{
+  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,headless:true});t.after(()=>browser.close());
+  const page=await browser.newPage({viewport:{width:320,height:760}}),requests=[];
+  const workspace='22222222-2222-4222-8222-222222222222',proof='a'.repeat(64);
+  const web='https://invitation.test/platform/?setup='+workspace+'#invite='+proof;
+  const app='https://invitation.test/platform/index.html?setup='+workspace+'#invite='+proof;
+  page.on('request',request=>requests.push(request.url()));
+  await page.route('**/*',route=>route.fulfill({contentType:'text/html',body:'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mark Robot</title></head><body><main></main></body></html>'}));
+  await page.goto('https://invitation.test/platform/');
+  for(const file of ['owner-invite.js','vendor/zxing-browser.min.js','platform/qr-invite.js'])await page.addScriptTag({path:path.join(__dirname,'..',file)});
+  await page.evaluate(()=>{
+    window.copiedInvites=[];window.sharedInvites=[];window.pendingPng=[];window.holdPng=true;
+    Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async value=>{copiedInvites.push(value);}}});
+    Object.defineProperty(navigator,'share',{configurable:true,value:async data=>{sharedInvites.push(data);}});
+    Object.defineProperty(navigator,'canShare',{configurable:true,value:data=>!!data.files?.length});
+    const toBlob=HTMLCanvasElement.prototype.toBlob;
+    HTMLCanvasElement.prototype.toBlob=function(callback,...args){
+      toBlob.call(this,blob=>{if(holdPng)pendingPng.push(()=>callback(blob));else callback(blob);},...args);
+    };
+  });
+  async function mount(lang='en'){
+    await page.evaluate(({url,lang})=>{
+      document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';
+      const host=document.createElement('section');host.className='platform-invite-card';
+      const link=document.createElement('a');link.textContent='Owner setup link';link.href=url;
+      const svg=new ZXingBrowser.BrowserQRCodeSvgWriter().write(url,660,660,new Map([[0,'M']]));svg.classList.add('platform-setup-qr');
+      host.append(link,svg);document.querySelector('main').replaceChildren(host);
+      WFPlatformInviteShare.attach(host,{svg,url,link,name:'Fixture company'});
+    },{url:web,lang});
+  }
+  await mount();
+  assert.equal(await page.getByRole('radio').count(),2,'The sender chooses the destination of the shared QR.');
+  for(const file of ['ui-identity.css','platform/dashboard.css','platform/invite-links.css'])await page.addStyleTag({path:path.join(__dirname,'..',file)});
+  assert.equal(await page.locator('.platform-qr-actions button').count(),4);
+  assert.equal(await page.locator('[data-invite-link=app] input').inputValue(),app);
+  assert.equal(await page.locator('[data-invite-link=web] input').inputValue(),web);
+  assert.equal(await page.locator('svg.platform-setup-qr').getAttribute('data-invite-destination'),'app');
+  assert.equal(await decodeInvitationQr(page),app);
+  assert.equal(await page.locator('svg.platform-setup-qr [data-wow-robot-qr]').count(),1);
+  for(const [kind,expected] of [['app',app],['web',web]]){
+    await page.locator('[data-invite-link='+kind+'] button').click();
+    assert.equal(await page.evaluate(()=>copiedInvites.at(-1)),expected);
+  }
+  // Hold the real PNG conversion across a destination change: the share must
+  // retain the URL and image chosen when the sender clicked its action.
+  await page.waitForFunction(()=>pendingPng.length>0);
+  await page.locator('.platform-qr-share-image').click();
+  await page.getByRole('radio',{name:'Web browser',exact:true}).check();
+  await page.evaluate(()=>{holdPng=false;pendingPng.splice(0).forEach(release=>release());});
+  await page.waitForFunction(()=>sharedInvites.some(data=>data.files?.length));
+  async function decodePng(base64){
+    return page.evaluate(async base64=>{
+      const bytes=Uint8Array.from(atob(base64),value=>value.charCodeAt(0)),bitmap=await createImageBitmap(new Blob([bytes],{type:'image/png'}));
+      try{
+        const canvas=document.createElement('canvas');canvas.width=bitmap.width;canvas.height=bitmap.height;canvas.getContext('2d').drawImage(bitmap,0,0);
+        return new ZXingBrowser.BrowserQRCodeReader(new Map([[3,true]])).decodeFromCanvas(canvas).getText();
+      }finally{bitmap.close();}
+    },base64);
+  }
+  const sharedPng=await page.evaluate(async()=>{
+    const file=sharedInvites.find(data=>data.files?.length).files[0],bytes=new Uint8Array(await file.arrayBuffer());
+    let text='';for(const value of bytes)text+=String.fromCharCode(value);return btoa(text);
+  });
+  assert.equal(await decodePng(sharedPng),app,'Changing the visible QR must not replace the PNG already being shared.');
+  assert.equal(await decodeInvitationQr(page),web);
+  for(const [kind,label,expected] of [['web','Web browser',web],['app','Android app',app]]){
+    await page.getByRole('radio',{name:label,exact:true}).check();
+    assert.equal(await decodeInvitationQr(page),expected);
+    assert.equal(await page.locator('.platform-invite-card > a').getAttribute('href'),expected);
+    await page.locator('.platform-qr-copy').click();assert.equal(await page.evaluate(()=>copiedInvites.at(-1)),expected);
+    await page.locator('.platform-qr-share-text').click();
+    const textShare=await page.evaluate(()=>sharedInvites.at(-1));assert.equal(textShare.url,expected);assert(textShare.text.includes(expected));
+    const [download]=await Promise.all([page.waitForEvent('download'),page.locator('.platform-qr-save').click()]);
+    assert.equal(await decodePng(require('node:fs').readFileSync(await download.path()).toString('base64')),expected);
+    assert.match(download.suggestedFilename(),new RegExp(kind==='app'?'Android':'Web'));
+  }
+  const locales={ar:['تطبيق أندرويد','متصفح الويب'],en:['Android app','Web browser'],tr:['Android uygulaması','Web tarayıcısı'],fr:['Application Android','Navigateur web'],ru:['Приложение Android','Веб-браузер']};
+  for(const [lang,labels] of Object.entries(locales)){
+    await mount(lang);
+    for(const label of labels)assert.equal(await page.getByRole('radio',{name:label,exact:true}).count(),1,lang);
+    const bounds=await page.evaluate(()=>({width:innerWidth,scroll:document.documentElement.scrollWidth,controls:[...document.querySelectorAll('.platform-invite-links input,.platform-invite-links button')].map(node=>{const box=node.getBoundingClientRect();return {left:box.left,right:box.right};})}));
+    assert(bounds.scroll<=bounds.width,lang+' invitation overflows the viewport');
+    assert(bounds.controls.every(box=>box.left>=0&&box.right<=bounds.width),lang+' invitation control is clipped');
+    assert.equal(await decodeInvitationQr(page),app);
+  }
+  assert(!requests.some(url=>url.includes(proof)),'Invitation tokens stay out of network requests.');
+});
 test('founder can provision, scan the owner setup URL, and save a plan in mobile layout',async()=>{
   const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,headless:true});
   try{
     const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true});
     const linked=[{accountId:randomUUID(),name:'Fixture employee',username:'test.employee',role:'sales',boundAt:new Date().toISOString()},{accountId:randomUUID(),name:'Fixture owner',username:'test.owner',role:'owner',boundAt:new Date().toISOString()}];
-    let qrDownloads=0;
+    let qrDownloads=0,issuedSetupToken='';
     const guideFiles=new Map();
     let callControls={enabled:true,voiceMinutes:null,videoMinutes:null,version:0,periodStart:'2026-11-01',periodEnd:'2026-12-01'};
     const companyLimits=()=>({callControls,usedUsers:3,usedBytes:500000000,usedDevices:1,usedVoiceMinutes:12.34,usedVideoMinutes:0,effectiveVoiceMinutes:callControls.voiceMinutes??500,effectiveVideoMinutes:callControls.videoMinutes,planId:assigned?.id||null,plan:assigned,expiresAt,version:0,extraDevices:addonExtra,doubleBundle:addonDouble});
@@ -53,7 +152,7 @@ test('founder can provision, scan the owner setup URL, and save a plan in mobile
               response.total=response.items.length;
             }
             break;
-          case 'platform.company.create':assert.match(body.setupToken,/^[0-9a-f]{64}$/);created=true;response={workspaceId:wid};break;
+          case 'platform.company.create':assert.match(body.setupToken,/^[0-9a-f]{64}$/);issuedSetupToken=body.setupToken;created=true;response={workspaceId:wid};break;
           case 'platform.company.devices':
             assert.equal(body.workspaceId,wid);response={devices:linked,total:linked.length};break;
           case 'platform.company.deviceStatus':
@@ -64,7 +163,7 @@ test('founder can provision, scan the owner setup URL, and save a plan in mobile
             assert.equal(body.accountId,linked[1].accountId);assert.equal(body.expectedBoundAt,linked[1].boundAt);linked.pop();response={released:true};break;
           case 'platform.company.activation':response={state:activation,expiresAt:null,canRecover};break;
           case 'platform.company.recover':assert.equal(body.confirmed,true);response={requested:true};break;
-          case 'platform.company.reissue':assert.match(body.setupToken,/^[a-f0-9]{64}$/);response={};break;
+          case 'platform.company.reissue':assert.match(body.setupToken,/^[a-f0-9]{64}$/);issuedSetupToken=body.setupToken;response={};break;
           case 'platform.company.rename':companyName=body.name;response={};break;
           case 'platform.company.status':companyStatus=body.status;response={};break;
           case 'platform.relay.set':
@@ -120,13 +219,14 @@ test('founder can provision, scan the owner setup URL, and save a plan in mobile
       let f=u.pathname==='/platform/'?'platform/index.html':u.pathname.slice(1);
       if(f==='vendor/zxing-browser.min.js')qrDownloads++;
       if(f==='platform/admin-icon-192.png')return route.fulfill({path:path.join(__dirname,'..',f),contentType:'image/png'});
-      if(!['platform/server-guide.js','platform/server-guide.css','platform/server-reader.js','platform/server-reader.css','platform/index.html','ui-identity.css','platform/dashboard.css','platform/home-command-center.css','platform/login-experience.css','platform/login-experience.js','platform/dashboard.js','platform/account-password.css','platform/account-password.js','platform/admin-shell.js','platform/qr-invite.js','platform/analytics.js','platform/admin-audio.js','platform/pricing-cards.js','platform/support.js','platform/preferences.js','platform/relay.js','owner-invite.js','vendor/zxing-browser.min.js','platform/company-inspect.css','platform/company-inspect.js','platform/subscription-clocks.js','platform/developer-entry.js','developer-profile.js','developer-profile.css','platform/server-robot.css','platform/server-robot.js','platform/robot-briefing.js','mark-voice.js','platform/hosting-billing.js','platform/hosting-billing.css','device-dialog.js','install-identity.js','install-guide.js','install-guide.css','app-permissions.js','app-permissions.css','location-share.js','location-share.css'].includes(f))return route.abort();
+      if(!['platform/server-guide.js','platform/server-guide.css','platform/server-reader.js','platform/server-reader.css','platform/index.html','ui-identity.css','platform/dashboard.css','platform/invite-links.css','platform/home-command-center.css','platform/login-experience.css','platform/login-experience.js','platform/dashboard.js','platform/account-password.css','platform/account-password.js','platform/admin-shell.js','platform/qr-invite.js','platform/analytics.js','platform/admin-audio.js','platform/pricing-cards.js','platform/support.js','platform/preferences.js','platform/relay.js','owner-invite.js','vendor/zxing-browser.min.js','platform/company-inspect.css','platform/company-inspect.js','platform/subscription-clocks.js','platform/developer-entry.js','developer-profile.js','developer-profile.css','platform/server-robot.css','platform/server-robot.js','platform/robot-briefing.js','mark-voice.js','platform/hosting-billing.js','platform/hosting-billing.css','device-dialog.js','install-identity.js','install-guide.js','install-guide.css','app-permissions.js','app-permissions.css','location-share.js','location-share.css'].includes(f))return route.abort();
       return route.fulfill({path:path.join(__dirname,'..',f),contentType:f.endsWith('.js')?'application/javascript':f.endsWith('.css')?'text/css':'text/html; charset=utf-8'});
     });
     await page.goto(scope+'/platform/#support');assert.equal(qrDownloads,0,'login does not download the QR engine');
     // Screenshot regression: the remember checkbox must never stretch the grid.
     for(const width of [320,360,390]){
       await page.setViewportSize({width,height:760});
+      await page.waitForFunction(width=>document.documentElement.style.getPropertyValue('--auth-vw')===width+'px',width);
       const metrics=await page.evaluate(()=>{
         const form=document.querySelector('.platform-login'),check=form?.querySelector('label.platform-remember input');
         const checkbox=check?.getBoundingClientRect(),label=check?.closest('label')?.getBoundingClientRect();
@@ -350,7 +450,7 @@ test('founder can provision, scan the owner setup URL, and save a plan in mobile
     await menu.getByRole('link',{name:'Home',exact:true}).click();
     await homePage.locator('.platform-server-robot').getByRole('link',{name:'Add company',exact:true}).click();
     await page.getByLabel('Company name').fill('Test');await page.getByRole('button',{name:'Create company'}).click();
-    const link=await page.getByText('Owner setup link').getAttribute('href');assert.equal(new URL(link).searchParams.get('setup'),wid);
+    const link=await page.getByText('Owner setup link').getAttribute('href');assert.equal(new URL(link).searchParams.get('setup'),wid);assert.equal(new URL(link).hash,'#invite='+issuedSetupToken);
     // The setup invitation is available immediately; counters follow the refreshed company list.
     await page.locator('[data-metric=companies] .platform-analytics-value').filter({hasText:/^1$/}).waitFor({state:'attached'});
     assert.equal(await page.locator('[data-metric=companies] .platform-analytics-value').textContent(),'1');
@@ -365,7 +465,20 @@ test('founder can provision, scan the owner setup URL, and save a plan in mobile
     assert.equal(await page.locator('.platform-qr-actions button').count(),4);
     const rendered=page.locator('svg.platform-setup-qr');await rendered.waitFor();
     assert.equal(await rendered.locator('[data-wow-robot-qr]').count(),1);
-    assert.equal(await rendered.locator('svg[viewBox="60 -70 480 480"] use').count(),2);const decoded=await page.evaluate(async()=>{const svg=document.querySelector('svg.platform-setup-qr').cloneNode(true);svg.style.background='white';const url='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(svg));const img=new Image();img.src=url;await img.decode();const canvas=document.createElement('canvas');canvas.width=img.naturalWidth;canvas.height=img.naturalHeight;const c=canvas.getContext('2d');c.fillStyle='white';c.fillRect(0,0,canvas.width,canvas.height);c.drawImage(img,0,0);return new ZXingBrowser.BrowserQRCodeReader(new Map([[1,true]])).decodeFromCanvas(canvas).getText();});assert.equal(decoded,link);
+    assert.equal(await rendered.locator('svg[viewBox="60 -70 480 480"] use').count(),2);
+    const browserInvite=new URL(link);browserInvite.pathname='/platform/';const androidInvite=new URL(link);androidInvite.pathname='/platform/index.html';
+    assert.equal(await decodeInvitationQr(page),androidInvite.href);
+    await page.getByRole('radio',{name:'Web browser',exact:true}).check();assert.equal(await decodeInvitationQr(page),browserInvite.href);
+    await page.getByRole('radio',{name:'Android app',exact:true}).check();assert.equal(await decodeInvitationQr(page),androidInvite.href);
+    if(process.env.MARK_INVITE_SCREENSHOT){
+      // Capture the whole admin-generated card; fixed navigation is excluded
+      // from this component image so it cannot obscure the QR midway down it.
+      const capture={animations:'disabled',style:'main>header,.platform-section-menu{visibility:hidden!important}'};
+      await page.setViewportSize({width:320,height:760});
+      await page.locator('.platform-invite-card').screenshot({...capture,path:process.env.MARK_INVITE_SCREENSHOT});
+      await page.setViewportSize({width:390,height:844});
+      await page.locator('.platform-invite-card').screenshot({...capture,path:process.env.MARK_INVITE_SCREENSHOT.replace(/\.png$/,'-390.png')});
+    }
     const finder=page.locator('.platform-overview-search input');
     await finder.fill('does-not-exist');
     assert.equal(await page.locator('.platform-company-card').isVisible(),false);
@@ -484,8 +597,16 @@ test('founder can provision, scan the owner setup URL, and save a plan in mobile
     await company.getByText('Suspended').waitFor();
     await page.getByRole('link',{name:'Owner setup',exact:true}).click();
     await page.getByRole('button',{name:'Issue new invitation'}).click();
+    const previousSetupToken=issuedSetupToken;
+    const reissued=page.waitForResponse(response=>response.url()===scope+'/service'&&response.request().postDataJSON()?.action==='platform.company.reissue');
     await page.getByRole('form',{name:'Owner setup'}).getByRole('button',{name:'Issue new invitation'}).click();
-    await page.waitForFunction(previous=>document.querySelector('a[href*="#invite="]').href!==previous,link);
+    await reissued;assert.notEqual(issuedSetupToken,previousSetupToken);
+    const renewedWeb=scope+'/platform/?setup='+wid+'#invite='+issuedSetupToken,renewedApp=scope+'/platform/index.html?setup='+wid+'#invite='+issuedSetupToken;
+    await page.waitForFunction(expected=>document.querySelector('[data-invite-link=app] input')?.value===expected,renewedApp);
+    assert.equal(await page.locator('[data-invite-link=web] input').inputValue(),renewedWeb);
+    assert.equal(await decodeInvitationQr(page),renewedApp);
+    await page.getByRole('radio',{name:'Web browser',exact:true}).check();assert.equal(await decodeInvitationQr(page),renewedWeb);
+    await page.getByRole('radio',{name:'Android app',exact:true}).check();
     for(const [state,label] of [['owner_suspended','Owner account suspended'],['owner_expired','Owner account expired'],['owner_unavailable','Owner account unavailable']]){
       activation=state;
       await company.getByRole('button',{name:'Owner setup'}).click();

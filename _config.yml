@@ -1,0 +1,3 @@
+# GitHub Pages must publish the Android Digital Asset Links association.
+include:
+  - .well-known

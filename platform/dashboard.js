@@ -1306,8 +1306,9 @@
     function renderSetupInvitation(){
       if(!setup||companies.querySelector('.platform-invite-card')?.dataset.workspace===setup.workspace)return;
       companies.querySelector('.platform-invite-card')?.remove();
-      const link=el('a',setupLabels[lang.value][5]),url=new URL(location.pathname,location.origin);
+      const link=el('a',setupLabels[lang.value][5]),url=new URL('./',location.href);
       url.searchParams.set('setup',setup.workspace);url.hash='invite='+setup.code;link.href=url.href;
+      link.className='platform-invite-primary-link';
       const invitation=el('section');invitation.className='platform-invite-card';invitation.dataset.workspace=setup.workspace;
       invitation.append(link,el('p',t(14)),el('output',setup.code));createPanel.after(invitation);
       if(setup.subscription&&window.WFCompanyCreatePlan)invitation.append(window.WFCompanyCreatePlan.receipt(setup.subscription,lang.value));
@@ -1317,7 +1318,7 @@
         qr.classList.add('platform-setup-qr');qr.setAttribute('shape-rendering','crispEdges');
         qr.style.background='white';qr.setAttribute('role','img');qr.setAttribute('aria-label',setupLabels[lang.value][1]);
         invitation.append(qr);
-        window.WFPlatformInviteShare?.attach(invitation,{svg:qr,url:url.href,name:state.companies.find(item=>item.id===setup.workspace)?.name||'Mark Robot'});
+        window.WFPlatformInviteShare?.attach(invitation,{svg:qr,url:url.href,link,name:state.companies.find(item=>item.id===setup.workspace)?.name||'Mark Robot'});
       }).catch(()=>{}); // The selectable setup URL and code are already available.
     }
     renderSetupInvitation();
@@ -1594,6 +1595,8 @@
     form.className='platform-enrollment';form.noValidate=true;intro.className='owner-intro';
     const logo=el('img');logo.src='../app-icon-192.png';logo.alt='';logo.width=logo.height=48;
     intro.append(logo,el('h2',copy[0]),el('p',copy[1]));grid.className='owner-field-grid';form.append(intro,grid);content.append(form);
+    const invitationAddress=new URL(location.href);invitationAddress.hash='invite='+(invite||'');
+    const appChoice=window.WFOwnerInvite?.mountAppChoice?.(form,invitationAddress.href,new URL('../',location.href).href,lang.value);
     const fieldPaths=['M4 8h16v10H4z M8 8V6a4 4 0 0 1 8 0v2','M4 21v-2a7 7 0 0 1 14 0v2 M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0','M16 8v7a3 3 0 0 0 5 0v-3a9 9 0 1 0-5 8 M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0','M5 10h14v11H5z M8 10V7a4 4 0 0 1 8 0v3 M12 14v3','M5 10h14v11H5z M8 10V7a4 4 0 0 1 8 0v3 M9 15l2 2 4-4'];
     const hints=[];
     const passwordVisibility={
@@ -1738,7 +1741,7 @@
       if(!reply.ok||result?.ok!==true||result.workspaceId!==workspace)return explain(result?.error?.code,reply.status);
       if(result.pendingApproval===true){
         ownerApproval={approvalToken,username:normalized,password:pass.value,proof};
-        submittedWorkspace=workspace;invite=null;code.value=pass.value=confirm.value='';
+        submittedWorkspace=workspace;invite=null;appChoice?.dispose();code.value=pass.value=confirm.value='';
         showReceipt();return;
       }
       if(!result.session?.access_token)return explain(null,reply.status);

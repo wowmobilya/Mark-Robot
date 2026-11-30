@@ -54,7 +54,25 @@
     const result=classify(value,base);
     return result?.type==='owner'?result.url:null;
   }
-  if(typeof module==='object'&&module.exports){module.exports={classify,companyLink,parse};return;}
+  // Two existing documents, one proof. Only the exact index.html path is an
+  // Android App Link; the directory route remains an explicit browser choice.
+  function invitationLinks(value,base){
+    const result=classify(value,base);
+    if(result?.type!=='owner')return null;
+    const web=new URL(result.url),app=new URL(web.href);
+    app.pathname+='index.html';
+    return {web:web.href,app:app.href,workspace:result.workspace};
+  }
+  function androidIntent(value,base){
+    const links=invitationLinks(value,base);
+    if(!links)return null;
+    const app=new URL(links.app);
+    if(app.origin!=='https://markrobot.wowfurniture.com.tr'||app.pathname!=='/platform/index.html')return null;
+    // Android parses the last #Intent marker. Keep the invitation fragment in
+    // the data URI and never expose it in an HTTP query or a download URL.
+    return 'intent:'+links.app.slice('https:'.length)+'#Intent;scheme=https;package=tr.com.wowfurniture.markrobot;S.browser_fallback_url='+encodeURIComponent(links.web)+';end';
+  }
+  if(typeof module==='object'&&module.exports){module.exports={classify,companyLink,parse,invitationLinks,androidIntent};return;}
 
   // Each purpose has a heading, caption, paste label, submit action, explanation and switch action.
   const copy={
@@ -247,5 +265,33 @@
       disposed=true;reset();root.removeEventListener('pagehide',reset);doc.removeEventListener('visibilitychange',hide);details.remove();
     }};
   }
-  root.WFOwnerInvite={mount,parse,classify,companyLink,loadQrTools:decoder};
+  function mountAppChoice(container,value,base,lang){
+    const links=invitationLinks(value,base),intent=androidIntent(value,base);
+    if(!links||!intent||root.MarkRobotPushPort||/MarkRobotAndroid\//i.test(root.navigator?.userAgent||'')||!/Android/i.test(root.navigator?.userAgent||'')||
+      root.location.pathname!==new URL(links.app).pathname)return null;
+    const labels={
+      ar:['افتح الدعوة بالطريقة المناسبة لك','افتحها في Mark Robot إذا كان مثبتًا ويدعم روابط الدعوة، أو أكمل هنا من المتصفح.','فتح في تطبيق أندرويد','متابعة من المتصفح'],
+      en:['Choose how to open your invitation','Open in Mark Robot if the installed version supports invitation links, or continue here in your browser.','Open in Android app','Continue in browser'],
+      tr:['Davetinizi nasıl açacağınızı seçin','Yüklü sürüm davet bağlantılarını destekliyorsa Mark Robot’ta açın veya tarayıcıdan devam edin.','Android uygulamasında aç','Tarayıcıda devam et'],
+      fr:['Choisissez comment ouvrir votre invitation','Ouvrez Mark Robot si la version installée accepte les invitations, ou continuez dans le navigateur.','Ouvrir dans l’application Android','Continuer dans le navigateur'],
+      ru:['Выберите, как открыть приглашение','Откройте Mark Robot, если установленная версия поддерживает приглашения, или продолжите в браузере.','Открыть в приложении Android','Продолжить в браузере']
+    }[lang]||['Choose how to open your invitation','Open in Mark Robot or continue in your browser.','Open in Android app','Continue in browser'];
+    const create=(tag,text)=>{const el=doc.createElement(tag);if(text)el.textContent=text;return el;};
+    const panel=create('section'),heading=create('strong',labels[0]),hint=create('p',labels[1]),actions=create('div');
+    const open=create('a',labels[2]),stay=create('button',labels[3]);
+    panel.className='platform-invite-open';actions.className='platform-invite-open-actions';
+    panel.setAttribute('aria-label',labels[0]);open.className='btn btn-p';open.href=intent;open.rel='noreferrer';
+    stay.className='btn';stay.type='button';
+    const dispose=()=>{open.removeAttribute('href');panel.remove();};
+    stay.onclick=()=>{
+      // Keep any typed owner details and the in-memory proof. Replacing the
+      // address with its clean browser sibling cannot relaunch the app.
+      const web=new URL(links.web);
+      try{root.history.replaceState(null,'',web.pathname+web.search);}catch{}
+      dispose();container.querySelector('input[autocomplete="name"]')?.focus();
+    };
+    actions.append(open,stay);panel.append(heading,hint,actions);container.prepend(panel);
+    return {dispose};
+  }
+  root.WFOwnerInvite={mount,parse,classify,companyLink,invitationLinks,androidIntent,mountAppChoice,loadQrTools:decoder};
 })(globalThis);

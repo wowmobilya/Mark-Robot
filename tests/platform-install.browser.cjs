@@ -19,10 +19,22 @@ async function verifyInstalledLaunches(origin,admin,headed){
   try{
     let browser=await start();
     for(const id of ids){
-      await browser.send('PWA.install',{manifestId:id,installUrlOrBundleUrl:id});
-      // CDP installs bypass the user dialog and default to browser windows.
-      // Persist the same standalone preference as an accepted app installation.
-      await browser.send('PWA.changeAppUserSettings',{manifestId:id,displayMode:'standalone'});
+      const page=await context.newPage();
+      try{
+        await page.goto(id,{waitUntil:'domcontentloaded'});
+        if(id===origin+'/chat/')await page.waitForFunction(()=>window.WFMarkChatApp===true&&document.documentElement.hasAttribute('data-wf-chat-app')&&document.querySelector('#mainContent'));
+        await page.evaluate(()=>navigator.serviceWorker.ready);
+        await page.waitForFunction(worker=>navigator.serviceWorker.controller?.scriptURL===worker,id===admin?origin+'/platform/sw.js':origin+'/sw.js');
+        const pageCdp=await context.newCDPSession(page),manifest=await pageCdp.send('Page.getAppManifest');
+        assert.deepEqual(manifest.errors,[]);
+        assert.equal(manifest.manifest.id,id);assert.equal(manifest.manifest.startUrl,id);assert.equal(manifest.manifest.scope,id);
+        assert.deepEqual((await pageCdp.send('Page.getInstallabilityErrors')).installabilityErrors,[]);
+        // Without an install URL, the page-target command installs this checked
+        // document instead of starting a second hidden chat bootstrap.
+        await pageCdp.send('PWA.install',{manifestId:id});
+        // Persist the same standalone preference as an accepted app installation.
+        await browser.send('PWA.changeAppUserSettings',{manifestId:id,displayMode:'standalone'});
+      }finally{await page.close();}
     }
     await context.close();context=null;browser=await start();
     for(const id of ids){

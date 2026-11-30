@@ -387,7 +387,7 @@ test('offline navigation preserves the platform shell and does not replay enroll
  assert.equal(bare.status,302);assert.equal(bare.headers.get('location'),url('./platform/'));
  const dashboard=await f.request('./platform/',{mode:'navigate'});
  assert.equal(dashboard.tag,'network:'+url('./platform/index.html'));
- for(const page of ['./platform/?setup=fixture','./platform/recover.html?request=fixture']){
+ for(const page of ['./platform/?setup=fixture','./platform/index.html?setup=fixture','./platform/recover.html?request=fixture']){
   f.stores.get(f.context.qa.CACHE_NAME).set(url(page),response('invalid old copy'));
   assert.equal((await f.request(page,{mode:'navigate'})).type,'error');
  }

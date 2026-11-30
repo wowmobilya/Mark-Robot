@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "tr.com.wowfurniture.markrobot",
+      "sha256_cert_fingerprints": [
+        "21:05:B4:5F:9D:BA:AE:64:8C:C8:E7:13:FE:83:3B:42:3B:63:38:AC:01:1F:B1:31:A1:02:E6:D8:17:8F:6B:CC"
+      ]
+    }
+  }
+]

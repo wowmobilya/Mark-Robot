@@ -1,6 +1,45 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const {chromium}=require('playwright'),{randomBytes,randomUUID}=require('node:crypto');
+test('Android invitation keeps its proof through explicit browser continuation and hides the handoff inside the native app',async t=>{
+  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});t.after(()=>browser.close());
+  const root=path.resolve(__dirname,'..'),origin='https://markrobot.wowfurniture.com.tr';
+  const workspace='11111111-2222-4333-8444-555555555555',proof='a'.repeat(64);
+  const app=origin+'/platform/index.html?setup='+workspace+'#invite='+proof;
+  const web=origin+'/platform/?setup='+workspace+'#invite='+proof;
+  const android='Mozilla/5.0 (Linux; Android 15; Pixel 8) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36';
+  for(const language of ['ar','en','tr','fr','ru','native']){
+    const context=await browser.newContext({viewport:{width:320,height:740},locale:'ar',serviceWorkers:'block',userAgent:android+(language==='native'?' MarkRobotAndroid/0.5.0':'')});
+    const page=await context.newPage();let navigations=0,posts=0;
+    await page.route('**/*',async route=>{
+      const request=route.request(),url=new URL(request.url());
+      if(request.method()==='POST'){posts++;return route.abort();}
+      if(url.origin!==origin)return route.abort();
+      if(request.isNavigationRequest())navigations++;
+      const file=path.resolve(root,'.'+url.pathname.replace(/\/$/,'/index.html'));
+      if(!file.startsWith(root+path.sep)||!fs.statSync(file,{throwIfNoEntry:false})?.isFile())return route.fulfill({status:404,body:''});
+      return route.fulfill({path:file});
+    });
+    await page.goto(app);await page.locator('#owner-field-1').waitFor();
+    if(language!=='native')await page.selectOption('#lang',language,{force:true});
+    assert.equal(new URL(page.url()).hash,'');
+    assert.equal(await page.locator('#owner-field-0').inputValue(),proof);
+    const panel=page.locator('.platform-invite-open');
+    if(language==='native'){assert.equal(await panel.count(),0);await context.close();continue;}
+    await panel.waitFor();
+    const intent=await panel.locator('a').getAttribute('href');
+    assert.equal(intent,'intent:'+app.slice('https:'.length)+'#Intent;scheme=https;package=tr.com.wowfurniture.markrobot;S.browser_fallback_url='+encodeURIComponent(web)+';end');
+    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    await page.locator('#owner-field-1').fill('Fixture owner draft');
+    const before=navigations;await panel.locator('button').click();
+    assert.equal(new URL(page.url()).pathname,'/platform/');assert.equal(new URL(page.url()).hash,'');
+    assert.equal(await page.locator('#owner-field-1').inputValue(),'Fixture owner draft');
+    assert.equal(await page.locator('#owner-field-0').inputValue(),proof);
+    assert.equal(await panel.count(),0);assert.equal(navigations,before);assert.equal(posts,0);
+    assert.equal(await page.evaluate(p=>[...Object.values(localStorage),...Object.values(sessionStorage)].some(value=>value.includes(p)),proof),false);
+    await context.close();
+  }
+});
 test('invited owner gets field-specific corrections and a confirmed pending receipt',async()=>{
   const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
   const root=path.resolve(__dirname,'..'),workspaceId=randomUUID(),invite=randomBytes(32).toString('hex');
