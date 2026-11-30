@@ -40,7 +40,7 @@ test('native sender signs project-scoped OAuth, rechecks authorization and trans
     assert.deepEqual(message.android,{priority:'HIGH',ttl:'40s',restricted_package_name:'tr.com.wowfurniture.markrobot'});
     assert.equal(message.notification,undefined);
     assert.deepEqual(Object.keys(message.data).sort(),['bindingId','eventId','expiresAtMs','kind',...(
-      message.data.kind==='notice'?[]:['callId','roomId'])].sort());
+      message.data.kind==='notice'?['activity']:['callId','roomId'])].sort());
     if(outcome==='dead')return Response.json({error:{details:[{'@type':'type.googleapis.com/google.firebase.fcm.v1.FcmError',errorCode:'UNREGISTERED'}]}},{status:404});
     if(outcome==='rate')return Response.json({error:{}},{status:429,headers:{'retry-after':'90'}});
     return Response.json({name:'projects/'+project+'/messages/fixture'});
@@ -61,4 +61,25 @@ test('absent or wrong-project credentials never contact Google',async()=>{
     assert.equal(sender.configured,false);
     assert.equal((await sender.send({token,payload})).errorCode,'FCM_NOT_CONFIGURED');
   }
+});
+
+test('authorized chat preview is encrypted for the installation and bound to this recipient and event',async()=>{
+  const previewKey=Buffer.alloc(16,7).toString('base64url');
+  assert.equal(normalizeFcmSubscription({transport:'fcm',token,previewKey}).keys.auth,previewKey);
+  assert.throws(()=>normalizeFcmSubscription({transport:'fcm',token,previewKey:'bad'}));
+  let data;
+  const sender=createAndroidFcm({serviceAccount:JSON.stringify(credential),now:()=>clock,fetch:async(url,request)=>{
+    if(url.includes('oauth2'))return Response.json({access_token:'fixture',token_type:'Bearer',expires_in:3600});
+    assert(!request.body.includes('Fixture sender'));assert(!request.body.includes('Fixture chat'));
+    data=JSON.parse(request.body).message.data;
+    return Response.json({name:'projects/'+project+'/messages/fixture'});
+  }});
+  assert.equal((await sender.send({token,payload:{...payload,kind:'chat'},previewKey,
+    details:{mentioned:true,previewSender:'Fixture sender',previewText:'Fixture chat'},beforeSend:async()=>true})).status,'sent');
+  assert.equal(data.activity,'mention');
+  const [iv,cipher]=data.preview.split('.').map(x=>Buffer.from(x,'base64url'));
+  const key=await crypto.subtle.importKey('raw',Buffer.from(previewKey,'base64url'),'AES-GCM',false,['decrypt']);
+  const decrypt=aad=>crypto.subtle.decrypt({name:'AES-GCM',iv,additionalData:Buffer.from(aad)},key,cipher);
+  assert.deepEqual(JSON.parse(Buffer.from(await decrypt('b\na'))),['Fixture sender','Fixture chat']);
+  await assert.rejects(decrypt('other\na'));
 });

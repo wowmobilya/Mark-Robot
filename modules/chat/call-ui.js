@@ -711,6 +711,13 @@
    // An interrupted group can still carry the old microphone to some participants.
    const showMute=ownsMicrophone&&(!micUnavailable||state.localStream?.getAudioTracks().some(track=>track.readyState==='live'));
    if(invited){
+    if(!state.busy && doc.visibilityState==='visible' && root.WFPush?.takeNativeAnswer?.(c.id,c.roomId,c.kind)) {
+     const id=c.id;
+     Promise.resolve().then(()=>{
+      if(disposed||lastState?.call?.id!==id||!lastState.call.participants?.some(p=>p.id===api.getSession?.()?.userId&&p.status==='invited'))return;
+      silenceCall();return manager.accept();
+     }).catch(reason=>reportError(reason,id));
+    }
     const accept=control('answer',()=>{silenceCall();return manager.accept();},'handset','wf-calling-accept');accept.disabled=!!state.busy;
     actions.append(accept,control('reject',()=>{silenceCall();return manager.decline();},'hangup','wf-calling-danger'));
     if(ringer.needsGesture()&&(root.AudioContext||root.webkitAudioContext))
