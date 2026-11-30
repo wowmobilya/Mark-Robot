@@ -24,7 +24,7 @@
     const image=await createImageBitmap(camera,{resizeWidth:out.width,resizeHeight:out.height,resizeQuality:'low'});
     if(stopped){image.close();return;}
     worker.postMessage({frame:image,time:performance.now(),settings},[image]);
-    clearTimeout(watchdog);watchdog=setTimeout(fail,4000);
+    clearTimeout(watchdog);watchdog=setTimeout(fail,first?30000:4000);
    }catch(_){fail();}
   }
   worker.onerror=fail;
