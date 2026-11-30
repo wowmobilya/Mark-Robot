@@ -250,3 +250,41 @@ test('chat-only staff can explicitly request one test notification for their ena
   await page.waitForFunction(()=>!WFPush.getSnapshot().busy);
   assert.equal(await page.evaluate(()=>oldResult.textContent),'');assert.deepEqual(await page.evaluate(()=>pushGestures),[true,true,true,true]);
 });
+test('foreground permission recheck preserves the selected chat and draft; reconnect refreshes and a confirmed denial clears them',async t=>{
+  const browser=await launch();t.after(()=>browser.close());
+  const page=await browser.newPage({viewport:{width:390,height:844}});await prepare(page,{employee:true});
+  const last=page.locator('[data-msg="64"]'),draft=page.locator('.wf-chat-composer textarea');await last.waitFor({state:'attached'});
+  await draft.fill('Keep my draft through foreground verification');
+  await page.evaluate(()=>{
+    window.checking=false;WFAccountAccess.isRevalidating=()=>checking;
+    const can=WFAccountAccess.can;WFAccountAccess.can=p=>!checking&&can(p);
+    clockOffset+=70000;networkHeld=true;document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await page.waitForFunction(()=>waiters.length>0);
+  await page.evaluate(()=>{
+    checking=true;dispatchEvent(new Event('wf-cloud-session-change'));document.dispatchEvent(new Event('visibilitychange'));
+    unlockNetwork();
+  });
+  await page.waitForTimeout(150);
+  assert.equal(await last.count(),1);assert.equal(await draft.inputValue(),'Keep my draft through foreground verification');
+  await page.evaluate(()=>{messageCount=65;checking=false;dispatchEvent(new Event('wf-account-access-change'));});
+  await page.locator('[data-msg="65"]').waitFor({state:'attached'});
+  assert.equal(await draft.inputValue(),'Keep my draft through foreground verification');
+  await page.evaluate(()=>{allowed=false;dispatchEvent(new Event('wf-account-access-change'));});
+  await page.locator('.wf-module-notice').waitFor();assert.equal(await page.locator('[data-msg]').count(),0);
+});
+test('default chat wallpaper shows local doodles in both themes while explicit colors keep their own artwork',async t=>{
+  const browser=await launch();t.after(()=>browser.close());const page=await browser.newPage();await prepare(page);
+  const thread=page.locator('.wf-chat-thread');await page.locator('[data-msg="64"]').waitFor({state:'attached'});
+  await page.evaluate(()=>{prefs.markWallpaper='off';clockOffset+=70000;dispatchEvent(new Event('wf-account-access-change'));});
+  await page.waitForFunction(()=>document.querySelector('.wf-chat-feed')?.dataset.markPaper===undefined);
+  for(const theme of ['light','dark']){
+    await page.evaluate(theme=>document.documentElement.dataset.theme=theme,theme);
+    const style=await thread.evaluate(n=>{const s=getComputedStyle(n,'::before');return [s.backgroundImage,s.filter,s.pointerEvents];});
+    assert.match(style[0],/mark-chat-doodles/);assert.equal(style[2],'none');
+    assert.equal(style[1],theme==='dark'?'invert(1)':'none');
+  }
+  await page.evaluate(()=>{prefs.wallpaper='warm';clockOffset+=70000;dispatchEvent(new Event('wf-account-access-change'));});
+  await page.locator('.wf-chat-feed[data-wallpaper="warm"]').waitFor();
+  assert.doesNotMatch(await thread.evaluate(n=>getComputedStyle(n,'::before').backgroundImage),/doodles/);
+});

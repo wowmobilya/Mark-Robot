@@ -5,6 +5,7 @@ const trigger = '[data-wf-app-permissions]', dialog = '#wfAppPermissions';
 function instrument() {
   window.calls = []; window.stopped = 0; window.requests = 0; window.locationRequests = 0;
   Object.defineProperty(navigator,'permissions',{configurable:true,value:{query:async ({name})=>{
+    if(name==='geolocation')window.locationRequests++;
     if (name !== 'microphone') throw new TypeError('unknown descriptor');
     return {state:'denied'};
   }}});
@@ -36,8 +37,8 @@ test('opening permissions, querying state and signing in never request camera, m
   await page.keyboard.press('Escape'); assert.equal(await page.locator(trigger).evaluate(n=>n===document.activeElement),true);
   await page.evaluate(()=>{document.documentElement.dataset.wfAccountState='ready';});
   await page.locator(trigger).click();
-  await location.getByRole('button',{name:'Share my location with management'}).click();
-  assert.equal(await page.evaluate(()=>locationRequests),1);
+  assert.equal(await location.count(),0);
+  assert.equal(await page.evaluate(()=>locationRequests),0);
   await alerts.getByRole('button',{name:'Set up account notifications'}).click();
   assert.equal(await page.evaluate(()=>window.route),'notifications'); assert.equal(await page.evaluate(()=>requests),0);
 });
@@ -63,7 +64,7 @@ test('localized permission actions stay inside the lock and fit narrow widths',a
     await page.evaluate(lang=>document.documentElement.lang=lang,lang);
     await page.getByRole('button',{name:title}).click();
     const d = page.locator(dialog); assert.equal(await d.getAttribute('dir'),lang==='ar'?'rtl':'ltr');
-    assert.equal(await d.locator('h2').innerText(),title);assert.equal(await d.locator('section').count(),5);
+    assert.equal(await d.locator('h2').innerText(),title);assert.equal(await d.locator('section').count(),4);
     assert.equal(await d.evaluate(n=>n.scrollWidth <= n.clientWidth && !!n.closest('#wfAccountLock')),true);
     await d.locator('.wf-device-close').click();
   }

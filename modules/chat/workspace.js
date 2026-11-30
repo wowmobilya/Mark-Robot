@@ -373,7 +373,7 @@
       noticesReady=true;if(newest)incomingNotice=newest;drawNotice();
     }
     function actionStatus(error){
-      if(!alive)return;
+      if(!alive||error?.code==='SESSION_CHECKING')return;
       const signIn=error?.status===401||['AUTH_REQUIRED','SESSION_EXPIRED','SESSION_REVOKED'].includes(error?.code);
       if(signIn||error?.code==='ACCESS_DENIED'||error?.code==='PERMISSION_DENIED'||error?.status===403){
         incomingNotice=null;drawNotice();
@@ -1947,7 +1947,7 @@
       scrubInbox();drawNotice();drawRooms();
     }
     async function poll(){
-      if(polling||initializing||openingRoom||!alive||root.document.hidden||!me)return;polling=true;
+      if(polling||initializing||openingRoom||!alive||root.document.hidden||api.isRevalidating?.()||!me)return;polling=true;
       try{
         await refreshRooms();await loadFeed();
         refreshProduction(root.navigator.onLine!==false&&!api.getConnection?.()?.offlineVerified&&!feed?._sync?.stale);
@@ -2002,7 +2002,7 @@
       }finally{initializing=false;}
     }
     const rightsChanged=()=>{
-      if(!alive)return;directory?.checkAccess();
+      if(!alive||api.isRevalidating?.())return;directory?.checkAccess();
       if(identity()!==mountedIdentity||!api.can('chat.view')){actionStatus({code:'SESSION_REVOKED',status:401});return;}
       if(room&&!roomNow(room.id)){actionStatus({code:'ACCESS_DENIED'});return;}
       scrubInbox();drawNotice();drawRooms();

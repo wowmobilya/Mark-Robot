@@ -369,6 +369,14 @@ html[data-theme=dark] #page-chat .wf-chat {
 #page-chat .wf-chat-thread:not(:has(.wf-chat-feed[data-mark-paper])) {background:var(--chat-canvas)}
 #page-chat .wf-chat-feed {padding:.65rem clamp(.65rem,2vw,2rem);background-color:var(--chat-canvas)}
 #page-chat .wf-chat-feed[data-wallpaper=plain] {background-color:var(--chat-canvas)}
+/* The everyday thread uses the same local line art as the explicit Mark themes. */
+#page-chat .wf-chat-thread:has(.wf-chat-feed[data-wallpaper=plain]:not([data-mark-paper])) {isolation:isolate}
+#page-chat .wf-chat-thread:has(.wf-chat-feed[data-wallpaper=plain]:not([data-mark-paper]))::before {
+  content:"";position:absolute;inset:0;pointer-events:none;background:url("../../assets/mark-chat-doodles.svg") repeat 0 0/300px 300px;opacity:.055;
+}
+html[data-theme=dark] #page-chat .wf-chat-thread:has(.wf-chat-feed[data-wallpaper=plain]:not([data-mark-paper]))::before {filter:invert(1);opacity:.075}
+#page-chat .wf-chat-thread .wf-chat-feed[data-wallpaper=plain]:not([data-mark-paper]) {position:relative;z-index:1;background:transparent}
+#page-chat .wf-chat-thread:has(.wf-chat-feed[data-wallpaper=plain]) .wf-chat-paging {z-index:2}
 #page-chat .wf-chat-bubble {border:0;border-radius:17px;border-start-start-radius:5px;padding:.5rem .75rem}
 #page-chat .wf-chat-line.own .wf-chat-bubble {border:0;border-radius:17px;border-start-end-radius:5px;background:var(--chat-outgoing)}
 #page-chat .wf-chat-day {border:0;padding:.25rem .75rem;box-shadow:0 1px 2px rgb(0 0 0 / 6%)}
