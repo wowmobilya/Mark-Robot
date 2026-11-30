@@ -286,7 +286,9 @@
       await open();
       const id=await opaqueId('cache',record.id);
       record={...record,id};
-      const sealed=value&&record.bytes<=budget&&record.bytes<=(record.kind==='blob'?max.blobBytes:max.pageBytes)
+      // Keep encryption overhead in the eviction budget, while sizing a media file by its actual contents.
+      const withinLimit=record.kind==='blob'?value?.blob instanceof Blob&&value.blob.size<=max.blobBytes:record.bytes<=max.pageBytes;
+      const sealed=value&&record.bytes<=budget&&withinLimit
         ?await sealValue('cache',b,id,value):null;
       return scoped(b,['cache','content','jobs','composers'],'readwrite',async (s,live) => {
         if ((live.versions[record.family]||0) !== version) return 'changed';
