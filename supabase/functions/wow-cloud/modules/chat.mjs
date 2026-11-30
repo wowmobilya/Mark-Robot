@@ -134,6 +134,8 @@ export function createChatActions({moduleRpc,storage,voiceTurn={},fetchImpl=fetc
   const callValidators={
     start:body=>({roomId:uuid(body.roomId),kind:choice(body.kind,['audio','video'])}),
     inbox:()=>({}),
+    people:body=>({roomId:uuid(body.roomId),callId:uuid(body.callId),query:String(body.query||'').slice(0,80)}),
+    invite:body=>({roomId:uuid(body.roomId),callId:uuid(body.callId),targetId:uuid(body.targetId)}),
     status:body=>({callId:uuid(body.callId)}),
     accept:body=>({callId:uuid(body.callId)}),
     decline:body=>({callId:uuid(body.callId)}),
