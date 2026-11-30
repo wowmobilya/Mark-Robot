@@ -125,12 +125,13 @@
     edited:['Edited','معدلة','Düzenlendi','Modifié','Изменено'],forwarded:['Forwarded','معاد توجيهها','İletildi','Transféré','Переслано'],
     typing:['Typing…','يكتب…','Yazıyor…','Écrit…','Печатает…'],download:['Download','تنزيل','İndir','Télécharger','Скачать'],play:['Open media','فتح الوسائط','Medyayı aç','Ouvrir le média','Открыть медиа'],
     speed:['Playback speed','سرعة التشغيل','Oynatma hızı','Vitesse de lecture','Скорость воспроизведения'],actionsConfirm:['Confirm this action?','هل تريد تأكيد الإجراء؟','İşlem onaylansın mı?','Confirmer cette action ?','Подтвердить действие?'],
-    queue:['Waiting to send. Keep chat open to retry when connected.','بانتظار الإرسال. أبقِ الدردشة مفتوحة لإعادة المحاولة عند الاتصال.','Gönderim bekliyor. Bağlantı gelene kadar sohbeti açık tutun.','Envoi en attente. Gardez la discussion ouverte pour réessayer à la reconnexion.','Ожидание отправки. Оставьте чат открытым до подключения.'],
+    queue:['Waiting to send. Keep chat open to retry when connected.','بانتظار الاتصال. أبقِ المحادثة مفتوحة ليتمّ الإرسال.','Gönderim bekliyor. Bağlantı gelene kadar sohbeti açık tutun.','Envoi en attente. Gardez la discussion ouverte pour réessayer à la reconnexion.','Ожидание отправки. Оставьте чат открытым до подключения.'],
     sessionNeeded:['Sign in again to open chat.','سجّل الدخول مجدداً لفتح الدردشة.','Sohbet için yeniden giriş yapın.','Reconnectez-vous pour ouvrir la discussion.','Войдите снова, чтобы открыть чат.'],
     initFailed:['Could not open chat.','تعذّر فتح الدردشة.','Sohbet açılamadı.','Impossible d’ouvrir la discussion.','Не удалось открыть чат.'],
     roomsFailed:['Could not load conversations.','تعذّر تحميل قائمة المحادثات.','Sohbetler yüklenemedi.','Impossible de charger les discussions.','Не удалось загрузить список чатов.'],
     feedFailed:['Could not load messages.','تعذّر تحميل الرسائل.','Mesajlar yüklenemedi.','Impossible de charger les messages.','Не удалось загрузить сообщения.'],
     membersFailed:['Could not load room members.','تعذّر تحميل أعضاء الغرفة.','Oda üyeleri yüklenemedi.','Impossible de charger les membres.','Не удалось загрузить участников.'],
+    sendFailed:['Couldn’t send','تعذّر الإرسال','Gönderilemedi','Échec de l’envoi','Не отправлено'],
     retry:['Retry','إعادة المحاولة','Yeniden dene','Réessayer','Повторить'],selected:['Selected','محدد','Seçili','Sélection','Выбрано'],back:['Conversations','المحادثات','Sohbetler','Conversations','Беседы'],
     created:['Group created','تم إنشاء المجموعة','Grup oluşturuldu','Groupe créé','Группа создана'],renamed:['Group updated','تم تعديل المجموعة','Grup güncellendi','Groupe modifié','Группа изменена'],
     unread:['Unread','غير مقروءة','Okunmadı','Non lus','Не прочитано'],preview:['Preview','معاينة','Önizleme','Aperçu','Просмотр'],nextMatch:['Next match','النتيجة التالية','Sonraki sonuç','Résultat suivant','Следующее совпадение'],
@@ -225,7 +226,7 @@
       try{if(JSON.stringify(state).length<=2097152)return state;state.views=[];return JSON.stringify(state).length<=2097152?state:null;}catch(_){return null;}
     }
     const act=(label,fn,cls)=>button(label,run(fn),cls);
-    const shapes={back:'M19 12H5m6-6-6 6 6 6',search:'M21 21l-5-5 M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0',direct:'M4 5h12M4 9h9M4 13h6M14 20l2.5-.5L22 14l-2-2-5.5 5.5z',group:'M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M14 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0M20 8v6m-3-3h6',profile:'M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0',archive:'M3 4h18v4H3zM5 8v12h14V8M10 12h4',voice:'M9 5a3 3 0 0 1 6 0v7a3 3 0 0 1-6 0zM5 11v1a7 7 0 0 0 14 0v-1M12 19v3m-3 0h6',send:'M22 2L9 15m13-13-7 20-4-9-9-4z',attach:'M17 7v10a5 5 0 0 1-10 0V5a3 3 0 0 1 6 0v12a1 1 0 0 1-2 0V6',more:'M12 4h.01M12 12h.01M12 20h.01',close:'M6 6l12 12M6 18 18 6',document:'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h5',gallery:'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM3 16l5-5 5 5 3-3 5 5M15 7h.01',camera:'M8 5l1-2h6l1 2h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM16 13a4 4 0 1 1-8 0 4 4 0 0 1 8 0',quick:'m13 2-9 12h7l-1 8 10-13h-7z',order:'M9 4H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-4M9 2h6v4H9zM7 11h10M7 16h7',location:'M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0ZM15 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0',folder:'M3 5h6l2 2h10v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 11h18',video:'M4 5h11a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM17 10l5-3v10l-5-3'};
+    const shapes={retry:'M20 7v5h-5 M20 12a8 8 0 1 0-2.4 5.7',back:'M19 12H5m6-6-6 6 6 6',search:'M21 21l-5-5 M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0',direct:'M4 5h12M4 9h9M4 13h6M14 20l2.5-.5L22 14l-2-2-5.5 5.5z',group:'M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M14 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0M20 8v6m-3-3h6',profile:'M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0',archive:'M3 4h18v4H3zM5 8v12h14V8M10 12h4',voice:'M9 5a3 3 0 0 1 6 0v7a3 3 0 0 1-6 0zM5 11v1a7 7 0 0 0 14 0v-1M12 19v3m-3 0h6',send:'M22 2L9 15m13-13-7 20-4-9-9-4z',attach:'M17 7v10a5 5 0 0 1-10 0V5a3 3 0 0 1 6 0v12a1 1 0 0 1-2 0V6',more:'M12 4h.01M12 12h.01M12 20h.01',close:'M6 6l12 12M6 18 18 6',document:'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h5',gallery:'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM3 16l5-5 5 5 3-3 5 5M15 7h.01',camera:'M8 5l1-2h6l1 2h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM16 13a4 4 0 1 1-8 0 4 4 0 0 1 8 0',quick:'m13 2-9 12h7l-1 8 10-13h-7z',order:'M9 4H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-4M9 2h6v4H9zM7 11h10M7 16h7',location:'M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0ZM15 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0',folder:'M3 5h6l2 2h10v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 11h18',video:'M4 5h11a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM17 10l5-3v10l-5-3'};
     shapes.sent='m5 12 4 4L20 5'; shapes.read='m2 12 4 4L17 5m-5 10 2 2L24 6';
     shapes.dockRooms='M21 11a8 8 0 0 1-8 8H8l-5 3 1.5-5A8 8 0 0 1 3 12v-1a8 8 0 0 1 8-8h2a8 8 0 0 1 8 8z';
     shapes.dockCalls='M6 3h3l2 5-2 2a14 14 0 0 0 5 5l2-2 5 2v3a3 3 0 0 1-3 3C10 20 4 14 3 6a3 3 0 0 1 3-3z';
@@ -951,14 +952,14 @@
       const date=el('time',new Intl.DateTimeFormat(language,{dateStyle:'medium'}).format(posted),'wf-chat-day');
       date.dateTime=posted.toISOString();feedBox.append(date);
     }
-    const pendingLabel=item=>t(item.state==='sent'?'sent':item.state==='sending'?'sendingNote':item.state==='failed'?'retry':'queued');
+    const pendingLabel=item=>t(item.state==='sent'?'sent':item.state==='sending'?'sendingNote':item.state==='failed'?'sendFailed':'queued');
     function appendOutgoing(key,item){
       const row=el('article',null,'wf-chat-line own'),bubble=el('div',null,'wf-chat-bubble');
       row.dataset.timelineKey='pending:'+key;row.dataset.pending=key;
       row.dataset.receipt=['sent','failed'].includes(item.state)?item.state:'pending';row.dataset.receiptLabel=pendingLabel(item);
       if(item.previewData){const picture=el('img',null,'wf-chat-draft-image');picture.src=item.previewData;picture.alt=item.fileName||t('attachment');bubble.append(picture);}
       bubble.append(el('p',item.text||t('attachment')),el('small',pendingLabel(item)));
-      if(item.state==='failed'&&item.retry)bubble.append(act(t('retry'),item.retry),act(t('cancel'),()=>{
+      if(item.state==='failed'&&item.retry)bubble.append(iconButton('retry',t('retry'),item.retry),act(t('cancel'),()=>{
         if(durable.get(key)===item&&!item.running){durable.delete(key);redrawTimeline();}
       }));
       row.append(bubble);feedBox.append(row);
@@ -1812,7 +1813,7 @@
         };
         trailingTools.append(primary);updateComposeAction();
       }
-      if(durable.size&&api.syncNow)draftInfo.append(act(t('retry'),async()=>{await api.syncNow();await loadFeed();}));
+      if(durable.size&&api.syncNow)draftInfo.append(iconButton('retry',t('retry'),async()=>{await api.syncNow();await loadFeed();}));
       fitDraft();
     }
     async function startRecord(kind='audio'){
