@@ -45,8 +45,12 @@ function runtime({initial=identity(),readFailure=false,missingPolicy=false,tabSt
     get display(){return this.getPropertyValue('display');}set display(value){this.setProperty('display',value);}
   }
   class Element{
-    constructor(tag='div'){this.tagName=tag.toUpperCase();this.children=[];this.parentElement=null;this.dataset={};this.attrs={};this.listeners={};this.hidden=false;this.value='';this.style=new StyleDeclaration(this);this._text='';this.className='';}
-    set textContent(value){this._text=String(value);this.children=[];}get textContent(){return this._text+this.children.map(child=>child.textContent).join('');}
+    constructor(tag='div'){this.nodeType=1;this.tagName=tag.toUpperCase();this.children=[];this.parentElement=null;this.dataset={};this.attrs={};this.listeners={};this.hidden=false;this.value='';this.style=new StyleDeclaration(this);this._text='';this.className='';}
+    set textContent(value){
+      const removedNodes=[...this.children,...(this._text?[{nodeType:3}]:[])];
+      this._text=String(value);this.children=[];
+      mutation({type:'childList',target:this,addedNodes:this._text?[{nodeType:3}]:[],removedNodes});
+    }get textContent(){return this._text+this.children.map(child=>child.textContent).join('');}
     get previousElementSibling(){return this.parentElement?.children[this.parentElement.children.indexOf(this)-1]||null;}
     get inert(){return this.hasAttribute('inert');}set inert(value){if(value)this.setAttribute('inert','');else this.removeAttribute('inert');}
     append(...nodes){for(const node of nodes){node.remove();node.parentElement=this;this.children.push(node);mutation({type:'childList',target:this,addedNodes:[node],removedNodes:[]});}}
@@ -606,4 +610,15 @@ test('overlapping employee foreground checks keep the signed-in page ready and e
  const priorToasts=h.toasts.length;assert.equal(h.access.allow('chat.view'),false);assert.equal(h.toasts.length,priorToasts);
  release();await h.settle();assert.equal(h.access.isRevalidating(),false);assert.equal(h.reloads(),0);
  assert.equal(h.emittedEvents.filter(e=>e.type==='wf-account-access-change').length-before,1);
+});
+
+test('text updates do not schedule whole-page permission scans, and new controls still do',async()=>{
+  const env=runtime();await env.signed();
+  const main=env.document.getElementById('mainContent'),timer=env.document.createElement('span');
+  main.append(timer);await env.settle();const initial=env.frameRuns();
+  for(let i=0;i<5;i++){timer.textContent=String(i);await env.settle();}
+  assert.equal(env.frameRuns(),initial);
+  const button=env.document.createElement('button');button.setAttribute('data-wf-permission','accounts.manage');
+  main.append(button);await env.settle();assert.ok(env.frameRuns()>initial);assert.ok(button.hasAttribute('data-wf-access-hidden'));
+  const inserted=env.frameRuns();main.textContent='';await env.settle();assert.ok(env.frameRuns()>inserted);
 });
