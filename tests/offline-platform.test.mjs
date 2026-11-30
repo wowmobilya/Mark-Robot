@@ -717,3 +717,22 @@ test('a confirmed room deletion fences the old roster, checkpoints, pending send
   const jobs=await tab.listOutbox();assert.equal(jobs.find(r=>r.queueId===q.queueId).status,'quarantined');assert.equal(jobs.find(r=>r.queueId===keep.queueId).status,'pending');
   h.engine.dispose();other.engine.dispose();
 });
+test('opened chat media uses encrypted room-bound bytes with a live delivery proof and an authorized saved feed',async()=>{
+ const h=harness(),v=h.view('chat.view'),roomId=uu(),chat={roomId},rowsInRoom=[];
+ for(const kind of ['pdf','audio','image','video']){
+  const mime={pdf:'application/pdf',audio:'audio/wav',image:'image/png',video:'video/mp4'}[kind];
+  const blob=new Blob(['synthetic-private-'+kind],{type:mime}),digest=Buffer.from(await webcrypto.subtle.digest('SHA-256',await blob.arrayBuffer())).toString('hex');
+  const msg={roomId,id:String(rowsInRoom.length+1),asset:{id:uu(),kind,bytes:blob.size}};rowsInRoom.push(msg);
+  h.remote(action=>action==='chat.feed'?{messages:[...rowsInRoom],typing:[],prefs:{}}:{url:'https://bucket.invalid/test?token=secret',digest,mime,expiresAt:new Date(h.clock.ms+60000).toISOString()});
+  await v.request('chat.feed',chat,{refresh:true});
+  await v.localChatMedia.put(msg,chat,blob);assert.equal(await v.localChatMedia.get(msg,chat),null);
+  await v.request('chat.asset',{roomId,messageId:msg.id});
+  await v.localChatMedia.put(msg,chat,new Blob(['tamper'],{type:mime}));assert.equal(await v.localChatMedia.get(msg,chat),null);
+  await v.localChatMedia.put(msg,chat,blob);assert.equal(await (await v.localChatMedia.get(msg,chat)).text(),'synthetic-private-'+kind);
+ }
+ h.setOnline(false);const count=h.calls.length;for(const msg of rowsInRoom)assert.ok((await v.localChatMedia.get(msg,chat)).size>0);
+ assert.equal(h.calls.length,count);assert.equal(await v.localChatMedia.get({...rowsInRoom[0],expiresAt:new Date().toISOString()},chat),null);
+ assert.equal(await v.localChatMedia.get({...rowsInRoom[0],roomId:uu()},chat),null);
+ assert.doesNotMatch(JSON.stringify(await rows(h.store,'content')),/synthetic-private|token=secret/);
+ h.setAllowed(p=>p!=='chat.view');await assert.rejects(v.localChatMedia.get(rowsInRoom[0],chat));h.engine.dispose();
+});

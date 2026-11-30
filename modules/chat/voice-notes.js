@@ -102,7 +102,7 @@
     }
     function warm(entry){
       const cn=root.navigator?.connection,size=Number(entry.message?.asset?.bytes);
-      if(document.hidden||root.navigator?.onLine===false||cn?.saveData||['slow-2g','2g','3g'].includes(cn?.effectiveType)||
+      if(document.hidden||root.navigator?.onLine===false||cn?.saveData||!(cn?.effectiveType==='4g'||['wifi','ethernet'].includes(cn?.type))||
         !authorized(entry)||entry.file||entry.message.expiresAt||!Number.isSafeInteger(size)||size<=0||size>384*1024||
         warming.has(entry)||warming.size>=2)return;
       const controller=new AbortController(),row={controller,task:null};warming.set(entry,row);
