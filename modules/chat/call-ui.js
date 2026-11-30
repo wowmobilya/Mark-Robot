@@ -54,6 +54,11 @@
   minimize:['تصغير المكالمة','Minimize call','Aramayı küçült','Réduire l’appel','Свернуть звонок'],
   restore:['فتح شاشة المكالمة','Return to call','Aramaya dön','Revenir à l’appel','Вернуться к звонку'],
   joined:['انضمّ','Joined','Katıldı','En ligne','В звонке'],
+  addPerson:['إضافة شخص','Add person','Kişi ekle','Ajouter une personne','Добавить участника'],
+  findPerson:['ابحث بالاسم','Search by name','Ada göre ara','Rechercher par nom','Поиск по имени'],
+  noPeople:['لا يوجد أشخاص متاحون','No available people','Uygun kişi yok','Aucune personne disponible','Нет доступных участников'],
+  inviteError:['تعذّرت الدعوة. حاول مجددًا.','Could not invite. Try again.','Davet gönderilemedi. Tekrar deneyin.','Invitation impossible. Réessayez.','Не удалось пригласить. Повторите попытку.'],
+  peopleError:['تعذّر تحميل الأشخاص','Could not load people','Kişiler yüklenemedi','Chargement impossible','Не удалось загрузить участников'],
   participants:['المشاركون','Participants','Katılımcılar','Participants','Участники'],
   history:['سجل المكالمات','Call history','Arama geçmişi','Historique des appels','История звонков'],
   historyIn:['واردة','Incoming','Gelen','Entrant','Входящий'],
@@ -325,6 +330,7 @@
   const timestamp=value=>new Date(value||Date.now()).toLocaleString(locale(),{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
   let effectsPanel=false,moreTools=false;
   const glyphs={
+   addPerson:'<circle cx="9" cy="7" r="3.5"/><path d="M2 20v-2a7 7 0 0 1 13-3m4-6v8m-4-4h8"/>',
    more:'<circle cx="4" cy="12" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><circle cx="20" cy="12" r="1.4" fill="currentColor"/>',
    share:'<rect x="2" y="4" width="20" height="14" rx="2"/><path d="M8 21h8m-4-5V7m-4 4 4-4 4 4"/>',
    effects:'<path d="m12 3 2 6 6 2-6 2-2 6-2-6-6-2 6-2Zm7 12 1 3 3 1-3 1-1 3-1-3-3-1 3-1Z"/>',
@@ -701,8 +707,46 @@
   root.navigator?.mediaDevices?.addEventListener?.('devicechange',outputChanged);
   root.addEventListener('resize',schedulePip);root.addEventListener('orientationchange',schedulePip);root.visualViewport?.addEventListener('resize',schedulePip);
   if(root.ResizeObserver){layoutObserver=new root.ResizeObserver(schedulePip);for(const node of [panel,head,dock,utilities,bar])layoutObserver.observe(node);}
-  let voiceDialog=null;
+  let voiceDialog=null,inviteDialog=null;
+  const canInvite=c=>c?.status==='active'&&api.can?.('chat.edit')&&typeof manager?.invitePeople==='function'&&
+   typeof manager.invitePerson==='function'&&c.participants?.some(p=>p.id===api.getSession?.()?.userId&&p.status==='joined')&&
+   c.participants.filter(p=>['invited','joined'].includes(p.status)).length<4;
+  function chooseInvite(c){
+   if(inviteDialog||!canInvite(c)||lastState?.call?.id!==c.id)return;
+   const sheet=doc.createElement('dialog'),head=doc.createElement('header'),heading=doc.createElement('h2');
+   const close=doc.createElement('button'),search=doc.createElement('input'),status=doc.createElement('p'),list=doc.createElement('div');
+   sheet.className='wf-voice-sheet wf-call-invite-sheet';sheet.dir=panel.dir;sheet.dataset.callId=c.id;inviteDialog=sheet;
+   heading.textContent=t('addPerson');sheet.setAttribute('aria-label',heading.textContent);
+   close.type='button';close.textContent='×';close.setAttribute('aria-label',({ar:'إغلاق',en:'Close',tr:'Kapat',fr:'Fermer',ru:'Закрыть'})[locale()]);close.onclick=()=>sheet.close();
+   head.append(heading,close);search.type='search';search.maxLength=80;search.placeholder=t('findPerson');search.setAttribute('aria-label',search.placeholder);
+   status.setAttribute('role','status');sheet.append(head,search,status,list);doc.body.append(sheet);sheet.showModal();search.focus();
+   let revision=0,delay,sending=false;
+   const live=()=>!disposed&&sheet.open&&lastState?.call?.id===c.id&&lastState.call.roomId===c.roomId&&canInvite(lastState.call);
+   async function load(seq){
+    if(!live()||seq!==revision)return;
+    try{
+     const people=await manager.invitePeople(search.value.trim());if(!live()||seq!==revision)return;
+     const current=new Set(lastState.call.participants.filter(p=>['invited','joined'].includes(p.status)).map(p=>p.id));
+     for(const person of people||[]){
+      if(!person?.id||!person?.name||current.has(person.id))continue;
+      const choice=doc.createElement('button');choice.type='button';choice.dir='auto';choice.textContent=person.name;
+      choice.onclick=async()=>{
+       if(!live()||seq!==revision||sending)return;
+       sending=true;search.disabled=true;list.querySelectorAll('button').forEach(b=>b.disabled=true);
+       try{await manager.invitePerson(person.id);if(sheet.open)sheet.close();}
+       catch{if(live()){status.textContent=t('inviteError');sending=false;search.disabled=false;list.querySelectorAll('button').forEach(b=>b.disabled=false);}}
+      };list.append(choice);current.add(person.id);
+     }
+     if(!list.childElementCount)status.textContent=t('noPeople');
+    }catch{if(live()&&seq===revision)status.textContent=t('peopleError');}
+   }
+   search.oninput=()=>{clearTimeout(delay);const seq=++revision;list.replaceChildren();status.textContent='';delay=setTimeout(()=>load(seq),150);};
+   sheet.addEventListener('close',()=>{revision++;clearTimeout(delay);sheet.remove();if(inviteDialog===sheet)inviteDialog=null;
+    if(!disposed&&lastState?.call?.id===c.id)panel.querySelector('[data-call-control=addPerson]')?.focus({preventScroll:true});},{once:true});
+   load(++revision);
+  }
   function render(){
+   if(inviteDialog&&(inviteDialog.dataset.callId!==lastState?.call?.id||!canInvite(lastState?.call)))inviteDialog.close();
    if(voiceDialog && voiceDialog.dataset.callId!==lastState?.call?.id)voiceDialog.close();
    if(disposed)return;
    language=locale();displayHistory();const state=lastState;const c=state?.call;
@@ -799,6 +843,7 @@
       utilities.append(control('ringSound',event=>Promise.resolve(ringer.unlock(event)).then(render),'speaker'));
    }else{
     if(c.status==='active'){
+     if(canInvite(c)){const add=control('addPerson',()=>chooseInvite(c),'addPerson');add.setAttribute('aria-haspopup','dialog');utilities.append(add);}
      const audioPaused=remoteMuted||retryIncoming;
      const incomingAudio=control(audioPaused?'unremoteAudio':'remoteAudio',event=>{
        if(disposed||lastState?.call?.id!==c.id)return;
@@ -1009,7 +1054,7 @@
      selectRoom(null).catch(()=>{});
     };
    },
-   dispose(){voiceDialog?.close();stopNativeRing();if(nativeAudio?.onmessage===nativeReply)nativeAudio.onmessage=null;for(const done of nativeWait.values())done(null);root.removeEventListener('mark-native-call-route',nativeChanged);disposed=true;holdAudio();cancelDrag();selfUnit.stopWatch?.();selfVideo.srcObject=null;for(const unit of remote.values())detachRemote(unit);remote.clear();
+   dispose(){inviteDialog?.close();voiceDialog?.close();stopNativeRing();if(nativeAudio?.onmessage===nativeReply)nativeAudio.onmessage=null;for(const done of nativeWait.values())done(null);root.removeEventListener('mark-native-call-route',nativeChanged);disposed=true;holdAudio();cancelDrag();selfUnit.stopWatch?.();selfVideo.srcObject=null;for(const unit of remote.values())detachRemote(unit);remote.clear();
     if(callClock)root.clearInterval(callClock);if(pipFrame!==null)root.cancelAnimationFrame(pipFrame);layoutObserver?.disconnect();
     root.removeEventListener('resize',schedulePip);root.removeEventListener('orientationchange',schedulePip);root.visualViewport?.removeEventListener('resize',schedulePip);root.navigator?.mediaDevices?.removeEventListener?.('devicechange',outputChanged);
     stage.removeEventListener('pointerdown',pointerDown);stage.removeEventListener('pointermove',pointerMove);stage.removeEventListener('pointerup',pointerEnd);stage.removeEventListener('pointercancel',pointerEnd);stage.removeEventListener('lostpointercapture',pointerEnd);stage.removeEventListener('click',previewClick);stage.removeEventListener('keydown',previewKey);

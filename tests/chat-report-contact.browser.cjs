@@ -11,7 +11,7 @@ test('company report contact scopes pending private answers and issues no messag
   await page.goto('https://contact.test/');
   for(const f of ['modules/files/core.js','modules/chat/report-contact.js'])await page.addScriptTag({path:path.join(root,f)});
   await page.evaluate(()=>{
-   window.access='one';window.WFMarkVoice={accountScope:()=>access};window.calls=0;
+   window.speechRequests=[];window.MarkReportSpeechPort={postMessage:s=>speechRequests.push(JSON.parse(s))};window.access='one';window.WFMarkVoice={accountScope:()=>access};window.calls=0;
    const api={getSession:()=>({authenticated:true,role:window.testRole||'owner',workspaceId:'qa',userId:'user'}),can:()=>true};
    const data=['تقرير اليوم','المبيعات ١٢٫٠٣ دولار','الدفعات ٥ دولارات','المبالغ المعادة صفر'];
    const segments=data.map((text,i)=>{const start=data.slice(0,i).join(' ').length+(i?1:0);return{text,start,end:start+text.length};});
@@ -26,6 +26,10 @@ test('company report contact scopes pending private answers and issues no messag
   await page.locator('[data-room-id]').click();
   await page.getByText('الدفعات ٥ دولارات',{exact:false}).first().waitFor();
   assert.equal(await page.locator('dialog[open] img[src="/assets/mark-face.svg"]').count(),1);
+  await page.locator('[data-mark-report-mic]').click();
+  await page.evaluate(()=>MarkReportSpeechPort.onmessage({data:JSON.stringify({id:speechRequests[0].id,status:'result',text:'قديش كانت مبيعاتنا اليوم؟'})}));
+  assert.equal(await page.getByRole('textbox').inputValue(),'قديش كانت مبيعاتنا اليوم؟');
+  assert.equal(await page.evaluate(()=>calls),1);
   await page.getByRole('textbox').fill('كم كانت مبيعات اليوم؟');await page.getByRole('button',{name:'اسأل',exact:true}).click();
   assert.equal(await page.locator('.wf-mark-chat-answer section').count(),2);
   await page.getByRole('textbox').fill('مبيعات أحمد');await page.getByRole('button',{name:'اسأل',exact:true}).click();

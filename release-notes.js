@@ -52,6 +52,10 @@
     ]
   };
   const releases={
+    '303':{main:{
+      intro:['Invite another person during a call.','فِيك تضيف شخص أثناء المكالمة.','Görüşme sırasında birini davet edin.','Invitez quelqu’un pendant un appel.','Пригласите ещё одного участника во время звонка.'],
+      entries:[['Company reports','تقارير الشركة','Şirket raporları','Rapports d’entreprise','Отчёты компании'],['Owners can dictate Arabic report questions on supported Android devices, review them and send.','يستطيع المالك إملاء سؤال التقرير بالعربية على أجهزة أندرويد المدعومة ومراجعته قبل الإرسال.','Şirket sahibi desteklenen Android cihazlarda Arapça rapor sorularını dikte edip kontrol ederek gönderebilir.','Sur un Android compatible, le propriétaire peut dicter ses questions en arabe et les relire avant envoi.','На совместимом Android владелец может продиктовать вопрос об отчёте на арабском и проверить его перед отправкой.']]
+    }},
     '302':{main:{
       intro:['Answering an employee call waits for account verification when returning to the app.','عند الرجوع إلى التطبيق، ينتظر الرد على مكالمة الموظف اكتمال التحقق من الحساب.','Uygulamaya dönüldüğünde arama yanıtı hesap doğrulamasını bekler.','Au retour dans l’application, la réponse à un appel attend la vérification du compte.','При возврате в приложение ответ на звонок ожидает проверки аккаунта.'],
       entries:[['Incoming calls','المكالمات الواردة','Gelen aramalar','Appels entrants','Входящие звонки'],['The incoming screen uses the verified caller’s name when available.','تعرض شاشة الاتصال اسم المتصل المتحقق منه عندما يكون متاحًا.','Gelen aramada, varsa doğrulanmış arayanın adı gösterilir.','L’écran affiche le nom vérifié de l’appelant lorsqu’il est disponible.','При наличии отображается подтверждённое имя звонящего.']]
