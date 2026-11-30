@@ -37,6 +37,7 @@ async function app(context,remote,options={}){
       await WFAccountAccess.service.bootstrapOwner({name:'Fixture owner',username:'entry_owner',password:'Owner-Entry-Test-268'});
       await WFAccountAccess.service.createAccount({role:'sales',name:'Fixture sales',username:'entry_sales',password:'Sales-Entry-Test-268',permissions:['invoices.view']});
     });
+    if(options.keepOwner)return {page,requested};
     await page.evaluate(()=>WFAccountAccess.service.signOut()).catch(()=>{});
   }
   await page.locator(user).waitFor();return {page,requested};
@@ -337,4 +338,53 @@ test('active QR controls fit short landscape including live camera and its manua
     await panel.locator('.wf-entry-sheet-close').tap();
   }
   assert.equal(await page.evaluate(()=>closedTracks),3);await assertEntryFits(page);
+});
+test('signed-in sidebar keeps controls separate on phones, tablets and desktops in every supported language',async t=>{
+  const browser=await launch();t.after(()=>browser.close());
+  const context=await browser.newContext({viewport:{width:320,height:640},serviceWorkers:'block',reducedMotion:'reduce'});
+  const {page}=await app(context,false,{keepOwner:true});
+  await page.evaluate(()=>{
+    const release=document.querySelector('script[data-surface="main"]').dataset.release;
+    localStorage.setItem('wf_release_notes_seen_v1.main.'+release,'1');
+  });
+  await page.waitForFunction(()=>!document.documentElement.classList.contains('wf-booting')&&!document.querySelector('#wfAccountLock:not([hidden])'));
+  await page.evaluate(()=>window.wfBackupCloseRestoreModal?.());
+  const screenshotDir=process.env.SIDEBAR_SCREENSHOTS;
+  if(screenshotDir)fs.mkdirSync(screenshotDir,{recursive:true});
+  for(const [width,height] of [[320,640],[390,844],[1024,768],[1280,820]]){
+    await page.setViewportSize({width,height});
+    for(const lang of ['ar','en','tr','fr','ru']){
+      await page.evaluate(l=>{setLang(l);closeSidebar();wfSetSidebarCollapsed(false);},lang);
+      if(width<=1024)await page.evaluate(()=>wfToggleDesktopSidebar());
+      await page.waitForFunction(()=>!document.querySelector('#sidebar').inert&&!document.querySelector('#wfSidebarClose').hidden);
+      await page.waitForFunction(()=>{
+        const r=document.querySelector('#sidebar').getBoundingClientRect();
+        return document.documentElement.dir==='rtl'?Math.abs(r.right-innerWidth)<1:Math.abs(r.left)<1;
+      });
+      const geometry=await page.evaluate(()=>{
+        const get=q=>document.querySelector(q).getBoundingClientRect();
+        const overlaps=(a,b)=>Math.min(a.right,b.right)-Math.max(a.left,b.left)>1&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>1;
+        const drawer=get('#sidebar'),close=get('#wfSidebarClose'),logo=get('#wfSidebarLogo');
+        const name=new Range();name.selectNodeContents(document.querySelector('#wfSidebarBrand strong'));
+        return {dir:document.documentElement.dir,nameClash:[...name.getClientRects()].some(box=>overlaps(box,close)),
+          logoClash:overlaps(logo,close),touchSize:Math.min(close.width,close.height),
+          correctEdge:document.documentElement.dir==='rtl'?Math.abs(drawer.right-innerWidth)<1:Math.abs(drawer.left)<1,
+          closeHit:document.elementFromPoint(close.x+close.width/2,close.y+close.height/2)?.closest('button')?.id};
+      });
+      const label=width+'px '+lang;
+      assert.equal(geometry.dir,lang==='ar'?'rtl':'ltr',label);assert.equal(geometry.correctEdge,true,label);
+      assert.equal(geometry.nameClash,false,label+' brand text');assert.equal(geometry.logoClash,false,label+' logo');
+      assert.ok(geometry.touchSize>=44,label+' close target');assert.equal(geometry.closeHit,'wfSidebarClose',label+' close accessible');
+      const group=page.locator('#sidebar .wf-group-toggle').first();
+      if(await group.getAttribute('aria-expanded')==='false')await group.click();
+      assert.equal(await group.getAttribute('aria-expanded'),'true',label+' open navigation group');
+      if(width>1024)await page.waitForFunction(()=>{
+        const side=document.querySelector('#sidebar').getBoundingClientRect(),main=document.querySelector('#mainContent').getBoundingClientRect();
+        return Math.min(side.right,main.right)-Math.max(side.left,main.left)<=1;
+      });
+      if(screenshotDir&&width!==390)await page.screenshot({path:path.join(screenshotDir,'sidebar-'+lang+'-'+width+'.png')});
+      await page.locator('#wfSidebarClose').click();
+      await page.waitForFunction(()=>innerWidth<=1024?document.querySelector('#sidebar').inert:document.documentElement.classList.contains('wf-sidebar-collapsed'));
+    }
+  }
 });
