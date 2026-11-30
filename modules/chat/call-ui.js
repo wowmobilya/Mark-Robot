@@ -783,6 +783,15 @@
      if(cameraOn&&root.navigator?.mediaDevices?.getUserMedia&&typeof manager.switchCamera==='function')
       utilities.append(control('flipCamera',()=>changeCamera(c.id,true),'flip'));
     }
+    if(showMute && typeof manager.setVoicePreset==='function' && root.AudioWorkletNode){
+     const choice=doc.createElement('select'),ar=locale()==='ar';
+     choice.setAttribute('aria-label',ar?'تغيير صوتي':'Voice effects');
+     const labels=ar?['صوتي الطبيعي','شاب دافئ','صوت ناعم','صوت طفولي','عميق','مشرق','هادئ','حاد','جهوري']:['Natural voice','Warm','Soft','Youthful','Deep','Bright','Calm','High','Rich'];
+     labels.forEach((name,i)=>{const option=doc.createElement('option');option.value=i;option.textContent=name;choice.append(option);});
+     choice.value=state.voicePreset||0;
+     choice.onchange=async()=>{choice.disabled=true;try{await manager.setVoicePreset(Number(choice.value));}catch{choice.value=state.voicePreset||0;choice.setCustomValidity(ar?'تعذّر تغيير الصوت':'Could not change voice');choice.reportValidity();}finally{choice.disabled=false;}};
+     utilities.append(choice);
+    }
     if(showMute){
      const microphone=control(micKey,()=>{if(lastState?.call?.id===c.id)manager.micToggle();},'mic','',!!state.muted);
      microphone.setAttribute('aria-pressed',String(!!state.muted));actions.append(microphone);
