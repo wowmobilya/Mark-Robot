@@ -14,7 +14,7 @@ async function serve(t){
  return 'http://127.0.0.1:'+server.address().port;
 }
 test('real canvas effect track replaces only the video sender and restores the original camera without extra capture',async t=>{
- const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream','--enable-unsafe-swiftshader']});
+ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream','--enable-unsafe-swiftshader','--use-angle=swiftshader','--enable-webgl']});
  t.after(()=>browser.close());const page=await browser.newPage();
  await page.goto(await serve(t));
  const result=await page.evaluate(async()=>{
