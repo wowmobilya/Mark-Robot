@@ -177,10 +177,19 @@
       const item = element('li'), label = element('time', '', dateText(row.serial, locale));
       label.dateTime = row.date;
       if (row.serial === state.serial) item.setAttribute('aria-current', 'date');
-      const names = element('div');
+      item.dataset.period = row.serial < state.serial ? 'past' : row.serial === state.serial ? 'today' : 'upcoming';
+      const names = element('div', 'wf-calendar-events');
       for (const event of row.events) {
         const entry = element('p');
-        entry.append(element('strong', '', eventName(event, locale)), element('small', '', event.hour ? copy.half : copy.full));
+        const icon = element('span', 'wf-calendar-event-icon');
+        icon.setAttribute('aria-hidden', 'true');
+        const religious = /^(ramadan|sacrifice)/.test(event.key) || (event.key === 'saturday' && /^(ramadan|sacrifice)/.test(event.following || ''));
+        icon.innerHTML = religious
+          ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 15.2A8.6 8.6 0 0 1 8.8 4a8.8 8.8 0 1 0 11.2 11.2Z"/><path d="M16 4v4m-2-2h4"/></svg>'
+          : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4m0 1c5-3 9 3 14 0v10c-5 3-9-3-14 0"/></svg>';
+        const details = element('span', 'wf-calendar-event-details');
+        details.append(element('strong', '', eventName(event, locale)), element('small', '', event.hour ? copy.half : copy.full));
+        entry.append(icon, details);
         names.append(entry);
       }
       item.append(label, names);
