@@ -639,6 +639,7 @@ html[data-theme=dark] #page-chat .wf-chat-receipt[data-read=true] {color:#70ceff
   #page-chat .wf-chat:not([data-native-chat-presented])[data-screen=rooms] .wf-chat-side {box-sizing:border-box;padding-block-end:var(--chat-dock-space)}
   #page-chat .wf-chat :is(.wf-chat-settings-page,.wf-call-directory-page) {inset-block-end:var(--chat-dock-space)}
   #page-chat:has(input:focus,textarea:focus)[style*='--wf-chat-keyboard-space'] .wf-chat .wf-chat-dock,
+  #page-chat .wf-chat:has(>.wf-chat-settings-page:not([data-settings-view=home])) .wf-chat-dock,
   body:has(dialog.wf-calling-panel[open]) #page-chat .wf-chat .wf-chat-dock {display:none!important}
   #page-chat:has(input:focus,textarea:focus)[style*='--wf-chat-keyboard-space'] .wf-chat :is(.wf-chat-settings-page,.wf-call-directory-page){inset-block-end:0}
 }
