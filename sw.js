@@ -388,6 +388,10 @@ const urlsToCache = [
   './statement-delivery.js?v=1',
   './mark-invoice.js?v=267',
   './assets/prayer/makkah-sai-excerpt.mp3',
+  './assets/prayer/makkah-haram.mp3',
+  './assets/prayer/damascus-old-city.mp3',
+  './assets/prayer/istanbul-mosques.mp3',
+  './assets/prayer/cairo-morning.mp3',
   './assets/galeri-tr/inventory-3.webp',
   './assets/galeri-tr/tv-card.webp',
   './assets/galeri-tr/orta-card.webp',
@@ -521,7 +525,7 @@ async function wfPrecacheShell() {
         return;
       }
       let cached;
-      if (/[?&]v=/.test(url)) {
+      if (/[?&]v=/.test(url) || url.startsWith('./assets/prayer/')) {
         for (const previous of prior) {
           cached = await previous.match(request);
           if (cached?.ok) break;

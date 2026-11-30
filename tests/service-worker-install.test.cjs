@@ -50,6 +50,20 @@ function fixture({fail=()=>false,seed=false,previousName='wow-furniture-v205-tes
   function request(asset,options={}){let pending;handlers.fetch({request:{url:url(asset),method:'GET',mode:'cors',headers:new Headers(),...options},respondWith(value){pending=value;}});return pending;}
   return{context,install,activate,request,calls,requests,imports,stores,get maximum(){return maximum;},get skip(){return skip;}};
 }
+test('all bundled adhan recordings are retained for offline playback across releases',async()=>{
+  const assets=['makkah-haram','damascus-old-city','istanbul-mosques','cairo-morning','makkah-sai-excerpt']
+    .map(name=>'./assets/prayer/'+name+'.mp3');
+  const offline={value:false};
+  const f=fixture({seed:true,fail:address=>offline.value && assets.some(asset=>url(asset)===address)});
+  const prior=f.stores.get('wow-furniture-v205-test');
+  prior.set(url(assets[0]),response('previous:recording'));
+  await f.install();
+  const cached=f.stores.get(f.context.qa.CACHE_NAME);
+  for(const asset of assets)assert(cached.has(url(asset)),asset+' is missing from offline cache');
+  assert.equal(cached.get(url(assets[0])).tag,'previous:recording');
+  offline.value=true;
+  for(const asset of assets)assert((await f.request(asset)).ok,asset+' unavailable offline');
+});
 test('offline installation bounds network work and activates only after the required shell is ready',async()=>{
   const f=fixture(),pending=f.install();assert.equal(f.skip,0);await pending;
   assert(f.maximum<=6,'at most six asset requests at once');assert.equal(f.skip,1);
