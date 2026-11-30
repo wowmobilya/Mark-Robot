@@ -40,6 +40,7 @@ async function prepare(page,{lang='en',hold=false,initial=true,media=false,folde
           if(action!=='chat.feed')return result;
           return {messages:[{id:'64',roomId:room.id,authorId:person.id,author:person.name,text:'Confirmed room',createdAt:'2026-01-01T00:00:00Z'},...result.messages],prefs:{...prefs,...result.prefs},readByPeer:'64'};
         }
+        if(action==='chat.members'&&window.testDenyMembers)throw Object.assign(Error('ACCESS_DENIED'),{status:403,code:'ACCESS_DENIED'});
         if(action==='chat.init')return {me:person};
         if(action==='chat.rooms'){if(window.roomsFailure)throw Object.assign(Error('NETWORK'),{code:'NETWORK'});return {rooms:window.fixtureRooms||[room]};}
         if(production&&action==='chat.production.orders')return {orders:[{number:'W-17',ref:{invoiceId:7,ticketId:'fixture-order'}}],more:false};

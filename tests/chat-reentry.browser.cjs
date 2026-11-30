@@ -352,9 +352,25 @@ test('rooms-only Android shows the fully featured web thread, reports visible re
   const browser=await launch();t.after(()=>browser.close());const page=await browser.newPage({viewport:{width:390,height:844}});
   await page.addInitScript(()=>{window.snapshots=[];window.MarkNativeRoomsOnly={postMessage(){}};window.MarkNativeChatPort={postMessage:raw=>snapshots.push(JSON.parse(raw))};});
   await prepare(page,{employee:true,native:true});await page.locator('.wf-chat-back').waitFor();
+  const bubble=page.locator('[data-msg="63"] .wf-chat-bubble');await bubble.waitFor({state:'attached'});
+  await bubble.evaluate(n=>{for(const [type,x] of [['pointerdown',80],['pointermove',165],['pointerup',165]])n.dispatchEvent(new PointerEvent(type,{pointerId:4,pointerType:'touch',isPrimary:true,button:0,clientX:x,clientY:150,bubbles:true}));});
+  await page.locator('.wf-chat-draft-info').getByRole('button',{name:'Cancel'}).click();
   await page.waitForFunction(()=>snapshots.at(-1)?.screen==='hide');await page.locator('[data-msg="64"]').last().scrollIntoViewIfNeeded();
   await page.waitForFunction(()=>requestLog.some(r=>r.action==='chat.receipts'&&r.payload.state==='read'));
   await page.locator('.wf-chat-back').click();await page.waitForFunction(()=>snapshots.at(-1)?.screen==='rooms'&&snapshots.at(-1)?.items.length);
+});
+test('background call and member-directory denials retain the authorized room and unsent message',async t=>{
+  const browser=await launch();t.after(()=>browser.close());const page=await browser.newPage({viewport:{width:390,height:844}});
+  await page.addInitScript(()=>{
+    window.testDenyMembers=true;window.deniedCalls=0;
+    window.WFChatCallUI={mount:()=>({attach(){return ()=>{};},updateLanguage(){},dispose(){},hasActiveCall:()=>false,controls:()=>document.createElement('span'),refresh:async()=>{
+      window.deniedCalls++;throw Object.assign(Error('ACCESS_DENIED'),{status:403,code:'ACCESS_DENIED'});
+    }})};
+  });
+  await prepare(page,{employee:true});await page.locator('[data-msg="64"]').waitFor();
+  const input=page.locator('.wf-chat-composer textarea');await input.fill('keep this draft');
+  await page.evaluate(()=>dispatchEvent(new Event('online')));await page.waitForFunction(()=>deniedCalls>0);
+  assert.equal(await input.inputValue(),'keep this draft');assert.equal(await page.locator('[data-msg="64"]').count(),1);
 });
 test('unconfirmed empty encrypted inbox and a transient outage keep loading until the server supplies the target room without reentry',async t=>{
   const browser=await launch();t.after(()=>browser.close());const page=await browser.newPage({viewport:{width:390,height:844}});

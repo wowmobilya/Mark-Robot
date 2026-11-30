@@ -197,7 +197,7 @@
   function snapshot(){return service?.getSnapshot()||lastSnapshot||{configured:true,currentAccount:null,revision:0};}
   function can(key){if(checking||resumeChecking||explicitLockPending)return false;const state=snapshot();return !state.configured||(key==='@route:notifications'?policy.canNotifications?.(state.currentAccount)===true:['@route:workflows','@route:cad'].includes(key)?policy.canRoute(state.currentAccount,key.slice(7)):policy.can(state.currentAccount,key));}
   function canRoute(route){if(checking||resumeChecking||explicitLockPending)return false;const state=snapshot();return !state.configured||policy.canRoute(state.currentAccount,route);}
-  function denied(){root.showToast?.(text('denied'),'er');return false;}
+  function denied(){if(!resumeChecking&&!checking)root.showToast?.(text('denied'),'er');return false;}
   function assert(key){if(!can(key)){const error=new Error('ACCESS_DENIED');error.code='ACCESS_DENIED';throw error;}return snapshot().currentAccount;}
   function allow(key){return can(key)||denied();}
   function setLocked(locked){

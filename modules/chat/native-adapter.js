@@ -100,7 +100,7 @@
     doc.addEventListener('visibilitychange',check);root.addEventListener('wf-cloud-session-change',check);root.addEventListener('wf-account-access-change',check);
     const overlays=new MutationObserver(check);overlays.observe(doc.body,{subtree:true,attributes:true,attributeFilter:['open']});
     app.addEventListener('input',schedule);schedule();
-    return {presenting:()=>visible()&&!webThread(),resume(){mode='native';previous='';schedule();},dispose(){disposed=true;hide();if(root.MarkNativeChat===publicApi)delete root.MarkNativeChat;
+    return {webThread,presenting:()=>visible()&&!webThread(),resume(){mode='native';previous='';schedule();},dispose(){disposed=true;hide();if(root.MarkNativeChat===publicApi)delete root.MarkNativeChat;
       root.cancelAnimationFrame(frame);observer.disconnect();overlays.disconnect();app.removeEventListener('input',schedule);
       doc.removeEventListener('visibilitychange',check);root.removeEventListener('wf-cloud-session-change',check);root.removeEventListener('wf-account-access-change',check);}};
   }};

@@ -1020,7 +1020,7 @@
         };
         bubble.onpointerdown=e=>{
           if(interactive(e.target)||selecting()||e.button!==0||e.isPrimary===false)return;
-          held=false;start={x:e.clientX,y:e.clientY,id:e.pointerId,direction:root.getComputedStyle(app).direction==='rtl'?1:-1};
+          held=false;start={x:e.clientX,y:e.clientY,id:e.pointerId,direction:nativeChat?.webThread?.()||root.getComputedStyle(app).direction==='rtl'?1:-1};
           if(e.pointerType!=='mouse')hold=setTimeout(openActions,550);
         };
         bubble.onpointermove=e=>{
@@ -1988,14 +1988,17 @@
       rooms=rooms.map(r=>r.last?.production?{...r,last:{...r.last,text:'',incoming:false,mentionedMe:false}}:r);
       scrubInbox();drawNotice();drawRooms();
     }
+    async function refreshCalls(){
+      // Call eligibility is independent of access to the conversation and its drafts.
+      if(edit())try{await callUI?.refresh?.();}catch{/* Call UI reports its own errors. */}
+    }
     async function poll(){
       if(polling||initializing||openingRoom||!alive||root.document.hidden||api.isRevalidating?.())return;polling=true;
       try{
         if(!me||!roomsLoaded){await init();return;}
         await refreshRooms();await loadFeed();
         refreshProduction(root.navigator.onLine!==false&&!api.getConnection?.()?.offlineVerified&&!feed?._sync?.stale);
-        // Call eligibility is independent of access to the current conversation. The call UI reports its own errors.
-        if(edit()){try{await callUI?.refresh?.();}catch{/* A call-only denial cannot invalidate the room or its draft. */}}pendingStatus();
+        await refreshCalls();pendingStatus();
       }catch(e){refreshProduction(false);actionStatus(e);}finally{polling=false;}
     }
     function restoreView(saved){
@@ -2029,7 +2032,7 @@
       await restoreDeviceView();
       try{const r=await req('init');if(!alive)return;me=r.me;}
       catch(e){if(!['NETWORK','OFFLINE_NOT_CACHED'].includes(e?.code))throw e;me=api.getSession?.()?.currentAccount;if(!me)throw e;}
-      sideHeader();await refreshRooms();if(!alive||!roomsLoaded)return;await callUI?.refresh?.();
+      sideHeader();await refreshRooms();if(!alive||!roomsLoaded)return;await refreshCalls();
       if(params.nativeCallback){
         const peerId=root.WFPush?.takeNativeCallback?.(params.nativeCallback);
         const valid=()=>alive && me && api.getSession?.()?.authenticated && identity()===mountedIdentity &&

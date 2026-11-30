@@ -325,7 +325,22 @@
         verify();change({online:true});
         return value;
       } catch(error) {
-        if (denied(error)) await quarantine(c,b,error);
+        if(denied(error)){
+          let optional=false;
+          if(error.status===403&&uuidPattern.test(p.roomId)&&['chat.members','chat.call.history'].includes(action)){
+            // An optional resource can have narrower eligibility than its conversation.
+            // Confirm current membership from the server before retaining any local chat state.
+            try{
+              const verify=alive(c,required,guard);verify();
+              const roster=await remote('chat.rooms',{},verify);verify();
+              if(Array.isArray(roster?.rooms)&&roster.rooms.some(room=>room.id===p.roomId)){
+                if(b){await db.dirty(b,'chat',{actions:[action]},verify);folder?.markDirty();}
+                optional=true;
+              }
+            }catch{/* Unverified access follows the normal revocation path. */}
+          }
+          if(!optional)await quarantine(c,b,error);
+        }
         else if (c===current && error.code==='NETWORK') change({online:false,lastError:'NETWORK'});
         throw error;
       }

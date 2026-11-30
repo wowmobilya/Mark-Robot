@@ -145,6 +145,38 @@
   let manager=null,lastState=null,historyRows=[],language='ar',error=null,shownRoom=null,presence=[],disposed=false;
   let remoteMuted=true,outputDeviceId=null,outputHelp=false,choosingOutput=false,outputState='held',outputEpoch=0,outputReason='',controlsContainer=container,drawRoomAvatar=null;
   let outputChoices=[],enumeratingOutputs=false;
+  const nativeAudio=root.top===root&&root.location.origin==='https://markrobot.wowfurniture.com.tr'&&
+    typeof root.MarkCallAudioPort?.postMessage==='function'?root.MarkCallAudioPort:null;
+  let nativeSeq=0,nativeRing=null,nativeVerified='',nativeRequested='',nativeRouteLabel='';
+  const nativeWait=new Map();
+  function audioRequest(action,c){
+    if(!nativeAudio||!c?.id||!c.roomId)return Promise.resolve(null);
+    const id=String(++nativeSeq),deadline=Date.parse(c.expiresAt||'')||Date.parse(c.createdAt||'')+60000;
+    return new Promise(resolve=>{
+      const done=value=>{clearTimeout(timer);nativeWait.delete(id);resolve(value);};
+      const timer=setTimeout(()=>done(null),4000);nativeWait.set(id,done);
+      try{nativeAudio.postMessage(JSON.stringify({id,action,callId:c.id,roomId:c.roomId,media:c.kind,expiresAtMs:Number.isFinite(deadline)?deadline:Date.now()+45000}));}
+      catch{done(null);}
+    });
+  }
+  const nativeReply=e=>{try{const data=JSON.parse(e.data);nativeWait.get(data.id)?.(data.value);}catch{}};
+  if(nativeAudio)nativeAudio.onmessage=nativeReply;
+  function stopNativeRing(){const c=nativeRing;nativeRing=null;if(c)audioRequest('stopRing',c);}
+  function ringNative(c,invited){
+    if(!nativeAudio)return;
+    if(nativeRing&&(!invited||nativeRing.id!==c?.id))stopNativeRing();
+    if(invited&&!doc.hidden&&nativeRing?.id!==c.id){nativeRing=c;audioRequest('ring',c);}
+  }
+  async function nativeRoute(detail){
+    const c=lastState?.call;if(!nativeAudio||disposed||!c||c.status!=='active'||detail?.callId!==c.id)return;
+    nativeRouteLabel=typeof detail.label==='string'?detail.label.slice(0,80):'';
+    if(detail.ready!==true){nativeVerified='';holdAudio('outputChanged');render();return;}
+    if(nativeVerified===c.id)return;nativeVerified=c.id;
+    outputHelp=true;await acceptCurrentOutput(c.id);
+  }
+  const nativeChanged=e=>nativeRoute(e.detail);
+  root.addEventListener('mark-native-call-route',nativeChanged);
+
   let photosRequestedFor=null,callPhotos=new Map();
   let swapped=false,pipPosition=null,pipTarget=null,pipSwappable=false,drag=null,suppressTapUntil=0,pipFrame=null,layoutObserver=null,callClock=null;
   const selfUnit={card:selfCard,video:selfVideo,initial:selfFace,placeholder:selfPlaceholder,cameraStatus:selfCameraStatus};
@@ -241,7 +273,7 @@
         context?.removeEventListener?.('statechange',onAudioState);
         if(ownsContext)context?.close?.().catch?.(()=>{});}};
   })();
-  function silenceCall(){silencedCallId=lastState?.call?.id||null;ringer.stop();}
+  function silenceCall(){silencedCallId=lastState?.call?.id||null;stopNativeRing();ringer.stop();}
   const locale=()=>{const v=typeof lang==='function'?lang():lang;return locales.includes(v)?v:'ar';};
   const t=key=>text[key][locales.indexOf(locale())];let ticking=null;
   function reportError(reason,callId=lastState?.call?.id||null){
@@ -607,7 +639,12 @@
   }
   const supportsSink=()=>typeof root.HTMLAudioElement?.prototype.setSinkId==='function';
   const canChooseOutput=()=>!!root.navigator?.mediaDevices?.selectAudioOutput&&supportsSink();
-  async function askForOutput(cid){
+  async function askForOutput(cid,event){
+   if(nativeAudio){
+    if(!event?.isTrusted||lastState?.call?.id!==cid||lastState.call.status!=='active')return;
+    const result=await audioRequest('chooseOutput',lastState.call);
+    if(result?.status==='handled')await nativeRoute({...result,callId:cid});return;
+   }
    if(canChooseOutput())return chooseOutput(cid);
    holdAudio();outputHelp=true;const epoch=outputEpoch;
    const available=supportsSink()&&typeof root.navigator?.mediaDevices?.enumerateDevices==='function';
@@ -661,9 +698,14 @@
    security.hidden=state?.mediaEncrypted!==true||c?.status!=='active';securityLabel.textContent=t('encryptedMedia');
    for(const start of controlsContainer.querySelectorAll('[data-call-start]'))start.disabled=!enabled||!!c||!!state?.busy||!api.can?.('chat.edit');
    const ringing=!!c&&c.id!==silencedCallId&&['ringing','active'].includes(c.status)&&c.callerId!==api.getSession?.()?.userId&&
-      c.participants?.some(p=>p.id===api.getSession?.()?.userId&&p.status==='invited')&&doc.visibilityState!=='hidden';
-   // An enrolled Android installation uses its call channel, including the user's ringtone, DND and per-call silence.
-   ringer.sync(!!ringing && root.WFPush?.getSnapshot?.()?.nativeRingtone!==true);
+      c.participants?.some(p=>p.id===api.getSession?.()?.userId&&p.status==='invited');
+   panel.dataset.markCallId=c?.id||'';panel.dataset.markRoomId=c?.roomId||'';panel.dataset.markIncoming=ringing?'1':'0';panel.dataset.markOutput=nativeAudio?'1':'0';
+   ringNative(c,ringing);
+   // A native invitation uses Android's call channel even when the push invitation arrived late.
+   ringer.sync(!!ringing&&!doc.hidden&&!nativeAudio&&root.WFPush?.getSnapshot?.()?.nativeRingtone!==true);
+   if(nativeAudio&&c?.status==='active'&&!ringing&&nativeRequested!==c.id){
+    nativeRequested=c.id;audioRequest('routeState',c).then(value=>{if(value?.status==='handled')nativeRoute({...value,callId:c.id});});
+   }else if(!c){nativeRequested='';nativeVerified='';nativeRouteLabel='';}
    if(!c&&presentedId){
     root.clearTimeout(endedTimer);endedTimer=root.setTimeout(()=>{endedTimer=null;render();},3500);
    }else if(endedTimer&&(c||state?.busy)){root.clearTimeout(endedTimer);endedTimer=null;}
@@ -747,14 +789,15 @@
    }else{
     if(c.status==='active'){
      const audioPaused=remoteMuted||retryIncoming;
-     const incomingAudio=control(audioPaused?'unremoteAudio':'remoteAudio',()=>{
+     const incomingAudio=control(audioPaused?'unremoteAudio':'remoteAudio',event=>{
        if(disposed||lastState?.call?.id!==c.id)return;
-       if(outputState==='held')return askForOutput(c.id);
+       if(outputState==='held')return askForOutput(c.id,event);
        if(retryIncoming)return Promise.all(blocked.map(playIncoming));
        remoteMuted=!remoteMuted;setIncomingAudio();render();
      },'speaker','',audioPaused,'incomingAudio');
      incomingAudio.setAttribute('aria-pressed',String(audioPaused));incomingAudio.disabled=choosingOutput;utilities.append(incomingAudio);
-     const output=control(canChooseOutput()?'audioOutput':'deviceOutput',()=>askForOutput(c.id),'output');
+     const output=control(nativeAudio||canChooseOutput()?'audioOutput':'deviceOutput',event=>askForOutput(c.id,event),'output');
+     if(nativeAudio&&nativeRouteLabel){const label=t('audioOutput')+' · '+nativeRouteLabel;output.title=label;output.setAttribute('aria-label',label);}
      output.disabled=choosingOutput||enumeratingOutputs;actions.append(output);
      if(outputHelp){
       outputChoicesBox.hidden=false;outputChoicesBox.setAttribute('aria-label',t('audioOutput'));
@@ -923,7 +966,7 @@
      selectRoom(null).catch(()=>{});
     };
    },
-   dispose(){disposed=true;holdAudio();cancelDrag();selfUnit.stopWatch?.();selfVideo.srcObject=null;for(const unit of remote.values())detachRemote(unit);remote.clear();
+   dispose(){stopNativeRing();if(nativeAudio?.onmessage===nativeReply)nativeAudio.onmessage=null;for(const done of nativeWait.values())done(null);root.removeEventListener('mark-native-call-route',nativeChanged);disposed=true;holdAudio();cancelDrag();selfUnit.stopWatch?.();selfVideo.srcObject=null;for(const unit of remote.values())detachRemote(unit);remote.clear();
     if(callClock)root.clearInterval(callClock);if(pipFrame!==null)root.cancelAnimationFrame(pipFrame);layoutObserver?.disconnect();
     root.removeEventListener('resize',schedulePip);root.removeEventListener('orientationchange',schedulePip);root.visualViewport?.removeEventListener('resize',schedulePip);root.navigator?.mediaDevices?.removeEventListener?.('devicechange',outputChanged);
     stage.removeEventListener('pointerdown',pointerDown);stage.removeEventListener('pointermove',pointerMove);stage.removeEventListener('pointerup',pointerEnd);stage.removeEventListener('pointercancel',pointerEnd);stage.removeEventListener('lostpointercapture',pointerEnd);stage.removeEventListener('click',previewClick);stage.removeEventListener('keydown',previewKey);
