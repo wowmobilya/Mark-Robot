@@ -35,3 +35,27 @@ test('company report contact scopes pending private answers and issues no messag
   assert.deepEqual(external,[]);
  }finally{await browser.close();}
 });
+
+test('licensed Arabic report greeting verifies integrity, decodes and starts real WebAudio on a click',async()=>{
+ const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH||undefined});
+ try{
+  const page=await browser.newPage(),dir=path.resolve(__dirname,'..');
+  await page.route('https://contact.test/**',r=>{
+   const pathname=new URL(r.request().url()).pathname;
+   if(pathname==='/')return r.fulfill({contentType:'text/html',body:'<button>تشغيل</button>'});
+   if(!['/mark-voice-profile.js','/mark-voice.js','/assets/robot-identity/report-greeting-hassan-ar.mp3'].includes(pathname))return r.abort();
+   return r.fulfill({path:path.join(dir,pathname),contentType:pathname.endsWith('mp3')?'audio/mpeg':'application/javascript'});
+  });
+  await page.goto('https://contact.test/');for(const name of ['mark-voice-profile.js','mark-voice.js'])await page.addScriptTag({url:'/'+name});
+  await page.evaluate(()=>document.querySelector('button').onclick=async()=>{
+   const context=new AudioContext();try{
+    await context.resume();const decoded=await context.decodeAudioData(await WFMarkVoice.audioBytes(WFMarkVoice.reportGreeting));
+    const data=decoded.getChannelData(0);let peak=0;for(let i=0;i<data.length;i++)peak=Math.max(peak,Math.abs(data[i]));
+    const source=context.createBufferSource();source.buffer=decoded;source.connect(context.destination);source.start();
+    document.body.dataset.playback=JSON.stringify({duration:decoded.duration,peak,state:context.state});source.stop();
+   }finally{await context.close();}
+  });
+  await page.getByRole('button').click();await page.waitForFunction(()=>document.body.dataset.playback);
+  const proof=await page.evaluate(()=>JSON.parse(document.body.dataset.playback));assert.ok(proof.duration>2&&proof.peak>0.02);assert.equal(proof.state,'running');
+ }finally{await browser.close();}
+});
