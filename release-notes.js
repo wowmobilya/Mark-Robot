@@ -30,7 +30,15 @@
       ['Allow notifications once and sign in. Private previews appear when the phone is unlocked.','اسمح بالإشعارات مرة وسجّل الدخول. تظهر معاينة الرسالة عندما يكون الهاتف مفتوحاً.','Bildirimlere bir kez izin verip giriş yapın. Özel önizlemeler telefonun kilidi açıkken görünür.','Autorisez les notifications puis connectez-vous. Les aperçus privés apparaissent quand le téléphone est déverrouillé.','Разрешите уведомления и войдите. Текст сообщения виден на разблокированном телефоне.']
     ]
   };
+  const videoEffectsUpdate={
+    intro:['Apply optional video effects during a call on supported devices.','أضف مؤثرات اختيارية أثناء مكالمة الفيديو على الأجهزة المتوافقة.','Desteklenen cihazlarda görüşme sırasında isteğe bağlı video efektleri uygulayın.','Appliquez des effets vidéo facultatifs pendant un appel sur les appareils compatibles.','На совместимых устройствах можно включить видеоэффекты во время звонка.'],
+    entries:[
+      ['Video effects','مؤثرات الفيديو','Video efektleri','Effets vidéo','Видеоэффекты'],
+      ['Blur the background, choose a studio background or adjust face skin smoothing. Each camera frame is processed on your device.','موّه الخلفية أو اختر خلفية استوديو واضبط تنعيم بشرة الوجه. يعالج جهازك إطارات الكاميرا محلياً.','Arka planı bulanıklaştırın, stüdyo arka planı seçin veya yüz cildini yumuşatın. Kareler cihazınızda işlenir.','Floutez le fond, choisissez un fond studio ou ajustez le lissage du visage. Les images sont traitées sur votre appareil.','Размойте фон, выберите студийный фон или настройте сглаживание кожи лица. Кадры обрабатываются на устройстве.']
+    ]
+  };
   const releases={
+    '292':{main:videoEffectsUpdate,admin:videoEffectsUpdate},
     '291':{main:privatePushUpdate,admin:privatePushUpdate},
     '290':{main:nativeChatUpdate,admin:nativeChatUpdate},
     '289':{main:chatResumeUpdate,admin:chatResumeUpdate},
