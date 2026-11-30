@@ -1,7 +1,7 @@
 {
-  "sha256": "88f1c064ce434a1f29508ff04cda36db44906a6f515b39267fd4d9b6213ca48a",
-  "versionName": "1.0.0",
-  "size": 457762,
-  "versionCode": 1,
-  "packageName": "tr.com.wowfurniture.markrobot.admin"
+  "packageName": "tr.com.wowfurniture.markrobot.admin",
+  "versionCode": 2,
+  "versionName": "1.0.1",
+  "sha256": "7981e6333d2c999b7d5f4d5930ef64edc3c70d5fcf2550e2af94e24153fcf1a1",
+  "size": 457818
 }
