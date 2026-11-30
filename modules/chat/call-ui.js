@@ -10,6 +10,13 @@
   background:['الخلفية','Background','Arka plan','Arrière-plan','Фон'],
   normalVideo:['الأصلية','Original','Orijinal','Original','Исходный'],
   softBackground:['تمويه الخلفية','Blur background','Arka planı bulanıklaştır','Flouter le fond','Размыть фон'],
+  scene1:['غرفة مضيئة','Bright room','Aydınlık oda','Salon lumineux','Светлая комната'],
+  scene2:['غرفة دافئة','Cozy room','Sıcak oda','Salon chaleureux','Уютная комната'],
+  scene3:['غرفة هادئة','Quiet room','Sakin oda','Salon calme','Спокойная комната'],
+  scene4:['مدخل أنيق','Elegant entry','Zarif giriş','Entrée élégante','Элегантный холл'],
+  scene5:['غرفة زرقاء','Blue room','Mavi oda','Salon bleu','Голубая комната'],
+  scene6:['غرفة كلاسيكية','Classic room','Klasik oda','Salon classique','Классическая комната'],
+  scene7:['قاعة تاريخية','Historic room','Tarihi salon','Salon historique','Исторический зал'],
   studioBackground:['خلفية استوديو','Studio background','Stüdyo arka planı','Fond studio','Студийный фон'],
   faceSkin:['تنعيم بشرة الوجه','Face skin smoothing','Yüz cildini yumuşat','Adoucir la peau du visage','Сглаживание кожи лица'],
   effectsFailed:['تعذّر تشغيل المؤثرات على هذا الجهاز.','Video effects are unavailable on this device.','Bu cihazda video efektleri kullanılamıyor.','Les effets vidéo sont indisponibles sur cet appareil.','На этом устройстве видеоэффекты недоступны.'],
@@ -885,7 +892,7 @@
       if(effectsPanel){
        const settings=state.effects||{background:'off',skin:0},background=doc.createElement('select'),skin=doc.createElement('input');
        const modify=next=>{if(lastState?.call?.id===c.id){error=null;manager.setEffects({...settings,...next}).catch(e=>{if(e.code!=='CALL_CANCELLED')reportError('VIDEO_EFFECTS_UNAVAILABLE',c.id);});}};
-       for(const [value,key] of [['off','normalVideo'],['blur','softBackground'],['studio','studioBackground']]){const opt=doc.createElement('option');opt.value=value;opt.textContent=t(key);background.append(opt);}
+       for(const [value,key] of [['off','normalVideo'],['blur','softBackground'],['studio','studioBackground'],['room1','scene1'],['room2','scene2'],['room3','scene3'],['room4','scene4'],['room5','scene5'],['room6','scene6'],['room7','scene7']]){const opt=doc.createElement('option');opt.value=value;opt.textContent=t(key);background.append(opt);}
        background.value=settings.background;background.onchange=()=>modify({background:background.value});
        skin.type='range';skin.min='0';skin.max='100';skin.step='10';skin.value=String(settings.skin);skin.onchange=()=>modify({skin:Number(skin.value)});
        for(const [key,input] of [['background',background],['faceSkin',skin]]){

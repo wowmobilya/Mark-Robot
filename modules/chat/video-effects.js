@@ -6,7 +6,7 @@
   if(!supported()||raw?.kind!=='video'||raw.readyState!=='live'||signal?.aborted)throw Error('VIDEO_EFFECTS_UNAVAILABLE');
   const camera=doc.createElement('video');camera.muted=true;camera.playsInline=true;camera.srcObject=new MediaStream([raw]);
   const out=doc.createElement('canvas'),ctx=out.getContext('2d',{alpha:false});
-  const worker=new Worker(new URL('video-effects-worker.js?v=292',url));
+  const worker=new Worker(new URL('video-effects-worker.js?v=305',url));
   let stopped=false,timer=0,watchdog=0,track,first=true,resolveReady,rejectReady;
   const ready=new Promise((resolve,reject)=>{resolveReady=resolve;rejectReady=reject;});
   function close(){
@@ -24,7 +24,7 @@
     const image=await createImageBitmap(camera,{resizeWidth:out.width,resizeHeight:out.height,resizeQuality:'low'});
     if(stopped){image.close();return;}
     worker.postMessage({frame:image,time:performance.now(),settings},[image]);
-    clearTimeout(watchdog);watchdog=setTimeout(fail,first?30000:4000);
+    clearTimeout(watchdog);watchdog=setTimeout(fail,first?30000:12000);
    }catch(_){fail();}
   }
   worker.onerror=fail;
