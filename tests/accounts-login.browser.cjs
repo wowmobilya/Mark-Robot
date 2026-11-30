@@ -234,6 +234,8 @@ test('opening a QR panel points upward, closing releases the camera and restores
   await page.locator(user).fill('existing-draft');await page.locator(pass).fill('fixture-draft');
   const owner=page.locator('.wf-login-onboarding details[data-qr-type=owner]'),company=page.locator('.wf-login-onboarding details[data-qr-type=company]');
   await owner.locator('summary').tap();await owner.locator('.wf-entry-sheet-close').waitFor();
+  // The details content is visible before its queued toggle listener positions it.
+  await page.waitForFunction(()=>document.querySelector('.wf-login-onboarding details[data-qr-type=owner] .wf-entry-sheet')?.style.getPropertyValue('--entry-sheet-bottom'));
   const bounds=await owner.evaluate(el=>({top:el.querySelector('summary').getBoundingClientRect().top,bottom:el.querySelector('.wf-entry-sheet').getBoundingClientRect().bottom}));
   assert.ok(bounds.bottom<=bounds.top+1,JSON.stringify(bounds));
   await page.evaluate(()=>{

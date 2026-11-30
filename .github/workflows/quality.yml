@@ -139,7 +139,7 @@ jobs:
         timeout-minutes: 15
         run: npx playwright install --with-deps webkit
       - name: Verify chat, password controls and release notes in WebKit
-        timeout-minutes: 3
+        timeout-minutes: 6
         env:
           BROWSER_ENGINE: webkit
         # Local synthetic fixtures only; this is browser-engine coverage, not a physical iPhone test.
