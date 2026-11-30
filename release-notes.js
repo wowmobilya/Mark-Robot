@@ -2,7 +2,15 @@
 (function(root){
   'use strict';
   const languages=['en','ar','tr','fr','ru'];
+  const qrReaderUpdate={
+      intro:['The QR scanner can switch readers while the camera stays open.','يستطيع ماسح الباركود تبديل قارئ الرموز والكاميرا مفتوحة.','Kamera açıkken QR tarayıcısı okuyucuyu değiştirebilir.','Le lecteur QR peut changer de décodeur sans fermer la caméra.','Сканер QR может сменить декодер, не закрывая камеру.'],
+      entries:[
+        ['Camera sign-in','الدخول بالكاميرا','Kamerayla giriş','Connexion par caméra','Вход с камерой'],
+        ['If the device reader stalls or repeatedly misses a code, the built-in reader scans the same camera feed.','إذا توقف قارئ الجهاز عن الاستجابة أو تكررت محاولاته دون قراءة الرمز، يواصل القارئ المدمج المسح من الكاميرا نفسها.','Cihaz okuyucusu yanıt vermezse veya kodu tekrar tekrar okuyamazsa yerleşik okuyucu aynı kamera görüntüsünü tarar.','Si le lecteur de l’appareil ne répond plus ou ne reconnaît pas le code, le décodeur intégré poursuit la lecture avec la même caméra.','Если декодер устройства завис или несколько раз пропустил код, встроенный сканер продолжит работу с той же камерой.']
+      ]
+    };
   const releases={
+    '288':{main:qrReaderUpdate,admin:qrReaderUpdate},
     '287':{main:{
       intro:['The Android app opens company sign-in on a new device.','يفتح تطبيق أندرويد تسجيل دخول الشركة على الجهاز الجديد.','Android uygulaması yeni cihazda şirket girişini açar.','L’application Android ouvre la connexion entreprise sur un nouvel appareil.','На новом устройстве Android открывается вход в компанию.'],
       entries:[

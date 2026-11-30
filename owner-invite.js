@@ -158,6 +158,14 @@
     });
     return decoderLoad;
   }
+  // Some Android WebViews advertise BarcodeDetector but never settle a call.
+  // Late results cannot open a link after cancellation or after the decoder changes.
+  async function boundedDetection(promise) {
+    let timer;
+    try {
+      return await Promise.race([promise,new Promise(resolve=>{timer=setTimeout(()=>resolve(null),900);})]);
+    } finally { clearTimeout(timer); }
+  }
   const paths={
     owner:'M12 3l8 3v5c0 5-4 8-8 10-4-2-8-5-8-10V6z M8.5 11.5l2.5 2.5 4.5-5',
     company:'M3 21h18 M5 21V6l9-3v18 M14 9h5v12 M8 8h2 M8 12h2 M8 16h2',
@@ -259,24 +267,29 @@
         if(!current())return;
         let native;
         if(root.BarcodeDetector)try{
-          const supported=await root.BarcodeDetector.getSupportedFormats?.();
-          if(!supported||supported.includes('qr_code'))native=new root.BarcodeDetector({formats:['qr_code']});
+          const formats=root.BarcodeDetector.getSupportedFormats;
+          const supported=formats?await boundedDetection(formats.call(root.BarcodeDetector)):['qr_code'];
+          if(supported?.includes('qr_code'))native=new root.BarcodeDetector({formats:['qr_code']});
         }catch{}
         if(!current())return;
-        let reader=native?null:new (await decoder()).BrowserQRCodeReader();
+        let reader,misses=0;
         async function scan(){
           if(!current())return;
           let raw;
-          try{
-            if(native)raw=(await native.detect(video))[0]?.rawValue;
-            else if(video.readyState>=2)raw=reader.decode(video).getText();
-          }catch(cause){
+          if(native){
+            try{
+              const codes=await boundedDetection(native.detect(video));
+              if(!current())return;
+              raw=codes?.[0]?.rawValue;
+              if(!raw&&(codes===null||++misses>=4))native=null;
+            }catch{native=null;}
+          }
+          if(!native&&current()){
+            if(!reader)try{
+              reader=new (await decoder()).BrowserQRCodeReader();
+            }catch{if(current()){endCamera();error('camera');}return;}
             if(!current())return;
-            if(native&&cause?.name==='NotSupportedError'){
-              native=null;
-              try{reader=new (await decoder()).BrowserQRCodeReader();}
-              catch{if(current()){endCamera();error('camera');}return;}
-            }
+            if(video.readyState>=2)try{raw=reader.decode(video).getText();}catch{/* No readable QR in this frame. */}
           }
           if(!current())return;
           if(typeof raw==='string'&&raw.trim()){accept(raw,true);return;}
