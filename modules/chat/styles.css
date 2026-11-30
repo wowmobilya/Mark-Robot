@@ -605,3 +605,10 @@ html[data-wf-motion=reduced] .wf-chat-swipe-reply {transition:none}
 
 #page-chat .wf-chat-receipt svg {inline-size:1.15rem;block-size:1rem;vertical-align:middle}
 html[data-theme=dark] #page-chat .wf-chat-receipt[data-read=true] {color:#70ceff}
+
+/* Keep first paint focused on the list while account-scoped rooms arrive. */
+#page-chat .wf-chat[data-inbox-loading] .wf-chat-sidebar-tools :is(.wf-chat-room-search,.wf-chat-filters,.wf-chat-side-actions,.wf-calling-shortcuts) {display:none}
+#page-chat .wf-chat-loading {padding-block-start:.65rem}
+#page-chat .wf-chat-skeleton-row {height:67px}
+#page-chat .wf-chat-skeleton-row b {height:27px;max-width:23rem}
+#page-chat .wf-chat-skeleton-row:nth-child(odd) b {width:48%}

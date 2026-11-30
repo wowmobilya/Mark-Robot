@@ -490,7 +490,7 @@
       sideTools.append(searchBox,filters);
     }
     function drawRooms(){
-      const signature=JSON.stringify([roomsLoaded,waitingForInbox,rooms,rooms.filter(r=>r.last?.expiresAt&&Date.parse(r.last.expiresAt)<=Date.now()).map(r=>r.id),room?.id,language,archived,roomSearch,roomFilter]);if(roomsView===signature)return;roomsView=signature;roomList.replaceChildren();roomList.setAttribute('aria-busy',String(!roomsLoaded));
+      const signature=JSON.stringify([roomsLoaded,waitingForInbox,rooms,rooms.filter(r=>r.last?.expiresAt&&Date.parse(r.last.expiresAt)<=Date.now()).map(r=>r.id),room?.id,language,archived,roomSearch,roomFilter]);if(roomsView===signature)return;roomsView=signature;roomList.replaceChildren();roomList.setAttribute('aria-busy',String(!roomsLoaded));app.toggleAttribute('data-inbox-loading',!roomsLoaded);
       if(!roomsLoaded){
         const loading=el('div',null,'wf-chat-loading');loading.setAttribute('role','status');loading.append(el('span',t(waitingForInbox?'reconnectInbox':'loading')));
         for(let i=0;i<4;i++){const row=el('div',null,'wf-chat-skeleton-row');row.setAttribute('aria-hidden','true');row.append(el('i'),el('b'));loading.append(row);}
@@ -2052,6 +2052,8 @@
     });
     nativeChat=root.WFNativeChatAdapter?.mount({app,page:chatPage,feed:feedBox,list:roomList,draft,t,language:()=>language,
       room:()=>room,name:roomName,loaded:()=>roomsLoaded,feedReady:()=>!!feed,open:openRoom,leave:leaveRoom,exit:exitChat,send,
+      checking:()=>api.isRevalidating?.()===true,loadingText:()=>t(waitingForInbox?'reconnectInbox':'loading'),
+      canShowShell:()=>alive&&!!mountedIdentity&&identity()===mountedIdentity&&api.getSession?.()?.authenticated&&api.can('chat.view'),
       authorized:()=>alive&&!!mountedIdentity&&identity()===mountedIdentity&&api.getSession?.()?.authenticated&&me?.id===api.getSession().userId&&api.can('chat.view'),
       covered:()=>!!(callUI?.hasActiveCall?.()||settingsPanel?.isOpen()||app.dataset.callHistory==='open'||attached||editing||reply||productionDraft||requestingCapture||recording),
       canCompose:()=>!!feed&&edit()&&plainComposer()&&!lostReply&&!draft.disabled&&!draftConflicts.has(room?.id),

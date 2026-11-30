@@ -5,6 +5,7 @@
  if(root.WFChatCallUI)return;
  const locales=['ar','en','tr','fr','ru'];
  const text={
+  voiceEffectsFailed:['تعذّر تطبيق مؤثر الصوت.','Could not apply the voice effect.','Ses efekti uygulanamadı.','Impossible d’appliquer l’effet vocal.','Не удалось применить эффект голоса.'],
   videoEffects:['مؤثرات الفيديو','Video effects','Video efektleri','Effets vidéo','Видеоэффекты'],
   background:['الخلفية','Background','Arka plan','Arrière-plan','Фон'],
   normalVideo:['الأصلية','Original','Orijinal','Original','Исходный'],
@@ -246,7 +247,7 @@
   function reportError(reason,callId=lastState?.call?.id||null){
    if(disposed||callId!==(lastState?.call?.id||null))return;
    const code=reason?.code||reason?.message||reason;
-   const key={VIDEO_EFFECTS_UNAVAILABLE:'effectsFailed',VIDEO_CAPTURE_FAILED:'videoCaptureFailed',CAMERA_SWITCH_UNAVAILABLE:'cameraSwitchFailed',CAMERA_UNAVAILABLE:'cameraUnavailable',MICROPHONE_RETRY_FAILED:'retryMicFailed',VOICE_MINUTES_EXHAUSTED:'minutesUsed',VIDEO_MINUTES_EXHAUSTED:'minutesUsed',VOICE_BUSY:'busy',CALL_BUSY:'busy',
+   const key={VOICE_EFFECTS_FAILED:'voiceEffectsFailed',VIDEO_EFFECTS_UNAVAILABLE:'effectsFailed',VIDEO_CAPTURE_FAILED:'videoCaptureFailed',CAMERA_SWITCH_UNAVAILABLE:'cameraSwitchFailed',CAMERA_UNAVAILABLE:'cameraUnavailable',MICROPHONE_RETRY_FAILED:'retryMicFailed',VOICE_MINUTES_EXHAUSTED:'minutesUsed',VIDEO_MINUTES_EXHAUSTED:'minutesUsed',VOICE_BUSY:'busy',CALL_BUSY:'busy',
     VOICE_PARTICIPANTS_UNAVAILABLE:'unavailable',VOICE_CALL_UNAVAILABLE:'unavailable',SERVICE_UNAVAILABLE:'unavailable',RATE_LIMITED:'unavailable',NETWORK:'offline',OFFLINE:'offline'}[code];
    error={key:key||'failed',callId,snapshot:lastState?.call,transient:['NETWORK','OFFLINE','SERVICE_UNAVAILABLE','RATE_LIMITED'].includes(code)};render();
   }
@@ -784,12 +785,17 @@
       utilities.append(control('flipCamera',()=>changeCamera(c.id,true),'flip'));
     }
     if(showMute && typeof manager.setVoicePreset==='function' && root.AudioWorkletNode){
-     const choice=doc.createElement('select'),ar=locale()==='ar';
-     choice.setAttribute('aria-label',ar?'تغيير صوتي':'Voice effects');
-     const labels=ar?['صوتي الطبيعي','شاب دافئ','صوت ناعم','صوت طفولي','عميق','مشرق','هادئ','حاد','جهوري']:['Natural voice','Warm','Soft','Youthful','Deep','Bright','Calm','High','Rich'];
-     labels.forEach((name,i)=>{const option=doc.createElement('option');option.value=i;option.textContent=name;choice.append(option);});
+     const choice=doc.createElement('select'),voiceLabels={
+      ar:['تغيير صوتي','صوتي الطبيعي','دافئ','ناعم','طفولي','عميق','مشرق','هادئ','حاد','جهوري'],
+      en:['Voice effects','Natural voice','Warm','Soft','Youthful','Deep','Bright','Calm','High','Rich'],
+      tr:['Ses efektleri','Doğal ses','Sıcak','Yumuşak','Genç','Derin','Parlak','Sakin','Tiz','Gür'],
+      fr:['Effets vocaux','Voix naturelle','Chaleureuse','Douce','Jeune','Grave','Claire','Calme','Aiguë','Riche'],
+      ru:['Эффекты голоса','Обычный голос','Тёплый','Мягкий','Юный','Глубокий','Светлый','Спокойный','Высокий','Насыщенный']
+     }[locale()];
+     choice.setAttribute('aria-label',voiceLabels[0]);
+     voiceLabels.slice(1).forEach((name,i)=>{const option=doc.createElement('option');option.value=i;option.textContent=name;choice.append(option);});
      choice.value=state.voicePreset||0;
-     choice.onchange=async()=>{choice.disabled=true;try{await manager.setVoicePreset(Number(choice.value));}catch{choice.value=state.voicePreset||0;choice.setCustomValidity(ar?'تعذّر تغيير الصوت':'Could not change voice');choice.reportValidity();}finally{choice.disabled=false;}};
+     choice.onchange=async()=>{choice.disabled=true;try{await manager.setVoicePreset(Number(choice.value));}catch{choice.value=state.voicePreset||0;reportError('VOICE_EFFECTS_FAILED',c.id);}finally{choice.disabled=false;}};
      utilities.append(choice);
     }
     if(showMute){

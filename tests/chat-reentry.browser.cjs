@@ -338,3 +338,20 @@ test('persisted dark theme is applied by the production head before subsequent s
   await page.route('https://theme.test/',r=>r.fulfill({contentType:'text/html',body:head+'<script>window.beforeBody=[document.documentElement.dataset.theme,!!document.body];</script></head><body>Chat</body></html>'}));
   await page.goto('https://theme.test/');assert.deepEqual(await page.evaluate(()=>beforeBody),['dark',false]);
 });
+test('first native chat frame presents the themed loading surface before network and retains the conversation through a same-session check',async t=>{
+  const browser=await launch();t.after(()=>browser.close());const page=await browser.newPage({viewport:{width:390,height:844}});
+  await page.addInitScript(()=>{window.snapshots=[];window.MarkNativeChatPort={postMessage:raw=>snapshots.push(JSON.parse(raw))};});
+  await prepare(page,{native:true,employee:true,lang:'ar',hold:true});
+  await page.waitForFunction(()=>snapshots.some(s=>s.loading));
+  const initial=await page.evaluate(()=>snapshots.filter(s=>s.screen!=='hide')[0]);
+  assert.equal(initial.screen,'rooms');assert.equal(initial.loading,true);assert.equal(initial.dark,true);assert.equal(initial.rtl,true);assert.deepEqual(initial.items,[]);
+  assert.equal(await page.locator('.wf-chat-filters').isVisible(),false);assert.equal(await page.locator('#bottomNav').isVisible(),false);
+  await page.evaluate(()=>unlockNetwork());await page.waitForFunction(()=>snapshots.at(-1)?.screen==='thread'&&!snapshots.at(-1)?.loading);
+  const changes=await page.evaluate(async()=>{
+    const count=snapshots.length;window.checking=true;WFAccountAccess.isRevalidating=()=>checking;
+    const can=WFAccountAccess.can;WFAccountAccess.can=p=>!checking&&can(p);dispatchEvent(new Event('wf-cloud-session-change'));
+    await new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(ok)));
+    checking=false;dispatchEvent(new Event('wf-account-access-change'));return snapshots.slice(count);
+  });
+  assert(!changes.some(s=>s.screen==='hide'||s.loading));assert.equal(await page.locator('#bottomNav').isVisible(),false);
+});
