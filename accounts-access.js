@@ -483,7 +483,7 @@
     else{
       loginForm.hidden=false;customerAuthSurface?.updateLanguage?.(locale());
       if(snapshot().lastError==='OWNER_ACTIVATION_FAILED'){feedback('codeFailed','error');pose('error');}
-      else{feedback();pose('idle');}
+      else{feedback(remoteMode&&root.navigator?.onLine===false?'network':'');pose('idle');}
       const openJoin=lockSurface.querySelector('.wf-company-join-applicant[open] > summary');
       if(openJoin){openJoin.focus();return;}
       // Only explicitly selected Mark keyboards open on entry to a touch screen.
@@ -823,12 +823,13 @@
     service=root.WFAccountsCore.createService({read:provider.read,commit:async(revision,state)=>{await provider.commit(revision,state);channel?.postMessage({revision:state.revision});},crypto:root.crypto,policy,sessionStore});
     }
     service.subscribe(onSnapshot);
-    ready=service.refresh().catch(error=>{if(!transientSessionFailure(error))throw error;return service.getSnapshot();})
+    const employeeStartup=remoteMode&&new URLSearchParams(root.location?.search).get('wf-cloud')==='employee'&&service.ready;
+    ready=(employeeStartup||service.refresh()).catch(error=>{if(!transientSessionFailure(error))throw error;return service.getSnapshot();})
       .then(state=>{checking=false;lastSnapshot=service.getSnapshot();if(!remoteMode)root.WFCloud?.localIdentityChanged?.();if(!lastSnapshot.configured)setLocked(false);scheduleControls();return state;});
   }catch(error){ready=Promise.reject(error);}
   // Keep a rejected initialization visible without turning it into a new owner setup.
   ready.catch(error=>{if(!remoteMode)root.WFCloud?.lockLocalAccess?.();showLogin(error);});
-  root.WFAccountAccess={ready,service,isRevalidating:()=>resumeChecking,beforeInit,can,canRoute,allow,assert,initialRoute,requestLock,prepareWrites,assertCurrentSession,finalizeWrite,needsInvoiceCosts,captureInvoiceCosts,projectRead,projectKeys,cartKey,actor,recordCommit,requiredForElement,
+  root.WFAccountAccess={ready,service,isRevalidating:()=>resumeChecking,whenRevalidated:()=>resumeVerification||Promise.resolve(),beforeInit,can,canRoute,allow,assert,initialRoute,requestLock,prepareWrites,assertCurrentSession,finalizeWrite,needsInvoiceCosts,captureInvoiceCosts,projectRead,projectKeys,cartKey,actor,recordCommit,requiredForElement,
     hasAccounts:()=>snapshot().configured,isRemote:()=>remoteMode,refresh:fresh,syncControls:scheduleControls};
   if(channel)channel.onmessage=()=>fresh().catch(()=>{if(booted)invalidate();});
   const observer=new MutationObserver(records=>{if(records.some(record=>record.type==='childList'&&(record.addedNodes.length||record.removedNodes.length)||record.type==='attributes'))scheduleControls();});

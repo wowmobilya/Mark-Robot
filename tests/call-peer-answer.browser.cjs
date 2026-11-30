@@ -1,0 +1,51 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict'),path=require('node:path');
+const {chromium}=require('playwright');
+test('employee calls the owner across two signed sessions, transfers actual RTC audio, and selects the owner output',async t=>{
+ const {voiceServiceFixture}=await import('./fixtures/voice-service.mjs');
+ const db=await voiceServiceFixture();t.after(()=>db.db.close());
+ const room=(await db.db.query('select wow_collab.direct_room($1,$2,$3) id',[db.workspace,db.people.worker.id,db.people.owner.id])).rows[0].id;
+ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']});t.after(()=>browser.close());
+ const context=await browser.newContext(),origin='https://markrobot.wowfurniture.com.tr';
+ await context.route('**/*',r=>r.request().url()===origin+'/'?r.fulfill({contentType:'text/html',body:'<html lang="en"><body></body></html>'}):r.abort());
+ const events=[];
+ async function open(who){
+  const page=await context.newPage();page.setDefaultTimeout(10000);
+  await page.exposeFunction('voiceRpc',async(action,payload)=>{
+   const verb=action.replace('chat.call.','');events.push([who,verb]);
+   if(verb==='ice'){await db.request(who,'status',payload);return {iceServers:[],expiresIn:3600};}
+   return db.request(who,verb,payload);
+  });
+  await page.goto(origin);for(const f of ['call-manager','call-ui'])await page.addScriptTag({path:path.join(__dirname,'../modules/chat',f+'.js')});
+  await page.evaluate(({id,organization,peer})=>{
+   // The database fixture supplies separate real signed session actors; only the external realtime relay is local.
+   window.WFCallRealtime={create(cfg){let channel;return {
+    async connect(){await cfg.credentials();channel=new BroadcastChannel(cfg.topic);channel.onmessage=e=>cfg.onBroadcast(e.data);cfg.onStatus('connected');},
+    isConnected:()=>!!channel,presence:()=>[{key:peer},{key:id}],async broadcast(message){channel?.postMessage(message);},stop(){channel?.close();}
+   };}};
+   const getSession=()=>({authenticated:true,userId:id,workspaceId:organization,authGeneration:1,sessionVersion:1});
+   window.routes=[];window.MarkCallAudioPort={postMessage(raw){const p=JSON.parse(raw);routes.push(p.action);
+    const speaker=p.action==='chooseOutput';queueMicrotask(()=>this.onmessage?.({data:JSON.stringify({id:p.id,value:{status:'handled',ready:true,speaker,label:speaker?'Speaker':'Receiver'}})}));}};
+   const create=WFCallManager.create;window.WFCallManager={create(opts){window.manager=create({...opts,onState(s){window.callState=s;opts.onState(s);}});return manager;}};
+   window.ui=WFChatCallUI.mount({container:document.body,lang:'en',api:{can:()=>true,getSession,request:async(action,payload)=>{try{return await voiceRpc(action,payload);}catch(e){const code=String(e.message).match(/SESSION_(?:REVOKED|EXPIRED)|AUTH_REQUIRED|ACCESS_DENIED/)?.[0];if(code)throw Object.assign(Error(code),{code,status:code==='ACCESS_DENIED'?403:401});throw e;}},realtimeCredentials:async()=>({userId:id})}});
+  },{id:db.people[who].id,organization:db.workspace,peer:db.people[who==="owner"?"worker":"owner"].id});
+  return page;
+ }
+ const a=await open('worker'),b=await open('owner');
+ const call=await a.evaluate(room=>manager.start({id:room},'audio'),room);
+ await b.evaluate(()=>manager.poll());const incoming=b.locator('dialog[open]');await incoming.waitFor();
+ assert.equal(await incoming.locator('header strong').innerText(),'worker');
+ const stranger=require('crypto').randomUUID();await assert.rejects(db.request('third','accept',{callId:call.id}));
+ assert.equal(await b.evaluate(async(foreign)=>{await manager.notifyInvitation({callId:foreign,roomId:foreign});return manager.getState().call.id;},stranger),call.id);
+ await incoming.getByRole('button',{name:'Answer',exact:true}).click();await b.waitForFunction(()=>callState.call?.status==='active');
+ await a.evaluate(()=>manager.poll());
+ for(const p of [a,b])await p.waitForFunction(()=>[...document.querySelectorAll('.wf-calling-videos audio')].some(x=>x.srcObject?.getAudioTracks().some(t=>t.readyState==='live')));
+ await b.locator('.wf-calling-actions [data-call-control="output"]').click();await b.waitForFunction(()=>routes.includes('chooseOutput')&&document.querySelector('dialog').dataset.audioOutput==='system');
+ await b.waitForFunction(()=>[...document.querySelectorAll('.wf-calling-videos audio')].some(x=>!x.muted&&!x.paused&&x.currentTime>.2));
+ const live=await db.request('owner','status',{callId:call.id});assert.equal(live.status,'active');assert.equal(live.callerId,db.people.worker.id);
+ assert(!events.some(([,v])=>v==='leave'||v==='end'||v==='decline'));
+ await db.db.query('update public.wow_sessions set closed_at=now() where session_id=$1',[db.people.owner.sid]);
+ await b.evaluate(()=>manager.poll());await b.waitForFunction(()=>!manager.getState().call);
+ assert.equal(await b.evaluate(()=>manager.getState().localStream),null);
+ await a.evaluate(()=>manager.finish());assert.equal((await db.request('worker','history',{roomId:room})).history[0].status,'completed');
+});

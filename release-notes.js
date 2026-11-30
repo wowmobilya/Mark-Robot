@@ -52,6 +52,35 @@
     ]
   };
   const releases={
+    '302':{main:{
+      intro:['Answering an employee call waits for account verification when returning to the app.','عند الرجوع إلى التطبيق، ينتظر الرد على مكالمة الموظف اكتمال التحقق من الحساب.','Uygulamaya dönüldüğünde arama yanıtı hesap doğrulamasını bekler.','Au retour dans l’application, la réponse à un appel attend la vérification du compte.','При возврате в приложение ответ на звонок ожидает проверки аккаунта.'],
+      entries:[['Incoming calls','المكالمات الواردة','Gelen aramalar','Appels entrants','Входящие звонки'],['The incoming screen uses the verified caller’s name when available.','تعرض شاشة الاتصال اسم المتصل المتحقق منه عندما يكون متاحًا.','Gelen aramada, varsa doğrulanmış arayanın adı gösterilir.','L’écran affiche le nom vérifié de l’appelant lorsqu’il est disponible.','При наличии отображается подтверждённое имя звонящего.']]
+    }},
+    '301':{main:{
+      intro:['Voice calls group their controls in two rows.','أصبحت أزرار المكالمة الصوتية موزعة على صفّين.','Sesli arama düğmeleri iki sırada gösterilir.','Les commandes d’appel vocal sont regroupées sur deux rangées.','Кнопки аудиозвонка расположены в два ряда.'],
+      entries:[['More during a call','المزيد أثناء المكالمة','Aramada diğer seçenekler','Plus pendant un appel','Дополнительно во время звонка'],['Open More to select a voice effect or restore your natural voice.','افتح المزيد لتختار تأثيرًا صوتيًا أو ترجع إلى صوتك الطبيعي.','Bir ses efekti seçmek veya doğal sesinize dönmek için Diğer’i açın.','Ouvrez Plus pour choisir un effet vocal ou retrouver votre voix naturelle.','Откройте «Ещё», чтобы выбрать голосовой эффект или вернуть обычный голос.']]
+    }},
+    '300':{main:{
+      intro:['Open previously viewed chat media offline on this device.','افتح وسائط المحادثة التي شاهدتها سابقاً على هذا الجهاز بلا إنترنت.','Daha önce görüntülenen sohbet medyasını bu cihazda çevrimdışı açın.','Rouvrez les médias déjà consultés sur cet appareil hors ligne.','Открывайте ранее просмотренные медиа чата на этом устройстве без интернета.'],
+      entries:[['Private media','الوسائط الخاصة','Özel medya','Médias privés','Личные медиа'],
+        ['Images, PDFs, video and voice notes stay in the protected account cache.','يحفظ التطبيق الصور وملفات PDF والفيديو والرسائل الصوتية في ذاكرة الحساب المحمية.','Görseller, PDF belgeleri, videolar ve sesli mesajlar korumalı hesap önbelleğinde saklanır.','Les images, PDF, vidéos et messages vocaux restent dans le cache protégé du compte.','Изображения, PDF, видео и голосовые сообщения хранятся в защищённом кеше аккаунта.']]
+    }},
+    '299':{main:{
+      intro:['Employee sign-in starts while optional backup settings load.','يبدأ تسجيل دخول الموظف أثناء تحميل إعدادات النسخ الاحتياطي الاختيارية.','İsteğe bağlı yedekleme ayarları yüklenirken çalışan girişi başlar.','La connexion employé démarre pendant le chargement des réglages de sauvegarde.','Вход сотрудника начинается, пока загружаются параметры резервного копирования.'],
+      entries:[['Offline chat','الدردشة دون اتصال','Çevrimdışı sohbet','Chat hors connexion','Чат без подключения'],['When no conversations have been saved on this device, the inbox tells you to connect.','إذا لم تُحفظ محادثات على الجهاز، يطلب منك صندوق المحادثات الاتصال بالإنترنت.','Bu cihazda kayıtlı sohbet yoksa gelen kutusu bağlanmanız gerektiğini belirtir.','Si aucune discussion n’est enregistrée sur cet appareil, une invitation à se connecter apparaît.','Если на устройстве нет сохранённых бесед, появится просьба подключиться к интернету.']]
+    }},
+    '298':{main:{
+      intro:['Mark Chat uses the application colors in light and dark themes.','تتبع مارك شات ألوان التطبيق في المظهرين الفاتح والداكن.','Mark Sohbet açık ve koyu temalarda uygulamanın renklerini kullanır.','Mark Chat reprend les couleurs de l’application dans les thèmes clair et sombre.','В светлой и тёмной темах чат использует фирменные цвета приложения.'],
+      entries:[['Chat navigation','التنقل في الدردشة','Sohbette gezinme','Navigation du chat','Навигация по чату'],['Use the bottom bar on your phone to switch between conversations, calls and settings.','تتيح لك القائمة السفلية على الهاتف التنقل بين المحادثات والمكالمات والإعدادات.','Telefonda sohbetler, aramalar ve ayarlar arasında alt çubukla geçiş yapın.','Sur téléphone, la barre du bas permet de passer des conversations aux appels et aux réglages.','На телефоне нижняя панель переключает беседы, звонки и настройки.']]
+    }},
+    '297':{main:{
+      intro:['Choose a feminine or masculine voice color during a call.','اختر صوت فتاة أو صوت شاب أثناء المكالمة.','Arama sırasında genç kadın veya erkek ses tonunu seçin.','Choisissez un timbre féminin ou masculin pendant un appel.','Выберите женский или мужской тембр во время звонка.'],
+      entries:[['Voice effects','مؤثرات الصوت','Ses efektleri','Effets vocaux','Эффекты голоса'],['Each combines a mild pitch change with speech equalization on your device. Choose Natural voice to restore your microphone.','يجمع كل خيار بين تعديل خفيف لطبقة الصوت وموازنة تردّدات الكلام على جهازك. اختر صوتي الطبيعي للرجوع إلى صوت الميكروفون.','Cihazınızda ses perdesi ve konuşma frekansları birlikte ayarlanır. Doğal ses seçeneği mikrofonunuza döner.','Une légère variation de hauteur et une égalisation de la parole sont appliquées sur votre appareil. Voix naturelle rétablit le microphone.','Высота и речевые частоты обрабатываются на устройстве. Исходный звук возвращается при выборе естественного голоса.']]
+    }},
+    '296':{main:{
+      intro:['The navigation drawer leaves room for its controls in each language.','تترك القائمة الجانبية مساحة لأزرارها في كل لغة.','Gezinme menüsü her dilde düğmeler için yer bırakır.','Le menu latéral réserve de la place à ses commandes dans chaque langue.','В боковом меню для кнопок предусмотрено место на каждом языке.'],
+      entries:[['Close menu','إغلاق القائمة','Menüyü kapat','Fermer le menu','Закрыть меню'],['The close button has a larger touch area beside the application name.','صار زر الإغلاق بجانب اسم التطبيق أسهل للمس.','Uygulama adının yanındaki kapat düğmesinin dokunma alanı büyütüldü.','Le bouton de fermeture à côté du nom de l’application dispose d’une zone tactile plus grande.','У кнопки закрытия рядом с названием приложения увеличена область нажатия.']]
+    }},
     '295':{main:{
       intro:['Open Mark Robot in Contacts for today’s company report.','افتح مارك ربوت من جهات الاتصال للاطلاع على تقرير الشركة اليوم.','Günün şirket raporu için Kişiler üzerinden Mark Robot’u açın.','Ouvrez Mark Robot dans les contacts pour consulter le rapport du jour.','Откройте Mark Robot в контактах, чтобы посмотреть отчёт компании за сегодня.'],
       entries:[['Company report','تقرير الشركة','Şirket raporu','Rapport de l’entreprise','Отчёт компании'],

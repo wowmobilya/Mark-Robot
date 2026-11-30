@@ -6,7 +6,7 @@
 #wfMarkChatButton .wf-chat-entry-icon {display:flex;flex:none}
 #wfMarkChatButton svg {inline-size:21px;block-size:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #wfMarkChatButton[data-missed=true] .wf-chat-entry-icon {color:var(--red,#c65359)}
-#wfMarkChatButton .wf-chat-entry-badge {position:absolute;inset-block-start:-5px;inset-inline-end:-4px;display:grid;place-items:center;min-inline-size:18px;block-size:18px;padding-inline:4px;box-sizing:border-box;border:2px solid var(--card,#fff);border-radius:999px;background:#247c65;color:#fff;font-size:10px;font-weight:800;line-height:1}
+#wfMarkChatButton .wf-chat-entry-badge {position:absolute;inset-block-start:-5px;inset-inline-end:-4px;display:grid;place-items:center;min-inline-size:18px;block-size:18px;padding-inline:4px;box-sizing:border-box;border:2px solid var(--card,#fff);border-radius:999px;background:var(--mark-chat-action,var(--brand-primary,#3f7c94));color:var(--mark-chat-on-action,#fff);font-size:10px;font-weight:800;line-height:1}
 #wfMarkChatButton .wf-chat-entry-badge[data-dot=true] {min-inline-size:10px;inline-size:10px;block-size:10px;padding:0;inset-block-start:1px;inset-inline-end:1px}
 #wfMarkChatButton .wf-chat-entry-badge {font-variant-numeric:tabular-nums}
 html:not([data-wf-motion=reduced]):not(.wf-section-mode):not(.wf-speech-toolbar-active) body nav.navbar.wf-chat-entry-visible #wfMarkChatButton:active {transform:scale(.96)!important}

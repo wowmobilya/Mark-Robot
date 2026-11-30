@@ -91,3 +91,47 @@ test('real outgoing audio changes pitch for all eight presets, preserves mute, a
  assert(observed.muted);assert(observed.restored);assert.equal(observed.captures,1);assert.equal(observed.ready,'ready');
 });
 
+test('remote Opus peer receives two speech colors at usable levels, silence on mute and the natural microphone on reset',async t=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--autoplay-policy=no-user-gesture-required']});
+ t.after(()=>browser.close());const page=await browser.newPage();await page.goto(await serve(t));
+ const sampleBytes=require('node:fs').readFileSync(path.resolve(__dirname,'../assets/reference-voice/samples/ar.wav')).toString('base64');
+ const observed=await page.evaluate(async encoded=>{
+  const ctx=new AudioContext(),mic=ctx.createMediaStreamDestination();
+  const binary=Uint8Array.from(atob(encoded),ch=>ch.charCodeAt(0));
+  const audio=await ctx.decodeAudioData(binary.buffer);
+  const source=ctx.createBufferSource(),level=ctx.createGain();source.buffer=audio;source.loop=true;source.loopStart=1;source.loopEnd=2.1;
+  level.gain.value=.48;source.connect(level).connect(mic);source.start(0,1);await ctx.resume();
+  const me='ffffffff-ffff-4fff-afff-ffffffffffff',peer='11111111-1111-4111-a111-111111111111',roomId=crypto.randomUUID(),orig=mic.stream.getAudioTracks()[0],created=[];
+  const call={id:crypto.randomUUID(),roomId,kind:'audio',callerId:me,status:'active',participants:[{id:me,status:'joined'},{id:peer,status:'joined'}]};
+  const Native=RTCPeerConnection,rx=new Native({iceServers:[]});window.RTCPeerConnection=class extends Native{constructor(o){super(o);created.push(this);}};
+  navigator.mediaDevices.getUserMedia=async()=>mic.stream;
+  window.WFCallRealtime={create:o=>({async connect(){o.onStatus('connected');},isConnected:()=>true,presence:()=>[{key:peer}],broadcast:async()=>{},stop(){}})};
+  const api={getSession:()=>({authenticated:true,userId:me}),realtimeCredentials:async()=>({}),request:async name=>name==='chat.call.ice'?{iceServers:[]}:structuredClone(call)};
+  const manager=WFCallManager.create({api}),analyzer=ctx.createAnalyser();analyzer.fftSize=2048;analyzer.smoothingTimeConstant=0;
+  const player=document.createElement('audio');player.muted=true;document.body.append(player);rx.ontrack=e=>{const stream=new MediaStream([e.track]);player.srcObject=stream;player.play().catch(()=>{});ctx.createMediaStreamSource(stream).connect(analyzer);};
+  const silent=ctx.createGain();silent.gain.value=0;analyzer.connect(silent).connect(ctx.destination);
+  const sleep=ms=>new Promise(ok=>setTimeout(ok,ms)),gather=async pc=>{for(let i=0;i<160&&pc.iceGatheringState!=='complete';i++)await sleep(50);};
+  async function sample(){
+   await sleep(400);const values=new Float32Array(2048),spectrum=new Float32Array(1024);let sum=0,peak=0,low=0,upper=0;
+   for(let i=0;i<48;i++){await sleep(24);analyzer.getFloatTimeDomainData(values);analyzer.getFloatFrequencyData(spectrum);
+    for(const v of values){sum+=v*v;peak=Math.max(peak,Math.abs(v));}
+    for(let k=1;k<spectrum.length;k++){const hz=k*ctx.sampleRate/analyzer.fftSize,p=10**(spectrum[k]/10);if(hz>100&&hz<500)low+=p;if(hz>1500&&hz<4000)upper+=p;}
+   }return {rms:Math.sqrt(sum/(values.length*48)),peak,color:upper/Math.max(low,1e-12)};
+  }
+  try{
+   await manager.selectRoom({id:roomId});await manager.start({id:roomId},'audio');await manager.poll();
+   const pc=created[0],sender=pc.getSenders().find(s=>s.track===orig);await pc.setLocalDescription(await pc.createOffer());await gather(pc);
+   await rx.setRemoteDescription(pc.localDescription);await rx.setLocalDescription(await rx.createAnswer());await gather(rx);await pc.setRemoteDescription(rx.localDescription);
+   await sleep(550);const normal=await sample();await manager.setVoicePreset(9);const feminine=await sample();
+   await manager.setVoicePreset(10);const masculine=await sample();await manager.setVoicePreset(11);const feminineSoft=await sample();manager.micToggle();await sleep(300);
+   const muted=await sample();await manager.setVoicePreset(0);const restored=sender.track===orig&&!sender.track.enabled;
+   return {normal,feminine,feminineSoft,masculine,muted,restored};
+  }finally{manager.stop();rx.close();source.stop();await ctx.close();}
+ },sampleBytes);
+ for(const part of ['normal','feminine','feminineSoft','masculine']){
+  assert(observed[part].rms>.005&&observed[part].peak<.99,part+' '+JSON.stringify(observed[part]));
+ }
+ for(const part of ['feminine','feminineSoft','masculine'])assert(observed[part].rms>observed.normal.rms*.48&&observed[part].rms<observed.normal.rms*1.7);
+ assert(observed.feminine.color>observed.masculine.color*1.2,JSON.stringify(observed));assert(observed.muted.rms<.001);assert(observed.restored);
+ t.diagnostic(JSON.stringify(observed));
+});

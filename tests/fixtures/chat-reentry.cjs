@@ -8,16 +8,18 @@ const styles=[...html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>|<link\b[^>]*re
 const scripts=['accounts-policy.js','modules/platform/delta.js','modules/platform/offline/store.js','modules/platform/offline/device-folder.js','modules/platform/offline/transport.js','modules/platform/offline/status.js','modules/files/core.js','modules/chat/core.js','modules/chat/settings.js','modules/chat/production.js','modules/platform/push/wow-device-feedback.js','modules/platform/registry.js','modules/chat/native-adapter.js','modules/chat/workspace.js'];
 const launch=()=> (webKit?webkit:chromium).launch(webKit?{headless:true}:{headless:true,executablePath:process.env.CHROMIUM_PATH||'/tmp/chromium'});
 const screenshot=async(page,name)=>{if(process.env.CHAT_SCREENSHOT_DIR){fs.mkdirSync(process.env.CHAT_SCREENSHOT_DIR,{recursive:true});await page.screenshot({path:path.join(process.env.CHAT_SCREENSHOT_DIR,name+'.png')});}};
-async function prepare(page,{lang='en',hold=false,initial=true,media=false,folder=false,production=false,employee=false,offset=0,native=false}={}){
+async function prepare(page,{lang='en',hold=false,initial=true,media=false,folder=false,production=false,employee=false,offset=0,native=false,samples=null}={}){
   const origin=native?'https://markrobot.wowfurniture.com.tr':'https://reentry.test';
   await page.route(origin+'/**',async route=>{
     const asset=new URL(route.request().url()).pathname;
+    if(samples&&(asset==='/modules/chat/private-pdf.js'||asset.startsWith('/vendor/pdfjs/'))&&fs.existsSync(path.join(root,asset)))
+      return route.fulfill({path:path.join(root,asset),contentType:asset.endsWith('.mjs')||asset.endsWith('.js')?'application/javascript':'application/octet-stream'});
     if(asset.startsWith('/assets/')&&fs.existsSync(path.join(root,asset)))return route.fulfill({body:fs.readFileSync(path.join(root,asset)),contentType:'image/svg+xml'});
     return route.fulfill({contentType:'text/html',body:'<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"></head><body><nav class="navbar">WOW</nav><nav id="wf-nav-main"></nav><main id="mainContent" class="main"><section id="page-dashboard" class="page active">Dashboard</section></main><nav id="bottomNav">App navigation</nav></body></html>'});
   });
   if(initial)await page.goto(origin+'/');
   await page.addStyleTag({content:styles});
-  await page.evaluate(({lang,hold,media,folder,production,employee,offset})=>{
+  await page.evaluate(({lang,hold,media,folder,production,employee,offset,samples})=>{
     document.documentElement.dir=lang==='ar'?'rtl':'ltr';document.documentElement.dataset.theme=lang==='ar'?'dark':'light';
     Object.defineProperty(window,'showDirectoryPicker',{configurable:true,value:undefined});
     if(folder){window.folderChoices=[];window.showDirectoryPicker=options=>{folderChoices.push({options,trusted:navigator.userActivation.isActive});return navigator.storage.getDirectory();};}
@@ -49,12 +51,17 @@ async function prepare(page,{lang='en',hold=false,initial=true,media=false,folde
         if(action==='chat.react'){window.testReactions={...(window.testReactions||{}),[payload.messageId]:payload.emoji};return {ok:true};}
         if(action==='chat.send'&&window.testReceipt)return {id:'65'};
         if(action==='chat.feed')return {messages:Array.from({length:messageCount},(_,i)=>({id:String(i+1),roomId:room.id,authorId:i%2?person.id:room.id,author:i%2?person.name:'Ada',text:'Private cached message '+(i+1),createdAt:new Date(1700000000000+i*60000).toISOString(),
+          ...(samples&&i>=messageCount-samples.length?{text:'',asset:samples[i-messageCount+samples.length]}:{}),
           ...(window.testNativeMedia&&i>=62?{text:'',asset:{id:'file-'+i,kind:i===62?'audio':'pdf',name:i===62?'voice-note.ogg':'brief.pdf',bytes:1000}}:{}),
           ...(window.testReceipt&&i%2?{receipt:window.testReceipt}:{}),...(window.testReactions?.[i+1]?{reactions:{[window.testReactions[i+1]]:1},myReaction:window.testReactions[i+1]}:{}),
           ...(media&&i===messageCount-1?{text:'Photo caption',asset:{id:'photo-1',kind:'image',name:'workshop-photo.png',bytes:2000,mime:'image/png'}}:{})})),prefs:{...prefs},readByPeer:'64'};
         if(action==='chat.draft'){prefs.draft=payload.text;return {saved:true,draftRevision:'1'};}
         if(action==='chat.prefs'){Object.assign(prefs,payload);return {ok:true};}
         if(action==='chat.profile'){person={...person,name:payload.name,status:payload.status};return {me:person};}
+        if(samples&&action==='chat.asset'&&payload.messageId){
+          const asset=samples[Number(payload.messageId)-messageCount+samples.length-1];
+          if(asset)return {url:'https://private.test/storage/v1/object/sign/mark-robot-private/'+asset.id+'?token=fixture',mime:asset.mime,digest:asset.digest,expiresAt:new Date(Date.now()+60000).toISOString()};
+        }
         if(action==='chat.asset')return {url:'https://private.test/storage/v1/object/sign/mark-robot-private/photo.png?token=fixture',mime:'image/png',expiresAt:new Date(Date.now()+60000).toISOString()};
         return {ok:true};
       }};
@@ -66,7 +73,8 @@ async function prepare(page,{lang='en',hold=false,initial=true,media=false,folde
       return {page,body:page.querySelector('.wf-ops-body')};
     }};
     window.showPage=id=>{for(const page of document.querySelectorAll('.page'))page.classList.toggle('active',page.id==='page-'+id);};
-  },{lang,hold,media,folder,production,employee,offset});
+  },{lang,hold,media,folder,production,employee,offset,samples});
+  if(samples){await page.addScriptTag({url:origin+'/modules/chat/private-pdf.js'});await page.addScriptTag({path:path.join(root,'modules/chat/voice-notes.js')});}
   for(const script of scripts)await page.addScriptTag({path:path.join(root,script)});
   await page.evaluate(()=>WFModules.open('chat',{roomId:room.id}));
 }

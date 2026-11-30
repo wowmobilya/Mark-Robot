@@ -7,7 +7,7 @@ test('phone inbox and team pick a real peer before calling, while group and dire
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});t.after(()=>browser.close());
  const page=await browser.newPage({viewport:{width:390,height:844}});
  page.setDefaultTimeout(5000);await page.route('https://calls.test/',r=>r.fulfill({contentType:'text/html',body:'<main id="chat"></main>'}));await page.goto('https://calls.test/');
- for(const name of ['files/core.js','chat/core.js','chat/call-ui.js','chat/call-directory.js','chat/workspace.js'])await page.addScriptTag({path:path.join(__dirname,'../modules',name)});
+ for(const name of ['files/core.js','chat/core.js','chat/call-ui.js','chat/call-directory.js','chat/settings.js','chat/workspace.js'])await page.addScriptTag({path:path.join(__dirname,'../modules',name)});
  await page.evaluate(()=>{
   const me={id:crypto.randomUUID(),name:'Owner',username:'owner',owner:true},other={id:crypto.randomUUID(),name:'Coworker',username:'coworker'};
   const team={id:crypto.randomUUID(),kind:'team',name:'Team'},group={id:crypto.randomUUID(),kind:'group',name:'Group'},direct={id:crypto.randomUUID(),kind:'direct',name:other.name,peer:other};
@@ -65,7 +65,7 @@ test('Calls has a distinct page, personal missed filter, safe one-tap redial and
  const page=await browser.newPage({viewport:{width:390,height:844}});page.setDefaultTimeout(5000);
  await page.route('https://calls.test/',r=>r.fulfill({contentType:'text/html',body:'<main id="page-chat"><div id="host"></div></main><button id="active-call">Active call</button>'}));await page.goto('https://calls.test/');
  for(const name of ['chat/styles.css','chat/call-directory.css'])await page.addStyleTag({path:path.join(__dirname,'../modules',name)});
- for(const name of ['files/core.js','chat/core.js','chat/call-directory.js','chat/workspace.js'])await page.addScriptTag({path:path.join(__dirname,'../modules',name)});
+ for(const name of ['files/core.js','chat/core.js','chat/call-directory.js','chat/settings.js','chat/workspace.js'])await page.addScriptTag({path:path.join(__dirname,'../modules',name)});
  await page.evaluate(()=>{
   const me={id:crypto.randomUUID(),name:'Owner',username:'owner'},peer={id:crypto.randomUUID(),name:'نور علي',username:'nour'};
   const room={id:crypto.randomUUID(),kind:'direct',name:peer.name,peer},group={id:crypto.randomUUID(),kind:'group',name:'Design team'};
@@ -96,7 +96,15 @@ test('Calls has a distinct page, personal missed filter, safe one-tap redial and
   window.app=WFChat.mount({container:document.querySelector('#host'),api,lang:'en'});
  });
  const calls=page.getByRole('button',{name:'Calls',exact:true}),view=page.getByRole('region',{name:'Calls'}),rows=view.locator('.wf-directory-row');
- await calls.click();await rows.nth(2).waitFor();assert.equal(await page.locator('dialog[open]').count(),0);
+ const dock=page.locator('.wf-chat-dock');
+ const dockBounds=await dock.boundingBox();
+ assert.ok(dockBounds&&Math.abs(dockBounds.y+dockBounds.height-844)<1);
+ await dock.locator('[data-tab=more]').click();
+ await page.locator('.wf-chat-settings-page').waitFor();assert.equal(await dock.locator('[data-tab=more]').getAttribute('aria-current'),'page');
+ assert.deepEqual(await dock.boundingBox(),dockBounds);
+ await dock.locator('[data-tab=rooms]').click();await page.locator('.wf-chat-settings-page').waitFor({state:'detached'});
+ assert.equal(await dock.locator('[data-tab=rooms]').getAttribute('aria-current'),'page');
+ await calls.click();await rows.nth(2).waitFor();assert.equal(await dock.locator('[data-tab=calls]').getAttribute('aria-current'),'page');assert.deepEqual(await dock.boundingBox(),dockBounds);assert.equal(await page.locator('dialog[open]').count(),0);
  assert.equal(await page.locator('.wf-chat-side').isVisible(),false);
  assert.match(await rows.filter({hasText:'1:05'}).innerText(),/نور علي/);
  assert.equal(await rows.filter({hasText:'5:00'}).count(),0,'participant duration excludes time spent before joining and after leaving');

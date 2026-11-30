@@ -97,7 +97,7 @@ dialog.wf-calling-panel::backdrop{background:#0b1419}
 .wf-calling-button[data-call-control="speaker"].wf-call-control-off .wf-call-control-icon,
 .wf-calling-button[data-call-control="camera"].wf-call-control-off .wf-call-control-icon{background:#303b40;color:#bcc8ce}
 .wf-calling-button.wf-calling-danger .wf-call-control-icon{background:#f20d44;color:#fff;border-color:transparent}
-.wf-calling-button.wf-calling-accept .wf-call-control-icon{background:#21b77b;color:#fff;border-color:transparent}
+.wf-calling-button.wf-calling-accept .wf-call-control-icon{background:var(--mark-chat-action,#3f7c94);color:var(--mark-chat-on-action,#fff);border-color:transparent}
 .wf-calling-button:active:not(:disabled) .wf-call-control-icon{transform:scale(1.06)}
 .wf-calling-button:disabled{opacity:.5;cursor:wait}
 .wf-call-control-label{font-size:13px;line-height:1.4;max-inline-size:108px;overflow-wrap:anywhere;text-align:center}
@@ -118,7 +118,7 @@ dialog.wf-calling-panel::backdrop{background:#0b1419}
  inset-inline:16px;max-inline-size:480px;margin-inline:auto;padding:12px 16px;border-radius:16px;
  background:#192329;color:#f3d2c7;box-shadow:0 6px 24px #0003;pointer-events:auto}
 .wf-calling-notice[hidden]{display:none}
-.wf-calling-panel button:focus-visible{outline:3px solid #89e8cf;outline-offset:4px}
+.wf-calling-panel button:focus-visible{outline:3px solid #a5cddd;outline-offset:4px}
 .wf-group-call .wf-calling-videos{grid-template-columns:repeat(2,minmax(0,1fr));
  padding:max(116px,calc(env(safe-area-inset-top,0px) + 106px)) 12px max(130px,calc(env(safe-area-inset-bottom,0px) + 120px));gap:8px}
 .wf-group-call .wf-calling-videos .wf-calling-tile{border-radius:20px;background:#233940}
@@ -136,7 +136,7 @@ dialog.wf-calling-panel::backdrop{background:#0b1419}
  border-radius:24px;background:none;font-size:13px;line-height:1.4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:start}
 .wf-call-restore button:last-child{background:#f20d44}
 .wf-call-restore button svg{inline-size:22px;block-size:22px}
-.wf-call-restore button:focus-visible{outline:2px solid #89e8cf;outline-offset:2px}
+.wf-call-restore button:focus-visible{outline:2px solid #a5cddd;outline-offset:2px}
 @media(max-height:500px){
  .wf-calling-panel .wf-calling-header{padding-block-start:max(10px,env(safe-area-inset-top,0px));gap:2px}
  .wf-calling-header>strong{font-size:20px;-webkit-line-clamp:1}
@@ -191,8 +191,8 @@ dialog.wf-calling-panel::backdrop{background:#0b1419}
  border:1px solid #ffffff65;border-radius:18px;box-shadow:0 5px 24px #0006;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;
  transition:box-shadow .15s,border-color .15s;
 }
-.wf-call-stage .wf-call-pip[data-dragging=true]{cursor:grabbing;box-shadow:0 10px 32px #0009;border-color:#c9f8ec}
-.wf-call-stage .wf-call-pip:focus-visible{outline:3px solid #89e8cf;outline-offset:3px}
+.wf-call-stage .wf-call-pip[data-dragging=true]{cursor:grabbing;box-shadow:0 10px 32px #0009;border-color:#d5e8f0}
+.wf-call-stage .wf-call-pip:focus-visible{outline:3px solid #a5cddd;outline-offset:3px}
 .wf-call-stage .wf-call-pip:active:not([data-dragging=true]){box-shadow:0 0 0 3px #ffffff35,0 6px 24px #0006}
 .wf-calling-panel:not(.wf-group-call) .wf-calling-videos .wf-call-pip .wf-calling-label{display:block}
 .wf-call-camera-placeholder{position:absolute;inset:0;display:grid;align-content:center;justify-items:center;gap:18px;padding:12px;background:radial-gradient(ellipse at 50% 35%,#253e48,#13252e);overflow:hidden}
@@ -240,13 +240,43 @@ html.wf-call-minimized body #mainContent #page-chat.active,html.wf-call-minimize
 html[data-wf-motion=reduced] .wf-call-stage .wf-call-pip,html[data-wf-motion=reduced] .wf-call-restore button{transition:none}
 html[data-wf-motion=reduced] .wf-call-restore button:active,html[data-wf-motion=reduced] .wf-call-restore button:first-child:active,html[data-wf-motion=reduced] .wf-call-collapse:active,html[data-wf-motion=reduced] .wf-calling-button:active:not(:disabled) .wf-call-control-icon{transform:none}
 
-.wf-calling-header .wf-call-media-security{display:inline-flex;align-items:center;gap:.35rem;font-size:11px;line-height:1.25;color:#d6eee6}
+.wf-calling-header .wf-call-media-security{display:inline-flex;align-items:center;gap:.35rem;font-size:11px;line-height:1.25;color:#d2e4ec}
 .wf-call-media-security svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.wf-history-icon{display:inline-flex;align-items:center;gap:2px;color:#087655;vertical-align:middle}
+.wf-history-icon{display:inline-flex;align-items:center;gap:2px;color:var(--mark-chat-accent,#315d71);vertical-align:middle}
 .wf-history-icon svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .wf-history-icon svg+svg{width:15px;height:15px}
 .wf-history-icon[data-missed=true]{color:#ba303c}
-html[data-theme=dark] .wf-history-icon{color:#62d7ad}
+html[data-theme=dark] .wf-history-icon{color:var(--mark-chat-accent,#a5cddd)}
 html[data-theme=dark] .wf-history-icon[data-missed=true]{color:#ff9299}
 .wf-call-effect-option {display:grid;gap:.35rem;align-content:center;min-height:44px;max-inline-size:min(15rem,100%);color:inherit;font:inherit;font-size:.82rem}
-.wf-call-effect-option select,.wf-call-effect-option input {max-inline-size:100%;min-height:32px;accent-color:var(--brand-primary,#278775)}
+.wf-call-effect-option select,.wf-call-effect-option input {max-inline-size:100%;min-height:32px;accent-color:var(--brand-primary,#3f7c94)}
+
+/* Voice calls keep a stable two-row dock while ringing and after connection. */
+.wf-call-six-dock .wf-call-stage{background:radial-gradient(ellipse at 50% 36%,#29313b,#151a21 63%,#101317)}
+.wf-call-six-dock .wf-call-avatar{inset-block-start:34%;inline-size:clamp(100px,30vmin,160px)}
+.wf-call-six-dock .wf-calling-header{position:absolute;inset-block-start:calc(34% + clamp(50px,15vmin,80px) + 14px);inset-inline:0;padding:0 12px;z-index:3}
+.wf-call-six-dock .wf-call-collapse{position:fixed}
+.wf-calling-panel.wf-call-six-dock .wf-calling-actions{grid-template-columns:repeat(3,minmax(0,1fr));inline-size:min(100%,404px);padding:18px 14px 15px;gap:16px 10px;border:1px solid #ffffff13;border-radius:28px;background:#20242b}
+.wf-call-six-dock .wf-calling-actions .wf-call-control-icon{inline-size:52px;block-size:52px;border-color:transparent;background:#343a42;color:#f2f4f6}
+.wf-call-six-dock .wf-calling-actions .wf-call-control-label{font-size:13px;line-height:1.25;color:#f3f4f5}
+.wf-call-six-dock .wf-calling-actions .wf-calling-danger .wf-call-control-icon{background:#d13c46;color:white}
+.wf-call-six-dock .wf-calling-actions [aria-pressed=true] .wf-call-control-icon{background:#e6edf2;color:#17212b}
+.wf-call-six-dock .wf-calling-actions button:disabled{opacity:.58;cursor:default}
+.wf-call-six-dock .wf-call-utilities:not([hidden]){inset-block-start:auto;inset-block-end:calc(env(safe-area-inset-bottom,0px) + 238px);max-block-size:min(30vh,220px);padding:8px;border-radius:16px;background:#252a31}
+@media(max-height:580px){
+ .wf-call-six-dock .wf-call-avatar{inline-size:72px;inset-block-start:19%}
+ .wf-call-six-dock .wf-calling-header{inset-block-start:calc(19% + 40px)}
+ .wf-calling-panel.wf-call-six-dock .wf-calling-actions{padding:8px;gap:4px 10px}
+ .wf-call-six-dock .wf-calling-actions .wf-call-control-icon{inline-size:38px;block-size:38px}
+ .wf-call-six-dock .wf-call-utilities:not([hidden]){inset-block-end:calc(env(safe-area-inset-bottom,0px) + 146px)}
+}
+
+.wf-voice-trigger,.wf-voice-sheet button{font:inherit;min-height:44px;border-radius:14px;cursor:pointer}
+.wf-voice-trigger{padding:6px 14px;background:#263447;color:#edf5fa;border:1px solid #526575}
+dialog.wf-voice-sheet{box-sizing:border-box;width:min(94vw,440px);max-height:80dvh;overflow:auto;border:1px solid var(--border,#627786);border-radius:22px;padding:16px;color:var(--text,#20313c);background:var(--card,#fff)}
+.wf-voice-sheet::backdrop{background:#0b1524aa}
+.wf-voice-sheet header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.wf-voice-sheet h2{margin:0;font-size:1.15rem}
+.wf-voice-sheet>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:12px}
+.wf-voice-sheet button{padding:6px 12px;border:1px solid var(--border,#bdcbd2);background:var(--ui-soft,#edf5f8);color:inherit}
+.wf-voice-sheet button[aria-pressed=true]{background:var(--brand-primary,#3f7c94);color:white}

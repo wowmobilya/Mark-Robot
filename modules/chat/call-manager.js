@@ -21,7 +21,26 @@
   let stopMicrophoneWatch=null,retryingMicrophone=false,stagedMicrophone=null;
   let releaseAudioSession=null;
   let voice=null,voiceBusy=false,voicePreset=0;
-  const semitones=[0,-2,2,4,-4,1,-1,3,-3];
+  const semitones=[0,-2,2,4,-4,1,-1,3,-3,2.4,-1.5,1.6];
+  // Broad, gentle changes to vocal resonance. Legacy presets keep a flat response.
+  const speechColors={
+   9:{body:-2.7,resonance:1.9,presence:2.1,air:.8,level:.90},
+   11:{body:-1.3,resonance:.4,presence:.8,air:1.6,level:.94},
+   10:{body:2.3,resonance:1.4,presence:-1.6,air:-.5,level:.91}
+  };
+  function voiceFilters(context){
+   const band=(type,frequency,q)=>{
+    const node=context.createBiquadFilter();node.type=type;node.frequency.value=frequency;node.Q.value=q;node.gain.value=0;return node;
+   };
+   return {body:band('lowshelf',280,.7),resonance:band('peaking',920,.8),presence:band('peaking',2450,.75),air:band('highshelf',5500,.7),level:context.createGain()};
+  }
+  function colorVoice(graph,index){
+   const color=speechColors[index],at=graph.context.currentTime;
+   graph.processor.parameters.get('pitchSemitones').value=semitones[index];
+   for(const name of ['body','resonance','presence','air','level']){
+    const gain=graph.filters[name].gain;gain.cancelScheduledValues(at);gain.setTargetAtTime(color?.[name]??(name==='level'?1:0),at,.012);
+   }
+  }
   
   const declinedInvitations=new Set();
   const networkConnection=root.navigator?.connection;
@@ -473,7 +492,7 @@
   }
   function presentInvitation(row,id,roomId){
    if(!alive||busy||call||!initialScope||sessionScope()!==initialScope||declinedInvitations.has(id)||
-     !callValid(row)||row.id!==id||(roomId&&row.roomId!==roomId)||row.callerId===me||
+     !callValid(row)||row.id!==id||(roomId&&row.roomId!==roomId)||(!valid(row.callerId)||row.callerId===me)||
      !row.participants?.some(p=>p.id===me&&p.status==='invited'))return;
    call=row;emit();
   }
@@ -551,13 +570,14 @@
       await context.resume();await context.audioWorklet.addModule(new URL("../../vendor/soundtouch/soundtouch-processor.js?v=292",managerUrl).href);
       const source=context.createMediaStreamSource(new root.MediaStream([original]));
       const processor=new root.AudioWorkletNode(context,"soundtouch-processor",{outputChannelCount:[2]});
-      const sink=context.createMediaStreamDestination();source.connect(processor).connect(sink);
-      fresh={context,source,processor,output:sink.stream.getAudioTracks()[0]};
+      const sink=context.createMediaStreamDestination(),filters=voiceFilters(context);
+      source.connect(processor).connect(filters.body).connect(filters.resonance).connect(filters.presence).connect(filters.air).connect(filters.level).connect(sink);
+      fresh={context,source,processor,filters,output:sink.stream.getAudioTracks()[0]};
      }catch(error){await context.close();throw error;}
     }
     if(sessionScope()!==initialScope||mediaToken!==session||original!==local?.getAudioTracks()[0])throw fail("CALL_CANCELLED");
     const graph=voice||fresh;
-    if(index)graph.processor.parameters.get("pitchSemitones").value=semitones[index];
+    if(index)colorVoice(graph,index);
     const next=index?graph.output:original;
     next.enabled=!muted;
     const previous=voice?.output||original;

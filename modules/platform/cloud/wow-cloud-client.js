@@ -689,15 +689,19 @@
       await ensureAccess();checkGeneration(expected);
       // The local owner can lock or switch accounts while an access token refreshes.
       // Module callers supply their live local and cloud authorization guard.
-      options.assertAuthorized?.();
+      async function authorize(){
+        await options.assertAuthorized?.();
+        checkGeneration(expected);
+      }
+      await authorize();
       const firstToken=session.access_token;
-      const send=async token=>{const result=await transport(action,payload,token);checkGeneration(expected);options.assertAuthorized?.();return result;};
+      const send=async token=>{const result=await transport(action,payload,token);checkGeneration(expected);await authorize();return result;};
       try{
         try{return await send(firstToken);}catch(error){
           if(error?.local||error?.code!=='SESSION_EXPIRED'||!memberTag)throw error;
           checkGeneration(expected);
           if(session.access_token===firstToken)await refreshLive(expected,true);
-          checkGeneration(expected);options.assertAuthorized?.();
+          checkGeneration(expected);await authorize();
           return await send(session.access_token);
         }
       }

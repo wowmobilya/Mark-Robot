@@ -109,7 +109,7 @@ jobs:
         run: |
           node tests/integrated-workspaces.browser.cjs
           node tests/native-files-chat.browser.cjs
-          node --test tests/call-screen.browser.cjs
+          node --test tests/call-screen.browser.cjs tests/call-peer-answer.browser.cjs
           node tests/voice-media.browser.cjs
       - name: Check on-device video and voice effects with real Chromium media
         if: ${{ !cancelled() && steps.browser_ready.outcome == 'success' }}

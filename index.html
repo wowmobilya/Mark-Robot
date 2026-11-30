@@ -105,7 +105,7 @@ html[data-wf-chat-app] #wf-mark-chat-access{max-width:32rem;margin:10dvh auto;pa
 <!-- تحديد لون شريط المتصفح المحيط بالتطبيق -->
 <meta name="theme-color" content="#153847">
 <!-- Private deployment config: end users never edit this file -->
-<script src="google-drive-config.js"></script>
+<script async src="google-drive-config.js" onload="if(document.readyState!=='loading' && typeof wfDriveUpdateUI==='function')wfDriveUpdateUI()"></script>
 <!-- Preload Google Identity Services so activation opens immediately on tablet -->
 <!-- Google Identity loads when a Google connection is requested. -->
 <!-- أيقونة أجهزة آبل (iOS) -->
@@ -6499,13 +6499,13 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
 <script src="modules/platform/cloud/wow-cloud-config.js?v=2" defer></script><script src="company-install.js?v=282" defer></script>
 <script src="modules/platform/cloud/installation.js?v=1" defer></script><script src="modules/platform/offline/store.js?v=294" defer></script>
 <script src="modules/platform/offline/grant.js?v=281" defer></script>
-<script src="modules/platform/cloud/wow-cloud-client.js?v=287" defer></script>
+<script src="modules/platform/cloud/wow-cloud-client.js?v=302" defer></script>
 <script src="modules/platform/cloud/wow-cloud-sync.js?v=281" defer></script>
 <link rel="stylesheet" href="wow-dialog.css?v=1">
 <script src="wow-dialog.js?v=1" defer></script>
 <script src="owner-invite.js?v=288" defer></script>
 <script src="company-join.js?v=268" defer></script>
-<script src="accounts-access.js?v=294" defer></script>
+<script src="accounts-access.js?v=302" defer></script>
 <script src="cart-page.js?v=1" defer></script>
 <script src="operations-workspace.js?v=271" defer></script>
 <link rel="stylesheet" href="workflow-workspace.css?v=271">
@@ -6609,10 +6609,10 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
 <!-- Modular Mark Robot sections: one shared identity, local cache and API. -->
 <script src="modules/platform/delta.js?v=1" defer></script>
 <script src="modules/platform/offline/device-folder.js?v=282" defer></script>
-<script src="modules/platform/offline/transport.js?v=294" defer></script>
+<script src="modules/platform/offline/transport.js?v=300" defer></script>
 <script src="modules/platform/offline/status.js?v=282" defer></script>
 <link rel="stylesheet" href="modules/platform/offline/styles.css?v=282">
-<script src="modules/platform/registry.js?v=289" defer></script>
+<script src="modules/platform/registry.js?v=302" defer></script>
 <link rel="stylesheet" href="modules/platform/styles.css?v=4">
 <script src="modules/files/core.js?v=1" defer></script>
 <script src="modules/chat/core.js?v=282" defer></script>
@@ -6627,29 +6627,30 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
 <link rel="stylesheet" href="modules/files/styles.css?v=2">
 <script src="modules/chat/realtime-channel.js?v=267" defer></script>
  <script src="modules/chat/video-effects.js?v=292" defer></script>
- <script src="modules/chat/call-manager.js?v=292" defer></script>
- <script src="modules/chat/call-ui.js?v=294" defer></script>
+ <script src="modules/chat/call-manager.js?v=302" defer></script>
+ <script src="modules/chat/call-ui.js?v=302" defer></script>
  <script src="modules/chat/call-directory.js?v=295" defer></script>
 <script src="mark-product-story.js?v=274" defer></script>
 <script src="modules/chat/production.js?v=274" defer></script>
-<script src="modules/chat/voice-notes.js?v=282" defer></script>
+<script src="modules/chat/private-pdf.js?v=300" defer></script>
+<script src="modules/chat/voice-notes.js?v=300" defer></script>
 <script src="modules/chat/location.js?v=274" defer></script>
 <script src="modules/chat/report-contact.js?v=295" defer></script>
 <script src="modules/chat/mark-guide.js?v=276" defer></script>
  <script src="modules/chat/polls.js?v=281" defer></script>
-<link rel="stylesheet" href="modules/chat/polls.css?v=281">
+<link rel="stylesheet" href="modules/chat/polls.css?v=298">
 <script src="modules/chat/settings.js?v=282" defer></script>
-<script src="modules/chat/native-adapter.js?v=294" defer></script>
-<script src="modules/chat/workspace.js?v=295" defer></script>
+<script src="modules/chat/native-adapter.js?v=298" defer></script>
+<script src="modules/chat/workspace.js?v=300" defer></script>
 <script src="modules/chat/entry.js?v=295" defer></script>
-<link rel="stylesheet" href="modules/chat/styles.css?v=293">
-<link rel="stylesheet" href="modules/chat/settings.css?v=282">
+<link rel="stylesheet" href="modules/chat/styles.css?v=298">
+<link rel="stylesheet" href="modules/chat/settings.css?v=298">
 <link rel="stylesheet" href="modules/chat/production.css?v=274">
-<link rel="stylesheet" href="modules/chat/voice-notes.css?v=282">
+<link rel="stylesheet" href="modules/chat/voice-notes.css?v=298">
 <link rel="stylesheet" href="modules/chat/location.css?v=274">
 <link rel="stylesheet" href="modules/chat/mark-guide.css?v=274">
- <link rel="stylesheet" href="modules/chat/call-ui.css?v=292">
- <link rel="stylesheet" href="modules/chat/call-directory.css?v=295">
+ <link rel="stylesheet" href="modules/chat/call-ui.css?v=301">
+ <link rel="stylesheet" href="modules/chat/call-directory.css?v=298">
 <script src="modules/communications/core.js?v=282" defer></script>
 <script src="modules/communications/workspace.js?v=1" defer></script>
 <link rel="stylesheet" href="modules/communications/styles.css?v=1">
@@ -6679,9 +6680,9 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
 <script src="barcode-workspace.js?v=1" defer></script>
 <script src="touch-keyboard.js?v=281" defer></script>
 <script src="developer-profile.js?v=276" defer></script>
-<script src="app-updates.js?v=282" defer data-release="295"></script>
+<script src="app-updates.js?v=282" defer data-release="302"></script>
 <link rel="stylesheet" href="release-notes.css?v=267">
-<script src="release-notes.js?v=295" defer data-surface="main" data-release="295"></script>
+<script src="release-notes.js?v=302" defer data-surface="main" data-release="302"></script>
 <link rel="stylesheet" href="currency-calculator.css?v=11">
 <link rel="stylesheet" href="business-ui.css?v=1">
 <link rel="stylesheet" href="settings-responsive.css?v=6">
@@ -6689,7 +6690,7 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
 <link rel="stylesheet" href="section-headings.css?v=7">
 <link rel="stylesheet" href="topbar-dock.css?v=7">
 <link rel="stylesheet" href="context-nav.css?v=6">
-<link rel="stylesheet" href="workspace-surfaces.css?v=38">
+<link rel="stylesheet" href="workspace-surfaces.css?v=296">
 <link rel="stylesheet" href="robot-face.css?v=10">
 <link rel="stylesheet" href="dialog-surfaces.css?v=2">
 <link rel="stylesheet" href="product-categories.css?v=1">
@@ -6705,7 +6706,7 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
 <link rel="stylesheet" href="annual-sales.css?v=1">
 <link rel="stylesheet" href="robot-settings.css?v=5">
 <link rel="stylesheet" href="program-speech.css?v=5">
-<link rel="stylesheet" href="modules/chat/entry.css?v=295">
+<link rel="stylesheet" href="modules/chat/entry.css?v=298">
 <link rel="stylesheet" href="speech-controls.css?v=3">
 <link rel="stylesheet" href="robot-report.css?v=268">
 <link rel="stylesheet" href="developer-profile.css?v=274">
@@ -10704,7 +10705,7 @@ const WF_DRIVE_SCOPE='https://www.googleapis.com/auth/drive.file';
 const WF_DRIVE_FOLDER_NAME='WOW Furniture Backup';
 const WF_DRIVE_LATEST_NAME='WOW_Furniture_Backup.json';
 const WF_DRIVE_OLD_LATEST_NAMES=['WOW_Furniture_AutoBackup.json'];
-const WF_DRIVE_APP_CLIENT_ID=(window.WOW_GOOGLE_DRIVE_CLIENT_ID||'').trim();
+
 const WF_DRIVE_AUTH_KEY='wf_drive_authorized_v1';
 const WF_DRIVE_FILE_ID_KEY='wf_drive_visible_latest_file_id_v2';
 const WF_DRIVE_FOLDER_ID_KEY='wf_drive_visible_folder_id_v2';
@@ -10975,7 +10976,7 @@ function wfRecoveryContinue(){if(WF_RESTORE_PENDING.complete)location.reload();}
 
 function wfDriveLSGet(key,fallback=''){try{const v=localStorage.getItem(key);return v===null?fallback:v;}catch(_){return fallback;}}
 function wfDriveLSSet(key,value){try{if(value===null||value===undefined)localStorage.removeItem(key);else localStorage.setItem(key,String(value));}catch(_){}}
-function wfDriveGetClientId(){return WF_DRIVE_APP_CLIENT_ID;}
+function wfDriveGetClientId(){return (window.WOW_GOOGLE_DRIVE_CLIENT_ID||'').trim();}
 function wfDriveValidClientId(v){return typeof v==='string'&&v.trim().endsWith('.apps.googleusercontent.com')&&v.trim().length>40;}
 function wfDriveIsLinked(){return wfDriveLSGet(WF_DRIVE_AUTH_KEY,'0')==='1';}
 function wfDriveGetFrequency(){const v=wfDriveLSGet(WF_DRIVE_FREQ_KEY,'');return ['daily','weekly','monthly','manual'].includes(v)?v:'daily';}
