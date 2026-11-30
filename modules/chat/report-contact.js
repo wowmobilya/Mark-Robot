@@ -76,7 +76,7 @@ function create({api,displayName,lang,dialog,el,act}){
  const t=key=>words[key][langs.indexOf(language())];
  const allowed=()=>{
   const s=api.getSession?.();
-  if(!s?.authenticated||!s.userId||!s.workspaceId||api.isRevalidating?.()||!api.can('chat.view'))return null;
+  if(!s?.authenticated||!s.userId||!s.workspaceId||s.role!=='owner'||api.isRevalidating?.()||!api.can('chat.view'))return null;
   return root.WFMarkVoice?.accountScope?.({report:true})||null;
  };
  function close(){stopGreeting();seq++;const view=panel;panel=null;if(view){view.body.replaceChildren();view.d.close();}}

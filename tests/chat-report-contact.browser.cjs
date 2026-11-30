@@ -12,7 +12,7 @@ test('company report contact scopes pending private answers and issues no messag
   for(const f of ['modules/files/core.js','modules/chat/report-contact.js'])await page.addScriptTag({path:path.join(root,f)});
   await page.evaluate(()=>{
    window.access='one';window.WFMarkVoice={accountScope:()=>access};window.calls=0;
-   const api={getSession:()=>({authenticated:true,workspaceId:'qa',userId:'user'}),can:()=>true};
+   const api={getSession:()=>({authenticated:true,role:window.testRole||'owner',workspaceId:'qa',userId:'user'}),can:()=>true};
    const data=['تقرير اليوم','المبيعات ١٢٫٠٣ دولار','الدفعات ٥ دولارات','المبالغ المعادة صفر'];
    const segments=data.map((text,i)=>{const start=data.slice(0,i).join(' ').length+(i?1:0);return{text,start,end:start+text.length};});
    window.wfBusinessOverviewSnapshot=async()=>{calls++;if(window.block)await new Promise(r=>window.finishAnswer=r);return {reportComplete:true,narration:data.join(' '),narrationSegments:segments,summarySegmentIndexes:[1,2,3]};};
@@ -20,6 +20,9 @@ test('company report contact scopes pending private answers and issues no messag
    window.contact=WFCompanyReportContact.create({api,lang:()=> 'ar',el:WFFileCore.el,act:WFFileCore.button,dialog:ui.dialog});
    document.querySelector('main').append(contact.button());
   });
+  assert.equal(await page.evaluate(()=>{window.testRole='employee';return contact.open();}),false);
+  assert.equal(await page.locator('dialog[open]').count(),0);
+  await page.evaluate(()=>window.testRole='owner');
   await page.locator('[data-room-id]').click();
   await page.getByText('الدفعات ٥ دولارات',{exact:false}).first().waitFor();
   assert.equal(await page.locator('dialog[open] img[src="/assets/mark-face.svg"]').count(),1);
