@@ -19,6 +19,8 @@ async function callFixture(t){
   await page.goto(origin);for(const f of ['call-manager','call-ui'])await page.addScriptTag({path:path.join(__dirname,'../modules/chat',f+'.js')});
   await page.evaluate(({id,organization,peerIds})=>{
    // The database fixture supplies separate real signed session actors; only the external realtime relay is local.
+   const Peer=window.RTCPeerConnection;window.testPeers=[];
+   window.RTCPeerConnection=class extends Peer{constructor(config){super(config);window.testPeers.push(this);}};
    window.WFCallRealtime={create(cfg){let channel;return {
     async connect(){await cfg.credentials();channel=new BroadcastChannel(cfg.topic);channel.onmessage=e=>cfg.onBroadcast(e.data);cfg.onStatus('connected');},
     isConnected:()=>!!channel,presence:()=>peerIds.map(key=>({key})),async broadcast(message){channel?.postMessage(message);},stop(){channel?.close();}
@@ -72,6 +74,11 @@ for(const kind of ['audio','video'])test('a joined participant adds a third huma
  await Promise.all([caller,owner].map(p=>p.evaluate(()=>manager.poll())));
  for(const page of [caller,owner,guest]){
   await page.waitForFunction(()=>callState.peers.length===2&&Array.from(document.querySelectorAll('.wf-calling-videos audio')).filter(e=>e.srcObject?.getAudioTracks().some(t=>t.readyState==='live')).length===2);
+  await page.waitForFunction(async media=>{
+   const inbound=await Promise.all(window.testPeers.filter(pc=>pc.connectionState==='connected').map(async pc=>[...(await pc.getStats()).values()].filter(r=>r.type==='inbound-rtp')));
+   return inbound.length===2&&inbound.every(streams=>streams.some(r=>r.kind==='audio'&&r.packetsReceived>5&&r.bytesReceived>0)&&
+     (media==='audio'||streams.some(r=>r.kind==='video'&&r.framesDecoded>2&&r.bytesReceived>0)));
+  },kind);
   if(kind==='video')await page.waitForFunction(()=>Array.from(document.querySelectorAll('.wf-calling-videos video')).filter(e=>e.videoWidth>0&&e.readyState>=2).length===2);
  }
  assert.equal((await db.db.query('select count(*)::int n from wow_collab.members where room_id=$1 and account_id=$2',[room,target])).rows[0].n,0);
