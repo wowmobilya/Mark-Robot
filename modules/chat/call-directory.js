@@ -34,7 +34,7 @@
     const end=Math.min(Date.parse(item.endedAt),item.selfLeftAt?Date.parse(item.selfLeftAt):Infinity);
     return Number.isFinite(start)&&Number.isFinite(end)?Math.max(0,Math.floor((end-start)/1000)):null;
   }
-  function create({host,lang,request,allowed,online,userId,roomName,addAvatar,personAvatar,redial,busy,resolveRoom,start,staff,chatText,dialog}){
+  function create({reportContact,currentRooms,host,lang,request,allowed,online,userId,roomName,addAvatar,personAvatar,redial,busy,resolveRoom,start,staff,chatText,dialog}){
     const doc=host.ownerDocument;
     const tr=k=>words[k][Math.max(0,['ar','en','tr','fr','ru'].indexOf(lang()))];
     const el=(tag,text,cls)=>{const n=doc.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;return n;};
@@ -53,7 +53,8 @@
       const toolbar=el('div',null,'wf-call-directory-filters');for(const k of ['all','missed']){
         const b=button(tr(k),()=>{filter=k;limit=60;render();});b.setAttribute('aria-pressed',String(k===filter));toolbar.append(b);}
       const status=el('p',null,'wf-directory-status');status.setAttribute('role','status');
-      status.textContent=[loading&&tr('loading'),(stale||!online())&&tr('saved'),uncached&&tr('uncached'),failed&&tr('failed')].filter(Boolean).join(' · ');
+      status.textContent=[(stale||!online())&&tr('saved'),uncached&&tr('uncached'),failed&&tr('failed')].filter(Boolean).join(' · ');
+      status.hidden=!status.textContent;
       const list=el('div',null,'wf-directory-list'),visible=records.filter(({item})=>filter==='all'||disposition(item,userId())==='missed'&&item.callerId!==userId());
       const dates=new Intl.DateTimeFormat(lang(),{dateStyle:'medium',timeStyle:'short'});
       for(const {item,room} of visible.slice(0,limit)){
@@ -75,7 +76,7 @@
       if(visible.length>limit)list.append(button(tr('more'),()=>{limit+=60;render();},'wf-directory-more'));
       if(cursor<rooms.length&&!loading)list.append(button(tr('nextRooms'),()=>batch(version,false),'wf-directory-more'));
       const previous=page.querySelector('.wf-directory-scroll')?.scrollTop||0,scroll=el('div',null,'wf-directory-scroll');
-      scroll.append(toolbar,status,list);page.replaceChildren(header,scroll);scroll.scrollTop=previous;
+      scroll.append(toolbar);if(filter==='all' && reportContact?.allowed())scroll.append(reportContact.button());scroll.append(status,list);page.replaceChildren(header,scroll);scroll.scrollTop=previous;
     }
     async function batch(seq,force){
       if(!current(seq)||loading)return;loading=true;
@@ -97,7 +98,8 @@
     }
     async function load(force=false){
       const seq=++version;records=[];rooms=[];cursor=0;limit=60;loading=true;stale=false;failed=false;uncached=false;render();
-      try{const result=await request('rooms',{},force);if(!current(seq))return;
+      try{const cached=force?null:currentRooms?.();
+        const result=Array.isArray(cached)?{rooms:cached}:await request('rooms',{},force);if(!current(seq))return;
         rooms=(result.rooms||[]).filter(r=>['group','direct'].includes(r.kind));stale=result._sync?.stale===true;loading=false;await batch(seq,force);
       }catch(e){if(!current(seq))return;loading=false;uncached=['OFFLINE_NOT_CACHED','NETWORK'].includes(e.code);failed=!uncached;render();}
     }
