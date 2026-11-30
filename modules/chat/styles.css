@@ -646,3 +646,8 @@ html[data-theme=dark] #page-chat .wf-chat-receipt[data-read=true] {color:#70ceff
 }
 
 html:not([data-theme=dark]) #page-chat .wf-chat-thread:has(.wf-chat-feed[data-wallpaper=plain]:not([data-mark-paper])) {background:#f9f6f0}
+
+#page-chat .wf-chat-paging .wf-chat-latest:not([hidden]) {position:relative;display:grid;place-items:center;min-width:44px;min-height:44px;border-radius:50%;padding:0}
+#page-chat .wf-chat-latest-count {position:absolute;inset-block-start:-.35rem;inset-inline-end:-.25rem;padding:0 .35rem;min-width:1.15rem;border-radius:1rem;background:var(--primary);color:var(--on-primary,#fff);font-size:.75rem}
+
+.wf-chat-menu-actions button {min-height:44px}

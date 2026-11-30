@@ -2,7 +2,7 @@
   'use strict';
   const prayers=['fajr','dhuhr','asr','maghrib','isha'];
   const methods=['Turkey','MuslimWorldLeague','Egyptian','Karachi','UmmAlQura'];
-  const cities=[{lat:21.422,lon:39.826},{lat:33.514,lon:36.277},{lat:41.008,lon:28.978},{lat:30.044,lon:31.236}];
+  const cities=[{lat:21.422,lon:39.826,method:'UmmAlQura'},{lat:33.514,lon:36.277,method:'MuslimWorldLeague'},{lat:41.008,lon:28.978,method:'Turkey'},{lat:30.044,lon:31.236,method:'Egyptian'},{lat:39.933,lon:32.860,method:'Turkey'},{lat:37.066,lon:37.383,method:'Turkey'},{lat:36.800,lon:34.633,method:'Turkey'},{lat:37.000,lon:35.322,method:'Turkey'},{lat:36.202,lon:37.134,method:'MuslimWorldLeague'}];
   const recordings={
     adhan:{file:'makkah-haram',author:'Seyfula Islam',url:'https://commons.wikimedia.org/wiki/File:Adhan,_Great_Mosque_of_Mecca_-_Jan_21,_2013.webm',license:'CC BY 3.0'},
     damascus:{file:'damascus-old-city',author:'Fatema Omrani · Masmaa',url:'https://www.masmaa.org/en/audio/maghrib-call-to-prayer-from-old-damascus',license:'CC BY 4.0'},
@@ -16,7 +16,7 @@
   const langs=['ar','en','tr','fr','ru'];
   const copy={
     place:['الموقع وطريقة الحساب','Location and calculation','Konum ve hesaplama','Lieu et calcul','Место и расчёт'],
-    cities:[['مكة المكرّمة','دمشق','إسطنبول','القاهرة'],['Makkah','Damascus','Istanbul','Cairo'],['Mekke','Şam','İstanbul','Kahire'],['La Mecque','Damas','Istanbul','Le Caire'],['Мекка','Дамаск','Стамбул','Каир']],
+    cities:[['مكة المكرّمة','دمشق','إسطنبول','القاهرة','أنقرة','غازي عنتاب','مرسين','أضنة','حلب'],['Makkah','Damascus','Istanbul','Cairo','Ankara','Gaziantep','Mersin','Adana','Aleppo'],['Mekke','Şam','İstanbul','Kahire','Ankara','Gaziantep','Mersin','Adana','Halep'],['La Mecque','Damas','Istanbul','Le Caire','Ankara','Gaziantep','Mersin','Adana','Alep'],['Мекка','Дамаск','Стамбул','Каир','Анкара','Газиантеп','Мерсин','Адана','Алеппо']],
     reference:['مرجع المواقيت','Timetable reference','Vakit kaynağı','Référence des horaires','Источник расписания'],
     refCalc:['شرح طرق الحساب','Calculation methods','Hesaplama yöntemleri','Méthodes de calcul','Методы расчёта'],
     compare:['المواقيت محسوبة للموقع والطريقة المختارين. راجع التقويم المحلي عند اختلاف المواقيت.','Times are calculated for your selected location and method. Check the local timetable for differences.','Vakitler seçtiğiniz konum ve yönteme göre hesaplanır. Fark varsa yerel takvimi kontrol edin.','Les horaires sont calculés pour le lieu et la méthode choisis. En cas d’écart, consultez le calendrier local.','Время рассчитывается для выбранных места и метода. При расхождениях сверьтесь с местным расписанием.'],
@@ -250,7 +250,7 @@
     const buttons=el('div');buttons.className='wf-prayer-cities';
     for(const [index,city] of cities.entries()){
       const button=el('button',t('cities')[index]);button.type='button';
-      button.onclick=()=>{coords.value=city.lat+', '+city.lon;status.textContent='';show();};
+      button.onclick=()=>{coords.value=city.lat+', '+city.lon;for(const option of method.querySelectorAll('input'))option.checked=option.value===city.method;status.textContent='';show();};
       buttons.append(button);
     }
     const locate=el('button',t('locate'));locate.type='button';locate.className='wf-prayer-locate';

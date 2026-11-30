@@ -52,6 +52,10 @@
     ]
   };
   const releases={
+    '306':{main:{
+      intro:['Select files in a conversation and return to the newest message.','حدّد الملفات داخل المحادثة وارجع إلى أحدث رسالة.','Sohbette dosyaları seçin ve en son mesaja dönün.','Sélectionnez des fichiers dans une conversation et revenez au dernier message.','Выбирайте файлы в беседе и переходите к последнему сообщению.'],
+      entries:[['Prayer times','مواقيت الصلاة','Namaz vakitleri','Horaires de prière','Время намаза'],['More cities and offline playback of previously played prayer recordings.','مدن إضافية وإمكانية سماع تسجيلات الأذان التي شغّلتها سابقًا من دون إنترنت.','Daha fazla şehir ve daha önce dinlenen ezanlar için çevrimdışı oynatma.','Plus de villes et écoute hors ligne des enregistrements déjà lus.','Больше городов и прослушивание ранее воспроизведённых записей без сети.']]
+    }},
     '305':{main:{
       intro:['New video call backgrounds and a clearer, faster menu.','خلفيات جديدة لمكالمات الفيديو وقائمة أوضح وأسرع.','Yeni görüntülü arama arka planları ve daha hızlı menü.','Nouveaux fonds vidéo et menu plus rapide.','Новые фоны видеозвонков и более быстрое меню.'],
       entries:[['Video calls','مكالمات الفيديو','Görüntülü aramalar','Appels vidéo','Видеозвонки'],['Choose from seven new backgrounds.','اختر من سبع خلفيات جديدة.','Yedi yeni arka plan arasından seçin.','Choisissez parmi sept nouveaux fonds.','Выберите один из семи новых фонов.']]
