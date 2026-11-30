@@ -219,6 +219,7 @@
       else if (diskError(error)) change({storage:'unavailable',lastError:error.code});
     }
     function check(c,req=[],guard) {
+      if(c&&c===current&&!disposed&&c.id.runtime===identity()?.runtime&&options.revalidating?.())throw fail('SESSION_CHECKING');
       guard?.();
       if (!c || c!==current || c.id.runtime!==identity()?.runtime || disposed || !req.every(can)) throw fail('AUTH_REQUIRED',401);
     }

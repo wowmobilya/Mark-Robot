@@ -9,7 +9,15 @@
         ['If the device reader stalls or repeatedly misses a code, the built-in reader scans the same camera feed.','إذا توقف قارئ الجهاز عن الاستجابة أو تكررت محاولاته دون قراءة الرمز، يواصل القارئ المدمج المسح من الكاميرا نفسها.','Cihaz okuyucusu yanıt vermezse veya kodu tekrar tekrar okuyamazsa yerleşik okuyucu aynı kamera görüntüsünü tarar.','Si le lecteur de l’appareil ne répond plus ou ne reconnaît pas le code, le décodeur intégré poursuit la lecture avec la même caméra.','Если декодер устройства завис или несколько раз пропустил код, встроенный сканер продолжит работу с той же камерой.']
       ]
     };
+  const chatResumeUpdate={
+    intro:['Chat keeps your place while the app checks your account on return.','تحافظ الدردشة على مكانك أثناء التحقق من حسابك عند العودة.','Uygulamaya dönerken hesabın doğrulandığında sohbet kaldığın yeri korur.','La discussion conserve votre position pendant la vérification de votre compte au retour.','При возврате в приложение чат сохраняет вашу позицию во время проверки аккаунта.'],
+    entries:[
+      ['Conversation appearance','خلفية المحادثة','Sohbet görünümü','Apparence des discussions','Оформление беседы'],
+      ['The default wallpaper uses subtle drawings in both light and dark mode.','تظهر رسومات خفيفة في خلفية المحادثة الافتراضية بالوضعين الفاتح والداكن.','Varsayılan arka plan açık ve koyu modda hafif desenler gösterir.','Le fond par défaut affiche des dessins discrets en modes clair et sombre.','На стандартном фоне видны неброские рисунки в обеих темах.']
+    ]
+  };
   const releases={
+    '289':{main:chatResumeUpdate,admin:chatResumeUpdate},
     '288':{main:qrReaderUpdate,admin:qrReaderUpdate},
     '287':{main:{
       intro:['The Android app opens company sign-in on a new device.','يفتح تطبيق أندرويد تسجيل دخول الشركة على الجهاز الجديد.','Android uygulaması yeni cihazda şirket girişini açar.','L’application Android ouvre la connexion entreprise sur un nouvel appareil.','На новом устройстве Android открывается вход в компанию.'],

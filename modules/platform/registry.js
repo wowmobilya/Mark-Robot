@@ -72,7 +72,8 @@
   if(deviceStore && root.WFOfflineOwnerGrant && cloud)ownerGrant=root.WFOfflineOwnerGrant.create({store:deviceStore,cloud,local,
     config:()=>({enabled:cloud.isConfigured?.()===true,endpoint:cloud.getConfig?.().endpoint,pin:root.WOW_CLOUD_CONFIG?.offlineGrantPin,
       origin:root.location?.origin,permissionKeys:root.WFAccountPolicy?.permissionKeys||[]}),liveIdentity:state=>state.authenticated?moduleIdentity(state):null,notify:schedule});
-  const transport=root.WFModuleTransport?.create({store:deviceStore,identity:moduleIdentity,can,remote:(action,payload,assertAuthorized)=>cloud.request(action,payload,{authenticated:true,assertAuthorized}),
+  const revalidating=()=>root.WFAccountAccess?.isRevalidating?.()===true;
+  const transport=root.WFModuleTransport?.create({store:deviceStore,identity:moduleIdentity,can,revalidating,remote:(action,payload,assertAuthorized)=>cloud.request(action,payload,{authenticated:true,assertAuthorized}),
     verifySession:()=>cloud.refresh(),onBindingRevoked:()=>{cloud?.recheckSavedAccess?.();ownerGrant?.recheck();schedule();}});
   transport?.start();
   let lastScope=scope(moduleSession()),queued=false,callIdentity='',callUi=null,callHistory=null;
@@ -189,13 +190,17 @@
     if(!can(entry.definition.permission)){release(entry);notice(entry,'denied');return;}
     if(!force&&(entry.loading||entry.mountedScope===identity))return;
     release(entry);const generation=entry.generation;entry.loading=true;
-    const active=()=>identity===scope(moduleSession())&&generation===entry.generation&&can(entry.definition.permission);
+    const sameSession=()=>identity===scope(moduleSession())&&generation===entry.generation;
+    const checkingSession=()=>sameSession()&&revalidating();
+    const active=()=>sameSession()&&can(entry.definition.permission);
     entry.transport=transport?.view(entry.definition.permission,active);
     const scoped=entry.transport;
     const request=async(action,payload={},options={})=>{
+      if(checkingSession())throw Object.assign(Error('SESSION_CHECKING'),{code:'SESSION_CHECKING',local:true});
       if(!active())throw failure();
       const result=scoped?await scoped.request(action,payload,options):await cloud.request(action,payload,{authenticated:true});
-      if(identity!==scope(moduleSession())||generation!==entry.generation||!can(entry.definition.permission))throw failure();
+      if(checkingSession())throw Object.assign(Error('SESSION_CHECKING'),{code:'SESSION_CHECKING',local:true});
+      if(!active())throw failure();
       return result;
     };
     const realtimeCredentials=async()=>{
@@ -204,7 +209,7 @@
       if(!active()||value.userId!==session().userId)throw failure();
       return value;
     };
-    const api=Object.freeze({...scoped,request,realtimeCredentials,can,getSession:moduleSession,getCacheIdentity:()=>active()&&(!scoped||scoped.cacheAuthorized())?identity:null,mountSavedCopies:host=>entry.status?.openIn(host),open,callUi:entry.id==='chat'?syncCalls():null,notify:(message,type)=>ops.notify(message,type)});
+    const api=Object.freeze({...scoped,request,realtimeCredentials,can,getSession:moduleSession,isRevalidating:checkingSession,getCacheIdentity:()=>active()&&(!scoped||scoped.cacheAuthorized())?identity:null,mountSavedCopies:host=>entry.status?.openIn(host),open,callUi:entry.id==='chat'?syncCalls():null,notify:(message,type)=>ops.notify(message,type)});
     if(scoped)entry.status=root.WFModuleStatus?.mount(entry.surface.statusbar,api,locale);
     try{
       const initialState=entry.savedView?.identity===identity?entry.savedView.value:null;entry.savedView=null;

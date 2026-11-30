@@ -92,12 +92,6 @@
     else explanation.push(t(push.status === 'enabled' && push.bound ? 'subscribed' : 'accountAlerts'));
     notification.detail.textContent = explanation.join(' ');
     notification.action.hidden = !(eligible && typeof window.showPage === 'function');
-    const location = rows.location;
-    const state = window.WFLocationShare?.state?.();
-    const canShare = !locked() && state?.authenticated === true && state.available === true && !!navigator.geolocation;
-    setState(view,'location',navigator.geolocation && window.isSecureContext ? states.location || 'unknown' : 'unsupported');
-    location.detail.textContent = canShare ? [t('locUse'),state.recipientLabel].filter(Boolean).join(' ') : t(!locked() && state?.authenticated ? 'unsupported' : 'locAccount');
-    location.action.hidden = !canShare;
   }
   async function watchPermission(view,key,name) {
     try {
@@ -157,13 +151,6 @@
       if (!signedIn() || !window.WFAccountAccess?.can?.('@route:notifications') || window.WFPush?.getSnapshot?.()?.status === 'account') return paint(view);
       dialog.dismiss(); window.showPage?.('notifications');
     });
-    const location = row(view,'location','location','location'); view.rows.location = location;
-    location.action.textContent = t('shareLocation');
-    location.action.addEventListener('click',() => {
-      const state = window.WFLocationShare?.state?.();
-      if (locked() || !state?.authenticated || !state.available) return paint(view);
-      window.WFLocationShare?.open?.(location.action);
-    });
     const files = row(view,'files','files','files','filesUse'); files.state.hidden = true;
     const refresh = () => paint(view);
     window.addEventListener('focus',refresh); view.cleanups.push(() => window.removeEventListener('focus',refresh));
@@ -175,7 +162,7 @@
     const unsubscribe = window.WFPush?.subscribe?.(refresh);
     if (typeof unsubscribe === 'function') view.cleanups.push(unsubscribe);
     paint(view);
-    for (const [key,name] of [['camera','camera'],['microphone','microphone'],['location','geolocation']]) void watchPermission(view,key,name);
+    for (const [key,name] of [['camera','camera'],['microphone','microphone']]) void watchPermission(view,key,name);
   }
   window.WFAppPermissions = Object.freeze({mount,open});
   new MutationObserver(refreshButtons).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
