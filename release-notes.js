@@ -52,6 +52,10 @@
     ]
   };
   const releases={
+    '302':{main:{
+      intro:['Answering an employee call waits for account verification when returning to the app.','عند الرجوع إلى التطبيق، ينتظر الرد على مكالمة الموظف اكتمال التحقق من الحساب.','Uygulamaya dönüldüğünde arama yanıtı hesap doğrulamasını bekler.','Au retour dans l’application, la réponse à un appel attend la vérification du compte.','При возврате в приложение ответ на звонок ожидает проверки аккаунта.'],
+      entries:[['Incoming calls','المكالمات الواردة','Gelen aramalar','Appels entrants','Входящие звонки'],['The incoming screen uses the verified caller’s name when available.','تعرض شاشة الاتصال اسم المتصل المتحقق منه عندما يكون متاحًا.','Gelen aramada, varsa doğrulanmış arayanın adı gösterilir.','L’écran affiche le nom vérifié de l’appelant lorsqu’il est disponible.','При наличии отображается подтверждённое имя звонящего.']]
+    }},
     '301':{main:{
       intro:['Voice calls group their controls in two rows.','أصبحت أزرار المكالمة الصوتية موزعة على صفّين.','Sesli arama düğmeleri iki sırada gösterilir.','Les commandes d’appel vocal sont regroupées sur deux rangées.','Кнопки аудиозвонка расположены в два ряда.'],
       entries:[['More during a call','المزيد أثناء المكالمة','Aramada diğer seçenekler','Plus pendant un appel','Дополнительно во время звонка'],['Open More to select a voice effect or restore your natural voice.','افتح المزيد لتختار تأثيرًا صوتيًا أو ترجع إلى صوتك الطبيعي.','Bir ses efekti seçmek veya doğal sesinize dönmek için Diğer’i açın.','Ouvrez Plus pour choisir un effet vocal ou retrouver votre voix naturelle.','Откройте «Ещё», чтобы выбрать голосовой эффект или вернуть обычный голос.']]
