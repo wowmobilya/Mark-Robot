@@ -52,6 +52,10 @@
     ]
   };
   const releases={
+    '307':{main:{
+      intro:['Return to the same Android workspace after switching apps.','ارجع إلى نفس الشاشة بعد التنقل بين تطبيقات أندرويد.','Android uygulamaları arasında geçişten sonra aynı ekrana dönün.','Retrouvez votre écran après un changement d’application Android.','Возвращайтесь на прежний экран после переключения приложений Android.'],
+      entries:[['Updates','التحديثات','Güncellemeler','Mises à jour','Обновления'],['When an update is ready after you return, you can apply it from the update notice.','عند الرجوع ووجود تحديث جاهز، يمكنك تطبيقه من إشعار التحديث.','Döndüğünüzde hazır bir güncelleme varsa güncelleme bildiriminden uygulayabilirsiniz.','À votre retour, appliquez la mise à jour disponible depuis la notification.','После возвращения доступное обновление можно применить через уведомление.']]
+    }},
     '306':{main:{
       intro:['Select files in a conversation and return to the newest message.','حدّد الملفات داخل المحادثة وارجع إلى أحدث رسالة.','Sohbette dosyaları seçin ve en son mesaja dönün.','Sélectionnez des fichiers dans une conversation et revenez au dernier message.','Выбирайте файлы в беседе и переходите к последнему сообщению.'],
       entries:[['Prayer times','مواقيت الصلاة','Namaz vakitleri','Horaires de prière','Время намаза'],['More cities and offline playback of previously played prayer recordings.','مدن إضافية وإمكانية سماع تسجيلات الأذان التي شغّلتها سابقًا من دون إنترنت.','Daha fazla şehir ve daha önce dinlenen ezanlar için çevrimdışı oynatma.','Plus de villes et écoute hors ligne des enregistrements déjà lus.','Больше городов и прослушивание ранее воспроизведённых записей без сети.']]
