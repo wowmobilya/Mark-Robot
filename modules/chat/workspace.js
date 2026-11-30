@@ -3,6 +3,7 @@
   const C=root.WFFileCore,H=root.WFChatCore;if(!C||!H)return;
   const {el,button,field,input,options}=C,title={en:'Mark Chat',ar:'مارك شات',tr:'Mark Sohbet',fr:'Discussion Mark',ru:'Чат Марка'};
   const words={...C.errors,
+    nativeChat:['Open native chat','فتح الدردشة الأصلية','Yerel sohbeti aç','Ouvrir la discussion native','Открыть чат приложения'],
     followUp:['Follow-up','المتابعة','Takip','Suivi','Контроль'],
     followUpStage:['My follow-up stage','مرحلة متابعتي','Takip aşamam','Mon étape de suivi','Мой этап работы'],
     noStage:['No follow-up','بدون متابعة','Takip yok','Aucun suivi','Без отметки'],
@@ -159,7 +160,7 @@
     let reportedRead='0',reportingRead=null,pendingIncoming=0,unreadStart=null;
     let restoringComposer=null,reply=null,lostReply=false,contextOrigin=null,editing=null,attached=null,sending=false,recording=null,requestingCapture=false,recordRequest=0,lastTyping=0,draftTimer,searchTimer,expiryTimer,written=false;
     const retrySends=new Map(),durable=new Map(),drafts=new Map(),thumbs=new Map(),previewJobs=new Map(),previewQueue=[],previewTargets=new WeakMap(),ui=C.surface(container,api,()=>language,words),{t,run}=ui;
-    let settingsPanel=null;
+    let settingsPanel=null,nativeChat=null;
     const dialog=caption=>settingsPanel?.isOpen()?settingsPanel.dialog(caption):ui.dialog(caption);
     let previewActive=0;
     const edit=()=>api.can('chat.edit'),del=()=>api.can('chat.delete');
@@ -460,6 +461,7 @@
       const caption=el('div',null,'wf-chat-inbox-title');caption.append(el('small',(language==='ar'?'مارك شات · ':'Mark Chat · ')+(title[language]||title.en),'wf-chat-brand'),el('h3',t(archived?'archived':'rooms')));
       heading.append(iconButton('back',t('backToApp'),exitChat,'wf-chat-exit'),caption,controls);sideTools.replaceChildren(heading);
       const tools=moreTools('more',t('chatOptions'),'wf-chat-inbox-options');
+      if(nativeChat)tools.menu.prepend(act(t('nativeChat'),()=>nativeChat.resume()));
       tools.menu.append(act(t('chatSettings'),()=>openChatSettings()));
       const toggle=act(t(archived?'rooms':'archived'),()=>{archived=!archived;roomsView='';sideHeader();drawRooms();});toggle.setAttribute('aria-pressed',String(archived));tools.menu.append(toggle);
       if(edit()){
@@ -501,7 +503,7 @@
       for(const r of matches){
         const b=act('',()=>openRoom(r.id),'wf-chat-room'+(room?.id===r.id?' active':''));b.setAttribute('aria-current',room?.id===r.id?'page':'false');addAvatar(b,r);
         const description=el('span',null,'wf-chat-room-label'),last=r.last?.expiresAt&&Date.parse(r.last.expiresAt)<=Date.now()?null:r.last;
-        b.dataset.unread=String(Number(r.unread)>0);
+        b.dataset.roomId=r.id;b.dataset.unread=String(Number(r.unread)>0);
         const name=el('strong',roomName(r)),preview=el('small',last?.event?t(last.event):last?.text||((last?.attachment||last?.production)?t('attachment'):r.description||roomKind(r)));
         name.dir='auto';name.title=roomName(r);preview.dir='auto';description.append(name,preview);
         if(staff()&&stages.includes(r.followUp))description.append(el('small',t(r.followUp),'wf-chat-stage'));b.append(description);
@@ -609,6 +611,7 @@
       if(chatPage){find.append(el('span',t('search')));tools.menu.prepend(find);}else head.append(find);
       head.append(tools.group);
       const sync=chatPage?.querySelector('.wf-module-sync-trigger');if(sync)tools.menu.append(act(t('syncStatus'),()=>openChatSettings('storage')));
+      if(nativeChat)tools.menu.prepend(act(t('nativeChat'),()=>nativeChat.resume()));
       tools.menu.append(act(t('backToApp'),exitChat));
       const search=input(query,160);search.type='search';search.placeholder=t('search');search.setAttribute('aria-label',t('search'));
       search.oninput=()=>{clearTimeout(searchTimer);searchTimer=setTimeout(()=>applyFilter(filter,search.value),240);};
@@ -2039,13 +2042,19 @@
         ui.notice({code:receipt.errorCode||'CONFLICT'});
       }
     });
+    nativeChat=root.WFNativeChatAdapter?.mount({app,page:chatPage,feed:feedBox,list:roomList,draft,t,language:()=>language,
+      room:()=>room,name:roomName,loaded:()=>roomsLoaded,feedReady:()=>!!feed,open:openRoom,leave:leaveRoom,exit:exitChat,send,
+      authorized:()=>alive&&!!mountedIdentity&&identity()===mountedIdentity&&api.getSession?.()?.authenticated&&me?.id===api.getSession().userId&&api.can('chat.view'),
+      covered:()=>!!(callUI?.hasActiveCall?.()||settingsPanel?.isOpen()||app.dataset.callHistory==='open'||attached||editing||reply||productionDraft||requestingCapture||recording),
+      canCompose:()=>!!feed&&edit()&&plainComposer()&&!lostReply&&!draft.disabled&&!draftConflicts.has(room?.id),
+      calls:()=>directory?.open(),more:()=>{const menu=(room?head:sideTools).querySelector('.wf-chat-more-tools');if(menu)menu.open=true;}});
     sideHeader();leaveRoom(false);restoreView(initialState);init().catch(actionStatus);
     let lastConnection=String(root.navigator.onLine);
     const unsubscribe=api.subscribeConnection?.(state=>{const marker=String(state?.online??state?.connection??state?.status??root.navigator.onLine);
       if(marker!==lastConnection){lastConnection=marker;if(alive&&me){if(state?.online===false)offlineProduction();poll();}}});
     const clock=setInterval(poll,4400);root.addEventListener('online',resume);root.addEventListener('offline',offlineProduction);root.addEventListener('pagehide',conceal);root.document.addEventListener('visibilitychange',resume);
     return {captureViewState,canSuspend:()=>!!api.getCacheIdentity&&!!root.WFModuleTransport?.projection&&!recording&&!requestingCapture&&!attached&&!productionDraft&&!sending&&!editing&&!textCommands.size&&!uncertainText(),
-      dispose(){alive=false;for(const event of rightsEvents)root.removeEventListener(event,rightsChanged);boundDialogs.clear();unsubscribe?.();offReceipts?.();generation++;clearInterval(clock);clearTimer();stopRecord();root.removeEventListener('online',resume);root.removeEventListener('offline',offlineProduction);root.removeEventListener('pagehide',conceal);root.document.removeEventListener('visibilitychange',resume);
+      dispose(){alive=false;nativeChat?.dispose();for(const event of rightsEvents)root.removeEventListener(event,rightsChanged);boundDialogs.clear();unsubscribe?.();offReceipts?.();generation++;clearInterval(clock);clearTimer();stopRecord();root.removeEventListener('online',resume);root.removeEventListener('offline',offlineProduction);root.removeEventListener('pagehide',conceal);root.document.removeEventListener('visibilitychange',resume);
       viewport?.removeEventListener('resize',fitKeyboard);viewport?.removeEventListener('scroll',fitKeyboard);root.removeEventListener('resize',fitDraft);root.document.removeEventListener('pointerdown',dismissMenus);root.document.removeEventListener('focusin',dismissMenus);root.document.removeEventListener('keydown',escapeMenus);sheetObserver?.disconnect();chatPage?.style.removeProperty('--wf-chat-keyboard-space');
       root.removeEventListener('blur',blurMic);micGesture?.dispose();
       directory?.dispose();guide?.dispose();chatLocation?.dispose();voiceNotes?.dispose();production?.dispose?.();if(detachCalls)detachCalls();else callUI?.dispose?.();roomViews.clear();noticeCursors.clear();draftMentions.clear();draftBases.clear();draftConflicts.clear();heldCaptions.clear();retrySends.clear();durable.clear();drafts.clear();clearPreviewImages();members=[];rooms=[];feed=null;me=null;selected.clear();ui.dispose();app.remove();},
