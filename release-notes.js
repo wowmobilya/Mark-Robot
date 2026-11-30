@@ -52,6 +52,10 @@
     ]
   };
   const releases={
+    '297':{main:{
+      intro:['Choose a feminine or masculine voice color during a call.','اختر صوت فتاة أو صوت شاب أثناء المكالمة.','Arama sırasında genç kadın veya erkek ses tonunu seçin.','Choisissez un timbre féminin ou masculin pendant un appel.','Выберите женский или мужской тембр во время звонка.'],
+      entries:[['Voice effects','مؤثرات الصوت','Ses efektleri','Effets vocaux','Эффекты голоса'],['Each combines a mild pitch change with speech equalization on your device. Choose Natural voice to restore your microphone.','يجمع كل خيار بين تعديل خفيف لطبقة الصوت وموازنة تردّدات الكلام على جهازك. اختر صوتي الطبيعي للرجوع إلى صوت الميكروفون.','Cihazınızda ses perdesi ve konuşma frekansları birlikte ayarlanır. Doğal ses seçeneği mikrofonunuza döner.','Une légère variation de hauteur et une égalisation de la parole sont appliquées sur votre appareil. Voix naturelle rétablit le microphone.','Высота и речевые частоты обрабатываются на устройстве. Исходный звук возвращается при выборе естественного голоса.']]
+    }},
     '296':{main:{
       intro:['The navigation drawer leaves room for its controls in each language.','تترك القائمة الجانبية مساحة لأزرارها في كل لغة.','Gezinme menüsü her dilde düğmeler için yer bırakır.','Le menu latéral réserve de la place à ses commandes dans chaque langue.','В боковом меню для кнопок предусмотрено место на каждом языке.'],
       entries:[['Close menu','إغلاق القائمة','Menüyü kapat','Fermer le menu','Закрыть меню'],['The close button has a larger touch area beside the application name.','صار زر الإغلاق بجانب اسم التطبيق أسهل للمس.','Uygulama adının yanındaki kapat düğmesinin dokunma alanı büyütüldü.','Le bouton de fermeture à côté du nom de l’application dispose d’une zone tactile plus grande.','У кнопки закрытия рядом с названием приложения увеличена область нажатия.']]
