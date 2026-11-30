@@ -492,7 +492,7 @@
   }
   function presentInvitation(row,id,roomId){
    if(!alive||busy||call||!initialScope||sessionScope()!==initialScope||declinedInvitations.has(id)||
-     !callValid(row)||row.id!==id||(roomId&&row.roomId!==roomId)||row.callerId===me||
+     !callValid(row)||row.id!==id||(roomId&&row.roomId!==roomId)||(!valid(row.callerId)||row.callerId===me)||
      !row.participants?.some(p=>p.id===me&&p.status==='invited'))return;
    call=row;emit();
   }

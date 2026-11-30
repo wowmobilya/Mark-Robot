@@ -39,7 +39,7 @@ async function company(role='sales'){
       WFModuleTransport:{create:opts=>Transport.create({...opts,now:()=>f.clock,channel:null,isOnline:()=>root.navigator.onLine,
         isVisible:()=>true,setTimeout:()=>1,clearTimeout(){}})},
       fetch:async(url,opts)=>{
-        const body=JSON.parse(opts.body);calls.push(body.action);
+        const body=JSON.parse(opts.body);calls.push(body.action);await f.beforeAction?.(body.action);
         if(f.failure==='network')throw new TypeError('network unavailable');
         if(f.failure?.html!==undefined)return new Response(f.failure.html,{status:f.failure.status,headers:{'Content-Type':'text/html'}});
         if(f.failure&&body.action!=='auth.signOut')return Response.json({ok:false,error:f.failure},{status:f.failure.status});
@@ -245,4 +245,23 @@ test('a remembered login without a matching signer keeps live access and postpon
   first.root.navigator.onLine=false;
   assert.equal(first.cloud.canResumeAfterReload(),false);
   const cold=f.tab({online:false});await cold.cloud.ready;assert.equal(cold.cloud.getSnapshot().currentAccount,null);
+});
+
+test('a signed call waits for foreground verification before accepting and after an in-flight heartbeat',async()=>{
+ const f=await company();f.useGlobalCalls=true;const tab=f.tab();await tab.cloud.ready;await login(tab.cloud);await until(()=>tab.mounted.length);
+ const {api}=tab.mounted.at(-1).callUi,access=tab.root.WFAccountAccess,allowed=access.can.bind(access);let pending=null,release;
+ const hold=()=>{pending=new Promise(r=>release=r);};
+ const verified=()=>{const resolve=release;pending=null;resolve();};
+ access.can=key=>!pending&&allowed(key);access.isRevalidating=()=>!!pending;access.whenRevalidated=()=>pending||Promise.resolve();
+ const cid=randomUUID();hold();
+ const accept=api.request('chat.call.accept',{callId:cid});accept.catch(()=>{});
+ await delay();assert(!tab.calls.includes('chat.call.accept'));
+ verified();await accept;assert.equal(tab.calls.filter(a=>a==='chat.call.accept').length,1);
+ f.beforeAction=action=>{if(action==='chat.call.heartbeat')hold();};
+ const heartbeat=api.request('chat.call.heartbeat',{callId:cid});heartbeat.catch(()=>{});await until(()=>!!pending);
+ let done=false;heartbeat.then(()=>done=true,()=>done=true);await delay();assert.equal(done,false);
+ verified();await heartbeat;
+ hold();const denied=api.request('chat.call.status',{callId:cid});denied.catch(()=>{});await delay();
+ access.can=()=>false;verified();await assert.rejects(denied,e=>e.status===401);
+ assert(!tab.calls.includes('chat.call.status'));assert(!tab.calls.includes('chat.call.leave'));
 });

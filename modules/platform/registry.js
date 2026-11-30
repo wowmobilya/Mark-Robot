@@ -81,13 +81,27 @@
     callUi?.dispose();callUi=null;callHistory?.dispose();callHistory=null;callIdentity='';
   }
   function syncCalls(){
-    const identity=session().authenticated&&can('chat.edit')&&scope(session());
+    const currentScope=session().authenticated&&scope(session());
+    if(callUi&&currentScope&&currentScope===callIdentity&&revalidating())return callUi;
+    const identity=currentScope&&can('chat.edit')&&currentScope;
     if(identity===callIdentity&&callUi)return callUi;
     releaseCalls();
     if(!identity||!root.WFChatCallUI||!doc.body)return null;
     const assertAuthorized=()=>{if(identity!==scope(session())||!session().authenticated||!can('chat.edit'))throw Object.assign(failure(),{local:true});};
+    // Android permission and output pickers can focus the app again mid-request.
+    // Wait for that same account's verification, then check the current permissions.
+    async function afterResume(check=assertAuthorized){
+      while(identity===scope(session())&&session().authenticated&&revalidating()){
+        const wait=root.WFAccountAccess?.whenRevalidated;
+        if(!wait)throw Object.assign(Error('SESSION_CHECKING'),{code:'SESSION_CHECKING',local:true});
+        await wait();
+      }
+      check();
+    }
     const scopedRequest=async(action,payload,check=assertAuthorized)=>{
-      check();const result=await cloud.request(action,payload,{authenticated:true,assertAuthorized:check});check();return result;
+      await afterResume(check);
+      const result=await cloud.request(action,payload,{authenticated:true,assertAuthorized:()=>afterResume(check)});
+      await afterResume(check);return result;
     };
     const api={getSession:session,can,request:async(action,payload,mode)=>{
       if(!action.startsWith('chat.call.'))throw failure();
@@ -113,7 +127,7 @@
       }));
       check();return new Map(photos.filter(result=>result.status==='fulfilled').map(result=>result.value));
     },realtimeCredentials:async()=>{
-      assertAuthorized();const result=await cloud.realtimeCredentials();assertAuthorized();
+      await afterResume();const result=await cloud.realtimeCredentials();await afterResume();
       if(result.userId!==session().userId)throw failure();
       return result;
     }};

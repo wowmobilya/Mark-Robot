@@ -734,8 +734,8 @@
    panel.classList.toggle('wf-video-call',c.kind==='video');
    panel.classList.toggle('wf-audio-call',c.kind!=='video');
    panel.classList.toggle('wf-call-incoming',!!invited);
-   const person=caller||(!group&&others[0]);
-   title.textContent=person?.name||roomName||others.map(p=>p.name).filter(Boolean).join(' · ')||kind;
+   const person=invited?caller:(!group&&others[0]);
+   title.textContent=invited?(caller?.name||t('inbound')):(person?.name||roomName||others.map(p=>p.name).filter(Boolean).join(' · ')||kind);
    drawFace(avatar,title.textContent,person,c);
    kindLabel.textContent=(invited?t('inbound')+' · '+kind:kind)+(group?' · '+t('participants')+' '+(c.participants||[]).filter(p=>p.status==='joined').length+'/'+c.participants.length:'');
    info.textContent=invited||c.status==='ringing'?t('ringing'):t(connectionLost?'lost':previouslyConnected?'reconnecting':'connecting');
