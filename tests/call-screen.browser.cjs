@@ -22,6 +22,7 @@ async function installPresentationMedia(page){
     getTracks:()=>tracks.slice(),addTrack:track=>tracks.push(track),removeTrack:track=>{tracks=tracks.filter(t=>t!==track);},clone:()=>stream(withVideo)});
   }
   window.callPresentationStream=stream;
+  window.RTCPeerConnection ||= class PresentationPeer {};
   const devices=Object.assign(new EventTarget(),{getUserMedia:async options=>stream(!!options.video)});
   Object.defineProperty(navigator,'mediaDevices',{configurable:true,value:devices});
   const attached=new WeakMap();
