@@ -95,6 +95,7 @@
   audioHeld:['الصوت متوقف. اختر مخرج الصوت قبل تشغيله.','Incoming audio is paused. Choose an audio output before playing it.','Gelen ses duraklatıldı. Çalmadan önce bir ses çıkışı seçin.','Le son reçu est en pause. Choisissez une sortie avant de l’activer.','Входящий звук приостановлен. Выберите аудиовыход перед воспроизведением.'],
   audioPaused:['الصوت متوقف','Audio paused','Ses duraklatıldı','Son en pause','Звук на паузе'],
   outputChanged:['تغيّر مخرج الصوت؛ توقف الصوت حتى تختاره مجدداً.','Audio output changed. Sound is paused until you choose it again.','Ses çıkışı değişti. Yeniden seçene kadar ses duraklatıldı.','La sortie audio a changé. Le son reste en pause jusqu’à votre nouveau choix.','Аудиовыход изменился. Звук приостановлен до повторного выбора.'],
+  outputSwitchFailed:['تعذّر تبديل مخرج الصوت.','Could not switch the audio output.','Ses çıkışı değiştirilemedi.','Impossible de changer la sortie audio.','Не удалось переключить аудиовыход.'],
   outputFailed:['تعذّر تطبيق مخرج الصوت. بقي الصوت متوقفاً؛ اختره مجدداً.','The audio output could not be applied. Sound remains paused; choose it again.','Ses çıkışı uygulanamadı. Ses duraklatıldı; yeniden seçin.','La sortie audio n’a pas pu être appliquée. Le son reste en pause ; choisissez-la à nouveau.','Не удалось применить аудиовыход. Звук остаётся на паузе; выберите его снова.'],
   currentOutputHelp:['اختر سماعة الأذن أو سماعات الرأس أو مكبّر الصوت من إعدادات جهازك، ثم أكّد تشغيل الصوت من المخرج الحالي. لا يستطيع المتصفح التحقق من السماعة الفعلية.','Choose the earpiece, headphones or speaker in your device’s audio controls, then confirm to play through its current output. The browser cannot verify the physical speaker.','Cihazınızın ses ayarlarından ahizeyi, kulaklığı veya hoparlörü seçin, ardından mevcut çıkıştan oynatmayı onaylayın. Tarayıcı fiziksel hoparlörü doğrulayamaz.','Choisissez l’écouteur, un casque ou le haut-parleur dans les réglages audio de l’appareil, puis confirmez la lecture sur cette sortie. Le navigateur ne peut pas vérifier le haut-parleur physique.','Выберите разговорный динамик, наушники или громкую связь в настройках устройства, затем подтвердите воспроизведение через текущий выход. Браузер не может проверить физический динамик.'],
   confirmOutput:['تشغيل الصوت من المخرج الحالي للجهاز','Play through current device output','Mevcut cihaz çıkışından oynat','Activer la sortie actuelle de l’appareil','Воспроизводить через текущий выход устройства'],
@@ -155,7 +156,7 @@
   layout.append(panel,note,history);container.append(layout);doc.body.append(bar);
   let manager=null,lastState=null,historyRows=[],language='ar',error=null,shownRoom=null,presence=[],disposed=false;
   let remoteMuted=true,outputDeviceId=null,outputHelp=false,choosingOutput=false,outputState='held',outputEpoch=0,outputReason='',controlsContainer=container,drawRoomAvatar=null;
-  let outputChoices=[],enumeratingOutputs=false;
+  let outputChoices=[],enumeratingOutputs=false,nativePickerCall=null;
   const nativeAudio=root.top===root&&root.location.origin==='https://markrobot.wowfurniture.com.tr'&&
     typeof root.MarkCallAudioPort?.postMessage==='function'?root.MarkCallAudioPort:null;
   let nativeSeq=0,nativeRing=null,nativeVerified='',nativeRequested='',nativeRouteLabel='',nativeSpeaker=null;
@@ -291,7 +292,7 @@
   function reportError(reason,callId=lastState?.call?.id||null){
    if(disposed||callId!==(lastState?.call?.id||null))return;
    const code=reason?.code||reason?.message||reason;
-   const key={VOICE_EFFECTS_FAILED:'voiceEffectsFailed',VIDEO_EFFECTS_UNAVAILABLE:'effectsFailed',VIDEO_CAPTURE_FAILED:'videoCaptureFailed',CAMERA_SWITCH_UNAVAILABLE:'cameraSwitchFailed',CAMERA_UNAVAILABLE:'cameraUnavailable',MICROPHONE_RETRY_FAILED:'retryMicFailed',VOICE_MINUTES_EXHAUSTED:'minutesUsed',VIDEO_MINUTES_EXHAUSTED:'minutesUsed',VOICE_BUSY:'busy',CALL_BUSY:'busy',
+   const key={AUDIO_OUTPUT_UNAVAILABLE:'outputSwitchFailed',VOICE_EFFECTS_FAILED:'voiceEffectsFailed',VIDEO_EFFECTS_UNAVAILABLE:'effectsFailed',VIDEO_CAPTURE_FAILED:'videoCaptureFailed',CAMERA_SWITCH_UNAVAILABLE:'cameraSwitchFailed',CAMERA_UNAVAILABLE:'cameraUnavailable',MICROPHONE_RETRY_FAILED:'retryMicFailed',VOICE_MINUTES_EXHAUSTED:'minutesUsed',VIDEO_MINUTES_EXHAUSTED:'minutesUsed',VOICE_BUSY:'busy',CALL_BUSY:'busy',
     VOICE_PARTICIPANTS_UNAVAILABLE:'unavailable',VOICE_CALL_UNAVAILABLE:'unavailable',SERVICE_UNAVAILABLE:'unavailable',RATE_LIMITED:'unavailable',NETWORK:'offline',OFFLINE:'offline'}[code];
    error={key:key||'failed',callId,snapshot:lastState?.call,transient:['NETWORK','OFFLINE','SERVICE_UNAVAILABLE','RATE_LIMITED'].includes(code)};render();
   }
@@ -342,6 +343,8 @@
    play:'<path d="m8 5 11 7-11 7z"/>',
    speaker:'<path d="m11 5-5 4H3v6h3l5 4V5Z"/><path d="M16 9a5 5 0 0 1 0 6m3-9a9 9 0 0 1 0 12"/>',
    flip:'<path d="m8 5 1.5-2h5L16 5h4a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h4Z"/><path d="M8.2 11a4 4 0 0 1 6.6-1l1.2 1m0-3v3h-3m2.8 3a4 4 0 0 1-6.6 1L8 14m0 3v-3h3"/>',
+   waveform:'<path d="M3 11v2m4-5v8m5-13v18m5-13v8m4-5v2"/>',
+   earpiece:'<path d="M7 4H4a1 1 0 0 0-1 1c0 9 7 16 16 16a1 1 0 0 0 1-1v-3l-5-2-2 2a14 14 0 0 1-6-6l2-2Z"/>',
    output:'<path d="M5 17H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-1M7 21l5-7 5 7H7Z"/>'
   };
   const control=(key,action,glyph,cls='',off=false,labelKey=key,symbol=glyph)=>{
@@ -657,8 +660,16 @@
   async function askForOutput(cid,event){
    if(nativeAudio){
     if(!event?.isTrusted||lastState?.call?.id!==cid||lastState.call.status!=='active')return;
-    const result=await audioRequest('chooseOutput',lastState.call);
-    if(result?.status==='handled')await nativeRoute({...result,callId:cid});return;
+    if(nativePickerCall===cid)return;
+    if(error?.key==='outputSwitchFailed')error=null;
+    nativePickerCall=cid;render();
+    try{
+     const result=await audioRequest('chooseOutput',lastState.call);
+     if(disposed||lastState?.call?.id!==cid)return;
+     if(result?.status==='handled')await nativeRoute({...result,callId:cid});
+     else reportError('AUDIO_OUTPUT_UNAVAILABLE',cid);
+    }finally{if(nativePickerCall===cid){nativePickerCall=null;render();}}
+    return;
    }
    if(canChooseOutput())return chooseOutput(cid);
    holdAudio();outputHelp=true;const epoch=outputEpoch;
@@ -703,12 +714,12 @@
     if(current()){holdAudio('outputFailed');outputHelp=true;}
    }finally{if(!disposed&&lastState?.call?.id===cid){if(epoch===outputEpoch)choosingOutput=false;render();}}
   }
-  const outputChanged=()=>{if(lastState?.call){holdAudio('outputChanged');outputHelp=false;render();}};
+  const outputChanged=()=>{if(!nativeAudio&&lastState?.call){holdAudio('outputChanged');outputHelp=false;render();}};
   root.navigator?.mediaDevices?.addEventListener?.('devicechange',outputChanged);
   root.addEventListener('resize',schedulePip);root.addEventListener('orientationchange',schedulePip);root.visualViewport?.addEventListener('resize',schedulePip);
   if(root.ResizeObserver){layoutObserver=new root.ResizeObserver(schedulePip);for(const node of [panel,head,dock,utilities,bar])layoutObserver.observe(node);}
   let voiceDialog=null,inviteDialog=null;
-  const canInvite=c=>c?.status==='active'&&api.can?.('chat.edit')&&typeof manager?.invitePeople==='function'&&
+  const canInvite=c=>c?.status==='active'&&c.callOnly!==true&&api.getSession?.()?.role!=='customer'&&api.can?.('chat.edit')&&typeof manager?.invitePeople==='function'&&
    typeof manager.invitePerson==='function'&&c.participants?.some(p=>p.id===api.getSession?.()?.userId&&p.status==='joined')&&
    c.participants.filter(p=>['invited','joined'].includes(p.status)).length<4;
   function chooseInvite(c){
@@ -852,10 +863,10 @@
        remoteMuted=!remoteMuted;setIncomingAudio();render();
      },'speaker','',audioPaused,'incomingAudio');
      incomingAudio.setAttribute('aria-pressed',String(audioPaused));incomingAudio.disabled=choosingOutput;utilities.append(incomingAudio);
-     const output=control(nativeAudio||canChooseOutput()?'audioOutput':'deviceOutput',event=>askForOutput(c.id,event),'output','',false,c.kind==='audio'?'loudspeaker':'audioOutput',c.kind==='audio'?'speaker':'output');
+     const output=control(nativeAudio||canChooseOutput()?'audioOutput':'deviceOutput',event=>askForOutput(c.id,event),'output','',false,c.kind==='audio'?'loudspeaker':'audioOutput',nativeAudio?(nativeSpeaker===true?'speaker':nativeSpeaker===false?'earpiece':'output'):c.kind==='audio'?'speaker':'output');
      if(nativeAudio&&typeof nativeSpeaker==='boolean')output.setAttribute('aria-pressed',String(nativeSpeaker));
-     if(nativeAudio&&nativeRouteLabel){const label=t('audioOutput')+' · '+nativeRouteLabel;output.title=label;output.setAttribute('aria-label',label);}
-     output.disabled=choosingOutput||enumeratingOutputs;actions.append(output);
+     if(nativeAudio&&nativeRouteLabel){const label=t('audioOutput')+' · '+nativeRouteLabel;output.title=label;output.setAttribute('aria-label',label);output.querySelector('.wf-call-control-label').textContent=nativeRouteLabel;}
+     output.disabled=choosingOutput||enumeratingOutputs||nativePickerCall===c.id;actions.append(output);
      if(outputHelp){
       outputChoicesBox.hidden=false;outputChoicesBox.setAttribute('aria-label',t('audioOutput'));
       for(const [index,device] of outputChoices.entries()){
@@ -893,8 +904,9 @@
       fr:['Effets vocaux','Voix naturelle','Chaleureuse','Douce','Jeune','Grave','Claire','Calme','Aiguë','Riche','Féminine 1 · claire','Voix masculine jeune','Féminine 2 · douce'],
       ru:['Эффекты голоса','Обычный голос','Тёплый','Мягкий','Юный','Глубокий','Светлый','Спокойный','Высокий','Насыщенный','Женский 1 · звонкий','Молодой мужской голос','Женский 2 · мягкий']
      }[locale()];
-     const trigger=doc.createElement('button');trigger.type='button';trigger.className='wf-voice-trigger';
-     trigger.setAttribute('aria-haspopup','dialog');trigger.textContent=voiceLabels[0]+' · '+voiceLabels[1+(state.voicePreset||0)];
+     const trigger=control('audioOutput',()=>{},'waveform','wf-voice-trigger');
+     trigger.setAttribute('aria-haspopup','dialog');const voiceLabel=voiceLabels[0]+' · '+voiceLabels[1+(state.voicePreset||0)];
+     trigger.title=voiceLabel;trigger.setAttribute('aria-label',voiceLabel);trigger.querySelector('.wf-call-control-label').textContent=voiceLabel;
      trigger.onclick=()=>{
       if(voiceDialog?.open||lastState?.call?.id!==c.id)return;
       const sheet=doc.createElement('dialog');voiceDialog=sheet;sheet.dataset.callId=c.id;sheet.className='wf-voice-sheet';sheet.dir=panel.dir;
