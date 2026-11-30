@@ -1039,7 +1039,18 @@
             if(kind==='image')visual.onload=ready;else visual.onloadedmetadata=ready;visual.onerror=failed;
             const mark=el('span',null,'wf-chat-media-mark');mark.append(glyph(kind==='image'?'gallery':'video'));mark.setAttribute('aria-hidden','true');
             card.append(visual,mark,hint,el('span',m.asset.name,'wf-chat-media-caption'));bubble.append(card);
-            queueMicrotask(()=>{if(!scope()||!card.isConnected)return;if(!pollOnline()){failed();return;}setPreviewImage(visual,{roomId:ref.roomId,messageId:ref.id},m.asset.id,scope,failed);});
+            queueMicrotask(async()=>{
+              if(!scope()||!card.isConnected)return;
+              if(pollOnline()){setPreviewImage(visual,{roomId:ref.roomId,messageId:ref.id},m.asset.id,scope,failed);return;}
+              const blob=await api.localChatMedia?.get(m,feedQuery()).catch(()=>null);
+              if(!scope()||!card.isConnected||document.hidden)return;
+              if(!blob){failed();return;}
+              const url=URL.createObjectURL(blob),release=()=>URL.revokeObjectURL(url);
+              visual.addEventListener(kind==='image'?'load':'loadedmetadata',release,{once:true});
+              visual.addEventListener('error',release,{once:true});visual.src=url;
+              // Browsers can omit a load event for a detached lazy image.
+              setTimeout(release,10000);
+            });
           }else bubble.append(fileButton);
         }
         const time=el('time',posted.toLocaleTimeString(language,{hour:'2-digit',minute:'2-digit'}));
