@@ -21,10 +21,11 @@
   let stopMicrophoneWatch=null,retryingMicrophone=false,stagedMicrophone=null;
   let releaseAudioSession=null;
   let voice=null,voiceBusy=false,voicePreset=0;
-  const semitones=[0,-2,2,4,-4,1,-1,3,-3,2.4,-1.5];
+  const semitones=[0,-2,2,4,-4,1,-1,3,-3,2.4,-1.5,1.6];
   // Broad, gentle changes to vocal resonance. Legacy presets keep a flat response.
   const speechColors={
    9:{body:-2.7,resonance:1.9,presence:2.1,air:.8,level:.90},
+   11:{body:-1.3,resonance:.4,presence:.8,air:1.6,level:.94},
    10:{body:2.3,resonance:1.4,presence:-1.6,air:-.5,level:.91}
   };
   function voiceFilters(context){

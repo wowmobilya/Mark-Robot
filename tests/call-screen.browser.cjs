@@ -233,6 +233,7 @@ test('microphone controls recover an outgoing caller before answer in the full a
 test('microphone controls allow immediate mute when old input resumes during a pending retry and discard its stale error',async t=>{
  const {page,full,compact}=await outgoingMediaPage(t,'active');
  await page.evaluate(()=>{window.holdCapture=true;hardwareMute(true);});
+ await full.getByRole('button',{name:'More',exact:true}).click();
  await full.getByRole('button',{name:'Reconnect microphone'}).click();await page.evaluate(()=>hardwareMute(false));
  const mute=full.getByRole('button',{name:'Mute',exact:true});assert.equal(await mute.isEnabled(),true);
  await mute.click();assert.equal(await page.evaluate(()=>input.enabled),false);
@@ -248,6 +249,7 @@ test('microphone controls retain mute for the remaining group sender during part
  const {page,full,compact}=await outgoingMediaPage(t,'active',true);
  await page.waitForFunction(()=>groupSenders.length===2);
  await page.evaluate(()=>{window.originalInput=input;window.holdSecond=true;hardwareMute(true);});
+ await full.getByRole('button',{name:'More',exact:true}).click();
  await full.getByRole('button',{name:'Reconnect microphone'}).click();await page.waitForFunction(()=>!!window.finishSecond);
  await page.evaluate(()=>{Object.defineProperty(originalInput,'muted',{configurable:true,value:false});originalInput.dispatchEvent(new Event('unmute'));});
  const sending=()=>page.evaluate(()=>groupSenders.map(sender=>sender.track.enabled));
@@ -700,6 +702,7 @@ test('system output requires consent and audio controls stay readable in five la
     };
    });await confirmation.click();
    await page.waitForFunction(()=>document.querySelector('dialog[open]').dataset.audioOutput==='system'&&!document.querySelector('.wf-calling-videos audio').muted);
+   await dialog.locator('[data-call-control="more"]').click();
    const retryPlay=dialog.getByRole('button',{name:'Play incoming audio',exact:true});await retryPlay.waitFor();
    assert.equal(await dialog.getAttribute('data-audio-playing'),'false','unmuted routing does not prove play() succeeded');
    await page.evaluate(()=>{window.allowPlayback=true;});await retryPlay.click();
@@ -920,17 +923,17 @@ test('a login gesture primes native Web Audio for a later incoming call and its 
 });
 test('Android ringing is handed to the call channel once per invitation and a trusted primary route gesture opens the scoped picker',async t=>{
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});t.after(()=>browser.close());
- const page=await browser.newPage();page.setDefaultTimeout(5000);
+ const page=await browser.newPage({viewport:{width:390,height:844}});page.setDefaultTimeout(5000);
  const origin='https://markrobot.wowfurniture.com.tr/';
- await page.route(origin,r=>r.fulfill({contentType:'text/html',body:'<html lang="en"><body></body></html>'}));
- await page.goto(origin);await page.addScriptTag({path:path.join(__dirname,'../modules/chat/call-ui.js')});
+ await page.route(origin,r=>r.fulfill({contentType:'text/html',body:'<html lang="ar" style="font-family:system-ui,sans-serif"><body></body></html>'}));
+ await page.goto(origin);await page.addStyleTag({path:path.join(__dirname,'../modules/chat/call-ui.css')});await page.addScriptTag({path:path.join(__dirname,'../modules/chat/call-ui.js')});
  await page.evaluate(()=>{
   const me=crypto.randomUUID(),peer=crypto.randomUUID();window.audioPackets=[];
   window.MarkCallAudioPort={postMessage(raw){const msg=JSON.parse(raw);audioPackets.push(msg);
-   queueMicrotask(()=>this.onmessage?.({data:JSON.stringify({id:msg.id,value:{status:msg.action==='ring'?'suppressed':'handled',ready:msg.action==='chooseOutput',label:'Receiver'}})}));}};
-  window.WFCallManager={create(callbacks){window.emit=callbacks.onState;return {poll:async()=>{},stop(){}};}};
-  window.view=WFChatCallUI.mount({container:document.body,api:{can:()=>true,getSession:()=>({userId:me})},lang:'en'});
-  window.call={id:crypto.randomUUID(),roomId:crypto.randomUUID(),callerId:peer,kind:'audio',status:'ringing',participants:[{id:me,status:'invited'},{id:peer,status:'joined',name:'Peer'}]};
+   queueMicrotask(()=>this.onmessage?.({data:JSON.stringify({id:msg.id,value:{status:msg.action==='ring'?'suppressed':'handled',ready:true,speaker:msg.action==='chooseOutput',label:msg.action==='chooseOutput'?'Speaker':'Receiver'}})}));}};
+  window.WFCallManager={create(callbacks){window.emit=callbacks.onState;return {poll:async()=>{},stop(){},async setVoicePreset(v){window.voiceSelection=v;callbacks.onState({call,voicePreset:v,muted:!!window.fixtureMuted});},micToggle(){window.fixtureMuted=!window.fixtureMuted;callbacks.onState({call,voicePreset:window.voiceSelection||0,muted:window.fixtureMuted});}};}};
+  window.view=WFChatCallUI.mount({container:document.body,api:{can:()=>true,getSession:()=>({userId:me})},lang:'ar'});
+  window.call={id:crypto.randomUUID(),roomId:crypto.randomUUID(),callerId:peer,kind:'audio',status:'ringing',participants:[{id:me,status:'invited'},{id:peer,status:'joined',name:'لينا أحمد'}]};
   emit({call});emit({call});
  });
  assert.equal(await page.evaluate(()=>audioPackets.filter(p=>p.action==='ring'&&p.callId===call.id&&p.roomId===call.roomId).length),1);
@@ -939,9 +942,31 @@ test('Android ringing is handed to the call channel once per invitation and a tr
  await button.waitFor();await page.waitForFunction(()=>audioPackets.some(p=>p.action==='routeState'));
  assert.equal(await panel.getAttribute('data-mark-output'),'1');assert.equal(await panel.getAttribute('data-mark-incoming'),'0');
  assert.equal(await page.evaluate(()=>audioPackets.filter(p=>p.action==='stopRing').length),1);
+ await page.waitForFunction(()=>document.querySelector('.wf-calling-actions [data-call-control="output"]')?.getAttribute('aria-pressed')==='false');
+ const actionKeys=await panel.locator('.wf-calling-actions button').evaluateAll(nodes=>nodes.map(n=>n.dataset.callControl));
+ assert.deepEqual(actionKeys,['output','camera','mic','more','share','hangup']);
+ assert.equal(await panel.locator('[data-call-control="share"]').isDisabled(),true);
+ assert.equal(await panel.locator('[data-call-control="camera"]').isDisabled(),true);
+ const boxes=await panel.locator('.wf-calling-actions button').evaluateAll(nodes=>nodes.map(n=>{const r=n.getBoundingClientRect();return [r.x,r.y];}));
+ assert(boxes[0][0]>boxes[1][0]&&boxes[1][0]>boxes[2][0]&&boxes[0][1]===boxes[2][1]&&boxes[3][1]>boxes[0][1]);
+ const more=panel.locator('[data-call-control="more"]');assert.equal(await panel.locator('.wf-call-utilities').isVisible(),false);
+ await more.click();assert.equal(await panel.locator('.wf-call-utilities').isVisible(),true);await more.click();
+ await capture(page,'audio-active-ar-390');
+ await more.click();const voice=panel.locator('.wf-voice-trigger');await voice.click();
+ const sheet=page.locator('.wf-voice-sheet[open]');await capture(page,'audio-voice-options-ar-390');
+ await sheet.getByRole('button',{name:'بنت ٢ · ناعم',exact:true}).click();assert.equal(await page.evaluate(()=>voiceSelection),11);
+ await voice.click();assert.equal(await sheet.getByRole('button',{name:'بنت ٢ · ناعم',exact:true}).getAttribute('aria-pressed'),'true');
+ await sheet.getByRole('button',{name:'صوتي الطبيعي',exact:true}).click();assert.equal(await page.evaluate(()=>voiceSelection),0);
+ await panel.locator('[data-call-control="mic"]').click();assert.equal(await page.evaluate(()=>fixtureMuted),true);await more.click();
  await button.evaluate(el=>el.click());assert.equal(await page.evaluate(()=>audioPackets.some(p=>p.action==='chooseOutput')),false);
  await button.click();await page.waitForFunction(()=>audioPackets.some(p=>p.action==='chooseOutput'&&p.callId===call.id)&&document.querySelector('dialog').dataset.audioOutput==='system');
+ await page.waitForFunction(()=>document.querySelector('.wf-calling-actions [data-call-control="output"]').getAttribute('aria-pressed')==='true');
+ await page.evaluate(()=>dispatchEvent(new CustomEvent('mark-native-call-route',{detail:{callId:call.id,ready:true,label:'Receiver',speaker:false}})));
+ assert.equal(await button.getAttribute('aria-pressed'),'false');
+ await page.evaluate(()=>dispatchEvent(new CustomEvent('mark-native-call-route',{detail:{callId:call.id,ready:true,label:'Legacy route'}})));
+ assert.equal(await button.getAttribute('aria-pressed'),null);
  await page.evaluate(()=>dispatchEvent(new CustomEvent('mark-native-call-route',{detail:{callId:crypto.randomUUID(),ready:false}})));assert.equal(await panel.getAttribute('data-audio-output'),'system');
  await page.evaluate(()=>dispatchEvent(new CustomEvent('mark-native-call-route',{detail:{callId:call.id,ready:false}})));assert.equal(await panel.getAttribute('data-audio-output'),'held');
- await page.evaluate(()=>view.dispose());
+ await page.evaluate(()=>{emit({call:null});call={...call,id:crypto.randomUUID(),callerId:call.participants[0].id,status:'ringing'};emit({call});});
+ assert.equal(await button.isDisabled(),true);await capture(page,'audio-outgoing-ar-390');await more.click();await voice.click();await page.evaluate(()=>emit({call:null}));await sheet.waitFor({state:'hidden'});await page.evaluate(()=>view.dispose());
 });

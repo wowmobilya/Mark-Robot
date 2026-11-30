@@ -123,15 +123,15 @@ test('remote Opus peer receives two speech colors at usable levels, silence on m
    const pc=created[0],sender=pc.getSenders().find(s=>s.track===orig);await pc.setLocalDescription(await pc.createOffer());await gather(pc);
    await rx.setRemoteDescription(pc.localDescription);await rx.setLocalDescription(await rx.createAnswer());await gather(rx);await pc.setRemoteDescription(rx.localDescription);
    await sleep(550);const normal=await sample();await manager.setVoicePreset(9);const feminine=await sample();
-   await manager.setVoicePreset(10);const masculine=await sample();manager.micToggle();await sleep(300);
+   await manager.setVoicePreset(10);const masculine=await sample();await manager.setVoicePreset(11);const feminineSoft=await sample();manager.micToggle();await sleep(300);
    const muted=await sample();await manager.setVoicePreset(0);const restored=sender.track===orig&&!sender.track.enabled;
-   return {normal,feminine,masculine,muted,restored};
+   return {normal,feminine,feminineSoft,masculine,muted,restored};
   }finally{manager.stop();rx.close();source.stop();await ctx.close();}
  },sampleBytes);
- for(const part of ['normal','feminine','masculine']){
+ for(const part of ['normal','feminine','feminineSoft','masculine']){
   assert(observed[part].rms>.005&&observed[part].peak<.99,part+' '+JSON.stringify(observed[part]));
  }
- for(const part of ['feminine','masculine'])assert(observed[part].rms>observed.normal.rms*.48&&observed[part].rms<observed.normal.rms*1.7);
+ for(const part of ['feminine','feminineSoft','masculine'])assert(observed[part].rms>observed.normal.rms*.48&&observed[part].rms<observed.normal.rms*1.7);
  assert(observed.feminine.color>observed.masculine.color*1.2,JSON.stringify(observed));assert(observed.muted.rms<.001);assert(observed.restored);
  t.diagnostic(JSON.stringify(observed));
 });

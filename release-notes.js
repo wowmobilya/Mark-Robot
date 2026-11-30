@@ -52,6 +52,10 @@
     ]
   };
   const releases={
+    '301':{main:{
+      intro:['Voice calls group their controls in two rows.','أصبحت أزرار المكالمة الصوتية موزعة على صفّين.','Sesli arama düğmeleri iki sırada gösterilir.','Les commandes d’appel vocal sont regroupées sur deux rangées.','Кнопки аудиозвонка расположены в два ряда.'],
+      entries:[['More during a call','المزيد أثناء المكالمة','Aramada diğer seçenekler','Plus pendant un appel','Дополнительно во время звонка'],['Open More to select a voice effect or restore your natural voice.','افتح المزيد لتختار تأثيرًا صوتيًا أو ترجع إلى صوتك الطبيعي.','Bir ses efekti seçmek veya doğal sesinize dönmek için Diğer’i açın.','Ouvrez Plus pour choisir un effet vocal ou retrouver votre voix naturelle.','Откройте «Ещё», чтобы выбрать голосовой эффект или вернуть обычный голос.']]
+    }},
     '300':{main:{
       intro:['Open previously viewed chat media offline on this device.','افتح وسائط المحادثة التي شاهدتها سابقاً على هذا الجهاز بلا إنترنت.','Daha önce görüntülenen sohbet medyasını bu cihazda çevrimdışı açın.','Rouvrez les médias déjà consultés sur cet appareil hors ligne.','Открывайте ранее просмотренные медиа чата на этом устройстве без интернета.'],
       entries:[['Private media','الوسائط الخاصة','Özel medya','Médias privés','Личные медиа'],
