@@ -361,6 +361,14 @@
         await nativeCall('unregister',{endpoint:current.subscription.endpoint,bindingId:current.bindingId});
     } catch { /* The server independently rechecks binding eligibility before delivery. */ }
   }
+  function adminDestination(fragment) {
+    const address=new URL(root.location.href);
+    // Chat has its own launcher directory under the same installation root.
+    const base=/\/chat\/(?:index\.html)?$/.test(address.pathname)?'../platform/':'./platform/';
+    const target=new URL(base,address);
+    target.hash=fragment;
+    return target.href;
+  }
   async function openSelected(eventId,deviceId) {
     const identity=accountIdentity(),binding=device.binding;
     if(!identity || !same(binding,identity) || binding.mode!==identity.mode || binding.deviceId!==deviceId || !eventId)return false;
@@ -369,10 +377,10 @@
     if(!dest || !same(identity,current)||identity.mode!==current.mode)return false;
     if(dest.route==='member-support' && root.WFPlatformSupport?.open){await root.WFPlatformSupport.open();return true;}
     if(dest.route==='owner-approval'){
-      root.location.assign(new URL('./platform/#company/'+dest.params.workspaceId+'/activation',root.location.href).href);return true;
+      root.location.assign(adminDestination('company/'+dest.params.workspaceId+'/activation'));return true;
     }
     if(dest.route==='founder-support'){
-      root.location.assign(new URL('./platform/#support',root.location.href).href);return true;
+      root.location.assign(adminDestination('support'));return true;
     }
     if(dest.route==='workflows'){
       if(access?.can?.(dest.permission)&&root.WFFlowWorkspace?.open)await root.WFFlowWorkspace.open('inbox');
@@ -409,7 +417,9 @@
     const url=new URL(root.location.href), eventId=url.searchParams.get('wf-notice');
     if(!eventId || !device.binding?.active)return;
     if(await openSelected(eventId,device.binding.deviceId)||await openNativeEvent(eventId)){
-      const current=new URL(root.location.href);current.searchParams.delete('wf-notice');
+      const current=new URL(root.location.href);
+      if(current.searchParams.get('wf-notice')!==eventId)return;
+      current.searchParams.delete('wf-notice');
       root.history?.replaceState(root.history.state,'',current.href);
     }
   }

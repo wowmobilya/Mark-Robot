@@ -417,3 +417,33 @@ test('support push click opens only the protected member inbox or fixed founder 
  }
  assert.deepEqual(opened,['member','https://wow.test/app/platform/#support']);
 });
+test('both protected admin notifications from the chat launcher use the installation root',async()=>{
+ const opened=[],company=webcrypto.randomUUID(),origin='https://markrobot.wowfurniture.com.tr';
+ for(const chat of ['/chat/','/chat/index.html']){
+  const f=fixture({root:{WFModules:{open(){}},location:{href:origin+chat,assign:url=>opened.push(url)}}});
+  await f.api.ready;await f.api.enable();
+  const binding=(await f.store.read()).binding,w=worker(f.store);
+  for(const [kind,route,params] of [['support.ticket','founder-support',{}],['owner.approval','owner-approval',{workspaceId:company}]]){
+   const entry={...event,...binding,eventId:kind,kind,route,params};
+   await w.run('push',{data:{json:()=>entry}});
+   await w.run('notificationclick',{notification:{...w.shown.at(-1),close(){}}});
+   assert(await f.api.openEntry(kind));
+  }
+ }
+ assert.deepEqual(opened,[origin+'/platform/#support',origin+'/platform/#company/'+company+'/activation',origin+'/platform/#support',origin+'/platform/#company/'+company+'/activation']);
+});
+test('an earlier notification response cannot discard a newer address selection',async()=>{
+ let load,start,finish;
+ const begun=new Promise(resolve=>{start=resolve;}),pending=new Promise(resolve=>{finish=resolve;});
+ const location={href:'https://wow.test/chat/'},history={state:{},replaceState(_,ignored,value){location.href=value;}};
+ const f=fixture({root:{location,history,WFModules:{open(){}},WFPlatformSupport:{open(){start();return pending;}},
+   addEventListener(type,fn){if(type==='load')load=fn;}}});
+ await f.api.ready;await f.api.enable();
+ const binding=(await f.store.read()).binding,w=worker(f.store);
+ const entry={...event,...binding,eventId:'first',kind:'support.reply',route:'member-support',params:{}};
+ await w.run('push',{data:{json:()=>entry}});await w.run('notificationclick',{notification:{...w.shown.at(-1),close(){}}});
+ location.href='https://wow.test/chat/?wf-notice=first';
+ load();await begun;location.href='https://wow.test/chat/?wf-notice=second#chat';
+ finish();await settle();await settle();
+ assert.equal(location.href,'https://wow.test/chat/?wf-notice=second#chat');
+});
