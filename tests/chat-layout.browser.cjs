@@ -190,7 +190,7 @@ test('business chat inserts editable replies, keeps private stages and opens a f
   try{
     const page=await browser.newPage({viewport:{width:390,height:844}});
     await page.route('https://chat.test/',r=>r.fulfill({contentType:'text/html',body:'<meta name="viewport" content="width=device-width,initial-scale=1"><main id="page-chat" class="active wf-module-page"><div class="wf-ops-body"></div></main>'}));
-    await page.route('**/assets/mark-chat-doodles.svg',r=>r.fulfill({path:path.join(repo,'assets/mark-chat-doodles.svg'),contentType:'image/svg+xml'}));
+    await page.route('**/assets/mark-chat-doodles.svg*',r=>r.fulfill({path:path.join(repo,'assets/mark-chat-doodles.svg'),contentType:'image/svg+xml'}));
     await page.goto('https://chat.test/');await page.addStyleTag({content:styles});
     for(const file of ['modules/files/core.js','modules/chat/core.js','modules/chat/workspace.js'])await page.addScriptTag({path:path.join(repo,file)});
     await page.evaluate(()=>{

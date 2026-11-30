@@ -86,6 +86,7 @@ export function createRestDependencies({url,serviceKey,fetch:fetcher=globalThis.
     locationRpc:(actor,action,data)=>call('/rest/v1/rpc/wow_location_service',{body:{p_user:actor.userId,p_session:actor.sessionId,p_action:action,p_data:data},kind:'rpc'}),
     brandRpc:(actor,action,data)=>call('/rest/v1/rpc/wow_platform_brand',{body:{p_user:actor.userId,p_session:actor.sessionId,p_action:action,p_data:data},kind:'rpc'}),
     manageDevices:(actor,action,data)=>call('/rest/v1/rpc/wow_manage_devices',{body:{p_user:actor.userId,p_session:actor.sessionId,p_action:action,p_data:data},kind:'rpc'}),
+    nativeReply:(event,binding,proof,text)=>call('/rest/v1/rpc/wow_native_reply',{body:{p_event:event,p_binding:binding,p_proof:proof,p_text:text},kind:'rpc'}),
     nativeDecline:(event,binding,proof)=>call('/rest/v1/rpc/wow_native_decline',{body:{p_event:event,p_binding:binding,p_proof:proof},kind:'rpc'}),
     pushRpc:(action,data)=>call('/rest/v1/rpc/wow_push_worker',{body:{p_action:action,p_data:data},kind:'rpc'}),
     statementWorker:(action,data)=>call('/rest/v1/rpc/wow_statement_worker',{body:{p_action:action,p_data:data},kind:'rpc'}),

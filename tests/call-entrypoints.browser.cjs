@@ -87,6 +87,12 @@ test('Calls has a distinct page, personal missed filter, safe one-tap redial and
      case 'chat.feed':return {messages:[],prefs:{},typing:[]};case 'chat.members':return {members:[]};default:return {};
     }
    }};
+  window.callbackProbe=()=>{
+   app.dispose();fixture.mode='live';fixture.allowed=true;fixture.scope='owner';
+   let grant=true;
+   window.WFPush={takeNativeCallback:id=>id==='fixture-action'&&grant?(grant=false,peer.id):null};
+   window.app=WFChat.mount({container:document.querySelector('#host'),api,lang:'en',params:{roomId:group.id,nativeCallback:'fixture-action'}});
+  };
   window.app=WFChat.mount({container:document.querySelector('#host'),api,lang:'en'});
  });
  const calls=page.getByRole('button',{name:'Calls',exact:true}),view=page.getByRole('region',{name:'Calls'}),rows=view.locator('.wf-directory-row');
@@ -104,7 +110,11 @@ test('Calls has a distinct page, personal missed filter, safe one-tap redial and
  await page.evaluate(()=>{fixture.mode='wait';});await calls.click();await page.waitForFunction(()=>!!fixture.release);
  await page.evaluate(()=>{fixture.scope='other';fixture.allowed=false;dispatchEvent(new CustomEvent('wf-account-access-change'));fixture.release();});
  assert.equal(await view.count(),0);assert.equal(await page.locator('.wf-directory-row').count(),0);
- assert.equal(await page.locator('#active-call').count(),1);await page.evaluate(()=>app.dispose());
+ assert.equal(await page.locator('#active-call').count(),1);
+ await page.evaluate(()=>callbackProbe());
+ await page.waitForFunction(()=>fixture.calls.length===2);
+ assert.deepEqual(await page.evaluate(()=>fixture.calls.at(-1)),['نور علي','audio']);
+ await page.evaluate(()=>app.dispose());
 });
 
 test('selecting two real coworkers creates one authorized group and rings exactly its members',async t=>{
