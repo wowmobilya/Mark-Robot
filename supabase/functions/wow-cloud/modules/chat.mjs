@@ -145,6 +145,7 @@ export function createChatActions({moduleRpc,storage,voiceTurn={},fetchImpl=fetc
     connected:body=>({callId:uuid(body.callId)}),
     history:body=>({roomId:uuid(body.roomId)})
   };
+  const presenceAction=({actor,body})=>moduleRpc('wow_chat_presence_service',body?.enabled===undefined?'status':'privacy',{userId:actor.userId,sessionId:actor.sessionId,...(body?.roomId?{roomId:uuid(body.roomId)}:{}),...(body?.enabled===undefined?{}:{enabled:bool(body.enabled)})});
   const voiceActions=Object.fromEntries(Object.entries(callValidators).map(([action,normalize])=>
     ['chat.call.'+action,({actor,body})=>moduleRpc('wow_voice_service',action,{...normalize(body||{}),...callContext(actor)})]));
   voiceActions['chat.call.ice']=async({actor,body})=>{
@@ -166,5 +167,5 @@ export function createChatActions({moduleRpc,storage,voiceTurn={},fetchImpl=fetc
     return {iceServers,relayProvider:relayReady?'cloudflare':null,iceTransportPolicy:'all',
       relayReady,expiresIn:relayReady?relayLifetime:0};
   };
-  return {...Object.fromEntries(Object.entries(handlers).map(([action,run])=>['chat.'+action,({actor,body})=>run(actor,body)])),...voiceActions,...createProductionActions({moduleRpc,storage})};
+  return {'chat.presence':presenceAction,...Object.fromEntries(Object.entries(handlers).map(([action,run])=>['chat.'+action,({actor,body})=>run(actor,body)])),...voiceActions,...createProductionActions({moduleRpc,storage})};
 }

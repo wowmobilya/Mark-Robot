@@ -169,12 +169,51 @@
     let restoringComposer=null,reply=null,lostReply=false,contextOrigin=null,editing=null,attached=null,sending=false,recording=null,requestingCapture=false,recordRequest=0,lastTyping=0,draftTimer,searchTimer,expiryTimer,written=false;
     const retrySends=new Map(),durable=new Map(),drafts=new Map(),thumbs=new Map(),previewJobs=new Map(),previewQueue=[],previewTargets=new WeakMap(),ui=C.surface(container,api,()=>language,words),{t,run}=ui;
     let settingsPanel=null,nativeChat=null;
+    let activity=null, activityRoom=null, activityAt=0, activityBusy=false, activityRevision=0;
+    const presenceWords={ar:['آخر ظهور','إظهار آخر ظهور','نشط في المحادثات','إخفاء آخر ظهور','إظهار آخر ظهور'],en:['Last seen','Show last seen','Active in chats','Hide last seen','Show last seen'],tr:['Son görülme','Son görülmeyi göster','Sohbetlerde aktif','Son görülmeyi gizle','Son görülmeyi göster'],fr:['Vu pour la dernière fois','Afficher la dernière activité','Actif dans les discussions','Masquer la dernière activité','Afficher la dernière activité'],ru:['Последний раз','Показывать время посещения','В сети в чатах','Скрыть время посещения','Показывать время посещения']};
+    const activityCopy=()=>presenceWords[language]||presenceWords.en;
     const dialog=caption=>settingsPanel?.isOpen()?settingsPanel.dialog(caption):ui.dialog(caption);
     let previewActive=0;
     const edit=()=>api.can('chat.edit'),del=()=>api.can('chat.delete');
     async function req(action,data={},options){
       try{return await api.request('chat.'+action,data,options);}
       catch(error){throw Object.assign(new Error(error?.message||'CHAT_REQUEST_FAILED'),{code:error?.code,status:error?.status,action});}
+    }
+    async function refreshActivity(force=false){
+      if(!alive||!me||root.document.hidden||activityBusy||(!force&&Date.now()-activityAt<20000))return;
+      const selected=room?.kind==='direct'?room.id:null,identityAtStart=identity(),revision=activityRevision;
+      activityBusy=true;activityAt=Date.now();
+      try{
+        const result=await req('presence',selected?{roomId:selected}:{},{refresh:true});
+        if(!alive||identity()!==identityAtStart||revision!==activityRevision)return;
+        if(selected!==(room?.kind==='direct'?room.id:null)){activityAt=0;return;}
+        activity={enabled:result.enabled===true,lastSeenAt:result.lastSeenAt||null};activityRoom=selected;
+        if(selected&&room?.id===selected)drawRoomHead();
+      }catch(_){}
+      finally{activityBusy=false;if(alive&&!root.document.hidden&&room?.kind==='direct'&&room.id!==activityRoom&&activityAt===0)refreshActivity(true);}
+    }
+    function activityLabel(){
+      if(!room||activityRoom!==room.id||!activity?.enabled||!activity.lastSeenAt)return '';
+      const seen=new Date(activity.lastSeenAt);
+      if(!Number.isFinite(seen.getTime())||seen.getTime()>Date.now()+60000)return '';
+      return activityCopy()[0]+' · '+new Intl.DateTimeFormat(language,{dateStyle:'medium',timeStyle:'short'}).format(seen);
+    }
+    async function activitySettings(){
+      const {d,body}=dialog(activityCopy()[1]);
+      const hint={ar:'عند إخفاء آخر ظهورك، لن يظهر لك آخر ظهور الآخرين.',en:'When you hide your last seen, you cannot see others’ last seen.',tr:'Son görülmenizi gizlediğinizde başkalarının son görülmesini göremezsiniz.',fr:'Si vous masquez votre dernière activité, vous ne voyez pas celle des autres.',ru:'Если вы скрываете своё время посещения, время других пользователей не отображается.'};
+      const label=el('p',hint[language]||hint.en), toggle=act('',async()=>{
+        const enabled=!activity?.enabled;toggle.disabled=true;activityRevision++;
+        try{
+          const result=await req('presence',{enabled},{refresh:true});
+          if(!alive||!d.open)return;
+          activity={enabled:result.enabled===true,lastSeenAt:null};activityRoom=null;activityAt=0;
+          draw();refreshActivity(true);
+        }catch(error){actionStatus(error);}
+        finally{toggle.disabled=false;}
+      });
+      function draw(){toggle.textContent=activity?.enabled?activityCopy()[3]:activityCopy()[4];toggle.setAttribute('aria-pressed',String(!!activity?.enabled));}
+      body.append(label,toggle);draw();
+      if(!activity){toggle.disabled=true;await refreshActivity(true);if(d.open){draw();toggle.disabled=!activity;}}
     }
     const feedQuery=()=>({roomId:room?.id,before,query,starred:filter==='starred',mentioned:filter==='mentioned',kind:['image','video','audio','files','links'].includes(filter)?filter:null});
     function savedProjection(action,value,p={}){
@@ -630,7 +669,7 @@
       const anchored=typeof target==='string'&&/^[1-9]\d{0,18}$/.test(target)&&BigInt(target)<=9223372036854775807n;
       const saved=!anchored&&roomViews.get(id);
       if(saved){before=saved.before;query=saved.query;filter=saved.filter;stack=[...saved.stack];members=saved.members||[];if(before&&saved.until)pageCeilings.set(id+':'+before,saved.until);}
-      drawRoomHead();drawComposer();drawRooms();status.textContent=t('loading');
+      drawRoomHead();drawComposer();drawRooms();activityAt=0;refreshActivity(true);status.textContent=t('loading');
       targeting=anchored?current:null;
       try{
         const initialRequest=feedSeq;
@@ -656,7 +695,7 @@
     }
     function drawRoomHead(){
       if(!room)return;head.replaceChildren();head.append(iconButton('back',t('back'),()=>{leaveRoom();},'wf-chat-back'));const titleBox=el('div',null,'wf-chat-room-title');addAvatar(titleBox,room);
-      const identity=el('div'),name=el('h3',roomName(room));name.dir='auto';name.title=roomName(room);identity.append(name,el('small',roomKind(room)));titleBox.append(identity);head.append(titleBox);
+      const identity=el('div'),name=el('h3',roomName(room));name.dir='auto';name.title=roomName(room);identity.append(name,el('small',activityLabel()||roomKind(room)));titleBox.append(identity);head.append(titleBox);
       const calls=edit()&&callUI?(room.kind==='team'?callUI.controls(room,pickCallRecipient):callUI.controls(room)):null;
       if(calls)head.append(calls);
       const tools=moreTools('more',t('chatOptions'));
@@ -1229,6 +1268,7 @@
         groups:()=>[
           {title:t('settingsAccount'),items:[edit()&&{id:'profile',title:me?.name||me?.username||t('profile'),description:t('profile'),icon:'profile',onSelect:profileDialog}]},
           {title:t('chatSettings'),items:[
+            {id:'privacy',title:activityCopy()[1],icon:'profile',onSelect:activitySettings},
             {id:'chats',title:t('settingsChats'),description:t('settingsChatHint'),icon:'direct',onSelect:chatPreferences},
             (root.WFPush||root.WFDeviceFeedback)&&{id:'notifications',title:t('settingsNotifications'),description:t('settingsNotificationsHint'),icon:'voice',onSelect:notificationSettings},
             api.mountSavedCopies&&{id:'storage',title:t('settingsStorage'),description:t('settingsStorageHint'),icon:'folder',onSelect:storageSettings}
@@ -2072,7 +2112,7 @@
       if(polling||initializing||openingRoom||!alive||root.document.hidden||api.isRevalidating?.())return;polling=true;
       try{
         if(!me||!roomsLoaded){await init();return;}
-        await refreshRooms();await loadFeed();
+        refreshActivity();await refreshRooms();await loadFeed();
         refreshProduction(root.navigator.onLine!==false&&!api.getConnection?.()?.offlineVerified&&!feed?._sync?.stale);
         pendingStatus();
       }catch(e){refreshProduction(false);actionStatus(e);}finally{polling=false;}
