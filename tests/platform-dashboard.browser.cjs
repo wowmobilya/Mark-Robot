@@ -226,6 +226,7 @@ test('founder can provision, scan the owner setup URL, and save a plan in mobile
     // Screenshot regression: the remember checkbox must never stretch the grid.
     for(const width of [320,360,390]){
       await page.setViewportSize({width,height:760});
+      await page.waitForFunction(width=>document.documentElement.style.getPropertyValue('--auth-vw')===width+'px',width);
       const metrics=await page.evaluate(()=>{
         const form=document.querySelector('.platform-login'),check=form?.querySelector('label.platform-remember input');
         const checkbox=check?.getBoundingClientRect(),label=check?.closest('label')?.getBoundingClientRect();
