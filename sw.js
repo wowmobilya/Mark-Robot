@@ -179,7 +179,7 @@ const urlsToCache = [
   './settings-actions.css?v=1',
   './',
   './bottomnav-fit.css?v=1',
-  './bottomnav-fit.js?v=2',
+  './bottomnav-fit.js?v=286',
   './index.html',
   './accounts-policy.js?v=271',
   './accounts-data-policy.js?v=1',

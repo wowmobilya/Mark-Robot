@@ -1,11 +1,13 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
 test('bottom circle recovers from a hidden nav and stays inside both viewport edges',()=>{
- let width=0,left=0,queued,observer;const circle={offsetWidth:48,style:{}};
- const nav={style:{setProperty(){}},getBoundingClientRect:()=>({left:0,width}),querySelector:()=>null};
+ let width=0,left=0,queued,observer,measurements=0;const circle={offsetWidth:48,style:{}};
+ const nav={style:{setProperty(){}},getBoundingClientRect:()=>{measurements++;return {left:0,width}},querySelector:()=>null};
  const button={getBoundingClientRect:()=>({left,width:64})};
- const context={document:{documentElement:{},getElementById:id=>id==='bottomNav'?nav:id==='bnavCircle'?circle:button},getComputedStyle:()=>({display:width?'flex':'none'}),requestAnimationFrame:fn=>(queued=fn,1),ResizeObserver:class{observe(){}},MutationObserver:class{constructor(fn){observer=fn}observe(){}},window:{bnavMoveToIndex(){},addEventListener(){},visualViewport:{addEventListener(){}}}};
+ const context={document:{documentElement:{dataset:{wfAccountState:'checking'}},getElementById:id=>id==='bottomNav'?nav:id==='bnavCircle'?circle:button},getComputedStyle:()=>({display:width?'flex':'none'}),requestAnimationFrame:fn=>(queued=fn,1),ResizeObserver:class{observe(){}},MutationObserver:class{constructor(fn){observer=fn}observe(){}},window:{bnavMoveToIndex(){},addEventListener(){},visualViewport:{addEventListener(){}}}};
  vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../bottomnav-fit.js'),'utf8'),context);queued();assert.equal(circle.style.left,undefined);
- width=320;left=0;observer();queued();assert.equal(circle.style.left,'8px');
+ assert.equal(measurements,0);
+ context.document.documentElement.dataset.wfAccountState='locked';width=320;observer();queued();assert.equal(measurements,0);
+ context.document.documentElement.dataset.wfAccountState='ready';left=0;observer();queued();assert.equal(measurements,1);assert.equal(circle.style.left,'8px');
  left=300;context.window.bnavMoveToIndex(0);queued();assert.equal(circle.style.left,'268px');
  assert(Number.parseFloat(circle.style.left)+48<=width);
 });

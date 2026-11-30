@@ -4,7 +4,10 @@
  if(!nav||!circle||typeof window.bnavMoveToIndex!=='function')return;
  const original=window.bnavMoveToIndex;let target=2,frame=0;
  function fit(){
-  frame=0;const rect=nav.getBoundingClientRect();if(rect.width<1||getComputedStyle(nav).display==='none')return;
+  frame=0;
+  const accountState=document.documentElement.dataset?.wfAccountState;
+  if(accountState==='checking'||accountState==='locked')return;
+  const rect=nav.getBoundingClientRect();if(rect.width<1||getComputedStyle(nav).display==='none')return;
   original.call(window,target);
   const button=document.getElementById('bnav-'+target),br=button?.getBoundingClientRect();
   const half=(circle.offsetWidth||48)/2;
@@ -15,7 +18,7 @@
  function schedule(){if(!frame)frame=requestAnimationFrame(fit);}
  window.bnavMoveToIndex=function(index){target=index;schedule();};
  new ResizeObserver(schedule).observe(nav);
- new MutationObserver(schedule).observe(document.documentElement,{attributes:true,attributeFilter:['class','dir']});
+ new MutationObserver(schedule).observe(document.documentElement,{attributes:true,attributeFilter:['class','dir','data-wf-account-state']});
  window.addEventListener('resize',schedule,{passive:true});
  window.visualViewport?.addEventListener('resize',schedule,{passive:true});
  const active=nav.querySelector('.bnav-active');if(active)target=Number(active.id.replace('bnav-',''))||0;
