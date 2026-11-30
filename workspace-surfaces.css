@@ -1702,3 +1702,31 @@
     }
   }
 }
+
+/* Keep translated sidebar labels within their rows at narrow widths and large text sizes. */
+@media screen {
+  html body #sidebar:not(.wf-icon-rail) .nav-item > span:nth-child(2),
+  html body #sidebar:not(.wf-icon-rail) .wf-group-toggle {
+    min-width: 0;
+    white-space: normal !important;
+    overflow-wrap: anywhere;
+    line-height: 1.35;
+    text-align: start;
+  }
+  html body #sidebar:not(.wf-icon-rail) .nav-item {
+    height: auto;
+    min-height: 46px;
+  }
+  html body #sidebar:not(.wf-icon-rail) .wf-group-toggle {
+    width: 100%;
+    gap: 10px;
+  }
+  html body #sidebar:not(.wf-icon-rail) .wf-group-toggle::after {
+    flex: 0 0 7px;
+  }
+  html body #sidebar:not(.wf-icon-rail) .wf-sidebar-brand strong {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    line-height: 1.25;
+  }
+}
