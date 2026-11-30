@@ -23,7 +23,15 @@
       ['Rooms, drafts and messages use the same signed-in workspace. More opens the full chat controls.','تستخدم المحادثات والمسودات والرسائل حسابك نفسه. يفتح زر المزيد أدوات الدردشة الكاملة.','Sohbetler, taslaklar ve iletiler aynı hesabı kullanır. Diğer seçeneği tüm araçları açar.','Les discussions, brouillons et messages utilisent le même compte. Plus ouvre les outils complets.','Беседы, черновики и сообщения привязаны к одному аккаунту. Кнопка «Ещё» открывает все инструменты.']
     ]
   };
+  const privatePushUpdate={
+    intro:['Android can show who called or sent a message.','يعرض أندرويد اسم المتصل أو مرسل الرسالة.','Android arayan veya mesaj gönderen kişiyi gösterebilir.','Android peut afficher le nom de la personne qui appelle ou écrit.','Android может показать, кто звонит или отправил сообщение.'],
+    entries:[
+      ['Private notifications','خصوصية الإشعارات','Özel bildirimler','Notifications privées','Конфиденциальные уведомления'],
+      ['Allow notifications once and sign in. Private previews appear when the phone is unlocked.','اسمح بالإشعارات مرة وسجّل الدخول. تظهر معاينة الرسالة عندما يكون الهاتف مفتوحاً.','Bildirimlere bir kez izin verip giriş yapın. Özel önizlemeler telefonun kilidi açıkken görünür.','Autorisez les notifications puis connectez-vous. Les aperçus privés apparaissent quand le téléphone est déverrouillé.','Разрешите уведомления и войдите. Текст сообщения виден на разблокированном телефоне.']
+    ]
+  };
   const releases={
+    '291':{main:privatePushUpdate,admin:privatePushUpdate},
     '290':{main:nativeChatUpdate,admin:nativeChatUpdate},
     '289':{main:chatResumeUpdate,admin:chatResumeUpdate},
     '288':{main:qrReaderUpdate,admin:qrReaderUpdate},

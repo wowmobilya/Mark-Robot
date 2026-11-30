@@ -11,6 +11,12 @@ export function normalizeFcmSubscription(subscription){
   assert(subscription?.transport==='fcm'&&typeof subscription.token==='string'&&fcmTokenPattern.test(subscription.token));
   const endpoint=fcmPrefix+subscription.token;
   assert(subscription.endpoint==null||subscription.endpoint===endpoint);
+  if (subscription.previewKey != null) {
+    assert(typeof subscription.previewKey==='string' && /^[A-Za-z0-9_-]{22}$/.test(subscription.previewKey));
+    const auth=base64url(decodeKey(subscription.previewKey,16));
+    assert(auth===subscription.previewKey);
+    return {endpoint,expirationTime:null,keys:{auth}};
+  }
   return {endpoint,expirationTime:null};
 }
 // Operator-provided bare HTTPS origin. The only accepted ntfy publishing URLs

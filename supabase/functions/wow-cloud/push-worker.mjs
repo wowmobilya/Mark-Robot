@@ -51,7 +51,7 @@ export function createPushWorker({rpc,generateRequestDetails,fetch:fetcher=globa
             const beforeSend=async()=>(await rpc('recheck',job)).allowed===true;
             const token=fcmToken(delivery.subscription?.endpoint);
             if(token){
-              outcome=androidFcm?await androidFcm.send({token,payload,beforeSend}):
+              outcome=androidFcm?await androidFcm.send({token,payload,beforeSend,previewKey:delivery.subscription.keys?.auth,details:delivery.event.details}):
                 {status:'retry',httpStatus:null,errorCode:'FCM_NOT_CONFIGURED'};
             }else{
               const subscription=await normalizeSubscription(delivery.subscription,now(),unifiedOrigin);

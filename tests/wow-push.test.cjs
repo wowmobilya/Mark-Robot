@@ -102,6 +102,12 @@ test('the Android main-frame push port enrolls only on demand, binds the server-
   assert.equal(f.calls.filter(c=>c.action==='push.subscribe').length,1);
   assert.equal(await f.api.openNativeEvent(eventId),true);
   assert.deepEqual(opened,[['chat',{roomId,callId}]]);
+  notice={...notice,answered:true,media:'video'};
+  await f.api.openNativeEvent(eventId);
+  assert.equal(f.api.takeNativeAnswer(callId,roomId,'audio'),false);
+  assert.equal(f.api.takeNativeAnswer(callId,roomId,'video'),true);
+  assert.equal(f.api.takeNativeAnswer(callId,roomId,'video'),false);
+  opened.pop();
   notice={...notice,bindingId:webcrypto.randomUUID()};
   assert.equal(await f.api.openNativeEvent(eventId),false);
   notice={...notice,bindingId:issuedBinding,expiresAtMs:Date.now()-1};
@@ -446,4 +452,26 @@ test('an earlier notification response cannot discard a newer address selection'
  load();await begun;location.href='https://wow.test/chat/?wf-notice=second#chat';
  finish();await settle();await settle();
  assert.equal(location.href,'https://wow.test/chat/?wf-notice=second#chat');
+});
+
+test('new Android host auto-enrolls once after system consent and retains explicit account opt-out', async()=>{
+  const store=new Map(), localStorage={getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)};
+  const token='fcm-test-:012345678901234567890123456789';
+  const native={transport:'fcm',token,endpoint:'https://fcm.googleapis.com/mark-robot/native/'+token};
+  let subscription=null,bindingId='',permission='denied',registers=0;
+  const port={postMessage(raw){
+    const req=JSON.parse(raw);
+    if(req.action==='register'){registers++;subscription=native;}
+    if(req.action==='bind')bindingId=req.bindingId;
+    if(req.action==='unregister'){subscription=null;bindingId='';}
+    queueMicrotask(()=>port.onmessage({data:JSON.stringify({id:req.id,value:{permission,autoEnroll:true,subscription,bindingId}})}));
+  }};
+  const f=fixture({root:{MarkRobotPushPort:port,localStorage}});
+  await f.api.ready;assert.equal(registers,0);
+  permission='granted';await f.api.refresh();assert.equal(f.api.getSnapshot().status,'enabled');
+  await f.api.refresh();assert.equal(registers,1);assert.equal(f.calls.filter(x=>x.action==='push.subscribe').length,1);
+  permission='denied';await f.api.refresh();assert.equal(bindingId,'');
+  permission='granted';await f.api.refresh();assert.equal(registers,2);
+  await f.api.disable();await f.api.refresh();assert.equal(registers,2);
+  assert.equal(f.api.getSnapshot().status,'ready');
 });

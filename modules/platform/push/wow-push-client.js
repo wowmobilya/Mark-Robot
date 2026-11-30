@@ -58,7 +58,7 @@
   const same = (left, right) => !!left && !!right && left.workspaceId === right.workspaceId && left.userId === right.userId && left.sessionVersion === right.sessionVersion;
   const preferenceKey=identity=>'wow.push.enabled:'+identity.workspaceId+':'+identity.userId;
   function remembers(identity){try{return root.localStorage?.getItem(preferenceKey(identity))==='1';}catch{return false;}}
-  function remember(identity,on){try{if(on)root.localStorage?.setItem(preferenceKey(identity),'1');else root.localStorage?.removeItem(preferenceKey(identity));}catch{}}
+  function remember(identity,on){try{if(on)root.localStorage?.setItem(preferenceKey(identity),'1');else root.localStorage?.setItem(preferenceKey(identity),'0');}catch{}}
   const blank = () => ({binding: null, entries: [], selected: ''});
   function snapshot() {
     const current = accountIdentity(), saved=current?null:savedIdentity(), mine = same(current, device.binding);
@@ -170,7 +170,16 @@
       if(current.configured===false){status='unavailable';return;}
       if(binding?.active && !current.bindingId)verified='';
       prepared={identity,native:true,bindingId:binding?.deviceId||null};
-      if (!binding?.native || !current.subscription) { status='ready'; return; }
+      if (!binding?.native || !current.subscription) {
+        let optedOut=false;
+        try { optedOut=root.localStorage?.getItem(preferenceKey(identity))==='0'; } catch { optedOut=true; }
+        if (current.autoEnroll===true && !optedOut) {
+          if (current.subscription) await registerNative(current.subscription,prepared,identity,run);
+          else await acquireNative(prepared,identity,run);
+          return;
+        }
+        status='ready'; return;
+      }
       await registerNative(current.subscription,prepared,identity,run);return;
     }
     const availability = supported();
@@ -282,12 +291,7 @@
     }
     await register(subscription,setup,identity,run);
   }
-  function enable() {
-    const setup = prepared, identity = accountIdentity();
-    if (!snapshot().canEnable || !setup || !same(setup.identity, identity)) return Promise.resolve();
-    const run = ++generation;
-    if (setup.native) {
-      return runAction(async()=>{
+  async function acquireNative(setup,identity,run) {
         let result=await nativeCall('register');guard(run,identity);
         for(let i=0;!result.subscription && i<40;i++) {
           if(result.failed || result.configured===false)throw problem('PUSH_NATIVE_UNAVAILABLE');
@@ -295,6 +299,14 @@
           result=await nativeCall('status');guard(run,identity);
         }
         await registerNative(result.subscription,setup,identity,run);
+  }
+  function enable() {
+    const setup = prepared, identity = accountIdentity();
+    if (!snapshot().canEnable || !setup || !same(setup.identity, identity)) return Promise.resolve();
+    const run = ++generation;
+    if (setup.native) {
+      return runAction(async()=>{
+        await acquireNative(setup,identity,run);
       });
     }
     // Call subscribe directly on the click stack. Browser permission prompts, including iOS Home Screen, need this gesture.
@@ -391,6 +403,14 @@
     else root.WFModules.open(dest.route,dest.params);
     return true;
   }
+  let nativeAnswer=null;
+  function takeNativeAnswer(callId,roomId,kind) {
+    const answer=nativeAnswer;
+    if (!answer || answer.callId!==callId || answer.roomId!==roomId || answer.media!==kind) return false;
+    nativeAnswer=null;
+    return answer.expiresAtMs>Date.now() && same(answer.identity,accountIdentity())
+      && answer.bindingId===device.binding?.bindingId && device.binding?.active===true;
+  }
   async function openNativeEvent(eventId) {
     if(!nativePort || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(eventId))return false;
     const identity=accountIdentity(),binding=device.binding,run=generation;
@@ -401,6 +421,7 @@
     if(!notice||notice.eventId!==eventId||notice.bindingId!==binding.bindingId||
        !Number.isSafeInteger(notice.expiresAtMs)||notice.expiresAtMs<=Date.now())return false;
     if(notice.kind==='notice') {
+      if(await openSelected(eventId,binding.deviceId)) return true;
       if(!root.WFNotifications?.open)return false;
       root.WFNotifications.open();return true;
     }
@@ -408,6 +429,8 @@
     const params={roomId:notice.roomId,callId:notice.callId};
     const destination=store.target({kind:'call',route:'chat',params});
     if(!destination)return false;
+    if(notice.answered===true && ['audio','video'].includes(notice.media))
+      nativeAnswer={...params,media:notice.media,expiresAtMs:notice.expiresAtMs,identity,bindingId:binding.bindingId};
     // The call manager verifies membership and invitation state with the
     // current session when opening. A notification never starts capture.
     return root.WFModules.open(destination.route,destination.params)!==false;
@@ -416,7 +439,7 @@
     if(!root.location?.href || !root.WFModules?.open || doc.readyState==='loading')return;
     const url=new URL(root.location.href), eventId=url.searchParams.get('wf-notice');
     if(!eventId || !device.binding?.active)return;
-    if(await openSelected(eventId,device.binding.deviceId)||await openNativeEvent(eventId)){
+    if(await openNativeEvent(eventId)||await openSelected(eventId,device.binding.deviceId)){
       const current=new URL(root.location.href);
       if(current.searchParams.get('wf-notice')!==eventId)return;
       current.searchParams.delete('wf-notice');
@@ -462,6 +485,6 @@
   root.addEventListener?.('load',()=>{openFromAddress().catch(()=>{});},{once:true});
   if (root.MutationObserver) new root.MutationObserver(refresh).observe(doc.documentElement, {attributes: true, attributeFilter: ['lang']});
   const ready = Promise.allSettled([cloud?.ready, access?.ready]).then(() => { started = true; sessionChanged(); return flight; });
-  return Object.freeze({ready, refresh, enable, disable, test, beforeSignOut, openEntry, openNativeEvent, getSnapshot: snapshot,
+  return Object.freeze({ready, refresh, enable, disable, test, beforeSignOut, openEntry, openNativeEvent, takeNativeAnswer, getSnapshot: snapshot,
     subscribe(listener) { listeners.add(listener); return () => listeners.delete(listener); }});
 });

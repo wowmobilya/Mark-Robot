@@ -48,6 +48,8 @@
   joined:['انضمّ','Joined','Katıldı','En ligne','В звонке'],
   participants:['المشاركون','Participants','Katılımcılar','Participants','Участники'],
   history:['سجل المكالمات','Call history','Arama geçmişi','Historique des appels','История звонков'],
+  historyIn:['واردة','Incoming','Gelen','Entrant','Входящий'],
+  historyOut:['صادرة','Outgoing','Giden','Sortant','Исходящий'],
   missed:['مكالمة فائتة','Missed call','Cevapsız','Appel manqué','Пропущен'],
   declined:['مكالمة مرفوضة','Declined call','Reddedildi','Appel refusé','Отклонён'],
   completed:['مكالمة مكتملة','Completed call','Tamamlandı','Appel terminé','Завершён'],
@@ -308,11 +310,20 @@
    control.setAttribute('aria-label',description);control.disabled=!enabled||!!lastState?.busy||!!lastState?.call;card.append(control);
   }
   const timelineRows=id=>id&&shownRoom?.id===id?historyRows.filter(item=>item.roomId===id):[];
+  function historyIcon(item){
+   const outgoing=item.callerId===api.getSession?.()?.userId;
+   const icon=doc.createElement('span');
+   icon.className='wf-history-icon';icon.dataset.missed=String(item.status==='missed');
+   icon.setAttribute('role','img');icon.setAttribute('aria-label',t(outgoing?'historyOut':'historyIn')+' · '+t(item.kind==='video'?'video':'audio'));
+   const arrow=outgoing?'m5 19 14-14m-9 0h9v9':'M19 5 5 19m0-9v9h9';
+   icon.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24">'+glyphs[item.kind==='video'?'camera':'handset']+'</svg><svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+arrow+'"/></svg>';
+   return icon;
+  }
   function timelineCard(item){
     if(!shownRoom||item.roomId!==shownRoom.id||!historyRows.includes(item))return null;
     const row=doc.createElement('div');row.className='wf-chat-line system wf-chat-call-event';
     const chip=doc.createElement('span');chip.className='wf-chat-call-chip';
-    const icon=doc.createElement('span');icon.setAttribute('aria-hidden','true');icon.textContent=item.kind==='video'?'▣':'☎';
+    const icon=historyIcon(item);
     const name=doc.createElement('span');name.textContent=t(item.status==='completed'?'completed':item.status==='declined'?'declined':'missed');
     const time=doc.createElement('small');
     time.textContent=timestamp(item.endedAt||item.createdAt)+(item.status==='completed'?' · '+duration(item.durationSeconds||0):'');
@@ -342,7 +353,7 @@
     card.className='wf-calling-history-row';
     const name=doc.createElement('strong');name.textContent=t(item.status==='completed'?'completed':item.status==='declined'?'declined':'missed')+' · '+t(kind);
     const when=doc.createElement('small');when.textContent=timestamp(item.createdAt)+' · '+duration(item.durationSeconds||0);
-    card.append(name,when);callbackAction(card,item);historyList.append(card);
+    card.append(historyIcon(item),name,when);callbackAction(card,item);historyList.append(card);
    }
    history.hidden=!historyRows.length;feedHistory();
   }
@@ -711,6 +722,13 @@
    // An interrupted group can still carry the old microphone to some participants.
    const showMute=ownsMicrophone&&(!micUnavailable||state.localStream?.getAudioTracks().some(track=>track.readyState==='live'));
    if(invited){
+    if(!state.busy && doc.visibilityState==='visible' && root.WFPush?.takeNativeAnswer?.(c.id,c.roomId,c.kind)) {
+     const id=c.id;
+     Promise.resolve().then(()=>{
+      if(disposed||lastState?.call?.id!==id||!lastState.call.participants?.some(p=>p.id===api.getSession?.()?.userId&&p.status==='invited'))return;
+      silenceCall();return manager.accept();
+     }).catch(reason=>reportError(reason,id));
+    }
     const accept=control('answer',()=>{silenceCall();return manager.accept();},'handset','wf-calling-accept');accept.disabled=!!state.busy;
     actions.append(accept,control('reject',()=>{silenceCall();return manager.decline();},'hangup','wf-calling-danger'));
     if(ringer.needsGesture()&&(root.AudioContext||root.webkitAudioContext))
