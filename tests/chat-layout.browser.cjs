@@ -11,7 +11,7 @@ const styles=[...source.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>|<link\b[^>]*
 test('chat shell keeps the composer within the viewport and gives the room list and history independent scrolling',async()=>{
   const browser=await (webKit?webkit:chromium).launch(webKit?{headless:true}:{executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true});
   try{
-    for(const [width,height,lang,theme='light'] of [[320,640,'ar'],[360,780,'ar'],[390,844,'ar'],[430,932,'ar','dark'],[667,375,'en'],[768,1024,'fr'],[1024,768,'tr'],[1440,900,'ru']]){
+    for(const [width,height,lang,theme='light'] of [[320,640,'ar'],[360,780,'ar'],[390,844,'ar'],[430,932,'ar','dark'],[667,375,'en'],[768,1024,'fr'],[1024,768,'tr'],[1280,800,'en','dark'],[1440,900,'ru']]){
       const dir=lang==='ar'?'rtl':'ltr';
       const page=await browser.newPage({viewport:{width,height},hasTouch:width<=1024,isMobile:width<=768});
       await page.route('https://chat.test/',r=>r.fulfill({contentType:'text/html',body:'<!doctype html>'}));
@@ -55,6 +55,9 @@ test('chat shell keeps the composer within the viewport and gives the room list 
       await page.waitForFunction(()=>document.querySelector('.wf-chat-feed').scrollTop>0 && readIds.includes('50'));
       assert.equal(await page.locator('[data-msg="24"]').getAttribute('data-continuation'),'true');
       assert.equal(await page.locator('[data-msg="23"]').getAttribute('data-continuation'),'false');
+      const read=page.locator('[data-msg="18"] .wf-chat-receipt'),sent=page.locator('[data-msg="22"] .wf-chat-receipt');
+      assert.notEqual(await read.locator('svg path').getAttribute('d'),await sent.locator('svg path').getAttribute('d'));
+      assert.equal(await read.evaluate(el=>getComputedStyle(el).color),theme==='dark'?'rgb(112, 206, 255)':'rgb(8, 118, 162)');
       assert.notEqual(await page.locator('[data-msg="18"] .wf-chat-receipt').getAttribute('aria-label'),await page.locator('[data-msg="22"] .wf-chat-receipt').getAttribute('aria-label'));
       if(width===390){
         await feed.evaluate(node=>{node.scrollTop=node.querySelector('[data-msg="23"]').offsetTop-node.querySelector('[data-msg]').offsetTop;});
@@ -72,7 +75,7 @@ test('chat shell keeps the composer within the viewport and gives the room list 
         return {primary:box('.wf-chat-primary-action'),pill:box('.wf-chat-input-shell'),camera:box('.wf-chat-camera-trigger'),clip:box('.wf-chat-attachments>summary'),field:box('.wf-chat-composer textarea'),emoji:box('.wf-chat-emoji-picker>summary'),color:getComputedStyle(document.querySelector('.wf-chat-primary-action')).backgroundColor};
       });
       assert.equal(await page.locator('.wf-chat-trailing-tools>button').count(),1,'the idle composer has one exterior action slot');
-      assert.equal(compose.primary.width,48);assert.equal(compose.primary.height,48);assert.equal(compose.pill.height,48);assert.equal(compose.color,theme==='dark'?'rgb(237, 241, 244)':'rgb(22, 22, 22)');
+      assert.equal(compose.primary.width,48);assert.equal(compose.primary.height,48);assert.equal(compose.pill.height,48);assert.equal(compose.color,theme==='dark'?'rgb(33, 193, 135)':'rgb(8, 123, 88)');
       if(dir==='rtl')assert(compose.primary.x<compose.pill.x&&compose.camera.x<compose.clip.x&&compose.clip.x<compose.field.x&&compose.field.x<compose.emoji.x,'RTL follows the supplied camera, clip, message, smile order');
       else assert(compose.primary.x>compose.pill.x&&compose.camera.x>compose.clip.x&&compose.clip.x>compose.field.x&&compose.field.x>compose.emoji.x,'LTR mirrors the composer controls logically');
       if(lang==='ar'){assert.equal(await draft.getAttribute('placeholder'),'الرسالة');assert.equal(await draft.evaluate(node=>getComputedStyle(node).direction),'rtl','the empty Arabic placeholder sits beside the smile control');}

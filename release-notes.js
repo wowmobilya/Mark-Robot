@@ -6,6 +6,8 @@
     '287':{main:{
       intro:['The Android app opens company sign-in on a new device.','يفتح تطبيق أندرويد تسجيل دخول الشركة على الجهاز الجديد.','Android uygulaması yeni cihazda şirket girişini açar.','L’application Android ouvre la connexion entreprise sur un nouvel appareil.','На новом устройстве Android открывается вход в компанию.'],
       entries:[
+        ['Chat appearance','مظهر المحادثات','Sohbet görünümü','Présentation du chat','Оформление чата'],
+        ['Green outgoing bubbles and distinct sent and read symbols in light and dark themes.','فقاعات خضراء لرسائلك وعلامتان مميزتان للإرسال والقراءة في الوضعين الفاتح والداكن.','Açık ve koyu temada yeşil giden mesajlar ve farklı gönderildi ve okundu işaretleri.','Bulles vertes et indicateurs distincts pour les messages envoyés et lus dans les deux thèmes.','Зелёные исходящие сообщения и разные значки отправки и прочтения в обеих темах.'],
         ['Device notifications','إشعارات الجهاز','Cihaz bildirimleri','Notifications de l’appareil','Уведомления устройства'],
         ['Enable notifications for your signed-in account in settings. Delivery requires the Android notification permission.','فعّل إشعارات حسابك من الإعدادات بعد تسجيل الدخول، واسمح لتطبيق أندرويد بإرسال الإشعارات.','Oturum açtıktan sonra ayarlarda bildirimleri etkinleştirin ve Android bildirim iznini verin.','Après connexion, activez les notifications du compte dans les réglages et accordez l’autorisation Android.','После входа включите уведомления аккаунта в настройках и разрешите уведомления Android.']
       ]
