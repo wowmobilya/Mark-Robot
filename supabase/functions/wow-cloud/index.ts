@@ -117,6 +117,19 @@ Deno.serve(async(req:Request)=>{
       return Response.json({ok:true,service:'mark-robot',checkedAt:state.checkedAt,turnConfigured,turnProvider,androidPushConfigured:Boolean(androidFcm.configured),orderSmsConfigured:orderSms.configured,statementChannels:statements.configured},{headers:{'Cache-Control':'no-store','Access-Control-Allow-Origin':'*'}});
     }catch(_){return Response.json({ok:false,service:'mark-robot'},{status:503,headers:{'Cache-Control':'no-store','Access-Control-Allow-Origin':'*'}});}
   }
+  if(/^\/(?:functions\/v1\/)?wow-cloud\/native-reply$/.test(new URL(req.url).pathname)){
+    const uuid=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
+    const event=req.headers.get('X-Mark-Event')||'',binding=req.headers.get('X-Mark-Binding')||'',proof=req.headers.get('X-Mark-Proof')||'';
+    if(req.method!=='POST'||req.headers.has('origin')||!uuid.test(event)||!uuid.test(binding)||!(/^[0-9a-f]{64}$/.test(proof)))return new Response(null,{status:400});
+    const reader=req.body?.getReader();if(!reader)return new Response(null,{status:400});
+    const bytes=new Uint8Array(4096);let length=0;
+    try{
+      for(;;){const {value,done}=await reader.read();if(done)break;if(length+value.length>4096){await reader.cancel();return new Response(null,{status:413});}bytes.set(value,length);length+=value.length;}
+      const message=new TextDecoder('utf-8',{fatal:true}).decode(bytes.subarray(0,length));
+      const sent=await remote.nativeReply(event,binding,proof,message);
+      return new Response(null,{status:sent===true?204:403});
+    }catch{return new Response(null,{status:503});}
+  }
   if(/^\/(?:functions\/v1\/)?wow-cloud\/native-decline$/.test(new URL(req.url).pathname)){
     const uuid=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
     const event=req.headers.get('X-Mark-Event')||'',binding=req.headers.get('X-Mark-Binding')||'',proof=req.headers.get('X-Mark-Proof')||'';

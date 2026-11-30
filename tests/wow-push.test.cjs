@@ -108,6 +108,17 @@ test('the Android main-frame push port enrolls only on demand, binds the server-
   assert.equal(f.api.takeNativeAnswer(callId,roomId,'video'),true);
   assert.equal(f.api.takeNativeAnswer(callId,roomId,'video'),false);
   opened.pop();
+  const peerId=webcrypto.randomUUID();
+  notice={...notice,kind:'notice',activity:'chat',roomId,messageId:'42'};
+  await f.api.openNativeEvent(eventId);
+  assert.deepEqual(opened.pop(),['chat',{roomId,messageId:'42'}]);
+  notice={...notice,activity:'missed',peerId,callback:false};
+  await f.api.openNativeEvent(eventId);
+  assert.deepEqual(opened.pop(),['chat',{roomId}]);assert.equal(f.api.takeNativeCallback(eventId),null);
+  notice.callback=true;await f.api.openNativeEvent(eventId);
+  assert.deepEqual(opened.pop(),['chat',{roomId,nativeCallback:eventId}]);
+  assert.equal(f.api.takeNativeCallback(webcrypto.randomUUID()),null);
+  assert.equal(f.api.takeNativeCallback(eventId),peerId);assert.equal(f.api.takeNativeCallback(eventId),null);
   notice={...notice,bindingId:webcrypto.randomUUID()};
   assert.equal(await f.api.openNativeEvent(eventId),false);
   notice={...notice,bindingId:issuedBinding,expiresAtMs:Date.now()-1};

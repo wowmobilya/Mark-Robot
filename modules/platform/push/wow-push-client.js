@@ -403,7 +403,14 @@
     else root.WFModules.open(dest.route,dest.params);
     return true;
   }
-  let nativeAnswer=null;
+  let nativeAnswer=null,nativeCallback=null;
+  function takeNativeCallback(eventId) {
+    const callback=nativeCallback;
+    if(!callback || callback.eventId!==eventId)return null;
+    nativeCallback=null;
+    return callback.expiresAtMs>Date.now() && same(callback.identity,accountIdentity())
+      && callback.bindingId===device.binding?.bindingId && device.binding?.active ? callback.peerId : null;
+  }
   function takeNativeAnswer(callId,roomId,kind) {
     const answer=nativeAnswer;
     if (!answer || answer.callId!==callId || answer.roomId!==roomId || answer.media!==kind) return false;
@@ -421,6 +428,18 @@
     if(!notice||notice.eventId!==eventId||notice.bindingId!==binding.bindingId||
        !Number.isSafeInteger(notice.expiresAtMs)||notice.expiresAtMs<=Date.now())return false;
     if(notice.kind==='notice') {
+      const chat=notice.activity==='chat'||notice.activity==='mention',missed=notice.activity==='missed';
+      if((chat||missed) && root.WFModules?.open && access?.can?.('chat.view')){
+        const params=chat?{roomId:notice.roomId,messageId:notice.messageId}:{roomId:notice.roomId};
+        const dest=store.target({kind:chat?'chat':'call.missed',route:'chat',params});
+        if(dest){
+          if(missed && notice.callback===true && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(notice.peerId) && access.can('chat.edit')){
+            nativeCallback={eventId,peerId:notice.peerId,expiresAtMs:notice.expiresAtMs,identity,bindingId:binding.bindingId};
+            dest.params.nativeCallback=eventId;
+          }
+          return root.WFModules.open(dest.route,dest.params)!==false;
+        }
+      }
       if(await openSelected(eventId,binding.deviceId)) return true;
       if(!root.WFNotifications?.open)return false;
       root.WFNotifications.open();return true;
@@ -485,6 +504,6 @@
   root.addEventListener?.('load',()=>{openFromAddress().catch(()=>{});},{once:true});
   if (root.MutationObserver) new root.MutationObserver(refresh).observe(doc.documentElement, {attributes: true, attributeFilter: ['lang']});
   const ready = Promise.allSettled([cloud?.ready, access?.ready]).then(() => { started = true; sessionChanged(); return flight; });
-  return Object.freeze({ready, refresh, enable, disable, test, beforeSignOut, openEntry, openNativeEvent, takeNativeAnswer, getSnapshot: snapshot,
+  return Object.freeze({ready, refresh, enable, disable, test, beforeSignOut, openEntry, openNativeEvent, takeNativeAnswer, takeNativeCallback, getSnapshot: snapshot,
     subscribe(listener) { listeners.add(listener); return () => listeners.delete(listener); }});
 });

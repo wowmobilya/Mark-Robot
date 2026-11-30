@@ -1997,6 +1997,19 @@
       try{const r=await req('init');if(!alive)return;me=r.me;}
       catch(e){if(!['NETWORK','OFFLINE_NOT_CACHED'].includes(e?.code))throw e;me=api.getSession?.()?.currentAccount;if(!me)throw e;}
       sideHeader();await refreshRooms();if(!alive||!roomsLoaded)return;await callUI?.refresh?.();
+      if(params.nativeCallback){
+        const peerId=root.WFPush?.takeNativeCallback?.(params.nativeCallback);
+        const valid=()=>alive && me && api.getSession?.()?.authenticated && identity()===mountedIdentity &&
+          root.document.visibilityState==='visible' && edit() && !!callUI && !callUI.hasActiveCall();
+        if(peerId && valid()){
+          const direct=await resolveCallRoom([{id:peerId}],valid,()=>null,()=>{});
+          if(direct?.kind==='direct' && direct.peer?.id===peerId && valid()){
+            await openRoom(direct.id);
+            if(valid())await callUI.startPrivate(direct,'audio');
+            return;
+          }
+        }
+      }
       if(me&&api.getSession?.()?.authenticated&&identity()===mountedIdentity)guide?.maybeOpen({deepLink:!!(params.roomId||params.callId||params.ownerSupport)});
       if(restoredView&&(openingRoom||room||!params.roomId&&!params.ownerSupport))return;
       if(params.ownerSupport===true){

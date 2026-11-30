@@ -74,7 +74,7 @@ test('incoming call queues an opt-in push, not an artificial text message',async
  const getMissed=async()=>(await db.query("select wow_notify.payload('call.missed',$1,$2,$3) body",[call.id,workspace,customer])).rows[0].body;
  assert.equal(await getMissed(),null);
  await db.query("update wow_voice.calls set ring_until=now()-interval '1 second' where id=$1",[call.id]);
- const missedDetails=await getMissed();assert.equal(missedDetails.callId,call.id);
+ const missedDetails=await getMissed();assert.equal(missedDetails.callId,call.id);assert.equal(missedDetails.originalCaller,owner);
  const message=formatPushPayload({id:randomUUID(),kind:'call.missed',details:missedDetails,createdAt:Date.now()},{language:'en'});
  assert.equal(message.title,'Missed call');assert.deepEqual(device.create(null).target(message),{route:'chat',permission:'chat.view',params:{roomId:room}});
  await db.query("update wow_voice.calls set ring_until=now()+interval '40 seconds' where id=$1",[call.id]);
@@ -205,4 +205,26 @@ test('locked explicit decline needs the current device proof and its original au
  const other=randomUUID();await decline(other,sub.bindingId,sign(sub.bindingId,other));assert.equal(await status(),'invited');
  await decline(event,sub.bindingId,sign(sub.bindingId,event));assert.equal(await status(),'declined');
  await decline(event,sub.bindingId,sign(sub.bindingId,event));assert.equal(await status(),'declined');
+});
+
+test('inline reply authorizes one exact device, room and parent, detects tampering and deduplicates retries',async t=>{
+ const {db,owner,customer,ownerSid,customerSid,room}=await setup();t.after(()=>db.close());
+ const endpoint='https://fcm.googleapis.com/mark-robot/native/'+'r'.repeat(40),key=Buffer.alloc(16,3).toString('base64url');
+ await db.exec("update public.wow_push_control set enabled=true; insert into vault.secrets(name,secret) values('wow_push_vapid_public',repeat('A',87))");
+ const opts={userId:customer,sessionId:customerSid,expectedSessionVersion:1,language:'en',deviceId:'reply-fixture',
+   endpointHash:createHash('sha256').update(endpoint).digest('hex'),subscription:{endpoint,keys:{auth:key}}};
+ const {bindingId}= (await db.query("select public.wow_service('push.subscribe',$1) s",[opts])).rows[0].s;
+ const sent=(await db.query("select public.wow_chat_service('send',$1) s",[{roomId:room,userId:owner,sessionId:ownerSid,requestId:randomUUID(),text:'Original'}])).rows[0].s;
+ await db.query("select wow_notify.handoff(20)");
+ const event=(await db.query("select id from public.wow_push_events where kind='chat' and record_id->>'id'=$1 and recipient_id=$2",[sent.id,customer])).rows[0].id;
+ const message='Reply from the fixture',sign=(id,body)=>createHmac('sha256',createHash('sha256').update('mark.robot.native.reply.v1\n'+key).digest()).update(bindingId+'\n'+id+'\n'+body).digest('hex');
+ const reply=async(id,body,proof)=>(await db.query('select public.wow_native_reply($1,$2,$3,$4) ok',[id,bindingId,proof,body])).rows[0].ok;
+ assert.equal(await reply(event,'Changed',sign(event,message)),false);
+ assert.equal(await reply(event,message,sign(event,message)),true);
+ assert.equal(await reply(event,message,sign(event,message)),true);
+ assert.equal(await reply(event,'Changed',sign(event,'Changed')),false);
+ const row=await db.query('select room_id,author_id,reply_id::text,text_body from wow_collab.messages where request_id=$1',[event]);
+ assert.deepEqual(row.rows,[{room_id:room,author_id:customer,reply_id:sent.id,text_body:message}]);
+ await db.query('update public.wow_push_subscriptions set active=false where binding_id=$1',[bindingId]);
+ assert.equal(await reply(event,message,sign(event,message)),false);
 });
