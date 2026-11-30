@@ -1,0 +1,16 @@
+<!--
+  Copy this filter INSIDE the EXISTING MainActivity element, alongside its
+  MAIN/LAUNCHER filter. Do not replace the activity or application declaration.
+  For top-activity warm reuse, add android:launchMode="singleTop" to that
+  existing activity declaration as described in README.md.
+-->
+<intent-filter xmlns:android="http://schemas.android.com/apk/res/android"
+    android:autoVerify="true">
+    <action android:name="android.intent.action.VIEW" />
+    <category android:name="android.intent.category.DEFAULT" />
+    <category android:name="android.intent.category.BROWSABLE" />
+    <data
+        android:scheme="https"
+        android:host="markrobot.wowfurniture.com.tr"
+        android:path="/platform/index.html" />
+</intent-filter>

@@ -3,6 +3,23 @@
   'use strict';
   const languages=['en','ar','tr','fr','ru'];
   const releases={
+    '285':{main:{
+      intro:['Open an owner invitation in your browser or a compatible Mark Robot Android app.','افتح دعوة المالك من المتصفح أو من نسخة Mark Robot لأندرويد التي تدعم روابط الدعوة.','Sahip davetini tarayıcıda veya davet bağlantılarını destekleyen Mark Robot Android sürümünde açın.','Ouvrez une invitation dans le navigateur ou une version Android compatible de Mark Robot.','Откройте приглашение в браузере или совместимой версии Mark Robot для Android.'],
+      entries:[
+        ['Two invitation links','رابطان للدعوة','İki davet bağlantısı','Deux liens d’invitation','Две ссылки приглашения'],
+        ['Choose the Android invitation or the direct browser invitation. Both retain the same company and activation code.','اختر رابط دعوة أندرويد أو رابط المتصفح المباشر. يحتفظ الخياران بنفس الشركة ورمز التفعيل.','Android davetini veya doğrudan tarayıcı bağlantısını seçin. İkisi de aynı şirketi ve etkinleştirme kodunu korur.','Choisissez le lien Android ou le lien direct du navigateur. Les deux conservent la même société et le même code.','Выберите ссылку Android или прямую ссылку браузера. Обе сохраняют ту же компанию и код активации.'],
+        ['Continue in your browser','المتابعة من المتصفح','Tarayıcıda devam edin','Continuer dans le navigateur','Продолжить в браузере'],
+        ['If the compatible Android app is unavailable, the invitation still opens in the browser. You can continue there without copying the activation code.','إذا لم تتوفر نسخة أندرويد المتوافقة، تبقى الدعوة قابلة للفتح من المتصفح والمتابعة دون نسخ رمز التفعيل.','Uyumlu Android uygulaması yoksa davet tarayıcıda açılır. Etkinleştirme kodunu kopyalamadan devam edebilirsiniz.','Sans application Android compatible, l’invitation reste accessible dans le navigateur, sans recopier le code.','Если совместимое приложение Android недоступно, приглашение откроется в браузере без повторного ввода кода.']
+      ]
+    },admin:{
+      intro:['Share owner invitations with separate Android and browser links, and a QR code for either choice.','شارك دعوة المالك برابط للتطبيق ورابط للمتصفح، مع باركود للخيار الذي تحدده.','Sahip davetini ayrı Android ve tarayıcı bağlantılarıyla, seçtiğiniz bağlantının QR koduyla paylaşın.','Partagez une invitation avec deux liens, Android et navigateur, et le QR du choix sélectionné.','Отправляйте приглашения с отдельными ссылками Android и браузера и QR выбранного варианта.'],
+      entries:[
+        ['Android app or browser','تطبيق أندرويد أو المتصفح','Android uygulaması veya tarayıcı','Application Android ou navigateur','Приложение Android или браузер'],
+        ['Copy either link directly. The Android link opens a compatible installed app, with the same invitation available in the browser.','انسخ أي رابط مباشرة. يفتح رابط أندرويد نسخة التطبيق المتوافقة عند تثبيتها، وتبقى الدعوة نفسها متاحة من المتصفح.','İstediğiniz bağlantıyı kopyalayın. Android bağlantısı uyumlu yüklü uygulamayı açar; aynı davet tarayıcıdan da kullanılabilir.','Copiez chaque lien directement. Le lien Android ouvre une application installée compatible ; la même invitation reste disponible dans le navigateur.','Копируйте нужную ссылку. Ссылка Android открывает совместимое установленное приложение; то же приглашение доступно в браузере.'],
+        ['The QR follows your selection','الباركود يتبع اختيارك','QR kodu seçiminize uyar','Le QR suit votre sélection','QR соответствует вашему выбору'],
+        ['Switch between Android and browser. Copying, sharing text, saving an image and sharing an image all use the selected invitation.','بدّل بين أندرويد والمتصفح؛ النسخ ومشاركة النص وحفظ الصورة ومشاركتها تستخدم جميعها الدعوة المحددة.','Android ve tarayıcı arasında geçin. Kopyalama, metin paylaşımı ve QR görseli seçili daveti kullanır.','Basculez entre Android et navigateur. Copie, partage du texte et export de l’image utilisent tous le choix sélectionné.','Переключайтесь между Android и браузером. Копирование, текст и изображение QR используют выбранное приглашение.']
+      ]
+    }},
     '283':{main:{
       intro:['Clearer camera and call audio controls, notification testing, and protected chat drafts.','تحكّم أوضح بالكاميرا وصوت المكالمة، واختبار الإشعارات، وحفظ مسودات المحادثة.','Daha anlaşılır kamera ve arama sesi kontrolleri, bildirim testi ve korunan sohbet taslakları.','Des commandes de caméra et de son plus claires, un test de notifications et des brouillons protégés.','Понятное управление камерой и звуком звонка, проверка уведомлений и сохранение черновиков.'],
       entries:[
