@@ -760,7 +760,7 @@
       if(!room||!feed||root.document.hidden||feed._sync?.stale||feed._sync?.source==='device')return;
       if(nativeIds){ackMessages('read',nativeIds);}
       else{
-        if(nativeChat?.presenting()||!chatPage?.classList.contains('active')||root.document.querySelector('dialog[open]'))return;
+        if(nativeChat?.presenting()||(chatPage&&!chatPage.classList.contains('active'))||root.document.querySelector('dialog[open]'))return;
         if(root.document.hasFocus()){
           const bounds=feedBox.getBoundingClientRect();
           const visible=[...feedBox.querySelectorAll('[data-msg]')].filter(row=>{
