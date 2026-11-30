@@ -57,6 +57,10 @@
   const base=new URL('.',document.currentScript?.src||document.baseURI);
   const identity=locale=>matchesVoice(identityProvenance)&&Object.hasOwn(identityClips,locale)?identityClips[locale]:null;
   let catalog=null,helpCatalog=null;const approvedClips=new WeakSet();
+  const reportGreeting=Object.freeze({url:'assets/robot-identity/report-greeting-hassan-ar.mp3',
+    text:'أهلين أُستاذ حَسَن، كيفَك اليوم؟ خلّيني خَبِّرَك شو صار بالشَّركة اليوم. مِنبلِّش بأهمّ الأرقام، ومنمشي فيها سَوا، وَحدة وَحدة.',
+    generationId:'01a22de5-228e-780f-a6a7-c524f323bdc8',sha256:'10771693d087100f9c768f293addc5739f99fc24b6f0b6213b00f47dd67f2350',provenance:identityProvenance});
+  if(matchesVoice(identityProvenance))approvedClips.add(reportGreeting);
   for(const clip of Object.values(identityClips)){Object.freeze(clip);if(matchesVoice(identityProvenance))approvedClips.add(clip);}
   const helpTopics=new Set(['onboarding','workflowDesign','workflowRules','materials','materialTotals','runs','cad']);
   async function digest(bytes){
@@ -130,5 +134,5 @@
     return JSON.stringify([remote,local.configured,account?.id,account?.role,account?.sessionVersion,cloud?.authenticated,
       cloud?.workspaceId,cloud?.userId,cloud?.authGeneration,cloud?.sessionVersion]);
   }
-  window.WFMarkVoice=Object.freeze({voice,identity,adminClip,helpClip,audioBytes,accountScope});
+  window.WFMarkVoice=Object.freeze({voice,identity,reportGreeting,adminClip,helpClip,audioBytes,accountScope});
 })();
