@@ -52,6 +52,13 @@
     ]
   };
   const releases={
+    '308':{main:{
+      intro:['Company account access','الوصول إلى حساب الشركة','Şirket hesabına erişim','Accès au compte entreprise','Доступ к рабочему аккаунту'],
+      entries:[['Password changes','تغيير كلمة المرور','Parola değişiklikleri','Changements de mot de passe','Смена пароля'],['After an administrator changes your password, use the new password the next time you sign in.','إذا غيّر المسؤول كلمة مرورك، استخدم الكلمة الجديدة عند تسجيل الدخول التالي.','Yöneticiniz parolanızı değiştirdiyse sonraki girişinizde yeni parolayı kullanın.','Si un administrateur change votre mot de passe, utilisez le nouveau à votre prochaine connexion.','Если администратор изменил ваш пароль, при следующем входе используйте новый.']]
+    },admin:{
+      intro:['A confirmed password change now has a receipt beside the company action.','يظهر تأكيد تغيير كلمة المرور بجانب الإجراء داخل الشركة.','Onaylanan parola değişikliği şirket işleminin yanında gösterilir.','La confirmation du changement de mot de passe apparaît à côté de l’action de la société.','Подтверждение смены пароля отображается рядом с действием в карточке компании.'],
+      entries:[['Account confirmation','تأكيد الحساب','Hesap onayı','Confirmation du compte','Подтверждение аккаунта'],['The changed account stays visible when a connection message arrives.','يبقى اسم الحساب الذي تغيّرت كلمته ظاهرًا عند وصول رسالة عن الاتصال.','Bağlantı bildirimi geldiğinde değiştirilen hesabın adı görünür kalır.','Le compte modifié reste affiché à la réception d’un message de connexion.','Имя изменённого аккаунта остаётся видимым при появлении сообщения о соединении.']]
+    }},
     '307':{main:{
       intro:['Return to the same Android workspace after switching apps.','ارجع إلى نفس الشاشة بعد التنقل بين تطبيقات أندرويد.','Android uygulamaları arasında geçişten sonra aynı ekrana dönün.','Retrouvez votre écran après un changement d’application Android.','Возвращайтесь на прежний экран после переключения приложений Android.'],
       entries:[['Updates','التحديثات','Güncellemeler','Mises à jour','Обновления'],['When an update is ready after you return, you can apply it from the update notice.','عند الرجوع ووجود تحديث جاهز، يمكنك تطبيقه من إشعار التحديث.','Döndüğünüzde hazır bir güncelleme varsa güncelleme bildiriminden uygulayabilirsiniz.','À votre retour, appliquez la mise à jour disponible depuis la notification.','После возвращения доступное обновление можно применить через уведомление.']]
