@@ -70,7 +70,9 @@
     "modules/call-people.sql",
     "modules/push-session-continuation.sql",
     "modules/mark-mail-brand.sql",
-    "modules/chat-draft-handoff.sql"
+    "modules/chat-draft-handoff.sql",
+    "modules/native-call-push.sql",
+    "modules/android-fcm-push.sql"
   ],
   "liveAcceptanceRequired": [
     "authorized-target-inventory-and-backup",

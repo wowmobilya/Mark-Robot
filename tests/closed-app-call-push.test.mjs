@@ -29,6 +29,36 @@ const makeCall=async(db,uid,sid,room,kind='audio')=>(await db.query(
  "select public.wow_voice_service('start',$1::jsonb) result",
  [JSON.stringify({userId:uid,sessionId:sid,roomId:room,kind})])).rows[0].result;
 
+test('native subscription is account-bound and cancellation reaches only its original native ring devices',async t=>{
+ const {db,workspace,owner,customer,ownerSid,customerSid,room}=await setup();t.after(()=>db.close());
+ await db.exec("update public.wow_push_control set enabled=true; insert into vault.secrets(name,secret) values('wow_push_vapid_public',repeat('A',87))");
+ const actor={userId:customer,sessionId:customerSid,expectedSessionVersion:1},origin='https://relay.example.org';
+ async function subscribe(id,endpoint,extra={}){
+   const data={...actor,deviceId:id,language:'en',endpointHash:createHash('sha256').update(endpoint).digest('hex'),
+     subscription:{endpoint,keys:{p256dh:'A'.repeat(87),auth:'B'.repeat(22)}},...extra};
+   return (await db.query("select public.wow_service('push.subscribe',$1) as s",[data])).rows[0].s;
+ }
+ const endpoint=origin+'/upA1b2C3d4E5f6?up=1';
+ await assert.rejects(subscribe('native-test-1',endpoint),/INVALID_PUSH_SUBSCRIPTION/);
+ const native=await subscribe('native-test-1',endpoint,{unifiedPushOrigin:origin});
+ const fcmToken='testOnlyRegistrationToken0123456789:abc';
+ const fcmEndpoint='https://fcm.googleapis.com/mark-robot/native/'+fcmToken;
+ const fcm=await subscribe('fcm-device-1',fcmEndpoint,{subscription:{endpoint:fcmEndpoint,expirationTime:null}});
+ assert.equal((await db.query('select p256dh,auth_key from public.wow_push_subscriptions where id=$1',[fcm.subscriptionId])).rows[0].p256dh,null);
+ await assert.rejects(subscribe('fcm-invalid-keys',fcmEndpoint),/SUBSCRIPTION_BOUND_TO_OTHER_IDENTITY|wow_push_transport_keys_check/);
+ await assert.rejects(subscribe('invalid-web-keys','https://fcm.googleapis.com/fcm/send/web-missing-keys',
+   {subscription:{endpoint:'https://fcm.googleapis.com/fcm/send/web-missing-keys'}}),/wow_push_transport_keys_check/);
+ await subscribe('browser-test-2','https://fcm.googleapis.com/fcm/send/web-fixture');
+ await assert.rejects(subscribe('other-device-3',endpoint,{unifiedPushOrigin:origin,userId:owner,sessionId:ownerSid}),/SUBSCRIPTION_BOUND_TO_OTHER_IDENTITY/);
+ const call=await makeCall(db,owner,ownerSid,room);
+ await db.query("select public.wow_voice_service('accept',$1)",[{...actor,callId:call.id}]);
+ const cancels=await db.query("select e.id,j.subscription_id from public.wow_push_events e join public.wow_push_jobs j on e.id=j.event_id where e.kind='call.cancel'");
+ assert.deepEqual(cancels.rows.map(row=>row.subscription_id).sort(),[fcm.subscriptionId,native.subscriptionId].sort());
+ const notice=await db.query("select wow_notify.payload('call.cancel',$1,$2,$3) payload",[call.id,workspace,customer]);
+ assert.equal(notice.rows[0].payload.callId,call.id);
+ assert.equal((await db.query("select wow_notify.payload('call',$1,$2,$3) payload",[call.id,workspace,customer])).rows[0].payload,null);
+});
+
 test('incoming call queues an opt-in push, not an artificial text message',async t=>{
  const {db,workspace,owner,customer,ownerSid,customerSid,room}=await setup();t.after(()=>db.close());
  const deviceId='wow-test-call-device',subId=randomUUID(),endpoint='https://fcm.googleapis.com/fcm/send/test-fixture';
