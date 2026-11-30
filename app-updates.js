@@ -17,7 +17,7 @@
       // Keystrokes and speech progress also ask for banner state. Without a
       // replacement worker there is no reload to guard or form to serialize.
       if(!target)return {available:false,reloaded,dismissed,reason:'',canReload:false,canAutoReload:false};
-      const safety=getSafety(),reason=blocking(safety);return {available:true,reloaded,dismissed,reason,canReload:!reloaded&&!reason,canAutoReload:!reloaded&&!dismissed&&!automaticSuppressed&&!reason&&safety.route==='dashboard'&&safety.idle};
+      const safety=getSafety(),reason=blocking(safety);return {available:true,reloaded,dismissed,reason,canReload:!reloaded&&!reason,canAutoReload:!reloaded&&!dismissed&&!automaticSuppressed&&!safety.preserveResumedDocument&&!reason&&safety.route==='dashboard'&&safety.idle};
     };
     function changed(controller){
       if(!controller||controller.state!=='activated')return false;
@@ -75,6 +75,8 @@
   const core={INTERVAL,blocking,createCoordinator,createChecker,createDraftTracker,visibleElement};
   if(typeof module!=='undefined'&&module.exports){module.exports=core;return;}
   if(typeof document==='undefined'||window.WFAppUpdates)return;
+  const androidHost=/\bMarkRobotAndroid\//.test(navigator.userAgent||'');
+  let preserveResumedDocument=false;
   const script=document.currentScript||document.querySelector('script[src*="app-updates.js"]');
   const release=String(script?.dataset.release||'174').replace(/[^a-zA-Z0-9._-]/g,'').slice(0,40)||'174';
   const copy={
@@ -122,7 +124,7 @@
     let pending=false;
     try{pending=!!(typeof WF_SAVE_PENDING!=='undefined'&&WF_SAVE_PENDING.size)||!!window.WF_RESTORE_WRITE_LOCK||!!(typeof WF_RESTORE_PENDING!=='undefined'&&WF_RESTORE_PENDING.busy)||!!(typeof WF_DRIVE_STATE!=='undefined'&&(WF_DRIVE_STATE.inFlight||WF_DRIVE_STATE.connectBusy));}catch(_){pending=true;}
     const media=[...document.querySelectorAll('audio,video')].some(item=>(item.srcObject?.active===true)||(!item.paused&&!item.ended));
-    return {route,visible:document.visibilityState==='visible',idle:Date.now()-lastInteraction>2500,
+    return {route,preserveResumedDocument,visible:document.visibilityState==='visible',idle:Date.now()-lastInteraction>2500,
       dirty:drafts.dirty(),editing:focused||(route==='add-company'&&!!data.editCoId)||(route==='add-product'&&!!data.editPrId)||(route==='create-invoice'&&!!data.editInvId)||(!data.editInvId&&(!!data.invItems?.length||!!data.currentInvPayments?.length))||extra,
       dialog:dialogs,sessionUnsafe,busy:!ready||pending||media||!!document.querySelector('[aria-busy="true"]:not(#wfAppUpdate)'),
       speech:document.getElementById('wfGreetingRobot')?.dataset.voiceActive==='true'||!!window.speechSynthesis?.speaking||!!window.speechSynthesis?.pending,
@@ -174,7 +176,7 @@
   function stopTimers(){clearTimeout(checkTimer);checkTimer=0;clearTimeout(autoTimer);autoTimer=0;clearInterval(tickTimer);tickTimer=0;}
   function checkVisible(){
     clearTimeout(checkTimer);checkTimer=0;
-    if(suspended||document.visibilityState!=='visible'){stopTimers();return;}
+    if(suspended||document.visibilityState!=='visible'){if(androidHost)preserveResumedDocument=true;stopTimers();return;}
     check();render();scheduleAuto();checkTimer=setTimeout(checkVisible,INTERVAL);
   }
   function interaction(){lastInteraction=Date.now();clearTimeout(autoTimer);autoTimer=0;}
@@ -204,7 +206,7 @@
   refreshButton.addEventListener('click',()=>coordinator.attempt(true));laterButton.addEventListener('click',()=>coordinator.dismiss());
   navigator.serviceWorker?.addEventListener('controllerchange',inspectController);
   document.addEventListener('visibilitychange',checkVisible);window.addEventListener('focus',checkVisible);window.addEventListener('online',checkVisible);
-  window.addEventListener('pagehide',()=>{suspended=true;stopTimers();});
+  window.addEventListener('pagehide',()=>{suspended=true;if(androidHost)preserveResumedDocument=true;stopTimers();});
   window.addEventListener('pageshow',event=>{if(suspended||event.persisted){suspended=false;checkVisible();}});
   window.addEventListener('resize',()=>render(),{passive:true});
   window.addEventListener('wf-robot-motion',event=>{cameraBusy=!!event.detail?.active||event.detail?.state==='requesting';render();});
