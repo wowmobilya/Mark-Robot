@@ -6,6 +6,7 @@ create table if not exists wow_collab.chat_presence (
  show_activity boolean not null default true,
  seen_at timestamptz
 );
+alter table wow_collab.chat_presence enable row level security;
 revoke all on wow_collab.chat_presence from public,anon,authenticated;
 create or replace function public.wow_chat_presence_service(p_action text,p_data jsonb)
 returns jsonb language plpgsql security definer set search_path='' as $$
