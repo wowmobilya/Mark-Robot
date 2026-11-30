@@ -872,7 +872,8 @@ test('trusted founder device rotates, revalidates founder access and forgets log
     await page.locator('#lang').selectOption('en',{force:true});
     await page.locator('#platformMenuButton').click();
     await page.locator('#platformSideDrawer .platform-drawer-signout').click();
-    await page.locator('.platform-signout-dialog button[value=confirm]').click();
+    const signOutRequest=page.waitForResponse(res=>res.url()===endpoint+'/api'&&res.request().postDataJSON()?.action==='auth.signOut');
+    await page.locator('.platform-signout-dialog button[value=confirm]').click();await signOutRequest;
     await peer.locator('.platform-login').waitFor();assert(events.includes('auth.signOut'));await peer.close();
     await signin(true);permitted=false;await page.reload();await page.locator('.platform-login').waitFor();await page.waitForFunction(()=>!Object.keys(localStorage).some(k=>k.startsWith('wow.platform.remember')));
     assert.equal(await page.locator('.wf-founder-check').count(),0);permitted=true;

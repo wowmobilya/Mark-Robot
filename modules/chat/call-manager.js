@@ -3,6 +3,7 @@
 (function(root){
  'use strict';
  if(root.WFCallManager)return;
+ const managerUrl=root.document?.currentScript?.src || root.location?.href || "https://markrobot.wowfurniture.com.tr/modules/chat/call-manager.js";
  const UUID=/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
  const fail=code=>Object.assign(new Error(code),{code});
  const valid=id=>typeof id==='string'&&UUID.test(id);
@@ -19,6 +20,9 @@
   let stopLocalVideoWatch=null,stagedCamera=null,lastCamera='unknown',cameraRevision=0;
   let stopMicrophoneWatch=null,retryingMicrophone=false,stagedMicrophone=null;
   let releaseAudioSession=null;
+  let voice=null,voiceBusy=false,voicePreset=0;
+  const semitones=[0,-2,2,4,-4,1,-1,3,-3];
+  
   const declinedInvitations=new Set();
   const networkConnection=root.navigator?.connection;
   const networkType=()=>{
@@ -74,11 +78,11 @@
    const tracks=local.getAudioTracks().filter(track=>track.readyState==='live'&&!track.muted);
    if(!tracks.length)return 'unavailable';
    // A failed sender rollback must remain recoverable even if the old input later comes back.
-   for(const {pc} of peers.values())if(!pc.getSenders().some(sender=>tracks.includes(sender.track)))return 'unavailable';
+   for(const {pc} of peers.values())if(!pc.getSenders().some(sender=>tracks.includes(sender.track)||voice?.output===sender.track&&sender.track?.readyState==='live'))return 'unavailable';
    return 'ready';
   }
-  const snapshot=()=>({call,muted,localMicrophone:localMicrophone(),retryingMicrophone,localStream:local,peers:[...peers.keys()],connected:connected(),mediaEncrypted:mediaEncrypted(),relayReady,quality,busy,
-   localCamera:localCamera(),remoteCameras:Object.fromEntries(Array.from(peers,([uid,peer])=>[uid,remoteCamera(peer)]))});
+  const snapshot=()=>({call,muted,voicePreset,localMicrophone:localMicrophone(),retryingMicrophone,localStream:local,peers:[...peers.keys()],connected:connected(),mediaEncrypted:mediaEncrypted(),relayReady,quality,busy,
+   effects:{...effectSettings,changing:cameraChanging==='effects'},localCamera:localCamera(),remoteCameras:Object.fromEntries(Array.from(peers,([uid,peer])=>[uid,remoteCamera(peer)]))});
   const emit=()=>{if(alive)onState(snapshot());};
   function watchTrack(track,changed){
    for(const event of ['mute','unmute','ended'])track?.addEventListener?.(event,changed);
@@ -140,12 +144,12 @@
    releaseAudioSession?.();releaseAudioSession=null;
   }
   function cleanup(){
-   mediaToken++;
+   mediaToken++;releaseEffects();
    stopMicrophoneWatch?.();stopMicrophoneWatch=null;stagedMicrophone?.stop();stagedMicrophone=null;retryingMicrophone=false;
    stopLocalVideoWatch?.();stopLocalVideoWatch=null;stagedCamera?.stop();stagedCamera=null;lastCamera='unknown';cameraRevision=0;
    for(const [uid,p] of peers)disconnectPeer(uid,p);
    if(local){for(const tr of local.getTracks())tr.stop();local=null;}
-   restoreAudioSession();
+   disposeVoice();restoreAudioSession();
    callChannel?.stop();callChannel=null;call=null;ice=null;iceLoading=null;iceExpiresAt=0;relayReady=null;quality='unknown';qualityAt=0;
    muted=false;connectedAck=false;heartAt=0;cameraEnabled=true;cameraChanging=false;busy=false;emit();
   }
@@ -314,7 +318,7 @@
      peer.renegotiate=false;
     }catch(error){if(peer.current())message(error);}finally{peer.makingOffer=false;}
    };
-   for(const tr of local.getTracks())pc.addTrack(tr,local);
+   for(const tr of local.getTracks())pc.addTrack(tr.kind==="audio" && voice ? voice.output : tr,local);
    emit();return peer;
   }
   async function syncPeers(){
@@ -531,12 +535,51 @@
    quality=!measured?'unknown':worstRtt>.6||worstLoss>.08?'poor':worstRtt>.25||worstLoss>.03?'fair':'good';
    emit();
   }
+  function disposeVoice(){
+   if(voice){voice.output.stop();voice.context.close().catch(()=>{});voice=null;}
+   voicePreset=0;
+  }
+  async function setVoicePreset(index){
+   if(!Number.isInteger(index)||index<0||index>=semitones.length||voiceBusy||retryingMicrophone)return;
+   const original=local?.getAudioTracks()[0],session=mediaToken;
+   if(!initialScope||sessionScope()!==initialScope||!call||!original||original.readyState!=="live")throw fail("MICROPHONE_UNAVAILABLE");
+   voiceBusy=true;let fresh=null;
+   try{
+    if(index&&!voice){
+     const context=new root.AudioContext({latencyHint:"interactive"});
+     try{
+      await context.resume();await context.audioWorklet.addModule(new URL("../../vendor/soundtouch/soundtouch-processor.js?v=292",managerUrl).href);
+      const source=context.createMediaStreamSource(new root.MediaStream([original]));
+      const processor=new root.AudioWorkletNode(context,"soundtouch-processor",{outputChannelCount:[2]});
+      const sink=context.createMediaStreamDestination();source.connect(processor).connect(sink);
+      fresh={context,source,processor,output:sink.stream.getAudioTracks()[0]};
+     }catch(error){await context.close();throw error;}
+    }
+    if(sessionScope()!==initialScope||mediaToken!==session||original!==local?.getAudioTracks()[0])throw fail("CALL_CANCELLED");
+    const graph=voice||fresh;
+    if(index)graph.processor.parameters.get("pitchSemitones").value=semitones[index];
+    const next=index?graph.output:original;
+    next.enabled=!muted;
+    const previous=voice?.output||original;
+    if(fresh)voice=fresh;
+    const changed=[];
+    try{
+     for(const peer of peers.values()){
+      const sender=peer.pc.getSenders().find(s=>s.track?.kind==="audio");
+      if(sender&&sender.track!==next){await sender.replaceTrack(next);changed.push(sender);}
+     }
+     if(sessionScope()!==initialScope||mediaToken!==session)throw fail("CALL_CANCELLED");
+    }catch(error){await Promise.allSettled(changed.map(s=>s.replaceTrack(previous)));throw error;}
+    if(!index)disposeVoice();voicePreset=index;emit();
+   }catch(error){if(fresh){if(voice===fresh)voice=null;fresh.output.stop();await fresh.context.close().catch(()=>{});}throw error;}
+   finally{voiceBusy=false;}
+  }
   function micToggle(){
    if(!local)return false;muted=!muted;
-   for(const tr of local.getAudioTracks())tr.enabled=!muted;emit();return !muted&&localMicrophone()==='ready';
+   for(const tr of local.getAudioTracks())tr.enabled=!muted;if(voice)voice.output.enabled=!muted;emit();return !muted&&localMicrophone()==='ready';
   }
   async function retryMicrophone(){
-   if(retryingMicrophone||localMicrophone()==='ready')return;
+   if(voiceBusy||retryingMicrophone||localMicrophone()==='ready')return;
    if(!call||!local||!initialScope||sessionScope()!==initialScope)throw fail('CALL_CANCELLED');
    const token=mediaToken,cid=call.id,stream=local;
    const current=()=>currentCall(cid,token)&&local===stream&&sessionScope()===initialScope;
@@ -566,7 +609,7 @@
     }
     if(!current())throw fail('CALL_CANCELLED');
     if(next.readyState!=='live'||next.muted)throw fail('MICROPHONE_UNAVAILABLE');
-    stream.addTrack(next);observeMicrophone(next);
+    disposeVoice();stream.addTrack(next);observeMicrophone(next);
     for(const track of previous){stream.removeTrack(track);track.stop();}
     next.enabled=!muted;
    }catch(error){
@@ -578,8 +621,42 @@
     if(currentCall(cid,token)){retryingMicrophone=false;if(current())emit();else cleanup();}
    }
   }
+  const neutralEffects=()=>({background:'off',skin:0});
+  let effects=null,effectSettings=neutralEffects(),effectLoad=null;
+  function releaseEffects(){
+   effectLoad?.abort();effectLoad=null;effects?.renderer.close();effects?.raw.stop();effects=null;effectSettings=neutralEffects();
+  }
+  async function processCamera(raw,settings,check){
+   const controller=new AbortController();effectLoad=controller;let renderer;
+   try{
+    renderer=await root.WFCallVideoEffects.create(raw,settings,{signal:controller.signal,onFailure:()=>{if(effects?.raw===raw){cameraChanged();message(fail('VIDEO_EFFECTS_UNAVAILABLE'));}}});
+    check();return {raw,renderer};
+   }catch(error){renderer?.close();raw.stop();throw error;}
+   finally{if(effectLoad===controller)effectLoad=null;}
+  }
+  async function setEffects(value){
+   const {background,skin}=value||{};
+   if(!['off','blur','studio'].includes(background)||!Number.isInteger(skin)||skin<0||skin>100||!call||call.kind!=='video'||!local||cameraChanging||!root.WFCallVideoEffects?.supported())throw fail('VIDEO_EFFECTS_UNAVAILABLE');
+   const cid=call.id,token=mediaToken,stream=local,prior=effects,settings={background,skin};
+   const current=()=>currentCall(cid,token)&&local===stream&&cameraEnabled&&sessionScope()===initialScope&&!!initialScope;
+   const check=()=>{if(!current())throw fail('CALL_CANCELLED');};check();
+   const old=stream.getVideoTracks()[0],enabled=background!=='off'||skin>0;
+   if(!old||(!prior&&old.readyState!=='live'))throw fail('CAMERA_UNAVAILABLE');
+   if(prior&&enabled&&old.readyState==='live'){prior.renderer.configure(settings);effectSettings=settings;emit();return;}
+   if(!prior&&!enabled)return;
+   cameraChanging='effects';emit();let candidate;
+   try{
+    if(enabled){
+     const raw=(prior?.raw||old).clone();candidate=await processCamera(raw,settings,check);
+     await replaceCamera(candidate.renderer.track,old,current);effects=candidate;candidate=null;
+    }else{await replaceCamera(prior.raw.clone(),old,current);effects=null;}
+    prior?.renderer.close();prior?.raw.stop();effectSettings=settings;
+   }finally{
+    candidate?.renderer.close();candidate?.raw.stop();if(currentCall(cid,token)){cameraChanging=false;cameraChanged();emit();}
+   }
+  }
   function setCameraEnabled(enabled){
-   cameraEnabled=enabled;
+   cameraEnabled=enabled;if(effects)effects.raw.enabled=enabled;
    for(const track of local.getVideoTracks())track.enabled=enabled;
    cameraChanged();return enabled;
   }
@@ -629,7 +706,7 @@
    check();
    const previous=stream.getVideoTracks().find(track=>track.readyState==='live')||stream.getVideoTracks()[0];
    if(flip&&(!previous||!cameraEnabled))return false;
-   const settings=previous?.getSettings?.()||{};
+   const captured=effects?.raw||previous;const settings=captured?.getSettings?.()||{};
    const facing=settings.facingMode,target=facing==='environment'?'user':'environment';
    const original=settings.deviceId?{deviceId:{exact:settings.deviceId}}:facing?{facingMode:{exact:facing}}:{};
    async function install(selection,verifyChange,retryInterrupted=false){
@@ -644,7 +721,7 @@
      if(!previous||stream.getVideoTracks().find(track=>track.readyState==='live')!==previous)throw error;
      if(!previous.muted||!previous.enabled){if(localCamera()==='on')return true;throw error;}
      // An exclusive device cannot reopen while its interrupted capture still holds the camera.
-     previous.stop();cameraChanged();check();
+     if(captured!==previous)captured.stop();previous.stop();cameraChanged();check();
      if(!cameraEnabled)return false;
      capture=await devices.getUserMedia(constraints);
     }
@@ -658,7 +735,13 @@
       if(sameId||(!changedId&&!changedFacing)||(selection.facingMode&&actual.facingMode&&!changedFacing))
        throw fail('CAMERA_SWITCH_UNAVAILABLE');
      }
-     await replaceCamera(next,previous,current);return true;
+     if(effects){
+      const prior=effects,candidate=await processCamera(next.clone(),effectSettings,check);
+      try{await replaceCamera(candidate.renderer.track,previous,current);effects=candidate;}
+      catch(error){candidate.renderer.close();candidate.raw.stop();throw error;}
+      prior.renderer.close();prior.raw.stop();
+     }else await replaceCamera(next,previous,current);
+     return true;
     }finally{for(const track of capture.getTracks())if(!stream.getTracks().includes(track))track.stop();}
    }
    cameraChanging=flip?'switch':'retry';
@@ -688,7 +771,7 @@
       check();if(!alternate||!['NotReadableError','AbortError'].includes(error.name))throw error;
       // Some phones can open only one camera at a time. Keep the microphone live
       // and restore the original camera if opening the second one still fails.
-      previous.stop();cameraChanged();
+      if(captured!==previous)captured.stop();previous.stop();cameraChanged();
       try{await install(selection,true);}
       catch(retryError){check();await install(original,false);throw retryError;}
      }
@@ -735,7 +818,7 @@
   root.addEventListener?.('online',resume);
   root.addEventListener?.('offline',offline);
   emit();
-  return Object.freeze({selectRoom:joinRoom,start,accept,decline,finish,poll,notifyInvitation,micToggle,retryMicrophone,cameraToggle,switchCamera,switchMode,stop,
+  return Object.freeze({selectRoom:joinRoom,start,accept,decline,finish,poll,notifyInvitation,setVoicePreset,micToggle,retryMicrophone,cameraToggle,switchCamera,switchMode,setEffects,stop,
    getState:snapshot});
  }
  root.WFCallManager=Object.freeze({create});

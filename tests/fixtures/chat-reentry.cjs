@@ -41,7 +41,7 @@ async function prepare(page,{lang='en',hold=false,initial=true,media=false,folde
           return {messages:[{id:'64',roomId:room.id,authorId:person.id,author:person.name,text:'Confirmed room',createdAt:'2026-01-01T00:00:00Z'},...result.messages],prefs:{...prefs,...result.prefs},readByPeer:'64'};
         }
         if(action==='chat.init')return {me:person};
-        if(action==='chat.rooms')return {rooms:[room]};
+        if(action==='chat.rooms'){if(window.roomsFailure)throw Object.assign(Error('NETWORK'),{code:'NETWORK'});return {rooms:window.fixtureRooms||[room]};}
         if(production&&action==='chat.production.orders')return {orders:[{number:'W-17',ref:{invoiceId:7,ticketId:'fixture-order'}}],more:false};
         if(production&&action==='chat.production.order')return {available:true,number:'W-17',scope:'order',lines:[{id:'bench',model:'Bench',qty:2,status:'pending'}]};
         if(action==='chat.members')return {members:window.fixtureMembers||[person]};

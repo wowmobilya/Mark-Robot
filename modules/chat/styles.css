@@ -267,7 +267,7 @@
 .wf-chat-thread:has(.wf-chat-feed[data-mark-paper]) {--wf-paper:#eee9df;--wf-paper-invert:0;background:var(--wf-paper);isolation:isolate}
 html[data-theme="dark"] .wf-chat-thread:has(.wf-chat-feed[data-mark-paper="auto"]),
 .wf-chat-thread:has(.wf-chat-feed[data-mark-paper="night"]) {--wf-paper:#22323b;--wf-paper-invert:1}
-.wf-chat-thread:has(.wf-chat-feed[data-mark-paper])::before {content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background:url("../../assets/mark-chat-doodles.svg") repeat 0 0/320px 320px;opacity:.09;filter:invert(var(--wf-paper-invert))}
+.wf-chat-thread:has(.wf-chat-feed[data-mark-paper])::before {content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background:url("../../assets/mark-chat-doodles.svg?v=293") repeat 0 0/320px 320px;opacity:.09;filter:invert(var(--wf-paper-invert))}
 #page-chat .wf-chat-thread .wf-chat-feed[data-mark-paper] {position:relative;z-index:1;background:transparent}
 #page-chat .wf-chat-thread:has(.wf-chat-feed[data-mark-paper]) .wf-chat-paging {z-index:2}
 
@@ -372,7 +372,7 @@ html[data-theme=dark] #page-chat .wf-chat {
 /* The everyday thread uses the same local line art as the explicit Mark themes. */
 #page-chat .wf-chat-thread:has(.wf-chat-feed[data-wallpaper=plain]:not([data-mark-paper])) {isolation:isolate}
 #page-chat .wf-chat-thread:has(.wf-chat-feed[data-wallpaper=plain]:not([data-mark-paper]))::before {
-  content:"";position:absolute;inset:0;pointer-events:none;background:url("../../assets/mark-chat-doodles.svg") repeat 0 0/300px 300px;opacity:.055;
+  content:"";position:absolute;inset:0;pointer-events:none;background:url("../../assets/mark-chat-doodles.svg?v=293") repeat 0 0/300px 300px;opacity:.055;
 }
 html[data-theme=dark] #page-chat .wf-chat-thread:has(.wf-chat-feed[data-wallpaper=plain]:not([data-mark-paper]))::before {filter:invert(1);opacity:.075}
 #page-chat .wf-chat-thread .wf-chat-feed[data-wallpaper=plain]:not([data-mark-paper]) {position:relative;z-index:1;background:transparent}
@@ -605,3 +605,10 @@ html[data-wf-motion=reduced] .wf-chat-swipe-reply {transition:none}
 
 #page-chat .wf-chat-receipt svg {inline-size:1.15rem;block-size:1rem;vertical-align:middle}
 html[data-theme=dark] #page-chat .wf-chat-receipt[data-read=true] {color:#70ceff}
+
+/* Keep first paint focused on the list while account-scoped rooms arrive. */
+#page-chat .wf-chat[data-inbox-loading] .wf-chat-sidebar-tools :is(.wf-chat-room-search,.wf-chat-filters,.wf-chat-side-actions,.wf-calling-shortcuts) {display:none}
+#page-chat .wf-chat-loading {padding-block-start:.65rem}
+#page-chat .wf-chat-skeleton-row {height:67px}
+#page-chat .wf-chat-skeleton-row b {height:27px;max-width:23rem}
+#page-chat .wf-chat-skeleton-row:nth-child(odd) b {width:48%}

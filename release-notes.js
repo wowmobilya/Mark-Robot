@@ -30,7 +30,23 @@
       ['Allow notifications once and sign in. Private previews appear when the phone is unlocked.','اسمح بالإشعارات مرة وسجّل الدخول. تظهر معاينة الرسالة عندما يكون الهاتف مفتوحاً.','Bildirimlere bir kez izin verip giriş yapın. Özel önizlemeler telefonun kilidi açıkken görünür.','Autorisez les notifications puis connectez-vous. Les aperçus privés apparaissent quand le téléphone est déverrouillé.','Разрешите уведомления и войдите. Текст сообщения виден на разблокированном телефоне.']
     ]
   };
+  const videoEffectsUpdate={
+    intro:['Apply optional video effects during a call on supported devices.','أضف مؤثرات اختيارية أثناء مكالمة الفيديو على الأجهزة المتوافقة.','Desteklenen cihazlarda görüşme sırasında isteğe bağlı video efektleri uygulayın.','Appliquez des effets vidéo facultatifs pendant un appel sur les appareils compatibles.','На совместимых устройствах можно включить видеоэффекты во время звонка.'],
+    entries:[
+      ['Video effects','مؤثرات الفيديو','Video efektleri','Effets vidéo','Видеоэффекты'],
+      ['Blur the background, choose a studio background or adjust face skin smoothing. Each camera frame is processed on your device.','موّه الخلفية أو اختر خلفية استوديو واضبط تنعيم بشرة الوجه. يعالج جهازك إطارات الكاميرا محلياً.','Arka planı bulanıklaştırın, stüdyo arka planı seçin veya yüz cildini yumuşatın. Kareler cihazınızda işlenir.','Floutez le fond, choisissez un fond studio ou ajustez le lissage du visage. Les images sont traitées sur votre appareil.','Размойте фон, выберите студийный фон или настройте сглаживание кожи лица. Кадры обрабатываются на устройстве.']
+    ]
+  };
+  const notificationActionsUpdate={
+    intro:['Open the right conversation directly from an Android notification.','افتح المحادثة المطلوبة مباشرة من إشعار أندرويد.','Android bildiriminden ilgili sohbeti doğrudan açın.','Ouvrez la bonne discussion depuis une notification Android.','Открывайте нужный чат прямо из уведомления Android.'],
+    entries:[
+      ['Replies and missed calls','الردود والمكالمات الفائتة','Yanıtlar ve cevapsız aramalar','Réponses et appels manqués','Ответы и пропущенные звонки'],
+      ['Reply after unlocking or call the person who rang you from a missed-call notification.','ردّ بعد فتح قفل الجهاز، أو اتصل بمن حاول الاتصال بك من إشعار المكالمة الفائتة.','Kilidi açıp yanıtlayın veya cevapsız arama bildiriminden arayan kişiyi geri arayın.','Après déverrouillage, répondez au message ou rappelez la personne depuis la notification.','После разблокировки ответьте на сообщение или перезвоните прямо из уведомления.']
+    ]
+  };
   const releases={
+    '293':{main:notificationActionsUpdate,admin:notificationActionsUpdate},
+    '292':{main:videoEffectsUpdate,admin:videoEffectsUpdate},
     '291':{main:privatePushUpdate,admin:privatePushUpdate},
     '290':{main:nativeChatUpdate,admin:nativeChatUpdate},
     '289':{main:chatResumeUpdate,admin:chatResumeUpdate},

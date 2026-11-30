@@ -507,14 +507,18 @@
     return error?.code==='NETWORK'||[408,425,429].includes(error?.status)||Number.isInteger(error?.status)&&error.status>=500&&error.status<600;
   }
   function refreshFailed(error){if(booted&&!transientSessionFailure(error))invalidate();}
+  let resumeVerification=null;
   function verifyResume(){
+    if(resumeVerification)return resumeVerification;
     // A restored page must not use cached permissions while its current account
     // status is being read. Periodic refreshes can remain visually unobtrusive.
     if(booted){resumeChecking=true;scheduleControls();}
-    return fresh().catch(refreshFailed).finally(()=>{
+    resumeVerification=fresh().catch(refreshFailed).finally(()=>{
+      resumeVerification=null;
       resumeChecking=false;scheduleControls();
       root.dispatchEvent?.(new root.Event('wf-account-access-change'));
     });
+    return resumeVerification;
   }
   function invalidate(){
     if(!remoteMode)root.WFCloud?.lockLocalAccess?.();

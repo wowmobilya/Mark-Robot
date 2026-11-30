@@ -52,6 +52,7 @@ export function createAndroidFcm({serviceAccount,fetch:fetcher=globalThis.fetch,
     const call=['call','call.cancel'].includes(payload.kind);
     const data={eventId:payload.eventId,bindingId:payload.bindingId,kind:call?payload.kind:'notice',expiresAtMs:String(expiry)};
     if(payload.kind==='call' && ['audio','video'].includes(details.mediaKind)) data.activity=details.mediaKind;
+    if(payload.kind==='call.missed') data.activity='missed';
     if(payload.kind==='chat') data.activity=details.mentioned===true?'mention':'chat';
     if(previewKey && payload.kind!=='call.cancel'){
       const clean=(value,limit)=>Array.from(String(value||'').replace(/[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/g,' ').trim()).slice(0,limit).join('');
@@ -61,7 +62,12 @@ export function createAndroidFcm({serviceAccount,fetch:fetcher=globalThis.fetch,
       const key=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['encrypt']);
       const iv=crypto.getRandomValues(new Uint8Array(12));
       const additionalData=text.encode(data.bindingId+'\n'+data.eventId);
-      const sealed=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData},key,text.encode(JSON.stringify([title,body])));
+      const contents=[title,body];
+      if(payload.kind==='chat' && details.roomId && details.messageId)
+        contents.push({roomId:details.roomId,messageId:details.messageId});
+      if(payload.kind==='call.missed' && details.originalCaller && details.roomId)
+        contents.push({roomId:details.roomId,peerId:details.originalCaller});
+      const sealed=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData},key,text.encode(JSON.stringify(contents)));
       data.preview=base64url(iv)+'.'+base64url(new Uint8Array(sealed));
     }
     if(call){data.callId=payload.params.callId;data.roomId=payload.params.roomId;}

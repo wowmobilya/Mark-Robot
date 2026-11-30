@@ -242,3 +242,7 @@ test('cashbox module emits its acknowledgment after committed clearing, never af
   assert.deepEqual(success.notices,[{type:'wf-cashbox-entry-saved',bubbles:true,amount:'',note:''}]);assert.equal(success.fields.currency.value,'USD');assert.equal(success.fields.type.value,'expense');
   const failure=cashFixture(),rejected=failure.submit();failure.reject();await rejected;assert.deepEqual(failure.notices,[]);assert.equal(failure.fields.amount.value,'15');assert.equal(failure.fields.note.value,'draft');
 });
+test('a replacement worker waits while the visible chat is open, including after returning from background',()=>{
+  const a=coordinator();a.set({route:'chat',visible:false});a.api.changed(worker());assert.equal(a.api.attempt(),false);
+  a.set({visible:true,idle:true});assert.equal(a.api.attempt(),false);assert.equal(a.reloads,0);
+});
