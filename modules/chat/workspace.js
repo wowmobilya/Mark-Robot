@@ -142,6 +142,7 @@
     moreFiles:['More files','المزيد من الملفات','Daha fazla dosya','Plus de fichiers','Ещё файлы'],
     nativeFiles:['My files','ملفاتي','Dosyalarım','Mes fichiers','Мои файлы'],
     noFiles:['No files available.','لا توجد ملفات متاحة.','Kullanılabilir dosya yok.','Aucun fichier disponible.','Нет доступных файлов.'],
+    offlineInbox:['No conversations are saved on this device for this account. Connect to load them.','لا توجد محادثات محفوظة لهذا الحساب على هذا الجهاز. اتصل بالإنترنت لتحميلها.','Bu hesap için cihazda kayıtlı sohbet yok. Yüklemek için bağlanın.','Aucune discussion de ce compte n’est enregistrée sur cet appareil. Connectez-vous pour les charger.','На устройстве нет сохранённых бесед этого аккаунта. Подключитесь к интернету, чтобы загрузить их.'],
     reconnectInbox:['Waiting for a connection to load your conversations…','بانتظار الاتصال لتحميل محادثاتك…','Sohbetlerin yüklenmesi için bağlantı bekleniyor…','En attente de connexion pour charger vos discussions…','Ожидание подключения для загрузки бесед…'],
     loading:['Loading…','جار التحميل…','Yükleniyor…','Chargement…','Загрузка…'],
     mediaOffline:['Connect to load this preview.','اتصل بالإنترنت لتحميل المعاينة.','Bu önizlemeyi yüklemek için bağlanın.','Connectez-vous pour charger cet aperçu.','Подключитесь для загрузки предпросмотра.'],
@@ -524,10 +525,11 @@
       sideTools.append(searchBox,filters);
     }
     function drawRooms(){
-      const signature=JSON.stringify([!!reportContact?.allowed(),roomsLoaded,waitingForInbox,rooms,rooms.filter(r=>r.last?.expiresAt&&Date.parse(r.last.expiresAt)<=Date.now()).map(r=>r.id),room?.id,language,archived,roomSearch,roomFilter]);if(roomsView===signature)return;roomsView=signature;roomList.replaceChildren();roomList.setAttribute('aria-busy',String(!roomsLoaded));app.toggleAttribute('data-inbox-loading',!roomsLoaded);
+      const offlineInbox=waitingForInbox&&root.navigator?.onLine===false;
+      const signature=JSON.stringify([!!reportContact?.allowed(),roomsLoaded,waitingForInbox,offlineInbox,rooms,rooms.filter(r=>r.last?.expiresAt&&Date.parse(r.last.expiresAt)<=Date.now()).map(r=>r.id),room?.id,language,archived,roomSearch,roomFilter]);if(roomsView===signature)return;roomsView=signature;roomList.replaceChildren();roomList.setAttribute('aria-busy',String(!roomsLoaded&&!offlineInbox));app.toggleAttribute('data-inbox-loading',!roomsLoaded&&!offlineInbox);
       if(!roomsLoaded){
-        const loading=el('div',null,'wf-chat-loading');loading.setAttribute('role','status');loading.append(el('span',t(waitingForInbox?'reconnectInbox':'loading')));
-        for(let i=0;i<4;i++){const row=el('div',null,'wf-chat-skeleton-row');row.setAttribute('aria-hidden','true');row.append(el('i'),el('b'));loading.append(row);}
+        const loading=el('div',null,'wf-chat-loading');loading.setAttribute('role','status');loading.append(el('span',t(offlineInbox?'offlineInbox':waitingForInbox?'reconnectInbox':'loading')));
+        for(let i=0;!offlineInbox&&i<4;i++){const row=el('div',null,'wf-chat-skeleton-row');row.setAttribute('aria-hidden','true');row.append(el('i'),el('b'));loading.append(row);}
         roomList.append(loading);return;
       }
       const needle=roomSearch.trim().toLocaleLowerCase(language);

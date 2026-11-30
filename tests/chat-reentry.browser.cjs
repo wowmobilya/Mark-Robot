@@ -415,3 +415,13 @@ test('first native chat frame presents the themed loading surface before network
   });
   assert(!changes.some(s=>s.screen==='hide'||s.loading));assert.equal(await page.locator('#bottomNav').isVisible(),false);
 });
+
+test('an offline device without a saved inbox shows a connection instruction and no animated loading rows',async t=>{
+  const browser=await launch();t.after(()=>browser.close());
+  const page=await browser.newPage();
+  await page.addInitScript(()=>{Object.defineProperty(navigator,'onLine',{get:()=>false});window.roomsFailure=true;});
+  await prepare(page,{employee:true});
+  const list=page.locator('.wf-chat-rooms');
+  await list.getByText('No conversations are saved on this device for this account. Connect to load them.').waitFor();
+  assert.equal(await list.getAttribute('aria-busy'),'false');assert.equal(await list.locator('.wf-chat-skeleton-row').count(),0);
+});
