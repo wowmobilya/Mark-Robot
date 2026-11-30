@@ -37,7 +37,7 @@ test('Mark Chat header shortcut opens once, shows scoped message/missed-call ale
     const [oneAlert,twoAlerts]=await page.evaluate(locale=>{
       const numbers=new Intl.NumberFormat(locale);return [numbers.format(1),numbers.format(2)];
     },lang);
-    await page.evaluate(()=>{fixture.add('chat','5');fixture.add('call.missed','1');fixture.emit('push');});assert.equal(await button.getAttribute('data-missed'),'true');assert.equal(await badge.innerText(),twoAlerts);
+    await page.evaluate(()=>{fixture.add('chat','5');fixture.add('call.missed','1');fixture.emit('push');});assert.equal(await button.getAttribute('data-missed'),'true');assert.equal(await badge.innerText(),oneAlert);
     const badgeBox=await badge.boundingBox(),buttonBox=await button.boundingBox();assert(badgeBox.x>=buttonBox.x-5&&badgeBox.x+badgeBox.width<=buttonBox.x+buttonBox.width+5,'the alert badge stays attached to the chat shortcut');
     assert.doesNotMatch(await button.innerText(),/private|fixture|Team/i);
     if(process.env.CHAT_SCREENSHOT_DIR)await page.screenshot({path:path.join(process.env.CHAT_SCREENSHOT_DIR,'header-chat-'+width+'-'+lang+'.png')});
@@ -47,7 +47,7 @@ test('Mark Chat header shortcut opens once, shows scoped message/missed-call ale
     await page.waitForFunction(()=>document.querySelector('#wfMarkChatButton').dataset.unread==='false');await page.evaluate(()=>fixture.back());
     await page.evaluate(()=>{fixture.add('chat','6');fixture.emit('push');});assert.equal(await badge.innerText(),oneAlert);assert.equal(await button.getAttribute('data-missed'),'false');
     await page.evaluate(()=>{fixture.entries.forEach(item=>item.read=true);fixture.emit('push');});assert.equal(await badge.isVisible(),false);
-    await page.evaluate(()=>WFChatEntry.updateRooms(fixture.session(),[{id:fixture.room.id,unread:2,last:{id:'7'}}]));assert.equal(await badge.getAttribute('data-dot'),'true');assert.equal(await badge.isVisible(),true);
+    await page.evaluate(()=>WFChatEntry.updateRooms(fixture.session(),[{id:fixture.room.id,unread:2,last:{id:'7'}}]));assert.equal(await badge.innerText(),twoAlerts);assert.equal(await badge.isVisible(),true);
     await page.evaluate(()=>WFChatEntry.acknowledgeRead(fixture.session(),fixture.room.id,'7'));assert.equal(await badge.isVisible(),false);
     await button.click();await page.locator('[data-msg="5"]').waitFor();assert.equal(await page.evaluate(()=>fixture.opened.length),2,'one normal tap opens the same chat module without a notice');await page.evaluate(()=>fixture.back());
     await page.evaluate(()=>{fixture.entries=[];for(let i=0;i<105;i++)fixture.add('chat',String(i+20));fixture.emit('push');});assert.equal(await badge.innerText(),'99+');

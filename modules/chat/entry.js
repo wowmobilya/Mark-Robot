@@ -38,9 +38,21 @@
   function draw(){
     if(!alive||!button)return;syncScope();button.hidden=!scope;button.disabled=busy||!scope;
     button.closest('.navbar')?.classList.toggle('wf-chat-entry-visible',!!scope);
-    const entries=notices(),missed=entries.some(item=>item.kind==='call.missed'),count=entries.length;
-    const unread=count>0||[...knownRooms.values()].some(room=>room.unread&&(!room.lastId||after(room.lastId,readByRoom.get(room.id))));
-    const notice=count?text('alerts').replace('{n}',new Intl.NumberFormat(locale()).format(count)):unread?text('messages'):'';
+    const entries=notices(),missed=entries.some(item=>item.kind==='call.missed');
+    let count=0;
+    for(const room of knownRooms.values()){
+      if(!room.lastId||after(room.lastId,readByRoom.get(room.id)))count+=room.unread;
+    }
+    const newer=new Set();
+    for(const item of entries){
+      if(item.kind!=='chat')continue;
+      const {roomId,messageId}=item.params||{};
+      const room=knownRooms.get(roomId);
+      if(!room||!room.lastId||after(messageId,room.lastId))newer.add(roomId+':'+messageId);
+    }
+    count+=newer.size;
+    const unread=count>0;
+    const notice=unread?text('messages')+' · '+new Intl.NumberFormat(locale()).format(count):'';
     label.textContent=text('title');button.title=[text('title'),notice,missed?text('missed'):''].filter(Boolean).join(' · ');button.setAttribute('aria-label',button.title);
     button.dataset.unread=String(unread);button.dataset.missed=String(missed);
     const kind=missed?'missed':'chat';if(symbol.dataset.kind!==kind){symbol.dataset.kind=kind;symbol.replaceChildren(icon(missed));}
@@ -58,7 +70,7 @@
     if(!accepts(session))return;knownRooms.clear();
     for(const room of rooms||[]){
       if(typeof room.id!=='string')continue;const lastId=validId(room.last?.id)?room.last.id:'';
-      knownRooms.set(room.id,{id:room.id,lastId,unread:Number(room.unread)>0});
+      knownRooms.set(room.id,{id:room.id,lastId,unread:Math.max(0,Math.floor(Number(room.unread)||0))});
       if(!Number(room.unread)&&after(lastId,readByRoom.get(room.id)))readByRoom.set(room.id,lastId);
     }
     draw();

@@ -1,5 +1,5 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
-const source=fs.readFileSync(path.join(__dirname,'../ui-navigation.js'),'utf8');
+const source=fs.readFileSync(path.join(__dirname,'../ui-navigation.js'),'utf8').replace(/\r\n/g,'\n');
 const policy=require('../accounts-policy.js');
 const start=source.indexOf("(() => {\n  const search = document.getElementById('wfSidebarSearch');"),end=source.indexOf("  const dialog=document.getElementById('wfSearchDialog');",start);
 assert(start>=0&&end>start);const controller=source.slice(start,end)+'})();';

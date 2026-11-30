@@ -34,3 +34,28 @@
 .wf-directory-person[aria-pressed=true] .wf-directory-check{background:var(--directory-accent);color:white}
 .wf-directory-picker .wf-directory-dial{display:flex;justify-content:center;align-items:center;gap:8px;min-height:46px;background:var(--directory-accent);border:0;color:#fff;border-radius:24px;font-weight:700}
 .wf-directory-picker :is(button:disabled),.wf-call-directory-page button:disabled{opacity:.52;cursor:default}
+
+.wf-call-directory-page{--call-green:#126440;--call-wash:#dcf4e5;--call-red:#a32d3d;--call-blue:#205d90}
+html[data-theme=dark] .wf-call-directory-page{--call-green:#85e2ae;--call-wash:#1b392f;--call-red:#ff99a6;--call-blue:#90c8f3}
+.wf-directory-day{margin:20px 0 3px;padding-inline:2px;color:var(--directory-muted);font-size:.83rem;font-weight:650}
+.wf-directory-row .wf-directory-icon{background:var(--call-wash);color:var(--call-green)}
+.wf-directory-row svg{stroke-width:2}
+.wf-directory-row[data-direction=incoming] .wf-directory-detail svg{color:var(--call-green)}
+.wf-directory-row[data-direction=outgoing] .wf-directory-detail svg{color:var(--call-blue)}
+.wf-directory-row[data-direction=missed] :is(.wf-directory-detail,.wf-directory-detail svg,.wf-directory-info strong){color:var(--call-red)}
+.wf-directory-row .wf-directory-detail svg{inline-size:16px;block-size:16px}
+.wf-directory-info time{font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:no-preference){
+  html:not([data-wf-motion=reduced]) .wf-directory-row button:active{transform:scale(.95);transition:transform .12s ease-out}
+}
+dialog.wf-contact-sheet,dialog.wf-contact-sheet::backdrop{animation:none;transition:none;backdrop-filter:none}
+.wf-contact-sheet .wf-directory-picker{gap:8px}
+.wf-contact-sheet .wf-directory-picker>input{inline-size:100%;box-sizing:border-box;background:var(--ui-soft,var(--directory-surface));border:1px solid var(--directory-line);color:var(--directory-ink);font:inherit}
+.wf-contact-sheet .wf-directory-picker>p:empty,.wf-contact-sheet .wf-directory-chips:empty,.wf-contact-sheet .wf-directory-paging:empty{display:none}
+.wf-contact-sheet .wf-directory-person{border-radius:0;box-shadow:none;transition:none;padding-inline:8px}
+.wf-contact-sheet .wf-directory-person[aria-pressed=true]{background:color-mix(in srgb,var(--directory-accent) 10%,var(--directory-surface))}
+.wf-contact-sheet .wf-directory-info strong{font-weight:650}
+@media(max-width:600px){
+ dialog.wf-contact-sheet[open]{box-sizing:border-box;inset:0;margin:auto auto 0;width:100%;max-width:100%;max-height:90dvh;border-radius:22px 22px 0 0;padding-bottom:env(safe-area-inset-bottom,0px)}
+ .wf-contact-sheet .wf-directory-people{max-height:min(48dvh,26rem)}
+}
