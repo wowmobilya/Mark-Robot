@@ -57,9 +57,19 @@
       status.hidden=!status.textContent;
       const list=el('div',null,'wf-directory-list'),visible=records.filter(({item})=>filter==='all'||disposition(item,userId())==='missed'&&item.callerId!==userId());
       const dates=new Intl.DateTimeFormat(lang(),{dateStyle:'medium',timeStyle:'short'});
+      const dayFormat=new Intl.DateTimeFormat(lang(),{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+      const relative=new Intl.RelativeTimeFormat(lang(),{numeric:'auto'});
+      const midnight=new Date();midnight.setHours(0,0,0,0);
+      const yesterday=new Date(midnight);yesterday.setDate(yesterday.getDate()-1);
+      let previousDay='';
       for(const {item,room} of visible.slice(0,limit)){
+        const date=new Date(item.createdAt),day=dayFormat.format(date);
+        if(day!==previousDay){
+          const caption=date>=midnight?relative.format(0,'day'):date>=yesterday?relative.format(-1,'day'):day;
+          list.append(el('h2',caption,'wf-directory-day'));previousDay=day;
+        }
         const outcome=disposition(item,userId()),outbound=item.callerId===userId(),missed=!outbound&&outcome==='missed',direction=outbound?'outgoing':'incoming';
-        const row=el('article',null,'wf-directory-row');row.dataset.direction=missed?'missed':direction;row.dataset.callId=item.id;
+        const row=el('article',null,'wf-directory-row');row.dataset.direction=missed?'missed':direction;row.dataset.medium=item.kind;row.dataset.callId=item.id;
         addAvatar(row,room);
         const info=el('div',null,'wf-directory-info'),name=el('strong',roomName(room));name.dir='auto';
         const detail=el('span',null,'wf-directory-detail');detail.append(icon(missed?'missed':direction),tr(direction)+' · '+tr(outcome==='missed'?(outbound?'unanswered':'missed'):outcome));
