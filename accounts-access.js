@@ -823,7 +823,7 @@
     service=root.WFAccountsCore.createService({read:provider.read,commit:async(revision,state)=>{await provider.commit(revision,state);channel?.postMessage({revision:state.revision});},crypto:root.crypto,policy,sessionStore});
     }
     service.subscribe(onSnapshot);
-    const employeeStartup=remoteMode&&new URLSearchParams(root.location?.search).get('wf-cloud')==='employee'&&service.ready;
+    const employeeStartup=remoteMode&&/(?:^|[?&])wf-cloud=employee(?:&|$)/.test(root.location?.search||'')&&service.ready;
     ready=(employeeStartup||service.refresh()).catch(error=>{if(!transientSessionFailure(error))throw error;return service.getSnapshot();})
       .then(state=>{checking=false;lastSnapshot=service.getSnapshot();if(!remoteMode)root.WFCloud?.localIdentityChanged?.();if(!lastSnapshot.configured)setLocked(false);scheduleControls();return state;});
   }catch(error){ready=Promise.reject(error);}
