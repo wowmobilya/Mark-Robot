@@ -662,7 +662,8 @@
    for(const start of controlsContainer.querySelectorAll('[data-call-start]'))start.disabled=!enabled||!!c||!!state?.busy||!api.can?.('chat.edit');
    const ringing=!!c&&c.id!==silencedCallId&&['ringing','active'].includes(c.status)&&c.callerId!==api.getSession?.()?.userId&&
       c.participants?.some(p=>p.id===api.getSession?.()?.userId&&p.status==='invited')&&doc.visibilityState!=='hidden';
-   ringer.sync(!!ringing);
+   // An enrolled Android installation uses its call channel, including the user's ringtone, DND and per-call silence.
+   ringer.sync(!!ringing && root.WFPush?.getSnapshot?.()?.nativeRingtone!==true);
    if(!c&&presentedId){
     root.clearTimeout(endedTimer);endedTimer=root.setTimeout(()=>{endedTimer=null;render();},3500);
    }else if(endedTimer&&(c||state?.busy)){root.clearTimeout(endedTimer);endedTimer=null;}

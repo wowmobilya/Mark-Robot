@@ -97,6 +97,7 @@ test('the Android main-frame push port enrolls only on demand, binds the server-
   assert.equal(requests[2].bindingId,issuedBinding);
   assert.equal(f.api.getSnapshot().status,'enabled');
   assert.equal((await f.store.read()).binding.native,true);
+  assert.equal(f.api.getSnapshot().nativeRingtone,true);
   assert.deepEqual(f.calls.find(c=>c.action==='push.subscribe').payload.subscription,native);
   await f.api.refresh(); await f.api.test();
   assert.equal(f.calls.filter(c=>c.action==='push.subscribe').length,1);

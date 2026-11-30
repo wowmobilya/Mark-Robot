@@ -62,7 +62,7 @@
   const blank = () => ({binding: null, entries: [], selected: ''});
   function snapshot() {
     const current = accountIdentity(), saved=current?null:savedIdentity(), mine = same(current, device.binding);
-    return {status: current ? status : saved ? 'offline' : 'account', busy, feedback: current ? feedback : '', bound: !!mine,owner:(current||saved)?.owner===true,
+    return {status: current ? status : saved ? 'offline' : 'account', nativeRingtone:!!(nativePort && mine && device.binding?.native && device.binding.active), busy, feedback: current ? feedback : '', bound: !!mine,owner:(current||saved)?.owner===true,
       entries: mine && device.binding.active ? device.entries.map(row => ({...row})) : [], selected: mine ? device.selected : '',
       canEnable: !!current && status === 'ready' && !busy, canDisable: !!current && (mine || status === 'keyChanged') && !busy,
       canTest: !!current && mine && status === 'enabled' && !busy};
