@@ -16,3 +16,12 @@ test('local follow-up matching rejects forecasts, named breakdowns and alternati
  assert.equal(topic('What are the daily sales today?'),'sales');
  for(const q of ['مبيعات أحمد','ما مبيعات 2024؟','sales last month','هل ستزيد المبيعات؟','give me a client phone number',''])assert.equal(topic(q),null);
 });
+
+test('Syrian follow-ups use the last issued section and do not guess other dates or forecasts',()=>{
+ const {followUp}=require('../modules/chat/report-contact.js');
+ assert.equal(followUp('مارك، قديش بعنا اليوم؟',null),'sales');
+ assert.equal(followUp('واللي بعده','sales'),'payments');
+ assert.equal(followUp('عيدلي','payments'),'payments');
+ assert.equal(followUp('كمل',null),null);
+ assert.equal(followUp('قديش رح نبيع بكرا','sales'),null);
+});

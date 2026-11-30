@@ -38,6 +38,26 @@ function topic(q){
   if([...terms,...words[key]].some(term=>normalize(term)===value))return key;
  return null;
 }
+function followUp(question,previous){
+ const q=normalize(question).replace(/^(?:يا مارك|مارك)[ ،]+/u,'').replace(/^(?:لو سمحت|من فضلك)\s+/u,'');
+ const direct=topic(q);if(direct)return direct;
+ const phrases={
+  sales:['قديش بعنا','قديش بعنا اليوم','شو بعنا اليوم','كيف كانت المبيعات اليوم'],
+  payments:['قديش قبضنا','قديش قبضنا اليوم','شو قبضنا اليوم'],
+  pending:['شو بعده ناطر التسليم','شو ضل للتسليم'],
+  balances:['قديش النا عند الزباين','شو أرصدة الزباين'],
+  overdue:['شو الفواتير اللي تأخرت','شو الفواتير المتأخرة'],
+  summary:['شو صار بالشركة اليوم','خبرني عن اليوم','عطيني الزبدة','شو عندنا اليوم']
+ };
+ for(const [key,values] of Object.entries(phrases))if(values.includes(q))return key;
+ const order=['summary',...Object.keys(sections)],i=order.indexOf(previous);
+ if(i<0)return null;
+ if(['عيد','عيدلي','عيدها','كرر','repeat'].includes(q))return previous;
+ if(['فصل أكتر','فصل اكتر','التفاصيل','خبرني أكتر'].includes(q))return previous==='summary'?'sales':previous;
+ if(['واللي بعده','شو بعده','كمل','كمّل','التالي','next','continue'].includes(q))return order[i+1]||null;
+ if(['ارجع للبند السابق','السابق','previous'].includes(q))return order[i-1]||null;
+ return null;
+}
 function answer(snapshot,key){
  if(snapshot?.reportComplete!==true||!Array.isArray(snapshot.narrationSegments))return null;
  const indexes=key==='summary'?snapshot.summarySegmentIndexes:sections[key];
@@ -79,7 +99,7 @@ function create({api,displayName,lang,dialog,el,act}){
   if(!s?.authenticated||!s.userId||!s.workspaceId||s.role!=='owner'||api.isRevalidating?.()||!api.can('chat.view'))return null;
   return root.WFMarkVoice?.accountScope?.({report:true})||null;
  };
- function close(){stopGreeting();seq++;const view=panel;panel=null;if(view){view.body.replaceChildren();view.d.close();}}
+ function close(){panel?.stopMic?.();stopGreeting();seq++;const view=panel;panel=null;if(view){view.body.replaceChildren();view.d.close();}}
  function check(){if(panel&&panel.scope!==allowed())close();}
  function face(){const img=el('img');img.src='/assets/mark-face.svg';img.alt='';img.width=44;img.height=44;return img;}
  function button(beforeOpen){
@@ -91,12 +111,37 @@ function create({api,displayName,lang,dialog,el,act}){
   const scope=allowed();if(!scope)return false;
   close();
   const {d,body}=dialog(t('role'));panel={d,body,scope};const view=panel;void greet(view);
-  d.classList.add('wf-mark-chat-guide');d.dir=language()==='ar'?'rtl':'ltr';
+  d.dataset.markReportSpeech='owner';d.classList.add('wf-mark-chat-guide');d.dir=language()==='ar'?'rtl':'ltr';
   const head=el('header',null,'wf-mark-chat-intro'),name=el('div');name.append(el('strong',t('title')),el('p',t('role')));head.append(face(),name);
   const choices=el('div',null,'wf-mark-chat-topics'),result=el('article',null,'wf-mark-chat-answer');result.setAttribute('role','status');result.style.whiteSpace='pre-line';
   const form=el('form',null,'wf-mark-chat-topics'),input=el('input');input.type='text';input.maxLength=200;input.placeholder=t('ask');input.setAttribute('aria-label',t('ask'));
   const ask=el('button',t('send'));ask.type='submit';form.append(input,ask);
-  let pending=null;
+  const port=root.MarkReportSpeechPort;
+  if(language()==='ar'&&port&&typeof port.postMessage==='function'){
+   let requestId=null;
+   const send=(id,action)=>port.postMessage(JSON.stringify({id,action,language:'ar-SY'}));
+   const mic=el('button','احكي مع مارك');mic.type='button';mic.dataset.markReportMic='';
+   const feedback=el('small','');feedback.setAttribute('role','status');form.append(mic,feedback);
+   const receive=event=>{
+    let r;try{r=JSON.parse(event.data);}catch{return;}
+    if(!requestId||r.id!==requestId||panel!==view||allowed()!==scope)return;
+    if(r.status==='listening'){feedback.textContent='عم اسمعك…';return;}
+    if(r.status==='result'&&typeof r.text==='string'){
+     input.value=r.text.slice(0,200);feedback.textContent='راجع سؤالك واضغط «اسأل».';
+    }else feedback.textContent=({denied:'الميكروفون بحاجة لإذن.',no_match:'ما التقطت السؤال. فيك تعيد أو تكتب.',cancelled:'',busy:'الميكروفون مشغول.'})[r.status]??'الإملاء المحلي غير متاح. فيك تكتب سؤالك.';
+    requestId=null;mic.textContent='احكي مع مارك';
+   };
+   port.onmessage=receive;
+   mic.onclick=()=>{
+    if(panel!==view||allowed()!==scope)return;
+    try{
+     if(requestId){send(requestId,'cancel');return;}
+     stopGreeting();requestId=root.crypto.randomUUID();mic.textContent='إلغاء الاستماع';send(requestId,'listen');
+    }catch{requestId=null;mic.textContent='احكي مع مارك';feedback.textContent='فيك تكتب سؤالك.';}
+   };
+   view.stopMic=()=>{if(requestId){try{send(requestId,'cancel');}catch{}requestId=null;}if(port.onmessage===receive)port.onmessage=null;};
+  }
+  let pending=null,previousTopic=null;
   async function select(key,question){
    if(view!==panel||allowed()!==scope){close();return;}
    const ticket=++seq;
@@ -116,18 +161,18 @@ function create({api,displayName,lang,dialog,el,act}){
     if(currentMirror)snap=await root.wfBusinessOverviewSnapshot?.({locale:language()});
    }catch{}
    if(ticket!==seq||view!==panel)return;if(allowed()!==scope){close();return;}
-   pending=null;reply.textContent=answer(snap,key)||t('unavailable');
+   pending=null;const issued=answer(snap,key);reply.textContent=issued||t('unavailable');if(issued)previousTopic=key;
   }
   for(const key of ['summary',...Object.keys(sections)]){const b=act(t(key),()=>select(key));b.dataset.topic=key;choices.append(b);}
-  form.onsubmit=e=>{e.preventDefault();const question=input.value.trim().slice(0,200);if(!question)return;input.value='';select(topic(question),question);};
+  form.onsubmit=e=>{e.preventDefault();const question=input.value.trim().slice(0,200);if(!question)return;input.value='';select(followUp(question,previousTopic),question);};
   body.replaceChildren(head,choices,result,form);
   if(language()==='ar'&&root.WFMarkHelp?.open){
    const voice=act(t('voice'),()=>{if(allowed()!==scope){close();return;}close();root.WFMarkHelp.open({topic:'onboarding'});});body.append(voice);
   }
-  d.addEventListener('close',()=>{if(panel===view){stopGreeting();panel=null;seq++;}body.replaceChildren();},{once:true});select('summary');return true;
+  d.addEventListener('close',()=>{if(panel===view){view.stopMic?.();stopGreeting();panel=null;seq++;}body.replaceChildren();},{once:true});select('summary');return true;
  }
  return {button,open,allowed,check,close,matches:value=>['مارك ربوت','مارك روبوت','mark robot',t('title')].some(name=>name.toLocaleLowerCase(language()).includes(value.trim().toLocaleLowerCase(language())))};
 }
 root.WFCompanyReportContact={create};
-if(typeof module==='object'&&module.exports)module.exports={topic,answer};
+if(typeof module==='object'&&module.exports)module.exports={topic,answer,followUp};
 })(typeof window==='object'?window:globalThis);

@@ -22,6 +22,7 @@ async function installPresentationMedia(page){
     getTracks:()=>tracks.slice(),addTrack:track=>tracks.push(track),removeTrack:track=>{tracks=tracks.filter(t=>t!==track);},clone:()=>stream(withVideo)});
   }
   window.callPresentationStream=stream;
+  window.RTCPeerConnection ||= class PresentationPeer {};
   const devices=Object.assign(new EventTarget(),{getUserMedia:async options=>stream(!!options.video)});
   Object.defineProperty(navigator,'mediaDevices',{configurable:true,value:devices});
   const attached=new WeakMap();
@@ -189,12 +190,28 @@ async function outgoingMediaPage(t,status,group=false,kind='audio'){
   }
   window.WFCallRealtime={create:()=>({async connect(){},isConnected:()=>true,
    presence:()=>group?current.participants.map(p=>({key:p.id})):[],broadcast:async()=>{},stop(){}})};
+  const newcomer=crypto.randomUUID();window.invites=[];
   const api={can:()=>true,getSession:()=>({userId:me,authenticated:true}),realtimeCredentials:async()=>({}),
-   request:async name=>name==='chat.call.inbox'?{calls:[]}:name==='chat.call.history'?{history:[]}:structuredClone(current)};
+   request:async(name,body)=>{
+    if(name==='chat.call.people')return {people:[{id:peer,name:'Existing QA peer'},{id:newcomer,name:'Samir QA'}]};
+    if(name==='chat.call.invite'){invites.push(body);current.participants.push({id:body.targetId,status:'invited',name:'Samir QA'});return {ok:true};}
+    return name==='chat.call.inbox'?{calls:[]}:name==='chat.call.history'?{history:[]}:structuredClone(current);}};
   window.view=WFChatCallUI.mount({container:document.body,api});await view.startRoom({id:current.roomId,kind:'direct'},kind);await view.refresh();
  },{status,group,kind});
  return {page,full:page.locator('dialog'),compact:page.locator('.wf-call-restore')};
 }
+
+test('active audio and video invite only the selected additional person to the existing call',async t=>{
+ for(const kind of ['audio','video']){
+  const {page}=await outgoingMediaPage(t,'active',false,kind);
+  const trigger=page.locator('[data-call-control=addPerson]');
+  if(!await trigger.isVisible())await page.locator('[data-call-control=more]').click();
+  await trigger.click();const sheet=page.locator('.wf-call-invite-sheet[open]');await sheet.getByRole('searchbox').fill('Samir');
+  await sheet.getByRole('button',{name:'Samir QA'}).waitFor();assert.equal(await sheet.getByText('Existing QA peer').count(),0);
+  await sheet.getByRole('button',{name:'Samir QA'}).click();await sheet.waitFor({state:'hidden'});
+  const sent=await page.evaluate(()=>invites);assert.equal(sent.length,1);assert.ok(sent[0].roomId&&sent[0].callId&&sent[0].targetId);
+ }
+});
 
 test('camera controls allow privacy before answer and reconnect an interrupted camera from the compact bar',async t=>{
  const {page,full,compact}=await outgoingMediaPage(t,'ringing',false,'video');

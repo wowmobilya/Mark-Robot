@@ -76,7 +76,9 @@
     "modules/native-smart-previews.sql",
     "modules/native-call-decline.sql",
     "modules/native-notice-actions.sql",
-    "modules/chat-delivery-receipts.sql"
+    "modules/chat-delivery-receipts.sql",
+    "modules/call-live-invites.sql",
+    "modules/call-live-invite-push.sql"
   ],
   "liveAcceptanceRequired": [
     "authorized-target-inventory-and-backup",

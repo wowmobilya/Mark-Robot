@@ -361,7 +361,7 @@
   async function signal(frame){
    if(!frame||!call||frame.callId!==call.id||!valid(frame.from)||frame.from===me||
      !accepted(call).some(p=>p.id===frame.from))return;
-   if(frame.type==='hello'){publishCamera(frame.from);return;}
+   if(frame.type==='hello'){await syncPeers();publishCamera(frame.from);return;}
    if(frame.type!=='signal'||frame.to!==me)return;
    const peer=await buildPeer(frame.from);if(!peer||call?.id!==frame.callId||peers.get(frame.from)!==peer)return;
    const pc=peer.pc;
@@ -426,6 +426,35 @@
     return row;
    }catch(error){if(token===mediaToken){cleanup();message(error);}throw error;}
   }
+  const pendingInvites=new Map();
+  function inviteContext(){
+   if(!alive||!initialScope||sessionScope()!==initialScope||call?.status!=='active'||call.callOnly===true||api.getSession?.()?.role==='customer'||
+      !accepted(call).some(p=>p.id===me))throw fail('VOICE_CALL_UNAVAILABLE');
+   return {callId:call.id,roomId:call.roomId};
+  }
+  function checkInviteContext(expected){
+   const current=inviteContext();
+   if(current.callId!==expected.callId||current.roomId!==expected.roomId)throw fail('CALL_CANCELLED');
+  }
+  async function invitePeople(query=''){
+   const context=inviteContext(),result=await request('people',{...context,query:String(query).trim().slice(0,100)});
+   checkInviteContext(context);
+   const existing=new Set(call.participants?.filter(p=>['joined','invited'].includes(p.status)).map(p=>p.id));
+   return (Array.isArray(result?.people)?result.people:[]).filter(p=>valid(p?.id)&&typeof p.name==='string'&&
+    p.name.trim()&&!existing.has(p.id)).map(p=>({id:p.id,name:p.name.trim().slice(0,140)}));
+  }
+  async function invitePerson(targetId){
+   const context=inviteContext();
+   if(!valid(targetId)||targetId===me||call.participants?.some(p=>p.id===targetId&&['invited','joined'].includes(p.status)))throw fail('VOICE_CALL_UNAVAILABLE');
+   const key=context.callId+':'+targetId;
+   if(pendingInvites.has(key))return pendingInvites.get(key);
+   const sending=(async()=>{
+    const result=await request('invite',{...context,targetId});checkInviteContext(context);
+    // Only the authoritative participant snapshot may add a sender or peer.
+    await poll();return result;
+   })();
+   pendingInvites.set(key,sending);try{return await sending;}finally{pendingInvites.delete(key);}
+  }
   async function accept(){
    if(!callValid(call)||!call.participants?.some(p=>p.id===me&&p.status==='invited')||busy)return;
    if(!root.isSecureContext)throw fail('CALLS_HTTPS_REQUIRED');
@@ -478,11 +507,18 @@
     const row=await request(renew?'heartbeat':'status',{callId:cid});
     if(!currentCall(cid,token))return;
     if(!callValid(row)||!row.participants?.some(p=>p.id===me&&['invited','joined'].includes(p.status))){cleanup();fetchHistory();return;}
+    const previousJoined=new Set(accepted(call).map(p=>p.id));
     call=row;
     const joined=new Set(accepted(row).map(p=>p.id));
     for(const [uid,peer] of peers)if(!joined.has(uid))disconnectPeer(uid,peer);
     emit();
-    if(call.status==='active'&&local)await openCallChannel();
+    if(call.status==='active'&&local){
+     if(!callChannel)await openCallChannel();
+     else if([...joined].some(uid=>uid!==me&&!previousJoined.has(uid))){
+      await callChannel.broadcast({type:'hello',callId:cid,from:me}).catch(()=>{});
+      if(currentCall(cid,token))await syncPeers();
+     }
+    }
     // Ringing can become active during the status request. Send its first
     // heartbeat immediately, including when the call channel took time to join.
     if(currentCall(cid,token)&&!renew&&local&&call.status==='active'&&Date.now()-heartAt>14000){
@@ -838,7 +874,7 @@
   root.addEventListener?.('online',resume);
   root.addEventListener?.('offline',offline);
   emit();
-  return Object.freeze({selectRoom:joinRoom,start,accept,decline,finish,poll,notifyInvitation,setVoicePreset,micToggle,retryMicrophone,cameraToggle,switchCamera,switchMode,setEffects,stop,
+  return Object.freeze({selectRoom:joinRoom,start,invitePeople,invitePerson,accept,decline,finish,poll,notifyInvitation,setVoicePreset,micToggle,retryMicrophone,cameraToggle,switchCamera,switchMode,setEffects,stop,
    getState:snapshot});
  }
  root.WFCallManager=Object.freeze({create});
