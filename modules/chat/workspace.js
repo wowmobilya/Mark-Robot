@@ -200,7 +200,8 @@
     }
     async function activitySettings(){
       const {d,body}=dialog(activityCopy()[1]);
-      const label=el('p',activityCopy()[1]), toggle=act('',async()=>{
+      const hint={ar:'عند إخفاء آخر ظهورك، لن يظهر لك آخر ظهور الآخرين.',en:'When you hide your last seen, you cannot see others’ last seen.',tr:'Son görülmenizi gizlediğinizde başkalarının son görülmesini göremezsiniz.',fr:'Si vous masquez votre dernière activité, vous ne voyez pas celle des autres.',ru:'Если вы скрываете своё время посещения, время других пользователей не отображается.'};
+      const label=el('p',hint[language]||hint.en), toggle=act('',async()=>{
         const enabled=!activity?.enabled;toggle.disabled=true;activityRevision++;
         try{
           const result=await req('presence',{enabled},{refresh:true});
