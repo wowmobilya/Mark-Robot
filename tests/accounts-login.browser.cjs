@@ -120,14 +120,14 @@ test('remote sign-in provides localized validation, server feedback and a live c
   assert.match(await failedProof.locator('#wfAccountLoginStatus').innerText(),/code de connexion/);
   assert.equal(await failedProof.locator(face).getAttribute('data-pose'),'error');
 });
-test('onboarding decodes actual camera QR pixels when native detection rejects video frames',async t=>{
+for(const behavior of ['unsupported','empty','stalled','formats-stalled'])test('onboarding decodes actual QR pixels with a '+behavior+' native detector',async t=>{
   const browser=await launch();t.after(()=>browser.close());
   const context=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});
   const {page}=await app(context,true);await choose(page,'en');
   await page.addScriptTag({path:path.join(root,'vendor/zxing-browser.min.js')});
   const owner=page.locator('#wfAccountLock details[data-qr-type=owner]');
   await owner.locator('summary').click();
-  await page.evaluate(workspace=>{
+  await page.evaluate(({workspace,behavior})=>{
     const code=location.origin+'/?wf-cloud=employee&workspace='+workspace+'&join=1';
     const canvas=document.createElement('canvas');canvas.width=canvas.height=640;
     const context=canvas.getContext('2d'),writer=new ZXingBrowser.BrowserQRCodeSvgWriter();
@@ -142,16 +142,24 @@ test('onboarding decodes actual camera QR pixels when native detection rejects v
     const draw=CanvasRenderingContext2D.prototype.drawImage;
     CanvasRenderingContext2D.prototype.drawImage=function(input,...args){return draw.call(this,input instanceof HTMLVideoElement?canvas:input,...args);};
     window.nativeCalls=0;window.releasedTracks=0;
-    window.BarcodeDetector=class{async detect(){window.nativeCalls++;throw new DOMException('Fixture native backend','NotSupportedError');}};
+    window.BarcodeDetector=class{
+      static getSupportedFormats(){return behavior==='formats-stalled'?new Promise(()=>{}):Promise.resolve(['qr_code']);}
+      async detect(){
+        window.nativeCalls++;
+        if(behavior==='stalled')return new Promise(()=>{});
+        if(behavior==='empty')return [];
+        throw new DOMException('Fixture native backend','NotSupportedError');
+      }
+    };
     Object.defineProperty(navigator.mediaDevices,'getUserMedia',{configurable:true,value:async()=>{
       await img.decode();context.fillStyle='white';context.fillRect(0,0,640,640);context.drawImage(img,0,0,640,640);
       return {getTracks:()=>[{stop(){window.releasedTracks++;}}]};
     }});
-  },workspace);
+  },{workspace,behavior});
   await owner.getByRole('button',{name:'Scan the QR code with camera',exact:true}).click();
   await owner.locator('.wf-qr-continue').waitFor({timeout:9000});
   assert.match(await owner.locator('[role=status]').innerText(),/company invitation QR/);
-  assert.equal(await page.evaluate(()=>nativeCalls),1);
+  assert.equal(await page.evaluate(()=>nativeCalls),behavior==='formats-stalled'?0:behavior==='empty'?4:1);
   assert.equal(await page.evaluate(()=>releasedTracks),1);
   assert.equal(await page.locator('#wfAccountLock').isVisible(),true);
 });
