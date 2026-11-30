@@ -105,7 +105,7 @@ html[data-wf-chat-app] #wf-mark-chat-access{max-width:32rem;margin:10dvh auto;pa
 <!-- تحديد لون شريط المتصفح المحيط بالتطبيق -->
 <meta name="theme-color" content="#153847">
 <!-- Private deployment config: end users never edit this file -->
-<script src="google-drive-config.js"></script>
+<script async src="google-drive-config.js" onload="if(document.readyState!=='loading' && typeof wfDriveUpdateUI==='function')wfDriveUpdateUI()"></script>
 <!-- Preload Google Identity Services so activation opens immediately on tablet -->
 <!-- Google Identity loads when a Google connection is requested. -->
 <!-- أيقونة أجهزة آبل (iOS) -->
@@ -6505,7 +6505,7 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
 <script src="wow-dialog.js?v=1" defer></script>
 <script src="owner-invite.js?v=288" defer></script>
 <script src="company-join.js?v=268" defer></script>
-<script src="accounts-access.js?v=294" defer></script>
+<script src="accounts-access.js?v=299" defer></script>
 <script src="cart-page.js?v=1" defer></script>
 <script src="operations-workspace.js?v=271" defer></script>
 <link rel="stylesheet" href="workflow-workspace.css?v=271">
@@ -6640,7 +6640,7 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
 <link rel="stylesheet" href="modules/chat/polls.css?v=298">
 <script src="modules/chat/settings.js?v=282" defer></script>
 <script src="modules/chat/native-adapter.js?v=298" defer></script>
-<script src="modules/chat/workspace.js?v=298" defer></script>
+<script src="modules/chat/workspace.js?v=299" defer></script>
 <script src="modules/chat/entry.js?v=295" defer></script>
 <link rel="stylesheet" href="modules/chat/styles.css?v=298">
 <link rel="stylesheet" href="modules/chat/settings.css?v=298">
@@ -6679,9 +6679,9 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
 <script src="barcode-workspace.js?v=1" defer></script>
 <script src="touch-keyboard.js?v=281" defer></script>
 <script src="developer-profile.js?v=276" defer></script>
-<script src="app-updates.js?v=282" defer data-release="298"></script>
+<script src="app-updates.js?v=282" defer data-release="299"></script>
 <link rel="stylesheet" href="release-notes.css?v=267">
-<script src="release-notes.js?v=298" defer data-surface="main" data-release="298"></script>
+<script src="release-notes.js?v=299" defer data-surface="main" data-release="299"></script>
 <link rel="stylesheet" href="currency-calculator.css?v=11">
 <link rel="stylesheet" href="business-ui.css?v=1">
 <link rel="stylesheet" href="settings-responsive.css?v=6">
@@ -10704,7 +10704,7 @@ const WF_DRIVE_SCOPE='https://www.googleapis.com/auth/drive.file';
 const WF_DRIVE_FOLDER_NAME='WOW Furniture Backup';
 const WF_DRIVE_LATEST_NAME='WOW_Furniture_Backup.json';
 const WF_DRIVE_OLD_LATEST_NAMES=['WOW_Furniture_AutoBackup.json'];
-const WF_DRIVE_APP_CLIENT_ID=(window.WOW_GOOGLE_DRIVE_CLIENT_ID||'').trim();
+
 const WF_DRIVE_AUTH_KEY='wf_drive_authorized_v1';
 const WF_DRIVE_FILE_ID_KEY='wf_drive_visible_latest_file_id_v2';
 const WF_DRIVE_FOLDER_ID_KEY='wf_drive_visible_folder_id_v2';
@@ -10975,7 +10975,7 @@ function wfRecoveryContinue(){if(WF_RESTORE_PENDING.complete)location.reload();}
 
 function wfDriveLSGet(key,fallback=''){try{const v=localStorage.getItem(key);return v===null?fallback:v;}catch(_){return fallback;}}
 function wfDriveLSSet(key,value){try{if(value===null||value===undefined)localStorage.removeItem(key);else localStorage.setItem(key,String(value));}catch(_){}}
-function wfDriveGetClientId(){return WF_DRIVE_APP_CLIENT_ID;}
+function wfDriveGetClientId(){return (window.WOW_GOOGLE_DRIVE_CLIENT_ID||'').trim();}
 function wfDriveValidClientId(v){return typeof v==='string'&&v.trim().endsWith('.apps.googleusercontent.com')&&v.trim().length>40;}
 function wfDriveIsLinked(){return wfDriveLSGet(WF_DRIVE_AUTH_KEY,'0')==='1';}
 function wfDriveGetFrequency(){const v=wfDriveLSGet(WF_DRIVE_FREQ_KEY,'');return ['daily','weekly','monthly','manual'].includes(v)?v:'daily';}

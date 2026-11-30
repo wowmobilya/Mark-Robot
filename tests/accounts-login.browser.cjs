@@ -13,6 +13,7 @@ async function app(context,remote,options={}){
   const requested=new Promise(resolve=>{rejectLogin=resolve;});
   await context.route('**/*',async route=>{
     const url=new URL(route.request().url());if(url.origin!==origin)return route.abort();
+    if(options.driveGate&&url.pathname.endsWith('/google-drive-config.js'))await options.driveGate;
     if(url.pathname.endsWith('/wow-cloud-config.js'))return route.fulfill({contentType:'text/javascript',
       body:'window.WOW_CLOUD_CONFIG='+JSON.stringify({enabled:true,endpoint:origin+'/service',workspaceId:workspace,publishableKey:'test'})});
     if(url.pathname==='/service'){
@@ -29,7 +30,7 @@ async function app(context,remote,options={}){
     return route.fulfill({path:file});
   });
   const page=await context.newPage();
-  await page.goto(origin+(remote?'/?wf-cloud=employee&workspace='+workspace:'/'));
+  await page.goto(origin+(remote?'/?wf-cloud=employee&workspace='+workspace:'/'),{waitUntil:options.driveGate?'domcontentloaded':'load'});
   if(!remote){
     await page.waitForFunction(()=>window.WFAccountAccess&&document.documentElement.dataset.wfAccountState==='ready');
     await page.evaluate(async()=>{
@@ -395,4 +396,13 @@ test('signed-in sidebar keeps controls separate on phones, tablets and desktops 
       await page.waitForFunction(()=>innerWidth<=1024?document.querySelector('#sidebar').inert:document.documentElement.classList.contains('wf-sidebar-collapsed'));
     }
   }
+});
+
+test('an unavailable optional Drive configuration does not block employee sign-in and is usable when it arrives',async t=>{
+  const browser=await launch();t.after(()=>browser.close());
+  const context=await browser.newContext({serviceWorkers:'block'});let release;
+  const driveGate=new Promise(resolve=>{release=resolve;});t.after(release);
+  const {page}=await app(context,true,{driveGate});await page.locator(user).waitFor();
+  assert.equal(await page.evaluate(()=>wfDriveGetClientId()),'');
+  release();await page.waitForFunction(()=>wfDriveGetClientId().length>0);
 });
