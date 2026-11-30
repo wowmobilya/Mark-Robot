@@ -970,7 +970,11 @@ test('a background online event preserves the outcome of an in-flight founder pa
   const f=await passwordDashboard(t);await f.submit();
   await f.page.evaluate(()=>dispatchEvent(new Event('online')));
   assert(await f.dialog.isVisible(),'the founder must receive the in-flight operation outcome');
-  f.finish();await f.page.locator('#status').getByText(/Password updated.*fixture\.employee/).waitFor();
+  f.finish();
+  const receipt=f.page.locator('.platform-password-receipt').filter({hasText:/Password updated.*fixture\.employee/});
+  await receipt.waitFor();
+  await f.page.locator('#status').filter({hasText:/Could not reach the server/}).waitFor();
+  assert.match(await receipt.innerText(),/Password updated.*fixture\.employee/);
   assert.equal(await f.dialog.count(),0);assert.equal(f.resets(),1);
 });
 
