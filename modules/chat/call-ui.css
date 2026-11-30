@@ -284,4 +284,5 @@ dialog.wf-voice-sheet{box-sizing:border-box;width:min(94vw,440px);max-height:80d
 .wf-call-invite-sheet>div{grid-template-columns:minmax(0,1fr)}
 .wf-call-invite-sheet>div button{text-align:start;overflow-wrap:anywhere}
 .wf-call-invite-sheet [role=status]:empty{display:none}
-.wf-calling-panel .wf-call-utilities:not([hidden]){z-index:6}
+.wf-calling-panel .wf-call-utilities:not([hidden]):has([data-call-control=addPerson]){z-index:6;pointer-events:none}
+.wf-call-utilities:not([hidden]) > *{pointer-events:auto}
