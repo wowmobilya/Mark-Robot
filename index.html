@@ -36,6 +36,12 @@ const wfTakeOwnerActivation=(()=>{
   return take;
 })();
 </script>
+<script id="wf-initial-theme">
+try {
+  const theme = localStorage.getItem("wf_theme");
+  if (theme === "dark" || theme === "light") document.documentElement.dataset.theme = theme;
+} catch (_) {}
+</script>
 <script>
 if(/^\/chat(?:\/index\.html|\/)?$/.test(location.pathname)){
   window.WFMarkChatApp=true;
@@ -6499,7 +6505,7 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
 <script src="wow-dialog.js?v=1" defer></script>
 <script src="owner-invite.js?v=288" defer></script>
 <script src="company-join.js?v=268" defer></script>
-<script src="accounts-access.js?v=286" defer></script>
+<script src="accounts-access.js?v=292" defer></script>
 <script src="cart-page.js?v=1" defer></script>
 <script src="operations-workspace.js?v=271" defer></script>
 <link rel="stylesheet" href="workflow-workspace.css?v=271">
@@ -6633,7 +6639,7 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
 <link rel="stylesheet" href="modules/chat/polls.css?v=281">
 <script src="modules/chat/settings.js?v=282" defer></script>
 <script src="modules/chat/native-adapter.js?v=290" defer></script>
-<script src="modules/chat/workspace.js?v=290" defer></script>
+<script src="modules/chat/workspace.js?v=292" defer></script>
 <script src="modules/chat/entry.js?v=281" defer></script>
 <link rel="stylesheet" href="modules/chat/styles.css?v=289">
 <link rel="stylesheet" href="modules/chat/settings.css?v=282">

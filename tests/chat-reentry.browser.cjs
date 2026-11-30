@@ -313,3 +313,28 @@ test('native room, text outbox and advanced actions share the scoped web workspa
   await page.evaluate(()=>{allowed=false;dispatchEvent(new Event('wf-account-access-change'));});
   await page.locator('.wf-module-notice').waitFor();assert.deepEqual(await state(),{screen:'hide'});
 });
+test('unconfirmed empty encrypted inbox and a transient outage keep loading until the server supplies the target room without reentry',async t=>{
+  const browser=await launch();t.after(()=>browser.close());const page=await browser.newPage({viewport:{width:390,height:844}});
+  await page.addInitScript(()=>{window.fixtureRooms=[];});await prepare(page,{employee:true});await page.locator('.wf-chat-rooms .wf-chat-empty').waitFor();
+  await page.reload();await prepare(page,{employee:true,hold:true,initial:false});
+  const rooms=page.locator('.wf-chat-rooms');
+  await rooms.locator('.wf-chat-loading').waitFor();
+  assert.equal(await rooms.locator('.wf-chat-empty').count(),0);
+  await page.evaluate(()=>{window.seenEmpty=false;new MutationObserver(()=>{
+    if(document.querySelector('.wf-chat-rooms .wf-chat-empty'))seenEmpty=true;
+  }).observe(document.querySelector('.wf-chat-rooms'),{childList:true,subtree:true});window.roomsFailure=true;unlockNetwork();});
+  await page.waitForFunction(()=>requestLog.some(row=>row.action==='chat.rooms'));
+  await rooms.getByText('Waiting for a connection to load your conversations…').waitFor();
+  await page.evaluate(()=>{window.fixtureRooms=[room];roomsFailure=false;});
+  await page.locator('[data-msg="64"]').waitFor({state:'attached',timeout:11000});
+  assert.equal(await page.evaluate(()=>seenEmpty),false);
+});
+test('persisted dark theme is applied by the production head before subsequent scripts and content',async t=>{
+  const browser=await launch();t.after(()=>browser.close());const page=await browser.newPage();
+  await page.addInitScript(()=>localStorage.setItem('wf_theme','dark'));
+  const source=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8'),marker=source.indexOf('<script id="wf-initial-theme">');
+  assert(marker>source.indexOf('id="wf-owner-activation-bootstrap"'));
+  const head=source.slice(0,source.indexOf('</script>',marker)+9);
+  await page.route('https://theme.test/',r=>r.fulfill({contentType:'text/html',body:head+'<script>window.beforeBody=[document.documentElement.dataset.theme,!!document.body];</script></head><body>Chat</body></html>'}));
+  await page.goto('https://theme.test/');assert.deepEqual(await page.evaluate(()=>beforeBody),['dark',false]);
+});

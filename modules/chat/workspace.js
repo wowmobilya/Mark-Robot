@@ -138,6 +138,7 @@
     moreFiles:['More files','المزيد من الملفات','Daha fazla dosya','Plus de fichiers','Ещё файлы'],
     nativeFiles:['My files','ملفاتي','Dosyalarım','Mes fichiers','Мои файлы'],
     noFiles:['No files available.','لا توجد ملفات متاحة.','Kullanılabilir dosya yok.','Aucun fichier disponible.','Нет доступных файлов.'],
+    reconnectInbox:['Waiting for a connection to load your conversations…','بانتظار الاتصال لتحميل محادثاتك…','Sohbetlerin yüklenmesi için bağlantı bekleniyor…','En attente de connexion pour charger vos discussions…','Ожидание подключения для загрузки бесед…'],
     loading:['Loading…','جار التحميل…','Yükleniyor…','Chargement…','Загрузка…'],
     mediaOffline:['Connect to load this preview.','اتصل بالإنترنت لتحميل المعاينة.','Bu önizlemeyi yüklemek için bağlanın.','Connectez-vous pour charger cet aperçu.','Подключитесь для загрузки предпросмотра.'],
     mediaFailed:['Preview unavailable. Tap to open or retry.','المعاينة غير متاحة. اضغط لفتحها أو إعادة المحاولة.','Önizleme kullanılamıyor. Açmak veya yeniden denemek için dokunun.','Aperçu indisponible. Touchez pour ouvrir ou réessayer.','Предпросмотр недоступен. Нажмите, чтобы открыть или повторить.']
@@ -151,7 +152,7 @@
     const identity=()=>{if(api.getCacheIdentity)return api.getCacheIdentity()||'';const s=api.getSession?.();return JSON.stringify([s?.currentAccount?.id,s?.workspaceId,s?.sessionVersion,s?.authGeneration]);};
     const mountedIdentity=identity();
     const roomViews=new Map();
-    let restoredView=false,openingRoom=false,initializing=true,roomsLoaded=false;
+    let restoredView=false,openingRoom=false,initializing=true,roomsLoaded=false,waitingForInbox=false;
     const boundDialogs=new Map();
     let editingMentions=new Map();
     let sheetObserver=null,fitSheet=()=>{},updateComposeAction=()=>{};
@@ -489,9 +490,9 @@
       sideTools.append(searchBox,filters);
     }
     function drawRooms(){
-      const signature=JSON.stringify([roomsLoaded,rooms,rooms.filter(r=>r.last?.expiresAt&&Date.parse(r.last.expiresAt)<=Date.now()).map(r=>r.id),room?.id,language,archived,roomSearch,roomFilter]);if(roomsView===signature)return;roomsView=signature;roomList.replaceChildren();roomList.setAttribute('aria-busy',String(!roomsLoaded));
+      const signature=JSON.stringify([roomsLoaded,waitingForInbox,rooms,rooms.filter(r=>r.last?.expiresAt&&Date.parse(r.last.expiresAt)<=Date.now()).map(r=>r.id),room?.id,language,archived,roomSearch,roomFilter]);if(roomsView===signature)return;roomsView=signature;roomList.replaceChildren();roomList.setAttribute('aria-busy',String(!roomsLoaded));
       if(!roomsLoaded){
-        const loading=el('div',null,'wf-chat-loading');loading.setAttribute('role','status');loading.append(el('span',t('loading')));
+        const loading=el('div',null,'wf-chat-loading');loading.setAttribute('role','status');loading.append(el('span',t(waitingForInbox?'reconnectInbox':'loading')));
         for(let i=0;i<4;i++){const row=el('div',null,'wf-chat-skeleton-row');row.setAttribute('aria-hidden','true');row.append(el('i'),el('b'));loading.append(row);}
         roomList.append(loading);return;
       }
@@ -517,11 +518,17 @@
     }
     async function refreshRooms(force=false){
       const seq=++roomSeq;let result;
-      try{result=await api.request('chat.rooms',{},{refresh:force===true});}
-      catch(error){if(alive&&seq===roomSeq&&(error.code==='ACCESS_DENIED'||error.status===401||error.status===403)){
+      try{result=await api.request('chat.rooms',{},{refresh:force===true||!roomsLoaded});}
+      catch(error){if(alive&&seq===roomSeq&&!roomsLoaded&&['NETWORK','OFFLINE_NOT_CACHED'].includes(error.code)){waitingForInbox=true;drawRooms();}
+      if(alive&&seq===roomSeq&&(error.code==='ACCESS_DENIED'||error.status===401||error.status===403)){
         rooms=[];suspendedDrafts.clear();composers.clear();drafts.clear();draftBases.clear();draftConflicts.clear();heldCaptions.clear();draftMentions.clear();clearPreviewImages();durable.clear();retrySends.clear();noticeCursors.clear();noticesReady=false;noticeWatermark='0';incomingNotice=null;drawNotice();leaveRoom(false);closeDialogs();}throw error;}
       if(!alive||seq!==roomSeq)return;
-      rooms=result.rooms||[];roomsLoaded=true;directory?.reconcile(rooms);scrubInbox();
+      // Only a completed server response may confirm an empty inbox.
+      if(!Array.isArray(result?.rooms))return;
+      if(!result.rooms.length&&(result._sync?.stale||result._sync?.source==='device')){
+        if(!roomsLoaded){waitingForInbox=!!result._sync?.stale;drawRooms();}return;
+      }
+      rooms=result.rooms;roomsLoaded=true;waitingForInbox=false;directory?.reconcile(rooms);scrubInbox();
       if(!result._sync?.stale&&result._sync?.source!=='device'){
         const authorized=new Set(rooms.map(r=>r.id));
         for(const [key,item] of durable)if(!authorized.has(item.roomId))durable.delete(key);
@@ -1950,8 +1957,9 @@
       scrubInbox();drawNotice();drawRooms();
     }
     async function poll(){
-      if(polling||initializing||openingRoom||!alive||root.document.hidden||api.isRevalidating?.()||!me)return;polling=true;
+      if(polling||initializing||openingRoom||!alive||root.document.hidden||api.isRevalidating?.())return;polling=true;
       try{
+        if(!me||!roomsLoaded){await init();return;}
         await refreshRooms();await loadFeed();
         refreshProduction(root.navigator.onLine!==false&&!api.getConnection?.()?.offlineVerified&&!feed?._sync?.stale);
         await callUI?.refresh?.();pendingStatus();
@@ -1959,7 +1967,7 @@
     }
     function restoreView(saved){
       if(!saved||saved.identity!==mountedIdentity||identity()!==mountedIdentity||!api.can('chat.view')||!saved.me||!Array.isArray(saved.rooms))return false;
-      me=saved.me;rooms=saved.rooms;roomsLoaded=true;scrubInbox();restoredView=true;
+      me=saved.me;rooms=saved.rooms;roomsLoaded=rooms.length>0;scrubInbox();restoredView=true;
       const available=new Set(rooms.map(r=>r.id));
       for(const [id,value] of saved.views||[])if(available.has(id)&&value?.feed)roomViews.set(id,value);
       for(const [id,value,observed] of saved.drafts||[])if(available.has(id)&&typeof value==='string'){
@@ -1979,7 +1987,7 @@
     async function restoreDeviceView(){
       if(restoredView||!api.readCached)return;
       const [profile,inbox]=await Promise.all([api.readCached('chat.init'),api.readCached('chat.rooms')]);
-      if(!alive||identity()!==mountedIdentity||!inbox?.rooms)return;
+      if(!alive||identity()!==mountedIdentity||!inbox?.rooms?.length)return;
       restoreView({identity:mountedIdentity,me:profile?.me||api.getSession?.()?.currentAccount,rooms:inbox.rooms});
     }
     async function init(){
@@ -1988,7 +1996,7 @@
       await restoreDeviceView();
       try{const r=await req('init');if(!alive)return;me=r.me;}
       catch(e){if(!['NETWORK','OFFLINE_NOT_CACHED'].includes(e?.code))throw e;me=api.getSession?.()?.currentAccount;if(!me)throw e;}
-      sideHeader();await refreshRooms();if(!alive)return;await callUI?.refresh?.();
+      sideHeader();await refreshRooms();if(!alive||!roomsLoaded)return;await callUI?.refresh?.();
       if(me&&api.getSession?.()?.authenticated&&identity()===mountedIdentity)guide?.maybeOpen({deepLink:!!(params.roomId||params.callId||params.ownerSupport)});
       if(restoredView&&(openingRoom||room||!params.roomId&&!params.ownerSupport))return;
       if(params.ownerSupport===true){
