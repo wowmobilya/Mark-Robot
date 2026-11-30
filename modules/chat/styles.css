@@ -637,9 +637,10 @@ html[data-theme=dark] #page-chat .wf-chat-receipt[data-read=true] {color:#70ceff
   #page-chat .wf-chat-dock button[aria-current=page] {color:var(--mark-chat-accent);background:var(--mark-chat-soft);font-weight:750}
   #page-chat .wf-chat-dock button:focus-visible {outline:2px solid var(--mark-chat-accent);outline-offset:-2px}
   #page-chat .wf-chat:not([data-native-chat-presented])[data-screen=rooms] .wf-chat-side {box-sizing:border-box;padding-block-end:var(--chat-dock-space)}
-  #page-chat .wf-chat :is(.wf-chat-settings-page,.wf-call-directory-page) {inset-block-end:var(--chat-dock-space)}
+  #page-chat .wf-chat .wf-call-directory-page,
+  #page-chat .wf-chat .wf-chat-settings-page[data-settings-view=home] {box-sizing:border-box;padding-block-end:var(--chat-dock-space)!important}
   #page-chat:has(input:focus,textarea:focus)[style*='--wf-chat-keyboard-space'] .wf-chat .wf-chat-dock,
   #page-chat .wf-chat:has(>.wf-chat-settings-page:not([data-settings-view=home])) .wf-chat-dock,
   body:has(dialog.wf-calling-panel[open]) #page-chat .wf-chat .wf-chat-dock {display:none!important}
-  #page-chat:has(input:focus,textarea:focus)[style*='--wf-chat-keyboard-space'] .wf-chat :is(.wf-chat-settings-page,.wf-call-directory-page){inset-block-end:0}
+  #page-chat:has(input:focus,textarea:focus)[style*='--wf-chat-keyboard-space'] .wf-chat :is(.wf-chat-settings-page,.wf-call-directory-page){padding-block-end:0!important}
 }
