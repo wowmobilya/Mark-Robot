@@ -145,7 +145,7 @@ test('chat settings are full pages with working profile, room preferences, feedb
       const labels={en:'Chat settings',ar:'إعدادات الدردشة',tr:'Mark Sohbet ayarları',fr:'Réglages du chat',ru:'Настройки чата'};
       await page.locator('.wf-chat-head').getByRole('button',{name:labels[lang],exact:true}).click();
       const settings=page.locator('.wf-chat-settings-page'),box=await settings.boundingBox();assert.equal(box.x,0);assert.equal(box.y,0);assert.equal(box.width,width);assert.equal(box.height,height);
-      assert.equal(await page.locator('dialog[open]').count(),0);assert.equal(await settings.locator('[data-setting]').count(),4);
+      assert.equal(await page.locator('dialog[open]').count(),0);assert.equal(await settings.locator('[data-setting]').count(),5);assert.equal(await settings.locator('[data-setting="privacy"]').count(),1);
       if(lang==='ar'||lang==='en')await screenshot(page,'settings-home-'+lang);
       await settings.locator('[data-setting="profile"]').click();const name=settings.locator('input:not([type="file"]):not([type="checkbox"])').first();await name.fill('Updated Registered Name');
       await settings.locator('.wf-collab-primary').click();await settings.locator('[data-setting="profile"]').waitFor();assert.match(await settings.innerText(),/Updated Registered Name/);
