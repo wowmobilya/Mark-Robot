@@ -82,8 +82,8 @@ function create({api,displayName,lang,dialog,el,act}){
  function close(){stopGreeting();seq++;const view=panel;panel=null;if(view){view.body.replaceChildren();view.d.close();}}
  function check(){if(panel&&panel.scope!==allowed())close();}
  function face(){const img=el('img');img.src='/assets/mark-face.svg';img.alt='';img.width=44;img.height=44;return img;}
- function button(){
-  const b=act('',open,'wf-chat-room');b.dataset.roomId='mark:company-report';b.setAttribute('aria-label',t('title')+' · '+t('role'));
+ function button(beforeOpen){
+  const b=act('',()=>{if(allowed()){beforeOpen?.();open();}},'wf-chat-room');b.dataset.roomId='mark:company-report';b.setAttribute('aria-label',t('title')+' · '+t('role'));
   const avatar=el('span',null,'wf-chat-avatar');avatar.append(face());
   const info=el('span',null,'wf-chat-room-label');info.append(el('strong',t('title')),el('small',t('role')));b.append(avatar,info);return b;
  }
@@ -126,7 +126,7 @@ function create({api,displayName,lang,dialog,el,act}){
   }
   d.addEventListener('close',()=>{if(panel===view){stopGreeting();panel=null;seq++;}body.replaceChildren();},{once:true});select('summary');return true;
  }
- return {button,open,allowed,check,close};
+ return {button,open,allowed,check,close,matches:value=>['مارك ربوت','مارك روبوت','mark robot',t('title')].some(name=>name.toLocaleLowerCase(language()).includes(value.trim().toLocaleLowerCase(language())))};
 }
 root.WFCompanyReportContact={create};
 if(typeof module==='object'&&module.exports)module.exports={topic,answer};

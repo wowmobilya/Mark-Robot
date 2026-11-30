@@ -504,8 +504,8 @@
       const matches=rooms.filter(r=>!!r.archived===archived&&
         (roomFilter!=='followUp'||stages.includes(r.followUp))&&(roomFilter!=='unread'||Number(r.unread)>0)&&(roomFilter!=='groups'||['group','team'].includes(r.kind))&&
         [roomName(r),r.peer?.name,r.peer?.username].some(value=>value&&value.toLocaleLowerCase(language).includes(needle)));
-      const showReport=reportContact?.allowed()&&!archived&&roomFilter==='allChats'&&!needle;
-      if(showReport)roomList.append(reportContact.button());
+      const showReport=reportContact?.allowed()&&!archived&&roomFilter==='allChats'&&reportContact.matches(needle);
+      let reportPlaced=false;
       if(!matches.length&&!showReport)roomList.append(el('p',t(needle||roomFilter!=='allChats'||archived?'noRoomMatch':'noRooms'),'wf-chat-empty'));
       for(const r of matches){
         const b=act('',()=>openRoom(r.id),'wf-chat-room'+(room?.id===r.id?' active':''));b.setAttribute('aria-current',room?.id===r.id?'page':'false');addAvatar(b,r);
@@ -519,8 +519,9 @@
           const clock=el('time',new Intl.DateTimeFormat(language,today?{hour:'2-digit',minute:'2-digit'}:{month:'short',day:'numeric'}).format(when),'wf-chat-room-time');
           clock.dateTime=when.toISOString();meta.append(clock);}
         if(r.unread&&r.last?.mentionedMe){const ping=el('span','@','wf-chat-mention');ping.setAttribute('aria-label',t('mentionedYou'));meta.append(ping);}
-        if(r.unread){const count=el('span',String(r.unread),'wf-chat-badge');count.setAttribute('aria-label',r.unread+' '+t('unread'));meta.append(count);}b.append(meta);roomList.append(b);
+        if(r.unread){const count=el('span',String(r.unread),'wf-chat-badge');count.setAttribute('aria-label',r.unread+' '+t('unread'));meta.append(count);}b.append(meta);roomList.append(b);if(showReport&&!reportPlaced&&r.kind==='team'){roomList.append(reportContact.button());reportPlaced=true;}
       }
+      if(showReport&&!reportPlaced)roomList.append(reportContact.button());
     }
     async function refreshRooms(force=false){
       const seq=++roomSeq;let result;
