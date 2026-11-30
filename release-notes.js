@@ -52,6 +52,10 @@
     ]
   };
   const releases={
+    '304':{main:{
+      intro:['A softer conversation background makes messages easier to read.','أصبحت خلفية المحادثة أفتح وأهدأ للقراءة.','Daha açık sohbet arka planı mesajların okunmasını kolaylaştırır.','Un fond de conversation plus clair facilite la lecture.','Более светлый фон чата облегчает чтение сообщений.'],
+      entries:[['Conversation background','خلفية المحادثة','Sohbet arka planı','Fond de conversation','Фон чата'],['The light theme uses a lighter cream background.','أصبحت خلفية الوضع النهاري كريمية فاتحة.','Açık tema daha açık krem bir arka plan kullanır.','Le thème clair utilise un fond crème plus clair.','В светлой теме используется более светлый кремовый фон.']]
+    }},
     '303':{main:{
       intro:['Invite another person during a call.','فِيك تضيف شخص أثناء المكالمة.','Görüşme sırasında birini davet edin.','Invitez quelqu’un pendant un appel.','Пригласите ещё одного участника во время звонка.'],
       entries:[['Company reports','تقارير الشركة','Şirket raporları','Rapports d’entreprise','Отчёты компании'],['Owners can dictate Arabic report questions on supported Android devices, review them and send.','يستطيع المالك إملاء سؤال التقرير بالعربية على أجهزة أندرويد المدعومة ومراجعته قبل الإرسال.','Şirket sahibi desteklenen Android cihazlarda Arapça rapor sorularını dikte edip kontrol ederek gönderebilir.','Sur un Android compatible, le propriétaire peut dicter ses questions en arabe et les relire avant envoi.','На совместимом Android владелец может продиктовать вопрос об отчёте на арабском и проверить его перед отправкой.']]
