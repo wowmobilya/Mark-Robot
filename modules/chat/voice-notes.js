@@ -79,7 +79,7 @@
     node.title = value;
   }
 
-  function create({lang, el, act, roomNow, load, isCapturing}) {
+  function create({lang, el, act, roomNow, load, remember, isCapturing}) {
     const t = root.WFFileCore.translator(words, lang);
     const entries = new Map();
     let visible = new Map(), roomId = null, local = null, current = null, recorder = null;
@@ -94,6 +94,30 @@
       const row = visible.get(entry.message.id);
       return row?.asset?.id === entry.message.asset.id && !expired(entry);
     }
+    // Only the first two small visible notes may occupy RAM; no autoplay or speculative disk writes.
+    const warming=new Map(),watched=new WeakMap();
+    function clearWarm(entry){
+      const row=warming.get(entry);if(!row)return;
+      warming.delete(entry);row.controller.abort();
+    }
+    function warm(entry){
+      const cn=root.navigator?.connection,size=Number(entry.message?.asset?.bytes);
+      if(document.hidden||root.navigator?.onLine===false||cn?.saveData||['slow-2g','2g','3g'].includes(cn?.effectiveType)||
+        !authorized(entry)||entry.file||entry.message.expiresAt||!Number.isSafeInteger(size)||size<=0||size>384*1024||
+        warming.has(entry)||warming.size>=2)return;
+      const controller=new AbortController(),row={controller,task:null};warming.set(entry,row);
+      row.task=Promise.resolve().then(()=>load(entry.message,controller.signal)).then(blob=>{
+        if(!authorized(entry)||controller.signal.aborted||document.hidden||!blob?.size||blob.size>384*1024)throw Error('AUDIO_PREFETCH_CANCELLED');
+        return blob;
+      }).catch(()=>{if(warming.get(entry)===row)clearWarm(entry);return null;});
+    }
+    const observer=typeof root.IntersectionObserver==='function'?new root.IntersectionObserver(changes=>{
+      for(const event of changes){const entry=watched.get(event.target);if(!entry)continue;
+        if(event.isIntersecting&&event.intersectionRatio>=0.6)warm(entry);
+        else if(current!==entry)clearWarm(entry);
+      }
+    },{threshold:[0,0.6]}):null;
+    function dropWarm(){for(const entry of [...warming.keys()])clearWarm(entry);}
     function paint(entry) {
       const media = entry.media;
       if (media) {
@@ -149,7 +173,7 @@
     }
     function retire(entry) {
       if (entry.retired) return;
-      release(entry);
+      release(entry);observer?.unobserve(entry.node);clearWarm(entry);
       entry.retired = true;
       entry.timeline.querySelector('.wf-voice-wave')?.remove();
       const reason = expired(entry) ? 'expired' : 'unavailable';
@@ -269,9 +293,13 @@
         entry.controller = new AbortController();
         state(entry,'loading','loading');
         try {
-          const blob = entry.file || await load(entry.message, entry.controller.signal);
+          const pending=warming.get(entry);
+          let blob=entry.file||(pending&&await pending.task);
+          if(entry.sequence!==seq||!guard(entry))return;
+          if(!blob)blob=await load(entry.message,entry.controller.signal);
           if (entry.sequence !== seq || !guard(entry)) return;
           if (!(blob instanceof Blob) || !blob.size) throw Error('EMPTY_AUDIO');
+          if(!entry.file)remember?.(entry.message,blob);
           entry.restore = entry.position && entry.position < entry.duration ? entry.position : 0;
           entry.source = blob;entry.probeTried = false;entry.url = URL.createObjectURL(blob);
           bindMedia(entry).src = entry.url;
@@ -347,7 +375,7 @@
     function player(message) {
       if (disposed || !visible.has(message.id) || !roomNow(message.roomId)) return null;
       let entry = entries.get(message.id);
-      if (!entry) { entry = make(message,null);entries.set(message.id,entry); }
+      if (!entry) { entry = make(message,null);entries.set(message.id,entry);watched.set(entry.node,entry);observer?.observe(entry.node); }
       if (!authorized(entry)) retire(entry);
       translate(entry);return entry.node;
     }
@@ -398,17 +426,18 @@
       },250)};
       return node;
     }
-    function onVisibility() { if (document.hidden) interrupt(); }
+    function suspend(){dropWarm();interrupt();}
+    function onVisibility() { if (document.hidden) suspend(); }
     function otherMedia(event) { if (current && event.target !== current.media) interrupt(); }
     document.addEventListener('visibilitychange',onVisibility);
     document.addEventListener('play',otherMedia,true);
-    root.addEventListener('pagehide',interrupt);
+    root.addEventListener('pagehide',suspend);
     function dispose() {
-      disposed = true;stopClock();clearDraft();
+      disposed = true;observer?.disconnect();dropWarm();stopClock();clearDraft();
       for (const entry of entries.values()) retire(entry);
       entries.clear();visible.clear();
       document.removeEventListener('visibilitychange',onVisibility);
-      document.removeEventListener('play',otherMedia,true);root.removeEventListener('pagehide',interrupt);
+      document.removeEventListener('play',otherMedia,true);root.removeEventListener('pagehide',suspend);
     }
     return {player,draftPlayer,clearDraft,sync,stopPlayback:interrupt,recordControls,dispose};
   }
