@@ -25,6 +25,9 @@ revoke all on function private_voice.invitable(uuid,uuid,public.wow_accounts) fr
 create or replace function pg_temp.replace_voice_once(src text,old text,new_part text) returns text
 language plpgsql as $$
 begin
+ src:=replace(src,chr(13)||chr(10),chr(10));
+ old:=replace(old,chr(13)||chr(10),chr(10));
+ new_part:=replace(new_part,chr(13)||chr(10),chr(10));
  if (length(src)-length(replace(src,old,'')))/length(old)<>1 then raise exception 'Unexpected voice definition at %',left(old,80);end if;
  return replace(src,old,new_part);
 end $$;
