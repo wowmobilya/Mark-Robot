@@ -196,7 +196,6 @@
       if(!room||activityRoom!==room.id||!activity?.enabled||!activity.lastSeenAt)return '';
       const seen=new Date(activity.lastSeenAt);
       if(!Number.isFinite(seen.getTime())||seen.getTime()>Date.now()+60000)return '';
-      if(Date.now()-seen.getTime()<35000)return activityCopy()[2];
       return activityCopy()[0]+' · '+new Intl.DateTimeFormat(language,{dateStyle:'medium',timeStyle:'short'}).format(seen);
     }
     async function activitySettings(){
