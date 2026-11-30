@@ -754,7 +754,7 @@
         return scoped?.snap.value?.blob||null;
       }
       async function chatMediaPut(message,params,blob){
-        const scoped=await chatMediaRow(message,params);if(!scoped||!(blob instanceof Blob)||!blob.size||blob.size+512>db.limits.blobBytes)return;
+        const scoped=await chatMediaRow(message,params);if(!scoped||!(blob instanceof Blob)||!blob.size||blob.size>db.limits.blobBytes)return;
         const {verify,b,id,snap}=scoped,proofId=key('chat-asset',message.roomId,String(message.id)),grant=c.downloads.get(proofId);
         if(!grant||grant.until<=now()||!grant.mime||grant.mime!==blob.type)return;
         if(await digest(crypto,await blob.arrayBuffer())!==grant.digest)return;
