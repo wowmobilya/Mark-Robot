@@ -1,3 +1,4 @@
+import {createChatActions} from '../supabase/functions/wow-cloud/modules/chat.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {inflateRawSync} from 'node:zlib';
@@ -64,4 +65,22 @@ test('server rejects misleading image bytes and caller paths, and sends only ver
   assert.throws(()=>describeUpload(Uint8Array.of(137,80,78,71,13,10,26,10),'a.png','image/png'),/INVALID_MEDIA/);
   await assert.rejects(api['files.upload']({actor:a,body:{name:'../other',mime:'text/plain',requestId:randomUUID(),data:'QQ=='}}),/INVALID_REQUEST/);
   assert(!Object.hasOwn(api,'files.gc'));assert(!Object.hasOwn(api,'files.reserve'));assert(!Object.hasOwn(api,'files.finish'));
+});
+test('authorized chat initialization returns while the Edge runtime completes private attachment cleanup',async()=>{
+  const id='62000000-0000-4000-8000-000000000001',actor={userId:id,sessionId:id};
+  const asset='chat/'+[id,id,id,'a'.repeat(64)].join('/');let background,release;
+  const storageGate=new Promise(resolve=>{release=resolve;});const calls=[];
+  const actions=createChatActions({background:task=>{background=task;},moduleRpc:async(name,action,data)=>{
+    assert.equal(data.userId,id);assert.equal(data.sessionId,id);calls.push(action);
+    if(action==='init')return {me:{id}};if(action==='gc')return {objects:[{id,path:asset}]};return {};
+  },storage:{remove:async file=>{assert.equal(file,asset);calls.push('remove');await storageGate;}}});
+  const profile=await actions['chat.init']({actor,body:{}});
+  assert.deepEqual(profile,{me:{id}});assert.deepEqual(calls,['init','gc','remove']);
+  release();await background;assert.deepEqual(calls,['init','gc','remove','gcAck']);
+});
+test('denied chat initialization never starts or schedules attachment cleanup',async()=>{
+  const id='62000000-0000-4000-8000-000000000001',actor={userId:id,sessionId:id};
+  const actions=createChatActions({background:()=>assert.fail('unexpected background work'),storage:{remove:()=>assert.fail()},moduleRpc:async(name,action)=>{
+    assert.equal(action,'init');throw Error('ACCESS_DENIED');
+  }});await assert.rejects(actions['chat.init']({actor,body:{}}),/ACCESS_DENIED/);
 });

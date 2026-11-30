@@ -58,13 +58,18 @@ async function managedRelay(voiceTurn,fetchImpl){
     });
   }catch{return [];}
 }
-export function createChatActions({moduleRpc,storage,voiceTurn={},fetchImpl=fetch,relayEnabled=async()=>false}){
+export function createChatActions({moduleRpc,storage,voiceTurn={},fetchImpl=fetch,relayEnabled=async()=>false,background=globalThis.EdgeRuntime?.waitUntil?.bind(globalThis.EdgeRuntime)}){
   const {rpc,sign,upload,collect}=privateActions('chat',moduleRpc,storage);
   const room=b=>({roomId:uuid(b.roomId)});
   const message=b=>({...room(b),messageId:id(b.messageId)});
   const group=b=>({name:name(b.name,100),description:short(b.description??'',500,true),emoji:emoji(b.emoji),...(b.groupType===undefined?{}:{groupType:choice(b.groupType,['general','manufacturing'])})});
   const handlers={
-    init:async(a)=>{const me=await rpc(a,'init');await collect(a).catch(()=>{});return me;},
+    init:async(a)=>{
+      const profile=await rpc(a,'init');
+      const cleanup=collect(a).catch(()=>{});
+      if(background){try{background(cleanup);}catch{await cleanup;}}else await cleanup;
+      return profile;
+    },
     rooms:async(a,b)=>projectDelta(await rpc(a,'rooms'),'rooms',b._known),
     people:(a,b)=>rpc(a,'people',{query:short(b.query??'',100,true),offset:integer(b.offset??0,0,100000),staffOnly:bool(b.staffOnly??false),...(b.callableOnly===undefined?{}:{callableOnly:bool(b.callableOnly)})}),
     profile:(a,b)=>rpc(a,'profile',{name:short(b.name??'',100,true),status:short(b.status??'',160,true),assetId:optional(b.assetId,uuid)}),
