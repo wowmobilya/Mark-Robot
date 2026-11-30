@@ -28,7 +28,7 @@
     try{
       if(typeof value!=='string'||value.length>4096)return null;
       const url=new URL(value),app=new URL('./',base);
-      if(!['https:','http:'].includes(app.protocol)||url.username||url.password||value!==url.href)return null;
+      if(!['https:','http:'].includes(app.protocol)||url.username||url.password||value!==url.origin+url.pathname+url.search+url.hash)return null;
       const officialAlias=app.pathname==='/'&&deployedOrigins.has(app.origin)&&deployedOrigins.has(url.origin);
       if(url.origin!==app.origin&&!officialAlias)return null;
       const owner=new URL('platform/',app);

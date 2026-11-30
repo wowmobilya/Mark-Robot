@@ -371,6 +371,20 @@ html[data-theme=dark] .wf-login-onboarding > details[data-qr-type=device] > summ
 #wfAccountLock[data-entry-fit=mini] .wf-entry-sheet[data-wide=true]>label+button {grid-area:open}
 #wfAccountLock[data-entry-fit=mini] .wf-entry-sheet[data-wide=true]>[role=status] {grid-area:status}
 #wfAccountLock[data-entry-fit=mini] .wf-entry-sheet[data-wide=true]>.wf-qr-continue {grid-area:continue}
+/* In short landscape the live preview shares both manual-entry rows. */
+#wfAccountLock[data-entry-fit=mini] .wf-entry-sheet[data-wide=true]:has(>.wf-qr-viewport:not([hidden])) {
+  grid-template-areas:"head head" "mode mode" "camera link" "camera open" "stop status";
+  align-items:center;row-gap:4px;padding-block:6px;
+}
+#wfAccountLock[data-entry-fit=mini] .wf-entry-sheet[data-wide=true]:has(>.wf-qr-viewport:not([hidden]))>.wf-entry-sheet-hint {
+  display:none;
+}
+#wfAccountLock[data-entry-fit=mini] .wf-entry-sheet[data-wide=true]>.wf-qr-viewport {
+  block-size:clamp(6.75rem,35dvh,9rem);
+}
+#wfAccountLock[data-entry-fit=mini] .wf-entry-sheet[data-wide=true]:has(>.wf-qr-viewport:not([hidden]))>[role=status] {
+  padding:3px 6px;font-size:.84rem;line-height:1.35;
+}
 #wfAccountLock[data-entry-layout=landscape]:has(.wf-customer-auth-form) :is(.wf-login-setup,.wf-login-utilities),
 #wfAccountLock[data-entry-layout=landscape]:has(.wf-login-secondary:not([hidden])) :is(.wf-login-setup,.wf-login-utilities){display:none}
 #wfAccountLock[data-entry-layout=landscape]:has(.wf-login-secondary:not([hidden])) .wf-account-login-status{grid-column:1;align-self:center}
