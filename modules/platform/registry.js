@@ -90,11 +90,11 @@
     const assertAuthorized=()=>{if(identity!==scope(session())||!session().authenticated||!can('chat.edit'))throw Object.assign(failure(),{local:true});};
     // Android permission and output pickers can focus the app again mid-request.
     // Wait for that same account's verification, then check the current permissions.
-    async function afterResume(check=assertAuthorized){
-      while(identity===scope(session())&&session().authenticated&&revalidating()){
+    function afterResume(check=assertAuthorized){
+      if(identity===scope(session())&&session().authenticated&&revalidating()){
         const wait=root.WFAccountAccess?.whenRevalidated;
         if(!wait)throw Object.assign(Error('SESSION_CHECKING'),{code:'SESSION_CHECKING',local:true});
-        await wait();
+        return wait().then(()=>afterResume(check));
       }
       check();
     }
