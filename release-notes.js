@@ -51,7 +51,15 @@
       ['React or reply to a message from Android chat and choose the audio output during a call.','تفاعل مع رسالة أو اسحب للرد عليها من محادثة أندرويد، واختر مخرج الصوت أثناء المكالمة.','Android sohbetinde mesajlara tepki verin veya yanıtlayın. Aramada ses çıkışını seçin.','Réagissez ou répondez à un message sur Android et choisissez la sortie audio pendant un appel.','На Android можно отвечать на сообщения и оставлять реакции. Во время звонка можно выбрать аудиовыход.']
     ]
   };
+  function fasterAndroidUpdates(version){
+    return {
+      intro:["Android update "+version,"تحديث أندرويد "+version,"Android güncellemesi "+version,"Mise à jour Android "+version,"Обновление Android "+version],
+      entries:[["Faster update checks","فحص أسرع للتحديثات","Daha hızlı güncelleme kontrolü","Recherche plus rapide","Более быстрая проверка"],
+        ["After installation, the app can check again after five minutes, or after 30 seconds if the network check fails.","بعد التثبيت، يستطيع التطبيق فحص التحديثات مجدداً بعد خمس دقائق، وبعد 30 ثانية إذا فشل الفحص بسبب الشبكة.","Kurulumdan sonra uygulama beş dakika sonra, ağ hatasında ise 30 saniye sonra yeniden kontrol edebilir.","Après installation, l’application peut vérifier à nouveau après cinq minutes, ou après 30 secondes en cas d’erreur réseau.","После установки приложение может повторить проверку через пять минут, а при ошибке сети — через 30 секунд."]]
+    };
+  }
   const releases={
+    '309':{main:fasterAndroidUpdates('0.6.27'),admin:fasterAndroidUpdates('1.0.5')},
     '308':{main:{
       intro:['Company account access','الوصول إلى حساب الشركة','Şirket hesabına erişim','Accès au compte entreprise','Доступ к рабочему аккаунту'],
       entries:[['Password changes','تغيير كلمة المرور','Parola değişiklikleri','Changements de mot de passe','Смена пароля'],['After an administrator changes your password, use the new password the next time you sign in.','إذا غيّر المسؤول كلمة مرورك، استخدم الكلمة الجديدة عند تسجيل الدخول التالي.','Yöneticiniz parolanızı değiştirdiyse sonraki girişinizde yeni parolayı kullanın.','Si un administrateur change votre mot de passe, utilisez le nouveau à votre prochaine connexion.','Если администратор изменил ваш пароль, при следующем входе используйте новый.']]
