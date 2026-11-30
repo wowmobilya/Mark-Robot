@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {randomUUID,createHash} from 'node:crypto';
+import {randomUUID,createHash,createHmac} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
 import {createProviderTestDatabase} from '../supabase/testing/provider-fixtures.mjs';
 import {formatPushPayload} from '../supabase/functions/wow-cloud/push-events.mjs';
@@ -187,4 +187,22 @@ test('a notification resumes its exact authorized invitation; closing the chat p
  response.participants[0].status='joined';
  const answeredOnOtherDevice=open(roomId);await answeredOnOtherDevice.poll();assert.equal(answeredOnOtherDevice.getState().call,null);
  answeredOnOtherDevice.stop();assert(requests.every(([action])=>action==='chat.call.status'));
+});
+
+test('locked explicit decline needs the current device proof and its original authorized invitation',async t=>{
+ const {db,workspace,owner,customer,ownerSid,customerSid,room}=await setup();t.after(()=>db.close());
+ const endpoint='https://fcm.googleapis.com/mark-robot/native/'+'z'.repeat(40),key=Buffer.alloc(16,9).toString('base64url');
+ await db.exec("update public.wow_push_control set enabled=true; insert into vault.secrets(name,secret) values('wow_push_vapid_public',repeat('A',87))");
+ const data={userId:customer,sessionId:customerSid,expectedSessionVersion:1,language:'en',deviceId:'decline-fixture',
+   endpointHash:createHash('sha256').update(endpoint).digest('hex'),subscription:{endpoint,keys:{auth:key}}};
+ const sub=(await db.query("select public.wow_service('push.subscribe',$1) as s",[data])).rows[0].s;
+ const call=await makeCall(db,owner,ownerSid,room,'video');
+ const event=(await db.query("select id from public.wow_push_events where kind='call' and recipient_id=$1",[customer])).rows[0].id;
+ const status=async()=>(await db.query('select status from wow_voice.participants where call_id=$1 and account_id=$2',[call.id,customer])).rows[0].status;
+ const sign=(binding,id)=>createHmac('sha256',createHash('sha256').update('mark.robot.native.decline.v1\n'+key).digest()).update(binding+'\n'+id).digest('hex');
+ const decline=(id,binding,proof)=>db.query('select public.wow_native_decline($1,$2,$3)',[id,binding,proof]);
+ await decline(event,sub.bindingId,'0'.repeat(64));assert.equal(await status(),'invited');
+ const other=randomUUID();await decline(other,sub.bindingId,sign(sub.bindingId,other));assert.equal(await status(),'invited');
+ await decline(event,sub.bindingId,sign(sub.bindingId,event));assert.equal(await status(),'declined');
+ await decline(event,sub.bindingId,sign(sub.bindingId,event));assert.equal(await status(),'declined');
 });

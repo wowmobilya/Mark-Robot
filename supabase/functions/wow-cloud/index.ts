@@ -117,6 +117,13 @@ Deno.serve(async(req:Request)=>{
       return Response.json({ok:true,service:'mark-robot',checkedAt:state.checkedAt,turnConfigured,turnProvider,androidPushConfigured:Boolean(androidFcm.configured),orderSmsConfigured:orderSms.configured,statementChannels:statements.configured},{headers:{'Cache-Control':'no-store','Access-Control-Allow-Origin':'*'}});
     }catch(_){return Response.json({ok:false,service:'mark-robot'},{status:503,headers:{'Cache-Control':'no-store','Access-Control-Allow-Origin':'*'}});}
   }
+  if(/^\/(?:functions\/v1\/)?wow-cloud\/native-decline$/.test(new URL(req.url).pathname)){
+    const uuid=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
+    const event=req.headers.get('X-Mark-Event')||'',binding=req.headers.get('X-Mark-Binding')||'',proof=req.headers.get('X-Mark-Proof')||'';
+    if(req.method!=='POST'||req.headers.has('origin')||!uuid.test(event)||!uuid.test(binding)||!(/^[0-9a-f]{64}$/.test(proof)))return new Response(null,{status:400});
+    try{await remote.nativeDecline(event,binding,proof);return new Response(null,{status:204});}
+    catch{return new Response(null,{status:503});}
+  }
   if(new URL(req.url).pathname.endsWith('/push-worker')){
     if(!worker){
       const [{createPushWorker},{generateRequestDetails}]=await Promise.all([import('./push-worker.mjs'),import('npm:web-push@4.0.0')]);

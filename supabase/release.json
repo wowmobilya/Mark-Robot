@@ -73,7 +73,8 @@
     "modules/chat-draft-handoff.sql",
     "modules/native-call-push.sql",
     "modules/android-fcm-push.sql",
-    "modules/native-smart-previews.sql"
+    "modules/native-smart-previews.sql",
+    "modules/native-call-decline.sql"
   ],
   "liveAcceptanceRequired": [
     "authorized-target-inventory-and-backup",
