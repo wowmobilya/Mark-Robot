@@ -718,9 +718,9 @@
     html body #sideOv.open { opacity: 1; visibility: visible; pointer-events: auto; }
   }
   @media (max-width:1024px) and (prefers-reduced-motion:no-preference) {
-    html:not([data-wf-motion="reduced"]) body #sideOv { transition: opacity .22s ease, visibility 0s linear .22s; }
+    html:not([data-wf-motion="reduced"]) body #sideOv { transition: opacity .14s ease, visibility 0s linear .14s; }
     html:not([data-wf-motion="reduced"]) body #sideOv.open { transition-delay: 0s; animation: none; }
-    html:not([data-wf-motion="reduced"]) body #sidebar { transition: transform .26s cubic-bezier(.22,.75,.18,1) !important; }
+    html:not([data-wf-motion="reduced"]) body #sidebar { transition: transform .16s cubic-bezier(.22,.75,.18,1) !important; }
   }
 }
 
@@ -760,7 +760,7 @@
   #wfSidebarSearch:not([hidden]) { margin-block-start: 6px; }
   #wfSidebarSearch[hidden] { display: none !important; }
   @media (prefers-reduced-motion: no-preference) {
-    html:not([data-wf-motion="reduced"]) #wfSidebarSearch:not([hidden]) { animation: wfPanelReveal .16s ease-out; }
+    html:not([data-wf-motion="reduced"]) #wfSidebarSearch:not([hidden]) { animation: wfPanelReveal .12s ease-out; }
   }
 }
 
@@ -1700,5 +1700,33 @@
       padding-inline: 5px;
       font-size: .73rem;
     }
+  }
+}
+
+/* Keep translated sidebar labels within their rows at narrow widths and large text sizes. */
+@media screen {
+  html body #sidebar:not(.wf-icon-rail) .nav-item > span:nth-child(2),
+  html body #sidebar:not(.wf-icon-rail) .wf-group-toggle {
+    min-width: 0;
+    white-space: normal !important;
+    overflow-wrap: anywhere;
+    line-height: 1.35;
+    text-align: start;
+  }
+  html body #sidebar:not(.wf-icon-rail) .nav-item {
+    height: auto;
+    min-height: 46px;
+  }
+  html body #sidebar:not(.wf-icon-rail) .wf-group-toggle {
+    width: 100%;
+    gap: 10px;
+  }
+  html body #sidebar:not(.wf-icon-rail) .wf-group-toggle::after {
+    flex: 0 0 7px;
+  }
+  html body #sidebar:not(.wf-icon-rail) .wf-sidebar-brand strong {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    line-height: 1.25;
   }
 }

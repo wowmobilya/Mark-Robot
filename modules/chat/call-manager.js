@@ -692,7 +692,7 @@
   }
   async function setEffects(value){
    const {background,skin}=value||{};
-   if(!['off','blur','studio'].includes(background)||!Number.isInteger(skin)||skin<0||skin>100||!call||call.kind!=='video'||!local||cameraChanging||!root.WFCallVideoEffects?.supported())throw fail('VIDEO_EFFECTS_UNAVAILABLE');
+   if(!['off','blur','studio','room1','room2','room3','room4','room5','room6','room7'].includes(background)||!Number.isInteger(skin)||skin<0||skin>100||!call||call.kind!=='video'||!local||cameraChanging||!root.WFCallVideoEffects?.supported())throw fail('VIDEO_EFFECTS_UNAVAILABLE');
    const cid=call.id,token=mediaToken,stream=local,prior=effects,settings={background,skin};
    const current=()=>currentCall(cid,token)&&local===stream&&cameraEnabled&&sessionScope()===initialScope&&!!initialScope;
    const check=()=>{if(!current())throw fail('CALL_CANCELLED');};check();
