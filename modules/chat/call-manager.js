@@ -361,7 +361,7 @@
   async function signal(frame){
    if(!frame||!call||frame.callId!==call.id||!valid(frame.from)||frame.from===me||
      !accepted(call).some(p=>p.id===frame.from))return;
-   if(frame.type==='hello'){publishCamera(frame.from);return;}
+   if(frame.type==='hello'){await syncPeers();publishCamera(frame.from);return;}
    if(frame.type!=='signal'||frame.to!==me)return;
    const peer=await buildPeer(frame.from);if(!peer||call?.id!==frame.callId||peers.get(frame.from)!==peer)return;
    const pc=peer.pc;
@@ -428,7 +428,7 @@
   }
   const pendingInvites=new Map();
   function inviteContext(){
-   if(!alive||!initialScope||sessionScope()!==initialScope||call?.status!=='active'||
+   if(!alive||!initialScope||sessionScope()!==initialScope||call?.status!=='active'||call.callOnly===true||api.getSession?.()?.role==='customer'||
       !accepted(call).some(p=>p.id===me))throw fail('VOICE_CALL_UNAVAILABLE');
    return {callId:call.id,roomId:call.roomId};
   }
@@ -507,11 +507,18 @@
     const row=await request(renew?'heartbeat':'status',{callId:cid});
     if(!currentCall(cid,token))return;
     if(!callValid(row)||!row.participants?.some(p=>p.id===me&&['invited','joined'].includes(p.status))){cleanup();fetchHistory();return;}
+    const previousJoined=new Set(accepted(call).map(p=>p.id));
     call=row;
     const joined=new Set(accepted(row).map(p=>p.id));
     for(const [uid,peer] of peers)if(!joined.has(uid))disconnectPeer(uid,peer);
     emit();
-    if(call.status==='active'&&local)await openCallChannel();
+    if(call.status==='active'&&local){
+     if(!callChannel)await openCallChannel();
+     else if([...joined].some(uid=>uid!==me&&!previousJoined.has(uid))){
+      await callChannel.broadcast({type:'hello',callId:cid,from:me}).catch(()=>{});
+      if(currentCall(cid,token))await syncPeers();
+     }
+    }
     // Ringing can become active during the status request. Send its first
     // heartbeat immediately, including when the call channel took time to join.
     if(currentCall(cid,token)&&!renew&&local&&call.status==='active'&&Date.now()-heartAt>14000){

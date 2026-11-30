@@ -1,7 +1,7 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),path=require('node:path');
 const {chromium}=require('playwright');
-test('employee calls the owner across two signed sessions, transfers actual RTC audio, and selects the owner output',async t=>{
+async function callFixture(t){
  const {voiceServiceFixture}=await import('./fixtures/voice-service.mjs');
  const db=await voiceServiceFixture();t.after(()=>db.db.close());
  const room=(await db.db.query('select wow_collab.direct_room($1,$2,$3) id',[db.workspace,db.people.worker.id,db.people.owner.id])).rows[0].id;
@@ -17,20 +17,24 @@ test('employee calls the owner across two signed sessions, transfers actual RTC 
    return db.request(who,verb,payload);
   });
   await page.goto(origin);for(const f of ['call-manager','call-ui'])await page.addScriptTag({path:path.join(__dirname,'../modules/chat',f+'.js')});
-  await page.evaluate(({id,organization,peer})=>{
+  await page.evaluate(({id,organization,peerIds})=>{
    // The database fixture supplies separate real signed session actors; only the external realtime relay is local.
    window.WFCallRealtime={create(cfg){let channel;return {
     async connect(){await cfg.credentials();channel=new BroadcastChannel(cfg.topic);channel.onmessage=e=>cfg.onBroadcast(e.data);cfg.onStatus('connected');},
-    isConnected:()=>!!channel,presence:()=>[{key:peer},{key:id}],async broadcast(message){channel?.postMessage(message);},stop(){channel?.close();}
+    isConnected:()=>!!channel,presence:()=>peerIds.map(key=>({key})),async broadcast(message){channel?.postMessage(message);},stop(){channel?.close();}
    };}};
    const getSession=()=>({authenticated:true,userId:id,workspaceId:organization,authGeneration:1,sessionVersion:1});
    window.routes=[];window.MarkCallAudioPort={postMessage(raw){const p=JSON.parse(raw);routes.push(p.action);
     const speaker=p.action==='chooseOutput';queueMicrotask(()=>this.onmessage?.({data:JSON.stringify({id:p.id,value:{status:'handled',ready:true,speaker,label:speaker?'Speaker':'Receiver'}})}));}};
    const create=WFCallManager.create;window.WFCallManager={create(opts){window.manager=create({...opts,onState(s){window.callState=s;opts.onState(s);}});return manager;}};
    window.ui=WFChatCallUI.mount({container:document.body,lang:'en',api:{can:()=>true,getSession,request:async(action,payload)=>{try{return await voiceRpc(action,payload);}catch(e){const code=String(e.message).match(/SESSION_(?:REVOKED|EXPIRED)|AUTH_REQUIRED|ACCESS_DENIED/)?.[0];if(code)throw Object.assign(Error(code),{code,status:code==='ACCESS_DENIED'?403:401});throw e;}},realtimeCredentials:async()=>({userId:id})}});
-  },{id:db.people[who].id,organization:db.workspace,peer:db.people[who==="owner"?"worker":"owner"].id});
+  },{id:db.people[who].id,organization:db.workspace,peerIds:['owner','worker','third'].map(name=>db.people[name].id)});
   return page;
  }
+ return {db,room,open,events};
+}
+test('employee calls the owner across two signed sessions, transfers actual RTC audio, and selects the owner output',async t=>{
+ const {db,room,open,events}=await callFixture(t);
  const a=await open('worker'),b=await open('owner');
  const call=await a.evaluate(room=>manager.start({id:room},'audio'),room);
  await b.evaluate(()=>manager.poll());const incoming=b.locator('dialog[open]');await incoming.waitFor();
@@ -48,4 +52,29 @@ test('employee calls the owner across two signed sessions, transfers actual RTC 
  await b.evaluate(()=>manager.poll());await b.waitForFunction(()=>!manager.getState().call);
  assert.equal(await b.evaluate(()=>manager.getState().localStream),null);
  await a.evaluate(()=>manager.finish());assert.equal((await db.request('worker','history',{roomId:room})).history[0].status,'completed');
+});
+
+for(const kind of ['audio','video'])test('a joined participant adds a third human to a live '+kind+' call without disclosing the original chat',async t=>{
+ const {open,db,room,events}=await callFixture(t);
+ const fs=require('node:fs/promises');
+ await db.db.exec(await fs.readFile(path.join(__dirname,'../supabase/modules/call-live-invites.sql'),'utf8'));
+ const [caller,owner,guest]=await Promise.all([open('worker'),open('owner'),open('third')]);
+ const cid=(await caller.evaluate(({room,kind})=>manager.start({id:room},kind),{room,kind})).id;
+ await owner.evaluate(()=>manager.poll());await owner.getByRole('button',{name:'Answer',exact:true}).click();
+ await owner.waitForFunction(()=>callState.call?.status==='active');await caller.evaluate(()=>manager.poll());
+ const target=db.people.third.id;
+ assert((await caller.evaluate(()=>manager.invitePeople('third'))).some(p=>p.id===target));
+ await caller.evaluate(id=>Promise.all([manager.invitePerson(id),manager.invitePerson(id)]),target);
+ assert.equal(events.filter(([who,v])=>who==='worker'&&v==='invite').length,1);
+ await guest.evaluate(()=>manager.poll());assert.equal(await guest.locator('dialog header strong').innerText(),'worker');
+ await guest.getByRole('button',{name:'Answer',exact:true}).click();
+ await guest.waitForFunction(()=>callState.call?.status==='active');
+ await Promise.all([caller,owner].map(p=>p.evaluate(()=>manager.poll())));
+ for(const page of [caller,owner,guest]){
+  await page.waitForFunction(()=>callState.peers.length===2&&Array.from(document.querySelectorAll('.wf-calling-videos audio')).filter(e=>e.srcObject?.getAudioTracks().some(t=>t.readyState==='live')).length===2);
+  if(kind==='video')await page.waitForFunction(()=>Array.from(document.querySelectorAll('.wf-calling-videos video')).filter(e=>e.videoWidth>0&&e.readyState>=2).length===2);
+ }
+ assert.equal((await db.db.query('select count(*)::int n from wow_collab.members where room_id=$1 and account_id=$2',[room,target])).rows[0].n,0);
+ assert.equal((await db.request('worker','status',{callId:cid})).participants.filter(p=>p.status==='joined').length,3);
+ await caller.evaluate(()=>manager.finish(true));
 });
