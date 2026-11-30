@@ -5,16 +5,17 @@ const root=path.resolve(__dirname,'../..'),webKit=process.env.BROWSER_ENGINE==='
 const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
 const styles=[...html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>|<link\b[^>]*rel="stylesheet"[^>]*href="([^"]+)"[^>]*>/gi)]
   .map(m=>m[1]||(!m[2]?.includes(':')&&fs.existsSync(path.join(root,m[2].split('?')[0]))?fs.readFileSync(path.join(root,m[2].split('?')[0]),'utf8'):'')).join('\n');
-const scripts=['accounts-policy.js','modules/platform/delta.js','modules/platform/offline/store.js','modules/platform/offline/device-folder.js','modules/platform/offline/transport.js','modules/platform/offline/status.js','modules/files/core.js','modules/chat/core.js','modules/chat/settings.js','modules/chat/production.js','modules/platform/push/wow-device-feedback.js','modules/platform/registry.js','modules/chat/workspace.js'];
+const scripts=['accounts-policy.js','modules/platform/delta.js','modules/platform/offline/store.js','modules/platform/offline/device-folder.js','modules/platform/offline/transport.js','modules/platform/offline/status.js','modules/files/core.js','modules/chat/core.js','modules/chat/settings.js','modules/chat/production.js','modules/platform/push/wow-device-feedback.js','modules/platform/registry.js','modules/chat/native-adapter.js','modules/chat/workspace.js'];
 const launch=()=> (webKit?webkit:chromium).launch(webKit?{headless:true}:{headless:true,executablePath:process.env.CHROMIUM_PATH||'/tmp/chromium'});
 const screenshot=async(page,name)=>{if(process.env.CHAT_SCREENSHOT_DIR){fs.mkdirSync(process.env.CHAT_SCREENSHOT_DIR,{recursive:true});await page.screenshot({path:path.join(process.env.CHAT_SCREENSHOT_DIR,name+'.png')});}};
-async function prepare(page,{lang='en',hold=false,initial=true,media=false,folder=false,production=false,employee=false,offset=0}={}){
-  await page.route('https://reentry.test/**',async route=>{
+async function prepare(page,{lang='en',hold=false,initial=true,media=false,folder=false,production=false,employee=false,offset=0,native=false}={}){
+  const origin=native?'https://markrobot.wowfurniture.com.tr':'https://reentry.test';
+  await page.route(origin+'/**',async route=>{
     const asset=new URL(route.request().url()).pathname;
     if(asset.startsWith('/assets/')&&fs.existsSync(path.join(root,asset)))return route.fulfill({body:fs.readFileSync(path.join(root,asset)),contentType:'image/svg+xml'});
     return route.fulfill({contentType:'text/html',body:'<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"></head><body><nav class="navbar">WOW</nav><nav id="wf-nav-main"></nav><main id="mainContent" class="main"><section id="page-dashboard" class="page active">Dashboard</section></main><nav id="bottomNav">App navigation</nav></body></html>'});
   });
-  if(initial)await page.goto('https://reentry.test/');
+  if(initial)await page.goto(origin+'/');
   await page.addStyleTag({content:styles});
   await page.evaluate(({lang,hold,media,folder,production,employee,offset})=>{
     document.documentElement.dir=lang==='ar'?'rtl':'ltr';document.documentElement.dataset.theme=lang==='ar'?'dark':'light';

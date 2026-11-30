@@ -16,7 +16,15 @@
       ['The default wallpaper uses subtle drawings in both light and dark mode.','تظهر رسومات خفيفة في خلفية المحادثة الافتراضية بالوضعين الفاتح والداكن.','Varsayılan arka plan açık ve koyu modda hafif desenler gösterir.','Le fond par défaut affiche des dessins discrets en modes clair et sombre.','На стандартном фоне видны неброские рисунки в обеих темах.']
     ]
   };
+  const nativeChatUpdate={
+    intro:['Compatible Android apps can display conversations using native Android controls.','تستطيع إصدارات أندرويد المتوافقة عرض المحادثات بعناصر أندرويد الأصلية.','Uyumlu Android uygulamalarında sohbetler yerel denetimlerle gösterilir.','Les applications Android compatibles peuvent afficher les conversations avec leurs contrôles natifs.','Совместимые приложения Android отображают чаты с помощью системных элементов.'],
+    entries:[
+      ['Android conversations','محادثات أندرويد','Android sohbetleri','Discussions Android','Беседы Android'],
+      ['Rooms, drafts and messages use the same signed-in workspace. More opens the full chat controls.','تستخدم المحادثات والمسودات والرسائل حسابك نفسه. يفتح زر المزيد أدوات الدردشة الكاملة.','Sohbetler, taslaklar ve iletiler aynı hesabı kullanır. Diğer seçeneği tüm araçları açar.','Les discussions, brouillons et messages utilisent le même compte. Plus ouvre les outils complets.','Беседы, черновики и сообщения привязаны к одному аккаунту. Кнопка «Ещё» открывает все инструменты.']
+    ]
+  };
   const releases={
+    '290':{main:nativeChatUpdate,admin:nativeChatUpdate},
     '289':{main:chatResumeUpdate,admin:chatResumeUpdate},
     '288':{main:qrReaderUpdate,admin:qrReaderUpdate},
     '287':{main:{

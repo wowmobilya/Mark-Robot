@@ -288,3 +288,28 @@ test('default chat wallpaper shows local doodles in both themes while explicit c
   await page.locator('.wf-chat-feed[data-wallpaper="warm"]').waitFor();
   assert.doesNotMatch(await thread.evaluate(n=>getComputedStyle(n,'::before').backgroundImage),/doodles/);
 });
+test('native room, text outbox and advanced actions share the scoped web workspace and retire after revocation',async t=>{
+  const browser=await launch();t.after(()=>browser.close());const page=await browser.newPage({viewport:{width:390,height:844}});
+  await page.addInitScript(()=>{window.snapshots=[];window.MarkNativeChatPort={postMessage:raw=>snapshots.push(JSON.parse(raw))};});
+  await prepare(page,{employee:true,native:true});
+  await page.waitForFunction(()=>snapshots.at(-1)?.screen==='thread'&&snapshots.at(-1).canSend);
+  const state=()=>page.evaluate(()=>snapshots.at(-1)),initial=await state();
+  assert(initial.items.some(i=>i.text==='Private cached message 64'));assert.match(initial.scope,/^[\da-f-]{36}$/);
+  const command=(type,extra={})=>page.evaluate(m=>MarkNativeChat.action(m),{type,roomId:initial.roomId,scope:initial.scope,...extra});
+  assert.equal(await command('draft',{scope:'wrong',text:'private'}),false);
+  const content='Send once from native composer';assert.equal(await command('draft',{text:content}),true);
+  await page.waitForFunction(text=>snapshots.at(-1)?.draft===text,content);
+  const first=await state();assert.equal(await command('send',{text:content,revision:first.revision}),true);
+  assert.equal(await command('send',{text:content,revision:first.revision}),false);
+  await page.waitForFunction(()=>requestLog.some(r=>r.action==='chat.send'));
+  assert.equal(await page.evaluate(()=>requestLog.filter(r=>r.action==='chat.send').length),1);
+  await command('rooms');await page.waitForFunction(()=>snapshots.at(-1)?.screen==='rooms');
+  assert.equal((await state()).items[0].id,initial.roomId);
+  assert.equal(await command('room',{roomId:'',id:'unlisted'}),false);
+  await command('room',{roomId:'',id:initial.roomId});await page.waitForFunction(()=>snapshots.at(-1)?.screen==='thread');
+  await command('more');assert.deepEqual(await state(),{screen:'hide'});
+  await page.getByRole('button',{name:'Open native chat'}).last().click();
+  await page.waitForFunction(()=>snapshots.at(-1)?.screen==='thread');
+  await page.evaluate(()=>{allowed=false;dispatchEvent(new Event('wf-account-access-change'));});
+  await page.locator('.wf-module-notice').waitFor();assert.deepEqual(await state(),{screen:'hide'});
+});
