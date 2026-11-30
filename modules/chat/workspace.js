@@ -160,6 +160,7 @@
     let sheetObserver=null,fitSheet=()=>{},updateComposeAction=()=>{};
     let noticesReady=false,incomingNotice=null,targeting=null,noticeWatermark='0';
     const staff=()=>{const session=api.getSession?.(),role=session?.currentAccount?.role||session?.role;return !!role&&role!=='customer';};
+    let memberLoad=null,memberRoom='';
     let reportedRead='0',reportingRead=null,pendingIncoming=0,unreadStart=null;
     let restoringComposer=null,reply=null,lostReply=false,contextOrigin=null,editing=null,attached=null,sending=false,recording=null,requestingCapture=false,recordRequest=0,lastTyping=0,draftTimer,searchTimer,expiryTimer,written=false;
     const retrySends=new Map(),durable=new Map(),drafts=new Map(),thumbs=new Map(),previewJobs=new Map(),previewQueue=[],previewTargets=new WeakMap(),ui=C.surface(container,api,()=>language,words),{t,run}=ui;
@@ -574,20 +575,19 @@
         if(flush)heldCaptions.set(room.id,{text:draft.value,key:productionDraft.key,settled:productionDraft.settled===true});
         else heldCaptions.delete(room.id);
       }else if(flush&&room&&written&&plainComposer()&&!sending)saveDraft(room.id,draft.value);
-      clearTimer();stopRecord();targeting=null;reportedRead='0';reportingRead=null;pendingIncoming=0;unreadStart=null;generation++;feedSeq++;room=null;feed=null;members=[];before=null;stack=[];filter='';query='';lastFeed='';written=false;
+      clearTimer();stopRecord();targeting=null;reportedRead='0';reportingRead=null;pendingIncoming=0;unreadStart=null;generation++;feedSeq++;room=null;feed=null;members=[];memberRoom='';memberLoad=null;before=null;stack=[];filter='';query='';lastFeed='';written=false;
       callUI?.selectRoom?.(null)?.catch?.(()=>{});selected.clear();reply=null;lostReply=false;contextOrigin=null;editing=null;attached=null;productionDraft=null;draft.value='';mentions.replaceChildren();head.replaceChildren();browse.replaceChildren();selection.replaceChildren();feedBox.replaceChildren(el('p',t('choose'),'wf-collab-empty'));
       feedBox.style.removeProperty('background-image');feedBox.dataset.wallpaper='plain';delete feedBox.dataset.markPaper;pagingView='';paging.replaceChildren();indicators.replaceChildren();composer.hidden=true;status.textContent='';showScreen('rooms');drawRooms();
     }
     async function openRoom(id,target){
       const next=rooms.find(r=>r.id===id);if(!next){status.textContent=t('denied');return;}
-      leaveRoom();room=next;voiceNotes?.sync([],id);drawNotice();callUI?.selectRoom?.(next)?.catch?.(()=>{});const current=++generation;restoringComposer=api.localComposer&&edit()?current:null;showScreen('room');draft.value=drafts.get(id)||'';written=drafts.has(id);
+      leaveRoom();room=next;voiceNotes?.sync([],id);drawNotice();const current=++generation;restoringComposer=api.localComposer&&edit()?current:null;showScreen('room');draft.value=drafts.get(id)||'';written=drafts.has(id);
       const held=heldCaptions.get(id);
       if(held){heldCaptions.delete(id);productionDraft={blocked:true,key:held.key,settled:held.settled};draft.value=held.text;written=true;}
       const anchored=typeof target==='string'&&/^[1-9]\d{0,18}$/.test(target)&&BigInt(target)<=9223372036854775807n;
       const saved=!anchored&&roomViews.get(id);
       if(saved){before=saved.before;query=saved.query;filter=saved.filter;stack=[...saved.stack];members=saved.members||[];if(before&&saved.until)pageCeilings.set(id+':'+before,saved.until);}
       drawRoomHead();drawComposer();drawRooms();status.textContent=t('loading');
-      req('members',{roomId:id}).then(r=>{if(alive&&current===generation)members=r.members||[];}).catch(e=>{if(current===generation){if(e.status===403||['PERMISSION_DENIED','ACCESS_DENIED'].includes(e.code))members=[];else actionStatus(e);}});
       targeting=anchored?current:null;
       try{
         const initialRequest=feedSeq;
@@ -597,7 +597,9 @@
         if(current!==generation||!roomNow(id))return;
         if(initialRequest!==feedSeq)return;
         if(preview){await loadFeed(true,asPreview(preview));if(current!==generation||feedSeq!==initialRequest+1)return;restoreReading(saved);}
+        if(preview)callUI?.selectRoom?.(next)?.catch?.(()=>{});
         await loadFeed(!feed);
+        if(!preview&&current===generation&&roomNow(id))callUI?.selectRoom?.(next)?.catch?.(()=>{});
         if(!anchored||current!==generation)return;
         const find=()=>Array.from(feedBox.querySelectorAll('[data-msg]')).find(row=>row.dataset.msg===target);
         let row=find();
@@ -758,7 +760,7 @@
       if(!room||!feed||root.document.hidden||feed._sync?.stale||feed._sync?.source==='device')return;
       if(nativeIds){ackMessages('read',nativeIds);}
       else{
-        if(nativeChat?.presenting()||!chatPage?.classList.contains('active')||root.document.querySelector('dialog[open]'))return;
+        if(nativeChat?.presenting()||(chatPage&&!chatPage.classList.contains('active'))||root.document.querySelector('dialog[open]'))return;
         if(root.document.hasFocus()){
           const bounds=feedBox.getBoundingClientRect();
           const visible=[...feedBox.querySelectorAll('[data-msg]')].filter(row=>{
@@ -1964,10 +1966,24 @@
         clearTimeout(draftTimer);draftTimer=setTimeout(()=>saveDraft(id,text),550);
       }
       if(Date.now()-lastTyping>3200){lastTyping=Date.now();req('typing',{roomId:id,typing:!!draft.value}).catch(()=>{});}
+      void mentionSuggestions(id);
+    };
+    async function mentionSuggestions(id){
       mentions.replaceChildren();const prefix=draft.value.slice(0,draft.selectionStart),tag=/(?:^|\s)@([\p{L}\p{N}@_.-]*)$/u.exec(prefix);if(!tag)return;
+      if(memberRoom!==id){
+        const epoch=generation;
+        const request=memberLoad||(memberLoad=req('members',{roomId:id}));
+        try{
+          const result=await request;if(epoch!==generation||!roomNow(id))return;
+          members=result.members||[];memberRoom=id;
+        }catch(error){
+          if(epoch===generation&&roomNow(id)){members=[];if(error.status!==403&&!['PERMISSION_DENIED','ACCESS_DENIED'].includes(error.code))actionStatus(error);}return;
+        }finally{if(memberLoad===request)memberLoad=null;}
+        if(draft.value.slice(0,draft.selectionStart)!==prefix)return;
+      }
       for(const m of members.filter(p=>p.id!==me.id&&p.state==='active'&&p.eligible!==false&&p.username&&(p.username.toLowerCase().startsWith(tag[1].toLowerCase())||p.name.toLowerCase().includes(tag[1].toLowerCase()))).slice(0,6)){
         mentions.append(act('@'+m.username+' · '+m.name,()=>{const end=draft.selectionStart;insertMention(m,end-tag[1].length-1,end);}));}
-    };
+    }
     draft.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();run(send)();}};
     picker.onchange=()=>{attach(picker.files?.[0]);picker.value='';};
     function refreshProduction(online){
@@ -1991,17 +2007,13 @@
       rooms=rooms.map(r=>r.last?.production?{...r,last:{...r.last,text:'',incoming:false,mentionedMe:false}}:r);
       scrubInbox();drawNotice();drawRooms();
     }
-    async function refreshCalls(){
-      // Call eligibility is independent of access to the conversation and its drafts.
-      if(edit())try{await callUI?.refresh?.();}catch{/* Call UI reports its own errors. */}
-    }
     async function poll(){
       if(polling||initializing||openingRoom||!alive||root.document.hidden||api.isRevalidating?.())return;polling=true;
       try{
         if(!me||!roomsLoaded){await init();return;}
         await refreshRooms();await loadFeed();
         refreshProduction(root.navigator.onLine!==false&&!api.getConnection?.()?.offlineVerified&&!feed?._sync?.stale);
-        await refreshCalls();pendingStatus();
+        pendingStatus();
       }catch(e){refreshProduction(false);actionStatus(e);}finally{polling=false;}
     }
     function restoreView(saved){
@@ -2035,7 +2047,7 @@
       await restoreDeviceView();
       try{const r=await req('init');if(!alive)return;me=r.me;}
       catch(e){if(!['NETWORK','OFFLINE_NOT_CACHED'].includes(e?.code))throw e;me=api.getSession?.()?.currentAccount;if(!me)throw e;}
-      sideHeader();await refreshRooms();if(!alive||!roomsLoaded)return;await refreshCalls();
+      sideHeader();await refreshRooms();if(!alive||!roomsLoaded)return;
       if(params.nativeCallback){
         const peerId=root.WFPush?.takeNativeCallback?.(params.nativeCallback);
         const valid=()=>alive && me && api.getSession?.()?.authenticated && identity()===mountedIdentity &&
