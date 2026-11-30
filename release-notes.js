@@ -52,6 +52,10 @@
     ]
   };
   const releases={
+    '298':{main:{
+      intro:['Mark Chat uses the application colors in light and dark themes.','تتبع مارك شات ألوان التطبيق في المظهرين الفاتح والداكن.','Mark Sohbet açık ve koyu temalarda uygulamanın renklerini kullanır.','Mark Chat reprend les couleurs de l’application dans les thèmes clair et sombre.','В светлой и тёмной темах чат использует фирменные цвета приложения.'],
+      entries:[['Chat navigation','التنقل في الدردشة','Sohbette gezinme','Navigation du chat','Навигация по чату'],['Use the bottom bar on your phone to switch between conversations, calls and settings.','تتيح لك القائمة السفلية على الهاتف التنقل بين المحادثات والمكالمات والإعدادات.','Telefonda sohbetler, aramalar ve ayarlar arasında alt çubukla geçiş yapın.','Sur téléphone, la barre du bas permet de passer des conversations aux appels et aux réglages.','На телефоне нижняя панель переключает беседы, звонки и настройки.']]
+    }},
     '297':{main:{
       intro:['Choose a feminine or masculine voice color during a call.','اختر صوت فتاة أو صوت شاب أثناء المكالمة.','Arama sırasında genç kadın veya erkek ses tonunu seçin.','Choisissez un timbre féminin ou masculin pendant un appel.','Выберите женский или мужской тембр во время звонка.'],
       entries:[['Voice effects','مؤثرات الصوت','Ses efektleri','Effets vocaux','Эффекты голоса'],['Each combines a mild pitch change with speech equalization on your device. Choose Natural voice to restore your microphone.','يجمع كل خيار بين تعديل خفيف لطبقة الصوت وموازنة تردّدات الكلام على جهازك. اختر صوتي الطبيعي للرجوع إلى صوت الميكروفون.','Cihazınızda ses perdesi ve konuşma frekansları birlikte ayarlanır. Doğal ses seçeneği mikrofonunuza döner.','Une légère variation de hauteur et une égalisation de la parole sont appliquées sur votre appareil. Voix naturelle rétablit le microphone.','Высота и речевые частоты обрабатываются на устройстве. Исходный звук возвращается при выборе естественного голоса.']]
