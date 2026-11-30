@@ -3,6 +3,8 @@
   const C=root.WFFileCore,H=root.WFChatCore;if(!C||!H)return;
   const {el,button,field,input,options}=C,title={en:'Mark Chat',ar:'مارك شات',tr:'Mark Sohbet',fr:'Discussion Mark',ru:'Чат Марка'};
   const words={...C.errors,
+    dockCalls:['Calls','المكالمات','Aramalar','Appels','Звонки'],
+    dockMore:['More','المزيد','Diğer','Plus','Ещё'],
     nativeChat:['Open native chat','فتح الدردشة الأصلية','Yerel sohbeti aç','Ouvrir la discussion native','Открыть чат приложения'],
     followUp:['Follow-up','المتابعة','Takip','Suivi','Контроль'],
     followUpStage:['My follow-up stage','مرحلة متابعتي','Takip aşamam','Mon étape de suivi','Мой этап работы'],
@@ -224,6 +226,8 @@
     const act=(label,fn,cls)=>button(label,run(fn),cls);
     const shapes={back:'M19 12H5m6-6-6 6 6 6',search:'M21 21l-5-5 M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0',direct:'M4 5h12M4 9h9M4 13h6M14 20l2.5-.5L22 14l-2-2-5.5 5.5z',group:'M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M14 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0M20 8v6m-3-3h6',profile:'M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0',archive:'M3 4h18v4H3zM5 8v12h14V8M10 12h4',voice:'M9 5a3 3 0 0 1 6 0v7a3 3 0 0 1-6 0zM5 11v1a7 7 0 0 0 14 0v-1M12 19v3m-3 0h6',send:'M22 2L9 15m13-13-7 20-4-9-9-4z',attach:'M17 7v10a5 5 0 0 1-10 0V5a3 3 0 0 1 6 0v12a1 1 0 0 1-2 0V6',more:'M12 4h.01M12 12h.01M12 20h.01',close:'M6 6l12 12M6 18 18 6',document:'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h5',gallery:'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM3 16l5-5 5 5 3-3 5 5M15 7h.01',camera:'M8 5l1-2h6l1 2h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM16 13a4 4 0 1 1-8 0 4 4 0 0 1 8 0',quick:'m13 2-9 12h7l-1 8 10-13h-7z',order:'M9 4H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-4M9 2h6v4H9zM7 11h10M7 16h7',location:'M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0ZM15 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0',folder:'M3 5h6l2 2h10v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 11h18',video:'M4 5h11a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM17 10l5-3v10l-5-3'};
     shapes.sent='m5 12 4 4L20 5'; shapes.read='m2 12 4 4L17 5m-5 10 2 2L24 6';
+    shapes.dockRooms='M21 11a8 8 0 0 1-8 8H8l-5 3 1.5-5A8 8 0 0 1 3 12v-1a8 8 0 0 1 8-8h2a8 8 0 0 1 8 8z';
+    shapes.dockCalls='M6 3h3l2 5-2 2a14 14 0 0 0 5 5l2-2 5 2v3a3 3 0 0 1-3 3C10 20 4 14 3 6a3 3 0 0 1 3-3z';
     shapes.poll='M4 3v17h17M8 15v-4m5 4V6m5 9V9';
     function glyph(key){
       const svg=document.createElementNS('http://www.w3.org/2000/svg','svg'),path=document.createElementNS(svg.namespaceURI,'path');
@@ -302,6 +306,31 @@
         const calling=roomNow(r.id)&&edit()&&!callUI?.hasActiveCall?.()?(r.kind==='direct'?callUI?.startPrivate(r,kind):callUI?.startRoom(r,kind)):null;
         return Promise.all([entering,calling]);}});
     function openCallHistory(){directory?.open();}
+    const chatDock=el('nav',null,'wf-chat-dock');
+    app.append(chatDock);
+    function updateDock(){
+      const current=app.dataset.callHistory==='open'?'calls':settingsPanel?.isOpen()?'more':'rooms';
+      for(const b of chatDock.children){
+        if(b.dataset.tab===current)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
+      }
+    }
+    function renderDock(){
+      chatDock.replaceChildren();chatDock.setAttribute('aria-label',title[language]||title.en);
+      for(const [id,label,icon] of [['rooms','rooms','dockRooms'],['calls','dockCalls','dockCalls'],['more','dockMore','more']]){
+        if(id==='calls'&&(!directory||!edit()))continue;
+        const item=button('',()=>{
+          if(!alive||identity()!==mountedIdentity||!api.can('chat.view'))return;
+          if(id==='calls'){if(!edit())return;settingsPanel?.close();directory?.open();}
+          else if(id==='more'){directory?.close();openChatSettings();}
+          else {directory?.close();settingsPanel?.close();if(room)leaveRoom();nativeChat?.resume();}
+          updateDock();
+        });
+        item.dataset.tab=id;item.append(glyph(icon),el('span',t(label)));chatDock.append(item);
+      }
+      updateDock();
+    }
+    const dockObserver=new MutationObserver(updateDock);
+    dockObserver.observe(app,{childList:true,attributes:true,attributeFilter:['data-call-history']});
     function personAvatar(where,person,current){
       const face=el('span',null,'wf-chat-avatar');face.setAttribute('aria-hidden','true');avatarLabel(face,person.name,person.username);where.append(face);
       if(!person.avatar)return;
@@ -462,6 +491,7 @@
       queueMicrotask(()=>setPreviewImage(img,profileId?{purpose:'profile',targetId:profileId}:{purpose:'room',roomId:candidate.id},key,()=>roomAvatarCurrent(candidate.id,key,profileId)));return true;
     }
     function sideHeader(){
+      renderDock();
       const heading=el('div',null,'wf-chat-inbox-heading'),controls=el('div',null,'wf-chat-chips wf-chat-side-actions');
       const caption=el('div',null,'wf-chat-inbox-title');caption.append(el('small',(language==='ar'?'مارك شات · ':'Mark Chat · ')+(title[language]||title.en),'wf-chat-brand'),el('h3',t(archived?'archived':'rooms')));
       heading.append(iconButton('back',t('backToApp'),exitChat,'wf-chat-exit'),caption,controls);sideTools.replaceChildren(heading);
@@ -2133,7 +2163,7 @@
       if(marker!==lastConnection){lastConnection=marker;if(alive&&me){if(state?.online===false)offlineProduction();poll();}}});
     const clock=setInterval(poll,4400);root.addEventListener('online',resume);root.addEventListener('offline',offlineProduction);root.addEventListener('pagehide',conceal);root.document.addEventListener('visibilitychange',resume);
     return {captureViewState,canSuspend:()=>!!api.getCacheIdentity&&!!root.WFModuleTransport?.projection&&!recording&&!requestingCapture&&!attached&&!productionDraft&&!sending&&!editing&&!textCommands.size&&!uncertainText(),
-      dispose(){alive=false;nativeChat?.dispose();for(const event of rightsEvents)root.removeEventListener(event,rightsChanged);boundDialogs.clear();unsubscribe?.();offReceipts?.();generation++;clearInterval(clock);clearTimer();stopRecord();root.removeEventListener('online',resume);root.removeEventListener('offline',offlineProduction);root.removeEventListener('pagehide',conceal);root.document.removeEventListener('visibilitychange',resume);
+      dispose(){alive=false;dockObserver.disconnect();nativeChat?.dispose();for(const event of rightsEvents)root.removeEventListener(event,rightsChanged);boundDialogs.clear();unsubscribe?.();offReceipts?.();generation++;clearInterval(clock);clearTimer();stopRecord();root.removeEventListener('online',resume);root.removeEventListener('offline',offlineProduction);root.removeEventListener('pagehide',conceal);root.document.removeEventListener('visibilitychange',resume);
       viewport?.removeEventListener('resize',fitKeyboard);viewport?.removeEventListener('scroll',fitKeyboard);root.removeEventListener('resize',fitDraft);root.document.removeEventListener('pointerdown',dismissMenus);root.document.removeEventListener('focusin',dismissMenus);root.document.removeEventListener('keydown',escapeMenus);sheetObserver?.disconnect();chatPage?.style.removeProperty('--wf-chat-keyboard-space');
       root.removeEventListener('blur',blurMic);micGesture?.dispose();
       reportContact?.close();directory?.dispose();guide?.dispose();chatLocation?.dispose();voiceNotes?.dispose();production?.dispose?.();if(detachCalls)detachCalls();else callUI?.dispose?.();roomViews.clear();noticeCursors.clear();draftMentions.clear();draftBases.clear();draftConflicts.clear();heldCaptions.clear();retrySends.clear();durable.clear();drafts.clear();clearPreviewImages();members=[];rooms=[];feed=null;me=null;selected.clear();ui.dispose();app.remove();},

@@ -1,5 +1,5 @@
 .wf-call-directory-page,.wf-directory-picker{
- --directory-accent:var(--brand-primary,#087f71);--directory-surface:var(--card,#fff);
+ --directory-accent:var(--mark-chat-accent,var(--brand-primary,#3f7c94));--directory-surface:var(--card,#fff);
  --directory-ink:var(--text,#172c2c);--directory-muted:var(--text2,#51676a);--directory-line:var(--border,#d8e3e2);
  color:var(--directory-ink);font-family:inherit;
 }
@@ -7,7 +7,7 @@
 .wf-call-directory-page{position:fixed;inset:var(--wf-call-bar-space,0px) 0 0;z-index:120;display:flex;flex-direction:column;background:var(--directory-surface);overflow:hidden;box-sizing:border-box}
 .wf-call-directory-page :is(button,article,header),.wf-directory-picker button{box-sizing:border-box;font:inherit}
 .wf-call-directory-page button,.wf-directory-picker button,.wf-call-directory-entry{cursor:pointer;color:inherit}
-.wf-call-directory-page button:focus-visible,.wf-directory-picker :focus-visible,.wf-call-directory-entry:focus-visible{outline:3px solid var(--directory-accent,var(--brand-primary,#087f71));outline-offset:2px}
+.wf-call-directory-page button:focus-visible,.wf-directory-picker :focus-visible,.wf-call-directory-entry:focus-visible{outline:3px solid var(--directory-accent,var(--mark-chat-accent,var(--brand-primary,#3f7c94)));outline-offset:2px}
 .wf-call-directory-head{display:flex;align-items:center;gap:12px;flex:none;padding:calc(8px + env(safe-area-inset-top,0px)) max(15px,env(safe-area-inset-right,0px)) 8px max(15px,env(safe-area-inset-left,0px));border-bottom:1px solid var(--directory-line);min-height:64px}
 .wf-call-directory-head h1{margin:0;flex:1;font-size:clamp(1.25rem,3vw,1.6rem);font-weight:720}
 .wf-call-directory-page svg,.wf-directory-picker svg,.wf-call-directory-entry svg{width:21px;height:21px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -31,16 +31,16 @@
 .wf-directory-people{display:grid;max-height:min(45dvh,24rem);overflow:auto;overscroll-behavior:contain}
 .wf-directory-person{display:flex;align-items:center;gap:12px;width:100%;min-height:62px;padding:6px;border:0;border-bottom:1px solid var(--directory-line);background:transparent}
 .wf-directory-check{width:22px;height:22px;display:grid;place-items:center;border:1px solid var(--directory-line);border-radius:50%;flex:none}
-.wf-directory-person[aria-pressed=true] .wf-directory-check{background:var(--directory-accent);color:white}
-.wf-directory-picker .wf-directory-dial{display:flex;justify-content:center;align-items:center;gap:8px;min-height:46px;background:var(--directory-accent);border:0;color:#fff;border-radius:24px;font-weight:700}
+.wf-directory-person[aria-pressed=true] .wf-directory-check{background:var(--mark-chat-action);color:var(--mark-chat-on-action)}
+.wf-directory-picker .wf-directory-dial{display:flex;justify-content:center;align-items:center;gap:8px;min-height:46px;background:var(--mark-chat-action);border:0;color:var(--mark-chat-on-action);border-radius:24px;font-weight:700}
 .wf-directory-picker :is(button:disabled),.wf-call-directory-page button:disabled{opacity:.52;cursor:default}
 
-.wf-call-directory-page{--call-green:#126440;--call-wash:#dcf4e5;--call-red:#a32d3d;--call-blue:#205d90}
-html[data-theme=dark] .wf-call-directory-page{--call-green:#85e2ae;--call-wash:#1b392f;--call-red:#ff99a6;--call-blue:#90c8f3}
+.wf-call-directory-page{--call-accent:var(--mark-chat-accent);--call-wash:var(--mark-chat-soft);--call-red:#a32d3d;--call-blue:#205d90}
+html[data-theme=dark] .wf-call-directory-page{--call-red:#ff99a6;--call-blue:#90c8f3}
 .wf-directory-day{margin:20px 0 3px;padding-inline:2px;color:var(--directory-muted);font-size:.83rem;font-weight:650}
-.wf-directory-row .wf-directory-icon{background:var(--call-wash);color:var(--call-green)}
+.wf-directory-row .wf-directory-icon{background:var(--call-wash);color:var(--call-accent)}
 .wf-directory-row svg{stroke-width:2}
-.wf-directory-row[data-direction=incoming] .wf-directory-detail svg{color:var(--call-green)}
+.wf-directory-row[data-direction=incoming] .wf-directory-detail svg{color:var(--call-accent)}
 .wf-directory-row[data-direction=outgoing] .wf-directory-detail svg{color:var(--call-blue)}
 .wf-directory-row[data-direction=missed] :is(.wf-directory-detail,.wf-directory-detail svg,.wf-directory-info strong){color:var(--call-red)}
 .wf-directory-row .wf-directory-detail svg{inline-size:16px;block-size:16px}

@@ -9,7 +9,7 @@
     const publish=value=>{
       const raw=JSON.stringify(value);
       if(raw===previous)return;
-      try{port.postMessage(raw);previous=raw;}catch(_){/* The web workspace remains usable if the host disconnects. */}
+      try{port.postMessage(raw);previous=raw;app.toggleAttribute('data-native-chat-presented',value.screen!=='hide');}catch(_){/* The web workspace remains usable if the host disconnects. */}
     };
     const hide=()=>publish({screen:'hide'});
     const surfaceVisible=()=>!disposed&&page?.classList.contains('active')&&!doc.hidden&&doc.documentElement.dataset.wfAccountState!=='locked'&&

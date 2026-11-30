@@ -75,7 +75,26 @@ test('chat shell keeps the composer within the viewport and gives the room list 
         return {primary:box('.wf-chat-primary-action'),pill:box('.wf-chat-input-shell'),camera:box('.wf-chat-camera-trigger'),clip:box('.wf-chat-attachments>summary'),field:box('.wf-chat-composer textarea'),emoji:box('.wf-chat-emoji-picker>summary'),color:getComputedStyle(document.querySelector('.wf-chat-primary-action')).backgroundColor};
       });
       assert.equal(await page.locator('.wf-chat-trailing-tools>button').count(),1,'the idle composer has one exterior action slot');
-      assert.equal(compose.primary.width,48);assert.equal(compose.primary.height,48);assert.equal(compose.pill.height,48);assert.equal(compose.color,theme==='dark'?'rgb(33, 193, 135)':'rgb(8, 123, 88)');
+      assert.equal(compose.primary.width,48);assert.equal(compose.primary.height,48);assert.equal(compose.pill.height,48);assert.equal(compose.color,theme==='dark'?'rgb(165, 205, 221)':'rgb(63, 124, 148)');
+      const contrasts=await page.evaluate(()=>{
+        const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',{willReadFrequently:true});
+        function luminance(color){
+          ctx.fillStyle=color;ctx.fillRect(0,0,1,1);
+          const [r,g,b]=Array.from(ctx.getImageData(0,0,1,1).data).map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4;});
+          return .2126*r+.7152*g+.0722*b;
+        }
+        function ratio(element,surface=element){
+          const a=luminance(getComputedStyle(element).color),b=luminance(getComputedStyle(surface).backgroundColor);
+          return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+        }
+        const find=s=>document.querySelector(s),bubble=find('.wf-chat-line.own .wf-chat-bubble');
+        return {send:ratio(find('.wf-chat-primary-action')),outgoing:ratio(bubble.querySelector('p'),bubble),
+          filter:ratio(find('.wf-chat-filters button[aria-pressed=true]')),unread:ratio(find('.wf-chat-badge'))};
+      });
+      for(const [control,ratio] of Object.entries(contrasts))assert.ok(ratio>=4.5,theme+' '+control+' contrast '+ratio);
+      if(process.env.CHAT_SCREENSHOT_DIR&&[390,430].includes(width)){
+        await page.screenshot({path:path.join(process.env.CHAT_SCREENSHOT_DIR,'mark-thread-'+theme+'-'+width+'.png')});
+      }
       if(dir==='rtl')assert(compose.primary.x<compose.pill.x&&compose.camera.x<compose.clip.x&&compose.clip.x<compose.field.x&&compose.field.x<compose.emoji.x,'RTL follows the supplied camera, clip, message, smile order');
       else assert(compose.primary.x>compose.pill.x&&compose.camera.x>compose.clip.x&&compose.clip.x>compose.field.x&&compose.field.x>compose.emoji.x,'LTR mirrors the composer controls logically');
       if(lang==='ar'){assert.equal(await draft.getAttribute('placeholder'),'الرسالة');assert.equal(await draft.evaluate(node=>getComputedStyle(node).direction),'rtl','the empty Arabic placeholder sits beside the smile control');}
