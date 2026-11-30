@@ -103,10 +103,10 @@ html[data-theme=dark] .wf-login-onboarding > details[data-qr-type=device] > summ
 #wfAccountLock .wf-login-onboarding .wf-join-form{grid-template-columns:minmax(0,1fr)}
 #wfAccountLock .wf-login-onboarding .wf-join-form > *{grid-column:1}
 /* Decorative action marks survive every QR panel redraw and language switch. */
-#wfAccountLock .wf-login-onboarding :is(:is(.wf-owner-invite>div>button:first-child,.wf-entry-camera), .wf-owner-invite video+button, .wf-owner-invite label+button, .wf-qr-continue, .wf-join-form button[type=submit], .wf-join-qr>button) {display:inline-flex;align-items:center;justify-content:center;gap:7px}
-#wfAccountLock .wf-login-onboarding :is(:is(.wf-owner-invite>div>button:first-child,.wf-entry-camera), .wf-owner-invite video+button, .wf-owner-invite label+button, .wf-qr-continue, .wf-join-form button[type=submit], .wf-join-qr>button)::before {content:"";width:17px;height:17px;flex:none;background:currentColor;mask:var(--qr-glyph) center/contain no-repeat}
+#wfAccountLock .wf-login-onboarding :is(:is(.wf-owner-invite>div>button:first-child,.wf-entry-camera), .wf-owner-invite .wf-qr-viewport+button, .wf-owner-invite label+button, .wf-qr-continue, .wf-join-form button[type=submit], .wf-join-qr>button) {display:inline-flex;align-items:center;justify-content:center;gap:7px}
+#wfAccountLock .wf-login-onboarding :is(:is(.wf-owner-invite>div>button:first-child,.wf-entry-camera), .wf-owner-invite .wf-qr-viewport+button, .wf-owner-invite label+button, .wf-qr-continue, .wf-join-form button[type=submit], .wf-join-qr>button)::before {content:"";width:17px;height:17px;flex:none;background:currentColor;mask:var(--qr-glyph) center/contain no-repeat}
 .wf-login-onboarding :is(.wf-owner-invite>div>button:first-child,.wf-entry-camera){--qr-glyph:url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22black%22%20stroke-width=%221.8%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cpath%20d=%22M3%208h4l2-3h6l2%203h4v12H3z%22/%3E%3Ccircle%20cx=%2212%22%20cy=%2213%22%20r=%223%22/%3E%3C/svg%3E")}
-.wf-login-onboarding .wf-owner-invite video+button{--qr-glyph:url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22black%22%20stroke-width=%221.8%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Crect%20x=%225%22%20y=%225%22%20width=%2214%22%20height=%2214%22%20rx=%222%22/%3E%3C/svg%3E")}
+.wf-login-onboarding .wf-owner-invite .wf-qr-viewport+button{--qr-glyph:url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22black%22%20stroke-width=%221.8%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Crect%20x=%225%22%20y=%225%22%20width=%2214%22%20height=%2214%22%20rx=%222%22/%3E%3C/svg%3E")}
 .wf-login-onboarding .wf-owner-invite label+button{--qr-glyph:url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22black%22%20stroke-width=%221.8%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cpath%20d=%22m10%2013%204-4m-6%203-2%202a3.5%203.5%200%200%200%205%205l3-3m2-4%202-2a3.5%203.5%200%200%200-5-5l-3%203%22/%3E%3C/svg%3E")}
 .wf-login-onboarding .wf-qr-continue{--qr-glyph:url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22black%22%20stroke-width=%221.8%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cpath%20d=%22M4%2012h15m-6-6%206%206-6%206%22/%3E%3C/svg%3E")}
 .wf-login-onboarding .wf-join-form button[type=submit]{--qr-glyph:url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22black%22%20stroke-width=%221.8%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cpath%20d=%22m3%2010%2018-7-7%2018-3-8-8-3zm8%203%206-6%22/%3E%3C/svg%3E")}
@@ -292,7 +292,7 @@ html[data-theme=dark] .wf-login-onboarding > details[data-qr-type=device] > summ
 #wfAccountLock .wf-entry-sheet-close{display:grid;place-items:center;flex:none;width:44px;height:44px;padding:0;border:0;border-radius:10px;background:var(--login-soft);color:var(--login-accent)}
 #wfAccountLock .wf-entry-sheet-hint{margin:0;font-size:12px;line-height:1.4;color:var(--login-copy)}
 #wfAccountLock .wf-entry-sheet-hint:empty{display:none}
-#wfAccountLock .wf-entry-sheet video{max-block-size:clamp(65px,18dvh,170px);object-fit:contain}
+#wfAccountLock .wf-entry-sheet .wf-qr-viewport>video{max-block-size:100%;object-fit:contain}
 #wfAccountLock .wf-entry-modes{display:flex;gap:6px}
 #wfAccountLock .wf-entry-modes button{min-height:44px;padding:6px 10px;border:1px solid var(--login-line);border-radius:10px;background:var(--login-card);color:var(--login-ink)}
 #wfAccountLock .wf-entry-modes button[aria-pressed=true]{background:var(--login-soft);border-color:var(--login-accent)}
@@ -303,7 +303,7 @@ html[data-theme=dark] .wf-login-onboarding > details[data-qr-type=device] > summ
 #wfAccountLock .wf-entry-sheet .wf-join-form input{display:block;box-sizing:border-box;width:100%;min-width:0;min-height:44px;margin:3px 0;padding:5px 8px;font-size:16px}
 #wfAccountLock .wf-entry-sheet .wf-join-form p:empty{display:none}
 #wfAccountLock .wf-entry-sheet .wf-join-form button[type=submit]{min-height:44px}
-#wfAccountLock .wf-entry-sheet:has(>video:not([hidden]))>.wf-entry-camera:disabled{display:none}
+#wfAccountLock .wf-entry-sheet:has(>.wf-qr-viewport:not([hidden]))>.wf-entry-camera:disabled{display:none}
 #wfAccountLock .wf-entry-session-copy{font-size:13px;line-height:1.5;margin:4px 0}
 @media(max-height:620px){
  #wfAccountLock[data-entry-layout=mobile]{padding:8px 12px}
@@ -358,14 +358,14 @@ html[data-theme=dark] .wf-login-onboarding > details[data-qr-type=device] > summ
 #wfAccountLock[data-entry-layout=landscape] .wf-login-onboarding>details>summary::after{display:none}
 #wfAccountLock[data-entry-layout=landscape] .wf-login-language>span:not(.wf-login-symbol){position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%)}
 #wfAccountLock[data-entry-layout=landscape][data-entry-keyboard=true] .wf-account-login-header{grid-column:1/-1}
-#wfAccountLock[data-entry-fit=mini] .wf-entry-sheet[data-wide=true]:has(>video):not([data-mode=apply]) {
+#wfAccountLock[data-entry-fit=mini] .wf-entry-sheet[data-wide=true]:has(>.wf-qr-viewport):not([data-mode=apply]) {
   grid-template-columns:repeat(2,minmax(0,1fr));align-items:end;column-gap:8px;
   grid-template-areas:"head head" "mode mode" "hint hint" "camera link" "stop open" "status status" "continue continue";
 }
-#wfAccountLock[data-entry-fit=mini] .wf-entry-sheet[data-wide=true]:has(>video):not([data-mode=apply])>.wf-entry-sheet-head {grid-area:head}
+#wfAccountLock[data-entry-fit=mini] .wf-entry-sheet[data-wide=true]:has(>.wf-qr-viewport):not([data-mode=apply])>.wf-entry-sheet-head {grid-area:head}
 #wfAccountLock[data-entry-fit=mini] .wf-entry-sheet[data-wide=true]:not([data-mode=apply])>.wf-entry-modes {grid-area:mode}
-#wfAccountLock[data-entry-fit=mini] .wf-entry-sheet[data-wide=true]:has(>video):not([data-mode=apply])>.wf-entry-sheet-hint {grid-area:hint}
-#wfAccountLock[data-entry-fit=mini] .wf-entry-sheet[data-wide=true]>:is(.wf-entry-camera,video) {grid-area:camera}
+#wfAccountLock[data-entry-fit=mini] .wf-entry-sheet[data-wide=true]:has(>.wf-qr-viewport):not([data-mode=apply])>.wf-entry-sheet-hint {grid-area:hint}
+#wfAccountLock[data-entry-fit=mini] .wf-entry-sheet[data-wide=true]>:is(.wf-entry-camera,.wf-qr-viewport) {grid-area:camera}
 #wfAccountLock[data-entry-fit=mini] .wf-entry-sheet[data-wide=true]>.wf-entry-stop {grid-area:stop}
 #wfAccountLock[data-entry-fit=mini] .wf-entry-sheet[data-wide=true]>label {grid-area:link;gap:1px;font-size:12px;line-height:1.25}
 #wfAccountLock[data-entry-fit=mini] .wf-entry-sheet[data-wide=true]>label+button {grid-area:open}

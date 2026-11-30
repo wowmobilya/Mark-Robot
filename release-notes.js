@@ -6,6 +6,8 @@
     '284':{main:{
       intro:['Android notification setup and web updates in Mark Robot.','إعداد إشعارات أندرويد وتحديثات واجهة مارك روبوت.','Mark Robot Android bildirim ayarları ve web güncellemeleri.','Notifications Android et mises à jour web de Mark Robot.','Настройка уведомлений Android и обновления интерфейса Mark Robot.'],
       entries:[
+        ['Scan an invitation','مسح رمز الدعوة','Davet kodunu tara','Scanner une invitation','Сканирование приглашения'],
+        ['Scan a Mark Robot invitation and confirm the account shown on screen.','امسح رمز دعوة مارك روبوت وأكّد الحساب الظاهر على الشاشة.','Mark Robot davetini tarayın ve ekranda gösterilen hesabı onaylayın.','Scannez une invitation Mark Robot et confirmez le compte affiché.','Отсканируйте приглашение Mark Robot и подтвердите учётную запись на экране.'],
         ['Web updates','تحديثات الواجهة','Web güncellemeleri','Mises à jour web','Обновления интерфейса'],
         ['The Android app checks for web changes while open. The update waits while you edit or use the microphone or camera.','يفحص تطبيق أندرويد تحديثات الواجهة أثناء الاستخدام، وينتظر إذا كنت تكتب أو تستخدم الميكروفون أو الكاميرا.','Android uygulaması açıkken web güncellemelerini denetler. Düzenleme yaparken veya mikrofon ya da kamera açıkken güncelleme bekler.','L’application Android vérifie les mises à jour web pendant son utilisation. La mise à jour attend pendant la saisie ou l’utilisation du micro ou de la caméra.','Открытое приложение Android проверяет обновления интерфейса. Обновление ждёт, пока вы редактируете данные или используете микрофон либо камеру.'],
         ['Notifications on this device','إشعارات هذا الجهاز','Bu cihazda bildirimler','Notifications sur cet appareil','Уведомления на этом устройстве'],
