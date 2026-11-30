@@ -1419,8 +1419,13 @@
       const accounts=el('button',sale(12));accounts.type='button';accounts.onclick=()=>window.WFPlatformCompanyInspector?.open({company,request,language:lang.value,section:'accounts'});accounts.className='platform-tool-link platform-tool-accounts';tools.append(accounts);
       const passwordTool=window.WFPlatformAccountPassword,passwordButton=el('button',passwordTool?.label(lang.value)||passwordWords[lang.value][0]);
       passwordButton.type='button';passwordButton.className='platform-tool platform-tool-accounts platform-tool-password';passwordButton.disabled=!passwordTool||!active;
-      passwordButton.onclick=()=>passwordTool.open({company,request,language:lang.value,actorId:adminUserId,trigger:passwordButton,
-        onSuccess:result=>{document.querySelector('#status').textContent=result.message+' · '+result.username;}});tools.append(passwordButton);
+      const passwordReceipt=el('output');passwordReceipt.className='platform-password-receipt';passwordReceipt.hidden=true;
+      passwordButton.onclick=()=>{
+        passwordReceipt.hidden=true;passwordReceipt.textContent='';
+        passwordTool.open({company,request,language:lang.value,actorId:adminUserId,trigger:passwordButton,
+          onSuccess:result=>{passwordReceipt.textContent=result.message+' · '+result.username;passwordReceipt.hidden=false;}});
+      };
+      tools.append(passwordButton,passwordReceipt);
       const locationTool=window.WFLocationShare;
       if(locationTool){
         const locations=el('button',locationTool.label(lang.value));locations.type='button';locations.className='platform-tool-link platform-tool-locations';
