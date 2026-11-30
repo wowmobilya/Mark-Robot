@@ -48,3 +48,14 @@ html[data-theme=dark] .wf-call-directory-page{--call-green:#85e2ae;--call-wash:#
 @media (prefers-reduced-motion:no-preference){
   html:not([data-wf-motion=reduced]) .wf-directory-row button:active{transform:scale(.95);transition:transform .12s ease-out}
 }
+dialog.wf-contact-sheet,dialog.wf-contact-sheet::backdrop{animation:none;transition:none;backdrop-filter:none}
+.wf-contact-sheet .wf-directory-picker{gap:8px}
+.wf-contact-sheet .wf-directory-picker>input{inline-size:100%;box-sizing:border-box;background:var(--ui-soft,var(--directory-surface));border:1px solid var(--directory-line);color:var(--directory-ink);font:inherit}
+.wf-contact-sheet .wf-directory-picker>p:empty,.wf-contact-sheet .wf-directory-chips:empty,.wf-contact-sheet .wf-directory-paging:empty{display:none}
+.wf-contact-sheet .wf-directory-person{border-radius:0;box-shadow:none;transition:none;padding-inline:8px}
+.wf-contact-sheet .wf-directory-person[aria-pressed=true]{background:color-mix(in srgb,var(--directory-accent) 10%,var(--directory-surface))}
+.wf-contact-sheet .wf-directory-info strong{font-weight:650}
+@media(max-width:600px){
+ dialog.wf-contact-sheet[open]{box-sizing:border-box;inset:0;margin:auto auto 0;width:100%;max-width:100%;max-height:90dvh;border-radius:22px 22px 0 0;padding-bottom:env(safe-area-inset-bottom,0px)}
+ .wf-contact-sheet .wf-directory-people{max-height:min(48dvh,26rem)}
+}
