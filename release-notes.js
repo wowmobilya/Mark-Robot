@@ -3,6 +3,15 @@
   'use strict';
   const languages=['en','ar','tr','fr','ru'];
   const releases={
+    '284':{main:{
+      intro:['Android notification setup and web updates in Mark Robot.','إعداد إشعارات أندرويد وتحديثات واجهة مارك روبوت.','Mark Robot Android bildirim ayarları ve web güncellemeleri.','Notifications Android et mises à jour web de Mark Robot.','Настройка уведомлений Android и обновления интерфейса Mark Robot.'],
+      entries:[
+        ['Web updates','تحديثات الواجهة','Web güncellemeleri','Mises à jour web','Обновления интерфейса'],
+        ['The Android app checks for web changes while open. The update waits while you edit or use the microphone or camera.','يفحص تطبيق أندرويد تحديثات الواجهة أثناء الاستخدام، وينتظر إذا كنت تكتب أو تستخدم الميكروفون أو الكاميرا.','Android uygulaması açıkken web güncellemelerini denetler. Düzenleme yaparken veya mikrofon ya da kamera açıkken güncelleme bekler.','L’application Android vérifie les mises à jour web pendant son utilisation. La mise à jour attend pendant la saisie ou l’utilisation du micro ou de la caméra.','Открытое приложение Android проверяет обновления интерфейса. Обновление ждёт, пока вы редактируете данные или используете микрофон либо камеру.'],
+        ['Notifications on this device','إشعارات هذا الجهاز','Bu cihazda bildirimler','Notifications sur cet appareil','Уведомления на этом устройстве'],
+        ['In a compatible Android build, enable notifications for the signed-in account in notification settings. The test button requests a notification from the server.','في نسخة أندرويد المتوافقة، فعّل إشعارات الحساب الحالي من إعدادات الإشعارات. يطلب زر الاختبار إرسال إشعار من الخادم.','Uyumlu Android sürümünde oturum açmış hesabın bildirimlerini bildirim ayarlarından açın. Test düğmesi sunucudan bildirim ister.','Dans une version Android compatible, activez les notifications du compte connecté dans les réglages. Le bouton de test demande un envoi au serveur.','В совместимой версии Android включите уведомления текущей учётной записи в настройках. Кнопка проверки запрашивает тестовое уведомление с сервера.']
+      ]
+    }},
     '283':{main:{
       intro:['Clearer camera and call audio controls, notification testing, and protected chat drafts.','تحكّم أوضح بالكاميرا وصوت المكالمة، واختبار الإشعارات، وحفظ مسودات المحادثة.','Daha anlaşılır kamera ve arama sesi kontrolleri, bildirim testi ve korunan sohbet taslakları.','Des commandes de caméra et de son plus claires, un test de notifications et des brouillons protégés.','Понятное управление камерой и звуком звонка, проверка уведомлений и сохранение черновиков.'],
       entries:[

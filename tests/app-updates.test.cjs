@@ -107,7 +107,7 @@ test('legacy opacity-hidden, offscreen and parent-hidden dialogs do not block up
   el.parentElement={getAttribute:()=>null,css:{opacity:'0'}};assert.equal(visibleElement(el,style,viewport),false);
   el.parentElement.css={opacity:'1'};el.parentElement.hidden=true;assert.equal(visibleElement(el,style,viewport),false);
 });
-function browserFixture(){
+function browserFixture(userAgent=''){
   const vm=require('node:vm'),fs=require('node:fs'),events=()=>({handlers:{},addEventListener(name,fn){(this.handlers[name]??=[]).push(fn);},emit(name,event={}){for(const fn of this.handlers[name]||[])fn(event);}});
   const ids=new Map(),timers=new Map();let timerID=0,reloads=0,registerArgs,scans=0;
   function node(tag){return Object.assign(events(),{tagName:tag.toUpperCase(),dataset:{},children:[],attrs:{},hidden:false,classList:{add(){}},style:{setProperty(){}},append(...children){this.children.push(...children);for(const child of children)if(child.id)ids.set(child.id,child);},setAttribute(name,value){this.attrs[name]=value;},getAttribute(name){return this.attrs[name]??null;},removeAttribute(name){delete this.attrs[name];},getClientRects(){return this.hidden?[]:[{}];},querySelector(){return null;},querySelectorAll(){return [];}});}
@@ -115,7 +115,7 @@ function browserFixture(){
   const document=Object.assign(events(),{currentScript:{dataset:{release:'174'}},documentElement:{lang:'ar'},body:node('body'),visibilityState:'visible',readyState:'complete',activeElement:null,createElement:node,getElementById:id=>ids.get(id)||null,querySelector:selector=>selector==='.page.active'?page:null,querySelectorAll:()=>{scans++;return [];}});
   const registration=Object.assign(events(),{updates:0,async update(){this.updates++;}});
   const sw=Object.assign(events(),{controller:Object.assign(events(),worker()),async register(...args){registerArgs=args;return registration;}});
-  const context=Object.assign(events(),{document,navigator:{serviceWorker:sw,onLine:true},S:{settings:{},invoices:[],payments:[]},location:{reload:()=>reloads++},getComputedStyle:()=>({visibility:'visible'}),sessionStorage:{getItem:()=>null,setItem(){}},MutationObserver:class{observe(){}},URL,queueMicrotask,console,setTimeout:(fn,delay)=>{timers.set(++timerID,{fn,delay,interval:false});return timerID;},clearTimeout:id=>timers.delete(id),setInterval:(fn,delay)=>{timers.set(++timerID,{fn,delay,interval:true});return timerID;},clearInterval:id=>timers.delete(id)});
+  const context=Object.assign(events(),{document,navigator:{serviceWorker:sw,onLine:true,userAgent},S:{settings:{},invoices:[],payments:[]},location:{reload:()=>reloads++},getComputedStyle:()=>({visibility:'visible'}),sessionStorage:{getItem:()=>null,setItem(){}},MutationObserver:class{observe(){}},URL,queueMicrotask,console,setTimeout:(fn,delay)=>{timers.set(++timerID,{fn,delay,interval:false});return timerID;},clearTimeout:id=>timers.delete(id),setInterval:(fn,delay)=>{timers.set(++timerID,{fn,delay,interval:true});return timerID;},clearInterval:id=>timers.delete(id)});
   context.window=context;vm.createContext(context);
   vm.runInContext('let wfPendingSettingsLogo; const DEFAULT_WOW_LOGO="default-logo"; function resetSettingsLogo(){wfPendingSettingsLogo=DEFAULT_WOW_LOGO;}',context);
   vm.runInContext(fs.readFileSync(require.resolve('../app-updates.js'),'utf8'),context);
@@ -241,4 +241,17 @@ test('cashbox module emits its acknowledgment after committed clearing, never af
   const success=cashFixture(),pending=success.submit();assert.deepEqual(success.notices,[]);assert.equal(success.fields.amount.value,'15');success.commit();await pending;
   assert.deepEqual(success.notices,[{type:'wf-cashbox-entry-saved',bubbles:true,amount:'',note:''}]);assert.equal(success.fields.currency.value,'USD');assert.equal(success.fields.type.value,'expense');
   const failure=cashFixture(),rejected=failure.submit();failure.reject();await rejected;assert.deepEqual(failure.notices,[]);assert.equal(failure.fields.amount.value,'15');assert.equal(failure.fields.note.value,'draft');
+});
+
+test('Android host checks on resume, coalesces duplicate events and stops polling while hidden',async()=>{
+  const f=browserFixture('Mozilla/5.0 MarkRobotAndroid/0.2');
+  await settleUpdate();
+  assert([...f.timers.values()].some(timer=>timer.delay===15000));
+  f.context.emit('markrobot:resume');
+  f.context.emit('focus');
+  await settleUpdate();
+  assert.equal(f.registration.updates,1);
+  f.document.visibilityState='hidden';
+  f.document.emit('visibilitychange');
+  assert(![...f.timers.values()].some(timer=>timer.delay===15000));
 });

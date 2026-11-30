@@ -9,6 +9,26 @@
   const cloud = options.cloud || root.WFCloud, access = root.WFAccountAccess;
   const store = options.store || root.WFPushDevice.create(root.indexedDB);
   const nav = root.navigator, doc = root.document, listeners = new Set();
+  // Android exposes this origin-scoped port only to the production page. The
+  // existing authenticated cloud session owns all server requests and tokens.
+  const nativePort = root.top===root.self ? root.MarkRobotPushPort : null;
+  const nativeReplies = new Map();
+  let nativeRequest = 0;
+  if (nativePort) nativePort.onmessage = ({data}) => {
+    let reply;
+    try { reply = JSON.parse(data); } catch { return; }
+    const pending = nativeReplies.get(reply?.id);
+    if (pending) reply.error ? pending.reject(problem(reply.error)) : pending.resolve(reply.value);
+  };
+  async function nativeCall(action, fields = {}) {
+    const id = String(++nativeRequest);
+    try {
+      return await withTimeout(new Promise((resolve,reject)=>{
+        nativeReplies.set(id,{resolve,reject});
+        nativePort.postMessage(JSON.stringify({...fields,action,id}));
+      }),4000,'PUSH_NATIVE_UNAVAILABLE');
+    } finally { nativeReplies.delete(id); }
+  }
   let scopeKey, generation = 0, prepared = null, verified = '', busy = false, started = false, refreshPending = false;
   let previousAccount = null, flight = null, status = 'checking', feedback = '', device = {binding: null, entries: [], selected: ''};
   const locale = () => { const value = doc.documentElement.lang?.toLowerCase().split(/[-_]/)[0]; return ['ar','en','tr','fr','ru'].includes(value) ? value : 'ar'; };
@@ -90,7 +110,7 @@
     if (root.Notification?.permission === 'denied') return 'denied';
     if (error?.code === 'PUSH_WORKER') return 'updating';
     if (error?.code === 'NETWORK' || nav.onLine === false) return 'offline';
-    if (error?.code === 'PUSH_KEY' || /PUSH_(?:UNCONFIGURED|NOT_CONFIGURED|UNAVAILABLE)/.test(error?.code || '')) return 'unavailable';
+    if (error?.code === 'PUSH_KEY' || /PUSH_(?:UNCONFIGURED|NOT_CONFIGURED|NATIVE_UNAVAILABLE|UNAVAILABLE)/.test(error?.code || '')) return 'unavailable';
     if (error?.name === 'NotAllowedError') return 'ready';
     return 'error';
   }
@@ -111,6 +131,10 @@
     if (device.binding?.deviceId === binding.deviceId) device = blank();
     verified = ''; emit();
     const remote = authenticated ? cloud.request('push.unsubscribe', {endpoint: binding.endpoint, deviceId: binding.deviceId}) : Promise.resolve();
+    if (nativePort && binding.native === true) {
+      await withTimeout(Promise.allSettled([nativeCall('unregister',{endpoint:binding.endpoint,bindingId:binding.bindingId||''}),remote]),4000,'PUSH_UNLINK_PENDING').catch(()=>{});
+      return;
+    }
     const browser = (async () => {
       const registration = knownRegistration || await nav.serviceWorker?.getRegistration?.();
       if (!registration) return;
@@ -126,6 +150,28 @@
     await loadDevice(); guard(run, identity);
     if (device.binding && !same(device.binding, identity)) {
       await detach(device.binding, false); guard(run, identity); await loadDevice(); guard(run, identity);
+    }
+    if (nativePort) {
+      const current=await nativeCall('status');
+      guard(run,identity);
+      const binding=device.binding;
+      // A cleared WebView profile may no longer own the native binding. Drop its
+      // ability to show old account alerts before enrolling a new account.
+      if(current.bindingId && current.subscription &&
+          (!binding?.native || current.bindingId!==binding.bindingId)) {
+        await nativeCall('unregister',{endpoint:current.subscription.endpoint,bindingId:current.bindingId});
+        guard(run,identity); current.subscription=null;verified='';
+      }
+      if (current.permission !== 'granted') {
+        if (binding) await detach(binding,nav.onLine!==false);
+        guard(run,identity);status='denied';return;
+      }
+      if (nav.onLine === false) { status = 'offline'; return; }
+      if(current.configured===false){status='unavailable';return;}
+      if(binding?.active && !current.bindingId)verified='';
+      prepared={identity,native:true,bindingId:binding?.deviceId||null};
+      if (!binding?.native || !current.subscription) { status='ready'; return; }
+      await registerNative(current.subscription,prepared,identity,run);return;
     }
     const availability = supported();
     if (availability) {
@@ -202,20 +248,55 @@
   async function register(subscription,setup,identity,run){
       const state = await store.read(); guard(run, identity);
       if ((state.binding?.deviceId || null) !== setup.bindingId || state.binding && !same(state.binding, identity)) throw problem('PUSH_BINDING_CHANGED');
-      const binding = {...identity,deviceId:setup.bindingId || root.crypto.randomUUID(),language:locale(),endpoint:subscription.endpoint,
+      const binding = {...identity,...(setup.native?{native:true}:{}),deviceId:setup.bindingId || root.crypto.randomUUID(),language:locale(),endpoint:subscription.endpoint,
         bindingId:state.binding?.bindingId||null,active:false};
       if (!await store.replace(setup.bindingId,binding,state.binding?.bindingId||null)) throw problem('PUSH_BINDING_CHANGED');
       guard(run, identity); device = {...state, binding};
       const result=await cloud.request('push.subscribe',registrationPayload(binding, subscription)); guard(run, identity);
-      if (!await store.replace(binding.deviceId,{...binding,...enrolled(result,identity)},binding.bindingId)) throw problem('PUSH_BINDING_CHANGED');
+      const active=enrolled(result,identity);
+      if (!await store.replace(binding.deviceId,{...binding,...active},binding.bindingId)) throw problem('PUSH_BINDING_CHANGED');
+      guard(run,identity);
+      if(setup.native) {
+        try {
+          await nativeCall('bind',{endpoint:binding.endpoint,bindingId:active.bindingId});
+          guard(run,identity);
+        } catch(error) {
+          // Revoke only this enrollment. A new account may already have bound
+          // the same device token in another foreground activity.
+          await nativeCall('unregister',{endpoint:binding.endpoint,bindingId:active.bindingId}).catch(()=>{});
+          await store.replace(binding.deviceId,null,active.bindingId);
+          throw error;
+        }
+      }
       guard(run, identity); await loadDevice(); guard(run, identity);
       verified = JSON.stringify([binding.deviceId, subscription.toJSON(), binding.language]);
       setup.bindingId = binding.deviceId;remember(identity,true);status = 'enabled';
+  }
+  async function registerNative(raw,setup,identity,run) {
+    guard(run,identity);
+    if (!raw || raw.transport!=='fcm' || typeof raw.token!=='string' || !/^[A-Za-z0-9_:-]{32,2048}$/.test(raw.token) ||
+        raw.endpoint!=='https://fcm.googleapis.com/mark-robot/native/'+raw.token) throw problem('PUSH_NATIVE_UNAVAILABLE');
+    const subscription={endpoint:raw.endpoint,toJSON:()=>raw};
+    if(device.binding?.active && verified===JSON.stringify([device.binding.deviceId,raw,locale()])) {
+      status='enabled';return;
+    }
+    await register(subscription,setup,identity,run);
   }
   function enable() {
     const setup = prepared, identity = accountIdentity();
     if (!snapshot().canEnable || !setup || !same(setup.identity, identity)) return Promise.resolve();
     const run = ++generation;
+    if (setup.native) {
+      return runAction(async()=>{
+        let result=await nativeCall('register');guard(run,identity);
+        for(let i=0;!result.subscription && i<40;i++) {
+          if(result.failed || result.configured===false)throw problem('PUSH_NATIVE_UNAVAILABLE');
+          await new Promise(resolve=>setTimeout(resolve,750));guard(run,identity);
+          result=await nativeCall('status');guard(run,identity);
+        }
+        await registerNative(result.subscription,setup,identity,run);
+      });
+    }
     // Call subscribe directly on the click stack. Browser permission prompts, including iOS Home Screen, need this gesture.
     let native;
     try { native = setup.registration.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: setup.key}); }
@@ -249,21 +330,36 @@
   }
   async function beforeSignOut() {
     const live = accountIdentity(), identity=live||savedIdentity();
-    if (!identity) return;
+    if (!identity) {
+      if(nativePort)await clearUntrackedNative(null);
+      return;
+    }
     generation++; verified = ''; flight = null; const registration = prepared?.registration; prepared = null;
     try {
       const {binding} = await store.read();
       if (same(binding, identity)) await detach(binding, !!live, registration);
+      else if(nativePort)await clearUntrackedNative(identity);
     } catch (_) {
       // Storage may be unavailable in a locked browser profile. Signing the app out must still work.
       const binding = device.binding;
       if (same(binding, identity)) {
         const remove = live ? cloud.request('push.unsubscribe', {endpoint: binding.endpoint, deviceId: binding.deviceId}) : Promise.resolve();
-        const close = registration?.pushManager.getSubscription().then(sub => sub?.endpoint === binding.endpoint ? sub.unsubscribe() : null);
+        const close = nativePort && binding.native
+          ? nativeCall('unregister',{endpoint:binding.endpoint,bindingId:binding.bindingId||''})
+          : registration?.pushManager.getSubscription().then(sub => sub?.endpoint === binding.endpoint ? sub.unsubscribe() : null);
         await withTimeout(Promise.allSettled([remove, close]), 3000, 'PUSH_UNLINK_PENDING').catch(() => {});
-      }
+      }else if(nativePort)await clearUntrackedNative(identity);
       device = blank(); emit();
     }
+  }
+  async function clearUntrackedNative(identity) {
+    try {
+      const current=await nativeCall('status');
+      const account=accountIdentity()||savedIdentity();
+      if(account&&!same(account,identity))return;
+      if(current.bindingId && current.subscription?.endpoint)
+        await nativeCall('unregister',{endpoint:current.subscription.endpoint,bindingId:current.bindingId});
+    } catch { /* The server independently rechecks binding eligibility before delivery. */ }
   }
   async function openSelected(eventId,deviceId) {
     const identity=accountIdentity(),binding=device.binding;
@@ -287,11 +383,32 @@
     else root.WFModules.open(dest.route,dest.params);
     return true;
   }
+  async function openNativeEvent(eventId) {
+    if(!nativePort || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(eventId))return false;
+    const identity=accountIdentity(),binding=device.binding,run=generation;
+    if(!identity||!binding?.native||!binding.active||!same(binding,identity))return false;
+    const response=await nativeCall('notice',{eventId,bindingId:binding.bindingId});
+    guard(run,identity);
+    const notice=response.notice;
+    if(!notice||notice.eventId!==eventId||notice.bindingId!==binding.bindingId||
+       !Number.isSafeInteger(notice.expiresAtMs)||notice.expiresAtMs<=Date.now())return false;
+    if(notice.kind==='notice') {
+      if(!root.WFNotifications?.open)return false;
+      root.WFNotifications.open();return true;
+    }
+    if(notice.kind!=='call'||!root.WFModules?.open || !access?.can?.('chat.view'))return false;
+    const params={roomId:notice.roomId,callId:notice.callId};
+    const destination=store.target({kind:'call',route:'chat',params});
+    if(!destination)return false;
+    // The call manager verifies membership and invitation state with the
+    // current session when opening. A notification never starts capture.
+    return root.WFModules.open(destination.route,destination.params)!==false;
+  }
   async function openFromAddress() {
     if(!root.location?.href || !root.WFModules?.open || doc.readyState==='loading')return;
     const url=new URL(root.location.href), eventId=url.searchParams.get('wf-notice');
     if(!eventId || !device.binding?.active)return;
-    if(await openSelected(eventId,device.binding.deviceId)){
+    if(await openSelected(eventId,device.binding.deviceId)||await openNativeEvent(eventId)){
       const current=new URL(root.location.href);current.searchParams.delete('wf-notice');
       root.history?.replaceState(root.history.state,'',current.href);
     }
@@ -335,6 +452,6 @@
   root.addEventListener?.('load',()=>{openFromAddress().catch(()=>{});},{once:true});
   if (root.MutationObserver) new root.MutationObserver(refresh).observe(doc.documentElement, {attributes: true, attributeFilter: ['lang']});
   const ready = Promise.allSettled([cloud?.ready, access?.ready]).then(() => { started = true; sessionChanged(); return flight; });
-  return Object.freeze({ready, refresh, enable, disable, test, beforeSignOut, openEntry, getSnapshot: snapshot,
+  return Object.freeze({ready, refresh, enable, disable, test, beforeSignOut, openEntry, openNativeEvent, getSnapshot: snapshot,
     subscribe(listener) { listeners.add(listener); return () => listeners.delete(listener); }});
 });
