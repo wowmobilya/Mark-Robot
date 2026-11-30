@@ -493,7 +493,7 @@
     function sideHeader(){
       renderDock();
       const heading=el('div',null,'wf-chat-inbox-heading'),controls=el('div',null,'wf-chat-chips wf-chat-side-actions');
-      const caption=el('div',null,'wf-chat-inbox-title');caption.append(el('small',(language==='ar'?'مارك شات · ':'Mark Chat · ')+(title[language]||title.en),'wf-chat-brand'),el('h3',t(archived?'archived':'rooms')));
+      const caption=el('div',null,'wf-chat-inbox-title');caption.append(el('small',title[language]||title.en,'wf-chat-brand'),el('h3',t(archived?'archived':'rooms')));
       heading.append(iconButton('back',t('backToApp'),exitChat,'wf-chat-exit'),caption,controls);sideTools.replaceChildren(heading);
       const tools=moreTools('more',t('chatOptions'),'wf-chat-inbox-options');
       if(nativeChat)tools.menu.prepend(act(t('nativeChat'),()=>nativeChat.resume()));
