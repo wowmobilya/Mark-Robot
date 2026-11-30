@@ -17,6 +17,7 @@ after(async () => { await browser?.close(); });
 async function fixture(t, {lang='en', width=390, height=800}={}) {
   const page = await browser.newPage({viewport:{width,height}, reducedMotion:'reduce', hasTouch:true});
   t.after(() => page.close());
+  await page.addInitScript(()=>Object.defineProperty(navigator,'connection',{configurable:true,value:{effectiveType:'4g',saveData:true}}));
   await page.route('https://voice.test/', route => route.fulfill({contentType:'text/html', body:`<!doctype html>
     <html lang="${lang}" dir="${lang==='ar'?'rtl':'ltr'}"><meta name="viewport" content="width=device-width, initial-scale=1">
     <style>*{box-sizing:border-box}body{margin:0;padding:12px;font:16px system-ui;--brand-primary:#196643;--text:#17291e;--text2:#546658;--card:white;--border:#ccd5ce;--collab-accent:#196643;background:#f3f6f2;color:var(--text)}
@@ -452,4 +453,17 @@ test('a real Chromium touch hold shows the Arabic hint and honors the device vib
   }
   assert.deepEqual(await page.evaluate(()=>[micRequests,requests.includes('chat.sendFile'),captureTest.streams.some(s=>s.active)]),[2,false,false]);
   await session.detach();await page.evaluate(()=>captureTest.context.close());
+});
+
+test('eligible small visible voice notes prefetch once and replay without another download',async t=>{
+ const page=await fixture(t);
+ await page.evaluate(()=>{navigator.connection.saveData=false;rows=rows.map(r=>({...r,id:'fast'+r.id}));render();});
+ await page.waitForFunction(()=>loads.length===2);
+ const first=page.locator('[data-id="fast1"]');
+ await first.getByRole('button',{name:'Play voice note',exact:true}).click();
+ await page.waitForFunction(()=>document.querySelector('audio')?.currentTime>0.1);
+ assert.equal(await page.evaluate(()=>loads.length),2);
+ await page.evaluate(()=>voice.stopPlayback());await first.getByRole('button',{name:'Play voice note',exact:true}).click();
+ await page.waitForFunction(()=>document.querySelector('audio')?.currentTime>0);
+ assert.equal(await page.evaluate(()=>loads.length),2);
 });

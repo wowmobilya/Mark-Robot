@@ -629,6 +629,12 @@
           const downloadVersion=b && action==='files.open' && p.download===true?await db.version(b,'files',verify):null;
           const value=await contact(c,b,action,p,required,guard);
           if (downloadVersion!==null) grantDownload(c,p,value,downloadVersion);
+          if(action==='chat.asset'&&origin==='chat.view'&&uuidPattern.test(p.roomId)&&/^[1-9][0-9]{0,18}$/.test(String(p.messageId))&&hashPattern.test(value?.digest||'')){
+            const until=Date.parse(value.expiresAt),id=key('chat-asset',p.roomId,String(p.messageId));
+            for(const [k,v] of c.downloads)if(v.until<=now())c.downloads.delete(k);
+            if(c.downloads.size>=64)c.downloads.delete(c.downloads.keys().next().value);
+            if(until>now())c.downloads.set(id,{digest:value.digest,mime:value.mime,until:Math.min(until,now()+60000)});
+          }
           if(b&&action==='chat.room.delete'){
             await durable(c,b,()=>db.removeRoom(b,p.roomId,verify),verify);folder?.markDirty();pulse('check');await refreshCounts(c);
           }else if (b && ['chat','gallery','files','money'].includes(family(action)) && !directReads.has(action) && !noisy.has(action)) {
@@ -729,6 +735,33 @@
           return durable(c,b,()=>db.putComposer(b,roomId,previous,stamp,record,verify),verify);
         })
       });
+      // A currently accessible encrypted feed page is required for every local media read and write.
+      // Expiring messages are deliberately absent from the encrypted offline projection.
+      async function chatMediaRow(message,params){
+        const verify=alive(c,['chat.view'],guard);verify();
+        if(origin!=='chat.view'||!uuidPattern.test(message?.roomId)||params?.roomId!==message.roomId||
+          !uuidPattern.test(message?.asset?.id)||!['audio','video','image','pdf'].includes(message.asset.kind)||
+          !/^[1-9][0-9]{0,18}$/.test(String(message.id))||message.expiresAt)return null;
+        const feed=await readCached('chat.feed',params);verify();
+        const live=feed?.messages?.find(row=>String(row.id)===String(message.id)&&row.roomId===message.roomId&&
+          row.asset?.id===message.asset.id&&row.asset.kind===message.asset.kind&&!row.expiresAt);
+        if(!live)return null;
+        const b=await binding(c),id=key(b.owner,'chat-media',message.roomId,String(message.id),message.asset.id);
+        const snap=await db.read(b,id,'chat',verify);verify();return {verify,b,id,snap};
+      }
+      async function chatMediaGet(message,params){
+        const scoped=await chatMediaRow(message,params);
+        return scoped?.snap.value?.blob||null;
+      }
+      async function chatMediaPut(message,params,blob){
+        const scoped=await chatMediaRow(message,params);if(!scoped||!(blob instanceof Blob)||!blob.size||blob.size>db.limits.blobBytes)return;
+        const {verify,b,id,snap}=scoped,proofId=key('chat-asset',message.roomId,String(message.id)),grant=c.downloads.get(proofId);
+        if(!grant||grant.until<=now()||!grant.mime||grant.mime!==blob.type)return;
+        if(await digest(crypto,await blob.arrayBuffer())!==grant.digest)return;
+        const budget=await budgets();verify();if(c.downloads.get(proofId)!==grant||grant.until<=now())return;
+        const row={id,roomId:message.roomId,kind:'blob',family:'chat',bytes:blob.size+512,cachedAt:now()};
+        await durable(c,b,()=>db.writeCache(b,row,{blob},{budget:budget.cache,version:snap.version,previous:snap.row?.stamp},verify),verify);
+      }
       async function fileGet(id) {
         const verify=alive(c,[origin,'files.view'],guard);verify();
         if (origin!=='files.view'||!uuidPattern.test(id)) throw fail('ACCESS_DENIED',403);
@@ -757,7 +790,7 @@
         } catch(error){storageProblem(error);throw error;}
       }
       return Object.freeze({request:rpc,readCached,cacheAuthorized:()=>{try{validate();return !c.blocked;}catch(_){return false;}},getConnection:connection,subscribeConnection:fn=>watch(fn),subscribeReceipts:fn=>watch(fn,true),
-        localComposer,listOutbox,getDraft,discardDraft,syncNow,requestPersistence,chooseDeviceFolder,disableDeviceFolder,localFiles:Object.freeze({get:fileGet,put:filePut}),
+        localChatMedia:Object.freeze({get:chatMediaGet,put:chatMediaPut}),localComposer,listOutbox,getDraft,discardDraft,syncNow,requestPersistence,chooseDeviceFolder,disableDeviceFolder,localFiles:Object.freeze({get:fileGet,put:filePut}),
         dispose(){released=true;for(const off of [...subscriptions]) off();}});
     }
     function resumed() {

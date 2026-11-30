@@ -271,16 +271,25 @@
       if(!room||!edit()||sending||!room.productionAllowed)return;
       beginContext();clearTimeout(draftTimer);productionDraft={...descriptor,key:++stageSerial};attached=null;editing=null;drawComposer();draft.focus();
     }});
+    function currentAsset(message){
+      return !document.hidden&&roomNow(message.roomId)&&identity()===mountedIdentity&&
+       feed?.messages.some(row=>row.id===message.id&&row.asset?.id===message.asset?.id&&(!row.expiresAt||Date.parse(row.expiresAt)>Date.now()));
+    }
+    async function localAsset(message,signal){
+      if(!currentAsset(message)||signal?.aborted)throw Error('ACCESS_DENIED');
+      const cached=await api.localChatMedia?.get(message,feedQuery()).catch(()=>null);
+      if(!currentAsset(message)||signal?.aborted)throw Error('ACCESS_DENIED');
+      if(cached instanceof Blob&&cached.size)return cached;
+      const handle=await req('asset',{roomId:message.roomId,messageId:message.id});
+      if(!currentAsset(message)||signal?.aborted)throw Error('ACCESS_DENIED');
+      const blob=await C.downloadBlob(handle,signal);
+      if(!currentAsset(message)||signal?.aborted)throw Error('ACCESS_DENIED');return blob;
+    }
+    function keepOpenedAsset(message,blob){
+      if(!message.expiresAt&&currentAsset(message))api.localChatMedia?.put(message,feedQuery(),blob).catch(()=>{});
+    }
     const voiceNotes=root.WFChatVoiceNotes?.create({lang:()=>language,el,act,roomNow,isCapturing:()=>requestingCapture||!!recording,
-      load:async(message,signal)=>{
-        const authorized=()=>roomNow(message.roomId)&&identity()===mountedIdentity&&api.can('chat.view')&&
-          feed?.messages.some(row=>row.id===message.id&&row.asset?.id===message.asset?.id&&(!row.expiresAt||Date.parse(row.expiresAt)>Date.now()));
-        if(!authorized())throw Error('ACCESS_DENIED');
-        const handle=await req('asset',{roomId:message.roomId,messageId:message.id});
-        if(!authorized()||signal?.aborted)throw Error('ACCESS_DENIED');
-        const blob=await C.downloadBlob(handle,signal);
-        if(!authorized()||signal?.aborted)throw Error('ACCESS_DENIED');return blob;
-      }});
+      load:localAsset,remember:keepOpenedAsset});
     const chatLocation=root.WFChatLocation?.create({api,lang:()=>language,room:()=>room,roomNow,dialog,el,act,
       stage:({roomId,text})=>{
         if(!roomNow(roomId)||!edit()||sending||editing||recording||requestingCapture||productionDraft)return false;
@@ -1031,7 +1040,18 @@
             if(kind==='image')visual.onload=ready;else visual.onloadedmetadata=ready;visual.onerror=failed;
             const mark=el('span',null,'wf-chat-media-mark');mark.append(glyph(kind==='image'?'gallery':'video'));mark.setAttribute('aria-hidden','true');
             card.append(visual,mark,hint,el('span',m.asset.name,'wf-chat-media-caption'));bubble.append(card);
-            queueMicrotask(()=>{if(!scope()||!card.isConnected)return;if(!pollOnline()){failed();return;}setPreviewImage(visual,{roomId:ref.roomId,messageId:ref.id},m.asset.id,scope,failed);});
+            queueMicrotask(async()=>{
+              if(!scope()||!card.isConnected)return;
+              if(pollOnline()){setPreviewImage(visual,{roomId:ref.roomId,messageId:ref.id},m.asset.id,scope,failed);return;}
+              const blob=await api.localChatMedia?.get(m,feedQuery()).catch(()=>null);
+              if(!scope()||!card.isConnected||document.hidden)return;
+              if(!blob){failed();return;}
+              const url=URL.createObjectURL(blob),release=()=>URL.revokeObjectURL(url);
+              visual.addEventListener(kind==='image'?'load':'loadedmetadata',release,{once:true});
+              visual.addEventListener('error',release,{once:true});visual.src=url;
+              // Browsers can omit a load event for a detached lazy image.
+              setTimeout(release,10000);
+            });
           }else bubble.append(fileButton);
         }
         const time=el('time',posted.toLocaleTimeString(language,{hour:'2-digit',minute:'2-digit'}));
@@ -1143,11 +1163,18 @@
       const ref=reference(source),initial=currentMessage(ref);if(!initial?.asset)return;
       const asset=initial.asset,{d,body}=dialog(asset.name);bindDialog(d,[ref]);
       const allowed=()=>{const m=currentMessage(ref);return d.open&&m?.asset?.id===asset.id&&m?.asset?.name===asset.name;};
-      const h=await req('asset',{roomId:ref.roomId,messageId:ref.id});if(!allowed())return;
-      const blob=await C.downloadBlob(h,ui.signal);if(!allowed())return;
+      const controller=new AbortController(),stop=()=>{controller.abort();d.close();};
+      const visibility=()=>{if(document.hidden)stop();};document.addEventListener('visibilitychange',visibility);
+      d.addEventListener('close',()=>{controller.abort();document.removeEventListener('visibilitychange',visibility);},{once:true});
+      const blob=await localAsset(initial,controller.signal);if(!allowed()||controller.signal.aborted)return;
+      keepOpenedAsset(initial,blob);
+      if(asset.kind==='pdf'&&root.WFPrivatePdf?.render){
+        await root.WFPrivatePdf.render({container:body,blob,signal:controller.signal,lang:language,title:asset.name});
+        if(!allowed()||controller.signal.aborted)return;
+      }
       const url=URL.createObjectURL(blob);let media;
       d.addEventListener('close',()=>{if(media){media.removeAttribute('src');if(typeof media.load==='function')media.load();}URL.revokeObjectURL(url);},{once:true});
-      const tag=({image:'img',video:'video',audio:'audio',pdf:'iframe'})[asset.kind];
+      const tag=({image:'img',video:'video',audio:'audio',pdf:root.WFPrivatePdf?.render?null:'iframe'})[asset.kind];
       if(tag){media=el(tag,null,'wf-chat-media');media.referrerPolicy='no-referrer';
         if(tag==='img')media.alt=asset.name;else if(tag==='iframe'){media.setAttribute('sandbox','');media.title=asset.name;}else {media.controls=true;media.preload='metadata';}
         media.src=url;body.append(media);
@@ -1155,7 +1182,7 @@
         if(tag==='audio'||tag==='video'){const speed=options(['0.75','1','1.25','1.5','2'].map(x=>[x,x+'×']),'1');speed.onchange=()=>{if(allowed())media.playbackRate=Number(speed.value);};body.append(field(t('speed'),speed));}
       }
       body.append(act(t('download'),()=>{if(allowed())C.save(blob,asset.name);}));
-      const file=new File([blob],asset.name,{type:h.mime});if(root.navigator.canShare?.({files:[file]}))body.append(act(t('share'),()=>{if(allowed())return root.navigator.share({files:[file]});}));
+      const file=new File([blob],asset.name,{type:blob.type});if(root.navigator.canShare?.({files:[file]}))body.append(act(t('share'),()=>{if(allowed())return root.navigator.share({files:[file]});}));
     }
     async function uploadFile(purpose,file,roomId,requestId=root.crypto.randomUUID()){
       if(!file?.size||file.size>C.maxBytes)throw Error('MEDIA_TOO_LARGE');

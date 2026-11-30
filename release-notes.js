@@ -52,6 +52,11 @@
     ]
   };
   const releases={
+    '300':{main:{
+      intro:['Open previously viewed chat media offline on this device.','افتح وسائط المحادثة التي شاهدتها سابقاً على هذا الجهاز بلا إنترنت.','Daha önce görüntülenen sohbet medyasını bu cihazda çevrimdışı açın.','Rouvrez les médias déjà consultés sur cet appareil hors ligne.','Открывайте ранее просмотренные медиа чата на этом устройстве без интернета.'],
+      entries:[['Private media','الوسائط الخاصة','Özel medya','Médias privés','Личные медиа'],
+        ['Images, PDFs, video and voice notes stay in the protected account cache.','يحفظ التطبيق الصور وملفات PDF والفيديو والرسائل الصوتية في ذاكرة الحساب المحمية.','Görseller, PDF belgeleri, videolar ve sesli mesajlar korumalı hesap önbelleğinde saklanır.','Les images, PDF, vidéos et messages vocaux restent dans le cache protégé du compte.','Изображения, PDF, видео и голосовые сообщения хранятся в защищённом кеше аккаунта.']]
+    }},
     '299':{main:{
       intro:['Employee sign-in starts while optional backup settings load.','يبدأ تسجيل دخول الموظف أثناء تحميل إعدادات النسخ الاحتياطي الاختيارية.','İsteğe bağlı yedekleme ayarları yüklenirken çalışan girişi başlar.','La connexion employé démarre pendant le chargement des réglages de sauvegarde.','Вход сотрудника начинается, пока загружаются параметры резервного копирования.'],
       entries:[['Offline chat','الدردشة دون اتصال','Çevrimdışı sohbet','Chat hors connexion','Чат без подключения'],['When no conversations have been saved on this device, the inbox tells you to connect.','إذا لم تُحفظ محادثات على الجهاز، يطلب منك صندوق المحادثات الاتصال بالإنترنت.','Bu cihazda kayıtlı sohbet yoksa gelen kutusu bağlanmanız gerektiğini belirtir.','Si aucune discussion n’est enregistrée sur cet appareil, une invitation à se connecter apparaît.','Если на устройстве нет сохранённых бесед, появится просьба подключиться к интернету.']]
