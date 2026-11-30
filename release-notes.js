@@ -52,6 +52,10 @@
     ]
   };
   const releases={
+    '305':{main:{
+      intro:['New video call backgrounds and a clearer, faster menu.','خلفيات جديدة لمكالمات الفيديو وقائمة أوضح وأسرع.','Yeni görüntülü arama arka planları ve daha hızlı menü.','Nouveaux fonds vidéo et menu plus rapide.','Новые фоны видеозвонков и более быстрое меню.'],
+      entries:[['Video calls','مكالمات الفيديو','Görüntülü aramalar','Appels vidéo','Видеозвонки'],['Choose from seven new backgrounds.','اختر من سبع خلفيات جديدة.','Yedi yeni arka plan arasından seçin.','Choisissez parmi sept nouveaux fonds.','Выберите один из семи новых фонов.']]
+    }},
     '304':{main:{
       intro:['A softer conversation background makes messages easier to read.','أصبحت خلفية المحادثة أفتح وأهدأ للقراءة.','Daha açık sohbet arka planı mesajların okunmasını kolaylaştırır.','Un fond de conversation plus clair facilite la lecture.','Более светлый фон чата облегчает чтение сообщений.'],
       entries:[['Conversation background','خلفية المحادثة','Sohbet arka planı','Fond de conversation','Фон чата'],['The light theme uses a lighter cream background.','أصبحت خلفية الوضع النهاري كريمية فاتحة.','Açık tema daha açık krem bir arka plan kullanır.','Le thème clair utilise un fond crème plus clair.','В светлой теме используется более светлый кремовый фон.']]
