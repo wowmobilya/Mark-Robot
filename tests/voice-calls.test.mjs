@@ -209,3 +209,33 @@ test('founder can independently limit or pause one company and call leases honor
  assert.equal(inherited.callControls.version,3);assert.equal(inherited.effectiveVideoMinutes,null);
  assert.ok((await request('owner','start',{roomId:direct,kind:'video'})).id);
 });
+
+test('Mid-call guests gain only the accepted call topic and their own deadline',async t=>{
+ const {db,request,workspace,people}=await fixture();t.after(()=>db.close());
+ const migration=await read('../supabase/modules/call-live-invites.sql');
+ await db.exec(await read('../supabase/modules/call-history-participant.sql'));
+ await db.exec(migration);await db.exec(migration);
+ const roomId=(await db.query('select wow_collab.direct_room($1,$2,$3) id',[workspace,people.owner.id,people.worker.id])).rows[0].id;
+ const call=await request('owner','start',{roomId,kind:'video'}), args={callId:call.id,roomId};
+ await request('worker','accept',args);
+ await db.query("update wow_voice.calls set ring_until=now()-interval '1 minute' where id=$1",[call.id]);
+ assert.deepEqual((await request('worker','people',args)).people,[{id:people.third.id,name:'third'}]);
+ await assert.rejects(request('third','invite',{...args,targetId:people.third.id}),/ACCESS_DENIED/);
+ await assert.rejects(request('owner','invite',{...args,targetId:people.outside.id}),/ACCESS_DENIED/);
+ await assert.rejects(request('owner','invite',{...args,roomId:call.id,targetId:people.third.id}),/ACCESS_DENIED/);
+ for(let i=0;i<2;i++)assert.equal((await request('worker','invite',{...args,targetId:people.third.id})).ok,true);
+ assert.equal((await request('third','inbox')).calls[0].callOnly,true);
+ async function topic(name){
+  await db.query("select set_config('request.jwt.claims',$1,false),set_config('realtime.topic',$2,false)",[JSON.stringify({sub:people.third.id,session_id:people.third.sid}),name]);
+  return (await db.query('select private_voice.allowed() ok')).rows[0].ok;
+ }
+ assert.equal(await topic('wow-call:'+call.id),false);
+ assert.equal((await request('third','accept',args)).callOnly,true);
+ assert.equal(await topic('wow-call:'+call.id),true);
+ assert.equal(await topic('wow-call-room:'+roomId),false);
+ await assert.rejects(request('third','history',args),/ACCESS_DENIED/);
+ assert.equal((await db.query('select count(*)::int n from wow_collab.members where room_id=$1',[roomId])).rows[0].n,2);
+ await request('third','leave',args);
+ assert.equal(await topic('wow-call:'+call.id),false);
+ await assert.rejects(request('third','status',args),/ACCESS_DENIED/);
+});

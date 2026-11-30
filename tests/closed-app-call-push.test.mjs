@@ -228,3 +228,26 @@ test('inline reply authorizes one exact device, room and parent, detects tamperi
  await db.query('update public.wow_push_subscriptions set active=false where binding_id=$1',[bindingId]);
  assert.equal(await reply(event,message,sign(event,message)),false);
 });
+
+test('Third attendee gets a fresh scoped push after the original ring window; accepting suppresses repeat delivery',async t=>{
+ const {db,workspace,owner,customer,ownerSid,customerSid,room}=await setup({recipientRole:'sales'});t.after(()=>db.close());
+ const id=randomUUID(),sid=randomUUID(),endpoint='https://fcm.googleapis.com/fcm/send/guest-only';
+ await db.query("insert into auth.users(id,email,email_confirmed_at) values($1,'guest@example.invalid',now())",[id]);
+ await db.query('insert into auth.sessions(id,user_id) values($1,$2)',[sid,id]);
+ await db.query("insert into public.wow_accounts(id,workspace_id,login_email,username,name,role,permissions) values($1,$2,'guest@example.invalid','guest','Guest','sales',array['chat.view','chat.edit'])",[id,workspace]);
+ await db.query('insert into public.wow_sessions(session_id,account_id,session_version) values($1,$2,1)',[sid,id]);
+ await db.query("insert into public.wow_push_subscriptions(id,workspace_id,account_id,session_id,session_version,device_id,endpoint,endpoint_hash,p256dh,auth_key,language) values($1,$2,$3,$4,1,'guest-device',$5,$6,$7,$8,'ar')",[randomUUID(),workspace,id,sid,endpoint,createHash('sha256').update(endpoint).digest('hex'),'A'.repeat(87),'B'.repeat(22)]);
+ const call=await makeCall(db,owner,ownerSid,room,'audio');
+ const action=async(op,uid,session,data={})=>(await db.query('select public.wow_voice_service($1,$2::jsonb) val',[op,{userId:uid,sessionId:session,callId:call.id,roomId:room,...data}])).rows[0].val;
+ await action('accept',customer,customerSid);
+ await db.query("update wow_voice.calls set ring_until=now()-interval '1 minute' where id=$1",[call.id]);
+ await action('invite',owner,ownerSid,{targetId:id});
+ const payload=async kind=>(await db.query('select wow_notify.payload($1,$2,$3,$4) b',[kind,call.id,workspace,id])).rows[0].b;
+ assert.equal((await payload('call')).callId,call.id);
+ assert.equal(await payload('call.missed'),null);
+ assert.deepEqual((await db.query('select distinct e.kind from public.wow_push_events e join public.wow_push_jobs j on j.event_id=e.id where e.recipient_id=$1 order by kind',[id])).rows.map(r=>r.kind),['call','call.missed']);
+ await action('accept',id,sid);
+ assert.equal(await payload('call'),null);
+ assert.equal((await payload('call.cancel')).callId,call.id);
+ assert.equal(await payload('call.missed'),null);
+});
