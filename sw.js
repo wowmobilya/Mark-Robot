@@ -1,6 +1,6 @@
 importScripts('./install-identity.js?v=282');
 importScripts('./modules/platform/push/wow-push-sw.js?v=283');
-const CACHE_NAME = 'wow-furniture-v285-cloud';
+const CACHE_NAME = 'wow-furniture-v286-cloud';
 const urlsToCache = [
   './modules/platform/delta.js?v=1',
   './modules/platform/offline/store.js?v=283',
@@ -179,7 +179,7 @@ const urlsToCache = [
   './settings-actions.css?v=1',
   './',
   './bottomnav-fit.css?v=1',
-  './bottomnav-fit.js?v=2',
+  './bottomnav-fit.js?v=286',
   './index.html',
   './accounts-policy.js?v=271',
   './accounts-data-policy.js?v=1',
@@ -199,11 +199,11 @@ const urlsToCache = [
   './modules/platform/push/wow-announcements.js?v=276',
   './modules/platform/push/wow-push-settings.css?v=2',
   './modules/platform/push/wow-push-sw.js?v=283',
-  './owner-invite.js?v=285',
+  './owner-invite.js?v=286',
   './company-join.js?v=268',
-  './accounts-access.js?v=282',
+  './accounts-access.js?v=286',
   './accounts-settings.js?v=276',
-  './accounts-access.css?v=282',
+  './accounts-access.css?v=286',
   './accounts-settings.css?v=2',
 
   './developer-portrait.jpg',
@@ -282,7 +282,7 @@ const urlsToCache = [
   './currency-calculator.js?v=8',
   './ui-i18n.js?v=282',
   './modern-ui.css?v=47',
-  './ui-identity.css?v=36',
+  './ui-identity.css?v=286',
   './ui-navigation.js?v=34',
   './ui-logo.js?v=4',
   './ui-settings.js?v=2',
@@ -344,7 +344,7 @@ const urlsToCache = [
   './developer-profile.css?v=274',
   './app-updates.js?v=282',
   './app-updates.css?v=1',
-  './release-notes.js?v=285',
+  './release-notes.js?v=286',
   './release-notes.css?v=267',
   './assets/robot-identity/ar.mp3?v=3',
   './assets/robot-identity/ar-EG.mp3?v=1',
