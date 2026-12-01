@@ -47,3 +47,22 @@
   html[dir="rtl"] #wfAppUpdate { transform: translateX(50%); }
 }
 @media print { #wfAppUpdate, #wfCheckAppUpdates { display: none !important; } }
+@media screen {
+  .wf-app-check-updates, #wfAppUpdate .wf-app-update-refresh {
+    display:inline-flex; align-items:center; justify-content:center; gap:.55em;
+    min-block-size:44px; padding-inline:1em; border-radius:.85rem;
+    touch-action:manipulation;
+  }
+  .wf-app-check-updates::before, #wfAppUpdate .wf-app-update-refresh::before {
+    content:""; flex:none; inline-size:.85em; block-size:.85em;
+    border:2px solid currentColor; border-inline-end-color:transparent; border-radius:50%;
+  }
+  .wf-app-check-updates:focus-visible,#wfAppUpdate .wf-app-update-refresh:focus-visible {
+    outline:3px solid var(--brand-primary,#24647a); outline-offset:3px;
+  }
+}
+@media (prefers-reduced-motion:no-preference) {
+  html:not([data-wf-motion="reduced"]) .wf-app-check-updates:disabled::before { animation:wf-check-spin .8s linear infinite; }
+  html:not([data-wf-motion="reduced"]) :is(.wf-app-check-updates,#wfAppUpdate .wf-app-update-refresh):active { transform:scale(.98); }
+  @keyframes wf-check-spin { to { transform:rotate(1turn); } }
+}

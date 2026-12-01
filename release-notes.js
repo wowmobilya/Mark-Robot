@@ -62,6 +62,8 @@
     '317':{main:{
       intro:['Offline furniture drawing','رسم الأثاث بلا إنترنت','Çevrimdışı mobilya çizimi','Dessin de mobilier hors ligne','Чертежи мебели офлайн'],
       entries:[
+        ['Update check','زر التحديث','Güncelleme','Vérification','Обновление'],
+        ['The button animates while checking.','يتحرّك المؤشر أثناء فحص التحديثات ويحترم إعداد تقليل الحركة.','Kontrol sırasında gösterge döner.','L’indicateur tourne pendant la vérification.','Индикатор вращается во время проверки.'],
         ['Camera tools','أدوات الكاميرا','Kamera araçları','Outils caméra','Инструменты камеры'],
         ['Download the camera pack once to trace a part and preview it in 3D offline.','افتح الكاميرا مباشرة والتقط صورة أو اخترها من المعرض. نزّل الحزمة مرة واحدة لعزل القطعة ورسم محيطها ومعاينتها ثلاثية الأبعاد بلا إنترنت.','Parçayı çevrimdışı çizmek ve 3B görmek için kamera paketini indirin.','Téléchargez le pack caméra pour tracer la pièce et la voir en 3D hors ligne.','Загрузите пакет для построения контуров и просмотра в 3D без интернета.'],
         ['Part thickness','سماكة القطعة','Parça kalınlığı','Épaisseur','Толщина детали'],
