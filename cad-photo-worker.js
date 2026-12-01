@@ -15,7 +15,9 @@ self.onmessage = async ({data}) => {
     }
     const seeds=data.auto?[[0.5,0.5],[0.35,0.5],[0.65,0.5],[0.5,0.35],[0.5,0.65]]:[[data.x,data.y]];
     let best=null;
+    const searchStarted=performance.now();
     for(const [x,y] of seeds){
+      if(best && performance.now()-searchStarted>=1800)break;
       const result=segmenter.segment([{brushMode:1,point:[{x,y}],isCompleted:true}]);
       const width=result.width,height=result.height;
       const values=result.getAsFloat32Array();

@@ -31,7 +31,9 @@ export async function detectPhotoOnMain(image,{auto,x,y,checkCancelled=()=>{}}){
     checkCancelled();segmenter.setImage(image);
     const seeds=auto?[[0.5,0.5],[0.35,0.5],[0.65,0.5],[0.5,0.35],[0.5,0.65]]:[[x,y]];
     let best=null;
+    const searchStarted=performance.now();
     for(const [sx,sy] of seeds){
+      if(best && performance.now()-searchStarted>=1800)break;
       await yieldToPage();checkCancelled();
       const result=segmenter.segment([{brushMode:1,point:[{x:sx,y:sy}],isCompleted:true}]);
       const width=result.width,height=result.height;

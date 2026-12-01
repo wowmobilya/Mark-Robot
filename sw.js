@@ -1,6 +1,6 @@
 importScripts('./install-identity.js?v=282');
 importScripts('./modules/platform/push/wow-push-sw.js?v=283');
-const CACHE_NAME = 'wow-furniture-v338-cloud';
+const CACHE_NAME = 'wow-furniture-v339-cloud';
 const urlsToCache = [
   './cad-materials.mjs', './cad-materials.mjs?v=336', './cad-custom-finish.mjs', './cad-furniture-finishes.mjs', './assets/cad-materials/american-walnut.jpg', './assets/cad-materials/marble-veneer.jpg', './assets/cad-materials/striped-veneer.jpg', './assets/cad-materials/travertine.jpg', './assets/cad-materials/turkish-walnut.jpg', './assets/cad-materials/veined-veneer.jpg',
   './cad-photo-pack.mjs', './cad-photo-extrusion.mjs', './cad-photo-main.mjs', './cad-photo-perspective.mjs', './cad-perspective-worker.js', './cad-vector-ui.mjs', './cad-vector-ui.css?v=326',
@@ -361,7 +361,7 @@ const urlsToCache = [
   './developer-profile.css?v=274',
   './app-updates.js?v=324',
   './app-updates.css?v=324',
-  './release-notes.js?v=338',
+  './release-notes.js?v=339',
   './release-notes.css?v=317',
   './assets/robot-identity/ar.mp3?v=3',
   './assets/robot-identity/ar-EG.mp3?v=1',
@@ -630,7 +630,7 @@ self.addEventListener('fetch', event => {
   if (cadVisionAsset) {
     event.respondWith((async () => {
       const normalized=new URL(request.url);normalized.pathname=cadPath;
-      const activePack='mark-cad-pack-3-2420b636-d6e8027a-ae142b37-9c2d4373-2aa5fd3f-225bc06c-d2999624-a269e84b-38431bc6-77a82775-e9aa9515';
+      const activePack='mark-cad-pack-3-7a9a3e1d-d6e8027a-ae142b37-9c2d4373-2aa5fd3f-225bc06c-d2999624-a269e84b-38431bc6-77a82775-e9aa9515';
       const names=(await caches.keys()).filter(name=>name===activePack);
       const marker=new URL('cad-photo-pack-ready.json',self.registration.scope).href;
       for(const name of names){
