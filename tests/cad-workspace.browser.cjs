@@ -437,6 +437,28 @@ test('automatic photo outline can precede calibration and can be reset or edited
   assert.ok(vertices.length>=4);
   assert.ok(vertices[0].split(',').map(Number).every(value=>value>0));
 });
+
+test('a detected hole blocks adding a filled piece',async t=>{
+  const p=await fixture(t,{language:'en',width:390});
+  await p.evaluate(()=>{
+    window.Worker=class {
+      postMessage(data){const w=data.image.width,h=data.image.height;data.image.close();setTimeout(()=>this.onmessage({data:{width:w,height:h,hasInteriorRings:true,boundary:[[20,20],[w-20,20],[w-20,h-20],[20,h-20]]}}),0);}
+      terminate(){}
+    };
+  });
+  await btn(p,'photoTrace').click();
+  const [chooser]=await Promise.all([p.waitForEvent('filechooser'),btn(p,'galleryPhoto').click()]);
+  await chooser.setFiles(path.join(root,'assets/galeri-tr/tv-card.webp'));
+  const dialog=p.locator('dialog.cad-photo-flow'),canvas=dialog.locator('canvas');await canvas.waitFor();
+  await dialog.locator('[data-cad-action="photoAiAuto"]').click();
+  await p.waitForFunction(()=>document.querySelector('dialog.cad-photo-flow .cad-status')?.textContent.includes('holes'));
+  await canvas.scrollIntoViewIfNeeded();const box=await canvas.boundingBox();
+  await p.mouse.click(box.x+box.width*.1,box.y+box.height*.1);await p.mouse.click(box.x+box.width*.9,box.y+box.height*.1);
+  await dialog.locator('[data-cad-field="photoDistance"]').fill('800');
+  await dialog.locator('[data-cad-action="photoApply"]').click();
+  assert.equal(await p.locator('[data-cad-shape="outline"]').count(),0);
+  assert.match(await dialog.locator('.cad-photo-actions [role="status"]').last().textContent(),/holes/);
+});
 test('cancelling detection terminates the worker and makes detection available again',async t=>{
   const p=await fixture(t,{language:'en',width:390});
   await p.evaluate(()=>{window.Worker=class{postMessage(data){data.image.close();window.workerStarted=true;}terminate(){window.workerStopped=true;}};});

@@ -357,6 +357,7 @@
         const apply=btn('photoApply',()=>{
           if(owner!==epoch||!guard())return;
           if(!beforeAction()){applyError('pendingForm');return;}
+          if(detectedHoles){applyError('photoHolesWarning');return;}
           const d=Number(distance.input.value),depth=Number(thickness.input.value);
           if(points.length<5||!Number.isFinite(d)||d<=0||!Number.isFinite(depth)||depth<=0){applyError('photoInvalid');return;}
           if(baseline()<minBaseline){applyError('photoShortRef');return;}
