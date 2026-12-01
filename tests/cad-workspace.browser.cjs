@@ -998,6 +998,9 @@ test('calibrated line drawing converts selected contours into editable DXF',asyn
 test('empty drawing greets with Mark and clears the face as soon as sketching starts',async t=>{
   const page=await fixture(t,{width:390,language:'ar'});
   const face=page.locator('.cad-welcome-face');
+  const title=page.locator('.cad-welcome-title');
+  assert.equal(await title.innerText(),'مارك كاد');
+  assert.ok(await title.locator('svg').isVisible());
   assert.ok(await face.isVisible());
   const size=await face.boundingBox();assert.ok(size.width>=150 && size.width<=260);
   for(const [width,height] of [[320,568],[740,360],[1024,768]]){
@@ -1010,6 +1013,7 @@ test('empty drawing greets with Mark and clears the face as soon as sketching st
   assert.equal(await face.evaluate(img=>getComputedStyle(img).animationName),'none');
   await btn(page,'outline').first().click();
   assert.equal(await face.isVisible(),false);
+  assert.equal(await title.isVisible(),false);
 });
 
 test('touch orbit and pinch-pan reset independently of a saved sketch on a part',async t=>{
@@ -1151,4 +1155,23 @@ test('an open 335 tab can paint every face with the unversioned materials module
     return {applied:faces.every(face=>defs.querySelector(old.fills.get(face.id).slice(4,-1))),lighting:!!defs.querySelector(old.lighting.slice(4,-1))};
   });
   assert.deepEqual(result,{applied:true,lighting:true});
+});
+
+test('Mark glances, winks and smiles with animated motion and holds still with reduced motion',async t=>{
+  const page=await fixture(t);
+  await page.goto('https://cad.invalid/assets/cad-mark-welcome.svg?v=337');
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  const expressions=await page.evaluate(()=>{
+    const samples=[['.gaze',3200],['.wink',1080],['.smile',1300]];
+    return samples.map(([selector,ms])=>{
+      const element=document.querySelector(selector);
+      const animation=element.getAnimations()[0];
+      animation.pause();animation.currentTime=ms;
+      const matrix=new DOMMatrix(getComputedStyle(element).transform);
+      return [matrix.a,matrix.d,matrix.e];
+    });
+  });
+  assert.ok(expressions[0][2]>4 && expressions[1][1]<.2 && expressions[2][0]>1.2);
+  await page.emulateMedia({reducedMotion:'reduce'});
+  assert.equal(await page.evaluate(()=>document.getAnimations().length),0);
 });

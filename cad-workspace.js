@@ -1741,36 +1741,66 @@
           surface.style.setProperty('--cad-tool-position',Math.max(0,Math.min(1,ratio))*100+'%');
         }
         try{const saved=JSON.parse(localStorage.getItem(pref));if(saved)positionDock(saved.edge,saved.ratio);}catch{}
-        let drag=null,suppressClick=false;
-        toolHandle.addEventListener('pointerdown',event=>{
-          if(!event.isPrimary||event.button!==0)return;
-          drag={id:event.pointerId,x:event.clientX,y:event.clientY,moved:false,edge:surface.dataset.toolEdge,position:surface.style.getPropertyValue('--cad-tool-position')};
-          toolHandle.setPointerCapture(event.pointerId);
-        });
-        toolHandle.addEventListener('pointermove',event=>{
+        let drag=null,snapMotion=null,ignoreDragClick=false;
+        const clamp=(value,min,max)=>Math.max(min,Math.min(value,max));
+        function settle(from){
+          toolHandle.classList.remove('cad-dock-dragging');
+          toolHandle.style.removeProperty('translate');
+          if(root.matchMedia('(prefers-reduced-motion: reduce)').matches||!toolHandle.animate)return;
+          const to=toolHandle.getBoundingClientRect(),dx=from.left-to.left,dy=from.top-to.top;
+          if(Math.hypot(dx,dy)<1)return;
+          snapMotion=toolHandle.animate([{translate:dx+'px '+dy+'px'},{translate:'0px 0px'}],
+            {duration:180,easing:'cubic-bezier(.18,.72,.25,1)'});
+        }
+        function follow(event){
           if(!drag||drag.id!==event.pointerId)return;
           if(!drag.moved&&Math.hypot(event.clientX-drag.x,event.clientY-drag.y)<8)return;
-          const box=toolHandle.closest('.cad-stage').getBoundingClientRect();
-          const x=event.clientX-box.left,y=event.clientY-box.top;
-          const distances=[x,box.width-x,y,box.height-y];
-          const side=distances.indexOf(Math.min(...distances));
-          drag.moved=true;drag.nextEdge=['left','right','top','bottom'][side];
-          drag.nextRatio=side<2?y/box.height:x/box.width;
-          positionDock(drag.nextEdge,drag.nextRatio);
+          // Translate from the handle's own anchor; the stage supplies bounds
+          // even when the control's absolute positioning ancestor is different.
+          const area=stage.getBoundingClientRect();
+          if(!area.width||!area.height)return;
+          if(!drag.moved){
+            snapMotion?.cancel();snapMotion=null;
+            const rest=toolHandle.getBoundingClientRect();
+            drag.baseX=rest.left-area.left;drag.baseY=rest.top-area.top;
+            drag.moved=true;toolHandle.classList.add('cad-dock-dragging');
+          }
+          const left=clamp(event.clientX-area.left-drag.grabX,0,area.width-drag.w);
+          const top=clamp(event.clientY-area.top-drag.grabY,0,area.height-drag.h);
+          toolHandle.style.translate=(left-drag.baseX)+'px '+(top-drag.baseY)+'px';
+          const x=(left+drag.w/2),y=(top+drag.h/2);
+          const distances=[x,area.width-x,y,area.height-y],side=distances.indexOf(Math.min(...distances));
+          drag.edge=['left','right','top','bottom'][side];drag.ratio=side<2?y/area.height:x/area.width;
+        }
+        toolHandle.addEventListener('pointerdown',event=>{
+          if(!event.isPrimary||event.button!==0||drag)return;
+          const rect=toolHandle.getBoundingClientRect();
+          ignoreDragClick=false;
+          drag={id:event.pointerId,x:event.clientX,y:event.clientY,moved:false,w:rect.width,h:rect.height,
+            grabX:event.clientX-rect.left,grabY:event.clientY-rect.top};
+          toolHandle.setPointerCapture(event.pointerId);
         });
-        toolHandle.addEventListener('pointercancel',()=>{
-          if(drag?.moved){if(drag.edge)surface.dataset.toolEdge=drag.edge;else delete surface.dataset.toolEdge;
-            surface.style.setProperty('--cad-tool-position',drag.position);}
-          drag=null;
-        });
-        toolHandle.addEventListener('pointerup',()=>{
-          if(drag?.moved){
-            suppressClick=true;setTimeout(()=>{suppressClick=false;},0);
-            try{localStorage.setItem(pref,JSON.stringify({edge:drag.nextEdge,ratio:drag.nextRatio}));}catch{}
+        toolHandle.addEventListener('pointermove',follow);
+        function finish(event,cancelled){
+          if(!drag||event.pointerId!==drag.id)return;
+          if(!cancelled)follow(event);
+          if(drag.moved){
+            const from=toolHandle.getBoundingClientRect();
+            ignoreDragClick=true;
+            if(!cancelled){
+              positionDock(drag.edge,drag.ratio);
+              try{localStorage.setItem(pref,JSON.stringify({edge:drag.edge,ratio:drag.ratio}));}catch{}
+            }
+            settle(from);
           }
           drag=null;
+        }
+        toolHandle.addEventListener('pointerup',e=>finish(e,false));
+        toolHandle.addEventListener('pointercancel',e=>finish(e,true));
+        toolHandle.addEventListener('lostpointercapture',e=>finish(e,true));
+        toolHandle.addEventListener('click',event=>{
+          if(ignoreDragClick&&event.detail!==0){ignoreDragClick=false;event.preventDefault();event.stopPropagation();}
         });
-        toolHandle.addEventListener('click',event=>{if(suppressClick){event.preventDefault();event.stopPropagation();}});
       }
       toolHandle.prepend(toolGlyph);drawer.append(toolHandle,drawerPanel);
       const drawerHeader=el('div','cad-drawer-header');
@@ -1799,9 +1829,13 @@
       info=el('span','cad-view-info');info.dir='ltr';viewHost=el('div','cad-view-preview');viewHost.hidden=true;
       const empty=el('p','cad-empty',t('empty'));
       const welcomeFace=el('img','cad-welcome-face');
-      welcomeFace.src=new URL('assets/cad-mark-welcome.svg',scriptBase).href;
+      welcomeFace.src=new URL('assets/cad-mark-welcome.svg?v=337',scriptBase).href;
       welcomeFace.alt='';
-      empty.prepend(welcomeFace);stage.append(board,viewHost,info,empty);
+      const welcomeTitle=el('div','cad-welcome-title',t('title'));
+      const cube=svg('svg',{viewBox:'0 0 24 24','aria-hidden':'true',fill:'none',stroke:'currentColor','stroke-width':1.65,'stroke-linejoin':'round'});
+      cube.append(svg('path',{d:'M12 2.5 21 7.4v9.2L12 21.5 3 16.6V7.4z M3 7.4l9 5 9-5 M12 12.4v9.1 M7.5 5l9 5'}));
+      welcomeTitle.prepend(cube);
+      empty.prepend(welcomeFace);stage.append(board,viewHost,info,empty,welcomeTitle);
       traceActions=el('div','cad-trace-actions');traceActions.append(btn('closeOutline',finishOutline,{primary:true}),btn('cancel',cancelEdit));
       const help=el('div','cad-help');const face=el('img');face.src=new URL('assets/mark-face.svg',scriptBase).href;face.alt='Mark';face.width=32;face.height=32;
       help.append(face,el('span','',t('moveHelp')));

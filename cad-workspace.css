@@ -511,6 +511,14 @@ body:has(#page-cad.active) #mainContent { transition:none!important; }
 @keyframes cad-detection-spin {to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.wf-cad .cad-photo-detect-overlay p::before{animation:none}}
 .wf-cad .cad-empty { background:transparent; margin:0; }
+.wf-cad .cad-welcome-title {
+  position:absolute; top:max(12px,env(safe-area-inset-top)); left:50%; transform:translateX(-50%);
+  display:inline-flex; align-items:center; gap:.42em; color:var(--cad-ink); pointer-events:none;
+  font-size:clamp(1.05rem,2.6vw,1.35rem); font-weight:700; line-height:1.35; white-space:nowrap;
+}
+.wf-cad[dir="rtl"] .cad-welcome-title { direction:rtl; }
+.wf-cad .cad-welcome-title svg { width:1.2em; height:1.2em; color:var(--brand-primary,var(--cad-teal)); }
+.wf-cad .cad-empty[hidden] + .cad-welcome-title { display:none; }
 .wf-cad .cad-empty .cad-welcome-face {
   display:block;
   width:min(72%,clamp(10rem,54vw,16rem),62vh);
@@ -539,3 +547,6 @@ body:has(#page-cad.active) #mainContent { transition:none!important; }
 .wf-cad .cad-finish-controls {display:flex;align-items:end;flex-wrap:wrap;gap:6px}
 .wf-cad .cad-finish-controls .cad-field {flex:1 1 11rem;min-inline-size:0}
 .wf-cad .cad-finish-controls .cad-button {min-block-size:44px}
+
+#page-cad.active .cad-command-drawer > summary {cursor:grab;-webkit-touch-callout:none}
+#page-cad.active .cad-command-drawer > summary.cad-dock-dragging {cursor:grabbing;z-index:12;will-change:translate}

@@ -213,3 +213,45 @@ test('CAD tool tab docks to a new edge without opening and remembers the positio
  const panel=await page.locator('.cad-command-panel').boundingBox();
  assert.ok(panel.width<390*0.7);
 });
+
+test('route dock follows the grab point freely, then snaps, persists and keeps native keyboard toggling',async t=>{
+ const {page}=await fixture(t,{width:390});await page.emulateMedia({reducedMotion:'no-preference'});
+ await page.locator('[data-page="cad"]').click();
+ const stage=page.locator('#page-cad.active .cad-stage'),handle=stage.locator('.cad-command-drawer > summary');
+ const rect=await stage.boundingBox(),start=await handle.boundingBox();
+ const grabX=start.width*.32,grabY=start.height*.67,x=rect.x+rect.width*.62,y=rect.y+rect.height*.4;
+ await page.mouse.move(start.x+grabX,start.y+grabY);await page.mouse.down();await page.mouse.move(x,y,{steps:8});
+ const mid=await handle.boundingBox();
+ assert.ok(Math.abs(mid.x+grabX-x)<2&&Math.abs(mid.y+grabY-y)<2,JSON.stringify({rect,mid,x,y}));
+ assert.equal(await page.evaluate(()=>localStorage.getItem('mark-cad.tool-dock.v1')),null);
+ await handle.evaluate(node=>node.addEventListener('pointerup',()=>{window.snapAnimations=node.getAnimations().length;},{once:true}));
+ await page.mouse.up();
+ assert.ok(await page.evaluate(()=>window.snapAnimations>0));
+ await handle.evaluate(node=>Promise.all(node.getAnimations().map(animation=>animation.finished)));
+ const end=await handle.boundingBox();assert.ok(Math.abs(end.x+end.width-rect.x-rect.width)<2);
+ assert.equal(await handle.evaluate(n=>n.parentElement.open),false);
+ await handle.focus();await page.keyboard.press('Enter');assert.equal(await handle.evaluate(n=>n.parentElement.open),true);
+ await page.keyboard.press('Space');assert.equal(await handle.evaluate(n=>n.parentElement.open),false);
+ await cad(page,'backToMain').click();await page.getByRole('button',{name:'Leave drawing',exact:true}).click();
+ await page.locator('[data-page="cad"]').click();
+ const reopened=await handle.boundingBox();assert.ok(Math.abs(reopened.x-end.x)<2&&Math.abs(reopened.y-end.y)<2);
+});
+
+test('RTL route dock cancels a drag and uses no snap animation with reduced motion',async t=>{
+ const {page}=await fixture(t,{width:360});
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await page.evaluate(()=>{S.lang='ar';document.documentElement.lang='ar';document.documentElement.dir='rtl';});
+ await page.locator('[data-page="cad"]').click();
+ const stage=page.locator('#page-cad.active .cad-stage'),handle=stage.locator('.cad-command-drawer > summary');
+ const rect=await stage.boundingBox(),start=await handle.boundingBox();
+ const startX=start.x+start.width/2,startY=start.y+start.height/2;
+ await page.mouse.move(startX,startY);await page.mouse.down();await page.mouse.move(rect.x+50,rect.y+60,{steps:8});
+ await handle.evaluate(node=>node.dispatchEvent(new PointerEvent('pointercancel',{pointerId:1,bubbles:true})));
+ await page.mouse.up();
+ assert.equal(await handle.evaluate(n=>n.parentElement.open),false);assert.equal(await page.evaluate(()=>localStorage.getItem('mark-cad.tool-dock.v1')),null);
+ const cancelled=await handle.boundingBox();assert.ok(Math.abs(cancelled.x-start.x)<2&&Math.abs(cancelled.y-start.y)<2);
+ await page.mouse.move(startX,startY);await page.mouse.down();await page.mouse.move(rect.x+rect.width*.55,rect.y+54,{steps:6});await page.mouse.up();
+ assert.equal(await handle.evaluate(n=>n.getAnimations().length),0);
+ const settled=await handle.boundingBox();assert.ok(Math.abs(settled.y-rect.y)<2);
+ await handle.tap();assert.equal(await handle.evaluate(n=>n.parentElement.open),true);
+});

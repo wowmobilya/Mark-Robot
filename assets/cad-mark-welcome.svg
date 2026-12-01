@@ -1,10 +1,18 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="110 48 380 256">
   <style>
     @media (prefers-reduced-motion:no-preference) {
-      .wink {transform-box:fill-box;transform-origin:center;animation:wink 2.6s ease-in-out 1}
-      .smile {transform-box:fill-box;transform-origin:50% 0%;animation:smile 2.6s ease-in-out 1}
-      @keyframes wink {0%,34%,48%,100%{transform:scaleY(1)} 40%{transform:scaleY(.12)}}
-      @keyframes smile {0%,28%,82%,100%{transform:scale(1)} 52%{transform:scale(1.18,1.28)}}
+      .gaze { animation:look 12s ease-in-out infinite; }
+      .lid { transform-box:fill-box;transform-origin:center;animation:blink 12s ease-in-out infinite; }
+      .wink { animation-name:wink; }
+      .smile { transform-box:fill-box;transform-origin:50% 0%;animation:smile 12s ease-in-out infinite; }
+      @keyframes look {
+        0%,20%,44%,74%,100% {transform:translate(0,0)}
+        27%,36% {transform:translate(6px,-2px)}
+        58%,65% {transform:translate(-5px,1px)}
+      }
+      @keyframes blink {0%,49%,52%,100% {transform:scaleY(1)} 50.5% {transform:scaleY(.09)}}
+      @keyframes wink {0%,7%,11%,49%,52%,100% {transform:scaleY(1)} 9%,50.5% {transform:scaleY(.09)}}
+      @keyframes smile {0%,4%,23%,100% {transform:scale(1)} 10%,16% {transform:scale(1.28,1.3)}}
     }
   </style>
   <defs><g id="eye">
@@ -13,7 +21,9 @@
     <ellipse cx="-10" cy="-18" rx="10" ry="13" fill="#fff"/>
     <circle cx="13" cy="19" r="4" fill="#d7d7dd"/>
   </g></defs>
-  <use href="#eye" transform="translate(174 147.84)"/>
-  <g transform="translate(426 147.84)"><g class="wink"><use href="#eye"/></g></g>
+  <g class="gaze">
+    <g transform="translate(174 147.84)"><g class="lid"><use href="#eye"/></g></g>
+    <g transform="translate(426 147.84)"><g class="lid wink"><use href="#eye"/></g></g>
+  </g>
   <g class="smile"><path d="M 274 252.72 Q 300 273.72 326 252.72" fill="none" stroke="#171923" stroke-width="9" stroke-linecap="round"/></g>
 </svg>
