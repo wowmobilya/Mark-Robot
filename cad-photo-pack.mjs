@@ -9,7 +9,9 @@ const files=[
   ['vendor/mediapipe-interactive/package/wasm/vision_wasm_internal.wasm','225bc06c0f51a9cf31fea0e9e0b0243e9e01fb5ef332cc1a7fa6656dbdfdaabf'],
   ['vendor/mediapipe-interactive/package/wasm/vision_wasm_module_internal.js','d29996249490361715c769c6a49b43ad47e6ac9a28a8e8bce8d02b238e897851'],
   ['vendor/mediapipe-interactive/package/wasm/vision_wasm_module_internal.wasm','a269e84b12aefc93c9d6a4d62b01f41e5434a9fa941533bb8e75b1e3d1669e46'],
-  ['vendor/mediapipe-interactive/interactive_segmentation.task','38431bc66b883404e8397f74c3579404315b9b52b04a46c6346fe906a7309b03']
+  ['vendor/mediapipe-interactive/interactive_segmentation.task','38431bc66b883404e8397f74c3579404315b9b52b04a46c6346fe906a7309b03'],
+  ['cad-vector-worker.js','77a82775366e443319df14d38d2aeaeeb80e0ee7883226bea9749ac262aee74c'],
+  ['vendor/opencv-4.10/opencv.js','e9aa95159522347410aba2321a72b19a71764de737b29030a341439ab60ea724']
 ];
 const asset=path=>new URL(path,import.meta.url).href;
 const marker=asset(MARKER);

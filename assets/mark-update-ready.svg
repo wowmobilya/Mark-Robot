@@ -10,6 +10,10 @@
   <g><use href="#eye" transform="translate(174 147.84)" /></g>
   <g fill="none" stroke="#171923" stroke-linecap="round">
     <path d="M 397 81 Q 426 67 455 78" stroke-width="7" />
-    <path d="M 394 151 Q 423 121 456 146 M 263 249 Q 300 287 337 249" stroke-width="10" />
+    <path d="M 394 151 Q 423 121 456 146" stroke-width="10" />
   </g>
-  </svg>
+  <!-- A broad, open smile stays legible at the update card’s icon size. -->
+  <path d="M236 235 Q300 263 364 235 C352 318 252 318 236 235Z" fill="#171923"/>
+  <path d="M250 246 Q300 265 350 246 Q341 265 302 267 Q261 267 250 246Z" fill="#fff"/>
+  <path d="M273 289 Q300 271 327 289 Q300 305 273 289Z" fill="#e89b97"/>
+</svg>

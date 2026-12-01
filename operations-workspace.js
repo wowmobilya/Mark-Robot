@@ -13,7 +13,7 @@
     'product-costs': {ar:'كلفة المنتجات',tr:'Ürün maliyetleri',en:'Product costs',fr:'Coût des produits',ru:'Себестоимость товаров'},
     'invoice-archive': {ar:'أرشيف الفواتير',tr:'Fatura arşivi',en:'Invoice archive',fr:'Archives des factures',ru:'Архив счетов'},
     'workflows': {ar:'سير العمل الذكي',tr:'Akıllı iş akışları',en:'Smart workflows',fr:'Parcours de travail',ru:'Умные процессы'},
-    'cad': {ar:'CAD الأثاث',tr:'Mobilya CAD',en:'Furniture CAD',fr:'CAO mobilier',ru:'Мебель CAD'},
+    'cad': {ar:'مارك كاد',tr:'Mark CAD',en:'Mark CAD',fr:'Mark CAD',ru:'Mark CAD'},
     'manufacturing': {ar:'بطاقات التصنيع',tr:'Üretim fişleri',en:'Manufacturing tickets',fr:'Fiches de fabrication',ru:'Производственные задания'},
     'material-library': {ar:'مكتبة المواد والخامات',tr:'Malzeme kütüphanesi',en:'Material library',fr:'Bibliothèque des matières',ru:'Библиотека материалов'},
     'cost-analysis': {ar:'تحليل الكلفة والربح',tr:'Maliyet ve kâr analizi',en:'Cost and profit analysis',fr:'Analyse des coûts et des bénéfices',ru:'Анализ себестоимости и прибыли'},
@@ -137,7 +137,14 @@
     menu.addEventListener('click', () => root.wfToggleDesktopSidebar?.());
     const actions = make('div', 'wf-heading-actions wf-ops-actions');
     header.append(back, heading, menu, actions);
-    const body = make('div', 'wf-ops-body'); page.append(header, body); main.append(page);
+    const body = make('div', 'wf-ops-body');
+    if (definition.canvasNavigation) {
+      // The canvas supplies navigation. Keep a named focus target for route changes.
+      title.classList.add('wf-cad-route-title');page.append(title, body);
+    } else {
+      page.append(header, body);
+    }
+    main.append(page);
     const entry = {id, definition, page, header, actions, body, title, subtitle, back, backIcon, backCaption};
     registry.set(id, entry);
     const lang = locale(); page.lang = lang; page.dir = lang === 'ar' ? 'rtl' : 'ltr';

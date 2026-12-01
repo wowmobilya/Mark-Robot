@@ -25,3 +25,7 @@
   .wf-cad .cad-photo-settings { grid-template-columns:1fr; }
   .wf-cad .cad-photo-actions > button { flex:1 1 auto; }
 }
+.wf-cad .cad-photo-visual { position:relative; }
+.wf-cad .cad-photo-detect-overlay:not([hidden]) { position:absolute; inset:0; display:flex; flex-direction:column; justify-content:center; align-items:center; gap:12px; padding:14px; background:#102730a8; color:#fff; text-align:center; }
+.wf-cad .cad-photo-detect-overlay p { max-inline-size:28rem; color:#fff; font-weight:700; }
+.wf-cad .cad-photo-detect-overlay .cad-button { background:#fff; color:#153847; border-color:#fff; min-block-size:44px; }

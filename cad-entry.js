@@ -1,9 +1,9 @@
-/* Furniture CAD in the ordinary company router, fenced to the verified actor. */
+/* Mark CAD in the ordinary company router, fenced to the verified actor. */
 (function(root){
  'use strict';
  const doc=root.document;if(!doc||!root.WFOperations||!root.WFCadWorkspace)return;
  const assetBase=doc.currentScript?.src||doc.baseURI;
- const title={ar:'CAD الأثاث',en:'Furniture CAD',tr:'Mobilya CAD',fr:'CAO mobilier',ru:'Мебель CAD'};
+ const title={ar:'مارك كاد',en:'Mark CAD',tr:'Mark CAD',fr:'Mark CAD',ru:'Mark CAD'};
  const subtitle={ar:'ارسم القطع، راجع الأبعاد، وجهّز المواد للموديل.',en:'Draw parts, check dimensions and prepare model materials.',tr:'Parçaları çizin, ölçüleri kontrol edin ve model malzemelerini hazırlayın.',fr:'Dessinez les pièces, vérifiez les dimensions et préparez les matières du modèle.',ru:'Нарисуйте детали, проверьте размеры и подготовьте материалы модели.'};
  let page,instance=null;
  const denied=()=>Object.assign(Error('ACCESS_DENIED'),{code:'ACCESS_DENIED'});
@@ -59,7 +59,7 @@
   }});
   const dispose=instance.dispose;instance.dispose=()=>{live=false;dispose();};
  }
- page=root.WFOperations.register({id:'cad',title,subtitle,parent:'dashboard',onEnter:mount,onLanguage:()=>instance?.updateLanguage(root.WFOperations.locale())});
+ page=root.WFOperations.register({id:'cad',canvasNavigation:true,title,subtitle,parent:'dashboard',onEnter:mount,onLanguage:()=>instance?.updateLanguage(root.WFOperations.locale())});
  const exitCopy={
   ar:['مغادرة مساحة الرسم؟','يمكنك متابعة الرسم أو العودة إلى الصفحة السابقة.','لديك تعديلات غير محفوظة. ستفقدها إذا غادرت الآن.','متابعة الرسم','مغادرة الرسم','مغادرة دون حفظ'],
   en:['Leave the drawing workspace?','Continue drawing or return to the previous page.','Your unsaved changes will be lost if you leave now.','Continue drawing','Leave drawing','Leave without saving'],

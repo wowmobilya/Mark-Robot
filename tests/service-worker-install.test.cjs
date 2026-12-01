@@ -50,6 +50,14 @@ function fixture({fail=()=>false,seed=false,previousName='wow-furniture-v205-tes
   function request(asset,options={}){let pending;handlers.fetch({request:{url:url(asset),method:'GET',mode:'cors',headers:new Headers(),...options},respondWith(value){pending=value;}});return pending;}
   return{context,install,activate,request,calls,requests,imports,stores,get maximum(){return maximum;},get skip(){return skip;}};
 }
+test('perspective correction code is available after installation without a network',async()=>{
+  let offline=false;
+  const f=fixture({fail:()=>offline});await f.install();offline=true;
+  for(const file of ['./cad-photo-perspective.mjs','./cad-perspective-worker.js']){
+    assert.ok(f.stores.get(f.context.qa.CACHE_NAME).has(url(file)),`${file} was not installed`);
+    assert.equal((await f.request(file)).ok,true,`${file} unavailable offline`);
+  }
+});
 test('all bundled adhan recordings are retained for offline playback across releases',async()=>{
   const assets=['makkah-haram','damascus-old-city','istanbul-mosques','cairo-morning','makkah-sai-excerpt']
     .map(name=>'./assets/prayer/'+name+'.mp3');

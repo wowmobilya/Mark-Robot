@@ -1,0 +1,58 @@
+import earcut from './vendor/earcut/earcut.mjs';
+
+// CAD coordinates are millimetres in the XY plane. glTF is Y-up in metres.
+export function makeMaterialGlb(outline, thickness, material, woodBytes) {
+  if (!Number.isFinite(thickness) || thickness <= 0) throw Error('Invalid thickness');
+  const points = outline.filter((p, i) => !i || Math.hypot(p[0]-outline[i-1][0], p[1]-outline[i-1][1]) > 1e-8);
+  if (points.length > 1 && Math.hypot(points[0][0]-points.at(-1)[0], points[0][1]-points.at(-1)[1]) < 1e-8) points.pop();
+  const n = points.length;
+  const area = points.reduce((sum,[x,y],i) => sum + x*points[(i+1)%n][1] - y*points[(i+1)%n][0], 0);
+  if (n < 3 || !Number.isFinite(area) || !area) throw Error('Invalid outline');
+  if (area < 0) points.reverse();
+  const caps = earcut(points.flat());
+  if (!caps.length) throw Error('Invalid mesh');
+  const positions=[], uv=[], indices=[];
+  for (const depth of [0, thickness]) for (const [x,y] of points) {
+    positions.push(x/1000, depth/1000, -y/1000); uv.push(x/300,y/300);
+  }
+  for (let i=0;i<caps.length;i+=3) {
+    const [a,b,c]=caps.slice(i,i+3); indices.push(c,b,a,a+n,b+n,c+n);
+  }
+  for (let i=0;i<n;i++) {
+    const j=(i+1)%n, offset=positions.length/3;
+    const length=Math.hypot(points[i][0]-points[j][0],points[i][1]-points[j][1]);
+    for (const [id,z,u] of [[i,0,0],[j,0,length],[j,thickness,length],[i,thickness,0]]) {
+      positions.push(points[id][0]/1000,z/1000,-points[id][1]/1000);uv.push(u/300,z/300);
+    }
+    indices.push(offset,offset+1,offset+2,offset,offset+2,offset+3);
+  }
+  const chunks=[],views=[];let binSize=0;
+  function append(array,target) {
+    const bytes=new Uint8Array(array.buffer,array.byteOffset,array.byteLength);
+    chunks.push({offset:binSize,bytes});
+    views.push({buffer:0,byteOffset:binSize,byteLength:bytes.length,...(target?{target}:{})});
+    binSize+=Math.ceil(bytes.length/4)*4;return views.length-1;
+  }
+  const pos=new Float32Array(positions),min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];
+  pos.forEach((v,i)=>{const axis=i%3;min[axis]=Math.min(min[axis],v);max[axis]=Math.max(max[axis],v);});
+  const color=material==='walnut'?[0.28,0.14,0.07,1]:material==='stone'?[0.55,0.56,0.57,1]:[1,1,1,1];
+  const pbr={baseColorFactor:color,metallicFactor:0,roughnessFactor:0.8};
+  const gltf={asset:{version:'2.0',generator:'Mark CAD'},scene:0,scenes:[{nodes:[0]}],nodes:[{mesh:0}],
+    meshes:[{primitives:[{attributes:{POSITION:0,TEXCOORD_0:1},indices:2,material:0}]}],
+    materials:[{name:material,pbrMetallicRoughness:pbr}],bufferViews:views,accessors:[
+      {bufferView:append(pos,34962),componentType:5126,count:pos.length/3,type:'VEC3',min,max},
+      {bufferView:append(new Float32Array(uv),34962),componentType:5126,count:uv.length/2,type:'VEC2'},
+      {bufferView:append(new Uint32Array(indices),34963),componentType:5125,count:indices.length,type:'SCALAR'}]};
+  if (woodBytes && material==='oak') {
+    gltf.images=[{bufferView:append(woodBytes),mimeType:'image/jpeg'}];gltf.textures=[{source:0}];pbr.baseColorTexture={index:0};
+  }
+  gltf.buffers=[{byteLength:binSize}];
+  const json=new TextEncoder().encode(JSON.stringify(gltf)),jsonSize=Math.ceil(json.length/4)*4;
+  const out=new Uint8Array(28+jsonSize+binSize),header=new DataView(out.buffer);
+  header.setUint32(0,0x46546c67,true);header.setUint32(4,2,true);header.setUint32(8,out.length,true);
+  header.setUint32(12,jsonSize,true);header.setUint32(16,0x4e4f534a,true);
+  out.fill(32,20,20+jsonSize);out.set(json,20);
+  header.setUint32(20+jsonSize,binSize,true);header.setUint32(24+jsonSize,0x004e4942,true);
+  for(const chunk of chunks)out.set(chunk.bytes,28+jsonSize+chunk.offset);
+  return out;
+}

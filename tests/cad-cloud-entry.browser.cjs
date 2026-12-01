@@ -142,7 +142,7 @@ async function fixture(t,{linked=false,shortToken=false}={}){
   });
   await page.goto(app+'/'+(linked?'':'?wf-cloud=employee&workspace='+workspaceId)+'#dashboard');
   await page.evaluate(async name=>{WFCloud.localIdentityChanged();await WFCloud.signIn({username:name,password:'fixture-only'});},alice.actor.name);
-  await page.getByRole('button',{name:'Furniture CAD',exact:true}).click();
+  await page.getByRole('button',{name:'Mark CAD',exact:true}).click();
   const drawer=page.locator('.cad-command-drawer');await drawer.waitFor({state:'attached'});
   if(!await drawer.evaluate(node=>node.open))await drawer.locator('summary').first().click();
   await button(page,'panel').waitFor();

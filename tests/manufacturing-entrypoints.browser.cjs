@@ -114,8 +114,8 @@ test('founder CAD starts only after context authorization and keeps the same dra
  const {page,state,calls}=await fixture(t,{platform:true,hash:'#manufacturing'});
  assert.equal(await page.locator('.platform-section-menu > a').count(),6);
  state.hold=true;await page.getByLabel('Company',{exact:true}).selectOption(a);await page.waitForTimeout(20);
- assert.equal(await page.getByRole('button',{name:'Furniture CAD',exact:true}).isDisabled(),true);assert.equal(await page.locator('.wf-cad').count(),0);
- state.hold=false;state.pending();await page.getByRole('button',{name:'Furniture CAD',exact:true}).click();await openCommands(page);await cad(page,'panel').click();
+ assert.equal(await page.getByRole('button',{name:'Mark CAD',exact:true}).isDisabled(),true);assert.equal(await page.locator('.wf-cad').count(),0);
+ state.hold=false;state.pending();await page.getByRole('button',{name:'Mark CAD',exact:true}).click();await openCommands(page);await cad(page,'panel').click();
  await page.context().setOffline(true);assert.equal(await page.locator('[data-cad-shape]').count(),1);
  await page.locator('[data-cad-field="width"]').fill('734.5');await cad(page,'apply').click();
  let prompts=0;page.on('dialog',dialog=>{prompts++;void dialog.dismiss();});await page.locator('#lang').selectOption('ar');
@@ -197,4 +197,19 @@ test('a successful directory refresh respects a clean workspace that temporarily
  state.listHold=true;await page.evaluate(()=>dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true})));await waitForList(state);await page.evaluate(()=>{pendingWorkflowSave=true;});
  const response=page.waitForResponse(r=>r.url().endsWith('/service')&&r.request().postDataJSON().action==='platform.company.list');state.listHold=false;state.listPending.shift()();await (await response).finished();await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
  assert.equal(await page.locator('[data-cad-shape]').count(),1);assert.equal(await page.evaluate(()=>trackedManufacturing.canLeave()),false);
+});
+
+test('CAD tool tab docks to a new edge without opening and remembers the position',async t=>{
+ const {page}=await fixture(t,{width:390});
+ await page.locator('[data-page="cad"]').click();
+ const handle=page.locator('.cad-command-drawer > summary'),drawer=page.locator('.cad-command-drawer');
+ const box=await handle.boundingBox(),end=box.x<195?385:5;
+ await page.mouse.move(box.x+box.width/2,box.y+box.height/2);await page.mouse.down();
+ await page.mouse.move(end,320,{steps:12});await page.mouse.up();
+ assert.equal(await drawer.evaluate(e=>e.open),false);
+ const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('mark-cad.tool-dock.v1')));
+ assert.equal(saved.edge,end===385?'right':'left');
+ await handle.click();assert.equal(await drawer.evaluate(e=>e.open),true);
+ const panel=await page.locator('.cad-command-panel').boundingBox();
+ assert.ok(panel.width<390*0.7);
 });

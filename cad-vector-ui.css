@@ -1,0 +1,15 @@
+.cad-vector-dialog {
+  box-sizing:border-box;position:fixed;inset:0;margin:auto;
+  width:min(46rem,calc(100vw - 32px));max-height:calc(100dvh - 32px);
+  overflow:auto;padding:clamp(16px,3vw,24px);border:1px solid var(--cad-rule,#d4dfe3);
+  border-radius:16px;background:var(--card,#fff);color:var(--text,#182d38);
+}
+.cad-vector-dialog::backdrop {background:#132d3d80}
+.cad-vector-dialog p {line-height:1.5}
+.cad-vector-list {display:grid;gap:4px;max-height:12rem;overflow:auto;margin-block:12px}
+.cad-vector-list label {display:flex;align-items:center;gap:10px;min-height:44px;border:1px solid var(--cad-rule,#d4dfe3);border-radius:9px;padding:4px 10px}
+.cad-vector-list input {inline-size:20px;block-size:20px}
+.cad-vector-actions {display:flex;flex-wrap:wrap;gap:8px}
+.cad-vector-actions button {min-height:44px;padding:8px 14px;border:1px solid var(--cad-rule,#d4dfe3);border-radius:10px;background:var(--card,#fff);color:var(--text,#182d38);font:inherit;cursor:pointer}
+.cad-vector-actions .cad-primary {background:var(--brand-primary,#153847);border-color:var(--brand-primary,#153847);color:#fff}
+.cad-vector-actions button:focus-visible,.cad-vector-list input:focus-visible {outline:3px solid #0076a9;outline-offset:2px}

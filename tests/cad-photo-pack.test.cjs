@@ -9,7 +9,7 @@ const root=path.resolve(__dirname,'..');
 test('offline pack hashes match normalized files served by deployment',()=>{
   const manifest=fs.readFileSync(path.join(root,'cad-photo-pack.mjs'),'utf8');
   const entries=[...manifest.matchAll(/\['([^']+)',\s*'([0-9a-f]{64})'\]/g)];
-  assert.equal(entries.length,9);
+  assert.equal(entries.length,11);
   const prefix=manifest.match(/const PREFIX='([^']+)'/)[1];
   const active=prefix+entries.map(([,name,hash])=>hash.slice(0,8)).join('-');
   assert.ok(fs.readFileSync(path.join(root,'sw.js'),'utf8').includes("const activePack='"+active+"'"));

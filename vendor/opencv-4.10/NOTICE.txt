@@ -1,0 +1,4 @@
+OpenCV.js 4.10.0, OpenCV contributors, Apache License 2.0.
+Source and build: https://docs.opencv.org/4.10.0/opencv.js
+SHA-256: e9aa95159522347410aba2321a72b19a71764de737b29030a341439ab60ea724
+Source repository: https://github.com/opencv/opencv/tree/4.10.0

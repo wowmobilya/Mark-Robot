@@ -32,7 +32,7 @@ test('authority lost during company loading never mounts or renders stale compan
 });
 test('CAD handoff becomes an explicit recipe draft for the same company and compatible unit',async t=>{
  const page=await fixture(t);await page.getByLabel('Company',{exact:true}).selectOption(a);await page.getByText('Workflow '+a,{exact:true}).waitFor();
- await page.getByRole('button',{name:'Furniture CAD',exact:true}).click();await page.getByText('CAD '+a,{exact:true}).waitFor();
+ await page.getByRole('button',{name:'Mark CAD',exact:true}).click();await page.getByText('CAD '+a,{exact:true}).waitFor();
  assert.deepEqual(await page.evaluate(()=>cadAdapter.getProducts()),[{id:7,name:'Panel'}]);
  assert.deepEqual(await page.evaluate(()=>cadAdapter.getRecipeChoices()),{models:[{id:7,name:'Panel'}],materials:[{id:'sheet',name:'MDF',unit:'m²'}]});
  await page.evaluate(async()=>{await cadAdapter.onRecipeHandoff({modelId:7,projectName:'Panel design',lines:[{materialId:'sheet',areaM2:'0.5',parts:2}]},{assertAuthorized(){}});});
