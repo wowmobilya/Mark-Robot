@@ -510,7 +510,13 @@ body:has(#page-cad.active) #mainContent { transition:none!important; }
 .wf-cad .cad-camera [data-cad-action=takePhoto]:disabled {opacity:.55;}
 @keyframes cad-detection-spin {to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.wf-cad .cad-photo-detect-overlay p::before{animation:none}}
-.wf-cad .cad-empty .cad-welcome-face { display:block; width:clamp(3rem,10vw,4.5rem); aspect-ratio:1; margin:0 auto .25rem; }
+.wf-cad .cad-empty { background:transparent; margin:0; }
+.wf-cad .cad-empty .cad-welcome-face {
+  display:block;
+  width:min(72%,clamp(10rem,54vw,16rem),62vh);
+  height:auto;
+  margin:0 auto clamp(.4rem,1.5vh,.875rem);
+}
 @media (prefers-reduced-motion:no-preference) {
   .wf-cad .cad-welcome-face { animation:cad-welcome-nod 1.1s ease-in-out 1; }
   @keyframes cad-welcome-nod { 35% {transform:translateY(-3px) rotate(-5deg)} 70% {transform:rotate(2deg)} }

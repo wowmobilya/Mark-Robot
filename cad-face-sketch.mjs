@@ -68,31 +68,45 @@ export function faceContainsSegment(face, a, b) {
   });
 }
 
-export function buildFaces(vertices, depth, camera) {
-  const box = bounds(vertices);
-  const cap = vertices.map(([x,y])=>[(x-box[0])/(box[2]-box[0]),(y-box[1])/(box[3]-box[1])]);
-  const winding = Math.sign(vertices.reduce((sum,a,i)=>sum + cross(a,vertices[(i+1)%vertices.length]),0));
-  const faces = [];
-  function append(id,uv) {
-    const world = point=>localPoint(id,point,vertices,depth,box);
-    const screen = uv.map(point=>projectPoint(world(point),camera));
-    const origin = projectPoint(world([0,0]),camera);
-    const du = sub(projectPoint(world([1,0]),camera),origin);
-    const dv = sub(projectPoint(world([0,1]),camera),origin);
-    const determinant = cross(du,dv);
-    if(Math.abs(determinant)<1e-12) return;
-    const near = ([x,y,z])=>(x*Math.sin(camera.yaw)+y*Math.cos(camera.yaw))*Math.cos(camera.pitch)*Math.SQRT2 + z*Math.sin(camera.pitch)*2/Math.sqrt(3);
-    const weight = uv.reduce((sum,p)=>sum+near(world(p)),0)/uv.length;
-    faces.push({id,uv,screen,origin,du,dv,determinant,weight,depthAt:p=>near(world(p))});
+// The outline and depth stay fixed while the camera moves. Compile the
+// vertex bases and edge normals once; orbiting only reprojects visible faces.
+export function compileFaceMesh(vertices,depth) {
+  const box=bounds(vertices),w=box[2]-box[0],h=box[3]-box[1];
+  const cap=vertices.map(([x,y])=>[(x-box[0])/w,(y-box[1])/h]);
+  const square=[[0,0],[1,0],[1,1],[0,1]];
+  const winding=Math.sign(vertices.reduce((sum,a,i)=>sum+cross(a,vertices[(i+1)%vertices.length]),0));
+  function makeFace(id,uv,origin,u,v){
+    const center=uv.reduce(([x,y],[px,py])=>[x+px,y+py],[0,0]).map(n=>n/uv.length);
+    return {id,uv,origin,u,v,center};
   }
-  vertices.forEach((a,i)=>{
-    const edge=sub(vertices[(i+1)%vertices.length],a);
-    if(winding*(edge[1]*Math.sin(camera.yaw)-edge[0]*Math.cos(camera.yaw))*Math.cos(camera.pitch)>1e-12)
-      append('side:'+i,[[0,0],[1,0],[1,1],[0,1]]);
+  const walls=vertices.map((a,i)=>{
+    const [dx,dy]=sub(vertices[(i+1)%vertices.length],a);
+    return {nx:winding*dy,ny:-winding*dx,face:makeFace('side:'+i,square,[...a,0],[dx,dy,0],[0,0,depth])};
   });
-  faces.sort((a,b)=>a.weight-b.weight);
-  if(Math.abs(Math.sin(camera.pitch))>epsilon) append(camera.pitch>0?'top':'bottom',cap);
-  return faces;
+  const top=makeFace('top',cap,[box[0],box[1],depth],[w,0,0],[0,h,0]);
+  const bottom=makeFace('bottom',cap,[box[0],box[1],0],[w,0,0],[0,h,0]);
+  return function project(camera){
+    const sy=Math.sin(camera.yaw),cy=Math.cos(camera.yaw),sp=Math.sin(camera.pitch),cp=Math.cos(camera.pitch);
+    const xScale=Math.sqrt(1.5),zScale=2/Math.sqrt(3),faces=[];
+    const screen=([x,y,z])=>[(x*cy-y*sy)*xScale,(x*sy+y*cy)*sp*Math.SQRT2-z*cp*zScale];
+    const near=([x,y,z])=>(x*sy+y*cy)*cp*Math.SQRT2+z*sp*zScale;
+    function append(mesh){
+      const origin=screen(mesh.origin),du=screen(mesh.u),dv=screen(mesh.v),determinant=cross(du,dv);
+      if(Math.abs(determinant)<1e-12)return;
+      const distance=near(mesh.origin),depthU=near(mesh.u),depthV=near(mesh.v);
+      const depthAt=([u,v])=>distance+u*depthU+v*depthV;
+      const face={id:mesh.id,uv:mesh.uv,origin,du,dv,determinant,depthAt,weight:depthAt(mesh.center)};
+      face.screen=mesh.uv.map(uv=>projectOnFace(face,uv));faces.push(face);
+    }
+    for(const wall of walls)if((wall.nx*sy+wall.ny*cy)*cp>1e-12)append(wall.face);
+    faces.sort((a,b)=>a.weight-b.weight);
+    if(Math.abs(sp)>epsilon)append(sp>0?top:bottom);
+    return faces;
+  };
+}
+
+export function buildFaces(vertices,depth,camera){
+  return compileFaceMesh(vertices,depth)(camera);
 }
 
 export function pickFace(faces, screenPoint) {

@@ -29,7 +29,7 @@ function node(tag,attrs) {
 
 // Each plane has its own UV-to-screen affine map, so the grain stays on
 // the furniture when the camera rotates or crosses to the opposite side.
-export function paintMaterialFaces(defs, {prefix,key,image,vertices,width,height,depth,faces,light}) {
+export function createMaterialPainter(defs, {prefix,key,image,vertices,width,height}) {
   const {tile:[w,h],color}=finishes[key];
   const master=prefix+'-tile';
   const pattern=node('pattern',{id:master,width:w,height:h,patternUnits:'userSpaceOnUse',patternContentUnits:'userSpaceOnUse'});
@@ -41,22 +41,39 @@ export function paintMaterialFaces(defs, {prefix,key,image,vertices,width,height
   }
   defs.append(pattern);
   const lightId=prefix+'-light',gradient=node('linearGradient',{id:lightId,x1:'0%',y1:'0%',x2:'100%',y2:'100%'});
-  gradient.append(node('stop',{offset:'0%','stop-color':'#fff','stop-opacity':light/410}),
-    node('stop',{offset:'100%','stop-color':'#17202a','stop-opacity':(100-light)/260}));
-  defs.append(gradient);
-  const fills=new Map();
-  for(const face of faces){
-    let u=width,v=height;
-    if(face.id.startsWith('side:')){
-      const i=Number(face.id.slice(5)),a=vertices[i],b=vertices[(i+1)%vertices.length];
-      u=Math.hypot(b[0]-a[0],b[1]-a[1]);v=depth;
+  const bright=node('stop',{offset:'0%','stop-color':'#fff'}),shade=node('stop',{offset:'100%','stop-color':'#17202a'});
+  gradient.append(bright,shade);defs.append(gradient);
+  const layers=new Map();
+  return {
+    lighting:'url(#'+lightId+')',
+    setLight(value){
+      bright.setAttribute('stop-opacity',value/410);
+      shade.setAttribute('stop-opacity',(100-value)/260);
+    },
+    fill(face,depth){
+      let layer=layers.get(face.id);
+      if(!layer){
+        const id=prefix+'-face-'+face.id.replace(':','-');
+        const pattern=node('pattern',{id,href:'#'+master});
+        let span=width;
+        if(face.id.startsWith('side:')){
+          const i=Number(face.id.slice(5)),a=vertices[i],b=vertices[(i+1)%vertices.length];
+          span=Math.hypot(b[0]-a[0],b[1]-a[1]);
+        }
+        layer={pattern,span,fill:'url(#'+id+')'};layers.set(face.id,layer);defs.append(pattern);
+      }
+      const u=layer.span,v=face.id.startsWith('side:')?depth:height;
+      const matrix=[face.du[0]/u,face.du[1]/u,face.dv[0]/v,face.dv[1]/v,...face.origin];
+      layer.pattern.setAttribute('patternTransform','matrix('+matrix.join(' ')+')');
+      return layer.fill;
     }
-    if(!u||!v)continue;
-    const [tx,ty]=face.origin;
-    const matrix=[face.du[0]/u,face.du[1]/u,face.dv[0]/v,face.dv[1]/v,tx,ty];
-    const id=prefix+'-face-'+face.id.replace(':','-');
-    defs.append(node('pattern',{id,href:'#'+master,patternTransform:'matrix('+matrix.join(' ')+')'}));
-    fills.set(face.id,'url(#'+id+')');
-  }
-  return {fills,lighting:'url(#'+lightId+')'};
+  };
+}
+
+// Existing release 335 tabs can load this unversioned module after deployment.
+export function paintMaterialFaces(defs, options) {
+  const painter=createMaterialPainter(defs,options);
+  painter.setLight(options.light);
+  const fills=new Map(options.faces.map(face=>[face.id,painter.fill(face,options.depth)]));
+  return {fills,lighting:painter.lighting};
 }

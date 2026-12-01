@@ -787,7 +787,8 @@
       },{primary:true});
       plane.append(el('p','cad-muted',t('planeHelp')),planeField.label,removePoint,finishPlane,cancelPlane);
       planeField.input.addEventListener('input',render);
-      const vertices=()=>core.partVertices(part);
+      const contour=core.partVertices(part);
+      const vertices=()=>contour;
       const touchHelp=el('span','cad-muted',t('orbitHint'));
       const sketchTools=el('div','cad-view-controls');sketchTools.hidden=true;
       function clearDraft(){
@@ -892,51 +893,102 @@
         }
         e.preventDefault();e.stopPropagation();render();
       });
+      // Camera events retain the mesh, texture image, and per-face SVG nodes.
+      // Panning and zooming need only a new viewBox.
+      const defs=svg('defs'),solidLayer=svg('g'),planeLayer=svg('g');
+      const faceNodes=new Map();
+      let projectFaces=null,meshDepth=NaN,lastYaw=NaN,lastPitch=NaN,outlinePen=1;
+      let painter=null,lastFinish=null,lastImage=null,lastLight=NaN,lastDraftFace=null;
+      function faceGroup(id){
+        let cached=faceNodes.get(id);if(cached)return cached;
+        const cap=id==='top'||id==='bottom',group=svg('g');
+        const shape=svg('polygon',{stroke:'#36565b','data-solid-face':id,...(cap?{'data-surface':''}:{})});
+        group.append(shape);
+        let lighting=null;
+        if(initial===5){lighting=svg('polygon',{opacity:cap?1:.13,'pointer-events':'none','data-light':''});group.append(lighting);}
+        const ink=svg('g',{'pointer-events':'none'});group.append(ink);
+        const lineAttrs={fill:'none',stroke:'#14636c','stroke-width':2.5,'stroke-linecap':'round','stroke-linejoin':'round','data-face-sketch':id,'vector-effect':'non-scaling-stroke'};
+        for(const sketch of part.faceSketches||[]){
+          if(sketch.face===id)ink.append(svg('polyline',{...lineAttrs,points:sketch.points.map(p=>p.join(',')).join(' ')}));
+        }
+        cached={cap,group,shape,lighting,ink,lineAttrs,line:null,dot:null};faceNodes.set(id,cached);return cached;
+      }
+      function syncDraft(vw){
+        const pending=stroke||draft,id=pending?.face;
+        if(lastDraftFace&&lastDraftFace!==id){
+          const old=faceNodes.get(lastDraftFace);
+          if(old){old.line?.remove();old.dot?.remove();old.line=null;old.dot=null;}
+        }
+        lastDraftFace=id;
+        if(!id||!pending.points.length)return;
+        const item=faceGroup(id),face=visibleFaces.find(f=>f.id===id);
+        if(!face)return;
+        if(pending.points.length>1){
+          if(!item.line){item.line=svg('polyline',item.lineAttrs);item.ink.append(item.line);}
+          item.line.setAttribute('points',pending.points.map(p=>p.join(',')).join(' '));
+        }else{item.line?.remove();item.line=null;}
+        if(!item.dot){item.dot=svg('circle',{fill:'var(--cad-teal)'});item.group.append(item.dot);}
+        const [cx,cy]=geometry.projectOnFace(face,pending.points.at(-1));
+        item.dot.setAttribute('cx',cx);item.dot.setAttribute('cy',cy);item.dot.setAttribute('r',vw/180);
+      }
       function render(){
         if(!geometry||(initial===5&&(!library||!material.input.value)))return;
         const depth=thickness.input.valueAsNumber;
-        if(!Number.isFinite(depth)||depth<=0){note.textContent=t('previewThicknessRequired');preview.replaceChildren();return;}
-        const contour=vertices();
-        visibleFaces=geometry.buildFaces(contour,depth,camera);
+        if(!Number.isFinite(depth)||depth<=0){
+          note.textContent=t('previewThicknessRequired');preview.replaceChildren();visibleFaces=[];meshDepth=NaN;return;
+        }
+        if(!solidLayer.parentNode)preview.append(defs,solidLayer,planeLayer);
+        const newMesh=depth!==meshDepth;
+        if(newMesh){meshDepth=depth;projectFaces=geometry.compileFaceMesh(contour,depth);}
+        const poseChanged=newMesh||lastYaw!==camera.yaw||lastPitch!==camera.pitch;
+        if(poseChanged){
+          visibleFaces=projectFaces(camera);lastYaw=camera.yaw;lastPitch=camera.pitch;
+          let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;
+          for(const face of visibleFaces)for(const [x,y] of face.screen){
+            minX=Math.min(minX,x);minY=Math.min(minY,y);maxX=Math.max(maxX,x);maxY=Math.max(maxY,y);
+          }
+          outlinePen=Math.max(maxX-minX,maxY-minY)*.1||1;
+        }
         if(!visibleFaces.length){note.textContent=t('badGeometry');return;}
-        const all=visibleFaces.flatMap(f=>f.screen),xs=all.map(p=>p[0]),ys=all.map(p=>p[1]);
-        const width=Math.max(...xs)-Math.min(...xs),height=Math.max(...ys)-Math.min(...ys),pad=Math.max(width,height)*.1||1;
         const center=geometry.projectPoint([dims.width/2,dims.height/2,depth/2],camera);
         const span=Math.max(1,dims.width+dims.height,depth*2),vw=span*1.1/camera.zoom,vh=span*.78/camera.zoom;
-        preview.setAttribute('viewBox',[center[0]+camera.panX-vw/2,center[1]+camera.panY-vh/2,vw,vh].join(' '));preview.replaceChildren();
-        if(selectedPart){
-          let painted=null;
-          if(initial===5){
-            const defs=svg('defs'),key=material.input.value;
-            painted=library.paintMaterialFaces(defs,{prefix:prefix+'-realistic-'+loadSequence,key,image:tileURL(key),
-              vertices:contour,width:dims.width,height:dims.height,depth,faces:visibleFaces,light:Number(light.input.value)});
-            preview.append(defs);
-          }
-          for(const face of visibleFaces){
-            const cap=face.id==='top'||face.id==='bottom',points=face.screen.map(p=>p.join(',')).join(' ');
-            preview.append(svg('polygon',{points,fill:painted?.fills.get(face.id)||(cap?'#cbe0dc':'#81a5a8'),
-              stroke:'#36565b','stroke-width':pad/25,'data-solid-face':face.id,...(cap?{'data-surface':''}:{})}));
-            if(painted)preview.append(svg('polygon',{points,fill:cap?painted.lighting:'#132323',opacity:cap?1:.13,'pointer-events':'none','data-light':''}));
-            const pending=stroke||draft;
-            for(const sketch of [...(part.faceSketches||[]),...(pending?[pending]:[])]){
-              if(sketch.face!==face.id)continue;
-              const pts=sketch.points.map(uv=>geometry.projectOnFace(face,uv));
-              if(pts.length>1)preview.append(svg('polyline',{points:pts.map(p=>p.join(',')).join(' '),fill:'none',stroke:'#14636c','stroke-width':2.5,'stroke-linecap':'round','stroke-linejoin':'round','pointer-events':'none','data-face-sketch':face.id,'vector-effect':'non-scaling-stroke'}));
-              if(pending===sketch&&pts.length){const [cx,cy]=pts.at(-1);preview.append(svg('circle',{cx,cy,r:vw/180,fill:'var(--cad-teal)'}));}
-            }
-          }
+        preview.setAttribute('viewBox',[center[0]+camera.panX-vw/2,center[1]+camera.panY-vh/2,vw,vh].join(' '));
+        const key=material.input.value,image=key==='custom'?customImage:null;
+        const newMaterial=initial===5&&(key!==lastFinish||lastImage!==image);
+        if(newMaterial){
+          defs.replaceChildren();lastFinish=key;lastImage=image;lastLight=NaN;
+          painter=library.createMaterialPainter(defs,{prefix:prefix+'-realistic-'+loadSequence,key,image:tileURL(key),
+            vertices:contour,width:dims.width,height:dims.height});
         }
-        finishSketch.disabled=!draft||draft.points.length<2;
+        const level=Number(light.input.value);
+        if(painter&&level!==lastLight){painter.setLight(level);lastLight=level;}
+        if(selectedPart&&(poseChanged||newMaterial)){
+          let cursor=solidLayer.firstChild;
+          for(const face of visibleFaces){
+            const cached=faceGroup(face.id),points=face.screen.map(p=>p.join(',')).join(' ');
+            if(cached.group!==cursor)solidLayer.insertBefore(cached.group,cursor);
+            cursor=cached.group.nextSibling;
+            cached.shape.setAttribute('points',points);cached.shape.setAttribute('stroke-width',outlinePen/25);
+            cached.shape.setAttribute('fill',painter?painter.fill(face,depth):cached.cap?'#cbe0dc':'#81a5a8');
+            if(cached.lighting){
+              cached.lighting.setAttribute('fill',cached.cap?painter.lighting:'#132323');
+              cached.lighting.setAttribute('points',points);
+            }
+            cached.ink.setAttribute('transform','matrix('+[...face.du,...face.dv,...face.origin].join(' ')+')');
+          }
+          while(cursor){const next=cursor.nextSibling;cursor.remove();cursor=next;}
+        }
+        syncDraft(vw);finishSketch.disabled=!draft||draft.points.length<2;
         note.textContent='';
         if((planeDraftActive&&!draft)||!selectedPart){
           const corners=[[0,0],[dims.width,0],[dims.width,dims.height],[0,dims.height]].map(projectPlane);
-          preview.append(svg('polygon',{points:corners.map(p=>p.join(',')).join(' '),fill:'#d6eae7','fill-opacity':'.32',stroke:'#006854','stroke-width':pad/35,'stroke-dasharray':pad/6+' '+pad/9,'data-plane':''}));
+          planeLayer.replaceChildren(svg('polygon',{points:corners.map(p=>p.join(',')).join(' '),fill:'#d6eae7','fill-opacity':'.32',stroke:'#006854','stroke-width':outlinePen/35,'stroke-dasharray':outlinePen/6+' '+outlinePen/9,'data-plane':''}));
           try{
             const points=planePoints().map(projectPlane);
-            if(points.length>1)preview.append(svg('polyline',{points:points.map(p=>p.join(',')).join(' '),fill:'none',stroke:'#b24919','stroke-width':pad/20}));
-            for(const [x,y] of points)preview.append(svg('circle',{cx:x,cy:y,r:pad/9,fill:'#b24919'}));
+            if(points.length>1)planeLayer.append(svg('polyline',{points:points.map(p=>p.join(',')).join(' '),fill:'none',stroke:'#b24919','stroke-width':outlinePen/20}));
+            for(const [x,y] of points)planeLayer.append(svg('circle',{cx:x,cy:y,r:outlinePen/9,fill:'#b24919'}));
           }catch{note.textContent=t('badGeometry');}
-        }
+        }else if(planeLayer.firstChild)planeLayer.replaceChildren();
       }
       thickness.input.addEventListener('input',render);
       material.input.addEventListener('change',updateSelection);light.input.addEventListener('input',render);
@@ -947,8 +999,8 @@
         draw.hidden=initial===5;drawFace.hidden=!selectedPart||initial===5;hint.hidden=!!part.thickness;dimensions.hidden=!selectedPart;
         if(!geometry){
           try{
-            [geometry,library]=await Promise.all([import(new URL('cad-face-sketch.mjs',scriptBase)),
-              initial===5?import(new URL('cad-materials.mjs',scriptBase)):null]);
+            [geometry,library]=await Promise.all([import(new URL('cad-face-sketch.mjs?v=336',scriptBase)),
+              initial===5?import(new URL('cad-materials.mjs?v=336',scriptBase)):null]);
           }
           catch{if(panel.isConnected&&sequence===viewSequence){note.textContent=t('previewUnavailable');}return;}
         }
@@ -1747,7 +1799,7 @@
       info=el('span','cad-view-info');info.dir='ltr';viewHost=el('div','cad-view-preview');viewHost.hidden=true;
       const empty=el('p','cad-empty',t('empty'));
       const welcomeFace=el('img','cad-welcome-face');
-      welcomeFace.src=new URL('assets/mark-face.svg',scriptBase).href;
+      welcomeFace.src=new URL('assets/cad-mark-welcome.svg',scriptBase).href;
       welcomeFace.alt='';
       empty.prepend(welcomeFace);stage.append(board,viewHost,info,empty);
       traceActions=el('div','cad-trace-actions');traceActions.append(btn('closeOutline',finishOutline,{primary:true}),btn('cancel',cancelEdit));

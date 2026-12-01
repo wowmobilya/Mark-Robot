@@ -15,7 +15,7 @@ async function fixture(t,{width=1100,height=850,language='en',capability=false,c
   await page.route('https://cad.invalid/**',route=>{
     const name=new URL(route.request().url()).pathname.slice(1);
     if(/^assets\/cad-materials\/[a-z-]+\.jpg$/.test(name))return route.fulfill({path:path.join(root,name)});
-    if([...scripts,'cad-entry.js','cad-workspace.css','cad-photo-ui.css','cad-face-sketch.mjs','cad-custom-finish.mjs','cad-furniture-finishes.mjs','cad-materials.mjs','cad-sheet-layout.mjs','cad-photo-extrusion.mjs','cad-photo-perspective.mjs','cad-perspective-worker.js','cad-vector-ui.mjs','cad-vector-worker.js','cad-vector-ui.css','vendor/opencv-4.10/opencv.js','assets/mark-face.svg','assets/cad-wood-table.jpg','cad-glb.mjs','vendor/earcut/earcut.mjs'].includes(name))return route.fulfill({path:path.join(root,name),...(/\.(mjs|js)$/.test(name)?{contentType:'text/javascript'}:{})});
+    if([...scripts,'cad-entry.js','cad-workspace.css','cad-photo-ui.css','cad-face-sketch.mjs','cad-custom-finish.mjs','cad-furniture-finishes.mjs','cad-materials.mjs','cad-sheet-layout.mjs','cad-photo-extrusion.mjs','cad-photo-perspective.mjs','cad-perspective-worker.js','cad-vector-ui.mjs','cad-vector-worker.js','cad-vector-ui.css','vendor/opencv-4.10/opencv.js','assets/mark-face.svg','assets/cad-mark-welcome.svg','assets/cad-wood-table.jpg','cad-glb.mjs','vendor/earcut/earcut.mjs'].includes(name))return route.fulfill({path:path.join(root,name),...(/\.(mjs|js)$/.test(name)?{contentType:'text/javascript'}:{})});
     if(name)return route.abort();
     return route.fulfill({contentType:'text/html',body:'<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="cad-workspace.css"><link rel="stylesheet" href="cad-photo-ui.css"><link rel="stylesheet" href="cad-vector-ui.css"></head><body style="margin:0"><div id="cad"></div>'+scripts.map(s=>'<script src="'+s+'"></script>').join('')+'</body></html>'});
   });
@@ -331,7 +331,7 @@ test('2D ignores a delayed 3D load after switching back',async t=>{
   await kit.locator('summary').click();
   let started,release;const requestStarted=new Promise(resolve=>{started=resolve;});
   const hold=new Promise(resolve=>{release=resolve;});
-  await p.route('**/cad-face-sketch.mjs',async route=>{
+  await p.route(/\/cad-face-sketch\.mjs(?:\?.*)?$/,async route=>{
     started();await hold;await route.fulfill({path:path.join(root,'cad-face-sketch.mjs'),contentType:'text/javascript'});
   });
   await btn(p,'panel').click();
@@ -999,6 +999,13 @@ test('empty drawing greets with Mark and clears the face as soon as sketching st
   const page=await fixture(t,{width:390,language:'ar'});
   const face=page.locator('.cad-welcome-face');
   assert.ok(await face.isVisible());
+  const size=await face.boundingBox();assert.ok(size.width>=150 && size.width<=260);
+  for(const [width,height] of [[320,568],[740,360],[1024,768]]){
+    await page.setViewportSize({width,height});
+    const stage=await page.locator('.cad-stage').boundingBox(),box=await face.boundingBox();
+    assert.ok(box.width>110 && box.width<=256);
+    assert.ok(box.x>=stage.x && box.y>=stage.y && box.y+box.height<=stage.y+stage.height);
+  }
   assert.ok(await face.evaluate(img=>img.complete && img.naturalWidth>0));
   assert.equal(await face.evaluate(img=>getComputedStyle(img).animationName),'none');
   await btn(page,'outline').first().click();
@@ -1105,4 +1112,43 @@ test('5D walnut and a personal photo survive orbit, project save and textured GL
   const image=Buffer.from(project.parts[0].finishImage.split(',')[1],'base64');
   const offset=20+model.readUInt32LE(12)+8+gltf.bufferViews[gltf.images[0].bufferView].byteOffset;
   assert.deepEqual(model.subarray(offset,offset+image.length),image);
+});
+
+test('orbit keeps the same texture and cap nodes; zoom updates only the viewport',async t=>{
+  const page=await fixture(t,{width:390,language:'ar'});
+  await btn(page,'circle').first().click();await chooseView(page,'realisticView');
+  const preview=page.locator('.cad-inline-preview svg[role="img"]');
+  await preview.locator('pattern image').first().waitFor({state:'attached'});
+  const result=await preview.evaluate(svg=>{
+    const image=svg.querySelector('pattern image'),top=svg.querySelector('[data-solid-face="top"]');
+    const initialPoints=top.getAttribute('points'),inc=key=>svg.dispatchEvent(new KeyboardEvent('keydown',{key,bubbles:true}));
+    const watch=new MutationObserver(()=>{});
+    watch.observe(svg,{subtree:true,attributes:true,childList:true});
+    const started=performance.now();
+    for(let i=0;i<25;i++)inc('ArrowRight');
+    const elapsed=performance.now()-started,orbitRecords=watch.takeRecords();
+    const addedImages=orbitRecords.flatMap(r=>Array.from(r.addedNodes)).filter(n=>n.nodeName==='image'||n.querySelector?.('image')).length;
+    const beforeZoom=svg.getAttribute('viewBox');
+    for(let i=0;i<4;i++)inc('+');
+    const zoomRecords=watch.takeRecords();watch.disconnect();
+    return {sameImage:image===svg.querySelector('pattern image'),sameCap:top===svg.querySelector('[data-solid-face="top"]'),
+      changed:initialPoints!==top.getAttribute('points'),zoomed:beforeZoom!==svg.getAttribute('viewBox'),addedImages,
+      zoomMutations:zoomRecords.filter(r=>r.target!==svg||r.attributeName!=='viewBox').length,elapsed};
+  });
+  assert.equal(result.sameImage,true);assert.equal(result.sameCap,true);assert.equal(result.changed,true);
+  assert.equal(result.zoomed,true);assert.equal(result.addedImages,0);assert.equal(result.zoomMutations,0);
+  t.diagnostic('25 orbit updates on a 64-edge solid: '+result.elapsed.toFixed(1)+' ms JS/DOM time');
+});
+
+test('an open 335 tab can paint every face with the unversioned materials module',async t=>{
+  const page=await fixture(t,{width:390});
+  const result=await page.evaluate(async()=>{
+    const {paintMaterialFaces}=await import('/cad-materials.mjs');
+    const {buildFaces}=await import('/cad-face-sketch.mjs');
+    const defs=document.createElementNS('http://www.w3.org/2000/svg','defs'),vertices=[[0,0],[600,0],[600,300],[0,300]];
+    const faces=buildFaces(vertices,18,{yaw:Math.PI/4,pitch:Math.PI/6});
+    const old=paintMaterialFaces(defs,{prefix:'cad-335',key:'walnut',image:null,vertices,width:600,height:300,depth:18,faces,light:65});
+    return {applied:faces.every(face=>defs.querySelector(old.fills.get(face.id).slice(4,-1))),lighting:!!defs.querySelector(old.lighting.slice(4,-1))};
+  });
+  assert.deepEqual(result,{applied:true,lighting:true});
 });
