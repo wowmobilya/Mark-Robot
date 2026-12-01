@@ -1,6 +1,6 @@
 importScripts('./install-identity.js?v=282');
 importScripts('./modules/platform/push/wow-push-sw.js?v=283');
-const CACHE_NAME = 'wow-furniture-v322-cloud';
+const CACHE_NAME = 'wow-furniture-v323-cloud';
 const urlsToCache = [
   './cad-photo-pack.mjs', './cad-photo-extrusion.mjs',
   './modules/platform/delta.js?v=1',
@@ -256,11 +256,11 @@ const urlsToCache = [
   './workflow-workspace.css?v=271',
   './cad-core.js?v=318',
   './cad-recipe-core.js?v=271',
-  './cad-copy.js?v=322.1',
-  './cad-workspace.js?v=322', './cad-sheet-layout.mjs',
+  './cad-copy.js?v=323',
+  './cad-workspace.js?v=323', './cad-sheet-layout.mjs',
   './cad-cloud.js?v=272',
-  './cad-entry.js?v=322',
-  './cad-workspace.css?v=322',
+  './cad-entry.js?v=323',
+  './cad-workspace.css?v=323', './cad-photo-ui.css?v=323',
   './mark-help.css?v=270',
   './mark-help-entry.css?v=270',
   './robot-face.js?v=276',
@@ -360,7 +360,7 @@ const urlsToCache = [
   './developer-profile.css?v=274',
   './app-updates.js?v=307',
   './app-updates.css?v=317',
-  './release-notes.js?v=322',
+  './release-notes.js?v=323',
   './release-notes.css?v=317',
   './assets/robot-identity/ar.mp3?v=3',
   './assets/robot-identity/ar-EG.mp3?v=1',
@@ -628,7 +628,8 @@ self.addEventListener('fetch', event => {
   if (cadVisionAsset) {
     event.respondWith((async () => {
       const normalized=new URL(request.url);normalized.pathname=cadPath;
-      const names=(await caches.keys()).filter(name=>name.startsWith('mark-cad-pack-3-'));
+      const activePack='mark-cad-pack-3-13470d3c-f83dfd77-ae142b37-9c2d4373-2aa5fd3f-225bc06c-d2999624-a269e84b-38431bc6';
+      const names=(await caches.keys()).filter(name=>name===activePack);
       const marker=new URL('cad-photo-pack-ready.json',self.registration.scope).href;
       for(const name of names){
         const pack=await caches.open(name);

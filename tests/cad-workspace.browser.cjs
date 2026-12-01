@@ -5,17 +5,17 @@ const path=require('node:path');
 const {chromium,webkit}=require('playwright');
 const root=path.resolve(__dirname,'..');
 const scripts=['cad-core.js','cad-copy.js','cad-workspace.js'];
-async function fixture(t,{width=1100,language='en',capability=false,cloud=false}={}){
+async function fixture(t,{width=1100,height=850,language='en',capability=false,cloud=false}={}){
   const engine=process.env.BROWSER_ENGINE==='webkit'?webkit:chromium;
   const browser=await engine.launch(engine===chromium?{executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium'}:{});
   t.after(()=>browser.close());
-  const page=await browser.newPage({viewport:{width,height:850},hasTouch:true,reducedMotion:'reduce'});
+  const page=await browser.newPage({viewport:{width,height},hasTouch:true,reducedMotion:'reduce'});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));t.after(()=>assert.deepEqual(errors,[]));
   await page.route('https://cad.invalid/**',route=>{
     const name=new URL(route.request().url()).pathname.slice(1);
-    if([...scripts,'cad-workspace.css','cad-sheet-layout.mjs','cad-photo-extrusion.mjs','assets/mark-face.svg'].includes(name))return route.fulfill({path:path.join(root,name),...(name.endsWith('.mjs')?{contentType:'text/javascript'}:{})});
+    if([...scripts,'cad-entry.js','cad-workspace.css','cad-photo-ui.css','cad-sheet-layout.mjs','cad-photo-extrusion.mjs','assets/mark-face.svg'].includes(name))return route.fulfill({path:path.join(root,name),...(name.endsWith('.mjs')?{contentType:'text/javascript'}:{})});
     if(name)return route.abort();
-    return route.fulfill({contentType:'text/html',body:'<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="cad-workspace.css"></head><body style="margin:0"><div id="cad"></div>'+scripts.map(s=>'<script src="'+s+'"></script>').join('')+'</body></html>'});
+    return route.fulfill({contentType:'text/html',body:'<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="cad-workspace.css"><link rel="stylesheet" href="cad-photo-ui.css"></head><body style="margin:0"><div id="cad"></div>'+scripts.map(s=>'<script src="'+s+'"></script>').join('')+'</body></html>'});
   });
   await page.goto('https://cad.invalid/');
   await page.evaluate(({language,capability,cloud})=>{
@@ -78,13 +78,118 @@ test('camera fills phone viewport, previews a live test stream and captures a fr
 });
 const btn=(p,k)=>p.locator('[data-cad-action="'+k+'"]');
 const field=(p,k)=>p.locator('[data-cad-field="'+k+'"]');
+test('CAD dialogs remain usable across phone, landscape, tablet and zoomed layouts',async t=>{
+  for(const {width,height,zoom} of [{width:320,height:680,zoom:1},{width:360,height:740,zoom:1},{width:740,height:360,zoom:1},{width:768,height:1024,zoom:1},{width:1440,height:900,zoom:1},{width:360,height:740,zoom:2}]){
+    const p=await fixture(t,{language:'ar',width,height});
+    if(zoom!==1)await p.addStyleTag({content:'.wf-cad :is(button, input, select, textarea, p, summary, h3, label, span) {font-size:28px !important}'});
+    async function check(dialog){
+      await dialog.waitFor();
+      const box=await dialog.evaluate(node=>{const b=node.getBoundingClientRect();return {left:b.left,right:b.right,top:b.top,bottom:b.bottom,width:innerWidth,height:innerHeight,overflow:node.scrollWidth-node.clientWidth};});
+      assert.ok(box.left>=-1&&box.right<=width+1&&box.top>=-1&&box.bottom<=height+1&&box.overflow<=2,`${width}×${height} zoom ${zoom} ${JSON.stringify(box)}`);
+      const cancel=dialog.locator('[data-cad-action="cancel"]');await cancel.scrollIntoViewIfNeeded();assert.ok(await cancel.isVisible());
+    }
+    await btn(p,'photoTrace').click();let dialog=p.locator('dialog.cad-camera[open]');await check(dialog);
+    const [chooser]=await Promise.all([p.waitForEvent('filechooser'),dialog.locator('[data-cad-action="galleryPhoto"]').click()]);
+    await chooser.setFiles(path.join(root,'assets/galeri-tr/tv-card.webp'));dialog=p.locator('dialog.cad-photo-flow[open]');await check(dialog);
+    await dialog.locator('[data-cad-action="cancel"]').click();await btn(p,'panel').click();
+    const target=p.locator('[data-dimension="width"]');await target.scrollIntoViewIfNeeded();
+    const point=await target.boundingBox();await p.mouse.move(point.x+point.width/2,point.y+point.height/2);
+    await p.mouse.down();await p.waitForTimeout(600);await p.mouse.up();
+    dialog=p.locator('dialog[open]').filter({has:p.locator('[data-cad-field="quickDimension"]')});await check(dialog);await dialog.locator('[data-cad-action="cancel"]').click();
+    await p.locator('.cad-kit [data-cad-action="photo3d"]').click();dialog=p.locator('dialog[open]');await check(dialog);await dialog.locator('[data-cad-action="cancel"]').click();
+    await btn(p,'sheetLayout').first().click();dialog=p.locator('dialog.cad-sheet-dialog[open]');await check(dialog);await dialog.locator('[data-cad-action="cancel"]').click();
+  }
+});
+test('real CAD exit dialog fits RTL viewports and large text',async t=>{
+  for(const [width,height,large] of [[320,680,false],[360,740,false],[740,360,false],[768,1024,false],[1440,900,false],[360,740,true]]){
+    const p=await fixture(t,{language:'ar',width,height});
+    if(large)await p.evaluate(()=>{const style=document.createElement('style');style.textContent='.wf-cad :is(h2,p,button){font-size:28px!important}';document.head.append(style);});
+    await p.evaluate(()=>{
+      document.documentElement.dataset.wfAccountState='ready';const actor={id:'x',status:'active',role:'owner',sessionVersion:1,permissions:[]};
+      window.WFAccountAccess={service:{getSnapshot:()=>({currentAccount:actor})},isRemote:()=>true};
+      window.WFAccountPolicy={canRoute:()=>true,can:()=>true};
+      window.WFCloud={getSnapshot:()=>({authenticated:true,workspaceId:'one',userId:'x',currentAccount:actor,sessionVersion:1,authGeneration:1,role:'owner'}),getConfig:()=>({endpoint:'https://example.invalid'})};
+      const host=document.querySelector('#cad');host.classList.add('active');
+      window.WFCadWorkspace={mount:()=>({hasUnsavedChanges:()=>true,refreshScope(){},dispose(){}})};
+      window.WFOperations={locale:()=>'ar',state:()=>({products:[]}),register:options=>{window.enterCad=options.onEnter;return {page:host,body:host};}};
+      window.showPage=()=>true;
+    });
+    await p.addScriptTag({url:'https://cad.invalid/cad-entry.js'});await p.evaluate(()=>{enterCad();showPage('dashboard');});
+    const dialog=p.locator('dialog.cad-exit-dialog[open]');await dialog.waitFor();
+    const box=await dialog.evaluate(node=>{const b=node.getBoundingClientRect();return {left:b.left,right:b.right,top:b.top,bottom:b.bottom,overflow:node.scrollWidth-node.clientWidth};});
+    assert.ok(box.left>=-1&&box.right<=width+1&&box.top>=-1&&box.bottom<=height+1&&box.overflow<=2,`${width}×${height} ${JSON.stringify(box)}`);
+    const buttons=dialog.locator('button');for(let i=0;i<2;i++){await buttons.nth(i).scrollIntoViewIfNeeded();assert.ok(await buttons.nth(i).isVisible());}
+  }
+});
+test('tall photo canvas keeps its image aspect ratio under the height limit',async t=>{
+  const p=await fixture(t,{language:'ar',width:360});
+  const encoded=await p.evaluate(()=>{const c=document.createElement('canvas');c.width=300;c.height=1200;return c.toDataURL('image/png').split(',')[1];});
+  await btn(p,'photoTrace').click();
+  const [chooser]=await Promise.all([p.waitForEvent('filechooser'),btn(p,'galleryPhoto').click()]);
+  await chooser.setFiles({name:'portrait.png',mimeType:'image/png',buffer:Buffer.from(encoded,'base64')});
+  const canvas=p.locator('dialog.cad-photo-flow canvas');await canvas.waitFor();
+  const ratio=await canvas.evaluate(node=>({natural:node.width/node.height,display:node.getBoundingClientRect().width/node.getBoundingClientRect().height}));
+  assert.ok(Math.abs(ratio.natural-ratio.display)<0.01,JSON.stringify(ratio));
+});
+test('1D opens without loading 3D and ignores a delayed 3D load after switching back',async t=>{
+  const p=await fixture(t,{language:'en',width:390});
+  const kit=p.locator('.cad-kit .cad-mode-switch');
+  assert.equal(await kit.locator('[data-cad-action="linearView"]').isDisabled(),true);
+  assert.equal(await kit.locator('[data-cad-action="photo3d"]').isDisabled(),true);
+  assert.equal(await kit.locator('[data-cad-action="drawingView"]').isEnabled(),true);
+  let started,release;const requestStarted=new Promise(resolve=>{started=resolve;});
+  const hold=new Promise(resolve=>{release=resolve;});
+  await p.route('**/cad-photo-extrusion.mjs',async route=>{
+    started();await hold;await route.fulfill({path:path.join(root,'cad-photo-extrusion.mjs'),contentType:'text/javascript'});
+  });
+  await btn(p,'panel').click();await kit.locator('[data-cad-action="linearView"]').click();
+  const dialog=p.locator('dialog[open]');await dialog.locator('[data-cad-action="linearView"][aria-pressed="true"]').waitFor();
+  let didStart=false;requestStarted.then(()=>{didStart=true;});await p.waitForTimeout(100);assert.equal(didStart,false);
+  await dialog.locator('[data-cad-action="photo3d"]').click();await requestStarted;
+  await dialog.locator('[data-cad-action="linearView"]').click();release();await p.waitForTimeout(100);
+  assert.equal(await dialog.locator('[data-cad-action="linearView"]').getAttribute('aria-pressed'),'true');
+  assert.equal(await dialog.locator('svg[aria-label="3D preview"] polygon').count(),0);
+  await dialog.locator('[data-cad-action="drawingView"]').click();
+});
+test('drawing workspace fits phone, tablet and desktop in Arabic and English',async t=>{
+  for(const language of ['ar','en'])for(const width of [360,768,1440]){
+    const p=await fixture(t,{language,width});await btn(p,'panel').click();
+    const sizes=await p.evaluate(()=>{
+      const surface=document.querySelector('.wf-cad'),drawing=surface.querySelector('.cad-drawing');
+      return {overflow:surface.scrollWidth-surface.clientWidth,drawing:drawing.getBoundingClientRect().width,board:surface.querySelector('.cad-board').getBoundingClientRect().width};
+    });
+    assert.ok(sizes.overflow<=2,`${language} ${width} overflow ${sizes.overflow}`);
+    assert.ok(sizes.drawing>250&&sizes.board>250);
+    assert.ok(await btn(p,'photo3d').first().isVisible());
+  }
+});
+test('photo flow fits Arabic phone and desktop with detection available immediately',async t=>{
+  for(const width of [360,1100]){
+    const p=await fixture(t,{language:'ar',width});
+    await btn(p,'photoTrace').click();
+    const [chooser]=await Promise.all([p.waitForEvent('filechooser'),btn(p,'galleryPhoto').click()]);
+    await chooser.setFiles(path.join(root,'assets/galeri-tr/tv-card.webp'));
+    const dialog=p.locator('dialog.cad-photo-flow');
+    await dialog.locator('canvas').waitFor();
+    assert.equal(await dialog.locator('.cad-photo-steps [aria-current="step"]').innerText(),'تحديد القطعة');
+    assert.ok(await dialog.locator('[data-cad-action="photoAiAuto"]').isVisible());
+    assert.ok(await dialog.evaluate(node=>node.scrollWidth<=node.clientWidth+1));
+    assert.equal(await dialog.locator('.cad-photo-extra').count(),2);
+  }
+});
 test('automatic photo outline can precede calibration and can be reset or edited',async t=>{
   const p=await fixture(t,{language:'en',width:390});
   await p.evaluate(()=>{
     window.Worker=class{
       postMessage(data){
-        const w=data.image.width,h=data.image.height;data.image.close();
-        setTimeout(()=>this.onmessage({data:{width:w,height:h,boundary:[[w*.2,h*.2],[w*.8,h*.2],[w*.8,h*.8],[w*.2,h*.8]]}}),0);
+        const w=data.image.width,h=data.image.height;
+        const masked=new OffscreenCanvas(w,h),ctx=masked.getContext('2d');
+        ctx.drawImage(data.image,0,0);data.image.close();
+        ctx.clearRect(0,0,w*.2,h);ctx.clearRect(w*.8,0,w*.2,h);
+        ctx.clearRect(0,0,w,h*.2);ctx.clearRect(0,h*.8,w,h*.2);
+        ctx.clearRect(w*.45,h*.45,w*.1,h*.1);
+        const isolated=masked.transferToImageBitmap();
+        setTimeout(()=>this.onmessage({data:{width:w,height:h,isolated,boundary:[[w*.2,h*.2],[w*.8,h*.2],[w*.8,h*.8],[w*.2,h*.8]]}}),0);
       }
       terminate(){}
     };
@@ -96,6 +201,13 @@ test('automatic photo outline can precede calibration and can be reset or edited
   await canvas.waitFor();
   await dialog.locator('[data-cad-action="photoAiAuto"]').click();
   await p.waitForFunction(()=>document.querySelector('dialog.cad-photo-dialog .cad-status')?.textContent.includes('Review'));
+  assert.equal(await canvas.evaluate(node=>node.getContext('2d').getImageData(1,1,1,1).data[3]),0);
+  assert.equal(await canvas.evaluate(node=>node.getContext('2d').getImageData(Math.floor(node.width/2),Math.floor(node.height/2),1,1).data[3]),0);
+  await dialog.locator('[data-cad-action="photoRestore"]').click();
+  assert.equal(await canvas.evaluate(node=>node.getContext('2d').getImageData(1,1,1,1).data[3]),255);
+  assert.equal(await canvas.evaluate(node=>node.getContext('2d').getImageData(Math.floor(node.width/2),Math.floor(node.height/2),1,1).data[3]),255);
+  await dialog.locator('[data-cad-action="photoIsolate"]').click();
+  await dialog.locator('.cad-photo-extra summary').first().click();
   await dialog.locator('[data-cad-action="photoResetOutline"]').click();
   await dialog.locator('[data-cad-action="photoAiAuto"]').click();
   await p.waitForFunction(()=>document.querySelector('dialog.cad-photo-dialog .cad-status')?.textContent.includes('Review'));
@@ -103,6 +215,7 @@ test('automatic photo outline can precede calibration and can be reset or edited
   let box=await canvas.boundingBox();
   await p.mouse.move(box.x+box.width*.2,box.y+box.height*.2);await p.mouse.down();
   await p.mouse.move(box.x+box.width*.3,box.y+box.height*.3,{steps:4});await p.mouse.up();
+  assert.equal(await canvas.evaluate(node=>node.getContext('2d').getImageData(Math.floor(node.width/2),Math.floor(node.height/2),1,1).data[3]),255);
   await p.mouse.click(box.x+box.width*.1,box.y+box.height*.1);
   await p.mouse.click(box.x+box.width*.9,box.y+box.height*.1);
   await dialog.locator('[data-cad-field="photoDistance"]').fill('800');
@@ -111,6 +224,30 @@ test('automatic photo outline can precede calibration and can be reset or edited
   const vertices=(await field(p,'vertices').inputValue()).split('\n');
   assert.ok(vertices.length>=4);
   assert.ok(vertices[0].split(',').map(Number).every(value=>value>0));
+});
+test('cancelling detection terminates the worker and makes detection available again',async t=>{
+  const p=await fixture(t,{language:'en',width:390});
+  await p.evaluate(()=>{window.Worker=class{postMessage(data){data.image.close();window.workerStarted=true;}terminate(){window.workerStopped=true;}};});
+  await btn(p,'photoTrace').click();
+  const [chooser]=await Promise.all([p.waitForEvent('filechooser'),btn(p,'galleryPhoto').click()]);
+  await chooser.setFiles(path.join(root,'assets/galeri-tr/tv-card.webp'));
+  const dialog=p.locator('dialog.cad-photo-flow');await dialog.locator('canvas').waitFor();
+  await dialog.locator('[data-cad-action="photoAiAuto"]').click();
+  await p.waitForFunction(()=>window.workerStarted===true);
+  await dialog.locator('[data-cad-action="photoCancelDetection"]').click();
+  await p.waitForFunction(()=>window.workerStopped===true);
+  assert.equal(await dialog.locator('[data-cad-action="photoAiAuto"]').isEnabled(),true);
+});
+test('one-dimensional width switches to the solid and back to the same drawing',async t=>{
+  const p=await fixture(t,{language:'ar',width:390});
+  await btn(p,'panel').first().click();
+  await btn(p,'linearView').first().click();
+  const dialog=p.locator('dialog[open]');
+  assert.match(await dialog.locator('svg text').textContent(),/mm/);
+  await dialog.locator('[data-cad-action="photo3d"]').click();
+  await dialog.locator('svg polygon').first().waitFor();
+  await dialog.locator('[data-cad-action="drawingView"]').click();
+  assert.equal(await field(p,'width').inputValue(),'600');
 });
 test('selected pieces open an editable-thickness 3D preview on a phone',async t=>{
   const p=await fixture(t,{language:'ar',width:390});

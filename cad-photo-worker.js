@@ -19,7 +19,7 @@ self.onmessage = async ({data}) => {
       result.close();
       const boundary=outlineFromMask(mask,width,height,Math.floor(x*width),Math.floor(y*height));
       if(boundary.length<3)continue;
-      if(!data.auto){best={boundary,width,height};break;}
+      if(!data.auto){best={boundary,width,height,mask};break;}
       let area=0,edge=0;
       for(let row=0;row<height;row++)for(let col=0;col<width;col++){
         if(!mask[row*width+col])continue;
@@ -29,10 +29,24 @@ self.onmessage = async ({data}) => {
       const fraction=area/(width*height);
       if(fraction<0.02||fraction>0.9)continue;
       const score=1-Math.abs(fraction-0.32)-2*edge/(2*(width+height))-Math.hypot(x-0.5,y-0.5)*0.1;
-      if(!best||score>best.score)best={boundary,width,height,score};
+      if(!best||score>best.score)best={boundary,width,height,score,mask};
     }
     if(!best)throw new Error('No outline');
-    self.postMessage(best);
+    if(typeof OffscreenCanvas==='undefined'){
+      self.postMessage(best,[best.mask.buffer]);
+      return;
+    }
+    let isolated;
+    try{
+      const canvas=new OffscreenCanvas(best.width,best.height);
+      const ctx=canvas.getContext('2d',{willReadFrequently:true});
+      ctx.drawImage(data.image,0,0,best.width,best.height);
+      const pixels=ctx.getImageData(0,0,best.width,best.height);
+      for(let i=0;i<best.mask.length;i++)if(!best.mask[i])pixels.data[i*4+3]=0;
+      ctx.putImageData(pixels,0,0);
+      isolated=canvas.transferToImageBitmap();
+    }catch{self.postMessage(best,[best.mask.buffer]);return;}
+    self.postMessage({...best,isolated},[best.mask.buffer,isolated]);
   } catch (error) {
     self.postMessage({error: String(error)});
   } finally {

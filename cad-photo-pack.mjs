@@ -1,7 +1,7 @@
 const PREFIX='mark-cad-pack-3-';
 const MARKER='cad-photo-pack-ready.json';
 const files=[
-  ['cad-photo-worker.js','b91d7e83f9d9df2c0e9184f4b1f32c66da9b4e94de85836efc693487031a2ee7'],
+  ['cad-photo-worker.js','13470d3c57fabb40e8a3935c9277b5a9e7f9b05ac92b0cdad95718857582cb80'],
   ['cad-photo-contour.mjs','f83dfd77eaceeadeb86906622c4fc59d723ede454a5c2354741503ddb8853c88'],
   ['cad-photo-extrusion.mjs','ae142b3726e32c9d2e349b102ca773d07d939f8b9192fb639a0101c5a52e78b6'],
   ['vendor/mediapipe-interactive/package/vision_bundle.js','9c2d4373d0f50dfcc91b07b6a884a74c42e163e067757b40fcf24b0edf800f3d'],
@@ -15,17 +15,24 @@ const asset=path=>new URL(path,import.meta.url).href;
 const marker=asset(MARKER);
 const digest=async bytes=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),x=>x.toString(16).padStart(2,'0')).join('');
 
+const packName=PREFIX+files.map(([,hash])=>hash.slice(0,8)).join('-');
+const packCache=name=>/^mark-cad-pack-\d+-/.test(name);
+const optInKey='mark-cad-photo-pack-opt-in';
+const listeners=new Set();
+let pendingInstall;
+
+export async function shouldAutoUpgradeCameraPack(){
+  if(navigator.onLine===false||!('caches' in globalThis))return false;
+  try{if(globalThis.localStorage?.getItem(optInKey)==='1')return true;}catch{/* Storage can be disabled. */}
+  return (await caches.keys()).some(packCache);
+}
+
 export async function isCameraPackReady(){
-  if(!('caches' in globalThis)||!navigator.serviceWorker?.controller)return false;
-  for(const name of await caches.keys()){
-    if(!name.startsWith(PREFIX))continue;
-    const cache=await caches.open(name);
-    if(!(await cache.match(marker)))continue;
-    let complete=true;
-    for(const [path] of files)if(!(await cache.match(asset(path)))){complete=false;break;}
-    if(complete)return true;
-  }
-  return false;
+  if(!('caches' in globalThis)||!navigator.serviceWorker?.controller||!(await caches.keys()).includes(packName))return false;
+  const cache=await caches.open(packName);
+  if(!(await cache.match(marker)))return false;
+  for(const [path] of files)if(!(await cache.match(asset(path))))return false;
+  return true;
 }
 
 async function awaitController(){
@@ -43,20 +50,43 @@ async function awaitController(){
   });
 }
 
-export async function installCameraPack(onProgress=()=>{}){
-  await awaitController();
+async function verified(response,expected){
+  return response?.ok&&await digest(await response.clone().arrayBuffer())===expected;
+}
+
+async function installFiles(){
   if(await isCameraPackReady())return;
-  // The exact asset digests identify a resumable, immutable set of verified entries.
-  const name=PREFIX+files.map(([,hash])=>hash.slice(0,8)).join('-');
-  const cache=await caches.open(name);
-  for(let i=0;i<files.length;i++){
-    const [path,expected]=files[i],url=asset(path);
+  const previous=[];
+  for(const name of (await caches.keys()).reverse()){
+    if(name!==packName&&packCache(name))previous.push(await caches.open(name));
+  }
+  const cache=await caches.open(packName);
+  for(const [index,[path,expected]] of files.entries()){
+    const url=asset(path);
     if(!(await cache.match(url))){
-      const response=await fetch(url,{cache:'no-store',credentials:'same-origin'});
-      if(!response.ok||await digest(await response.clone().arrayBuffer())!==expected)throw Error('packVerificationFailed');
+      let response;
+      for(const old of previous){
+        const saved=await old.match(url);
+        if(await verified(saved,expected)){response=saved;break;}
+      }
+      if(!response){
+        const source=new URL(url);source.searchParams.set('sha256',expected);
+        response=await fetch(source.href,{cache:'no-store',credentials:'same-origin'});
+        if(!await verified(response,expected))throw Error('packVerificationFailed');
+      }
       await cache.put(url,response);
     }
-    onProgress(i+1,files.length);
+    for(const notify of listeners)notify(index+1,files.length);
   }
   await cache.put(marker,new Response(JSON.stringify({complete:true}),{headers:{'Content-Type':'application/json'}}));
+}
+
+export async function installCameraPack(onProgress){
+  try{globalThis.localStorage?.setItem(optInKey,'1');}catch{/* The pack cache also records opt-in. */}
+  if(onProgress)listeners.add(onProgress);
+  if(!pendingInstall){
+    pendingInstall=awaitController().then(()=>navigator.locks?.request
+      ?navigator.locks.request(packName,installFiles):installFiles()).finally(()=>{pendingInstall=null;});
+  }
+  try{await pendingInstall;}finally{if(onProgress)listeners.delete(onProgress);}
 }

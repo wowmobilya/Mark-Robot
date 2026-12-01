@@ -48,7 +48,7 @@ async function fixture(t,{platform=false,hash,width=390}={}){
   }
   if(file.endsWith('wow-cloud-config.js'))return route.fulfill({contentType:'application/javascript',body:"window.WOW_CLOUD_CONFIG={workspaceId:'home',endpoint:'/service',publishableKey:'fixture'}"});
   if(file==='platform/'&&platform)return route.fulfill({path:path.join(root,'platform/index.html'),contentType:'text/html; charset=utf-8'});
-  if(!file&&!platform)return route.fulfill({contentType:'text/html; charset=utf-8',body:'<!doctype html><html lang="en" data-wf-account-state="ready"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+style.filter(s=>!s.startsWith('platform')).map(s=>'<link rel="stylesheet" href="/'+s+'">').join('')+'<style>.page:not(.active){display:none}body{margin:0}</style></head><body><nav id="wf-nav-main"></nav><main id="mainContent"><section class="page active" id="page-dashboard"></section></main>'+['accounts-policy.js','operations-workspace.js',...common,'cad-entry.js'].map(s=>'<script src="/'+s+'"></script>').join('')+'</body></html>'});
+  if(!file&&!platform)return route.fulfill({contentType:'text/html; charset=utf-8',body:'<!doctype html><html lang="en" data-wf-account-state="ready"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+style.filter(s=>!s.startsWith('platform')).map(s=>'<link rel="stylesheet" href="/'+s+'">').join('')+'<style>.page:not(.active){display:none}body{margin:0}</style></head><body><nav class="navbar">Navigation</nav><nav id="wf-nav-main"></nav><main id="mainContent"><section class="page active" id="page-dashboard"></section></main>'+['accounts-policy.js','operations-workspace.js',...common,'cad-entry.js'].map(s=>'<script src="/'+s+'"></script>').join('')+'</body></html>'});
   if([...common,...style,'accounts-policy.js','operations-workspace.js','cad-entry.js','platform/dashboard.js','platform/manufacturing-control.js','assets/mark-face.svg'].includes(file))return route.fulfill({path:path.join(root,file)});
   return route.abort();
  });
@@ -57,6 +57,16 @@ async function fixture(t,{platform=false,hash,width=390}={}){
  return {page,calls,state};
 }
 const cad=(p,key)=>p.locator('[data-cad-action="'+key+'"]');
+test('CAD route uses a compact back button and restores navigation on return',async t=>{
+ const {page}=await fixture(t);assert.equal(await page.locator('.navbar').isVisible(),true);
+ await page.locator('[data-page="cad"]').click();
+ assert.equal(await page.locator('.navbar').isVisible(),false);
+ assert.equal(await page.locator('#page-cad > .wf-heading-row').isVisible(),false);
+ assert.equal(await cad(page,'fullscreen').count(),1);assert.equal(await cad(page,'fullscreen').innerText(),'');
+ await cad(page,'backToMain').click();const dialog=page.locator('.cad-exit-dialog[open]');await dialog.waitFor();
+ await dialog.getByRole('button',{name:'Leave drawing',exact:true}).click();
+ await page.locator('#page-dashboard.active').waitFor({state:'attached'});assert.equal(await page.locator('.navbar').isVisible(),true);
+});
 async function waitForList(state,count=1){
  const deadline=Date.now()+5000;
  while(state.listPending.length<count){assert.ok(Date.now()<deadline,'the directory request must reach its controlled response');await new Promise(resolve=>setTimeout(resolve,10));}
@@ -65,9 +75,9 @@ async function waitForList(state,count=1){
 test('company CAD is a real route; cancelled browser Back keeps one prompt, matching URL and drawing',async t=>{
  const {page}=await fixture(t);await page.evaluate(()=>history.replaceState({page:'dashboard'},'','#dashboard'));
  await page.locator('[data-page="cad"]').click();await cad(page,'panel').click();assert.equal(await page.locator('[data-cad-shape]').count(),1);
- let dialogs=0;const refuse=dialog=>{dialogs++;void dialog.dismiss();};page.on('dialog',refuse);await page.goBack();await page.waitForTimeout(100);
- assert.equal(dialogs,1);assert.equal(new URL(page.url()).hash,'#cad');assert.equal(await page.locator('#page-cad.active').count(),1);assert.equal(await page.locator('[data-cad-shape]').count(),1);
- page.removeListener('dialog',refuse);
+ await page.goBack();const confirmation=page.locator('.cad-exit-dialog[open]');await confirmation.waitFor();
+ await confirmation.getByRole('button',{name:'Continue drawing'}).click();await confirmation.waitFor({state:'detached'});
+ await page.waitForURL('**/#cad');assert.equal(await page.locator('#page-cad.active').count(),1);assert.equal(await page.locator('[data-cad-shape]').count(),1);
  await page.context().setOffline(true);await page.locator('[data-cad-field="width"]').fill('512');await cad(page,'apply').click();await page.context().setOffline(false);
  assert.equal(await page.locator('[data-cad-field="width"]').inputValue(),'512');
  await page.evaluate(()=>{person={...person,sessionVersion:2};generation++;dispatchEvent(new Event('wf-cloud-session-change'));});

@@ -265,7 +265,7 @@ test('switching account while files.open is in flight fences the old signed down
 
 test('CAD back preserves the current drawing on Escape and confirms a dirty browser Back',async t=>{
   const {page}=await fixture(t,{linked:true});
-  const back=page.locator('#page-cad .sct-back-btn');
+  const back=page.locator('#page-cad [data-cad-action="backToMain"]');
   await back.click();
   const dialog=page.getByRole('dialog',{name:'Leave the drawing workspace?'});
   await dialog.waitFor();

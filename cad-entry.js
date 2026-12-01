@@ -2,6 +2,7 @@
 (function(root){
  'use strict';
  const doc=root.document;if(!doc||!root.WFOperations||!root.WFCadWorkspace)return;
+ const assetBase=doc.currentScript?.src||doc.baseURI;
  const title={ar:'CAD الأثاث',en:'Furniture CAD',tr:'Mobilya CAD',fr:'CAO mobilier',ru:'Мебель CAD'};
  const subtitle={ar:'ارسم القطع، راجع الأبعاد، وجهّز المواد للموديل.',en:'Draw parts, check dimensions and prepare model materials.',tr:'Parçaları çizin, ölçüleri kontrol edin ve model malzemelerini hazırlayın.',fr:'Dessinez les pièces, vérifiez les dimensions et préparez les matières du modèle.',ru:'Нарисуйте детали, проверьте размеры и подготовьте материалы модели.'};
  let page,instance=null;
@@ -41,6 +42,7 @@
    }catch{/* Local project files remain available when cloud storage is not configured. */}
   }
   instance=root.WFCadWorkspace.mount(page.body,{language:root.WFOperations.locale(),adapter:{
+   onBack:()=>root.showPage('dashboard'),
    getScope:()=>live?scope():'',getWorkspaceId:()=>root.WFCloud?.getSnapshot?.().workspaceId||'',getProducts:products,canPrepareRecipe,privateCopies,
    subscribe(callback){
     const events=['wf-cloud-session-change','wf-account-access-change'];for(const event of events)root.addEventListener(event,callback);
@@ -86,13 +88,15 @@
   dialog.className='cad-exit-dialog';
   dialog.setAttribute('aria-labelledby','cad-exit-heading');dialog.setAttribute('aria-describedby','cad-exit-message');
   const heading=doc.createElement('h2'),message=doc.createElement('p'),actions=doc.createElement('div');
+  const face=doc.createElement('img');face.className='cad-exit-face';face.alt='';
+  face.src=new URL('assets/mark-face.svg',assetBase).href;face.width=64;face.height=64;
   heading.id='cad-exit-heading';heading.textContent=words[0];
   message.id='cad-exit-message';message.textContent=words[dirty?2:1];
   actions.className='cad-exit-actions';
   const stay=doc.createElement('button'),leave=doc.createElement('button');
   stay.type=leave.type='button';stay.className='cad-button cad-primary';leave.className='cad-button';
   stay.textContent=words[3];stay.autofocus=true;leave.textContent=words[dirty?5:4];
-  actions.append(stay,leave);dialog.append(heading,message,actions);
+  actions.append(stay,leave);dialog.append(face,heading,message,actions);
   stay.onclick=()=>dialog.close();leave.onclick=()=>dialog.close('leave');
   dialog.addEventListener('keydown',event=>{
    if(event.key==='Escape'){event.preventDefault();event.stopPropagation();dialog.close();}
