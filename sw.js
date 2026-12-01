@@ -1,6 +1,6 @@
 importScripts('./install-identity.js?v=282');
 importScripts('./modules/platform/push/wow-push-sw.js?v=283');
-const CACHE_NAME = 'wow-furniture-v326-cloud';
+const CACHE_NAME = 'wow-furniture-v327-cloud';
 const urlsToCache = [
   './cad-photo-pack.mjs', './cad-photo-extrusion.mjs', './cad-photo-main.mjs', './cad-photo-perspective.mjs', './cad-perspective-worker.js', './cad-vector-ui.mjs', './cad-vector-ui.css?v=326',
   './modules/platform/delta.js?v=1',
@@ -256,11 +256,11 @@ const urlsToCache = [
   './workflow-workspace.css?v=271',
   './cad-core.js?v=318',
   './cad-recipe-core.js?v=271',
-  './cad-glb.mjs', './vendor/earcut/earcut.mjs', './assets/cad-wood-table.jpg', './cad-copy.js?v=326',
-  './cad-workspace.js?v=326', './cad-sheet-layout.mjs',
+  './cad-glb.mjs', './vendor/earcut/earcut.mjs', './assets/cad-wood-table.jpg', './cad-copy.js?v=327',
+  './cad-workspace.js?v=327', './cad-sheet-layout.mjs',
   './cad-cloud.js?v=272',
   './cad-entry.js?v=326',
-  './cad-workspace.css?v=326', './cad-photo-ui.css?v=326',
+  './cad-workspace.css?v=327', './cad-photo-ui.css?v=326',
   './mark-help.css?v=270',
   './mark-help-entry.css?v=270',
   './robot-face.js?v=276',
@@ -360,7 +360,7 @@ const urlsToCache = [
   './developer-profile.css?v=274',
   './app-updates.js?v=324',
   './app-updates.css?v=324',
-  './release-notes.js?v=326',
+  './release-notes.js?v=327',
   './release-notes.css?v=317',
   './assets/robot-identity/ar.mp3?v=3',
   './assets/robot-identity/ar-EG.mp3?v=1',

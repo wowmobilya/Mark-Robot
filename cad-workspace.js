@@ -1455,8 +1455,8 @@
       if(adapter.onBack)toolsRow.append(btn('backToMain',()=>adapter.onBack(),{small:true}));
       toolsRow.append(fullButton);
       const controls=el('div','cad-view-controls');
-      for(const tool of ['select','pan','scroll'])controls.append(btn(tool,()=>{if(beforeAction()){mode=tool;updateFlags();paint();}},{small:true}));
-      controls.append(btn('fit',()=>{fitCamera();paint();},{small:true}),btn('zoomOut',()=>zoom(1.25),{small:true}),btn('zoomIn',()=>zoom(0.8),{small:true}),btn('undo',()=>undo(),{small:true}),btn('redo',()=>undo(true),{small:true}));
+      for(const tool of ['select','pan','scroll'])controls.append(btn(tool,()=>{if(beforeAction()){mode=tool;updateFlags();paint();}}));
+      controls.append(btn('fit',()=>{fitCamera();paint();}),btn('zoomOut',()=>zoom(1.25)),btn('zoomIn',()=>zoom(0.8)),btn('undo',()=>undo()),btn('redo',()=>undo(true)));
       const backdropLabel=el('label','cad-backdrop',t('backdrop'));
       const backdropSelect=el('select');
       for(const [value,key] of [['paper','backdropPaper'],['blue','backdropBlue'],['warm','backdropWarm']]){
@@ -1530,7 +1530,23 @@
         toolHandle.addEventListener('click',event=>{if(suppressClick){event.preventDefault();event.stopPropagation();}});
       }
       toolHandle.prepend(toolGlyph);drawer.append(toolHandle,drawerPanel);
-      drawerPanel.append(bar,actions,files,unitBox,kit,controls);toolsRow.append(drawer);
+      const drawerHeader=el('div','cad-drawer-header');
+      drawerHeader.append(el('strong','',t('drawingTools')),btn('closeToolPanel',()=>{
+        drawer.open=false;drawerOpen=false;toolHandle.focus();
+      }));
+      const projectTools=el('section','cad-drawer-section');
+      const quickCapture=actions.querySelector('[data-cad-action="photoTrace"]');
+      projectTools.append(bar,actions,files,unitBox);
+      kit.classList.add('cad-drawer-section');
+      const viewTools=el('section','cad-drawer-section');
+      viewTools.append(el('h3','',t('viewToolGroup')),controls);
+      drawerPanel.append(drawerHeader,quickCapture,kit,viewTools,projectTools);toolsRow.append(drawer);
+      drawerPanel.addEventListener('keydown',event=>{
+        if(event.key==='Escape'&&!event.defaultPrevented){
+          event.preventDefault();event.stopPropagation();
+          drawer.open=false;drawerOpen=false;toolHandle.focus();
+        }
+      });
       const stage=el('div','cad-stage');board=svg('svg',{class:'cad-board',tabindex:0,role:'group','aria-label':t('canvas')});
       board.addEventListener('pointerdown',pointerDown);board.addEventListener('pointermove',pointerMove);
       board.addEventListener('pointerleave',()=>board.querySelector('[data-intersection-marker]')?.remove());

@@ -140,6 +140,8 @@
     photoUnreadable:['Could not open the image. Try a JPEG or PNG.','تعذّر فتح الصورة. جرّب صورة JPEG أو PNG.','Görüntü açılamadı. JPEG veya PNG deneyin.','Impossible d’ouvrir l’image. Essayez un JPEG ou un PNG.','Не удалось открыть изображение. Попробуйте JPEG или PNG.'],
     fullscreen:['Full screen','ملء الشاشة','Tam ekran','Plein écran','На весь экран'],
     backToMain:['Back','رجوع','Geri','Retour','Назад'],
+    closeToolPanel:['Close','إغلاق','Kapat','Fermer','Закрыть'],
+    viewToolGroup:['View and editing','العرض والتحرير','Görünüm ve düzenleme','Vue et édition','Вид и редактирование'],
     drawingTools:['Drawing tools','أدوات الرسم','Çizim araçları','Outils de dessin','Инструменты черчения'],
     editAngle:['Edit vertex angle','تعديل زاوية الرأس','Köşe açısını düzenle','Modifier l’angle du sommet','Изменить угол вершины'],
     angleVertex:['Vertex','الرأس','Köşe','Sommet','Вершина'],
