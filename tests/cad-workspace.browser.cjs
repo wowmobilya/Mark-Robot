@@ -13,7 +13,7 @@ async function fixture(t,{width=1100,language='en',capability=false,cloud=false}
   const errors=[];page.on('pageerror',e=>errors.push(e.message));t.after(()=>assert.deepEqual(errors,[]));
   await page.route('https://cad.invalid/**',route=>{
     const name=new URL(route.request().url()).pathname.slice(1);
-    if([...scripts,'cad-workspace.css','assets/mark-face.svg'].includes(name))return route.fulfill({path:path.join(root,name)});
+    if([...scripts,'cad-workspace.css','cad-sheet-layout.mjs','assets/mark-face.svg'].includes(name))return route.fulfill({path:path.join(root,name),...(name.endsWith('.mjs')?{contentType:'text/javascript'}:{})});
     if(name)return route.abort();
     return route.fulfill({contentType:'text/html',body:'<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="cad-workspace.css"></head><body style="margin:0"><div id="cad"></div>'+scripts.map(s=>'<script src="'+s+'"></script>').join('')+'</body></html>'});
   });
@@ -60,6 +60,16 @@ async function fixture(t,{width=1100,language='en',capability=false,cloud=false}
 }
 const btn=(p,k)=>p.locator('[data-cad-action="'+k+'"]');
 const field=(p,k)=>p.locator('[data-cad-field="'+k+'"]');
+test('sheet layout shows planned pieces and exports a per-sheet DXF',async t=>{
+  const p=await fixture(t,{language:'ar',width:390});await btn(p,'panel').click();
+  await field(p,'quantity').fill('3');await btn(p,'apply').click();
+  await btn(p,'sheetLayout').first().click();
+  await p.locator('dialog [data-cad-action="sheetLayout"]').click();
+  await p.waitForSelector('.cad-sheet-preview svg');
+  assert.equal(await p.locator('.cad-sheet-preview rect').count(),3);
+  const [download]=await Promise.all([p.waitForEvent('download'),p.locator('dialog [data-cad-action="exportDxf"]').first().click()]);
+  assert.match(download.suggestedFilename(),/sheet-1\.dxf$/);
+});
 test('draw, dimension, drag in zoomed view, undo, save and open a scoped editable project',async t=>{
   const p=await fixture(t);await btn(p,'panel').click();await field(p,'width').fill('824.125');await field(p,'quantity').fill('3');
   await field(p,'material').fill('Oak');await btn(p,'apply').click();

@@ -153,3 +153,7 @@
 }
 .wf-cad .cad-photo-dialog canvas { display:block; max-inline-size:100%; block-size:auto; }
 .wf-cad .cad-photo-dialog::backdrop { background:#132d3d80; }
+.wf-cad .cad-sheet-results { display:grid; gap:16px; margin-block:16px; }
+.wf-cad .cad-sheet-preview { display:grid; gap:8px; padding:12px; border:1px solid var(--cad-rule); border-radius:10px; }
+.wf-cad .cad-sheet-preview h4 { margin:0; }
+.wf-cad .cad-sheet-parts { margin:0; padding-inline-start:22px; max-block-size:12rem; overflow:auto; }
