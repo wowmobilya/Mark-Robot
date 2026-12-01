@@ -13,3 +13,7 @@ The owner explicitly requires the same Mark face, company branding, voice identi
 - Each new recording needs an exact script, original-provider metadata, byte hash, decoder/playback checks and an auditory review record. Do not claim a perfect Syrian accent based on a label or a successful decode.
 
 The owner authorizes ongoing development and publication in this task. These instructions do not grant access to unrelated accounts, secrets, customer communications or services. Honor the session's actual authorization and normal deployment checks.
+
+## Required release notes
+
+For every user-visible web or Android release, publish localized What’s New entries describing the changes actually delivered for each affected surface in the same release. Synchronize the main shell version, update indicator, notes registration, script URL and service-worker cache. For an admin-only release update the admin surface and its notes as well. Run tests/release-notes.test.cjs before publishing, including direct releases. Do not require the owner to ask.

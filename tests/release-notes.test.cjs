@@ -26,3 +26,14 @@ test('release lookup distinguishes surfaces and versions and falls back graceful
   assert.notEqual(seenKey('main','267'),seenKey('admin','267'));
   assert.notEqual(seenKey('main','266'),seenKey('main','267'));
 });
+
+test('main update indicator tracks the service worker release',()=>{
+  const sw=fs.readFileSync(path.join(root,'sw.js'),'utf8');
+  const version=sw.match(/wow-furniture-v(\d+)-cloud/)[1];
+  const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
+  const script=html.match(/<script[^>]+release-notes\.js[^>]+>/)[0];
+  assert.ok(script.includes('data-release="'+version+'"'));
+  assert.ok(script.includes('release-notes.js?v='+version));
+  assert.ok(sw.includes('release-notes.js?v='+version));
+  assert.ok(notesFor(version,'main','ar'));
+});

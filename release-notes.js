@@ -59,6 +59,17 @@
     };
   }
   const releases={
+    '314':{main:{
+      intro:['Furniture CAD','رسم قطع الأثاث','Mobilya çizimi','Dessin de mobilier','Чертежи мебели'],
+      entries:[
+        ['Camera drawing','الرسم من صورة','Fotoğraftan çizim','Dessin depuis une photo','Чертёж по фото'],
+        ['Set a reference length and tap the part to trace its outline.','حدّد مسافة معروفة واضغط على القطعة لاستخراج محيطها وتعديل الرسم.','Bir referans uzunluğu belirleyip parçaya dokunarak konturunu çıkarın.','Indiquez une longueur connue puis touchez la pièce pour tracer son contour.','Задайте известную длину и коснитесь детали, чтобы построить контур.'],
+        ['Sheet planning','توزيع الألواح','Levha yerleşimi','Plan des panneaux','Раскрой листов'],
+        ['Arrange copies by material and export each sheet to DXF.','وزّع القطع حسب الكمية والخامة وصدّر ملف DXF لكل لوح.','Parçaları malzemeye göre yerleştirin ve her levhayı DXF olarak kaydedin.','Répartissez les pièces par matériau et exportez chaque panneau en DXF.','Разместите детали по материалам и экспортируйте каждый лист в DXF.'],
+        ['Touch controls','التحكّم باللمس','Dokunmatik araçlar','Commandes tactiles','Сенсорное управление'],
+        ['Choose Scroll page to swipe over the drawing.','اختر «تمرير الصفحة» واسحب فوق الرسم للتنقّل بين الأدوات.','Çizimin üzerinde kaydırmak için Sayfayı kaydır aracını seçin.','Choisissez Défiler pour faire glisser la page sur le dessin.','Выберите Прокрутка, чтобы листать страницу поверх чертежа.']
+      ]
+    }},
     '309':{main:fasterAndroidUpdates('0.6.27'),admin:fasterAndroidUpdates('1.0.5')},
     '308':{main:{
       intro:['Company account access','الوصول إلى حساب الشركة','Şirket hesabına erişim','Accès au compte entreprise','Доступ к рабочему аккаунту'],
