@@ -157,3 +157,11 @@
 .wf-cad .cad-sheet-preview { display:grid; gap:8px; padding:12px; border:1px solid var(--cad-rule); border-radius:10px; }
 .wf-cad .cad-sheet-preview h4 { margin:0; }
 .wf-cad .cad-sheet-parts { margin:0; padding-inline-start:22px; max-block-size:12rem; overflow:auto; }
+
+.wf-cad .cad-sheet-dialog[open] { display:grid; gap:14px; padding:clamp(16px,3vw,28px); }
+.wf-cad .cad-sheet-settings { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.wf-cad .cad-sheet-settings>:first-child { grid-column:1/-1; }
+.wf-cad .cad-sheet-controls { display:flex; flex-wrap:wrap; gap:8px; }
+.wf-cad .cad-sheet-controls button { min-block-size:44px; }
+.wf-cad .cad-sheet-preview button { justify-self:start; }
+@media(max-width:360px) { .wf-cad .cad-sheet-settings { grid-template-columns:1fr; } }

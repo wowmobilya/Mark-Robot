@@ -278,7 +278,12 @@
         }catch{results.replaceChildren();notice.textContent=t('sheetError');}
       },{primary:true});
       const cancel=btn('cancel',()=>dialog.close());
-      dialog.append(heading,el('p','cad-muted',t('sheetNotice')),preset.label,width.label,height.label,kerf.label,margin.label,notice,calculate,cancel,results);
+      const settings=el('div','cad-sheet-settings'),actions=el('div','cad-sheet-controls');
+      settings.append(preset.label,width.label,height.label,kerf.label,margin.label);
+      actions.append(calculate,cancel);
+      dialog.classList.add('cad-sheet-dialog');
+      heading.id=prefix+'-sheet-heading';dialog.setAttribute('aria-labelledby',heading.id);
+      dialog.append(heading,el('p','cad-muted',t('sheetNotice')),settings,notice,actions,results);
       dialog.addEventListener('close',()=>dialog.remove(),{once:true});surface.append(dialog);dialog.showModal();
     }
     function addTemplate(key){
