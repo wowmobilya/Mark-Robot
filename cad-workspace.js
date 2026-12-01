@@ -7,7 +7,7 @@
   let serial=0;
   const unitNames={1:'in',2:'ft',4:'mm',5:'cm',6:'m'};
   const iconPaths={
-    panel:'M3 5h18v14H3z',rounded:'M7 5h10q4 0 4 4v6q0 4-4 4H7q-4 0-4-4V9q0-4 4-4z',
+    photoTrace:'M3 7h4l2-3h6l2 3h4v13H3z M16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0',panel:'M3 5h18v14H3z',rounded:'M7 5h10q4 0 4 4v6q0 4-4 4H7q-4 0-4-4V9q0-4 4-4z',
     circle:'M21 12a9 9 0 1 0-18 0a9 9 0 1 0 18 0',outline:'M3 18V7l8-4 10 8-4 10z',
     select:'m5 3 14 9-7 1-3 7z',pan:'M4 12l8-8 8 8M12 4v16m-8-8 8 8 8-8',
     fit:'M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6',zoomIn:'M12 5v14M5 12h14',zoomOut:'M5 12h14',
@@ -759,7 +759,7 @@
       title.append(titleLine,docField.label);bar.append(title);
       const actions=el('div','cad-top-actions');files=el('div','cad-file-actions');files.hidden=true;
       const filesButton=btn('files',()=>{files.hidden=!files.hidden;if(files.hidden)closeCloudPage();filesButton.setAttribute('aria-expanded',String(!files.hidden));});
-      filesButton.setAttribute('aria-expanded','false');actions.append(btn('save',()=>download('project'),{primary:true}),filesButton);bar.append(actions);
+      filesButton.setAttribute('aria-expanded','false');actions.append(btn('photoTrace',photoTrace,{primary:true}),btn('save',()=>download('project'),{primary:true}),filesButton);bar.append(actions);
       if(typeof surface.requestFullscreen==='function' && document.fullscreenEnabled){
         actions.append(btn('fullscreen',async()=>{
           try{
@@ -776,7 +776,7 @@
       cloudBox.append(el('div','cad-cloud-content'),cloudStatus);files.append(cloudBox);renderCloud();
       unitBox=el('div','cad-units');status=el('p','cad-status');status.setAttribute('role','status');
       const kit=el('div','cad-kit'),choices=el('div','cad-tools'),templates=el('div','cad-tools');
-      choices.append(el('h3','',t('draw')),...['panel','rounded','circle'].map(k=>btn(k,()=>newShape(k))),btn('outline',newOutline),btn('photoTrace',photoTrace),btn('sheetLayout',sheetLayout));
+      choices.append(el('h3','',t('draw')),...['panel','rounded','circle'].map(k=>btn(k,()=>newShape(k))),btn('outline',newOutline),btn('sheetLayout',sheetLayout));
       templates.append(el('h3','',t('templates')),...['shelf','desk','cabinet'].map(k=>btn(k,()=>addTemplate(k))));
       kit.append(choices,templates);
       const layout=el('div','cad-layout'),drawing=el('section','cad-drawing'),aside=el('aside','cad-aside');

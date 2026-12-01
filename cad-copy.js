@@ -124,7 +124,7 @@
     backdropWarm:['Warm sand','رملي','Kum','Sable','Песочный'],
     fullscreen:['Full screen','ملء الشاشة','Tam ekran','Plein écran','На весь экран'],
     fullscreenError:['Full screen is unavailable here.','ملء الشاشة غير متاح هنا.','Tam ekran kullanılamıyor.','Le plein écran est indisponible.','Полноэкранный режим недоступен.'],
-    photoTrace:['Trace photo','رسم من صورة','Fotoğraftan çiz','Tracer une photo','Обвести фото'],
+    photoTrace:['Camera · Draw from photo','الكاميرا · رسم من صورة','Kamera · Fotoğraftan çiz','Caméra · Dessiner depuis une photo','Камера · Чертёж по фото'],
     photoAi:['Detect outline with AI','تحديد المحيط بالذكاء الاصطناعي','Yapay zekâ ile çevreyi bul','Détecter le contour par IA','Определить контур с ИИ'],
     photoAiHelp:['Select two reference points, then tap inside the piece and choose AI detection. Check and edit the outline before use.','حدّد نقطتي المرجع ثم اضغط داخل القطعة واختر التحديد بالذكاء الاصطناعي. راجع المحيط وعدّله قبل الاستخدام.','İki referans noktası seçin, parçanın içine dokunun ve yapay zekâ ile belirleyin. Konturu kullanmadan önce kontrol edip düzenleyin.','Sélectionnez deux points de référence, touchez la pièce puis lancez la détection. Vérifiez et modifiez le contour avant utilisation.','Выберите две опорные точки, коснитесь детали и запустите определение. Проверьте и отредактируйте контур.'],
     photoAiFailed:['AI detection failed. You can trace the corners manually.','تعذّر تحديد المحيط آلياً. يمكنك تحديد الزوايا يدوياً.','Yapay zekâ algılaması başarısız oldu. Köşeleri elle seçebilirsiniz.','La détection a échoué. Vous pouvez tracer les coins manuellement.','Определение не удалось. Вы можете отметить углы вручную.'],

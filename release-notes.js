@@ -59,6 +59,17 @@
     };
   }
   const releases={
+    '315':{main:{
+      intro:['Furniture CAD','رسم قطع الأثاث','Mobilya çizimi','Dessin de mobilier','Чертежи мебели'],
+      entries:[['Camera and display','الكاميرا والعرض','Kamera ve görünüm','Caméra et affichage','Камера и вид'],['Open Camera at the top of CAD. Expand or fold these notes.','افتح الكاميرا من أعلى قسم أوتوكاد. يمكنك تكبير نافذة التحديث وطي تفاصيلها.','Kamerayı CAD ekranının üstünden açın.','Ouvrez la caméra en haut de la page CAO.','Откройте камеру вверху страницы чертежа.'],
+        ['Camera drawing','الرسم من صورة','Fotoğraftan çizim','Dessin depuis une photo','Чертёж по фото'],
+        ['Set a reference length and tap the part to trace its outline.','حدّد مسافة معروفة واضغط على القطعة لاستخراج محيطها وتعديل الرسم.','Bir referans uzunluğu belirleyip parçaya dokunarak konturunu çıkarın.','Indiquez une longueur connue puis touchez la pièce pour tracer son contour.','Задайте известную длину и коснитесь детали, чтобы построить контур.'],
+        ['Sheet planning','توزيع الألواح','Levha yerleşimi','Plan des panneaux','Раскрой листов'],
+        ['Arrange copies by material and export each sheet to DXF.','وزّع القطع حسب الكمية والخامة وصدّر ملف DXF لكل لوح.','Parçaları malzemeye göre yerleştirin ve her levhayı DXF olarak kaydedin.','Répartissez les pièces par matériau et exportez chaque panneau en DXF.','Разместите детали по материалам и экспортируйте каждый лист в DXF.'],
+        ['Touch controls','التحكّم باللمس','Dokunmatik araçlar','Commandes tactiles','Сенсорное управление'],
+        ['Choose Scroll page to swipe over the drawing.','اختر «تمرير الصفحة» واسحب فوق الرسم للتنقّل بين الأدوات.','Çizimin üzerinde kaydırmak için Sayfayı kaydır aracını seçin.','Choisissez Défiler pour faire glisser la page sur le dessin.','Выберите Прокрутка, чтобы листать страницу поверх чертежа.']
+      ]
+    }},
     '314':{main:{
       intro:['Furniture CAD','رسم قطع الأثاث','Mobilya çizimi','Dessin de mobilier','Чертежи мебели'],
       entries:[
@@ -420,9 +431,10 @@
     dialog.querySelector('.wf-release-version').textContent=(main?(copy.language==='ar'?'مارك ربوت':'Mark Robot'):({"ar":"إدارة مارك","en":"Mark Admin","tr":"Mark Yönetimi","fr":"Administration Mark","ru":"Администрирование Марк"})[copy.language])+' · '+copy.version;
     const list=dialog.querySelector('ul');list.replaceChildren();
     for(const item of copy.items){
-      const row=el('li'),title=el('h3'),body=el('p');title.textContent=item.title;body.textContent=item.body;row.append(title,body);list.append(row);
+      const row=el('li'),title=el('h3'),body=el('p');title.textContent=item.title;body.textContent=item.body;const detail=el('details'),summary=el('summary');detail.open=list.children.length===0;summary.append(title);detail.append(summary,body);row.append(detail);list.append(row);
     }
-    dialog.querySelector('button').textContent=copy.done;
+    dialog.querySelector('.wf-release-done').textContent=copy.done;
+    const toggle=dialog.querySelector('.wf-release-expand');toggle.textContent=({ar:['ملء الشاشة','تصغير'],en:['Full screen','Restore'],tr:['Tam ekran','Küçült'],fr:['Plein écran','Réduire'],ru:['На весь экран','Свернуть']})[copy.language][Number(dialog.classList.contains('expanded'))];
   }
   function close(count){
     if(!dialog)return;
@@ -439,7 +451,7 @@
     title.id='wf-release-title';title.tabIndex=-1;list.tabIndex=0;list.setAttribute('role','list');done.type='button';done.addEventListener('click',()=>close(true));
     const author=el('div','wf-release-author'),portrait=el('img','wf-release-portrait'),intro=el('p','wf-release-intro');
     portrait.src=markPortrait;portrait.alt='';portrait.width=80;portrait.height=80;
-    author.append(portrait,intro);header.append(version,title,author);footer.append(done);dialog.append(header,list,footer);
+    author.append(portrait,intro);header.append(version,title,author);const expand=el('button','wf-release-expand');expand.type='button';expand.setAttribute('aria-pressed','false');expand.onclick=()=>{const on=dialog.classList.toggle('expanded');expand.setAttribute('aria-pressed',String(on));const labels={ar:['ملء الشاشة','تصغير'],en:['Full screen','Restore'],tr:['Tam ekran','Küçült'],fr:['Plein écran','Réduire'],ru:['На весь экран','Свернуть']};expand.textContent=labels[text().language][Number(on)];};footer.append(expand,done);dialog.append(header,list,footer);
     // Keep the underlying mobile drawer open when dismissing its child dialog.
     dialog.addEventListener('keydown',event=>{
       if(event.key==='Escape'){event.preventDefault();event.stopPropagation();close(true);}

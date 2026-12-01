@@ -27,3 +27,5 @@ dialog.wf-release-notes ul{min-height:0;overflow-y:auto;overscroll-behavior:cont
 dialog.wf-release-notes ul:focus-visible{outline:2px solid var(--ui-accent,#35788f);outline-offset:-3px}
 dialog.wf-release-notes footer{border-top:1px solid var(--border,#cedce2);padding-block-start:.6rem}
 @media(max-height:440px){dialog.wf-release-notes>header{padding-block:.55rem}dialog.wf-release-notes .wf-release-author{margin-block-start:.3rem}dialog.wf-release-notes .wf-release-portrait{width:44px}dialog.wf-release-notes .wf-release-intro{font-size:.8rem;padding:.3rem .55rem}dialog.wf-release-notes footer{padding-block:.4rem}}
+
+dialog.wf-release-notes.expanded{inset:0;margin:0;width:100%;height:100dvh;max-width:none;max-height:none;border-radius:0;box-sizing:border-box}dialog.wf-release-notes.expanded ul{flex:1}dialog.wf-release-notes summary{cursor:pointer;padding-block:.5rem}dialog.wf-release-notes summary h3{display:inline}dialog.wf-release-notes footer{gap:.5rem}dialog.wf-release-notes .wf-release-expand{min-height:44px;padding-inline:1rem;border-radius:.75rem;font:inherit;cursor:pointer}
