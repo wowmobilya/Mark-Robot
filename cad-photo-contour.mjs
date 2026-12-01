@@ -74,10 +74,40 @@ export function outlineFromMask(mask, width, height, seedX, seedY) {
     current = edges.get(current);
     if (current == null || current < 0 || path.length > edges.size) return [];
   } while (current !== first);
+  // Flood-fill the unselected area from the image border. Diagonal escape
+  // counts as connected background, so touching corners do not invent a hole.
+  const exterior = new Uint8Array(mask.length);
+  const backgroundQueue = new Int32Array(mask.length);
+  let backgroundCount = 0;
+  function visitBackground(index) {
+    if (!selected[index] && !exterior[index]) {
+      exterior[index] = 1;
+      backgroundQueue[backgroundCount++] = index;
+    }
+  }
+  for (let x = 0; x < width; x++) {
+    visitBackground(x);
+    visitBackground((height - 1) * width + x);
+  }
+  for (let y = 0; y < height; y++) {
+    visitBackground(y * width);
+    visitBackground(y * width + width - 1);
+  }
+  for (let i = 0; i < backgroundCount; i++) {
+    const index = backgroundQueue[i], x = index % width, y = Math.floor(index / width);
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      const nx = x + dx, ny = y + dy;
+      if (nx >= 0 && nx < width && ny >= 0 && ny < height) visitBackground(ny * width + nx);
+    }
+  }
+  const hasInteriorRings = selected.some((value, i) => !value && !exterior[i]);
   path.push(path[0]);
   for (let tolerance = 1; tolerance <= 8; tolerance *= 2) {
     const points = simplify(path, tolerance).slice(0, -1);
-    if (points.length >= 3 && points.length <= 128) return points;
+    if (points.length >= 3 && points.length <= 128) {
+      points.hasInteriorRings = hasInteriorRings;
+      return points;
+    }
   }
   return [];
 }

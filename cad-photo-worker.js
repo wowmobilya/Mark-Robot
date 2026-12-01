@@ -29,11 +29,11 @@ self.onmessage = async ({data}) => {
       result.close();
       const boundary=outlineFromMask(mask,width,height,Math.floor(x*width),Math.floor(y*height));
       if(boundary.length<3)continue;
-      if(!data.auto){best={boundary,width,height,mask};break;}
+      if(!data.auto){best={boundary,width,height,mask,hasInteriorRings:!!boundary.hasInteriorRings};break;}
       const fraction=area/(width*height);
       if(fraction<0.02||fraction>0.9)continue;
       const score=1-Math.abs(fraction-0.32)-2*edge/(2*(width+height))-Math.hypot(x-0.5,y-0.5)*0.1;
-      if(!best||score>best.score)best={boundary,width,height,score,mask};
+      if(!best||score>best.score)best={boundary,width,height,score,mask,hasInteriorRings:!!boundary.hasInteriorRings};
     }
     if(!best)throw new Error('No outline');
     if(typeof OffscreenCanvas==='undefined'){

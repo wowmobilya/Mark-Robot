@@ -168,7 +168,7 @@
         canvas.width=Math.round(bitmap.width*factor);canvas.height=Math.round(bitmap.height*factor);
         canvas.style.cssText='display:block;width:auto;height:auto;touch-action:manipulation';
         const points=[],ctx=canvas.getContext('2d');
-        let worker=null,detecting=false,pendingBoundary=[],drag=null,suppressClick=false,isolated=false,rejectDetection=null,cancelRequested=false,isolatedImage=null;
+        let worker=null,detecting=false,pendingBoundary=[],drag=null,suppressClick=false,isolated=false,rejectDetection=null,cancelRequested=false,isolatedImage=null,detectedHoles=false;
         let perspectiveMode=false,perspectiveBusy=false,perspectiveState=null,perspectiveWorker=null,perspectiveReject=null,perspectiveToken=0;
         const perspectiveCorners=[];
         const stepIndicator=el('div','cad-photo-steps');
@@ -266,13 +266,14 @@
           }catch{/* Manual download remains available. */}
         }
         const undo=btn('photoUndo',()=>{if(isolatedImage){isolatedImage.close();isolatedImage=null;notice.textContent=t('photoEditedMask');}if(pendingBoundary.length)pendingBoundary.pop();else points.pop();paintPhoto();});
-        const resetOutline=btn('photoResetOutline',()=>{isolatedImage?.close();isolatedImage=null;pendingBoundary=[];points.splice(2);isolated=false;restore.hidden=true;isolate.hidden=true;notice.textContent=t('photoAiHelp');paintPhoto();});
+        const resetOutline=btn('photoResetOutline',()=>{isolatedImage?.close();isolatedImage=null;pendingBoundary=[];points.splice(2);detectedHoles=false;isolated=false;restore.hidden=true;isolate.hidden=true;notice.textContent=t('photoAiHelp');paintPhoto();});
         const restore=btn('photoRestore',()=>{isolated=false;restore.hidden=true;isolate.hidden=false;paintPhoto();});
         const isolate=btn('photoIsolate',()=>{isolated=true;restore.hidden=false;isolate.hidden=true;paintPhoto();});
         restore.hidden=true;isolate.hidden=true;
         let quarterTurns=0;
         const showPhoto=btn('photo2d',()=>{preview.hidden=true;preview.style.display='none';rotate.hidden=true;showPhoto.hidden=true;canvas.hidden=false;canvas.style.display='block';});
         const show3d=btn('photo3d',async()=>{
+          if(detectedHoles){applyError('photoHolesWarning');return;}
           const d=Number(distance.input.value),depth=Number(thickness.input.value);
           if(points.length<5||!Number.isFinite(d)||d<=0||!Number.isFinite(depth)||depth<=0){notice.textContent=t('photoInvalid');notice.scrollIntoView({block:'nearest'});return;}
           if(baseline()<minBaseline){notice.textContent=t('photoShortRef');return;}
@@ -333,13 +334,14 @@
                 worker.postMessage({image,auto:automatic,x:seed?.[0]/canvas.width,y:seed?.[1]/canvas.height},image?[image]:[]);
               });
             }
-            const {boundary,width:w,height:h,isolated:detectedImage}=result;
+            const {boundary,width:w,height:h,isolated:detectedImage,hasInteriorRings}=result;
+            detectedHoles=!!hasInteriorRings;
             if(!alive||owner!==epoch||!guard()||!dialog.open||JSON.stringify([points,pendingBoundary])!==original){detectedImage?.close();return;}
             const outline=boundary.map(([x,y])=>[x*canvas.width/w,y*canvas.height/h]);
             if(points.length<2){pendingBoundary=outline;}else{pendingBoundary=[];points.splice(2,points.length-2,...outline);}
             isolatedImage?.close();isolatedImage=detectedImage||null;
             isolated=true;restore.hidden=false;isolate.hidden=true;
-            notice.textContent=t(isolatedImage?'photoAiAutoHelp':'photoMaskFallback');paintPhoto();
+            notice.textContent=t(detectedHoles?'photoHolesWarning':isolatedImage?'photoAiAutoHelp':'photoMaskFallback');paintPhoto();
           }catch(error){worker?.terminate();worker=null;notice.textContent=error.message==='cancelled'?'':t(error.message==='photoDetectionTimeout'?'photoDetectionTimeout':'photoAiFailed');if(notice.textContent)notice.scrollIntoView({block:'nearest'});}
           finally{clearTimeout(timeout);dialog.classList.remove('cad-detecting');detectOverlay.hidden=true;rejectDetection=null;detecting=false;detect.disabled=false;detectAuto.disabled=false;stopDetection.hidden=true;}
         }
