@@ -313,7 +313,13 @@
             await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
             if(cancelRequested)throw Error(cancelReason);
             const seed=automatic?null:points[2];
-            const image=worker?null:await createImageBitmap(bitmap,{resizeWidth:canvas.width,resizeHeight:canvas.height});
+            // Keep the full-resolution photo for review and calibration.
+            // Only the copy used for inference and contour tracing is reduced.
+            const detectionScale=Math.min(1,800/Math.max(canvas.width,canvas.height));
+            const image=worker?null:await createImageBitmap(bitmap,{
+              resizeWidth:Math.max(1,Math.round(canvas.width*detectionScale)),
+              resizeHeight:Math.max(1,Math.round(canvas.height*detectionScale))
+            });
             if(cancelRequested){image?.close();throw Error(cancelReason);}
             if(!alive||owner!==epoch||!guard()||!dialog.open){image?.close();return;}
             let result;
