@@ -34,6 +34,7 @@ self.onmessage = async ({data}) => {
       if(fraction<0.02||fraction>0.9)continue;
       const score=1-Math.abs(fraction-0.32)-2*edge/(2*(width+height))-Math.hypot(x-0.5,y-0.5)*0.1;
       if(!best||score>best.score)best={boundary,width,height,score,mask,hasInteriorRings:!!boundary.hasInteriorRings};
+      if(score>=0.9)break;
     }
     if(!best)throw new Error('No outline');
     if(typeof OffscreenCanvas==='undefined'){
