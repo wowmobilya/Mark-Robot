@@ -201,3 +201,10 @@ body:has(.wf-cad.cad-expanded) :is(#bottomNav,.topbar,.top-bar) {visibility:hidd
 .wf-cad .cad-camera video {display:block;width:100%;height:100%;min-height:0;object-fit:contain;background:#121b20;border-radius:10px}
 .wf-cad .cad-camera-actions {display:flex;justify-content:center;flex-wrap:wrap;gap:8px}
 @media(max-width:720px){.wf-cad .cad-camera[open]{border:0;border-radius:0}}
+
+.wf-cad .cad-appearance {max-width:100%}
+.wf-cad .cad-appearance summary {list-style:none;gap:8px}
+.wf-cad .cad-appearance summary::after {content:"";width:7px;height:7px;border-inline-end:2px solid;border-block-end:2px solid;transform:rotate(45deg)}
+.wf-cad .cad-appearance[open] {flex-basis:100%}
+.wf-cad .cad-appearance-panel {display:flex;flex-wrap:wrap;gap:12px;padding:8px}
+.wf-cad .cad-view-tools [data-cad-action="fit"] {border-inline-start:1px solid var(--cad-rule)}

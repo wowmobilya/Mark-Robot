@@ -78,6 +78,22 @@ test('camera fills phone viewport, previews a live test stream and captures a fr
 });
 const btn=(p,k)=>p.locator('[data-cad-action="'+k+'"]');
 const field=(p,k)=>p.locator('[data-cad-field="'+k+'"]');
+test('intersection snap is optional and places an exact corner',async t=>{
+  const p=await fixture(t,{language:'en',width:1100});
+  await btn(p,'panel').click();
+  assert.equal(await btn(p,'intersectionSnap').getAttribute('aria-pressed'),'false');
+  await btn(p,'intersectionSnap').click();await btn(p,'outline').click();
+  const corner=await p.locator('[data-cad-shape="panel"]').evaluate(shape=>{
+    const box=shape.getBBox(),point=shape.ownerSVGElement.createSVGPoint();point.x=box.x;point.y=box.y;
+    const screen=point.matrixTransform(shape.getScreenCTM());return {x:screen.x,y:screen.y,worldX:box.x,worldY:-box.y};
+  });
+  await p.mouse.move(corner.x+3,corner.y+3);
+  assert.equal(await p.locator('[data-intersection-marker]').count(),1);
+  await p.mouse.click(corner.x+3,corner.y+3);
+  const value=await field(p,'vertices').inputValue();
+  const values=value.split(',').map(Number);
+  assert.ok(Math.abs(values[0]-corner.worldX)<0.001&&Math.abs(values[1]-corner.worldY)<0.001);
+});
 test('3D preview rotates through four views without changing dimensions',async t=>{
   const p=await fixture(t,{language:'en',width:900});
   await p.evaluate(()=>{navigator.mediaDevices.getUserMedia=async()=>{

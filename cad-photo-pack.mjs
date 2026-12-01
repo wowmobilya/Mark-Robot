@@ -1,7 +1,7 @@
-const PREFIX='mark-cad-pack-2-';
+const PREFIX='mark-cad-pack-3-';
 const MARKER='cad-photo-pack-ready.json';
 const files=[
-  ['cad-photo-worker.js','9a4bf2a695bd399868770d65abee88299a47612843ffbe34ff8867bafca3eab5'],
+  ['cad-photo-worker.js','b91d7e83f9d9df2c0e9184f4b1f32c66da9b4e94de85836efc693487031a2ee7'],
   ['cad-photo-contour.mjs','f83dfd77eaceeadeb86906622c4fc59d723ede454a5c2354741503ddb8853c88'],
   ['cad-photo-extrusion.mjs','ae142b3726e32c9d2e349b102ca773d07d939f8b9192fb639a0101c5a52e78b6'],
   ['vendor/mediapipe-interactive/package/vision_bundle.js','9c2d4373d0f50dfcc91b07b6a884a74c42e163e067757b40fcf24b0edf800f3d'],
@@ -28,18 +28,35 @@ export async function isCameraPackReady(){
   return false;
 }
 
+async function awaitController(){
+  const service=navigator.serviceWorker;
+  if(!service||!('caches' in globalThis)||!crypto.subtle)throw Error('offlineUnavailable');
+  if(service.controller)return;
+  await new Promise((resolve,reject)=>{
+    const finish=()=>{
+      clearTimeout(timer);service.removeEventListener('controllerchange',changed);
+      if(service.controller)resolve();else reject(Error('offlineUnavailable'));
+    };
+    const changed=()=>{if(service.controller)finish();};
+    const timer=setTimeout(finish,45000);
+    service.addEventListener('controllerchange',changed);changed();
+  });
+}
+
 export async function installCameraPack(onProgress=()=>{}){
-  if(!('caches' in globalThis)||!crypto.subtle||!navigator.serviceWorker?.controller)throw Error('offlineUnavailable');
+  await awaitController();
   if(await isCameraPackReady())return;
-  const name=PREFIX+crypto.randomUUID(),cache=await caches.open(name);
-  try{
-    for(let i=0;i<files.length;i++){
-      const [path,expected]=files[i],url=asset(path);
+  // The exact asset digests identify a resumable, immutable set of verified entries.
+  const name=PREFIX+files.map(([,hash])=>hash.slice(0,8)).join('-');
+  const cache=await caches.open(name);
+  for(let i=0;i<files.length;i++){
+    const [path,expected]=files[i],url=asset(path);
+    if(!(await cache.match(url))){
       const response=await fetch(url,{cache:'no-store',credentials:'same-origin'});
       if(!response.ok||await digest(await response.clone().arrayBuffer())!==expected)throw Error('packVerificationFailed');
       await cache.put(url,response);
-      onProgress(i+1,files.length);
     }
-    await cache.put(marker,new Response(JSON.stringify({version:2}),{headers:{'Content-Type':'application/json'}}));
-  }catch(error){await caches.delete(name);throw error;}
+    onProgress(i+1,files.length);
+  }
+  await cache.put(marker,new Response(JSON.stringify({complete:true}),{headers:{'Content-Type':'application/json'}}));
 }

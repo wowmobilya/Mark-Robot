@@ -59,6 +59,10 @@
     };
   }
   const releases={
+    '321':{main:{
+      intro:['CAD drawing tools','أدوات الرسم الذكي','CAD çizim araçları','Outils de dessin CAO','Инструменты черчения'],
+      entries:[['Selection and snapping','التحديد والتقاط التقاطعات','Seçim ve yakalama','Sélection et accrochage','Выделение и привязка'],['Select the object in a photo on demand or snap outline points to intersecting straight edges.','حدّد القطعة من الصورة عند الطلب، أو فعّل التقاط تقاطع الحواف المستقيمة أثناء رسم المحيط.','Fotoğraftaki parçayı seçin veya çizimde düz kenar kesişimlerine yakalayın.','Sélectionnez la pièce sur la photo ou accrochez les points aux intersections des bords droits.','Выделяйте деталь на фото или привязывайте точки к пересечениям прямых рёбер.'],['Offline tools and toolbar','التنزيل وشريط الأدوات','İndirme ve araç çubuğu','Téléchargement et barre d’outils','Загрузка и панель инструментов'],['Offline download resumes from verified files. Grid and background controls are grouped together.','تنزيل أدوات الذكاء يستكمل من آخر ملف تم التحقق منه. إعدادات الشبكة والخلفية صارت في قائمة واحدة.','Çevrimdışı indirme doğrulanmış dosyalardan sürer. Izgara ve arka plan ayarları bir aradadır.','Le téléchargement reprend après les fichiers vérifiés. La grille et le fond sont regroupés.','Загрузка продолжается с проверенных файлов. Сетка и фон собраны в одном меню.']]
+    }},
     '320':{main:{
       intro:['CAD camera and 3D','كاميرا الرسم والمعاينة ثلاثية الأبعاد','CAD kamerası ve 3B','Caméra CAO et 3D','Камера САПР и 3D'],
       entries:[['Furniture drawing','رسم الأثاث','Mobilya çizimi','Dessin de mobilier','Чертёж мебели'],['Larger camera preview, repaired offline tool download and rotation of the 3D part.','معاينة كاميرا أكبر، وإصلاح تنزيل أدوات العزل للاستخدام بلا إنترنت، وتدوير القطعة في المعاينة ثلاثية الأبعاد.','Daha büyük kamera önizlemesi, düzeltilmiş çevrimdışı araç indirmesi ve 3B parça döndürme.','Aperçu caméra agrandi, téléchargement des outils hors ligne corrigé et rotation de la pièce en 3D.','Увеличенное окно камеры, исправленная загрузка автономных инструментов и поворот детали в 3D.']]

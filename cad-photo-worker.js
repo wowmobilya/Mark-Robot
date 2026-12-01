@@ -10,13 +10,29 @@ self.onmessage = async ({data}) => {
       baseOptions: {modelAssetPath: new URL('./vendor/mediapipe-interactive/interactive_segmentation.task', self.location.href).href, delegate: 'CPU'}
     });
     segmenter.setImage(data.image);
-    const result = segmenter.segment([{brushMode: 1, point: [{x: data.x, y: data.y}], isCompleted: true}]);
-    const width = result.width, height = result.height;
-    const mask = Uint8Array.from(result.getAsFloat32Array(), value => value >= 0.5 ? 1 : 0);
-    result.close();
-    const boundary = outlineFromMask(mask, width, height, Math.floor(data.x * width), Math.floor(data.y * height));
-    if (boundary.length < 3) throw new Error('No outline');
-    self.postMessage({boundary, width, height});
+    const seeds=data.auto?[[0.5,0.5],[0.35,0.5],[0.65,0.5],[0.5,0.35],[0.5,0.65]]:[[data.x,data.y]];
+    let best=null;
+    for(const [x,y] of seeds){
+      const result=segmenter.segment([{brushMode:1,point:[{x,y}],isCompleted:true}]);
+      const width=result.width,height=result.height;
+      const mask=Uint8Array.from(result.getAsFloat32Array(),value=>value>=0.5?1:0);
+      result.close();
+      const boundary=outlineFromMask(mask,width,height,Math.floor(x*width),Math.floor(y*height));
+      if(boundary.length<3)continue;
+      if(!data.auto){best={boundary,width,height};break;}
+      let area=0,edge=0;
+      for(let row=0;row<height;row++)for(let col=0;col<width;col++){
+        if(!mask[row*width+col])continue;
+        area++;
+        if(row===0||row===height-1||col===0||col===width-1)edge++;
+      }
+      const fraction=area/(width*height);
+      if(fraction<0.02||fraction>0.9)continue;
+      const score=1-Math.abs(fraction-0.32)-2*edge/(2*(width+height))-Math.hypot(x-0.5,y-0.5)*0.1;
+      if(!best||score>best.score)best={boundary,width,height,score};
+    }
+    if(!best)throw new Error('No outline');
+    self.postMessage(best);
   } catch (error) {
     self.postMessage({error: String(error)});
   } finally {

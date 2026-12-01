@@ -35,7 +35,7 @@
     let backdrop='paper',gridMode='moving';
     let history=[],future=[],saved='',pendingFile=null,recipe=null,recipeBusy=false,recipeAllowed=false,recipeGeneration=0,revision=0;
     let surface,board,inspector,takeoff,partList,status,toolsRow,traceActions,recipeBox,projectInput,info,docState,files,unitBox,homeWidth=1;
-    let observer,unsubscribe,editGeneration=0;
+    let observer,unsubscribe,editGeneration=0,intersectionSnap=false;
     let cloudBox,cloudSaveAllowed=false,cloudOpenAllowed=false,cloudOperation=null,cloudRetry=null,cloudRetryRetired=false,cloudPage=null,cloudMessage='';
     const privateCopies=adapter.privateCopies;
     const projectKey=()=>JSON.stringify(project);
@@ -174,12 +174,12 @@
         const notice=el('p','cad-status');notice.setAttribute('role','status');
         const offlineStatus=el('p','cad-status');offlineStatus.setAttribute('role','status');
         const offlineButton=btn('photoOfflineInstall',async()=>{
-          offlineButton.disabled=true;
+          offlineButton.disabled=true;offlineStatus.textContent=t('photoOfflineProgress');
           try{
             const pack=await import(new URL('cad-photo-pack.mjs',scriptBase).href);
             await pack.installCameraPack((done,total)=>{offlineStatus.textContent=t('photoOfflineProgress')+' '+done+'/'+total;});
             if(dialog.open)offlineStatus.textContent=t('photoOfflineReady');
-          }catch{if(dialog.open)offlineStatus.textContent=t('photoOfflineFailed');}
+          }catch(error){if(dialog.open)offlineStatus.textContent=t(error.name==='QuotaExceededError'?'photoStorageFull':error.message==='offlineUnavailable'?'photoWaitOffline':'photoOfflineFailed');}
           finally{offlineButton.disabled=false;}
         });
         import(new URL('cad-photo-pack.mjs',scriptBase).href).then(pack=>pack.isCameraPackReady()).then(ready=>{
@@ -212,26 +212,29 @@
         const rotate=btn('photoRotate',()=>{quarterTurns=(quarterTurns+1)%4;show3d.click();});
         rotate.hidden=true;
         preview.style.display='none';
-        const detect=btn('photoAi',async()=>{
+        async function detectOutline(automatic){
           if(detecting)return;
-          if(points.length!==3){notice.textContent=t('photoAiHelp');return;}
-          detecting=true;detect.disabled=true;notice.textContent=t('photoAiLoading');
+          if(points.length!==(automatic?2:3)){notice.textContent=t(automatic?'photoAiAutoHelp':'photoAiHelp');return;}
+          const original=JSON.stringify(points);
+          detecting=true;detect.disabled=true;detectAuto.disabled=true;notice.textContent=t('photoAiLoading');
           try{
-            const seed=points[2];
+            const seed=automatic?null:points[2];
             const image=await createImageBitmap(bitmap,{resizeWidth:canvas.width,resizeHeight:canvas.height});
             if(!alive||owner!==epoch||!guard()||!dialog.open){image.close();return;}
             worker=new Worker(new URL('cad-photo-worker.js',scriptBase));
             const {boundary,width:w,height:h}=await new Promise((resolve,reject)=>{
               worker.onmessage=event=>event.data.error?reject(Error(event.data.error)):resolve(event.data);
               worker.onerror=()=>reject(Error('Worker failed'));
-              worker.postMessage({image,x:seed[0]/canvas.width,y:seed[1]/canvas.height},[image]);
+              worker.postMessage({image,auto:automatic,x:seed?.[0]/canvas.width,y:seed?.[1]/canvas.height},[image]);
             });
-            if(!alive||owner!==epoch||!guard()||!dialog.open)return;
-            points.splice(2,1,...boundary.map(([x,y])=>[x*canvas.width/w,y*canvas.height/h]));
-            notice.textContent=t('photoAiHelp');paintPhoto();
+            if(!alive||owner!==epoch||!guard()||!dialog.open||JSON.stringify(points)!==original)return;
+            points.splice(2,automatic?0:1,...boundary.map(([x,y])=>[x*canvas.width/w,y*canvas.height/h]));
+            notice.textContent=t('photoAiAutoHelp');paintPhoto();
           }catch{notice.textContent=t('photoAiFailed');}
-          finally{worker?.terminate();worker=null;detecting=false;detect.disabled=false;}
-        });
+          finally{worker?.terminate();worker=null;detecting=false;detect.disabled=false;detectAuto.disabled=false;}
+        }
+        const detect=btn('photoAi',()=>detectOutline(false));
+        const detectAuto=btn('photoAiAuto',()=>detectOutline(true));
         const apply=btn('photoApply',()=>{
           if(owner!==epoch||!guard()||!beforeAction())return;
           const d=Number(distance.input.value),depth=Number(thickness.input.value);
@@ -246,7 +249,7 @@
         },{primary:true});
         const cancel=btn('cancel',()=>dialog.close());
         dialog.style.cssText='max-width:min(94vw,720px);max-height:90vh;overflow:auto';
-        dialog.append(el('h3','',t('photoTrace')),el('p','',t('photoHelp')),el('p','',t('photoAiHelp')),canvas,preview,distance.label,thickness.label,notice,detect,undo,show3d,rotate,showPhoto,apply,cancel,offlineButton,offlineStatus);
+        dialog.append(el('h3','',t('photoTrace')),el('p','',t('photoHelp')),el('p','',t('photoAiHelp')),canvas,preview,distance.label,thickness.label,notice,detectAuto,detect,undo,show3d,rotate,showPhoto,apply,cancel,offlineButton,offlineStatus);
         dialog.addEventListener('close',()=>{worker?.terminate();worker=null;bitmap.close();dialog.remove();},{once:true});
         surface.append(dialog);paintPhoto();dialog.showModal();
       }
@@ -761,6 +764,36 @@
       board.replaceChildren(fragment);info.textContent=(Math.round(homeWidth/u*100))+'% · '+pretty(grid,6)+' mm';
     }
     const snap=n=>Math.round(n*10)/10;
+    function intersectionAt(position){
+      if(!intersectionSnap||!cam)return null;
+      const radius=cam.u*12,segments=[];
+      function add(a,b){
+        if(position[0]>=Math.min(a[0],b[0])-radius&&position[0]<=Math.max(a[0],b[0])+radius&&
+           position[1]>=Math.min(a[1],b[1])-radius&&position[1]<=Math.max(a[1],b[1])+radius)segments.push([a,b]);
+      }
+      for(const part of project.parts){
+        if(part.type==='circle'||part.type==='rounded')continue;
+        const vertices=part.type==='outline'?part.points.map(([x,y])=>[x+part.x,y+part.y]):
+          [[part.x,part.y],[part.x+part.width,part.y],[part.x+part.width,part.y+part.height],[part.x,part.y+part.height]];
+        for(let i=0;i<vertices.length;i++)add(vertices[i],vertices[(i+1)%vertices.length]);
+      }
+      for(let i=1;i<trace.length;i++)add(trace[i-1],trace[i]);
+      let best=null,bestDistance=radius;
+      for(let i=0;i<segments.length;i++)for(let j=i+1;j<segments.length;j++){
+        const [a,b]=segments[i],[c,d]=segments[j],rx=b[0]-a[0],ry=b[1]-a[1],sx=d[0]-c[0],sy=d[1]-c[1];
+        const cross=rx*sy-ry*sx;if(Math.abs(cross)<1e-9)continue;
+        const qx=c[0]-a[0],qy=c[1]-a[1],t=(qx*sy-qy*sx)/cross,v=(qx*ry-qy*rx)/cross;
+        if(t<0||t>1||v<0||v>1)continue;
+        const candidate=[a[0]+t*rx,a[1]+t*ry],distance=Math.hypot(candidate[0]-position[0],candidate[1]-position[1]);
+        if(distance<bestDistance){best=candidate;bestDistance=distance;}
+      }
+      return best;
+    }
+    function markIntersection(position){
+      board.querySelector('[data-intersection-marker]')?.remove();
+      const found=intersectionAt(position);if(!found)return;
+      board.append(svg('circle',{cx:found[0],cy:-found[1],r:cam.u*7,fill:'none',stroke:'#e07a16','stroke-width':cam.u*2,'pointer-events':'none','data-intersection-marker':''}));
+    }
     function pointerDown(e){
       if(e.currentTarget!==board||!guard()||e.button!==0)return;
       if(dimensionPress){clearTimeout(dimensionPress.timer);dimensionPress=null;return;}
@@ -802,6 +835,7 @@
         if(Math.hypot(e.clientX-dimensionPress.start[0],e.clientY-dimensionPress.start[1])>10){clearTimeout(dimensionPress.timer);dimensionPress=null;}
         return;
       }
+      if(e.currentTarget===board&&mode==='outline'&&intersectionSnap&&guard())markIntersection(point(e));
       if(e.currentTarget!==board||!gesture||gesture.id!==e.pointerId||!guard())return;
       const g=gesture;
       if(g.kind==='pan'){
@@ -829,7 +863,7 @@
       if(g.preview){commit({...project,parts:project.parts.map(p=>p.id===g.part.id?g.preview:p)});return;}
       if(g.kind==='trace'&&Math.hypot(e.clientX-g.start[0],e.clientY-g.start[1])<10){
         if(trace.length>=core.limits.vertices){msg('tooLarge');return;}
-        trace.push(point(e).map(snap));formDirty=true;renderInspector();updateFlags();
+        const position=point(e);trace.push(intersectionAt(position)||position.map(snap));formDirty=true;renderInspector();updateFlags();
       }
       paint();
     }
@@ -906,16 +940,22 @@
       }
       backdropSelect.value=backdrop;surface.dataset.backdrop=backdrop;
       backdropSelect.addEventListener('change',()=>{backdrop=backdropSelect.value;surface.dataset.backdrop=backdrop;});
-      backdropLabel.append(backdropSelect);toolsRow.append(backdropLabel);
+      const appearance=el('details','cad-appearance'),appearancePanel=el('div','cad-appearance-panel'); appearance.append(el('summary','cad-button',t('drawingAppearance')),appearancePanel); backdropLabel.append(backdropSelect);appearancePanel.append(backdropLabel);toolsRow.append(appearance);
       const gridLabel=el('label','cad-backdrop',t('gridMode')),gridSelect=el('select');
       for(const [value,key] of [['moving','gridMoving'],['fixed','gridFixed'],['clear','gridClear']]){
         const option=el('option','',t(key));option.value=value;gridSelect.append(option);
       }
       gridSelect.value=gridMode;surface.dataset.grid=gridMode;
       gridSelect.addEventListener('change',()=>{gridMode=gridSelect.value;surface.dataset.grid=gridMode;});
-      gridLabel.append(gridSelect);toolsRow.append(gridLabel);
+      gridLabel.append(gridSelect);appearancePanel.append(gridLabel);
+      const intersectionButton=btn('intersectionSnap',()=>{
+        intersectionSnap=!intersectionSnap;intersectionButton.setAttribute('aria-pressed',String(intersectionSnap));
+        board.querySelector('[data-intersection-marker]')?.remove();
+      });
+      intersectionButton.setAttribute('aria-pressed',String(intersectionSnap));toolsRow.append(intersectionButton);
       const stage=el('div','cad-stage');board=svg('svg',{class:'cad-board',tabindex:0,role:'group','aria-label':t('canvas')});
       board.addEventListener('pointerdown',pointerDown);board.addEventListener('pointermove',pointerMove);
+      board.addEventListener('pointerleave',()=>board.querySelector('[data-intersection-marker]')?.remove());
       board.addEventListener('pointerup',e=>pointerEnd(e));board.addEventListener('pointercancel',e=>pointerEnd(e,true));
       board.addEventListener('lostpointercapture',e=>pointerEnd(e,true));
       board.addEventListener('wheel',e=>{if(e.ctrlKey&&guard()){e.preventDefault();zoom(e.deltaY>0?1.12:1/1.12,point(e));}},{passive:false});
