@@ -60,6 +60,30 @@ async function fixture(t,{width=1100,language='en',capability=false,cloud=false}
 }
 const btn=(p,k)=>p.locator('[data-cad-action="'+k+'"]');
 const field=(p,k)=>p.locator('[data-cad-field="'+k+'"]');
+test('long press edits dimensions and supports cancel and undo for panel, circle and outline',async t=>{
+  const p=await fixture(t,{language:'ar',width:390});
+  async function open(axis){
+    await p.locator('[data-dimension="'+axis+'"]').scrollIntoViewIfNeeded();
+    const box=await p.locator('[data-dimension="'+axis+'"]').boundingBox();
+    assert.ok(box);await p.mouse.move(box.x+box.width/2,box.y+box.height/2);
+    await p.mouse.down();await p.waitForTimeout(650);await p.mouse.up();
+    await p.locator('dialog [data-cad-field="quickDimension"]').waitFor();
+  }
+  await btn(p,'panel').click();await open('width');
+  await p.locator('dialog [data-cad-field="quickDimension"]').fill('825');
+  await p.locator('dialog [data-cad-action="apply"]').click();
+  assert.equal(await field(p,'width').inputValue(),'825');
+  await btn(p,'undo').click();assert.equal(await field(p,'width').inputValue(),'600');
+  await open('width');await p.locator('dialog [data-cad-field="quickDimension"]').fill('900');
+  await p.locator('dialog [data-cad-action="cancel"]').click();assert.equal(await field(p,'width').inputValue(),'600');
+  await btn(p,'circle').click();await open('width');
+  await p.locator('dialog [data-cad-field="quickDimension"]').fill('500');
+  await p.locator('dialog [data-cad-action="apply"]').click();assert.equal(await field(p,'diameter').inputValue(),'500');
+  await btn(p,'outline').click();await field(p,'vertices').fill('0, 0\n300, 0\n300, 200\n0, 200');
+  await p.locator('.cad-inspector [data-cad-action="closeOutline"]').click();await open('width');
+  await p.locator('dialog [data-cad-field="quickDimension"]').fill('600');
+  await p.locator('dialog [data-cad-action="apply"]').click();assert.match(await field(p,'vertices').inputValue(),/600/);
+});
 test('sheet layout shows planned pieces and exports a per-sheet DXF',async t=>{
   const p=await fixture(t,{language:'ar',width:390});await btn(p,'panel').click();
   await field(p,'quantity').fill('3');await btn(p,'apply').click();

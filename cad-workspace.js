@@ -30,7 +30,7 @@
     let lang=copy[options.language]?options.language:'ar';
     const t=k=>copy[lang][k]||k, prefix='wf-cad-'+(++serial);
     let alive=true,epoch=0,scope='',fileToken=0,serialPart=0,project,selected='',mode='select',cam;
-    let formDirty=false,titleDirty=false,trace=[],gesture=null,ignorePointers=false;
+    let formDirty=false,titleDirty=false,trace=[],gesture=null,ignorePointers=false,dimensionPress=null;
     const pointers=new Set();
     let backdrop='paper',gridMode='moving';
     let history=[],future=[],saved='',pendingFile=null,recipe=null,recipeBusy=false,recipeAllowed=false,recipeGeneration=0,revision=0;
@@ -82,6 +82,7 @@
     function changed(){return !!scope&&(formDirty||titleDirty||trace.length>0||mode==='outline'||saved!==projectKey());}
     function canLeave(){return !guard()||!changed()||root.confirm(t('discard'));}
     function reset(p,clean){
+      if(dimensionPress){clearTimeout(dimensionPress.timer);dimensionPress=null;}
       cancelCloudOperation();cloudPage=null;cloudRetry=null;cloudRetryRetired=false;cloudMessage='';fileToken++;
       project=p;selected=p.parts[0]?.id||'';history=[];future=[];pendingFile=null;
       trace=[];mode='select';gesture=null;ignorePointers=false;pointers.clear();unitBox?.replaceChildren();
@@ -664,6 +665,47 @@
     function textSvg(x,y,value,cls,size,anchor='middle'){
       const n=svg('text',{x,y,class:cls,'font-size':size,'text-anchor':anchor});n.textContent=value;return n;
     }
+    function editDimension(partId,axis){
+      if(!guard()||!beforeAction()||selected!==partId)return;
+      const part=getPart(),owner=epoch,version=revision;
+      if(!part)return;
+      const current=core.size(part)[axis],caption=part.type==='circle'?t('diameter'):t(axis);
+      const dialog=el('dialog','cad-photo-dialog'),form=el('form','cad-properties');
+      const f=field('quickDimension',String(current),'number',caption+' (mm)');
+      f.input.min='0';f.input.step='any';f.input.dir='ltr';f.input.inputMode='decimal';f.input.required=true;
+      const notice=el('p','cad-status');notice.setAttribute('role','status');
+      const apply=btn('apply',()=>{
+        if(owner!==epoch||version!==revision||!guard()||selected!==partId||!beforeAction())return;
+        const value=f.input.valueAsNumber;
+        if(!Number.isFinite(value)||value<=0){notice.textContent=t('badGeometry');return;}
+        try{
+          const patch={...part};
+          if(part.type==='circle')patch.diameter=value;
+          else if(part.type==='outline'){
+            const ratio=value/current;
+            patch.points=part.points.map(([x,y])=>axis==='width'?[x*ratio,y]:[x,y*ratio]);
+          }else{
+            patch[axis]=value;
+            if(part.type==='rounded')patch.radius=Math.min(part.radius,patch.width/2,patch.height/2);
+          }
+          commit({...project,parts:project.parts.map(p=>p.id===partId?patch:p)});dialog.close();
+        }catch{notice.textContent=t('badGeometry');}
+      },{primary:true});
+      const cancel=btn('cancel',()=>dialog.close());
+      form.append(f.label);form.addEventListener('submit',event=>{event.preventDefault();apply.click();});
+      dialog.append(el('h3','',caption),form,notice,apply,cancel);
+      dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+      surface.append(dialog);dialog.showModal();f.input.focus();f.input.select();
+    }
+    function dimensionTarget(x,y,axis,u,partId){
+      const node=svg('rect',{x:x-34*u,y:y-22*u,width:68*u,height:44*u,fill:'transparent',
+        'pointer-events':'all','data-dimension':axis,'data-dimension-part':partId,tabindex:0,role:'button',
+        'aria-label':t(axis)+' (mm)'});
+      node.addEventListener('keydown',event=>{
+        if(event.key==='Enter'||event.key===' '){event.preventDefault();event.stopPropagation();editDimension(partId,axis);}
+      });
+      return node;
+    }
     function paint(){
       if(!board||!scope||!alive)return;if(!cam)fitCamera();
       const {w,h}=dims(),u=cam.u,left=cam.x-w*u/2,top=-cam.y-h*u/2;
@@ -702,6 +744,8 @@
           vertical.setAttribute('transform','rotate(-90 '+(dx-4*u)+' '+mid+')');dim.append(vertical);
         }
         fragment.append(dim);
+        fragment.append(dimensionTarget(x+width/2,dy-9*u,'width',u,p.id));
+        if(height/u>42)fragment.append(dimensionTarget(x-20*u,y+height/2,'height',u,p.id));
         if(p.type!=='outline'){
           fragment.append(svg('circle',{cx:x+width,cy:y,r:u*19,fill:'transparent','data-resize':p.id}));
           fragment.append(svg('circle',{cx:x+width,cy:y,r:u*8,class:'cad-grip','data-resize':p.id,'vector-effect':'non-scaling-stroke'}));
@@ -715,7 +759,20 @@
     }
     const snap=n=>Math.round(n*10)/10;
     function pointerDown(e){
-      if(e.currentTarget!==board||mode==='scroll'||!guard()||e.button!==0)return;
+      if(e.currentTarget!==board||!guard()||e.button!==0)return;
+      if(dimensionPress){clearTimeout(dimensionPress.timer);dimensionPress=null;return;}
+      const target=e.target.closest('[data-dimension]');
+      if(target){
+        if(!beforeAction())return;
+        const axis=target.getAttribute('data-dimension'),partId=target.getAttribute('data-dimension-part');
+        const press={id:e.pointerId,start:[e.clientX,e.clientY],axis,partId};
+        press.timer=setTimeout(()=>{
+          if(dimensionPress!==press)return;
+          dimensionPress=null;editDimension(partId,axis);
+        },550);
+        dimensionPress=press;board.setPointerCapture(e.pointerId);e.preventDefault();return;
+      }
+      if(mode==='scroll')return;
       board.setPointerCapture(e.pointerId);
       pointers.add(e.pointerId);
       if(pointers.size>1){if(gesture?.camera)cam=gesture.camera;gesture=null;ignorePointers=true;paint();return;}
@@ -738,6 +795,10 @@
       previewFrame=requestAnimationFrame(()=>{previewFrame=0;if(alive&&board&&gesture)paint();});
     }
     function pointerMove(e){
+      if(dimensionPress?.id===e.pointerId){
+        if(Math.hypot(e.clientX-dimensionPress.start[0],e.clientY-dimensionPress.start[1])>10){clearTimeout(dimensionPress.timer);dimensionPress=null;}
+        return;
+      }
       if(e.currentTarget!==board||!gesture||gesture.id!==e.pointerId||!guard())return;
       const g=gesture;
       if(g.kind==='pan'){
@@ -753,6 +814,7 @@
     }
     function pointerEnd(e,cancelled=false){
       if(e.currentTarget!==board)return;
+      if(dimensionPress?.id===e.pointerId){clearTimeout(dimensionPress.timer);dimensionPress=null;return;}
       pointers.delete(e.pointerId);
       if(ignorePointers){if(!pointers.size)ignorePointers=false;return;}
       if(!gesture||gesture.id!==e.pointerId)return;

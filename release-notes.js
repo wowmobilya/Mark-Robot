@@ -59,6 +59,10 @@
     };
   }
   const releases={
+    '319':{main:{
+      intro:['Edit dimensions on the drawing','تعديل المقاسات من الرسم','Çizimde ölçü düzenleme','Modifier les cotes sur le dessin','Размеры на чертеже'],
+      entries:[['Dimension controls','التحكّم بالمقاسات','Ölçü denetimleri','Contrôle des cotes','Изменение размеров'],['Hold a dimension on the selected part and enter the new value in millimetres.','حدّد القطعة واضغط مطوّلاً على رقم المقاس، ثم أدخل القيمة الجديدة بالملّيمتر.','Seçilen parçanın ölçüsüne basılı tutup yeni değeri milimetre olarak girin.','Maintenez la cote de la pièce sélectionnée et saisissez sa valeur en millimètres.','Нажмите и удерживайте размер выбранной детали, затем введите значение в миллиметрах.']]
+    }},
     '318':{main:{
       intro:['Furniture CAD','رسم الأثاث','Mobilya çizimi','Dessin de mobilier','Чертежи мебели'],
       entries:[['Sofa sketch','مخطط كنبة ثلاثية','Kanepe taslağı','Esquisse de canapé','Эскиз дивана'],['Edit the base, back, arms and cushions separately.','عدّل قاعدة الكنبة وظهرها ومساند اليد ووسائد الجلوس والظهر كقطع مستقلة.','Tabanı, sırtı, kolçakları ve minderleri ayrı düzenleyin.','Modifiez séparément la base, le dossier, les accoudoirs et les coussins.','Редактируйте основание, спинку, подлокотники и подушки отдельно.'],
