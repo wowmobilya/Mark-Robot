@@ -232,6 +232,55 @@
       });
       input.click();
     }
+    function sheetLayout(){
+      if(!beforeAction()||!project.parts.length)return;
+      const owner=epoch,version=revision;
+      const dialog=el('dialog','cad-photo-dialog'),heading=el('h3','',t('sheetLayout'));
+      const preset=field('sheetPreset',undefined,'select',t('sheetLayout'));
+      for(const [w,h] of [[2800,2100],[2440,1220],[2500,1250]])preset.input.append(option(w+'x'+h,w+' × '+h+' mm'));
+      const width=field('sheetWidth','2800','number'),height=field('sheetHeight','2100','number');
+      const kerf=field('sheetKerf','3','number'),margin=field('sheetMargin','10','number');
+      for(const f of [width,height,kerf,margin]){f.input.min='0';f.input.step='any';}
+      preset.input.addEventListener('change',()=>{[width.input.value,height.input.value]=preset.input.value.split('x');results.replaceChildren();});
+      const notice=el('p','cad-status'),results=el('div','cad-sheet-results');
+      notice.setAttribute('role','status');
+      for(const f of [width,height,kerf,margin])f.input.addEventListener('input',()=>results.replaceChildren());
+      const calculate=btn('sheetLayout',async()=>{
+        if(owner!==epoch||version!==revision||!guard()){dialog.close();return;}
+        const w=Number(width.input.value),h=Number(height.input.value),gap=Number(kerf.input.value),edge=Number(margin.input.value);
+        if(![w,h,gap,edge].every(Number.isFinite)||w<=0||h<=0||gap<0||edge<0){notice.textContent=t('sheetError');return;}
+        try{
+          const module=await import(new URL('cad-sheet-layout.mjs',scriptBase).href);
+          if(owner!==epoch||version!==revision||!guard()||!dialog.open)return;
+          const sheets=module.planSheets(project.parts,{width:w,height:h,kerf:gap,margin:edge});
+          results.replaceChildren();notice.textContent=t('sheetNotice');
+          sheets.forEach((sheet,index)=>{
+            const section=el('section','cad-sheet-preview'),label=el('h4','',t('sheetLayout')+' '+(index+1)+' · '+(sheet.material||t('unassigned')));
+            const view=svg('svg',{viewBox:'0 0 '+w+' '+h,role:'img','aria-label':label.textContent});
+            view.style.cssText='width:100%;height:auto;background:#f6f8f8;border:1px solid currentColor;display:block';
+            for(const item of sheet.placements){
+              const part=item.part;let shape;
+              if(part.type==='circle')shape=svg('circle',{cx:item.x+item.width/2,cy:item.y+item.height/2,r:item.width/2});
+              else if(part.type==='outline')shape=svg('polygon',{points:part.points.map(([x,y])=>(item.x+x)+','+(item.y+y)).join(' ')});
+              else shape=svg('rect',{x:item.x,y:item.y,width:item.width,height:item.height,rx:part.type==='rounded'?part.radius:0});
+              shape.setAttribute('fill','#cbe0dc');shape.setAttribute('stroke','#36565b');shape.setAttribute('stroke-width',String(Math.max(w,h)/500));
+              const title=svg('title');title.textContent=part.name+' · '+item.width+' × '+item.height+' mm';shape.append(title);view.append(shape);
+            }
+            const list=el('ul','cad-sheet-parts');
+            for(const item of sheet.placements)list.append(el('li','',item.part.name+' · '+pretty(item.width)+' × '+pretty(item.height)+' mm'));
+            const exportButton=btn('exportDxf',()=>{
+              if(version!==revision||!guard())return;
+              const payload=module.sheetDxf(sheet,w,h,core),blob=new Blob([payload],{type:'application/dxf'});
+              const url=URL.createObjectURL(blob),a=el('a');a.href=url;a.download='sheet-'+(index+1)+'.dxf';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+            });
+            section.append(label,view,list,exportButton);results.append(section);
+          });
+        }catch{results.replaceChildren();notice.textContent=t('sheetError');}
+      },{primary:true});
+      const cancel=btn('cancel',()=>dialog.close());
+      dialog.append(heading,el('p','cad-muted',t('sheetNotice')),preset.label,width.label,height.label,kerf.label,margin.label,notice,calculate,cancel,results);
+      dialog.addEventListener('close',()=>dialog.remove(),{once:true});surface.append(dialog);dialog.showModal();
+    }
     function addTemplate(key){
       if(!beforeAction())return;
       const offset=project.parts.length?Math.max(...project.parts.map(p=>p.x+core.size(p).width))+100:0;
@@ -717,7 +766,7 @@
       cloudBox.append(el('div','cad-cloud-content'),cloudStatus);files.append(cloudBox);renderCloud();
       unitBox=el('div','cad-units');status=el('p','cad-status');status.setAttribute('role','status');
       const kit=el('div','cad-kit'),choices=el('div','cad-tools'),templates=el('div','cad-tools');
-      choices.append(el('h3','',t('draw')),...['panel','rounded','circle'].map(k=>btn(k,()=>newShape(k))),btn('outline',newOutline),btn('photoTrace',photoTrace));
+      choices.append(el('h3','',t('draw')),...['panel','rounded','circle'].map(k=>btn(k,()=>newShape(k))),btn('outline',newOutline),btn('photoTrace',photoTrace),btn('sheetLayout',sheetLayout));
       templates.append(el('h3','',t('templates')),...['shelf','desk','cabinet'].map(k=>btn(k,()=>addTemplate(k))));
       kit.append(choices,templates);
       const layout=el('div','cad-layout'),drawing=el('section','cad-drawing'),aside=el('aside','cad-aside');
