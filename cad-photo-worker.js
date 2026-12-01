@@ -18,17 +18,18 @@ self.onmessage = async ({data}) => {
     for(const [x,y] of seeds){
       const result=segmenter.segment([{brushMode:1,point:[{x,y}],isCompleted:true}]);
       const width=result.width,height=result.height;
-      const mask=Uint8Array.from(result.getAsFloat32Array(),value=>value>=0.5?1:0);
+      const values=result.getAsFloat32Array();
+      const mask=new Uint8Array(values.length);
+      let area=0,edge=0;
+      for(let i=0;i<values.length;i++){
+        if(!(values[i]>=0.5))continue;
+        mask[i]=1;area++;
+        if(i<width||i>=width*(height-1)||i%width===0||i%width===width-1)edge++;
+      }
       result.close();
       const boundary=outlineFromMask(mask,width,height,Math.floor(x*width),Math.floor(y*height));
       if(boundary.length<3)continue;
       if(!data.auto){best={boundary,width,height,mask};break;}
-      let area=0,edge=0;
-      for(let row=0;row<height;row++)for(let col=0;col<width;col++){
-        if(!mask[row*width+col])continue;
-        area++;
-        if(row===0||row===height-1||col===0||col===width-1)edge++;
-      }
       const fraction=area/(width*height);
       if(fraction<0.02||fraction>0.9)continue;
       const score=1-Math.abs(fraction-0.32)-2*edge/(2*(width+height))-Math.hypot(x-0.5,y-0.5)*0.1;

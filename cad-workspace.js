@@ -493,7 +493,12 @@
         const frame=el('canvas'),scale=Math.min(1,1600/Math.max(w,h));
         frame.width=Math.max(1,Math.round(w*scale));frame.height=Math.max(1,Math.round(h*scale));
         frame.getContext('2d').drawImage(video,(video.videoWidth-w)/2,(video.videoHeight-h)/2,w,h,0,0,frame.width,frame.height);
-        stop();frame.toBlob(blob=>openPhoto(blob),'image/jpeg',0.95);
+        shoot.disabled=true;
+        frame.toBlob(blob=>{
+          if(closed)return;
+          if(!blob){status.textContent=t('photoUnreadable');shoot.disabled=false;return;}
+          stop();openPhoto(blob);
+        },'image/jpeg',0.95);
       },{primary:true});
       shoot.disabled=true;let stream=null,closed=false,lightTimer;
       const meter=el('canvas');meter.width=32;meter.height=24;

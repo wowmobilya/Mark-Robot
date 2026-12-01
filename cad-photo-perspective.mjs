@@ -43,7 +43,12 @@ export function warpPixels(source,sourceWidth,sourceHeight,width,height,inverse)
   if(source.length!==sourceWidth*sourceHeight*4)throw Error('invalidPerspective');
   const result=new Uint8ClampedArray(width*height*4);
   for(let y=0;y<height;y++)for(let x=0;x<width;x++){
-    const [sx,sy]=mapPoint(inverse,[x,y]),p=(y*width+x)*4;
+    const denominator=inverse[6]*x+inverse[7]*y+inverse[8];
+    if(!Number.isFinite(denominator)||Math.abs(denominator)<1e-10)throw Error('invalidPerspective');
+    const sx=(inverse[0]*x+inverse[1]*y+inverse[2])/denominator;
+    const sy=(inverse[3]*x+inverse[4]*y+inverse[5])/denominator;
+    if(!Number.isFinite(sx)||!Number.isFinite(sy))throw Error('invalidPerspective');
+    const p=(y*width+x)*4;
     if(sx<0||sy<0||sx>sourceWidth-1||sy>sourceHeight-1)continue;
     const x0=Math.floor(sx),y0=Math.floor(sy),x1=Math.min(x0+1,sourceWidth-1),y1=Math.min(y0+1,sourceHeight-1),fx=sx-x0,fy=sy-y0;
     for(let c=0;c<4;c++){
