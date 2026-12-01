@@ -122,6 +122,8 @@
     backdropPaper:['Paper','أبيض','Beyaz','Blanc','Белый'],
     backdropBlue:['Ice blue','أزرق فاتح','Açık mavi','Bleu clair','Голубой'],
     backdropWarm:['Warm sand','رملي','Kum','Sable','Песочный'],
+    foldTools:['Fold tools','طي الأدوات','Araçları gizle','Replier les outils','Скрыть инструменты'],
+    showTools:['Show tools','إظهار الأدوات','Araçları göster','Afficher les outils','Показать инструменты'],
     fullscreen:['Full screen','ملء الشاشة','Tam ekran','Plein écran','На весь экран'],
     fullscreenError:['Full screen is unavailable here.','ملء الشاشة غير متاح هنا.','Tam ekran kullanılamıyor.','Le plein écran est indisponible.','Полноэкранный режим недоступен.'],
     photoTrace:['Camera · Draw from photo','الكاميرا · رسم من صورة','Kamera · Fotoğraftan çiz','Caméra · Dessiner depuis une photo','Камера · Чертёж по фото'],

@@ -760,14 +760,19 @@
       const actions=el('div','cad-top-actions');files=el('div','cad-file-actions');files.hidden=true;
       const filesButton=btn('files',()=>{files.hidden=!files.hidden;if(files.hidden)closeCloudPage();filesButton.setAttribute('aria-expanded',String(!files.hidden));});
       filesButton.setAttribute('aria-expanded','false');actions.append(btn('photoTrace',photoTrace,{primary:true}),btn('save',()=>download('project'),{primary:true}),filesButton);bar.append(actions);
-      if(typeof surface.requestFullscreen==='function' && document.fullscreenEnabled){
-        actions.append(btn('fullscreen',async()=>{
-          try{
-            if(document.fullscreenElement===surface)await document.exitFullscreen();
-            else await surface.requestFullscreen();
-          }catch{msg('fullscreenError');}
-        }));
+      const fullButton=btn('fullscreen',async()=>{
+        if(surface.classList.contains('cad-expanded'))surface.classList.remove('cad-expanded');
+        else if(document.fullscreenElement===surface)await document.exitFullscreen();
+        else {
+          try { await surface.requestFullscreen(); }
+          catch { surface.classList.add('cad-expanded'); }
+        }
+        syncFull();
+      });
+      function syncFull(){
+        fullButton.setAttribute('aria-pressed',String(document.fullscreenElement===surface||surface.classList.contains('cad-expanded')));
       }
+      surface.addEventListener('fullscreenchange',syncFull);syncFull();actions.append(fullButton);
       const prj=freshFileInput('project'),dxf=freshFileInput('dxf');files.append(btn('open',()=>{if(beforeAction()){fileToken++;prj.click();}}),btn('newProject',()=>{
         if(!canLeave())return;reset(core.emptyProject(t('untitled')),true);renderCloud();unitBox.replaceChildren();files.hidden=true;filesButton.setAttribute('aria-expanded','false');fitCamera();refresh();msg('');
       }),btn('importDxf',()=>{if(beforeAction()){fileToken++;dxf.click();}}),btn('exportDxf',()=>download('dxf')),el('p','cad-muted',t('dxfNote')),el('small','cad-muted',t('limits')),prj,dxf);
@@ -811,6 +816,12 @@
       inspector=el('section','cad-inspector');partList=el('div','cad-part-list');takeoff=el('section','cad-takeoff');recipeBox=el('div','cad-recipe');
       const list=el('section','cad-parts');list.append(el('h3','',t('parts')),partList);
       drawing.append(toolsRow,stage,traceActions,help,list);aside.append(inspector,takeoff,recipeBox);layout.append(drawing,aside);
+      const fold=btn('foldTools',()=>{
+        const folded=surface.classList.toggle('cad-folded');
+        fold.setAttribute('aria-expanded',String(!folded));
+        fold.textContent=t(folded?'showTools':'foldTools');
+      });
+      fold.setAttribute('aria-expanded','true');actions.append(fold);
       surface.append(bar,files,unitBox,status,kit,layout);refresh();
       if(root.ResizeObserver){observer=new ResizeObserver(()=>{if(alive&&board&&guard())paint();});observer.observe(board);}
     }
