@@ -301,6 +301,8 @@
           if(detecting||perspectiveBusy||perspectiveMode)return;
           if(!automatic&&points.length!==3){notice.textContent=t('photoAiHelp');return;}
           const original=JSON.stringify([points,pendingBoundary]);
+          const timeout=setTimeout(()=>{cancelRequested=true;rejectDetection?.(Error('photoDetectionTimeout'));},25000);
+
           const usePageCanvas=typeof root.OffscreenCanvas==='undefined';
           dialog.classList.add('cad-detecting');detecting=true;cancelRequested=false;detect.disabled=true;detectAuto.disabled=true;stopDetection.hidden=false;notice.textContent=t(usePageCanvas?'photoAiMainLoading':'photoAiLoading');
           if(canvas.hidden)showPhoto.click();detectMessage.textContent=notice.textContent;detectOverlay.hidden=false;
@@ -337,25 +339,31 @@
             isolatedImage?.close();isolatedImage=detectedImage||null;
             isolated=true;restore.hidden=false;isolate.hidden=true;
             notice.textContent=t(isolatedImage?'photoAiAutoHelp':'photoMaskFallback');paintPhoto();
-          }catch(error){worker?.terminate();worker=null;notice.textContent=error.message==='cancelled'?'':t('photoAiFailed');}
-          finally{dialog.classList.remove('cad-detecting');detectOverlay.hidden=true;rejectDetection=null;detecting=false;detect.disabled=false;detectAuto.disabled=false;stopDetection.hidden=true;}
+          }catch(error){worker?.terminate();worker=null;notice.textContent=error.message==='cancelled'?'':t(error.message==='photoDetectionTimeout'?'photoDetectionTimeout':'photoAiFailed');}
+          finally{clearTimeout(timeout);dialog.classList.remove('cad-detecting');detectOverlay.hidden=true;rejectDetection=null;detecting=false;detect.disabled=false;detectAuto.disabled=false;stopDetection.hidden=true;}
         }
         const detect=btn('photoAi',()=>detectOutline(false));
         const detectAuto=btn('photoAiAuto',()=>detectOutline(true));
         const stopDetection=btn('photoCancelDetection',()=>{cancelRequested=true;worker?.terminate();worker=null;rejectDetection?.(Error('cancelled'));});
         stopDetection.hidden=true;
+        const applyStatus=el('p','cad-status');applyStatus.setAttribute('role','status');
+        function applyError(key){
+          notice.textContent=t(key);applyStatus.textContent=t(key);
+          applyStatus.scrollIntoView({block:'nearest'});
+        }
         const apply=btn('photoApply',()=>{
-          if(owner!==epoch||!guard()||!beforeAction())return;
+          if(owner!==epoch||!guard())return;
+          if(!beforeAction()){applyError('pendingForm');return;}
           const d=Number(distance.input.value),depth=Number(thickness.input.value);
-          if(points.length<5||!Number.isFinite(d)||d<=0||!Number.isFinite(depth)||depth<=0){notice.textContent=t('photoInvalid');return;}
-          if(baseline()<minBaseline){notice.textContent=t('photoShortRef');return;}
+          if(points.length<5||!Number.isFinite(d)||d<=0||!Number.isFinite(depth)||depth<=0){applyError('photoInvalid');return;}
+          if(baseline()<minBaseline){applyError('photoShortRef');return;}
           const scale=d/baseline();
-          if(!Number.isFinite(scale)){notice.textContent=t('photoInvalid');return;}
+          if(!Number.isFinite(scale)){applyError('photoInvalid');return;}
           try{
             const shape=core.makeOutline(points.slice(2).map(([x,y])=>[x*scale,y*scale]));
             const part={...shape,x:0,y:0,id:id(),name:t('outline')+' '+(project.parts.length+1),quantity:1,material:'',thickness:depth};
             commit({...project,parts:[...project.parts,part]},part.id,{fit:true});dialog.close();
-          }catch{notice.textContent=t('badGeometry');}
+          }catch{applyError('badGeometry');}
         },{primary:true});
         const cancel=btn('cancel',()=>dialog.close());
         dialog.classList.add('cad-photo-flow');
@@ -399,7 +407,7 @@
           if(!blob||!dialog.open||!guard()||owner!==epoch)return;
           const a=el('a'),url=URL.createObjectURL(blob);a.href=url;a.download='Mark-CAD-cutout.png';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
         });
-        const reviewActions=el('div','cad-photo-actions');reviewActions.append(show3d,rotate,showPhoto,cutout,apply);
+        const reviewActions=el('div','cad-photo-actions');reviewActions.append(show3d,rotate,showPhoto,cutout,apply,applyStatus);
         const adjust=el('details','cad-photo-extra');adjust.append(el('summary','',t('photoAdjust')),el('p','',t('photoAiHelp')),detect,undo,resetOutline);
         const perspective=el('details','cad-photo-extra'),perspectiveWidth=field('perspectiveWidth','','number'),perspectiveHeight=field('perspectiveHeight','','number');
         perspectiveWidth.input.min='0';perspectiveHeight.input.min='0';
