@@ -181,3 +181,7 @@
 }
 .wf-cad:is(:fullscreen,.cad-expanded) { max-inline-size:none; }
 .wf-cad:is(:fullscreen,.cad-expanded).cad-folded .cad-stage { height:max(220px,calc(100dvh - 15rem)); }
+
+.wf-cad .cad-stage { position:relative; }
+.wf-cad .cad-expand-drawing { position:absolute;inset-block-start:8px;inset-inline-end:8px;min-block-size:44px; }
+.wf-cad:is(:fullscreen,.cad-expanded).cad-folded .cad-expand-drawing {display:none;}

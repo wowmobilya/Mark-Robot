@@ -855,6 +855,11 @@
       board.addEventListener('lostpointercapture',e=>pointerEnd(e,true));
       board.addEventListener('wheel',e=>{if(e.ctrlKey&&guard()){e.preventDefault();zoom(e.deltaY>0?1.12:1/1.12,point(e));}},{passive:false});
       info=el('span','cad-view-info');info.dir='ltr';const empty=el('p','cad-empty',t('empty'));stage.append(board,info,empty);
+      const expandDrawing=btn('expandDrawing',async()=>{
+        if(!surface.classList.contains('cad-folded'))fold.click();
+        if(document.fullscreenElement!==surface&&!surface.classList.contains('cad-expanded'))fullButton.click();
+      });
+      expandDrawing.classList.add('cad-expand-drawing');stage.append(expandDrawing);
       traceActions=el('div','cad-trace-actions');traceActions.append(btn('closeOutline',finishOutline,{primary:true}),btn('cancel',cancelEdit));
       const help=el('div','cad-help');const face=el('img');face.src=new URL('assets/mark-face.svg',scriptBase).href;face.alt='Mark';face.width=32;face.height=32;
       help.append(face,el('span','',t('moveHelp')));

@@ -122,6 +122,7 @@
     backdropPaper:['Paper','أبيض','Beyaz','Blanc','Белый'],
     backdropBlue:['Ice blue','أزرق فاتح','Açık mavi','Bleu clair','Голубой'],
     backdropWarm:['Warm sand','رملي','Kum','Sable','Песочный'],
+    expandDrawing:['Expand drawing','تكبير الرسم','Çizimi büyüt','Agrandir le dessin','Развернуть чертёж'],
     foldTools:['Fold tools','طي الأدوات','Araçları gizle','Replier les outils','Скрыть инструменты'],
     showTools:['Show tools','إظهار الأدوات','Araçları göster','Afficher les outils','Показать инструменты'],
     takePhoto:['Take photo','التقاط الصورة','Fotoğraf çek','Prendre la photo','Сделать снимок'],
