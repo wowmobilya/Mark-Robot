@@ -78,6 +78,58 @@ test('camera fills phone viewport, previews a live test stream and captures a fr
 });
 const btn=(p,k)=>p.locator('[data-cad-action="'+k+'"]');
 const field=(p,k)=>p.locator('[data-cad-field="'+k+'"]');
+test('automatic photo outline can precede calibration and can be reset or edited',async t=>{
+  const p=await fixture(t,{language:'en',width:390});
+  await p.evaluate(()=>{
+    window.Worker=class{
+      postMessage(data){
+        const w=data.image.width,h=data.image.height;data.image.close();
+        setTimeout(()=>this.onmessage({data:{width:w,height:h,boundary:[[w*.2,h*.2],[w*.8,h*.2],[w*.8,h*.8],[w*.2,h*.8]]}}),0);
+      }
+      terminate(){}
+    };
+  });
+  await btn(p,'photoTrace').click();
+  const [chooser]=await Promise.all([p.waitForEvent('filechooser'),btn(p,'galleryPhoto').click()]);
+  await chooser.setFiles(path.join(root,'assets/galeri-tr/tv-card.webp'));
+  const dialog=p.locator('dialog.cad-photo-dialog'),canvas=dialog.locator('canvas');
+  await canvas.waitFor();
+  await dialog.locator('[data-cad-action="photoAiAuto"]').click();
+  await p.waitForFunction(()=>document.querySelector('dialog.cad-photo-dialog .cad-status')?.textContent.includes('Review'));
+  await dialog.locator('[data-cad-action="photoResetOutline"]').click();
+  await dialog.locator('[data-cad-action="photoAiAuto"]').click();
+  await p.waitForFunction(()=>document.querySelector('dialog.cad-photo-dialog .cad-status')?.textContent.includes('Review'));
+  await canvas.scrollIntoViewIfNeeded();
+  let box=await canvas.boundingBox();
+  await p.mouse.move(box.x+box.width*.2,box.y+box.height*.2);await p.mouse.down();
+  await p.mouse.move(box.x+box.width*.3,box.y+box.height*.3,{steps:4});await p.mouse.up();
+  await p.mouse.click(box.x+box.width*.1,box.y+box.height*.1);
+  await p.mouse.click(box.x+box.width*.9,box.y+box.height*.1);
+  await dialog.locator('[data-cad-field="photoDistance"]').fill('800');
+  await dialog.locator('[data-cad-action="photoApply"]').click();
+  await p.waitForFunction(()=>document.querySelectorAll('[data-cad-shape="outline"]').length===1);
+  const vertices=(await field(p,'vertices').inputValue()).split('\n');
+  assert.ok(vertices.length>=4);
+  assert.ok(vertices[0].split(',').map(Number).every(value=>value>0));
+});
+test('selected pieces open an editable-thickness 3D preview on a phone',async t=>{
+  const p=await fixture(t,{language:'ar',width:390});
+  for(const kind of ['panel','rounded','circle','outline']){
+    await btn(p,kind).first().click();
+    if(kind==='outline'){
+      await field(p,'vertices').fill('0, 0\n300, 0\n300, 200\n0, 200');
+      await p.locator('.cad-inspector [data-cad-action="closeOutline"]').click();
+    }
+    await p.locator('.cad-kit [data-cad-action="photo3d"]').click();
+    const dialog=p.locator('dialog[open]'),depth=dialog.locator('[data-cad-field="previewThickness"]');
+    await depth.waitFor();assert.equal(await depth.inputValue(),'18');
+    const polygons=dialog.locator('svg polygon');await polygons.first().waitFor();
+    await depth.fill('22');
+    const before=await polygons.last().getAttribute('points');await dialog.locator('[data-cad-action="photoRotate"]').click();
+    assert.notEqual(await polygons.last().getAttribute('points'),before);
+    assert.equal(await depth.inputValue(),'22');await dialog.locator('[data-cad-action="cancel"]').click();
+  }
+});
 test('intersection snap is optional and places an exact corner',async t=>{
   const p=await fixture(t,{language:'en',width:1100});
   await btn(p,'panel').click();

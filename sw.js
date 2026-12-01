@@ -1,8 +1,8 @@
 importScripts('./install-identity.js?v=282');
 importScripts('./modules/platform/push/wow-push-sw.js?v=283');
-const CACHE_NAME = 'wow-furniture-v321-cloud';
+const CACHE_NAME = 'wow-furniture-v322-cloud';
 const urlsToCache = [
-  './cad-photo-pack.mjs',
+  './cad-photo-pack.mjs', './cad-photo-extrusion.mjs',
   './modules/platform/delta.js?v=1',
   './modules/platform/offline/store.js?v=300',
   './modules/platform/offline/grant.js?v=281',
@@ -256,11 +256,11 @@ const urlsToCache = [
   './workflow-workspace.css?v=271',
   './cad-core.js?v=318',
   './cad-recipe-core.js?v=271',
-  './cad-copy.js?v=321',
-  './cad-workspace.js?v=321', './cad-sheet-layout.mjs',
+  './cad-copy.js?v=322',
+  './cad-workspace.js?v=322', './cad-sheet-layout.mjs',
   './cad-cloud.js?v=272',
-  './cad-entry.js?v=272',
-  './cad-workspace.css?v=321',
+  './cad-entry.js?v=322',
+  './cad-workspace.css?v=322',
   './mark-help.css?v=270',
   './mark-help-entry.css?v=270',
   './robot-face.js?v=276',
@@ -360,7 +360,7 @@ const urlsToCache = [
   './developer-profile.css?v=274',
   './app-updates.js?v=307',
   './app-updates.css?v=317',
-  './release-notes.js?v=321',
+  './release-notes.js?v=322',
   './release-notes.css?v=317',
   './assets/robot-identity/ar.mp3?v=3',
   './assets/robot-identity/ar-EG.mp3?v=1',
@@ -636,6 +636,7 @@ self.addEventListener('fetch', event => {
         const entry=await pack.match(normalized.href);
         if(entry?.ok)return entry;
       }
+      if(cadPath.endsWith('/cad-photo-extrusion.mjs')){const shell=await caches.open(CACHE_NAME);const saved=await shell.match(normalized.href);if(saved?.ok)return saved;}
       if(/\/(?:cad-photo-worker\.js|cad-photo-contour\.mjs|cad-photo-extrusion\.mjs)$/.test(cadPath))return fetch(request);
       const cache = await caches.open('mark-cad-vision-1.2.3');
       const cached = await cache.match(request);

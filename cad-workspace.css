@@ -208,3 +208,15 @@ body:has(.wf-cad.cad-expanded) :is(#bottomNav,.topbar,.top-bar) {visibility:hidd
 .wf-cad .cad-appearance[open] {flex-basis:100%}
 .wf-cad .cad-appearance-panel {display:flex;flex-wrap:wrap;gap:12px;padding:8px}
 .wf-cad .cad-view-tools [data-cad-action="fit"] {border-inline-start:1px solid var(--cad-rule)}
+
+.wf-cad .cad-exit-dialog {
+  inline-size:min(27rem,calc(100% - 2rem)); max-block-size:calc(100dvh - 2rem);
+  padding:clamp(18px,4vw,28px); border:1px solid var(--cad-rule); border-radius:16px;
+  background:#fff; color:var(--cad-ink); text-align:start; font:inherit;
+  box-shadow:0 18px 54px #132d3d30;
+}
+.wf-cad .cad-exit-dialog::backdrop { background:#132d3d80; }
+.wf-cad .cad-exit-dialog p { margin-block:10px 20px; color:var(--cad-muted); }
+.wf-cad .cad-exit-actions { display:flex; flex-wrap:wrap; gap:8px; }
+.wf-cad .cad-exit-actions button { min-block-size:44px; flex:1 1 9rem; }
+.wf-cad .cad-exit-actions button:focus-visible { outline:2px solid var(--cad-teal); outline-offset:2px; }

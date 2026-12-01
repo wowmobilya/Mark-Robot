@@ -58,14 +58,57 @@
   const dispose=instance.dispose;instance.dispose=()=>{live=false;dispose();};
  }
  page=root.WFOperations.register({id:'cad',title,subtitle,parent:'dashboard',onEnter:mount,onLanguage:()=>instance?.updateLanguage(root.WFOperations.locale())});
- const previous=root.showPage;
- root.showPage=function(id){
-  if(id!=='cad'&&page.page.classList.contains('active')&&instance&&!instance.canLeave()){
-   root.history.replaceState({...root.history.state,page:'cad'},'','#cad');return false;
-  }
-  return previous.apply(this,arguments);
+ const exitCopy={
+  ar:['مغادرة مساحة الرسم؟','يمكنك متابعة الرسم أو العودة إلى الصفحة السابقة.','لديك تعديلات غير محفوظة. ستفقدها إذا غادرت الآن.','متابعة الرسم','مغادرة الرسم','مغادرة دون حفظ'],
+  en:['Leave the drawing workspace?','Continue drawing or return to the previous page.','Your unsaved changes will be lost if you leave now.','Continue drawing','Leave drawing','Leave without saving'],
+  tr:['Çizim alanından çıkılsın mı?','Çizime devam edebilir veya önceki sayfaya dönebilirsiniz.','Şimdi çıkarsanız kaydedilmemiş değişiklikler kaybolur.','Çizime devam et','Çık','Kaydetmeden çık'],
+  fr:['Quitter le dessin ?','Continuez le dessin ou revenez à la page précédente.','Si vous quittez maintenant, vos modifications non enregistrées seront perdues.','Continuer le dessin','Quitter le dessin','Quitter sans enregistrer'],
+  ru:['Выйти из чертежа?','Продолжите работу или вернитесь на предыдущую страницу.','При выходе несохранённые изменения будут потеряны.','Продолжить работу','Выйти','Выйти без сохранения']
  };
- new MutationObserver(()=>{if(!page.page.classList.contains('active')&&instance){instance.dispose();instance=null;}}).observe(page.page,{attributes:true,attributeFilter:['class']});
+ const previous=root.showPage;
+ let exitDialog=null;
+ function restoreCadHistory(){
+  if(root.location.hash!=='#cad')root.history.pushState({...root.history.state,page:'cad'},'','#cad');
+ }
+ root.showPage=function(id,pushHistory=true){
+  if(id==='cad'||!page.page.classList.contains('active')||!instance||!scope())return previous.apply(this,arguments);
+  if(exitDialog)return false;
+  const dirty=instance.hasUnsavedChanges();
+  if(id!=='dashboard'&&pushHistory!==false&&!dirty)return previous.apply(this,arguments);
+  const historyNavigation=pushHistory===false;
+  const words=exitCopy[root.WFOperations.locale()]||exitCopy.en;
+  const owner=instance,actor=scope(),args=Array.from(arguments),receiver=this;
+  const dialog=doc.createElement('dialog');
+  if(typeof dialog.showModal!=='function'){
+   if(root.confirm(words[0]+' '+words[dirty?2:1]))return previous.apply(this,args);
+   if(historyNavigation)restoreCadHistory();return false;
+  }
+  dialog.className='cad-exit-dialog';
+  dialog.setAttribute('aria-labelledby','cad-exit-heading');dialog.setAttribute('aria-describedby','cad-exit-message');
+  const heading=doc.createElement('h2'),message=doc.createElement('p'),actions=doc.createElement('div');
+  heading.id='cad-exit-heading';heading.textContent=words[0];
+  message.id='cad-exit-message';message.textContent=words[dirty?2:1];
+  actions.className='cad-exit-actions';
+  const stay=doc.createElement('button'),leave=doc.createElement('button');
+  stay.type=leave.type='button';stay.className='cad-button cad-primary';leave.className='cad-button';
+  stay.textContent=words[3];stay.autofocus=true;leave.textContent=words[dirty?5:4];
+  actions.append(stay,leave);dialog.append(heading,message,actions);
+  stay.onclick=()=>dialog.close();leave.onclick=()=>dialog.close('leave');
+  dialog.addEventListener('keydown',event=>{
+   if(event.key==='Escape'){event.preventDefault();event.stopPropagation();dialog.close();}
+  });
+  dialog.addEventListener('close',()=>{
+   exitDialog=null;dialog.remove();
+   if(instance!==owner||!page.page.classList.contains('active')||scope()!==actor)return;
+   if(dialog.returnValue==='leave'){
+    if(historyNavigation&&root.location.hash==='#cad')args[1]=true;
+    previous.apply(receiver,args);
+   }else if(historyNavigation)restoreCadHistory();
+  },{once:true});
+  (page.body.querySelector('.wf-cad')||page.body).append(dialog);
+  exitDialog=dialog;dialog.showModal();return false;
+ };
+ new MutationObserver(()=>{if(!page.page.classList.contains('active')&&instance){if(exitDialog?.open)exitDialog.close();instance.dispose();instance=null;}}).observe(page.page,{attributes:true,attributeFilter:['class']});
  const beforeUnload=e=>{if(instance?.hasUnsavedChanges()){e.preventDefault();e.returnValue='';}};root.addEventListener('beforeunload',beforeUnload);
  root.addEventListener('pagehide',()=>{instance?.dispose();instance=null;});
  const updateGuard=()=>root.WFAppUpdates?.registerGuard?.('furniture-cad',()=>!!instance?.hasUnsavedChanges());

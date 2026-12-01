@@ -262,3 +262,25 @@ test('switching account while files.open is in flight fences the old signed down
   assert.equal(reads.length,0);
   assert.deepEqual(calls.map(c=>c.action),['auth.signIn','files.list','files.open','auth.signIn','files.list']);
 });
+
+test('CAD back preserves the current drawing on Escape and confirms a dirty browser Back',async t=>{
+  const {page}=await fixture(t,{linked:true});
+  const back=page.locator('#page-cad .sct-back-btn');
+  await back.click();
+  const dialog=page.getByRole('dialog',{name:'Leave the drawing workspace?'});
+  await dialog.waitFor();
+  assert.equal(await dialog.getByRole('button',{name:'Continue drawing'}).evaluate(el=>el===document.activeElement),true);
+  await page.keyboard.press('Escape');
+  await dialog.waitFor({state:'detached'});
+  assert.equal(await back.evaluate(el=>el===document.activeElement),true);
+  await field(page,'name').fill('Unfinished desk');
+  await page.goBack();
+  await dialog.getByText('Your unsaved changes will be lost if you leave now.').waitFor();
+  await dialog.getByRole('button',{name:'Continue drawing'}).click();
+  assert.equal(await field(page,'name').inputValue(),'Unfinished desk');
+  assert.equal(new URL(page.url()).hash,'#cad');
+  await page.goBack();
+  await dialog.getByRole('button',{name:'Leave without saving'}).click();
+  await page.locator('#page-dashboard.active').waitFor({state:'attached'});
+  assert.equal(await page.evaluate(()=>prompts.length),0);
+});
