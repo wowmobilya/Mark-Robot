@@ -66,3 +66,55 @@
   html:not([data-wf-motion="reduced"]) :is(.wf-app-check-updates,#wfAppUpdate .wf-app-update-refresh):active { transform:scale(.98); }
   @keyframes wf-check-spin { to { transform:rotate(1turn); } }
 }
+
+/* Compact update card uses the application's existing brand colors. */
+@media screen {
+  #wfAppUpdate {
+    inset-inline-start:auto; right:auto; left:50%;
+    transform:translateX(-50%); inline-size:min(32rem,calc(100vw - 20px));
+    display:grid; grid-template-columns:52px minmax(0,1fr); gap:4px 12px;
+    align-items:center; padding:12px; border-radius:17px;
+    background:var(--card,#fff); color:var(--text,#17303d);
+    box-shadow:0 12px 34px #102d3d2b;
+  }
+  html[dir="rtl"] #wfAppUpdate { transform:translateX(-50%); }
+  #wfAppUpdate .wf-app-update-avatar {
+    position:relative; grid-row:1 / span 2; align-self:start;
+    display:grid; place-items:center; inline-size:52px; block-size:52px;
+    border-radius:50%; isolation:isolate;
+  }
+  #wfAppUpdate .wf-app-update-avatar::before {
+    content:""; position:absolute; inset:0; z-index:-1; border-radius:50%;
+    background:conic-gradient(#1c7690,#83bfc3,#ddaf57,#1c7690);
+  }
+  #wfAppUpdate .wf-app-update-avatar img {
+    display:block; inline-size:44px; block-size:44px; padding:5px;
+    object-fit:contain; background:#fff; border-radius:50%;
+  }
+  #wfAppUpdate .wf-app-update-copy { min-inline-size:0; }
+  #wfAppUpdate strong { font-size:14px; line-height:1.35; }
+  #wfAppUpdate p { margin-block-start:4px; font-size:12px; line-height:1.45; overflow-wrap:anywhere; }
+  #wfAppUpdate .wf-app-update-actions { grid-column:2; display:flex; flex-wrap:wrap; justify-content:flex-start; min-inline-size:0; }
+  #wfAppUpdate button { min-inline-size:44px; min-block-size:44px; }
+  #wfAppUpdate .wf-app-update-refresh::before { display:none; }
+  #wfAppUpdateReopen {
+    position:fixed; z-index:89999; inset-inline-end:max(12px,env(safe-area-inset-right),env(safe-area-inset-left));
+    inset-block-end:calc(76px + env(safe-area-inset-bottom)); max-inline-size:calc(100vw - 24px);
+    min-block-size:44px; padding:9px 14px; border:1px solid var(--brand-primary,#153847);
+    border-radius:999px; background:var(--card,#fff); color:var(--text,#17303d);
+    box-shadow:0 6px 20px #102d3d2b; font-family:inherit; font-size:13px; font-weight:700; line-height:1.25; cursor:pointer;
+  }
+  #wfAppUpdateReopen[hidden] { display:none!important; }
+  #wfAppUpdateReopen:focus-visible { outline:3px solid var(--brand-primary,#24647a); outline-offset:3px; }
+  @media(max-width:360px) {
+    #wfAppUpdate { grid-template-columns:44px minmax(0,1fr); gap:4px 9px; padding:10px; }
+    #wfAppUpdate .wf-app-update-avatar { inline-size:44px; block-size:44px; }
+    #wfAppUpdate .wf-app-update-avatar img { inline-size:36px; block-size:36px; }
+    #wfAppUpdate .wf-app-update-actions { grid-column:1/-1; justify-content:flex-end; }
+  }
+}
+@media (prefers-reduced-motion:no-preference) {
+  html:not([data-wf-motion="reduced"]) #wfAppUpdate[data-state="installing"] .wf-app-update-avatar::before { animation:wf-update-orbit 3s linear infinite; }
+  @keyframes wf-update-orbit { to { transform:rotate(1turn); } }
+}
+@media print { #wfAppUpdateReopen { display:none!important; } }

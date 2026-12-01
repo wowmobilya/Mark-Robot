@@ -86,6 +86,11 @@
     fr:{session:'La mise à jour attendra que votre compte puisse être rouvert sans déconnexion.',title:'Une mise à jour est prête',ready:'Vous pouvez actualiser l’application.',draft:'Enregistrez ou annulez vos modifications avant d’actualiser.',dialog:'Fermez la fenêtre ouverte après avoir terminé pour actualiser.',busy:'La mise à jour attend la fin de l’activité en cours.',refresh:'Actualiser',later:'Plus tard',version:'Version',check:'Rechercher des mises à jour',checking:'Vérification…',checked:'Vérification terminée',failed:'Vérification impossible. Réessayez avec une connexion.'},
     ru:{session:'Обновление подождёт, пока учётная запись сможет открыться без выхода.',title:'Доступно обновление',ready:'Теперь можно обновить приложение.',draft:'Сохраните или отмените изменения перед обновлением.',dialog:'Завершите работу и закройте открытое окно для обновления.',busy:'Обновление дождётся завершения текущей операции.',refresh:'Обновить сейчас',later:'Позже',version:'Версия',check:'Проверить обновления',checking:'Проверка…',checked:'Проверка завершена',failed:'Проверка недоступна. Повторите при подключении.'}
   };
+  Object.assign(copy.ar,{preparing:'جارٍ تجهيز التحديث على الجهاز…',installFailed:'تعذّر تجهيز التحديث. سيتحقق التطبيق مجدداً عند توفر الاتصال.'});
+  Object.assign(copy.en,{preparing:'Preparing the update on this device…',installFailed:'The update could not be prepared. The app will check again when connected.'});
+  Object.assign(copy.tr,{preparing:'Güncelleme cihazda hazırlanıyor…',installFailed:'Güncelleme hazırlanamadı. Uygulama bağlantı olduğunda tekrar kontrol edecek.'});
+  Object.assign(copy.fr,{preparing:'Préparation de la mise à jour sur cet appareil…',installFailed:'La préparation a échoué. L’application vérifiera à nouveau avec une connexion.'});
+  Object.assign(copy.ru,{preparing:'Подготовка обновления на устройстве…',installFailed:'Не удалось подготовить обновление. Приложение повторит проверку при подключении.'});
   const language=()=>copy[document.documentElement.lang]||copy.en;
   const state=()=>typeof S==='object'?S:{};
   const isVisible=element=>{const view=window.visualViewport;return visibleElement(element,getComputedStyle,{left:view?.offsetLeft||0,top:view?.offsetTop||0,right:(view?.offsetLeft||0)+(view?.width||window.innerWidth),bottom:(view?.offsetTop||0)+(view?.height||window.innerHeight)});};
@@ -105,10 +110,14 @@
   function revision(root){const settings=state().settings||{};return root.id==='stab-app-identity'?settings.appIdentity:root.id==='stab-product-categories'?settings.productCategories:null;}
   const drafts=createDraftTracker({snapshot,revision});
   let lastInteraction=Date.now(),cameraBusy=false,registration=null,registering=null,autoTimer=0,tickTimer=0,checkTimer=0,ready=false,suspended=false;
+  let installingWorker=null,installing=false,installFailed=false,installDismissed=false;
   const guards=new Map();
   const banner=document.createElement('aside');banner.id='wfAppUpdate';banner.hidden=true;banner.setAttribute('role','status');banner.setAttribute('aria-live','polite');
   const content=document.createElement('div'),title=document.createElement('strong'),detail=document.createElement('p'),actions=document.createElement('div'),refreshButton=document.createElement('button'),laterButton=document.createElement('button');
-  content.className='wf-app-update-copy';actions.className='wf-app-update-actions';refreshButton.type=laterButton.type='button';refreshButton.className='wf-app-update-refresh';laterButton.className='wf-app-update-later';content.append(title,detail);actions.append(refreshButton,laterButton);banner.append(content,actions);document.body.append(banner);
+  const avatar=document.createElement('div'),face=document.createElement('img'),reopen=document.createElement('button');
+  avatar.className='wf-app-update-avatar';avatar.setAttribute('aria-hidden','true');face.alt='';const portraitURL=new URL('assets/mark-update-',script?.src||document.baseURI).href;avatar.append(face);
+  reopen.type='button';reopen.id='wfAppUpdateReopen';reopen.className='wf-app-update-reopen';reopen.hidden=true;
+  content.className='wf-app-update-copy';actions.className='wf-app-update-actions';refreshButton.type=laterButton.type='button';refreshButton.className='wf-app-update-refresh';laterButton.className='wf-app-update-later';content.append(title,detail);actions.append(refreshButton,laterButton);banner.append(avatar,content,actions);document.body.append(banner,reopen);
   function safety(){
     const data=state();let extra=false,downloading=false,sessionUnsafe=false;
     try{
@@ -132,12 +141,34 @@
   }
   function readGuard(){try{return JSON.parse(sessionStorage.getItem(GUARD)||'null');}catch(_){return null;}}
   function writeGuard(value){try{sessionStorage.setItem(GUARD,JSON.stringify(value));return true;}catch(_){return false;}}
+  // Build 33 only probes for APK updates on the dashboard. Employee homes can be other routes.
+  const legacyAndroid=/\bMarkRobotAndroid\/0\.6\.27(?:\s|$)/.test(navigator.userAgent||'');
+  const packageLabel={
+    ar:'تنزيل تحديث أندرويد 0.6.28',en:'Download Android update 0.6.28',tr:'Android 0.6.28 güncellemesini indir',
+    fr:'Télécharger la mise à jour Android 0.6.28',ru:'Скачать обновление Android 0.6.28'
+  };
+  let packageDismissed=false;
+  function offerPackage(){
+    if(!legacyAndroid||navigator.onLine===false||document.documentElement.dataset?.wfAccountState!=='ready')return false;
+    const account=window.WFAccountAccess?.service?.getSnapshot?.()?.currentAccount;
+    return !!account&&account.status==='active'&&account.role!=='owner'&&!document.querySelector('#page-dashboard.active');
+  }
+  function setLabel(node,value){if(node.textContent!==value)node.textContent=value;}
   function render(update=coordinator.status()){
-    const text=language();title.textContent=text.title;detail.textContent=text[update.reason]||text.ready;refreshButton.textContent=text.refresh;laterButton.textContent=text.later;
-    refreshButton.disabled=!update.canReload;banner.hidden=!update.available||update.dismissed||update.reloaded;
+    const text=language(),pendingInstall=!update.available&&(installing||installFailed);
+    const packageOffer=!update.available&&!pendingInstall&&offerPackage();
+    const packageBlock=packageOffer?blocking(safety()):'';
+    const packageAction=packageLabel[document.documentElement.lang]||packageLabel.en;
+    const available=update.available||pendingInstall||packageOffer,dismissed=packageOffer?packageDismissed:update.available?update.dismissed:installDismissed;
+    setLabel(title,text.title);setLabel(detail,pendingInstall?(installing?text.preparing:text.installFailed):(text[packageBlock||update.reason]||text.ready));setLabel(refreshButton,packageOffer?packageAction:text.refresh);setLabel(laterButton,text.later);
+    refreshButton.disabled=packageOffer?!!packageBlock:pendingInstall||!update.canReload;banner.hidden=!available||dismissed||update.reloaded;
+    banner.dataset.state=installing&&!update.available?'installing':refreshButton.disabled?'blocked':'ready';
+    const expressionURL=portraitURL+banner.dataset.state+'.svg';
+    if(available&&face.src!==expressionURL)face.src=expressionURL;
+    setLabel(reopen,text.title);reopen.hidden=!available||!dismissed||update.reloaded;
     if(!banner.hidden){const header=[...document.querySelectorAll('.navbar,.page.active > .sct-sticky-header')].find(isVisible);banner.style.setProperty('--wf-update-top',Math.max(12,header?header.getBoundingClientRect().bottom+8:12)+'px');}
-    if(versionLabel)versionLabel.textContent=text.version+' '+release;
-    if(checkButton&&!checkButton.disabled)checkButton.textContent=text.check;
+    if(versionLabel)setLabel(versionLabel,text.version+' '+release);
+    if(checkButton&&!checkButton.disabled)setLabel(checkButton,text.check);
     const ticking=update.available&&!update.dismissed&&!update.reloaded&&!suspended&&document.visibilityState==='visible';
     if(ticking&&!tickTimer)tickTimer=setInterval(()=>{render();scheduleAuto();},1000);
     if(!ticking){clearInterval(tickTimer);tickTimer=0;}
@@ -162,12 +193,23 @@
     if(!navigator.serviceWorker)return null;
     registering=navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{
       registration=reg;
-      reg.addEventListener('updatefound',()=>{const installing=reg.installing;if(installing)installing.addEventListener('statechange',inspectController);});
+      reg.addEventListener('updatefound',()=>observeInstalling(reg.installing));
+      observeInstalling(reg.installing);
       inspectController();return reg;
     }).catch(()=>null).finally(()=>registering=null);
     return registering;
   }
   const check=createChecker({registration:register,visible:()=>document.visibilityState==='visible',online:()=>navigator.onLine!==false});
+  function observeInstalling(worker){
+    if(!navigator.serviceWorker?.controller||!worker||worker===installingWorker)return;
+    installingWorker=worker;installing=true;installFailed=false;installDismissed=false;render();
+    const changed=()=>{
+      if(worker!==installingWorker)return;
+      if(worker.state==='redundant'){installing=false;installFailed=true;installingWorker=null;render();return;}
+      if(worker.state==='activated'){installing=false;installFailed=false;installingWorker=null;inspectController();render();}
+    };
+    worker.addEventListener('statechange',changed);changed();
+  }
   function inspectController(){
     const controller=navigator.serviceWorker?.controller;
     if(controller&&controller.state!=='activated'){controller.addEventListener('statechange',inspectController,{once:true});return;}
@@ -203,7 +245,14 @@
   const savedSettings=(_result,before)=>{if(state().settings!==before)for(const id of ['company','bank','invoice','currency'])drafts.clean(document.getElementById('stab-'+id));};savedSettings.before=()=>state().settings;wrap('saveSettings',savedSettings);
   const savedInvoice=(_result,before)=>{const invoices=state().invoices||[];if(invoices.length!==before.length||invoices.some((invoice,index)=>invoice!==before[index]))drafts.clean(document.getElementById('page-create-invoice'));};savedInvoice.before=()=>[...(state().invoices||[])];wrap('saveInvoice',savedInvoice);
   const savedPayment=(_result,before)=>{const payments=state().payments||[];if(payments.length!==before.length||payments.some((payment,index)=>payment!==before[index]))drafts.clean(document.getElementById('page-payment-management'));};savedPayment.before=()=>[...(state().payments||[])];wrap('addPaymentToInv',savedPayment);
-  refreshButton.addEventListener('click',()=>coordinator.attempt(true));laterButton.addEventListener('click',()=>coordinator.dismiss());
+  refreshButton.addEventListener('click',()=>{
+    if(!coordinator.status().available&&!installing&&!installFailed&&offerPackage()&&!blocking(safety())){
+      // Legacy WebView hands a gesture on this official Pages origin to Android's browser.
+      location.assign('https://wowmobilya.github.io/Mark-Robot/android-updates/releases/mark-robot-34.apk');
+    }else coordinator.attempt(true);
+  });
+  laterButton.addEventListener('click',()=>{if(coordinator.status().available)coordinator.dismiss();else{installDismissed=true;packageDismissed=true;render();}});
+  reopen.addEventListener('click',()=>{if(coordinator.status().available)coordinator.reveal();else{installDismissed=false;packageDismissed=false;render();}});
   navigator.serviceWorker?.addEventListener('controllerchange',inspectController);
   document.addEventListener('visibilitychange',checkVisible);window.addEventListener('focus',checkVisible);window.addEventListener('online',checkVisible);
   window.addEventListener('pagehide',()=>{suspended=true;if(androidHost)preserveResumedDocument=true;stopTimers();});

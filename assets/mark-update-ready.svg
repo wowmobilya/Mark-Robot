@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="60 -70 480 480" role="img" aria-label="Mark Robot">
+  <defs>
+    <g id="eye">
+      <path d="M -29 -70 Q 0 -80 29 -70" fill="none" stroke="#171923" stroke-width="7" stroke-linecap="round" />
+      <ellipse rx="34" ry="50" fill="#171923" />
+      <ellipse cx="-10" cy="-18" rx="10" ry="13" fill="#fff" />
+      <circle cx="13" cy="19" r="4" fill="#d7d7dd" />
+    </g>
+  </defs>
+  <g><use href="#eye" transform="translate(174 147.84)" /></g>
+  <g fill="none" stroke="#171923" stroke-linecap="round">
+    <path d="M 397 81 Q 426 67 455 78" stroke-width="7" />
+    <path d="M 394 151 Q 423 121 456 146 M 263 249 Q 300 287 337 249" stroke-width="10" />
+  </g>
+  </svg>

@@ -37,8 +37,9 @@
     const pointers=new Set();
     let backdrop='paper',gridMode='moving';
     let history=[],future=[],saved='',pendingFile=null,recipe=null,recipeBusy=false,recipeAllowed=false,recipeGeneration=0,revision=0;
-    let surface,board,inspector,takeoff,partList,status,toolsRow,traceActions,recipeBox,projectInput,info,docState,files,unitBox,homeWidth=1;
-    let observer,unsubscribe,editGeneration=0,intersectionSnap=false;
+    let surface,board,inspector,takeoff,partList,status,toolsRow,traceActions,recipeBox,projectInput,info,docState,files,unitBox,homeWidth=1,viewHost,viewSwitch;
+    let currentView=2,viewSequence=0,planeDraftActive=false;
+    let observer,unsubscribe,editGeneration=0,intersectionSnap=false,drawerOpen=null;
     let cloudBox,cloudSaveAllowed=false,cloudOpenAllowed=false,cloudOperation=null,cloudRetry=null,cloudRetryRetired=false,cloudPage=null,cloudMessage='';
     const privateCopies=adapter.privateCopies;
     const projectKey=()=>JSON.stringify(project);
@@ -82,9 +83,10 @@
       const checkScope=token(),generation=recipeGeneration;
       return ()=>{checkScope();if(!recipeAllowed||generation!==recipeGeneration)throw Error('scopeChanged');};
     }
-    function changed(){return !!scope&&(formDirty||titleDirty||trace.length>0||mode==='outline'||saved!==projectKey());}
+    function changed(){return !!scope&&(planeDraftActive||formDirty||titleDirty||trace.length>0||mode==='outline'||saved!==projectKey());}
     function canLeave(){return !guard()||!changed()||root.confirm(t('discard'));}
     function reset(p,clean){
+      currentView=2;viewSequence++;planeDraftActive=false;
       if(dimensionPress){clearTimeout(dimensionPress.timer);dimensionPress=null;}
       cancelCloudOperation();cloudPage=null;cloudRetry=null;cloudRetryRetired=false;cloudMessage='';fileToken++;
       project=p;selected=p.parts[0]?.id||'';history=[];future=[];pendingFile=null;
@@ -112,7 +114,7 @@
     function getPart(){return project.parts.find(p=>p.id===selected);}
     function id(){let value;do{value='part-'+(++serialPart);}while(project.parts.some(p=>p.id===value));return value;}
     function beforeAction(){
-      if(formDirty||titleDirty||mode==='outline'){msg('pendingForm');return false;}return true;
+      if(planeDraftActive||formDirty||titleDirty||mode==='outline'){msg('pendingForm');return false;}return true;
     }
     function checkpoint(){history.push({project,selected});if(history.length>35)history.shift();future=[];}
     function commit(p,next=selected,{fit=false}={}){
@@ -130,13 +132,13 @@
     }
     function updateFlags(){
       if(!toolsRow)return;
-      for(const key of ['select','pan','scroll'])toolsRow.querySelector('[data-cad-action="'+key+'"]')?.setAttribute('aria-pressed',String(mode===key));
-      for(const [k,stack] of [['undo',history],['redo',future]]){const b=toolsRow.querySelector('[data-cad-action="'+k+'"]');if(b)b.disabled=!stack.length||formDirty||mode==='outline';}
+      for(const key of ['select','pan','scroll'])surface.querySelector('[data-cad-action="'+key+'"]')?.setAttribute('aria-pressed',String(mode===key));
+      for(const [k,stack] of [['undo',history],['redo',future]]){const b=surface.querySelector('[data-cad-action="'+k+'"]');if(b)b.disabled=!stack.length||formDirty||mode==='outline';}
       docState.textContent=t(changed()?'unsaved':'ready');docState.dataset.dirty=String(changed());
       surface.dataset.tool=mode;
       const review=recipeBox?.querySelector('[data-cad-action="review"]');
       if(review)setReviewCaption(review);
-      for(const button of surface.querySelectorAll('.cad-kit .cad-mode-switch [data-cad-action="linearView"],.cad-kit .cad-mode-switch [data-cad-action="photo3d"]'))button.disabled=!getPart();
+      for(const button of surface.querySelectorAll('.cad-mode-switch [data-cad-action="linearView"]'))button.disabled=!getPart();
     }
     function newShape(type){
       if(!beforeAction())return;
@@ -273,15 +275,15 @@
           detecting=true;cancelRequested=false;detect.disabled=true;detectAuto.disabled=true;stopDetection.hidden=false;notice.textContent=t('photoAiLoading');
           try{
             const seed=automatic?null:points[2];
-            const image=await createImageBitmap(bitmap,{resizeWidth:canvas.width,resizeHeight:canvas.height});
-            if(cancelRequested){image.close();throw Error('cancelled');}
-            if(!alive||owner!==epoch||!guard()||!dialog.open){image.close();return;}
-            worker=new Worker(new URL('cad-photo-worker.js',scriptBase));
+            const image=worker?null:await createImageBitmap(bitmap,{resizeWidth:canvas.width,resizeHeight:canvas.height});
+            if(cancelRequested){image?.close();throw Error('cancelled');}
+            if(!alive||owner!==epoch||!guard()||!dialog.open){image?.close();return;}
+            if(!worker)worker=new Worker(new URL('cad-photo-worker.js',scriptBase));
             const {boundary,width:w,height:h,isolated:detectedImage}=await new Promise((resolve,reject)=>{
               rejectDetection=reject;
               worker.onmessage=event=>event.data.error?reject(Error(event.data.error)):resolve(event.data);
               worker.onerror=()=>reject(Error('Worker failed'));
-              worker.postMessage({image,auto:automatic,x:seed?.[0]/canvas.width,y:seed?.[1]/canvas.height},[image]);
+              worker.postMessage({image,auto:automatic,x:seed?.[0]/canvas.width,y:seed?.[1]/canvas.height},image?[image]:[]);
             });
             if(!alive||owner!==epoch||!guard()||!dialog.open||JSON.stringify([points,pendingBoundary])!==original){detectedImage?.close();return;}
             const outline=boundary.map(([x,y])=>[x*canvas.width/w,y*canvas.height/h]);
@@ -289,8 +291,8 @@
             isolatedImage?.close();isolatedImage=detectedImage||null;
             isolated=true;restore.hidden=false;isolate.hidden=true;
             notice.textContent=t(isolatedImage?'photoAiAutoHelp':'photoMaskFallback');paintPhoto();
-          }catch(error){notice.textContent=error.message==='cancelled'?'':t('photoAiFailed');}
-          finally{worker?.terminate();worker=null;rejectDetection=null;detecting=false;detect.disabled=false;detectAuto.disabled=false;stopDetection.hidden=true;}
+          }catch(error){worker?.terminate();worker=null;notice.textContent=error.message==='cancelled'?'':t('photoAiFailed');}
+          finally{rejectDetection=null;detecting=false;detect.disabled=false;detectAuto.disabled=false;stopDetection.hidden=true;}
         }
         const detect=btn('photoAi',()=>detectOutline(false));
         const detectAuto=btn('photoAiAuto',()=>detectOutline(true));
@@ -318,21 +320,44 @@
         const adjust=el('details','cad-photo-extra');adjust.append(el('summary','',t('photoAdjust')),el('p','',t('photoAiHelp')),detect,undo,resetOutline);
         const offline=el('details','cad-photo-extra');offline.append(el('summary','',t('photoOfflineOptions')),offlineButton,offlineStatus);
         dialog.append(head,stepIndicator,el('p','cad-photo-guidance',t('photoHelp')),visual,notice,detectActions,settings,reviewActions,adjust,offline);
-        dialog.addEventListener('close',()=>{cancelRequested=true;worker?.terminate();worker=null;rejectDetection?.(Error('cancelled'));isolatedImage?.close();bitmap.close();dialog.remove();},{once:true});
+        function closePhoto(){
+          if(closeCamera!==closePhoto)return;
+          closeCamera=null;cancelRequested=true;worker?.terminate();worker=null;rejectDetection?.(Error('cancelled'));
+          isolatedImage?.close();bitmap.close();dialog.remove();
+        }
+        closeCamera?.();closeCamera=closePhoto;dialog.addEventListener('close',closePhoto,{once:true});
         surface.append(dialog);paintPhoto();dialog.showModal();
       }
       const camera=el('dialog','cad-photo-dialog cad-camera'),video=el('video'),status=el('p','cad-status');
       video.muted=true;video.autoplay=true;video.playsInline=true;
       const shoot=btn('takePhoto',()=>{
         if(!video.videoWidth||!guard())return;
-        const frame=el('canvas'),scale=Math.min(1,1600/Math.max(video.videoWidth,video.videoHeight));
-        frame.width=Math.round(video.videoWidth*scale);frame.height=Math.round(video.videoHeight*scale);
-        frame.getContext('2d').drawImage(video,0,0,frame.width,frame.height);
+        let w=video.videoWidth,h=video.videoHeight;
+        const rect=video.getBoundingClientRect();
+        if(!camera.classList.contains('cad-camera-fit')&&rect.width&&rect.height){
+          const ratio=rect.width/rect.height;
+          if(w/h>ratio)w=h*ratio;else h=w/ratio;
+        }
+        const frame=el('canvas'),scale=Math.min(1,1600/Math.max(w,h));
+        frame.width=Math.max(1,Math.round(w*scale));frame.height=Math.max(1,Math.round(h*scale));
+        frame.getContext('2d').drawImage(video,(video.videoWidth-w)/2,(video.videoHeight-h)/2,w,h,0,0,frame.width,frame.height);
         stop();frame.toBlob(blob=>openPhoto(blob),'image/jpeg',0.95);
       },{primary:true});
-      shoot.disabled=true;let stream=null,closed=false;
+      shoot.disabled=true;let stream=null,closed=false,lightTimer;
+      const meter=el('canvas');meter.width=32;meter.height=24;
+      const lightContext=meter.getContext('2d',{willReadFrequently:true});
+      function checkExposure(){
+        if(closed||!lightContext||video.readyState<2)return;
+        lightContext.drawImage(video,0,0,32,24);
+        const pixels=lightContext.getImageData(0,0,32,24).data;
+        let sum=0;
+        for(let i=0;i<pixels.length;i+=4)sum+=(pixels[i]*0.2126+pixels[i+1]*0.7152+pixels[i+2]*0.0722);
+        const mean=sum/(pixels.length/4);
+        const hint=mean<42?t('cameraDark'):mean>235?t('cameraBright'):'';
+        if(status.textContent!==hint)status.textContent=hint;
+      }
       function stop(){
-        if(closed)return;closed=true;stream?.getTracks().forEach(track=>track.stop());
+        if(closed)return;closed=true;clearInterval(lightTimer);stream?.getTracks().forEach(track=>track.stop());
         video.srcObject=null;camera.remove();document.removeEventListener('visibilitychange',hide);
         if(closeCamera===stop)closeCamera=null;
       }
@@ -340,13 +365,22 @@
       closeCamera?.();closeCamera=stop;document.addEventListener('visibilitychange',hide);
       camera.addEventListener('close',stop,{once:true});
       const gallery=btn('galleryPhoto',()=>{stop();input.removeAttribute('capture');input.click();});
-      const actions=el('div','cad-camera-actions'); actions.append(shoot,gallery,btn('cancel',stop)); camera.append(el('h3','',t('photoTrace')),video,status,actions);surface.append(camera);camera.showModal();
+      const fit=btn('cameraFit',()=>{
+        fit.setAttribute('aria-pressed',String(camera.classList.toggle('cad-camera-fit')));
+      });
+      fit.setAttribute('aria-pressed','false');
+      const top=el('header','cad-camera-top'),actions=el('div','cad-camera-actions');
+      top.append(btn('cancel',stop),el('h3','',t('photoTrace')),fit);
+      actions.append(gallery,shoot);
+      status.setAttribute('role','status');
+      camera.append(video,top,status,actions);surface.append(camera);camera.showModal();
       video.onloadeddata=()=>{shoot.disabled=!video.videoWidth;};
       (async()=>{
         try{
           stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false});
           if(closed||!alive||epoch!==owner||!guard()){stream.getTracks().forEach(track=>track.stop());return;}
           video.srcObject=stream;await video.play();
+          if(!closed){checkExposure();lightTimer=setInterval(checkExposure,750);}
         }catch{if(!closed)status.textContent=t('cameraFailed');}
       })();
     }
@@ -437,20 +471,33 @@
       refresh();msg('');
     }
     function dimensionModes(current,change){
-      const group=el('div','cad-mode-switch');
-      group.setAttribute('role','group');group.setAttribute('aria-label',t('displayMode'));
+      const group=el('details','cad-mode-switch'),summary=el('summary','cad-button',''+current+'D'),menu=el('div','cad-mode-menu');
+      summary.setAttribute('aria-label',t('displayMode'));group.append(summary,menu);
+      group.addEventListener('keydown',event=>{if(event.key==='Escape'&&group.open){event.preventDefault();event.stopPropagation();group.open=false;summary.focus();}});
       for(const [value,key] of [[1,'linearView'],[2,'drawingView'],[3,'photo3d']]){
-        const button=btn(key,()=>change(value));
-        button.textContent=value+'D';button.setAttribute('aria-pressed',String(value===current));group.append(button);
+        const button=btn(key,()=>{group.open=false;const drawer=surface.querySelector('.cad-command-drawer');if(drawer){drawer.open=false;drawerOpen=false;}change(value);});
+        button.textContent=value+'D';button.setAttribute('aria-pressed',String(value===current));menu.append(button);
       }
       return group;
     }
     function previewSelectedPart(initial=3){
       if(!beforeAction())return;
-      const part=getPart();if(!part){msg('waiting');return;}
+      if(initial===2){
+        currentView=2;viewSequence++;viewHost.hidden=true;viewHost.replaceChildren();board.style.display='';info.hidden=false;
+        info.parentElement.querySelector('.cad-empty').hidden=!!project.parts.length||mode==='outline';
+        if(viewSwitch){viewSwitch.querySelector('summary').textContent='2D';viewSwitch.querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===1)));}
+        paint();board.focus({preventScroll:true});return;
+      }
+      const selectedPart=getPart();if(!selectedPart&&initial!==3){msg('waiting');return;}
+      const part=selectedPart||{type:'panel',x:0,y:0,width:600,height:350};
+      const selectedAtOpen=selected;
+      currentView=initial;
+      info.parentElement.querySelector('.cad-empty').hidden=true;
+      if(viewSwitch){viewSwitch.querySelector('summary').textContent=initial+'D';viewSwitch.querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i+1===initial)));}
+      board.style.display='none';info.hidden=true;viewHost.hidden=false;viewHost.replaceChildren();
       const owner=epoch,version=revision;
-      let projectExtrusion,loadSequence=0;
-      const dialog=el('dialog','cad-photo-dialog'),preview=svg('svg',{role:'img','aria-label':t('photo3d')});
+      let projectExtrusion,loadSequence=++viewSequence;
+      const panel=el('section','cad-inline-preview'),preview=svg('svg',{role:'img','aria-label':t('photo3d')});
       preview.style.cssText='display:block;width:100%;height:300px;background:#e8eff1;border-radius:12px';
       const thickness=field('previewThickness',part.thickness??18,'number',t('photoThickness'));
       thickness.input.min='0';thickness.input.required=true;
@@ -458,6 +505,49 @@
       const dims=core.size(part);
       const dimensions=el('p','cad-muted',t('previewDimensions')+' '+pretty(dims.width)+' × '+pretty(dims.height)+' mm');dimensions.dir='auto';
       let turns=0;
+      const plane=el('div','cad-plane-controls'),planeField=field('planeVertices','','textarea',t('vertices'));
+      planeField.input.rows=4;planeField.input.dir='ltr';plane.hidden=true;
+      function projectPlane([x,y]){
+        const [rx,ry]=[[x,y],[-y,x],[-x,-y],[y,-x]][turns];
+        return [(rx-ry)*Math.sqrt(3)/2,(rx+ry)/2];
+      }
+      function unprojectPlane([x,y]){
+        const a=x/(Math.sqrt(3)/2),b=2*y,rx=(a+b)/2,ry=(b-a)/2;
+        return [[rx,ry],[ry,-rx],[-rx,-ry],[-ry,rx]][turns];
+      }
+      function planePoints(){return planeField.input.value.trim()?parsePoints(planeField.input.value):[];}
+      function planeEnd(){planeDraftActive=false;plane.hidden=true;draw.hidden=false;inspector.inert=false;updateFlags();render();}
+      const draw=btn('drawPlane',()=>{
+        if(!beforeAction())return;
+        planeDraftActive=true;plane.hidden=false;draw.hidden=true;inspector.inert=true;planeField.input.value='';updateFlags();render();
+      });
+      const removePoint=btn('planeUndo',()=>{
+        try{const points=planePoints();points.pop();planeField.input.value=points.map(p=>p.join(', ')).join('\n');render();}catch{note.textContent=t('badGeometry');}
+      });
+      const cancelPlane=btn('cancel',planeEnd);
+      const finishPlane=btn('closeOutline',()=>{
+        if(!planeDraftActive||owner!==epoch||version!==revision||selected!==selectedAtOpen||!guard())return;
+        try{
+          const depth=thickness.input.valueAsNumber;
+          if(!Number.isFinite(depth)||depth<=0)throw Error('badGeometry');
+          const shape=core.makeOutline(planePoints());
+          const next={...shape,x:part.x+shape.x,y:part.y+shape.y,id:id(),name:t('outline')+' '+(project.parts.length+1),quantity:1,material:'',thickness:depth};
+          const candidate=core.validateProject({...project,parts:[...project.parts,next]});
+          planeDraftActive=false;inspector.inert=false;commit(candidate,next.id,{fit:true});
+        }catch{note.textContent=t('badGeometry');}
+      },{primary:true});
+      plane.append(el('p','cad-muted',t('planeHelp')),planeField.label,removePoint,finishPlane,cancelPlane);
+      planeField.input.addEventListener('input',render);
+      preview.addEventListener('pointerdown',event=>{
+        if(!planeDraftActive||!guard()||event.button!==0)return;
+        try{
+          const ctm=preview.getScreenCTM();if(!ctm)return;
+          const point=preview.createSVGPoint();point.x=event.clientX;point.y=event.clientY;
+          const local=point.matrixTransform(ctm.inverse()),xy=unprojectPlane([local.x,local.y]).map(value=>Math.round(value*100)/100);
+          const points=planePoints();if(points.length>=core.limits.vertices){note.textContent=t('tooLarge');return;}
+          points.push(xy);planeField.input.value=points.map(p=>p.join(', ')).join('\n');render();event.preventDefault();
+        }catch{note.textContent=t('badGeometry');}
+      });
       function vertices(){
         if(part.type==='outline')return part.points;
         if(part.type==='circle')return Array.from({length:64},(_,i)=>{
@@ -480,37 +570,44 @@
         const all=[...model.top,...model.faces.flat()],xs=all.map(p=>p[0]),ys=all.map(p=>p[1]);
         const minX=Math.min(...xs),minY=Math.min(...ys),width=Math.max(...xs)-minX,height=Math.max(...ys)-minY,pad=Math.max(width,height)*.1||1;
         preview.setAttribute('viewBox',[minX-pad,minY-pad,width+2*pad,height+2*pad].join(' '));preview.replaceChildren();
-        for(const face of model.faces)preview.append(svg('polygon',{points:face.map(p=>p.join(',')).join(' '),fill:'#81a5a8',stroke:'#36565b','stroke-width':pad/25}));
-        preview.append(svg('polygon',{points:model.top.map(p=>p.join(',')).join(' '),fill:'#cbe0dc',stroke:'#36565b','stroke-width':pad/25}));note.textContent='';
+        if(selectedPart){
+          for(const face of model.faces)preview.append(svg('polygon',{points:face.map(p=>p.join(',')).join(' '),fill:'#81a5a8',stroke:'#36565b','stroke-width':pad/25}));
+          preview.append(svg('polygon',{points:model.top.map(p=>p.join(',')).join(' '),fill:'#cbe0dc',stroke:'#36565b','stroke-width':pad/25}));
+        }
+        note.textContent='';
+        if(planeDraftActive||!selectedPart){
+          const corners=[[0,0],[dims.width,0],[dims.width,dims.height],[0,dims.height]].map(projectPlane);
+          preview.append(svg('polygon',{points:corners.map(p=>p.join(',')).join(' '),fill:'#d6eae7','fill-opacity':'.32',stroke:'#006854','stroke-width':pad/35,'stroke-dasharray':pad/6+' '+pad/9,'data-plane':''}));
+          try{
+            const points=planePoints().map(projectPlane);
+            if(points.length>1)preview.append(svg('polyline',{points:points.map(p=>p.join(',')).join(' '),fill:'none',stroke:'#b24919','stroke-width':pad/20}));
+            for(const [x,y] of points)preview.append(svg('circle',{cx:x,cy:y,r:pad/9,fill:'#b24919'}));
+          }catch{note.textContent=t('badGeometry');}
+        }
       }
       thickness.input.addEventListener('input',render);
-      const rotate=btn('photoRotate',()=>{turns=(turns+1)%4;render();}),close=btn('cancel',()=>dialog.close());
+      const rotate=btn('photoRotate',()=>{turns=(turns+1)%4;render();});
       let current=initial;
       const heading=el('h3'),linear=svg('svg',{viewBox:'0 0 320 90',role:'img','aria-label':t('linearView')});
       linear.style.cssText='display:block;width:100%;height:auto;color:var(--cad-ink)';
       linear.append(svg('path',{d:'M20 36H300 M20 25V47 M300 25V47',fill:'none',stroke:'currentColor','stroke-width':2}));
       const measure=svg('text',{x:160,y:70,'text-anchor':'middle',fill:'currentColor'});measure.textContent=pretty(dims.width)+' mm';linear.append(measure);
-      const modes=dimensionModes(initial,value=>{if(value===2){loadSequence++;dialog.close();return;}current=value;selectMode();});
       async function selectMode(){
-        const sequence=++loadSequence;
+        const sequence=loadSequence;
         const flat=current===1;
         heading.textContent=t(flat?'linearView':'photo3d');linear.style.display=flat?'block':'none';
-        preview.style.display=flat?'none':'block';thickness.label.hidden=flat;rotate.hidden=flat;note.hidden=flat;
-        hint.hidden=flat||!!part.thickness;dimensions.hidden=flat;
-        Array.from(modes.children).forEach((button,i)=>button.setAttribute('aria-pressed',String(i+1===current)));
+        preview.style.display=flat?'none':'block';thickness.label.hidden=flat;rotate.hidden=flat;draw.hidden=flat;note.hidden=flat;
+        hint.hidden=flat||!!part.thickness;dimensions.hidden=flat||!selectedPart;
         if(flat)return;
         if(!projectExtrusion){
           try{({projectExtrusion}=await import(new URL('cad-photo-extrusion.mjs',scriptBase).href));}
-          catch{if(dialog.open&&sequence===loadSequence){note.textContent=t('previewUnavailable');}return;}
+          catch{if(panel.isConnected&&sequence===viewSequence){note.textContent=t('previewUnavailable');}return;}
         }
-        if(!alive||!dialog.open||sequence!==loadSequence||owner!==epoch||version!==revision||selected!==part.id||!guard())return;
+        if(!alive||!panel.isConnected||sequence!==viewSequence||owner!==epoch||version!==revision||selected!==selectedAtOpen||!guard())return;
         render();
       }
       const hint=el('p','cad-muted',t('previewThicknessDefault'));
-      dialog.append(heading,modes,linear,dimensions,thickness.label,hint);
-
-      dialog.append(note,preview,rotate,close);surface.append(dialog);
-      dialog.addEventListener('close',()=>{loadSequence++;dialog.remove();},{once:true});dialog.showModal();selectMode();
+      panel.append(heading,linear,dimensions,thickness.label,hint,note,preview,rotate,draw,plane);viewHost.append(panel);selectMode();
     }
     function renderInspector(){
       inspector.replaceChildren();
@@ -546,12 +643,50 @@
       }
       form.addEventListener('input',()=>{if(owner===epoch&&form.isConnected&&guard()){formDirty=true;updateFlags();}});
       form.addEventListener('submit',event=>{event.preventDefault();if(owner===epoch&&form.isConnected&&guard())try{apply();}catch(e){handle(e);}});
+      if(p.type==='outline'){
+        const section=el('section','cad-angle-editor'),heading=el('h3','',t('editAngle'));
+        const vertex=field('angleVertex',undefined,'select',t('angleVertex'));
+        p.points.forEach((_,i)=>{const option=el('option','',String(i+1));option.value=String(i);vertex.input.append(option);});
+        const angle=field('interiorAngle','','number',t('interiorAngle'));angle.input.min='0.01';angle.input.max='359.99';angle.input.step='any';
+        const note=el('p','cad-status');note.setAttribute('role','status');
+        const sketch=svg('svg',{role:'img','aria-label':t('anglePreview'),viewBox:'-10 -10 120 120'});
+        sketch.style.cssText='display:block;width:100%;height:140px;background:#f2f7f7;border-radius:10px';
+        function geometry(){
+          const points=parsePoints(inputs.vertices.value);core.makeOutline(points);
+          const index=Number(vertex.input.value),previous=points[(index+points.length-1)%points.length],at=points[index],next=points[(index+1)%points.length];
+          if(!at||!previous||!next)throw Error('badGeometry');
+          const area=points.reduce((sum,point,i)=>{const n=points[(i+1)%points.length];return sum+point[0]*n[1]-point[1]*n[0];},0);
+          const winding=Math.sign(area),a=[previous[0]-at[0],previous[1]-at[1]],b=[next[0]-at[0],next[1]-at[1]];
+          let value=Math.atan2((b[0]*a[1]-b[1]*a[0])*winding,a[0]*b[0]+a[1]*b[1])*180/Math.PI;
+          if(value<0)value+=360;
+          return {points,index,at,a,b,winding,value};
+        }
+        function show(points,index){
+          const xs=points.map(q=>q[0]),ys=points.map(q=>q[1]),minX=Math.min(...xs),minY=Math.min(...ys),scale=90/Math.max(Math.max(...xs)-minX,Math.max(...ys)-minY);
+          const view=points.map(([x,y])=>[(x-minX)*scale,90-(y-minY)*scale]);sketch.replaceChildren();
+          sketch.append(svg('polygon',{points:view.map(q=>q.join(',')).join(' '),fill:'#d8eee4',stroke:'#176478','stroke-width':1}));
+          sketch.append(svg('circle',{cx:view[index][0],cy:view[index][1],r:2.5,fill:'#cc7221'}));
+        }
+        function readAngle(){try{const g=geometry();angle.input.value=String(Math.round(g.value*10000)/10000);show(g.points,g.index);note.textContent='';}catch{note.textContent=t('badGeometry');}}
+        vertex.input.addEventListener('change',readAngle);
+        const previewAngle=btn('anglePreview',()=>{
+          try{
+            const g=geometry(),degrees=angle.input.valueAsNumber;
+            if(!Number.isFinite(degrees)||degrees<=0||degrees>=360||Math.abs(degrees-180)<1e-8)throw Error('badGeometry');
+            const radians=-g.winding*degrees*Math.PI/180,unit=Math.hypot(...g.a),edge=Math.hypot(...g.b),c=Math.cos(radians),s=Math.sin(radians);
+            const direction=[(g.a[0]*c-g.a[1]*s)/unit,(g.a[0]*s+g.a[1]*c)/unit];
+            const next=(g.index+1)%g.points.length;g.points[next]=[g.at[0]+edge*direction[0],g.at[1]+edge*direction[1]];
+            core.makeOutline(g.points);inputs.vertices.value=g.points.map(q=>q.join(', ')).join('\n');formDirty=true;updateFlags();show(g.points,g.index);note.textContent=t('anglePreviewReady');
+          }catch{note.textContent=t('badGeometry');}
+        });
+        section.append(heading,vertex.label,angle.label,previewAngle,note,sketch);inspector.append(form,section);readAngle();
+      }
       const buttons=el('div','cad-edit-actions');
       buttons.append(btn('apply',apply,{primary:true}),btn('cancel',cancelEdit),btn('remove',()=>{
         if(!beforeAction())return;
         const parts=project.parts.filter(q=>q.id!==p.id);commit({...project,parts},parts[0]?.id||'');
       }));
-      inspector.append(form,buttons);
+      if(p.type!=='outline')inspector.append(form);inspector.append(buttons);
     }
     const pretty=(n,d=3)=>new Intl.NumberFormat(lang,{maximumFractionDigits:d}).format(n);
     function renderParts(){
@@ -648,6 +783,7 @@
       const result=core.importDxf(text,{unit});unitBox.replaceChildren();pendingFile=null;
       if(!result.ok){
         if(result.issues[0].code==='chooseUnits'){
+          const drawer=surface.querySelector('.cad-command-drawer');if(drawer){drawer.open=true;drawerOpen=true;}
           pendingFile=text;const f=field('unit',undefined,'select');
           f.input.append(option('',t('choose')),...Object.entries(unitNames).map(([k,v])=>option(k,v)));
           unitBox.append(f.label,btn('retry',()=>{if(pendingFile&&f.input.value&&beforeAction())importText(pendingFile,Number(f.input.value));}));
@@ -1026,11 +1162,12 @@
     }
     function refresh(){
       if(!scope||!surface)return;projectInput.value=project.name;renderInspector();renderParts();paint();updateFlags();
-      info.parentElement.querySelector('.cad-empty').hidden=!!project.parts.length||mode==='outline';
+      if(currentView!==2&&viewHost&&!planeDraftActive&&!formDirty&&!titleDirty&&mode!=='outline')previewSelectedPart(!getPart()&&currentView===1?2:currentView);
+      info.parentElement.querySelector('.cad-empty').hidden=currentView!==2||!!project.parts.length||mode==='outline';
       traceActions.hidden=mode!=='outline';
     }
     function build(){
-      observer?.disconnect();surface?.replaceChildren();host.replaceChildren();surface=el('section','wf-cad');surface.dir=lang==='ar'?'rtl':'ltr';surface.lang=lang;host.append(surface);
+      closeCamera?.();observer?.disconnect();surface?.replaceChildren();host.replaceChildren();surface=el('section','wf-cad');surface.dir=lang==='ar'?'rtl':'ltr';surface.lang=lang;host.append(surface);
       board=toolsRow=status=projectInput=inspector=takeoff=partList=traceActions=recipeBox=info=docState=files=unitBox=cloudBox=null;
       if(!scope){surface.append(el('p','cad-locked',t('locked')));return;}
       surface.addEventListener('keydown',keydown);
@@ -1048,7 +1185,7 @@
       title.append(titleLine,docField.label);bar.append(title);
       const actions=el('div','cad-top-actions');files=el('div','cad-file-actions');files.hidden=true;
       const filesButton=btn('files',()=>{files.hidden=!files.hidden;if(files.hidden)closeCloudPage();filesButton.setAttribute('aria-expanded',String(!files.hidden));});
-      filesButton.setAttribute('aria-expanded','false');actions.append(btn('photoTrace',photoTrace,{primary:true}),btn('save',()=>download('project'),{primary:true}),filesButton);bar.append(actions);
+      filesButton.setAttribute('aria-expanded','false');actions.append(btn('photoTrace',photoTrace,{primary:true}),btn('save',()=>download('project'),{primary:true}),filesButton);
       const fullButton=btn('fullscreen',async()=>{
         if(surface.classList.contains('cad-expanded'))surface.classList.remove('cad-expanded');
         else if(document.fullscreenElement===surface)await document.exitFullscreen();
@@ -1072,13 +1209,15 @@
       const kit=el('div','cad-kit'),choices=el('div','cad-tools'),templates=el('div','cad-tools');
       choices.append(el('h3','',t('draw')),...['panel','rounded','circle'].map(k=>btn(k,()=>newShape(k))),btn('outline',newOutline),btn('sheetLayout',sheetLayout));
       templates.append(el('h3','',t('templates')),...['shelf','desk','cabinet','sofa'].map(k=>btn(k,()=>addTemplate(k))));
-      kit.append(dimensionModes(2,value=>{if(value===2){board.focus();return;}previewSelectedPart(value);}),choices,templates);
+      kit.append(choices,templates);
       const layout=el('div','cad-layout'),drawing=el('section','cad-drawing'),aside=el('aside','cad-aside');
       toolsRow=el('div','cad-view-tools');
+      viewSwitch=dimensionModes(currentView,previewSelectedPart);toolsRow.append(viewSwitch);
       if(adapter.onBack)toolsRow.append(btn('backToMain',()=>adapter.onBack(),{small:true}));
       toolsRow.append(fullButton);
-      for(const tool of ['select','pan','scroll'])toolsRow.append(btn(tool,()=>{if(beforeAction()){mode=tool;updateFlags();paint();}},{small:true}));
-      toolsRow.append(btn('fit',()=>{fitCamera();paint();},{small:true}),btn('zoomOut',()=>zoom(1.25),{small:true}),btn('zoomIn',()=>zoom(0.8),{small:true}),btn('undo',()=>undo(),{small:true}),btn('redo',()=>undo(true),{small:true}));
+      const controls=el('div','cad-view-controls');
+      for(const tool of ['select','pan','scroll'])controls.append(btn(tool,()=>{if(beforeAction()){mode=tool;updateFlags();paint();}},{small:true}));
+      controls.append(btn('fit',()=>{fitCamera();paint();},{small:true}),btn('zoomOut',()=>zoom(1.25),{small:true}),btn('zoomIn',()=>zoom(0.8),{small:true}),btn('undo',()=>undo(),{small:true}),btn('redo',()=>undo(true),{small:true}));
       const backdropLabel=el('label','cad-backdrop',t('backdrop'));
       const backdropSelect=el('select');
       for(const [value,key] of [['paper','backdropPaper'],['blue','backdropBlue'],['warm','backdropWarm']]){
@@ -1086,7 +1225,7 @@
       }
       backdropSelect.value=backdrop;surface.dataset.backdrop=backdrop;
       backdropSelect.addEventListener('change',()=>{backdrop=backdropSelect.value;surface.dataset.backdrop=backdrop;});
-      const appearance=el('details','cad-appearance'),appearancePanel=el('div','cad-appearance-panel'); appearance.append(el('summary','cad-button',t('drawingAppearance')),appearancePanel); backdropLabel.append(backdropSelect);appearancePanel.append(backdropLabel);toolsRow.append(appearance);
+      const appearance=el('details','cad-appearance'),appearancePanel=el('div','cad-appearance-panel'); appearance.append(el('summary','cad-button',t('drawingAppearance')),appearancePanel); backdropLabel.append(backdropSelect);appearancePanel.append(backdropLabel);controls.append(appearance);
       const gridLabel=el('label','cad-backdrop',t('gridMode')),gridSelect=el('select');
       for(const [value,key] of [['moving','gridMoving'],['fixed','gridFixed'],['clear','gridClear']]){
         const option=el('option','',t(key));option.value=value;gridSelect.append(option);
@@ -1098,32 +1237,39 @@
         intersectionSnap=!intersectionSnap;intersectionButton.setAttribute('aria-pressed',String(intersectionSnap));
         board.querySelector('[data-intersection-marker]')?.remove();
       });
-      intersectionButton.setAttribute('aria-pressed',String(intersectionSnap));toolsRow.append(intersectionButton);
+      intersectionButton.setAttribute('aria-pressed',String(intersectionSnap));controls.append(intersectionButton);
+      const drawer=el('details','cad-command-drawer'),drawerPanel=el('div','cad-command-panel');
+      if(drawerOpen===null)drawerOpen=!root.matchMedia?.('(max-width:740px)').matches;
+      drawer.open=drawerOpen;drawer.addEventListener('toggle',()=>{if(drawer.isConnected)drawerOpen=drawer.open;});
+      drawerPanel.addEventListener('click',event=>{
+        const action=event.target.closest('button[data-cad-action]')?.dataset.cadAction;
+        if(['panel','rounded','circle','outline','shelf','desk','cabinet','sofa','select','pan','scroll','fit','zoomIn','zoomOut','undo','redo'].includes(action)){
+          drawer.open=false;drawerOpen=false;
+        }
+      });
+      drawer.append(el('summary','cad-button',t('drawingTools')),drawerPanel);
+      drawerPanel.append(bar,actions,files,unitBox,kit,controls);toolsRow.append(drawer);
       const stage=el('div','cad-stage');board=svg('svg',{class:'cad-board',tabindex:0,role:'group','aria-label':t('canvas')});
       board.addEventListener('pointerdown',pointerDown);board.addEventListener('pointermove',pointerMove);
       board.addEventListener('pointerleave',()=>board.querySelector('[data-intersection-marker]')?.remove());
       board.addEventListener('pointerup',e=>pointerEnd(e));board.addEventListener('pointercancel',e=>pointerEnd(e,true));
       board.addEventListener('lostpointercapture',e=>pointerEnd(e,true));
       board.addEventListener('wheel',e=>{if(e.ctrlKey&&guard()){e.preventDefault();zoom(e.deltaY>0?1.12:1/1.12,point(e));}},{passive:false});
-      info=el('span','cad-view-info');info.dir='ltr';const empty=el('p','cad-empty',t('empty'));stage.append(board,info,empty);
+      info=el('span','cad-view-info');info.dir='ltr';viewHost=el('div','cad-view-preview');viewHost.hidden=true;
+      const empty=el('p','cad-empty',t('empty'));stage.append(board,viewHost,info,empty);
       traceActions=el('div','cad-trace-actions');traceActions.append(btn('closeOutline',finishOutline,{primary:true}),btn('cancel',cancelEdit));
       const help=el('div','cad-help');const face=el('img');face.src=new URL('assets/mark-face.svg',scriptBase).href;face.alt='Mark';face.width=32;face.height=32;
       help.append(face,el('span','',t('moveHelp')));
       if(root.WFMarkHelp?.open)help.append(btn('askMark',()=>root.WFMarkHelp.open({topic:'cad',sourceElement:surface})));
       inspector=el('section','cad-inspector');partList=el('div','cad-part-list');takeoff=el('section','cad-takeoff');recipeBox=el('div','cad-recipe');
       const list=el('section','cad-parts');list.append(el('h3','',t('parts')),partList);
-      drawing.append(toolsRow,stage,traceActions,help);aside.append(list,inspector,takeoff,recipeBox);layout.append(kit,drawing,aside);
-      const fold=btn('foldTools',()=>{
-        const folded=surface.classList.toggle('cad-folded');
-        fold.setAttribute('aria-expanded',String(!folded));
-        fold.textContent=t(folded?'showTools':'foldTools');
-      });
-      fold.setAttribute('aria-expanded','true');actions.append(fold);
-      surface.append(bar,files,unitBox,status,layout);refresh();
+      drawing.append(toolsRow,stage,traceActions,help);aside.append(list,inspector,takeoff,recipeBox);layout.append(drawing,aside);
+      surface.append(status,layout);refresh();
       if(root.ResizeObserver){observer=new ResizeObserver(()=>{if(alive&&board&&guard())paint();});observer.observe(board);}
     }
     function updateLanguage(next){
       if(!alive||!copy[next]||next===lang)return;
+      if(planeDraftActive)return;
       if(!guard()){lang=next;build();return;}
       const draft=formDirty?Array.from(inspector.querySelectorAll('[data-cad-field]'),n=>[n.dataset.cadField,n.value]):[];
       const title=titleDirty?projectInput.value:null,oldMessage=status?.textContent,waitingFile=pendingFile;

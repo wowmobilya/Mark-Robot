@@ -1,15 +1,18 @@
 importScripts('./vendor/mediapipe-interactive/package/vision_bundle.js');
 const {FilesetResolver, InteractiveSegmenter} = Vision;
 
+let segmenter,sourceImage;
 self.onmessage = async ({data}) => {
-  let segmenter;
   try {
     const {outlineFromMask} = await import('./cad-photo-contour.mjs');
-    const vision = await FilesetResolver.forVisionTasks(new URL('./vendor/mediapipe-interactive/package/wasm/', self.location.href).href);
-    segmenter = await InteractiveSegmenter.createFromOptions(vision, {
-      baseOptions: {modelAssetPath: new URL('./vendor/mediapipe-interactive/interactive_segmentation.task', self.location.href).href, delegate: 'CPU'}
-    });
-    segmenter.setImage(data.image);
+    if(!segmenter){
+      sourceImage=data.image;
+      const vision = await FilesetResolver.forVisionTasks(new URL('./vendor/mediapipe-interactive/package/wasm/', self.location.href).href);
+      segmenter = await InteractiveSegmenter.createFromOptions(vision, {
+        baseOptions: {modelAssetPath: new URL('./vendor/mediapipe-interactive/interactive_segmentation.task', self.location.href).href, delegate: 'CPU'}
+      });
+      segmenter.setImage(sourceImage);
+    }
     const seeds=data.auto?[[0.5,0.5],[0.35,0.5],[0.65,0.5],[0.5,0.35],[0.5,0.65]]:[[data.x,data.y]];
     let best=null;
     for(const [x,y] of seeds){
@@ -40,7 +43,7 @@ self.onmessage = async ({data}) => {
     try{
       const canvas=new OffscreenCanvas(best.width,best.height);
       const ctx=canvas.getContext('2d',{willReadFrequently:true});
-      ctx.drawImage(data.image,0,0,best.width,best.height);
+      ctx.drawImage(sourceImage,0,0,best.width,best.height);
       const pixels=ctx.getImageData(0,0,best.width,best.height);
       for(let i=0;i<best.mask.length;i++)if(!best.mask[i])pixels.data[i*4+3]=0;
       ctx.putImageData(pixels,0,0);
@@ -49,8 +52,5 @@ self.onmessage = async ({data}) => {
     self.postMessage({...best,isolated},[best.mask.buffer,isolated]);
   } catch (error) {
     self.postMessage({error: String(error)});
-  } finally {
-    data.image.close();
-    segmenter?.close();
   }
 };

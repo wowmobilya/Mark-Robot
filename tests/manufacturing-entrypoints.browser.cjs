@@ -48,7 +48,7 @@ async function fixture(t,{platform=false,hash,width=390}={}){
   }
   if(file.endsWith('wow-cloud-config.js'))return route.fulfill({contentType:'application/javascript',body:"window.WOW_CLOUD_CONFIG={workspaceId:'home',endpoint:'/service',publishableKey:'fixture'}"});
   if(file==='platform/'&&platform)return route.fulfill({path:path.join(root,'platform/index.html'),contentType:'text/html; charset=utf-8'});
-  if(!file&&!platform)return route.fulfill({contentType:'text/html; charset=utf-8',body:'<!doctype html><html lang="en" data-wf-account-state="ready"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+style.filter(s=>!s.startsWith('platform')).map(s=>'<link rel="stylesheet" href="/'+s+'">').join('')+'<style>.page:not(.active){display:none}body{margin:0}</style></head><body><nav class="navbar">Navigation</nav><nav id="wf-nav-main"></nav><main id="mainContent"><section class="page active" id="page-dashboard"></section></main>'+['accounts-policy.js','operations-workspace.js',...common,'cad-entry.js'].map(s=>'<script src="/'+s+'"></script>').join('')+'</body></html>'});
+  if(!file&&!platform)return route.fulfill({contentType:'text/html; charset=utf-8',body:'<!doctype html><html lang="en" data-wf-account-state="ready"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+style.filter(s=>!s.startsWith('platform')).map(s=>'<link rel="stylesheet" href="/'+s+'">').join('')+'<style>.page:not(.active){display:none}body{margin:0}</style></head><body><nav class="navbar">Navigation</nav><nav id="bottomNav">Bottom</nav><aside class="sidebar"><nav id="wf-nav-main"></nav></aside><main id="mainContent"><section class="page active" id="page-dashboard"></section></main>'+['accounts-policy.js','operations-workspace.js',...common,'cad-entry.js'].map(s=>'<script src="/'+s+'"></script>').join('')+'</body></html>'});
   if([...common,...style,'accounts-policy.js','operations-workspace.js','cad-entry.js','platform/dashboard.js','platform/manufacturing-control.js','assets/mark-face.svg'].includes(file))return route.fulfill({path:path.join(root,file)});
   return route.abort();
  });
@@ -57,15 +57,25 @@ async function fixture(t,{platform=false,hash,width=390}={}){
  return {page,calls,state};
 }
 const cad=(p,key)=>p.locator('[data-cad-action="'+key+'"]');
+async function openCommands(page){const drawer=page.locator('.cad-command-drawer');await drawer.waitFor({state:'attached'});if(!await drawer.evaluate(node=>node.open))await drawer.locator('summary').first().click();}
 test('CAD route uses a compact back button and restores navigation on return',async t=>{
- const {page}=await fixture(t);assert.equal(await page.locator('.navbar').isVisible(),true);
+ const {page}=await fixture(t);assert.equal(await page.locator('.navbar').isVisible(),true);assert.equal(await page.locator('#bottomNav').isVisible(),true);
  await page.locator('[data-page="cad"]').click();
- assert.equal(await page.locator('.navbar').isVisible(),false);
+ assert.equal(await page.locator('.navbar').isVisible(),false);assert.equal(await page.locator('#bottomNav').isVisible(),false);
  assert.equal(await page.locator('#page-cad > .wf-heading-row').isVisible(),false);
+ const drawing=await page.locator('.cad-board').boundingBox();assert.ok(drawing.height>=720,`Expected at least 80% of 900px viewport, got ${drawing.height}`);
+ await page.screenshot({path:path.join(root,'..','cad-route-phone.png')});
  assert.equal(await cad(page,'fullscreen').count(),1);assert.equal(await cad(page,'fullscreen').innerText(),'');
  await cad(page,'backToMain').click();const dialog=page.locator('.cad-exit-dialog[open]');await dialog.waitFor();
  await dialog.getByRole('button',{name:'Leave drawing',exact:true}).click();
- await page.locator('#page-dashboard.active').waitFor({state:'attached'});assert.equal(await page.locator('.navbar').isVisible(),true);
+ await page.locator('#page-dashboard.active').waitFor({state:'attached'});assert.equal(await page.locator('.navbar').isVisible(),true);assert.equal(await page.locator('#bottomNav').isVisible(),true);
+});
+test('Arabic phone CAD shows a template and its drawer without app navigation',async t=>{
+ const {page}=await fixture(t);await page.evaluate(()=>{S.lang='ar';document.documentElement.lang='ar';document.documentElement.dir='rtl';});
+ await page.locator('[data-page="cad"]').click();await openCommands(page);await cad(page,'shelf').click();
+ assert.ok(await page.locator('[data-cad-shape]').count()>0);assert.equal(await page.locator('.navbar').isVisible(),false);assert.equal(await page.locator('#bottomNav').isVisible(),false);
+ await page.screenshot({path:path.join(root,'..','cad-route-ar-phone.png')});
+ await openCommands(page);await page.screenshot({path:path.join(root,'..','cad-route-ar-drawer.png')});
 });
 async function waitForList(state,count=1){
  const deadline=Date.now()+5000;
@@ -74,7 +84,7 @@ async function waitForList(state,count=1){
 
 test('company CAD is a real route; cancelled browser Back keeps one prompt, matching URL and drawing',async t=>{
  const {page}=await fixture(t);await page.evaluate(()=>history.replaceState({page:'dashboard'},'','#dashboard'));
- await page.locator('[data-page="cad"]').click();await cad(page,'panel').click();assert.equal(await page.locator('[data-cad-shape]').count(),1);
+ await page.locator('[data-page="cad"]').click();await openCommands(page);await cad(page,'panel').click();assert.equal(await page.locator('[data-cad-shape]').count(),1);
  await page.goBack();const confirmation=page.locator('.cad-exit-dialog[open]');await confirmation.waitFor();
  await confirmation.getByRole('button',{name:'Continue drawing'}).click();await confirmation.waitFor({state:'detached'});
  await page.waitForURL('**/#cad');assert.equal(await page.locator('#page-cad.active').count(),1);assert.equal(await page.locator('[data-cad-shape]').count(),1);
@@ -89,7 +99,7 @@ test('founder CAD starts only after context authorization and keeps the same dra
  assert.equal(await page.locator('.platform-section-menu > a').count(),6);
  state.hold=true;await page.getByLabel('Company',{exact:true}).selectOption(a);await page.waitForTimeout(20);
  assert.equal(await page.getByRole('button',{name:'Furniture CAD',exact:true}).isDisabled(),true);assert.equal(await page.locator('.wf-cad').count(),0);
- state.hold=false;state.pending();await page.getByRole('button',{name:'Furniture CAD',exact:true}).click();await cad(page,'panel').click();
+ state.hold=false;state.pending();await page.getByRole('button',{name:'Furniture CAD',exact:true}).click();await openCommands(page);await cad(page,'panel').click();
  await page.context().setOffline(true);assert.equal(await page.locator('[data-cad-shape]').count(),1);
  await page.locator('[data-cad-field="width"]').fill('734.5');await cad(page,'apply').click();
  let prompts=0;page.on('dialog',dialog=>{prompts++;void dialog.dismiss();});await page.locator('#lang').selectOption('ar');
@@ -102,8 +112,8 @@ test('founder CAD starts only after context authorization and keeps the same dra
 
 test('founder CAD handoff opens an authorized real recipe draft and preserves the drawing when destination loading fails',async t=>{
  const {page,state,calls}=await fixture(t,{platform:true,hash:'#manufacturing/'+a+'/cad',width:1200});
- await cad(page,'panel').click();await page.locator('[data-cad-field="width"]').fill('1000');await page.locator('[data-cad-field="height"]').fill('500');await cad(page,'apply').click();
- const [download]=await Promise.all([page.waitForEvent('download'),cad(page,'save').click()]);assert.match(download.suggestedFilename(),/markcad\.json$/);
+ await openCommands(page);await cad(page,'panel').click();await page.locator('[data-cad-field="width"]').fill('1000');await page.locator('[data-cad-field="height"]').fill('500');await cad(page,'apply').click();
+ await openCommands(page);const [download]=await Promise.all([page.waitForEvent('download'),cad(page,'save').click()]);assert.match(download.suggestedFilename(),/markcad\.json$/);
  await cad(page,'handoff').click();await page.locator('[data-cad-field="model"]').selectOption('0');await page.locator('[data-cad-field="catalog"]').selectOption('0');
  state.statusUnavailable=true;await cad(page,'review').click();await page.waitForFunction(()=>document.querySelector('.cad-status')?.textContent===WFCadCopy.en.failed&&document.querySelector('[data-cad-action="review"]')?.disabled===false);
  assert.equal(await page.locator('[data-cad-shape]').count(),1);assert.equal(await page.locator('[data-cad-field="width"]').inputValue(),'1000');
@@ -115,7 +125,7 @@ test('founder CAD handoff opens an authorized real recipe draft and preserves th
 });
 
 test('a founder can leave a translated CAD view offline and refresh the visible destination on reconnect',async t=>{
- const {page,state,calls}=await fixture(t,{platform:true,hash:'#manufacturing/'+a+'/cad'});await cad(page,'panel').click();await page.locator('#lang').selectOption('ar');
+ const {page,state,calls}=await fixture(t,{platform:true,hash:'#manufacturing/'+a+'/cad'});await openCommands(page);await cad(page,'panel').click();await page.locator('#lang').selectOption('ar');
  await page.context().setOffline(true);let prompts=0;page.on('dialog',dialog=>{prompts++;void dialog.accept();});
  await page.locator('.platform-section-menu > a[href="#home"]').click();await page.waitForFunction(()=>location.hash==='#home');
  assert.equal(await page.locator('#platform-page-home').isVisible(),true);assert.equal(await page.locator('#platform-page-manufacturing').isVisible(),false);assert.equal(prompts,1);
@@ -133,14 +143,14 @@ test('a transient directory failure retains the rendered founder authority for a
  assert.equal(await page.locator('#platform-page-home').isVisible(),true);
  await page.locator('#platform-page-home a.pm-entry').click();await page.locator('.pm-company select').waitFor();
  assert.equal(await page.locator('.pm-company select').isEnabled(),true);await page.locator('.pm-company select').selectOption(a);
- await page.locator('.ww-tabs').waitFor();await page.locator('.pm-modes button').nth(1).click();await cad(page,'panel').click();assert.equal(await page.locator('[data-cad-shape]').count(),1);
+ await page.locator('.ww-tabs').waitFor();await page.locator('.pm-modes button').nth(1).click();await openCommands(page);await cad(page,'panel').click();assert.equal(await page.locator('[data-cad-shape]').count(),1);
 });
 
 test('a delayed directory refresh cannot replace a newer founder drawing or ask again to discard it',async t=>{
  const {page,state}=await fixture(t,{platform:true,hash:'#home',width:1200});state.listHold=true;await page.locator('#lang').selectOption('ar');
  await page.waitForFunction(()=>document.documentElement.lang==='ar');await waitForList(state);
  await page.locator('#platform-page-home a.pm-entry').click();await page.locator('.pm-company select').waitFor();assert.equal(await page.locator('.pm-company select').isEnabled(),true);
- await page.locator('.pm-company select').selectOption(a);await page.locator('.ww-tabs').waitFor();await page.locator('.pm-modes button').nth(1).click();await cad(page,'panel').click();
+ await page.locator('.pm-company select').selectOption(a);await page.locator('.ww-tabs').waitFor();await page.locator('.pm-modes button').nth(1).click();await openCommands(page);await cad(page,'panel').click();
  await page.locator('[data-cad-field="width"]').fill('812.125');await cad(page,'apply').click();let prompts=0;page.on('dialog',dialog=>{prompts++;void dialog.dismiss();});
  const response=page.waitForResponse(r=>r.url().endsWith('/service')&&r.request().postDataJSON().action==='platform.company.list');state.listHold=false;state.listPending.shift()();await (await response).finished();await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
  assert.equal(await page.locator('[data-cad-shape]').count(),1);assert.equal(await page.locator('[data-cad-field="width"]').inputValue(),'812.125');assert.equal(prompts,0);assert.equal(new URL(page.url()).hash,'#manufacturing');
@@ -167,7 +177,7 @@ test('a successful directory refresh respects a clean workspace that temporarily
   const service=WFPlatformManufacturing;window.pendingWorkflowSave=false;
   window.WFPlatformManufacturing={...service,mount(options){const instance=service.mount(options),leave=instance.canLeave;instance.canLeave=()=>!pendingWorkflowSave&&leave();window.trackedManufacturing=instance;return instance;}};
   location.hash='#manufacturing/'+id+'/cad';
- },a);await cad(page,'panel').click();await Promise.all([page.waitForEvent('download'),cad(page,'save').click()]);assert.equal(await page.evaluate(()=>trackedManufacturing.hasUnsavedChanges()),false);
+ },a);await openCommands(page);await cad(page,'panel').click();await openCommands(page);await Promise.all([page.waitForEvent('download'),cad(page,'save').click()]);assert.equal(await page.evaluate(()=>trackedManufacturing.hasUnsavedChanges()),false);
  state.listHold=true;await page.evaluate(()=>dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true})));await waitForList(state);await page.evaluate(()=>{pendingWorkflowSave=true;});
  const response=page.waitForResponse(r=>r.url().endsWith('/service')&&r.request().postDataJSON().action==='platform.company.list');state.listHold=false;state.listPending.shift()();await (await response).finished();await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
  assert.equal(await page.locator('[data-cad-shape]').count(),1);assert.equal(await page.evaluate(()=>trackedManufacturing.canLeave()),false);

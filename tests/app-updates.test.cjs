@@ -112,7 +112,7 @@ function browserFixture(userAgent=""){
   const ids=new Map(),timers=new Map();let timerID=0,reloads=0,registerArgs,scans=0;
   function node(tag){return Object.assign(events(),{tagName:tag.toUpperCase(),dataset:{},children:[],attrs:{},hidden:false,classList:{add(){}},style:{setProperty(){}},append(...children){this.children.push(...children);for(const child of children)if(child.id)ids.set(child.id,child);},setAttribute(name,value){this.attrs[name]=value;},getAttribute(name){return this.attrs[name]??null;},removeAttribute(name){delete this.attrs[name];},getClientRects(){return this.hidden?[]:[{}];},querySelector(){return null;},querySelectorAll(){return [];}});}
   const page=node('section');page.id='page-dashboard';const robot=node('div');ids.set('wfGreetingRobot',robot);
-  const document=Object.assign(events(),{currentScript:{dataset:{release:'174'}},documentElement:{lang:'ar'},body:node('body'),visibilityState:'visible',readyState:'complete',activeElement:null,createElement:node,getElementById:id=>ids.get(id)||null,querySelector:selector=>selector==='.page.active'?page:null,querySelectorAll:()=>{scans++;return [];}});
+  const document=Object.assign(events(),{baseURI:'https://example.invalid/',currentScript:{src:'https://example.invalid/app-updates.js',dataset:{release:'174'}},documentElement:{lang:'ar'},body:node('body'),visibilityState:'visible',readyState:'complete',activeElement:null,createElement:node,getElementById:id=>ids.get(id)||null,querySelector:selector=>selector==='.page.active'?page:null,querySelectorAll:()=>{scans++;return [];}});
   const registration=Object.assign(events(),{updates:0,async update(){this.updates++;}});
   const sw=Object.assign(events(),{controller:Object.assign(events(),worker()),async register(...args){registerArgs=args;return registration;}});
   const context=Object.assign(events(),{document,navigator:{serviceWorker:sw,onLine:true,userAgent},S:{settings:{},invoices:[],payments:[]},location:{reload:()=>reloads++},getComputedStyle:()=>({visibility:'visible'}),sessionStorage:{getItem:()=>null,setItem(){}},MutationObserver:class{observe(){}},URL,queueMicrotask,console,setTimeout:(fn,delay)=>{timers.set(++timerID,{fn,delay,interval:false});return timerID;},clearTimeout:id=>timers.delete(id),setInterval:(fn,delay)=>{timers.set(++timerID,{fn,delay,interval:true});return timerID;},clearInterval:id=>timers.delete(id)});
@@ -126,6 +126,19 @@ test('browser integration registers the real worker without cache reuse or an ex
   assert.equal(f.registerArgs[0],'sw.js');assert.equal(f.registerArgs[1].updateViaCache,'none');assert.equal(f.registration.updates,0);
   f.registration.installing={state:'installed',addEventListener(){}};f.registration.emit('updatefound');assert.equal(f.context.WFAppUpdates.status().available,false);
   f.sw.controller={state:'activated',addEventListener(){}};f.sw.emit('controllerchange');assert.equal(f.context.WFAppUpdates.status().available,true);assert.equal(f.reloads,0);
+});
+test('employee can reopen a dismissed preparing update, including a failed installation',async()=>{
+  const f=browserFixture();await settleUpdate();
+  f.context.WFAccountAccess={service:{getSnapshot:()=>({currentAccount:{role:'employee'}}),canResumeAfterReload:()=>true}};
+  const worker=f.node('worker');worker.state='installing';f.registration.installing=worker;f.registration.emit('updatefound');
+  const banner=f.ids.get('wfAppUpdate'),reopen=f.ids.get('wfAppUpdateReopen');
+  assert.equal(banner.hidden,false);assert.equal(banner.dataset.state,'installing');
+  const actions=banner.children[2],refresh=actions.children[0],later=actions.children[1];
+  assert.equal(refresh.disabled,true);later.emit('click');assert.equal(banner.hidden,true);assert.equal(reopen.hidden,false);
+  reopen.emit('click');assert.equal(banner.hidden,false);worker.state='redundant';worker.emit('statechange');
+  assert.equal(banner.dataset.state,'blocked');assert.equal(refresh.disabled,true);
+  later.emit('click');assert.equal(reopen.hidden,false);reopen.emit('click');assert.equal(banner.hidden,false);
+  assert.equal(f.reloads,0);
 });
 for(const provider of ['local','cloud'])test('an update waits for a reload-safe '+provider+' session without signing out a memory-only account',async()=>{
   const f=browserFixture();await settleUpdate();
@@ -257,4 +270,14 @@ test('returning to an idle Android dashboard retains its document when a replace
   assert.equal(f.context.WFAppUpdates.status().canAutoReload,false);
   assert.equal([...f.timers.values()].some(timer=>timer.delay===750),false);
   assert.equal(f.reloads,0);assert.ok(f.context.WFAppUpdates.refresh());assert.equal(f.reloads,1);
+});
+
+test('build 33 employee opens the signed Android update only by pressing download on a safe route',async()=>{
+  const f=browserFixture('Android MarkRobotAndroid/0.6.27');await settleUpdate();
+  f.document.documentElement.dataset={wfAccountState:'ready'};f.page.id='page-manufacturing';
+  f.context.WFAccountAccess={service:{getSnapshot:()=>({currentAccount:{role:'employee',status:'active'}})}};
+  let target='';f.context.location.assign=url=>{target=url;};f.context.emit('resize');
+  const banner=f.ids.get('wfAppUpdate'),download=banner.children[2].children[0];
+  assert.equal(banner.hidden,false);assert.match(download.textContent,/0\.6\.28/);assert.equal(target,'');
+  download.emit('click');assert.equal(target,'https://wowmobilya.github.io/Mark-Robot/android-updates/releases/mark-robot-34.apk');
 });

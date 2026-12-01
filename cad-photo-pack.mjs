@@ -1,7 +1,7 @@
 const PREFIX='mark-cad-pack-3-';
 const MARKER='cad-photo-pack-ready.json';
 const files=[
-  ['cad-photo-worker.js','13470d3c57fabb40e8a3935c9277b5a9e7f9b05ac92b0cdad95718857582cb80'],
+  ['cad-photo-worker.js','976d770683920251d6da6d2013d7baad6e239091a6305f5b9c6c7fdb2ca91378'],
   ['cad-photo-contour.mjs','f83dfd77eaceeadeb86906622c4fc59d723ede454a5c2354741503ddb8853c88'],
   ['cad-photo-extrusion.mjs','ae142b3726e32c9d2e349b102ca773d07d939f8b9192fb639a0101c5a52e78b6'],
   ['vendor/mediapipe-interactive/package/vision_bundle.js','9c2d4373d0f50dfcc91b07b6a884a74c42e163e067757b40fcf24b0edf800f3d'],

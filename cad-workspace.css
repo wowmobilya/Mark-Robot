@@ -272,10 +272,83 @@ body:has(.wf-cad.cad-expanded) :is(#bottomNav,.topbar,.top-bar) {visibility:hidd
 .wf-cad.cad-folded .cad-stage { height:clamp(220px,65dvh,680px); }
 .wf-cad:is(:fullscreen,.cad-expanded).cad-folded .cad-stage { height:max(220px,calc(100dvh - 15rem)); }
 
-.wf-cad .cad-mode-switch {display:inline-flex;align-items:center;align-self:start;gap:2px;border:1px solid var(--cad-rule);border-radius:12px;padding:2px;background:#f5f8f8;direction:ltr}
+.wf-cad .cad-mode-switch {position:relative;align-self:start;border:1px solid var(--cad-rule);border-radius:12px;padding:2px;background:#f5f8f8;direction:ltr;z-index:20}
 .wf-cad .cad-mode-switch .cad-button {min-width:44px;min-height:44px;border-color:transparent;border-radius:9px;font-variant-numeric:tabular-nums}
 .wf-cad .cad-mode-switch .cad-button[aria-pressed=true]{background:var(--cad-teal);color:#fff}
+.wf-cad .cad-mode-switch summary {display:flex;align-items:center;justify-content:center;cursor:pointer;list-style:none}
+.wf-cad .cad-mode-switch summary::-webkit-details-marker {display:none}
+.wf-cad .cad-mode-menu {position:absolute;inset-block-start:100%;inset-inline-start:0;display:flex;gap:4px;padding:5px;background:#fff;border:1px solid var(--cad-rule);border-radius:10px;box-shadow:0 8px 20px #132d3d26}
+.wf-cad[dir="rtl"] .cad-mode-menu {inset-inline-start:auto;right:0}
+.wf-cad .cad-view-preview:not([hidden]) {position:absolute;inset:0;overflow:auto;padding:12px;background:#e8eff1}
+.wf-cad .cad-inline-preview {display:grid;gap:8px;align-content:start;max-inline-size:48rem;margin:auto}
+.wf-cad .cad-inline-preview h3,.wf-cad .cad-inline-preview p {margin:0}
+.wf-cad .cad-inline-preview svg {max-block-size:50dvh}
 /* Keep navigation compact only while the CAD route is active. */
 body:has(#page-cad.active) > .navbar { display:none; }
+body:has(#page-cad.active) #bottomNav { display:none; }
 #page-cad.active > .wf-heading-row { display:none; }
 .wf-cad[dir="rtl"] [data-cad-action="backToMain"] svg { transform:scaleX(-1); }
+
+/* One disclosure keeps drawing tools together while the canvas stays visible. */
+.wf-cad .cad-view-tools { flex-wrap:wrap; overflow:visible; }
+.wf-cad .cad-command-drawer { flex:1 1 auto; min-inline-size:0; }
+.wf-cad .cad-command-drawer[open] { flex-basis:100%; }
+.wf-cad .cad-command-drawer > summary { display:inline-flex; align-items:center; gap:8px; min-height:44px; list-style:none; cursor:pointer; }
+.wf-cad .cad-command-drawer > summary::-webkit-details-marker { display:none; }
+.wf-cad .cad-command-drawer > summary::after { content:""; width:7px; height:7px; border-inline-end:2px solid; border-block-end:2px solid; transform:rotate(45deg); margin-inline-start:2px; }
+.wf-cad .cad-command-drawer[open] > summary::after { transform:rotate(225deg); }
+.wf-cad .cad-command-panel { display:grid; gap:10px; padding:8px 2px 4px; min-inline-size:0; }
+.wf-cad .cad-command-panel .cad-top-actions { justify-content:flex-start; }
+.wf-cad .cad-command-panel .cad-kit { display:flex; flex-wrap:wrap; }
+.wf-cad .cad-command-panel .cad-tools { flex:1 1 230px; }
+.wf-cad .cad-view-controls { display:flex; flex-wrap:wrap; align-items:center; gap:4px; padding:6px; border:1px solid var(--cad-rule); border-radius:10px; background:var(--card,#fff); }
+.wf-cad .cad-view-controls .cad-button { min-block-size:44px; min-inline-size:44px; }
+.wf-cad .cad-command-panel .cad-file-actions { margin:0; }
+.wf-cad .cad-layout { grid-template-columns:minmax(0,1fr) minmax(245px,280px); }
+@container(max-width:740px) {
+  .wf-cad .cad-layout { grid-template-columns:minmax(0,1fr); }
+  .wf-cad .cad-command-panel .cad-kit { display:grid; }
+}
+
+/* The command panel opens over the drawing so the canvas does not move. */
+.wf-cad .cad-view-tools { position:relative; overflow:visible; z-index:4; }
+.wf-cad .cad-command-drawer,.wf-cad .cad-command-drawer[open] { position:static; flex:0 0 auto; }
+.wf-cad .cad-command-drawer > summary { border-color:var(--brand-primary,#153847); color:var(--brand-primary,#153847); background:var(--card,#fff); }
+.wf-cad .cad-command-drawer[open] > summary { color:#fff; background:var(--brand-primary,#153847); }
+.wf-cad .cad-command-panel {
+  position:absolute; inset-block-start:calc(100% + 6px); inset-inline:8px; z-index:5;
+  max-block-size:min(65dvh,650px); overflow:auto; overscroll-behavior:contain;
+  padding:12px; border:1px solid var(--cad-rule); border-radius:14px;
+  background:var(--card,#fff); box-shadow:0 12px 34px #102d3d33;
+}
+.wf-cad .cad-drawing { overflow:visible; }
+
+/* The CAD route devotes the available phone screen to the drawing. */
+body:has(#page-cad.active) #mainContent { margin:0!important; padding:0!important; min-height:100dvh; }
+body:has(#page-cad.active) .sidebar { display:none; }
+#page-cad.active .wf-ops-body { padding:0; }
+@media(max-width:740px) {
+  #page-cad.active .wf-cad { padding:4px; border:0; border-radius:0; }
+  #page-cad.active .wf-cad .cad-layout { gap:4px; }
+  #page-cad.active .wf-cad .cad-stage { height:max(250px,calc(100dvh - 64px)); }
+}
+.wf-cad .cad-view-tools .cad-command-panel .cad-button { background:var(--card,#fff); color:var(--text,#17303d); border-color:var(--border,#c5d3d8); }
+.wf-cad .cad-view-tools .cad-command-panel .cad-button.cad-primary { background:var(--brand-primary,#153847); color:#fff; border-color:var(--brand-primary,#153847); }
+.wf-cad .cad-view-tools .cad-command-panel .cad-button[aria-pressed="true"] { background:color-mix(in srgb,var(--brand-primary,#153847) 15%,var(--card,#fff)); color:var(--text,#17303d); }
+
+/* Keep the viewfinder under the controls, including the phone safe areas. */
+.wf-cad dialog.cad-camera[open] {position:fixed;inset:0;display:block;width:100vw;height:100dvh;max-width:none;max-height:none;padding:0;margin:0;border:0;border-radius:0;overflow:hidden;background:#101a21;color:white}
+.wf-cad .cad-camera video {position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:0}
+.wf-cad .cad-camera-fit video {object-fit:contain}
+.wf-cad .cad-camera-top,.wf-cad .cad-camera-actions {position:absolute;inset-inline:0;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px max(16px,env(safe-area-inset-right)) 12px max(16px,env(safe-area-inset-left))}
+.wf-cad .cad-camera-top {top:0;padding-top:max(12px,env(safe-area-inset-top));background:linear-gradient(#101a21dc,transparent)}
+.wf-cad .cad-camera h3 {color:white;font-size:1rem;text-align:center}
+.wf-cad .cad-camera-actions {bottom:0;justify-content:center;min-height:96px;padding-bottom:max(16px,env(safe-area-inset-bottom));background:linear-gradient(transparent,#101a21ed)}
+.wf-cad .cad-camera .cad-button {min-height:44px;border:1px solid #ffffff52;border-radius:24px;background:#17252ce0;color:white;transition:transform .12s ease}
+.wf-cad .cad-camera .cad-button:active {transform:scale(.96)}
+.wf-cad .cad-camera [aria-pressed=true] {background:white;color:#17333a}
+.wf-cad .cad-camera [data-cad-action=takePhoto] {width:68px;height:68px;padding:0;border:4px solid white;border-radius:50%;background:#f5fbff;box-shadow:inset 0 0 0 3px #243c48;font-size:0}
+.wf-cad .cad-camera [data-cad-action=galleryPhoto] {position:absolute;inset-inline-start:max(12px,env(safe-area-inset-left));max-width:32%}
+.wf-cad .cad-camera .cad-status:not(:empty) {position:absolute;inset-inline:10%;bottom:120px;padding:10px;background:#17252cef;border-radius:12px;text-align:center;color:white}
+@media(prefers-reduced-motion:reduce){.wf-cad .cad-camera .cad-button{transition:none}}
+.wf-cad .cad-command-drawer:not([open]) .cad-command-panel { display:none; }
