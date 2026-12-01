@@ -1,6 +1,6 @@
 importScripts('./install-identity.js?v=282');
 importScripts('./modules/platform/push/wow-push-sw.js?v=283');
-const CACHE_NAME = 'wow-furniture-v309-cloud';
+const CACHE_NAME = 'wow-furniture-v310-cloud';
 const urlsToCache = [
   './modules/platform/delta.js?v=1',
   './modules/platform/offline/store.js?v=300',
@@ -255,11 +255,11 @@ const urlsToCache = [
   './workflow-workspace.css?v=271',
   './cad-core.js?v=271',
   './cad-recipe-core.js?v=271',
-  './cad-copy.js?v=272',
-  './cad-workspace.js?v=272',
+  './cad-copy.js?v=310',
+  './cad-workspace.js?v=310',
   './cad-cloud.js?v=272',
   './cad-entry.js?v=272',
-  './cad-workspace.css?v=272',
+  './cad-workspace.css?v=310',
   './mark-help.css?v=270',
   './mark-help-entry.css?v=270',
   './robot-face.js?v=276',
@@ -616,6 +616,23 @@ self.addEventListener('fetch', event => {
   const sameOrigin = url.origin === self.location.origin;
   if (sameOrigin && request.mode !== 'navigate' && url.href === GALLERY_MUSIC_URL) {
     event.respondWith(wfLoadGalleryMusic().then(asset => wfGalleryMusicResponse(asset, request)).catch(() => Response.error()));
+    return;
+  }
+  // Keep the pinned vision assets available across shell updates after first use.
+  const cadVisionAsset = sameOrigin && request.method === 'GET' && request.mode !== 'navigate' &&
+    !request.headers.has('authorization') && !request.headers.has('range') &&
+    /\/vendor\/mediapipe-interactive\/(?:interactive_segmentation\.task|package\/(?:vision_bundle\.m?js|wasm\/vision_wasm_[a-z_]+\.(?:js|wasm)))$/.test(url.pathname);
+  if (cadVisionAsset) {
+    event.respondWith((async () => {
+      const cache = await caches.open('mark-cad-vision-1.2.3');
+      const cached = await cache.match(request);
+      if (cached?.ok) return cached;
+      const response = await fetch(request);
+      if (response.ok) {
+        try { await cache.put(request, response.clone()); } catch (_) {}
+      }
+      return response;
+    })());
     return;
   }
   // The reference installer is the only network path for its runtime modules.
