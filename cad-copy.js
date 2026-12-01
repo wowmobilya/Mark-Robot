@@ -2,6 +2,10 @@
 (function(root){
   'use strict';
   const rows={
+    drawFace:['Sketch on face','رسم على وجه القطعة','Yüzeye çiz','Tracer sur une face','Эскиз на грани'],
+    finishSketch:['Save sketch','حفظ الرسم','Çizimi kaydet','Enregistrer le tracé','Сохранить эскиз'],
+    orbitHint:['Drag to rotate. Use two fingers to pan and zoom.','اسحب بإصبع لتدوير القطعة، وبإصبعين لتحريك العرض وتكبيره.','Döndürmek için sürükleyin. Taşımak ve yakınlaştırmak için iki parmak kullanın.','Glissez pour pivoter. Utilisez deux doigts pour déplacer et zoomer.','Поворот одним пальцем. Перемещение и масштаб двумя пальцами.'],
+    faceSketchHint:['Tap points or trace a line on one face.','اضغط لتحديد النقاط أو ارسم بإصبعك على وجه واحد.','Bir yüzde noktalara dokunun veya bir çizgi çizin.','Touchez des points ou tracez une ligne sur une même face.','Касайтесь точек или проведите линию по одной грани.'],
     askMark:['Ask Mark','اشرحلي يا مارك','Mark’a sor','Demander à Mark','Спросить Марка'],
     title:['Mark CAD','مارك كاد','Mark CAD','Mark CAD','Mark CAD'],
     name:['Project name','اسم المشروع','Proje adı','Nom du projet','Название проекта'],

@@ -71,6 +71,86 @@
     if(p.type==='outline') return Math.abs(signedArea(p.points));
     return p.width*p.height-(p.type==='rounded'?(4-Math.PI)*p.radius**2:0);
   }
+  function partVertices(p) {
+    if(p.type==='outline')return p.points;
+    if(p.type==='circle'){
+      const r=p.diameter/2;
+      return Array.from({length:64},(_,i)=>[r+r*Math.cos(i*Math.PI/32),r+r*Math.sin(i*Math.PI/32)]);
+    }
+    const w=p.width,h=p.height;
+    if(p.type==='rounded'){
+      const r=p.radius,points=[];
+      for(const [x,y,start] of [[w-r,r,-Math.PI/2],[w-r,h-r,0],[r,h-r,Math.PI/2],[r,r,Math.PI]])
+        for(let i=0;i<=8;i++){const a=start+i*Math.PI/16;points.push([x+r*Math.cos(a),y+r*Math.sin(a)]);}
+      return points;
+    }
+    return [[0,0],[w,0],[w,h],[0,h]];
+  }
+  function validateFaceSketches(sketches,part) {
+    if(!Array.isArray(sketches)||sketches.length>limits.vertices)fail('tooLarge');
+    const perimeter=partVertices(part);
+    const scaled=size(part);
+    const boundary=perimeter.map(([x,y])=>[x/scaled.width,y/scaled.height]);
+    const tolerance=1e-9;
+    function insideCap(point){
+      let inside=false;
+      for(let i=0;i<boundary.length;i++){
+        const a=boundary[i],b=boundary[(i+1)%boundary.length];
+        if(Math.abs(cross(a,b,point))<=tolerance&&
+          point[0]>=Math.min(a[0],b[0])-tolerance&&point[0]<=Math.max(a[0],b[0])+tolerance&&
+          point[1]>=Math.min(a[1],b[1])-tolerance&&point[1]<=Math.max(a[1],b[1])+tolerance)return true;
+        if((a[1]>point[1])!==(b[1]>point[1])&&point[0]<a[0]+(point[1]-a[1])*(b[0]-a[0])/(b[1]-a[1]))inside=!inside;
+      }
+      return inside;
+    }
+    function insideOutlineSegment(a,b){
+      // Test each open interval separated by an edge intersection, including
+      // collinear vertices. Endpoints alone cannot validate a concave face.
+      const dx=b[0]-a[0],dy=b[1]-a[1],len2=dx*dx+dy*dy;
+      if(!len2)return true;
+      const stops=[0,1];
+      for(let i=0;i<boundary.length;i++){
+        const p=boundary[i],q=boundary[(i+1)%boundary.length],ex=q[0]-p[0],ey=q[1]-p[1],px=p[0]-a[0],py=p[1]-a[1];
+        const det=dx*ey-dy*ex;
+        if(Math.abs(det)<=tolerance){
+          const t=(px*dx+py*dy)/len2;
+          if(Math.abs(px*dy-py*dx)<=tolerance&&t>0&&t<1)stops.push(t);
+        }else{
+          const t=(px*ey-py*ex)/det,s=(px*dy-py*dx)/det;
+          if(t>0&&t<1&&s>=-tolerance&&s<=1+tolerance)stops.push(t);
+        }
+      }
+      if(stops.length===2)return insideCap([(a[0]+b[0])/2,(a[1]+b[1])/2]);
+      stops.sort((u,v)=>u-v);
+      return stops.slice(1).every((v,i)=>{
+        const mid=(v+stops[i])/2;
+        return insideCap([a[0]+dx*mid,a[1]+dy*mid]);
+      });
+    }
+    let count=0;
+    return sketches.map(sketch=>{
+      const face=sketch?.face;
+      if(face!=='top'&&face!=='bottom'&&
+        !(typeof face==='string'&&/^side:(0|[1-9][0-9]{0,2})$/.test(face)&&Number(face.slice(5))<perimeter.length))fail('badGeometry');
+      if(face.startsWith('side:')){
+        const i=Number(face.slice(5)),a=boundary[i],b=boundary[(i+1)%boundary.length];
+        if(Math.hypot(b[0]-a[0],b[1]-a[1])<=Number.EPSILON*8)fail('badGeometry');
+      }
+      if(!Array.isArray(sketch.points)||sketch.points.length<2)fail('badGeometry');
+      count+=sketch.points.length;
+      if(count>limits.totalVertices||sketch.points.length>limits.vertices)fail('tooLarge');
+      const points=sketch.points.map(point=>{
+        if(!Array.isArray(point)||point.length!==2||point.some(n=>!Number.isFinite(n)||n<0||n>1))fail('badGeometry');
+        return [...point];
+      });
+      if(!points.some(p=>p[0]!==points[0][0]||p[1]!==points[0][1]))fail('badGeometry');
+      if((face==='top'||face==='bottom')&&part.type!=='panel'){
+        if(!points.every(insideCap))fail('badGeometry');
+        if(part.type==='outline'&&!points.slice(1).every((b,i)=>insideOutlineSegment(points[i],b)))fail('badGeometry');
+      }
+      return {face,points};
+    });
+  }
   function validatePart(p) {
     if(!p||!['panel','rounded','circle','outline'].includes(p.type)) fail('badGeometry');
     const out={id:label(p.id),name:label(p.name),type:p.type,x:coordinate(p.x),y:coordinate(p.y),quantity:p.quantity,material:label(p.material,true)};
@@ -88,6 +168,7 @@
         if(2*p.radius>Math.min(p.width,p.height)) fail('badGeometry');
       }
     }
+    if(p.faceSketches!==undefined)out.faceSketches=validateFaceSketches(p.faceSketches,out);
     const s=size(out);coordinate(out.x+s.width);coordinate(out.y+s.height);
     return out;
   }
@@ -97,7 +178,10 @@
     const ids=new Set();let vertices=0;
     const parts=p.parts.map(part=>{
       vertices+=(part?.points?.length||0);if(vertices>limits.totalVertices) fail('tooLarge');
-      const value=validatePart(part);if(ids.has(value.id)) fail('invalidProject');ids.add(value.id);return value;
+      const value=validatePart(part);
+      for(const sketch of value.faceSketches||[])vertices+=sketch.points.length;
+      if(vertices>limits.totalVertices)fail('tooLarge');
+      if(ids.has(value.id)) fail('invalidProject');ids.add(value.id);return value;
     });
     return {format,version:1,units:'mm',name:label(p.name),parts};
   }
@@ -259,5 +343,5 @@
     });
     return {ok:issues.length===0,unit,issues,parts:issues.length?[]:parts};
   }
-  return Object.freeze({limits,emptyProject,validateProject,validatePart,makeOutline,size,area,summary,template,scopeKey,parseProject,exportProject,importDxf,exportDxf});
+  return Object.freeze({limits,emptyProject,validateProject,validatePart,partVertices,makeOutline,size,area,summary,template,scopeKey,parseProject,exportProject,importDxf,exportDxf});
 });

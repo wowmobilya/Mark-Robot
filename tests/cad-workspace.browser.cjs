@@ -14,7 +14,7 @@ async function fixture(t,{width=1100,height=850,language='en',capability=false,c
   const errors=[];page.on('pageerror',e=>errors.push(e.message));t.after(()=>assert.deepEqual(errors,[]));
   await page.route('https://cad.invalid/**',route=>{
     const name=new URL(route.request().url()).pathname.slice(1);
-    if([...scripts,'cad-entry.js','cad-workspace.css','cad-photo-ui.css','cad-sheet-layout.mjs','cad-photo-extrusion.mjs','cad-photo-perspective.mjs','cad-perspective-worker.js','cad-vector-ui.mjs','cad-vector-worker.js','cad-vector-ui.css','vendor/opencv-4.10/opencv.js','assets/mark-face.svg','assets/cad-wood-table.jpg','cad-glb.mjs','vendor/earcut/earcut.mjs'].includes(name))return route.fulfill({path:path.join(root,name),...(/\.(mjs|js)$/.test(name)?{contentType:'text/javascript'}:{})});
+    if([...scripts,'cad-entry.js','cad-workspace.css','cad-photo-ui.css','cad-face-sketch.mjs','cad-sheet-layout.mjs','cad-photo-extrusion.mjs','cad-photo-perspective.mjs','cad-perspective-worker.js','cad-vector-ui.mjs','cad-vector-worker.js','cad-vector-ui.css','vendor/opencv-4.10/opencv.js','assets/mark-face.svg','assets/cad-wood-table.jpg','cad-glb.mjs','vendor/earcut/earcut.mjs'].includes(name))return route.fulfill({path:path.join(root,name),...(/\.(mjs|js)$/.test(name)?{contentType:'text/javascript'}:{})});
     if(name)return route.abort();
     return route.fulfill({contentType:'text/html',body:'<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="cad-workspace.css"><link rel="stylesheet" href="cad-photo-ui.css"><link rel="stylesheet" href="cad-vector-ui.css"></head><body style="margin:0"><div id="cad"></div>'+scripts.map(s=>'<script src="'+s+'"></script>').join('')+'</body></html>'});
   });
@@ -330,8 +330,8 @@ test('2D ignores a delayed 3D load after switching back',async t=>{
   await kit.locator('summary').click();
   let started,release;const requestStarted=new Promise(resolve=>{started=resolve;});
   const hold=new Promise(resolve=>{release=resolve;});
-  await p.route('**/cad-photo-extrusion.mjs',async route=>{
-    started();await hold;await route.fulfill({path:path.join(root,'cad-photo-extrusion.mjs'),contentType:'text/javascript'});
+  await p.route('**/cad-face-sketch.mjs',async route=>{
+    started();await hold;await route.fulfill({path:path.join(root,'cad-face-sketch.mjs'),contentType:'text/javascript'});
   });
   await btn(p,'panel').click();
   await chooseView(p,'photo3d');await requestStarted;
@@ -992,4 +992,57 @@ test('calibrated line drawing converts selected contours into editable DXF',asyn
   await vector.getByRole('button',{name:'Add selected to drawing'}).click();assert.equal(await p.locator('[data-cad-shape="outline"]').count(),2);
   await btn(p,'files').click();const [download]=await Promise.all([p.waitForEvent('download'),btn(p,'exportDxf').click()]);
   const content=await require('node:fs/promises').readFile(await download.path(),'utf8');const result=await p.evaluate(data=>WFCadCore.importDxf(data),content);assert.equal(result.ok,true);assert.equal(result.parts.length,2);
+});
+
+test('empty drawing greets with Mark and clears the face as soon as sketching starts',async t=>{
+  const page=await fixture(t,{width:390,language:'ar'});
+  const face=page.locator('.cad-welcome-face');
+  assert.ok(await face.isVisible());
+  assert.ok(await face.evaluate(img=>img.complete && img.naturalWidth>0));
+  assert.equal(await face.evaluate(img=>getComputedStyle(img).animationName),'none');
+  await btn(page,'outline').first().click();
+  assert.equal(await face.isVisible(),false);
+});
+
+test('touch orbit and pinch-pan reset independently of a saved sketch on a part',async t=>{
+  if(process.env.BROWSER_ENGINE==='webkit')return t.skip('CDP touch input requires Chromium');
+  const page=await fixture(t,{width:390,language:'ar'});
+  await btn(page,'panel').first().click();
+  await chooseView(page,'photo3d');
+  const panel=page.locator('.cad-inline-preview'),view=panel.locator('svg[role="img"]').first();
+  const top=view.locator('polygon[data-surface]').first();
+  await top.waitFor();await view.scrollIntoViewIfNeeded();
+  const box=await view.boundingBox(),cx=box.x+box.width/2,cy=box.y+box.height/2;
+  const session=await page.context().newCDPSession(page);
+  const touch=(type,points)=>session.send('Input.dispatchTouchEvent',{type,touchPoints:points.map(([id,x,y])=>({id,x,y}))});
+  const initialProjection=await top.getAttribute('points');
+  const initialBox=await view.getAttribute('viewBox');
+  await touch('touchStart',[[1,cx,cy]]);
+  await touch('touchMove',[[1,cx+35,cy-12]]);await touch('touchEnd',[]);
+  await page.waitForFunction(before=>document.querySelector('.cad-inline-preview [data-surface]')?.getAttribute('points')!==before,initialProjection);
+  const rotatedBox=await view.getAttribute('viewBox');
+  await touch('touchStart',[[1,cx-18,cy],[2,cx+18,cy]]);
+  await touch('touchMove',[[1,cx-25,cy+10],[2,cx+45,cy+10]]);await touch('touchEnd',[]);
+  assert.ok(Number((await view.getAttribute('viewBox')).split(' ')[2])<Number(rotatedBox.split(' ')[2]));
+  await panel.locator('[data-cad-action="fit"]').click();
+  assert.equal(await view.getAttribute('viewBox'),initialBox);
+  await panel.locator('[data-cad-action="drawFace"]').click();
+  const samples=await top.evaluate(poly=>{
+    const pts=Array.from(poly.points),matrix=poly.getScreenCTM();
+    const center={x:pts.reduce((s,v)=>s+v.x,0)/pts.length,y:pts.reduce((s,v)=>s+v.y,0)/pts.length};
+    return pts.slice(0,2).map(v=>{
+      const p=new DOMPoint(center.x*.75+v.x*.25,center.y*.75+v.y*.25).matrixTransform(matrix);
+      return [p.x,p.y];
+    });
+  });
+  for(const [x,y] of samples)await page.touchscreen.tap(x,y);
+  await panel.locator('[data-cad-action="finishSketch"]').click();
+  await panel.locator('[data-face-sketch="top"]').first().waitFor();
+  await chooseView(page,'drawingView');
+  const drawer=page.locator('.cad-command-drawer');
+  if(!await drawer.evaluate(el=>el.open))await drawer.locator('summary').first().click();
+  const [download]=await Promise.all([page.waitForEvent('download'),btn(page,'save').click()]);
+  const project=JSON.parse(await require('node:fs/promises').readFile(await download.path(),'utf8'));
+  assert.equal(project.parts.length,1);assert.equal(project.parts[0].faceSketches[0].face,'top');
+  assert.ok(project.parts[0].faceSketches[0].points.length>=2);
 });

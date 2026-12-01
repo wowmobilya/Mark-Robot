@@ -1,7 +1,8 @@
 import earcut from './vendor/earcut/earcut.mjs';
+import {sketchWorldPoints} from './cad-face-sketch.mjs';
 
 // CAD coordinates are millimetres in the XY plane. glTF is Y-up in metres.
-export function makeMaterialGlb(outline, thickness, material, woodBytes) {
+export function makeMaterialGlb(outline, thickness, material, woodBytes, faceSketches = []) {
   if (!Number.isFinite(thickness) || thickness <= 0) throw Error('Invalid thickness');
   const points = outline.filter((p, i) => !i || Math.hypot(p[0]-outline[i-1][0], p[1]-outline[i-1][1]) > 1e-8);
   if (points.length > 1 && Math.hypot(points[0][0]-points.at(-1)[0], points[0][1]-points.at(-1)[1]) < 1e-8) points.pop();
@@ -45,6 +46,18 @@ export function makeMaterialGlb(outline, thickness, material, woodBytes) {
       {bufferView:append(new Uint32Array(indices),34963),componentType:5125,count:indices.length,type:'SCALAR'}]};
   if (woodBytes && material==='oak') {
     gltf.images=[{bufferView:append(woodBytes),mimeType:'image/jpeg'}];gltf.textures=[{source:0}];pbr.baseColorTexture={index:0};
+  }
+  if(faceSketches.length){
+    gltf.materials.push({name:'Surface sketch',pbrMetallicRoughness:{baseColorFactor:[0.12,0.23,0.25,1],metallicFactor:0,roughnessFactor:1}});
+    for(const sketch of faceSketches){
+      const line=sketchWorldPoints(sketch,outline,thickness).map(([x,y,z])=>[x/1000,z/1000,-y/1000]);
+      const data=new Float32Array(line.flat());
+      const min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];
+      data.forEach((n,i)=>{min[i%3]=Math.min(min[i%3],n);max[i%3]=Math.max(max[i%3],n);});
+      const accessor=gltf.accessors.length;
+      gltf.accessors.push({bufferView:append(data,34962),componentType:5126,count:line.length,type:'VEC3',min,max});
+      gltf.meshes[0].primitives.push({attributes:{POSITION:accessor},mode:3,material:1});
+    }
   }
   gltf.buffers=[{byteLength:binSize}];
   const json=new TextEncoder().encode(JSON.stringify(gltf)),jsonSize=Math.ceil(json.length/4)*4;
