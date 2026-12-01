@@ -59,6 +59,7 @@
     };
   }
   const releases={
+    '331':{main:{intro:["Sidebar shortcuts", "اختصارات القائمة الجانبية", "Yan menü kısayolları", "Raccourcis du menu latéral", "Ярлыки бокового меню"],entries:[["Settings", "الإعدادات", "Ayarlar", "Paramètres", "Настройки"], ["Open Settings in the sidebar for complaints, release notes and the official website.", "افتح قسم الإعدادات في القائمة الجانبية للوصول إلى الشكاوى، أو قراءة ما الجديد في التطبيق، أو زيارة الموقع الرسمي.", "Şikâyetlere, sürüm notlarına ve resmî siteye yan menüdeki Ayarlar bölümünden ulaşın.", "Ouvrez les paramètres du menu latéral pour accéder aux réclamations, aux notes de version et au site officiel.", "В разделе настроек бокового меню доступны обращения, описание обновлений и официальный сайт."]]}},
     '330':{main:{intro:["Mark CAD camera", "كاميرا مارك كاد", "Mark CAD kamerası", "Caméra de Mark CAD", "Камера Mark CAD"],entries:[["Capture and perspective correction", "التصوير وتصحيح المنظور", "Çekim ve perspektif düzeltme", "Prise de vue et correction de perspective", "Съёмка и коррекция перспективы"], ["If a photo cannot be saved, the camera stays open so you can try again. Repeated shutter taps are ignored while the image is being prepared. Perspective correction also processes the photo more efficiently.", "إذا تعذّر تجهيز اللقطة، تبقى الكاميرا مفتوحة لتعيد التصوير. أثناء تجهيز الصورة، تمنع الكاميرا تكرار الالتقاط عند لمس الزر أكثر من مرة. تحسّنت أيضاً سرعة معالجة الصورة عند تصحيح المنظور.", "Görüntü hazırlanamazsa yeniden çekebilmeniz için kamera açık kalır. İşlem sırasında yinelenen deklanşör dokunuşları yok sayılır. Perspektif düzeltmesinde fotoğraf daha verimli işlenir.", "Si la préparation de la photo échoue, la caméra reste ouverte pour réessayer. Les appuis répétés sur le déclencheur sont ignorés pendant le traitement. La correction de perspective traite la photo plus efficacement.", "Если кадр не удалось подготовить, камера останется открытой для повторной съёмки. Во время обработки повторные нажатия игнорируются. Обработка фото при коррекции перспективы стала эффективнее."]]}},
     '329':{main:{intro:["Main menu", "القائمة الرئيسية", "Ana menü", "Menu principal", "Главное меню"],entries:[["Finance and reports", "المالية والتقارير", "Finans ve raporlar", "Finances et rapports", "Финансы и отчёты"], ["Open Finance and reports in the sidebar for reports and exchange rates. Settings has its own group.", "تجد التقارير وأسعار الصرف في قسم «المالية والتقارير» من القائمة الجانبية، وتجد الإعدادات في قسم مستقل.", "Raporlara ve döviz kurlarına yan menüdeki Finans ve raporlar bölümünden ulaşın. Ayarlar ayrı bir bölümdedir.", "Retrouvez les rapports et les taux de change dans la rubrique Finances et rapports du menu latéral. Les paramètres ont leur propre rubrique.", "Отчёты и курсы валют находятся в разделе «Финансы и отчёты» бокового меню. Настройки вынесены в отдельный раздел."],["Photo detection", "تحديد حدود الصورة", "Fotoğraf algılama", "Détection sur photo", "Распознавание на фото"], ["If detection times out during preparation, Mark CAD stops that attempt and brings the message into view.", "إذا انتهت مهلة تحديد الحدود أثناء التحضير، يوقف مارك كاد المحاولة ويعرض رسالة الخطأ في الجزء المرئي من الشاشة.", "Hazırlıkta süre dolarsa Mark CAD denemeyi durdurur ve hata mesajını görünür alana getirir.", "Si le délai expire pendant la préparation, Mark CAD arrête la tentative et fait défiler la vue jusqu’au message.", "Если время истекает при подготовке, Mark CAD останавливает попытку и прокручивает окно до сообщения."]]}},
     '328':{main:{intro:["Mark CAD photo tools", "أدوات الصور في مارك كاد", "Mark CAD fotoğraf araçları", "Outils photo de Mark CAD", "Фотоинструменты Mark CAD"],entries:[["Detection and adding a part", "تحديد الحدود وإضافة القطعة", "Algılama ve parça ekleme", "Détection et ajout de pièce", "Распознавание и добавление детали"], ["Detection has a 25-second time limit. If Add Part needs a calibration or a valid outline, the photo view now explains what to correct.", "تتوقف محاولة تحديد الحدود بعد 25 ثانية. إذا كانت إضافة القطعة تحتاج إلى معايرة أو محيط صالح، تظهر في شاشة الصورة رسالة توضح ما يلزم تصحيحه.", "Algılama 25 saniye ile sınırlıdır. Parça eklemek için kalibrasyon veya geçerli bir kontur gerekiyorsa fotoğraf ekranında düzeltmeniz gereken adım gösterilir.", "La détection est limitée à 25 secondes. Si l’ajout exige un étalonnage ou un contour valide, un message dans la vue photo indique la correction nécessaire.", "Время распознавания ограничено 25 секундами. Если для добавления детали нужна калибровка или корректный контур, в окне фото появляется пояснение."]]}},
@@ -469,7 +470,13 @@
     return [...doc.querySelectorAll(blockers)].some(visible);
   }
   function attach(){
-    const sidebar=main&&authenticated()&&root.WFAccountAccess.canRoute?.('settings')===false;
+    const shortcut=main&&doc.getElementById('wfSidebarReleaseNotes');
+    if(shortcut){
+      const label=text().title;
+      if(shortcut.lastElementChild.textContent!==label)shortcut.lastElementChild.textContent=label;
+      shortcut.disabled=!authenticated();
+    }
+    const sidebar=!shortcut&&main&&authenticated()&&root.WFAccountAccess.canRoute?.('settings')===false;
     const host=doc.querySelector(main?(sidebar?'#sidebar':'#stab-about .wf-about-identity'):'#platform-page-settings [data-admin-app-settings]');
     if(!host)return;
     if(!launcher){
@@ -527,6 +534,8 @@
       else schedule();
     },home()?Math.max(1200,3050-(Date.now()-lastInput)):4000);
   }
+  const sidebarShortcut=main&&doc.getElementById('wfSidebarReleaseNotes');
+  if(sidebarShortcut)sidebarShortcut.onclick=()=>open(false);
   function interaction(){lastInput=Date.now();}
   for(const event of ['pointerdown','keydown','wheel'])doc.addEventListener(event,interaction,{passive:true,capture:true});
   if(!main){

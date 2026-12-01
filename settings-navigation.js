@@ -1,5 +1,30 @@
 /* Inline settings sections and a bottom save action; existing data handlers stay intact. */
 (()=>{'use strict';
+ const shortcuts={
+   support:['الشكاوى والردود','Complaints and replies','Şikâyetler ve yanıtlar','Réclamations et réponses','Жалобы и ответы'],
+   website:['الموقع الإلكتروني','Website','Web sitesi','Site web','Веб-сайт']
+ };
+ const shortcutButtons=[...document.querySelectorAll('[data-settings-shortcut]')];
+ function translateShortcuts(){
+   const locale=Math.max(0,['ar','en','tr','fr','ru'].indexOf(document.documentElement.lang));
+   for(const button of shortcutButtons)button.lastElementChild.textContent=shortcuts[button.dataset.settingsShortcut][locale];
+ }
+ for(const button of shortcutButtons){
+   button.onclick=()=>{
+     if(button.dataset.settingsShortcut==='website'){
+       window.open('https://markrobot.wowfurniture.com.tr/', '_blank', 'noopener,noreferrer');
+       return;
+     }
+     if(!window.WFAccountAccess?.allow?.('settings.view'))return;
+     window.openSettingsPage();
+     if(document.getElementById('page-settings')?.classList.contains('active')){
+       window.closeSidebar?.();
+       document.getElementById('wf-settings-tab-support')?.click();
+     }
+   };
+ }
+ translateShortcuts();
+ new MutationObserver(translateShortcuts).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
  const page=document.getElementById('page-settings'),workspace=page?.querySelector('.wf-settings-workspace'),tabs=workspace?.querySelector('.tabs');
  if(!page||!workspace||!tabs||page.classList.contains('wf-settings-inline-ready'))return;
  const buttons=[...tabs.querySelectorAll('.tab-btn')];
