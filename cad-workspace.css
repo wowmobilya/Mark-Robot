@@ -165,3 +165,6 @@
 .wf-cad .cad-sheet-controls button { min-block-size:44px; }
 .wf-cad .cad-sheet-preview button { justify-self:start; }
 @media(max-width:360px) { .wf-cad .cad-sheet-settings { grid-template-columns:1fr; } }
+
+.wf-cad[data-tool="scroll"] .cad-board { touch-action:pan-y pinch-zoom; }
+.wf-cad .cad-sheet-dialog { overscroll-behavior:contain; }

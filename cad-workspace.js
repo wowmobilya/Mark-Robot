@@ -126,7 +126,7 @@
     }
     function updateFlags(){
       if(!toolsRow)return;
-      for(const key of ['select','pan'])toolsRow.querySelector('[data-cad-action="'+key+'"]')?.setAttribute('aria-pressed',String(mode===key));
+      for(const key of ['select','pan','scroll'])toolsRow.querySelector('[data-cad-action="'+key+'"]')?.setAttribute('aria-pressed',String(mode===key));
       for(const [k,stack] of [['undo',history],['redo',future]]){const b=toolsRow.querySelector('[data-cad-action="'+k+'"]');if(b)b.disabled=!stack.length||formDirty||mode==='outline';}
       docState.textContent=t(changed()?'unsaved':'ready');docState.dataset.dirty=String(changed());
       surface.dataset.tool=mode;
@@ -669,7 +669,7 @@
     }
     const snap=n=>Math.round(n*10)/10;
     function pointerDown(e){
-      if(e.currentTarget!==board||!guard()||e.button!==0)return;
+      if(e.currentTarget!==board||mode==='scroll'||!guard()||e.button!==0)return;
       board.setPointerCapture(e.pointerId);
       pointers.add(e.pointerId);
       if(pointers.size>1){if(gesture?.camera)cam=gesture.camera;gesture=null;ignorePointers=true;paint();return;}
@@ -686,11 +686,16 @@
       }else return;
       board.focus({preventScroll:true});e.preventDefault();
     }
+    let previewFrame=0;
+    function schedulePreview(){
+      if(previewFrame)return;
+      previewFrame=requestAnimationFrame(()=>{previewFrame=0;if(alive&&board&&gesture)paint();});
+    }
     function pointerMove(e){
       if(e.currentTarget!==board||!gesture||gesture.id!==e.pointerId||!guard())return;
       const g=gesture;
       if(g.kind==='pan'){
-        cam.x=g.camera.x-(e.clientX-g.start[0])*cam.u;cam.y=g.camera.y+(e.clientY-g.start[1])*cam.u;paint();return;
+        cam.x=g.camera.x-(e.clientX-g.start[0])*cam.u;cam.y=g.camera.y+(e.clientY-g.start[1])*cam.u;schedulePreview();return;
       }
       if(!['move','resize'].includes(g.kind))return;
       const xy=point(e),p=g.part,dx=xy[0]-g.xy[0],dy=xy[1]-g.xy[1];
@@ -698,7 +703,7 @@
       if(g.kind==='move'){patch.x=p.x+snap(dx);patch.y=p.y+snap(dy);}
       else if(p.type==='circle'){patch.diameter=Math.max(0.1,p.diameter+snap((dx+dy)/2));}
       else {patch.width=Math.max(0.1,p.width+snap(dx));patch.height=Math.max(0.1,p.height+snap(dy));if(p.type==='rounded')patch.radius=Math.min(p.radius,patch.width/2,patch.height/2);}
-      try{g.preview=core.validatePart(patch);}catch{g.preview=null;}paint();
+      try{g.preview=core.validatePart(patch);}catch{g.preview=null;}schedulePreview();
     }
     function pointerEnd(e,cancelled=false){
       if(e.currentTarget!==board)return;
@@ -776,7 +781,7 @@
       kit.append(choices,templates);
       const layout=el('div','cad-layout'),drawing=el('section','cad-drawing'),aside=el('aside','cad-aside');
       toolsRow=el('div','cad-view-tools');
-      for(const tool of ['select','pan'])toolsRow.append(btn(tool,()=>{if(beforeAction()){mode=tool;updateFlags();paint();}},{small:true}));
+      for(const tool of ['select','pan','scroll'])toolsRow.append(btn(tool,()=>{if(beforeAction()){mode=tool;updateFlags();paint();}},{small:true}));
       toolsRow.append(btn('fit',()=>{fitCamera();paint();},{small:true}),btn('zoomOut',()=>zoom(1.25),{small:true}),btn('zoomIn',()=>zoom(0.8),{small:true}),btn('undo',()=>undo(),{small:true}),btn('redo',()=>undo(true),{small:true}));
       const backdropLabel=el('label','cad-backdrop',t('backdrop'));
       const backdropSelect=el('select');
@@ -821,6 +826,7 @@
       if(waitingFile)importText(waitingFile);
     }
     function dispose(){
+      cancelAnimationFrame(previewFrame);
       if(!alive)return;alive=false;epoch++;unsubscribe?.();observer?.disconnect();
       surface?.replaceChildren();host.replaceChildren();scope='';reset(core.emptyProject('—'),true);
       board=surface=toolsRow=status=projectInput=inspector=takeoff=partList=traceActions=recipeBox=info=docState=files=unitBox=cloudBox=null;

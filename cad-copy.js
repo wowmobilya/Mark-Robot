@@ -113,6 +113,7 @@
     pendingForm:['Apply or cancel the current edit first.','طبّق التعديل الحالي أو ألغِه أولاً.','Önce düzenlemeyi uygulayın veya iptal edin.','Appliquez ou annulez la modification en cours.','Сначала примените или отмените изменение.'],
     limits:['Text DXF · 2 MB · 256 parts · 128 vertices per outline','DXF نصي · 2 ميغابايت · 256 قطعة · 128 رأساً للمحيط','Metin DXF · 2 MB · 256 parça · kontur başına 128 köşe','DXF texte · 2 Mo · 256 pièces · 128 sommets par contour','Текстовый DXF · 2 МБ · 256 деталей · 128 вершин на контур'],
     unsaved:['Unsaved changes','تعديلات غير محفوظة','Kaydedilmemiş değişiklikler','Modifications non enregistrées','Есть изменения'],
+    scroll:['Scroll page','تمرير الصفحة','Sayfayı kaydır','Défiler','Прокрутка'],
     gridMode:['Grid','شبكة الرسم','Izgara','Grille','Сетка'],
     gridMoving:['Follows drawing','تتحرك مع الرسم','Çizimi izler','Suit le dessin','Движется с чертежом'],
     gridFixed:['Fixed lines','خطوط ثابتة','Sabit çizgiler','Lignes fixes','Неподвижные линии'],
