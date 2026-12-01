@@ -28,6 +28,10 @@ after(async()=>{await browser?.close();await db?.close();});
 const button=(page,action)=>page.locator('[data-cad-action="'+action+'"]');
 const field=(page,key)=>page.locator('[data-cad-field="'+key+'"]');
 const cloudFile=(page,name)=>page.locator('.cad-cloud-file').filter({has:page.getByText(name,{exact:true})});
+async function openDrawer(page){
+  const drawer=page.locator('.cad-command-drawer');
+  if(!await drawer.evaluate(node=>node.open))await drawer.locator('summary').first().click();
+}
 async function setLocal(page,patch){
   await page.evaluate(p=>{Object.assign(window.localActor,p);dispatchEvent(new Event('wf-account-access-change'));},patch);
 }
@@ -150,7 +154,7 @@ test('linked owner saves a private CAD copy to their real account and reopens it
   const title='طاولة Atelier';
   await field(page,'name').fill(title);await field(page,'name').press('Tab');
   await button(page,'panel').tap();await field(page,'width').fill('875.125');await button(page,'apply').tap();
-  await button(page,'files').tap();
+  await openDrawer(page);await button(page,'files').tap();
   assert.equal(await button(page,'cloudSave').getAttribute('aria-label'),'Save private cloud copy');
   assert.equal(await button(page,'cloudOpen').getAttribute('aria-label'),'Open from My Files');
   await page.getByText('Each save adds a separate copy to My Files in your company account.',{exact:true}).waitFor();
@@ -173,7 +177,7 @@ test('linked owner saves a private CAD copy to their real account and reopens it
   assert.deepEqual(stored[0],{id,owner_id:alice.actor.id,request_id:upload.requestId,digest});
   assert.deepEqual(objects.get(key),bytes);
   await button(page,'circle').tap();assert.equal(await page.locator('[data-cad-shape]').count(),2);
-  await button(page,'cloudOpen').tap();
+  await openDrawer(page);await button(page,'cloudOpen').tap();
   const row=cloudFile(page,upload.name);await row.waitFor();assert.ok((await row.boundingBox()).height>=44);
   assert.equal(reads.length,0);await row.tap();
   await page.locator('.cad-doc-state[data-dirty="false"]').waitFor();
@@ -192,7 +196,7 @@ test('signed bytes with a bad digest or a valid digest but invalid CAD geometry 
   const impossibleCircle={type:'circle',id:'hole',name:'Hole',x:0,y:0,quantity:1,material:'',diameter:-40};
   await seed(alice,'Invalid.markcad.json',JSON.stringify({...valid,parts:[impossibleCircle]}));
   await button(page,'panel').click();await field(page,'width').fill('743.25');await button(page,'apply').click();
-  await button(page,'files').click();await button(page,'cloudOpen').click();
+  await openDrawer(page);await button(page,'files').click();await button(page,'cloudOpen').click();
   for(const name of ['Valid.markcad.json','Invalid.markcad.json']){
     state.corrupt=name.startsWith('Valid');
     await cloudFile(page,name).click();
@@ -231,7 +235,7 @@ test('company CAD requires both permission snapshots for each private action and
 test('a real token refresh that revokes cloud upload permission stops the send and retains the same actor’s edits',{timeout:30000},async t=>{
   const {page,alice,calls,delayNext}=await fixture(t,{shortToken:true});
   await button(page,'panel').click();await field(page,'width').fill('529.5');await button(page,'apply').click();
-  await button(page,'files').click();
+  await openDrawer(page);await button(page,'files').click();
   const gate=delayNext('auth.refresh');
   alice.actor.permissions=grants.filter(p=>p!=='files.edit');
   await button(page,'cloudSave').click();await gate.entered;
@@ -248,15 +252,15 @@ test('switching account while files.open is in flight fences the old signed down
   const {page,alice,calls,reads,newAccount,delayNext,seed}=await fixture(t);
   const bob=await newAccount('second-designer');
   await seed(alice,'First account only.markcad.json',JSON.stringify({format:'mark-furniture-cad',version:1,units:'mm',name:'Private project',parts:[]}));
-  await button(page,'files').click();await button(page,'cloudOpen').click();
+  await openDrawer(page);await button(page,'files').click();await button(page,'cloudOpen').click();
   const gate=delayNext('files.open');await cloudFile(page,'First account only.markcad.json').click();await gate.entered;
   await page.evaluate(async account=>{
     window.localActor=account;await WFCloud.signIn({username:account.name,password:'fixture-only'});
   },bob.actor);
-  await button(page,'circle').click();
+  await openDrawer(page);await button(page,'circle').click();
   const finished=page.waitForResponse(r=>r.request().method()==='POST'&&r.request().postDataJSON().action==='files.open');
   gate.release();await (await finished).finished();
-  await button(page,'files').click();await button(page,'cloudOpen').click();
+  await openDrawer(page);await button(page,'files').click();await button(page,'cloudOpen').click();
   await page.getByText('No CAD copies on this page.',{exact:true}).waitFor();
   assert.equal(await page.locator('[data-cad-shape="circle"]').count(),1);
   assert.equal(await page.locator('.cad-doc-state').getAttribute('data-dirty'),'true');

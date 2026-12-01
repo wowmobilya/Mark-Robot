@@ -1730,3 +1730,36 @@
     line-height: 1.25;
   }
 }
+
+/* A single Mark face anchors the drawer while the translated name stays accessible. */
+@media screen {
+  html body #sidebar:not(.wf-icon-rail) .wf-sidebar-brand {
+    display:flex!important; align-items:center; justify-content:center; min-height:72px!important;
+    padding-inline:48px!important;
+  }
+  html body #sidebar:not(.wf-icon-rail) .wf-sidebar-brand::before {
+    content:""; display:block; inline-size:54px; block-size:54px;
+    background:url('assets/mark-face.svg') center / contain no-repeat;
+  }
+  html[data-theme="dark"] body #sidebar:not(.wf-icon-rail) .wf-sidebar-brand::before {
+    background-color:#f8fafb; border-radius:50%;
+  }
+  html body #sidebar #wfSidebarLogo {display:none!important;}
+  html body #sidebar .wf-sidebar-brand strong {
+    position:absolute!important; inline-size:1px!important; block-size:1px!important;
+    padding:0!important; margin:-1px!important; overflow:hidden!important;
+    clip-path:inset(50%)!important; white-space:nowrap!important; border:0!important;
+  }
+  html body #sidebar:not(.wf-icon-rail) .wf-sidebar-links .wf-nav-group {
+    padding:6px!important; gap:5px;
+  }
+  html body #sidebar:not(.wf-icon-rail) .nav-item {
+    min-height:48px!important; padding:7px 10px!important; gap:10px!important;
+  }
+  html body #sidebar {transition:transform 120ms ease-out!important;}
+  html body #sideOv {backdrop-filter:none!important;}
+  @media (prefers-reduced-motion:reduce) {
+    html body #sidebar {transition:none!important;}
+  }
+  html[data-wf-motion="reduced"] body #sidebar {transition:none!important;}
+}

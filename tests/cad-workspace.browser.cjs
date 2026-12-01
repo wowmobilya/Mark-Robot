@@ -14,7 +14,7 @@ async function fixture(t,{width=1100,height=850,language='en',capability=false,c
   const errors=[];page.on('pageerror',e=>errors.push(e.message));t.after(()=>assert.deepEqual(errors,[]));
   await page.route('https://cad.invalid/**',route=>{
     const name=new URL(route.request().url()).pathname.slice(1);
-    if([...scripts,'cad-entry.js','cad-workspace.css','cad-photo-ui.css','cad-sheet-layout.mjs','cad-photo-extrusion.mjs','assets/mark-face.svg'].includes(name))return route.fulfill({path:path.join(root,name),...(name.endsWith('.mjs')?{contentType:'text/javascript'}:{})});
+    if([...scripts,'cad-entry.js','cad-workspace.css','cad-photo-ui.css','cad-sheet-layout.mjs','cad-photo-extrusion.mjs','assets/mark-face.svg','assets/cad-wood-table.jpg'].includes(name))return route.fulfill({path:path.join(root,name),...(name.endsWith('.mjs')?{contentType:'text/javascript'}:{})});
     if(name)return route.abort();
     return route.fulfill({contentType:'text/html',body:'<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="cad-workspace.css"><link rel="stylesheet" href="cad-photo-ui.css"></head><body style="margin:0"><div id="cad"></div>'+scripts.map(s=>'<script src="'+s+'"></script>').join('')+'</body></html>'});
   });
@@ -101,6 +101,66 @@ function buttonLocator(page,locator){
 }
 const btn=(p,k)=>buttonLocator(p,p.locator('[data-cad-action="'+k+'"]'));
 const field=(p,k)=>p.locator('[data-cad-field="'+k+'"]');
+test('photo detection uses compatible canvas when OffscreenCanvas is unavailable',async t=>{
+  const p=await fixture(t,{language:'en',width:390});
+  await p.route('**/cad-photo-main.mjs',route=>route.fulfill({contentType:'text/javascript',body:`
+    export async function detectPhotoOnMain(image,options){
+      options.checkCancelled();
+      const width=image.width,height=image.height;
+      const isolated=await createImageBitmap(image);
+      return {width,height,isolated,boundary:[[10,10],[width-10,10],[width-10,height-10],[10,height-10]]};
+    }
+  `}));
+  await p.evaluate(()=>{window.OffscreenCanvas=undefined;window.Worker=class{constructor(){throw Error('Worker must not be used');}};});
+  await btn(p,'photoTrace').click();
+  const [chooser]=await Promise.all([p.waitForEvent('filechooser'),btn(p,'galleryPhoto').click()]);
+  await chooser.setFiles(path.join(root,'assets/galeri-tr/tv-card.webp'));
+  const dialog=p.locator('dialog.cad-photo-flow');await dialog.locator('canvas').waitFor();
+  await dialog.locator('[data-cad-action="photoAiAuto"]').click();
+  await dialog.locator('[data-cad-action="photoRestore"]').waitFor();
+  assert.equal(await dialog.locator('[data-cad-action="photoAiAuto"]').isEnabled(),true);
+});
+test('two-finger pinch and pan preserve drawing, undo and scroll mode',async t=>{
+  const p=await fixture(t,{language:'en',width:390});await btn(p,'panel').click();
+  const index=require('fs').readFileSync(path.join(root,'index.html'),'utf8');
+  const handlers=index.match(/document\.addEventListener\('gesturestart',[\s\S]*?\}, \{ passive: false \}\);/)?.[0];assert.ok(handlers);
+  await p.evaluate(code=>{const host=document.querySelector('#cad');host.id='page-cad';host.classList.add('active');(0,eval)(code);},handlers);
+  const board=p.locator('.cad-board');await board.scrollIntoViewIfNeeded();
+  const rect=await board.boundingBox(),cx=rect.x+rect.width*.5,cy=Math.min(700,rect.y+rect.height*.45);
+  const cdp=await p.context().newCDPSession(p),touch=(id,x,y)=>({id,x,y,radiusX:5,radiusY:5,force:1});
+  async function start(){await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[touch(1,cx-40,cy)]});await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[touch(1,cx-40,cy),touch(2,cx+40,cy)]});}
+  async function move(){await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[touch(1,cx-60,cy+20),touch(2,cx+80,cy+20)]});await p.waitForTimeout(50);}
+  const before=await board.getAttribute('viewBox'),x=await field(p,'x').inputValue();
+  await start();await move();await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  const after=await board.getAttribute('viewBox');assert.notEqual(after,before);
+  assert.ok(Number(after.split(' ')[2])<Number(before.split(' ')[2]));assert.equal(await field(p,'x').inputValue(),x);
+  assert.equal(await p.locator('[data-cad-shape]').count(),1);
+  await start();await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[touch(1,cx-25,cy+20),touch(2,cx+55,cy+20)]});await p.waitForTimeout(50);
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});const panned=await board.getAttribute('viewBox');
+  assert.notEqual(panned,after);assert.ok(Math.abs(Number(panned.split(' ')[2])-Number(after.split(' ')[2]))<1e-6);
+  await start();await move();await cdp.send('Input.dispatchTouchEvent',{type:'touchCancel',touchPoints:[]});await p.waitForTimeout(30);
+  assert.equal(await board.getAttribute('viewBox'),panned);
+  await btn(p,'outline').click();await p.touchscreen.tap(cx,cy);const draft=await field(p,'vertices').inputValue();
+  await start();await move();await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  assert.equal(await field(p,'vertices').inputValue(),draft);await p.locator('.cad-trace-actions [data-cad-action="cancel"]').click();
+  await btn(p,'undo').click();assert.equal(await p.locator('[data-cad-shape]').count(),0);
+  await btn(p,'scroll').click();assert.match(await board.evaluate(el=>getComputedStyle(el).touchAction),/pan-y/);
+  const scrollBefore=await board.getAttribute('viewBox');await start();await move();await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  assert.equal(await board.getAttribute('viewBox'),scrollBefore);
+});
+test('starting a two-finger gesture over another part retains the previous selection',async t=>{
+  const p=await fixture(t,{language:'en',width:1100});await btn(p,'panel').click();await btn(p,'panel').click();
+  const shapes=p.locator('[data-cad-shape="panel"]');await shapes.first().click();
+  const selected=await p.locator('.cad-part.is-active').getAttribute('data-part-id');
+  const box=await shapes.nth(1).boundingBox(),cx=box.x+box.width/2,cy=box.y+box.height/2;
+  const cdp=await p.context().newCDPSession(p),point=(id,x,y)=>({id,x,y,radiusX:5,radiusY:5,force:1});
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[point(1,cx,cy)]});
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[point(1,cx,cy),point(2,cx+20,cy+20)]});
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[point(1,cx-10,cy),point(2,cx+30,cy+20)]});
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  assert.equal(await p.locator('.cad-part.is-active').getAttribute('data-part-id'),selected);
+  assert.equal(await shapes.count(),2);
+});
 test('outline angle preview preserves its edge length and supports apply and undo',async t=>{
   const p=await fixture(t,{language:'en',width:1100});
   await btn(p,'outline').click();await field(p,'vertices').fill('0, 0\n300, 0\n300, 200\n0, 200');
@@ -192,10 +252,11 @@ test('tall photo canvas keeps its image aspect ratio under the height limit',asy
   const ratio=await canvas.evaluate(node=>({natural:node.width/node.height,display:node.getBoundingClientRect().width/node.getBoundingClientRect().height}));
   assert.ok(Math.abs(ratio.natural-ratio.display)<0.01,JSON.stringify(ratio));
 });
-test('1D opens without loading 3D and ignores a delayed 3D load after switching back',async t=>{
+test('2D ignores a delayed 3D load after switching back',async t=>{
   const p=await fixture(t,{language:'en',width:390});
   const kit=p.locator('.cad-view-tools .cad-mode-switch');await kit.locator('summary').click();
-  assert.equal(await kit.locator('[data-cad-action="linearView"]').isDisabled(),true);
+  assert.equal(await kit.locator('[data-cad-action="linearView"]').count(),0);
+  assert.equal(await kit.locator('[data-cad-action="realisticView"]').isDisabled(),true);
   assert.equal(await kit.locator('[data-cad-action="photo3d"]').isEnabled(),true);
   assert.equal(await kit.locator('[data-cad-action="drawingView"]').isEnabled(),true);
   await kit.locator('summary').click();
@@ -204,14 +265,11 @@ test('1D opens without loading 3D and ignores a delayed 3D load after switching 
   await p.route('**/cad-photo-extrusion.mjs',async route=>{
     started();await hold;await route.fulfill({path:path.join(root,'cad-photo-extrusion.mjs'),contentType:'text/javascript'});
   });
-  await btn(p,'panel').click();await chooseView(p,'linearView');
-  await p.locator('.cad-inline-preview svg').first().waitFor();
-  let didStart=false;requestStarted.then(()=>{didStart=true;});await p.waitForTimeout(100);assert.equal(didStart,false);
+  await btn(p,'panel').click();
   await chooseView(p,'photo3d');await requestStarted;
-  await chooseView(p,'linearView');release();await p.waitForTimeout(100);
-  assert.equal(await kit.locator('[data-cad-action="linearView"]').getAttribute('aria-pressed'),'true');
+  await chooseView(p,'drawingView');release();await p.waitForTimeout(100);
+  assert.equal(await kit.locator('[data-cad-action="drawingView"]').getAttribute('aria-pressed'),'true');
   assert.equal(await p.locator('.cad-inline-preview svg[aria-label="3D preview"] polygon').count(),0);
-  await chooseView(p,'drawingView');
 });
 test('drawing workspace fits phone, tablet and desktop in Arabic and English',async t=>{
   for(const language of ['ar','en'])for(const width of [360,768,1440]){
@@ -282,6 +340,19 @@ test('automatic photo outline can precede calibration and can be reset or edited
   await p.mouse.click(box.x+box.width*.1,box.y+box.height*.1);
   await p.mouse.click(box.x+box.width*.9,box.y+box.height*.1);
   await dialog.locator('[data-cad-field="photoDistance"]').fill('800');
+  const measurement=dialog.locator('.cad-photo-measurement');
+  assert.match(await measurement.innerText(),/Estimated bounds.*mm/);
+  await dialog.locator('[data-cad-action="photoRecalibrate"]').click();
+  assert.equal(await measurement.isVisible(),false);
+  await canvas.scrollIntoViewIfNeeded();box=await canvas.boundingBox();
+  await p.mouse.click(box.x+box.width*.1,box.y+box.height*.1);
+  await p.mouse.click(box.x+box.width*.1+1,box.y+box.height*.1);
+  await dialog.locator('[data-cad-action="photoApply"]').click();
+  assert.match(await dialog.locator('.cad-status').first().innerText(),/farther apart/);
+  await dialog.locator('[data-cad-action="photoRecalibrate"]').click();
+  await canvas.scrollIntoViewIfNeeded();box=await canvas.boundingBox();
+  await p.mouse.click(box.x+box.width*.1,box.y+box.height*.1);
+  await p.mouse.click(box.x+box.width*.9,box.y+box.height*.1);
   await dialog.locator('[data-cad-action="photoApply"]').click();
   await p.waitForFunction(()=>document.querySelectorAll('[data-cad-shape="outline"]').length===1);
   const vertices=(await field(p,'vertices').inputValue()).split('\n');
@@ -303,13 +374,22 @@ test('cancelling detection terminates the worker and makes detection available a
   await p.waitForFunction(()=>window.workerStopped===true);
   assert.equal(await dialog.locator('[data-cad-action="photoAiAuto"]').isEnabled(),true);
 });
-test('one-dimensional width switches to the solid and back to the same drawing',async t=>{
+test('realistic preview changes material, lighting and rotation and returns to drawing',async t=>{
   const p=await fixture(t,{language:'ar',width:390});
   await btn(p,'panel').first().click();
   const before=await p.locator('.cad-board').getAttribute('viewBox');
-  await chooseView(p,'linearView');
+  await chooseView(p,'realisticView');
   const panel=p.locator('.cad-inline-preview');
-  assert.match(await panel.locator('svg text').textContent(),/mm/);
+  const surface=panel.locator('svg [data-surface]');await surface.waitFor();
+  assert.equal(await panel.locator('svg pattern image').count(),1);
+  if(process.env.CAD_CAPTURE)await p.screenshot({path:process.env.CAD_CAPTURE});
+  const initialPoints=await surface.getAttribute('points');
+  await panel.locator('[data-cad-field="previewMaterial"]').selectOption('walnut');
+  assert.equal(await panel.locator('svg pattern image').count(),0);
+  const opacity=await panel.locator('linearGradient stop').first().getAttribute('stop-opacity');
+  await panel.locator('[data-cad-field="previewLight"]').fill('90');
+  assert.notEqual(await panel.locator('linearGradient stop').first().getAttribute('stop-opacity'),opacity);
+  await panel.locator('[data-cad-action="photoRotate"]').click();assert.notEqual(await surface.getAttribute('points'),initialPoints);
   await chooseView(p,'photo3d');
   await panel.locator('svg polygon').first().waitFor();
   await chooseView(p,'drawingView');

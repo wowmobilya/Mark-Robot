@@ -77,6 +77,22 @@ test('Arabic phone CAD shows a template and its drawer without app navigation',a
  await page.screenshot({path:path.join(root,'..','cad-route-ar-phone.png')});
  await openCommands(page);await page.screenshot({path:path.join(root,'..','cad-route-ar-drawer.png')});
 });
+test('floating CAD controls respect interface direction and remain reachable',async t=>{
+ for(const lang of ['ar','en'])for(const width of [320,360,768,1440]){
+  const {page}=await fixture(t,{width});await page.evaluate(lang=>{S.lang=lang;document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';},lang);
+  await page.locator('[data-page="cad"]').click();
+  const rectangles=await page.evaluate(()=>{
+   const rect=s=>{const b=document.querySelector(s).getBoundingClientRect();return {left:b.left,right:b.right,top:b.top,bottom:b.bottom};};
+   return {back:rect('[data-cad-action="backToMain"]'),drawer:rect('.cad-command-drawer > summary'),mode:rect('.cad-view-tools > .cad-mode-switch'),full:rect('[data-cad-action="fullscreen"]')};
+  });
+  for(const [name,r] of Object.entries(rectangles))assert.ok(r.left>=0&&r.right<=width&&r.top>=0&&r.bottom<=900,`${lang} ${width} ${name}: ${JSON.stringify(r)}`);
+  assert.equal(rectangles.back.left>width/2,lang==='ar',`${lang} ${width} back position`);
+  const overlap=(a,b)=>a.left<b.right&&b.left<a.right&&a.top<b.bottom&&b.top<a.bottom;
+  assert.equal(overlap(rectangles.drawer,rectangles.mode),false);assert.equal(overlap(rectangles.drawer,rectangles.full),false);
+  await openCommands(page);const panel=await page.locator('.cad-command-panel').boundingBox();
+  assert.ok(panel.x>=0&&panel.x+panel.width<=width+1,`${lang} ${width} command panel`);
+ }
+});
 async function waitForList(state,count=1){
  const deadline=Date.now()+5000;
  while(state.listPending.length<count){assert.ok(Date.now()<deadline,'the directory request must reach its controlled response');await new Promise(resolve=>setTimeout(resolve,10));}
