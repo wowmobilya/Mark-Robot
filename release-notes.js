@@ -59,6 +59,11 @@
     };
   }
   const releases={
+    '318':{main:{
+      intro:['Furniture CAD','رسم الأثاث','Mobilya çizimi','Dessin de mobilier','Чертежи мебели'],
+      entries:[['Sofa sketch','مخطط كنبة ثلاثية','Kanepe taslağı','Esquisse de canapé','Эскиз дивана'],['Edit the base, back, arms and cushions separately.','عدّل قاعدة الكنبة وظهرها ومساند اليد ووسائد الجلوس والظهر كقطع مستقلة.','Tabanı, sırtı, kolçakları ve minderleri ayrı düzenleyin.','Modifiez séparément la base, le dossier, les accoudoirs et les coussins.','Редактируйте основание, спинку, подлокотники и подушки отдельно.'],
+      ['Drawing space','مساحة الرسم','Çizim alanı','Espace de dessin','Область чертежа'],['Expand the drawing to hide app navigation.','اضغط «تكبير الرسم» لإخفاء أشرطة التنقّل واستغلال الشاشة.','Gezintiyi gizlemek için çizimi büyütün.','Agrandissez le dessin pour masquer la navigation.','Разверните чертёж, чтобы скрыть навигацию.']]
+    }},
     '317':{main:{
       intro:['Offline furniture drawing','رسم الأثاث بلا إنترنت','Çevrimdışı mobilya çizimi','Dessin de mobilier hors ligne','Чертежи мебели офлайн'],
       entries:[

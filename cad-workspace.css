@@ -185,3 +185,8 @@
 .wf-cad .cad-stage { position:relative; }
 .wf-cad .cad-expand-drawing { position:absolute;inset-block-start:8px;inset-inline-end:8px;min-block-size:44px; }
 .wf-cad:is(:fullscreen,.cad-expanded).cad-folded .cad-expand-drawing {display:none;}
+
+body:has(.wf-cad.cad-expanded) { overflow:hidden; }
+body:has(.wf-cad.cad-expanded) :is(#bottomNav,.topbar,.top-bar) {visibility:hidden;pointer-events:none;}
+.wf-cad.cad-expanded { z-index:2147483000; max-height:100dvh; border:none; border-radius:0; padding: max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left)); }
+.wf-cad:is(.cad-expanded,:fullscreen).cad-folded .cad-stage { background:#f3f6f7; }
