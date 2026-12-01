@@ -301,25 +301,26 @@
           if(detecting||perspectiveBusy||perspectiveMode)return;
           if(!automatic&&points.length!==3){notice.textContent=t('photoAiHelp');return;}
           const original=JSON.stringify([points,pendingBoundary]);
-          const timeout=setTimeout(()=>{cancelRequested=true;rejectDetection?.(Error('photoDetectionTimeout'));},25000);
+          let cancelReason='cancelled';
+          const timeout=setTimeout(()=>{cancelReason='photoDetectionTimeout';cancelRequested=true;rejectDetection?.(Error(cancelReason));},25000);
 
           const usePageCanvas=typeof root.OffscreenCanvas==='undefined';
           dialog.classList.add('cad-detecting');detecting=true;cancelRequested=false;detect.disabled=true;detectAuto.disabled=true;stopDetection.hidden=false;notice.textContent=t(usePageCanvas?'photoAiMainLoading':'photoAiLoading');
           if(canvas.hidden)showPhoto.click();detectMessage.textContent=notice.textContent;detectOverlay.hidden=false;
           try{
             await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
-            if(cancelRequested)throw Error('cancelled');
+            if(cancelRequested)throw Error(cancelReason);
             const seed=automatic?null:points[2];
             const image=worker?null:await createImageBitmap(bitmap,{resizeWidth:canvas.width,resizeHeight:canvas.height});
-            if(cancelRequested){image?.close();throw Error('cancelled');}
+            if(cancelRequested){image?.close();throw Error(cancelReason);}
             if(!alive||owner!==epoch||!guard()||!dialog.open){image?.close();return;}
             let result;
             if(usePageCanvas){
               const work=(async()=>{
                 const {detectPhotoOnMain}=await import(new URL('cad-photo-main.mjs',scriptBase).href);
-                if(cancelRequested)throw Error('cancelled');
+                if(cancelRequested)throw Error(cancelReason);
                 return detectPhotoOnMain(image,{auto:automatic,x:seed?.[0]/canvas.width,y:seed?.[1]/canvas.height,
-                  checkCancelled:()=>{if(cancelRequested||!alive||owner!==epoch||!dialog.open)throw Error('cancelled');}});
+                  checkCancelled:()=>{if(cancelRequested||!alive||owner!==epoch||!dialog.open)throw Error(cancelRequested?cancelReason:'cancelled');}});
               })();
               work.finally(()=>image?.close()).catch(()=>{});
               result=await Promise.race([work,new Promise((_,reject)=>{rejectDetection=reject;})]);
@@ -339,7 +340,7 @@
             isolatedImage?.close();isolatedImage=detectedImage||null;
             isolated=true;restore.hidden=false;isolate.hidden=true;
             notice.textContent=t(isolatedImage?'photoAiAutoHelp':'photoMaskFallback');paintPhoto();
-          }catch(error){worker?.terminate();worker=null;notice.textContent=error.message==='cancelled'?'':t(error.message==='photoDetectionTimeout'?'photoDetectionTimeout':'photoAiFailed');}
+          }catch(error){worker?.terminate();worker=null;notice.textContent=error.message==='cancelled'?'':t(error.message==='photoDetectionTimeout'?'photoDetectionTimeout':'photoAiFailed');if(notice.textContent)notice.scrollIntoView({block:'nearest'});}
           finally{clearTimeout(timeout);dialog.classList.remove('cad-detecting');detectOverlay.hidden=true;rejectDetection=null;detecting=false;detect.disabled=false;detectAuto.disabled=false;stopDetection.hidden=true;}
         }
         const detect=btn('photoAi',()=>detectOutline(false));

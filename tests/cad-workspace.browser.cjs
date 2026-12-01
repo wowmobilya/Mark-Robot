@@ -465,6 +465,23 @@ test('main-thread fallback paints photo and stop overlay before detection starts
   await dialog.locator('.cad-photo-detect-overlay').waitFor({state:'hidden'});
   assert.ok(await dialog.locator('[data-cad-action="photoAiAuto"]').isEnabled());
 });
+test('photo detection timeout stops stalled worker and permits retry',async t=>{
+  const p=await fixture(t,{language:'en',width:390});
+  await p.evaluate(()=>{
+    const nativeTimeout=window.setTimeout.bind(window);
+    window.setTimeout=(fn,ms,...args)=>nativeTimeout(fn,ms===25000?150:ms,...args);
+    window.Worker=class{postMessage(data){data.image?.close();window.workerStarted=true;}terminate(){window.workerStopped=true;}};
+  });
+  await btn(p,'photoTrace').click();
+  const [chooser]=await Promise.all([p.waitForEvent('filechooser'),btn(p,'galleryPhoto').click()]);
+  await chooser.setFiles(path.join(root,'assets/galeri-tr/tv-card.webp'));
+  const dialog=p.locator('dialog.cad-photo-flow');await dialog.locator('canvas').waitFor();
+  await dialog.locator('[data-cad-action="photoAiAuto"]').click();
+  await p.waitForFunction(()=>window.workerStarted&&window.workerStopped);
+  await dialog.locator('.cad-photo-detect-overlay').waitFor({state:'hidden'});
+  assert.ok(await dialog.locator('[data-cad-action="photoAiAuto"]').isEnabled());
+  assert.ok((await dialog.locator('.cad-status').first().innerText()).length>0);
+});
 test('realistic preview changes material, lighting and rotation and returns to drawing',async t=>{
   const p=await fixture(t,{language:'ar',width:390});
   await btn(p,'panel').first().click();

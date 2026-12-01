@@ -20,7 +20,7 @@ function fixture({deferred=false,permissions}={}){
  }
  const root=new Element('root');root.lang='en';
  const nav=new Element('wf-nav-main'),settings=new Element('settings-group'),operations=new Element('operations-group');
- nav.append(settings,operations);nav.querySelector=selector=>({'.wf-nav-settings':settings,'.wf-ops-nav':operations})[selector]||null;
+ nav.append(settings,operations);nav.querySelector=selector=>({'.wf-nav-finance':settings,'.wf-nav-settings':settings,'.wf-ops-nav':operations})[selector]||null;
  let current='dashboard',statement=null;
  const controls={},document={documentElement:root,createElement:()=>new Element(),getElementById:id=>nodes.find(node=>node.id===id)||null,
   querySelector:selector=>selector==='.page.active'?{id:'page-'+current}:selector==='#page-companies [onclick="wfOpenStatement()"]'?statement:null,

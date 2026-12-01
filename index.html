@@ -6515,8 +6515,8 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
 <script src="workflow-editor.js?v=271" defer></script>
 <script src="workflow-operations-ui.js?v=271" defer></script>
 <script src="workflow-workspace.js?v=271" defer></script>
-<link rel="stylesheet" href="cad-workspace.css?v=327"><link rel="stylesheet" href="cad-photo-ui.css?v=326"><link rel="stylesheet" href="cad-vector-ui.css?v=326"><script src="cad-core.js?v=318" defer></script><script src="cad-recipe-core.js?v=271" defer></script><script src="cad-copy.js?v=328" defer></script><script src="cad-workspace.js?v=328" defer></script><script src="cad-cloud.js?v=272" defer></script><script src="cad-entry.js?v=326" defer></script>
-<script src="ui-navigation.js?v=34" defer></script>
+<link rel="stylesheet" href="cad-workspace.css?v=327"><link rel="stylesheet" href="cad-photo-ui.css?v=326"><link rel="stylesheet" href="cad-vector-ui.css?v=326"><script src="cad-core.js?v=318" defer></script><script src="cad-recipe-core.js?v=271" defer></script><script src="cad-copy.js?v=328" defer></script><script src="cad-workspace.js?v=329" defer></script><script src="cad-cloud.js?v=272" defer></script><script src="cad-entry.js?v=326" defer></script>
+<script src="ui-navigation.js?v=35" defer></script>
 <script src="bottomnav-fit.js?v=286" defer></script>
 <script src="context-nav.js?v=14" defer></script>
 <link rel="stylesheet" href="bottomnav-fit.css?v=1">
@@ -6680,9 +6680,9 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
 <script src="barcode-workspace.js?v=1" defer></script>
 <script src="touch-keyboard.js?v=281" defer></script>
 <script src="developer-profile.js?v=276" defer></script>
-<script src="app-updates.js?v=324" defer data-release="328"></script>
+<script src="app-updates.js?v=324" defer data-release="329"></script>
 <link rel="stylesheet" href="release-notes.css?v=317">
-<script src="release-notes.js?v=328" defer data-surface="main" data-release="328"></script>
+<script src="release-notes.js?v=329" defer data-surface="main" data-release="329"></script>
 <link rel="stylesheet" href="currency-calculator.css?v=11">
 <link rel="stylesheet" href="business-ui.css?v=1">
 <link rel="stylesheet" href="settings-responsive.css?v=6">
@@ -6915,9 +6915,13 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
     <button class="nav-item" onclick="showPage('quick-barcode')"><span class="nav-icon">📷</span><span id="qblSidebarBtn"><span data-wf-ui="Quick Barcode">باركود سريع</span></span></button>
     <button class="nav-item" onclick="showPage('select-invoice-type')"><span class="nav-icon">✏️</span><span data-i18n="nav_create">إنشاء فاتورة</span></button>
   </div>
-  <div class="wf-nav-group wf-nav-settings">
+  <div class="wf-nav-group wf-nav-finance" role="group" aria-labelledby="wf-nav-finance">
+    <div class="side-sec" id="wf-nav-finance" data-i18n="nav_finance">المالية والتقارير</div>
     <button class="nav-item" onclick="showPage('reports')"><span class="nav-icon">📊</span><span data-i18n="nav_reports">التقارير</span></button>
     <button class="nav-item" onclick="showPage('exchange')"><span class="nav-icon">💱</span><span data-i18n="curr_rates_title">أسعار الصرف</span></button>
+  </div>
+  <div class="wf-nav-group wf-nav-settings" role="group" aria-labelledby="wf-nav-settings">
+    <div class="side-sec" id="wf-nav-settings" data-i18n="settings">الإعدادات</div>
     <button class="nav-item" onclick="openSettingsPage()"><span class="nav-icon">⚙️</span><span data-i18n="settings">الإعدادات</span></button>
   </div>
   </nav>
@@ -11450,7 +11454,7 @@ function setCCInput(val) {
 const TR={
   ar:{
     th_image:'الصورة',
-    nav_main:'القائمة',nav_reports:'التقارير',report_monthly_sales:'المبيعات حسب الشهر',
+    nav_main:'القائمة',nav_finance:'المالية والتقارير',nav_reports:'التقارير',report_monthly_sales:'المبيعات حسب الشهر',
     appearance_title:'المظهر والتحكم',appearance_hint:'تُطبّق هذه الخيارات فورًا وتُحفظ على هذا الجهاز.',appearance_theme:'الألوان',appearance_light:'فاتح',appearance_dark:'داكن',appearance_density:'كثافة العرض',appearance_auto:'تلقائي',appearance_compact:'مدمج',appearance_roomy:'واسع',appearance_motion:'الحركة',appearance_reduced:'حركة أقل',appearance_sidebar:'القائمة على الكمبيوتر',appearance_open:'ظاهرة',appearance_closed:'مطوية',
     business_title:'اختصاص الموبيليا',business_general:'أثاث عام',business_seating:'كنب ومقاعد',business_living:'غرف معيشة',business_tables:'طاولات وسط وقهوة',business_dining:'طاولات سفرة',business_console:'كونسول',business_bedroom:'غرف نوم',business_office:'أثاث مكتبي',nav_dashboard:'لوحة التحكم',nav_companies:'العملاء',
     nav_products:'المنتجات',nav_invoices:'الفواتير',nav_actions:'إجراءات',
@@ -11599,7 +11603,7 @@ name_hasan: 'أ. حسن الحلو',
   },
   tr:{
     th_image:'Görsel',
-    nav_main:'Menü',nav_reports:'Raporlar',report_monthly_sales:'Aylık satışlar',
+    nav_main:'Menü',nav_finance:'Finans ve raporlar',nav_reports:'Raporlar',report_monthly_sales:'Aylık satışlar',
     appearance_title:'Görünüm ve denetimler',appearance_hint:'Seçimler hemen uygulanır ve bu cihaza kaydedilir.',appearance_theme:'Tema',appearance_light:'Açık',appearance_dark:'Koyu',appearance_density:'Ekran yoğunluğu',appearance_auto:'Otomatik',appearance_compact:'Kompakt',appearance_roomy:'Geniş',appearance_motion:'Hareket',appearance_reduced:'Azaltılmış',appearance_sidebar:'Masaüstü menüsü',appearance_open:'Açık',appearance_closed:'Kapalı',
     business_title:'Mobilya uzmanlığı',business_general:'Genel mobilya',business_seating:'Koltuk ve oturma',business_living:'Oturma odası',business_tables:'Orta sehpalar',business_dining:'Yemek masaları',business_console:'Konsollar',business_bedroom:'Yatak odası',business_office:'Ofis mobilyası',nav_dashboard:'Panel',nav_companies:'Müşteriler',
     nav_products:'Ürünler',nav_invoices:'Faturalar',nav_actions:'İşlemler',
@@ -11747,7 +11751,7 @@ name_hasan: 'Sn. Hasan Al-Helou',
   },
   en:{
     th_image:'Image',
-    nav_main:'Menu',nav_reports:'Reports',report_monthly_sales:'Sales by month',
+    nav_main:'Menu',nav_finance:'Finance and reports',nav_reports:'Reports',report_monthly_sales:'Sales by month',
     appearance_title:'Appearance and controls',appearance_hint:'Changes apply immediately and are saved on this device.',appearance_theme:'Theme',appearance_light:'Light',appearance_dark:'Dark',appearance_density:'Display density',appearance_auto:'Automatic',appearance_compact:'Compact',appearance_roomy:'Roomy',appearance_motion:'Motion',appearance_reduced:'Reduced motion',appearance_sidebar:'Desktop sidebar',appearance_open:'Expanded',appearance_closed:'Collapsed',
     business_title:'Furniture specialty',business_general:'General furniture',business_seating:'Sofas and seating',business_living:'Living room furniture',business_tables:'Coffee and center tables',business_dining:'Dining tables',business_console:'Console tables',business_bedroom:'Bedroom furniture',business_office:'Office furniture',nav_dashboard:'Dashboard',nav_companies:'Clients',
     nav_products:'Products',nav_invoices:'Invoices',nav_actions:'Actions',
@@ -11995,6 +11999,7 @@ const WF_UI_COPY = [
   ["excel_share", "Partager Excel", "Поделиться Excel"],
 
   ['nav_main','Menu','Меню'],
+  ['nav_finance','Finances et rapports','Финансы и отчёты'],
   ['nav_reports','Rapports','Отчёты'],
   ['appearance_title','Apparence et commandes','Внешний вид и управление'],
   ['appearance_hint','Les changements s’appliquent immédiatement et sont enregistrés sur cet appareil.','Изменения применяются сразу и сохраняются на этом устройстве.'],

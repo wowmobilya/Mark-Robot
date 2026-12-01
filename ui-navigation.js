@@ -1,7 +1,7 @@
 // Register the cash desk before navigation, search and pagination bind their controls.
 (() => {
  const exchange=document.getElementById('page-exchange');
- const group=document.querySelector('#sidebar .wf-nav-settings');
+ const group=document.querySelector('#sidebar .wf-nav-finance');
  if(!exchange || !group)return;
  const page=document.createElement('section');
  page.id='page-cashboxes';page.className='page';
@@ -32,7 +32,7 @@
   {id:'wfShowroomCardsNav',group:'.wf-ops-nav',target:'wfProductLabelsOpen',parent:'products',permission:'products.print',controls:'wfProductLabels',
    labels:{ar:'بطاقات المعرض',en:'Showroom cards',tr:'Mağaza etiketleri',fr:'Fiches d’exposition',ru:'Карточки для выставки'},
    icon:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16M6 9h3m-3 4h3m6-5h3m-3 4h3m-3 4h3"/>'},
-  {id:'wfAccountStatementNav',group:'.wf-nav-settings',selector:'#page-companies [onclick="wfOpenStatement()"]',parent:'companies',permission:'payments.view',controls:'wfsa',dialog:true,
+  {id:'wfAccountStatementNav',group:'.wf-nav-finance',selector:'#page-companies [onclick="wfOpenStatement()"]',parent:'companies',permission:'payments.view',controls:'wfsa',dialog:true,
    labels:{ar:'كشف الحساب',en:'Account statement',tr:'Hesap ekstresi',fr:'Relevé de compte',ru:'Выписка по счёту'},
    icon:'<path d="M6 3h14v15H6Zm-3 3v15h14M9 7h8M9 11h8m-8 3h5"/>'},
   {id:'wfNotificationsNav',group:'.wf-nav-settings',target:'wfNotificationsButton',page:'notifications',permission:'reports.view',controls:'page-notifications',
