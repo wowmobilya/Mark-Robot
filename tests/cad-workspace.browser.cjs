@@ -14,7 +14,8 @@ async function fixture(t,{width=1100,height=850,language='en',capability=false,c
   const errors=[];page.on('pageerror',e=>errors.push(e.message));t.after(()=>assert.deepEqual(errors,[]));
   await page.route('https://cad.invalid/**',route=>{
     const name=new URL(route.request().url()).pathname.slice(1);
-    if([...scripts,'cad-entry.js','cad-workspace.css','cad-photo-ui.css','cad-face-sketch.mjs','cad-sheet-layout.mjs','cad-photo-extrusion.mjs','cad-photo-perspective.mjs','cad-perspective-worker.js','cad-vector-ui.mjs','cad-vector-worker.js','cad-vector-ui.css','vendor/opencv-4.10/opencv.js','assets/mark-face.svg','assets/cad-wood-table.jpg','cad-glb.mjs','vendor/earcut/earcut.mjs'].includes(name))return route.fulfill({path:path.join(root,name),...(/\.(mjs|js)$/.test(name)?{contentType:'text/javascript'}:{})});
+    if(/^assets\/cad-materials\/[a-z-]+\.jpg$/.test(name))return route.fulfill({path:path.join(root,name)});
+    if([...scripts,'cad-entry.js','cad-workspace.css','cad-photo-ui.css','cad-face-sketch.mjs','cad-custom-finish.mjs','cad-furniture-finishes.mjs','cad-materials.mjs','cad-sheet-layout.mjs','cad-photo-extrusion.mjs','cad-photo-perspective.mjs','cad-perspective-worker.js','cad-vector-ui.mjs','cad-vector-worker.js','cad-vector-ui.css','vendor/opencv-4.10/opencv.js','assets/mark-face.svg','assets/cad-wood-table.jpg','cad-glb.mjs','vendor/earcut/earcut.mjs'].includes(name))return route.fulfill({path:path.join(root,name),...(/\.(mjs|js)$/.test(name)?{contentType:'text/javascript'}:{})});
     if(name)return route.abort();
     return route.fulfill({contentType:'text/html',body:'<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="cad-workspace.css"><link rel="stylesheet" href="cad-photo-ui.css"><link rel="stylesheet" href="cad-vector-ui.css"></head><body style="margin:0"><div id="cad"></div>'+scripts.map(s=>'<script src="'+s+'"></script>').join('')+'</body></html>'});
   });
@@ -1045,4 +1046,63 @@ test('touch orbit and pinch-pan reset independently of a saved sketch on a part'
   const project=JSON.parse(await require('node:fs/promises').readFile(await download.path(),'utf8'));
   assert.equal(project.parts.length,1);assert.equal(project.parts[0].faceSketches[0].face,'top');
   assert.ok(project.parts[0].faceSketches[0].points.length>=2);
+});
+
+test('photo finish import stays local, resizes photos and rejects non-images',async t=>{
+  const page=await fixture(t);
+  const outcome=await page.evaluate(async()=>{
+    const {readCustomFinish}=await import('/cad-custom-finish.mjs');
+    const c=document.createElement('canvas');c.width=1200;c.height=800;
+    const ctx=c.getContext('2d');ctx.fillStyle='#904922';ctx.fillRect(0,0,c.width,c.height);
+    const blob=await new Promise(resolve=>c.toBlob(resolve,'image/png'));
+    const data=await readCustomFinish(new File([blob],'walnut.png',{type:'image/png'}));
+    const img=new Image();img.src=data;await img.decode();
+    let rejected=false;try{await readCustomFinish(new File(['<svg/>'],'image.png',{type:'image/png'}));}catch{rejected=true;}
+    const base={...WFCadCore.emptyProject('Custom finish'),parts:[{id:'one',name:'Panel',type:'panel',width:100,height:80,x:0,y:0,quantity:1,material:'',finish:'custom',finishImage:data}]};
+    const saved=WFCadCore.parseProject(WFCadCore.exportProject(base));
+    return {width:img.naturalWidth,height:img.naturalHeight,rejected,saved:saved.parts[0].finishImage===data};
+  });
+  assert.deepEqual(outcome,{width:512,height:341,rejected:true,saved:true});
+});
+
+test('5D walnut and a personal photo survive orbit, project save and textured GLB export',async t=>{
+  const page=await fixture(t,{width:390,language:'ar'});
+  await btn(page,'panel').first().click();
+  await chooseView(page,'realisticView');
+  const panel=page.locator('.cad-inline-preview');
+  await panel.locator('[data-finish-key="american-walnut"]').click();
+  await panel.locator('[data-cad-action="applyFinish"]').click();
+  const preview=panel.locator('svg[role="img"]').first();
+  const cap=preview.locator('polygon[data-surface]').first();
+  await cap.waitFor();
+  assert.equal(await panel.locator('[data-cad-field="previewMaterial"]').inputValue(),'american-walnut');
+  const before=await cap.getAttribute('points');
+  if(process.env.BROWSER_ENGINE==='webkit'){
+    await preview.focus();await page.keyboard.press('ArrowRight');
+  }else{
+    await preview.scrollIntoViewIfNeeded();
+    const box=await preview.boundingBox(),x=box.x+box.width/2,y=box.y+box.height/2;
+    const session=await page.context().newCDPSession(page);
+    await session.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
+    await session.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x+25,y:y-10}]});
+    await session.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  }
+  await page.waitForFunction(points=>document.querySelector('.cad-inline-preview polygon[data-surface]')?.getAttribute('points')!==points,before);
+  const bytes=await require('node:fs/promises').readFile(path.join(root,'assets/cad-materials/travertine.jpg'));
+  await panel.locator('[data-cad-field="finishImage"]').setInputFiles({name:'shop.jpg',mimeType:'image/jpeg',buffer:bytes});
+  await page.waitForFunction(()=>document.querySelector('[data-cad-field="previewMaterial"]').value==='custom');
+  await panel.locator('[data-cad-action="applyFinish"]').click();
+  const [glb]=await Promise.all([page.waitForEvent('download'),panel.locator('[data-cad-action="exportGlb"]').click()]);
+  const model=await require('node:fs/promises').readFile(await glb.path());
+  const gltf=JSON.parse(model.toString('utf8',20,20+model.readUInt32LE(12)));
+  assert.equal(gltf.images[0].mimeType,'image/jpeg');
+  await chooseView(page,'drawingView');
+  const drawer=page.locator('.cad-command-drawer');
+  if(!await drawer.evaluate(el=>el.open))await drawer.locator('summary').first().click();
+  const [projectFile]=await Promise.all([page.waitForEvent('download'),btn(page,'save').click()]);
+  const project=JSON.parse(await require('node:fs/promises').readFile(await projectFile.path(),'utf8'));
+  assert.equal(project.parts[0].finish,'custom');
+  const image=Buffer.from(project.parts[0].finishImage.split(',')[1],'base64');
+  const offset=20+model.readUInt32LE(12)+8+gltf.bufferViews[gltf.images[0].bufferView].byteOffset;
+  assert.deepEqual(model.subarray(offset,offset+image.length),image);
 });

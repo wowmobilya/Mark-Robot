@@ -670,7 +670,7 @@
       if(viewSwitch){viewSwitch.querySelector('summary').textContent=initial+'D';viewSwitch.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.cadAction===(initial===5?'realisticView':'photo3d'))));}
       board.style.display='none';info.hidden=true;viewHost.hidden=false;viewHost.replaceChildren();
       const owner=epoch,version=revision;
-      let geometry,loadSequence=++viewSequence;
+      let geometry,library,loadSequence=++viewSequence;
       const panel=el('section','cad-inline-preview'),preview=svg('svg',{role:'img','aria-label':t('photo3d')});
       preview.style.cssText='display:block;width:100%;height:300px;background:#e8eff1;border-radius:12px';
       const thickness=field('previewThickness',part.thickness??18,'number',t('photoThickness'));
@@ -680,9 +680,78 @@
       const dimensions=el('p','cad-muted',t('previewDimensions')+' '+pretty(dims.width)+' × '+pretty(dims.height)+' mm');dimensions.dir='auto';
       const appearance=el('div','cad-realistic-controls');appearance.hidden=initial!==5;
       const material=field('previewMaterial',undefined,'select',t('previewMaterial'));
-      for(const key of ['oak','walnut','stone']){const item=el('option','',t('material_'+key));item.value=key;material.input.append(item);}
       const light=field('previewLight','65','range',t('previewLight'));light.input.min='20';light.input.max='100';light.input.step='1';
-      appearance.append(material.label,light.label);
+      let customImage=part.finishImage||'',importToken=0;
+      const swatches=el('div','cad-finish-swatches');
+      swatches.setAttribute('role','radiogroup');swatches.setAttribute('aria-label',t('previewMaterial'));
+      const upload=el('input');upload.type='file';upload.accept='image/jpeg,image/png,image/webp';upload.hidden=true;
+      upload.dataset.cadField='finishImage';
+      const importFinish=btn('importFinish',()=>upload.click());
+      const applyFinish=btn('applyFinish',()=>{
+        if(!library||!selectedPart||!beforeAction()||!library.finishes[material.input.value])return;
+        const key=material.input.value,next={...part,finish:key};
+        if(key==='custom'){if(!customImage)return;next.finishImage=customImage;}else delete next.finishImage;
+        commit({...project,parts:project.parts.map(p=>p.id===part.id?next:p)});
+      },{primary:true});
+      function tileURL(key){
+        const url=library.finishTexture(key,customImage);
+        return !url||key==='custom'?url:new URL(url,scriptBase).href;
+      }
+      function updateSelection(){
+        importToken++;
+        const key=material.input.value;
+        for(const button of swatches.children){
+          const active=key===button.dataset.finishKey;
+          button.setAttribute('aria-checked',String(active));button.tabIndex=active?0:-1;
+        }
+        applyFinish.disabled=key===(part.finish||'oak')&&(key!=='custom'||customImage===part.finishImage);
+        render();
+      }
+      function buildLibrary(value){
+        material.input.replaceChildren();swatches.replaceChildren();
+        for(const [key,profile] of Object.entries(library.finishes)){
+          if(key==='custom'&&!customImage)continue;
+          const label=t('material_'+key);material.input.append(option(key,label));
+          const button=el('button','cad-finish-swatch');button.type='button';button.dataset.finishKey=key;
+          button.setAttribute('role','radio');button.setAttribute('aria-label',label);button.title=label;
+          const sample=el('span','cad-finish-sample');sample.style.backgroundColor=profile.color;
+          const url=tileURL(key);
+          if(url){const img=el('img');img.alt='';img.loading='lazy';img.src=url;sample.append(img);}
+          button.append(sample);swatches.append(button);
+          button.addEventListener('click',()=>{
+            if(!guard())return;material.input.value=key;updateSelection();
+          });
+        }
+        material.input.value=library.finishes[value]&&material.input.querySelector('option[value="'+value+'"]')?value:'oak';
+        updateSelection();
+      }
+      swatches.addEventListener('keydown',event=>{
+        const list=[...swatches.children],from=list.indexOf(event.target);if(from<0)return;
+        const rtl=getComputedStyle(swatches).direction==='rtl';
+        let i=from;
+        switch(event.key){
+          case 'ArrowRight':i+=rtl?-1:1;break;
+          case 'ArrowLeft':i+=rtl?1:-1;break;
+          case 'Home':i=0;break;
+          case 'End':i=list.length-1;break;
+          default:return;
+        }
+        event.preventDefault();const next=list[(i+list.length)%list.length];next.focus();next.click();
+      });
+      upload.addEventListener('change',async()=>{
+        const file=upload.files?.[0];upload.value='';if(!file||!guard())return;
+        const request=++importToken,active=()=>alive&&panel.isConnected&&loadSequence===viewSequence&&version===revision&&owner===epoch&&request===importToken&&guard();
+        try{
+          const {readCustomFinish}=await import(new URL('cad-custom-finish.mjs',scriptBase));
+          const image=await readCustomFinish(file);
+          if(!active())return;
+          customImage=image;buildLibrary('custom');
+          swatches.querySelector('[data-finish-key="custom"]')?.focus({preventScroll:true});
+        }catch(error){if(active())note.textContent=t(error.message==='tooLarge'?'tooLarge':'invalidFinishImage');}
+      });
+      const finishControls=el('div','cad-finish-controls');
+      finishControls.append(material.label,importFinish,applyFinish,upload);
+      appearance.append(swatches,finishControls,light.label);
       const makeCamera=()=>({partId:selectedAtOpen,yaw:Math.PI/4,pitch:Math.PI/6,zoom:1,panX:0,panY:0});
       if(!solidCamera||solidCamera.partId!==selectedAtOpen)solidCamera=makeCamera();
       const camera=solidCamera;
@@ -824,7 +893,7 @@
         e.preventDefault();e.stopPropagation();render();
       });
       function render(){
-        if(!geometry)return;
+        if(!geometry||(initial===5&&(!library||!material.input.value)))return;
         const depth=thickness.input.valueAsNumber;
         if(!Number.isFinite(depth)||depth<=0){note.textContent=t('previewThicknessRequired');preview.replaceChildren();return;}
         const contour=vertices();
@@ -836,22 +905,18 @@
         const span=Math.max(1,dims.width+dims.height,depth*2),vw=span*1.1/camera.zoom,vh=span*.78/camera.zoom;
         preview.setAttribute('viewBox',[center[0]+camera.panX-vw/2,center[1]+camera.panY-vh/2,vw,vh].join(' '));preview.replaceChildren();
         if(selectedPart){
-          let side='#81a5a8',top='#cbe0dc';
+          let painted=null;
           if(initial===5){
-            const colors={oak:['#d5ae77','#a77246','#70462b'],walnut:['#9a6c4d','#624331','#39291e'],stone:['#ddd9cf','#a7a398','#77766e']}[material.input.value];
-            const id=prefix+'-realistic-'+loadSequence,defs=svg('defs'),gradient=svg('linearGradient',{id:id+'-light',x1:'0%',y1:'0%',x2:'100%',y2:'100%'});
-            gradient.append(svg('stop',{offset:'0%','stop-color':'#fff','stop-opacity':Number(light.input.value)/230}),svg('stop',{offset:'100%','stop-color':'#17202a','stop-opacity':(100-Number(light.input.value))/220}));
-            const step=Math.max(4,Math.max(width,height)/(material.input.value==='oak'?1.2:20)),pattern=svg('pattern',{id:id+'-texture',width:step,height:step,patternUnits:'userSpaceOnUse'});
-            pattern.append(svg('rect',{width:step,height:step,fill:colors[0]}));
-            if(material.input.value==='oak')pattern.append(svg('image',{href:new URL('assets/cad-wood-table.jpg',scriptBase).href,width:step,height:step,preserveAspectRatio:'xMidYMid slice'}));
-            const path=material.input.value==='stone'?`M0 ${step*.2} L${step*.42} ${step*.38} L${step} ${step*.22} M${step*.1} ${step} L${step*.7} ${step*.55}`:`M0 ${step*.25} Q${step*.45} ${step*.08} ${step} ${step*.25} M0 ${step*.7} Q${step*.55} ${step*.48} ${step} ${step*.7}`;
-            if(material.input.value!=='oak')pattern.append(svg('path',{d:path,fill:'none',stroke:colors[1],'stroke-width':Math.max(.4,step/35),'stroke-opacity':'.55'}));defs.append(gradient,pattern);preview.append(defs);
-            side=colors[2];top='url(#'+id+'-texture)';
+            const defs=svg('defs'),key=material.input.value;
+            painted=library.paintMaterialFaces(defs,{prefix:prefix+'-realistic-'+loadSequence,key,image:tileURL(key),
+              vertices:contour,width:dims.width,height:dims.height,depth,faces:visibleFaces,light:Number(light.input.value)});
+            preview.append(defs);
           }
           for(const face of visibleFaces){
             const cap=face.id==='top'||face.id==='bottom',points=face.screen.map(p=>p.join(',')).join(' ');
-            preview.append(svg('polygon',{points,fill:cap?top:side,stroke:'#36565b','stroke-width':pad/25,'data-solid-face':face.id,...(cap?{'data-surface':''}:{})}));
-            if(cap&&initial===5)preview.append(svg('polygon',{points,fill:'url(#'+prefix+'-realistic-'+loadSequence+'-light)','pointer-events':'none','data-light':''}));
+            preview.append(svg('polygon',{points,fill:painted?.fills.get(face.id)||(cap?'#cbe0dc':'#81a5a8'),
+              stroke:'#36565b','stroke-width':pad/25,'data-solid-face':face.id,...(cap?{'data-surface':''}:{})}));
+            if(painted)preview.append(svg('polygon',{points,fill:cap?painted.lighting:'#132323',opacity:cap?1:.13,'pointer-events':'none','data-light':''}));
             const pending=stroke||draft;
             for(const sketch of [...(part.faceSketches||[]),...(pending?[pending]:[])]){
               if(sketch.face!==face.id)continue;
@@ -874,18 +939,21 @@
         }
       }
       thickness.input.addEventListener('input',render);
-      material.input.addEventListener('change',render);light.input.addEventListener('input',render);
+      material.input.addEventListener('change',updateSelection);light.input.addEventListener('input',render);
       const rotate=btn('photoRotate',()=>{camera.yaw+=Math.PI/2;render();});
       const heading=el('h3','',t(initial===5?'realisticView':'photo3d'));
       async function selectMode(){
         const sequence=loadSequence;
         draw.hidden=initial===5;drawFace.hidden=!selectedPart||initial===5;hint.hidden=!!part.thickness;dimensions.hidden=!selectedPart;
         if(!geometry){
-          try{geometry=await import(new URL('cad-face-sketch.mjs',scriptBase).href);}
+          try{
+            [geometry,library]=await Promise.all([import(new URL('cad-face-sketch.mjs',scriptBase)),
+              initial===5?import(new URL('cad-materials.mjs',scriptBase)):null]);
+          }
           catch{if(panel.isConnected&&sequence===viewSequence){note.textContent=t('previewUnavailable');}return;}
         }
         if(!alive||!panel.isConnected||sequence!==viewSequence||owner!==epoch||version!==revision||selected!==selectedAtOpen||!guard())return;
-        render();
+        if(initial===5)buildLibrary(part.finish||'oak');else render();
       }
       const hint=el('p','cad-muted',t('previewThicknessDefault'));
       async function exportView(share,model=false){
@@ -896,18 +964,19 @@
         const filename=(part.name||'Mark CAD').replace(/[\\/:*?"<>|]/g,'_');
         if(model){
           const {makeMaterialGlb}=await import(new URL('cad-glb.mjs',scriptBase));
-          let woodBytes;
-          if(material.input.value==='oak'){
-            const response=await fetch(new URL('assets/cad-wood-table.jpg',scriptBase));
+          const key=material.input.value,image=tileURL(key);let textureBytes;
+          if(image){
+            const response=await fetch(image);
             if(!response.ok)throw Error('failed');
-            woodBytes=new Uint8Array(await response.arrayBuffer());
+            textureBytes=new Uint8Array(await response.arrayBuffer());
           }
-          file=new File([makeMaterialGlb(vertices(),depth,material.input.value,woodBytes,part.faceSketches)],filename+'.glb',{type:'model/gltf-binary'});
+          file=new File([makeMaterialGlb(vertices(),depth,key,textureBytes,part.faceSketches)],filename+'.glb',{type:'model/gltf-binary'});
         }else if(initial===5){
           const snapshot=preview.cloneNode(true);snapshot.removeAttribute('style');
           snapshot.setAttribute('width','1600');snapshot.setAttribute('height','1200');
           for(const img of snapshot.querySelectorAll('image')){
-            const response=await fetch(new URL('assets/cad-wood-table.jpg',scriptBase));
+            const href=img.getAttribute('href');if(href.startsWith('data:'))continue;
+            const response=await fetch(href);
             if(!response.ok)throw Error('failed');
             const blob=await response.blob();
             const url=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(blob);});
@@ -942,7 +1011,7 @@
       if(selectedPart&&initial===5)exports.prepend(btn('exportGlb',()=>exportView(false,true)));
       const nav=el('div','cad-view-controls');
       nav.append(rotate,btn('zoomOut',()=>{zoomBy(.8);render();},{small:true}),btn('zoomIn',()=>{zoomBy(1.25);render();},{small:true}),btn('fit',()=>{Object.assign(camera,makeCamera());render();},{small:true}));
-      panel.append(heading,preview,touchHelp,drawFace,sketchTools,plane,nav,dimensions,thickness.label,hint,appearance,note,exports,draw);viewHost.append(panel);selectMode();
+      panel.append(heading,preview,touchHelp,appearance,drawFace,sketchTools,plane,nav,dimensions,thickness.label,hint,note,exports,draw);viewHost.append(panel);selectMode();
     }
     function renderInspector(){
       inspector.replaceChildren();

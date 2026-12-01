@@ -520,3 +520,16 @@ body:has(#page-cad.active) #mainContent { transition:none!important; }
 .wf-cad .cad-orbit-surface:active {cursor:grabbing}
 .wf-cad .cad-orbit-surface.is-sketching {cursor:crosshair}
 .wf-cad .cad-inline-preview > [data-cad-action="drawFace"] {justify-self:start}
+
+.wf-cad .cad-realistic-controls {display:grid;gap:8px;min-inline-size:0}
+.wf-cad .cad-inline-preview {min-inline-size:0;grid-template-columns:minmax(0,1fr)}
+.wf-cad .cad-finish-swatches {display:flex;align-items:center;gap:3px;max-inline-size:100%;overflow-x:auto;overscroll-behavior-inline:contain;scrollbar-width:thin;padding:2px}
+.wf-cad .cad-finish-swatch {display:grid;place-items:center;flex:0 0 46px;inline-size:46px;block-size:46px;padding:2px;border:2px solid transparent;border-radius:12px;background:transparent;cursor:pointer}
+.wf-cad .cad-finish-swatch[aria-checked="true"] {border-color:var(--cad-teal)}
+.wf-cad .cad-finish-swatch:focus-visible {outline:2px dashed var(--cad-ink);outline-offset:-2px}
+.wf-cad .cad-finish-sample {position:relative;display:block;overflow:hidden;inline-size:100%;block-size:100%;border-radius:7px;box-shadow:inset 0 0 0 1px #17232320}
+.wf-cad .cad-finish-sample img {display:block;inline-size:100%;block-size:100%;object-fit:cover}
+.wf-cad .cad-finish-swatch[aria-checked="true"] .cad-finish-sample::after {content:"✓";position:absolute;inset-inline-end:2px;inset-block-end:2px;padding:0 3px;border-radius:50%;font:bold 11px/15px system-ui;background:var(--cad-teal);color:#fff}
+.wf-cad .cad-finish-controls {display:flex;align-items:end;flex-wrap:wrap;gap:6px}
+.wf-cad .cad-finish-controls .cad-field {flex:1 1 11rem;min-inline-size:0}
+.wf-cad .cad-finish-controls .cad-button {min-block-size:44px}

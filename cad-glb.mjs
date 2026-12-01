@@ -1,8 +1,9 @@
+import {finishes} from './cad-materials.mjs';
 import earcut from './vendor/earcut/earcut.mjs';
 import {sketchWorldPoints} from './cad-face-sketch.mjs';
 
 // CAD coordinates are millimetres in the XY plane. glTF is Y-up in metres.
-export function makeMaterialGlb(outline, thickness, material, woodBytes, faceSketches = []) {
+export function makeMaterialGlb(outline, thickness, material, textureBytes, faceSketches = []) {
   if (!Number.isFinite(thickness) || thickness <= 0) throw Error('Invalid thickness');
   const points = outline.filter((p, i) => !i || Math.hypot(p[0]-outline[i-1][0], p[1]-outline[i-1][1]) > 1e-8);
   if (points.length > 1 && Math.hypot(points[0][0]-points.at(-1)[0], points[0][1]-points.at(-1)[1]) < 1e-8) points.pop();
@@ -12,9 +13,10 @@ export function makeMaterialGlb(outline, thickness, material, woodBytes, faceSke
   if (area < 0) points.reverse();
   const caps = earcut(points.flat());
   if (!caps.length) throw Error('Invalid mesh');
-  const positions=[], uv=[], indices=[];
+  const finish=finishes[material]||finishes.oak,[tileWidth,tileHeight]=finish.tile;
+  const positions=[], uv=[], normals=[], indices=[];
   for (const depth of [0, thickness]) for (const [x,y] of points) {
-    positions.push(x/1000, depth/1000, -y/1000); uv.push(x/300,y/300);
+    positions.push(x/1000, depth/1000, -y/1000); uv.push(x/tileWidth,y/tileHeight);normals.push(0,depth===0?-1:1,0);
   }
   for (let i=0;i<caps.length;i+=3) {
     const [a,b,c]=caps.slice(i,i+3); indices.push(c,b,a,a+n,b+n,c+n);
@@ -23,7 +25,8 @@ export function makeMaterialGlb(outline, thickness, material, woodBytes, faceSke
     const j=(i+1)%n, offset=positions.length/3;
     const length=Math.hypot(points[i][0]-points[j][0],points[i][1]-points[j][1]);
     for (const [id,z,u] of [[i,0,0],[j,0,length],[j,thickness,length],[i,thickness,0]]) {
-      positions.push(points[id][0]/1000,z/1000,-points[id][1]/1000);uv.push(u/300,z/300);
+      positions.push(points[id][0]/1000,z/1000,-points[id][1]/1000);uv.push(u/tileWidth,z/tileHeight);
+      normals.push((points[j][1]-points[i][1])/length,0,(points[j][0]-points[i][0])/length);
     }
     indices.push(offset,offset+1,offset+2,offset,offset+2,offset+3);
   }
@@ -36,16 +39,19 @@ export function makeMaterialGlb(outline, thickness, material, woodBytes, faceSke
   }
   const pos=new Float32Array(positions),min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];
   pos.forEach((v,i)=>{const axis=i%3;min[axis]=Math.min(min[axis],v);max[axis]=Math.max(max[axis],v);});
-  const color=material==='walnut'?[0.28,0.14,0.07,1]:material==='stone'?[0.55,0.56,0.57,1]:[1,1,1,1];
-  const pbr={baseColorFactor:color,metallicFactor:0,roughnessFactor:0.8};
+  const channel=i=>{const n=parseInt(finish.color.slice(i,i+2),16)/255;return n<=.04045?n/12.92:((n+.055)/1.055)**2.4;};
+  const color=textureBytes?[1,1,1,1]:[channel(1),channel(3),channel(5),1];
+  const pbr={baseColorFactor:color,metallicFactor:0,roughnessFactor:finish.roughness};
   const gltf={asset:{version:'2.0',generator:'Mark CAD'},scene:0,scenes:[{nodes:[0]}],nodes:[{mesh:0}],
     meshes:[{primitives:[{attributes:{POSITION:0,TEXCOORD_0:1},indices:2,material:0}]}],
     materials:[{name:material,pbrMetallicRoughness:pbr}],bufferViews:views,accessors:[
       {bufferView:append(pos,34962),componentType:5126,count:pos.length/3,type:'VEC3',min,max},
       {bufferView:append(new Float32Array(uv),34962),componentType:5126,count:uv.length/2,type:'VEC2'},
       {bufferView:append(new Uint32Array(indices),34963),componentType:5125,count:indices.length,type:'SCALAR'}]};
-  if (woodBytes && material==='oak') {
-    gltf.images=[{bufferView:append(woodBytes),mimeType:'image/jpeg'}];gltf.textures=[{source:0}];pbr.baseColorTexture={index:0};
+  gltf.meshes[0].primitives[0].attributes.NORMAL=gltf.accessors.length;
+  gltf.accessors.push({bufferView:append(new Float32Array(normals),34962),componentType:5126,count:normals.length/3,type:'VEC3'});
+  if (textureBytes) {
+    gltf.images=[{bufferView:append(textureBytes),mimeType:'image/jpeg'}];gltf.textures=[{source:0}];pbr.baseColorTexture={index:0};
   }
   if(faceSketches.length){
     gltf.materials.push({name:'Surface sketch',pbrMetallicRoughness:{baseColorFactor:[0.12,0.23,0.25,1],metallicFactor:0,roughnessFactor:1}});

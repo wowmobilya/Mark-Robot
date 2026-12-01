@@ -8,6 +8,7 @@
   'use strict';
   const limits = Object.freeze({parts:256,vertices:128,totalVertices:8192,bytes:2000000,coordinate:1000000});
   const format = 'mark-furniture-cad';
+  const finishes = new Set(['oak','walnut','stone','travertine','american-walnut','turkish-walnut','veined-veneer','striped-veneer','marble-veneer','custom']);
   const unitFactors = new Map([[1,25.4],[2,304.8],[4,1],[5,10],[6,1000]]);
   function fail(reason) { throw Error(reason); }
   function coordinate(n) {
@@ -156,6 +157,15 @@
     const out={id:label(p.id),name:label(p.name),type:p.type,x:coordinate(p.x),y:coordinate(p.y),quantity:p.quantity,material:label(p.material,true)};
     if(!Number.isSafeInteger(p.quantity)||p.quantity<1||p.quantity>9999) fail('badQuantity');
     if(p.thickness !== undefined) out.thickness=length(p.thickness);
+    if(p.finish!==undefined){
+      if(!finishes.has(p.finish))fail('invalidProject');
+      out.finish=p.finish;
+      if(p.finish==='custom'){
+        const image=p.finishImage;
+        if(typeof image!=='string'||image.length>256000||!/^data:image\/jpeg;base64,\/9j\/[a-zA-Z0-9+/]+={0,2}$/.test(image))fail('invalidProject');
+        out.finishImage=image;
+      }
+    }
     if(p.type==='circle') out.diameter=length(p.diameter);
     else if(p.type==='outline'){
       const shape=makeOutline(p.points);
@@ -183,7 +193,9 @@
       if(vertices>limits.totalVertices)fail('tooLarge');
       if(ids.has(value.id)) fail('invalidProject');ids.add(value.id);return value;
     });
-    return {format,version:1,units:'mm',name:label(p.name),parts};
+    const validated={format,version:1,units:'mm',name:label(p.name),parts};
+    if(parts.some(part=>part.finishImage)&&new TextEncoder().encode(JSON.stringify(validated,null,2)).length>limits.bytes)fail('tooLarge');
+    return validated;
   }
   function emptyProject(name){return {format,version:1,units:'mm',name,parts:[]};}
   function parseProject(text) {
