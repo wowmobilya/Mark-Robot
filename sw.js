@@ -1,6 +1,6 @@
 importScripts('./install-identity.js?v=282');
 importScripts('./modules/platform/push/wow-push-sw.js?v=283');
-const CACHE_NAME = 'wow-furniture-v319-cloud';
+const CACHE_NAME = 'wow-furniture-v320-cloud';
 const urlsToCache = [
   './cad-photo-pack.mjs',
   './modules/platform/delta.js?v=1',
@@ -256,11 +256,11 @@ const urlsToCache = [
   './workflow-workspace.css?v=271',
   './cad-core.js?v=318',
   './cad-recipe-core.js?v=271',
-  './cad-copy.js?v=319',
-  './cad-workspace.js?v=319', './cad-sheet-layout.mjs',
+  './cad-copy.js?v=320',
+  './cad-workspace.js?v=320', './cad-sheet-layout.mjs',
   './cad-cloud.js?v=272',
   './cad-entry.js?v=272',
-  './cad-workspace.css?v=319',
+  './cad-workspace.css?v=320',
   './mark-help.css?v=270',
   './mark-help-entry.css?v=270',
   './robot-face.js?v=276',
@@ -360,7 +360,7 @@ const urlsToCache = [
   './developer-profile.css?v=274',
   './app-updates.js?v=307',
   './app-updates.css?v=317',
-  './release-notes.js?v=319',
+  './release-notes.js?v=320',
   './release-notes.css?v=317',
   './assets/robot-identity/ar.mp3?v=3',
   './assets/robot-identity/ar-EG.mp3?v=1',
@@ -628,7 +628,7 @@ self.addEventListener('fetch', event => {
   if (cadVisionAsset) {
     event.respondWith((async () => {
       const normalized=new URL(request.url);normalized.pathname=cadPath;
-      const names=(await caches.keys()).filter(name=>name.startsWith('mark-cad-pack-1-'));
+      const names=(await caches.keys()).filter(name=>name.startsWith('mark-cad-pack-2-'));
       const marker=new URL('cad-photo-pack-ready.json',self.registration.scope).href;
       for(const name of names){
         const pack=await caches.open(name);
@@ -636,6 +636,7 @@ self.addEventListener('fetch', event => {
         const entry=await pack.match(normalized.href);
         if(entry?.ok)return entry;
       }
+      if(/\/(?:cad-photo-worker\.js|cad-photo-contour\.mjs|cad-photo-extrusion\.mjs)$/.test(cadPath))return fetch(request);
       const cache = await caches.open('mark-cad-vision-1.2.3');
       const cached = await cache.match(request);
       if (cached?.ok) return cached;

@@ -1,9 +1,9 @@
-const PREFIX='mark-cad-pack-1-';
+const PREFIX='mark-cad-pack-2-';
 const MARKER='cad-photo-pack-ready.json';
 const files=[
   ['cad-photo-worker.js','9a4bf2a695bd399868770d65abee88299a47612843ffbe34ff8867bafca3eab5'],
-  ['cad-photo-contour.mjs','1c220a69fb39827c13d2ffce8eead6d0656677b3fd523b73fc66604b7a87863d'],
-  ['cad-photo-extrusion.mjs','85922db877351c02e367db61f4914717e6aee75b5fe758e4d8e86453222b1e8d'],
+  ['cad-photo-contour.mjs','f83dfd77eaceeadeb86906622c4fc59d723ede454a5c2354741503ddb8853c88'],
+  ['cad-photo-extrusion.mjs','ae142b3726e32c9d2e349b102ca773d07d939f8b9192fb639a0101c5a52e78b6'],
   ['vendor/mediapipe-interactive/package/vision_bundle.js','9c2d4373d0f50dfcc91b07b6a884a74c42e163e067757b40fcf24b0edf800f3d'],
   ['vendor/mediapipe-interactive/package/wasm/vision_wasm_internal.js','2aa5fd3fdd3d8208cd7587df0bb19fb6925c4ea16a76dd025aedc1f64d6a6309'],
   ['vendor/mediapipe-interactive/package/wasm/vision_wasm_internal.wasm','225bc06c0f51a9cf31fea0e9e0b0243e9e01fb5ef332cc1a7fa6656dbdfdaabf'],
@@ -40,6 +40,6 @@ export async function installCameraPack(onProgress=()=>{}){
       await cache.put(url,response);
       onProgress(i+1,files.length);
     }
-    await cache.put(marker,new Response(JSON.stringify({version:1}),{headers:{'Content-Type':'application/json'}}));
+    await cache.put(marker,new Response(JSON.stringify({version:2}),{headers:{'Content-Type':'application/json'}}));
   }catch(error){await caches.delete(name);throw error;}
 }

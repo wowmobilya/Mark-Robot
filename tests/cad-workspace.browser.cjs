@@ -13,7 +13,7 @@ async function fixture(t,{width=1100,language='en',capability=false,cloud=false}
   const errors=[];page.on('pageerror',e=>errors.push(e.message));t.after(()=>assert.deepEqual(errors,[]));
   await page.route('https://cad.invalid/**',route=>{
     const name=new URL(route.request().url()).pathname.slice(1);
-    if([...scripts,'cad-workspace.css','cad-sheet-layout.mjs','assets/mark-face.svg'].includes(name))return route.fulfill({path:path.join(root,name),...(name.endsWith('.mjs')?{contentType:'text/javascript'}:{})});
+    if([...scripts,'cad-workspace.css','cad-sheet-layout.mjs','cad-photo-extrusion.mjs','assets/mark-face.svg'].includes(name))return route.fulfill({path:path.join(root,name),...(name.endsWith('.mjs')?{contentType:'text/javascript'}:{})});
     if(name)return route.abort();
     return route.fulfill({contentType:'text/html',body:'<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="cad-workspace.css"></head><body style="margin:0"><div id="cad"></div>'+scripts.map(s=>'<script src="'+s+'"></script>').join('')+'</body></html>'});
   });
@@ -58,8 +58,47 @@ async function fixture(t,{width=1100,language='en',capability=false,cloud=false}
   },{language,capability,cloud});
   return page;
 }
+test('camera fills phone viewport, previews a live test stream and captures a frame',async t=>{
+  const p=await fixture(t,{language:'ar',width:390});
+  await p.evaluate(()=>{
+    navigator.mediaDevices.getUserMedia=async()=>{
+      const source=document.createElement('canvas');source.width=640;source.height=480;
+      const stream=source.captureStream(10);window.testCameraStream=stream;
+      setTimeout(()=>source.getContext('2d').fillRect(0,0,640,480),80);
+      return stream;
+    };
+  });
+  await p.locator('[data-cad-action="photoTrace"]').click();
+  const camera=p.locator('.cad-camera[open]');
+  assert.ok((await camera.boundingBox()).height>=840);
+  assert.ok((await camera.locator('video').boundingBox()).height>600);
+  await camera.locator('[data-cad-action="takePhoto"]').click({timeout:8000});
+  await p.locator('dialog[open] canvas').waitFor();
+  assert.equal(await p.evaluate(()=>window.testCameraStream.getTracks()[0].readyState),'ended');
+});
 const btn=(p,k)=>p.locator('[data-cad-action="'+k+'"]');
 const field=(p,k)=>p.locator('[data-cad-field="'+k+'"]');
+test('3D preview rotates through four views without changing dimensions',async t=>{
+  const p=await fixture(t,{language:'en',width:900});
+  await p.evaluate(()=>{navigator.mediaDevices.getUserMedia=async()=>{
+    const source=document.createElement('canvas');source.width=640;source.height=480;
+    const stream=source.captureStream(10);setTimeout(()=>source.getContext('2d').fillRect(0,0,640,480),80);return stream;
+  };});
+  await btn(p,'photoTrace').click();await btn(p,'takePhoto').click({timeout:8000});
+  const dialog=p.locator('.cad-photo-dialog[open]'),canvas=dialog.locator('canvas');
+  await canvas.waitFor();
+  for(const [x,y] of [[30,30],[200,30],[60,60],[260,60],[260,200],[60,200]])await canvas.click({position:{x,y}});
+  await dialog.locator('[data-cad-field="photoDistance"]').fill('170');
+  await dialog.locator('[data-cad-field="photoThickness"]').fill('18');
+  await dialog.locator('[data-cad-action="photo3d"]').click();
+  const preview=dialog.locator('svg[role="img"]');await preview.locator('polygon').first().waitFor();
+  const first=await preview.locator('polygon').last().getAttribute('points');
+  await dialog.locator('[data-cad-action="photoRotate"]').click();
+  await p.waitForFunction(value=>document.querySelector('.cad-photo-dialog svg polygon:last-child')?.getAttribute('points')!==value,first);
+  for(let i=0;i<3;i++) { await dialog.locator('[data-cad-action="photoRotate"]').click(); await p.waitForTimeout(50); }
+  assert.equal(await preview.locator('polygon').last().getAttribute('points'),first);
+  assert.equal(await dialog.locator('[data-cad-field="photoThickness"]').inputValue(),'18');
+});
 test('long press edits dimensions and supports cancel and undo for panel, circle and outline',async t=>{
   const p=await fixture(t,{language:'ar',width:390});
   async function open(axis){

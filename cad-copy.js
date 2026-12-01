@@ -146,6 +146,7 @@
     photoOfflineProgress:['Saving offline files','جارٍ حفظ ملفات العمل دون إنترنت','Çevrimdışı dosyalar kaydediliyor','Enregistrement des fichiers hors ligne','Сохранение файлов для работы без сети'],
     photoOfflineFailed:['Offline setup failed. Check the connection and available storage, then try again.','تعذّر تجهيز العمل دون إنترنت. تحقّق من الاتصال والمساحة ثم أعد المحاولة.','Çevrimdışı kurulum başarısız. Bağlantıyı ve depolamayı kontrol edip tekrar deneyin.','La préparation hors ligne a échoué. Vérifiez la connexion et le stockage puis réessayez.','Не удалось подготовить работу без сети. Проверьте соединение и место и повторите попытку.'],
     photo3d:['3D preview','معاينة ثلاثية الأبعاد','3B önizleme','Aperçu 3D','3D просмотр'],
+    photoRotate:['Rotate view','تدوير العرض','Görünümü döndür','Tourner la vue','Повернуть вид'],
     photo2d:['Photo','الصورة','Fotoğraf','Photo','Фото'],
     photoThickness:['Thickness (mm)','السماكة (مم)','Kalınlık (mm)','Épaisseur (mm)','Толщина (мм)'],
     sheetLayout:['Sheet layout','توزيع الألواح','Levha yerleşimi','Disposition sur panneaux','Раскладка листов'],

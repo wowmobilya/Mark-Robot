@@ -59,6 +59,10 @@
     };
   }
   const releases={
+    '320':{main:{
+      intro:['CAD camera and 3D','كاميرا الرسم والمعاينة ثلاثية الأبعاد','CAD kamerası ve 3B','Caméra CAO et 3D','Камера САПР и 3D'],
+      entries:[['Furniture drawing','رسم الأثاث','Mobilya çizimi','Dessin de mobilier','Чертёж мебели'],['Larger camera preview, repaired offline tool download and rotation of the 3D part.','معاينة كاميرا أكبر، وإصلاح تنزيل أدوات العزل للاستخدام بلا إنترنت، وتدوير القطعة في المعاينة ثلاثية الأبعاد.','Daha büyük kamera önizlemesi, düzeltilmiş çevrimdışı araç indirmesi ve 3B parça döndürme.','Aperçu caméra agrandi, téléchargement des outils hors ligne corrigé et rotation de la pièce en 3D.','Увеличенное окно камеры, исправленная загрузка автономных инструментов и поворот детали в 3D.']]
+    }},
     '319':{main:{
       intro:['Edit dimensions on the drawing','تعديل المقاسات من الرسم','Çizimde ölçü düzenleme','Modifier les cotes sur le dessin','Размеры на чертеже'],
       entries:[['Dimension controls','التحكّم بالمقاسات','Ölçü denetimleri','Contrôle des cotes','Изменение размеров'],['Hold a dimension on the selected part and enter the new value in millimetres.','حدّد القطعة واضغط مطوّلاً على رقم المقاس، ثم أدخل القيمة الجديدة بالملّيمتر.','Seçilen parçanın ölçüsüne basılı tutup yeni değeri milimetre olarak girin.','Maintenez la cote de la pièce sélectionnée et saisissez sa valeur en millimètres.','Нажмите и удерживайте размер выбранной детали, затем введите значение в миллиметрах.']]
