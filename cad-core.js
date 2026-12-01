@@ -75,6 +75,7 @@
     if(!p||!['panel','rounded','circle','outline'].includes(p.type)) fail('badGeometry');
     const out={id:label(p.id),name:label(p.name),type:p.type,x:coordinate(p.x),y:coordinate(p.y),quantity:p.quantity,material:label(p.material,true)};
     if(!Number.isSafeInteger(p.quantity)||p.quantity<1||p.quantity>9999) fail('badQuantity');
+    if(p.thickness !== undefined) out.thickness=length(p.thickness);
     if(p.type==='circle') out.diameter=length(p.diameter);
     else if(p.type==='outline'){
       const shape=makeOutline(p.points);

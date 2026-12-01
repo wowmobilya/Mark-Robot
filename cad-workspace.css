@@ -173,3 +173,11 @@
 .wf-cad.cad-folded :is(.cad-kit,.cad-aside,.cad-help,.cad-parts) { display:none; }
 .wf-cad.cad-folded .cad-layout { grid-template-columns:minmax(0,1fr); }
 .wf-cad.cad-folded .cad-stage { height:clamp(18rem,65dvh,65rem); }
+@container(max-width:740px) {
+  .wf-cad .cad-view-tools { flex-wrap:nowrap; overflow-x:auto; max-inline-size:100%; padding-block:4px; scrollbar-width:thin; }
+  .wf-cad .cad-view-tools>* { flex:none; }
+  .wf-cad .cad-drawing { min-inline-size:0; }
+  .wf-cad.cad-folded .cad-stage { height:clamp(220px,65dvh,680px); }
+}
+.wf-cad:is(:fullscreen,.cad-expanded) { max-inline-size:none; }
+.wf-cad:is(:fullscreen,.cad-expanded).cad-folded .cad-stage { height:max(220px,calc(100dvh - 15rem)); }

@@ -59,6 +59,15 @@
     };
   }
   const releases={
+    '317':{main:{
+      intro:['Offline furniture drawing','رسم الأثاث بلا إنترنت','Çevrimdışı mobilya çizimi','Dessin de mobilier hors ligne','Чертежи мебели офлайн'],
+      entries:[
+        ['Camera tools','أدوات الكاميرا','Kamera araçları','Outils caméra','Инструменты камеры'],
+        ['Download the camera pack once to trace a part and preview it in 3D offline.','افتح الكاميرا مباشرة والتقط صورة أو اخترها من المعرض. نزّل الحزمة مرة واحدة لعزل القطعة ورسم محيطها ومعاينتها ثلاثية الأبعاد بلا إنترنت.','Parçayı çevrimdışı çizmek ve 3B görmek için kamera paketini indirin.','Téléchargez le pack caméra pour tracer la pièce et la voir en 3D hors ligne.','Загрузите пакет для построения контуров и просмотра в 3D без интернета.'],
+        ['Part thickness','سماكة القطعة','Parça kalınlığı','Épaisseur','Толщина детали'],
+        ['Save thickness with the dimensions in the editable project.','تُحفظ السماكة مع مقاسات القطعة في ملف المشروع القابل للتعديل.','Kalınlığı düzenlenebilir projede ölçülerle kaydedin.','Enregistrez l’épaisseur avec les dimensions dans le projet modifiable.','Сохраняйте толщину с размерами в редактируемом проекте.']
+      ]
+    }},
     '316':{main:{
       intro:['Furniture CAD','رسم قطع الأثاث','Mobilya çizimi','Dessin de mobilier','Чертежи мебели'],
       entries:[['Camera and display','الكاميرا والعرض','Kamera ve görünüm','Caméra et affichage','Камера и вид'],['Open Camera at the top of CAD. Fold the tools or expand the drawing workspace.','افتح الكاميرا من أعلى أوتوكاد، واضغط «طي الأدوات» لتوسيع اللوحة أو «ملء الشاشة» للرسم على كامل المساحة.','Kamerayı CAD ekranının üstünden açın.','Ouvrez la caméra en haut de la page CAO.','Откройте камеру вверху страницы чертежа.'],
@@ -445,7 +454,6 @@
       const row=el('li'),title=el('h3'),body=el('p');title.textContent=item.title;body.textContent=item.body;const detail=el('details'),summary=el('summary');detail.open=list.children.length===0;summary.append(title);detail.append(summary,body);row.append(detail);list.append(row);
     }
     dialog.querySelector('.wf-release-done').textContent=copy.done;
-    const toggle=dialog.querySelector('.wf-release-expand');toggle.textContent=({ar:['ملء الشاشة','تصغير'],en:['Full screen','Restore'],tr:['Tam ekran','Küçült'],fr:['Plein écran','Réduire'],ru:['На весь экран','Свернуть']})[copy.language][Number(dialog.classList.contains('expanded'))];
   }
   function close(count){
     if(!dialog)return;
@@ -462,7 +470,7 @@
     title.id='wf-release-title';title.tabIndex=-1;list.tabIndex=0;list.setAttribute('role','list');done.type='button';done.addEventListener('click',()=>close(true));
     const author=el('div','wf-release-author'),portrait=el('img','wf-release-portrait'),intro=el('p','wf-release-intro');
     portrait.src=markPortrait;portrait.alt='';portrait.width=80;portrait.height=80;
-    author.append(portrait,intro);header.append(version,title,author);const expand=el('button','wf-release-expand');expand.type='button';expand.setAttribute('aria-pressed','false');expand.onclick=()=>{const on=dialog.classList.toggle('expanded');expand.setAttribute('aria-pressed',String(on));const labels={ar:['ملء الشاشة','تصغير'],en:['Full screen','Restore'],tr:['Tam ekran','Küçült'],fr:['Plein écran','Réduire'],ru:['На весь экран','Свернуть']};expand.textContent=labels[text().language][Number(on)];};footer.append(expand,done);dialog.append(header,list,footer);
+    author.append(portrait,intro);header.append(version,title,author);footer.append(done);dialog.append(header,list,footer);
     // Keep the underlying mobile drawer open when dismissing its child dialog.
     dialog.addEventListener('keydown',event=>{
       if(event.key==='Escape'){event.preventDefault();event.stopPropagation();close(true);}

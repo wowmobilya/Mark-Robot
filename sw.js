@@ -1,7 +1,8 @@
 importScripts('./install-identity.js?v=282');
 importScripts('./modules/platform/push/wow-push-sw.js?v=283');
-const CACHE_NAME = 'wow-furniture-v316-cloud';
+const CACHE_NAME = 'wow-furniture-v317-cloud';
 const urlsToCache = [
+  './cad-photo-pack.mjs',
   './modules/platform/delta.js?v=1',
   './modules/platform/offline/store.js?v=300',
   './modules/platform/offline/grant.js?v=281',
@@ -253,13 +254,13 @@ const urlsToCache = [
   './mark-help.js?v=271',
   './mark-help-entry.js?v=276',
   './workflow-workspace.css?v=271',
-  './cad-core.js?v=271',
+  './cad-core.js?v=317',
   './cad-recipe-core.js?v=271',
-  './cad-copy.js?v=316',
-  './cad-workspace.js?v=316', './cad-sheet-layout.mjs',
+  './cad-copy.js?v=317',
+  './cad-workspace.js?v=317', './cad-sheet-layout.mjs',
   './cad-cloud.js?v=272',
   './cad-entry.js?v=272',
-  './cad-workspace.css?v=316',
+  './cad-workspace.css?v=317',
   './mark-help.css?v=270',
   './mark-help-entry.css?v=270',
   './robot-face.js?v=276',
@@ -359,8 +360,8 @@ const urlsToCache = [
   './developer-profile.css?v=274',
   './app-updates.js?v=307',
   './app-updates.css?v=1',
-  './release-notes.js?v=316',
-  './release-notes.css?v=315',
+  './release-notes.js?v=317',
+  './release-notes.css?v=317',
   './assets/robot-identity/ar.mp3?v=3',
   './assets/robot-identity/ar-EG.mp3?v=1',
   './assets/robot-identity/tr.mp3?v=2',
@@ -619,11 +620,22 @@ self.addEventListener('fetch', event => {
     return;
   }
   // Keep the pinned vision assets available across shell updates after first use.
+  const cadPath=url.pathname.replace(/\/{2,}/g,'/');
   const cadVisionAsset = sameOrigin && request.method === 'GET' && request.mode !== 'navigate' &&
     !request.headers.has('authorization') && !request.headers.has('range') &&
-    /\/vendor\/mediapipe-interactive\/(?:interactive_segmentation\.task|package\/(?:vision_bundle\.m?js|wasm\/vision_wasm_[a-z_]+\.(?:js|wasm)))$/.test(url.pathname);
+    (/\/vendor\/mediapipe-interactive\/(?:interactive_segmentation\.task|package\/(?:vision_bundle\.m?js|wasm\/vision_wasm_[a-z_]+\.(?:js|wasm)))$/.test(cadPath) ||
+     /\/(?:cad-photo-worker\.js|cad-photo-contour\.mjs|cad-photo-extrusion\.mjs)$/.test(cadPath));
   if (cadVisionAsset) {
     event.respondWith((async () => {
+      const normalized=new URL(request.url);normalized.pathname=cadPath;
+      const names=(await caches.keys()).filter(name=>name.startsWith('mark-cad-pack-1-'));
+      const marker=new URL('cad-photo-pack-ready.json',self.registration.scope).href;
+      for(const name of names){
+        const pack=await caches.open(name);
+        if(!(await pack.match(marker)))continue;
+        const entry=await pack.match(normalized.href);
+        if(entry?.ok)return entry;
+      }
       const cache = await caches.open('mark-cad-vision-1.2.3');
       const cached = await cache.match(request);
       if (cached?.ok) return cached;
