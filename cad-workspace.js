@@ -610,7 +610,9 @@
           const sheets=module.planSheets(project.parts,{width:w,height:h,kerf:gap,margin:edge});
           results.replaceChildren();notice.textContent=t('sheetNotice');
           sheets.forEach((sheet,index)=>{
-            const section=el('section','cad-sheet-preview'),label=el('h4','',t('sheetLayout')+' '+(index+1)+' · '+(sheet.material||t('unassigned')));
+            const used=sheet.placements.reduce((sum,item)=>sum+core.area(item.part),0);
+            const waste=Math.max(0,100*(1-used/(w*h)));
+            const section=el('section','cad-sheet-preview'),label=el('h4','',t('sheetLayout')+' '+(index+1)+' · '+(sheet.material||t('unassigned'))+' · '+t('sheetWaste')+' '+new Intl.NumberFormat(lang,{maximumFractionDigits:1}).format(waste)+'%');
             const view=svg('svg',{viewBox:'0 0 '+w+' '+h,role:'img','aria-label':label.textContent});
             view.style.cssText='width:100%;height:auto;background:#f6f8f8;border:1px solid currentColor;display:block';
             for(const item of sheet.placements){
