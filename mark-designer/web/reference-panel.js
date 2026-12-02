@@ -36,7 +36,7 @@
   const hero=el("figure"),shot=el("img"),imageLink=el("a");
   hero.style.cssText="margin:0";imageLink.target="_blank";imageLink.rel="noopener";
   shot.loading="lazy";shot.decoding="async";shot.style.cssText="width:100%;height:auto;display:block;aspect-ratio:1.6;object-fit:cover;border-radius:10px";
-  imageLink.append(shot);hero.append(imageLink,name(el("figcaption"),"studioShot"));body.prepend(hero);
+  imageLink.onclick=e=>{if(window.MarkGallery){e.preventDefault();MarkGallery.reference(imageLink.href,t("studioShot"));}};imageLink.append(shot);hero.append(imageLink,name(el("figcaption"),"studioShot"));body.prepend(hero);
   const coffee=btn("coffeeSize");sizes.append(coffee);
   function sample(){coffee.hidden=kind.value!=="trio";const path="./examples/collection-room-"+(kind.value==="media"?"media":"trio")+".jpg";shot.src=path;shot.alt=t("studioShot");imageLink.href=path;}
   coffee.onclick=()=>{fields.width.value=1100;fields.depth.value=550;fields.height.value=450;draw();};

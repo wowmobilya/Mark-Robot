@@ -1,0 +1,22 @@
+#stageMore[hidden]{display:none!important}
+#stageMore{position:relative;border:0;padding:0;margin:0;flex:0 0 44px}
+#stageMore>summary{list-style:none;display:grid;place-items:center;width:44px;min-height:44px;border:1px solid var(--mark-border);background:var(--mark-card);color:var(--mark-text);border-radius:12px;cursor:pointer}
+#stageMore>summary::-webkit-details-marker{display:none}
+.stage-more-menu{position:absolute;inset-inline-end:0;top:calc(100% + 6px);z-index:20;display:grid;gap:4px;min-width:min(180px,80vw);padding:8px;border:1px solid var(--mark-border);border-radius:12px;background:var(--mark-card);box-shadow:var(--surface-shadow,0 4px 16px #10263020)}
+.stage-more-menu .stage-commands{display:grid!important;width:100%}
+.stage-more-menu button{min-height:44px;width:100%;margin:0}
+@media(max-width:760px),(max-height:480px) and (max-width:1000px){
+ .studio-ready .studio-stage:not(.immersive-stage)>.section-head{display:flex;align-items:center;justify-content:flex-start;gap:3px;padding:0 0 4px;flex-wrap:wrap}
+ .studio-ready .studio-stage:not(.immersive-stage)>.section-head>h2{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ .studio-ready .studio-stage:not(.immersive-stage)>.section-head>.switch{display:flex;gap:1px;flex:1 1 133px;min-width:0;padding:0;border:0;justify-content:space-evenly}
+ .studio-ready .studio-stage:not(.immersive-stage)>.section-head>.switch button{min-width:44px;min-height:44px;padding:2px 3px;line-height:1.12;font-size:12px;white-space:normal}
+ .studio-ready .studio-stage:not(.immersive-stage) #studioCamera{width:44px;height:44px;min-width:44px;min-height:44px;padding:0;font-size:0;overflow:hidden;gap:0}
+ .studio-ready .studio-stage:not(.immersive-stage) #studioCamera::before{content:"";display:block;width:20px;height:20px;background:currentColor;mask:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linejoin='round'%3E%3Cpath d='M3 7h4l2-3h6l2 3h4v13H3z'/%3E%3Ccircle cx='12' cy='13' r='3.5'/%3E%3C/svg%3E")}
+ .studio-ready .studio-stage:not(.immersive-stage) #studioCamera svg{display:none}
+ .studio-ready .studio-stage:not(.immersive-stage)>.stage-details{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px;align-items:center;padding:4px 0}
+ .studio-ready .studio-stage:not(.immersive-stage)>.stage-details>strong{min-width:0;font-size:16px;overflow-wrap:anywhere;line-height:1.2}
+ .studio-ready .studio-stage:not(.immersive-stage)>.stage-details>span{order:0;font-size:11px;text-align:center}
+ .studio-ready .studio-stage:not(.immersive-stage) #displayUnit{min-height:44px!important}
+}
+@media(max-width:760px),(max-height:480px) and (max-width:1000px){.studio-ready .studio-stage:not(.immersive-stage) #studioCamera{display:grid;place-content:center}}
+@media(max-height:480px) and (max-width:1000px){.studio-ready .studio-stage:not(.immersive-stage) .drawing,.studio-ready .studio-stage:not(.immersive-stage) .drop{flex:0 0 auto;min-height:140px;height:60dvh;max-height:74dvh}}

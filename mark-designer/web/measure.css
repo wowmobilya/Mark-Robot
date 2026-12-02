@@ -1,0 +1,15 @@
+#planPane .drawing{position:relative}
+#planPane .model-measure-overlay{position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none;overflow:hidden}
+.model-measure-tools{display:flex;align-items:center;flex-wrap:wrap;gap:.45rem;margin-block:.5rem;color:inherit}
+.model-measure-tools button,.model-measure-tools select{min-height:40px;padding:.32rem .7rem;border:1px solid var(--mark-border,#807d79);border-radius:.5rem;background:var(--mark-input,#26282a);color:var(--mark-fg,inherit);font:inherit;cursor:pointer}
+.model-measure-tools button[aria-pressed=true]{border-color:#00a799;box-shadow:inset 0 0 0 1px #00a799}
+.model-measure-controls{display:flex;gap:.4rem;align-items:center;flex-wrap:wrap;min-width:0}
+.model-measure-controls output{font-variant-numeric:tabular-nums;unicode-bidi:plaintext;font-weight:650}
+.model-measure-controls small{flex-basis:100%}
+.model-measure-tools[data-active=false] .model-measure-controls{display:none}
+.measuring-model #orbit{cursor:crosshair}
+.model-measure-line{stroke:#008a86;stroke-width:2.8;stroke-dasharray:7 3;filter:drop-shadow(0 0 1px white)}
+.model-measure-dot{fill:#006f71;stroke:white;stroke-width:1.6}
+.model-measure-number{font:bold 10px system-ui;fill:white;direction:ltr}
+.model-measure-value{font:700 14px system-ui;fill:#004e53;stroke:#fff;stroke-width:4;paint-order:stroke;stroke-linejoin:round;unicode-bidi:plaintext}
+@media(pointer:coarse){.model-measure-tools button,.model-measure-tools select{min-height:44px}}

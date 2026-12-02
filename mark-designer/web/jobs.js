@@ -110,8 +110,8 @@ function initActivity(){
   setInterval(activityTick,1000);
 }
 
-const phases={queued:"بانتظار بدء المعالجة",running:"جارٍ تجهيز ملفات الموديل",succeeded:"جاهز للتنزيل",failed:"تعذّر إكمال العمل",completed:"جاهز للتنزيل",processing:"جارٍ تجهيز ملفات الموديل"};
-const finishedJob=j=>["succeeded","completed","ready","failed","error"].includes(j.status);
+const phases={cancelled:"أُلغي تجهيز الملفات",queued:"بانتظار بدء المعالجة",running:"جارٍ تجهيز ملفات الموديل",succeeded:"جاهز للتنزيل",failed:"تعذّر إكمال العمل",completed:"جاهز للتنزيل",processing:"جارٍ تجهيز ملفات الموديل"};
+const finishedJob=j=>["succeeded","completed","ready","failed","error","cancelled"].includes(j.status);
 let jobsTimer,jobWatch=null,refreshVersion=0;
 function dateMs(value){
   if(typeof value==="number")return value<1e12?value*1000:value;
@@ -132,13 +132,71 @@ function drawJobs(){
     row.className="job-row";title.textContent=jobLabel(j);
     const ts=dateMs(j.created_at),stamp=Number.isFinite(ts)?new Date(ts).toLocaleString("ar",{dateStyle:"short",timeStyle:"short"}):"";
     detail.textContent=[phases[j.status]||j.status,stamp,j.error].filter(Boolean).join(" · ");info.append(title,detail);row.append(info);
-    if(finishedJob(j)&&!["failed","error"].includes(j.status)){
+    if(!finishedJob(j)){
+      const button=document.createElement("button");button.className="secondary";button.type="button";button.textContent="إلغاء";
+      button.onclick=async()=>{button.disabled=true;try{await cancelDesignerExport(j.id);}catch(e){$("jobNotice").textContent=e.message;}finally{button.disabled=false;}};
+      row.append(button);
+    }
+    if(finishedJob(j)&&!["failed","error","cancelled"].includes(j.status)){
       const button=document.createElement("button");button.className="secondary";button.type="button";button.textContent="تنزيل ZIP";
       button.onclick=async()=>{button.disabled=true;try{await downloadJob(j);}catch(e){$("jobNotice").textContent=e.message;}finally{button.disabled=false;}};
       row.append(button);
     }
     list.append(row);
   }
+}
+let exportOperation=null,exportLabel="";
+function syncExportButton(){
+  const b=$("export");if(!b)return;
+  if(exportOperation?.run){b.disabled=false;return;}
+  if(!exportLabel)exportLabel=b.textContent;
+  b.textContent=exportOperation?(exportOperation.cancelling?"جارٍ الإلغاء…":"إلغاء تجهيز الملفات"):exportLabel;
+  b.setAttribute("aria-pressed",String(!!exportOperation));b.disabled=!!exportOperation?.cancelling;
+}
+function beginExportOperation(id,a){
+  const b=$("export");if(!exportLabel)exportLabel=b.textContent;
+  const op={id,activity:a,sent:false,cancelling:false,run:null,started:false};
+  if(window.MarkRun){
+    op.run=MarkRun.start(b,{label:"export",confirmCancel:true,onCancel:async()=>{
+      try{await cancelDesignerExport(id);}
+      catch(error){op.run?.fail(error.message);op.run=null;syncExportButton();$("jobNotice").textContent=error.message;}
+    }});
+  }
+  exportOperation=op;syncExportButton();return op;
+}
+function endedExport(id,state="end",message){
+  if(exportOperation?.id===id){
+    const handle=exportOperation.run;exportOperation=null;
+    if(handle)handle[state](message);else syncExportButton();
+  }
+}
+function showCancelled(a,id){
+  if(jobWatch?.id===id)jobWatch=null;
+  if(a&&activityByKind.get(a.kind)===a){
+    activityByKind.delete(a.kind);
+    if(currentActivity===a){
+      currentActivity=null;const card=document.querySelector(".mark-job");card.classList.remove("working","done","failed");
+      $("jobTitle").textContent="أُلغي العمل";$("jobMessage").textContent=phases.cancelled;$("jobMetrics").hidden=true;
+    }
+  }
+  endedExport(id,"cancelled",phases.cancelled);$("status").textContent=phases.cancelled;
+}
+async function cancelDesignerExport(id=exportOperation?.id){
+  if(!id)return;
+  const op=exportOperation?.id===id?exportOperation:null;
+  if(op?.cancelling)return;
+  if(op){op.cancelling=true;syncExportButton();}
+  try{
+    const j=op&&!op.sent?{id,status:"cancelled"}:op?.stopLocal?(op.stopLocal(),{id,status:"cancelled"}):(await(await api("jobs/"+encodeURIComponent(id)+"/cancel",jsonPost({}))).json()).job;
+    if(j?.status==="cancelled"){
+      showCancelled(op?.activity||((jobWatch?.id===id)&&jobWatch.activity),id);
+      DesignerLearning.settle([j]);jobRows=jobRows.map(row=>row.id===id?{...row,...j}:row);drawJobs();
+    }else if(j&&(op||jobWatch?.id===id)){
+      if(op){op.cancelling=false;if(!jobWatch||jobWatch.id!==id)jobWatch={id,activity:op.activity,download:true};}
+      trackJob(j);
+    }
+    await refreshJobs({resume:false});
+  }catch(e){if(op){op.cancelling=false;syncExportButton();}throw e;}
 }
 function trackJob(j,userInitiated=false,download=false){
   let a=jobWatch?.activity;
@@ -147,9 +205,16 @@ function trackJob(j,userInitiated=false,download=false){
     a=activityStart("export",phases[j.status]||"جارٍ تجهيز الموديل",{start:Number.isFinite(start)?start:Date.now(),spoken:userInitiated});
     jobWatch={id:j.id,activity:a,download};
   }
+  if(!finishedJob(j)&&!exportOperation){const resumed=beginExportOperation(j.id,a);resumed.sent=true;}
+  if(j.status==="cancelled"){showCancelled(a,j.id);return;}
+  const operation=exportOperation;
+  if(operation?.id===j.id&&operation.run){
+    if(!operation.started&&["running","processing","completed","succeeded"].includes(j.status)){operation.started=true;operation.run.started();}
+    if(operation.started&&Number.isFinite(j.progress))operation.run.progress(j.progress,Number.isFinite(j.eta_seconds)?j.eta_seconds:undefined);
+  }
   activityUpdate(a,{message:j.message||phases[j.status],progress:j.progress,eta:j.eta_seconds});
   if(!finishedJob(j))return;
-  const failed=["failed","error"].includes(j.status),done=jobWatch;jobWatch=null;
+  const failed=["failed","error"].includes(j.status),done=jobWatch;jobWatch=null;endedExport(j.id,failed?"fail":"end",failed?j.error:undefined);
   activityEnd(a,failed?(j.error||"تعذّر تجهيز ملفات الموديل."):"اكتملت ملفات "+jobLabel(j)+"، وهي متاحة ضمن أعمالي الأخيرة.",failed,{notify:!failed,foreground:j.runner==="document"});
   if(!failed)$("viewJobResults").hidden=false;
   if(!failed&&done.download)downloadJob(j).catch(()=>{$("jobNotice").textContent="يمكن تنزيل الحزمة من أعمالي الأخيرة.";});
@@ -164,10 +229,15 @@ async function refreshJobs({showError=false,resume=true}={}){
       const watched=jobRows.find(j=>j.id===jobWatch.id);
       if(watched)trackJob(watched);
       else{
-        const response=await(await api("jobs/"+encodeURIComponent(jobWatch.id))).json();
-        if(version===refreshVersion&&response.job)trackJob(response.job);
+        const watchedId=jobWatch.id;
+        try{const response=await(await api("jobs/"+encodeURIComponent(watchedId))).json();if(version===refreshVersion&&response.job)trackJob(response.job);}
+        catch(error){
+          if(version===refreshVersion&&error.status===404&&jobWatch?.id===watchedId){
+            const a=jobWatch.activity;jobWatch=null;endedExport(watchedId,"fail");activityEnd(a,"لم يُسجّل طلب التصدير. يمكنك إرساله مجددًا.",true);
+          }else throw error;
+        }
       }
-    }else if(resume){
+    }else if(resume&&!exportOperation){
       const active=jobRows.find(j=>!finishedJob(j));
       if(active)trackJob(active);
     }
@@ -186,12 +256,27 @@ async function refreshJobs({showError=false,resume=true}={}){
 }
 async function queueExport(spec){
   if(window.MarkDesignerCNC)spec.cnc_review=MarkDesignerCNC.analyze(spec);
+  if(exportOperation)throw Error("يوجد تصدير جارٍ.");
   const learningScope=DesignerLearning.scope();
   const a=activityStart("export","جارٍ إرسال الموديل للتجهيز.");
   document.querySelector(".mark-job").scrollIntoView({block:"center",behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"instant":"smooth"});
+  const op=beginExportOperation(crypto.randomUUID(),a);
   try{
-    const response=await(await api("jobs",jsonPost({model:spec}))).json(),j=response.job;
-    if(!j?.id)throw Error("لم يصل معرّف العمل. حدّث قائمة أعمالي الأخيرة للتحقق.");
+    // Give the UI one event turn before enqueue; cancellation can win before any request leaves.
+    await new Promise(resolve=>setTimeout(resolve,0));if(op.cancelling||exportOperation!==op)throw Error(phases.cancelled);
+    op.sent=true;
+    const payload=jsonPost({request_id:op.id,model:spec});
+    let response;
+    try{response=await(await api("jobs",payload)).json();}
+    catch(error){
+      if(error.status||op.cancelling||exportOperation!==op)throw error;
+      // An interrupted POST may already be durable. The request ID makes retry idempotent.
+      response=await(await api("jobs",payload)).json();
+    }
+    const j=response.job;
+    if(!j?.id||j.id!==op.id)throw Error("تعذّر تأكيد معرّف العمل. حدّث قائمة الأعمال.");
+    if(j.status==="cancelled"){showCancelled(a,op.id);throw Error(phases.cancelled);}
+    if(op.cancelling||exportOperation!==op)throw Error(phases.cancelled);
     if(j.runner==="service")$("jobNotice").textContent="تسلّم المتصفح العمل في الخلفية. يمكنك مغادرة الصفحة. إذا أوقف النظام المتصفح، افتح مارك لاستئناف العمل.";
     if(j.runner==="document")$("jobNotice").textContent="أبقِ صفحة المصمّم مفتوحة أثناء التجهيز على هذا الجهاز.";
     DesignerLearning.remember(learningScope,j.id,spec);DesignerLearning.settle([j]);
@@ -199,19 +284,43 @@ async function queueExport(spec){
     jobRows=[j,...jobRows.filter(x=>x.id!==j.id)];drawJobs();trackJob(j);
     await refreshJobs();return true;
   }catch(e){
-    if(e.status===404||e.status===405){return directExport(spec,a,learningScope);}
-    activityEnd(a,e.message,true);refreshJobs();throw e;
+    if(op.cancelling||exportOperation!==op)throw e;
+    if(e.status===404||e.status===405){return directExport(spec,a,learningScope,op);}
+    // A lost response may mean the submission committed. Reconcile the same request ID.
+    try{
+      const j=(await(await api("jobs/"+op.id)).json()).job;
+      if(j?.id===op.id){jobWatch={id:j.id,activity:a,download:true};trackJob(j);await refreshJobs();return true;}
+    }catch{}
+    if(!e.status&&op.sent){
+      jobWatch={id:op.id,activity:a,download:true};
+      activityUpdate(a,{message:"بانتظار الاتصال للتحقق من طلب التصدير."});
+      refreshJobs();throw e;
+    }
+    activityEnd(a,e.message,true);endedExport(op.id,"fail",e.message);refreshJobs();throw e;
   }
 }
-async function directExport(spec,a,learningScope){
+async function directExport(spec,a,learningScope,op){
+  let worker;
   try{
-    const blob=await(await api("export",jsonPost(spec))).blob(),url=URL.createObjectURL(blob),link=document.createElement("a");
-    const id=crypto.randomUUID();DesignerLearning.remember(learningScope,id,spec);DesignerLearning.settle([{id,status:"succeeded"}]);
+    worker=new Worker(new URL("./offline/export-worker.js",document.baseURI));op.run?.started();
+    const blob=await new Promise((resolve,reject)=>{
+      op.stopLocal=()=>{worker.terminate();reject(Error(phases.cancelled));};
+      worker.onmessage=e=>{if(e.data.blob)resolve(e.data.blob);else if(e.data.error)reject(Error(e.data.error));else{activityUpdate(a,{progress:e.data.progress});op.run?.progress(e.data.progress);}};
+      worker.onerror=()=>reject(Error("تعذّر تجهيز الحزمة."));worker.postMessage(spec);
+    });
+    if(op.cancelling)throw Error(phases.cancelled);
+    const url=URL.createObjectURL(blob),link=document.createElement("a");
+    DesignerLearning.remember(learningScope,op.id,spec);DesignerLearning.settle([{id:op.id,status:"succeeded"}]);
     link.href=url;link.download=fileName(spec.name);downloadLink(link);setTimeout(()=>URL.revokeObjectURL(url),30000);
     activityEnd(a,"اكتملت حزمة "+spec.name+" وبدأ تنزيلها.");return false;
-  }catch(e){activityEnd(a,e.message,true);throw e;}
+  }catch(e){if(!op.cancelling){activityEnd(a,e.message,true);endedExport(op.id,"fail",e.message);}throw e;}
+  finally{worker?.terminate();if(!op.cancelling)endedExport(op.id);}
 }
 function initJobs(){
+  $("export").addEventListener("click",e=>{
+    if(!exportOperation||exportOperation.run)return;e.preventDefault();e.stopImmediatePropagation();
+    cancelDesignerExport().catch(err=>$("jobNotice").textContent=err.message);
+  },true);
   window.addEventListener("mark-designer-static",async()=>{try{const pref=await window.MarkDesignerStatic.notificationPreferences();designerBackgroundPush=pref.background;designerNotifyEnabled=pref.enabled;setNotificationButton();}catch{}});
   initActivity();$("viewJobResults").onclick=()=>document.querySelector(".recent-jobs").scrollIntoView({block:"start"});$("refreshJobs").onclick=()=>refreshJobs({showError:true});
   window.addEventListener("pageshow",()=>refreshJobs());

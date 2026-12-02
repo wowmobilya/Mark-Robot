@@ -1,0 +1,74 @@
+{
+  "version": 1,
+  "items": [
+    {
+      "id": "hafele-262-26-034",
+      "label": "Minifix 15 · كامة سبيكة زنك للوح 18 مم",
+      "manufacturer": "Häfele",
+      "reference": "262.26.034",
+      "kind": "minifix_cam",
+      "approved": false,
+      "measurements_mm": {"minimum_panel_thickness": 18, "cam_face_bore_diameter": 15, "cam_face_bore_depth": 13.5, "bolt_axis_from_drilled_face": 9},
+      "technical": {
+        "sku": "262.26.034", "material": "Zinc alloy, bright", "thread": null, "drive": "PZ2 / flat / SW4",
+        "source_url": "https://files.hafele.co.uk/catalogfiles/www/14CFC294.pdf",
+        "source_page": "294", "pair_sku": "262.28.920",
+        "tolerances_mm": {"cam_face_bore_depth": {"minus": 0, "plus": 0.5}},
+        "labels_ar": {"minimum_panel_thickness": "أقل سماكة للوح", "cam_face_bore_diameter": "قطر حفر الكامة في الوجه", "cam_face_bore_depth": "عمق حفر الكامة X", "bolt_axis_from_drilled_face": "بعد محور البرغي عن وجه حفر الكامة A"},
+        "notes_ar": "الكامة بلا شفة. يُضبط البعد B من طرف اللوح إلى مركز الكامة حسب البرغي المختار. تسمية Zamak تشير إلى عائلة سبائك الزنك؛ درجة السبيكة الدقيقة غير مذكورة في الكتالوج.",
+        "drilling_release": false
+      }
+    },
+    {
+      "id": "hafele-262-28-920",
+      "label": "Minifix S100 B34 · برغي تجميع مباشر",
+      "manufacturer": "Häfele",
+      "reference": "262.28.920",
+      "kind": "minifix_bolt",
+      "approved": false,
+      "measurements_mm": {"cam_center_setback": 34, "cam_panel_edge_bore_diameter": 7, "mating_panel_pilot_diameter": 5, "thread_length": 8},
+      "technical": {
+        "sku": "262.28.920", "material": "Galvanized steel", "thread": "Direct-fixing special thread", "drive": "PZ2",
+        "source_url": "https://files.hafele.co.uk/catalogfiles/www/14CFC299.pdf",
+        "source_page": "299", "pair_sku": "262.26.034", "tolerances_mm": {},
+        "labels_ar": {"cam_center_setback": "من حافة لوح الكامة إلى مركز الكامة B", "cam_panel_edge_bore_diameter": "قطر الممر الأفقي بحافة لوح الكامة", "mating_panel_pilot_diameter": "قطر الحفر الأولي في اللوح المقابل", "thread_length": "طول الجزء الملولب"},
+        "notes_ar": "يثبت مباشرة في اللوح المقابل. لم يحدد هذا الجدول عمق الثقب الأولي أو عمق ثقب الحافة. طول السن والبعد B مستقلان عن عمقي الحفر.",
+        "drilling_release": false
+      }
+    },
+    {
+      "id": "hafele-015-31-880",
+      "label": "Hospa · برغي ألواح غاطس 4 × 40 مم",
+      "manufacturer": "Häfele",
+      "reference": "015.31.880",
+      "kind": "panel_screw",
+      "approved": false,
+      "measurements_mm": {"screw_diameter": 4, "screw_length": 40, "head_diameter": 8},
+      "technical": {
+        "sku": "015.31.880", "material": "Galvanized steel", "thread": "Hospa", "drive": "PZ2",
+        "source_url": "https://files.hafele.co.uk/catalogfiles/www/14CFC389.pdf",
+        "source_page": "389", "pair_sku": null, "tolerances_mm": {},
+        "labels_ar": {"screw_diameter": "قطر البرغي الاسمي", "screw_length": "الطول الاسمي", "head_diameter": "قطر الرأس"},
+        "notes_ar": "مرجع لبرغي أثاث ذي رأس غاطس. يراجع المصمم سماكات القطع واتجاه التركيب لتحديد صلاحية الطول. الكتالوج المدرج لا يحدد قطر الحفر الأولي أو عمقه.",
+        "drilling_release": false
+      }
+    },
+    {
+      "id": "hafele-039-00-061",
+      "label": "M6 · جلبة نحاس تمددية بالكبس",
+      "manufacturer": "Häfele",
+      "reference": "039.00.061",
+      "kind": "threaded_insert",
+      "approved": false,
+      "measurements_mm": {"insert_length": 12, "insert_bore_diameter": 8, "insert_bore_depth": 15},
+      "technical": {
+        "sku": "039.00.061", "material": "Bright brass with nylon pellets", "thread": "M6", "drive": null,
+        "source_url": "https://files.hafele.co.uk/catalogfiles/www/136-25.pdf",
+        "source_page": "6.025 · B", "pair_sku": null, "tolerances_mm": {},
+        "labels_ar": {"insert_length": "طول الجلبة", "insert_bore_diameter": "قطر حفر الجلبة", "insert_bore_depth": "عمق حفر الجلبة"},
+        "notes_ar": "السن الداخلي M6 لبرغي متري مطابق. جلبة منفصلة عن برغي S100 ذي التثبيت المباشر. يراجع موقعها وسمك اللوح المتبقي قبل التركيب.",
+        "drilling_release": false
+      }
+    }
+  ]
+}

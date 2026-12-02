@@ -14,7 +14,7 @@
     if(!data||typeof data!=="object"||(data.version!==undefined&&(data.version!==1||data.format!=="mark-designer-project")))fail();
     const m=data.model||data,p=m.parameters;
     if(!p||!Object.hasOwn(families,p.family)||!Object.hasOwn(shapes,p.shape)||!Object.hasOwn(joints,p.joint)||!string(m.name,80)||!m.name.trim()||!string(p.material,120))fail();
-    for(const k of ["width","depth","height","thickness"])if(!Number.isFinite(p[k])||p[k]<1||p[k]>100000)fail();
+    for(const k of ["width","depth","height","thickness"])if(!Number.isFinite(p[k])||(p.family==="photo_panel"?p[k]<=0:p[k]<1)||p[k]>100000)fail();
     if(!Number.isInteger(p.count)||p.count<2||p.count>6||!Array.isArray(m.parts)||m.parts.length>256||!Array.isArray(m.assembly)||m.assembly.some(x=>!string(x,4000))||m.assembly.join("\n").length>4000)fail();
     if(m.parts.some(part=>!part||!string(part.id,120)||!Array.isArray(part.outline)||part.outline.length>512)||m.parts.reduce((n,part)=>n+part.outline.length,0)>16000)fail();
     if(!Array.isArray(m.hardware)||m.hardware.length>256||m.hardware.some(x=>!x||!string(x.label,120)||["manufacturer","reference","kind","id"].some(k=>x[k]!=null&&!string(x[k],250))))fail();
@@ -162,7 +162,7 @@
     for(const k of ids)$(k).value=k==="name"?m.name:p[k];
     for(const k of ["joint","material"])DesignerLearning.protect(k);
     for(const [k,v] of Object.entries(MarkDesignerCNC.analyze(m).settings)){const f=$("cnc-"+k);if(f)f.value=v;}
-    window.designerInspirationCredit=m.inspiration||null;restoreHardware(m.hardware);userEditedModel=true;customParts=snap.overrides?m.parts:null;window.MarkCollectionLayout?.restore(m);
+    window.MarkPhotoMeasure?.restore(m.photoMeasurement);window.designerInspirationCredit=m.inspiration||null;restoreHardware(m.hardware);userEditedModel=true;customParts=snap.overrides?m.parts:null;window.MarkCollectionLayout?.restore(m);
     updateGeometry(true);$("steps").value=m.assembly.join("\n");$("brief").value=snap.brief;$("review").checked=false;tab(true);document.dispatchEvent(new Event("designer-model-updated"));
   }
   actions.append(button("حفظ نسخة في الأرشيف",async()=>{const s=scope(),snap=await snapshot(),id=crypto.randomUUID();await store(s,tx=>{tx.objectStore("data").put({id,snap});return tx.objectStore("list").put({id,name:snap.model.name,time:Date.now()});});await refresh();if(scope()===s){select.value=id;show(snap,s);status.textContent="حُفظت النسخة على هذا الجهاز.";}}),
@@ -172,7 +172,16 @@
       let text,pack;if(zipped){pack=entries(await file.arrayBuffer());const matches=pack.list.filter(x=>/^[^/]+\.mark\.json$/i.test(x.name));if(matches.length!==1)fail();text=decoder.decode(await contents(pack,matches[0],limits.json));}else text=await file.text();
       const snap=check(JSON.parse(text,(k,val)=>{if(["__proto__","prototype","constructor"].includes(k))fail();return val;}));if(v===rev&&s===scope()){show(snap,s,pack);status.textContent="راجع الملف ثم اضغط فتح للتحرير.";}}catch(e){status.textContent=e.message;}};
   group.ontoggle=()=>{if(group.open)refresh().catch(e=>{status.textContent=e.message;});};
+  const checkpointOwners=new WeakMap();
   window.MarkDesignerProjects={
+    async captureCurrent(){
+      const owner=scope(),snap=await snapshot();if(owner!==scope())throw Error("تغيّر الحساب.");
+      checkpointOwners.set(snap,owner);return snap;
+    },
+    async restoreSnapshot(snap){
+      if(!checkpointOwners.has(snap)||checkpointOwners.get(snap)!==scope())throw Error("تغيّر الحساب.");
+      const owner=scope();await restore(check(snap),()=>{if(owner!==scope())throw Error("تغيّر الحساب.");});
+    },
     async openModel(spec){
       const account=scope(),snap=check({format:"mark-designer-project",version:1,model:spec,overrides:true});
       await restore(snap,()=>{if(scope()!==account)throw Error("تغيّر الحساب.");});

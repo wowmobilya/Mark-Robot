@@ -80,7 +80,7 @@ function orbitMesh(spec){
       for(const [q,z] of [[i,0],[j,0],[j,t],[i,0],[j,t],[i,t]])vertex(q,z,normal,true);
     }
     const rings=[0,t].map(z=>poly.map(([u,v])=>vec(u,v,z).map((v,i)=>v+o[i])));
-    parts.push({finish:orbitFinish(p.finish||p.material||spec.material||spec.parameters?.material,p.finishColor),vertices:new Float32Array(vertices),rings,center:localLo.map((v,i)=>(v+localHi[i])/2),half:localHi.map((v,i)=>(v-localLo[i])/2)});
+    parts.push({id:p.id,axes,finish:orbitFinish(p.finish||p.material||spec.material||spec.parameters?.material,p.finishColor),vertices:new Float32Array(vertices),rings,center:localLo.map((v,i)=>(v+localHi[i])/2),half:localHi.map((v,i)=>(v-localLo[i])/2)});
   }
   const center=lo.map((v,i)=>(v+hi[i])/2),radius=Math.max(1,Math.hypot(...hi.map((v,i)=>(v-lo[i])/2)));
   for(const p of parts)p.offset=p.center.map((v,i)=>(v-center[i])*.9);
@@ -329,7 +329,7 @@ function orbitShadowCanvas(target,mesh,camera){
   ctx.restore();
 }
 function initOrbit(){
-  let canvas=$("orbit"),draw,software=false,mesh=null,color,frame=0,lastCamera=null;
+  let canvas=$("orbit"),draw,software=false,mesh=null,color,frame=0,lastCamera=null,displayedScene=null;
   try{draw=orbitGPU(canvas);}catch{draw=null;}
   if(!draw){
     // A canvas which already owns a failed WebGL context needs a fresh 2D surface.
@@ -339,6 +339,7 @@ function initOrbit(){
     canvas.addEventListener("webglcontextlost",e=>{e.preventDefault();$("renderState").textContent="يُعاد تشغيل المنظور ثلاثي الأبعاد…";});
     canvas.addEventListener("webglcontextrestored",()=>{draw=orbitGPU(canvas);$("renderState").textContent="";queue();});
   }
+  window.MarkOrbitMeasureScene=()=>canvas.hidden?null:displayedScene;
   let yaw=-.95,pitch=.40,zoom=1,explode=0;
   const pointers=new Map();
   function queue(){
@@ -363,7 +364,7 @@ function initOrbit(){
       const shadow=$("orbitShadow");
       const screenScale=Math.min(1,590/Math.max(w,h)),sw=Math.max(1,Math.round(w*screenScale)),sh=Math.max(1,Math.round(h*screenScale));
       if(shadow.width!==sw||shadow.height!==sh){shadow.width=sw;shadow.height=sh;}
-      orbitShadowCanvas(shadow,mesh,lastCamera);draw(mesh,lastCamera,color);
+      orbitShadowCanvas(shadow,mesh,lastCamera);draw(mesh,lastCamera,color);displayedScene={canvas,mesh,camera:lastCamera};window.MarkDesignerMeasure?.frame(displayedScene);
     });
   }
   function setZoom(value){zoom=Math.max(.25,Math.min(4,value));queue();}
@@ -372,6 +373,7 @@ function initOrbit(){
   canvas.onpointerdown=e=>{pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});canvas.setPointerCapture(e.pointerId);};
   canvas.onpointermove=e=>{
     const last=pointers.get(e.pointerId);if(!last)return;
+    if(pointers.size===1&&window.MarkDesignerMeasure?.deferDrag(e))return;
     const before=pointers.size===2?gap():0;
     pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
     if(before>0){setZoom(zoom*gap()/before);return;}
@@ -389,7 +391,7 @@ function initOrbit(){
   $("explode").oninput=()=>{explode=$("explode").valueAsNumber/100;queue();};
   new ResizeObserver(queue).observe(canvas);
   return {
-        clear(){mesh=null;lastCamera=null;canvas.hidden=true;$("orbitShadow").hidden=true;},
+        clear(){displayedScene=null;window.MarkDesignerMeasure?.frame(null);mesh=null;lastCamera=null;canvas.hidden=true;$("orbitShadow").hidden=true;},
     async capture(){
       if(!mesh||!lastCamera)throw Error("افتح المنظور أولاً.");
       const previousW=canvas.width,previousH=canvas.height,k=1600/Math.max(previousW,previousH);
