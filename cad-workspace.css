@@ -759,3 +759,4 @@ body:has(#page-cad.active) #mainContent { transition:none!important; }
 .wf-cad .cad-sheet-piece.is-selected { fill:#ffe0a0; stroke:#513906; }
 .wf-cad .cad-sheet-parts .cad-button { min-block-size:44px; text-align:start; margin-block:2px; }
 .wf-cad .cad-sheet-parts .cad-button[aria-pressed="true"] { border-color:var(--cad-teal); color:var(--cad-teal); }
+.wf-cad .cad-seating-workbench .cad-sofa-plan [data-sofa-component="back-pad"] { fill:#c5ce99; }

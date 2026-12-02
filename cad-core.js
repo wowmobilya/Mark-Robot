@@ -390,15 +390,20 @@
   // of the assembly pose so editing the cutting layout cannot move the furniture.
   function seatingAssembly(t, spec) {
     const {width,depth,seats,arm,stock,rail,opening,block,seatDepth}=spec;
-    const {deckThickness:deck=18,seatFoam:pad=125,backFoam=100,frameFinish='oak'}=spec;
+    const {deckThickness:deck=18,seatFoam:pad=125,backFoam=100,frameFinish='oak',
+      cushionGap:gap=8,backCushionHeight=420,seatCornerRadius=32,backCornerRadius=30,armRise=115}=spec;
     if(!['oak','turkish-walnut','american-walnut','plywood'].includes(frameFinish)||
       ![deck,pad,backFoam].every(Number.isFinite)||deck<6||deck>40||pad<30||pad>250||backFoam<25||backFoam>200)fail('badGeometry');
-    const span=width-2*arm, gap=8, padWidth=(span-(seats-1)*gap)/seats;
+    const span=width-2*arm,padWidth=(span-(seats-1)*gap)/seats;
+    if(!Number.isFinite(gap)||gap<0||gap>50)fail('cushionDimensionsInvalid');
     if(![width,depth,arm,stock,rail,opening,block,seatDepth].every(Number.isFinite)||
       width>5000||depth>2000||!Number.isInteger(seats)||seats<1||seats>6||
       arm<50||arm>400||padWidth<300||padWidth>1400||seatDepth<300||seatDepth>depth-140||
       opening<150||opening>1000||block<35||block>160||stock<12||stock>50||rail<65||rail>280)fail('badGeometry');
     if(!spec.frameOnly&&seatDepth+backFoam+stock>depth)fail('seatBackClearance');
+    if(!spec.frameOnly&&(![backCushionHeight,seatCornerRadius,backCornerRadius,armRise].every(Number.isFinite)||
+      backCushionHeight<200||backCushionHeight>700||seatCornerRadius<0||seatCornerRadius>Math.min(padWidth,seatDepth)/2||
+      backCornerRadius<0||backCornerRadius>Math.min(padWidth,backCushionHeight)/2||armRise<30||armRise>280))fail('cushionDimensionsInvalid');
     const braces=Math.max(1,Math.ceil((span-stock)/(opening+stock))-1);
     const plan=sofaFramePlan({width:span,depth,stock,rail,braces});
     if(2*block>plan.insideDepth||block>plan.clearOpening)fail('badGeometry');
@@ -437,12 +442,13 @@
       const radius=spec[side+'ArmRadius']??20;
       if(!Number.isFinite(radius)||radius<0||radius>Math.min(arm,depth)/2)fail('badGeometry');
       const shape=radius>0?{type:'rounded',radius}:{};
-      add(side+'SofaArm',depth,arm,seatZ+pad+115,[x+arm,0,0],[0,0,90],'upholsteredVolume',{...shape,fabrication:false});
+      add(side+'SofaArm',depth,arm,seatZ+pad+armRise,[x+arm,0,0],[0,0,90],'upholsteredVolume',{...shape,fabrication:false});
     }
+    const cushion=radius=>radius?{type:'rounded',radius,finish:'foam'}:{finish:'foam'};
     for(let i=0;i<seats;i++){
       const x=arm+i*(padWidth+gap);
-      add('seatPad',padWidth,seatDepth,pad,[x,0,seatZ],[0,0,0],'cushionBlank',{type:'rounded',radius:32,finish:'foam'});
-      add('backPad',padWidth,420,backFoam,[x,depth-stock,seatZ+pad],[90,0,0],'cushionBlank',{type:'rounded',radius:30,finish:'foam'});
+      add('seatPad',padWidth,seatDepth,pad,[x,0,seatZ],[0,0,0],'cushionBlank',cushion(seatCornerRadius));
+      add('backPad',padWidth,backCushionHeight,backFoam,[x,depth-stock,seatZ+pad],[90,0,0],'cushionBlank',cushion(backCornerRadius));
     }
     return {pieces,plan};
   }

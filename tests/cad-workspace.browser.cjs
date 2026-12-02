@@ -1613,14 +1613,14 @@ test('frame-only seating templates save and reopen with inactive upholstery dime
   const p=await fixture(t,{width:390,height:844});
   await btn(p,'sofaAssembly').click();
   const dialog=p.locator('dialog[open]');
-  await field(p,'assemblyParts').selectOption('frame');
   await dialog.locator('details').filter({has:p.locator('[data-cad-field=backFoam]')}).locator('summary').click();
   await field(p,'backFoam').fill('160');
+  await field(p,'assemblyParts').selectOption('frame');
   const [file]=await Promise.all([p.waitForEvent('download'),btn(p,'saveSeatingTemplate').click()]);
   const bytes=await require('node:fs/promises').readFile(await file.path());
   assert.equal(JSON.parse(bytes).dimensions.frameOnly,true);
-  await field(p,'backFoam').fill('100');
   await field(p,'assemblyParts').selectOption('all');
+  await field(p,'backFoam').fill('100');
   await dialog.locator('input[type=file]').setInputFiles({name:'frame.json',mimeType:'application/json',buffer:bytes});
   await p.waitForFunction(()=>document.querySelector('dialog [data-cad-field=assemblyParts]').value==='frame');
   assert.equal(await field(p,'backFoam').inputValue(),'160');
@@ -1676,4 +1676,24 @@ test('isolating a textured part restores the assembly camera and leaves the save
   await chooseView(p,'drawingView');
   const [download]=await Promise.all([p.waitForEvent('download'),btn(p,'save').click()]);
   assert.deepEqual(core.parseProject(await require('node:fs/promises').readFile(await download.path(),'utf8')),core.validateProject(design));
+});
+
+test('upholstery measurements update the real seat and back outlines in the sofa dialog',async t=>{
+  const p=await fixture(t,{width:390,height:844});
+  await btn(p,'sofaAssembly').click();
+  const dlg=p.locator('dialog[open]');
+  const upholstery=dlg.locator('details').filter({has:p.locator('[data-cad-field=cushionGap]')});
+  await upholstery.locator('summary').click();
+  const first=dlg.locator('[data-sofa-component=seat]').first();
+  const oldWidth=Number(await first.getAttribute('width'));
+  await field(p,'cushionGap').fill('25');
+  assert.ok(Number(await first.getAttribute('width'))<oldWidth);
+  await field(p,'seatCornerRadius').fill('0');
+  assert.equal(await first.getAttribute('rx'),'0');
+  assert.equal(await dlg.locator('[data-sofa-component=back-pad]').count(),3);
+  assert.match(await upholstery.locator('[role=status]').textContent(),/ L$/);
+  await field(p,'seatCornerRadius').fill('999');
+  assert.equal(await dlg.locator('[data-cad-action=apply]').isDisabled(),true);
+  await field(p,'seatCornerRadius').fill('15');
+  assert.equal(await dlg.locator('[data-cad-action=apply]').isEnabled(),true);
 });

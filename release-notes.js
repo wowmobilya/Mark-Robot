@@ -285,7 +285,12 @@
     intro:['Inspect one part inside a MarkCAD assembly.','افحص قطعة واحدة داخل تجميع مارك كاد.','MarkCAD montajında tek parçayı inceleyin.','Examinez une pièce dans MarkCAD.','Проверяйте отдельную деталь в MarkCAD.'],
     entries:[['Isolate part','عزل القطعة','Parçayı yalıt','Isoler la pièce','Изолировать деталь'],['Orbit and zoom into the selected part, then return to the assembly camera.','دوّر القطعة المحددة وقرّبها، ثم ارجع إلى كاميرا التجميع.','Seçili parçayı döndürüp yakınlaştırın ve montaja dönün.','Zoomez et tournez la pièce, puis retrouvez la vue d’ensemble.','Приблизьте деталь и вернитесь к камере сборки.']]
   };
+  const upholsteryControlsUpdate={
+    intro:['Adjust sofa and armchair upholstery in MarkCAD.','اضبط تنجيد الكنب والبرجيه في مارك كاد.','MarkCAD’de koltuk ve berjer döşemesini ayarlayın.','Réglez le rembourrage dans MarkCAD.','Настраивайте обивку в MarkCAD.'],
+    entries:[['Foam and cushion dimensions','مقاسات الإسفنج والوسائد','Sünger ve minder ölçüleri','Dimensions de mousse et coussins','Размеры поролона и подушек'],['Adjust gaps, corner radii and cushion heights and review net foam volume.','اضبط الفراغات والزوايا وارتفاع الوسائد، وراجع الحجم الصافي للإسفنج.','Boşlukları, köşe yarıçapını ve minder yüksekliğini ayarlayın.','Réglez les jeux, les rayons et les hauteurs des coussins.','Настройте зазоры, радиусы углов и высоту подушек.']]
+  };
   const releases={
+    '385':{main:upholsteryControlsUpdate,admin:upholsteryControlsUpdate},
     '384':{main:isolatePartUpdate,admin:isolatePartUpdate},
     '383':{main:sheetPicklistUpdate,admin:sheetPicklistUpdate},
     '382':{main:sheetFabricationUpdate,admin:sheetFabricationUpdate},

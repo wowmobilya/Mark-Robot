@@ -816,17 +816,22 @@
       const settings=el('div','cad-sheet-settings'),inputs={};
       const stockDetails=el('details','cad-seating-stock'),stockSettings=el('div','cad-sheet-settings');
       stockDetails.append(el('summary','',t('seatingStockTools')),stockSettings);
+      const upholstery=el('details','cad-seating-stock'),upholsteryFields=el('div','cad-sheet-settings');
+      const foamTotals=el('p','cad-muted');foamTotals.setAttribute('role','status');
+      upholstery.append(el('summary','',t('seatingUpholstery')),upholsteryFields,foamTotals);
+      const upholsteryDefaults={cushionGap:8,backCushionHeight:420,seatCornerRadius:32,backCornerRadius:30,armRise:115};
+      const upholsteryNames=new Set(['seatFoam','backFoam',...Object.keys(upholsteryDefaults)]);
       const defaults={width:chair?880:2200,depth:chair?800:880,seats:chair?1:3,arm:chair?100:150,
-        seatDepth:chair?660:740,stock:30,rail:150,opening:470,block:100,deckThickness:18,seatFoam:125,backFoam:100,...(suite?{chairWidth:880,suiteGap:120,coffeeTables:0,sideTables:0,tableClearance:400}:{})};
+        seatDepth:chair?660:740,stock:30,rail:150,opening:470,block:100,deckThickness:18,seatFoam:125,backFoam:100,...upholsteryDefaults,...(suite?{chairWidth:880,suiteGap:120,coffeeTables:0,sideTables:0,tableClearance:400}:{})};
       for(const [name,value] of Object.entries(defaults)){
-        const label={arm:'sofaArmWidth',opening:'maxOpening',block:'gussetLeg',deckThickness:'deckThickness',seatFoam:'seatFoam',backFoam:'backFoam',chairWidth:'suiteChairWidth',suiteGap:'suiteGap',coffeeTables:'coffeeTable',sideTables:'sideTable',tableClearance:'tableClearance'}[name]||'sofa'+name[0].toUpperCase()+name.slice(1);
+        const label=upholsteryNames.has(name)?name:({arm:'sofaArmWidth',opening:'maxOpening',block:'gussetLeg',deckThickness:'deckThickness',seatFoam:'seatFoam',backFoam:'backFoam',chairWidth:'suiteChairWidth',suiteGap:'suiteGap',coffeeTables:'coffeeTable',sideTables:'sideTable',tableClearance:'tableClearance'}[name]||'sofa'+name[0].toUpperCase()+name.slice(1));
         const isCount=name==='coffeeTables'||name==='sideTables';
         const control=field(label,isCount?undefined:value,isCount?'select':'number');control.input.required=true;control.input.min='1';
         if(isCount)for(let count=0;count<=(name==='coffeeTables'?1:2);count++)control.input.append(option(String(count),pretty(count)));
         if(name==='seats'){control.input.step='1';control.input.max='6';}
-        if(name==='suiteGap'||name==='tableClearance')control.input.min='0';
+        if(['suiteGap','tableClearance','cushionGap','seatCornerRadius','backCornerRadius'].includes(name))control.input.min='0';
         inputs[name]=control.input;
-        (['stock','rail','opening','block','deckThickness','seatFoam','backFoam'].includes(name)?stockSettings:settings).append(control.label);
+        (upholsteryNames.has(name)?upholsteryFields:['stock','rail','opening','block','deckThickness'].includes(name)?stockSettings:settings).append(control.label);
       }
       const figure=el('figure','cad-sofa-figure'),drawing=svg('svg',{viewBox:'0 0 480 210',role:'img','aria-label':t('assemblyPlan')});
       drawing.classList.add('cad-sofa-plan');const caption=el('figcaption','cad-muted');
@@ -848,7 +853,7 @@
       }
       settings.append(profiles);
       function armValues(){
-        profiles.hidden=layers.input.value==='frame';
+        upholstery.hidden=profiles.hidden=layers.input.value==='frame';
         return Object.fromEntries(Object.entries(arms).map(([side,{shape,radius}])=>{
           radius.label.hidden=shape.input.value==='straight';
           radius.input.max=Math.min(inputs.arm.valueAsNumber,inputs.depth.valueAsNumber)/2||'';
@@ -911,7 +916,7 @@
       details.addEventListener('toggle',updateCuts);
       function refresh(){
         const dimensions=spec();
-        drawing.replaceChildren();arrangement.replaceChildren();caption.textContent='';cutPieces=[];
+        drawing.replaceChildren();arrangement.replaceChildren();caption.textContent='';cutPieces=[];foamTotals.textContent='';
         try{
           const {pieces,plan}=core.seatingAssembly(t,dimensions);
           const {width,depth,arm}=dimensions,scale=Math.min(400/width,147/depth);
@@ -927,7 +932,11 @@
                 height:piece.width*scale,rx:(piece.radius||0)*scale,'data-sofa-component':'arm'}));
             }
             for(const piece of pieces.filter(p=>p.id.startsWith('seatPad-'))){
-              rect(piece.pose.origin[0],0,piece.width,piece.height,'seat');
+              drawing.append(svg('rect',{x:x+piece.pose.origin[0]*scale,y,width:piece.width*scale,height:piece.height*scale,
+                rx:(piece.radius||0)*scale,'data-sofa-component':'seat'}));
+            }
+            for(const piece of pieces.filter(p=>p.id.startsWith('backPad-'))){
+              rect(piece.pose.origin[0],piece.pose.origin[1]-piece.thickness,piece.width,piece.thickness,'back-pad');
             }
           }
           const yDim=y+depth*scale+12,xDim=x+width*scale+9;
@@ -968,12 +977,17 @@
             const label=svg('text',{x:240,y:60,'text-anchor':'middle'});
             label.textContent=pretty(total)+' × '+pretty(depth-fromY)+' mm';arrangement.append(label);
           }
+          const foam=cutPieces.filter(p=>p.finish==='foam');
+          if(foam.length){
+            const litres=foam.reduce((sum,p)=>sum+core.area(p)*p.thickness*p.quantity,0)/1e6;
+            foamTotals.textContent=t('seatingFoamNet')+' · '+pretty(litres,2)+' L';
+          }
           if(!drag)updateCuts();
           statusLine.textContent='';apply.disabled=project.parts.length+cutPieces.length>core.limits.parts;
           apply3d.disabled=apply.disabled;
           if(apply.disabled)statusLine.textContent=t('tooLarge');
           saveTemplate.disabled=csv.disabled=dxf.disabled=false;
-        }catch(error){updateCuts();statusLine.textContent=t(error.message==='seatBackClearance'?error.message:'sofaDimensionsInvalid');apply3d.disabled=apply.disabled=saveTemplate.disabled=csv.disabled=dxf.disabled=true;}
+        }catch(error){updateCuts();statusLine.textContent=t(['seatBackClearance','cushionDimensionsInvalid'].includes(error.message)?error.message:'sofaDimensionsInvalid');apply3d.disabled=apply.disabled=saveTemplate.disabled=csv.disabled=dxf.disabled=true;}
       }
       const suggest=btn('sofaSuggest',()=>{
         const current=spec(),span=current.width-2*current.arm;
@@ -1073,7 +1087,7 @@
         event.preventDefault();
       },{passive:false});
       for(const event of ['touchend','touchcancel'])drawing.addEventListener(event,e=>{if(e.touches.length<2)pinch=null;});
-      settings.addEventListener('input',refresh);stockSettings.addEventListener('input',refresh);
+      for(const group of [settings,stockSettings,upholsteryFields])group.addEventListener('input',refresh);
       const preset=field('armProfiles',undefined,'select');
       for(const [value,label] of [['','chooseSeatingPreset'],['0,0','straightArm'],['50,50','roundedArm'],['0,50','mixedSeating']]){
         preset.input.append(option(value,t(label)));
@@ -1106,7 +1120,7 @@
           const saved=JSON.parse(await file.text());
           if(!dialog.open||!guard())return;
           if(saved.format!=='markcad-seating'||saved.version!==1||saved.key!==key)throw Error();
-          const values={deckThickness:18,seatFoam:125,backFoam:100,frameFinish:'oak',coffeeTables:0,sideTables:0,tableClearance:400,...saved.dimensions},keys=[...Object.keys(defaults),'leftArmRadius','rightArmRadius'];
+          const values={deckThickness:18,seatFoam:125,backFoam:100,frameFinish:'oak',coffeeTables:0,sideTables:0,tableClearance:400,...upholsteryDefaults,...saved.dimensions},keys=[...Object.keys(defaults),'leftArmRadius','rightArmRadius'];
           if(!keys.every(name=>Number.isFinite(values?.[name]))||typeof values.frameOnly!=='boolean')throw Error();
           core.template(key,t,values);
           for(const name of Object.keys(defaults))inputs[name].value=values[name];
@@ -1166,7 +1180,7 @@
       const body=el('div','cad-seating-body'),configuration=el('section','cad-seating-controls'),preview=el('section','cad-seating-preview');
       const templateActions=el('div','cad-tools');
       templateActions.append(saveTemplate,btn('openSeatingTemplate',()=>templateFile.click()),templateFile);
-      configuration.append(preset.label,suggest,templateActions,settings,command,stockDetails,details);preview.append(figure,viewport);
+      configuration.append(preset.label,suggest,templateActions,settings,command,stockDetails,upholstery,details);preview.append(figure,viewport);
       body.append(preview,configuration);
       const header=el('header','cad-seating-header');header.append(heading,el('p','cad-muted',t('seatingHelp')));
       dialog.append(header,body,statusLine,actions);
