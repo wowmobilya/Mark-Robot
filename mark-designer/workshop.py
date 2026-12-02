@@ -15,7 +15,8 @@ import logging
 import argparse,json,os,sqlite3,tempfile,uuid,time
 from engine import export as cad
 from engine.ocp_writer import step as verified_step
-from design_tools import parse_brief,render_svg
+from design_tools import render_svg
+from local_brief import interpret_brief
 from hardware import list_hardware,save_hardware
 from local_classifier import classify_image
 
@@ -125,7 +126,7 @@ class Handler(SimpleHTTPRequestHandler):
             body=json.loads(data)
             if path in ("/api/push/subscribe","/api/push/unsubscribe"):
                 workshop_push.subscribe(DB,body,remove=path.endswith("/unsubscribe"));return self.reply({"ok":True})
-            if path=="/api/brief":return self.reply(parse_brief(body["text"]))
+            if path=="/api/brief":return self.reply(interpret_brief(body["text"]))
             if path=="/api/hardware":return self.reply({"item":save_hardware(DB,OWNER,body)})
             if path=="/api/render":
                 cad.validate(body);return self.reply(render_svg(body),"image/svg+xml")

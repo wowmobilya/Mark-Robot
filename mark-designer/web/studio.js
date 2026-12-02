@@ -56,10 +56,16 @@
     title.textContent=$("name").value.trim()||$("family").selectedOptions[0]?.textContent||"موديل جديد";
     size.textContent=[$("width"),$("depth"),$("height")].map(el=>el.value||"—").join(" × ")+" mm";
   }
-  form.addEventListener("input",update);form.addEventListener("change",update);form.addEventListener("click",()=>setTimeout(update,0));
+  document.addEventListener("designer-model-updated",update);form.addEventListener("input",update);form.addEventListener("change",update);form.addEventListener("click",()=>setTimeout(update,0));
   form.addEventListener("invalid",event=>{const panel=event.target.closest(".studio-tool-panel");if(panel)select(panel.id.replace(/Panel$/,""));},true);
   $("viewJobResults").addEventListener("click",()=>select("files",true));
   const jump=document.createElement("button");jump.type="button";jump.className="studio-export";jump.textContent="تصدير";jump.prepend(icon("export"));jump.onclick=()=>select("files",true);details.append(jump);
+  const describe=document.createElement("button");
+  describe.type="button";describe.id="describeCurrent";describe.className="secondary";
+  describe.textContent="توجيه مارك";describe.setAttribute("aria-controls","brief");
+  describe.onclick=()=>{select("model");const field=$("brief");field.scrollIntoView({block:"center"});field.focus({preventScroll:true});};
+  const actions=document.createElement("div");actions.className="stage-commands";actions.style.cssText="display:flex;gap:6px;flex-wrap:wrap;align-items:center";
+  actions.append(describe,jump);details.append(actions);
   const back=document.createElement("button");back.type="button";back.className="studio-back";back.append(icon("exit"),document.createTextNode("العودة إلى مارك"));
   if(parent!==window){rail.append(back);back.onclick=()=>typeof window.exitMarkDesigner==="function"?window.exitMarkDesigner():parent.postMessage({type:"MARK_DESIGNER_EXIT"},location.origin);}
   const hw=element(".hardware>details");if(hw)hw.open=false;
@@ -84,5 +90,6 @@
   }catch{}
   select("model");update();$("planTab").click();document.body.classList.add("studio-ready");
 })();
+
 
 

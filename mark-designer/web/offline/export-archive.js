@@ -1,5 +1,9 @@
 "use strict";
 
+if(!self.MarkDesignerCNC && typeof importScripts==="function"){
+  const base=new URL(self.location.href);
+  importScripts(new URL(base.pathname.includes("/offline/")?"../cnc.js":"./cnc.js",base).href);
+}
 const encoder=new TextEncoder();
 const crcTable=Uint32Array.from({length:256},(_,n)=>{for(let k=0;k<8;k++)n=n&1?(n>>>1)^0xedb88320:n>>>1;return n>>>0;});
 function archive(files){
@@ -31,7 +35,7 @@ function csvCell(v){const s=String(v);return '"'+(/^[=+\-@]/.test(s.trimStart())
 self.DesignerOfflineExport=(model,progress=()=>{})=>{
   const spec=DesignerOfflineTools.validate(model);progress(15);
   const step=self.MarkDesignerStep(spec);
-  const files=[["model.step",step],["catalog.html",catalog(spec)],["design.json",JSON.stringify(spec,null,2)]];progress(65);
+  const files=[["cnc-review.json",JSON.stringify(self.MarkDesignerCNC.analyze(spec),null,2)],["model.step",step],["catalog.html",catalog(spec)],["design.json",JSON.stringify(spec,null,2)]];progress(65);
   const csv=[["piece","outline_file","width_mm","length_mm","thickness_mm"]];
   spec.parts.forEach((p,i)=>{const path="outlines/"+String(i+1).padStart(4,"0")+".dxf";files.push([path,dxf(p.outline)]);csv.push([p.id,path,measurement(p,0),measurement(p,1),p.thickness]);});
   files.push(["cut-list.csv","\ufeff"+csv.map(row=>row.map(csvCell).join(",")).join("\r\n")]);return archive(files);

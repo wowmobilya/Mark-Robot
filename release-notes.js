@@ -190,7 +190,9 @@
     entries:[['Design workspace','مساحة التصميم','Tasarım alanı','Espace de travail','Рабочая область'],
     ['Rotate the model in the main view and use the tools to edit parts or export files.','دوّر الموديل في مساحة المعاينة، وانتقل بين أدوات المقاسات والإكسسوارات والتصدير.','Modeli döndürün, parçaları düzenleyin ve dosyaları dışa aktarın.','Faites pivoter le modèle, modifiez les pièces et exportez les fichiers.','Вращайте модель, редактируйте детали и экспортируйте файлы.']]
   };
+  const intelligentFurnitureTools={"intro": ["Mark Designer now accepts Arabic dictation and offers size references.", "يدعم مارك ديزاينر الإملاء العربي واقتراح المقاسات من مراجع الأثاث.", "Mark Designer artık Arapça dikte ve ölçü önerileri sunuyor.", "Mark Designer propose la dictée arabe et des dimensions de référence.", "В Mark Designer доступны арабская диктовка и справочные размеры."], "entries": [["Furniture workshop", "ورشة التصميم", "Mobilya atölyesi", "Atelier de mobilier", "Мебельная мастерская"], ["Review your brief, find a size that fits, and check board and cutter constraints before export.", "راجع طلبك، واختر مقاسًا يناسب المساحة، وافحص اللوح وقطر الفريزة قبل التصدير.", "Talebinizi, mevcut alana uygun ölçüleri ve dışa aktarmadan önce levha ile freze sınırlarını kontrol edin.", "Vérifiez la demande, les dimensions, le panneau et la fraise avant export.", "Проверьте запрос, размеры, лист и фрезу перед экспортом."]]};
   const releases={
+    '359':{main:intelligentFurnitureTools,admin:intelligentFurnitureTools},
     '358':{main:furnitureWorkshopUpdate,admin:furnitureWorkshopUpdate},
     '357':{main:designStudio,admin:designStudio},
     '356':{main:employeeAndroid35,admin:employeeAndroid35Admin},

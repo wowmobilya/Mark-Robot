@@ -173,6 +173,8 @@ def export_bundle(spec,destination):
         temp=f.name
     try:
         with zipfile.ZipFile(temp,"w",zipfile.ZIP_DEFLATED) as z:
+            if isinstance(spec.get("cnc_review"),dict):
+                z.writestr("cnc-review.json",json.dumps(spec["cnc_review"],ensure_ascii=False,indent=2))
             z.writestr("model.step",step(parts,spec["name"]))
             z.writestr("catalog.html",catalog(spec,parts))
             z.writestr("design.json",json.dumps(spec,ensure_ascii=False,indent=2))
@@ -196,3 +198,4 @@ if __name__=="__main__":
     parser.add_argument("output",type=Path)
     args=parser.parse_args()
     export_bundle(json.loads(args.spec.read_text(encoding="utf-8-sig")),args.output)
+

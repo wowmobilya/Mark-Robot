@@ -159,7 +159,7 @@ async function refreshJobs({showError=false,resume=true}={}){
   try{
     const data=await(await api("jobs")).json();
     if(version!==refreshVersion)return;
-    jobRows=Array.isArray(data.jobs)?data.jobs:[];drawJobs();
+    jobRows=Array.isArray(data.jobs)?data.jobs:[];DesignerLearning.confirmWorkshop();DesignerLearning.settle(jobRows);drawJobs();
     if(jobWatch){
       const watched=jobRows.find(j=>j.id===jobWatch.id);
       if(watched)trackJob(watched);
@@ -185,6 +185,8 @@ async function refreshJobs({showError=false,resume=true}={}){
   }
 }
 async function queueExport(spec){
+  if(window.MarkDesignerCNC)spec.cnc_review=MarkDesignerCNC.analyze(spec);
+  const learningScope=DesignerLearning.scope();
   const a=activityStart("export","جارٍ إرسال الموديل للتجهيز.");
   document.querySelector(".mark-job").scrollIntoView({block:"center",behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"instant":"smooth"});
   try{
@@ -192,17 +194,19 @@ async function queueExport(spec){
     if(!j?.id)throw Error("لم يصل معرّف العمل. حدّث قائمة أعمالي الأخيرة للتحقق.");
     if(j.runner==="service")$("jobNotice").textContent="تسلّم المتصفح العمل في الخلفية. يمكنك مغادرة الصفحة. إذا أوقف النظام المتصفح، افتح مارك لاستئناف العمل.";
     if(j.runner==="document")$("jobNotice").textContent="أبقِ صفحة المصمّم مفتوحة أثناء التجهيز على هذا الجهاز.";
+    DesignerLearning.remember(learningScope,j.id,spec);DesignerLearning.settle([j]);
     jobWatch={id:j.id,activity:a,download:true};
     jobRows=[j,...jobRows.filter(x=>x.id!==j.id)];drawJobs();trackJob(j);
     await refreshJobs();return true;
   }catch(e){
-    if(e.status===404||e.status===405){return directExport(spec,a);}
+    if(e.status===404||e.status===405){return directExport(spec,a,learningScope);}
     activityEnd(a,e.message,true);refreshJobs();throw e;
   }
 }
-async function directExport(spec,a){
+async function directExport(spec,a,learningScope){
   try{
     const blob=await(await api("export",jsonPost(spec))).blob(),url=URL.createObjectURL(blob),link=document.createElement("a");
+    const id=crypto.randomUUID();DesignerLearning.remember(learningScope,id,spec);DesignerLearning.settle([{id,status:"succeeded"}]);
     link.href=url;link.download=fileName(spec.name);downloadLink(link);setTimeout(()=>URL.revokeObjectURL(url),30000);
     activityEnd(a,"اكتملت حزمة "+spec.name+" وبدأ تنزيلها.");return false;
   }catch(e){activityEnd(a,e.message,true);throw e;}
@@ -214,6 +218,7 @@ function initJobs(){
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshJobs();});
   refreshJobs();
 }
+
 
 
 

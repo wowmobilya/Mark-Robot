@@ -16,7 +16,7 @@
       await context.resume();
       let bytes;
       if (cue==="guide") {
-        const clip=await voice.helpClip("ar","cad");
+        const clip=await voice.helpClip(window.DesignerLanguage?.current()||"ar","cad");
         if (!clip) return false;
         bytes=await voice.audioBytes(clip);
       } else {

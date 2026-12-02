@@ -1,6 +1,6 @@
 importScripts('./install-identity.js?v=282');
 importScripts('./modules/platform/push/wow-push-sw.js?v=283');
-const CACHE_NAME = 'wow-furniture-v358-cloud';
+const CACHE_NAME = 'wow-furniture-v359-cloud';
 const urlsToCache = [
   './cad-materials.mjs', './cad-materials.mjs?v=336', './cad-custom-finish.mjs', './cad-furniture-finishes.mjs', './assets/cad-materials/american-walnut.jpg', './assets/cad-materials/marble-veneer.jpg', './assets/cad-materials/striped-veneer.jpg', './assets/cad-materials/travertine.jpg', './assets/cad-materials/turkish-walnut.jpg', './assets/cad-materials/veined-veneer.jpg',
   './cad-photo-pack.mjs', './cad-photo-extrusion.mjs', './cad-photo-main.mjs', './cad-photo-perspective.mjs', './cad-perspective-worker.js', './cad-vector-ui.mjs', './cad-vector-ui.css?v=326',
@@ -261,7 +261,18 @@ const urlsToCache = [
   './cad-workspace.js?v=347', './cad-sheet-layout.mjs',
   './cad-cloud.js?v=272',
   './cad-entry.js?v=326',
-  './mark-designer-entry.js?v=2',
+  './mark-designer-entry.js?v=3',
+  './mark-designer/web/camera.js',
+  './mark-designer/web/cnc.js',
+  './mark-designer/web/commons.js',
+  './mark-designer/web/edit-commands.js',
+  './mark-designer/web/inspiration.js',
+  './mark-designer/web/language-ui.js',
+  './mark-designer/web/language.js',
+  './mark-designer/web/learning.js',
+  './mark-designer/web/project-files.js',
+  './mark-designer/web/sizes.js',
+  './mark-designer/web/studio-render.js',
   './mark-designer/web/auto-outline.js',
   './mark-designer/web/cad-references.js',
   './mark-designer/web/mask.js',
@@ -388,9 +399,9 @@ const urlsToCache = [
   './robot-report.css?v=268',
   './developer-profile.js?v=276',
   './developer-profile.css?v=274',
-  './app-updates.js?v=358',
+  './app-updates.js?v=359',
   './app-updates.css?v=350',
-  './release-notes.js?v=358',
+  './release-notes.js?v=359',
   './release-notes.css?v=317',
   './assets/robot-identity/ar.mp3?v=3',
   './assets/robot-identity/ar-EG.mp3?v=1',
