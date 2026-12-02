@@ -1725,6 +1725,52 @@
       const poll=queued.findLast(item=>item.action==='chat.poll'&&item.text);
       status.textContent=[t('queued')+' ('+queued.length+')',poll?.text].filter(Boolean).join(' · ');
     }
+    async function openPhotoCamera(){
+      if(!room||!edit()||productionDraft||sending)return;
+      const id=room.id,scope=generation;
+      const {d,body}=dialog(t('camera'));
+      const preview=el('video',null,'wf-chat-camera-preview');
+      preview.autoplay=true;preview.muted=true;preview.playsInline=true;
+      preview.setAttribute('aria-label',t('cameraPreview'));
+      const capture=act(t('camera'),takePhoto),cancel=act(t('close'),()=>d.close());
+      const message=el('p');message.setAttribute('role','status');
+      capture.disabled=true;body.append(preview,message,capture,cancel);
+      let stream;
+      const active=()=>d.open&&d.isConnected&&roomNow(id)&&generation===scope&&edit()&&!root.document.hidden;
+      const stop=()=>{
+        stream?.getTracks().forEach(track=>track.stop());
+        preview.srcObject=null;
+      };
+      const close=()=>{stop();if(d.open)d.close();};
+      const visibility=()=>{if(root.document.hidden)close();};
+      d.addEventListener('close',()=>{
+        stop();ui.signal?.removeEventListener('abort',close);
+        root.document.removeEventListener('visibilitychange',visibility);
+      },{once:true});
+      ui.signal?.addEventListener('abort',close,{once:true});
+      root.document.addEventListener('visibilitychange',visibility);
+      preview.addEventListener('loadeddata',()=>{capture.disabled=!active()||!preview.videoWidth;});
+      function takePhoto(){
+        if(!active()||!preview.videoWidth||!preview.videoHeight)return;
+        capture.disabled=true;
+        const canvas=el('canvas'),scale=Math.min(1,1600/Math.max(preview.videoWidth,preview.videoHeight));
+        canvas.width=Math.max(1,Math.round(preview.videoWidth*scale));
+        canvas.height=Math.max(1,Math.round(preview.videoHeight*scale));
+        const context=canvas.getContext('2d');
+        if(!context){message.textContent=t('captureFailed');return;}
+        context.drawImage(preview,0,0,canvas.width,canvas.height);
+        canvas.toBlob(photo=>{
+          if(!active())return;
+          if(!photo){message.textContent=t('captureFailed');capture.disabled=false;return;}
+          attach(new File([photo],'photo.jpg',{type:'image/jpeg'}));
+          d.close();
+        },'image/jpeg',.9);
+      }
+      try{
+        stream=await root.navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'}}});
+        if(active())preview.srcObject=stream;else stop();
+      }catch{if(active())message.textContent=t('captureFailed');}
+    }
     function attach(file,recordedDuration=0){
       if(productionDraft||!file)return;if(!file.size||file.size>C.maxBytes){ui.notice(Error('MEDIA_TOO_LARGE'));return;}
       beginContext();attached={file,recordedDuration,requestId:root.crypto.randomUUID(),serverId:null};editing=null;drawComposer();
@@ -1851,17 +1897,17 @@
         symbol.setAttribute('aria-hidden','true');button.prepend(symbol);
         attachmentMenu.menu.append(button);
       }
-      function chooseDeviceFile(accept='',capture=false){
+      function chooseDeviceFile(accept=''){
         if(productionDraft||sending)return;picker.accept=accept;
-        if(capture)picker.setAttribute('capture','environment');else picker.removeAttribute('capture');picker.click();
+        picker.click();
       }
       if(!recording&&!requestingCapture){
         leadingTools.append(attachmentMenu.group);
         if(!productionDraft){
-          const camera=iconButton('camera',t('camera'),()=>chooseDeviceFile('image/*',true),'wf-chat-camera-trigger');camera.disabled=sending;leadingTools.append(camera);
+          const camera=iconButton('camera',t('camera'),openPhotoCamera,'wf-chat-camera-trigger');camera.disabled=sending;leadingTools.append(camera);
           attachTile(act(t('document'),()=>chooseDeviceFile()),'document');
           attachTile(act(t('gallery'),()=>chooseDeviceFile('image/*,video/*')),'gallery');
-          attachTile(act(t('camera'),()=>chooseDeviceFile('image/*',true)),'camera');
+          attachTile(act(t('camera'),openPhotoCamera),'camera');
         }
         if(staff()&&!editing&&!sending)attachTile(act(t('quickReplies'),quickReplies),'quick');
         if(room.kind!=='direct'&&!sending)attachTile(act(t('mentionMember'),chooseMention),'profile');
