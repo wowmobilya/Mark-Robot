@@ -9,6 +9,30 @@ function launchPresentationBrowser(){
  if(webkitPresentation)return webkit.launch({headless:true});
  return chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']});
 }
+test('Android picture-in-picture shows only verified call video and covers the ended workspace',async t=>{
+ const browser=await launchPresentationBrowser();t.after(()=>browser.close());
+ const page=await browser.newPage({viewport:{width:320,height:180}});
+ await page.setContent('<main>Company workspace</main><dialog class="wf-calling-panel"><header>Caller name</header><div class="wf-call-stage"><video></video></div></dialog>');
+ await page.addStyleTag({path:path.join(__dirname,'../modules/chat/call-ui.css')});
+ const [workspace,panel,heading,video]=['main','dialog','header','video'].map(selector=>page.locator(selector));
+ assert.equal(await workspace.isVisible(),true);
+ await page.evaluate(()=>{
+  document.documentElement.dataset.wfAccountState='ready';
+  document.documentElement.toggleAttribute('data-mark-native-pip',true);
+  const call=document.querySelector('dialog');
+  call.dataset.markSystemPip='1';
+  call.showModal();
+ });
+ assert.equal(await video.isVisible(),true);
+ assert.equal(await heading.isVisible(),false);
+ assert.equal(await workspace.isVisible(),false);
+ await page.evaluate(()=>{document.documentElement.dataset.wfAccountState='locked';});
+ assert.equal(await video.isVisible(),false);
+ await panel.evaluate(element=>element.close());
+ assert.equal(await workspace.isVisible(),false);
+ await page.evaluate(()=>document.documentElement.removeAttribute('data-mark-native-pip'));
+ assert.equal(await workspace.isVisible(),true);
+});
 async function installPresentationMedia(page){
  if(!webkitPresentation)return;
  // WebKit exercises native layout, hit-testing and controls with synthetic tracks.
