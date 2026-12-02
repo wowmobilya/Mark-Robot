@@ -20,6 +20,7 @@
     undo:'M9 5 3 11l6 6M4 11h9q7 0 7 7',redo:'m15 5 6 6-6 6m5-6h-9q-7 0-7 7',
     save:'M4 3h14l3 3v15H3V3zM7 3v6h9V3M7 21v-8h10v8',files:'M2 6h8l2 3h10l-2 11H3z',
     desk:'M2 8h20v3H2zm3 3v9m14-9v9',shelf:'M4 3h16v18H4zM4 9h16M4 15h16',
+    coffeeQuick:'M5 4h9v3a4.5 4.5 0 0 1-9 0zM14 5h2a2 2 0 0 1 0 4h-2M3 13h18M6 13v7m12-7v7',
     seatingQuick:'M5 11V8a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v3M12 5v6M3 11a2 2 0 0 1 4 0v3h10v-3a2 2 0 0 1 4 0v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1zM6 18v2m12-2v2',
     sofaFrame:'M3 5h18v14H3zM3 8h18M3 16h18M8 8v8m4-8v8m4-8v8',sofa:'M4 13V8q0-3 3-3h10q3 0 3 3v5M4 11H2v8h20v-8h-3v4H5v-4zM5 19v2m14-2v2',cabinet:'M3 3h18v18H3zM12 3v18M9 11v2m6-2v2',handoff:'M3 3h11v5m-3 13H3V3m5 12h13m-5-5 5 5-5 5'
   };
@@ -2702,7 +2703,7 @@
       });
       if(onCanvasRoute){
         const seating=btn('seatingQuick',()=>configureSeating('sofaAssembly'),{small:true});
-        historyBar.append(sketchButton,seating,undoButton,redoButton,inspectButton);
+        historyBar.append(sketchButton,seating,btn('coffeeQuick',()=>addTemplate('coffeeTable'),{small:true}),undoButton,redoButton,inspectButton);
       }
       else {controls.append(undoButton,redoButton);choices.append(sketchButton);}
       const backdropLabel=el('label','cad-backdrop',t('backdrop'));
