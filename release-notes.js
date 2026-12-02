@@ -180,7 +180,13 @@
       ['Employee app 0.6.29','تطبيق الموظفين 0.6.29','Çalışan uygulaması 0.6.29','Application employé 0.6.29','Приложение сотрудника 0.6.29'],
       ['Version 0.6.29 is available from the employee Android app’s update channel.','يتوفّر الإصدار 0.6.29 عبر قناة التحديث الخاصة بتطبيق الموظفين على أندرويد.','0.6.29 sürümü çalışan Android uygulamasının güncelleme kanalı üzerinden sunulur.','La version 0.6.29 est disponible via le canal de mise à jour de l’application Android des employés.','Версия 0.6.29 доступна в канале обновлений Android-приложения для сотрудников.']]
   };
+  const designStudio={
+    intro:['The furniture studio now opens full screen.','تفتح ورشة الأثاث الآن بكامل الشاشة.','Mobilya stüdyosu artık tam ekran açılır.','Le studio de meubles s’ouvre en plein écran.','Мебельная студия открывается на весь экран.'],
+    entries:[['Design workspace','مساحة التصميم','Tasarım alanı','Espace de travail','Рабочая область'],
+    ['Rotate the model in the main view and use the tools to edit parts or export files.','دوّر الموديل في مساحة المعاينة، وانتقل بين أدوات المقاسات والإكسسوارات والتصدير.','Modeli döndürün, parçaları düzenleyin ve dosyaları dışa aktarın.','Faites pivoter le modèle, modifiez les pièces et exportez les fichiers.','Вращайте модель, редактируйте детали и экспортируйте файлы.']]
+  };
   const releases={
+    '357':{main:designStudio,admin:designStudio},
     '356':{main:employeeAndroid35,admin:employeeAndroid35Admin},
     '355':{main:markDesignerRelease,admin:markDesignerRelease},
     '354':{main:companyOwnerBadge,admin:companyOwnerBadge},

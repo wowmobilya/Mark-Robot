@@ -1,6 +1,6 @@
 importScripts('./install-identity.js?v=282');
 importScripts('./modules/platform/push/wow-push-sw.js?v=283');
-const CACHE_NAME = 'wow-furniture-v356-cloud';
+const CACHE_NAME = 'wow-furniture-v357-cloud';
 const urlsToCache = [
   './cad-materials.mjs', './cad-materials.mjs?v=336', './cad-custom-finish.mjs', './cad-furniture-finishes.mjs', './assets/cad-materials/american-walnut.jpg', './assets/cad-materials/marble-veneer.jpg', './assets/cad-materials/striped-veneer.jpg', './assets/cad-materials/travertine.jpg', './assets/cad-materials/turkish-walnut.jpg', './assets/cad-materials/veined-veneer.jpg',
   './cad-photo-pack.mjs', './cad-photo-extrusion.mjs', './cad-photo-main.mjs', './cad-photo-perspective.mjs', './cad-perspective-worker.js', './cad-vector-ui.mjs', './cad-vector-ui.css?v=326',
@@ -261,7 +261,12 @@ const urlsToCache = [
   './cad-workspace.js?v=347', './cad-sheet-layout.mjs',
   './cad-cloud.js?v=272',
   './cad-entry.js?v=326',
-  './mark-designer-entry.js?v=1',
+  './mark-designer-entry.js?v=2',
+  './mark-designer/web/offline/export-archive.js',
+  './mark-designer/web/offline/job-store.js',
+  './mark-designer/web/offline/worker-client.js',
+  './mark-designer/web/studio.css',
+  './mark-designer/web/studio.js',
   './mark-designer/web/app.js',
   './mark-designer/web/clip-prompts.json',
   './mark-designer/web/clip-web.js',
@@ -380,9 +385,9 @@ const urlsToCache = [
   './robot-report.css?v=268',
   './developer-profile.js?v=276',
   './developer-profile.css?v=274',
-  './app-updates.js?v=356',
+  './app-updates.js?v=357',
   './app-updates.css?v=350',
-  './release-notes.js?v=356',
+  './release-notes.js?v=357',
   './release-notes.css?v=317',
   './assets/robot-identity/ar.mp3?v=3',
   './assets/robot-identity/ar-EG.mp3?v=1',
