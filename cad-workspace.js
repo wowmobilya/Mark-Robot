@@ -764,7 +764,7 @@
       const list=el('ul','cad-sofa-cut-list'),details=el('details','cad-seating-stock'),status=el('p','cad-status');
       status.setAttribute('role','status');details.append(el('summary','',t('cutSchedule')),list);
       const spec=()=>({...Object.fromEntries(Object.entries(inputs).map(([key,value])=>[key,value.input.valueAsNumber])),
-        shape:shape.input.value,finish:finish.input.value,baseFinish:baseFinish.input.value||finish.input.value,
+        shape:shape.input.value,finish:finish.input.value,baseFinish:baseFinish.input.value||undefined,
         baseStyle:baseStyle.input.value,shelf:shelf.input.value==='on'});
       function setSpec(values){
         for(const [name,control] of Object.entries(inputs))control.input.value=values[name];
@@ -866,7 +866,7 @@
           const frontScale=Math.min(400/width,43/dimensions.height),ground=225,frontX=(460-width*frontScale)/2;
           drawing.append(svg('path',{d:'M'+frontX+' '+ground+'h'+width*frontScale,stroke:'currentColor',opacity:.25}));
           drawing.append(svg('rect',{x:frontX,y:ground-dimensions.height*frontScale,width:width*frontScale,height:top.thickness*frontScale,fill:color}));
-          const baseColor={oak:'#bf9969','turkish-walnut':'#8a633e','american-walnut':'#715040',plywood:'#d5b98b'}[dimensions.baseFinish];
+          const baseColor={oak:'#bf9969','turkish-walnut':'#8a633e','american-walnut':'#715040',plywood:'#d5b98b'}[dimensions.baseFinish||dimensions.finish];
           const drawn=new Set();
           for(const leg of legs){
             const support=core.tableSupportBounds(leg);
@@ -894,7 +894,7 @@
       }
       const resetTable=btn('resetTableSettings',()=>{
         setSpec(defaultSpec);lastBase=baseStyle.input.value;refresh();
-      },{small:true});
+      });
       const actions=el('div','cad-photo-actions');actions.append(add,btn('cancel',()=>dialog.close()));
       const body=el('div','cad-seating-body'),preview=el('section','cad-seating-preview'),configuration=el('section','cad-seating-controls');
       preview.append(figure,views);configuration.append(preset.label,shape.label,finish.label,settings,roomPreset,stock,metrics,details,fileTools);

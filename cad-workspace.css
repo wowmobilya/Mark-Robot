@@ -760,3 +760,13 @@ body:has(#page-cad.active) #mainContent { transition:none!important; }
 .wf-cad .cad-sheet-parts .cad-button { min-block-size:44px; text-align:start; margin-block:2px; }
 .wf-cad .cad-sheet-parts .cad-button[aria-pressed="true"] { border-color:var(--cad-teal); color:var(--cad-teal); }
 .wf-cad .cad-seating-workbench .cad-sofa-plan [data-sofa-component="back-pad"] { fill:#c5ce99; }
+
+@media(max-width:740px) and (orientation:landscape) and (min-width:560px) {
+  .wf-cad .cad-table-workbench .cad-seating-body {
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+    grid-template-rows:minmax(0,1fr);
+  }
+  .wf-cad .cad-table-workbench .cad-seating-preview { overflow:auto; max-block-size:100%; }
+  .wf-cad .cad-table-workbench .cad-table-plan { height:clamp(90px,32dvh,148px); }
+  .wf-cad .cad-table-workbench .cad-sheet-controls button { min-block-size:36px; }
+}

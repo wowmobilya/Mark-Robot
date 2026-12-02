@@ -467,7 +467,7 @@
     if(!wood.includes(finish)||!wood.includes(baseFinish)||!['legs','panels'].includes(baseStyle)||typeof shelf!=='boolean'||
       !['panel','rounded','circle'].includes(shape)||![width,planDepth,height,thickness,supportSize,inset].every(Number.isFinite)||
       width<320||width>2200||planDepth<320||(shape!=='circle'&&planDepth>1400)||height<250||height>700||thickness<12||thickness>60||
-      supportSize<(baseStyle==='legs'?35:15)||supportSize>(baseStyle==='legs'?100:45)||inset<0||inset>250||
+      supportSize<(baseStyle==='legs'?35:15)||supportSize>(baseStyle==='legs'?100:45)||inset<0||
       (shape==='rounded'&&(!Number.isFinite(radius)||radius<=0||radius>Math.min(width,depth)/2)))fail('badGeometry');
     const length=height-thickness;
     const material=finish=>finish==='plywood'?'plywoodStock':finish==='oak'?'frameWood':'material_'+finish;
@@ -481,29 +481,40 @@
     if(shape==='circle')Object.assign(top,{type:'circle',diameter:width});
     if(shape==='rounded')Object.assign(top,{type:'rounded',radius});
     const parts=[top];
-    const edge=span=>inset||(shape==='panel'?35:span*.26-supportSize/2);
-    const left=edge(width),right=width-left-supportSize;
-    if(right-left-supportSize<100)fail('tableSupportFit');
+    const maxInset=span=>(span-2*supportSize-100)/2;
+    if(maxInset(width)<0||(baseStyle==='legs'&&maxInset(planDepth)<0))fail('tableSupportFit');
+    const edge=span=>inset||Math.min(maxInset(span),shape==='panel'?35:span*.26-supportSize/2);
+    let left=edge(width),front=baseStyle==='legs'?edge(planDepth):planDepth*.25;
+    const footprint=baseStyle==='legs'?supportSize:planDepth*.5;
+    function fits(x,y){
+      if(x<0||x>maxInset(width)||y<0||(baseStyle==='legs'&&y>maxInset(planDepth)))return false;
+      if(shape==='panel')return true;
+      const r=shape==='circle'?width/2:radius;
+      const dx=Math.max(0,r-x),dy=Math.max(0,r-y);
+      return Math.hypot(dx,dy)<=r+1e-7;
+    }
+    if(!fits(left,front)&&!inset){
+      // The outer corner moves monotonically inwards up to the minimum clear span.
+      const maxX=maxInset(width),maxY=baseStyle==='legs'?maxInset(planDepth):front;
+      if(fits(maxX,maxY)){
+        let low=0,high=1;
+        for(let i=0;i<24;i++){
+          const mid=(low+high)/2;
+          if(fits(left+(maxX-left)*mid,front+(maxY-front)*mid))high=mid;else low=mid;
+        }
+        left+=(maxX-left)*high;front+=(maxY-front)*high;
+      }
+    }
+    if(!fits(left,front))fail('tableSupportFit');
+    const right=width-left-supportSize;
     if(baseStyle==='legs'){
-      const front=edge(planDepth),rear=planDepth-front-supportSize;
-      if(rear-front-supportSize<100)fail('tableSupportFit');
+      const rear=planDepth-front-supportSize;
       for(const x of [left,right])for(const y of [front,rear]){
         parts.push(panel('tableLeg-'+parts.length,'tableLeg',length,supportSize,supportSize,[x+supportSize,y,0],[0,-90,0],baseFinish));
       }
     }else{
-      const baseDepth=planDepth*.5,y=(planDepth-baseDepth)/2;
       for(const x of [left,right]){
-        parts.push(panel('tableSide-'+parts.length,'tableSide',baseDepth,length,supportSize,[x,y,0],[90,0,90],baseFinish));
-      }
-    }
-    if(shape!=='panel'){
-      const r=shape==='circle'?width/2:radius;
-      for(const part of parts.slice(1)){
-        const support=tableSupportBounds(part);
-        for(const x of [support.x,support.x+support.width])for(const y of [support.y,support.y+support.depth]){
-          const dx=Math.max(0,r-x,x-(width-r)),dy=Math.max(0,r-y,y-(planDepth-r));
-          if(Math.hypot(dx,dy)>r+1e-7)fail('tableSupportFit');
-        }
+        parts.push(panel('tableSide-'+parts.length,'tableSide',footprint,length,supportSize,[x,front,0],[90,0,90],baseFinish));
       }
     }
     if(shelf){

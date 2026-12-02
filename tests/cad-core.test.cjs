@@ -305,3 +305,27 @@ test('panel-base table shelf meets its side supports and exports mixed stock',as
   assert.throws(()=>cad.template('coffeeTable',key=>key,{...params,shelfHeight:410}),/tableShelfFit/);
   assert.throws(()=>cad.template('sideTable',key=>key,{shape:'circle',width:350,inset:1,supportSize:60}),/tableSupportFit/);
 });
+
+test('automatic support inset fits round and compact square tops where the fixed inset does not',()=>{
+  for(const [shape,width,supportSize] of [['circle',420,98],['panel',320,100]]){
+    const [top,...legs]=cad.template('coffeeTable',key=>key,{shape,width,depth:width,supportSize,inset:0});
+    const right=cad.tableSupportBounds(legs[2]),left=cad.tableSupportBounds(legs[0]);
+    assert.ok(right.x-left.x-left.width>=100-1e-8);
+    for(const leg of legs){
+      const {x,y,width:w,depth:d}=cad.tableSupportBounds(leg);
+      for(const a of [x,x+w])for(const b of [y,y+d]){
+        assert.ok(a>=0&&b>=0&&a<=width&&b<=width);
+        if(shape==='circle')assert.ok(Math.hypot(a-width/2,b-width/2)<=width/2+1e-6);
+      }
+    }
+    assert.equal(cad.size(top).width,width);
+  }
+});
+
+test('manual support inset accepts the same safe placement as automatic on a large round table',()=>{
+  const base={width:1800,shape:'circle',supportSize:55};
+  const auto=cad.template('coffeeTable',x=>x,base);
+  const inset=cad.tableSupportBounds(auto[1]).x;
+  assert.ok(inset>250);
+  assert.deepEqual(cad.template('coffeeTable',x=>x,{...base,inset}),auto);
+});

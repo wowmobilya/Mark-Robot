@@ -326,7 +326,7 @@ const urlsToCache = [
   './mark-designer/web/step-browser.js', './mark-designer/web/step-browser.js?v=350',
   './mark-designer/web/styles.css',
   './mark-designer/web/trace.js',
-  './cad-workspace.css?v=385', './cad-photo-ui.css?v=326',
+  './cad-workspace.css?v=386', './cad-photo-ui.css?v=326',
   './mark-help.css?v=270',
   './mark-help-entry.css?v=270',
   './robot-face.js?v=276',

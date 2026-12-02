@@ -1702,6 +1702,9 @@ test('table studio saves its shelf and separate finishes and exports the four bu
   const p=await fixture(t,{width:390,height:844});
   await btn(p,'coffeeTable').click();
   const dialog=p.locator('.cad-table-workbench[open]');
+  await p.setViewportSize({width:667,height:375});
+  assert.ok((await dialog.locator('.cad-seating-controls').boundingBox()).height>140);
+  assert.match(await btn(p,'resetTableSettings').innerText(),/Reset/);
   await field(p,'tablePresets').selectOption('storage');
   const base=dialog.locator('details').filter({has:p.locator('[data-cad-field=tableBaseFinish]')});
   await base.locator('summary').click();
@@ -1725,4 +1728,12 @@ test('table studio saves its shelf and separate finishes and exports the four bu
   await dialog.locator('details').filter({has:p.locator('[data-cad-action=exportCutsCsv]')}).locator('summary').click();
   const [csv]=await Promise.all([p.waitForEvent('download'),btn(p,'exportCutsCsv').click()]);
   assert.equal((await require('node:fs/promises').readFile(await csv.path(),'utf8')).trim().split('\r\n').length,5);
+  await field(p,'tableBaseFinish').selectOption('');
+  const [inherited]=await Promise.all([p.waitForEvent('download'),btn(p,'saveSeatingTemplate').click()]);
+  const inheriting=await require('node:fs/promises').readFile(await inherited.path());
+  assert.equal(JSON.parse(inheriting).dimensions.baseFinish,undefined);
+  await field(p,'tableBaseFinish').selectOption('plywood');
+  await dialog.locator('input[type=file]').setInputFiles({name:'same-finish.json',mimeType:'application/json',buffer:inheriting});
+  await p.waitForFunction(()=>document.querySelector('dialog [data-cad-field=tableBaseFinish]').value==='');
+
 });
