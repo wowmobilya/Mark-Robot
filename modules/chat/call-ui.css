@@ -286,3 +286,7 @@ dialog.wf-voice-sheet{box-sizing:border-box;width:min(94vw,440px);max-height:80d
 .wf-call-invite-sheet [role=status]:empty{display:none}
 .wf-calling-panel .wf-call-utilities:not([hidden]):has([data-call-control=addPerson]){z-index:6;pointer-events:none}
 .wf-call-utilities:not([hidden]) > *{pointer-events:auto}
+
+.wf-calling-header .wf-call-kind {display:inline-flex;align-items:center;justify-content:center;gap:.4em}
+.wf-call-mark {display:inline-block;inline-size:1.65em;block-size:1.65em;flex:none;background:currentColor;
+  -webkit-mask:url("../../assets/mark-face.svg") center/contain no-repeat;mask:url("../../assets/mark-face.svg") center/contain no-repeat}

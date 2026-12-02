@@ -74,3 +74,22 @@ test('project scenes retain part placement and pick the foremost piece at coinci
     assert.equal(hit.face,'top');
   }
 });
+
+test('GLB exports painted cap and original side numbers for either winding',async()=>{
+  const {makeMaterialGlb}=await import('../cad-glb.mjs');
+  for(const points of [[[0,0],[100,0],[100,60],[0,60]],[[100,0],[0,0],[0,60],[100,60]]]){
+    const bytes=makeMaterialGlb(points,18,'oak',undefined,[],{top:'#bb2200','side:0':'#3344ff'});
+    const length=new DataView(bytes.buffer).getUint32(12,true);
+    const doc=JSON.parse(new TextDecoder().decode(bytes.subarray(20,20+length)));
+    const primitive=hex=>doc.meshes[0].primitives.find(p=>doc.materials[p.material].name===hex);
+    function values(accessor,type){
+      const a=doc.accessors[accessor],v=doc.bufferViews[a.bufferView];
+      return new type(bytes.buffer,28+length+v.byteOffset,v.byteLength/type.BYTES_PER_ELEMENT);
+    }
+    for(const [hex,axis,value] of [['#bb2200',1,18],['#3344ff',2,0]]){
+      const part=primitive(hex),coords=values(part.attributes.POSITION,Float32Array);
+      const indices=values(part.indices,Uint32Array);assert.equal(indices.length,6);
+      assert.ok([...indices].every(i=>Math.abs(coords[i*3+axis]*1000-value)<.0001));
+    }
+  }
+});

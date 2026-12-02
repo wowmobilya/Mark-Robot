@@ -425,3 +425,20 @@ test('an offline device without a saved inbox shows a connection instruction and
   await list.getByText('No conversations are saved on this device for this account. Connect to load them.').waitFor();
   assert.equal(await list.getAttribute('aria-busy'),'false');assert.equal(await list.locator('.wf-chat-skeleton-row').count(),0);
 });
+
+
+test('Android delegates a photo-bearing inbox to the authorized web list and keeps photo references off the native bridge',async t=>{
+  const browser=await launch();t.after(()=>browser.close());const page=await browser.newPage({viewport:{width:390,height:844}});
+  await page.addInitScript(()=>{
+    window.snapshots=[];
+    window.MarkNativeRoomsOnly={postMessage(){}};
+    window.MarkNativeChatPort={postMessage:raw=>snapshots.push(JSON.parse(raw))};
+    window.fixtureRooms=[{id:'00000000-0000-4000-8000-000000000002',kind:'group',name:'Photo Workshop',role:'owner',avatar:'private-inbox-avatar'}];
+  });
+  await prepare(page,{employee:true,native:true});await page.locator('.wf-chat-back').click();
+  const row=page.locator('[data-room-id="00000000-0000-4000-8000-000000000002"]');
+  await row.waitFor();
+  await page.waitForFunction(()=>snapshots.at(-1)?.screen==='hide'&&!document.querySelector('[data-native-chat-presented]'));
+  assert.equal(await page.evaluate(()=>JSON.stringify(snapshots).includes('private-inbox-avatar')),false);
+  await row.click();await page.locator('.wf-chat-back').waitFor();
+});

@@ -267,13 +267,15 @@
     const act=(label,fn,cls)=>button(label,run(fn),cls);
     const shapes={retry:'M20 7v5h-5 M20 12a8 8 0 1 0-2.4 5.7',back:'M19 12H5m6-6-6 6 6 6',search:'M21 21l-5-5 M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0',direct:'M4 5h12M4 9h9M4 13h6M14 20l2.5-.5L22 14l-2-2-5.5 5.5z',group:'M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M14 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0M20 8v6m-3-3h6',profile:'M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0',archive:'M3 4h18v4H3zM5 8v12h14V8M10 12h4',voice:'M9 5a3 3 0 0 1 6 0v7a3 3 0 0 1-6 0zM5 11v1a7 7 0 0 0 14 0v-1M12 19v3m-3 0h6',send:'M22 2L9 15m13-13-7 20-4-9-9-4z',attach:'M17 7v10a5 5 0 0 1-10 0V5a3 3 0 0 1 6 0v12a1 1 0 0 1-2 0V6',more:'M12 4h.01M12 12h.01M12 20h.01',close:'M6 6l12 12M6 18 18 6',document:'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h5',gallery:'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM3 16l5-5 5 5 3-3 5 5M15 7h.01',camera:'M8 5l1-2h6l1 2h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM16 13a4 4 0 1 1-8 0 4 4 0 0 1 8 0',quick:'m13 2-9 12h7l-1 8 10-13h-7z',order:'M9 4H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-4M9 2h6v4H9zM7 11h10M7 16h7',location:'M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0ZM15 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0',folder:'M3 5h6l2 2h10v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 11h18',video:'M4 5h11a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM17 10l5-3v10l-5-3'};
     shapes.sent='m5 12 4 4L20 5'; shapes.read='m2 12 4 4L17 5m-5 10 2 2L24 6';
-    shapes.dockRooms='M21 11a8 8 0 0 1-8 8H8l-5 3 1.5-5A8 8 0 0 1 3 12v-1a8 8 0 0 1 8-8h2a8 8 0 0 1 8 8z';
+    shapes.dockRooms='M21 11a8 8 0 0 1-8 8H8l-5 3 1.5-5A8 8 0 0 1 3 12v-1a8 8 0 0 1 8-8h2a8 8 0 0 1 8 8zM8 9h8m-8 4h5';
     shapes.dockCalls='M6 3h3l2 5-2 2a14 14 0 0 0 5 5l2-2 5 2v3a3 3 0 0 1-3 3C10 20 4 14 3 6a3 3 0 0 1 3-3z';
     shapes.latest='M5 9l7 7 7-7';
     shapes.poll='M4 3v17h17M8 15v-4m5 4V6m5 9V9';
     function glyph(key){
       const svg=document.createElementNS('http://www.w3.org/2000/svg','svg'),path=document.createElementNS(svg.namespaceURI,'path');
       for(const [name,value] of Object.entries({viewBox:'0 0 24 24',width:'21',height:'21',fill:'none',stroke:'currentColor','stroke-width':'1.8','stroke-linecap':'round','stroke-linejoin':'round','aria-hidden':'true'}))svg.setAttribute(name,value);
+      svg.setAttribute('focusable','false');
+      path.setAttribute('vector-effect','non-scaling-stroke');
       path.setAttribute('d',key==='emoji'?'M14 21H9a6 6 0 0 1-6-6V9a6 6 0 0 1 6-6h6a6 6 0 0 1 6 6v5l-7 7ZM14 21v-4a3 3 0 0 1 3-3h4M8 9h.01M16 9h.01M8 14a4 4 0 0 0 5 2':key==='reply'?'M9 5 3 11l6 6M3 11h10a7 7 0 0 1 7 7v2':shapes[key]);svg.append(path);return svg;
     }
     function iconButton(key,label,fn,cls=''){
@@ -348,7 +350,7 @@
     const detachCalls=api.callUi?.attach(app,feedBox,drawCallAvatar);
     if(params.callId)api.callUi?.receiveInvitation({roomId:params.roomId,callId:params.callId});
     const roomName=r=>H.avatarName(r?.name,H.avatarName(r?.peer?.name,r?.peer?.username||r?.username))||t(r?.kind==='team'?'team':r?.kind==='group'?'groupChat':'direct');
-    const directory=root.WFChatCallDirectory?.create({reportContact,currentRooms:()=>alive&&roomsLoaded&&identity()===mountedIdentity&&!api.isRevalidating?.()?rooms:null,host:app,lang:()=>language,
+    const directory=root.WFChatCallDirectory?.create({reportContact,readHistory:api.readCached?roomId=>api.readCached('chat.call.history',{roomId}):null,currentRooms:()=>alive&&roomsLoaded&&identity()===mountedIdentity&&!api.isRevalidating?.()?rooms:null,host:app,lang:()=>language,
       request:(action,data,force)=>api.request('chat.'+action,data,{refresh:force===true}),
       allowed:()=>alive&&identity()===mountedIdentity&&api.can('chat.view')&&edit(),online:()=>pollOnline()&&api.getSession?.()?.authenticated!==false,
       userId:()=>api.getSession?.()?.userId||me?.id,roomName,addAvatar,personAvatar,staff,chatText:t,dialog,
@@ -488,7 +490,16 @@
     function checkConfirm(label,task){
       const {d,body}=dialog(label);body.append(el('p',t('actionsConfirm')),act(label,async()=>{await task();d.close();},'wf-collab-danger'));
     }
+    const avatarUrls=new Map();
+    function rememberAvatar(key,blob){
+      const url=URL.createObjectURL(blob);
+      if(avatarUrls.has(key))URL.revokeObjectURL(avatarUrls.get(key));
+      avatarUrls.set(key,url);
+      if(avatarUrls.size>16){const oldest=avatarUrls.keys().next().value;URL.revokeObjectURL(avatarUrls.get(oldest));avatarUrls.delete(oldest);}
+      return url;
+    }
     function clearPreviewImages(){
+      for(const url of avatarUrls.values())URL.revokeObjectURL(url);avatarUrls.clear();
       thumbs.clear();previewQueue.length=0;for(const job of previewJobs.values())job.consumers.clear();previewJobs.clear();
     }
     function drainPreviewImages(){
@@ -497,10 +508,29 @@
         for(const consumer of job.consumers)if(!consumer.current())job.consumers.delete(consumer);
         if(!job.consumers.size){previewJobs.delete(job.key);continue;}
         previewActive++;
-        req('asset',job.request).then(handle=>{
-          const consumers=[...job.consumers].filter(consumer=>consumer.current());if(!consumers.length)return;
-          const url=C.authorizedUrl(handle.url);thumbs.set(job.key,{url,until:Date.parse(handle.expiresAt)});
-          for(const consumer of consumers)if(consumer.current())consumer.img.src=url;
+        const active=()=>[...job.consumers].some(consumer=>consumer.current());
+        (async()=>{
+          const avatars=job.inboxAvatar&&api.localChatAvatars;
+          if(avatars){
+            const cached=await avatars.get(job.request,job.asset).catch(()=>null);
+            if(!active())return;
+            if(cached instanceof Blob&&cached.size)return rememberAvatar(job.key,cached);
+            if(!pollOnline())return;
+          }
+          const handle=await req('asset',job.request);if(!active())return;
+          const url=C.authorizedUrl(handle.url);
+          if(avatars&&handle.digest&&['image/jpeg','image/png','image/webp'].includes(handle.mime)){
+            try{
+              const blob=await C.downloadBlob(handle);if(!active())return;
+              if(blob.size&&blob.size<=1024*1024&&blob.type===handle.mime){
+                avatars.put(job.request,job.asset,blob).catch(()=>{});
+                return rememberAvatar(job.key,blob);
+              }
+            }catch{}
+          }
+          if(active())thumbs.set(job.key,{url,until:Date.parse(handle.expiresAt)});return url;
+        })().then(url=>{
+          if(url)for(const consumer of job.consumers)if(consumer.current())consumer.img.src=url;
         }).catch(error=>{for(const consumer of job.consumers)if(consumer.current())consumer.failed?.(error);}).finally(()=>{
           if(previewJobs.get(job.key)===job)previewJobs.delete(job.key);
           job.consumers.clear();previewActive--;drainPreviewImages();
@@ -511,9 +541,12 @@
       const key='preview:'+JSON.stringify([request.purpose,request.roomId,request.targetId,request.messageId,String(asset)]);
       const consumer={img,failed,current:()=>alive&&!!me&&identity()===mountedIdentity&&api.can('chat.view')&&img.isConnected&&previewTargets.get(img)===consumer&&scope()};
       previewTargets.set(img,consumer);if(!consumer.current())return;
-      const cached=thumbs.get(key);if(cached&&cached.until>Date.now()+3000){img.src=cached.url;return;}
+      const inboxAvatar=rooms.some(r=>request.purpose==='room'&&r.id===request.roomId&&r.avatar===asset||
+        request.purpose==='profile'&&r.peer?.id===request.targetId&&r.peer?.avatar===asset);
+      const local=inboxAvatar&&avatarUrls.get(key);if(local){img.src=local;return;}
+      const cached=thumbs.get(key);if(pollOnline()&&cached&&cached.until>Date.now()+3000){img.src=cached.url;return;}
       let job=previewJobs.get(key);
-      if(!job){job={key,request:{...request},consumers:new Set()};previewJobs.set(key,job);previewQueue.push(job);}
+      if(!job){job={key,asset,inboxAvatar,request:{...request},consumers:new Set()};previewJobs.set(key,job);previewQueue.push(job);}
       job.consumers.add(consumer);drainPreviewImages();
     }
     function roomAvatarCurrent(id,asset,profileId){
@@ -2255,7 +2288,7 @@
       }
     });
     nativeChat=root.WFNativeChatAdapter?.mount({app,page:chatPage,feed:feedBox,list:roomList,draft,t,language:()=>language,
-      room:()=>room,name:roomName,loaded:()=>roomsLoaded,feedReady:()=>!!feed,open:id=>id==='mark:company-report'?reportContact?.open():openRoom(id),leave:leaveRoom,exit:exitChat,send,
+      hasInboxPhotos:()=>rooms.some(r=>r.avatar||r.peer?.avatar),room:()=>room,name:roomName,loaded:()=>roomsLoaded,feedReady:()=>!!feed,open:id=>id==='mark:company-report'?reportContact?.open():openRoom(id),leave:leaveRoom,exit:exitChat,send,
       checking:()=>api.isRevalidating?.()===true,loadingText:()=>t(waitingForInbox?'reconnectInbox':'loading'),
       canShowShell:()=>alive&&!!mountedIdentity&&identity()===mountedIdentity&&api.getSession?.()?.authenticated&&api.can('chat.view'),
       authorized:()=>alive&&!!mountedIdentity&&identity()===mountedIdentity&&api.getSession?.()?.authenticated&&me?.id===api.getSession().userId&&api.can('chat.view'),

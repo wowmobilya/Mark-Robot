@@ -635,6 +635,14 @@
             if(c.downloads.size>=64)c.downloads.delete(c.downloads.keys().next().value);
             if(until>now())c.downloads.set(id,{digest:value.digest,mime:value.mime,until:Math.min(until,now()+60000)});
           }
+          if(action==='chat.asset'&&origin==='chat.view'&&['profile','room'].includes(p.purpose)&&hashPattern.test(value?.digest||'')){
+            const target=p.purpose==='room'?p.roomId:p.targetId,until=Date.parse(value.expiresAt);
+            let asset;try{asset=new URL(value.url).pathname.split('/').at(-2);}catch{}
+            if(uuidPattern.test(target)&&uuidPattern.test(asset)&&until>now()&&['image/jpeg','image/png','image/webp'].includes(value.mime)){
+              if(c.downloads.size>=64)c.downloads.delete(c.downloads.keys().next().value);
+              c.downloads.set(key('avatar-grant',p.purpose,target,asset),{digest:value.digest,mime:value.mime,until:Math.min(until,now()+60000)});
+            }
+          }
           if(b&&action==='chat.room.delete'){
             await durable(c,b,()=>db.removeRoom(b,p.roomId,verify),verify);folder?.markDirty();pulse('check');await refreshCounts(c);
           }else if (b && ['chat','gallery','files','money'].includes(family(action)) && !directReads.has(action) && !noisy.has(action)) {
@@ -762,6 +770,28 @@
         const row={id,roomId:message.roomId,kind:'blob',family:'chat',bytes:blob.size+512,cachedAt:now()};
         await durable(c,b,()=>db.writeCache(b,row,{blob},{budget:budget.cache,version:snap.version,previous:snap.row?.stamp},verify),verify);
       }
+      async function avatarRow(request,asset){
+        const verify=alive(c,['chat.view'],guard);verify();
+        const purpose=request?.purpose,target=purpose==='room'?request.roomId:request?.targetId;
+        if(origin!=='chat.view'||!['room','profile'].includes(purpose)||!uuidPattern.test(target)||!uuidPattern.test(asset))return null;
+        const inbox=await readCached('chat.rooms');verify();
+        const room=inbox?.rooms?.find(r=>purpose==='room'?r.id===target&&r.avatar===asset:r.peer?.id===target&&r.peer?.avatar===asset);
+        if(!room)return null;
+        const b=await binding(c),id=key(b.owner,'avatar',room.id,purpose,target,asset);
+        const snap=await db.read(b,id,'chat',verify);verify();return {b,id,snap,verify,roomId:room.id,proof:key('avatar-grant',purpose,target,asset)};
+      }
+      async function avatarGet(request,asset){
+        const row=await avatarRow(request,asset);return row?.snap.value?.blob||null;
+      }
+      async function avatarPut(request,asset,blob){
+        if(!(blob instanceof Blob)||!blob.size||blob.size>1024*1024)return;
+        const row=await avatarRow(request,asset);if(!row)return;
+        const {b,id,snap,verify,roomId,proof}=row,grant=c.downloads.get(proof);
+        if(!grant||grant.until<=now()||grant.mime!==blob.type||await digest(crypto,await blob.arrayBuffer())!==grant.digest)return;
+        const budget=await budgets();verify();if(c.downloads.get(proof)!==grant||grant.until<=now())return;
+        const meta={id,roomId,kind:'blob',family:'chat',bytes:blob.size+512,cachedAt:now()};
+        await durable(c,b,()=>db.writeCache(b,meta,{blob},{budget:budget.cache,version:snap.version,previous:snap.row?.stamp},verify),verify);
+      }
       async function fileGet(id) {
         const verify=alive(c,[origin,'files.view'],guard);verify();
         if (origin!=='files.view'||!uuidPattern.test(id)) throw fail('ACCESS_DENIED',403);
@@ -790,7 +820,7 @@
         } catch(error){storageProblem(error);throw error;}
       }
       return Object.freeze({request:rpc,readCached,cacheAuthorized:()=>{try{validate();return !c.blocked;}catch(_){return false;}},getConnection:connection,subscribeConnection:fn=>watch(fn),subscribeReceipts:fn=>watch(fn,true),
-        localChatMedia:Object.freeze({get:chatMediaGet,put:chatMediaPut}),localComposer,listOutbox,getDraft,discardDraft,syncNow,requestPersistence,chooseDeviceFolder,disableDeviceFolder,localFiles:Object.freeze({get:fileGet,put:filePut}),
+        localChatAvatars:Object.freeze({get:avatarGet,put:avatarPut}),localChatMedia:Object.freeze({get:chatMediaGet,put:chatMediaPut}),localComposer,listOutbox,getDraft,discardDraft,syncNow,requestPersistence,chooseDeviceFolder,disableDeviceFolder,localFiles:Object.freeze({get:fileGet,put:filePut}),
         dispose(){released=true;for(const off of [...subscriptions]) off();}});
     }
     function resumed() {

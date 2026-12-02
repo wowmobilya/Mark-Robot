@@ -91,6 +91,11 @@
   Object.assign(copy.tr,{preparing:'Güncelleme cihazda hazırlanıyor…',installFailed:'Güncelleme hazırlanamadı. Uygulama bağlantı olduğunda tekrar kontrol edecek.'});
   Object.assign(copy.fr,{preparing:'Préparation de la mise à jour sur cet appareil…',installFailed:'La préparation a échoué. L’application vérifiera à nouveau avec une connexion.'});
   Object.assign(copy.ru,{preparing:'Подготовка обновления на устройстве…',installFailed:'Не удалось подготовить обновление. Приложение повторит проверку при подключении.'});
+  const progressCopy={
+    ar:['ملفات التحديث التي فُحصت','جارٍ تفعيل التحديث…'],en:['Update files checked','Activating the update…'],
+    tr:['Kontrol edilen güncelleme dosyaları','Güncelleme etkinleştiriliyor…'],fr:['Fichiers vérifiés','Activation de la mise à jour…'],
+    ru:['Проверено файлов обновления','Активация обновления…']
+  };
   const language=()=>copy[document.documentElement.lang]||copy.en;
   const state=()=>typeof S==='object'?S:{};
   const isVisible=element=>{const view=window.visualViewport;return visibleElement(element,getComputedStyle,{left:view?.offsetLeft||0,top:view?.offsetTop||0,right:(view?.offsetLeft||0)+(view?.width||window.innerWidth),bottom:(view?.offsetTop||0)+(view?.height||window.innerHeight)});};
@@ -111,13 +116,17 @@
   const drafts=createDraftTracker({snapshot,revision});
   let lastInteraction=Date.now(),cameraBusy=false,registration=null,registering=null,autoTimer=0,tickTimer=0,checkTimer=0,ready=false,suspended=false;
   let installingWorker=null,installing=false,installFailed=false,installDismissed=false;
+  let fileProgress=null;
   const guards=new Map();
   const banner=document.createElement('aside');banner.id='wfAppUpdate';banner.hidden=true;banner.setAttribute('role','status');banner.setAttribute('aria-live','polite');
   const content=document.createElement('div'),title=document.createElement('strong'),detail=document.createElement('p'),actions=document.createElement('div'),refreshButton=document.createElement('button'),laterButton=document.createElement('button');
   const avatar=document.createElement('div'),face=document.createElement('img'),reopen=document.createElement('button');
   avatar.className='wf-app-update-avatar';avatar.setAttribute('aria-hidden','true');face.alt='';const portraitURL=new URL('assets/mark-update-',script?.src||document.baseURI).href;avatar.append(face);
   reopen.type='button';reopen.id='wfAppUpdateReopen';reopen.className='wf-app-update-reopen';reopen.hidden=true;
-  content.className='wf-app-update-copy';actions.className='wf-app-update-actions';refreshButton.type=laterButton.type='button';refreshButton.className='wf-app-update-refresh';laterButton.className='wf-app-update-later';content.append(title,detail);actions.append(refreshButton,laterButton);banner.append(avatar,content,actions);document.body.append(banner,reopen);
+  const progress=document.createElement('progress'),progressCaption=document.createElement('small');
+  progress.className='wf-app-update-progress';progressCaption.className='wf-app-update-count';
+  progressCaption.setAttribute('aria-live','off');
+  content.className='wf-app-update-copy';actions.className='wf-app-update-actions';refreshButton.type=laterButton.type='button';refreshButton.className='wf-app-update-refresh';laterButton.className='wf-app-update-later';content.append(title,detail,progress,progressCaption);actions.append(refreshButton,laterButton);banner.append(avatar,content,actions);document.body.append(banner,reopen);
   function safety(){
     const data=state();let extra=false,downloading=false,sessionUnsafe=false;
     try{
@@ -160,13 +169,19 @@
     const packageBlock=packageOffer?blocking(safety()):'';
     const packageAction=packageLabel[document.documentElement.lang]||packageLabel.en;
     const available=update.available||pendingInstall||packageOffer,dismissed=packageOffer?packageDismissed:update.available?update.dismissed:installDismissed;
-    setLabel(title,text.title);setLabel(detail,pendingInstall?(installing?text.preparing:text.installFailed):(text[packageBlock||update.reason]||text.ready));setLabel(refreshButton,packageOffer?packageAction:text.refresh);setLabel(laterButton,text.later);
-    refreshButton.disabled=packageOffer?!!packageBlock:pendingInstall||!update.canReload;banner.hidden=!available||dismissed||update.reloaded;
-    banner.dataset.state=installing&&!update.available?'installing':refreshButton.disabled?'blocked':'ready';
+    const [filesChecked,activating]=progressCopy[document.documentElement.lang]||progressCopy.en;
+    const staging=pendingInstall&&installing,finishing=staging&&['installed','activating'].includes(installingWorker?.state);
+    progress.hidden=!staging||!fileProgress||finishing;progressCaption.hidden=progress.hidden;
+    if(!progress.hidden){
+      progress.max=fileProgress.total;progress.value=fileProgress.checked;progress.setAttribute('aria-label',filesChecked);
+      setLabel(progressCaption,filesChecked+' · '+fileProgress.checked+' / '+fileProgress.total);
+    }
+    setLabel(title,pendingInstall?(installFailed?text.installFailed:finishing?activating:text.preparing):text.title);setLabel(detail,pendingInstall?'':(text[packageBlock||update.reason]||text.ready));setLabel(refreshButton,packageOffer?packageAction:pendingInstall&&installFailed?text.check:text.refresh);setLabel(laterButton,text.later);
+    refreshButton.disabled=packageOffer?!!packageBlock:pendingInstall?(installing||navigator.onLine===false):!update.canReload;banner.hidden=!available||dismissed||update.reloaded;
+    banner.dataset.state=installing&&!update.available?'installing':pendingInstall&&installFailed||refreshButton.disabled?'blocked':'ready';
     const expressionURL=portraitURL+banner.dataset.state+'.svg';
     if(available&&face.src!==expressionURL)face.src=expressionURL;
-    setLabel(reopen,text.title);reopen.hidden=!available||!dismissed||update.reloaded;
-    if(!banner.hidden){const header=[...document.querySelectorAll('.navbar,.page.active > .sct-sticky-header')].find(isVisible);banner.style.setProperty('--wf-update-top',Math.max(12,header?header.getBoundingClientRect().bottom+8:12)+'px');}
+    setLabel(reopen,pendingInstall?title.textContent:text.title);reopen.hidden=!available||!dismissed||update.reloaded;
     if(versionLabel)setLabel(versionLabel,text.version+' '+release);
     if(checkButton&&!checkButton.disabled)setLabel(checkButton,text.check);
     const ticking=update.available&&!update.dismissed&&!update.reloaded&&!suspended&&document.visibilityState==='visible';
@@ -202,10 +217,11 @@
   const check=createChecker({registration:register,visible:()=>document.visibilityState==='visible',online:()=>navigator.onLine!==false});
   function observeInstalling(worker){
     if(!navigator.serviceWorker?.controller||!worker||worker===installingWorker)return;
-    installingWorker=worker;installing=true;installFailed=false;installDismissed=false;render();
+    fileProgress=null;installingWorker=worker;installing=true;installFailed=false;installDismissed=false;render();
     const changed=()=>{
       if(worker!==installingWorker)return;
       if(worker.state==='redundant'){installing=false;installFailed=true;installingWorker=null;render();return;}
+      if(worker.state==='installed'||worker.state==='activating')render();
       if(worker.state==='activated'){installing=false;installFailed=false;installingWorker=null;inspectController();render();}
     };
     worker.addEventListener('statechange',changed);changed();
@@ -246,6 +262,7 @@
   const savedInvoice=(_result,before)=>{const invoices=state().invoices||[];if(invoices.length!==before.length||invoices.some((invoice,index)=>invoice!==before[index]))drafts.clean(document.getElementById('page-create-invoice'));};savedInvoice.before=()=>[...(state().invoices||[])];wrap('saveInvoice',savedInvoice);
   const savedPayment=(_result,before)=>{const payments=state().payments||[];if(payments.length!==before.length||payments.some((payment,index)=>payment!==before[index]))drafts.clean(document.getElementById('page-payment-management'));};savedPayment.before=()=>[...(state().payments||[])];wrap('addPaymentToInv',savedPayment);
   refreshButton.addEventListener('click',()=>{
+    if(!coordinator.status().available&&installFailed&&!installing){check(true);return;}
     if(!coordinator.status().available&&!installing&&!installFailed&&offerPackage()&&!blocking(safety())){
       // Legacy WebView hands a gesture on this official Pages origin to Android's browser.
       location.assign('https://wowmobilya.github.io/Mark-Robot/android-updates/releases/mark-robot-34.apk');
@@ -253,6 +270,12 @@
   });
   laterButton.addEventListener('click',()=>{if(coordinator.status().available)coordinator.dismiss();else{installDismissed=true;packageDismissed=true;render();}});
   reopen.addEventListener('click',()=>{if(coordinator.status().available)coordinator.reveal();else{installDismissed=false;packageDismissed=false;render();}});
+  navigator.serviceWorker?.addEventListener('message',event=>{
+    const data=event.data;
+    if(!installing||event.source!==installingWorker||data?.type!=='wf-shell-precache'||!Number.isSafeInteger(data.checked)||!Number.isSafeInteger(data.total)||data.total<1||data.checked<0||data.checked>data.total)return;
+    if(fileProgress&&(fileProgress.total!==data.total||fileProgress.checked>=data.checked))return;
+    fileProgress={checked:data.checked,total:data.total};render();
+  });
   navigator.serviceWorker?.addEventListener('controllerchange',inspectController);
   document.addEventListener('visibilitychange',checkVisible);window.addEventListener('focus',checkVisible);window.addEventListener('online',checkVisible);
   window.addEventListener('pagehide',()=>{suspended=true;if(androidHost)preserveResumedDocument=true;stopTimers();});

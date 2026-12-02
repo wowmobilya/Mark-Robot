@@ -1,6 +1,6 @@
 importScripts('./install-identity.js?v=282');
 importScripts('./modules/platform/push/wow-push-sw.js?v=283');
-const CACHE_NAME = 'wow-furniture-v345-cloud';
+const CACHE_NAME = 'wow-furniture-v346-cloud';
 const urlsToCache = [
   './cad-materials.mjs', './cad-materials.mjs?v=336', './cad-custom-finish.mjs', './cad-furniture-finishes.mjs', './assets/cad-materials/american-walnut.jpg', './assets/cad-materials/marble-veneer.jpg', './assets/cad-materials/striped-veneer.jpg', './assets/cad-materials/travertine.jpg', './assets/cad-materials/turkish-walnut.jpg', './assets/cad-materials/veined-veneer.jpg',
   './cad-photo-pack.mjs', './cad-photo-extrusion.mjs', './cad-photo-main.mjs', './cad-photo-perspective.mjs', './cad-perspective-worker.js', './cad-vector-ui.mjs', './cad-vector-ui.css?v=326',
@@ -8,7 +8,7 @@ const urlsToCache = [
   './modules/platform/offline/store.js?v=300',
   './modules/platform/offline/grant.js?v=281',
   './modules/platform/offline/device-folder.js?v=282',
-  './modules/platform/offline/transport.js?v=304',
+  './modules/platform/offline/transport.js?v=346',
   './modules/platform/offline/status.js?v=282',
   './modules/platform/offline/styles.css?v=282',
   './modules/customer-auth/workspace.js?v=5',
@@ -38,8 +38,8 @@ const urlsToCache = [
   './assets/call-backgrounds/designer.jpg',
   './assets/call-backgrounds/historic.jpg',
   './modules/chat/call-manager.js?v=305',
-  './modules/chat/call-ui.js?v=305',
-  './modules/chat/call-directory.js?v=345',
+  './modules/chat/call-ui.js?v=346',
+  './modules/chat/call-directory.js?v=346',
   './mark-product-story.js?v=274',
   './modules/chat/production.js?v=274',
   './modules/chat/production.css?v=274',
@@ -59,10 +59,10 @@ const urlsToCache = [
   './modules/chat/entry.css?v=298',
   './modules/chat/settings.js?v=282',
   './modules/chat/settings.css?v=298',
-  './modules/chat/native-adapter.js?v=298',
-  './modules/chat/workspace.js?v=345',
-  './modules/chat/styles.css?v=306',
-  './modules/chat/call-ui.css?v=303',
+  './modules/chat/native-adapter.js?v=346',
+  './modules/chat/workspace.js?v=346',
+  './modules/chat/styles.css?v=346',
+  './modules/chat/call-ui.css?v=346',
   './modules/chat/call-directory.css?v=345',
   './modules/communications/core.js?v=282',
   './modules/communications/workspace.js?v=1',
@@ -115,7 +115,7 @@ const urlsToCache = [
   './invoice-archive-core.js?v=1',
   './invoice-archive.js?v=282',
   './invoice-archive.css?v=2',
-  './workspace-surfaces.css?v=325',
+  './workspace-surfaces.css?v=346',
   './context-nav.js?v=14',
   './context-nav.css?v=6',
   './settings-actions.js?v=3',
@@ -255,13 +255,13 @@ const urlsToCache = [
   './mark-help.js?v=271',
   './mark-help-entry.js?v=276',
   './workflow-workspace.css?v=271',
-  './cad-core.js?v=345',
+  './cad-core.js?v=346',
   './cad-recipe-core.js?v=271',
-  './cad-glb.mjs', './cad-face-sketch.mjs', './cad-face-sketch.mjs?v=345', './vendor/earcut/earcut.mjs', './assets/cad-wood-table.jpg', './cad-copy.js?v=345',
-  './cad-workspace.js?v=345', './cad-sheet-layout.mjs',
+  './cad-glb.mjs', './cad-face-sketch.mjs', './cad-face-sketch.mjs?v=345', './vendor/earcut/earcut.mjs', './assets/cad-wood-table.jpg', './cad-copy.js?v=346',
+  './cad-workspace.js?v=346', './cad-sheet-layout.mjs',
   './cad-cloud.js?v=272',
   './cad-entry.js?v=326',
-  './cad-workspace.css?v=345', './cad-photo-ui.css?v=326',
+  './cad-workspace.css?v=346', './cad-photo-ui.css?v=326',
   './mark-help.css?v=270',
   './mark-help-entry.css?v=270',
   './robot-face.js?v=276',
@@ -300,7 +300,7 @@ const urlsToCache = [
   './ui-i18n.js?v=282',
   './modern-ui.css?v=47',
   './ui-identity.css?v=286',
-  './ui-navigation.js?v=35',
+  './ui-navigation.js?v=346',
   './ui-logo.js?v=4',
   './ui-settings.js?v=2',
   './ui-icons.js?v=269',
@@ -359,9 +359,9 @@ const urlsToCache = [
   './robot-report.css?v=268',
   './developer-profile.js?v=276',
   './developer-profile.css?v=274',
-  './app-updates.js?v=324',
-  './app-updates.css?v=324',
-  './release-notes.js?v=345',
+  './app-updates.js?v=346',
+  './app-updates.css?v=346',
+  './release-notes.js?v=346',
   './release-notes.css?v=317',
   './assets/robot-identity/ar.mp3?v=3',
   './assets/robot-identity/ar-EG.mp3?v=1',
@@ -541,8 +541,20 @@ async function wfPrecacheShell() {
       if (url === './index.html' || /\.(?:m?js|css)(?:\?|$)/.test(url)) requiredFailure ||= error;
     }
   }
+  let checked=0,lastReport=0;
+  const recipients=self.clients?.matchAll?.({type:'window',includeUncontrolled:true}).catch(()=>[]);
+  function report(){
+    if(!recipients)return;
+    const now=Date.now();
+    if(checked!==assets.length&&now-lastReport<400)return;
+    lastReport=now;
+    const message={type:'wf-shell-precache',checked,total:assets.length};
+    recipients.then(clients=>clients.forEach(client=>client.postMessage(message))).catch(()=>{});
+  }
   async function worker() {
-    while (next < assets.length) await copy(assets[next++]);
+    while(next<assets.length){
+      await copy(assets[next++]);checked++;report();
+    }
   }
   // Bound startup network and parsing pressure on mobile connections.
   await Promise.all(Array.from({length:Math.min(6, assets.length)}, worker));

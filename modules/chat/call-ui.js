@@ -122,6 +122,9 @@
   const note=doc.createElement('p'),history=doc.createElement('section'),historyTitle=doc.createElement('button'),historyList=doc.createElement('div');
   const selfCard=doc.createElement('div'),selfVideo=doc.createElement('video'),selfLabel=doc.createElement('small');
   const selfFace=doc.createElement('span'),selfPlaceholder=doc.createElement('div'),selfCameraStatus=doc.createElement('span'),pipArea=doc.createElement('div'),pipHelp=doc.createElement('p');
+  kindLabel.className='wf-call-kind';
+  const mark=doc.createElement('span'),kindText=doc.createElement('span');
+  mark.className='wf-call-mark';mark.setAttribute('aria-hidden','true');kindLabel.append(mark,kindText);
   const security=doc.createElement('span');security.className='wf-call-media-security';security.hidden=true;
   security.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10V7a5 5 0 0 1 10 0v3m-12 0h14v11H5z"/></svg>';
   const securityLabel=doc.createElement('span');security.append(securityLabel);
@@ -345,8 +348,8 @@
    handset:'<path d="M21 16.5v3a2 2 0 0 1-2.2 2A19.6 19.6 0 0 1 2.5 5.2 2 2 0 0 1 4.5 3h3a2 2 0 0 1 2 1.7l.4 2.5a2 2 0 0 1-.6 1.8l-1.5 1.5a16 16 0 0 0 5.7 5.7L15 14.7a2 2 0 0 1 1.8-.6l2.5.4a2 2 0 0 1 1.7 2Z"/>',
    hangup:'<path d="M21 16.5h-3a1 1 0 0 1-1-1V13a15 15 0 0 0-10 0v2.5a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V13a2 2 0 0 1 .8-1.6 15.6 15.6 0 0 1 18.4 0A2 2 0 0 1 22 13v2.5a1 1 0 0 1-1 1Z"/>',
    retryMic:'<path d="M20 4v5h-5m5 0a8 8 0 1 0 .1 6"/><rect x="10.5" y="7.5" width="3" height="6" rx="1.5"/><path d="M8.5 12.5a3.5 3.5 0 0 0 7 0M12 16v2"/>',
-   mic:'<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2m-7 9v3m-3 0h6"/>',
-   camera:'<rect x="2" y="6" width="14" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3"/>',
+   mic:'<rect x="8.5" y="2" width="7" height="12" rx="3.5"/><path d="M9 6h2m-2 3h2M5 11v1a7 7 0 0 0 14 0v-1m-7 8v3m-3 0h6"/>',
+   camera:'<rect x="2" y="5.5" width="14" height="13" rx="3.5"/><path d="m16 10 5-3v10l-5-3"/><circle cx="6.5" cy="10" r="1" fill="currentColor" stroke="none"/>',
    play:'<path d="m8 5 11 7-11 7z"/>',
    speaker:'<path d="m11 5-5 4H3v6h3l5 4V5Z"/><path d="M16 9a5 5 0 0 1 0 6m3-9a9 9 0 0 1 0 12"/>',
    flip:'<path d="m8 5 1.5-2h5L16 5h4a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h4Z"/><path d="M8.2 11a4 4 0 0 1 6.6-1l1.2 1m0-3v3h-3m2.8 3a4 4 0 0 1-6.6 1L8 14m0 3v-3h3"/>',
@@ -354,11 +357,15 @@
    earpiece:'<path d="M7 4H4a1 1 0 0 0-1 1c0 9 7 16 16 16a1 1 0 0 0 1-1v-3l-5-2-2 2a14 14 0 0 1-6-6l2-2Z"/>',
    output:'<path d="M5 17H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-1M7 21l5-7 5 7H7Z"/>'
   };
+  function glyphSvg(symbol,off=false){
+   const slash=off?'<path d="m3 3 18 18"/>':'';
+   return '<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round" stroke-linecap="round">'+glyphs[symbol]+slash+'</svg>';
+  }
   const control=(key,action,glyph,cls='',off=false,labelKey=key,symbol=glyph)=>{
    const b=button(key,action,cls);b.className='wf-calling-button '+cls;b.dataset.callControl=glyph;
    b.setAttribute('aria-label',t(key));b.title=t(key);b.classList.toggle('wf-call-control-off',off);
    const icon=doc.createElement('span');icon.className='wf-call-control-icon';
-   icon.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round" stroke-linecap="round">'+glyphs[symbol]+(off?'<path d="m3 3 18 18"/>':'')+'</svg>';
+   icon.innerHTML=glyphSvg(symbol,off);
    const label=doc.createElement('span');label.className='wf-call-control-label';label.textContent=t(labelKey);b.replaceChildren(icon,label);return b;
   };
   const duration=seconds=>String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');
@@ -799,7 +806,7 @@
    const person=invited?caller:(!group&&others[0]);
    title.textContent=invited?(caller?.name||t('inbound')):(person?.name||roomName||others.map(p=>p.name).filter(Boolean).join(' · ')||kind);
    drawFace(avatar,title.textContent,person,c);
-   kindLabel.textContent=(invited?t('inbound')+' · '+kind:kind)+(group?' · '+t('participants')+' '+(c.participants||[]).filter(p=>p.status==='joined').length+'/'+c.participants.length:'');
+   kindText.textContent=(invited?t('inbound')+' · '+kind:kind)+(group?' · '+t('participants')+' '+(c.participants||[]).filter(p=>p.status==='joined').length+'/'+c.participants.length:'');
    info.textContent=invited||c.status==='ringing'?t('ringing'):t(connectionLost?'lost':previouslyConnected?'reconnecting':'connecting');
    if(state.connected){
     previouslyConnected=true;connectionLost=false;
@@ -978,7 +985,7 @@
    for(const [compact,key,glyph,off] of [[compactMic,micKey,'mic',!!state.muted],[compactRetry,'retryMic','retryMic',false],[compactCamera,cameraKey,'camera',!cameraOn],[compactEnd,invited?'reject':'end','hangup',false]]){
     compact.setAttribute('aria-label',t(key));compact.title=t(key);
     if(compact===compactMic||compact===compactCamera)compact.setAttribute('aria-pressed',String(compact===compactMic?!!state.muted:cameraOn));
-    compact.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round" stroke-linecap="round">'+glyphs[glyph]+(off?'<path d="m3 3 18 18"/>':'')+'</svg>';
+    compact.innerHTML=glyphSvg(glyph,off);
    }
    if(minimized&&panel.open)panel.close();
    if(!minimized&&!panel.open&&panel.isConnected){if(panel.showModal)panel.showModal();else panel.setAttribute('open','');}
@@ -1016,9 +1023,7 @@
     const control=button(key,()=>{if(!enabled||lastState?.call||!api.can?.('chat.edit'))return;error=null;return picker?pickRecipient(kind):manager.start(room,kind);},'wf-calling-start wf-calling-icon');
     control.textContent='';
     control.setAttribute('aria-label',t(key));
-    control.innerHTML=kind==='video'
-      ?'<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="13" height="14" rx="3"/><path d="m16 10 5-3v10l-5-3"/></svg>'
-      :'<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16.5v3a2 2 0 0 1-3.3 2.2A20 20 0 0 1 2.3 6.3 2 2 0 0 1 4.5 3h3a2 2 0 0 1 2 1.5l.8 2.9a2 2 0 0 1-.6 2L8 11a16 16 0 0 0 5 5l1.6-1.7a2 2 0 0 1 2-.6l2.9.8a2 2 0 0 1 1.5 2Z"/></svg>';
+    control.innerHTML=glyphSvg(kind==='video'?'camera':'handset');
     const label=doc.createElement('span');label.className='wf-calling-label-text';label.textContent=t(key);control.append(label);
     control.dataset.callStart='';control.disabled=!enabled||!!lastState?.call||!!lastState?.busy;
     control.title=enabled?t(key):t('unsupported');wrapper.append(control);

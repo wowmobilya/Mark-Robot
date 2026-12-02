@@ -17,6 +17,10 @@
     const visible=()=>surfaceVisible()&&context.authorized();
     const webThread=()=>!!context.room()&&(typeof root.MarkNativeRoomsOnly?.postMessage==='function'||
       /(?:^| )MarkRobotAndroid\//.test(root.navigator.userAgent)&&root.MarkNativeChatThreadSupported!==true);
+    // The installed native inbox shows initials. Keep authorized photo-bearing lists
+    // in the WebView so their existing scoped image loader also owns presentation.
+    const webInbox=()=>!context.room()&&context.authorized()&&context.hasInboxPhotos();
+    const webSurface=()=>webThread()||webInbox();
     const text=(node,selector,max)=>node.querySelector(selector)?.textContent?.trim().slice(0,max)||'';
     function items(thread){
       if(!thread)return Array.from(list.querySelectorAll('[data-room-id]')).slice(0,240).map(n=>({
@@ -49,7 +53,7 @@
       return result;
     }
     function publishCurrent(){
-      if(!surfaceVisible()||webThread()){hide();return;}
+      if(!surfaceVisible()||webSurface()){hide();return;}
       // A same-identity foreground gate temporarily pauses actions; recheck on its settled event.
       if(context.checking())return;
       if(!context.canShowShell()){hide();return;}
@@ -63,7 +67,7 @@
       frame=root.requestAnimationFrame(()=>{frame=0;publishCurrent();});
     }
     async function action(m){
-      if(!m||typeof m!=='object'||m.scope!==scope||!visible()||webThread()||m.roomId!==(context.room()?.id||''))return false;
+      if(!m||typeof m!=='object'||m.scope!==scope||!visible()||webSurface()||m.roomId!==(context.room()?.id||''))return false;
       if(m.type==='room'&&!context.room()&&typeof m.id==='string'&&Array.from(list.querySelectorAll('[data-room-id]')).some(n=>n.dataset.roomId===m.id)){
         revision++;await context.open(m.id);
       }else if(m.type==='back'||m.type==='rooms'){
@@ -100,7 +104,7 @@
     doc.addEventListener('visibilitychange',check);root.addEventListener('wf-cloud-session-change',check);root.addEventListener('wf-account-access-change',check);
     const overlays=new MutationObserver(check);overlays.observe(doc.body,{subtree:true,attributes:true,attributeFilter:['open']});
     app.addEventListener('input',schedule);schedule();
-    return {webThread,presenting:()=>visible()&&!webThread(),resume(){mode='native';previous='';schedule();},dispose(){disposed=true;hide();if(root.MarkNativeChat===publicApi)delete root.MarkNativeChat;
+    return {webThread,presenting:()=>visible()&&!webSurface(),resume(){mode='native';previous='';schedule();},dispose(){disposed=true;hide();if(root.MarkNativeChat===publicApi)delete root.MarkNativeChat;
       root.cancelAnimationFrame(frame);observer.disconnect();overlays.disconnect();app.removeEventListener('input',schedule);
       doc.removeEventListener('visibilitychange',check);root.removeEventListener('wf-cloud-session-change',check);root.removeEventListener('wf-account-access-change',check);}};
   }};

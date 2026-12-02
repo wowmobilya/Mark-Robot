@@ -36,7 +36,7 @@
     const end=Math.min(Date.parse(item.endedAt),item.selfLeftAt?Date.parse(item.selfLeftAt):Infinity);
     return Number.isFinite(start)&&Number.isFinite(end)?Math.max(0,Math.floor((end-start)/1000)):null;
   }
-  function create({reportContact,currentRooms,host,lang,request,allowed,online,userId,roomName,addAvatar,personAvatar,redial,busy,resolveRoom,start,staff,chatText,dialog}){
+  function create({reportContact,readHistory,currentRooms,host,lang,request,allowed,online,userId,roomName,addAvatar,personAvatar,redial,busy,resolveRoom,start,staff,chatText,dialog}){
     const doc=host.ownerDocument;
     const tr=k=>words[k][Math.max(0,['ar','en','tr','fr','ru'].indexOf(lang()))];
     const el=(tag,text,cls)=>{const n=doc.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;return n;};
@@ -97,19 +97,46 @@
     async function batch(seq,force){
       if(!current(seq)||loading)return;loading=true;
       const chunk=rooms.slice(cursor,cursor+12);cursor+=chunk.length;render();
+      function replaceHistory(room,history){
+        records=records.filter(row=>row.room.id!==room.id);
+        for(const item of history)if(item.roomId===room.id&&item.id&&item.callerId&&['audio','video'].includes(item.kind)&&
+          ['completed','declined','missed'].includes(item.status)&&Number.isFinite(Date.parse(item.createdAt)))records.push({item,room});
+      }
+      const saved=new Set(),staleRooms=new Set();
+      if(readHistory){
+        await Promise.all(chunk.map(async room=>{
+          try{
+            const value=await readHistory(room.id);
+            if(current(seq)&&rooms.some(r=>r.id===room.id)&&Array.isArray(value?.history)){
+              replaceHistory(room,value.history);saved.add(room.id);
+            }
+          }catch{}
+        }));
+        if(!current(seq))return;
+        if(saved.size){
+          records.sort((a,b)=>Date.parse(b.item.createdAt)-Date.parse(a.item.createdAt));
+          const wasStale=stale;stale=true;render();stale=wasStale;
+        }
+      }
       let next=0;
       async function read(){
         while(current(seq)&&next<chunk.length){
           const room=chunk[next++];
+          if(readHistory&&!online()){if(!saved.has(room.id))uncached=true;continue;}
           try{const result=await request('call.history',{roomId:room.id},force);
             if(!current(seq)||!rooms.some(r=>r.id===room.id))continue;
             if(!Array.isArray(result.history))throw Error('INVALID_RESPONSE');
-            stale||=result._sync?.stale===true;
-            for(const item of result.history)if(item.roomId===room.id&&item.id&&item.callerId&&['audio','video'].includes(item.kind)&&['completed','declined','missed'].includes(item.status)&&Number.isFinite(Date.parse(item.createdAt)))records.push({item,room});
-          }catch(e){if(!current(seq))return;if(e.code==='OFFLINE_NOT_CACHED'||e.code==='NETWORK')uncached=true;else failed=true;}
+            if(result._sync?.stale===true)staleRooms.add(room.id);
+            replaceHistory(room,result.history);
+          }catch(e){if(!current(seq))return;
+            if(e.code==='OFFLINE_NOT_CACHED'||e.code==='NETWORK'){
+              if(saved.has(room.id))staleRooms.add(room.id);else uncached=true;
+            }else{replaceHistory(room,[]);failed=true;}
+          }
         }
       }
       await Promise.all([read(),read(),read()]);if(!current(seq))return;
+      stale||=staleRooms.size>0;
       records.sort((a,b)=>Date.parse(b.item.createdAt)-Date.parse(a.item.createdAt));loading=false;render();
     }
     async function load(force=false){

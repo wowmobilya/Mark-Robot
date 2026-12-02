@@ -180,3 +180,23 @@ test('selecting two real coworkers creates one authorized group and rings exactl
  const groups=await db.query("select count(*)::int as total from wow_collab.rooms where kind='group' and workspace_id=$1",[wid]);assert.equal(groups.rows[0].total,1);
  await page.evaluate(()=>app.dispose());
 });
+
+test('eligible saved call history paints before refresh and offline reopening makes no history request',async t=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});t.after(()=>browser.close());
+ const p=await browser.newPage();await p.setContent('<main id="host"></main>');
+ await p.addScriptTag({path:path.join(__dirname,'../modules/chat/call-directory.js')});
+ await p.evaluate(()=>{
+  const room={id:'room',kind:'direct',name:'Studio',peer:{id:'peer'}};
+  const row={roomId:'room',id:'local',callerId:'peer',createdAt:'2026-12-01T07:00:00Z',kind:'audio',status:'missed'};
+  window.historyReads=0;window.connected=true;
+  window.directory=WFChatCallDirectory.create({host:document.querySelector('#host'),lang:()=>'en',allowed:()=>true,
+   userId:()=>'owner',online:()=>connected,busy:()=>false,roomName:r=>r.name,addAvatar(){},currentRooms:()=>[room],
+   readHistory:async()=>({history:[row]}),request:()=>{historyReads++;return new Promise(resolve=>window.resolveHistory=()=>resolve({history:[{...row,id:'fresh'}]}));}});
+  directory.open();
+ });
+ await p.locator('[data-call-id="local"]').waitFor();
+ await p.evaluate(()=>resolveHistory());await p.locator('[data-call-id="fresh"]').waitFor();
+ assert.equal(await p.locator('[data-call-id="local"]').count(),0);
+ await p.evaluate(()=>{directory.close();connected=false;directory.open();});
+ await p.locator('[data-call-id="local"]').waitFor();assert.equal(await p.evaluate(()=>historyReads),1);
+});

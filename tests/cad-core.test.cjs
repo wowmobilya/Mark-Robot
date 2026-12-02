@@ -102,3 +102,29 @@ test('sofa cushion pairs account for seat count and gaps in the available span',
     assert.throws(()=>cad.template('sofa',key=>key,dimensions),/badGeometry/);
   }
 });
+
+test('square, rounded and angled corners keep editable millimetre geometry through project and DXF exports',()=>{
+  const original=panel(),spec={width:800,height:350,style:'chamfer',run:40,angle:30};
+  const shaped=cad.validatePart(cad.setBoardCorners(original,spec));
+  const restored=cad.parseProject(cad.exportProject(project([shaped]))).parts[0];
+  assert.equal(restored.type,'outline');assert.equal(restored.points.length,8);
+  assert.equal(restored.quantity,original.quantity);assert.equal(restored.x,original.x);
+  assert.ok(Math.abs(cad.boardCorners(restored).angle-30)<1e-8);
+  assert.equal(cad.boardCorners(restored).run,40);
+  const dxf=cad.importDxf(cad.exportDxf(project([restored])));
+  assert.ok(dxf.ok);assert.equal(dxf.parts[0].points.length,8);
+  const rounded=cad.validatePart(cad.setBoardCorners(restored,{...spec,style:'rounded',radius:27}));
+  assert.equal(rounded.radius,27);
+  assert.equal(cad.validatePart(cad.setBoardCorners(rounded,{...spec,style:'panel'})).type,'panel');
+  for(const bad of [{run:400},{angle:90},{angle:85}])assert.throws(()=>cad.setBoardCorners(original,{...spec,...bad}));
+  assert.throws(()=>cad.setBoardCorners({...original,faceSketches:[{face:'side:0',points:[[0,0],[1,1]]}]},spec),/cornerSketched/);
+});
+
+test('named face colors round-trip and reject invalid face references and CSS values',()=>{
+  const faceColors={top:'#AABBCC','side:3':'#123456'};
+  const saved=cad.parseProject(cad.exportProject(project([panel({faceColors})])));
+  assert.deepEqual(saved.parts[0].faceColors,{top:'#aabbcc','side:3':'#123456'});
+  for(const invalid of [null,[],{'side:4':'#123456'},{bottom:'red'},JSON.parse('{"__proto__":"#abcdef"}')]){
+    assert.throws(()=>cad.validateProject(project([panel({faceColors:invalid})])));
+  }
+});
