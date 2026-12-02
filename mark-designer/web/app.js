@@ -6,7 +6,7 @@ const shapes = {rectangular:"مستطيل",rounded_rectangle:"مستطيل مد�
 const joints = {minifix:"مينيفكس وأوتاد",screws:"براغي",dowels:"أوتاد وغراء"};
 const geometryFields = ["family","shape","width","depth","height","thickness","count"];
 let sourceImage, photoUrl, analysis, customParts, examples = [], photoRequest = 0, selectionVersion = 0, renderTimer;
-let draftSteps = "", exportPending = false;
+let draftSteps = "", exportPending = false, userEditedModel = false;
 const option = (value, text) => new Option(text,value);
 for (const [id, choices] of [["family",families],["shape",shapes],["joint",joints]]) {
   $(id).replaceChildren(...Object.entries(choices).map(([k,v])=>option(k,v)));
@@ -135,6 +135,7 @@ $("photoTab").onclick=()=>tab(false);$("planTab").onclick=()=>tab(true);
 $("design").addEventListener("input",e=>{
   const id=e.target.id;if(["review","brief","file","examples","explode"].includes(id))return;
   $("review").checked=false;$("status").textContent="";
+  if([...geometryFields,"name","joint","material","steps","parts","pieceW","pieceD","pieceT","pieceX","pieceY","pieceZ"].includes(id))userEditedModel=true;
   if(id==="family"&&specialFurniture[$("family").value]){const [w,d,h]=specialFurniture[$("family").value].size;$("width").value=w;$("depth").value=d;$("height").value=h;}
   if(geometryFields.includes(id)||id==="joint") updateGeometry(id==="joint");
   else if(id==="material")queueRender();
@@ -156,12 +157,22 @@ async function analyze(){
     const payload=await(await api("analyze",{method:"POST",body:data})).json();
     if(generation!==photoRequest)return;
     analysis=payload.analysis||{};
-    if(families[analysis.family])$("family").value=analysis.family;
-    if(shapes[analysis.shape])$("shape").value=analysis.shape;
     const recognized=[families[analysis.family],shapes[analysis.shape]].filter(Boolean);
     const matches=(analysis.reference_matches||[]).map(m=>m.label).filter(Boolean);
-    $("analysis").textContent=[recognized.length?"الاقتراح: "+recognized.join(" · "):"راجع نوع الموديل والشكل يدوياً.",...(analysis.notes||[]),matches.length?"مراجع مشابهة: "+matches.join("، "):"","أدخل المقاسات الفعلية بالملّيمتر."].filter(Boolean).join("\n");
-    updateGeometry();$("review").checked=false;
+    const hasScore=Number.isFinite(analysis.score),score=hasScore?" ("+Math.round(100*analysis.score)+"%)":"";
+    const applySuggestion=()=>{
+      if(families[analysis.family])$("family").value=analysis.family;
+      if(shapes[analysis.shape])$("shape").value=analysis.shape;
+      updateGeometry();$("review").checked=false;
+    };
+    $("analysis").textContent=[recognized.length?"الاقتراح: "+recognized.join(" · ")+score:"راجع نوع الموديل والشكل يدوياً.",...(analysis.notes||[]),matches.length?"مراجع مشابهة: "+matches.join("، "):"","أدخل المقاسات الفعلية بالملّيمتر."].filter(Boolean).join("\n");
+    if(recognized.length){
+      if(!customParts&&!userEditedModel&&(!hasScore||analysis.score>=.5))applySuggestion();
+      else{
+        const apply=document.createElement("button");apply.type="button";apply.className="secondary";apply.textContent="تطبيق الاقتراح على الموديل";
+        apply.onclick=()=>{applySuggestion();apply.remove();};$("matches").append(apply);
+      }
+    }
     for(const match of analysis.reference_matches||[]){
       const button=document.createElement("button");button.type="button";button.className="secondary";button.textContent="استخدام "+match.label;
       button.onclick=async()=>{
@@ -216,7 +227,7 @@ $("applyBrief").onclick=async()=>{
     else if(/screw|براغي/i.test(connectors))$("joint").value="screws";
     else if(/dowel|وتد|أوتاد/i.test(connectors))$("joint").value="dowels";
     if(p.family==="nested_tables"&&Number.isInteger(p.quantity))$("count").value=p.quantity;
-    updateGeometry();$("review").checked=false;
+    updateGeometry();userEditedModel=true;$("review").checked=false;
     $("briefStatus").textContent=["راجع الحقول بعد تطبيق الوصف.",...(p.notes||[])].join(" ");
     activityEnd(activity,"قُرئ الوصف. راجع المواصفات المقترحة.");
   }catch(e){activityEnd(activity,e.message,true);$("briefStatus").textContent=e.message;}finally{$("applyBrief").disabled=false;}
@@ -241,7 +252,7 @@ $("examples").onchange=()=>{
   if($("examples").value==="")return;
   const m=examples[Number($("examples").value)].model;
   for(const [k,v] of Object.entries(m.parameters||{}))if([...geometryFields,"joint","material","name"].includes(k))$(k).value=v;
-  restoreHardware(m.hardware);$("name").value=m.name;customParts=m.parts;updateGeometry(true);$("steps").value=(m.assembly||[]).join("\n");$("review").checked=false;tab(true);
+  userEditedModel=true;restoreHardware(m.hardware);$("name").value=m.name;customParts=m.parts;updateGeometry(true);$("steps").value=(m.assembly||[]).join("\n");$("review").checked=false;tab(true);
 };
 async function finish(learn){
   if(exportPending||!$("design").reportValidity())return;
@@ -279,6 +290,7 @@ $("installLocalAi").onclick=async()=>{
 };
 window.addEventListener("mark-designer-static",showAiInstall);
 initJobs();piecesInit();traceInit();updateGeometry();loadExamples();hardwareInit();loadHardware();
+
 
 
 
