@@ -412,6 +412,8 @@ test('quick dimensions and unfinished 2D outlines survive Back and explicit disc
 
 test('phone sofa exports a decodable moving turntable without changing the live camera',async t=>{
   const {page}=await fixture(t,{linked:true}),requests=[],downloads=[];
+  const canRecord=await page.evaluate(()=>!!HTMLCanvasElement.prototype.captureStream&&['video/mp4;codecs=avc1.42E01E','video/webm;codecs=vp8','video/mp4','video/webm'].some(type=>globalThis.MediaRecorder?.isTypeSupported?.(type)));
+  if(!canRecord){t.skip('No native canvas video encoder on this browser');return;}
   page.on('request',r=>requests.push(r.url()));page.on('download',d=>downloads.push(d));
   await button(page,'sofaAssembly').click();
   assert.equal(requests.some(url=>url.includes('cad-turntable.mjs')),false);
@@ -422,7 +424,9 @@ test('phone sofa exports a decodable moving turntable without changing the live 
   await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
   const snapshot=()=>art.evaluate(canvas=>({angle:canvas.dataset.orbitAngle,pixels:canvas.toDataURL()}));
   const before=await snapshot();
-  const [file]=await Promise.all([page.waitForEvent('download',{timeout:18000}),videoButton.click()]);
+  const [file]=await Promise.all([page.waitForEvent('download',{timeout:18000}),videoButton.click()]).catch(async error=>{
+    throw Error(error.message+' · '+await page.locator('.cad-seating-preview .cad-status').innerText());
+  });
   assert.match(file.suggestedFilename(),/-360\.(mp4|webm)$/);
   const bytes=await readFile(await file.path());assert.ok(bytes.length>8000);
   if(process.env.CAD_TURNTABLE_SAMPLE)await file.saveAs(process.env.CAD_TURNTABLE_SAMPLE+'.'+file.suggestedFilename().split('.').at(-1));
@@ -451,9 +455,12 @@ test('phone sofa exports a decodable moving turntable without changing the live 
   assert.equal(decoded.width,960);assert.equal(decoded.height,540);
   assert.ok(decoded.moving>150&&decoded.foreground>200,JSON.stringify(decoded));
   assert.deepEqual(await snapshot(),before);
+  const saveLink=page.getByRole('link',{name:/^(MP4|WEBM) · 960 × 540$/});
+  const [retry]=await Promise.all([page.waitForEvent('download'),saveLink.tap()]);
+  assert.deepEqual(await readFile(await retry.path()),bytes);
   await videoButton.click();await page.getByRole('button',{name:'Cancel video',exact:true}).click();
   await page.waitForFunction(()=>document.querySelector('[data-cad-action="turntableVideo"]').textContent.includes('360'));
-  assert.equal(downloads.length,1);assert.deepEqual(await snapshot(),before);
+  assert.equal(downloads.length,2);assert.deepEqual(await snapshot(),before);
 });
 
 test('a phone without a video encoder keeps the seating preview and omits its export action',async t=>{
@@ -467,6 +474,7 @@ test('a phone without a video encoder keeps the seating preview and omits its ex
 test('WebM exports the displayed upholstered stage when the device has no MP4 recorder',async t=>{
   const {page}=await fixture(t,{linked:true});
   const supported=await page.evaluate(()=>{
+    if(!globalThis.MediaRecorder?.isTypeSupported||!HTMLCanvasElement.prototype.captureStream)return false;
     const supports=MediaRecorder.isTypeSupported.bind(MediaRecorder);
     MediaRecorder.isTypeSupported=type=>type.startsWith('video/webm')&&supports(type);
     return MediaRecorder.isTypeSupported('video/webm;codecs=vp8');
@@ -481,4 +489,24 @@ test('WebM exports the displayed upholstered stage when the device has no MP4 re
   if(process.env.CAD_TURNTABLE_SAMPLE)await file.saveAs(process.env.CAD_TURNTABLE_SAMPLE+'-upholstery.webm');
   assert.equal(await page.locator('[data-stage="cover"]').getAttribute('aria-pressed'),'true');
   assert.equal(await field(page,'sofaWidth').inputValue(),'2450');
+});
+
+test('turntable recovers when MP4 is reported available but its encoder fails to start',async t=>{
+  const {page}=await fixture(t,{linked:true});
+  const usable=await page.evaluate(()=>{
+    const Actual=globalThis.MediaRecorder;
+    if(!Actual?.isTypeSupported('video/webm;codecs=vp8'))return false;
+    window.MediaRecorder=class extends Actual{
+      static isTypeSupported(type){return type.startsWith('video/mp4')||Actual.isTypeSupported(type);}
+      constructor(stream,options){
+        if(options.mimeType.startsWith('video/mp4'))throw new DOMException('Codec unavailable','NotSupportedError');
+        super(stream,options);
+      }
+    };return true;
+  });
+  if(!usable){t.skip('VP8 encoder unavailable');return;}
+  await button(page,'sofaAssembly').click();await button(page,'seatingPreview3').click();
+  const [file]=await Promise.all([page.waitForEvent('download',{timeout:24000}),button(page,'turntableVideo').click()]);
+  assert.match(file.suggestedFilename(),/\.webm$/);assert.equal((await readFile(await file.path())).subarray(0,4).toString('hex'),'1a45dfa3');
+  await page.getByRole('link',{name:'WEBM · 960 × 540'}).waitFor();
 });

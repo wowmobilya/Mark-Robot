@@ -1200,19 +1200,27 @@
       const studioImage=studioImageControl((output,signal,onProgress)=>output.seatingImage(solid.catalogScene(),signal,onProgress),
         ()=>dialog.open&&previewMode!==2&&!!solid&&guard(),()=>t(key),previewStatus);
       dialog.addEventListener('close',studioImage.cancel,{once:true});
-      let videoModule,videoMime='',videoRun=null;
+      let videoModule,videoMime='',videoRun=null,releaseVideo=null;
       const videoButton=btn('turntableVideo',async()=>{
         if(videoRun){videoRun.abort();return;}
         if(!videoMime||!solid||!cutPieces.length)return;
+        releaseVideo?.();releaseVideo=null;
         const run=new AbortController();videoRun=run;updateVideoButton();
         try{
-          const blob=await videoModule.recordTurntable(solid,videoMime,run.signal,progress=>{
+          const report=progress=>{
             if(!dialog.open||!dialog.isConnected||!guard()){run.abort();return;}
             const text=progress+'%';if(previewStatus.textContent!==text)previewStatus.textContent=text;
-          });
+          };
+          let blob;
+          try{blob=await videoModule.recordTurntable(solid,videoMime,run.signal,report);}
+          catch(error){
+            const alternate=videoModule.videoType(videoModule.extension(videoMime));
+            if(error.name==='AbortError'||run.signal.aborted||!alternate||!dialog.open||!guard())throw error;
+            blob=await videoModule.recordTurntable(solid,alternate,run.signal,report);
+            videoMime=alternate;
+          }
           if(!run.signal.aborted&&dialog.open&&dialog.isConnected&&guard()){
-            videoModule.downloadVideo(blob,t(key));
-            previewStatus.textContent=videoModule.extension(blob.type).toUpperCase()+' · 960 × 540';
+            releaseVideo=videoModule.downloadVideo(blob,t(key),previewStatus);
           }
         }catch(error){if(dialog.open)previewStatus.textContent=error.name==='AbortError'?'':t('videoFailed');}
         finally{if(videoRun===run){videoRun=null;updateVideoButton();}}
@@ -1222,7 +1230,7 @@
         const label=videoRun?t('cancelTurntable'):t('turntableVideo')+(videoMime?' · '+videoModule.extension(videoMime).toUpperCase():'');
         videoButton.textContent=label;videoButton.title=label;videoButton.setAttribute('aria-label',label);
       }
-      videoButton.hidden=true;dialog.addEventListener('close',()=>videoRun?.abort(),{once:true});
+      videoButton.hidden=true;dialog.addEventListener('close',()=>{videoRun?.abort();releaseVideo?.();},{once:true});
       let transferParts=null;
       const stageFile=btn('designerStageFile',async()=>{
         const pieces=transferParts;
@@ -1246,7 +1254,7 @@
         updateVideoButton();
       }
       async function showMode(value){
-        videoRun?.abort();videoButton.hidden=true;
+        videoRun?.abort();releaseVideo?.();releaseVideo=null;videoButton.hidden=true;
         studioImage.cancel();studioImage.button.hidden=value===2;
         transferParts=null;stageFile.hidden=true;
         const ticket=++previewRequest;
@@ -1282,7 +1290,7 @@
           }
           if(current())updateSolid();
           if(current()&&root.MediaRecorder?.isTypeSupported&&root.HTMLCanvasElement?.prototype.captureStream){
-            try{videoModule??=await import(new URL('cad-turntable.mjs?v=392',scriptBase));}catch{return;}
+            try{videoModule??=await import(new URL('cad-turntable.mjs?v=393',scriptBase));}catch{return;}
             if(current()){videoMime=videoModule.videoType();updateVideoButton();}
           }
         }catch{if(current())previewStatus.textContent=t('previewUnavailable');}
