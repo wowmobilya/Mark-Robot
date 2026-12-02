@@ -414,7 +414,16 @@
             commit({...project,parts:[...project.parts,...additions]},additions[0].id,{fit:true});dialog.close();
           }});
         });
-        settings.append(distance.label,thickness.label,dimensions,recalibrate,vectorize);
+        const paperReference=field('photoReferencePreset',undefined,'select');
+        paperReference.input.append(option('',t('photoReferenceCustom')),option('210','A4 · 210 mm'),option('297','A4 · 297 mm'));
+        paperReference.input.addEventListener('change',()=>{
+          if(!paperReference.input.value||!guard())return;
+          distance.input.value=paperReference.input.value;
+          notice.textContent=t('photoReferenceHint');
+          updatePhotoStage();
+        });
+        distance.input.addEventListener('input',()=>{paperReference.input.value='';});
+        settings.append(paperReference.label,distance.label,thickness.label,dimensions,recalibrate,vectorize);
         const cutout=btn('exportCutout',async()=>{
           const outline=pendingBoundary.length?pendingBoundary:points.slice(2);
           if(!isolatedImage&&outline.length<3){notice.textContent=t('photoAiHelp');return;}

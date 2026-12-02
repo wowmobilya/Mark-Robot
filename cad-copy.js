@@ -155,6 +155,8 @@
     fullscreenError:['Full screen is unavailable here.','ملء الشاشة غير متاح هنا.','Tam ekran kullanılamıyor.','Le plein écran est indisponible.','Полноэкранный режим недоступен.'],
     photoTrace:['Camera · Draw from photo','الكاميرا · رسم من صورة','Kamera · Fotoğraftan çiz','Caméra · Dessiner depuis une photo','Камера · Чертёж по фото'],
     photoAi:['Detect outline with AI','تحديد المحيط بالذكاء الاصطناعي','Yapay zekâ ile çevreyi bul','Détecter le contour par IA','Определить контур с ИИ'],
+    photoReferencePreset:['Calibration reference','مرجع المعايرة','Kalibrasyon referansı','Référence d’étalonnage','Эталон калибровки'],
+    photoReferenceCustom:['Enter a known distance','أدخل مسافة معلومة','Bilinen mesafeyi girin','Saisir une distance connue','Введите известное расстояние'],
     photoSize:['Estimated bounds','الأبعاد التقريبية','Tahmini ölçüler','Dimensions estimées','Расчётные габариты'],
     photoShortRef:['Choose two reference points farther apart.','اختر نقطتي مرجع أبعد عن بعضهما.','Birbirinden daha uzak iki referans noktası seçin.','Éloignez les deux points de référence.','Выберите более удалённые опорные точки.'],
     photoRecalibrate:['Reset reference','إعادة ضبط المرجع','Referansı sıfırla','Réinitialiser la référence','Сбросить масштаб'],
