@@ -42,7 +42,8 @@
   status.id="roomFitStatus";status.setAttribute("role","status");status.setAttribute("aria-live","polite");
   svg.id="roomFitPlan";svg.setAttribute("width","100%");svg.setAttribute("height","220");svg.setAttribute("role","img");svg.setAttribute("dir","ltr");svg.hidden=true;svg.style.display="none";
   panel.append(commands,status,margins,svg,note);anchor.after(panel);
-  let result=null,state=8;
+  const inputStamp=()=>JSON.stringify(fields.map(input=>input.value));
+  let result=null,state=8,lastInputs=inputStamp();
   function rect(x,y,w,h,fill,stroke,dashed=false){
     const node=document.createElementNS(svg.namespaceURI,"rect");
     for(const [key,v] of Object.entries({x,y,width:w,height:h,fill,stroke,"stroke-width":1.5,"vector-effect":"non-scaling-stroke"}))node.setAttribute(key,String(v));
@@ -70,7 +71,7 @@
     }else for(const b of boxes)rect(b.x,b.y,b.width,b.depth,"#b69b79","#765940");
     rect(x,y,width,depth,"none",result.fits?"#176b52":"#b91c1c",true);
   }
-  function reset(next=17){result=null;state=next;paint();}
+  function reset(next=17){result=null;state=next;lastInputs=inputStamp();paint();}
   function number(input){return MarkRoomFit.parseNumber(input.value);}
   function check(mode="manual"){
     try{
@@ -84,13 +85,27 @@
         fields[2].value=String(result.x);fields[3].value=String(result.y);fields[5].value=String(result.rotation);
       }
     }catch{result=null;state=15;}
-    paint();
+    lastInputs=inputStamp();paint();
   }
   action.addEventListener("click",()=>check());
   center.addEventListener("click",()=>check("center"));
   best.addEventListener("click",()=>check("best"));
-  panel.addEventListener("input",()=>reset(8));
-  panel.addEventListener("change",()=>reset(8));
+  function roomInput(event){
+    if(!fields.includes(event.target))return;
+    // The room panel belongs to the design form visually, but its inputs must
+    // not clear the manufacturing review or trigger design edits.
+    event.stopPropagation();
+    // WebKit can emit a late change when a text field loses focus on a button
+    // press. Do not repaint that button or discard a calculation for identical values.
+    if(inputStamp()!==lastInputs)reset(8);
+  }
+  panel.addEventListener("input",roomInput);
+  panel.addEventListener("change",roomInput);
+  panel.addEventListener("keydown",event=>{
+    if(event.key==="Enter"&&fields.includes(event.target)&&event.target.tagName==="INPUT"&&!event.isComposing){
+      event.preventDefault();event.stopPropagation();check();
+    }
+  });
   document.getElementById("design")?.addEventListener("input",e=>{if(!panel.contains(e.target)&&result)reset();});
   document.getElementById("design")?.addEventListener("change",e=>{if(!panel.contains(e.target)&&result)reset();});
   document.addEventListener("designer-model-updated",()=>{if(result)reset();});

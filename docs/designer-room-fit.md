@@ -11,3 +11,7 @@ Test: node --test tests/designer-room-fit.test.cjs. Browser acceptance and relea
 ## Follow-up: measured geometry and assisted placement
 
 Projected convex hulls from the rendered part rings replace rectangular-only silhouettes, preserving concave limitations. Manual placement, center placement and best of two orthogonal orientations report all four wall clearances. Arabic/Persian numerals and decimal comma are accepted without permitting exponent or hex syntax. Neither assisted placement nor preview edits fabrication geometry. Browser tests cover both supported engines on phone and desktop.
+
+### Browser event isolation
+
+Room edits are isolated from manufacturing form input events, preserve existing manufacturing review, and Enter runs the local room check rather than submitting a fabrication export. A delayed identical change event does not invalidate a calculated preview. Added explicit browser regression checks for these conditions.

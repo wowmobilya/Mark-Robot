@@ -22,16 +22,23 @@ for(const width of [390,1280])test("room planner uses current model, keeps geome
   await page.locator("#designerRoomFit>summary").click();
   const snapshot=()=>page.evaluate(()=>JSON.stringify(model().parts));
   const before=await snapshot(),shape=await page.evaluate(()=>MarkRoomFit.footprint(orbitMesh(model())));
+  await page.evaluate(()=>{document.querySelector("#review").checked=true;});
   await page.locator("#roomFitWidth").fill(String(Math.ceil(shape.width+1200)));
   await page.locator("#roomFitDepth").fill(String(Math.ceil(shape.depth+1200)));
   await page.locator("#roomFitCenter").click();
   assert.match(await page.locator("#roomFitStatus").innerText(),/meets the selected clearance/);
   assert.equal(await page.locator("#roomFitPlan").isVisible(),true);
+  // Delayed native change on blur must not erase a calculation with unchanged fields.
+  await page.locator("#roomFitDepth").evaluate(input=>input.dispatchEvent(new Event("change",{bubbles:true})));
+  assert.match(await page.locator("#roomFitStatus").innerText(),/meets the selected clearance/);
+  assert.equal(await page.locator("#review").isChecked(),true);
   assert.equal(await page.locator("#roomFitPlan polygon").count(),shape.polygons.length);
   assert.match(await page.locator("#roomFitMargins").innerText(),/Right/);
   assert.equal(await snapshot(),before);
   await page.locator("#roomFitWidth").fill("١٠");
-  await page.locator("#roomFitCheck").click();
+  assert.equal(await page.locator("#roomFitPlan").isVisible(),false);
+  // Enter checks the room, never submits the fabrication/export form.
+  await page.locator("#roomFitWidth").press("Enter");
   assert.match(await page.locator("#roomFitStatus").innerText(),/extends outside/);
   await page.locator("#roomFitWidth").fill("0x100");
   await page.locator("#roomFitCheck").click();
@@ -46,4 +53,5 @@ for(const width of [390,1280])test("room planner uses current model, keeps geome
   await page.evaluate(()=>document.dispatchEvent(new Event("designer-model-updated")));
   assert.equal(await page.locator("#roomFitPlan").isVisible(),false);
   assert.equal(await snapshot(),before);
+  assert.equal(await page.locator("#review").isChecked(),true);
 });
