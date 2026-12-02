@@ -1485,6 +1485,17 @@ test('editable seating suite applies numeric commands and exports each cut part'
   await field(p,'coffeeTable').selectOption('1');
   await field(p,'sideTable').selectOption('2');
   assert.equal(await dialog.locator('[data-suite-table]').count(),3);
+  const arrangement=dialog.locator('.cad-suite-plan');
+  const beforeClearance=await arrangement.locator('text').textContent();
+  await field(p,'tableClearance').fill('615');
+  assert.notEqual(await arrangement.locator('text').textContent(),beforeClearance);
+  assert.match(await arrangement.locator('text').textContent(),/٢٬٠٤٥|2045|2,045/);
+  const stock=dialog.locator('details').filter({has:p.locator('[data-cad-field=backFoam]')});
+  await stock.locator('summary').click();
+  await field(p,'backFoam').fill('160');
+  assert.equal(await dialog.locator('[data-cad-action=applySeating3d]').isDisabled(),true);
+  await field(p,'backFoam').fill('100');
+  assert.equal(await dialog.locator('[data-cad-action=applySeating3d]').isEnabled(),true);
   await dialog.locator('details').filter({has:p.locator('[data-cad-field=seatingVoiceCommand]')}).locator('summary').click();
   await field(p,'seatingVoiceCommand').fill('العرض ٢٤٠ سم، المسافة ١٥ سم');
   await btn(p,'applySeatingCommand').click();

@@ -292,6 +292,8 @@
     createFromSeatingCommand:['Build from command','ارسم من الأمر','Komuttan oluştur','Créer avec la commande','Создать по команде'],
     applySeating3d:['Add and open 3D','أضف وافتح 3D','Ekle ve 3B aç','Ajouter et ouvrir en 3D','Добавить и открыть в 3D'],
     tableLeg:['Table leg','رجل الطاولة','Sehpa ayağı','Pied de table','Ножка столика'],
+    seatBackClearance:['Reduce the seat depth or back foam thickness to fit behind the seat.','خفّض عمق المقعد أو سماكة إسفنج الظهر حتى يتّسع لهما الهيكل.','İskelete sığması için oturum derinliğini veya sırt süngeri kalınlığını azaltın.','Réduisez la profondeur d’assise ou l’épaisseur de mousse du dossier.','Уменьшите глубину сиденья или толщину поролона спинки.'],
+    tableClearance:['Clearance in front of seating (mm)','الفراغ أمام المقاعد (مم)','Oturma alanı ön boşluğu (mm)','Passage devant les sièges (mm)','Зазор перед сиденьями (мм)'],
     tableSurface:['Tabletop','سطح الطاولة','Sehpa tablası','Plateau de table','Столешница'],
     tableHeight:['Overall height (mm)','الارتفاع الكلي (مم)','Toplam yükseklik (mm)','Hauteur totale (mm)','Общая высота (мм)'],
     tableProfile:['Top shape','شكل السطح','Tabla şekli','Forme du plateau','Форма столешницы'],

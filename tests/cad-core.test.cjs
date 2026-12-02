@@ -211,3 +211,26 @@ test('walnut bergere preserves plywood and both foam thicknesses as individual c
   assert.ok(sheets.every(sheet=>sheet.placements.every(({part})=>part.thickness===sheet.thickness)));
   assert.equal(sheets.filter(sheet=>sheet.material==='cushionBlank').length,2);
 });
+
+test('seating fit, square stock and room clearances use the same assembly dimensions',()=>{
+  const spec={width:2200,depth:880,seats:3,arm:150,seatDepth:740,stock:30,rail:150,opening:470,block:100,
+    coffeeTables:1,sideTables:2,tableClearance:615};
+  assert.throws(()=>cad.seatingAssembly(x=>x,{...spec,backFoam:160}),/seatBackClearance/);
+  const {pieces}=cad.seatingAssembly(x=>x,{...spec,backFoam:160,seatDepth:685});
+  const feet=pieces.filter(p=>p.name==='sofaFoot');
+  assert.ok(feet.every(p=>p.width===100&&p.height===60&&p.thickness===60&&p.pose.rotation[1]===-90));
+  for(const table of cad.seatingTables(spec))assert.equal(table.y+table.depth,-615);
+  const placed=cad.template('seatingSuite',key=>key,spec).filter(part=>part.id.endsWith('tableTop'));
+  assert.deepEqual(placed.map(part=>part.pose.origin[1]),cad.seatingTables(spec).map(table=>table.y));
+});
+
+test('circular tabletop uses its diameter even when the unused depth field is empty',()=>{
+  const parts=cad.template('coffeeTable',key=>key,{shape:'circle',width:850,depth:NaN});
+  const cut=cad.importDxf(cad.exportDxf(project(parts)));
+  assert.equal(cut.parts[0].diameter,850);
+  for(const part of parts.slice(1)){
+    for(const x of [part.pose.origin[0]-part.thickness,part.pose.origin[0]])
+      for(const y of [part.pose.origin[1],part.pose.origin[1]+part.height])
+        assert.ok(Math.hypot(x-425,y-425)<425);
+  }
+});

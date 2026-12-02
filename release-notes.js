@@ -265,7 +265,12 @@
     intro:['Design coffee and side tables in MarkCAD.','صمّم طاولة الوسط والطاولة الجانبية في مارك كاد.','MarkCAD’de orta ve yan sehpa tasarlayın.','Concevez vos tables dans MarkCAD.','Проектируйте столики в MarkCAD.'],
     entries:[['Table workbench','نافذة تصميم الطاولة','Sehpa tasarım alanı','Atelier de conception de tables','Редактор столиков'],['Choose a top shape, set dimensions and wood finish, preview both views and export DXF.','اختر شكل السطح والمقاسات والخامة، وراجع المسقط والواجهة وصدّر DXF.','Tabla biçimini, ölçüleri ve ahşabı seçip DXF olarak dışa aktarın.','Choisissez la forme, les cotes et le bois, puis exportez en DXF.','Выберите форму, размеры и отделку и экспортируйте DXF.']]
   };
+  const seatingAccuracyUpdate={
+    intro:['Consistent seating and table dimensions for layout and cutting.','مقاسات أدق للكنب والطاولات في المخطط والقص.','Koltuk ve sehpa ölçülerinde tutarlılık.','Cotes cohérentes pour les sièges et les tables.','Согласованные размеры мебели.'],
+    entries:[['Clearance and cut stock','الفراغ ومقاسات القص','Boşluk ve kesim ölçüleri','Passage et débit','Зазоры и раскрой'],['Set table clearance, check foam fit and export square leg stock with its full length.','اضبط الفراغ أمام المقاعد، وراجع اتساع الهيكل للإسفنج، وصدّر أرجل الكنب بطولها ومقطعها الصحيح.','Sehpa boşluğunu, süngerin uyumunu ve ayak stok ölçülerini kontrol edin.','Réglez le passage, vérifiez la mousse et exportez les cotes des pieds.','Настройте зазор, проверьте размеры поролона и экспортируйте размеры ножек.']]
+  };
   const releases={
+    '380':{main:seatingAccuracyUpdate,admin:seatingAccuracyUpdate},
     '379':{main:tableWorkbenchUpdate,admin:tableWorkbenchUpdate},
     '378':{main:assemblyPerformanceUpdate,admin:assemblyPerformanceUpdate},
     '377':{main:coffeeShortcutUpdate,admin:coffeeShortcutUpdate},
