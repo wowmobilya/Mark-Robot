@@ -427,7 +427,27 @@
     }
     return {pieces,plan};
   }
+  function seatingSuite(t,dimensions){
+    const {chairWidth=880,suiteGap=120}=dimensions;
+    if(!Number.isFinite(chairWidth)||chairWidth<650||chairWidth>1400||
+      !Number.isFinite(suiteGap)||suiteGap<0||suiteGap>2000)fail('badGeometry');
+    const sofa=seatingAssembly(t,dimensions).pieces;
+    const chairArm=Math.min(dimensions.arm,100);
+    const chairs=seatingAssembly(t,{...dimensions,width:chairWidth,arm:chairArm,seats:1,
+      leftArmRadius:Math.min(dimensions.leftArmRadius??20,chairArm/2),
+      rightArmRadius:Math.min(dimensions.rightArmRadius??20,chairArm/2)}).pieces;
+    const placements=[{name:'bergere',pieces:chairs,x:0},{name:'sofaAssembly',pieces:sofa,x:chairWidth+suiteGap},
+      {name:'bergere',pieces:chairs,x:chairWidth+dimensions.width+2*suiteGap}];
+    let cutX=0;
+    return placements.flatMap(({name,pieces,x},unit)=>{
+      const offset=cutX;
+      cutX+=Math.max(...pieces.map(part=>part.x+size(part).width))+100;
+      return pieces.map(part=>({...part,id:unit+'-'+part.id,name:t(name)+' '+(unit+1)+' · '+part.name,x:part.x+offset,
+        pose:{...part.pose,origin:[part.pose.origin[0]+x,...part.pose.origin.slice(1)]}}));
+    });
+  }
   function template(key,t,dimensions) {
+    if(key==='seatingSuite')return seatingSuite(t,dimensions);
     if(key==='sofaAssembly'||key==='bergere')return seatingAssembly(t,dimensions).pieces;
     const part=(id,name,width,height,x,y,quantity=1)=>({id,name:t(name),type:'panel',width,height,x,y,quantity,material:''});
     if(key==='shelf')return [part('sides','side',280,720,0,0,2),part('shelves','shelfBoard',564,280,340,0,3)];

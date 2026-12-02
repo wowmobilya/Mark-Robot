@@ -1458,3 +1458,23 @@ test('asymmetric arm presets persist exact corner radii through portable templat
   assert.equal(await field(p,'leftSofaArm').inputValue(),'straight');
   assert.equal(await field(p,'rightSofaArm').inputValue(),'rounded');
 });
+
+test('editable seating suite applies numeric commands and exports each cut part',async t=>{
+  const p=await fixture(t,{width:390,height:844,language:'ar'});
+  await btn(p,'seatingSuite').click();
+  const dialog=p.locator('dialog[open]');
+  assert.equal(await dialog.locator('[data-suite-unit]').count(),3);
+  await dialog.locator('details').filter({has:p.locator('[data-cad-field=seatingVoiceCommand]')}).locator('summary').click();
+  await field(p,'seatingVoiceCommand').fill('العرض ٢٤٠ سم، المسافة ١٥ سم');
+  await btn(p,'applySeatingCommand').click();
+  assert.equal(await field(p,'sofaWidth').inputValue(),'2400');
+  assert.equal(await field(p,'suiteGap').inputValue(),'150');
+  await dialog.locator('[data-cad-action=apply]').click();
+  await dialog.waitFor({state:'hidden'});
+  assert.ok(await p.locator('svg [data-part-id]').count()>50);
+  const core=require('../cad-core'),dims={width:2400,depth:880,seats:3,arm:150,seatDepth:740,stock:30,rail:150,opening:470,block:100,chairWidth:880,suiteGap:150};
+  const project=core.emptyProject('Suite');project.parts=core.template('seatingSuite',x=>x,dims);
+  assert.equal(core.importDxf(core.exportDxf(project)).parts.length,project.parts.length);
+  const saved=core.parseProject(core.exportProject(project));
+  assert.ok(saved.parts.every(part=>part.pose));
+});

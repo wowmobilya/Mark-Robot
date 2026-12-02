@@ -733,3 +733,6 @@ body:has(#page-cad.active) #mainContent { transition:none!important; }
   .wf-cad .cad-quick-tools [data-cad-action="seatingQuick"] { font-size:0; }
   .wf-cad .cad-quick-tools [data-cad-action="seatingQuick"] span { font-size:17px; }
 }
+
+.wf-cad .cad-suite-plan { display:block; width:100%; max-block-size:54px; fill:currentColor; font-size:12px; }
+.wf-cad .cad-suite-plan rect { fill:var(--cad-teal); }
