@@ -1361,6 +1361,10 @@
         if(contacts.size>2){pinch=null;stroke=null;contact=null;blockUntilUp=true;pendingRender();return;}
         if(blockUntilUp)return;
         contact={id:e.pointerId,x:e.clientX,y:e.clientY,yaw:camera.yaw,pitch:camera.pitch,lastX:e.clientX,lastY:e.clientY,dragged:false};
+        if(e.shiftKey&&!draft&&!planeDraftActive){
+          const scale=preview.getScreenCTM()?.a;
+          if(scale>0){contact.pan={scale,x:camera.panX,y:camera.panY};return;}
+        }
         const corner=e.target.getAttribute('data-solid-corner');
         if(corner!==null&&solidCornerTools.open&&!planeDraftActive){
           contact.cornerIndex=Number(corner);solidVertex.input.value=corner;contact.cornerStart=localPoint(e.clientX,e.clientY);
@@ -1379,7 +1383,10 @@
           const dx=e.clientX-contact.x,dy=e.clientY-contact.y;
           if(Math.hypot(dx,dy)>4)contact.dragged=true;
           if(!contact.dragged)return;
-          if(contact.cornerPlane)previewCorner(localPoint(e.clientX,e.clientY));
+          if(contact.pan){
+            camera.panX=contact.pan.x-dx/contact.pan.scale;
+            camera.panY=contact.pan.y-dy/contact.pan.scale;
+          }else if(contact.cornerPlane)previewCorner(localPoint(e.clientX,e.clientY));
           else if(stroke){
             if(Math.hypot(e.clientX-contact.lastX,e.clientY-contact.lastY)<8)return;
             trackFacePoint(localPoint(e.clientX,e.clientY));contact.lastX=e.clientX;contact.lastY=e.clientY;
@@ -1419,7 +1426,19 @@
       preview.addEventListener('pointerup',e=>endContact(e,false));
       preview.addEventListener('pointercancel',e=>endContact(e,true));
       preview.addEventListener('lostpointercapture',e=>endContact(e,true));
-      preview.addEventListener('wheel',e=>{if(!geometry)return;e.preventDefault();zoomBy(Math.exp(Math.max(-1,Math.min(1,-e.deltaY*.002))));pendingRender();},{passive:false});
+      preview.addEventListener('wheel',e=>{
+        if(!geometry)return;
+        e.preventDefault();
+        const oldZoom=camera.zoom,matrix=preview.getScreenCTM(),rect=preview.getBoundingClientRect();
+        const step=e.deltaMode===1?16:e.deltaMode===2?rect.height:1;
+        zoomBy(Math.exp(Math.max(-1,Math.min(1,-e.deltaY*step*.002))));
+        if(matrix?.a>0){
+          const scale=matrix.a*oldZoom/paintedZoom,change=(1-oldZoom/camera.zoom)/scale;
+          camera.panX+=(e.clientX-rect.left-rect.width/2)*change;
+          camera.panY+=(e.clientY-rect.top-rect.height/2)*change;
+        }
+        pendingRender();
+      },{passive:false});
       preview.addEventListener('keydown',e=>{
         if(!geometry)return;
         switch(e.key){
@@ -1438,7 +1457,7 @@
       // Panning and zooming need only a new viewBox.
       const defs=svg('defs'),solidLayer=svg('g'),planeLayer=svg('g');
       const faceNodes=activePiece.nodes;
-      let frameCenter,frameSpan,meshDepth=NaN,lastYaw=NaN,lastPitch=NaN,outlinePen=1;
+      let sceneCenter,frameSpan,paintedZoom=1,meshDepth=NaN,lastYaw=NaN,lastPitch=NaN,outlinePen=1;
       let lastFinish=null,lastImage=null,lastLight=NaN,lastDraftFace=null;
       function faceGroup(id,piece=activePiece){
         let cached=piece.nodes.get(id);if(cached)return cached;
@@ -1500,21 +1519,27 @@
             piece.project=geometry.compileFaceMesh(piece.points,piece.depth,piece.pose);
           }
         }
+        if(newMesh){
+          const min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];
+          for(const piece of pieces)for(const [x,y] of piece.points)for(const z of [0,piece.depth]){
+            const point=piece.transform.point([x,y,z]);
+            for(let axis=0;axis<3;axis++){
+              min[axis]=Math.min(min[axis],point[axis]);max[axis]=Math.max(max[axis],point[axis]);
+            }
+          }
+          sceneCenter=min.map((value,axis)=>(value+max[axis])/2);
+          frameSpan=Math.max(1,Math.hypot(...max.map((value,axis)=>value-min[axis]))/.78);
+          outlinePen=Math.min(dims.width+dims.height,frameSpan)*.1||1;
+        }
         const poseChanged=newMesh||lastYaw!==camera.yaw||lastPitch!==camera.pitch;
         if(poseChanged){
           visibleFaces=geometry.projectScene(pieces,camera);updatePaintTargets();lastYaw=camera.yaw;lastPitch=camera.pitch;
-          let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;
-          for(const face of visibleFaces)for(const [x,y] of face.screen){
-            minX=Math.min(minX,x);minY=Math.min(minY,y);maxX=Math.max(maxX,x);maxY=Math.max(maxY,y);
-          }
-          frameCenter=[(minX+maxX)/2,(minY+maxY)/2];
-          frameSpan=Math.max(1,maxX-minX,(maxY-minY)*1.1/.78);
-          outlinePen=Math.min(dims.width+dims.height,frameSpan)*.1||1;
         }
         if(!visibleFaces.length){note.textContent=t('badGeometry');return;}
         const fitScene=pieces.length>1||!!part.pose;
-        const center=fitScene?frameCenter:geometry.projectPoint(activePiece.transform.point([dims.width/2,dims.height/2,depth/2]),camera);
+        const center=fitScene?geometry.projectPoint(sceneCenter,camera):geometry.projectPoint(activePiece.transform.point([dims.width/2,dims.height/2,depth/2]),camera);
         const span=fitScene?frameSpan:Math.max(1,dims.width+dims.height,depth*2),vw=span*1.1/camera.zoom,vh=span*.78/camera.zoom;
+        paintedZoom=camera.zoom;
         preview.setAttribute('viewBox',[center[0]+camera.panX-vw/2,center[1]+camera.panY-vh/2,vw,vh].join(' '));
         const key=material.input.value,image=key==='custom'?customImage:null;
         const newMaterial=initial===5&&(key!==lastFinish||lastImage!==image);

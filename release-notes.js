@@ -233,7 +233,12 @@
     intro:['Seating materials and stock thicknesses in MarkCAD.','خامات الكنب والبرجيه وسماكاتها في مارك كاد.','MarkCAD koltuk malzemeleri ve kalınlıkları.','Matériaux et épaisseurs dans MarkCAD.','Материалы и толщины в MarkCAD.'],
     entries:[['Single walnut bergère','برجيه مفرد بالجوز','Ceviz tekli berjer','Bergère en noyer','Кресло-бержер из ореха'],['Set plywood and foam thicknesses and separate stock sheets by thickness.','حدّد سماكة الكونتره وإسفنج المقعد والظهر. يفرز تخطيط القص الألواح حسب الخامة والسماكة.','Kontrplak ve sünger kalınlıklarını ayarlayın. Kesim levhaları kalınlığa göre ayrılır.','Réglez le contreplaqué et la mousse. Les panneaux sont séparés par épaisseur.','Задайте толщину фанеры и поролона. Листы группируются по толщине.']]
   };
+  const assemblyCameraUpdate={
+    intro:['A steadier assembly camera in MarkCAD.','كاميرا تجميع أكثر ثباتاً في مارك كاد.','MarkCAD montaj kamerası daha dengeli.','Caméra d’assemblage plus stable.','Более стабильная камера сборки.'],
+    entries:[['Assembly navigation','التنقل في التجميع','Montaj görünümünde gezinme','Navigation dans l’assemblage','Навигация по сборке'],['Orbit at a fixed scale, zoom at the pointer and pan with Shift + drag.','دوّر التجميع بمقياس ثابت، وقرّب حول المؤشر، وحرّك المنظر بالسحب مع Shift.','Sabit ölçekte döndürün, imlece yakınlaşın ve Shift ile kaydırın.','Orbite à échelle fixe, zoom au pointeur et déplacement avec Maj.','Орбита в постоянном масштабе, приближение к курсору и панорамирование с Shift.']]
+  };
   const releases={
+    '372':{main:assemblyCameraUpdate,admin:assemblyCameraUpdate},
     '371':{main:seatingStock,admin:seatingStock},
     '370':{main:seatingProfiles,admin:seatingProfiles},
     '369':{main:seatingDrag,admin:seatingDrag},
