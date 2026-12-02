@@ -257,7 +257,12 @@
     intro:['A coffee table shortcut in MarkCAD.','اختصار طاولة القهوة في مارك كاد.','MarkCAD orta sehpa kısayolu.','Raccourci de table basse dans MarkCAD.','Быстрое добавление столика в MarkCAD.'],
     entries:[['Coffee table','طاولة القهوة','Orta sehpa','Table basse','Журнальный столик'],['Add an editable coffee table from the icon next to Seating.','أضف طاولة قهوة قابلة للتعديل من الأيقونة بجانب الكنب.','Koltuk simgesinin yanından düzenlenebilir orta sehpa ekleyin.','Ajoutez une table modifiable depuis l’icône à côté du canapé.','Добавьте редактируемый столик кнопкой рядом с диваном.']]
   };
+  const assemblyPerformanceUpdate={
+    intro:['Less drawing work when rotating large assemblies.','دوران أخف للتجميعات الكبيرة في مارك كاد.','Büyük montajları döndürürken daha az çizim yükü.','Rotation des grands assemblages allégée.','Меньше работы при вращении больших сборок.'],
+    entries:[['Assembly performance','أداء التجميع','Montaj performansı','Performance des assemblages','Производительность сборки'],['Avoid repeating fixed face updates while orbiting furniture with materials.','أصبح دوران المجسّم بالخامات يعيد استخدام خصائص الأوجه الثابتة.','Malzemeli mobilyayı döndürürken sabit yüzey özellikleri yeniden kullanılır.','Les propriétés fixes des faces sont réutilisées pendant la rotation.','Неизменные свойства граней переиспользуются при вращении.']]
+  };
   const releases={
+    '378':{main:assemblyPerformanceUpdate,admin:assemblyPerformanceUpdate},
     '377':{main:coffeeShortcutUpdate,admin:coffeeShortcutUpdate},
     '376':{main:seatingMoveUpdate,admin:seatingMoveUpdate},
     '375':{main:seatingTableUpdate,admin:seatingTableUpdate},

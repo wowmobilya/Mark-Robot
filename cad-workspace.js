@@ -1633,7 +1633,7 @@
             if(hit&&hit.piece!==activePiece){selectPart(hit.piece.source.id);return;}
           }
         }
-        stroke=null;contact=null;if(!contacts.size)blockUntilUp=false;render();
+        stroke=null;contact=null;if(!contacts.size){blockUntilUp=false;updatePaintTargets();}render();
       }
       preview.addEventListener('pointerup',e=>endContact(e,false));
       preview.addEventListener('pointercancel',e=>endContact(e,true));
@@ -1702,6 +1702,7 @@
         if(!item.plane){
           item.plane=svg('polygon',{'data-sketch-plane':id,points:face.uv.map(p=>p.join(',')).join(' '),fill:'var(--cad-teal)','fill-opacity':'.14',stroke:'var(--cad-teal)','stroke-width':2,'stroke-dasharray':'6 4','vector-effect':'non-scaling-stroke'});
           item.ink.prepend(item.plane);
+          item.ink.setAttribute('transform','matrix('+[...face.du,...face.dv,...face.origin].join(' ')+')');
         }
         const scale=geometry.faceSketchScale(face),end=pending.points.at(-1);
         faceStatus.textContent=faceLabel(id)+(end?' · U '+pretty(end[0]*scale[0])+' · V '+pretty(end[1]*scale[1])+' mm':'');
@@ -1745,7 +1746,7 @@
         }
         const poseChanged=newMesh||lastYaw!==camera.yaw||lastPitch!==camera.pitch;
         if(poseChanged){
-          visibleFaces=geometry.projectScene(pieces,camera);updatePaintTargets();lastYaw=camera.yaw;lastPitch=camera.pitch;
+          visibleFaces=geometry.projectScene(pieces,camera);if(!contacts.size)updatePaintTargets();lastYaw=camera.yaw;lastPitch=camera.pitch;
         }
         if(!visibleFaces.length){note.textContent=t('badGeometry');return;}
         const fitScene=pieces.length>1||!!part.pose;
@@ -1772,13 +1773,18 @@
             const painter=face.piece.painter,cached=faceGroup(face.id,face.piece),points=face.screen.map(p=>p.join(',')).join(' ');
             if(cached.group!==cursor)solidLayer.insertBefore(cached.group,cursor);
             cursor=cached.group.nextSibling;
-            cached.shape.setAttribute('points',points);cached.shape.setAttribute('stroke-width',pieces.length>1&&face.piece===activePiece?outlinePen/13:outlinePen/25);
-            cached.shape.setAttribute('fill',face.piece.source.faceColors?.[face.id]||(painter?painter.fill(face,face.piece.depth):cached.cap?'#cbe0dc':'#81a5a8'));
+            cached.shape.setAttribute('points',points);
+            const pen=pieces.length>1&&face.piece===activePiece?outlinePen/13:outlinePen/25;
+            if(cached.pen!==pen){cached.shape.setAttribute('stroke-width',pen);cached.pen=pen;}
+            const texture=painter?.fill(face,face.piece.depth);
+            const fill=face.piece.source.faceColors?.[face.id]||texture||(cached.cap?'#cbe0dc':'#81a5a8');
+            if(cached.fill!==fill){cached.shape.setAttribute('fill',fill);cached.fill=fill;}
             if(cached.lighting){
-              cached.lighting.setAttribute('fill',cached.cap?painter.lighting:'#132323');
+              const lightFill=cached.cap?painter.lighting:'#132323';
+              if(cached.lightFill!==lightFill){cached.lighting.setAttribute('fill',lightFill);cached.lightFill=lightFill;}
               cached.lighting.setAttribute('points',points);
             }
-            cached.ink.setAttribute('transform','matrix('+[...face.du,...face.dv,...face.origin].join(' ')+')');
+            if(cached.ink.childElementCount)cached.ink.setAttribute('transform','matrix('+[...face.du,...face.dv,...face.origin].join(' ')+')');
           }
           while(cursor){const next=cursor.nextSibling;cursor.remove();cursor=next;}
         }
