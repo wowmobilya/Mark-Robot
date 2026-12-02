@@ -981,9 +981,9 @@
       });
       const voiceInput=field('seatingVoiceCommand',undefined,'text');
       let recognition=null;
-      const interpret=btn('applySeatingCommand',()=>{
+      function runCommand(create=false){
         const text=voiceInput.input.value.toLowerCase().replace(/[٠-٩۰-۹]/g,c=>String(c.charCodeAt(0)-(c<'۰'?1632:1776))).replace(/٫/g,'.');
-        const rules={width:/العرض|عرض|width/,depth:/العمق|عمق|depth/,seats:/المقاعد|مقاعد|seats/,suiteGap:/المسافة|مسافة|gap/};
+        const rules={width:/العرض|عرض|width/,depth:/العمق|عمق|depth/,seats:/المقاعد|مقاعد|seats/,suiteGap:/المسافة|مسافة|gap/,coffeeTables:/طاولات الوسط|طاولة الوسط|coffee tables?/,sideTables:/الطاولات الجانبية|طاولات جانبية|side tables?/};
         const proposed={};
         for(const [axis,words] of Object.entries(rules)){
           if(!inputs[axis])continue;
@@ -995,7 +995,10 @@
         catch{statusLine.textContent=t('sofaDimensionsInvalid');return;}
         for(const [axis,value] of Object.entries(proposed))inputs[axis].value=value;
         refresh();
-      });
+        if(create&&!apply.disabled){insertTemplate(key,spec());dialog.close();previewSelectedPart(3);}
+      }
+      const interpret=btn('applySeatingCommand',()=>runCommand());
+      const createCommand=btn('createFromSeatingCommand',()=>runCommand(true));
       voiceInput.input.placeholder=t('seatingVoiceExample');
       const voice=btn('dictateSeating',()=>{
         if(recognition){recognition.stop();return;}
@@ -1011,7 +1014,7 @@
       });
       voice.hidden=!(root.SpeechRecognition||root.webkitSpeechRecognition);
       voice.setAttribute('aria-pressed','false');
-      const command=el('details','cad-seating-stock');command.append(el('summary','',t('seatingVoiceCommand')),voiceInput.label,voice,interpret);
+      const command=el('details','cad-seating-stock');command.append(el('summary','',t('seatingVoiceCommand')),voiceInput.label,voice,interpret,createCommand);
       dialog.addEventListener('close',()=>recognition?.abort(),{once:true});
       const actions=el('div','cad-photo-actions');actions.append(apply,apply3d,btn('cancel',()=>dialog.close()));
       const body=el('div','cad-seating-body'),configuration=el('section','cad-seating-controls'),preview=el('section','cad-seating-preview');
@@ -1511,7 +1514,21 @@
         addFacePoint(stroke,xy);
       }
       const contacts=new Map();
-      let contact=null,pinch=null,blockUntilUp=false;
+      let contact=null,pinch=null,blockUntilUp=false,moveMode=false,moveProxy=[];
+      function clearMoveProxy(){
+        for(const group of moveProxy)group.removeAttribute('transform');
+        moveProxy=[];
+      }
+      function planarDelta(start,end){
+        if(!start||!end)return null;
+        const zero=geometry.projectPoint([0,0,0],camera);
+        const x=geometry.projectPoint([1,0,0],camera).map((n,i)=>n-zero[i]);
+        const y=geometry.projectPoint([0,1,0],camera).map((n,i)=>n-zero[i]);
+        const det=x[0]*y[1]-x[1]*y[0];
+        if(Math.abs(det)<.05)return null;
+        const dx=end[0]-start[0],dy=end[1]-start[1];
+        return [(dx*y[1]-dy*y[0])/det,(dy*x[0]-dx*x[1])/det];
+      }
       function pair(){
         const [a,b]=[...contacts.values()];return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y))};
       }
@@ -1522,12 +1539,20 @@
         if(e.button!==0||!geometry||!guard())return;
         contacts.set(e.pointerId,{x:e.clientX,y:e.clientY});preview.setPointerCapture(e.pointerId);e.preventDefault();
         if(contacts.size===2&&!blockUntilUp){
-          contact=null;stroke=null;const a=pair(),rect=preview.getBoundingClientRect();
+          clearMoveProxy();contact=null;stroke=null;const a=pair(),rect=preview.getBoundingClientRect();
           pinch={...a,scale:preview.getScreenCTM().a,zoom:camera.zoom,px:camera.panX,py:camera.panY,cx:rect.left+rect.width/2,cy:rect.top+rect.height/2};pendingRender();return;
         }
         if(contacts.size>2){pinch=null;stroke=null;contact=null;blockUntilUp=true;pendingRender();return;}
         if(blockUntilUp)return;
         contact={id:e.pointerId,x:e.clientX,y:e.clientY,yaw:camera.yaw,pitch:camera.pitch,lastX:e.clientX,lastY:e.clientY,dragged:false};
+        if(moveMode&&!draft&&!planeDraftActive&&!assemblyTools?.measuring()){
+          const point=localPoint(e.clientX,e.clientY),hit=point&&geometry.pickFace(visibleFaces,point);
+          if(hit){
+            contact.move={piece:hit.piece,start:point};
+            moveProxy=Array.from(solidLayer.children).filter(node=>node.getAttribute('data-scene-part')===hit.piece.source.id);
+            return;
+          }
+        }
         if(e.shiftKey&&!draft&&!planeDraftActive){
           const scale=preview.getScreenCTM()?.a;
           if(scale>0){contact.pan={scale,x:camera.panX,y:camera.panY};return;}
@@ -1550,6 +1575,14 @@
           const dx=e.clientX-contact.x,dy=e.clientY-contact.y;
           if(Math.hypot(dx,dy)>4)contact.dragged=true;
           if(!contact.dragged)return;
+          if(contact.move){
+            const point=localPoint(e.clientX,e.clientY);
+            if(planarDelta(contact.move.start,point)){
+              const [x,y]=point.map((n,i)=>n-contact.move.start[i]);
+              for(const group of moveProxy)group.setAttribute('transform','translate('+x+' '+y+')');
+            }
+            return;
+          }
           if(contact.pan){
             camera.panX=contact.pan.x-dx/contact.pan.scale;
             camera.panY=contact.pan.y-dy/contact.pan.scale;
@@ -1563,10 +1596,21 @@
       });
       function endContact(e,cancelled){
         if(!contacts.delete(e.pointerId))return;
+        clearMoveProxy();
         if(pinch){pinch=null;blockUntilUp=contacts.size>0;}
         if(contact?.id===e.pointerId&&!cancelled){
           const xy=localPoint(e.clientX,e.clientY);
-          if(contact.cornerPlane){
+          if(contact.move&&contact.dragged){
+            const delta=planarDelta(contact.move.start,xy),piece=contact.move.piece;
+            contact=null;
+            if(delta&&guard()){
+              const origin=piece.pose.origin.map((n,i)=>i<2?Math.round((n+delta[i])*10)/10:n);
+              const next={...project,parts:project.parts.map(p=>p.id===piece.source.id?{...p,pose:{...piece.pose,origin}}:p)};
+              if(origin.some((n,i)=>n!==piece.pose.origin[i])){
+                try{commit(next,piece.source.id);return;}catch(error){handle(error);}
+              }
+            }
+          }else if(contact.cornerPlane){
             if(contact.dragged&&xy){previewCorner(xy);const next=contact.cornerPreview;contact=null;if(next){saveCorner(next);return;}}
           }else if(draft&&stroke&&xy){
             trackFacePoint(xy);draft=stroke;
@@ -1836,7 +1880,13 @@
       if(selectedPart)exports.append(btn(initial===5?'exportLook':'exportSolid',()=>exportView(false)),btn('shareView',()=>exportView(true,initial===5)));
       if(selectedPart&&initial===5)exports.prepend(btn('exportGlb',()=>exportView(false,true)));
       const nav=el('div','cad-view-controls');
-      nav.append(rotate,btn('zoomOut',()=>{zoomBy(.8);render();},{small:true}),btn('zoomIn',()=>{zoomBy(1.25);render();},{small:true}),btn('fit',()=>{Object.assign(camera,makeCamera());render();},{small:true}));
+      const movePart=btn('moveAssemblyPart',()=>{
+        moveMode=!moveMode;movePart.setAttribute('aria-pressed',String(moveMode));
+        preview.classList.toggle('cad-moving-part',moveMode);
+        note.textContent=moveMode?t('moveAssemblyHint'):'';
+      });
+      movePart.setAttribute('aria-pressed','false');movePart.hidden=!selectedPart;
+      nav.append(movePart,rotate,btn('zoomOut',()=>{zoomBy(.8);render();},{small:true}),btn('zoomIn',()=>{zoomBy(1.25);render();},{small:true}),btn('fit',()=>{Object.assign(camera,makeCamera());render();},{small:true}));
       panel.append(heading,preview,touchHelp,paintTools,appearance,drawFace,sketchTools,solidCornerTools,plane,nav,dimensions,thickness.label,hint,note,exports,draw);
       if(selectedPart)thickness.label.after(saveDepth);
       viewHost.append(panel);selectMode();

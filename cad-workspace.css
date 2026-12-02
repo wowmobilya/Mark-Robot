@@ -746,3 +746,4 @@ body:has(#page-cad.active) #mainContent { transition:none!important; }
   .wf-cad .cad-seating-workbench .cad-sofa-plan { height:clamp(88px,17dvh,162px); }
 }
 .wf-cad .cad-suite-plan [data-suite-table] { fill:#9d784f; }
+.wf-cad .cad-orbit-surface.cad-moving-part { cursor:move; }
