@@ -168,11 +168,29 @@
   function referenceScore(sample,known){
     if(typeof known!=="string")return 0;
     const [sha,hash]=sample.split(":"),[other,key]=known.split(":");
+    if(!/^[0-9a-f]{64}$/.test(sha)||!/^[0-9a-f]{64}$/.test(other))return 0;
     if(sha===other)return 1;
-    if(!hash||!key||hash.length!==16||key.length!==16)return 0;
+    if(!/^[0-9a-f]{16}$/.test(hash||"")||!/^[0-9a-f]{16}$/.test(key||""))return 0;
     let distance=0;
     for(let i=0;i<16;i++){let n=parseInt(hash[i],16)^parseInt(key[i],16);while(n){distance++;n&=n-1;}}
     return distance<=6?Math.min(.985,1-distance/64):0;
+  }
+  // SHA-256 and 9x8 difference hashes from the shipped catalogue images.
+  // Each image is paired with the actual editable project for that view.
+  const catalogueImages=[
+    ["collection-room-media.jpg","collection-media","e91ae805a5763e9261881ee5b479bb0a452437c5a852041f55bc2c7e497ce21c:00804004c4208a38"],
+    ["collection-media.png","collection-media","ad0a88e496f50dd350623d77479ccdab6a8813420124b13f12fba4600472aca9:0f8f334aca090707"],
+    ["collection-room-trio.jpg","collection-trio","21e7e0b2501ea00b003581722608763019efaa6f629602ff85c2809f38a59ced:0090909884a40480"],
+    ["collection-trio.png","collection-trio","7b76460d7e3281b5ad2e9b15aafa5429c9f48b57b5e0f9c49a3c5c228380f486:0f19253425355707"],
+    ["studio-table.png","studio-table","f4e8657051a727df0ddece646423b6e52bbf283e64383b78e2ea377b70159c69:0747c9da840c0d07"]
+  ];
+  function catalogueMatches(signature){
+    const best=new Map();
+    for(const [image,id,known] of catalogueImages){
+      const similarity=referenceScore(signature,known);
+      if(similarity>(best.get(id)?.similarity||0))best.set(id,{kind:"catalogue",id,image,similarity});
+    }
+    return [...best.values()].sort((a,b)=>b.similarity-a.similarity);
   }
   async function handle(path,init){
     const identity=owner(),store=await getStore(identity),post=init?.method==="POST";
@@ -225,6 +243,7 @@
     return out;
   }
   root.MarkDesignerStatic={
+    photoSignature,catalogueMatches,
     get active(){return mode==="static";},
     async backgroundOptIn(enabled){
       const identity=owner(),store=await getStore(identity);

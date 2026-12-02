@@ -1,6 +1,6 @@
 "use strict";
 (async () => {
-  if (!["127.0.0.1", "localhost", "[::1]"].includes(location.hostname)) return;
+  const local=["127.0.0.1","localhost","[::1]"].includes(location.hostname);
   const panel = document.getElementById("filesPanel");
   if (!panel) return;
   const labels = {
@@ -13,13 +13,53 @@
   const tr = () => labels[window.DesignerLanguage?.current()] || labels.ar;
   const stages = {accepted:3,process_started:4,geometry:5,lighting:6,rendering:7,image_written:8,complete:9};
   const base = "./api/catalog-jobs";
-  try {
-    const response = await fetch("./api/catalog-renderer", {cache:"no-store"});
-    if (!response.ok || !(await response.json()).available) return;
-  } catch { return; }
+  let blenderAvailable=false;
+  if(local){
+    try{
+      const response=await fetch("./api/catalog-renderer",{cache:"no-store",signal:AbortSignal.timeout(3000)});
+      blenderAvailable=response.ok&&(await response.json()).available===true;
+    }catch{}
+  }
+  const words={
+    ar:["تصيير الموديل الحالي في الاستوديو","تصيير الموديل الحالي في Blender","يستخدم الاستوديو قطع الموديل وخاماتها على هذا الجهاز.","يستخدم Blender المحلي قطع الموديل وخاماتها.","التصيير غير متاح في هذا المتصفح.","طبّق تعديلات القطعة أو المحيط قبل التصيير."],
+    en:["Render current model in Studio","Render current model in Blender","Studio renders the model’s parts and finishes on this device.","Local Blender renders the model’s parts and finishes.","Rendering is unavailable in this browser.","Apply the part or outline edits before rendering."],
+    tr:["Güncel modeli Stüdyoda işle","Güncel modeli Blender’da işle","Stüdyo, modelin parçalarını ve kaplamalarını bu cihazda işler.","Yerel Blender modelin parçalarını ve kaplamalarını işler.","Bu tarayıcıda görsel işleme kullanılamıyor.","Önce parça veya kontur değişikliklerini uygulayın."],
+    fr:["Rendre le modèle dans Studio","Rendre le modèle dans Blender","Studio effectue le rendu des pièces et des finitions sur cet appareil.","Blender local effectue le rendu des pièces et des finitions.","Le rendu est indisponible dans ce navigateur.","Appliquez les changements de pièce ou de contour avant le rendu."],
+    ru:["Создать изображение в Studio","Создать изображение в Blender","Studio визуализирует детали и отделку модели на этом устройстве.","Локальный Blender визуализирует детали и отделку модели.","В этом браузере визуализация недоступна.","Примените изменения детали или контура до визуализации."]
+  };
+  function mountPhotoAction(){
+    const pane=document.getElementById("photoPane"),studio=document.getElementById("studioRender2K"),photo=document.getElementById("photo");
+    if(!pane||!photo)return;
+    const block=document.createElement("div"),render=document.createElement("button"),feedback=document.createElement("p");
+    block.className="analysis";render.id="photoModelRender";render.type="button";render.className="secondary";feedback.setAttribute("role","status");
+    block.append(render,feedback);pane.append(block);
+    const target=()=>blenderAvailable?document.getElementById("catalogRender"):studio;
+    const output=()=>blenderAvailable?document.getElementById("catalogRenderState"):document.getElementById("renderState");
+    const text=()=>words[window.DesignerLanguage?.current?.()]||words.ar;
+    let watching=false;
+    function refresh(){
+      block.hidden=!photo.getAttribute("src");
+      render.disabled=!target();render.textContent=window.MarkRun?.active(target())?tr()[1]:text()[blenderAvailable?1:0];
+      feedback.textContent=watching&&output()?.textContent?output().textContent:text()[!target()?4:blenderAvailable?3:2];
+    }
+    render.onclick=()=>{
+      if(!window.MarkRun?.active(target())&&(typeof pieceDirty!=="undefined"&&pieceDirty||!document.getElementById("traceCanvas")?.hidden)){
+        watching=false;feedback.textContent=text()[5];return;
+      }
+      watching=true;target()?.click();refresh();
+    };
+    const changes=new MutationObserver(refresh);
+    if(output())changes.observe(output(),{childList:true,characterData:true,subtree:true});
+    changes.observe(photo,{attributes:true,attributeFilter:["src"]});
+    document.addEventListener("designer-language-change",refresh);
+    window.addEventListener("pagehide",()=>changes.disconnect(),{once:true});refresh();
+  }
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",mountPhotoAction,{once:true});
+  else queueMicrotask(mountPhotoAction);
+  if(!blenderAvailable)return;
   const button = document.createElement("button"), status = document.createElement("p"), link = document.createElement("a");
   button.id = "catalogRender"; button.type = "button"; button.className = "secondary";
-  status.setAttribute("role","status"); link.hidden = true; panel.append(button,status,link);
+  status.id="catalogRenderState";status.setAttribute("role","status"); link.hidden = true; panel.append(button,status,link);
   let active, url, sequence = 0;
   function resetImage() {
     link.hidden = true; link.removeAttribute("href");
