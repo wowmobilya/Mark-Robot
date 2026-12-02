@@ -318,6 +318,8 @@ const urlsToCache = [
   './mark-designer/web/template-finder.js', './mark-designer/web/catalogue-lookup.js',
   './mark-designer/web/furniture.js',
   './mark-designer/web/geometry-check.js',
+  './mark-designer/web/room-fit-core.js',
+  './mark-designer/web/room-fit-ui.js',
   './mark-designer/web/hardware.js',
   './mark-designer/web/index.html',
   './mark-designer/web/jobs.js',
