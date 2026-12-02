@@ -241,7 +241,12 @@
     intro:['Open seating from the drawing toolbar.','افتح نافذة الكنب من شريط الرسم في مارك كاد.','Koltuk aracını çizim çubuğundan açın.','Ouvrez les canapés depuis la barre de dessin.','Откройте диваны с панели чертежа.'],
     entries:[['More drawing space','مساحة أكبر للرسم','Daha geniş çizim alanı','Plus de place pour dessiner','Больше места для чертежей'],['Use a full-screen phone preview and expand manufacturing settings when needed.','استفد من شاشة الهاتف كاملة وافتح إعدادات التصنيع عند الحاجة.','Telefonda tam ekran önizlemeyi kullanın ve imalat ayarlarını gerektiğinde açın.','Aperçu plein écran sur mobile et réglages de fabrication repliables.','Полноэкранный просмотр на телефоне и раскрываемые настройки изготовления.']]
   };
+  const seatingSuiteUpdate={
+    intro:['Build an editable seating suite in MarkCAD.','ارسم طقماً قابلاً للتعديل في مارك كاد.','MarkCAD ile düzenlenebilir koltuk takımı oluşturun.','Créez un ensemble modifiable dans MarkCAD.','Создайте редактируемый комплект в MarkCAD.'],
+    entries:[['Sofa and two chairs','كنبة وبرجيهان','Kanepe ve iki berjer','Canapé et deux bergères','Диван и два кресла'],['Set dimensions and spacing, use numeric commands or supported dictation, and export individual cuts to DXF.','اضبط الأبعاد والمسافة، وأدخل أوامر المقاسات كتابة أو بالإملاء المدعوم، وصدّر قصّات القطع إلى DXF.','Boyutları ve aralığı ayarlayın ve kesimleri DXF olarak dışa aktarın.','Réglez l’écartement et les dimensions, puis exportez les pièces en DXF.','Задайте размеры и зазоры и экспортируйте детали в DXF.']]
+  };
   const releases={
+    '374':{main:seatingSuiteUpdate,admin:seatingSuiteUpdate},
     '373':{main:seatingWorkspaceUpdate,admin:seatingWorkspaceUpdate},
     '372':{main:assemblyCameraUpdate,admin:assemblyCameraUpdate},
     '371':{main:seatingStock,admin:seatingStock},
