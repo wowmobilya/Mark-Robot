@@ -357,6 +357,7 @@
   const drawer=nav.closest('#sidebar');
   const root=document.documentElement;
   let expanded=groups.find(group=>group.querySelector('.active'))||groups[0];
+  const groupHints=[];
   const headings=groups.map((group,index)=>{
     const button=document.createElement('button');
     button.className='wf-group-toggle';
@@ -368,7 +369,16 @@
     const controls=[...group.querySelectorAll('.nav-item')];
     controls.forEach((item,i)=>item.id||=('wf-destination-'+index+'-'+i));
     button.setAttribute('aria-controls',controls.map(item=>item.id).join(' '));
-    button.append(label);
+    const hint=document.createElement('small');hint.className='wf-group-hint';hint.setAttribute('aria-hidden','true');
+    groupHints.push(hint);button.append(label,hint);
+    button.addEventListener('keydown',event=>{
+      if(!['ArrowDown','ArrowUp','Home','End'].includes(event.key))return;
+      const available=headings.filter((_,i)=>!groups[i].hidden),at=available.indexOf(button);
+      if(at<0)return;
+      const next=event.key==='Home'?0:event.key==='End'?available.length-1:
+        (at+(event.key==='ArrowDown'?1:-1)+available.length)%available.length;
+      event.preventDefault();available[next].focus();
+    });
     group.prepend(button);
     button.onclick=()=>{expanded=expanded===group?null:group;layout();};
     return button;
@@ -487,7 +497,10 @@
     if(!pager.hidden)pager.hidden=true;
     if(nav.classList.contains('wf-nav-paged'))nav.classList.remove('wf-nav-paged');
     groups.forEach((group,i)=>{
-      const denied=!permittedItems.some(item=>item.closest('.wf-nav-group')===group);
+      const available=permittedItems.filter(item=>item.closest('.wf-nav-group')===group);
+      const denied=!available.length;
+      const hint=available.slice(0,2).map(item=>item.children[1]?.textContent.trim()).filter(Boolean).join(' · ');
+      if(groupHints[i].textContent!==hint)groupHints[i].textContent=hint;
       if(group.hidden!==denied)group.hidden=denied;
       if(headings[i].getAttribute('aria-expanded')!==String(group===expanded))headings[i].setAttribute('aria-expanded',String(group===expanded));
       group.querySelectorAll('.nav-item').forEach(item=>{const hidden=group!==expanded||!permittedItems.includes(item);if(item.hidden!==hidden)item.hidden=hidden;});

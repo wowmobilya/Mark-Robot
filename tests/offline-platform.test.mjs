@@ -747,3 +747,25 @@ test('the full 8 MiB private chat attachment fits the file limit including encry
  await v.localChatMedia.put(msg,chat,blob);h.setOnline(false);
  assert.equal((await v.localChatMedia.get(msg,chat)).size,blob.size);h.engine.dispose();
 });
+
+test('offline room avatars require a matching roster, active account and digest-bound download',async()=>{
+ const h=harness(),v=h.view('chat.view'),roomId=uu(),asset=uu(),targetId=uu(),profileAsset=uu();
+ const blob=new Blob(['private-avatar-bytes'],{type:'image/jpeg'}),digest=Buffer.from(await webcrypto.subtle.digest('SHA-256',await blob.arrayBuffer())).toString('hex');
+ let rooms=[{id:roomId,kind:'direct',avatar:asset,peer:{id:targetId,avatar:profileAsset}}];
+ h.remote((action,p)=>action==='chat.rooms'?{rooms}:{url:'https://bucket.invalid/chat/'+(p.purpose==='profile'?profileAsset:asset)+'/'+digest+'?token=secret',digest,mime:blob.type,expiresAt:new Date(h.clock.ms+60000).toISOString()});
+ await v.request('chat.rooms',{}, {refresh:true});
+ for(const [request,id] of [[{purpose:'room',roomId},asset],[{purpose:'profile',targetId},profileAsset]]){
+  await v.localChatAvatars.put(request,id,blob);assert.equal(await v.localChatAvatars.get(request,id),null);
+  await v.request('chat.asset',request);
+  await v.localChatAvatars.put(request,id,new Blob(['bad'],{type:'image/jpeg'}));assert.equal(await v.localChatAvatars.get(request,id),null);
+  await v.localChatAvatars.put(request,id,blob);
+  assert.equal(await (await v.localChatAvatars.get(request,id)).text(),'private-avatar-bytes');
+ }
+ h.setOnline(false);const calls=h.calls.length;
+ assert.equal((await v.localChatAvatars.get({purpose:'profile',targetId},profileAsset)).size,blob.size);assert.equal(h.calls.length,calls);
+ assert.doesNotMatch(JSON.stringify(await rows(h.store,'content')),/private-avatar-bytes|token=secret/);
+ h.setOnline(true);rooms=[];await v.request('chat.rooms',{}, {refresh:true});
+ assert.equal(await v.localChatAvatars.get({purpose:'room',roomId},asset),null);
+ h.setAllowed(p=>p!=='chat.view');await assert.rejects(v.localChatAvatars.get({purpose:'profile',targetId},profileAsset));
+ h.engine.dispose();
+});

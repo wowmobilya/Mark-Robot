@@ -672,7 +672,13 @@ test('long press edits dimensions and supports cancel and undo for panel, circle
     await p.mouse.down();await p.waitForTimeout(650);await p.mouse.up();
     await p.locator('dialog [data-cad-field="quickDimension"]').waitFor();
   }
-  await btn(p,'panel').click();await open('width');
+  await btn(p,'panel').click();
+  await p.locator('[data-dimension="width"]').click();
+  const slider=p.locator('dialog [data-cad-field="quickDimensionSlider"]');
+  await slider.fill('750');assert.equal(await field(p,'quickDimension').inputValue(),'750');
+  await field(p,'quickDimension').fill('1500');assert.equal(await slider.inputValue(),'1500');
+  await p.locator('dialog [data-cad-action="cancel"]').click();
+  await open('width');
   await p.locator('dialog [data-cad-field="quickDimension"]').fill('825');
   await p.locator('dialog [data-cad-action="apply"]').click();
   assert.equal(await field(p,'width').inputValue(),'825');
@@ -1048,6 +1054,7 @@ test('touch orbit and pinch-pan reset independently of a saved sketch on a part'
       return [p.x,p.y];
     });
   });
+  assert.ok(await page.evaluate(points=>points.every(([x,y])=>document.elementFromPoint(x,y)?.closest('.cad-orbit-surface')),samples),'Sketch points must be visible and reachable after entering face drawing');
   for(const [x,y] of samples)await page.touchscreen.tap(x,y);
   await panel.locator('[data-cad-action="finishSketch"]').click();
   await panel.locator('[data-face-sketch="top"]').first().waitFor();
@@ -1191,4 +1198,70 @@ test('Arabic phone sofa template rejects incompatible dimensions and creates edi
   await dialog.locator('[data-cad-action="apply"]').click();
   await dialog.waitFor({state:'hidden'});
   assert.equal(await p.locator('.cad-board [data-cad-shape]').count(),5);
+});
+
+test('3D and 5D frame every positioned component while keeping each finish on its own piece',async t=>{
+  const p=await fixture(t,{language:'en',width:768});
+  await btn(p,'panel').first().click();await btn(p,'circle').first().click();
+  for(const mode of ['photo3d','realisticView']){
+    await chooseView(p,mode);
+    const preview=p.locator('.cad-inline-preview svg.cad-orbit-surface');
+    await preview.locator('[data-solid-face]').first().waitFor();
+    const count=await preview.evaluate(view=>new Set([...view.querySelectorAll('[data-scene-part]')].map(n=>n.dataset.scenePart)).size);
+    assert.equal(count,2);
+    if(mode==='realisticView')assert.equal(await preview.locator('pattern image').count(),2);
+  }
+});
+
+test('sofa diagram tracks manual dimensions and applies proportional seat suggestions only on request',async t=>{
+  const p=await fixture(t,{language:'ar',width:390});
+  await btn(p,'sofa').click();
+  const dialog=p.locator('dialog'),field=name=>dialog.locator('[data-cad-field="sofa'+name+'"]');
+  const seats=dialog.locator('[data-sofa-component="seat"]');
+  assert.equal(await seats.count(),3);
+  assert.equal(await dialog.locator('[data-sofa-component="arm"]').count(),2);
+  await field('Width').fill('3200');await field('Depth').fill('1100');
+  assert.equal(await seats.count(),3);
+  await dialog.locator('[data-cad-action="sofaSuggest"]').click();
+  assert.equal(await seats.count(),5);assert.equal(await field('SeatDepth').inputValue(),'720');
+  await field('Seats').fill('4');assert.equal(await seats.count(),4);
+  await field('ArmWidth').fill('170');await field('Gap').fill('15');
+  assert.equal(await field('ArmWidth').inputValue(),'170');assert.equal(await seats.count(),4);
+  assert.equal(await dialog.locator('[data-sofa-component="back-pad"]').count(),4);
+  assert.match(await dialog.locator('figcaption').innerText(),/mm/);
+});
+
+test('board corners can switch between rounded, angled and straight through the inspector',async t=>{
+  const p=await fixture(t,{language:'ar',width:390});await btn(p,'panel').first().click();
+  const prop=key=>p.locator('.cad-inspector [data-cad-field="'+key+'"]');
+  await prop('cornerStyle').selectOption('rounded');await prop('radius').fill('23');
+  await btn(p,'apply').first().click();assert.equal(await prop('radius').inputValue(),'23');
+  await prop('cornerStyle').selectOption('chamfer');await prop('chamferRun').fill('35');await prop('chamferAngle').fill('30');
+  await btn(p,'apply').first().click();assert.equal(await prop('cornerStyle').inputValue(),'chamfer');
+  assert.equal((await prop('vertices').inputValue()).split('\n').length,8);
+  await prop('cornerStyle').selectOption('panel');await btn(p,'apply').first().click();
+  assert.equal(await prop('cornerStyle').inputValue(),'panel');assert.equal(await prop('vertices').count(),0);
+});
+
+test('paint multiple visible faces across 3D and 5D and undo one change',async t=>{
+  const p=await fixture(t,{width:390,language:'ar'});
+  await btn(p,'panel').first().click();await chooseView(p,'photo3d');
+  const panel=p.locator('.cad-inline-preview'),tools=panel.locator('.cad-face-paint');
+  const face=tools.locator('select'),color=tools.locator('input[type=color]');
+  await tools.locator('summary').click();await face.selectOption('top');
+  await color.fill('#af1839');await tools.locator('[data-cad-action=apply]').click();
+  const top=panel.locator('[data-solid-face=top]');
+  await p.waitForFunction(()=>document.querySelector('[data-solid-face=top]')?.getAttribute('fill')==='#af1839');
+  const side=await face.locator('option[value^="side:"]').first().getAttribute('value');
+  await face.selectOption(side);await color.fill('#2255cc');await tools.locator('[data-cad-action=apply]').click();
+  await chooseView(p,'realisticView');await top.waitFor();
+  assert.equal(await top.getAttribute('fill'),'#af1839');
+  const edge=panel.locator('[data-solid-face="'+side+'"]');
+  assert.equal(await edge.getAttribute('fill'),'#2255cc');
+  await tools.locator('summary').click();await face.selectOption(side);
+  await tools.locator('[data-cad-action=clearFaceColor]').click();await edge.waitFor();
+  assert.notEqual(await edge.getAttribute('fill'),'#2255cc');
+  await chooseView(p,'drawingView');await btn(p,'undo').click();
+  await chooseView(p,'photo3d');await edge.waitFor();
+  assert.equal(await edge.getAttribute('fill'),'#2255cc');assert.equal(await top.getAttribute('fill'),'#af1839');
 });

@@ -89,7 +89,16 @@ test('floating CAD controls respect interface direction and remain reachable',as
   assert.equal(rectangles.back.left>width/2,lang==='ar',`${lang} ${width} back position`);
   const overlap=(a,b)=>a.left<b.right&&b.left<a.right&&a.top<b.bottom&&b.top<a.bottom;
   assert.equal(overlap(rectangles.drawer,rectangles.mode),false);assert.equal(overlap(rectangles.drawer,rectangles.full),false);
+  const drawer=page.locator('.cad-command-drawer'),board=page.locator('.cad-board');
+  if(await drawer.evaluate(node=>node.open))await drawer.locator('summary').first().click();
+  const closed=await board.boundingBox();
   await openCommands(page);const panel=await page.locator('.cad-command-panel').boundingBox();
+  assert.deepEqual(await board.boundingBox(),closed);
+  assert.ok(panel.width>=Math.min(420,closed.width-84),JSON.stringify({width,closed,panel}));
+  const shape=await cad(page,'panel').boundingBox(),rounded=await cad(page,'rounded').boundingBox();
+  assert.equal(shape.y,rounded.y);
+  await cad(page,'outline').click();assert.equal(await drawer.evaluate(node=>node.open),false);
+  assert.deepEqual(await board.boundingBox(),closed);
   assert.ok(panel.x>=0&&panel.x+panel.width<=width+1,`${lang} ${width} command panel`);
  }
 });
@@ -211,7 +220,7 @@ test('CAD tool tab docks to a new edge without opening and remembers the positio
  assert.equal(saved.edge,end===385?'right':'left');
  await handle.click();assert.equal(await drawer.evaluate(e=>e.open),true);
  const panel=await page.locator('.cad-command-panel').boundingBox();
- assert.ok(panel.width<390*0.7);
+ assert.ok(panel.width>=300 && panel.width<=390-54);
 });
 
 test('route dock follows the grab point freely, then snaps, persists and keeps native keyboard toggling',async t=>{

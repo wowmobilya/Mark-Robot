@@ -3,7 +3,7 @@ import earcut from './vendor/earcut/earcut.mjs';
 import {sketchWorldPoints} from './cad-face-sketch.mjs';
 
 // CAD coordinates are millimetres in the XY plane. glTF is Y-up in metres.
-export function makeMaterialGlb(outline, thickness, material, textureBytes, faceSketches = []) {
+export function makeMaterialGlb(outline, thickness, material, textureBytes, faceSketches = [], faceColors = {}) {
   if (!Number.isFinite(thickness) || thickness <= 0) throw Error('Invalid thickness');
   const points = outline.filter((p, i) => !i || Math.hypot(p[0]-outline[i-1][0], p[1]-outline[i-1][1]) > 1e-8);
   if (points.length > 1 && Math.hypot(points[0][0]-points.at(-1)[0], points[0][1]-points.at(-1)[1]) < 1e-8) points.pop();
@@ -53,6 +53,37 @@ export function makeMaterialGlb(outline, thickness, material, textureBytes, face
   if (textureBytes) {
     gltf.images=[{bufferView:append(textureBytes),mimeType:'image/jpeg'}];gltf.textures=[{source:0}];pbr.baseColorTexture={index:0};
   }
+  if(Object.keys(faceColors).length){
+    const groups=new Map();
+    function addTriangles(face,start,count){
+      const color=faceColors[face]||'';
+      if(!groups.has(color))groups.set(color,[]);
+      groups.get(color).push(...indices.slice(start,start+count));
+    }
+    for(let i=0;i<caps.length;i+=3){
+      addTriangles('bottom',i*2,3);addTriangles('top',i*2+3,3);
+    }
+    for(let i=0;i<n;i++){
+      const start=area<0?points[(i+1)%n]:points[i];
+      let edge=outline.indexOf(start);
+      while(Math.hypot(outline[(edge+1)%outline.length][0]-start[0],outline[(edge+1)%outline.length][1]-start[1])<=1e-8)edge=(edge+1)%outline.length;
+      addTriangles('side:'+edge,caps.length*2+i*6,6);
+    }
+    const attributes=gltf.meshes[0].primitives[0].attributes;
+    gltf.meshes[0].primitives=[];
+    for(const [hex,triangles] of groups){
+      let materialIndex=0;
+      if(hex){
+        const linear=[1,3,5].map(i=>{
+          const value=parseInt(hex.slice(i,i+2),16)/255;
+          return value<=.04045?value/12.92:((value+.055)/1.055)**2.4;
+        });
+        materialIndex=gltf.materials.push({name:hex,pbrMetallicRoughness:{baseColorFactor:[...linear,1],metallicFactor:0,roughnessFactor:finish.roughness}})-1;
+      }
+      const accessor=gltf.accessors.push({bufferView:append(new Uint32Array(triangles),34963),componentType:5125,count:triangles.length,type:'SCALAR'})-1;
+      gltf.meshes[0].primitives.push({attributes,indices:accessor,material:materialIndex});
+    }
+  }
   if(faceSketches.length){
     gltf.materials.push({name:'Surface sketch',pbrMetallicRoughness:{baseColorFactor:[0.12,0.23,0.25,1],metallicFactor:0,roughnessFactor:1}});
     for(const sketch of faceSketches){
@@ -62,7 +93,7 @@ export function makeMaterialGlb(outline, thickness, material, textureBytes, face
       data.forEach((n,i)=>{min[i%3]=Math.min(min[i%3],n);max[i%3]=Math.max(max[i%3],n);});
       const accessor=gltf.accessors.length;
       gltf.accessors.push({bufferView:append(data,34962),componentType:5126,count:line.length,type:'VEC3',min,max});
-      gltf.meshes[0].primitives.push({attributes:{POSITION:accessor},mode:3,material:1});
+      gltf.meshes[0].primitives.push({attributes:{POSITION:accessor},mode:3,material:gltf.materials.length-1});
     }
   }
   gltf.buffers=[{byteLength:binSize}];

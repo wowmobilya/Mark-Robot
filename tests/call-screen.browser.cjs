@@ -215,6 +215,15 @@ test('active audio and video invite only the selected additional person to the e
 
 test('camera controls allow privacy before answer and reconnect an interrupted camera from the compact bar',async t=>{
  const {page,full,compact}=await outgoingMediaPage(t,'ringing',false,'video');
+ const mark=full.locator('.wf-call-mark');
+ assert.equal(await mark.getAttribute('aria-hidden'),'true');
+ for(const theme of ['light','dark']){
+  await page.evaluate(value=>document.documentElement.dataset.theme=value,theme);
+  assert.ok(await mark.evaluate(el=>getComputedStyle(el).maskImage.includes('mark-face.svg')&&getComputedStyle(el).backgroundColor===getComputedStyle(el.parentElement).color));
+  const artwork=full.getByRole('button',{name:'Camera off',exact:true}).locator('svg');
+  assert.equal(await artwork.getAttribute('focusable'),'false');
+  assert.ok(await artwork.evaluate(el=>getComputedStyle(el).stroke===getComputedStyle(el.parentElement).color));
+ }
  await full.getByRole('button',{name:'Camera off',exact:true}).click();assert.equal(await page.evaluate(()=>camera.enabled),false);
  await full.getByRole('button',{name:'Camera on',exact:true}).click();assert.equal(await page.evaluate(()=>camera.enabled),true);
  await page.evaluate(()=>{window.originalCamera=camera;Object.defineProperty(camera,'muted',{configurable:true,value:true});camera.dispatchEvent(new Event('mute'));});

@@ -384,6 +384,12 @@ test('signed-in sidebar keeps controls separate on phones, tablets and desktops 
       assert.equal(geometry.dir,lang==='ar'?'rtl':'ltr',label);assert.equal(geometry.correctEdge,true,label);
       assert.equal(geometry.nameClash,false,label+' brand text');assert.equal(geometry.logoClash,false,label+' logo');
       assert.ok(geometry.touchSize>=44,label+' close target');assert.equal(geometry.closeHit,'wfSidebarClose',label+' close accessible');
+      const other=page.locator('#sidebar .wf-group-toggle[aria-expanded="false"]:visible').first();
+      if(await other.count()){
+        assert.ok((await other.locator('.wf-group-hint').innerText()).trim(),label+' authorized section preview');
+        await other.focus();await page.keyboard.press('Home');
+        assert.ok(await page.locator('#sidebar .wf-group-toggle:visible').first().evaluate(n=>n===document.activeElement),label+' heading keyboard navigation');
+      }
       const group=page.locator('#sidebar .wf-group-toggle').first();
       if(await group.getAttribute('aria-expanded')==='false')await group.click();
       assert.equal(await group.getAttribute('aria-expanded'),'true',label+' open navigation group');

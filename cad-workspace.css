@@ -442,7 +442,7 @@ body:has(#page-cad.active) #mainContent { transition:none!important; }
 #page-cad.active .cad-command-panel {
   --cad-panel-enter-x:-14px; --cad-panel-enter-y:0px;
   inset-block:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-bottom));
-  inline-size:min(312px,68%,calc(100% - 70px));
+  inline-size:min(440px,calc(100% - 72px));
   align-content:start; gap:10px; padding:0 12px 12px;
   border:1px solid var(--border,var(--cad-rule)); border-radius:20px;
   background:var(--card,#fff); color:var(--text,#17303d);
@@ -494,6 +494,12 @@ body:has(#page-cad.active) #mainContent { transition:none!important; }
   border-radius:0; padding:8px 0 0;
 }
 #page-cad.active .cad-command-panel .cad-tools { padding:0; border:0; background:transparent; }
+#page-cad.active .cad-command-panel .cad-tools {
+  display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,102px),1fr));
+  gap:4px 8px; align-items:stretch;
+}
+#page-cad.active .cad-command-panel .cad-tools h3 {grid-column:1/-1;}
+#page-cad.active .cad-command-panel .cad-tools .cad-button {min-inline-size:0;white-space:normal;overflow-wrap:anywhere;}
 #page-cad.active .cad-command-panel .cad-button:not(.cad-primary) { border-color:transparent; text-align:start; justify-content:flex-start; }
 #page-cad.active .cad-command-panel .cad-button:not(.cad-primary):is(:hover,:active) {
   background:color-mix(in srgb,var(--brand-primary,#153847) 9%,var(--card,#fff));
@@ -508,6 +514,18 @@ body:has(#page-cad.active) #mainContent { transition:none!important; }
 #page-cad.active .cad-view-controls :is(.cad-appearance,[data-cad-action=intersectionSnap]) {grid-column:1/-1;}
 @media(max-width:360px) {
   #page-cad.active .cad-drawer-section .cad-view-controls { grid-template-columns:minmax(0,1fr); }
+}
+
+#page-cad.active .wf-cad:not(.cad-expanded):not(:fullscreen) {position:relative;}
+#page-cad.active .wf-cad > .cad-status:not(:empty) {
+  position:absolute; inset-block-start:8px; inset-inline:62px; z-index:3;
+  inline-size:fit-content; max-inline-size:calc(100% - 124px); margin:0 auto;
+  max-block-size:22dvh; overflow:auto;
+}
+#page-cad.active .cad-stage > .cad-trace-actions {
+  position:absolute; inset-inline:8px; inset-block-end:66px; z-index:3;
+  inline-size:fit-content; max-inline-size:calc(100% - 16px); margin-inline:auto;
+  border:1px solid var(--cad-rule); border-radius:12px; background:var(--card,#fff);
 }
 
 /* Keep the piece readable while analysis runs. */
@@ -588,3 +606,9 @@ body:has(#page-cad.active) #mainContent { transition:none!important; }
 .wf-cad .cad-dimension-dialog input {min-block-size:48px;font-size:1.15rem}
 .wf-cad .cad-dimension-actions {display:flex;justify-content:flex-end;gap:.5rem;flex-wrap:wrap}
 .wf-cad .cad-dimension-actions button {min-block-size:44px}
+
+.wf-cad .cad-sofa-figure { margin:12px 0; padding:8px; border:1px solid var(--cad-rule); border-radius:12px; }
+.wf-cad .cad-sofa-plan { display:block; width:100%; height:clamp(100px,20vh,180px); }
+.wf-cad .cad-sofa-plan rect { fill:#cbe0dc; stroke:var(--cad-teal); stroke-width:1; vector-effect:non-scaling-stroke; }
+.wf-cad .cad-sofa-plan [data-sofa-component="seat"] { fill:#e8eff1; }
+.wf-cad .cad-sofa-plan [data-sofa-component="back"] { fill:#81a5a8; }

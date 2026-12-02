@@ -62,6 +62,29 @@
     if(Math.abs(signedArea(pts))<0.000001) fail('badGeometry');
     return {type:'outline',x,y,points:pts};
   }
+  function chamferPoints(width,height,run,rise){
+    if(![width,height,run,rise].every(Number.isFinite)||run<=0||rise<=0||2*run>=width||2*rise>=height)fail('badGeometry');
+    return [[run,0],[width-run,0],[width,rise],[width,height-rise],
+      [width-run,height],[run,height],[0,height-rise],[0,rise]];
+  }
+  function boardCorners(part){
+    if(part.type==='panel'||part.type==='rounded')return {style:part.type};
+    if(part.type!=='outline'||part.points.length!==8)return null;
+    const {width,height}=size(part),run=part.points[0][0],rise=part.points[2][1];
+    if(!(run>0&&rise>0&&2*run<width&&2*rise<height))return null;
+    const expected=chamferPoints(width,height,run,rise);
+    if(!expected.every((p,i)=>p.every((n,j)=>Math.abs(n-part.points[i][j])<1e-7)))return null;
+    return {style:'chamfer',run,angle:Math.atan2(rise,run)*180/Math.PI};
+  }
+  function setBoardCorners(part,{style,width,height,radius,run,angle}){
+    const previous=boardCorners(part);
+    if(!previous)fail('badGeometry');
+    if(style!==previous.style&&((part.faceSketches||[]).some(s=>s.face.startsWith('side:'))||Object.keys(part.faceColors||{}).some(id=>id.startsWith('side:'))))fail('cornerSketched');
+    if(style==='panel'||style==='rounded')return {...part,type:style,width,height,radius};
+    if(style!=='chamfer'||!(angle>0&&angle<90))fail('badGeometry');
+    const rise=run*Math.tan(angle*Math.PI/180);
+    return {...part,type:'outline',points:chamferPoints(width,height,run,rise)};
+  }
   function size(p) {
     if(p.type==='circle') return {width:p.diameter,height:p.diameter};
     if(p.type==='outline'){const {width,height}=bounds(p.points);return {width,height};}
@@ -177,6 +200,20 @@
         out.radius=length(p.radius);
         if(2*p.radius>Math.min(p.width,p.height)) fail('badGeometry');
       }
+    }
+    if(p.faceColors!==undefined){
+      if(!p.faceColors||typeof p.faceColors!=='object'||Array.isArray(p.faceColors))fail('invalidProject');
+      const perimeter=partVertices(out),colors={};
+      for(const [face,color] of Object.entries(p.faceColors)){
+        if(face!=='top'&&face!=='bottom'){
+          if(!/^side:(0|[1-9][0-9]{0,2})$/.test(face))fail('badGeometry');
+          const i=Number(face.slice(5)),a=perimeter[i],b=perimeter[(i+1)%perimeter.length];
+          if(!a||Math.hypot(a[0]-b[0],a[1]-b[1])<1e-8)fail('badGeometry');
+        }
+        if(typeof color!=='string'||!/^#[0-9a-f]{6}$/i.test(color))fail('invalidProject');
+        colors[face]=color.toLowerCase();
+      }
+      if(Object.keys(colors).length)out.faceColors=colors;
     }
     if(p.faceSketches!==undefined)out.faceSketches=validateFaceSketches(p.faceSketches,out);
     const s=size(out);coordinate(out.x+s.width);coordinate(out.y+s.height);
@@ -363,5 +400,5 @@
     });
     return {ok:issues.length===0,unit,issues,parts:issues.length?[]:parts};
   }
-  return Object.freeze({limits,emptyProject,validateProject,validatePart,partVertices,makeOutline,size,area,summary,template,scopeKey,parseProject,exportProject,importDxf,exportDxf});
+  return Object.freeze({limits,emptyProject,validateProject,validatePart,partVertices,makeOutline,boardCorners,setBoardCorners,size,area,summary,template,scopeKey,parseProject,exportProject,importDxf,exportDxf});
 });
