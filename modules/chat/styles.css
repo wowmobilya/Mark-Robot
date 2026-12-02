@@ -651,3 +651,37 @@ html:not([data-theme=dark]) #page-chat .wf-chat-thread:has(.wf-chat-feed[data-wa
 #page-chat .wf-chat-latest-count {position:absolute;inset-block-start:-.35rem;inset-inline-end:-.25rem;padding:0 .35rem;min-width:1.15rem;border-radius:1rem;background:var(--primary);color:var(--on-primary,#fff);font-size:.75rem}
 
 .wf-chat-menu-actions button {min-height:44px}
+
+/* Mark wallpaper is an ink layer over each existing surface color. */
+#page-chat .wf-chat-side {
+  position:relative;
+}
+#page-chat :is(.wf-chat-side,.wf-chat-main,.wf-chat-settings-page,.wf-call-directory-page,.wf-chat-feed[data-wallpaper]:not([data-wallpaper=plain]):not([data-mark-paper])),
+dialog.wf-calling-panel .wf-call-stage {
+  isolation:isolate;
+}
+#page-chat .wf-chat-feed[data-wallpaper]:not([data-wallpaper=plain]):not([data-mark-paper]) {
+  position:relative;
+  background-image:none;
+}
+#page-chat :is(.wf-chat-side,.wf-chat-main:not(:has(.wf-chat-thread)),.wf-chat-settings-page,.wf-call-directory-page,.wf-chat-feed[data-wallpaper]:not([data-wallpaper=plain]):not([data-mark-paper]))::before,
+dialog.wf-calling-panel .wf-call-stage::before {
+  content:"";
+  position:absolute;
+  inset:0;
+  z-index:-1;
+  pointer-events:none;
+  background:currentColor;
+  opacity:.075;
+  mask:url("../../assets/mark-chat-doodles.svg?v=293") repeat 0 0/300px 300px;
+}
+html[data-theme=dark] #page-chat :is(.wf-chat-side,.wf-chat-main,.wf-chat-settings-page,.wf-call-directory-page,.wf-chat-feed)::before,
+dialog.wf-calling-panel .wf-call-stage::before {
+  opacity:.095;
+}
+@media(forced-colors:active) {
+  #page-chat :is(.wf-chat-side,.wf-chat-main,.wf-chat-settings-page,.wf-call-directory-page,.wf-chat-thread,.wf-chat-feed)::before,
+  dialog.wf-calling-panel .wf-call-stage::before {
+    display:none;
+  }
+}
