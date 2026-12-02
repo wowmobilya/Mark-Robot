@@ -46,7 +46,7 @@ function orbitMesh(spec){
     function vertex(i,z,normal,edge){
       const [u,v]=poly[i],xyz=vec(u,v,z).map((a,j)=>a+o[j]);
       const coords=grainAlongV?[v,u]:[u,v];
-      vertices.push(...xyz,...normal,coords[0]+seed*19,coords[1]+seed*13,edge?0.65:1);
+      vertices.push(...xyz,...normal,coords[0]+seed*19,coords[1]+seed*13+(edge?z:0),edge?0.65:1);
     }
     for(const triangle of tri){
       for(const z of [0,t]){
@@ -80,6 +80,42 @@ function orbitBasis(yaw,pitch){
   const cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
   return {right:[-sy,cy,0],up:[-cy*sp,-sy*sp,cp],eye:[cy*cp,sy*cp,sp]};
 }
+// Seamless material samples are shared by WebGL and the offline CPU rasterizer.
+const orbitTextures=new Map();
+function orbitFinish(material){
+  const name=String(material||"").toLowerCase();
+  if(/ترافرتين|ترافرتن|ترافيرتين|travert|رخام|marble|mermer/.test(name))return {kind:"stone",color:[.83,.78,.68],period:[740,560]};
+  if(/كريم|cream|أبيض|ابيض|white|عاجي|ivory|أسود|اسود|black|رمادي|gr[ae]y/.test(name))return {kind:"lacquer",color:finishColor(name),period:[430,430]};
+  if(/جوز|walnut|ceviz/.test(name))return {kind:"wood",color:[.47,.334,.254],period:[980,380]};
+  return {kind:"wood",color:finishColor(name),period:[950,380]};
+}
+function orbitTexture(kind){
+  if(orbitTextures.has(kind))return orbitTextures.get(kind);
+  const size=256,data=new Uint8Array(size*size),random=new Float32Array(size*size);
+  let seed=124967;
+  for(let i=0;i<random.length;i++){seed=(Math.imul(seed,1664525)+1013904223)>>>0;random[i]=seed/4294967296;}
+  function noise(x,y,nx,ny){
+    x*=nx;y*=ny;const ix=Math.floor(x),iy=Math.floor(y);
+    const u=x-ix,v=y-iy,s=u*u*(3-2*u),t=v*v*(3-2*v);
+    const read=(a,b)=>random[((a%nx+nx)%nx)*256+(b%ny+ny)%ny];
+    const a=read(ix,iy),b=read(ix+1,iy),c=read(ix,iy+1),d=read(ix+1,iy+1);
+    return (a+(b-a)*s)*(1-t)+(c+(d-c)*s)*t;
+  }
+  for(let j=0;j<size;j++)for(let i=0;i<size;i++){
+    const x=i/size,y=j/size,index=j*size+i;
+    let tone;
+    if(kind==="wood"){
+      const bent=y+.10*(noise(x,y,3,3)-.5)+.025*(noise(x,y,7,5)-.5);
+      tone=.29*(noise(x,bent,3,17)-.5)+.23*(noise(x,bent,9,91)-.5)+.07*(noise(x,bent,22,119)-.5);
+    }else if(kind==="stone"){
+      const bend=y+.17*(noise(x,y,5,4)-.5);
+      const bedding=noise(x,bend,9,26), pore=noise(x,bend,69,103);
+      tone=.30*(noise(x,y,8,9)-.5)+.18*(bedding-.5)-.62*Math.max(0,pore-.68);
+    }else tone=.025*(random[index]-.5);
+    data[index]=Math.max(0,Math.min(255,Math.round(128+255*tone)));
+  }
+  orbitTextures.set(kind,data);return data;
+}
 const orbitDot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
 function orbitGPU(canvas){
   const gl=canvas.getContext("webgl",{alpha:true,antialias:true,premultipliedAlpha:false});
@@ -99,26 +135,30 @@ function orbitGPU(canvas){
       gl_Position=vec4(dot(p,right)*scale.x,dot(p,up)*scale.y,-dot(p,eye)*.22,1.);
       n=aNormal;grain=aGrain;}`);
   const fs=shader(gl.FRAGMENT_SHADER,`
+    #ifdef GL_FRAGMENT_PRECISION_HIGH
+    precision highp float;
+    #else
     precision mediump float;
+    #endif
     varying vec3 grain,n;
-    uniform vec3 color;
+    uniform vec3 color,viewEye;
+    uniform vec2 period;
+    uniform sampler2D surface;
     void main(){
-      vec2 uv=grain.xy*.012;
-      float wave=sin(uv.x*.58+sin(uv.x*.18))*.65+sin(uv.x*1.35+uv.y*.24)*.12;
-      float lines=sin(uv.y*6.+wave*5.)*.55+sin(uv.y*11.3+wave*8.6)*.25;
-      float soft=sin(uv.y*2.3+wave)*.7;
-      float fiber=sin(uv.y*48.+wave*11.+sin(uv.x*1.2));
-      float textureFactor=1.+grain.z*(lines*.031+soft*.044+fiber*.011);
-      float light=.73+.32*max(dot(normalize(n),normalize(vec3(-.42,-.56,.82))),0.)+.09*n.z;
-      gl_FragColor=vec4(color*textureFactor*light,1.);
+      vec3 normal=normalize(n),key=normalize(vec3(-.42,-.56,.82));
+      float grainTone=texture2D(surface,fract(grain.xy/period)).r-.502;
+      float light=.77+.26*max(dot(normal,key),0.)+.075*normal.z;
+      float sheen=.032*pow(max(dot(normal,normalize(viewEye+key)),0.),9.);
+      gl_FragColor=vec4(color*(1.+grainTone*.32*grain.z)*light+sheen,1.);
     }`);
   const program=gl.createProgram();gl.attachShader(program,vs);gl.attachShader(program,fs);gl.linkProgram(program);
   if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
   gl.deleteShader(vs);gl.deleteShader(fs);gl.useProgram(program);
-  const un=Object.fromEntries(["center","delta","right","up","eye","scale","radius","color"].map(k=>[k,gl.getUniformLocation(program,k)]));
+  const un=Object.fromEntries(["center","delta","right","up","eye","viewEye","scale","radius","color","period","surface"].map(k=>[k,gl.getUniformLocation(program,k)]));
   const at=["aPos","aNormal","aGrain"].map(k=>gl.getAttribLocation(program,k));at.forEach(a=>gl.enableVertexAttribArray(a));
   gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.clearColor(0,0,0,0);
-  let buffer=null,previous=null;
+  const texture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,texture);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+  let buffer=null,previous=null,lastFinish;
   return function draw(mesh,camera,color){
     if(previous!==mesh){
       if(buffer)gl.deleteBuffer(buffer);buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
@@ -131,18 +171,24 @@ function orbitGPU(canvas){
     const {basis,scale,explode}=camera;
     gl.uniform3fv(un.center,mesh.center);gl.uniform1f(un.radius,mesh.radius);gl.uniform2fv(un.scale,scale);
     for(const k of ["right","up","eye"])gl.uniform3fv(un[k],basis[k]);
-    gl.uniform3fv(un.color,color);
+    if(lastFinish!==color.kind){
+      gl.texImage2D(gl.TEXTURE_2D,0,gl.LUMINANCE,256,256,0,gl.LUMINANCE,gl.UNSIGNED_BYTE,orbitTexture(color.kind));gl.generateMipmap(gl.TEXTURE_2D);lastFinish=color.kind;
+    }
+    gl.uniform3fv(un.viewEye,basis.eye);gl.uniform1i(un.surface,0);gl.uniform2fv(un.period,color.period);gl.uniform3fv(un.color,color.color);
     for(const p of mesh.parts){gl.uniform3fv(un.delta,p.offset.map(v=>v*explode));gl.drawArrays(gl.TRIANGLES,p.start,p.vertices.length/9);}
   };
 }
 function orbitSoftware(canvas){
   const ctx=canvas.getContext("2d",{alpha:true});if(!ctx)throw Error("تعذّر تشغيل المنظور ثلاثي الأبعاد.");
-  const grainLut=Array.from({length:1024},(_,i)=>Math.sin(i*Math.PI/512));
+
   let pixels,depth;
   return function draw(mesh,camera,color){
     const width=canvas.width,height=canvas.height;
     if(!pixels||width!==pixels.width||height!==pixels.height){pixels=ctx.createImageData(width,height);depth=new Float32Array(width*height);}
     pixels.data.fill(0);depth.fill(-Infinity);
+    const texture=orbitTexture(color.kind),kx=256/color.period[0],ky=256/color.period[1];
+    const key=[-.42,-.56,.82].map(v=>v/Math.hypot(.42,.56,.82));
+    const half=camera.basis.eye.map((v,i)=>v+key[i]),halfLength=Math.hypot(...half)||1;
     const {basis,scale,explode}=camera,bytes=pixels.data,sx=scale[0]*width/(2*mesh.radius),sy=scale[1]*height/(2*mesh.radius);
     for(const part of mesh.parts){
       const shift=part.offset.map((v,i)=>v*explode-mesh.center[i]),v=part.vertices;
@@ -156,8 +202,9 @@ function orbitSoftware(canvas){
         if(Math.abs(area)<0.01)continue;
         const x0=Math.max(0,Math.floor(Math.min(a[0],b[0],c[0]))),x1=Math.min(width-1,Math.ceil(Math.max(a[0],b[0],c[0])));
         const y0=Math.max(0,Math.floor(Math.min(a[1],b[1],c[1]))),y1=Math.min(height-1,Math.ceil(Math.max(a[1],b[1],c[1])));
-        const shade=.73+.32*Math.max(0,(-.42*v[i+3]-.56*v[i+4]+.82*v[i+5])/1.077)+.09*v[i+5];
-        const r=color[0]*shade*255,g=color[1]*shade*255,bl=color[2]*shade*255;
+        const shade=.77+.26*Math.max(0,key[0]*v[i+3]+key[1]*v[i+4]+key[2]*v[i+5])+.075*v[i+5];
+        const shine=.032*255*Math.pow(Math.max(0,(half[0]*v[i+3]+half[1]*v[i+4]+half[2]*v[i+5])/halfLength),9);
+        const [r,g,bl]=color.color.map(channel=>channel*shade*255);
         for(let y=y0;y<=y1;y++){
           const py=y+.5-a[1];let u=((x0+.5-a[0])*acy-py*acx)/area, vv=(abx*py-aby*(x0+.5-a[0]))/area;
           for(let x=x0;x<=x1;x++,u+=acy/area,vv-=aby/area){
@@ -166,9 +213,11 @@ function orbitSoftware(canvas){
             if(z<depth[idx])continue;
             depth[idx]=z;
             const gx=a[3]+u*(b[3]-a[3])+vv*(c[3]-a[3]),gy=a[4]+u*(b[4]-a[4])+vv*(c[4]-a[4]);
-            const warp=grainLut[Math.floor(gx*.75)&1023]*47;
-            const tone=1+v[i+8]*(.037*grainLut[Math.floor(gy*12+warp)&1023]+.04*grainLut[Math.floor(gy*4.6+warp*.65)&1023]);
-            const k=idx*4;bytes[k]=r*tone;bytes[k+1]=g*tone;bytes[k+2]=bl*tone;bytes[k+3]=255;
+            const uTex=gx*kx-.5,vTex=gy*ky-.5,tx=Math.floor(uTex),ty=Math.floor(vTex),fx=uTex-tx,fy=vTex-ty;
+            const l=tx&255,rgt=(tx+1)&255,top=(ty&255)*256,btm=((ty+1)&255)*256;
+            const sample=((1-fx)*texture[top+l]+fx*texture[top+rgt])*(1-fy)+((1-fx)*texture[btm+l]+fx*texture[btm+rgt])*fy;
+            const tone=1+v[i+8]*(sample-128)*(.32/255);
+            const k=idx*4;bytes[k]=r*tone+shine;bytes[k+1]=g*tone+shine;bytes[k+2]=bl*tone+shine;bytes[k+3]=255;
           }
         }
       }
@@ -199,8 +248,29 @@ function orbitShadowCanvas(target,mesh,camera){
       polygon([ring[0][i],ring[0][j],ring[1][j],ring[1][i]]);
     }
   }
-  ctx.save();ctx.globalAlpha=.16;ctx.filter="blur("+Math.max(1,Math.min(w,h)*.011)+"px)";ctx.drawImage(mask,0,0);
-  ctx.globalAlpha=.05;ctx.filter="blur("+Math.max(1,Math.min(w,h)*.003)+"px)";ctx.drawImage(mask,0,0);ctx.restore();
+  ctx.save();
+  const blur=Math.max(1,Math.min(w,h)*.025);
+  if("filter" in ctx){ctx.globalAlpha=.19;ctx.filter="blur("+blur+"px)";ctx.drawImage(mask,0,0);ctx.filter="none";}
+  else{
+    const coarse=orbitShadowCanvas.coarse??=document.createElement("canvas");
+    coarse.width=Math.max(4,Math.ceil(w/blur));coarse.height=Math.max(4,Math.ceil(h/blur));
+    const c=coarse.getContext("2d");c.drawImage(mask,0,0,coarse.width,coarse.height);
+    ctx.globalAlpha=.19;ctx.drawImage(coarse,0,0,w,h);
+  }
+  // Contact shadows stay close to the floor footprint of each touching panel.
+  ctx.fillStyle="#514333";ctx.globalAlpha=.16;
+  for(const part of mesh.parts){
+    const shift=part.offset.map(v=>v*explode),floor=mesh.floor;
+    const bottom=part.rings.flat().filter(p=>Math.abs(p[2]+shift[2]-floor)<.01);
+    if(bottom.length<3)continue;
+    const points=bottom.map(p=>{const pos=p.map((v,i)=>v+shift[i]-mesh.center[i]);return [w/2+orbitDot(pos,basis.right)*sx,h/2-orbitDot(pos,basis.up)*sy];});
+    const cx=points.reduce((s,p)=>s+p[0],0)/points.length,cy=points.reduce((s,p)=>s+p[1],0)/points.length;
+    // Vertical panel edges form rectangles; a horizontal panel already has its ordered floor ring.
+    if(bottom.length!==part.rings[0].length || bottom[0]!==part.rings[0][0] || bottom.at(-1)!==part.rings[0].at(-1))points.sort((a,b)=>Math.atan2(a[1]-cy,a[0]-cx)-Math.atan2(b[1]-cy,b[0]-cx));
+    ctx.beginPath();ctx.moveTo(...points[0]);for(const p of points.slice(1))ctx.lineTo(...p);ctx.closePath();
+    ctx.shadowColor="#4d4032";ctx.shadowBlur=blur*.4;ctx.fill();
+  }
+  ctx.restore();
 }
 function initOrbit(){
   let canvas=$("orbit"),draw,software=false,mesh=null,color,frame=0,lastCamera=null;
@@ -282,7 +352,7 @@ function initOrbit(){
       return new Promise((resolve,reject)=>output.toBlob(blob=>blob?resolve(blob):reject(Error("تعذّر إخراج صورة المنظور.")),"image/png"));
     },
     show(spec){
-      mesh=orbitMesh(spec);color=finishColor(spec.material||spec.parameters?.material);
+      mesh=orbitMesh(spec);color=orbitFinish(spec.material||spec.parameters?.material);
       const b=orbitBasis(-.95,.40),limits=[Infinity,-Infinity,Infinity,-Infinity];
       for(const part of mesh.parts){
         const v=part.vertices;

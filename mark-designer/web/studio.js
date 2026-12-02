@@ -10,16 +10,24 @@
   const frame=document.createElement("div");frame.className="studio-body";main.before(rail);main.append(frame);
   const stage=document.querySelector(".visual");stage.classList.add("studio-stage");
   const inspector=document.createElement("section");inspector.className="studio-inspector";
-  const actions=document.createElement("div");actions.className="studio-actions";
   // Keep every geometry control and the export button in their original form.
   form.append(stage,inspector);form.className="studio-layout";frame.append(form);
   const element=selector=>document.querySelector(selector);
+  function group(label,...children){
+    const fold=document.createElement("details"),heading=document.createElement("summary");
+    heading.textContent=label;fold.className="studio-fold";fold.append(heading,...children);return fold;
+  }
+  const editor=$("pieceEditor").closest("details");
+  const steps=$("steps").closest("label"),joint=$("joint").closest(".pair"),materials=$("material").closest(".pair");
+  const assembly=group("الخامة وطريقة التجميع",joint,materials,steps);
+  const ref=group("النماذج المعتمدة",element(".reference-select"));
+  const imageResult=group("تحليل الصورة",element(".analysis"));
+  $("file").addEventListener("change",()=>{imageResult.open=true;});
+  $("cameraFile").addEventListener("change",()=>{imageResult.open=true;});
   const tabs=[
-    ["model","الموديل","cube",[element(".settings")]],
-    ["brief","مساعد مارك","spark",[element(".brief"),element(".reference-select"),element(".analysis")]],
-    ["hardware","الإكسسوارات","nut",[element(".hardware")]],
-    ["files","التصدير","export",[element(".export"),$("geometryWarnings"),$("status")]],
-    ["history","أعمالي","clock",[element(".recent-jobs")]]
+    ["model","التصميم","cube",[element(".brief"),element(".settings"),assembly,ref,imageResult]],
+    ["hardware","القطع","nut",[editor,element(".hardware")]],
+    ["files","الملفات","export",[element(".export"),$("geometryWarnings"),$("status"),element(".recent-jobs")]]
   ];
   const paths={cube:"m12 2 9 5v10l-9 5-9-5V7Zm-9 5 9 5 9-5m-9 5v10",spark:"m12 3 2.6 6.4L21 12l-6.4 2.6L12 21l-2.6-6.4L3 12l6.4-2.6Z",nut:"m8 3 8 0 5 9-5 9H8l-5-9Zm7 9a3 3 0 1 1-6 0 3 3 0 1 1 6 0",export:"M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5",clock:"M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0m-9-5v6l4 2",exit:"m10 6 6 6-6 6M4 12h11"};
   function icon(key){
@@ -36,8 +44,9 @@
     const head=document.createElement("h2");head.className="studio-tool-title";head.textContent=label;section.append(head,...children);
     inspector.append(section);button.setAttribute("aria-controls",section.id);button.onclick=()=>select(id,true);
   }
+  window.mountCadReferences?.($("filesPanel"));
   const mark=element(".mark-job");mark.classList.add("studio-mark");inspector.prepend(mark);
-  const notice=$("modeNotice");inspector.append(notice);
+  const notice=$("modeNotice");const preferences=group("خيارات مارك",element(".job-controls"),notice);mark.append(preferences);
   const previewButton=document.createElement("button");previewButton.type="button";previewButton.className="return-preview secondary";previewButton.textContent="الرجوع إلى المعاينة";previewButton.onclick=()=>{tab(true);stage.scrollIntoView({block:"start",behavior:"smooth"});};inspector.append(previewButton);
   const stageHead=stage.querySelector(".section-head h2");stageHead.textContent="معاينة الموديل";
   $("planTab").textContent="مجسّم 3D";$("photoTab").textContent="صورة المرجع";
@@ -49,12 +58,30 @@
   }
   form.addEventListener("input",update);form.addEventListener("change",update);form.addEventListener("click",()=>setTimeout(update,0));
   form.addEventListener("invalid",event=>{const panel=event.target.closest(".studio-tool-panel");if(panel)select(panel.id.replace(/Panel$/,""));},true);
-  $("viewJobResults").addEventListener("click",()=>select("history",true));
-  const jump=document.createElement("button");jump.type="button";jump.className="studio-export";jump.textContent="ملفات التصنيع";jump.prepend(icon("export"));jump.onclick=()=>select("files",true);details.append(jump);
+  $("viewJobResults").addEventListener("click",()=>select("files",true));
+  const jump=document.createElement("button");jump.type="button";jump.className="studio-export";jump.textContent="تصدير";jump.prepend(icon("export"));jump.onclick=()=>select("files",true);details.append(jump);
   const back=document.createElement("button");back.type="button";back.className="studio-back";back.append(icon("exit"),document.createTextNode("العودة إلى مارك"));
   if(parent!==window){rail.append(back);back.onclick=()=>typeof window.exitMarkDesigner==="function"?window.exitMarkDesigner():parent.postMessage({type:"MARK_DESIGNER_EXIT"},location.origin);}
-  const hw=element(".hardware>details");if(hw)hw.open=true;
+  const hw=element(".hardware>details");if(hw)hw.open=false;
   const now=element(".intro");if(now)now.remove();element("body>header")?.remove();element(".layout")?.remove();
+  function syncIdentity(){
+    try{
+      if(parent===window)return;
+      const host=parent.document.documentElement,css=parent.getComputedStyle(host);
+      for(const key of ["bg","card","input","nav","text","text2","muted","border","gold","gold2","gold-light"]){
+        const value=css.getPropertyValue("--"+key).trim();if(value)document.documentElement.style.setProperty("--mark-"+key,value);
+      }
+      document.documentElement.dataset.markTheme=host.getAttribute("data-theme")||parent.document.body.getAttribute("data-theme")||"light";
+      const font=parent.getComputedStyle(parent.document.body).fontFamily;
+      if(font && css.getPropertyValue("--nav").trim())document.documentElement.style.setProperty("--studio-font",font);
+    }catch{}
+  }
+  syncIdentity();
+  if(parent!==window)try{
+    const observer=new MutationObserver(syncIdentity);
+    [parent.document.documentElement,parent.document.body].forEach(el=>observer.observe(el,{attributes:true,attributeFilter:["data-theme","class","style"]}));
+    window.addEventListener("pagehide",()=>observer.disconnect(),{once:true});
+  }catch{}
   select("model");update();$("planTab").click();document.body.classList.add("studio-ready");
 })();
 
