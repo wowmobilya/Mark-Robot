@@ -111,6 +111,24 @@ test('assembly measurements, placement, joint records and STEP use common millim
   await p.locator('[data-file="project"]').setInputFiles({name:'assembly.markcad.json',mimeType:'application/json',buffer:Buffer.from(core.exportProject(project))});
   await chooseView(p,'photo3d');
   const preview=p.locator('.cad-inline-preview');
+  const orbit=preview.locator('.cad-orbit-surface');
+  await orbit.locator('[data-solid-face]').first().waitFor();
+  const span=()=>orbit.evaluate(n=>n.viewBox.baseVal.width);
+  const initialSpan=await span();
+  await orbit.press('ArrowRight');
+  assert.equal(await span(),initialSpan);
+  const anchor=await orbit.evaluate(n=>{
+    const r=n.getBoundingClientRect(),x=r.left+r.width*.7,y=r.top+r.height*.4;
+    const p=new DOMPoint(x,y).matrixTransform(n.getScreenCTM().inverse());
+    return {x,y,u:p.x,v:p.y};
+  });
+  await p.mouse.move(anchor.x,anchor.y);await p.mouse.wheel(0,-100);
+  await p.waitForFunction(initial=>document.querySelector('.cad-orbit-surface').viewBox.baseVal.width<initial,initialSpan);
+  const screen=await orbit.evaluate((n,{u,v})=>{
+    const p=new DOMPoint(u,v).matrixTransform(n.getScreenCTM());return [p.x,p.y];
+  },anchor);
+  assert.ok(Math.hypot(screen[0]-anchor.x,screen[1]-anchor.y)<1);
+  await orbit.press('Home');
   const inspect=()=>preview.getByText('Measure and assemble',{exact:true}).click();
   async function setPoints(){
     await inspect();await preview.getByText('Choose a vertex',{exact:true}).first().click();
