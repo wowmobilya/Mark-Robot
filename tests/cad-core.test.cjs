@@ -329,3 +329,15 @@ test('manual support inset accepts the same safe placement as automatic on a lar
   assert.ok(inset>250);
   assert.deepEqual(cad.template('coffeeTable',x=>x,{...base,inset}),auto);
 });
+
+test('table descriptions distinguish overall height from shelf height and reject contradictory values',()=>{
+  const data=cad.tableCommand('طاولة دائرية قطر ٨٥ سم وارتفاع ٤٢ سم من جوز مع رف ارتفاع الرف ١٤ سم، القاعدة من كونتره');
+  assert.deepEqual(data,{shape:'circle',width:850,height:420,shelf:true,shelfHeight:140,finish:'turkish-walnut',baseStyle:'panels',baseFinish:'plywood'});
+  const parts=cad.template('coffeeTable',x=>x,data);
+  assert.equal(parts[0].diameter,850);
+  assert.equal(parts.at(-1).pose.origin[2],140);
+  assert.deepEqual(cad.tableCommand('مستطيلة 105 × 50 × 42 سم، أربع أرجل'),{shape:'panel',width:1050,depth:500,height:420,baseStyle:'legs'});
+  assert.deepEqual(cad.tableCommand('width 1.1 m'),{width:1100});
+  assert.throws(()=>cad.tableCommand('العرض ٨٠ سم، العرض ١٢٠ سم'),/conflictingTableCommand/);
+  assert.throws(()=>cad.tableCommand('طاولة عائمة بلا مقاسات محددة'),/invalidTableCommand/);
+});

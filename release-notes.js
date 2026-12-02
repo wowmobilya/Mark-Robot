@@ -293,7 +293,12 @@
     intro:['Build and reuse table designs in MarkCAD.','صمّم الطاولات واحفظ قوالبها في مارك كاد.','MarkCAD’de sehpa tasarlayın ve şablonları kullanın.','Concevez des tables et réutilisez leurs modèles.','Создавайте и сохраняйте модели столиков.'],
     entries:[['Table construction and cut files','تركيب الطاولة وملفات القص','Sehpa montajı ve kesim dosyaları','Assemblage et fichiers de découpe','Сборка и файлы раскроя'],['Choose posts or side panels, add a shelf, set separate finishes, and export cut files.','اختر الأرجل أو اللوحين، وأضف رفاً، واضبط خامات السطح والقاعدة، وصدّر ملفات القص.','Ayak veya yan panel seçin, raf ekleyin ve kesim dosyalarını dışa aktarın.','Choisissez des pieds ou des panneaux, ajoutez une étagère et exportez la découpe.','Выберите ножки или боковины, добавьте полку и экспортируйте раскрой.']]
   };
+  const tableDescriptionUpdate={
+    intro:['Preview an editable table from a description.','عاين طاولة قابلة للتعديل من وصفك.','Tariften düzenlenebilir bir sehpa önizleyin.','Prévisualisez une table modifiable à partir d’une description.','Просматривайте редактируемый столик по описанию.'],
+    entries:[['Text and dictation','الوصف والإملاء','Metin ve dikte','Texte et dictée','Текст и диктовка'],['Describe the dimensions, shape, materials and shelf. Review the result before adding it to the project.','صف المقاسات والشكل والخامات والرف، ثم راجع الناتج قبل إضافته إلى المشروع.','Boyutları, biçimi ve malzemeleri tarif edip sonucu inceleyin.','Décrivez les cotes, la forme et les matériaux puis examinez le résultat.','Опишите размеры, форму и материалы и проверьте результат.']]
+  };
   const releases={
+    '387':{main:tableDescriptionUpdate,admin:tableDescriptionUpdate},
     '386':{main:tableStudioUpdate,admin:tableStudioUpdate},
     '385':{main:upholsteryControlsUpdate,admin:upholsteryControlsUpdate},
     '384':{main:isolatePartUpdate,admin:isolatePartUpdate},

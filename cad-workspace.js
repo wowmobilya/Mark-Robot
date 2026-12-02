@@ -892,12 +892,50 @@
           status.textContent=add.disabled?t('tooLarge'):'';
         }catch(error){status.textContent=t(['tableSupportFit','tableShelfFit'].includes(error.message)?error.message:'tableDimensionsInvalid');add.disabled=exportTable.disabled=exportCsv.disabled=saveTable.disabled=true;}
       }
+      const instruction=field('tableInstruction',undefined,'textarea');
+      instruction.input.rows=3;instruction.input.maxLength=500;
+      instruction.input.placeholder=t('tableInstructionExample');
+      let recognizer=null;
+      const speech=btn('dictateSeating',()=>{
+        if(recognizer){recognizer.stop();return;}
+        const Recognition=root.SpeechRecognition||root.webkitSpeechRecognition;
+        if(!Recognition)return;
+        const session=new Recognition();recognizer=session;
+        session.lang=lang==='ar'?'ar-SY':'en-US';session.interimResults=false;
+        session.onresult=event=>{
+          const line=event.results?.[0]?.[0]?.transcript;
+          if(dialog.open&&guard()&&typeof line==='string')instruction.input.value=line.slice(0,500);
+        };
+        session.onerror=()=>{if(dialog.open&&guard())status.textContent=t('seatingVoiceUnavailable');};
+        session.onend=()=>{recognizer=null;speech.setAttribute('aria-pressed','false');};
+        try{session.start();speech.setAttribute('aria-pressed','true');}
+        catch{recognizer=null;status.textContent=t('seatingVoiceUnavailable');}
+      });
+      speech.hidden=!(root.SpeechRecognition||root.webkitSpeechRecognition);
+      speech.setAttribute('aria-pressed','false');
+      dialog.addEventListener('close',()=>recognizer?.abort(),{once:true});
+      const readCommand=btn('tableInterpret',()=>{
+        try{
+          const patch=core.tableCommand(instruction.input.value),current=spec();
+          const supportSize=patch.baseStyle&&patch.baseStyle!==current.baseStyle?(patch.baseStyle==='legs'?55:24):current.supportSize;
+          const proposed={...current,...patch,supportSize};
+          if(patch.baseStyle==='legs'&&patch.shelf===undefined)proposed.shelf=false;
+          core.template(key,t,proposed);
+          setSpec(proposed);lastBase=baseStyle.input.value;refresh();
+        }catch(error){
+          const known=['tableSupportFit','tableShelfFit','invalidTableCommand','conflictingTableCommand'];
+          status.textContent=t(known.includes(error.message)?error.message:'tableDimensionsInvalid');
+        }
+      });
+      const command=el('details','cad-seating-stock'),commandActions=el('div','cad-sheet-controls');
+      commandActions.append(speech,readCommand);
+      command.append(el('summary','',t('tableInstruction')),instruction.label,commandActions);
       const resetTable=btn('resetTableSettings',()=>{
         setSpec(defaultSpec);lastBase=baseStyle.input.value;refresh();
       });
       const actions=el('div','cad-photo-actions');actions.append(add,btn('cancel',()=>dialog.close()));
       const body=el('div','cad-seating-body'),preview=el('section','cad-seating-preview'),configuration=el('section','cad-seating-controls');
-      preview.append(figure,views);configuration.append(preset.label,shape.label,finish.label,settings,roomPreset,stock,metrics,details,fileTools);
+      preview.append(figure,views);configuration.append(command,preset.label,shape.label,finish.label,settings,roomPreset,stock,metrics,details,fileTools);
       configuration.addEventListener('input',refresh);body.append(preview,configuration);
       const header=el('header','cad-seating-header');header.append(heading,resetTable);
       dialog.append(header,body,status,actions);
