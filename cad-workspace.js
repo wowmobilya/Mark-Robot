@@ -1435,7 +1435,7 @@
         if(initial===5)buildLibrary(part.finish||'oak');else render();
         if(selectedPart){
           try{
-            const {mountAssemblyTools}=await import(new URL('cad-assembly-tools.mjs?v=350',scriptBase));
+            const {mountAssemblyTools}=await import(new URL('cad-assembly-tools.mjs?v=367',scriptBase));
             if(!alive||!panel.isConnected||sequence!==viewSequence||owner!==epoch||version!==revision||!guard())return;
             assemblyTools=mountAssemblyTools({el,svg,btn,field,option,t,geometry,part,pieces,project,preview,nav,
               pretty,scriptBase,render,selectPart,active:()=>panel.isConnected&&version===revision&&owner===epoch&&guard()&&beforeAction(),

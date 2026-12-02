@@ -114,8 +114,8 @@ test('assembly measurements, placement, joint records and STEP use common millim
   const inspect=()=>preview.getByText('Measure and assemble',{exact:true}).click();
   async function setPoints(){
     await inspect();await preview.getByText('Choose a vertex',{exact:true}).first().click();
-    await field(p,'anchorPart').selectOption('a');await field(p,'anchorVertex').selectOption('0,0');await btn(p,'addAnchor').click();
-    await field(p,'anchorPart').selectOption('b');await field(p,'anchorVertex').selectOption('0,0');await btn(p,'addAnchor').click();
+    await field(p,'anchorPart').selectOption('a');await field(p,'anchorVertex').selectOption('0,0,mid');await btn(p,'addAnchor').click();
+    await field(p,'anchorPart').selectOption('b');await field(p,'anchorVertex').selectOption('0,0,mid');await btn(p,'addAnchor').click();
   }
   await setPoints();assert.match(await preview.locator('output.cad-status').innerText(),/Distance 200 mm/);
   await field(p,'jointType').selectOption('dowel');await btn(p,'recordJoint').click();

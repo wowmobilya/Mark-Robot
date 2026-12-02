@@ -29,13 +29,16 @@ export function mountAssemblyTools({el,svg,btn,field,option,t,geometry,part,piec
     const piece=byId.get(vertexPart.input.value);
     for(const [level,label] of [[0,'faceBottom'],[1,'faceTop']])piece.points.forEach((_,i)=>{
       vertex.input.append(option(level+','+i,t(label)+' · '+(i+1)));
+      if(['panel','outline'].includes(piece.source.type))vertex.input.append(option(level+','+i+',mid',t(label)+' · '+t('edgeMidpoint')+' '+(i+1)));
     });
   }
   vertexPart.input.onchange=vertexOptions;vertexOptions();
   const add=btn('addAnchor',()=>{
     if(!active())return;
-    const piece=byId.get(vertexPart.input.value),[level,i]=vertex.input.value.split(',').map(Number);
-    addPoint({partId:piece.source.id,local:[...piece.points[i],level*piece.depth]});
+    const piece=byId.get(vertexPart.input.value),[level,index,kind]=vertex.input.value.split(',');
+    const i=Number(index),a=piece.points[i],b=piece.points[(i+1)%piece.points.length];
+    const xy=kind==='mid'?a.map((n,k)=>(n+b[k])/2):a;
+    addPoint({partId:piece.source.id,local:[...xy,Number(level)*piece.depth]});
   });
   const anchors=el('details','cad-face-paint'),anchorFields=el('div','cad-view-controls');
   anchorFields.append(vertexPart.label,vertex.label,add);anchors.append(el('summary','cad-button',t('anchorVertex')),anchorFields);

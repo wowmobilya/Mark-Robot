@@ -78,6 +78,10 @@
     }
     line(state.outline,"#39dbc9",state.outline.length>=3);line(state.reference,"#ffba54");state.measures.forEach(p=>line(p,"#90adff"));line(pending,"#eeeeff");
     stats.textContent=scale()?t(24)+" · "+(+scale().toFixed(5))+" mm/px":"";
+    if(scale()&&state.outline.length>=3){
+      const extent=i=>{const values=state.outline.map(p=>p[i]);return +((Math.max(...values)-Math.min(...values))*scale()).toFixed(2);};
+      stats.textContent+=' · '+extent(0)+' × '+extent(1)+' mm';
+    }
     distances.replaceChildren(...state.measures.map(pair=>{const li=el("li");li.textContent=(+(distance(...pair)*scale()).toFixed(3))+" mm";return li;}));
     for(const [idx,key] of [[3,"cal"],[4,"measure"],[5,"trace"]])buttons[idx].setAttribute("aria-pressed",String(mode===key));
     buttons[4].disabled=buttons[5].disabled=buttons[6].disabled=!scale();buttons[9].disabled=state.reference.length!==2;buttons[27].disabled=!(scale()&&state.outline.length>=3);
@@ -88,6 +92,29 @@
     if(!sourced()||!open)return;
     const rect=canvas.getBoundingClientRect(),{x,y,s}=box(rect),point=[(event.clientX-rect.left-x)/s,(event.clientY-rect.top-y)/s];
     if(point[0]<0||point[1]<0||point[0]>photo.naturalWidth||point[1]>photo.naturalHeight)return;
+    if(mode==="trace"&&scale()){
+      const nearest=state.outline.map(p=>distance(p,point)*s);
+      const index=nearest.indexOf(Math.min(...nearest));
+      if(index>=0&&nearest[index]<=12){
+        const original=state.outline[index].slice(),owner=state,method=state.method;
+        const pointer=event.pointerId;
+        canvas.setPointerCapture(pointer);
+        const move=e=>{
+          if(e.pointerId!==pointer||state!==owner||!sourced())return;
+          const rect=canvas.getBoundingClientRect(),v=box(rect);
+          owner.outline[index]=[Math.max(0,Math.min(photo.naturalWidth,(e.clientX-rect.left-v.x)/v.s)),Math.max(0,Math.min(photo.naturalHeight,(e.clientY-rect.top-v.y)/v.s))];
+          owner.method="manual";draw();
+        };
+        const finish=e=>{
+          if(e.pointerId!==pointer)return;
+          canvas.removeEventListener("pointermove",move);canvas.removeEventListener("lostpointercapture",finish);
+          canvas.removeEventListener("pointerup",finish);canvas.removeEventListener("pointercancel",finish);
+          if(e.type!=="pointerup"&&state===owner){owner.outline[index]=original;owner.method=method;draw();}
+          canvas.onpointerdown=capture;
+        };
+        canvas.onpointerdown=null;canvas.addEventListener("pointermove",move);canvas.addEventListener("pointerup",finish);canvas.addEventListener("pointercancel",finish);canvas.addEventListener("lostpointercapture",finish);return;
+      }
+    }
     if(mode==="cal"){
       if(state.reference.length===2){state.reference=[];state.referenceMM=null;state.measures=[];length.value="";}
       if(!state.reference.length||distance(state.reference[0],point)>.01)state.reference.push(point);

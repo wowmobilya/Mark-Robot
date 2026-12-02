@@ -60,6 +60,13 @@ test('drawing a photographed L creates its detected, calibrated outline and ente
   await page.locator('#photoRefLength').fill('120');
   const section=page.locator('#photoMeasurePanel');
   await section.locator('button').filter({hasText:/تثبيت المقياس|Set scale/}).click();
+  await section.locator('button').nth(2).click();
+  await canvas.scrollIntoViewIfNeeded();
+  const before=await snapshot(),bounds=await canvas.boundingBox();
+  const [w,h]=before.image,ratio=Math.min(bounds.width/w,bounds.height/h);
+  const [px,py]=before.outline[0],x=bounds.x+(bounds.width-w*ratio)/2+px*ratio,y=bounds.y+(bounds.height-h*ratio)/2+py*ratio;
+  await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x+3,y+4);await page.mouse.up();
+  const edited=await snapshot();assert.equal(edited.outline.length,6);assert.notDeepEqual(edited.outline[0],before.outline[0]);
   await page.locator('#photoPanelThickness').fill('16');
   await section.locator('button').filter({hasText:/^(إنشاء|Create)$/}).click();
   assert.equal(await page.locator('#family').inputValue(),'photo_panel');

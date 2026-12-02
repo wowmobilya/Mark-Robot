@@ -339,6 +339,7 @@
     assemblyPlan:["Frame assembly plan","مخطط تركيب الهيكل","İskelet montaj planı","Plan de montage de l’ossature","Сборочный план каркаса"],
     cutSchedule:["Cut sizes and quantities","مقاسات القص والكميات","Kesim ölçüleri ve adetler","Débit et quantités","Размеры и количество деталей"],
     seatingHelp:["Changing the width recalculates braces and cushion cuts. Arm volumes and foam blanks show nominal sizes. Fabric allowances are separate.","بتغيير العرض تتوزّع الدعامات وتتغيّر قصّات الإسفنج. مقاسات الذراع والإسفنج اسمية، وبدل خياطة القماش يُحسب على حدة.","Genişlik, kuşak dağılımını ve sünger kesimini günceller. Kol ve sünger ölçüleri nominaldir. Dikiş payı ayrıca hesaplanır.","La largeur recalcule les traverses et les découpes de mousse. Les volumes des accoudoirs et mousses sont nominaux. Prévoir les marges de couture.","Ширина определяет число перемычек и раскрой поролона. Размеры подлокотников и поролона номинальные. Припуски ткани рассчитывают отдельно."],
+    edgeMidpoint:['Edge midpoint','منتصف الحافة','Kenar orta noktası','Milieu de l’arête','Середина ребра'],
     sheetCalculate:['Arrange parts','توزيع القطع','Parçaları yerleştir','Disposer les pièces','Разместить детали'],
     sheetDownload:['Download DXF','تنزيل DXF','DXF indir','Télécharger DXF','Скачать DXF'],
     sheetWaste:['Unused area','المساحة المتبقية','Kalan alan','Surface restante','Оставшаяся площадь'],
