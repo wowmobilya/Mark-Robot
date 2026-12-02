@@ -26,6 +26,21 @@ function meshPolygon(points){
   }
   tri.push([...indices]);return {poly,tri,grainAlongV:maxY-minY>maxX-minX};
 }
+// Principal axes of the filled outline, independent of its sampling density.
+function orbitGrainAxis(poly,transverse){
+  const ox=poly[0][0],oy=poly[0][1];
+  let area=0,sx=0,sy=0,xx=0,yy=0,xy=0;
+  for(let i=0;i<poly.length;i++){
+    const next=poly[(i+1)%poly.length],x=poly[i][0]-ox,y=poly[i][1]-oy,u=next[0]-ox,v=next[1]-oy;
+    const cross=x*v-y*u;area+=cross;sx+=(x+u)*cross;sy+=(y+v)*cross;
+    xx+=(x*x+x*u+u*u)*cross;yy+=(y*y+y*v+v*v)*cross;
+    xy+=(2*x*y+x*v+u*y+2*u*v)*cross;
+  }
+  const cx=sx/(3*area),cy=sy/(3*area);
+  const diff=(xx-yy)/(6*area)-cx*cx+cy*cy,twice=xy/(6*area)-2*cx*cy;
+  const angle=(Math.hypot(diff,twice)<1e-8?0:.5*Math.atan2(twice,diff))+(transverse?Math.PI/2:0);
+  return [Math.cos(angle),Math.sin(angle)];
+}
 function orbitMesh(spec){
   if(!Array.isArray(spec.parts)||!spec.parts.length||spec.parts.length>256)throw Error("راجع عدد قطع الموديل.");
   const total=spec.parts.reduce((s,p)=>s+(p.outline?.length||0),0);
@@ -34,7 +49,7 @@ function orbitMesh(spec){
   for(const p of spec.parts){
     const axes={xy:[0,1,2],xz:[0,2,1],yz:[1,2,0]}[p.plane],o=p.origin,t=p.thickness;
     if(!axes||!Array.isArray(o)||o.length!==3||!o.every(Number.isFinite)||!Number.isFinite(t)||t<=0)throw Error("راجع اتجاه القطعة وموقعها وسماكتها.");
-    const {poly,tri,grainAlongV}=meshPolygon(p.outline),vertices=[];
+    const {poly,tri}=meshPolygon(p.outline),vertices=[],axis=orbitGrainAxis(poly,p.grain==="transverse");
     const vec=(u,v,z)=>{const r=[0,0,0];r[axes[0]]=u;r[axes[1]]=v;r[axes[2]]=z;return r;};
     const localLo=[Infinity,Infinity,Infinity],localHi=[-Infinity,-Infinity,-Infinity];
     for(const [u,v] of poly){
@@ -45,7 +60,7 @@ function orbitMesh(spec){
     const seed=[...String(p.id)].reduce((v,ch)=>(v*31+ch.codePointAt(0))>>>0,17)%77;
     function vertex(i,z,normal,edge){
       const [u,v]=poly[i],xyz=vec(u,v,z).map((a,j)=>a+o[j]);
-      const coords=grainAlongV?[v,u]:[u,v];
+      const coords=[u*axis[0]+v*axis[1],v*axis[0]-u*axis[1]];
       vertices.push(...xyz,...normal,coords[0]+seed*19,coords[1]+seed*13+(edge?z:0),edge?0.65:1);
     }
     for(const triangle of tri){
@@ -61,7 +76,7 @@ function orbitMesh(spec){
       for(const [q,z] of [[i,0],[j,0],[j,t],[i,0],[j,t],[i,t]])vertex(q,z,normal,true);
     }
     const rings=[0,t].map(z=>poly.map(([u,v])=>vec(u,v,z).map((v,i)=>v+o[i])));
-    parts.push({vertices:new Float32Array(vertices),rings,center:localLo.map((v,i)=>(v+localHi[i])/2),half:localHi.map((v,i)=>(v-localLo[i])/2)});
+    parts.push({finish:orbitFinish(p.finish||p.material||spec.material||spec.parameters?.material,p.finishColor),vertices:new Float32Array(vertices),rings,center:localLo.map((v,i)=>(v+localHi[i])/2),half:localHi.map((v,i)=>(v-localLo[i])/2)});
   }
   const center=lo.map((v,i)=>(v+hi[i])/2),radius=Math.max(1,Math.hypot(...hi.map((v,i)=>(v-lo[i])/2)));
   for(const p of parts)p.offset=p.center.map((v,i)=>(v-center[i])*.9);
@@ -82,12 +97,22 @@ function orbitBasis(yaw,pitch){
 }
 // Seamless material samples are shared by WebGL and the offline CPU rasterizer.
 const orbitTextures=new Map();
-function orbitFinish(material){
+function orbitFinish(material,colorHex){
   const name=String(material||"").toLowerCase();
-  if(/ترافرتين|ترافرتن|ترافيرتين|travert|رخام|marble|mermer/.test(name))return {kind:"stone",color:[.83,.78,.68],period:[740,560]};
-  if(/كريم|cream|أبيض|ابيض|white|عاجي|ivory|أسود|اسود|black|رمادي|gr[ae]y/.test(name))return {kind:"lacquer",color:finishColor(name),period:[430,430]};
-  if(/جوز|walnut|ceviz/.test(name))return {kind:"wood",color:[.47,.334,.254],period:[980,380]};
-  return {kind:"wood",color:finishColor(name),period:[950,380]};
+  const wood=(kind,color,period)=>({kind,color,period});
+  if(/travert|تراف|تراڤ/.test(name))return wood("travertine",[.82,.76,.65],[700,430]);
+  if(/marble|mermer|رخام/.test(name))return wood("marble",[.88,.89,.88],[760,700]);
+  if(/turkish_walnut|turkish walnut|türk.*ceviz|جوز.*تركي/.test(name))return wood("turkish_walnut",[.54,.36,.22],[890,340]);
+  if(/oak|بلوط|meşe/.test(name))return wood("oak",[.72,.55,.36],[800,330]);
+  if(/walnut|جوز|ceviz/.test(name))return wood("american_walnut",[.45,.30,.21],[980,390]);
+  const hex=/^#[0-9a-f]{6}$/i;
+  if(hex.test(name)||/mdf|paint|lacquer|دهان|أبيض|كريمي|أسود|رصاصي|cream|white|ivory|black|gr[ae]y/.test(name)){
+    const value=hex.test(colorHex)?colorHex:name;
+    const color=hex.test(value)?[1,3,5].map(i=>parseInt(value.slice(i,i+2),16)/255):
+      (name==="mdf"||name==="paint"?[.78,.76,.71]:finishColor(name));
+    return wood("mdf",color,[430,430]);
+  }
+  return wood("american_walnut",finishColor(name),[980,390]);
 }
 function orbitTexture(kind){
   if(orbitTextures.has(kind))return orbitTextures.get(kind);
@@ -104,14 +129,25 @@ function orbitTexture(kind){
   for(let j=0;j<size;j++)for(let i=0;i<size;i++){
     const x=i/size,y=j/size,index=j*size+i;
     let tone;
-    if(kind==="wood"){
-      const bent=y+.10*(noise(x,y,3,3)-.5)+.025*(noise(x,y,7,5)-.5);
-      tone=.29*(noise(x,bent,3,17)-.5)+.23*(noise(x,bent,9,91)-.5)+.07*(noise(x,bent,22,119)-.5);
-    }else if(kind==="stone"){
-      const bend=y+.17*(noise(x,y,5,4)-.5);
-      const bedding=noise(x,bend,9,26), pore=noise(x,bend,69,103);
-      tone=.30*(noise(x,y,8,9)-.5)+.18*(bedding-.5)-.62*Math.max(0,pore-.68);
-    }else tone=.025*(random[index]-.5);
+    if(kind==="american_walnut"){
+      const bent=y+.17*(noise(x,y,3,3)-.5)+.022*Math.sin(2*Math.PI*x);
+      tone=.44*(noise(x,bent,3,28)-.5)+.22*(noise(x,bent,7,98)-.5);
+    }else if(kind==="turkish_walnut"){
+      const curl=y+.20*(noise(x,y,4,3)-.5)+.035*Math.sin(4*Math.PI*x);
+      const ribbon=Math.cos(2*Math.PI*(12*curl+.7*noise(x,y,3,5)));
+      tone=.21*ribbon+.23*(noise(x,curl,8,61)-.5);
+    }else if(kind==="oak"){
+      const bent=y+.047*(noise(x,y,3,5)-.5);
+      const pores=Math.max(0,noise(x,bent,22,88)-.56);
+      tone=.36*(noise(x,bent,3,35)-.5)-.95*pores+.17*(noise(x,y,49,13)-.5);
+    }else if(kind==="marble"){
+      const curl=.29*noise(x,y,4,4)+.085*noise(x,y,13,9);
+      const vein=Math.abs(Math.sin(2*Math.PI*(x+y+curl)));
+      tone=.11*(noise(x,y,6,6)-.5)-.47*Math.exp(-13*vein)-.12*Math.exp(-4*vein);
+    }else if(kind==="travertine"){
+      const bend=y+.068*(noise(x,y,5,4)-.5);
+      tone=.48*(noise(x,bend,4,28)-.5)+.12*(noise(x,y,8,9)-.5)-.99*Math.max(0,noise(x,bend,59,95)-.66);
+    }else tone=.015*(random[index]-.5);
     data[index]=Math.max(0,Math.min(255,Math.round(128+255*tone)));
   }
   orbitTextures.set(kind,data);return data;
@@ -171,26 +207,30 @@ function orbitGPU(canvas){
     const {basis,scale,explode}=camera;
     gl.uniform3fv(un.center,mesh.center);gl.uniform1f(un.radius,mesh.radius);gl.uniform2fv(un.scale,scale);
     for(const k of ["right","up","eye"])gl.uniform3fv(un[k],basis[k]);
-    if(lastFinish!==color.kind){
-      gl.texImage2D(gl.TEXTURE_2D,0,gl.LUMINANCE,256,256,0,gl.LUMINANCE,gl.UNSIGNED_BYTE,orbitTexture(color.kind));gl.generateMipmap(gl.TEXTURE_2D);lastFinish=color.kind;
+    gl.uniform3fv(un.viewEye,basis.eye);gl.uniform1i(un.surface,0);
+    for(const p of mesh.parts){
+      const f=p.finish||color;
+      if(lastFinish!==f.kind){
+        gl.texImage2D(gl.TEXTURE_2D,0,gl.LUMINANCE,256,256,0,gl.LUMINANCE,gl.UNSIGNED_BYTE,orbitTexture(f.kind));gl.generateMipmap(gl.TEXTURE_2D);lastFinish=f.kind;
+      }
+      gl.uniform2fv(un.period,f.period);gl.uniform3fv(un.color,f.color);
+      gl.uniform3fv(un.delta,p.offset.map(v=>v*explode));gl.drawArrays(gl.TRIANGLES,p.start,p.vertices.length/9);
     }
-    gl.uniform3fv(un.viewEye,basis.eye);gl.uniform1i(un.surface,0);gl.uniform2fv(un.period,color.period);gl.uniform3fv(un.color,color.color);
-    for(const p of mesh.parts){gl.uniform3fv(un.delta,p.offset.map(v=>v*explode));gl.drawArrays(gl.TRIANGLES,p.start,p.vertices.length/9);}
   };
 }
 function orbitSoftware(canvas){
   const ctx=canvas.getContext("2d",{alpha:true});if(!ctx)throw Error("تعذّر تشغيل المنظور ثلاثي الأبعاد.");
 
   let pixels,depth;
-  return function draw(mesh,camera,color){
+  return function draw(mesh,camera,defaultColor){
     const width=canvas.width,height=canvas.height;
     if(!pixels||width!==pixels.width||height!==pixels.height){pixels=ctx.createImageData(width,height);depth=new Float32Array(width*height);}
     pixels.data.fill(0);depth.fill(-Infinity);
-    const texture=orbitTexture(color.kind),kx=256/color.period[0],ky=256/color.period[1];
     const key=[-.42,-.56,.82].map(v=>v/Math.hypot(.42,.56,.82));
     const half=camera.basis.eye.map((v,i)=>v+key[i]),halfLength=Math.hypot(...half)||1;
     const {basis,scale,explode}=camera,bytes=pixels.data,sx=scale[0]*width/(2*mesh.radius),sy=scale[1]*height/(2*mesh.radius);
     for(const part of mesh.parts){
+      const color=part.finish||defaultColor,texture=orbitTexture(color.kind),kx=256/color.period[0],ky=256/color.period[1];
       const shift=part.offset.map((v,i)=>v*explode-mesh.center[i]),v=part.vertices;
       for(let i=0;i<v.length;i+=27){
         const pts=[];

@@ -190,6 +190,8 @@
     entries:[['Design workspace','مساحة التصميم','Tasarım alanı','Espace de travail','Рабочая область'],
     ['Rotate the model in the main view and use the tools to edit parts or export files.','دوّر الموديل في مساحة المعاينة، وانتقل بين أدوات المقاسات والإكسسوارات والتصدير.','Modeli döndürün, parçaları düzenleyin ve dosyaları dışa aktarın.','Faites pivoter le modèle, modifiez les pièces et exportez les fichiers.','Вращайте модель, редактируйте детали и экспортируйте файлы.']]
   };
+  const intelligentFurnitureTools={"intro": ["Mark Designer now accepts Arabic dictation and offers size references.", "يدعم مارك ديزاينر الإملاء العربي واقتراح المقاسات من مراجع الأثاث.", "Mark Designer artık Arapça dikte ve ölçü önerileri sunuyor.", "Mark Designer propose la dictée arabe et des dimensions de référence.", "В Mark Designer доступны арабская диктовка и справочные размеры."], "entries": [["Furniture workshop", "ورشة التصميم", "Mobilya atölyesi", "Atelier de mobilier", "Мебельная мастерская"], ["Review your brief, find a size that fits, and check board and cutter constraints before export.", "راجع طلبك، واختر مقاسًا يناسب المساحة، وافحص اللوح وقطر الفريزة قبل التصدير.", "Talebinizi, mevcut alana uygun ölçüleri ve dışa aktarmadan önce levha ile freze sınırlarını kontrol edin.", "Vérifiez la demande, les dimensions, le panneau et la fraise avant export.", "Проверьте запрос, размеры, лист и фрезу перед экспортом."]]};
+  const laminatedFurnitureTools={"intro": ["Edit the finish and grain of individual parts and design laminated curves.", "حدّد تشطيب كل قطعة واتجاه عروقها، وصمّم الأجزاء المنحنية بطبقات مستقلة.", "Parçaların kaplamasını ve damar yönünü seçin, katmanlı kavisler oluşturun.", "Choisissez les finitions et le sens du fil, puis concevez des pièces cintrées.", "Настраивайте отделку и направление волокон, проектируйте гнутые слои."], "entries": [["Materials and bending", "الخامات والثني", "Kaplama ve bükme", "Finitions et cintrage", "Материалы и гнутьё"], ["Dimension input understands cm and mm. Archives keep layer geometry and part finishes.", "يفهم مارك سم ومم، وتحفظ الحزمة هندسة الطبقات وتشطيب القطع.", "Ölçüleri cm veya mm girin. Arşivler katmanları ve kaplamaları korur.", "Saisissez les dimensions en cm ou mm. Les archives conservent couches et finitions.", "Вводите размеры в см или мм. Архив сохраняет слои и отделку."]]};
   const directCallVideo={
     intro:['Video in a one-to-one voice call','الفيديو أثناء المكالمة الصوتية الفردية','Bire bir sesli aramada video','Vidéo pendant un appel audio individuel','Видео во время личного аудиозвонка'],
     entries:[
@@ -201,7 +203,9 @@
       ['Employee app 0.6.30 releases the call audio route when the other person hangs up while the app is in the background.','يحرّر تطبيق الموظفين 0.6.30 مخرج صوت الهاتف عندما يُنهي الطرف الآخر المكالمة والتطبيق في الخلفية.','Çalışan uygulaması 0.6.30 arka plandayken karşı taraf aramayı bitirince ses çıkışını serbest bırakır.','L’application employé 0.6.30 libère la sortie audio si le correspondant raccroche pendant que l’application est en arrière-plan.','Приложение сотрудника 0.6.30 освобождает аудиовыход, если собеседник завершает звонок, пока приложение работает в фоне.']]
   };
   const releases={
-    '359':{main:directCallVideo,admin:directCallVideo},
+    '361':{main:directCallVideo,admin:directCallVideo},
+    '360':{main:laminatedFurnitureTools,admin:laminatedFurnitureTools},
+    '359':{main:intelligentFurnitureTools,admin:intelligentFurnitureTools},
     '358':{main:furnitureWorkshopUpdate,admin:furnitureWorkshopUpdate},
     '357':{main:designStudio,admin:designStudio},
     '356':{main:employeeAndroid35,admin:employeeAndroid35Admin},

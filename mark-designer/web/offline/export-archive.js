@@ -1,5 +1,9 @@
 "use strict";
 
+if(!self.MarkDesignerCNC && typeof importScripts==="function"){
+  const base=new URL(self.location.href);
+  importScripts(new URL(base.pathname.includes("/offline/")?"../cnc.js":"./cnc.js",base).href);
+}
 const encoder=new TextEncoder();
 const crcTable=Uint32Array.from({length:256},(_,n)=>{for(let k=0;k<8;k++)n=n&1?(n>>>1)^0xedb88320:n>>>1;return n>>>0;});
 function archive(files){
@@ -23,16 +27,16 @@ function dxf(pts){
 function measurement(p,k){const numbers=p.outline.map(v=>v[k]);return Number((Math.max(...numbers)-Math.min(...numbers)).toFixed(4));}
 function catalog(spec){
   const {esc,svg}=DesignerOfflineTools;
-  const rows=spec.parts.map(p=>"<tr>"+[p.id,measurement(p,0),measurement(p,1),p.thickness].map(v=>"<td>"+esc(v)+"</td>").join("")+"</tr>").join("");
+  const rows=spec.parts.map(p=>"<tr>"+[p.id,measurement(p,0),measurement(p,1),p.thickness,spec.material||"",p.finish||"",p.finishColor||"",p.grain||""].map(v=>"<td>"+esc(v)+"</td>").join("")+"</tr>").join("");
   const hardware=(spec.hardware||[]).map(h=>"<li>"+[h.label,h.manufacturer,h.reference,...Object.entries(h.measurements_mm||{}).map(([k,v])=>k+" "+v+" مم")].filter(Boolean).map(esc).join(" · ")+"</li>").join("");
-  return '<!DOCTYPE html><html lang="ar" dir="rtl"><meta charset="UTF-8"><title>'+esc(spec.name)+'</title><style>body{font:15px system-ui;max-width:800px;margin:2em auto;color:#282738}svg{height:290px;width:100%}table{border-collapse:collapse;width:100%}td,th{padding:.38em;border-bottom:1px solid #ddd;text-align:start}</style><h1>'+esc(spec.name)+'</h1><p>Mark Designer · WOW Furniture</p><p>'+esc(spec.material)+'</p>'+svg(spec)+'<h2>قائمة القطع بالملّيمتر</h2><table><tr><th>القطعة</th><th>طول الوجه</th><th>عرض الوجه</th><th>السماكة</th></tr>'+rows+'</table><h2>خطوات التجميع</h2><ol>'+(spec.assembly||[]).map(s=>"<li>"+esc(s)+"</li>").join("")+'</ol>'+(hardware?"<h2>الإكسسوارات</h2><ul>"+hardware+"</ul>":"")+"</html>";
+  return '<!DOCTYPE html><html lang="ar" dir="rtl"><meta charset="UTF-8"><title>'+esc(spec.name)+'</title><style>body{font:15px system-ui;max-width:800px;margin:2em auto;color:#282738}svg{height:290px;width:100%}table{border-collapse:collapse;width:100%}td,th{padding:.38em;border-bottom:1px solid #ddd;text-align:start}</style><h1>'+esc(spec.name)+'</h1><p>Mark Designer · WOW Furniture</p><p>'+esc(spec.material)+'</p>'+svg(spec)+'<h2>قائمة القطع بالملّيمتر</h2><table><tr><th>القطعة</th><th>طول الوجه</th><th>عرض الوجه</th><th>السماكة</th><th>الخامة</th><th>التشطيب</th><th>اللون</th><th>اتجاه العروق</th></tr>'+rows+'</table><h2>خطوات التجميع</h2><ol>'+(spec.assembly||[]).map(s=>"<li>"+esc(s)+"</li>").join("")+'</ol>'+(hardware?"<h2>الإكسسوارات</h2><ul>"+hardware+"</ul>":"")+"</html>";
 }
 function csvCell(v){const s=String(v);return '"'+(/^[=+\-@]/.test(s.trimStart())?"'":"")+s.replace(/"/g,'""')+'"';}
 self.DesignerOfflineExport=(model,progress=()=>{})=>{
   const spec=DesignerOfflineTools.validate(model);progress(15);
   const step=self.MarkDesignerStep(spec);
-  const files=[["model.step",step],["catalog.html",catalog(spec)],["design.json",JSON.stringify(spec,null,2)]];progress(65);
-  const csv=[["piece","outline_file","width_mm","length_mm","thickness_mm"]];
-  spec.parts.forEach((p,i)=>{const path="outlines/"+String(i+1).padStart(4,"0")+".dxf";files.push([path,dxf(p.outline)]);csv.push([p.id,path,measurement(p,0),measurement(p,1),p.thickness]);});
+  const files=[["cnc-review.json",JSON.stringify(self.MarkDesignerCNC.analyze(spec),null,2)],["model.step",step],["catalog.html",catalog(spec)],["design.json",JSON.stringify(spec,null,2)]];progress(65);
+  const csv=[["piece","outline_file","width_mm","length_mm","thickness_mm","model_material","finish","finish_color","grain"]];
+  spec.parts.forEach((p,i)=>{const path="outlines/"+String(i+1).padStart(4,"0")+".dxf";files.push([path,dxf(p.outline)]);csv.push([p.id,path,measurement(p,0),measurement(p,1),p.thickness,spec.material||"",p.finish||"",p.finishColor||"",p.grain||""]);});
   files.push(["cut-list.csv","\ufeff"+csv.map(row=>row.map(csvCell).join(",")).join("\r\n")]);return archive(files);
 };
