@@ -927,8 +927,8 @@ body:has(#page-cad.active) #mainContent { transition:none!important; }
 #page-cad.active .cad-tree-children:not(:empty) {max-block-size:clamp(144px,24dvh,280px);overflow:auto;scrollbar-width:thin;}
 #page-cad.active .cad-part-row {min-block-size:44px;text-align:start;}
 #page-cad.active .cad-aside .cad-properties > :is(.cad-field:has([data-cad-field="partName"]),.cad-field:has([data-cad-field="material"]),details) {grid-column:1/-1;}
-#page-cad.active .cad-drawing-position {border-block-start:1px solid var(--cad-rule);}
-#page-cad.active .cad-drawing-position > summary,.wf-cad .cad-material-group > summary {min-block-size:44px;align-content:center;cursor:pointer;color:var(--cad-ink);}
+#page-cad.active :is(.cad-drawing-position,.cad-linear-pattern) {border-block-start:1px solid var(--cad-rule);}
+#page-cad.active :is(.cad-drawing-position,.cad-linear-pattern) > summary,.wf-cad .cad-material-group > summary {min-block-size:44px;align-content:center;cursor:pointer;color:var(--cad-ink);}
 .wf-cad .cad-material-group > summary {display:list-item;line-height:1.45;overflow-wrap:anywhere;}
 .wf-cad .cad-material-group .cad-metric {margin-inline-start:.65em;white-space:nowrap;}
 .wf-cad .cad-material-line bdi {white-space:nowrap;font-weight:650;font-variant-numeric:tabular-nums;}
@@ -943,11 +943,11 @@ body:has(#page-cad.active) #mainContent { transition:none!important; }
   #page-cad.active .cad-start-actions {display:flex;}
 }
 
-#page-cad.active .cad-command-drawer[open] .cad-command-panel {
+#page-cad.active .cad-command-drawer[open] .cad-sectioned-tools {
   display:grid;grid-template-rows:auto auto minmax(0,1fr);gap:0;align-content:stretch;
   block-size:min(460px,56dvh,calc(100% - 68px));overflow:hidden;padding:0;
 }
-#page-cad.active .wf-cad:not([data-tool-edge=top]):not([data-tool-edge=bottom]) .cad-command-panel {
+#page-cad.active .wf-cad:not([data-tool-edge=top]):not([data-tool-edge=bottom]) .cad-sectioned-tools {
   inset-block:auto max(14px,8%);
 }
 #page-cad.active .cad-drawer-header {position:static;margin:0;padding:4px 10px;gap:6px;}
@@ -979,7 +979,7 @@ body:has(#page-cad.active) #mainContent { transition:none!important; }
   .wf-cad .cad-plan-workbench .cad-sofa-figure {align-self:center;}
 }
 @media(max-height:500px){
-  #page-cad.active .cad-command-drawer[open] .cad-command-panel {grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr);block-size:min(260px,68dvh,calc(100% - 58px));}
+  #page-cad.active .cad-command-drawer[open] .cad-sectioned-tools {grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr);block-size:min(260px,68dvh,calc(100% - 58px));}
   #page-cad.active .cad-drawer-header {grid-column:2;grid-row:1;}
   #page-cad.active .cad-drawer-header strong {display:none;}
   #page-cad.active .cad-section-jump {grid-column:1;grid-row:1;margin:3px;}
@@ -996,3 +996,7 @@ body:has(#page-cad.active) #mainContent { transition:none!important; }
 .wf-cad .cad-plan-workbench .cad-seating-header label {max-inline-size:65%;min-inline-size:0;}
 .wf-cad .cad-plan-workbench .cad-seating-header h3 {font-size:clamp(1.05rem,2.4vw,1.35rem);}
 .wf-cad .cad-plan-workbench .cad-plan-settings .cad-sheet-settings>:first-child {grid-column:auto;}
+
+@media (orientation:portrait) {
+  .wf-cad dialog.cad-plan-workbench[open] {block-size:fit-content;max-block-size:calc(100dvh - 24px);}
+}

@@ -1208,6 +1208,10 @@
       for(const family of seatingFamilies)pick.append(option(family,t(family)));
       pick.value=key;header.append(control.label);
       session.views.set(key,{dialog,pick,resume,destroy});
+      dialog.addEventListener('keydown',event=>{
+        if(event.key!=='Escape'||event.defaultPrevented||event.isComposing||!dialog.open||seatingSession!==session)return;
+        event.preventDefault();event.stopPropagation();dialogBack.get(dialog)?.go();
+      });
       function visit(next){
         dialogBack.get(dialog).stash();pause();dialog.close('cad-family');dialog.remove();
         openSeatingWorkbench(next);session.views.get(next)?.pick.focus({preventScroll:true});
@@ -2943,7 +2947,7 @@
       return section;
     }
     function patternControls(part){
-      const section=el('details','cad-linear-pattern cad-drawing-position'),heading=el('summary','',t('linearPattern'));
+      const section=el('details','cad-linear-pattern'),heading=el('summary','',t('linearPattern'));
       const fields=el('div','cad-properties'),count=field('patternCount',1,'number'),axis=field('patternAxis',undefined,'select'),gap=field('patternGap',0,'number');
       count.input.min='1';count.input.max=String(core.limits.parts-project.parts.length);count.input.step='1';
       gap.input.min='0';for(const input of [count.input,gap.input]){input.dir='ltr';input.required=true;}
@@ -3907,6 +3911,7 @@
         toolScroll.scrollTop+=group.getBoundingClientRect().top-toolScroll.getBoundingClientRect().top-6;
       }
       if(onCanvasRoute){
+        drawerPanel.classList.add('cad-sectioned-tools');
         toolSection.setAttribute('aria-label',t('toolSections'));
         toolSection.append(option('',t('toolSections')));
         for(const key of Object.keys(toolGroups))toolSection.append(option(key,t(key)));

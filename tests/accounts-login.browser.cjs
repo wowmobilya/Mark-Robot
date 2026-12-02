@@ -648,7 +648,10 @@ test('Arabic employee enters both drawing workspaces without a standalone privac
     throw Error(error.message+' · '+await page.evaluate(()=>[location.hash,document.querySelector('.page.active')?.id,document.querySelector('dialog[open]')?.getAttribute('aria-label')].join(' ')));
   });
   await page.waitForFunction(()=>!document.documentElement.classList.contains('wf-section-mode')&&!document.querySelector('dialog[open]'));
-  await gear.click();await privacy.waitFor({timeout:5000});
+  await gear.focus();
+  await page.evaluate(()=>WFAccountAccess.whenRevalidated());
+  await page.waitForFunction(()=>WFAccountAccess.can('@personal:device'));
+  await gear.tap();await privacy.waitFor({timeout:5000});
   await page.keyboard.press('Escape');
   await page.evaluate(()=>showPage('invoices'));
   await page.locator('#page-invoices .wf-heading-actions #wfPersonalDeviceSettings').waitFor();

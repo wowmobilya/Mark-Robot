@@ -758,6 +758,8 @@ test('photo precision nudges a selected point by one image pixel and exports its
 
 test('photo detection keeps the whole image unobstructed and shows one cancellable progress line',async t=>{
   const page=await fixture(t,{language:'ar',width:390,height:780});
+  await page.route('**/cad-photo-main.mjs',route=>route.fulfill({contentType:'text/javascript',body:
+    'export async function detectPhotoOnMain(image,{checkCancelled}){for(;;){await new Promise(resolve=>setTimeout(resolve,30));checkCancelled();}}'}));
   await page.evaluate(()=>{window.Worker=class{postMessage({image}){this.image=image;}terminate(){this.image?.close();}};});
   await btn(page,'photoTrace').click();
   const [chooser]=await Promise.all([page.waitForEvent('filechooser'),btn(page,'galleryPhoto').click()]);
