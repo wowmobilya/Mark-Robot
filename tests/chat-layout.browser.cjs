@@ -369,6 +369,11 @@ test('profile photos save explicitly, full names stay intact, and chat uses its 
   await page.locator('[data-msg="1"]').waitFor();
   assert.equal(await page.locator('.wf-chat-head .wf-chat-avatar-name').innerText(),'رنا الحداد');
   const contactTrigger=page.getByRole('button',{name:/فتح الملف الشخصي.*رنا الحداد/});
+  const titlePaint=await contactTrigger.evaluate(node=>{
+    const style=getComputedStyle(node);
+    return [style.backgroundColor,style.borderTopWidth,style.boxShadow];
+  });
+  assert.deepEqual(titlePaint,['rgba(0, 0, 0, 0)','0px','none']);
   await contactTrigger.locator('.wf-chat-avatar').tap();
   const contact=page.getByRole('dialog',{name:'ملف الدردشة'});
   await contact.getByRole('heading',{name:'رنا الحداد'}).waitFor();

@@ -139,7 +139,14 @@
       ['Call recovery after switching networks','استعادة الاتصال بعد تبديل الشبكة','Ağ değişikliğinden sonra aramaya dönme','Reprise de l’appel après un changement de réseau','Восстановление звонка после смены сети'],
       ['When you return to a call after the connection changes in the background, the app checks the network and attempts to reconnect.','عند الرجوع إلى المكالمة بعد تغيّر الاتصال في الخلفية، يتحقّق التطبيق من الشبكة ويحاول إعادة الاتصال.','Arka planda bağlantı değiştikten sonra aramaya döndüğünüzde uygulama ağı kontrol eder ve yeniden bağlanmayı dener.','Si la connexion change en arrière-plan, l’application vérifie le réseau et tente de se reconnecter à votre retour dans l’appel.','Если подключение изменилось в фоновом режиме, при возврате к звонку приложение проверяет сеть и пытается восстановить связь.']]
   };
+  const chatContactHeader={
+    intro:['A simpler direct-chat header','رأس أبسط للمحادثة الفردية','Daha sade bire bir sohbet başlığı','En-tête de discussion privée simplifié','Упрощённый заголовок личного чата'],
+    entries:[
+      ['Contact name and details','اسم جهة الاتصال وتفاصيلها','Kişi adı ve ayrıntıları','Nom et détails du contact','Имя и сведения о контакте'],
+      ['The contact name and photo open the card from a frameless header. Icons mark the available status and activity details inside the card.','اضغط على اسم جهة الاتصال أو صورتها في رأس المحادثة بلا إطار لفتح بطاقتها. تميّز الأيقونات الحالة ومعلومات النشاط المتاحة داخل البطاقة.','Çerçevesiz başlıktaki kişi adına veya fotoğrafına dokunarak kartı açın. Kartta varsa durum ve etkinlik bilgileri simgelerle gösterilir.','Dans l’en-tête sans cadre, touchez le nom ou la photo pour ouvrir la fiche. Des icônes signalent les informations disponibles sur le statut et l’activité.','В заголовке без рамки коснитесь имени или фото, чтобы открыть карточку. Значки отмечают доступные сведения о статусе и активности.']]
+  };
   const releases={
+    '352':{main:chatContactHeader,admin:chatContactHeader},
     '351':{main:chatContactsAndCalls,admin:chatContactsAndCalls},
     '350':{main:chatCameraAndUpdate,admin:chatCameraAndUpdate},
     '349':{main:softerChatWallpaper,admin:softerChatWallpaper},

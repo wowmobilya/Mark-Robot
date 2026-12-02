@@ -544,13 +544,27 @@ html[data-theme=dark] [data-attachment=quick] {--attachment-color:#e8b143}
 @media(max-height:500px) {#page-chat .wf-chat-composer:has(.wf-chat-attachments[open]) {--chat-sheet-limit:min(13rem,45dvh)}}
 #page-chat .wf-chat-head .wf-chat-avatar {border-radius:50%;overflow:hidden}
 #page-chat .wf-chat-head .wf-chat-room-title-name {font-weight:780}
-#page-chat .wf-chat-head .wf-chat-contact-trigger {min-block-size:44px;padding:.15rem .3rem;border:0;border-radius:12px;background:transparent;text-align:start}
-@media(hover:hover) {
-  #page-chat .wf-chat-head .wf-chat-contact-trigger:hover {background:var(--chat-composer-field,var(--card))}
+#page-chat .wf-chat .wf-chat-head button.wf-chat-contact-trigger,
+#page-chat .wf-chat .wf-chat-head button.wf-chat-contact-trigger:is(:hover,:active) {
+  appearance:none;min-block-size:44px;padding:0;border:0;border-radius:0;
+  background:none;box-shadow:none;text-align:start;
+}
+#page-chat .wf-chat .wf-chat-head button.wf-chat-contact-trigger:focus-visible {
+  outline:2px solid var(--mark-chat-accent);outline-offset:2px;
 }
 .wf-chat-contact-profile {display:grid;justify-items:center;gap:.55rem;padding:1.15rem .5rem 1.4rem;text-align:center;overflow-wrap:anywhere}
 .wf-chat-contact-profile h4 {margin:.25rem 0 0;font-size:1.3rem;color:var(--text)}
 .wf-chat-contact-profile p {margin:0}
+.wf-chat-contact-details {
+  display:grid;gap:.4rem;inline-size:min(100%,22rem);margin-block-start:.45rem;text-align:start;
+}
+.wf-chat-contact-detail:not([hidden]) {
+  display:grid;grid-template-columns:2rem minmax(0,1fr);align-items:center;gap:.65rem;
+  padding:.5rem;background:var(--wf-chat-panel,var(--card));border-radius:12px;
+}
+.wf-chat-contact-detail svg {
+  inline-size:1.2rem;block-size:1.2rem;justify-self:center;color:var(--mark-chat-accent);
+}
 .wf-chat-contact-status {color:var(--text);white-space:pre-wrap}
 .wf-chat-contact-seen {color:var(--text2);font-size:.85rem}
 .wf-chat-avatar-control .wf-chat-profile-image {object-fit:cover;border-radius:50%}
