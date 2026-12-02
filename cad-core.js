@@ -382,6 +382,7 @@
       width>5000||depth>2000||!Number.isInteger(seats)||seats<1||seats>6||
       arm<50||arm>400||padWidth<300||padWidth>1400||seatDepth<300||seatDepth>depth-140||
       opening<150||opening>1000||block<35||block>160||stock<12||stock>50||rail<65||rail>280)fail('badGeometry');
+    if(!spec.frameOnly&&seatDepth+backFoam+stock>depth)fail('seatBackClearance');
     const braces=Math.max(1,Math.ceil((span-stock)/(opening+stock))-1);
     const plan=sofaFramePlan({width:span,depth,stock,rail,braces});
     if(2*block>plan.insideDepth||block>plan.clearOpening)fail('badGeometry');
@@ -410,7 +411,9 @@
     // frame centreline on longer spans.
     const foot=60, legPositions=[arm,width-arm-foot];
     if(span>1500)legPositions.splice(1,0,(width-foot)/2);
-    for(const x of legPositions)for(const y of [0,depth-foot])add('sofaFoot',foot,foot,feet,[x,y,0],[0,0,0]);
+    for(const x of legPositions)for(const y of [0,depth-foot]){
+      add('sofaFoot',feet,foot,foot,[x+foot,y,0],[0,-90,0]);
+    }
     add('seatDeck',span,depth,deck,[arm,0,feet+rail],[0,0,0],'plywoodStock');
     add('back',span,480,stock,[arm,depth,seatZ],[90,0,0]);
     if(spec.frameOnly)return {pieces,plan};
@@ -431,11 +434,11 @@
     const side=key==='sideTable';
     const {finish='turkish-walnut',width=side?500:1100,depth=side?460:550,height=side?520:420,
       thickness=24,shape='panel',radius=60}=options;
-    if(!['oak','turkish-walnut','american-walnut','plywood'].includes(finish)||
-      !['panel','rounded','circle'].includes(shape)||![width,depth,height,thickness].every(Number.isFinite)||
-      width<320||width>2200||depth<320||depth>1400||height<250||height>700||thickness<12||thickness>60||
-      (shape==='rounded'&&(!Number.isFinite(radius)||radius<=0||radius>Math.min(width,depth)/2)))fail('badGeometry');
     const planDepth=shape==='circle'?width:depth;
+    if(!['oak','turkish-walnut','american-walnut','plywood'].includes(finish)||
+      !['panel','rounded','circle'].includes(shape)||![width,planDepth,height,thickness].every(Number.isFinite)||
+      width<320||width>2200||planDepth<320||(shape!=='circle'&&planDepth>1400)||height<250||height>700||thickness<12||thickness>60||
+      (shape==='rounded'&&(!Number.isFinite(radius)||radius<=0||radius>Math.min(width,depth)/2)))fail('badGeometry');
     const leg=55,inset=35,length=height-thickness;
     const material=finish==='plywood'?'plywoodStock':finish==='oak'?'frameWood':'material_'+finish;
     const panel=(id,name,x,y,w,h,d,origin)=>({id,name:t(name),x,y,width:w,height:h,thickness:d,type:'panel',
@@ -452,13 +455,14 @@
     }
     return pieces;
   }
-  function seatingTables({width,chairWidth=880,suiteGap=120,coffeeTables=0,sideTables=0}){
-    if(![0,1].includes(coffeeTables)||![0,1,2].includes(sideTables))fail('badGeometry');
+  function seatingTables({width,chairWidth=880,suiteGap=120,coffeeTables=0,sideTables=0,tableClearance=400}){
+    if(![0,1].includes(coffeeTables)||![0,1,2].includes(sideTables)||
+      !Number.isFinite(tableClearance)||tableClearance<0||tableClearance>2000)fail('badGeometry');
     const tables=[];
     const coffeeWidth=Math.min(1100,width);
-    if(coffeeTables)tables.push({name:'coffeeTable',x:chairWidth+suiteGap+(width-coffeeWidth)/2,y:-950,width:coffeeWidth});
-    if(sideTables)tables.push({name:'sideTable',x:(chairWidth-500)/2,y:-860,width:500});
-    if(sideTables===2)tables.push({name:'sideTable',x:chairWidth+width+2*suiteGap+(chairWidth-500)/2,y:-860,width:500});
+    if(coffeeTables)tables.push({name:'coffeeTable',x:chairWidth+suiteGap+(width-coffeeWidth)/2,y:-550-tableClearance,width:coffeeWidth,depth:550});
+    if(sideTables)tables.push({name:'sideTable',x:(chairWidth-500)/2,y:-460-tableClearance,width:500,depth:460});
+    if(sideTables===2)tables.push({name:'sideTable',x:chairWidth+width+2*suiteGap+(chairWidth-500)/2,y:-460-tableClearance,width:500,depth:460});
     return tables;
   }
   function seatingSuite(t,dimensions){
