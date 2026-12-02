@@ -10,6 +10,6 @@
   <g transform="translate(8 -7)"><use href="#eye" transform="translate(174 147.84)" /></g>
   <g transform="translate(8 -7)"><use href="#eye" transform="translate(426 147.84)" /></g>
   <g fill="none" stroke="#171923" stroke-linecap="round">
-    <path d="M 287 258 Q 305 248 322 251" stroke-width="9" />
+    <path d="M 267 251 Q 300 280 333 251" stroke-width="9" />
   </g>
   </svg>

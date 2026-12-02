@@ -142,7 +142,7 @@ test('chat shell keeps the composer within the viewport and gives the room list 
       assert.equal(await page.locator('.wf-chat-attachments').getAttribute('open'),null);
       assert.equal(await page.locator('.wf-chat-attachments > summary').evaluate(node=>document.activeElement===node),true,'sheet close restores focus to the attachment control');
       if(width===360){
-        for(const [kind,accept,capture] of [['document','',null],['gallery','image/*,video/*',null],['camera','image/*','environment']]){
+        for(const [kind,accept,capture] of [['document','',null],['gallery','image/*,video/*',null]]){
           await page.locator('.wf-chat-attachments > summary').click();
           const chooserPromise=page.waitForEvent('filechooser');await page.locator('[data-attachment="'+kind+'"]').click();
           const chooser=await chooserPromise;
@@ -151,6 +151,24 @@ test('chat shell keeps the composer within the viewport and gives the room list 
           await chooser.setFiles([]);
           assert.equal(await page.locator('.wf-chat-attachments').getAttribute('open'),null,'choosing a real picker dismisses the sheet');
         }
+        await page.evaluate(()=>{
+          navigator.mediaDevices.getUserMedia=async request=>{
+            window.photoRequest=request;
+            const canvas=document.createElement('canvas');canvas.width=200;canvas.height=100;
+            const ctx=canvas.getContext('2d');ctx.fillRect(0,0,200,100);
+            const stream=canvas.captureStream(0);
+            window.photoTrack=stream.getVideoTracks()[0];
+            requestAnimationFrame(()=>{ctx.fillRect(5,5,20,20);window.photoTrack.requestFrame();});
+            return stream;
+          };
+        });
+        await page.locator('.wf-chat-camera-trigger').click();
+        const photo=page.locator('dialog[open]');
+        await photo.locator('button').filter({hasText:'الكاميرا'}).last().click();
+        await photo.waitFor({state:'hidden'});
+        await page.waitForFunction(()=>window.photoTrack?.readyState==='ended');
+        assert.deepEqual(await page.evaluate(()=>window.photoRequest),{audio:false,video:{facingMode:{ideal:'environment'}}});
+        assert.match(await page.locator('.wf-chat-draft-info').innerText(),/photo.jpg/);
         await page.locator('.wf-chat-attachments > summary').click();await page.keyboard.press('Escape');
         assert.equal(await page.locator('.wf-chat-attachments').getAttribute('open'),null,'Escape dismisses the attachment sheet');
         await page.locator('.wf-chat-attachments > summary').click();await page.mouse.click(8,120);
