@@ -39,11 +39,15 @@
     let watching=false;
     function refresh(){
       block.hidden=!photo.getAttribute("src");
+      if(block.hidden)return;
       render.disabled=!target();render.textContent=window.MarkRun?.active(target())?tr()[1]:text()[blenderAvailable?1:0];
-      feedback.textContent=watching&&output()?.textContent?output().textContent:text()[!target()?4:blenderAvailable?3:2];
+      const fields=["name","material"].map(id=>document.getElementById(id)?.value?.trim()).filter(Boolean);
+      const summary=fields.length?fields.join(" · ")+" — ":"";
+      feedback.textContent=watching&&output()?.textContent?output().textContent:summary+text()[!target()?4:blenderAvailable?3:2];
     }
     render.onclick=()=>{
-      if(!window.MarkRun?.active(target())&&(typeof pieceDirty!=="undefined"&&pieceDirty||!document.getElementById("traceCanvas")?.hidden)){
+      const tracing=document.getElementById("traceCanvas");
+      if(!window.MarkRun?.active(target())&&(typeof pieceDirty!=="undefined"&&pieceDirty||tracing&&!tracing.hidden)){
         watching=false;feedback.textContent=text()[5];return;
       }
       watching=true;target()?.click();refresh();
@@ -51,6 +55,10 @@
     const changes=new MutationObserver(refresh);
     if(output())changes.observe(output(),{childList:true,characterData:true,subtree:true});
     changes.observe(photo,{attributes:true,attributeFilter:["src"]});
+    document.addEventListener("designer-model-updated",()=>{watching=false;refresh();});
+    document.getElementById("design")?.addEventListener("input",e=>{
+      if(["name","material"].includes(e.target.id)){watching=false;refresh();}
+    });
     document.addEventListener("designer-language-change",refresh);
     window.addEventListener("pagehide",()=>changes.disconnect(),{once:true});refresh();
   }
