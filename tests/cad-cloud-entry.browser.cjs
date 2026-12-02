@@ -282,7 +282,9 @@ test('CAD back preserves the current drawing on Escape and confirms a dirty brow
   await field(page,'name').fill('Unfinished desk');
   await page.goBack();
   await dialog.getByText('Your unsaved changes will be lost if you leave now.').waitFor();
+  await page.evaluate(()=>window.addEventListener('click',()=>{window.cadRouteAfterDecision=location.hash;},{once:true}));
   await dialog.getByRole('button',{name:'Continue drawing'}).click();
+  assert.equal(await page.evaluate(()=>window.cadRouteAfterDecision),'#cad','resuming the drawing restores its route during the decision');
   assert.equal(await field(page,'name').inputValue(),'Unfinished desk');
   assert.equal(new URL(page.url()).hash,'#cad');
   await page.goBack();

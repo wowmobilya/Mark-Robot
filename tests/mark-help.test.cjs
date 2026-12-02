@@ -7,13 +7,15 @@ const scripts=require('../docs/research/mark-help-arabic-scripts.json');
 test('every topic has beginner guidance and an actionable next step in all five interface languages',()=>{
   assert.ok(copy.topics.length>=19);
   for(const topic of copy.topics){
-    const titles=new Set();
+    const summaries=new Set(),nextSteps=new Set();
     for(const locale of ['ar','en','tr','fr','ru']){
       const guide=copy.guide(topic,locale);
       for(const key of ['title','summary','next'])assert.ok(guide[key].trim(),topic+' '+locale+' '+key);
-      titles.add(guide.title);
+      if(topic==='cad')assert.equal(guide.title,locale==='ar'?'مارك كاد':'Mark CAD');
+      summaries.add(guide.summary);nextSteps.add(guide.next);
     }
-    assert.ok(titles.size>=4,topic);
+    assert.equal(summaries.size,5,topic+' localized summaries');
+    assert.equal(nextSteps.size,5,topic+' localized next steps');
   }
 });
 test('unknown input and private error messages cannot become guide copy',()=>{

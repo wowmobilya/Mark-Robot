@@ -210,15 +210,36 @@ test('chat shell keeps the composer within the viewport and gives the room list 
           assert.equal(await page.locator('.wf-chat-attachments').getAttribute('open'),null,'choosing a real picker dismisses the sheet');
         }
         await page.evaluate(()=>{
+          const canvas=document.createElement('canvas');canvas.width=200;canvas.height=100;
+          const ctx=canvas.getContext('2d');
+          const paint=frame=>{ctx.fillStyle='#2a6680';ctx.fillRect(0,0,200,100);ctx.fillStyle=frame%2?'#ffc40c':'#eb6000';ctx.fillRect(5,5,20,20);};
+          paint(0);
+          if(!navigator.mediaDevices)Object.defineProperty(navigator,'mediaDevices',{value:{}});
           navigator.mediaDevices.getUserMedia=async request=>{
             window.photoRequest=request;
-            const canvas=document.createElement('canvas');canvas.width=200;canvas.height=100;
-            const ctx=canvas.getContext('2d');ctx.fillRect(0,0,200,100);
-            const stream=canvas.captureStream(0);
-            window.photoTrack=stream.getVideoTracks()[0];
-            requestAnimationFrame(()=>{ctx.fillRect(5,5,20,20);window.photoTrack.requestFrame();});
-            return stream;
+            if(canvas.captureStream){
+              // WebKit can attach the preview after the first frame. Supply a live source until capture stops.
+              const stream=canvas.captureStream(12),track=stream.getVideoTracks()[0];window.photoTrack=track;
+              let frame=0;const timer=setInterval(()=>{if(track.readyState==='ended')clearInterval(timer);else paint(++frame);},80);
+              return stream;
+            }
+            // Playwright's Windows WebKit has no media-capture backend. Use a real canvas image
+            // as the preview so the app still has to draw and encode its JPEG and release the input.
+            const track={readyState:'live',stop(){this.readyState='ended';}};
+            window.photoTrack=track;return {getTracks:()=>[track]};
           };
+          if(!canvas.captureStream){
+            const create=document.createElement.bind(document);
+            document.createElement=(name,...args)=>{
+              if(name!=='video')return create(name,...args);
+              const preview=create('canvas');preview.width=canvas.width;preview.height=canvas.height;
+              Object.defineProperty(preview,'srcObject',{set(stream){
+                preview.videoWidth=stream?canvas.width:0;preview.videoHeight=stream?canvas.height:0;
+                if(stream){preview.getContext('2d').drawImage(canvas,0,0);queueMicrotask(()=>preview.dispatchEvent(new Event('loadeddata')));}
+              }});
+              return preview;
+            };
+          }
         });
         await page.locator('.wf-chat-camera-trigger').click();
         const photo=page.locator('dialog[open]');
@@ -227,6 +248,13 @@ test('chat shell keeps the composer within the viewport and gives the room list 
         await page.waitForFunction(()=>window.photoTrack?.readyState==='ended');
         assert.deepEqual(await page.evaluate(()=>window.photoRequest),{audio:false,video:{facingMode:{ideal:'environment'}}});
         assert.match(await page.locator('.wf-chat-draft-info').innerText(),/photo.jpg/);
+        await page.waitForFunction(()=>document.querySelector('.wf-chat-draft-image')?.naturalWidth===200);
+        const background=await page.locator('.wf-chat-draft-image').evaluate(image=>{
+          if(image.naturalHeight!==100||!image.src.startsWith('data:image/jpeg;'))return null;
+          const ctx=document.createElement('canvas').getContext('2d');ctx.drawImage(image,0,0);
+          return Array.from(ctx.getImageData(100,50,1,1).data);
+        });
+        assert(background&&Math.abs(background[0]-42)<12&&Math.abs(background[1]-102)<12&&Math.abs(background[2]-128)<12,'captured JPEG contains the camera frame');
         await page.locator('.wf-chat-attachments > summary').click();await page.keyboard.press('Escape');
         assert.equal(await page.locator('.wf-chat-attachments').getAttribute('open'),null,'Escape dismisses the attachment sheet');
         await page.locator('.wf-chat-attachments > summary').click();await page.mouse.click(8,120);

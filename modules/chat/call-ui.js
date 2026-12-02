@@ -46,6 +46,12 @@
   camera:['تشغيل الكاميرا','Camera on','Kamerayı aç','Activer caméra','Камера вкл.'],
   nocamera:['إيقاف الكاميرا','Camera off','Kamerayı kapat','Couper caméra','Камера выкл.'],
   switchVideo:['التحويل إلى فيديو','Switch to video','Videoya geç','Passer en vidéo','Переключить на видео'],
+  videoPending:['بانتظار الرد على طلب الفيديو','Waiting for a reply to the video request','Video isteğine yanıt bekleniyor','En attente d’une réponse à la demande vidéo','Ожидаем ответ на запрос видео'],
+  videoOffer:['يرغب الطرف الآخر بالانتقال إلى الفيديو. يمكنك تشغيل كاميرتك بعد القبول.','Switch this call to video? You can turn on your camera after accepting.','Görüntülü aramaya geçilsin mi? Kabul ettikten sonra kameranızı açabilirsiniz.','Passer en vidéo ? Vous pourrez activer votre caméra après avoir accepté.','Перейти на видео? После принятия запроса вы сможете включить камеру.'],
+  videoAccept:['قبول الفيديو','Accept video','Videoyu kabul et','Accepter la vidéo','Принять видео'],
+  videoStay:['متابعة بالصوت','Stay on audio','Sesli devam et','Rester en audio','Остаться на аудио'],
+  videoDeclined:['فضّل الطرف الآخر متابعة المكالمة الصوتية','The other person chose to stay on audio','Karşı taraf sesli devam etmeyi seçti','Votre interlocuteur préfère rester en audio','Собеседник предпочёл остаться на аудио'],
+  videoExpired:['انتهت مهلة طلب الفيديو','The video request expired','Video isteğinin süresi doldu','La demande vidéo a expiré','Время запроса видео истекло'],
   switchAudio:['صوت فقط','Audio only','Sadece ses','Audio seul','Только аудио'],
   local:['أنت','You','Sen','Vous','Вы'],
   preview:['معاينة الكاميرا','Camera preview','Kamera önizlemesi','Aperçu de la caméra','Предпросмотр камеры'],
@@ -307,7 +313,7 @@
    if(disposed||callId!==(lastState?.call?.id||null))return;
    const code=reason?.code||reason?.message||reason;
    const key={AUDIO_OUTPUT_UNAVAILABLE:'outputSwitchFailed',VOICE_EFFECTS_FAILED:'voiceEffectsFailed',VIDEO_EFFECTS_UNAVAILABLE:'effectsFailed',VIDEO_CAPTURE_FAILED:'videoCaptureFailed',CAMERA_SWITCH_UNAVAILABLE:'cameraSwitchFailed',CAMERA_UNAVAILABLE:'cameraUnavailable',MICROPHONE_RETRY_FAILED:'retryMicFailed',VOICE_MINUTES_EXHAUSTED:'minutesUsed',VIDEO_MINUTES_EXHAUSTED:'minutesUsed',VOICE_BUSY:'busy',CALL_BUSY:'busy',
-    VOICE_PARTICIPANTS_UNAVAILABLE:'unavailable',VOICE_CALL_UNAVAILABLE:'unavailable',SERVICE_UNAVAILABLE:'unavailable',RATE_LIMITED:'unavailable',NETWORK:'offline',OFFLINE:'offline'}[code];
+    VIDEO_UPGRADE_EXPIRED:'videoExpired',VIDEO_CALL_REQUIRED:'noVideoUpgrade',VOICE_PARTICIPANTS_UNAVAILABLE:'unavailable',VOICE_CALL_UNAVAILABLE:'unavailable',SERVICE_UNAVAILABLE:'unavailable',RATE_LIMITED:'unavailable',NETWORK:'offline',OFFLINE:'offline'}[code];
    error={key:key||'failed',callId,snapshot:lastState?.call,transient:['NETWORK','OFFLINE','SERVICE_UNAVAILABLE','RATE_LIMITED'].includes(code)};render();
   }
   async function changeCamera(callId,flip=false){
@@ -585,7 +591,8 @@
    const indicator={good:'qualityGood',fair:'qualityFair',poor:'qualityPoor'}[state.quality];if(state.connected&&indicator)status+=' · '+t(indicator);
    if(!invited&&state.muted)status+=' · '+t('micMuted');info.textContent=status;
    const microphoneStatus=!invited&&state.localMicrophone==='unavailable'?t(state.retryingMicrophone?'reconnectingMic':'micUnavailable')+' · ':'';
-   restoreName.textContent=title.textContent;restoreState.textContent=microphoneStatus+(c.status==='active'&&remoteMuted?t('audioPaused')+' · ':'')+status;
+   const videoRequested=c.canUpgradeVideo&&c.videoUpgrade?.status==='pending'&&c.videoUpgrade.targetId===api.getSession?.()?.userId;
+   restoreName.textContent=title.textContent;restoreState.textContent=(videoRequested?t('switchVideo')+' · ':'')+microphoneStatus+(c.status==='active'&&remoteMuted?t('audioPaused')+' · ':'')+status;
    restore.setAttribute('aria-label',t('restore')+' · '+title.textContent+' · '+restoreState.textContent);restore.title=restore.getAttribute('aria-label');
   }
   function syncClock(){if(lastState?.call&&!callClock)callClock=root.setInterval(updateClock,1000);else if(!lastState?.call&&callClock){root.clearInterval(callClock);callClock=null;}updateClock();}
@@ -784,6 +791,7 @@
    const ringing=!!c&&c.id!==silencedCallId&&['ringing','active'].includes(c.status)&&c.callerId!==api.getSession?.()?.userId&&
       c.participants?.some(p=>p.id===api.getSession?.()?.userId&&p.status==='invited');
    panel.dataset.markCallId=c?.id||'';panel.dataset.markRoomId=c?.roomId||'';panel.dataset.markIncoming=ringing?'1':'0';panel.dataset.markOutput=nativeAudio?'1':'0';
+   panel.dataset.markAudioActive=nativeAudio&&c?.status==='active'&&c.participants?.some(p=>p.id===api.getSession?.()?.userId&&p.status==='joined')?'1':'0';
    ringNative(c,ringing);
    // A native invitation uses Android's call channel even when the push invitation arrived late.
    const outgoing=!!c&&c.id!==silencedCallId&&c.status==='ringing'&&c.callerId===api.getSession?.()?.userId;
@@ -963,13 +971,26 @@
    }
    if(blocked.length&&!remoteMuted&&!retryIncoming)utilities.append(control('play',()=>Promise.all(blocked.map(playIncoming)),'play'));
    const audioDock=c.kind==='audio'&&!invited;
+   const upgrade=audioDock?c.videoUpgrade:null,awaiting=upgrade?.status==='pending';
+   const asked=awaiting&&c.canUpgradeVideo&&upgrade.targetId===myId;
+   if(asked&&typeof manager.decideVideo==='function'){
+    outputChoicesBox.hidden=false;
+    if(!outputHelp)outputChoicesBox.setAttribute('aria-label',t('videoOffer'));
+    for(const [key,approve,glyph] of [['videoAccept',true,'camera'],['videoStay',false,'handset']]){
+     const choice=control(key,()=>manager.decideVideo(upgrade.id,approve),glyph);
+     choice.dataset.callControl=key;choice.disabled=!!state.upgradeBusy;outputChoicesBox.append(choice);
+    }
+   }
    panel.classList.toggle('wf-call-six-dock',audioDock);
    if(audioDock){
     const disabledControl=(key,glyph,label)=>{
      const b=control(key,()=>{},glyph,'',false,label,glyph==='output'?'speaker':glyph);b.disabled=true;return b;
     };
     const output=actions.querySelector('[data-call-control="output"]')||disabledControl('audioOutput','output','loudspeaker');
-    const video=disabledControl('noVideoUpgrade','camera','callVideo');
+    const video=c.canUpgradeVideo&&state.connected&&typeof manager.switchMode==='function'?
+     control(awaiting?'videoPending':'switchVideo',()=>manager.switchMode('video'),'camera','',false,'callVideo'):
+     disabledControl('noVideoUpgrade','camera','callVideo');
+    if(awaiting||state.upgradeBusy)video.disabled=true;
     const mic=actions.querySelector('[data-call-control="mic"],[data-call-control="retryMic"]')||disabledControl('mic','mic','mic');
     const more=control('moreTools',()=>{moreTools=!moreTools;render();},'more');
     more.disabled=!utilities.childElementCount;more.setAttribute('aria-expanded',String(moreTools&&!more.disabled));
@@ -980,7 +1001,9 @@
    utilities.hidden=!utilities.childElementCount||audioDock&&!moreTools;
    const notice=error?t(error.key):outputHelp?t('currentOutputHelp'):outputReason?t(outputReason):c.status==='active'&&outputState==='held'?t('audioHeld'):state.relayReady===false?t('relayUnavailable'):'';
    const micNotice=!invited&&micUnavailable&&error?.key!=='retryMicFailed'?t(state.retryingMicrophone?'reconnectingMic':'micUnavailable'):'';
-   const message=[micNotice,notice].filter(Boolean).join(' · ');
+   const upgradeNotice=asked?'videoOffer':awaiting?'videoPending':upgrade?.requestedBy===myId?
+    (upgrade.status==='declined'?'videoDeclined':upgrade.status==='expired'?'videoExpired':''):'';
+   const message=[micNotice,notice,upgradeNotice&&t(upgradeNotice)].filter(Boolean).join(' · ');
    if(problem.textContent!==message)problem.textContent=message;
    problem.hidden=!message;panel.dir=language==='ar'?'rtl':'ltr';
    collapse.setAttribute('aria-label',t('minimize'));collapse.title=t('minimize');

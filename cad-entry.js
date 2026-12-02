@@ -42,7 +42,10 @@
    }catch{/* Local project files remain available when cloud storage is not configured. */}
   }
   instance=root.WFCadWorkspace.mount(page.body,{language:root.WFOperations.locale(),adapter:{
-   onBack:()=>root.showPage('dashboard'),
+   onBack:()=>{
+    page.body.querySelector('[data-cad-action="backToMain"]')?.focus({preventScroll:true});
+    return root.showPage('dashboard');
+   },
    getScope:()=>live?scope():'',getWorkspaceId:()=>root.WFCloud?.getSnapshot?.().workspaceId||'',getProducts:products,canPrepareRecipe,privateCopies,
    subscribe(callback){
     const events=['wf-cloud-session-change','wf-account-access-change'];for(const event of events)root.addEventListener(event,callback);
@@ -78,6 +81,7 @@
   const dirty=instance.hasUnsavedChanges();
   if(id!=='dashboard'&&pushHistory!==false&&!dirty)return previous.apply(this,arguments);
   const historyNavigation=pushHistory===false;
+  const returnFocus=doc.activeElement;
   const words=exitCopy[root.WFOperations.locale()]||exitCopy.en;
   const owner=instance,actor=scope(),args=Array.from(arguments),receiver=this;
   const dialog=doc.createElement('dialog');
@@ -97,18 +101,25 @@
   stay.type=leave.type='button';stay.className='cad-button cad-primary';leave.className='cad-button';
   stay.textContent=words[3];stay.autofocus=true;leave.textContent=words[dirty?5:4];
   actions.append(stay,leave);dialog.append(face,heading,message,actions);
-  stay.onclick=()=>dialog.close();leave.onclick=()=>dialog.close('leave');
-  dialog.addEventListener('keydown',event=>{
-   if(event.key==='Escape'){event.preventDefault();event.stopPropagation();dialog.close();}
-  });
-  dialog.addEventListener('close',()=>{
+  function finishExit(confirmed){
+   if(exitDialog!==dialog)return;
+   if(dialog.open)dialog.close(confirmed?'leave':'');
    exitDialog=null;dialog.remove();
    if(instance!==owner||!page.page.classList.contains('active')||scope()!==actor)return;
-   if(dialog.returnValue==='leave'){
+   if(confirmed){
     if(historyNavigation&&root.location.hash==='#cad')args[1]=true;
     previous.apply(receiver,args);
-   }else if(historyNavigation)restoreCadHistory();
-  },{once:true});
+   }else{
+    if(historyNavigation)restoreCadHistory();
+    if(returnFocus?.isConnected)returnFocus.focus({preventScroll:true});
+   }
+  }
+  stay.onclick=()=>finishExit(false);leave.onclick=()=>finishExit(true);
+  dialog.addEventListener('keydown',event=>{
+   if(event.key==='Escape'){event.preventDefault();event.stopPropagation();finishExit(false);}
+  });
+  dialog.addEventListener('cancel',event=>{event.preventDefault();finishExit(false);});
+  dialog.addEventListener('close',()=>finishExit(dialog.returnValue==='leave'),{once:true});
   (page.body.querySelector('.wf-cad')||page.body).append(dialog);
   exitDialog=dialog;dialog.showModal();return false;
  };

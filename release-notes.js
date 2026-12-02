@@ -192,7 +192,18 @@
   };
   const intelligentFurnitureTools={"intro": ["Mark Designer now accepts Arabic dictation and offers size references.", "يدعم مارك ديزاينر الإملاء العربي واقتراح المقاسات من مراجع الأثاث.", "Mark Designer artık Arapça dikte ve ölçü önerileri sunuyor.", "Mark Designer propose la dictée arabe et des dimensions de référence.", "В Mark Designer доступны арабская диктовка и справочные размеры."], "entries": [["Furniture workshop", "ورشة التصميم", "Mobilya atölyesi", "Atelier de mobilier", "Мебельная мастерская"], ["Review your brief, find a size that fits, and check board and cutter constraints before export.", "راجع طلبك، واختر مقاسًا يناسب المساحة، وافحص اللوح وقطر الفريزة قبل التصدير.", "Talebinizi, mevcut alana uygun ölçüleri ve dışa aktarmadan önce levha ile freze sınırlarını kontrol edin.", "Vérifiez la demande, les dimensions, le panneau et la fraise avant export.", "Проверьте запрос, размеры, лист и фрезу перед экспортом."]]};
   const laminatedFurnitureTools={"intro": ["Edit the finish and grain of individual parts and design laminated curves.", "حدّد تشطيب كل قطعة واتجاه عروقها، وصمّم الأجزاء المنحنية بطبقات مستقلة.", "Parçaların kaplamasını ve damar yönünü seçin, katmanlı kavisler oluşturun.", "Choisissez les finitions et le sens du fil, puis concevez des pièces cintrées.", "Настраивайте отделку и направление волокон, проектируйте гнутые слои."], "entries": [["Materials and bending", "الخامات والثني", "Kaplama ve bükme", "Finitions et cintrage", "Материалы и гнутьё"], ["Dimension input understands cm and mm. Archives keep layer geometry and part finishes.", "يفهم مارك سم ومم، وتحفظ الحزمة هندسة الطبقات وتشطيب القطع.", "Ölçüleri cm veya mm girin. Arşivler katmanları ve kaplamaları korur.", "Saisissez les dimensions en cm ou mm. Les archives conservent couches et finitions.", "Вводите размеры в см или мм. Архив сохраняет слои и отделку."]]};
+  const directCallVideo={
+    intro:['Video in a one-to-one voice call','الفيديو أثناء المكالمة الصوتية الفردية','Bire bir sesli aramada video','Vidéo pendant un appel audio individuel','Видео во время личного аудиозвонка'],
+    entries:[
+      ['Switch to video','التحويل إلى فيديو','Videoya geçiş','Passer en vidéo','Переход на видео'],
+      ['Tap Video to invite the other person. After they accept, each person can turn on their camera. Declining keeps the voice call going.','اضغط على فيديو لدعوة الطرف الآخر. بعد موافقته يستطيع كل طرف تشغيل كاميرته. إذا رفض، تستمر المكالمة الصوتية.','Diğer kişiye istek göndermek için Video’ya dokunun. Kabul edince iki taraf da kendi kamerasını açabilir. Reddedilirse sesli arama sürer.','Touchez Vidéo pour inviter votre interlocuteur. Après son accord, chacun peut activer sa caméra. En cas de refus, l’appel audio continue.','Нажмите «Видео», чтобы отправить запрос. После согласия каждый может включить свою камеру. При отказе аудиозвонок продолжается.'],
+      ['Return to your work','العودة إلى عملك','Çalışmana dön','Reprendre son travail','Возврат к работе'],
+      ['Continue drawing restores the current CAD view immediately. Closing What’s New takes you back to the button you used.','يعيدك «متابعة الرسم» فوراً إلى رسمك الحالي، وعند إغلاق «ما الجديد» تعود إلى الزر الذي فتحته منه.','Çizime devam et seçeneği mevcut CAD görünümünü hemen geri getirir. Yenilikler kapandığında odak açılış düğmesine döner.','Continuer le dessin rétablit immédiatement la vue CAO en cours. Fermer les nouveautés ramène au bouton d’ouverture.','Продолжение работы сразу возвращает к текущему чертежу. При закрытии окна новинок фокус возвращается на кнопку открытия.'],
+      ['Call audio on Android','صوت المكالمات على أندرويد','Android arama sesi','Son des appels sur Android','Звук звонков на Android'],
+      ['Employee app 0.6.30 releases the call audio route when the other person hangs up while the app is in the background.','يحرّر تطبيق الموظفين 0.6.30 مخرج صوت الهاتف عندما يُنهي الطرف الآخر المكالمة والتطبيق في الخلفية.','Çalışan uygulaması 0.6.30 arka plandayken karşı taraf aramayı bitirince ses çıkışını serbest bırakır.','L’application employé 0.6.30 libère la sortie audio si le correspondant raccroche pendant que l’application est en arrière-plan.','Приложение сотрудника 0.6.30 освобождает аудиовыход, если собеседник завершает звонок, пока приложение работает в фоне.']]
+  };
   const releases={
+    '361':{main:directCallVideo,admin:directCallVideo},
     '360':{main:laminatedFurnitureTools,admin:laminatedFurnitureTools},
     '359':{main:intelligentFurnitureTools,admin:intelligentFurnitureTools},
     '358':{main:furnitureWorkshopUpdate,admin:furnitureWorkshopUpdate},
@@ -644,7 +655,7 @@
     if(!host)return;
     if(!launcher){
       launcher=el('button','wf-release-notes-link');launcher.type='button';launcher.setAttribute('aria-haspopup','dialog');
-      launcher.addEventListener('click',()=>open(false));
+      launcher.addEventListener('click',event=>open(false,event.currentTarget));
     }
     if(launcher.parentElement!==host)host.insertBefore(launcher,sidebar?host.querySelector(':scope > #wfDevCredit'):null);
     const label=text().title;if(launcher.textContent!==label)launcher.textContent=label;
@@ -669,9 +680,9 @@
     if(priorFocus?.isConnected&&visible(priorFocus))priorFocus.focus({preventScroll:true});
     priorFocus=null;autoOpened=false;schedule();
   }
-  function open(automatic){
+  function open(automatic,opener){
     if(dialog||!authenticated()||automatic&&(seen()||blocked()))return;
-    priorFocus=doc.activeElement;autoOpened=automatic;
+    priorFocus=opener||doc.activeElement;autoOpened=automatic;
     dialog=el('dialog','wf-release-notes');dialog.setAttribute('aria-labelledby','wf-release-title');
     const header=el('header'),version=el('span','wf-release-version'),title=el('h2'),list=el('ul'),footer=el('footer'),done=el('button','wf-release-done');
     title.id='wf-release-title';title.tabIndex=-1;list.tabIndex=0;list.setAttribute('role','list');done.type='button';done.addEventListener('click',()=>close(true));
@@ -698,7 +709,7 @@
     },home()?Math.max(1200,3050-(Date.now()-lastInput)):4000);
   }
   const sidebarShortcut=main&&doc.getElementById('wfSidebarReleaseNotes');
-  if(sidebarShortcut)sidebarShortcut.onclick=()=>open(false);
+  if(sidebarShortcut)sidebarShortcut.onclick=event=>open(false,event.currentTarget);
   function interaction(){lastInput=Date.now();}
   for(const event of ['pointerdown','keydown','wheel'])doc.addEventListener(event,interaction,{passive:true,capture:true});
   if(!main){

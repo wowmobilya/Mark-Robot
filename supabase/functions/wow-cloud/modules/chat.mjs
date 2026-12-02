@@ -148,6 +148,8 @@ export function createChatActions({moduleRpc,storage,voiceTurn={},fetchImpl=fetc
     leave:body=>({callId:uuid(body.callId)}),
     heartbeat:body=>({callId:uuid(body.callId)}),
     connected:body=>({callId:uuid(body.callId)}),
+    upgradeRequest:body=>({callId:uuid(body.callId),requestId:uuid(body.requestId)}),
+    upgradeDecide:body=>({callId:uuid(body.callId),requestId:uuid(body.requestId),accept:bool(body.accept)}),
     history:body=>({roomId:uuid(body.roomId)})
   };
   const presenceAction=({actor,body})=>moduleRpc('wow_chat_presence_service',body?.enabled===undefined?'status':'privacy',{userId:actor.userId,sessionId:actor.sessionId,...(body?.roomId?{roomId:uuid(body.roomId)}:{}),...(body?.enabled===undefined?{}:{enabled:bool(body.enabled)})});

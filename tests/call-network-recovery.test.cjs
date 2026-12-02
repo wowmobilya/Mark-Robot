@@ -48,7 +48,7 @@ async function fixture(iceMetadata=()=>({})){
   close(){this.connectionState='closed';this.iceConnectionState='closed';}
   setState(state){this.connectionState=state;this.iceConnectionState=state;this.onconnectionstatechange?.();this.oniceconnectionstatechange?.();}
  }
- const context={URL,Map,Set,Promise,JSON,console,Date:class extends Date{static now(){return now;}},isSecureContext:true,RTCPeerConnection:PeerConnection,
+ const context={URL,Map,Set,Promise,JSON,console,crypto:require('node:crypto').webcrypto,Date:class extends Date{static now(){return now;}},isSecureContext:true,RTCPeerConnection:PeerConnection,
   document:{hidden:false,
    addEventListener:(name,fn)=>listeners.set('document:'+name,fn),
    removeEventListener:(name,fn)=>{if(listeners.get('document:'+name)===fn)listeners.delete('document:'+name);}},
@@ -59,7 +59,7 @@ async function fixture(iceMetadata=()=>({})){
   setTimeout:(fn,delay)=>{const id=++sequence;tasks.set(id,{fn,at:now+delay});return id;},clearTimeout:id=>tasks.delete(id),
   addEventListener:(name,fn)=>listeners.set(name,fn),removeEventListener:(name,fn)=>{if(listeners.get(name)===fn)listeners.delete(name);},
   WFCallRealtime:{create(options){
-   const channel={connected:false,signals:[],connect:async()=>{channel.connected=true;options.onStatus?.('connected');options.onPresence?.(channel.presence());},
+   const channel={connected:false,signals:[],receive:options.onBroadcast,connect:async()=>{channel.connected=true;options.onStatus?.('connected');options.onPresence?.(channel.presence());},
     isConnected:()=>channel.connected,presence:()=>channel.connected?[{key:me},{key:other}]:[],
     broadcast:async frame=>{if(!channel.connected)throw Object.assign(new Error('REALTIME_DISCONNECTED'),{code:'REALTIME_DISCONNECTED'});channel.signals.push(frame);},
     stop:()=>{channel.connected=false;},setConnected(value){channel.connected=value;options.onStatus?.(value?'connected':'disconnected');options.onPresence?.(channel.presence());}};
@@ -84,7 +84,7 @@ async function fixture(iceMetadata=()=>({})){
   }
   now=end;await flush();
  }
- return {manager,pc,context,track,errors,states,requests,listeners,tick,flush,callChannel:channels.get('wow-call:'+callId),iceRequests:()=>iceRequests,onIceRequest:fn=>{iceRequestHook=fn;}};
+ return {api,me,other,manager,pc,context,track,errors,states,requests,listeners,tick,flush,callChannel:channels.get('wow-call:'+callId),iceRequests:()=>iceRequests,onIceRequest:fn=>{iceRequestHook=fn;}};
 }
 
 test('a voice call cannot capture or attach a camera through any mode-switch entry point',async()=>{
@@ -98,6 +98,50 @@ test('a voice call cannot capture or attach a camera through any mode-switch ent
  assert.equal(f.pc.getSenders().some(sender=>sender.track.kind==='video'),false);
  assert.equal(f.manager.getState().connected,true);
  f.manager.stop();
+});
+
+test('video upgrade requires authoritative consent, ignores stale decisions and preserves the live audio sender',async()=>{
+ const f=await fixture(),base=f.manager.getState().call,audio=f.pc.getSenders()[0];
+ let row={...base,canUpgradeVideo:true,videoUpgrade:null},requests=0,captures=0;
+ f.context.navigator.mediaDevices.getUserMedia=async()=>{captures++;throw Error('unexpected capture');};
+ f.api.request=async(action,body)=>{
+  if(action==='chat.call.upgradeRequest'){
+   requests++;row={...row,videoUpgrade:{id:body.requestId,status:'pending',requestedBy:f.me,targetId:f.other,expiresAt:'2099-01-01T00:00:00Z'}};
+  }
+  return row;
+ };
+ await f.manager.poll();
+ await Promise.all([f.manager.switchMode('video'),f.manager.switchMode('video')]);
+ assert.equal(requests,1);
+ const pending=row.videoUpgrade;
+ await assert.rejects(f.manager.decideVideo(pending.id,true),{code:'VIDEO_UPGRADE_EXPIRED'});
+ const oldDescription=f.pc.remoteDescription;
+ await f.callChannel.receive({type:'signal',callId:row.id,from:f.other,to:f.me,description:{type:'offer',sdp:'v=0\r\nm=video 9 UDP/TLS/RTP/SAVPF 96\r\n'}});
+ assert.equal(f.pc.remoteDescription,oldDescription);
+ row={...row,videoUpgrade:{...pending,status:'declined'}};
+ await f.manager.poll();
+ assert.equal(f.manager.getState().call.kind,'audio');
+ row={...row,videoUpgrade:{...pending,id:require('node:crypto').randomUUID(),status:'pending',targetId:f.me,requestedBy:f.other}};
+ await f.manager.poll();
+ await assert.rejects(f.manager.decideVideo(pending.id,true),{code:'VIDEO_UPGRADE_EXPIRED'});
+ let completeStatus;
+ f.api.request=async(action,body)=>{
+  if(action==='chat.call.status')return new Promise(resolve=>{completeStatus=()=>resolve(row);});
+  assert.equal(action,'chat.call.upgradeDecide');assert.equal(body.accept,true);assert.equal(body.requestId,row.videoUpgrade.id);
+  return {...row,kind:'video',canUpgradeVideo:false,videoUpgrade:{...row.videoUpgrade,status:'accepted'}};
+ };
+ const stale=f.manager.poll();
+ const offer='v=0\r\nm=video 9 UDP/TLS/RTP/SAVPF 96\r\n';
+ await f.callChannel.receive({type:'signal',callId:row.id,from:f.other,to:f.me,videoUpgradeId:row.videoUpgrade.id,description:{type:'offer',sdp:offer}});
+ assert.equal(f.pc.remoteDescription,oldDescription);
+ await f.manager.decideVideo(row.videoUpgrade.id,true);await f.flush();
+ assert.equal(f.pc.remoteDescription.sdp,offer);
+ assert(f.callChannel.signals.some(frame=>frame.description?.type==='answer'&&frame.videoUpgradeId===row.videoUpgrade.id));
+ completeStatus();await stale;
+ assert.equal(f.manager.getState().call.kind,'video');assert.equal(f.manager.getState().call.id,base.id);
+ assert.equal(f.manager.getState().connected,true);assert.equal(f.manager.getState().localCamera,'off');
+ assert.equal(captures,0);assert.equal(f.pc.getSenders()[0],audio);assert.equal(audio.track.readyState,'live');
+ f.api.request=async()=>({});f.manager.stop();
 });
 
 test('persistent failed ICE retries are bounded and report actual failure without inventing connectivity',async()=>{

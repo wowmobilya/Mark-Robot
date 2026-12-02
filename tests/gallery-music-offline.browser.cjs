@@ -61,6 +61,29 @@ async function fixtureFiles(){
   assert.equal(cache?.type,'Literal');assert.equal(typeof cache.value,'string');
   const files=new Map([['/',{body:Buffer.from(html),type:'text/html'}],['/index.html',{body:Buffer.from(html),type:'text/html'}],
     ['/sw.js',{body:Buffer.from(worker),type:'application/javascript'}]]);
+  const publicDesignerFiles=new Set([
+    'mark-designer/web/bend-commands.js', 'mark-designer/web/bending.js',
+    'mark-designer/web/material-editor.js', 'mark-designer/web/camera.js',
+    'mark-designer/web/cnc.js', 'mark-designer/web/commons.js',
+    'mark-designer/web/edit-commands.js', 'mark-designer/web/inspiration.js',
+    'mark-designer/web/language-ui.js', 'mark-designer/web/language.js',
+    'mark-designer/web/learning.js', 'mark-designer/web/project-files.js',
+    'mark-designer/web/sizes.js', 'mark-designer/web/studio-render.js',
+    'mark-designer/web/auto-outline.js', 'mark-designer/web/cad-references.js',
+    'mark-designer/web/mask.js', 'mark-designer/web/offline/export-archive.js',
+    'mark-designer/web/offline/job-store.js', 'mark-designer/web/offline/worker-client.js',
+    'mark-designer/web/studio.css', 'mark-designer/web/studio.js',
+    'mark-designer/web/app.js', 'mark-designer/web/clip-prompts.json',
+    'mark-designer/web/clip-web.js', 'mark-designer/web/designer-push-sw.js',
+    'mark-designer/web/furniture.js', 'mark-designer/web/geometry-check.js',
+    'mark-designer/web/hardware.js', 'mark-designer/web/index.html',
+    'mark-designer/web/jobs.js', 'mark-designer/web/mark-face.svg',
+    'mark-designer/web/mark-voice-bridge.js', 'mark-designer/web/offline/export-worker.js',
+    'mark-designer/web/offline/static-host.js', 'mark-designer/web/offline/tools.js',
+    'mark-designer/web/orbit.js', 'mark-designer/web/pieces.js',
+    'mark-designer/web/push-client.js', 'mark-designer/web/step-browser.js',
+    'mark-designer/web/styles.css', 'mark-designer/web/trace.js'
+  ]);
   const names=new Set();
   for(const item of manifest.elements){
     assert.equal(item?.type,'Literal');assert.equal(typeof item.value,'string');
@@ -70,7 +93,7 @@ async function fixtureFiles(){
     const url=new URL(item.value,'http://fixture.invalid/'),relative=url.pathname.slice(1);
     assert.match(item.value,/^\.\/[A-Za-z0-9_./-]+(?:\?v=[A-Za-z0-9_.-]+)?$/);
     assert.equal(relative.split('/').some(piece=>piece==='..'||piece.startsWith('.')),false);
-    assert.ok(!relative.includes('/')||['modules','assets','vendor'].includes(relative.split('/')[0])||['chat/app.js','chat/index.html','chat/manifest.webmanifest','chat/icon-180.png','chat/icon-192.png','chat/icon-512.png','platform/index.html','platform/account-password.css','platform/account-password.js','platform/dashboard.js','platform/dashboard.css','platform/manufacturing-control.js','platform/manufacturing-control.css','platform/install.js','platform/support.js','platform/owner-alert-device.js','platform/owner-alerts.js','platform/owner-alerts.css','platform/announcements.js','platform/server-robot.js','platform/server-robot.css','platform/robot-briefing.js','platform/hosting-billing.js','platform/hosting-billing.css','platform/briefing-audio/ar.mp3','platform/briefing-audio/en.mp3','platform/briefing-audio/tr.mp3','platform/briefing-audio/fr.mp3','platform/briefing-audio/ru.mp3','platform/admin-shell.js','platform/company-inspect.js','platform/company-inspect.css','platform/relay.js','platform/preferences.js','platform/company-brand.css','platform/company-brand.js','platform/manifest.webmanifest','platform/company-create-plan.js','platform/company-create-plan.css','platform/login-experience.css','platform/enrollment.css','platform/invite-links.css','platform/qr-invite.js','platform/analytics.js','platform/pricing-cards.js','platform/admin-audio.js','platform/subscription-clocks.js','platform/login-experience.js','platform/developer-entry.js','platform/server-reader.css','platform/server-reader.js','platform/server-guide.css','platform/server-guide.js','platform/server-guide-speech.js','platform/home-command-center.css'].includes(relative),'Only public shell directories may be read: '+relative);
+    assert.ok(!relative.includes('/')||publicDesignerFiles.has(relative)||['modules','assets','vendor'].includes(relative.split('/')[0])||['chat/app.js','chat/index.html','chat/manifest.webmanifest','chat/icon-180.png','chat/icon-192.png','chat/icon-512.png','platform/index.html','platform/account-password.css','platform/account-password.js','platform/dashboard.js','platform/dashboard.css','platform/manufacturing-control.js','platform/manufacturing-control.css','platform/install.js','platform/support.js','platform/owner-alert-device.js','platform/owner-alerts.js','platform/owner-alerts.css','platform/announcements.js','platform/server-robot.js','platform/server-robot.css','platform/robot-briefing.js','platform/hosting-billing.js','platform/hosting-billing.css','platform/briefing-audio/ar.mp3','platform/briefing-audio/en.mp3','platform/briefing-audio/tr.mp3','platform/briefing-audio/fr.mp3','platform/briefing-audio/ru.mp3','platform/admin-shell.js','platform/company-inspect.js','platform/company-inspect.css','platform/relay.js','platform/preferences.js','platform/company-brand.css','platform/company-brand.js','platform/manifest.webmanifest','platform/company-create-plan.js','platform/company-create-plan.css','platform/login-experience.css','platform/enrollment.css','platform/invite-links.css','platform/qr-invite.js','platform/analytics.js','platform/pricing-cards.js','platform/admin-audio.js','platform/subscription-clocks.js','platform/login-experience.js','platform/developer-entry.js','platform/server-reader.css','platform/server-reader.js','platform/server-guide.css','platform/server-guide.js','platform/server-guide-speech.js','platform/home-command-center.css'].includes(relative),'Only public shell directories may be read: '+relative);
     assert.ok(mime[path.extname(relative)],'Unsupported public asset type: '+relative);
     names.add(relative);
     files.set(url.pathname+url.search,{relative,type:mime[path.extname(relative)]});
