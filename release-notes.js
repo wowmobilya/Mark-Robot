@@ -249,7 +249,12 @@
     intro:['Coffee and side tables in the seating workspace.','طاولات الوسط والطاولات الجانبية ضمن نافذة الكنب.','Koltuk alanında orta ve yan sehpalar.','Tables basses et d’appoint dans l’espace canapé.','Журнальные и приставные столики в редакторе диванов.'],
     entries:[['Tables, touch and cut exports','الطاولات واللمس وملفات القص','Sehpalar, dokunma ve kesim','Tables, gestes et découpe','Столики, касания и раскрой'],['Add tables to the suite, pinch the plan, open 3D and download CSV or DXF.','أضف الطاولات للطقم، قرّب المخطط بإصبعين، وافتح التجميع ثلاثي الأبعاد ونزّل CSV أو DXF.','Sehpaları takıma ekleyin, yakınlaştırın ve 3B, CSV veya DXF kullanın.','Ajoutez des tables, zoomez à deux doigts, ouvrez la 3D et exportez CSV ou DXF.','Добавляйте столики, масштабируйте жестом, открывайте 3D и экспортируйте CSV или DXF.']]
   };
+  const seatingMoveUpdate={
+    intro:['Move parts directly in the MarkCAD assembly.','حرّك قطع التجميع مباشرة في مارك كاد.','MarkCAD montajında parçaları doğrudan taşıyın.','Déplacez les pièces directement dans MarkCAD.','Перемещайте детали прямо в сборке MarkCAD.'],
+    entries:[['Part movement and commands','تحريك القطع والأوامر','Parça taşıma ve komutlar','Déplacement et commandes','Перемещение и команды'],['Drag parts on the 3D floor and build a seating suite from reviewed dimension commands.','اسحب القطع على أرضية التجميع، وأنشئ طقم الكنب من أمر المقاسات بعد مراجعته.','Parçaları 3B zeminde sürükleyin ve ölçü komutlarından takım oluşturun.','Déplacez les pièces au sol et créez un ensemble à partir des cotes saisies.','Перетаскивайте детали по полу и создавайте комплект по командам размеров.']]
+  };
   const releases={
+    '376':{main:seatingMoveUpdate,admin:seatingMoveUpdate},
     '375':{main:seatingTableUpdate,admin:seatingTableUpdate},
     '374':{main:seatingSuiteUpdate,admin:seatingSuiteUpdate},
     '373':{main:seatingWorkspaceUpdate,admin:seatingWorkspaceUpdate},

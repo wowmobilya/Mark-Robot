@@ -1501,7 +1501,7 @@ test('editable seating suite applies numeric commands and exports each cut part'
   assert.equal(cutParts.length,cutCount);
   assert.equal(cutCount,75);
 
-  await dialog.locator('[data-cad-action=applySeating3d]').click();
+  await dialog.locator('[data-cad-action=createFromSeatingCommand]').click();
   await dialog.waitFor({state:'hidden'});
   await p.locator('.cad-inline-preview [data-solid-face]').first().waitFor();
   assert.ok(await p.locator('.cad-inline-preview [data-scene-part]').count()>50);
@@ -1510,4 +1510,33 @@ test('editable seating suite applies numeric commands and exports each cut part'
   assert.equal(core.importDxf(core.exportDxf(project)).parts.length,project.parts.length);
   const saved=core.parseProject(core.exportProject(project));
   assert.ok(saved.parts.every(part=>part.pose));
+});
+
+test('dragging a part on the 3D floor changes its saved pose without moving the flat cut',async t=>{
+  const p=await fixture(t,{width:950,height:840});
+  await btn(p,'panel').first().click();
+  await chooseView(p,'photo3d');
+  const face=p.locator('.cad-inline-preview [data-solid-face=top]').first();
+  await face.waitFor();
+  await btn(p,'moveAssemblyPart').click();
+  await face.scrollIntoViewIfNeeded();
+  const at=await face.evaluate(node=>{
+    const points=Array.from(node.points);
+    const center=new DOMPoint(points.reduce((a,b)=>a+b.x,0)/points.length,points.reduce((a,b)=>a+b.y,0)/points.length);
+    const target=center.matrixTransform(node.getScreenCTM());return [target.x,target.y];
+  });
+  if(process.env.BROWSER_ENGINE==='webkit'){
+    await p.mouse.move(...at);await p.mouse.down();await p.mouse.move(at[0]+32,at[1]+20,{steps:4});await p.mouse.up();
+  }else{
+    const session=await p.context().newCDPSession(p),[x,y]=at;
+    await session.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
+    await session.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x+32,y:y+20}]});
+    await session.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  }
+  await chooseView(p,'drawingView');
+  const [file]=await Promise.all([p.waitForEvent('download'),btn(p,'save').click()]);
+  const model=JSON.parse(await require('node:fs/promises').readFile(await file.path(),'utf8'));
+  const part=model.parts[0];assert.deepEqual([part.x,part.y],[0,0]);
+  assert.ok(Math.hypot(...part.pose.origin)>1);
+  assert.equal(part.pose.origin[2],0);
 });
