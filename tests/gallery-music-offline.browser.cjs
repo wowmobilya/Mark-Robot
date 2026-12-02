@@ -62,6 +62,13 @@ async function fixtureFiles(){
   const files=new Map([['/',{body:Buffer.from(html),type:'text/html'}],['/index.html',{body:Buffer.from(html),type:'text/html'}],
     ['/sw.js',{body:Buffer.from(worker),type:'application/javascript'}]]);
   const publicDesignerFiles=new Set([
+    'mark-designer/web/gallery.js', 'mark-designer/web/immersive.css',
+    'mark-designer/web/immersive.js', 'mark-designer/web/joinery-guide.css',
+    'mark-designer/web/joinery-guide.js', 'mark-designer/web/measure.css',
+    'mark-designer/web/measure.js', 'mark-designer/web/photo-measure.css',
+    'mark-designer/web/photo-measure.js', 'mark-designer/web/run-feedback.js',
+    'mark-designer/web/stage-tools.css', 'mark-designer/web/stage-tools.js',
+    'mark-designer/web/technical-hardware.json', 'mark-designer/web/variants.js',
     'mark-designer/web/advisor-public.js', 'mark-designer/web/advisor.js',
     'mark-designer/web/catalog-render.js', 'mark-designer/web/collection-layout.js',
     'mark-designer/web/engine-status.js', 'mark-designer/web/reference-collection.js',
