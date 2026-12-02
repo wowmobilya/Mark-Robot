@@ -153,8 +153,8 @@
   // Offer the package off the dashboard on recent employee builds.
   const legacyAndroid=/\bMarkRobotAndroid\/0\.6\.(?:27|28|29)(?:\s|$)/.test(navigator.userAgent||'');
   const packageLabel={
-    ar:'تنزيل تحديث أندرويد 0.6.30',en:'Download Android update 0.6.30',tr:'Android 0.6.30 güncellemesini indir',
-    fr:'Télécharger la mise à jour Android 0.6.30',ru:'Скачать обновление Android 0.6.30'
+    ar:'تنزيل تحديث أندرويد 0.6.31',en:'Download Android update 0.6.31',tr:'Android 0.6.31 güncellemesini indir',
+    fr:'Télécharger la mise à jour Android 0.6.31',ru:'Скачать обновление Android 0.6.31'
   };
   let packageDismissed=false;
   function offerPackage(){
@@ -265,7 +265,7 @@
     if(!coordinator.status().available&&installFailed&&!installing){check(true);return;}
     if(!coordinator.status().available&&!installing&&!installFailed&&offerPackage()&&!blocking(safety())){
       // Legacy WebView hands a gesture on this official Pages origin to Android's browser.
-      location.assign('https://wowmobilya.github.io/Mark-Robot/android-updates/releases/mark-robot-36.apk');
+      location.assign('https://wowmobilya.github.io/Mark-Robot/android-updates/releases/mark-robot-37.apk');
     }else coordinator.attempt(true);
   });
   laterButton.addEventListener('click',()=>{if(coordinator.status().available)coordinator.dismiss();else{installDismissed=true;packageDismissed=true;render();}});

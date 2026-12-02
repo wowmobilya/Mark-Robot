@@ -283,14 +283,14 @@ test('returning to an idle Android dashboard retains its document when a replace
 });
 
 test('employee builds 33 through 35 open the signed new Android update only on explicit download',async()=>{
-  for(const version of ['0.6.27','0.6.28','0.6.29','0.6.30']){
+  for(const version of ['0.6.27','0.6.28','0.6.29','0.6.30','0.6.31']){
     const f=browserFixture('Android MarkRobotAndroid/'+version);await settleUpdate();
     f.document.documentElement.dataset={wfAccountState:'ready'};f.page.id='page-manufacturing';
     f.context.WFAccountAccess={service:{getSnapshot:()=>({currentAccount:{role:'employee',status:'active'}})}};
     let target='';f.context.location.assign=url=>{target=url;};f.context.emit('resize');
-    const banner=f.ids.get('wfAppUpdate'),download=banner.children[2].children[0],current=version==='0.6.30';
+    const banner=f.ids.get('wfAppUpdate'),download=banner.children[2].children[0],current=['0.6.30','0.6.31'].includes(version);
     assert.equal(banner.hidden,current);assert.equal(target,'');
-    if(!current)assert.match(download.textContent,/0\.6\.30/);
-    download.emit('click');assert.equal(target,current?'':'https://wowmobilya.github.io/Mark-Robot/android-updates/releases/mark-robot-36.apk');
+    if(!current)assert.match(download.textContent,/0\.6\.31/);
+    download.emit('click');assert.equal(target,current?'':'https://wowmobilya.github.io/Mark-Robot/android-updates/releases/mark-robot-37.apk');
   }
 });

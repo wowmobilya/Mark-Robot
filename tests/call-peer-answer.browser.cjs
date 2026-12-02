@@ -41,6 +41,7 @@ test('employee calls the owner across two signed sessions, transfers actual RTC 
  const call=await a.evaluate(room=>manager.start({id:room},'audio'),room);
  await b.evaluate(()=>manager.poll());const incoming=b.locator('dialog[open]');await incoming.waitFor();
  assert.equal(await incoming.locator('header strong').innerText(),'worker');
+ assert.equal(await incoming.getAttribute('data-mark-call-active'),'0');
  const stranger=require('crypto').randomUUID();await assert.rejects(db.request('third','accept',{callId:call.id}));
  assert.equal(await b.evaluate(async(foreign)=>{await manager.notifyInvitation({callId:foreign,roomId:foreign});return manager.getState().call.id;},stranger),call.id);
  await incoming.getByRole('button',{name:'Answer',exact:true}).click();await b.waitForFunction(()=>callState.call?.status==='active');
@@ -53,6 +54,7 @@ test('employee calls the owner across two signed sessions, transfers actual RTC 
  await db.db.query('update public.wow_sessions set closed_at=now() where session_id=$1',[db.people.owner.sid]);
  await b.evaluate(()=>manager.poll());await b.waitForFunction(()=>!manager.getState().call);
  assert.equal(await b.evaluate(()=>manager.getState().localStream),null);
+ assert.equal(await b.locator('[data-mark-call-active="1"]').count(),0);
  await a.evaluate(()=>manager.finish());assert.equal((await db.request('worker','history',{roomId:room})).history[0].status,'completed');
 });
 
@@ -112,13 +114,36 @@ test('two people upgrade the same live audio connection to video only after cons
  for(const p of [caller,recipient]){
   await p.waitForFunction(()=>callState.call.kind==='video');
   assert.equal(await p.evaluate(()=>callState.localStream.getVideoTracks().some(t=>t.enabled)),false);
+  assert.equal(await p.locator('.wf-calling-panel').getAttribute('data-mark-camera-active'),'0');
  }
  for(const p of [caller,recipient])await p.evaluate(()=>manager.cameraToggle());
  for(const p of [caller,recipient]){
   await p.waitForFunction(async()=>{const stats=[...(await originalPeer.getStats()).values()];return ['audio','video'].every(kind=>stats.some(s=>s.type==='inbound-rtp'&&s.kind===kind&&s.bytesReceived>0&&(kind!=='video'||s.framesDecoded>2)));});
   assert.equal(await p.evaluate(()=>callState.call.id),cid);
+  await p.locator('.wf-call-collapse').click();
+  const compact=p.locator('.wf-call-restore');
+  assert.equal(await compact.getAttribute('data-mark-call-id'),cid);
+  assert.equal(await compact.getAttribute('data-mark-camera-active'),'1');
+  assert.equal(await compact.getAttribute('data-mark-call-active'),'1');
   assert.equal(await p.evaluate(()=>originalPeer.getSenders().includes(audioSender)&&audioSender.track?.readyState==='live'&&originalPeer.connectionState==='connected'),true);
  }
+ const identity={callId:cid,roomId:room,actorId:db.people.worker.id,camera:true};
+ await caller.bringToFront();
+ await caller.evaluate(detail=>{
+  window.firstCamera=callState.localStream.getVideoTracks()[0];
+  window.nativeEvent=(type,scope)=>dispatchEvent(new CustomEvent('mark-native-'+type,{detail:scope}));
+  nativeEvent('task-detached',{...detail,actorId:crypto.randomUUID()});
+ },identity);
+ assert.equal(await caller.evaluate(()=>firstCamera.readyState),'live');
+ await caller.evaluate(detail=>nativeEvent('task-detached',detail),identity);
+ await caller.waitForFunction(()=>firstCamera.readyState==='ended'&&callState.localCamera==='off');
+ await recipient.waitForFunction(()=>Object.values(callState.remoteCameras).includes('off'));
+ await caller.evaluate(detail=>{nativeEvent('task-attached',detail);nativeEvent('show-call',detail);},identity);
+ await caller.waitForFunction(()=>callState.localCamera==='on'&&document.querySelector('.wf-calling-panel').open);
+ const decoded=()=>originalPeer.getStats().then(stats=>Array.from(stats.values()).find(s=>s.type==='inbound-rtp'&&s.kind==='video')?.framesDecoded||0);
+ const before=await recipient.evaluate(decoded);
+ await recipient.waitForFunction(async count=>[...(await originalPeer.getStats()).values()].some(s=>s.kind==='video'&&s.type==='inbound-rtp'&&s.framesDecoded>count+3),before);
+ assert.equal(await caller.evaluate(()=>originalPeer.getSenders().includes(audioSender)&&audioSender.track.readyState==='live'),true);
  assert(!events.some(([,v])=>['leave','end','decline'].includes(v)));
  await caller.evaluate(()=>manager.finish(true));
 });

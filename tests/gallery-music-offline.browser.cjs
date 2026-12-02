@@ -62,6 +62,10 @@ async function fixtureFiles(){
   const files=new Map([['/',{body:Buffer.from(html),type:'text/html'}],['/index.html',{body:Buffer.from(html),type:'text/html'}],
     ['/sw.js',{body:Buffer.from(worker),type:'application/javascript'}]]);
   const publicDesignerFiles=new Set([
+    'mark-designer/web/advisor-public.js', 'mark-designer/web/advisor.js',
+    'mark-designer/web/catalog-render.js', 'mark-designer/web/collection-layout.js',
+    'mark-designer/web/engine-status.js', 'mark-designer/web/reference-collection.js',
+    'mark-designer/web/reference-panel.js',
     'mark-designer/web/bend-commands.js', 'mark-designer/web/bending.js',
     'mark-designer/web/material-editor.js', 'mark-designer/web/camera.js',
     'mark-designer/web/cnc.js', 'mark-designer/web/commons.js',
