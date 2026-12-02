@@ -4,7 +4,8 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs/promises');
 const path=require('node:path');
 const {createServer}=require('node:http');
-const {chromium}=require('playwright');
+const {chromium,webkit}=require('playwright');
+const engine=process.env.BROWSER_ENGINE==='webkit'?webkit:chromium;
 
 test('photo rendering uses the calibrated contour, saved thickness and current material',async t=>{
   const web=path.resolve(__dirname,'../mark-designer/web');
@@ -19,7 +20,7 @@ test('photo rendering uses the calibrated contour, saved thickness and current m
     }catch{res.writeHead(404);res.end();}
   });
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));t.after(()=>server.close());
-  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium'});t.after(()=>browser.close());
+  const browser=await engine.launch(engine===chromium?{executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium'}:{});t.after(()=>browser.close());
   const page=await browser.newPage({viewport:{width:412,height:850}});
   const local=process.env.DESIGNER_TEST_BLENDER_URL;
   if(local)assert.equal(new URL(local).hostname,'127.0.0.1');

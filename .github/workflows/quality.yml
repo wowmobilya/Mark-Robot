@@ -77,11 +77,16 @@ jobs:
         if: ${{ !cancelled() && steps.browser_ready.outcome == 'success' }}
         timeout-minutes: 2
         run: node --test tests/platform-login-experience.browser.cjs tests/platform-session.browser.cjs tests/platform-dashboard.browser.cjs tests/server-reader.browser.cjs tests/server-guide-speech.browser.cjs tests/platform-account-password.browser.cjs tests/platform-owner-recovery.browser.cjs tests/platform-server-robot.browser.cjs tests/platform-brand.browser.cjs tests/platform-preferences.browser.cjs tests/finance-startup.browser.cjs tests/owner-alerts.browser.cjs tests/owner-enrollment.browser.cjs tests/company-invite-install.browser.cjs
-      - name: Verify smart entry, QR codes, install, permissions and location consent
+      - name: Verify mobile startup, sign-in and contextual dock
         if: ${{ !cancelled() && steps.browser_ready.outcome == 'success' }}
-        timeout-minutes: 3
+        timeout-minutes: 8
+        # Isolate the large entry suite so failures report their original assertion and stack.
+        run: WF_DESKTOP_APP_TEST=1 xvfb-run -a node --test tests/accounts-login.browser.cjs
+      - name: Verify device restart, QR codes, install, permissions and location consent
+        if: ${{ !cancelled() && steps.browser_ready.outcome == 'success' }}
+        timeout-minutes: 6
         # Routed synthetic accounts and mocked device data; no customer location or provider traffic.
-        run: WF_DESKTOP_APP_TEST=1 xvfb-run -a node --test tests/accounts-login.browser.cjs tests/accounts-device-reopen.browser.cjs tests/company-install-routes.browser.cjs tests/qr-onboarding.browser.cjs tests/install-guide.browser.cjs tests/app-permissions.browser.cjs tests/location-share.browser.cjs tests/platform-install.browser.cjs tests/prayer-card.browser.cjs tests/turkey-calendar.browser.cjs tests/hosting-billing.browser.cjs
+        run: WF_DESKTOP_APP_TEST=1 xvfb-run -a node --test --test-concurrency=2 tests/accounts-device-reopen.browser.cjs tests/company-install-routes.browser.cjs tests/qr-onboarding.browser.cjs tests/install-guide.browser.cjs tests/app-permissions.browser.cjs tests/location-share.browser.cjs tests/platform-install.browser.cjs tests/prayer-card.browser.cjs tests/turkey-calendar.browser.cjs tests/hosting-billing.browser.cjs
       - name: Verify invoice delivery and release notes in five languages
         if: ${{ !cancelled() && steps.browser_ready.outcome == 'success' }}
         timeout-minutes: 2
@@ -132,7 +137,9 @@ jobs:
         run: node tests/gallery-music-offline.browser.cjs
   webkit-fixtures:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
+    env:
+      BROWSER_ENGINE: webkit
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -145,33 +152,30 @@ jobs:
       - name: Install pinned dependencies without lifecycle scripts
         run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Install WebKit and its system dependencies
+        id: webkit_ready
         timeout-minutes: 15
         run: npx playwright install --with-deps webkit
       - name: Verify chat, password controls and release notes in WebKit
+        if: ${{ !cancelled() && steps.webkit_ready.outcome == 'success' }}
         timeout-minutes: 6
-        env:
-          BROWSER_ENGINE: webkit
         # Local synthetic fixtures only; this is browser-engine coverage, not a physical iPhone test.
         run: node --test tests/chat-layout.browser.cjs tests/chat-reentry.browser.cjs tests/chat-drafts.browser.cjs tests/chat-timeline.browser.cjs tests/chat-polls.browser.cjs tests/chat-entry.browser.cjs tests/platform-account-password.browser.cjs tests/platform-owner-recovery.browser.cjs tests/release-notes.browser.cjs tests/accounts-login.browser.cjs tests/platform-login-experience.browser.cjs tests/platform-session.browser.cjs tests/install-guide.browser.cjs tests/app-permissions.browser.cjs tests/location-share.browser.cjs tests/touch-keyboard.browser.cjs tests/qr-onboarding.browser.cjs tests/company-install-routes.browser.cjs tests/prayer-card.browser.cjs tests/turkey-calendar.browser.cjs tests/hosting-billing.browser.cjs tests/label-translation-ui.browser.cjs
       - name: Verify movable call presentation and explicit output consent in WebKit
+        if: ${{ !cancelled() && steps.webkit_ready.outcome == 'success' }}
         timeout-minutes: 2
-        env:
-          BROWSER_ENGINE: webkit
         # Synthetic media fixtures cover native pause/play; RTP and capture remain Chromium gates.
         run: |
           node --test --test-name-pattern='focused incoming|system output requires|microphone controls|camera controls' tests/call-screen.browser.cjs
           node --test tests/push-window-routing.browser.cjs
       - name: Verify workflow and Mark playback in WebKit
+        if: ${{ !cancelled() && steps.webkit_ready.outcome == 'success' }}
         timeout-minutes: 4
-        env:
-          BROWSER_ENGINE: webkit
         run: node --test --test-concurrency=2 tests/workflow-workspace.browser.cjs tests/mark-help.browser.cjs tests/mark-voice-consistency.browser.cjs tests/platform-mark-speech.browser.cjs tests/workflow-entrypoints.browser.cjs tests/cad-workspace.browser.cjs tests/cad-cloud-entry.browser.cjs tests/platform-manufacturing.browser.cjs tests/manufacturing-entrypoints.browser.cjs
       - name: Verify photo matching, calibrated parts and rendering
-        if: ${{ !cancelled() && steps.browser_ready.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.webkit_ready.outcome == 'success' }}
         run: node --test tests/designer-photo-reference.browser.cjs tests/designer-photo-render.browser.cjs
       - name: Verify commercial chat and device consent in WebKit
+        if: ${{ !cancelled() && steps.webkit_ready.outcome == 'success' }}
         timeout-minutes: 4
-        env:
-          BROWSER_ENGINE: webkit
         # Linux WebKit lacks MediaRecorder; native recording cases declare that limitation.
         run: node --test --test-concurrency=2 tests/chat-production.browser.cjs tests/chat-voice-notes.browser.cjs tests/chat-location-haptics.browser.cjs tests/chat-live-targets.browser.cjs tests/mark-chat-guide.browser.cjs tests/mark-product-story.browser.cjs tests/chat-commercial-integration.browser.cjs
