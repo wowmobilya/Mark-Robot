@@ -688,7 +688,7 @@
         const spec=dimensions();let parts;
         try{parts=core.template(key,t,spec);}catch{
           cutList.replaceChildren();
-          diagram.replaceChildren();diagram.setAttribute('visibility','hidden');
+          diagram.replaceChildren();diagram.setAttribute('visibility','hidden');diagram.setAttribute('aria-label',t('sofaPlan'));
           caption.textContent=t('sofaPlan');notice.textContent=t('sofaDimensionsInvalid');return;
         }
         notice.textContent='';diagram.removeAttribute('visibility');diagram.replaceChildren();
@@ -701,13 +701,27 @@
           const title=svg('title');title.textContent=t(label);rect.append(title);diagram.append(rect);
         }
         if(frame){
-          const stock=spec.stock*scale,inside=h-2*stock;
-          shape('back','sofaFrameRails',x,y,w,stock,0);
-          shape('back','sofaFrameRails',x,y+h-stock,w,stock,0);
-          for(const fixed of [x,x+w-stock])shape('arm','sofaFrameEnds',fixed,y+stock,stock,inside,0);
-          const step=(w-stock)/(spec.braces+1);
-          for(let i=1;i<=spec.braces;i++)shape('seat','sofaFrameBraces',x+i*step,y+stock,stock,inside,0);
-          cutList.replaceChildren(...parts.map(p=>el('li','',p.name+' · '+p.quantity+' × '+pretty(p.width)+' × '+pretty(p.height)+' × '+pretty(p.thickness)+' mm')));
+          const plan=core.sofaFramePlan(spec);
+          const component={longRails:'back',endRails:'arm',braces:'seat'};
+          diagram.setAttribute('aria-label',t('sofaPlan')+' · '+t('sofaFrameOpening')+' '+pretty(plan.clearOpening)+' mm');
+          for(const member of plan.members){
+            const label=parts.find(part=>part.id===member.partId).name;
+            const rect=svg('rect',{x:x+member.x*scale,y:y+member.y*scale,
+              width:member.width*scale,height:member.depth*scale,'data-sofa-component':component[member.partId]});
+            const title=svg('title');title.textContent=label;rect.append(title);diagram.append(rect);
+          }
+          caption.textContent+=' · '+t('sofaFrameOpening')+' '+pretty(plan.clearOpening)+' mm';
+          cutList.replaceChildren(...parts.map(p=>{
+            const row=el('li','cad-sofa-cut-row');
+            const quantity=el('strong','cad-sofa-cut-quantity',pretty(p.quantity)+' ×');
+            quantity.dir='ltr';
+            const label=el('span','cad-sofa-cut-name',p.name);
+            const dimensions=el('bdi','cad-sofa-cut-dimensions',
+              [p.width,p.height,p.thickness].map(pretty).join(' × ')+' mm');
+            dimensions.dir='ltr';
+            row.append(quantity,label,dimensions);
+            return row;
+          }));
           return;
         }
         shape('base','sofaBase',x+arm,y,w-2*arm,h,1);

@@ -55,6 +55,7 @@
     sofaBraces:['Cross braces','عدد الدعامات العرضية','Travers sayısı','Nombre de traverses','Число поперечин'],
     sofaFrameRails:['Front and rear rails','العارضة الأمامية والخلفية','Ön ve arka kiriş','Longerons avant et arrière','Передняя и задняя царги'],
     sofaFrameEnds:['End rails','العارضتان الجانبيتان','Yan kirişler','Traverses latérales','Боковые царги'],
+    sofaFrameOpening:['Clear gap','الفراغ الصافي','Net açıklık','Espacement libre','Чистый просвет'],
     sofaFrameBraces:['Cross braces','الدعامات العرضية','İç traversler','Traverses intérieures','Внутренние поперечины'],
     sofaSuggest:['Suggest seat and arm sizes','اقترح عدد المقاعد ومقاساتها وعرض الذراعين','Oturma yeri ve kolçak ölçüleri öner','Suggérer les places et les dimensions des accoudoirs','Подобрать места и размеры подлокотников'],
     sofaSeats:['Number of seats','عدد المقاعد','Oturma yeri sayısı','Nombre de places','Количество мест'],

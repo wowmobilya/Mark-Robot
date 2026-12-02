@@ -615,4 +615,14 @@ body:has(#page-cad.active) #mainContent { transition:none!important; }
 .wf-cad .cad-sofa-dialog h3 { margin:0; }
 .wf-cad .cad-sofa-dialog .cad-sofa-figure { margin:0; padding:12px; background:var(--card); }
 .wf-cad .cad-sofa-dialog .cad-photo-actions { position:sticky; inset-block-end:0; padding-block:8px; background:var(--card); }
-.wf-cad .cad-sofa-cut-list { margin:0; padding-inline-start:24px; line-height:1.7; font-variant-numeric:tabular-nums; }
+.wf-cad .cad-sofa-cut-list { margin:0; padding:0; list-style:none; font-variant-numeric:tabular-nums; }
+.wf-cad .cad-sofa-cut-row {
+  display:grid; grid-template-columns:auto minmax(0,1fr); gap:2px 8px;
+  padding-block:8px; border-block-start:1px solid var(--cad-rule);
+}
+.wf-cad .cad-sofa-cut-quantity { color:var(--cad-teal); }
+.wf-cad .cad-sofa-cut-dimensions { grid-column:2; justify-self:start; }
+@media(min-width:620px) {
+  .wf-cad .cad-sofa-cut-row { grid-template-columns:auto minmax(0,1fr) auto; }
+  .wf-cad .cad-sofa-cut-dimensions { grid-column:auto; }
+}

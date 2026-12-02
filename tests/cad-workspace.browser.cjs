@@ -1273,6 +1273,8 @@ test('sofa frame previews measured cross braces and inserts cut parts on a narro
   await dialog.locator('[data-cad-field=frameFinish]').selectOption('turkish-walnut');
   assert.equal(await dialog.locator('[data-sofa-component=seat]').count(),5);
   assert.match(await dialog.locator('.cad-sofa-cut-list').innerText(),/914|٩١٤/);
+  assert.match(await dialog.locator('.cad-sofa-figure figcaption').innerText(),/359|٣٥٩/);
+  assert.equal(await dialog.locator('.cad-sofa-cut-row').count(),3);
   await dialog.locator('[data-cad-action=apply]').click();
   await dialog.waitFor({state:'hidden'});
   assert.equal(await p.locator('svg [data-part-id]').count(),3);
