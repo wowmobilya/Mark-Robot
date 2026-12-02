@@ -927,8 +927,8 @@
           statusLine.textContent='';apply.disabled=project.parts.length+cutPieces.length>core.limits.parts;
           apply3d.disabled=apply.disabled;
           if(apply.disabled)statusLine.textContent=t('tooLarge');
-          csv.disabled=dxf.disabled=false;
-        }catch(error){updateCuts();statusLine.textContent=t(error.message==='seatBackClearance'?error.message:'sofaDimensionsInvalid');apply3d.disabled=apply.disabled=csv.disabled=dxf.disabled=true;}
+          saveTemplate.disabled=csv.disabled=dxf.disabled=false;
+        }catch(error){updateCuts();statusLine.textContent=t(error.message==='seatBackClearance'?error.message:'sofaDimensionsInvalid');apply3d.disabled=apply.disabled=saveTemplate.disabled=csv.disabled=dxf.disabled=true;}
       }
       const suggest=btn('sofaSuggest',()=>{
         const current=spec(),span=current.width-2*current.arm;
@@ -1055,14 +1055,15 @@
       const templateFile=el('input');templateFile.type='file';templateFile.accept='.json,application/json';templateFile.hidden=true;
       templateFile.onchange=async()=>{
         const file=templateFile.files?.[0];templateFile.value='';
-        if(!file||file.size>4096||!guard())return;
+        if(!file||!guard())return;
+        if(file.size>4096){statusLine.textContent=t('invalidSeatingTemplate');return;}
         try{
           const saved=JSON.parse(await file.text());
           if(!dialog.open||!guard())return;
           if(saved.format!=='markcad-seating'||saved.version!==1||saved.key!==key)throw Error();
           const values={deckThickness:18,seatFoam:125,backFoam:100,frameFinish:'oak',coffeeTables:0,sideTables:0,tableClearance:400,...saved.dimensions},keys=[...Object.keys(defaults),'leftArmRadius','rightArmRadius'];
           if(!keys.every(name=>Number.isFinite(values?.[name]))||typeof values.frameOnly!=='boolean')throw Error();
-          core.template(key,t,{...values,frameOnly:false});
+          core.template(key,t,values);
           for(const name of Object.keys(defaults))inputs[name].value=values[name];
           setArm('left',values.leftArmRadius);setArm('right',values.rightArmRadius);
           timber.input.value=values.frameFinish;
@@ -1072,7 +1073,7 @@
       };
       const saveTemplate=btn('saveSeatingTemplate',()=>{
         const values=spec();
-        try{core.seatingAssembly(t,{...values,frameOnly:false});}
+        try{core.template(key,t,values);}
         catch{statusLine.textContent=t('sofaDimensionsInvalid');return;}
         const data=JSON.stringify({format:'markcad-seating',version:1,key,dimensions:values},null,2);
         const url=URL.createObjectURL(new Blob([data],{type:'application/json'})),link=el('a');

@@ -271,7 +271,7 @@
   };
   const assemblyPlacementUpdate={
     intro:['Place new furniture next to the existing assembly.','أضف قطعة أثاث بجانب التجميع الحالي.','Yeni mobilyayı mevcut montajın yanına yerleştirin.','Placez le nouveau meuble à côté de l’assemblage.','Размещайте новую мебель рядом со сборкой.'],
-    entries:[['Assembly placement','موضع القطع في التجميع','Montaj yerleşimi','Position dans l’assemblage','Расположение в сборке'],['New parts use the rotated assembly bounds while keeping their own cutting layout.','يعتمد موضع القطعة الجديدة على حدود التجميع بعد الدوران، ويُحفظ مخطط القص مستقلاً.','Yeni parçalar döndürülmüş montaj sınırlarına göre yerleştirilir ve kesim düzeni ayrı kalır.','Les nouvelles pièces suivent les limites de l’assemblage, avec un plan de découpe indépendant.','Новые детали размещаются по границам сборки, независимо от раскроя.']]
+    entries:[['Assembly placement','موضع القطع في التجميع','Montaj yerleşimi','Position dans l’assemblage','Расположение в сборке'],['New parts use the rotated assembly bounds while keeping their own cutting layout. Frame-only templates can be saved and reopened.','يعتمد موضع القطعة الجديدة على حدود التجميع بعد الدوران، ويُحفظ مخطط القص مستقلاً. احفظ قوالب الهيكل وحده وافتحها من جديد.','Yeni parçalar döndürülmüş montaj sınırlarına göre yerleştirilir ve kesim düzeni ayrı kalır. Yalnız iskelet şablonları kaydedilip açılabilir.','Les nouvelles pièces suivent les limites de l’assemblage, avec un plan de découpe indépendant. Enregistrez et rouvrez les modèles d’ossature.','Новые детали размещаются по границам сборки, независимо от раскроя. Шаблоны каркаса сохраняются и открываются повторно.']]
   };
   const releases={
     '381':{main:assemblyPlacementUpdate,admin:assemblyPlacementUpdate},

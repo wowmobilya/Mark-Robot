@@ -1592,3 +1592,21 @@ test('adding a table beside a rotated assembly uses assembly bounds independentl
   assert.ok(Math.abs(top.pose.origin[0]-200)<1e-8);
   assert.ok(core.assemblyXRange(top)[0]-core.assemblyXRange(saved.parts[0])[1]>=99.999);
 });
+
+test('frame-only seating templates save and reopen with inactive upholstery dimensions',async t=>{
+  const p=await fixture(t,{width:390,height:844});
+  await btn(p,'sofaAssembly').click();
+  const dialog=p.locator('dialog[open]');
+  await field(p,'assemblyParts').selectOption('frame');
+  await dialog.locator('details').filter({has:p.locator('[data-cad-field=backFoam]')}).locator('summary').click();
+  await field(p,'backFoam').fill('160');
+  const [file]=await Promise.all([p.waitForEvent('download'),btn(p,'saveSeatingTemplate').click()]);
+  const bytes=await require('node:fs/promises').readFile(await file.path());
+  assert.equal(JSON.parse(bytes).dimensions.frameOnly,true);
+  await field(p,'backFoam').fill('100');
+  await field(p,'assemblyParts').selectOption('all');
+  await dialog.locator('input[type=file]').setInputFiles({name:'frame.json',mimeType:'application/json',buffer:bytes});
+  await p.waitForFunction(()=>document.querySelector('dialog [data-cad-field=assemblyParts]').value==='frame');
+  assert.equal(await field(p,'backFoam').inputValue(),'160');
+  assert.equal(await dialog.locator('[data-cad-action=apply]').isEnabled(),true);
+});
