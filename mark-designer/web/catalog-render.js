@@ -43,6 +43,8 @@
     const terms=()=>fileWords[window.DesignerLanguage?.current?.()]||fileWords.ar;
     let linked=null;
     document.addEventListener("designer-photo-applied",()=>{linked={file:sourceImage,family:document.getElementById("family").value};refresh();});
+    document.addEventListener("designer-scope-change",()=>{linked=null;refresh();});
+    document.addEventListener("designer-photo-unlinked",()=>{linked=null;});
     function linkedModel(){return linked&&linked.file===sourceImage&&linked.family===document.getElementById("family").value;}
     function requirePhotoModel(){
       if(linkedModel())return true;

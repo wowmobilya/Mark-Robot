@@ -1111,6 +1111,15 @@
       const studioImage=studioImageControl((output,signal,onProgress)=>output.seatingImage(solid.catalogScene(),signal,onProgress),
         ()=>dialog.open&&previewMode!==2&&!!solid&&guard(),()=>t(key),previewStatus);
       dialog.addEventListener('close',studioImage.cancel,{once:true});
+      let transferParts=null;
+      const stageFile=btn('designerStageFile',async()=>{
+        const pieces=transferParts;
+        const {designerProject,saveProject}=await import(new URL('cad-catalog-image.mjs?v=390',scriptBase));
+        if(!pieces||pieces!==transferParts||!dialog.open||previewMode!==5||!guard())return;
+        try{saveProject(designerProject(pieces,core,key==='bergere'?'armchair_frame':'sofa_frame',t(key)));previewStatus.textContent=t('designerStageHint');}
+        catch{previewStatus.textContent=t('catalogFailed');}
+      });
+      stageFile.hidden=true;stageFile.title=t('designerStageHint');
       separation.input.min='0';separation.input.max='100';separation.input.step='5';separation.label.classList.add('cad-seating-separation');
       separation.input.addEventListener('input',()=>solid?.setSeparation(separation.input.valueAsNumber));
       previewModes.setAttribute('role','group');previewModes.setAttribute('aria-label',t('seatingPreviewGroup'));workshopPane.hidden=true;previewStatus.setAttribute('role','status');
@@ -1125,6 +1134,7 @@
       }
       async function showMode(value){
         studioImage.cancel();studioImage.button.hidden=value===2;
+        transferParts=null;stageFile.hidden=true;
         const ticket=++previewRequest;
         previewMode=value;dialog.dataset.seatingView=String(value);
         modeButtons.forEach((button,i)=>button.setAttribute('aria-pressed',String([2,3,5][i]===value)));
@@ -1148,7 +1158,11 @@
             workshop=module.createSofaWorkshop({document,core,lang,onNest:()=>{
               if(dialog.open&&guard()&&cutPieces.length)sheetLayout(cutPieces,{woodOnly:true});
             },onStage:({parts,stage})=>{
-              if(previewMode===5)solid.setParts(parts,stage);
+              if(previewMode===5){
+                solid.setParts(parts,stage);
+                transferParts=!suite&&parts.length&&['frame','deck'].includes(stage)?parts:null;
+                stageFile.hidden=!transferParts;
+              }
             }});
             workshopPane.append(workshop.element);
           }
@@ -1509,7 +1523,7 @@
       templateActions.append(saveTemplate,btn('openSeatingTemplate',()=>templateFile.click()),templateFile);
       configuration.append(settings,command,guidance,preset.label,suggest,templateActions,stockDetails,upholstery,details);
       const previewBar=el('div','cad-seating-preview-bar');previewBar.append(previewModes,viewport);
-      preview.append(previewBar,figure,separation.label,studioImage.button,previewStatus);configuration.prepend(workshopPane);
+      preview.append(previewBar,figure,separation.label,studioImage.button,stageFile,previewStatus);configuration.prepend(workshopPane);
       body.append(preview,configuration);
       const header=el('header','cad-seating-header');header.append(heading,el('p','cad-muted',t('seatingHelp')));
       dialog.append(header,body,statusLine,actions);

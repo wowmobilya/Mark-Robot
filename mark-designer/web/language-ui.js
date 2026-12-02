@@ -143,6 +143,7 @@
 بيضاوي|Oval|Oval|Ovale|Овал
 دائري|Round|Yuvarlak|Rond|Круг
 مينيفكس وأوتاد|Minifix and dowels|Minifix ve kavela|Minifix et tourillons|Минификс и шканты
+طريقة الربط غير محددة|Joint method unspecified|Birleşim yöntemi belirtilmedi|Assemblage non précisé|Способ соединения не указан
 براغي|Screws|Vidalar|Vis|Шурупы
 أوتاد وغراء|Dowels and glue|Kavela ve tutkal|Tourillons et colle|Шканты и клей
 ترابط القطع|Part connections|Parça bağlantıları|Liaisons des pièces|Соединения деталей

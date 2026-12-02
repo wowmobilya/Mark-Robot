@@ -62,7 +62,13 @@ test('seating Full HD image renders current 5D frame and upholstery as distinct 
   await dialog.locator('[data-cad-action=seatingPreview5]').click();await dialog.locator('.cad-sofa-workshop [data-stage=cover]').waitFor();
   const upholstered=await image(p,button,'mark-cad-sofa-upholstered');
   assert.ok(upholstered.object>500&&upholstered.colors>200);
+  const transfer=dialog.locator('[data-cad-action=designerStageFile]');assert.equal(await transfer.isVisible(),false);
   await dialog.locator('[data-stage=frame]').click();
   const frame=await image(p,button,'mark-cad-sofa-frame');assert.ok(changed(upholstered,frame)>1000);
+  const [file]=await Promise.all([p.waitForEvent('download'),transfer.click()]);
+  const raw=await fs.readFile(await file.path(),'utf8'),snapshot=JSON.parse(raw);
+  assert.equal(snapshot.model.parameters.joint,'unspecified');assert.equal(snapshot.model.parameters.family,'sofa_frame');
+  assert.ok(snapshot.model.parts.length>8);assert.ok(snapshot.model.parts.every(row=>['xy','xz','yz'].includes(row.plane)&&!!row.finish));
+  if(process.env.CAD_RENDER_DIRECTORY)await file.saveAs(path.join(process.env.CAD_RENDER_DIRECTORY,'mark-cad-sofa-frame.mark.json'));
   await dialog.locator('[data-cad-action=seatingPreview2]').click();assert.equal(await button.isVisible(),false);
 });

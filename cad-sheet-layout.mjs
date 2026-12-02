@@ -123,9 +123,9 @@ export function sheetDxf(sheet,width,height,core=globalThis.WFCadCore) {
   }
   if(batch.length)flush();
   const header=['0','SECTION','2','HEADER','9','$ACADVER','1','AC1015','9','$INSUNITS','70','4','9','$HANDSEED','5',nextHandle.toString(16).toUpperCase(),'0','ENDSEC'];
-  const layerTable=['0','SECTION','2','TABLES','0','TABLE','2','LAYER','70','3'];
-  for(const [layer,color] of [['0','7'],['STOCK_REFERENCE','8'],['CUT_PROFILES','7']]){
-    layerTable.push('0','LAYER','100','AcDbSymbolTableRecord','100','AcDbLayerTableRecord','2',layer,'70','0','62',color,'6','CONTINUOUS');
+  const layerTable=['0','SECTION','2','TABLES','0','TABLE','2','LAYER','5','2','330','0','100','AcDbSymbolTable','70','3'];
+  for(const [layer,color,handle] of [['0','7','10'],['STOCK_REFERENCE','8','11'],['CUT_PROFILES','7','12']]){
+    layerTable.push('0','LAYER','5',handle,'330','2','100','AcDbSymbolTableRecord','100','AcDbLayerTableRecord','2',layer,'70','0','62',color,'6','CONTINUOUS');
   }
   layerTable.push('0','ENDTAB','0','ENDSEC');
   return [...header,...layerTable].join('\r\n')+'\r\n'+entityStart+sections.join('')+end;

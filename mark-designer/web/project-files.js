@@ -156,7 +156,7 @@
   async function restore(snap,guard,keepPhoto=false){
     const m=snap.model,p=m.parameters;let file=null;
     if(snap.photo){const blob=await(await fetch(snap.photo.data)).blob();file=new File([blob],snap.photo.name,{type:blob.type});const probe=new Image(),url=URL.createObjectURL(file);try{probe.src=url;await probe.decode();}finally{URL.revokeObjectURL(url);}}
-    guard();if(!keepPhoto){
+    guard();document.dispatchEvent(new Event("designer-photo-unlinked"));if(!keepPhoto){
     ++selectionVersion;++photoRequest;resetTrace();analysis=null;sourceImage=file;
     if(photoUrl)URL.revokeObjectURL(photoUrl);photoUrl=file?URL.createObjectURL(file):null;
     if(photoUrl)$("photo").src=photoUrl;else $("photo").removeAttribute("src");$("photo").hidden=!file;$("drop").classList.toggle("has-photo",!!file);$("filename").textContent=file?.name||"لم تُضف صورة بعد";$("analysis").textContent="";

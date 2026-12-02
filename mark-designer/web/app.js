@@ -3,7 +3,7 @@ const $ = id => document.getElementById(id);
 const families = {table:"طاولة",nested_tables:"طاولات متداخلة",console:"كونسول",cabinet:"خزانة مفتوحة"};
 Object.assign(families,Object.fromEntries(Object.entries(specialFurniture).map(([id,config])=>[id,config.label])));
 const shapes = {rectangular:"مستطيل",rounded_rectangle:"مستطيل مدوّر",oval:"بيضاوي",round:"دائري"};
-const joints = {minifix:"مينيفكس وأوتاد",screws:"براغي",dowels:"أوتاد وغراء"};
+const joints = {minifix:"مينيفكس وأوتاد",screws:"براغي",dowels:"أوتاد وغراء",unspecified:"طريقة الربط غير محددة"};
 const geometryFields = ["family","shape","width","depth","height","thickness","count"];
 let sourceImage, photoUrl, analysis, customParts, examples = [], photoRequest = 0, selectionVersion = 0, renderTimer;
 let draftSteps = "", exportPending = false, userEditedModel = false;

@@ -2,6 +2,8 @@
 (function(root){
   'use strict';
   const rows={
+    designerStageFile:['Save frame for Designer / Blender','حفظ الهيكل للمصمم وBlender','İskeleti Designer / Blender için kaydet','Enregistrer l’ossature pour Designer / Blender','Сохранить каркас для Designer / Blender'],
+    designerStageHint:['Open the file in the local Designer project archive, then choose Blender catalogue render.','افتح الملف من أرشيف المشاريع في المصمم المحلي، ثم اختر رندر كتالوج Blender.','Dosyayı yerel Designer proje arşivinde açıp Blender katalog görselini seçin.','Ouvrez le fichier dans les archives de projets du Designer local, puis choisissez le rendu catalogue Blender.','Откройте файл в архиве проектов локального Designer и выберите рендер каталога Blender.'],
     catalogPng:['Studio image · Full HD PNG','صورة استوديو · PNG عالي الدقة','Stüdyo görseli · Full HD PNG','Image studio · PNG Full HD','Студийное изображение · PNG Full HD'],
     catalogPending:['Cancel image render','إلغاء تصيير الصورة','Görseli işlemeyi iptal et','Annuler le rendu','Отменить визуализацию'],
     catalogFailed:['Could not render this view. Check the model and its material images, then try again.','تعذّر تصيير المنظر. افحص الموديل وصور خاماته ثم أعد المحاولة.','Görsel oluşturulamadı. Modeli ve malzeme görsellerini kontrol edip tekrar deneyin.','Rendu impossible. Vérifiez le modèle et les images des matériaux, puis réessayez.','Не удалось создать изображение. Проверьте модель и текстуры и повторите попытку.'],
