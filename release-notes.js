@@ -277,7 +277,12 @@
     intro:['More reliable cutting sheets in MarkCAD.','تصدير أوثق لألواح القص في مارك كاد.','MarkCAD’de güvenilir kesim levhaları.','Plans de découpe plus fiables.','Более надёжный раскрой в MarkCAD.'],
     entries:[['Sheet DXF','DXF لألواح القص','Kesim levhası DXF','DXF du panneau','DXF листа раскроя'],['Export repeated cutting contours without copying 3D sketch data. Display-only arm volumes stay out of sheet plans.','صدّر حدود القطع المتكررة دون نسخ رسومات الأوجه، واستبعد أغلفة الأذرع من تخطيط الألواح.','Tekrarlanan kesim çizgilerini dışa aktarın; görsel hacimler ayrı kalır.','Exportez les contours répétés sans les esquisses des faces. Les volumes visuels sont exclus.','Экспорт контуров без эскизов граней. Объёмы для просмотра исключены.']]
   };
+  const sheetPicklistUpdate={
+    intro:['Numbered parts on MarkCAD cutting sheets.','قطع مرقّمة على ألواح القص في مارك كاد.','MarkCAD kesim levhalarında numaralı parçalar.','Pièces numérotées sur les plans de découpe.','Нумерация деталей на листах раскроя.'],
+    entries:[['Select and export sheet parts','حدّد القطع وصدّر قائمة اللوح','Levha parçalarını seçin ve dışa aktarın','Sélectionner et exporter les pièces','Выбор и экспорт деталей'],['Select a cut on the drawing or in the list and download its sheet coordinates as CSV.','حدّد القطعة على الرسم أو في القائمة، ونزّل إحداثيات اللوح بصيغة CSV.','Parçayı çizimde veya listede seçin ve CSV koordinatlarını indirin.','Sélectionnez une pièce et téléchargez ses coordonnées en CSV.','Выберите деталь и скачайте координаты в CSV.']]
+  };
   const releases={
+    '383':{main:sheetPicklistUpdate,admin:sheetPicklistUpdate},
     '382':{main:sheetFabricationUpdate,admin:sheetFabricationUpdate},
     '381':{main:assemblyPlacementUpdate,admin:assemblyPlacementUpdate},
     '380':{main:seatingAccuracyUpdate,admin:seatingAccuracyUpdate},

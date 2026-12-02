@@ -308,6 +308,7 @@
     suitePlan:['Overall suite layout','مخطط ترتيب الطقم','Takım yerleşimi','Plan de l’ensemble','План комплекта'],
     noFabricationParts:['This model has no cuttable parts.','لا توجد قطع قص في هذا الموديل.','Bu modelde kesim parçası yok.','Ce modèle ne contient aucune pièce à découper.','В модели нет деталей для раскроя.'],
     sheetSkippedDisplay:['Display-only volumes were excluded.','استُبعدت مجسّمات المعاينة من تخطيط القص.','Görüntü amaçlı hacimler kesime alınmadı.','Les volumes de visualisation sont exclus.','Объёмы для просмотра исключены из раскроя.'],
+    sheetExportCsv:['Download sheet CSV','نزّل قائمة اللوح CSV','Levha CSV indir','Télécharger le panneau en CSV','Скачать CSV листа'],
     exportCutsCsv:['Download cut list CSV','تنزيل قائمة القص CSV','Kesim listesini indir (CSV)','Télécharger la liste CSV','Скачать список раскроя CSV'],
     seatingCutExportNote:['Exports include timber, deck and foam cuts. Upholstered arm volumes stay in the model.','تتضمن ملفات القص الخشب والكونتره والإسفنج. تبقى أحجام الذراع المنجّد في المجسّم.','Kesim dosyaları ahşap, tabla ve süngeri içerir; döşemeli kol hacimleri modelde kalır.','Les exports incluent le bois et la mousse. Les volumes d’accoudoirs restent dans le modèle.','Экспорт включает дерево и поролон. Объёмы обивки остаются в модели.'],
     seatingQuick:['Seating','الكنب','Koltuk','Canapé','Диван'],

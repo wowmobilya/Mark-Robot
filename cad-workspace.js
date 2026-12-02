@@ -620,17 +620,20 @@
       const width=field('sheetWidth','2800','number'),height=field('sheetHeight','2100','number');
       const kerf=field('sheetKerf','3','number'),margin=field('sheetMargin','10','number');
       for(const f of [width,height,kerf,margin]){f.input.min='0';f.input.step='any';}
-      preset.input.addEventListener('change',()=>{[width.input.value,height.input.value]=preset.input.value.split('x');results.replaceChildren();});
+      let planRequest=0;
+      function invalidatePlan(){planRequest++;results.replaceChildren();notice.textContent='';}
+      preset.input.addEventListener('change',()=>{[width.input.value,height.input.value]=preset.input.value.split('x');invalidatePlan();});
       const notice=el('p','cad-status'),results=el('div','cad-sheet-results');
       notice.setAttribute('role','status');
-      for(const f of [width,height,kerf,margin])f.input.addEventListener('input',()=>results.replaceChildren());
+      for(const f of [width,height,kerf,margin])f.input.addEventListener('input',invalidatePlan);
       const calculate=btn('sheetLayout',async()=>{
         if(owner!==epoch||version!==revision||!guard()){dialog.close();return;}
+        const request=++planRequest;
         const w=Number(width.input.value),h=Number(height.input.value),gap=Number(kerf.input.value),edge=Number(margin.input.value);
         if(![w,h,gap,edge].every(Number.isFinite)||w<=0||h<=0||gap<0||edge<0){notice.textContent=t('sheetError');return;}
         try{
           const module=await import(new URL('cad-sheet-layout.mjs?v=382',scriptBase).href);
-          if(owner!==epoch||version!==revision||!guard()||!dialog.open)return;
+          if(request!==planRequest||owner!==epoch||version!==revision||!guard()||!dialog.open)return;
           const cutParts=project.parts.filter(forCutting);
           const sheets=module.planSheets(cutParts,{width:w,height:h,kerf:gap,margin:edge});
           results.replaceChildren();notice.textContent=t(sheets.length?'sheetNotice':'noFabricationParts');
@@ -641,26 +644,57 @@
             const section=el('section','cad-sheet-preview'),label=el('h4','',t('sheetLayout')+' '+(index+1)+' · '+(sheet.material||t('unassigned'))+(sheet.thickness?' · '+pretty(sheet.thickness)+' mm':'')+' · '+t('sheetWaste')+' '+new Intl.NumberFormat(lang,{maximumFractionDigits:1}).format(waste)+'%');
             const view=svg('svg',{viewBox:'0 0 '+w+' '+h,role:'img','aria-label':label.textContent});
             view.style.cssText='width:100%;height:auto;background:#f6f8f8;border:1px solid currentColor;display:block';
-            for(const item of sheet.placements){
+            const list=el('ol','cad-sheet-parts'),shapes=[],rows=[];
+            const selectedInfo=el('p','cad-muted');selectedInfo.setAttribute('aria-live','polite');
+            function selectPiece(index){
+              shapes.forEach((shape,i)=>shape.classList.toggle('is-selected',i===index));
+              rows.forEach((button,i)=>button.setAttribute('aria-pressed',String(i===index)));
+              const item=sheet.placements[index];selectedInfo.textContent=rows[index].textContent+
+                ' · X '+pretty(item.x)+' mm · Y '+pretty(item.y)+' mm';
+            }
+            for(const [partIndex,item] of sheet.placements.entries()){
               const part=item.part;let shape;
               if(part.type==='circle')shape=svg('circle',{cx:item.x+item.width/2,cy:item.y+item.height/2,r:item.width/2});
               else if(part.type==='outline')shape=svg('polygon',{points:part.points.map(([x,y])=>(item.x+x)+','+(item.y+y)).join(' ')});
               else shape=svg('rect',{x:item.x,y:item.y,width:item.width,height:item.height,rx:part.type==='rounded'?part.radius:0});
               shape.setAttribute('fill','#cbe0dc');shape.setAttribute('stroke','#36565b');shape.setAttribute('stroke-width',String(Math.max(w,h)/500));
-              const title=svg('title');title.textContent=part.name+' · '+item.width+' × '+item.height+' mm';shape.append(title);view.append(shape);
+              const title=svg('title');title.textContent=part.name+' · '+item.width+' × '+item.height+' mm';shape.append(title);
+              shape.classList.add('cad-sheet-piece');shape.addEventListener('click',()=>selectPiece(partIndex));shapes.push(shape);view.append(shape);
+              const font=Math.min(w/45,item.width/3,item.height*.55);
+              if(font>=w/120){
+                const mark=svg('text',{x:item.x+item.width/2,y:item.y+item.height/2,
+                  'text-anchor':'middle','dominant-baseline':'middle','font-size':font,'pointer-events':'none','aria-hidden':'true'});
+                mark.textContent=String(partIndex+1);view.append(mark);
+              }
+              const row=el('li'),button=el('button','cad-button',part.name+' · '+pretty(item.width)+' × '+pretty(item.height)+' mm');
+              button.type='button';button.setAttribute('aria-pressed','false');button.addEventListener('click',()=>selectPiece(partIndex));
+              rows.push(button);row.append(button);list.append(row);
             }
-            const list=el('ul','cad-sheet-parts');
-            for(const item of sheet.placements)list.append(el('li','',item.part.name+' · '+pretty(item.width)+' × '+pretty(item.height)+' mm'));
             const exportButton=btn('exportDxf',()=>{
-              if(version!==revision||!guard())return;
+              if(request!==planRequest||version!==revision||!guard())return;
               try{
                 const payload=module.sheetDxf(sheet,w,h,core),blob=new Blob([payload],{type:'application/dxf'});
                 const url=URL.createObjectURL(blob),a=el('a');a.href=url;a.download='sheet-'+(index+1)+'.dxf';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
               }catch{notice.textContent=t('sheetError');}
             });
-            section.append(label,view,list,exportButton);results.append(section);
+            const exportCsv=btn('sheetExportCsv',()=>{
+              if(request!==planRequest||version!==revision||!guard())return;
+              const safe=value=>{
+                const text=String(value);
+                const protectedText=typeof value==='string'&&/^[\s]*[=+@-]/.test(text)?"'"+text:text;
+                return '"'+protectedText.replace(/"/g,'""')+'"';
+              };
+              const rows=[['Sheet','Piece','Name','Material','Thickness (mm)','Width (mm)','Height (mm)','X (mm)','Y (mm)'],
+                ...sheet.placements.map(({part,width,height,x,y},i)=>[index+1,i+1,part.name,part.material,part.thickness??'',width,height,x,y])];
+              const csv='\uFEFF'+rows.map(row=>row.map(safe).join(',')).join('\r\n')+'\r\n';
+              const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'})),link=el('a');
+              link.href=url;link.download='sheet-'+(index+1)+'.csv';dialog.append(link);
+              try{link.click();}finally{link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+            });
+            const exports=el('div','cad-sheet-controls');exports.append(exportButton,exportCsv);
+            section.append(label,view,selectedInfo,list,exports);results.append(section);
           });
-        }catch{results.replaceChildren();notice.textContent=t('sheetError');}
+        }catch{if(request===planRequest){results.replaceChildren();notice.textContent=t('sheetError');}}
       },{primary:true});
       const cancel=btn('cancel',()=>dialog.close());
       const settings=el('div','cad-sheet-settings'),actions=el('div','cad-sheet-controls');

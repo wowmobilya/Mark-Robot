@@ -754,3 +754,8 @@ body:has(#page-cad.active) #mainContent { transition:none!important; }
 @media(max-width:740px) {
   .wf-cad .cad-table-plan { height:clamp(130px,26dvh,210px); }
 }
+
+.wf-cad .cad-sheet-piece { cursor:pointer; }
+.wf-cad .cad-sheet-piece.is-selected { fill:#ffe0a0; stroke:#513906; }
+.wf-cad .cad-sheet-parts .cad-button { min-block-size:44px; text-align:start; margin-block:2px; }
+.wf-cad .cad-sheet-parts .cad-button[aria-pressed="true"] { border-color:var(--cad-teal); color:var(--cad-teal); }
