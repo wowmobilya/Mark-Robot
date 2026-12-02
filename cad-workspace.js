@@ -174,6 +174,9 @@
         const perspectiveCorners=[];
         const stepIndicator=el('div','cad-photo-steps');
         const dimensions=el('output','cad-photo-measurement');
+        const comparison=field('photoCompare',0,'range');
+        comparison.input.min='0';comparison.input.max='100';comparison.input.step='1';
+        comparison.label.hidden=true;
         const measureFormat=new Intl.NumberFormat(lang,{maximumFractionDigits:1});
         let photoFrame=0;
         const baseline=()=>points.length<2?0:Math.hypot(points[1][0]-points[0][0],points[1][1]-points[0][1]);
@@ -199,6 +202,14 @@
           ctx.save();
           if(isolated&&!isolatedImage&&outline.length>=3){ctx.beginPath();outline.forEach((point,i)=>i?ctx.lineTo(...point):ctx.moveTo(...point));ctx.closePath();ctx.clip();}
           ctx.drawImage(isolated&&isolatedImage?isolatedImage:bitmap,0,0,canvas.width,canvas.height);ctx.restore();ctx.lineWidth=3;
+          comparison.label.hidden=canvas.hidden||!isolated||outline.length<3;
+          if(!comparison.label.hidden){
+            const split=canvas.width*comparison.input.valueAsNumber/100;
+            if(split>0){
+              ctx.save();ctx.beginPath();ctx.rect(0,0,split,canvas.height);ctx.clip();
+              ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);ctx.restore();
+            }
+          }
           if(points.length>=2){
             ctx.save();ctx.strokeStyle='#ffac33';ctx.lineWidth=2;ctx.setLineDash([8,5]);ctx.beginPath();
             ctx.moveTo(...points[0]);ctx.lineTo(...points[1]);ctx.stroke();ctx.restore();
@@ -272,7 +283,7 @@
         const isolate=btn('photoIsolate',()=>{isolated=true;restore.hidden=false;isolate.hidden=true;paintPhoto();});
         restore.hidden=true;isolate.hidden=true;
         let quarterTurns=0;
-        const showPhoto=btn('photo2d',()=>{preview.hidden=true;preview.style.display='none';rotate.hidden=true;showPhoto.hidden=true;canvas.hidden=false;canvas.style.display='block';});
+        const showPhoto=btn('photo2d',()=>{preview.hidden=true;preview.style.display='none';rotate.hidden=true;showPhoto.hidden=true;canvas.hidden=false;canvas.style.display='block';paintPhoto();});
         const show3d=btn('photo3d',async()=>{
           if(detectedHoles){applyError('photoHolesWarning');return;}
           const d=Number(distance.input.value),depth=Number(thickness.input.value);
@@ -293,7 +304,7 @@
             preview.replaceChildren();
             for(const face of model.faces)preview.append(svg('polygon',{points:face.map(p=>p.join(',')).join(' '),fill:'#81a5a8',stroke:'#36565b','stroke-width':pad/25}));
             preview.append(svg('polygon',{points:model.top.map(p=>p.join(',')).join(' '),fill:'#cbe0dc',stroke:'#36565b','stroke-width':pad/25}));
-            canvas.hidden=true;canvas.style.display='none';preview.hidden=false;preview.style.display='block';rotate.hidden=false;showPhoto.hidden=false;notice.textContent='';preview.scrollIntoView({block:'nearest'});
+            canvas.hidden=true;canvas.style.display='none';comparison.label.hidden=true;preview.hidden=false;preview.style.display='block';rotate.hidden=false;showPhoto.hidden=false;notice.textContent='';preview.scrollIntoView({block:'nearest'});
           }catch{notice.textContent=t('badGeometry');notice.scrollIntoView({block:'nearest'});}
         });
         const rotate=btn('photoRotate',()=>{quarterTurns=(quarterTurns+1)%4;show3d.click();});
@@ -481,7 +492,10 @@
         perspective.append(el('summary','',t('perspectiveTitle')),el('p','cad-muted',t('perspectiveHelp')),perspectiveWidth.label,perspectiveHeight.label,markCorners,applyPerspective,cancelPerspective,resetPerspective,perspectiveStatus);
         const offline=el('details','cad-photo-extra');offline.append(el('summary','',t('photoOfflineOptions')),offlineButton,offlineStatus);
         adjust.append(el('p','cad-photo-guidance',t('photoHelp')));
-        dialog.append(head,stepIndicator,visual,notice,detectActions,settings,reviewActions,adjust,perspective,offline);
+        comparison.input.addEventListener('input',()=>{
+          if(!photoFrame)photoFrame=requestAnimationFrame(()=>{photoFrame=0;if(dialog.open)paintPhoto();});
+        });
+        dialog.append(head,stepIndicator,visual,comparison.label,notice,detectActions,settings,reviewActions,adjust,perspective,offline);
         function closePhoto(){
           if(closeCamera!==closePhoto)return;
           cancelAnimationFrame(photoFrame);root.removeEventListener('online',refreshPack);closeCamera=null;cancelRequested=true;worker?.terminate();worker=null;rejectDetection?.(Error('cancelled'));

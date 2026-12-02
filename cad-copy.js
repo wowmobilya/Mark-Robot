@@ -174,6 +174,7 @@
     photoStepReview:['Review and add','المراجعة والإضافة','Kontrol et ve ekle','Vérifier et ajouter','Проверить и добавить'],
     photoAdjust:['Adjust outline','تعديل المحيط','Konturu düzenle','Modifier le contour','Изменить контур'],
     photoOfflineOptions:['Offline AI tools','أدوات الذكاء دون إنترنت','Çevrimdışı yapay zekâ','Outils IA hors ligne','ИИ без сети'],
+    photoCompare:['Compare original and cutout','مقارنة الصورة قبل العزل وبعده','Orijinali ve kesiti karşılaştır','Comparer l’original et le détourage','Сравнить оригинал и вырезанный объект'],
     photoRestore:['Show original photo','إظهار الصورة الأصلية','Orijinal fotoğrafı göster','Afficher la photo originale','Показать исходное фото'],
     photoIsolate:['Show isolated piece','إظهار القطعة المعزولة','Ayrılan parçayı göster','Afficher la pièce isolée','Показать выделенную деталь'],
     photoCancelDetection:['Stop detection','إيقاف التحديد','Algılamayı durdur','Arrêter la détection','Остановить определение'],
