@@ -1,6 +1,6 @@
 importScripts('./install-identity.js?v=282');
 importScripts('./modules/platform/push/wow-push-sw.js?v=283');
-const CACHE_NAME = 'wow-furniture-v346-cloud';
+const CACHE_NAME = 'wow-furniture-v347-cloud';
 const urlsToCache = [
   './cad-materials.mjs', './cad-materials.mjs?v=336', './cad-custom-finish.mjs', './cad-furniture-finishes.mjs', './assets/cad-materials/american-walnut.jpg', './assets/cad-materials/marble-veneer.jpg', './assets/cad-materials/striped-veneer.jpg', './assets/cad-materials/travertine.jpg', './assets/cad-materials/turkish-walnut.jpg', './assets/cad-materials/veined-veneer.jpg',
   './cad-photo-pack.mjs', './cad-photo-extrusion.mjs', './cad-photo-main.mjs', './cad-photo-perspective.mjs', './cad-perspective-worker.js', './cad-vector-ui.mjs', './cad-vector-ui.css?v=326',
@@ -255,13 +255,13 @@ const urlsToCache = [
   './mark-help.js?v=271',
   './mark-help-entry.js?v=276',
   './workflow-workspace.css?v=271',
-  './cad-core.js?v=346',
+  './cad-core.js?v=347',
   './cad-recipe-core.js?v=271',
-  './cad-glb.mjs', './cad-face-sketch.mjs', './cad-face-sketch.mjs?v=345', './vendor/earcut/earcut.mjs', './assets/cad-wood-table.jpg', './cad-copy.js?v=346',
-  './cad-workspace.js?v=346', './cad-sheet-layout.mjs',
+  './cad-glb.mjs', './cad-face-sketch.mjs', './cad-face-sketch.mjs?v=345', './vendor/earcut/earcut.mjs', './assets/cad-wood-table.jpg', './cad-copy.js?v=347',
+  './cad-workspace.js?v=347', './cad-sheet-layout.mjs',
   './cad-cloud.js?v=272',
   './cad-entry.js?v=326',
-  './cad-workspace.css?v=346', './cad-photo-ui.css?v=326',
+  './cad-workspace.css?v=347', './cad-photo-ui.css?v=326',
   './mark-help.css?v=270',
   './mark-help-entry.css?v=270',
   './robot-face.js?v=276',
@@ -359,9 +359,9 @@ const urlsToCache = [
   './robot-report.css?v=268',
   './developer-profile.js?v=276',
   './developer-profile.css?v=274',
-  './app-updates.js?v=346',
+  './app-updates.js?v=347',
   './app-updates.css?v=346',
-  './release-notes.js?v=346',
+  './release-notes.js?v=347',
   './release-notes.css?v=317',
   './assets/robot-identity/ar.mp3?v=3',
   './assets/robot-identity/ar-EG.mp3?v=1',
