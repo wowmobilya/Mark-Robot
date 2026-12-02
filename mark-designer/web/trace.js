@@ -1,6 +1,45 @@
 "use strict";
 let tracedPoints=[];
+let autoTraceActive=false;
+
+function setupAutoOutline(){
+  const button=document.createElement("button");
+  button.id="traceAuto";button.type="button";button.className="secondary";
+  button.textContent="استخراج حدود القطعة";$("traceStart").before(button);
+  const ai=button.cloneNode(false);ai.id="traceMask";ai.textContent="عزل القطعة بالذكاء";ai.title="ينزّل نموذج عزل بحجم 4.6 ميغابايت عند أول استخدام";button.after(ai);
+  const size=document.createElement("fieldset");size.id="traceCalibration";size.hidden=true;
+  const legend=document.createElement("legend");legend.textContent="أدخل القياس الحقيقي للقطعة بعد مراجعة المحيط";size.append(legend);
+  for(const [id,title] of [["traceWidth","العرض بالملّيمتر"],["traceLength","الطول بالملّيمتر"]]){
+    const label=document.createElement("label"),input=document.createElement("input");
+    input.type="number";input.id=id;input.step="any";input.min=".01";input.max="100000";label.textContent=title;
+    label.append(input);size.append(label);
+  }
+  $("traceStatus").before(size);
+  async function detect(useModel){
+    const image=$("photo"),source=image.currentSrc||image.src,selected=$("tracePart").value;
+    try {
+      if(!image.naturalWidth || !selected) throw Error("أضف صورة أمامية لقطعة واحدة وحدّد القطعة أولاً.");
+      let outline;
+      if(useModel){
+        if(typeof globalThis.MarkDesignerMask?.segment!=="function")throw Error("نموذج العزل غير متاح. استخدم استخراج الحدود أو التتبّع اليدوي.");
+        ai.disabled=true;button.disabled=true;$("traceStatus").textContent="جارٍ عزل القطعة على الجهاز…";
+        const mask=await globalThis.MarkDesignerMask.segment(image);
+        if(source!==(image.currentSrc||image.src)||selected!==$("tracePart").value||$("traceStart").hidden)return;
+        outline=MarkAutoOutline.fromMask(mask);
+      }else outline=MarkAutoOutline.fromImage(image);
+      $("traceStart").click();autoTraceActive=true;tracedPoints=outline;
+      size.hidden=false;button.hidden=true;ai.hidden=true;$("traceUndo").hidden=true;
+      $("traceWidth").value="";$("traceLength").value="";paintTrace();
+    } catch(error) { $("traceStatus").textContent=error.message; }
+    finally{ai.disabled=false;button.disabled=false;}
+  }
+  button.onclick=()=>detect(false);ai.onclick=()=>detect(true);
+}
 function resetTrace(){
+  autoTraceActive=false;
+  if($("traceCalibration"))$("traceCalibration").hidden=true;
+  if($("traceAuto"))$("traceAuto").hidden=false;
+  if($("traceMask"))$("traceMask").hidden=false;
   tracedPoints=[];$("traceCanvas").hidden=true;
   for(const k of ["traceUndo","traceCancel","traceApply"])$(k).hidden=true;
   $("tracePart").disabled=false;$("traceStart").hidden=false;$("traceStatus").textContent="";
@@ -17,9 +56,9 @@ function paintTrace(){
   const ctx=canvas.getContext("2d");ctx.scale(dpr,dpr);ctx.strokeStyle="#e6bc75";ctx.lineWidth=2;ctx.fillStyle="#e6bc75";
   const box=imageBox(width,height);
   const pts=tracedPoints.map(([x,y])=>[box.x+x*box.w,box.y+y*box.h]);
-  if(pts.length){ctx.beginPath();ctx.moveTo(...pts[0]);for(const p of pts.slice(1))ctx.lineTo(...p);ctx.stroke();}
+  if(pts.length){ctx.beginPath();ctx.moveTo(...pts[0]);for(const p of pts.slice(1))ctx.lineTo(...p);if(autoTraceActive)ctx.closePath();ctx.stroke();}
   for(const p of pts){ctx.beginPath();ctx.arc(...p,4,0,Math.PI*2);ctx.fill();}
-  $("traceStatus").textContent="عدد نقاط المحيط: "+pts.length;
+  $("traceStatus").textContent=autoTraceActive ? "عاين الحدّ المستخرج على الصورة وأدخل القياسين الفعليين، ثم اضغط تطبيق المحيط." : "عدد نقاط المحيط: "+pts.length;
 }
 function imageBox(width,height){
   const picture=$("photo"),scale=Math.min(width/picture.naturalWidth,height/picture.naturalHeight);
@@ -27,13 +66,15 @@ function imageBox(width,height){
   return {x:(width-w)/2,y:(height-h)/2,w,h};
 }
 function traceInit(){
+  setupAutoOutline();
   $("traceStart").onclick=()=>{
     if(!$("photo").naturalWidth||!$("tracePart").value){$("traceStatus").textContent="أضف الصورة وحدّد القطعة أولاً.";return;}
-    tracedPoints=[];$("traceCanvas").hidden=false;$("tracePart").disabled=true;$("traceStart").hidden=true;
+    $("traceAuto").hidden=true;$("traceMask").hidden=true;tracedPoints=[];$("traceCanvas").hidden=false;$("tracePart").disabled=true;$("traceStart").hidden=true;
     for(const k of ["traceUndo","traceCancel","traceApply"])$(k).hidden=false;
     paintTrace();
   };
   $("traceCanvas").onpointerdown=e=>{
+    if(autoTraceActive)return;
     const rect=e.currentTarget.getBoundingClientRect(),box=imageBox(rect.width,rect.height);
     const x=(e.clientX-rect.left-box.x)/box.w,y=(e.clientY-rect.top-box.y)/box.h;
     if(x>=0&&x<=1&&y>=0&&y<=1&&tracedPoints.length<512){tracedPoints.push([x,y]);paintTrace();}
@@ -46,6 +87,11 @@ function traceInit(){
       const bounds=pts=>({lo:[0,1].map(i=>Math.min(...pts.map(v=>v[i]))),hi:[0,1].map(i=>Math.max(...pts.map(v=>v[i])))});
       const orig=bounds(tracedPoints),parts=structuredClone(model().parts),part=parts.find(v=>v.id===$("tracePart").value),target=bounds(part.outline);
       if(orig.hi.some((v,i)=>v-orig.lo[i]<.001))throw Error("يجب أن يحيط المسار بمساحة قابلة للقياس.");
+      if(autoTraceActive){
+        const dimensions=[$("traceWidth"),$("traceLength")].map(input=>input.valueAsNumber);
+        if(dimensions.some(mm=>!Number.isFinite(mm)||mm<.01||mm>100000))throw Error("أدخل العرض والطول الحقيقيين بالملّيمتر قبل تطبيق المحيط.");
+        target.hi=dimensions.map((mm,i)=>target.lo[i]+mm);
+      }
       part.outline=tracedPoints.map(pt=>pt.map((v,i)=>{
         const u=(v-orig.lo[i])/(orig.hi[i]-orig.lo[i]);
         return Number((target.lo[i]+(target.hi[i]-target.lo[i])*(i===1?1-u:u)).toFixed(4));
@@ -54,3 +100,4 @@ function traceInit(){
     }catch(e){$("traceStatus").textContent=e.message;}
   };
 }
+

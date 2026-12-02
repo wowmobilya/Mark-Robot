@@ -1,7 +1,7 @@
 "use strict";
 (function(root){
-  let probePromise,mode="pending";
-  const guest=crypto.randomUUID(),contexts=new Map(),work=new Map();
+  let probePromise,mode="pending",guestNotices=false;
+  const guest=crypto.randomUUID(),contexts=new Map(),work=new Map(),documents=new Set();
   const response=(body,code=200,mime="application/json")=>new Response(mime==="application/json"?JSON.stringify(body):body,{status:code,headers:{"content-type":mime,"cache-control":"no-store"}});
   const scopedError=()=>Error("تحتاج هذه المساحة إلى جلسة شركة فعالة وصلاحية التصميم.");
   function owner(){
@@ -21,17 +21,7 @@
         return {list:async k=>[...stores[k].values()],get:async(k,id)=>stores[k].get(id),put:async(k,v)=>stores[k].set(v.id,v)};
       }
       const hash=toHex(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(identity)));
-      const db=await new Promise((resolve,reject)=>{
-        const r=indexedDB.open("mark-designer-workspace-v1-"+hash,1);
-        r.onupgradeneeded=()=>{for(const k of ["hardware","examples","jobs","results"])r.result.createObjectStore(k,{keyPath:"id"});};
-        r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(Error("تعذّر فتح ملفات الموديلات المحلية لهذا الحساب."));
-      });
-      db.onversionchange=()=>{db.close();contexts.delete(identity);};
-      const op=(table,method,args=[],write=false)=>new Promise((resolve,reject)=>{
-        const tx=db.transaction(table,write?"readwrite":"readonly"),r=tx.objectStore(table)[method](...args);let value;
-        r.onsuccess=()=>{value=r.result;};tx.oncomplete=()=>resolve(value);tx.onerror=tx.onabort=()=>reject(tx.error||Error("تعذّر حفظ التغيير على الجهاز."));
-      });
-      return {list:k=>op(k,"getAll"),get:(k,id)=>op(k,"get",[id]),put:(k,v)=>op(k,"put",[v],true)};
+      const store=await DesignerJobStore.open(hash);store.onVersionChange(()=>contexts.delete(identity));return store;
     })();contexts.set(identity,promise);
     try{return await promise;}catch(e){contexts.delete(identity);throw e;}
   }
@@ -60,25 +50,58 @@
     })();
     return probePromise;
   }
-  function publicJob(row){const {model,...out}=row;return out;}
-  function runJob(identity,store,job){
-    const key=identity+":"+job.id;if(work.has(key))return work.get(key);
-    const execute=async()=>{
-      const latest=await store.get("jobs",job.id);if(!latest||latest.status==="succeeded"||latest.status==="failed")return;
-      const record={...latest,status:"running",progress:5};await store.put("jobs",record);
-      const worker=new Worker(new URL("./offline/export-worker.js",document.baseURI));
-      try{
-        const blob=await new Promise((resolve,reject)=>{
-          worker.onmessage=e=>{if(e.data.blob)resolve(e.data.blob);else if(e.data.error)reject(Error(e.data.error));else if(Number.isFinite(e.data.progress)){record.progress=e.data.progress;store.put("jobs",{...record}).catch(()=>{});}};
-          worker.onerror=()=>reject(Error("تعذّر تشغيل محرّك التصدير على الجهاز."));
-          worker.postMessage(record.model);
-        });
-        await store.put("results",{id:record.id,bytes:await blob.arrayBuffer()});await store.put("jobs",{...record,status:"succeeded",progress:100,completed_at:new Date().toISOString()});
-      }catch(e){await store.put("jobs",{...record,status:"failed",error:e.message,completed_at:new Date().toISOString()});}
-      finally{worker.terminate();}
-    };
-    const running=navigator.locks?.request?navigator.locks.request("mark-designer-export-"+job.id,execute):execute();
-    const run=running.catch(async e=>{await store.put("jobs",{...job,status:"failed",error:e.message});}).finally(()=>work.delete(key));work.set(key,run);return run;
+  function publicJob(row){const {model,handoff,token,leaseUntil,...out}=row;return out;}
+  async function runJob(identity,store,job){
+    const key=identity+":"+job.id;
+    if(documents.has(key))return "document";
+    if(work.has(key))return work.get(key);
+    const launch=(async()=>{
+      if(owner()!==identity)throw scopedError();
+      const latest=await store.get("jobs",job.id);
+      if(!latest||!(latest.status==="queued"||latest.status==="running"))return latest?.runner;
+      let acknowledgement;
+      if(store.hash&&latest.handoff){
+        if(latest.runner==="service"&&latest.leaseUntil>Date.now())return "service";
+        acknowledgement=await MarkDesignerLocalWorker.handoff(store.hash,job.id,latest.handoff);
+        if(acknowledgement.state==="accepted"||acknowledgement.state==="busy"||acknowledgement.state==="finished")return acknowledgement.runner||"service";
+      }
+      let ack;
+      const accepted=new Promise(resolve=>{ack=resolve;});
+      const run=async recover=>{
+        const token=crypto.randomUUID();let record=latest,worker;
+        try{
+          if(store.claim){
+            const claim=await store.claim(job.id,latest.handoff,"document",token,recover);
+            if(claim.state!=="accepted"){ack(claim.runner||"document");return;}
+            record=claim.row;
+          }else{record={...latest,runner:"document",status:"running",progress:5};await store.put("jobs",record);}
+          documents.add(key);worker=new Worker(new URL("./offline/export-worker.js",document.baseURI));
+          const finished=new Promise((resolve,reject)=>{
+            worker.onmessage=e=>{
+              if(e.data.blob)resolve(e.data.blob);
+              else if(e.data.error)reject(Error(e.data.error));
+              else if(Number.isFinite(e.data.progress)){
+                if(store.progress)store.progress(job.id,token,e.data.progress).catch(()=>{});
+                else store.put("jobs",{...record,progress:e.data.progress}).catch(()=>{});
+              }
+            };
+            worker.onerror=()=>reject(Error("تعذّر تشغيل محرّك التصدير على الجهاز."));worker.postMessage(record.model);
+          });
+          ack("document");
+          const bytes=await(await finished).arrayBuffer();
+          if(store.complete)await store.complete(job.id,token,bytes,null);
+          else{await store.put("results",{id:job.id,bytes});await store.put("jobs",{...record,status:"succeeded",progress:100,completed_at:new Date().toISOString()});}
+        }catch(e){
+          ack("document");if(store.complete)await store.complete(job.id,token,null,e.message);
+          else await store.put("jobs",{...record,status:"failed",error:e.message});
+        }finally{documents.delete(key);worker?.terminate();}
+      };
+      if(navigator.locks?.request){
+        navigator.locks.request("mark-designer-export-"+job.id,{ifAvailable:true},async lock=>{if(lock)await run(true);else ack("document");}).catch(()=>ack("document"));
+      }else run(false).catch(()=>ack("document"));
+      return accepted;
+    })();
+    work.set(key,launch);try{return await launch;}finally{work.delete(key);}
   }
   const byTime=(a,b)=>b.created_at.localeCompare(a.created_at);
   function hardware(body){
@@ -136,10 +159,10 @@
         const model=DesignerOfflineTools.validate(body.model),row={id:crypto.randomUUID(),created_at:new Date().toISOString(),label:String(body.label||model.name),fingerprint:String(body.fingerprint||""),model};
         await store.put("examples",row);out=response({id:row.id,saved:true});
       }else if(path==="jobs"&&post){
-        const model=DesignerOfflineTools.validate(body.model||body),row={id:crypto.randomUUID(),name:model.name,model,status:"queued",progress:0,created_at:new Date().toISOString()};
-        await store.put("jobs",row);runJob(identity,store,row);out=response({job:publicJob(row)},202);
+        const model=DesignerOfflineTools.validate(body.model||body),row={id:crypto.randomUUID(),name:model.name,model,handoff:crypto.randomUUID(),status:"queued",progress:0,created_at:new Date().toISOString()};
+        await store.put("jobs",row);const runner=await runJob(identity,store,row);out=response({job:{...publicJob(await store.get("jobs",row.id)),runner}},202);
       }else if(path==="jobs"&&!post){
-        const rows=(await store.list("jobs")).sort(byTime);for(const row of rows.filter(x=>x.status==="queued"||x.status==="running"))runJob(identity,store,row);
+        const rows=(await store.list("jobs")).sort(byTime);for(const row of rows.filter(x=>x.status==="queued"||x.status==="running"))runJob(identity,store,row).catch(()=>{});
         out=response({jobs:rows.slice(0,100).map(publicJob)});
       }else if(path.startsWith("jobs/")&&!post){
         const [,id,suffix]=path.split("/"),job=await store.get("jobs",id);
@@ -153,6 +176,18 @@
   }
   root.MarkDesignerStatic={
     get active(){return mode==="static";},
+    async backgroundOptIn(enabled){
+      const identity=owner(),store=await getStore(identity);
+      if(!store.setOptIn){guestNotices=enabled;return false;}
+      if(!enabled){await store.setOptIn(false);return true;}
+      const worker=await MarkDesignerLocalWorker.active();
+      if(owner()!==identity)return false;
+      await store.setOptIn(true,!!worker);return !!worker;
+    },
+    async notificationPreferences(){const store=await getStore(owner());return store.preferences?store.preferences():{enabled:guestNotices,background:false};},
+    async backgroundEnabled(){
+      const store=await getStore(owner());return !!(store.optedIn&&await store.optedIn());
+    },
     async request(path,init){
       if(await probe()!=="static")return fetch("api/"+path,init);
       try{return await handle(path,init);}
@@ -160,6 +195,9 @@
     }
   };
 })(window);
+
+
+
 
 
 

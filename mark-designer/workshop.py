@@ -8,6 +8,8 @@ from hashlib import sha256
 from http.server import SimpleHTTPRequestHandler,ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
+import cad_references
+import shutil
 import workshop_push
 import logging
 import argparse,json,os,sqlite3,tempfile,uuid,time
@@ -78,6 +80,18 @@ class Handler(SimpleHTTPRequestHandler):
         path=urlsplit(self.path).path
         if not path.startswith("/api/"):return super().do_GET()
         parts=path.strip("/").split("/")
+        if parts[:2]==["api","cad-references"]:
+            entries=cad_references.catalog(DATA)
+            if len(parts)==2:return self.reply({"items":[{k:v for k,v in row.items() if k!="file"} for row in entries]})
+            if len(parts)==4 and parts[3]=="download":
+                row=next((row for row in entries if row["id"]==parts[2]),None)
+                if row:
+                    self.send_response(200);self.send_header("Content-Type","application/octet-stream")
+                    self.send_header("Content-Disposition","attachment; filename="+row["id"]+".step")
+                    self.send_header("Content-Length",str(row["bytes"]));self.send_header("Cache-Control","no-store");self.end_headers()
+                    with row["file"].open("rb") as src:shutil.copyfileobj(src,self.wfile)
+                    return
+            return self.reply({"error":"Unknown reference"},code=404)
         if parts==["api","push","key"]:
             try:
                 import pywebpush
@@ -134,6 +148,7 @@ class Handler(SimpleHTTPRequestHandler):
 if __name__=="__main__":
     parser=argparse.ArgumentParser();parser.add_argument("--port",type=int,default=8768);args=parser.parse_args()
     init();ThreadingHTTPServer(("127.0.0.1",args.port),Handler).serve_forever()
+
 
 
 

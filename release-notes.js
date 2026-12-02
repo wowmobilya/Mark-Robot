@@ -180,6 +180,16 @@
       ['Employee app 0.6.29','تطبيق الموظفين 0.6.29','Çalışan uygulaması 0.6.29','Application employé 0.6.29','Приложение сотрудника 0.6.29'],
       ['Version 0.6.29 is available from the employee Android app’s update channel.','يتوفّر الإصدار 0.6.29 عبر قناة التحديث الخاصة بتطبيق الموظفين على أندرويد.','0.6.29 sürümü çalışan Android uygulamasının güncelleme kanalı üzerinden sunulur.','La version 0.6.29 est disponible via le canal de mise à jour de l’application Android des employés.','Версия 0.6.29 доступна в канале обновлений Android-приложения для сотрудников.']]
   };
+  const designStudio={
+    intro:['The furniture studio now opens full screen.','تفتح ورشة الأثاث الآن بكامل الشاشة.','Mobilya stüdyosu artık tam ekran açılır.','Le studio de meubles s’ouvre en plein écran.','Мебельная студия открывается на весь экран.'],
+    entries:[['Design workspace','مساحة التصميم','Tasarım alanı','Espace de travail','Рабочая область'],
+    ['Rotate the model in the main view and use the tools to edit parts or export files.','دوّر الموديل في مساحة المعاينة، وانتقل بين أدوات المقاسات والإكسسوارات والتصدير.','Modeli döndürün, parçaları düzenleyin ve dosyaları dışa aktarın.','Faites pivoter le modèle, modifiez les pièces et exportez les fichiers.','Вращайте модель, редактируйте детали и экспортируйте файлы.']]
+  };
+  const furnitureWorkshopUpdate={
+    intro:['Design, parts and files share a simpler furniture workspace.','ثلاث أدوات للتصميم والقطع والملفات بهوية مارك.','Mobilya stüdyosu artık tam ekran açılır.','Le studio de meubles s’ouvre en plein écran.','Мебельная студия открывается на весь экран.'],
+    entries:[['Design workspace','مساحة التصميم','Tasarım alanı','Espace de travail','Рабочая область'],
+    ['Rotate the model in the main view and use the tools to edit parts or export files.','دوّر الموديل في مساحة المعاينة، وانتقل بين أدوات المقاسات والإكسسوارات والتصدير.','Modeli döndürün, parçaları düzenleyin ve dosyaları dışa aktarın.','Faites pivoter le modèle, modifiez les pièces et exportez les fichiers.','Вращайте модель, редактируйте детали и экспортируйте файлы.']]
+  };
   const directCallVideo={
     intro:['Video in a one-to-one voice call','الفيديو أثناء المكالمة الصوتية الفردية','Bire bir sesli aramada video','Vidéo pendant un appel audio individuel','Видео во время личного аудиозвонка'],
     entries:[
@@ -189,7 +199,9 @@
       ['Employee app 0.6.30 releases the call audio route when the other person hangs up while the app is in the background.','يحرّر تطبيق الموظفين 0.6.30 مخرج صوت الهاتف عندما يُنهي الطرف الآخر المكالمة والتطبيق في الخلفية.','Çalışan uygulaması 0.6.30 arka plandayken karşı taraf aramayı bitirince ses çıkışını serbest bırakır.','L’application employé 0.6.30 libère la sortie audio si le correspondant raccroche pendant que l’application est en arrière-plan.','Приложение сотрудника 0.6.30 освобождает аудиовыход, если собеседник завершает звонок, пока приложение работает в фоне.']]
   };
   const releases={
-    '357':{main:directCallVideo,admin:directCallVideo},
+    '359':{main:directCallVideo,admin:directCallVideo},
+    '358':{main:furnitureWorkshopUpdate,admin:furnitureWorkshopUpdate},
+    '357':{main:designStudio,admin:designStudio},
     '356':{main:employeeAndroid35,admin:employeeAndroid35Admin},
     '355':{main:markDesignerRelease,admin:markDesignerRelease},
     '354':{main:companyOwnerBadge,admin:companyOwnerBadge},
