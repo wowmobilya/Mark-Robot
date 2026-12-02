@@ -145,7 +145,14 @@
       ['Contact name and details','اسم جهة الاتصال وتفاصيلها','Kişi adı ve ayrıntıları','Nom et détails du contact','Имя и сведения о контакте'],
       ['The contact name and photo open the card from a frameless header. Icons mark the available status and activity details inside the card.','اضغط على اسم جهة الاتصال أو صورتها في رأس المحادثة بلا إطار لفتح بطاقتها. تميّز الأيقونات الحالة ومعلومات النشاط المتاحة داخل البطاقة.','Çerçevesiz başlıktaki kişi adına veya fotoğrafına dokunarak kartı açın. Kartta varsa durum ve etkinlik bilgileri simgelerle gösterilir.','Dans l’en-tête sans cadre, touchez le nom ou la photo pour ouvrir la fiche. Des icônes signalent les informations disponibles sur le statut et l’activité.','В заголовке без рамки коснитесь имени или фото, чтобы открыть карточку. Значки отмечают доступные сведения о статусе и активности.']]
   };
+  const outgoingCallTone={
+    intro:['Outgoing call tone','نغمة المكالمة الصادرة','Giden arama tonu','Tonalité d’appel sortant','Гудки исходящего вызова'],
+    entries:[
+      ['Hear when the call is ringing','اسمع نغمة الرنين أثناء انتظار الرد','Arama çalarken tonu duyun','Entendez la tonalité pendant la sonnerie','Гудки во время ожидания ответа'],
+      ['Mark Chat plays a two-pulse tone while your outgoing call is ringing. It stops when the other person answers or the call ends.','يُشغّل مارك شات نغمة بنبضتين أثناء رنين المكالمة الصادرة. تتوقّف النغمة عندما يردّ الطرف الآخر أو تنتهي المكالمة.','Mark Chat, giden arama çalarken iki vuruşlu bir ton çalar. Karşı taraf yanıt verdiğinde veya arama sona erdiğinde ton durur.','Mark Chat émet deux impulsions sonores pendant la sonnerie d’un appel sortant. La tonalité s’arrête quand le contact répond ou que l’appel se termine.','Пока идёт исходящий вызов, Mark Chat воспроизводит сигнал из двух импульсов. Сигнал прекращается при ответе собеседника или завершении звонка.']]
+  };
   const releases={
+    '353':{main:outgoingCallTone,admin:outgoingCallTone},
     '352':{main:chatContactHeader,admin:chatContactHeader},
     '351':{main:chatContactsAndCalls,admin:chatContactsAndCalls},
     '350':{main:chatCameraAndUpdate,admin:chatCameraAndUpdate},

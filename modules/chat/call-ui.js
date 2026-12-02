@@ -236,7 +236,7 @@
     function pulse(vibrate=true){
       if(!active||doc.visibilityState==='hidden')return;
       const feedback=preferences();
-      if(vibrate&&feedback.vibration)try{root.navigator?.vibrate?.([180,120,210,400,160]);}catch(_){}
+      if(active==='incoming'&&vibrate&&feedback.vibration)try{root.navigator?.vibrate?.([180,120,210,400,160]);}catch(_){}
       useSharedContext();
       if(!feedback.sound||!feedback.volume||!context||context.state!=='running')return;
       const now=context.currentTime;
@@ -245,8 +245,12 @@
       if(now<nextPulseAt)return;nextPulseAt=now+2.6;
       // Original E–G / E–B double chime, with harmonics that carry on a phone.
       // Notes do not overlap; summed oscillator peaks are <= .56 at volume 100.
-      for(const [offset,hz,length] of [[0,659.25,.20],[.28,783.99,.26],[.68,659.25,.20],[.96,987.77,.34]]){
-        for(const [harmonic,level] of [[1,.36],[2,.14],[3,.06]]){
+      const notes=active==='outgoing'
+        ?[[0,440,.33],[.46,440,.33]]
+        :[[0,659.25,.20],[.28,783.99,.26],[.68,659.25,.20],[.96,987.77,.34]];
+      const harmonics=active==='outgoing'?[[1,.22],[2,.04]]:[[1,.36],[2,.14],[3,.06]];
+      for(const [offset,hz,length] of notes){
+        for(const [harmonic,level] of harmonics){
           const oscillator=context.createOscillator(),gain=context.createGain(),start=now+offset,end=start+length;
           oscillator.type='sine';oscillator.frequency.value=hz*harmonic;
           gain.gain.setValueAtTime(.0001,start);
@@ -277,7 +281,7 @@
     }
     function sync(next){
       if(active===next)return;
-      stop();if(!next)return;active=true;pulse();timer=root.setInterval(pulse,3100);
+      stop();if(!next)return;active=next;pulse();timer=root.setInterval(pulse,3100);
     }
     const onVisibility=()=>{if(doc.visibilityState==='hidden')sync(false);else render();};
     const onGesture=event=>{if(!context||context.state!=='running')unlock(event);};
@@ -782,7 +786,9 @@
    panel.dataset.markCallId=c?.id||'';panel.dataset.markRoomId=c?.roomId||'';panel.dataset.markIncoming=ringing?'1':'0';panel.dataset.markOutput=nativeAudio?'1':'0';
    ringNative(c,ringing);
    // A native invitation uses Android's call channel even when the push invitation arrived late.
-   ringer.sync(!!ringing&&!doc.hidden&&!nativeAudio&&root.WFPush?.getSnapshot?.()?.nativeRingtone!==true);
+   const outgoing=!!c&&c.id!==silencedCallId&&c.status==='ringing'&&c.callerId===api.getSession?.()?.userId;
+   const webIncoming=ringing&&!nativeAudio&&root.WFPush?.getSnapshot?.()?.nativeRingtone!==true;
+   ringer.sync(!doc.hidden&&(outgoing?'outgoing':webIncoming?'incoming':false));
    if(nativeAudio&&c?.status==='active'&&!ringing&&nativeRequested!==c.id){
     nativeSpeaker=null;nativeRequested=c.id;audioRequest('routeState',c).then(value=>{if(value?.status==='handled')nativeRoute({...value,callId:c.id});});
    }else if(!c){nativeRequested='';nativeVerified='';nativeRouteLabel='';nativeSpeaker=null;}

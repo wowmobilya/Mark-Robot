@@ -374,6 +374,13 @@ test('global call pictures and notices follow the current caller through recover
  await page.evaluate(()=>{invite();emit({call:null});invite();photoRequests[1].finish();});
  assert.equal(await page.evaluate(()=>photoRequests[1].current()),false);
  assert.equal(await inCall.isVisible(),false);assert.equal(await photo.count(),0,'the previous call cannot supply this caller picture');
+ await page.evaluate(()=>{
+  newIncoming();setRingPrefs({sound:true,vibration:true,volume:100});startOutgoing();
+ });
+ assert.deepEqual(await page.evaluate(()=>ringSummary().slice(-4).map(node=>node.hz)),[440,880,440,880]);
+ assert.equal(await page.evaluate(()=>ringProbe.vibrations.at(-1)),0,'outgoing tone does not vibrate');
+ await page.evaluate(()=>connectOutgoing());
+ assert.equal(await page.evaluate(()=>ringTimerCount()),0,'answering stops the outgoing tone');
  await page.evaluate(()=>view.dispose());
 });
 
@@ -877,6 +884,9 @@ test('foreground ringtone is gesture-unlocked, louder with bounded harmonics, an
   const me=crypto.randomUUID(),peer=crypto.randomUUID();let callbacks;
   window.newIncoming=()=>{window.fixtureState={call:{id:crypto.randomUUID(),roomId:crypto.randomUUID(),callerId:peer,kind:'audio',status:'ringing',participants:[{id:me,status:'invited'},{id:peer,name:'Lina',status:'joined'}]},busy:false};callbacks?.onState(fixtureState);};
   newIncoming();
+  window.startOutgoing=()=>{fixtureState.call={...fixtureState.call,id:crypto.randomUUID(),callerId:me,status:'ringing',
+   participants:[{id:me,status:'joined'},{id:peer,status:'invited'}]};callbacks.onState(fixtureState);};
+  window.connectOutgoing=()=>{fixtureState.call={...fixtureState.call,status:'active'};callbacks.onState(fixtureState);};
   window.WFCallManager={create(options){callbacks=options;return {poll:async()=>{},stop(){},
     accept(){fixtureState.busy=true;callbacks.onState(fixtureState);return new Promise(resolve=>{window.completeAnswer=()=>{fixtureState.busy=false;fixtureState.call.status='active';fixtureState.call.participants[0].status='joined';callbacks.onState(fixtureState);resolve();};});},
     decline(){fixtureState.busy=true;callbacks.onState(fixtureState);return new Promise(resolve=>{window.completeDecline=()=>{fixtureState.call=null;callbacks.onState(fixtureState);resolve();};});},
