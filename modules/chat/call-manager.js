@@ -21,12 +21,12 @@
   let stopMicrophoneWatch=null,retryingMicrophone=false,stagedMicrophone=null;
   let releaseAudioSession=null;
   let voice=null,voiceBusy=false,voicePreset=0;
-  const semitones=[0,-2,2,4,-4,1,-1,3,-3,2.4,-1.5,1.6];
-  // Broad, gentle changes to vocal resonance. Legacy presets keep a flat response.
+  const semitones=[0,-2,2,4,-4,1,-1,3,-3,1.8,-1.25,1.15];
+  // Keep the conversational presets gentle and separate their colour with broad EQ.
   const speechColors={
-   9:{body:-2.7,resonance:1.9,presence:2.1,air:.8,level:.90},
-   11:{body:-1.3,resonance:.4,presence:.8,air:1.6,level:.94},
-   10:{body:2.3,resonance:1.4,presence:-1.6,air:-.5,level:.91}
+   9:{body:-1.8,resonance:-.6,presence:1.8,air:.5,level:.93},
+   11:{body:-.9,resonance:.3,presence:.6,air:.8,level:.96},
+   10:{body:1.6,resonance:.6,presence:-.7,air:-.5,level:.94}
   };
   function voiceFilters(context){
    const band=(type,frequency,q)=>{
@@ -846,7 +846,7 @@
    if(kind==='audio'&&call.kind==='video'&&local)setCameraEnabled(false);
   }
   function stop(){
-   alive=false;root.removeEventListener?.('online',resume);root.removeEventListener?.('offline',offline);networkConnection?.removeEventListener?.('change',networkChanged);channel?.stop();channel=null;
+   alive=false;root.document?.removeEventListener('visibilitychange',wake);root.removeEventListener?.('pageshow',wake);root.removeEventListener?.('online',resume);root.removeEventListener?.('offline',offline);networkConnection?.removeEventListener?.('change',networkChanged);channel?.stop();channel=null;
    const prev=call;cleanup();
    if(prev&&(prev.callerId===me||accepted(prev).some(p=>p.id===me)))request(prev.callerId===me?'end':'leave',{callId:prev.id}).catch(()=>{});
   }
@@ -870,6 +870,14 @@
    // Throughput and round-trip updates can also emit change on the same route.
    if(nextType&&nextType!==lastNetworkType)resume(true);
   }
+  function wake(){
+   if(root.document?.hidden||!call)return;
+   if(root.navigator?.onLine===false){offline();return;}
+   const type=networkType();
+   resume(!!type&&type!==lastNetworkType);
+  }
+  root.document?.addEventListener('visibilitychange',wake);
+  root.addEventListener?.('pageshow',wake);
   networkConnection?.addEventListener?.('change',networkChanged);
   root.addEventListener?.('online',resume);
   root.addEventListener?.('offline',offline);

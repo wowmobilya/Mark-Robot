@@ -58,7 +58,7 @@ async function company(role='sales'){
         return Response.json({ok:true,...payload});
       }};
     if(f.useGlobalCalls){
-      doc.body=element();root.WFChatCallUI={mount:({api})=>({api,dispose(){},updateLanguage(){}})};
+      doc.body=element();root.WFChatCallUI={mount:({api})=>({api,hasActiveCall:()=>f.callActive===true,dispose(){f.callDisposed=(f.callDisposed||0)+1;},updateLanguage(){}})};
     }
     const ctx=vm.createContext({window:root,Date:class extends Date{static now(){return f.clock;}},URL,URLSearchParams,setTimeout,clearTimeout,queueMicrotask});
     vm.runInContext(scripts[0],ctx);
@@ -67,7 +67,7 @@ async function company(role='sales'){
     vm.runInContext(scripts[1],ctx);
     const register=id=>root.WFModules.register({id,permission:policy.permissionForRoute(id),title:{en:id},mount({api}){mounted.push(api);return {dispose(){}};}});
     register('chat');
-    return {cloud,calls,mounted,root,surfaces,register,fire:async type=>{for(const fn of events.get(type)||[])await fn({type});}};
+    return {cloud,calls,mounted,root,surfaces,register,fire:async (type,details)=>{for(const fn of events.get(type)||[])await fn({type,...details});}};
   };
   f.room=randomUUID();return f;
 }
@@ -264,4 +264,13 @@ test('a signed call waits for foreground verification before accepting and after
  hold();const denied=api.request('chat.call.status',{callId:cid});denied.catch(()=>{});await delay();
  access.can=()=>false;verified();await assert.rejects(denied,e=>e.status===401);
  assert(!tab.calls.includes('chat.call.status'));assert(!tab.calls.includes('chat.call.leave'));
+});
+
+test('a retained page keeps an active call and actual document exit cleans it up',async()=>{
+ const f=await company();f.useGlobalCalls=true;f.callActive=true;
+ const tab=f.tab();await tab.cloud.ready;await login(tab.cloud);await until(()=>tab.mounted.at(-1)?.callUi);
+ await tab.fire('pagehide',{persisted:true});
+ assert.equal(f.callDisposed||0,0);
+ await tab.fire('pagehide',{persisted:false});
+ assert.equal(f.callDisposed,1);
 });

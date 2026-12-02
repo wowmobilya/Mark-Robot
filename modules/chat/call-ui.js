@@ -837,6 +837,8 @@
     item.card.hidden=groupStage?!member||!['joined','invited'].includes(member.status):c.kind!=='video'||!member;
     if(item.card.parentNode!==videos)videos.append(item.card);}
    const hasRemoteVideo=[...remote.values()].some(item=>!item.card.hidden&&!item.video.hidden);
+   panel.dataset.markSystemPip=nativeAudio&&c.status==='active'&&state.connected&&!invited&&!minimized&&
+     (hasRemoteVideo||!!cameraTrack)?'1':'0';
    const mainPeer=[...remote.values()].find(item=>!item.card.hidden),localCanvas=!selfCard.hidden&&!mainPeer&&!groupStage;
    panel.classList.toggle('wf-call-local-canvas',localCanvas);
    panel.classList.toggle('wf-call-has-video',hasRemoteVideo||localCanvas&&localPicture==='on');

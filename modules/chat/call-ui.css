@@ -15,6 +15,20 @@ dialog.wf-calling-panel[open]{
  font-family:inherit;pointer-events:auto;isolation:isolate;
 }
 dialog.wf-calling-panel::backdrop{background:#0b1419}
+/* Cover the workspace if the call closes while Android still shows the window. */
+html[data-mark-native-pip], html[data-mark-native-pip] body {
+ background:#0b1419!important;
+}
+html[data-mark-native-pip] body * {
+ visibility:hidden!important;
+}
+html[data-mark-native-pip][data-wf-account-state=ready] .wf-calling-panel[open][data-mark-system-pip="1"]
+ :is(.wf-call-stage, video:not([hidden])) {
+ visibility:visible!important;
+}
+html[data-mark-native-pip] .wf-calling-panel[open] .wf-calling-videos {
+ padding:0;gap:0;
+}
 .wf-calling-panel *{box-sizing:border-box}
 .wf-call-stage{position:absolute;inset:0;z-index:0;display:grid;place-items:center;overflow:hidden;
  background:radial-gradient(ellipse at 50% 40%,#20383e 0,#101e25 48%,#0b1419 100%)}

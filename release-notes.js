@@ -129,7 +129,18 @@
       ['Refreshed update panel','لوحة تحديث محدّثة','Yenilenen güncelleme paneli','Panneau de mise à jour actualisé','Обновлённая панель обновления'],
       ['Mark’s expression and the multicolour progress bar have a refreshed look while the app prepares an update.','صار لوجه مارك وشريط التقدّم متعدّد الألوان مظهر محدّث أثناء تجهيز التحديث.','Uygulama güncellemeyi hazırlarken Mark’ın ifadesi ve çok renkli ilerleme çubuğu yenilenen görünümleriyle gösterilir.','Pendant la préparation d’une mise à jour, le visage de Mark et la barre de progression multicolore ont une nouvelle apparence.','Пока приложение готовит обновление, лицо Марка и разноцветная полоса прогресса отображаются в обновлённом виде.']]
   };
+  const chatContactsAndCalls={
+    intro:['Contact profiles and call improvements','ملفات جهات الاتصال وتحسينات المكالمات','Kişi profilleri ve arama iyileştirmeleri','Profils des contacts et appels améliorés','Профили контактов и улучшения звонков'],
+    entries:[
+      ['Contact card in direct chat','بطاقة جهة الاتصال في المحادثة الفردية','Bire bir sohbette kişi kartı','Fiche de contact en discussion privée','Карточка контакта в личном чате'],
+      ['Tap the name or photo at the top of a direct chat to open the contact card and see any available status and activity details.','اضغط على الاسم أو الصورة أعلى المحادثة الفردية لفتح بطاقة جهة الاتصال والاطّلاع على الحالة ومعلومات النشاط المتاحة.','Kişi kartını açmak ve varsa durum ve etkinlik bilgilerini görmek için bire bir sohbetin üst kısmındaki ada veya fotoğrafa dokunun.','Touchez le nom ou la photo en haut d’une discussion privée pour ouvrir la fiche et consulter le statut et les informations d’activité disponibles.','Коснитесь имени или фотографии вверху личного чата, чтобы открыть карточку и увидеть доступные сведения о статусе и активности.'],
+      ['Softer call voice effects','تأثيرات صوتية أخفّ في المكالمات','Aramalarda daha hafif ses efektleri','Effets vocaux plus doux en appel','Более мягкие голосовые эффекты'],
+      ['Selected voice presets now make gentler changes to pitch and tone during a call.','صارت بعض إعدادات التأثيرات الصوتية تُحدث تغييرات أخفّ في طبقة الصوت ونبرته أثناء المكالمة.','Bazı ses ön ayarları artık arama sırasında ses perdesini ve tınıyı daha hafif değiştiriyor.','Certains préréglages vocaux modifient plus légèrement la hauteur et le timbre de la voix pendant un appel.','Некоторые голосовые пресеты теперь мягче меняют высоту и тембр голоса во время звонка.'],
+      ['Call recovery after switching networks','استعادة الاتصال بعد تبديل الشبكة','Ağ değişikliğinden sonra aramaya dönme','Reprise de l’appel après un changement de réseau','Восстановление звонка после смены сети'],
+      ['When you return to a call after the connection changes in the background, the app checks the network and attempts to reconnect.','عند الرجوع إلى المكالمة بعد تغيّر الاتصال في الخلفية، يتحقّق التطبيق من الشبكة ويحاول إعادة الاتصال.','Arka planda bağlantı değiştikten sonra aramaya döndüğünüzde uygulama ağı kontrol eder ve yeniden bağlanmayı dener.','Si la connexion change en arrière-plan, l’application vérifie le réseau et tente de se reconnecter à votre retour dans l’appel.','Если подключение изменилось в фоновом режиме, при возврате к звонку приложение проверяет сеть и пытается восстановить связь.']]
+  };
   const releases={
+    '351':{main:chatContactsAndCalls,admin:chatContactsAndCalls},
     '350':{main:chatCameraAndUpdate,admin:chatCameraAndUpdate},
     '349':{main:softerChatWallpaper,admin:softerChatWallpaper},
     '348':{main:chatWallpaperUpdate,admin:chatWallpaperUpdate},

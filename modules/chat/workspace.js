@@ -83,6 +83,7 @@
     rooms:['Conversations','المحادثات','Sohbetler','Conversations','Беседы'],team:['Team','الفريق','Ekip','Équipe','Команда'],
     direct:['Direct message','محادثة خاصة','Özel mesaj','Message privé','Личное сообщение'],group:['New group','مجموعة جديدة','Yeni grup','Nouveau groupe','Новая группа'],
     profile:['Chat profile','ملف الدردشة','Sohbet profili','Profil de discussion','Профиль в чате'],name:['Display name','الاسم المعروض','Görünen ad','Nom affiché','Отображаемое имя'],
+    openContactProfile:['Open profile for {name}','فتح الملف الشخصي لـ {name}','{name} profilini aç','Ouvrir le profil de {name}','Открыть профиль {name}'],
     addPhoto:['Add photo','إضافة صورة','Fotoğraf ekle','Ajouter une photo','Добавить фото'],
     changePhoto:['Change photo','تغيير الصورة','Fotoğrafı değiştir','Changer la photo','Изменить фото'],
     photoHint:['Choose a photo, then save your profile.','اختر صورة ثم احفظ ملفك الشخصي.','Bir fotoğraf seçin, ardından profilinizi kaydedin.','Choisissez une photo, puis enregistrez votre profil.','Выберите фото и сохраните профиль.'],
@@ -170,6 +171,7 @@
     const retrySends=new Map(),durable=new Map(),drafts=new Map(),thumbs=new Map(),previewJobs=new Map(),previewQueue=[],previewTargets=new WeakMap(),ui=C.surface(container,api,()=>language,words),{t,run}=ui;
     let settingsPanel=null,nativeChat=null;
     let activity=null, activityRoom=null, activityAt=0, activityBusy=false, activityRevision=0;
+    let contactProfile=null;
     const presenceWords={ar:['آخر ظهور','إظهار آخر ظهور','نشط في المحادثات','إخفاء آخر ظهور','إظهار آخر ظهور'],en:['Last seen','Show last seen','Active in chats','Hide last seen','Show last seen'],tr:['Son görülme','Son görülmeyi göster','Sohbetlerde aktif','Son görülmeyi gizle','Son görülmeyi göster'],fr:['Vu pour la dernière fois','Afficher la dernière activité','Actif dans les discussions','Masquer la dernière activité','Afficher la dernière activité'],ru:['Последний раз','Показывать время посещения','В сети в чатах','Скрыть время посещения','Показывать время посещения']};
     const activityCopy=()=>presenceWords[language]||presenceWords.en;
     const dialog=caption=>settingsPanel?.isOpen()?settingsPanel.dialog(caption):ui.dialog(caption);
@@ -557,13 +559,13 @@
       const fullName=H.avatarName(name,username),label=el('span',fullName,'wf-chat-avatar-name');label.dir='auto';
       where.dataset.avatarTone=String(H.avatarTone(fullName));where.dataset.avatarSize=H.avatarNameSize(fullName);where.title=fullName;where.append(label);return label;
     }
-    function addAvatar(where,r){
+    function addAvatar(where,r,scope=()=>true){
       const face=el('span',null,'wf-chat-avatar');avatarLabel(face,roomName(r));face.dataset.kind=r.kind;face.setAttribute('aria-hidden','true');where.append(face);
       if(r.emoji)face.append(el('span',r.emoji,'wf-chat-avatar-emoji'));
       if(r.avatar||r.peer?.avatar){const img=el('img');img.alt='';img.referrerPolicy='no-referrer';face.append(img);
         img.onerror=()=>img.remove();
         const asset=r.avatar||r.peer.avatar,profileId=r.avatar?null:r.peer.id;
-        queueMicrotask(()=>setPreviewImage(img,profileId?{purpose:'profile',targetId:profileId}:{purpose:'room',roomId:r.id},asset,()=>roomAvatarCurrent(r.id,asset,profileId)));}
+        queueMicrotask(()=>setPreviewImage(img,profileId?{purpose:'profile',targetId:profileId}:{purpose:'room',roomId:r.id},asset,()=>scope()&&roomAvatarCurrent(r.id,asset,profileId)));}
     }
     function drawCallAvatar(where,requestedRoom,peerId){
       if(!alive||identity()!==mountedIdentity||!api.can('chat.view')||!where?.append)return false;
@@ -665,6 +667,7 @@
         else{
           const changed=room.productionAllowed!==latest.productionAllowed||room.groupType!==latest.groupType;
           room=latest;
+          updateContactProfile();
           const redacted=redactProduction(),clearStage=!!productionDraft&&!productionDraft.blocked&&!productionAccess();
           if(changed||redacted||clearStage){
             if(!productionAccess()){blockStagedOrder();production?.permissionsChanged?.();}
@@ -727,9 +730,51 @@
       }catch(error){if(current===generation)actionStatus(error);}
       finally{if(targeting===current){targeting=null;acknowledgeVisible();}}
     }
+    function openContactProfile(){
+      const candidate=room,peer=candidate?.peer;
+      if(candidate?.kind!=='direct'||!peer?.id||!roomNow(candidate.id)||contactProfile?.d.open)return;
+      const {d,body}=dialog(t('profile'));
+      d.setAttribute('aria-label',t('profile'));bindDialog(d,[]);
+      const card=el('div',null,'wf-chat-contact-profile'),picture=el('div'),name=el('h4');
+      name.dir='auto';
+      const status=el('p',null,'wf-chat-contact-status'),seen=el('p',null,'wf-chat-contact-seen');
+      status.dir='auto';seen.dir='auto';card.append(picture,name,status,seen);body.append(card);
+      contactProfile={d,roomId:candidate.id,peerId:peer.id,picture,name,status,seen};
+      updateContactProfile();
+      d.addEventListener('close',()=>{
+        if(contactProfile?.d!==d)return;
+        contactProfile=null;
+        if(roomNow(candidate.id)&&room.peer?.id===peer.id)head.querySelector('.wf-chat-contact-trigger')?.focus();
+      },{once:true});
+    }
+    function updateContactProfile(){
+      if(!contactProfile?.d.open)return;
+      const {d,roomId,peerId,picture,name,status,seen}=contactProfile;
+      if(!roomNow(roomId)||room.peer?.id!==peerId){d.close();return;}
+      const peer=room.peer,displayName=H.avatarName(peer.name,peer.username)||roomName(room);
+      if(name.textContent!==displayName||contactProfile.avatar!==peer.avatar){
+        name.textContent=displayName;contactProfile.avatar=peer.avatar;
+        picture.replaceChildren();
+        addAvatar(picture,{...room,name:displayName,avatar:null,emoji:null},()=>d.open&&roomNow(roomId)&&room.peer?.id===peerId);
+      }
+      status.textContent=room.peer.status||'';status.hidden=!status.textContent.trim();
+      seen.textContent=activityLabel();seen.hidden=!seen.textContent;
+    }
     function drawRoomHead(){
-      if(!room)return;head.replaceChildren();head.append(iconButton('back',t('back'),()=>{leaveRoom();},'wf-chat-back'));const titleBox=el('div',null,'wf-chat-room-title');addAvatar(titleBox,room);
-      const identity=el('div'),name=el('h3',roomName(room));name.dir='auto';name.title=roomName(room);identity.append(name,el('small',activityLabel()||roomKind(room)));titleBox.append(identity);head.append(titleBox);
+      if(!room)return;
+      const hadContactFocus=head.querySelector('.wf-chat-contact-trigger')===root.document.activeElement;
+      head.replaceChildren();head.append(iconButton('back',t('back'),()=>{leaveRoom();},'wf-chat-back'));
+      const canOpenProfile=room.kind==='direct'&&room.peer?.id;
+      const titleBox=canOpenProfile?button(null,openContactProfile,'wf-chat-room-title wf-chat-contact-trigger'):el('div',null,'wf-chat-room-title');
+      if(canOpenProfile){
+        titleBox.setAttribute('aria-haspopup','dialog');
+        titleBox.setAttribute('aria-label',t('openContactProfile').replace('{name}',()=>roomName(room)));
+      }
+      addAvatar(titleBox,room);
+      const titleText=el(canOpenProfile?'span':'div',null,'wf-chat-room-title-text'),name=el(canOpenProfile?'span':'h3',roomName(room),'wf-chat-room-title-name');
+      name.dir='auto';name.title=roomName(room);titleText.append(name,el('small',activityLabel()||roomKind(room)));titleBox.append(titleText);head.append(titleBox);
+      if(hadContactFocus&&canOpenProfile)titleBox.focus();
+      updateContactProfile();
       const calls=edit()&&callUI?(room.kind==='team'?callUI.controls(room,pickCallRecipient):callUI.controls(room)):null;
       if(calls)head.append(calls);
       const tools=moreTools('more',t('chatOptions'));
@@ -2350,7 +2395,7 @@
     const unsubscribe=api.subscribeConnection?.(state=>{const marker=String(state?.online??state?.connection??state?.status??root.navigator.onLine);
       if(marker!==lastConnection){lastConnection=marker;if(alive&&me){if(state?.online===false)offlineProduction();poll();}}});
     const clock=setInterval(poll,4400);root.addEventListener('online',resume);root.addEventListener('offline',offlineProduction);root.addEventListener('pagehide',conceal);root.document.addEventListener('visibilitychange',resume);
-    return {captureViewState,canSuspend:()=>!!api.getCacheIdentity&&!!root.WFModuleTransport?.projection&&!recording&&!requestingCapture&&!attached&&!productionDraft&&!sending&&!editing&&!textCommands.size&&!uncertainText(),
+    return {captureViewState,canSuspend:()=>!!(detachCalls||!callUI?.hasActiveCall?.())&&!!api.getCacheIdentity&&!!root.WFModuleTransport?.projection&&!recording&&!requestingCapture&&!attached&&!productionDraft&&!sending&&!editing&&!textCommands.size&&!uncertainText(),
       dispose(){alive=false;dockObserver.disconnect();nativeChat?.dispose();for(const event of rightsEvents)root.removeEventListener(event,rightsChanged);boundDialogs.clear();unsubscribe?.();offReceipts?.();generation++;clearInterval(clock);clearTimer();stopRecord();root.removeEventListener('online',resume);root.removeEventListener('offline',offlineProduction);root.removeEventListener('pagehide',conceal);root.document.removeEventListener('visibilitychange',resume);
       viewport?.removeEventListener('resize',fitKeyboard);viewport?.removeEventListener('scroll',fitKeyboard);root.removeEventListener('resize',fitDraft);root.document.removeEventListener('pointerdown',dismissMenus);root.document.removeEventListener('focusin',dismissMenus);root.document.removeEventListener('keydown',escapeMenus);sheetObserver?.disconnect();chatPage?.style.removeProperty('--wf-chat-keyboard-space');
       root.removeEventListener('blur',blurMic);micGesture?.dispose();
