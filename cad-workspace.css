@@ -711,3 +711,25 @@ body:has(#page-cad.active) #mainContent { transition:none!important; }
 }
 
 .wf-cad .cad-seating-workbench .cad-sofa-plan [data-sofa-component="back"] { fill:var(--seating-timber,var(--cad-teal)); }
+
+.wf-cad .cad-seating-header { min-width:0; }
+.wf-cad .cad-seating-header p { margin-block:5px 0; }
+.wf-cad .cad-seating-workbench .cad-photo-actions { z-index:2; border-block-start:1px solid var(--cad-rule); }
+@media(max-width:740px) {
+  .wf-cad .cad-seating-workbench[open] {
+    box-sizing:border-box; inline-size:100%; max-inline-size:none; block-size:100dvh; max-block-size:100dvh;
+    margin:0; border-radius:0; padding-inline:clamp(10px,3vw,18px);
+    padding-block-start:max(12px,env(safe-area-inset-top)); padding-block-end:env(safe-area-inset-bottom);
+    align-content:start;
+  }
+  .wf-cad .cad-seating-workbench .cad-sofa-plan { max-block-size:29dvh; }
+}
+
+.wf-cad .cad-seating-stock { padding:0 10px 8px; border:1px solid var(--cad-rule); border-radius:10px; }
+.wf-cad .cad-seating-stock summary { min-block-size:44px; padding-block:12px; cursor:pointer; }
+.wf-cad .cad-quick-tools [data-cad-action="seatingQuick"] span { margin-inline-end:4px; }
+@media(max-width:390px) {
+  .wf-cad .cad-quick-tools [data-cad-action="seatingQuick"] span { display:block; margin:0; }
+  .wf-cad .cad-quick-tools [data-cad-action="seatingQuick"] { font-size:0; }
+  .wf-cad .cad-quick-tools [data-cad-action="seatingQuick"] span { font-size:17px; }
+}

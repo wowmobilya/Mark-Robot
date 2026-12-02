@@ -237,7 +237,12 @@
     intro:['A steadier assembly camera in MarkCAD.','كاميرا تجميع أكثر ثباتاً في مارك كاد.','MarkCAD montaj kamerası daha dengeli.','Caméra d’assemblage plus stable.','Более стабильная камера сборки.'],
     entries:[['Assembly navigation','التنقل في التجميع','Montaj görünümünde gezinme','Navigation dans l’assemblage','Навигация по сборке'],['Orbit at a fixed scale, zoom at the pointer and pan with Shift + drag.','دوّر التجميع بمقياس ثابت، وقرّب حول المؤشر، وحرّك المنظر بالسحب مع Shift.','Sabit ölçekte döndürün, imlece yakınlaşın ve Shift ile kaydırın.','Orbite à échelle fixe, zoom au pointeur et déplacement avec Maj.','Орбита в постоянном масштабе, приближение к курсору и панорамирование с Shift.']]
   };
+  const seatingWorkspaceUpdate={
+    intro:['Open seating from the drawing toolbar.','افتح نافذة الكنب من شريط الرسم في مارك كاد.','Koltuk aracını çizim çubuğundan açın.','Ouvrez les canapés depuis la barre de dessin.','Откройте диваны с панели чертежа.'],
+    entries:[['More drawing space','مساحة أكبر للرسم','Daha geniş çizim alanı','Plus de place pour dessiner','Больше места для чертежей'],['Use a full-screen phone preview and expand manufacturing settings when needed.','استفد من شاشة الهاتف كاملة وافتح إعدادات التصنيع عند الحاجة.','Telefonda tam ekran önizlemeyi kullanın ve imalat ayarlarını gerektiğinde açın.','Aperçu plein écran sur mobile et réglages de fabrication repliables.','Полноэкранный просмотр на телефоне и раскрываемые настройки изготовления.']]
+  };
   const releases={
+    '373':{main:seatingWorkspaceUpdate,admin:seatingWorkspaceUpdate},
     '372':{main:assemblyCameraUpdate,admin:assemblyCameraUpdate},
     '371':{main:seatingStock,admin:seatingStock},
     '370':{main:seatingProfiles,admin:seatingProfiles},

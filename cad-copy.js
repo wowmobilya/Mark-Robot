@@ -281,6 +281,8 @@
     invalidFinishImage:['Choose a readable JPEG, PNG or WebP image.','اختر صورة قابلة للقراءة بصيغة JPEG أو PNG أو WebP.','Okunabilir bir JPEG, PNG veya WebP görseli seçin.','Choisissez une image JPEG, PNG ou WebP lisible.','Выберите подходящее изображение JPEG, PNG или WebP.'],
     material_plywood:['Plywood','كونتره (خشب معاكس)','Kontrplak','Contreplaqué','Фанера'],
     material_foam:['Upholstery foam','إسفنج تنجيد','Döşeme süngeri','Mousse de rembourrage','Мебельный поролон'],
+    seatingStockTools:['Materials and manufacturing','الخامات والتصنيع','Malzeme ve imalat','Matériaux et fabrication','Материалы и изготовление'],
+    seatingQuick:['Seating','الكنب','Koltuk','Canapé','Диван'],
     walnutBergere:['Single walnut bergère','برجيه مفرد بالجوز','Ceviz tekli berjer','Bergère en noyer','Кресло-бержер из ореха'],
     timberChoice:['Frame material','خامة الهيكل','İskelet malzemesi','Matériau de l’ossature','Материал каркаса'],
     deckThickness:['Plywood deck thickness (mm)','سماكة لوح الكونتره (مم)','Kontrplak tabla kalınlığı (mm)','Épaisseur du contreplaqué (mm)','Толщина фанеры (мм)'],
