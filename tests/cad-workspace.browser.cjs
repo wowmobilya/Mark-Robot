@@ -1653,3 +1653,27 @@ test('changing sheet size while the planner loads discards the stale preview',as
   await view.waitFor();
   assert.equal(await view.getAttribute('viewBox'),'0 0 2500 2100');
 });
+
+test('isolating a textured part restores the assembly camera and leaves the saved project intact',async t=>{
+  const p=await fixture(t,{width:390,height:844}),core=require('../cad-core');
+  const design=core.emptyProject('Isolate table');
+  design.parts=core.template('coffeeTable',key=>key,{shape:'rounded',radius:120});
+  await p.locator('[data-file=project]').setInputFiles({name:'table.markcad.json',mimeType:'application/json',buffer:Buffer.from(core.exportProject(design))});
+  await chooseView(p,'realisticView');
+  const scene=p.locator('.cad-orbit-surface');
+  const distinct=()=>scene.evaluate(svg=>new Set([...svg.querySelectorAll('[data-scene-part]')].map(n=>n.dataset.scenePart)).size);
+  await scene.locator('[data-solid-face]').first().waitFor();
+  await scene.press('ArrowRight');
+  const initial=await scene.getAttribute('viewBox');
+  assert.ok(await distinct()>1);
+  await btn(p,'isolateAssemblyPart').click();
+  assert.equal(await distinct(),1);
+  assert.equal(await btn(p,'isolateAssemblyPart').getAttribute('aria-pressed'),'true');
+  await scene.press('+');await scene.press('ArrowRight');
+  await btn(p,'isolateAssemblyPart').click();
+  assert.equal(await scene.getAttribute('viewBox'),initial);
+  assert.ok(await distinct()>1);
+  await chooseView(p,'drawingView');
+  const [download]=await Promise.all([p.waitForEvent('download'),btn(p,'save').click()]);
+  assert.deepEqual(core.parseProject(await require('node:fs/promises').readFile(await download.path(),'utf8')),core.validateProject(design));
+});

@@ -91,7 +91,7 @@ export function mountAssemblyTools({el,svg,btn,field,option,t,geometry,part,piec
     });
     remove.setAttribute('aria-label',t('removeJoint')+' '+caption);row.append(document.createTextNode(caption+' '),remove);saved.append(row);
   }
-  function paint(camera,span){
+  function paint(camera,span,isolatedId=null){
     if(!layer.parentNode)preview.append(layer);
     if(layer.childNodes.length)layer.replaceChildren();
     const ready=pieces.every(piece=>['panel','outline'].includes(piece.source.type)&&piece.source.thickness===piece.depth);
@@ -105,8 +105,9 @@ export function mountAssemblyTools({el,svg,btn,field,option,t,geometry,part,piec
         label.textContent=caption||'AB'[i];if(!caption||i===0)layer.append(label);
       }
     };
-    for(const joint of project.joints||[])draw(joint.ends,t(joint.type),'#6f491d');
-    if(points.length)draw(points,'','#064e56');
+    for(const joint of project.joints||[])if(!isolatedId||joint.ends.every(end=>end.partId===isolatedId))draw(joint.ends,t(joint.type),'#6f491d');
+    const visiblePoints=isolatedId?points.filter(end=>end.partId===isolatedId):points;
+    if(visiblePoints.length)draw(visiblePoints,'','#064e56');
   }
   const exportStep=btn('exportAssemblyStep',async()=>{
     if(!active()||exportStep.disabled)return;

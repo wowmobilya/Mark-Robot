@@ -281,7 +281,12 @@
     intro:['Numbered parts on MarkCAD cutting sheets.','قطع مرقّمة على ألواح القص في مارك كاد.','MarkCAD kesim levhalarında numaralı parçalar.','Pièces numérotées sur les plans de découpe.','Нумерация деталей на листах раскроя.'],
     entries:[['Select and export sheet parts','حدّد القطع وصدّر قائمة اللوح','Levha parçalarını seçin ve dışa aktarın','Sélectionner et exporter les pièces','Выбор и экспорт деталей'],['Select a cut on the drawing or in the list and download its sheet coordinates as CSV.','حدّد القطعة على الرسم أو في القائمة، ونزّل إحداثيات اللوح بصيغة CSV.','Parçayı çizimde veya listede seçin ve CSV koordinatlarını indirin.','Sélectionnez une pièce et téléchargez ses coordonnées en CSV.','Выберите деталь и скачайте координаты в CSV.']]
   };
+  const isolatePartUpdate={
+    intro:['Inspect one part inside a MarkCAD assembly.','افحص قطعة واحدة داخل تجميع مارك كاد.','MarkCAD montajında tek parçayı inceleyin.','Examinez une pièce dans MarkCAD.','Проверяйте отдельную деталь в MarkCAD.'],
+    entries:[['Isolate part','عزل القطعة','Parçayı yalıt','Isoler la pièce','Изолировать деталь'],['Orbit and zoom into the selected part, then return to the assembly camera.','دوّر القطعة المحددة وقرّبها، ثم ارجع إلى كاميرا التجميع.','Seçili parçayı döndürüp yakınlaştırın ve montaja dönün.','Zoomez et tournez la pièce, puis retrouvez la vue d’ensemble.','Приблизьте деталь и вернитесь к камере сборки.']]
+  };
   const releases={
+    '384':{main:isolatePartUpdate,admin:isolatePartUpdate},
     '383':{main:sheetPicklistUpdate,admin:sheetPicklistUpdate},
     '382':{main:sheetFabricationUpdate,admin:sheetFabricationUpdate},
     '381':{main:assemblyPlacementUpdate,admin:assemblyPlacementUpdate},
