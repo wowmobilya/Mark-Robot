@@ -62,7 +62,7 @@ window.DesignerLearning=(()=>{
       for(const row of rows(visibleAccount))if(row.state==="pending"){
         try{localStorage.removeItem(prefix(visibleAccount)+row.id);}catch{}
       }
-      visibleAccount=scope();protectedFields.clear();apply();
+      visibleAccount=scope();protectedFields.clear();apply();document.dispatchEvent(new Event("designer-scope-change"));
     },350);
   });
   return {scope,remember,settle,apply,protect:key=>protectedFields.add(key),render,confirmWorkshop(){if(!workshop&&!window.MarkDesignerStatic?.active){workshop=true;if(parent===window&&scope()){apply();if(learned().length)updateGeometry();}}}};

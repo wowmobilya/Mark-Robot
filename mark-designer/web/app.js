@@ -233,8 +233,14 @@ function showPhotoReferences(data,active){
     for(const [id,row] of Object.entries(photoCatalogue))if(row.family===select.value&&!matches.some(m=>m.kind==="catalogue"&&m.id===id))
       related.append(card({kind:"catalogue",id,image:row.image},true));
   }
-  select.value=family==="table"?"coffee_table":family;select.onchange=byFamily;byFamily();group.append(select);host.append(group,related);
+  select.value=family;select.onchange=byFamily;byFamily();group.append(select);host.append(group,related);
 }
+let refreshPhotoSuggestions=null;
+document.addEventListener("designer-language-change",()=>refreshPhotoSuggestions?.());
+document.addEventListener("designer-scope-change",()=>{
+  if(!refreshPhotoSuggestions)return;
+  refreshPhotoSuggestions=null;++photoRequest;analysis=null;$("matches").replaceChildren();$("analysis").textContent="";
+});
 async function analyze(){
   if(!sourceImage)return;
   const file=sourceImage,generation=++photoRequest,account=window.DesignerLearning?.scope?.();
@@ -249,7 +255,8 @@ async function analyze(){
     const signature=window.MarkDesignerStatic.active?result.fingerprint:await MarkDesignerStatic.photoSignature(file);
     if(!active())return;
     analysis={...result,catalogue:MarkDesignerStatic.catalogueMatches(signature||"")};
-    showPhotoReferences(analysis,active);activityEnd(activity,"اكتملت قراءة الصورة. راجع المراجع والمقاسات.");
+    refreshPhotoSuggestions=()=>showPhotoReferences(analysis,active);
+    refreshPhotoSuggestions();activityEnd(activity,"اكتملت قراءة الصورة. راجع المراجع والمقاسات.");
   }catch(e){if(active()){showPhotoReferences({},active);activityEnd(activity,e.message,true);$("analysis").textContent=e.message;$("retry").hidden=false;}}
 }
 async function selectImage(file){
@@ -270,7 +277,7 @@ async function selectImage(file){
     finally{URL.revokeObjectURL(url);}
   }
   if(version!==selectionVersion)return;
-  resetTrace();sourceImage=file;analysis=null;$("review").checked=false;
+  resetTrace();sourceImage=file;analysis=null;refreshPhotoSuggestions=null;$("review").checked=false;
   if(photoUrl)URL.revokeObjectURL(photoUrl);
   photoUrl=URL.createObjectURL(file);$("photo").src=photoUrl;$("photo").hidden=false;
   $("drop").classList.add("has-photo");$("filename").textContent=file.name;tab(false);analyze();
