@@ -58,9 +58,9 @@ function activityEnd(a,message,failed=false,{notify=false,foreground=false}={}){
   $("jobMetrics").hidden=false;$("jobProgress").value=failed?0:100;$("jobElapsed").textContent="المدة "+durationWords((Date.now()-a.start)/1000);$("jobEstimate").textContent="";
   if(!failed&&a.spoken)speakMark("ready");
 }
-async function readyNotification(foreground=false){
+async function readyNotification(foreground=false,body="حزمة الموديل جاهزة. افتح أعمالي الأخيرة لتنزيلها."){
   if(!designerNotifyEnabled||(designerBackgroundPush&&!foreground)||!("Notification" in window)||Notification.permission!=="granted")return;
-  const title="مارك ديزاينر",options={body:"حزمة الموديل جاهزة. افتح أعمالي الأخيرة لتنزيلها.",tag:"mark-designer-ready",icon:new URL("./mark-face.svg",location.href).href};
+  const title="مارك ديزاينر",options={body,data:{type:"designer-complete"},tag:"mark-designer-ready",icon:new URL("./mark-face.svg",location.href).href};
   try{
     const registration=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();
     if(registration)await registration.showNotification(title,options);
@@ -82,7 +82,7 @@ async function toggleNotifications(){
       const appleTouch=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
       throw Error(appleTouch?"التنبيهات غير متاحة هنا. أضف مارك إلى الشاشة الرئيسية، وافتحه منها ثم جرّب تفعيل التنبيهات. ستبقى حالة العمل ظاهرة داخل المصمّم.":"يعرض مارك حالة العمل داخل الصفحة. يحتاج تنبيه الجهاز إلى متصفح يدعم الإشعارات.");
     }
-    const permission=await Notification.requestPermission();
+    const permission=await (window.parent.location.origin===location.origin?window.parent.Notification:Notification).requestPermission();
     if(permission!=="granted")throw Error(permission==="denied"?"تنبيهات الجهاز محجوبة. يمكنك تعديل الإذن من إعدادات المتصفح.":"يمكنك تفعيل تنبيهات الإنجاز لاحقاً.");
     designerNotifyEnabled=true;saveUiPreference("notifications",true);setNotificationButton();
     try{designerBackgroundPush=Boolean(window.MarkDesignerStatic?.active?await window.MarkDesignerStatic.backgroundOptIn(true):await window.MarkDesignerPush?.enable());}catch{designerBackgroundPush=false;}
@@ -96,7 +96,9 @@ function initActivity(){
   try{$("guideVoice").hidden=!(window.parent!==window&&window.parent.WFMarkVoice&&voice);}catch{$("guideVoice").hidden=true;}
   $("guideVoice").onclick=async()=>{
     if(document.querySelector(".mark-job").classList.contains("speaking")){voice.stop();return;}
-    if(!await voice.play("guide"))$("jobNotice").textContent="التسجيل غير متاح حالياً. يمكنك متابعة التعليمات المكتوبة.";
+    const hint=$("filesTool")?.getAttribute("aria-pressed")==="true"?"راجع تحذيرات القطع، ثم صدّر الملف وافتح النتيجة من أعمالك الأخيرة.":$("hardwareTool")?.getAttribute("aria-pressed")==="true"?"حدّد القطعة، عدّل المقاس أو الوصلة، ثم طبّق التعديل.":"ارفع صورة، حدّد القطعة وأدخل قياساً حقيقياً، ثم راجع المجسّم.";
+    $("jobNotice").textContent=hint;
+    if(!await voice.play("guide"))$("jobNotice").textContent=hint+" التسجيل الصوتي غير متاح.";
   };
   window.addEventListener("mark-designer-voice-start",()=>{document.querySelector(".mark-job").classList.add("speaking");$("guideVoice").textContent="إيقاف الدليل الصوتي";});
   window.addEventListener("mark-designer-voice-end",()=>{document.querySelector(".mark-job").classList.remove("speaking");$("guideVoice").textContent="دليل مارك الصوتي";});
@@ -312,7 +314,7 @@ async function directExport(spec,a,learningScope,op){
     const url=URL.createObjectURL(blob),link=document.createElement("a");
     DesignerLearning.remember(learningScope,op.id,spec);DesignerLearning.settle([{id:op.id,status:"succeeded"}]);
     link.href=url;link.download=fileName(spec.name);downloadLink(link);setTimeout(()=>URL.revokeObjectURL(url),30000);
-    activityEnd(a,"اكتملت حزمة "+spec.name+" وبدأ تنزيلها.");return false;
+    activityEnd(a,"اكتملت حزمة "+spec.name+" وبدأ تنزيلها.",false,{notify:true,foreground:true});return false;
   }catch(e){if(!op.cancelling){activityEnd(a,e.message,true);endedExport(op.id,"fail",e.message);}throw e;}
   finally{worker?.terminate();if(!op.cancelling)endedExport(op.id);}
 }

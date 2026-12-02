@@ -181,52 +181,83 @@ $("applyParts").onclick=()=>{
     customParts=parts;$("parts").value=JSON.stringify(parts,null,2);traceList(parts);listPieces(parts);geometryWarnings(parts);$("review").checked=false;tab(true);$("status").textContent="طُبقت تعديلات القطع على الموديل.";
   }catch(e){$("status").textContent=e.message;}
 };
+const photoReferenceCopy={
+  ar:["ارسم القطعة من هذه الصورة","صورة مطابقة","صورة مشابهة","مرجع الشركة","كتالوج مارك","فتح الموديل المرجعي","لم نجد موديلًا موثّقًا يطابق الصورة.","طقم الجوز المتداخل بالترصيع","كونسول الجوز بالترصيع","طاولة وسط جوز","فئة الأثاث المحتملة","من نفس فئة الأثاث","اختر فئة لعرض موديلات الكتالوج","سيستبدل هذا المرجع الموديل المفتوح. متابعة؟"],
+  en:["Draw the part from this photo","Identical image","Similar image","Saved reference","Mark catalogue","Open reference model","No verified model matched this photo.","Inlaid walnut nesting tables","Inlaid walnut media console","Walnut coffee table","Possible furniture category","Same furniture category","Choose a catalogue category","Replace the open model with this reference?"],
+  tr:["Parçayı bu fotoğraftan çiz","Aynı görsel","Benzer görsel","Kayıtlı referans","Mark kataloğu","Referans modelini aç","Bu fotoğrafla eşleşen doğrulanmış model bulunamadı.","Kakmalı ceviz zigon sehpa","Kakmalı ceviz TV ünitesi","Ceviz orta sehpa","Olası mobilya türü","Aynı mobilya türü","Katalog türünü seçin","Açık model bu referansla değiştirilsin mi?"],
+  fr:["Tracer la pièce depuis cette photo","Image identique","Image similaire","Référence enregistrée","Catalogue Mark","Ouvrir le modèle de référence","Aucun modèle vérifié ne correspond à cette photo.","Tables gigognes en noyer incrusté","Meuble TV en noyer incrusté","Table basse en noyer","Catégorie de mobilier possible","Même catégorie de mobilier","Choisir une catégorie du catalogue","Remplacer le modèle ouvert par cette référence ?"],
+  ru:["Обвести деталь по фото","Идентичное изображение","Похожее изображение","Сохранённый образец","Каталог Mark","Открыть модель образца","Для этого фото не найдено подтверждённой модели.","Вложенные столики из ореха с инкрустацией","ТВ-тумба из ореха с инкрустацией","Журнальный стол из ореха","Возможная категория мебели","Та же категория мебели","Выбрать категорию каталога","Заменить открытую модель этим образцом?"]
+};
+const photoCatalogue={
+  "collection-trio":{label:7,family:"nested_tables",image:"collection-trio.png"},
+  "collection-media":{label:8,family:"tv_console",image:"collection-media.png"},
+  "studio-table":{label:9,family:"coffee_table",image:"studio-table.png"}
+};
+function showPhotoReferences(data,active){
+  if(!active())return;
+  const copy=photoReferenceCopy[window.DesignerLanguage?.current?.()]||photoReferenceCopy.ar;
+  const host=$("matches");host.replaceChildren();
+  const button=(label,action)=>{const b=document.createElement("button");b.type="button";b.className="secondary";b.textContent=label;b.onclick=action;return b;};
+  const draw=button(copy[0],()=>{if(active())window.MarkPhotoMeasure?.drawPhoto();});draw.id="drawUploadedPart";host.append(draw);
+  const matches=[...(data.catalogue||[]),...(data.reference_matches||[]).filter(m=>typeof m.id==="string"&&m.label&&m.similarity>0)]
+    .sort((a,b)=>b.similarity-a.similarity);
+  const family=data.source==="local_ai"&&data.score>=.5&&Object.hasOwn(families,data.family)?data.family:"";
+  function familyName(key){return Array.from($("family").options).find(o=>o.value===key)?.textContent||key;}
+  $("analysis").textContent=[matches.length?"":copy[6],family?copy[10]+" · "+familyName(family):""].filter(Boolean).join("\n");
+  function card(ref,category=false){
+    const catalog=ref.kind==="catalogue",row=photoCatalogue[ref.id],wrap=document.createElement("article"),caption=document.createElement("strong"),source=document.createElement("small");
+    wrap.className="photo-reference-card";wrap.dataset.photoReference=ref.id;
+    if(catalog){const img=document.createElement("img");img.src="./examples/"+ref.image;img.alt=copy[row.label];img.loading="lazy";wrap.append(img);}
+    caption.textContent=catalog?copy[row.label]:ref.label;
+    source.textContent=(catalog?copy[4]:copy[3])+" · "+(category?copy[11]:copy[ref.similarity===1?1:2]);
+    const open=button(copy[5],async()=>{
+      if(!active()||((userEditedModel||customParts)&&!window.confirm(copy[13])))return;
+      open.disabled=true;
+      try{
+        if(catalog)await MarkDesignerProjects.openCatalogue(ref.id,active);
+        else{
+          await loadExamples();if(!active())return;
+          const index=examples.findIndex(e=>e.id===ref.id);if(index<0)throw Error(copy[6]);
+          $("examples").value=String(index);$("examples").dispatchEvent(new Event("change"));
+        }
+      }catch(e){if(active())$("analysis").textContent=e.message;}finally{open.disabled=false;}
+    });
+    wrap.append(caption,source,open);return wrap;
+  }
+  host.append(...matches.map(ref=>card(ref)));
+  const select=document.createElement("select"),group=document.createElement("label"),related=document.createElement("div");
+  group.textContent=copy[12];select.setAttribute("aria-label",copy[12]);select.add(new Option("—",""));related.className="buttons";
+  for(const row of Object.values(photoCatalogue))select.add(new Option(familyName(row.family),row.family));
+  function byFamily(){
+    related.replaceChildren();
+    for(const [id,row] of Object.entries(photoCatalogue))if(row.family===select.value&&!matches.some(m=>m.kind==="catalogue"&&m.id===id))
+      related.append(card({kind:"catalogue",id,image:row.image},true));
+  }
+  select.value=family;select.onchange=byFamily;byFamily();group.append(select);host.append(group,related);
+}
+let refreshPhotoSuggestions=null;
+document.addEventListener("designer-language-change",()=>refreshPhotoSuggestions?.());
+document.addEventListener("designer-scope-change",()=>{
+  if(!refreshPhotoSuggestions)return;
+  refreshPhotoSuggestions=null;++photoRequest;analysis=null;$("matches").replaceChildren();$("analysis").textContent="";
+});
 async function analyze(){
   if(!sourceImage)return;
-  $("matches").replaceChildren();
-  const generation=++photoRequest, data=new FormData();data.append("image",sourceImage);
+  const file=sourceImage,generation=++photoRequest,account=window.DesignerLearning?.scope?.();
+  const active=()=>generation===photoRequest&&sourceImage===file&&window.DesignerLearning?.scope?.()===account;
+  const data=new FormData();data.append("image",file);
   const activity=activityStart("photo","مارك يقرأ صورة الموديل.");
-  $("analysis").textContent="مارك يقرأ الصورة…";$("retry").hidden=true;
+  $("matches").replaceChildren();$("analysis").textContent="مارك يقرأ الصورة…";$("retry").hidden=true;
   try{
     const payload=await(await api("analyze",{method:"POST",body:data})).json();
-    if(generation!==photoRequest)return;
-    analysis=payload.analysis||{};
-    const recognized=[families[analysis.family],shapes[analysis.shape]].filter(Boolean);
-    const matches=(analysis.reference_matches||[]).map(m=>m.label).filter(Boolean);
-    const hasScore=Number.isFinite(analysis.score),score=hasScore?" ("+Math.round(100*analysis.score)+"%)":"";
-    const applySuggestion=()=>{
-      if(families[analysis.family]){
-        $("family").value=analysis.family;DesignerLearning.apply();
-        if(!userEditedModel && !customParts){
-          const sizes=specialFurniture[analysis.family]?.size;
-          if(sizes)["width","depth","height"].forEach((id,i)=>$(id).value=sizes[i]);
-          $("name").value=families[analysis.family];
-        }
-      }
-      if(shapes[analysis.shape])$("shape").value=analysis.shape;
-      updateGeometry();$("review").checked=false;tab(true);
-      document.dispatchEvent(new Event("designer-model-updated"));
-    };
-    $("analysis").textContent=[recognized.length?"الاقتراح: "+recognized.join(" · ")+score:"راجع نوع الموديل والشكل يدوياً.",...(analysis.notes||[]),matches.length?"مراجع مشابهة: "+matches.join("، "):"","أدخل المقاسات الفعلية بالملّيمتر."].filter(Boolean).join("\n");
-    if(recognized.length){
-      if(!window.MarkPhotoMeasure?.guided()&&!customParts&&!userEditedModel&&(!hasScore||analysis.score>=.5))applySuggestion();
-      else{
-        const apply=document.createElement("button");apply.type="button";apply.className="secondary";apply.textContent="تطبيق الاقتراح على الموديل";
-        apply.onclick=()=>{applySuggestion();apply.remove();};$("matches").append(apply);
-      }
-    }
-    for(const match of analysis.reference_matches||[]){
-      const button=document.createElement("button");button.type="button";button.className="secondary";button.textContent="استخدام "+match.label;
-      button.onclick=async()=>{
-        await loadExamples();
-        const index=examples.findIndex(example=>example.id===match.id);
-        if(index<0){$("analysis").textContent="المرجع غير متاح حالياً.";return;}
-        $("examples").value=String(index);$("examples").dispatchEvent(new Event("change"));
-      };
-      $("matches").append(button);
-    }
-    activityEnd(activity,"اكتملت قراءة الصورة. راجع المقاسات وشكل القطع.");
-  }catch(e){if(generation===photoRequest){activityEnd(activity,e.message,true);$("analysis").textContent=e.message;$("retry").hidden=false;}}
+    if(!active())return;
+    const result=payload.analysis||{};
+    const signature=window.MarkDesignerStatic.active?result.fingerprint:await MarkDesignerStatic.photoSignature(file);
+    if(!active())return;
+    analysis={...result,catalogue:MarkDesignerStatic.catalogueMatches(signature||"")};
+    refreshPhotoSuggestions=()=>showPhotoReferences(analysis,active);
+    refreshPhotoSuggestions();activityEnd(activity,"اكتملت قراءة الصورة. راجع المراجع والمقاسات.");
+  }catch(e){if(active()){showPhotoReferences({},active);activityEnd(activity,e.message,true);$("analysis").textContent=e.message;$("retry").hidden=false;}}
 }
 async function selectImage(file){
   window.designerInspirationCredit=null;
@@ -246,7 +277,7 @@ async function selectImage(file){
     finally{URL.revokeObjectURL(url);}
   }
   if(version!==selectionVersion)return;
-  resetTrace();sourceImage=file;analysis=null;$("review").checked=false;
+  resetTrace();sourceImage=file;analysis=null;refreshPhotoSuggestions=null;$("review").checked=false;
   if(photoUrl)URL.revokeObjectURL(photoUrl);
   photoUrl=URL.createObjectURL(file);$("photo").src=photoUrl;$("photo").hidden=false;
   $("drop").classList.add("has-photo");$("filename").textContent=file.name;tab(false);analyze();

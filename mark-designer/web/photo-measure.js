@@ -20,7 +20,7 @@
   for(const [dict,field,id,index] of [[families,"family","photo_panel",12],[shapes,"shape","photo_outline",21],[joints,"joint","single_panel",12]]){
     dict[id]=t(index);const entry=new Option(t(index),id);entry.hidden=true;document.getElementById(field).add(entry);staticLabels.push([entry,index]);
   }
-  let state,source="",mode="cal",pending=[],wanted=false,open=false,restored=null;
+  let state,source="",mode="cal",pending=[],wanted=false,open=false,restored=null,drawRequested=false;
   const fresh=()=>({version:1,image:[photo.naturalWidth,photo.naturalHeight],filename:typeof sourceImage!=="undefined"?sourceImage?.name||"":"",reference:[],referenceMM:null,outline:[],method:"manual",measures:[]});
   const distance=(a,b)=>Math.hypot(b[0]-a[0],b[1]-a[1]);
   const scale=()=>state?.reference?.length===2&&state.referenceMM>0?state.referenceMM/distance(...state.reference):0;
@@ -49,6 +49,21 @@
   function snapshot(){return sourced()&&(state.reference.length||state.outline.length||state.measures.length)?structuredClone(state):null;}
   function prepare(){wanted=true;tab(false);if(!resync()){status.textContent=t(16);document.getElementById("file").click();return t(16);}
     open=true;panel.hidden=false;targets();draw();panel.scrollIntoView({block:"nearest"});return t(17);}
+  function detectOutline(){
+    const points=window.MarkAutoOutline.fromImage(photo);
+    state.outline=points.map(([x,y])=>[x*photo.naturalWidth,y*photo.naturalHeight]);
+    state.method="detected";
+  }
+  function drawPhoto(){
+    drawRequested=true;
+    const message=prepare();
+    if(!sourced())return message;
+    if(!state.outline.length){
+      try{detectOutline();}catch{state.method="manual";}
+    }
+    operation.value="new";
+    mode=scale()?"trace":"cal";tip(scale()?18:17);draw();return status.textContent;
+  }
   function box(rect){const {width,height}=dims(),s=Math.min(rect.width/width,rect.height/height);return {s,x:(rect.width-width*s)/2,y:(rect.height-height*s)/2};}
   function draw(){
     if(!open||!resync())return;
@@ -95,7 +110,11 @@
     for(let i=0;i<n;i++)for(let j=i+2;j<n;j++){if(i===0&&j===n-1)continue;const p=a[i],q=a[(i+1)%n],r=a[j],z=a[(j+1)%n];if(overlap(p,q,r,z)&&cross(p,q,r)*cross(p,q,z)<=0&&cross(r,z,p)*cross(r,z,q)<=0)return tip(19);}
     if(outline.some(p=>p.some(v=>!Number.isFinite(v)||v>100000)))return tip(19);
     const before=model(),parts=structuredClone(before.parts),standalone=operation.value==="new";
-    if(standalone&&(customParts||userEditedModel)){tip(25);return;}
+    if(standalone&&(customParts||userEditedModel)){
+      if(!drawRequested){tip(25);return;}
+      const prompts={ar:"استبدال الموديل المفتوح بالقطعة المرسومة من الصورة؟",en:"Replace the open model with the part traced from this photo?",tr:"Açık model fotoğraftan çizilen parçayla değiştirilsin mi?",fr:"Remplacer le modèle ouvert par la pièce tracée sur cette photo ?",ru:"Заменить открытую модель деталью, обведённой по фото?"};
+      if(!confirm(prompts[window.DesignerLanguage?.current?.()]||prompts.ar))return;
+    }
     let part,edited=standalone?[]:parts;
     if(operation.value==="replace"){
       part=edited.find(p=>p.id===target.value);if(!part)return tip(15);
@@ -110,6 +129,7 @@
     customParts=edited;userEditedModel=true;updateGeometry(true);
     document.getElementById("steps").value=standalone?"":oldSteps;listPieces(edited,part.id);
     document.getElementById("review").checked=false;tip(22);document.dispatchEvent(new Event("designer-model-updated"));targets();draw();
+    if(drawRequested){drawRequested=false;tab(true);}
   }
   function matches(v){return /(?:نفس|متل|مثل|مطابق(?:ة)?|طبق الأصل|طبق الاصل)\s+(?:ه[يذ][هيه]?\s+)?(?:هال|ال)?صور[ةه]|(?:ارسم|رسم|صمم|قلد|انسخ|حو[ّلل]+|حول).{0,42}(?:الصو[رهة]|صور[ةه]|الصور[ةه]|طبق.{0,5}الأصل)|(?:draw|trace|copy|recreate).{0,36}(?:photo|image|picture)|(?:dessin|trac|reprodui).{0,36}(?:photo|image)|(?:fotoğraf|fotoğrafı|resmi).{0,24}(?:çiz|kopyala)|(?:обвед|нарису|повтори).{0,30}(?:фото|снимок|изображение)/iu.test(String(v));}
   toggle.type="button";toggle.id="photoMeasureToggle";toggle.className="secondary";label(toggle,0);toggle.onclick=prepare;pane.prepend(toggle);
@@ -117,16 +137,27 @@
   label(title,1);label(intro,2);label(note,29);panel.append(title,intro,canvas,actions,stats,distances,form,note,status);
   toggle.after(panel);actions.className=form.className="pm-actions";
   button(actions,3,()=>setMode("cal"));button(actions,4,()=>setMode("measure"));button(actions,5,()=>setMode("trace"));
-  button(actions,6,()=>{if(!sourced()||!scale())return;try{const points=window.MarkAutoOutline.fromImage(photo);state.outline=points.map(([x,y])=>[x*photo.naturalWidth,y*photo.naturalHeight]);state.method="detected";mode="trace";tip(18);draw();}catch{tip(19);}});
+  button(actions,6,()=>{if(!sourced()||!scale())return;try{detectOutline();mode="trace";tip(18);draw();}catch{tip(19);}});
   button(actions,7,()=>{if(mode==="trace")state.outline.pop();if(mode==="measure"){if(pending.length)pending=[];else state.measures.pop();}if(mode==="cal"){state.reference.pop();state.referenceMM=null;state.measures=[];}draw();});
   const length=field(form,8,"number");length.id="photoRefLength";unit.add(new Option("mm","mm"));unit.add(new Option("cm","cm"));form.append(unit);unit.setAttribute("aria-label","mm / cm");
   button(form,9,()=>{const n=length.valueAsNumber*(unit.value==="cm"?10:1);if(!sourced()||state.reference.length!==2||!Number.isFinite(n)||n<=0||n>100000)return tip(17);state.referenceMM=n;mode="measure";tip(18);draw();});
   const thickness=field(form,10,"number");thickness.id="photoPanelThickness";const kind=el("label");kind.append(label(el("span"),11),operation);form.append(kind);operation.id="photoPanelAction";for(const [id,index] of [["new",12],["append",13],["replace",14]]){const op=new Option(t(index),id);staticLabels.push([op,index]);operation.add(op);}
   operation.onchange=targets;targetLabel.append(label(el("span"),15),target);form.append(targetLabel);
-  button(form,27,apply);button(form,28,()=>{panel.hidden=true;wanted=open=false;});
+  button(form,27,apply);button(form,28,()=>{panel.hidden=true;wanted=open=drawRequested=false;});
   new ResizeObserver(draw).observe(canvas);
-  photo.addEventListener("load",()=>{if(wanted){open=true;panel.hidden=false;resync();targets();draw();}else resync();});
+  photo.addEventListener("load",()=>{if(drawRequested)drawPhoto();else if(wanted){open=true;panel.hidden=false;resync();targets();draw();}else resync();});
   document.addEventListener("designer-language-change",()=>{staticLabels.forEach(([node,index])=>node.textContent=t(index));if(open){targets();draw();}});
-  window.addEventListener("click",e=>{if(e.target.closest?.("#applyBrief")&&matches(document.getElementById("brief").value)){e.stopImmediatePropagation();e.preventDefault();document.getElementById("briefStatus").textContent=prepare();}},true);
-  window.MarkPhotoMeasure={activate:prepare,matches,snapshot,restore(value){restored={value,src:photo.getAttribute("src")};source="";state=null;if(photo.complete&&photo.naturalWidth)resync();if(open)draw();},guided:()=>wanted};
+  window.addEventListener("click",e=>{
+    if(!e.target.closest?.("#applyBrief"))return;
+    const brief=document.getElementById("brief").value;
+    const suggest=sourceImage&&/(اقتراح|اقترح|موديلات|suggest|recommend|öner|propos|предлож)/iu.test(brief)&&/(صور|photo|image|foto|resim|фото)/iu.test(brief);
+    if(!suggest&&!matches(brief)&&!(sourceImage&&/(ارسمها|ارسمل[يى]|ارسم\s+(?:لي\s+)?(?:هال)?ال?قطعة|draw (?:it|this part))/iu.test(brief)))return;
+    e.stopImmediatePropagation();e.preventDefault();
+    if(suggest){
+      const matches=document.getElementById("matches"),fold=matches.closest("details");
+      if(fold)fold.open=true;tab(false);
+      if(!matches.children.length)analyze();matches.scrollIntoView({block:"center"});
+    }else document.getElementById("briefStatus").textContent=drawPhoto();
+  },true);
+  window.MarkPhotoMeasure={activate:prepare,drawPhoto,matches,snapshot,restore(value){drawRequested=false;restored={value,src:photo.getAttribute("src")};source="";state=null;if(photo.complete&&photo.naturalWidth)resync();if(open)draw();},guided:()=>wanted};
 })();

@@ -2264,7 +2264,7 @@
           try { await surface.requestFullscreen(); }
           catch { surface.classList.add('cad-expanded'); }
         }
-        syncFull();
+        syncFull();if(fullButton.isConnected)fullButton.focus({preventScroll:true});
       },{small:true});
       function syncFull(){
         fullButton.setAttribute('aria-pressed',String(document.fullscreenElement===surface||surface.classList.contains('cad-expanded')));

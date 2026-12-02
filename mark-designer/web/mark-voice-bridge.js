@@ -12,7 +12,7 @@
       const scope=voice?.accountScope();
       if (!scope || !loud?.markPreferences().speechEnabled) return false;
       if (cue!=="guide" && !reviewed[cue]) return false;
-      context ||= new (window.AudioContext||window.webkitAudioContext)();
+      context ||= new (host.AudioContext||host.webkitAudioContext)();
       await context.resume();
       let bytes;
       if (cue==="guide") {

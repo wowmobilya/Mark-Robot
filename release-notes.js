@@ -214,6 +214,15 @@
       ]
     };
   const releases={
+    '366':{main:{
+      intro:['Work from a reference photo in Mark Designer.','اشتغل من الصورة المرجعية داخل مارك ديزاينر.','Mark Designer’da referans fotoğrafla çalışın.','Travaillez à partir d’une photo dans Mark Designer.','Работайте по референсному фото в Mark Designer.'],
+      entries:[
+        ['Render and guidance','الرندر والدليل','Render ve rehber','Rendu et guide','Рендер и подсказки'],
+        ['Render the calibrated part with its finish. The guide uses Mark’s recorded voice and shows the next step for each section.','اعرض القطعة بخامتها بعد ضبط القياس. دليل مارك يشغّل التسجيل ويعرض خطوة قصيرة للقسم المفتوح.','Ölçeklenen parçayı kaplamasıyla render edin. Rehber, Mark’ın sesiyle birlikte bölümün sonraki adımını gösterir.','Rendez la pièce calibrée avec sa finition. Le guide affiche la prochaine étape de la section et utilise la voix enregistrée de Mark.','Выполните рендер детали с её отделкой. Подсказка показывает следующий шаг раздела и использует запись голоса Марка.'],
+        ['Photo reference','الصورة المرجعية','Referans fotoğraf','Photo de référence','Фотообразец'],
+        ['Compare your photo with saved model images and review the outline before setting real dimensions.','قارن صورتك بصور الموديلات المحفوظة وراجع محيط القطعة قبل تحديد أبعادها الحقيقية.','Fotoğrafı kayıtlı modellerle karşılaştırıp gerçek ölçüleri girmeden önce konturu inceleyin.','Comparez la photo aux modèles enregistrés et vérifiez le contour avant de saisir les cotes réelles.','Сравнивайте фото с сохранёнными моделями и проверяйте контур перед вводом размеров.']
+      ]
+    }},
     '365':{main:cadSeatingUpdate,admin:cadSeatingUpdate},
     '364':{main:{
       intro:['Android 0.6.31 keeps an active Mark Chat call connected when you leave the app.','في أندرويد 0.6.31، فيك تطلع من مارك شات وتكمّل مكالمتك.','Android 0.6.31 ile uygulamadan çıktığınızda Mark Chat görüşmeniz devam eder.','Avec Android 0.6.31, votre appel Mark Chat continue quand vous quittez l’application.','В Android 0.6.31 звонок Mark Chat продолжается при выходе из приложения.'],

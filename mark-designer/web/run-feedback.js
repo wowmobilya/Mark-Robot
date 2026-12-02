@@ -37,6 +37,7 @@ window.MarkRun=(()=>{
     active.set(button,r);shown=r;button.disabled=false;button.classList.add("mark-run-cancel");button.textContent=w[6];button.setAttribute("aria-label",w[6]);button.title=w[6];
     function finish(phase,message){
       if(r.finished!==null)return;r.phase=phase;r.finished=performance.now();r.message=typeof message==="string"?message:"";if(phase==="done")r.pct=100;
+      if(phase==="done"&&r.label==="render"&&typeof readyNotification==="function")readyNotification(true,"اكتمل رندر الموديل. الصورة جاهزة في مارك ديزاينر.");
       active.delete(button);button.removeEventListener("click",cancel,true);button.classList.remove("mark-run-cancel");button.replaceChildren(saved);button.disabled=false;button.title=oldTitle;
       if(oldAria===null)button.removeAttribute("aria-label");else button.setAttribute("aria-label",oldAria);
       if(shown===r){draw();speak(r);if(active.size){shown=Array.from(active.values()).at(-1);draw();}}

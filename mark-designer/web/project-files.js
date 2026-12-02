@@ -153,16 +153,19 @@
     }
     inspect.append(heading,png,bom,json,buttons);if(imported)inspect.append(listFiles(imported,m));
   }
-  async function restore(snap,guard){
+  async function restore(snap,guard,keepPhoto=false){
     const m=snap.model,p=m.parameters;let file=null;
     if(snap.photo){const blob=await(await fetch(snap.photo.data)).blob();file=new File([blob],snap.photo.name,{type:blob.type});const probe=new Image(),url=URL.createObjectURL(file);try{probe.src=url;await probe.decode();}finally{URL.revokeObjectURL(url);}}
-    guard();++selectionVersion;++photoRequest;resetTrace();analysis=null;sourceImage=file;
+    guard();if(!keepPhoto){
+    ++selectionVersion;++photoRequest;resetTrace();analysis=null;sourceImage=file;
     if(photoUrl)URL.revokeObjectURL(photoUrl);photoUrl=file?URL.createObjectURL(file):null;
     if(photoUrl)$("photo").src=photoUrl;else $("photo").removeAttribute("src");$("photo").hidden=!file;$("drop").classList.toggle("has-photo",!!file);$("filename").textContent=file?.name||"لم تُضف صورة بعد";$("analysis").textContent="";
+    $("matches").replaceChildren();
+    }
     for(const k of ids)$(k).value=k==="name"?m.name:p[k];
     for(const k of ["joint","material"])DesignerLearning.protect(k);
     for(const [k,v] of Object.entries(MarkDesignerCNC.analyze(m).settings)){const f=$("cnc-"+k);if(f)f.value=v;}
-    window.MarkPhotoMeasure?.restore(m.photoMeasurement);window.designerInspirationCredit=m.inspiration||null;restoreHardware(m.hardware);userEditedModel=true;customParts=snap.overrides?m.parts:null;window.MarkCollectionLayout?.restore(m);
+    if(!keepPhoto)window.MarkPhotoMeasure?.restore(m.photoMeasurement);window.designerInspirationCredit=m.inspiration||null;restoreHardware(m.hardware);userEditedModel=true;customParts=snap.overrides?m.parts:null;window.MarkCollectionLayout?.restore(m);
     updateGeometry(true);$("steps").value=m.assembly.join("\n");$("brief").value=snap.brief;$("review").checked=false;tab(true);document.dispatchEvent(new Event("designer-model-updated"));
   }
   actions.append(button("حفظ نسخة في الأرشيف",async()=>{const s=scope(),snap=await snapshot(),id=crypto.randomUUID();await store(s,tx=>{tx.objectStore("data").put({id,snap});return tx.objectStore("list").put({id,name:snap.model.name,time:Date.now()});});await refresh();if(scope()===s){select.value=id;show(snap,s);status.textContent="حُفظت النسخة على هذا الجهاز.";}}),
@@ -174,6 +177,16 @@
   group.ontoggle=()=>{if(group.open)refresh().catch(e=>{status.textContent=e.message;});};
   const checkpointOwners=new WeakMap();
   window.MarkDesignerProjects={
+    async openCatalogue(id,stillCurrent){
+      if(!["studio-table","collection-trio","collection-media"].includes(id))fail();
+      const account=scope(),guard=()=>{if(!stillCurrent()||scope()!==account)fail();};
+      guard();const res=await fetch("./examples/"+id+".mark.zip",{credentials:"same-origin"});
+      if(!res.ok)fail();
+      const pack=entries(await res.arrayBuffer()),item=pack.list.find(x=>x.name==="project.mark.json");
+      if(!item)fail();
+      const snap=check(JSON.parse(decoder.decode(await contents(pack,item,limits.json))));
+      guard();await restore(snap,guard,true);
+    },
     async captureCurrent(){
       const owner=scope(),snap=await snapshot();if(owner!==scope())throw Error("تغيّر الحساب.");
       checkpointOwners.set(snap,owner);return snap;
