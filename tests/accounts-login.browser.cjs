@@ -18,6 +18,12 @@ async function app(context,remote,options={}){
       body:'window.WOW_CLOUD_CONFIG='+JSON.stringify({enabled:true,endpoint:origin+'/service',workspaceId:workspace,publishableKey:'test'})});
     if(url.pathname==='/service'){
       const action=route.request().postDataJSON()?.action;
+      if(options.designerEmployee&&['auth.signIn','auth.refresh','session.snapshot','session.touch'].includes(action)){
+        const actor=options.designerEmployee,body=route.request().postDataJSON();
+        if(action==='auth.signIn'&&(body.username!==actor.username||body.password!=='Design-Employee-Test-393'))return route.fulfill({status:401,json:{ok:false,error:{code:'BAD_CREDENTIALS'}}});
+        return route.fulfill({json:{ok:true,workspaceId:workspace,identity:{currentAccount:actor,accounts:[actor],audit:[]},
+          session:{access_token:'fixture-design-access',refresh_token:'fixture-design-refresh',expires_at:Math.floor(Date.now()/1000)+3600}}});
+      }
       if(action==='auth.signIn'&&options.pending)return route.fulfill({json:{ok:true,pendingApproval:true,workspaceId:workspace}});
       if(action==='auth.signIn'){
         const released=new Promise(resolve=>rejectLogin(resolve));await released;
@@ -606,4 +612,47 @@ test('staff without company settings can open device privacy from their permitte
   await switchTo('privacy_client');await page.evaluate(()=>setLang('fr'));
   await entry.getByText('Appareil et confidentialité',{exact:true}).waitFor();
   assert.equal(await session.locator('small').textContent(),'Client');assert.match(await session.getAttribute('aria-label'),/Verrouiller et changer de compte/);
+});
+
+test('Arabic employee enters both drawing workspaces without a standalone privacy button and returns to personal settings',async t=>{
+  const browser=await launch();t.after(()=>browser.close());
+  const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:'block'});
+  const actor={id:'b50c7170-2922-423a-bdeb-7c3eddfd7c40',role:'custom',name:'مصمم تجريبي',username:'design_employee',status:'active',sessionVersion:1,
+    permissions:['reports.view','manufacturing.view','invoices.view']};
+  const {page}=await app(context,true,{designerEmployee:actor});
+  await page.locator(user).fill(actor.username);await page.locator(pass).fill('Design-Employee-Test-393');await page.locator(submit).click();
+  await page.waitForFunction(id=>WFAccountAccess.actor()?.id===id&&WFCad.canOpen(),actor.id);
+  await page.evaluate(()=>{setLang('ar');showPage('dashboard');wfBackupCloseRestoreModal?.();});
+  await page.evaluate(()=>document.getElementById('wfSidebarReleaseNotes').click());
+  await page.locator('dialog.wf-release-notes button').tap();
+  const gear=page.locator('#headerSettingsBtn'),privacy=page.locator('#wfDevicePrivacy');
+  await page.waitForFunction(()=>document.querySelector('#headerSettingsBtn').getAttribute('aria-label')==='الجهاز والخصوصية');
+  await gear.tap();await privacy.waitFor();await page.keyboard.press('Escape');
+  async function openRoute(id){await page.evaluate(route=>WFOperations.open(route),id);await page.locator('#page-'+id+'.active').waitFor({state:'attached'});}
+  async function noDrawingGear(){
+    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+    assert.equal(await page.locator('#wfPersonalDeviceSettings').count(),0);
+    assert.equal(await page.evaluate(()=>WFAccountAccess.canRoute('settings')),false);
+  }
+  await openRoute('cad');await page.locator('#page-cad .cad-board').waitFor();
+  await noDrawingGear();
+  await page.locator('#page-cad [data-cad-action="backToMain"]').tap();
+  await page.locator('.cad-exit-dialog .cad-exit-actions button').last().tap();
+  await page.locator('#page-dashboard.active').waitFor();
+  await openRoute('mark-designer');
+  const frame=page.frameLocator('dialog[open] iframe[src*="mark-designer/web/index.html"]');
+  const designerExit=frame.getByRole('button',{name:'العودة إلى مارك',exact:true});
+  await designerExit.waitFor({timeout:8000});await noDrawingGear();
+  await designerExit.tap();
+  await page.locator('#page-dashboard.active').waitFor({timeout:8000}).catch(async error=>{
+    throw Error(error.message+' · '+await page.evaluate(()=>[location.hash,document.querySelector('.page.active')?.id,document.querySelector('dialog[open]')?.getAttribute('aria-label')].join(' ')));
+  });
+  await page.waitForFunction(()=>!document.documentElement.classList.contains('wf-section-mode')&&!document.querySelector('dialog[open]'));
+  await gear.focus();
+  await page.evaluate(()=>WFAccountAccess.whenRevalidated());
+  await page.waitForFunction(()=>WFAccountAccess.can('@personal:device'));
+  await gear.tap();await privacy.waitFor({timeout:5000});
+  await page.keyboard.press('Escape');
+  await page.evaluate(()=>showPage('invoices'));
+  await page.locator('#page-invoices .wf-heading-actions #wfPersonalDeviceSettings').waitFor();
 });

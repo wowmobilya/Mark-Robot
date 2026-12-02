@@ -4,6 +4,38 @@ const cad = require('../cad-core.js');
 
 const panel = (patch = {}) => ({id:'p1',name:'Side panel',material:'Oak',type:'panel',x:-32.125,y:3,width:800,height:350,quantity:2,...patch});
 const project = parts => ({format:'mark-furniture-cad',version:1,units:'mm',name:'Cabinet',parts});
+test('linear pattern makes independent editable parts with exact drawing gaps and rotated assembly placement',()=>{
+  const faceSketches=[{face:'top',points:[[0.2,0.2],[0.4,0.2]]}];
+  const source=panel({id:'part-1',type:'outline',points:[[0,0],[80,0],[80,30],[0,30]],thickness:18,
+    pose:{origin:[10,20,40],rotation:[90,0,0]},finish:'walnut',faceColors:{top:'#abcdef'},faceSketches,edgeConstraints:[{edge:0,axis:'horizontal'}]});
+  const original=cad.validateProject({...project([source,panel({id:'part-2'})]),joints:[
+    {type:'dowel',ends:[{partId:'part-1',local:[5,0,0]},{partId:'part-2',local:[0,0,0]}]}]});
+  const result=cad.linearPattern(original,'part-1',{count:2,axis:'y',gap:4.125});
+  assert.equal(original.parts.length,2);assert.equal(result.parts.length,4);
+  assert.equal(new Set(result.parts.map(p=>p.id)).size,4);assert.deepEqual(result.joints,original.joints);
+  for(const [index,copy] of result.parts.slice(2).entries()){
+    const d=(index+1)*34.125;
+    assert.equal(copy.x,source.x);assert.equal(copy.y,source.y+d);
+    assert.ok(Math.abs(copy.pose.origin[1]-20)<1e-8);assert.equal(copy.pose.origin[2],40+d);
+    const edited={...copy,id:source.id,name:source.name,y:source.y,pose:source.pose};
+    assert.deepEqual(edited,original.parts[0]);
+    assert.notEqual(copy.faceSketches[0].points,original.parts[0].faceSketches[0].points);
+  }
+  assert.deepEqual(cad.parseProject(cad.exportProject(result)),result);
+  const dxf=cad.importDxf(cad.exportDxf(result));
+  assert.equal(dxf.ok,true);assert.deepEqual(dxf.parts.slice(2).map(p=>p.y),result.parts.slice(2).map(p=>p.y));
+  const disk=project([panel({type:'circle',diameter:20})]),copies=cad.linearPattern(disk,'p1',{count:1,axis:'x',gap:0}).parts;
+  assert.equal(copies[1].x,copies[0].x+20);assert.equal(copies[1].y,copies[0].y);
+  assert.equal(copies[1].pose,undefined);
+});
+test('linear pattern rejects invalid values and complete-project limits atomically',()=>{
+  const p=project([panel()]),settings={count:1,axis:'x',gap:2};
+  for(const bad of [{count:0},{count:1.5},{count:256},{axis:'z'},{gap:-1},{gap:Infinity},{gap:NaN},{gap:1000000}]){
+    assert.throws(()=>cad.linearPattern(p,'p1',{...settings,...bad}));
+  }
+  assert.throws(()=>cad.linearPattern(p,'absent',settings));
+  assert.deepEqual(p,project([panel()]));
+});
 function source(entities,units=4) {
   const header = units === null ? '' : '0\nSECTION\n2\nHEADER\n9\n$INSUNITS\n70\n'+units+'\n0\nENDSEC\n';
   return header+'0\nSECTION\n2\nENTITIES\n'+entities+'0\nENDSEC\n0\nEOF\n';
