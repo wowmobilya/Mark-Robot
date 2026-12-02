@@ -998,10 +998,12 @@ test('Android ringing is handed to the call channel once per invitation and a tr
   emit({call});emit({call});
  });
  assert.equal(await page.evaluate(()=>audioPackets.filter(p=>p.action==='ring'&&p.callId===call.id&&p.roomId===call.roomId).length),1);
+ assert.equal(await page.locator('.wf-calling-panel').getAttribute('data-mark-audio-active'),'0');
  await page.evaluate(()=>{call={...call,status:'active',participants:call.participants.map(p=>({...p,status:'joined'}))};emit({call,connected:true});});
  const panel=page.locator('.wf-calling-panel'),button=panel.locator('.wf-calling-actions [data-call-control="output"]');
  await button.waitFor();await page.waitForFunction(()=>audioPackets.some(p=>p.action==='routeState'));
  assert.equal(await panel.getAttribute('data-mark-output'),'1');assert.equal(await panel.getAttribute('data-mark-incoming'),'0');
+ assert.equal(await panel.getAttribute('data-mark-audio-active'),'1');
  assert.equal(await page.evaluate(()=>audioPackets.filter(p=>p.action==='stopRing').length),1);
  await page.waitForFunction(()=>document.querySelector('.wf-calling-actions [data-call-control="output"]')?.getAttribute('aria-pressed')==='false');
  const actionKeys=await panel.locator('.wf-calling-actions button').evaluateAll(nodes=>nodes.map(n=>n.dataset.callControl));
@@ -1030,4 +1032,41 @@ test('Android ringing is handed to the call channel once per invitation and a tr
  await page.evaluate(()=>dispatchEvent(new CustomEvent('mark-native-call-route',{detail:{callId:call.id,ready:false}})));assert.equal(await panel.getAttribute('data-audio-output'),'held');
  await page.evaluate(()=>{emit({call:null});call={...call,id:crypto.randomUUID(),callerId:call.participants[0].id,status:'ringing'};emit({call});});
  assert.equal(await button.isDisabled(),true);await capture(page,'audio-outgoing-ar-390');await more.click();await voice.click();await page.evaluate(()=>emit({call:null}));await sheet.waitFor({state:'hidden'});await page.evaluate(()=>view.dispose());
+});
+
+test('an active Arabic voice call offers video in the dock and both consent choices fit a narrow screen',async t=>{
+ const browser=await launchPresentationBrowser();t.after(()=>browser.close());
+ const page=await browser.newPage({viewport:{width:320,height:640}});
+ const origin='https://markrobot.wowfurniture.com.tr/';
+ await page.route(origin,r=>r.fulfill({contentType:'text/html',body:'<html lang="ar" dir="rtl"><body></body></html>'}));
+ await page.goto(origin);
+ await page.addStyleTag({path:path.join(__dirname,'../modules/chat/call-ui.css')});
+ await page.addScriptTag({path:path.join(__dirname,'../modules/chat/call-ui.js')});
+ await page.evaluate(()=>{
+  window.me=crypto.randomUUID();window.peer=crypto.randomUUID();window.upgrades=[];
+  window.RTCPeerConnection||=class{};
+  if(!navigator.mediaDevices?.getUserMedia)Object.defineProperty(navigator,'mediaDevices',{value:{getUserMedia:async()=>{throw Error('Unexpected camera capture in consent UI');}}});
+  window.WFCallManager={create(callbacks){
+   window.emit=callbacks.onState;
+   return {poll:async()=>{},stop(){},switchMode(mode){upgrades.push(mode);},decideVideo(id,accept){upgrades.push([id,accept]);}};
+  }};
+  window.view=WFChatCallUI.mount({container:document.body,api:{can:()=>true,getSession:()=>({userId:me})},lang:'ar'});
+  window.call={id:crypto.randomUUID(),roomId:crypto.randomUUID(),callerId:me,kind:'audio',status:'active',
+   canUpgradeVideo:true,participants:[{id:me,status:'joined'},{id:peer,status:'joined',name:'ليلى'}]};
+  emit({call,connected:true});
+ });
+ const panel=page.locator('dialog[open]'),video=panel.locator('.wf-calling-actions [data-call-control="camera"]');
+ await video.click();
+ assert.deepEqual(await page.evaluate(()=>upgrades),['video']);
+ const id=await page.evaluate(()=>{
+  const id=crypto.randomUUID();call.videoUpgrade={id,status:'pending',targetId:me,requestedBy:peer,expiresAt:new Date(Date.now()+60000).toISOString()};emit({call,connected:true});return id;
+ });
+ assert(await video.isDisabled());
+ for(const [key,value] of [['videoStay',false],['videoAccept',true]]){
+  const action=panel.locator('[data-call-control="'+key+'"]'),box=await action.boundingBox();
+  assert(box&&box.x>=0&&box.x+box.width<=321&&box.y>=0&&box.y+box.height<=641);
+  await action.click();
+  assert.deepEqual(await page.evaluate(()=>upgrades.at(-1)),[id,value]);
+ }
+ await page.evaluate(()=>{emit({call:null});view.dispose();});
 });

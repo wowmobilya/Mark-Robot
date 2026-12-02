@@ -85,3 +85,40 @@ for(const kind of ['audio','video'])test('a joined participant adds a third huma
  assert.equal((await db.request('worker','status',{callId:cid})).participants.filter(p=>p.status==='joined').length,3);
  await caller.evaluate(()=>manager.finish(true));
 });
+
+test('two people upgrade the same live audio connection to video only after consent', async t => {
+ const {open,db,room,events}=await callFixture(t);
+ const fs=require('node:fs/promises');
+ for(const name of ['gallery','platform-companies','tenant-limits','tenant-seats','account-installations','platform-plan-entitlements','company-call-controls','call-live-invites','call-video-upgrade']){
+  await db.db.exec(await fs.readFile(path.join(__dirname,'../supabase/modules',name+'.sql'),'utf8'));
+ }
+ const [caller,recipient]=await Promise.all([open('worker'),open('owner')]);
+ const cid=(await caller.evaluate(room=>manager.start({id:room},'audio'),room)).id;
+ await recipient.evaluate(()=>manager.poll());
+ await recipient.getByRole('button',{name:'Answer',exact:true}).click();
+ await recipient.waitForFunction(()=>callState.call?.status==='active');
+ await caller.evaluate(()=>manager.poll());
+ for(const p of [caller,recipient]){
+  await p.waitForFunction(()=>callState.connected&&callState.call.canUpgradeVideo);
+  await p.evaluate(()=>{window.originalPeer=testPeers.find(pc=>pc.connectionState==='connected');window.audioSender=originalPeer.getSenders().find(s=>s.track?.kind==='audio');});
+ }
+ const button=caller.locator('dialog .wf-calling-actions [data-call-control="camera"]');
+ await button.click();
+ await recipient.locator('[data-call-control="videoStay"]').click();
+ await caller.waitForFunction(()=>callState.call.videoUpgrade?.status==='declined');
+ assert.equal(await caller.evaluate(()=>callState.call.kind),'audio');
+ await button.click();
+ await recipient.locator('[data-call-control="videoAccept"]').click();
+ for(const p of [caller,recipient]){
+  await p.waitForFunction(()=>callState.call.kind==='video');
+  assert.equal(await p.evaluate(()=>callState.localStream.getVideoTracks().some(t=>t.enabled)),false);
+ }
+ for(const p of [caller,recipient])await p.evaluate(()=>manager.cameraToggle());
+ for(const p of [caller,recipient]){
+  await p.waitForFunction(async()=>{const stats=[...(await originalPeer.getStats()).values()];return ['audio','video'].every(kind=>stats.some(s=>s.type==='inbound-rtp'&&s.kind===kind&&s.bytesReceived>0&&(kind!=='video'||s.framesDecoded>2)));});
+  assert.equal(await p.evaluate(()=>callState.call.id),cid);
+  assert.equal(await p.evaluate(()=>originalPeer.getSenders().includes(audioSender)&&audioSender.track?.readyState==='live'&&originalPeer.connectionState==='connected'),true);
+ }
+ assert(!events.some(([,v])=>['leave','end','decline'].includes(v)));
+ await caller.evaluate(()=>manager.finish(true));
+});

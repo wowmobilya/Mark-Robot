@@ -180,7 +180,16 @@
       ['Employee app 0.6.29','تطبيق الموظفين 0.6.29','Çalışan uygulaması 0.6.29','Application employé 0.6.29','Приложение сотрудника 0.6.29'],
       ['Version 0.6.29 is available from the employee Android app’s update channel.','يتوفّر الإصدار 0.6.29 عبر قناة التحديث الخاصة بتطبيق الموظفين على أندرويد.','0.6.29 sürümü çalışan Android uygulamasının güncelleme kanalı üzerinden sunulur.','La version 0.6.29 est disponible via le canal de mise à jour de l’application Android des employés.','Версия 0.6.29 доступна в канале обновлений Android-приложения для сотрудников.']]
   };
+  const directCallVideo={
+    intro:['Video in a one-to-one voice call','الفيديو أثناء المكالمة الصوتية الفردية','Bire bir sesli aramada video','Vidéo pendant un appel audio individuel','Видео во время личного аудиозвонка'],
+    entries:[
+      ['Switch to video','التحويل إلى فيديو','Videoya geçiş','Passer en vidéo','Переход на видео'],
+      ['Tap Video to invite the other person. After they accept, each person can turn on their camera. Declining keeps the voice call going.','اضغط على فيديو لدعوة الطرف الآخر. بعد موافقته يستطيع كل طرف تشغيل كاميرته. إذا رفض، تستمر المكالمة الصوتية.','Diğer kişiye istek göndermek için Video’ya dokunun. Kabul edince iki taraf da kendi kamerasını açabilir. Reddedilirse sesli arama sürer.','Touchez Vidéo pour inviter votre interlocuteur. Après son accord, chacun peut activer sa caméra. En cas de refus, l’appel audio continue.','Нажмите «Видео», чтобы отправить запрос. После согласия каждый может включить свою камеру. При отказе аудиозвонок продолжается.'],
+      ['Call audio on Android','صوت المكالمات على أندرويد','Android arama sesi','Son des appels sur Android','Звук звонков на Android'],
+      ['Employee app 0.6.30 releases the call audio route when the other person hangs up while the app is in the background.','يحرّر تطبيق الموظفين 0.6.30 مخرج صوت الهاتف عندما يُنهي الطرف الآخر المكالمة والتطبيق في الخلفية.','Çalışan uygulaması 0.6.30 arka plandayken karşı taraf aramayı bitirince ses çıkışını serbest bırakır.','L’application employé 0.6.30 libère la sortie audio si le correspondant raccroche pendant que l’application est en arrière-plan.','Приложение сотрудника 0.6.30 освобождает аудиовыход, если собеседник завершает звонок, пока приложение работает в фоне.']]
+  };
   const releases={
+    '357':{main:directCallVideo,admin:directCallVideo},
     '356':{main:employeeAndroid35,admin:employeeAndroid35Admin},
     '355':{main:markDesignerRelease,admin:markDesignerRelease},
     '354':{main:companyOwnerBadge,admin:companyOwnerBadge},

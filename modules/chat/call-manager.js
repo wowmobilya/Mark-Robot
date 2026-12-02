@@ -20,6 +20,7 @@
   let stopLocalVideoWatch=null,stagedCamera=null,lastCamera='unknown',cameraRevision=0;
   let stopMicrophoneWatch=null,retryingMicrophone=false,stagedMicrophone=null;
   let releaseAudioSession=null;
+  let upgradeBusy=false,upgradeEpoch=0,lastUpgradeHint=-Infinity;
   let voice=null,voiceBusy=false,voicePreset=0;
   const semitones=[0,-2,2,4,-4,1,-1,3,-3,1.8,-1.25,1.15];
   // Keep the conversational presets gentle and separate their colour with broad EQ.
@@ -83,7 +84,7 @@
   function localCamera(){
    if(call?.kind!=='video'||!local)return 'unknown';
    const tracks=local.getVideoTracks(),track=tracks.find(t=>t.readyState!=='ended')||tracks[0];
-   const state=track?trackCamera(track,true):'unavailable';
+   const state=track?trackCamera(track,true):cameraEnabled?'unavailable':'off';
    if(state==='on')for(const {pc} of peers.values())if(!pc.getSenders().some(sender=>sender.track===track))return 'unavailable';
    return state;
   }
@@ -100,7 +101,7 @@
    for(const {pc} of peers.values())if(!pc.getSenders().some(sender=>tracks.includes(sender.track)||voice?.output===sender.track&&sender.track?.readyState==='live'))return 'unavailable';
    return 'ready';
   }
-  const snapshot=()=>({call,muted,voicePreset,localMicrophone:localMicrophone(),retryingMicrophone,localStream:local,peers:[...peers.keys()],connected:connected(),mediaEncrypted:mediaEncrypted(),relayReady,quality,busy,
+  const snapshot=()=>({call,upgradeBusy,muted,voicePreset,localMicrophone:localMicrophone(),retryingMicrophone,localStream:local,peers:[...peers.keys()],connected:connected(),mediaEncrypted:mediaEncrypted(),relayReady,quality,busy,
    effects:{...effectSettings,changing:cameraChanging==='effects'},localCamera:localCamera(),remoteCameras:Object.fromEntries(Array.from(peers,([uid,peer])=>[uid,remoteCamera(peer)]))});
   const emit=()=>{if(alive)onState(snapshot());};
   function watchTrack(track,changed){
@@ -163,7 +164,7 @@
    releaseAudioSession?.();releaseAudioSession=null;
   }
   function cleanup(){
-   mediaToken++;releaseEffects();
+   mediaToken++;upgradeEpoch++;upgradeBusy=false;lastUpgradeHint=-Infinity;releaseEffects();
    stopMicrophoneWatch?.();stopMicrophoneWatch=null;stagedMicrophone?.stop();stagedMicrophone=null;retryingMicrophone=false;
    stopLocalVideoWatch?.();stopLocalVideoWatch=null;stagedCamera?.stop();stagedCamera=null;lastCamera='unknown';cameraRevision=0;
    for(const [uid,p] of peers)disconnectPeer(uid,p);
@@ -217,6 +218,7 @@
   }
   async function sendSignal(to,data){
    if(!callChannel||!call?.id||!callChannel.isConnected())throw fail('REALTIME_DISCONNECTED');
+   if(data.description&&call.videoUpgrade?.status==='accepted')data={...data,videoUpgradeId:call.videoUpgrade.id};
    return callChannel.broadcast({type:'signal',callId:call.id,from:me,to,...data});
   }
   async function loadIce(callId,refresh=false){
@@ -361,6 +363,10 @@
   async function signal(frame){
    if(!frame||!call||frame.callId!==call.id||!valid(frame.from)||frame.from===me||
      !accepted(call).some(p=>p.id===frame.from))return;
+   if(frame.type==='upgradeChanged'){
+    if(Date.now()-lastUpgradeHint>750){lastUpgradeHint=Date.now();await poll();}
+    return;
+   }
    if(frame.type==='hello'){await syncPeers();publishCamera(frame.from);return;}
    if(frame.type!=='signal'||frame.to!==me)return;
    const peer=await buildPeer(frame.from);if(!peer||call?.id!==frame.callId||peers.get(frame.from)!==peer)return;
@@ -374,6 +380,17 @@
     }else if(frame.description){
      const description=frame.description;
      if(!['offer','answer'].includes(description.type)||typeof description.sdp!=='string'||description.sdp.length>24000)return;
+     if(call.kind!=='video'&&/^m=video\s/im.test(description.sdp)){
+      // The signed-in status request may already be in flight when the first video offer arrives.
+      // Keep one bounded offer per peer; only an accepted snapshot for this request can release it.
+      if(description.type==='offer'&&valid(frame.videoUpgradeId)&&
+        (!pendingUpgrade()||call.videoUpgrade.id===frame.videoUpgradeId)){
+       peer.pendingVideo={frame:{type:'signal',from:frame.from,to:me,callId:call.id,
+        videoUpgradeId:frame.videoUpgradeId,description:{type:'offer',sdp:description.sdp}},at:Date.now()};
+      }
+      if(Date.now()-lastUpgradeHint>750){lastUpgradeHint=Date.now();await poll();}
+      return;
+     }
      const collision=description.type==='offer'&&(peer.makingOffer||pc.signalingState!=='stable');
      peer.ignoreOffer=!peer.polite&&collision;if(peer.ignoreOffer)return;
      peer.answerPending=description.type==='answer';
@@ -491,7 +508,7 @@
    await publishRoom('end',row);fetchHistory();
   }
   async function refreshCall(){
-   if(!call||busy)return;const cid=call.id,token=mediaToken;
+   if(!call||busy)return;const cid=call.id,token=mediaToken,epoch=upgradeEpoch;
    // A heartbeat rechecks the same session and room membership and returns
    // the full server snapshot, just like status. Use that snapshot on renewal.
    const renew=local&&call.status==='active'&&Date.now()-heartAt>14000;
@@ -507,14 +524,15 @@
     const row=await request(renew?'heartbeat':'status',{callId:cid});
     if(!currentCall(cid,token))return;
     if(!callValid(row)||!row.participants?.some(p=>p.id===me&&['invited','joined'].includes(p.status))){cleanup();fetchHistory();return;}
+    if(epoch!==upgradeEpoch)return;
     const previousJoined=new Set(accepted(call).map(p=>p.id));
-    call=row;
+    const upgraded=applyCallRow(row);
     const joined=new Set(accepted(row).map(p=>p.id));
     for(const [uid,peer] of peers)if(!joined.has(uid))disconnectPeer(uid,peer);
     emit();
     if(call.status==='active'&&local){
      if(!callChannel)await openCallChannel();
-     else if([...joined].some(uid=>uid!==me&&!previousJoined.has(uid))){
+     else if(upgraded||[...joined].some(uid=>uid!==me&&!previousJoined.has(uid))){
       await callChannel.broadcast({type:'hello',callId:cid,from:me}).catch(()=>{});
       if(currentCall(cid,token))await syncPeers();
      }
@@ -839,9 +857,57 @@
     if(currentCall(cid,token)){cameraChanging=false;if(current())cameraChanged();else cleanup();}
    }
   }
+  function applyCallRow(row){
+   const upgraded=call?.kind==='audio'&&row.kind==='video';
+   if(upgraded)cameraEnabled=false;
+   call=row;
+   for(const peer of peers.values()){
+    const pending=peer.pendingVideo;
+    if(!pending)continue;
+    const same=pending.frame.videoUpgradeId===row.videoUpgrade?.id;
+    if(Date.now()-pending.at>45000||same&&['declined','expired'].includes(row.videoUpgrade.status)){peer.pendingVideo=null;continue;}
+    if(upgraded){
+     peer.pendingVideo=null;
+     if(same&&row.videoUpgrade.status==='accepted')signal(pending.frame).catch(message);
+    }
+   }
+   return upgraded;
+  }
+  function pendingUpgrade(){
+   const u=call?.videoUpgrade;
+   return u?.status==='pending'&&valid(u.id)?u:null;
+  }
+  async function changeVideoMode(requestId,accept){
+   if(!call||call.kind!=='audio'||!local||call.status!=='active'||!initialScope||sessionScope()!==initialScope)throw fail('VIDEO_CALL_REQUIRED');
+   if(upgradeBusy)return;
+   const deciding=typeof accept==='boolean',pending=pendingUpgrade();
+   if(deciding){
+    if(!call.canUpgradeVideo||!pending||pending.id!==requestId||pending.targetId!==me)throw fail('VIDEO_UPGRADE_EXPIRED');
+   }else if(!call.canUpgradeVideo||!connected()||pending||!valid(requestId))throw fail('VIDEO_CALL_REQUIRED');
+   const callId=call.id,token=mediaToken;
+   upgradeBusy=true;emit();
+   try{
+    const row=await request(deciding?'upgradeDecide':'upgradeRequest',deciding?{callId,requestId,accept}:{callId,requestId});
+    if(!currentCall(callId,token)||sessionScope()!==initialScope)throw fail('CALL_CANCELLED');
+    if(!callValid(row)||row.id!==callId||row.roomId!==call.roomId||!accepted(row).some(p=>p.id===me))throw fail('VIDEO_CALL_REQUIRED');
+    upgradeEpoch++;
+    // An older request response must never undo a decision already observed during polling.
+    const same=call.videoUpgrade?.id===row.videoUpgrade?.id;
+    if(!(call.kind==='video'&&row.kind==='audio')&&!(same&&call.videoUpgrade?.status!=='pending'&&row.videoUpgrade?.status==='pending'))applyCallRow(row);
+    callChannel?.broadcast({type:'upgradeChanged',callId,from:me}).catch(()=>{});
+   }catch(error){
+    if(error?.code!=='CONFLICT')throw error;
+    if(currentCall(callId,token))await poll();
+    throw fail('VIDEO_UPGRADE_EXPIRED');
+   }finally{if(currentCall(callId,token)){upgradeBusy=false;emit();}}
+  }
   const switchCamera=()=>changeCamera(true);
   async function switchMode(kind){
    if(!['audio','video'].includes(kind)||!call)return;
+   if(kind==='video'&&call.kind==='audio'){
+    if(!call.canUpgradeVideo)throw fail('VIDEO_CALL_REQUIRED');
+    return changeVideoMode(root.crypto.randomUUID());
+   }
    if(kind==='video'&&localCamera()!=='on')await cameraToggle();
    if(kind==='audio'&&call.kind==='video'&&local)setCameraEnabled(false);
   }
@@ -882,7 +948,7 @@
   root.addEventListener?.('online',resume);
   root.addEventListener?.('offline',offline);
   emit();
-  return Object.freeze({selectRoom:joinRoom,start,invitePeople,invitePerson,accept,decline,finish,poll,notifyInvitation,setVoicePreset,micToggle,retryMicrophone,cameraToggle,switchCamera,switchMode,setEffects,stop,
+  return Object.freeze({selectRoom:joinRoom,start,invitePeople,invitePerson,accept,decline,finish,poll,notifyInvitation,setVoicePreset,micToggle,retryMicrophone,cameraToggle,switchCamera,switchMode,decideVideo:changeVideoMode,setEffects,stop,
    getState:snapshot});
  }
  root.WFCallManager=Object.freeze({create});

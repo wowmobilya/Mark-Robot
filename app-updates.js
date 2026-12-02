@@ -151,10 +151,10 @@
   function readGuard(){try{return JSON.parse(sessionStorage.getItem(GUARD)||'null');}catch(_){return null;}}
   function writeGuard(value){try{sessionStorage.setItem(GUARD,JSON.stringify(value));return true;}catch(_){return false;}}
   // Offer the package off the dashboard on recent employee builds.
-  const legacyAndroid=/\bMarkRobotAndroid\/0\.6\.(?:27|28)(?:\s|$)/.test(navigator.userAgent||'');
+  const legacyAndroid=/\bMarkRobotAndroid\/0\.6\.(?:27|28|29)(?:\s|$)/.test(navigator.userAgent||'');
   const packageLabel={
-    ar:'تنزيل تحديث أندرويد 0.6.29',en:'Download Android update 0.6.29',tr:'Android 0.6.29 güncellemesini indir',
-    fr:'Télécharger la mise à jour Android 0.6.29',ru:'Скачать обновление Android 0.6.29'
+    ar:'تنزيل تحديث أندرويد 0.6.30',en:'Download Android update 0.6.30',tr:'Android 0.6.30 güncellemesini indir',
+    fr:'Télécharger la mise à jour Android 0.6.30',ru:'Скачать обновление Android 0.6.30'
   };
   let packageDismissed=false;
   function offerPackage(){
@@ -265,7 +265,7 @@
     if(!coordinator.status().available&&installFailed&&!installing){check(true);return;}
     if(!coordinator.status().available&&!installing&&!installFailed&&offerPackage()&&!blocking(safety())){
       // Legacy WebView hands a gesture on this official Pages origin to Android's browser.
-      location.assign('https://wowmobilya.github.io/Mark-Robot/android-updates/releases/mark-robot-35.apk');
+      location.assign('https://wowmobilya.github.io/Mark-Robot/android-updates/releases/mark-robot-36.apk');
     }else coordinator.attempt(true);
   });
   laterButton.addEventListener('click',()=>{if(coordinator.status().available)coordinator.dismiss();else{installDismissed=true;packageDismissed=true;render();}});
