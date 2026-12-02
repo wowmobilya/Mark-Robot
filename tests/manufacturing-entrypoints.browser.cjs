@@ -153,6 +153,7 @@ test('a founder can leave a translated CAD view offline and refresh the visible 
  const {page,state,calls}=await fixture(t,{platform:true,hash:'#manufacturing/'+a+'/cad'});await openCommands(page);await cad(page,'panel').click();await page.locator('#lang').selectOption('ar');
  await page.context().setOffline(true);let prompts=0;page.on('dialog',dialog=>{prompts++;void dialog.accept();});
  await page.locator('.platform-section-menu > a[href="#home"]').click();await page.waitForFunction(()=>location.hash==='#home');
+ await page.locator('#platform-page-home').waitFor({state:'visible'});
  assert.equal(await page.locator('#platform-page-home').isVisible(),true);assert.equal(await page.locator('#platform-page-manufacturing').isVisible(),false);assert.equal(prompts,1);
  const before=calls.filter(c=>c.action==='platform.company.list').length;state.listUnavailable=true;await page.context().setOffline(false);
  await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('SERVICE_UNAVAILABLE'));
