@@ -64,6 +64,8 @@ def examples():
     for row in rows:row["model"]=json.loads(row["model"])
     return rows
 class Handler(SimpleHTTPRequestHandler):
+    def log_message(self,fmt,*args):
+        logging.info(fmt,*args)
     def __init__(self,*args,**kwargs):super().__init__(*args,directory=str(APP/"web"),**kwargs)
     def reply(self,value,mime="application/json",code=200):
         data=value if isinstance(value,bytes) else json.dumps(value,ensure_ascii=False).encode()
@@ -132,6 +134,7 @@ class Handler(SimpleHTTPRequestHandler):
 if __name__=="__main__":
     parser=argparse.ArgumentParser();parser.add_argument("--port",type=int,default=8768);args=parser.parse_args()
     init();ThreadingHTTPServer(("127.0.0.1",args.port),Handler).serve_forever()
+
 
 
 

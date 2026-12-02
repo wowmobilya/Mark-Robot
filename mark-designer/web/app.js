@@ -91,7 +91,7 @@ function updateGeometry(keep=false){
   queueRender();
 }
 async function api(path, init){
-  const response=await fetch("api/"+path,init);
+  const response=window.MarkDesignerStatic?await window.MarkDesignerStatic.request(path,init):await fetch("api/"+path,init);
   if(!response.ok){
     let message;try{message=(await response.json()).error;}catch{}
     const error=Error(typeof message==="string"?message:"تعذر الاتصال بخدمة مارك ديزاينر.");error.status=response.status;throw error;
@@ -260,7 +260,26 @@ async function finish(learn){
   }catch(e){$("status").textContent=e.message;}finally{exportPending=false;$("learn").disabled=$("export").disabled=false;}
 }
 $("design").onsubmit=e=>{e.preventDefault();finish(false);};$("learn").onclick=()=>finish(true);
+async function showAiInstall(){
+  const ai=window.MarkDesignerLocalAI;
+  if(!ai||!window.MarkDesignerStatic?.active)return;
+  $("localAiSetup").hidden=false;
+  try{
+    if(await ai.hasModel()){$("installLocalAi").hidden=true;$("localAiStatus").textContent="تحليل الصور على الجهاز جاهز.";}
+  }catch{}
+}
+$("installLocalAi").onclick=async()=>{
+  const button=$("installLocalAi"),status=$("localAiStatus"),ai=window.MarkDesignerLocalAI;button.disabled=true;
+  try{
+    status.textContent="جارٍ تنزيل نموذج تحليل الصور…";
+    if(!await ai.install(percent=>{if(Number.isFinite(percent))status.textContent="تنزيل نموذج تحليل الصور "+Math.round(percent)+"%";}))throw Error();
+    button.hidden=true;status.textContent="تحليل الصور جاهز على هذا الجهاز.";if(sourceImage)await analyze();
+  }catch{status.textContent="تعذّر تثبيت النموذج. يمكنك متابعة التصميم وإعادة المحاولة.";}
+  finally{button.disabled=false;}
+};
+window.addEventListener("mark-designer-static",showAiInstall);
 initJobs();piecesInit();traceInit();updateGeometry();loadExamples();hardwareInit();loadHardware();
+
 
 
 

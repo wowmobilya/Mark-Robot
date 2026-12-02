@@ -109,7 +109,15 @@
       ['Compact floating tools','لوحة أدوات عائمة مدمجة','Kompakt yüzen araçlar','Palette flottante compacte','Компактная плавающая панель'],
       ['The floating palette arranges drawing tools in two columns and leaves more room for the drawing.','ترتّب اللوحة العائمة أدوات الرسم في عمودين وتترك مساحة أكبر للمخطط.','Yüzen palet, çizim araçlarını iki sütunda düzenler ve çizime daha fazla alan bırakır.','La palette flottante dispose les outils de dessin sur deux colonnes et libère de la place pour le dessin.','На плавающей панели инструменты размещены в двух колонках, чтобы оставить больше места для чертежа.']]
   };
+  const markDesignerRelease={
+    intro:['Mark Designer is available in the company sidebar.','مارك ديزاينر متاح في القائمة الجانبية للشركة.','Mark Designer şirket yan menüsünde.','Mark Designer est dans le menu de l’entreprise.','Mark Designer доступен в боковом меню.'],
+    entries:[
+      ['Furniture design','تصميم الأثاث','Mobilya tasarımı','Conception de meubles','Проектирование мебели'],
+      ['Review dimensions, edit individual parts and rotate the assembly.','راجع المقاسات وعدّل كل قطعة ودوّر الموديل قبل التصدير.','Ölçüleri kontrol edin, parçaları düzenleyin ve montajı döndürün.','Vérifiez les cotes, modifiez les pièces et faites pivoter le modèle.','Проверяйте размеры, редактируйте детали и вращайте сборку.']
+    ]
+  };
   const releases={
+    '348':{main:markDesignerRelease,admin:markDesignerRelease},
     '347':{main:sofaFrameAndTools,admin:sofaFrameAndTools},
     '346':{main:chatPhotosAndCad,admin:cadPaletteAndSofa},
     '345':{main:cadAndChatUpdate,admin:cadPartsUpdate},

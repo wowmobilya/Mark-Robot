@@ -1,0 +1,56 @@
+(() => {
+  "use strict";
+  const rev="6b7c523703ae26e39be4b03774966f8571c7f523";
+  const url="https://huggingface.co/Xenova/clip-vit-base-patch32/resolve/"+rev+"/onnx/model_quantized.onnx";
+  const cacheName="mark-designer-clip-"+rev,bytesExpected=153695702;
+  const checksum="0898a3facfdb27f0a041e57649b4989cfd094e4a0040d6ae75ed69917dfc7328";
+  let loading,model,installing;
+  async function hasModel(){try{return !!(await (await caches.open(cacheName)).match(url));}catch{return false;}}
+  function install(progress){
+    if(!installing)installing=(async()=>{
+      if(await hasModel())return true;
+      const res=await fetch(url,{credentials:"omit"});if(!res.ok)throw Error("تعذّر تنزيل النموذج");
+      const reader=res.body.getReader(),buffer=new Uint8Array(bytesExpected);
+      let received=0;
+      while(true){const {value,done}=await reader.read();if(done)break;
+        buffer.set(value,received);received+=value.length;progress?.(Math.floor(100*received/bytesExpected));}
+      if(received!==bytesExpected)throw Error("تنزيل النموذج غير مكتمل");
+      const sum=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",buffer)),x=>x.toString(16).padStart(2,"0")).join("");
+      if(sum!==checksum)throw Error("بصمة النموذج غير مطابقة");
+      await (await caches.open(cacheName)).put(url,new Response(buffer));return true;
+    })().finally(()=>{installing=null;});
+    return installing;
+  }
+  async function prepare(){
+    if(model)return model;
+    if(!loading)loading=(async()=>{
+      const cached=await (await caches.open(cacheName)).match(url);if(!cached)return null;
+      const base=new URL("./runtime/",document.baseURI);
+      const ort=await import(new URL("ort.wasm.min.mjs",base).href);
+      ort.env.wasm.wasmPaths=base.href;ort.env.wasm.numThreads=1;
+      const session=await ort.InferenceSession.create(await cached.arrayBuffer(),{executionProviders:["wasm"]});
+      const {ids,mask,labels}=await (await fetch("./clip-prompts.json")).json();
+      function ints(m){return new ort.Tensor("int64",BigInt64Array.from(m.flat(),BigInt),[m.length,m[0].length]);}
+      return model={ort,session,labels,input_ids:ints(ids),attention_mask:ints(mask)};
+    })().finally(()=>{loading=null;});
+    return loading;
+  }
+  async function classify(file){
+    const m=await prepare();if(!m)return null;
+    const img=new Image(),src=URL.createObjectURL(file);
+    try {img.src=src;await img.decode();
+      const canvas=document.createElement("canvas");canvas.width=canvas.height=224;
+      const ctx=canvas.getContext("2d",{willReadFrequently:true});
+      const size=Math.min(img.naturalWidth,img.naturalHeight);
+      ctx.drawImage(img,(img.naturalWidth-size)/2,(img.naturalHeight-size)/2,size,size,0,0,224,224);
+      const rgba=ctx.getImageData(0,0,224,224).data,np=224*224,arr=new Float32Array(np*3);
+      const mean=[.48145466,.4578275,.40821073],std=[.26862954,.26130258,.27577711];
+      for(let c=0;c<3;c++)for(let i=0;i<np;i++)arr[c*np+i]=(rgba[i*4+c]/255-mean[c])/std[c];
+      const feeds={input_ids:m.input_ids,attention_mask:m.attention_mask,pixel_values:new m.ort.Tensor("float32",arr,[1,3,224,224])};
+      const outs=await m.session.run(feeds,["logits_per_image"]);
+      const logits=Array.from(outs.logits_per_image.data),best=Math.max(...logits),score=1/logits.reduce((acc,x)=>acc+Math.exp(x-best),0);
+      return {family:score>=.23?m.labels[logits.indexOf(best)]:"unknown",score,source:"local_ai"};
+    }finally{URL.revokeObjectURL(src);}
+  }
+  window.MarkDesignerLocalAI=Object.freeze({install,hasModel,classify});
+})();
