@@ -217,7 +217,12 @@
     intro:['Review photo outlines and measure CAD edges.','راجع حدود الصورة وقِس حواف القطع في مارك كاد.','Fotoğraf konturunu düzenleyin ve CAD kenarlarını ölçün.','Ajustez les contours et mesurez les arêtes.','Корректируйте контуры и измеряйте рёбра.'],
     entries:[['Precision tools','أدوات الدقة','Hassas araçlar','Outils de précision','Точные инструменты'],['Drag a traced corner after calibration to check overall dimensions. In CAD assemblies, choose the middle of a straight edge as a measurement or alignment point.','بعد المعايرة اسحب زاوية المحيط وراجع العرض والطول. في تجميع مارك كاد اختر منتصف حافة مستقيمة للقياس أو المحاذاة.','Ölçeklemeden sonra kontur köşesini sürükleyip ölçüleri kontrol edin. Montajda ölçüm veya hizalama için düz kenarın ortasını seçin.','Après étalonnage, déplacez un sommet et vérifiez les dimensions. En assemblage, mesurez ou alignez au milieu d’une arête droite.','После калибровки переместите вершину и проверьте размеры. Для измерения или совмещения выберите середину прямого ребра.']]
   };
+  const seatingDrawing={
+    intro:['An updated seating workbench in MarkCAD.','نافذة الكنب الجديدة في مارك كاد.','MarkCAD koltuk çalışma alanı yenilendi.','L’espace canapé de MarkCAD évolue.','Обновлённый редактор диванов MarkCAD.'],
+    entries:[['Live seating plan','مخطط الكنب المباشر','Canlı koltuk planı','Plan du canapé en direct','Обновляемый план дивана'],['Review the scaled plan, suggest seat sizes and show the frame or upholstery.','راجع المخطط بالمقاس، واقترح عدد المقاعد وعمقها، واعرض الهيكل أو التنجيد.','Ölçekli planı inceleyin, oturma ölçülerini önerin ve iskeleti veya döşemeyi görün.','Vérifiez le plan à l’échelle, proposez des dimensions et affichez le cadre ou le rembourrage.','Проверяйте масштабный план, подбирайте размеры сидений и просматривайте каркас или обивку.']]
+  };
   const releases={
+    '368':{main:seatingDrawing,admin:seatingDrawing},
     '367':{main:photoEdgeUpdate,admin:photoEdgeUpdate},
     '366':{main:{
       intro:['Work from a reference photo in Mark Designer.','اشتغل من الصورة المرجعية داخل مارك ديزاينر.','Mark Designer’da referans fotoğrafla çalışın.','Travaillez à partir d’une photo dans Mark Designer.','Работайте по референсному фото в Mark Designer.'],

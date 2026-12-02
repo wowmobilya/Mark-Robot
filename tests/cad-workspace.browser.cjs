@@ -1372,3 +1372,18 @@ test('bergere on a portrait phone previews corner cuts and inserts the structura
   await dlg.waitFor({state:'hidden'});
   assert.ok(await p.locator('svg [data-part-id]').count()>=14);
 });
+
+test('seating workbench updates its scaled drawing and suggested cut sizes in landscape',async t=>{
+  const p=await fixture(t,{width:844,height:390});
+  await btn(p,'sofaAssembly').click();
+  const dialog=p.locator('dialog[open]');
+  await dialog.locator('[data-cad-field=sofaWidth]').fill('2800');
+  await dialog.locator('[data-cad-action=sofaSuggest]').click();
+  assert.equal(await dialog.locator('[data-cad-field=sofaSeats]').inputValue(),'4');
+  assert.equal(await dialog.locator('[data-sofa-component=seat]').count(),4);
+  assert.match(await dialog.locator('svg text').first().textContent(),/2,800 mm/);
+  await dialog.locator('[data-cad-field=assemblyParts]').selectOption('frame');
+  assert.equal(await dialog.locator('[data-sofa-component=seat]').count(),0);
+  await dialog.locator('[data-cad-action=cancel]').click();
+  assert.equal(await p.locator('svg [data-part-id]').count(),0);
+});
