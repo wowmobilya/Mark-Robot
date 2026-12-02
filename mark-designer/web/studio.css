@@ -6,7 +6,7 @@ body.studio-ready{--paper:#ecf2f3;--night:#203846;--ink:#253e4b;--muted:#48616e;
 .studio-rail{background:#203846;color:white;display:flex;flex-direction:column;align-items:stretch;gap:36px;padding:25px 9px 16px;overflow:auto;border-inline-end:1px solid #ccdadd}
 .studio-brand{text-align:center;display:grid;justify-items:center;gap:10px}.studio-brand .mark-face{width:51px;height:51px;border-radius:16px;background:#deebee}.studio-brand b{font-size:15px;display:block;color:#264451}.studio-brand small{font:8px/1.8 Arial,sans-serif;letter-spacing:1.5px;color:#486875}
 .studio-tools{display:grid;gap:8px}.studio-tools button,.studio-back,.studio-export{border:0;font:inherit;display:flex;align-items:center;justify-content:center;cursor:pointer}
-.studio-tools button,.studio-back{background:transparent;color:#35505e;border-radius:11px;flex-direction:column;gap:6px;font-size:12px;font-weight:600;padding:11px 3px;min-height:54px}.studio-tools button:hover,.studio-back:hover{background:#e1eef1}.studio-tools [aria-pressed=true]{background:#417f94;color:#ffffff}.studio-tools [aria-pressed=true]:hover{background:#32697e}
+.studio-tools button,.studio-back{background:transparent;color:#35505e;border-radius:11px;flex-direction:column;gap:6px;font-size:12px;font-weight:600;padding:11px 3px;min-height:54px}.studio-tools button:hover,.studio-back:hover{background:#e1eef1}.studio-tools [aria-selected=true]{background:#417f94;color:#ffffff}.studio-tools [aria-selected=true]:hover{background:#32697e}
 .studio-tools svg,.studio-back svg,.studio-export svg{width:21px;height:21px;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;fill:none}.studio-back{margin-top:auto;color:#355d6d}
 .studio-body{min-height:100%}.studio-layout{display:grid;grid-template-columns:minmax(275px,345px) minmax(0,1fr);grid-template-rows:1fr auto;min-height:100dvh;align-items:start;gap:0}
 .studio-stage{grid-column:2;grid-row:1;align-self:stretch;display:flex;flex-direction:column;background:#ecf2f3!important;border:0!important;border-radius:0!important;padding:clamp(14px,2.1vw,38px)}
@@ -30,7 +30,7 @@ body.studio-ready{--paper:#ecf2f3;--night:#203846;--ink:#253e4b;--muted:#48616e;
 /* Match the main application theme; the canvas is a material viewing surface. */
 :root{--mark-bg:#f0f4f8;--mark-card:#fff;--mark-input:#f8fafc;--mark-nav:#203846;--mark-text:#1a202c;--mark-text2:#4a5568;--mark-muted:#718096;--mark-border:#e2e8f0;--mark-gold:#417f94;--mark-gold2:#31687a;--mark-gold-light:#eaf4f6}
 body.studio-ready{--paper:var(--mark-bg);--night:var(--mark-nav);--ink:var(--mark-text);--muted:var(--mark-text2);--edge:var(--mark-border);--accent:var(--mark-gold);font-family:var(--studio-font,"Segoe UI",Tahoma,Arial,sans-serif);color:var(--ink);background:var(--mark-bg)}
-.studio-rail{background:var(--mark-nav)}.studio-brand .mark-face,.studio-tools [aria-pressed=true]{background:var(--mark-gold)}.studio-inspector{background:var(--mark-card);border-color:var(--mark-border)}
+.studio-rail{background:var(--mark-nav)}.studio-brand .mark-face,.studio-tools [aria-selected=true]{background:var(--mark-gold)}.studio-inspector{background:var(--mark-card);border-color:var(--mark-border)}
 .studio-stage{background:var(--mark-bg)!important}.studio-stage>.section-head,.studio-tool-title{border-color:var(--mark-border)}.studio-stage>.section-head h2,.stage-details>span{color:var(--mark-text2)}
 .studio-export{background:var(--mark-nav)}.studio-stage .switch{background:var(--mark-input);border-color:var(--mark-border)}.studio-stage .switch button{color:var(--mark-text2)}.studio-stage .switch button[aria-pressed=true]{background:var(--mark-card);color:var(--mark-text)}
 .studio-inspector input:not([type=checkbox]):not([type=file]),.studio-inspector select,.studio-inspector textarea,.studio-stage .orbitbar button,.studio-ready .secondary{background:var(--mark-input);color:var(--mark-text);border-color:var(--mark-border)}
@@ -71,8 +71,8 @@ body.studio-ready{
 .studio-brand .mark-face{box-shadow:0 0 0 1px var(--mark-border)}
 .studio-tools button,.studio-back{color:var(--mark-text2);min-height:48px}
 .studio-tools button:hover,.studio-back:hover{background:var(--tint);color:var(--mark-text)}
-.studio-tools [aria-pressed=true],.studio-ready .primary,.studio-ready .studio-export,.studio-ready #applyBrief{color:var(--action-text);background:var(--action);border:1px solid var(--action)}
-.studio-tools [aria-pressed=true]:hover,.studio-ready .primary:hover,.studio-ready .studio-export:hover,.studio-ready #applyBrief:hover{color:var(--action-text);background:var(--action-hover);border-color:var(--action-hover)}
+.studio-tools [aria-selected=true],.studio-ready .primary,.studio-ready .studio-export,.studio-ready #applyBrief{color:var(--action-text);background:var(--action);border:1px solid var(--action)}
+.studio-tools [aria-selected=true]:hover,.studio-ready .primary:hover,.studio-ready .studio-export:hover,.studio-ready #applyBrief:hover{color:var(--action-text);background:var(--action-hover);border-color:var(--action-hover)}
 .studio-ready .studio-export svg{color:currentColor}
 .studio-stage .drawing,.studio-stage .drop{background:radial-gradient(ellipse at 50% 80%,var(--canvas-edge),var(--canvas-mid) 55%,var(--canvas-light));border:1px solid var(--mark-border);box-shadow:var(--surface-shadow)}
 .studio-stage .drop img{background:var(--canvas-mid)}
@@ -126,3 +126,10 @@ body.studio-ready{
 .photo-reference-card { display:grid; gap:6px; align-content:start; width:min(100%,230px); padding:10px; border:1px solid var(--mark-border,var(--edge)); border-radius:10px; background:var(--mark-input,var(--paper)); }
 .photo-reference-card img { display:block; width:100%; max-height:125px; object-fit:contain; }
 .photo-reference-card small { color:var(--mark-muted,var(--muted)); }
+.studio-rail #studioLanguage{width:100%;min-width:0;font:inherit;font-size:.83rem}
+.studio-previous{margin-top:0}
+:root[dir=ltr] .studio-back svg{transform:scaleX(-1)}
+@media(max-width:760px){
+  .studio-rail #studioLanguage{width:auto;max-width:11rem;margin-block:0;margin-inline-start:auto}
+  .studio-previous{margin-inline-start:0}
+}

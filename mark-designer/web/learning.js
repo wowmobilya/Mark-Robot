@@ -65,5 +65,5 @@ window.DesignerLearning=(()=>{
       visibleAccount=scope();protectedFields.clear();apply();document.dispatchEvent(new Event("designer-scope-change"));
     },350);
   });
-  return {scope,remember,settle,apply,protect:key=>protectedFields.add(key),render,confirmWorkshop(){if(!workshop&&!window.MarkDesignerStatic?.active){workshop=true;if(parent===window&&scope()){apply();if(learned().length)updateGeometry();}}}};
+  return {scope,remember,settle,apply,protectedField:key=>protectedFields.has(key)||previous.has(key),protect:key=>protectedFields.add(key),render,confirmWorkshop(){if(!workshop&&!window.MarkDesignerStatic?.active){workshop=true;if(parent===window&&scope()){apply();if(learned().length)updateGeometry();}}}};
 })();

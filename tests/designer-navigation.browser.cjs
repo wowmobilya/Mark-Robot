@@ -1,0 +1,106 @@
+'use strict';
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const path=require('node:path');
+const fs=require('node:fs/promises');
+const {chromium}=require('playwright');
+const root=path.resolve(__dirname,'..'),origin='https://designer-navigation.test';
+async function setup(t,viewport,embedded=false){
+  const browser=await chromium.launch(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{});
+  t.after(()=>browser.close());
+  const page=await browser.newPage({viewport,hasTouch:viewport.width<800,reducedMotion:'reduce'});
+  page.setDefaultTimeout(6000);
+  await page.route(origin+'/**',async route=>{
+    const url=new URL(route.request().url());
+    if(url.pathname==='/host')return route.fulfill({contentType:'text/html',body:`<!doctype html><html lang="en"><body>
+      <section id="entry" class="active"><div></div></section><script>
+      window.WFCad={canOpen:()=>true};window.WFCloud={getSnapshot:()=>({workspaceId:'fixture',userId:'fixture'})};
+      window.WFOperations={locale:()=>document.documentElement.lang,register(config){const page=document.querySelector('#entry');
+        window.refresh=config.onLanguage;queueMicrotask(config.onEnter);return {page,body:page.firstElementChild};}};
+      window.showPage=name=>document.body.dataset.route=name;</script><script src="/mark-designer-entry.js"></script></body></html>`});
+    const file=path.resolve(root,'.'+url.pathname);
+    if(!file.startsWith(root+path.sep))return route.abort();
+    try{await fs.access(file);return route.fulfill({path:file});}
+    catch{return route.fulfill({status:404,body:''});}
+  });
+  await page.goto(origin+(embedded?'/host':'/mark-designer/web/index.html'));
+  const studio=embedded?page.frameLocator('iframe'):page;
+  await studio.locator('.studio-ready').waitFor();
+  return {page,studio};
+}
+test('host language, keyboard tabs, back and forward preserve the draft and chosen preview',async t=>{
+  const {page,studio}=await setup(t,{width:1440,height:900},true);
+  assert.equal(await studio.locator('#studioLanguage').count(),0);
+  const design=studio.getByRole('tab',{name:'Design',exact:true});
+  await design.click();
+  await studio.locator('#brief').fill('Customer draft');
+  await design.focus();await design.press('ArrowDown');
+  const parts=studio.getByRole('tab',{name:'Parts'});
+  assert.equal(await parts.getAttribute('aria-selected'),'true');
+  await parts.press('End');await studio.getByRole('tabpanel',{name:'Files'}).waitFor();
+  await studio.getByRole('button',{name:'Reference photo'}).click();
+  await studio.getByRole('button',{name:'Back',exact:true}).click();
+  await studio.locator('#planPane').waitFor();await studio.getByRole('tabpanel',{name:'Files'}).waitFor();
+  await page.evaluate(()=>history.back());await studio.getByRole('tabpanel',{name:'Parts'}).waitFor();
+  await page.evaluate(()=>history.forward());await studio.getByRole('tabpanel',{name:'Files'}).waitFor();
+  await studio.getByRole('tab',{name:'Files'}).press('Escape');
+  await studio.getByRole('tabpanel',{name:'Parts'}).waitFor();
+  await studio.getByRole('tab',{name:'Files'}).click();
+  for(const [code,label] of [['tr','Dosyalar'],['fr','Fichiers'],['ru','Файлы'],['ar','الملفات']]){
+    await page.evaluate(lang=>{document.documentElement.lang=lang;window.refresh();},code);
+    await studio.getByRole('tab',{name:label,selected:true}).waitFor();
+  }
+  assert.equal(await studio.locator('html').getAttribute('dir'),'rtl');
+  await studio.getByRole('tab',{name:'التصميم'}).click();
+  assert.equal(await studio.locator('#brief').inputValue(),'Customer draft');
+  await studio.getByRole('button',{name:'العودة إلى مارك'}).click();
+  await page.waitForFunction(()=>document.body.dataset.route==='dashboard'&&!document.querySelector('iframe'));
+});
+test('phone and tablet navigation preserves the preview and standalone language',async t=>{
+  const {page,studio}=await setup(t,{width:390,height:844});
+  await studio.locator('#studioLanguage').selectOption('tr');
+  await page.getByRole('button',{name:'Referans fotoğrafı'}).click();
+  const jump=page.locator('#stageMore>summary');
+  await jump.click();await page.getByRole('button',{name:'Dışa aktar',exact:true}).click();
+  await page.getByRole('tabpanel',{name:'Dosyalar'}).waitFor();
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'filesPanel');
+  await page.getByRole('button',{name:'Önizlemeye dön'}).click();
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'photoTab');
+  assert.equal(await page.locator('#photoPane').isVisible(),true);
+  await page.locator('#studioLanguage').selectOption('ar');
+  const model=page.getByRole('tab',{name:'التصميم'});
+  await model.click();await model.press('ArrowLeft');await page.getByRole('tab',{name:'القطع',selected:true}).waitFor();
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+  await page.locator('#studioLanguage').selectOption('fr');
+  await page.reload();await page.getByRole('tab',{name:'Conception',selected:true}).waitFor();
+  await page.setViewportSize({width:1024,height:768});
+  await page.getByRole('tab',{name:'Conception'}).press('ArrowDown');
+  await page.getByRole('tab',{name:'Pièces',selected:true}).waitFor();
+  await page.getByRole('button',{name:'Photo de référence'}).click();
+  await page.evaluate(()=>document.dispatchEvent(new Event('designer-model-updated')));
+  await page.waitForTimeout(400);
+  assert.equal(await page.locator('#photoPane').isVisible(),true);
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+});
+
+test('reference gallery and fullscreen return to the same slide and view',async t=>{
+  const {page}=await setup(t,{width:800,height:1024});
+  await page.locator('#studioLanguage').selectOption('en');
+  await page.getByText('Organic furniture collection',{exact:true}).click();
+  await page.locator('a:has(img[src*="collection-room-trio"])').click();
+  const image=page.locator('#galleryPane img');
+  await image.waitFor();
+  const source=await image.getAttribute('src');
+  assert.match(source,/collection-room-trio\.jpg$/);
+  await page.getByRole('button',{name:'Reference photo'}).click();
+  await page.getByRole('button',{name:'Back',exact:true}).click();
+  await image.waitFor();assert.equal(await image.getAttribute('src'),source);
+  const count=await page.evaluate(()=>history.state.designerNav.depth);
+  await page.getByRole('button',{name:'Fullscreen preview'}).click();
+  await page.getByRole('button',{name:'View tools'}).click();
+  await page.getByRole('button',{name:'Reference photo'}).click();
+  await page.getByRole('button',{name:'Return to studio'}).click();
+  await image.waitFor();
+  assert.equal(await image.getAttribute('src'),source);
+  assert.equal(await page.evaluate(()=>history.state.designerNav.depth),count);
+});

@@ -48,8 +48,14 @@
       for(let c=0;c<3;c++)for(let i=0;i<np;i++)arr[c*np+i]=(rgba[i*4+c]/255-mean[c])/std[c];
       const feeds={input_ids:m.input_ids,attention_mask:m.attention_mask,pixel_values:new m.ort.Tensor("float32",arr,[1,3,224,224])};
       const outs=await m.session.run(feeds,["logits_per_image"]);
-      const logits=Array.from(outs.logits_per_image.data),best=Math.max(...logits),score=1/logits.reduce((acc,x)=>acc+Math.exp(x-best),0);
-      return {family:score>=.23?m.labels[logits.indexOf(best)]:"unknown",score,source:"local_ai"};
+      const logits=Array.from(outs.logits_per_image.data),peak=Math.max(...logits),groups=new Map();
+      m.labels.forEach((family,i)=>{
+        const group=groups.get(family)||{sum:0,count:0};
+        group.sum+=Math.exp(logits[i]-peak);group.count++;groups.set(family,group);
+      });
+      const ranked=Array.from(groups,([family,group])=>[family,group.sum/group.count]).sort((a,b)=>b[1]-a[1]);
+      const score=ranked[0][1]/ranked.reduce((sum,entry)=>sum+entry[1],0);
+      return {family:score>=.23?ranked[0][0]:"unknown",score,source:"local_ai"};
     }finally{URL.revokeObjectURL(src);}
   }
   window.MarkDesignerLocalAI=Object.freeze({install,hasModel,classify});

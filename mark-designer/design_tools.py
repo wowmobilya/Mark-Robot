@@ -43,7 +43,7 @@ def parse_brief(text):
         set_dim("depth", b, bu)
     def pick(choices):
         return next((value for regex,value in choices if re.search(regex,s)),None)
-    family=pick([("كومود|كومدين|nightstand","nightstand"), ("طاوله (?:ال)?وسط|coffee table","coffee_table"), ("جانبي|side table","side_table"), ("كنب|sofa","sofa_frame"), ("سرير|تخت|bed frame","bed"), ("دولاب|خزانه ملابس|wardrobe","wardrobe"), ("درسوار|دريسوار|تسريحه|dresser","dresser"), ("تلفزيون|تي في|tv console","tv_console"),("متداخل|تعشيق|زيكون|زيکون|zikon|nested","nested_tables"),("تلفزيون|كونسول|console","console"),("خزانه|دولاب|cabinet","cabinet"),("طاوله|طاولات|table","table")])
+    family=pick([("كومود|كومدين|nightstand","nightstand"), ("طاوله (?:ال)?وسط|coffee table","coffee_table"), ("جانبي|side table","side_table"), ("كرسي|برجي|بيرجي|برجر|armchair|berjer","armchair_frame"), ("كنب|sofa","sofa_frame"), ("سرير|تخت|bed frame","bed"), ("دولاب|خزانه ملابس|wardrobe","wardrobe"), ("درسوار|دريسوار|تسريحه|dresser","dresser"), ("تلفزيون|تي في|tv console","tv_console"),("متداخل|تعشيق|زيكون|زيکون|zikon|nested","nested_tables"),("تلفزيون|كونسول|console","console"),("خزانه|دولاب|cabinet","cabinet"),("طاوله|طاولات|table","table")])
     mat=pick([("جوز امريكي","جوز أمريكي"),("جوز","جوز"),("mdf|ام دي اف","MDF"),("ابلكاش|بلايوود","خشب رقائقي")])
     assembly=[v for pattern,v in [("م[يني]+ف[ي]?كس|minifix","Minifix"),("داول|دوبل|dowel","Dowel"),("براغي|مسامير|screw","براغي")] if re.search(pattern,s)]
     qty=re.search(r"(\d+)\s*(?:طاولات|قطع|tables)",s)

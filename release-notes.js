@@ -301,7 +301,16 @@
     intro:['Published furniture sizes as editable starting points.','مقاسات أثاث منشورة كنقطة بداية قابلة للتعديل.','Yayımlanmış mobilya ölçülerinden düzenlenebilir öneriler.','Dimensions de meubles publiées et modifiables.','Редактируемые размеры по опубликованным моделям.'],
     entries:[['Mark’s size guide','دليل المقاسات من مارك','Mark’ın ölçü rehberi','Guide des dimensions de Mark','Рекомендации по размерам'],['Suggest a coffee table for the available space and adapt sofa or armchair dimensions.','اقترح طاولة وسط حسب المساحة المتاحة واضبط مقاسات الكنبة أو البرجيه.','Alana uygun sehpa, kanepe veya berjer ölçüsü önerin.','Proposez une table ou un siège adapté à l’espace.','Подберите столик, диван или кресло для доступного пространства.']]
   };
+  const cad389={
+    intro:['CAD navigation and multilingual table commands.','تنقّل مارك كاد وأوامر الطاولات بلغتك.','CAD gezinmesi ve çok dilli sehpa komutları.','Navigation CAO et commandes de table multilingues.','Навигация САПР и команды для столиков на пяти языках.'],
+    entries:[['Drawing controls','التحكم بالرسم','Çizim kontrolleri','Commandes de dessin','Управление чертежом'],['Return from a part to its view and describe table dimensions, material and base in your selected language.','ارجع من خصائص القطعة إلى المعاينة وصِف مقاسات الطاولة وخامتها وقاعدتها بلغتك.','Parçadan görünüme dönün ve sehpanın ölçülerini, malzemesini ve tabanını seçtiğiniz dilde tarif edin.','Revenez à la vue de la pièce et décrivez les cotes, le matériau et le piètement dans votre langue.','Возвращайтесь от детали к виду и задавайте размеры, материал и основание столика на своём языке.']]
+  };
+  const designer389={intro:cad389.intro,entries:[...cad389.entries,
+    ['Armchair workshop','ورشة البرجيه','Berjer atölyesi','Atelier du fauteuil','Мастерская кресла'],
+    ['Open an editable frame from a photo suggestion or dictation. Inspect a construction render, plan straight timber cuts and save workshop notes with sources.','افتح هيكلًا قابلًا للتعديل من اقتراح صورة أو من الإملاء. راجع رندر التركيب وخطة قصّ الأعواد المستقيمة واحفظ ملاحظات الورشة بمراجعها.','Fotoğraf önerisi veya dikteyle düzenlenebilir iskelet açın. Montaj görselini ve düz kereste kesimini inceleyin, kaynaklı notlar kaydedin.','Ouvrez une ossature depuis une proposition photo ou la dictée. Consultez le rendu de montage et le débit des bois droits, puis conservez vos notes et sources.','Откройте редактируемый каркас по подсказке к фото или диктовке. Проверьте сборочный рендер и раскрой прямых брусков, сохраните заметки с источниками.']
+  ]};
   const releases={
+    '389':{main:designer389,admin:cad389},
     '388':{main:markSizingUpdate,admin:markSizingUpdate},
     '387':{main:tableDescriptionUpdate,admin:tableDescriptionUpdate},
     '386':{main:tableStudioUpdate,admin:tableStudioUpdate},

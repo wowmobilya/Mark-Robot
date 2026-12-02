@@ -28,6 +28,7 @@
     ["wardrobe",/ملابس|دولاب|دواليب|wardrobes?|armoires?|elbise dolab|gard.ro|платян|шкаф/],
     ["dresser",/ادراج|تسريح|dresser|chest of drawers|commode|şifonyer|комод/],
     ["bed",/سرير|اسر[ةه]|تخت|\bbeds?\b|\blits?\b|yatak|karyola|кроват/],
+    ["armchair_frame",/كرسي|برجي|بيرجي|برجر|armchair|lounge chair|fauteuil|bergère|berjer|tekli koltuk|кресло/],
     ["sofa_frame",/كنب|اريك|sofas?|couch|canap|kanepe|koltuk|диван/],
     ["console",/كونسول|consoles?|konsol|консол/],
     ["cabinet",/خزائن|خزان[ةه]|مكتب[ةه]|cabinet|bookcase|biblioth|dolap|kitaplık|стеллаж/],
@@ -75,7 +76,11 @@
     const style=i%4, level=Math.floor(i/4),box=["cabinet","nightstand","wardrobe","tv_console","console","dresser"].includes(family);
     for(const part of parts){
       const [w,h]=bounds(part),id=part.id;
-      if(family==="bed" && /^(Headboard|Footboard)$/.test(id) || family==="sofa_frame" && /^(Back-frame|Arm-)/.test(id)){
+      if(family==="armchair_frame"&&id.startsWith("Armrest-")){
+        const trim=Math.min(w*.32,h*.06)*(.4+i/16);
+        // A new nose profile keeps the feet and arm bearing surfaces in place.
+        part.outline=[[trim,0],[w-trim,0],[w,trim],[w,h],[0,h],[0,trim]];
+      } else if(family==="bed" && /^(Headboard|Footboard)$/.test(id) || family==="sofa_frame" && /^(Back-frame|Arm-)/.test(id)){
         part.outline=relief(w,h,style,level,true);
       } else if(family==="dresser" && /^Front-/.test(id) || family==="wardrobe" && /^Door-/.test(id)){
         part.outline=relief(w,Math.min(h,140),style,level,true).map(([x,y])=>[x,y===0?0:y+h-Math.min(h,140)]);
@@ -106,7 +111,7 @@
     p.shape=table?(parsed.shape||"rectangular"):"rectangular";
     if(p.shape==="round" && dims.width && !dims.depth)p.depth=p.width;
     if(p.shape==="round" && !dims.width)p.width=p.depth;
-    p.material=parsed.material||current.material;
+    p.material=parsed.material||(family==="armchair_frame"?armchairStockMaterial():current.material);
     if(parsed.assembly.includes("Minifix"))p.joint="minifix";
     else if(parsed.assembly.includes("براغي"))p.joint="screws";
     else if(parsed.assembly.includes("Dowel"))p.joint="dowels";

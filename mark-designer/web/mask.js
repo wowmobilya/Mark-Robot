@@ -30,11 +30,29 @@
    const arr=result[session.outputNames[0]].data;let lo=Infinity,hi=-Infinity;
    for(const x of arr){lo=Math.min(lo,x);hi=Math.max(hi,x);}
    if(hi-lo<.05)throw Error("لم تظهر قطعة محددة في الصورة.");
-   for(let i=0;i<n;i++){const v=arr[i]>(lo+hi)/2?255:0;rgba.data.set([v,v,v,255],4*i);}
+   // Keep the confidence transition for a smooth cutout. Geometry separately
+   // thresholds this ramp at its midpoint when extracting a physical outline.
+   for(let i=0;i<n;i++){
+     const confidence=(arr[i]-lo)/(hi-lo);
+     const v=Math.round(255*Math.max(0,Math.min(1,(confidence-.18)/.64)));
+     rgba.data.set([v,v,v,255],4*i);
+   }
    ctx.putImageData(rgba,0,0);
    const out=document.createElement("canvas"),scale=Math.min(1,1000/Math.max(img.naturalWidth,img.naturalHeight));
    out.width=Math.max(1,Math.round(img.naturalWidth*scale));out.height=Math.max(1,Math.round(img.naturalHeight*scale));
-   const draw=out.getContext("2d");draw.imageSmoothingEnabled=false;draw.drawImage(canvas,0,0,out.width,out.height);return out;
+   const draw=out.getContext("2d");draw.drawImage(canvas,0,0,out.width,out.height);return out;
  }
- window.MarkDesignerMask=Object.freeze({segment});
+ async function cutout(image,mask){
+   const canvas=document.createElement("canvas"),scale=Math.min(1,2048/Math.max(image.naturalWidth,image.naturalHeight));
+   canvas.width=Math.max(1,Math.round(image.naturalWidth*scale));canvas.height=Math.max(1,Math.round(image.naturalHeight*scale));
+   const ctx=canvas.getContext("2d",{willReadFrequently:true});
+   ctx.drawImage(mask,0,0,canvas.width,canvas.height);
+   const pixels=ctx.getImageData(0,0,canvas.width,canvas.height);
+   for(let i=0;i<pixels.data.length;i+=4)pixels.data[i+3]=pixels.data[i];
+   ctx.putImageData(pixels,0,0);ctx.globalCompositeOperation="source-in";ctx.drawImage(image,0,0,canvas.width,canvas.height);
+   const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/png"));
+   if(!blob)throw Error("تعذّر إنشاء الصورة المعزولة.");
+   return blob;
+ }
+ window.MarkDesignerMask=Object.freeze({segment,cutout});
 })();

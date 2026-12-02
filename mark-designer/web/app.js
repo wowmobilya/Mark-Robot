@@ -12,6 +12,9 @@ for (const [id, choices] of [["family",families],["shape",shapes],["joint",joint
   $(id).replaceChildren(...Object.entries(choices).map(([k,v])=>option(k,v)));
 }
 for(const [id,val] of Object.entries({width:1200,depth:600,height:450,thickness:18,name:"طاولة وسط",shape:"rounded_rectangle"})) $(id).value=val;
+function armchairStockMaterial(){
+  return $("material").value==="MDF"&&!DesignerLearning.protectedField("material") ? armchairWords("wood") : $("material").value;
+}
 function parameters(){
   return Object.fromEntries(["family","shape","name","material","joint","width","depth","height","thickness","count"].map(k=>[k,$(k).type==="number"?$(k).valueAsNumber:$(k).value]));
 }
@@ -64,6 +67,7 @@ function geometry(p){
 }
 function instructions(p){
   if(p.family==="photo_panel")return "";
+  if(p.family==="armchair_frame")return armchairWords("steps");
   const steps=specialFurniture[p.family]?.steps|| (p.family==="nested_tables"?["جمّع جانبي كل طاولة مع سطحها حسب رقم القطعة.","أدخل الصغيرة ثم الوسطى من الجهة المفتوحة وتحقق من الخلوص."]:p.family==="cabinet"?["ثبّت الجانبين فوق القاعدة ثم ركّب الرف بينهما.","ثبّت السطح العلوي وافحص تعامد الجانبين."]:p.family==="console"?["ثبّت الجانبين فوق القاعدة ثم ركّب السطح العلوي.","افحص استواء القاعدة وتعامد الجانبين."]:["ثبّت اللوحين الجانبيين أسفل السطح حسب مواضعهما في المنظور.","افحص استواء الطاولة بعد التجميع."]);
   return [...steps,"نظام الربط: "+joints[p.joint]+". حدّد مواضع ثقوب الوصلات من قالب الإكسسوار قبل التشغيل."].join("\n");
 }
@@ -169,7 +173,10 @@ $("design").addEventListener("input",e=>{
   $("review").checked=false;$("status").textContent="";
   if([...geometryFields,"name","joint","material","steps","parts","pieceW","pieceD","pieceT","pieceX","pieceY","pieceZ"].includes(id))userEditedModel=true;
   if(["material","joint"].includes(id))DesignerLearning.protect(id);
-  if(id==="family")DesignerLearning.apply();
+  if(id==="family"){
+    DesignerLearning.apply();
+    if($("family").value==="armchair_frame")$("material").value=armchairStockMaterial();
+  }
   if(id==="family"&&specialFurniture[$("family").value]){const [w,d,h]=specialFurniture[$("family").value].size;$("width").value=w;$("depth").value=d;$("height").value=h;}
   if(geometryFields.includes(id)||id==="joint") updateGeometry(id==="joint",id!=="family");
   else if(id==="material")queueRender();
@@ -193,17 +200,43 @@ const photoCatalogue={
   "collection-media":{label:8,family:"tv_console",image:"collection-media.png"},
   "studio-table":{label:9,family:"coffee_table",image:"studio-table.png"}
 };
+const chairPhotoCopy={
+  ar:["هيكل كرسي برجيه","فتح هيكل قابل للتعديل","أبعاد القالب الابتدائية (عرض × عمق × ارتفاع)","أدخل قياسات الكرسي الفعلية وراجع التفاصيل الداخلية قبل التصنيع.","استكشف الموديلات حسب الفئة","اختر الفئة يدويًا إن كنت تعرفها."],
+  en:["Armchair frame","Open editable frame","Starting template dimensions (width × depth × height)","Enter the chair’s measured dimensions and verify its internal construction before fabrication.","Explore models by category","Choose the category manually if you know it."],
+  tr:["Berjer iskeleti","Düzenlenebilir iskeleti aç","Şablonun başlangıç ölçüleri (genişlik × derinlik × yükseklik)","Üretimden önce koltuğun gerçek ölçülerini girin ve iç yapısını doğrulayın.","Modelleri türe göre incele","Türü biliyorsanız elle seçin."],
+  fr:["Ossature de fauteuil","Ouvrir une ossature modifiable","Dimensions initiales du gabarit (largeur × profondeur × hauteur)","Saisissez les dimensions mesurées du fauteuil et vérifiez sa structure intérieure avant fabrication.","Explorer les modèles par catégorie","Si vous connaissez la catégorie, sélectionnez-la."],
+  ru:["Каркас кресла","Открыть редактируемый каркас","Исходные размеры шаблона (ширина × глубина × высота)","Перед изготовлением введите фактические размеры кресла и проверьте его внутреннюю конструкцию.","Модели по категориям","Если категория известна, выберите её вручную."]
+};
+const replacePhotoTemplate={
+  ar:"هل تريد استبدال الموديل الحالي بقالب هيكل الكرسي؟",en:"Replace the current model with the armchair frame template?",
+  tr:"Geçerli modeli berjer iskeleti şablonuyla değiştirmek istiyor musunuz?",fr:"Remplacer le modèle actuel par le gabarit d’ossature de fauteuil ?",
+  ru:"Заменить текущую модель шаблоном каркаса кресла?"
+};
+const photoFeatureIds=["armrests","seat","backrest","seat_webbing","exposed_frame","cushions","multiple_seats","tabletop","shelves","drawers","doors","bed_platform"];
+const photoReviewCopy={
+  ar:["قراءة الصورة بالنموذج المحلي","التفاصيل الظاهرة لا تكفي لتحديد الموديل كاملًا.","مسندا ذراع","مقعد","مسند ظهر","أشرطة مقعد","هيكل مكشوف","وسائد","أكثر من مكان للجلوس","سطح طاولة","رفوف","أدراج","أبواب","منصة سرير"],
+  en:["Local visual review","These details are insufficient to identify the whole model.","armrests","seat","backrest","seat webbing","exposed frame","cushions","multiple seats","tabletop","shelves","drawers","doors","bed platform"],
+  tr:["Yerel görsel inceleme","Bu ayrıntılar modelin tümünü tanımlamaya yetmiyor.","kolçaklar","oturak","sırtlık","oturak kolonları","açık iskelet","minderler","birden fazla oturma yeri","masa tablası","raflar","çekmeceler","kapaklar","yatak platformu"],
+  fr:["Analyse visuelle locale","Ces détails ne suffisent pas à identifier le modèle entier.","accoudoirs","assise","dossier","sangles d’assise","structure apparente","coussins","plusieurs places","plateau de table","étagères","tiroirs","portes","plateforme de lit"],
+  ru:["Локальный анализ фото","Этих деталей недостаточно, чтобы определить модель целиком.","подлокотники","сиденье","спинка","ремни сиденья","открытый каркас","подушки","несколько мест","столешница","полки","ящики","дверцы","основание кровати"]
+};
 function showPhotoReferences(data,active){
   if(!active())return;
   const copy=photoReferenceCopy[window.DesignerLanguage?.current?.()]||photoReferenceCopy.ar;
-  const host=$("matches");host.replaceChildren();
+  const chair=chairPhotoCopy[window.DesignerLanguage?.current?.()]||chairPhotoCopy.ar;
+  const host=$("matches"),chosen=host.querySelector("select")?.value;host.replaceChildren();
   const button=(label,action)=>{const b=document.createElement("button");b.type="button";b.className="secondary";b.textContent=label;b.onclick=action;return b;};
   const draw=button(copy[0],()=>{if(active())window.MarkPhotoMeasure?.drawPhoto();});draw.id="drawUploadedPart";host.append(draw);
   const matches=[...(data.catalogue||[]),...(data.reference_matches||[]).filter(m=>typeof m.id==="string"&&m.label&&m.similarity>0)]
     .sort((a,b)=>b.similarity-a.similarity);
-  const family=data.source==="local_ai"&&data.score>=.5&&Object.hasOwn(families,data.family)?data.family:"";
-  function familyName(key){return Array.from($("family").options).find(o=>o.value===key)?.textContent||key;}
-  $("analysis").textContent=[matches.length?"":copy[6],family?copy[10]+" · "+familyName(family):""].filter(Boolean).join("\n");
+  const local=data.visual_review?.source==="local_qwen"&&!matches.some(item=>item.similarity===1)?data.visual_review:null;
+  const reviewCopy=photoReviewCopy[window.DesignerLanguage?.current?.()]||photoReviewCopy.ar;
+  const features=Array.isArray(local?.features)?local.features.filter(id=>photoFeatureIds.includes(id)).map(id=>reviewCopy[2+photoFeatureIds.indexOf(id)]):[];
+  const candidate=data.source==="local_ai"&&data.score>=.5?data.family:local?.family;
+  const family=Object.hasOwn(families,candidate)?candidate:"";
+  function familyName(key){return key==="armchair_frame"?chair[0]:Array.from($("family").options).find(o=>o.value===key)?.textContent||key;}
+  $("analysis").textContent=[matches.length?"":copy[6],local&&features.length?reviewCopy[0]+" · "+features.join(window.DesignerLanguage.current()==="ar"?"، ":", "):"",
+    local&&!family?reviewCopy[1]:"",family?copy[10]+" · "+familyName(family):!matches.length?chair[5]:""].filter(Boolean).join("\n");
   function card(ref,category=false){
     const catalog=ref.kind==="catalogue",row=photoCatalogue[ref.id],wrap=document.createElement("article"),caption=document.createElement("strong"),source=document.createElement("small");
     wrap.className="photo-reference-card";wrap.dataset.photoReference=ref.id;
@@ -226,14 +259,33 @@ function showPhotoReferences(data,active){
   }
   host.append(...matches.map(ref=>card(ref)));
   const select=document.createElement("select"),group=document.createElement("label"),related=document.createElement("div");
-  group.textContent=copy[12];select.setAttribute("aria-label",copy[12]);select.add(new Option("—",""));related.className="buttons";
+  group.textContent=chair[4];select.setAttribute("aria-label",chair[4]);select.add(new Option("—",""));related.className="buttons";
   for(const row of Object.values(photoCatalogue))select.add(new Option(familyName(row.family),row.family));
+  select.add(new Option(chair[0],"armchair_frame"));
   function byFamily(){
     related.replaceChildren();
+    if(select.value==="armchair_frame"){
+      const row=document.createElement("article"),name=document.createElement("strong"),note=document.createElement("small"),size=document.createElement("bdi");
+      const [width,depth,height]=specialFurniture.armchair_frame.size;
+      row.className="photo-reference-card";row.dataset.photoTemplate="armchair_frame";name.textContent=chair[0];
+      size.dir="ltr";size.textContent=[width,depth,height].join(" × ")+" mm";
+      note.append(chair[2]+" ",size,". "+chair[3]);
+      const open=button(chair[1],async()=>{
+        const changed=userEditedModel||customParts||selectedHardware().length;
+        if(!active()||(changed&&!window.confirm(replacePhotoTemplate[window.DesignerLanguage.current()])))return;
+        open.disabled=true;
+        try{
+          const p={...parameters(),family:"armchair_frame",material:armchairStockMaterial(),name:chair[0],width,depth,height,thickness:18,shape:"rectangular",count:2};
+          const spec={name:p.name,material:p.material,parameters:p,parts:geometry(p),assembly:instructions(p).split("\n"),hardware:[],cnc:MarkDesignerCNC.settings()};
+          await MarkDesignerProjects.openPhotoTemplate(spec,active);
+        }catch(e){if(active())$("analysis").textContent=e.message;}finally{open.disabled=false;}
+      });
+      row.append(name,note,open);related.append(row);
+    }
     for(const [id,row] of Object.entries(photoCatalogue))if(row.family===select.value&&!matches.some(m=>m.kind==="catalogue"&&m.id===id))
       related.append(card({kind:"catalogue",id,image:row.image},true));
   }
-  select.value=family;select.onchange=byFamily;byFamily();group.append(select);host.append(group,related);
+  select.value=chosen??family;select.onchange=byFamily;byFamily();group.append(select);host.append(group,related);
 }
 let refreshPhotoSuggestions=null;
 document.addEventListener("designer-language-change",()=>refreshPhotoSuggestions?.());
@@ -292,6 +344,7 @@ document.addEventListener("click",event=>{
 },true);
 $("applyBrief").onclick=async()=>{
   if(activeBrief){activeBrief.cancel();return;}
+  const fromDictation=$("applyBrief").dataset.voicePreview==="true";
   const text=$("brief").value.trim();if(!text){$("briefStatus").textContent="اكتب وصف الموديل أولاً.";return;}
   const activity=activityStart("brief","مارك يراجع وصف الموديل.");
   const controller=new AbortController(),button=$("applyBrief"),status=$("briefStatus");
@@ -314,7 +367,20 @@ $("applyBrief").onclick=async()=>{
         const message="حدّد نوع الأثاث أو القطعة المطلوبة وأبعادها مع وحدة القياس، أو أضف صورة مرجعية.";
         $("briefStatus").textContent=message;activityEnd(activity,message);active.shared?.end(message);return;
       }
-for(const [k,v] of Object.entries(p.dimensions_mm||{}))if(["width","height","depth","thickness"].includes(k)&&Number(v)>0)$(k).value=v;
+    if(p.family==="armchair_frame"||(!p.family&&$("family").value==="armchair_frame")){
+      const current=parameters(),defaults=specialFurniture.armchair_frame.size,changing=current.family!=="armchair_frame",dims=p.dimensions_mm||{};
+      armchairFrame(...["width","depth","height"].map((key,i)=>dims[key]??(changing?defaults[i]:current[key])),dims.thickness??current.thickness);
+    }
+    if(p.family==="armchair_frame"&&$("family").value!==p.family){
+      const size=specialFurniture[p.family].size;
+      if(!p.material)$("material").value=armchairStockMaterial();
+      ["width","depth","height"].forEach((key,i)=>{$(key).value=size[i];});
+      const priorName=$("name").value;
+      if(!priorName.trim()||priorName==="طاولة وسط"||Object.values(families).includes(priorName)){
+        $("name").value=$("family").querySelector('option[value="armchair_frame"]').textContent;
+      }
+    }
+    for(const [k,v] of Object.entries(p.dimensions_mm||{}))if(["width","height","depth","thickness"].includes(k)&&Number(v)>0)$(k).value=v;
     if(families[p.family])$("family").value=p.family;
     if(shapes[p.shape])$("shape").value=p.shape;
     if(p.material){DesignerLearning.protect("material");$("material").value=p.material;}
@@ -329,7 +395,7 @@ for(const [k,v] of Object.entries(p.dimensions_mm||{}))if(["width","height","dep
     tab(true);document.dispatchEvent(new Event("designer-model-updated"));
     activityEnd(activity,"جهزت معاينة الموديل من وصفك.");
     active.shared?.end();activeBrief=null;if(!active.shared)button.textContent=idle;
-    if(["width","depth","height"].every(k=>Number(p.dimensions_mm?.[k])>0)){
+    if(!fromDictation&&["width","depth","height"].every(k=>Number(p.dimensions_mm?.[k])>0)){
       const draft=model();
       draft.design_status="concept";draft.name=(families[p.family]||draft.name)+" — مسودة تصميم";
       draft.assembly=[...draft.assembly,"هذه مسودة من الوصف. تحقّق من سماكات الألواح والوصلات ومواضع الثقوب قبل التشغيل."];
@@ -345,14 +411,18 @@ function initArabicDictation(){
   button.hidden=false;button.setAttribute("aria-pressed","false");
   const idleLabel=button.textContent;
   if(!Recognizer){button.onclick=()=>{status.textContent="الإملاء غير متاح في هذا المتصفح. اكتب وصفك، أو استخدم ميكروفون لوحة المفاتيح.";field.focus();};return;}
+  const handsFree=document.createElement("input"),choice=document.createElement("label");
+  handsFree.type="checkbox";handsFree.id="voiceBuildPreview";choice.className="check";
+  choice.append(handsFree,document.createTextNode("أنشئ المعاينة عند إيقاف الإملاء"));button.parentElement.after(choice);
   const errors={"not-allowed":"لم يُسمح باستخدام الميكروفون. يمكنك تعديل الإذن من المتصفح أو كتابة الوصف.","service-not-allowed":"خدمة الإملاء غير متاحة لهذا الموقع. يمكنك كتابة الوصف.","audio-capture":"تعذّر الوصول إلى الميكروفون. افحص توصيله وإذنه.","no-speech":"لم يُلتقط كلام واضح. حاول مجددًا أو اكتب الوصف.","network":"انقطع اتصال خدمة الإملاء. يمكنك المحاولة مجددًا أو كتابة الوصف.","language-not-supported":"خدمة الإملاء في هذا المتصفح لا تدعم العربية. استخدم ميكروفون لوحة المفاتيح أو اكتب الوصف."};
   let active=null;
   button.onclick=()=>{
-    if(active){button.disabled=true;button.textContent="جارٍ الإنهاء…";try{active.stop();}catch{active.abort();}return;}
+    if(active){button.disabled=true;button.textContent="جارٍ الإنهاء…";try{active.markUserStopped=true;active.stop();}catch{active.abort();}return;}
     if(submit.disabled)return;
     let rec;
     try{rec=new Recognizer();}catch{status.textContent="تعذّر بدء الإملاء. يمكنك كتابة الوصف.";return;}
     const base=field.value.trimEnd(), limit=field.maxLength>0?field.maxLength:4000;
+    const actor=window.DesignerLearning?.scope?.(),version=selectionVersion,fields=geometryFields.map(k=>$(k).value).join("|");
     let finals="",draft="",issue="",clipped=false;
     const combine=t=>[base,t].filter(Boolean).join(" ");
     function finish(){
@@ -360,6 +430,11 @@ function initArabicDictation(){
       active=null;field.value=combine(finals).slice(0,limit);field.readOnly=false;
       button.disabled=false;button.textContent=idleLabel;button.setAttribute("aria-pressed","false");submit.disabled=false;
       status.textContent=issue||(clipped?"وصل الوصف إلى الحد الأقصى. راجع النص قبل إنشاء الموديل.":finals?"راجع النص وصحّح المقاسات والوحدات، ثم اضغط «"+submit.textContent+"».":"لم يُلتقط كلام مؤكّد. حاول مجددًا أو اكتب الوصف.");
+      if(handsFree.checked&&rec.markUserStopped&&finals&&!issue&&!clipped&&
+         actor===window.DesignerLearning?.scope?.()&&version===selectionVersion&&fields===geometryFields.map(k=>$(k).value).join("|")){
+        submit.dataset.voicePreview="true";
+        try{submit.click();}finally{delete submit.dataset.voicePreview;}
+      }
     }
     active=rec;rec.lang=DesignerLanguage.voice();rec.interimResults=true;rec.continuous=true;rec.maxAlternatives=1;
     rec.onstart=()=>{if(active===rec)status.textContent="أستمع الآن. اذكر نوع الموديل والمقاسات مع وحداتها، ثم اضغط إيقاف.";};

@@ -199,6 +199,10 @@
       const account=scope(),snap=check({format:"mark-designer-project",version:1,model:spec,overrides:true});
       await restore(snap,()=>{if(scope()!==account)throw Error("تغيّر الحساب.");});
     },
+    async openPhotoTemplate(spec,stillCurrent){
+      const account=scope(),snap=check({model:spec,overrides:false,brief:$("brief").value});
+      await restore(snap,()=>{if(!stillCurrent()||scope()!==account)fail();},true);
+    },
     async downloadCurrent(){
       const account=scope(),snap=await snapshot();if(scope()!==account)throw Error("تغيّر الحساب.");
       download(new Blob([JSON.stringify(snap)],{type:"application/json"}),filename(snap.model)+".mark.json");

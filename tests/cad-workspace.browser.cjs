@@ -5,7 +5,7 @@ const path=require('node:path');
 const {chromium,webkit}=require('playwright');
 const root=path.resolve(__dirname,'..');
 const scripts=['cad-core.js','cad-copy.js','cad-workspace.js'];
-async function fixture(t,{width=1100,height=850,language='en',capability=false,cloud=false,drawerOpen=true}={}){
+async function fixture(t,{width=1100,height=850,language='en',capability=false,cloud=false,drawerOpen=true,canvasRoute=false}={}){
   const engine=process.env.BROWSER_ENGINE==='webkit'?webkit:chromium;
   const browser=await engine.launch(engine===chromium?{executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium'}:{});
   t.after(()=>browser.close());
@@ -20,7 +20,7 @@ async function fixture(t,{width=1100,height=850,language='en',capability=false,c
     return route.fulfill({contentType:'text/html',body:'<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="cad-workspace.css"><link rel="stylesheet" href="cad-photo-ui.css"><link rel="stylesheet" href="cad-vector-ui.css"></head><body style="margin:0"><div id="cad"></div>'+scripts.map(s=>'<script src="'+s+'"></script>').join('')+'</body></html>'});
   });
   await page.goto('https://cad.invalid/');
-  await page.evaluate(({language,capability,cloud})=>{
+  await page.evaluate(({language,capability,cloud,canvasRoute})=>{
     window.company='aa';window.scope='owner';window.payloads=[];
     window.cloudCalls=[];
     async function cloudCall(kind,payload,guard){
@@ -29,7 +29,13 @@ async function fixture(t,{width=1100,height=850,language='en',capability=false,c
       if(window.failCloud===kind)throw Error(window.cloudError||'NETWORK');
       guard.assertAuthorized();
     }
-    window.space=WFCadWorkspace.mount(document.querySelector('#cad'),{language,adapter:{
+    const host=document.querySelector('#cad');
+    if(canvasRoute){
+      const page=document.createElement('main');page.id='page-cad';page.className='active';
+      host.replaceWith(page);page.append(host);
+    }
+    window.space=WFCadWorkspace.mount(host,{language,adapter:{
+      ...(canvasRoute?{onBack:()=>{window.leftDrawing=true;}}:{}),
       getScope:()=>window.scope,getWorkspaceId:()=>window.company,subscribe(fn){window.refresh=fn;return()=>{window.refresh=null;};},
       ...(cloud?{privateCopies:{
         canSave:()=>window.cloudSaveAllowed!==false,canOpen:()=>window.cloudOpenAllowed!==false,
@@ -57,7 +63,7 @@ async function fixture(t,{width=1100,height=850,language='en',capability=false,c
         guard.assertAuthorized();window.payloads.push(value);
       }
     }});
-  },{language,capability,cloud});
+  },{language,capability,cloud,canvasRoute});
   if(drawerOpen&&!await page.locator('.cad-command-drawer').evaluate(node=>node.open))await page.locator('.cad-command-drawer > summary').click();
   return page;
 }
@@ -620,6 +626,40 @@ test('one accessible view control remains available while folded and supports ke
   await p.keyboard.press('Escape');assert.equal(await menu.evaluate(node=>node.open),false);
   await chooseView(p,'photo3d');await p.locator('.cad-inline-preview svg polygon').first().waitFor();
   assert.equal(await p.locator('dialog[open]').count(),0);assert.equal(await menu.locator('summary').innerText(),'3D');
+});
+test('view choices have localized visible names and Back returns through the inspector and preview',async t=>{
+  const page=await fixture(t,{width:320,height:690,language:'ar',canvasRoute:true,drawerOpen:false});
+  const menu=page.locator('.cad-mode-switch'),drawer=page.locator('.cad-command-drawer');
+  const back=btn(page,'backToMain');
+  await btn(page,'panel').click();
+  await drawer.locator('summary').first().click();
+  await menu.locator('summary').click();
+  assert.equal(await drawer.evaluate(node=>node.open),false);
+  for(const key of ['drawingView','photo3d','realisticView','scanFromModes']){
+    const action=btn(page,key),label=await action.getAttribute('aria-label');
+    assert.ok((await action.innerText()).includes(label));
+    const box=await action.boundingBox();assert.ok(box.x>=0&&box.x+box.width<=320&&box.height>=44);
+  }
+  await btn(page,'photo3d').click();
+  await page.locator('.cad-orbit-surface [data-solid-face]').first().waitFor();
+  assert.equal(await back.getAttribute('aria-label'),'العودة إلى الرسم ثنائي الأبعاد');
+  const preview=await page.locator('.cad-orbit-surface').elementHandle();
+  await chooseView(page,'photo3d');assert.ok(await preview.evaluate(node=>node.isConnected));
+  await btn(page,'modelTree').click();assert.equal(await back.getAttribute('aria-label'),'العودة إلى الرسم');
+  await back.click();assert.ok(await preview.evaluate(node=>node.isConnected));
+  await back.click();assert.equal(await page.locator('.wf-cad').getAttribute('data-view'),'2');
+  assert.equal(await page.locator('.cad-board [data-cad-shape]').count(),1);
+  assert.equal(await page.evaluate(()=>!!window.leftDrawing),false);
+  await back.click();assert.equal(await page.evaluate(()=>window.leftDrawing),true);
+});
+test('starting a new project from a solid view clears the old preview and restores the drawing controls',async t=>{
+  const p=await fixture(t);
+  await btn(p,'panel').click();await chooseView(p,'photo3d');await p.locator('[data-solid-face]').first().waitFor();
+  await btn(p,'files').click();p.once('dialog',dialog=>dialog.accept());await btn(p,'newProject').click();
+  assert.ok(await p.locator('.cad-board').isVisible());
+  assert.equal(await p.locator('[data-solid-face]').count(),0);
+  assert.equal(await p.locator('.cad-mode-switch summary').innerText(),'2D');
+  assert.equal(await p.evaluate(()=>space.hasUnsavedChanges()),false);
 });
 test('3D construction plane maps points correctly through every quarter-turn and commits undoable parts',async t=>{
   for(let turns=0;turns<4;turns++){
@@ -1765,6 +1805,44 @@ test('dictated table text previews editable dimensions before insertion and reje
   assert.equal(await field(p,'sofaWidth').inputValue(),'850');
   await dlg.locator('[data-cad-action=applySeating3d]').click();
   await p.locator('.cad-inline-preview [data-solid-face]').first().waitFor();
+});
+
+test('table and seating dictation use the chosen language and preview the localized examples',async t=>{
+  const p=await fixture(t,{width:390});
+  await p.evaluate(()=>{
+    window.SpeechRecognition=class {
+      start(){
+        window.recognitionLocale=this.lang;
+        const input=document.querySelector('dialog[open] [data-cad-field="tableInstruction"], dialog[open] [data-cad-field="seatingVoiceCommand"]');
+        this.onresult({results:[[{transcript:input.placeholder}]]});this.onend();
+      }
+      abort(){} stop(){}
+    };
+  });
+  for(const [language,locale] of [['tr','tr-TR'],['fr','fr-FR'],['ru','ru-RU']]){
+    await p.evaluate(lang=>space.updateLanguage(lang),language);
+    for(const [action,inputKey,interpret] of [['coffeeTable','tableInstruction','tableInterpret'],['sofaAssembly','seatingVoiceCommand','applySeatingCommand']]){
+      await btn(p,action).click();
+      const dialog=p.locator('dialog[open]'),input=field(p,inputKey);
+      if(action==='sofaAssembly'){
+        await field(p,'sofaWidth').fill('2360');await field(p,'sofaDepth').fill('920');await field(p,'sofaSeats').fill('2');
+      }
+      await dialog.locator('details').filter({has:input}).locator('summary').click();
+      await btn(p,'dictateSeating').click();assert.equal(await p.evaluate(()=>window.recognitionLocale),locale);
+      assert.equal(await input.inputValue(),await input.getAttribute('placeholder'));
+      await btn(p,interpret).click();
+      assert.equal(await field(p,'sofaWidth').inputValue(),action==='coffeeTable'?'850':'2200');
+      if(action==='coffeeTable'){
+        assert.equal(await field(p,'tableHeight').inputValue(),'420');
+        assert.equal(await dialog.locator('[data-table-shelf]').count(),1);
+      }else{
+        assert.equal(await field(p,'sofaDepth').inputValue(),'880');
+        assert.equal(await field(p,'sofaSeats').inputValue(),'3');
+      }
+      await dialog.locator('[data-cad-action="cancel"]').last().click();
+      assert.equal(await p.locator('.cad-board [data-cad-shape]').count(),0);
+    }
+  }
 });
 
 test('Mark sizing guide applies a room-aware table size and retains it when later inputs cannot fit',async t=>{

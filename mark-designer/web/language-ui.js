@@ -2,6 +2,21 @@
 (()=>{
   const rows=`وحدة عرض الأبعاد|Dimension display unit|Ölçü gösterim birimi|Unité des dimensions|Единица отображения размеров
 توجيه مارك|Ask Mark|Mark’a sor|Demander à Mark|Спросить Марка
+رجوع|Back|Geri|Retour|Назад
+لغة المصمم|Designer language|Tasarımcı dili|Langue du concepteur|Язык конструктора
+طريقة العرض|Preview views|Önizleme görünümleri|Vues de l’aperçu|Виды предпросмотра
+مارك|Mark|Mark|Mark|Марк
+صورة الموديل المرجعية|Model reference photo|Modelin referans fotoğrafı|Photo de référence du modèle|Исходное фото модели
+منظور مجسّم للألواح بحسب الأبعاد الحالية|3D panel view at the current dimensions|Geçerli ölçülere göre panellerin 3B görünümü|Vue 3D des panneaux aux dimensions actuelles|Трёхмерный вид деталей по текущим размерам
+تتبّع محيط القطعة على الصورة|Trace the part outline on the photo|Fotoğrafta parçanın dış hattını çizin|Tracer le contour de la pièce sur la photo|Обведите контур детали на фото
+تصوير الموديل بالكاميرا|Photograph the model|Modelin fotoğrafını çek|Photographier le modèle|Сфотографировать модель
+تكبير|Zoom in|Yakınlaştır|Agrandir|Увеличить
+تصغير|Zoom out|Uzaklaştır|Réduire|Уменьшить
+منظور ثلاثي الأبعاد. استخدم الأسهم للتدوير وعلامتي الجمع والطرح للتكبير والتصغير|3D view. Use the arrow keys to rotate and plus or minus to zoom.|3B görünüm. Döndürmek için ok tuşlarını, yakınlaştırmak ve uzaklaştırmak için artı ve eksi tuşlarını kullanın.|Vue 3D. Utilisez les flèches pour pivoter et les touches plus et moins pour zoomer.|Трёхмерный вид. Стрелки вращают модель, плюс и минус меняют масштаб.
+متابعة عمل مارك|Mark’s progress|Mark’ın ilerlemesi|Progression de Mark|Ход работы Марка
+تقدم العمل|Task progress|Görev ilerlemesi|Avancement de la tâche|Ход выполнения
+بانتظار الكاميرا…|Waiting for the camera…|Kamera bekleniyor…|En attente de la caméra…|Ожидание камеры…
+تعذّر فتح الكاميرا. اسمح باستخدامها في المتصفح أو اختر صورة من الجهاز.|Camera unavailable. Allow camera access in your browser or choose a photo from your device.|Kamera açılamadı. Tarayıcıda kameraya izin verin veya cihazdan bir fotoğraf seçin.|Caméra indisponible. Autorisez son accès dans le navigateur ou choisissez une photo sur votre appareil.|Не удалось открыть камеру. Разрешите доступ в браузере или выберите фото с устройства.
 التصميم|Design|Tasarım|Conception|Проект
 القطع|Parts|Parçalar|Pièces|Детали
 الملفات|Files|Dosyalar|Fichiers|Файлы
@@ -120,6 +135,8 @@
 كومودينو بفتحة ورف|Open nightstand with shelf|Raflı açık komodin|Chevet ouvert avec étagère|Тумбочка с открытой полкой
 خزانة بثلاثة أدراج|Three-drawer dresser|Üç çekmeceli şifonyer|Commode à trois tiroirs|Комод с тремя ящиками
 خزانة ملابس ببابين|Two-door wardrobe|İki kapılı gardırop|Armoire à deux portes|Двухдверный шкаф
+هيكل برجيه بمسندين خشبيين|Armchair frame with wooden arms|Ahşap kolçaklı berjer iskeleti|Ossature de fauteuil à accoudoirs en bois|Каркас кресла с деревянными подлокотниками
+أنشئ المعاينة عند إيقاف الإملاء|Build preview when I stop dictation|Dikteyi durdurunca önizleme oluştur|Créer l’aperçu à l’arrêt de la dictée|Построить модель после остановки диктовки
 هيكل كنبة خشبي|Wooden sofa frame|Ahşap kanepe iskeleti|Ossature de canapé en bois|Деревянный каркас дивана
 مستطيل|Rectangle|Dikdörtgen|Rectangle|Прямоугольник
 مستطيل مدوّر|Rounded rectangle|Yuvarlatılmış dikdörtgen|Rectangle arrondi|Скруглённый прямоугольник
@@ -183,6 +200,22 @@
 راجع الملف ثم اضغط فتح للتحرير.|Review the file, then choose Open for editing.|Dosyayı inceleyip Düzenlemek için aç’ı seçin.|Vérifiez le fichier puis choisissez Ouvrir pour modifier.|Проверьте файл и нажмите «Открыть для редактирования».
 تظهر هنا تفاصيل الصورة بعد تحليلها.|Photo details appear after analysis.|Analizden sonra fotoğraf ayrıntıları burada görünür.|Les détails de la photo apparaîtront après l’analyse.|Сведения о фото появятся после анализа.
 مقارنة الأبعاد|Compare dimensions|Ölçüleri karşılaştır|Comparer les cotes|Сравнить размеры
+استخراج حدود القطعة|Extract part outline|Parça sınırını çıkar|Extraire le contour de la pièce|Извлечь контур детали
+عزل القطعة بالذكاء|Isolate the subject|Nesneyi arka plandan ayır|Isoler le sujet|Выделить объект
+ينزّل نموذج عزل بحجم 4.6 ميغابايت عند أول استخدام|Downloads a 4.6 MB isolation model on first use|İlk kullanımda 4,6 MB boyutunda bir ayırma modeli indirilir|Télécharge un modèle de détourage de 4,6 Mo à la première utilisation|При первом использовании загружается модель выделения размером 4,6 МБ
+جارٍ عزل القطعة على الجهاز…|Isolating the subject on this device…|Nesne bu cihazda ayrılıyor…|Détourage du sujet sur cet appareil…|Выделение объекта на этом устройстве…
+القطعة بعد إزالة الخلفية|Subject with its background removed|Arka planı kaldırılmış nesne|Sujet sur fond transparent|Объект на прозрачном фоне
+الصورة المعزولة جاهزة. اختر قطعة لتتبّع محيطها.|The cutout is ready. Select a part to trace its outline.|Arka plansız resim hazır. Sınırını çizmek için bir parça seçin.|L’image détourée est prête. Sélectionnez une pièce pour tracer son contour.|Объект выделен. Выберите деталь, чтобы обвести её контур.
+تنزيل الصورة المعزولة (PNG)|Download cutout (PNG)|Arka plansız resmi indir (PNG)|Télécharger l’image détourée (PNG)|Скачать объект без фона (PNG)
+الصورة المعزولة جاهزة. يحتاج رسم القطعة إلى محيط واحد مغلق بلا ثقوب. يمكنك بدء التتبّع اليدوي.|The cutout is ready. Tracing needs one closed outline without holes. You can trace a part manually.|Arka plansız resim hazır. Çizim için deliksiz, tek bir kapalı sınır gerekir. Bir parçayı elle çizebilirsiniz.|L’image détourée est prête. Le tracé nécessite un seul contour fermé sans trou. Vous pouvez tracer une pièce à la main.|Объект выделен. Для чертежа нужен один замкнутый контур без отверстий. Деталь можно обвести вручную.
+أدخل القياس الحقيقي للقطعة بعد مراجعة المحيط|Enter the measured part size after reviewing its outline|Sınırı kontrol ettikten sonra parçanın ölçülen boyutunu girin|Vérifiez le contour puis saisissez les dimensions mesurées|Проверьте контур и укажите измеренные размеры детали
+العرض بالملّيمتر|Width in millimetres|Milimetre cinsinden genişlik|Largeur en millimètres|Ширина в миллиметрах
+الطول بالملّيمتر|Length in millimetres|Milimetre cinsinden uzunluk|Longueur en millimètres|Длина в миллиметрах
+تعذّر تنزيل نموذج العزل.|The isolation model could not be downloaded.|Ayırma modeli indirilemedi.|Le modèle de détourage n’a pas pu être téléchargé.|Не удалось загрузить модель выделения.
+تعذّر التحقق من ملف نموذج العزل.|The isolation model file could not be verified.|Ayırma modeli dosyası doğrulanamadı.|Impossible de vérifier le fichier du modèle de détourage.|Не удалось проверить файл модели выделения.
+لم تظهر قطعة محددة في الصورة.|No distinct subject was found in the photo.|Fotoğrafta belirgin bir nesne bulunamadı.|Aucun sujet distinct n’a été détecté dans la photo.|На фото не удалось выделить отдельный объект.
+تعذّر إنشاء الصورة المعزولة.|The cutout could not be created.|Arka plansız resim oluşturulamadı.|Impossible de créer l’image détourée.|Не удалось создать изображение без фона.
+عاين الحدّ المستخرج على الصورة وأدخل القياسين الفعليين، ثم اضغط تطبيق المحيط.|Review the outline on the photo, enter both measured dimensions, then apply it.|Fotoğraftaki sınırı kontrol edin, ölçülen iki boyutu girin ve sınırı uygulayın.|Vérifiez le contour sur la photo, saisissez les deux dimensions mesurées puis appliquez le contour.|Проверьте контур на фото, укажите оба измеренных размера и примените контур.
 قائمة القطع|Parts list|Parça listesi|Liste des pièces|Список деталей`;
   const codes=["ar","en","tr","fr","ru"],dict=new Map();
   for(const line of rows.trim().split(/\r?\n/)){const cells=line.split("|");if(cells.length===5)dict.set(cells[0],cells);}
@@ -204,7 +237,7 @@
     if(!/[\u0600-\u06ff]/.test(state.source))return;
     state.last=translate(state.source);states.set(node,state);if(node.data!==state.last)node.data=state.last;
   }
-  const attributes=["title","aria-label","placeholder"];
+  const attributes=["title","aria-label","placeholder","alt"];
   function attribute(element,name){
     if(!element.hasAttribute(name))return;
     const current=element.getAttribute(name),map=attrs.get(element)||{},old=map[name];
@@ -218,7 +251,7 @@
     const walk=document.createTreeWalker(root,NodeFilter.SHOW_ELEMENT|NodeFilter.SHOW_TEXT);
     let n;while((n=walk.nextNode())){if(n.nodeType===Node.TEXT_NODE)text(n);else for(const a of attributes)attribute(n,a);}
   }
-  function refresh(){lang=window.DesignerLanguage?.current?.()||"ar";document.documentElement.lang=lang;document.documentElement.dir=lang==="ar"?"rtl":"ltr";scan(document.body);}
+  function refresh(){lang=window.DesignerLanguage?.current?.()||"ar";document.documentElement.lang=lang;document.documentElement.dir=lang==="ar"?"rtl":"ltr";document.title=lang==="ar"?"مارك ديزاينر | Mark Designer":"Mark Designer";scan(document.body);}
   refresh();
   new MutationObserver(changes=>{for(const m of changes){if(m.type==="characterData")text(m.target);else if(m.type==="attributes")attribute(m.target,m.attributeName);else for(const node of m.addedNodes)scan(node);}}).observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:attributes});
   window.addEventListener("designer-language-change",refresh);document.addEventListener("designer-language-change",refresh);

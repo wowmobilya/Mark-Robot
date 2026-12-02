@@ -272,13 +272,15 @@ body:has(.wf-cad.cad-expanded) :is(#bottomNav,.topbar,.top-bar) {visibility:hidd
 .wf-cad.cad-folded .cad-stage { height:clamp(220px,65dvh,680px); }
 .wf-cad:is(:fullscreen,.cad-expanded).cad-folded .cad-stage { height:max(220px,calc(100dvh - 15rem)); }
 
-.wf-cad .cad-mode-switch {position:relative;align-self:start;border:1px solid var(--cad-rule);border-radius:12px;padding:2px;background:#f5f8f8;direction:ltr;z-index:20}
+.wf-cad .cad-mode-switch {position:relative;align-self:start;border:1px solid var(--cad-rule);border-radius:12px;padding:2px;background:#f5f8f8;z-index:20}
 .wf-cad .cad-mode-switch .cad-button {min-width:44px;min-height:44px;border-color:transparent;border-radius:9px;font-variant-numeric:tabular-nums}
 .wf-cad .cad-mode-switch .cad-button[aria-pressed=true]{background:var(--cad-teal);color:#fff}
 .wf-cad .cad-mode-switch summary {display:flex;align-items:center;justify-content:center;cursor:pointer;list-style:none}
 .wf-cad .cad-mode-switch summary::-webkit-details-marker {display:none}
-.wf-cad .cad-mode-menu {position:absolute;inset-block-start:100%;inset-inline-start:0;display:flex;gap:4px;padding:5px;background:#fff;border:1px solid var(--cad-rule);border-radius:10px;box-shadow:0 8px 20px #132d3d26}
-.wf-cad[dir="rtl"] .cad-mode-menu {inset-inline-start:auto;right:0}
+.wf-cad .cad-mode-menu {position:absolute;inset-block-start:100%;inset-inline-start:0;display:grid;gap:3px;inline-size:min(17rem,76vw);max-block-size:min(23rem,55dvh);overflow:auto;overscroll-behavior:contain;padding:5px;background:#fff;border:1px solid var(--cad-rule);border-radius:10px;box-shadow:0 8px 20px #132d3d26}
+.wf-cad .cad-mode-menu .cad-button {justify-content:flex-start;text-align:start;gap:8px;padding-inline:9px;}
+.wf-cad .cad-mode-code {min-inline-size:2em;text-align:center;font-variant-numeric:tabular-nums;}
+.wf-cad .cad-mode-menu .cad-icon {margin-inline:4px;}
 .wf-cad .cad-view-preview:not([hidden]) {position:absolute;inset:0;overflow:auto;padding:12px;background:#e8eff1}
 .wf-cad .cad-inline-preview {display:grid;gap:8px;align-content:start;max-inline-size:48rem;margin:auto}
 .wf-cad .cad-inline-preview h3,.wf-cad .cad-inline-preview p {margin:0}
@@ -287,7 +289,7 @@ body:has(.wf-cad.cad-expanded) :is(#bottomNav,.topbar,.top-bar) {visibility:hidd
 body:has(#page-cad.active) > .navbar { display:none; }
 body:has(#page-cad.active) #bottomNav { display:none; }
 #page-cad.active > .wf-heading-row { display:none; }
-.wf-cad[dir="rtl"] [data-cad-action="backToMain"] svg { transform:scaleX(-1); }
+.wf-cad[dir="rtl"] :is([data-cad-action="backToMain"],[data-cad-action="returnCanvas"]) svg { transform:scaleX(-1); }
 
 /* One disclosure keeps drawing tools together while the canvas stays visible. */
 .wf-cad .cad-view-tools { flex-wrap:wrap; overflow:visible; }

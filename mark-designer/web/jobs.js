@@ -96,7 +96,7 @@ function initActivity(){
   try{$("guideVoice").hidden=!(window.parent!==window&&window.parent.WFMarkVoice&&voice);}catch{$("guideVoice").hidden=true;}
   $("guideVoice").onclick=async()=>{
     if(document.querySelector(".mark-job").classList.contains("speaking")){voice.stop();return;}
-    const hint=$("filesTool")?.getAttribute("aria-pressed")==="true"?"راجع تحذيرات القطع، ثم صدّر الملف وافتح النتيجة من أعمالك الأخيرة.":$("hardwareTool")?.getAttribute("aria-pressed")==="true"?"حدّد القطعة، عدّل المقاس أو الوصلة، ثم طبّق التعديل.":"ارفع صورة، حدّد القطعة وأدخل قياساً حقيقياً، ثم راجع المجسّم.";
+    const hint=$("filesTool")?.getAttribute("aria-selected")==="true"?"راجع تحذيرات القطع، ثم صدّر الملف وافتح النتيجة من أعمالك الأخيرة.":$("hardwareTool")?.getAttribute("aria-selected")==="true"?"حدّد القطعة، عدّل المقاس أو الوصلة، ثم طبّق التعديل.":"ارفع صورة، حدّد القطعة وأدخل قياساً حقيقياً، ثم راجع المجسّم.";
     $("jobNotice").textContent=hint;
     if(!await voice.play("guide"))$("jobNotice").textContent=hint+" التسجيل الصوتي غير متاح.";
   };

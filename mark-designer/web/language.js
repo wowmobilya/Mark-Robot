@@ -1,13 +1,27 @@
 "use strict";
 window.DesignerLanguage = (() => {
   const locales={ar:"ar-SY",en:"en-US",tr:"tr-TR",fr:"fr-FR",ru:"ru-RU"};
+  const languageNames={ar:"العربية",en:"English",tr:"Türkçe",fr:"Français",ru:"Русский"};
+  let selected;
+  function supported(value){
+    const code=String(value||"").toLowerCase().split("-")[0];
+    return Object.hasOwn(locales,code)?code:null;
+  }
   function current(){
-    try {
-      const host=parent!==window && (parent.WFOperations?.locale?.() || parent.document.documentElement.lang);
-      return Object.hasOwn(locales,host)?host:"ar";
+    if(parent!==window)try{
+      return supported(parent.WFOperations?.locale?.()) || supported(parent.document.documentElement.lang) || "ar";
     }catch{return "ar";}
+    if(!selected)try{selected=supported(localStorage.getItem("mark-designer.language"));}catch{}
+    return selected||"ar";
+  }
+  function choose(language){
+    if(parent!==window||!supported(language))return;
+    selected=supported(language);
+    try{localStorage.setItem("mark-designer.language",selected);}catch{}
+    document.dispatchEvent(new Event("designer-language-change"));
   }
   const lexicon={
+    "برجيه":["armchair","lounge chair","bergère","fauteuil","berjer","tekli koltuk","кресло"],
     "طاولات متداخلة":["tables gigognes","tables gigogne","nesting tables","nested tables","iç içe sehpalar","zigon sehpa","вложенные столики","набор столиков"],
     "طاولة وسط":["coffee table","table basse","orta sehpa","журнальный столик","журнальный стол"],
     "طاولة جانبية":["side table","end table","table d’appoint","table d'appoint","yan sehpa","приставной столик"],
@@ -46,5 +60,5 @@ window.DesignerLanguage = (() => {
     return text.replace(pattern,word=>replacements.get(word.toLocaleLowerCase("tr-TR"))||replacements.get(word.toLowerCase())||word)
       .replace(/(عرض|طول|عمق|ارتفاع|سماكة)\s+(?:of|de|на|в)\s+/gi,"$1 ");
   }
-  return {current,normalize,voice:()=>locales[current()]};
+  return {current,choose,languageNames,normalize,voice:()=>locales[current()]};
 })();

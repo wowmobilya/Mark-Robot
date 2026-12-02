@@ -51,6 +51,10 @@ def surface(kind, color="", seed=0):
     if kind == "oak":
         palette = [(112, 78, 51), (174, 138, 93), (212, 182, 135)]
         spacing = (8, 145, 1)
+    elif kind == "birch_plywood":
+        palette = [(169, 138, 95), (203, 178, 136), (225, 203, 166)]
+        spacing, roughness = (7, 125, 1), .48
+        mat["birch_plywood"] = True
     elif kind == "turkish_walnut":
         palette = [(69, 39, 26), (134, 87, 54), (178, 132, 88)]
         noise.inputs["Distortion"].default_value = 1.7
@@ -124,6 +128,38 @@ def grain_axis(poly, transverse):
     return math.cos(angle), math.sin(angle)
 
 
+def ply_edge():
+    name = "Birch plywood | laminated edge"
+    material = bpy.data.materials.get(name)
+    if material:
+        return material
+    material = bpy.data.materials.new(name)
+    material.use_nodes = True
+    nodes = material.node_tree.nodes
+    link = material.node_tree.links.new
+    bs = nodes.get("Principled BSDF")
+    coords = nodes.new("ShaderNodeUVMap")
+    coords.uv_map = "Ply edge metres"
+    separate = nodes.new("ShaderNodeSeparateXYZ")
+    link(coords.outputs["UV"], separate.inputs[0])
+    depth = nodes.new("ShaderNodeMath")
+    depth.operation = "MULTIPLY"
+    depth.inputs[1].default_value = 1 / .0028
+    link(separate.outputs["Y"], depth.inputs[0])
+    layer = nodes.new("ShaderNodeMath")
+    layer.operation = "FRACT"
+    link(depth.outputs[0], layer.inputs[0])
+    colors = nodes.new("ShaderNodeValToRGB")
+    colors.color_ramp.interpolation = "CONSTANT"
+    colors.color_ramp.elements[0].color = srgb((176, 141, 100))
+    colors.color_ramp.elements[1].position = .50
+    colors.color_ramp.elements[1].color = srgb((213, 185, 142))
+    link(layer.outputs[0], colors.inputs[0])
+    link(colors.outputs["Color"], bs.inputs["Base Color"])
+    bs.inputs["Roughness"].default_value = .60
+    return material
+
+
 def part_object(part, raw, material, index):
     name, outline, gauge, plane, origin = part
     vertices, faces = mesh(part)
@@ -134,12 +170,20 @@ def part_object(part, raw, material, index):
     bpy.context.collection.objects.link(obj)
     obj.data.materials.append(material)
     uv = data.uv_layers.new(name="Physical grain")
+    edge_uv = None
+    if material.get("birch_plywood"):
+        data.materials.append(ply_edge())
+        edge_uv = data.uv_layers.new(name="Ply edge metres")
+        uv = data.uv_layers["Physical grain"]
+        uv.active_render = True
     shared_sheet = plane == "xy" and name.endswith(("-Walnut-End", "-Walnut-Field"))
     transverse = raw.get("grain") == "transverse"
     a,b = ((0,1) if transverse else (1,0)) if shared_sheet else grain_axis(outline, transverse)
     offset = 0 if shared_sheet else index
     # Caps retain contour coordinates. Separate grain coordinates on thickness edges.
     for face in data.polygons:
+        if edge_uv and face.index >= 2:
+            face.material_index = 1
         for k in face.loop_indices:
             vi = data.loops[k].vertex_index
             u, v = outline[vi % len(outline)]
@@ -148,6 +192,8 @@ def part_object(part, raw, material, index):
                 v += origin[1]
             depth = gauge if vi >= len(outline) and face.index >= 2 else 0
             uv.data[k].uv = ((a*u+b*v)/1000+offset*.071, (-b*u+a*v+depth)/1000+offset*.043)
+            if edge_uv and face.index >= 2:
+                edge_uv.data[k].uv = (0, depth/1000)
     bevel = obj.modifiers.new("Edge highlights", "BEVEL")
     bevel.width = min(.00008 if shared_sheet else .00085, gauge/1000*.06)
     bevel.segments = 3
@@ -203,7 +249,10 @@ def make_scene(spec, path):
         key = row.get("finish"),row.get("finishColor") or ""
         if not key[0]:
             mat_name = str(row.get("material") or spec.get("material") or "").lower()
-            key = ("oak" if "oak" in mat_name or "بلوط" in mat_name else "mdf" if "mdf" in mat_name and "جوز" not in mat_name and "walnut" not in mat_name else "american_walnut",key[1])
+            if any(word in mat_name for word in ("plywood", "kontrplak", "contreplaqu", "фанер", "كونتر", "ابلكاش", "رقائقي")):
+                key = ("birch_plywood",key[1])
+            else:
+                key = ("oak" if "oak" in mat_name or "بلوط" in mat_name else "mdf" if "mdf" in mat_name and "جوز" not in mat_name and "walnut" not in mat_name else "american_walnut",key[1])
         if key not in mats:
             mats[key] = surface(*key)
         points.extend(part_object(part,row,mats[key],i))

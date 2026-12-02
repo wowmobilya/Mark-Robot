@@ -1,6 +1,16 @@
 "use strict";
 let tracedPoints=[];
 let autoTraceActive=false;
+let isolationVersion=0,cutoutUrl="";
+
+function clearCutout(){
+  isolationVersion++;
+  if(cutoutUrl)URL.revokeObjectURL(cutoutUrl);
+  cutoutUrl="";
+  const preview=$("traceCutout");
+  if(preview){preview.hidden=true;preview.querySelector("img").removeAttribute("src");preview.querySelector("a").removeAttribute("href");}
+  for(const id of ["traceMask","traceAuto"])if($(id))$(id).disabled=false;
+}
 
 function setupAutoOutline(){
   const button=document.createElement("button");
@@ -15,27 +25,51 @@ function setupAutoOutline(){
     label.append(input);size.append(label);
   }
   $("traceStatus").before(size);
+  const preview=document.createElement("figure"),cutoutImage=document.createElement("img"),save=document.createElement("a");
+  preview.id="traceCutout";preview.hidden=true;preview.style.margin="0";
+  cutoutImage.alt="القطعة بعد إزالة الخلفية";cutoutImage.style.cssText="display:block;max-inline-size:100%;max-block-size:34vh;object-fit:contain;margin-inline:auto";
+  save.className="text-button";save.textContent="تنزيل الصورة المعزولة (PNG)";save.download="Mark-cutout.png";
+  preview.append(cutoutImage,save);$("traceStatus").after(preview);
+  $("tracePart").addEventListener("change",resetTrace);
+  document.addEventListener("designer-scope-change",resetTrace);
+  window.addEventListener("pagehide",clearCutout);
+  let publishedFor=null;
+  save.addEventListener("click",event=>{
+    if(!publishedFor?.()){event.preventDefault();clearCutout();}
+  });
   async function detect(useModel){
     const image=$("photo"),source=image.currentSrc||image.src,selected=$("tracePart").value;
+    clearCutout();const version=isolationVersion,actor=window.DesignerLearning?.scope?.(),photoVersion=selectionVersion;
+    const samePhoto=()=>version===isolationVersion&&photoVersion===selectionVersion&&actor===window.DesignerLearning?.scope?.()&&image.isConnected&&source===(image.currentSrc||image.src);
+    const current=()=>samePhoto()&&selected===$("tracePart").value&&!$("traceStart").hidden;
     try {
-      if(!image.naturalWidth || !selected) throw Error("أضف صورة أمامية لقطعة واحدة وحدّد القطعة أولاً.");
+      if(!image.naturalWidth || (!useModel&&!selected))throw Error("أضف صورة أمامية لقطعة واحدة وحدّد القطعة أولاً.");
       let outline;
       if(useModel){
         if(typeof globalThis.MarkDesignerMask?.segment!=="function")throw Error("نموذج العزل غير متاح. استخدم استخراج الحدود أو التتبّع اليدوي.");
         ai.disabled=true;button.disabled=true;$("traceStatus").textContent="جارٍ عزل القطعة على الجهاز…";
         const mask=await globalThis.MarkDesignerMask.segment(image);
-        if(source!==(image.currentSrc||image.src)||selected!==$("tracePart").value||$("traceStart").hidden)return;
-        outline=MarkAutoOutline.fromMask(mask);
+        if(!current())return;
+        const blob=await globalThis.MarkDesignerMask.cutout(image,mask);
+        if(!current())return;
+        publishedFor=samePhoto;cutoutUrl=URL.createObjectURL(blob);cutoutImage.src=cutoutUrl;save.href=cutoutUrl;preview.hidden=false;
+        if(!selected){$("traceStatus").textContent="الصورة المعزولة جاهزة. اختر قطعة لتتبّع محيطها.";return;}
+        try{outline=MarkAutoOutline.fromMask(mask);}
+        catch{
+          $("traceStatus").textContent="الصورة المعزولة جاهزة. يحتاج رسم القطعة إلى محيط واحد مغلق بلا ثقوب. يمكنك بدء التتبّع اليدوي.";
+          return;
+        }
       }else outline=MarkAutoOutline.fromImage(image);
       $("traceStart").click();autoTraceActive=true;tracedPoints=outline;
       size.hidden=false;button.hidden=true;ai.hidden=true;$("traceUndo").hidden=true;
       $("traceWidth").value="";$("traceLength").value="";paintTrace();
-    } catch(error) { $("traceStatus").textContent=error.message; }
-    finally{ai.disabled=false;button.disabled=false;}
+    } catch(error) { if(current())$("traceStatus").textContent=error.message; }
+    finally{if(version===isolationVersion){ai.disabled=false;button.disabled=false;}}
   }
   button.onclick=()=>detect(false);ai.onclick=()=>detect(true);
 }
 function resetTrace(){
+  clearCutout();
   autoTraceActive=false;
   if($("traceCalibration"))$("traceCalibration").hidden=true;
   if($("traceAuto"))$("traceAuto").hidden=false;

@@ -12,7 +12,7 @@
     const triple=s.match(new RegExp(component+sep+component+sep+component));
     if(triple){["width","depth","height"].forEach((k,i)=>read(k,triple[1+i*2],triple[2+i*2]||triple[6]));}
     else{const pair=s.match(new RegExp(component+sep+component));if(pair){read("width",pair[1],pair[2]||pair[4]);read("depth",pair[3],pair[4]||pair[2]);}}
-    const map=[[ /متداخل|تعشيق|زيكون|zikon|nested/,"nested_tables"],[/تلفزيون|تي في|tv console/,"tv_console"],[/كومود|nightstand/,"nightstand"],[/ادراج|تسريحه|dresser/,"dresser"],[/ملابس|دولاب|wardrobe/,"wardrobe"],[/سرير|تخت|bed/,"bed"],[/كنب|sofa/,"sofa_frame"],[/طاوله (?:ال)?وسط|coffee table/,"coffee_table"],[/جانبي|side table/,"side_table"],[/كونسول|console/,"console"],[/خزانه|مكتبه|cabinet/,"cabinet"],[/طاوله|طاولات|table/,"table"]];
+    const map=[[ /متداخل|تعشيق|زيكون|zikon|nested/,"nested_tables"],[/تلفزيون|تي في|tv console/,"tv_console"],[/كومود|nightstand/,"nightstand"],[/ادراج|تسريحه|dresser/,"dresser"],[/ملابس|دولاب|wardrobe/,"wardrobe"],[/سرير|تخت|bed/,"bed"],[/كرسي|برجيه|برجي|بيرجي|برجر|armchair|berjer/,"armchair_frame"],[/كنب|sofa/,"sofa_frame"],[/طاوله (?:ال)?وسط|coffee table/,"coffee_table"],[/جانبي|side table/,"side_table"],[/كونسول|console/,"console"],[/خزانه|مكتبه|cabinet/,"cabinet"],[/طاوله|طاولات|table/,"table"]];
     const family=map.find(([r])=>r.test(s))?.[1]||null;
     const material=(s.match(/جوز امريكي|جوز|ترافنتين|ترافنت|بلوط|mdf/i)||[])[0]||null;
     const assembly=[[/مينيفكس|منيفكس|مينفكس|minifix/,"Minifix"],[/اوتاد|وتد|dowel/,"Dowel"],[/براغي|مسامير|screw/,"براغي"]].filter(([r])=>r.test(s)).map(([,v])=>v);
