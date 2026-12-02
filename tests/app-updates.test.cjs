@@ -282,12 +282,15 @@ test('returning to an idle Android dashboard retains its document when a replace
   assert.equal(f.reloads,0);assert.ok(f.context.WFAppUpdates.refresh());assert.equal(f.reloads,1);
 });
 
-test('build 33 employee opens the signed Android update only by pressing download on a safe route',async()=>{
-  const f=browserFixture('Android MarkRobotAndroid/0.6.27');await settleUpdate();
-  f.document.documentElement.dataset={wfAccountState:'ready'};f.page.id='page-manufacturing';
-  f.context.WFAccountAccess={service:{getSnapshot:()=>({currentAccount:{role:'employee',status:'active'}})}};
-  let target='';f.context.location.assign=url=>{target=url;};f.context.emit('resize');
-  const banner=f.ids.get('wfAppUpdate'),download=banner.children[2].children[0];
-  assert.equal(banner.hidden,false);assert.match(download.textContent,/0\.6\.28/);assert.equal(target,'');
-  download.emit('click');assert.equal(target,'https://wowmobilya.github.io/Mark-Robot/android-updates/releases/mark-robot-34.apk');
+test('employee builds 33 and 34 open the signed new Android update only on explicit download',async()=>{
+  for(const version of ['0.6.27','0.6.28','0.6.29']){
+    const f=browserFixture('Android MarkRobotAndroid/'+version);await settleUpdate();
+    f.document.documentElement.dataset={wfAccountState:'ready'};f.page.id='page-manufacturing';
+    f.context.WFAccountAccess={service:{getSnapshot:()=>({currentAccount:{role:'employee',status:'active'}})}};
+    let target='';f.context.location.assign=url=>{target=url;};f.context.emit('resize');
+    const banner=f.ids.get('wfAppUpdate'),download=banner.children[2].children[0],current=version==='0.6.29';
+    assert.equal(banner.hidden,current);assert.equal(target,'');
+    if(!current)assert.match(download.textContent,/0\.6\.29/);
+    download.emit('click');assert.equal(target,current?'':'https://wowmobilya.github.io/Mark-Robot/android-updates/releases/mark-robot-35.apk');
+  }
 });
