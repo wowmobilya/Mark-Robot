@@ -175,7 +175,10 @@ test('real mobile login clears only the completed sign-in draft, and Escape retu
     await page.locator(dlg).waitFor({timeout:12000});
     await page.locator('.wf-release-done').click();
     await page.evaluate(()=>toggleSidebar());
-    const launcher=page.locator('#sidebar.open .wf-release-notes-link');await launcher.click();
+    const settingsGroup=page.locator('#sidebar.open .wf-nav-settings');
+    const heading=settingsGroup.locator('.wf-group-toggle');
+    if(await heading.getAttribute('aria-expanded')==='false')await heading.click();
+    const launcher=settingsGroup.locator('#wfSidebarReleaseNotes');await launcher.click();
     await page.keyboard.press('Escape');
     assert.equal(await page.locator(dlg).count(),0,'one Escape dismisses the topmost dialog');
     assert.equal(await launcher.count(),1,'the sidebar stays open');

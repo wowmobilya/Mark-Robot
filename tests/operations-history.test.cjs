@@ -27,6 +27,7 @@ function fixture(legacyFirst = false) {
     set textContent(value) { this.caption=value; this.children=[]; }
     get textContent() { return this.caption || ''; }
     append(...children) { this.children.push(...children); }
+    replaceChildren(...children) { this.textContent=''; this.append(...children); }
     setAttribute(k,v) { this.attrs[k]=v; }
     removeAttribute(k) { delete this.attrs[k]; }
     addEventListener(k,listener) { this[k]=listener; }

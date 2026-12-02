@@ -649,7 +649,7 @@
     if(!host)return;
     if(!launcher){
       launcher=el('button','wf-release-notes-link');launcher.type='button';launcher.setAttribute('aria-haspopup','dialog');
-      launcher.addEventListener('click',()=>open(false));
+      launcher.addEventListener('click',event=>open(false,event.currentTarget));
     }
     if(launcher.parentElement!==host)host.insertBefore(launcher,sidebar?host.querySelector(':scope > #wfDevCredit'):null);
     const label=text().title;if(launcher.textContent!==label)launcher.textContent=label;
@@ -674,9 +674,9 @@
     if(priorFocus?.isConnected&&visible(priorFocus))priorFocus.focus({preventScroll:true});
     priorFocus=null;autoOpened=false;schedule();
   }
-  function open(automatic){
+  function open(automatic,opener){
     if(dialog||!authenticated()||automatic&&(seen()||blocked()))return;
-    priorFocus=doc.activeElement;autoOpened=automatic;
+    priorFocus=opener||doc.activeElement;autoOpened=automatic;
     dialog=el('dialog','wf-release-notes');dialog.setAttribute('aria-labelledby','wf-release-title');
     const header=el('header'),version=el('span','wf-release-version'),title=el('h2'),list=el('ul'),footer=el('footer'),done=el('button','wf-release-done');
     title.id='wf-release-title';title.tabIndex=-1;list.tabIndex=0;list.setAttribute('role','list');done.type='button';done.addEventListener('click',()=>close(true));
@@ -703,7 +703,7 @@
     },home()?Math.max(1200,3050-(Date.now()-lastInput)):4000);
   }
   const sidebarShortcut=main&&doc.getElementById('wfSidebarReleaseNotes');
-  if(sidebarShortcut)sidebarShortcut.onclick=()=>open(false);
+  if(sidebarShortcut)sidebarShortcut.onclick=event=>open(false,event.currentTarget);
   function interaction(){lastInput=Date.now();}
   for(const event of ['pointerdown','keydown','wheel'])doc.addEventListener(event,interaction,{passive:true,capture:true});
   if(!main){

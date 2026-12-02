@@ -386,6 +386,10 @@ test('signed-in sidebar keeps controls separate on phones, tablets and desktops 
       assert.ok(geometry.touchSize>=44,label+' close target');assert.equal(geometry.closeHit,'wfSidebarClose',label+' close accessible');
       const other=page.locator('#sidebar .wf-group-toggle[aria-expanded="false"]:visible').first();
       if(await other.count()){
+        // Account rights and the translated side menu update on separate render frames.
+        await page.waitForFunction(()=>[...document.querySelectorAll('#sidebar .wf-group-toggle[aria-expanded="false"]')]
+          .filter(button=>button.getClientRects().length)
+          .every(button=>button.querySelector('.wf-group-hint')?.innerText.trim()));
         assert.ok((await other.locator('.wf-group-hint').innerText()).trim(),label+' authorized section preview');
         await other.focus();await page.keyboard.press('Home');
         assert.ok(await page.locator('#sidebar .wf-group-toggle:visible').first().evaluate(n=>n===document.activeElement),label+' heading keyboard navigation');
