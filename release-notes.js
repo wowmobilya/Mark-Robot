@@ -213,7 +213,12 @@
         ['Draw on a face, constrain an outline, measure between parts and position them in 3D.','ارسم على وجه القطعة، قيّد أضلاعها، وقِس المسافة بين القطع وعدّل مواضعها بالتجميع.','Yüzeyde çizin, konturu kısıtlayın, parçalar arası ölçüm yapın ve konumları düzenleyin.','Dessinez sur une face, contraignez un contour, mesurez et positionnez les pièces en 3D.','Чертите на гранях, задавайте ограничения контура, измеряйте расстояния и размещайте детали в сборке.']
       ]
     };
+  const photoEdgeUpdate={
+    intro:['Review photo outlines and measure CAD edges.','راجع حدود الصورة وقِس حواف القطع في مارك كاد.','Fotoğraf konturunu düzenleyin ve CAD kenarlarını ölçün.','Ajustez les contours et mesurez les arêtes.','Корректируйте контуры и измеряйте рёбра.'],
+    entries:[['Precision tools','أدوات الدقة','Hassas araçlar','Outils de précision','Точные инструменты'],['Drag a traced corner after calibration to check overall dimensions. In CAD assemblies, choose the middle of a straight edge as a measurement or alignment point.','بعد المعايرة اسحب زاوية المحيط وراجع العرض والطول. في تجميع مارك كاد اختر منتصف حافة مستقيمة للقياس أو المحاذاة.','Ölçeklemeden sonra kontur köşesini sürükleyip ölçüleri kontrol edin. Montajda ölçüm veya hizalama için düz kenarın ortasını seçin.','Après étalonnage, déplacez un sommet et vérifiez les dimensions. En assemblage, mesurez ou alignez au milieu d’une arête droite.','После калибровки переместите вершину и проверьте размеры. Для измерения или совмещения выберите середину прямого ребра.']]
+  };
   const releases={
+    '367':{main:photoEdgeUpdate,admin:photoEdgeUpdate},
     '366':{main:{
       intro:['Work from a reference photo in Mark Designer.','اشتغل من الصورة المرجعية داخل مارك ديزاينر.','Mark Designer’da referans fotoğrafla çalışın.','Travaillez à partir d’une photo dans Mark Designer.','Работайте по референсному фото в Mark Designer.'],
       entries:[
