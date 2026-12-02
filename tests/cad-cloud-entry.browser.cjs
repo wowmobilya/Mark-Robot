@@ -374,6 +374,7 @@ test('an unfinished 3D drawing survives phone browser Back, resume and the exit 
 test('desktop toolbar returns to the authorized company page that opened CAD',async t=>{
   const {page}=await fixture(t,{linked:true,originPage:'settings'});
   await page.setViewportSize({width:1280,height:850});
+  await button(page,'panel').click();
   await button(page,'modelTree').click();
   await page.goBack();assert.equal(await page.locator('.cad-board').evaluate(node=>node===document.activeElement),true);
   await openDrawer(page);
@@ -381,7 +382,7 @@ test('desktop toolbar returns to the authorized company page that opened CAD',as
   await button(page,'backToMain').click();assert.equal(await page.locator('.cad-file-actions').isVisible(),false);
   await button(page,'backToMain').click();assert.equal(await page.locator('.cad-command-drawer').evaluate(n=>n.open),false);
   await button(page,'backToMain').click();
-  await page.locator('.cad-exit-dialog').getByRole('button',{name:'Leave drawing',exact:true}).click();
+  await page.locator('.cad-exit-dialog').getByRole('button',{name:'Leave without saving',exact:true}).click();
   await page.locator('#page-settings.active').waitFor({state:'attached'});
 });
 
