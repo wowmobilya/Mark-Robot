@@ -253,7 +253,12 @@
     intro:['Move parts directly in the MarkCAD assembly.','حرّك قطع التجميع مباشرة في مارك كاد.','MarkCAD montajında parçaları doğrudan taşıyın.','Déplacez les pièces directement dans MarkCAD.','Перемещайте детали прямо в сборке MarkCAD.'],
     entries:[['Part movement and commands','تحريك القطع والأوامر','Parça taşıma ve komutlar','Déplacement et commandes','Перемещение и команды'],['Drag parts on the 3D floor and build a seating suite from reviewed dimension commands.','اسحب القطع على أرضية التجميع، وأنشئ طقم الكنب من أمر المقاسات بعد مراجعته.','Parçaları 3B zeminde sürükleyin ve ölçü komutlarından takım oluşturun.','Déplacez les pièces au sol et créez un ensemble à partir des cotes saisies.','Перетаскивайте детали по полу и создавайте комплект по командам размеров.']]
   };
+  const coffeeShortcutUpdate={
+    intro:['A coffee table shortcut in MarkCAD.','اختصار طاولة القهوة في مارك كاد.','MarkCAD orta sehpa kısayolu.','Raccourci de table basse dans MarkCAD.','Быстрое добавление столика в MarkCAD.'],
+    entries:[['Coffee table','طاولة القهوة','Orta sehpa','Table basse','Журнальный столик'],['Add an editable coffee table from the icon next to Seating.','أضف طاولة قهوة قابلة للتعديل من الأيقونة بجانب الكنب.','Koltuk simgesinin yanından düzenlenebilir orta sehpa ekleyin.','Ajoutez une table modifiable depuis l’icône à côté du canapé.','Добавьте редактируемый столик кнопкой рядом с диваном.']]
+  };
   const releases={
+    '377':{main:coffeeShortcutUpdate,admin:coffeeShortcutUpdate},
     '376':{main:seatingMoveUpdate,admin:seatingMoveUpdate},
     '375':{main:seatingTableUpdate,admin:seatingTableUpdate},
     '374':{main:seatingSuiteUpdate,admin:seatingSuiteUpdate},

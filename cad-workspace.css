@@ -727,8 +727,8 @@ body:has(#page-cad.active) #mainContent { transition:none!important; }
 
 .wf-cad .cad-seating-stock { padding:0 10px 8px; border:1px solid var(--cad-rule); border-radius:10px; }
 .wf-cad .cad-seating-stock summary { min-block-size:44px; padding-block:12px; cursor:pointer; }
-.wf-cad .cad-quick-tools [data-cad-action="seatingQuick"] { color:var(--cad-teal); }
-.wf-cad .cad-quick-tools [data-cad-action="seatingQuick"] svg { width:23px; height:23px; }
+.wf-cad .cad-quick-tools :is([data-cad-action="seatingQuick"],[data-cad-action="coffeeQuick"]) { color:var(--cad-teal); }
+.wf-cad .cad-quick-tools :is([data-cad-action="seatingQuick"],[data-cad-action="coffeeQuick"]) svg { width:23px; height:23px; }
 
 .wf-cad .cad-suite-plan { display:block; width:100%; max-block-size:54px; fill:currentColor; font-size:12px; }
 .wf-cad .cad-suite-plan rect { fill:var(--cad-teal); }

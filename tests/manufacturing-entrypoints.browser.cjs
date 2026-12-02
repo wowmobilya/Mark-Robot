@@ -103,7 +103,11 @@ test('CAD route uses a compact back button and restores navigation on return',as
 });
 test('Arabic phone CAD shows a template and its drawer without app navigation',async t=>{
  const {page}=await fixture(t);await page.evaluate(()=>{S.lang='ar';document.documentElement.lang='ar';document.documentElement.dir='rtl';});
- await page.locator('[data-page="cad"]').click();await openCommands(page);await cad(page,'shelf').click();
+ await page.locator('[data-page="cad"]').click();
+ const short=page.locator('.cad-quick-tools [data-cad-action="coffeeQuick"]');
+ assert.equal(await short.evaluate(button=>button.previousElementSibling.dataset.cadAction),'seatingQuick');
+ await short.click();assert.equal(await page.locator('[data-cad-shape]').count(),5);
+ await openCommands(page);await cad(page,'shelf').click();
  assert.ok(await page.locator('[data-cad-shape]').count()>0);assert.equal(await page.locator('.navbar').isVisible(),false);assert.equal(await page.locator('#bottomNav').isVisible(),false);
  await page.screenshot({path:path.join(root,'..','cad-route-ar-phone.png')});
  await openCommands(page);await page.screenshot({path:path.join(root,'..','cad-route-ar-drawer.png')});

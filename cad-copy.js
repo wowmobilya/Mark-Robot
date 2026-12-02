@@ -292,6 +292,7 @@
     createFromSeatingCommand:['Build from command','ارسم من الأمر','Komuttan oluştur','Créer avec la commande','Создать по команде'],
     applySeating3d:['Add and open 3D','أضف وافتح 3D','Ekle ve 3B aç','Ajouter et ouvrir en 3D','Добавить и открыть в 3D'],
     tableLeg:['Table leg','رجل الطاولة','Sehpa ayağı','Pied de table','Ножка столика'],
+    coffeeQuick:['Add coffee table','أضف طاولة وسط','Orta sehpa ekle','Ajouter une table basse','Добавить журнальный столик'],
     coffeeTable:['Coffee table','طاولة وسط','Orta sehpa','Table basse','Журнальный столик'],
     sideTable:['Side table','طاولة جانبية','Yan sehpa','Table d’appoint','Приставной столик'],
     seatingSuite:['Sofa and two chairs','طقم كنبة وبرجيهين','Kanepe ve iki berjer','Canapé et deux bergères','Диван и два кресла'],
