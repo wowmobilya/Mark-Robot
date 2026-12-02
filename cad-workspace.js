@@ -672,7 +672,7 @@
       }
       const figure=el('figure','cad-sofa-figure'),drawing=svg('svg',{viewBox:'0 0 480 210',role:'img','aria-label':t('assemblyPlan')});
       drawing.classList.add('cad-sofa-plan');const caption=el('figcaption','cad-muted');
-      figure.append(caption,drawing);
+      figure.append(caption,drawing,el("p","cad-muted",t("seatingDragHelp")));
       const list=el('ul','cad-sofa-cut-list'),statusLine=el('p','cad-status');statusLine.setAttribute('role','status');
       const details=el('details');details.append(el('summary','',t('cutSchedule')),list);
       const layers=field('assemblyParts',undefined,'select');
@@ -680,12 +680,26 @@
       settings.append(layers.label);
       const spec=()=>({...Object.fromEntries(Object.entries(inputs).map(([k,input])=>[k,input.valueAsNumber])),frameOnly:layers.input.value==='frame'});
       const apply=btn('apply',()=>{insertTemplate(key,spec());dialog.close();},{primary:true});
+      let drag=null,frameRequest=0,planScale=1,cutPieces=[];
+      function updateCuts(){
+        if(!details.open)return;
+        const grouped=new Map();
+        for(const piece of cutPieces){
+          const {width,height}=core.size(piece);
+          const dimensions=[width,height,piece.thickness].map(pretty).join(' × ');
+          const label=piece.name+' · '+piece.material+' · '+dimensions+' mm';
+          grouped.set(label,(grouped.get(label)||0)+1);
+        }
+        list.replaceChildren(...Array.from(grouped,([label,count])=>el('li','cad-sofa-cut-row',count+' × '+label)));
+      }
+      details.addEventListener('toggle',updateCuts);
       function refresh(){
         const dimensions=spec();
-        drawing.replaceChildren();list.replaceChildren();caption.textContent='';
+        drawing.replaceChildren();caption.textContent='';cutPieces=[];
         try{
           const {pieces,plan}=core.seatingAssembly(t,dimensions);
           const {width,depth,arm}=dimensions,scale=Math.min(400/width,147/depth);
+          planScale=scale;
           const x=(480-width*scale)/2,y=(210-depth*scale)/2;
           const rect=(a,b,w,h,component)=>drawing.append(svg('rect',{x:x+a*scale,y:y+b*scale,width:w*scale,height:h*scale,'data-sofa-component':component}));
           for(const m of plan.members)rect(arm+m.x,m.y,m.width,m.depth,'back');
@@ -710,15 +724,13 @@
             drawing.append(svg('polygon',{points,fill:'currentColor'}));
           }
           caption.textContent=t('assemblyPlan')+' · '+pretty(plan.braces)+' × '+t('sofaFrameBraces')+' · '+t('sofaFrameOpening')+' '+pretty(plan.clearOpening)+' mm';
-          const grouped=new Map();
-          for(const piece of pieces){
-            const {width:w,height:h}=core.size(piece),dims=[w,h,piece.thickness].map(pretty).join(' × ');
-            const label=piece.name+' · '+piece.material+' · '+dims+' mm';
-            grouped.set(label,(grouped.get(label)||0)+1);
+          for(const [axis,hx,hy] of [['width',x+width*scale,y+depth*scale/2],['depth',240,y+depth*scale]]){
+            drawing.append(svg('circle',{cx:hx,cy:hy,r:12,class:'cad-seating-grip','data-seating-axis':axis}));
           }
-          for(const [label,count] of grouped)list.append(el('li','cad-sofa-cut-row',count+' × '+label));
+          cutPieces=pieces;
+          if(!drag)updateCuts();
           statusLine.textContent='';apply.disabled=false;
-        }catch{statusLine.textContent=t('sofaDimensionsInvalid');apply.disabled=true;}
+        }catch{updateCuts();statusLine.textContent=t('sofaDimensionsInvalid');apply.disabled=true;}
       }
       const suggest=btn('sofaSuggest',()=>{
         const current=spec(),span=current.width-2*current.arm;
@@ -728,13 +740,45 @@
         catch{statusLine.textContent=t('sofaDimensionsInvalid');return;}
         inputs.seats.value=seats;inputs.seatDepth.value=seatDepth;refresh();
       });
+      drawing.addEventListener('pointerdown',event=>{
+        const axis=event.target.dataset.seatingAxis;
+        if(!axis||drag||event.button!==0)return;
+        const matrix=drawing.getScreenCTM(),pixelsPerMm=planScale*(axis==='width'?matrix?.a:matrix?.d);
+        if(!pixelsPerMm)return;
+        drag={axis,pointer:event.pointerId,start:axis==='width'?event.clientX:event.clientY,
+          initial:inputs[axis].valueAsNumber,pixelsPerMm};
+        drawing.setPointerCapture(event.pointerId);
+        event.preventDefault();
+      });
+      function applyDrag(){
+        const {axis,value}=drag;
+        if(value===undefined||value===inputs[axis].valueAsNumber)return;
+        try{core.seatingAssembly(t,{...spec(),[axis]:value});}catch{return;}
+        inputs[axis].value=value;
+        refresh();
+      }
+      drawing.addEventListener('pointermove',event=>{
+        if(event.pointerId!==drag?.pointer)return;
+        const at=drag.axis==='width'?event.clientX:event.clientY;
+        const proposed=drag.initial+2*(at-drag.start)/drag.pixelsPerMm;
+        drag.value=Math.round(proposed/5)*5;
+        if(!frameRequest)frameRequest=requestAnimationFrame(()=>{frameRequest=0;applyDrag();});
+      });
+      function finishDrag(event){
+        if(event.pointerId!==drag?.pointer)return;
+        cancelAnimationFrame(frameRequest);frameRequest=0;
+        if(event.type==='pointerup')applyDrag();
+        if(event.type==='pointercancel')inputs[drag.axis].value=drag.initial;
+        drag=null;refresh();
+      }
+      for(const type of ['pointerup','pointercancel','lostpointercapture'])drawing.addEventListener(type,finishDrag);
       settings.addEventListener('input',refresh);
       const actions=el('div','cad-photo-actions');actions.append(apply,btn('cancel',()=>dialog.close()));
       const body=el('div','cad-seating-body'),configuration=el('section','cad-seating-controls'),preview=el('section','cad-seating-preview');
       configuration.append(settings,suggest);preview.append(figure,details);
       body.append(preview,configuration);
       dialog.append(heading,el('p','cad-muted',t('seatingHelp')),body,statusLine,actions);
-      dialog.addEventListener('close',()=>dialog.remove(),{once:true});surface.append(dialog);refresh();dialog.showModal();
+      dialog.addEventListener('close',()=>{cancelAnimationFrame(frameRequest);dialog.remove();},{once:true});surface.append(dialog);refresh();dialog.showModal();
     }
     function addTemplate(key){
       if(key==='sofaAssembly'||key==='bergere'){configureSeating(key);return;}

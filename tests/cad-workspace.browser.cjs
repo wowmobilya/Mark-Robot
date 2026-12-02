@@ -1382,6 +1382,15 @@ test('seating workbench updates its scaled drawing and suggested cut sizes in la
   assert.equal(await dialog.locator('[data-cad-field=sofaSeats]').inputValue(),'4');
   assert.equal(await dialog.locator('[data-sofa-component=seat]').count(),4);
   assert.match(await dialog.locator('svg text').first().textContent(),/2,800 mm/);
+  const grip=dialog.locator('[data-seating-axis=width]');
+  await grip.scrollIntoViewIfNeeded();
+  const box=await grip.boundingBox();
+  await p.mouse.move(box.x+box.width/2,box.y+box.height/2);
+  await p.mouse.down();
+  await p.mouse.move(box.x+box.width/2+8,box.y+box.height/2,{steps:4});
+  await p.mouse.up();
+  const resized=Number(await dialog.locator('[data-cad-field=sofaWidth]').inputValue());
+  assert.ok(resized>2800&&resized%5===0);
   await dialog.locator('[data-cad-field=assemblyParts]').selectOption('frame');
   assert.equal(await dialog.locator('[data-sofa-component=seat]').count(),0);
   await dialog.locator('[data-cad-action=cancel]').click();

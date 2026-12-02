@@ -693,3 +693,7 @@ body:has(#page-cad.active) #mainContent { transition:none!important; }
 @media(min-width:760px) {
   .wf-cad .cad-seating-body { grid-template-columns:minmax(0,1.2fr) minmax(0,1fr); }
 }
+
+.wf-cad .cad-seating-grip { fill:var(--cad-teal); stroke:var(--card); stroke-width:2; touch-action:none; }
+.wf-cad .cad-seating-grip[data-seating-axis="width"] { cursor:ew-resize; }
+.wf-cad .cad-seating-grip[data-seating-axis="depth"] { cursor:ns-resize; }
