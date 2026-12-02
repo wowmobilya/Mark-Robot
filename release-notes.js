@@ -185,7 +185,13 @@
     entries:[['Design workspace','مساحة التصميم','Tasarım alanı','Espace de travail','Рабочая область'],
     ['Rotate the model in the main view and use the tools to edit parts or export files.','دوّر الموديل في مساحة المعاينة، وانتقل بين أدوات المقاسات والإكسسوارات والتصدير.','Modeli döndürün, parçaları düzenleyin ve dosyaları dışa aktarın.','Faites pivoter le modèle, modifiez les pièces et exportez les fichiers.','Вращайте модель, редактируйте детали и экспортируйте файлы.']]
   };
+  const furnitureWorkshopUpdate={
+    intro:['Design, parts and files share a simpler furniture workspace.','ثلاث أدوات للتصميم والقطع والملفات بهوية مارك.','Mobilya stüdyosu artık tam ekran açılır.','Le studio de meubles s’ouvre en plein écran.','Мебельная студия открывается на весь экран.'],
+    entries:[['Design workspace','مساحة التصميم','Tasarım alanı','Espace de travail','Рабочая область'],
+    ['Rotate the model in the main view and use the tools to edit parts or export files.','دوّر الموديل في مساحة المعاينة، وانتقل بين أدوات المقاسات والإكسسوارات والتصدير.','Modeli döndürün, parçaları düzenleyin ve dosyaları dışa aktarın.','Faites pivoter le modèle, modifiez les pièces et exportez les fichiers.','Вращайте модель, редактируйте детали и экспортируйте файлы.']]
+  };
   const releases={
+    '358':{main:furnitureWorkshopUpdate,admin:furnitureWorkshopUpdate},
     '357':{main:designStudio,admin:designStudio},
     '356':{main:employeeAndroid35,admin:employeeAndroid35Admin},
     '355':{main:markDesignerRelease,admin:markDesignerRelease},
