@@ -930,12 +930,37 @@
       const command=el('details','cad-seating-stock'),commandActions=el('div','cad-sheet-controls');
       commandActions.append(speech,readCommand);
       command.append(el('summary','',t('tableInstruction')),instruction.label,commandActions);
+      const guidance=el('details','cad-seating-stock'),guideInputs=el('div','cad-sheet-settings');
+      const guideFields={};
+      for(const [name,label,value] of [['sofaWidth','guideSofaWidth',2280],['seatHeight','guideSeatHeight',450],
+        ['availableWidth','guideAvailableWidth',1600],['frontSpace','guideFrontSpace',1050],['clearance','tableClearance',420]]){
+        const control=field(label,value,'number');control.input.min='0';guideFields[name]=control.input;guideInputs.append(control.label);
+      }
+      const reference=el('a','cad-muted','Pottery Barn');
+      reference.href='https://www.potterybarn.com/tips-and-ideas/the-coffee-table-buying-guide/';
+      reference.target='_blank';reference.rel='noopener noreferrer';
+      const clearanceReference=el('a','cad-muted','West Elm');
+      clearanceReference.href='https://www.westelm.com/pages/ideas-and-advice/how-to-arrange-furniture-living-room/';
+      clearanceReference.target='_blank';clearanceReference.rel='noopener noreferrer';
+      const refs=el('div','cad-sheet-controls');refs.append(reference,clearanceReference);
+      const useGuide=btn('applyMarkGuidance',()=>{
+        try{
+          const current=spec(),values=Object.fromEntries(Object.entries(guideFields).map(([name,input])=>[name,input.valueAsNumber]));
+          const proposal=core.suggestTableDimensions(current,values);
+          const next={...current,...proposal};
+          core.template(key,t,next);
+          setSpec(next);refresh();
+          status.textContent=t('sizeGuideApplied')+' · '+[next.width,next.depth,next.height].map(n=>pretty(n)).join(' × ')+' mm';
+        }catch(error){status.textContent=t(['tableShelfFit','tableSupportFit'].includes(error.message)?error.message:'sizeGuideNoFit');}
+      });
+      guidance.append(el('summary','',t('markSizingGuide')),el('p','cad-muted',t('coffeeSizingHelp')),guideInputs,useGuide,refs);
+      guidance.hidden=side;
       const resetTable=btn('resetTableSettings',()=>{
         setSpec(defaultSpec);lastBase=baseStyle.input.value;refresh();
       });
       const actions=el('div','cad-photo-actions');actions.append(add,btn('cancel',()=>dialog.close()));
       const body=el('div','cad-seating-body'),preview=el('section','cad-seating-preview'),configuration=el('section','cad-seating-controls');
-      preview.append(figure,views);configuration.append(command,preset.label,shape.label,finish.label,settings,roomPreset,stock,metrics,details,fileTools);
+      preview.append(figure,views);configuration.append(guidance,command,preset.label,shape.label,finish.label,settings,roomPreset,stock,metrics,details,fileTools);
       configuration.addEventListener('input',refresh);body.append(preview,configuration);
       const header=el('header','cad-seating-header');header.append(heading,resetTable);
       dialog.append(header,body,status,actions);
@@ -956,16 +981,16 @@
       const upholsteryDefaults={cushionGap:8,backCushionHeight:420,seatCornerRadius:32,backCornerRadius:30,armRise:115};
       const upholsteryNames=new Set(['seatFoam','backFoam',...Object.keys(upholsteryDefaults)]);
       const defaults={width:chair?880:2200,depth:chair?800:880,seats:chair?1:3,arm:chair?100:150,
-        seatDepth:chair?660:740,stock:30,rail:150,opening:470,block:100,deckThickness:18,seatFoam:125,backFoam:100,...upholsteryDefaults,...(suite?{chairWidth:880,suiteGap:120,coffeeTables:0,sideTables:0,tableClearance:400}:{})};
+        seatDepth:chair?660:740,stock:30,rail:150,opening:470,block:100,deckThickness:18,footHeight:100,seatFoam:125,backFoam:100,...upholsteryDefaults,...(suite?{chairWidth:880,suiteGap:120,coffeeTables:0,sideTables:0,tableClearance:400}:{})};
       for(const [name,value] of Object.entries(defaults)){
-        const label=upholsteryNames.has(name)?name:({arm:'sofaArmWidth',opening:'maxOpening',block:'gussetLeg',deckThickness:'deckThickness',seatFoam:'seatFoam',backFoam:'backFoam',chairWidth:'suiteChairWidth',suiteGap:'suiteGap',coffeeTables:'coffeeTable',sideTables:'sideTable',tableClearance:'tableClearance'}[name]||'sofa'+name[0].toUpperCase()+name.slice(1));
+        const label=upholsteryNames.has(name)?name:({arm:'sofaArmWidth',opening:'maxOpening',block:'gussetLeg',deckThickness:'deckThickness',footHeight:'seatingFootHeight',seatFoam:'seatFoam',backFoam:'backFoam',chairWidth:'suiteChairWidth',suiteGap:'suiteGap',coffeeTables:'coffeeTable',sideTables:'sideTable',tableClearance:'tableClearance'}[name]||'sofa'+name[0].toUpperCase()+name.slice(1));
         const isCount=name==='coffeeTables'||name==='sideTables';
         const control=field(label,isCount?undefined:value,isCount?'select':'number');control.input.required=true;control.input.min='1';
         if(isCount)for(let count=0;count<=(name==='coffeeTables'?1:2);count++)control.input.append(option(String(count),pretty(count)));
         if(name==='seats'){control.input.step='1';control.input.max='6';}
         if(['suiteGap','tableClearance','cushionGap','seatCornerRadius','backCornerRadius'].includes(name))control.input.min='0';
         inputs[name]=control.input;
-        (upholsteryNames.has(name)?upholsteryFields:['stock','rail','opening','block','deckThickness'].includes(name)?stockSettings:settings).append(control.label);
+        (upholsteryNames.has(name)?upholsteryFields:['stock','rail','opening','block','deckThickness','footHeight'].includes(name)?stockSettings:settings).append(control.label);
       }
       const figure=el('figure','cad-sofa-figure'),drawing=svg('svg',{viewBox:'0 0 480 210',role:'img','aria-label':t('assemblyPlan')});
       drawing.classList.add('cad-sofa-plan');const caption=el('figcaption','cad-muted');
@@ -1254,7 +1279,7 @@
           const saved=JSON.parse(await file.text());
           if(!dialog.open||!guard())return;
           if(saved.format!=='markcad-seating'||saved.version!==1||saved.key!==key)throw Error();
-          const values={deckThickness:18,seatFoam:125,backFoam:100,frameFinish:'oak',coffeeTables:0,sideTables:0,tableClearance:400,...upholsteryDefaults,...saved.dimensions},keys=[...Object.keys(defaults),'leftArmRadius','rightArmRadius'];
+          const values={deckThickness:18,footHeight:100,seatFoam:125,backFoam:100,frameFinish:'oak',coffeeTables:0,sideTables:0,tableClearance:400,...upholsteryDefaults,...saved.dimensions},keys=[...Object.keys(defaults),'leftArmRadius','rightArmRadius'];
           if(!keys.every(name=>Number.isFinite(values?.[name]))||typeof values.frameOnly!=='boolean')throw Error();
           core.template(key,t,values);
           for(const name of Object.keys(defaults))inputs[name].value=values[name];
@@ -1312,9 +1337,35 @@
       dialog.addEventListener('close',()=>recognition?.abort(),{once:true});
       const actions=el('div','cad-photo-actions');actions.append(apply,apply3d,btn('cancel',()=>dialog.close()));
       const body=el('div','cad-seating-body'),configuration=el('section','cad-seating-controls'),preview=el('section','cad-seating-preview');
+      const guidance=el('details','cad-seating-stock'),guideFields=el('div','cad-sheet-settings');
+      const roomWidth=field('guideAvailableWidth',chair?820:2280,'number'),count=field('guideSeatReference',undefined,'select');
+      roomWidth.input.min='0';
+      for(const seats of chair?[1]:[2,3])count.input.append(option(String(seats),t('sofaSeats')+' · '+pretty(seats)));
+      count.input.value=String(chair?1:3);guideFields.append(roomWidth.label,count.label);
+      const reference=el('a','cad-muted',chair?'IKEA STRANDMON':'IKEA KIVIK');
+      reference.href=chair?'https://www.ikea.com/gb/en/p/strandmon-wing-chair-talliden-beige-brown-50628942/':
+        'https://www.ikea.com/se/en/p/kivik-3-seat-sofa-tallmyra-beige-s69484769/';
+      reference.target='_blank';reference.rel='noopener noreferrer';
+      const useGuide=btn('applyMarkGuidance',()=>{
+        try{
+          const current=spec(),next=core.suggestSeatingDimensions(key,current,
+            {availableWidth:roomWidth.input.valueAsNumber,seats:Number(count.input.value)});
+          core.template(key,t,{...current,...next});
+          for(const [name,value] of Object.entries(next))if(inputs[name])inputs[name].value=value;
+          setArm('left',next.leftArmRadius);setArm('right',next.rightArmRadius);refresh();
+          statusLine.textContent=t('sizeGuideApplied')+' · '+pretty(next.width)+' × '+pretty(next.depth)+' mm · '+t('guideSeatHeight')+' '+pretty(450);
+        }catch(error){
+          statusLine.textContent=t(['seatBackClearance','cushionDimensionsInvalid'].includes(error.message)?error.message:'sizeGuideNoFit');
+        }
+      });
+      if(!chair)count.input.addEventListener('change',()=>{
+        reference.href=count.input.value==='2'?'https://www.ikea.com/se/en/p/kivik-2-seat-sofa-tallmyra-beige-s59484760/':
+          'https://www.ikea.com/se/en/p/kivik-3-seat-sofa-tallmyra-beige-s69484769/';
+      });
+      guidance.append(el('summary','',t('markSizingGuide')),el('p','cad-muted',t('seatingSizingHelp')),guideFields,useGuide,reference);
       const templateActions=el('div','cad-tools');
       templateActions.append(saveTemplate,btn('openSeatingTemplate',()=>templateFile.click()),templateFile);
-      configuration.append(preset.label,suggest,templateActions,settings,command,stockDetails,upholstery,details);preview.append(figure,viewport);
+      configuration.append(guidance,preset.label,suggest,templateActions,settings,command,stockDetails,upholstery,details);preview.append(figure,viewport);
       body.append(preview,configuration);
       const header=el('header','cad-seating-header');header.append(heading,el('p','cad-muted',t('seatingHelp')));
       dialog.append(header,body,statusLine,actions);

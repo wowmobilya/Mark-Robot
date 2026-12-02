@@ -1766,3 +1766,29 @@ test('dictated table text previews editable dimensions before insertion and reje
   await dlg.locator('[data-cad-action=applySeating3d]').click();
   await p.locator('.cad-inline-preview [data-solid-face]').first().waitFor();
 });
+
+test('Mark sizing guide applies a room-aware table size and retains it when later inputs cannot fit',async t=>{
+  const p=await fixture(t,{width:390,height:844,language:'ar'});
+  await btn(p,'coffeeTable').click();
+  const dlg=p.locator('.cad-table-workbench[open]');
+  const guide=dlg.locator('details').filter({has:p.locator('[data-cad-field=guideFrontSpace]')});
+  await guide.locator('summary').click();
+  await field(p,'guideFrontSpace').fill('900');
+  await btn(p,'applyMarkGuidance').click();
+  assert.equal(await field(p,'sofaWidth').inputValue(),'1520');
+  assert.equal(await field(p,'sofaDepth').inputValue(),'480');
+  assert.equal(await field(p,'tableHeight').inputValue(),'430');
+  await field(p,'guideFrontSpace').fill('700');
+  await btn(p,'applyMarkGuidance').click();
+  assert.match(await dlg.locator('.cad-status').textContent(),/لا تناسب/);
+  assert.equal(await field(p,'sofaDepth').inputValue(),'480');
+  await dlg.locator('[data-cad-action=cancel]').click();
+  await btn(p,'sofaAssembly').click();
+  const sofa=p.locator('.cad-seating-workbench[open]');
+  await sofa.locator('details').filter({has:p.locator('[data-cad-field=guideSeatReference]')}).locator('summary').click();
+  await field(p,'guideAvailableWidth').fill('2100');
+  await btn(p,'applyMarkGuidance').click();
+  assert.equal(await field(p,'sofaWidth').inputValue(),'2100');
+  assert.equal(await field(p,'sofaSeatDepth').inputValue(),'600');
+  assert.equal(await field(p,'seatingFootHeight').inputValue(),'157');
+});

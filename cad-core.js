@@ -388,12 +388,41 @@
   }
   // One cut occurrence per placed member. The sheet coordinates stay independent
   // of the assembly pose so editing the cutting layout cannot move the furniture.
+  // Product references inform starting proportions, then the CAD validator checks the resulting template.
+  function suggestSeatingDimensions(key,current,{availableWidth,seats}){
+    const chair=key==='bergere';
+    if(!Number.isFinite(availableWidth)||availableWidth<=0||(!chair&&![2,3].includes(seats)))fail('sizeGuideNoFit');
+    const reference=chair?{width:820,depth:960,seatDepth:540,arm:165,seats:1}:
+      {width:seats===3?2280:1900,depth:950,seatDepth:600,arm:240,seats};
+    const width=Math.min(reference.width,Math.floor(availableWidth/10)*10);
+    const roomPerSeat=chair?400:450;
+    const margin=(width-reference.seats*roomPerSeat-(reference.seats-1)*(current.cushionGap??8))/2;
+    if(margin<50)fail('sizeGuideNoFit');
+    const arm=Math.min(reference.arm,Math.floor(margin/5)*5);
+    const seatDepth=Math.min(reference.seatDepth,reference.depth-Math.max(140,current.stock+(current.backFoam??100)));
+    const footHeight=450-current.rail-(current.deckThickness??18)-(current.seatFoam??125);
+    const limit=arm/2;
+    return {...reference,width,arm,seatDepth,footHeight,leftArmRadius:Math.min(current.leftArmRadius??20,limit),
+      rightArmRadius:Math.min(current.rightArmRadius??20,limit)};
+  }
+  function suggestTableDimensions(current,{sofaWidth,seatHeight,availableWidth,frontSpace,clearance}){
+    if(![sofaWidth,seatHeight,availableWidth,frontSpace,clearance].every(Number.isFinite)||
+      sofaWidth<=0||seatHeight<250||seatHeight>720||clearance<0||availableWidth<=0)fail('sizeGuideNoFit');
+    const floor10=n=>Math.floor(n/10)*10;
+    const roomDepth=frontSpace-clearance;
+    const width=floor10(Math.min(sofaWidth*2/3,availableWidth,2200,current.shape==='circle'?roomDepth:Infinity));
+    const depth=current.shape==='circle'?width:floor10(Math.min(current.depth,roomDepth,1400));
+    if(width<320||depth<320)fail('sizeGuideNoFit');
+    const height=Math.max(250,Math.min(700,floor10(seatHeight-20)));
+    const radius=current.shape==='rounded'?Math.min(current.radius,width/2,depth/2):current.radius;
+    return {width,depth,height,radius,inset:0};
+  }
   function seatingAssembly(t, spec) {
     const {width,depth,seats,arm,stock,rail,opening,block,seatDepth}=spec;
     const {deckThickness:deck=18,seatFoam:pad=125,backFoam=100,frameFinish='oak',
-      cushionGap:gap=8,backCushionHeight=420,seatCornerRadius=32,backCornerRadius=30,armRise=115}=spec;
+      cushionGap:gap=8,backCushionHeight=420,seatCornerRadius=32,backCornerRadius=30,armRise=115,footHeight:feet=100}=spec;
     if(!['oak','turkish-walnut','american-walnut','plywood'].includes(frameFinish)||
-      ![deck,pad,backFoam].every(Number.isFinite)||deck<6||deck>40||pad<30||pad>250||backFoam<25||backFoam>200)fail('badGeometry');
+      ![deck,pad,backFoam,feet].every(Number.isFinite)||feet<60||feet>200||deck<6||deck>40||pad<30||pad>250||backFoam<25||backFoam>200)fail('badGeometry');
     const span=width-2*arm,padWidth=(span-(seats-1)*gap)/seats;
     if(!Number.isFinite(gap)||gap<0||gap>50)fail('cushionDimensionsInvalid');
     if(![width,depth,arm,stock,rail,opening,block,seatDepth].every(Number.isFinite)||
@@ -407,7 +436,7 @@
     const braces=Math.max(1,Math.ceil((span-stock)/(opening+stock))-1);
     const plan=sofaFramePlan({width:span,depth,stock,rail,braces});
     if(2*block>plan.insideDepth||block>plan.clearOpening)fail('badGeometry');
-    const pieces=[], feet=100, seatZ=feet+rail+deck;
+    const pieces=[],seatZ=feet+rail+deck;
     const frameMaterial=frameFinish==='oak'?'frameWood':frameFinish==='plywood'?'plywoodStock':'material_'+frameFinish;
     let sheetX=0, sheetY=0, rowHeight=0;
     function add(label,w,h,thickness,origin,rotation,material=frameMaterial,extra={}){
@@ -769,5 +798,5 @@
     });
     return {ok:issues.length===0,unit,issues,parts:issues.length?[]:parts};
   }
-  return Object.freeze({limits,emptyProject,validateProject,validatePart,partVertices,assemblyXRange,makeOutline,constrainedEndpoint,editSketchEdge,editSketchCorner,boardCorners,setBoardCorners,size,area,summary,template,tableCommand,tableSupportBounds,seatingTables,sofaFramePlan,seatingAssembly,scopeKey,parseProject,exportProject,importDxf,exportDxf});
+  return Object.freeze({limits,emptyProject,validateProject,validatePart,partVertices,assemblyXRange,makeOutline,constrainedEndpoint,editSketchEdge,editSketchCorner,boardCorners,setBoardCorners,size,area,summary,template,suggestSeatingDimensions,suggestTableDimensions,tableCommand,tableSupportBounds,seatingTables,sofaFramePlan,seatingAssembly,scopeKey,parseProject,exportProject,importDxf,exportDxf});
 });

@@ -297,7 +297,12 @@
     intro:['Preview an editable table from a description.','عاين طاولة قابلة للتعديل من وصفك.','Tariften düzenlenebilir bir sehpa önizleyin.','Prévisualisez une table modifiable à partir d’une description.','Просматривайте редактируемый столик по описанию.'],
     entries:[['Text and dictation','الوصف والإملاء','Metin ve dikte','Texte et dictée','Текст и диктовка'],['Describe the dimensions, shape, materials and shelf. Review the result before adding it to the project.','صف المقاسات والشكل والخامات والرف، ثم راجع الناتج قبل إضافته إلى المشروع.','Boyutları, biçimi ve malzemeleri tarif edip sonucu inceleyin.','Décrivez les cotes, la forme et les matériaux puis examinez le résultat.','Опишите размеры, форму и материалы и проверьте результат.']]
   };
+  const markSizingUpdate={
+    intro:['Published furniture sizes as editable starting points.','مقاسات أثاث منشورة كنقطة بداية قابلة للتعديل.','Yayımlanmış mobilya ölçülerinden düzenlenebilir öneriler.','Dimensions de meubles publiées et modifiables.','Редактируемые размеры по опубликованным моделям.'],
+    entries:[['Mark’s size guide','دليل المقاسات من مارك','Mark’ın ölçü rehberi','Guide des dimensions de Mark','Рекомендации по размерам'],['Suggest a coffee table for the available space and adapt sofa or armchair dimensions.','اقترح طاولة وسط حسب المساحة المتاحة واضبط مقاسات الكنبة أو البرجيه.','Alana uygun sehpa, kanepe veya berjer ölçüsü önerin.','Proposez une table ou un siège adapté à l’espace.','Подберите столик, диван или кресло для доступного пространства.']]
+  };
   const releases={
+    '388':{main:markSizingUpdate,admin:markSizingUpdate},
     '387':{main:tableDescriptionUpdate,admin:tableDescriptionUpdate},
     '386':{main:tableStudioUpdate,admin:tableStudioUpdate},
     '385':{main:upholsteryControlsUpdate,admin:upholsteryControlsUpdate},
