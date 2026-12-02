@@ -662,12 +662,23 @@
       calculate.click();
     }
     function insertTemplate(key,dimensions){
-      if(!beforeAction())return;
-      const offset=project.parts.length?Math.max(...project.parts.map(p=>p.x+core.size(p).width))+100:0;
-      const source=core.template(key,t,dimensions);
-      const parts=source.map(p=>({...p,id:id(),x:p.x+offset,
-        ...(p.pose?{pose:{...p.pose,origin:[p.pose.origin[0]+offset,...p.pose.origin.slice(1)]}}:{})}));
-      commit({...project,name:project.parts.length?project.name:t(key),parts:[...project.parts,...parts]},parts[0].id,{fit:true});
+      if(!beforeAction())return false;
+      const existing=project.parts,source=core.template(key,t,dimensions);
+      const cutOffset=existing.length?Math.max(...existing.map(p=>p.x+core.size(p).width))+100:0;
+      const hasAssembly=existing.some(p=>p.pose)||source.some(p=>p.pose);
+      const assemblyOffset=existing.length&&hasAssembly
+        ?Math.max(...existing.map(p=>core.assemblyXRange(p)[1]))+100-Math.min(...source.map(p=>core.assemblyXRange(p)[0]))
+        :0;
+      const parts=source.map(p=>{
+        const placed={...p,id:id(),x:p.x+cutOffset};
+        if(hasAssembly){
+          const pose=p.pose||{origin:[p.x,p.y,0],rotation:[0,0,0]};
+          placed.pose={origin:[pose.origin[0]+assemblyOffset,...pose.origin.slice(1)],rotation:pose.rotation};
+        }
+        return placed;
+      });
+      commit({...project,name:existing.length?project.name:t(key),parts:[...existing,...parts]},parts[0].id,{fit:true});
+      return true;
     }
     function configureTable(key){
       if(!beforeAction())return;
@@ -692,7 +703,7 @@
       const spec=()=>({...Object.fromEntries(Object.entries(inputs).map(([key,value])=>[key,value.input.valueAsNumber])),
         shape:shape.input.value,finish:finish.input.value});
       const add=btn('applySeating3d',()=>{
-        insertTemplate(key,spec());dialog.close();previewSelectedPart(3);
+        if(insertTemplate(key,spec())){dialog.close();previewSelectedPart(3);}
       },{primary:true});
       const exportTable=btn('exportDxf',()=>{
         try{
@@ -803,9 +814,9 @@
       const arrangement=svg('svg',{viewBox:'0 0 480 65',role:'img','aria-label':t('suitePlan')});
       arrangement.classList.add('cad-suite-plan');arrangement.hidden=!suite;
       if(suite)figure.append(arrangement);
-      const apply=btn('apply',()=>{insertTemplate(key,spec());dialog.close();},{primary:true});
+      const apply=btn('apply',()=>{if(insertTemplate(key,spec()))dialog.close();},{primary:true});
       const apply3d=btn('applySeating3d',()=>{
-        insertTemplate(key,spec());dialog.close();previewSelectedPart(3);
+        if(insertTemplate(key,spec())){dialog.close();previewSelectedPart(3);}
       });
       let drag=null,frameRequest=0,planScale=1,cutPieces=[];
       function updateCuts(){
@@ -916,8 +927,8 @@
           statusLine.textContent='';apply.disabled=project.parts.length+cutPieces.length>core.limits.parts;
           apply3d.disabled=apply.disabled;
           if(apply.disabled)statusLine.textContent=t('tooLarge');
-          csv.disabled=dxf.disabled=false;
-        }catch(error){updateCuts();statusLine.textContent=t(error.message==='seatBackClearance'?error.message:'sofaDimensionsInvalid');apply3d.disabled=apply.disabled=csv.disabled=dxf.disabled=true;}
+          saveTemplate.disabled=csv.disabled=dxf.disabled=false;
+        }catch(error){updateCuts();statusLine.textContent=t(error.message==='seatBackClearance'?error.message:'sofaDimensionsInvalid');apply3d.disabled=apply.disabled=saveTemplate.disabled=csv.disabled=dxf.disabled=true;}
       }
       const suggest=btn('sofaSuggest',()=>{
         const current=spec(),span=current.width-2*current.arm;
@@ -1044,14 +1055,15 @@
       const templateFile=el('input');templateFile.type='file';templateFile.accept='.json,application/json';templateFile.hidden=true;
       templateFile.onchange=async()=>{
         const file=templateFile.files?.[0];templateFile.value='';
-        if(!file||file.size>4096||!guard())return;
+        if(!file||!guard())return;
+        if(file.size>4096){statusLine.textContent=t('invalidSeatingTemplate');return;}
         try{
           const saved=JSON.parse(await file.text());
           if(!dialog.open||!guard())return;
           if(saved.format!=='markcad-seating'||saved.version!==1||saved.key!==key)throw Error();
           const values={deckThickness:18,seatFoam:125,backFoam:100,frameFinish:'oak',coffeeTables:0,sideTables:0,tableClearance:400,...saved.dimensions},keys=[...Object.keys(defaults),'leftArmRadius','rightArmRadius'];
           if(!keys.every(name=>Number.isFinite(values?.[name]))||typeof values.frameOnly!=='boolean')throw Error();
-          core.template(key,t,{...values,frameOnly:false});
+          core.template(key,t,values);
           for(const name of Object.keys(defaults))inputs[name].value=values[name];
           setArm('left',values.leftArmRadius);setArm('right',values.rightArmRadius);
           timber.input.value=values.frameFinish;
@@ -1061,7 +1073,7 @@
       };
       const saveTemplate=btn('saveSeatingTemplate',()=>{
         const values=spec();
-        try{core.seatingAssembly(t,{...values,frameOnly:false});}
+        try{core.template(key,t,values);}
         catch{statusLine.textContent=t('sofaDimensionsInvalid');return;}
         const data=JSON.stringify({format:'markcad-seating',version:1,key,dimensions:values},null,2);
         const url=URL.createObjectURL(new Blob([data],{type:'application/json'})),link=el('a');
@@ -1084,7 +1096,7 @@
         catch{statusLine.textContent=t('sofaDimensionsInvalid');return;}
         for(const [axis,value] of Object.entries(proposed))inputs[axis].value=value;
         refresh();
-        if(create&&!apply.disabled){insertTemplate(key,spec());dialog.close();previewSelectedPart(3);}
+        if(create&&!apply.disabled&&insertTemplate(key,spec())){dialog.close();previewSelectedPart(3);}
       }
       const interpret=btn('applySeatingCommand',()=>runCommand());
       const createCommand=btn('createFromSeatingCommand',()=>runCommand(true));
@@ -1218,7 +1230,7 @@
       const actions=el('div','cad-photo-actions');
       actions.append(btn('apply',()=>{
         if(!Object.values(fields).every(input=>input.reportValidity()))return;
-        try{insertTemplate(key,dimensions());dialog.close();}
+        try{if(insertTemplate(key,dimensions()))dialog.close();}
         catch{notice.textContent=t('sofaDimensionsInvalid');}
       },{primary:true}),btn('cancel',()=>dialog.close()));
       dialog.append(title,el('p','cad-muted',t(frame?'sofaFrameHint':'sofaDimensionsHint')),figure,settings,...(frame?[]:[suggest]),notice,actions);drawPlan();

@@ -182,6 +182,18 @@
     }
     return [[0,0],[w,0],[w,h],[0,h]];
   }
+  // X extent of the local extruded bounds after X, Y and Z rotations.
+  // A curved part may use less space than its bounding box.
+  function assemblyXRange(part){
+    const {width,height}=size(part),thickness=part.thickness??18;
+    if(!part.pose)return [part.x,part.x+width];
+    const [a,b,c]=part.pose.rotation.map(n=>n*Math.PI/180);
+    const dx=Math.cos(c)*Math.cos(b)*width;
+    const dy=(Math.cos(c)*Math.sin(b)*Math.sin(a)-Math.sin(c)*Math.cos(a))*height;
+    const dz=(Math.cos(c)*Math.sin(b)*Math.cos(a)+Math.sin(c)*Math.sin(a))*thickness;
+    const x=part.pose.origin[0];
+    return [x+Math.min(0,dx)+Math.min(0,dy)+Math.min(0,dz),x+Math.max(0,dx)+Math.max(0,dy)+Math.max(0,dz)];
+  }
   function validateFaceSketches(sketches,part) {
     if(!Array.isArray(sketches)||sketches.length>limits.vertices)fail('tooLarge');
     const perimeter=partVertices(part);
@@ -644,5 +656,5 @@
     });
     return {ok:issues.length===0,unit,issues,parts:issues.length?[]:parts};
   }
-  return Object.freeze({limits,emptyProject,validateProject,validatePart,partVertices,makeOutline,constrainedEndpoint,editSketchEdge,editSketchCorner,boardCorners,setBoardCorners,size,area,summary,template,seatingTables,sofaFramePlan,seatingAssembly,scopeKey,parseProject,exportProject,importDxf,exportDxf});
+  return Object.freeze({limits,emptyProject,validateProject,validatePart,partVertices,assemblyXRange,makeOutline,constrainedEndpoint,editSketchEdge,editSketchCorner,boardCorners,setBoardCorners,size,area,summary,template,seatingTables,sofaFramePlan,seatingAssembly,scopeKey,parseProject,exportProject,importDxf,exportDxf});
 });

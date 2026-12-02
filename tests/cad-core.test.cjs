@@ -234,3 +234,15 @@ test('circular tabletop uses its diameter even when the unused depth field is em
         assert.ok(Math.hypot(x-425,y-425)<425);
   }
 });
+
+test('assembly X bounds include thickness for mirrored and rotated extrusions',async()=>{
+  const {rigidTransform}=await import('../cad-face-sketch.mjs');
+  for(const rotation of [[0,90,0],[33,-44,127],[0,0,90]]){
+    const source=panel({width:100,height:65,thickness:19,pose:{origin:[200,0,40],rotation}});
+    const transform=rigidTransform(source.pose);
+    const corners=cad.partVertices(source).flatMap(([x,y])=>[0,source.thickness].map(z=>transform.point([x,y,z])[0]));
+    const actual=cad.assemblyXRange(source);
+    assert.ok(Math.abs(actual[0]-Math.min(...corners))<1e-9);
+    assert.ok(Math.abs(actual[1]-Math.max(...corners))<1e-9);
+  }
+});
