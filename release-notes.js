@@ -115,7 +115,14 @@
       ['Refreshed conversation background','خلفية محادثات محدّثة','Yenilenen sohbet arka planı','Fond de discussion actualisé','Обновлённый фон переписки'],
       ['Mark’s pattern appears in web conversations, the inbox, chat settings, call history and the call screen.','تظهر نقشة مارك في محادثات الويب وقائمة المحادثات وإعدادات الدردشة وسجل المكالمات وشاشة الاتصال.','Mark deseni web sohbetlerinde, gelen kutusunda, sohbet ayarlarında, arama geçmişinde ve arama ekranında görünür.','Le motif de Mark apparaît dans les discussions web, la boîte de réception, les paramètres de discussion, l’historique et l’écran des appels.','Узор Mark виден в веб-переписке, во входящих, в настройках чата, в журнале и на экране звонков.']]
   };
+  const softerChatWallpaper={
+    intro:['Softer Mark Chat wallpaper','خلفية أخف في مارك شات','Daha hafif Mark Chat duvar kâğıdı','Fond plus discret pour Mark Chat','Более мягкий фон Mark Chat'],
+    entries:[
+      ['Subtler Mark pattern','نقشة مارك أخف','Daha sade Mark deseni','Motif de Mark plus discret','Менее заметный узор Mark'],
+      ['The inbox, conversations, chat settings and call history have a subtler pattern in both themes and a plain area at the top.','صارت النقشة أخفّ في الوضعين الفاتح والداكن، مع خلفية سادة في أعلى قائمة المحادثات والمحادثات وإعدادات الدردشة وسجل المكالمات.','Gelen kutusu, sohbetler, sohbet ayarları ve arama geçmişinde desen her iki temada da daha hafif, üst alan ise düz.','La boîte de réception, les discussions, les paramètres de discussion et l’historique des appels affichent un motif plus discret dans les deux thèmes et un fond uni en haut.','Во входящих, переписке, настройках чата и журнале звонков узор стал менее заметным в обеих темах, а верхняя область — однотонной.']]
+  };
   const releases={
+    '349':{main:softerChatWallpaper,admin:softerChatWallpaper},
     '348':{main:chatWallpaperUpdate,admin:chatWallpaperUpdate},
     '347':{main:sofaFrameAndTools,admin:sofaFrameAndTools},
     '346':{main:chatPhotosAndCad,admin:cadPaletteAndSofa},

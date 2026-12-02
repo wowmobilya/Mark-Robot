@@ -51,12 +51,13 @@ test('chat shell keeps the composer within the viewport and gives the room list 
       assert.equal(await page.locator('.wf-chat-room-search input').evaluate(node=>getComputedStyle(node).borderRadius),'28px','conversation search keeps its rounded shape in the app shell');
       const wallpaper=await page.locator('.wf-chat-side').evaluate(node=>{
         const surface=getComputedStyle(node),ink=getComputedStyle(node,'::before');
-        return {ink:ink.backgroundColor,text:surface.color,mask:ink.maskImage,events:ink.pointerEvents,opacity:Number(ink.opacity)};
+        return {ink:ink.backgroundColor,text:surface.color,mask:ink.maskImage,events:ink.pointerEvents,opacity:Number(ink.opacity),clip:ink.clipPath};
       });
       assert.match(wallpaper.mask,/mark-chat-doodles/);
       assert.equal(wallpaper.ink,wallpaper.text);
       assert.equal(wallpaper.events,'none');
-      assert.ok(wallpaper.opacity>0&&wallpaper.opacity<=.1);
+      assert.match(wallpaper.clip,/^inset\(148px/,'inbox wallpaper begins below the main controls');
+      assert.equal(wallpaper.opacity,theme==='dark'?.05:.035);
       const unread=page.locator('.wf-chat-unread-marker'),feed=page.locator('.wf-chat-feed');
       assert.equal(await unread.count(),1,'marks the first unread incoming message');
       assert.equal(await unread.evaluate(node=>node.nextElementSibling.dataset.msg),'23');
