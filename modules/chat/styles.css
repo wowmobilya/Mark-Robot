@@ -719,3 +719,11 @@ dialog.wf-calling-panel .wf-call-stage {
 #page-chat .wf-chat-side::before {
   clip-path:inset(calc(148px + env(safe-area-inset-top,0px)) 0 0);
 }
+
+.wf-chat-company-name {display:flex;align-items:center;gap:.35rem;min-inline-size:0;}
+.wf-chat-company-name > :is(strong,.wf-chat-room-title-name) {min-inline-size:0;}
+.wf-chat-company-badge {
+  display:inline-grid;place-items:center;flex:none;inline-size:1.1rem;block-size:1.1rem;
+  border-radius:50%;color:var(--mark-chat-accent);background:var(--mark-chat-soft);
+}
+.wf-chat-company-badge svg {inline-size:.85rem;block-size:.85rem;display:block;}
