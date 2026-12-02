@@ -6,6 +6,36 @@ import {buildFaces, faceContainsSegment, pickFace, projectSketch, compileFaceMes
 const panel={id:'test',name:'Panel',type:'panel',width:100,height:60,x:0,y:0,material:'',quantity:1};
 const vertices=core.partVertices(panel);
 
+test('outline constraints persist, propagate to adjacent edges and reject conflicting edits',()=>{
+  const outline={...panel,...core.makeOutline([[0,0],[100,0],[100,60],[0,60]])};
+  const vertical=core.editSketchEdge(outline,1,{axis:'vertical'});
+  const resized=core.editSketchEdge(vertical,0,{axis:'horizontal',length:120});
+  assert.deepEqual(resized.points,[[0,0],[120,0],[120,60],[0,60]]);
+  const project={...core.emptyProject('Sketcher'),parts:[resized]};
+  assert.deepEqual(core.parseProject(core.exportProject(project)),project);
+  assert.throws(()=>core.validatePart({...resized,points:outline.points}),/sketchConflict/);
+  assert.throws(()=>core.editSketchCorner(resized,1,{point:[110,0]}),/sketchConflict/);
+  assert.throws(()=>core.validatePart({...outline,edgeConstraints:[{edge:9,axis:'horizontal'}]}),/badGeometry/);
+  const unlocked=core.editSketchEdge(resized,0,{});
+  assert.deepEqual(unlocked.edgeConstraints,[{edge:1,axis:'vertical'}]);
+});
+
+test('moving or chamfering a corner keeps untouched world vertices and protects side attachments',()=>{
+  const moved=core.editSketchCorner(panel,0,{point:[-10,-5]});
+  assert.deepEqual(moved.points.map(p=>[p[0]+moved.x,p[1]+moved.y]),[[-10,-5],[100,0],[100,60],[0,60]]);
+  assert.deepEqual(core.editSketchCorner(panel,0,{chamfer:10}).points,[[0,10],[10,0],[100,0],[100,60],[0,60]]);
+  assert.throws(()=>core.editSketchCorner({...panel,faceColors:{'side:0':'#aaaaaa'}},0,{chamfer:5}),/cornerSketched/);
+  assert.throws(()=>core.editSketchCorner(panel,2,{chamfer:60}),/badGeometry/);
+});
+
+test('face precision uses local millimetres on an inclined non-square part',async()=>{
+  const {faceSketchScale}=await import('../cad-face-sketch.mjs');
+  const faces=compileFaceMesh(vertices,18,{origin:[60,70,80],rotation:[0,25,15]})({yaw:.4,pitch:.7});
+  assert.deepEqual(faceSketchScale(faces.find(f=>f.id==='top')),[100,60]);
+  const side=faces.find(f=>f.id.startsWith('side:'));
+  assert.equal(faceSketchScale(side)[1],18);
+});
+
 test('picking the center of each visible panel face recovers its local sketch coordinates',()=>{
   for(const pitch of [-1.2,-.55,0,.55,1.2])for(const yaw of [-2.6,-1,.3,1.7]){
     const camera={pitch,yaw}, faces=buildFaces(vertices,18,camera);

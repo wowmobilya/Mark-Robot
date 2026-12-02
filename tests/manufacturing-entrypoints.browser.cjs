@@ -58,6 +58,37 @@ async function fixture(t,{platform=false,hash,width=390}={}){
 }
 const cad=(p,key)=>p.locator('[data-cad-action="'+key+'"]');
 async function openCommands(page){const drawer=page.locator('.cad-command-drawer');await drawer.waitFor({state:'attached'});if(!await drawer.evaluate(node=>node.open))await drawer.locator('summary').first().click();}
+test('CAD canvas shortcuts, history and model properties survive rotation and fullscreen fallback',async t=>{
+ const {page}=await fixture(t,{width:390});
+ await page.locator('[data-page="cad"]').click();await openCommands(page);await cad(page,'panel').click();
+ const board=page.locator('.cad-board'),aside=page.locator('.cad-aside'),row=aside.locator('.cad-part-row[aria-pressed="true"]');
+ await board.focus();await page.keyboard.press('h');assert.equal(await page.locator('.wf-cad').getAttribute('data-tool'),'pan');
+ await page.keyboard.press('v');assert.equal(await page.locator('.wf-cad').getAttribute('data-tool'),'select');
+ await page.keyboard.press('Control+z');assert.equal(await row.count(),0);
+ await page.keyboard.press('Control+y');assert.equal(await row.count(),1);
+ for(const size of [{width:390,height:844},{width:844,height:390},{width:768,height:1024},{width:1366,height:768}]){
+   await page.setViewportSize(size);
+   const rect=await board.boundingBox();
+   assert.ok(rect.width>=size.width*.55&&rect.height>=size.height*.66,JSON.stringify({size,rect}));
+   await cad(page,'modelTree').click();
+   assert.equal(await row.evaluate(el=>el===document.activeElement),true);
+   const width=aside.locator('[data-cad-field="width"]');
+   await width.fill(String(size.width));await cad(page,'apply').click();
+   assert.equal(await width.inputValue(),String(size.width));
+   if(await cad(page,'returnCanvas').isVisible())await cad(page,'returnCanvas').click();
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+ }
+ await board.focus();await page.keyboard.press('s');
+ assert.equal(await page.locator('.wf-cad').getAttribute('data-tool'),'outline');
+ await page.keyboard.press('Escape');assert.equal(await page.locator('.wf-cad').getAttribute('data-tool'),'select');
+ if(await page.evaluate(()=>document.fullscreenEnabled)){
+   await cad(page,'fullscreen').click();await page.waitForFunction(()=>document.fullscreenElement?.classList.contains('wf-cad'));
+   await cad(page,'fullscreen').click();await page.waitForFunction(()=>!document.fullscreenElement);
+ }
+ await page.evaluate(()=>Object.defineProperty(document.querySelector('.wf-cad'),'requestFullscreen',{value:()=>Promise.reject(new Error('unsupported'))}));
+ await cad(page,'fullscreen').click();assert.equal(await cad(page,'fullscreen').getAttribute('aria-pressed'),'true');
+ await page.keyboard.press('Escape');assert.equal(await cad(page,'fullscreen').getAttribute('aria-pressed'),'false');
+});
 test('CAD route uses a compact back button and restores navigation on return',async t=>{
  const {page}=await fixture(t);assert.equal(await page.locator('.navbar').isVisible(),true);assert.equal(await page.locator('#bottomNav').isVisible(),true);
  await page.locator('[data-page="cad"]').click();

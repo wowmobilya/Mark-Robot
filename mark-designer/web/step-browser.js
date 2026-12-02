@@ -33,6 +33,7 @@
       if(area<0)poly.reverse();
       const order={xy:[0,1,2],xz:[0,2,1],yz:[1,2,0]}[part.plane];
       const coords=[0,part.thickness].flatMap(t=>poly.map(([x,y])=>{
+        if(part.basis)return part.origin.map((n,i)=>n+x*part.basis[0][i]+y*part.basis[1][i]+t*part.basis[2][i]);
         const p=part.origin.slice();[x,y,t].forEach((v,i)=>p[order[i]]+=v);return p;
       }));
       const points=coords.map(point),verts=points.map(p=>add("VERTEX_POINT('',"+p+")"));

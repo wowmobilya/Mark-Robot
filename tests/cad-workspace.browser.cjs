@@ -15,7 +15,7 @@ async function fixture(t,{width=1100,height=850,language='en',capability=false,c
   await page.route('https://cad.invalid/**',route=>{
     const name=new URL(route.request().url()).pathname.slice(1);
     if(/^assets\/cad-materials\/[a-z-]+\.jpg$/.test(name))return route.fulfill({path:path.join(root,name)});
-    if([...scripts,'cad-entry.js','cad-workspace.css','cad-photo-ui.css','cad-face-sketch.mjs','cad-custom-finish.mjs','cad-furniture-finishes.mjs','cad-materials.mjs','cad-sheet-layout.mjs','cad-photo-extrusion.mjs','cad-photo-perspective.mjs','cad-perspective-worker.js','cad-vector-ui.mjs','cad-vector-worker.js','cad-vector-ui.css','vendor/opencv-4.10/opencv.js','assets/mark-face.svg','assets/cad-mark-welcome.svg','assets/cad-wood-table.jpg','cad-glb.mjs','vendor/earcut/earcut.mjs'].includes(name))return route.fulfill({path:path.join(root,name),...(/\.(mjs|js)$/.test(name)?{contentType:'text/javascript'}:{})});
+    if([...scripts,'cad-entry.js','cad-assembly-tools.mjs','mark-designer/web/step-browser.js','cad-workspace.css','cad-photo-ui.css','cad-face-sketch.mjs','cad-custom-finish.mjs','cad-furniture-finishes.mjs','cad-materials.mjs','cad-sheet-layout.mjs','cad-photo-extrusion.mjs','cad-photo-perspective.mjs','cad-perspective-worker.js','cad-vector-ui.mjs','cad-vector-worker.js','cad-vector-ui.css','vendor/opencv-4.10/opencv.js','assets/mark-face.svg','assets/cad-mark-welcome.svg','assets/cad-wood-table.jpg','cad-glb.mjs','vendor/earcut/earcut.mjs'].includes(name))return route.fulfill({path:path.join(root,name),...(/\.(mjs|js)$/.test(name)?{contentType:'text/javascript'}:{})});
     if(name)return route.abort();
     return route.fulfill({contentType:'text/html',body:'<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="cad-workspace.css"><link rel="stylesheet" href="cad-photo-ui.css"><link rel="stylesheet" href="cad-vector-ui.css"></head><body style="margin:0"><div id="cad"></div>'+scripts.map(s=>'<script src="'+s+'"></script>').join('')+'</body></html>'});
   });
@@ -103,6 +103,35 @@ function buttonLocator(page,locator){
 }
 const btn=(p,k)=>buttonLocator(p,p.locator('[data-cad-action="'+k+'"]'));
 const field=(p,k)=>p.locator('[data-cad-field="'+k+'"]');
+test('assembly measurements, placement, joint records and STEP use common millimetres',async t=>{
+  const p=await fixture(t,{width:1100});
+  const core=require('../cad-core.js'),project=core.emptyProject('Test assembly');
+  const panel={type:'panel',width:100,height:60,thickness:18,quantity:1,material:'',x:0,y:0};
+  project.parts=[{...panel,id:'a',name:'Board A'},{...panel,id:'b',name:'Board B',x:400,pose:{origin:[0,200,0],rotation:[90,0,0]}}];
+  await p.locator('[data-file="project"]').setInputFiles({name:'assembly.markcad.json',mimeType:'application/json',buffer:Buffer.from(core.exportProject(project))});
+  await chooseView(p,'photo3d');
+  const preview=p.locator('.cad-inline-preview');
+  const inspect=()=>preview.getByText('Measure and assemble',{exact:true}).click();
+  async function setPoints(){
+    await inspect();await preview.getByText('Choose a vertex',{exact:true}).first().click();
+    await field(p,'anchorPart').selectOption('a');await field(p,'anchorVertex').selectOption('0,0');await btn(p,'addAnchor').click();
+    await field(p,'anchorPart').selectOption('b');await field(p,'anchorVertex').selectOption('0,0');await btn(p,'addAnchor').click();
+  }
+  await setPoints();assert.match(await preview.locator('output.cad-status').innerText(),/Distance 200 mm/);
+  await field(p,'jointType').selectOption('dowel');await btn(p,'recordJoint').click();
+  await setPoints();assert.match(await preview.locator('li').innerText(),/Wooden dowel.*Board A.*Board B/);
+  await btn(p,'mateAnchors').click();await setPoints();
+  assert.match(await preview.locator('output.cad-status').innerText(),/Distance 0 mm/);
+  const [file]=await Promise.all([p.waitForEvent('download'),btn(p,'exportAssemblyStep').click()]);
+  const step=await require('node:fs/promises').readFile(await file.path(),'utf8');
+  assert.equal((step.match(/MANIFOLD_SOLID_BREP\(/g)||[]).length,2);
+  assert.equal((step.match(/CLOSED_SHELL\(/g)||[]).length,2);
+  await btn(p,'clearAnchors').click();await btn(p,'measurePoints').click();
+  const top=preview.locator('[data-scene-part="a"] [data-solid-face="top"]');
+  await top.scrollIntoViewIfNeeded();
+  const pointer=await top.evaluate(node=>{const box=node.getBBox(),p=new DOMPoint(box.x+box.width/2,box.y+box.height/2).matrixTransform(node.getScreenCTM());return [p.x,p.y];});
+  await p.mouse.click(...pointer);assert.match(await preview.locator('output.cad-status').innerText(),/^A \(/);
+});
 test('perspective correction preserves reference and outline across restore',async t=>{
   const p=await fixture(t,{language:'en',width:390});
   const encoded=await p.evaluate(()=>{const c=document.createElement('canvas');c.width=300;c.height=200;const g=c.getContext('2d');g.fillStyle='#abc';g.fillRect(0,0,300,200);return c.toDataURL('image/png').split(',')[1];});
@@ -1023,6 +1052,57 @@ test('empty drawing greets with Mark and clears the face as soon as sketching st
   assert.equal(await title.isVisible(),false);
 });
 
+test('a finger selects a face plane and an exact segment follows a touch drag',async t=>{
+  if(process.env.BROWSER_ENGINE==='webkit')return t.skip('CDP touch input requires Chromium');
+  const page=await fixture(t,{width:390,language:'ar'});
+  await btn(page,'panel').first().click();await chooseView(page,'photo3d');
+  const panel=page.locator('.cad-inline-preview'),view=panel.locator('.cad-orbit-surface');
+  await panel.locator('[data-cad-action="drawFace"]').click();
+  const top=view.locator('[data-solid-face="top"]');
+  const uvScreen=(poly,uv)=>{
+    const pts=Array.from(poly.points),x=pts[0].x+uv[0]*(pts[1].x-pts[0].x)+uv[1]*(pts[3].x-pts[0].x);
+    const y=pts[0].y+uv[0]*(pts[1].y-pts[0].y)+uv[1]*(pts[3].y-pts[0].y);
+    const p=new DOMPoint(x,y).matrixTransform(poly.getScreenCTM());return [p.x,p.y];
+  };
+  await page.touchscreen.tap(...await top.evaluate(uvScreen,[.25,.35]));
+  await view.locator('[data-sketch-plane="top"]').waitFor();
+  const tools=panel.locator('.cad-view-controls').filter({has:page.locator('[data-cad-action="finishSketch"]')});
+  await tools.locator('summary').click();
+  await tools.locator('[data-cad-field="sketchAxis"]').selectOption('horizontal');
+  await tools.locator('[data-cad-field="sketchLength"]').fill('75');
+  await view.scrollIntoViewIfNeeded();
+  const start=await top.evaluate(uvScreen,[.45,.4]),end=await top.evaluate(uvScreen,[.58,.6]);
+  const cdp=await page.context().newCDPSession(page);
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:start[0],y:start[1]}]});
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:end[0],y:end[1]}]});
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  await tools.locator('[data-cad-action="finishSketch"]').click();
+  const stroke=view.locator('[data-face-sketch="top"]');
+  await stroke.waitFor();
+  const uv=await stroke.evaluate(n=>Array.from(n.points,p=>[p.x,p.y]));
+  assert.equal(uv.length,2);
+  assert.ok(Math.abs(uv[1][1]-uv[0][1])<1e-6);
+  assert.ok(Math.abs((uv[1][0]-uv[0][0])*600-75)<1e-4);
+});
+
+test('corner edits in the solid view reshape the plan and can be undone',async t=>{
+  const page=await fixture(t,{width:900});
+  await btn(page,'panel').first().click();await chooseView(page,'photo3d');
+  const panel=page.locator('.cad-inline-preview'),view=panel.locator('.cad-orbit-surface');
+  const section=panel.locator('details').filter({has:page.locator('[data-cad-field="solidCorner"]')});
+  await section.locator('summary').click();await view.scrollIntoViewIfNeeded();
+  const handle=view.locator('[data-solid-corner="1"]').last(),box=await handle.boundingBox();
+  assert.ok(box);
+  const x=box.x+box.width/2,y=box.y+box.height/2;
+  await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x+20,y+8,{steps:4});await page.mouse.up();
+  await page.waitForFunction(()=>document.querySelector('[data-cad-shape="outline"]'));
+  await section.locator('[data-cad-field="sketchSetback"]').fill('10');
+  await section.locator('[data-cad-action="sketchChamfer"]').click();
+  assert.equal(await view.locator('[data-solid-face="top"]').evaluate(n=>n.points.length),5);
+  await chooseView(page,'drawingView');await btn(page,'undo').click();
+  assert.equal(await page.locator('[data-cad-shape="outline"]').evaluate(n=>n.points.length),4);
+});
+
 test('touch orbit and pinch-pan reset independently of a saved sketch on a part',async t=>{
   if(process.env.BROWSER_ENGINE==='webkit')return t.skip('CDP touch input requires Chromium');
   const page=await fixture(t,{width:390,language:'ar'});
@@ -1246,7 +1326,7 @@ test('board corners can switch between rounded, angled and straight through the 
 test('paint multiple visible faces across 3D and 5D and undo one change',async t=>{
   const p=await fixture(t,{width:390,language:'ar'});
   await btn(p,'panel').first().click();await chooseView(p,'photo3d');
-  const panel=p.locator('.cad-inline-preview'),tools=panel.locator('.cad-face-paint');
+  const panel=p.locator('.cad-inline-preview'),tools=panel.locator('.cad-face-paint:has(input[type=color])');
   const face=tools.locator('select'),color=tools.locator('input[type=color]');
   await tools.locator('summary').click();await face.selectOption('top');
   await color.fill('#af1839');await tools.locator('[data-cad-action=apply]').click();
@@ -1278,4 +1358,17 @@ test('sofa frame previews measured cross braces and inserts cut parts on a narro
   await dialog.locator('[data-cad-action=apply]').click();
   await dialog.waitFor({state:'hidden'});
   assert.equal(await p.locator('svg [data-part-id]').count(),3);
+});
+
+test('bergere on a portrait phone previews corner cuts and inserts the structural assembly',async t=>{
+  const p=await fixture(t,{language:'ar',width:390,height:844});
+  await btn(p,'bergere').click();
+  const dlg=p.locator('dialog[open]');
+  assert.equal(await dlg.locator('polygon').count(),4);
+  await dlg.locator('[data-cad-field=assemblyParts]').selectOption('frame');
+  await dlg.locator('summary').click();
+  assert.match(await dlg.locator('ul').innerText(),/٤٥/);
+  await dlg.locator('[data-cad-action=apply]').click();
+  await dlg.waitFor({state:'hidden'});
+  assert.ok(await p.locator('svg [data-part-id]').count()>=14);
 });

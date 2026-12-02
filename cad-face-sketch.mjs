@@ -5,6 +5,21 @@ export function projectPoint([x, y, z], {yaw, pitch}) {
   return [right * Math.sqrt(1.5), forward * Math.sin(pitch) * Math.SQRT2 - z * Math.cos(pitch) * 2 / Math.sqrt(3)];
 }
 
+export function partPose(part) {
+  return part.pose || {origin:[part.x,part.y,0],rotation:[0,0,0]};
+}
+
+// Part coordinates are millimetres. Rotate about the local origin, X then Y then Z.
+export function rigidTransform({origin,rotation}) {
+  const [a,b,c]=rotation.map(value=>value*Math.PI/180);
+  const ca=Math.cos(a),sa=Math.sin(a),cb=Math.cos(b),sb=Math.sin(b),cc=Math.cos(c),sc=Math.sin(c);
+  function vector([x,y,z]) {
+    const y1=ca*y-sa*z,z1=sa*y+ca*z,x2=cb*x+sb*z1;
+    return [cc*x2-sc*y1,sc*x2+cc*y1,cb*z1-sb*x];
+  }
+  return {vector,point:p=>vector(p).map((v,i)=>v+origin[i])};
+}
+
 function bounds(vertices) {
   const xs = vertices.map(p => p[0]), ys = vertices.map(p => p[1]);
   return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
@@ -68,23 +83,32 @@ export function faceContainsSegment(face, a, b) {
   });
 }
 
+// A UV step spans the entire face. Measure in part coordinates so orbit,
+// translation, tilt and non-square panels cannot distort a typed distance.
+export function faceSketchScale(face){
+  const origin=face.localAt([0,0]);
+  return [[1,0],[0,1]].map(uv=>Math.hypot(...face.localAt(uv).map((n,i)=>n-origin[i])));
+}
+
 // The outline and depth stay fixed while the camera moves. Compile the
 // vertex bases and edge normals once; orbiting only reprojects visible faces.
-export function compileFaceMesh(vertices,depth) {
+export function compileFaceMesh(vertices,depth,pose={origin:[0,0,0],rotation:[0,0,0]}) {
+  const transform=rigidTransform(pose);
   const box=bounds(vertices),w=box[2]-box[0],h=box[3]-box[1];
   const cap=vertices.map(([x,y])=>[(x-box[0])/w,(y-box[1])/h]);
   const square=[[0,0],[1,0],[1,1],[0,1]];
   const winding=Math.sign(vertices.reduce((sum,a,i)=>sum+cross(a,vertices[(i+1)%vertices.length]),0));
-  function makeFace(id,uv,origin,u,v){
+  function makeFace(id,uv,origin,u,v,normal){
     const center=uv.reduce(([x,y],[px,py])=>[x+px,y+py],[0,0]).map(n=>n/uv.length);
-    return {id,uv,origin,u,v,center};
+    return {id,uv,origin:transform.point(origin),u:transform.vector(u),v:transform.vector(v),normal:transform.vector(normal),center,
+      localAt:([s,t])=>origin.map((n,i)=>n+s*u[i]+t*v[i])};
   }
   const walls=vertices.map((a,i)=>{
     const [dx,dy]=sub(vertices[(i+1)%vertices.length],a);
-    return {nx:winding*dy,ny:-winding*dx,face:makeFace('side:'+i,square,[...a,0],[dx,dy,0],[0,0,depth])};
+    return makeFace('side:'+i,square,[...a,0],[dx,dy,0],[0,0,depth],[winding*dy,-winding*dx,0]);
   });
-  const top=makeFace('top',cap,[box[0],box[1],depth],[w,0,0],[0,h,0]);
-  const bottom=makeFace('bottom',cap,[box[0],box[1],0],[w,0,0],[0,h,0]);
+  const top=makeFace('top',cap,[box[0],box[1],depth],[w,0,0],[0,h,0],[0,0,1]);
+  const bottom=makeFace('bottom',cap,[box[0],box[1],0],[w,0,0],[0,h,0],[0,0,-1]);
   return function project(camera){
     const sy=Math.sin(camera.yaw),cy=Math.cos(camera.yaw),sp=Math.sin(camera.pitch),cp=Math.cos(camera.pitch);
     const xScale=Math.sqrt(1.5),zScale=2/Math.sqrt(3),faces=[];
@@ -95,14 +119,30 @@ export function compileFaceMesh(vertices,depth) {
       if(Math.abs(determinant)<1e-12)return;
       const distance=near(mesh.origin),depthU=near(mesh.u),depthV=near(mesh.v);
       const depthAt=([u,v])=>distance+u*depthU+v*depthV;
-      const face={id:mesh.id,uv:mesh.uv,origin,du,dv,determinant,depthAt,weight:depthAt(mesh.center)};
+      const face={id:mesh.id,uv:mesh.uv,origin,du,dv,determinant,depthAt,weight:depthAt(mesh.center),localAt:mesh.localAt};
       face.screen=mesh.uv.map(uv=>projectOnFace(face,uv));faces.push(face);
     }
-    for(const wall of walls)if((wall.nx*sy+wall.ny*cy)*cp>1e-12)append(wall.face);
+    const facing=({normal:[x,y,z]})=>(x*sy+y*cy)*cp*zScale+z*sp*Math.SQRT2>1e-10;
+    for(const wall of walls)if(facing(wall))append(wall);
     faces.sort((a,b)=>a.weight-b.weight);
-    if(Math.abs(sp)>epsilon)append(sp>0?top:bottom);
+    if(facing(top))append(top);
+    if(facing(bottom))append(bottom);
+    if(pose.rotation.some(Boolean))faces.sort((a,b)=>a.weight-b.weight);
     return faces;
   };
+}
+
+// A pick snaps only to a vertex of the actual hit face, in screen units.
+export function surfaceAnchor(faces,xy,snapRadius=0) {
+  const hit=pickFace(faces,xy);
+  if(!hit)return null;
+  const face=faces.find(f=>f.piece===hit.piece&&f.id===hit.face);
+  let uv=hit.uv,nearest=snapRadius;
+  face.screen.forEach(([x,y],i)=>{
+    const distance=Math.hypot(x-xy[0],y-xy[1]);
+    if(distance<=nearest){uv=face.uv[i];nearest=distance;}
+  });
+  return {partId:hit.piece.source.id,local:face.localAt(uv)};
 }
 
 export function buildFaces(vertices,depth,camera){

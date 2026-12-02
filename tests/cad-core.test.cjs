@@ -180,3 +180,20 @@ test('sofa frame plan fits the cut list and leaves equal clear openings between 
     assert.throws(()=>cad.template('sofaFrame',key=>key,{...spec,...overrides}),/badGeometry/);
   }
 });
+
+test('assembled seating derives brace spacing and exact mitred gussets from the chosen plan',()=>{
+  const dims={width:2200,depth:880,seats:3,arm:150,seatDepth:740,stock:30,rail:150,opening:470,block:100};
+  for(const width of [2000,2200,2700]){
+    const {pieces,plan}=cad.seatingAssembly(x=>x,{...dims,width});
+    assert.ok(plan.clearOpening<=dims.opening);
+    const saved=cad.parseProject(cad.exportProject(project(pieces)));
+    assert.ok(saved.parts.every(p=>p.quantity===1 && p.pose && p.thickness>0));
+    const corners=saved.parts.filter(p=>p.type==='outline');
+    assert.deepEqual(corners.map(p=>p.pose.rotation[2]),[0,90,180,270]);
+    assert.ok(corners.every(p=>cad.area(p)===5000));
+    assert.equal(saved.parts.filter(p=>p.name==='seatPad').length,3);
+    const frame=cad.template('bergere',x=>x,{...dims,width:880,arm:100,seats:1,frameOnly:true});
+    assert.ok(frame.every(p=>p.type==='outline'||p.type==='panel'));
+  }
+  assert.throws(()=>cad.seatingAssembly(x=>x,{...dims,width:700}));
+});
