@@ -309,7 +309,19 @@
     ['Armchair workshop','ورشة البرجيه','Berjer atölyesi','Atelier du fauteuil','Мастерская кресла'],
     ['Open an editable frame from a photo suggestion or dictation. Inspect a construction render, plan straight timber cuts and save workshop notes with sources.','افتح هيكلًا قابلًا للتعديل من اقتراح صورة أو من الإملاء. راجع رندر التركيب وخطة قصّ الأعواد المستقيمة واحفظ ملاحظات الورشة بمراجعها.','Fotoğraf önerisi veya dikteyle düzenlenebilir iskelet açın. Montaj görselini ve düz kereste kesimini inceleyin, kaynaklı notlar kaydedin.','Ouvrez une ossature depuis une proposition photo ou la dictée. Consultez le rendu de montage et le débit des bois droits, puis conservez vos notes et sources.','Откройте редактируемый каркас по подсказке к фото или диктовке. Проверьте сборочный рендер и раскрой прямых брусков, сохраните заметки с источниками.']
   ]};
+  const cad390={
+    intro:['Live seating views and sheet planning.','معاينة الكنبة وتخطيط ألواح القص.','Canlı koltuk görünümü ve levha planlama.','Aperçu du canapé et calepinage.','Предпросмотр дивана и раскладка листов.'],
+    entries:[['Workshop','الورشة','Atölye','Atelier','Мастерская'],['Preview the frame and layers before applying, size cabinets in millimetres and arrange repeated sets on sheets.','شاهد الهيكل والطبقات قبل التطبيق، واضبط الخزائن بالمليمتر ووزّع قطع الأطقم المتكررة على الألواح.','Uygulamadan önce iskeleti ve katmanları görün, dolapları milimetre ile boyutlandırın ve tekrarlanan takımları levhalara yerleştirin.','Visualisez le cadre et les couches, cotez les meubles en millimètres et répartissez les ensembles sur les panneaux.','Проверяйте каркас и слои до применения, задавайте размеры шкафов в миллиметрах и раскладывайте комплекты по листам.']]
+  };
+  cad390.entries.push(
+    ['Drawing and materials','الرسم والخامات','Çizim ve malzemeler','Dessin et matériaux','Чертёж и материалы'],
+    ['Keep the drawing visible while adjusting tools, expand the model alone, and save a Full HD image. Batch sheets default to 2800 × 2100 mm and offer DXF for CAM.','تبقى الرسمة ظاهرة عند تعديل الأدوات. كبّر الرسم وحده واحفظ صورة Full HD. يبدأ توزيع الأطقم بلوح 2800 × 2100 مم ويمكن تنزيل DXF لكل لوح.','Araçları kullanırken çizim görünür kalır. Modeli büyütüp Full HD görsel kaydedin. Yerleşim varsayılanı 2800 × 2100 mm olup her levha için DXF alınabilir.','Gardez le dessin visible, agrandissez le modèle seul et exportez une image Full HD. Le format initial des panneaux est de 2800 × 2100 mm avec un DXF par panneau.','Чертёж остаётся на экране. Разверните модель и сохраните изображение Full HD. Формат листа по умолчанию 2800 × 2100 мм. Для каждого листа доступен DXF.']);
+  const company390={intro:cad390.intro,entries:[...cad390.entries,
+    ['Navigation and templates','التنقّل والقوالب','Gezinme ve şablonlar','Navigation et modèles','Навигация и шаблоны'],
+    ['Find your sections by task and explore editable furniture templates and museum records in Designer.','ابحث عن أقسامك بحسب المهمة، وافتح قوالب أثاث قابلة للتعديل وراجع قطعًا موثّقة من المتحف داخل المصمم.','Bölümleri göreve göre bulun, tasarımcıda mobilya şablonlarını ve müze kayıtlarını inceleyin.','Retrouvez les rubriques par tâche et consultez les gabarits et les fiches du musée dans le concepteur.','Ищите разделы по задачам, открывайте шаблоны мебели и музейные записи в конструкторе.']
+  ]};
   const releases={
+    '390':{main:company390,admin:cad390},
     '389':{main:designer389,admin:cad389},
     '388':{main:markSizingUpdate,admin:markSizingUpdate},
     '387':{main:tableDescriptionUpdate,admin:tableDescriptionUpdate},

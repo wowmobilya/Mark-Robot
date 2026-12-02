@@ -235,6 +235,11 @@
       entry.instance=instance;entry.mountedScope=identity;entry.loading=false;
     }catch(_){if(generation===entry.generation){release(entry);const latest=moduleSession();notice(entry,scope(latest)?'error':connectionNotice(entry,latest));}}
   }
+  function availableInNavigation(entry){
+    const active=local();
+    return !!root.WFAccountAccess?.can?.(entry.definition.permission)&&
+      (session().mode!=='local'||!active?.configured||active.currentAccount?.role==='owner');
+  }
   function sync(){
     ownerGrant?.update().catch(()=>{});transport?.update();
     const nowScope=scope(moduleSession());
@@ -243,10 +248,11 @@
     syncCalls()?.updateLanguage();
     if(nowScope!==lastScope){lastScope=nowScope;for(const entry of entries.values())release(entry);}
     for(const entry of entries.values()){
-      const active=local();
-      const allowed=!!root.WFAccountAccess?.can?.(entry.definition.permission)&&
-        (session().mode!=='local'||!active?.configured||active?.currentAccount?.role==='owner');
-      entry.button.hidden=!allowed;entry.button.classList.toggle('active',current()===entry.id);
+      const allowed=availableInNavigation(entry);
+      const unavailable=String(!allowed);
+      if(entry.button.dataset.wfNavUnavailable!==unavailable)entry.button.dataset.wfNavUnavailable=unavailable;
+      if(!allowed||entry.button.dataset.wfDirectoryManaged!=='true')entry.button.hidden=!allowed;
+      entry.button.classList.toggle('active',current()===entry.id);
       entry.caption.textContent=label(entry.definition.title);
       if(!can(entry.definition.permission)&&(entry.instance||entry.loading))release(entry);
       if(current()===entry.id)activate(entry);else if((entry.instance||entry.loading)&&(!dirty(entry)||suspendable(entry)))release(entry);
@@ -268,10 +274,10 @@
     else entry.surface.page.append(statusbar); // Synthetic DOM test fixtures lack insertBefore.
     entry.surface.statusbar=statusbar;
     const button=doc.createElement('button');button.type='button';button.className='nav-item';button.dataset.wfPermission=definition.permission;
-    button.setAttribute('data-wf-module-route',entry.id);
+    button.setAttribute('data-wf-module-route',entry.id);button.dataset.wfNavUnavailable='true';
     const icon=doc.createElement('span');icon.className='nav-icon';icon.setAttribute('aria-hidden','true');icon.innerHTML=ops.icon(definition.icon||'package');
     const caption=doc.createElement('span');caption.textContent=label(definition.title);button.append(icon,caption);
-    button.addEventListener('click',()=>open(entry.id));group.append(button);entry.button=button;entry.caption=caption;
+    button.addEventListener('click',()=>{if(availableInNavigation(entry))open(entry.id);});group.append(button);entry.button=button;entry.caption=caption;
     entries.set(entry.id,entry);root.WFAccountAccess?.syncControls?.();schedule();return entry.surface;
   }
   function open(id,params={}){

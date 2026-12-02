@@ -1,0 +1,156 @@
+import {compileFaceMesh,projectScene,projectPoint,partPose,rigidTransform} from './cad-face-sketch.mjs?v=350';
+
+const tones={
+  oak:['#bd9665','#966e46'],plywood:['#dcc390','#bd9d65'],
+  'american-walnut':['#926c58','#745240'],'turkish-walnut':['#a27b57','#805d42'],
+  foam:['#dfdfb0','#b0ba85'],upholstery:['#a8c5c4','#799e9e']
+};
+const rgba=(hex)=>{const n=parseInt(hex.slice(1),16);return (255<<24)|((n&255)<<16)|(n&0xff00)|(n>>16);};
+for(const key of Object.keys(tones))tones[key]=tones[key].map(rgba);
+const edgeColor=rgba('#51655e');
+
+// A long back rail can run behind several cushions. Resolve depth at each pixel
+// so its distant end cannot paint over a nearer cushion when the camera turns.
+function paintFace(vertices,color,buffer,depth,width,height){
+  const top=Math.max(0,Math.ceil(Math.min(...vertices.map(v=>v.y))-.5));
+  const bottom=Math.min(height,Math.ceil(Math.max(...vertices.map(v=>v.y))-.5));
+  const intersections=[];
+  for(let row=top;row<bottom;row++){
+    intersections.length=0;const y=row+.5;
+    for(let i=0,j=vertices.length-1;i<vertices.length;j=i++){
+      const a=vertices[j],b=vertices[i];
+      if((a.y>y)===(b.y>y))continue;
+      const s=(y-a.y)/(b.y-a.y);
+      intersections.push({x:a.x+s*(b.x-a.x),z:a.z+s*(b.z-a.z)});
+    }
+    intersections.sort((a,b)=>a.x-b.x);
+    for(let i=0;i+1<intersections.length;i+=2){
+      const a=intersections[i],b=intersections[i+1],span=b.x-a.x;
+      if(span<=0)continue;
+      const from=Math.max(0,Math.ceil(a.x-.5)),to=Math.min(width,Math.ceil(b.x-.5));
+      const dz=(b.z-a.z)/span;let z=a.z+(from+.5-a.x)*dz;
+      for(let x=from,index=row*width+from;x<to;x++,index++,z+=dz){
+        if(z>=depth[index]){depth[index]=z;buffer[index]=color;}
+      }
+    }
+  }
+}
+function paintEdges(vertices,face,screenScale,buffer,depth,width,height){
+  const base=face.depthAt([0,0]),du=face.depthAt([1,0])-base,dv=face.depthAt([0,1])-base;
+  const gradX=(du*face.dv[1]-dv*face.du[1])/(face.determinant*screenScale);
+  const gradY=(dv*face.du[0]-du*face.dv[0])/(face.determinant*screenScale);
+  for(let i=0,j=vertices.length-1;i<vertices.length;j=i++){
+    const a=vertices[j],b=vertices[i],dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z;
+    const steps=Math.max(1,Math.ceil(Math.max(Math.abs(dx),Math.abs(dy))));
+    for(let k=0;k<=steps;k++){
+      const s=k/steps,sx=a.x+s*dx,sy=a.y+s*dy,x=Math.floor(sx),y=Math.floor(sy);
+      if(x<0||y<0||x>=width||y>=height)continue;
+      const idx=y*width+x;
+      if(a.z+s*dz+(x+.5-sx)*gradX+(y+.5-sy)*gradY>=depth[idx]-.01)buffer[idx]=edgeColor;
+    }
+  }
+}
+
+export function createSeatingPreview({element,core}){
+  const ctx=element.getContext('2d');
+  if(!ctx)throw Error('previewUnavailable');
+  let shapes=[],frame=0,disposed=false,yaw=2.65,pitch=.46,scale=1,panX=0,panY=0,separation=0;
+  let bitmap,pixels,depth;
+  const pointers=new Map();
+  function draw(){
+    frame=0;
+    if(disposed||element.hidden)return;
+    const width=element.clientWidth,height=element.clientHeight;if(!width||!height)return;
+    const ratio=Math.max(1.5,Math.min(2,window.devicePixelRatio||1));
+    const px=Math.round(width*ratio),py=Math.round(height*ratio);
+    if(!bitmap||element.width!==px||element.height!==py){
+      element.width=px;element.height=py;bitmap=ctx.createImageData(px,py);
+      pixels=new Uint32Array(bitmap.data.buffer);depth=new Float32Array(px*py);
+    }
+    pixels.fill(0);depth.fill(-Infinity);
+    const faces=projectScene(shapes,{yaw,pitch});
+    if(!faces.length){ctx.clearRect(0,0,px,py);return;}
+    let l=Infinity,r=-Infinity,t=Infinity,b=-Infinity;
+    for(const face of faces)for(const [x,y] of face.screen){l=Math.min(l,x);r=Math.max(r,x);t=Math.min(t,y);b=Math.max(b,y);}
+    const zoom=.9*scale*Math.min(width/Math.max(1,r-l),height/Math.max(1,b-t));
+    const ox=width/2+panX-(l+r)*zoom/2,oy=height/2+panY-(t+b)*zoom/2;
+    const polygons=faces.map(face=>face.screen.map(([x,y],i)=>({x:(x*zoom+ox)*ratio,y:(y*zoom+oy)*ratio,
+      z:face.depthAt(face.uv[i])+(face.displayDepth||0)})));
+    polygons.forEach((vertices,i)=>paintFace(vertices,faces[i].piece.colors[faces[i].id==='top'?0:1],pixels,depth,px,py));
+    polygons.forEach((vertices,i)=>paintEdges(vertices,faces[i],zoom*ratio,pixels,depth,px,py));ctx.putImageData(bitmap,0,0);
+    element.dataset.renderedParts=String(shapes.length);
+    element.dataset.orbitAngle=String(yaw);
+  }
+  function schedule(){if(!frame&&!disposed)frame=requestAnimationFrame(draw);}
+  function setParts(parts,stage){
+    const center=[0,0,0];
+    shapes=parts.map(part=>{
+      const vertices=core.partVertices(part),pose=partPose(part),projectMesh=compileFaceMesh(vertices,part.thickness,pose);
+      const box=core.size(part),middle=rigidTransform(pose).point([
+        Math.min(...vertices.map(v=>v[0]))+box.width/2,Math.min(...vertices.map(v=>v[1]))+box.height/2,part.thickness/2]);
+      for(let i=0;i<3;i++)center[i]+=middle[i]/parts.length;
+      const colors=stage==='cover'&&part.finish==='foam'?tones.upholstery:tones[part.finish]||(part.fabrication===false?tones.upholstery:tones.oak);
+      return {colors,part,vertices,pose,middle,center,stage,project(camera){
+        const faces=projectMesh(camera);
+        if(!stage||!separation)return faces;
+        // Move each solid away from the assembly centre in display space only.
+        const shift=middle.map((n,i)=>(n-center[i])*separation),[x,y]=projectPoint(shift,camera);
+        const depth=(shift[0]*Math.sin(camera.yaw)+shift[1]*Math.cos(camera.yaw))*Math.cos(camera.pitch)*Math.SQRT2+
+          shift[2]*Math.sin(camera.pitch)*2/Math.sqrt(3);
+        for(const face of faces){
+          face.screen=face.screen.map(([u,v])=>[u+x,v+y]);face.weight+=depth;face.displayDepth=depth;
+        }
+        return faces;
+      }};
+    });
+    element.dataset.renderedParts='0';schedule();
+  }
+  function setSeparation(percent){separation=Math.max(0,Math.min(100,percent))/100;schedule();}
+  function zoom(factor){scale=Math.min(4,Math.max(.45,scale*factor));schedule();}
+  function orbit(dx,dy){yaw+=dx;pitch=Math.max(-1.24,Math.min(1.24,pitch+dy));schedule();}
+  function fit(){yaw=2.65;pitch=.46;scale=1;panX=panY=0;schedule();}
+  const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+  function down(e){
+    if(e.button!==0||pointers.size>=2)return;
+    pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});element.setPointerCapture(e.pointerId);
+  }
+  function move(e){
+    const old=pointers.get(e.pointerId);if(!old)return;
+    const at={x:e.clientX,y:e.clientY};
+    if(pointers.size===1)orbit((at.x-old.x)*.009,(at.y-old.y)*.008);
+    else{
+      const other=[...pointers.entries()].find(([id])=>id!==e.pointerId)[1];
+      panX+=(at.x-old.x)/2;panY+=(at.y-old.y)/2;zoom(distance(at,other)/Math.max(1,distance(old,other)));
+    }
+    pointers.set(e.pointerId,at);
+  }
+  function end(e){pointers.delete(e.pointerId);}
+  function keyboard(e){
+    const keys={ArrowLeft:()=>orbit(-.16,0),ArrowRight:()=>orbit(.16,0),ArrowUp:()=>orbit(0,.14),ArrowDown:()=>orbit(0,-.14),
+      '+':()=>zoom(1.2),'=':()=>zoom(1.2),'-':()=>zoom(1/1.2),Home:fit};
+    if(keys[e.key]){e.preventDefault();e.stopPropagation();keys[e.key]();}
+  }
+  element.addEventListener('pointerdown',down);element.addEventListener('pointermove',move);
+  const ends=['pointerup','pointercancel','lostpointercapture'];ends.forEach(type=>element.addEventListener(type,end));
+  element.addEventListener('keydown',keyboard);
+  const observer=new ResizeObserver(schedule);observer.observe(element);
+  function destroy(){
+    disposed=true;cancelAnimationFrame(frame);observer.disconnect();pointers.clear();
+    element.removeEventListener('pointerdown',down);element.removeEventListener('pointermove',move);
+    ends.forEach(type=>element.removeEventListener(type,end));element.removeEventListener('keydown',keyboard);
+  }
+  function catalogScene(){
+    const mirror=([x,y,z])=>[x,-y,z],cadBases=[];
+    const parts=shapes.map(({part,vertices,pose,middle,center,stage})=>{
+      const transform=rigidTransform(pose);
+      cadBases.push([[1,0,0],[0,1,0],[0,0,1]].map(v=>mirror(transform.vector(v))));
+      const finish=stage==='cover'&&part.finish==='foam'?'upholstery':part.finish||(part.fabrication===false?'upholstery':'oak');
+      const origin=pose.origin.map((v,i)=>v+(stage?(middle[i]-center[i])*separation:0));
+      return {id:part.id,outline:vertices,thickness:part.thickness,finish:finish.replaceAll('-','_'),plane:'xy',origin:mirror(origin)};
+    });
+    // The studio camera is right-handed. Mirror the CAD Y axis and fit the chosen stage for print.
+    const direction=Math.atan2(Math.sin(yaw-Math.PI/2),Math.cos(yaw-Math.PI/2));
+    return {spec:{parts},view:{width:1920,height:1080,yaw:direction,elevation:Math.max(.07,pitch),cadBases}};
+  }
+  return {setParts,setSeparation,zoom,fit,orbit,destroy,catalogScene};
+}

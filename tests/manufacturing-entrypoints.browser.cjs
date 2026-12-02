@@ -293,7 +293,7 @@ test('route dock follows the grab point freely, then snaps, persists and keeps n
  assert.equal(await handle.evaluate(n=>n.parentElement.open),false);
  await handle.focus();await page.keyboard.press('Enter');assert.equal(await handle.evaluate(n=>n.parentElement.open),true);
  await page.keyboard.press('Space');assert.equal(await handle.evaluate(n=>n.parentElement.open),false);
- await cad(page,'backToMain').click();await page.getByRole('button',{name:'Leave drawing',exact:true}).click();
+ await cad(page,'backToMain').click();await page.getByRole('dialog').getByRole('button',{name:'Leave drawing',exact:true}).click();
  await page.locator('[data-page="cad"]').click();
  const reopened=await handle.boundingBox();assert.ok(Math.abs(reopened.x-end.x)<2&&Math.abs(reopened.y-end.y)<2);
 });

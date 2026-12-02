@@ -408,6 +408,43 @@ test('signed-in sidebar keeps controls separate on phones, tablets and desktops 
   }
 });
 
+test('company directory finds late destinations and keeps local employee module restrictions in search and groups',async t=>{
+  const browser=await launch();t.after(()=>browser.close());
+  const context=await browser.newContext({viewport:{width:1440,height:900},serviceWorkers:'block',reducedMotion:'reduce'});
+  const {page}=await app(context,false,{keepOwner:true});
+  const toggle=page.locator('#wfSidebarSearchToggle'),field=page.locator('#wfSidebarSearch'),results=page.locator('#wfSearchResults');
+  await page.waitForFunction(()=>document.querySelector('#wfMarkHelpNav')?.dataset.wfDirectoryManaged==='true');
+  await page.evaluate(async()=>{
+    await WFAccountAccess.service.createAccount({role:'sales',name:'Directory staff',username:'directory_staff',password:'Staff-Directory-390',permissions:['search.view','files.view','invoices.view']});
+    setLang('en');wfSetSidebarCollapsed(false);wfBackupCloseRestoreModal?.();
+  });
+  assert.deepEqual(await page.locator('#wf-nav-main [data-wf-section]').evaluateAll(groups=>groups.map(g=>g.dataset.wfSection)),['home','sales','catalog','production','finance','team','settings']);
+  assert.equal(await page.locator('#wf-nav-main .nav-item').evaluateAll(items=>items.every(item=>item.closest('[data-wf-section]'))),true);
+  await toggle.click();await field.fill('drafting');
+  assert.equal(await results.locator('button').count(),1);
+  assert.equal(await results.locator('.wf-result-section').innerText(),'Design and production');
+  await field.fill('no-such-page-390');assert.equal(await results.getByRole('button').count(),0);
+  assert.ok((await results.innerText()).trim());
+  await field.press('Escape');assert.equal(await toggle.evaluate(el=>el===document.activeElement),true);
+  await toggle.click();await field.fill('documents');await field.press('ArrowDown');
+  const files=results.locator('[data-page="files"]');
+  assert.equal(await files.evaluate(el=>el===document.activeElement),true);
+  await files.press('Enter');await page.waitForFunction(()=>document.querySelector('.page.active')?.id==='page-files');
+  await page.waitForFunction(()=>document.querySelector('[data-wf-section="team"] .wf-group-toggle').getAttribute('aria-expanded')==='true');
+  assert.equal(await page.locator('[data-wf-module-route="files"]').getAttribute('aria-current'),'page');
+  await page.evaluate(()=>WFAccountAccess.service.signOut()).catch(()=>{});
+  await page.locator(user).fill('directory_staff');await page.locator(pass).fill('Staff-Directory-390');await page.locator(submit).click();
+  await page.waitForFunction(()=>WFAccountAccess.actor()?.username==='directory_staff'&&document.documentElement.dataset.wfAccountState==='ready');
+  await page.evaluate(()=>{setLang('en');wfSetSidebarCollapsed(false);});
+  await page.waitForFunction(()=>document.querySelector('[data-wf-module-route="files"]').dataset.wfNavUnavailable==='true');
+  assert.equal(await page.evaluate(()=>WFAccountAccess.can('files.view')),true);
+  await toggle.click();await field.fill('documents');assert.equal(await results.getByRole('button').count(),0);
+  await field.fill('drafting');assert.equal(await results.getByRole('button').count(),0);
+  await field.fill('invoices');assert.equal(await results.getByRole('button').count(),1);
+  await field.press('Enter');await page.waitForFunction(()=>document.querySelector('.page.active')?.id==='page-invoices'&&document.querySelector('#wfSearchDialog').hidden);
+  assert.equal(await page.locator('[data-wf-section="production"]').isVisible(),false);
+});
+
 test('an unavailable optional Drive configuration does not block employee sign-in and is usable when it arrives',async t=>{
   const browser=await launch();t.after(()=>browser.close());
   const context=await browser.newContext({serviceWorkers:'block'});let release;

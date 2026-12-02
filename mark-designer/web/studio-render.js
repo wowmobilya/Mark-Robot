@@ -47,7 +47,7 @@
     const width=Math.round(bound(view.width,160,2048,2048)),height=Math.round(bound(view.height,120,1536,1536));
     const yaw=bound(view.yaw,-Math.PI*2,Math.PI*2,-.97),elevation=bound(view.elevation,.07,1.45,.40);
     progress("mesh",0);
-    const mesh=orbitMesh(spec),cam=cameraFor(mesh,orbitBasis(yaw,elevation),width,height,.81);
+    const mesh=orbitMesh(spec,view.cadBases),cam=cameraFor(mesh,orbitBasis(yaw,elevation),width,height,.81);
     const size=1024,lamp=cameraFor(mesh,orbitBasis(-1.90,.96),size,size,.88);
     const shadow=new Float32Array(size*size).fill(-Infinity),depth=new Float32Array(width*height).fill(-Infinity);
     raster(mesh,lamp,size,size,()=> (i,z)=>{if(z>shadow[i])shadow[i]=z;},fraction=>progress("shadow",3+9*fraction));

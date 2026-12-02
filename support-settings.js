@@ -20,8 +20,17 @@
   const host=workspace.querySelector('.wf-settings-content'),sidebar=doc.getElementById('sidebar'),dialog=el('dialog',null,'wf-app-dialog');
   const dismiss=button(t(5),()=>dialog.close());dialog.append(dismiss);doc.body.append(dialog);
   dialog.setAttribute('aria-label',t(0));const shortcut=button(t(0),()=>{
-    if(!stateKey()||dialog.open)return;root.closeSidebar?.();dialog.append(panel);dialog.showModal();active=true;panel.style.display='block';list();
-  });shortcut.hidden=true;sidebar?.append(shortcut);
+    if(!stateKey()||dialog.open||root.WFAccountAccess?.can?.('settings.view'))return;root.closeSidebar?.();dialog.append(panel);dialog.showModal();active=true;panel.style.display='block';list();
+  });shortcut.hidden=true;
+  const supportGroup=sidebar?.querySelector?.('[data-wf-section="settings"]');
+  const shortcutCaption=supportGroup?el('span',t(0)):shortcut;
+  if(supportGroup){
+    shortcut.id='wfEmployeeSupportNav';shortcut.className='nav-item';
+    shortcut.dataset.wfNavUnavailable='true';shortcut.setAttribute('aria-haspopup','dialog');
+    const symbol=el('span',null,'nav-icon');symbol.setAttribute('aria-hidden','true');
+    symbol.innerHTML=root.WFOperations?.icon?.('message-circle')||'';
+    shortcut.replaceChildren(symbol,shortcutCaption);supportGroup.append(shortcut);
+  }else sidebar?.append(shortcut);
   const stateKey=()=>{const s=client.getSnapshot();return s?.authenticated&&s.connection==='online'&&root.navigator.onLine!==false&&s.currentAccount?.id&&s.workspaceId?JSON.stringify([s.workspaceId,s.currentAccount.id]):'';};
   let active=false,seq=0,scope='',notice,body;
   const live=key=>active&&seq===key&&scope&&stateKey()===scope;
@@ -104,7 +113,9 @@
     else{active=true;panel.style.display='block';tab.classList.add('active');list();}return result;};
   dialog.addEventListener('close',()=>{close();host.append(panel);});
   function changed(){
-    const next=stateKey();shortcut.hidden=!next||root.WFAccountAccess?.can?.('settings.view')===true;
+    const next=stateKey(),unavailable=!next||root.WFAccountAccess?.can?.('settings.view')===true;
+    if(supportGroup&&shortcut.dataset.wfNavUnavailable!==String(unavailable))shortcut.dataset.wfNavUnavailable=String(unavailable);
+    if(unavailable||shortcut.dataset.wfDirectoryManaged!=='true')shortcut.hidden=unavailable;
     if(dialog.open&&!next){dialog.close();close();return;}
     if(active&&!dialog.open&&root.WFAccountAccess?.can?.('settings.view')!==true){close();return;}
     if(active&&scope!==next)list();
@@ -122,5 +133,5 @@
     settings?.addEventListener('close',()=>{if(!settings.open&&!dialog.open)close();});
   }
   if(doc.readyState==='loading'||!doc.getElementById('wfSettingsDialog'))doc.addEventListener('DOMContentLoaded',observeSettingsClose,{once:true});else observeSettingsClose();
-  new MutationObserver(()=>{tabCaption.textContent=shortcut.textContent=t(0);dismiss.textContent=t(5);dialog.setAttribute('aria-label',t(0));if(active)list();}).observe(doc.documentElement,{attributes:true,attributeFilter:['lang']});
+  new MutationObserver(()=>{tabCaption.textContent=shortcutCaption.textContent=t(0);dismiss.textContent=t(5);dialog.setAttribute('aria-label',t(0));if(active)list();}).observe(doc.documentElement,{attributes:true,attributeFilter:['lang']});
 })(window);

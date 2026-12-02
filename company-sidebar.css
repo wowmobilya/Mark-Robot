@@ -1,0 +1,334 @@
+/* Company navigation uses the shell's shared surface, focus and selected-state colours.
+   Keep the compact icon rail, printable pages and fullscreen workspaces on their own rules. */
+@media screen {
+  html body #sidebar:not(.wf-icon-rail) {
+    --sidebar-edge: clamp(8px, 1vw, 14px);
+    padding-inline: var(--sidebar-edge) !important;
+    padding-block-end: max(6px, env(safe-area-inset-bottom, 0px)) !important;
+    overscroll-behavior: contain;
+  }
+
+  html body #sidebar:not(.wf-icon-rail) #wfSidebarBrand {
+    min-height: 56px !important;
+    margin: 0 2px 3px !important;
+    padding-block: 3px !important;
+  }
+  html body #sidebar:not(.wf-icon-rail) #wfSidebarBrand::before {
+    inline-size: 46px;
+    block-size: 46px;
+  }
+  html body #sidebar:not(.wf-icon-rail) > #wfSidebarClose {
+    inset-block-start: 6px !important;
+  }
+  html body #sidebar:not(.wf-icon-rail) > #wfSidebarSearchToggle,
+  html body #sidebar:not(.wf-icon-rail) > .wf-search-inline {
+    min-height: 44px !important;
+    margin: 4px 2px 8px;
+    border: 1px solid var(--border) !important;
+    border-radius: 12px !important;
+    background: var(--input) !important;
+  }
+  html body #sidebar:not(.wf-icon-rail) > #wfSidebarSearchToggle,
+  html body #sidebar:not(.wf-icon-rail) > .wf-search-inline input {
+    color: var(--text) !important;
+    font: inherit;
+  }
+  html body #sidebar:not(.wf-icon-rail) > #wfSidebarSearchToggle svg {
+    flex: none;
+    inline-size: 18px;
+    block-size: 18px;
+    color: var(--ui-accent);
+  }
+
+  html body #sidebar:not(.wf-icon-rail) #wf-nav-main:not(.wf-nav-paged) {
+    flex: 1 1 auto;
+    min-block-size: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-rows: max-content;
+    align-content: start;
+    gap: 1px;
+    padding: 2px 2px 8px;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    overscroll-behavior-y: contain;
+    scroll-padding-block: 6px;
+  }
+
+  /* One list, with disclosure rather than a raised card around every group. */
+  html body #sidebar:not(.wf-icon-rail) #wf-nav-main .wf-nav-group {
+    gap: 2px;
+    margin: 0;
+    padding: 0 0 2px !important;
+    border: 0;
+    box-shadow: none;
+    background: transparent !important;
+  }
+  html body #sidebar:not(.wf-icon-rail) .wf-group-toggle:has(.wf-group-icon) {
+    display: grid;
+    grid-template-columns: 30px minmax(0, 1fr) auto 12px;
+    grid-template-rows: auto auto;
+    align-items: center;
+    gap: 1px 8px;
+    min-height: 50px;
+    padding: 7px 9px;
+    border: 0;
+    border-radius: 11px;
+    color: var(--text);
+    background: transparent;
+  }
+  html body #sidebar:not(.wf-icon-rail) .wf-group-toggle > .wf-group-icon {
+    grid-column: 1;
+    grid-row: 1 / 3;
+    display: grid;
+    place-items: center;
+    min-inline-size: 0;
+    inline-size: 30px;
+    block-size: 34px;
+    color: var(--ui-accent);
+  }
+  html body #sidebar > .wf-search-inline .wf-search-inline-clear {
+    flex: 0 0 44px; min-width: 44px; min-height: 44px;
+  }
+  #sidebar .wf-group-icon svg { inline-size: 20px; block-size: 20px; }
+  html body #sidebar:not(.wf-icon-rail) .wf-group-toggle > .wf-group-label {
+    grid-column: 2;
+    grid-row: 1;
+    min-inline-size: 0;
+    font-size: .91rem;
+    font-weight: 730;
+    line-height: 1.4;
+    color: inherit;
+    text-align: start;
+  }
+  html body #sidebar:not(.wf-icon-rail) .wf-group-toggle > .wf-group-count {
+    grid-column: 3;
+    grid-row: 1 / 3;
+    padding-inline: 2px;
+    color: var(--text2);
+    font-variant-numeric: tabular-nums;
+    font-size: .75rem;
+    font-weight: 600;
+    text-align: center;
+  }
+  html body #sidebar:not(.wf-icon-rail) .wf-group-toggle > .wf-group-hint {
+    grid-column: 2;
+    grid-row: 2;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-inline-size: 0;
+    font: inherit;
+    font-size: .75rem;
+    font-weight: 450;
+    line-height: 1.35;
+    color: var(--text2);
+  }
+  html body #sidebar:not(.wf-icon-rail) .wf-group-toggle:has(.wf-group-icon)::after {
+    grid-column: 4;
+    grid-row: 1 / 3;
+    color: var(--text2);
+  }
+  html body #sidebar:not(.wf-icon-rail) .wf-group-toggle[aria-expanded="true"] {
+    background: var(--wash);
+    box-shadow: none;
+  }
+  html body #sidebar:not(.wf-icon-rail) .wf-group-toggle[aria-expanded="true"] > .wf-group-label {
+    grid-row: 1 / 3;
+  }
+  html body #sidebar:not(.wf-icon-rail) #wf-nav-main .nav-item {
+    min-height: 44px !important;
+    height: auto;
+    padding: 6px 8px !important;
+    margin: 0 !important;
+    gap: 7px !important;
+    text-align: start;
+    border-radius: 9px !important;
+    box-shadow: none !important;
+  }
+  html body #sidebar:not(.wf-icon-rail) #wf-nav-main .wf-nav-group:has(> .wf-group-toggle[aria-expanded="true"]) > :is(.nav-item,.wf-destination-row) {
+    margin-inline-start: 10px !important;
+    width: calc(100% - 10px) !important;
+  }
+  #sidebar .wf-destination-row { min-width: 0; }
+  html body #sidebar:not(.wf-icon-rail) #wf-nav-main .wf-context-actions {
+    margin-inline: 16px 3px;
+    border-inline-start: 2px solid var(--border);
+    padding-inline: 8px 0;
+    gap: 2px;
+  }
+  html body #sidebar .wf-destination-toggle,
+  html body #sidebar .wf-context-actions button {
+    min-height: 44px;
+    touch-action: manipulation;
+  }
+  html body #sidebar:not(.wf-icon-rail) #wf-nav-main .nav-item > span:nth-child(2),
+  html body #sidebar .wf-context-actions button {
+    min-inline-size: 0;
+    white-space: normal !important;
+    overflow-wrap: anywhere;
+  }
+
+  html body #sidebar.wf-searching:not(.wf-icon-rail) #wfSearchDialog {
+    flex: 1 1 auto;
+    min-block-size: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+  html body #sidebar #wfSearchResults button {
+    min-width: 0;
+    min-height: 48px;
+    display: grid;
+    grid-template-columns: 30px minmax(0, 1fr);
+    align-items: center;
+    gap: 1px 9px;
+    text-align: start;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  #sidebar #wfSearchResults .wf-result-icon { grid-column: 1; grid-row: 1 / 3; }
+  #sidebar #wfSearchResults .wf-result-icon img {
+    display: block; inline-size: 20px; block-size: 20px; object-fit: contain;
+  }
+  #sidebar #wfSearchResults .wf-result-section {
+    grid-column: 2; grid-row: 2;
+    min-width: 0;
+    color: var(--text2);
+    font-size: .75rem;
+  }
+  html body #sidebar:not(.wf-icon-rail) #wfDevCredit,
+  html body #sidebar:not(.wf-icon-rail) #wfAccountSession {
+    flex: none;
+    box-sizing: border-box;
+    inline-size: calc(100% - 4px);
+    min-height: 44px;
+    margin: 3px 2px;
+    padding: 5px 9px;
+    color: var(--text);
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 11px;
+  }
+  html body #sidebar:not(.wf-icon-rail) #wfDevCredit { grid-template-columns: 28px minmax(0, 1fr) 8px; }
+  #sidebar #wfDevCredit svg { width: 28px; height: 28px; padding: 4px; }
+  html body #sidebar :is(button,input):focus-visible {
+    outline: 2px solid var(--ui-accent) !important;
+    outline-offset: -2px !important;
+  }
+}
+
+@media screen and (min-width: 1025px) {
+  html body #sidebar.wf-icon-rail #wf-nav-main[data-wf-directory="true"] {
+    display: grid;
+    grid-template-columns: minmax(0,1fr);
+    align-content: start;
+    justify-items: center;
+    gap: 4px;
+    min-block-size: 0;
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
+  }
+  html body #sidebar.wf-icon-rail #wf-nav-main[data-wf-directory="true"] .wf-nav-group {
+    border: 0; margin: 0; background: transparent; box-shadow: none;
+  }
+  html body #sidebar.wf-icon-rail #wf-nav-main[data-wf-directory="true"] .wf-group-toggle {
+    display: grid;
+    place-items: center;
+    position: relative;
+    min-inline-size: 44px; inline-size: 44px; min-block-size: 44px;
+    padding: 4px; border: 0; border-radius: 11px;
+    background: transparent; color: var(--text);
+  }
+  html body #sidebar.wf-icon-rail .wf-group-icon { display: grid; place-items: center; }
+  html body #sidebar.wf-icon-rail .wf-group-toggle::after { display: none; }
+  html body #sidebar.wf-icon-rail .wf-group-toggle > :is(.wf-group-label,.wf-group-hint,.wf-group-count),
+  html body #sidebar.wf-icon-rail #wfAccountSession > span:nth-child(2) {
+    position: absolute; inline-size: 1px; block-size: 1px; margin: -1px; padding: 0;
+    overflow: hidden; white-space: nowrap; clip-path: inset(50%);
+  }
+  html body #sidebar.wf-icon-rail #wfAccountSession {
+    position: relative; display: grid; place-items: center; margin: 3px auto; padding: 0;
+    inline-size: 44px; min-block-size: 44px;
+  }
+  html body #sidebar.wf-icon-rail #wfAccountSession .wf-founder-check:not([hidden]) {
+    position: absolute; inset-block-start: 3px; inset-inline-end: 2px;
+  }
+  html:root { --side-w: clamp(280px, 23vw, 336px); }
+}
+@media screen and (max-width: 1024px) {
+  html body #sidebar:not(.wf-icon-rail) {
+    width: min(360px, calc(100vw - 24px)) !important;
+    max-width: calc(100vw - 24px) !important;
+  }
+  #sidebar > .wf-search-inline input { font-size: 16px !important; }
+}
+/* A large tablet rotates between a portrait overlay and the desktop dock.
+   The content has no reserved rail space while the overlay is closed. */
+@media screen and (min-width: 1025px) and (max-width: 1366px) and (hover: none) and (pointer: coarse) and (orientation: portrait) {
+  html:root { --side-w: 0px !important; }
+  html body #mainContent, html.wf-sidebar-collapsed body #mainContent {
+    margin-inline: 0 !important;
+  }
+  html:root body aside#sidebar:not(.wf-icon-rail) {
+    --drawer-closed-x: 100%;
+    top: 0 !important; bottom: 0 !important;
+    height: auto !important; max-height: min(100dvh, var(--drawer-viewport, 100dvh)) !important;
+    width: min(360px, calc(100vw - 24px)) !important;
+    padding-block-start: max(10px, env(safe-area-inset-top, 0px)) !important;
+    touch-action: pan-y; z-index: 1200 !important;
+    transform: translateX(var(--drawer-closed-x)) !important;
+    background: var(--card) !important;
+  }
+  html:root[dir="ltr"] body aside#sidebar { --drawer-closed-x: -100%; }
+  html:root body aside#sidebar:not(.wf-icon-rail).open { transform: none !important; pointer-events: auto; }
+  html body #sideOv { z-index: 1100 !important; background: rgb(19 30 46 / 30%); }
+  html body #sideOv.open { display: block; pointer-events: auto; }
+  html.wf-sidebar-collapsed body #sidebar:not(.wf-icon-rail) #wfSidebarBrand { display: flex !important; }
+  html.wf-sidebar-collapsed body #sidebar:not(.wf-icon-rail) .nav-item > span:nth-child(2),
+  html.wf-sidebar-collapsed body #sidebar:not(.wf-icon-rail) > #wfSidebarSearchToggle span { display: inline !important; }
+  html.wf-sidebar-collapsed body #sidebar:not(.wf-icon-rail) .nav-item .nav-badge:not([hidden]) { display: inline-flex !important; }
+  html.wf-sidebar-collapsed body #sidebar:not(.wf-icon-rail) .nav-item:not([hidden]) {
+    grid-template-columns: 32px minmax(0,1fr) auto !important; justify-items: stretch;
+  }
+  html.wf-sidebar-collapsed body #sidebar:not(.wf-icon-rail) > #wfSidebarSearchToggle { justify-content: flex-start; }
+}
+@media screen and (max-height: 540px) {
+  html body #sidebar:not(.wf-icon-rail) #wfSidebarBrand { min-height: 44px !important; }
+  html body #sidebar:not(.wf-icon-rail) #wfSidebarBrand::before { inline-size: 36px; block-size: 36px; }
+  html body #sidebar:not(.wf-icon-rail) > #wfSidebarClose { inset-block-start: 2px !important; }
+  html body #sidebar.wf-searching > :is(#wfDevCredit,#wfAccountSession) { display: none !important; }
+}
+@media screen and (max-height: 340px) {
+  /* In landscape and at high zoom, scroll the whole drawer so fixed controls
+     cannot consume all of the space needed to reach the last destination. */
+  html body #sidebar:not(.wf-icon-rail):not(.wf-searching) { overflow-y: auto !important; }
+  html body #sidebar:not(.wf-icon-rail):not(.wf-searching) > #wfSidebarClose {
+    position: sticky !important; align-self: flex-end; flex-shrink: 0;
+    margin-block-end: -44px; z-index: 2;
+  }
+  html body #sidebar:not(.wf-icon-rail):not(.wf-searching) #wf-nav-main:not(.wf-nav-paged) {
+    flex: none;
+    overflow: visible !important;
+  }
+}
+@media screen and (hover: hover) {
+  html body #sidebar:not(.wf-icon-rail) .wf-group-toggle:hover,
+  html body #sidebar:not(.wf-icon-rail) #wfSearchResults button:hover { background: var(--wash); }
+}
+@media screen and (prefers-reduced-motion: reduce) {
+  html body #sidebar, html body #sidebar *, html body #sidebar ::after {
+    animation: none !important; transition: none !important; scroll-behavior: auto !important;
+  }
+}
+@media screen {
+  html[data-wf-motion="reduced"] body #sidebar,
+  html[data-wf-motion="reduced"] body #sidebar *,
+  html[data-wf-motion="reduced"] body #sidebar ::after {
+    animation: none !important; transition: none !important; scroll-behavior: auto !important;
+  }
+}
+@media (forced-colors: active) {
+  #sidebar .wf-group-toggle[aria-expanded="true"], #sidebar .nav-item[aria-current="page"] {
+    outline: 1px solid Highlight; outline-offset: -1px;
+  }
+}

@@ -32,7 +32,30 @@
     if(!pane||!photo)return;
     const block=document.createElement("div"),render=document.createElement("button"),feedback=document.createElement("p");
     block.className="analysis";render.id="photoModelRender";render.type="button";render.className="secondary";feedback.setAttribute("role","status");
-    block.append(render,feedback);pane.append(block);
+    const files=document.createElement("button");files.id="photoModelFiles";files.type="button";files.className="secondary";
+    const fileWords={
+      ar:["مراجعة ملفات STEP وDXF","حدّد محيط القطعة من الصورة أو افتح موديلًا من اقتراحاتها أولًا."],
+      en:["Review STEP and DXF files","Trace a part from this image or open one of its suggested models first."],
+      tr:["STEP ve DXF dosyalarını incele","Önce fotoğraftan bir parça çizin veya önerilen modeli açın."],
+      fr:["Vérifier les fichiers STEP et DXF","Tracez une pièce sur cette photo ou ouvrez un modèle proposé."],
+      ru:["Проверить файлы STEP и DXF","Сначала обведите деталь на фото или откройте предложенную модель."]
+    };
+    const terms=()=>fileWords[window.DesignerLanguage?.current?.()]||fileWords.ar;
+    let linked=null;
+    document.addEventListener("designer-photo-applied",()=>{linked={file:sourceImage,family:document.getElementById("family").value};refresh();});
+    document.addEventListener("designer-scope-change",()=>{linked=null;refresh();});
+    document.addEventListener("designer-photo-unlinked",()=>{linked=null;});
+    function linkedModel(){return linked&&linked.file===sourceImage&&linked.family===document.getElementById("family").value;}
+    function requirePhotoModel(){
+      if(linkedModel())return true;
+      feedback.textContent=terms()[1];document.getElementById("photoMeasureToggle")?.focus();return false;
+    }
+    files.onclick=()=>{
+      if(!requirePhotoModel())return;
+      document.getElementById("filesTool").click();
+      const review=document.getElementById("review");review.scrollIntoView({block:"center"});review.focus({preventScroll:true});
+    };
+    block.append(render,files,feedback);pane.append(block);
     const target=()=>blenderAvailable?document.getElementById("catalogRender"):studio;
     const output=()=>blenderAvailable?document.getElementById("catalogRenderState"):document.getElementById("renderState");
     const text=()=>words[window.DesignerLanguage?.current?.()]||words.ar;
@@ -40,12 +63,13 @@
     function refresh(){
       block.hidden=!photo.getAttribute("src");
       if(block.hidden)return;
-      render.disabled=!target();render.textContent=window.MarkRun?.active(target())?tr()[1]:text()[blenderAvailable?1:0];
+      files.textContent=terms()[0];render.disabled=!target();render.textContent=window.MarkRun?.active(target())?tr()[1]:text()[blenderAvailable?1:0];
       const fields=["name","material"].map(id=>document.getElementById(id)?.value?.trim()).filter(Boolean);
       const summary=fields.length?fields.join(" · ")+" — ":"";
       feedback.textContent=watching&&output()?.textContent?output().textContent:summary+text()[!target()?4:blenderAvailable?3:2];
     }
     render.onclick=()=>{
+      if(!window.MarkRun?.active(target())&&!requirePhotoModel())return;
       const tracing=document.getElementById("traceCanvas");
       if(!window.MarkRun?.active(target())&&(typeof pieceDirty!=="undefined"&&pieceDirty||tracing&&!tracing.hidden)){
         watching=false;feedback.textContent=text()[5];return;

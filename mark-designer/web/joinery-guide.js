@@ -24,7 +24,7 @@
       const item=catalogue.find(v=>v.reference && v.reference===h.reference && v.manufacturer===h.manufacturer);
       return {...h,...(item?.technical?{technical:item.technical}:{})};
     });
-    const joint=spec.parameters?.joint, disassembly=explicit.length?explicit:[t[7],t[joint==="minifix"?8:joint==="screws"?9:10]];
+    const joint=spec.parameters?.joint, disassembly=explicit.length?explicit:joint==="unspecified"?[t[7]]:[t[7],t[joint==="minifix"?8:joint==="screws"?9:10]];
     return {name:spec.name,language:lang,groups:[...groups].map(([label,partIds])=>({label,partIds})),assembly,disassembly,hardware,notes:[]};
   }
   const el=(tag,value)=>{const node=document.createElement(tag);if(value!==undefined)node.textContent=value;return node;};

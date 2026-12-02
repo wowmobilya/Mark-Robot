@@ -41,7 +41,7 @@ function orbitGrainAxis(poly,transverse){
   const angle=(Math.hypot(diff,twice)<1e-8?0:.5*Math.atan2(twice,diff))+(transverse?Math.PI/2:0);
   return [Math.cos(angle),Math.sin(angle)];
 }
-function orbitMesh(spec){
+function orbitMesh(spec,cadBases){
   if(!Array.isArray(spec.parts)||!spec.parts.length||spec.parts.length>256)throw Error("راجع عدد قطع الموديل.");
   const total=spec.parts.reduce((s,p)=>s+(p.outline?.length||0),0);
   if(total>40000)throw Error("المحيط التفصيلي أكبر من حد المعاينة على الجهاز.");
@@ -53,7 +53,12 @@ function orbitMesh(spec){
     // A split veneer around the inset is laid from one sheet across both faces.
     const sheet=p.plane==="xy"&&/-Walnut-(End|Field)$/.test(p.id);
     const axis=sheet?(p.grain==="transverse"?[0,1]:[1,0]):orbitGrainAxis(poly,p.grain==="transverse");
-    const vec=(u,v,z)=>{const r=[0,0,0];r[axes[0]]=u;r[axes[1]]=v;r[axes[2]]=z;return r;};
+    const basis=cadBases?.[parts.length];
+    if(basis&&(!Array.isArray(basis)||basis.length!==3||!basis.every(row=>Array.isArray(row)&&row.length===3&&row.every(Number.isFinite))))throw Error("Invalid CAD orientation");
+    const vec=(u,v,z)=>{
+      if(basis)return [0,1,2].map(i=>basis[0][i]*u+basis[1][i]*v+basis[2][i]*z);
+      const r=[0,0,0];r[axes[0]]=u;r[axes[1]]=v;r[axes[2]]=z;return r;
+    };
     const localLo=[Infinity,Infinity,Infinity],localHi=[-Infinity,-Infinity,-Infinity];
     for(const [u,v] of poly){
       for(const z of [0,t]){
@@ -105,6 +110,8 @@ function orbitFinish(material,colorHex){
   const name=String(material||"").toLowerCase();
   const wood=(kind,color,period)=>({kind,color,period});
   const tinted=/^#[0-9a-f]{6}$/i.test(colorHex)?[1,3,5].map(i=>parseInt(colorHex.slice(i,i+2),16)/255):null;
+  if(name==="upholstery")return wood("upholstery",tinted||[.49,.63,.63],[74,74]);
+  if(name==="foam")return wood("foam",tinted||[.85,.86,.65],[85,85]);
   if(/burgundy|rosso|bordeaux|عنابي/.test(name)||(/marble/.test(name)&&tinted&&tinted[0]>1.32*tinted[1]))return wood("burgundy_marble",tinted||[.42,.12,.15],[810,620]);
   if(/travert|تراف|تراڤ/.test(name))return wood("travertine",[.82,.76,.65],[700,430]);
   if(/marble|mermer|رخام/.test(name))return wood("marble",[.88,.89,.88],[760,700]);
@@ -162,7 +169,11 @@ function orbitTexture(kind){
     }else if(kind==="travertine"){
       const bend=y+.068*(noise(x,y,5,4)-.5);
       tone=.48*(noise(x,bend,4,28)-.5)+.12*(noise(x,y,8,9)-.5)-.99*Math.max(0,noise(x,bend,59,95)-.66);
-    }else tone=.015*(random[index]-.5);
+    }else if(kind==="upholstery"){
+      const weave=Math.sin(2*Math.PI*32*x)*Math.cos(2*Math.PI*32*y);
+      tone=.31*weave+.34*(random[index]-.5)+.16*(noise(x,y,11,9)-.5);
+    }else if(kind==="foam")tone=.55*(random[index]-.5)+.08*(noise(x,y,33,29)-.5);
+    else tone=.015*(random[index]-.5);
     data[index]=Math.max(0,Math.min(255,Math.round(128+255*tone)));
   }
   orbitTextures.set(kind,data);return data;

@@ -135,7 +135,7 @@
 كومودينو بفتحة ورف|Open nightstand with shelf|Raflı açık komodin|Chevet ouvert avec étagère|Тумбочка с открытой полкой
 خزانة بثلاثة أدراج|Three-drawer dresser|Üç çekmeceli şifonyer|Commode à trois tiroirs|Комод с тремя ящиками
 خزانة ملابس ببابين|Two-door wardrobe|İki kapılı gardırop|Armoire à deux portes|Двухдверный шкаф
-هيكل برجيه بمسندين خشبيين|Armchair frame with wooden arms|Ahşap kolçaklı berjer iskeleti|Ossature de fauteuil à accoudoirs en bois|Каркас кресла с деревянными подлокотниками
+هيكل كرسي مفرد بمسندين خشبيين|Armchair frame with wooden arms|Ahşap kolçaklı berjer iskeleti|Ossature de fauteuil à accoudoirs en bois|Каркас кресла с деревянными подлокотниками
 أنشئ المعاينة عند إيقاف الإملاء|Build preview when I stop dictation|Dikteyi durdurunca önizleme oluştur|Créer l’aperçu à l’arrêt de la dictée|Построить модель после остановки диктовки
 هيكل كنبة خشبي|Wooden sofa frame|Ahşap kanepe iskeleti|Ossature de canapé en bois|Деревянный каркас дивана
 مستطيل|Rectangle|Dikdörtgen|Rectangle|Прямоугольник
@@ -143,6 +143,7 @@
 بيضاوي|Oval|Oval|Ovale|Овал
 دائري|Round|Yuvarlak|Rond|Круг
 مينيفكس وأوتاد|Minifix and dowels|Minifix ve kavela|Minifix et tourillons|Минификс и шканты
+طريقة الربط غير محددة|Joint method unspecified|Birleşim yöntemi belirtilmedi|Assemblage non précisé|Способ соединения не указан
 براغي|Screws|Vidalar|Vis|Шурупы
 أوتاد وغراء|Dowels and glue|Kavela ve tutkal|Tourillons et colle|Шканты и клей
 ترابط القطع|Part connections|Parça bağlantıları|Liaisons des pièces|Соединения деталей
@@ -199,6 +200,35 @@
 توقّف الإملاء. يمكنك مراجعة النص وإكماله بالكتابة.|Dictation stopped. Check the text and continue typing.|Dikte durdu. Metni kontrol edip yazmaya devam edin.|Dictée arrêtée. Relisez et complétez le texte.|Диктовка остановлена. Проверьте и дополните текст.
 راجع الملف ثم اضغط فتح للتحرير.|Review the file, then choose Open for editing.|Dosyayı inceleyip Düzenlemek için aç’ı seçin.|Vérifiez le fichier puis choisissez Ouvrir pour modifier.|Проверьте файл и нажмите «Открыть для редактирования».
 تظهر هنا تفاصيل الصورة بعد تحليلها.|Photo details appear after analysis.|Analizden sonra fotoğraf ayrıntıları burada görünür.|Les détails de la photo apparaîtront après l’analyse.|Сведения о фото появятся после анализа.
+ثبّت اللوحين الجانبيين أسفل السطح حسب المنظور.|Fit both side panels under the top as shown.|İki yan paneli görünüşe göre tablanın altına sabitleyin.|Fixez les deux panneaux latéraux sous le plateau selon la vue.|Закрепите обе боковины под столешницей по чертежу.
+افحص استواء السطح وثبات الطاولة.|Check that the top is level and the table is stable.|Tablanın düzlüğünü ve masanın dengesini kontrol edin.|Vérifiez le niveau du plateau et la stabilité de la table.|Проверьте горизонтальность столешницы и устойчивость стола.
+ثبّت الجانبين أسفل سطح الطاولة الجانبية.|Fasten both sides under the side-table top.|Yan sehpanın iki yanını tablanın altına sabitleyin.|Fixez les deux côtés sous le plateau de la table d’appoint.|Закрепите боковины под столешницей приставного столика.
+افحص استقرار القاعدة واتجاه عرض العروق.|Check base stability and the orientation of the visible grain.|Tabanın dengesini ve görünen damar yönünü kontrol edin.|Vérifiez la stabilité de la base et le sens du veinage apparent.|Проверьте устойчивость основания и направление видимых волокон.
+ركّب الجانبين والقواطع فوق القاعدة حسب المنظور.|Fit the sides and dividers on the base as shown.|Yanları ve bölmeleri görünüşe göre tabana takın.|Montez les côtés et les cloisons sur la base selon la vue.|Установите боковины и перегородки на основание по чертежу.
+ثبّت السطح العلوي وافحص فتحات مرور الأسلاك المطلوبة قبل التصنيع.|Fit the top and check cable openings before fabrication.|Üst tablayı takın ve imalattan önce kablo geçişlerini kontrol edin.|Fixez le dessus et vérifiez les passages de câbles avant fabrication.|Закрепите верх и проверьте отверстия для кабелей до изготовления.
+اربط لوحي الرأس والقدم بالجانبين.|Join the headboard and footboard to the sides.|Baş ve ayak uçlarını yan kayıtlara bağlayın.|Reliez la tête et le pied de lit aux côtés.|Соедините изголовье и изножье с боковинами.
+ثبّت حاملَي الشرائح والجسر الوسطي ثم وزّع الشرائح.|Fit both slat supports and the centre beam, then space the slats.|İki lata desteğini ve orta kirişi sabitleyip lataları dağıtın.|Fixez les deux supports de lattes et la traverse centrale puis répartissez les lattes.|Закрепите опоры ламелей и центральную балку, затем разложите ламели.
+قارن المساحة الداخلية مع قياس المرتبة وراجع قدرة التحميل.|Check the opening against the mattress size and verify load capacity.|İç ölçüleri yatakla karşılaştırın ve taşıma kapasitesini doğrulayın.|Comparez les dimensions intérieures au matelas et vérifiez la capacité de charge.|Сверьте внутренний проём с матрасом и проверьте несущую способность.
+ثبّت جانبي الكومودينو بين القاعدة والسطح.|Fit the nightstand sides between the base and top.|Komodinin yanlarını taban ve üst tabla arasına takın.|Fixez les côtés du chevet entre la base et le dessus.|Закрепите боковины тумбочки между основанием и верхом.
+ركّب الرف داخل الفتحة ثم ثبّت الظهر.|Fit the shelf in the opening, then attach the back.|Rafı açıklığa yerleştirip arkalığı sabitleyin.|Placez l’étagère dans l’ouverture puis fixez le dos.|Установите полку в проём и закрепите заднюю стенку.
+جمّع الهيكل ثم ثبّت الظهر.|Assemble the carcass and attach the back.|Gövdeyi birleştirip arkalığı sabitleyin.|Assemblez le caisson puis fixez le dos.|Соберите корпус и закрепите заднюю стенку.
+ركّب صندوق كل درج وأضف واجهته.|Assemble each drawer box and attach its front.|Her çekmece kutusunu birleştirip önünü takın.|Assemblez chaque tiroir et fixez sa façade.|Соберите каждый ящик и закрепите его фасад.
+راجع خلوص السكة الفعلي من مواصفة الإكسسوار قبل تفريز الصناديق.|Check the slide clearance against its specification before machining the drawers.|Çekmeceleri işlemeden önce ray boşluğunu donanım şartnamesinden kontrol edin.|Vérifiez le jeu des coulisses selon leur fiche avant d’usiner les tiroirs.|Перед обработкой ящиков уточните зазор по спецификации направляющих.
+ركّب الهيكل والقاطع الوسطي ثم الرفين.|Assemble the carcass and centre divider, then fit the two shelves.|Gövde ile orta bölmeyi birleştirip iki rafı takın.|Assemblez le caisson et la cloison centrale puis posez les deux étagères.|Соберите корпус с центральной перегородкой, затем установите две полки.
+ثبّت الظهر واضبط البابين وفق قالب المفصلة والخلوص المطلوب.|Attach the back and align both doors using the hinge template and required clearance.|Arkalığı takın ve iki kapağı menteşe şablonuna ve gereken boşluğa göre ayarlayın.|Fixez le dos et réglez les deux portes selon le gabarit des charnières et le jeu requis.|Закрепите заднюю стенку и отрегулируйте дверцы по шаблону петель с нужным зазором.
+اربط الجانبين بالظهر والعارضة الأمامية.|Join the sides to the back and front rail.|Yanları arkalığa ve ön kayda bağlayın.|Reliez les côtés au dossier et à la traverse avant.|Соедините боковины со спинкой и передней царгой.
+ركّب العارضة الخلفية والدعامة الوسطى ثم سطح المقعد.|Fit the rear rail and centre support, then the seat deck.|Arka kaydı ve orta desteği taktıktan sonra oturma tablasını yerleştirin.|Montez la traverse arrière et le renfort central puis le plateau d’assise.|Установите заднюю царгу и среднюю опору, затем основание сиденья.
+راجع دعامات الحمل وسماكات الإسفنج قبل التنجيد.|Check the load-bearing supports and foam thickness before upholstery.|Döşemeden önce taşıyıcı destekleri ve sünger kalınlıklarını kontrol edin.|Vérifiez les supports porteurs et les épaisseurs de mousse avant garnissage.|До обивки проверьте несущие опоры и толщину поролона.
+جمّع جانبي كل طاولة مع سطحها حسب رقم القطعة.|Join each tabletop to its sides using the part numbers.|Her tablayı parça numaralarına göre yanlarıyla birleştirin.|Assemblez chaque plateau avec ses côtés selon les repères des pièces.|Соберите каждый столик по номерам деталей.
+أدخل الصغيرة ثم الوسطى من الجهة المفتوحة وتحقق من الخلوص.|Slide in the small table, then the middle table, from the open side and check clearance.|Açık taraftan önce küçük, sonra orta sehpayı sürün ve boşlukları kontrol edin.|Glissez la petite table puis la moyenne par le côté ouvert et vérifiez le jeu.|Задвиньте малый и средний столики с открытой стороны и проверьте зазоры.
+ثبّت الجانبين فوق القاعدة ثم ركّب الرف بينهما.|Fit the sides to the base, then fit the shelf between them.|Yanları tabana sabitleyip rafı aralarına takın.|Fixez les côtés sur la base puis posez l’étagère entre eux.|Закрепите боковины на основании и установите полку между ними.
+ثبّت السطح العلوي وافحص تعامد الجانبين.|Attach the top and check both sides for squareness.|Üst tablayı takıp yanların dikliğini kontrol edin.|Fixez le dessus et vérifiez l’équerrage des côtés.|Закрепите верх и проверьте прямые углы боковин.
+ثبّت الجانبين فوق القاعدة ثم ركّب السطح العلوي.|Fit the sides to the base, then attach the top.|Yanları tabana sabitleyip üst tablayı takın.|Fixez les côtés sur la base puis posez le dessus.|Закрепите боковины на основании и установите верх.
+افحص استواء القاعدة وتعامد الجانبين.|Check that the base is level and the sides are square.|Tabanın düzlüğünü ve yanların dikliğini kontrol edin.|Vérifiez le niveau de la base et l’équerrage des côtés.|Проверьте горизонтальность основания и прямые углы боковин.
+ثبّت اللوحين الجانبيين أسفل السطح حسب مواضعهما في المنظور.|Fit the two side panels below the top at the positions shown.|İki yan paneli tablanın altına gösterilen konumlarda sabitleyin.|Fixez les deux panneaux latéraux sous le plateau aux emplacements indiqués.|Закрепите боковины под столешницей в показанном положении.
+افحص استواء الطاولة بعد التجميع.|Check the table is level after assembly.|Montajdan sonra masanın düzlüğünü kontrol edin.|Vérifiez le niveau de la table après assemblage.|После сборки проверьте уровень стола.
+نظام الربط|Joinery|Birleştirme|Assemblage|Соединение
+حدّد مواضع ثقوب الوصلات من قالب الإكسسوار قبل التشغيل.|Mark the joint holes using the hardware template before machining.|İşlemeden önce bağlantı deliklerini donanım şablonuyla işaretleyin.|Repérez les perçages avec le gabarit de la ferrure avant usinage.|Перед обработкой разметьте отверстия по шаблону фурнитуры.
 مقارنة الأبعاد|Compare dimensions|Ölçüleri karşılaştır|Comparer les cotes|Сравнить размеры
 استخراج حدود القطعة|Extract part outline|Parça sınırını çıkar|Extraire le contour de la pièce|Извлечь контур детали
 عزل القطعة بالذكاء|Isolate the subject|Nesneyi arka plandan ayır|Isoler le sujet|Выделить объект
@@ -253,6 +283,7 @@
   }
   function refresh(){lang=window.DesignerLanguage?.current?.()||"ar";document.documentElement.lang=lang;document.documentElement.dir=lang==="ar"?"rtl":"ltr";document.title=lang==="ar"?"مارك ديزاينر | Mark Designer":"Mark Designer";scan(document.body);}
   refresh();
+  window.translateDesignerCopy=translate;
   new MutationObserver(changes=>{for(const m of changes){if(m.type==="characterData")text(m.target);else if(m.type==="attributes")attribute(m.target,m.attributeName);else for(const node of m.addedNodes)scan(node);}}).observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:attributes});
   window.addEventListener("designer-language-change",refresh);document.addEventListener("designer-language-change",refresh);
 })();

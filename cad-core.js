@@ -694,7 +694,43 @@
         pose:{...part.pose,origin:[part.pose.origin[0]+x,part.pose.origin[1]+y,part.pose.origin[2]]}}));
     });
   }
+  const storagePresets=Object.freeze({
+    openBookcase:Object.freeze({width:900,depth:320,height:1800,bays:1,shelves:4}),
+    mediaConsole:Object.freeze({width:1600,depth:420,height:520,bays:3,shelves:1}),
+    wardrobeCarcass:Object.freeze({width:1500,depth:600,height:2100,bays:2,shelves:1})
+  });
+  function storageCase(key,t,options){
+    const {width,depth,height,bays,shelves,thickness,backThickness,finish}={
+      thickness:18,backThickness:6,finish:'plywood',...storagePresets[key],...options
+    };
+    if(![width,depth,height,thickness,backThickness].every(Number.isFinite)||
+      Math.max(width,depth,height)>5000||thickness<6||thickness>60||backThickness<3||backThickness>30||
+      !Number.isInteger(bays)||bays<1||bays>6||!Number.isInteger(shelves)||shelves<0||shelves>8||
+      !['plywood','oak','turkish-walnut','american-walnut'].includes(finish))fail('badGeometry');
+    const bodyDepth=depth-backThickness,insideHeight=height-2*thickness;
+    const bayWidth=(width-(bays+1)*thickness)/bays,clearHeight=(insideHeight-shelves*thickness)/(shelves+1);
+    if(Math.min(bodyDepth,bayWidth,clearHeight)<40)fail('badGeometry');
+    const parts=[];let cutX=0;
+    function add(id,label,w,h,gauge,origin,rotation,surface=finish){
+      const material=surface==='plywood'?'plywoodStock':surface==='oak'?'caseOak':'material_'+surface;
+      parts.push({id,name:t(label),type:'panel',x:cutX,y:0,width:w,height:h,thickness:gauge,quantity:1,
+        finish:surface,material:t(material),pose:{origin,rotation}});
+      cutX+=w+40;
+    }
+    add('back','back',width,height,backThickness,[0,depth,0],[90,0,0],'plywood');
+    add('bottom','caseBottom',width,bodyDepth,thickness,[0,0,0],[0,0,0]);
+    add('top','caseTop',width,bodyDepth,thickness,[0,0,height-thickness],[0,0,0]);
+    for(let b=0;b<=bays;b++){
+      const x=b*(bayWidth+thickness);
+      add('upright-'+b,b===0||b===bays?'side':'caseDivider',bodyDepth,insideHeight,thickness,[x,0,thickness],[90,0,90]);
+      if(b<bays)for(let s=1;s<=shelves;s++){
+        add('shelf-'+b+'-'+s,'shelfBoard',bayWidth,bodyDepth,thickness,[x+thickness,0,s*(clearHeight+thickness)],[0,0,0]);
+      }
+    }
+    return parts;
+  }
   function template(key,t,dimensions) {
+    if(Object.hasOwn(storagePresets,key))return storageCase(key,t,dimensions);
     if(key==='coffeeTable'||key==='sideTable')return occasionalTable(key,t,dimensions);
     if(key==='seatingSuite')return seatingSuite(t,dimensions);
     if(key==='sofaAssembly'||key==='bergere')return seatingAssembly(t,dimensions).pieces;
@@ -851,5 +887,5 @@
     });
     return {ok:issues.length===0,unit,issues,parts:issues.length?[]:parts};
   }
-  return Object.freeze({limits,emptyProject,validateProject,validatePart,partVertices,assemblyXRange,makeOutline,constrainedEndpoint,editSketchEdge,editSketchCorner,boardCorners,setBoardCorners,size,area,summary,template,suggestSeatingDimensions,suggestTableDimensions,tableCommand,tableSupportBounds,seatingTables,sofaFramePlan,seatingAssembly,scopeKey,parseProject,exportProject,importDxf,exportDxf});
+  return Object.freeze({limits,emptyProject,validateProject,validatePart,partVertices,assemblyXRange,makeOutline,constrainedEndpoint,editSketchEdge,editSketchCorner,boardCorners,setBoardCorners,size,area,summary,template,storagePresets,suggestSeatingDimensions,suggestTableDimensions,tableCommand,tableSupportBounds,seatingTables,sofaFramePlan,seatingAssembly,scopeKey,parseProject,exportProject,importDxf,exportDxf});
 });

@@ -278,6 +278,147 @@
           "note": "Сопоставьте силуэт с обивкой и открытый каркас. Отдельно опишите подлокотник, опору сиденья и наклон спинки. Перед изменением шаблона снимите боковые размеры и уточните характеристики механизма на изделии."
         }
       }
+    },
+    {
+      "id": "blender-cycles",
+      "kind": "source",
+      "source": {
+        "label": "Blender",
+        "url": "https://github.com/blender/blender"
+      },
+      "keywords": [
+        "Cycles",
+        "render",
+        "رندر"
+      ],
+      "locales": {
+        "ar": {
+          "title": "إضاءة ورندر الأثاث في Blender",
+          "note": "يسمح Cycles بمقارنة مظهر الخشب والقماش تحت إضاءة ثابتة. يستعمل رندر الكتالوج المحلي Blender عند تهيئته."
+        },
+        "en": {
+          "title": "Blender lighting and furniture renders",
+          "note": "Cycles can compare timber and fabric under the same light. The local catalog renderer uses Blender when configured."
+        },
+        "tr": {
+          "title": "Blender ile mobilya ışığı ve görselleştirme",
+          "note": "Cycles, ahşap ile kumaşı aynı ışık altında karşılaştırır. Yapılandırıldığında yerel katalog Blender kullanır."
+        },
+        "fr": {
+          "title": "Éclairage et rendu de meubles avec Blender",
+          "note": "Cycles permet de comparer bois et tissu sous un même éclairage. Le rendu de catalogue local utilise Blender une fois configuré."
+        },
+        "ru": {
+          "title": "Освещение и визуализация мебели в Blender",
+          "note": "В Cycles можно сравнить дерево и ткань при одном освещении. Локальный рендер каталога использует настроенный Blender."
+        }
+      }
+    },
+    {
+      "id": "cadquery-parametric",
+      "kind": "source",
+      "source": {
+        "label": "CadQuery",
+        "url": "https://github.com/CadQuery/cadquery"
+      },
+      "keywords": [
+        "Python",
+        "STEP",
+        "OCCT",
+        "CAD"
+      ],
+      "locales": {
+        "ar": {
+          "title": "نمذجة قطع الأثاث في CadQuery",
+          "note": "مرجع لبناء نموذج بارامتري ببايثون وتبادل قطع صلبة بصيغة STEP. احتفظ بأبعاد الورشة في نموذج المصدر."
+        },
+        "en": {
+          "title": "Parametric furniture parts in CadQuery",
+          "note": "A Python reference for parametric solid parts and STEP exchange. Keep measured workshop dimensions in the source model."
+        },
+        "tr": {
+          "title": "CadQuery ile parametrik mobilya parçaları",
+          "note": "Parametrik katılar ve STEP aktarımı için Python kaynağı. Ölçülen atölye boyutlarını kaynak modelde saklayın."
+        },
+        "fr": {
+          "title": "Pièces de mobilier paramétriques dans CadQuery",
+          "note": "Ressource Python pour modéliser des solides paramétriques et les échanger en STEP. Conservez les cotes relevées dans le modèle source."
+        },
+        "ru": {
+          "title": "Параметрические детали мебели в CadQuery",
+          "note": "Пример работы с параметрическими телами и форматом STEP в Python. Сохраняйте измеренные размеры в исходной модели."
+        }
+      }
+    },
+    {
+      "id": "threejs-viewer",
+      "kind": "source",
+      "source": {
+        "label": "three.js",
+        "url": "https://github.com/mrdoob/three.js"
+      },
+      "keywords": [
+        "WebGL",
+        "glTF",
+        "browser"
+      ],
+      "locales": {
+        "ar": {
+          "title": "معاينة قطع الأثاث في المتصفح مع three.js",
+          "note": "مرجع لبناء عارض تفاعلي يفحص دوران النموذج والخامات وتفاصيل التجميع في المتصفح."
+        },
+        "en": {
+          "title": "Interactive furniture viewing with three.js",
+          "note": "A reference for building a browser viewer to rotate a model and inspect materials and assembly details."
+        },
+        "tr": {
+          "title": "three.js ile etkileşimli mobilya görünümü",
+          "note": "Tarayıcıda modeli döndürüp malzemeleri ve montaj ayrıntılarını inceleyen bir görüntüleyici geliştirmek için kaynak."
+        },
+        "fr": {
+          "title": "Vue interactive de mobilier avec three.js",
+          "note": "Une ressource pour créer une visionneuse qui fait tourner le modèle et permet d’inspecter matériaux et assemblages dans le navigateur."
+        },
+        "ru": {
+          "title": "Интерактивный просмотр мебели с three.js",
+          "note": "Источник для разработки браузерного просмотрщика, в котором можно вращать модель и изучать материалы и сборку."
+        }
+      }
+    },
+    {
+      "id": "triposr-single-image",
+      "kind": "source",
+      "source": {
+        "label": "TripoSR",
+        "url": "https://github.com/VAST-AI-Research/TripoSR"
+      },
+      "keywords": [
+        "mesh",
+        "photo",
+        "image"
+      ],
+      "locales": {
+        "ar": {
+          "title": "مجسّم أولي من صورة مع TripoSR",
+          "note": "مرجع بحثي لتقدير الشكل الخارجي من صورة واحدة. سجّل القياسات الحقيقية وصور الجوانب قبل استعمال الشكل في نموذج الورشة."
+        },
+        "en": {
+          "title": "Single-image shape studies with TripoSR",
+          "note": "Research code for estimating an exterior shape from one image. Take measurements and additional views before using the shape for a workshop model."
+        },
+        "tr": {
+          "title": "TripoSR ile tek fotoğraftan biçim çalışması",
+          "note": "Tek görüntüden dış biçimi tahmin eden araştırma kodu. Atölye modeli için gerçek ölçüler ve farklı açılardan fotoğraflar alın."
+        },
+        "fr": {
+          "title": "Étude de forme à partir d’une image avec TripoSR",
+          "note": "Code de recherche pour estimer une forme extérieure sur une seule vue. Relevez les dimensions et prenez d’autres vues avant la modélisation en atelier."
+        },
+        "ru": {
+          "title": "Изучение формы по одному фото в TripoSR",
+          "note": "Исследовательский код для оценки внешней формы по одному снимку. Для модели мастерской снимите размеры и сделайте фотографии с других сторон."
+        }
+      }
     }
   ]
 }
