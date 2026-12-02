@@ -47,7 +47,7 @@
     if(!rows.length&&responses.some(r=>r.status==="rejected"))throw Error("Museum record unavailable");
     return rows;
   }
-  function createPanel({library, topic, language, scope, insert, signal}){
+  function createPanel({library, topic, language, scope, insert, signal, onReference}){
     const cad=scope!=="designer";
     const el=(tag,text="")=>Object.assign(document.createElement(tag),{textContent:text});
     const panel=el("section"),heading=el("h4"),topicLabel=el("p"),button=el("button"),status=el("p"),results=el("div");
@@ -70,7 +70,12 @@
           const data=el("dd",value);data.lang="en";data.dir="auto";info.append(el("dt",label),data);
         }
         const link=el("a",l[11]+" #"+row.id);link.href="https://collections.vam.ac.uk/item/"+row.id+"/";
-        link.target="_blank";link.rel="noopener noreferrer";card.append(name,info,link);results.append(card);
+        link.target="_blank";link.rel="noopener noreferrer";card.append(name,info,link);
+        if(onReference){
+          const add=el("button",["أرفق المرجع بكتيّب التجميع","Attach to assembly booklet","Montaj kitapçığına ekle","Joindre au livret de montage","Добавить в сборочную карту"][Math.max(0,i)]);
+          add.type="button";add.onclick=()=>{onReference({id:row.id,title:row.title,accession:row.accession,url:link.href,at:result.at});add.disabled=true;};card.append(add);
+        }
+        results.append(card);
       }
       if(result.rows.length)results.append(el("small",l[12]+" · "+new Intl.DateTimeFormat(lang,{dateStyle:"medium",timeStyle:"short"}).format(result.at)));
     }
@@ -104,8 +109,8 @@
       return value;
     }catch{return null;}
   }
-  window.WFFurnitureCatalogue=Object.freeze({mountSeating({library,chair,language,scope,signal}){
-    return createPanel({library,topic:()=>chair?"armchair":"sofa",language:()=>language,scope,insert:node=>library.append(node),signal});
+  window.WFFurnitureCatalogue=Object.freeze({mountSeating({library,chair,language,scope,signal,onReference}){
+    return createPanel({library,topic:()=>chair?"armchair":"sofa",language:()=>language,scope,insert:node=>library.append(node),signal,onReference});
   }});
   function mount(){
     const library=document.getElementById("workshopIdeas");if(!library||document.getElementById("catalogueLookup"))return;

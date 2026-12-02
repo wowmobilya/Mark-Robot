@@ -50,3 +50,9 @@
 - سجّل نوع الخشب واتجاه الألياف والرطوبة قبل تخطيط تثبيت سطح مصمت. ارجع إلى بيانات النوع وظروف الاستعمال عند تقدير تغيّر العرض. [USDA Forest Products Laboratory](https://research.fs.usda.gov/treesearch/62200)
 - تجربة مقترحة في الورشة مستوحاة من منهج التصميم في المعهد الهندي. جرّب نموذجًا بالحجم الطبيعي وسجّل ملاحظات المستخدم على العمق والظهر والذراع قبل تعديل القالب. [National Institute of Design · India](https://www.nid.edu/academics/programmes/bachelor-of-design-bdes/furniture-and-interior-design-bdes.html)
 - راجع نموذجًا من مكتبة Woodworking في FreeCAD وقارن أسماء الألواح وسماكاتها وكمياتها بلائحة قص مشروعك قبل إرسالها للورشة. [FreeCAD Woodworking](https://github.com/dprojects/Woodworking)
+
+## التصميم الداخلي وعرض الموديل
+
+- ارسم حدود الغرفة وفتحات الأبواب أولًا. ضع الكنبة والكرسي وطاولة الوسط بأبعادها، ثم قِس أضيق ممر مع الأبواب مفتوحة. [Awesome Interior Design · Space Planning](https://github.com/mrspartak/awesome-interior-design#-space-planning)
+- اجمع عينة خشب وعينة قماش مع لون الأرضية، ثم قارنها في رندرين من زاوية كاميرا ثابتة وبإضاءتين مختلفتين. [Awesome Interior Design · Color & Materials](https://github.com/mrspartak/awesome-interior-design#-color--materials)
+- افتح المشهد القابل للتعديل من الرندر المحلي. راجع أول إطار وآخره ومسار الحفظ، ثم اعرض الحركة من قائمة Render Animation. [Blender Manual · Rendering Animations](https://docs.blender.org/manual/en/latest/render/output/animation.html)

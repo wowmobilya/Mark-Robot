@@ -2,6 +2,9 @@
 (function(root){
   'use strict';
   const rows={
+    turntableVideo:['360° video','فيديو ٣٦٠°','360° video','Vidéo 360°','Видео 360°'],
+    cancelTurntable:['Cancel video','إلغاء الفيديو','Videoyu iptal et','Annuler la vidéo','Отменить видео'],
+    videoFailed:['Video export failed. Try again with the preview open.','تعذّر تصدير الفيديو. أعد المحاولة مع إبقاء المعاينة مفتوحة.','Video dışa aktarılamadı. Önizleme açıkken yeniden deneyin.','L’export vidéo a échoué. Réessayez en gardant l’aperçu ouvert.','Не удалось экспортировать видео. Оставьте просмотр открытым и повторите попытку.'],
     stepBack:['Back','رجوع','Geri','Retour','Назад'],
     resumePlane:['Resume the unfinished 3D drawing','متابعة الرسم الثلاثي الأبعاد غير المكتمل','Yarım kalan 3B çizime dön','Reprendre le dessin 3D en cours','Продолжить незавершённый 3D-чертёж'],
     designerStageFile:['Save frame for Designer / Blender','حفظ الهيكل للمصمم وBlender','İskeleti Designer / Blender için kaydet','Enregistrer l’ossature pour Designer / Blender','Сохранить каркас для Designer / Blender'],

@@ -53,7 +53,7 @@ def result_file(root,id,extension=".png"):
     return root / ("catalog-"+id+extension)
 
 def remove_artifacts(root,id):
-    for extension in (".png",".blend"):
+    for extension in (".png",".blend",".mp4"):
         result_file(root,id,extension).unlink(missing_ok=True)
 
 def sweep(root,db):
@@ -63,17 +63,18 @@ def sweep(root,db):
             remove_artifacts(root,record["id"])
             update(db,record["id"],"expired","expired")
 
-def start(spec, ident, root):
+def start(spec, ident, root, *, video=False):
+    if not isinstance(video,bool):raise ValueError("Invalid video option")
     id=request_id(ident)
     payload=json.dumps(spec,ensure_ascii=False,allow_nan=False,sort_keys=True,separators=(",",":")).encode()
-    digest=hashlib.sha256(payload).hexdigest()
+    digest=hashlib.sha256((b"video:" if video else b"")+payload).hexdigest()
     with _lock, closing(database(root)) as db:
         sweep(root,db)
         existing=row(db,id)
         if existing:
             old=db.execute("SELECT digest FROM jobs WHERE id=?",(id,)).fetchone()[0]
             if old and old!=digest:raise ValueError("Request id already belongs to another model")
-            return existing
+            return status(id,root) if existing["status"]=="succeeded" else existing
         binary=executable()
         if not binary:raise ValueError("Blender is unavailable")
         if any(process is None or process.poll() is None for process in _active.values()):
@@ -83,7 +84,7 @@ def start(spec, ident, root):
         db.commit()
         accepted=row(db,id)
         _active[id]=None
-        threading.Thread(target=_work,args=(id,root,binary,payload),daemon=True).start()
+        threading.Thread(target=_work,args=(id,root,binary,payload,video),daemon=True).start()
         return accepted
 
 def status(id,root):
@@ -92,6 +93,7 @@ def status(id,root):
         job=row(db,request_id(id))
         if job and job["status"]=="succeeded":
             job["scene_available"]=result_file(root,job["id"],".blend").is_file()
+            job["video_available"]=result_file(root,job["id"],".mp4").is_file()
         return job
 
 def cancel(id,root):
@@ -110,20 +112,22 @@ def cancel(id,root):
         remove_artifacts(root,id)
         return row(db,id)
 
-def _work(id,root,binary,payload):
+def _work(id,root,binary,payload,video):
     proc=None
     try:
         with tempfile.TemporaryDirectory(dir=root) as tmp:
             folder=Path(tmp)
             source=folder/"model.json"; output=folder/"catalog.png"; marker=folder/"stage"
             editable=folder/"catalog.blend"
+            movie=folder/"turntable.mp4"
+            video_args=["--video",str(movie)] if video else []
             source.write_bytes(payload)
             with _lock,closing(database(root)) as db:
                 if row(db,id)["status"]=="cancelled":return
-                proc=subprocess.Popen([str(binary),"-b","-noaudio","--factory-startup","--disable-autoexec","--python-exit-code","3","--python",str(_driver),"--",str(source),str(output),"--scene",str(editable)],env={**os.environ,"MARK_CATALOG_STAGE":str(marker)},stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,creationflags=getattr(subprocess,"CREATE_NO_WINDOW",0))
+                proc=subprocess.Popen([str(binary),"-b","-noaudio","--factory-startup","--disable-autoexec","--python-exit-code","3","--python",str(_driver),"--",str(source),str(output),"--scene",str(editable),*video_args],env={**os.environ,"MARK_CATALOG_STAGE":str(marker)},stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,creationflags=getattr(subprocess,"CREATE_NO_WINDOW",0))
                 _active[id]=proc
                 update(db,id,"running","process_started")
-            deadline=time.monotonic()+_deadline
+            deadline=time.monotonic()+(900 if video else _deadline)
             previous=None
             while proc.poll() is None:
                 if time.monotonic()>deadline:
@@ -132,9 +136,12 @@ def _work(id,root,binary,payload):
                     raise ValueError("timeout")
                 try:stage=marker.read_text("ascii").strip()
                 except OSError:stage=""
-                if stage!=previous and stage in ("geometry","lighting","rendering","image_written"):
+                frame=None
+                if video and stage.startswith("frame:") and stage[6:].isdigit():
+                    frame=min(99,int(stage[6:])*100//96)
+                if stage!=previous and (frame is not None or stage in ("geometry","lighting","rendering","image_written")):
                     with _lock,closing(database(root)) as db:
-                        if row(db,id)["status"]=="running":update(db,id,"running",stage)
+                        if row(db,id)["status"]=="running":update(db,id,"running","animation" if frame is not None else stage,frame)
                     previous=stage
                 time.sleep(.12)
             with _lock,closing(database(root)) as db:
@@ -145,6 +152,11 @@ def _work(id,root,binary,payload):
                 if not editable.is_file() or not 12<editable.stat().st_size<=64*1024*1024:raise ValueError("invalid_scene")
                 with editable.open("rb") as src:
                     if src.read(7)!=b"BLENDER":raise ValueError("invalid_scene")
+                if video:
+                    if not movie.is_file() or not 24<movie.stat().st_size<=64*1024*1024:raise ValueError("invalid_video")
+                    with movie.open("rb") as src:
+                        if src.read(8)[4:8]!=b"ftyp":raise ValueError("invalid_video")
+                    movie.replace(result_file(root,id,".mp4"))
                 editable.replace(result_file(root,id,".blend"))
                 output.replace(result_file(root,id))
                 update(db,id,"succeeded","complete",100)
@@ -166,10 +178,16 @@ def image(id,root):
         return result_file(root,request_id(id)).read_bytes()
 
 def scene(id,root):
+    return _artifact(id,root,"scene_available",".blend")
+
+def video(id,root):
+    return _artifact(id,root,"video_available",".mp4")
+
+def _artifact(id,root,flag,extension):
     with _lock:
         job=status(id,root)
-        if not job or not job.get("scene_available"):raise ValueError("Editable scene unavailable")
-        return result_file(root,job["id"],".blend").read_bytes()
+        if not job or not job.get(flag):raise ValueError("Render file unavailable")
+        return result_file(root,job["id"],extension).read_bytes()
 
 def render(spec,work_dir=None):
     root=Path(work_dir or tempfile.gettempdir())

@@ -330,7 +330,12 @@
   ]};
   company391.entries.push(['Mark Designer','مارك ديزاينر','Mark Designer','Mark Designer','Mark Designer'],
     ['Download the editable Blender studio scene with a turntable camera when using the local render service.','عند تشغيل الرندر المحلي يمكنك تنزيل مشهد Blender قابل للتعديل بكاميرا تدور حول الموديل.','Yerel işleme hizmetiyle döner kameralı, düzenlenebilir Blender sahnesini indirin.','Avec le moteur local, téléchargez la scène Blender modifiable avec sa caméra tournante.','При использовании локального рендера скачивайте редактируемую сцену Blender с круговым движением камеры.']);
+  const drawing392={intro:['Furniture videos and illustrated assembly booklets.','فيديو للموديل وكتيّب تجميع مصوّر.','Mobilya videoları ve resimli montaj kitapçıkları.','Vidéos du meuble et livrets de montage illustrés.','Видео мебели и иллюстрированные сборочные карты.'],
+    entries:[['MarkCAD','مارك كاد','MarkCAD','MarkCAD','MarkCAD'],['Record a rotating view on supported devices, and attach a museum reference to the assembly booklet with actual part profiles.','سجّل دوران الموديل على الأجهزة الداعمة وأرفق مرجع المتحف بكتيّب التجميع مع المسقط الفعلي لكل قطعة.','Desteklenen cihazlarda dönen görünümü kaydedin. Gerçek parça konturlu montaj kitapçığına müze kaydı ekleyin.','Enregistrez la rotation sur les appareils compatibles et joignez une référence de musée au livret avec les profils réels des pièces.','На поддерживаемом устройстве запишите вращение модели и приложите музейную ссылку к сборочной карте с контурами деталей.']]};
+  const designer392={intro:drawing392.intro,entries:[...drawing392.entries,['Mark Designer','مارك ديزاينر','Mark Designer','Mark Designer','Mark Designer'],
+    ['Render a Full HD turntable MP4 with local Blender. Find space planning, materials and animation references in the workshop library.','أخرج فيديو MP4 بدقة Full HD من Blender المحلي وراجع مراجع توزيع الأثاث والخامات والتحريك في مكتبة الورشة.','Yerel Blender ile Full HD MP4 oluşturun. Yerleşim, malzeme ve animasyon kaynaklarını atölye kitaplığında bulun.','Réalisez une vidéo MP4 Full HD dans Blender local et consultez les références d’agencement, de matières et d’animation dans la bibliothèque.','В локальном Blender создавайте круговые MP4 Full HD. В библиотеке мастерской доступны материалы по планировке, отделке и анимации.']]};
   const releases={
+    '392':{main:designer392,admin:drawing392},
     '391':{main:company391,admin:workshop391},
     '390':{main:company390,admin:cad390},
     '389':{main:designer389,admin:cad389},
