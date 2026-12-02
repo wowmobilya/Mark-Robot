@@ -3,11 +3,12 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const path=require('node:path');
 const fs=require('node:fs/promises');
-const {chromium}=require('playwright');
+const {chromium,webkit}=require('playwright');
+const engine=process.env.BROWSER_ENGINE==='webkit'?webkit:chromium;
 const root=path.resolve(__dirname,'../mark-designer/web');
 
 async function openDesigner(t,workshop=false){
-  const browser=await chromium.launch(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{});
+  const browser=await engine.launch(engine===chromium&&process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{});
   t.after(()=>browser.close());
   const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true});
   page.setDefaultTimeout(6000);
