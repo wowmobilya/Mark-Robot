@@ -20,6 +20,7 @@
   let stopLocalVideoWatch=null,stagedCamera=null,lastCamera='unknown',cameraRevision=0;
   let stopMicrophoneWatch=null,retryingMicrophone=false,stagedMicrophone=null;
   let releaseAudioSession=null;
+  let cameraParked=false,resumeCameraSettings=null,cameraEpoch=0;
   let upgradeBusy=false,upgradeEpoch=0,lastUpgradeHint=-Infinity;
   let voice=null,voiceBusy=false,voicePreset=0;
   const semitones=[0,-2,2,4,-4,1,-1,3,-3,1.8,-1.25,1.15];
@@ -83,8 +84,9 @@
   }
   function localCamera(){
    if(call?.kind!=='video'||!local)return 'unknown';
+   if(cameraParked)return 'off';
    const tracks=local.getVideoTracks(),track=tracks.find(t=>t.readyState!=='ended')||tracks[0];
-   const state=track?trackCamera(track,true):cameraEnabled?'unavailable':'off';
+   const state=!cameraEnabled&&track?.readyState==='ended'?'off':track?trackCamera(track,true):cameraEnabled?'unavailable':'off';
    if(state==='on')for(const {pc} of peers.values())if(!pc.getSenders().some(sender=>sender.track===track))return 'unavailable';
    return state;
   }
@@ -164,7 +166,7 @@
    releaseAudioSession?.();releaseAudioSession=null;
   }
   function cleanup(){
-   mediaToken++;upgradeEpoch++;upgradeBusy=false;lastUpgradeHint=-Infinity;releaseEffects();
+   cameraParked=false;resumeCameraSettings=null;cameraEpoch++;mediaToken++;upgradeEpoch++;upgradeBusy=false;lastUpgradeHint=-Infinity;releaseEffects();
    stopMicrophoneWatch?.();stopMicrophoneWatch=null;stagedMicrophone?.stop();stagedMicrophone=null;retryingMicrophone=false;
    stopLocalVideoWatch?.();stopLocalVideoWatch=null;stagedCamera?.stop();stagedCamera=null;lastCamera='unknown';cameraRevision=0;
    for(const [uid,p] of peers)disconnectPeer(uid,p);
@@ -734,7 +736,25 @@
    for(const track of local.getVideoTracks())track.enabled=enabled;
    cameraChanged();return enabled;
   }
+  function parkCamera(){
+   if(!call||call.kind!=='video'||!local||cameraParked)return;
+   const wasOn=cameraEnabled&&local.getVideoTracks().some(track=>track.readyState==='live'&&track.enabled);
+   cameraParked=true;cameraEpoch++;
+   resumeCameraSettings=wasOn?{...effectSettings}:null;
+   cameraEnabled=false;stagedCamera?.stop();
+   for(const track of local.getVideoTracks())track.stop();
+   releaseEffects();cameraChanged();
+  }
+  async function unparkCamera(mayResume){
+   if(!cameraParked)return;
+   const settings=resumeCameraSettings;
+   cameraParked=false;resumeCameraSettings=null;
+   if(!settings||mayResume!==true){cameraChanged();return;}
+   cameraEnabled=true;
+   await changeCamera(false,settings);
+  }
   async function cameraToggle(){
+   if(cameraParked)return false;
    if(!call||!local||!root.navigator?.mediaDevices?.getUserMedia)throw fail('CALLS_UNSUPPORTED');
    if(call.kind!=='video')throw fail('VIDEO_CALL_REQUIRED');
    if(!initialScope||sessionScope()!==initialScope)throw fail('CALL_CANCELLED');
@@ -770,12 +790,13 @@
     next.stop();await Promise.allSettled(changes.map(async undo=>undo()));throw error;
    }finally{if(stagedCamera===next)stagedCamera=null;}
   }
-  async function changeCamera(flip){
+  async function changeCamera(flip,restoreSettings=null){
    if(!call||!local||!root.navigator?.mediaDevices?.getUserMedia)throw fail('CALLS_UNSUPPORTED');
    if(call.kind!=='video')throw fail('VIDEO_CALL_REQUIRED');
    if(cameraChanging)throw fail('CALL_BUSY');
    const token=mediaToken,cid=call.id,stream=local,devices=root.navigator.mediaDevices;
-   const current=()=>currentCall(cid,token)&&local===stream&&!!initialScope&&sessionScope()===initialScope;
+   const epoch=cameraEpoch;
+   const current=()=>epoch===cameraEpoch&&!cameraParked&&currentCall(cid,token)&&local===stream&&!!initialScope&&sessionScope()===initialScope;
    const check=()=>{if(!current())throw fail('CALL_CANCELLED');};
    check();
    const previous=stream.getVideoTracks().find(track=>track.readyState==='live')||stream.getVideoTracks()[0];
@@ -809,11 +830,12 @@
       if(sameId||(!changedId&&!changedFacing)||(selection.facingMode&&actual.facingMode&&!changedFacing))
        throw fail('CAMERA_SWITCH_UNAVAILABLE');
      }
-     if(effects){
-      const prior=effects,candidate=await processCamera(next.clone(),effectSettings,check);
-      try{await replaceCamera(candidate.renderer.track,previous,current);effects=candidate;}
+     if(effects||restoreSettings&&(restoreSettings.background!=='off'||restoreSettings.skin>0)){
+      const prior=effects,settings=restoreSettings||effectSettings;
+      const candidate=await processCamera(next.clone(),settings,check);
+      try{await replaceCamera(candidate.renderer.track,previous,current);effects=candidate;effectSettings=settings;}
       catch(error){candidate.renderer.close();candidate.raw.stop();throw error;}
-      prior.renderer.close();prior.raw.stop();
+      prior?.renderer.close();prior?.raw.stop();
      }else await replaceCamera(next,previous,current);
      return true;
     }finally{for(const track of capture.getTracks())if(!stream.getTracks().includes(track))track.stop();}
@@ -854,7 +876,7 @@
    }catch(error){
     check();throw fail(flip?'CAMERA_SWITCH_UNAVAILABLE':'CAMERA_UNAVAILABLE');
    }finally{
-    if(currentCall(cid,token)){cameraChanging=false;if(current())cameraChanged();else cleanup();}
+    if(currentCall(cid,token)){cameraChanging=false;if(initialScope&&sessionScope()===initialScope)cameraChanged();else cleanup();}
    }
   }
   function applyCallRow(row){
@@ -948,7 +970,7 @@
   root.addEventListener?.('online',resume);
   root.addEventListener?.('offline',offline);
   emit();
-  return Object.freeze({selectRoom:joinRoom,start,invitePeople,invitePerson,accept,decline,finish,poll,notifyInvitation,setVoicePreset,micToggle,retryMicrophone,cameraToggle,switchCamera,switchMode,decideVideo:changeVideoMode,setEffects,stop,
+  return Object.freeze({selectRoom:joinRoom,start,invitePeople,invitePerson,accept,decline,finish,poll,notifyInvitation,setVoicePreset,micToggle,retryMicrophone,cameraToggle,parkCamera,unparkCamera,switchCamera,switchMode,decideVideo:changeVideoMode,setEffects,stop,
    getState:snapshot});
  }
  root.WFCallManager=Object.freeze({create});

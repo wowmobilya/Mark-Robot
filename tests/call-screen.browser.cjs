@@ -993,7 +993,7 @@ test('Android ringing is handed to the call channel once per invitation and a tr
   window.MarkCallAudioPort={postMessage(raw){const msg=JSON.parse(raw);audioPackets.push(msg);
    queueMicrotask(()=>this.onmessage?.({data:JSON.stringify({id:msg.id,value:{status:msg.action==='ring'?'suppressed':'handled',ready:true,speaker:msg.action==='chooseOutput',label:msg.action==='chooseOutput'?'Speaker':'Receiver'}})}));}};
   window.WFCallManager={create(callbacks){window.emit=callbacks.onState;return {poll:async()=>{},stop(){},async setVoicePreset(v){window.voiceSelection=v;callbacks.onState({call,voicePreset:v,muted:!!window.fixtureMuted});},micToggle(){window.fixtureMuted=!window.fixtureMuted;callbacks.onState({call,voicePreset:window.voiceSelection||0,muted:window.fixtureMuted});}};}};
-  window.view=WFChatCallUI.mount({container:document.body,api:{can:()=>true,getSession:()=>({userId:me})},lang:'ar'});
+  window.view=WFChatCallUI.mount({container:document.body,api:{can:()=>true,getSession:()=>({authenticated:true,userId:me})},lang:'ar'});
   window.call={id:crypto.randomUUID(),roomId:crypto.randomUUID(),callerId:peer,kind:'audio',status:'ringing',participants:[{id:me,status:'invited'},{id:peer,status:'joined',name:'لينا أحمد'}]};
   emit({call});emit({call});
  });

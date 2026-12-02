@@ -506,3 +506,24 @@ test('voice capture requests communications audio and restores the previous type
   a.manager.stop();
   b.manager.stop();
 });
+test('detached calls preserve audio and the same peer, release capture and restore only an enabled authorized camera',async()=>{
+ const {a,b}=await fixture();
+ try{
+  const pc=a.pcs[0],audio=a.state.localStream.getAudioTracks()[0],first=a.state.localStream.getVideoTracks()[0];
+  a.manager.parkCamera();a.manager.parkCamera();await flush();
+  assert.equal(first.readyState,'ended');assert.equal(audio.readyState,'live');
+  assert.equal(b.state.remoteCameras[a.id],'off');
+  await a.manager.unparkCamera(true);await flush();
+  assert.equal(a.state.localCamera,'on');assert.equal(a.pcs[0],pc);
+  assert.equal(a.state.localStream.getAudioTracks()[0],audio);
+  assert.notEqual(a.state.localStream.getVideoTracks()[0],first);
+  a.manager.parkCamera();
+  const captures=a.captures.length;
+  await a.manager.unparkCamera(false);
+  assert.equal(a.captures.length,captures);assert.equal(a.state.localCamera,'off');
+  await a.manager.cameraToggle();await a.manager.cameraToggle();
+  a.manager.parkCamera();const count=a.captures.length;
+  await a.manager.unparkCamera(true);assert.equal(a.captures.length,count);
+  assert.equal(a.state.localCamera,'off');
+ }finally{a.manager.stop();b.manager.stop();}
+});
