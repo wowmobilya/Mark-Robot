@@ -775,6 +775,22 @@ test('sheet layout shows planned pieces and exports a per-sheet DXF',async t=>{
   assert.equal(await p.locator('.cad-sheet-preview rect').count(),3);
   const [download]=await Promise.all([p.waitForEvent('download'),p.locator('dialog [data-cad-action="exportDxf"]').first().click()]);
   assert.match(download.suggestedFilename(),/sheet-1\.dxf$/);
+  const preview=p.locator('.cad-sheet-preview');
+  await preview.locator('ol button').nth(1).click();
+  assert.equal(await preview.locator('svg .cad-sheet-piece.is-selected').count(),1);
+  assert.equal(await preview.locator('ol button').nth(1).getAttribute('aria-pressed'),'true');
+  await preview.locator('svg .cad-sheet-piece').nth(0).click();
+  assert.equal(await preview.locator('ol button').nth(0).getAttribute('aria-pressed'),'true');
+  const [csv]=await Promise.all([p.waitForEvent('download'),preview.locator('[data-cad-action=sheetExportCsv]').click()]);
+  const read=async file=>require('node:fs/promises').readFile(await file.path(),'utf8');
+  const rows=(await read(csv)).trim().split('\r\n');
+  const dxfParts=require('../cad-core').importDxf(await read(download)).parts.slice(1);
+  assert.equal(rows.length,dxfParts.length+1);
+  for(const [i,part] of dxfParts.entries()){
+    assert.match(rows[i+1],new RegExp('"'+part.x+'","'+part.y+'"$'));
+  }
+  await field(p,'sheetWidth').fill('2500');
+  assert.equal(await preview.count(),0);
 });
 test('draw, dimension, drag in zoomed view, undo, save and open a scoped editable project',async t=>{
   const p=await fixture(t);await btn(p,'panel').click();await field(p,'width').fill('824.125');await field(p,'quantity').fill('3');
@@ -1609,4 +1625,31 @@ test('frame-only seating templates save and reopen with inactive upholstery dime
   await p.waitForFunction(()=>document.querySelector('dialog [data-cad-field=assemblyParts]').value==='frame');
   assert.equal(await field(p,'backFoam').inputValue(),'160');
   assert.equal(await dialog.locator('[data-cad-action=apply]').isEnabled(),true);
+});
+
+test('changing sheet size while the planner loads discards the stale preview',async t=>{
+  const p=await fixture(t,{width:390});
+  const source=await require('node:fs/promises').readFile(path.join(root,'cad-sheet-layout.mjs'),'utf8');
+  let releaseModule,markRequested;
+  const requested=new Promise(resolve=>{markRequested=resolve;});
+  const gate=new Promise(resolve=>{releaseModule=resolve;});
+  await p.route('https://cad.invalid/cad-sheet-layout.mjs?*',async route=>{
+    markRequested();
+    await gate;
+    await route.fulfill({contentType:'text/javascript',body:source});
+  });
+  await btn(p,'panel').click();
+  await btn(p,'sheetLayout').first().click();
+  await requested;
+  await field(p,'sheetWidth').fill('2500');
+  const loaded=p.waitForResponse(response=>response.url().includes('cad-sheet-layout.mjs'));
+  releaseModule();
+  await loaded;
+  await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+  assert.equal(await p.locator('.cad-sheet-preview svg').count(),0);
+  const plan=p.locator('dialog [data-cad-action=sheetLayout]');
+  await plan.click();
+  const view=p.locator('.cad-sheet-preview svg');
+  await view.waitFor();
+  assert.equal(await view.getAttribute('viewBox'),'0 0 2500 2100');
 });
