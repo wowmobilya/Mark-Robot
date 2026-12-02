@@ -273,7 +273,12 @@
     intro:['Place new furniture next to the existing assembly.','أضف قطعة أثاث بجانب التجميع الحالي.','Yeni mobilyayı mevcut montajın yanına yerleştirin.','Placez le nouveau meuble à côté de l’assemblage.','Размещайте новую мебель рядом со сборкой.'],
     entries:[['Assembly placement','موضع القطع في التجميع','Montaj yerleşimi','Position dans l’assemblage','Расположение в сборке'],['New parts use the rotated assembly bounds while keeping their own cutting layout. Frame-only templates can be saved and reopened.','يعتمد موضع القطعة الجديدة على حدود التجميع بعد الدوران، ويُحفظ مخطط القص مستقلاً. احفظ قوالب الهيكل وحده وافتحها من جديد.','Yeni parçalar döndürülmüş montaj sınırlarına göre yerleştirilir ve kesim düzeni ayrı kalır. Yalnız iskelet şablonları kaydedilip açılabilir.','Les nouvelles pièces suivent les limites de l’assemblage, avec un plan de découpe indépendant. Enregistrez et rouvrez les modèles d’ossature.','Новые детали размещаются по границам сборки, независимо от раскроя. Шаблоны каркаса сохраняются и открываются повторно.']]
   };
+  const sheetFabricationUpdate={
+    intro:['More reliable cutting sheets in MarkCAD.','تصدير أوثق لألواح القص في مارك كاد.','MarkCAD’de güvenilir kesim levhaları.','Plans de découpe plus fiables.','Более надёжный раскрой в MarkCAD.'],
+    entries:[['Sheet DXF','DXF لألواح القص','Kesim levhası DXF','DXF du panneau','DXF листа раскроя'],['Export repeated cutting contours without copying 3D sketch data. Display-only arm volumes stay out of sheet plans.','صدّر حدود القطع المتكررة دون نسخ رسومات الأوجه، واستبعد أغلفة الأذرع من تخطيط الألواح.','Tekrarlanan kesim çizgilerini dışa aktarın; görsel hacimler ayrı kalır.','Exportez les contours répétés sans les esquisses des faces. Les volumes visuels sont exclus.','Экспорт контуров без эскизов граней. Объёмы для просмотра исключены.']]
+  };
   const releases={
+    '382':{main:sheetFabricationUpdate,admin:sheetFabricationUpdate},
     '381':{main:assemblyPlacementUpdate,admin:assemblyPlacementUpdate},
     '380':{main:seatingAccuracyUpdate,admin:seatingAccuracyUpdate},
     '379':{main:tableWorkbenchUpdate,admin:tableWorkbenchUpdate},
