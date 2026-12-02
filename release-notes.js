@@ -121,7 +121,16 @@
       ['Subtler Mark pattern','نقشة مارك أخف','Daha sade Mark deseni','Motif de Mark plus discret','Менее заметный узор Mark'],
       ['The inbox, conversations, chat settings and call history have a subtler pattern in both themes and a plain area at the top.','صارت النقشة أخفّ في الوضعين الفاتح والداكن، مع خلفية سادة في أعلى قائمة المحادثات والمحادثات وإعدادات الدردشة وسجل المكالمات.','Gelen kutusu, sohbetler, sohbet ayarları ve arama geçmişinde desen her iki temada da daha hafif, üst alan ise düz.','La boîte de réception, les discussions, les paramètres de discussion et l’historique des appels affichent un motif plus discret dans les deux thèmes et un fond uni en haut.','Во входящих, переписке, настройках чата и журнале звонков узор стал менее заметным в обеих темах, а верхняя область — однотонной.']]
   };
+  const chatCameraAndUpdate={
+    intro:['Chat camera and update progress','كاميرا الدردشة وتقدّم التحديث','Sohbet kamerası ve güncelleme ilerlemesi','Caméra de discussion et suivi des mises à jour','Камера чата и ход обновления'],
+    entries:[
+      ['Take a photo inside the chat','التقاط صورة من داخل المحادثة','Sohbetten fotoğraf çekin','Prenez une photo dans la discussion','Съёмка прямо в чате'],
+      ['Open the chat camera, frame the shot in the live preview and take a photo. It appears as an attachment for you to review before sending.','افتح كاميرا الدردشة واضبط اللقطة في المعاينة المباشرة والتقط الصورة. تظهر كمرفق لتراجعها قبل الإرسال.','Sohbet kamerasını açın, canlı önizlemede kadrajı ayarlayın ve fotoğraf çekin. Fotoğraf, göndermeden önce inceleyebileceğiniz bir ek olarak görünür.','Ouvrez la caméra de discussion, cadrez la scène dans l’aperçu en direct et prenez une photo. Elle apparaît en pièce jointe pour vérification avant l’envoi.','Откройте камеру чата, наведите её в режиме предпросмотра и сделайте снимок. Он появится как вложение, которое можно проверить перед отправкой.'],
+      ['Refreshed update panel','لوحة تحديث محدّثة','Yenilenen güncelleme paneli','Panneau de mise à jour actualisé','Обновлённая панель обновления'],
+      ['Mark’s expression and the multicolour progress bar have a refreshed look while the app prepares an update.','صار لوجه مارك وشريط التقدّم متعدّد الألوان مظهر محدّث أثناء تجهيز التحديث.','Uygulama güncellemeyi hazırlarken Mark’ın ifadesi ve çok renkli ilerleme çubuğu yenilenen görünümleriyle gösterilir.','Pendant la préparation d’une mise à jour, le visage de Mark et la barre de progression multicolore ont une nouvelle apparence.','Пока приложение готовит обновление, лицо Марка и разноцветная полоса прогресса отображаются в обновлённом виде.']]
+  };
   const releases={
+    '350':{main:chatCameraAndUpdate,admin:chatCameraAndUpdate},
     '349':{main:softerChatWallpaper,admin:softerChatWallpaper},
     '348':{main:chatWallpaperUpdate,admin:chatWallpaperUpdate},
     '347':{main:sofaFrameAndTools,admin:sofaFrameAndTools},
