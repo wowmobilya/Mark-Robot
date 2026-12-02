@@ -1447,7 +1447,7 @@
       appearance.append(swatches,finishControls,light.label);
       const makeCamera=()=>({partId:selectedAtOpen,yaw:Math.PI/4,pitch:Math.PI/6,zoom:1,panX:0,panY:0});
       if(!solidCamera)solidCamera=makeCamera();
-      const camera=solidCamera;
+      let camera=solidCamera,isolatedPart=false;
       let visibleFaces=[],draft=null,stroke=null,frame=0;
       const paintTools=el('details','cad-face-paint'),paintFields=el('div','cad-view-controls');
       const paintTarget=field('paintTarget',undefined,'select'),paintColor=field('paintColor','#638c87','color');
@@ -1815,7 +1815,7 @@
       // Panning and zooming need only a new viewBox.
       const defs=svg('defs'),solidLayer=svg('g'),planeLayer=svg('g');
       const faceNodes=activePiece.nodes;
-      let sceneCenter,frameSpan,paintedZoom=1,meshDepth=NaN,lastYaw=NaN,lastPitch=NaN,outlinePen=1;
+      let sceneCenter,frameSpan,paintedZoom=1,meshDepth=NaN,lastYaw=NaN,lastPitch=NaN,lastIsolated=false,outlinePen=1;
       let lastFinish=null,lastImage=null,lastLight=NaN,lastDraftFace=null;
       function faceGroup(id,piece=activePiece){
         let cached=piece.nodes.get(id);if(cached)return cached;
@@ -1878,9 +1878,10 @@
             piece.project=geometry.compileFaceMesh(piece.points,piece.depth,piece.pose);
           }
         }
-        if(newMesh){
+        const visiblePieces=isolatedPart?[activePiece]:pieces,subsetChanged=lastIsolated!==isolatedPart;
+        if(newMesh||subsetChanged){
           const min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];
-          for(const piece of pieces)for(const [x,y] of piece.points)for(const z of [0,piece.depth]){
+          for(const piece of visiblePieces)for(const [x,y] of piece.points)for(const z of [0,piece.depth]){
             const point=piece.transform.point([x,y,z]);
             for(let axis=0;axis<3;axis++){
               min[axis]=Math.min(min[axis],point[axis]);max[axis]=Math.max(max[axis],point[axis]);
@@ -1890,9 +1891,9 @@
           frameSpan=Math.max(1,Math.hypot(...max.map((value,axis)=>value-min[axis]))/.78);
           outlinePen=Math.min(dims.width+dims.height,frameSpan)*.1||1;
         }
-        const poseChanged=newMesh||lastYaw!==camera.yaw||lastPitch!==camera.pitch;
+        const poseChanged=newMesh||subsetChanged||lastYaw!==camera.yaw||lastPitch!==camera.pitch;
         if(poseChanged){
-          visibleFaces=geometry.projectScene(pieces,camera);if(!contacts.size)updatePaintTargets();lastYaw=camera.yaw;lastPitch=camera.pitch;
+          visibleFaces=geometry.projectScene(visiblePieces,camera);if(!contacts.size)updatePaintTargets();lastYaw=camera.yaw;lastPitch=camera.pitch;lastIsolated=isolatedPart;
         }
         if(!visibleFaces.length){note.textContent=t('badGeometry');return;}
         const fitScene=pieces.length>1||!!part.pose;
@@ -1945,7 +1946,7 @@
             for(const [x,y] of points)planeLayer.append(svg('circle',{cx:x,cy:y,r:outlinePen/9,fill:'#b24919'}));
           }catch{note.textContent=t('badGeometry');}
         }else if(planeLayer.firstChild)planeLayer.replaceChildren();
-        assemblyTools?.paint(camera,vw);drawSolidCorners();
+        assemblyTools?.paint(camera,vw,isolatedPart?part.id:null);drawSolidCorners();
       }
       thickness.input.addEventListener('input',()=>{assemblyTools?.clear();render();});
       const saveDepth=btn('saveDepth',()=>{
@@ -1969,7 +1970,7 @@
         if(initial===5)buildLibrary(part.finish||'oak');else render();
         if(selectedPart){
           try{
-            const {mountAssemblyTools}=await import(new URL('cad-assembly-tools.mjs?v=367',scriptBase));
+            const {mountAssemblyTools}=await import(new URL('cad-assembly-tools.mjs?v=384',scriptBase));
             if(!alive||!panel.isConnected||sequence!==viewSequence||owner!==epoch||version!==revision||!guard())return;
             assemblyTools=mountAssemblyTools({el,svg,btn,field,option,t,geometry,part,pieces,project,preview,nav,
               pretty,scriptBase,render,selectPart,active:()=>panel.isConnected&&version===revision&&owner===epoch&&guard()&&beforeAction(),
@@ -2039,8 +2040,23 @@
         note.textContent=moveMode?t('moveAssemblyHint'):'';
       });
       movePart.setAttribute('aria-pressed','false');movePart.hidden=!selectedPart;
-      nav.append(movePart,rotate,btn('zoomOut',()=>{zoomBy(.8);render();},{small:true}),btn('zoomIn',()=>{zoomBy(1.25);render();},{small:true}),btn('fit',()=>{Object.assign(camera,makeCamera());render();},{small:true}));
-      panel.append(heading,preview,touchHelp,paintTools,appearance,drawFace,sketchTools,solidCornerTools,plane,nav,dimensions,thickness.label,hint,note,exports,draw);
+      const isolationStatus=el('p','cad-muted');
+      isolationStatus.setAttribute('role','status');isolationStatus.hidden=true;
+      const isolatePart=btn('isolateAssemblyPart',()=>{
+        if(!geometry||contacts.size||planeDraftActive)return;
+        isolatedPart=!isolatedPart;
+        camera=isolatedPart?{...solidCamera,panX:0,panY:0,zoom:1}:solidCamera;
+        isolatePart.setAttribute('aria-pressed',String(isolatedPart));
+        const label=t(isolatedPart?'showAssembly':'isolateAssemblyPart');
+        isolatePart.replaceChildren(document.createTextNode(label));
+        isolatePart.title=label;isolatePart.setAttribute('aria-label',label);
+        isolationStatus.hidden=!isolatedPart;
+        isolationStatus.textContent=isolatedPart?t('isolatedPartName')+' · '+part.name:'';
+        render();
+      });
+      isolatePart.setAttribute('aria-pressed','false');isolatePart.hidden=pieces.length<2;
+      nav.append(movePart,isolatePart,rotate,btn('zoomOut',()=>{zoomBy(.8);render();},{small:true}),btn('zoomIn',()=>{zoomBy(1.25);render();},{small:true}),btn('fit',()=>{Object.assign(camera,makeCamera());render();},{small:true}));
+      panel.append(heading,preview,touchHelp,paintTools,appearance,drawFace,sketchTools,solidCornerTools,plane,nav,isolationStatus,dimensions,thickness.label,hint,note,exports,draw);
       if(selectedPart)thickness.label.after(saveDepth);
       viewHost.append(panel);selectMode();
     }
