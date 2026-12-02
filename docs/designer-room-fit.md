@@ -7,3 +7,7 @@ The room tool derives millimetre footprints from the committed assembly mesh, ha
 Next steps: add versioned room projects scoped to the active workspace, measured walls/openings, multiple furniture assemblies, exact polygon distance and clearance advisories, then synchronized 3D views using the existing mesh pipeline. Keep the camera repair PR independent.
 
 Test: node --test tests/designer-room-fit.test.cjs. Browser acceptance and release-cache verification remain required before deployment.
+
+## Follow-up: measured geometry and assisted placement
+
+Projected convex hulls from the rendered part rings replace rectangular-only silhouettes, preserving concave limitations. Manual placement, center placement and best of two orthogonal orientations report all four wall clearances. Arabic/Persian numerals and decimal comma are accepted without permitting exponent or hex syntax. Neither assisted placement nor preview edits fabrication geometry. Browser tests cover both supported engines on phone and desktop.

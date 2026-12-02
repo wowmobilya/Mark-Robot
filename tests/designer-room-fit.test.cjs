@@ -33,3 +33,26 @@ test("rejects missing or invalid geometry and non-finite or unsupported room inp
   const f=footprint(mesh);
   for(const p of [{width:0},{depth:Infinity},{x:-1},{y:NaN},{clearance:-1},{rotation:45},{width:100001}])assert.throws(()=>layout(f,{...room,...p}));
 });
+
+const {centered,parseNumber}=require("../mark-designer/web/room-fit-core.js");
+test("uses ring projections instead of rectangular silhouettes, including quarter-turns",()=>{
+  const part={center:[50,50,9],half:[50,50,9],rings:[0,18].map(z=>[[0,0,z],[100,0,z],[50,100,z]])};
+  const f=footprint({parts:[part]});
+  assert.deepEqual(f.polygons,[[[0,0],[100,0],[50,100]]]);
+  const r=layout(f,{width:1000,depth:1000,x:100,y:200,clearance:10,rotation:90});
+  assert.deepEqual(r.polygons,[[[200,200],[200,300],[100,250]]]);
+  assert.equal(r.fits,true);
+});
+test("centering and best orientation maximize minimum wall clearance without resizing",()=>{
+  const f=footprint({parts:[{center:[500,150,200],half:[500,150,200]}]});
+  const cfg={width:700,depth:1600,clearance:200,rotation:0};
+  assert.equal(centered(f,cfg).fits,false);
+  const best=centered(f,cfg,true);
+  assert.equal(best.rotation,90);assert.equal(best.x,200);assert.equal(best.y,300);
+  assert.equal(best.clearanceOk,true);assert.equal(best.minimum,200);
+  assert.equal(centered(f,{...cfg,width:200,depth:200},true).fits,false);
+});
+test("accepts Arabic, Persian and decimal comma measurements but rejects ambiguous or non-decimal syntax",()=>{
+  for(const s of ["١٢٠٠٫٥","۱۲۰۰,۵","1200,5","1200.5"])assert.equal(parseNumber(s),1200.5);
+  for(const s of ["","0x10","2e3","1,000,000","-1","Infinity","12mm"])assert.equal(Number.isNaN(parseNumber(s)),true);
+});
