@@ -58,7 +58,6 @@
       || (family && propose.test(s) && s.match(new RegExp("(?:^|[^\\d])([0-9]+)\\s+(?:"+furnitureTerms+")(?![\\p{L}])","u"))?.[1]);
     return {capture:!!count&&Number(count)!==1,count:count?Number(count):null,family,parsed};
   }
-  const boxDefaults={table:[1200,600,450],nested_tables:[850,560,550],cabinet:[850,400,1100],console:[1450,380,780]};
   function bounds(part){return [0,1].map(i=>Math.max(...part.outline.map(pt=>pt[i])));}
   // All four profiles keep full-width feet at the ends and a continuous rail at the opposite edge.
   function relief(w,h,style,level,atTop=false){
@@ -103,7 +102,7 @@
     }
   }
   function build(family,i,parsed){
-    const current=parameters(),sizes=specialFurniture[family]?.size || boxDefaults[family];
+    const current=parameters(),sizes=furnitureTemplateSize(family);
     const [w,d,h]=current.family===family?[current.width,current.depth,current.height]:sizes;
     const dims=parsed.dimensions_mm||{},p={...current,family,width:w,depth:d,height:h,...dims};
     p.thickness=dims.thickness||current.thickness;p.count=current.count||3;

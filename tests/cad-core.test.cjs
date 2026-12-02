@@ -401,3 +401,23 @@ test('published sizing starting points stay within the entered table and sofa en
   assert.equal(cushion.pose.origin[2]+cushion.thickness,450);
   assert.throws(()=>cad.suggestSeatingDimensions('sofaAssembly',frame,{availableWidth:1300,seats:3}),/sizeGuideNoFit/);
 });
+
+test('storage casework fits the assembled envelope and exports its individual cuts',()=>{
+  for(const [key,dims] of Object.entries(cad.storagePresets)){
+    const parts=cad.template(key,x=>x,{finish:'oak'});
+    assert.equal(parts.length,3+dims.bays+1+dims.bays*dims.shelves);
+    const file=cad.parseProject(cad.exportProject(project(parts)));
+    assert.equal(file.parts.length,parts.length);
+    assert.equal(cad.importDxf(cad.exportDxf(file)).parts.length,parts.length);
+    const range=parts.map(cad.assemblyXRange);
+    assert.ok(Math.abs(Math.min(...range.map(r=>r[0])))<1e-8);
+    assert.ok(Math.abs(Math.max(...range.map(r=>r[1]))-dims.width)<1e-8);
+    const shelf=parts.find(p=>p.id.startsWith('shelf-'));
+    assert.ok(Math.abs(shelf.width*dims.bays+(dims.bays+1)*18-dims.width)<1e-8);
+    assert.equal(shelf.height+6,dims.depth);
+    assert.equal(shelf.material,'caseOak');assert.equal(parts[0].material,'plywoodStock');
+  }
+  for(const bad of [{width:60},{bays:1.5},{height:NaN},{shelves:9},{finish:'bad'}]){
+    assert.throws(()=>cad.template('mediaConsole',x=>x,bad));
+  }
+});

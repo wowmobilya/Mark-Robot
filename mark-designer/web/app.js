@@ -69,7 +69,8 @@ function instructions(p){
   if(p.family==="photo_panel")return "";
   if(p.family==="armchair_frame")return armchairWords("steps");
   const steps=specialFurniture[p.family]?.steps|| (p.family==="nested_tables"?["جمّع جانبي كل طاولة مع سطحها حسب رقم القطعة.","أدخل الصغيرة ثم الوسطى من الجهة المفتوحة وتحقق من الخلوص."]:p.family==="cabinet"?["ثبّت الجانبين فوق القاعدة ثم ركّب الرف بينهما.","ثبّت السطح العلوي وافحص تعامد الجانبين."]:p.family==="console"?["ثبّت الجانبين فوق القاعدة ثم ركّب السطح العلوي.","افحص استواء القاعدة وتعامد الجانبين."]:["ثبّت اللوحين الجانبيين أسفل السطح حسب مواضعهما في المنظور.","افحص استواء الطاولة بعد التجميع."]);
-  return [...steps,"نظام الربط: "+joints[p.joint]+". حدّد مواضع ثقوب الوصلات من قالب الإكسسوار قبل التشغيل."].join("\n");
+  const tr=window.translateDesignerCopy||(value=>value);
+  return [...steps.map(tr),tr("نظام الربط")+": "+tr(joints[p.joint])+". "+tr("حدّد مواضع ثقوب الوصلات من قالب الإكسسوار قبل التشغيل.")].join("\n");
 }
 function model(){
   const p=parameters(),photoMeasurement=window.MarkPhotoMeasure?.snapshot();
@@ -201,7 +202,7 @@ const photoCatalogue={
   "studio-table":{label:9,family:"coffee_table",image:"studio-table.png"}
 };
 const chairPhotoCopy={
-  ar:["هيكل كرسي برجيه","فتح هيكل قابل للتعديل","أبعاد القالب الابتدائية (عرض × عمق × ارتفاع)","أدخل قياسات الكرسي الفعلية وراجع التفاصيل الداخلية قبل التصنيع.","استكشف الموديلات حسب الفئة","اختر الفئة يدويًا إن كنت تعرفها."],
+  ar:["هيكل كرسي مفرد","فتح هيكل قابل للتعديل","أبعاد القالب الابتدائية (عرض × عمق × ارتفاع)","أدخل قياسات الكرسي الفعلية وراجع التفاصيل الداخلية قبل التصنيع.","استكشف الموديلات حسب الفئة","اختر الفئة يدويًا إن كنت تعرفها."],
   en:["Armchair frame","Open editable frame","Starting template dimensions (width × depth × height)","Enter the chair’s measured dimensions and verify its internal construction before fabrication.","Explore models by category","Choose the category manually if you know it."],
   tr:["Berjer iskeleti","Düzenlenebilir iskeleti aç","Şablonun başlangıç ölçüleri (genişlik × derinlik × yükseklik)","Üretimden önce koltuğun gerçek ölçülerini girin ve iç yapısını doğrulayın.","Modelleri türe göre incele","Türü biliyorsanız elle seçin."],
   fr:["Ossature de fauteuil","Ouvrir une ossature modifiable","Dimensions initiales du gabarit (largeur × profondeur × hauteur)","Saisissez les dimensions mesurées du fauteuil et vérifiez sa structure intérieure avant fabrication.","Explorer les modèles par catégorie","Si vous connaissez la catégorie, sélectionnez-la."],
@@ -253,6 +254,7 @@ function showPhotoReferences(data,active){
           const index=examples.findIndex(e=>e.id===ref.id);if(index<0)throw Error(copy[6]);
           $("examples").value=String(index);$("examples").dispatchEvent(new Event("change"));
         }
+        if(active())document.dispatchEvent(new Event("designer-photo-applied"));
       }catch(e){if(active())$("analysis").textContent=e.message;}finally{open.disabled=false;}
     });
     wrap.append(caption,source,open);return wrap;
@@ -278,6 +280,7 @@ function showPhotoReferences(data,active){
           const p={...parameters(),family:"armchair_frame",material:armchairStockMaterial(),name:chair[0],width,depth,height,thickness:18,shape:"rectangular",count:2};
           const spec={name:p.name,material:p.material,parameters:p,parts:geometry(p),assembly:instructions(p).split("\n"),hardware:[],cnc:MarkDesignerCNC.settings()};
           await MarkDesignerProjects.openPhotoTemplate(spec,active);
+          if(active())document.dispatchEvent(new Event("designer-photo-applied"));
         }catch(e){if(active())$("analysis").textContent=e.message;}finally{open.disabled=false;}
       });
       row.append(name,note,open);related.append(row);

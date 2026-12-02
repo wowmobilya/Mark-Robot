@@ -1,6 +1,6 @@
 "use strict";
 const specialFurniture = {
-  armchair_frame:{label:"هيكل برجيه بمسندين خشبيين",size:[720,760,830],steps:[]},
+  armchair_frame:{label:"هيكل كرسي مفرد بمسندين خشبيين",size:[720,760,830],steps:[]},
   coffee_table:{label:"طاولة وسط",size:[1200,600,450],table:true,steps:["ثبّت اللوحين الجانبيين أسفل السطح حسب المنظور.","افحص استواء السطح وثبات الطاولة."]},
   side_table:{label:"طاولة جانبية",size:[500,400,550],table:true,steps:["ثبّت الجانبين أسفل سطح الطاولة الجانبية.","افحص استقرار القاعدة واتجاه عرض العروق."]},
   tv_console:{label:"وحدة تلفزيون",size:[2000,350,550],steps:["ركّب الجانبين والقواطع فوق القاعدة حسب المنظور.","ثبّت السطح العلوي وافحص فتحات مرور الأسلاك المطلوبة قبل التصنيع."]},
@@ -10,6 +10,9 @@ const specialFurniture = {
   wardrobe:{label:"خزانة ملابس ببابين",size:[1200,600,2100],steps:["ركّب الهيكل والقاطع الوسطي ثم الرفين.","ثبّت الظهر واضبط البابين وفق قالب المفصلة والخلوص المطلوب."]},
   sofa_frame:{label:"هيكل كنبة خشبي",size:[2000,800,780],steps:["اربط الجانبين بالظهر والعارضة الأمامية.","ركّب العارضة الخلفية والدعامة الوسطى ثم سطح المقعد.","راجع دعامات الحمل وسماكات الإسفنج قبل التنجيد."]}
 };
+function furnitureTemplateSize(family){
+  return specialFurniture[family]?.size||{table:[1200,600,450],nested_tables:[850,560,550],cabinet:[850,400,1100],console:[1450,380,780]}[family];
+}
 function makeCaseParts(f,w,d,h,t){
   if(f==="armchair_frame")return armchairFrame(w,d,h,t);
   if(Math.min(w,d,h)<=8*t)throw Error("تحتاج هذه البنية إلى أبعاد أكبر مقارنة بسماكة اللوح.");
@@ -105,7 +108,7 @@ function armchairFrame(w,d,h,t){
 function armchairWords(key){
   const i=["ar","en","tr","fr","ru"].indexOf(globalThis.DesignerLanguage?.current?.());
   const words={
-    example:["مثال البرجيه قبل التنجيد وبعده","Armchair construction and upholstery example","Berjer iskeleti ve döşeme örneği","Exemple de fauteuil avant et après garnissage","Пример каркаса кресла и обивки"],
+    example:["مثال الكرسي المفرد قبل التنجيد وبعده","Armchair construction and upholstery example","Berjer iskeleti ve döşeme örneği","Exemple de fauteuil avant et après garnissage","Пример каркаса кресла и обивки"],
     layers:["الهيكل والأحزمة والإسفنج والكونترا","Frame, webbing, foam and plywood","İskelet, kolan, sünger ve kontrplak","Ossature, sangles, mousse et contreplaqué","Каркас, ленты, пена и фанера"],
     finish:["مثال منجّد · رندر Blender","Upholstered example · Blender render","Döşenmiş örnek · Blender renderı","Exemple garni · rendu Blender","Пример с обивкой · рендер Blender"],
     download:["تنزيل قالب الهيكل · 720 × 760 × 830 مم","Download frame template · 720 × 760 × 830 mm","İskelet şablonunu indir · 720 × 760 × 830 mm","Télécharger le gabarit · 720 × 760 × 830 mm","Скачать шаблон каркаса · 720 × 760 × 830 мм"],

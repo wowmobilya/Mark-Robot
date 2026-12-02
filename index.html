@@ -6515,8 +6515,8 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
 <script src="workflow-editor.js?v=271" defer></script>
 <script src="workflow-operations-ui.js?v=271" defer></script>
 <script src="workflow-workspace.js?v=271" defer></script>
-<link rel="stylesheet" href="cad-workspace.css?v=389"><link rel="stylesheet" href="cad-photo-ui.css?v=326"><link rel="stylesheet" href="cad-vector-ui.css?v=326"><script src="cad-core.js?v=389" defer></script><script src="cad-recipe-core.js?v=271" defer></script><script src="cad-copy.js?v=389" defer></script><script src="cad-workspace.js?v=389" defer></script><script src="cad-cloud.js?v=272" defer></script><script src="cad-entry.js?v=361" defer></script><script src="mark-designer-entry.js?v=5" defer></script>
-<script src="ui-navigation.js?v=346" defer></script>
+<link rel="stylesheet" href="cad-workspace.css?v=390"><link rel="stylesheet" href="cad-photo-ui.css?v=326"><link rel="stylesheet" href="cad-vector-ui.css?v=326"><script src="cad-core.js?v=390" defer></script><script src="cad-recipe-core.js?v=271" defer></script><script src="cad-copy.js?v=390" defer></script><script src="cad-workspace.js?v=390" defer></script><script src="cad-cloud.js?v=272" defer></script><script src="cad-entry.js?v=361" defer></script><script src="mark-designer-entry.js?v=5" defer></script>
+<script src="ui-navigation.js?v=390" defer></script>
 <script src="bottomnav-fit.js?v=286" defer></script>
 <script src="context-nav.js?v=14" defer></script>
 <link rel="stylesheet" href="bottomnav-fit.css?v=1">
@@ -6545,7 +6545,7 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
 <script src="smart-card-settings.js?v=276" defer></script>
 <script src="accounts-settings.js?v=276" defer></script>
 <script src="modules/platform/cloud/wow-cloud-settings.js?v=282" defer></script>
-<script src="support-settings.js?v=1" defer></script>
+<script src="support-settings.js?v=390" defer></script>
 <link rel="stylesheet" href="modules/platform/cloud/wow-cloud-settings.css?v=1">
 <script src="settings-navigation.js?v=331" defer></script>
 <script src="branding-settings.js?v=282" defer></script>
@@ -6612,7 +6612,7 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
 <script src="modules/platform/offline/transport.js?v=346" defer></script>
 <script src="modules/platform/offline/status.js?v=282" defer></script>
 <link rel="stylesheet" href="modules/platform/offline/styles.css?v=282">
-<script src="modules/platform/registry.js?v=351" defer></script>
+<script src="modules/platform/registry.js?v=390" defer></script>
 <link rel="stylesheet" href="modules/platform/styles.css?v=4">
 <script src="modules/files/core.js?v=1" defer></script>
 <script src="modules/chat/core.js?v=282" defer></script>
@@ -6680,9 +6680,9 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
 <script src="barcode-workspace.js?v=1" defer></script>
 <script src="touch-keyboard.js?v=281" defer></script>
 <script src="developer-profile.js?v=276" defer></script>
-<script src="app-updates.js?v=389" defer data-release="389"></script>
+<script src="app-updates.js?v=390" defer data-release="390"></script>
 <link rel="stylesheet" href="release-notes.css?v=317">
-<script src="release-notes.js?v=389" defer data-surface="main" data-release="389"></script>
+<script src="release-notes.js?v=390" defer data-surface="main" data-release="390"></script>
 <link rel="stylesheet" href="currency-calculator.css?v=11">
 <link rel="stylesheet" href="business-ui.css?v=1">
 <link rel="stylesheet" href="settings-responsive.css?v=6">
@@ -6691,6 +6691,7 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
 <link rel="stylesheet" href="topbar-dock.css?v=7">
 <link rel="stylesheet" href="context-nav.css?v=6">
 <link rel="stylesheet" href="workspace-surfaces.css?v=346">
+<link rel="stylesheet" href="company-sidebar.css?v=390">
 <link rel="stylesheet" href="robot-face.css?v=10">
 <link rel="stylesheet" href="dialog-surfaces.css?v=2">
 <link rel="stylesheet" href="product-categories.css?v=1">
@@ -6891,38 +6892,47 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
 </nav>
 
 <!-- SIDEBAR -->
-<aside class="sidebar" id="sidebar" inert aria-labelledby="wf-nav-nav_main">
+<aside class="sidebar" id="sidebar" inert aria-label="التنقل في الشركة">
     <button type="button" id="wfSidebarClose" aria-controls="sidebar" onclick="wfToggleDesktopSidebar()">×</button>
   <div class="wf-sidebar-brand" id="wfSidebarBrand">
     <img id="wfSidebarLogo" src="app-icon-192.png?v=224" alt="">
     <strong dir="auto"><span>مارك ربوت</span></strong>
 
   </div>
-<button type="button" id="wfSidebarSearchToggle" data-wf-ui-aria-label="Search" aria-label="بحث" aria-expanded="false" aria-controls="wfSearchDialog"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6"></circle><path d="m15 15 5 5"></path></svg><span data-wf-ui="Search">بحث</span></button>
+<button type="button" id="wfSidebarSearchToggle" aria-label="بحث" aria-expanded="false" aria-controls="wfSearchDialog"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6"></circle><path d="m15 15 5 5"></path></svg><span>بحث</span></button>
   <p class="wf-sidebar-empty" id="wfSidebarEmpty" role="status" hidden data-wf-ui="No results">لا توجد نتائج</p>
-  <nav class="wf-sidebar-links" id="wf-nav-main" aria-labelledby="wf-nav-nav_main">
-  <div class="wf-nav-group" role="group" aria-labelledby="wf-nav-nav_main">
+  <nav class="wf-sidebar-links" id="wf-nav-main" data-wf-directory="true" aria-label="التنقل في الشركة">
+  <div class="wf-nav-group" data-wf-section="home" role="group" aria-labelledby="wf-nav-nav_main">
     <div class="side-sec" id="wf-nav-nav_main" data-i18n="nav_main">القائمة</div>
-    <button class="nav-item active" onclick="showPage('dashboard')"><span class="nav-icon">🏠</span><span data-i18n="nav_dashboard">لوحة التحكم</span></button>
-    <button class="nav-item" onclick="showPage('companies')"><span class="nav-icon">👥</span><span data-i18n="nav_companies">العملاء</span><span class="nav-badge" id="badge-co">0</span></button>
-    <button class="nav-item" onclick="showPage('products')"><span class="nav-icon" data-wf-business-icon>🛋️</span><span data-i18n="nav_products">المنتجات</span><span class="nav-badge" id="badge-pr">0</span></button>
-    <button class="nav-item" onclick="showPage('invoices')"><span class="nav-icon">📄</span><span data-i18n="nav_invoices">الفواتير</span><span class="nav-badge" id="badge-inv">0</span></button>
+    <button class="nav-item active" data-page="dashboard" onclick="showPage('dashboard')"><span class="nav-icon">🏠</span><span data-i18n="nav_dashboard">لوحة التحكم</span></button>
+    <button class="nav-item" data-page="companies" onclick="showPage('companies')"><span class="nav-icon">👥</span><span data-i18n="nav_companies">العملاء</span><span class="nav-badge" id="badge-co">0</span></button>
+    <button class="nav-item" data-page="products" onclick="showPage('products')"><span class="nav-icon" data-wf-business-icon>🛋️</span><span data-i18n="nav_products">المنتجات</span><span class="nav-badge" id="badge-pr">0</span></button>
+    <button class="nav-item" data-page="invoices" onclick="showPage('invoices')"><span class="nav-icon">📄</span><span data-i18n="nav_invoices">الفواتير</span><span class="nav-badge" id="badge-inv">0</span></button>
   </div>
-  <div class="wf-nav-group" role="group" aria-labelledby="wf-nav-nav_actions">
+  <div class="wf-nav-group" data-wf-section="sales" role="group" aria-labelledby="wf-nav-nav_actions">
     <div class="side-sec" id="wf-nav-nav_actions" data-i18n="nav_actions">إجراءات</div>
-    <button class="nav-item" onclick="showPage('select-client-type')"><span class="nav-icon">➕</span><span data-i18n="nav_add_co">إضافة عميل</span></button>
-    <button class="nav-item" onclick="showPage('add-product')"><span class="nav-icon" data-wf-business-icon>📦</span><span data-i18n="nav_add_pr">إضافة منتج</span></button>
-    <button class="nav-item" onclick="showPage('quick-barcode')"><span class="nav-icon">📷</span><span id="qblSidebarBtn"><span data-wf-ui="Quick Barcode">باركود سريع</span></span></button>
-    <button class="nav-item" onclick="showPage('select-invoice-type')"><span class="nav-icon">✏️</span><span data-i18n="nav_create">إنشاء فاتورة</span></button>
+    <button class="nav-item" data-page="select-client-type" onclick="showPage('select-client-type')"><span class="nav-icon">➕</span><span data-i18n="nav_add_co">إضافة عميل</span></button>
+    <button class="nav-item" data-page="add-product" onclick="showPage('add-product')"><span class="nav-icon" data-wf-business-icon>📦</span><span data-i18n="nav_add_pr">إضافة منتج</span></button>
+    <button class="nav-item" data-page="quick-barcode" onclick="showPage('quick-barcode')"><span class="nav-icon">📷</span><span id="qblSidebarBtn"><span data-wf-ui="Quick Barcode">باركود سريع</span></span></button>
+    <button class="nav-item" data-page="select-invoice-type" onclick="showPage('select-invoice-type')"><span class="nav-icon">✏️</span><span data-i18n="nav_create">إنشاء فاتورة</span></button>
   </div>
-  <div class="wf-nav-group wf-nav-finance" role="group" aria-labelledby="wf-nav-finance">
+  <div class="wf-nav-group" data-wf-section="catalog" role="group" aria-labelledby="wf-nav-catalog">
+    <div class="side-sec" id="wf-nav-catalog">المنتجات والمعرض</div>
+  </div>
+  <div class="wf-nav-group" data-wf-section="production" role="group" aria-labelledby="wf-nav-production">
+    <div class="side-sec" id="wf-nav-production">التصميم والإنتاج</div>
+  </div>
+  <div class="wf-nav-group wf-nav-finance" data-wf-section="finance" role="group" aria-labelledby="wf-nav-finance">
     <div class="side-sec" id="wf-nav-finance" data-i18n="nav_finance">المالية والتقارير</div>
-    <button class="nav-item" onclick="showPage('reports')"><span class="nav-icon">📊</span><span data-i18n="nav_reports">التقارير</span></button>
-    <button class="nav-item" onclick="showPage('exchange')"><span class="nav-icon">💱</span><span data-i18n="curr_rates_title">أسعار الصرف</span></button>
+    <button class="nav-item" data-page="reports" onclick="showPage('reports')"><span class="nav-icon">📊</span><span data-i18n="nav_reports">التقارير</span></button>
+    <button class="nav-item" data-page="exchange" onclick="showPage('exchange')"><span class="nav-icon">💱</span><span data-i18n="curr_rates_title">أسعار الصرف</span></button>
   </div>
-  <div class="wf-nav-group wf-nav-settings" role="group" aria-labelledby="wf-nav-settings">
+  <div class="wf-nav-group" data-wf-section="team" role="group" aria-labelledby="wf-nav-team">
+    <div class="side-sec" id="wf-nav-team">الفريق والملفات</div>
+  </div>
+  <div class="wf-nav-group wf-nav-settings" data-wf-section="settings" role="group" aria-labelledby="wf-nav-settings">
     <div class="side-sec" id="wf-nav-settings" data-i18n="settings">الإعدادات</div>
-    <button class="nav-item" onclick="openSettingsPage()"><span class="nav-icon">⚙️</span><span data-i18n="settings">الإعدادات</span></button>
+    <button class="nav-item" data-page="settings" onclick="openSettingsPage()"><span class="nav-icon">⚙️</span><span data-i18n="settings">الإعدادات</span></button>
     <button type="button" class="nav-item" data-wf-permission="settings.view" data-settings-shortcut="support"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-7l-5 3v-3H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z"/><path d="M7 9h10m-10 4h7"/></svg></span><span>الشكاوى والردود</span></button>
     <button type="button" class="nav-item" id="wfSidebarReleaseNotes" aria-haspopup="dialog"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v5m0 10v5M2 12h5m10 0h5m-17-7 3 3m8 8 3 3m0-14-3 3m-8 8-3 3"/></svg></span><span>ما الجديد</span></button>
     <button type="button" class="nav-item" data-settings-shortcut="website"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg></span><span>الموقع الإلكتروني</span></button>
@@ -6934,7 +6944,7 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
     <button type="button" id="wfSidebarNext">›</button>
   </div>
 <section hidden class="wf-search-pane" id="wfSearchDialog" aria-labelledby="wfSearchTitle"><header><strong id="wfSearchTitle" data-wf-ui="Search">بحث</strong><button type="button" data-dialog-close data-wf-ui-aria-label="Close" aria-label="إغلاق">×</button></header>
-<input type="search" id="wfSidebarSearch" data-wf-ui-placeholder="Search" data-wf-ui-aria-label="Search" aria-label="بحث" autocomplete="off"><div id="wfSearchResults"></div></section>
+<input type="search" id="wfSidebarSearch" aria-label="بحث" aria-controls="wfSearchResults" autocomplete="off"><div id="wfSearchResults"></div></section>
 <button id="wfDevCredit" type="button" aria-haspopup="dialog">
 <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="18" rx="4"/><path d="M2 8h20m-13 3-3 3 3 3m6-6 3 3-3 3m-2-7-2 8"/></svg>
 <span><small data-i18n="role_dev">برمجة وتطوير</small><b data-i18n="name_mutez">م. معتز بالله حاج شعبان</b></span></button>
@@ -13882,24 +13892,10 @@ function showPage(id,pushHistory=true){
   document.querySelectorAll('.nav-item.active').forEach(n=>n.classList.remove('active'));
   if(pg&&!pg.classList.contains('active'))pg.classList.add('active');
   if(root.classList.contains('wf-booting'))root.classList.remove('wf-booting');
-const map = {
-  dashboard:             0,
-  companies:             1,
-  products:              2,
-  invoices:              3,
-  'add-company':         4,
-  'select-client-type':  4,
-  'add-product':         5,
-  'quick-barcode':       6,
-  'select-invoice-type': 7,
-  'create-invoice':      7,
-  'payment-management':  3,
-  reports:               8,
-  exchange:              9,
-  settings:             10,
-};
-  const items=document.querySelectorAll('.nav-item');
-  if(map[id]!==undefined&&items[map[id]])items[map[id]].classList.add('active');
+  const selectedRoute=({'add-company':'select-client-type','create-invoice':'select-invoice-type','payment-management':'invoices'})[id]||id;
+  const menuItem=Array.from(document.querySelectorAll('#wf-nav-main .nav-item')).find(item=>
+    (item.dataset.page||item.dataset.wfModuleRoute)===selectedRoute);
+  if(menuItem)menuItem.classList.add('active');
   if(id==='dashboard'||id==='reports')updateDash();
   if(id==='companies')renderCo();
   if(id==='products')renderPr();
@@ -13964,8 +13960,9 @@ function wfSetSidebarCollapsed(collapsed){
   try{localStorage.setItem('wf_sidebar_collapsed',collapsed?'1':'0')}catch(_){}
   wfApplySidebarLayout();
 }
+function wfCompactSidebarMedia(){return matchMedia('(max-width:1024px), (hover:none) and (pointer:coarse) and (max-width:1366px) and (orientation:portrait)');}
 function wfToggleDesktopSidebar(){
-  if(matchMedia('(max-width:1024px)').matches){toggleSidebar();return;}
+  if(wfCompactSidebarMedia().matches){toggleSidebar();return;}
   wfSetSidebarCollapsed(!document.documentElement.classList.contains('wf-sidebar-collapsed'));
 }
 (function wfRestoreSidebarPreference(){try{if(localStorage.getItem('wf_sidebar_collapsed')==='1')document.documentElement.classList.add('wf-sidebar-collapsed')}catch(_){}})();

@@ -167,6 +167,7 @@
     for(const [k,v] of Object.entries(MarkDesignerCNC.analyze(m).settings)){const f=$("cnc-"+k);if(f)f.value=v;}
     if(!keepPhoto)window.MarkPhotoMeasure?.restore(m.photoMeasurement);window.designerInspirationCredit=m.inspiration||null;restoreHardware(m.hardware);userEditedModel=true;customParts=snap.overrides?m.parts:null;window.MarkCollectionLayout?.restore(m);
     updateGeometry(true);$("steps").value=m.assembly.join("\n");$("brief").value=snap.brief;$("review").checked=false;tab(true);document.dispatchEvent(new Event("designer-model-updated"));
+    if(!keepPhoto&&file&&m.parts.some(part=>part.photoReference?.filename===file.name))document.dispatchEvent(new Event("designer-photo-applied"));
   }
   actions.append(button("حفظ نسخة في الأرشيف",async()=>{const s=scope(),snap=await snapshot(),id=crypto.randomUUID();await store(s,tx=>{tx.objectStore("data").put({id,snap});return tx.objectStore("list").put({id,name:snap.model.name,time:Date.now()});});await refresh();if(scope()===s){select.value=id;show(snap,s);status.textContent="حُفظت النسخة على هذا الجهاز.";}}),
     button("مراجعة ملفات الموديل الحالي",async()=>{const s=scope(),snap=await snapshot();if(s===scope())show(snap,s);}));
@@ -191,12 +192,12 @@
       const owner=scope(),snap=await snapshot();if(owner!==scope())throw Error("تغيّر الحساب.");
       checkpointOwners.set(snap,owner);return snap;
     },
-    async restoreSnapshot(snap){
+    async restoreSnapshot(snap,stillCurrent=()=>true){
       if(!checkpointOwners.has(snap)||checkpointOwners.get(snap)!==scope())throw Error("تغيّر الحساب.");
-      const owner=scope();await restore(check(snap),()=>{if(owner!==scope())throw Error("تغيّر الحساب.");});
+      const owner=scope();await restore(check(snap),()=>{if(owner!==scope()||!stillCurrent())throw Error("تغيّر الحساب.");});
     },
-    async openModel(spec){
-      const account=scope(),snap=check({format:"mark-designer-project",version:1,model:spec,overrides:true});
+    async openModel(spec,{parametric=false}={}){
+      const account=scope(),snap=check({format:"mark-designer-project",version:1,model:spec,overrides:!parametric});
       await restore(snap,()=>{if(scope()!==account)throw Error("تغيّر الحساب.");});
     },
     async openPhotoTemplate(spec,stillCurrent){

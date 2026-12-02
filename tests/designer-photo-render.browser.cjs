@@ -32,6 +32,8 @@ test('photo rendering uses the calibrated contour, saved thickness and current m
   });
   await page.locator('#file').setInputFiles({name:'L-panel.png',mimeType:'image/png',buffer:Buffer.from(bytes,'base64')});
   await page.waitForFunction(()=>document.getElementById('photo').naturalWidth===400);
+  await page.locator('#photoModelFiles').click();
+  assert.equal(await page.locator('#filesTool').getAttribute('aria-selected'),'false');
   await page.evaluate(()=>{
     MarkPhotoMeasure.drawPhoto();
     const snapshot=MarkPhotoMeasure.snapshot();
@@ -52,5 +54,10 @@ test('photo rendering uses the calibrated contour, saved thickness and current m
   await page.waitForFunction(()=>!!window.observedRender,null,{timeout:local?300000:90000});
   const result=await page.evaluate(()=>window.observedRender);
   assert.ok(result.corners>=5);assert.equal(result.parts,1);assert.equal(result.thickness,24);assert.equal(result.material,'Oak');
+  await page.locator('#photoTab').click();
+  await page.locator('#photoModelFiles').click();
+  assert.equal(await page.locator('#filesTool').getAttribute('aria-selected'),'true');
+  assert.equal(await page.locator('#review').isChecked(),false);
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'review');
   assert.equal(result.source,'detected');assert.deepEqual([result.width,result.height],local?[1024,640]:[2048,1536]);
 });

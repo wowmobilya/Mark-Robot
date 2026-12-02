@@ -156,6 +156,7 @@
     customParts=edited;userEditedModel=true;updateGeometry(true);
     document.getElementById("steps").value=standalone?"":oldSteps;listPieces(edited,part.id);
     document.getElementById("review").checked=false;tip(22);document.dispatchEvent(new Event("designer-model-updated"));targets();draw();
+    document.dispatchEvent(new Event("designer-photo-applied"));
     if(drawRequested){drawRequested=false;tab(true);}
   }
   function matches(v){return /(?:نفس|متل|مثل|مطابق(?:ة)?|طبق الأصل|طبق الاصل)\s+(?:ه[يذ][هيه]?\s+)?(?:هال|ال)?صور[ةه]|(?:ارسم|رسم|صمم|قلد|انسخ|حو[ّلل]+|حول).{0,42}(?:الصو[رهة]|صور[ةه]|الصور[ةه]|طبق.{0,5}الأصل)|(?:draw|trace|copy|recreate).{0,36}(?:photo|image|picture)|(?:dessin|trac|reprodui).{0,36}(?:photo|image)|(?:fotoğraf|fotoğrafı|resmi).{0,24}(?:çiz|kopyala)|(?:обвед|нарису|повтори).{0,30}(?:фото|снимок|изображение)/iu.test(String(v));}
