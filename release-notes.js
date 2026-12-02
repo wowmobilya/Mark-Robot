@@ -151,6 +151,12 @@
       ['Hear when the call is ringing','اسمع نغمة الرنين أثناء انتظار الرد','Arama çalarken tonu duyun','Entendez la tonalité pendant la sonnerie','Гудки во время ожидания ответа'],
       ['Mark Chat plays a two-pulse tone while your outgoing call is ringing. It stops when the other person answers or the call ends.','يُشغّل مارك شات نغمة بنبضتين أثناء رنين المكالمة الصادرة. تتوقّف النغمة عندما يردّ الطرف الآخر أو تنتهي المكالمة.','Mark Chat, giden arama çalarken iki vuruşlu bir ton çalar. Karşı taraf yanıt verdiğinde veya arama sona erdiğinde ton durur.','Mark Chat émet deux impulsions sonores pendant la sonnerie d’un appel sortant. La tonalité s’arrête quand le contact répond ou que l’appel se termine.','Пока идёт исходящий вызов, Mark Chat воспроизводит сигнал из двух импульсов. Сигнал прекращается при ответе собеседника или завершении звонка.']]
   };
+  const companyOwnerBadge={
+    intro:['Company owner badge','شارة مالك الشركة','Şirket sahibi rozeti','Badge du propriétaire de la société','Значок владельца компании'],
+    entries:[
+      ['Identify the company owner','تمييز مالك الشركة','Şirket sahibini tanıyın','Identifiez le propriétaire de la société','Как узнать владельца компании'],
+      ['When a direct chat identifies the other person as the company owner, the Mark shield appears beside their name and on the contact card.','عندما يكون الطرف الآخر في المحادثة الفردية هو مالك الشركة، يظهر درع مارك بجانب اسمه وفي بطاقة جهة الاتصال.','Bire bir sohbette karşı taraf şirket sahibi olduğunda Mark kalkanı adının yanında ve kişi kartında görünür.','Lorsque votre interlocuteur dans une discussion privée est propriétaire de la société, le bouclier Mark apparaît à côté de son nom et sur sa fiche de contact.','Если собеседник в личном чате — владелец компании, значок со щитом Mark появляется рядом с его именем и в карточке контакта.']]
+  };
   const markDesignerRelease={
     intro:['Mark Designer is available in the company sidebar.','مارك ديزاينر متاح في القائمة الجانبية للشركة.','Mark Designer şirket yan menüsünde.','Mark Designer est dans le menu de l’entreprise.','Mark Designer доступен в боковом меню.'],
     entries:[
@@ -159,7 +165,8 @@
     ]
   };
   const releases={
-    '354':{main:markDesignerRelease,admin:markDesignerRelease},
+    '355':{main:markDesignerRelease,admin:markDesignerRelease},
+    '354':{main:companyOwnerBadge,admin:companyOwnerBadge},
     '353':{main:outgoingCallTone,admin:outgoingCallTone},
     '352':{main:chatContactHeader,admin:chatContactHeader},
     '351':{main:chatContactsAndCalls,admin:chatContactsAndCalls},

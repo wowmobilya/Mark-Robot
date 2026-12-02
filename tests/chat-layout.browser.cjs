@@ -58,6 +58,7 @@ test('chat shell keeps the composer within the viewport and gives the room list 
       assert.equal(wallpaper.events,'none');
       assert.match(wallpaper.clip,/^inset\(148px/,'inbox wallpaper begins below the main controls');
       assert.equal(wallpaper.opacity,theme==='dark'?.05:.035);
+      assert.equal(await page.locator('.wf-chat-company-badge').count(),0);
       const unread=page.locator('.wf-chat-unread-marker'),feed=page.locator('.wf-chat-feed');
       assert.equal(await unread.count(),1,'marks the first unread incoming message');
       assert.equal(await unread.evaluate(node=>node.nextElementSibling.dataset.msg),'23');
@@ -352,7 +353,7 @@ test('profile photos save explicitly, full names stay intact, and chat uses its 
   for(const file of ['modules/files/core.js','modules/chat/core.js','modules/chat/voice-notes.js','modules/platform/push/wow-device-feedback.js','touch-keyboard.js','modules/chat/workspace.js'])await page.addScriptTag({path:path.join(repo,file)});
   await page.evaluate(()=>{
     window.me={id:crypto.randomUUID(),role:'owner',name:'حسن محمد الأحمد',username:'hasan.wow',status:''};
-    window.peer={id:crypto.randomUUID(),name:'رنا الحداد',username:'rana',status:'متاحة للمراجعة',avatar:crypto.randomUUID()};window.room={id:crypto.randomUUID(),kind:'direct',name:peer.name,peer};window.requests=[];
+    window.peer={id:crypto.randomUUID(),name:'رنا الحداد',username:'rana',status:'متاحة للمراجعة',avatar:crypto.randomUUID(),owner:true};window.room={id:crypto.randomUUID(),kind:'direct',name:peer.name,peer};window.requests=[];
     window.WOW_CLOUD_CONFIG={projectUrl:'https://storage.test'};
     const api={can:()=>true,getSession:()=>({authenticated:true,userId:me.id,currentAccount:me}),async request(action,p={}){
       requests.push({action,p});
@@ -369,6 +370,7 @@ test('profile photos save explicitly, full names stay intact, and chat uses its 
   await page.locator('[data-msg="1"]').waitFor();
   assert.equal(await page.locator('.wf-chat-head .wf-chat-avatar-name').innerText(),'رنا الحداد');
   const contactTrigger=page.getByRole('button',{name:/فتح الملف الشخصي.*رنا الحداد/});
+  assert.equal(await contactTrigger.getByRole('img',{name:'صاحب الشركة'}).count(),1);
   const titlePaint=await contactTrigger.evaluate(node=>{
     const style=getComputedStyle(node);
     return [style.backgroundColor,style.borderTopWidth,style.boxShadow];
@@ -379,6 +381,7 @@ test('profile photos save explicitly, full names stay intact, and chat uses its 
   await contact.getByRole('heading',{name:'رنا الحداد'}).waitFor();
   await contact.getByText('متاحة للمراجعة',{exact:true}).waitFor();
   assert.equal(await contact.locator('.wf-chat-contact-seen').isVisible(),false,'a peer timestamp withheld by the service stays hidden');
+  assert.equal(await contact.getByRole('img',{name:'صاحب الشركة'}).count(),1);
   const contactPhoto=contact.locator('.wf-chat-avatar img');
   await contactPhoto.waitFor();
   await contactPhoto.evaluate(img=>img.decode());
