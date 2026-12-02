@@ -112,7 +112,7 @@ test('Arabic phone CAD shows a template and its drawer without app navigation',a
  await table.locator('[data-cad-field=tableProfile]').selectOption('circle');
  await table.locator('[data-cad-field=sofaWidth]').fill('850');
  assert.equal(await table.locator('[data-table-support]').count(),4);
- await table.locator('details summary').click();
+ await table.locator('details').filter({has:page.locator('[data-cad-action=exportDxf]')}).locator('summary').click();
  const [file]=await Promise.all([page.waitForEvent('download'),table.locator('[data-cad-action=exportDxf]').click()]);
  const dxf=await require('node:fs/promises').readFile(await file.path(),'utf8');
  const result=require('../cad-core').importDxf(dxf);

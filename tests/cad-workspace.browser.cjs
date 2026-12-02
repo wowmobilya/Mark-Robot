@@ -1697,3 +1697,32 @@ test('upholstery measurements update the real seat and back outlines in the sofa
   await field(p,'seatCornerRadius').fill('15');
   assert.equal(await dlg.locator('[data-cad-action=apply]').isEnabled(),true);
 });
+
+test('table studio saves its shelf and separate finishes and exports the four built parts',async t=>{
+  const p=await fixture(t,{width:390,height:844});
+  await btn(p,'coffeeTable').click();
+  const dialog=p.locator('.cad-table-workbench[open]');
+  await field(p,'tablePresets').selectOption('storage');
+  const base=dialog.locator('details').filter({has:p.locator('[data-cad-field=tableBaseFinish]')});
+  await base.locator('summary').click();
+  await field(p,'tableBaseFinish').selectOption('plywood');
+  assert.equal(await dialog.locator('[data-table-support]').count(),2);
+  assert.equal(await dialog.locator('[data-table-shelf]').count(),1);
+  await field(p,'tableShelfHeight').fill('420');
+  assert.equal(await dialog.locator('[data-cad-action=applySeating3d]').isDisabled(),true);
+  await btn(p,'tableAutoFit').click();
+  assert.equal(await dialog.locator('[data-cad-action=applySeating3d]').isEnabled(),true);
+  const [saved]=await Promise.all([p.waitForEvent('download'),btn(p,'saveSeatingTemplate').click()]);
+  const bytes=await require('node:fs/promises').readFile(await saved.path());
+  const stored=JSON.parse(bytes);
+  assert.equal(stored.dimensions.shelf,true);
+  assert.equal(stored.dimensions.baseFinish,'plywood');
+  await field(p,'tablePresets').selectOption('compact');
+  await dialog.locator('input[type=file]').setInputFiles({name:'table.json',mimeType:'application/json',buffer:bytes});
+  await dialog.locator('[data-table-shelf]').waitFor();
+  await btn(p,'tableElevation').click();
+  assert.equal(await dialog.locator('.cad-table-plan').getAttribute('viewBox'),'0 177 460 53');
+  await dialog.locator('details').filter({has:p.locator('[data-cad-action=exportCutsCsv]')}).locator('summary').click();
+  const [csv]=await Promise.all([p.waitForEvent('download'),btn(p,'exportCutsCsv').click()]);
+  assert.equal((await require('node:fs/promises').readFile(await csv.path(),'utf8')).trim().split('\r\n').length,5);
+});

@@ -289,7 +289,12 @@
     intro:['Adjust sofa and armchair upholstery in MarkCAD.','اضبط تنجيد الكنب والبرجيه في مارك كاد.','MarkCAD’de koltuk ve berjer döşemesini ayarlayın.','Réglez le rembourrage dans MarkCAD.','Настраивайте обивку в MarkCAD.'],
     entries:[['Foam and cushion dimensions','مقاسات الإسفنج والوسائد','Sünger ve minder ölçüleri','Dimensions de mousse et coussins','Размеры поролона и подушек'],['Adjust gaps, corner radii and cushion heights and review net foam volume.','اضبط الفراغات والزوايا وارتفاع الوسائد، وراجع الحجم الصافي للإسفنج.','Boşlukları, köşe yarıçapını ve minder yüksekliğini ayarlayın.','Réglez les jeux, les rayons et les hauteurs des coussins.','Настройте зазоры, радиусы углов и высоту подушек.']]
   };
+  const tableStudioUpdate={
+    intro:['Build and reuse table designs in MarkCAD.','صمّم الطاولات واحفظ قوالبها في مارك كاد.','MarkCAD’de sehpa tasarlayın ve şablonları kullanın.','Concevez des tables et réutilisez leurs modèles.','Создавайте и сохраняйте модели столиков.'],
+    entries:[['Table construction and cut files','تركيب الطاولة وملفات القص','Sehpa montajı ve kesim dosyaları','Assemblage et fichiers de découpe','Сборка и файлы раскроя'],['Choose posts or side panels, add a shelf, set separate finishes, and export cut files.','اختر الأرجل أو اللوحين، وأضف رفاً، واضبط خامات السطح والقاعدة، وصدّر ملفات القص.','Ayak veya yan panel seçin, raf ekleyin ve kesim dosyalarını dışa aktarın.','Choisissez des pieds ou des panneaux, ajoutez une étagère et exportez la découpe.','Выберите ножки или боковины, добавьте полку и экспортируйте раскрой.']]
+  };
   const releases={
+    '386':{main:tableStudioUpdate,admin:tableStudioUpdate},
     '385':{main:upholsteryControlsUpdate,admin:upholsteryControlsUpdate},
     '384':{main:isolatePartUpdate,admin:isolatePartUpdate},
     '383':{main:sheetPicklistUpdate,admin:sheetPicklistUpdate},

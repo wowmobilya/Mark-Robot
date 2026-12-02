@@ -280,3 +280,24 @@ test('upholstery controls drive individual foam cuts and the arm height without 
   const restored=cad.importDxf(cad.exportDxf(project(exportParts))).parts;
   assert.equal(restored[pieces.indexOf(backs[0])].radius,45);
 });
+
+test('panel-base table shelf meets its side supports and exports mixed stock',async()=>{
+  const params={width:1050,depth:540,height:440,shape:'panel',baseStyle:'panels',supportSize:24,shelf:true,shelfHeight:140,
+    finish:'turkish-walnut',baseFinish:'plywood'};
+  const parts=cad.template('coffeeTable',key=>key,params),[top,left,right,shelf]=parts;
+  assert.deepEqual(parts.map(p=>p.finish),['turkish-walnut','plywood','plywood','plywood']);
+  const a=cad.tableSupportBounds(left),b=cad.tableSupportBounds(right);
+  assert.equal(a.x+a.width,shelf.pose.origin[0]);
+  assert.equal(shelf.pose.origin[0]+shelf.width,b.x);
+  assert.equal(cad.size(shelf).height,a.depth);
+  assert.equal(a.height,top.pose.origin[2]);
+  const {rigidTransform}=await import('../cad-face-sketch.mjs');
+  for(const part of [left,right]){
+    const world=rigidTransform(part.pose);
+    const x=world.point([0,0,part.thickness])[0];
+    assert.ok(Math.abs(x-cad.tableSupportBounds(part).x-part.thickness)<1e-8);
+  }
+  assert.equal(cad.importDxf(cad.exportDxf(project(parts))).parts.length,4);
+  assert.throws(()=>cad.template('coffeeTable',key=>key,{...params,shelfHeight:410}),/tableShelfFit/);
+  assert.throws(()=>cad.template('sideTable',key=>key,{shape:'circle',width:350,inset:1,supportSize:60}),/tableSupportFit/);
+});
