@@ -2,6 +2,7 @@
 const phases=['frame','deck','foam','cover'];
 const locales=['en','ar','tr','fr','ru'];
 const copy={
+  references:["Design references","مراجع التصميم","Tasarım kaynakları","Références de conception","Источники дизайна"],
   booklet:['Assembly booklet','كتيّب التجميع','Montaj kitapçığı','Livret de montage','Сборочная карта'],
   downloadBook:['Download assembly booklet','تنزيل كتيّب التجميع','Montaj kitapçığını indir','Télécharger le livret de montage','Скачать сборочную карту'],
   profile:['Part footprint (mm)','أبعاد مسقط القطعة (مم)','Parça ölçüsü (mm)','Encombrement de la pièce (mm)','Габариты детали (мм)'],
@@ -144,7 +145,7 @@ export function sofaCost(rows,rates){
   return {invalid:false,priced,total:priced?total:null,complete:priced>0&&priced===rows.length};
 }
 
-export function createSofaWorkshop({document,core,lang,onStage,onNest}){
+export function createSofaWorkshop({document,core,lang,onStage,onNest,references=()=>[]}){
   const language=()=>{const code=typeof lang==='function'?lang():lang;return locales.includes(code)?code:'en';};
   const t=key=>copy[key][locales.indexOf(language())];
   const el=(tag,cls='',text='')=>{
@@ -177,7 +178,7 @@ export function createSofaWorkshop({document,core,lang,onStage,onNest}){
     const charset=doc.createElement('meta');charset.setAttribute('charset','utf-8');doc.head.prepend(charset);
     const viewport=doc.createElement('meta');viewport.name='viewport';viewport.content='width=device-width, initial-scale=1';doc.head.append(viewport);
     const style=doc.createElement('style');
-    style.textContent='body{font:16px/1.5 system-ui,sans-serif;color:#163834;max-width:58rem;margin:auto;padding:1.5rem}h1,h2{line-height:1.2}table{border-collapse:collapse;width:100%}th,td{text-align:start;border-bottom:1px solid #cddbd7;padding:.4rem;overflow-wrap:anywhere}th{font-weight:650}small{color:#435c55}@page{size:A4;margin:15mm}@media print{body{padding:0}tr{break-inside:avoid}section{break-before:page}section:first-of-type{break-before:auto}thead{display:table-header-group}}';
+    style.textContent='body{font:16px/1.5 system-ui,sans-serif;color:#163834;max-width:58rem;margin:auto;padding:1.5rem}h1,h2{line-height:1.2}table{border-collapse:collapse;width:100%}th,td{text-align:start;border-bottom:1px solid #cddbd7;padding:.4rem;overflow-wrap:anywhere}th{font-weight:650}th svg{vertical-align:middle;margin-inline-end:.5rem}small{color:#435c55}@page{size:A4;margin:15mm}@media print{body{padding:0}tr{break-inside:avoid}section{break-before:page}section:first-of-type{break-before:auto}thead{display:table-header-group}}';
     doc.head.append(style);doc.body.append(el('small','','Mark Robot · MarkCAD'),el('h1','',t('booklet')));
     for(const id of model.stages){
       const section=el('section'),parts=model.layers[id],i=phases.indexOf(id);
@@ -187,13 +188,29 @@ export function createSofaWorkshop({document,core,lang,onStage,onNest}){
       head.append(headRow);list.append(head,body);
       for(const part of parts){
         const row=el('tr'),size=core.size(part);
-        row.append(el('th','',number(part.quantity)+' × '+part.name),el('td','',part.material),el('td','',[size.width,size.height,part.thickness].map(v=>number(v)).join(' × ')));body.append(row);
+        const outline=core.partVertices(part),xs=outline.map(pt=>pt[0]),ys=outline.map(pt=>pt[1]);
+        const ns='http://www.w3.org/2000/svg',figure=document.createElementNS(ns,'svg'),polygon=document.createElementNS(ns,'polygon');
+        const padding=Math.max(size.width,size.height)*.04;
+        figure.setAttribute('viewBox',[Math.min(...xs)-padding,Math.min(...ys)-padding,size.width+2*padding,size.height+2*padding].join(' '));
+        figure.setAttribute('aria-hidden','true');figure.setAttribute('width','52');figure.setAttribute('height','34');
+        polygon.setAttribute('points',outline.map(([x,y])=>x+','+y).join(' '));polygon.setAttribute('fill','#d9e9e2');polygon.setAttribute('stroke','#216857');
+        polygon.setAttribute('stroke-width','1.3');polygon.setAttribute('vector-effect','non-scaling-stroke');figure.append(polygon);
+        row.append(el('th','',number(part.quantity)+' × '+part.name),el('td','',part.material),el('td','',[size.width,size.height,part.thickness].map(v=>number(v)).join(' × ')));row.cells[0].prepend(figure);body.append(row);
       }
       if(parts.length)section.append(list);
       if(id==='cover')section.append(el('p','',t('allowance')));
       doc.body.append(section);
     }
     doc.body.append(el('h2','',t('quantities')),table.cloneNode(true));
+    const cited=Array.from(references());
+    if(cited.length){
+      const sources=el('ul');
+      for(const record of cited){
+        const item=el('li'),link=el('a','',record.title+' · '+record.accession);
+        link.href=record.url;item.append(link,el('small','',' · V&A · '+new Intl.DateTimeFormat(code).format(record.at)));sources.append(item);
+      }
+      doc.body.append(el('h2','',t('references')),sources);
+    }
     const url=URL.createObjectURL(new Blob(['<!doctype html>',doc.documentElement.outerHTML],{type:'text/html;charset=utf-8'}));
     const link=el('a');link.download='MarkCAD-assembly-'+code+'.html';link.href=url;element.append(link);
     try{link.click();}finally{link.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);}

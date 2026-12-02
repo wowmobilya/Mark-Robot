@@ -13,11 +13,13 @@
   const tr = () => labels[window.DesignerLanguage?.current()] || labels.ar;
   const stages = {accepted:3,process_started:4,geometry:5,lighting:6,rendering:7,image_written:8,complete:9};
   const base = "./api/catalog-jobs";
-  let blenderAvailable=false;
+  let blenderAvailable=false,videoAvailable=false;
   if(local){
     try{
       const response=await fetch("./api/catalog-renderer",{cache:"no-store",signal:AbortSignal.timeout(3000)});
-      blenderAvailable=response.ok&&(await response.json()).available===true;
+      if(response.ok){
+        const engines=await response.json();blenderAvailable=engines.available===true;videoAvailable=blenderAvailable&&engines.turntable===true;
+      }
     }catch{}
   }
   const words={
@@ -89,22 +91,43 @@
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",mountPhotoAction,{once:true});
   else queueMicrotask(mountPhotoAction);
   if(!blenderAvailable)return;
+  window.DesignerLearning?.confirmWorkshop?.();
   const button = document.createElement("button"), status = document.createElement("p"), link = document.createElement("a");
-  const sceneLink=document.createElement("a");
+  const sceneLink=document.createElement("a"),videoLink=document.createElement("a"),videoButton=document.createElement("button");
+  const videoLabels={
+    ar:["تصيير فيديو دوران 360° · 4 ثوانٍ · Full HD","تنزيل الفيديو MP4","تصيير الفيديو"],
+    en:["Render 360° video · 4 s · Full HD","Download MP4 video","Rendering video"],
+    tr:["360° video oluştur · 4 sn · Full HD","MP4 videoyu indir","Video işleniyor"],
+    fr:["Rendu vidéo 360° · 4 s · Full HD","Télécharger la vidéo MP4","Rendu vidéo en cours"],
+    ru:["Создать видео 360° · 4 с · Full HD","Скачать видео MP4","Рендеринг видео"]
+  };
+  const videoText=()=>videoLabels[window.DesignerLanguage?.current()]||videoLabels.ar;
+  const movie=document.createElement("video");movie.controls=true;movie.preload="none";movie.playsInline=true;movie.hidden=true;movie.style.maxWidth="100%";
+  videoButton.id="catalogVideo";videoButton.type="button";videoButton.className="secondary";videoButton.hidden=!videoAvailable;
+  videoLink.id="catalogVideoDownload";videoLink.hidden=true;
   const sceneLabels={ar:"تنزيل مشهد Blender مع دوران 360° (.blend)",en:"Download editable 360° Blender scene (.blend)",tr:"Düzenlenebilir 360° Blender sahnesini indir (.blend)",fr:"Télécharger la scène Blender 360° modifiable (.blend)",ru:"Скачать редактируемую сцену Blender 360° (.blend)"};
   const videoHelp={ar:"في Blender اختر Render ← Render Animation لحفظ فيديو MP4 مدته 4 ثوانٍ بجوار ملف المشهد.",en:"In Blender, choose Render → Render Animation to save a 4-second MP4 beside the scene.",tr:"Blender’da Render → Render Animation ile sahnenin yanına 4 saniyelik MP4 kaydedin.",fr:"Dans Blender, choisissez Render → Render Animation pour enregistrer un MP4 de 4 secondes à côté de la scène.",ru:"В Blender выберите Render → Render Animation, чтобы сохранить 4-секундный MP4 рядом со сценой."};
   const sceneHelp=document.createElement("p");sceneHelp.hidden=true;sceneHelp.id="catalogTurntableHelp";sceneLink.setAttribute("aria-describedby",sceneHelp.id);
   button.id = "catalogRender"; button.type = "button"; button.className = "secondary";
   status.id="catalogRenderState";status.setAttribute("role","status"); link.hidden = true;
-  sceneLink.id="catalogSceneDownload";sceneLink.hidden=true;panel.append(button,status,link,sceneLink,sceneHelp);
+  const renderActions=document.createElement("div"),downloads=document.createElement("div");
+  renderActions.className=downloads.className="buttons";downloads.hidden=true;
+  sceneLink.id="catalogSceneDownload";sceneLink.hidden=true;
+  renderActions.append(button,videoButton);downloads.append(link,videoLink,sceneLink);
+  panel.append(renderActions,status,movie,downloads,sceneHelp);
   let active, url, renderedModel, sequence = 0;
   function resetImage() {
-    link.hidden = true; link.removeAttribute("href");
+    downloads.hidden=true;link.hidden=true;link.removeAttribute("href");
+    videoLink.hidden=true;videoLink.removeAttribute("href");movie.hidden=true;
+    if(movie.hasAttribute("src")){movie.pause();movie.removeAttribute("src");movie.load();}
     sceneLink.hidden=true;sceneHelp.hidden=true;sceneLink.removeAttribute("href");renderedModel=undefined;
     if (url) URL.revokeObjectURL(url); url = null;
   }
   function paint() {
-    button.textContent=tr()[active?1:0];link.textContent=tr()[12];
+    button.disabled=!!active&&active.button!==button;videoButton.disabled=!!active&&active.button!==videoButton;
+    if(!active?.control||active.button!==button)button.textContent=tr()[active?.button===button?1:0];
+    if(!active?.control||active.button!==videoButton)videoButton.textContent=active?.button===videoButton?tr()[1]:videoText()[0];
+    videoLink.textContent=videoText()[1];movie.setAttribute("aria-label",videoText()[1]);link.textContent=tr()[12];
     const lang=window.DesignerLanguage?.current()||"ar";
     sceneLink.textContent=sceneLabels[lang]||sceneLabels.ar;sceneHelp.textContent=videoHelp[lang]||videoHelp.ar;
   }
@@ -112,7 +135,7 @@
     try{return renderedModel===JSON.stringify(model())&&!(typeof pieceDirty!=="undefined"&&pieceDirty);}
     catch{return false;}
   }
-  sceneLink.addEventListener("click",event=>{
+  for(const outputLink of [sceneLink,videoLink])outputLink.addEventListener("click",event=>{
     if(stillCurrent())return;
     event.preventDefault();resetImage();
     status.textContent=(words[window.DesignerLanguage?.current()]||words.ar)[5];
@@ -144,19 +167,23 @@
     return run.cancelling;
   }
   window.addEventListener("pagehide",()=>{void cancel();resetImage();});
-  button.onclick = async () => {
-    if (active) {if(!active.control)await cancel();return;}
+  button.onclick=()=>render(false);
+  videoButton.onclick=()=>render(true);
+  async function render(video){
+    if(video&&!videoAvailable)return;
+    if(active){if(!active.control)await cancel();return;}
+    if(typeof pieceDirty!=="undefined"&&pieceDirty){status.textContent=(words[window.DesignerLanguage?.current()]||words.ar)[5];return;}
     resetImage();
     const id=crypto.randomUUID(), token=++sequence, controller=new AbortController();
-    const run={id,controller};
-    run.control=window.MarkRun?.start(button,{label:"render",confirmCancel:true,onCancel:()=>cancel(run)});
+    const run={id,controller,button:video?videoButton:button};
+    run.control=window.MarkRun?.start(run.button,{label:"render",output:video?"video":"image",confirmCancel:true,onCancel:()=>cancel(run)});
     if(window.MarkRun && !run.control)return;
     active=run;
-    if(!run.control)paint();
+    paint();
     run.control?.signal.addEventListener("abort",()=>controller.abort(),{once:true});
     status.textContent=tr()[2];
     const signal=controller.signal, current=()=>active===run && sequence===token && !signal.aborted;
-    const timeout=setTimeout(()=>{if(current())void cancel(run);},315000);
+    const timeout=setTimeout(()=>{if(current())void cancel(run);},video?915000:315000);
     try {
       const spec=model();
       const send=async (path,options={})=>{
@@ -165,15 +192,15 @@
         return response;
       };
       const endpoint=base+"/"+id;
-      let state=(await (await send(base,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({request_id:id,model:spec})})).json()).job;
+      let state=(await (await send(base,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({request_id:id,model:spec,video})})).json()).job;
       let confirmedStart=false;
       while(current()){
         if(!["accepted","running","succeeded"].includes(state.status))throw Error(state.status);
-        status.textContent=tr()[stages[state.stage]??3];
+        status.textContent=state.stage==="animation"?videoText()[2]+" · "+state.progress+"%":tr()[stages[state.stage]??3];
         if(state.status!=="accepted"&&!confirmedStart){run.control?.started();confirmedStart=true;}
         if(Number.isFinite(state.progress))run.control?.progress(state.progress);
         if(state.status==="succeeded")break;
-        await new Promise(resolve=>setTimeout(resolve,350));
+        await new Promise(resolve=>setTimeout(resolve,video?1100:350));
         if(!current())return;
         state=(await (await send(endpoint)).json()).job;
       }
@@ -183,6 +210,10 @@
       const blob=await response.blob(); if(!current())return;
       if(JSON.stringify(model())!==JSON.stringify(spec)){run.control?.end(tr()[9]);return;}
       renderedModel=JSON.stringify(spec);
+      if(video&&state.video_available){
+        movie.src=endpoint+"/video";movie.hidden=false;
+        videoLink.href=movie.src;videoLink.download=(spec.name||"Mark")+"-360.mp4";videoLink.hidden=false;
+      }
       if(state.scene_available){
         sceneLink.href=endpoint+"/scene";sceneLink.download=(spec.name||"Mark")+"-catalog.blend";sceneLink.hidden=false;sceneHelp.hidden=false;
       }
@@ -190,6 +221,7 @@
       if(current() && fallback){
         url=URL.createObjectURL(blob);link.href=url;link.download=(spec.name||"Mark")+"-catalog.png";link.hidden=false;
       }
+      downloads.hidden=link.hidden&&videoLink.hidden&&sceneLink.hidden;
       run.control?.end(tr()[9]);
     }catch(error){
       if(current()){

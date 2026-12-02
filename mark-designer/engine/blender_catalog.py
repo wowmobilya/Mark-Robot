@@ -262,6 +262,39 @@ def save_turntable(scene, still_camera, points, center, size, eye, editable):
         scene.render.image_settings.media_type = "IMAGE"
 
 
+def render_turntable(editable, destination):
+    bpy.ops.wm.open_mainfile(filepath=str(editable))
+    scene = bpy.context.scene
+    preferences = bpy.context.preferences.addons["cycles"].preferences
+    for backend in ("OPTIX","METAL","HIP","CUDA","ONEAPI"):
+        try:
+            preferences.compute_device_type = backend
+            preferences.refresh_devices()
+            devices = [d for d in preferences.devices if d.type==backend]
+            if not devices:
+                continue
+            for device in preferences.devices:
+                device.use = device.type==backend
+            scene.cycles.device = "GPU"
+            break
+        except (TypeError,RuntimeError):
+            continue
+    original_ratio = scene.render.resolution_x/scene.render.resolution_y
+    scene.camera.data.ortho_scale *= max(1,(16/9)/original_ratio)
+    scene.render.resolution_x, scene.render.resolution_y = 1920, 1080
+    scene.cycles.samples = 8
+    scene.render.filepath = str(destination)
+    scene.render.use_file_extension = False
+    def progress(current, *unused):
+        render_stage("frame:"+str(current.frame_current))
+    bpy.app.handlers.render_post.append(progress)
+    try:
+        render_stage("frame:0")
+        bpy.ops.render.render(animation=True)
+    finally:
+        bpy.app.handlers.render_post.remove(progress)
+
+
 def make_scene(spec, path, editable=None):
     render_stage("geometry")
     parts = validate(spec)
@@ -346,9 +379,12 @@ if __name__ == "__main__":
     parser=argparse.ArgumentParser()
     parser.add_argument("model",type=Path);parser.add_argument("output",type=Path)
     parser.add_argument("--scene",type=Path,help="Also save the editable Blender studio scene.")
+    parser.add_argument("--video",type=Path,help="Also render the four-second Full HD turntable.")
     args=parser.parse_args(sys.argv[sys.argv.index("--")+1:])
+    if args.video and (not args.scene or args.video.suffix.lower()!=".mp4"):parser.error("Video requires a scene and MP4 path.")
     if args.scene and args.scene.suffix.lower()!=".blend":parser.error("Use a .blend scene path.")
     if args.model.stat().st_size>32*1024*1024 or args.output.suffix.lower() not in {".jpg",".jpeg",".png"}:
         parser.error("Use a bounded JSON model and a JPEG or PNG output path.")
     source=json.loads(args.model.read_text(encoding="utf-8-sig"))
     make_scene(source.get("model",source),args.output.resolve(),args.scene.resolve() if args.scene else None)
+    if args.video:render_turntable(args.scene.resolve(),args.video.resolve())

@@ -134,6 +134,24 @@ class Handler(SimpleHTTPRequestHandler):
     def reply(self,value,mime="application/json",code=200):
         data=value if isinstance(value,bytes) else json.dumps(value,ensure_ascii=False).encode()
         self.send_response(code);self.send_header("Content-Type",mime);self.send_header("Content-Length",str(len(data)));self.send_header("Cache-Control","no-store");self.end_headers();self.wfile.write(data)
+    def reply_video(self, data):
+        size=len(data);first,last=0,size-1;header=self.headers.get("Range")
+        if header is not None:
+            match=re.fullmatch(r"bytes=(\d*)-(\d*)",header)
+            if match and any(match.groups()):
+                start,end=match.groups()
+                if start:
+                    first=int(start);last=min(last,int(end)) if end else last
+                else:first=max(0,size-int(end))
+            else:first=size
+            if first>last:
+                self.send_response(416);self.send_header("Content-Range",f"bytes */{size}")
+                self.send_header("Content-Length","0");self.end_headers();return
+        self.send_response(206 if header else 200)
+        self.send_header("Accept-Ranges","bytes");self.send_header("Content-Type","video/mp4")
+        if header:self.send_header("Content-Range",f"bytes {first}-{last}/{size}")
+        self.send_header("Cache-Control","no-store");self.send_header("Content-Length",str(last-first+1))
+        self.end_headers();self.wfile.write(memoryview(data)[first:last+1])
     def allowed(self):
         hosts={f"127.0.0.1:{self.server.server_port}",f"localhost:{self.server.server_port}"}
         return self.headers.get("Host") in hosts and (not self.headers.get("Origin") or self.headers.get("Origin") in {"http://"+x for x in hosts})
@@ -164,10 +182,11 @@ class Handler(SimpleHTTPRequestHandler):
             try:
                 if len(parts)==4 and parts[3]=="image":return self.reply(catalog_render.image(parts[2], DATA),"image/png")
                 if len(parts)==4 and parts[3]=="scene":return self.reply(catalog_render.scene(parts[2], DATA),"application/octet-stream")
+                if len(parts)==4 and parts[3]=="video":return self.reply_video(catalog_render.video(parts[2], DATA))
                 found=catalog_render.status(parts[2],DATA) if len(parts)==3 else None
                 return self.reply({"job":found} if found else {"error":"Unknown render"},code=200 if found else 404)
             except ValueError as e:return self.reply({"error":str(e)},code=400)
-        if parts==["api","catalog-renderer"]:return self.reply({"available":bool(catalog_render.executable())})
+        if parts==["api","catalog-renderer"]:return self.reply({"available":bool(catalog_render.executable()),"turntable":True})
         if parts==["api","hardware"]:return self.reply({"items":list_hardware(DB,OWNER)})
         if parts==["api","examples"]:return self.reply({"examples":examples()})
         if parts==["api","jobs"]:return self.reply({"jobs":jobs()})
@@ -199,7 +218,7 @@ class Handler(SimpleHTTPRequestHandler):
             if path in ("/api/push/subscribe","/api/push/unsubscribe"):
                 workshop_push.subscribe(DB,body,remove=path.endswith("/unsubscribe"));return self.reply({"ok":True})
             if path=="/api/catalog-jobs":
-                return self.reply({"job":catalog_render.start(body["model"],body["request_id"],DATA)},code=202)
+                return self.reply({"job":catalog_render.start(body["model"],body["request_id"],DATA,video=body.get("video",False))},code=202)
             if path.startswith("/api/catalog-jobs/") and path.endswith("/cancel"):
                 return self.reply({"job":catalog_render.cancel(path.removeprefix("/api/catalog-jobs/").removesuffix("/cancel"),DATA)})
             if path=="/api/catalog-still":return self.reply(catalog_render.render(body, DATA),"image/png")

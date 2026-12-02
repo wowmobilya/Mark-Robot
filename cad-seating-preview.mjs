@@ -8,6 +8,7 @@ const tones={
 const rgba=(hex)=>{const n=parseInt(hex.slice(1),16);return (255<<24)|((n&255)<<16)|(n&0xff00)|(n>>16);};
 for(const key of Object.keys(tones))tones[key]=tones[key].map(rgba);
 const edgeColor=rgba('#51655e');
+const filmBackground=rgba('#f3f4f1');
 
 // A long back rail can run behind several cushions. Resolve depth at each pixel
 // so its distant end cannot paint over a nearer cushion when the camera turns.
@@ -51,33 +52,36 @@ function paintEdges(vertices,face,screenScale,buffer,depth,width,height){
   }
 }
 
-export function createSeatingPreview({element,core}){
-  const ctx=element.getContext('2d');
-  if(!ctx)throw Error('previewUnavailable');
-  let shapes=[],frame=0,disposed=false,yaw=2.65,pitch=.46,scale=1,panX=0,panY=0,separation=0;
+function createPainter(element){
+  const ctx=element.getContext('2d');if(!ctx)throw Error('previewUnavailable');
   let bitmap,pixels,depth;
-  const pointers=new Map();
-  function draw(){
-    frame=0;
-    if(disposed||element.hidden)return;
-    const width=element.clientWidth,height=element.clientHeight;if(!width||!height)return;
-    const ratio=Math.max(1.5,Math.min(2,window.devicePixelRatio||1));
+  return function paint(shapes,camera,width,height,ratio,scale,panX,panY,framing){
     const px=Math.round(width*ratio),py=Math.round(height*ratio);
     if(!bitmap||element.width!==px||element.height!==py){
       element.width=px;element.height=py;bitmap=ctx.createImageData(px,py);
       pixels=new Uint32Array(bitmap.data.buffer);depth=new Float32Array(px*py);
     }
-    pixels.fill(0);depth.fill(-Infinity);
-    const faces=projectScene(shapes,{yaw,pitch});
+    pixels.fill(framing?filmBackground:0);depth.fill(-Infinity);
+    const faces=projectScene(shapes,camera);
     if(!faces.length){ctx.clearRect(0,0,px,py);return;}
     let l=Infinity,r=-Infinity,t=Infinity,b=-Infinity;
-    for(const face of faces)for(const [x,y] of face.screen){l=Math.min(l,x);r=Math.max(r,x);t=Math.min(t,y);b=Math.max(b,y);}
-    const zoom=.9*scale*Math.min(width/Math.max(1,r-l),height/Math.max(1,b-t));
-    const ox=width/2+panX-(l+r)*zoom/2,oy=height/2+panY-(t+b)*zoom/2;
+    if(!framing)for(const face of faces)for(const [x,y] of face.screen){l=Math.min(l,x);r=Math.max(r,x);t=Math.min(t,y);b=Math.max(b,y);}
+    const zoom=framing?.zoom??.9*scale*Math.min(width/Math.max(1,r-l),height/Math.max(1,b-t));
+    const [cx,cy]=framing?projectPoint(framing.center,camera):[(l+r)/2,(t+b)/2];
+    const ox=width/2+panX-cx*zoom,oy=height/2+panY-cy*zoom;
     const polygons=faces.map(face=>face.screen.map(([x,y],i)=>({x:(x*zoom+ox)*ratio,y:(y*zoom+oy)*ratio,
       z:face.depthAt(face.uv[i])+(face.displayDepth||0)})));
     polygons.forEach((vertices,i)=>paintFace(vertices,faces[i].piece.colors[faces[i].id==='top'?0:1],pixels,depth,px,py));
     polygons.forEach((vertices,i)=>paintEdges(vertices,faces[i],zoom*ratio,pixels,depth,px,py));ctx.putImageData(bitmap,0,0);
+  };
+}
+export function createSeatingPreview({element,core}){
+  const paint=createPainter(element),pointers=new Map();
+  let shapes=[],frame=0,disposed=false,yaw=2.65,pitch=.46,scale=1,panX=0,panY=0,separation=0;
+  function draw(){
+    frame=0;
+    if(disposed||element.hidden||!element.clientWidth||!element.clientHeight)return;
+    paint(shapes,{yaw,pitch},element.clientWidth,element.clientHeight,Math.max(1.5,Math.min(2,window.devicePixelRatio||1)),scale,panX,panY);
     element.dataset.renderedParts=String(shapes.length);
     element.dataset.orbitAngle=String(yaw);
   }
@@ -90,11 +94,11 @@ export function createSeatingPreview({element,core}){
         Math.min(...vertices.map(v=>v[0]))+box.width/2,Math.min(...vertices.map(v=>v[1]))+box.height/2,part.thickness/2]);
       for(let i=0;i<3;i++)center[i]+=middle[i]/parts.length;
       const colors=stage==='cover'&&part.finish==='foam'?tones.upholstery:tones[part.finish]||(part.fabrication===false?tones.upholstery:tones.oak);
-      return {colors,part,vertices,pose,middle,center,stage,project(camera){
+      return {colors,part,vertices,pose,middle,center,stage,project(camera,distance=separation){
         const faces=projectMesh(camera);
-        if(!stage||!separation)return faces;
+        if(!stage||!distance)return faces;
         // Move each solid away from the assembly centre in display space only.
-        const shift=middle.map((n,i)=>(n-center[i])*separation),[x,y]=projectPoint(shift,camera);
+        const shift=middle.map((n,i)=>(n-center[i])*distance),[x,y]=projectPoint(shift,camera);
         const depth=(shift[0]*Math.sin(camera.yaw)+shift[1]*Math.cos(camera.yaw))*Math.cos(camera.pitch)*Math.SQRT2+
           shift[2]*Math.sin(camera.pitch)*2/Math.sqrt(3);
         for(const face of faces){
@@ -152,5 +156,22 @@ export function createSeatingPreview({element,core}){
     const direction=Math.atan2(Math.sin(yaw-Math.PI/2),Math.cos(yaw-Math.PI/2));
     return {spec:{parts},view:{width:1920,height:1080,yaw:direction,elevation:Math.max(.07,pitch),cadBases}};
   }
-  return {setParts,setSeparation,zoom,fit,orbit,destroy,catalogScene};
+  function turntableFrames(canvas){
+    if(disposed||!shapes.length)throw Error('previewUnavailable');
+    const start=yaw,elevation=pitch,distance=separation,paintVideo=createPainter(canvas);
+    const min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];
+    const pieces=shapes.map(piece=>{
+      const transform=rigidTransform(piece.pose);
+      const shift=piece.middle.map((v,i)=>piece.stage?(v-piece.center[i])*distance:0);
+      for(const [x,y] of piece.vertices)for(const z of [0,piece.part.thickness]){
+        transform.point([x,y,z]).forEach((v,i)=>{min[i]=Math.min(min[i],v+shift[i]);max[i]=Math.max(max[i],v+shift[i]);});
+      }
+      return {...piece,project:camera=>piece.project(camera,distance)};
+    });
+    const center=min.map((v,i)=>(v+max[i])/2),diagonal=Math.hypot(max[0]-min[0],max[1]-min[1]);
+    const w=diagonal*Math.sqrt(1.5),h=diagonal*Math.abs(Math.sin(elevation))*Math.SQRT2+(max[2]-min[2])*Math.abs(Math.cos(elevation))*2/Math.sqrt(3);
+    const framing={center,zoom:.90*Math.min(canvas.width/Math.max(w,1),canvas.height/Math.max(h,1))};
+    return fraction=>paintVideo(pieces,{yaw:start+fraction*Math.PI*2,pitch:elevation},canvas.width,canvas.height,1,1,0,0,framing);
+  }
+  return {setParts,setSeparation,zoom,fit,orbit,destroy,catalogScene,turntableFrames};
 }

@@ -33,11 +33,13 @@ class CatalogSceneTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     catalog_render.scene(ident, root)
                 catalog_render.result_file(root, ident, ".blend").write_bytes(b"BLENDER")
+                catalog_render.result_file(root, ident, ".mp4").write_bytes(b"movie")
                 db.execute("UPDATE jobs SET updated=0 WHERE id=?", (ident,))
                 db.commit()
                 self.assertEqual(catalog_render.status(ident, root)["status"], "expired")
                 self.assertFalse(any(root.glob("catalog-*.png")))
                 self.assertFalse(any(root.glob("*.blend")))
+                self.assertFalse(any(root.glob("*.mp4")))
 
     @unittest.skipUnless(os.environ.get("MARK_TEST_BLENDER")=="1" and catalog_render.executable(), "opt-in Blender integration")
     def test_catalog_http_job_returns_real_editable_source_scene(self):
@@ -63,6 +65,14 @@ class CatalogSceneTests(unittest.TestCase):
                 time.sleep(.5)
             self.assertEqual(state["status"], "succeeded", state)
             self.assertTrue(state["scene_available"])
+            self.assertFalse(state["video_available"])
+            with self.assertRaises(ValueError):
+                catalog_render.start(model,ident,Path(temp),video=True)
+            with patch.object(catalog_render, "video", return_value=b"0123456789abcdef"):
+                for requested, expected in [("bytes=0-1",b"01"),("bytes=13-",b"def"),("bytes=-2",b"ef")]:
+                    with urlopen(Request(job+"/video",headers={"Range":requested})) as response:
+                        self.assertEqual(response.status,206)
+                        self.assertEqual(response.read(),expected)
             with urlopen(job+"/image") as response:
                 self.assertEqual(response.read(8), b"\x89PNG\r\n\x1a\n")
             scene = Path(temp) / "reopened.blend"

@@ -15,7 +15,7 @@ async function fixture(t,{width=1100,height=850,language='en',capability=false,c
   await page.route('https://cad.invalid/**',route=>{
     const name=new URL(route.request().url()).pathname.slice(1);
     if(/^assets\/cad-materials\/[a-z-]+\.jpg$/.test(name))return route.fulfill({path:path.join(root,name)});
-    if([...scripts,'cad-entry.js','cad-assembly-tools.mjs','cad-seating-preview.mjs','cad-sofa-workshop.mjs','mark-designer/web/step-browser.js','mark-designer/web/catalogue-lookup.js','cad-workspace.css','cad-photo-ui.css','cad-face-sketch.mjs','cad-custom-finish.mjs','cad-furniture-finishes.mjs','cad-materials.mjs','cad-sheet-layout.mjs','cad-photo-extrusion.mjs','cad-photo-perspective.mjs','cad-perspective-worker.js','cad-vector-ui.mjs','cad-vector-worker.js','cad-vector-ui.css','vendor/opencv-4.10/opencv.js','assets/mark-face.svg','assets/cad-mark-welcome.svg','assets/cad-wood-table.jpg','cad-glb.mjs','vendor/earcut/earcut.mjs'].includes(name))return route.fulfill({path:path.join(root,name),...(/\.(mjs|js)$/.test(name)?{contentType:'text/javascript'}:{})});
+    if([...scripts,'cad-entry.js','cad-assembly-tools.mjs','cad-seating-preview.mjs','cad-turntable.mjs','cad-sofa-workshop.mjs','mark-designer/web/step-browser.js','mark-designer/web/catalogue-lookup.js','cad-workspace.css','cad-photo-ui.css','cad-face-sketch.mjs','cad-custom-finish.mjs','cad-furniture-finishes.mjs','cad-materials.mjs','cad-sheet-layout.mjs','cad-photo-extrusion.mjs','cad-photo-perspective.mjs','cad-perspective-worker.js','cad-vector-ui.mjs','cad-vector-worker.js','cad-vector-ui.css','vendor/opencv-4.10/opencv.js','assets/mark-face.svg','assets/cad-mark-welcome.svg','assets/cad-wood-table.jpg','cad-glb.mjs','vendor/earcut/earcut.mjs'].includes(name))return route.fulfill({path:path.join(root,name),...(/\.(mjs|js)$/.test(name)?{contentType:'text/javascript'}:{})});
     if(name)return route.abort();
     return route.fulfill({contentType:'text/html',body:'<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="cad-workspace.css"><link rel="stylesheet" href="cad-photo-ui.css"><link rel="stylesheet" href="cad-vector-ui.css"></head><body style="margin:0"><div id="cad"></div>'+scripts.map(s=>'<script src="'+s+'"></script>').join('')+'</body></html>'});
   });
@@ -349,6 +349,9 @@ test('on-canvas sketch tools constrain and undo real points, stay compact, and s
   await p.setViewportSize({width:844,height:390});await fits();
   await at(100,80);await tool('sketchFree').click();await at(0,80);
   await board.focus();await p.keyboard.press('Escape');assert.equal(await options.isVisible(),false);
+  await board.focus();await p.keyboard.press('Escape');
+  assert.equal(await p.locator('.wf-cad').getAttribute('data-tool'),'outline');
+  assert.equal((await field(p,'vertices').inputValue()).split('\n').length,4);
   await board.focus();await p.keyboard.press('Enter');
   assert.equal(await palette.isVisible(),false);
   const result=p.locator('[data-cad-shape="outline"]');await result.waitFor();
@@ -2158,6 +2161,7 @@ test('seating tools keep the preview while retrieving a public reference and exp
   const search=dialog.locator('.catalogue-lookup button');await search.waitFor();assert.equal(searches,0);
   await search.click();await dialog.locator('.catalogue-lookup a[href$="/O44/"]').waitFor();
   assert.match(await dialog.locator('.catalogue-lookup').innerText(),/215 cm/);
+  await dialog.locator('.catalogue-lookup article button').click();
   assert.ok(await dialog.locator('.cad-sofa-plan').isVisible());
   await jump.selectOption('seatingSize');await field(p,'sofaWidth').fill('2230');
   await btn(p,'seatingPreview5').click();
@@ -2165,7 +2169,7 @@ test('seating tools keep the preview while retrieving a public reference and exp
   const source=await require('node:fs/promises').readFile(await file.path(),'utf8');
   assert.equal(file.suggestedFilename(),'MarkCAD-assembly-ar.html');
   assert.match(source,/تجميع الهيكل/);assert.match(source,/إسفنج/);assert.match(source,/<table>/);assert.match(source,/dir="rtl"/);
-  assert.doesNotMatch(source,/<script/);
+  assert.doesNotMatch(source,/<script/);assert.match(source,/<polygon[^>]+points=/);assert.match(source,/collections.vam.ac.uk\/item\/O44/);
   await btn(p,'cancel').last().click();
   await btn(p,'sofaAssembly').click();await jump.selectOption('seatingReferences');
   await dialog.locator('.catalogue-lookup a[href$="/O44/"]').waitFor();assert.equal(searches,1);

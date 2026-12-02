@@ -531,6 +531,120 @@
           "note": "Откройте пример в верстаке Woodworking для FreeCAD и сверьте названия, толщины и количества панелей с картой раскроя проекта."
         }
       }
+    },
+    {
+      "id": "interior-room-circulation",
+      "kind": "process",
+      "source": {
+        "label": "Awesome Interior Design · Space Planning",
+        "url": "https://github.com/mrspartak/awesome-interior-design#-space-planning"
+      },
+      "keywords": [
+        "layout",
+        "توزيع",
+        "كنب",
+        "dolaşım",
+        "circulation",
+        "проход"
+      ],
+      "locales": {
+        "ar": {
+          "title": "توزيع طقم الكنب في الغرفة",
+          "note": "ارسم حدود الغرفة وفتحات الأبواب أولًا. ضع الكنبة والكرسي وطاولة الوسط بأبعادها، ثم قِس أضيق ممر مع الأبواب مفتوحة."
+        },
+        "en": {
+          "title": "Planning a seating group in a room",
+          "note": "Draw the room and door swings first. Place the measured sofa, chair and coffee table, then measure the narrowest passage with the doors open."
+        },
+        "tr": {
+          "title": "Oturma grubunun yerleşimi",
+          "note": "Önce odayı ve kapı açılımlarını çizin. Ölçülü koltukları ve sehpayı yerleştirip kapılar açıkken en dar geçişi ölçün."
+        },
+        "fr": {
+          "title": "Implanter un salon dans une pièce",
+          "note": "Tracez la pièce et le débattement des portes. Placez les meubles à leurs dimensions puis mesurez le passage le plus étroit, portes ouvertes."
+        },
+        "ru": {
+          "title": "Расстановка диванной группы",
+          "note": "Нанесите стены и дуги открывания дверей. Разместите мебель по размерам и измерьте самый узкий проход при открытых дверях."
+        }
+      }
+    },
+    {
+      "id": "interior-finish-board",
+      "kind": "process",
+      "source": {
+        "label": "Awesome Interior Design · Color & Materials",
+        "url": "https://github.com/mrspartak/awesome-interior-design#-color--materials"
+      },
+      "keywords": [
+        "palette",
+        "قماش",
+        "خشب",
+        "renk",
+        "couleur",
+        "цвет"
+      ],
+      "locales": {
+        "ar": {
+          "title": "لوحة خامات الخشب والقماش",
+          "note": "اجمع عينة خشب وعينة قماش مع لون الأرضية، ثم قارنها في رندرين من زاوية كاميرا ثابتة وبإضاءتين مختلفتين."
+        },
+        "en": {
+          "title": "Wood and upholstery finish board",
+          "note": "Group a wood sample, upholstery swatch and floor finish. Compare two renders from the same camera with different lighting."
+        },
+        "tr": {
+          "title": "Ahşap ve kumaş malzeme panosu",
+          "note": "Ahşap, döşemelik kumaş ve zemin numunelerini bir araya getirin. Aynı kameradan iki farklı ışıkla alınan görüntüleri karşılaştırın."
+        },
+        "fr": {
+          "title": "Planche de matières bois et tissu",
+          "note": "Réunissez des échantillons de bois, de tissu et de sol. Comparez deux rendus avec la même caméra sous deux éclairages."
+        },
+        "ru": {
+          "title": "Палитра дерева и ткани",
+          "note": "Подберите образцы древесины, обивки и пола. Сравните два рендера с одной камеры при разном освещении."
+        }
+      }
+    },
+    {
+      "id": "blender-turntable",
+      "kind": "process",
+      "source": {
+        "label": "Blender Manual · Rendering Animations",
+        "url": "https://docs.blender.org/manual/en/latest/render/output/animation.html"
+      },
+      "keywords": [
+        "Blender",
+        "بلندر",
+        "فيديو",
+        "animation",
+        "video",
+        "анимация"
+      ],
+      "locales": {
+        "ar": {
+          "title": "إخراج فيديو دوران الموديل في Blender",
+          "note": "افتح المشهد القابل للتعديل من الرندر المحلي. راجع أول إطار وآخره ومسار الحفظ، ثم اعرض الحركة من قائمة Render Animation."
+        },
+        "en": {
+          "title": "Rendering a model turntable in Blender",
+          "note": "Open the editable scene from the local renderer. Check the frame range and output path, then run Render Animation."
+        },
+        "tr": {
+          "title": "Blender ile döner model videosu",
+          "note": "Yerel işleyicideki düzenlenebilir sahneyi açın. Kare aralığını ve çıktı yolunu kontrol edip Render Animation komutunu çalıştırın."
+        },
+        "fr": {
+          "title": "Rendre une vue tournante dans Blender",
+          "note": "Ouvrez la scène modifiable du moteur local. Vérifiez les images de début et de fin et le chemin de sortie, puis lancez Render Animation."
+        },
+        "ru": {
+          "title": "Круговой обзор модели в Blender",
+          "note": "Откройте редактируемую сцену локального рендера. Проверьте диапазон кадров и путь записи и запустите Render Animation."
+        }
+      }
     }
   ]
 }

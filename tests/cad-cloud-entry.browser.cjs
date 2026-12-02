@@ -409,3 +409,76 @@ test('quick dimensions and unfinished 2D outlines survive Back and explicit disc
   await page.locator('.cad-trace-actions [data-cad-action="cancel"]').click();
   assert.equal(await page.locator('.cad-board [data-cad-shape="outline"]').count(),0);
 });
+
+test('phone sofa exports a decodable moving turntable without changing the live camera',async t=>{
+  const {page}=await fixture(t,{linked:true}),requests=[],downloads=[];
+  page.on('request',r=>requests.push(r.url()));page.on('download',d=>downloads.push(d));
+  await button(page,'sofaAssembly').click();
+  assert.equal(requests.some(url=>url.includes('cad-turntable.mjs')),false);
+  await button(page,'seatingPreview3').click();
+  const art=page.locator('.cad-seating-solid'),videoButton=button(page,'turntableVideo');
+  await videoButton.waitFor();
+  await art.press('ArrowRight');await art.press('+');
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+  const snapshot=()=>art.evaluate(canvas=>({angle:canvas.dataset.orbitAngle,pixels:canvas.toDataURL()}));
+  const before=await snapshot();
+  const [file]=await Promise.all([page.waitForEvent('download',{timeout:18000}),videoButton.click()]);
+  assert.match(file.suggestedFilename(),/-360\.(mp4|webm)$/);
+  const bytes=await readFile(await file.path());assert.ok(bytes.length>8000);
+  if(process.env.CAD_TURNTABLE_SAMPLE)await file.saveAs(process.env.CAD_TURNTABLE_SAMPLE+'.'+file.suggestedFilename().split('.').at(-1));
+  const decoded=await page.evaluate(async ({base64,extension})=>{
+    const video=document.createElement('video');video.muted=true;video.playsInline=true;
+    video.src='data:video/'+extension+';base64,'+base64;
+    const surface=document.createElement('canvas');surface.width=96;surface.height=54;
+    const ctx=surface.getContext('2d',{willReadFrequently:true});
+    function frame(at){
+      return new Promise((resolve,reject)=>{
+        const timer=setTimeout(()=>reject(Error('video decode timed out')),7000);
+        function sample(_,meta){
+          if(meta.mediaTime<at){video.requestVideoFrameCallback(sample);return;}
+          clearTimeout(timer);ctx.drawImage(video,0,0,96,54);resolve(ctx.getImageData(0,0,96,54).data);
+        }
+        video.requestVideoFrameCallback(sample);
+      });
+    }
+    try{
+      await video.play();const a=await frame(.1),b=await frame(1.2);
+      let moving=0,foreground=0;
+      for(let i=0;i<a.length;i+=4){if(Math.abs(a[i]-b[i])+Math.abs(a[i+1]-b[i+1])>35)moving++;if(a[i]<211&&a[i+1]<220)foreground++;}
+      return {width:video.videoWidth,height:video.videoHeight,moving,foreground};
+    }finally{video.pause();video.removeAttribute('src');video.load();}
+  },{base64:bytes.toString('base64'),extension:file.suggestedFilename().split('.').at(-1)});
+  assert.equal(decoded.width,960);assert.equal(decoded.height,540);
+  assert.ok(decoded.moving>150&&decoded.foreground>200,JSON.stringify(decoded));
+  assert.deepEqual(await snapshot(),before);
+  await videoButton.click();await page.getByRole('button',{name:'Cancel video',exact:true}).click();
+  await page.waitForFunction(()=>document.querySelector('[data-cad-action="turntableVideo"]').textContent.includes('360'));
+  assert.equal(downloads.length,1);assert.deepEqual(await snapshot(),before);
+});
+
+test('a phone without a video encoder keeps the seating preview and omits its export action',async t=>{
+  const {page}=await fixture(t,{linked:true});
+  await page.evaluate(()=>Object.defineProperty(window,'MediaRecorder',{value:undefined}));
+  await button(page,'sofaAssembly').click();await button(page,'seatingPreview3').click();
+  await page.waitForFunction(()=>Number(document.querySelector('.cad-seating-solid').dataset.renderedParts)>0);
+  assert.equal(await button(page,'turntableVideo').isVisible(),false);
+});
+
+test('WebM exports the displayed upholstered stage when the device has no MP4 recorder',async t=>{
+  const {page}=await fixture(t,{linked:true});
+  const supported=await page.evaluate(()=>{
+    const supports=MediaRecorder.isTypeSupported.bind(MediaRecorder);
+    MediaRecorder.isTypeSupported=type=>type.startsWith('video/webm')&&supports(type);
+    return MediaRecorder.isTypeSupported('video/webm;codecs=vp8');
+  });
+  if(!supported){t.skip('No native VP8 recorder on this browser');return;}
+  await button(page,'sofaAssembly').click();await field(page,'sofaWidth').fill('2450');
+  await button(page,'seatingPreview5').click();await page.locator('[data-stage="cover"]').click();
+  const control=page.getByRole('button',{name:'360° video · WEBM'});
+  const [file]=await Promise.all([page.waitForEvent('download',{timeout:18000}),control.click()]);
+  assert.match(file.suggestedFilename(),/-360\.webm$/);
+  const bytes=await readFile(await file.path());assert.equal(bytes.subarray(0,4).toString('hex'),'1a45dfa3');
+  if(process.env.CAD_TURNTABLE_SAMPLE)await file.saveAs(process.env.CAD_TURNTABLE_SAMPLE+'-upholstery.webm');
+  assert.equal(await page.locator('[data-stage="cover"]').getAttribute('aria-pressed'),'true');
+  assert.equal(await field(page,'sofaWidth').inputValue(),'2450');
+});
