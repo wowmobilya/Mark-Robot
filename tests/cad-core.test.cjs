@@ -128,3 +128,55 @@ test('named face colors round-trip and reject invalid face references and CSS va
     assert.throws(()=>cad.validateProject(project([panel({faceColors:invalid})])));
   }
 });
+test('sofa seat frame preserves stock and quantities in the project and flat face sizes in DXF',()=>{
+  const spec={width:2200,depth:950,stock:18,rail:120,braces:4,finish:'turkish-walnut'};
+  const parts=cad.template('sofaFrame',key=>key,spec);
+  assert.deepEqual(parts.map(p=>[p.width,p.height,p.thickness,p.quantity]),[[2200,120,18,2],[914,120,18,2],[914,120,18,4]]);
+  assert.ok(parts.every(part=>part.finish==='turkish-walnut'));
+  assert.deepEqual(cad.parseProject(cad.exportProject(project(parts))).parts,parts);
+  const imported=cad.importDxf(cad.exportDxf(project(parts)));
+  assert.equal(imported.ok,true);
+  assert.deepEqual(imported.parts.map(p=>[p.width,p.height]),[[2200,120],[914,120],[914,120]]);
+  assert.throws(()=>cad.template('sofaFrame',key=>key,{...spec,depth:30}));
+  assert.throws(()=>cad.template('sofaFrame',key=>key,{...spec,braces:4.5}));
+});
+
+test('sofa frame plan fits the cut list and leaves equal clear openings between support faces',()=>{
+  const cases=[
+    {width:2200,depth:950,stock:18,rail:120,braces:4},
+    {width:200,depth:101,stock:50,rail:50,braces:1},
+    {width:130.25,depth:75.125,stock:10,rail:80.5,braces:10}
+  ];
+  for(const spec of cases){
+    const plan=cad.sofaFramePlan(spec);
+    const {width,depth,stock,braces}=spec;
+    const cutParts=cad.template('sofaFrame',key=>key,spec);
+    const longRails=plan.members.filter(member=>member.partId==='longRails');
+    const crossMembers=plan.members.filter(member=>member.partId!=='longRails').sort((a,b)=>a.x-b.x);
+    assert.deepEqual(longRails.map(member=>[member.x,member.y,member.width,member.depth]),[[0,0,width,stock],[0,depth-stock,width,stock]]);
+    assert.equal(crossMembers.length,braces+2);
+    assert.equal(crossMembers[0].x,0);
+    assert.equal(crossMembers.at(-1).x+stock,width);
+    assert.ok(plan.clearOpening>0);
+    for(const [index,member] of crossMembers.entries()){
+      assert.deepEqual([member.y,member.width,member.depth],[stock,stock,depth-2*stock]);
+      if(index===0)continue;
+      const opening=member.x-crossMembers[index-1].x-stock;
+      assert.ok(Math.abs(opening-plan.clearOpening)<1e-9);
+    }
+    for(const part of cutParts){
+      const members=plan.members.filter(member=>member.partId===part.id);
+      assert.equal(part.quantity,members.length);
+      assert.equal(part.height,plan.rail);
+      assert.equal(part.finish,plan.finish);
+      for(const member of members){
+        assert.deepEqual([part.width,part.thickness],part.id==='longRails'?[member.width,member.depth]:[member.depth,member.width]);
+      }
+    }
+  }
+  const [spec]=cases;
+  for(const overrides of [{width:100},{depth:36.0000001},{finish:'custom'}]){
+    assert.throws(()=>cad.sofaFramePlan({...spec,...overrides}),/badGeometry/);
+    assert.throws(()=>cad.template('sofaFrame',key=>key,{...spec,...overrides}),/badGeometry/);
+  }
+});

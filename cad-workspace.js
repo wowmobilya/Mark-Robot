@@ -18,7 +18,7 @@
     undo:'M9 5 3 11l6 6M4 11h9q7 0 7 7',redo:'m15 5 6 6-6 6m5-6h-9q-7 0-7 7',
     save:'M4 3h14l3 3v15H3V3zM7 3v6h9V3M7 21v-8h10v8',files:'M2 6h8l2 3h10l-2 11H3z',
     desk:'M2 8h20v3H2zm3 3v9m14-9v9',shelf:'M4 3h16v18H4zM4 9h16M4 15h16',
-    sofa:'M4 13V8q0-3 3-3h10q3 0 3 3v5M4 11H2v8h20v-8h-3v4H5v-4zM5 19v2m14-2v2',cabinet:'M3 3h18v18H3zM12 3v18M9 11v2m6-2v2',handoff:'M3 3h11v5m-3 13H3V3m5 12h13m-5-5 5 5-5 5'
+    sofaFrame:'M3 5h18v14H3zM3 8h18M3 16h18M8 8v8m4-8v8m4-8v8',sofa:'M4 13V8q0-3 3-3h10q3 0 3 3v5M4 11H2v8h20v-8h-3v4H5v-4zM5 19v2m14-2v2',cabinet:'M3 3h18v18H3zM12 3v18M9 11v2m6-2v2',handoff:'M3 3h11v5m-3 13H3V3m5 12h13m-5-5 5 5-5 5'
   };
   const NS='http://www.w3.org/2000/svg';
   function el(tag,cls,txt){
@@ -651,29 +651,44 @@
       commit({...project,name:project.parts.length?project.name:t(key),parts:[...project.parts,...parts]},parts[0].id,{fit:true});
     }
     function addTemplate(key){
-      if(key!=='sofa'){insertTemplate(key);return;}
+      if(key!=='sofa'&&key!=='sofaFrame'){insertTemplate(key);return;}
+      const frame=key==='sofaFrame';
       if(!beforeAction())return;
-      const dialog=el('dialog','cad-sheet-dialog');
-      const title=el('h3','',t('sofa'));title.id=prefix+'-sofa-title';
+      const dialog=el('dialog','cad-sheet-dialog cad-sofa-dialog');
+      const title=el('h3','',t(key));title.id=prefix+'-sofa-title';
       dialog.setAttribute('aria-labelledby',title.id);
       const settings=el('div','cad-sheet-settings'),fields={};
-      for(const [name,value] of Object.entries({width:2280,depth:950,arm:240,seatDepth:600,seats:3,gap:0})){
+      for(const [name,value] of Object.entries(frame?{width:2280,depth:950,stock:18,rail:120,braces:3}:{width:2280,depth:950,arm:240,seatDepth:600,seats:3,gap:0})){
         const fieldKey=name==='arm'?'sofaArmWidth':'sofa'+name[0].toUpperCase()+name.slice(1);
         const measure=field(fieldKey,value,'number');measure.input.min=name==='gap'?'0':'1';measure.input.required=true;
         if(name==='seats'){measure.input.step='1';measure.input.max='6';measure.input.inputMode='numeric';}
         if(name==='gap')measure.input.max='50';
+        if(name==='braces'){measure.input.step='1';measure.input.max='10';measure.input.inputMode='numeric';}
         fields[name]=measure.input;settings.append(measure.label);
       }
       const notice=el('p','cad-status');notice.setAttribute('role','status');
-      const dimensions=()=>Object.fromEntries(Object.entries(fields).map(([name,input])=>[name,input.valueAsNumber]));
+      const finish=field('frameFinish',undefined,'select',t('previewMaterial'));
+      if(frame){
+        for(const wood of ['oak','american-walnut','turkish-walnut','veined-veneer','striped-veneer']){
+          finish.input.append(option(wood,t('material_'+wood)));
+        }
+        settings.append(finish.label);
+      }
+      const dimensions=()=>{
+        const values=Object.fromEntries(Object.entries(fields).map(([name,input])=>[name,input.valueAsNumber]));
+        if(frame)values.finish=finish.input.value;
+        return values;
+      };
       const diagram=svg('svg',{viewBox:'0 0 480 200',role:'img','aria-label':t('sofaPlan')});
       diagram.classList.add('cad-sofa-plan');
       const figure=el('figure','cad-sofa-figure'),caption=el('figcaption','cad-muted');
-      figure.append(caption,diagram);
+      const cutList=el('ul','cad-sofa-cut-list');
+      figure.append(caption,diagram,cutList);cutList.hidden=!frame;
       function drawPlan(){
         const spec=dimensions();let parts;
-        try{parts=core.template('sofa',t,spec);}catch{
-          diagram.replaceChildren();diagram.setAttribute('visibility','hidden');
+        try{parts=core.template(key,t,spec);}catch{
+          cutList.replaceChildren();
+          diagram.replaceChildren();diagram.setAttribute('visibility','hidden');diagram.setAttribute('aria-label',t('sofaPlan'));
           caption.textContent=t('sofaPlan');notice.textContent=t('sofaDimensionsInvalid');return;
         }
         notice.textContent='';diagram.removeAttribute('visibility');diagram.replaceChildren();
@@ -684,6 +699,30 @@
         function shape(key,label,left,top,width,height,radius){
           const rect=svg('rect',{x:left,y:top,width,height,rx:radius,'data-sofa-component':key});
           const title=svg('title');title.textContent=t(label);rect.append(title);diagram.append(rect);
+        }
+        if(frame){
+          const plan=core.sofaFramePlan(spec);
+          const component={longRails:'back',endRails:'arm',braces:'seat'};
+          diagram.setAttribute('aria-label',t('sofaPlan')+' · '+t('sofaFrameOpening')+' '+pretty(plan.clearOpening)+' mm');
+          for(const member of plan.members){
+            const label=parts.find(part=>part.id===member.partId).name;
+            const rect=svg('rect',{x:x+member.x*scale,y:y+member.y*scale,
+              width:member.width*scale,height:member.depth*scale,'data-sofa-component':component[member.partId]});
+            const title=svg('title');title.textContent=label;rect.append(title);diagram.append(rect);
+          }
+          caption.textContent+=' · '+t('sofaFrameOpening')+' '+pretty(plan.clearOpening)+' mm';
+          cutList.replaceChildren(...parts.map(p=>{
+            const row=el('li','cad-sofa-cut-row');
+            const quantity=el('strong','cad-sofa-cut-quantity',pretty(p.quantity)+' ×');
+            quantity.dir='ltr';
+            const label=el('span','cad-sofa-cut-name',p.name);
+            const dimensions=el('bdi','cad-sofa-cut-dimensions',
+              [p.width,p.height,p.thickness].map(pretty).join(' × ')+' mm');
+            dimensions.dir='ltr';
+            row.append(quantity,label,dimensions);
+            return row;
+          }));
+          return;
         }
         shape('base','sofaBase',x+arm,y,w-2*arm,h,1);
         shape('back','back',x+arm,y,w-2*arm,rail,2);
@@ -712,10 +751,10 @@
       const actions=el('div','cad-photo-actions');
       actions.append(btn('apply',()=>{
         if(!Object.values(fields).every(input=>input.reportValidity()))return;
-        try{insertTemplate('sofa',dimensions());dialog.close();}
+        try{insertTemplate(key,dimensions());dialog.close();}
         catch{notice.textContent=t('sofaDimensionsInvalid');}
       },{primary:true}),btn('cancel',()=>dialog.close()));
-      dialog.append(title,el('p','cad-muted',t('sofaDimensionsHint')),settings,suggest,figure,notice,actions);drawPlan();
+      dialog.append(title,el('p','cad-muted',t(frame?'sofaFrameHint':'sofaDimensionsHint')),figure,settings,...(frame?[]:[suggest]),notice,actions);drawPlan();
       dialog.addEventListener('close',()=>dialog.remove(),{once:true});
       surface.append(dialog);dialog.showModal();
     }
@@ -1906,7 +1945,7 @@
       unitBox=el('div','cad-units');status=el('p','cad-status');status.setAttribute('role','status');
       const kit=el('div','cad-kit'),choices=el('div','cad-tools'),templates=el('div','cad-tools');
       choices.append(el('h3','',t('draw')),...['panel','rounded','circle'].map(k=>btn(k,()=>newShape(k))),btn('outline',newOutline),btn('sheetLayout',sheetLayout));
-      templates.append(el('h3','',t('templates')),...['shelf','desk','cabinet','sofa'].map(k=>btn(k,()=>addTemplate(k))));
+      templates.append(el('h3','',t('templates')),...['shelf','desk','cabinet','sofa','sofaFrame'].map(k=>btn(k,()=>addTemplate(k))));
       kit.append(choices,templates);
       const layout=el('div','cad-layout'),drawing=el('section','cad-drawing'),aside=el('aside','cad-aside');
       toolsRow=el('div','cad-view-tools');
@@ -1941,7 +1980,7 @@
       drawer.open=drawerOpen;drawer.addEventListener('toggle',()=>{if(drawer.isConnected)drawerOpen=drawer.open;});
       drawerPanel.addEventListener('click',event=>{
         const action=event.target.closest('button[data-cad-action]')?.dataset.cadAction;
-        if(['panel','rounded','circle','outline','shelf','desk','cabinet','sofa','select','pan','scroll','photoTrace','sheetLayout','fit','zoomIn','zoomOut','undo','redo'].includes(action)){
+        if(['panel','rounded','circle','outline','shelf','desk','cabinet','sofa','sofaFrame','select','pan','scroll','photoTrace','sheetLayout','fit','zoomIn','zoomOut','undo','redo'].includes(action)){
           drawer.open=false;drawerOpen=false;
         }
       });

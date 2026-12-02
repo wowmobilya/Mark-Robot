@@ -94,7 +94,7 @@ test('floating CAD controls respect interface direction and remain reachable',as
   const closed=await board.boundingBox();
   await openCommands(page);const panel=await page.locator('.cad-command-panel').boundingBox();
   assert.deepEqual(await board.boundingBox(),closed);
-  assert.ok(panel.width>=Math.min(420,closed.width-84),JSON.stringify({width,closed,panel}));
+  assert.ok(panel.width<=Math.min(310,closed.width*.64)+1,JSON.stringify({width,closed,panel}));
   const shape=await cad(page,'panel').boundingBox(),rounded=await cad(page,'rounded').boundingBox();
   assert.equal(shape.y,rounded.y);
   await cad(page,'outline').click();assert.equal(await drawer.evaluate(node=>node.open),false);
@@ -220,7 +220,7 @@ test('CAD tool tab docks to a new edge without opening and remembers the positio
  assert.equal(saved.edge,end===385?'right':'left');
  await handle.click();assert.equal(await drawer.evaluate(e=>e.open),true);
  const panel=await page.locator('.cad-command-panel').boundingBox();
- assert.ok(panel.width>=300 && panel.width<=390-54);
+ assert.ok(panel.width>=180 && panel.width<=390*.64+1);
 });
 
 test('route dock follows the grab point freely, then snaps, persists and keeps native keyboard toggling',async t=>{

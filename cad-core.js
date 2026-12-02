@@ -254,9 +254,36 @@
     if(scope?.canEdit!==true||typeof scope.companyId!=='string'||!scope.companyId||typeof scope.userId!=='string'||!scope.userId) return '';
     return JSON.stringify([scope.companyId,scope.userId]);
   }
+  // The assembly view uses millimetres from the top-left, with Y increasing downwards.
+  function sofaFramePlan(dimensions) {
+    const {width,depth,stock,rail,braces,finish='oak'}=dimensions||{};
+    if(![width,depth,stock,rail].every(Number.isFinite)||width>5000||depth>2000||
+      (finish==='custom'||!finishes.has(finish))||stock<8||stock>50||rail<stock||rail>300||!Number.isInteger(braces)||braces<1||braces>10||
+      width<2*stock+(braces+1)*stock)fail('badGeometry');
+    const insideDepth=length(depth-2*stock);
+    const clearOpening=(width-(braces+2)*stock)/(braces+1);
+    const members=[
+      {partId:'longRails',x:0,y:0,width,depth:stock},
+      {partId:'longRails',x:0,y:depth-stock,width,depth:stock},
+      {partId:'endRails',x:0,y:stock,width:stock,depth:insideDepth},
+      {partId:'endRails',x:width-stock,y:stock,width:stock,depth:insideDepth}
+    ];
+    for(let index=1;index<=braces;index++){
+      members.push({partId:'braces',x:index*(stock+clearOpening),y:stock,width:stock,depth:insideDepth});
+    }
+    return {width,depth,stock,rail,braces,finish,insideDepth,clearOpening,members};
+  }
   function template(key,t,dimensions) {
     const part=(id,name,width,height,x,y,quantity=1)=>({id,name:t(name),type:'panel',width,height,x,y,quantity,material:''});
     if(key==='shelf')return [part('sides','side',280,720,0,0,2),part('shelves','shelfBoard',564,280,340,0,3)];
+    if(key==='sofaFrame'){
+      const {width,stock,rail,braces,finish,insideDepth}=sofaFramePlan(dimensions);
+      return [
+        {...part('longRails','sofaFrameRails',width,rail,0,0,2),thickness:stock,finish},
+        {...part('endRails','sofaFrameEnds',insideDepth,rail,0,rail+40,2),thickness:stock,finish},
+        {...part('braces','sofaFrameBraces',insideDepth,rail,0,2*(rail+40),braces),thickness:stock,finish}
+      ];
+    }
     if(key==='sofa'){
       const {width=2280,depth=950,arm=240,seatDepth=600,seats=3,gap=0}=dimensions||{};
       const span=width-2*arm;
@@ -400,5 +427,5 @@
     });
     return {ok:issues.length===0,unit,issues,parts:issues.length?[]:parts};
   }
-  return Object.freeze({limits,emptyProject,validateProject,validatePart,partVertices,makeOutline,boardCorners,setBoardCorners,size,area,summary,template,scopeKey,parseProject,exportProject,importDxf,exportDxf});
+  return Object.freeze({limits,emptyProject,validateProject,validatePart,partVertices,makeOutline,boardCorners,setBoardCorners,size,area,summary,template,sofaFramePlan,scopeKey,parseProject,exportProject,importDxf,exportDxf});
 });
