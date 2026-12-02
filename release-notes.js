@@ -202,7 +202,9 @@
       ['Call audio on Android','صوت المكالمات على أندرويد','Android arama sesi','Son des appels sur Android','Звук звонков на Android'],
       ['Employee app 0.6.30 releases the call audio route when the other person hangs up while the app is in the background.','يحرّر تطبيق الموظفين 0.6.30 مخرج صوت الهاتف عندما يُنهي الطرف الآخر المكالمة والتطبيق في الخلفية.','Çalışan uygulaması 0.6.30 arka plandayken karşı taraf aramayı bitirince ses çıkışını serbest bırakır.','L’application employé 0.6.30 libère la sortie audio si le correspondant raccroche pendant que l’application est en arrière-plan.','Приложение сотрудника 0.6.30 освобождает аудиовыход, если собеседник завершает звонок, пока приложение работает в фоне.']]
   };
+  const organicCollectionUpdate={"intro": ["Open and edit the sculpted walnut nesting tables and media console.", "افتح طقم الجوز المتداخل ووحدة التلفزيون وعدّل كل قطعة داخل مارك.", "Ceviz zigon sehpaları ve TV ünitesini açıp düzenleyin.", "Ouvrez les tables gigognes en noyer et le meuble TV pour les modifier.", "Откройте и измените комплект столиков и тумбу под телевизор."], "entries": [["Organic furniture collection", "مجموعة الأثاث العضوي", "Organik mobilya koleksiyonu", "Collection de mobilier organique", "Коллекция органической мебели"], ["Preview nesting positions and inlay finishes, reopen a project and export actual components.", "عاين الفتح والإغلاق وتشطيب الترصيع، ثم احفظ المشروع وصدّر القطع.", "Yerleşimi ve kakmayı seçin, ardından parçaları dışa aktarın.", "Choisissez la disposition et la finition de l’incrustation puis exportez les pièces.", "Выберите положение столиков и отделку вставки, затем экспортируйте детали."]]};
   const releases={
+    '362':{main:organicCollectionUpdate,admin:organicCollectionUpdate},
     '361':{main:directCallVideo,admin:directCallVideo},
     '360':{main:laminatedFurnitureTools,admin:laminatedFurnitureTools},
     '359':{main:intelligentFurnitureTools,admin:intelligentFurnitureTools},

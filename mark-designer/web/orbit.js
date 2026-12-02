@@ -49,7 +49,10 @@ function orbitMesh(spec){
   for(const p of spec.parts){
     const axes={xy:[0,1,2],xz:[0,2,1],yz:[1,2,0]}[p.plane],o=p.origin,t=p.thickness;
     if(!axes||!Array.isArray(o)||o.length!==3||!o.every(Number.isFinite)||!Number.isFinite(t)||t<=0)throw Error("راجع اتجاه القطعة وموقعها وسماكتها.");
-    const {poly,tri}=meshPolygon(p.outline),vertices=[],axis=orbitGrainAxis(poly,p.grain==="transverse");
+    const {poly,tri}=meshPolygon(p.outline),vertices=[];
+    // A split veneer around the inset is laid from one sheet across both faces.
+    const sheet=p.plane==="xy"&&/-Walnut-(End|Field)$/.test(p.id);
+    const axis=sheet?(p.grain==="transverse"?[0,1]:[1,0]):orbitGrainAxis(poly,p.grain==="transverse");
     const vec=(u,v,z)=>{const r=[0,0,0];r[axes[0]]=u;r[axes[1]]=v;r[axes[2]]=z;return r;};
     const localLo=[Infinity,Infinity,Infinity],localHi=[-Infinity,-Infinity,-Infinity];
     for(const [u,v] of poly){
@@ -57,10 +60,11 @@ function orbitMesh(spec){
         vec(u,v,z).forEach((coord,j)=>{const a=coord+o[j];localLo[j]=Math.min(localLo[j],a);localHi[j]=Math.max(localHi[j],a);lo[j]=Math.min(lo[j],a);hi[j]=Math.max(hi[j],a);});
       }
     }
-    const seed=[...String(p.id)].reduce((v,ch)=>(v*31+ch.codePointAt(0))>>>0,17)%77;
+    const seed=sheet?0:[...String(p.id)].reduce((v,ch)=>(v*31+ch.codePointAt(0))>>>0,17)%77;
     function vertex(i,z,normal,edge){
       const [u,v]=poly[i],xyz=vec(u,v,z).map((a,j)=>a+o[j]);
-      const coords=[u*axis[0]+v*axis[1],v*axis[0]-u*axis[1]];
+      const gu=sheet?u+o[0]:u,gv=sheet?v+o[1]:v;
+      const coords=[gu*axis[0]+gv*axis[1],gv*axis[0]-gu*axis[1]];
       vertices.push(...xyz,...normal,coords[0]+seed*19,coords[1]+seed*13+(edge?z:0),edge?0.65:1);
     }
     for(const triangle of tri){
@@ -100,6 +104,8 @@ const orbitTextures=new Map();
 function orbitFinish(material,colorHex){
   const name=String(material||"").toLowerCase();
   const wood=(kind,color,period)=>({kind,color,period});
+  const tinted=/^#[0-9a-f]{6}$/i.test(colorHex)?[1,3,5].map(i=>parseInt(colorHex.slice(i,i+2),16)/255):null;
+  if(/burgundy|rosso|bordeaux|عنابي/.test(name)||(/marble/.test(name)&&tinted&&tinted[0]>1.32*tinted[1]))return wood("burgundy_marble",tinted||[.42,.12,.15],[810,620]);
   if(/travert|تراف|تراڤ/.test(name))return wood("travertine",[.82,.76,.65],[700,430]);
   if(/marble|mermer|رخام/.test(name))return wood("marble",[.88,.89,.88],[760,700]);
   if(/turkish_walnut|turkish walnut|türk.*ceviz|جوز.*تركي/.test(name))return wood("turkish_walnut",[.54,.36,.22],[890,340]);
@@ -140,6 +146,11 @@ function orbitTexture(kind){
       const bent=y+.047*(noise(x,y,3,5)-.5);
       const pores=Math.max(0,noise(x,bent,22,88)-.56);
       tone=.36*(noise(x,bent,3,35)-.5)-.95*pores+.17*(noise(x,y,49,13)-.5);
+    }else if(kind==="burgundy_marble"){
+      const warp=.32*noise(x,y,3,4)+.11*noise(x,y,9,7)+.023*noise(x,y,31,27);
+      const vein=Math.abs(Math.sin(2*Math.PI*(x+y+warp)));
+      const second=Math.abs(Math.sin(2*Math.PI*(x-2*y+warp*.78)));
+      tone=-.19+.12*(noise(x,y,6,8)-.5)+.59*Math.exp(-16*vein)+.21*Math.exp(-28*second);
     }else if(kind==="marble"){
       const curl=.29*noise(x,y,4,4)+.085*noise(x,y,13,9);
       const vein=Math.abs(Math.sin(2*Math.PI*(x+y+curl)));
@@ -178,6 +189,7 @@ function orbitGPU(canvas){
     #endif
     varying vec3 grain,n;
     uniform vec3 color,viewEye;
+    uniform float burgundy;
     uniform vec2 period;
     uniform sampler2D surface;
     void main(){
@@ -185,12 +197,14 @@ function orbitGPU(canvas){
       float grainTone=texture2D(surface,fract(grain.xy/period)).r-.502;
       float light=.77+.26*max(dot(normal,key),0.)+.075*normal.z;
       float sheen=.032*pow(max(dot(normal,normalize(viewEye+key)),0.),9.);
-      gl_FragColor=vec4(color*(1.+grainTone*.32*grain.z)*light+sheen,1.);
+      vec3 body=color*(1.+grainTone*.32*grain.z);
+      body=mix(body,vec3(.96,.82,.76),burgundy*smoothstep(-.025,.35,grainTone)*.92);
+      gl_FragColor=vec4(body*light+sheen,1.);
     }`);
   const program=gl.createProgram();gl.attachShader(program,vs);gl.attachShader(program,fs);gl.linkProgram(program);
   if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
   gl.deleteShader(vs);gl.deleteShader(fs);gl.useProgram(program);
-  const un=Object.fromEntries(["center","delta","right","up","eye","viewEye","scale","radius","color","period","surface"].map(k=>[k,gl.getUniformLocation(program,k)]));
+  const un=Object.fromEntries(["center","delta","right","up","eye","viewEye","scale","radius","color","period","surface","burgundy"].map(k=>[k,gl.getUniformLocation(program,k)]));
   const at=["aPos","aNormal","aGrain"].map(k=>gl.getAttribLocation(program,k));at.forEach(a=>gl.enableVertexAttribArray(a));
   gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.clearColor(0,0,0,0);
   const texture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,texture);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
@@ -213,7 +227,7 @@ function orbitGPU(canvas){
       if(lastFinish!==f.kind){
         gl.texImage2D(gl.TEXTURE_2D,0,gl.LUMINANCE,256,256,0,gl.LUMINANCE,gl.UNSIGNED_BYTE,orbitTexture(f.kind));gl.generateMipmap(gl.TEXTURE_2D);lastFinish=f.kind;
       }
-      gl.uniform2fv(un.period,f.period);gl.uniform3fv(un.color,f.color);
+      gl.uniform1f(un.burgundy,f.kind==="burgundy_marble"?1:0);gl.uniform2fv(un.period,f.period);gl.uniform3fv(un.color,f.color);
       gl.uniform3fv(un.delta,p.offset.map(v=>v*explode));gl.drawArrays(gl.TRIANGLES,p.start,p.vertices.length/9);
     }
   };
@@ -257,7 +271,9 @@ function orbitSoftware(canvas){
             const l=tx&255,rgt=(tx+1)&255,top=(ty&255)*256,btm=((ty+1)&255)*256;
             const sample=((1-fx)*texture[top+l]+fx*texture[top+rgt])*(1-fy)+((1-fx)*texture[btm+l]+fx*texture[btm+rgt])*fy;
             const tone=1+v[i+8]*(sample-128)*(.32/255);
-            const k=idx*4;bytes[k]=r*tone+shine;bytes[k+1]=g*tone+shine;bytes[k+2]=bl*tone+shine;bytes[k+3]=255;
+            const k=idx*4;
+            let vein=color.kind==="burgundy_marble"?Math.min(1,Math.max(0,(sample/255-.477)/.375)):0;vein=vein*vein*(3-2*vein)*.92;
+            bytes[k]=r*tone*(1-vein)+244*shade*vein+shine;bytes[k+1]=g*tone*(1-vein)+209*shade*vein+shine;bytes[k+2]=bl*tone*(1-vein)+194*shade*vein+shine;bytes[k+3]=255;
           }
         }
       }

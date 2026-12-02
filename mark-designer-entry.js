@@ -17,7 +17,7 @@
   }
   function leave(){
     dispose();root.showPage?.('dashboard');
-    if(location.hash==='#mark-designer')history.replaceState(history.state,'',location.pathname+location.search);
+    if(['#mark-designer','#mark-designer-collection'].includes(location.hash))history.replaceState(history.state,'',location.pathname+location.search);
   }
   function enterFromNotice(){
     if(root.WFCad?.canOpen?.() && root.WFCloud?.getSnapshot?.()) root.WFOperations.open('mark-designer');
@@ -52,7 +52,7 @@
     const frame = document.createElement('iframe');
     frame.addEventListener('load',()=>{if(studioFrame===frame){try{frame.contentWindow.exitMarkDesigner=()=>{if(studioFrame===frame)leave();};}catch{}}});
     frame.title = title[lang] || title.en;
-    frame.src = './mark-designer/web/index.html';
+    frame.src = './mark-designer/web/index.html'+(location.hash==='#mark-designer-collection'?'?collection=1':'');
     frame.style.cssText='display:block;width:100%;height:100%;border:0;background:#ffffff;';
     frame.allow='microphone; camera; fullscreen';studioFrame=frame;
     dialog=document.createElement('dialog');dialog.setAttribute('aria-label',title[lang]||title.en);
@@ -64,7 +64,7 @@
   new MutationObserver(refresh).observe(entry.page, {attributes:true,attributeFilter:['class']});
   new MutationObserver(refresh).observe(document.documentElement,{attributes:true,attributeFilter:['data-wf-account-state']});
   for (const event of ['wf-cloud-session-change','wf-account-access-change']) root.addEventListener(event,refresh);
-  const onDeepLink=()=>{if(location.hash==='#mark-designer')enterFromNotice();};
+  const onDeepLink=()=>{if(['#mark-designer','#mark-designer-collection'].includes(location.hash))enterFromNotice();};
   root.addEventListener('hashchange',onDeepLink);root.addEventListener('wf-account-access-change',onDeepLink);
   root.addEventListener('load',onDeepLink,{once:true});
 })(window);

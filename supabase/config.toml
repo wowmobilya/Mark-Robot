@@ -3,3 +3,7 @@
 # action validates the bearer with Auth and a live wow_sessions row itself.
 verify_jwt = false
 entrypoint = "./functions/wow-cloud/index.ts"
+
+[functions.mark-designer-advisor]
+verify_jwt = true
+entrypoint = "./functions/mark-designer-advisor/index.ts"

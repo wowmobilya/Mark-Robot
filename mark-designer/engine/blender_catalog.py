@@ -1,0 +1,244 @@
+"""Render a Mark Designer model with Blender. blender -b -P blender_catalog.py -- model.json output.jpg"""
+import argparse
+import json
+import math
+from pathlib import Path
+import sys
+
+import bpy
+from mathutils import Vector
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from export import PLANES, mesh, validate
+
+
+def srgb(rgb):
+    def channel(c):
+        return c / 12.92 if c <= .04045 else ((c + .055) / 1.055) ** 2.4
+    return tuple(channel(c / 255) for c in rgb) + (1,)
+
+
+def hex_rgb(value, fallback):
+    try:
+        if len(value) == 7 and value[0] == "#":
+            return tuple(bytes.fromhex(value[1:]))
+    except (TypeError, ValueError):
+        pass
+    return fallback
+
+
+def surface(kind, color="", seed=0):
+    mat = bpy.data.materials.new(kind)
+    mat.use_nodes = True
+    tree = mat.node_tree
+    add = tree.nodes.new
+    link = tree.links.new
+    bs = tree.nodes.get("Principled BSDF")
+    tex = add("ShaderNodeTexCoord")
+    vec = add("ShaderNodeVectorMath")
+    vec.operation = "MULTIPLY"
+    link(tex.outputs["UV"], vec.inputs[0])
+    noise = add("ShaderNodeTexNoise")
+    noise.inputs["Scale"].default_value = 1
+    noise.inputs["Detail"].default_value = 4
+    noise.inputs["Roughness"].default_value = .64
+    noise.inputs["Distortion"].default_value = .35
+    # UV is physical metres, measured along and across the contour grain axis.
+    palette = [(53, 37, 29), (91, 65, 49), (134, 102, 79)]
+    spacing, roughness = (5, 120, 1), .34
+    stops = (.25, .51, .77)
+    if kind == "oak":
+        palette = [(112, 78, 51), (174, 138, 93), (212, 182, 135)]
+        spacing = (8, 145, 1)
+    elif kind == "turkish_walnut":
+        palette = [(69, 39, 26), (134, 87, 54), (178, 132, 88)]
+        noise.inputs["Distortion"].default_value = 1.7
+    elif kind == "travertine":
+        palette = [(153, 136, 110), (207, 193, 167), (238, 229, 206)]
+        spacing, roughness = (22, 95, 1), .46
+    elif kind in ("marble", "burgundy_marble"):
+        burgundy = kind == "burgundy_marble" or color.lower() == "#742c39"
+        body = hex_rgb(color, (115, 41, 52) if burgundy else (218, 217, 211))
+        palette = [tuple(round(c*.76) for c in body), body, (235, 217, 203) if burgundy else (119, 125, 123)]
+        spacing, roughness = (10, 13, 1), .23
+        noise.noise_type = "RIDGED_MULTIFRACTAL"
+        noise.inputs["Distortion"].default_value = .55
+        stops = (.35, .78, .99)
+    elif kind == "mdf":
+        solid = hex_rgb(color, (189, 182, 169))
+        palette = [solid, solid, solid]
+        roughness = .38
+    vec.inputs[1].default_value = spacing
+    link(vec.outputs["Vector"], noise.inputs["Vector"])
+    ramp = add("ShaderNodeValToRGB")
+    r = ramp.color_ramp
+    r.elements[0].position, r.elements[1].position = stops[0], stops[2]
+    r.elements.new(stops[1])
+    for element, value in zip(r.elements, palette):
+        element.color = srgb(value)
+    if kind in ("marble", "burgundy_marble"):
+        warp = add("ShaderNodeVectorMath")
+        warp.operation = "MULTIPLY_ADD"
+        link(noise.outputs["Color"], warp.inputs[0])
+        warp.inputs[1].default_value=(.44,.38,0)
+        link(vec.outputs["Vector"], warp.inputs[2])
+        veins = add("ShaderNodeTexVoronoi")
+        veins.feature="DISTANCE_TO_EDGE"
+        veins.inputs["Scale"].default_value=1.65
+        link(warp.outputs["Vector"],veins.inputs["Vector"])
+        for element, position, col in zip(list(r.elements), (.012,.036,.32), (palette[2],palette[1],palette[0])):
+            element.position=position
+            element.color=srgb(col)
+        link(veins.outputs["Distance"],ramp.inputs["Fac"])
+    else:
+        link(noise.outputs["Fac"], ramp.inputs["Fac"])
+    link(ramp.outputs["Color"], bs.inputs["Base Color"])
+    bs.inputs["Roughness"].default_value = roughness
+    bs.inputs["Specular IOR Level"].default_value = .15
+    bump = add("ShaderNodeBump")
+    bump.inputs["Strength"].default_value = .13 if kind != "mdf" else .028
+    bump.inputs["Distance"].default_value = .00013
+    link(noise.outputs["Fac"], bump.inputs["Height"])
+    link(bump.outputs["Normal"], bs.inputs["Normal"])
+    return mat
+
+
+def grain_axis(poly, transverse):
+    # Filled polygon moments keep curved, unequally sampled outlines stable.
+    area = sx = sy = xx = yy = xy = 0
+    ox, oy = poly[0]
+    for (ax, ay), (bx, by) in zip(poly, poly[1:] + poly[:1]):
+        x, y, u, v = ax-ox, ay-oy, bx-ox, by-oy
+        cross = x*v-y*u
+        area += cross
+        sx += (x+u)*cross
+        sy += (y+v)*cross
+        xx += (x*x+x*u+u*u)*cross
+        yy += (y*y+y*v+v*v)*cross
+        xy += (2*x*y+x*v+u*y+2*u*v)*cross
+    cx, cy = sx/(3*area), sy/(3*area)
+    angle = .5*math.atan2(xy/(6*area)-2*cx*cy, (xx-yy)/(6*area)-cx*cx+cy*cy)
+    if transverse:
+        angle += math.pi/2
+    return math.cos(angle), math.sin(angle)
+
+
+def part_object(part, raw, material, index):
+    name, outline, gauge, plane, origin = part
+    vertices, faces = mesh(part)
+    data = bpy.data.meshes.new(name)
+    data.from_pydata([tuple(n/1000 for n in p) for p in vertices], [], faces)
+    data.update()
+    obj = bpy.data.objects.new(name, data)
+    bpy.context.collection.objects.link(obj)
+    obj.data.materials.append(material)
+    uv = data.uv_layers.new(name="Physical grain")
+    shared_sheet = plane == "xy" and name.endswith(("-Walnut-End", "-Walnut-Field"))
+    transverse = raw.get("grain") == "transverse"
+    a,b = ((0,1) if transverse else (1,0)) if shared_sheet else grain_axis(outline, transverse)
+    offset = 0 if shared_sheet else index
+    # Caps retain contour coordinates. Separate grain coordinates on thickness edges.
+    for face in data.polygons:
+        for k in face.loop_indices:
+            vi = data.loops[k].vertex_index
+            u, v = outline[vi % len(outline)]
+            if shared_sheet:
+                u += origin[0]
+                v += origin[1]
+            depth = gauge if vi >= len(outline) and face.index >= 2 else 0
+            uv.data[k].uv = ((a*u+b*v)/1000+offset*.071, (-b*u+a*v+depth)/1000+offset*.043)
+    bevel = obj.modifiers.new("Edge highlights", "BEVEL")
+    bevel.width = min(.00008 if shared_sheet else .00085, gauge/1000*.06)
+    bevel.segments = 3
+    bevel.harden_normals = True
+    normals = obj.modifiers.new("Panel normals", "WEIGHTED_NORMAL")
+    normals.keep_sharp = True
+    return [Vector(v)/1000 for v in vertices]
+
+
+def aim(obj, target):
+    obj.rotation_euler = (Vector(target)-obj.location).to_track_quat("-Z", "Y").to_euler()
+
+
+def light(name, pos, target, power, width, height, tint):
+    data = bpy.data.lights.new(name, "AREA")
+    data.energy, data.shape, data.size, data.size_y, data.color = power, "RECTANGLE", width, height, tint
+    obj = bpy.data.objects.new(name, data)
+    bpy.context.collection.objects.link(obj)
+    obj.location = pos
+    aim(obj, target)
+
+
+def make_scene(spec, path):
+    parts = validate(spec)
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    scene = bpy.context.scene
+    scene.render.engine = "CYCLES"
+    scene.cycles.samples = 24
+    scene.cycles.use_denoising = True
+    scene.cycles.max_bounces = 6
+    scene.render.resolution_x, scene.render.resolution_y = 1024, 640
+    scene.render.resolution_percentage = 100
+    scene.render.image_settings.file_format = "PNG" if path.suffix.lower() == ".png" else "JPEG"
+    scene.render.image_settings.quality = 92
+    scene.render.filepath = str(path)
+    scene.render.use_file_extension = False
+    scene.view_settings.look = "AgX - Medium High Contrast"
+    scene.view_settings.exposure = -.65
+    world = bpy.data.worlds.new("Daylight room")
+    world.use_nodes = True
+    world.node_tree.nodes["Background"].inputs[0].default_value = (.55,.62,.72,1)
+    world.node_tree.nodes["Background"].inputs[1].default_value = .36
+    scene.world = world
+    mats, points = {}, []
+    for i, (part,row) in enumerate(zip(parts,spec["parts"])):
+        key = row.get("finish"),row.get("finishColor") or ""
+        if not key[0]:
+            mat_name = str(row.get("material") or spec.get("material") or "").lower()
+            key = ("oak" if "oak" in mat_name or "بلوط" in mat_name else "mdf" if "mdf" in mat_name and "جوز" not in mat_name and "walnut" not in mat_name else "american_walnut",key[1])
+        if key not in mats:
+            mats[key] = surface(*key)
+        points.extend(part_object(part,row,mats[key],i))
+    lo = Vector(tuple(min(v[i] for v in points) for i in range(3)))
+    hi = Vector(tuple(max(v[i] for v in points) for i in range(3)))
+    mid = (hi+lo)/2
+    size = max(*(hi-lo),.1)
+    bpy.ops.mesh.primitive_plane_add(size=100*size, location=(mid.x,mid.y,lo.z-.00007))
+    floor = bpy.context.object
+    floor.name = "Warm limestone studio floor"
+    stone = surface("travertine")
+    bs = stone.node_tree.nodes.get("Principled BSDF")
+    stone.node_tree.links.remove(bs.inputs["Base Color"].links[0])
+    bs.inputs["Base Color"].default_value = srgb((206,194,177))
+    bs.inputs["Roughness"].default_value = .76
+    floor.data.materials.append(stone)
+    def position(x,y,z): return mid+Vector((x,y,z))*size
+    light("Window softbox", position(-1.30,-1.45,2.20), mid, 290*size**2, 1.35*size, 1.9*size, (1,.89,.76))
+    light("Skylight fill", position(1.35,-.55,1.0), mid, 72*size**2, 1.7*size, 1.35*size, (.82,.9,1))
+    light("Grazing edge", position(.3,1.4,1.15),mid,105*size**2,1.50*size,.55*size,(1,.87,.72))
+    camera_data=bpy.data.cameras.new("Catalog lens")
+    camera=bpy.data.objects.new("Catalog camera",camera_data)
+    bpy.context.collection.objects.link(camera)
+    eye=Vector((.42,-1,.46)).normalized()
+    camera.location=mid+eye*size*3.2
+    aim(camera,mid)
+    scene.camera=camera
+    camera_data.type="ORTHO"
+    right=camera.rotation_euler.to_quaternion() @ Vector((1,0,0))
+    up=camera.rotation_euler.to_quaternion() @ Vector((0,1,0))
+    xs=[(p-mid).dot(right) for p in points]; ys=[(p-mid).dot(up) for p in points]
+    ratio=scene.render.resolution_x/scene.render.resolution_y
+    camera_data.ortho_scale=max(max(xs)-min(xs),(max(ys)-min(ys))*ratio)*1.21
+    camera.location += right*((min(xs)+max(xs))/2)+up*((min(ys)+max(ys))/2)
+    camera_data.clip_end=max(100,size*120)
+    bpy.ops.render.render(write_still=True)
+
+
+if __name__ == "__main__":
+    parser=argparse.ArgumentParser()
+    parser.add_argument("model",type=Path);parser.add_argument("output",type=Path)
+    args=parser.parse_args(sys.argv[sys.argv.index("--")+1:])
+    if args.model.stat().st_size>32*1024*1024 or args.output.suffix.lower() not in {".jpg",".jpeg",".png"}:
+        parser.error("Use a bounded JSON model and a JPEG or PNG output path.")
+    source=json.loads(args.model.read_text(encoding="utf-8-sig"))
+    make_scene(source.get("model",source),args.output.resolve())

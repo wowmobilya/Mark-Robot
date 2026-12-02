@@ -19,7 +19,7 @@
     if(m.parts.some(part=>!part||!string(part.id,120)||!Array.isArray(part.outline)||part.outline.length>512)||m.parts.reduce((n,part)=>n+part.outline.length,0)>16000)fail();
     if(!Array.isArray(m.hardware)||m.hardware.length>256||m.hardware.some(x=>!x||!string(x.label,120)||["manufacturer","reference","kind","id"].some(k=>x[k]!=null&&!string(x[k],250))))fail();
     if(m.inspiration&&["source","page","url","license_url","source_url"].some(k=>m.inspiration[k]&&!/^https:\/\//i.test(m.inspiration[k])))fail();
-    DesignerOfflineTools.validate(m);MarkDesignerCNC.analyze(m);const generated=geometry(p);
+    window.MarkCollectionLayout?.verify(m);DesignerOfflineTools.validate(m);MarkDesignerCNC.analyze(m);const generated=geometry(p);
     for(const part of m.parts)if(part.thickness>100000||part.origin.some(x=>Math.abs(x)>1e6)||part.outline.some(pt=>pt.some(x=>Math.abs(x)>1e6)))fail();
     if(data.photo&&(!string(data.photo.name,255)||!string(data.photo.data,28e6)||!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/i.test(data.photo.data)))fail();
     if(data.brief!=null&&!string(data.brief,4000))fail();
@@ -162,7 +162,7 @@
     for(const k of ids)$(k).value=k==="name"?m.name:p[k];
     for(const k of ["joint","material"])DesignerLearning.protect(k);
     for(const [k,v] of Object.entries(MarkDesignerCNC.analyze(m).settings)){const f=$("cnc-"+k);if(f)f.value=v;}
-    window.designerInspirationCredit=m.inspiration||null;restoreHardware(m.hardware);userEditedModel=true;customParts=snap.overrides?m.parts:null;
+    window.designerInspirationCredit=m.inspiration||null;restoreHardware(m.hardware);userEditedModel=true;customParts=snap.overrides?m.parts:null;window.MarkCollectionLayout?.restore(m);
     updateGeometry(true);$("steps").value=m.assembly.join("\n");$("brief").value=snap.brief;$("review").checked=false;tab(true);document.dispatchEvent(new Event("designer-model-updated"));
   }
   actions.append(button("حفظ نسخة في الأرشيف",async()=>{const s=scope(),snap=await snapshot(),id=crypto.randomUUID();await store(s,tx=>{tx.objectStore("data").put({id,snap});return tx.objectStore("list").put({id,name:snap.model.name,time:Date.now()});});await refresh();if(scope()===s){select.value=id;show(snap,s);status.textContent="حُفظت النسخة على هذا الجهاز.";}}),
@@ -172,5 +172,15 @@
       let text,pack;if(zipped){pack=entries(await file.arrayBuffer());const matches=pack.list.filter(x=>/^[^/]+\.mark\.json$/i.test(x.name));if(matches.length!==1)fail();text=decoder.decode(await contents(pack,matches[0],limits.json));}else text=await file.text();
       const snap=check(JSON.parse(text,(k,val)=>{if(["__proto__","prototype","constructor"].includes(k))fail();return val;}));if(v===rev&&s===scope()){show(snap,s,pack);status.textContent="راجع الملف ثم اضغط فتح للتحرير.";}}catch(e){status.textContent=e.message;}};
   group.ontoggle=()=>{if(group.open)refresh().catch(e=>{status.textContent=e.message;});};
+  window.MarkDesignerProjects={
+    async openModel(spec){
+      const account=scope(),snap=check({format:"mark-designer-project",version:1,model:spec,overrides:true});
+      await restore(snap,()=>{if(scope()!==account)throw Error("تغيّر الحساب.");});
+    },
+    async downloadCurrent(){
+      const account=scope(),snap=await snapshot();if(scope()!==account)throw Error("تغيّر الحساب.");
+      download(new Blob([JSON.stringify(snap)],{type:"application/json"}),filename(snap.model)+".mark.json");
+    }
+  };
   setInterval(()=>{if(owner!==scope()){owner=scope();++rev;current=null;inspect.replaceChildren();select.replaceChildren();status.textContent="";if(group.open)refresh().catch(()=>{});}},350);
 })();

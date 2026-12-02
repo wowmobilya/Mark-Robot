@@ -68,25 +68,53 @@
         const px=(x+.5-cam.cx)/cam.scale,k=(y*width+x)*4;
         const visible=lit(ox+px*basis.right[0],oy+px*basis.right[1],floor,9);
         const falloff=Math.min(1,((x/width-.5)**2+(y/height-.55)**2)*1.6);
-        const tone=240-13*falloff-26*(1-visible);
+        const tone=243-21*falloff-32*(1-visible)-4*(y/height);
         rgb[k]=tone;rgb[k+1]=tone-2;rgb[k+2]=tone-6;rgb[k+3]=255;
       }
+    }
+    // A broad studio softbox produces a soft penumbra; keep furniture detail sharp.
+    ctx.putImageData(img,0,0);
+    const floorPass=new OffscreenCanvas(width,height),floorCtx=floorPass.getContext("2d");
+    floorCtx.filter="blur(11px)";floorCtx.drawImage(output,0,0);
+    const smoothFloor=floorCtx.getImageData(0,0,width,height).data;
+    for(let y=25;y<height-25;y++)for(let x=25;x<width-25;x++){
+      const i=(y*width+x)*4;
+      for(let c=0;c<3;c++)rgb[i+c]=smoothFloor[i+c]*.9+rgb[i+c]*.1;
     }
     const finishes=mesh.parts.map(p=>p.finish);
     raster(mesh,cam,width,height,(part,v,i)=>{
       const finish=finishes[part],tex=orbitTexture(finish.kind),base=finish.color;
       const nx=v[i+3],ny=v[i+4],nz=v[i+5],direct=Math.max(0,nx*light.eye[0]+ny*light.eye[1]+nz*light.eye[2]);
+      const polished=["marble","burgundy_marble","travertine"].includes(finish.kind);
+      const hx=light.eye[0]+basis.eye[0],hy=light.eye[1]+basis.eye[1],hz=light.eye[2]+basis.eye[2];
+      const sheen=Math.pow(Math.max(0,(nx*hx+ny*hy+nz*hz)/Math.hypot(hx,hy,hz)),polished?10:17);
       const p=[v[i]-mesh.center[0],v[i+1]-mesh.center[1],v[i+2]-mesh.center[2]];
       return (j,d,u,t)=>{
         if(d<=depth[j])return;depth[j]=d;
         const mix=(s)=>v[i+s]+u*(v[i+9+s]-v[i+s])+t*(v[i+18+s]-v[i+s]);
         const gx=Math.floor(mix(6)*256/finish.period[0])&255,gy=Math.floor(mix(7)*256/finish.period[1])&255;
         const vis=direct?lit(p[0]+u*(v[i+9]-v[i])+t*(v[i+18]-v[i]),p[1]+u*(v[i+10]-v[i+1])+t*(v[i+19]-v[i+1]),p[2]+u*(v[i+11]-v[i+2])+t*(v[i+20]-v[i+2]),3):0;
-        const shade=.72+.12*nz+.27*direct*vis+.05*Math.max(0,nx-ny);
+        const shade=.65+.15*nz+.35*direct*vis+.09*Math.max(0,nx-ny);
         const tone=shade*(1+v[i+8]*(tex[gy*256+gx]-128)*.38/255);
-        for(let c=0;c<3;c++)rgb[j*4+c]=255*base[c]*tone;
+        const sample=tex[gy*256+gx]/255;
+        let vein=finish.kind==="burgundy_marble"?Math.max(0,Math.min(1,(sample-.477)/.375)):0;
+        vein=vein*vein*(3-2*vein)*.92;
+        const gloss=sheen*(polished?.075:.035)*(.65+.35*vis);
+        for(let c=0;c<3;c++)rgb[j*4+c]=255*(base[c]*tone*(1-vein)+[.96,.82,.76][c]*shade*vein+gloss);
       };
     });
+    // Screen-space contact darkening at nearby depth discontinuities.
+    const taps=[[-6,-4],[4,-6],[7,2],[-2,7],[-15,6],[15,8],[8,-14],[-10,-14]];
+    for(let y=15;y<height-15;y++)for(let x=15;x<width-15;x++){
+      const i=y*width+x,z=depth[i];if(!Number.isFinite(z))continue;
+      let occlusion=0;
+      for(const [dx,dy] of taps){
+        const diff=(depth[i+dy*width+dx]-z)*cam.scale;
+        if(diff>8&&diff<90)occlusion+=Math.min(1,(diff-8)/12)*(1-diff/90);
+      }
+      const ao=1-occlusion*.022;
+      for(let c=0;c<3;c++)rgb[i*4+c]*=ao;
+    }
     ctx.putImageData(img,0,0);return output.convertToBlob({type:"image/png"});
   }
   if(typeof document==="undefined"){

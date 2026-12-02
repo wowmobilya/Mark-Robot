@@ -8,6 +8,7 @@ from hashlib import sha256
 from http.server import SimpleHTTPRequestHandler,ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
+import catalog_render
 import cad_references
 import shutil
 import workshop_push
@@ -98,6 +99,7 @@ class Handler(SimpleHTTPRequestHandler):
                 import pywebpush
                 return self.reply({"public_key":workshop_push.public_key(DATA)})
             except ImportError:return self.reply({"public_key":None})
+        if parts==["api","catalog-renderer"]:return self.reply({"available":bool(catalog_render.executable())})
         if parts==["api","hardware"]:return self.reply({"items":list_hardware(DB,OWNER)})
         if parts==["api","examples"]:return self.reply({"examples":examples()})
         if parts==["api","jobs"]:return self.reply({"jobs":jobs()})
@@ -126,6 +128,7 @@ class Handler(SimpleHTTPRequestHandler):
             body=json.loads(data)
             if path in ("/api/push/subscribe","/api/push/unsubscribe"):
                 workshop_push.subscribe(DB,body,remove=path.endswith("/unsubscribe"));return self.reply({"ok":True})
+            if path=="/api/catalog-still":return self.reply(catalog_render.render(body, DATA),"image/png")
             if path=="/api/brief":return self.reply(interpret_brief(body["text"]))
             if path=="/api/hardware":return self.reply({"item":save_hardware(DB,OWNER,body)})
             if path=="/api/render":

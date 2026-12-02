@@ -68,7 +68,7 @@ function instructions(p){
 function model(){
   const p=parameters();
   if(!p.name.trim()) throw Error("أدخل اسم الموديل.");
-  return {name:p.name.trim(),inspiration:window.designerInspirationCredit||null,cnc:MarkDesignerCNC.settings(),parts:customParts||geometry(p),assembly:$("steps").value.split(/\n+/).map(s=>s.trim()).filter(Boolean),material:p.material,parameters:p,hardware:selectedHardware()};
+  return {...(window.MarkCollectionLayout?.metadata(p,customParts)||{}),name:p.name.trim(),inspiration:window.designerInspirationCredit||null,cnc:MarkDesignerCNC.settings(),parts:customParts||geometry(p),assembly:$("steps").value.split(/\n+/).map(s=>s.trim()).filter(Boolean),material:p.material,parameters:p,hardware:selectedHardware()};
 }
 function geometryWarnings(parts){
   const box=$("geometryWarnings"),inspect=window.inspectDesignerAssembly;
@@ -107,7 +107,7 @@ function updateGeometry(keep=false,merge=false){
   const p=parameters(), box=["cabinet","console"].includes(p.family)||(specialFurniture[p.family]&&!specialFurniture[p.family].table);
   if(box) $("shape").value="rectangular";
   $("shape").disabled=box;$("countWrap").hidden=p.family!=="nested_tables";
-  if(!keep&&!merge){customParts=null;templateBaseline=null;}
+  if(!keep&&!merge){window.MarkCollectionLayout?.clear();customParts=null;templateBaseline=null;}
   if(!draftSteps||$("steps").value===draftSteps){draftSteps=instructions(parameters());$("steps").value=draftSteps;}
   try{
     const generated=geometry(parameters());
@@ -330,6 +330,7 @@ async function loadExamples(){
 $("examples").onchange=()=>{
   if($("examples").value==="")return;
   const m=examples[Number($("examples").value)].model;
+  window.MarkCollectionLayout?.restore(m);
   for(const key of ["material","joint"])if(m.parameters?.[key])DesignerLearning.protect(key);
   for(const [k,v] of Object.entries(m.parameters||{}))if([...geometryFields,"joint","material","name"].includes(k))$(k).value=v;
   userEditedModel=true;restoreHardware(m.hardware);$("name").value=m.name;customParts=m.parts;updateGeometry(true);$("steps").value=(m.assembly||[]).join("\n");$("review").checked=false;tab(true);
