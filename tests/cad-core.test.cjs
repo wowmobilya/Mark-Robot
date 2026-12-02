@@ -262,3 +262,21 @@ test('sheet DXF omits display-only upholstery and exports repeated cut contours 
   assert.equal(result.parts.length,66);
   assert.ok(result.parts.slice(1).every(part=>part.width===100&&part.height===100));
 });
+
+test('upholstery controls drive individual foam cuts and the arm height without changing the frame',()=>{
+  const base={width:2200,depth:880,seats:3,arm:150,seatDepth:740,stock:30,rail:150,opening:470,block:100};
+  const changed={...base,cushionGap:20,backCushionHeight:410,seatCornerRadius:0,backCornerRadius:45,armRise:150};
+  const pieces=cad.template('sofaAssembly',x=>x,changed);
+  const seats=pieces.filter(part=>part.name==='seatPad'),backs=pieces.filter(part=>part.name==='backPad');
+  assert.equal(seats[0].width,620);
+  assert.equal(seats[1].pose.origin[0]-seats[0].pose.origin[0]-seats[0].width,20);
+  assert.ok(seats.every(part=>part.type==='panel'));
+  assert.ok(backs.every(part=>part.height===410&&part.radius===45));
+  assert.equal(pieces.find(part=>part.name==='leftSofaArm').thickness,seats[0].pose.origin[2]+seats[0].thickness+150);
+  assert.deepEqual(cad.template('sofaAssembly',x=>x,{...base,frameOnly:true}),
+    cad.template('sofaAssembly',x=>x,{...changed,frameOnly:true}));
+  assert.throws(()=>cad.template('sofaAssembly',x=>x,{...changed,seatCornerRadius:320}),/cushionDimensionsInvalid/);
+  const exportParts=cad.parseProject(cad.exportProject(project(pieces))).parts;
+  const restored=cad.importDxf(cad.exportDxf(project(exportParts))).parts;
+  assert.equal(restored[pieces.indexOf(backs[0])].radius,45);
+});
