@@ -1,6 +1,6 @@
 importScripts('./install-identity.js?v=282');
 importScripts('./modules/platform/push/wow-push-sw.js?v=283');
-const CACHE_NAME = 'wow-furniture-v369-cloud';
+const CACHE_NAME = 'wow-furniture-v370-cloud';
 const urlsToCache = [
   './cad-materials.mjs', './cad-materials.mjs?v=336', './cad-custom-finish.mjs', './cad-furniture-finishes.mjs', './assets/cad-materials/american-walnut.jpg', './assets/cad-materials/marble-veneer.jpg', './assets/cad-materials/striped-veneer.jpg', './assets/cad-materials/travertine.jpg', './assets/cad-materials/turkish-walnut.jpg', './assets/cad-materials/veined-veneer.jpg',
   './cad-photo-pack.mjs', './cad-photo-extrusion.mjs', './cad-photo-main.mjs', './cad-photo-perspective.mjs', './cad-perspective-worker.js', './cad-vector-ui.mjs', './cad-vector-ui.css?v=326',
@@ -255,10 +255,10 @@ const urlsToCache = [
   './mark-help.js?v=271',
   './mark-help-entry.js?v=276',
   './workflow-workspace.css?v=271',
-  './cad-core.js?v=365',
+  './cad-core.js?v=370',
   './cad-recipe-core.js?v=271',
-  './cad-glb.mjs', './cad-face-sketch.mjs', './cad-face-sketch.mjs?v=350', './cad-assembly-tools.mjs?v=367', './vendor/earcut/earcut.mjs', './assets/cad-wood-table.jpg', './cad-copy.js?v=367',
-  './cad-workspace.js?v=369', './cad-sheet-layout.mjs',
+  './cad-glb.mjs', './cad-face-sketch.mjs', './cad-face-sketch.mjs?v=350', './cad-assembly-tools.mjs?v=367', './vendor/earcut/earcut.mjs', './assets/cad-wood-table.jpg', './cad-copy.js?v=370',
+  './cad-workspace.js?v=370', './cad-sheet-layout.mjs',
   './cad-cloud.js?v=272',
   './cad-entry.js?v=361',
   './mark-designer-entry.js?v=5',
@@ -326,7 +326,7 @@ const urlsToCache = [
   './mark-designer/web/step-browser.js', './mark-designer/web/step-browser.js?v=350',
   './mark-designer/web/styles.css',
   './mark-designer/web/trace.js',
-  './cad-workspace.css?v=369', './cad-photo-ui.css?v=326',
+  './cad-workspace.css?v=370', './cad-photo-ui.css?v=326',
   './mark-help.css?v=270',
   './mark-help-entry.css?v=270',
   './robot-face.js?v=276',
@@ -424,9 +424,9 @@ const urlsToCache = [
   './robot-report.css?v=268',
   './developer-profile.js?v=276',
   './developer-profile.css?v=274',
-  './app-updates.js?v=369',
+  './app-updates.js?v=370',
   './app-updates.css?v=350',
-  './release-notes.js?v=369',
+  './release-notes.js?v=370',
   './release-notes.css?v=317',
   './assets/robot-identity/ar.mp3?v=3',
   './assets/robot-identity/ar-EG.mp3?v=1',

@@ -1396,3 +1396,21 @@ test('seating workbench updates its scaled drawing and suggested cut sizes in la
   await dialog.locator('[data-cad-action=cancel]').click();
   assert.equal(await p.locator('svg [data-part-id]').count(),0);
 });
+
+test('asymmetric arm presets persist exact corner radii through portable template files',async t=>{
+  const p=await fixture(t,{width:390,height:844});
+  await btn(p,'sofaAssembly').click();
+  const dialog=p.locator('dialog[open]');
+  await field(p,'armProfiles').selectOption('0,50');
+  const arms=dialog.locator('[data-sofa-component=arm]');
+  assert.equal(await arms.nth(0).getAttribute('rx'),'0');
+  assert.ok(Number(await arms.nth(1).getAttribute('rx'))>0);
+  const [download]=await Promise.all([p.waitForEvent('download'),btn(p,'saveSeatingTemplate').click()]);
+  const file=await require('node:fs/promises').readFile(await download.path());
+  assert.equal(JSON.parse(file).dimensions.rightArmRadius,50);
+  await field(p,'armProfiles').selectOption('0,0');
+  await dialog.locator('input[type=file]').setInputFiles({name:'sofa.json',mimeType:'application/json',buffer:file});
+  await p.waitForFunction(()=>+[...document.querySelectorAll('dialog [data-sofa-component=arm]')][1]?.getAttribute('rx')>0);
+  assert.equal(await field(p,'leftSofaArm').inputValue(),'straight');
+  assert.equal(await field(p,'rightSofaArm').inputValue(),'rounded');
+});

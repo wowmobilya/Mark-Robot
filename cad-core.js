@@ -407,13 +407,19 @@
     for(const x of legPositions)for(const y of [0,depth-foot])add('sofaFoot',foot,foot,feet,[x,y,0],[0,0,0]);
     add('seatDeck',span,depth,deck,[arm,0,feet+rail],[0,0,0],'plywoodStock');
     add('back',span,480,stock,[arm,depth,seatZ],[90,0,0]);
-    for(const x of [0,width-arm])add('sofaArm',depth,arm,seatZ+pad+115,[x+arm,0,0],[0,0,90],'upholsteredVolume',{type:'rounded',radius:20});
+    if(spec.frameOnly)return {pieces,plan};
+    for(const [side,x] of [['left',0],['right',width-arm]]){
+      const radius=spec[side+'ArmRadius']??20;
+      if(!Number.isFinite(radius)||radius<0||radius>Math.min(arm,depth)/2)fail('badGeometry');
+      const shape=radius>0?{type:'rounded',radius}:{};
+      add(side+'SofaArm',depth,arm,seatZ+pad+115,[x+arm,0,0],[0,0,90],'upholsteredVolume',shape);
+    }
     for(let i=0;i<seats;i++){
       const x=arm+i*(padWidth+gap);
       add('seatPad',padWidth,seatDepth,pad,[x,0,seatZ],[0,0,0],'cushionBlank',{type:'rounded',radius:32});
       add('backPad',padWidth,420,100,[x,depth-stock,seatZ+pad],[90,0,0],'cushionBlank',{type:'rounded',radius:30});
     }
-    return {pieces:spec.frameOnly?pieces.filter(p=>p.type!=='rounded'):pieces,plan};
+    return {pieces,plan};
   }
   function template(key,t,dimensions) {
     if(key==='sofaAssembly'||key==='bergere')return seatingAssembly(t,dimensions).pieces;
