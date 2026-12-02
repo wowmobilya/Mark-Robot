@@ -755,7 +755,7 @@
         lounge:{width:1100,depth:580,height:390,shape:'rounded',radius:110,baseStyle:'legs',supportSize:55},
         storage:{width:1050,depth:540,height:440,shape:'panel',baseStyle:'panels',supportSize:24,shelf:true}
       };
-      preset.input.append(option('',t('chooseSeatingPreset')));
+      preset.input.append(option('',t('chooseTablePreset')));
       for(const key of Object.keys(recipes))preset.input.append(option(key,t('tablePreset_'+key)));
 
       const figure=el('figure','cad-sofa-figure'),drawing=svg('svg',{viewBox:'0 0 460 230',role:'img','aria-label':t('tablePlan')});
@@ -833,13 +833,13 @@
       const cutTools=el('div','cad-sheet-controls');cutTools.append(exportTable,exportCsv);details.append(cutTools);
       const metrics=el('p','cad-muted');
       const views=el('div','cad-sheet-controls');
-      const viewOptions={tablePlan:'0 0 460 230',tablePlanOnly:'0 0 460 177',tableElevation:'0 177 460 53'};
+      const viewOptions={tableBothViews:'0 0 460 230',tablePlanOnly:'0 0 460 177',tableElevation:'0 177 460 53'};
       for(const [name,viewBox] of Object.entries(viewOptions)){
         const button=btn(name,()=>{
           drawing.setAttribute('viewBox',viewBox);
           for(const child of views.children)child.setAttribute('aria-pressed',String(child===button));
         });
-        button.setAttribute('aria-pressed',String(name==='tablePlan'));views.append(button);
+        button.setAttribute('aria-pressed',String(name==='tableBothViews'));views.append(button);
       }
       function refresh(){
         const dimensions=spec();
@@ -892,7 +892,7 @@
           status.textContent=add.disabled?t('tooLarge'):'';
         }catch(error){status.textContent=t(['tableSupportFit','tableShelfFit'].includes(error.message)?error.message:'tableDimensionsInvalid');add.disabled=exportTable.disabled=exportCsv.disabled=saveTable.disabled=true;}
       }
-      const resetTable=btn('fit',()=>{
+      const resetTable=btn('resetTableSettings',()=>{
         setSpec(defaultSpec);lastBase=baseStyle.input.value;refresh();
       },{small:true});
       const actions=el('div','cad-photo-actions');actions.append(add,btn('cancel',()=>dialog.close()));

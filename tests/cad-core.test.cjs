@@ -285,6 +285,10 @@ test('panel-base table shelf meets its side supports and exports mixed stock',as
   const params={width:1050,depth:540,height:440,shape:'panel',baseStyle:'panels',supportSize:24,shelf:true,shelfHeight:140,
     finish:'turkish-walnut',baseFinish:'plywood'};
   const parts=cad.template('coffeeTable',key=>key,params),[top,left,right,shelf]=parts;
+  for(const words of Object.values(require('../cad-copy'))){
+    const localized=cad.template('coffeeTable',key=>words[key],params);
+    assert.equal(cad.parseProject(cad.exportProject(project(localized))).parts.length,4);
+  }
   assert.deepEqual(parts.map(p=>p.finish),['turkish-walnut','plywood','plywood','plywood']);
   const a=cad.tableSupportBounds(left),b=cad.tableSupportBounds(right);
   assert.equal(a.x+a.width,shelf.pose.origin[0]);
