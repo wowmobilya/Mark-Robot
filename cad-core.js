@@ -162,6 +162,34 @@
     if(p.type==='outline'){const {width,height}=bounds(p.points);return {width,height};}
     return {width:p.width,height:p.height};
   }
+  function linearPattern(project,partId,{count,axis,gap}) {
+    if(!Number.isSafeInteger(count)||count<1)fail('badQuantity');
+    if(project.parts.length+count>limits.parts)fail('tooLarge');
+    if(!['x','y'].includes(axis)||!Number.isFinite(gap)||gap<0)fail('badGeometry');
+    const part=project.parts.find(item=>item.id===partId);
+    if(!part)fail('invalidProject');
+    const bounds=size(part),pitch=(axis==='x'?bounds.width:bounds.height)+gap;
+    // Drawing axes are local to the physical part. Keep the same edge gap
+    // in the assembly after applying its X, Y, then Z rotations.
+    let direction;
+    if(part.pose){
+      const [a,b,c]=part.pose.rotation.map(angle=>angle*Math.PI/180);
+      direction=axis==='x'?[Math.cos(c)*Math.cos(b),Math.sin(c)*Math.cos(b),-Math.sin(b)]:
+        [Math.cos(c)*Math.sin(b)*Math.sin(a)-Math.sin(c)*Math.cos(a),
+          Math.sin(c)*Math.sin(b)*Math.sin(a)+Math.cos(c)*Math.cos(a),Math.cos(b)*Math.sin(a)];
+    }
+    const ids=new Set(project.parts.map(item=>item.id)),names=new Set(project.parts.map(item=>item.name));
+    const parts=[...project.parts];let serial=0,ordinal=1;
+    for(let i=1;i<=count;i++){
+      let id,name;
+      do{id='part-'+(++serial);}while(ids.has(id));
+      do{const suffix=' ('+(++ordinal)+')';name=part.name.slice(0,160-suffix.length)+suffix;}while(names.has(name));
+      const offset=pitch*i,copy={...part,id,name,[axis]:part[axis]+offset};
+      if(direction)copy.pose={...part.pose,origin:part.pose.origin.map((value,index)=>value+offset*direction[index])};
+      parts.push(copy);names.add(name);
+    }
+    return validateProject({...project,parts});
+  }
   function area(p) {
     if(p.type==='circle') return Math.PI*(p.diameter/2)**2;
     if(p.type==='outline') return Math.abs(signedArea(p.points));
@@ -887,5 +915,5 @@
     });
     return {ok:issues.length===0,unit,issues,parts:issues.length?[]:parts};
   }
-  return Object.freeze({limits,emptyProject,validateProject,validatePart,partVertices,assemblyXRange,makeOutline,constrainedEndpoint,editSketchEdge,editSketchCorner,boardCorners,setBoardCorners,size,area,summary,template,storagePresets,suggestSeatingDimensions,suggestTableDimensions,tableCommand,tableSupportBounds,seatingTables,sofaFramePlan,seatingAssembly,scopeKey,parseProject,exportProject,importDxf,exportDxf});
+  return Object.freeze({limits,emptyProject,validateProject,validatePart,partVertices,assemblyXRange,makeOutline,constrainedEndpoint,editSketchEdge,editSketchCorner,boardCorners,setBoardCorners,size,area,summary,linearPattern,template,storagePresets,suggestSeatingDimensions,suggestTableDimensions,tableCommand,tableSupportBounds,seatingTables,sofaFramePlan,seatingAssembly,scopeKey,parseProject,exportProject,importDxf,exportDxf});
 });

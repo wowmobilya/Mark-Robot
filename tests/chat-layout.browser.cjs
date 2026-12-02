@@ -67,14 +67,16 @@ test('room managers can replace the default team and group glyphs with scoped ph
 });
 test('chat shell keeps the composer within the viewport and gives the room list and history independent scrolling',async()=>{
   const browser=await (webKit?webkit:chromium).launch(webKit?{headless:true}:{executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true});
+  const dock=source.match(/<nav\b[^>]*\bid="bottomNav"[^>]*>[\s\S]*?<\/nav>/)[0];
   try{
     for(const [width,height,lang,theme='light'] of [[320,640,'ar'],[360,780,'ar'],[390,844,'ar'],[430,932,'ar','dark'],[667,375,'en'],[768,1024,'fr'],[1024,768,'tr'],[1280,800,'en','dark'],[1440,900,'ru']]){
       const dir=lang==='ar'?'rtl':'ltr';
       const page=await browser.newPage({viewport:{width,height},hasTouch:width<=1024,isMobile:width<=768});
       await page.route('https://chat.test/',r=>r.fulfill({contentType:'text/html',body:'<!doctype html>'}));
       await page.goto('https://chat.test/');
-      await page.setContent('<html class="wf-section-mode wf-context-nav-open" dir="'+dir+'" data-theme="'+theme+'"><head><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"></head><body><nav class="navbar">WOW</nav><main id="mainContent" class="main"><section id="page-dashboard" class="page">Dashboard</section><section id="page-chat" class="page active wf-ops-page wf-module-page"><header class="sct-sticky-header wf-heading-row"><button class="sct-back-btn">←</button><div class="sct-sticky-title wf-centered-heading"><h1>Chat</h1></div></header><div class="wf-module-statusbar"><button class="wf-module-sync-trigger" data-sync-state="saved">●</button></div><div class="wf-ops-body"></div></section></main><nav id="bottomNav" class="bottom-nav" style="display:flex">App navigation</nav><nav id="wfContextNav">Section actions</nav></body></html>');
+      await page.setContent('<html class="wf-section-mode wf-context-nav-open" dir="'+dir+'" data-theme="'+theme+'"><head><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"></head><body><nav class="navbar">WOW</nav><main id="mainContent" class="main"><section id="page-dashboard" class="page">Dashboard</section><section id="page-chat" class="page active wf-ops-page wf-module-page"><header class="sct-sticky-header wf-heading-row"><button class="sct-back-btn">←</button><div class="sct-sticky-title wf-centered-heading"><h1>Chat</h1></div></header><div class="wf-module-statusbar"><button class="wf-module-sync-trigger" data-sync-state="saved">●</button></div><div class="wf-ops-body"></div></section></main>'+dock+'<nav id="wfContextNav">Section actions</nav></body></html>');
       await page.addStyleTag({content:styles});
+      await page.addScriptTag({path:path.join(repo,'context-nav.js')});
       for(const file of ['modules/files/core.js','modules/chat/core.js','modules/chat/call-ui.js','modules/chat/call-directory.js','modules/chat/polls.js','modules/chat/workspace.js'])
         await page.addScriptTag({path:path.join(repo,file)});
       await page.evaluate((lang)=>{
@@ -314,7 +316,10 @@ test('chat shell keeps the composer within the viewport and gives the room list 
       assert.equal(await page.evaluate(()=>chatExits),1,'chat exit delegates to the real section back action');
       assert.equal(await page.locator('#page-dashboard').getAttribute('class'),'page active');
       assert.notEqual(await page.locator('.navbar').evaluate(node=>getComputedStyle(node).display),'none','app top navigation returns after leaving chat');
-      assert.notEqual(await page.locator('#bottomNav').evaluate(node=>getComputedStyle(node).display),'none','app bottom navigation returns after leaving chat');
+      const dashboardDock=page.locator('#bottomNav[data-section="dashboard"]');
+      await dashboardDock.waitFor({state:'attached'});
+      assert.equal(await dashboardDock.isVisible(),width<=1024,'dashboard restores its viewport-specific navigation');
+      if(width<=1024)assert.equal(await dashboardDock.locator('button[data-page="dashboard"]').isVisible(),true);
       await page.close();
     }
   }finally{await browser.close();}

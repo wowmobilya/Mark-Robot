@@ -37,16 +37,15 @@
   if(page!==current){
     current=page;pageLayout.disconnect();if(page)pageLayout.observe(page,{childList:true});
   }
-  if(!page||page.id==='page-dashboard'||page.id==='page-settings'||!action||account?.role==='owner'||account?.status!=='active'||root.dataset.wfAccountState!=='ready'||root.hasAttribute('data-wf-chat-app')){trigger.remove();return;}
+  const row=page&&!page.matches('#page-dashboard,#page-settings,#page-cad,#page-mark-designer')&&
+    page.querySelector('.wf-heading-row,.co-toolbar-row,.page-toolbar-row,.sct-sticky-header');
+  if(!row||!action||account?.role==='owner'||account?.status!=='active'||root.dataset.wfAccountState!=='ready'||root.hasAttribute('data-wf-chat-app')){trigger.remove();return;}
   if(caption.textContent!==label)caption.textContent=label;
   trigger.title=label;trigger.setAttribute('aria-label',label);
   if(action==='device')trigger.setAttribute('aria-haspopup','dialog');else trigger.removeAttribute('aria-haspopup');
-  const row=page.querySelector('.wf-heading-row,.co-toolbar-row,.page-toolbar-row,.sct-sticky-header');
-  if(row){
-   let actions=row.querySelector(':scope > .wf-heading-actions');
-   if(!actions){actions=document.createElement('div');actions.className='wf-heading-actions';row.append(actions);}
-   if(trigger.parentNode!==actions)actions.append(trigger);
-  }else if(!page.contains(trigger)){page.prepend(trigger);}
+  let actions=row.querySelector(':scope > .wf-heading-actions');
+  if(!actions){actions=document.createElement('div');actions.className='wf-heading-actions';row.append(actions);}
+  if(trigger.parentNode!==actions)actions.append(trigger);
  }
  register();new MutationObserver(()=>{register();schedule();}).observe(main,{childList:true});
  new MutationObserver(schedule).observe(home,{attributes:true,attributeFilter:['data-wf-personal-device']});

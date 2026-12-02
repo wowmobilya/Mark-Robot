@@ -1,6 +1,6 @@
 importScripts('./install-identity.js?v=282');
 importScripts('./modules/platform/push/wow-push-sw.js?v=283');
-const CACHE_NAME = 'wow-furniture-v393-cloud';
+const CACHE_NAME = 'wow-furniture-v394-cloud';
 const urlsToCache = [
   './cad-catalog-image.mjs?v=390', './cad-seating-preview.mjs?v=392', './cad-turntable.mjs?v=393', './cad-sofa-workshop.mjs?v=392',
   './cad-materials.mjs', './cad-materials.mjs?v=371', './cad-custom-finish.mjs', './cad-furniture-finishes.mjs', './assets/cad-materials/american-walnut.jpg', './assets/cad-materials/marble-veneer.jpg', './assets/cad-materials/striped-veneer.jpg', './assets/cad-materials/travertine.jpg', './assets/cad-materials/turkish-walnut.jpg', './assets/cad-materials/veined-veneer.jpg',
@@ -234,7 +234,7 @@ const urlsToCache = [
   './cashboxes.mjs?v=2',
   './section-headings.css?v=7',
   './topbar-dock.css?v=391',
-  './topbar-dock.js?v=391',
+  './topbar-dock.js?v=394',
   './robot-expression.js?v=1',
   './mark-voice.js?v=295',
   './assets/robot-identity/report-greeting-hassan-ar.mp3',
@@ -256,10 +256,10 @@ const urlsToCache = [
   './mark-help.js?v=271',
   './mark-help-entry.js?v=276',
   './workflow-workspace.css?v=271',
-  './cad-core.js?v=390',
+  './cad-core.js?v=394',
   './cad-recipe-core.js?v=271',
-  './cad-glb.mjs', './cad-face-sketch.mjs', './cad-face-sketch.mjs?v=350', './cad-assembly-tools.mjs?v=384', './vendor/earcut/earcut.mjs', './assets/cad-wood-table.jpg', './cad-copy.js?v=392',
-  './cad-workspace.js?v=393', './cad-sheet-layout.mjs', './cad-sheet-layout.mjs?v=390',
+  './cad-glb.mjs', './cad-face-sketch.mjs', './cad-face-sketch.mjs?v=350', './cad-assembly-tools.mjs?v=384', './vendor/earcut/earcut.mjs', './assets/cad-wood-table.jpg', './cad-copy.js?v=394',
+  './cad-workspace.js?v=394', './cad-sheet-layout.mjs', './cad-sheet-layout.mjs?v=390',
   './cad-cloud.js?v=272',
   './cad-entry.js?v=391',
   './mark-designer-entry.js?v=5',
@@ -333,7 +333,7 @@ const urlsToCache = [
   './mark-designer/web/step-browser.js', './mark-designer/web/step-browser.js?v=350',
   './mark-designer/web/styles.css',
   './mark-designer/web/trace.js',
-  './cad-workspace.css?v=391', './cad-photo-ui.css?v=326',
+  './cad-workspace.css?v=394', './cad-photo-ui.css?v=394',
   './mark-help.css?v=270',
   './mark-help-entry.css?v=270',
   './robot-face.js?v=276',
@@ -431,9 +431,9 @@ const urlsToCache = [
   './robot-report.css?v=268',
   './developer-profile.js?v=276',
   './developer-profile.css?v=274',
-  './app-updates.js?v=393',
+  './app-updates.js?v=394',
   './app-updates.css?v=350',
-  './release-notes.js?v=393',
+  './release-notes.js?v=394',
   './release-notes.css?v=317',
   './assets/robot-identity/ar.mp3?v=3',
   './assets/robot-identity/ar-EG.mp3?v=1',
