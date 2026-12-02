@@ -32,6 +32,7 @@ function outline(w,d,shape){
 function geometry(p){
   let {width:w,depth:d,height:h,thickness:t}=p;
   if(![w,d,h,t].every(v=>Number.isFinite(v)&&v>0)) throw Error("أدخل مقاسات موجبة لكل الأبعاد.");
+  if(p.family==="photo_panel")return [];
   if(p.shape==="round"&&w!==d) throw Error("للسطح الدائري، أدخل القطر نفسه في العرض والعمق.");
   if(specialFurniture[p.family]&&!specialFurniture[p.family].table)return makeCaseParts(p.family,w,d,h,t);
   const n=p.family==="nested_tables"?p.count:1;
@@ -62,13 +63,16 @@ function geometry(p){
   return result;
 }
 function instructions(p){
+  if(p.family==="photo_panel")return "";
   const steps=specialFurniture[p.family]?.steps|| (p.family==="nested_tables"?["جمّع جانبي كل طاولة مع سطحها حسب رقم القطعة.","أدخل الصغيرة ثم الوسطى من الجهة المفتوحة وتحقق من الخلوص."]:p.family==="cabinet"?["ثبّت الجانبين فوق القاعدة ثم ركّب الرف بينهما.","ثبّت السطح العلوي وافحص تعامد الجانبين."]:p.family==="console"?["ثبّت الجانبين فوق القاعدة ثم ركّب السطح العلوي.","افحص استواء القاعدة وتعامد الجانبين."]:["ثبّت اللوحين الجانبيين أسفل السطح حسب مواضعهما في المنظور.","افحص استواء الطاولة بعد التجميع."]);
   return [...steps,"نظام الربط: "+joints[p.joint]+". حدّد مواضع ثقوب الوصلات من قالب الإكسسوار قبل التشغيل."].join("\n");
 }
 function model(){
-  const p=parameters();
+  const p=parameters(),photoMeasurement=window.MarkPhotoMeasure?.snapshot();
   if(!p.name.trim()) throw Error("أدخل اسم الموديل.");
-  return {...(window.MarkCollectionLayout?.metadata(p,customParts)||{}),name:p.name.trim(),inspiration:window.designerInspirationCredit||null,cnc:MarkDesignerCNC.settings(),parts:customParts||geometry(p),assembly:$("steps").value.split(/\n+/).map(s=>s.trim()).filter(Boolean),material:p.material,parameters:p,hardware:selectedHardware()};
+  const spec={...(window.MarkCollectionLayout?.metadata(p,customParts)||{}),...(photoMeasurement?{photoMeasurement}:{}),name:p.name.trim(),inspiration:window.designerInspirationCredit||null,cnc:MarkDesignerCNC.settings(),parts:customParts||geometry(p),assembly:$("steps").value.split(/\n+/).map(s=>s.trim()).filter(Boolean),material:p.material,parameters:p,hardware:selectedHardware()};
+  if(window.MarkJoineryGuide) spec.joineryGuide=window.MarkJoineryGuide.build(spec,window.DesignerLanguage?.current?.()||"ar");
+  return spec;
 }
 function geometryWarnings(parts){
   const box=$("geometryWarnings"),inspect=window.inspectDesignerAssembly;
@@ -128,6 +132,7 @@ async function api(path, init){
 const jsonPost=obj=>({method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(obj)});
 function downloadLink(link){document.body.append(link);link.click();link.remove();}
 function tab(plan){
+  window.MarkGallery?.leave();
   $("photoPane").hidden=plan;$("planPane").hidden=!plan;
   $("photoTab").setAttribute("aria-pressed",String(!plan));$("planTab").setAttribute("aria-pressed",String(plan));
   if(plan)queueRender();
@@ -204,7 +209,7 @@ async function analyze(){
     };
     $("analysis").textContent=[recognized.length?"الاقتراح: "+recognized.join(" · ")+score:"راجع نوع الموديل والشكل يدوياً.",...(analysis.notes||[]),matches.length?"مراجع مشابهة: "+matches.join("، "):"","أدخل المقاسات الفعلية بالملّيمتر."].filter(Boolean).join("\n");
     if(recognized.length){
-      if(!customParts&&!userEditedModel&&(!hasScore||analysis.score>=.5))applySuggestion();
+      if(!window.MarkPhotoMeasure?.guided()&&!customParts&&!userEditedModel&&(!hasScore||analysis.score>=.5))applySuggestion();
       else{
         const apply=document.createElement("button");apply.type="button";apply.className="secondary";apply.textContent="تطبيق الاقتراح على الموديل";
         apply.onclick=()=>{applySuggestion();apply.remove();};$("matches").append(apply);
@@ -250,15 +255,33 @@ for(const input of ["file","cameraFile"])$(input).onchange=e=>{const file=e.targ
 $("drop").ondragover=e=>{e.preventDefault();$("drop").classList.add("drag");};
 $("drop").ondragleave=()=>$("drop").classList.remove("drag");
 $("drop").ondrop=e=>{e.preventDefault();$("drop").classList.remove("drag");selectImage(e.dataTransfer.files[0]);};
+let activeBrief=null,briefSerial=0;
+document.addEventListener("click",event=>{
+  if(activeBrief&&!activeBrief.shared&&event.target.closest?.("#applyBrief")){event.preventDefault();event.stopImmediatePropagation();activeBrief.cancel();}
+},true);
 $("applyBrief").onclick=async()=>{
+  if(activeBrief){activeBrief.cancel();return;}
   const text=$("brief").value.trim();if(!text){$("briefStatus").textContent="اكتب وصف الموديل أولاً.";return;}
   const activity=activityStart("brief","مارك يراجع وصف الموديل.");
-  $("applyBrief").disabled=true;
+  const controller=new AbortController(),button=$("applyBrief"),status=$("briefStatus");
+  const serial=++briefSerial,reference=selectionVersion,scope=window.DesignerLearning?.scope?.(),draftVersion=()=>reference===selectionVersion&&scope===window.DesignerLearning?.scope?.();
+  const baselineParts=customParts,baselineFields=geometryFields.map(k=>$(k).value).join("|");
+  const idle=button.textContent,copy={
+    ar:["إلغاء تحليل الوصف","أُلغي تحليل الوصف.","جارٍ تحليل الوصف…"],en:["Cancel brief analysis","Brief analysis cancelled.","Analysing the brief…"],
+    tr:["Analizi iptal et","Analiz iptal edildi.","Açıklama analiz ediliyor…"],fr:["Annuler l’analyse","Analyse annulée.","Analyse de la description…"],
+    ru:["Отменить анализ","Анализ отменён.","Анализ описания…"]
+  }[window.DesignerLanguage?.current()]||["إلغاء تحليل الوصف","أُلغي تحليل الوصف.","جارٍ تحليل الوصف…"];
+  const active={cancel(){controller.abort();if(activeBrief!==active)return;activeBrief=null;if(!active.shared)button.textContent=idle;activityEnd(activity,copy[1]);status.textContent=copy[1];active.shared?.cancelled(copy[1]);}};
+  active.shared=window.MarkRun?.start(button,{label:"brief",confirmCancel:true,onCancel:()=>active.cancel()});
+  if(window.MarkRun&&!active.shared)return;
+  activeBrief=active;if(!active.shared)button.textContent=copy[0];status.textContent=copy[2];active.shared?.started();
   try{
-    const p=await(await api("brief",jsonPost({text:DesignerLanguage.normalize(text)}))).json();
-          if(!p.family && !p.material && !p.shape && !(p.assembly||[]).length && !Object.keys(p.dimensions_mm||{}).length){
+    const p=await(await api("brief",{...jsonPost({text:DesignerLanguage.normalize(text)}),signal:controller.signal})).json();
+    if(controller.signal.aborted||activeBrief!==active)return;
+      if(!draftVersion()||baselineParts!==customParts||geometryFields.map(k=>$(k).value).join("|")!==baselineFields||$("brief").value.trim()!==text){active.cancel();return;}
+            if(!p.family && !p.material && !p.shape && !(p.assembly||[]).length && !Object.keys(p.dimensions_mm||{}).length){
         const message="حدّد نوع الأثاث أو القطعة المطلوبة وأبعادها مع وحدة القياس، أو أضف صورة مرجعية.";
-        $("briefStatus").textContent=message;activityEnd(activity,message);return;
+        $("briefStatus").textContent=message;activityEnd(activity,message);active.shared?.end(message);return;
       }
 for(const [k,v] of Object.entries(p.dimensions_mm||{}))if(["width","height","depth","thickness"].includes(k)&&Number(v)>0)$(k).value=v;
     if(families[p.family])$("family").value=p.family;
@@ -274,14 +297,16 @@ for(const [k,v] of Object.entries(p.dimensions_mm||{}))if(["width","height","dep
     $("briefStatus").textContent=["راجع الحقول بعد تطبيق الوصف.",...(p.notes||[])].join(" ");
     tab(true);document.dispatchEvent(new Event("designer-model-updated"));
     activityEnd(activity,"جهزت معاينة الموديل من وصفك.");
+    active.shared?.end();activeBrief=null;if(!active.shared)button.textContent=idle;
     if(["width","depth","height"].every(k=>Number(p.dimensions_mm?.[k])>0)){
       const draft=model();
       draft.design_status="concept";draft.name=(families[p.family]||draft.name)+" — مسودة تصميم";
       draft.assembly=[...draft.assembly,"هذه مسودة من الوصف. تحقّق من سماكات الألواح والوصلات ومواضع الثقوب قبل التشغيل."];
       await queueExport(draft);
+      if(serial!==briefSerial||!draftVersion())return;
       $("briefStatus").textContent=["رُسم الموديل وجُهزت مسودة ملفاته. تجدها ضمن الملفات.",...(p.notes||[])].join(" ");
     }
-  }catch(e){activityEnd(activity,e.message,true);$("briefStatus").textContent=e.message;}finally{$("applyBrief").disabled=false;}
+  }catch(e){if(serial===briefSerial&&!controller.signal.aborted){activityEnd(activity,e.message,true);status.textContent=e.message;active.shared?.fail(e.message);}}finally{if(activeBrief===active){activeBrief=null;if(!active.shared)button.textContent=idle;}}
 };
 function initArabicDictation(){
   const Recognizer=window.SpeechRecognition||window.webkitSpeechRecognition;
@@ -338,7 +363,7 @@ $("examples").onchange=()=>{
 async function finish(learn){
   if(exportPending||!$("design").reportValidity())return;
   if(!$("review").checked){$("review").focus();$("status").textContent="راجع الأبعاد والتجميع، ثم حدّد مربع المراجعة.";return;}
-  exportPending=true;$("learn").disabled=$("export").disabled=true;
+  exportPending=true;$("learn").disabled=true;$("export").disabled=learn;
   try{
     const m=model();
     if(pieceDirty)throw Error("اضغط تعديل القطعة لتثبيت أبعادها أولاً.");
@@ -349,7 +374,7 @@ async function finish(learn){
     }else{
       const durable=await queueExport(m);$("status").textContent=durable?"سُجّل طلب تجهيز الموديل ضمن أعمالي الأخيرة.":"بدأ تنزيل حزمة الموديل.";
     }
-  }catch(e){$("status").textContent=e.message;}finally{exportPending=false;$("learn").disabled=$("export").disabled=false;}
+  }catch(e){$("status").textContent=e.message;}finally{exportPending=false;$("learn").disabled=false;syncExportButton();}
 }
 $("design").onsubmit=e=>{e.preventDefault();finish(false);};$("learn").onclick=()=>finish(true);
 async function showAiInstall(){

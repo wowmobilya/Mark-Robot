@@ -1,7 +1,7 @@
 "use strict";
 (function(root){
   let probePromise,mode="pending",guestNotices=false;
-  const guest=crypto.randomUUID(),contexts=new Map(),work=new Map(),documents=new Set();
+  const guest=crypto.randomUUID(),contexts=new Map(),work=new Map(),documents=new Map(),cancelChannels=new Map();
   const response=(body,code=200,mime="application/json")=>new Response(mime==="application/json"?JSON.stringify(body):body,{status:code,headers:{"content-type":mime,"cache-control":"no-store"}});
   const scopedError=()=>Error("تحتاج هذه المساحة إلى جلسة شركة فعالة وصلاحية التصميم.");
   function owner(){
@@ -18,10 +18,29 @@
     const promise=(async()=>{
       if(identity.startsWith("guest:")){
         const stores=Object.fromEntries(["hardware","examples","jobs","results"].map(k=>[k,new Map()]));
-        return {list:async k=>[...stores[k].values()],get:async(k,id)=>stores[k].get(id),put:async(k,v)=>stores[k].set(v.id,v)};
+        const pending=r=>r&&["queued","running"].includes(r.status);
+        return {list:async k=>[...stores[k].values()],get:async(k,id)=>stores[k].get(id),put:async(k,v)=>stores[k].set(v.id,v),
+          async create(row){if(stores.jobs.has(row.id))return stores.jobs.get(row.id);
+            if(stores.results.has("cancel:"+row.id))return {...row,status:"cancelled"};stores.jobs.set(row.id,row);return row;},
+          async cancel(id){const r=stores.jobs.get(id);if(!r){stores.results.set("cancel:"+id,true);return {id,name:"",status:"cancelled"};}
+            if(pending(r)){r.status="cancelled";r.progress=0;delete r.token;}return r;},
+          async claim(id,secret,runner,token){const r=stores.jobs.get(id);if(!pending(r)||r.handoff!==secret)return {state:"finished"};
+            Object.assign(r,{status:"running",runner,token,progress:5});return {state:"accepted",row:{...r}};},
+          async progress(id,token,n){const r=stores.jobs.get(id);if(pending(r)&&r.token===token)r.progress=n;},
+          async complete(id,token,bytes,error){const r=stores.jobs.get(id);if(!pending(r)||r.token!==token)return false;
+            if(!error)stores.results.set(id,{id,bytes});Object.assign(r,{status:error?"failed":"succeeded",progress:error?0:100,error});delete r.token;return true;}
+        };
       }
       const hash=toHex(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(identity)));
-      const store=await DesignerJobStore.open(hash);store.onVersionChange(()=>contexts.delete(identity));return store;
+      const store=await DesignerJobStore.open(hash);
+      if(typeof BroadcastChannel==="function"){
+        const channel=new BroadcastChannel("mark-designer-cancellation-"+hash);cancelChannels.set(identity,channel);
+        channel.onmessage=async e=>{
+          const id=e.data?.id;if(typeof id!=="string"||!documents.has(identity+":"+id))return;
+          try{if((await store.get("jobs",id))?.status==="cancelled")documents.get(identity+":"+id)?.();}catch{}
+        };
+      }
+      store.onVersionChange(()=>{cancelChannels.get(identity)?.close();cancelChannels.delete(identity);contexts.delete(identity);});return store;
     })();contexts.set(identity,promise);
     try{return await promise;}catch(e){contexts.delete(identity);throw e;}
   }
@@ -75,13 +94,14 @@
             if(claim.state!=="accepted"){ack(claim.runner||"document");return;}
             record=claim.row;
           }else{record={...latest,runner:"document",status:"running",progress:5};await store.put("jobs",record);}
-          documents.add(key);worker=new Worker(new URL("./offline/export-worker.js",document.baseURI));
+          worker=new Worker(new URL("./offline/export-worker.js",document.baseURI));
           const finished=new Promise((resolve,reject)=>{
+            documents.set(key,()=>{worker.terminate();reject(Error("Cancelled"));});
             worker.onmessage=e=>{
               if(e.data.blob)resolve(e.data.blob);
               else if(e.data.error)reject(Error(e.data.error));
               else if(Number.isFinite(e.data.progress)){
-                if(store.progress)store.progress(job.id,token,e.data.progress).catch(()=>{});
+                if(store.progress)store.progress(job.id,token,e.data.progress).then(ok=>{if(ok===false)documents.get(key)?.();}).catch(()=>{});
                 else store.put("jobs",{...record,progress:e.data.progress}).catch(()=>{});
               }
             };
@@ -104,6 +124,24 @@
     work.set(key,launch);try{return await launch;}finally{work.delete(key);}
   }
   const byTime=(a,b)=>b.created_at.localeCompare(a.created_at);
+  // Only public, manufacturer-published specifications enter this shared cache.
+  // Workshop-approved rows remain in their owner's separate store.
+  async function sourceHardware(){
+    const url=new URL("./technical-hardware.json",location.href).href;
+    let cache;
+    try{cache=await root.caches?.open("mark-designer-technical-hardware-v1");}catch{}
+    let result;
+    try{
+      const fresh=await fetch(url,{credentials:"same-origin"});
+      if(!fresh.ok)throw Error();
+      const data=await fresh.clone().json();
+      if(data.version!==1||!Array.isArray(data.items))throw Error();
+      try{await cache?.put(url,fresh);}catch{}
+      return data.items;
+    }catch{
+      try{result=await cache?.match(url);return (await result?.json())?.items||[];}catch{return [];}
+    }
+  }
   function hardware(body){
     if(body.approved!==true||!body.label?.trim()||!body.kind?.trim()||!body.reference?.trim())throw Error("أدخل الاسم والنوع ومرجع الإكسسوار وأكّد القياسات.");
     const d=Object.entries(body.measurements_mm||{});if(!d.length||d.length>60||d.some(([k,v])=>!k.trim()||!Number.isFinite(v)||v<=0||v>10000))throw Error("راجع قياسات الإكسسوار بالملّيمتر.");
@@ -152,15 +190,27 @@
       if(path==="brief"&&post)out=response(DesignerOfflineTools.brief(body.text));
       else if(path==="render"&&post)out=response(DesignerOfflineTools.svg(DesignerOfflineTools.validate(body)),200,"image/svg+xml");
       else if(path==="examples"&&!post)out=response({examples:(await store.list("examples")).sort(byTime)});
-      else if(path==="hardware"&&!post)out=response({items:(await store.list("hardware")).sort(byTime)});
+      else if(path==="hardware"&&!post){
+        const [own,sources]=await Promise.all([store.list("hardware"),sourceHardware()]);
+        out=response({items:[...own.sort(byTime),...sources],catalogue_available:sources.length>0});
+      }
       else if(path==="hardware"&&post){const item=hardware(body);await store.put("hardware",item);out=response({item});}
       else if(path==="learn"&&post){
         if(body.approved!==true)throw Error("أكّد مراجعة الموديل قبل حفظه.");
         const model=DesignerOfflineTools.validate(body.model),row={id:crypto.randomUUID(),created_at:new Date().toISOString(),label:String(body.label||model.name),fingerprint:String(body.fingerprint||""),model};
         await store.put("examples",row);out=response({id:row.id,saved:true});
       }else if(path==="jobs"&&post){
-        const model=DesignerOfflineTools.validate(body.model||body),row={id:crypto.randomUUID(),name:model.name,model,handoff:crypto.randomUUID(),status:"queued",progress:0,created_at:new Date().toISOString()};
-        await store.put("jobs",row);const runner=await runJob(identity,store,row);out=response({job:{...publicJob(await store.get("jobs",row.id)),runner}},202);
+        const model=DesignerOfflineTools.validate(body.model||body),id=body.request_id??crypto.randomUUID();
+        if(!/^[a-f0-9-]{32,36}$/i.test(id))throw Error("Invalid request ID");
+        const row={id,name:model.name,model,handoff:crypto.randomUUID(),status:"queued",progress:0,created_at:new Date().toISOString()};
+        const saved=await store.create(row);
+        if(saved.model&&JSON.stringify(saved.model)!==JSON.stringify(model))throw Error("Request ID already used");
+        const runner=saved.status==="cancelled"?null:await runJob(identity,store,saved);
+        out=response({job:{...publicJob(await store.get("jobs",id)||saved),runner:runner||saved.runner}},202);
+      }else if(post&&/^jobs\/[a-f0-9-]{32,36}\/cancel$/i.test(path)){
+        const id=path.split("/")[1],row=await store.cancel(id);
+        if(row.status==="cancelled"){documents.get(identity+":"+id)?.();cancelChannels.get(identity)?.postMessage({id});}
+        out=response({job:publicJob(row)});
       }else if(path==="jobs"&&!post){
         const rows=(await store.list("jobs")).sort(byTime);for(const row of rows.filter(x=>x.status==="queued"||x.status==="running"))runJob(identity,store,row).catch(()=>{});
         out=response({jobs:rows.slice(0,100).map(publicJob)});

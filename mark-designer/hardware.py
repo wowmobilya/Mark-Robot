@@ -2,6 +2,7 @@
 import json
 import math
 import sqlite3
+from pathlib import Path
 from uuid import uuid4
 
 def connect(dbpath):
@@ -20,9 +21,16 @@ def as_item(row):
 def list_hardware(dbpath,owner):
     conn=connect(dbpath)
     try:
-        return [as_item(row) for row in conn.execute("SELECT * FROM designer_hardware WHERE owner=? ORDER BY rowid DESC",(owner,))]
+        own = [as_item(row) for row in conn.execute("SELECT * FROM designer_hardware WHERE owner=? ORDER BY rowid DESC",(owner,))]
+        return own + manufacturer_catalogue()
     finally:
         conn.close()
+
+def manufacturer_catalogue():
+    """Product reference data is shared. A catalogue lookup never approves a toolpath."""
+    path = Path(__file__).with_name("web") / "technical-hardware.json"
+    with path.open(encoding="utf-8") as file:
+        return json.load(file)["items"]
 
 def save_hardware(dbpath,owner,body):
     if not owner or body.get("approved") is not True:

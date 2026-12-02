@@ -30,6 +30,23 @@
     return {
       hash,close:()=>db.close(),onVersionChange(cb){db.onversionchange=()=>{db.close();cb?.();};},
       list:k=>op(k,"getAll"),get:(k,id)=>op(k,"get",id),put:(k,value)=>op(k,"put",value),
+      create(row){
+        return tx(db,["jobs","results"],"readwrite",(t,done)=>{
+          const saved=t.objectStore("jobs"),q=saved.get(row.id);
+          q.onsuccess=()=>{if(q.result){done(q.result);return;}
+            const blocked=t.objectStore("results").get("cancel:"+row.id);
+            blocked.onsuccess=()=>{if(blocked.result){done({...row,status:"cancelled"});return;}saved.add(row);done(row);};
+          };
+        });
+      },
+      cancel(id){
+        return change(id,(r,t)=>{
+          if(!r){t.objectStore("results").put({id:"cancel:"+id});return {value:{id,name:"",status:"cancelled"}};}
+          if(!pending(r))return {value:r};
+          const row={...r,status:"cancelled",progress:0,completed_at:new Date().toISOString()};delete row.token;delete row.leaseUntil;
+          return {row,value:row};
+        },true);
+      },
       claim(id,secret,runner,token,recoverDocument=false){
         return change(id,r=>{
           if(!r||r.handoff!==secret)return {value:{state:"rejected"}};

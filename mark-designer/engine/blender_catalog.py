@@ -2,6 +2,7 @@
 import argparse
 import json
 import math
+import os
 from pathlib import Path
 import sys
 
@@ -169,7 +170,14 @@ def light(name, pos, target, power, width, height, tint):
     aim(obj, target)
 
 
+def render_stage(stage):
+    marker = os.getenv("MARK_CATALOG_STAGE")
+    if marker:
+        Path(marker).write_text(stage, encoding="ascii")
+
+
 def make_scene(spec, path):
+    render_stage("geometry")
     parts = validate(spec)
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
@@ -199,6 +207,7 @@ def make_scene(spec, path):
         if key not in mats:
             mats[key] = surface(*key)
         points.extend(part_object(part,row,mats[key],i))
+    render_stage("lighting")
     lo = Vector(tuple(min(v[i] for v in points) for i in range(3)))
     hi = Vector(tuple(max(v[i] for v in points) for i in range(3)))
     mid = (hi+lo)/2
@@ -231,7 +240,9 @@ def make_scene(spec, path):
     camera_data.ortho_scale=max(max(xs)-min(xs),(max(ys)-min(ys))*ratio)*1.21
     camera.location += right*((min(xs)+max(xs))/2)+up*((min(ys)+max(ys))/2)
     camera_data.clip_end=max(100,size*120)
+    render_stage("rendering")
     bpy.ops.render.render(write_still=True)
+    render_stage("image_written")
 
 
 if __name__ == "__main__":

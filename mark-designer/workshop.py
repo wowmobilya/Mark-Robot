@@ -13,6 +13,8 @@ import cad_references
 import shutil
 import workshop_push
 import logging
+import multiprocessing
+import re
 import argparse,json,os,sqlite3,tempfile,uuid,time
 from engine import export as cad
 from engine.ocp_writer import step as verified_step
@@ -37,31 +39,88 @@ def sql(query,args=(),rows=False):
         db.row_factory=sqlite3.Row
         result=db.execute(query,args)
         if rows:return [dict(r) for r in result.fetchall()]
+        return result.rowcount
 def init():
     DATA.mkdir(parents=True,exist_ok=True)
     sql("CREATE TABLE IF NOT EXISTS jobs(id TEXT PRIMARY KEY,name TEXT,status TEXT,model TEXT,created_at TEXT,error TEXT)")
     sql("CREATE TABLE IF NOT EXISTS examples(id TEXT PRIMARY KEY,label TEXT,model TEXT,fingerprint TEXT)")
     sql("CREATE TABLE IF NOT EXISTS completed_timings(job TEXT PRIMARY KEY,seconds REAL,parts INTEGER)")
-    for j in sql("SELECT id FROM jobs WHERE status IN ('queued','running')",rows=True): POOL.submit(run,j['id'])
+    sql("CREATE TABLE IF NOT EXISTS job_progress(id TEXT PRIMARY KEY,pct INTEGER,started REAL)")
+    sql("CREATE TABLE IF NOT EXISTS cancelled_requests(id TEXT PRIMARY KEY)")
+    sql("UPDATE jobs SET status='queued' WHERE status='running'")
+    for j in sql("SELECT id FROM jobs WHERE status='queued'",rows=True): POOL.submit(run,j['id'])
+def worker_export(spec, path, stage):
+    cad.export_bundle(spec,Path(path),lambda pct:setattr(stage,"value",pct))
+
+def job_id(value):
+    if not isinstance(value,str) or not re.fullmatch(r"[a-fA-F0-9-]{32,36}",value):
+        raise ValueError("Invalid job id")
+    return value
+
+def enqueue(spec,id):
+    cad.validate(spec)
+    payload=json.dumps(spec,ensure_ascii=False,separators=(",",":"),sort_keys=True)
+    with closing(sqlite3.connect(DB,timeout=10)) as db, db:
+        db.execute("BEGIN IMMEDIATE")
+        existing=db.execute("SELECT model FROM jobs WHERE id=?",(id,)).fetchone()
+        if existing and json.loads(existing[0])!=spec:raise ValueError("Job id already belongs to another design")
+        if db.execute("SELECT 1 FROM cancelled_requests WHERE id=?",(id,)).fetchone():
+            return {"id":id,"status":"cancelled","name":spec["name"]}
+        if not existing:db.execute("INSERT INTO jobs VALUES(?,?,?,?,?,?)",(id,spec["name"],"queued",payload,datetime.now(timezone.utc).isoformat(),""))
+    if not existing:POOL.submit(run,id)
+    return jobs("WHERE id=?",(id,))[0]
+
+def cancel_job(id):
+    with closing(sqlite3.connect(DB,timeout=10)) as db, db:
+        db.execute("BEGIN IMMEDIATE")
+        existing=db.execute("SELECT status FROM jobs WHERE id=?",(id,)).fetchone()
+        if existing is None:db.execute("INSERT OR IGNORE INTO cancelled_requests(id) VALUES(?)",(id,))
+        else:db.execute("UPDATE jobs SET status='cancelled',error='' WHERE id=? AND status IN ('queued','running')",(id,))
+    rows=jobs("WHERE id=?",(id,))
+    return rows[0] if rows else {"id":id,"status":"cancelled","name":""}
+
 def run(id):
+    if sql("UPDATE jobs SET status='running' WHERE id=? AND status='queued'",(id,))!=1:return
     try:
-        sql("UPDATE jobs SET status='running' WHERE id=?",(id,))
-        spec=json.loads(sql("SELECT model FROM jobs WHERE id=?",(id,),True)[0]["model"])
-        started=time.monotonic()
-        cad.export_bundle(spec,DATA/(id+".zip"))
-        sql("INSERT OR REPLACE INTO completed_timings VALUES(?,?,?)",(id,time.monotonic()-started,len(spec["parts"])))
-        sql("UPDATE jobs SET status='succeeded' WHERE id=?",(id,))
+        spec=json.loads(sql("SELECT model FROM jobs WHERE id=?",(id,),True)[0]["model"]);started=time.monotonic()
+        with tempfile.TemporaryDirectory(dir=DATA) as tmp:
+            scratch=Path(tmp)/"export.zip"
+            ctx=multiprocessing.get_context("spawn");stage=ctx.Value("i",5);last=5
+            sql("INSERT OR REPLACE INTO job_progress VALUES(?,?,?)",(id,last,time.time()))
+            proc=ctx.Process(target=worker_export,args=(spec,str(scratch),stage),daemon=True)
+            proc.start()
+            try:
+                while proc.is_alive():
+                    proc.join(.15)
+                    if stage.value!=last:
+                        last=stage.value;sql("UPDATE job_progress SET pct=? WHERE id=?",(last,id))
+                    if not sql("SELECT 1 FROM jobs WHERE id=? AND status='running'",(id,),True):return
+                if proc.exitcode!=0 or not scratch.exists():raise ValueError("تعذّر إنشاء ملف التصنيع.")
+                with closing(sqlite3.connect(DB,timeout=10)) as db,db:
+                    db.execute("BEGIN IMMEDIATE")
+                    if not db.execute("SELECT 1 FROM jobs WHERE id=? AND status='running'",(id,)).fetchone():return
+                    scratch.replace(DATA/(id+".zip"))
+                    db.execute("UPDATE jobs SET status='succeeded' WHERE id=?",(id,))
+                    db.execute("INSERT OR REPLACE INTO completed_timings VALUES(?,?,?)",(id,time.monotonic()-started,len(spec["parts"])))
+            finally:
+                if proc.is_alive():proc.terminate();proc.join()
+                proc.close()
         NOTIFICATIONS.submit(send_finished,id)
-    except Exception as e:sql("UPDATE jobs SET status='failed',error=? WHERE id=?",(str(e)[:300],id))
+    except Exception as e:sql("UPDATE jobs SET status='failed',error=? WHERE id=? AND status='running'",(str(e)[:300],id))
 def jobs(where="",params=()):
     output=sql("SELECT id,name,status,created_at,error FROM jobs "+where+" ORDER BY rowid DESC LIMIT 100",params,True)
     for j in output:
         j["progress"]=100 if j["status"]=="succeeded" else None
         if j["status"] in ("queued","running"):
+            progress=sql("SELECT pct,started FROM job_progress WHERE id=?",(j["id"],),True)
+            elapsed=0
+            if progress:
+                info=progress[0];j["progress"]=info["pct"];j["started_at"]=info["started"];elapsed=time.time()-info["started"]
+            else:j["progress"]=0
             timings=sql("SELECT seconds,parts FROM completed_timings ORDER BY rowid DESC LIMIT 12",rows=True)
             if timings:
                 model=json.loads(sql("SELECT model FROM jobs WHERE id=?",(j["id"],),True)[0]["model"])
-                j["eta_seconds"]=max(1,round(len(model["parts"])*sum(x["seconds"] for x in timings)/sum(x["parts"] for x in timings)))
+                j["eta_seconds"]=max(1,round(len(model["parts"])*sum(x["seconds"] for x in timings)/sum(x["parts"] for x in timings)-elapsed))
     return output
 def examples():
     rows=sql("SELECT * FROM examples ORDER BY rowid DESC LIMIT 100",rows=True)
@@ -99,6 +158,12 @@ class Handler(SimpleHTTPRequestHandler):
                 import pywebpush
                 return self.reply({"public_key":workshop_push.public_key(DATA)})
             except ImportError:return self.reply({"public_key":None})
+        if len(parts) in (3,4) and parts[:2]==["api","catalog-jobs"]:
+            try:
+                if len(parts)==4 and parts[3]=="image":return self.reply(catalog_render.image(parts[2], DATA),"image/png")
+                found=catalog_render.status(parts[2],DATA) if len(parts)==3 else None
+                return self.reply({"job":found} if found else {"error":"Unknown render"},code=200 if found else 404)
+            except ValueError as e:return self.reply({"error":str(e)},code=400)
         if parts==["api","catalog-renderer"]:return self.reply({"available":bool(catalog_render.executable())})
         if parts==["api","hardware"]:return self.reply({"items":list_hardware(DB,OWNER)})
         if parts==["api","examples"]:return self.reply({"examples":examples()})
@@ -128,6 +193,10 @@ class Handler(SimpleHTTPRequestHandler):
             body=json.loads(data)
             if path in ("/api/push/subscribe","/api/push/unsubscribe"):
                 workshop_push.subscribe(DB,body,remove=path.endswith("/unsubscribe"));return self.reply({"ok":True})
+            if path=="/api/catalog-jobs":
+                return self.reply({"job":catalog_render.start(body["model"],body["request_id"],DATA)},code=202)
+            if path.startswith("/api/catalog-jobs/") and path.endswith("/cancel"):
+                return self.reply({"job":catalog_render.cancel(path.removeprefix("/api/catalog-jobs/").removesuffix("/cancel"),DATA)})
             if path=="/api/catalog-still":return self.reply(catalog_render.render(body, DATA),"image/png")
             if path=="/api/brief":return self.reply(interpret_brief(body["text"]))
             if path=="/api/hardware":return self.reply({"item":save_hardware(DB,OWNER,body)})
@@ -139,9 +208,9 @@ class Handler(SimpleHTTPRequestHandler):
                 sql("INSERT INTO examples VALUES(?,?,?,?)",(id,str(body["label"])[:200],json.dumps(body["model"]),str(body.get("fingerprint",""))[:256]))
                 return self.reply({"id":id})
             if path=="/api/jobs":
-                spec=body.get("model",body);cad.validate(spec);id=uuid.uuid4().hex
-                sql("INSERT INTO jobs VALUES(?,?,?,?,?,?)",(id,spec["name"],"queued",json.dumps(spec),datetime.now(timezone.utc).isoformat(),""))
-                POOL.submit(run,id);return self.reply({"job":jobs("WHERE id=?",(id,))[0]},code=202)
+                return self.reply({"job":enqueue(body.get("model",body),job_id(body.get("request_id",uuid.uuid4().hex)))},code=202)
+            if path.startswith("/api/jobs/") and path.endswith("/cancel"):
+                return self.reply({"job":cancel_job(job_id(path.removeprefix("/api/jobs/").removesuffix("/cancel")))})
             if path=="/api/export":
                 with tempfile.TemporaryDirectory() as d:
                     f=Path(d)/"result.zip";cad.export_bundle(body,f);return self.reply(f.read_bytes(),"application/zip")
@@ -151,7 +220,8 @@ class Handler(SimpleHTTPRequestHandler):
     def list_directory(self,path):return self.send_error(404)
 if __name__=="__main__":
     parser=argparse.ArgumentParser();parser.add_argument("--port",type=int,default=8768);args=parser.parse_args()
-    init();ThreadingHTTPServer(("127.0.0.1",args.port),Handler).serve_forever()
+    with ThreadingHTTPServer(("127.0.0.1",args.port),Handler) as server:
+        init();server.serve_forever()
 
 
 

@@ -6,7 +6,7 @@
   const unit=v=>{const len=Math.hypot(...v);if(!len)throw Error("Degenerate STEP edge");return v.map(n=>n/len);};
   const nums=v=>v.map(n=>{if(!Number.isFinite(n))throw Error("Invalid coordinate");return n.toExponential(13).replace("e","E");}).join(",");
   const name=s=>"'"+String(s).replace(/[^ -~]|\\/g,c=>"\\X2\\"+c.charCodeAt(0).toString(16).toUpperCase().padStart(4,"0")+"\\X0\\").replace(/'/g,"''")+"'";
-  function write(spec){
+  function* steps(spec){
     const rows=[];
     function add(body){const id="#"+(rows.length+1);rows.push(id+"="+body+";");return id;}
     const point=v=>add("CARTESIAN_POINT('',("+nums(v)+"))");
@@ -26,7 +26,8 @@
     const unc=add("UNCERTAINTY_MEASURE_WITH_UNIT(LENGTH_MEASURE(1.E-7),"+mm+",'distance_accuracy_value','')");
     const dim=add("(GEOMETRIC_REPRESENTATION_CONTEXT(3) GLOBAL_UNCERTAINTY_ASSIGNED_CONTEXT(("+unc+")) GLOBAL_UNIT_ASSIGNED_CONTEXT(("+[mm,rad,sr]+")) REPRESENTATION_CONTEXT('','3D'))");
     const bodies=[axis(point([0,0,0]),[0,0,1],[1,0,0])];
-    for(const part of spec.parts){
+    for(const [i,part] of spec.parts.entries()){
+      yield Math.round(15+45*i/spec.parts.length);
       let poly=part.outline.slice(); const n=poly.length;
       const area=poly.reduce((s,[x,y],i)=>s+x*poly[(i+1)%n][1]-y*poly[(i+1)%n][0],0);
       if(area<0)poly.reverse();
@@ -66,5 +67,6 @@
     add("SHAPE_DEFINITION_REPRESENTATION("+pds+","+rep+")");
     return ["ISO-10303-21;","HEADER;","FILE_DESCRIPTION(('Mark Designer solids'),'2;1');","FILE_NAME('model.step','"+new Date().toISOString().slice(0,19)+"',('Mark Designer'),('WOW Furniture'),'Mark Designer','Mark Designer','');","FILE_SCHEMA(('AUTOMOTIVE_DESIGN'));","ENDSEC;","DATA;",...rows,"ENDSEC;","END-ISO-10303-21;",""].join("\n");
   }
-  root.MarkDesignerStep=write;
+  root.MarkDesignerStep=spec=>{const it=steps(spec);let item;do{item=it.next();}while(!item.done);return item.value;};
+  root.MarkDesignerStepStages=steps;
 })(globalThis);

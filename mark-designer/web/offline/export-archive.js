@@ -32,11 +32,42 @@ function catalog(spec){
   return '<!DOCTYPE html><html lang="ar" dir="rtl"><meta charset="UTF-8"><title>'+esc(spec.name)+'</title><style>body{font:15px system-ui;max-width:800px;margin:2em auto;color:#282738}svg{height:290px;width:100%}table{border-collapse:collapse;width:100%}td,th{padding:.38em;border-bottom:1px solid #ddd;text-align:start}</style><h1>'+esc(spec.name)+'</h1><p>Mark Designer · WOW Furniture</p><p>'+esc(spec.material)+'</p>'+svg(spec)+'<h2>قائمة القطع بالملّيمتر</h2><table><tr><th>القطعة</th><th>طول الوجه</th><th>عرض الوجه</th><th>السماكة</th><th>الخامة</th><th>التشطيب</th><th>اللون</th><th>اتجاه العروق</th></tr>'+rows+'</table><h2>خطوات التجميع</h2><ol>'+(spec.assembly||[]).map(s=>"<li>"+esc(s)+"</li>").join("")+'</ol>'+(hardware?"<h2>الإكسسوارات</h2><ul>"+hardware+"</ul>":"")+"</html>";
 }
 function csvCell(v){const s=String(v);return '"'+(/^[=+\-@]/.test(s.trimStart())?"'":"")+s.replace(/"/g,'""')+'"';}
-self.DesignerOfflineExport=(model,progress=()=>{})=>{
-  const spec=DesignerOfflineTools.validate(model);progress(15);
-  const step=self.MarkDesignerStep(spec);
-  const files=[["cnc-review.json",JSON.stringify(self.MarkDesignerCNC.analyze(spec),null,2)],["model.step",step],["catalog.html",catalog(spec)],["design.json",JSON.stringify(spec,null,2)]];progress(65);
+function assemblyPackage(spec){
+  const guide=spec.joineryGuide||{},ids=new Set(spec.parts.map(p=>p.id)),esc=DesignerOfflineTools.esc;
+  const lines=key=>Array.isArray(guide[key]??spec[key])?(guide[key]??spec[key]).filter(v=>typeof v==="string"):[];
+  const groups=(Array.isArray(guide.groups)?guide.groups:[]).filter(g=>Array.isArray(g?.partIds)).map(g=>({label:String(g.label||""),partIds:g.partIds.filter(id=>ids.has(id))})).filter(g=>g.partIds.length);
+  const parts=spec.parts.map((p,i)=>({id:p.id,plane:p.plane,origin_mm:p.origin,section_thickness_mm:p.thickness,outline_file:"outlines/"+String(i+1).padStart(4,"0")+".dxf"}));
+  const hardware=(spec.hardware||[]).filter(h=>h&&typeof h==="object").map(h=>{
+    const match=h.manufacturer&&h.reference&&Array.isArray(guide.hardware)&&guide.hardware.find(g=>g?.reference===h.reference&&g.manufacturer===h.manufacturer&&g.technical);
+    return match?{...h,technical:match.technical}:h;
+  });
+  const plan={schema_version:1,model:spec.name,language:guide.language||"ar",groups,parts,assembly:lines("assembly"),disassembly:lines("disassembly"),notes:lines("notes"),hardware,drilling:{status:"unresolved",approved_locations:[]}};
+  const csv=[["hardware","kind","manufacturer","sku","paired_sku","quantity_as_specified","measurements_mm","tolerances_mm_json","material","thread","drive","source_url","source_page","drilling_status"]],details=[];
+  for(const h of hardware){
+    const tech=h.technical||{},sku=tech.sku||h.reference||"",dims=Object.entries(h.measurements_mm||{}).map(([k,v])=>k+" = "+v+" mm").join(", ");
+    csv.push([h.label,h.kind,h.manufacturer,sku,tech.pair_sku,h.quantity,dims,JSON.stringify(tech.tolerances_mm||{}),tech.material,tech.thread,tech.drive,tech.source_url,tech.source_page,"unresolved"].map(x=>x??""));
+    const tolerances=Object.entries(tech.tolerances_mm||{}).filter(([,v])=>v&&typeof v==="object").map(([k,v])=>k+" −"+v.minus+" / +"+v.plus+" mm");
+    details.push([h.label,h.manufacturer,sku,dims,tech.pair_sku,tech.source_url,tech.source_page,...tolerances,tech.material,tech.thread,tech.drive,tech.notes_ar].filter(Boolean).join(" · "));
+  }
+  const section=(title,rows)=>rows.length?"<h2>"+title+"</h2><ol>"+rows.map(v=>"<li>"+esc(v)+"</li>").join("")+"</ol>":"";
+  const table=parts.map(p=>"<tr>"+[p.id,p.plane,p.origin_mm.join(", "),p.outline_file].map(v=>"<td>"+esc(v)+"</td>").join("")+"</tr>").join("");
+  const page='<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><style>body{font:16px system-ui;max-width:880px;margin:2em auto;padding:0 1em}td,th{padding:.35em;border-bottom:1px solid #ccc}li{margin:.35em 0;overflow-wrap:anywhere}</style><title>'+esc(spec.name)+"</title><h1>"+esc(spec.name)+"</h1><p>مواضع الحفر بانتظار الاعتماد على القطع. راجع رقم الإكسسوار والرسم الفني قبل تحديدها.</p>"+
+    section("مجموعات القطع",groups.map(g=>g.label+" · "+g.partIds.join(", ")))+"<h2>كشف القطع</h2><table><tr><th>القطعة</th><th>المستوى</th><th>الأصل (مم)</th><th>DXF</th></tr>"+table+"</table>"+
+    section("التركيب",plan.assembly)+section("فك التجميع",plan.disassembly)+section("الإكسسوارات ومراجعها",details)+section("ملاحظات",plan.notes)+"</html>";
+  return [["assembly-plan.json",JSON.stringify(plan,null,2)],["assembly-guide.html",page],["hardware-bom.csv","\ufeff"+csv.map(row=>row.map(csvCell).join(",")).join("\r\n")]];
+}
+function* exportStages(model){
+  const spec=DesignerOfflineTools.validate(model);yield 15;
+  const step=yield* self.MarkDesignerStepStages(spec);
+  const files=[["cnc-review.json",JSON.stringify(self.MarkDesignerCNC.analyze(spec),null,2)],["model.step",step],["catalog.html",catalog(spec).replace("</html>",'<p><a href="assembly-guide.html">دليل التركيب والفك وكشف الإكسسوارات</a></p></html>')],["design.json",JSON.stringify(spec,null,2)],...assemblyPackage(spec)];yield 65;
   const csv=[["piece","outline_file","width_mm","length_mm","thickness_mm","model_material","finish","finish_color","grain"]];
   spec.parts.forEach((p,i)=>{const path="outlines/"+String(i+1).padStart(4,"0")+".dxf";files.push([path,dxf(p.outline)]);csv.push([p.id,path,measurement(p,0),measurement(p,1),p.thickness,spec.material||"",p.finish||"",p.finishColor||"",p.grain||""]);});
-  files.push(["cut-list.csv","\ufeff"+csv.map(row=>row.map(csvCell).join(",")).join("\r\n")]);return archive(files);
+  files.push(["cut-list.csv","\ufeff"+csv.map(row=>row.map(csvCell).join(",")).join("\r\n")]);yield 90;return archive(files);
+}
+self.DesignerOfflineExport=(model,progress=()=>{})=>{
+  const it=exportStages(model);let r;while(!(r=it.next()).done)progress(r.value);return r.value;
+};
+self.DesignerOfflineExportAsync=async(model,checkpoint)=>{
+  const it=exportStages(model);let r;while(!(r=it.next()).done){if(!await checkpoint(r.value))return null;}
+  return r.value;
 };

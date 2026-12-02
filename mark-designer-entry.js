@@ -54,7 +54,7 @@
     frame.title = title[lang] || title.en;
     frame.src = './mark-designer/web/index.html'+(location.hash==='#mark-designer-collection'?'?collection=1':'');
     frame.style.cssText='display:block;width:100%;height:100%;border:0;background:#ffffff;';
-    frame.allow='microphone; camera; fullscreen';studioFrame=frame;
+    frame.allowFullscreen=true;frame.allow='microphone; camera; fullscreen';studioFrame=frame;
     dialog=document.createElement('dialog');dialog.setAttribute('aria-label',title[lang]||title.en);
     dialog.style.cssText='position:fixed;inset:0;width:100%;height:100vh;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:hidden;box-sizing:border-box;background:#ffffff;';
     dialog.addEventListener('cancel',e=>{e.preventDefault();leave();});

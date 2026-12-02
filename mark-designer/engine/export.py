@@ -145,6 +145,63 @@ def dxf(outline):
     return "".join(f"{code}\n{value}\n" for code,value in pairs)
 
 
+def assembly_package(spec):
+    supplied = spec.get("joineryGuide")
+    guide = supplied if isinstance(supplied, dict) else {}
+    ids = {p["id"] for p in spec["parts"]}
+    groups = []
+    for row in guide.get("groups", []):
+        if isinstance(row, dict) and isinstance(row.get("partIds"), list):
+            members = [i for i in row["partIds"] if isinstance(i, str) and i in ids]
+            if members:
+                groups.append({"label": str(row.get("label", "")), "partIds": members})
+    def lines(key):
+        values = guide.get(key, spec.get(key, []))
+        return [v for v in values if isinstance(v, str)] if isinstance(values, list) else []
+    # The model's selected hardware remains authoritative even when a guide is attached.
+    hardware = []
+    verified = {(h["manufacturer"],h["reference"]): h.get("technical") for h in guide.get("hardware", []) if isinstance(h,dict) and isinstance(h.get("manufacturer"),str) and isinstance(h.get("reference"),str) and h.get("manufacturer") and h.get("reference")}
+    for selected in spec.get("hardware", []):
+        if isinstance(selected,dict):
+            h = dict(selected)
+            tech = verified.get((str(h.get("manufacturer","")),str(h.get("reference",""))))
+            if isinstance(tech,dict):
+                h["technical"] = tech
+            hardware.append(h)
+    package = {"schema_version":1, "model":spec["name"], "language":guide.get("language","ar"),
+               "groups":groups, "parts":[{"id":p["id"],"plane":p["plane"],"origin_mm":p["origin"],
+               "section_thickness_mm":p["thickness"],"outline_file":f"outlines/{i:04}.dxf"} for i,p in enumerate(spec["parts"],1)],
+               "assembly":lines("assembly"), "disassembly":lines("disassembly"), "notes":lines("notes"),
+               "hardware":hardware,"drilling":{"status":"unresolved","approved_locations":[]}}
+    esc=lambda x: html.escape(str(x), quote=True)
+    def section(label,entries):
+        return ("<h2>"+label+"</h2><ol>"+"".join("<li>"+esc(v)+"</li>" for v in entries)+"</ol>") if entries else ""
+    def csv_value(value):
+        v=str(value) if value is not None else ""
+        return "'"+v if v.lstrip().startswith(("=","+","-","@")) else v
+    out=io.StringIO(newline="");writer=csv.writer(out)
+    writer.writerow(["hardware","kind","manufacturer","sku","paired_sku","quantity_as_specified","measurements_mm","tolerances_mm_json","material","thread","drive","source_url","source_page","drilling_status"])
+    details=[]
+    for h in hardware:
+        tech=h.get("technical") if isinstance(h.get("technical"),dict) else {}
+        sku=tech.get("sku") or h.get("reference","")
+        source=tech.get("source_url","")
+        measurements=h.get("measurements_mm") if isinstance(h.get("measurements_mm"),dict) else {}
+        dims=", ".join(f"{k} = {v} mm" for k,v in measurements.items())
+        writer.writerow([csv_value(x) for x in [h.get("label"),h.get("kind"),h.get("manufacturer"),sku,tech.get("pair_sku"),h.get("quantity"),dims,json.dumps(tech.get("tolerances_mm",{}),ensure_ascii=False),tech.get("material"),tech.get("thread"),tech.get("drive"),source,tech.get("source_page"),"unresolved"]])
+        detail=" · ".join(str(v) for v in [h.get("label"),h.get("manufacturer"),sku,dims,tech.get("pair_sku"),source,tech.get("source_page")] if v)
+        limits = tech.get("tolerances_mm", {})
+        tolerances = [f"{k} −{v.get('minus')} / +{v.get('plus')} mm" for k,v in limits.items() if isinstance(v,dict)] if isinstance(limits,dict) else []
+        details.append(" · ".join([detail,*tolerances,*[str(tech[k]) for k in ("material","thread","drive","notes_ar") if tech.get(k)]]))
+    table="".join("<tr><td>"+esc(p["id"])+"</td><td>"+esc(p["plane"])+"</td><td dir=ltr>"+esc(", ".join(map(str,p["origin_mm"])))+"</td><td>"+esc(p["outline_file"])+"</td></tr>" for p in package["parts"])
+    note="مواضع الحفر بانتظار الاعتماد على القطع. راجع رقم الإكسسوار والرسم الفني قبل تحديدها."
+    page='<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><style>body{font:16px system-ui;max-width:880px;margin:2em auto;padding:0 1em}td,th{padding:.35em;border-bottom:1px solid #ccc}li{margin:.35em 0;overflow-wrap:anywhere}</style><title>'+esc(spec["name"])+"</title><h1>"+esc(spec["name"])+"</h1><p>"+note+"</p>"
+    page+=section("مجموعات القطع",[g["label"]+" · "+", ".join(g["partIds"]) for g in groups])
+    page+="<h2>كشف القطع</h2><table><tr><th>القطعة</th><th>المستوى</th><th>الأصل (مم)</th><th>DXF</th></tr>"+table+"</table>"
+    page+=section("التركيب",package["assembly"])+section("فك التجميع",package["disassembly"])+section("الإكسسوارات ومراجعها",details)+section("ملاحظات",package["notes"])+"</html>"
+    return {"assembly-plan.json":json.dumps(package,ensure_ascii=False,indent=2),"assembly-guide.html":page,"hardware-bom.csv":out.getvalue().encode("utf-8-sig")}
+
+
 def catalog(spec,parts):
     polygons=[]
     for part in parts:
@@ -168,8 +225,9 @@ def catalog(spec,parts):
     return f'''<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>{html.escape(spec["name"])}</title><style>body{{font:16px system-ui;max-width:840px;margin:2em auto;color:#252e30}}svg{{height:330px;width:100%}}table{{width:100%;border-collapse:collapse}}th,td{{border-bottom:1px solid #ddd;text-align:start;padding:.4em}}</style><h1>{html.escape(spec["name"])}</h1><p>Mark Designer · WOW Furniture</p><svg viewBox="{view}">{drawing}</svg><h2>قائمة القطع بالملّيمتر</h2><table><tr><th>القطعة</th><th>العرض</th><th>الطول</th><th>السماكة</th><th>الخامة</th><th>التشطيب</th><th>اللون</th><th>اتجاه العروق</th></tr>{rows}</table><h2>ترتيب التجميع</h2><ol>{steps}</ol></html>'''
 
 
-def export_bundle(spec,destination):
+def export_bundle(spec,destination,progress=None):
     parts=validate(spec)
+    if progress:progress(15)
     dest=Path(destination)
     dest.parent.mkdir(parents=True,exist_ok=True)
     with tempfile.NamedTemporaryFile(dir=dest.parent,delete=False) as f:
@@ -179,7 +237,11 @@ def export_bundle(spec,destination):
             if isinstance(spec.get("cnc_review"),dict):
                 z.writestr("cnc-review.json",json.dumps(spec["cnc_review"],ensure_ascii=False,indent=2))
             z.writestr("model.step",step(parts,spec["name"]))
-            z.writestr("catalog.html",catalog(spec,parts))
+            if progress:progress(65)
+            catalog_page=catalog(spec,parts).replace("</html>",'<p><a href="assembly-guide.html">دليل التركيب والفك وكشف الإكسسوارات</a></p></html>')
+            z.writestr("catalog.html",catalog_page)
+            for filename,content in assembly_package(spec).items():
+                z.writestr(filename,content)
             z.writestr("design.json",json.dumps(spec,ensure_ascii=False,indent=2))
             out=io.StringIO(newline="")
             writer=csv.writer(out)
@@ -188,6 +250,7 @@ def export_bundle(spec,destination):
                 file=f"outlines/{i:04}.dxf"
                 z.writestr(file,dxf(p))
                 safe="'"+name if name.lstrip().startswith(("=","+","-","@")) else name
+                if progress:progress(70+int(25*i/len(parts)))
                 piece=spec["parts"][i-1]
                 attributes=[str(value) for value in (spec.get("material",""),piece.get("finish",""),piece.get("finishColor",""),piece.get("grain",""))]
                 attributes=["'"+v if v.lstrip().startswith(("=","+","-","@")) else v for v in attributes]

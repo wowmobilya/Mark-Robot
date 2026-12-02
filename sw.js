@@ -1,6 +1,6 @@
 importScripts('./install-identity.js?v=282');
 importScripts('./modules/platform/push/wow-push-sw.js?v=283');
-const CACHE_NAME = 'wow-furniture-v362-cloud';
+const CACHE_NAME = 'wow-furniture-v363-cloud';
 const urlsToCache = [
   './cad-materials.mjs', './cad-materials.mjs?v=336', './cad-custom-finish.mjs', './cad-furniture-finishes.mjs', './assets/cad-materials/american-walnut.jpg', './assets/cad-materials/marble-veneer.jpg', './assets/cad-materials/striped-veneer.jpg', './assets/cad-materials/travertine.jpg', './assets/cad-materials/turkish-walnut.jpg', './assets/cad-materials/veined-veneer.jpg',
   './cad-photo-pack.mjs', './cad-photo-extrusion.mjs', './cad-photo-main.mjs', './cad-photo-perspective.mjs', './cad-perspective-worker.js', './cad-vector-ui.mjs', './cad-vector-ui.css?v=326',
@@ -261,7 +261,21 @@ const urlsToCache = [
   './cad-workspace.js?v=347', './cad-sheet-layout.mjs',
   './cad-cloud.js?v=272',
   './cad-entry.js?v=361',
-  './mark-designer-entry.js?v=4',
+  './mark-designer-entry.js?v=5',
+  './mark-designer/web/gallery.js',
+  './mark-designer/web/immersive.css',
+  './mark-designer/web/immersive.js',
+  './mark-designer/web/joinery-guide.css',
+  './mark-designer/web/joinery-guide.js',
+  './mark-designer/web/measure.css',
+  './mark-designer/web/measure.js',
+  './mark-designer/web/photo-measure.css',
+  './mark-designer/web/photo-measure.js',
+  './mark-designer/web/run-feedback.js',
+  './mark-designer/web/stage-tools.css',
+  './mark-designer/web/stage-tools.js',
+  './mark-designer/web/technical-hardware.json',
+  './mark-designer/web/variants.js',
   './mark-designer/web/advisor-public.js',
   './mark-designer/web/advisor.js',
   './mark-designer/web/catalog-render.js',
@@ -409,9 +423,9 @@ const urlsToCache = [
   './robot-report.css?v=268',
   './developer-profile.js?v=276',
   './developer-profile.css?v=274',
-  './app-updates.js?v=362',
+  './app-updates.js?v=363',
   './app-updates.css?v=350',
-  './release-notes.js?v=362',
+  './release-notes.js?v=363',
   './release-notes.css?v=317',
   './assets/robot-identity/ar.mp3?v=3',
   './assets/robot-identity/ar-EG.mp3?v=1',

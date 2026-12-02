@@ -1,6 +1,6 @@
 "use strict";
 (() => {
-  const width=2048,height=1536;
+
   function cameraFor(mesh,basis,w,h,margin){
     let xmin=Infinity,xmax=-Infinity,ymin=Infinity,ymax=-Infinity;
     for(const part of mesh.parts){
@@ -14,7 +14,7 @@
     const scale=margin*Math.min(w/Math.max(1,xmax-xmin),h/Math.max(1,ymax-ymin));
     return {basis,scale,cx:w/2-(xmin+xmax)*scale/2,cy:h*.48+(ymin+ymax)*scale/2};
   }
-  function raster(mesh,cam,w,h,callback){
+  function raster(mesh,cam,w,h,callback,partDone){
     const {right,up,eye}=cam.basis;
     for(let k=0;k<mesh.parts.length;k++){
       const v=mesh.parts[k].vertices;
@@ -39,13 +39,18 @@
           }
         }
       }
+      partDone?.((k+1)/mesh.parts.length);
     }
   }
-  function still(spec){
-    const mesh=orbitMesh(spec),cam=cameraFor(mesh,orbitBasis(-.97,.40),width,height,.81);
+  function still(spec,progress=()=>{},view={}){
+    const bound=(v,min,max,fallback)=>Number.isFinite(v)?Math.min(max,Math.max(min,v)):fallback;
+    const width=Math.round(bound(view.width,160,2048,2048)),height=Math.round(bound(view.height,120,1536,1536));
+    const yaw=bound(view.yaw,-Math.PI*2,Math.PI*2,-.97),elevation=bound(view.elevation,.07,1.45,.40);
+    progress("mesh",0);
+    const mesh=orbitMesh(spec),cam=cameraFor(mesh,orbitBasis(yaw,elevation),width,height,.81);
     const size=1024,lamp=cameraFor(mesh,orbitBasis(-1.90,.96),size,size,.88);
     const shadow=new Float32Array(size*size).fill(-Infinity),depth=new Float32Array(width*height).fill(-Infinity);
-    raster(mesh,lamp,size,size,()=> (i,z)=>{if(z>shadow[i])shadow[i]=z;});
+    raster(mesh,lamp,size,size,()=> (i,z)=>{if(z>shadow[i])shadow[i]=z;},fraction=>progress("shadow",3+9*fraction));
     const light=lamp.basis;
     function lit(x,y,z,r){
       const sx=lamp.cx+lamp.scale*(x*light.right[0]+y*light.right[1]+z*light.right[2]);
@@ -59,9 +64,12 @@
       return 1-blocked/samples.length;
     }
     const samples=[[0,0],[-.7,-.4],[.55,-.68],[.8,.36],[-.38,.87],[-.92,.18],[.16,.46],[.14,-.23]];
-    const output=new OffscreenCanvas(width,height),ctx=output.getContext("2d"),img=ctx.createImageData(width,height),rgb=img.data;
+    let output=null,ctx=null;
+    try{if(typeof OffscreenCanvas==="function"){output=new OffscreenCanvas(width,height);ctx=output.getContext("2d");}}catch{}
+    const img=ctx?.createImageData(width,height),rgb=img?.data||new Uint8ClampedArray(width*height*4);
     const floor=mesh.floor-mesh.center[2],basis=cam.basis;
     for(let y=0;y<height;y++){
+      if(y%32===0)progress("floor",12+30*y/height);
       const py=(cam.cy-y-.5)/cam.scale,dist=(floor-py*basis.up[2])/basis.eye[2];
       const ox=py*basis.up[0]+dist*basis.eye[0],oy=py*basis.up[1]+dist*basis.eye[1];
       for(let x=0;x<width;x++){
@@ -73,6 +81,7 @@
       }
     }
     // A broad studio softbox produces a soft penumbra; keep furniture detail sharp.
+    if(ctx){
     ctx.putImageData(img,0,0);
     const floorPass=new OffscreenCanvas(width,height),floorCtx=floorPass.getContext("2d");
     floorCtx.filter="blur(11px)";floorCtx.drawImage(output,0,0);
@@ -80,6 +89,7 @@
     for(let y=25;y<height-25;y++)for(let x=25;x<width-25;x++){
       const i=(y*width+x)*4;
       for(let c=0;c<3;c++)rgb[i+c]=smoothFloor[i+c]*.9+rgb[i+c]*.1;
+    }
     }
     const finishes=mesh.parts.map(p=>p.finish);
     raster(mesh,cam,width,height,(part,v,i)=>{
@@ -102,10 +112,12 @@
         const gloss=sheen*(polished?.075:.035)*(.65+.35*vis);
         for(let c=0;c<3;c++)rgb[j*4+c]=255*(base[c]*tone*(1-vein)+[.96,.82,.76][c]*shade*vein+gloss);
       };
-    });
+    },fraction=>progress("surface",42+41*fraction));
     // Screen-space contact darkening at nearby depth discontinuities.
     const taps=[[-6,-4],[4,-6],[7,2],[-2,7],[-15,6],[15,8],[8,-14],[-10,-14]];
-    for(let y=15;y<height-15;y++)for(let x=15;x<width-15;x++){
+    for(let y=15;y<height-15;y++){
+      if(y%32===0)progress("contact",83+12*y/height);
+      for(let x=15;x<width-15;x++){
       const i=y*width+x,z=depth[i];if(!Number.isFinite(z))continue;
       let occlusion=0;
       for(const [dx,dy] of taps){
@@ -115,29 +127,89 @@
       const ao=1-occlusion*.022;
       for(let c=0;c<3;c++)rgb[i*4+c]*=ao;
     }
-    ctx.putImageData(img,0,0);return output.convertToBlob({type:"image/png"});
+    }
+    progress("encode",96);
+    if(ctx&&typeof output.convertToBlob==="function"){
+      ctx.putImageData(img,0,0);return output.convertToBlob({type:"image/png"}).then(blob=>({blob})).catch(()=>({rgba:rgb,width,height}));
+    }
+    return {rgba:rgb,width,height};
   }
   if(typeof document==="undefined"){
     importScripts("./orbit.js");
-    self.onmessage=async e=>{try{self.postMessage({blob:await still(e.data)});}catch(error){self.postMessage({error:error.message});}};
+    self.onmessage=async e=>{
+      const envelope=e.data?.spec!=null,reporting=envelope&&e.data.reporting===true;
+      let previous=-1;
+      const progress=(stage,value)=>{const percent=Math.floor(value);if(reporting&&percent>previous){previous=percent;self.postMessage({stage,progress:percent});}};
+      try{const result=await still(envelope?e.data.spec:e.data,progress,envelope?e.data.view||{}:{});self.postMessage(result,result.rgba?[result.rgba.buffer]:[]);}
+      catch(error){self.postMessage({error:error.message});}
+    };
     return;
   }
   const url=document.currentScript.src;
+  // WebKit workers may draw geometry without a canvas. Encode their transferred pixels on the main thread.
+  async function decodeFrame(frame,isCurrent){
+    if(!isCurrent())throw new DOMException("Cancelled","AbortError");
+    if(frame.blob instanceof Blob)return frame.blob;
+    const {rgba,width,height}=frame;
+    if(!Number.isInteger(width)||width<1||width>2048||!Number.isInteger(height)||height<1||height>1536||!(rgba instanceof Uint8ClampedArray)||rgba.length!==width*height*4)throw Error("Invalid render frame");
+    const canvas=document.createElement("canvas");canvas.width=width;canvas.height=height;
+    try{
+      canvas.getContext("2d").putImageData(new ImageData(rgba,width,height),0,0);
+      const blob=await new Promise((resolve,reject)=>canvas.toBlob(value=>value?resolve(value):reject(Error("PNG encoding failed")),"image/png"));
+      if(!isCurrent())throw new DOMException("Cancelled","AbortError");return blob;
+    }finally{canvas.width=1;canvas.height=1;}
+  }
+  window.MarkStudioFrame={decode:decodeFrame};
   function mount(){
-    const original=document.getElementById("savePng");if(!original||!window.Worker||!window.OffscreenCanvas)return;
+    const original=document.getElementById("savePng");if(!original||!window.Worker)return;
     const btn=document.createElement("button");btn.type="button";btn.className=original.className;btn.textContent="رندر استوديو 2K";original.after(btn);
+    btn.id="studioRender2K";
+    const labels={
+      ar:["إلغاء الرندر","أُلغي الرندر.","قُبل طلب الرندر.","بناء القطع","حساب الظلال","إضاءة الخلفية","تظليل الخامات","ظلال التلامس","ترميز PNG","اكتمل رندر الاستوديو."],
+      en:["Cancel render","Render cancelled.","Render accepted.","Building geometry","Shadow map","Lighting the floor","Shading materials","Contact shadows","Encoding PNG","Studio render complete."],
+      tr:["Renderı iptal et","Render iptal edildi.","Render kabul edildi.","Geometri","Gölge haritası","Zemin ışığı","Malzemeler","Temas gölgeleri","PNG kodlama","Render tamamlandı."],
+      fr:["Annuler le rendu","Rendu annulé.","Rendu accepté.","Géométrie","Ombres","Éclairage du sol","Matériaux","Ombres de contact","Encodage PNG","Rendu terminé."],
+      ru:["Отменить рендер","Рендер отменён.","Запрос принят.","Геометрия","Карта теней","Освещение пола","Материалы","Контактные тени","Кодирование PNG","Рендер завершён."]
+    };
+    const phases=["mesh","shadow","floor","surface","contact","encode"];
+    let active=null;
+    const durationBySize=new Map();
     btn.onclick=async()=>{
-      btn.disabled=true;const status=document.getElementById("renderState");let worker;
+      if(active){active.cancel();return;}
+      const status=document.getElementById("renderState"),w=labels[window.DesignerLanguage?.current()]||labels.ar;
+      const idle=btn.textContent;let worker,rejectWork,started=false;
+      const run={cancel(){
+        if(active!==run)return;active=null;worker?.terminate();rejectWork?.(new DOMException("Cancelled","AbortError"));
+        if(!run.shared)btn.textContent=idle;status.textContent=w[1];run.shared?.cancelled(w[1]);
+      }};
+      run.shared=window.MarkRun?.start(btn,{label:"render",confirmCancel:true,onCancel:()=>run.cancel()});
+      if(window.MarkRun&&!run.shared)return;
+      active=run;if(!run.shared)btn.textContent=w[0];status.textContent=w[2];
       try{
-        const spec=model();status.textContent="جارٍ تجهيز إضاءة الاستوديو وتصيير القطع…";
+        const spec=model(),bucket=Math.ceil(spec.parts.reduce((n,p)=>n+p.outline.length,0)/100),startTime=performance.now();
         worker=new Worker(url);
         const blob=await new Promise((resolve,reject)=>{
-          worker.onmessage=e=>e.data.error?reject(Error(e.data.error)):resolve(e.data.blob);
-          worker.onerror=e=>reject(Error(e.message));worker.postMessage(spec);
+          rejectWork=reject;
+          worker.onmessage=async e=>{
+            if(active!==run)return;
+            if(!started){started=true;run.shared?.started();}
+            if(e.data.error)reject(Error(e.data.error));
+            else if(e.data.blob||e.data.rgba){try{const encoded=await decodeFrame(e.data,()=>active===run);durationBySize.set(bucket,performance.now()-startTime);resolve(encoded);}catch(error){reject(error);}}
+            else if(Number.isFinite(e.data.progress)){
+              const previous=durationBySize.get(bucket),left=previous-(performance.now()-startTime);
+              run.shared?.progress(e.data.progress,left>=1000?Math.ceil(left/1000):undefined);
+              const unit={ar:"ث",tr:"sn",ru:"с"}[window.DesignerLanguage?.current()]||"s";
+              status.textContent=w[3+phases.indexOf(e.data.stage)]+" · "+e.data.progress+"%"+(left>=1000?" · ≈ "+Math.ceil(left/1000)+" "+unit:"");
+            }
+          };
+          worker.onerror=e=>reject(Error(e.message));worker.postMessage({spec,reporting:true});
         });
-        const link=document.createElement("a");link.href=URL.createObjectURL(blob);link.download=(spec.name||"Mark Designer")+"-Studio-2K.png";
-        downloadLink(link);setTimeout(()=>URL.revokeObjectURL(link.href),30000);status.textContent="اكتمل رندر الاستوديو بدقة 2048 × 1536.";
-      }catch(err){status.textContent=err.message;}finally{worker?.terminate();btn.disabled=false;}
+        if(active!==run)return;
+        const downloadRequested=document.dispatchEvent(new CustomEvent("designer-render-ready",{detail:{spec,blob},cancelable:true}));
+        if(active!==run)return;
+        if(downloadRequested){const link=document.createElement("a");link.href=URL.createObjectURL(blob);link.download=(spec.name||"Mark Designer")+"-Studio-2K.png";
+        downloadLink(link);setTimeout(()=>URL.revokeObjectURL(link.href),30000);}status.textContent=w[9]+" 2048 × 1536";run.shared?.end(status.textContent);
+      }catch(err){if(active===run){status.textContent=err.message;run.shared?.fail(err.message);}}finally{worker?.terminate();if(active===run){active=null;if(!run.shared)btn.textContent=idle;}}
     };
   }
   mount();

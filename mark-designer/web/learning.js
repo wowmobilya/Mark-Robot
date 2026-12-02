@@ -27,7 +27,7 @@ window.DesignerLearning=(()=>{
       let row;try{row=JSON.parse(localStorage.getItem(prefix(s)+j.id));}catch{continue;}
       if(row?.state!=="pending")continue;
       if(["completed","succeeded","ready"].includes(j.status))put(s,j.id,{...row,state:"learned"});
-      else if(["failed","error"].includes(j.status)){try{localStorage.removeItem(prefix(s)+j.id);}catch{}}
+      else if(["failed","error","cancelled"].includes(j.status)){try{localStorage.removeItem(prefix(s)+j.id);}catch{}}
     }
     render();
   }

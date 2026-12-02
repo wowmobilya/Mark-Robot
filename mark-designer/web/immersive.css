@@ -1,0 +1,19 @@
+.studio-stage .immersive-icon{display:inline-grid;place-items:center;flex:0 0 44px;min-width:44px;min-height:44px;width:44px;height:44px;padding:0;border-radius:12px;border:1px solid var(--mark-border,#9fb3ba);background:var(--mark-card,#fff);color:var(--mark-text,#213e49);cursor:pointer}
+.immersive-icon svg{width:20px;height:20px}
+.immersive-document,.immersive-document body{overflow:hidden;overscroll-behavior:none}
+.studio-stage.immersive-stage{position:fixed!important;inset:0!important;width:100%!important;height:100vh!important;height:100dvh!important;min-height:0!important;max-height:none!important;max-width:none!important;z-index:2147483000;display:flex!important;flex-direction:column;box-sizing:border-box;padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));overflow:hidden;isolation:isolate}
+.immersive-stage .immersive-bar{position:absolute;inset-block-start:max(12px,env(safe-area-inset-top));inset-inline-end:max(12px,env(safe-area-inset-left));z-index:8;display:flex;gap:4px;max-width:100%;border-radius:16px;box-shadow:0 3px 16px #12253130}
+.immersive-stage>.section-head,.immersive-stage>.stage-details,.immersive-stage #immersiveOpen,.immersive-stage .filebar,.immersive-stage .trace,.immersive-stage .orbitbar{display:none!important}
+.immersive-stage.immersive-with-tools>.section-head{display:flex!important;flex:0 0 auto;align-items:center;min-height:50px;padding:0 0 4px;padding-inline-end:105px;border:0}
+.immersive-stage>.section-head h2{display:none}
+.immersive-stage .switch{max-width:100%;display:flex;flex-wrap:wrap;gap:2px}
+.immersive-stage .switch button,.immersive-stage .orbitbar button,.immersive-stage .file-actions label{min-height:44px}
+.immersive-stage.immersive-with-tools .orbitbar,.immersive-stage.immersive-with-tools #photoPane .filebar{display:flex!important;flex:0 0 auto;max-height:30dvh;overflow:auto;flex-wrap:wrap}
+.studio-stage.immersive-stage :is(#planPane,#photoPane,#galleryPane):not([hidden]){display:flex;flex:1 1 auto;flex-direction:column;min-width:0;min-height:0;overflow:auto}
+.studio-stage.immersive-stage .drawing,.studio-stage.immersive-stage .drop{flex:1 1 0;height:auto!important;min-height:0!important;max-height:none;border-radius:12px}
+.immersive-stage #photo:not([hidden]){width:100%;height:100%;object-fit:contain}
+.immersive-stage :is(#galleryPane,.gallery-stage) img{max-width:100%;object-fit:contain}
+.immersive-stage #galleryPane .gallery-surface{flex:1 1 0;min-height:0!important;height:auto!important}
+.immersive-stage #galleryPane .gallery-toolbar{flex:0 0 auto;display:flex;flex-wrap:wrap;max-height:35dvh;overflow-y:auto}
+.immersive-stage #galleryPane .gallery-toolbar button{min-height:44px}
+.immersive-stage [hidden],.immersive-bar[hidden]{display:none!important}
