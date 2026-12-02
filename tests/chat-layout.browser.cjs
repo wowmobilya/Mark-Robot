@@ -49,6 +49,15 @@ test('chat shell keeps the composer within the viewport and gives the room list 
       assert(immersive.top===0&&Math.abs(immersive.bottom-height)<=1&&immersive.width===width,JSON.stringify(immersive));
       assert(immersive.chrome.every(display=>display==='none'),'global chrome and duplicate section heading are hidden throughout chat');
       assert.equal(await page.locator('.wf-chat-room-search input').evaluate(node=>getComputedStyle(node).borderRadius),'28px','conversation search keeps its rounded shape in the app shell');
+      const wallpaper=await page.locator('.wf-chat-side').evaluate(node=>{
+        const surface=getComputedStyle(node),ink=getComputedStyle(node,'::before');
+        return {ink:ink.backgroundColor,text:surface.color,mask:ink.maskImage,events:ink.pointerEvents,opacity:Number(ink.opacity),clip:ink.clipPath};
+      });
+      assert.match(wallpaper.mask,/mark-chat-doodles/);
+      assert.equal(wallpaper.ink,wallpaper.text);
+      assert.equal(wallpaper.events,'none');
+      assert.match(wallpaper.clip,/^inset\(148px/,'inbox wallpaper begins below the main controls');
+      assert.equal(wallpaper.opacity,theme==='dark'?.05:.035);
       const unread=page.locator('.wf-chat-unread-marker'),feed=page.locator('.wf-chat-feed');
       assert.equal(await unread.count(),1,'marks the first unread incoming message');
       assert.equal(await unread.evaluate(node=>node.nextElementSibling.dataset.msg),'23');
@@ -133,7 +142,7 @@ test('chat shell keeps the composer within the viewport and gives the room list 
       assert.equal(await page.locator('.wf-chat-attachments').getAttribute('open'),null);
       assert.equal(await page.locator('.wf-chat-attachments > summary').evaluate(node=>document.activeElement===node),true,'sheet close restores focus to the attachment control');
       if(width===360){
-        for(const [kind,accept,capture] of [['document','',null],['gallery','image/*,video/*',null],['camera','image/*','environment']]){
+        for(const [kind,accept,capture] of [['document','',null],['gallery','image/*,video/*',null]]){
           await page.locator('.wf-chat-attachments > summary').click();
           const chooserPromise=page.waitForEvent('filechooser');await page.locator('[data-attachment="'+kind+'"]').click();
           const chooser=await chooserPromise;
@@ -142,6 +151,24 @@ test('chat shell keeps the composer within the viewport and gives the room list 
           await chooser.setFiles([]);
           assert.equal(await page.locator('.wf-chat-attachments').getAttribute('open'),null,'choosing a real picker dismisses the sheet');
         }
+        await page.evaluate(()=>{
+          navigator.mediaDevices.getUserMedia=async request=>{
+            window.photoRequest=request;
+            const canvas=document.createElement('canvas');canvas.width=200;canvas.height=100;
+            const ctx=canvas.getContext('2d');ctx.fillRect(0,0,200,100);
+            const stream=canvas.captureStream(0);
+            window.photoTrack=stream.getVideoTracks()[0];
+            requestAnimationFrame(()=>{ctx.fillRect(5,5,20,20);window.photoTrack.requestFrame();});
+            return stream;
+          };
+        });
+        await page.locator('.wf-chat-camera-trigger').click();
+        const photo=page.locator('dialog[open]');
+        await photo.locator('button').filter({hasText:'الكاميرا'}).last().click();
+        await photo.waitFor({state:'hidden'});
+        await page.waitForFunction(()=>window.photoTrack?.readyState==='ended');
+        assert.deepEqual(await page.evaluate(()=>window.photoRequest),{audio:false,video:{facingMode:{ideal:'environment'}}});
+        assert.match(await page.locator('.wf-chat-draft-info').innerText(),/photo.jpg/);
         await page.locator('.wf-chat-attachments > summary').click();await page.keyboard.press('Escape');
         assert.equal(await page.locator('.wf-chat-attachments').getAttribute('open'),null,'Escape dismisses the attachment sheet');
         await page.locator('.wf-chat-attachments > summary').click();await page.mouse.click(8,120);
@@ -315,7 +342,7 @@ test('business chat inserts editable replies, keeps private stages and opens a f
 test('profile photos save explicitly, full names stay intact, and chat uses its native inline composer with real recording feedback',async t=>{
   const browser=await (webKit?webkit:chromium).launch(webKit?{headless:true}:{executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true});t.after(()=>browser.close());
   const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});page.setDefaultTimeout(8000);
-  const pixel=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j0xQAAAAASUVORK5CYII=','base64');
+  const pixel=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAYAAACp8Z5+AAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAAARSURBVBhXY2BoaPiPgkkXAAAmeB/xMDgJowAAAABJRU5ErkJggg==','base64');
   await page.route('https://profile.test/',route=>route.fulfill({contentType:'text/html',body:'<!doctype html><html lang="ar" dir="rtl"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><main id="mainContent" class="main"><section id="page-chat" class="page active wf-ops-page wf-module-page"><div class="wf-ops-body"></div></section></main></html>'}));
   await page.route('https://storage.test/**',route=>route.fulfill({contentType:'image/png',body:pixel}));await page.goto('https://profile.test/');await page.addStyleTag({content:styles});
   await page.evaluate(()=>{
@@ -325,11 +352,12 @@ test('profile photos save explicitly, full names stay intact, and chat uses its 
   for(const file of ['modules/files/core.js','modules/chat/core.js','modules/chat/voice-notes.js','modules/platform/push/wow-device-feedback.js','touch-keyboard.js','modules/chat/workspace.js'])await page.addScriptTag({path:path.join(repo,file)});
   await page.evaluate(()=>{
     window.me={id:crypto.randomUUID(),role:'owner',name:'حسن محمد الأحمد',username:'hasan.wow',status:''};
-    window.peer={id:crypto.randomUUID(),name:'رنا الحداد',username:'rana'};window.room={id:crypto.randomUUID(),kind:'direct',name:peer.name,peer};window.requests=[];
+    window.peer={id:crypto.randomUUID(),name:'رنا الحداد',username:'rana',status:'متاحة للمراجعة',avatar:crypto.randomUUID()};window.room={id:crypto.randomUUID(),kind:'direct',name:peer.name,peer};window.requests=[];
     window.WOW_CLOUD_CONFIG={projectUrl:'https://storage.test'};
     const api={can:()=>true,getSession:()=>({authenticated:true,userId:me.id,currentAccount:me}),async request(action,p={}){
       requests.push({action,p});
       if(action==='chat.init')return {me};if(action==='chat.rooms')return {rooms:[room]};if(action==='chat.members')return {members:[]};
+      if(action==='chat.presence')return {enabled:true,lastSeenAt:null};
       if(action==='chat.feed')return {messages:[{id:'1',roomId:room.id,authorId:peer.id,author:peer.name,text:'مرحباً، هل نراجع القياسات؟',createdAt:new Date().toISOString()}],prefs:{wallpaper:'plain',readId:'1'}};
       if(action==='chat.upload')return {asset:{id:'11111111-1111-4111-8111-111111111111'}};
       if(action==='chat.profile'){Object.assign(me,{name:p.name,status:p.status,avatar:p.assetId});return {me};}
@@ -340,6 +368,31 @@ test('profile photos save explicitly, full names stay intact, and chat uses its 
   });
   await page.locator('[data-msg="1"]').waitFor();
   assert.equal(await page.locator('.wf-chat-head .wf-chat-avatar-name').innerText(),'رنا الحداد');
+  const contactTrigger=page.getByRole('button',{name:/فتح الملف الشخصي.*رنا الحداد/});
+  const titlePaint=await contactTrigger.evaluate(node=>{
+    const style=getComputedStyle(node);
+    return [style.backgroundColor,style.borderTopWidth,style.boxShadow];
+  });
+  assert.deepEqual(titlePaint,['rgba(0, 0, 0, 0)','0px','none']);
+  await contactTrigger.locator('.wf-chat-avatar').tap();
+  const contact=page.getByRole('dialog',{name:'ملف الدردشة'});
+  await contact.getByRole('heading',{name:'رنا الحداد'}).waitFor();
+  await contact.getByText('متاحة للمراجعة',{exact:true}).waitFor();
+  assert.equal(await contact.locator('.wf-chat-contact-seen').isVisible(),false,'a peer timestamp withheld by the service stays hidden');
+  const contactPhoto=contact.locator('.wf-chat-avatar img');
+  await contactPhoto.waitFor();
+  await contactPhoto.evaluate(img=>img.decode());
+  assert((await contactPhoto.boundingBox()).width>=100,'the contact card displays the photo at profile scale');
+  if(process.env.CHAT_SCREENSHOT_DIR)await page.screenshot({path:path.join(process.env.CHAT_SCREENSHOT_DIR,'contact-profile-390-ar.png')});
+  const peerPhoto=await page.evaluate(()=>requests.find(row=>row.action==='chat.asset'&&row.p.targetId===peer.id)?.p);
+  assert.equal(peerPhoto?.purpose,'profile','the peer photo uses the signed participant avatar scope');
+  await contact.getByRole('button',{name:'إغلاق',exact:true}).tap();
+  await contact.waitFor({state:'hidden'});
+  assert(await contactTrigger.evaluate(node=>document.activeElement===node));
+  await contactTrigger.locator('.wf-chat-room-title-name').tap();
+  await contact.getByRole('heading',{name:'رنا الحداد'}).waitFor();
+  await page.keyboard.press('Escape');
+  await contact.waitFor({state:'hidden'});
   assert.deepEqual(await page.evaluate(()=>[WFChatCore.avatarName('  ','atelier_support'),WFChatCore.avatarName('حسن محمد الأحمد','unused')]),['atelier_support','حسن محمد الأحمد']);
   const headMenu=page.locator('.wf-chat-head .wf-chat-more-tools>summary');
   await headMenu.click();await page.getByRole('button',{name:'إعدادات المحادثة',exact:true}).click();await page.getByRole('button',{name:'ملف الدردشة',exact:true}).click();

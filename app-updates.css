@@ -128,3 +128,31 @@
     #wfAppUpdate {inline-size:100%;inset-block-end:0;border-radius:22px 22px 0 0;padding:16px max(16px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));}
   }
 }
+
+@media screen {
+  #wfAppUpdate .wf-app-update-progress {
+    --wf-update-track:color-mix(in srgb,var(--text,currentColor) 14%,transparent);
+    --wf-update-fill:linear-gradient(90deg,#4285f4,#20a565,#efb529,#e85d55,#4285f4);
+    appearance:none;border:0;border-radius:999px;overflow:hidden;background:var(--wf-update-track);
+  }
+  #wfAppUpdate .wf-app-update-progress::-webkit-progress-bar {background:transparent;}
+  #wfAppUpdate .wf-app-update-progress::-webkit-progress-value {
+    background:var(--wf-update-fill);border-radius:999px;
+  }
+  #wfAppUpdate .wf-app-update-progress::-moz-progress-bar {
+    background:var(--wf-update-fill);border-radius:999px;
+  }
+}
+@media screen and (prefers-reduced-motion:no-preference) {
+  html:not([data-wf-motion="reduced"]) #wfAppUpdate[data-state=installing] .wf-app-update-avatar img {
+    animation:wf-update-face 2.8s ease-in-out infinite;
+  }
+  @keyframes wf-update-face {
+    0%,100% {transform:translateY(0) rotate(0);}
+    45% {transform:translateY(-2px) rotate(-4deg);}
+    62% {transform:translateY(-1px) rotate(2deg);}
+  }
+}
+@media(forced-colors:active) {
+  #wfAppUpdate .wf-app-update-progress {appearance:auto;}
+}

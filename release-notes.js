@@ -109,6 +109,48 @@
       ['Compact floating tools','لوحة أدوات عائمة مدمجة','Kompakt yüzen araçlar','Palette flottante compacte','Компактная плавающая панель'],
       ['The floating palette arranges drawing tools in two columns and leaves more room for the drawing.','ترتّب اللوحة العائمة أدوات الرسم في عمودين وتترك مساحة أكبر للمخطط.','Yüzen palet, çizim araçlarını iki sütunda düzenler ve çizime daha fazla alan bırakır.','La palette flottante dispose les outils de dessin sur deux colonnes et libère de la place pour le dessin.','На плавающей панели инструменты размещены в двух колонках, чтобы оставить больше места для чертежа.']]
   };
+  const chatWallpaperUpdate={
+    intro:['Mark Chat wallpaper','خلفية مارك شات','Mark Chat duvar kâğıdı','Fond d’écran de Mark Chat','Фон Mark Chat'],
+    entries:[
+      ['Refreshed conversation background','خلفية محادثات محدّثة','Yenilenen sohbet arka planı','Fond de discussion actualisé','Обновлённый фон переписки'],
+      ['Mark’s pattern appears in web conversations, the inbox, chat settings, call history and the call screen.','تظهر نقشة مارك في محادثات الويب وقائمة المحادثات وإعدادات الدردشة وسجل المكالمات وشاشة الاتصال.','Mark deseni web sohbetlerinde, gelen kutusunda, sohbet ayarlarında, arama geçmişinde ve arama ekranında görünür.','Le motif de Mark apparaît dans les discussions web, la boîte de réception, les paramètres de discussion, l’historique et l’écran des appels.','Узор Mark виден в веб-переписке, во входящих, в настройках чата, в журнале и на экране звонков.']]
+  };
+  const softerChatWallpaper={
+    intro:['Softer Mark Chat wallpaper','خلفية أخف في مارك شات','Daha hafif Mark Chat duvar kâğıdı','Fond plus discret pour Mark Chat','Более мягкий фон Mark Chat'],
+    entries:[
+      ['Subtler Mark pattern','نقشة مارك أخف','Daha sade Mark deseni','Motif de Mark plus discret','Менее заметный узор Mark'],
+      ['The inbox, conversations, chat settings and call history have a subtler pattern in both themes and a plain area at the top.','صارت النقشة أخفّ في الوضعين الفاتح والداكن، مع خلفية سادة في أعلى قائمة المحادثات والمحادثات وإعدادات الدردشة وسجل المكالمات.','Gelen kutusu, sohbetler, sohbet ayarları ve arama geçmişinde desen her iki temada da daha hafif, üst alan ise düz.','La boîte de réception, les discussions, les paramètres de discussion et l’historique des appels affichent un motif plus discret dans les deux thèmes et un fond uni en haut.','Во входящих, переписке, настройках чата и журнале звонков узор стал менее заметным в обеих темах, а верхняя область — однотонной.']]
+  };
+  const chatCameraAndUpdate={
+    intro:['Chat camera and update progress','كاميرا الدردشة وتقدّم التحديث','Sohbet kamerası ve güncelleme ilerlemesi','Caméra de discussion et suivi des mises à jour','Камера чата и ход обновления'],
+    entries:[
+      ['Take a photo inside the chat','التقاط صورة من داخل المحادثة','Sohbetten fotoğraf çekin','Prenez une photo dans la discussion','Съёмка прямо в чате'],
+      ['Open the chat camera, frame the shot in the live preview and take a photo. It appears as an attachment for you to review before sending.','افتح كاميرا الدردشة واضبط اللقطة في المعاينة المباشرة والتقط الصورة. تظهر كمرفق لتراجعها قبل الإرسال.','Sohbet kamerasını açın, canlı önizlemede kadrajı ayarlayın ve fotoğraf çekin. Fotoğraf, göndermeden önce inceleyebileceğiniz bir ek olarak görünür.','Ouvrez la caméra de discussion, cadrez la scène dans l’aperçu en direct et prenez une photo. Elle apparaît en pièce jointe pour vérification avant l’envoi.','Откройте камеру чата, наведите её в режиме предпросмотра и сделайте снимок. Он появится как вложение, которое можно проверить перед отправкой.'],
+      ['Refreshed update panel','لوحة تحديث محدّثة','Yenilenen güncelleme paneli','Panneau de mise à jour actualisé','Обновлённая панель обновления'],
+      ['Mark’s expression and the multicolour progress bar have a refreshed look while the app prepares an update.','صار لوجه مارك وشريط التقدّم متعدّد الألوان مظهر محدّث أثناء تجهيز التحديث.','Uygulama güncellemeyi hazırlarken Mark’ın ifadesi ve çok renkli ilerleme çubuğu yenilenen görünümleriyle gösterilir.','Pendant la préparation d’une mise à jour, le visage de Mark et la barre de progression multicolore ont une nouvelle apparence.','Пока приложение готовит обновление, лицо Марка и разноцветная полоса прогресса отображаются в обновлённом виде.']]
+  };
+  const chatContactsAndCalls={
+    intro:['Contact profiles and call improvements','ملفات جهات الاتصال وتحسينات المكالمات','Kişi profilleri ve arama iyileştirmeleri','Profils des contacts et appels améliorés','Профили контактов и улучшения звонков'],
+    entries:[
+      ['Contact card in direct chat','بطاقة جهة الاتصال في المحادثة الفردية','Bire bir sohbette kişi kartı','Fiche de contact en discussion privée','Карточка контакта в личном чате'],
+      ['Tap the name or photo at the top of a direct chat to open the contact card and see any available status and activity details.','اضغط على الاسم أو الصورة أعلى المحادثة الفردية لفتح بطاقة جهة الاتصال والاطّلاع على الحالة ومعلومات النشاط المتاحة.','Kişi kartını açmak ve varsa durum ve etkinlik bilgilerini görmek için bire bir sohbetin üst kısmındaki ada veya fotoğrafa dokunun.','Touchez le nom ou la photo en haut d’une discussion privée pour ouvrir la fiche et consulter le statut et les informations d’activité disponibles.','Коснитесь имени или фотографии вверху личного чата, чтобы открыть карточку и увидеть доступные сведения о статусе и активности.'],
+      ['Softer call voice effects','تأثيرات صوتية أخفّ في المكالمات','Aramalarda daha hafif ses efektleri','Effets vocaux plus doux en appel','Более мягкие голосовые эффекты'],
+      ['Selected voice presets now make gentler changes to pitch and tone during a call.','صارت بعض إعدادات التأثيرات الصوتية تُحدث تغييرات أخفّ في طبقة الصوت ونبرته أثناء المكالمة.','Bazı ses ön ayarları artık arama sırasında ses perdesini ve tınıyı daha hafif değiştiriyor.','Certains préréglages vocaux modifient plus légèrement la hauteur et le timbre de la voix pendant un appel.','Некоторые голосовые пресеты теперь мягче меняют высоту и тембр голоса во время звонка.'],
+      ['Call recovery after switching networks','استعادة الاتصال بعد تبديل الشبكة','Ağ değişikliğinden sonra aramaya dönme','Reprise de l’appel après un changement de réseau','Восстановление звонка после смены сети'],
+      ['When you return to a call after the connection changes in the background, the app checks the network and attempts to reconnect.','عند الرجوع إلى المكالمة بعد تغيّر الاتصال في الخلفية، يتحقّق التطبيق من الشبكة ويحاول إعادة الاتصال.','Arka planda bağlantı değiştikten sonra aramaya döndüğünüzde uygulama ağı kontrol eder ve yeniden bağlanmayı dener.','Si la connexion change en arrière-plan, l’application vérifie le réseau et tente de se reconnecter à votre retour dans l’appel.','Если подключение изменилось в фоновом режиме, при возврате к звонку приложение проверяет сеть и пытается восстановить связь.']]
+  };
+  const chatContactHeader={
+    intro:['A simpler direct-chat header','رأس أبسط للمحادثة الفردية','Daha sade bire bir sohbet başlığı','En-tête de discussion privée simplifié','Упрощённый заголовок личного чата'],
+    entries:[
+      ['Contact name and details','اسم جهة الاتصال وتفاصيلها','Kişi adı ve ayrıntıları','Nom et détails du contact','Имя и сведения о контакте'],
+      ['The contact name and photo open the card from a frameless header. Icons mark the available status and activity details inside the card.','اضغط على اسم جهة الاتصال أو صورتها في رأس المحادثة بلا إطار لفتح بطاقتها. تميّز الأيقونات الحالة ومعلومات النشاط المتاحة داخل البطاقة.','Çerçevesiz başlıktaki kişi adına veya fotoğrafına dokunarak kartı açın. Kartta varsa durum ve etkinlik bilgileri simgelerle gösterilir.','Dans l’en-tête sans cadre, touchez le nom ou la photo pour ouvrir la fiche. Des icônes signalent les informations disponibles sur le statut et l’activité.','В заголовке без рамки коснитесь имени или фото, чтобы открыть карточку. Значки отмечают доступные сведения о статусе и активности.']]
+  };
+  const outgoingCallTone={
+    intro:['Outgoing call tone','نغمة المكالمة الصادرة','Giden arama tonu','Tonalité d’appel sortant','Гудки исходящего вызова'],
+    entries:[
+      ['Hear when the call is ringing','اسمع نغمة الرنين أثناء انتظار الرد','Arama çalarken tonu duyun','Entendez la tonalité pendant la sonnerie','Гудки во время ожидания ответа'],
+      ['Mark Chat plays a two-pulse tone while your outgoing call is ringing. It stops when the other person answers or the call ends.','يُشغّل مارك شات نغمة بنبضتين أثناء رنين المكالمة الصادرة. تتوقّف النغمة عندما يردّ الطرف الآخر أو تنتهي المكالمة.','Mark Chat, giden arama çalarken iki vuruşlu bir ton çalar. Karşı taraf yanıt verdiğinde veya arama sona erdiğinde ton durur.','Mark Chat émet deux impulsions sonores pendant la sonnerie d’un appel sortant. La tonalité s’arrête quand le contact répond ou que l’appel se termine.','Пока идёт исходящий вызов, Mark Chat воспроизводит сигнал из двух импульсов. Сигнал прекращается при ответе собеседника или завершении звонка.']]
+  };
   const markDesignerRelease={
     intro:['Mark Designer is available in the company sidebar.','مارك ديزاينر متاح في القائمة الجانبية للشركة.','Mark Designer şirket yan menüsünde.','Mark Designer est dans le menu de l’entreprise.','Mark Designer доступен в боковом меню.'],
     entries:[
@@ -117,7 +159,13 @@
     ]
   };
   const releases={
-    '348':{main:markDesignerRelease,admin:markDesignerRelease},
+    '354':{main:markDesignerRelease,admin:markDesignerRelease},
+    '353':{main:outgoingCallTone,admin:outgoingCallTone},
+    '352':{main:chatContactHeader,admin:chatContactHeader},
+    '351':{main:chatContactsAndCalls,admin:chatContactsAndCalls},
+    '350':{main:chatCameraAndUpdate,admin:chatCameraAndUpdate},
+    '349':{main:softerChatWallpaper,admin:softerChatWallpaper},
+    '348':{main:chatWallpaperUpdate,admin:chatWallpaperUpdate},
     '347':{main:sofaFrameAndTools,admin:sofaFrameAndTools},
     '346':{main:chatPhotosAndCad,admin:cadPaletteAndSofa},
     '345':{main:cadAndChatUpdate,admin:cadPartsUpdate},

@@ -49,6 +49,9 @@ async function fixture(iceMetadata=()=>({})){
   setState(state){this.connectionState=state;this.iceConnectionState=state;this.onconnectionstatechange?.();this.oniceconnectionstatechange?.();}
  }
  const context={URL,Map,Set,Promise,JSON,console,Date:class extends Date{static now(){return now;}},isSecureContext:true,RTCPeerConnection:PeerConnection,
+  document:{hidden:false,
+   addEventListener:(name,fn)=>listeners.set('document:'+name,fn),
+   removeEventListener:(name,fn)=>{if(listeners.get('document:'+name)===fn)listeners.delete('document:'+name);}},
   navigator:{onLine:true,connection:{type:'wifi',
    addEventListener:(name,fn)=>listeners.set('connection:'+name,fn),
    removeEventListener:(name,fn)=>{if(listeners.get('connection:'+name)===fn)listeners.delete('connection:'+name);}},
@@ -181,4 +184,17 @@ test('authorized relay-only configuration is kept on peer creation, renewal and 
   }finally{f.manager.stop();}
  }
  const legacy=await fixture();try{assert.notEqual(legacy.pc.configuration.iceTransportPolicy,'relay');}finally{legacy.manager.stop();}
+});
+
+test('foreground recovery detects a route change missed in the background without stopping the microphone',async()=>{
+ const f=await fixture();
+ f.context.document.hidden=true;f.context.navigator.connection.type='cellular';
+ f.listeners.get('document:visibilitychange')();await f.tick(1000);
+ assert.equal(f.pc.restarts,0);
+ f.context.document.hidden=false;f.listeners.get('document:visibilitychange')();await f.tick(1000);
+ assert.equal(f.pc.restarts,1);
+ assert.equal(f.track.readyState,'live');
+ f.pc.setState('connected');f.listeners.get('pageshow')();await f.tick(500);
+ assert.equal(f.pc.restarts,1);
+ f.manager.stop();assert.equal(f.listeners.has('document:visibilitychange'),false);
 });

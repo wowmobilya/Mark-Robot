@@ -177,8 +177,8 @@
 #page-chat .wf-chat-avatar[data-kind=team] {border-radius:13px}
 #page-chat .wf-chat-avatar[data-kind=group] {background:color-mix(in srgb,var(--brand-primary) 18%,var(--card))}
 #page-chat .wf-chat-head {padding:.55rem .65rem;gap:.4rem;flex-wrap:wrap}
-#page-chat .wf-chat-room-title>div {min-width:0}
-#page-chat .wf-chat-room-title h3 {font-size:.99rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:match-parent}
+#page-chat .wf-chat-room-title-text {display:block;min-width:0}
+#page-chat .wf-chat-room-title-name {display:block;font-size:.99rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:match-parent}
 #page-chat .wf-chat-room-title small {display:block;font-size:.73rem;color:var(--text2)}
 #page-chat .wf-chat .wf-chat-back {display:none}
 #page-chat:dir(rtl) .wf-chat-back svg,#page-chat:dir(rtl) .wf-chat-send-tools .wf-collab-primary svg {transform:scaleX(-1)}
@@ -267,7 +267,7 @@
 .wf-chat-thread:has(.wf-chat-feed[data-mark-paper]) {--wf-paper:#f9f6f0;--wf-paper-invert:0;background:var(--wf-paper);isolation:isolate}
 html[data-theme="dark"] .wf-chat-thread:has(.wf-chat-feed[data-mark-paper="auto"]),
 .wf-chat-thread:has(.wf-chat-feed[data-mark-paper="night"]) {--wf-paper:#22323b;--wf-paper-invert:1}
-.wf-chat-thread:has(.wf-chat-feed[data-mark-paper])::before {content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background:url("../../assets/mark-chat-doodles.svg?v=293") repeat 0 0/320px 320px;opacity:.09;filter:invert(var(--wf-paper-invert))}
+.wf-chat-thread:has(.wf-chat-feed[data-mark-paper])::before {content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background:url("../../assets/mark-chat-doodles.svg?v=293") repeat 0 0/320px 320px;opacity:.045;filter:invert(var(--wf-paper-invert))}
 #page-chat .wf-chat-thread .wf-chat-feed[data-mark-paper] {position:relative;z-index:1;background:transparent}
 #page-chat .wf-chat-thread:has(.wf-chat-feed[data-mark-paper]) .wf-chat-paging {z-index:2}
 
@@ -363,7 +363,7 @@ html[data-theme=dark] {
 #page-chat .wf-chat .wf-chat-back {display:inline-flex}
 #page-chat .wf-chat-head .wf-chat-avatar {width:40px;height:40px;flex-basis:40px}
 #page-chat .wf-chat-room-title {gap:.6rem}
-#page-chat .wf-chat-room-title h3 {font-size:1rem}
+#page-chat .wf-chat-room-title-name {font-size:1rem}
 #page-chat .wf-chat-room-title small {white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-inline-size:100%}
 #page-chat .wf-chat-head>.wf-calling-shortcuts {order:0;flex:0 0 auto;flex-wrap:nowrap;gap:0;margin:0}
 #page-chat .wf-chat .wf-chat-head>.wf-calling-shortcuts button:has(.wf-calling-label-text),
@@ -380,9 +380,9 @@ html[data-theme=dark] {
 /* The everyday thread uses the same local line art as the explicit Mark themes. */
 #page-chat .wf-chat-thread:has(.wf-chat-feed[data-wallpaper=plain]:not([data-mark-paper])) {isolation:isolate}
 #page-chat .wf-chat-thread:has(.wf-chat-feed[data-wallpaper=plain]:not([data-mark-paper]))::before {
-  content:"";position:absolute;inset:0;pointer-events:none;background:url("../../assets/mark-chat-doodles.svg?v=293") repeat 0 0/300px 300px;opacity:.055;
+  content:"";position:absolute;inset:0;pointer-events:none;background:url("../../assets/mark-chat-doodles.svg?v=293") repeat 0 0/300px 300px;opacity:.03;
 }
-html[data-theme=dark] #page-chat .wf-chat-thread:has(.wf-chat-feed[data-wallpaper=plain]:not([data-mark-paper]))::before {filter:invert(1);opacity:.075}
+html[data-theme=dark] #page-chat .wf-chat-thread:has(.wf-chat-feed[data-wallpaper=plain]:not([data-mark-paper]))::before {filter:invert(1);opacity:.045}
 #page-chat .wf-chat-thread .wf-chat-feed[data-wallpaper=plain]:not([data-mark-paper]) {position:relative;z-index:1;background:transparent}
 #page-chat .wf-chat-thread:has(.wf-chat-feed[data-wallpaper=plain]) .wf-chat-paging {z-index:2}
 #page-chat .wf-chat-bubble {border:0;border-radius:17px;border-start-start-radius:5px;padding:.5rem .75rem}
@@ -543,7 +543,30 @@ html[data-theme=dark] [data-attachment=quick] {--attachment-color:#e8b143}
 @media(min-width:420px) {#page-chat .wf-chat-attachments .wf-chat-more-menu {grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-height:500px) {#page-chat .wf-chat-composer:has(.wf-chat-attachments[open]) {--chat-sheet-limit:min(13rem,45dvh)}}
 #page-chat .wf-chat-head .wf-chat-avatar {border-radius:50%;overflow:hidden}
-#page-chat .wf-chat-head .wf-chat-room-title h3 {font-weight:780}
+#page-chat .wf-chat-head .wf-chat-room-title-name {font-weight:780}
+#page-chat .wf-chat .wf-chat-head button.wf-chat-contact-trigger,
+#page-chat .wf-chat .wf-chat-head button.wf-chat-contact-trigger:is(:hover,:active) {
+  appearance:none;min-block-size:44px;padding:0;border:0;border-radius:0;
+  background:none;box-shadow:none;text-align:start;
+}
+#page-chat .wf-chat .wf-chat-head button.wf-chat-contact-trigger:focus-visible {
+  outline:2px solid var(--mark-chat-accent);outline-offset:2px;
+}
+.wf-chat-contact-profile {display:grid;justify-items:center;gap:.55rem;padding:1.15rem .5rem 1.4rem;text-align:center;overflow-wrap:anywhere}
+.wf-chat-contact-profile h4 {margin:.25rem 0 0;font-size:1.3rem;color:var(--text)}
+.wf-chat-contact-profile p {margin:0}
+.wf-chat-contact-details {
+  display:grid;gap:.4rem;inline-size:min(100%,22rem);margin-block-start:.45rem;text-align:start;
+}
+.wf-chat-contact-detail:not([hidden]) {
+  display:grid;grid-template-columns:2rem minmax(0,1fr);align-items:center;gap:.65rem;
+  padding:.5rem;background:var(--wf-chat-panel,var(--card));border-radius:12px;
+}
+.wf-chat-contact-detail svg {
+  inline-size:1.2rem;block-size:1.2rem;justify-self:center;color:var(--mark-chat-accent);
+}
+.wf-chat-contact-status {color:var(--text);white-space:pre-wrap}
+.wf-chat-contact-seen {color:var(--text2);font-size:.85rem}
 .wf-chat-avatar-control .wf-chat-profile-image {object-fit:cover;border-radius:50%}
 
 /* The registered name remains complete until a verified photo replaces it. */
@@ -564,6 +587,7 @@ html[data-theme=dark] [data-avatar-tone="5"] {--wf-avatar-bg:#2c3b45;--wf-avatar
   border-color:color-mix(in srgb,var(--wf-avatar-ink) 24%,transparent);
 }
 #page-chat .wf-chat-head .wf-chat-avatar {--wf-avatar-diameter:40px}
+#page-chat .wf-chat-contact-profile .wf-chat-avatar {--wf-avatar-diameter:112px;inline-size:var(--wf-avatar-diameter);block-size:var(--wf-avatar-diameter)}
 .wf-chat-avatar-name {display:block;max-inline-size:100%;box-sizing:border-box;padding:4px;font-size:calc(var(--wf-avatar-diameter,50px)*.22);font-weight:700;line-height:1.15;text-align:center;overflow-wrap:anywhere;white-space:normal;unicode-bidi:isolate}
 [data-avatar-size=medium]>.wf-chat-avatar-name {font-size:calc(var(--wf-avatar-diameter,50px)*.185)}
 [data-avatar-size=long]>.wf-chat-avatar-name {font-size:calc(var(--wf-avatar-diameter,50px)*.16)}
@@ -651,3 +675,47 @@ html:not([data-theme=dark]) #page-chat .wf-chat-thread:has(.wf-chat-feed[data-wa
 #page-chat .wf-chat-latest-count {position:absolute;inset-block-start:-.35rem;inset-inline-end:-.25rem;padding:0 .35rem;min-width:1.15rem;border-radius:1rem;background:var(--primary);color:var(--on-primary,#fff);font-size:.75rem}
 
 .wf-chat-menu-actions button {min-height:44px}
+
+/* Mark wallpaper is an ink layer over each existing surface color. */
+#page-chat .wf-chat-side {
+  position:relative;
+}
+#page-chat :is(.wf-chat-side,.wf-chat-main,.wf-chat-settings-page,.wf-call-directory-page,.wf-chat-feed[data-wallpaper]:not([data-wallpaper=plain]):not([data-mark-paper])),
+dialog.wf-calling-panel .wf-call-stage {
+  isolation:isolate;
+}
+#page-chat .wf-chat-feed[data-wallpaper]:not([data-wallpaper=plain]):not([data-mark-paper]) {
+  position:relative;
+  background-image:none;
+}
+#page-chat :is(.wf-chat-side,.wf-chat-main:not(:has(.wf-chat-thread)),.wf-chat-settings-page,.wf-call-directory-page,.wf-chat-feed[data-wallpaper]:not([data-wallpaper=plain]):not([data-mark-paper]))::before,
+dialog.wf-calling-panel .wf-call-stage::before {
+  content:"";
+  position:absolute;
+  inset:0;
+  z-index:-1;
+  pointer-events:none;
+  background:currentColor;
+  opacity:var(--wf-chat-wallpaper-opacity,.035);
+  mask:url("../../assets/mark-chat-doodles.svg?v=293") repeat 0 0/300px 300px;
+}
+html[data-theme=dark] #page-chat {
+  --wf-chat-wallpaper-opacity:.05;
+}
+dialog.wf-calling-panel .wf-call-stage {
+  --wf-chat-wallpaper-opacity:.095;
+}
+@media(forced-colors:active) {
+  #page-chat :is(.wf-chat-side,.wf-chat-main,.wf-chat-settings-page,.wf-call-directory-page,.wf-chat-thread,.wf-chat-feed)::before,
+  dialog.wf-calling-panel .wf-call-stage::before {
+    display:none;
+  }
+}
+
+/* Keep titles and the first controls on an uninterrupted surface. */
+#page-chat :is(.wf-chat-side,.wf-chat-settings-page,.wf-call-directory-page,.wf-chat-thread)::before {
+  clip-path:inset(calc(96px + env(safe-area-inset-top,0px)) 0 0);
+}
+#page-chat .wf-chat-side::before {
+  clip-path:inset(calc(148px + env(safe-area-inset-top,0px)) 0 0);
+}

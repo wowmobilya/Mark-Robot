@@ -10,7 +10,8 @@ test('direct chat renders last seen from the authenticated service',async t=>{
  for(const file of ['modules/files/core.js','modules/chat/core.js','modules/chat/settings.js','modules/chat/workspace.js'])await page.addScriptTag({path:path.join(root,file)});
  await page.evaluate(()=>{
   const me={id:'00000000-0000-4000-8000-000000000001',name:'Owner',role:'owner'};
-  const room={id:'00000000-0000-4000-8000-000000000002',kind:'direct',name:'Peer',unread:0};
+  const room={id:'00000000-0000-4000-8000-000000000002',kind:'direct',name:'Peer',unread:0,
+    peer:{id:'00000000-0000-4000-8000-000000000004',name:'Peer'}};
   window.sent=[];let enabled=true;
   const api={can:()=>true,getSession:()=>({authenticated:true,userId:me.id,workspaceId:'00000000-0000-4000-8000-000000000003',currentAccount:me}),async request(action,data){
     if(action==='chat.init')return {me};if(action==='chat.rooms')return {rooms:[room]};
@@ -22,4 +23,8 @@ test('direct chat renders last seen from the authenticated service',async t=>{
  });
  await page.waitForFunction(()=>document.querySelector('.wf-chat-room-title small')?.textContent.includes('آخر ظهور'));
  const value=await page.locator('.wf-chat-room-title small').innerText();assert.match(value,/آخر ظهور/);
+ await page.getByRole('button',{name:/فتح الملف الشخصي.*Peer/}).click();
+ const profile=page.getByRole('dialog',{name:'ملف الدردشة'});
+ assert.equal(await profile.locator('.wf-chat-contact-seen').innerText(),value);
+ assert.equal(await profile.locator('.wf-chat-contact-status').isVisible(),false);
 });

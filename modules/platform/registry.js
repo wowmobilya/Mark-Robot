@@ -300,7 +300,11 @@
   root.addEventListener('wf-account-access-change',schedule);
   root.addEventListener('wf-cloud-session-change',schedule);
   root.addEventListener('hashchange',schedule);
-  root.addEventListener('pagehide',()=>{for(const entry of entries.values())release(entry);releaseCalls();});
+  root.addEventListener('pagehide',event=>{
+    if(event.persisted&&callUi?.hasActiveCall?.())return;
+    for(const entry of entries.values())release(entry);
+    releaseCalls();
+  });
   root.addEventListener('pageshow',schedule);root.addEventListener('online',schedule);root.addEventListener('offline',schedule);doc.addEventListener?.('visibilitychange',schedule);
   root.addEventListener('beforeunload',event=>{if(callUi?.hasActiveCall()||[...entries.values()].some(dirty)){event.preventDefault();event.returnValue='';}});
   function guard(){root.WFAppUpdates?.registerGuard?.('mark-robot-modules',()=>!!callUi?.hasActiveCall()||[...entries.values()].some(dirty));}

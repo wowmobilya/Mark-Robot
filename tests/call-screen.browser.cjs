@@ -9,6 +9,30 @@ function launchPresentationBrowser(){
  if(webkitPresentation)return webkit.launch({headless:true});
  return chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']});
 }
+test('Android picture-in-picture shows only verified call video and covers the ended workspace',async t=>{
+ const browser=await launchPresentationBrowser();t.after(()=>browser.close());
+ const page=await browser.newPage({viewport:{width:320,height:180}});
+ await page.setContent('<main>Company workspace</main><dialog class="wf-calling-panel"><header>Caller name</header><div class="wf-call-stage"><video></video></div></dialog>');
+ await page.addStyleTag({path:path.join(__dirname,'../modules/chat/call-ui.css')});
+ const [workspace,panel,heading,video]=['main','dialog','header','video'].map(selector=>page.locator(selector));
+ assert.equal(await workspace.isVisible(),true);
+ await page.evaluate(()=>{
+  document.documentElement.dataset.wfAccountState='ready';
+  document.documentElement.toggleAttribute('data-mark-native-pip',true);
+  const call=document.querySelector('dialog');
+  call.dataset.markSystemPip='1';
+  call.showModal();
+ });
+ assert.equal(await video.isVisible(),true);
+ assert.equal(await heading.isVisible(),false);
+ assert.equal(await workspace.isVisible(),false);
+ await page.evaluate(()=>{document.documentElement.dataset.wfAccountState='locked';});
+ assert.equal(await video.isVisible(),false);
+ await panel.evaluate(element=>element.close());
+ assert.equal(await workspace.isVisible(),false);
+ await page.evaluate(()=>document.documentElement.removeAttribute('data-mark-native-pip'));
+ assert.equal(await workspace.isVisible(),true);
+});
 async function installPresentationMedia(page){
  if(!webkitPresentation)return;
  // WebKit exercises native layout, hit-testing and controls with synthetic tracks.
@@ -853,6 +877,9 @@ test('foreground ringtone is gesture-unlocked, louder with bounded harmonics, an
   const me=crypto.randomUUID(),peer=crypto.randomUUID();let callbacks;
   window.newIncoming=()=>{window.fixtureState={call:{id:crypto.randomUUID(),roomId:crypto.randomUUID(),callerId:peer,kind:'audio',status:'ringing',participants:[{id:me,status:'invited'},{id:peer,name:'Lina',status:'joined'}]},busy:false};callbacks?.onState(fixtureState);};
   newIncoming();
+  window.startOutgoing=()=>{fixtureState.call={...fixtureState.call,id:crypto.randomUUID(),callerId:me,status:'ringing',
+   participants:[{id:me,status:'joined'},{id:peer,status:'invited'}]};callbacks.onState(fixtureState);};
+  window.connectOutgoing=()=>{fixtureState.call={...fixtureState.call,status:'active'};callbacks.onState(fixtureState);};
   window.WFCallManager={create(options){callbacks=options;return {poll:async()=>{},stop(){},
     accept(){fixtureState.busy=true;callbacks.onState(fixtureState);return new Promise(resolve=>{window.completeAnswer=()=>{fixtureState.busy=false;fixtureState.call.status='active';fixtureState.call.participants[0].status='joined';callbacks.onState(fixtureState);resolve();};});},
     decline(){fixtureState.busy=true;callbacks.onState(fixtureState);return new Promise(resolve=>{window.completeDecline=()=>{fixtureState.call=null;callbacks.onState(fixtureState);resolve();};});},
@@ -902,7 +929,15 @@ test('foreground ringtone is gesture-unlocked, louder with bounded harmonics, an
  await page.evaluate(()=>newIncoming());assert.equal(await page.evaluate(()=>ringTimerCount()),1);
  await page.getByRole('button',{name:'Decline',exact:true}).click();
  assert.equal(await page.evaluate(()=>ringTimerCount()),0,'decline tap silences before the network response');
- await page.evaluate(()=>{completeDecline();view.dispose();});
+ await page.evaluate(()=>completeDecline());
+ await page.evaluate(()=>{
+  newIncoming();setRingPrefs({sound:true,vibration:true,volume:100});startOutgoing();
+ });
+ assert.deepEqual(await page.evaluate(()=>ringSummary().slice(-4).map(node=>node.hz)),[440,880,440,880]);
+ assert.equal(await page.evaluate(()=>ringProbe.vibrations.at(-1)),0,'outgoing tone does not vibrate');
+ await page.evaluate(()=>connectOutgoing());
+ assert.equal(await page.evaluate(()=>ringTimerCount()),0,'answering stops the outgoing tone');
+ await page.evaluate(()=>view.dispose());
  assert.equal(await page.evaluate(()=>ringProbe.intervals.size),0,'disposing clears both ringtone and call polling');
  assert.equal(await page.evaluate(()=>ringProbe.contexts[0].state),'closed');
 });
