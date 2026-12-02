@@ -63,11 +63,16 @@ async function fixture(t,{width=1100,height=850,language='en',capability=false,c
 }
 test('camera fills phone viewport, previews a live test stream and captures a frame',async t=>{
   const p=await fixture(t,{language:'ar',width:390});
+  if(!await p.evaluate(()=>!!navigator.mediaDevices&&typeof HTMLCanvasElement.prototype.captureStream==='function'))return t.skip('Camera capture unavailable in this browser runtime');
   await p.evaluate(()=>{
     navigator.mediaDevices.getUserMedia=async()=>{
       const source=document.createElement('canvas');source.width=640;source.height=480;
       const stream=source.captureStream(10);window.testCameraStream=stream;
-      setTimeout(()=>source.getContext('2d').fillRect(0,0,640,480),80);
+      const ctx=source.getContext('2d');let color=false;
+      const feed=setInterval(()=>{
+        if(stream.getTracks().every(track=>track.readyState==='ended')){clearInterval(feed);return;}
+        ctx.fillStyle=(color=!color)?'#777':'#888';ctx.fillRect(0,0,640,480);
+      },40);
       return stream;
     };
   });
@@ -238,6 +243,7 @@ test('photo detection uses compatible canvas when OffscreenCanvas is unavailable
   assert.equal(await dialog.locator('[data-cad-action="photoAiAuto"]').isEnabled(),true);
 });
 test('two-finger pinch and pan preserve drawing, undo and scroll mode',async t=>{
+  if(process.env.BROWSER_ENGINE==='webkit')return t.skip('Real two-contact injection uses Chromium CDP');
   const p=await fixture(t,{language:'en',width:390});await btn(p,'panel').click();
   const index=require('fs').readFileSync(path.join(root,'index.html'),'utf8');
   const handlers=index.match(/document\.addEventListener\('gesturestart',[\s\S]*?\}, \{ passive: false \}\);/)?.[0];assert.ok(handlers);
@@ -266,6 +272,7 @@ test('two-finger pinch and pan preserve drawing, undo and scroll mode',async t=>
   assert.equal(await board.getAttribute('viewBox'),scrollBefore);
 });
 test('starting a two-finger gesture over another part retains the previous selection',async t=>{
+  if(process.env.BROWSER_ENGINE==='webkit')return t.skip('Real two-contact injection uses Chromium CDP');
   const p=await fixture(t,{language:'en',width:1100});await btn(p,'panel').click();await btn(p,'panel').click();
   const shapes=p.locator('[data-cad-shape="panel"]');await shapes.first().click();
   const selected=await p.locator('.cad-part.is-active').getAttribute('data-part-id');
@@ -416,17 +423,27 @@ test('photo flow fits Arabic phone and desktop with detection available immediat
 });
 test('automatic photo outline can precede calibration and can be reset or edited',async t=>{
   const p=await fixture(t,{language:'en',width:390});
+  await p.route('https://cad.invalid/cad-photo-main.mjs', route=>route.fulfill({
+    contentType:'text/javascript',body:`export async function detectPhotoOnMain(image) {
+      const {width:w,height:h}=image;
+      const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
+      const ctx=canvas.getContext('2d');ctx.drawImage(image,w*.2,h*.2,w*.6,h*.6,w*.2,h*.2,w*.6,h*.6);
+      ctx.clearRect(w*.45,h*.45,w*.1,h*.1);
+      return {width:w,height:h,isolated:await createImageBitmap(canvas),boundary:[[w*.2,h*.2],[w*.8,h*.2],[w*.8,h*.8],[w*.2,h*.8]]};
+    }`
+  }));
   await p.evaluate(()=>{
     window.Worker=class{
-      postMessage(data){
+      async postMessage(data){
         if(data.image){this.image=data.image;window.encodedImages=(window.encodedImages||0)+1;}
         const w=this.image.width,h=this.image.height;
-        const masked=new OffscreenCanvas(w,h),ctx=masked.getContext('2d');
+        const masked=document.createElement('canvas');masked.width=w;masked.height=h;
+        const ctx=masked.getContext('2d');
         ctx.drawImage(this.image,0,0);
         ctx.clearRect(0,0,w*.2,h);ctx.clearRect(w*.8,0,w*.2,h);
         ctx.clearRect(0,0,w,h*.2);ctx.clearRect(0,h*.8,w,h*.2);
         ctx.clearRect(w*.45,h*.45,w*.1,h*.1);
-        const isolated=masked.transferToImageBitmap();
+        const isolated=await createImageBitmap(masked);
         setTimeout(()=>this.onmessage({data:{width:w,height:h,isolated,boundary:[[w*.2,h*.2],[w*.8,h*.2],[w*.8,h*.8],[w*.2,h*.8]]}}),0);
       }
       terminate(){this.image?.close();window.closedPhotoWorker=true;}
@@ -445,7 +462,8 @@ test('automatic photo outline can precede calibration and can be reset or edited
   const data=require('node:fs').readFileSync(await png.path()).toString('base64');
   const alpha=await p.evaluate(async data=>{
     const img=await createImageBitmap(await (await fetch('data:image/png;base64,'+data)).blob());
-    const ctx=new OffscreenCanvas(img.width,img.height).getContext('2d');ctx.drawImage(img,0,0);img.close();
+    const c=document.createElement('canvas');c.width=img.width;c.height=img.height;
+    const ctx=c.getContext('2d');ctx.drawImage(img,0,0);img.close();
     return ctx.getImageData(1,1,1,1).data[3];
   },data);
   assert.equal(alpha,0);
@@ -461,6 +479,7 @@ test('automatic photo outline can precede calibration and can be reset or edited
   let box=await canvas.boundingBox();
   await p.mouse.move(box.x+box.width*.2,box.y+box.height*.2);await p.mouse.down();
   await p.mouse.move(box.x+box.width*.3,box.y+box.height*.3,{steps:4});await p.mouse.up();
+  await canvas.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
   assert.equal(await canvas.evaluate(node=>node.getContext('2d').getImageData(Math.floor(node.width/2),Math.floor(node.height/2),1,1).data[3]),255);
   await p.mouse.click(box.x+box.width*.1,box.y+box.height*.1);
   await p.mouse.click(box.x+box.width*.9,box.y+box.height*.1);
@@ -481,8 +500,10 @@ test('automatic photo outline can precede calibration and can be reset or edited
   await dialog.locator('[data-cad-action="photoApply"]').click();
   await p.waitForFunction(()=>document.querySelectorAll('[data-cad-shape="outline"]').length===1);
   const vertices=(await field(p,'vertices').inputValue()).split('\n');
-  assert.equal(await p.evaluate(()=>window.encodedImages),1);
-  await p.waitForFunction(()=>window.closedPhotoWorker);
+  if(await p.evaluate(()=>typeof OffscreenCanvas!=='undefined')){
+    assert.equal(await p.evaluate(()=>window.encodedImages),1);
+    await p.waitForFunction(()=>window.closedPhotoWorker);
+  }
   assert.ok(vertices.length>=4);
   assert.ok(vertices[0].split(',').map(Number).every(value=>value>0));
 });
@@ -691,9 +712,14 @@ test('intersection snap is optional and places an exact corner',async t=>{
 });
 test('3D preview rotates through four views without changing dimensions',async t=>{
   const p=await fixture(t,{language:'en',width:900});
+  if(!await p.evaluate(()=>!!navigator.mediaDevices&&typeof HTMLCanvasElement.prototype.captureStream==='function'))return t.skip('Camera capture unavailable in this browser runtime');
   await p.evaluate(()=>{navigator.mediaDevices.getUserMedia=async()=>{
     const source=document.createElement('canvas');source.width=640;source.height=480;
-    const stream=source.captureStream(10);setTimeout(()=>source.getContext('2d').fillRect(0,0,640,480),80);return stream;
+    const stream=source.captureStream(10);const ctx=source.getContext('2d');let color=false;
+      const feed=setInterval(()=>{
+        if(stream.getTracks().every(track=>track.readyState==='ended')){clearInterval(feed);return;}
+        ctx.fillStyle=(color=!color)?'#777':'#888';ctx.fillRect(0,0,640,480);
+      },40);return stream;
   };});
   await btn(p,'photoTrace').click();await btn(p,'takePhoto').click({timeout:8000});
   const dialog=p.locator('.cad-photo-dialog[open]'),canvas=dialog.locator('canvas');
