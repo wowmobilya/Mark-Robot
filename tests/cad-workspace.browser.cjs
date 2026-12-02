@@ -1574,3 +1574,21 @@ test('large textured seating assembly retains material and stroke through camera
   assert.ok(result.writes<5000, 'Fixed face attributes should only be applied to newly visible faces');
   t.diagnostic(JSON.stringify(result));
 });
+
+test('adding a table beside a rotated assembly uses assembly bounds independently of the cut layout',async t=>{
+  const p=await fixture(t,{width:950,height:840}),core=require('../cad-core');
+  const project=core.emptyProject('Separated views');
+  project.parts=[{id:'board',name:'Board',material:'',type:'panel',quantity:1,x:9000,y:0,
+    width:300,height:150,thickness:18,pose:{origin:[100,20,0],rotation:[0,0,90]}}];
+  await p.locator('[data-file=project]').setInputFiles({name:'room.markcad.json',mimeType:'application/json',buffer:Buffer.from(core.exportProject(project))});
+  await btn(p,'coffeeTable').click();
+  await p.locator('.cad-table-workbench [data-cad-action=applySeating3d]').click();
+  await p.locator('.cad-inline-preview [data-solid-face]').first().waitFor();
+  await chooseView(p,'drawingView');
+  const [file]=await Promise.all([p.waitForEvent('download'),btn(p,'save').click()]);
+  const saved=core.parseProject(await require('node:fs/promises').readFile(await file.path(),'utf8'));
+  const top=saved.parts[1];
+  assert.equal(top.x,9400);
+  assert.ok(Math.abs(top.pose.origin[0]-200)<1e-8);
+  assert.ok(core.assemblyXRange(top)[0]-core.assemblyXRange(saved.parts[0])[1]>=99.999);
+});
