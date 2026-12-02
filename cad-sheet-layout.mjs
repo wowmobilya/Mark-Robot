@@ -11,8 +11,10 @@ export function planSheets(parts, {width, height, kerf, margin}, core = globalTh
     const groups = new Map();
     for (const item of ordered) {
       const material = item.part.material;
-      if (!groups.has(material)) groups.set(material, []);
-      const sheets = groups.get(material);
+      const thickness = item.part.thickness;
+      const key = JSON.stringify([material, thickness]);
+      if (!groups.has(key)) groups.set(key, []);
+      const sheets = groups.get(key);
       for (let copy=0; copy<item.part.quantity; copy++) {
         let best, row, waste=Infinity;
         for (const sheet of sheets) {
@@ -25,7 +27,7 @@ export function planSheets(parts, {width, height, kerf, margin}, core = globalTh
         }
         if (!row) {
           best=sheets.find(s => s.nextY+item.height<=height-margin && s.placements.length<core.limits.parts-1 && s.vertices+(item.part.points?.length||0)<=core.limits.totalVertices);
-          if (!best) { best={material,placements:[],rows:[],nextY:margin,vertices:0}; sheets.push(best); }
+          if (!best) { best={material,thickness,placements:[],rows:[],nextY:margin,vertices:0}; sheets.push(best); }
           row={x:margin,y:best.nextY,height:item.height};
           best.rows.push(row);
           best.nextY+=item.height+kerf;

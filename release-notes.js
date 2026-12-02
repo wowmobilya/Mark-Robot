@@ -229,7 +229,12 @@
     intro:['Seating profiles and reusable templates in MarkCAD.','أطراف مستقلة وقوالب قابلة للحفظ في مارك كاد.','MarkCAD kol profilleri ve yeniden kullanılabilir şablonlar.','Profils et modèles réutilisables dans MarkCAD.','Профили и шаблоны сидений в MarkCAD.'],
     entries:[['Sofa and chair templates','قوالب الكنبة والبرجيه','Kanepe ve berjer şablonları','Modèles de canapé et de bergère','Шаблоны диванов и кресел'],['Choose straight or rounded arms independently and save the settings to reopen later.','اختر شكل كل طرف وحدد نصف القطر، ثم احفظ القالب لفتحه وتعديله لاحقاً.','Kolları ayrı ayrı düz veya yuvarlak seçin ve ayarları kaydedin.','Réglez chaque accoudoir et enregistrez les paramètres pour les réutiliser.','Настройте каждый подлокотник отдельно и сохраните параметры для повторного открытия.']]
   };
+  const seatingStock={
+    intro:['Seating materials and stock thicknesses in MarkCAD.','خامات الكنب والبرجيه وسماكاتها في مارك كاد.','MarkCAD koltuk malzemeleri ve kalınlıkları.','Matériaux et épaisseurs dans MarkCAD.','Материалы и толщины в MarkCAD.'],
+    entries:[['Single walnut bergère','برجيه مفرد بالجوز','Ceviz tekli berjer','Bergère en noyer','Кресло-бержер из ореха'],['Set plywood and foam thicknesses and separate stock sheets by thickness.','حدّد سماكة الكونتره وإسفنج المقعد والظهر. يفرز تخطيط القص الألواح حسب الخامة والسماكة.','Kontrplak ve sünger kalınlıklarını ayarlayın. Kesim levhaları kalınlığa göre ayrılır.','Réglez le contreplaqué et la mousse. Les panneaux sont séparés par épaisseur.','Задайте толщину фанеры и поролона. Листы группируются по толщине.']]
+  };
   const releases={
+    '371':{main:seatingStock,admin:seatingStock},
     '370':{main:seatingProfiles,admin:seatingProfiles},
     '369':{main:seatingDrag,admin:seatingDrag},
     '368':{main:seatingDrawing,admin:seatingDrawing},

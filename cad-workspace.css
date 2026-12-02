@@ -709,3 +709,5 @@ body:has(#page-cad.active) #mainContent { transition:none!important; }
 @media(min-width:760px) and (orientation:landscape) {
   .wf-cad .cad-seating-preview { position:sticky; inset-block-start:0; z-index:1; background:var(--card); }
 }
+
+.wf-cad .cad-seating-workbench .cad-sofa-plan [data-sofa-component="back"] { fill:var(--seating-timber,var(--cad-teal)); }

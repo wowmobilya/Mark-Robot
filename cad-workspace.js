@@ -616,7 +616,7 @@
           sheets.forEach((sheet,index)=>{
             const used=sheet.placements.reduce((sum,item)=>sum+core.area(item.part),0);
             const waste=Math.max(0,100*(1-used/(w*h)));
-            const section=el('section','cad-sheet-preview'),label=el('h4','',t('sheetLayout')+' '+(index+1)+' · '+(sheet.material||t('unassigned'))+' · '+t('sheetWaste')+' '+new Intl.NumberFormat(lang,{maximumFractionDigits:1}).format(waste)+'%');
+            const section=el('section','cad-sheet-preview'),label=el('h4','',t('sheetLayout')+' '+(index+1)+' · '+(sheet.material||t('unassigned'))+(sheet.thickness?' · '+pretty(sheet.thickness)+' mm':'')+' · '+t('sheetWaste')+' '+new Intl.NumberFormat(lang,{maximumFractionDigits:1}).format(waste)+'%');
             const view=svg('svg',{viewBox:'0 0 '+w+' '+h,role:'img','aria-label':label.textContent});
             view.style.cssText='width:100%;height:auto;background:#f6f8f8;border:1px solid currentColor;display:block';
             for(const item of sheet.placements){
@@ -663,9 +663,9 @@
       dialog.setAttribute('aria-labelledby',heading.id);
       const settings=el('div','cad-sheet-settings'),inputs={};
       const defaults={width:chair?880:2200,depth:chair?800:880,seats:chair?1:3,arm:chair?100:150,
-        seatDepth:chair?660:740,stock:30,rail:150,opening:470,block:100};
+        seatDepth:chair?660:740,stock:30,rail:150,opening:470,block:100,deckThickness:18,seatFoam:125,backFoam:100};
       for(const [name,value] of Object.entries(defaults)){
-        const label={arm:'sofaArmWidth',opening:'maxOpening',block:'gussetLeg'}[name]||'sofa'+name[0].toUpperCase()+name.slice(1);
+        const label={arm:'sofaArmWidth',opening:'maxOpening',block:'gussetLeg',deckThickness:'deckThickness',seatFoam:'seatFoam',backFoam:'backFoam'}[name]||'sofa'+name[0].toUpperCase()+name.slice(1);
         const control=field(label,value,'number');control.input.required=true;control.input.min='1';
         if(name==='seats'){control.input.step='1';control.input.max='6';}
         inputs[name]=control.input;settings.append(control.label);
@@ -677,7 +677,9 @@
       const details=el('details');details.append(el('summary','',t('cutSchedule')),list);
       const layers=field('assemblyParts',undefined,'select');
       layers.input.append(option('all',t('finishedSeating')),option('frame',t('sofaFrame')));
-      settings.append(layers.label);
+      const timber=field('timberChoice',undefined,'select');
+      for(const finish of ['oak','turkish-walnut','american-walnut','plywood'])timber.input.append(option(finish,t('material_'+finish)));
+      settings.append(layers.label,timber.label);
       const profiles=el('fieldset','cad-seating-profiles'),profileGrid=el('div','cad-sheet-settings'),arms={};
       profiles.append(el('legend','',t('armProfiles')),profileGrid);
       for(const side of ['left','right']){
@@ -695,7 +697,7 @@
           return [side+'ArmRadius',radius.label.hidden?0:radius.input.valueAsNumber];
         }));
       }
-      const spec=()=>({...armValues(),...Object.fromEntries(Object.entries(inputs).map(([k,input])=>[k,input.valueAsNumber])),frameOnly:layers.input.value==='frame'});
+      const spec=()=>({frameFinish:timber.input.value,...armValues(),...Object.fromEntries(Object.entries(inputs).map(([k,input])=>[k,input.valueAsNumber])),frameOnly:layers.input.value==='frame'});
       const apply=btn('apply',()=>{insertTemplate(key,spec());dialog.close();},{primary:true});
       let drag=null,frameRequest=0,planScale=1,cutPieces=[];
       function updateCuts(){
@@ -719,6 +721,8 @@
           planScale=scale;
           const x=(480-width*scale)/2,y=(210-depth*scale)/2;
           const rect=(a,b,w,h,component)=>drawing.append(svg('rect',{x:x+a*scale,y:y+b*scale,width:w*scale,height:h*scale,'data-sofa-component':component}));
+          const woodColors={oak:'#bf9969','turkish-walnut':'#8a633e','american-walnut':'#715040',plywood:'#d5b98b'};
+          drawing.style.setProperty('--seating-timber',woodColors[dimensions.frameFinish]);
           for(const m of plan.members)rect(arm+m.x,m.y,m.width,m.depth,'back');
           if(!dimensions.frameOnly){
             for(const piece of pieces.filter(p=>/^(left|right)SofaArm-/.test(p.id))){
@@ -801,8 +805,16 @@
         arms[side].shape.input.value=radius?'rounded':'straight';
         arms[side].radius.input.value=radius||20;
       }
+      preset.input.append(option('walnut-bergere',t('walnutBergere')));
+      preset.input.querySelector('[value="walnut-bergere"]').hidden=!chair;
       preset.input.onchange=()=>{
         if(!preset.input.value)return;
+        if(preset.input.value==='walnut-bergere'&&chair){
+          for(const [name,value] of Object.entries(defaults))inputs[name].value=value;
+          timber.input.value='turkish-walnut';layers.input.value='all';
+          setArm('left',45);setArm('right',45);
+          preset.input.value='';refresh();return;
+        }
         const [left,right]=preset.input.value.split(',').map(Number);
         const max=Math.min(inputs.arm.valueAsNumber,inputs.depth.valueAsNumber)/2;
         if(Number.isFinite(max)&&max>0){setArm('left',Math.min(left,max));setArm('right',Math.min(right,max));refresh();}
@@ -816,11 +828,12 @@
           const saved=JSON.parse(await file.text());
           if(!dialog.open||!guard())return;
           if(saved.format!=='markcad-seating'||saved.version!==1||saved.key!==key)throw Error();
-          const values=saved.dimensions,keys=[...Object.keys(defaults),'leftArmRadius','rightArmRadius'];
+          const values={deckThickness:18,seatFoam:125,backFoam:100,frameFinish:'oak',...saved.dimensions},keys=[...Object.keys(defaults),'leftArmRadius','rightArmRadius'];
           if(!keys.every(name=>Number.isFinite(values?.[name]))||typeof values.frameOnly!=='boolean')throw Error();
           core.seatingAssembly(t,{...values,frameOnly:false});
           for(const name of Object.keys(defaults))inputs[name].value=values[name];
           setArm('left',values.leftArmRadius);setArm('right',values.rightArmRadius);
+          timber.input.value=values.frameFinish;
           layers.input.value=values.frameOnly?'frame':'all';
           refresh();
         }catch{if(dialog.open&&guard())statusLine.textContent=t('invalidSeatingTemplate');}
@@ -1559,7 +1572,7 @@
         if(!geometry){
           try{
             [geometry,library]=await Promise.all([import(new URL('cad-face-sketch.mjs?v=350',scriptBase)),
-              initial===5?import(new URL('cad-materials.mjs?v=336',scriptBase)):null]);
+              initial===5?import(new URL('cad-materials.mjs?v=371',scriptBase)):null]);
           }
           catch{if(panel.isConnected&&sequence===viewSequence){note.textContent=t('previewUnavailable');}return;}
         }

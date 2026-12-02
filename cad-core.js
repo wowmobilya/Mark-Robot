@@ -8,7 +8,7 @@
   'use strict';
   const limits = Object.freeze({parts:256,vertices:128,totalVertices:8192,bytes:2000000,coordinate:1000000});
   const format = 'mark-furniture-cad';
-  const finishes = new Set(['oak','walnut','stone','travertine','american-walnut','turkish-walnut','veined-veneer','striped-veneer','marble-veneer','custom']);
+  const finishes = new Set(['oak','walnut','stone','travertine','american-walnut','turkish-walnut','veined-veneer','striped-veneer','marble-veneer','plywood','foam','custom']);
   const unitFactors = new Map([[1,25.4],[2,304.8],[4,1],[5,10],[6,1000]]);
   function fail(reason) { throw Error(reason); }
   function coordinate(n) {
@@ -374,6 +374,9 @@
   // of the assembly pose so editing the cutting layout cannot move the furniture.
   function seatingAssembly(t, spec) {
     const {width,depth,seats,arm,stock,rail,opening,block,seatDepth}=spec;
+    const {deckThickness:deck=18,seatFoam:pad=125,backFoam=100,frameFinish='oak'}=spec;
+    if(!['oak','turkish-walnut','american-walnut','plywood'].includes(frameFinish)||
+      ![deck,pad,backFoam].every(Number.isFinite)||deck<6||deck>40||pad<30||pad>250||backFoam<25||backFoam>200)fail('badGeometry');
     const span=width-2*arm, gap=8, padWidth=(span-(seats-1)*gap)/seats;
     if(![width,depth,arm,stock,rail,opening,block,seatDepth].every(Number.isFinite)||
       width>5000||depth>2000||!Number.isInteger(seats)||seats<1||seats>6||
@@ -382,12 +385,15 @@
     const braces=Math.max(1,Math.ceil((span-stock)/(opening+stock))-1);
     const plan=sofaFramePlan({width:span,depth,stock,rail,braces});
     if(2*block>plan.insideDepth||block>plan.clearOpening)fail('badGeometry');
-    const pieces=[], feet=100, deck=18, pad=125, seatZ=feet+rail+deck;
+    const pieces=[], feet=100, seatZ=feet+rail+deck;
+    const frameMaterial=frameFinish==='oak'?'frameWood':frameFinish==='plywood'?'plywoodStock':'material_'+frameFinish;
     let sheetX=0, sheetY=0, rowHeight=0;
-    function add(label,w,h,thickness,origin,rotation,material='frameWood',extra={}){
+    function add(label,w,h,thickness,origin,rotation,material=frameMaterial,extra={}){
       if(sheetX&&sheetX+w>6000){sheetX=0;sheetY+=rowHeight+40;rowHeight=0;}
       pieces.push({id:label+'-'+pieces.length,name:t(label),type:'panel',width:w,height:h,
-        x:sheetX,y:sheetY,quantity:1,material:t(material),thickness,pose:{origin,rotation},...extra});
+        x:sheetX,y:sheetY,quantity:1,material:t(material),thickness,pose:{origin,rotation},
+        ...(!['cushionBlank','upholsteredVolume'].includes(material)?{finish:material==='plywoodStock'?'plywood':frameFinish}:{}),
+        ...extra});
       sheetX+=w+40;rowHeight=Math.max(rowHeight,h);
     }
     for(const m of plan.members){
@@ -397,7 +403,7 @@
     }
     const corners=[[arm+stock,stock,0],[width-arm-stock,stock,90],[width-arm-stock,depth-stock,180],[arm+stock,depth-stock,270]];
     for(const [x,y,angle] of corners){
-      add('cornerGusset',block,block,stock,[x,y,feet+rail-stock],[0,0,angle],'frameWood',
+      add('cornerGusset',block,block,stock,[x,y,feet+rail-stock],[0,0,angle],frameMaterial,
         {type:'outline',points:[[0,0],[block,0],[0,block]]});
     }
     // Feet sit beneath both perimeter rails. The middle supports share the
@@ -416,8 +422,8 @@
     }
     for(let i=0;i<seats;i++){
       const x=arm+i*(padWidth+gap);
-      add('seatPad',padWidth,seatDepth,pad,[x,0,seatZ],[0,0,0],'cushionBlank',{type:'rounded',radius:32});
-      add('backPad',padWidth,420,100,[x,depth-stock,seatZ+pad],[90,0,0],'cushionBlank',{type:'rounded',radius:30});
+      add('seatPad',padWidth,seatDepth,pad,[x,0,seatZ],[0,0,0],'cushionBlank',{type:'rounded',radius:32,finish:'foam'});
+      add('backPad',padWidth,420,backFoam,[x,depth-stock,seatZ+pad],[90,0,0],'cushionBlank',{type:'rounded',radius:30,finish:'foam'});
     }
     return {pieces,plan};
   }
