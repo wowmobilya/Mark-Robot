@@ -1,8 +1,8 @@
 // Record the current furniture geometry on a separate canvas using the device encoder.
 const duration=4000, fps=20, maxBytes=12*1024*1024;
-export function videoType(){
+export function videoType(exclude=''){
   if(!globalThis.MediaRecorder?.isTypeSupported||!HTMLCanvasElement.prototype.captureStream)return '';
-  return ['video/mp4;codecs=avc1.42E01E','video/webm;codecs=vp8','video/mp4','video/webm'].find(type=>MediaRecorder.isTypeSupported(type))||'';
+  return ['video/mp4;codecs=avc1.42E01E','video/webm;codecs=vp8','video/mp4','video/webm'].find(type=>(!exclude||extension(type)!==exclude)&&MediaRecorder.isTypeSupported(type))||'';
 }
 export const extension=type=>type.startsWith('video/mp4')?'mp4':'webm';
 
@@ -58,9 +58,14 @@ export async function recordTurntable(solid,type,signal,onProgress){
   }
 }
 
-export function downloadVideo(blob,name){
+export function downloadVideo(blob,name,status){
   const a=document.createElement('a'),url=URL.createObjectURL(blob);
   a.href=url;a.download=(name||'Mark CAD').replace(/[\\/:*?"<>|]/g,'_')+'-360.'+extension(blob.type);
-  document.body.append(a);
-  try{a.click();}finally{a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);}
+  a.textContent=extension(blob.type).toUpperCase()+' · 960 × 540';
+  status.replaceChildren(a);
+  // A phone may require a second, trusted tap to open or save a completed recording.
+  const release=()=>{clearTimeout(expiry);URL.revokeObjectURL(url);a.remove();};
+  const expiry=setTimeout(release,5*60*1000);
+  try{a.click();}catch{/* The visible link remains available. */}
+  return release;
 }
