@@ -14,10 +14,13 @@ PROMPTS = {
     "bed":"a product photo of a bed frame and headboard",
     "nightstand":"a product photo of a bedside nightstand",
     "sofa_frame":"a product photo of a sofa or a couch",
+    "armchair_frame":"a product photo of a lounge chair or an exposed upholstered chair frame",
     "table":"a product photo of a dining table",
     "cabinet":"a product photo of a cabinet with shelves",
     "unknown":"a photo of a scene or object unrelated to furniture",
 }
+# A workshop photo may show the frame before upholstery. Use both views for one category.
+PROMPT_ROWS = [*PROMPTS.items(),("armchair_frame","a photo of an armchair with arms or its bare wooden frame with seat webbing")]
 _lock=Lock()
 
 @lru_cache(maxsize=1)
@@ -27,7 +30,7 @@ def _session():
     import numpy as np
     folder=model_dir()
     tokenizer=Tokenizer.from_file(str(folder/"tokenizer.json"))
-    items=tokenizer.encode_batch(list(PROMPTS.values()))
+    items=tokenizer.encode_batch([text for _,text in PROMPT_ROWS])
     width=max(len(item.ids) for item in items)
     ids=np.array([item.ids+[49407]*(width-len(item.ids)) for item in items],dtype=np.int64)
     masks=np.array([[1]*len(item.ids)+[0]*(width-len(item.ids)) for item in items],dtype=np.int64)
@@ -51,8 +54,10 @@ def classify_image(image_bytes):
         inputs={"input_ids":ids,"attention_mask":masks,"pixel_values":pix.transpose(2,0,1)[None,...]}
         with _lock:
             logits=session.run(["logits_per_image"],{arg.name:inputs[arg.name] for arg in session.get_inputs()})[0][0]
-        prob=np.exp(logits-logits.max());prob/=prob.sum()
-        index=int(prob.argmax()); family=list(PROMPTS)[index]; score=round(float(prob[index]),4)
+        weights=np.exp(logits-logits.max())
+        # Average within each category so a second view doesn't double its prior.
+        grouped={family:float(np.mean([v for (key,_),v in zip(PROMPT_ROWS,weights) if key==family])) for family in PROMPTS}
+        family=max(grouped,key=grouped.get);score=round(grouped[family]/sum(grouped.values()),4)
         return {"family":family if score>=.23 else "unknown","score":score,"source":"local_ai","model":"CLIP ViT-B/32"}
     except (ImportError,OSError,ValueError):
         return None

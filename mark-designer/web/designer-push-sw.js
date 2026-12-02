@@ -17,7 +17,7 @@ self.addEventListener("fetch",event=>{
   const req=event.request,url=new URL(req.url),base=new URL(self.registration.scope);
   if(req.method!=="GET"||url.origin!==base.origin||!url.pathname.startsWith(base.pathname))return;
   const file=url.pathname.slice(base.pathname.length);
-  if(file.startsWith("api/")||!(file===""||/^(?:[\w.-]+|(?:offline|runtime)\/[\w.-]+)\.(?:html|js|mjs|css|svg|json|wasm)$/.test(file)))return;
+  if(file.startsWith("api/")||!(file===""||/^examples\/berjer-(?:finished\.webp|layers\.webp|frame\.mark\.json)$/.test(file)||/^(?:[\w.-]+|(?:offline|runtime)\/[\w.-]+)\.(?:html|js|mjs|css|svg|json|wasm)$/.test(file)))return;
   event.respondWith(fetch(req,{cache:"no-cache"}).catch(()=>offlineAsset(url,base,file)));
 });
 function isDesignerClient(source){

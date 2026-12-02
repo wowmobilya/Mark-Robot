@@ -7,6 +7,14 @@
   const brand=document.createElement("div");brand.className="studio-brand";brand.append(original);
   const wordmark=document.createElement("div");wordmark.innerHTML="<b>مارك ديزاينر</b><small lang='en' dir='ltr'>MARK DESIGNER</small>";brand.append(wordmark);rail.append(brand);
   const nav=document.createElement("nav");nav.className="studio-tools";nav.setAttribute("aria-label","أدوات التصميم");rail.append(nav);
+  nav.setAttribute("role","tablist");
+  if(window===parent){
+    const locale=document.createElement("select");locale.id="studioLanguage";locale.setAttribute("aria-label","لغة المصمم");
+    for(const [code,name] of Object.entries(DesignerLanguage.languageNames)){
+      const option=new Option(name,code);option.lang=code;locale.add(option);
+    }
+    locale.value=DesignerLanguage.current();locale.onchange=()=>DesignerLanguage.choose(locale.value);rail.append(locale);
+  }
   const frame=document.createElement("div");frame.className="studio-body";main.before(rail);main.append(frame);
   const stage=document.querySelector(".visual");stage.classList.add("studio-stage");
   const inspector=document.createElement("section");inspector.className="studio-inspector";
@@ -34,20 +42,63 @@
     const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");svg.setAttribute("viewBox","0 0 24 24");svg.setAttribute("aria-hidden","true");
     const path=document.createElementNS(svg.namespaceURI,"path");path.setAttribute("d",paths[key]);svg.append(path);return svg;
   }
-  function select(id,focus=false){
-    for(const [key] of tabs){const active=key===id;$(key+"Tool").setAttribute("aria-pressed",String(active));$(key+"Panel").hidden=!active;}
-    if(focus&&matchMedia("(max-width: 760px)").matches)inspector.scrollIntoView({block:"start",behavior:"smooth"});
+  const compact=matchMedia("(max-width: 760px)");
+  const session=Math.random().toString(36).slice(2);
+  const previous=document.createElement("button");previous.type="button";previous.className="studio-back studio-previous";
+  previous.append(icon("exit"),document.createTextNode("رجوع"));previous.hidden=true;previous.onclick=()=>history.back();rail.append(previous);
+  let tool="model",zone="preview",depth=0,restoring=false;
+  function activeView(){
+    return ["photo","plan","gallery"].find(key=>$(key+"Pane")&&!$(key+"Pane").hidden)||"plan";
+  }
+  function record(nextZone,replace=false){
+    if(restoring||window.MarkDesignerImmersive?.isOpen())return;
+    zone=nextZone;
+    const old=history.state?.designerNav,view=activeView();
+    if(old?.session===session&&old.tool===tool&&old.view===view&&old.zone===zone)return;
+    const nextDepth=depth+(replace?0:1);
+    try{
+      history[replace?"replaceState":"pushState"]({...history.state,designerNav:{session,tool,view,zone,depth:nextDepth}},"",location.href);
+      depth=nextDepth;previous.hidden=!depth;
+    }catch{}
+  }
+  function reveal(target){
+    target.scrollIntoView({block:"start",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});
+  }
+  function select(id,jump=false,remember=true){
+    tool=id;
+    for(const [key] of tabs){
+      const active=key===id,button=$(key+"Tool");
+      button.setAttribute("aria-selected",String(active));button.tabIndex=active?0:-1;$(key+"Panel").hidden=!active;
+    }
+    if(remember)record("inspector");
+    if(jump){const panel=$(id+"Panel");panel.focus({preventScroll:true});reveal(panel);}
   }
   for(const [id,label,key,children] of tabs){
     const button=document.createElement("button");button.type="button";button.id=id+"Tool";button.title=label;button.append(icon(key),document.createTextNode(label));nav.append(button);
-    const section=document.createElement("div");section.id=id+"Panel";section.className="studio-tool-panel";section.setAttribute("aria-label",label);
+    button.setAttribute("role","tab");
+    const section=document.createElement("div");section.id=id+"Panel";section.className="studio-tool-panel";section.tabIndex=-1;section.setAttribute("role","tabpanel");section.setAttribute("aria-labelledby",button.id);
     const head=document.createElement("h2");head.className="studio-tool-title";head.textContent=label;section.append(head,...children);
-    inspector.append(section);button.setAttribute("aria-controls",section.id);button.onclick=()=>select(id,true);
+    inspector.append(section);button.setAttribute("aria-controls",section.id);button.onclick=()=>select(id,compact.matches);
   }
+  function orientTabs(){nav.setAttribute("aria-orientation",compact.matches?"horizontal":"vertical");}
+  compact.addEventListener("change",orientTabs);orientTabs();
+  nav.addEventListener("keydown",event=>{
+    const index=tabs.findIndex(([key])=>$(key+"Tool")===event.target);
+    if(index<0||event.altKey||event.ctrlKey||event.metaKey)return;
+    let next=index;
+    if(event.key==="Home")next=0;
+    else if(event.key==="End")next=tabs.length-1;
+    else if(compact.matches&&["ArrowRight","ArrowLeft"].includes(event.key)){
+      next+=(event.key==="ArrowRight"?1:-1)*(document.documentElement.dir==="rtl"?-1:1);
+    }else if(!compact.matches&&["ArrowDown","ArrowUp"].includes(event.key))next+=event.key==="ArrowDown"?1:-1;
+    else return;
+    event.preventDefault();const id=tabs[(next+tabs.length)%tabs.length][0];select(id);$(id+"Tool").focus();
+  });
   window.mountCadReferences?.($("filesPanel"));
   const mark=element(".mark-job");mark.classList.add("studio-mark");inspector.prepend(mark);
   const notice=$("modeNotice");const preferences=group("خيارات مارك",element(".job-controls"),notice);mark.append(preferences);
-  const previewButton=document.createElement("button");previewButton.type="button";previewButton.className="return-preview secondary";previewButton.textContent="الرجوع إلى المعاينة";previewButton.onclick=()=>{tab(true);stage.scrollIntoView({block:"start",behavior:"smooth"});};inspector.append(previewButton);
+  const previewButton=document.createElement("button");previewButton.type="button";previewButton.className="return-preview secondary";previewButton.textContent="الرجوع إلى المعاينة";
+  previewButton.onclick=()=>{record("preview");$(activeView()+"Tab").focus({preventScroll:true});reveal(stage);};inspector.append(previewButton);
   const stageHead=stage.querySelector(".section-head h2");stageHead.textContent="معاينة الموديل";
   $("planTab").textContent="مجسّم 3D";$("photoTab").textContent="صورة المرجع";
   const details=document.createElement("div");details.className="stage-details";stage.querySelector(".section-head").after(details);
@@ -73,8 +124,11 @@
   }
   document.addEventListener("designer-model-updated",update);form.addEventListener("input",update);form.addEventListener("change",update);form.addEventListener("click",()=>setTimeout(update,0));
   form.addEventListener("invalid",event=>{const panel=event.target.closest(".studio-tool-panel");if(panel)select(panel.id.replace(/Panel$/,""));},true);
-  $("viewJobResults").addEventListener("click",()=>select("files",true));
-  const jump=document.createElement("button");jump.type="button";jump.className="studio-export";jump.textContent="تصدير";jump.prepend(icon("export"));jump.onclick=()=>select("files",true);details.append(jump);
+  function openFiles(){select("files",true);}
+  $("viewJobResults").addEventListener("click",()=>{
+    select("files");const list=element(".recent-jobs");list.tabIndex=-1;list.focus({preventScroll:true});reveal(list);
+  });
+  const jump=document.createElement("button");jump.type="button";jump.className="studio-export";jump.textContent="تصدير";jump.prepend(icon("export"));jump.onclick=openFiles;details.append(jump);
   const describe=document.createElement("button");
   describe.type="button";describe.id="describeCurrent";describe.className="secondary";
   describe.textContent="توجيه مارك";describe.setAttribute("aria-controls","brief");
@@ -103,7 +157,34 @@
     [parent.document.documentElement,parent.document.body].forEach(el=>observer.observe(el,{attributes:true,attributeFilter:["data-theme","class","style"]}));
     window.addEventListener("pagehide",()=>observer.disconnect(),{once:true});
   }catch{}
-  select("model");update();$("planTab").click();document.body.classList.add("studio-ready");
+  select("model",false,false);update();$("planTab").click();record("preview",true);
+  // Snapshot programmatic model/photo changes before the next navigation gesture.
+  function snapshot(event){if(event.isTrusted)record(zone,true);}
+  rail.addEventListener("click",snapshot,true);stage.addEventListener("click",snapshot,true);inspector.addEventListener("click",snapshot,true);nav.addEventListener("keydown",snapshot,true);
+  stage.querySelector(".switch").addEventListener("click",event=>{
+    if(event.isTrusted&&event.target.closest("button")?.id===activeView()+"Tab")record("preview");
+  });
+  inspector.addEventListener("click",event=>{
+    if(event.isTrusted&&history.state?.designerNav?.view!==activeView())record("preview");
+  });
+  window.addEventListener("popstate",event=>{
+    const route=event.state?.designerNav;
+    if(route?.session!==session||window.MarkDesignerImmersive?.isOpen()||event.state?.markViewer)return;
+    restoring=true;
+    try{
+      depth=route.depth;previous.hidden=!depth;zone=route.zone;select(route.tool,false,false);
+      if(route.view!==activeView()){
+        if(route.view==="gallery")window.MarkGallery?.resume();else $(route.view+"Tab")?.click();
+      }
+      const target=zone==="preview"?$(activeView()+"Tab"):$(route.tool+(compact.matches?"Panel":"Tool"));
+      target.focus({preventScroll:true});if(compact.matches)reveal(zone==="preview"?stage:target);
+    }finally{restoring=false;}
+  });
+  document.addEventListener("keydown",event=>{
+    if(event.key!=="Escape"||event.defaultPrevented||!depth||window.MarkDesignerImmersive?.isOpen()||document.querySelector("dialog[open]"))return;
+    event.preventDefault();history.back();
+  });
+  document.body.classList.add("studio-ready");
 })();
 
 

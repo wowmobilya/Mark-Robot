@@ -7,7 +7,7 @@ import threading
 
 from design_tools import DIGITS, NUMBER, SCALE, UNIT, parse_brief
 
-FAMILIES = ("table","nested_tables","console","cabinet","coffee_table","side_table","tv_console","bed","nightstand","dresser","wardrobe","sofa_frame")
+FAMILIES = ("table","nested_tables","console","cabinet","coffee_table","side_table","tv_console","bed","nightstand","dresser","wardrobe","sofa_frame","armchair_frame")
 SHAPES = ("rectangular","rounded_rectangle","oval","round")
 DIMENSIONS = ("width","depth","height","thickness")
 SLOTS = threading.BoundedSemaphore(1)
@@ -31,6 +31,7 @@ STATUS = {
     "unreachable":"استُخدم محلّل القواعد. تعذّر الاتصال بـ Ollama على جهاز الورشة.",
     "no_model":"استُخدم محلّل القواعد. لا يوجد نموذج محلي متاح للتفسير.",
     "invalid":"استُخدم محلّل القواعد. تعذّر التحقق من تفسير النموذج المحلي.",
+    "qwen_unavailable":"استُخدم محلّل القواعد. تعذّر التحقق من جواب نموذج الورشة المحلي.",
     "busy":"استُخدم محلّل القواعد. النموذج المحلي مشغول.",
 }
 # Exact unit + numeric token is independently converted here, never accepted from LLM arithmetic.
@@ -98,6 +99,7 @@ def _merge(base, draft, text):
     measures=draft["measurements"]
     if not isinstance(unknown,list) or len(unknown)>8 or not isinstance(measures,list) or len(measures)>4:
         raise ValueError("Invalid arrays")
+    proposed_axes = set()
     for item in measures:
         if not isinstance(item,dict) or set(item)!={"axis","quote"} or item["axis"] not in DIMENSIONS:
             raise ValueError("Invalid measurement")
@@ -105,10 +107,15 @@ def _merge(base, draft, text):
         if not isinstance(quote,str) or not 1<=len(quote)<=180 or quote not in text:
             raise ValueError("Unverified measurement")
         matches=MEASURE.findall(quote.lower().translate(DIGITS))
-        if len(matches)==1:
-            n,unit=matches[0]; value=float(n.replace(",","."))*MORE_UNITS.get(unit,SCALE.get(unit,1))
-            if 0<value<=50000:
-                result["dimensions_mm"].setdefault(item["axis"],round(value,4))
+        axis=item["axis"]
+        if len(matches)!=1 or axis in proposed_axes:
+            raise ValueError("Ambiguous measurement")
+        proposed_axes.add(axis)
+        n,unit=matches[0]
+        value=round(float(n.replace(",","."))*MORE_UNITS.get(unit,SCALE.get(unit,1)),4)
+        if not 0<value<=50000 or result["dimensions_mm"].get(axis,value)!=value:
+            raise ValueError("Conflicting measurement")
+        result["dimensions_mm"][axis]=value
     for detail in unknown:
         if not isinstance(detail,str) or not 1<=len(detail)<=180 or detail not in text:
             raise ValueError("Unverified detail")
@@ -129,11 +136,24 @@ def interpret_brief(text):
         if unsupported:
             notes.append("تفاصيل موصوفة تحتاج تصميمًا منفصلًا: "+"، ".join(unsupported))
         return {**base,"interpretation":{"engine":"rules","reason":reason},"notes":notes,"unsupported_details":unsupported}
-    if os.getenv("MARK_DESIGNER_OLLAMA","auto").lower() in {"0","off","false"}:
+    qwen=bool(os.getenv("MARK_DESIGNER_QWEN_URL","").strip())
+    if not qwen and os.getenv("MARK_DESIGNER_OLLAMA","auto").lower() in {"0","off","false"}:
         return fallback("disabled")
     if not SLOTS.acquire(blocking=False):
         return fallback("busy")
     try:
+        if qwen:
+            from local_qwen import completion
+            try:
+                answer=completion([{"role":"system","content":SYSTEM},{"role":"user","content":text}],
+                                  max_tokens=750,timeout=30,schema=SCHEMA)
+                if not isinstance(answer,str) or len(answer)>20000:
+                    raise ValueError("Missing structured brief")
+                result=_merge(base,json.loads(answer),text)
+            except (OSError,ValueError,TypeError,KeyError,http.client.HTTPException):
+                return fallback("qwen_unavailable")
+            result["interpretation"]={"engine":"workshop_qwen"}
+            return result
         try:
             name=_installed()
         except (OSError,ValueError,http.client.HTTPException,TypeError,AttributeError):

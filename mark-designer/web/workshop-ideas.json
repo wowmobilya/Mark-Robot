@@ -1,0 +1,283 @@
+{
+  "version": 1,
+  "items": [
+    {
+      "id": "foam-density-ifd",
+      "kind": "material",
+      "source": {
+        "label": "PFA · Foam Performance",
+        "url": "https://pfa.org/foam-performance/"
+      },
+      "keywords": [
+        "فوم",
+        "اسفنج",
+        "foam",
+        "sünger",
+        "mousse",
+        "пена",
+        "IFD"
+      ],
+      "locales": {
+        "ar": {
+          "title": "إسفنج المقعد والكثافة والصلابة",
+          "note": "تصف الكثافة كتلة الإسفنج لكل حجم. يقيس IFD القوة اللازمة لضغط العينة إلى عمق محدد. عند مقارنة عينتين دوّن الكثافة ووحدتها ونتيجة IFD وطريقة القياس، ثم جرّبهما بسماكة الوسادة المقصودة."
+        },
+        "en": {
+          "title": "Seat foam density and firmness",
+          "note": "Density measures mass per volume. IFD measures the force needed to indent a sample to a stated depth. Record both values, units and test conditions. Compare samples at the intended cushion thickness."
+        },
+        "tr": {
+          "title": "Oturum süngerinde yoğunluk ve sertlik",
+          "note": "Yoğunluk birim hacimdeki kütledir. IFD, numuneyi belirli bir derinliğe bastırmak için gereken kuvvettir. İki değeri, birimleri ve test koşullarını kaydedip numuneleri minder kalınlığında deneyin."
+        },
+        "fr": {
+          "title": "Densité et fermeté de la mousse d’assise",
+          "note": "La densité exprime une masse par volume. L’IFD mesure la force nécessaire pour enfoncer un échantillon à une profondeur donnée. Notez les deux valeurs, les unités et les conditions d’essai. Comparez les mousses à l’épaisseur prévue pour le coussin."
+        },
+        "ru": {
+          "title": "Плотность и жёсткость поролона сиденья",
+          "note": "Плотность — масса на единицу объёма. IFD — сила, необходимая для вдавливания образца на заданную глубину. Запишите оба значения, единицы и условия испытания. Сравните образцы при проектной толщине подушки."
+        }
+      }
+    },
+    {
+      "id": "birch-plywood-stock",
+      "kind": "material",
+      "source": {
+        "label": "WISA · WISA-Birch",
+        "url": "https://www.wisaplywood.com/products/wisa-birch/"
+      },
+      "keywords": [
+        "كونتر",
+        "كونتره",
+        "خشب معاكس",
+        "plywood",
+        "panel",
+        "kontrplak",
+        "contreplaqué",
+        "фанера"
+      ],
+      "locales": {
+        "ar": {
+          "title": "ألواح البتولا لقطع الهيكل",
+          "note": "تعرض WISA سماكات ومقاسات إنتاج متعددة. اختر صنف اللوح الفعلي ثم قس سماكته قبل ضبط فتحة التعشيق. سجّل مقاس اللوح واتجاه وجهه مع قائمة القص."
+        },
+        "en": {
+          "title": "Birch plywood for frame parts",
+          "note": "WISA lists several sheet sizes and thicknesses. Identify the actual panel and measure its thickness before sizing a slot. Record the sheet size and face grain direction on the cut list."
+        },
+        "tr": {
+          "title": "İskelet parçaları için huş kontrplak",
+          "note": "WISA farklı levha ölçüleri ve kalınlıkları listeler. Geçme yuvasını ölçülendirmeden önce ürünü belirleyip gerçek kalınlığını ölçün. Levha ölçüsünü ve yüz lif yönünü kesim listesine yazın."
+        },
+        "fr": {
+          "title": "Contreplaqué de bouleau pour l’ossature",
+          "note": "WISA propose plusieurs formats et épaisseurs. Identifiez le panneau et mesurez son épaisseur avant de coter une rainure. Inscrivez le format et le sens du fil de face sur la fiche de débit."
+        },
+        "ru": {
+          "title": "Берёзовая фанера для каркаса",
+          "note": "WISA выпускает листы разных форматов и толщин. Уточните марку и измерьте толщину перед расчётом паза. В карту раскроя внесите формат листа и направление волокон наружного слоя."
+        }
+      }
+    },
+    {
+      "id": "seat-webbing",
+      "kind": "material",
+      "source": {
+        "label": "INTES · Elastic webbing",
+        "url": "https://www.inteswebbing.com/en/"
+      },
+      "keywords": [
+        "حزام",
+        "تنجيد",
+        "webbing",
+        "suspension",
+        "kolon",
+        "sangle",
+        "ремень"
+      ],
+      "locales": {
+        "ar": {
+          "title": "أشرطة التعليق تحت المقعد",
+          "note": "تورد INTES أشرطة مطاطية لهياكل المقاعد الخشبية. اطلب ورقة الصنف المحدد التي تبيّن عرضه واستطالته وتثبيته وشدّه عند التركيب. دوّن الصنف وطول الفتحة في تجربة المقعد."
+        },
+        "en": {
+          "title": "Elastic seat webbing",
+          "note": "INTES supplies elastic webbing for wooden seat frames. Obtain the chosen product’s width, elongation, attachment and installation tension from its supplier. Record the product and clear span on the seat trial."
+        },
+        "tr": {
+          "title": "Oturum altında elastik kolon",
+          "note": "INTES ahşap oturma iskeletleri için elastik kolon üretir. Seçilen kolonun enini, uzamasını, bağlantısını ve montaj gerginliğini tedarikçiden öğrenin. Denemeye ürün kodunu ve net açıklığı yazın."
+        },
+        "fr": {
+          "title": "Sangles élastiques sous l’assise",
+          "note": "INTES fournit des sangles pour cadres d’assise en bois. Demandez au fournisseur la largeur, l’allongement, la fixation et la tension de pose de la référence choisie. Notez la référence et la portée libre sur l’essai."
+        },
+        "ru": {
+          "title": "Эластичные ленты под сиденьем",
+          "note": "INTES выпускает эластичные ленты для деревянных рам сидений. Запросите ширину, удлинение, крепление и монтажное натяжение для выбранного артикула. Запишите артикул и свободный пролёт испытательного сиденья."
+        }
+      }
+    },
+    {
+      "id": "curved-upholstered-arms",
+      "kind": "workshop-idea",
+      "source": {
+        "label": "Columbia Forest Products · Radius Bending Plywood",
+        "url": "https://www.columbiaforestproducts.com/plywood/radius-bending-plywood"
+      },
+      "keywords": [
+        "مسند",
+        "ذراع",
+        "كرسي",
+        "برجير",
+        "bergère",
+        "armchair",
+        "kolçak",
+        "fauteuil",
+        "кресло"
+      ],
+      "locales": {
+        "ar": {
+          "title": "ذراع منجّد منحني",
+          "note": "ارسم خط الذراع الخارجي ثم افصل سماكة الحشو عن شكل الهيكل. جرّب قالباً بالحجم الحقيقي. يمكن تجربة لوح Radius ككسوة منحنية، ويصنّفه المصنع للاستعمال غير الإنشائي. يحتاج الهيكل الحامل إلى تصميم مستقل."
+        },
+        "en": {
+          "title": "Curved upholstered chair arm",
+          "note": "Trace the outer arm profile, then allow for padding to draw the frame beneath. Try a full-size template. Radius bending plywood is a candidate for the curved skin. Its manufacturer specifies nonstructural use. Design the load-bearing frame separately."
+        },
+        "tr": {
+          "title": "Kavisli döşemeli kolçak",
+          "note": "Dış kolçak profilini çizin, sonra dolgu payını düşerek iç iskeleti çizin. Tam boy şablon deneyin. Radius bükülebilir kontrplak kavisli kaplamada denenebilir. Üretici taşıyıcı kullanım öngörmüyor. Taşıyıcı iskeleti ayrıca tasarlayın."
+        },
+        "fr": {
+          "title": "Accoudoir courbe rembourré",
+          "note": "Tracez le contour extérieur, puis déduisez le rembourrage pour dessiner l’ossature. Essayez un gabarit grandeur nature. Le panneau cintrable Radius peut habiller la courbe. Le fabricant le réserve aux usages non structurels. Dimensionnez l’ossature séparément."
+        },
+        "ru": {
+          "title": "Изогнутый мягкий подлокотник",
+          "note": "Начертите наружный контур подлокотника и вычтите толщину набивки, чтобы получить профиль каркаса. Проверьте полноразмерный шаблон. Гибкая фанера Radius подходит для пробной обшивки. Производитель указывает ненесущую область применения. Несущий каркас требует отдельного расчёта."
+        }
+      }
+    },
+    {
+      "id": "exposed-sawn-legs",
+      "kind": "workshop-idea",
+      "source": {
+        "label": "Woodcraft · Composing with Grain",
+        "url": "https://www.woodcraft.com/blogs/wood/composing-with-grain"
+      },
+      "keywords": [
+        "قوائم",
+        "رجل",
+        "خشب",
+        "grain",
+        "legs",
+        "ayak",
+        "pied",
+        "ножки"
+      ],
+      "locales": {
+        "ar": {
+          "title": "رجل كرسي خشبية ظاهرة مقصوصة بالمنشار",
+          "note": "ارسم جانبي الرجل على قالبين وضعهما على القطعة الخام. تتبّع اتجاه الألياف عند الانحناء والمقطع الرفيع. سجّل وصلة الرجل بالعارضة وصوّر عينة التجميع قبل اعتماد شكل الرجل."
+        },
+        "en": {
+          "title": "Exposed sawn wooden chair leg",
+          "note": "Draw the leg in two views and lay the templates on the blank. Follow the grain through the bend and narrow sections. Record the rail joint and inspect a trial assembly before adopting the profile."
+        },
+        "tr": {
+          "title": "Masif ahşaptan kesilmiş görünür sandalye ayağı",
+          "note": "Ayağın iki görünüşünü çizip şablonları taslağa yerleştirin. Kavis ve dar kesitlerde lif yönünü izleyin. Kayıt bağlantısını belgeleyip profili kabul etmeden önce deneme montajını inceleyin."
+        },
+        "fr": {
+          "title": "Pied de chaise apparent découpé dans le bois",
+          "note": "Dessinez deux vues du pied et posez les gabarits sur le carrelet. Suivez le fil dans la courbe et les sections étroites. Documentez l’assemblage avec la traverse et examinez un montage d’essai avant de retenir le profil."
+        },
+        "ru": {
+          "title": "Открытая выпиленная деревянная ножка стула",
+          "note": "Начертите ножку в двух проекциях и приложите шаблоны к заготовке. Проверьте ход волокон на изгибе и в узких местах. Зафиксируйте узел с царгой и проверьте пробную сборку перед утверждением профиля."
+        }
+      }
+    },
+    {
+      "id": "unidentified-recliner",
+      "kind": "workshop-idea",
+      "source": {
+        "label": "Leggett & Platt · Mechanism Label Identification (PDF)",
+        "url": "https://lphomefurniture.com/document/load/lp-home-furniture-mechanism-label-identification.pdf"
+      },
+      "keywords": [
+        "ريلاكس",
+        "ريكلاينر",
+        "ميكانيزم",
+        "إمالة",
+        "recliner",
+        "motion",
+        "mekanizma",
+        "inclinable",
+        "реклайнер"
+      ],
+      "locales": {
+        "ar": {
+          "title": "كرسي قد يكون قابلاً للإمالة وآليته مجهولة",
+          "note": "التصنيف الأولي للصورة الثالثة هو كرسي يحتاج إلى فحص آليته. اطلب صورة أسفل المقعد وملصق الموديل ثم طابقه مع رسم المورد. تبقى نقاط التثبيت ومسار الحركة مجهولين حتى ذلك الحين."
+        },
+        "en": {
+          "title": "Possible recliner with unidentified mechanism",
+          "note": "Treat the third chair reference as an identification task. Request an underside view and the mechanism label, then match its model to a supplier drawing. The mounting points and travel remain unknown until identified."
+        },
+        "tr": {
+          "title": "Mekanizması bilinmeyen olası yatar koltuk",
+          "note": "Üçüncü koltuk referansında önce mekanizmayı tanımlayın. Alt görünüşü ve mekanizma etiketini isteyin, ardından modeli tedarikçinin çizimiyle eşleştirin. Bağlantı noktaları ve hareket mesafesi tanımlamaya kadar belirsizdir."
+        },
+        "fr": {
+          "title": "Fauteuil éventuellement inclinable à mécanisme inconnu",
+          "note": "Pour le troisième fauteuil, commencez par identifier le mécanisme. Demandez une vue du dessous et la plaque du modèle, puis comparez-la au dessin du fournisseur. Les fixations et la course restent à déterminer."
+        },
+        "ru": {
+          "title": "Возможное кресло-реклайнер с неизвестным механизмом",
+          "note": "Сначала установите тип механизма третьего кресла. Запросите вид снизу и фото маркировки, затем сверьте модель с чертежом поставщика. До идентификации точки крепления и диапазон хода неизвестны."
+        }
+      }
+    },
+    {
+      "id": "wood-sofa-frame-study",
+      "kind": "inspiration",
+      "source": {
+        "label": "Pinterest · أبو زوهر · كنب خشب",
+        "url": "https://www.pinterest.com/abu_zoher_1/%D9%83%D9%86%D8%A8-%D8%AE%D8%B4%D8%A8/"
+      },
+      "keywords": [
+        "كنب خشب",
+        "Pinterest",
+        "sofa",
+        "kanepe",
+        "canapé",
+        "диван"
+      ],
+      "locales": {
+        "ar": {
+          "title": "كنب خشب · مرجع بصري للهياكل والتنجيد",
+          "note": "قارن شكل الكنبة المنجّدة بهيكلها المفتوح. احفظ ملاحظات منفصلة عن شكل الذراع ودعم المقعد وميل الظهر. خذ مقاس الجانب وبيانات الآلية من القطعة الفعلية قبل تعديل القالب."
+        },
+        "en": {
+          "title": "Wooden sofas · visual frame studies",
+          "note": "Compare an upholstered outline with an open frame. Record the arm profile, seat support and back rake separately. Obtain side dimensions and mechanism specifications from the actual piece before editing a template."
+        },
+        "tr": {
+          "title": "Ahşap kanepeler · görsel iskelet incelemesi",
+          "note": "Döşemeli dış hatları açık iskeletle karşılaştırın. Kol profili, oturma desteği ve sırt eğimini ayrı ayrı not edin. Şablonu değiştirmeden önce yan ölçüleri ve mekanizma bilgilerini gerçek parçadan alın."
+        },
+        "fr": {
+          "title": "Canapés bois · références visuelles d’ossature",
+          "note": "Comparez le contour garni à une ossature ouverte. Relevez séparément le profil de l’accoudoir, la suspension et l’inclinaison du dossier. Mesurez le côté et identifiez le mécanisme sur la pièce avant de modifier le gabarit."
+        },
+        "ru": {
+          "title": "Деревянные диваны · визуальные примеры каркасов",
+          "note": "Сопоставьте силуэт с обивкой и открытый каркас. Отдельно опишите подлокотник, опору сиденья и наклон спинки. Перед изменением шаблона снимите боковые размеры и уточните характеристики механизма на изделии."
+        }
+      }
+    }
+  ]
+}

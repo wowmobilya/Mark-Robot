@@ -109,8 +109,9 @@ function orbitFinish(material,colorHex){
   if(/travert|تراف|تراڤ/.test(name))return wood("travertine",[.82,.76,.65],[700,430]);
   if(/marble|mermer|رخام/.test(name))return wood("marble",[.88,.89,.88],[760,700]);
   if(/turkish_walnut|turkish walnut|türk.*ceviz|جوز.*تركي/.test(name))return wood("turkish_walnut",[.54,.36,.22],[890,340]);
+  if(/plywood|kontrplak|contreplaqu|фанер|كونتر|ابلكاش|رقائقي/.test(name))return wood("birch_plywood",[.83,.72,.53],[650,300]);
   if(/oak|بلوط|meşe/.test(name))return wood("oak",[.72,.55,.36],[800,330]);
-  if(/walnut|جوز|ceviz/.test(name))return wood("american_walnut",[.45,.30,.21],[980,390]);
+  if(/walnut|جوز|ceviz|noyer|орех/.test(name))return wood("american_walnut",[.45,.30,.21],[980,390]);
   const hex=/^#[0-9a-f]{6}$/i;
   if(hex.test(name)||/mdf|paint|lacquer|دهان|أبيض|كريمي|أسود|رصاصي|cream|white|ivory|black|gr[ae]y/.test(name)){
     const value=hex.test(colorHex)?colorHex:name;
@@ -142,6 +143,9 @@ function orbitTexture(kind){
       const curl=y+.20*(noise(x,y,4,3)-.5)+.035*Math.sin(4*Math.PI*x);
       const ribbon=Math.cos(2*Math.PI*(12*curl+.7*noise(x,y,3,5)));
       tone=.21*ribbon+.23*(noise(x,curl,8,61)-.5);
+    }else if(kind==="birch_plywood"){
+      const bend=y+.055*(noise(x,y,4,4)-.5);
+      tone=.24*(noise(x,bend,3,34)-.5)+.13*(noise(x,bend,10,80)-.5);
     }else if(kind==="oak"){
       const bent=y+.047*(noise(x,y,3,5)-.5);
       const pores=Math.max(0,noise(x,bent,22,88)-.56);

@@ -1,0 +1,539 @@
+{
+  "format": "mark-designer-project",
+  "version": 1,
+  "model": {
+    "name": "Berjer 720",
+    "material": "Walnut",
+    "parameters": {
+      "family": "armchair_frame",
+      "width": 720,
+      "depth": 760,
+      "height": 830,
+      "thickness": 18,
+      "count": 2,
+      "material": "Walnut",
+      "shape": "rectangular",
+      "joint": "dowels",
+      "name": "Berjer 720"
+    },
+    "parts": [
+      {
+        "id": "Front-leg-L",
+        "plane": "yz",
+        "origin": [
+          19.799999999999997,
+          0,
+          0
+        ],
+        "outline": [
+          [
+            0,
+            0
+          ],
+          [
+            55.48,
+            0
+          ],
+          [
+            357.2,
+            568.5500000000001
+          ],
+          [
+            298.68,
+            568.5500000000001
+          ]
+        ],
+        "thickness": 36
+      },
+      {
+        "id": "Rear-leg-L",
+        "plane": "yz",
+        "origin": [
+          19.799999999999997,
+          0,
+          0
+        ],
+        "outline": [
+          [
+            676.4,
+            0
+          ],
+          [
+            731.88,
+            0
+          ],
+          [
+            415.72,
+            568.5500000000001
+          ],
+          [
+            357.2,
+            568.5500000000001
+          ]
+        ],
+        "thickness": 36
+      },
+      {
+        "id": "Armrest-L",
+        "plane": "xy",
+        "origin": [
+          0,
+          49.4,
+          568.5500000000001
+        ],
+        "outline": [
+          [
+            0,
+            0
+          ],
+          [
+            75.6,
+            0
+          ],
+          [
+            75.6,
+            600.4
+          ],
+          [
+            0,
+            600.4
+          ]
+        ],
+        "thickness": 27,
+        "stockType": "straight_timber",
+        "stockAxis": "v"
+      },
+      {
+        "id": "Seat-side-L",
+        "plane": "yz",
+        "origin": [
+          55.8,
+          60.800000000000004,
+          247.33999999999997
+        ],
+        "outline": [
+          [
+            0,
+            0
+          ],
+          [
+            575.6,
+            0
+          ],
+          [
+            575.6,
+            76.36
+          ],
+          [
+            0,
+            76.36
+          ]
+        ],
+        "thickness": 36,
+        "stockType": "straight_timber",
+        "stockAxis": "u"
+      },
+      {
+        "id": "Back-upright-L",
+        "plane": "yz",
+        "origin": [
+          55.8,
+          0,
+          323.7
+        ],
+        "outline": [
+          [
+            562.4,
+            0
+          ],
+          [
+            636.4,
+            0
+          ],
+          [
+            760,
+            506.3
+          ],
+          [
+            703,
+            506.3
+          ]
+        ],
+        "thickness": 36
+      },
+      {
+        "id": "Front-leg-R",
+        "plane": "yz",
+        "origin": [
+          664.2,
+          0,
+          0
+        ],
+        "outline": [
+          [
+            0,
+            0
+          ],
+          [
+            55.48,
+            0
+          ],
+          [
+            357.2,
+            568.5500000000001
+          ],
+          [
+            298.68,
+            568.5500000000001
+          ]
+        ],
+        "thickness": 36
+      },
+      {
+        "id": "Rear-leg-R",
+        "plane": "yz",
+        "origin": [
+          664.2,
+          0,
+          0
+        ],
+        "outline": [
+          [
+            676.4,
+            0
+          ],
+          [
+            731.88,
+            0
+          ],
+          [
+            415.72,
+            568.5500000000001
+          ],
+          [
+            357.2,
+            568.5500000000001
+          ]
+        ],
+        "thickness": 36
+      },
+      {
+        "id": "Armrest-R",
+        "plane": "xy",
+        "origin": [
+          644.4,
+          49.4,
+          568.5500000000001
+        ],
+        "outline": [
+          [
+            0,
+            0
+          ],
+          [
+            75.6,
+            0
+          ],
+          [
+            75.6,
+            600.4
+          ],
+          [
+            0,
+            600.4
+          ]
+        ],
+        "thickness": 27,
+        "stockType": "straight_timber",
+        "stockAxis": "v"
+      },
+      {
+        "id": "Seat-side-R",
+        "plane": "yz",
+        "origin": [
+          628.2,
+          60.800000000000004,
+          247.33999999999997
+        ],
+        "outline": [
+          [
+            0,
+            0
+          ],
+          [
+            575.6,
+            0
+          ],
+          [
+            575.6,
+            76.36
+          ],
+          [
+            0,
+            76.36
+          ]
+        ],
+        "thickness": 36,
+        "stockType": "straight_timber",
+        "stockAxis": "u"
+      },
+      {
+        "id": "Back-upright-R",
+        "plane": "yz",
+        "origin": [
+          628.2,
+          0,
+          323.7
+        ],
+        "outline": [
+          [
+            562.4,
+            0
+          ],
+          [
+            636.4,
+            0
+          ],
+          [
+            760,
+            506.3
+          ],
+          [
+            703,
+            506.3
+          ]
+        ],
+        "thickness": 36
+      },
+      {
+        "id": "Seat-front",
+        "plane": "xz",
+        "origin": [
+          91.8,
+          60.800000000000004,
+          247.33999999999997
+        ],
+        "outline": [
+          [
+            0,
+            0
+          ],
+          [
+            536.4,
+            0
+          ],
+          [
+            536.4,
+            76.36
+          ],
+          [
+            0,
+            76.36
+          ]
+        ],
+        "thickness": 36,
+        "stockType": "straight_timber",
+        "stockAxis": "u"
+      },
+      {
+        "id": "Seat-rear",
+        "plane": "xz",
+        "origin": [
+          91.8,
+          600.4,
+          247.33999999999997
+        ],
+        "outline": [
+          [
+            0,
+            0
+          ],
+          [
+            536.4,
+            0
+          ],
+          [
+            536.4,
+            76.36
+          ],
+          [
+            0,
+            76.36
+          ]
+        ],
+        "thickness": 36,
+        "stockType": "straight_timber",
+        "stockAxis": "u"
+      },
+      {
+        "id": "Back-top",
+        "plane": "xz",
+        "origin": [
+          91.8,
+          710.6,
+          778.8388
+        ],
+        "outline": [
+          [
+            0,
+            0
+          ],
+          [
+            536.4,
+            0
+          ],
+          [
+            536.4,
+            51.1612
+          ],
+          [
+            0,
+            51.1612
+          ]
+        ],
+        "thickness": 25.840000000000003,
+        "stockType": "straight_timber",
+        "stockAxis": "u"
+      },
+      {
+        "id": "Back-lower",
+        "plane": "xz",
+        "origin": [
+          91.8,
+          600.4,
+          323.7
+        ],
+        "outline": [
+          [
+            0,
+            0
+          ],
+          [
+            536.4,
+            0
+          ],
+          [
+            536.4,
+            48.870400000000004
+          ],
+          [
+            0,
+            48.870400000000004
+          ]
+        ],
+        "thickness": 25.840000000000003,
+        "stockType": "straight_timber",
+        "stockAxis": "u"
+      },
+      {
+        "id": "Ply-gusset-front-L",
+        "plane": "xy",
+        "origin": [
+          91.8,
+          96.80000000000001,
+          247.33999999999997
+        ],
+        "outline": [
+          [
+            0,
+            0
+          ],
+          [
+            107.28,
+            0
+          ],
+          [
+            0,
+            107.28
+          ]
+        ],
+        "thickness": 18,
+        "material": "Birch plywood"
+      },
+      {
+        "id": "Ply-gusset-front-R",
+        "plane": "xy",
+        "origin": [
+          628.2,
+          96.80000000000001,
+          247.33999999999997
+        ],
+        "outline": [
+          [
+            0,
+            0
+          ],
+          [
+            -107.28,
+            0
+          ],
+          [
+            0,
+            107.28
+          ]
+        ],
+        "thickness": 18,
+        "material": "Birch plywood"
+      },
+      {
+        "id": "Ply-gusset-rear-L",
+        "plane": "xy",
+        "origin": [
+          91.8,
+          600.4,
+          247.33999999999997
+        ],
+        "outline": [
+          [
+            0,
+            0
+          ],
+          [
+            107.28,
+            0
+          ],
+          [
+            0,
+            -107.28
+          ]
+        ],
+        "thickness": 18,
+        "material": "Birch plywood"
+      },
+      {
+        "id": "Ply-gusset-rear-R",
+        "plane": "xy",
+        "origin": [
+          628.2,
+          600.4,
+          247.33999999999997
+        ],
+        "outline": [
+          [
+            0,
+            0
+          ],
+          [
+            -107.28,
+            0
+          ],
+          [
+            0,
+            -107.28
+          ]
+        ],
+        "thickness": 18,
+        "material": "Birch plywood"
+      }
+    ],
+    "assembly": [
+      "جمّع الجانبين والعارضتين، ثم راجع التعامد.",
+      "ركّب مدعّمات الكونترا والظهر المائل ومسنَدي الذراع.",
+      "القالب للهيكل الخشبي. حدّد نوع أحزمة المقعد وشدّها من مورّدها، وكثافة الإسفنج وصلابته من عيّنة الورشة قبل التنجيد."
+    ],
+    "hardware": []
+  },
+  "overrides": false,
+  "photo": null,
+  "brief": ""
+}

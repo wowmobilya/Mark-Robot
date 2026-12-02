@@ -22,6 +22,7 @@ from design_tools import render_svg
 from local_brief import interpret_brief
 from hardware import list_hardware,save_hardware
 from local_classifier import classify_image
+from local_qwen import photo_review
 
 APP=Path(__file__).resolve().parent
 DATA=Path(os.getenv("MARK_DESIGNER_DATA_DIR",Path.home()/".mark-designer"/"workshop"))
@@ -188,6 +189,8 @@ class Handler(SimpleHTTPRequestHandler):
                 found=classify_image(image) or {"family":"unknown","source":"manual"}
                 fingerprint=sha256(image).hexdigest()
                 matches=[{"id":x["id"],"label":x["label"],"similarity":1} for x in examples() if x["fingerprint"]==fingerprint]
+                review=photo_review(image,found,matches)
+                if review:found["visual_review"]=review
                 found.update(fingerprint=fingerprint,shape="unknown",reference_matches=matches,notes=["راجع نوع الأثاث وحدّد أبعاده الفعلية."])
                 return self.reply({"analysis":found})
             body=json.loads(data)

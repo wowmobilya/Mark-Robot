@@ -481,59 +481,112 @@
     }
     return {pieces,plan};
   }
+  const tableFields=[
+    ['shelfHeight','ارتفاع الرف|shelf height|raf yüksekliği|hauteur (?:de la |de l[’\x27]|d[’\x27])?étagère|высота полки'],
+    ['thickness','سماكة السطح|سمك السطح|top thickness|thickness|tabla kalınlığı|kalınlık|épaisseur du plateau|épaisseur|толщина столешницы|толщина','thick|kalınlığında|d[’\x27]épaisseur|толщиной'],
+    ['radius','نصف قطر الزاوية|نصف القطر|corner radius|radius|köşe yarıçapı|yarıçap|rayon des (?:angles|coins)|rayon|радиус скругления|радиус'],
+    ['inset','ازاحة الدعامات|support inset|inset|ayak mesafesi|retrait des pieds|отступ ножек|отступ'],
+    ['diameter','القطر|قطر(?:ها)?|diameter|çapı|çap|diamètre|диаметр(?:ом)?','قطرا|in diameter|çapında|de diamètre|в диаметре'],
+    ['width','العرض|عرض(?:ها)?|width|genişliği|genişlik|largeur|ширина|шириной','عرضا|wide|genişliğinde|de larg(?:e|eur)|в ширину'],
+    ['depth','العمق|عمق(?:ها)?|depth|derinliği|derinlik|profondeur|глубина|глубиной','عمقا|deep|derinliğinde|de profondeur|в глубину'],
+    ['height','الارتفاع|ارتفاع(?:ها)?|height|yüksekliği|yükseklik|hauteur|высота|высотой','ارتفاعا|(?:high|tall)|yüksekliğinde|de haut(?:eur)?|в высоту']
+  ];
+  const tableUnits=[
+    [1,'ملليمتر|ميليمتر|مليمتر|مم|millimet(?:er|re)s?|millimètres?|milimetre|миллиметр(?:ов|а)?|мм|mm'],
+    [10,'سنتيمتر|سنتمتر|سم|centimet(?:er|re)s?|centimètres?|santimetre|сантиметр(?:ов|а)?|см|cm'],
+    [1000,'متر|meters?|metres?|mètres?|metre|метр(?:ов|а)?|м|m']
+  ];
+  const tableFinishes=[
+    ['american-walnut','(?:ال)?جوز (?:ال)?امريكي|american walnut|amerikan cevizi|noyer américain|американск(?:ий орех|ого ореха)'],
+    ['turkish-walnut','(?:ال)?جوز(?: (?:ال)?تركي)?|(?:turkish )?walnut|türk cevizi|ceviz|noyer(?: turc)?|турецк(?:ий орех|ого ореха)|ореха?'],
+    ['plywood','كونتره|كونترة|خشب معاكس|plywood|kontrplak|contreplaqué|фанер[аы]'],
+    ['oak','(?:ال)?بلوط|oak|meşe|chêne|дуба?']
+  ];
   function tableCommand(description){
     if(typeof description!=='string'||description.length>500)fail('invalidTableCommand');
-    const text=description.toLowerCase().normalize('NFKC')
-      .replace(/[\u064b-\u065f\u0670\u0640]/g,'')
+    let text=description.normalize('NFKC').toLowerCase().replace(/\u0307/g,'')
+      .replace(/[\u064b-\u065f\u0670\u0640]/g,'').replace(/[أإآٱ]/g,'ا')
       .replace(/[٠-٩۰-۹]/g,d=>String(d.charCodeAt(0)-(d<'۰'?1632:1776)))
-      .replace(/٫/g,'.').replace(/٬(?=\d{3}(?:\D|$))/g,'');
-    const number='([+-]?[0-9]+(?:\\.[0-9]+)?)';
-    const unit='(ملليمتر|ميليمتر|مليمتر|سنتيمتر|متر|مم|سم|mm|cm|m)';
-    const measure=(value,units)=>Number(value)*(/^(?:سنتيمتر|سم|cm)$/.test(units)?10:/^(?:متر|m)$/.test(units)?1000:1);
+      .replace(/٫/g,'.').replace(/٬(?=\d{3}(?:\D|$))/g,'').replace(/\s+/g,' ');
     const result={};
-    const symbols=[['width','العرض|عرض|القطر|قطر|width|diameter'],['depth','العمق|عمق|depth'],
-      ['height','الارتفاع|ارتفاع|height'],['thickness','سماكة السطح|سمك السطح|top thickness|thickness'],
-      ['radius','نصف قطر الزاوية|نصف القطر|corner radius|radius'],
-      ['inset','إزاحة الدعامات|ازاحة الدعامات|inset'],
-      ['shelfHeight','ارتفاع الرف|shelf height']];
-    const assign=(key,value)=>{
+    function assign(key,value){
       if(key in result&&result[key]!==value)fail('conflictingTableCommand');
       result[key]=value;
-    };
-    // Read the more specific phrases first, so "shelf height" never changes the table height.
-    let remainder=text;
-    for(const [key,words] of [...symbols].reverse()){
-      const pattern=new RegExp('(?:^|[^\\p{L}])و?(?:'+words+')\\s*(?:[:=]|إلى|الى|to)?\\s*'+number+'\\s*'+unit+'?(?![\\p{L}\\d.])','gu');
-      remainder=remainder.replace(pattern,(whole,value,units)=>{assign(key,measure(value,units));return ' ';});
     }
-    const triple=remainder.match(new RegExp(number+'\\s*[×x*]\\s*'+number+'\\s*[×x*]\\s*'+number+'\\s*'+unit,'u'));
-    if(triple)['width','depth','height'].forEach((key,i)=>assign(key,measure(triple[i+1],triple[4])));
-    const styles=[
-      ['circle',/دائري[ةه]?|مستدير[ةه]?|\bround table\b|\bcircular\b/],
-      ['rounded',/مدور[ةه]? الزوايا|زوايا مدور[ةه]?|rounded corners|rounded rectangle/],
-      ['panel',/مستطيل[ةه]?|سطح مستقيم|\brectangular\b|\bsquare top\b/]
-    ];
-    for(const [value,pattern] of styles)if(pattern.test(text))assign('shape',value);
-    if(/(?:^|[^\p{L}])(?:القطر|قطر|diameter)\s*[:=]?\s*\d/u.test(text))assign('shape','circle');
+    const start='(?:^|[^\\p{L}\\d])(?:و(?=[\\u0600-\\u06ff]))?';
+    const end='(?![\\p{L}\\d])';
+    const words=source=>new RegExp(start+'(?:'+source+')'+end,'gu');
+    function consume(source,callback){
+      text=text.replace(words(source),(...args)=>{callback(...args);return ' ';});
+    }
+    // Remove shelf exclusions before checking for unsupported negations or alternatives.
+    consume('بدون رف|بلا رف|من دون رف|without (?:a )?shelf|no shelf|rafsız|sans (?:une )?étagère|без полки',()=>assign('shelf',false));
+    if(words('لا|ليس|ليست|مو|مش|بدون|بلا|او|not|without|no|or|değil|veya|sans|pas|ou|не|без|или').test(text))fail('invalidTableCommand');
+
+    const num='([+-]?(?:\\d+(?:[.,]\\d+)?|[.,]\\d+))';
+    const unit='('+tableUnits.map(([,aliases])=>aliases).join('|')+')';
+    function mm(value,units){
+      const factor=units?tableUnits.find(([,aliases])=>new RegExp('^(?:'+aliases+')$','u').test(units))[0]:1;
+      // Keep equivalent decimal measurements equal across units (e.g. 0.57 m and 570 mm).
+      return Number((Number(value.replace(',','.'))*factor).toPrecision(15));
+    }
+    // A shared trailing unit applies to the whole triplet. Mixed units must label each value.
+    const dimension=num+'\\s*'+unit+'?';
+    const dimensions=new RegExp(start+dimension+'\\s*[×xх*]\\s*'+dimension+'\\s*[×xх*]\\s*'+dimension+end,'gu');
+    text=text.replace(dimensions,(all,w,wu,d,du,h,hu)=>{
+      if(!hu||Boolean(wu)!==Boolean(du))fail('invalidTableCommand');
+      for(const [key,value,units] of [['width',w,wu],['depth',d,du],['height',h,hu]])assign(key,mm(value,units||hu));
+      return ' ';
+    });
+    // Consume phrases from most to least specific so a shelf height or corner radius is unambiguous.
+    function assignField(key,value,units){
+      assign(key==='diameter'?'width':key,mm(value,units));
+      if(key==='diameter')assign('shape','circle');
+    }
+    for(const [key,aliases,suffix] of tableFields){
+      const field=new RegExp(start+'(?:ب(?=[\\u0600-\\u06ff]))?(?:'+aliases+')\\s*(?:(?:[:=]|الى|to|de|à|of)\\s*)?'+dimension+end+'(?![.,]\\d)','gu');
+      text=text.replace(field,(all,value,units,offset,string)=>{
+        if(!units&&/^\s*(?:inch(?:es)?|in|feet|foot|ft|yards?|yd|pouces?|pieds?|дюйм[а-я]*|фут[а-я]*|بوصة|انش|قدم|inç|["″])(?=$|[^\p{L}])/u.test(string.slice(offset+all.length)))fail('invalidTableCommand');
+        assignField(key,value,units);
+        return ' ';
+      });
+      if(suffix){
+        const after=new RegExp(start+num+'\\s*'+unit+'\\s+(?:'+suffix+')'+end,'gu');
+        text=text.replace(after,(all,value,units)=>{assignField(key,value,units);return ' ';});
+      }
+    }
     if(result.radius!==undefined)assign('shape','rounded');
-    const bases=[['legs',/أربع أرجل|اربع ارجل|4 أرجل|٤ أرجل|four legs/],['panels',/لوح[اي]ن جانبي[اي]ن|لوحين|قاعدة بلوحين|panel base|side panels/]];
-    for(const [value,pattern] of bases)if(pattern.test(text))assign('baseStyle',value);
-    const finishes=[['american-walnut',/جوز أمريكي|جوز امريكي|american walnut/],
-      ['turkish-walnut',/جوز(?: تركي)?|turkish walnut|\bwalnut\b/],['plywood',/كونتره|كونترة|خشب معاكس|plywood/],
-      ['oak',/بلوط|\boak\b/]];
-    let finishText=text;
-    for(const match of text.matchAll(/(?:خامة القاعدة|القاعدة من|base in|base finish)\s*[:=]?\s*([^،,.؛]+)/g)){
-      const finish=finishes.find(([,pattern])=>pattern.test(match[1]));
-      if(finish)assign('baseFinish',finish[0]);
-      finishText=finishText.replace(match[0],' ');
+    consume('مدور[ةه]? الزوايا|زوايا مدور[ةه]?|rounded corners|rounded rectangle|yuvarlatılmış köşeler|köşeleri yuvarlatılmış|(?:angles|coins) arrondis|скругл[её]нные углы|со скругл[её]нными углами',()=>assign('shape','rounded'));
+    consume('دائري[ةه]?|مستدير[ةه]?|round (?:coffee |side )?table|circular|yuvarlak|dairesel|table ronde|circulaire|круглый (?:столик|стол)|круглая столешница',()=>assign('shape','circle'));
+    consume('مستطيل[ةه]?|سطح مستقيم|rectangular|dikdörtgen|rectangulaire|прямоугольн(?:ый|ая)',()=>{
+      if(result.shape!=='rounded')assign('shape','panel');
+    });
+    consume('مربع[ةه]?|square(?: top)?|kare|carré[e]?|квадратн(?:ый|ая)',()=>{
+      if(result.width===undefined&&result.depth===undefined)fail('invalidTableCommand');
+      if(result.shape!=='rounded')assign('shape','panel');
+      assign('width',result.depth??result.width);
+      assign('depth',result.width);
+    });
+    consume('اربع ارجل|4 ارجل|(?:four|4) legs|(?:dört|4) ayak(?:lı)?|(?:quatre|4) pieds|(?:четыре|четырьмя|4) (?:ножки|ножками)',()=>assign('baseStyle','legs'));
+    consume('لوح[اي]ن جانبي[اي]ن|لوحين|قاعدة بلوحين|panel base|side panels|yan paneller|panneaux latéraux|боковые панели',()=>assign('baseStyle','panels'));
+    consume('مع رف|برف|رف سفلي|with (?:a )?shelf|raflı|avec (?:une )?étagère|с полкой',()=>assign('shelf',true));
+    if(result.shelfHeight!==undefined)assign('shelf',true);
+    if(result.shelf)assign('baseStyle','panels');
+    if(result.shape==='circle'&&result.depth!==undefined&&result.depth!==result.width)fail('conflictingTableCommand');
+
+    const finishAliases=tableFinishes.map(([,aliases])=>aliases).join('|');
+    function finish(label){
+      return tableFinishes.find(([,aliases])=>new RegExp('^(?:'+aliases+')$','u').test(label))[0];
     }
-    const finish=finishes.find(([,pattern])=>pattern.test(finishText));
-    if(finish)assign('finish',finish[0]);
-    if(/بدون رف|بلا رف|no shelf|without shelf/.test(text))assign('shelf',false);
-    else if(/مع رف|برف|رف سفلي|with (?:a )?shelf/.test(text)||result.shelfHeight!==undefined){
-      assign('shelf',true);assign('baseStyle','panels');
-    }
-    if(!Object.keys(result).length)fail('invalidTableCommand');
+    // Bind the base clause to its adjacent material only. Other materials describe the top.
+    const base='خامة القاعدة|(?:ال)?قاعدة من(?: خشب)?|base (?:in|finish)|legs in|(?:taban|ayaklar)|base en|piètement en|основание из';
+    consume('(?:'+base+')\\s*(?:[:=]\\s*)?('+finishAliases+')',(all,label)=>assign('baseFinish',finish(label)));
+    consume('('+finishAliases+')\\s+(?:base|legs|taban|ayaklar)',(all,label)=>assign('baseFinish',finish(label)));
+    if(words(base).test(text))fail('invalidTableCommand');
+    consume('('+finishAliases+')',(all,label)=>assign('finish',finish(label)));
+    // An unhandled leg count or a shape outside the table generator must not become a default rectangle.
+    const unsupported='ارجل|قوائم|legs|ayaklı|pieds|ножки|ножек|مثلث[ةه]?|بيضاوي[ةه]?|oval[e]?|triangular|elliptical|ovale|üçgen|triangulaire|овальн(?:ый|ая)|треугольн(?:ый|ая)';
+    if(/\d/u.test(text)||words(unsupported).test(text)||!Object.keys(result).length)fail('invalidTableCommand');
     return result;
   }
   function tableSupportBounds(part){

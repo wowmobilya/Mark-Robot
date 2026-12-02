@@ -342,6 +342,51 @@ test('table descriptions distinguish overall height from shelf height and reject
   assert.throws(()=>cad.tableCommand('طاولة عائمة بلا مقاسات محددة'),/invalidTableCommand/);
 });
 
+test('table instructions in all five languages produce the same top, base and shelf',()=>{
+  const commands=[
+    'طاولة دائرية بقطر ٨٥ سم وارتفاعها ٤٢ سم، القاعدة من خشب البلوط والسطح من الجوز الأمريكي مع رف، ارتفاع الرف ١٤ سم',
+    'Round table, diameter 85 cm, height 42 cm, base in oak and top in American walnut, with a shelf, shelf height 14 cm',
+    'Yuvarlak sehpa, çap 85 cm, yükseklik 42 cm, meşe taban, Amerikan cevizi, raflı, raf yüksekliği 14 cm',
+    'Table ronde, diamètre 85 cm, hauteur 42 cm, base en chêne et plateau en noyer américain, avec étagère, hauteur de l’étagère 14 cm',
+    'Круглый столик, диаметр 85 см, высота 42 см, основание из дуба, столешница из американского ореха, с полкой, высота полки 14 см'
+  ];
+  for(const command of commands){
+    const options=cad.tableCommand(command);
+    assert.deepEqual(options,{shape:'circle',width:850,height:420,finish:'american-walnut',baseFinish:'oak',shelf:true,baseStyle:'panels',shelfHeight:140},command);
+    const parts=cad.template('coffeeTable',part=>part,options);
+    assert.equal(parts[0].diameter,850);
+    assert.equal(parts[1].finish,'oak');
+    assert.equal(parts.at(-1).pose.origin[2],140);
+  }
+});
+
+test('table dimensions accept local decimal, metric and spoken word orders without changing other fields',()=>{
+  for(const text of ['٨٥٫٥ سم عرضاً','85.5 cm wide','85,5 cm genişliğinde','85,5 centimètres de large','85,5 см в ширину']){
+    assert.deepEqual(cad.tableCommand(text),{width:855},text);
+  }
+  assert.deepEqual(cad.tableCommand('عرض ۱٬۱۰۰ مم'),{width:1100});
+  assert.deepEqual(cad.tableCommand('ширина 0,57 м, ширина 570 мм'),{width:570});
+  assert.deepEqual(cad.tableCommand('1,05 m × 55 cm × 420 mm'),{width:1050,depth:550,height:420});
+  assert.deepEqual(cad.tableCommand('105 х 55 х 42 см'),{width:1050,depth:550,height:420});
+  assert.deepEqual(cad.tableCommand('نصف قطر الزاوية ٣ سم'),{radius:30,shape:'rounded'});
+  assert.deepEqual(cad.tableCommand('base en chêne, sans étagère'),{baseFinish:'oak',shelf:false});
+  assert.deepEqual(cad.tableCommand('oak base and walnut top'),{baseFinish:'oak',finish:'turkish-walnut'});
+  assert.deepEqual(cad.tableCommand('table carrée, largeur 60 cm'),{width:600,depth:600,shape:'panel'});
+});
+
+test('table instructions reject conflicting geometry, finishes, shelves and unassigned measurements',()=>{
+  for(const text of [
+    'diamètre 85 cm, profondeur 50 cm','sans étagère, avec étagère',
+    'rafsız, raf yüksekliği 12 cm','четыре ножки, с полкой','oak top and walnut top',
+    'قاعدة من بلوط، قاعدة من جوز','85 × 50 × 42 cm, 90 × 50 × 42 cm','square, width 80 cm, depth 60 cm'
+  ])assert.throws(()=>cad.tableCommand(text),/conflictingTableCommand/,text);
+  for(const text of [
+    'not a round table','noyer ou chêne','ширина 80 или 90 см','diameter 42 inches',
+    'round table 40 × 50 cm','85 cm × 50 × 42 cm','عرض ٨٥ سم وعمق 40.2.3 سم',
+    'round table with three legs','plateau en chêne, base en acier','طاولة بيضاوية عرضها ٨٥ سم'
+  ])assert.throws(()=>cad.tableCommand(text),/invalidTableCommand/,text);
+});
+
 test('published sizing starting points stay within the entered table and sofa envelopes',()=>{
   const table={shape:'rounded',depth:550,radius:60};
   const room={sofaWidth:2280,seatHeight:450,availableWidth:1600,frontSpace:900,clearance:420};

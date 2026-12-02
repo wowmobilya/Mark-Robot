@@ -85,7 +85,9 @@
     toolbox(false); stage.classList.remove("immersive-stage"); bar.hidden = true;
     document.documentElement.classList.remove("immersive-document");
     prior.inerted.forEach(el => el.inert = false);
-    if (prior.view && prior.view !== activeView()) document.getElementById(prior.view+"Tab")?.click();
+    if(prior.view&&prior.view!==activeView()){
+      if(prior.view==="gallery")window.MarkGallery?.resume();else document.getElementById(prior.view+"Tab")?.click();
+    }
     if (!fromHistory && prior.history && history.state?.markViewer === prior.token) history.back();
     prior.previous?.focus?.({preventScroll:true});
     window.scrollTo(prior.x,prior.y); window.dispatchEvent(new Event("resize"));
