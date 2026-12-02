@@ -727,12 +727,22 @@ body:has(#page-cad.active) #mainContent { transition:none!important; }
 
 .wf-cad .cad-seating-stock { padding:0 10px 8px; border:1px solid var(--cad-rule); border-radius:10px; }
 .wf-cad .cad-seating-stock summary { min-block-size:44px; padding-block:12px; cursor:pointer; }
-.wf-cad .cad-quick-tools [data-cad-action="seatingQuick"] span { margin-inline-end:4px; }
-@media(max-width:390px) {
-  .wf-cad .cad-quick-tools [data-cad-action="seatingQuick"] span { display:block; margin:0; }
-  .wf-cad .cad-quick-tools [data-cad-action="seatingQuick"] { font-size:0; }
-  .wf-cad .cad-quick-tools [data-cad-action="seatingQuick"] span { font-size:17px; }
-}
+.wf-cad .cad-quick-tools [data-cad-action="seatingQuick"] { color:var(--cad-teal); }
+.wf-cad .cad-quick-tools [data-cad-action="seatingQuick"] svg { width:23px; height:23px; }
 
 .wf-cad .cad-suite-plan { display:block; width:100%; max-block-size:54px; fill:currentColor; font-size:12px; }
 .wf-cad .cad-suite-plan rect { fill:var(--cad-teal); }
+
+.wf-cad .cad-seating-workbench .cad-sofa-plan { touch-action:none; }
+.wf-cad .cad-seating-viewport { justify-content:center; }
+.wf-cad .cad-seating-viewport .cad-button { min-inline-size:44px; min-block-size:44px; }
+
+@media (max-width:740px) {
+  .wf-cad .cad-seating-workbench[open] { grid-template-rows:auto minmax(0,1fr) auto auto; align-content:stretch; gap:8px; overflow:hidden; }
+  .wf-cad .cad-seating-body { grid-template-rows:auto minmax(0,1fr); gap:8px; min-block-size:0; }
+  .wf-cad .cad-seating-preview { position:static; gap:3px; }
+  .wf-cad .cad-seating-controls { overflow:auto; padding:4px; min-block-size:0; overscroll-behavior:contain; }
+  .wf-cad .cad-seating-workbench > .cad-status { margin:0; }
+  .wf-cad .cad-seating-workbench .cad-sofa-plan { height:clamp(88px,17dvh,162px); }
+}
+.wf-cad .cad-suite-plan [data-suite-table] { fill:#9d784f; }

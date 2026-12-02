@@ -245,7 +245,12 @@
     intro:['Build an editable seating suite in MarkCAD.','ارسم طقماً قابلاً للتعديل في مارك كاد.','MarkCAD ile düzenlenebilir koltuk takımı oluşturun.','Créez un ensemble modifiable dans MarkCAD.','Создайте редактируемый комплект в MarkCAD.'],
     entries:[['Sofa and two chairs','كنبة وبرجيهان','Kanepe ve iki berjer','Canapé et deux bergères','Диван и два кресла'],['Set dimensions and spacing, use numeric commands or supported dictation, and export individual cuts to DXF.','اضبط الأبعاد والمسافة، وأدخل أوامر المقاسات كتابة أو بالإملاء المدعوم، وصدّر قصّات القطع إلى DXF.','Boyutları ve aralığı ayarlayın ve kesimleri DXF olarak dışa aktarın.','Réglez l’écartement et les dimensions, puis exportez les pièces en DXF.','Задайте размеры и зазоры и экспортируйте детали в DXF.']]
   };
+  const seatingTableUpdate={
+    intro:['Coffee and side tables in the seating workspace.','طاولات الوسط والطاولات الجانبية ضمن نافذة الكنب.','Koltuk alanında orta ve yan sehpalar.','Tables basses et d’appoint dans l’espace canapé.','Журнальные и приставные столики в редакторе диванов.'],
+    entries:[['Tables, touch and cut exports','الطاولات واللمس وملفات القص','Sehpalar, dokunma ve kesim','Tables, gestes et découpe','Столики, касания и раскрой'],['Add tables to the suite, pinch the plan, open 3D and download CSV or DXF.','أضف الطاولات للطقم، قرّب المخطط بإصبعين، وافتح التجميع ثلاثي الأبعاد ونزّل CSV أو DXF.','Sehpaları takıma ekleyin, yakınlaştırın ve 3B, CSV veya DXF kullanın.','Ajoutez des tables, zoomez à deux doigts, ouvrez la 3D et exportez CSV ou DXF.','Добавляйте столики, масштабируйте жестом, открывайте 3D и экспортируйте CSV или DXF.']]
+  };
   const releases={
+    '375':{main:seatingTableUpdate,admin:seatingTableUpdate},
     '374':{main:seatingSuiteUpdate,admin:seatingSuiteUpdate},
     '373':{main:seatingWorkspaceUpdate,admin:seatingWorkspaceUpdate},
     '372':{main:assemblyCameraUpdate,admin:assemblyCameraUpdate},

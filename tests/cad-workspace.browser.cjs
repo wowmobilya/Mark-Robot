@@ -1410,7 +1410,8 @@ test('bergere on a portrait phone previews corner cuts and inserts the structura
   const dlg=p.locator('dialog[open]');
   assert.equal(await dlg.locator('polygon').count(),4);
   await dlg.locator('[data-cad-field=assemblyParts]').selectOption('frame');
-  await dlg.locator('summary').click();
+  await dlg.locator('details').filter({has:p.locator('.cad-sofa-cut-list')}).locator('summary').click();
+  await dlg.locator('.cad-sofa-cut-row').first().waitFor();
   assert.match(await dlg.locator('ul').innerText(),/٤٥/);
   await dlg.locator('[data-cad-action=apply]').click();
   await dlg.waitFor({state:'hidden'});
@@ -1435,6 +1436,23 @@ test('seating workbench updates its scaled drawing and suggested cut sizes in la
   await p.mouse.up();
   const resized=Number(await dialog.locator('[data-cad-field=sofaWidth]').inputValue());
   assert.ok(resized>2800&&resized%5===0);
+  const plan=dialog.locator('.cad-sofa-plan');
+  const viewWidth=()=>plan.evaluate(svg=>svg.viewBox.baseVal.width);
+  await dialog.locator('.cad-seating-viewport [data-cad-action=zoomIn]').click();
+  assert.equal(await viewWidth(),384);
+  await dialog.locator('.cad-seating-viewport [data-cad-action=fit]').click();
+  assert.equal(await viewWidth(),480);
+  if(process.env.BROWSER_ENGINE!=='webkit'){
+    await plan.scrollIntoViewIfNeeded();
+    const r=await plan.boundingBox(),x=r.x+r.width/2,y=r.y+r.height/2;
+    const session=await p.context().newCDPSession(p);
+    await session.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{id:1,x:x-22,y},{id:2,x:x+22,y}]});
+    await session.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{id:1,x:x-45,y},{id:2,x:x+45,y}]});
+    await session.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+    assert.ok(await viewWidth()<480);
+    assert.equal(Number(await field(p,'sofaWidth').inputValue()),resized);
+  }
+
   await dialog.locator('[data-cad-field=assemblyParts]').selectOption('frame');
   assert.equal(await dialog.locator('[data-sofa-component=seat]').count(),0);
   await dialog.locator('[data-cad-action=cancel]').click();
@@ -1464,14 +1482,29 @@ test('editable seating suite applies numeric commands and exports each cut part'
   await btn(p,'seatingSuite').click();
   const dialog=p.locator('dialog[open]');
   assert.equal(await dialog.locator('[data-suite-unit]').count(),3);
+  await field(p,'coffeeTable').selectOption('1');
+  await field(p,'sideTable').selectOption('2');
+  assert.equal(await dialog.locator('[data-suite-table]').count(),3);
   await dialog.locator('details').filter({has:p.locator('[data-cad-field=seatingVoiceCommand]')}).locator('summary').click();
   await field(p,'seatingVoiceCommand').fill('العرض ٢٤٠ سم، المسافة ١٥ سم');
   await btn(p,'applySeatingCommand').click();
   assert.equal(await field(p,'sofaWidth').inputValue(),'2400');
   assert.equal(await field(p,'suiteGap').inputValue(),'150');
-  await dialog.locator('[data-cad-action=apply]').click();
+  await dialog.locator('details').filter({has:p.locator('.cad-sofa-cut-list')}).locator('summary').click();
+  const [csv]=await Promise.all([p.waitForEvent('download'),dialog.locator('[data-cad-action=exportCutsCsv]').click()]);
+  const [dxf]=await Promise.all([p.waitForEvent('download'),dialog.locator('[data-cad-action=exportDxf]').click()]);
+  const read=async file=>require('node:fs/promises').readFile(await file.path(),'utf8');
+  const rows=(await read(csv)).trim().split('\r\n');
+  assert.match(rows[0],/Thickness \(mm\)/);
+  const cutCount=rows.slice(1).reduce((sum,row)=>sum+Number(row.match(/,"(\d+)"$/)[1]),0);
+  const cutParts=require('../cad-core').importDxf(await read(dxf)).parts;
+  assert.equal(cutParts.length,cutCount);
+  assert.equal(cutCount,75);
+
+  await dialog.locator('[data-cad-action=applySeating3d]').click();
   await dialog.waitFor({state:'hidden'});
-  assert.ok(await p.locator('svg [data-part-id]').count()>50);
+  await p.locator('.cad-inline-preview [data-solid-face]').first().waitFor();
+  assert.ok(await p.locator('.cad-inline-preview [data-scene-part]').count()>50);
   const core=require('../cad-core'),dims={width:2400,depth:880,seats:3,arm:150,seatDepth:740,stock:30,rail:150,opening:470,block:100,chairWidth:880,suiteGap:150};
   const project=core.emptyProject('Suite');project.parts=core.template('seatingSuite',x=>x,dims);
   assert.equal(core.importDxf(core.exportDxf(project)).parts.length,project.parts.length);
