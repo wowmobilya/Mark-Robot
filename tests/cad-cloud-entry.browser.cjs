@@ -35,7 +35,7 @@ async function openDrawer(page){
 async function setLocal(page,patch){
   await page.evaluate(p=>{Object.assign(window.localActor,p);dispatchEvent(new Event('wf-account-access-change'));},patch);
 }
-async function fixture(t,{linked=false,shortToken=false}={}){
+async function fixture(t,{linked=false,shortToken=false,originPage='dashboard'}={}){
   const workspaceId=randomUUID(),people=new Map(),objects=new Map(),calls=[],reads=[],errors=[];
   await db.query('insert into public.wow_workspaces(id,name) values($1,$2)',[workspaceId,'Fixture furniture']);
   async function newAccount(username,role='custom'){
@@ -97,13 +97,14 @@ async function fixture(t,{linked=false,shortToken=false}={}){
   const html='<!doctype html><html lang="en" data-wf-account-state="ready"><head><meta charset="utf-8">'+
     '<meta name="viewport" content="width=device-width,initial-scale=1">'+styles.map(s=>'<link rel="stylesheet" href="/'+s+'">').join('')+
     '<style>.page:not(.active){display:none}body{margin:0}</style></head><body><nav id="wf-nav-main"></nav>'+
-    '<main id="mainContent"><section class="page active" id="page-dashboard"></section></main>'+
+    '<main id="mainContent"><section class="page active" id="page-dashboard"></section><section class="page" id="page-settings"></section></main>'+
     scripts.map(s=>'<script src="/'+s+'"></script>').join('')+'</body></html>';
   await context.route('**/*',async route=>{
     const request=route.request(),url=new URL(request.url());
     if(url.origin===app){
       const file=url.pathname.slice(1);
       if(!file)return route.fulfill({contentType:'text/html; charset=utf-8',body:html});
+      if(/^cad-[a-z0-9-]+\.mjs$/.test(file))return route.fulfill({contentType:'text/javascript',path:path.join(root,file)});
       if(scripts.includes(file)||styles.includes(file)||file==='assets/mark-face.svg')return route.fulfill({path:path.join(root,file)});
       return route.abort();
     }
@@ -142,6 +143,7 @@ async function fixture(t,{linked=false,shortToken=false}={}){
   });
   await page.goto(app+'/'+(linked?'':'?wf-cloud=employee&workspace='+workspaceId)+'#dashboard');
   await page.evaluate(async name=>{WFCloud.localIdentityChanged();await WFCloud.signIn({username:name,password:'fixture-only'});},alice.actor.name);
+  if(originPage!=='dashboard')await page.evaluate(id=>showPage(id),originPage);
   await page.getByRole('button',{name:'Mark CAD',exact:true}).click();
   const drawer=page.locator('.cad-command-drawer');await drawer.waitFor({state:'attached'});
   if(!await drawer.evaluate(node=>node.open))await drawer.locator('summary').first().click();
@@ -272,6 +274,7 @@ test('switching account while files.open is in flight fences the old signed down
 test('CAD back preserves the current drawing on Escape and confirms a dirty browser Back',async t=>{
   const {page}=await fixture(t,{linked:true});
   const back=page.locator('#page-cad [data-cad-action="backToMain"]');
+  await button(page,'closeToolPanel').click();
   await back.click();
   const dialog=page.getByRole('dialog',{name:'Leave the drawing workspace?'});
   await dialog.waitFor();
@@ -279,7 +282,8 @@ test('CAD back preserves the current drawing on Escape and confirms a dirty brow
   await page.keyboard.press('Escape');
   await dialog.waitFor({state:'detached'});
   assert.equal(await back.evaluate(el=>el===document.activeElement),true);
-  await field(page,'name').fill('Unfinished desk');
+  await openDrawer(page);await field(page,'name').fill('Unfinished desk');
+  await page.goBack();await page.locator('.cad-command-drawer:not([open])').waitFor({state:'attached'});
   await page.goBack();
   await dialog.getByText('Your unsaved changes will be lost if you leave now.').waitFor();
   await page.evaluate(()=>window.addEventListener('click',()=>{window.cadRouteAfterDecision=location.hash;},{once:true}));
@@ -291,4 +295,117 @@ test('CAD back preserves the current drawing on Escape and confirms a dirty brow
   await dialog.getByRole('button',{name:'Leave without saving'}).click();
   await page.locator('#page-dashboard.active').waitFor({state:'attached'});
   assert.equal(await page.evaluate(()=>prompts.length),0);
+});
+
+test('browser and visible Back unwind nested workshop views and retain pending measurements',async t=>{
+  const {page}=await fixture(t,{linked:true});
+  await button(page,'sofaAssembly').click();
+  const sofa=page.locator('dialog.cad-seating-config[open]');
+  await sofa.locator('[data-cad-field="sofaWidth"]').fill('2375');
+  await sofa.locator('[data-cad-action="seatingPreview5"]').click();
+  await sofa.locator('[data-workshop-nest]').click();
+  const sheet=page.locator('dialog[open]').filter({has:field(page,'sheetKerf')});
+  await sheet.locator('[data-cad-field="sheetKerf"]').fill('4.25');
+  await page.goBack();
+  await sheet.waitFor({state:'detached'});
+  assert.equal(await sofa.getAttribute('data-seating-view'),'5');
+  assert.equal(await sofa.locator('[data-cad-field="sofaWidth"]').inputValue(),'2375');
+  assert.equal(new URL(page.url()).hash,'#cad');
+  await sofa.locator('[data-workshop-nest]').click();
+  assert.equal(await sheet.locator('[data-cad-field="sheetKerf"]').inputValue(),'4.25');
+  await sheet.locator('[data-cad-action="stepBack"]').click();
+  await sofa.locator('[data-cad-action="stepBack"]').click();
+  assert.equal(await sofa.getAttribute('data-seating-view'),'2');
+  await page.goBack();
+  await sofa.waitFor({state:'detached'});
+  await button(page,'seatingQuick').click();
+  assert.equal(await sofa.locator('[data-cad-field="sofaWidth"]').inputValue(),'2375');
+  await sofa.locator('[data-cad-action="cancel"]').click();
+  await button(page,'seatingQuick').click();
+  assert.equal(await sofa.locator('[data-cad-field="sofaWidth"]').inputValue(),'2200');
+  await sofa.locator('[data-cad-action="cancel"]').click();
+  assert.equal(await page.locator('.cad-exit-dialog').count(),0);
+});
+
+test('browser Back leaves the compact model inspector and 3D before asking to leave a drawing',async t=>{
+  const {page}=await fixture(t,{linked:true});
+  await button(page,'panel').click();
+  await button(page,'modelTree').click();
+  await field(page,'width').fill('913.25');
+  await page.goBack();
+  assert.equal(await field(page,'width').inputValue(),'913.25');
+  assert.equal(await page.locator('.cad-inspecting').count(),0);
+  await button(page,'modelTree').click();await button(page,'apply').click();
+  if(await page.locator('.cad-inspecting').count())await button(page,'returnCanvas').click();
+  await page.locator('.cad-mode-switch > summary').click();await button(page,'photo3d').click();
+  await page.locator('.wf-cad[data-view="3"]').waitFor();
+  await page.goBack();
+  await page.locator('.wf-cad[data-view="2"]').waitFor();
+  assert.equal(await page.locator('.cad-exit-dialog').count(),0);
+  await page.goBack();
+  await page.getByRole('button',{name:'Continue drawing'}).click();
+  assert.equal(await field(page,'width').inputValue(),'913.25');
+  assert.equal(new URL(page.url()).hash,'#cad');
+});
+
+test('an unfinished 3D drawing survives phone browser Back, resume and the exit guard',async t=>{
+  const {page}=await fixture(t,{linked:true});
+  await button(page,'closeToolPanel').click();
+  await page.locator('.cad-mode-switch > summary').click();await button(page,'photo3d').click();
+  await button(page,'drawPlane').click();
+  const points='0, 0\n240, 0\n240, 120';
+  await field(page,'planeVertices').fill(points);await field(page,'previewThickness').fill('22.75');
+  await page.goBack();await page.locator('.wf-cad[data-view="2"]').waitFor();
+  await page.goBack();
+  await page.getByRole('button',{name:'Continue drawing'}).click();
+  await button(page,'resumePlane').click();
+  assert.equal(await field(page,'planeVertices').inputValue(),points);
+  assert.equal(await field(page,'previewThickness').inputValue(),'22.75');
+  await button(page,'backToMain').click();
+  await page.locator('.cad-mode-switch > summary').click();await button(page,'photo3d').click();
+  assert.equal(await field(page,'planeVertices').inputValue(),points);
+  await page.locator('.cad-plane-controls [data-cad-action="cancel"]').click();
+  await button(page,'backToMain').click();
+  await button(page,'backToMain').click();
+  await page.locator('.cad-exit-dialog').getByRole('button',{name:'Leave drawing',exact:true}).click();
+  await page.locator('#page-dashboard.active').waitFor({state:'attached'});
+});
+
+test('desktop toolbar returns to the authorized company page that opened CAD',async t=>{
+  const {page}=await fixture(t,{linked:true,originPage:'settings'});
+  await page.setViewportSize({width:1280,height:850});
+  await button(page,'panel').click();
+  await button(page,'modelTree').click();
+  await page.goBack();assert.equal(await page.locator('.cad-board').evaluate(node=>node===document.activeElement),true);
+  await openDrawer(page);
+  await button(page,'files').click();
+  await button(page,'backToMain').click();assert.equal(await page.locator('.cad-file-actions').isVisible(),false);
+  await button(page,'backToMain').click();assert.equal(await page.locator('.cad-command-drawer').evaluate(n=>n.open),false);
+  await button(page,'backToMain').click();
+  await page.locator('.cad-exit-dialog').getByRole('button',{name:'Leave without saving',exact:true}).click();
+  await page.locator('#page-settings.active').waitFor({state:'attached'});
+});
+
+test('quick dimensions and unfinished 2D outlines survive Back and explicit discard remains available',async t=>{
+  const {page}=await fixture(t,{linked:true});
+  await page.setViewportSize({width:1280,height:850});
+  await button(page,'panel').click();
+  const width=page.locator('.cad-board [data-dimension="width"]').first();
+  await width.press('Enter');
+  await field(page,'quickDimension').fill('827.125');
+  await page.goBack();
+  await page.locator('.cad-dimension-dialog').waitFor({state:'detached'});
+  await width.press('Enter');
+  assert.equal(await field(page,'quickDimension').inputValue(),'827.125');
+  await page.locator('.cad-dimension-dialog [data-cad-action="apply"]').click();
+  assert.equal(await field(page,'width').inputValue(),'827.125');
+  await openDrawer(page);await button(page,'outline').click();
+  const points='0, 0\n400, 0\n400, 275';
+  await field(page,'vertices').fill(points);
+  await page.locator('.cad-board').focus();await page.keyboard.press('Escape');
+  assert.equal(await field(page,'vertices').inputValue(),points);
+  await page.goBack();await page.getByRole('button',{name:'Continue drawing'}).click();
+  assert.equal(await field(page,'vertices').inputValue(),points);
+  await page.locator('.cad-trace-actions [data-cad-action="cancel"]').click();
+  assert.equal(await page.locator('.cad-board [data-cad-shape="outline"]').count(),0);
 });

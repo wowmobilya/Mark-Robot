@@ -90,14 +90,35 @@
   else queueMicrotask(mountPhotoAction);
   if(!blenderAvailable)return;
   const button = document.createElement("button"), status = document.createElement("p"), link = document.createElement("a");
+  const sceneLink=document.createElement("a");
+  const sceneLabels={ar:"تنزيل مشهد Blender مع دوران 360° (.blend)",en:"Download editable 360° Blender scene (.blend)",tr:"Düzenlenebilir 360° Blender sahnesini indir (.blend)",fr:"Télécharger la scène Blender 360° modifiable (.blend)",ru:"Скачать редактируемую сцену Blender 360° (.blend)"};
+  const videoHelp={ar:"في Blender اختر Render ← Render Animation لحفظ فيديو MP4 مدته 4 ثوانٍ بجوار ملف المشهد.",en:"In Blender, choose Render → Render Animation to save a 4-second MP4 beside the scene.",tr:"Blender’da Render → Render Animation ile sahnenin yanına 4 saniyelik MP4 kaydedin.",fr:"Dans Blender, choisissez Render → Render Animation pour enregistrer un MP4 de 4 secondes à côté de la scène.",ru:"В Blender выберите Render → Render Animation, чтобы сохранить 4-секундный MP4 рядом со сценой."};
+  const sceneHelp=document.createElement("p");sceneHelp.hidden=true;sceneHelp.id="catalogTurntableHelp";sceneLink.setAttribute("aria-describedby",sceneHelp.id);
   button.id = "catalogRender"; button.type = "button"; button.className = "secondary";
-  status.id="catalogRenderState";status.setAttribute("role","status"); link.hidden = true; panel.append(button,status,link);
-  let active, url, sequence = 0;
+  status.id="catalogRenderState";status.setAttribute("role","status"); link.hidden = true;
+  sceneLink.id="catalogSceneDownload";sceneLink.hidden=true;panel.append(button,status,link,sceneLink,sceneHelp);
+  let active, url, renderedModel, sequence = 0;
   function resetImage() {
     link.hidden = true; link.removeAttribute("href");
+    sceneLink.hidden=true;sceneHelp.hidden=true;sceneLink.removeAttribute("href");renderedModel=undefined;
     if (url) URL.revokeObjectURL(url); url = null;
   }
-  function paint() {button.textContent = tr()[active ? 1 : 0];link.textContent = tr()[12];}
+  function paint() {
+    button.textContent=tr()[active?1:0];link.textContent=tr()[12];
+    const lang=window.DesignerLanguage?.current()||"ar";
+    sceneLink.textContent=sceneLabels[lang]||sceneLabels.ar;sceneHelp.textContent=videoHelp[lang]||videoHelp.ar;
+  }
+  function stillCurrent(){
+    try{return renderedModel===JSON.stringify(model())&&!(typeof pieceDirty!=="undefined"&&pieceDirty);}
+    catch{return false;}
+  }
+  sceneLink.addEventListener("click",event=>{
+    if(stillCurrent())return;
+    event.preventDefault();resetImage();
+    status.textContent=(words[window.DesignerLanguage?.current()]||words.ar)[5];
+  });
+  document.addEventListener("designer-model-updated",()=>{if(renderedModel&&!stillCurrent())resetImage();});
+  document.addEventListener("designer-scope-change",()=>{resetImage();if(active)void cancel();});
   paint(); document.addEventListener("designer-language-change",paint);
   async function cancel(run = active) {
     if (!run || run !== active) return;
@@ -161,6 +182,10 @@
       if(response.headers.get("Content-Type")!=="image/png")throw Error("Invalid image");
       const blob=await response.blob(); if(!current())return;
       if(JSON.stringify(model())!==JSON.stringify(spec)){run.control?.end(tr()[9]);return;}
+      renderedModel=JSON.stringify(spec);
+      if(state.scene_available){
+        sceneLink.href=endpoint+"/scene";sceneLink.download=(spec.name||"Mark")+"-catalog.blend";sceneLink.hidden=false;sceneHelp.hidden=false;
+      }
       const fallback=document.dispatchEvent(new CustomEvent("designer-render-ready",{cancelable:true,detail:{blob,spec,kind:"blender",name:spec.name,jobId:id}}));
       if(current() && fallback){
         url=URL.createObjectURL(blob);link.href=url;link.download=(spec.name||"Mark")+"-catalog.png";link.hidden=false;

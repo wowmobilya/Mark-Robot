@@ -6,15 +6,15 @@ const workspace='60000000-0000-4000-8000-000000000068',user='60000000-0000-4000-
 async function fixture(t,{language='en',role='customer',authenticated=true}={}){
   const engine=process.env.BROWSER_ENGINE==='webkit'?webkit:chromium;
   const browser=await engine.launch(engine===chromium?{executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium'}:{});t.after(()=>browser.close());
-  const page=await browser.newPage({viewport:{width:320,height:700}});
+  const page=await browser.newPage({viewport:{width:320,height:700},hasTouch:true});
   const provider=[];await page.route('**/*',async route=>{
     const url=new URL(route.request().url());
     if(url.origin==='https://api.bigdatacloud.net'){
       provider.push(url.href);return route.fulfill({json:{lookupSource:'coordinates',latitude:Number(url.searchParams.get('latitude')),longitude:Number(url.searchParams.get('longitude')),countryName:'Türkiye',principalSubdivision:'Bursa',city:'İnegöl',locality:'Kemalpaşa',postcode:'16400'}});
     }
     if(url.origin!==origin)throw Error('Unexpected external request');
-    if(url.pathname==='/')return route.fulfill({contentType:'text/html; charset=utf-8',body:'<!doctype html><html lang="'+language+'" data-wf-account-state="ready"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/install-guide.css"><link rel="stylesheet" href="/location-share.css"></head><body><aside id="sidebar"></aside><button id="open" data-wf-location-share></button><script src="/device-dialog.js"></script><script src="/location-share.js"></script></body></html>'});
-    if(['device-dialog.js','location-share.js','install-guide.css','location-share.css'].includes(url.pathname.slice(1)))return route.fulfill({path:path.join(root,url.pathname.slice(1))});
+    if(url.pathname==='/')return route.fulfill({contentType:'text/html; charset=utf-8',body:'<!doctype html><html lang="'+language+'" data-wf-account-state="ready"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/install-guide.css"><link rel="stylesheet" href="/app-permissions.css"><link rel="stylesheet" href="/location-share.css"></head><body><aside id="sidebar"></aside><main id="page-settings"><div class="tabs"></div></main><button id="personal" onclick="WFLocationShare.openDeviceSettings(this)">Device settings</button><button id="open" data-wf-location-share></button><script src="/device-dialog.js"></script><script src="/app-permissions.js"></script><script src="/location-share.js"></script></body></html>'});
+    if(['device-dialog.js','location-share.js','install-guide.css','location-share.css','app-permissions.js','app-permissions.css'].includes(url.pathname.slice(1)))return route.fulfill({path:path.join(root,url.pathname.slice(1))});
     return route.abort();
   });
   await page.addInitScript(({workspace,user,role,authenticated})=>{
@@ -30,7 +30,7 @@ async function fixture(t,{language='en',role='customer',authenticated=true}={}){
       if(action==='location.revoke'){locationState.generation++;locationState.location=null;}
       options?.assertAuthorized?.();return JSON.parse(JSON.stringify({...locationState,serverCheckedAt:new Date(serverNow()).toISOString()}));
     }};
-    window.WFAccountAccess={service:{getSnapshot:()=>({currentAccount:identity.authenticated?identity.currentAccount:null})},isRemote:()=>true};
+    window.WFAccountAccess={service:{getSnapshot:()=>({currentAccount:identity.authenticated?identity.currentAccount:null})},isRemote:()=>true,can:key=>key==='settings.view'&&identity.currentAccount?.role==='owner'};
     Object.defineProperty(navigator,'geolocation',{configurable:true,value:{getCurrentPosition(success,failure,options){geoCalls.push({success,failure,options});}}});
     window.resolveLocation=()=>geoCalls.at(-1).success({timestamp:Date.now(),coords:{latitude:40.08,longitude:29.51,accuracy:12}});
     window.logout=()=>{identity.authenticated=false;identity.authGeneration++;document.documentElement.dataset.wfAccountState='locked';dispatchEvent(new Event('wf-cloud-session-change'));};
@@ -79,7 +79,7 @@ test('location denial, timeout, and a late result after closing do not share or 
 test('locking the account clears the location dialog and ignores an outstanding device result',async t=>{
   const {page,provider}=await fixture(t);await open(page);await button(page,'capture').click();
   await page.evaluate(()=>{logout();resolveLocation();});assert.equal(await page.locator('#wfLocationShare').count(),0);
-  assert.equal(provider.length,0);assert.equal(await page.locator('.wf-location-tools').isVisible(),false);
+  assert.equal(provider.length,0);assert.equal(await page.evaluate(()=>WFLocationShare.openDeviceSettings(document.querySelector('#personal'))),false);
   await page.locator('#open').click();assert.match(await page.locator('.wf-location-feedback').innerText(),/Sign in/);
   assert.equal(await page.evaluate(()=>geoCalls.length),1);assert.equal(await button(page,'capture').isDisabled(),true);
 });
@@ -118,8 +118,42 @@ test('management verifies workspace, renders supplied address as text, and makes
   assert.equal(await page.locator('#wfSharedLocations .wf-location-card').count(),0);
 });
 
+test('owner finds device controls in Settings in all five languages without requesting location on open',async t=>{
+  const {page,provider}=await fixture(t,{role:'owner'});
+  const settings=page.locator('#page-settings #wf-settings-tab-device-privacy'),hub=page.locator('#wfDevicePrivacy');
+  const tools=hub.locator('.wf-device-privacy-actions > button');
+  for(const [lang,title] of [['ar','الجهاز والخصوصية'],['en','Device & privacy'],['tr','Cihaz ve gizlilik'],['fr','Appareil et confidentialité'],['ru','Устройство и конфиденциальность']]){
+    await page.evaluate(lang=>document.documentElement.lang=lang,lang);
+    assert.equal(await page.locator('#sidebar button').count(),0);
+    await page.getByRole('button',{name:title,exact:true}).tap();
+    assert.equal(await hub.locator('h2').innerText(),title);
+    assert.equal(await hub.getAttribute('dir'),lang==='ar'?'rtl':'ltr');
+    assert.equal(await tools.count(),3);
+    assert.equal(await tools.evaluateAll(nodes=>nodes.every(node=>node.getBoundingClientRect().height>=44)),true);
+    assert.equal(await hub.evaluate(node=>node.scrollWidth<=node.clientWidth),true);
+    await page.keyboard.press('Escape');
+    assert.equal(await settings.evaluate(node=>document.activeElement===node),true);
+  }
+  assert.deepEqual(await page.evaluate(()=>[calls.length,geoCalls.length]),[0,0]);assert.equal(provider.length,0);
+});
+
+test('personal device route lets a staff member choose permissions or their own location and closes on account lock',async t=>{
+  const {page,provider}=await fixture(t,{role:'sales'}),hub=page.locator('#wfDevicePrivacy');
+  assert.equal(await page.locator('#wf-settings-tab-device-privacy').isVisible(),false);
+  await page.locator('#personal').tap();assert.equal(await hub.locator('.wf-location-owner-list').count(),0);
+  const permissions=hub.locator('[data-wf-app-permissions]');await permissions.tap();
+  await hub.locator('#wfAppPermissions').waitFor();await page.keyboard.press('Escape');
+  assert.equal(await permissions.evaluate(node=>document.activeElement===node),true);
+  assert.deepEqual(await page.evaluate(()=>[calls.length,geoCalls.length]),[0,0]);
+  await hub.locator('[data-wf-location-share]').tap();await hub.locator('#wfLocationShare').waitFor();
+  assert.deepEqual(await page.evaluate(()=>calls.map(call=>call.action)),['location.mine']);
+  await page.evaluate(()=>logout());assert.equal(await hub.count(),0);
+  assert.equal(await page.locator('#wfLocationShare').count(),0);assert.equal(await page.evaluate(()=>geoCalls.length),0);assert.equal(provider.length,0);
+});
+
 test('owner management locations disappear immediately when local authorization is revoked',async t=>{
-  const {page}=await fixture(t,{role:'owner'});await page.locator('.wf-location-owner-list').click();await page.locator('#wfSharedLocations').waitFor();
+  const {page}=await fixture(t,{role:'owner'});await page.locator('#wf-settings-tab-device-privacy').click();
+  const ownerList=page.locator('#wfDevicePrivacy .wf-location-owner-list');await ownerList.click();await page.locator('#wfSharedLocations').waitFor();
   await page.evaluate(()=>logout());assert.equal(await page.locator('#wfSharedLocations').count(),0);
 });
 

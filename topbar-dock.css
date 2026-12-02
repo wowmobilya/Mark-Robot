@@ -71,4 +71,6 @@
  html body .navbar .wf-header-controls :is(#desktopSidebarToggle,#headerSettingsBtn,#themeBtn):active{transform:translateY(-50%)!important;}
  html.wf-section-mode body #mainContent .page .sct-back-btn{align-self:center!important;top:auto!important;bottom:auto!important;margin-block:0!important;transform:none!important;}
  html body .page .wf-heading-row{align-items:center!important;}
+ html body #mainContent .wf-employee-settings{display:inline-flex;align-items:center;gap:6px;min-block-size:44px;max-inline-size:100%;white-space:normal;}
+ html body #mainContent .wf-employee-settings svg{flex:none;}
 }

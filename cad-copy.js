@@ -2,6 +2,8 @@
 (function(root){
   'use strict';
   const rows={
+    stepBack:['Back','رجوع','Geri','Retour','Назад'],
+    resumePlane:['Resume the unfinished 3D drawing','متابعة الرسم الثلاثي الأبعاد غير المكتمل','Yarım kalan 3B çizime dön','Reprendre le dessin 3D en cours','Продолжить незавершённый 3D-чертёж'],
     designerStageFile:['Save frame for Designer / Blender','حفظ الهيكل للمصمم وBlender','İskeleti Designer / Blender için kaydet','Enregistrer l’ossature pour Designer / Blender','Сохранить каркас для Designer / Blender'],
     designerStageHint:['Open the file in the local Designer project archive, then choose Blender catalogue render.','افتح الملف من أرشيف المشاريع في المصمم المحلي، ثم اختر رندر كتالوج Blender.','Dosyayı yerel Designer proje arşivinde açıp Blender katalog görselini seçin.','Ouvrez le fichier dans les archives de projets du Designer local, puis choisissez le rendu catalogue Blender.','Откройте файл в архиве проектов локального Designer и выберите рендер каталога Blender.'],
     catalogPng:['Studio image · Full HD PNG','صورة استوديو · PNG عالي الدقة','Stüdyo görseli · Full HD PNG','Image studio · PNG Full HD','Студийное изображение · PNG Full HD'],
@@ -116,6 +118,12 @@
     circle:['Circle','دائرة','Daire','Cercle','Круг'],
     outline:['Closed outline','محيط مغلق','Kapalı kontur','Contour fermé','Замкнутый контур'],
     sketcher:['Sketcher','محرّر الرسم','Eskiz düzenleyici','Éditeur d’esquisse','Редактор эскиза'],
+    sketchPalette:['Sketch tools','أدوات الرسم','Eskiz araçları','Outils d’esquisse','Инструменты эскиза'],
+    sketchRectangle:['Rectangle by two corners','مستطيل من زاويتين','İki köşeden dikdörtgen','Rectangle par deux coins','Прямоугольник по двум углам'],
+    sketchLastPoint:['Undo last point','تراجع عن آخر نقطة','Son noktayı geri al','Annuler le dernier point','Отменить последнюю точку'],
+    sketchPointX:['X (mm)','X (مم)','X (mm)','X (mm)','X (мм)'],
+    sketchPointY:['Y (mm)','Y (مم)','Y (mm)','Y (mm)','Y (мм)'],
+    sketchAddPoint:['Add point','أضف نقطة','Nokta ekle','Ajouter un point','Добавить точку'],
     sketchAxis:['Segment direction','اتجاه الضلع','Kenar yönü','Direction du segment','Направление отрезка'],
     sketchFree:['Free','حرّ','Serbest','Libre','Свободно'],
     sketchHorizontal:['Horizontal','أفقي','Yatay','Horizontal','По горизонтали'],
@@ -164,6 +172,10 @@
     independent:['Each outline counts as a separate part, including nested outlines.','يُحسب كل محيط كقطعة مستقلة، بما في ذلك المحيطات المتداخلة.','İç içe konturlar dahil her kontur ayrı bir parça sayılır.','Chaque contour compte comme une pièce, y compris les contours imbriqués.','Каждый контур учитывается как отдельная деталь, включая вложенные контуры.'],
     recipeArea:['Recipe quantities round up to the next whole mm².','تُقرَّب كميات الوصفة إلى أقرب ملم² أعلى.','Reçete miktarları bir üst tam mm² değerine yuvarlanır.','Les quantités sont arrondies au mm² supérieur.','Расход округляется вверх до целого мм².'],
     trace:['Tap the outline vertices in order, then close it. You can also enter coordinates.','اضغط على رؤوس المحيط بالترتيب ثم أغلقه، أو أدخل الإحداثيات.','Kontur köşelerine sırayla dokunup kapatın veya koordinatları girin.','Touchez les sommets dans l’ordre, puis fermez le contour, ou saisissez les coordonnées.','Отметьте вершины по порядку и замкните контур или введите координаты.'],
+    startPanel:['Add a panel','إضافة لوح','Panel ekle','Ajouter un panneau','Добавить панель'],
+    startFurniture:['Choose a template','اختيار قالب','Şablon seç','Choisir un modèle','Выбрать шаблон'],
+    startPhoto:['Draw from a photo','رسم من صورة','Fotoğraftan çiz','Dessiner depuis une photo','Чертёж по фото'],
+    drawingPosition:['Position on drawing','الموضع على الرسم','Çizimdeki konum','Position sur le dessin','Положение на чертеже'],
     waiting:['Select a part to edit its dimensions.','حدّد قطعة لتعديل أبعادها.','Ölçülerini düzenlemek için bir parça seçin.','Sélectionnez une pièce pour modifier ses dimensions.','Выберите деталь для изменения размеров.'],
     empty:['Add a part or choose a furniture template.','أضف قطعة أو اختر قالب أثاث.','Bir parça ekleyin veya mobilya şablonu seçin.','Ajoutez une pièce ou choisissez un modèle de mobilier.','Добавьте деталь или выберите шаблон мебели.'],
     moveHelp:['Drag a part to position it. Enter exact X and Y values in Part dimensions.','اسحب القطعة لتحديد موضعها، أو أدخل قيم X وY بدقة في أبعاد القطعة.','Parçayı sürükleyin veya Parça ölçüleri bölümüne tam X ve Y değerlerini girin.','Déplacez une pièce ou saisissez X et Y dans ses dimensions.','Перетащите деталь или укажите X и Y в поле размеров.'],
@@ -506,6 +518,9 @@
     caseBackGauge:['Plywood back (mm)','سماكة ظهر الكونترا (مم)','Kontrplak arkalık (mm)','Épaisseur du dos contreplaqué (mm)','Толщина фанерного задника (мм)'],
     storageElevation:['Front elevation','الواجهة الأمامية','Ön görünüş','Vue de face','Вид спереди'],
     caseInvalid:['Check dimensions, bay count and shelf spacing.','تحقّق من الأبعاد وعدد الخانات والمسافة بين الأرفف.','Ölçüleri, bölmeleri ve raf aralıklarını kontrol edin.','Vérifiez les dimensions, les travées et l’espacement des tablettes.','Проверьте размеры, секции и расстояния между полками.'],
+    seatingToolbox:['Seating tools','أدوات الكنب','Koltuk araçları','Outils de siège','Инструменты мебели'],
+    seatingSize:['Dimensions and arms','المقاسات والأذرع','Ölçüler ve kollar','Dimensions et accoudoirs','Размеры и подлокотники'],
+    seatingReferences:['Design references','مراجع التصميم','Tasarım kaynakları','Références de conception','Источники дизайна'],
     ready:['Drawing','الرسم','Çizim','Dessin','Чертёж']
   };
   const out={};['en','ar','tr','fr','ru'].forEach((lang,i)=>{out[lang]=Object.freeze(Object.fromEntries(Object.entries(rows).map(([k,v])=>[k,v[i]])));});

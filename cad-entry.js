@@ -5,7 +5,7 @@
  const assetBase=doc.currentScript?.src||doc.baseURI;
  const title={ar:'مارك كاد',en:'Mark CAD',tr:'Mark CAD',fr:'Mark CAD',ru:'Mark CAD'};
  const subtitle={ar:'ارسم القطع، راجع الأبعاد، وجهّز المواد للموديل.',en:'Draw parts, check dimensions and prepare model materials.',tr:'Parçaları çizin, ölçüleri kontrol edin ve model malzemelerini hazırlayın.',fr:'Dessinez les pièces, vérifiez les dimensions et préparez les matières du modèle.',ru:'Нарисуйте детали, проверьте размеры и подготовьте материалы модели.'};
- let page,instance=null;
+ let page,instance=null,drawingOrigin='dashboard',toolbarExit=false;
  const denied=()=>Object.assign(Error('ACCESS_DENIED'),{code:'ACCESS_DENIED'});
  function scope(){
   const access=root.WFAccountAccess,local=access?.service?.getSnapshot?.().currentAccount,c=root.WFCloud?.getSnapshot?.();
@@ -44,7 +44,9 @@
   instance=root.WFCadWorkspace.mount(page.body,{language:root.WFOperations.locale(),adapter:{
    onBack:()=>{
     page.body.querySelector('[data-cad-action="backToMain"]')?.focus({preventScroll:true});
-    return root.showPage('dashboard');
+    const destination=root.WFAccountAccess?.canRoute?.(drawingOrigin)===false?'dashboard':drawingOrigin;
+    toolbarExit=true;
+    try{return root.showPage(destination);}finally{toolbarExit=false;}
    },
    getScope:()=>live?scope():'',getWorkspaceId:()=>root.WFCloud?.getSnapshot?.().workspaceId||'',getProducts:products,canPrepareRecipe,privateCopies,
    subscribe(callback){
@@ -76,10 +78,18 @@
   if(root.location.hash!=='#cad')root.history.pushState({...root.history.state,page:'cad'},'','#cad');
  }
  root.showPage=function(id,pushHistory=true){
-  if(id==='cad'||!page.page.classList.contains('active')||!instance||!scope())return previous.apply(this,arguments);
+  if(id==='cad'){
+   const route=doc.querySelector('.page.active')?.id;
+   if(route?.startsWith('page-')&&route!=='page-cad')drawingOrigin=route.slice(5);
+   return previous.apply(this,arguments);
+  }
+  if(!page.page.classList.contains('active')||!instance||!scope())return previous.apply(this,arguments);
   if(exitDialog)return false;
+  if(pushHistory===false&&instance.stepBack()){
+   restoreCadHistory();return false;
+  }
   const dirty=instance.hasUnsavedChanges();
-  if(id!=='dashboard'&&pushHistory!==false&&!dirty)return previous.apply(this,arguments);
+  if(id!=='dashboard'&&pushHistory!==false&&!dirty&&!toolbarExit)return previous.apply(this,arguments);
   const historyNavigation=pushHistory===false;
   const returnFocus=doc.activeElement;
   const words=exitCopy[root.WFOperations.locale()]||exitCopy.en;

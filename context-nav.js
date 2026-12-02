@@ -518,7 +518,14 @@
   observePages();
   const main=document.getElementById('mainContent');
   if(main)new MutationObserver(observePages).observe(main,{childList:true});
-  new MutationObserver(()=>{if(rootState()!==lastRootState)schedule();}).observe(root,{attributes:true,attributeFilter:['lang','dir','class']});
+  let awaitingFirstRoute=root.classList.contains('wf-booting');
+  new MutationObserver(()=>{
+    // showPage reveals the verified initial route. Populate its actual controls
+    // before that paint even when a previous, permission-checking frame is queued.
+    if(awaitingFirstRoute&&!root.classList.contains('wf-booting')&&root.dataset.wfAccountState==='ready'){
+      awaitingFirstRoute=false;sync();
+    }else if(rootState()!==lastRootState)schedule();
+  }).observe(root,{attributes:true,attributeFilter:['lang','dir','class','data-wf-account-state']});
   new MutationObserver(scheduleAria).observe(nav,{subtree:true,attributes:true,attributeFilter:['aria-current','aria-label','title','class']});
   new MutationObserver(schedule).observe(nav,{attributes:true,attributeFilter:['hidden','style','class']});
   if(typeof ResizeObserver==='function')new ResizeObserver(schedule).observe(nav);

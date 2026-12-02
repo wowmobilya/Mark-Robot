@@ -1,4 +1,7 @@
 @media screen and (max-width:1024px) {
+ /* Background, cutout and buttons appear together after the account's routes resolve. */
+ html body #bottomNav:not([data-task-mode]),
+ html body #bottomNav[data-task-mode="context"]:not(:has(> .bnav-btn:not([hidden]):not([data-wf-access-hidden]))) {display:none!important}
  html body #bottomNav {left:0!important;right:0!important;width:auto!important;max-width:100vw!important;box-sizing:border-box;overflow:visible!important}
  html body #bottomNav .bnav-btn {min-width:0;flex:1 1 0;box-sizing:border-box}
  html body #bottomNav #bnavCircle {box-sizing:border-box;max-width:48px;transform-origin:center}

@@ -44,3 +44,9 @@
 - **CadQuery** لتمثيل القطع الصلبة ذات المعاملات ببايثون وتبادل نماذج STEP. [مستودع CadQuery](https://github.com/CadQuery/cadquery)
 - **three.js** لتطوير عارض تفاعلي للخامات والأجزاء في المتصفح. [مستودع three.js](https://github.com/mrdoob/three.js)
 - **TripoSR** مرجع بحثي لتقدير الشكل الخارجي من صورة. يلزم توفير قياسات فعلية وصور من زوايا إضافية قبل تحويل الشكل إلى نموذج تصنيع. [مستودع TripoSR](https://github.com/VAST-AI-Research/TripoSR)
+
+## مراجع القياس والنماذج التجريبية
+
+- سجّل نوع الخشب واتجاه الألياف والرطوبة قبل تخطيط تثبيت سطح مصمت. ارجع إلى بيانات النوع وظروف الاستعمال عند تقدير تغيّر العرض. [USDA Forest Products Laboratory](https://research.fs.usda.gov/treesearch/62200)
+- تجربة مقترحة في الورشة مستوحاة من منهج التصميم في المعهد الهندي. جرّب نموذجًا بالحجم الطبيعي وسجّل ملاحظات المستخدم على العمق والظهر والذراع قبل تعديل القالب. [National Institute of Design · India](https://www.nid.edu/academics/programmes/bachelor-of-design-bdes/furniture-and-interior-design-bdes.html)
+- راجع نموذجًا من مكتبة Woodworking في FreeCAD وقارن أسماء الألواح وسماكاتها وكمياتها بلائحة قص مشروعك قبل إرسالها للورشة. [FreeCAD Woodworking](https://github.com/dprojects/Woodworking)

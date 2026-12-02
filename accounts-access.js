@@ -53,6 +53,7 @@
     founder:['مدير المنصة الموثّق','Verified platform administrator','Doğrulanmış platform yöneticisi','Administrateur de plateforme vérifié','Подтверждённый администратор платформы'],
     lock:['قفل وتبديل الحساب','Lock and switch account','Kilitle ve hesap değiştir','Verrouiller et changer de compte','Заблокировать и сменить пользователя'],
     switch:['تبديل الحساب','Switch account','Hesap değiştir','Changer de compte','Сменить пользователя'],
+    employee:['موظف','Employee','Çalışan','Employé','Сотрудник'],
     lockConfirm:['سيُقفل البرنامج وتُغلق النماذج المفتوحة. احفظ تعديلاتك أولًا. هل تريد المتابعة؟','The app will lock and close open forms. Save your changes first. Continue?','Uygulama kilitlenecek ve açık formlar kapanacak. Önce değişikliklerinizi kaydedin. Devam edilsin mi?','L’application se verrouillera et fermera les formulaires. Enregistrez vos modifications. Continuer ?','Приложение заблокируется, открытые формы закроются. Сначала сохраните изменения. Продолжить?'],
     noAccess:['لم تُحدد أقسام متاحة لهذا الحساب. اطلب من المالك تعديل صلاحياته.','No sections are assigned to this account. Ask the owner to update its permissions.','Bu hesaba bölüm atanmadı. İşletme sahibinden izinleri güncellemesini isteyin.','Aucune rubrique n’est autorisée. Demandez au propriétaire de modifier les droits.','Для этой учётной записи не разрешено ни одного раздела. Обратитесь к владельцу.'],
     language:['اللغة','Language','Dil','Langue','Язык'],
@@ -195,7 +196,11 @@
   const auditActions=new WeakMap();
   const hiddenDisplays=new WeakMap();
   function snapshot(){return service?.getSnapshot()||lastSnapshot||{configured:true,currentAccount:null,revision:0};}
-  function can(key){if(checking||resumeChecking||explicitLockPending)return false;const state=snapshot();return !state.configured||(key==='@route:notifications'?policy.canNotifications?.(state.currentAccount)===true:['@route:workflows','@route:cad'].includes(key)?policy.canRoute(state.currentAccount,key.slice(7)):policy.can(state.currentAccount,key));}
+  function can(key){
+    if(checking||resumeChecking||explicitLockPending)return false;
+    if(key==='@personal:device')return root.WFLocationShare?.canOpenDeviceSettings?.()===true;
+    const state=snapshot();return !state.configured||(key==='@route:notifications'?policy.canNotifications?.(state.currentAccount)===true:['@route:workflows','@route:cad'].includes(key)?policy.canRoute(state.currentAccount,key.slice(7)):policy.can(state.currentAccount,key));
+  }
   function canRoute(route){if(checking||resumeChecking||explicitLockPending)return false;const state=snapshot();return !state.configured||policy.canRoute(state.currentAccount,route);}
   function denied(){if(!resumeChecking&&!checking)root.showToast?.(text('denied'),'er');return false;}
   function assert(key){if(!can(key)){const error=new Error('ACCESS_DENIED');error.code='ACCESS_DENIED';throw error;}return snapshot().currentAccount;}
@@ -215,7 +220,12 @@
     if(sessionButton){
       const account=snapshot().currentAccount,action=text(account?.role==='owner'?'switch':'lock');
       if(founderBadge){founderBadge.title=text('founder');founderBadge.setAttribute('aria-label',text('founder'));founderBadge.hidden=!founderVerified||badgeScope(snapshot())!==founderScope;}
-      sessionButton.querySelector('strong').textContent=account?.name||'';sessionButton.querySelector('small').textContent=action;sessionButton.title=action;
+      const role=policy.roles.find(item=>item.id===account?.role)?.titles?.[locale()]||'';
+      const employee=['sales','carpentry','assembly','warehouse'].includes(account?.role);
+      const roleLabel=employee?[text('employee'),role].filter(Boolean).join(' · '):role;
+      sessionButton.querySelector('strong').textContent=account?.name||'';sessionButton.querySelector('small').textContent=roleLabel;
+      sessionButton.title=[account?.name,roleLabel,founderBadge&&!founderBadge.hidden?text('founder'):'',action].filter(Boolean).join(' · ');
+      sessionButton.setAttribute('aria-label',sessionButton.title);sessionButton.setAttribute('aria-haspopup','dialog');
       if(sessionButton.dataset.wfSessionRole!==account?.role){sessionButton.dataset.wfSessionRole=account?.role||'';sessionButton.children[0].innerHTML=account?.role==='owner'?ownerIcon:lockIcon;}
     }
     if(!lockSurface)return;
@@ -595,6 +605,7 @@
   };
   function requiredForElement(element){
     const explicit=element.dataset?.wfPermission;if(explicit)return explicit;
+    if(element.id==='headerSettingsBtn'&&!can('settings.view')&&can('@personal:device'))return '@personal:device';
     for(const [selector,key]of Object.entries(selectorPermissions))if(element.matches?.(selector))return key;
     const handler=element.getAttribute?.('onclick')||'';
     const route=element.dataset?.page||handler.match(/showPage\(\s*['"]([^'"]+)['"]/)?.[1];
@@ -623,6 +634,13 @@
   }
   function applyControl(element){
     const required=requiredForElement(element);
+    if(element.id==='headerSettingsBtn'){
+      const personal=required==='@personal:device';
+      if(element.hasAttribute('data-wf-personal-device')!==personal){
+        if(personal)element.setAttribute('data-wf-personal-device','');
+        else element.removeAttribute('data-wf-personal-device');
+      }
+    }
     if(!required){if(hiddenDisplays.has(element))setPermissionHidden(element,false);return;}
     setPermissionHidden(element,!can(required));
   }
@@ -646,6 +664,9 @@
     const element=event.target.closest?.('button,a,[role="button"],[data-wf-permission]');
     if(!element)return;const permission=requiredForElement(element);
     if(permission&&!can(permission)){event.preventDefault();event.stopImmediatePropagation();denied();}
+    else if(element.id==='headerSettingsBtn'&&permission==='@personal:device'){
+      event.preventDefault();event.stopImmediatePropagation();root.WFLocationShare.openDeviceSettings(element);
+    }
   },true);
   let lastTouch=0;
   const touch=()=>{const now=Date.now();if(now-lastTouch>1000){lastTouch=now;service?.touch();}};

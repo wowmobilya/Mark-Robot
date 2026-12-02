@@ -419,6 +419,118 @@
           "note": "Исследовательский код для оценки внешней формы по одному снимку. Для модели мастерской снимите размеры и сделайте фотографии с других сторон."
         }
       }
+    },
+    {
+      "id": "wood-service-moisture",
+      "kind": "material",
+      "source": {
+        "label": "USDA Forest Products Laboratory",
+        "url": "https://research.fs.usda.gov/treesearch/62200"
+      },
+      "keywords": [
+        "رطوبة",
+        "moisture",
+        "humidity",
+        "nem",
+        "humidité",
+        "влажность"
+      ],
+      "locales": {
+        "ar": {
+          "title": "رطوبة الخشب وحركة اللوح",
+          "note": "سجّل نوع الخشب واتجاه الألياف والرطوبة قبل تخطيط تثبيت سطح مصمت. ارجع إلى بيانات النوع وظروف الاستعمال عند تقدير تغيّر العرض."
+        },
+        "en": {
+          "title": "Wood moisture and panel movement",
+          "note": "Record species, grain direction and moisture before laying out a solid top. Use species data and service conditions to estimate width change."
+        },
+        "tr": {
+          "title": "Ahşap nemi ve tabla hareketi",
+          "note": "Masif tablanın bağlantılarını planlamadan önce türü, lif yönünü ve nemi kaydedin. Genişlik değişimi için türe ve kullanım ortamına bakın."
+        },
+        "fr": {
+          "title": "Humidité et mouvement du bois",
+          "note": "Relevez essence, fil et humidité avant de fixer un plateau massif. Estimez sa variation de largeur selon l’essence et les conditions d’usage."
+        },
+        "ru": {
+          "title": "Влажность и движение древесины",
+          "note": "Перед креплением столешницы из массива запишите породу, направление волокон и влажность. Оцените изменение ширины по породе и условиям эксплуатации."
+        }
+      }
+    },
+    {
+      "id": "chair-prototype-review",
+      "kind": "process",
+      "source": {
+        "label": "National Institute of Design · India",
+        "url": "https://www.nid.edu/academics/programmes/bachelor-of-design-bdes/furniture-and-interior-design-bdes.html"
+      },
+      "keywords": [
+        "نموذج",
+        "prototype",
+        "prototip",
+        "прототип"
+      ],
+      "locales": {
+        "ar": {
+          "title": "تجربة نموذج الجلوس",
+          "note": "تجربة مقترحة في الورشة مستوحاة من منهج التصميم في المعهد الهندي. جرّب نموذجًا بالحجم الطبيعي وسجّل ملاحظات المستخدم على العمق والظهر والذراع قبل تعديل القالب."
+        },
+        "en": {
+          "title": "Testing a seating prototype",
+          "note": "Workshop exercise inspired by the institute’s design programme. Trial a full-size mock-up and record feedback on seat depth, back and arms before revising the template."
+        },
+        "tr": {
+          "title": "Oturma prototipinin denenmesi",
+          "note": "Tasarım programından esinlenen atölye denemesi. Tam boy modeli deneyip şablonu değiştirmeden önce derinlik, sırt ve kollarla ilgili görüşleri kaydedin."
+        },
+        "fr": {
+          "title": "Essai du prototype d’assise",
+          "note": "Exercice d’atelier inspiré du cursus de design. Essayez une maquette grandeur nature et notez les retours sur profondeur, dossier et accoudoirs avant de modifier le gabarit."
+        },
+        "ru": {
+          "title": "Проверка прототипа сиденья",
+          "note": "Практика по мотивам программы института. Испытайте полноразмерный макет и запишите отзывы о глубине, спинке и подлокотниках перед изменением шаблона."
+        }
+      }
+    },
+    {
+      "id": "freecad-woodworking",
+      "kind": "process",
+      "source": {
+        "label": "FreeCAD Woodworking",
+        "url": "https://github.com/dprojects/Woodworking"
+      },
+      "keywords": [
+        "FreeCAD",
+        "قائمة قص",
+        "cut list",
+        "kesim",
+        "débit",
+        "раскрой"
+      ],
+      "locales": {
+        "ar": {
+          "title": "مراجعة لائحة قص الألواح",
+          "note": "راجع نموذجًا من مكتبة Woodworking في FreeCAD وقارن أسماء الألواح وسماكاتها وكمياتها بلائحة قص مشروعك قبل إرسالها للورشة."
+        },
+        "en": {
+          "title": "Reviewing a panel cut list",
+          "note": "Inspect an example in FreeCAD’s Woodworking workbench. Compare panel names, thicknesses and counts against the project cut list before release."
+        },
+        "tr": {
+          "title": "Panel kesim listesini denetleme",
+          "note": "FreeCAD Woodworking örneğinde levha adlarını, kalınlıklarını ve adetlerini projenizin kesim listesiyle karşılaştırın."
+        },
+        "fr": {
+          "title": "Relire une fiche de débit",
+          "note": "Consultez un exemple de l’atelier Woodworking de FreeCAD et comparez noms, épaisseurs et quantités à la fiche de débit du projet."
+        },
+        "ru": {
+          "title": "Проверка карты раскроя",
+          "note": "Откройте пример в верстаке Woodworking для FreeCAD и сверьте названия, толщины и количества панелей с картой раскроя проекта."
+        }
+      }
     }
   ]
 }

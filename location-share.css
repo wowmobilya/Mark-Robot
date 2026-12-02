@@ -1,8 +1,8 @@
 /* Generated using AppDeploy UI skill */
-.wf-location-tools{display:grid;gap:4px;padding:8px 12px;margin-block:8px;border-block-start:1px solid var(--border,#dfe5ed)}
-.wf-location-tools[hidden],.wf-location-dialog [hidden]{display:none!important}
-.wf-location-tools>button{display:flex;align-items:center;gap:8px;min-block-size:44px;inline-size:100%;padding:7px 9px;border:0;border-radius:10px;background:transparent;color:var(--text,#243247);font:inherit;font-size:12px;text-align:start;cursor:pointer}
-.wf-location-tools svg{flex:none;inline-size:19px;block-size:19px}
+.wf-device-privacy-actions{display:grid;gap:8px;margin-block-start:12px}
+.wf-location-dialog [hidden],#wf-settings-tab-device-privacy[hidden]{display:none!important}
+.wf-device-privacy-actions>button{display:flex;align-items:center;gap:10px;min-block-size:46px;inline-size:100%;padding:10px 12px;border:1px solid var(--border,#dfe5ed);border-radius:10px;background:var(--card,#fff);color:var(--text,#243247);font:inherit;text-align:start;cursor:pointer;overflow-wrap:anywhere}
+.wf-device-privacy-actions>button svg{flex:none;inline-size:20px;block-size:20px}
 .platform-tool-locations{display:inline-flex;align-items:center;gap:8px}
 .platform-tool-locations svg{inline-size:20px;block-size:20px;flex:none}
 .wf-location-dialog{--location-line:var(--dialog-line,var(--border,#dfe5ed))}
@@ -27,6 +27,6 @@ html body .wf-location-field :is(input,textarea){box-sizing:border-box;min-inlin
 .wf-location-feedback{font-size:13px;line-height:1.7;color:var(--text,#243247);margin-block:10px;min-block-size:1.7em}
 .wf-location-privacy{display:inline-block;padding:10px 4px;color:var(--brand-primary,#3f7c94);font-size:12px;line-height:1.5}
 .wf-location-page{font-size:12px;color:var(--text2,#68788b)}
-.wf-location-dialog :is(button,a,input,textarea):focus-visible,.wf-location-tools button:focus-visible{outline:3px solid var(--brand-primary,#3f7c94);outline-offset:2px}
+.wf-location-dialog :is(button,a,input,textarea):focus-visible,.wf-device-privacy-actions button:focus-visible{outline:3px solid var(--brand-primary,#3f7c94);outline-offset:2px}
 @media(max-width:420px){.wf-location-address{grid-template-columns:minmax(0,1fr);padding:12px}.wf-location-facts>div{grid-template-columns:minmax(0,1fr);gap:1px}.wf-location-actions>.wf-location-primary{inline-size:100%}.wf-location-card{padding:12px}}
-@media print{.wf-location-tools,.wf-location-dialog{display:none!important}}
+@media print{.wf-device-privacy-actions,.wf-location-dialog{display:none!important}}
