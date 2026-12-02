@@ -45,11 +45,11 @@ function activityUpdate(a,{message,eta,progress}){
   if(Number.isFinite(progress))a.progress=progress;
   if(currentActivity===a)activityTick();
 }
-function activityEnd(a,message,failed=false,{notify=false}={}){
+function activityEnd(a,message,failed=false,{notify=false,foreground=false}={}){
   if(!a||activityByKind.get(a.kind)!==a)return;
   activityByKind.delete(a.kind);
   if(!failed){const old=loadUiPreference("timing."+a.kind,[]);saveUiPreference("timing."+a.kind,[...old.slice(-5),Math.max(.1,(Date.now()-a.start)/1000)]);}
-  if(notify&&!failed)readyNotification();
+  if(notify&&!failed)readyNotification(foreground);
   if(currentActivity!==a)return;
   const others=[...activityByKind.values()];
   if(others.length){currentActivity=others.at(-1);$("jobMessage").textContent=currentActivity.message;activityTick();return;}
@@ -58,8 +58,8 @@ function activityEnd(a,message,failed=false,{notify=false}={}){
   $("jobMetrics").hidden=false;$("jobProgress").value=failed?0:100;$("jobElapsed").textContent="المدة "+durationWords((Date.now()-a.start)/1000);$("jobEstimate").textContent="";
   if(!failed&&a.spoken)speakMark("ready");
 }
-async function readyNotification(){
-  if(!designerNotifyEnabled||designerBackgroundPush||!("Notification" in window)||Notification.permission!=="granted")return;
+async function readyNotification(foreground=false){
+  if(!designerNotifyEnabled||(designerBackgroundPush&&!foreground)||!("Notification" in window)||Notification.permission!=="granted")return;
   const title="مارك ديزاينر",options={body:"حزمة الموديل جاهزة. افتح أعمالي الأخيرة لتنزيلها.",tag:"mark-designer-ready",icon:new URL("./mark-face.svg",location.href).href};
   try{
     const registration=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();
@@ -73,18 +73,21 @@ function setNotificationButton(){
 }
 async function toggleNotifications(){
   if(designerNotifyEnabled&&"Notification" in window&&Notification.permission==="granted"){
-    try{if(designerBackgroundPush&&(!window.MarkDesignerPush||await window.MarkDesignerPush.disable()===false))throw Error();}
+    try{if(designerBackgroundPush||window.MarkDesignerStatic?.active){const ok=window.MarkDesignerStatic?.active?await window.MarkDesignerStatic.backgroundOptIn(false):await window.MarkDesignerPush?.disable();if(ok===false&&!window.MarkDesignerStatic?.active)throw Error();}}
     catch{$("jobNotice").textContent="تعذّر إيقاف تنبيه الخلفية. أعد المحاولة عند الاتصال.";return;}
     designerNotifyEnabled=designerBackgroundPush=false;saveUiPreference("notifications",false);saveUiPreference("backgroundPush",false);setNotificationButton();$("jobNotice").textContent="أُوقفت تنبيهات الإنجاز.";return;
   }
   try{
-    if(!window.isSecureContext||!("Notification" in window)||typeof Notification.requestPermission!=="function")throw Error("يعرض مارك حالة العمل داخل الصفحة. يحتاج تنبيه الجهاز إلى متصفح يدعم الإشعارات.");
+    if(!window.isSecureContext||!("Notification" in window)||typeof Notification.requestPermission!=="function"){
+      const appleTouch=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+      throw Error(appleTouch?"التنبيهات غير متاحة هنا. أضف مارك إلى الشاشة الرئيسية، وافتحه منها ثم جرّب تفعيل التنبيهات. ستبقى حالة العمل ظاهرة داخل المصمّم.":"يعرض مارك حالة العمل داخل الصفحة. يحتاج تنبيه الجهاز إلى متصفح يدعم الإشعارات.");
+    }
     const permission=await Notification.requestPermission();
     if(permission!=="granted")throw Error(permission==="denied"?"تنبيهات الجهاز محجوبة. يمكنك تعديل الإذن من إعدادات المتصفح.":"يمكنك تفعيل تنبيهات الإنجاز لاحقاً.");
     designerNotifyEnabled=true;saveUiPreference("notifications",true);setNotificationButton();
-    try{designerBackgroundPush=Boolean(await window.MarkDesignerPush?.enable());}catch{designerBackgroundPush=false;}
+    try{designerBackgroundPush=Boolean(window.MarkDesignerStatic?.active?await window.MarkDesignerStatic.backgroundOptIn(true):await window.MarkDesignerPush?.enable());}catch{designerBackgroundPush=false;}
     saveUiPreference("backgroundPush",designerBackgroundPush);
-    $("jobNotice").textContent=designerBackgroundPush?"فُعّلت تنبيهات اكتمال الموديل في الخلفية على هذا الجهاز.":"ستصلك تنبيهات الإنجاز أثناء تشغيل الصفحة.";
+    $("jobNotice").textContent=designerBackgroundPush?(window.MarkDesignerStatic?.active?"سيعرض المتصفح تنبيه الإنجاز بعد إغلاق صفحة المصمّم إذا سمح النظام بإكمال العمل في الخلفية.":"فُعّلت تنبيهات اكتمال الموديل في الخلفية على هذا الجهاز."):"ستصلك تنبيهات الإنجاز أثناء تشغيل الصفحة.";
   }catch(e){$("jobNotice").textContent=e.message;}
 }
 function initActivity(){
@@ -147,7 +150,7 @@ function trackJob(j,userInitiated=false,download=false){
   activityUpdate(a,{message:j.message||phases[j.status],progress:j.progress,eta:j.eta_seconds});
   if(!finishedJob(j))return;
   const failed=["failed","error"].includes(j.status),done=jobWatch;jobWatch=null;
-  activityEnd(a,failed?(j.error||"تعذّر تجهيز ملفات الموديل."):"اكتملت ملفات "+jobLabel(j)+"، وهي متاحة ضمن أعمالي الأخيرة.",failed,{notify:!failed});
+  activityEnd(a,failed?(j.error||"تعذّر تجهيز ملفات الموديل."):"اكتملت ملفات "+jobLabel(j)+"، وهي متاحة ضمن أعمالي الأخيرة.",failed,{notify:!failed,foreground:j.runner==="document"});
   if(!failed)$("viewJobResults").hidden=false;
   if(!failed&&done.download)downloadJob(j).catch(()=>{$("jobNotice").textContent="يمكن تنزيل الحزمة من أعمالي الأخيرة.";});
 }
@@ -187,6 +190,8 @@ async function queueExport(spec){
   try{
     const response=await(await api("jobs",jsonPost({model:spec}))).json(),j=response.job;
     if(!j?.id)throw Error("لم يصل معرّف العمل. حدّث قائمة أعمالي الأخيرة للتحقق.");
+    if(j.runner==="service")$("jobNotice").textContent="تسلّم المتصفح العمل في الخلفية. يمكنك مغادرة الصفحة. إذا أوقف النظام المتصفح، افتح مارك لاستئناف العمل.";
+    if(j.runner==="document")$("jobNotice").textContent="أبقِ صفحة المصمّم مفتوحة أثناء التجهيز على هذا الجهاز.";
     jobWatch={id:j.id,activity:a,download:true};
     jobRows=[j,...jobRows.filter(x=>x.id!==j.id)];drawJobs();trackJob(j);
     await refreshJobs();return true;
@@ -203,11 +208,16 @@ async function directExport(spec,a){
   }catch(e){activityEnd(a,e.message,true);throw e;}
 }
 function initJobs(){
+  window.addEventListener("mark-designer-static",async()=>{try{const pref=await window.MarkDesignerStatic.notificationPreferences();designerBackgroundPush=pref.background;designerNotifyEnabled=pref.enabled;setNotificationButton();}catch{}});
   initActivity();$("viewJobResults").onclick=()=>document.querySelector(".recent-jobs").scrollIntoView({block:"start"});$("refreshJobs").onclick=()=>refreshJobs({showError:true});
   window.addEventListener("pageshow",()=>refreshJobs());
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshJobs();});
   refreshJobs();
 }
+
+
+
+
 
 
 
