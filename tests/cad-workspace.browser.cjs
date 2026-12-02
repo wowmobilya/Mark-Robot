@@ -1265,3 +1265,15 @@ test('paint multiple visible faces across 3D and 5D and undo one change',async t
   await chooseView(p,'photo3d');await edge.waitFor();
   assert.equal(await edge.getAttribute('fill'),'#2255cc');assert.equal(await top.getAttribute('fill'),'#af1839');
 });
+test('sofa frame previews measured cross braces and inserts cut parts on a narrow Arabic phone',async t=>{
+  const p=await fixture(t,{language:'ar',width:360});
+  await btn(p,'sofaFrame').click();
+  const dialog=p.locator('dialog[open]');
+  await dialog.locator('[data-cad-field=sofaBraces]').fill('5');
+  await dialog.locator('[data-cad-field=frameFinish]').selectOption('turkish-walnut');
+  assert.equal(await dialog.locator('[data-sofa-component=seat]').count(),5);
+  assert.match(await dialog.locator('.cad-sofa-cut-list').innerText(),/914|٩١٤/);
+  await dialog.locator('[data-cad-action=apply]').click();
+  await dialog.waitFor({state:'hidden'});
+  assert.equal(await p.locator('svg [data-part-id]').count(),3);
+});

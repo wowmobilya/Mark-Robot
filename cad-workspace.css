@@ -442,7 +442,7 @@ body:has(#page-cad.active) #mainContent { transition:none!important; }
 #page-cad.active .cad-command-panel {
   --cad-panel-enter-x:-14px; --cad-panel-enter-y:0px;
   inset-block:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-bottom));
-  inline-size:min(440px,calc(100% - 72px));
+  inline-size:min(310px,64%,calc(100% - 72px));
   align-content:start; gap:10px; padding:0 12px 12px;
   border:1px solid var(--border,var(--cad-rule)); border-radius:20px;
   background:var(--card,#fff); color:var(--text,#17303d);
@@ -458,7 +458,7 @@ body:has(#page-cad.active) #mainContent { transition:none!important; }
 #page-cad.active .wf-cad:is([data-tool-edge=top],[data-tool-edge=bottom]) .cad-command-panel {
   --cad-panel-enter-x:0px;
   inset-inline:max(8px,env(safe-area-inset-left)) max(8px,env(safe-area-inset-right)); margin-inline:auto;
-  inline-size:min(440px,calc(100% - 32px)); max-block-size:min(70dvh,calc(100% - 68px));
+  inline-size:min(310px,calc(100% - 32px)); max-block-size:min(60dvh,calc(100% - 68px));
 }
 #page-cad.active .wf-cad[data-tool-edge=top] .cad-command-panel {
   inset-block:max(54px,env(safe-area-inset-top)) auto; --cad-panel-enter-y:-14px;
@@ -495,7 +495,7 @@ body:has(#page-cad.active) #mainContent { transition:none!important; }
 }
 #page-cad.active .cad-command-panel .cad-tools { padding:0; border:0; background:transparent; }
 #page-cad.active .cad-command-panel .cad-tools {
-  display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,102px),1fr));
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr));
   gap:4px 8px; align-items:stretch;
 }
 #page-cad.active .cad-command-panel .cad-tools h3 {grid-column:1/-1;}
@@ -612,3 +612,7 @@ body:has(#page-cad.active) #mainContent { transition:none!important; }
 .wf-cad .cad-sofa-plan rect { fill:#cbe0dc; stroke:var(--cad-teal); stroke-width:1; vector-effect:non-scaling-stroke; }
 .wf-cad .cad-sofa-plan [data-sofa-component="seat"] { fill:#e8eff1; }
 .wf-cad .cad-sofa-plan [data-sofa-component="back"] { fill:#81a5a8; }
+.wf-cad .cad-sofa-dialog h3 { margin:0; }
+.wf-cad .cad-sofa-dialog .cad-sofa-figure { margin:0; padding:12px; background:var(--card); }
+.wf-cad .cad-sofa-dialog .cad-photo-actions { position:sticky; inset-block-end:0; padding-block:8px; background:var(--card); }
+.wf-cad .cad-sofa-cut-list { margin:0; padding-inline-start:24px; line-height:1.7; font-variant-numeric:tabular-nums; }

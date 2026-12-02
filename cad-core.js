@@ -257,6 +257,18 @@
   function template(key,t,dimensions) {
     const part=(id,name,width,height,x,y,quantity=1)=>({id,name:t(name),type:'panel',width,height,x,y,quantity,material:''});
     if(key==='shelf')return [part('sides','side',280,720,0,0,2),part('shelves','shelfBoard',564,280,340,0,3)];
+    if(key==='sofaFrame'){
+      const {width,depth,stock,rail,braces,finish='oak'}=dimensions||{};
+      if(![width,depth,stock,rail].every(Number.isFinite)||width>5000||depth>2000||
+        (finish==='custom'||!finishes.has(finish))||stock<8||stock>50||rail<stock||rail>300||!Number.isInteger(braces)||braces<1||braces>10||
+        depth<=2*stock||width<2*stock+(braces+1)*stock)fail('badGeometry');
+      const inside=depth-2*stock;
+      return [
+        {...part('longRails','sofaFrameRails',width,rail,0,0,2),thickness:stock,finish},
+        {...part('endRails','sofaFrameEnds',inside,rail,0,rail+40,2),thickness:stock,finish},
+        {...part('braces','sofaFrameBraces',inside,rail,0,2*(rail+40),braces),thickness:stock,finish}
+      ];
+    }
     if(key==='sofa'){
       const {width=2280,depth=950,arm=240,seatDepth=600,seats=3,gap=0}=dimensions||{};
       const span=width-2*arm;

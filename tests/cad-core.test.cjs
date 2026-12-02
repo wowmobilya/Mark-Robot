@@ -128,3 +128,13 @@ test('named face colors round-trip and reject invalid face references and CSS va
     assert.throws(()=>cad.validateProject(project([panel({faceColors:invalid})])));
   }
 });
+test('sofa seat frame preserves stock, cross brace quantity and outer size through editable project and DXF',()=>{
+  const spec={width:2200,depth:950,stock:18,rail:120,braces:4,finish:'turkish-walnut'};
+  const parts=cad.template('sofaFrame',key=>key,spec);
+  assert.deepEqual(parts.map(p=>[p.width,p.height,p.thickness,p.quantity]),[[2200,120,18,2],[914,120,18,2],[914,120,18,4]]);
+  assert.ok(parts.every(part=>part.finish==='turkish-walnut'));
+  assert.deepEqual(cad.parseProject(cad.exportProject(project(parts))).parts,parts);
+  assert.match(cad.exportDxf(project(parts)),/LWPOLYLINE/);
+  assert.throws(()=>cad.template('sofaFrame',key=>key,{...spec,depth:30}));
+  assert.throws(()=>cad.template('sofaFrame',key=>key,{...spec,braces:4.5}));
+});
