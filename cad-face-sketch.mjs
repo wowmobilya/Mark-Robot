@@ -109,6 +109,13 @@ export function buildFaces(vertices,depth,camera){
   return compileFaceMesh(vertices,depth)(camera);
 }
 
+// Project all cutters in a common coordinate system while retaining face ownership.
+export function projectScene(pieces,camera) {
+  const faces=pieces.flatMap(piece=>piece.project(camera).map(face=>({...face,piece})));
+  if(pieces.length>1)faces.sort((a,b)=>a.weight-b.weight);
+  return faces;
+}
+
 export function pickFace(faces, screenPoint) {
   let hit=null, nearest=-Infinity;
   for (const f of faces) {
@@ -118,7 +125,7 @@ export function pickFace(faces, screenPoint) {
     const distance=f.depthAt(uv);
     if(distance<nearest-epsilon) continue;
     nearest=distance;
-    hit={face:f.id,uv:uv.map(n=>Math.min(1,Math.max(0,n)))};
+    hit={face:f.id,...(f.piece?{piece:f.piece}:{}),uv:uv.map(n=>Math.min(1,Math.max(0,n)))};
   }
   return hit;
 }

@@ -71,7 +71,7 @@ test('Calls has a distinct page, personal missed filter, safe one-tap redial and
   const room={id:crypto.randomUUID(),kind:'direct',name:peer.name,peer},group={id:crypto.randomUUID(),kind:'group',name:'Design team'};
   const start='2026-11-01T05:20:00.000Z',joined='2026-11-01T05:20:04.000Z',left='2026-11-01T05:21:09.000Z',end='2026-11-01T05:25:00.000Z';
   const row=(r,k,callerId,extra={})=>({roomId:r.id,id:crypto.randomUUID(),kind:k,callerId,createdAt:start,status:'completed',startedAt:start,endedAt:end,durationSeconds:300,...extra});
-  const rows=[row(room,'audio',peer.id,{selfJoinedAt:joined,selfLeftAt:left,selfParticipantStatus:'left'}),row(room,'video',me.id,{status:'declined'}),row(group,'audio',peer.id,{selfJoinedAt:null,selfParticipantStatus:'left'})];
+  const rows=[row(room,'audio',peer.id,{selfJoinedAt:joined,selfLeftAt:left,selfParticipantStatus:'left'}),row(room,'video',me.id,{status:'declined'}),row(room,'video',me.id,{status:'missed'}),row(group,'audio',peer.id,{selfJoinedAt:null,selfParticipantStatus:'left'})];
   window.fixture={mode:'live',allowed:true,scope:'owner',calls:[]};
   const api={getCacheIdentity:()=>fixture.scope,getSession:()=>({userId:me.id,currentAccount:me,role:'owner',authenticated:fixture.mode!=='offline',offlineVerified:fixture.mode==='offline'}),can:()=>fixture.allowed,
    callUi:{controls:()=>document.createElement('span'),attach:()=>()=>{},refresh:async()=>{},hasActiveCall:()=>false,startPrivate:(r,k)=>fixture.calls.push([r.peer.name,k])},
@@ -109,6 +109,12 @@ test('Calls has a distinct page, personal missed filter, safe one-tap redial and
  assert.match(await rows.filter({hasText:'1:05'}).innerText(),/نور علي/);
  assert.equal(await rows.filter({hasText:'5:00'}).count(),0,'participant duration excludes time spent before joining and after leaving');
  await view.getByRole('button',{name:'Voice call · نور علي'}).click();assert.deepEqual(await page.evaluate(()=>fixture.calls),[['نور علي','audio']]);
+ const unanswered=rows.filter({hasText:'Outgoing · No answer'}),missed=rows.filter({hasText:'Incoming · Missed'});
+ for(const record of [unanswered,missed]){
+  assert.equal(await record.locator('strong').evaluate(e=>getComputedStyle(e).color),'rgb(163, 45, 61)');
+ }
+ await view.getByRole('button',{name:'Answered',exact:true}).click();
+ assert.equal(await rows.count(),1);assert.match(await rows.first().innerText(),/Incoming · Completed/);
  await view.getByRole('button',{name:'Missed',exact:true}).click();assert.equal(await rows.count(),1);assert.match(await rows.first().innerText(),/Design team/);assert.equal(await rows.first().locator('button').count(),0);
  for(const [mode,message] of [['offline','Showing history saved'],['empty','No missed calls'],['error','Some calls could not'],['uncached','Some history is unavailable']]){
   await page.evaluate(m=>{fixture.mode=m;},mode);await view.getByRole('button',{name:'Refresh'}).click();

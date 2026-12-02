@@ -89,3 +89,16 @@ test('sofa template sizes the editable parts from the supplied dimensions',()=>{
   assert.equal(cad.exportDxf(validated).match(/LWPOLYLINE/g).length,5);
   assert.throws(()=>cad.template('sofa',key=>key,{width:1000,arm:250}),/badGeometry/);
 });
+
+test('sofa cushion pairs account for seat count and gaps in the available span',()=>{
+  const parts=cad.template('sofa',key=>key,{width:2100,arm:150,seats:2,gap:20});
+  for(const pad of parts.filter(p=>p.type==='rounded')){
+    assert.equal(pad.quantity,2);
+    assert.equal(pad.width,890);
+  }
+  const single=cad.template('sofa',key=>key,{width:900,arm:150,seats:1,gap:50});
+  assert.equal(single.find(p=>p.id==='seatPads').width,600);
+  for(const dimensions of [{seats:0},{seats:7},{seats:2.5},{gap:-1},{gap:51},{seats:6,gap:1}]){
+    assert.throws(()=>cad.template('sofa',key=>key,dimensions),/badGeometry/);
+  }
+});

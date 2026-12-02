@@ -139,7 +139,7 @@
       surface.dataset.tool=mode;
       const review=recipeBox?.querySelector('[data-cad-action="review"]');
       if(review)setReviewCaption(review);
-      for(const button of surface.querySelectorAll('.cad-mode-switch [data-cad-action="realisticView"]'))button.disabled=!getPart();
+      for(const button of surface.querySelectorAll('.cad-mode-switch [data-cad-action="realisticView"]'))button.disabled=!project.parts.length;
     }
     function newShape(type){
       if(!beforeAction())return;
@@ -657,9 +657,11 @@
       const title=el('h3','',t('sofa'));title.id=prefix+'-sofa-title';
       dialog.setAttribute('aria-labelledby',title.id);
       const settings=el('div','cad-sheet-settings'),fields={};
-      for(const [name,value] of Object.entries({width:2280,depth:950,arm:240,seatDepth:600})){
+      for(const [name,value] of Object.entries({width:2280,depth:950,arm:240,seatDepth:600,seats:3,gap:0})){
         const fieldKey=name==='arm'?'sofaArmWidth':'sofa'+name[0].toUpperCase()+name.slice(1);
-        const measure=field(fieldKey,value,'number');measure.input.min='1';measure.input.required=true;
+        const measure=field(fieldKey,value,'number');measure.input.min=name==='gap'?'0':'1';measure.input.required=true;
+        if(name==='seats'){measure.input.step='1';measure.input.max='6';measure.input.inputMode='numeric';}
+        if(name==='gap')measure.input.max='50';
         fields[name]=measure.input;settings.append(measure.label);
       }
       const notice=el('p','cad-status');notice.setAttribute('role','status');
@@ -722,7 +724,7 @@
         if(viewSwitch){viewSwitch.querySelector('summary').textContent='2D';viewSwitch.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.cadAction==='drawingView')));}
         paint();board.focus({preventScroll:true});return;
       }
-      const selectedPart=getPart();if(!selectedPart&&initial===5){msg('waiting');return;}
+      const selectedPart=getPart()||project.parts[0];if(!selectedPart&&initial===5){msg('waiting');return;}
       const part=selectedPart||{type:'panel',x:0,y:0,width:600,height:350};
       const selectedAtOpen=selected;
       currentView=initial;
@@ -753,8 +755,8 @@
         if(key==='custom'){if(!customImage)return;next.finishImage=customImage;}else delete next.finishImage;
         commit({...project,parts:project.parts.map(p=>p.id===part.id?next:p)});
       },{primary:true});
-      function tileURL(key){
-        const url=library.finishTexture(key,customImage);
+      function tileURL(key,image=customImage){
+        const url=library.finishTexture(key,image);
         return !url||key==='custom'?url:new URL(url,scriptBase).href;
       }
       function updateSelection(){
@@ -849,6 +851,13 @@
       planeField.input.addEventListener('input',render);
       const contour=core.partVertices(part);
       const vertices=()=>contour;
+      const pieces=(selectedPart?project.parts:[part]).map((source,index)=>{
+        const points=core.partVertices(source);
+        const offsetX=source.x-part.x,offsetY=source.y-part.y;
+        const world=points.map(([x,y])=>[x+offsetX,y+offsetY]);
+        return {source,index,points,world,dims:core.size(source),depth:source.thickness??18,nodes:new Map()};
+      });
+      const activePiece=pieces.find(piece=>piece.source===part);
       const touchHelp=el('span','cad-muted',t('orbitHint'));
       const sketchTools=el('div','cad-view-controls');sketchTools.hidden=true;
       function clearDraft(){
@@ -876,8 +885,8 @@
         const q=p.matrixTransform(ctm.inverse());return [q.x,q.y];
       }
       function addFacePoint(target,xy){
-        const hit=geometry.pickFace(visibleFaces,xy);if(!hit||(target.face&&hit.face!==target.face))return false;
-        const prev=target.points.at(-1),face=visibleFaces.find(f=>f.id===hit.face);
+        const hit=geometry.pickFace(visibleFaces,xy);if(!hit||hit.piece!==activePiece||(target.face&&hit.face!==target.face))return false;
+        const prev=target.points.at(-1),face=visibleFaces.find(f=>f.piece===activePiece&&f.id===hit.face);
         if(target.points.length>=core.limits.vertices||prev&&(Math.hypot(hit.uv[0]-prev[0],hit.uv[1]-prev[1])<0.000001||!geometry.faceContainsSegment(face,prev,hit.uv)))return false;
         target.face=hit.face;target.points.push(hit.uv);return true;
       }
@@ -956,22 +965,22 @@
       // Camera events retain the mesh, texture image, and per-face SVG nodes.
       // Panning and zooming need only a new viewBox.
       const defs=svg('defs'),solidLayer=svg('g'),planeLayer=svg('g');
-      const faceNodes=new Map();
-      let projectFaces=null,meshDepth=NaN,lastYaw=NaN,lastPitch=NaN,outlinePen=1;
-      let painter=null,lastFinish=null,lastImage=null,lastLight=NaN,lastDraftFace=null;
-      function faceGroup(id){
-        let cached=faceNodes.get(id);if(cached)return cached;
-        const cap=id==='top'||id==='bottom',group=svg('g');
+      const faceNodes=activePiece.nodes;
+      let frameCenter,frameSpan,meshDepth=NaN,lastYaw=NaN,lastPitch=NaN,outlinePen=1;
+      let lastFinish=null,lastImage=null,lastLight=NaN,lastDraftFace=null;
+      function faceGroup(id,piece=activePiece){
+        let cached=piece.nodes.get(id);if(cached)return cached;
+        const cap=id==='top'||id==='bottom',group=svg('g',{'data-scene-part':piece.source.id||''});
         const shape=svg('polygon',{stroke:'#36565b','data-solid-face':id,...(cap?{'data-surface':''}:{})});
         group.append(shape);
         let lighting=null;
         if(initial===5){lighting=svg('polygon',{opacity:cap?1:.13,'pointer-events':'none','data-light':''});group.append(lighting);}
         const ink=svg('g',{'pointer-events':'none'});group.append(ink);
         const lineAttrs={fill:'none',stroke:'#14636c','stroke-width':2.5,'stroke-linecap':'round','stroke-linejoin':'round','data-face-sketch':id,'vector-effect':'non-scaling-stroke'};
-        for(const sketch of part.faceSketches||[]){
+        for(const sketch of piece.source.faceSketches||[]){
           if(sketch.face===id)ink.append(svg('polyline',{...lineAttrs,points:sketch.points.map(p=>p.join(',')).join(' ')}));
         }
-        cached={cap,group,shape,lighting,ink,lineAttrs,line:null,dot:null};faceNodes.set(id,cached);return cached;
+        cached={cap,group,shape,lighting,ink,lineAttrs,line:null,dot:null};piece.nodes.set(id,cached);return cached;
       }
       function syncDraft(vw){
         const pending=stroke||draft,id=pending?.face;
@@ -981,7 +990,7 @@
         }
         lastDraftFace=id;
         if(!id||!pending.points.length)return;
-        const item=faceGroup(id),face=visibleFaces.find(f=>f.id===id);
+        const item=faceGroup(id),face=visibleFaces.find(f=>f.piece===activePiece&&f.id===id);
         if(!face)return;
         if(pending.points.length>1){
           if(!item.line){item.line=svg('polyline',item.lineAttrs);item.ink.append(item.line);}
@@ -999,37 +1008,50 @@
         }
         if(!solidLayer.parentNode)preview.append(defs,solidLayer,planeLayer);
         const newMesh=depth!==meshDepth;
-        if(newMesh){meshDepth=depth;projectFaces=geometry.compileFaceMesh(contour,depth);}
+        if(newMesh){
+          meshDepth=depth;
+          for(const piece of pieces){
+            if(piece.project&&piece!==activePiece)continue;
+            if(piece===activePiece)piece.depth=depth;
+            piece.project=geometry.compileFaceMesh(piece.world,piece.depth);
+          }
+        }
         const poseChanged=newMesh||lastYaw!==camera.yaw||lastPitch!==camera.pitch;
         if(poseChanged){
-          visibleFaces=projectFaces(camera);lastYaw=camera.yaw;lastPitch=camera.pitch;
+          visibleFaces=geometry.projectScene(pieces,camera);lastYaw=camera.yaw;lastPitch=camera.pitch;
           let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;
           for(const face of visibleFaces)for(const [x,y] of face.screen){
             minX=Math.min(minX,x);minY=Math.min(minY,y);maxX=Math.max(maxX,x);maxY=Math.max(maxY,y);
           }
-          outlinePen=Math.max(maxX-minX,maxY-minY)*.1||1;
+          frameCenter=[(minX+maxX)/2,(minY+maxY)/2];
+          frameSpan=Math.max(1,maxX-minX,(maxY-minY)*1.1/.78);
+          outlinePen=Math.min(dims.width+dims.height,frameSpan)*.1||1;
         }
         if(!visibleFaces.length){note.textContent=t('badGeometry');return;}
-        const center=geometry.projectPoint([dims.width/2,dims.height/2,depth/2],camera);
-        const span=Math.max(1,dims.width+dims.height,depth*2),vw=span*1.1/camera.zoom,vh=span*.78/camera.zoom;
+        const center=pieces.length>1?frameCenter:geometry.projectPoint([dims.width/2,dims.height/2,depth/2],camera);
+        const span=pieces.length>1?frameSpan:Math.max(1,dims.width+dims.height,depth*2),vw=span*1.1/camera.zoom,vh=span*.78/camera.zoom;
         preview.setAttribute('viewBox',[center[0]+camera.panX-vw/2,center[1]+camera.panY-vh/2,vw,vh].join(' '));
         const key=material.input.value,image=key==='custom'?customImage:null;
         const newMaterial=initial===5&&(key!==lastFinish||lastImage!==image);
         if(newMaterial){
           defs.replaceChildren();lastFinish=key;lastImage=image;lastLight=NaN;
-          painter=library.createMaterialPainter(defs,{prefix:prefix+'-realistic-'+loadSequence,key,image:tileURL(key),
-            vertices:contour,width:dims.width,height:dims.height});
+          for(const piece of pieces){
+            const finish=piece===activePiece?key:piece.source.finish||'oak';
+            piece.painter=library.createMaterialPainter(defs,{prefix:prefix+'-realistic-'+loadSequence+'-'+piece.index,
+              key:finish,image:tileURL(finish,piece===activePiece?customImage:piece.source.finishImage),
+              vertices:piece.points,width:piece.dims.width,height:piece.dims.height});
+          }
         }
         const level=Number(light.input.value);
-        if(painter&&level!==lastLight){painter.setLight(level);lastLight=level;}
+        if(initial===5&&level!==lastLight){for(const piece of pieces)piece.painter.setLight(level);lastLight=level;}
         if(selectedPart&&(poseChanged||newMaterial)){
           let cursor=solidLayer.firstChild;
           for(const face of visibleFaces){
-            const cached=faceGroup(face.id),points=face.screen.map(p=>p.join(',')).join(' ');
+            const painter=face.piece.painter,cached=faceGroup(face.id,face.piece),points=face.screen.map(p=>p.join(',')).join(' ');
             if(cached.group!==cursor)solidLayer.insertBefore(cached.group,cursor);
             cursor=cached.group.nextSibling;
             cached.shape.setAttribute('points',points);cached.shape.setAttribute('stroke-width',outlinePen/25);
-            cached.shape.setAttribute('fill',painter?painter.fill(face,depth):cached.cap?'#cbe0dc':'#81a5a8');
+            cached.shape.setAttribute('fill',painter?painter.fill(face,face.piece.depth):cached.cap?'#cbe0dc':'#81a5a8');
             if(cached.lighting){
               cached.lighting.setAttribute('fill',cached.cap?painter.lighting:'#132323');
               cached.lighting.setAttribute('points',points);
@@ -1059,7 +1081,7 @@
         draw.hidden=initial===5;drawFace.hidden=!selectedPart||initial===5;hint.hidden=!!part.thickness;dimensions.hidden=!selectedPart;
         if(!geometry){
           try{
-            [geometry,library]=await Promise.all([import(new URL('cad-face-sketch.mjs?v=336',scriptBase)),
+            [geometry,library]=await Promise.all([import(new URL('cad-face-sketch.mjs?v=345',scriptBase)),
               initial===5?import(new URL('cad-materials.mjs?v=336',scriptBase)):null]);
           }
           catch{if(panel.isConnected&&sequence===viewSequence){note.textContent=t('previewUnavailable');}return;}
@@ -1707,7 +1729,7 @@
     }
     function refresh(){
       if(!scope||!surface)return;projectInput.value=project.name;renderInspector();renderParts();paint();updateFlags();
-      if(currentView!==2&&viewHost&&!planeDraftActive&&!formDirty&&!titleDirty&&mode!=='outline')previewSelectedPart(!getPart()&&currentView===5?2:currentView);
+      if(currentView!==2&&viewHost&&!planeDraftActive&&!formDirty&&!titleDirty&&mode!=='outline')previewSelectedPart(!project.parts.length&&currentView===5?2:currentView);
       info.parentElement.querySelector('.cad-empty').hidden=currentView!==2||!!project.parts.length||mode==='outline';
       traceActions.hidden=mode!=='outline';
     }
