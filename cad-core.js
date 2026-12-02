@@ -427,6 +427,30 @@
     }
     return {pieces,plan};
   }
+  function occasionalTable(key,t,finish='turkish-walnut',tableWidth){
+    const side=key==='sideTable',width=tableWidth??(side?500:1100),depth=side?460:550,height=side?520:420;
+    const thickness=24,leg=55,inset=35;
+    const material=finish==='plywood'?'plywoodStock':finish==='oak'?'frameWood':'material_'+finish;
+    const panel=(id,name,x,y,w,h,d,origin)=>({id,name:t(name),x,y,width:w,height:h,thickness:d,type:'panel',
+      finish,material:t(material),quantity:1,pose:{origin,rotation:[0,0,0]}});
+    const pieces=[panel('tableTop','deskTop',0,0,width,depth,thickness,[0,0,height-thickness])];
+    for(const x of [inset,width-inset-leg])for(const y of [inset,depth-inset-leg]){
+      const length=height-thickness;
+      const part=panel('tableLeg-'+pieces.length,'tableLeg',width+40+(length+30)*(pieces.length-1),0,length,leg,leg,[x+leg,y,0]);
+      part.pose.rotation=[0,-90,0];
+      pieces.push(part);
+    }
+    return pieces;
+  }
+  function seatingTables({width,chairWidth=880,suiteGap=120,coffeeTables=0,sideTables=0}){
+    if(![0,1].includes(coffeeTables)||![0,1,2].includes(sideTables))fail('badGeometry');
+    const tables=[];
+    const coffeeWidth=Math.min(1100,width);
+    if(coffeeTables)tables.push({name:'coffeeTable',x:chairWidth+suiteGap+(width-coffeeWidth)/2,y:-950,width:coffeeWidth});
+    if(sideTables)tables.push({name:'sideTable',x:(chairWidth-500)/2,y:-860,width:500});
+    if(sideTables===2)tables.push({name:'sideTable',x:chairWidth+width+2*suiteGap+(chairWidth-500)/2,y:-860,width:500});
+    return tables;
+  }
   function seatingSuite(t,dimensions){
     const {chairWidth=880,suiteGap=120}=dimensions;
     if(!Number.isFinite(chairWidth)||chairWidth<650||chairWidth>1400||
@@ -438,15 +462,19 @@
       rightArmRadius:Math.min(dimensions.rightArmRadius??20,chairArm/2)}).pieces;
     const placements=[{name:'bergere',pieces:chairs,x:0},{name:'sofaAssembly',pieces:sofa,x:chairWidth+suiteGap},
       {name:'bergere',pieces:chairs,x:chairWidth+dimensions.width+2*suiteGap}];
+    for(const table of seatingTables(dimensions)){
+      placements.push({...table,pieces:occasionalTable(table.name,t,dimensions.frameFinish,table.width)});
+    }
     let cutX=0;
-    return placements.flatMap(({name,pieces,x},unit)=>{
+    return placements.flatMap(({name,pieces,x,y=0},unit)=>{
       const offset=cutX;
       cutX+=Math.max(...pieces.map(part=>part.x+size(part).width))+100;
       return pieces.map(part=>({...part,id:unit+'-'+part.id,name:t(name)+' '+(unit+1)+' · '+part.name,x:part.x+offset,
-        pose:{...part.pose,origin:[part.pose.origin[0]+x,...part.pose.origin.slice(1)]}}));
+        pose:{...part.pose,origin:[part.pose.origin[0]+x,part.pose.origin[1]+y,part.pose.origin[2]]}}));
     });
   }
   function template(key,t,dimensions) {
+    if(key==='coffeeTable'||key==='sideTable')return occasionalTable(key,t);
     if(key==='seatingSuite')return seatingSuite(t,dimensions);
     if(key==='sofaAssembly'||key==='bergere')return seatingAssembly(t,dimensions).pieces;
     const part=(id,name,width,height,x,y,quantity=1)=>({id,name:t(name),type:'panel',width,height,x,y,quantity,material:''});
@@ -602,5 +630,5 @@
     });
     return {ok:issues.length===0,unit,issues,parts:issues.length?[]:parts};
   }
-  return Object.freeze({limits,emptyProject,validateProject,validatePart,partVertices,makeOutline,constrainedEndpoint,editSketchEdge,editSketchCorner,boardCorners,setBoardCorners,size,area,summary,template,sofaFramePlan,seatingAssembly,scopeKey,parseProject,exportProject,importDxf,exportDxf});
+  return Object.freeze({limits,emptyProject,validateProject,validatePart,partVertices,makeOutline,constrainedEndpoint,editSketchEdge,editSketchCorner,boardCorners,setBoardCorners,size,area,summary,template,seatingTables,sofaFramePlan,seatingAssembly,scopeKey,parseProject,exportProject,importDxf,exportDxf});
 });
