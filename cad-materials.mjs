@@ -8,6 +8,8 @@ export const finishes = Object.freeze({
   'striped-veneer': {color:'#ad8055',roughness:.51,tile:[300,300]},
   travertine: {color:'#c7ad93',roughness:.78,tile:[560,560]},
   'marble-veneer': {color:'#d8d5cd',roughness:.32,tile:[620,620]},
+  plywood: {color:'#d5b98b',roughness:.68,tile:[50,50],procedural:true},
+  foam: {color:'#dadeae',roughness:.92,tile:[50,50],procedural:true},
   walnut: {color:'#765039',roughness:.8,tile:[50,50],procedural:true},
   stone: {color:'#b5b3b0',roughness:.8,tile:[50,50],procedural:true},
   custom: {color:'#ada9a3',roughness:.62,tile:[350,350]}
@@ -35,9 +37,9 @@ export function createMaterialPainter(defs, {prefix,key,image,vertices,width,hei
   const pattern=node('pattern',{id:master,width:w,height:h,patternUnits:'userSpaceOnUse',patternContentUnits:'userSpaceOnUse'});
   pattern.append(node('rect',{width:w,height:h,fill:color}));
   if(image)pattern.append(node('image',{href:image,width:w,height:h,preserveAspectRatio:'none'}));
-  else {
+  else if(key!=='foam') {
     const path=key==='stone'?'M0 15 17 20 32 11 50 16 M0 37 24 32 50 37':'M0 11 Q15 4 29 10T50 11 M0 30 Q14 24 30 30T50 30';
-    pattern.append(node('path',{d:path,fill:'none',stroke:key==='stone'?'#77766e':'#432e23','stroke-width':1.2,opacity:.58}));
+    pattern.append(node('path',{d:path,fill:'none',stroke:key==='stone'?'#77766e':key==='plywood'?'#9c744a':'#432e23','stroke-width':1.2,opacity:.58}));
   }
   defs.append(pattern);
   const lightId=prefix+'-light',gradient=node('linearGradient',{id:lightId,x1:'0%',y1:'0%',x2:'100%',y2:'100%'});

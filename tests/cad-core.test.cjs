@@ -197,3 +197,17 @@ test('assembled seating derives brace spacing and exact mitred gussets from the 
   }
   assert.throws(()=>cad.seatingAssembly(x=>x,{...dims,width:700}));
 });
+
+test('walnut bergere preserves plywood and both foam thicknesses as individual cut stock',async()=>{
+  const dims={width:880,depth:800,seats:1,arm:100,seatDepth:660,stock:30,rail:150,opening:470,block:100,
+    frameFinish:'turkish-walnut',deckThickness:21,seatFoam:110,backFoam:80};
+  const {pieces}=cad.seatingAssembly(x=>x,dims);
+  const parts=cad.parseProject(cad.exportProject(project(pieces))).parts;
+  assert.deepEqual(parts.filter(p=>p.finish==='foam').map(p=>p.thickness),[110,80]);
+  assert.equal(parts.find(p=>p.finish==='plywood').thickness,21);
+  assert.equal(parts.find(p=>p.name==='sofaFrameRails').finish,'turkish-walnut');
+  const {planSheets}=await import('../cad-sheet-layout.mjs');
+  const sheets=planSheets(parts,{width:2440,height:1220,kerf:3,margin:10},cad);
+  assert.ok(sheets.every(sheet=>sheet.placements.every(({part})=>part.thickness===sheet.thickness)));
+  assert.equal(sheets.filter(sheet=>sheet.material==='cushionBlank').length,2);
+});
