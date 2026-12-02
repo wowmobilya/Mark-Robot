@@ -261,7 +261,12 @@
     intro:['Less drawing work when rotating large assemblies.','دوران أخف للتجميعات الكبيرة في مارك كاد.','Büyük montajları döndürürken daha az çizim yükü.','Rotation des grands assemblages allégée.','Меньше работы при вращении больших сборок.'],
     entries:[['Assembly performance','أداء التجميع','Montaj performansı','Performance des assemblages','Производительность сборки'],['Avoid repeating fixed face updates while orbiting furniture with materials.','أصبح دوران المجسّم بالخامات يعيد استخدام خصائص الأوجه الثابتة.','Malzemeli mobilyayı döndürürken sabit yüzey özellikleri yeniden kullanılır.','Les propriétés fixes des faces sont réutilisées pendant la rotation.','Неизменные свойства граней переиспользуются при вращении.']]
   };
+  const tableWorkbenchUpdate={
+    intro:['Design coffee and side tables in MarkCAD.','صمّم طاولة الوسط والطاولة الجانبية في مارك كاد.','MarkCAD’de orta ve yan sehpa tasarlayın.','Concevez vos tables dans MarkCAD.','Проектируйте столики в MarkCAD.'],
+    entries:[['Table workbench','نافذة تصميم الطاولة','Sehpa tasarım alanı','Atelier de conception de tables','Редактор столиков'],['Choose a top shape, set dimensions and wood finish, preview both views and export DXF.','اختر شكل السطح والمقاسات والخامة، وراجع المسقط والواجهة وصدّر DXF.','Tabla biçimini, ölçüleri ve ahşabı seçip DXF olarak dışa aktarın.','Choisissez la forme, les cotes et le bois, puis exportez en DXF.','Выберите форму, размеры и отделку и экспортируйте DXF.']]
+  };
   const releases={
+    '379':{main:tableWorkbenchUpdate,admin:tableWorkbenchUpdate},
     '378':{main:assemblyPerformanceUpdate,admin:assemblyPerformanceUpdate},
     '377':{main:coffeeShortcutUpdate,admin:coffeeShortcutUpdate},
     '376':{main:seatingMoveUpdate,admin:seatingMoveUpdate},

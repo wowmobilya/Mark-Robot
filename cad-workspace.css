@@ -747,3 +747,10 @@ body:has(#page-cad.active) #mainContent { transition:none!important; }
 }
 .wf-cad .cad-suite-plan [data-suite-table] { fill:#9d784f; }
 .wf-cad .cad-orbit-surface.cad-moving-part { cursor:move; }
+
+.wf-cad .cad-table-plan { display:block; width:100%; height:clamp(145px,34dvh,290px); }
+.wf-cad .cad-table-workbench .cad-seating-header { display:flex; justify-content:space-between; align-items:center; }
+.wf-cad .cad-table-workbench .cad-field[hidden] { display:none; }
+@media(max-width:740px) {
+  .wf-cad .cad-table-plan { height:clamp(130px,26dvh,210px); }
+}

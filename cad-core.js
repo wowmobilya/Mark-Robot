@@ -427,15 +427,25 @@
     }
     return {pieces,plan};
   }
-  function occasionalTable(key,t,finish='turkish-walnut',tableWidth){
-    const side=key==='sideTable',width=tableWidth??(side?500:1100),depth=side?460:550,height=side?520:420;
-    const thickness=24,leg=55,inset=35;
+  function occasionalTable(key,t,options={}){
+    const side=key==='sideTable';
+    const {finish='turkish-walnut',width=side?500:1100,depth=side?460:550,height=side?520:420,
+      thickness=24,shape='panel',radius=60}=options;
+    if(!['oak','turkish-walnut','american-walnut','plywood'].includes(finish)||
+      !['panel','rounded','circle'].includes(shape)||![width,depth,height,thickness].every(Number.isFinite)||
+      width<320||width>2200||depth<320||depth>1400||height<250||height>700||thickness<12||thickness>60||
+      (shape==='rounded'&&(!Number.isFinite(radius)||radius<=0||radius>Math.min(width,depth)/2)))fail('badGeometry');
+    const planDepth=shape==='circle'?width:depth;
+    const leg=55,inset=35,length=height-thickness;
     const material=finish==='plywood'?'plywoodStock':finish==='oak'?'frameWood':'material_'+finish;
     const panel=(id,name,x,y,w,h,d,origin)=>({id,name:t(name),x,y,width:w,height:h,thickness:d,type:'panel',
       finish,material:t(material),quantity:1,pose:{origin,rotation:[0,0,0]}});
-    const pieces=[panel('tableTop','deskTop',0,0,width,depth,thickness,[0,0,height-thickness])];
-    for(const x of [inset,width-inset-leg])for(const y of [inset,depth-inset-leg]){
-      const length=height-thickness;
+    const top=panel('tableTop','tableSurface',0,0,width,planDepth,thickness,[0,0,length]);
+    if(shape==='circle')Object.assign(top,{type:'circle',diameter:width});
+    if(shape==='rounded')Object.assign(top,{type:'rounded',radius});
+    const pieces=[top];
+    const supports=span=>shape==='panel'?[inset,span-inset-leg]:[span*.26-leg/2,span*.74-leg/2];
+    for(const x of supports(width))for(const y of supports(planDepth)){
       const part=panel('tableLeg-'+pieces.length,'tableLeg',width+40+(length+30)*(pieces.length-1),0,length,leg,leg,[x+leg,y,0]);
       part.pose.rotation=[0,-90,0];
       pieces.push(part);
@@ -463,7 +473,7 @@
     const placements=[{name:'bergere',pieces:chairs,x:0},{name:'sofaAssembly',pieces:sofa,x:chairWidth+suiteGap},
       {name:'bergere',pieces:chairs,x:chairWidth+dimensions.width+2*suiteGap}];
     for(const table of seatingTables(dimensions)){
-      placements.push({...table,pieces:occasionalTable(table.name,t,dimensions.frameFinish,table.width)});
+      placements.push({...table,pieces:occasionalTable(table.name,t,{finish:dimensions.frameFinish,width:table.width})});
     }
     let cutX=0;
     return placements.flatMap(({name,pieces,x,y=0},unit)=>{
@@ -474,7 +484,7 @@
     });
   }
   function template(key,t,dimensions) {
-    if(key==='coffeeTable'||key==='sideTable')return occasionalTable(key,t);
+    if(key==='coffeeTable'||key==='sideTable')return occasionalTable(key,t,dimensions);
     if(key==='seatingSuite')return seatingSuite(t,dimensions);
     if(key==='sofaAssembly'||key==='bergere')return seatingAssembly(t,dimensions).pieces;
     const part=(id,name,width,height,x,y,quantity=1)=>({id,name:t(name),type:'panel',width,height,x,y,quantity,material:''});
