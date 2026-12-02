@@ -622,6 +622,60 @@ body:has(#page-cad.active) #mainContent { transition:none!important; }
 }
 .wf-cad .cad-sofa-cut-quantity { color:var(--cad-teal); }
 .wf-cad .cad-sofa-cut-dimensions { grid-column:2; justify-self:start; }
+
+.wf-cad .cad-model-root,.wf-cad .cad-key-guide > summary {
+  min-block-size:44px; padding:6px; cursor:pointer; color:var(--cad-ink);
+}
+.wf-cad .cad-model-root {display:flex; align-items:center; gap:8px; font-weight:700;}
+.wf-cad .cad-model-root::before {content:"";flex:none;width:7px;height:7px;border-inline-end:2px solid;border-block-end:2px solid;transform:rotate(-45deg);}
+.wf-cad[dir=rtl] .cad-model-root::before {transform:rotate(135deg);}
+.wf-cad .cad-model-branch[open] > .cad-model-root::before {transform:rotate(45deg);}
+.wf-cad .cad-model-root::-webkit-details-marker {display:none;}
+.wf-cad .cad-model-root bdi {min-width:0;overflow-wrap:anywhere;}
+.wf-cad .cad-model-root small {margin-inline-start:auto;}
+.wf-cad .cad-tree-children:not(:empty) {display:grid;gap:3px;margin-inline-start:12px;padding-inline-start:8px;border-inline-start:1px solid var(--cad-rule);}
+.wf-cad .cad-key-guide > summary {color:inherit;font-weight:650;}
+.wf-cad .cad-key-guide dl {display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:4px 0 8px;}
+.wf-cad .cad-key-guide dt {direction:ltr;unicode-bidi:isolate;font:600 12px/1.6 ui-monospace,monospace;}
+.wf-cad .cad-key-guide dd {margin:0;}
+.wf-cad summary:focus-visible {outline:3px solid #006eaf;outline-offset:-3px;}
+.wf-cad[data-view="3"] .cad-drawer-section .cad-view-controls,
+.wf-cad[data-view="5"] .cad-drawer-section .cad-view-controls {display:none;}
+.wf-cad:is([data-view="3"],[data-view="5"]) .cad-drawer-section:has(.cad-view-controls) {display:none;}
+.wf-cad .cad-quick-tools {
+  display:flex;align-items:center;gap:4px;padding:4px 8px;
+  border-block-start:1px solid var(--cad-rule);background:#f7faf9;
+}
+.wf-cad .cad-quick-tools .cad-button {min-width:44px;min-height:44px;border-color:transparent;background:transparent;}
+.wf-cad .cad-quick-tools [data-cad-action=sketcher] {color:var(--cad-teal);}
+.wf-cad .cad-quick-tools [data-cad-action=undo] {margin-inline-start:auto;}
+.wf-cad .cad-quick-tools [data-cad-action=modelTree] {border-inline-start-color:var(--cad-rule);}
+#page-cad.active .cad-aside > [data-cad-action=returnCanvas] {display:none;}
+#page-cad.active .cad-mode-menu {background:var(--card,#fff);}
+#page-cad.active .cad-inline-preview {max-inline-size:64rem;}
+#page-cad.active .cad-inline-preview > .cad-orbit-surface {height:clamp(280px,54dvh,640px)!important;max-block-size:none;}
+@media(min-width:741px) and (min-height:501px), (min-width:951px) {
+  #page-cad.active .wf-cad {padding:clamp(6px,1vw,16px);}
+  #page-cad.active .wf-cad .cad-layout {grid-template-columns:minmax(0,1fr) clamp(240px,24vw,350px);align-items:start;}
+  #page-cad.active .wf-cad .cad-stage {height:clamp(300px,calc(100dvh - 130px),1250px);}
+  #page-cad.active .cad-aside {max-block-size:calc(100dvh - 32px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;}
+}
+@media(max-width:740px), (max-height:500px) and (max-width:950px) {
+  #page-cad.active .wf-cad .cad-layout {grid-template-columns:minmax(0,1fr);}
+  #page-cad.active .wf-cad .cad-stage {height:calc(100dvh - 64px - env(safe-area-inset-bottom));min-height:160px;}
+  #page-cad.active .cad-quick-tools {padding-bottom:max(4px,env(safe-area-inset-bottom));}
+  #page-cad.active .cad-inspecting .cad-stage {height:clamp(140px,30dvh,250px);}
+  #page-cad.active .cad-inspecting .cad-aside > [data-cad-action=returnCanvas] {
+    position:sticky;top:0;z-index:2;display:inline-flex;justify-self:start;min-height:44px;background:#fff;
+  }
+  #page-cad.active .cad-aside {display:grid;grid-template-columns:minmax(0,1fr);max-block-size:none;}
+  #page-cad.active .cad-inline-preview > .cad-orbit-surface {height:clamp(200px,54dvh,460px)!important;}
+}
+@media(max-height:500px) and (orientation:landscape) {
+  #page-cad.active .cad-view-preview {padding:4px 54px;}
+  #page-cad.active .cad-inline-preview > .cad-orbit-surface {height:calc(100dvh - 100px)!important;}
+  #page-cad.active .cad-empty .cad-welcome-face {width:auto;height:min(38dvh,125px);}
+}
 @media(min-width:620px) {
   .wf-cad .cad-sofa-cut-row { grid-template-columns:auto minmax(0,1fr) auto; }
   .wf-cad .cad-sofa-cut-dimensions { grid-column:auto; }

@@ -62,6 +62,78 @@
     if(Math.abs(signedArea(pts))<0.000001) fail('badGeometry');
     return {type:'outline',x,y,points:pts};
   }
+  function constrainedEndpoint(start,target,{axis,length:distance}={}) {
+    if(axis!==undefined&&axis!=='horizontal'&&axis!=='vertical')fail('badGeometry');
+    if(distance!==undefined)length(distance);
+    const dx=coordinate(target[0])-coordinate(start[0]),dy=coordinate(target[1])-coordinate(start[1]);
+    let u=axis==='vertical'?0:dx,v=axis==='horizontal'?0:dy;
+    if(axis==='horizontal'&&u===0)u=dy;
+    if(axis==='vertical'&&v===0)v=dx;
+    if(distance!==undefined){
+      const magnitude=Math.hypot(u,v);
+      if(magnitude===0)fail('sketchConflict');
+      u=u/magnitude*distance;v=v/magnitude*distance;
+    }
+    return [coordinate(start[0]+u),coordinate(start[1]+v)];
+  }
+  function validateEdgeConstraints(constraints,points){
+    if(!Array.isArray(constraints)||constraints.length>points.length)fail('badGeometry');
+    const seen=new Set();
+    return constraints.map(rule=>{
+      const edge=rule?.edge;
+      if(!Number.isInteger(edge)||edge<0||edge>=points.length||seen.has(edge))fail('badGeometry');
+      seen.add(edge);
+      const {axis,length:distance}=rule,clean={edge},a=points[edge],b=points[(edge+1)%points.length];
+      if(axis!==undefined){
+        if(axis!=='horizontal'&&axis!=='vertical')fail('badGeometry');
+        const i=axis==='horizontal'?1:0;
+        if(Math.abs(a[i]-b[i])>1e-7)fail('sketchConflict');
+        clean.axis=axis;
+      }
+      if(distance!==undefined){
+        if(Math.abs(Math.hypot(b[0]-a[0],b[1]-a[1])-length(distance))>1e-7)fail('sketchConflict');
+        clean.length=distance;
+      }
+      if(axis===undefined&&distance===undefined)fail('badGeometry');
+      return clean;
+    }).sort((a,b)=>a.edge-b.edge);
+  }
+  // The selected edge starts at a fixed vertex. Propagate edits along connected
+  // constrained edges, then verify closure before committing any geometry.
+  function editSketchEdge(part,edge,rule){
+    if(part.type!=='outline'||!Number.isInteger(edge)||edge<0||edge>=part.points.length)fail('badGeometry');
+    const points=part.points.map(p=>p.slice()),rules=new Map((part.edgeConstraints||[]).map(r=>[r.edge,r]));
+    if(rule.axis===undefined&&rule.length===undefined)rules.delete(edge);
+    else rules.set(edge,{...rule,edge});
+    for(let i=0;i<points.length-1;i++){
+      const at=(edge+i)%points.length,next=(at+1)%points.length;
+      if(!rules.has(at))break;
+      points[next]=constrainedEndpoint(points[at],points[next],rules.get(at));
+    }
+    const shape=makeOutline(points);
+    return validatePart({...part,...shape,x:part.x+shape.x,y:part.y+shape.y,edgeConstraints:[...rules.values()]});
+  }
+  function editSketchCorner(part,index,{point,chamfer}){
+    if(!['panel','outline'].includes(part.type))fail('badGeometry');
+    const points=partVertices(part).map(p=>p.slice()),n=points.length;
+    if(!Number.isInteger(index)||index<0||index>=n)fail('badGeometry');
+    let constraints=part.edgeConstraints;
+    if(chamfer!==undefined){
+      length(chamfer);
+      if(n>=limits.vertices)fail('tooLarge');
+      if((part.faceSketches||[]).some(s=>s.face.startsWith('side:'))||Object.keys(part.faceColors||{}).some(f=>f.startsWith('side:')))fail('cornerSketched');
+      const at=points[index];
+      const ends=[points[(index+n-1)%n],points[(index+1)%n]].map(neighbour=>{
+        const dx=neighbour[0]-at[0],dy=neighbour[1]-at[1],span=Math.hypot(dx,dy);
+        if(chamfer>=span)fail('badGeometry');
+        return [at[0]+dx*chamfer/span,at[1]+dy*chamfer/span];
+      });
+      points.splice(index,1,...ends);
+      constraints=constraints?.map(r=>({...r,edge:r.edge>=index?r.edge+1:r.edge}));
+    }else points[index]=point;
+    const shape=makeOutline(points);
+    return validatePart({...part,...shape,x:part.x+shape.x,y:part.y+shape.y,edgeConstraints:constraints});
+  }
   function chamferPoints(width,height,run,rise){
     if(![width,height,run,rise].every(Number.isFinite)||run<=0||rise<=0||2*run>=width||2*rise>=height)fail('badGeometry');
     return [[run,0],[width-run,0],[width,rise],[width,height-rise],
@@ -180,6 +252,13 @@
     const out={id:label(p.id),name:label(p.name),type:p.type,x:coordinate(p.x),y:coordinate(p.y),quantity:p.quantity,material:label(p.material,true)};
     if(!Number.isSafeInteger(p.quantity)||p.quantity<1||p.quantity>9999) fail('badQuantity');
     if(p.thickness !== undefined) out.thickness=length(p.thickness);
+    if(p.pose!==undefined){
+      const triple=value=>{
+        if(!Array.isArray(value)||value.length!==3)fail('badGeometry');
+        return Array.from(value,coordinate);
+      };
+      out.pose={origin:triple(p.pose?.origin),rotation:triple(p.pose?.rotation)};
+    }
     if(p.finish!==undefined){
       if(!finishes.has(p.finish))fail('invalidProject');
       out.finish=p.finish;
@@ -200,6 +279,11 @@
         out.radius=length(p.radius);
         if(2*p.radius>Math.min(p.width,p.height)) fail('badGeometry');
       }
+    }
+    if(p.edgeConstraints!==undefined){
+      if(out.type!=='outline')fail('sketchConflict');
+      const rules=validateEdgeConstraints(p.edgeConstraints,out.points);
+      if(rules.length)out.edgeConstraints=rules;
     }
     if(p.faceColors!==undefined){
       if(!p.faceColors||typeof p.faceColors!=='object'||Array.isArray(p.faceColors))fail('invalidProject');
@@ -231,6 +315,19 @@
       if(ids.has(value.id)) fail('invalidProject');ids.add(value.id);return value;
     });
     const validated={format,version:1,units:'mm',name:label(p.name),parts};
+    if(p.joints!==undefined){
+      if(!Array.isArray(p.joints)||p.joints.length>limits.parts)fail('invalidProject');
+      const joints=p.joints.map(joint=>{
+        if(!['minifix','zamak','dowel'].includes(joint?.type)||!Array.isArray(joint.ends)||joint.ends.length!==2)fail('invalidProject');
+        const ends=joint.ends.map(end=>{
+          if(!ids.has(end?.partId)||!Array.isArray(end.local)||end.local.length!==3)fail('badGeometry');
+          return {partId:end.partId,local:Array.from(end.local,coordinate)};
+        });
+        if(ends[0].partId===ends[1].partId)fail('badGeometry');
+        return {type:joint.type,ends};
+      });
+      if(joints.length)validated.joints=joints;
+    }
     if(parts.some(part=>part.finishImage)&&new TextEncoder().encode(JSON.stringify(validated,null,2)).length>limits.bytes)fail('tooLarge');
     return validated;
   }
@@ -273,7 +370,53 @@
     }
     return {width,depth,stock,rail,braces,finish,insideDepth,clearOpening,members};
   }
+  // One cut occurrence per placed member. The sheet coordinates stay independent
+  // of the assembly pose so editing the cutting layout cannot move the furniture.
+  function seatingAssembly(t, spec) {
+    const {width,depth,seats,arm,stock,rail,opening,block,seatDepth}=spec;
+    const span=width-2*arm, gap=8, padWidth=(span-(seats-1)*gap)/seats;
+    if(![width,depth,arm,stock,rail,opening,block,seatDepth].every(Number.isFinite)||
+      width>5000||depth>2000||!Number.isInteger(seats)||seats<1||seats>6||
+      arm<50||arm>400||padWidth<300||padWidth>1400||seatDepth<300||seatDepth>depth-140||
+      opening<150||opening>1000||block<35||block>160||stock<12||stock>50||rail<65||rail>280)fail('badGeometry');
+    const braces=Math.max(1,Math.ceil((span-stock)/(opening+stock))-1);
+    const plan=sofaFramePlan({width:span,depth,stock,rail,braces});
+    if(2*block>plan.insideDepth||block>plan.clearOpening)fail('badGeometry');
+    const pieces=[], feet=100, deck=18, pad=125, seatZ=feet+rail+deck;
+    let sheetX=0, sheetY=0, rowHeight=0;
+    function add(label,w,h,thickness,origin,rotation,material='frameWood',extra={}){
+      if(sheetX&&sheetX+w>6000){sheetX=0;sheetY+=rowHeight+40;rowHeight=0;}
+      pieces.push({id:label+'-'+pieces.length,name:t(label),type:'panel',width:w,height:h,
+        x:sheetX,y:sheetY,quantity:1,material:t(material),thickness,pose:{origin,rotation},...extra});
+      sheetX+=w+40;rowHeight=Math.max(rowHeight,h);
+    }
+    for(const m of plan.members){
+      const along=m.partId==='longRails';
+      const label=along?'sofaFrameRails':m.partId==='braces'?'sofaFrameBraces':'sofaFrameEnds';
+      add(label,along?m.width:m.depth,rail,stock,[arm+m.x,m.y+(along?stock:0),feet],along?[90,0,0]:[90,0,90]);
+    }
+    const corners=[[arm+stock,stock,0],[width-arm-stock,stock,90],[width-arm-stock,depth-stock,180],[arm+stock,depth-stock,270]];
+    for(const [x,y,angle] of corners){
+      add('cornerGusset',block,block,stock,[x,y,feet+rail-stock],[0,0,angle],'frameWood',
+        {type:'outline',points:[[0,0],[block,0],[0,block]]});
+    }
+    // Feet sit beneath both perimeter rails. The middle supports share the
+    // frame centreline on longer spans.
+    const foot=60, legPositions=[arm,width-arm-foot];
+    if(span>1500)legPositions.splice(1,0,(width-foot)/2);
+    for(const x of legPositions)for(const y of [0,depth-foot])add('sofaFoot',foot,foot,feet,[x,y,0],[0,0,0]);
+    add('seatDeck',span,depth,deck,[arm,0,feet+rail],[0,0,0],'plywoodStock');
+    add('back',span,480,stock,[arm,depth,seatZ],[90,0,0]);
+    for(const x of [0,width-arm])add('sofaArm',depth,arm,seatZ+pad+115,[x+arm,0,0],[0,0,90],'upholsteredVolume',{type:'rounded',radius:20});
+    for(let i=0;i<seats;i++){
+      const x=arm+i*(padWidth+gap);
+      add('seatPad',padWidth,seatDepth,pad,[x,0,seatZ],[0,0,0],'cushionBlank',{type:'rounded',radius:32});
+      add('backPad',padWidth,420,100,[x,depth-stock,seatZ+pad],[90,0,0],'cushionBlank',{type:'rounded',radius:30});
+    }
+    return {pieces:spec.frameOnly?pieces.filter(p=>p.type!=='rounded'):pieces,plan};
+  }
   function template(key,t,dimensions) {
+    if(key==='sofaAssembly'||key==='bergere')return seatingAssembly(t,dimensions).pieces;
     const part=(id,name,width,height,x,y,quantity=1)=>({id,name:t(name),type:'panel',width,height,x,y,quantity,material:''});
     if(key==='shelf')return [part('sides','side',280,720,0,0,2),part('shelves','shelfBoard',564,280,340,0,3)];
     if(key==='sofaFrame'){
@@ -427,5 +570,5 @@
     });
     return {ok:issues.length===0,unit,issues,parts:issues.length?[]:parts};
   }
-  return Object.freeze({limits,emptyProject,validateProject,validatePart,partVertices,makeOutline,boardCorners,setBoardCorners,size,area,summary,template,sofaFramePlan,scopeKey,parseProject,exportProject,importDxf,exportDxf});
+  return Object.freeze({limits,emptyProject,validateProject,validatePart,partVertices,makeOutline,constrainedEndpoint,editSketchEdge,editSketchCorner,boardCorners,setBoardCorners,size,area,summary,template,sofaFramePlan,seatingAssembly,scopeKey,parseProject,exportProject,importDxf,exportDxf});
 });
