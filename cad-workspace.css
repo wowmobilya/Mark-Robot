@@ -680,3 +680,16 @@ body:has(#page-cad.active) #mainContent { transition:none!important; }
   .wf-cad .cad-sofa-cut-row { grid-template-columns:auto minmax(0,1fr) auto; }
   .wf-cad .cad-sofa-cut-dimensions { grid-column:auto; }
 }
+
+.wf-cad .cad-seating-workbench { width:min(960px,calc(100% - 24px)); }
+.wf-cad .cad-seating-body { display:grid; gap:16px; min-width:0; }
+.wf-cad .cad-seating-preview,.wf-cad .cad-seating-controls { display:grid; align-content:start; gap:12px; min-width:0; }
+.wf-cad .cad-seating-preview .cad-sofa-figure { border:1px solid var(--line); border-radius:12px; }
+.wf-cad .cad-seating-preview summary { min-height:44px; padding:10px 8px; cursor:pointer; }
+.wf-cad .cad-seating-controls .cad-sheet-settings > :first-child { grid-column:auto; }
+.wf-cad .cad-seating-controls > button { justify-self:start; min-height:44px; }
+.wf-cad .cad-seating-dimension { font-size:11px; fill:currentColor; }
+.wf-cad line.cad-seating-dimension { stroke:currentColor; stroke-width:1; }
+@media(min-width:760px) {
+  .wf-cad .cad-seating-body { grid-template-columns:minmax(0,1.2fr) minmax(0,1fr); }
+}

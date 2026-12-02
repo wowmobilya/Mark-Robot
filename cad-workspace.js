@@ -658,7 +658,7 @@
     }
     function configureSeating(key){
       if(!beforeAction())return;
-      const chair=key==='bergere',dialog=el('dialog','cad-sheet-dialog cad-sofa-dialog');
+      const chair=key==='bergere',dialog=el('dialog','cad-sheet-dialog cad-sofa-dialog cad-seating-workbench');
       const heading=el('h3','',t(key));heading.id=prefix+'-seating-heading';
       dialog.setAttribute('aria-labelledby',heading.id);
       const settings=el('div','cad-sheet-settings'),inputs={};
@@ -685,11 +685,25 @@
         drawing.replaceChildren();list.replaceChildren();caption.textContent='';
         try{
           const {pieces,plan}=core.seatingAssembly(t,dimensions);
-          const {width,depth,arm}=dimensions,scale=Math.min(440/width,178/depth);
+          const {width,depth,arm}=dimensions,scale=Math.min(400/width,147/depth);
           const x=(480-width*scale)/2,y=(210-depth*scale)/2;
           const rect=(a,b,w,h,component)=>drawing.append(svg('rect',{x:x+a*scale,y:y+b*scale,width:w*scale,height:h*scale,'data-sofa-component':component}));
           for(const m of plan.members)rect(arm+m.x,m.y,m.width,m.depth,'back');
-          if(!dimensions.frameOnly)for(const left of [0,width-arm])rect(left,0,arm,depth,'arm');
+          if(!dimensions.frameOnly){
+            for(const left of [0,width-arm])rect(left,0,arm,depth,'arm');
+            for(const piece of pieces.filter(p=>p.id.startsWith('seatPad-'))){
+              rect(piece.pose.origin[0],0,piece.width,piece.height,'seat');
+            }
+          }
+          const yDim=y+depth*scale+12,xDim=x+width*scale+9;
+          function dimension(x1,y1,x2,y2,label,xLabel,yLabel,vertical=false){
+            drawing.append(svg('line',{x1,y1,x2,y2,class:'cad-seating-dimension'}));
+            const text=svg('text',{x:xLabel,y:yLabel,'text-anchor':'middle',class:'cad-seating-dimension'});
+            if(vertical)text.setAttribute('transform','rotate(-90 '+xLabel+' '+yLabel+')');
+            text.textContent=label+' mm';drawing.append(text);
+          }
+          dimension(x,yDim,x+width*scale,yDim,pretty(width),240,yDim+13);
+          dimension(xDim,y,xDim,y+depth*scale,pretty(depth),xDim+13,105,true);
           for(const piece of pieces.filter(p=>p.type==='outline')){
             const [a,b]=piece.pose.origin,angle=piece.pose.rotation[2]*Math.PI/180;
             const points=piece.points.map(([u,v])=>[x+(a+u*Math.cos(angle)-v*Math.sin(angle))*scale,y+(b+u*Math.sin(angle)+v*Math.cos(angle))*scale].join(',')).join(' ');
@@ -706,9 +720,20 @@
           statusLine.textContent='';apply.disabled=false;
         }catch{statusLine.textContent=t('sofaDimensionsInvalid');apply.disabled=true;}
       }
+      const suggest=btn('sofaSuggest',()=>{
+        const current=spec(),span=current.width-2*current.arm;
+        const seats=chair?1:Math.max(1,Math.min(6,Math.round(span/620)));
+        const seatDepth=Math.min(current.depth-140,Math.max(300,Math.round(current.depth*.76/10)*10));
+        try{core.seatingAssembly(t,{...current,seats,seatDepth});}
+        catch{statusLine.textContent=t('sofaDimensionsInvalid');return;}
+        inputs.seats.value=seats;inputs.seatDepth.value=seatDepth;refresh();
+      });
       settings.addEventListener('input',refresh);
       const actions=el('div','cad-photo-actions');actions.append(apply,btn('cancel',()=>dialog.close()));
-      dialog.append(heading,el('p','cad-muted',t('seatingHelp')),figure,settings,details,statusLine,actions);
+      const body=el('div','cad-seating-body'),configuration=el('section','cad-seating-controls'),preview=el('section','cad-seating-preview');
+      configuration.append(settings,suggest);preview.append(figure,details);
+      body.append(preview,configuration);
+      dialog.append(heading,el('p','cad-muted',t('seatingHelp')),body,statusLine,actions);
       dialog.addEventListener('close',()=>dialog.remove(),{once:true});surface.append(dialog);refresh();dialog.showModal();
     }
     function addTemplate(key){
