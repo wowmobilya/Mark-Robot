@@ -1,0 +1,276 @@
+"use strict";
+const $ = id => document.getElementById(id);
+const families = {table:"طاولة",nested_tables:"طاولات متداخلة",console:"كونسول",cabinet:"خزانة مفتوحة"};
+Object.assign(families,Object.fromEntries(Object.entries(specialFurniture).map(([id,config])=>[id,config.label])));
+const shapes = {rectangular:"مستطيل",rounded_rectangle:"مستطيل مدوّر",oval:"بيضاوي",round:"دائري"};
+const joints = {minifix:"مينيفكس وأوتاد",screws:"براغي",dowels:"أوتاد وغراء"};
+const geometryFields = ["family","shape","width","depth","height","thickness","count"];
+let sourceImage, photoUrl, analysis, customParts, examples = [], photoRequest = 0, selectionVersion = 0, renderTimer;
+let draftSteps = "", exportPending = false;
+const option = (value, text) => new Option(text,value);
+for (const [id, choices] of [["family",families],["shape",shapes],["joint",joints]]) {
+  $(id).replaceChildren(...Object.entries(choices).map(([k,v])=>option(k,v)));
+}
+for(const [id,val] of Object.entries({width:1200,depth:600,height:450,thickness:18,name:"طاولة وسط",shape:"rounded_rectangle"})) $(id).value=val;
+function parameters(){
+  return Object.fromEntries(["family","shape","name","material","joint","width","depth","height","thickness","count"].map(k=>[k,$(k).type==="number"?$(k).valueAsNumber:$(k).value]));
+}
+const rect=(w,d)=>[[0,0],[w,0],[w,d],[0,d]];
+function outline(w,d,shape){
+  if(shape==="rectangular") return rect(w,d);
+  const poly=[];
+  if(shape==="oval"||shape==="round"){
+    for(let i=0;i<64;i++){const a=i*Math.PI/32;poly.push([w*(1+Math.cos(a))/2,d*(1+Math.sin(a))/2]);}
+  }else{
+    const r=Math.min(w,d)*0.12;
+    for(const [x,y,start] of [[w-r,r,-90],[w-r,d-r,0],[r,d-r,90],[r,r,180]]){
+      for(let i=0;i<=8;i++){const a=(start+i*90/8)*Math.PI/180;poly.push([x+r*Math.cos(a),y+r*Math.sin(a)]);}
+    }
+  }
+  return poly.map(pt=>pt.map(n=>Number(n.toFixed(4))));
+}
+function geometry(p){
+  let {width:w,depth:d,height:h,thickness:t}=p;
+  if(![w,d,h,t].every(v=>Number.isFinite(v)&&v>0)) throw Error("أدخل مقاسات موجبة لكل الأبعاد.");
+  if(p.shape==="round"&&w!==d) throw Error("للسطح الدائري، أدخل القطر نفسه في العرض والعمق.");
+  if(specialFurniture[p.family]&&!specialFurniture[p.family].table)return makeCaseParts(p.family,w,d,h,t);
+  const n=p.family==="nested_tables"?p.count:1;
+  if(!Number.isInteger(n)||n<(p.family==="nested_tables"?2:1)||n>6)throw Error("اختر عدد طاولات بين 2 و6.");
+  const result=[];
+  const add=(id,plane,origin,outline)=>result.push({id,plane,origin,outline,thickness:t});
+  const curved=["round","oval"].includes(p.shape);
+  const flatBox=["cabinet","console"].includes(p.family);
+  let x=0,y=0;
+  for(let k=1;k<=n;k++){
+    if(Math.min(w,d,h)<=4*t) throw Error("المقاسات الحالية لا تكفي لتركيب الألواح. راجع السماكة أو عدد الطاولات.");
+    add("Top-"+k,"xy",[x,y,h-t],outline(w,d,p.shape));
+    const inset=flatBox?0:curved?w*.15:w*.07;
+    const sideDepth=flatBox?d:curved?d*.55:d*.70;
+    const sideY=y+(d-sideDepth)/2;
+    const bottom=flatBox?t:0;
+    for(const [side,offset] of [["L",inset],["R",w-inset-t]])add("Side-"+side+"-"+k,"yz",[x+offset,sideY,bottom],rect(sideDepth,h-t-bottom));
+    if(flatBox){
+      add("Base-"+k,"xy",[x,y,0],rect(w,d));
+      if(p.family==="cabinet")add("Shelf-"+k,"xy",[x+t,y,h/2-t/2],rect(w-2*t,d));
+    }
+    const gap=16;
+    const nextW=w-2*(inset+t+gap);
+    const nextD=p.shape==="round"?nextW:d-2*gap;
+    x+=(w-nextW)/2;y+=(d-nextD)/2;
+    w=nextW;d=nextD;h-=t+gap;
+  }
+  return result;
+}
+function instructions(p){
+  const steps=specialFurniture[p.family]?.steps|| (p.family==="nested_tables"?["جمّع جانبي كل طاولة مع سطحها حسب رقم القطعة.","أدخل الصغيرة ثم الوسطى من الجهة المفتوحة وتحقق من الخلوص."]:p.family==="cabinet"?["ثبّت الجانبين فوق القاعدة ثم ركّب الرف بينهما.","ثبّت السطح العلوي وافحص تعامد الجانبين."]:p.family==="console"?["ثبّت الجانبين فوق القاعدة ثم ركّب السطح العلوي.","افحص استواء القاعدة وتعامد الجانبين."]:["ثبّت اللوحين الجانبيين أسفل السطح حسب مواضعهما في المنظور.","افحص استواء الطاولة بعد التجميع."]);
+  return [...steps,"نظام الربط: "+joints[p.joint]+". حدّد مواضع ثقوب الوصلات من قالب الإكسسوار قبل التشغيل."].join("\n");
+}
+function model(){
+  const p=parameters();
+  if(!p.name.trim()) throw Error("أدخل اسم الموديل.");
+  return {name:p.name.trim(),parts:customParts||geometry(p),assembly:$("steps").value.split(/\n+/).map(s=>s.trim()).filter(Boolean),material:p.material,parameters:p,hardware:selectedHardware()};
+}
+function geometryWarnings(parts){
+  const box=$("geometryWarnings"),inspect=window.inspectDesignerAssembly;
+  if(typeof inspect!=="function"){box.hidden=true;return;}
+  try{
+    const {overlaps,truncated}=inspect(parts);
+    const pairs=overlaps.slice(0,8).map(([a,b])=>a+" ↔ "+b);
+    box.textContent=(pairs.length?"راجع تداخل الألواح قبل التصدير. قد يكون التداخل مقصوداً لوصلة تعشيق.\n"+pairs.join("، "):"")+
+      (truncated||overlaps.length>8?"\nعُرض جزء من نتيجة الفحص.":"");
+    box.hidden=!box.textContent.trim();
+  }catch{box.hidden=true;}
+}
+function updateGeometry(keep=false){
+  const p=parameters(), box=["cabinet","console"].includes(p.family)||(specialFurniture[p.family]&&!specialFurniture[p.family].table);
+  if(box) $("shape").value="rectangular";
+  $("shape").disabled=box;$("countWrap").hidden=p.family!=="nested_tables";
+  if(!keep)customParts=null;
+  if(!draftSteps||$("steps").value===draftSteps){draftSteps=instructions(parameters());$("steps").value=draftSteps;}
+  try{const ps=customParts||geometry(parameters());$("parts").value=JSON.stringify(ps,null,2);traceList(ps);listPieces(ps);geometryWarnings(ps);}catch(err){traceList([]);listPieces([]);geometryWarnings([]);$("parts").value="";$("status").textContent=err.message;}
+  queueRender();
+}
+async function api(path, init){
+  const response=await fetch("api/"+path,init);
+  if(!response.ok){
+    let message;try{message=(await response.json()).error;}catch{}
+    const error=Error(typeof message==="string"?message:"تعذر الاتصال بخدمة مارك ديزاينر.");error.status=response.status;throw error;
+  }
+  return response;
+}
+const jsonPost=obj=>({method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(obj)});
+function downloadLink(link){document.body.append(link);link.click();link.remove();}
+function tab(plan){
+  $("photoPane").hidden=plan;$("planPane").hidden=!plan;
+  $("photoTab").setAttribute("aria-pressed",String(!plan));$("planTab").setAttribute("aria-pressed",String(plan));
+  if(plan)queueRender();
+}
+let orbit;
+function queueRender(){
+  clearTimeout(renderTimer);
+  if($("planPane").hidden)return;
+  $("renderState").textContent="";
+  renderTimer=setTimeout(()=>{
+    try{orbit??=initOrbit();orbit.show(model());}
+    catch(e){orbit?.clear();$("renderState").textContent=e.message;}
+  },85);
+}
+$("savePng").onclick=async()=>{
+  $("savePng").disabled=true;
+  try{
+    if(!orbit)throw Error("افتح المنظور أولاً.");
+    const blob=await orbit.capture(),url=URL.createObjectURL(blob),a=document.createElement("a");
+    a.href=url;a.download=(model().name||"Mark Designer")+".png";downloadLink(a);setTimeout(()=>URL.revokeObjectURL(url),30000);
+  }catch(e){$("renderState").textContent=e.message;}finally{$("savePng").disabled=false;}
+};
+$("saveView").onclick=async()=>{
+  $("saveView").disabled=true;
+  try{
+    const spec=model(),blob=await(await api("render",jsonPost(spec))).blob();
+    const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=(spec.name||"Mark Designer")+".svg";downloadLink(a);
+    setTimeout(()=>URL.revokeObjectURL(url),30000);
+  }catch(e){$("renderState").textContent=e.message;}finally{$("saveView").disabled=false;}
+};
+$("photoTab").onclick=()=>tab(false);$("planTab").onclick=()=>tab(true);
+$("design").addEventListener("input",e=>{
+  const id=e.target.id;if(["review","brief","file","examples","explode"].includes(id))return;
+  $("review").checked=false;$("status").textContent="";
+  if(id==="family"&&specialFurniture[$("family").value]){const [w,d,h]=specialFurniture[$("family").value].size;$("width").value=w;$("depth").value=d;$("height").value=h;}
+  if(geometryFields.includes(id)||id==="joint") updateGeometry(id==="joint");
+  else if(id==="material")queueRender();
+});
+$("applyParts").onclick=()=>{
+  try{
+    const parts=JSON.parse($("parts").value);
+    if(!Array.isArray(parts)||!parts.length)throw Error("أدخل قائمة قطع صالحة.");
+    customParts=parts;$("parts").value=JSON.stringify(parts,null,2);traceList(parts);listPieces(parts);geometryWarnings(parts);$("review").checked=false;tab(true);$("status").textContent="طُبقت تعديلات القطع على الموديل.";
+  }catch(e){$("status").textContent=e.message;}
+};
+async function analyze(){
+  if(!sourceImage)return;
+  $("matches").replaceChildren();
+  const generation=++photoRequest, data=new FormData();data.append("image",sourceImage);
+  const activity=activityStart("photo","مارك يقرأ صورة الموديل.");
+  $("analysis").textContent="مارك يقرأ الصورة…";$("retry").hidden=true;
+  try{
+    const payload=await(await api("analyze",{method:"POST",body:data})).json();
+    if(generation!==photoRequest)return;
+    analysis=payload.analysis||{};
+    if(families[analysis.family])$("family").value=analysis.family;
+    if(shapes[analysis.shape])$("shape").value=analysis.shape;
+    const recognized=[families[analysis.family],shapes[analysis.shape]].filter(Boolean);
+    const matches=(analysis.reference_matches||[]).map(m=>m.label).filter(Boolean);
+    $("analysis").textContent=[recognized.length?"الاقتراح: "+recognized.join(" · "):"راجع نوع الموديل والشكل يدوياً.",...(analysis.notes||[]),matches.length?"مراجع مشابهة: "+matches.join("، "):"","أدخل المقاسات الفعلية بالملّيمتر."].filter(Boolean).join("\n");
+    updateGeometry();$("review").checked=false;
+    for(const match of analysis.reference_matches||[]){
+      const button=document.createElement("button");button.type="button";button.className="secondary";button.textContent="استخدام "+match.label;
+      button.onclick=async()=>{
+        await loadExamples();
+        const index=examples.findIndex(example=>example.id===match.id);
+        if(index<0){$("analysis").textContent="المرجع غير متاح حالياً.";return;}
+        $("examples").value=String(index);$("examples").dispatchEvent(new Event("change"));
+      };
+      $("matches").append(button);
+    }
+    activityEnd(activity,"اكتملت قراءة الصورة. راجع المقاسات وشكل القطع.");
+  }catch(e){if(generation===photoRequest){activityEnd(activity,e.message,true);$("analysis").textContent=e.message;$("retry").hidden=false;}}
+}
+async function selectImage(file){
+  if(!file)return;
+  const version=++selectionVersion;
+    if(!["image/jpeg","image/png","image/webp"].includes(file.type)){
+    if(!file.type.startsWith("image/")){$("analysis").textContent="اختر صورة من جهازك.";return;}
+    const url=URL.createObjectURL(file);
+    try{
+      const image=new Image();image.src=url;await image.decode();
+      const scale=Math.min(1,3200/Math.max(image.naturalWidth,image.naturalHeight));
+      const cv=document.createElement("canvas");cv.width=Math.max(1,Math.round(image.naturalWidth*scale));cv.height=Math.max(1,Math.round(image.naturalHeight*scale));
+      cv.getContext("2d").drawImage(image,0,0,cv.width,cv.height);
+      const jpg=await new Promise(resolve=>cv.toBlob(resolve,"image/jpeg",.93));
+      if(!jpg)throw Error();file=new File([jpg],file.name.replace(/\.[^.]+$/,"")+".jpg",{type:"image/jpeg"});
+    }catch{$("analysis").textContent="تعذّرت قراءة صيغة الصورة. اختر صورة JPG أو PNG أو WEBP.";return;}
+    finally{URL.revokeObjectURL(url);}
+  }
+  if(version!==selectionVersion)return;
+  resetTrace();sourceImage=file;analysis=null;$("review").checked=false;
+  if(photoUrl)URL.revokeObjectURL(photoUrl);
+  photoUrl=URL.createObjectURL(file);$("photo").src=photoUrl;$("photo").hidden=false;
+  $("drop").classList.add("has-photo");$("filename").textContent=file.name;tab(false);analyze();
+}
+for(const input of ["file","cameraFile"])$(input).onchange=e=>{const file=e.target.files[0];e.target.value="";selectImage(file);};$("retry").onclick=analyze;
+$("drop").ondragover=e=>{e.preventDefault();$("drop").classList.add("drag");};
+$("drop").ondragleave=()=>$("drop").classList.remove("drag");
+$("drop").ondrop=e=>{e.preventDefault();$("drop").classList.remove("drag");selectImage(e.dataTransfer.files[0]);};
+$("applyBrief").onclick=async()=>{
+  const text=$("brief").value.trim();if(!text){$("briefStatus").textContent="اكتب وصف الموديل أولاً.";return;}
+  const activity=activityStart("brief","مارك يراجع وصف الموديل.");
+  $("applyBrief").disabled=true;
+  try{
+    const p=await(await api("brief",jsonPost({text}))).json();
+    for(const [k,v] of Object.entries(p.dimensions_mm||{}))if(["width","height","depth","thickness"].includes(k)&&Number(v)>0)$(k).value=v;
+    if(families[p.family])$("family").value=p.family;
+    if(shapes[p.shape])$("shape").value=p.shape;
+    if(p.material)$("material").value=p.material;
+    const connectors=Array.isArray(p.assembly)?p.assembly.join(" "):String(p.assembly||"");
+    if(/minifix|مينيفكس/i.test(connectors))$("joint").value="minifix";
+    else if(/screw|براغي/i.test(connectors))$("joint").value="screws";
+    else if(/dowel|وتد|أوتاد/i.test(connectors))$("joint").value="dowels";
+    if(p.family==="nested_tables"&&Number.isInteger(p.quantity))$("count").value=p.quantity;
+    updateGeometry();$("review").checked=false;
+    $("briefStatus").textContent=["راجع الحقول بعد تطبيق الوصف.",...(p.notes||[])].join(" ");
+    activityEnd(activity,"قُرئ الوصف. راجع المواصفات المقترحة.");
+  }catch(e){activityEnd(activity,e.message,true);$("briefStatus").textContent=e.message;}finally{$("applyBrief").disabled=false;}
+};
+const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(Recognition){
+  $("dictate").hidden=false;
+  $("dictate").onclick=()=>{
+    const rec=new Recognition();rec.lang="ar-SY";rec.interimResults=false;
+    rec.onresult=e=>{$("brief").value=[$("brief").value,e.results[0][0].transcript].filter(Boolean).join(" ");};
+    rec.onend=()=>{$("dictate").disabled=false;};rec.onerror=()=>{$("briefStatus").textContent="تعذّر الإملاء الصوتي. يمكنك كتابة الوصف.";};
+    try{rec.start();$("dictate").disabled=true;}catch(e){$("briefStatus").textContent=e.message;}
+  };
+}
+async function loadExamples(){
+  try{
+    examples=(await(await api("examples")).json()).examples||[];
+    $("examples").replaceChildren(option("","اختر مرجعاً محفوظاً"),...examples.map((item,i)=>option(String(i),item.label||item.model.name)));
+  }catch(e){$("examples").replaceChildren(option("","تعذّر تحميل المراجع"));}
+}
+$("examples").onchange=()=>{
+  if($("examples").value==="")return;
+  const m=examples[Number($("examples").value)].model;
+  for(const [k,v] of Object.entries(m.parameters||{}))if([...geometryFields,"joint","material","name"].includes(k))$(k).value=v;
+  restoreHardware(m.hardware);$("name").value=m.name;customParts=m.parts;updateGeometry(true);$("steps").value=(m.assembly||[]).join("\n");$("review").checked=false;tab(true);
+};
+async function finish(learn){
+  if(exportPending||!$("design").reportValidity())return;
+  if(!$("review").checked){$("review").focus();$("status").textContent="راجع الأبعاد والتجميع، ثم حدّد مربع المراجعة.";return;}
+  exportPending=true;$("learn").disabled=$("export").disabled=true;
+  try{
+    const m=model();
+    if(pieceDirty)throw Error("اضغط تعديل القطعة لتثبيت أبعادها أولاً.");
+    if($("parts").value.trim()!==JSON.stringify(m.parts,null,2))throw Error("طبّق تعديلات القطع أولاً.");
+    if(learn){
+      await api("learn",jsonPost({model:m,label:m.name,approved:true,fingerprint:analysis?.fingerprint||""}));
+      await loadExamples();$("status").textContent="حُفظ الموديل ضمن المراجع المعتمدة.";
+    }else{
+      const durable=await queueExport(m);$("status").textContent=durable?"سُجّل طلب تجهيز الموديل ضمن أعمالي الأخيرة.":"بدأ تنزيل حزمة الموديل.";
+    }
+  }catch(e){$("status").textContent=e.message;}finally{exportPending=false;$("learn").disabled=$("export").disabled=false;}
+}
+$("design").onsubmit=e=>{e.preventDefault();finish(false);};$("learn").onclick=()=>finish(true);
+initJobs();piecesInit();traceInit();updateGeometry();loadExamples();hardwareInit();loadHardware();
+
+
+
+
+
+
+
+
+
+
+
+
+

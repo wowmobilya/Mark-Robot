@@ -1,6 +1,6 @@
 importScripts('./install-identity.js?v=282');
 importScripts('./modules/platform/push/wow-push-sw.js?v=283');
-const CACHE_NAME = 'wow-furniture-v347-cloud';
+const CACHE_NAME = 'wow-furniture-v347-designer1-cloud';
 const urlsToCache = [
   './cad-materials.mjs', './cad-materials.mjs?v=336', './cad-custom-finish.mjs', './cad-furniture-finishes.mjs', './assets/cad-materials/american-walnut.jpg', './assets/cad-materials/marble-veneer.jpg', './assets/cad-materials/striped-veneer.jpg', './assets/cad-materials/travertine.jpg', './assets/cad-materials/turkish-walnut.jpg', './assets/cad-materials/veined-veneer.jpg',
   './cad-photo-pack.mjs', './cad-photo-extrusion.mjs', './cad-photo-main.mjs', './cad-photo-perspective.mjs', './cad-perspective-worker.js', './cad-vector-ui.mjs', './cad-vector-ui.css?v=326',
@@ -95,7 +95,7 @@ const urlsToCache = [
   './review-center.css?v=1',
   './global-search.js?v=2',
   './global-search.css?v=1',
-  './operations-workspace.js?v=326',
+  './operations-workspace.js?v=designer1',
   './operations-workspace.css?v=3',
   './package-label-core.js?v=6',
   './package-labels.js?v=8',
@@ -197,7 +197,7 @@ const urlsToCache = [
   './bottomnav-fit.css?v=1',
   './bottomnav-fit.js?v=286',
   './index.html',
-  './accounts-policy.js?v=271',
+  './accounts-policy.js?v=designer1',
   './accounts-data-policy.js?v=1',
   './accounts-core.js?v=282',
   './accounts-local-provider.js?v=1',
@@ -261,6 +261,7 @@ const urlsToCache = [
   './cad-workspace.js?v=347', './cad-sheet-layout.mjs',
   './cad-cloud.js?v=272',
   './cad-entry.js?v=326',
+  './mark-designer-entry.js?v=1',
   './cad-workspace.css?v=347', './cad-photo-ui.css?v=326',
   './mark-help.css?v=270',
   './mark-help-entry.css?v=270',

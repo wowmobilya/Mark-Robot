@@ -6492,7 +6492,7 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
      <link rel="stylesheet" href="ui-identity.css?v=286">
      <link rel="stylesheet" href="accounts-access.css?v=286">
 <link rel="stylesheet" href="accounts-settings.css?v=2">
-<script src="accounts-policy.js?v=271" defer></script>
+<script src="accounts-policy.js?v=designer1" defer></script>
 <script src="accounts-data-policy.js?v=1" defer></script>
 <script src="accounts-core.js?v=282" defer></script>
 <script src="accounts-local-provider.js?v=1" defer></script>
@@ -6507,7 +6507,7 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
 <script src="company-join.js?v=268" defer></script>
 <script src="accounts-access.js?v=305" defer></script>
 <script src="cart-page.js?v=1" defer></script>
-<script src="operations-workspace.js?v=326" defer></script>
+<script src="operations-workspace.js?v=designer1" defer></script>
 <link rel="stylesheet" href="workflow-workspace.css?v=271">
 <script src="workflow-core.js?v=270" defer></script>
 <script src="workflow-materials-core.js?v=270" defer></script>
@@ -6515,7 +6515,7 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
 <script src="workflow-editor.js?v=271" defer></script>
 <script src="workflow-operations-ui.js?v=271" defer></script>
 <script src="workflow-workspace.js?v=271" defer></script>
-<link rel="stylesheet" href="cad-workspace.css?v=347"><link rel="stylesheet" href="cad-photo-ui.css?v=326"><link rel="stylesheet" href="cad-vector-ui.css?v=326"><script src="cad-core.js?v=347" defer></script><script src="cad-recipe-core.js?v=271" defer></script><script src="cad-copy.js?v=347" defer></script><script src="cad-workspace.js?v=347" defer></script><script src="cad-cloud.js?v=272" defer></script><script src="cad-entry.js?v=326" defer></script>
+<link rel="stylesheet" href="cad-workspace.css?v=347"><link rel="stylesheet" href="cad-photo-ui.css?v=326"><link rel="stylesheet" href="cad-vector-ui.css?v=326"><script src="cad-core.js?v=347" defer></script><script src="cad-recipe-core.js?v=271" defer></script><script src="cad-copy.js?v=347" defer></script><script src="cad-workspace.js?v=347" defer></script><script src="cad-cloud.js?v=272" defer></script><script src="cad-entry.js?v=326" defer></script><script src="mark-designer-entry.js?v=1" defer></script>
 <script src="ui-navigation.js?v=346" defer></script>
 <script src="bottomnav-fit.js?v=286" defer></script>
 <script src="context-nav.js?v=14" defer></script>
@@ -21182,7 +21182,7 @@ startGreetingRotation();
   }
   // handle hash routing
   const hash=window.WFMarkChatApp?'chat':window.WFAccountAccess.initialRoute(window.location.hash.replace('#',''));
-const validPages=['dashboard','companies','products','cart','invoices','add-company','add-product','create-invoice','select-client-type','select-invoice-type','payment-management','reports','exchange','settings','quick-barcode','notifications','package-labels','product-costs','invoice-archive','manufacturing','workflows','cad','material-library','cost-analysis','print-history','review-center','daily-tasks','global-search','purchase-planner','purchase-followup','gallery','gallery-orders','my-orders','gallery-studio','chat','files','finance','payroll','metals','assistant','server-admin'];
+const validPages=['dashboard','companies','products','cart','invoices','add-company','add-product','create-invoice','select-client-type','select-invoice-type','payment-management','reports','exchange','settings','quick-barcode','notifications','package-labels','product-costs','invoice-archive','manufacturing','workflows','cad','mark-designer','material-library','cost-analysis','print-history','review-center','daily-tasks','global-search','purchase-planner','purchase-followup','gallery','gallery-orders','my-orders','gallery-studio','chat','files','finance','payroll','metals','assistant','server-admin'];
   if(hash&&validPages.includes(hash)){
     if(hash==='settings')loadSettingsToForm();
     showPage(hash,false);history.replaceState({page:hash},'',window.WFMarkChatApp?location.pathname+location.search+'#chat':'#'+hash);

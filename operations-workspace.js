@@ -13,6 +13,7 @@
     'product-costs': {ar:'كلفة المنتجات',tr:'Ürün maliyetleri',en:'Product costs',fr:'Coût des produits',ru:'Себестоимость товаров'},
     'invoice-archive': {ar:'أرشيف الفواتير',tr:'Fatura arşivi',en:'Invoice archive',fr:'Archives des factures',ru:'Архив счетов'},
     'workflows': {ar:'سير العمل الذكي',tr:'Akıllı iş akışları',en:'Smart workflows',fr:'Parcours de travail',ru:'Умные процессы'},
+    'mark-designer': {ar:'مارك ديزاينر',tr:'Mark Designer',en:'Mark Designer',fr:'Mark Designer',ru:'Mark Designer'},
     'cad': {ar:'مارك كاد',tr:'Mark CAD',en:'Mark CAD',fr:'Mark CAD',ru:'Mark CAD'},
     'manufacturing': {ar:'بطاقات التصنيع',tr:'Üretim fişleri',en:'Manufacturing tickets',fr:'Fiches de fabrication',ru:'Производственные задания'},
     'material-library': {ar:'مكتبة المواد والخامات',tr:'Malzeme kütüphanesi',en:'Material library',fr:'Bibliothèque des matières',ru:'Библиотека материалов'},
@@ -77,6 +78,9 @@
   for (const [id, title] of Object.entries(names)) {
     const link = make('button', 'nav-item'); link.type = 'button'; link.dataset.page = id;
     const symbol = make('span', 'nav-icon'); symbol.innerHTML = icon({'package-labels':'label','product-costs':'cost','invoice-archive':'archive','manufacturing':'factory','workflows':'workflow','cad':'design','material-library':'material','cost-analysis':'chart','print-history':'print','review-center':'review','daily-tasks':'calendar','global-search':'search','purchase-planner':'package','purchase-followup':'review'}[id]);
+    if (id === 'mark-designer') {
+      const face = make('img'); face.src = 'assets/mark-face.svg'; face.alt = ''; face.width = 22; face.height = 22; symbol.replaceChildren(face);
+    }
     const caption = make('span'); link.append(symbol, caption);
     // The shared sidebar search invokes the original item's onclick handler.
     link.onclick = () => open(id);

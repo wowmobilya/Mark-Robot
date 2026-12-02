@@ -1,0 +1,213 @@
+"use strict";
+const activityByKind=new Map();
+let currentActivity=null,activitySerial=0,voiceSequence=0,jobRows=[];
+const arCount=new Intl.NumberFormat("ar");
+function loadUiPreference(key,fallback=null){
+  try{return JSON.parse(localStorage.getItem("mark-designer.ui."+key))??fallback;}catch{return fallback;}
+}
+function saveUiPreference(key,value){try{localStorage.setItem("mark-designer.ui."+key,JSON.stringify(value));}catch{}}
+let designerVoiceEnabled=loadUiPreference("voice",false),designerNotifyEnabled=loadUiPreference("notifications",false),designerBackgroundPush=loadUiPreference("backgroundPush",false);
+function durationWords(seconds){
+  const n=Math.max(0,Math.round(seconds)),m=Math.floor(n/60);
+  return m?arCount.format(m)+" د "+arCount.format(n%60)+" ث":arCount.format(n)+" ث";
+}
+function setVoiceButton(){
+  $("voiceToggle").setAttribute("aria-pressed",String(designerVoiceEnabled));
+  $("voiceToggle").textContent=designerVoiceEnabled?"كتم صوت مارك":"تفعيل صوت مارك";
+}
+function speakMark(cue){
+  if(!designerVoiceEnabled||!window.MarkDesignerVoice?.hasStatusAudio)return;
+  window.MarkDesignerVoice.play(cue).catch(()=>{});
+}
+function activityStart(kind,message,settings={}){
+  const a={key:++activitySerial,kind,message,start:settings.start||Date.now(),eta:settings.eta??null,progress:settings.progress??null,spoken:settings.spoken!==false};
+  activityByKind.set(kind,a);currentActivity=a;
+  const card=document.querySelector(".mark-job");card.classList.remove("done","failed");card.classList.add("working");
+  $("jobTitle").textContent="مارك عم يشتغل";$("jobMessage").textContent=message;$("jobMetrics").hidden=false;$("jobNotice").textContent="";
+  if(kind==="export")$("viewJobResults").hidden=true;
+  if(a.spoken)speakMark("working");activityTick();return a;
+}
+function activityTick(){
+  const a=currentActivity;if(!a)return;
+  const elapsed=Math.max(0,(Date.now()-a.start)/1000);$("jobElapsed").textContent="مضى "+durationWords(elapsed);
+  let remaining=Number.isFinite(a.eta)?Math.max(0,a.eta-(Date.now()-(a.etaAt||a.start))/1000):null;
+  if(remaining===null){
+    const history=loadUiPreference("timing."+a.kind,[]);
+    if(history.length>=2){const sorted=[...history].sort((x,y)=>x-y);remaining=Math.max(0,sorted[Math.floor(sorted.length/2)]-elapsed);}
+  }
+  $("jobEstimate").textContent=remaining===null?"الوقت المتبقي قيد التقدير":remaining>1?"متبقٍ نحو "+durationWords(remaining):"بانتظار اكتمال المرحلة";
+  if(Number.isFinite(a.progress))$("jobProgress").value=Math.min(100,Math.max(0,a.progress));else $("jobProgress").removeAttribute("value");
+}
+function activityUpdate(a,{message,eta,progress}){
+  if(!a||activityByKind.get(a.kind)!==a)return;
+  if(typeof message==="string"&&message){a.message=message;if(currentActivity===a)$("jobMessage").textContent=message;}
+  if(Number.isFinite(eta)){a.eta=eta;a.etaAt=Date.now();}
+  if(Number.isFinite(progress))a.progress=progress;
+  if(currentActivity===a)activityTick();
+}
+function activityEnd(a,message,failed=false,{notify=false}={}){
+  if(!a||activityByKind.get(a.kind)!==a)return;
+  activityByKind.delete(a.kind);
+  if(!failed){const old=loadUiPreference("timing."+a.kind,[]);saveUiPreference("timing."+a.kind,[...old.slice(-5),Math.max(.1,(Date.now()-a.start)/1000)]);}
+  if(notify&&!failed)readyNotification();
+  if(currentActivity!==a)return;
+  const others=[...activityByKind.values()];
+  if(others.length){currentActivity=others.at(-1);$("jobMessage").textContent=currentActivity.message;activityTick();return;}
+  currentActivity=null;const card=document.querySelector(".mark-job");card.classList.remove("working","done","failed");card.classList.add(failed?"failed":"done");
+  $("jobTitle").textContent=failed?"تعذّر إكمال العمل":"أنهى مارك العمل";$("jobMessage").textContent=message;
+  $("jobMetrics").hidden=false;$("jobProgress").value=failed?0:100;$("jobElapsed").textContent="المدة "+durationWords((Date.now()-a.start)/1000);$("jobEstimate").textContent="";
+  if(!failed&&a.spoken)speakMark("ready");
+}
+async function readyNotification(){
+  if(!designerNotifyEnabled||designerBackgroundPush||!("Notification" in window)||Notification.permission!=="granted")return;
+  const title="مارك ديزاينر",options={body:"حزمة الموديل جاهزة. افتح أعمالي الأخيرة لتنزيلها.",tag:"mark-designer-ready",icon:new URL("./mark-face.svg",location.href).href};
+  try{
+    const registration=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();
+    if(registration)await registration.showNotification(title,options);
+    else{const n=new Notification(title,options);n.onclick=()=>{window.focus();document.querySelector(".recent-jobs").scrollIntoView();};}
+  }catch{$("jobNotice").textContent="حزمة الموديل متاحة ضمن أعمالي الأخيرة.";}
+}
+function setNotificationButton(){
+  const on=designerNotifyEnabled&&"Notification" in window&&Notification.permission==="granted";
+  $("notifyToggle").setAttribute("aria-pressed",String(on));$("notifyToggle").textContent=on?"إيقاف تنبيهات الإنجاز":"تنبيهات الإنجاز";
+}
+async function toggleNotifications(){
+  if(designerNotifyEnabled&&"Notification" in window&&Notification.permission==="granted"){
+    try{if(designerBackgroundPush&&(!window.MarkDesignerPush||await window.MarkDesignerPush.disable()===false))throw Error();}
+    catch{$("jobNotice").textContent="تعذّر إيقاف تنبيه الخلفية. أعد المحاولة عند الاتصال.";return;}
+    designerNotifyEnabled=designerBackgroundPush=false;saveUiPreference("notifications",false);saveUiPreference("backgroundPush",false);setNotificationButton();$("jobNotice").textContent="أُوقفت تنبيهات الإنجاز.";return;
+  }
+  try{
+    if(!window.isSecureContext||!("Notification" in window)||typeof Notification.requestPermission!=="function")throw Error("يعرض مارك حالة العمل داخل الصفحة. يحتاج تنبيه الجهاز إلى متصفح يدعم الإشعارات.");
+    const permission=await Notification.requestPermission();
+    if(permission!=="granted")throw Error(permission==="denied"?"تنبيهات الجهاز محجوبة. يمكنك تعديل الإذن من إعدادات المتصفح.":"يمكنك تفعيل تنبيهات الإنجاز لاحقاً.");
+    designerNotifyEnabled=true;saveUiPreference("notifications",true);setNotificationButton();
+    try{designerBackgroundPush=Boolean(await window.MarkDesignerPush?.enable());}catch{designerBackgroundPush=false;}
+    saveUiPreference("backgroundPush",designerBackgroundPush);
+    $("jobNotice").textContent=designerBackgroundPush?"فُعّلت تنبيهات اكتمال الموديل في الخلفية على هذا الجهاز.":"ستصلك تنبيهات الإنجاز أثناء تشغيل الصفحة.";
+  }catch(e){$("jobNotice").textContent=e.message;}
+}
+function initActivity(){
+  const voice=window.MarkDesignerVoice;
+  $("voiceToggle").hidden=!voice?.hasStatusAudio;
+  try{$("guideVoice").hidden=!(window.parent!==window&&window.parent.WFMarkVoice&&voice);}catch{$("guideVoice").hidden=true;}
+  $("guideVoice").onclick=async()=>{
+    if(document.querySelector(".mark-job").classList.contains("speaking")){voice.stop();return;}
+    if(!await voice.play("guide"))$("jobNotice").textContent="التسجيل غير متاح حالياً. يمكنك متابعة التعليمات المكتوبة.";
+  };
+  window.addEventListener("mark-designer-voice-start",()=>{document.querySelector(".mark-job").classList.add("speaking");$("guideVoice").textContent="إيقاف الدليل الصوتي";});
+  window.addEventListener("mark-designer-voice-end",()=>{document.querySelector(".mark-job").classList.remove("speaking");$("guideVoice").textContent="دليل مارك الصوتي";});
+  setVoiceButton();setNotificationButton();$("notifyToggle").onclick=async()=>{$("notifyToggle").disabled=true;try{await toggleNotifications();}finally{$("notifyToggle").disabled=false;}};
+  $("voiceToggle").onclick=()=>{
+    designerVoiceEnabled=!designerVoiceEnabled;saveUiPreference("voice",designerVoiceEnabled);setVoiceButton();
+    if(!designerVoiceEnabled){window.MarkDesignerVoice?.stop?.();++voiceSequence;document.querySelector(".mark-job").classList.remove("speaking");}
+    else{if(currentActivity)speakMark("working");$("jobNotice").textContent="سيستخدم مارك صوته المعتمد عند توفر التسجيل.";}
+  };
+  window.addEventListener("pagehide",()=>window.MarkDesignerVoice?.stop?.());
+  setInterval(activityTick,1000);
+}
+
+const phases={queued:"بانتظار بدء المعالجة",running:"جارٍ تجهيز ملفات الموديل",succeeded:"جاهز للتنزيل",failed:"تعذّر إكمال العمل",completed:"جاهز للتنزيل",processing:"جارٍ تجهيز ملفات الموديل"};
+const finishedJob=j=>["succeeded","completed","ready","failed","error"].includes(j.status);
+let jobsTimer,jobWatch=null,refreshVersion=0;
+function dateMs(value){
+  if(typeof value==="number")return value<1e12?value*1000:value;
+  if(typeof value!=="string")return NaN;
+  return Date.parse(/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}(?:\.\d+)?$/.test(value)?value.replace(" ","T")+"Z":value);
+}
+function jobLabel(j){return j.name||j.label||j.model_name||"موديل الأثاث";}
+function fileName(label){return (String(label).replace(/[\\/:*?"<>|]/g,"-").trim()||"Mark-Designer")+".zip";}
+async function downloadJob(j){
+  const res=await api("jobs/"+encodeURIComponent(j.id)+"/download"),bundle=await res.blob(),url=URL.createObjectURL(bundle),a=document.createElement("a");
+  a.href=url;a.download=fileName(jobLabel(j));downloadLink(a);setTimeout(()=>URL.revokeObjectURL(url),30000);
+}
+function drawJobs(){
+  const list=$("jobList");list.replaceChildren();
+  if(!jobRows.length){const p=document.createElement("p");p.className="job-empty";p.textContent="تظهر هنا ملفات الموديلات بعد إرسالها للتجهيز.";list.append(p);return;}
+  for(const j of jobRows.slice(0,30)){
+    const row=document.createElement("div"),info=document.createElement("div"),title=document.createElement("strong"),detail=document.createElement("small");
+    row.className="job-row";title.textContent=jobLabel(j);
+    const ts=dateMs(j.created_at),stamp=Number.isFinite(ts)?new Date(ts).toLocaleString("ar",{dateStyle:"short",timeStyle:"short"}):"";
+    detail.textContent=[phases[j.status]||j.status,stamp,j.error].filter(Boolean).join(" · ");info.append(title,detail);row.append(info);
+    if(finishedJob(j)&&!["failed","error"].includes(j.status)){
+      const button=document.createElement("button");button.className="secondary";button.type="button";button.textContent="تنزيل ZIP";
+      button.onclick=async()=>{button.disabled=true;try{await downloadJob(j);}catch(e){$("jobNotice").textContent=e.message;}finally{button.disabled=false;}};
+      row.append(button);
+    }
+    list.append(row);
+  }
+}
+function trackJob(j,userInitiated=false,download=false){
+  let a=jobWatch?.activity;
+  if(!jobWatch||jobWatch.id!==j.id){
+    const start=dateMs(j.started_at||j.created_at);
+    a=activityStart("export",phases[j.status]||"جارٍ تجهيز الموديل",{start:Number.isFinite(start)?start:Date.now(),spoken:userInitiated});
+    jobWatch={id:j.id,activity:a,download};
+  }
+  activityUpdate(a,{message:j.message||phases[j.status],progress:j.progress,eta:j.eta_seconds});
+  if(!finishedJob(j))return;
+  const failed=["failed","error"].includes(j.status),done=jobWatch;jobWatch=null;
+  activityEnd(a,failed?(j.error||"تعذّر تجهيز ملفات الموديل."):"اكتملت ملفات "+jobLabel(j)+"، وهي متاحة ضمن أعمالي الأخيرة.",failed,{notify:!failed});
+  if(!failed)$("viewJobResults").hidden=false;
+  if(!failed&&done.download)downloadJob(j).catch(()=>{$("jobNotice").textContent="يمكن تنزيل الحزمة من أعمالي الأخيرة.";});
+}
+async function refreshJobs({showError=false,resume=true}={}){
+  const version=++refreshVersion;
+  try{
+    const data=await(await api("jobs")).json();
+    if(version!==refreshVersion)return;
+    jobRows=Array.isArray(data.jobs)?data.jobs:[];drawJobs();
+    if(jobWatch){
+      const watched=jobRows.find(j=>j.id===jobWatch.id);
+      if(watched)trackJob(watched);
+      else{
+        const response=await(await api("jobs/"+encodeURIComponent(jobWatch.id))).json();
+        if(version===refreshVersion&&response.job)trackJob(response.job);
+      }
+    }else if(resume){
+      const active=jobRows.find(j=>!finishedJob(j));
+      if(active)trackJob(active);
+    }
+  }catch(e){
+    if(version!==refreshVersion)return;
+    if(showError||!jobRows.length){
+      $("jobList").replaceChildren();const p=document.createElement("p");p.className="job-empty";
+      p.textContent="تعذّر تحميل الأعمال. اضغط تحديث لإعادة الاتصال."; $("jobList").append(p);
+    }
+  }finally{
+    if(version===refreshVersion){
+      clearTimeout(jobsTimer);
+      if(jobWatch||jobRows.some(j=>!finishedJob(j)))jobsTimer=setTimeout(()=>refreshJobs(),document.hidden?8000:1800);
+    }
+  }
+}
+async function queueExport(spec){
+  const a=activityStart("export","جارٍ إرسال الموديل للتجهيز.");
+  document.querySelector(".mark-job").scrollIntoView({block:"center",behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"instant":"smooth"});
+  try{
+    const response=await(await api("jobs",jsonPost({model:spec}))).json(),j=response.job;
+    if(!j?.id)throw Error("لم يصل معرّف العمل. حدّث قائمة أعمالي الأخيرة للتحقق.");
+    jobWatch={id:j.id,activity:a,download:true};
+    jobRows=[j,...jobRows.filter(x=>x.id!==j.id)];drawJobs();trackJob(j);
+    await refreshJobs();return true;
+  }catch(e){
+    if(e.status===404||e.status===405){return directExport(spec,a);}
+    activityEnd(a,e.message,true);refreshJobs();throw e;
+  }
+}
+async function directExport(spec,a){
+  try{
+    const blob=await(await api("export",jsonPost(spec))).blob(),url=URL.createObjectURL(blob),link=document.createElement("a");
+    link.href=url;link.download=fileName(spec.name);downloadLink(link);setTimeout(()=>URL.revokeObjectURL(url),30000);
+    activityEnd(a,"اكتملت حزمة "+spec.name+" وبدأ تنزيلها.");return false;
+  }catch(e){activityEnd(a,e.message,true);throw e;}
+}
+function initJobs(){
+  initActivity();$("viewJobResults").onclick=()=>document.querySelector(".recent-jobs").scrollIntoView({block:"start"});$("refreshJobs").onclick=()=>refreshJobs({showError:true});
+  window.addEventListener("pageshow",()=>refreshJobs());
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshJobs();});
+  refreshJobs();
+}
+
+
+

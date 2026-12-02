@@ -1,0 +1,56 @@
+"use strict";
+let tracedPoints=[];
+function resetTrace(){
+  tracedPoints=[];$("traceCanvas").hidden=true;
+  for(const k of ["traceUndo","traceCancel","traceApply"])$(k).hidden=true;
+  $("tracePart").disabled=false;$("traceStart").hidden=false;$("traceStatus").textContent="";
+}
+function traceList(parts){
+  resetTrace();const selected=$("tracePart").value;
+  $("tracePart").replaceChildren(...parts.map(item=>new Option(item.id,item.id)));
+  if(parts.some(item=>item.id===selected))$("tracePart").value=selected;
+}
+function paintTrace(){
+  const canvas=$("traceCanvas");if(canvas.hidden)return;
+  const {width,height}=canvas.getBoundingClientRect(),dpr=window.devicePixelRatio||1;
+  canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);
+  const ctx=canvas.getContext("2d");ctx.scale(dpr,dpr);ctx.strokeStyle="#e6bc75";ctx.lineWidth=2;ctx.fillStyle="#e6bc75";
+  const box=imageBox(width,height);
+  const pts=tracedPoints.map(([x,y])=>[box.x+x*box.w,box.y+y*box.h]);
+  if(pts.length){ctx.beginPath();ctx.moveTo(...pts[0]);for(const p of pts.slice(1))ctx.lineTo(...p);ctx.stroke();}
+  for(const p of pts){ctx.beginPath();ctx.arc(...p,4,0,Math.PI*2);ctx.fill();}
+  $("traceStatus").textContent="عدد نقاط المحيط: "+pts.length;
+}
+function imageBox(width,height){
+  const picture=$("photo"),scale=Math.min(width/picture.naturalWidth,height/picture.naturalHeight);
+  const w=picture.naturalWidth*scale,h=picture.naturalHeight*scale;
+  return {x:(width-w)/2,y:(height-h)/2,w,h};
+}
+function traceInit(){
+  $("traceStart").onclick=()=>{
+    if(!$("photo").naturalWidth||!$("tracePart").value){$("traceStatus").textContent="أضف الصورة وحدّد القطعة أولاً.";return;}
+    tracedPoints=[];$("traceCanvas").hidden=false;$("tracePart").disabled=true;$("traceStart").hidden=true;
+    for(const k of ["traceUndo","traceCancel","traceApply"])$(k).hidden=false;
+    paintTrace();
+  };
+  $("traceCanvas").onpointerdown=e=>{
+    const rect=e.currentTarget.getBoundingClientRect(),box=imageBox(rect.width,rect.height);
+    const x=(e.clientX-rect.left-box.x)/box.w,y=(e.clientY-rect.top-box.y)/box.h;
+    if(x>=0&&x<=1&&y>=0&&y<=1&&tracedPoints.length<512){tracedPoints.push([x,y]);paintTrace();}
+  };
+  $("traceUndo").onclick=()=>{tracedPoints.pop();paintTrace();};$("traceCancel").onclick=resetTrace;
+  window.addEventListener("resize",paintTrace);
+  $("traceApply").onclick=()=>{
+    try{
+      if(tracedPoints.length<3)throw Error("حدّد ثلاث نقاط على الأقل.");
+      const bounds=pts=>({lo:[0,1].map(i=>Math.min(...pts.map(v=>v[i]))),hi:[0,1].map(i=>Math.max(...pts.map(v=>v[i])))});
+      const orig=bounds(tracedPoints),parts=structuredClone(model().parts),part=parts.find(v=>v.id===$("tracePart").value),target=bounds(part.outline);
+      if(orig.hi.some((v,i)=>v-orig.lo[i]<.001))throw Error("يجب أن يحيط المسار بمساحة قابلة للقياس.");
+      part.outline=tracedPoints.map(pt=>pt.map((v,i)=>{
+        const u=(v-orig.lo[i])/(orig.hi[i]-orig.lo[i]);
+        return Number((target.lo[i]+(target.hi[i]-target.lo[i])*(i===1?1-u:u)).toFixed(4));
+      }));
+      customParts=parts;updateGeometry(true);$("review").checked=false;tab(true);$("status").textContent="طُبّق محيط الصورة على القطعة. راجع المنظور وأبعاد القطع المتصلة.";
+    }catch(e){$("traceStatus").textContent=e.message;}
+  };
+}
