@@ -260,7 +260,7 @@ const urlsToCache = [
   './cad-glb.mjs', './cad-face-sketch.mjs', './cad-face-sketch.mjs?v=345', './vendor/earcut/earcut.mjs', './assets/cad-wood-table.jpg', './cad-copy.js?v=347',
   './cad-workspace.js?v=347', './cad-sheet-layout.mjs',
   './cad-cloud.js?v=272',
-  './cad-entry.js?v=326',
+  './cad-entry.js?v=359',
   './mark-designer-entry.js?v=2',
   './mark-designer/web/auto-outline.js',
   './mark-designer/web/cad-references.js',
