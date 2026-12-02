@@ -136,9 +136,19 @@ test('employee can reopen a dismissed preparing update, including a failed insta
   const actions=banner.children[2],refresh=actions.children[0],later=actions.children[1];
   assert.equal(refresh.disabled,true);later.emit('click');assert.equal(banner.hidden,true);assert.equal(reopen.hidden,false);
   reopen.emit('click');assert.equal(banner.hidden,false);worker.state='redundant';worker.emit('statechange');
-  assert.equal(banner.dataset.state,'blocked');assert.equal(refresh.disabled,true);
+  assert.equal(banner.dataset.state,'blocked');assert.equal(refresh.disabled,false);
   later.emit('click');assert.equal(reopen.hidden,false);reopen.emit('click');assert.equal(banner.hidden,false);
   assert.equal(f.reloads,0);
+});
+test('shell preparation reports only verified counters from the installing worker',async()=>{
+  const f=browserFixture();await settleUpdate();const worker=f.node('worker');worker.state='installing';
+  f.registration.installing=worker;f.registration.emit('updatefound');
+  const banner=f.ids.get('wfAppUpdate'),meter=banner.children[1].children[2],label=banner.children[1].children[3];
+  const progress=(source,checked,total)=>f.sw.emit('message',{source,data:{type:'wf-shell-precache',checked,total}});
+  assert.equal(meter.hidden,true);progress({},1,4);assert.equal(meter.hidden,true);
+  progress(worker,2,4);assert.equal(meter.value,2);assert.equal(meter.max,4);assert.match(label.textContent,/2 \/ 4/);
+  progress(worker,1,4);progress(worker,5,4);assert.equal(meter.value,2);
+  worker.state='activating';worker.emit('statechange');assert.equal(meter.hidden,true);assert.equal(f.reloads,0);
 });
 for(const provider of ['local','cloud'])test('an update waits for a reload-safe '+provider+' session without signing out a memory-only account',async()=>{
   const f=browserFixture();await settleUpdate();

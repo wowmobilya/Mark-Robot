@@ -11,6 +11,7 @@ test('update card and reopen control fit phone and desktop in both directions',a
     await page.addStyleTag({path:path.join(__dirname,'..','app-updates.css')});
     for(const selector of ['#wfAppUpdate','#wfAppUpdateReopen']){
       const box=await page.locator(selector).evaluate(el=>{const b=el.getBoundingClientRect();return {left:b.left,right:b.right,top:b.top,bottom:b.bottom,overflow:el.scrollWidth-el.clientWidth};});
+      if(selector==='#wfAppUpdate')assert.ok(box.bottom>=704,'update sheet anchors to bottom edge');
       assert.ok(box.left>=-1&&box.right<=width+1&&box.top>=-1&&box.bottom<=721&&box.overflow<=1,`${selector} ${width} ${dir}: ${JSON.stringify(box)}`);
     }
     assert.equal(await page.locator('.wf-app-update-avatar').evaluate(el=>getComputedStyle(el,'::before').animationName),'none');

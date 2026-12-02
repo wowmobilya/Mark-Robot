@@ -359,8 +359,8 @@ const urlsToCache = [
   './robot-report.css?v=268',
   './developer-profile.js?v=276',
   './developer-profile.css?v=274',
-  './app-updates.js?v=324',
-  './app-updates.css?v=324',
+  './app-updates.js?v=346',
+  './app-updates.css?v=346',
   './release-notes.js?v=346',
   './release-notes.css?v=317',
   './assets/robot-identity/ar.mp3?v=3',
@@ -541,8 +541,20 @@ async function wfPrecacheShell() {
       if (url === './index.html' || /\.(?:m?js|css)(?:\?|$)/.test(url)) requiredFailure ||= error;
     }
   }
+  let checked=0,lastReport=0;
+  const recipients=self.clients?.matchAll?.({type:'window',includeUncontrolled:true}).catch(()=>[]);
+  function report(){
+    if(!recipients)return;
+    const now=Date.now();
+    if(checked!==assets.length&&now-lastReport<400)return;
+    lastReport=now;
+    const message={type:'wf-shell-precache',checked,total:assets.length};
+    recipients.then(clients=>clients.forEach(client=>client.postMessage(message))).catch(()=>{});
+  }
   async function worker() {
-    while (next < assets.length) await copy(assets[next++]);
+    while(next<assets.length){
+      await copy(assets[next++]);checked++;report();
+    }
   }
   // Bound startup network and parsing pressure on mobile connections.
   await Promise.all(Array.from({length:Math.min(6, assets.length)}, worker));
