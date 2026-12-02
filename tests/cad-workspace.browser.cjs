@@ -1737,3 +1737,32 @@ test('table studio saves its shelf and separate finishes and exports the four bu
   await p.waitForFunction(()=>document.querySelector('dialog [data-cad-field=tableBaseFinish]').value==='');
 
 });
+
+test('dictated table text previews editable dimensions before insertion and rejects conflicts',async t=>{
+  const p=await fixture(t,{width:390,height:844,language:'ar'});
+  const prompt='طاولة دائرية قطر ٨٥ سم وارتفاع ٤٢ سم جوز مع رف ارتفاع الرف ١٤ سم، القاعدة من كونتره';
+  await p.evaluate(text=>{
+    window.SpeechRecognition=class {
+      start(){queueMicrotask(()=>{this.onresult({results:[[{transcript:text}]]});this.onend();});}
+      abort(){}
+      stop(){}
+    };
+  },prompt);
+  await btn(p,'coffeeTable').click();
+  const dlg=p.locator('.cad-table-workbench[open]');
+  await dlg.locator('details').filter({has:p.locator('[data-cad-field=tableInstruction]')}).locator('summary').click();
+  await btn(p,'dictateSeating').click();
+  assert.equal(await field(p,'tableInstruction').inputValue(),prompt);
+  await btn(p,'tableInterpret').click();
+  assert.equal(await field(p,'sofaWidth').inputValue(),'850');
+  assert.equal(await field(p,'tableHeight').inputValue(),'420');
+  assert.equal(await field(p,'tableBaseFinish').inputValue(),'plywood');
+  assert.equal(await dlg.locator('[data-table-shelf]').count(),1);
+  assert.equal(await p.locator('.cad-board [data-cad-shape]').count(),0);
+  await field(p,'tableInstruction').fill('العرض ٧٠ سم، العرض ٩٠ سم');
+  await btn(p,'tableInterpret').click();
+  assert.match(await dlg.locator('.cad-status').textContent(),/متعارضة/);
+  assert.equal(await field(p,'sofaWidth').inputValue(),'850');
+  await dlg.locator('[data-cad-action=applySeating3d]').click();
+  await p.locator('.cad-inline-preview [data-solid-face]').first().waitFor();
+});

@@ -452,6 +452,61 @@
     }
     return {pieces,plan};
   }
+  function tableCommand(description){
+    if(typeof description!=='string'||description.length>500)fail('invalidTableCommand');
+    const text=description.toLowerCase().normalize('NFKC')
+      .replace(/[\u064b-\u065f\u0670\u0640]/g,'')
+      .replace(/[٠-٩۰-۹]/g,d=>String(d.charCodeAt(0)-(d<'۰'?1632:1776)))
+      .replace(/٫/g,'.').replace(/٬(?=\d{3}(?:\D|$))/g,'');
+    const number='([+-]?[0-9]+(?:\\.[0-9]+)?)';
+    const unit='(ملليمتر|ميليمتر|مليمتر|سنتيمتر|متر|مم|سم|mm|cm|m)';
+    const measure=(value,units)=>Number(value)*(/^(?:سنتيمتر|سم|cm)$/.test(units)?10:/^(?:متر|m)$/.test(units)?1000:1);
+    const result={};
+    const symbols=[['width','العرض|عرض|القطر|قطر|width|diameter'],['depth','العمق|عمق|depth'],
+      ['height','الارتفاع|ارتفاع|height'],['thickness','سماكة السطح|سمك السطح|top thickness|thickness'],
+      ['radius','نصف قطر الزاوية|نصف القطر|corner radius|radius'],
+      ['inset','إزاحة الدعامات|ازاحة الدعامات|inset'],
+      ['shelfHeight','ارتفاع الرف|shelf height']];
+    const assign=(key,value)=>{
+      if(key in result&&result[key]!==value)fail('conflictingTableCommand');
+      result[key]=value;
+    };
+    // Read the more specific phrases first, so "shelf height" never changes the table height.
+    let remainder=text;
+    for(const [key,words] of [...symbols].reverse()){
+      const pattern=new RegExp('(?:^|[^\\p{L}])و?(?:'+words+')\\s*(?:[:=]|إلى|الى|to)?\\s*'+number+'\\s*'+unit+'?(?![\\p{L}\\d.])','gu');
+      remainder=remainder.replace(pattern,(whole,value,units)=>{assign(key,measure(value,units));return ' ';});
+    }
+    const triple=remainder.match(new RegExp(number+'\\s*[×x*]\\s*'+number+'\\s*[×x*]\\s*'+number+'\\s*'+unit,'u'));
+    if(triple)['width','depth','height'].forEach((key,i)=>assign(key,measure(triple[i+1],triple[4])));
+    const styles=[
+      ['circle',/دائري[ةه]?|مستدير[ةه]?|\bround table\b|\bcircular\b/],
+      ['rounded',/مدور[ةه]? الزوايا|زوايا مدور[ةه]?|rounded corners|rounded rectangle/],
+      ['panel',/مستطيل[ةه]?|سطح مستقيم|\brectangular\b|\bsquare top\b/]
+    ];
+    for(const [value,pattern] of styles)if(pattern.test(text))assign('shape',value);
+    if(/(?:^|[^\p{L}])(?:القطر|قطر|diameter)\s*[:=]?\s*\d/u.test(text))assign('shape','circle');
+    if(result.radius!==undefined)assign('shape','rounded');
+    const bases=[['legs',/أربع أرجل|اربع ارجل|4 أرجل|٤ أرجل|four legs/],['panels',/لوح[اي]ن جانبي[اي]ن|لوحين|قاعدة بلوحين|panel base|side panels/]];
+    for(const [value,pattern] of bases)if(pattern.test(text))assign('baseStyle',value);
+    const finishes=[['american-walnut',/جوز أمريكي|جوز امريكي|american walnut/],
+      ['turkish-walnut',/جوز(?: تركي)?|turkish walnut|\bwalnut\b/],['plywood',/كونتره|كونترة|خشب معاكس|plywood/],
+      ['oak',/بلوط|\boak\b/]];
+    let finishText=text;
+    for(const match of text.matchAll(/(?:خامة القاعدة|القاعدة من|base in|base finish)\s*[:=]?\s*([^،,.؛]+)/g)){
+      const finish=finishes.find(([,pattern])=>pattern.test(match[1]));
+      if(finish)assign('baseFinish',finish[0]);
+      finishText=finishText.replace(match[0],' ');
+    }
+    const finish=finishes.find(([,pattern])=>pattern.test(finishText));
+    if(finish)assign('finish',finish[0]);
+    if(/بدون رف|بلا رف|no shelf|without shelf/.test(text))assign('shelf',false);
+    else if(/مع رف|برف|رف سفلي|with (?:a )?shelf/.test(text)||result.shelfHeight!==undefined){
+      assign('shelf',true);assign('baseStyle','panels');
+    }
+    if(!Object.keys(result).length)fail('invalidTableCommand');
+    return result;
+  }
   function tableSupportBounds(part){
     const [x,y,z]=part.pose.origin;
     return {x:part.id.startsWith('tableSide-')?x:x-part.thickness,y,z,width:part.thickness,
@@ -714,5 +769,5 @@
     });
     return {ok:issues.length===0,unit,issues,parts:issues.length?[]:parts};
   }
-  return Object.freeze({limits,emptyProject,validateProject,validatePart,partVertices,assemblyXRange,makeOutline,constrainedEndpoint,editSketchEdge,editSketchCorner,boardCorners,setBoardCorners,size,area,summary,template,tableSupportBounds,seatingTables,sofaFramePlan,seatingAssembly,scopeKey,parseProject,exportProject,importDxf,exportDxf});
+  return Object.freeze({limits,emptyProject,validateProject,validatePart,partVertices,assemblyXRange,makeOutline,constrainedEndpoint,editSketchEdge,editSketchCorner,boardCorners,setBoardCorners,size,area,summary,template,tableCommand,tableSupportBounds,seatingTables,sofaFramePlan,seatingAssembly,scopeKey,parseProject,exportProject,importDxf,exportDxf});
 });
