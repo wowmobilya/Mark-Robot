@@ -437,7 +437,7 @@ const urlsToCache = [
   './developer-profile.css?v=274',
   './app-updates.js?v=395',
   './app-updates.css?v=350',
-  './release-notes.js?v=395',
+  './release-notes.js?v=394', './release-notes.js?v=395',
   './release-notes.css?v=317',
   './assets/robot-identity/ar.mp3?v=3',
   './assets/robot-identity/ar-EG.mp3?v=1',
