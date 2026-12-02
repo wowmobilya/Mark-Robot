@@ -221,7 +221,12 @@
     intro:['An updated seating workbench in MarkCAD.','نافذة الكنب الجديدة في مارك كاد.','MarkCAD koltuk çalışma alanı yenilendi.','L’espace canapé de MarkCAD évolue.','Обновлённый редактор диванов MarkCAD.'],
     entries:[['Live seating plan','مخطط الكنب المباشر','Canlı koltuk planı','Plan du canapé en direct','Обновляемый план дивана'],['Review the scaled plan, suggest seat sizes and show the frame or upholstery.','راجع المخطط بالمقاس، واقترح عدد المقاعد وعمقها، واعرض الهيكل أو التنجيد.','Ölçekli planı inceleyin, oturma ölçülerini önerin ve iskeleti veya döşemeyi görün.','Vérifiez le plan à l’échelle, proposez des dimensions et affichez le cadre ou le rembourrage.','Проверяйте масштабный план, подбирайте размеры сидений и просматривайте каркас или обивку.']]
   };
+  const seatingDrag={
+    intro:['An updated seating workbench in MarkCAD.','نافذة الكنب الجديدة في مارك كاد.','MarkCAD koltuk çalışma alanı yenilendi.','L’espace canapé de MarkCAD évolue.','Обновлённый редактор диванов MarkCAD.'],
+    entries:[['Live seating plan','مخطط الكنب المباشر','Canlı koltuk planı','Plan du canapé en direct','Обновляемый план дивана'],['Drag the plan handles to resize the seating in 5 mm steps.','اسحب مقابض المخطط لتغيير العرض والعمق بخطوات ٥ مم.','Boyutları 5 mm adımlarla değiştirmek için tutamaçları sürükleyin.','Redimensionnez le plan par pas de 5 mm à l’aide des poignées.','Меняйте размеры с шагом 5 мм с помощью маркеров.']]
+  };
   const releases={
+    '369':{main:seatingDrag,admin:seatingDrag},
     '368':{main:seatingDrawing,admin:seatingDrawing},
     '367':{main:photoEdgeUpdate,admin:photoEdgeUpdate},
     '366':{main:{
