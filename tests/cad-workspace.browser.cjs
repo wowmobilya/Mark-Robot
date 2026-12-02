@@ -71,16 +71,26 @@ test('camera fills phone viewport, previews a live test stream and captures a fr
   const p=await fixture(t,{language:'ar',width:390});
   if(!await p.evaluate(()=>!!navigator.mediaDevices&&typeof HTMLCanvasElement.prototype.captureStream==='function'))return t.skip('Camera capture unavailable in this browser runtime');
   await p.evaluate(()=>{
-    navigator.mediaDevices.getUserMedia=async()=>{
+    navigator.mediaDevices.getUserMedia=()=>new Promise(resolve=>{
       const source=document.createElement('canvas');source.width=640;source.height=480;
-      const stream=source.captureStream(10);window.testCameraStream=stream;
-      const ctx=source.getContext('2d');let color=false;
-      const feed=setInterval(()=>{
-        if(stream.getTracks().every(track=>track.readyState==='ended')){clearInterval(feed);return;}
-        ctx.fillStyle=(color=!color)?'#777':'#888';ctx.fillRect(0,0,640,480);
-      },40);
-      return stream;
-    };
+      // A rendered source gives WebKit a display buffer to sample. Keep it
+      // inside the modal so the page behind the camera cannot occlude it.
+      source.style.cssText='position:absolute;inset:0 auto auto 0;width:8px;height:8px;z-index:10;pointer-events:none';
+      source.setAttribute('aria-hidden','true');document.querySelector('.cad-camera[open]').append(source);
+      const ctx=source.getContext('2d');ctx.fillStyle='#307fbe';ctx.fillRect(0,0,640,480);
+      const stream=source.captureStream(),track=stream.getVideoTracks()[0];
+      window.testCameraStream=stream;
+      window.startTestCamera=()=>{
+        resolve(stream);
+        let bright=false;
+        function draw(){
+          if(track.readyState==='ended')return;
+          ctx.fillStyle=(bright=!bright)?'#fff':'#000';ctx.fillRect(0,0,32,32);
+          track.requestFrame?.();requestAnimationFrame(draw);
+        }
+        requestAnimationFrame(draw);
+      };
+    });
   });
   await p.locator('.cad-mode-switch summary').click();
   await p.locator('[data-cad-action="scanFromModes"]').click();
@@ -88,15 +98,24 @@ test('camera fills phone viewport, previews a live test stream and captures a fr
   assert.ok((await camera.boundingBox()).height>=840);
   assert.ok((await camera.locator('video').boundingBox()).height>600);
   const fit=camera.locator('[data-cad-action="cameraFit"]'),video=camera.locator('video');
+  const shutter=camera.locator('[data-cad-action="takePhoto"]');
+  assert.equal(await shutter.isDisabled(),true);
+  await p.evaluate(()=>window.startTestCamera());
+  await p.waitForFunction(()=>{
+    const v=document.querySelector('.cad-camera[open] video');
+    return v?.srcObject===window.testCameraStream&&v.readyState>=v.HAVE_CURRENT_DATA&&v.videoWidth===640&&v.videoHeight===480;
+  },null,{timeout:12000});
   assert.equal(await video.evaluate(n=>getComputedStyle(n).objectFit),'cover');
   await fit.click();
   assert.equal(await fit.getAttribute('aria-pressed'),'true');
   assert.equal(await video.evaluate(n=>getComputedStyle(n).objectFit),'contain');
   await fit.click();
   assert.equal(await fit.getAttribute('aria-pressed'),'false');
-  await camera.locator('[data-cad-action="takePhoto"]').click({timeout:8000});
-  await p.locator('dialog[open] canvas').waitFor();
-  assert.equal(await p.evaluate(()=>window.testCameraStream.getTracks()[0].readyState),'ended');
+  await shutter.click();
+  const photo=p.locator('.cad-photo-dialog[open] canvas').first();await photo.waitFor();
+  const pixel=await photo.evaluate(c=>Array.from(c.getContext('2d').getImageData(c.width>>1,c.height>>1,1,1).data));
+  assert.ok(pixel[2]>pixel[1]+25&&pixel[1]>pixel[0]+35&&pixel[3]===255,'captured photo contains the blue camera frame: '+pixel);
+  assert.deepEqual(await p.evaluate(()=>window.testCameraStream.getTracks().map(track=>track.readyState)),['ended']);
 });
 function buttonLocator(page,locator){
   return new Proxy(locator,{get(target,key){
