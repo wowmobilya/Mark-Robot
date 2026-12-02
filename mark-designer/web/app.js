@@ -264,6 +264,7 @@ function showPhotoReferences(data,active){
   group.textContent=chair[4];select.setAttribute("aria-label",chair[4]);select.add(new Option("—",""));related.className="buttons";
   for(const row of Object.values(photoCatalogue))select.add(new Option(familyName(row.family),row.family));
   select.add(new Option(chair[0],"armchair_frame"));
+  select.add(new Option(familyName("sofa_frame"),"sofa_frame"));
   function byFamily(){
     related.replaceChildren();
     if(select.value==="armchair_frame"){
@@ -284,6 +285,10 @@ function showPhotoReferences(data,active){
         }catch(e){if(active())$("analysis").textContent=e.message;}finally{open.disabled=false;}
       });
       row.append(name,note,open);related.append(row);
+    }
+    if(select.value==="sofa_frame"&&window.MarkSofaProject){
+      const label={ar:"ابدأ مشروع كنبة من هذه الصورة",en:"Start a sofa project from this photo",tr:"Bu fotoğraftan kanepe projesi başlat",fr:"Créer un projet de canapé à partir de cette photo",ru:"Начать проект дивана по фото"};
+      related.append(button(label[DesignerLanguage.current()]||label.ar,()=>MarkSofaProject.fromPhoto(active)));
     }
     for(const [id,row] of Object.entries(photoCatalogue))if(row.family===select.value&&!matches.some(m=>m.kind==="catalogue"&&m.id===id))
       related.append(card({kind:"catalogue",id,image:row.image},true));

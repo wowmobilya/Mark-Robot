@@ -6,7 +6,7 @@ const fs=require('node:fs/promises');
 const {chromium}=require('playwright');
 const root=path.resolve(__dirname,'../mark-designer/web');
 
-async function openDesigner(t,workshop=false){
+async function openDesigner(t,workshop=false,family="table"){
   const browser=await chromium.launch(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{});
   t.after(()=>browser.close());
   const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true});
@@ -15,7 +15,7 @@ async function openDesigner(t,workshop=false){
     const name=new URL(route.request().url()).pathname.slice(1)||'index.html';
     if(name.startsWith('api/')){
       if(!workshop)return route.fulfill({status:404,body:''});
-      const result=name==='api/analyze'?{analysis:{family:'table',source:'local_ai',score:.99,reference_matches:[]}}:{jobs:[],examples:[],items:[]};
+      const result=name==='api/analyze'?{analysis:{family,source:'local_ai',score:.99,reference_matches:[]}}:{jobs:[],examples:[],items:[]};
       return route.fulfill({json:result});
     }
     try{await fs.access(path.join(root,name));return route.fulfill({path:path.join(root,name)});}
@@ -73,4 +73,36 @@ test('drawing a photographed L creates its detected, calibrated outline and ente
   const parts=JSON.parse(await page.locator('#parts').inputValue());
   assert.equal(parts.length,1);assert.equal(parts[0].outline.length,6);assert.equal(parts[0].thickness,16);
   assert.ok(await page.locator('#planPane').isVisible());
+});
+
+test('a sofa suggestion preserves its photo while generating and reviewing the measured frame',async t=>{
+  const page=await openDesigner(t,true,'sofa_frame');
+  await page.locator('#file').setInputFiles(path.join(root,'examples/collection-room-trio.jpg'));
+  await page.locator('#matches button').filter({hasText:'ابدأ مشروع كنبة من هذه الصورة'}).click();
+  const project=page.locator('#sofaProject');
+  await project.locator('input').first().fill('2300');
+  await project.getByRole('button',{name:'إنشاء هيكل الكنبة'}).click();
+  await page.waitForFunction(()=>document.querySelector('#family').value==='sofa_frame');
+  assert.equal(await page.locator('#width').inputValue(),'2300');
+  assert.equal(await page.locator('#file').evaluate(()=>sourceImage.name),'collection-room-trio.jpg');
+  assert.equal(await page.evaluate(()=>model().parts.length),7);
+  assert.match(await project.innerText(),/2264 × 782/);
+  await project.getByRole('button',{name:'فتح ملفات التصنيع'}).click();
+  assert.equal(await page.locator('#review').isChecked(),false);
+});
+
+test('a mobile archive renders grouped HEF cuts and downloads a CSV',async t=>{
+  const page=await openDesigner(t);
+  await page.locator('#filesTool').click();
+  const archive=page.locator('#projectFiles');
+  await archive.locator('summary').first().click();
+  const hef=['Hyperwood Exchange Format','Version 1','https://hyperwood.org','Bench','{}',
+    '{"x":0.06,"y":0.04,"z":0.06}','{}','1','Seat','0 0 0 10 0 0 0 0','0 2 0 10 0 0 2 0'].join('\n');
+  await archive.locator('input[type=file]').setInputFiles({name:'bench.hef',mimeType:'text/plain',buffer:Buffer.from(hef)});
+  await archive.getByRole('heading',{name:'Bench'}).waitFor();
+  assert.deepEqual(await archive.locator('tbody td').allTextContents(),['Seat','660','2']);
+  const completed=page.waitForEvent('download');
+  await archive.getByRole('button',{name:'تنزيل قائمة القص CSV'}).click();
+  const result=await completed;
+  assert.equal(result.suggestedFilename(),'hyperwood-cut-list.csv');
 });

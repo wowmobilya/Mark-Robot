@@ -73,6 +73,8 @@ async function fixtureFiles(){
     'mark-designer/web/catalog-render.js', 'mark-designer/web/collection-layout.js',
     'mark-designer/web/engine-status.js', 'mark-designer/web/reference-collection.js',
     'mark-designer/web/reference-panel.js', 'mark-designer/web/timber-plan.js',
+    'mark-designer/web/hyperwood.js', 'mark-designer/web/sofa-project.js',
+    'mark-designer/web/room-fit-core.js', 'mark-designer/web/room-fit-ui.js',
     'mark-designer/web/workshop-ideas.js', 'mark-designer/web/workshop-ideas.json',
     'mark-designer/web/examples/berjer-finished.webp', 'mark-designer/web/examples/berjer-layers.webp',
     'mark-designer/web/examples/berjer-frame.mark.json',

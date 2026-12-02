@@ -138,9 +138,18 @@ body.studio-ready{
 .template-filters{display:grid;grid-template-columns:minmax(0,3fr) minmax(90px,2fr);gap:8px;margin-bottom:12px}
 .template-filters :is(input,select){margin:0;min-width:0}
 .template-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(130px,100%),1fr));gap:7px;align-content:start;max-height:50dvh;overflow:auto;padding:3px}
-.template-card{display:grid;grid-template-rows:75px auto;align-items:center;gap:3px;min-width:0;padding:8px;background:var(--mark-input);color:var(--mark-text);border:1px solid var(--mark-border);border-radius:10px;font:inherit;font-size:.86rem;line-height:1.25;overflow-wrap:anywhere;cursor:pointer}
+.template-card{display:grid;grid-template-rows:82px auto auto;align-items:center;gap:4px;min-width:0;padding:8px;background:var(--mark-input);color:var(--mark-text);border:1px solid var(--mark-border);border-radius:10px;font:inherit;font-size:.86rem;line-height:1.25;overflow-wrap:anywhere;cursor:pointer}
 .template-card[aria-pressed=true]{border-color:var(--action);box-shadow:inset 0 0 0 1px var(--action)}
 .template-card svg,.template-drawing svg{width:100%;height:100%;display:block}
+.template-card-size{font-size:.74rem;color:var(--mark-text2);font-variant-numeric:tabular-nums}
+.template-dimensions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.template-dimensions label{min-width:0}
+.template-dimensions input{margin:0;min-height:44px;font-size:16px;direction:ltr}
+#templateDetail fieldset{margin:0;padding:8px;border:1px solid var(--mark-border);border-radius:10px;min-width:0}
+#templateDetail legend{padding-inline:4px;font-size:.85rem;color:var(--mark-text2)}
+.template-dimension-error:empty,.template-fact:empty,.template-fact[hidden]{display:none}
+.template-dimension-error{margin:7px 0;font-size:.85rem;color:var(--mark-text)}
+#templateApply{min-height:44px}
 #templateDetail{border-inline-start:1px solid var(--mark-border)}
 .template-drawing{height:clamp(120px,23dvh,230px);padding:10px;margin:9px 0;background:var(--mark-input);border-radius:10px}
 .template-fact{display:grid;gap:3px;margin:7px 0;font-size:.86rem;color:var(--mark-text2)}
