@@ -1251,6 +1251,22 @@
       const data=await C.base64(file);if(!alive)throw Error('ACCESS_DENIED');
       const value=await req('upload',{purpose,roomId,requestId,name:C.baseName(file.name),mime:file.type,data});return value.asset;
     }
+    async function compactProfilePhoto(file){
+      if(file.type!=='image/jpeg'||file.size<192*1024||typeof createImageBitmap!=='function')return file;
+      let image;
+      try{
+        image=await createImageBitmap(file);
+        const ratio=Math.min(1,768/Math.max(image.width,image.height));
+        const canvas=document.createElement('canvas');
+        canvas.width=Math.max(1,Math.round(image.width*ratio));
+        canvas.height=Math.max(1,Math.round(image.height*ratio));
+        const context=canvas.getContext('2d');
+        if(!context)return file;
+        context.drawImage(image,0,0,canvas.width,canvas.height);
+        const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',0.86));
+        return blob&&blob.size<file.size?new File([blob],file.name,{type:blob.type}):file;
+      }catch{return file;}finally{image?.close();}
+    }
     function avatarInput(label,current,{name='',username='',request}={}){
       let previewRevision=0;
       const control=el('input');control.type='file';control.accept='image/png,image/jpeg,image/webp,image/gif,image/avif';control.hidden=true;control.setAttribute('aria-label',label);
@@ -1277,7 +1293,7 @@
       });
       if(current){box.append(field(t('removePhoto'),reset));reset.onchange=()=>{previewRevision++;control.value='';hint.textContent=t('photoHint');if(reset.checked){preview.hidden=true;preview.removeAttribute('src');}else savedImage();};}
       return {box,setName(value){const name=H.avatarName(value,username);fallback.textContent=name;frame.title=name;frame.setAttribute('aria-label',name);frame.dataset.avatarTone=String(H.avatarTone(name));frame.dataset.avatarSize=H.avatarNameSize(name);},
-        id:async(purpose,id)=>control.files?.[0]?(await uploadFile(purpose,control.files[0],id)).id:reset.checked?null:current};
+        id:async(purpose,id)=>control.files?.[0]?(await uploadFile(purpose,await compactProfilePhoto(control.files[0]),id)).id:reset.checked?null:current};
     }
     function openChatSettings(section='home'){
       if(!alive||identity()!==mountedIdentity||!api.can('chat.view'))return;

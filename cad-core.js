@@ -221,17 +221,18 @@
     const part=(id,name,width,height,x,y,quantity=1)=>({id,name:t(name),type:'panel',width,height,x,y,quantity,material:''});
     if(key==='shelf')return [part('sides','side',280,720,0,0,2),part('shelves','shelfBoard',564,280,340,0,3)];
     if(key==='sofa'){
-      const {width=2280,depth=950,arm=240,seatDepth=600}=dimensions||{};
+      const {width=2280,depth=950,arm=240,seatDepth=600,seats=3,gap=0}=dimensions||{};
       const span=width-2*arm;
-      if(![width,depth,arm,seatDepth].every(Number.isFinite)||width>5000||depth>2000||
-        arm<50||span<900||seatDepth<300||depth-seatDepth<80)fail('badGeometry');
+      const cushionWidth=(span-(seats-1)*gap)/seats;
+      if(!Number.isInteger(seats)||seats<1||seats>6||![width,depth,arm,seatDepth,gap].every(Number.isFinite)||width>5000||depth>2000||
+        arm<50||gap<0||gap>50||cushionWidth<300||seatDepth<300||depth-seatDepth<80)fail('badGeometry');
       const lowerY=depth+80,armsX=span+80,cushionsX=armsX+depth+80;
       return [
         part('base','sofaBase',span,depth,0,0),
         part('rear','back',span,510,0,lowerY),
         part('arms','sofaArm',depth,arm,armsX,0,2),
-        {...part('seatPads','seatPad',span/3,seatDepth,cushionsX,0,3),type:'rounded',radius:35},
-        {...part('backPads','backPad',span/3,460,cushionsX,seatDepth+80,3),type:'rounded',radius:30}
+        {...part('seatPads','seatPad',cushionWidth,seatDepth,cushionsX,0,seats),type:'rounded',radius:35},
+        {...part('backPads','backPad',cushionWidth,460,cushionsX,seatDepth+80,seats),type:'rounded',radius:30}
       ];
     }
     if(key==='desk')return [{...part('top','deskTop',1200,650,0,0),type:'rounded',radius:45},part('ends','side',600,710,1260,0,2)];

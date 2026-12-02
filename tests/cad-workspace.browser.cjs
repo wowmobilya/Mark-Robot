@@ -1180,12 +1180,14 @@ test('Mark glances, winks and smiles with animated motion and holds still with r
 test('Arabic phone sofa template rejects incompatible dimensions and creates editable outlines',async t=>{
   const p=await fixture(t,{width:360,language:'ar'});
   await btn(p,'sofa').click();
-  const dialog=p.getByRole('dialog',{name:'مخطط كنبة ثلاثية'});
+  const dialog=p.getByRole('dialog',{name:'مخطط كنبة'});
   await dialog.locator('[data-cad-field="sofaWidth"]').fill('1000');
   await dialog.locator('[data-cad-action="apply"]').click();
-  assert.match(await dialog.getByRole('status').textContent(),/عرض للمقاعد/);
+  assert.match(await dialog.getByRole('status').textContent(),/300 مم/);
   await dialog.locator('[data-cad-field="sofaWidth"]').fill('2100');
   await dialog.locator('[data-cad-field="sofaArmWidth"]').fill('150');
+  await dialog.locator('[data-cad-field="sofaSeats"]').fill('2');
+  await dialog.locator('[data-cad-field="sofaGap"]').fill('20');
   await dialog.locator('[data-cad-action="apply"]').click();
   await dialog.waitFor({state:'hidden'});
   assert.equal(await p.locator('.cad-board [data-cad-shape]').count(),5);

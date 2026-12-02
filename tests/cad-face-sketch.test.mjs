@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import core from '../cad-core.js';
-import {buildFaces, faceContainsSegment, pickFace, projectSketch} from '../cad-face-sketch.mjs';
+import {buildFaces, faceContainsSegment, pickFace, projectSketch, compileFaceMesh, projectScene, projectOnFace} from '../cad-face-sketch.mjs';
 
 const panel={id:'test',name:'Panel',type:'panel',width:100,height:60,x:0,y:0,material:'',quantity:1};
 const vertices=core.partVertices(panel);
@@ -58,4 +58,19 @@ test('stored sketch geometry obeys concave outlines, circle bounds, actual round
   const project=core.emptyProject('CAD');
   project.parts=[{...panel,faceSketches:Array(64).fill(stroke)},{...panel,id:'next',faceSketches:[stroke]}];
   assert.throws(()=>core.validateProject(project),/tooLarge/);
+});
+
+
+test('project scenes retain part placement and pick the foremost piece at coincident faces',()=>{
+  const camera={yaw:.35,pitch:.7};
+  const makePiece=(x,depth)=>({project:compileFaceMesh(vertices.map(([u,v])=>[u+x,v]),depth)});
+  const lower=makePiece(0,10),upper=makePiece(0,18),separate=makePiece(330,12);
+  const faces=projectScene([upper,separate,lower],camera);
+  assert.equal(new Set(faces.map(face=>face.piece)).size,3);
+  for(const piece of [upper,separate]){
+    const top=faces.find(face=>face.piece===piece&&face.id==='top');
+    const hit=pickFace(faces,projectOnFace(top,[.5,.5]));
+    assert.equal(hit.piece,piece);
+    assert.equal(hit.face,'top');
+  }
 });

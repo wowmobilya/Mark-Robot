@@ -4,6 +4,8 @@
   const words={
     calls:['المكالمات','Calls','Aramalar','Appels','Звонки'],back:['العودة إلى الدردشات','Back to chats','Sohbetlere dön','Retour aux discussions','Назад к чатам'],
     all:['الكل','All','Tümü','Tous','Все'],missed:['فائتة','Missed','Cevapsız','Manqués','Пропущенные'],
+    answered:['تم الرد','Answered','Yanıtlanan','Répondus','С ответом'],
+    noAnswered:['لا توجد مكالمات تم الرد عليها.','No answered calls.','Yanıtlanan arama yok.','Aucun appel répondu.','Нет звонков с ответом.'],
     incoming:['واردة','Incoming','Gelen','Entrant','Входящий'],outgoing:['صادرة','Outgoing','Giden','Sortant','Исходящий'],
     completed:['مكتملة','Completed','Tamamlandı','Terminé','Завершён'],declined:['مرفوضة','Declined','Reddedildi','Refusé','Отклонён'],
     unanswered:['دون إجابة','No answer','Yanıtsız','Sans réponse','Нет ответа'],
@@ -50,12 +52,16 @@
       if(!page)return;if(!permitted()){close();return;}
       const header=el('header',null,'wf-call-directory-head'),back=button(tr('back'),close,'wf-directory-icon wf-directory-back','back');
       header.append(back,el('h1',tr('calls')),button(tr('refresh'),()=>load(true),'wf-directory-icon','refresh'));
-      const toolbar=el('div',null,'wf-call-directory-filters');for(const k of ['all','missed']){
+      const toolbar=el('div',null,'wf-call-directory-filters');for(const k of ['all','missed','answered']){
         const b=button(tr(k),()=>{filter=k;limit=60;render();});b.setAttribute('aria-pressed',String(k===filter));toolbar.append(b);}
       const status=el('p',null,'wf-directory-status');status.setAttribute('role','status');
       status.textContent=[(stale||!online())&&tr('saved'),uncached&&tr('uncached'),failed&&tr('failed')].filter(Boolean).join(' · ');
       status.hidden=!status.textContent;
-      const list=el('div',null,'wf-directory-list'),visible=records.filter(({item})=>filter==='all'||disposition(item,userId())==='missed'&&item.callerId!==userId());
+      const list=el('div',null,'wf-directory-list'),visible=records.filter(({item})=>{
+        const outcome=disposition(item,userId());
+        if(filter==='answered')return outcome==='completed';
+        return filter==='all'||(outcome==='missed'&&item.callerId!==userId());
+      });
       const dates=new Intl.DateTimeFormat(lang(),{dateStyle:'medium',timeStyle:'short'});
       const dayFormat=new Intl.DateTimeFormat(lang(),{weekday:'long',day:'numeric',month:'long',year:'numeric'});
       const relative=new Intl.RelativeTimeFormat(lang(),{numeric:'auto'});
@@ -69,7 +75,7 @@
           list.append(el('h2',caption,'wf-directory-day'));previousDay=day;
         }
         const outcome=disposition(item,userId()),outbound=item.callerId===userId(),missed=!outbound&&outcome==='missed',direction=outbound?'outgoing':'incoming';
-        const row=el('article',null,'wf-directory-row');row.dataset.direction=missed?'missed':direction;row.dataset.medium=item.kind;row.dataset.callId=item.id;
+        const row=el('article',null,'wf-directory-row');row.dataset.direction=missed?'missed':direction;row.dataset.outcome=outcome;row.dataset.medium=item.kind;row.dataset.callId=item.id;
         addAvatar(row,room);
         const info=el('div',null,'wf-directory-info'),name=el('strong',roomName(room));name.dir='auto';
         const detail=el('span',null,'wf-directory-detail');detail.append(icon(missed?'missed':direction),tr(direction)+' · '+tr(outcome==='missed'?(outbound?'unanswered':'missed'):outcome));
@@ -82,7 +88,7 @@
         }else{const kind=el('span',null,'wf-directory-kind');kind.setAttribute('role','img');kind.setAttribute('aria-label',tr(item.kind));kind.append(icon(item.kind));row.append(kind);}
         list.append(row);
       }
-      if(!visible.length&&!loading&&!failed&&!uncached)list.append(el('p',tr(filter==='all'?'empty':'noMissed'),'wf-directory-empty'));
+      if(!visible.length&&!loading&&!failed&&!uncached)list.append(el('p',tr({all:'empty',missed:'noMissed',answered:'noAnswered'}[filter]),'wf-directory-empty'));
       if(visible.length>limit)list.append(button(tr('more'),()=>{limit+=60;render();},'wf-directory-more'));
       if(cursor<rooms.length&&!loading)list.append(button(tr('nextRooms'),()=>batch(version,false),'wf-directory-more'));
       const previous=page.querySelector('.wf-directory-scroll')?.scrollTop||0,scroll=el('div',null,'wf-directory-scroll');
