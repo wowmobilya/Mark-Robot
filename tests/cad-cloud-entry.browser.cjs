@@ -35,7 +35,7 @@ async function openDrawer(page){
 async function setLocal(page,patch){
   await page.evaluate(p=>{Object.assign(window.localActor,p);dispatchEvent(new Event('wf-account-access-change'));},patch);
 }
-async function fixture(t,{linked=false,shortToken=false,originPage='dashboard'}={}){
+async function fixture(t,{linked=false,shortToken=false,originPage='dashboard',viewport={width:320,height:850}}={}){
   const workspaceId=randomUUID(),people=new Map(),objects=new Map(),calls=[],reads=[],errors=[];
   await db.query('insert into public.wow_workspaces(id,name) values($1,$2)',[workspaceId,'Fixture furniture']);
   async function newAccount(username,role='custom'){
@@ -63,7 +63,7 @@ async function fixture(t,{linked=false,shortToken=false,originPage='dashboard'}=
       }
     }
   });
-  const context=await browser.newContext({viewport:{width:320,height:850},hasTouch:true,serviceWorkers:'block'});
+  const context=await browser.newContext({viewport,hasTouch:true,serviceWorkers:'block'});
   const page=await context.newPage();
   page.setDefaultTimeout(8000);
   page.on('pageerror',e=>errors.push(e.message));
@@ -387,14 +387,14 @@ test('desktop toolbar returns to the authorized company page that opened CAD',as
 });
 
 test('quick dimensions and unfinished 2D outlines survive Back and explicit discard remains available',async t=>{
-  const {page}=await fixture(t,{linked:true});
-  await page.setViewportSize({width:1280,height:850});
+  const {page}=await fixture(t,{linked:true,viewport:{width:1280,height:850}});
   await button(page,'panel').click();
   const width=page.locator('.cad-board [data-dimension="width"]').first();
-  await width.press('Enter');
+  await width.click();
   await field(page,'quickDimension').fill('827.125');
   await page.goBack();
   await page.locator('.cad-dimension-dialog').waitFor({state:'detached'});
+  await width.click({trial:true});
   await width.press('Enter');
   assert.equal(await field(page,'quickDimension').inputValue(),'827.125');
   await page.locator('.cad-dimension-dialog [data-cad-action="apply"]').click();
