@@ -103,6 +103,7 @@
     week:['7 days','7 أيام','7 gün','7 jours','7 дней'],month:['30 days','30 يومًا','30 gün','30 jours','30 дней'],
     clear:['Clear for me','مسح لديّ','Benden temizle','Effacer pour moi','Очистить у меня'],clearAsk:['Clear your view of this conversation?','مسح هذه المحادثة من عرضك؟','Bu sohbet sizin için temizlensin mi?','Effacer cette conversation pour vous ?','Очистить эту беседу у себя?'],
     manage:['Manage group','إدارة المجموعة','Grubu yönet','Gérer le groupe','Управление группой'],deleteGroup:['Delete group','حذف المجموعة','Grubu sil','Supprimer le groupe','Удалить группу'],
+    manageTeam:['Manage team','إدارة الفريق','Ekibi yönet','Gérer l’équipe','Управление командой'],
     add:['Add member','إضافة عضو','Üye ekle','Ajouter un membre','Добавить участника'],remove:['Remove member','إزالة عضو','Üyeyi çıkar','Retirer le membre','Удалить участника'],
     ban:['Ban','حظر','Engelle','Bannir','Заблокировать'],unban:['Unban','إلغاء الحظر','Engeli kaldır','Débannir','Разблокировать'],promote:['Make moderator','تعيين مشرف','Moderatör yap','Nommer modérateur','Назначить модератором'],demote:['Remove moderator role','إلغاء الإشراف','Moderatörlüğü kaldır','Retirer le rôle','Снять роль модератора'],
     owner:['Owner','المالك','Sahip','Propriétaire','Владелец'],moderator:['Moderator','مشرف','Moderatör','Modérateur','Модератор'],member:['Member','عضو','Üye','Membre','Участник'],banned:['Banned','محظور','Engellendi','Banni','Заблокирован'],
@@ -274,6 +275,8 @@
     shapes.dockCalls='M6 3h3l2 5-2 2a14 14 0 0 0 5 5l2-2 5 2v3a3 3 0 0 1-3 3C10 20 4 14 3 6a3 3 0 0 1 3-3z';
     shapes.latest='M5 9l7 7 7-7';
     shapes.poll='M4 3v17h17M8 15v-4m5 4V6m5 9V9';
+    shapes.roomGroup='M12 12a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM5.5 19v-1a4 4 0 0 1 4-4h5a4 4 0 0 1 4 4v1M5.9 7.2a2.4 2.4 0 0 0 0 4.6m12.2-4.6a2.4 2.4 0 0 1 0 4.6M4.7 14.5A3.5 3.5 0 0 0 2 18m17.3-3.5A3.5 3.5 0 0 1 22 18';
+    shapes.roomTeam='M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M4 7h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Zm-2 6h20m-12 0v2h4v-2';
     function glyph(key){
       const svg=document.createElementNS('http://www.w3.org/2000/svg','svg'),path=document.createElementNS(svg.namespaceURI,'path');
       for(const [name,value] of Object.entries({viewBox:'0 0 24 24',width:'21',height:'21',fill:'none',stroke:'currentColor','stroke-width':'1.8','stroke-linecap':'round','stroke-linejoin':'round','aria-hidden':'true'}))svg.setAttribute(name,value);
@@ -556,9 +559,14 @@
       const current=rooms.find(value=>value.id===id);
       return !!current&&(profileId?current.peer?.id===profileId&&String(current.peer?.avatar)===String(asset):String(current.avatar)===String(asset));
     }
-    function avatarLabel(where,name,username){
+    function avatarLabel(where,name,username,kind){
       const fullName=H.avatarName(name,username),label=el('span',fullName,'wf-chat-avatar-name');label.dir='auto';
-      where.dataset.avatarTone=String(H.avatarTone(fullName));where.dataset.avatarSize=H.avatarNameSize(fullName);where.title=fullName;where.append(label);return label;
+      where.dataset.avatarTone=String(H.avatarTone(fullName));where.dataset.avatarSize=H.avatarNameSize(fullName);where.title=fullName;
+      if(kind==='team'||kind==='group'){
+        const icon=glyph(kind==='team'?'roomTeam':'roomGroup');
+        icon.classList.add('wf-chat-room-glyph');where.append(icon);
+      }else where.append(label);
+      return label;
     }
     function setCompanyBadge(host,room){
       let badge=host.querySelector('.wf-chat-company-badge');
@@ -570,7 +578,7 @@
       badge.title=t('companyOwnerBadge');badge.setAttribute('aria-label',badge.title);
     }
     function addAvatar(where,r,scope=()=>true){
-      const face=el('span',null,'wf-chat-avatar');avatarLabel(face,roomName(r));face.dataset.kind=r.kind;face.setAttribute('aria-hidden','true');where.append(face);
+      const face=el('span',null,'wf-chat-avatar');avatarLabel(face,roomName(r),null,r.kind);face.dataset.kind=r.kind;face.setAttribute('aria-hidden','true');where.append(face);
       if(r.emoji)face.append(el('span',r.emoji,'wf-chat-avatar-emoji'));
       if(r.avatar||r.peer?.avatar){const img=el('img');img.alt='';img.referrerPolicy='no-referrer';face.append(img);
         img.onerror=()=>img.remove();
@@ -678,6 +686,7 @@
         if(!latest){leaveRoom(false);closeDialogs();}
         else{
           const changed=room.productionAllowed!==latest.productionAllowed||room.groupType!==latest.groupType;
+          const roomIdentityChanged=room.role!==latest.role||room.name!==latest.name||room.emoji!==latest.emoji||room.avatar!==latest.avatar;
           room=latest;
           updateContactProfile();
           const redacted=redactProduction(),clearStage=!!productionDraft&&!productionDraft.blocked&&!productionAccess();
@@ -685,7 +694,7 @@
             if(!productionAccess()){blockStagedOrder();production?.permissionsChanged?.();}
             if(redacted){lastFeed='';drawMessages();}
             drawRoomHead();drawComposer();
-          }
+          }else if(roomIdentityChanged)drawRoomHead();
         }
       }
       observeInbox(result);drawRooms();root.WFChatEntry?.updateRooms(api.getSession?.(),rooms);
@@ -800,6 +809,7 @@
       if(calls)head.append(calls);
       const tools=moreTools('more',t('chatOptions'));
       tools.menu.append(act(t('members'),membersDialog),act(t('chatSettings'),()=>openChatSettings()),act(t('settings'),()=>openChatSettings('chats')),act(t('top'),()=>{feedBox.scrollTop=0;}));browse.replaceChildren();
+      if(canManageRoom())tools.menu.prepend(act(manageRoomLabel(),manageDialog));
       const alerts=calls?.querySelector('[data-call-alerts]');if(alerts){alerts.append(el('span',t('callNotifications')));tools.menu.append(alerts);}
       browse.hidden=!(filter||query);
       const find=iconButton('search',t('search'),()=>{browse.hidden=!browse.hidden;find.setAttribute('aria-expanded',String(!browse.hidden));if(!browse.hidden)search.focus();});
@@ -1366,11 +1376,11 @@
         return blob&&blob.size<file.size?new File([blob],file.name,{type:blob.type}):file;
       }catch{return file;}finally{image?.close();}
     }
-    function avatarInput(label,current,{name='',username='',request}={}){
+    function avatarInput(label,current,{name='',username='',request,kind}={}){
       let previewRevision=0;
       const control=el('input');control.type='file';control.accept='image/png,image/jpeg,image/webp,image/gif,image/avif';control.hidden=true;control.setAttribute('aria-label',label);
       const box=el('div',null,'wf-chat-avatar-control'),reset=el('input');reset.type='checkbox';
-      const frame=el('div',null,'wf-chat-avatar-preview'),fallback=avatarLabel(frame,name,username),preview=el('img',null,'wf-chat-profile-image');
+      const frame=el('div',null,'wf-chat-avatar-preview'),fallback=avatarLabel(frame,name,username,kind),preview=el('img',null,'wf-chat-profile-image');
       frame.setAttribute('role','img');frame.setAttribute('aria-label',H.avatarName(name,username));preview.alt='';preview.hidden=true;frame.append(preview);
       const pick=iconButton('camera',t(current?'changePhoto':'addPhoto'),()=>control.click(),'wf-chat-avatar-pick');pick.append(el('span',t(current?'changePhoto':'addPhoto')));
       const hint=el('small',t('photoHint'),'wf-chat-photo-hint');box.append(frame,pick,control,hint);
@@ -1531,7 +1541,7 @@
     }
     async function membersDialog(){
       if(!room)return;const id=room.id,{d,body}=dialog(t('members')),r=await req('members',{roomId:id});if(!roomNow(id)||!d.open)return;
-      members=r.members||[];const manager=edit()&&room.kind!=='direct'&&['moderator','owner'].includes(room.role);
+      members=r.members||[];const manager=canManageRoom();
       if(manager)body.append(act(t('add'),()=>{d.close();peopleDialog('add');}));
       for(const p of members){const row=el('div',null,'wf-chat-person'),label=el('span');label.append(el('b',p.name),el('small',(p.username?'@'+p.username+' · ':'')+t(p.state==='banned'?'banned':p.role)+(p.status?' · '+p.status:'')));
         if(p.avatar){const img=el('img',null,'wf-chat-person-avatar');img.alt='';row.append(img);queueMicrotask(()=>setPreviewImage(img,{purpose:'profile',targetId:p.id},p.avatar,()=>roomNow(id)&&d.open&&members.some(value=>value.id===p.id&&value.avatar===p.avatar)));}
@@ -1542,12 +1552,28 @@
           op.onchange=()=>{const value=op.value;op.value='';if(value)checkConfirm(t(value)+' · '+p.name,async()=>{await req('member',{roomId:id,targetId:p.id,operation:value});d.close();await membersDialog();await loadFeed();});};row.append(op);
         }}
     }
+    function canManageRoom(){
+      return !!room&&roomNow(room.id)&&edit()&&(room.kind==='team'||room.kind==='group')&&['owner','moderator'].includes(room.role);
+    }
+    function manageRoomLabel(){return t(room.kind==='team'?'manageTeam':'manage');}
     function manageDialog(){
-      const r=room,{d,body}=dialog(t('manage')),n=input(roomName(r),100),desc=input(r.description||'',500),emoji=input(r.emoji||'',16),photo=avatarInput(t('photo'),r.avatar,{name:roomName(r),request:{purpose:'room',roomId:r.id}});
+      if(!canManageRoom())return;
+      const r=room,{d,body}=dialog(manageRoomLabel()),n=input(roomName(r),100),desc=input(r.description||'',500),emoji=input(r.emoji||'',16),photo=avatarInput(t('photo'),r.avatar,{name:roomName(r),kind:r.kind,request:{purpose:'room',roomId:r.id}});
+      bindDialog(d,[]);
       n.oninput=()=>photo.setName(n.value);
       const groupConfig=production?.configureGroup(body,r);
-      const save=act(t('save'),async()=>{if(!n.value.trim()){n.focus();return;}save.disabled=true;
-        try{await req('room.update',{roomId:r.id,name:n.value,description:desc.value,emoji:emoji.value,assetId:await photo.id('room',r.id),...groupConfig?.()});d.close();await refreshRooms();drawRoomHead();await loadFeed();}finally{save.disabled=false;}},'wf-collab-primary');
+      const save=act(t('save'),async()=>{
+        if(!roomNow(r.id)||!canManageRoom())return;
+        if(!n.value.trim()){n.focus();return;}
+        save.disabled=true;
+        try{
+          const assetId=await photo.id('room',r.id);
+          if(!d.open||!roomNow(r.id)||!canManageRoom())return;
+          await req('room.update',{roomId:r.id,name:n.value,description:desc.value,emoji:emoji.value,assetId,...groupConfig?.()});
+          d.close();await refreshRooms();
+          if(roomNow(r.id)){drawRoomHead();await loadFeed();}
+        }finally{save.disabled=false;}
+      },'wf-collab-primary');
       body.append(field(t('groupName'),n),field(t('description'),desc),field(t('icon'),emoji),photo.box,save);
       if(r.kind==='group'&&r.role==='owner'&&del())body.append(act(t('deleteGroup'),()=>checkConfirm(t('deleteGroup'),async()=>{await req('room.delete',{roomId:r.id});closeDialogs();leaveRoom(false);await refreshRooms();}),'wf-collab-danger'));
     }
@@ -1580,7 +1606,7 @@
         if(staff()&&stage.value!==(prefs.followUp||'none'))data.followUp=stage.value;
         if(wp.value==='custom'){data.assetId=picture.files?.[0]?(await uploadFile('wallpaper',picture.files[0],id)).id:prefs.wallpaperAsset;if(!data.assetId){picture.focus();return;}}
         await req('prefs',data);d.close();await refreshRooms();await loadFeed();}finally{save.disabled=false;}},'wf-collab-primary');body.append(save);
-      if(edit()&&room.kind!=='direct'&&['owner','moderator'].includes(room.role))body.append(act(t('manage'),()=>{d.close();manageDialog();}));
+      if(canManageRoom())body.append(act(manageRoomLabel(),()=>{d.close();manageDialog();}));
       body.append(act(t('clear'),()=>checkConfirm(t('clearAsk'),async()=>{await req('clear',{roomId:id});checkpointText(id,'','synced',draftBases.get(id));drafts.delete(id);draftBases.delete(id);draftConflicts.delete(id);draftMentions.delete(id);draft.value='';written=false;reply=null;editing=null;attached=null;d.close();await loadFeed();await refreshRooms();drawComposer();}),'wf-collab-danger'));
     }
     const draftWrites=new Map(),draftFlights=new Map(),draftEpochs=new Map(),composers=new Map(),suspendedDrafts=new Map();

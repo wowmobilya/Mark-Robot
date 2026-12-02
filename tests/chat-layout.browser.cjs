@@ -8,6 +8,63 @@ const repo=path.resolve(__dirname,'..');
 const source=fs.readFileSync(path.join(repo,'index.html'),'utf8');
 const styles=[...source.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>|<link\b[^>]*rel="stylesheet"[^>]*href="([^"]+)"[^>]*>/gi)]
   .map(match=>match[1]||(!match[2]?.includes(':')&&fs.existsSync(path.join(repo,match[2].split('?')[0]))?fs.readFileSync(path.join(repo,match[2].split('?')[0]),'utf8'):'')).join('\n');
+test('room managers can replace the default team and group glyphs with scoped photos',async t=>{
+  const browser=await (webKit?webkit:chromium).launch(webKit?{headless:true}:{executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true});t.after(()=>browser.close());
+  const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+  const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAYAAACp8Z5+AAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAAARSURBVBhXY2BoaPiPgkkXAAAmeB/xMDgJowAAAABJRU5ErkJggg==','base64');
+  await page.route('https://room-avatar.test/',r=>r.fulfill({contentType:'text/html',body:'<!doctype html><html lang="en"><meta name="viewport" content="width=device-width,initial-scale=1"><main id="mainContent" class="main"><section id="page-chat" class="page active"><div id="chat"></div></section></main></html>'}));
+  await page.route('https://storage.test/**',r=>r.fulfill({contentType:'image/png',body:png}));
+  await page.goto('https://room-avatar.test/');await page.addStyleTag({content:styles});
+  for(const file of ['modules/files/core.js','modules/chat/core.js','modules/chat/workspace.js'])await page.addScriptTag({path:path.join(repo,file)});
+  await page.evaluate(()=>{
+    window.WOW_CLOUD_CONFIG={projectUrl:'https://storage.test'};
+    const me={id:crypto.randomUUID(),name:'Admin',role:'owner'};
+    const rooms=[
+      {kind:'team',name:'Workshop Team',role:'owner'},
+      {kind:'group',name:'Planning Group',role:'moderator'},
+      {kind:'group',name:'Read Only Group',role:'member'}
+    ].map(room=>({...room,id:crypto.randomUUID()}));
+    window.roomAvatarRequests=[];
+    const api={can:()=>true,getSession:()=>({authenticated:true,userId:me.id,currentAccount:me}),async request(action,p={}){
+      roomAvatarRequests.push({action,p});
+      const room=rooms.find(r=>r.id===p.roomId);
+      if(action==='chat.init')return {me};
+      if(action==='chat.rooms')return {rooms:structuredClone(rooms)};
+      if(action==='chat.feed')return {messages:[],prefs:{wallpaper:'plain',readId:'0'}};
+      if(action==='chat.upload')return {asset:{id:crypto.randomUUID()}};
+      if(action==='chat.room.update'){room.avatar=p.assetId;return {};}
+      if(action==='chat.asset')return {url:'https://storage.test/storage/v1/object/sign/mark-robot-private/room.png',expiresAt:new Date(Date.now()+60000).toISOString()};
+      return {};
+    }};
+    window.roomAvatarChat=WFChat.mount({api,container:document.querySelector('#chat'),lang:'en'});
+  });
+  for(const [index,label] of ['Workshop Team','Planning Group','Read Only Group'].entries()){
+    await page.getByRole('button',{name:new RegExp(label)}).click();
+    const team=index===0,heading=page.locator('.wf-chat-head');
+    const glyph=heading.locator('.wf-chat-room-glyph');
+    await glyph.waitFor();
+    await heading.getByRole('button',{name:'Conversation options'}).click();
+    const manage=heading.getByRole('button',{name:team?'Manage team':'Manage group',exact:true});
+    if(index===2){assert.equal(await manage.count(),0,'room members cannot open photo management');break;}
+    await manage.click();
+    const dialog=page.getByRole('dialog');
+    await dialog.locator('.wf-chat-room-glyph').waitFor();
+    await dialog.locator('input[type=file]').setInputFiles({name:'room.png',mimeType:'image/png',buffer:png});
+    await dialog.locator('img').waitFor();
+    assert.equal(await page.evaluate(()=>roomAvatarRequests.filter(row=>row.action==='chat.upload').length),index,'choosing an image only previews it');
+    await dialog.getByRole('button',{name:'Save',exact:true}).click();
+    await dialog.waitFor({state:'hidden'});
+    const image=heading.locator('.wf-chat-avatar img[src]');
+    await image.waitFor();await image.evaluate(img=>img.decode());
+    assert.equal(await glyph.evaluate(icon=>getComputedStyle(icon).visibility),'hidden');
+    const requests=await page.evaluate(()=>roomAvatarRequests);
+    const update=requests.filter(row=>row.action==='chat.room.update').at(-1).p;
+    assert.ok(update.assetId);
+    assert(requests.some(row=>row.action==='chat.upload'&&row.p.roomId===update.roomId&&row.p.purpose==='room'));
+    assert(requests.some(row=>row.action==='chat.asset'&&row.p.roomId===update.roomId&&row.p.purpose==='room'));
+    await heading.getByRole('button',{name:'Conversations',exact:true}).click();
+  }
+});
 test('chat shell keeps the composer within the viewport and gives the room list and history independent scrolling',async()=>{
   const browser=await (webKit?webkit:chromium).launch(webKit?{headless:true}:{executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true});
   try{
@@ -202,7 +259,10 @@ test('chat shell keeps the composer within the viewport and gives the room list 
       assert(await filters.evaluateAll(buttons=>buttons.every(button=>button.getBoundingClientRect().height>=44)),'inbox filters retain 44px touch targets');
       if(process.env.CHAT_SCREENSHOT_DIR)await page.screenshot({path:path.join(process.env.CHAT_SCREENSHOT_DIR,'inbox-'+width+'-'+lang+'.png')});
       assert.equal(await rows.first().locator('.wf-chat-avatar').evaluate(node=>getComputedStyle(node).borderRadius),'50%');
-      assert.equal(await rows.first().locator('.wf-chat-avatar-name').innerText(),'Workshop','the fallback shows the complete registered name');
+      const teamIcon=rows.filter({hasText:'Workshop'}).locator('.wf-chat-room-glyph path');
+      const groupIcon=rows.filter({hasText:'Support'}).locator('.wf-chat-room-glyph path');
+      assert.notEqual(await teamIcon.getAttribute('d'),await groupIcon.getAttribute('d'),'team and group use distinct fallback icons');
+      assert.equal(await rows.first().locator('.wf-chat-room-label strong').innerText(),'Workshop');
       assert.equal(await rows.first().locator('.wf-chat-room-label strong').evaluate(node=>getComputedStyle(node).textAlign),dir==='rtl'?'right':'left','mixed-language names keep the conversation list alignment');
       const search=page.locator('.wf-chat-sidebar-tools input[type=search]');
       await filters.nth(1).click();assert.equal(await rows.count(),2);assert.match(await rows.last().innerText(),/Support/);

@@ -164,7 +164,24 @@
       ['Review dimensions, edit individual parts and rotate the assembly.','راجع المقاسات وعدّل كل قطعة ودوّر الموديل قبل التصدير.','Ölçüleri kontrol edin, parçaları düzenleyin ve montajı döndürün.','Vérifiez les cotes, modifiez les pièces et faites pivoter le modèle.','Проверяйте размеры, редактируйте детали и вращайте сборку.']
     ]
   };
+  const employeeAndroid35={
+    intro:['Team and group pictures, plus Android 0.6.29','صور الفرق والمجموعات وتحديث أندرويد 0.6.29','Ekip ve grup görselleri, Android 0.6.29','Photos d’équipe et de groupe, et Android 0.6.29','Фото команд и групп и выпуск Android 0.6.29'],
+    entries:[
+      ['Team and group pictures','صور الفرق والمجموعات','Ekip ve grup görselleri','Photos d’équipe et de groupe','Фото команд и групп'],
+      ['Teams and groups have distinct default icons. The room owner and moderators can add or replace the photo in the room’s management menu.','لكلٍّ من الفرق والمجموعات أيقونة افتراضية مميّزة. يمكن لمالك المحادثة والمشرفين إضافة الصورة أو تبديلها من قائمة إدارة المحادثة.','Ekiplerin ve grupların varsayılan simgeleri farklıdır. Oda sahibi ile moderatörler yönetim menüsünden fotoğraf ekleyebilir veya değiştirebilir.','Les équipes et les groupes ont des icônes par défaut distinctes. La personne propriétaire du salon et les modérateurs peuvent ajouter ou remplacer la photo dans le menu de gestion.','У команд и групп разные значки по умолчанию. Владелец и модераторы комнаты могут добавить или заменить фото в меню управления.'],
+      ['Choose where call audio plays','اختيار مخرج صوت المكالمة','Arama ses çıkışını seçin','Choisissez la sortie audio de l’appel','Выберите выход звука звонка'],
+      ['Switch between the earpiece and speaker during a call.','بدّل بين سمّاعة الأذن ومكبّر الصوت أثناء المكالمة.','Arama sırasında ahize ve hoparlör arasında geçiş yapın.','Passez de l’écouteur au haut-parleur pendant un appel.','Во время звонка переключайте звук между разговорным динамиком и громкой связью.'],
+      ['Video in a small window','الفيديو في نافذة صغيرة','Küçük pencerede video','Vidéo en petite fenêtre','Видео в небольшом окне'],
+      ['On supported phones, an eligible connected video call can continue in picture-in-picture when you leave the app. Android can show incoming calls full screen when the phone permits it.','على الهواتف الداعمة، يمكن للمكالمة المرئية المتّصلة والمستوفية للشروط أن تستمر في نافذة صورة داخل صورة عند مغادرة التطبيق. ويمكن لأندرويد عرض المكالمة الواردة بملء الشاشة عندما تسمح إعدادات الهاتف بذلك.','Desteklenen telefonlarda uygun bir bağlı görüntülü arama, uygulamadan ayrıldığınızda resim içinde resim modunda devam edebilir. Telefon izin verirse Android gelen aramayı tam ekranda gösterebilir.','Sur les téléphones compatibles, un appel vidéo en cours et éligible peut continuer en incrustation lorsque vous quittez l’application. Android peut afficher un appel entrant en plein écran si le téléphone l’autorise.','На поддерживаемом телефоне подходящий активный видеозвонок может продолжаться в режиме «картинка в картинке» после выхода из приложения. Android может показать входящий звонок на весь экран, если телефон это разрешает.']]
+  };
+  const employeeAndroid35Admin={
+    intro:['Employee Android release','إصدار أندرويد للموظفين','Çalışan Android sürümü','Version Android pour les employés','Версия Android для сотрудников'],
+    entries:[
+      ['Employee app 0.6.29','تطبيق الموظفين 0.6.29','Çalışan uygulaması 0.6.29','Application employé 0.6.29','Приложение сотрудника 0.6.29'],
+      ['Version 0.6.29 is available from the employee Android app’s update channel.','يتوفّر الإصدار 0.6.29 عبر قناة التحديث الخاصة بتطبيق الموظفين على أندرويد.','0.6.29 sürümü çalışan Android uygulamasının güncelleme kanalı üzerinden sunulur.','La version 0.6.29 est disponible via le canal de mise à jour de l’application Android des employés.','Версия 0.6.29 доступна в канале обновлений Android-приложения для сотрудников.']]
+  };
   const releases={
+    '356':{main:employeeAndroid35,admin:employeeAndroid35Admin},
     '355':{main:markDesignerRelease,admin:markDesignerRelease},
     '354':{main:companyOwnerBadge,admin:companyOwnerBadge},
     '353':{main:outgoingCallTone,admin:outgoingCallTone},

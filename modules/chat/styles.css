@@ -589,6 +589,8 @@ html[data-theme=dark] [data-avatar-tone="5"] {--wf-avatar-bg:#2c3b45;--wf-avatar
 #page-chat .wf-chat-head .wf-chat-avatar {--wf-avatar-diameter:40px}
 #page-chat .wf-chat-contact-profile .wf-chat-avatar {--wf-avatar-diameter:112px;inline-size:var(--wf-avatar-diameter);block-size:var(--wf-avatar-diameter)}
 .wf-chat-avatar-name {display:block;max-inline-size:100%;box-sizing:border-box;padding:4px;font-size:calc(var(--wf-avatar-diameter,50px)*.22);font-weight:700;line-height:1.15;text-align:center;overflow-wrap:anywhere;white-space:normal;unicode-bidi:isolate}
+.wf-chat-room-glyph {display:block;inline-size:50%;block-size:50%;color:inherit}
+:is(.wf-chat-avatar,.wf-chat-avatar-preview):has(>img[src]:not([hidden]))>.wf-chat-room-glyph {visibility:hidden}
 [data-avatar-size=medium]>.wf-chat-avatar-name {font-size:calc(var(--wf-avatar-diameter,50px)*.185)}
 [data-avatar-size=long]>.wf-chat-avatar-name {font-size:calc(var(--wf-avatar-diameter,50px)*.16)}
 [data-avatar-size=extended]>.wf-chat-avatar-name {font-size:calc(var(--wf-avatar-diameter,50px)*.135)}
