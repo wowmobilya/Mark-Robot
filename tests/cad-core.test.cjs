@@ -246,3 +246,19 @@ test('assembly X bounds include thickness for mirrored and rotated extrusions',a
     assert.ok(Math.abs(actual[1]-Math.max(...corners))<1e-9);
   }
 });
+
+test('sheet DXF omits display-only upholstery and exports repeated cut contours without sketch metadata',async()=>{
+  const {planSheets,sheetDxf}=await import('../cad-sheet-layout.mjs');
+  const traced=panel({id:'traced',width:100,height:100,quantity:65,thickness:18,
+    faceSketches:[{face:'top',points:Array.from({length:128},(_,i)=>[i/127,i%2*.5])}]});
+  const visual=panel({id:'arm',fabrication:false,width:900,height:240,quantity:2,thickness:508});
+  const saved=cad.parseProject(cad.exportProject(project([traced,visual])));
+  assert.equal(saved.parts[1].fabrication,false);
+  const settings={width:2440,height:1220,kerf:3,margin:10};
+  const sheets=planSheets(saved.parts,settings,cad);
+  assert.equal(sheets.length,1);
+  assert.equal(sheets[0].placements.length,65);
+  const result=cad.importDxf(sheetDxf(sheets[0],settings.width,settings.height,cad));
+  assert.equal(result.parts.length,66);
+  assert.ok(result.parts.slice(1).every(part=>part.width===100&&part.height===100));
+});

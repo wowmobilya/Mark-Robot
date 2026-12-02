@@ -264,6 +264,10 @@
     const out={id:label(p.id),name:label(p.name),type:p.type,x:coordinate(p.x),y:coordinate(p.y),quantity:p.quantity,material:label(p.material,true)};
     if(!Number.isSafeInteger(p.quantity)||p.quantity<1||p.quantity>9999) fail('badQuantity');
     if(p.thickness !== undefined) out.thickness=length(p.thickness);
+    if(p.fabrication!==undefined){
+      if(typeof p.fabrication!=='boolean')fail('invalidProject');
+      if(!p.fabrication)out.fabrication=false;
+    }
     if(p.pose!==undefined){
       const triple=value=>{
         if(!Array.isArray(value)||value.length!==3)fail('badGeometry');
@@ -433,7 +437,7 @@
       const radius=spec[side+'ArmRadius']??20;
       if(!Number.isFinite(radius)||radius<0||radius>Math.min(arm,depth)/2)fail('badGeometry');
       const shape=radius>0?{type:'rounded',radius}:{};
-      add(side+'SofaArm',depth,arm,seatZ+pad+115,[x+arm,0,0],[0,0,90],'upholsteredVolume',shape);
+      add(side+'SofaArm',depth,arm,seatZ+pad+115,[x+arm,0,0],[0,0,90],'upholsteredVolume',{...shape,fabrication:false});
     }
     for(let i=0;i<seats;i++){
       const x=arm+i*(padWidth+gap);

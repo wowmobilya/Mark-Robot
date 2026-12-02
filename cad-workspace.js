@@ -604,6 +604,13 @@
         }catch{if(!closed)status.textContent=t('cameraFailed');}
       })();
     }
+    function forCutting(part){
+      if(part.fabrication===false)return false;
+      // Earlier seating projects did not store the fabrication flag.
+      return !Object.values(copy).some(locale=>part.material===locale.upholsteredVolume&&
+        [locale.leftSofaArm,locale.rightSofaArm,locale.sofaArm].some(name=>
+          name&&(part.name===name||part.name.endsWith(' · '+name))));
+    }
     function sheetLayout(){
       if(!beforeAction()||!project.parts.length)return;
       const owner=epoch,version=revision;
@@ -622,10 +629,12 @@
         const w=Number(width.input.value),h=Number(height.input.value),gap=Number(kerf.input.value),edge=Number(margin.input.value);
         if(![w,h,gap,edge].every(Number.isFinite)||w<=0||h<=0||gap<0||edge<0){notice.textContent=t('sheetError');return;}
         try{
-          const module=await import(new URL('cad-sheet-layout.mjs',scriptBase).href);
+          const module=await import(new URL('cad-sheet-layout.mjs?v=382',scriptBase).href);
           if(owner!==epoch||version!==revision||!guard()||!dialog.open)return;
-          const sheets=module.planSheets(project.parts,{width:w,height:h,kerf:gap,margin:edge});
-          results.replaceChildren();notice.textContent=t('sheetNotice');
+          const cutParts=project.parts.filter(forCutting);
+          const sheets=module.planSheets(cutParts,{width:w,height:h,kerf:gap,margin:edge});
+          results.replaceChildren();notice.textContent=t(sheets.length?'sheetNotice':'noFabricationParts');
+          if(sheets.length&&cutParts.length!==project.parts.length)notice.textContent+=' '+t('sheetSkippedDisplay');
           sheets.forEach((sheet,index)=>{
             const used=sheet.placements.reduce((sum,item)=>sum+core.area(item.part),0);
             const waste=Math.max(0,100*(1-used/(w*h)));
@@ -644,8 +653,10 @@
             for(const item of sheet.placements)list.append(el('li','',item.part.name+' · '+pretty(item.width)+' × '+pretty(item.height)+' mm'));
             const exportButton=btn('exportDxf',()=>{
               if(version!==revision||!guard())return;
-              const payload=module.sheetDxf(sheet,w,h,core),blob=new Blob([payload],{type:'application/dxf'});
-              const url=URL.createObjectURL(blob),a=el('a');a.href=url;a.download='sheet-'+(index+1)+'.dxf';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+              try{
+                const payload=module.sheetDxf(sheet,w,h,core),blob=new Blob([payload],{type:'application/dxf'});
+                const url=URL.createObjectURL(blob),a=el('a');a.href=url;a.download='sheet-'+(index+1)+'.dxf';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+              }catch{notice.textContent=t('sheetError');}
             });
             section.append(label,view,list,exportButton);results.append(section);
           });
@@ -832,7 +843,7 @@
       }
       const exportControls=el('div','cad-tools');
       function fabricationParts(){
-        return core.template(key,t,spec()).filter(piece=>!/^(?:[0-2]-)?(?:left|right)SofaArm-/.test(piece.id));
+        return core.template(key,t,spec()).filter(forCutting);
       }
       function exportCuts(format){
         let parts;

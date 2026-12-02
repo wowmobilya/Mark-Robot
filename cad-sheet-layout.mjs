@@ -1,6 +1,6 @@
 export function planSheets(parts, {width, height, kerf, margin}, core = globalThis.WFCadCore) {
   if (![width,height,kerf,margin].every(Number.isFinite) || margin < 0 || kerf < 0 || width <= margin*2 || height <= margin*2) throw Error('badGeometry');
-  const items = parts.map(part => ({part, ...core.size(part)}));
+  const items = parts.filter(part=>part.fabrication!==false).map(part => ({part, ...core.size(part)}));
   if (items.some(item => item.width > width-2*margin || item.height > height-2*margin)) throw Error('badGeometry');
   if (items.reduce((sum,item) => sum + item.part.quantity,0) > 4096) throw Error('tooLarge');
   const byHeight = packSheets([...items].sort((a,b) => b.height-a.height || b.width-a.width));
@@ -43,6 +43,15 @@ export function planSheets(parts, {width, height, kerf, margin}, core = globalTh
 export function sheetDxf(sheet,width,height,core=globalThis.WFCadCore) {
   const project=core.emptyProject('Sheet layout');
   project.parts=[{type:'panel',id:'stock',name:'Stock',material:sheet.material,x:0,y:0,width,height,quantity:1},
-    ...sheet.placements.map(({part,x,y},i)=>({...part,id:'piece'+i,x,y,quantity:1}))];
+    ...sheet.placements.map(({part,x,y},i)=>{
+      const outline={type:part.type,id:'piece'+i,name:part.name,material:part.material,x,y,quantity:1};
+      if(part.type==='outline')outline.points=part.points;
+      else if(part.type==='circle')outline.diameter=part.diameter;
+      else{
+        outline.width=part.width;outline.height=part.height;
+        if(part.type==='rounded')outline.radius=part.radius;
+      }
+      return outline;
+    })];
   return core.exportDxf(project);
 }
