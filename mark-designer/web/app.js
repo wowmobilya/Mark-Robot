@@ -81,13 +81,40 @@ function geometryWarnings(parts){
     box.hidden=!box.textContent.trim();
   }catch{box.hidden=true;}
 }
-function updateGeometry(keep=false){
+let templateBaseline=null;
+function reconcileParts(before,edited,after){
+  const oldById=new Map(before.map(part=>[part.id,part])),newById=new Map(after.map(part=>[part.id,part]));
+  const used=new Set(),merged=[];
+  for(const part of edited){
+    const old=oldById.get(part.id),next=newById.get(part.id);
+    used.add(part.id);
+    if(!old){merged.push(part);continue;}
+    if(!next)continue;
+    const result={...next,...part};
+    // A manually reoriented board uses its own local coordinate system.
+    if(part.plane===old.plane){
+      result.plane=next.plane;
+      if(JSON.stringify(part.outline)===JSON.stringify(old.outline))result.outline=next.outline;
+    }
+    result.origin=next.origin.map((n,i)=>n+(part.origin[i]-old.origin[i]));
+    if(part.thickness===old.thickness)result.thickness=next.thickness;
+    merged.push(result);
+  }
+  for(const part of after)if(!oldById.has(part.id)&&!used.has(part.id))merged.push(part);
+  return merged;
+}
+function updateGeometry(keep=false,merge=false){
   const p=parameters(), box=["cabinet","console"].includes(p.family)||(specialFurniture[p.family]&&!specialFurniture[p.family].table);
   if(box) $("shape").value="rectangular";
   $("shape").disabled=box;$("countWrap").hidden=p.family!=="nested_tables";
-  if(!keep)customParts=null;
+  if(!keep&&!merge){customParts=null;templateBaseline=null;}
   if(!draftSteps||$("steps").value===draftSteps){draftSteps=instructions(parameters());$("steps").value=draftSteps;}
-  try{const ps=customParts||geometry(parameters());$("parts").value=JSON.stringify(ps,null,2);traceList(ps);listPieces(ps);geometryWarnings(ps);}catch(err){traceList([]);listPieces([]);geometryWarnings([]);$("parts").value="";$("status").textContent=err.message;}
+  try{
+    const generated=geometry(parameters());
+    if(merge&&customParts&&templateBaseline?.family===p.family)customParts=reconcileParts(templateBaseline.parts,customParts,generated);
+    templateBaseline={family:p.family,parts:generated};
+    const ps=customParts||generated;$("parts").value=JSON.stringify(ps,null,2);traceList(ps);listPieces(ps);geometryWarnings(ps);
+  }catch(err){traceList([]);listPieces([]);geometryWarnings([]);$("parts").value="";$("status").textContent=err.message;}
   queueRender();
 }
 async function api(path, init){
@@ -139,7 +166,7 @@ $("design").addEventListener("input",e=>{
   if(["material","joint"].includes(id))DesignerLearning.protect(id);
   if(id==="family")DesignerLearning.apply();
   if(id==="family"&&specialFurniture[$("family").value]){const [w,d,h]=specialFurniture[$("family").value].size;$("width").value=w;$("depth").value=d;$("height").value=h;}
-  if(geometryFields.includes(id)||id==="joint") updateGeometry(id==="joint");
+  if(geometryFields.includes(id)||id==="joint") updateGeometry(id==="joint",id!=="family");
   else if(id==="material")queueRender();
 });
 $("applyParts").onclick=()=>{

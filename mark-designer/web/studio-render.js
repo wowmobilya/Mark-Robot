@@ -72,7 +72,7 @@
         rgb[k]=tone;rgb[k+1]=tone-2;rgb[k+2]=tone-6;rgb[k+3]=255;
       }
     }
-    const finishes=spec.parts.map(p=>orbitFinish(p.material||spec.material||spec.parameters?.material));
+    const finishes=mesh.parts.map(p=>p.finish);
     raster(mesh,cam,width,height,(part,v,i)=>{
       const finish=finishes[part],tex=orbitTexture(finish.kind),base=finish.color;
       const nx=v[i+3],ny=v[i+4],nz=v[i+5],direct=Math.max(0,nx*light.eye[0]+ny*light.eye[1]+nz*light.eye[2]);

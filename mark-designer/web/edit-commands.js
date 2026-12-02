@@ -88,13 +88,113 @@
   }
   const fingerprint=()=>JSON.stringify(model());
   let undo=null;
+  const finishes=[
+    ["american_walnut",/جوز\s*(?:امريك[يى]|امريكان[يى])|american walnut|noyer am[ée]ricain|amerikan ceviz\w*|американск[\p{L}]*\s+орех/iu],
+    ["turkish_walnut",/جوز\s*ترك[يى]|turkish walnut|noyer turc|türk ceviz\w*|турецк[\p{L}]*\s+орех/iu],
+    ["oak",/بلوط|سنديان|\boak\b|ch[eê]ne|meşe|дуб/iu],
+    ["travertine",/تراف[رتن]+(?:ي?[نت])?|ترافر?تين|travertin[e]?|traverten|травертин/iu],
+    ["marble",/رخام|مرمر|marble|marbre|mermer|мрамор/iu],
+    ["mdf",/\bmdf\b|ام دي اف|мдф/iu]
+  ];
+  const grains=[
+    ["longitudinal",/طولي[ةه]?|طولاني[ةه]?|مع الطول|longitudinal(?:ly|e)?|lengthwise|boyuna|продол[\p{L}]*|вдоль/iu],
+    ["transverse",/عرضي[ةه]?|بالعرض|transvers(?:e|al|ale)?|crosswise|across the grain|enine|попер[\p{L}]*/iu]
+  ];
+  const finishRoles=[
+    {plural:/الاسطح|السطوح|tabletops|tops\b|plateaux|tablalar|столешницы/u,any:/سطح|top\b|tabletop|plateau|tabla|столешниц/u,id:/^top(?:-|$)/i},
+    {plural:/ارجل|قوائم|legs\b|pieds\b|ayaklar|ножки|ножек/u,any:/رجل|قائم|leg\b|pied\b|ayak|ножк/u,id:/^(?:leg|side-[lr])(?:-|$)/i,legs:true},
+    {plural:/الرفوف|ارفف|shelves|étagères|raflar|полки/u,any:/رف|shel(?:f|ves)|étagère|raf|полк/u,id:/shelf/i},
+    {plural:/الابواب|doors|portes|kapılar|двери/u,any:/باب|door|porte|kap[ıi]|двер/u,id:/^door(?:-|$)/i},
+    {plural:/القواعد|bases|tabanlar|основания/u,any:/قاعدة|قاعده|base|taban|основан/u,id:/^base(?:-|$)/i},
+    {plural:/الجوانب|sides|panneaux latéraux|yanlar|боковины/u,any:/جانب|side|latéral|yan panel|боков/u,id:/^side-/i}
+  ];
+  const fullScope=/(?:كل القطع|جميع القطع|الموديل كله|كامل الموديل|الموديل كامل|للموديل|الموديل|النموذج|all (?:parts|pieces)|whole model|entire model|tout le mod[eè]le|toutes les pi[eè]ces|tüm (?:parçalar|model)|bütün model|все детали|всю модель)/iu;
+  const newDesign=/(?:صمم|انش[ئىي]|ارسم|generate|create|design (?:a|an) |concevoir|créer|oluştur|tasarla|создай|спроектируй)/iu;
+  const solidStone=/(?:حجر طبيعي|رخام طبيعي|رخام مصمت|ترافرتين طبيعي|solid (?:stone|marble|travertine)|natural (?:stone|marble)|pierre naturelle|marbre massif|doğal taş|натуральн[\p{L}]*\s+(?:кам|мрам))/iu;
+  const normId=s=>splitNumber(s).replace(/[ _-]+/g," ");
+  function namedParts(clause,parts){
+    const escaped=s=>s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+    const hits=parts.filter(p=>new RegExp("(?<![\\p{L}\\d])"+escaped(normId(p.id))+"(?![\\p{L}\\d])","u").test(normId(clause)));
+    return hits.filter(p=>!hits.some(q=>q!==p&&normId(q.id).startsWith(normId(p.id)+" ")));
+  }
+  function target(clause,m){
+    let rows=namedParts(clause,m.parts);
+    if(rows.length===1)return rows;if(rows.length>1)throw Error("اكتب لكل قطعة جملة مستقلة أو حدّد مجموعة مثل «الأرجل».");
+    if(fullScope.test(clause))return m.parts;
+    for(const r of finishRoles){
+      if(!r.any.test(clause)&&!r.plural.test(clause))continue;
+      rows=m.parts.filter(p=>r.id.test(p.id));
+      if(r.legs && !["table","nested_tables","coffee_table","side_table"].includes(m.parameters?.family))rows=rows.filter(p=>/^leg/i.test(p.id));
+      if(/يسار|left|gauche|sol\b|лев/u.test(clause))rows=rows.filter(p=>/-l(?:-|$)/i.test(p.id));
+      if(/يمين|right|droit|sağ|прав/u.test(clause))rows=rows.filter(p=>/-r(?:-|$)/i.test(p.id));
+      if(rows.length===1 || rows.length&&r.plural.test(clause))return rows;
+      if(rows.length)throw Error("أيّ قطعة تقصد؟ "+rows.map(p=>p.id).slice(0,12).join("، "));
+      throw Error("لم أجد قطعًا بهذا الاسم في الموديل الحالي.");
+    }
+    throw Error("حدّد اسم القطعة أو معرّفها أو اكتب «كل القطع».");
+  }
+  function finishesEdit(text){
+    if(newDesign.test(text))return null;
+    const hasFinish=finishes.some(([,rx])=>rx.test(text)),hasGrain=grains.some(([,rx])=>rx.test(text)),hasColor=/#[0-9a-f]{6}\b/i.test(text);
+    if(!hasFinish&&!hasGrain&&!hasColor)return null;
+    if(!hasGrain&&!hasColor&&/^(?:modifier matériau|set (?:model )?material|غير خامة الموديل|تغيير خامة الموديل)\b/iu.test(text))return null;
+    const m=model(),scopeSeen=fullScope.test(text)||namedParts(text,m.parts).length||finishRoles.some(r=>r.any.test(text)||r.plural.test(text));
+    if(!scopeSeen){if(!verbs.test(text))return null;throw Error("حدّد القطعة المطلوبة أو اكتب «كل القطع».");}
+    if(!verbs.test(text)&&/اريد|بدي|i want|je veux|istiyorum|хочу/u.test(text)&&!fullScope.test(text))return null;
+    if(solidStone.test(text))throw Error("الحجر الطبيعي المصمت يحتاج سماكةً ووزنًا وتثبيتًا خاصًا. اكتب «ديكور رخامي» إذا كنت تقصد تشطيب لوح.");
+    // Split only where a new target follows. Arabic conjunctions attach directly to the following word.
+    const clauses=text.split(/\s*(?:[;؛،]|\s+و\s*(?=ال(?:ارجل|قوائم|سطح|اسطح|جوانب|ابواب|رفوف|قاعد)|(?:top|leg|side)[- ])|\s+(?:and|et|ve|и)\s+(?=(?:the |les? |la )?(?:tops?|tabletop|legs?|side|plateau|pieds?|ayak|tabla|ножк|столешниц)))\s*/iu).filter(Boolean);
+    const copy=structuredClone(m.parts),changed=new Set(),kinds=new Set();
+    for(const clause of clauses){
+      const targets=target(clause,m);
+      let f=finishes.filter(([,rx])=>rx.test(clause));
+      if(f.length===2&&f.some(([key])=>key==="mdf")&&/ديكور|قشر[ةه]|كسو[ةه]|veneer|laminat|placage|kaplama|шпон|декор/iu.test(clause)){
+        if(!/mdf|ام دي اف|мдф/iu.test(m.material))throw Error("ذُكر لوح MDF مع طبقة تغطية. اضبط خامة الموديل أولاً، ثم طبّق التشطيب.");
+        f=f.filter(([key])=>key!=="mdf");
+      }
+      const g=grains.filter(([,rx])=>rx.test(clause));
+      const colors=clause.match(/#[0-9a-f]{6}\b/gi)||[];
+      if(f.length>1||g.length>1||colors.length>1)throw Error("حدّد تشطيبًا ولونًا واتجاه عروق واحدًا لكل مجموعة.");
+      if(!f.length&&!g.length&&!colors.length)throw Error("لم أتعرف على التشطيب المطلوب لهذه القطعة.");
+      let geom=clause.replace(/#[0-9a-f]{6}\b/gi,"");
+      for(const [,rx] of grains)geom=geom.replace(rx,"");
+      for(const p of targets)geom=geom.split(splitNumber(p.id)).join("");
+      const measures=requested(geom);
+      for(const source of targets){
+        const p=copy.find(v=>v.id===source.id),finish=f[0]?.[0]??p.finish;
+        if(colors.length&&finish!=="mdf")throw Error("لتغيير لون الطلاء حدّد تشطيب MDF مع رمز اللون مثل #c8b295.");
+        if(g.length&&["travertine","marble"].includes(finish))throw Error("عروق الخشب تخصّ الأسطح الخشبية. حدّد اتجاه ديكور الحجر يدويًا.");
+        if(f.length){p.finish=finish;kinds.add(finish);if(finish!=="mdf")delete p.finishColor;if(["travertine","marble"].includes(finish))delete p.grain;}
+        if(g.length)p.grain=g[0][0];
+        if(colors.length)p.finishColor=colors[0].toLowerCase();
+        const a=axes[p.plane],bounds=pieceBounds(p);
+        for(const [key,mm] of Object.entries(measures)){
+          if(["x","y","z"].includes(key)){p.origin["xyz".indexOf(key)]=mm;continue;}
+          if(!(mm>0))throw Error("أدخل أبعادًا موجبة للقطعة.");
+          const i=key==="length"?0:key==="thickness"?2:a.indexOf(dims.indexOf(key));
+          if(i===2&&key!=="thickness")throw Error("هذا الاتجاه يمثّل سماكة اللوح. اذكر السماكة صراحةً.");
+          if(i===2)p.thickness=mm;else for(const pt of p.outline)pt[i]=bounds[i][0]+(pt[i]-bounds[i][0])*mm/(bounds[i][1]-bounds[i][0]);
+        }
+        changed.add(p.id);
+      }
+    }
+    const saved={fields:{},parts:structuredClone(customParts),steps:$("steps").value};
+    customParts=copy;updateGeometry(true);$("steps").value=saved.steps;$("review").checked=false;userEditedModel=true;
+    undo={...saved,after:fingerprint()};document.dispatchEvent(new Event("designer-model-updated"));
+    let message="حُدّث تشطيب "+changed.size+" من القطع. ";
+    if(kinds.has("travertine")||kinds.has("marble"))message+="السطح ديكور حجري على خامة اللوح المحددة؛ راجع عينة التغطية قبل التصنيع. ";
+    if(kinds.has("mdf"))message+="حدّد مواصفة لوح MDF والدهان مع الورشة. ";
+    return message+"يمكنك التراجع عن التعديل.";
+  }
+
   function apply(raw){
     const text=splitNumber(raw);
     if(/^(?:تراجع|الغ التعديل|undo|annuler|geri al|отмени)[\s.!؟]*$/u.test(text)){
       if(!undo || fingerprint()!==undo.after)throw Error("لا يوجد تعديل أخير قابل للتراجع في هذه النسخة.");
       for(const [k,v] of Object.entries(undo.fields))$(k).value=v;
-      customParts=undo.parts;const steps=undo.steps;updateGeometry(true);$("steps").value=steps;$("review").checked=false;undo=null;return "تراجعت عن آخر تعديل.";
+      customParts=undo.parts;const steps=undo.steps;updateGeometry(true);$("steps").value=steps;$("review").checked=false;undo=null;document.dispatchEvent(new Event("designer-model-updated"));return "تراجعت عن آخر تعديل.";
     }
+    const finishResult=finishesEdit(text);if(finishResult!==null)return finishResult;
     if(!verbs.test(text))return null;
     const m=model(),part=resolvePart(text,m.parts);
     // Remove the identifier before scanning dimension values, since e.g. Top-2 contains a number.

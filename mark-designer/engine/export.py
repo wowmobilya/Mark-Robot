@@ -160,9 +160,12 @@ def catalog(spec,parts):
     margin=max(width,height)*0.04
     view=f"{min(xs)-margin} {min(ys)-margin} {width+2*margin} {height+2*margin}"
     drawing="".join('<polygon fill="#c9ab88" stroke="#483b2d" stroke-width="1" vector-effect="non-scaling-stroke" points="'+' '.join(f"{x},{y}" for x,y in poly)+'"><title>'+html.escape(label)+'</title></polygon>' for _,poly,label in sorted(polygons))
-    rows="".join(f"<tr><td>{html.escape(name)}</td><td>{max(x for x,y in p)-min(x for x,y in p):g}</td><td>{max(y for x,y in p)-min(y for x,y in p):g}</td><td>{t:g}</td></tr>" for name,p,t,_,_ in parts)
+    material=html.escape(str(spec.get("material", "")))
+    def finish_cells(piece):
+        return "".join("<td>"+html.escape(str(piece.get(key, "")))+"</td>" for key in ("finish","finishColor","grain"))
+    rows="".join(f"<tr><td>{html.escape(name)}</td><td>{max(x for x,y in p)-min(x for x,y in p):g}</td><td>{max(y for x,y in p)-min(y for x,y in p):g}</td><td>{t:g}</td><td>{material}</td>{finish_cells(piece)}</tr>" for (name,p,t,_,_),piece in zip(parts,spec["parts"]))
     steps="".join("<li>"+html.escape(s)+"</li>" for s in spec.get("assembly",[]))
-    return f'''<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>{html.escape(spec["name"])}</title><style>body{{font:16px system-ui;max-width:840px;margin:2em auto;color:#252e30}}svg{{height:330px;width:100%}}table{{width:100%;border-collapse:collapse}}th,td{{border-bottom:1px solid #ddd;text-align:start;padding:.4em}}</style><h1>{html.escape(spec["name"])}</h1><p>Mark Designer · WOW Furniture</p><svg viewBox="{view}">{drawing}</svg><h2>قائمة القطع بالملّيمتر</h2><table><tr><th>القطعة</th><th>العرض</th><th>الطول</th><th>السماكة</th></tr>{rows}</table><h2>ترتيب التجميع</h2><ol>{steps}</ol></html>'''
+    return f'''<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>{html.escape(spec["name"])}</title><style>body{{font:16px system-ui;max-width:840px;margin:2em auto;color:#252e30}}svg{{height:330px;width:100%}}table{{width:100%;border-collapse:collapse}}th,td{{border-bottom:1px solid #ddd;text-align:start;padding:.4em}}</style><h1>{html.escape(spec["name"])}</h1><p>Mark Designer · WOW Furniture</p><svg viewBox="{view}">{drawing}</svg><h2>قائمة القطع بالملّيمتر</h2><table><tr><th>القطعة</th><th>العرض</th><th>الطول</th><th>السماكة</th><th>الخامة</th><th>التشطيب</th><th>اللون</th><th>اتجاه العروق</th></tr>{rows}</table><h2>ترتيب التجميع</h2><ol>{steps}</ol></html>'''
 
 
 def export_bundle(spec,destination):
@@ -180,12 +183,15 @@ def export_bundle(spec,destination):
             z.writestr("design.json",json.dumps(spec,ensure_ascii=False,indent=2))
             out=io.StringIO(newline="")
             writer=csv.writer(out)
-            writer.writerow(["piece","outline_file","width_mm","length_mm","thickness_mm"])
+            writer.writerow(["piece","outline_file","width_mm","length_mm","thickness_mm","model_material","finish","finish_color","grain"])
             for i,(name,p,t,_,_) in enumerate(parts,1):
                 file=f"outlines/{i:04}.dxf"
                 z.writestr(file,dxf(p))
                 safe="'"+name if name.lstrip().startswith(("=","+","-","@")) else name
-                writer.writerow([safe,file,max(x for x,y in p)-min(x for x,y in p),max(y for x,y in p)-min(y for x,y in p),t])
+                piece=spec["parts"][i-1]
+                attributes=[str(value) for value in (spec.get("material",""),piece.get("finish",""),piece.get("finishColor",""),piece.get("grain",""))]
+                attributes=["'"+v if v.lstrip().startswith(("=","+","-","@")) else v for v in attributes]
+                writer.writerow([safe,file,max(x for x,y in p)-min(x for x,y in p),max(y for x,y in p)-min(y for x,y in p),t,*attributes])
             z.writestr("cut-list.csv",out.getvalue().encode("utf-8-sig"))
         os.replace(temp,dest)
     finally:

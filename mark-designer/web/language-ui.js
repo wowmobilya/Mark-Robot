@@ -1,6 +1,7 @@
 "use strict";
 (()=>{
-  const rows=`توجيه مارك|Ask Mark|Mark’a sor|Demander à Mark|Спросить Марка
+  const rows=`وحدة عرض الأبعاد|Dimension display unit|Ölçü gösterim birimi|Unité des dimensions|Единица отображения размеров
+توجيه مارك|Ask Mark|Mark’a sor|Demander à Mark|Спросить Марка
 التصميم|Design|Tasarım|Conception|Проект
 القطع|Parts|Parçalar|Pièces|Детали
 الملفات|Files|Dosyalar|Fichiers|Файлы
