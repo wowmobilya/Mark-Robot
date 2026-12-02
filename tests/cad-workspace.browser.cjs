@@ -1540,3 +1540,26 @@ test('dragging a part on the 3D floor changes its saved pose without moving the 
   assert.ok(Math.hypot(...part.pose.origin)>1);
   assert.equal(part.pose.origin[2],0);
 });
+
+test('large textured seating assembly retains material and stroke through camera movement',async t=>{
+  const p=await fixture(t,{width:844,height:390});
+  const core=require('../cad-core.js'),design=core.emptyProject('Walnut seating');
+  design.parts=core.template('seatingSuite',key=>key,{width:2400,depth:880,seats:3,arm:150,seatDepth:740,
+    stock:30,rail:150,opening:470,block:100,frameFinish:'turkish-walnut',coffeeTables:1,sideTables:2});
+  await p.locator('[data-file=project]').setInputFiles({name:'suite.markcad.json',mimeType:'application/json',buffer:Buffer.from(core.exportProject(design))});
+  await chooseView(p,'realisticView');
+  const scene=p.locator('.cad-orbit-surface');
+  await scene.locator('[data-solid-face]').first().waitFor();
+  const result=await scene.evaluate(svg=>{
+    const observer=new MutationObserver(()=>{});
+    observer.observe(svg,{attributes:true,subtree:true,attributeFilter:['fill','stroke-width']});
+    const start=performance.now();
+    for(let i=0;i<25;i++)svg.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true}));
+    const elapsed=performance.now()-start, writes=observer.takeRecords().length;
+    observer.disconnect();
+    return {elapsed,writes,faces:svg.querySelectorAll('[data-solid-face]').length};
+  });
+  assert.ok(result.faces>100);
+  assert.ok(result.writes<5000, 'Fixed face attributes should only be applied to newly visible faces');
+  t.diagnostic(JSON.stringify(result));
+});
