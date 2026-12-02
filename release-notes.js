@@ -320,7 +320,18 @@
     ['Navigation and templates','التنقّل والقوالب','Gezinme ve şablonlar','Navigation et modèles','Навигация и шаблоны'],
     ['Find your sections by task and explore editable furniture templates and museum records in Designer.','ابحث عن أقسامك بحسب المهمة، وافتح قوالب أثاث قابلة للتعديل وراجع قطعًا موثّقة من المتحف داخل المصمم.','Bölümleri göreve göre bulun, tasarımcıda mobilya şablonlarını ve müze kayıtlarını inceleyin.','Retrouvez les rubriques par tâche et consultez les gabarits et les fiches du musée dans le concepteur.','Ищите разделы по задачам, открывайте шаблоны мебели и музейные записи в конструкторе.']
   ]};
+  const workshop391={
+    intro:['Drawing tools and assembly guides.','أدوات الرسم وأدلة التجميع.','Çizim araçları ve montaj kılavuzları.','Outils de dessin et guides de montage.','Инструменты черчения и сборочные карты.'],
+    entries:[['MarkCAD','مارك كاد','MarkCAD','MarkCAD','MarkCAD'],['Draw constrained outlines and rectangles, step back through the workspace and download a seating assembly booklet.','ارسم محيطًا مقيّدًا أو مستطيلًا، وارجع داخل مساحة العمل خطوة بخطوة، ونزّل كتيّب تجميع الكنبة.','Kısıtlı konturlar ve dikdörtgenler çizin, çalışma alanında adım adım geri dönün ve koltuk montaj kitapçığını indirin.','Tracez des contours contraints et des rectangles, revenez étape par étape et téléchargez le livret de montage du canapé.','Чертите контуры с ограничениями и прямоугольники, возвращайтесь по шагам и скачивайте сборочную карту дивана.']]
+  };
+  const company391={intro:workshop391.intro,entries:[...workshop391.entries,
+    ['Company navigation','التنقّل في الشركة','Şirket menüsü','Navigation de l’entreprise','Навигация компании'],
+    ['See your account role in the menu and use the header settings to manage device permissions and location.','يظهر نوع حسابك في القائمة. افتح إعدادات جهازك ومشاركة موقعك من زر الإعدادات العلوي.','Menüde hesap rolünüzü görün, cihaz ve konum ayarlarını üst çubuktan yönetin.','Consultez votre rôle dans le menu et gérez les autorisations et la localisation via les réglages en haut de page.','Проверяйте роль в меню и управляйте геолокацией и разрешениями устройства через настройки в верхней панели.']
+  ]};
+  company391.entries.push(['Mark Designer','مارك ديزاينر','Mark Designer','Mark Designer','Mark Designer'],
+    ['Download the editable Blender studio scene with a turntable camera when using the local render service.','عند تشغيل الرندر المحلي يمكنك تنزيل مشهد Blender قابل للتعديل بكاميرا تدور حول الموديل.','Yerel işleme hizmetiyle döner kameralı, düzenlenebilir Blender sahnesini indirin.','Avec le moteur local, téléchargez la scène Blender modifiable avec sa caméra tournante.','При использовании локального рендера скачивайте редактируемую сцену Blender с круговым движением камеры.']);
   const releases={
+    '391':{main:company391,admin:workshop391},
     '390':{main:company390,admin:cad390},
     '389':{main:designer389,admin:cad389},
     '388':{main:markSizingUpdate,admin:markSizingUpdate},

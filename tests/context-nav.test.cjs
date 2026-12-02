@@ -1,7 +1,7 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
 const source=fs.readFileSync(path.join(__dirname,'../context-nav.js'),'utf8');
 const accountPolicy=require('../accounts-policy.js');
-const controller=source.slice(source.indexOf('/* One curved dock,')).replace(/  sync\(\);\n\}\)\(\);\s*$/, '  globalThis.navTest={configuration,sync};\n  sync();\n})();');
+const controller=source.slice(source.indexOf('/* One curved dock,')).replace(/  sync\(\);\r?\n\}\)\(\);\s*$/, '  globalThis.navTest={configuration,sync};\n  sync();\n})();');
 class El {
  constructor(id='',classes=''){this.id=id;this.children=[];this.attrs={};this.events={};this.dataset={};this.style={};this.selectors=new Map;this.classes=new Set(classes.split(' ').filter(Boolean));this.classList={contains:n=>this.classes.has(n),add:n=>this.classes.add(n),remove:n=>this.classes.delete(n),toggle:(n,on)=>on?this.classes.add(n):this.classes.delete(n)};this.visible=true;this.hidden=false;this.disabled=false;this.clicks=0;this.scrollTop=0;this.textContent='';}
  set className(v){this.classes=new Set(v.split(' ').filter(Boolean));}

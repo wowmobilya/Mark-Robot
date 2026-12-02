@@ -2,6 +2,15 @@
 const phases=['frame','deck','foam','cover'];
 const locales=['en','ar','tr','fr','ru'];
 const copy={
+  booklet:['Assembly booklet','كتيّب التجميع','Montaj kitapçığı','Livret de montage','Сборочная карта'],
+  downloadBook:['Download assembly booklet','تنزيل كتيّب التجميع','Montaj kitapçığını indir','Télécharger le livret de montage','Скачать сборочную карту'],
+  profile:['Part footprint (mm)','أبعاد مسقط القطعة (مم)','Parça ölçüsü (mm)','Encombrement de la pièce (mm)','Габариты детали (мм)'],
+  directions:[
+    ['Identify rails and braces by their dimensions and place them in the frame before joining.','طابق أبعاد العوارض والدعامات ورتّبها في الهيكل قبل التثبيت.','Kayıt ve kuşakları ölçülerine göre eşleştirip birleştirmeden önce yerleştirin.','Repérez traverses et renforts par leurs cotes avant assemblage.','Разложите перемычки и распорки каркаса по указанным размерам перед соединением.'],
+    ['Position the support panels on the assembled frame and check their bearing surfaces.','ضع ألواح الدعم على الهيكل المجمّع وتحقّق من مواضع ارتكازها.','Destek panellerini iskelete yerleştirin ve oturma yüzeylerini kontrol edin.','Posez les panneaux de support et vérifiez leurs appuis.','Разместите опорные панели на собранном каркасе и проверьте опоры.'],
+    ['Match the seat and back foam blanks to the model. Verify fit before covering.','طابق قصّات إسفنج المقعد والظهر مع الموديل وجرّب تركيبها قبل التلبيس.','Oturum ve sırt süngerlerini modele göre kontrol edip kaplamadan önce deneyin.','Vérifiez les mousses d’assise et de dossier avant garnissage.','Сверьте заготовки наполнителя сиденья и спинки до обивки.'],
+    ['Test the cover on the cushions. Include seam allowances and pattern repeat when laying out the fabric.','جرّب الغطاء على الوسائد وأضف بدل الخياطة وتكرار النقشة عند فرش القماش.','Kılıfı minderlerde deneyin. Kumaşı sererken dikiş ve desen paylarını ekleyin.','Essayez la housse et prévoyez les marges de couture et les raccords de motifs.','Примерьте чехол и учтите припуски на швы и совмещение рисунка.']
+  ],
   stages:['Manufacturing stages','مراحل التصنيع','Üretim aşamaları','Étapes de fabrication','Этапы изготовления'],
   frame:['Assemble the frame','تجميع الهيكل','İskeleti birleştir','Assembler le cadre','Сборка каркаса'],
   deck:['Fit support panels','تركيب ألواح الدعم','Destek panellerini tak','Poser les panneaux de support','Монтаж опорных панелей'],
@@ -160,7 +169,36 @@ export function createSofaWorkshop({document,core,lang,onStage,onNest}){
   costs.append(costHeading,currencyLabel,priceFields,total,scope);table.append(tableHead,tableBody);
   const nest=el('button');nest.type='button';nest.dataset.workshopNest='';nest.hidden=typeof onNest!=='function';
   nest.onclick=()=>{if(!destroyed&&model?.stages.length)onNest?.();};
-  content.append(heading,stageList,isolateLabel,componentCount,nest,cnc,materialHeading,table,fabricNote,costs,preview);
+  const booklet=el('button');booklet.type='button';booklet.dataset.workshopBooklet='';
+  booklet.onclick=()=>{
+    if(destroyed||!model?.stages.length)return;
+    const doc=document.implementation.createHTMLDocument(t('booklet')),code=language();
+    doc.documentElement.lang=code;doc.documentElement.dir=code==='ar'?'rtl':'ltr';
+    const charset=doc.createElement('meta');charset.setAttribute('charset','utf-8');doc.head.prepend(charset);
+    const viewport=doc.createElement('meta');viewport.name='viewport';viewport.content='width=device-width, initial-scale=1';doc.head.append(viewport);
+    const style=doc.createElement('style');
+    style.textContent='body{font:16px/1.5 system-ui,sans-serif;color:#163834;max-width:58rem;margin:auto;padding:1.5rem}h1,h2{line-height:1.2}table{border-collapse:collapse;width:100%}th,td{text-align:start;border-bottom:1px solid #cddbd7;padding:.4rem;overflow-wrap:anywhere}th{font-weight:650}small{color:#435c55}@page{size:A4;margin:15mm}@media print{body{padding:0}tr{break-inside:avoid}section{break-before:page}section:first-of-type{break-before:auto}thead{display:table-header-group}}';
+    doc.head.append(style);doc.body.append(el('small','','Mark Robot · MarkCAD'),el('h1','',t('booklet')));
+    for(const id of model.stages){
+      const section=el('section'),parts=model.layers[id],i=phases.indexOf(id);
+      section.append(el('h2','',number(i+1)+' · '+t(id)),el('p','',copy.directions[i][locales.indexOf(code)]));
+      const list=el('table'),head=el('thead'),headRow=el('tr'),body=el('tbody');
+      for(const label of ['parts','material','profile'])headRow.append(el('th','',t(label)));
+      head.append(headRow);list.append(head,body);
+      for(const part of parts){
+        const row=el('tr'),size=core.size(part);
+        row.append(el('th','',number(part.quantity)+' × '+part.name),el('td','',part.material),el('td','',[size.width,size.height,part.thickness].map(v=>number(v)).join(' × ')));body.append(row);
+      }
+      if(parts.length)section.append(list);
+      if(id==='cover')section.append(el('p','',t('allowance')));
+      doc.body.append(section);
+    }
+    doc.body.append(el('h2','',t('quantities')),table.cloneNode(true));
+    const url=URL.createObjectURL(new Blob(['<!doctype html>',doc.documentElement.outerHTML],{type:'text/html;charset=utf-8'}));
+    const link=el('a');link.download='MarkCAD-assembly-'+code+'.html';link.href=url;element.append(link);
+    try{link.click();}finally{link.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);}
+  };
+  content.append(heading,stageList,isolateLabel,componentCount,booklet,nest,cnc,materialHeading,table,fabricNote,costs,preview);
   element.append(empty,content);
   let model,stage='cover',destroyed=false;
   const byCurrency=new Map();
@@ -229,7 +267,7 @@ export function createSofaWorkshop({document,core,lang,onStage,onNest}){
     model=sofaTakeoff(parts,core);content.hidden=!parts.length;empty.hidden=!!parts.length;
     if(!parts.length){empty.textContent=t('empty');onStage?.({stage:null,parts:[],isolated:false});return;}
     heading.textContent=t('stages');stageList.setAttribute('aria-label',t('stages'));isolateText.textContent=t('isolate');
-    nest.textContent=t('nest');materialHeading.textContent=t('quantities');table.setAttribute('aria-label',t('quantities'));
+    booklet.textContent=t('downloadBook');nest.textContent=t('nest');materialHeading.textContent=t('quantities');table.setAttribute('aria-label',t('quantities'));
     currencyText.textContent=t('currency');costHeading.textContent=t('costs');
     fabricNote.hidden=!model.stages.includes('cover');fabricNote.textContent=t('allowance');
     scope.textContent=t('scope');preview.textContent=t('preview');

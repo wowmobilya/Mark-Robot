@@ -48,6 +48,49 @@ async function choose(page,lang){
   assert.equal(await page.locator('html').getAttribute('lang'),lang);
   assert.equal(await page.locator(trigger).evaluate(el=>el===document.activeElement),true);
 }
+test('mobile startup paints the verified route and its permitted dock together on first visit and reload',async t=>{
+  const browser=await launch();t.after(()=>browser.close());
+  for(const theme of ['light','dark']){
+    const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,colorScheme:theme,serviceWorkers:'block'});
+    await context.addInitScript(theme=>{
+      localStorage.setItem('wf_theme',theme);
+      const frame=window.requestAnimationFrame.bind(window),pending=[];
+      // Keep normal layout, account reads and route activation live. Delay only the
+      // contextual menu's queued redraw to reproduce the startup ordering race.
+      window.requestAnimationFrame=callback=>{
+        if(callback.name==='sync'&&new Error().stack.includes('context-nav.js'))return pending.push(callback);
+        return frame(callback);
+      };
+      window.releaseDockFrames=()=>{window.requestAnimationFrame=frame;pending.splice(0).forEach(fn=>frame(fn));};
+      window.dockStartup={emptyFrames:0,first:null};
+      function check(){
+        const nav=document.getElementById('bottomNav'),root=document.documentElement;
+        if(nav&&root.dataset.wfAccountState==='ready'&&!root.classList.contains('wf-booting')){
+          const shown=el=>el.getClientRects().length>0&&getComputedStyle(el).visibility==='visible';
+          const routes=Array.from(nav.querySelectorAll('.bnav-btn')).filter(shown).map(button=>button.dataset.page);
+          if(shown(nav)&&!routes.length)window.dockStartup.emptyFrames++;
+          if(!window.dockStartup.first)window.dockStartup.first={visible:shown(nav),routes,theme:root.dataset.theme};
+        }
+        if(!window.dockStartup.first)frame(check);
+      }
+      frame(check);
+    },theme);
+    const {page}=await app(context,false,{keepOwner:true});
+    for(const visit of ['cold','reload']){
+      if(visit==='reload')await page.reload();
+      await page.waitForFunction(()=>window.dockStartup.first);
+      const startup=await page.evaluate(()=>window.dockStartup),hint=JSON.stringify({theme,visit,startup});
+      assert.equal(startup.emptyFrames,0,hint);assert.equal(startup.first.visible,true,hint);
+      assert.equal(startup.first.theme,theme,hint);
+      assert.deepEqual(startup.first.routes,['companies','products','dashboard','invoices','quick-barcode'],hint);
+      await page.evaluate(()=>window.releaseDockFrames());
+    }
+    await page.evaluate(()=>window.wfBackupCloseRestoreModal?.());
+    await page.locator('#bottomNav [data-page="companies"]').click();
+    await page.locator('#page-companies.active').waitFor();
+    await context.close();
+  }
+});
 test('actual main shell presents Mark, five translated flag choices and accessible entry controls across viewports',async t=>{
   const browser=await launch();t.after(()=>browser.close());
   const context=await browser.newContext({viewport:{width:1440,height:900},serviceWorkers:'block'});
@@ -375,7 +418,9 @@ test('signed-in sidebar keeps controls separate on phones, tablets and desktops 
         const overlaps=(a,b)=>Math.min(a.right,b.right)-Math.max(a.left,b.left)>1&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>1;
         const drawer=get('#sidebar'),close=get('#wfSidebarClose'),logo=get('#wfSidebarLogo');
         const name=new Range();name.selectNodeContents(document.querySelector('#wfSidebarBrand strong'));
-        return {dir:document.documentElement.dir,nameClash:[...name.getClientRects()].some(box=>overlaps(box,close)),
+        const nav=document.querySelector('#wf-nav-main');
+        return {dir:document.documentElement.dir,drawerWidth:drawer.width,navOverflow:nav.scrollWidth-nav.clientWidth,
+          nameClash:[...name.getClientRects()].some(box=>overlaps(box,close)),
           logoClash:overlaps(logo,close),touchSize:Math.min(close.width,close.height),
           correctEdge:document.documentElement.dir==='rtl'?Math.abs(drawer.right-document.documentElement.clientLeft-document.documentElement.clientWidth)<1:Math.abs(drawer.left-document.documentElement.clientLeft)<1,
           closeHit:document.elementFromPoint(close.x+close.width/2,close.y+close.height/2)?.closest('button')?.id};
@@ -384,6 +429,10 @@ test('signed-in sidebar keeps controls separate on phones, tablets and desktops 
       assert.equal(geometry.dir,lang==='ar'?'rtl':'ltr',label);assert.equal(geometry.correctEdge,true,label);
       assert.equal(geometry.nameClash,false,label+' brand text');assert.equal(geometry.logoClash,false,label+' logo');
       assert.ok(geometry.touchSize>=44,label+' close target');assert.equal(geometry.closeHit,'wfSidebarClose',label+' close accessible');
+      const minWidth=width<360?260:width<390?280:300;
+      assert.ok(geometry.drawerWidth>=minWidth&&geometry.drawerWidth<=320.5,label+' readable, bounded sidebar width '+geometry.drawerWidth);
+      assert.ok(geometry.navOverflow<=1,label+' navigation fits without horizontal scrolling');
+      if(width<=1024)assert.ok(width-geometry.drawerWidth>=43.5,label+' exposed page has a full touch target');
       const other=page.locator('#sidebar .wf-group-toggle[aria-expanded="false"]:visible').first();
       if(await other.count()){
         // Account rights and the translated side menu update on separate render frames.
@@ -404,6 +453,49 @@ test('signed-in sidebar keeps controls separate on phones, tablets and desktops 
       if(screenshotDir&&width!==390)await page.screenshot({path:path.join(screenshotDir,'sidebar-'+lang+'-'+width+'.png')});
       await page.locator('#wfSidebarClose').click();
       await page.waitForFunction(()=>innerWidth<=1024?document.querySelector('#sidebar').inert:document.documentElement.classList.contains('wf-sidebar-collapsed'));
+    }
+  }
+});
+
+test('sidebar shortcuts keep visible catalog icons beside translated labels and in search',async t=>{
+  const browser=await launch();t.after(()=>browser.close());
+  const context=await browser.newContext({viewport:{width:320,height:640},serviceWorkers:'block',reducedMotion:'reduce'});
+  const {page}=await app(context,false,{keepOwner:true});
+  await page.waitForFunction(()=>!document.documentElement.classList.contains('wf-booting')&&!document.querySelector('#wfAccountLock:not([hidden])'));
+  await page.evaluate(()=>{
+    localStorage.setItem('wf_release_notes_seen_v1.main.'+document.querySelector('script[data-surface=main]').dataset.release,'1');
+    window.wfBackupCloseRestoreModal?.();
+  });
+  const icons=[
+    ['#wfSidebarReleaseNotes','scroll-text'],
+    ['[data-settings-shortcut=website]','globe'],
+    ['[data-settings-shortcut=support]','message-circle']
+  ],labels=new Map();
+  async function checkIcon(button,name){
+    const icon=button.locator('svg.lucide-'+name);
+    await icon.waitFor();
+    const actual=await icon.evaluate(svg=>{
+      const r=svg.getBoundingClientRect(),parent=svg.closest('button').getBoundingClientRect(),style=getComputedStyle(svg);
+      return {w:r.width,h:r.height,inside:r.left>=parent.left-1&&r.right<=parent.right+1,
+        visible:style.stroke===style.color&&Number(style.strokeWidth.replace('px',''))>0&&svg.getBBox().width>0};
+    });
+    assert.ok(actual.w>=18&&actual.w<=24&&actual.h===actual.w&&actual.inside&&actual.visible,JSON.stringify({name,actual}));
+  }
+  for(const [width,height,language,theme] of [[320,640,'ar','dark'],[1440,900,'en','light'],[1440,900,'fr','dark']]){
+    await page.setViewportSize({width,height});
+    await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))));
+    await page.evaluate(([lang,color])=>{setLang(lang);document.documentElement.dataset.theme=color;closeSidebar();wfSetSidebarCollapsed(false);if(innerWidth<=1024)wfToggleDesktopSidebar();},[language,theme]);
+    const settings=page.locator('[data-wf-section=settings] .wf-group-toggle'),search=page.locator('#wfSidebarSearch');
+    for(const [selector,name] of icons){
+      if(await settings.getAttribute('aria-expanded')!=='true')await settings.click();
+      const row=page.locator(selector);await row.scrollIntoViewIfNeeded();await checkIcon(row,name);
+      const caption=(await row.locator(':scope > span').nth(1).innerText()).trim();
+      assert.ok(caption&&caption!==labels.get(name),'Shortcut label changes with language');labels.set(name,caption);
+      await page.locator('#wfSidebarSearchToggle').click();await search.fill(caption);
+      const hit=page.locator('#wfSearchResults button').filter({hasText:caption}).filter({has:page.locator('svg.lucide-'+name)}).first();
+      await checkIcon(hit,name);
+      assert.ok((await hit.getAttribute('aria-label')).includes(caption));
+      await search.press('Escape');
     }
   }
 });
@@ -452,4 +544,66 @@ test('an unavailable optional Drive configuration does not block employee sign-i
   const {page}=await app(context,true,{driveGate});await page.locator(user).waitFor();
   assert.equal(await page.evaluate(()=>wfDriveGetClientId()),'');
   release();await page.waitForFunction(()=>wfDriveGetClientId().length>0);
+});
+
+test('staff without company settings can open device privacy from their permitted home on phone and desktop',async t=>{
+  const browser=await launch();t.after(()=>browser.close());
+  const context=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,serviceWorkers:'block'});
+  const {page}=await app(context,false,{keepOwner:true});
+  const gear=page.locator('#headerSettingsBtn'),entry=page.locator('#wfPersonalDeviceSettings'),privacy=page.locator('#wfDevicePrivacy');
+  await page.evaluate(()=>{setLang('en');wfBackupCloseRestoreModal?.();});
+  assert.equal(await gear.getAttribute('aria-label'),'Settings');
+  assert.equal(await entry.count(),0);
+  await gear.click();await page.locator('#page-settings.active').waitFor();assert.equal(await privacy.count(),0);
+  await page.evaluate(async()=>{
+    await WFAccountAccess.service.createAccount({role:'sales',name:'Two sections',username:'privacy_staff',password:'Private-Entry-Test-392',permissions:['invoices.view','products.view']});
+    await WFAccountAccess.service.createAccount({role:'manager',name:'Settings staff',username:'settings_staff',password:'Private-Entry-Test-392',permissions:['invoices.view','reports.view','settings.view']});
+    await WFAccountAccess.service.createAccount({role:'customer',name:'Portal client',username:'privacy_client',password:'Private-Entry-Test-392',permissions:['gallery.view']});
+  });
+  const session=page.locator('#wfAccountSession');
+  assert.equal(await session.locator('small').innerText(),'Owner');assert.match(await session.getAttribute('aria-label'),/Switch account/);
+  await page.evaluate(()=>WFAccountAccess.service.signOut()).catch(()=>{});
+  await page.locator(user).waitFor();assert.equal(await entry.count(),0);
+  await page.locator(user).fill('entry_sales');await page.locator(pass).fill('Sales-Entry-Test-268');await page.locator(submit).click();
+  await page.locator('#page-invoices.active').waitFor();
+  await page.evaluate(()=>{setLang('en');window.closeSidebar();});
+  for(const [width,height,lang] of [[390,844,'en'],[1280,850,'ar']]){
+    await page.setViewportSize({width,height});await page.evaluate(code=>setLang(code),lang);
+    await page.waitForFunction(()=>document.querySelector('#wfPersonalDeviceSettings')?.textContent===WFLocationShare.deviceLabel(document.documentElement.lang));
+    assert.equal(await session.locator('small').textContent(),lang==='en'?'Employee · Sales':'موظف · المبيعات');
+    assert.match(await session.getAttribute('aria-label'),lang==='en'?/Lock and switch account/:/قفل وتبديل الحساب/);
+    assert.equal(await entry.evaluate(el=>!!el.closest('#page-invoices')&&!el.closest('#sidebar')),true);
+    assert.ok(await entry.evaluate(el=>el.getBoundingClientRect().height>=44&&el.getBoundingClientRect().right<=innerWidth+1));
+    assert.equal(await page.evaluate(()=>WFAccountAccess.can('settings.view')||WFAccountAccess.canRoute('settings')),false);
+    if(width<500)await entry.tap();else {await entry.focus();await page.keyboard.press('Enter');}
+    await privacy.locator('.wf-permissions-trigger').waitFor();
+    assert.equal(await privacy.locator('.wf-location-owner-list').count(),0);
+    assert.equal(await page.locator('#page-settings.active').count(),0);
+    await page.keyboard.press('Escape');await privacy.waitFor({state:'detached'});
+    assert.equal(await entry.evaluate(el=>el===document.activeElement),true);
+  }
+  async function switchTo(name){
+    await page.evaluate(()=>WFAccountAccess.service.signOut()).catch(()=>{});
+    await page.locator(user).fill(name);await page.locator(pass).fill('Private-Entry-Test-392');await page.locator(submit).click();
+    await page.waitForFunction(name=>WFAccountAccess.actor()?.username===name&&document.documentElement.dataset.wfAccountState==='ready',name);
+  }
+  await switchTo('privacy_staff');
+  for(const route of ['products','invoices']){
+    await page.evaluate(route=>showPage(route),route);
+    await page.locator('#page-'+route+' .wf-heading-actions #wfPersonalDeviceSettings').waitFor();
+    assert.equal(await page.locator('#wfPersonalDeviceSettings:visible,#headerSettingsBtn:visible').count(),1);
+    await entry.click();await privacy.waitFor();await page.keyboard.press('Escape');
+  }
+  await switchTo('settings_staff');await page.evaluate(()=>{setLang('en');showPage('invoices');});
+  assert.equal(await page.evaluate(()=>WFAccountAccess.can('settings.view')),false);
+  await entry.getByText('Device & privacy',{exact:true}).waitFor();assert.equal(await entry.getAttribute('aria-haspopup'),'dialog');
+  assert.equal(await session.locator('small').textContent(),'Manager');
+  await entry.click();await privacy.waitFor();await page.keyboard.press('Escape');
+  await page.evaluate(()=>showPage('dashboard'));
+  await page.getByRole('button',{name:'Device & privacy',exact:true}).waitFor();
+  assert.equal(await entry.count(),0);assert.equal(await gear.getAttribute('aria-haspopup'),'dialog');
+  await gear.click();await privacy.waitFor();await page.keyboard.press('Escape');assert.equal(await gear.evaluate(el=>el===document.activeElement),true);
+  await switchTo('privacy_client');await page.evaluate(()=>setLang('fr'));
+  await entry.getByText('Appareil et confidentialité',{exact:true}).waitFor();
+  assert.equal(await session.locator('small').textContent(),'Client');assert.match(await session.getAttribute('aria-label'),/Verrouiller et changer de compte/);
 });

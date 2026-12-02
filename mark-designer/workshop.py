@@ -163,6 +163,7 @@ class Handler(SimpleHTTPRequestHandler):
         if len(parts) in (3,4) and parts[:2]==["api","catalog-jobs"]:
             try:
                 if len(parts)==4 and parts[3]=="image":return self.reply(catalog_render.image(parts[2], DATA),"image/png")
+                if len(parts)==4 and parts[3]=="scene":return self.reply(catalog_render.scene(parts[2], DATA),"application/octet-stream")
                 found=catalog_render.status(parts[2],DATA) if len(parts)==3 else None
                 return self.reply({"job":found} if found else {"error":"Unknown render"},code=200 if found else 404)
             except ValueError as e:return self.reply({"error":str(e)},code=400)

@@ -49,14 +49,18 @@ def row(db,id):
     result=db.execute("SELECT id,status,stage,progress FROM jobs WHERE id=?",(id,)).fetchone()
     return dict(result) if result else None
 
-def result_file(root,id):
-    return root / ("catalog-"+id+".png")
+def result_file(root,id,extension=".png"):
+    return root / ("catalog-"+id+extension)
+
+def remove_artifacts(root,id):
+    for extension in (".png",".blend"):
+        result_file(root,id,extension).unlink(missing_ok=True)
 
 def sweep(root,db):
     records=db.execute("SELECT id,updated FROM jobs WHERE status='succeeded' ORDER BY updated DESC").fetchall()
     for i,record in enumerate(records):
         if i>=8 or record["updated"]<time.time()-900:
-            result_file(root,record["id"]).unlink(missing_ok=True)
+            remove_artifacts(root,record["id"])
             update(db,record["id"],"expired","expired")
 
 def start(spec, ident, root):
@@ -85,7 +89,10 @@ def start(spec, ident, root):
 def status(id,root):
     with _lock,closing(database(root)) as db:
         sweep(root,db)
-        return row(db,request_id(id))
+        job=row(db,request_id(id))
+        if job and job["status"]=="succeeded":
+            job["scene_available"]=result_file(root,job["id"],".blend").is_file()
+        return job
 
 def cancel(id,root):
     id=request_id(id)
@@ -100,7 +107,7 @@ def cancel(id,root):
         if child and child.poll() is None:
             child.kill()
             child.wait(timeout=8)
-        result_file(root,id).unlink(missing_ok=True)
+        remove_artifacts(root,id)
         return row(db,id)
 
 def _work(id,root,binary,payload):
@@ -109,10 +116,11 @@ def _work(id,root,binary,payload):
         with tempfile.TemporaryDirectory(dir=root) as tmp:
             folder=Path(tmp)
             source=folder/"model.json"; output=folder/"catalog.png"; marker=folder/"stage"
+            editable=folder/"catalog.blend"
             source.write_bytes(payload)
             with _lock,closing(database(root)) as db:
                 if row(db,id)["status"]=="cancelled":return
-                proc=subprocess.Popen([str(binary),"-b","-noaudio","--factory-startup","--disable-autoexec","--python-exit-code","3","--python",str(_driver),"--",str(source),str(output)],env={**os.environ,"MARK_CATALOG_STAGE":str(marker)},stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,creationflags=getattr(subprocess,"CREATE_NO_WINDOW",0))
+                proc=subprocess.Popen([str(binary),"-b","-noaudio","--factory-startup","--disable-autoexec","--python-exit-code","3","--python",str(_driver),"--",str(source),str(output),"--scene",str(editable)],env={**os.environ,"MARK_CATALOG_STAGE":str(marker)},stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,creationflags=getattr(subprocess,"CREATE_NO_WINDOW",0))
                 _active[id]=proc
                 update(db,id,"running","process_started")
             deadline=time.monotonic()+_deadline
@@ -134,11 +142,16 @@ def _work(id,root,binary,payload):
                 if proc.returncode or not output.is_file() or not 8<output.stat().st_size<=_limit:raise ValueError("render_failed")
                 with output.open("rb") as src:
                     if src.read(8)!=b"\x89PNG\r\n\x1a\n":raise ValueError("invalid_image")
+                if not editable.is_file() or not 12<editable.stat().st_size<=64*1024*1024:raise ValueError("invalid_scene")
+                with editable.open("rb") as src:
+                    if src.read(7)!=b"BLENDER":raise ValueError("invalid_scene")
+                editable.replace(result_file(root,id,".blend"))
                 output.replace(result_file(root,id))
                 update(db,id,"succeeded","complete",100)
                 sweep(root,db)
     except Exception as exc:
         with _lock,closing(database(root)) as db:
+            remove_artifacts(root,id)
             if row(db,id)["status"]!="cancelled":update(db,id,"failed","timeout" if str(exc)=="timeout" else "render_failed")
     finally:
         if proc and proc.poll() is None:
@@ -151,6 +164,12 @@ def image(id,root):
         state=status(id,root)
         if not state or state["status"]!="succeeded":raise ValueError("Image unavailable")
         return result_file(root,request_id(id)).read_bytes()
+
+def scene(id,root):
+    with _lock:
+        job=status(id,root)
+        if not job or not job.get("scene_available"):raise ValueError("Editable scene unavailable")
+        return result_file(root,job["id"],".blend").read_bytes()
 
 def render(spec,work_dir=None):
     root=Path(work_dir or tempfile.gettempdir())

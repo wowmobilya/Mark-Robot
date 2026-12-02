@@ -160,14 +160,18 @@ def ply_edge():
     return material
 
 
-def part_object(part, raw, material, index):
+def part_object(part, raw, material, index, collection):
     name, outline, gauge, plane, origin = part
     vertices, faces = mesh(part)
     data = bpy.data.meshes.new(name)
-    data.from_pydata([tuple(n/1000 for n in p) for p in vertices], [], faces)
+    center = Vector(tuple((min(v[i] for v in vertices)+max(v[i] for v in vertices))/2000 for i in range(3)))
+    data.from_pydata([Vector(v)/1000-center for v in vertices], [], faces)
     data.update()
     obj = bpy.data.objects.new(name, data)
-    bpy.context.collection.objects.link(obj)
+    collection.objects.link(obj)
+    obj.location = center
+    obj["Mark part ID"] = name
+    obj["Thickness (mm)"] = gauge
     obj.data.materials.append(material)
     uv = data.uv_layers.new(name="Physical grain")
     edge_uv = None
@@ -222,11 +226,51 @@ def render_stage(stage):
         Path(marker).write_text(stage, encoding="ascii")
 
 
-def make_scene(spec, path):
+def save_turntable(scene, still_camera, points, center, size, eye, editable):
+    rig = bpy.data.objects.new("Turntable · 4 seconds", None)
+    scene.collection.objects.link(rig)
+    rig.location = center
+    rig.empty_display_size = size*.1
+    camera = still_camera.copy()
+    camera.data = still_camera.data.copy()
+    camera.name = "Turntable camera"
+    scene.collection.objects.link(camera)
+    camera.parent = rig
+    camera.location = eye*size*3.2
+    radial = max(math.hypot(p.x-center.x,p.y-center.y) for p in points)
+    vertical = max(abs(p.z-center.z) for p in points)
+    ratio = scene.render.resolution_x/scene.render.resolution_y
+    camera.data.ortho_scale = 2.22*max(radial,(radial*abs(eye.z)+vertical*math.hypot(eye.x,eye.y))*ratio)
+    scene.frame_start, scene.frame_end, scene.render.fps = 1, 96, 24
+    bpy.context.preferences.edit.keyframe_new_interpolation_type = "LINEAR"
+    for frame, radians in [(1,0), (97,2*math.pi)]:
+        rig.rotation_euler.z = radians
+        rig.keyframe_insert(data_path="rotation_euler", index=2, frame=frame)
+    scene.frame_set(1)
+    scene.camera = camera
+    scene.render.filepath = "//turntable.mp4"
+    if hasattr(scene.render.image_settings, "media_type"):
+        scene.render.image_settings.media_type = "VIDEO"
+    scene.render.image_settings.file_format = "FFMPEG"
+    scene.render.ffmpeg.format = "MPEG4"
+    scene.render.ffmpeg.codec = "H264"
+    bpy.ops.object.select_all(action="DESELECT")
+    bpy.context.view_layer.objects.active = None
+    bpy.ops.wm.save_as_mainfile(filepath=str(editable), compress=False)
+    scene.camera = still_camera
+    if hasattr(scene.render.image_settings, "media_type"):
+        scene.render.image_settings.media_type = "IMAGE"
+
+
+def make_scene(spec, path, editable=None):
     render_stage("geometry")
     parts = validate(spec)
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
+    scene.unit_settings.system = "METRIC"
+    scene.unit_settings.length_unit = "MILLIMETERS"
+    furniture = bpy.data.collections.new(spec.get("name") or "Furniture")
+    scene.collection.children.link(furniture)
     scene.render.engine = "CYCLES"
     scene.cycles.samples = 24
     scene.cycles.use_denoising = True
@@ -255,7 +299,7 @@ def make_scene(spec, path):
                 key = ("oak" if "oak" in mat_name or "بلوط" in mat_name else "mdf" if "mdf" in mat_name and "جوز" not in mat_name and "walnut" not in mat_name else "american_walnut",key[1])
         if key not in mats:
             mats[key] = surface(*key)
-        points.extend(part_object(part,row,mats[key],i))
+        points.extend(part_object(part,row,mats[key],i,furniture))
     render_stage("lighting")
     lo = Vector(tuple(min(v[i] for v in points) for i in range(3)))
     hi = Vector(tuple(max(v[i] for v in points) for i in range(3)))
@@ -289,6 +333,10 @@ def make_scene(spec, path):
     camera_data.ortho_scale=max(max(xs)-min(xs),(max(ys)-min(ys))*ratio)*1.21
     camera.location += right*((min(xs)+max(xs))/2)+up*((min(ys)+max(ys))/2)
     camera_data.clip_end=max(100,size*120)
+    if editable is not None:
+        save_turntable(scene,camera,points,mid,size,eye,editable)
+        scene.render.image_settings.file_format = "PNG" if path.suffix.lower()==".png" else "JPEG"
+        scene.render.filepath = str(path)
     render_stage("rendering")
     bpy.ops.render.render(write_still=True)
     render_stage("image_written")
@@ -297,8 +345,10 @@ def make_scene(spec, path):
 if __name__ == "__main__":
     parser=argparse.ArgumentParser()
     parser.add_argument("model",type=Path);parser.add_argument("output",type=Path)
+    parser.add_argument("--scene",type=Path,help="Also save the editable Blender studio scene.")
     args=parser.parse_args(sys.argv[sys.argv.index("--")+1:])
+    if args.scene and args.scene.suffix.lower()!=".blend":parser.error("Use a .blend scene path.")
     if args.model.stat().st_size>32*1024*1024 or args.output.suffix.lower() not in {".jpg",".jpeg",".png"}:
         parser.error("Use a bounded JSON model and a JPEG or PNG output path.")
     source=json.loads(args.model.read_text(encoding="utf-8-sig"))
-    make_scene(source.get("model",source),args.output.resolve())
+    make_scene(source.get("model",source),args.output.resolve(),args.scene.resolve() if args.scene else None)

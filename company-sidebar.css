@@ -1,6 +1,10 @@
 /* Company navigation uses the shell's shared surface, focus and selected-state colours.
    Keep the compact icon rail, printable pages and fullscreen workspaces on their own rules. */
 @media screen {
+  html:root {
+    /* Preserve one full touch target on the exposed page beside a phone drawer. */
+    --wf-company-drawer-width: min(320px, max(280px, 80vw), calc(100vw - 44px));
+  }
   html body #sidebar:not(.wf-icon-rail) {
     --sidebar-edge: clamp(8px, 1vw, 14px);
     padding-inline: var(--sidebar-edge) !important;
@@ -187,6 +191,14 @@
     overflow-wrap: anywhere;
   }
   #sidebar #wfSearchResults .wf-result-icon { grid-column: 1; grid-row: 1 / 3; }
+  /* Some destinations supply plain SVG, others use the shared Lucide wrapper. */
+  #sidebar :is(.nav-icon,.wf-result-icon) > :is(svg,.wf-ui-icon) {
+    display: inline-grid; place-items: center; inline-size: 20px; block-size: 20px; flex: none;
+  }
+  #sidebar :is(.nav-icon,.wf-result-icon) > svg,
+  #sidebar :is(.nav-icon,.wf-result-icon) > .wf-ui-icon > svg {
+    display: block; inline-size: 20px; block-size: 20px;
+  }
   #sidebar #wfSearchResults .wf-result-icon img {
     display: block; inline-size: 20px; block-size: 20px; object-fit: contain;
   }
@@ -253,12 +265,12 @@
   html body #sidebar.wf-icon-rail #wfAccountSession .wf-founder-check:not([hidden]) {
     position: absolute; inset-block-start: 3px; inset-inline-end: 2px;
   }
-  html:root { --side-w: clamp(280px, 23vw, 336px); }
+  html:root { --side-w: clamp(300px, 22vw, 320px); }
 }
 @media screen and (max-width: 1024px) {
   html body #sidebar:not(.wf-icon-rail) {
-    width: min(360px, calc(100vw - 24px)) !important;
-    max-width: calc(100vw - 24px) !important;
+    width: var(--wf-company-drawer-width) !important;
+    max-width: var(--wf-company-drawer-width) !important;
   }
   #sidebar > .wf-search-inline input { font-size: 16px !important; }
 }
@@ -273,7 +285,7 @@
     --drawer-closed-x: 100%;
     top: 0 !important; bottom: 0 !important;
     height: auto !important; max-height: min(100dvh, var(--drawer-viewport, 100dvh)) !important;
-    width: min(360px, calc(100vw - 24px)) !important;
+    width: var(--wf-company-drawer-width) !important;
     padding-block-start: max(10px, env(safe-area-inset-top, 0px)) !important;
     touch-action: pan-y; z-index: 1200 !important;
     transform: translateX(var(--drawer-closed-x)) !important;

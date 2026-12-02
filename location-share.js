@@ -4,6 +4,8 @@
   const doc=root.document,ui=root.WFDeviceUI;if(!ui||root.WFLocationShare)return;
   const languages=['ar','en','tr','fr','ru'];
   const copy={
+    device:['الجهاز والخصوصية','Device & privacy','Cihaz ve gizlilik','Appareil et confidentialité','Устройство и конфиденциальность'],
+    deviceDescription:['أذونات هذا الجهاز ومشاركة الموقع','Device permissions and location sharing','Cihaz izinleri ve konum paylaşımı','Autorisations de l’appareil et partage de position','Разрешения устройства и передача местоположения'],
     title:['موقعي للإدارة','My location for management','Yönetimle konum paylaşımı','Ma position pour la direction','Моё местоположение для руководства'],
     recipient:['يرى هذه المشاركة مالك شركتك ومسؤولو منصة مارك المخوّلون.','Your company owner and authorized Mark platform administrators can see this share.','Bu paylaşımı şirket sahibi ve yetkili Mark platformu yöneticileri görebilir.','Le propriétaire de votre société et les administrateurs Mark autorisés peuvent voir ce partage.','Эти данные доступны владельцу вашей компании и уполномоченным администраторам платформы Mark.'],
     intro:['مشاركة اختيارية لموقعك الحالي، تُتاح لمدة 24 ساعة. راجع التفاصيل ثم أكّد الإرسال. يمكنك حذف المشاركة.','Optionally share your current location for 24 hours. Review the details, then confirm sending. You can delete the share.','Güncel konumunuzu isteğe bağlı olarak 24 saat paylaşın. Ayrıntıları inceleyip gönderimi onaylayın. Paylaşımı silebilirsiniz.','Partagez votre position actuelle, si vous le souhaitez, pendant 24 heures. Vérifiez les détails avant de confirmer. Vous pouvez supprimer ce partage.','При желании поделитесь текущим местоположением на 24 часа. Проверьте данные и подтвердите отправку. Публикацию можно удалить.'],
@@ -51,7 +53,7 @@
   const limits={country:120,region:120,city:120,district:120,street:200,postalCode:32,details:300};
   const uuid=value=>typeof value==='string'&&/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(value);
   const word=(key,lang)=>copy[key]?.[languages.indexOf(lang)]||copy[key]?.[1]||key;
-  const make=ui.element,mounted=new WeakMap();let active=null,sidebarTools=null;
+  const make=ui.element,mounted=new WeakMap();let active=null,deviceView=null,settingsCard=null;
   function cloud(){return root.WFCloud?.getSnapshot?.();}
   function authenticated(){
     const state=cloud(),access=root.WFAccountAccess?.service?.getSnapshot?.();
@@ -236,24 +238,74 @@
     view.timer=setInterval(()=>{if(live()&&doc.visibilityState==='visible'){try{externalGuard?.();load(view.offset);}catch{dialog.dismiss();}}},15000);load(0);
     return {close:()=>dialog.dismiss()};
   }
-  function refreshTools(){
-    const sidebar=doc.getElementById('sidebar');
-    if(sidebar&&!sidebarTools){
-      sidebarTools=make('div','wf-location-tools');const permissions=make('button');permissions.dataset.wfAppPermissions='';root.WFAppPermissions?.mount?.(permissions);
-      const sharing=make('button');mount(sharing);const list=action('',()=>{
-        if(!authenticated()||cloud().currentAccount?.role!=='owner')return;const initial=scope(),workspaceId=cloud().workspaceId;
-        const guard=()=>{if(!authenticated()||scope()!==initial||cloud().currentAccount?.role!=='owner')throw Object.assign(new Error('SESSION_CHANGED'),{local:true});};
-        openList({request:data=>root.WFCloud.request('location.list',data,{assertAuthorized:guard}),workspaceId,trigger:list,guard});
-      });list.classList.add('wf-location-owner-list');list.append(icon(),make('span'));
-      sidebarTools.append(permissions,sharing,list);sidebar.append(sidebarTools);
+  function canOpenDeviceSettings(){
+    const account=root.WFAccountAccess?.service?.getSnapshot?.()?.currentAccount;
+    return doc.documentElement.dataset.wfAccountState==='ready'&&account?.status==='active';
+  }
+  function closeDeviceSettings(){
+    if(!deviceView)return;
+    if(active&&deviceView.dialog.node.contains(active.dialog.node))close();
+    const permissions=deviceView.dialog.node.querySelector('#wfAppPermissions[open]');
+    if(permissions)permissions.close();
+    deviceView.dialog.dismiss();
+  }
+  function openDeviceSettings(trigger){
+    if(!canOpenDeviceSettings())return false;
+    if(deviceView)return true;
+    const lang=ui.language(),initial=scope(),dialog=ui.dialog(trigger,'wfDevicePrivacy',lang,word('close',lang),()=>{deviceView=null;});
+    dialog.title.textContent=word('device',lang);
+    deviceView={dialog,initial};
+    const tools=make('div','wf-device-privacy-actions');
+    const permissions=make('button');root.WFAppPermissions?.mount?.(permissions);
+    if(root.WFAppPermissions)tools.append(permissions);
+    if(authenticated()){
+      const sharing=make('button');mount(sharing);tools.append(sharing);
+      if(cloud().currentAccount.role==='owner'){
+        const list=action('',()=>{
+          if(!authenticated()||scope()!==initial||cloud().currentAccount.role!=='owner')return;
+          const workspaceId=cloud().workspaceId;
+          const guard=()=>{if(!authenticated()||scope()!==initial||cloud().currentAccount?.role!=='owner')throw Object.assign(new Error('SESSION_CHANGED'),{local:true});};
+          openList({request:data=>root.WFCloud.request('location.list',data,{assertAuthorized:guard}),workspaceId,trigger:list,guard});
+        });
+        list.classList.add('wf-location-owner-list');list.setAttribute('aria-haspopup','dialog');
+        list.append(icon(),make('span','',word('list',lang)));tools.append(list);
+      }
     }
-    if(sidebarTools){sidebarTools.hidden=!authenticated();sidebarTools.querySelector('.wf-location-owner-list').hidden=cloud()?.currentAccount?.role!=='owner';sidebarTools.querySelector('.wf-location-owner-list span').textContent=word('list',ui.language());}
+    dialog.panel.append(tools);return true;
+  }
+  function refreshTools(){
+    const tabs=doc.querySelector('#page-settings .tabs');
+    if(tabs&&!settingsCard){
+      const button=action('',()=>{if(root.WFAccountAccess?.can?.('settings.view')!==false)openDeviceSettings(button);},'tab-btn');
+      button.id='wf-settings-tab-device-privacy';button.dataset.wfPermission='settings.view';
+      button.setAttribute('aria-haspopup','dialog');button.setAttribute('aria-controls','wfDevicePrivacy');
+      const label=make('span'),description=make('small','wf-settings-card-description');
+      label.id='wf-settings-label-device-privacy';button.setAttribute('aria-labelledby',label.id);
+      description.id='wf-settings-description-device-privacy';button.setAttribute('aria-describedby',description.id);
+      const symbol=make('span','wf-ui-icon');symbol.setAttribute('aria-hidden','true');symbol.append(ui.icon('settings'));
+      button.append(symbol,label,description);
+      const appearance=tabs.querySelector('[onclick*="appearance"]');
+      if(appearance)appearance.after(button);else tabs.append(button);
+      settingsCard={button,label,description};
+    }
+    if(settingsCard){
+      settingsCard.label.textContent=word('device',ui.language());
+      settingsCard.description.textContent=word('deviceDescription',ui.language());
+      settingsCard.button.hidden=!canOpenDeviceSettings()||root.WFAccountAccess?.can?.('settings.view')===false;
+    }
     for(const button of doc.querySelectorAll('[data-wf-location-share]')){if(!mounted.has(button))mount(button);else button.querySelector('span').textContent=word('title',ui.language());}
   }
-  function identityChanged(){if(active?.kind==='share'&&active.initial!==scope())close();else if(active?.kind==='list')try{active.externalGuard?.();}catch{close();}refreshTools();}
+  function identityChanged(){
+    if(deviceView&&(!canOpenDeviceSettings()||deviceView.initial!==scope()))closeDeviceSettings();
+    if(active?.kind==='share'&&active.initial!==scope())close();
+    else if(active?.kind==='list')try{active.externalGuard?.();}catch{close();}
+    refreshTools();
+  }
+  function closeAll(){closeDeviceSettings();close();}
   root.addEventListener('wf-cloud-session-change',identityChanged);root.addEventListener('wf-account-access-change',identityChanged);
-  root.addEventListener('pagehide',close);root.addEventListener('hashchange',close);root.addEventListener('popstate',close);
-  new MutationObserver(()=>{close();refreshTools();}).observe(doc.documentElement,{attributes:true,attributeFilter:['lang']});
-  root.WFLocationShare=Object.freeze({mount,open,openList,close,state,label:language=>word('list',ui.language(language))});
+  root.addEventListener('pagehide',closeAll);root.addEventListener('hashchange',closeAll);root.addEventListener('popstate',closeAll);
+  new MutationObserver(()=>{closeAll();refreshTools();}).observe(doc.documentElement,{attributes:true,attributeFilter:['lang']});
+  root.WFLocationShare=Object.freeze({mount,open,openList,close,state,openDeviceSettings,canOpenDeviceSettings,
+    deviceLabel:language=>word('device',ui.language(language)),label:language=>word('list',ui.language(language))});
   if(doc.readyState==='loading')doc.addEventListener('DOMContentLoaded',refreshTools,{once:true});else refreshTools();
 })(window);

@@ -399,7 +399,7 @@
     empty.hidden = matchingItems.length !== 0;
   }
   for (const [button, step] of [[previous, -1], [next, 1]]) {
-    button.addEventListener('click', () => {
+    button?.addEventListener('click', () => {
       activePage += step;
       filter();
       if (button.disabled) (step > 0 ? previous : next).focus();
@@ -560,7 +560,7 @@
       if(expander.title!==label)expander.title=label;
     });
     if(rail&&!directory){filter();submenus.forEach(({parent,row,expander})=>{if(row.hidden!==parent.hidden)row.hidden=parent.hidden;if(!expander.hidden)expander.hidden=true;});return;}
-    if(!pager.hidden)pager.hidden=true;
+    if(pager&&!pager.hidden)pager.hidden=true;
     if(nav.classList.contains('wf-nav-paged'))nav.classList.remove('wf-nav-paged');
     const nestedSources=new Set();
     if(directory)for(const entry of submenus)if(permittedItems.includes(entry.parent)){
@@ -653,19 +653,27 @@
   function terms(text){
     return normalize(text).replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ـ/g,'');
   }
+  const searchIndex=new WeakMap();
   function renderResults(){
     const query=terms(search.value.trim());
     const words=query.split(/\s+/);
-    const matches=items.filter(permitted).map(item=>{
+    const matches=[];
+    for(const item of items){
       const caption=item.children[1]?.textContent.trim()||item.getAttribute('aria-label')||item.textContent.trim();
-      const name=terms(caption),group=item.closest('.wf-nav-group');
-      const key=ownKey(item)||'',section=directory&&group?sectionName(group):'';
-      const keywords=directory?terms([name,section,aliases[key],aliases[item.id],key.replace(/[-_]/g,' ')].filter(Boolean).join(' ')):name;
-      const score=name===query?4:name.startsWith(query)?3:name.includes(query)?2:1;
-      return {item,caption,section,keywords,score};
-    }).filter(entry=>words.every(word=>entry.keywords.includes(word))).sort((a,b)=>b.score-a.score);
-    results.replaceChildren();
-    for(const {item,caption,section} of matches){
+      const key=ownKey(item)||'',group=item.closest('.wf-nav-group'),section=directory&&group?sectionName(group):'';
+      let entry=searchIndex.get(item);
+      if(!entry||entry.caption!==caption||entry.key!==key||entry.id!==item.id||entry.section!==section||entry.lang!==root.lang){
+        const name=terms(caption);
+        const keywords=directory?terms([name,section,aliases[key],aliases[item.id],key.replace(/[-_]/g,' ')].filter(Boolean).join(' ')):name;
+        entry={item,caption,section,key,id:item.id,lang:root.lang,name,keywords};searchIndex.set(item,entry);
+      }
+      if(!words.every(word=>entry.keywords.includes(word))||!permitted(item))continue;
+      const score=entry.name===query?4:entry.name.startsWith(query)?3:entry.name.includes(query)?2:1;
+      matches.push({entry,score});
+    }
+    matches.sort((a,b)=>b.score-a.score);
+    const rendered=[];
+    for(const {entry:{item,caption,section}} of matches){
       const result=document.createElement('button');
       const icon=document.createElement('span');
       icon.className='wf-result-icon';
@@ -685,8 +693,9 @@
         if(directory){if(parent)navigationActions.get(item)?.call(item);else item.click();}
         else {item.onclick?.call(item);if(parent)item.focus();}
       };
-      results.append(result);
+      rendered.push(result);
     }
+    results.replaceChildren(...rendered);
     if(!matches.length)results.textContent=empty.textContent;
     if(resultStatus){
       const label={ar:'النتائج',en:'Results',tr:'Sonuçlar',fr:'Résultats',ru:'Результаты'}[root.lang]||'Results';
