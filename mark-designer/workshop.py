@@ -22,7 +22,7 @@ from design_tools import render_svg
 from local_brief import interpret_brief
 from hardware import list_hardware,save_hardware
 from local_classifier import classify_image
-from local_qwen import photo_review
+from local_qwen import endpoint as qwen_endpoint, photo_review
 
 APP=Path(__file__).resolve().parent
 DATA=Path(os.getenv("MARK_DESIGNER_DATA_DIR",Path.home()/".mark-designer"/"workshop"))
@@ -142,6 +142,7 @@ class Handler(SimpleHTTPRequestHandler):
         path=urlsplit(self.path).path
         if not path.startswith("/api/"):return super().do_GET()
         parts=path.strip("/").split("/")
+        if parts==["api","local-inference"]:return self.reply({"qwen_configured":bool(qwen_endpoint())})
         if parts[:2]==["api","cad-references"]:
             entries=cad_references.catalog(DATA)
             if len(parts)==2:return self.reply({"items":[{k:v for k,v in row.items() if k!="file"} for row in entries]})

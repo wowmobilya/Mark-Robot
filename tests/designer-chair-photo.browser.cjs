@@ -76,6 +76,20 @@ for(const suggested of [true,false])test('photo to editable armchair frame '+(su
   assert.equal(await page.locator('#width').inputValue(),'780');
 });
 
+test('local visual cues follow the language while a partial view keeps the category open',async t=>{
+  const page=await open(t,{family:'bed',source:'local_ai',score:.33,visual_review:{source:'local_qwen',family:'unknown',view:'partial',features:['seat_webbing','armrests']}});
+  const image=await page.evaluate(()=>{
+    const c=document.createElement('canvas');c.width=c.height=70;c.getContext('2d').fillRect(2,5,30,40);
+    return c.toDataURL('image/png').split(',')[1];
+  });
+  await page.locator('#file').setInputFiles({name:'partial.png',mimeType:'image/png',buffer:Buffer.from(image,'base64')});
+  await page.locator('#matches select').waitFor({state:'attached'});
+  assert.equal(await page.locator('#matches select').inputValue(),'');
+  assert.match(await page.locator('#analysis').textContent(),/Local visual review · seat webbing, armrests/);
+  await page.locator('#studioLanguage').selectOption('ar');
+  assert.match(await page.locator('#analysis').textContent(),/أشرطة مقعد، مسندا ذراع/);
+});
+
 test('on-device CLIP suggestions on independently supplied chair photos',{skip:!process.env.DESIGNER_CHAIR_PHOTOS||!process.env.DESIGNER_CLIP_WEIGHTS},async t=>{
   const photos=JSON.parse(process.env.DESIGNER_CHAIR_PHOTOS);
   const page=await open(t,null,process.env.DESIGNER_CLIP_WEIGHTS);
