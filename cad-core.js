@@ -217,16 +217,23 @@
     if(scope?.canEdit!==true||typeof scope.companyId!=='string'||!scope.companyId||typeof scope.userId!=='string'||!scope.userId) return '';
     return JSON.stringify([scope.companyId,scope.userId]);
   }
-  function template(key,t) {
+  function template(key,t,dimensions) {
     const part=(id,name,width,height,x,y,quantity=1)=>({id,name:t(name),type:'panel',width,height,x,y,quantity,material:''});
     if(key==='shelf')return [part('sides','side',280,720,0,0,2),part('shelves','shelfBoard',564,280,340,0,3)];
-    if(key==='sofa')return [
-      part('base','sofaBase',1800,720,0,0),
-      part('rear','back',1800,510,0,810),
-      part('arms','sofaArm',800,520,1880,0,2),
-      {...part('seatPads','seatPad',600,650,1880,600,3),type:'rounded',radius:35},
-      {...part('backPads','backPad',600,460,2580,600,3),type:'rounded',radius:30}
-    ];
+    if(key==='sofa'){
+      const {width=2280,depth=950,arm=240,seatDepth=600}=dimensions||{};
+      const span=width-2*arm;
+      if(![width,depth,arm,seatDepth].every(Number.isFinite)||width>5000||depth>2000||
+        arm<50||span<900||seatDepth<300||depth-seatDepth<80)fail('badGeometry');
+      const lowerY=depth+80,armsX=span+80,cushionsX=armsX+depth+80;
+      return [
+        part('base','sofaBase',span,depth,0,0),
+        part('rear','back',span,510,0,lowerY),
+        part('arms','sofaArm',depth,arm,armsX,0,2),
+        {...part('seatPads','seatPad',span/3,seatDepth,cushionsX,0,3),type:'rounded',radius:35},
+        {...part('backPads','backPad',span/3,460,cushionsX,seatDepth+80,3),type:'rounded',radius:30}
+      ];
+    }
     if(key==='desk')return [{...part('top','deskTop',1200,650,0,0),type:'rounded',radius:45},part('ends','side',600,710,1260,0,2)];
     if(key==='cabinet')return [part('sides','side',560,720,0,0,2),part('panels','shelfBoard',764,560,620,0,2),part('back','back',800,720,1444,0)];
     fail('invalidProject');

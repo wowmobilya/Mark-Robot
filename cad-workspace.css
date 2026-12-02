@@ -418,10 +418,6 @@ body:has(#page-cad.active) #mainContent { transition:none!important; }
 #page-cad.active .wf-cad:is([data-tool-edge=top],[data-tool-edge=bottom]) .cad-command-drawer > summary {left:clamp(54px,var(--cad-tool-position),calc(100% - 54px));transform:translateX(-50%);}
 #page-cad.active .wf-cad[data-tool-edge=top] .cad-command-drawer > summary {top:0;border-radius:0 0 12px 12px;left:clamp(86px,var(--cad-tool-position),calc(100% - 86px));}
 #page-cad.active .wf-cad[data-tool-edge=bottom] .cad-command-drawer > summary {bottom:0;border-radius:12px 12px 0 0;left:clamp(50%,var(--cad-tool-position),calc(100% - 148px));}
-#page-cad.active .wf-cad[data-tool-edge=left] .cad-command-panel {inset-inline:auto;left:54px;}
-#page-cad.active .wf-cad[data-tool-edge=right] .cad-command-panel {inset-inline:auto;right:54px;}
-#page-cad.active .wf-cad[data-tool-edge=top] .cad-command-panel {top:54px;}
-#page-cad.active .wf-cad[data-tool-edge=bottom] .cad-command-panel {bottom:54px;}
 #page-cad.active .cad-command-panel {
   inline-size:min(252px,65%); padding:8px; border-radius:16px;
   overflow-x:hidden; overflow-y:auto; scrollbar-width:thin;
@@ -442,19 +438,47 @@ body:has(#page-cad.active) #mainContent { transition:none!important; }
 .wf-cad .cad-camera .cad-camera-grid {pointer-events:none;position:absolute;inset:0;display:none;background-image:linear-gradient(to right,transparent calc(100% - 1px),#ffffff5c 0),linear-gradient(to bottom,transparent calc(100% - 1px),#ffffff5c 0);background-size:33.3333% 33.3333%;}
 .wf-cad .cad-camera-gridded .cad-camera-grid {display:block;}
 
-/* The drawer scrolls independently of the drawing and keeps its close action visible. */
+/* The drawer opens inward from the dock and scrolls independently of the drawing. */
 #page-cad.active .cad-command-panel {
-  inset-block:0; inline-size:min(288px,66%,calc(100% - 70px));
-  align-content:start; gap:8px; padding:0 10px 12px;
-  border-radius:0 0 14px 14px;
+  --cad-panel-enter-x:-14px; --cad-panel-enter-y:0px;
+  inset-block:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-bottom));
+  inline-size:min(312px,68%,calc(100% - 70px));
+  align-content:start; gap:10px; padding:0 12px 12px;
+  border:1px solid var(--border,var(--cad-rule)); border-radius:20px;
   background:var(--card,#fff); color:var(--text,#17303d);
+  box-shadow:0 16px 42px #102d3d38,0 3px 10px #102d3d20;
 }
-#page-cad.active .wf-cad[data-tool-edge=top] .cad-command-panel { inset-block-start:50px; }
-#page-cad.active .wf-cad[data-tool-edge=bottom] .cad-command-panel { inset-block-end:50px; }
+#page-cad.active .wf-cad[dir=rtl] .cad-command-panel { --cad-panel-enter-x:14px; }
+#page-cad.active .wf-cad[data-tool-edge=left] .cad-command-panel {
+  inset-inline:auto; left:max(54px,env(safe-area-inset-left)); --cad-panel-enter-x:-14px;
+}
+#page-cad.active .wf-cad[data-tool-edge=right] .cad-command-panel {
+  inset-inline:auto; right:max(54px,env(safe-area-inset-right)); --cad-panel-enter-x:14px;
+}
+#page-cad.active .wf-cad:is([data-tool-edge=top],[data-tool-edge=bottom]) .cad-command-panel {
+  --cad-panel-enter-x:0px;
+  inset-inline:max(8px,env(safe-area-inset-left)) max(8px,env(safe-area-inset-right)); margin-inline:auto;
+  inline-size:min(440px,calc(100% - 32px)); max-block-size:min(70dvh,calc(100% - 68px));
+}
+#page-cad.active .wf-cad[data-tool-edge=top] .cad-command-panel {
+  inset-block:max(54px,env(safe-area-inset-top)) auto; --cad-panel-enter-y:-14px;
+}
+#page-cad.active .wf-cad[data-tool-edge=bottom] .cad-command-panel {
+  inset-block:auto max(54px,env(safe-area-inset-bottom)); --cad-panel-enter-y:14px;
+}
+@media (prefers-reduced-motion:no-preference) {
+  #page-cad.active .cad-command-drawer[open] .cad-command-panel {
+    animation:cad-panel-open 180ms cubic-bezier(.22,.7,.25,1) both;
+  }
+  @keyframes cad-panel-open {
+    from {opacity:0;transform:translate(var(--cad-panel-enter-x),var(--cad-panel-enter-y));}
+    to {opacity:1;transform:translate(0,0);}
+  }
+}
 #page-cad.active .cad-drawer-header {
   position:sticky; inset-block-start:0; z-index:1;
   display:flex; align-items:center; justify-content:space-between; gap:8px;
-  margin-inline:-10px; padding:6px 10px;
+  margin-inline:-12px; padding:8px 12px;
   background:var(--card,#fff); border-block-end:1px solid var(--border,#c5d3d8);
 }
 #page-cad.active .cad-drawer-header button { min-block-size:44px; }
@@ -471,6 +495,9 @@ body:has(#page-cad.active) #mainContent { transition:none!important; }
 }
 #page-cad.active .cad-command-panel .cad-tools { padding:0; border:0; background:transparent; }
 #page-cad.active .cad-command-panel .cad-button:not(.cad-primary) { border-color:transparent; text-align:start; justify-content:flex-start; }
+#page-cad.active .cad-command-panel .cad-button:not(.cad-primary):is(:hover,:active) {
+  background:color-mix(in srgb,var(--brand-primary,#153847) 9%,var(--card,#fff));
+}
 #page-cad.active .cad-command-panel > [data-cad-action=photoTrace] {
   justify-content:flex-start; min-block-size:48px; border-radius:12px;
   background:var(--brand-primary,#153847); border-color:var(--brand-primary,#153847); color:white;
@@ -550,3 +577,14 @@ body:has(#page-cad.active) #mainContent { transition:none!important; }
 
 #page-cad.active .cad-command-drawer > summary {cursor:grab;-webkit-touch-callout:none}
 #page-cad.active .cad-command-drawer > summary.cad-dock-dragging {cursor:grabbing;z-index:12;will-change:translate}
+.wf-cad .cad-dimension-dialog {
+  position:fixed; inset:0; margin:auto; box-sizing:border-box;
+  inline-size:min(24rem,calc(100% - 2rem)); max-block-size:calc(100dvh - 2rem);
+  overflow:auto; padding:1rem; border-radius:20px;
+  background:var(--card,#fff); color:var(--text,var(--cad-ink));
+}
+.wf-cad .cad-dimension-dialog h3 {margin:0 0 .75rem}
+.wf-cad .cad-dimension-dialog .cad-properties {display:block;margin:0}
+.wf-cad .cad-dimension-dialog input {min-block-size:48px;font-size:1.15rem}
+.wf-cad .cad-dimension-actions {display:flex;justify-content:flex-end;gap:.5rem;flex-wrap:wrap}
+.wf-cad .cad-dimension-actions button {min-block-size:44px}

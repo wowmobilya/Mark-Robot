@@ -79,3 +79,13 @@ test('all-or-nothing DXF is bounded by the part and vertex budgets',()=>{
   const result=cad.importDxf(source(circleEntity+'0\nLWPOLYLINE\n70\n1\n90\n129\n'+v));
   assert.equal(result.parts.length,0);assert.equal(result.issues[0].code,'tooLarge');
 });
+
+test('sofa template sizes the editable parts from the supplied dimensions',()=>{
+  const parts=cad.template('sofa',key=>key,{width:2100,depth:850,arm:150,seatDepth:565});
+  assert.deepEqual(parts.map(({width,height,quantity})=>[width,height,quantity]),[
+    [1800,850,1],[1800,510,1],[850,150,2],[600,565,3],[600,460,3]
+  ]);
+  const validated=cad.validateProject(project(parts));
+  assert.equal(cad.exportDxf(validated).match(/LWPOLYLINE/g).length,5);
+  assert.throws(()=>cad.template('sofa',key=>key,{width:1000,arm:250}),/badGeometry/);
+});

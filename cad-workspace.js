@@ -640,12 +640,38 @@
       heading.id=prefix+'-sheet-heading';dialog.setAttribute('aria-labelledby',heading.id);
       dialog.append(heading,el('p','cad-muted',t('sheetNotice')),settings,notice,actions,results);
       dialog.addEventListener('close',()=>dialog.remove(),{once:true});surface.append(dialog);dialog.showModal();
+      calculate.click();
     }
-    function addTemplate(key){
+    function insertTemplate(key,dimensions){
       if(!beforeAction())return;
       const offset=project.parts.length?Math.max(...project.parts.map(p=>p.x+core.size(p).width))+100:0;
-      const parts=core.template(key,t).map(p=>({...p,id:id(),x:p.x+offset}));
+      const parts=core.template(key,t,dimensions).map(p=>({...p,id:id(),x:p.x+offset}));
       commit({...project,name:project.parts.length?project.name:t(key),parts:[...project.parts,...parts]},parts[0].id,{fit:true});
+    }
+    function addTemplate(key){
+      if(key!=='sofa'){insertTemplate(key);return;}
+      if(!beforeAction())return;
+      const dialog=el('dialog','cad-sheet-dialog');
+      const title=el('h3','',t('sofa'));title.id=prefix+'-sofa-title';
+      dialog.setAttribute('aria-labelledby',title.id);
+      const settings=el('div','cad-sheet-settings'),fields={};
+      for(const [name,value] of Object.entries({width:2280,depth:950,arm:240,seatDepth:600})){
+        const fieldKey=name==='arm'?'sofaArmWidth':'sofa'+name[0].toUpperCase()+name.slice(1);
+        const measure=field(fieldKey,value,'number');measure.input.min='1';measure.input.required=true;
+        fields[name]=measure.input;settings.append(measure.label);
+      }
+      const notice=el('p','cad-status');notice.setAttribute('role','status');
+      const actions=el('div','cad-photo-actions');
+      actions.append(btn('apply',()=>{
+        if(!Object.values(fields).every(input=>input.reportValidity()))return;
+        try{
+          insertTemplate('sofa',Object.fromEntries(Object.entries(fields).map(([name,input])=>[name,input.valueAsNumber])));
+          dialog.close();
+        }catch{notice.textContent=t('sofaDimensionsInvalid');}
+      },{primary:true}),btn('cancel',()=>dialog.close()));
+      dialog.append(title,el('p','cad-muted',t('sofaDimensionsHint')),settings,notice,actions);
+      dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+      surface.append(dialog);dialog.showModal();
     }
     function selectPart(partId){
       if(!beforeAction())return false;
@@ -1444,7 +1470,7 @@
       const part=getPart(),owner=epoch,version=revision;
       if(!part)return;
       const current=core.size(part)[axis],caption=part.type==='circle'?t('diameter'):t(axis);
-      const dialog=el('dialog','cad-photo-dialog'),form=el('form','cad-properties');
+      const dialog=el('dialog','cad-photo-dialog cad-dimension-dialog'),form=el('form','cad-properties');
       const f=field('quickDimension',String(current),'number',caption+' (mm)');
       f.input.min='0';f.input.step='any';f.input.dir='ltr';f.input.inputMode='decimal';f.input.required=true;
       const notice=el('p','cad-status');notice.setAttribute('role','status');
@@ -1467,7 +1493,10 @@
       },{primary:true});
       const cancel=btn('cancel',()=>dialog.close());
       form.append(f.label);form.addEventListener('submit',event=>{event.preventDefault();apply.click();});
-      dialog.append(el('h3','',caption),form,notice,apply,cancel);
+      const title=el('h3','',caption);title.id=prefix+'-dimension-title';
+      dialog.setAttribute('aria-labelledby',title.id);
+      const actions=el('div','cad-dimension-actions');actions.append(cancel,apply);
+      dialog.append(title,form,notice,actions);
       dialog.addEventListener('close',()=>dialog.remove(),{once:true});
       surface.append(dialog);dialog.showModal();f.input.focus();f.input.select();
     }
