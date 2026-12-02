@@ -678,7 +678,24 @@
       const layers=field('assemblyParts',undefined,'select');
       layers.input.append(option('all',t('finishedSeating')),option('frame',t('sofaFrame')));
       settings.append(layers.label);
-      const spec=()=>({...Object.fromEntries(Object.entries(inputs).map(([k,input])=>[k,input.valueAsNumber])),frameOnly:layers.input.value==='frame'});
+      const profiles=el('fieldset','cad-seating-profiles'),profileGrid=el('div','cad-sheet-settings'),arms={};
+      profiles.append(el('legend','',t('armProfiles')),profileGrid);
+      for(const side of ['left','right']){
+        const shape=field(side+'SofaArm',undefined,'select'),radius=field('armRadius',20,'number');
+        shape.input.append(option('straight',t('straightArm')),option('rounded',t('roundedArm')));
+        shape.input.value='rounded';radius.input.min='0.001';
+        arms[side]={shape,radius};profileGrid.append(shape.label,radius.label);
+      }
+      settings.append(profiles);
+      function armValues(){
+        profiles.hidden=layers.input.value==='frame';
+        return Object.fromEntries(Object.entries(arms).map(([side,{shape,radius}])=>{
+          radius.label.hidden=shape.input.value==='straight';
+          radius.input.max=Math.min(inputs.arm.valueAsNumber,inputs.depth.valueAsNumber)/2||'';
+          return [side+'ArmRadius',radius.label.hidden?0:radius.input.valueAsNumber];
+        }));
+      }
+      const spec=()=>({...armValues(),...Object.fromEntries(Object.entries(inputs).map(([k,input])=>[k,input.valueAsNumber])),frameOnly:layers.input.value==='frame'});
       const apply=btn('apply',()=>{insertTemplate(key,spec());dialog.close();},{primary:true});
       let drag=null,frameRequest=0,planScale=1,cutPieces=[];
       function updateCuts(){
@@ -686,8 +703,8 @@
         const grouped=new Map();
         for(const piece of cutPieces){
           const {width,height}=core.size(piece);
-          const dimensions=[width,height,piece.thickness].map(pretty).join(' × ');
-          const label=piece.name+' · '+piece.material+' · '+dimensions+' mm';
+          const dimensions=[width,height,piece.thickness].map(value=>pretty(value)).join(' × ');
+          const label=piece.name+' · '+piece.material+' · '+dimensions+' mm'+(piece.radius?' · R'+pretty(piece.radius)+' mm':'');
           grouped.set(label,(grouped.get(label)||0)+1);
         }
         list.replaceChildren(...Array.from(grouped,([label,count])=>el('li','cad-sofa-cut-row',count+' × '+label)));
@@ -704,7 +721,10 @@
           const rect=(a,b,w,h,component)=>drawing.append(svg('rect',{x:x+a*scale,y:y+b*scale,width:w*scale,height:h*scale,'data-sofa-component':component}));
           for(const m of plan.members)rect(arm+m.x,m.y,m.width,m.depth,'back');
           if(!dimensions.frameOnly){
-            for(const left of [0,width-arm])rect(left,0,arm,depth,'arm');
+            for(const piece of pieces.filter(p=>/^(left|right)SofaArm-/.test(p.id))){
+              drawing.append(svg('rect',{x:x+(piece.pose.origin[0]-arm)*scale,y,width:piece.height*scale,
+                height:piece.width*scale,rx:(piece.radius||0)*scale,'data-sofa-component':'arm'}));
+            }
             for(const piece of pieces.filter(p=>p.id.startsWith('seatPad-'))){
               rect(piece.pose.origin[0],0,piece.width,piece.height,'seat');
             }
@@ -773,9 +793,52 @@
       }
       for(const type of ['pointerup','pointercancel','lostpointercapture'])drawing.addEventListener(type,finishDrag);
       settings.addEventListener('input',refresh);
+      const preset=field('armProfiles',undefined,'select');
+      for(const [value,label] of [['','chooseSeatingPreset'],['0,0','straightArm'],['50,50','roundedArm'],['0,50','mixedSeating']]){
+        preset.input.append(option(value,t(label)));
+      }
+      function setArm(side,radius){
+        arms[side].shape.input.value=radius?'rounded':'straight';
+        arms[side].radius.input.value=radius||20;
+      }
+      preset.input.onchange=()=>{
+        if(!preset.input.value)return;
+        const [left,right]=preset.input.value.split(',').map(Number);
+        const max=Math.min(inputs.arm.valueAsNumber,inputs.depth.valueAsNumber)/2;
+        if(Number.isFinite(max)&&max>0){setArm('left',Math.min(left,max));setArm('right',Math.min(right,max));refresh();}
+        preset.input.value='';
+      };
+      const templateFile=el('input');templateFile.type='file';templateFile.accept='.json,application/json';templateFile.hidden=true;
+      templateFile.onchange=async()=>{
+        const file=templateFile.files?.[0];templateFile.value='';
+        if(!file||file.size>4096||!guard())return;
+        try{
+          const saved=JSON.parse(await file.text());
+          if(!dialog.open||!guard())return;
+          if(saved.format!=='markcad-seating'||saved.version!==1||saved.key!==key)throw Error();
+          const values=saved.dimensions,keys=[...Object.keys(defaults),'leftArmRadius','rightArmRadius'];
+          if(!keys.every(name=>Number.isFinite(values?.[name]))||typeof values.frameOnly!=='boolean')throw Error();
+          core.seatingAssembly(t,{...values,frameOnly:false});
+          for(const name of Object.keys(defaults))inputs[name].value=values[name];
+          setArm('left',values.leftArmRadius);setArm('right',values.rightArmRadius);
+          layers.input.value=values.frameOnly?'frame':'all';
+          refresh();
+        }catch{if(dialog.open&&guard())statusLine.textContent=t('invalidSeatingTemplate');}
+      };
+      const saveTemplate=btn('saveSeatingTemplate',()=>{
+        const values=spec();
+        try{core.seatingAssembly(t,{...values,frameOnly:false});}
+        catch{statusLine.textContent=t('sofaDimensionsInvalid');return;}
+        const data=JSON.stringify({format:'markcad-seating',version:1,key,dimensions:values},null,2);
+        const url=URL.createObjectURL(new Blob([data],{type:'application/json'})),link=el('a');
+        link.href=url;link.download=key+'.markcad-seating.json';dialog.append(link);
+        try{link.click();}finally{link.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);}
+      });
       const actions=el('div','cad-photo-actions');actions.append(apply,btn('cancel',()=>dialog.close()));
       const body=el('div','cad-seating-body'),configuration=el('section','cad-seating-controls'),preview=el('section','cad-seating-preview');
-      configuration.append(settings,suggest);preview.append(figure,details);
+      const templateActions=el('div','cad-tools');
+      templateActions.append(saveTemplate,btn('openSeatingTemplate',()=>templateFile.click()),templateFile);
+      configuration.append(settings,suggest,details);preview.append(figure,preset.label,templateActions);
       body.append(preview,configuration);
       dialog.append(heading,el('p','cad-muted',t('seatingHelp')),body,statusLine,actions);
       dialog.addEventListener('close',()=>{cancelAnimationFrame(frameRequest);dialog.remove();},{once:true});surface.append(dialog);refresh();dialog.showModal();

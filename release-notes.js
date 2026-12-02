@@ -225,7 +225,12 @@
     intro:['An updated seating workbench in MarkCAD.','نافذة الكنب الجديدة في مارك كاد.','MarkCAD koltuk çalışma alanı yenilendi.','L’espace canapé de MarkCAD évolue.','Обновлённый редактор диванов MarkCAD.'],
     entries:[['Live seating plan','مخطط الكنب المباشر','Canlı koltuk planı','Plan du canapé en direct','Обновляемый план дивана'],['Drag the plan handles to resize the seating in 5 mm steps.','اسحب مقابض المخطط لتغيير العرض والعمق بخطوات ٥ مم.','Boyutları 5 mm adımlarla değiştirmek için tutamaçları sürükleyin.','Redimensionnez le plan par pas de 5 mm à l’aide des poignées.','Меняйте размеры с шагом 5 мм с помощью маркеров.']]
   };
+  const seatingProfiles={
+    intro:['Seating profiles and reusable templates in MarkCAD.','أطراف مستقلة وقوالب قابلة للحفظ في مارك كاد.','MarkCAD kol profilleri ve yeniden kullanılabilir şablonlar.','Profils et modèles réutilisables dans MarkCAD.','Профили и шаблоны сидений в MarkCAD.'],
+    entries:[['Sofa and chair templates','قوالب الكنبة والبرجيه','Kanepe ve berjer şablonları','Modèles de canapé et de bergère','Шаблоны диванов и кресел'],['Choose straight or rounded arms independently and save the settings to reopen later.','اختر شكل كل طرف وحدد نصف القطر، ثم احفظ القالب لفتحه وتعديله لاحقاً.','Kolları ayrı ayrı düz veya yuvarlak seçin ve ayarları kaydedin.','Réglez chaque accoudoir et enregistrez les paramètres pour les réutiliser.','Настройте каждый подлокотник отдельно и сохраните параметры для повторного открытия.']]
+  };
   const releases={
+    '370':{main:seatingProfiles,admin:seatingProfiles},
     '369':{main:seatingDrag,admin:seatingDrag},
     '368':{main:seatingDrawing,admin:seatingDrawing},
     '367':{main:photoEdgeUpdate,admin:photoEdgeUpdate},
