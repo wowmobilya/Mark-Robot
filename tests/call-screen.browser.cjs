@@ -374,13 +374,6 @@ test('global call pictures and notices follow the current caller through recover
  await page.evaluate(()=>{invite();emit({call:null});invite();photoRequests[1].finish();});
  assert.equal(await page.evaluate(()=>photoRequests[1].current()),false);
  assert.equal(await inCall.isVisible(),false);assert.equal(await photo.count(),0,'the previous call cannot supply this caller picture');
- await page.evaluate(()=>{
-  newIncoming();setRingPrefs({sound:true,vibration:true,volume:100});startOutgoing();
- });
- assert.deepEqual(await page.evaluate(()=>ringSummary().slice(-4).map(node=>node.hz)),[440,880,440,880]);
- assert.equal(await page.evaluate(()=>ringProbe.vibrations.at(-1)),0,'outgoing tone does not vibrate');
- await page.evaluate(()=>connectOutgoing());
- assert.equal(await page.evaluate(()=>ringTimerCount()),0,'answering stops the outgoing tone');
  await page.evaluate(()=>view.dispose());
 });
 
@@ -936,7 +929,15 @@ test('foreground ringtone is gesture-unlocked, louder with bounded harmonics, an
  await page.evaluate(()=>newIncoming());assert.equal(await page.evaluate(()=>ringTimerCount()),1);
  await page.getByRole('button',{name:'Decline',exact:true}).click();
  assert.equal(await page.evaluate(()=>ringTimerCount()),0,'decline tap silences before the network response');
- await page.evaluate(()=>{completeDecline();view.dispose();});
+ await page.evaluate(()=>completeDecline());
+ await page.evaluate(()=>{
+  newIncoming();setRingPrefs({sound:true,vibration:true,volume:100});startOutgoing();
+ });
+ assert.deepEqual(await page.evaluate(()=>ringSummary().slice(-4).map(node=>node.hz)),[440,880,440,880]);
+ assert.equal(await page.evaluate(()=>ringProbe.vibrations.at(-1)),0,'outgoing tone does not vibrate');
+ await page.evaluate(()=>connectOutgoing());
+ assert.equal(await page.evaluate(()=>ringTimerCount()),0,'answering stops the outgoing tone');
+ await page.evaluate(()=>view.dispose());
  assert.equal(await page.evaluate(()=>ringProbe.intervals.size),0,'disposing clears both ringtone and call polling');
  assert.equal(await page.evaluate(()=>ringProbe.contexts[0].state),'closed');
 });
