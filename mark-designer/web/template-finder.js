@@ -14,6 +14,11 @@
     beds:["الأسرّة","Beds","Karyolalar","Lits","Кровати"],
     close:["إغلاق","Close","Kapat","Fermer","Закрыть"],
     back:["العودة إلى القوالب","All templates","Tüm şablonlar","Tous les gabarits","Все шаблоны"],
+    width:["العرض","Width","Genişlik","Largeur","Ширина"],
+    depth:["العمق","Depth","Derinlik","Profondeur","Глубина"],
+    height:["الارتفاع","Height","Yükseklik","Hauteur","Высота"],
+    invalid:["راجع المقاسات. لا تسمح هذه الأبعاد ببناء قطع القالب.","Check the dimensions. The template parts cannot be built at this size.","Ölçüleri kontrol edin. Şablon parçaları bu ölçülerde oluşturulamıyor.","Vérifiez les dimensions. Les pièces ne peuvent pas être générées à cette taille.","Проверьте размеры. Детали шаблона нельзя построить с такими размерами."],
+    sofaHint:["هيكل خشبي بسطح مقعد ومسند ظهر وذراعين. راجع المقاس الخارجي قبل التنجيد.","Wooden frame with a seat deck, back and arms. Check its overall size before upholstery.","Oturak, sırt ve kollardan oluşan ahşap iskelet. Döşemeden önce dış ölçüleri kontrol edin.","Ossature en bois avec assise, dossier et accoudoirs. Vérifiez les dimensions hors tout avant le garnissage.","Деревянный каркас с основанием сиденья, спинкой и подлокотниками. Проверьте габариты перед обивкой."],
     dimension:["العرض × العمق × الارتفاع (مم)","Width × depth × height (mm)","Genişlik × derinlik × yükseklik (mm)","Largeur × profondeur × hauteur (mm)","Ширина × глубина × высота (мм)"],
     parts:["عدد القطع","Parts","Parça sayısı","Pièces","Детали"],
     apply:["فتح القالب للتعديل","Use this template","Şablonu düzenle","Ouvrir ce gabarit","Открыть шаблон"],
@@ -42,10 +47,21 @@
   filters.append(search,category);
   const grid=el("div","templateResults"),empty=el("p");empty.setAttribute("role","status");grid.className="template-grid";
   browse.append(filters,grid,empty);
-  const detail=el("section","templateDetail"),back=button("templateList"),name=el("h3","templateName"),drawing=el("div"),dimension=el("div"),partCount=el("div"),apply=button("templateApply","primary");
+  const detail=el("section","templateDetail"),back=button("templateList"),name=el("h3","templateName"),drawing=el("div"),partCount=el("div"),apply=button("templateApply","primary");
   detail.setAttribute("aria-labelledby",name.id);back.className="secondary template-list-back";drawing.className="template-drawing";
-  const sizeLabel=el("span"),size=el("bdi");size.dir="ltr";dimension.append(sizeLabel,size);
-  dimension.className=partCount.className="template-fact";detail.append(back,name,drawing,dimension,partCount,apply);
+  const sizeLabel=el("legend"),sizeFields=el("div"),hint=el("p"),dimensionError=el("p","templateDimensionError");
+  const axes=["width","depth","height"],drafts=new Map();
+  const sizeInputs=Object.fromEntries(axes.map(axis=>{
+    const label=el("label"),caption=el("span"),input=el("input","template-"+axis);
+    input.type="number";input.min="1";input.max="100000";input.step="any";input.required=true;input.inputMode="decimal";
+    input.setAttribute("aria-describedby",dimensionError.id);
+    label.append(caption,input);sizeFields.append(label);
+    return [axis,{input,caption}];
+  }));
+  const dimension=el("fieldset");
+  sizeFields.className="template-dimensions";dimension.append(sizeLabel,sizeFields);
+  dimensionError.setAttribute("role","status");dimensionError.className="template-dimension-error";
+  hint.className=partCount.className="template-fact";detail.append(back,name,drawing,hint,dimension,dimensionError,partCount,apply);
   const footer=el("div"),restore=button("templateRestore"),status=el("p");
   footer.className="template-footer";restore.hidden=true;status.setAttribute("role","status");
   layout.append(browse,detail);footer.append(status,restore);dialog.append(head,layout,footer);document.body.append(dialog);
@@ -53,8 +69,8 @@
   let entries=[],selected="",showDetail=false,depth=0,closing=false,busy=false,previous=null,owner=null,visit=0;
   const normalize=value=>String(value).normalize("NFKD").toLowerCase().replace(/\p{M}|ـ/gu,"").replace(/[أإآ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").replace(/ı/g,"i");
   function familyLabel(id){return Array.from($("family").options).find(o=>o.value===id)?.textContent||families[id];}
-  function build(id,group){
-    const [width,depth,height]=furnitureTemplateSize(id);
+  function build(id,group,dimensions=furnitureTemplateSize(id)){
+    const [width,depth,height]=dimensions;
     const label=familyLabel(id),material=id==="armchair_frame"?armchairStockMaterial():$("material").value;
     const p={name:label,family:id,width,depth,height,thickness:18,shape:id==="coffee_table"?"oval":"rectangular",count:3,material,
       joint:["screws","minifix","dowels"].includes($("joint").value)?$("joint").value:"screws"};
@@ -66,7 +82,7 @@
   }
   function localized(){
     opener.textContent=title.textContent=t("title");close.textContent=t("close");back.textContent=t("back");restore.textContent=t("restore");apply.textContent=t("apply");
-    sizeLabel.textContent=t("dimension");search.placeholder=t("search");search.setAttribute("aria-label",t("search"));category.setAttribute("aria-label",t("category"));
+    sizeLabel.textContent=t("dimension");for(const axis of axes)sizeInputs[axis].caption.textContent=t(axis);search.placeholder=t("search");search.setAttribute("aria-label",t("search"));category.setAttribute("aria-label",t("category"));
     const value=category.value||"all";category.replaceChildren(...["all",...Object.keys(groups)].map(key=>new Option(t(key),key)));category.value=value;
     if(dialog.open)refresh();
   }
@@ -77,14 +93,43 @@
     selected=picked?.id||"";grid.replaceChildren();
     for(const row of filtered){
       const card=button(null,"template-card"),label=el("span");card.dataset.templateFamily=row.id;card.setAttribute("aria-pressed",String(row===picked));label.textContent=row.label;
-      card.append(row.image.cloneNode(true),label);card.onclick=()=>choose(row.id);grid.append(card);
+      const size=el("bdi");size.className="template-card-size";size.dir="ltr";size.textContent=axes.map(axis=>row.spec.parameters[axis]).join(" × ");
+      card.append(row.image.cloneNode(true),label,size);card.onclick=()=>choose(row.id);grid.append(card);
     }
     empty.hidden=!!picked;empty.textContent=picked?"":t("empty");detail.hidden=!picked;
     dialog.classList.toggle("show-template-detail",!!picked&&showDetail);
     if(!picked)return;
-    name.textContent=picked.label;const p=picked.spec.parameters;
-    size.textContent=[p.width,p.depth,p.height].join(" × ");partCount.textContent=t("parts")+" · "+picked.spec.parts.length;
-    drawing.replaceChildren(picked.image.cloneNode(true));
+    name.textContent=picked.label;
+    hint.hidden=picked.id!=="sofa_frame";hint.textContent=hint.hidden?"":t("sofaHint");
+    const values=drafts.get(picked.id)||axes.map(axis=>picked.spec.parameters[axis]);
+    for(const [index,axis] of axes.entries())sizeInputs[axis].input.value=values[index];
+    preview(picked);
+  }
+  function preview(row){
+    const inputs=axes.map(axis=>sizeInputs[axis].input);
+    try{
+      if(inputs.some(input=>!input.validity.valid))throw Error();
+      const dimensions=inputs.map(input=>input.valueAsNumber);
+      const unchanged=axes.every((axis,i)=>dimensions[i]===row.spec.parameters[axis]);
+      const next=unchanged?row:build(row.id,row.group,dimensions);
+      drawing.replaceChildren(next.image.cloneNode(true));drawing.hidden=false;
+      partCount.textContent=t("parts")+" · "+next.spec.parts.length;
+      dimensionError.textContent="";apply.disabled=busy;
+      for(const input of inputs)input.removeAttribute("aria-invalid");
+      return next.spec;
+    }catch{
+      drawing.hidden=true;partCount.textContent="";dimensionError.textContent=t("invalid");apply.disabled=true;
+      for(const input of inputs)input.setAttribute("aria-invalid","true");
+      return null;
+    }
+  }
+  for(const {input} of Object.values(sizeInputs)){
+    input.addEventListener("input",()=>{
+      const row=entries.find(entry=>entry.id===selected);
+      if(!row)return;
+      drafts.set(selected,axes.map(axis=>sizeInputs[axis].input.value));
+      preview(row);
+    });
   }
   function refresh(){
     entries=Object.entries(groups).flatMap(([group,ids])=>ids.map(id=>build(id,group)));
@@ -103,7 +148,7 @@
   function open(fromHistory=false){
     if(closing)return;
     if(!dialog.open){
-      visit++;owner=DesignerLearning.scope();search.value="";category.value="all";selected=$("family").value;showDetail=false;
+      visit++;drafts.clear();owner=DesignerLearning.scope();search.value="";category.value="all";selected=$("family").value;showDetail=false;
       dialog.showModal();status.textContent="";refresh();title.focus({preventScroll:true});
     }
     if(!fromHistory&&!depth)writeHistory(1);
@@ -138,17 +183,25 @@
     if(busy||!dialog.open||owner!==DesignerLearning.scope())return;
     const row=entries.find(entry=>entry.id===selected),checkpoint=previous;
     if(restorePrevious?!checkpoint:!row)return;
+    const spec=restorePrevious?null:preview(row);
+    if(!restorePrevious&&!spec)return;
     const serial=visit,currentView=()=>dialog.open&&serial===visit&&owner===DesignerLearning.scope()&&(restorePrevious||selected===row.id);
     busy=true;apply.disabled=restore.disabled=true;status.textContent="";
+    for(const {input} of Object.values(sizeInputs))input.disabled=true;
     try{
       const current=await MarkDesignerProjects.captureCurrent();
       if(!currentView())return;
       if(restorePrevious)await MarkDesignerProjects.restoreSnapshot(checkpoint,currentView);
-      else await MarkDesignerProjects.openModel(row.spec,{parametric:true});
+      else await MarkDesignerProjects.openModel(spec,{parametric:true});
       if(owner!==DesignerLearning.scope())return;
       previous=current;restore.hidden=false;exit();
     }catch{status.textContent=t("failed");}
-    finally{busy=false;apply.disabled=restore.disabled=false;}
+    finally{
+      busy=false;restore.disabled=false;
+      for(const {input} of Object.values(sizeInputs))input.disabled=false;
+      const active=entries.find(entry=>entry.id===selected);
+      if(dialog.open&&active)preview(active);
+    }
   }
   apply.onclick=()=>switchModel(false);restore.onclick=()=>switchModel(true);
   document.addEventListener("designer-scope-change",()=>{previous=null;restore.hidden=true;if(dialog.open)exit();});

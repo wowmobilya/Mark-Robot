@@ -3,9 +3,9 @@
   const panel=document.getElementById("filesPanel");if(!panel)return;
   const el=(tag,text)=>Object.assign(document.createElement(tag),{textContent:text||""});
   function button(label,fn){const b=el("button",label);b.type="button";b.className="secondary";b.onclick=async()=>{b.disabled=true;try{await fn();}catch(e){status.textContent=e.message||"تعذّر تنفيذ العملية.";}finally{b.disabled=false;}};return b;}
-  const group=el("details"),summary=el("summary","أرشيف المشاريع والملفات"),actions=el("div"),select=el("select"),status=el("p"),inspect=el("div"),input=el("input"),label=el("label","فتح مشروع JSON أو ZIP من الجهاز");
+  const group=el("details"),summary=el("summary","أرشيف المشاريع والملفات"),actions=el("div"),select=el("select"),status=el("p"),inspect=el("div"),input=el("input"),label=el("label","فتح مشروع JSON أو ZIP أو HEF من الجهاز");
   group.id="projectFiles";group.append(summary,actions,label,select,inspect,status);panel.append(group);status.setAttribute("role","status");actions.className="buttons";select.setAttribute("aria-label","اختيار نسخة مشروع محفوظة");
-  input.type="file";input.accept=".json,.zip,application/json,application/zip";label.append(input);
+  input.type="file";input.accept=".json,.zip,.hef,application/json,application/zip";label.append(input);
   let current=null,owner=null,rev=0;
   const scope=()=>window.DesignerLearning.scope(),ids=["name","family","shape","width","depth","height","thickness","joint","material","count"];
   const fail=()=>{throw Error("تعذّر قراءة المشروع. تحقّق من إصدار الملف وبيانات القطع.");};
@@ -172,7 +172,31 @@
   actions.append(button("حفظ نسخة في الأرشيف",async()=>{const s=scope(),snap=await snapshot(),id=crypto.randomUUID();await store(s,tx=>{tx.objectStore("data").put({id,snap});return tx.objectStore("list").put({id,name:snap.model.name,time:Date.now()});});await refresh();if(scope()===s){select.value=id;show(snap,s);status.textContent="حُفظت النسخة على هذا الجهاز.";}}),
     button("مراجعة ملفات الموديل الحالي",async()=>{const s=scope(),snap=await snapshot();if(s===scope())show(snap,s);}));
   select.onchange=async()=>{const id=select.value,s=scope(),v=++rev;inspect.replaceChildren();current=null;if(!id)return;try{const row=await store(s,tx=>tx.objectStore("data").get(id));if(s===scope()&&v===rev)show(check(row.snap),s);}catch(e){status.textContent=e.message;}};
-  input.onchange=async()=>{const file=input.files[0],s=scope(),v=++rev;input.value="";if(!file)return;try{const zipped=/\.zip$/i.test(file.name);if(file.size>(zipped?limits.zip:limits.json))fail();
+  function showHyperwood(data,stillCurrent){
+    current=null;select.value="";inspect.replaceChildren();
+    const table=el("table"),head=el("thead"),body=el("tbody");
+    function row(parent,tag,values){
+      const tr=el("tr");
+      for(const value of values)tr.append(el(tag,String(value)));
+      parent.append(tr);
+    }
+    row(head,"th",["القطعة","الطول (مم)","العدد"]);
+    for(const cut of data.cuts)row(body,"td",[cut.name,cut.length,cut.quantity]);
+    table.append(head,body);
+    inspect.append(el("h3",data.model),el("p",data.slats.length+" عود في قائمة قصّ Hyperwood"),table,
+      button("تنزيل قائمة القص CSV",()=>{
+        if(!stillCurrent())return;
+        download(new Blob([MarkDesignerHyperwood.csv(data.cuts)],{type:"text/csv;charset=utf-8"}),"hyperwood-cut-list.csv");
+      }));
+  }
+  input.onchange=async()=>{const file=input.files[0],s=scope(),v=++rev;input.value="";if(!file)return;try{
+      if(/\.hef$/i.test(file.name)){
+        if(file.size>1024*1024)throw Error("ملف HEF أكبر من 1 م.ب.");
+        const data=MarkDesignerHyperwood.parse(await file.text()),stillCurrent=()=>v===rev&&s===scope();
+        if(stillCurrent()){showHyperwood(data,stillCurrent);status.textContent="قائمة القص جاهزة للمراجعة والتنزيل.";}
+        return;
+      }
+      const zipped=/\.zip$/i.test(file.name);if(file.size>(zipped?limits.zip:limits.json))fail();
       let text,pack;if(zipped){pack=entries(await file.arrayBuffer());const matches=pack.list.filter(x=>/^[^/]+\.mark\.json$/i.test(x.name));if(matches.length!==1)fail();text=decoder.decode(await contents(pack,matches[0],limits.json));}else text=await file.text();
       const snap=check(JSON.parse(text,(k,val)=>{if(["__proto__","prototype","constructor"].includes(k))fail();return val;}));if(v===rev&&s===scope()){show(snap,s,pack);status.textContent="راجع الملف ثم اضغط فتح للتحرير.";}}catch(e){status.textContent=e.message;}};
   group.ontoggle=()=>{if(group.open)refresh().catch(e=>{status.textContent=e.message;});};

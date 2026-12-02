@@ -555,6 +555,9 @@ test('an unavailable optional Drive configuration does not block employee sign-i
 test('staff without company settings can open device privacy from their permitted home on phone and desktop',async t=>{
   const browser=await launch();t.after(()=>browser.close());
   const context=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,serviceWorkers:'block'});
+  const runningRelease=fs.readFileSync(path.join(root,'index.html'),'utf8').match(/app-updates\.js[^>]*data-release="(\d+)"/)[1];
+  const key=require('../release-notes.js').seenKey('main',runningRelease);
+  await context.addInitScript(key=>localStorage.setItem(key,'1'),key);
   const {page}=await app(context,false,{keepOwner:true});
   const gear=page.locator('#headerSettingsBtn'),entry=page.locator('#wfPersonalDeviceSettings'),privacy=page.locator('#wfDevicePrivacy');
   await page.evaluate(()=>{setLang('en');wfBackupCloseRestoreModal?.();});

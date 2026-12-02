@@ -10,11 +10,34 @@
   const menu = document.createElement("div"); menu.className = "stage-more-menu";
   details.append(toggle,menu); head.append(details);
   const labels = {ar:"خيارات الموديل",en:"Model options",tr:"Model seçenekleri",fr:"Options du modèle",ru:"Параметры модели"};
+  const traceLabels = {ar:"رسم المحيط",en:"Trace outline",tr:"Kesiti çiz",fr:"Tracer le contour",ru:"Обвести контур"};
+  const tracePart = document.getElementById("tracePart");
+  const tracePanel = tracePart.closest("details");
+  const trace = document.createElement("button");
+  trace.id = "stageTrace";
+  trace.type = "button";
+  trace.className = "secondary";
+  if (!tracePanel.id) tracePanel.id = "stageTracePanel";
+  trace.setAttribute("aria-controls",tracePanel.id);
+  stage.querySelector(".stage-details").after(trace);
+  trace.onclick = () => {
+    document.getElementById("photoTab").click();
+    tracePanel.open = true;
+    tracePanel.querySelector("summary").focus({preventScroll:true});
+    tracePanel.scrollIntoView({block:"nearest"});
+  };
+  const updateTrace = () => trace.setAttribute("aria-expanded",
+    String(tracePanel.open && !document.getElementById("photoPane").hidden));
+  tracePanel.addEventListener("toggle",updateTrace);
+  new MutationObserver(updateTrace).observe(document.getElementById("photoPane"),{attributes:true,attributeFilter:["hidden"]});
+  updateTrace();
   const anchors = new Map();
   const compact = matchMedia("(max-width:760px), (max-height:480px) and (max-width:1000px)");
   function sync() {
     const mobile = compact.matches && !stage.classList.contains("immersive-stage");
     details.hidden = !mobile;
+    trace.hidden = stage.classList.contains("immersive-stage");
+    trace.textContent = traceLabels[document.documentElement.lang] || traceLabels.ar;
     toggle.title = labels[document.documentElement.lang] || labels.ar;
     toggle.setAttribute("aria-label",toggle.title);
     if (mobile) {

@@ -90,3 +90,30 @@ test('compact catalog supports all five languages, real filtering, back and forw
     assert.equal(await page.locator('#parts').inputValue(),previous);
   }
 });
+
+test('a phone can size a sofa from its live preview and open outline tools directly',async t=>{
+  const page=await studio(t,360,740);
+  await page.getByRole('button',{name:'Furniture templates',exact:true}).click();
+  await page.locator('#templateCategory').selectOption('seating');
+  await page.locator('[data-template-family="sofa_frame"]').click();
+  const width=page.locator('#template-width'),apply=page.locator('#templateApply');
+  const polygons=()=>page.locator('.template-drawing polygon').evaluateAll(els=>els.map(el=>el.getAttribute('points')));
+  const original=await polygons();
+  await width.fill('125');
+  assert.equal(await apply.isDisabled(),true);
+  assert.match(await page.locator('#templateDimensionError').textContent(),/Check the dimensions/);
+  await width.fill('2300');
+  assert.equal(await apply.isEnabled(),true);
+  const expected=await polygons();
+  assert.notDeepEqual(expected,original);
+  await apply.click();await closed(page);
+  assert.equal(await page.locator('#width').inputValue(),'2300');
+  assert.deepEqual(await page.evaluate(()=>Array.from(new DOMParser()
+    .parseFromString(DesignerOfflineTools.svg(model()),'image/svg+xml')
+    .querySelectorAll('polygon'),p=>p.getAttribute('points'))),expected);
+  const trace=page.getByRole('button',{name:'Trace outline',exact:true});
+  await trace.click();
+  assert.equal(await trace.getAttribute('aria-expanded'),'true');
+  assert.equal(await page.locator('#tracePart').isVisible(),true);
+  assert.equal(await page.locator('#traceStart').evaluate(el=>el.getBoundingClientRect().height>=44),true);
+});

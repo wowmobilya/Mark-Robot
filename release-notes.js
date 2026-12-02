@@ -346,7 +346,17 @@
   canvas394.entries.push(['Back','الرجوع','Geri','Retour','Назад'],['Back retraces the seating types you opened and restores their measurements.','يرجع زر الرجوع بين أنواع الجلوس بالترتيب الذي فتحتها به، مع استعادة مقاسات كل نوع.','Geri düğmesi, açtığınız oturma tiplerini ters sırayla ve kayıtlı ölçüleriyle gösterir.','Revenez aux types de sièges précédents avec les mesures que vous avez saisies.','При возврате открываются предыдущие варианты сидений с введёнными размерами.']);
   const privacy394={intro:canvas394.intro,entries:[...canvas394.entries,['Device settings','إعدادات الجهاز','Cihaz ayarları','Réglages de l’appareil','Настройки устройства'],
     ['Open device settings from the company dashboard. The drawing workspaces now have the full height available.','افتح إعدادات الجهاز من لوحة الشركة. تتوفر مساحة الرسم كاملة داخل مارك كاد ومارك ديزاينر.','Cihaz ayarlarını şirket panelinden açın. Tasarım alanlarında ekran yüksekliğini çizime ayırdık.','Ouvrez les réglages de l’appareil depuis le tableau de bord. Les espaces de conception disposent de toute la hauteur disponible.','Настройки устройства доступны с панели компании. Рабочие области проектирования используют доступную высоту экрана.']]};
+  const designer395={
+    intro:['Start a sofa frame and review its workshop files in Mark Designer.','ابدأ هيكل كنبة وراجع ملفات الورشة في مارك ديزاينر.','Mark Designer’da kanepe iskeleti oluşturun ve atölye dosyalarını inceleyin.','Créez une structure de canapé et vérifiez ses fichiers d’atelier dans Mark Designer.','Создайте каркас дивана и проверьте файлы для мастерской в Mark Designer.'],
+    entries:[
+      ['Sofa project','مشروع الكنبة','Kanepe projesi','Projet de canapé','Проект дивана'],
+      ['Start from dimensions or a reference photo, review the frame and upholstery, then prepare export.','ابدأ بالمقاسات أو بصورة مرجعية، وراجع الهيكل والتنجيد ثم جهّز التصدير.','Ölçülerle veya referans fotoğrafla başlayın, iskeleti ve döşemeyi inceleyin, ardından dışa aktarımı hazırlayın.','Partez de mesures ou d’une photo de référence, vérifiez la structure et le garnissage puis préparez l’export.','Начните с размеров или фотографии, проверьте каркас и обивку, затем подготовьте экспорт.'],
+      ['Templates and cut lists','القوالب وقوائم القص','Şablonlar ve kesim listeleri','Gabarits et listes de débit','Шаблоны и списки раскроя'],
+      ['Preview templates at your own dimensions. Open Hyperwood HEF files to review and download their cut lists.','عاين القوالب بمقاساتك وافتح ملفات Hyperwood HEF لمراجعة قوائم القص وتنزيلها.','Şablonları kendi ölçülerinizle önizleyin. Kesim listelerini incelemek ve indirmek için Hyperwood HEF dosyalarını açın.','Prévisualisez les gabarits à vos dimensions. Ouvrez les fichiers Hyperwood HEF pour vérifier et télécharger les listes de débit.','Просматривайте шаблоны в своих размерах. Открывайте файлы Hyperwood HEF для проверки и скачивания списков раскроя.']
+    ]
+  };
   const releases={
+    '395':{main:designer395},
     '394':{main:privacy394,admin:canvas394},
     '393':{main:mobileVideo393,admin:mobileVideo393},
     '392':{main:designer392,admin:drawing392},
