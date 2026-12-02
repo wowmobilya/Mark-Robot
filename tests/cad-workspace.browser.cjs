@@ -517,6 +517,8 @@ test('automatic photo outline can precede calibration and can be reset or edited
 test('a detected hole blocks adding a filled piece',async t=>{
   const p=await fixture(t,{language:'en',width:390});
   await p.evaluate(()=>{
+    // This synthetic worker supplies its own detection result, including on WebKit without worker canvas support.
+    window.OffscreenCanvas??=class {};
     window.Worker=class {
       postMessage(data){const w=data.image.width,h=data.image.height;data.image.close();setTimeout(()=>this.onmessage({data:{width:w,height:h,hasInteriorRings:true,boundary:[[20,20],[w-20,20],[w-20,h-20],[20,h-20]]}}),0);}
       terminate(){}
@@ -537,7 +539,10 @@ test('a detected hole blocks adding a filled piece',async t=>{
 });
 test('cancelling detection terminates the worker and makes detection available again',async t=>{
   const p=await fixture(t,{language:'en',width:390});
-  await p.evaluate(()=>{window.Worker=class{postMessage(data){data.image.close();window.workerStarted=true;}terminate(){window.workerStopped=true;}};});
+  await p.evaluate(()=>{
+    window.OffscreenCanvas??=class {};
+    window.Worker=class{postMessage(data){data.image.close();window.workerStarted=true;}terminate(){window.workerStopped=true;}};
+  });
   await btn(p,'photoTrace').click();
   const [chooser]=await Promise.all([p.waitForEvent('filechooser'),btn(p,'galleryPhoto').click()]);
   await chooser.setFiles(path.join(root,'assets/galeri-tr/tv-card.webp'));
@@ -566,6 +571,7 @@ test('main-thread fallback paints photo and stop overlay before detection starts
 test('photo detection timeout stops stalled worker and permits retry',async t=>{
   const p=await fixture(t,{language:'en',width:390});
   await p.evaluate(()=>{
+    window.OffscreenCanvas??=class {};
     const nativeTimeout=window.setTimeout.bind(window);
     window.setTimeout=(fn,ms,...args)=>nativeTimeout(fn,ms===25000?150:ms,...args);
     window.Worker=class{postMessage(data){data.image?.close();window.workerStarted=true;}terminate(){window.workerStopped=true;}};
@@ -858,7 +864,8 @@ test('5D nests two complete sofas on Turkish sheet stock, filters plywood gauge,
   assert.match(imported.parts[0].name,/STOCK_REFERENCE/);
   assert.deepEqual(imported.parts.slice(1).map(({x,y,width,height})=>[x,y,width,height]),coordinates);
   await f('completeSets').fill('999999');await sheet.locator('[data-cad-action=sheetLayout]').click();
-  assert.equal(await sheet.locator('.cad-sheet-preview').count(),0);assert.match(await sheet.locator('[role=status]').innerText(),/الحد الأقصى/);
+  await sheet.getByRole('status').filter({hasText:'الحد الأقصى'}).waitFor();
+  assert.equal(await sheet.locator('.cad-sheet-preview').count(),0);
   await sheet.locator('[data-cad-action=cancel]').click();assert.equal(await sofa.isVisible(),true);
   await sofa.locator('[data-cad-action=cancel]').click();assert.equal(await p.locator('svg [data-part-id]').count(),0);
 });

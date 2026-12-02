@@ -50,7 +50,7 @@ async function fixture(t,{platform=false,hash,width=390}={}){
   if(file==='platform/'&&platform)return route.fulfill({path:path.join(root,'platform/index.html'),contentType:'text/html; charset=utf-8'});
   if(!file&&!platform)return route.fulfill({contentType:'text/html; charset=utf-8',body:'<!doctype html><html lang="en" data-wf-account-state="ready"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+style.filter(s=>!s.startsWith('platform')).map(s=>'<link rel="stylesheet" href="/'+s+'">').join('')+'<style>.page:not(.active){display:none}body{margin:0}</style></head><body><nav class="navbar">Navigation</nav><nav id="bottomNav">Bottom</nav><aside class="sidebar"><nav id="wf-nav-main"></nav></aside><main id="mainContent"><section class="page active" id="page-dashboard"></section></main>'+['accounts-policy.js','operations-workspace.js',...common,'cad-entry.js'].map(s=>'<script src="/'+s+'"></script>').join('')+'</body></html>'});
   if([...common,...style,'accounts-policy.js','operations-workspace.js','cad-entry.js','platform/dashboard.js','platform/manufacturing-control.js','assets/mark-face.svg'].includes(file))return route.fulfill({path:path.join(root,file)});
-  if(['cad-face-sketch.mjs','cad-assembly-tools.mjs'].includes(file))return route.fulfill({path:path.join(root,file),contentType:'text/javascript'});
+  if(['cad-face-sketch.mjs','cad-materials.mjs','cad-assembly-tools.mjs'].includes(file))return route.fulfill({path:path.join(root,file),contentType:'text/javascript'});
   return route.abort();
  });
  await page.goto('https://manufacturing-entry.fixture.invalid/'+(platform?'platform/':'')+(hash||'#dashboard'));
