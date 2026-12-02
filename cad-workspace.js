@@ -731,22 +731,67 @@
       const heading=el('h3','',t(key));heading.id=prefix+'-table-heading';
       dialog.setAttribute('aria-labelledby',heading.id);
       const settings=el('div','cad-sheet-settings'),inputs={};
-      const defaults={width:side?500:1100,depth:side?460:550,height:side?520:420,thickness:24,radius:60};
-      const labels={width:'sofaWidth',depth:'sofaDepth',height:'tableHeight',thickness:'photoThickness',radius:'armRadius'};
+      const stock=el('details','cad-seating-stock'),stockFields=el('div','cad-sheet-settings');
+      stock.append(el('summary','',t('tableBaseSettings')),stockFields);
+      const defaults={width:side?500:1100,depth:side?460:550,height:side?520:420,thickness:24,radius:60,supportSize:55,inset:0,shelfHeight:140};
+      const labels={width:'sofaWidth',depth:'sofaDepth',height:'tableHeight',thickness:'photoThickness',radius:'armRadius',supportSize:'tableSupportSize',inset:'tableInset',shelfHeight:'tableShelfHeight'};
       for(const [name,value] of Object.entries(defaults)){
-        inputs[name]=field(labels[name],value,'number');settings.append(inputs[name].label);
+        inputs[name]=field(labels[name],value,'number');
+        (['supportSize','inset','shelfHeight'].includes(name)?stockFields:settings).append(inputs[name].label);
       }
       const shape=field('tableProfile',undefined,'select'),finish=field('previewMaterial',undefined,'select');
       for(const key of ['panel','rounded','circle'])shape.input.append(option(key,t(key)));
       for(const key of ['turkish-walnut','american-walnut','oak','plywood'])finish.input.append(option(key,t('material_'+key)));
       shape.input.value=side?'circle':'rounded';
+      const baseStyle=field('tableBaseStyle',undefined,'select'),baseFinish=field('tableBaseFinish',undefined,'select');
+      baseStyle.input.append(option('legs',t('tableFourLegs')),option('panels',t('tablePanelBase')));
+      baseFinish.input.append(option('',t('sameAsTableTop')),...Array.from(finish.input.options,entry=>option(entry.value,entry.textContent)));
+      const shelf=field('tableShelf',undefined,'select');
+      shelf.input.append(option('off',t('tableNoShelf')),option('on',t('tableShelf')));
+      stockFields.prepend(baseStyle.label,baseFinish.label,shelf.label);
+      const preset=field('tablePresets',undefined,'select');
+      const recipes={
+        compact:{width:520,depth:520,height:500,shape:'circle',baseStyle:'legs',supportSize:50},
+        lounge:{width:1100,depth:580,height:390,shape:'rounded',radius:110,baseStyle:'legs',supportSize:55},
+        storage:{width:1050,depth:540,height:440,shape:'panel',baseStyle:'panels',supportSize:24,shelf:true}
+      };
+      preset.input.append(option('',t('chooseTablePreset')));
+      for(const key of Object.keys(recipes))preset.input.append(option(key,t('tablePreset_'+key)));
+
       const figure=el('figure','cad-sofa-figure'),drawing=svg('svg',{viewBox:'0 0 460 230',role:'img','aria-label':t('tablePlan')});
       drawing.classList.add('cad-table-plan');const caption=el('figcaption','cad-muted');
       figure.append(caption,drawing);
       const list=el('ul','cad-sofa-cut-list'),details=el('details','cad-seating-stock'),status=el('p','cad-status');
       status.setAttribute('role','status');details.append(el('summary','',t('cutSchedule')),list);
       const spec=()=>({...Object.fromEntries(Object.entries(inputs).map(([key,value])=>[key,value.input.valueAsNumber])),
-        shape:shape.input.value,finish:finish.input.value});
+        shape:shape.input.value,finish:finish.input.value,baseFinish:baseFinish.input.value||undefined,
+        baseStyle:baseStyle.input.value,shelf:shelf.input.value==='on'});
+      function setSpec(values){
+        for(const [name,control] of Object.entries(inputs))control.input.value=values[name];
+        shape.input.value=values.shape;finish.input.value=values.finish;
+        baseStyle.input.value=values.baseStyle;baseFinish.input.value=values.baseFinish||'';
+        shelf.input.value=values.shelf?'on':'off';
+      }
+      const defaultSpec={...defaults,shape:side?'circle':'rounded',finish:'turkish-walnut',baseStyle:'legs',shelf:false};
+      let lastBase='legs';
+      baseStyle.input.addEventListener('change',()=>{
+        if(baseStyle.input.value===lastBase)return;
+        inputs.supportSize.input.value=baseStyle.input.value==='legs'?55:24;
+        if(baseStyle.input.value==='legs')shelf.input.value='off';
+        lastBase=baseStyle.input.value;refresh();
+      });
+      preset.input.onchange=()=>{
+        const recipe=recipes[preset.input.value];if(!recipe)return;
+        setSpec({...defaultSpec,...recipe});lastBase=baseStyle.input.value;refresh();preset.input.value='';
+      };
+      const roomPreset=btn('tableAutoFit',()=>{
+        const current=spec();
+        if(!Number.isFinite(current.width)||!Number.isFinite(current.height))return;
+        inputs.inset.input.value=0;
+        if(current.shape==='rounded')inputs.radius.input.value=Math.round(Math.min(current.width,current.depth)*.16);
+        if(current.shelf)inputs.shelfHeight.input.value=Math.max(45,Math.round((current.height-current.thickness)*.35));
+        refresh();
+      });
       const add=btn('applySeating3d',()=>{
         if(insertTemplate(key,spec())){dialog.close();previewSelectedPart(3);}
       },{primary:true});
@@ -758,50 +803,101 @@
           try{link.click();}finally{link.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);}
         }catch{status.textContent=t('tableDimensionsInvalid');}
       });
-      details.append(exportTable);
+      function downloadTable(text,extension,type){
+        const link=el('a'),url=URL.createObjectURL(new Blob([text],{type}));link.href=url;
+        link.download=key+extension;dialog.append(link);
+        try{link.click();}finally{link.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);}
+      }
+      const exportCsv=btn('exportCutsCsv',()=>{
+        const parts=core.template(key,t,spec());
+        const rows=[['Part','Material','Shape','Width (mm)','Depth (mm)','Thickness (mm)','Radius (mm)'],
+          ...parts.map(p=>{const size=core.size(p);return [p.name,p.material,p.type,size.width,size.height,p.thickness,p.radius??''];})];
+        downloadTable('\uFEFF'+rows.map(row=>row.map(value=>'"'+String(value).replace(/"/g,'""')+'"').join(',')).join('\r\n')+'\r\n','-cuts.csv','text/csv;charset=utf-8');
+      });
+      const saveTable=btn('saveSeatingTemplate',()=>downloadTable(JSON.stringify({format:'markcad-table',version:1,key,dimensions:spec()},null,2),
+        '.markcad-table.json','application/json'));
+      const load=el('input');load.type='file';load.accept='.json';load.hidden=true;
+      load.onchange=async()=>{
+        const file=load.files?.[0];load.value='';
+        if(!file||file.size>4096||!guard())return;
+        try{
+          const stored=JSON.parse(await file.text());
+          if(!dialog.open||!guard())return;
+          if(stored.format!=='markcad-table'||stored.version!==1||stored.key!==key)throw Error();
+          const candidate={...defaultSpec,...stored.dimensions};
+          core.template(key,t,candidate);
+          setSpec(candidate);lastBase=baseStyle.input.value;refresh();
+        }catch{if(dialog.open&&guard())status.textContent=t('invalidSeatingTemplate');}
+      };
+      const fileTools=el('div','cad-sheet-controls');fileTools.append(saveTable,btn('openSeatingTemplate',()=>load.click()),load);
+      const cutTools=el('div','cad-sheet-controls');cutTools.append(exportTable,exportCsv);details.append(cutTools);
+      const metrics=el('p','cad-muted');
+      const views=el('div','cad-sheet-controls');
+      const viewOptions={tableBothViews:'0 0 460 230',tablePlanOnly:'0 0 460 177',tableElevation:'0 177 460 53'};
+      for(const [name,viewBox] of Object.entries(viewOptions)){
+        const button=btn(name,()=>{
+          drawing.setAttribute('viewBox',viewBox);
+          for(const child of views.children)child.setAttribute('aria-pressed',String(child===button));
+        });
+        button.setAttribute('aria-pressed',String(name==='tableBothViews'));views.append(button);
+      }
       function refresh(){
         const dimensions=spec();
         inputs.width.label.firstElementChild.textContent=t(dimensions.shape==='circle'?'diameter':'sofaWidth');
         inputs.depth.label.hidden=dimensions.shape==='circle';
         inputs.radius.label.hidden=dimensions.shape!=='rounded';
-        drawing.replaceChildren();list.replaceChildren();caption.textContent='';
+        shelf.label.hidden=dimensions.baseStyle!=='panels';
+        inputs.shelfHeight.label.hidden=!dimensions.shelf||shelf.label.hidden;
+        drawing.replaceChildren();list.replaceChildren();caption.textContent='';metrics.textContent='';
         try{
-          const parts=core.template(key,t,dimensions),[top,...legs]=parts,{width,height:depth}=core.size(top);
+          const parts=core.template(key,t,dimensions),top=parts[0],{width,height:depth}=core.size(top);
+          const shelfPart=parts.find(p=>p.id==='tableShelf');
+          const legs=parts.slice(1).filter(p=>p!==shelfPart);
           const scale=Math.min(400/width,145/depth);
           const x=(460-width*scale)/2,y=(176-depth*scale)/2;
           const color={oak:'#bf9969','turkish-walnut':'#8a633e','american-walnut':'#715040',plywood:'#d5b98b'}[dimensions.finish];
           drawing.append(svg('rect',{x,y,width:width*scale,height:depth*scale,
             rx:(top.diameter?top.diameter/2:top.radius||0)*scale,fill:color,'data-table-top':''}));
           for(const part of legs){
-            const [left,front]=part.pose.origin,leg=part.thickness;
-            drawing.append(svg('rect',{x:x+(left-leg)*scale,y:y+front*scale,width:leg*scale,height:leg*scale,
+            const support=core.tableSupportBounds(part);
+            drawing.append(svg('rect',{x:x+support.x*scale,y:y+support.y*scale,width:support.width*scale,height:support.depth*scale,
               rx:2,fill:'none',stroke:'white','stroke-dasharray':'2 2','data-table-support':''}));
           }
           const frontScale=Math.min(400/width,43/dimensions.height),ground=225,frontX=(460-width*frontScale)/2;
           drawing.append(svg('path',{d:'M'+frontX+' '+ground+'h'+width*frontScale,stroke:'currentColor',opacity:.25}));
           drawing.append(svg('rect',{x:frontX,y:ground-dimensions.height*frontScale,width:width*frontScale,height:top.thickness*frontScale,fill:color}));
+          const baseColor={oak:'#bf9969','turkish-walnut':'#8a633e','american-walnut':'#715040',plywood:'#d5b98b'}[dimensions.baseFinish||dimensions.finish];
           const drawn=new Set();
           for(const leg of legs){
-            const left=leg.pose.origin[0]-leg.thickness;if(drawn.has(left))continue;drawn.add(left);
-            drawing.append(svg('rect',{x:frontX+left*frontScale,y:ground-leg.width*frontScale,width:leg.thickness*frontScale,height:leg.width*frontScale,fill:color}));
+            const support=core.tableSupportBounds(leg);
+            if(drawn.has(support.x))continue;drawn.add(support.x);
+            drawing.append(svg('rect',{x:frontX+support.x*frontScale,y:ground-support.height*frontScale,width:support.width*frontScale,
+              height:support.height*frontScale,fill:baseColor}));
           }
+          if(shelfPart){
+            drawing.append(svg('rect',{x:frontX+shelfPart.pose.origin[0]*frontScale,y:ground-(shelfPart.pose.origin[2]+shelfPart.thickness)*frontScale,
+              width:shelfPart.width*frontScale,height:shelfPart.thickness*frontScale,fill:baseColor,'data-table-shelf':''}));
+          }
+          const area=parts.reduce((sum,p)=>sum+core.area(p),0);
+          metrics.textContent=t('tableMaterialArea')+' · '+pretty(area/1e6,3)+' m² · '+t('tablePartCount')+' '+pretty(parts.length);
           caption.textContent=[width,depth,dimensions.height].map(n=>pretty(n)).join(' × ')+' mm';
-          for(const [part,quantity] of [[top,1],[legs[0],legs.length]]){
+          const groups=[[top,1],[legs[0],legs.length]];
+          if(shelfPart)groups.push([shelfPart,1]);
+          for(const [part,quantity] of groups){
             const size=core.size(part);
             list.append(el('li','cad-sofa-cut-row',quantity+' × '+part.name+' · '+[size.width,size.height,part.thickness].map(n=>pretty(n)).join(' × ')+' mm'));
           }
-          exportTable.disabled=false;
+          exportTable.disabled=exportCsv.disabled=saveTable.disabled=false;
           add.disabled=project.parts.length+parts.length>core.limits.parts;
           status.textContent=add.disabled?t('tooLarge'):'';
-        }catch{status.textContent=t('tableDimensionsInvalid');add.disabled=exportTable.disabled=true;}
+        }catch(error){status.textContent=t(['tableSupportFit','tableShelfFit'].includes(error.message)?error.message:'tableDimensionsInvalid');add.disabled=exportTable.disabled=exportCsv.disabled=saveTable.disabled=true;}
       }
-      const resetTable=btn('fit',()=>{
-        for(const [name,value] of Object.entries(defaults))inputs[name].input.value=value;
-        shape.input.value=side?'circle':'rounded';finish.input.selectedIndex=0;refresh();
-      },{small:true});
+      const resetTable=btn('resetTableSettings',()=>{
+        setSpec(defaultSpec);lastBase=baseStyle.input.value;refresh();
+      });
       const actions=el('div','cad-photo-actions');actions.append(add,btn('cancel',()=>dialog.close()));
       const body=el('div','cad-seating-body'),preview=el('section','cad-seating-preview'),configuration=el('section','cad-seating-controls');
-      preview.append(figure);configuration.append(shape.label,finish.label,settings,details);
+      preview.append(figure,views);configuration.append(preset.label,shape.label,finish.label,settings,roomPreset,stock,metrics,details,fileTools);
       configuration.addEventListener('input',refresh);body.append(preview,configuration);
       const header=el('header','cad-seating-header');header.append(heading,resetTable);
       dialog.append(header,body,status,actions);

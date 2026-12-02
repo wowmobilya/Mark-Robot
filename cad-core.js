@@ -452,30 +452,78 @@
     }
     return {pieces,plan};
   }
+  function tableSupportBounds(part){
+    const [x,y,z]=part.pose.origin;
+    return {x:part.id.startsWith('tableSide-')?x:x-part.thickness,y,z,width:part.thickness,
+      depth:part.id.startsWith('tableSide-')?part.width:part.height,
+      height:part.id.startsWith('tableSide-')?part.height:part.width};
+  }
   function occasionalTable(key,t,options={}){
     const side=key==='sideTable';
-    const {finish='turkish-walnut',width=side?500:1100,depth=side?460:550,height=side?520:420,
-      thickness=24,shape='panel',radius=60}=options;
-    const planDepth=shape==='circle'?width:depth;
-    if(!['oak','turkish-walnut','american-walnut','plywood'].includes(finish)||
-      !['panel','rounded','circle'].includes(shape)||![width,planDepth,height,thickness].every(Number.isFinite)||
+    const {finish='turkish-walnut',baseFinish=finish,width=side?500:1100,depth=side?460:550,height=side?520:420,
+      thickness=24,shape='panel',radius=60,baseStyle='legs',supportSize=baseStyle==='legs'?55:24,inset=0,
+      shelf=false,shelfHeight=140}=options;
+    const planDepth=shape==='circle'?width:depth,wood=['oak','turkish-walnut','american-walnut','plywood'];
+    if(!wood.includes(finish)||!wood.includes(baseFinish)||!['legs','panels'].includes(baseStyle)||typeof shelf!=='boolean'||
+      !['panel','rounded','circle'].includes(shape)||![width,planDepth,height,thickness,supportSize,inset].every(Number.isFinite)||
       width<320||width>2200||planDepth<320||(shape!=='circle'&&planDepth>1400)||height<250||height>700||thickness<12||thickness>60||
+      supportSize<(baseStyle==='legs'?35:15)||supportSize>(baseStyle==='legs'?100:45)||inset<0||
       (shape==='rounded'&&(!Number.isFinite(radius)||radius<=0||radius>Math.min(width,depth)/2)))fail('badGeometry');
-    const leg=55,inset=35,length=height-thickness;
-    const material=finish==='plywood'?'plywoodStock':finish==='oak'?'frameWood':'material_'+finish;
-    const panel=(id,name,x,y,w,h,d,origin)=>({id,name:t(name),x,y,width:w,height:h,thickness:d,type:'panel',
-      finish,material:t(material),quantity:1,pose:{origin,rotation:[0,0,0]}});
-    const top=panel('tableTop','tableSurface',0,0,width,planDepth,thickness,[0,0,length]);
+    const length=height-thickness;
+    const material=finish=>finish==='plywood'?'plywoodStock':finish==='oak'?'frameWood':'material_'+finish;
+    let cutX=0;
+    const panel=(id,name,w,h,d,origin,rotation=[0,0,0],surface=finish)=>{
+      const part={id,name:t(name),x:cutX,y:0,width:w,height:h,thickness:d,type:'panel',
+        finish:surface,material:t(material(surface)),quantity:1,pose:{origin,rotation}};
+      cutX+=w+40;return part;
+    };
+    const top=panel('tableTop','tableSurface',width,planDepth,thickness,[0,0,length]);
     if(shape==='circle')Object.assign(top,{type:'circle',diameter:width});
     if(shape==='rounded')Object.assign(top,{type:'rounded',radius});
-    const pieces=[top];
-    const supports=span=>shape==='panel'?[inset,span-inset-leg]:[span*.26-leg/2,span*.74-leg/2];
-    for(const x of supports(width))for(const y of supports(planDepth)){
-      const part=panel('tableLeg-'+pieces.length,'tableLeg',width+40+(length+30)*(pieces.length-1),0,length,leg,leg,[x+leg,y,0]);
-      part.pose.rotation=[0,-90,0];
-      pieces.push(part);
+    const parts=[top];
+    const maxInset=span=>(span-2*supportSize-100)/2;
+    if(maxInset(width)<0||(baseStyle==='legs'&&maxInset(planDepth)<0))fail('tableSupportFit');
+    const edge=span=>inset||Math.min(maxInset(span),shape==='panel'?35:span*.26-supportSize/2);
+    let left=edge(width),front=baseStyle==='legs'?edge(planDepth):planDepth*.25;
+    const footprint=baseStyle==='legs'?supportSize:planDepth*.5;
+    function fits(x,y){
+      if(x<0||x>maxInset(width)||y<0||(baseStyle==='legs'&&y>maxInset(planDepth)))return false;
+      if(shape==='panel')return true;
+      const r=shape==='circle'?width/2:radius;
+      const dx=Math.max(0,r-x),dy=Math.max(0,r-y);
+      return Math.hypot(dx,dy)<=r+1e-7;
     }
-    return pieces;
+    if(!fits(left,front)&&!inset){
+      // The outer corner moves monotonically inwards up to the minimum clear span.
+      const maxX=maxInset(width),maxY=baseStyle==='legs'?maxInset(planDepth):front;
+      if(fits(maxX,maxY)){
+        let low=0,high=1;
+        for(let i=0;i<24;i++){
+          const mid=(low+high)/2;
+          if(fits(left+(maxX-left)*mid,front+(maxY-front)*mid))high=mid;else low=mid;
+        }
+        left+=(maxX-left)*high;front+=(maxY-front)*high;
+      }
+    }
+    if(!fits(left,front))fail('tableSupportFit');
+    const right=width-left-supportSize;
+    if(baseStyle==='legs'){
+      const rear=planDepth-front-supportSize;
+      for(const x of [left,right])for(const y of [front,rear]){
+        parts.push(panel('tableLeg-'+parts.length,'tableLeg',length,supportSize,supportSize,[x+supportSize,y,0],[0,-90,0],baseFinish));
+      }
+    }else{
+      for(const x of [left,right]){
+        parts.push(panel('tableSide-'+parts.length,'tableSide',footprint,length,supportSize,[x,front,0],[90,0,90],baseFinish));
+      }
+    }
+    if(shelf){
+      const shelfThickness=18,shelfDepth=planDepth*.5;
+      if(baseStyle!=='panels'||!Number.isFinite(shelfHeight)||shelfHeight<45||shelfHeight+shelfThickness>length-50)fail('tableShelfFit');
+      parts.push(panel('tableShelf','tableShelf',right-left-supportSize,shelfDepth,shelfThickness,
+        [left+supportSize,(planDepth-shelfDepth)/2,shelfHeight],[0,0,0],baseFinish));
+    }
+    return parts;
   }
   function seatingTables({width,chairWidth=880,suiteGap=120,coffeeTables=0,sideTables=0,tableClearance=400}){
     if(![0,1].includes(coffeeTables)||![0,1,2].includes(sideTables)||
@@ -666,5 +714,5 @@
     });
     return {ok:issues.length===0,unit,issues,parts:issues.length?[]:parts};
   }
-  return Object.freeze({limits,emptyProject,validateProject,validatePart,partVertices,assemblyXRange,makeOutline,constrainedEndpoint,editSketchEdge,editSketchCorner,boardCorners,setBoardCorners,size,area,summary,template,seatingTables,sofaFramePlan,seatingAssembly,scopeKey,parseProject,exportProject,importDxf,exportDxf});
+  return Object.freeze({limits,emptyProject,validateProject,validatePart,partVertices,assemblyXRange,makeOutline,constrainedEndpoint,editSketchEdge,editSketchCorner,boardCorners,setBoardCorners,size,area,summary,template,tableSupportBounds,seatingTables,sofaFramePlan,seatingAssembly,scopeKey,parseProject,exportProject,importDxf,exportDxf});
 });

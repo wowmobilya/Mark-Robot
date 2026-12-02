@@ -280,3 +280,52 @@ test('upholstery controls drive individual foam cuts and the arm height without 
   const restored=cad.importDxf(cad.exportDxf(project(exportParts))).parts;
   assert.equal(restored[pieces.indexOf(backs[0])].radius,45);
 });
+
+test('panel-base table shelf meets its side supports and exports mixed stock',async()=>{
+  const params={width:1050,depth:540,height:440,shape:'panel',baseStyle:'panels',supportSize:24,shelf:true,shelfHeight:140,
+    finish:'turkish-walnut',baseFinish:'plywood'};
+  const parts=cad.template('coffeeTable',key=>key,params),[top,left,right,shelf]=parts;
+  for(const words of Object.values(require('../cad-copy'))){
+    const localized=cad.template('coffeeTable',key=>words[key],params);
+    assert.equal(cad.parseProject(cad.exportProject(project(localized))).parts.length,4);
+  }
+  assert.deepEqual(parts.map(p=>p.finish),['turkish-walnut','plywood','plywood','plywood']);
+  const a=cad.tableSupportBounds(left),b=cad.tableSupportBounds(right);
+  assert.equal(a.x+a.width,shelf.pose.origin[0]);
+  assert.equal(shelf.pose.origin[0]+shelf.width,b.x);
+  assert.equal(cad.size(shelf).height,a.depth);
+  assert.equal(a.height,top.pose.origin[2]);
+  const {rigidTransform}=await import('../cad-face-sketch.mjs');
+  for(const part of [left,right]){
+    const world=rigidTransform(part.pose);
+    const x=world.point([0,0,part.thickness])[0];
+    assert.ok(Math.abs(x-cad.tableSupportBounds(part).x-part.thickness)<1e-8);
+  }
+  assert.equal(cad.importDxf(cad.exportDxf(project(parts))).parts.length,4);
+  assert.throws(()=>cad.template('coffeeTable',key=>key,{...params,shelfHeight:410}),/tableShelfFit/);
+  assert.throws(()=>cad.template('sideTable',key=>key,{shape:'circle',width:350,inset:1,supportSize:60}),/tableSupportFit/);
+});
+
+test('automatic support inset fits round and compact square tops where the fixed inset does not',()=>{
+  for(const [shape,width,supportSize] of [['circle',420,98],['panel',320,100]]){
+    const [top,...legs]=cad.template('coffeeTable',key=>key,{shape,width,depth:width,supportSize,inset:0});
+    const right=cad.tableSupportBounds(legs[2]),left=cad.tableSupportBounds(legs[0]);
+    assert.ok(right.x-left.x-left.width>=100-1e-8);
+    for(const leg of legs){
+      const {x,y,width:w,depth:d}=cad.tableSupportBounds(leg);
+      for(const a of [x,x+w])for(const b of [y,y+d]){
+        assert.ok(a>=0&&b>=0&&a<=width&&b<=width);
+        if(shape==='circle')assert.ok(Math.hypot(a-width/2,b-width/2)<=width/2+1e-6);
+      }
+    }
+    assert.equal(cad.size(top).width,width);
+  }
+});
+
+test('manual support inset accepts the same safe placement as automatic on a large round table',()=>{
+  const base={width:1800,shape:'circle',supportSize:55};
+  const auto=cad.template('coffeeTable',x=>x,base);
+  const inset=cad.tableSupportBounds(auto[1]).x;
+  assert.ok(inset>250);
+  assert.deepEqual(cad.template('coffeeTable',x=>x,{...base,inset}),auto);
+});
