@@ -658,6 +658,9 @@
         const button=btn(key,()=>{group.open=false;const drawer=surface.querySelector('.cad-command-drawer');if(drawer){drawer.open=false;drawerOpen=false;}change(value);});
         button.textContent=value+'D';button.setAttribute('aria-pressed',String(value===current));menu.append(button);
       }
+      const scan=btn('photoTrace',()=>{group.open=false;summary.focus();photoTrace();},{small:true});
+      scan.dataset.cadAction='scanFromModes';
+      menu.prepend(scan);
       return group;
     }
     function previewSelectedPart(initial=3){

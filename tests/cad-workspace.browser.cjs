@@ -71,7 +71,8 @@ test('camera fills phone viewport, previews a live test stream and captures a fr
       return stream;
     };
   });
-  await p.locator('[data-cad-action="photoTrace"]').click();
+  await p.locator('.cad-mode-switch summary').click();
+  await p.locator('[data-cad-action="scanFromModes"]').click();
   const camera=p.locator('.cad-camera[open]');
   assert.ok((await camera.boundingBox()).height>=840);
   assert.ok((await camera.locator('video').boundingBox()).height>600);
