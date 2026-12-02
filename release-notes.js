@@ -109,7 +109,14 @@
       ['Compact floating tools','لوحة أدوات عائمة مدمجة','Kompakt yüzen araçlar','Palette flottante compacte','Компактная плавающая панель'],
       ['The floating palette arranges drawing tools in two columns and leaves more room for the drawing.','ترتّب اللوحة العائمة أدوات الرسم في عمودين وتترك مساحة أكبر للمخطط.','Yüzen palet, çizim araçlarını iki sütunda düzenler ve çizime daha fazla alan bırakır.','La palette flottante dispose les outils de dessin sur deux colonnes et libère de la place pour le dessin.','На плавающей панели инструменты размещены в двух колонках, чтобы оставить больше места для чертежа.']]
   };
+  const chatWallpaperUpdate={
+    intro:['Mark Chat wallpaper','خلفية مارك شات','Mark Chat duvar kâğıdı','Fond d’écran de Mark Chat','Фон Mark Chat'],
+    entries:[
+      ['Refreshed conversation background','خلفية محادثات محدّثة','Yenilenen sohbet arka planı','Fond de discussion actualisé','Обновлённый фон переписки'],
+      ['Mark’s pattern appears in web conversations, the inbox, chat settings, call history and the call screen.','تظهر نقشة مارك في محادثات الويب وقائمة المحادثات وإعدادات الدردشة وسجل المكالمات وشاشة الاتصال.','Mark deseni web sohbetlerinde, gelen kutusunda, sohbet ayarlarında, arama geçmişinde ve arama ekranında görünür.','Le motif de Mark apparaît dans les discussions web, la boîte de réception, les paramètres de discussion, l’historique et l’écran des appels.','Узор Mark виден в веб-переписке, во входящих, в настройках чата, в журнале и на экране звонков.']]
+  };
   const releases={
+    '348':{main:chatWallpaperUpdate,admin:chatWallpaperUpdate},
     '347':{main:sofaFrameAndTools,admin:sofaFrameAndTools},
     '346':{main:chatPhotosAndCad,admin:cadPaletteAndSofa},
     '345':{main:cadAndChatUpdate,admin:cadPartsUpdate},

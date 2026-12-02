@@ -49,6 +49,14 @@ test('chat shell keeps the composer within the viewport and gives the room list 
       assert(immersive.top===0&&Math.abs(immersive.bottom-height)<=1&&immersive.width===width,JSON.stringify(immersive));
       assert(immersive.chrome.every(display=>display==='none'),'global chrome and duplicate section heading are hidden throughout chat');
       assert.equal(await page.locator('.wf-chat-room-search input').evaluate(node=>getComputedStyle(node).borderRadius),'28px','conversation search keeps its rounded shape in the app shell');
+      const wallpaper=await page.locator('.wf-chat-side').evaluate(node=>{
+        const surface=getComputedStyle(node),ink=getComputedStyle(node,'::before');
+        return {ink:ink.backgroundColor,text:surface.color,mask:ink.maskImage,events:ink.pointerEvents,opacity:Number(ink.opacity)};
+      });
+      assert.match(wallpaper.mask,/mark-chat-doodles/);
+      assert.equal(wallpaper.ink,wallpaper.text);
+      assert.equal(wallpaper.events,'none');
+      assert.ok(wallpaper.opacity>0&&wallpaper.opacity<=.1);
       const unread=page.locator('.wf-chat-unread-marker'),feed=page.locator('.wf-chat-feed');
       assert.equal(await unread.count(),1,'marks the first unread incoming message');
       assert.equal(await unread.evaluate(node=>node.nextElementSibling.dataset.msg),'23');
