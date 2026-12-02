@@ -341,3 +341,18 @@ test('table descriptions distinguish overall height from shelf height and reject
   assert.throws(()=>cad.tableCommand('العرض ٨٠ سم، العرض ١٢٠ سم'),/conflictingTableCommand/);
   assert.throws(()=>cad.tableCommand('طاولة عائمة بلا مقاسات محددة'),/invalidTableCommand/);
 });
+
+test('published sizing starting points stay within the entered table and sofa envelopes',()=>{
+  const table={shape:'rounded',depth:550,radius:60};
+  const room={sofaWidth:2280,seatHeight:450,availableWidth:1600,frontSpace:900,clearance:420};
+  const suggestion=cad.suggestTableDimensions(table,room);
+  assert.deepEqual(suggestion,{width:1520,depth:480,height:430,radius:60,inset:0});
+  assert.equal(cad.suggestTableDimensions({...table,shape:'circle'},room).width,480);
+  assert.throws(()=>cad.suggestTableDimensions(table,{...room,frontSpace:700}),/sizeGuideNoFit/);
+  const frame={stock:30,rail:150,opening:470,block:100,deckThickness:18,seatFoam:125,backFoam:100};
+  const seats=cad.suggestSeatingDimensions('sofaAssembly',frame,{availableWidth:2100,seats:3});
+  assert.equal(seats.width,2100);
+  const cushion=cad.template('sofaAssembly',key=>key,{...frame,...seats}).find(p=>p.name==='seatPad');
+  assert.equal(cushion.pose.origin[2]+cushion.thickness,450);
+  assert.throws(()=>cad.suggestSeatingDimensions('sofaAssembly',frame,{availableWidth:1300,seats:3}),/sizeGuideNoFit/);
+});
