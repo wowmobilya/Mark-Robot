@@ -548,6 +548,26 @@
     ['The dashboard loads drawing tools when you open CAD. You can retry if the first load fails.','تحمّل لوحة التحكم أدوات الرسم عند فتح كاد، ويمكنك إعادة المحاولة إذا انقطع التحميل.','Çizim araçları CAD açıldığında yüklenir. Yükleme başarısız olursa yeniden deneyebilirsiniz.','Les outils de dessin se chargent à l’ouverture de la CAO. Vous pouvez réessayer en cas d’échec.','Инструменты загружаются при открытии CAD. При сбое загрузку можно повторить.']
   ];
   const releases={
+    '437':{
+      main:{
+        intro:['A new entrance to MarkCAD with six furniture categories.','واجهة جديدة لمارك كاد بستة أقسام للأثاث.','MarkCAD için altı mobilya kategorili yeni giriş.','Une nouvelle entrée dans MarkCAD avec six catégories de meubles.','Новый вход в MarkCAD с шестью категориями мебели.'],
+        entries:[
+          ['Furniture categories','أقسام الأثاث','Mobilya kategorileri','Catégories de meubles','Категории мебели'],
+          ['Choose sofas, bedrooms, chairs, coffee and side tables, entryway consoles, or TV stands from illustrated cards. Drawing and preview stay at the top while the tabbed tools open below.','اختر الكنب أو غرف النوم أو الكراسي أو طاولات الوسط والجانبية أو الدرسوار أو طاولات التلفزيون من البطاقات المصوّرة. يبقى الرسم والمعاينة في الأعلى، وتفتح الأدوات في الأسفل ضمن تبويبات.','Resimli kartlardan kanepeleri, yatak odalarını, sandalyeleri, orta ve yan sehpaları, dresuarları veya TV ünitelerini açın. Çizim ve önizleme üstte kalırken sekmeli araçlar altta açılır.','Ouvrez les canapés, chambres, chaises, tables basses et d’appoint, consoles ou meubles TV depuis les cartes illustrées. Le dessin et l’aperçu restent en haut, les outils en onglets s’ouvrent en bas.','Открывайте диваны, спальни, стулья, журнальные и приставные столики, консоли и ТВ-тумбы с помощью иллюстрированных карточек. Чертёж и предпросмотр остаются сверху, а инструменты на вкладках открываются внизу.'],
+          ['Entryway console and separate mirror','درسوار مدخل ومرآة مستقلة','Dresuar ve ayrı ayna','Console et miroir indépendant','Консоль и отдельное зеркало'],
+          ['Start with an editable walnut console with a curved U-base, 140 cm wide and 90 cm high, or insert a separate 96 × 105 cm mirror.','ابدأ بدرسوار جوزي بقاعدة منحنية على شكل U بطول 140 سم وارتفاع 90 سم، أو أضف المرآة بمقاس 96 × 105 سم كموديل مستقل.','140 cm genişliğinde ve 90 cm yüksekliğinde, U ayaklı ceviz dresuarla başlayın veya 96 × 105 cm aynayı ayrı bir model olarak ekleyin.','Partez d’une console en noyer à pied en U, de 140 cm de large et de 90 cm de haut, ou ajoutez le miroir de 96 × 105 cm comme modèle indépendant.','Начните с ореховой консоли на U-образной опоре шириной 140 см и высотой 90 см или вставьте зеркало 96 × 105 см отдельной моделью.'],
+          ['Smart design','التصميم الذكي','Akıllı tasarım','Conception intelligente','Умное проектирование'],
+          ['Describe a supported design in writing or with dictation. Review its editable template and listen with Mark voice when available.','صِف تصميمًا بالكتابة أو الإملاء عندما يدعمه الجهاز. راجع القالب القابل للتعديل واستمع إلى المقترح بصوت مارك عند توفره.','Desteklenen bir tasarımı yazın veya dikte edin. Düzenlenebilir şablonu inceleyin ve varsa Mark sesiyle öneriyi dinleyin.','Décrivez un modèle pris en charge par écrit ou par dictée. Vérifiez le modèle modifiable et écoutez la proposition avec la voix de Mark lorsqu’elle est disponible.','Опишите поддерживаемое изделие письменно или голосом. Проверьте редактируемый шаблон и прослушайте предложение голосом Марка, если он доступен.']
+        ]
+      },
+      admin:{
+        intro:['MarkCAD uses the shared dashboard palette.','مارك كاد يستخدم ألوان لوحة التحكم المشتركة.','MarkCAD ortak kontrol paneli renklerini kullanır.','MarkCAD reprend les couleurs du tableau de bord.','MarkCAD использует общую палитру панели управления.'],
+        entries:[
+          ['MarkCAD tools','أدوات مارك كاد','MarkCAD araçları','Outils MarkCAD','Инструменты MarkCAD'],
+          ['Six furniture sections and CAD windows now use the same interface style.','تستخدم أقسام الأثاث الستة ونوافذ مارك كاد الأسلوب البصري نفسه.','Altı mobilya bölümü ve CAD pencereleri aynı arayüz stilini kullanır.','Les six catégories de meubles et les fenêtres CAO partagent le même style visuel.','Шесть разделов мебели и окна САПР оформлены в едином стиле.']
+        ]
+      }
+    },
     '436':{
       main:{
         intro:['The smart-card turn now guides navigation and settings.','حركة قلب البطاقة الذكية أصبحت موحّدة في التنقّل والإعدادات.','Akıllı kart geçişi artık gezinme ve ayarlarda da kullanılıyor.','La rotation de la carte intelligente s’applique à la navigation et aux réglages.','Перелистывание умной карточки применяется в навигации и настройках.'],

@@ -495,3 +495,41 @@ test('storage casework fits the assembled envelope and exports its individual cu
     assert.throws(()=>cad.template('mediaConsole',x=>x,bad));
   }
 });
+
+test('horseshoe console and oval wall mirror are independent templates with separate dimensions and cutting lists',async()=>{
+  const {planSheets}=await import('../cad-sheet-layout.mjs');
+  const console=cad.template('entryConsole',key=>key),top=console.find(p=>p.id==='console-top');
+  assert.equal(top.width,1400);
+  assert.equal(top.pose.origin[2]+top.thickness,900);
+  assert.ok(console.every(p=>p.furnitureUnit.id==='console'));
+  assert.equal(console.length,2);
+  for(const width of [600,1400,1800]){
+    const [slab,base]=cad.template('entryConsole',key=>key,{width});
+    assert.equal(slab.width,width);
+    assert.equal(slab.height,360);
+    assert.equal(base.finish,'turkish-walnut');
+    assert.equal(base.fabrication,false);
+    const upper=base.points.filter(p=>Math.abs(p[1]-slab.pose.origin[2])<1e-8);
+    assert.equal(upper.length,4);
+    assert.equal(base.points.filter(p=>p[1]===0).length,2);
+    assert.deepEqual(base.pose.rotation,[90,0,0]);
+    assert.ok(base.thickness>0 && base.thickness<=slab.height);
+  }
+  const defaultGlass=cad.template('wallMirror',key=>key).find(p=>p.id==='mirror-glass');
+  assert.deepEqual(cad.size(defaultGlass),{width:960-2*18,height:1050-2*18});
+  for(const dims of [{width:960,mirrorHeight:1050},{width:800,mirrorHeight:800},{width:1400,mirrorHeight:350},{width:400,mirrorHeight:1200}]){
+    const mirror=cad.template('wallMirror',key=>key,dims);
+    assert.ok(mirror.every(p=>p.furnitureUnit.id==='mirror'));
+    const rim=mirror.filter(p=>p.id.startsWith('mirror-rim-'));
+    assert.equal(rim.length,4);
+    assert.ok(rim.every(p=>p.finish==='turkish-walnut'));
+    const profile=rim.flatMap(p=>p.points.map(([x,z])=>[p.pose.origin[0]+x,p.pose.origin[2]+z]));
+    assert.equal(Math.max(...profile.map(p=>p[0])),dims.width);
+    assert.equal(Math.max(...profile.map(p=>p[1])),dims.mirrorHeight);
+    const plan=planSheets(mirror,{width:3000,height:2000,kerf:3,margin:10},cad);
+    assert.equal(plan.flatMap(sheet=>sheet.placements).length,4);
+    assert.ok(plan.every(sheet=>sheet.placements.every(item=>item.part.id!=='mirror-glass')));
+  }
+  assert.throws(()=>cad.template('entryConsole',key=>key,{width:0}));
+  assert.throws(()=>cad.template('wallMirror',key=>key,{mirrorHeight:0}));
+});

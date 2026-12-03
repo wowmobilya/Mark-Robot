@@ -2,11 +2,11 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const path=require('node:path');
-const {chromium,webkit}=require('playwright');
+const {chromium,firefox,webkit}=require('playwright');
 const root=path.resolve(__dirname,'..');
 const scripts=['cad-core.js','cad-copy.js','cad-workspace.js'];
 async function fixture(t,{width=1100,height=850,language='en',capability=false,cloud=false,drawerOpen=true,canvasRoute=false,companyAi=false}={}){
-  const engine=process.env.BROWSER_ENGINE==='webkit'?webkit:chromium;
+  const engine={chromium,firefox,webkit}[process.env.BROWSER_ENGINE||'chromium'];
   const browser=await engine.launch(engine===chromium?{executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium'}:{});
   t.after(()=>browser.close());
   const page=await browser.newPage({viewport:{width,height},hasTouch:true,reducedMotion:'reduce'});
@@ -14,8 +14,9 @@ async function fixture(t,{width=1100,height=850,language='en',capability=false,c
   const errors=[];page.on('pageerror',e=>errors.push(e.message));t.after(()=>assert.deepEqual(errors,[]));
   await page.route('https://cad.invalid/**',route=>{
     const name=new URL(route.request().url()).pathname.slice(1);
+    if(/^assets\/cad-home\/[a-z-]+\.webp$/.test(name))return route.fulfill({path:path.join(root,name)});
     if(/^assets\/cad-materials\/[a-z-]+\.jpg$/.test(name))return route.fulfill({path:path.join(root,name)});
-    if([...scripts,'cad-room-ar.mjs','modules/cad/render-direction.mjs','cad-entry.js','cad-assembly-tools.mjs','cad-seating-preview.mjs','cad-turntable.mjs','cad-sofa-workshop.mjs','mark-designer/web/step-browser.js','mark-designer/web/catalogue-lookup.js','cad-workspace.css','cad-photo-ui.css','cad-face-sketch.mjs','cad-custom-finish.mjs','cad-furniture-finishes.mjs','cad-materials.mjs','cad-sheet-layout.mjs','cad-photo-extrusion.mjs','cad-photo-perspective.mjs','cad-perspective-worker.js','cad-parts-catalog.mjs','cad-design-command.mjs','cad-vector-ui.mjs','cad-vector-worker.js','cad-vector-ui.css','vendor/opencv-4.10/opencv.js','assets/mark-face.svg','assets/cad-mark-welcome.svg','assets/cad-wood-table.jpg','cad-glb.mjs','vendor/earcut/earcut.mjs'].includes(name))return route.fulfill({path:path.join(root,name),...(/\.(mjs|js)$/.test(name)?{contentType:'text/javascript'}:{})});
+    if([...scripts,'ui-identity.css','cad-room-ar.mjs','modules/cad/render-direction.mjs','cad-entry.js','cad-assembly-tools.mjs','cad-seating-preview.mjs','cad-turntable.mjs','cad-sofa-workshop.mjs','mark-designer/web/step-browser.js','mark-designer/web/catalogue-lookup.js','cad-workspace.css','cad-photo-ui.css','cad-face-sketch.mjs','cad-custom-finish.mjs','cad-furniture-finishes.mjs','cad-materials.mjs','cad-sheet-layout.mjs','cad-photo-extrusion.mjs','cad-photo-perspective.mjs','cad-perspective-worker.js','cad-parts-catalog.mjs','cad-design-command.mjs','cad-vector-ui.mjs','cad-vector-worker.js','cad-vector-ui.css','vendor/opencv-4.10/opencv.js','assets/mark-face.svg','assets/cad-mark-welcome.svg','assets/cad-wood-table.jpg','cad-glb.mjs','vendor/earcut/earcut.mjs'].includes(name))return route.fulfill({path:path.join(root,name),...(/\.(mjs|js)$/.test(name)?{contentType:'text/javascript'}:{})});
     if(name)return route.abort();
     return route.fulfill({contentType:'text/html',body:'<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="cad-workspace.css"><link rel="stylesheet" href="cad-photo-ui.css"><link rel="stylesheet" href="cad-vector-ui.css"></head><body style="margin:0"><div id="cad"></div>'+scripts.map(s=>'<script src="'+s+'"></script>').join('')+'</body></html>'});
   });
@@ -284,6 +285,21 @@ function buttonLocator(page,locator){
   }});
 }
 const btn=(p,k)=>buttonLocator(p,p.locator('[data-cad-action="'+k+'"]'));
+async function openCanvasTools(page,section){
+  const drawer=page.locator('.cad-command-drawer');
+  if(!await drawer.evaluate(n=>n.open))await drawer.locator(':scope > summary').tap();
+  await drawer.locator('.cad-section-jump').selectOption(section);
+  return drawer;
+}
+async function addCanvasPanel(page){
+  const drawer=await openCanvasTools(page,'draw');
+  await drawer.locator('[data-cad-action=panel]').tap();
+  if(await drawer.evaluate(n=>n.open))await drawer.locator('.cad-drawer-header [data-cad-action=closeToolPanel]').tap();
+}
+async function openAllTemplates(page){
+  const drawer=await openCanvasTools(page,'templates');
+  await drawer.locator('[data-cad-action=templates]').tap();
+}
 const field=(p,k)=>p.locator('[data-cad-field="'+k+'"]');
 async function chooseSeatingFamily(page,key){
   const pick=page.locator('dialog[open] [data-seating-family]');
@@ -585,7 +601,7 @@ test('on-canvas sketch tools constrain and undo real points, stay compact, and s
 
 test('Arabic phone repeats a selected part, rejects invalid and pending edits, and undoes the whole pattern',async t=>{
   const p=await fixture(t,{width:320,height:740,language:'ar',canvasRoute:true,drawerOpen:false});
-  await btn(p,'startPanel').tap();await btn(p,'modelTree').tap();
+  await addCanvasPanel(p);await btn(p,'modelTree').tap();
   const pattern=p.locator('.cad-linear-pattern'),heading=pattern.locator('summary');
   await heading.tap();assert.equal(await heading.innerText(),'تكرار خطي');
   const create=btn(p,'patternCreate'),shapes=p.locator('.cad-board [data-cad-shape]');
@@ -621,7 +637,7 @@ test('sketch rectangle turns two canvas taps into four orthogonal vertices and p
   assert.deepEqual(v[1],[v[2][0],v[0][1]]);assert.deepEqual(v[3],[v[0][0],v[2][1]]);
   await board.focus();await p.keyboard.press('Enter');
   assert.equal(await palette.isVisible(),false);
-  const pending=p.waitForEvent('download');await btn(p,'save').click();
+  await openCanvasTools(p,'files');const pending=p.waitForEvent('download');await btn(p,'save').click();
   const result=JSON.parse(await require('node:fs/promises').readFile(await (await pending).path(),'utf8'));
   assert.deepEqual(result.parts[0].edgeConstraints,[{edge:0,axis:'horizontal'},{edge:1,axis:'vertical'},{edge:2,axis:'horizontal'}]);
 });
@@ -1258,7 +1274,7 @@ test('phone Arabic RTL draws closed outlines, preserves failed import, and fence
   await field(p,'model').selectOption('0');await field(p,'catalog').selectOption('0');await btn(p,'review').click();
   const payload=await p.evaluate(()=>payloads[0]);assert.equal(payload.modelId,3);assert.equal(payload.lines[0].areaM2,'0.06');
   await p.locator('input[data-file="dxf"]').setInputFiles({name:'broken.dxf',mimeType:'text/plain',buffer:Buffer.from('broken')});
-  await p.waitForFunction(()=>document.querySelector('.cad-status').textContent.includes('DXF'));
+  await p.waitForFunction(()=>document.querySelector('.wf-cad > .cad-status').textContent.includes('DXF'));
   assert.equal(await p.locator('[data-cad-shape]').count(),1);
   await p.evaluate(()=>{window.company='bb';refresh();});assert.equal(await p.locator('[data-cad-shape]').count(),0);
   assert.equal(await p.evaluate(()=>space.hasUnsavedChanges()),false);
@@ -1361,7 +1377,7 @@ test('Save project and open recipe downloads edited geometry before handing off'
 test('a failed recipe handoff retains model and material choices for retry but clears them on authority change',async t=>{
   const p=await fixture(t,{width:390});await btn(p,'panel').click();await btn(p,'handoff').click();
   await field(p,'model').selectOption('0');await field(p,'catalog').selectOption('0');await p.evaluate(()=>{rejectHandoff=true;});await btn(p,'review').click();
-  await p.waitForFunction(()=>document.querySelector('.cad-status')?.textContent===WFCadCopy.en.failed&&document.querySelector('[data-cad-action="review"]')?.disabled===false);
+  await p.waitForFunction(()=>document.querySelector('.wf-cad > .cad-status')?.textContent===WFCadCopy.en.failed&&document.querySelector('[data-cad-action="review"]')?.disabled===false);
   assert.equal(await field(p,'model').inputValue(),'0');assert.equal(await field(p,'catalog').inputValue(),'0');assert.equal(await p.evaluate(()=>payloads.length),0);
   await p.evaluate(()=>{space.updateLanguage('ar');refresh();});assert.equal(await field(p,'model').inputValue(),'0');assert.equal(await field(p,'catalog').inputValue(),'0');
   await p.evaluate(()=>{rejectHandoff=false;});await btn(p,'review').click();await p.waitForFunction(()=>payloads.length===1);
@@ -1533,26 +1549,13 @@ test('calibrated line drawing converts selected contours into editable DXF',asyn
   const content=await require('node:fs/promises').readFile(await download.path(),'utf8');const result=await p.evaluate(data=>WFCadCore.importDxf(data),content);assert.equal(result.ok,true);assert.equal(result.parts.length,2);
 });
 
-test('company drawing starts with direct panel, template and photo actions and only shows properties for existing parts',async t=>{
+test('company drawing opens properties for existing parts and restores home focus after removal',async t=>{
   for(const [width,height,language] of [[320,568,'ar'],[768,1024,'tr'],[1366,768,'en']]){
     const p=await fixture(t,{width,height,language,drawerOpen:false,canvasRoute:true});
-    const actions=p.locator('.cad-start-actions'),aside=p.locator('.cad-aside'),drawer=p.locator('.cad-command-drawer');
-    assert.ok(await actions.isVisible());assert.equal(await aside.isVisible(),false);assert.equal(await drawer.evaluate(n=>n.open),false);
-    assert.equal(await actions.locator('button').evaluateAll(nodes=>nodes.every(n=>{
-      const r=n.getBoundingClientRect();return r.height>=44&&r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight;
-    })),true);
-    await btn(p,'startFurniture').tap();
-    assert.equal(await drawer.evaluate(n=>n.open),true);
-    assert.ok(await p.locator('dialog.cad-catalog-picker[open] input[type=search]').evaluate(n=>n===document.activeElement));
-    await p.keyboard.press('Escape');
-    await p.locator('dialog.cad-catalog-picker').waitFor({state:'hidden'});
-    assert.equal(await drawer.evaluate(n=>n.open),true);
-    await drawer.locator('.cad-drawer-header [data-cad-action=closeToolPanel]').tap();
-    await p.evaluate(()=>{ if(navigator.mediaDevices)navigator.mediaDevices.getUserMedia=async()=>{throw new Error('fixture');}; });
-    await btn(p,'startPhoto').tap();await p.locator('dialog.cad-camera[open]').waitFor();
-    await p.locator('dialog.cad-camera [data-cad-action="cancel"]').click();
-    await btn(p,'startPanel').tap();assert.equal(await p.locator('[data-cad-shape="panel"]').count(),1);
-    assert.equal(await actions.isVisible(),false);assert.equal(await btn(p,'modelTree').isEnabled(),true);
+    const aside=p.locator('.cad-aside');
+    assert.equal(await aside.isVisible(),false);
+    await addCanvasPanel(p);
+    assert.equal(await p.locator('[data-cad-shape="panel"]').count(),1);
     await btn(p,'modelTree').tap();assert.equal(await aside.locator('.cad-part-row').evaluate(n=>n===document.activeElement),true);
     const position=aside.locator('.cad-drawing-position'),materials=aside.locator('.cad-material-group');
     assert.equal(await position.evaluate(n=>n.open),false);assert.equal(await materials.evaluate(n=>n.open),false);
@@ -1563,7 +1566,7 @@ test('company drawing starts with direct panel, template and photo actions and o
     await materials.locator('summary').click();assert.match(await materials.locator('.cad-material-line').innerText(),/Oak/);
     assert.equal(await materials.locator('.cad-material-total strong').innerText(),await p.evaluate(lang=>new Intl.NumberFormat(lang).format(2),language));
     await aside.locator('[data-cad-action="remove"]').click();assert.equal(await aside.isVisible(),false);
-    assert.equal(await btn(p,'startPanel').evaluate(n=>n===document.activeElement),true);
+    assert.equal(await p.locator('.cad-category-card').first().evaluate(n=>n===document.activeElement),true);
     assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
   }
 });
@@ -1885,7 +1888,9 @@ test('paint multiple visible faces across 3D and 5D and undo one change',async t
 test('one seating workbench opens every design and keeps each draft until Apply or Cancel',async t=>{
   const p=await fixture(t,{canvasRoute:true,width:390,height:844,language:'ar'});
   const tools=p.locator('.cad-command-drawer');
-  assert.equal(await tools.locator('[data-cad-action=sofaAssembly]').count(),1);
+  await openAllTemplates(p);
+  const catalog=p.locator('dialog.cad-catalog-picker');
+  assert.equal(await catalog.locator('[data-cad-action=sofaAssembly]').count(),1);
   assert.equal(await tools.locator('[data-cad-action=sofaFrame],[data-cad-action=sofa],[data-cad-action=bergere],[data-cad-action=seatingSuite],[data-cad-action=sofaSet]').count(),0);
   await btn(p,'sofaAssembly').click();
   const dialog=p.locator('dialog[open]'),pick=dialog.locator('[data-seating-family]');
@@ -1908,15 +1913,15 @@ test('one seating workbench opens every design and keeps each draft until Apply 
   assert.equal(await tools.evaluate(el=>el.open),true);
   assert.equal(await p.evaluate(()=>document.activeElement.dataset.cadAction),'templates');
   await tools.locator('summary').first().click();
-  await btn(p,'seatingQuick').click();assert.equal(await pick.inputValue(),'sofaAssembly');
+  await openAllTemplates(p);await catalog.locator('[data-cad-action=sofaAssembly]').click();assert.equal(await pick.inputValue(),'sofaAssembly');
   await dialog.locator('[data-cad-action=stepBack]').click();await dialog.waitFor({state:'hidden'});
   assert.equal(await tools.evaluate(el=>el.open),true);
-  await btn(p,'sofaAssembly').click();
+  await openAllTemplates(p);await catalog.locator('[data-cad-action=sofaAssembly]').click();
   await chooseSeatingFamily(p,'sofa');assert.equal(await dialog.locator('[data-cad-field=sofaSeats]').inputValue(),'4');
   await chooseSeatingFamily(p,'sofaFrame');assert.equal(await dialog.locator('[data-cad-field=sofaBraces]').inputValue(),'5');
   await dialog.locator('[data-cad-action=apply]').click();await dialog.waitFor({state:'hidden'});
   assert.equal(await p.locator('svg [data-part-id]').count(),3);
-  await btn(p,'seatingQuick').click();assert.equal(await pick.inputValue(),'sofaAssembly');
+  await openAllTemplates(p);await catalog.locator('[data-cad-action=sofaAssembly]').click();assert.equal(await pick.inputValue(),'sofaAssembly');
   await chooseSeatingFamily(p,'sofa');assert.equal(await dialog.locator('[data-cad-field=sofaSeats]').inputValue(),'3');
   await dialog.locator('[data-cad-action=cancel]').click();
 });
@@ -2537,29 +2542,105 @@ test('seating tools keep the preview while retrieving a public reference and exp
   await dialog.locator('.catalogue-lookup a[href$="/O44/"]').waitFor();assert.equal(searches,1);
 });
 
-test('the company CAD route displays a larger original Mark face with reachable start actions',async t=>{
-  const page=await fixture(t,{width:390,height:844,language:'ar',canvasRoute:true,drawerOpen:false});
-  const face=page.locator('.cad-empty .cad-welcome-face');
-  for(const [width,height,minimum] of [[390,844,190],[320,568,155],[844,390,110],[1024,768,235]]){
-    await page.setViewportSize({width,height});
-    const image=await face.boundingBox(),stage=await page.locator('.cad-stage').boundingBox();
-    const title=await page.locator('.cad-empty .cad-welcome-title').boundingBox();
-    assert.ok(image.width>=minimum,JSON.stringify({width,image}));
-    assert.ok(image.y>=stage.y&&image.y+image.height<=title.y+1);
-    for(const action of ['startPanel','startFurniture','startPhoto']){
-      const box=await page.locator('.cad-start-actions [data-cad-action="'+action+'"]').boundingBox();
-      assert.ok(box&&box.height>=44&&box.x>=stage.x&&box.x+box.width<=stage.x+stage.width+1&&box.y+box.height<=stage.y+stage.height+1,JSON.stringify({action,stage,box}));
+test('furniture home cards follow the theme and open their own catalog on a phone, tablet and desktop',async t=>{
+  const ids=['sofa','bedroom','chairs','coffee-table','dresser','tv-stand'];
+  const example={sofa:'arm-foam',bedroom:'headboard',chairs:'back-splat','coffee-table':'table-apron',dresser:'console-skirt','tv-stand':'cable-comb'};
+  const localizedSofa={ar:'كنب',en:'Sofas',tr:'Kanepeler',fr:'Canapés',ru:'Диваны'};
+  for(const [width,height,language] of [[320,568,'ar'],[844,390,'tr'],[1024,768,'en'],[1366,768,'fr'],[768,1024,'ru']]){
+    const page=await fixture(t,{width,height,language,canvasRoute:true,drawerOpen:false});
+    const cards=page.locator('button.cad-category-card');
+    assert.deepEqual(await cards.evaluateAll(nodes=>nodes.map(n=>n.dataset.cadCategory)),ids);
+    assert.equal(await page.locator('.cad-empty [data-cad-action]').count(),0);
+    assert.equal(await page.locator('.cad-quick-tools [data-cad-action=seatingQuick],.cad-quick-tools [data-cad-action=coffeeQuick]').count(),0);
+    const labels=await cards.allInnerTexts();
+    assert.equal(labels[0],localizedSofa[language]);
+    assert.equal(new Set(labels.map(label=>label.trim()).filter(Boolean)).size,6);
+    if(language==='ar')assert.ok(labels.every(label=>/[\u0600-\u06ff]/.test(label)));
+    assert.equal(await cards.first().evaluate(n=>getComputedStyle(n).direction),language==='ar'?'rtl':'ltr');
+    await page.addStyleTag({url:'https://cad.invalid/ui-identity.css'});
+    const paint=()=>cards.first().evaluate(n=>[getComputedStyle(n).color,getComputedStyle(n).backgroundColor]);
+    const light=await paint();
+    await page.evaluate(()=>document.documentElement.dataset.theme='dark');
+    assert.notDeepEqual(await paint(),light);
+    for(const id of ids){
+      const card=page.locator('button.cad-category-card[data-cad-category="'+id+'"]');
+      await card.scrollIntoViewIfNeeded();
+      const box=await card.boundingBox();
+      assert.ok(box.height>=44&&box.width>=44&&box.x>=-1&&box.x+box.width<=width+1,JSON.stringify({width,id,box}));
+      await card.tap();
+      const picker=page.locator('dialog.cad-catalog-picker[open][data-cad-category="'+id+'"]');
+      const item=picker.locator('[data-catalog-id="'+example[id]+'"]');
+      await item.waitFor();
+      if(id==='sofa'){
+        assert.equal(await picker.evaluate(n=>getComputedStyle(n).colorScheme),'dark');
+        const dialogPaint=await picker.evaluate(n=>getComputedStyle(n).backgroundColor);
+        await page.evaluate(()=>document.documentElement.dataset.theme='light');
+        assert.notEqual(await picker.evaluate(n=>getComputedStyle(n).backgroundColor),dialogPaint);
+        await page.evaluate(()=>document.documentElement.dataset.theme='dark');
+      }
+      assert.equal(await picker.locator('h3').first().innerText(),await card.innerText());
+      await item.tap();
+      await picker.locator('[data-cad-action=catalogBack]').tap();
+      await item.waitFor();
+      await page.keyboard.press('Escape');await picker.waitFor({state:'hidden'});
+      await page.waitForFunction(key=>document.activeElement?.dataset.cadCategory===key,id);
     }
-    if(width===390&&process.env.CAD_WELCOME_SAMPLE)await page.screenshot({path:process.env.CAD_WELCOME_SAMPLE});
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   }
-  await page.locator('[data-cad-action=startPanel]').click();assert.equal(await face.isVisible(),false);
 });
 
+test('dresser section opens separate editors for a 1400 by 900 mm console and a wall mirror',async t=>{
+  for(const key of ['entryConsole','wallMirror']){
+    const page=await fixture(t,{width:390,height:844,language:'ar',canvasRoute:true,drawerOpen:false});
+    await page.locator('.cad-category-card[data-cad-category=dresser]').tap();
+    const picker=page.locator('dialog.cad-catalog-picker[open]');
+    const choices=picker.locator('.cad-family-buttons [data-cad-action]:visible');
+    assert.deepEqual(await choices.evaluateAll(nodes=>nodes.map(n=>n.dataset.cadAction)),['entryConsole','wallMirror']);
+    await picker.locator('[data-cad-action='+key+']').tap();
+    const editor=page.locator('dialog.cad-sheet-dialog[open]');
+    if(key==='entryConsole'){
+      assert.equal(await editor.locator('[data-cad-field=width]').inputValue(),'1400');
+      assert.equal(await editor.locator('[data-cad-field=height]').inputValue(),'900');
+      assert.equal(await editor.locator('[data-cad-field=mirrorHeight]').count(),0);
+    }else{
+      assert.equal(await editor.locator('[data-cad-field=depth]').count(),0);
+      assert.equal(await editor.locator('[data-cad-field=width]').inputValue(),'960');
+      assert.equal(await editor.locator('[data-cad-field=mirrorHeight]').inputValue(),'1050');
+      await editor.locator('[data-cad-field=mirrorHeight]').fill('700');
+    }
+    await editor.locator('[data-cad-action=apply]').tap();
+    await editor.waitFor({state:'hidden'});
+    assert.ok(await page.locator('.cad-board [data-cad-shape]').count()>1);
+    assert.equal(await page.locator('.cad-category-grid').isVisible(),false);
+    if(key==='entryConsole'&&process.env.CAD_CONSOLE_SAMPLE){
+      await chooseView(page,'photo3d');
+      await page.locator('.cad-inline-preview [data-scene-part]').first().waitFor();
+      await page.locator('#page-cad').screenshot({path:process.env.CAD_CONSOLE_SAMPLE});
+    }
+  }
+});
+
+test('six furniture home photographs decode with opaque subjects and transparent surrounds',async t=>{
+  const page=await fixture(t,{canvasRoute:true,drawerOpen:false});
+  const cards=await page.locator('button.cad-category-card').all();
+  assert.equal(cards.length,6);
+  for(const card of cards){
+      assert.equal(await card.locator('img').evaluate(async img=>{
+        await img.decode();
+        const cv=document.createElement('canvas');cv.width=cv.height=64;
+        const ctx=cv.getContext('2d');ctx.drawImage(img,0,0,64,64);
+        const data=ctx.getImageData(0,0,64,64).data;
+        let clear=0,solid=0;
+        for(let i=3;i<data.length;i+=4){if(data[i]===0)clear++;if(data[i]>=250)solid++;}
+        return clear>10&&solid>10;
+      }),true,await card.getAttribute('data-cad-category'));
+  }
+});
 
 test('phone tool sections and sofa plan keep the canvas visible and apply edited dimensions',async t=>{
   const page=await fixture(t,{width:390,height:844,language:'ar',canvasRoute:true,drawerOpen:false});
   const sample=process.env.CAD_UI_SAMPLES;
-  await page.locator('[data-cad-action=startFurniture]').click();
+  await openAllTemplates(page);
   await page.locator('.cad-catalog-picker[open] [data-cad-action=closeToolPanel]').click();
   const toolbox=page.locator('.cad-command-panel'),stage=page.locator('.cad-stage');
   const panel=await toolbox.boundingBox(),canvas=await stage.boundingBox();
@@ -2569,7 +2650,7 @@ test('phone tool sections and sofa plan keep the canvas visible and apply edited
   await jump.selectOption('draw');await jump.selectOption('templates');
   if(sample)await page.screenshot({path:path.join(sample,'MarkCAD-tools-phone.png')});
   await toolbox.locator('[data-cad-action=templates]').click();
-  await toolbox.locator('[data-cad-action=sofaAssembly]').click();
+  await page.locator('dialog.cad-catalog-picker[open] [data-cad-action=sofaAssembly]').click();
   await page.locator('dialog[open] [data-seating-family]').selectOption('sofa');
   const dialog=page.locator('.cad-plan-workbench[open]'),figure=dialog.locator('figure');
   const form=dialog.locator('.cad-plan-settings');
@@ -2621,7 +2702,7 @@ test('Delete on the 2D drawing removes only the selected panel and Ctrl+Z restor
 test('CAD tool sections expose file and shortcut controls in portrait RTL and landscape LTR while leaving the board usable',async t=>{
   for(const [width,height,language] of [[390,844,'ar'],[844,390,'en']]){
     const page=await fixture(t,{width,height,language,canvasRoute:true,drawerOpen:false});
-    await btn(page,'startPanel').tap();
+    await addCanvasPanel(page);
     const drawer=page.locator('.cad-command-drawer'),panel=drawer.locator('.cad-sectioned-tools');
     await drawer.locator(':scope > summary').tap();
     const section=panel.locator('.cad-section-jump');
@@ -2635,7 +2716,7 @@ test('CAD tool sections expose file and shortcut controls in portrait RTL and la
     assert.ok(await button.evaluate(el=>el.getBoundingClientRect().height>=44));
     const [visible,board]=await Promise.all([panel.boundingBox(),page.locator('.cad-board').boundingBox()]);
     assert.ok(visible.x>=0&&visible.y>=0&&visible.x+visible.width<=width+1&&visible.y+visible.height<=height+1,JSON.stringify(visible));
-    if(width>height)assert.ok(visible.width<=board.width*.45,JSON.stringify({visible,board}));
+    assert.ok(visible.y>=board.y+board.height-2&&visible.width>=board.width*.95,JSON.stringify({visible,board}));
     if(process.env.CAD_LAYOUT_SCREENSHOTS)await page.screenshot({path:path.join(process.env.CAD_LAYOUT_SCREENSHOTS,`cad-tools-${language}-${width}.png`)});
     await button.tap();
     assert.ok(await page.locator('[data-cad-shape=circle]').count()>0);
@@ -2653,17 +2734,14 @@ test('all drawing stages and panel controls fit without horizontal scrolling',as
         const bounds=el.getBoundingClientRect();
         return el.scrollWidth<=el.clientWidth+1&&[...el.querySelectorAll('button')].every(button=>{
           const box=button.getBoundingClientRect();
+          if(!box.width&&!box.height)return true;
           return box.left>=bounds.left-1&&box.right<=bounds.right+1&&box.height>=44;
         });
       });
       assert.ok(visible,selector+' '+width);
     }
-    const grip=panel.locator('.cad-panel-grip');
-    await grip.focus();await grip.press('ArrowDown');
     const placed=await panel.boundingBox();
     assert.ok(placed.x>=0&&placed.y>=0&&placed.x+placed.width<=width+1&&placed.y+placed.height<=height+1,JSON.stringify(placed));
-    await panel.locator('.cad-panel-reset').click();
-    assert.equal(await panel.evaluate(e=>e.classList.contains('cad-panel-placed')),false);
     await panel.locator('.cad-drawer-header [data-cad-action=closeToolPanel]').click();
     assert.ok(await handle.evaluate(e=>document.activeElement===e));
   }
@@ -2821,7 +2899,7 @@ test('outline inspector accepts Arabic and Persian coordinate input from phone k
 test('compact CAD templates picker searches editable catalog parts and inserts the configured shape at real size',async t=>{
   for(const [width,height,language] of [[390,844,'ar'],[844,390,'en']]){
     const p=await fixture(t,{width,height,language,canvasRoute:true,drawerOpen:false});
-    await p.locator('[data-cad-action=startFurniture]').tap();
+    await openAllTemplates(p);
     const picker=p.locator('.cad-catalog-picker[open]');
     await picker.locator('[data-catalog-id]').first().waitFor();
     assert.equal(await picker.locator('.cad-family-buttons [data-cad-action=sofaAssembly]').count(),1);
@@ -2841,22 +2919,54 @@ test('compact CAD templates picker searches editable catalog parts and inserts t
     assert.equal(cut.type,'outline');assert.equal(Math.round(Math.max(...cut.points.map(v=>v[0]))),720);
   }
 });
-test('open drawing panel can be moved, clamped after rotation and reset',async t=>{
-  const p=await fixture(t,{width:390,height:844,language:'ar',canvasRoute:true,drawerOpen:true});
-  const grip=p.locator('.cad-panel-grip'),panel=p.locator('.cad-command-panel');
-  if(!await grip.isVisible())await p.locator('.cad-command-drawer > summary').tap();
-  const g=await grip.boundingBox();
-  await p.mouse.move(g.x+8,g.y+8);await p.mouse.down();await p.mouse.move(370,550,{steps:5});await p.mouse.up();
-  assert.equal(await panel.evaluate(n=>n.classList.contains('cad-panel-placed')),true);
-  await p.setViewportSize({width:844,height:390});
-  const rect=await panel.boundingBox();assert.ok(rect.x>=0&&rect.y>=0&&rect.x+rect.width<=845&&rect.y+rect.height<=391,JSON.stringify(rect));
-  await p.locator('.cad-panel-reset').click();assert.equal(await panel.evaluate(n=>n.classList.contains('cad-panel-placed')),false);
+test('drawing tools reserve a lower tabbed pane and closing restores the full canvas',async t=>{
+  for(const [width,height,language] of [[390,844,'ar'],[844,390,'en'],[1440,900,'ar']]){
+    const page=await fixture(t,{width,height,language,canvasRoute:true,drawerOpen:false});
+    await page.addStyleTag({url:'https://cad.invalid/ui-identity.css'});
+    await page.evaluate(()=>document.documentElement.dataset.theme='dark');
+    await page.locator('.cad-category-card[data-cad-category=dresser]').tap();
+    await page.locator('dialog[open] [data-cad-action=entryConsole]').tap();
+    await page.locator('dialog[open] [data-cad-action=apply]').tap();
+    const board=page.locator('.cad-board'),drawer=page.locator('.cad-command-drawer');
+    const full=await board.boundingBox();
+    await drawer.locator(':scope > summary').tap();
+    const panel=drawer.locator('.cad-command-panel');
+    const upper=await board.boundingBox(),lower=await panel.boundingBox();
+    assert.ok(upper.height>=full.height*.42&&upper.height<=full.height*.65,JSON.stringify({full,upper}));
+    assert.ok(lower.y>=upper.y+upper.height-2&&lower.width>=upper.width*.95,JSON.stringify({upper,lower}));
+    assert.equal(await board.evaluate(n=>{
+      const r=n.getBoundingClientRect();return n.contains(document.elementFromPoint(r.x+r.width*.5,r.y+r.height*.45));
+    }),true);
+    for(const id of ['measure','view']){
+      const tab=panel.locator('[data-cad-stage='+id+']');await tab.tap();
+      assert.equal(await tab.getAttribute('aria-pressed'),'true');
+      assert.equal(await panel.locator('.cad-tool-page').getAttribute('data-cad-page'),id);
+    }
+    for(const [key,value] of [['photo3d','3'],['realisticView','5']]){
+      await panel.locator('[data-cad-action=palette-'+key+']').tap();
+      assert.equal(await page.locator('.wf-cad').getAttribute('data-view'),value);
+      assert.ok(await drawer.evaluate(n=>n.open));
+      const preview=page.locator('.cad-view-preview');
+      const viewBox=await preview.boundingBox(),toolsBox=await panel.boundingBox();
+      assert.ok(viewBox&&viewBox.y+viewBox.height<=toolsBox.y+2,JSON.stringify({viewBox,toolsBox}));
+      await preview.locator('[data-scene-part]').first().waitFor();
+      await panel.locator('[data-cad-stage=measure]').tap();
+      assert.equal(await page.locator('.wf-cad').getAttribute('data-view'),value);
+      await panel.locator('[data-cad-stage=view]').tap();
+    }
+    if(process.env.CAD_SPLIT_SAMPLES)await page.screenshot({path:path.join(process.env.CAD_SPLIT_SAMPLES,'markcad-tools-'+width+'.png')});
+    await panel.locator('[data-cad-action=palette-drawingView]').tap();
+    await panel.locator('.cad-drawer-header [data-cad-action=closeToolPanel]').tap();
+    const restored=await board.boundingBox();
+    assert.ok(Math.abs(restored.height-full.height)<=1);
+    assert.equal(await panel.isVisible(),false);
+  }
 });
 test('main CAD action opens the selected panel dimensions from the Arabic phone canvas',async t=>{
   const p=await fixture(t,{width:390,height:844,language:'ar',canvasRoute:true,drawerOpen:false});
   const action=p.locator('[data-cad-action=canvasNext]');
   assert.equal(await action.isVisible(),false);
-  await p.locator('[data-cad-action=startPanel]').tap();
+  await addCanvasPanel(p);
   await action.tap();
   assert.ok(await p.locator('[data-cad-field=width]').first().isVisible());
   assert.equal(await action.isVisible(),false);
@@ -2864,7 +2974,7 @@ test('main CAD action opens the selected panel dimensions from the Arabic phone 
 
 test('each furniture category offers an inline request and keeps the phone drawing editable',async t=>{
   const p=await fixture(t,{width:390,height:844,language:'ar',canvasRoute:true,drawerOpen:false});
-  await btn(p,'startFurniture').click();
+  await openAllTemplates(p);
   const picker=p.locator('.cad-catalog-picker[open]'),group=picker.locator('[data-cad-field=catalogGroup]');
   await picker.locator('[data-catalog-id]').first().waitFor();
   const categories=await group.locator('option').evaluateAll(nodes=>nodes.map(node=>node.value).filter(id=>id&&id!=='assemblies'));
@@ -2895,7 +3005,8 @@ test('Arabic written requests preview the sofa preset or catalog dimensions befo
   await p.context().setOffline(true);
   await p.route('**/*',route=>route.abort('internetdisconnected'));
   const dialog=p.locator('dialog[open]');
-  await btn(p,'designCommand').click();
+  await openCanvasTools(p,'draw');
+  await p.locator('.cad-command-drawer [data-cad-action=designCommand]').click();
   await field(p,'designRequest').fill('صمم طقم كنب ٤+٣+٢+١ بعرض 400');
   await btn(p,'designPreview').click();
   await p.waitForFunction(()=>document.querySelector('dialog[open] output')?.textContent.includes('الكتالوج'));
@@ -2907,7 +3018,8 @@ test('Arabic written requests preview the sofa preset or catalog dimensions befo
   await dialog.getByRole('button',{name:/4 \+ 3/}).click();
   assert.equal(await field(p,'setPreset').inputValue(),'4321');
   await dialog.locator('[data-cad-action=cancel]').click();
-  await btn(p,'designCommand').click();
+  await openCanvasTools(p,'draw');
+  await p.locator('.cad-command-drawer [data-cad-action=designCommand]').click();
   await field(p,'designRequest').fill('ابحث عن قاعدة المقعد');
   await btn(p,'designPreview').click();
   await dialog.getByRole('button',{name:/قاعدة المقعد/}).click();
@@ -2918,12 +3030,12 @@ test('Arabic written requests preview the sofa preset or catalog dimensions befo
   assert.equal(await p.locator('[data-cad-shape]').count(),0);
   const drawer=p.locator('.cad-command-drawer[open] > summary');
   if(await drawer.count())await drawer.click();
-  await p.locator('[data-cad-action=designCommand]').waitFor({state:'visible'});
+  await p.locator('.cad-category-card[data-cad-category=sofa]').waitFor({state:'visible'});
 });
 test('Arabic CAD welcome and About identify Mark Robot and its developer',async t=>{
   const p=await fixture(t,{width:390,height:844,language:'ar',canvasRoute:true,drawerOpen:false});
   assert.match(await p.locator('.cad-empty .cad-welcome-title').innerText(),/مارك روبوت/);
-  await p.locator('.cad-command-drawer >summary').tap();
+  await openCanvasTools(p,'shortcutHelp');
   const about=p.locator('.cad-about');
   await about.locator('summary').tap();
   assert.equal(await about.locator('p').innerText(),'مالك ومؤسّس مارك روبوت: المهندس معتز بالله حاج شعبان. جميع حقوق مارك روبوت محفوظة للمهندس معتز بالله حاج شعبان.');
@@ -3009,6 +3121,40 @@ test('assembly video edits the current model order and exports a decodable progr
   },{data:bytes.toString('base64'),type:download.suggestedFilename().endsWith('.mp4')?'video/mp4':'video/webm'});
   assert.deepEqual(decoded.slice(0,2),[960,540]);assert.ok(decoded[2]>=2);assert.equal(decoded[3],true);
 });
+test('smart design reviews a spoken or typed furniture request before inserting a measured model',async t=>{
+  const page=await fixture(t,{canvasRoute:true,drawerOpen:false,width:390,height:844,language:'ar'});
+  await page.evaluate(()=>{
+    Object.defineProperty(window,'SpeechRecognition',{configurable:true,value:undefined});
+    Object.defineProperty(window,'webkitSpeechRecognition',{configurable:true,value:undefined});
+    window.spoken=[];
+    window.WFProgramSpeech={speak(...args){window.spoken.push(args.length);return true;}};
+  });
+  for(const [phrase,expected] of [['درسوار جوزي بطول 140 سم وارتفاع 90 سم','entryConsole'],['مرآة مستقلة','wallMirror']]){
+    const drawer=await openCanvasTools(page,'draw');
+    await drawer.locator('[data-cad-action=designCommand]').click();
+    const command=page.locator('dialog.cad-design-dialog[open]');
+    const mic=command.locator('[data-cad-action=dictateDesign]');
+    assert.ok(await mic.isVisible());assert.ok(await mic.isDisabled());
+    await command.locator('[data-cad-field=designRequest]').fill(phrase);
+    const speechCount=await page.evaluate(()=>spoken.length);
+    await command.locator('[data-cad-action=designPreview]').tap();
+    const result=command.locator('.cad-sheet-controls button');
+    await result.first().waitFor();assert.equal(await result.count(),1);
+    assert.equal(await page.evaluate(()=>spoken.length),speechCount);
+    await command.locator('[data-cad-action=listenDesign]').tap();
+    assert.equal(await page.evaluate(()=>spoken.length),speechCount+1);
+    await result.tap();
+    const editor=page.locator('dialog.cad-sheet-dialog[open]');
+    assert.equal(await editor.locator('[data-cad-field=width]').inputValue(),expected==='entryConsole'?'1400':'960');
+    if(expected==='entryConsole')assert.equal(await editor.locator('[data-cad-field=height]').inputValue(),'900');
+    assert.equal(await page.locator('.cad-board [data-cad-shape]').count(),0);
+    if(expected==='wallMirror'){
+      await editor.locator('[data-cad-action=apply]').tap();
+      await page.locator('.cad-board [data-cad-shape]').first().waitFor();
+    }else await editor.locator('[data-cad-action=cancel]').tap();
+  }
+});
+
 test('CAD dictation keeps out-of-domain requests in a draft and previews an allowed sofa set',async t=>{
   const p=await fixture(t,{canvasRoute:true,drawerOpen:false,width:390,height:844,language:'ar'});
   await p.evaluate(()=>{window.SpeechRecognition=class {

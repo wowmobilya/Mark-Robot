@@ -177,9 +177,9 @@ test('CAD route uses a compact back button and restores navigation on return',as
 test('Arabic phone CAD shows a template and its drawer without app navigation',async t=>{
  const {page}=await fixture(t);await page.evaluate(()=>{S.lang='ar';document.documentElement.lang='ar';document.documentElement.dir='rtl';});
  await page.locator('[data-page="cad"]').click();
- const short=page.locator('.cad-quick-tools [data-cad-action="coffeeQuick"]');
- assert.equal(await short.evaluate(button=>button.previousElementSibling.dataset.cadAction),'seatingQuick');
- await short.click();
+ assert.equal(await page.locator('.cad-quick-tools [data-cad-action=coffeeQuick],.cad-quick-tools [data-cad-action=seatingQuick]').count(),0);
+ await page.locator('.cad-category-card[data-cad-category=coffee-table]').click();
+ await page.locator('dialog.cad-catalog-picker[open] [data-cad-action=coffeeTable]').click();
  const table=page.locator('.cad-table-workbench[open]');
  await table.locator('[data-cad-field=tableProfile]').selectOption('circle');
  await table.locator('[data-cad-field=sofaWidth]').fill('850');

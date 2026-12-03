@@ -340,10 +340,10 @@ test('browser and visible Back unwind nested workshop views and retain pending m
   assert.equal(await sofa.getAttribute('data-seating-view'),'2');
   await page.goBack();
   await sofa.waitFor({state:'detached'});
-  await button(page,'seatingQuick').click();
+  await openDrawer(page);await openSofaWorkshop(page);
   assert.equal(await sofa.locator('[data-cad-field="sofaWidth"]').inputValue(),'2375');
   await sofa.locator('[data-cad-action="cancel"]').click();
-  await button(page,'seatingQuick').click();
+  await openDrawer(page);await openSofaWorkshop(page);
   assert.equal(await sofa.locator('[data-cad-field="sofaWidth"]').inputValue(),'2200');
   await sofa.locator('[data-cad-action="cancel"]').click();
   assert.equal(await page.locator('.cad-exit-dialog').count(),0);

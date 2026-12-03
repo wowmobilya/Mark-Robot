@@ -757,8 +757,6 @@ body:has(#page-cad.active) #mainContent { transition:none!important; }
 
 .wf-cad .cad-seating-stock { padding:0 10px 8px; border:1px solid var(--cad-rule); border-radius:10px; }
 .wf-cad .cad-seating-stock summary { min-block-size:44px; padding-block:12px; cursor:pointer; }
-.wf-cad .cad-quick-tools :is([data-cad-action="seatingQuick"],[data-cad-action="coffeeQuick"]) { color:var(--cad-teal); }
-.wf-cad .cad-quick-tools :is([data-cad-action="seatingQuick"],[data-cad-action="coffeeQuick"]) svg { width:23px; height:23px; }
 
 .wf-cad .cad-suite-plan { display:block; width:100%; max-block-size:54px; fill:currentColor; font-size:12px; }
 .wf-cad .cad-suite-plan rect { fill:var(--cad-teal); }
@@ -1305,3 +1303,330 @@ dialog.cad-room-viewer{position:fixed;inset:0;margin:auto;padding:0;width:min(96
   color:inherit; background:transparent; text-decoration:underline; font:inherit;
 }
 .cad-room-toolbar a:focus-visible { outline:2px solid currentColor; }
+
+/* The category launcher uses the dashboard's card, accent wash and hairline. */
+.cad-category-grid {
+  --cad-category-accent: var(--ui-accent,var(--brand-primary));
+  --cad-category-edge: var(--hairline,var(--border));
+  --cad-category-paper: var(--paper,var(--card));
+  --cad-category-wash: var(--wash,color-mix(in srgb,var(--cad-category-accent) 8%,var(--cad-category-paper)));
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  align-items: stretch;
+  gap: clamp(8px,1.4vw,16px);
+  min-inline-size: 0;
+}
+.cad-category-grid .cad-category-card {
+  appearance: none;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  min-inline-size: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--cad-category-edge);
+  border-radius: clamp(13px,1.6vw,20px);
+  background: var(--cad-category-paper);
+  box-shadow: 0 3px 12px color-mix(in srgb,var(--text) 5%,transparent);
+  color: var(--text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.cad-category-art {
+  display: grid;
+  place-items: center;
+  min-inline-size: 0;
+  aspect-ratio: 2.35;
+  background: radial-gradient(ellipse at 49% 42%,var(--cad-category-paper),transparent 72%),
+    linear-gradient(115deg,var(--cad-category-paper) 28%,var(--cad-category-wash));
+}
+.cad-category-art img {
+  grid-area: 1 / 1;
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  min-block-size: 0;
+  max-block-size: 180px;
+  padding: clamp(4px,1vw,12px);
+  object-fit: contain;
+}
+.cad-category-caption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px clamp(10px,1.35vw,18px);
+  min-block-size: 44px;
+  border-block-start: 1px solid var(--cad-category-edge);
+  border-inline-start: 4px solid color-mix(in srgb,var(--cad-category-accent) 55%,var(--cad-category-paper));
+}
+.cad-category-caption > svg {
+  box-sizing: border-box;
+  flex: 0 0 auto;
+  inline-size: 25px;
+  block-size: 25px;
+  padding: 4px;
+  border-radius: 50%;
+  background: color-mix(in srgb,var(--cad-category-accent) 10%,var(--cad-category-paper));
+  color: var(--cad-category-accent);
+}
+[dir="rtl"] .cad-category-caption > svg { scale: -1 1; }
+.cad-category-name { font-size: clamp(.94rem,1.5vw,1.1rem); font-weight: 750; line-height: 1.4; overflow-wrap: anywhere; }
+.cad-category-grid .cad-category-card:focus-visible {
+  outline: 3px solid var(--cad-category-accent);
+  outline-offset: 2px;
+}
+@media (hover:hover) and (pointer:fine) {
+  .cad-category-card:hover { border-color: var(--cad-category-accent); }
+}
+@media (prefers-reduced-motion:no-preference) {
+  html:not([data-wf-motion="reduced"]) .cad-category-grid .cad-category-card { transition: transform var(--wf-turn-time,110ms) ease-out; }
+  html:not([data-wf-motion="reduced"]) .cad-category-grid .cad-category-card:active { transform: scale(.985); }
+  @media (hover:hover) and (pointer:fine) {
+    html:not([data-wf-motion="reduced"]) .cad-category-card:hover .cad-category-art img { transform: translateY(-2px); }
+    html:not([data-wf-motion="reduced"]) .cad-category-art img { transition: transform var(--wf-turn-time,110ms) ease-out; }
+  }
+}
+@media (max-width:640px) {
+  .cad-category-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .cad-category-art { aspect-ratio: 1.75; }
+}
+
+#page-cad.active .cad-stage:has(.cad-category-grid) .cad-empty:not([hidden]) {
+  inset: 0;
+  inline-size: 100%;
+  max-inline-size: none;
+  block-size: 100%;
+  transform: none;
+  align-content: start;
+  align-content: safe center;
+  gap: clamp(8px,1.6vh,16px);
+  padding: 58px clamp(58px,7vw,100px) 70px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  pointer-events: auto;
+  touch-action: pan-y;
+  background: var(--bg,var(--card));
+  color: var(--text);
+}
+#page-cad.active .cad-empty .cad-category-grid { inline-size: min(100%,920px); }
+#page-cad.active .cad-empty:has(.cad-category-grid) .cad-welcome-title { color: var(--text); }
+#page-cad.active .cad-empty:has(.cad-category-grid) .cad-welcome-face { inline-size: 60px; }
+#page-cad.active .wf-cad:has(.cad-command-drawer[open]) .cad-stage .cad-category-grid { visibility: hidden; }
+@media (max-width:640px) {
+  #page-cad.active .cad-stage:has(.cad-category-grid) .cad-empty:not([hidden]) {
+    padding-inline: clamp(12px,4vw,24px);
+  }
+}
+
+.wf-cad dialog.cad-catalog-picker[data-cad-category] {
+  --cad-ink: var(--text);
+  --cad-rule: var(--hairline,var(--border));
+  --cad-muted: var(--text);
+  border-radius: 20px;
+}
+.wf-cad .cad-catalog-picker[data-cad-category] .cad-field { color: var(--text); }
+.wf-cad .cad-catalog-picker[data-cad-category] :is(.cad-button:not(.cad-primary),input,select,textarea) {
+  color: var(--text);
+  background: var(--card);
+  border-color: var(--cad-rule);
+}
+.wf-cad .cad-catalog-picker[data-cad-category] .cad-button:not(.cad-primary):is(:hover,[aria-pressed="true"]) {
+  background: color-mix(in srgb,var(--ui-accent,var(--brand-primary)) 10%,var(--card));
+  border-color: var(--ui-accent,var(--brand-primary));
+}
+
+/* Dashboard chrome for CAD windows. Drafting previews keep their material palette. */
+.wf-cad :is(dialog:not(.cad-camera),.cad-command-panel), dialog.cad-room-viewer {
+  --cad-window-accent: var(--ui-accent,var(--brand-primary));
+  --cad-window-edge: color-mix(in srgb,var(--cad-window-accent) 22%,var(--hairline,var(--border)));
+  --cad-window-wash: color-mix(in srgb,var(--cad-window-accent) 6%,var(--card));
+}
+.wf-cad dialog[open]:not(.cad-camera), #page-cad.active .cad-command-panel {
+  color: var(--text);
+  background: var(--card);
+  border-color: var(--cad-window-edge);
+  border-radius: 20px;
+}
+[data-theme="dark"] .wf-cad :is(dialog:not(.cad-camera),.cad-command-panel) { color-scheme: dark; }
+.wf-cad dialog:not(.cad-camera)::backdrop, dialog.cad-room-viewer::backdrop {
+  background: color-mix(in srgb,var(--nav,#182431) 58%,transparent);
+}
+.wf-cad dialog:not(.cad-camera) :is(header,.cad-seating-header), #page-cad.active .cad-command-panel .cad-drawer-header,
+dialog.cad-room-viewer .cad-room-toolbar {
+  color: var(--text);
+  background: var(--cad-window-wash);
+  border-block-end: 1px solid var(--cad-window-edge);
+}
+.wf-cad dialog:not(.cad-camera) :is(header,.cad-seating-header) { padding-inline: 8px; }
+#page-cad.active .cad-command-panel .cad-drawer-section { border-color: var(--cad-window-edge); }
+.wf-cad :is(dialog:not(.cad-camera),.cad-command-panel) .cad-field { color: var(--text2,var(--text)); }
+.wf-cad :is(dialog:not(.cad-camera),.cad-command-panel) .cad-field :is(select,textarea,input:not([type]),input[type=text],input[type=number],input[type=search]) {
+  background: var(--input,var(--card));
+  color: var(--text);
+  border-color: var(--hairline,var(--border));
+}
+.wf-cad :is(dialog:not(.cad-camera),.cad-command-panel) button.cad-button:not(.cad-primary,[aria-pressed=true],[aria-selected=true],[aria-current],:disabled) {
+  color: var(--text);
+  background: var(--card);
+  border-color: var(--hairline,var(--border));
+}
+@media (hover:hover) and (pointer:fine) {
+  .wf-cad :is(dialog:not(.cad-camera),.cad-command-panel) button.cad-button:not(.cad-primary,[aria-pressed=true],[aria-selected=true],[aria-current],:disabled):hover {
+    background: var(--cad-window-wash);
+    border-color: var(--cad-window-accent);
+  }
+}
+.wf-cad :is(dialog:not(.cad-camera),.cad-command-panel) :is(button,input,select,textarea,summary):focus-visible {
+  outline-color: var(--ui-focus,var(--cad-window-accent));
+}
+@media (prefers-reduced-motion:no-preference) {
+  html:not([data-wf-motion="reduced"]) #page-cad.active .cad-command-drawer[open] .cad-command-panel { animation-duration: var(--wf-turn-time,110ms); }
+}
+
+/* A fixed navigation rail above a scrolling command list keeps the drawing reachable. */
+#page-cad.active .cad-sectioned-tools .cad-drawer-header {
+  background: var(--cad-window-wash);
+  border-color: var(--cad-window-edge);
+  color: var(--text);
+}
+#page-cad.active .cad-sectioned-tools .cad-drawer-header strong { font-size: 1rem; font-weight: 750; }
+#page-cad.active .cad-sectioned-tools .cad-drawer-header > button.cad-button {
+  border-radius: 12px;
+  border-color: var(--cad-window-edge);
+  background: var(--card);
+  color: var(--text);
+}
+#page-cad.active .cad-sectioned-tools .cad-workflow-stages {
+  padding: 4px;
+  gap: 3px;
+  border-radius: 14px;
+  background: var(--cad-window-wash);
+  border-color: var(--cad-window-edge);
+}
+#page-cad.active .cad-sectioned-tools .cad-workflow-stages button.cad-button {
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text2,var(--text));
+}
+#page-cad.active .cad-sectioned-tools .cad-workflow-stages button.cad-button[aria-pressed=true] {
+  background: var(--card);
+  color: var(--text);
+  border-color: var(--cad-window-edge);
+  box-shadow: inset 0 -3px var(--cad-window-accent);
+  font-weight: 750;
+}
+#page-cad.active .cad-sectioned-tools .cad-drawer-scroll {
+  gap: 10px;
+  scrollbar-color: var(--cad-window-edge) transparent;
+}
+#page-cad.active .cad-sectioned-tools .cad-drawer-scroll h3 {
+  color: var(--text);
+  text-align: start;
+  font-size: .92rem;
+  line-height: 1.4;
+}
+#page-cad.active .cad-sectioned-tools .cad-tools > button.cad-button {
+  justify-content: flex-start;
+  text-align: start;
+  gap: 8px;
+  border-radius: 11px;
+}
+#page-cad.active .cad-sectioned-tools .cad-tools > button.cad-button:not(.cad-primary,[aria-pressed=true],:disabled) {
+  background: var(--card);
+  border-color: var(--hairline,var(--border));
+  color: var(--text);
+}
+#page-cad.active .cad-sectioned-tools .cad-tools > button.cad-button > .cad-icon {
+  inline-size: 18px;
+  block-size: 18px;
+  flex: 0 0 18px;
+}
+@media (hover:hover) and (pointer:fine) {
+  #page-cad.active .cad-sectioned-tools :is(.cad-workflow-stages,.cad-tools) > button.cad-button:not(.cad-primary,[aria-pressed=true],:disabled):hover {
+    background: var(--cad-window-wash);
+    border-color: var(--cad-window-edge);
+  }
+}
+
+/* Opening tools reserves the bottom of the stage. SVG hit testing and model
+   projections use the same upper viewport that the operator can see. */
+#page-cad.active .wf-cad .cad-stage:has(.cad-command-drawer[open]) {
+  --cad-tools-share: 44%;
+}
+#page-cad.active .wf-cad .cad-stage:has(.cad-command-drawer[open]) > .cad-board {
+  block-size: calc(100% - var(--cad-tools-share));
+}
+#page-cad.active .wf-cad .cad-stage:has(.cad-command-drawer[open]) > .cad-view-preview:not([hidden]) {
+  inset: 0 0 var(--cad-tools-share);
+}
+#page-cad.active .wf-cad .cad-stage:has(.cad-command-drawer[open]) > .cad-empty { visibility: hidden; }
+#page-cad.active .wf-cad .cad-stage:has(.cad-command-drawer[open]) > :is(.cad-view-info,.cad-canvas-next) {
+  bottom: calc(var(--cad-tools-share) + 8px);
+}
+#page-cad.active .wf-cad .cad-stage:has(.cad-command-drawer[open]) > .cad-trace-actions {
+  bottom: calc(var(--cad-tools-share) + 54px);
+}
+#page-cad.active .wf-cad .cad-stage:has(.cad-command-drawer[open]) .cad-view-tools > :is(.cad-mode-switch,[data-cad-action=fullscreen]) {
+  inset-block: auto calc(var(--cad-tools-share) + 8px);
+}
+#page-cad.active .wf-cad .cad-stage:has(.cad-command-drawer[open]) .cad-command-drawer[open] > .cad-command-panel.cad-sectioned-tools {
+  inset: auto 0 0;
+  inline-size: 100%;
+  max-inline-size: 100%;
+  block-size: var(--cad-tools-share);
+  max-block-size: none;
+  margin: 0;
+  border-radius: 16px 16px 0 0;
+  box-shadow: 0 -2px 9px color-mix(in srgb,var(--text) 8%,transparent);
+  --cad-panel-enter-x: 0px;
+  --cad-panel-enter-y: 4px;
+}
+#page-cad.active .wf-cad .cad-stage:has(.cad-command-drawer[open]) .cad-command-drawer > summary { z-index: 6; }
+@media (max-height:500px) {
+  #page-cad.active .wf-cad .cad-stage:has(.cad-command-drawer[open]) { --cad-tools-share: 50%; }
+  #page-cad.active .cad-command-drawer[open] .cad-sectioned-tools .cad-drawer-header { grid-row: 1; grid-column: 2; }
+  #page-cad.active .cad-command-drawer[open] .cad-sectioned-tools .cad-section-jump { grid-row: 1; grid-column: 1; }
+  #page-cad.active .wf-cad .cad-stage .cad-command-drawer[open] > .cad-command-panel.cad-sectioned-tools {
+    grid-template: auto minmax(0,1fr) / minmax(0,1fr) auto;
+  }
+}
+#page-cad.active .wf-cad { background-color: var(--bg); border-color: var(--hairline,var(--border)); }
+#page-cad.active .wf-cad :is(.cad-quick-tools,.cad-inspector,.cad-parts,.cad-model-inspector,.cad-mode-menu) {
+  background-color: var(--card);
+  color: var(--text);
+  border-color: var(--hairline,var(--border));
+}
+#page-cad.active .wf-cad :is(.cad-quick-tools,.cad-mode-menu,.cad-inspector,.cad-model-inspector) button.cad-button:not(.cad-primary,[aria-pressed=true],:disabled),
+#page-cad.active .wf-cad .cad-model-root {
+  color: var(--text);
+  background-color: var(--card);
+}
+#page-cad.active .wf-cad > .cad-status:not(:empty) {
+  color: var(--text);
+  background-color: var(--card);
+  border-color: var(--hairline,var(--border));
+}
+
+#page-cad.active .cad-drawer-scroll > .cad-tool-page {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  min-inline-size: 0;
+}
+#page-cad.active .cad-tool-page > [data-cad-action=photoTrace] {
+  min-block-size: 48px;
+  justify-content: flex-start;
+  border-radius: 12px;
+}
+
+[data-theme="dark"] #page-cad.active .wf-cad .cad-view-tools > :is([data-cad-action=backToMain],[data-cad-action=fullscreen],.cad-mode-switch),
+[data-theme="dark"] #page-cad.active .wf-cad .cad-mode-switch > summary,
+[data-theme="dark"] #page-cad.active .wf-cad .cad-sectioned-tools .cad-section-jump {
+  color: var(--text,#eef2f7);
+  background-color: var(--card,#161927);
+  border-color: var(--hairline,var(--border,#35394c));
+  color-scheme: dark;
+}

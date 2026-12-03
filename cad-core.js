@@ -916,6 +916,56 @@
     }
     return parts;
   }
+  function entryConsole(t,{width=1400,depth=360,height=900}={}){
+    const dimensions=[width,depth,height],ranges=[[600,1800],[250,650],[600,1050]];
+    if(dimensions.some((v,i)=>!Number.isFinite(v)||v<ranges[i][0]||v>ranges[i][1]))fail('badGeometry');
+    const slab=48,supportHeight=height-slab,span=width*.70,band=Math.min(span*.105,supportHeight*.15);
+    const bearing=span*.065,supportDepth=depth*.72;
+    // Each outer quadrant ends on a level bearing at the floor. Both open tips meet the underside of the slab.
+    const quadrant=(right)=>Array.from({length:25},(_,i)=>{
+      const a=Math.PI*(right?i+24:i)/48;
+      const center=right?(span+bearing)/2:(span-bearing)/2;
+      return [center-(span-bearing)/2*Math.cos(a),supportHeight*(1-Math.sin(a))];
+    });
+    const inner=Array.from({length:49},(_,i)=>{
+      const a=Math.PI*i/48;
+      return [span/2+(span/2-band)*Math.cos(a),supportHeight-(supportHeight-band)*Math.sin(a)];
+    });
+    const profile=makeOutline([...quadrant(false),...quadrant(true),...inner]);
+    const stock={furnitureUnit:{id:'console',name:t('entryConsole')},material:t('material_turkish-walnut'),finish:'turkish-walnut',quantity:1};
+    return [
+      validatePart({...stock,id:'console-top',name:t('caseTop'),type:'panel',x:0,y:0,width,height:depth,thickness:slab,
+        pose:{origin:[0,0,supportHeight],rotation:[0,0,0]}}),
+      validatePart({...stock,id:'console-base',name:t('consoleHorseshoe'),type:'outline',points:profile.points,
+        x:width+40,y:0,thickness:supportDepth,fabrication:false,
+        pose:{origin:[(width-span)/2,(depth+supportDepth)/2,0],rotation:[90,0,0]}})
+    ];
+  }
+  function wallMirror(t,{width=960,mirrorHeight=1050}={}){
+    if(!Number.isFinite(width)||width<400||width>1400||!Number.isFinite(mirrorHeight)||mirrorHeight<350||mirrorHeight>1200)fail('badGeometry');
+    const frame=18,front=26,parts=[];
+    const unit={id:'mirror',name:t('wallMirror')};
+    let cutX=0;
+    function add(id,label,points,gauge,glass=false){
+      const shape=makeOutline(points);
+      parts.push(validatePart({id,name:t(label),type:'outline',points:shape.points,x:cutX,y:0,thickness:gauge,quantity:1,
+        furnitureUnit:unit,material:t(glass?'consoleMirror':'material_turkish-walnut'),
+        ...(glass?{fabrication:false}:{finish:'turkish-walnut'}),
+        pose:{origin:[shape.x,glass?front/2:front,shape.y],rotation:[90,0,0]}}));
+      cutX+=size(parts.at(-1)).width+40;
+    }
+    function arc(start,count,inset){
+      return Array.from({length:count},(_,i)=>{
+        const angle=(start+i)*Math.PI/32;
+        return [width/2+(width/2-inset)*Math.cos(angle),mirrorHeight/2+(mirrorHeight/2-inset)*Math.sin(angle)];
+      });
+    }
+    for(let i=0;i<4;i++){
+      add('mirror-rim-'+i,'consoleFrameRail',[...arc(i*16,17,0),...arc(i*16,17,frame).reverse()],front);
+    }
+    add('mirror-glass','consoleMirror',arc(0,64,frame),4,true);
+    return parts;
+  }
   function milanoDraft(t,{width=2400,depth=1050,radius=2150}={}){
     width=length(width);depth=length(depth);radius=length(radius);
     const half=width/2;
@@ -940,6 +990,8 @@
     ].map(validatePart);
   }
   function template(key,t,dimensions) {
+    if(key==='entryConsole')return entryConsole(t,dimensions);
+    if(key==='wallMirror')return wallMirror(t,dimensions);
     if(key==='milanoDraft')return milanoDraft(t,dimensions);
     if(key==='sofaSet')return modularSofaSet(t,dimensions);
     if(key==='nestingSet')return nestingTables(t,dimensions);

@@ -34,3 +34,15 @@ test('layouts only resolve for seating and unsupported constraints require clari
   }
   assert.deepEqual(resolveDesignCommand('shelf board','unknown'),[]);
 });
+
+test('furniture requests return scoped editable template dimensions without combining independent pieces',()=>{
+  const example=resolveDesignCommand('صمم درسوار جوزي بعرض ١٤٠ سم وارتفاع ٩٠ سم');
+  assert.deepEqual(resolveDesignCommand('درسوار جوزي على شكل U طول 140 سم ارتفاع 90'),example);
+  assert.deepEqual(example,[{kind:'template',key:'entryConsole',dimensions:{width:1400,height:900}}]);
+  assert.deepEqual(resolveDesignCommand('مراية مستقلة ٩٦ × ١٠٥ سم'),[{kind:'template',key:'wallMirror',dimensions:{width:960,mirrorHeight:1050}}]);
+  assert.deepEqual(resolveDesignCommand('coffee table 110 × 55 × 42 cm','tables'),[{kind:'template',key:'coffeeTable',dimensions:{width:1100,depth:550,height:420}}]);
+  assert.equal(resolveDesignCommand('طاولة جانبية','tables')[0].key,'sideTable');
+  assert.deepEqual(resolveDesignCommand('درسوار مع مرآة'),[]);
+  assert.deepEqual(resolveDesignCommand('mirror width 1401 mm'),[]);
+  assert.deepEqual(resolveDesignCommand('wall mirror','beds'),[]);
+});
