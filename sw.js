@@ -1,6 +1,6 @@
 importScripts('./install-identity.js?v=282');
 importScripts('./modules/platform/push/wow-push-sw.js?v=283');
-const CACHE_NAME = 'wow-furniture-v446-cloud';
+const CACHE_NAME = 'wow-furniture-v447-cloud';
 const urlsToCache = [
   './friday-sermon.css?v=445', './friday-sermon-sources.js?v=445', './friday-sermon.js?v=445',
   './home-quick-tools.js?v=442', './home-quick-tools.css?v=446',
@@ -58,8 +58,8 @@ const urlsToCache = [
   './modules/chat/mark-guide.css?v=274',
   './modules/chat/polls.js?v=281',
   './modules/chat/polls.css?v=298',
-  './modules/chat/entry.js?v=443',
-  './modules/chat/entry.css?v=443',
+  './modules/chat/entry.js?v=447',
+  './modules/chat/entry.css?v=447',
   './modules/chat/settings.js?v=282',
   './modules/chat/settings.css?v=298',
   './modules/chat/native-adapter.js?v=346',
@@ -447,9 +447,9 @@ const urlsToCache = [
   './robot-report.css?v=446',
   './developer-profile.js?v=276',
   './developer-profile.css?v=274',
-  './app-updates.js?v=446',
+  './app-updates.js?v=447',
   './app-updates.css?v=439',
-  './release-notes.js?v=442', './release-notes.js?v=444', './release-notes.js?v=445', './release-notes.js?v=446',
+  './release-notes.js?v=442', './release-notes.js?v=444', './release-notes.js?v=445', './release-notes.js?v=446', './release-notes.js?v=447',
   './release-notes.css?v=317',
   './assets/robot-identity/ar.mp3?v=3',
   './assets/robot-identity/ar-EG.mp3?v=1',

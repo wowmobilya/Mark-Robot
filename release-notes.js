@@ -548,6 +548,15 @@
     ['The dashboard loads drawing tools when you open CAD. You can retry if the first load fails.','تحمّل لوحة التحكم أدوات الرسم عند فتح كاد، ويمكنك إعادة المحاولة إذا انقطع التحميل.','Çizim araçları CAD açıldığında yüklenir. Yükleme başarısız olursa yeniden deneyebilirsiniz.','Les outils de dessin se chargent à l’ouverture de la CAO. Vous pouvez réessayer en cas d’échec.','Инструменты загружаются при открытии CAD. При сбое загрузку можно повторить.']
   ];
   const releases={
+    '447':{
+      main:{
+        intro:['Mark Chat has a new smile.','مارك شات صار له ابتسامة خاصة.','Mark Chat’in yeni bir gülümsemesi var.','Mark Chat affiche un nouveau sourire.','У Mark Chat появилась новая улыбка.'],
+        entries:[
+          ['Mark Chat icon','رمز مارك شات','Mark Chat simgesi','Icône Mark Chat','Значок Mark Chat'],
+          ['Mark’s face now smiles inside the chat bubble. The unread count and missed-call marker stay visible beside it.','تظهر ابتسامة مارك داخل فقاعة الشات، وبجنبها يظل عدّاد الرسائل ورمز المكالمات الفائتة واضحين.','Mark’ın yüzü artık sohbet balonunun içinde gülümsüyor. Okunmamış mesaj sayısı ve cevapsız arama işareti yanında görünür.','Le visage de Mark sourit dans la bulle de discussion, à côté du compteur de messages et de l’indicateur d’appel manqué.','Лицо Mark улыбается внутри пузыря чата. Счётчик сообщений и отметка пропущенного звонка остаются рядом.']
+        ]
+      }
+    },
     '446':{
       main:{
         intro:['Prayer times have a dedicated page.','مواقيت الصلاة في قسم مستقل.','Namaz vakitlerinin artık ayrı bir sayfası var.','Les horaires de prière ont leur propre page.','Для времени молитвы появилась отдельная страница.'],

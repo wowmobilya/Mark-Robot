@@ -34,6 +34,10 @@ html:not([data-wf-motion=reduced]):not(.wf-section-mode):not(.wf-speech-toolbar-
 }
 @media(prefers-reduced-motion:no-preference) {
   html:not([data-wf-motion=reduced]) #wfMarkChatButton[data-unread=true] .wf-chat-entry-badge {animation:wf-chat-entry-notice .25s ease-out}
+  html:not([data-wf-motion=reduced]) #wfMarkChatButton [data-mark-chat-smile] {
+    transform-box:fill-box;transform-origin:center;transition:scale 145ms cubic-bezier(.18,.72,.28,1);
+  }
+  html:not([data-wf-motion=reduced]) #wfMarkChatButton:is(:active,:focus-visible) [data-mark-chat-smile] {scale:1.12 1.14}
   @keyframes wf-chat-entry-notice {from{transform:scale(.65)}to{transform:scale(1)}}
 }
 @media(prefers-reduced-motion:reduce) {#wfMarkChatButton {transition:none}html:not([data-wf-motion=reduced]):not(.wf-section-mode):not(.wf-speech-toolbar-active) body nav.navbar.wf-chat-entry-visible #wfMarkChatButton:active {transform:none!important}}

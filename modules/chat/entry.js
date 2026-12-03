@@ -63,6 +63,12 @@
         }
         svg.append(eye);
       }
+      const smile=doc.createElementNS(svg.namespaceURI,'path');
+      smile.setAttribute('data-mark-chat-smile','');
+      smile.setAttribute('d','M8.6 14.35c2.25 1.12 4.65 1.22 6.86-.32-.2 2.08-1.64 3.42-3.43 3.42-1.66 0-2.92-1.14-3.43-3.1Z');
+      smile.setAttribute('fill','currentColor');
+      smile.setAttribute('stroke','none');
+      svg.append(smile);
     }
     return svg;
   }
