@@ -1100,3 +1100,13 @@ body:has(#page-cad.active) #mainContent { transition:none!important; }
 .cad-furniture-thumbnail canvas{display:block;width:min(100%,184px);height:auto;aspect-ratio:184/100}
 .cad-family-buttons .cad-furniture-thumbnail canvas{width:min(100%,120px)}
 .cad-furniture-thumbnail figcaption{font-size:.75rem}
+.cad-category-command,.cad-design-composer{min-inline-size:0}
+.cad-category-command{margin-block:.4rem}
+.cad-design-composer{display:grid;gap:.6rem;padding:.75rem;border-inline-start:3px solid var(--teal,#268477);background:var(--surface,#f4f8f7);color:var(--text,#183935);border-radius:.65rem}
+.cad-design-composer label,.cad-design-composer input{inline-size:100%;min-inline-size:0;box-sizing:border-box}
+.cad-design-composer .cad-design-actions{display:flex;align-items:center;flex-wrap:wrap;gap:.4rem}
+.cad-design-composer output:empty,.cad-design-composer .cad-sheet-controls:empty{display:none}
+.cad-design-composer .cad-sheet-controls{max-block-size:12rem;overflow:auto;overscroll-behavior:contain}
+.cad-design-dialog{inline-size:min(28rem,calc(100% - 1.5rem));max-block-size:80dvh}
+.cad-design-dialog h3{margin-block:0 .6rem}
+.cad-written-workbench>summary{cursor:pointer;font-weight:650;text-align:start}

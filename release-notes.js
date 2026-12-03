@@ -444,7 +444,15 @@
       ['Enter points from an Arabic or Persian keyboard, including decimal coordinates.','أدخل نقاط المحيط من لوحة مفاتيح عربية أو فارسية، بما فيها الإحداثيات العشرية.','Ondalık koordinatlar dâhil, noktaları Arapça veya Farsça klavyeyle girin.','Saisissez les points avec un clavier arabe ou persan, y compris les coordonnées décimales.','Вводите координаты точек, включая десятичные значения, с арабской или персидской клавиатуры.']
     ]
   };
+  const categoryRequests407={
+    intro:["Design from a written request within a furniture category.","صمّم من طلب مكتوب داخل صنف الأثاث.","Mobilya kategorisinde yazılı istekle tasarlayın.","Créez un modèle à partir d’une demande écrite dans la catégorie de meubles.","Создавайте модели по текстовому запросу в категории мебели."],
+    entries:[
+      ["Furniture categories","أصناف الأثاث","Mobilya kategorileri","Catégories de meubles","Категории мебели"],
+      ["Choose a category, describe the part and review its size before adding it to the drawing.","اختر الصنف، وصف القطعة وراجع مقاساتها قبل إضافتها إلى الرسم.","Bir kategori seçin, parçayı tarif edin ve çizime eklemeden önce ölçülerini kontrol edin.","Choisissez une catégorie, décrivez la pièce et vérifiez ses dimensions avant de l’ajouter au dessin.","Выберите категорию, опишите деталь и проверьте размеры перед добавлением на чертёж."]
+    ]
+  };
   const releases={
+    '407':{main:categoryRequests407,admin:categoryRequests407},
     '406':{main:{intro:['Place a model in your room.','اعرض الموديل في غرفتك.','Modeli odanızda görüntüleyin.','Placez le modèle dans votre pièce.','Разместите модель в комнате.'],entries:[
       ['Room view','عرض الغرفة','Oda görünümü','Vue de la pièce','Вид комнаты'],
       ['On supported devices, place the model on a detected surface. In manual camera view, position, rotate or resize it on screen.','على الأجهزة الداعمة، ضع الموديل على سطح تكتشفه الكاميرا. وفي عرض الكاميرا اليدوي يمكنك تحريكه وتدويره وتغيير حجمه على الشاشة.','Desteklenen cihazlarda modeli algılanan yüzeye yerleştirin. Manuel kamera görünümünde taşıyabilir, döndürebilir ve boyutunu değiştirebilirsiniz.','Sur un appareil compatible, placez le modèle sur une surface détectée. En vue caméra manuelle, déplacez-le, tournez-le ou redimensionnez-le à l’écran.','На совместимом устройстве разместите модель на обнаруженной поверхности. В ручном режиме камеры перемещайте, вращайте модель или меняйте её размер на экране.']

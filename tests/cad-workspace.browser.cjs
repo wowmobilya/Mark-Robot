@@ -2766,10 +2766,36 @@ test('main CAD action opens the selected panel dimensions from the Arabic phone 
   assert.equal(await action.isVisible(),false);
 });
 
+test('each furniture category offers an inline request and keeps the phone drawing editable',async t=>{
+  const p=await fixture(t,{width:390,height:844,language:'ar',canvasRoute:true,drawerOpen:false});
+  await btn(p,'startFurniture').click();
+  const picker=p.locator('.cad-catalog-picker[open]'),group=picker.locator('[data-cad-field=catalogGroup]');
+  await picker.locator('[data-catalog-id]').first().waitFor();
+  const categories=await group.locator('option').evaluateAll(nodes=>nodes.map(node=>node.value).filter(id=>id&&id!=='assemblies'));
+  assert.equal(categories.length,10);
+  for(const id of categories){
+    await group.selectOption(id);
+    const action=picker.locator('[data-design-group="'+id+'"] button').first();
+    await action.click();
+    const input=picker.locator('[data-cad-field=designRequest]');
+    assert.equal(await input.evaluate(node=>node.matches(':focus')),true);
+    assert.equal(await p.locator('dialog[open]').count(),1);
+    assert.ok(await input.evaluate(node=>node.getBoundingClientRect().right<=innerWidth));
+    await input.press('Escape');
+    assert.equal(await action.getAttribute('aria-expanded'),'false');
+  }
+  await group.selectOption('storage');await picker.locator('[data-design-group=storage] button').click();
+  const input=picker.locator('[data-cad-field=designRequest]');
+  await input.fill('adjustable shelf 60 × 40 × 2 cm');await input.press('Enter');
+  await picker.locator('.cad-design-composer .cad-sheet-controls button').first().click();
+  assert.deepEqual(await Promise.all(['width','height','thickness'].map(key=>field(p,'catalog-'+key).inputValue())),['600','400','20']);
+  await picker.locator('[data-cad-action=catalogInsert]').click();assert.equal(await picker.count(),0);
+});
+
 test('Arabic written requests preview the sofa preset or catalog dimensions before insertion',async t=>{
   const p=await fixture(t,{canvasRoute:true,drawerOpen:false,width:390,height:844,language:'ar'});
   // Warm the two local modules as the installed shell would, then block every network request.
-  await p.evaluate(async()=>{await import('/cad-parts-catalog.mjs?v=406');await import('/cad-design-command.mjs?v=406');});
+  await p.evaluate(async()=>{await import('/cad-parts-catalog.mjs?v=406');await import('/cad-design-command.mjs?v=407');});
   await p.context().setOffline(true);
   await p.route('**/*',route=>route.abort('internetdisconnected'));
   const dialog=p.locator('dialog[open]');

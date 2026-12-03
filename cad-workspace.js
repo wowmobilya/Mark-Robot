@@ -1015,29 +1015,24 @@
       calculate.click();
     }
     let openCatalogEntry;
-    async function openDesignCommand(){
-      if(!beforeAction())return;
-      const dialog=el('dialog','cad-sheet-dialog'),heading=el('h3','',t('designCommand'));
+    function designComposer(dialog,group,select,close,example){
+      const panel=el('section','cad-design-composer');
       const request=field('designRequest','','text'),results=el('div','cad-sheet-controls'),status=el('output','cad-status');
-      request.input.maxLength=220;request.input.placeholder=t('designExample');status.setAttribute('aria-live','polite');
+      request.input.maxLength=220;request.input.placeholder=example||t('designExample');status.setAttribute('aria-live','polite');
       const preview=btn('designPreview',async()=>{
         const typed=request.input.value;
         results.replaceChildren();
         try{
-          const {resolveDesignCommand}=await import(new URL('cad-design-command.mjs?v=406',scriptBase));
-          if(!dialog.open||request.input.value!==typed||!guard())return;
-          const choices=resolveDesignCommand(typed);
+          const {resolveDesignCommand}=await import(new URL('cad-design-command.mjs?v=407',scriptBase));
+          if(!panel.isConnected||!dialog.open||request.input.value!==typed||!guard())return;
+          const choices=resolveDesignCommand(typed,group);
           status.textContent=choices.length?t('designReview'):t('designUnmatched');
           for(const choice of choices){
             const button=el('button','cad-button');button.type='button';
             button.textContent=choice.kind==='sofaSet'?t('sofaSet')+' '+choice.preset.split('').join(' + '):
               (choice.entry.name[lang]||choice.entry.name.en)+' · '+[choice.entry.width,choice.entry.height,choice.entry.thickness].join(' × ')+' mm';
             button.addEventListener('click',()=>{
-              if(!beforeAction())return;dialog.close();
-              if(choice.kind==='part'){openCatalogEntry(choice.entry);return;}
-              openSeatingWorkbench('sofaSet');
-              const preset=surface.querySelector('dialog[open] [data-cad-field="setPreset"]');
-              if(preset){preset.value=choice.preset;preset.dispatchEvent(new Event('input',{bubbles:true}));}
+              if(beforeAction()&&panel.isConnected)select(choice);
             });
             results.append(button);
           }
@@ -1049,16 +1044,55 @@
       const dictate=btn('dictateDesign',()=>{
         if(recognition){recognition.stop();return;}
         const r=new Recognition(),scopeEpoch=epoch;recognition=r;r.lang=lang==='ar'?'ar-SY':lang;
-        const valid=()=>dialog.open&&scopeEpoch===epoch&&guard()&&recognition===r;
+        const valid=()=>panel.isConnected&&dialog.open&&scopeEpoch===epoch&&guard()&&recognition===r;
         r.onresult=e=>{if(valid()){request.input.value=String(e.results[0][0].transcript).slice(0,220);request.input.dispatchEvent(new Event('input'));}};
         r.onerror=()=>{if(valid())request.input.focus();};
         r.onend=()=>{if(recognition===r){recognition=null;dictate.setAttribute('aria-pressed','false');}};
         try{r.start();dictate.setAttribute('aria-pressed','true');}catch{r.onend();}
       });
       let recognition=null;dictate.hidden=!Recognition;dictate.setAttribute('aria-pressed','false');
-      dialog.addEventListener('close',()=>{const r=recognition;recognition=null;r?.abort();},{once:true});
-      dialog.append(heading,request.label,dictate,preview,status,results,btn('cancel',()=>dialog.close()));
-      dialog.addEventListener('close',()=>dialog.remove(),{once:true});surface.append(dialog);dialog.showModal();request.input.focus();
+      const stop=()=>{const r=recognition;recognition=null;r?.abort();};
+      const actions=el('div','cad-design-actions');
+      actions.append(preview,dictate,btn('cancel',close));
+      panel.append(request.label,actions,status,results);
+      panel.addEventListener('keydown',event=>{
+        if(event.key==='Escape'&&!event.isComposing){
+          event.preventDefault();event.stopPropagation();close();
+        }
+      });
+      return {panel,focus:()=>request.input.focus(),stop};
+    }
+    function selectDesignChoice(choice){
+      if(choice.kind==='part'){openCatalogEntry(choice.entry);return;}
+      openSeatingWorkbench('sofaSet');
+      const preset=surface.querySelector('dialog[open] [data-cad-field="setPreset"]');
+      if(preset){preset.value=choice.preset;preset.dispatchEvent(new Event('input',{bubbles:true}));}
+    }
+    function openDesignCommand(){
+      if(!beforeAction())return;
+      const dialog=el('dialog','cad-sheet-dialog cad-design-dialog'),heading=el('h3','',t('designCommand'));
+      dialog.setAttribute('aria-label',t('designCommand'));
+      const close=()=>dialog.close();
+      const composer=designComposer(dialog,'',choice=>{close();selectDesignChoice(choice);},close);
+      dialog.append(heading,composer.panel);
+      dialog.addEventListener('close',()=>{composer.stop();dialog.remove();},{once:true});
+      surface.append(dialog);dialog.showModal();composer.focus();
+    }
+    function categoryCommand(dialog,group,choose,example){
+      const host=el('div','cad-category-command'),toggle=btn('designCommand',()=>{
+        if(composer){collapse();return;}
+        composer=designComposer(dialog,group,choice=>{collapse();choose(choice);},collapse,example);
+        host.append(composer.panel);toggle.setAttribute('aria-expanded','true');composer.focus();
+      });
+      let composer;
+      function collapse(){
+        if(!composer)return;
+        composer.stop();composer.panel.remove();composer=null;toggle.setAttribute('aria-expanded','false');
+        if(dialog.open)toggle.focus({preventScroll:true});
+      }
+      toggle.setAttribute('aria-expanded','false');host.dataset.designGroup=group;host.append(toggle);
+      dialog.addEventListener('close',collapse);
+      return {host,collapse,dispose(){collapse();dialog.removeEventListener('close',collapse);}};
     }
     function templateMemory(update){
       if(!scope||scope!==currentScope())return [];
@@ -1112,7 +1146,8 @@
       const body=el('div','cad-catalog-results'),families=el('div','cad-family-buttons'),items=el('div','cad-catalog-parts');
       const count=el('output'),notice=el('p','cad-status'),configure=el('section','cad-catalog-size');
       const familyNames=['shelf','desk','cabinet','storageStudio','sofaAssembly','coffeeTable','sideTable','nestingSet'];
-      let library=null,loading=null,selectedItem=null,limit=30;
+      let library=null,loading=null,selectedItem=null,limit=30,scopedCommand;
+      const commandHost=el('div','cad-catalog-command');
       const close=btn('closeToolPanel',()=>modal.close());
       const opener=btn('templates',()=>{
         if(!beforeAction())return;
@@ -1167,7 +1202,7 @@
       const back=btn('catalogBack',()=>{selectedItem=null;configure.hidden=true;selectors.hidden=false;body.hidden=false;search.input.focus();});
       configure.append(selectedName,drawing,...dimensions.map(f=>f.label),add,back);configure.hidden=true;
       function configureItem(entry){
-        selectedItem=entry;selectedName.textContent=entry.name[lang]||entry.name.en;notice.textContent='';
+        scopedCommand?.collapse();selectedItem=entry;selectedName.textContent=entry.name[lang]||entry.name.en;notice.textContent='';
         [entry.width,entry.height,entry.thickness].forEach((v,i)=>dimensions[i].input.value=v);
         configure.hidden=false;body.hidden=true;selectors.hidden=true;updateDrawing();dimensions[0].input.focus();
       }
@@ -1201,6 +1236,17 @@
       const familyHeading=el('h4','',t('catalogAssemblies'));
       function list(){
         const query=search.input.value.trim(),group=filter.input.value;
+        if((scopedCommand?.host.dataset.designGroup||'')!==group){
+          scopedCommand?.dispose();scopedCommand=null;commandHost.replaceChildren();
+          if(library?.groups[group]){
+            const sample=library.catalog.find(entry=>entry.group===group);
+            scopedCommand=categoryCommand(modal,group,choice=>{
+              if(choice.kind==='part'){configureItem(choice.entry);return;}
+              modal.close();selectDesignChoice(choice);
+            },sample?.name[lang]);
+            commandHost.append(scopedCommand.host);
+          }
+        }
         listMemory(!query&&!group);
         const norm=s=>s.normalize('NFKD').replace(/[\u0300-\u036f\u064b-\u065f]/g,'').toLowerCase();
         let familyCount=0;
@@ -1223,7 +1269,7 @@
       modal.addEventListener('close',()=>{
         selectedItem=null;configure.hidden=true;selectors.hidden=body.hidden=false;search.input.value='';filter.input.value='';limit=30;list();
       });
-      body.append(memory,familyHeading,families,count,items,more);modal.append(header,selectors,body,configure,notice);
+      body.append(commandHost,memory,familyHeading,families,count,items,more);modal.append(header,selectors,body,configure,notice);
       templates.append(opener,modal);list();return opener;
     }
     function insertTemplate(key,dimensions,source=core.template(key,t,dimensions),name=t(key)){
@@ -1387,7 +1433,7 @@
         }catch(error){state.textContent=t(error.code||error.message||'badGeometry');apply.disabled=true;}
       }
       actions.append(apply,roomArControl(()=>core.template('nestingSet',t,read()),state),btn('cancel',()=>dialog.close()));const fields=el('div','cad-set-scroll');fields.append(thumbnail.figure,drawing,settings,rows);
-      dialog.append(heading,fields,state,actions);dialog.addEventListener('input',preview);
+      dialog.append(heading,categoryCommand(dialog,'tables',selectDesignChoice,t('nestingSet')).host,fields,state,actions);dialog.addEventListener('input',preview);
       dialog.addEventListener('close',()=>dialog.remove(),{once:true});surface.append(dialog);
       rememberForm(dialog,'nestingSet',actions);preview();dialog.showModal();
     }
@@ -1595,7 +1641,7 @@
       });
       const command=el('details','cad-seating-stock'),commandActions=el('div','cad-sheet-controls');
       commandActions.append(speech,readCommand);
-      command.append(el('summary','',t('tableInstruction')),instruction.label,commandActions);
+      command.classList.add('cad-written-workbench');command.append(el('summary','',t('designCommand')),instruction.label,commandActions);
       const guidance=el('details','cad-seating-stock'),guideInputs=el('div','cad-sheet-settings');
       const guideFields={};
       for(const [name,label,value] of [['sofaWidth','guideSofaWidth',2280],['seatHeight','guideSeatHeight',450],
@@ -1626,7 +1672,7 @@
       });
       const actions=el('div','cad-photo-actions');actions.append(add,btn('cancel',()=>dialog.close()));
       const body=el('div','cad-seating-body'),preview=el('section','cad-seating-preview'),configuration=el('section','cad-seating-controls');
-      preview.append(figure,views);configuration.append(guidance,command,preset.label,shape.label,finish.label,settings,roomPreset,stock,metrics,details,fileTools);
+      preview.append(figure,views);configuration.append(command,guidance,preset.label,shape.label,finish.label,settings,roomPreset,stock,metrics,details,fileTools);
       configuration.addEventListener('input',refresh);body.append(preview,configuration);
       const header=el('header','cad-seating-header');header.append(heading,resetTable);
       dialog.append(header,body,status,actions);
@@ -1667,6 +1713,15 @@
       delete pick.dataset.cadField;pick.dataset.seatingFamily='';
       for(const family of seatingFamilies)pick.append(option(family,t(family)));
       pick.value=key;header.append(control.label);
+      if(['sofaSet','sofaFrame','sofa'].includes(key)){
+        const command=categoryCommand(dialog,'seating',choice=>{
+          if(choice.kind==='sofaSet'&&key!=='sofaSet'){
+            session.visits.push(key);visit('sofaSet');
+          }
+          selectDesignChoice(choice);
+        },t('designExample'));
+        header.append(command.host);
+      }
       session.views.set(key,{dialog,pick,resume,destroy});
       dialog.addEventListener('keydown',event=>{
         if(event.key!=='Escape'||event.defaultPrevented||event.isComposing||!dialog.open||seatingSession!==session)return;
@@ -2180,7 +2235,7 @@
       });
       voice.hidden=!(root.SpeechRecognition||root.webkitSpeechRecognition);
       voice.setAttribute('aria-pressed','false');
-      const command=el('details','cad-seating-stock');command.append(el('summary','',t('seatingVoiceCommand')),voiceInput.label,voice,interpret,createCommand);
+      const command=el('details','cad-seating-stock');command.classList.add('cad-written-workbench');command.append(el('summary','',t('designCommand')),voiceInput.label,voice,interpret,createCommand);
 
       const actions=el('div','cad-photo-actions');actions.append(apply,apply3d,btn('cancel',()=>finishSeating(dialog)));
       const body=el('div','cad-seating-body'),configuration=el('section','cad-seating-controls'),preview=el('section','cad-seating-preview');
@@ -2249,7 +2304,7 @@
         configuration.scrollTop+=target.getBoundingClientRect().top-configuration.getBoundingClientRect().top-controls.label.offsetHeight-6;
       };
       layers.input.addEventListener('change',()=>{controls.input.querySelector('[value="seatingUpholstery"]').disabled=layers.input.value==='frame';});
-      configuration.append(controls.label,settings,preset.label,suggest,stockDetails,upholstery,details,command,guidance,sources,templateActions);
+      configuration.append(command,controls.label,settings,preset.label,suggest,stockDetails,upholstery,details,guidance,sources,templateActions);
       const previewBar=el('div','cad-seating-preview-bar');previewBar.append(previewModes,viewport);
       preview.append(previewBar,figure,separation.label,studioImage.previewButton,studioImage.button,videoButton,stageFile,previewStatus);configuration.prepend(workshopPane);
       body.append(preview,configuration);
@@ -2308,7 +2363,7 @@
       }
       family.input.onchange=loadPreset;settings.addEventListener('input',preview);
       const actions=el('div','cad-photo-actions');actions.append(apply,btn('cancel',()=>dialog.close()));
-      dialog.append(heading,figure,settings,state,actions);dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+      dialog.append(heading,categoryCommand(dialog,'storage',selectDesignChoice,t('cabinet')).host,figure,settings,state,actions);dialog.addEventListener('close',()=>dialog.remove(),{once:true});
       surface.append(dialog);loadPreset();if(rememberForm(dialog,'storageStudio',actions))preview();dialog.showModal();
     }
     function addTemplate(key){
