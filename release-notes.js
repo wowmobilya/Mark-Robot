@@ -464,6 +464,10 @@
       ['Read width, depth and height in centimetres. Tracked placement starts at actual size. Manual camera placement is approximate.','تظهر أبعاد العرض والعمق والارتفاع بالسنتيمتر. يبدأ العرض بالحجم الحقيقي عند تتبّع الأرضية، أما الوضع اليدوي بالكاميرا فتقريبي.','Genişlik, derinlik ve yüksekliği santimetre olarak görün. Zemin takibiyle yerleştirme gerçek boyutta başlar. Kamerayla elle yerleştirme yaklaşık ölçektedir.','Lisez la largeur, la profondeur et la hauteur en centimètres. Le placement avec suivi démarre en taille réelle. Le placement manuel à la caméra est approximatif.','Ширина, глубина и высота указаны в сантиметрах. При отслеживании поверхности начальный масштаб 1:1. При ручном размещении по камере масштаб приблизительный.']
     ]
   };
+  const roomIcons417={
+    intro:['Room toolbar','شريط أدوات الغرفة','Oda araç çubuğu','Barre d’outils de la pièce','Панель инструментов комнаты'],
+    entries:[['View tools','أدوات العرض','Görünüm araçları','Outils de vue','Инструменты просмотра'],['Clear icons for zoom, reset, image export and full screen.','أيقونات واضحة للتقريب وإعادة المنظر وحفظ الصورة وملء الشاشة.','Yakınlaştırma, sıfırlama, dışa aktarma ve tam ekran simgeleri.','Icônes de zoom, réinitialisation, export et plein écran.','Значки масштаба, сброса, экспорта и полноэкранного режима.']]
+  };
   const roomPicker416={
     intro:['Room settings','إعدادات الغرفة','Oda ayarları','Paramètres de la pièce','Настройки комнаты'],
     entries:[['Scene picker','اختيار المشهد','Sahne seçici','Choix du décor','Выбор сцены'],['Choose a visual room preset with a Mark expression and reopen the same model after refreshing.','اختر بيئة العرض من قائمة مرئية مع تعبير متحرك لوجه مارك، واستعد القطعة عند تحديث الصفحة.','Görsel oda düzenini seçin ve yenilemeden sonra modeli yeniden açın.','Choisissez un décor visuel et retrouvez le modèle après actualisation.','Выберите оформление и восстановите модель после обновления.']]
@@ -502,6 +506,7 @@
     ]
   };
   const releases={
+    '417':{main:roomIcons417,admin:roomIcons417},
     '416':{main:roomPicker416,admin:roomPicker416},
     '415':{main:roomIdentity415,admin:roomIdentity415},
     '414':{main:roomExport414,admin:roomExport414},

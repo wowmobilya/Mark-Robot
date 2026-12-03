@@ -482,7 +482,7 @@
       const setExpanded=active=>{
         document.documentElement.toggleAttribute('data-immersive',active);
         expand.setAttribute('aria-pressed',String(active));
-        expand.textContent=active?'إنهاء ملء الشاشة':'ملء الشاشة';
+        document.getElementById('room-expand-label').textContent=active?'إنهاء ملء الشاشة':'ملء الشاشة';
       };
       const stage=expand.closest('figure');
       expand.onclick=()=>{

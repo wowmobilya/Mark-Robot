@@ -150,9 +150,12 @@
     #room-empty:not([hidden]) { min-height:clamp(16rem,55dvh,36rem); display:grid; align-content:center; justify-items:center; text-align:center; gap:.6rem; padding:1.3rem; }
     #room-empty strong { font-size:1.3rem; }
     html[data-room-empty] #ar-orbit,html[data-room-empty] #orbit-help,html[data-room-empty] .room-controls { display:none; }
+    .viewport-tools button { display:inline-flex; align-items:center; justify-content:center; gap:.45rem; min-inline-size:44px; }
+    .viewport-tools .room-icon { inline-size:1.2rem; block-size:1.2rem; }
+    @media(hover:hover) { .viewport-tools button:hover { filter:brightness(.95); } }
   </style>
   <script src="./orbit.js?v=408" defer></script>
-  <script src="./room-ar.js?v=416" defer></script>
+  <script src="./room-ar.js?v=417" defer></script>
 </head>
 <body>
   <main>
@@ -182,10 +185,10 @@
         </div>
         <canvas id="ar-orbit" tabindex="0" aria-label="معاينة القطعة ثلاثية الأبعاد" aria-describedby="orbit-help"></canvas>
         <figcaption id="orbit-help"><span>اسحب لتدوير المشهد</span><div class="viewport-tools" role="group" aria-label="زاوية العرض والتقريب">
-            <button id="room-reset" type="button">إعادة المنظر</button>
-            <button id="room-zoom-in" type="button" aria-label="تقريب المشهد">＋</button>
-            <button id="room-zoom-out" type="button" aria-label="إبعاد المشهد">−</button>
-            <button id="room-export" type="button">حفظ صورة</button><button id="room-expand" type="button" aria-pressed="false">⛶ ملء الشاشة</button>
+            <button id="room-reset" type="button"><svg class="room-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg><span>إعادة المنظر</span></button>
+            <button id="room-zoom-in" type="button" aria-label="تقريب المشهد"><svg class="room-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+            <button id="room-zoom-out" type="button" aria-label="إبعاد المشهد"><svg class="room-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+            <button id="room-export" type="button"><svg class="room-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M5 16v4h14v-4"/></svg><span>حفظ صورة</span></button><button id="room-expand" type="button" aria-pressed="false"><svg class="room-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4"/></svg><span id="room-expand-label">ملء الشاشة</span></button>
           </div></figcaption>
       </figure>
       <section class="room-controls" aria-labelledby="dimensions-title">
