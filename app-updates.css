@@ -147,5 +147,5 @@
   }
 }
 @media(forced-colors:active) {
-  .wf-startup-dots span {background:CanvasText;}
+  .wf-startup-dots span {border-color:CanvasText;}
 }

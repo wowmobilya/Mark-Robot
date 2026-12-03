@@ -49,20 +49,26 @@ html[data-theme=dark] #wfStartupCover{background:#152831;color:#eef6f7}
 html[data-theme=dark] .wf-startup-face svg{filter:drop-shadow(0 0 9px #bfecfb) invert(1)}
 #wfStartupCover strong{font-size:clamp(19px,5vw,25px);line-height:1.35}
 #wfStartupDetail{max-inline-size:32ch;margin:0;font-size:clamp(13px,3.6vw,16px);line-height:1.6;opacity:.85}
-.wf-startup-dots{direction:ltr;display:flex;align-items:center;gap:11px;min-block-size:24px}
-.wf-startup-dots span{display:block;inline-size:10px;aspect-ratio:1;border-radius:50%;background:var(--dot)}
+.wf-startup-dots{direction:ltr;display:flex;align-items:center;gap:13px;min-block-size:29px}
+.wf-startup-dots span{display:block;box-sizing:border-box;inline-size:11px;aspect-ratio:1;border:2px solid var(--dot);border-radius:50%;background:transparent;opacity:.8}
 .wf-startup-dots span:nth-child(1){--dot:#4285f4;--delay:0ms}
-.wf-startup-dots span:nth-child(2){--dot:#e85d55;--delay:135ms}
-.wf-startup-dots span:nth-child(3){--dot:#e6ac20;--delay:270ms}
-.wf-startup-dots span:nth-child(4){--dot:#20a565;--delay:405ms}
+.wf-startup-dots span:nth-child(2){--dot:#e85d55;--delay:155ms}
+.wf-startup-dots span:nth-child(3){--dot:#e6ac20;--delay:310ms}
+.wf-startup-dots span:nth-child(4){--dot:#20a565;--delay:465ms}
 #wfStartupRetry{min-block-size:44px;border-radius:12px;border:1px solid #5b8594;background:#224b5f;color:white;padding:.45em 1em;font:inherit}
 #wfStartupRetry[hidden],html[data-wf-startup=failed] .wf-startup-dots{display:none}
 @media(prefers-reduced-motion:no-preference){
  html:not([data-wf-motion=reduced]):not([data-wf-startup=failed]) .wf-startup-face svg{animation:wf-startup-float 2.8s ease-in-out infinite}
- html:not([data-wf-motion=reduced]):not([data-wf-startup=failed]) .wf-startup-dots span{animation:wf-startup-dot 1.4s var(--delay) ease-in-out infinite}
+ html:not([data-wf-motion=reduced]):not([data-wf-startup=failed]) .wf-startup-dots span{animation:wf-startup-dot 1.5s var(--delay) cubic-bezier(.45,0,.2,1) infinite}
 }
+@media(prefers-reduced-motion:no-preference){
+ html[data-wf-startup=update]:not([data-wf-motion=reduced]) .wf-startup-eye {
+  transform-box:fill-box;transform-origin:center;animation:wf-startup-blink 3.8s ease-in-out infinite;
+ }
+}
+@keyframes wf-startup-blink{0%,17%,23%,100%{transform:scaleY(1)}20%{transform:scaleY(.12)}}
 @keyframes wf-startup-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
-@keyframes wf-startup-dot{0%,70%,100%{transform:translateY(0);opacity:.7}35%{transform:translateY(-6px) scale(1.08);opacity:1}}
+@keyframes wf-startup-dot{0%,55%,100%{transform:scale(1);opacity:.8}26%{transform:scale(1.72);opacity:1}}
 @media print{#wfStartupCover{display:none!important}}
 </style>
 <script id="wf-startup-cover-bootstrap">
@@ -6728,9 +6734,9 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
 <script src="barcode-workspace.js?v=1" defer></script>
 <script src="touch-keyboard.js?v=281" defer></script>
 <script src="developer-profile.js?v=276" defer></script>
-<script src="app-updates.js?v=430" defer data-release="430"></script>
+<script src="app-updates.js?v=431" defer data-release="431"></script>
 <link rel="stylesheet" href="release-notes.css?v=317">
-<script src="release-notes.js?v=430" defer data-surface="main" data-release="430"></script>
+<script src="release-notes.js?v=431" defer data-surface="main" data-release="431"></script>
 <link rel="stylesheet" href="currency-calculator.css?v=11">
 <link rel="stylesheet" href="business-ui.css?v=1">
 <link rel="stylesheet" href="settings-responsive.css?v=6">
@@ -6759,7 +6765,7 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
 <link rel="stylesheet" href="speech-controls.css?v=3">
 <link rel="stylesheet" href="robot-report.css?v=268">
 <link rel="stylesheet" href="developer-profile.css?v=274">
-<link rel="stylesheet" href="app-updates.css?v=430">
+<link rel="stylesheet" href="app-updates.css?v=431">
 <link rel="stylesheet" href="smart-card-settings.css?v=1">
 <link rel="stylesheet" href="settings-actions.css?v=1">
 <link rel="stylesheet" href="internal-workspace.css?v=2">
@@ -6800,8 +6806,8 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
       <circle cx="13" cy="19" r="4" fill="#d7d7dd" />
     </g>
   </defs>
-  <g transform="translate(8 -7)"><use href="#wf-startup-eye" transform="translate(174 147.84)" /></g>
-  <g transform="translate(8 -7)"><use href="#wf-startup-eye" transform="translate(426 147.84)" /></g>
+  <g transform="translate(8 -7)"><g transform="translate(174 147.84)"><use class="wf-startup-eye" href="#wf-startup-eye" /></g></g>
+  <g transform="translate(8 -7)"><g transform="translate(426 147.84)"><use class="wf-startup-eye" href="#wf-startup-eye" /></g></g>
   <g fill="none" stroke="#171923" stroke-linecap="round">
     <path d="M 267 251 Q 300 280 333 251" stroke-width="9" />
   </g>
