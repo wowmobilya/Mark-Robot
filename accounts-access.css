@@ -1,7 +1,7 @@
 /* Generated using AppDeploy UI skill */
 /* Account gates stay opaque and inert until the verified session is ready. */
-html[data-wf-account-state="checking"] body > :not(script):not(style):not(link):not(#wfAccountLock),
-html[data-wf-account-state="locked"] body > :not(script):not(style):not(link):not(#wfAccountLock){visibility:hidden!important;pointer-events:none!important}
+html[data-wf-account-state="checking"] body > :not(script):not(style):not(link):not(#wfAccountLock):not(#wfStartupCover),
+html[data-wf-account-state="locked"] body > :not(script):not(style):not(link):not(#wfAccountLock):not(#wfStartupCover){visibility:hidden!important;pointer-events:none!important}
 html[data-wf-account-state="checking"],html[data-wf-account-state="locked"]{overflow:hidden}
 [data-wf-access-hidden],#wfAccountLock[hidden],#wfAccountLock [hidden]{display:none!important}
 #wfAccountLock{

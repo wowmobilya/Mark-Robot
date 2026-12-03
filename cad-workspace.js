@@ -1360,10 +1360,16 @@
           if(window.top===window && typeof window.MarkDeviceFiles?.postMessage==='function'){
             const external=el('button','cad-button',names[language]||names.en);
             external.type='button';external.dataset.cadAction='roomTrackedBrowser';
-            external.onclick=event=>{
-              if(!event.isTrusted||!guard()||owner!==epoch||!link.isConnected)return;
+            function openTrackedRoom(){
+              if(!guard()||owner!==epoch||!link.isConnected||!dlg.open||navigator.userActivation?.isActive===false)return false;
               window.MarkDeviceFiles.postMessage(JSON.stringify({action:'roomAR',url:u.href}));
-            };
+              return true;
+            }
+            external.onclick=event=>{if(event.isTrusted)openTrackedRoom();};
+            frame.addEventListener('load',()=>{
+              try{if(frame.contentWindow.location.origin===location.origin)frame.contentWindow.WFOpenRoomInBrowser=openTrackedRoom;}
+              catch{/* The viewer may have navigated to another origin. */}
+            });
             controls.append(external);
           }else{
             const external=el('a','cad-button',names[language]||names.en);

@@ -39,3 +39,41 @@ test('fresh dashboard keeps robot identity in the card and loads Google only for
  await page.evaluate(()=>wfDriveLoadGIS());
  assert.equal(googleRequests,1);
 });
+test('the startup cover carries update status across reload and yields to the dashboard',async t=>{
+ const root=path.resolve(__dirname,'..'),engine=process.env.BROWSER_ENGINE==='webkit'?webkit:chromium;
+ const browser=await engine.launch(engine===chromium?{executablePath:process.env.CHROMIUM_PATH}:{});
+ t.after(()=>browser.close());
+ const page=await browser.newPage({viewport:{width:360,height:720},serviceWorkers:'block',reducedMotion:'reduce'});
+ let unblock,delayIdentity;
+ await page.route('**/*',async route=>{
+  const url=new URL(route.request().url());
+  if(url.origin!=='https://startup.test')return route.abort();
+  if(delayIdentity&&url.pathname==='/accounts-access.js')await delayIdentity;
+  const file=path.resolve(root,'.'+(url.pathname==='/'?'/index.html':url.pathname));
+  try{return await route.fulfill({path:file});}catch{return route.fulfill({status:404,body:''});}
+ });
+ await page.goto('https://startup.test/',{waitUntil:'load'});
+ page.setDefaultTimeout(7000);
+ const cover=page.locator('#wfStartupCover');
+ await cover.waitFor({state:'hidden'});
+ await page.evaluate(()=>{
+  localStorage.setItem('wf_lang','ar');
+  localStorage.setItem('wf_theme','dark');
+  sessionStorage.setItem('wf_app_update_reload_v1',JSON.stringify({key:'from-release:428',at:Date.now()}));
+ });
+ delayIdentity=new Promise(resolve=>{unblock=resolve;});
+ t.after(()=>unblock());
+ await page.reload({waitUntil:'commit'});
+ const title=cover.locator('[role=status]');
+ await title.waitFor({state:'visible'});
+ assert.equal(await title.textContent(),'جارٍ تطبيق التحديث');
+ assert.equal(await cover.locator('svg').isVisible(),true);
+ assert.equal(await cover.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(21, 40, 49)');
+ assert.equal(await cover.locator('.wf-startup-face').evaluate(el=>getComputedStyle(el,'::before').animationName),'none');
+ assert.equal(await cover.locator('button').isVisible(),false);
+ await page.evaluate(()=>WFStartupCover.fail());
+ assert.equal(await cover.locator('button').isVisible(),true);
+ unblock();delayIdentity=null;
+ await cover.waitFor({state:'hidden'});
+ await page.locator('#page-dashboard.active:visible,#wfAccountLock:not([hidden]):visible').first().waitFor();
+});

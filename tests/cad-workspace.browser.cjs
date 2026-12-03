@@ -3045,6 +3045,11 @@ test('room viewer keeps the model visible on unsupported devices and offers a de
   const url=new URL(handoff.url);
   assert.equal(url.origin,new URL(p.url()).origin);assert.equal(url.pathname,'/mark-designer/web/room-ar.html');
   assert.equal(url.search,'');assert.match(url.hash,/^#model=[A-Za-z0-9_-]+$/);
+  await viewer.locator('.room-browser-primary').tap();
+  const browserHandoff=await p.evaluate(()=>JSON.parse(externalRoomCalls.at(-1)));
+  assert.equal(browserHandoff.url,handoff.url,'the fallback opens exactly the same model through the native bridge');
+  assert.equal(await p.evaluate(()=>externalRoomCalls.length),2);
+
   await p.locator('.cad-room-viewer [data-cad-action=closeToolPanel]').click();await p.locator('.cad-room-viewer').waitFor({state:'detached'});
 });
 

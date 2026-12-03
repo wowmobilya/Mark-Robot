@@ -188,7 +188,15 @@
     if(ticking&&!tickTimer)tickTimer=setInterval(()=>{render();scheduleAuto();},1000);
     if(!ticking){clearInterval(tickTimer);tickTimer=0;}
   }
-  const coordinator=createCoordinator({bootController:navigator.serviceWorker?.controller,release,getSafety:safety,readGuard,writeGuard,reload:()=>location.reload(),onChange:render});
+  const coordinator=createCoordinator({bootController:navigator.serviceWorker?.controller,release,getSafety:safety,readGuard,writeGuard,reload:()=>{
+    window.WFStartupCover?.show?.();
+    // Let the current document paint the cover before starting navigation.
+    if(!window.WFStartupCover?.show){location.reload();return;}
+    let navigating=false;
+    const navigate=()=>{if(!navigating){navigating=true;location.reload();}};
+    setTimeout(navigate,160);
+    requestAnimationFrame(()=>requestAnimationFrame(navigate));
+  },onChange:render});
   function scheduleAuto(){
     clearTimeout(autoTimer);autoTimer=0;
     if(suspended||document.visibilityState!=='visible')return;

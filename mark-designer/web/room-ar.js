@@ -713,7 +713,8 @@
   browserLink.onclick=event=>{
     try{
       const url=browserURL();browserLink.href=url;
-      if(nativeBridge){event.preventDefault();window.MarkDeviceFiles.postMessage(JSON.stringify({action:'roomAR',url}));}
+      if(event.isTrusted&&window.WFOpenRoomInBrowser?.()){event.preventDefault();return;}
+      if(nativeBridge&&event.isTrusted){event.preventDefault();window.MarkDeviceFiles.postMessage(JSON.stringify({action:'roomAR',url}));}
     }catch(error){event.preventDefault();status.textContent=error.message;}
   };
   let available=quickLook,checked=quickLook,reason='',probe=0;
@@ -726,8 +727,14 @@
     if(!browserLink.hidden){
       try{browserLink.href=browserURL();}catch{browserLink.removeAttribute('href');}
     }
-    servicesLink.hidden=!android||!checked||available||reason==='insecure';
-    if(!available&&checked)status.textContent=reason==='insecure'?recovery()[2]:reason==='policy'?recovery()[3]:words()[1];
+    const sendToBrowser=checked&&!available&&!browserLink.hidden;
+    button.hidden=sendToBrowser;
+    browserLink.classList.toggle('room-browser-primary',sendToBrowser);
+    const guide=document.getElementById('room-ar-guide');
+    if(guide)guide.hidden=!available;
+    servicesLink.hidden=!android||!checked||available||reason==='insecure'||framed||nativeBridge;
+    if(sendToBrowser)status.textContent=recovery()[3];
+    else if(!available&&checked)status.textContent=reason==='insecure'?recovery()[2]:reason==='policy'?recovery()[3]:words()[1];
     else if(available&&!document.querySelector('[data-tracked-ar]'))status.textContent='';
   }
   async function checkSupport(){

@@ -548,6 +548,21 @@
     ['The dashboard loads drawing tools when you open CAD. You can retry if the first load fails.','تحمّل لوحة التحكم أدوات الرسم عند فتح كاد، ويمكنك إعادة المحاولة إذا انقطع التحميل.','Çizim araçları CAD açıldığında yüklenir. Yükleme başarısız olursa yeniden deneyebilirsiniz.','Les outils de dessin se chargent à l’ouverture de la CAO. Vous pouvez réessayer en cas d’échec.','Инструменты загружаются при открытии CAD. При сбое загрузку можно повторить.']
   ];
   const releases={
+    '429':{
+      main:{
+        intro:['Mark now stays on screen while the app reopens after an update.','يظهر مارك أثناء إعادة فتح التطبيق بعد التحديث.','Uygulama güncelleme sonrası açılırken Mark ekranda kalır.','Mark vous accompagne pendant la réouverture après la mise à jour.','Mark отображается, пока приложение открывается после обновления.'],
+        entries:[
+          ['Update screen','شاشة التحديث','Güncelleme ekranı','Écran de mise à jour','Экран обновления'],
+          ['See when the update is being applied and retry if opening takes longer than expected.','تابع تطبيق التحديث وأعد المحاولة إذا تأخّر فتح البرنامج.','Güncellemenin uygulandığını görün ve açılış gecikirse yeniden deneyin.','Suivez l’application de la mise à jour et réessayez si l’ouverture tarde.','Следите за применением обновления и повторите попытку, если открытие задерживается.'],
+          ['Open room preview in the browser','فتح معاينة الغرفة في المتصفح','Oda önizlemesini tarayıcıda aç','Ouvrir la pièce dans le navigateur','Открыть просмотр комнаты в браузере'],
+          ['When the app window cannot track the floor, open the same model in your browser.','إذا تعذّر تتبّع الأرضية داخل التطبيق، افتح الموديل نفسه في المتصفح.','Uygulama zemini izleyemiyorsa aynı modeli tarayıcınızda açın.','Si la fenêtre ne peut pas suivre le sol, ouvrez le même modèle dans le navigateur.','Если окно приложения не отслеживает пол, откройте ту же модель в браузере.']
+        ]},
+      admin:{
+        intro:['A clearer way to open the CAD room preview.','فتح معاينة الغرفة من مارك كاد صار أوضح.','CAD oda önizlemesini açmak daha kolay.','L’accès à la pièce depuis la CAO est plus clair.','Открывать просмотр комнаты из CAD стало понятнее.'],
+        entries:[
+          ['Room preview','معاينة الغرفة','Oda önizlemesi','Aperçu de la pièce','Просмотр комнаты'],
+          ['If floor tracking is unavailable in the app window, open the same model in the browser.','افتح الموديل نفسه في المتصفح إذا تعذّر تتبّع الأرضية داخل نافذة التطبيق.','Uygulama zemini izleyemiyorsa aynı modeli tarayıcıda açın.','Si le suivi du sol est indisponible, ouvrez le même modèle dans le navigateur.','Если отслеживание пола недоступно, откройте ту же модель в браузере.']
+        ]}},
     '428':{
       main:{
         intro:['Compare five layouts for the same room.','قارن خمسة ترتيبات للغرفة نفسها.','Aynı oda için beş düzeni karşılaştırın.','Comparez cinq dispositions pour la même pièce.','Сравните пять расстановок для одной комнаты.'],

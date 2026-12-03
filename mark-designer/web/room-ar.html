@@ -195,13 +195,20 @@
     #room-ar-entry .room-action { grid-row:1; }
     #ar-launcher { display:grid; justify-items:start; gap:.35rem; }
     #ar-launcher [role=status]:empty { display:none; }
+    #ar-launcher > [hidden],#room-ar-guide[hidden] { display:none!important; }
+    .room-action:has([data-room-start][hidden]) > svg { display:none; }
+    #ar-launcher .room-browser-primary {
+      display:grid;place-items:center;width:100%;min-height:44px;padding:.55rem .8rem;
+      border-radius:.75rem;background:var(--accent);color:var(--on-accent);font-weight:650;text-align:center;text-decoration:none;
+    }
+
     #room-ar-entry[hidden],html[data-room-empty] #room-ar-entry { display:none; }
     @media(max-width:40rem){ #room-ar-entry { inline-size:100%; } }
   </style>
   <link rel="stylesheet" href="./room-appearance.css?v=427">
   <script src="./orbit.js?v=408" defer></script>
   <script src="./room-appearance.js?v=427" defer></script>
-  <script src="./room-ar.js?v=428-ar" defer></script>
+  <script src="./room-ar.js?v=429-ar" defer></script>
 </head>
 <body>
   <main>
