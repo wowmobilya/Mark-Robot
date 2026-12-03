@@ -1295,7 +1295,7 @@
     const list=dialog.querySelector('ul');list.replaceChildren();
     for(const [index,item] of copy.items.entries()){
       const row=el('li'),title=el('h3'),body=el('p');title.textContent=item.title;body.textContent=item.body;const detail=el('details'),summary=el('summary');detail.open=list.children.length===0;summary.append(title);detail.append(summary,body);row.append(detail);list.append(row);
-      if(copy.version==='438'&&index===copy.items.length-1){
+      if(release==='438'&&index===copy.items.length-1){
         const source=el('a');
         source.href='https://googlefonts.github.io/noto-emoji-animation/';
         source.target='_blank';source.rel='noopener noreferrer';

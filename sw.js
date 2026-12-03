@@ -446,7 +446,7 @@ const urlsToCache = [
   './developer-profile.css?v=274',
   './app-updates.js?v=438',
   './app-updates.css?v=431',
-  './release-notes.js?v=394', './release-notes.js?v=428', './release-notes.js?v=429', './release-notes.js?v=433', './release-notes.js?v=434', './release-notes.js?v=435', './release-notes.js?v=436', './release-notes.js?v=437', './release-notes.js?v=438',
+  './release-notes.js?v=394', './release-notes.js?v=428', './release-notes.js?v=429', './release-notes.js?v=433', './release-notes.js?v=434', './release-notes.js?v=435', './release-notes.js?v=436', './release-notes.js?v=437', './release-notes.js?v=438.1',
   './release-notes.css?v=317',
   './assets/robot-identity/ar.mp3?v=3',
   './assets/robot-identity/ar-EG.mp3?v=1',
