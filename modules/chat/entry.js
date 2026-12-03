@@ -18,7 +18,7 @@
   const callKey=id=>'call:'+id;
   const previewText=(value,limit)=>typeof value==='string'?Array.from(value.replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g,' ').replace(/\s+/g,' ').trim()).slice(0,limit).join(''):'';
   const maxMessageId=9223372036854775807n;
-  let button,label,badge,symbol,header,homeTools,dashboard,scope='',pushScope='',alive=true,busy=false,observer,layoutObserver;
+  let button,label,badge,symbol,missedBadge,header,homeTools,dashboard,scope='',pushScope='',alive=true,busy=false,observer,layoutObserver;
   let incomingCall,foregroundMessage,messagePreview,displayed,roomTimer,expiryTimer,roomRequest,openingAlert,scopeEpoch=0;
   const knownRooms=new Map(),readByRoom=new Map(),unsubscribes=[];
   const dismissed=new Set();
@@ -44,8 +44,27 @@
   function icon(missed){
     const svg=doc.createElementNS('http://www.w3.org/2000/svg','svg'),path=doc.createElementNS(svg.namespaceURI,'path');
     svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');
-    path.setAttribute('d',missed?'M5 4 11 10 19 2M5 4v5m0-5h5M4 16a15 15 0 0 1 16 0l1 3-4 2-2-3H9l-2 3-4-2 1-3Z':'M21 11.5a8.5 8.5 0 0 1-8.5 8.5H7l-4 2V7.5A5.5 5.5 0 0 1 8.5 2h4a8.5 8.5 0 0 1 8.5 9.5ZM7 8h9M7 12h6');
-    svg.append(path);return svg;
+    path.setAttribute('d',missed?'M6 4 11 9 19 3M6 4v4m0-4h4M4 15a15 15 0 0 1 16 0l1 3-4 2-2-3H9l-2 3-4-2 1-3Z':'M21 11a8.5 8.5 0 0 1-8.5 8.5H7l-4 2V8.5A6 6 0 0 1 9 2.5h3.5A8.5 8.5 0 0 1 21 11Z');
+    svg.append(path);
+    if(!missed){
+      for(const x of [8.4,15.4]){
+        const eye=doc.createElementNS(svg.namespaceURI,'g');
+        eye.setAttribute('transform',`translate(${x} 11) scale(.044)`);
+        eye.setAttribute('data-mark-chat-eye','');
+        for(const [tag,attributes] of [
+          ['path',{d:'M-29-70Q0-80 29-70',fill:'none','stroke-width':15}],
+          ['ellipse',{rx:34,ry:50,fill:'currentColor',stroke:'none'}],
+          ['ellipse',{cx:-10,cy:-18,rx:10,ry:13,fill:'var(--card,#fff)',stroke:'none'}],
+          ['circle',{cx:13,cy:19,r:5,fill:'var(--card,#fff)',stroke:'none'}],
+        ]){
+          const detail=doc.createElementNS(svg.namespaceURI,tag);
+          for(const [key,value] of Object.entries(attributes))detail.setAttribute(key,value);
+          eye.append(detail);
+        }
+        svg.append(eye);
+      }
+    }
+    return svg;
   }
   function onHome(){
     const host=homeTools?.closest('.wf-greeting-flip');
@@ -198,7 +217,7 @@
     const notice=unread?text('messages')+' · '+new Intl.NumberFormat(locale()).format(count):'';
     label.textContent=text('title');button.title=[text('title'),notice,missed?text('missed'):''].filter(Boolean).join(' · ');button.setAttribute('aria-label',button.title);
     button.dataset.unread=String(unread);button.dataset.missed=String(missed);
-    const kind=missed?'missed':'chat';if(symbol.dataset.kind!==kind){symbol.dataset.kind=kind;symbol.replaceChildren(icon(missed));}
+    missedBadge.hidden=!missed;
     badge.hidden=!unread;badge.dataset.dot=String(!count);badge.textContent=count?(count>99?'99+':new Intl.NumberFormat(locale()).format(count)):'';
     drawHomeAlert(entries);scheduleRooms();
   }
@@ -233,7 +252,9 @@
     button=doc.createElement('button');button.type='button';button.id='wfMarkChatButton';button.hidden=true;button.dataset.wfPermission='chat.view';
     symbol=doc.createElement('span');symbol.className='wf-chat-entry-icon';label=doc.createElement('span');label.className='wf-chat-entry-label';
     badge=doc.createElement('span');badge.className='wf-chat-entry-badge';badge.setAttribute('aria-hidden','true');badge.dir='ltr';badge.hidden=true;
-    button.append(symbol,label,badge);button.addEventListener('click',()=>{open().catch(()=>{});});placeInHeader();
+    missedBadge=doc.createElement('span');missedBadge.className='wf-chat-entry-missed';missedBadge.setAttribute('aria-hidden','true');missedBadge.hidden=true;
+    symbol.append(icon(false));missedBadge.append(icon(true));
+    button.append(symbol,label,badge,missedBadge);button.addEventListener('click',()=>{open().catch(()=>{});});placeInHeader();
     syncScope();pushScope=scope;
     if(root.WFPush?.subscribe)unsubscribes.push(root.WFPush.subscribe(()=>{syncScope();pushScope=scope;draw();}));
     for(const source of [root.WFCloud,root.WFAccountAccess?.service])if(source?.subscribe)unsubscribes.push(source.subscribe(draw));

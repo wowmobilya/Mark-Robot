@@ -5,10 +5,11 @@
 #wfMarkChatButton:focus-visible {outline:2px solid var(--brand-primary,#3f7c94);outline-offset:3px}
 #wfMarkChatButton .wf-chat-entry-icon {display:flex;flex:none}
 #wfMarkChatButton svg {inline-size:21px;block-size:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-#wfMarkChatButton[data-missed=true] .wf-chat-entry-icon {color:var(--red,#c65359)}
-#wfMarkChatButton .wf-chat-entry-badge {position:absolute;inset-block-start:-5px;inset-inline-end:-4px;display:grid;place-items:center;min-inline-size:18px;block-size:18px;padding-inline:4px;box-sizing:border-box;border:2px solid var(--card,#fff);border-radius:999px;background:var(--mark-chat-action,var(--brand-primary,#3f7c94));color:var(--mark-chat-on-action,#fff);font-size:10px;font-weight:800;line-height:1}
+#wfMarkChatButton .wf-chat-entry-badge {position:absolute;inset-block-start:-4px;inset-inline-end:-3px;display:grid;place-items:center;min-inline-size:18px;block-size:18px;padding-inline:4px;box-sizing:border-box;border:2px solid var(--card,#fff);border-radius:999px;background:#b42337;color:#fff;font-size:10px;font-weight:800;line-height:1}
 #wfMarkChatButton .wf-chat-entry-badge[data-dot=true] {min-inline-size:10px;inline-size:10px;block-size:10px;padding:0;inset-block-start:1px;inset-inline-end:1px}
 #wfMarkChatButton .wf-chat-entry-badge {font-variant-numeric:tabular-nums}
+#wfMarkChatButton .wf-chat-entry-missed {position:absolute;inset-block-end:0;inset-inline-start:1px;display:grid;place-items:center;inline-size:18px;block-size:18px;border:1px solid var(--border,#d7e2e8);border-radius:50%;background:var(--card,#fff);color:var(--red,#b42337);pointer-events:none}
+#wfMarkChatButton .wf-chat-entry-missed svg {inline-size:12px;block-size:12px;stroke-width:2}
 html:not([data-wf-motion=reduced]):not(.wf-section-mode):not(.wf-speech-toolbar-active) body nav.navbar.wf-chat-entry-visible #wfMarkChatButton:active {transform:scale(.96)!important}
 @media screen {
   html:not(.wf-section-mode):not(.wf-speech-toolbar-active) body nav.navbar.wf-chat-entry-visible {display:grid!important;grid-template-columns:44px minmax(0,1fr) 44px 44px max-content 44px!important;align-items:center!important;gap:6px!important;padding-inline:10px!important}

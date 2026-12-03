@@ -548,6 +548,15 @@
     ['The dashboard loads drawing tools when you open CAD. You can retry if the first load fails.','تحمّل لوحة التحكم أدوات الرسم عند فتح كاد، ويمكنك إعادة المحاولة إذا انقطع التحميل.','Çizim araçları CAD açıldığında yüklenir. Yükleme başarısız olursa yeniden deneyebilirsiniz.','Les outils de dessin se chargent à l’ouverture de la CAO. Vous pouvez réessayer en cas d’échec.','Инструменты загружаются при открытии CAD. При сбое загрузку можно повторить.']
   ];
   const releases={
+    '443':{
+      main:{
+        intro:['Meet the new Mark Chat icon.','رمز جديد لمارك شات بعيون مارك.','Mark Chat’in yeni simgesiyle tanışın.','La nouvelle icône de Mark Chat.','Новый значок Марк Чата.'],
+        entries:[
+          ['Messages and missed calls','الرسائل والمكالمات الفائتة','Mesajlar ve cevapsız aramalar','Messages et appels manqués','Сообщения и пропущенные вызовы'],
+          ['Mark Chat keeps its recognizable eyes. A red counter shows unread messages, and a separate phone mark shows missed calls.','تبقى عيون مارك ظاهرة على زر الشات. يعرض العدّاد الأحمر عدد الرسائل غير المقروءة، ويظهر رمز هاتف صغير للمكالمات الفائتة.','Mark Chat simgesinde Mark’ın gözleri yer alır. Kırmızı sayaç okunmamış mesajları, ayrı telefon simgesi cevapsız aramaları gösterir.','Les yeux de Mark restent sur le bouton. Un compteur rouge indique les messages non lus et un petit téléphone signale les appels manqués.','На значке видны глаза Марка. Красный счётчик показывает непрочитанные сообщения, а отдельная трубка — пропущенные вызовы.']
+        ]
+      }
+    },
     '442':{
       main:{
         intro:['A clearer home screen and smoother controls.','رئيسية أوضح وتحكم أسلس.','Daha anlaşılır ana sayfa ve daha akıcı kontroller.','Un accueil plus clair et des commandes plus fluides.','Более понятный главный экран и плавное управление.'],
