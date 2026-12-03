@@ -91,6 +91,7 @@ test("standalone room shows design measurements and keeps theme independent of m
         assert.equal(new URL(selectedLink).searchParams.get("photo"),"7");
         assert.equal(new URL(selectedLink).searchParams.get("view"),"top");
         await page.goto(selectedLink);
+        assert.ok(await page.locator("#room-photo-credit").isVisible());
         assert.equal(await page.locator("#room-explode").getAttribute("aria-pressed"),"true");
         assert.ok(await page.locator("#room-dimensions").isVisible());
         assert.equal(await page.locator("#room-share-shortcut").isVisible(),false);
@@ -99,6 +100,15 @@ test("standalone room shows design measurements and keeps theme independent of m
         await page.locator("#ar-orbit").press("ArrowRight");
         assert.deepEqual(digits(await metrics.innerText()).match(/[0-9]+/g), dimensions);
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+        const partsOnly=new URL(modelUrl);
+        partsOnly.searchParams.set("guest","1");partsOnly.searchParams.set("show","parts");
+        await page.goto(partsOnly.href);
+        assert.equal(await page.locator(".room-controls").isVisible(),false);
+        assert.equal(await page.locator(".room-layout").evaluate(node=>getComputedStyle(node).gridTemplateColumns.split(" ").length),1);
+        await page.locator("#room-dimensions").click();
+        assert.equal(await page.locator("#room-dimensions-value").isVisible(),false);
+        await page.locator("#room-part-choice").selectOption("0");
+        assert.ok(await page.locator("#room-part-size").isVisible());
       } finally {
         await page.close();
       }

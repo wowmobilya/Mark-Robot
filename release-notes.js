@@ -464,6 +464,10 @@
       ['Read width, depth and height in centimetres. Tracked placement starts at actual size. Manual camera placement is approximate.','تظهر أبعاد العرض والعمق والارتفاع بالسنتيمتر. يبدأ العرض بالحجم الحقيقي عند تتبّع الأرضية، أما الوضع اليدوي بالكاميرا فتقريبي.','Genişlik, derinlik ve yüksekliği santimetre olarak görün. Zemin takibiyle yerleştirme gerçek boyutta başlar. Kamerayla elle yerleştirme yaklaşık ölçektedir.','Lisez la largeur, la profondeur et la hauteur en centimètres. Le placement avec suivi démarre en taille réelle. Le placement manuel à la caméra est approximatif.','Ширина, глубина и высота указаны в сантиметрах. При отслеживании поверхности начальный масштаб 1:1. При ручном размещении по камере масштаб приблизительный.']
     ]
   };
+  const roomFix424={
+    intro:['Customer preview fixes','تصحيحات معاينة الزبون','Müşteri önizlemesi düzeltmeleri','Corrections de l’aperçu client','Исправления клиентского просмотра'],
+    entries:[['Shared presentation','العرض المشترك','Paylaşılan görünüm','Vue partagée','Общий просмотр'],['Full-width view when the sidebar is hidden, visible photo credits and clearer part-only controls.','عرض بعرض النافذة عند إخفاء اللوحة، واعتماد ظاهر للصورة، وأدوات أوضح لمخططات القطع.','Panel gizliyken tam genişlik, görünür fotoğraf kredisi ve daha net parça kontrolleri.','Pleine largeur sans panneau, crédits photo visibles et commandes de pièces plus claires.','Полная ширина без панели, видимые авторы фото и ясные команды деталей.']]
+  };
   const roomGuest423={
     intro:['Customer preview','معاينة الزبون','Müşteri önizlemesi','Aperçu client','Просмотр заказчика'],
     entries:[['Sharing options','خيارات المشاركة','Paylaşım seçenekleri','Options de partage','Параметры ссылки'],['Choose which controls appear in the customer link and QR preview.','حدّد الأدوات التي تظهر للزبون عند فتح الرابط أو مسح رمز QR.','Müşteri bağlantısında ve QR önizlemesinde hangi araçların görüneceğini seçin.','Choisissez les outils visibles via le lien ou le QR client.','Выберите инструменты, которые видны заказчику по ссылке или QR.']]
@@ -530,6 +534,7 @@
     ]
   };
   const releases={
+    '424':{main:roomFix424,admin:roomFix424},
     '423':{main:roomGuest423,admin:roomGuest423},
     '422':{main:roomPhotos422,admin:roomPhotos422},
     '421':{main:cadMilano421,admin:cadMilano421},

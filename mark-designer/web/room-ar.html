@@ -185,10 +185,13 @@
     .room-recipient-options label { min-block-size:44px; cursor:pointer; }
     .room-recipient-options input { inline-size:1.1rem; block-size:1.1rem; accent-color:var(--accent); flex:none; }
     .room-layout [hidden] { display:none !important; }
-    html[data-room-guest] .room-controls:not(:has(> :not([hidden]))) { display:none; }
+    html[data-room-simple] .room-layout { grid-template-columns:minmax(0,1fr); }
+    #room-photo-credit { background:var(--surface); padding:.35rem .85rem; font-size:.82rem; }
+    html[data-immersive] #room-photo-credit { position:absolute; inset:.5rem .75rem auto; z-index:2; border-radius:.7rem; width:fit-content; }
+
   </style>
   <script src="./orbit.js?v=408" defer></script>
-  <script src="./room-ar.js?v=423" defer></script>
+  <script src="./room-ar.js?v=424" defer></script>
 </head>
 <body>
   <main>
@@ -213,6 +216,7 @@
           <img id="room-photo" alt="" hidden>
           <canvas id="ar-orbit" tabindex="0" aria-label="معاينة القطعة ثلاثية الأبعاد" aria-describedby="orbit-help"></canvas>
         </div>
+        <p id="room-photo-credit" hidden>تركيب بصري تقريبي. <a id="room-photo-source" target="_blank" rel="noopener">اعتماد الصورة وترخيصها</a></p>
         <figcaption id="orbit-help"><span>اسحب لتدوير المشهد</span><div class="viewport-tools" role="group" aria-label="زاوية العرض والتقريب">
             <select id="room-view-angle" aria-label="اتجاه النظر">
               <option value="orbit">منظور حر</option><option value="top">علوي +Z</option>
@@ -273,7 +277,6 @@
           <option value="5">صالة بإطلالة خضراء</option><option value="6">صالة بمدفأة</option>
           <option value="7">صالة مع ركن دراسة</option>
         </select>
-        <p id="room-photo-credit" hidden>تركيب بصري تقريبي. <a id="room-photo-source" target="_blank" rel="noopener">اعتماد الصورة وترخيصها</a></p>
         <fieldset id="room-position" hidden><legend>موضع القطعة داخل الغرفة الافتراضية</legend>
           <label>يمين / يسار <input id="room-x" type="range" min="-100" max="100" value="0"></label>
           <label>أمام / خلف <input id="room-y" type="range" min="-100" max="100" value="0"></label>

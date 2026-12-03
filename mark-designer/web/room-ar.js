@@ -248,8 +248,15 @@
         const x=document.getElementById('room-x'),y=document.getElementById('room-y');
         const updateRoom=()=>{
           const selectedPhoto=Number(photoChoice?.value)||0;
+          const sceneLabel=document.getElementById('scene-current');
+          if(sceneLabel){
+            sceneLabel.textContent=selectedPhoto?photoChoice.selectedOptions[0].textContent:style.selectedOptions[0].textContent;
+            for(const option of document.querySelectorAll('[data-room-style]')){
+              option.setAttribute('aria-pressed',String(!selectedPhoto&&option.dataset.roomStyle===style.value));
+            }
+          }
           if(photoImage&&credit){
-            photoImage.hidden=!selectedPhoto;credit.hidden=!selectedPhoto||document.documentElement.hasAttribute('data-room-fixed-scene');
+            photoImage.hidden=!selectedPhoto;credit.hidden=!selectedPhoto;
             if(selectedPhoto){
               const src='./examples/room-photo-'+selectedPhoto+'.jpg';
               if(photoImage.getAttribute('src')!==src)photoImage.setAttribute('src',src);
@@ -327,9 +334,9 @@
           }
           context.drawImage(render,photoShift[0]*1920,photoShift[1]*1080);
           if(photo?.complete&&photo.naturalWidth){
-            const creditText=document.getElementById('room-photo-source').textContent;
+            const credit=document.getElementById('room-photo-source');
             context.fillStyle='#10201ddd';context.fillRect(0,1034,1920,46);
-            context.fillStyle='#fff';context.font='20px system-ui';context.fillText(creditText+' · Wikimedia Commons · photo composite',24,1064);
+            context.fillStyle='#fff';context.font='20px system-ui';context.fillText(credit.textContent+' · Wikimedia Commons · photo composite',24,1064);
           }
           output.toBlob(blob=>{
             control.disabled=false;
@@ -525,7 +532,7 @@
         }
       }
       if(field.value!==shareUrl.href){
-        field.value=shareUrl.href;target.replaceChildren();get('room-show-qr').textContent='عرض رمز QR';
+        field.value=shareUrl.href;target.replaceChildren();get('room-show-qr').textContent='عرض رمز QR';status.textContent='';
       }
       return shareUrl.href;
     }
@@ -555,6 +562,7 @@
           script.src='../../vendor/zxing-browser.min.js?v=26';
           script.onload=resolve;script.onerror=reject;document.head.append(script);
         });
+        if(field.value!==link)return;
         const svg=new window.ZXingBrowser.BrowserQRCodeSvgWriter().write(link,420,420);
         svg.setAttribute('role','img');svg.setAttribute('aria-label','رمز QR لمعاينة القطعة');
         target.replaceChildren(svg);control.textContent='إخفاء رمز QR';status.textContent='';
@@ -571,7 +579,7 @@
       dimensions:['dimensions-title','ar-measurements'],
       parts:['room-part-label','room-part-choice'],
       explode:['room-explode'],
-      scenes:['scene-picker','room-photo-label','room-photo-choice','room-position','room-photo-credit'],
+      scenes:['scene-picker','room-photo-label','room-photo-choice','room-position'],
       ar:['room-ar-guide','ar-launcher'],
       export:['room-export']
     };
@@ -581,10 +589,20 @@
     }
     for(const [feature,ids] of Object.entries(groups))if(!allowed.has(feature))ids.forEach(hide);
     if(!allowed.has('dimensions')&&!allowed.has('parts'))hide('room-dimensions');
-    if(!allowed.has('dimensions'))hide('room-dimensions-value');
+    if(!allowed.has('dimensions')){
+      hide('room-dimensions-value');
+      if(allowed.has('parts')){
+        document.getElementById('room-dimensions').textContent='مخططات القطع';
+        document.getElementById('room-dimensions-label').textContent='مخططات القطع';
+        document.querySelector('#room-part-choice option').textContent='اختر قطعة';
+      }
+    }
     hide('room-share-panel');hide('room-share-shortcut');
     if(!allowed.has('ar'))document.querySelector('.room-action').hidden=true;
-    if(!['dimensions','scenes','ar'].some(feature=>allowed.has(feature)))document.querySelector('.room-controls').hidden=true;
+    if(!['dimensions','scenes','ar','export'].some(feature=>allowed.has(feature))){
+      document.querySelector('.room-controls').hidden=true;
+      document.documentElement.setAttribute('data-room-simple','');
+    }
     if(!allowed.has('scenes'))document.documentElement.setAttribute('data-room-fixed-scene','');
   }
   if(standalone){
@@ -594,8 +612,6 @@
       for(const control of controls)control.onclick=()=>{
         styles.value=control.dataset.roomStyle;
         styles.dispatchEvent(new Event('change'));
-        for(const choice of controls)choice.setAttribute('aria-pressed',String(choice===control));
-        document.getElementById('scene-current').textContent=control.textContent;
         const face=document.querySelector('.studio-face');
         if(face){face.removeAttribute('data-reacting');requestAnimationFrame(()=>requestAnimationFrame(()=>face.setAttribute('data-reacting','')));}
         picker.open=false;
