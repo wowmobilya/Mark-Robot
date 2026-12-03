@@ -3095,7 +3095,16 @@
       for(const [value,key] of viewModes){
         const button=btn(key,()=>{
           if(currentView!==value)change(value);
-          if(currentView===value)(value===2?board:viewHost.querySelector('.cad-orbit-surface'))?.focus({preventScroll:true});
+          if(currentView===value){
+            // Embedded hosts use a floating drawer over the preview. A view
+            // change hands control to the model, while the CAD route keeps
+            // its independently docked tool pane available.
+            if(!onCanvasRoute&&value!==2){
+              const embeddedDrawer=toolsRow.querySelector('.cad-command-drawer[open]');
+              if(embeddedDrawer){embeddedDrawer.open=false;drawerOpen=false;}
+            }
+            (value===2?board:viewHost.querySelector('.cad-orbit-surface'))?.focus({preventScroll:true});
+          }
         });
         button.replaceChildren(el('bdi','',value+'D'));
         button.setAttribute('aria-label',value+'D · '+t(key));

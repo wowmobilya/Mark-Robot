@@ -1893,6 +1893,11 @@ html[data-wf-motion="reduced"] .wf-cad > .cad-tool-morph { display: none; }
 .wf-cad .cad-view-segments > [data-cad-action="scanFromModes"] { border-inline-start: 1px solid var(--cad-rule); border-radius: 0; }
 .wf-cad .cad-view-segments > .cad-button:focus-visible { outline-offset: -3px; }
 #page-cad.active .cad-view-tools > [data-cad-action="fullscreen"] { inset-inline-end: 196px; }
+@media (max-width:740px) {
+  #page-cad.active .wf-cad .cad-stage > .cad-canvas-next {
+    inset-block-end:calc(max(10px,env(safe-area-inset-bottom)) + 54px);
+  }
+}
 
 /* Noninteractive drafting detail underneath the landing cards. */
 #page-cad.active .cad-stage:has(> .cad-empty:not([hidden]) .cad-category-grid):not(:has(.cad-command-drawer[open]))::before {
@@ -1920,6 +1925,7 @@ html[data-wf-motion="reduced"] .wf-cad > .cad-tool-morph { display: none; }
 
 /* Seating controls adapt to focused pages when the preview and form cannot fit side by side. */
 .wf-cad :is(.cad-seating-tabs,.cad-seating-toolbar) { display:none; }
+.wf-cad .cad-seating-config[open] { background:var(--card,#fff); }
 .wf-cad .cad-seating-config .cad-seating-page { display:grid; align-content:start; gap:8px; min-inline-size:0; }
 .wf-cad .cad-seating-config .cad-seating-preview-tools { margin:0; gap:6px; }
 .wf-cad .cad-seating-config .cad-seating-preview-tools .cad-button { min-block-size:44px; }
@@ -1933,8 +1939,8 @@ html[data-wf-motion="reduced"] .wf-cad > .cad-tool-morph { display: none; }
     padding-block:max(6px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-bottom));
   }
   .wf-cad .cad-seating-config .cad-seating-header { display:flex; flex-wrap:wrap; align-items:center; gap:5px 10px; }
-  .wf-cad .cad-seating-config .cad-seating-header h3 { margin:0; flex:1 1 auto; }
-  .wf-cad .cad-seating-config .cad-seating-header > .cad-field { flex:0 1 13rem; min-inline-size:0; margin:0; }
+  .wf-cad .cad-seating-config .cad-seating-header h3 { position:absolute; clip-path:inset(50%); }
+  .wf-cad .cad-seating-config .cad-seating-header > .cad-field { flex:1 1 13rem; min-inline-size:0; margin:0; }
   .wf-cad .cad-seating-config .cad-seating-header > .cad-field span { position:absolute; clip-path:inset(50%); }
   .wf-cad .cad-seating-config .cad-seating-header > .cad-field select { min-block-size:44px; }
   .wf-cad .cad-seating-config .cad-seating-body {
@@ -1953,11 +1959,13 @@ html[data-wf-motion="reduced"] .wf-cad > .cad-tool-morph { display: none; }
   .wf-cad .cad-seating-config:not([data-seating-page-active=materials]) [data-seating-page=materials],
   .wf-cad .cad-seating-config:not([data-seating-page-active=tools]) [data-seating-page=tools],
   .wf-cad .cad-seating-config:not([data-seating-page-active=preview]) .cad-seating-workshop-pane,
+  .wf-cad .cad-seating-config:not([data-seating-view="2"]) .cad-furniture-thumbnail,
   .wf-cad .cad-seating-config[data-seating-page-active=preview]:not([data-seating-view="5"]) .cad-seating-controls { display:none; }
   .wf-cad .cad-seating-config .cad-photo-actions {
     position:static; display:flex; flex-wrap:nowrap; padding-block:4px 0; min-inline-size:0;
   }
-  .wf-cad .cad-seating-config .cad-photo-actions > [data-cad-action=apply] { flex:1; }
+  .wf-cad .cad-seating-config .cad-photo-actions > .cad-button { flex:0 1 26%; }
+  .wf-cad .cad-seating-config .cad-photo-actions > [data-cad-action=apply] { flex:1 1 auto; }
   .wf-cad .cad-seating-config .cad-seating-tabs {
     display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:2px; padding:3px;
     border:1px solid var(--cad-rule); border-radius:14px; background:var(--cad-canvas,var(--card,#fff));
@@ -1979,4 +1987,7 @@ html[data-wf-motion="reduced"] .wf-cad > .cad-tool-morph { display: none; }
   .wf-cad .cad-seating-config .cad-seating-tabs [aria-selected=true]:focus-visible {
     outline-color:var(--cad-on-accent); outline-offset:-4px;
   }
+}
+@media (max-width:740px) and (orientation:portrait) {
+  .wf-cad .cad-seating-config .cad-seating-solid { block-size:clamp(140px,35dvh,320px); }
 }

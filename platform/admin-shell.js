@@ -93,6 +93,11 @@
   }
   button.addEventListener('click',()=>drawer.hidden?open():dismissToHome());
   backdrop.addEventListener('click',dismissToHome);
+  drawer.addEventListener('focusin',event=>{
+    if(event.target!==drawer&&event.target.matches(':focus-visible')){
+      event.target.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'});
+    }
+  });
   drawer.addEventListener('keydown',event=>{
     if(event.key==='Escape'){event.preventDefault();dismissToHome();return;}
     if(event.key!=='Tab')return;

@@ -1969,7 +1969,9 @@ test('bergere on a portrait phone previews corner cuts and inserts the structura
   await openSeatingFamily(p,'bergere');
   const dlg=p.locator('dialog[open]');
   assert.equal(await dlg.locator('polygon').count(),4);
+  await chooseSeatingPage(p,'dimensions');
   await dlg.locator('[data-cad-field=assemblyParts]').selectOption('frame');
+  await chooseSeatingPage(p,'materials');
   await dlg.locator('details').filter({has:p.locator('.cad-sofa-cut-list')}).locator('summary').click();
   await dlg.locator('.cad-sofa-cut-row').first().waitFor();
   assert.match(await dlg.locator('ul').innerText(),/٤٥/);
