@@ -77,7 +77,7 @@ test('chat shell keeps the composer within the viewport and gives the room list 
       await page.setContent('<html class="wf-section-mode wf-context-nav-open" dir="'+dir+'" data-theme="'+theme+'"><head><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"></head><body><nav class="navbar">WOW</nav><main id="mainContent" class="main"><section id="page-dashboard" class="page">Dashboard</section><section id="page-chat" class="page active wf-ops-page wf-module-page"><header class="sct-sticky-header wf-heading-row"><button class="sct-back-btn">←</button><div class="sct-sticky-title wf-centered-heading"><h1>Chat</h1></div></header><div class="wf-module-statusbar"><button class="wf-module-sync-trigger" data-sync-state="saved">●</button></div><div class="wf-ops-body"></div></section></main>'+dock+'<nav id="wfContextNav">Section actions</nav></body></html>');
       await page.addStyleTag({content:styles});
       await page.addScriptTag({path:path.join(repo,'context-nav.js')});
-      for(const file of ['modules/files/core.js','modules/chat/core.js','modules/chat/call-ui.js','modules/chat/call-directory.js','modules/chat/polls.js','modules/chat/workspace.js'])
+      for(const file of ['modules/files/core.js','modules/chat/core.js','modules/chat/call-ui.js','modules/chat/call-directory.js','modules/chat/polls.js','modules/chat/settings.js','modules/chat/workspace.js'])
         await page.addScriptTag({path:path.join(repo,file)});
       await page.evaluate((lang)=>{
         window.chatExits=0;document.querySelector('.sct-back-btn').onclick=()=>{chatExits++;document.querySelector('#page-chat').classList.remove('active');document.querySelector('#page-dashboard').classList.add('active');document.documentElement.classList.remove('wf-section-mode','wf-context-nav-open');};
@@ -277,7 +277,29 @@ test('chat shell keeps the composer within the viewport and gives the room list 
       assert(metrics.bottom<=metrics.chatBottom+1,JSON.stringify(metrics));
       assert(metrics.bottom<=height,JSON.stringify(metrics));assert(metrics.horizontal<=width,JSON.stringify(metrics));
       assert.equal(metrics.border,'1px');assert.equal(metrics.side,width<720?'none':'flex');
-      if(width<720)await page.locator('.wf-chat-back').click();
+      if(width===320){
+        const shared=page.locator('.wf-chat-dock');
+        const shape=()=>shared.evaluate(el=>{
+          const {x,y,width,height}=el.getBoundingClientRect(), box=getComputedStyle(el);
+          return {x,y,width,height,radius:box.borderRadius};
+        });
+        const threadDock=await shape();
+        assert.equal(threadDock.radius,'20px');
+        assert.ok(metrics.bottom<=threadDock.y);
+        await shared.locator('[data-tab=calls]').click();
+        await page.locator('.wf-call-directory-page').waitFor();
+        assert.deepEqual(await shape(),threadDock);
+        assert.equal(await shared.locator('[aria-current=page]').getAttribute('data-tab'),'calls');
+        await shared.locator('[data-tab=more]').click();
+        await page.locator('.wf-chat-settings-page').waitFor();
+        assert.deepEqual(await shape(),threadDock);
+        await page.locator('[data-setting=privacy]').click();
+        await page.locator('.wf-chat-settings-panel').waitFor();
+        assert.deepEqual(await shape(),threadDock);
+        await shared.locator('[data-tab=rooms]').click();
+        await page.locator('.wf-chat-side').waitFor();
+        assert.deepEqual(await shape(),threadDock);
+      }else if(width<720)await page.locator('.wf-chat-back').click();
       const inbox=page.locator('.wf-chat-sidebar-tools .wf-calling-picker .wf-calling-label-text');
       assert.equal(await inbox.count(),2,'Inbox contains both named call actions');
       for(const label of await inbox.all()){const box=await label.boundingBox();assert(box&&box.width>16&&box.x>=0&&box.x+box.width<=width);}

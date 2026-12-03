@@ -27,8 +27,9 @@ test('direct chat renders last seen from the authenticated service',async t=>{
  const typing=page.locator('.wf-chat-room-title-name + .wf-chat-indicators');
  await typing.waitFor();
  assert.match(await typing.textContent(),/Peer.*يكتب/);
+ await page.evaluate(()=>dispatchEvent(new Event('offline')));
+ await typing.waitFor({state:'hidden',timeout:1000});
  await page.evaluate(()=>{window.peerTyping=false;});
- await typing.waitFor({state:'hidden'});
  await page.getByRole('button',{name:/فتح الملف الشخصي.*Peer/}).click();
  const profile=page.getByRole('dialog',{name:'ملف الدردشة'});
  assert.equal(await profile.locator('.wf-chat-contact-seen').innerText(),value);

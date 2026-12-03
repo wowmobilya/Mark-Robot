@@ -548,6 +548,19 @@
     ['The dashboard loads drawing tools when you open CAD. You can retry if the first load fails.','تحمّل لوحة التحكم أدوات الرسم عند فتح كاد، ويمكنك إعادة المحاولة إذا انقطع التحميل.','Çizim araçları CAD açıldığında yüklenir. Yükleme başarısız olursa yeniden deneyebilirsiniz.','Les outils de dessin se chargent à l’ouverture de la CAO. Vous pouvez réessayer en cas d’échec.','Инструменты загружаются при открытии CAD. При сбое загрузку можно повторить.']
   ];
   const releases={
+    '455':{
+      main:{
+        intro:['Easier delivery follow-up in Mark Chat.','متابعة التسليم أسهل في مارك شات.','Mark Sohbet’te teslimat takibi daha kolay.','Un suivi des livraisons plus simple dans Mark Chat.','Удобнее отслеживать доставки в Mark Chat.'],
+        entries:[
+          ['Shared chat navigation','تنقّل موحّد في مارك شات','Ortak sohbet gezinmesi','Navigation partagée dans le chat','Единая навигация в чатах'],
+          ['On compact screens the same bottom bar stays available across conversations, calls, and settings.','على الشاشات الصغيرة يظهر شريط التنقّل السفلي بنفس الشكل في المحادثات والمكالمات والإعدادات.','Küçük ekranlarda sohbetlerde, aramalarda ve ayarlarda aynı alt çubuk görünür.','Sur les petits écrans, conversations, appels et réglages partagent la même barre inférieure.','На узких экранах чаты, звонки и настройки используют одну нижнюю панель.'],
+          ['Invoice search and live list updates','بحث الفواتير وتحديث القائمة','Fatura arama ve liste güncellemeleri','Recherche de factures et actualisation de la liste','Поиск счетов и обновление списка'],
+          ['Search by invoice number. Delivery follow-up updates when the workspace receives invoice changes. The filters fit small screens.','ابحث برقم الفاتورة. تتحدّث قائمة التسليم عند وصول تغييرات الفواتير إلى مساحة العمل. وتناسب الفلاتر الشاشات الصغيرة.','Fatura numarasıyla arayın. Fatura değişiklikleri çalışma alanına ulaştığında liste güncellenir. Filtreler küçük ekranlara sığar.','Recherchez par numéro de facture. Le suivi se met à jour à la réception des modifications dans l’espace de travail. Les filtres s’adaptent aux petits écrans.','Ищите по номеру счёта. Список обновляется при получении изменений в рабочей области. Фильтры помещаются на узких экранах.'],
+          ['Permission changes and offline typing','تغيّر الصلاحيات ومؤشر الكتابة','Erişim değişiklikleri ve yazma göstergesi','Changements d’accès et indicateur de saisie','Изменение доступа и индикатор набора'],
+          ['The delivery view closes when invoice access changes. The typing indicator clears when the connection goes offline.','تُغلق متابعة التسليم عند فقدان صلاحية عرض الفواتير. ويختفي مؤشر الكتابة عند انقطاع الاتصال.','Fatura erişimi kaybedildiğinde teslimat görünümü kapanır. Bağlantı kesildiğinde yazma göstergesi kapanır.','Le suivi se ferme si l’accès aux factures est perdu. L’indicateur de saisie disparaît hors connexion.','При потере доступа к счетам раздел доставок закрывается. Индикатор набора исчезает при отключении сети.']
+        ]
+      }
+    },
     '454':{
       main:{
         intro:['Mark Smart Mode inside chat.','وضع مارك الذكي داخل المحادثات.','Sohbet içinde Mark akıllı mod.','Le mode intelligent Mark dans la messagerie.','Умный режим Mark в чатах.'],

@@ -707,7 +707,11 @@
       }
       observeInbox(result);drawRooms();root.WFChatEntry?.updateRooms(api.getSession?.(),rooms);
     }
-    function clearTimer(){clearTimeout(draftTimer);clearTimeout(searchTimer);clearTimeout(expiryTimer);}
+    function clearTyping(){
+      clearTimeout(typingIndicatorTimer);
+      indicators.replaceChildren();indicators.removeAttribute('title');
+    }
+    function clearTimer(){clearTimeout(draftTimer);clearTimeout(searchTimer);clearTimeout(expiryTimer);clearTyping();}
     function stopRecord(accept=false,sendAfterStop=false){
       micGesture?.clear();
       recordRequest++;requestingCapture=false;if(!recording)return;const rec=recording;rec.accept=accept;rec.sendAfterStop=sendAfterStop;rec.finishToken=recordRequest;clearInterval(rec.clock);clearTimeout(rec.timeout);
@@ -725,7 +729,7 @@
       }else if(flush&&room&&written&&plainComposer()&&!sending)saveDraft(room.id,draft.value);
       clearTimer();stopRecord();targeting=null;reportedRead='0';reportingRead=null;pendingIncoming=0;unreadStart=null;generation++;feedSeq++;room=null;feed=null;members=[];memberRoom='';memberLoad=null;before=null;stack=[];filter='';query='';lastFeed='';written=false;
       callUI?.selectRoom?.(null)?.catch?.(()=>{});selected.clear();reply=null;lostReply=false;contextOrigin=null;editing=null;attached=null;productionDraft=null;draft.value='';mentions.replaceChildren();head.replaceChildren();browse.replaceChildren();selection.replaceChildren();feedBox.replaceChildren(el('p',t('choose'),'wf-collab-empty'));
-      feedBox.style.removeProperty('background-image');feedBox.dataset.wallpaper='plain';delete feedBox.dataset.markPaper;pagingView='';paging.replaceChildren();clearTimeout(typingIndicatorTimer);indicators.replaceChildren();indicators.removeAttribute('title');composer.hidden=true;status.textContent='';showScreen('rooms');drawRooms();
+      feedBox.style.removeProperty('background-image');feedBox.dataset.wallpaper='plain';delete feedBox.dataset.markPaper;pagingView='';paging.replaceChildren();composer.hidden=true;status.textContent='';showScreen('rooms');drawRooms();
     }
     async function openRoom(id,target){
       const next=rooms.find(r=>r.id===id);if(!next){status.textContent=t('denied');return;}
@@ -927,13 +931,13 @@
       }
       scheduleExpiry();
       drawPaging();
-      const typing=!result._sync?.stale&&result.typing?.length
+      const typing=verified&&pollOnline()&&!root.document.hidden&&result.typing?.length
         ?result.typing.map(p=>p.name).join(language==='ar'?'، ':', ')+' · '+t('typing'):'';
       clearTimeout(typingIndicatorTimer);
       if(indicators.textContent!==typing)indicators.textContent=typing;
       if(typing){
         indicators.title=typing;
-        typingIndicatorTimer=setTimeout(()=>{indicators.replaceChildren();indicators.removeAttribute('title');},7000);
+        typingIndicatorTimer=setTimeout(clearTyping,7000);
       }else indicators.removeAttribute('title');
       if(durable.size)pendingStatus();
       else status.textContent='';wallpaper(id,result.prefs).catch(()=>{});
@@ -2387,6 +2391,7 @@
       Promise.resolve(production.validateStaged(id,staged)).then(apply,()=>apply({unknown:true}));
     }
     function offlineProduction(){
+      clearTyping();
       refreshProduction(false);
       rooms=rooms.map(r=>r.last?.production?{...r,last:{...r.last,text:'',incoming:false,mentionedMe:false}}:r);
       scrubInbox();drawNotice();drawRooms();
@@ -2462,8 +2467,8 @@
     }
     const rightsChanged=()=>{
       reportContact?.check();
-      if(!alive||api.isRevalidating?.())return;directory?.checkAccess();
       if(smartPanel?.isOpen()&&!canSeeDeliveries())smartPanel.close();
+      if(!alive||api.isRevalidating?.())return;directory?.checkAccess();
       if(identity()!==mountedIdentity||!api.can('chat.view')){actionStatus({code:'SESSION_REVOKED',status:401});return;}
       if(room&&!roomNow(room.id)){actionStatus({code:'ACCESS_DENIED'});return;}
       scrubInbox();drawNotice();drawRooms();
