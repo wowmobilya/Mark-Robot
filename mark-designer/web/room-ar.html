@@ -111,6 +111,23 @@
       #orbit-help > span { display: none; }
     }
     html[data-immersive] #ar-orbit { block-size: 100dvh; }
+
+    :root { --paper:#eeeae1; --surface:#fbf8f0; --ink:#142d27; --border:#c7c5b7; --accent:#1b5143; }
+    :root[data-theme="dark"] { --paper:#101c18; --surface:#192923; --ink:#f6f0df; --border:#52685d; --accent:#b6dec5; }
+    @media(prefers-color-scheme:dark) {
+      :root:not([data-theme="light"]) { --paper:#101c18; --surface:#192923; --ink:#f6f0df; --border:#52685d; --accent:#b6dec5; }
+    }
+    .studio-brand { display:flex; align-items:center; gap:.85rem; }
+    .studio-brand img { padding:.45rem; background:#163d32; border-radius:1rem; border:1px solid #668a74; flex:none; }
+    .studio-brand strong { color:var(--accent); font-size:.9rem; }
+    .room-layout > figure, figure:fullscreen { background:radial-gradient(ellipse at 50% 55%,#e7e3d7,#c5cdc1 60%,#9aaea0); }
+    .viewport-tools button { border-radius:.75rem; }
+    #room-expand { background:var(--accent); color:var(--on-accent); border-color:transparent; }
+    #room-expand:hover, #ar-launcher button:hover { box-shadow:inset 0 0 0 2px currentColor; }
+    .room-controls { border-radius:1.35rem; box-shadow:0 11px 30px #102a1e0e; }
+    .studio-render { margin-block-start:1rem; padding:.7rem 1rem; border:1px solid var(--border); border-radius:1rem; background:var(--surface); }
+    .studio-render summary { cursor:pointer; font-weight:700; line-height:2; }
+    .studio-render img { display:block; width:100%; height:auto; margin-block:.65rem; border-radius:.7rem; }
   </style>
   <script src="./orbit.js?v=408" defer></script>
   <script src="./room-ar.js?v=412" defer></script>
@@ -118,7 +135,10 @@
 <body>
   <main>
     <header>
-      <h1 class="room-heading"><svg class="room-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5zM3 7.5l9 4.5 9-4.5M12 12v9"/></svg>عرض الموديل في غرفتي</h1>
+      <div class="studio-brand">
+        <img src="../../assets/mark-face.svg" width="52" height="52" alt="">
+        <div><strong>مارك كاد</strong><h1>استوديو عرض الأثاث</h1></div>
+      </div>
       <label><svg class="room-icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17Z" fill="currentColor" stroke="none"/></svg>المظهر
         <select id="ar-theme">
           <option value="auto">حسب الجهاز</option>

@@ -464,6 +464,10 @@
       ['Read width, depth and height in centimetres. Tracked placement starts at actual size. Manual camera placement is approximate.','تظهر أبعاد العرض والعمق والارتفاع بالسنتيمتر. يبدأ العرض بالحجم الحقيقي عند تتبّع الأرضية، أما الوضع اليدوي بالكاميرا فتقريبي.','Genişlik, derinlik ve yüksekliği santimetre olarak görün. Zemin takibiyle yerleştirme gerçek boyutta başlar. Kamerayla elle yerleştirme yaklaşık ölçektedir.','Lisez la largeur, la profondeur et la hauteur en centimètres. Le placement avec suivi démarre en taille réelle. Le placement manuel à la caméra est approximatif.','Ширина, глубина и высота указаны в сантиметрах. При отслеживании поверхности начальный масштаб 1:1. При ручном размещении по камере масштаб приблизительный.']
     ]
   };
+  const roomStudio413={
+    intro:['Mark CAD studio','استوديو مارك كاد','Mark CAD stüdyosu','Studio Mark CAD','Студия Mark CAD'],
+    entries:[['Presentation','العرض','Sunum','Présentation','Презентация'],['Updated studio colors, controls, Mark identity and an interior concept render.','ألوان وأزرار جديدة وهوية مارك ورندر تصوّري للصالة.','Yeni renkler, kontroller, Mark kimliği ve iç mekân görseli.','Nouvelles couleurs, commandes, identité Mark et rendu conceptuel.','Новые цвета, элементы управления, стиль Mark и концептуальный рендер.']]
+  };
   const roomStudio412={
     intro:['Room studio','استوديو الغرف','Oda stüdyosu','Studio de pièces','Студия комнат'],
     entries:[['Room preview','معاينة الغرفة','Oda önizlemesi','Aperçu de la pièce','Просмотр комнаты'],['Larger room canvas, more architectural details, zoom, and full-screen controls.','مساحة عرض أكبر وتفاصيل معمارية إضافية مع التقريب والتحكم في ملء الشاشة.','Daha büyük görünüm, mimari ayrıntılar, yakınlaştırma ve tam ekran kontrolleri.','Vue agrandie, détails architecturaux, zoom et commandes plein écran.','Увеличенный вид, архитектурные детали, масштабирование и полноэкранные элементы управления.']]
@@ -486,6 +490,7 @@
     ]
   };
   const releases={
+    '413':{main:roomStudio413,admin:roomStudio413},
     '412':{main:roomStudio412,admin:roomStudio412},
     '411':{main:roomShare411,admin:roomShare411},
     '410':{main:roomPreview410,admin:roomPreview410},
