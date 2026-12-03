@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mark_smart_studio/models/smart_task.dart';
 import 'package:mark_smart_studio/screens/home_screen.dart';
+import 'package:mark_smart_studio/services/furniture_scanner_service.dart';
 import 'package:mark_smart_studio/services/smart_server_service.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:responsive_framework/responsive_framework.dart';
@@ -11,6 +12,9 @@ class _FakeServer implements SmartServerService {
   final updates = StreamController<List<SmartTask>>.broadcast();
   final confirmation = Completer<void>();
   (String, String)? submitted;
+
+  @override
+  FurnitureScanner get furnitureScanner => throw UnimplementedError();
 
   @override
   Stream<List<SmartTask>> watchTasks() => updates.stream;

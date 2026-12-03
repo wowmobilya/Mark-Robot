@@ -16,6 +16,7 @@
 | ملفات كل موديل ومرفقات بطاقة المنتج | [حفظ المرفقات وفتحها](modules/files/model-attachments.js) · [بطاقة المنتج](index.html) · [اختبار مرفقات الموديل](tests/model-attachments.browser.cjs) |
 | شاشة Flutter للملفات والموقع | [مصدر Dart](flutter/device_tools/lib/) · [تعريف البناء](flutter/device_tools/pubspec.yaml) · [اختبارات الشاشة](flutter/device_tools/test/) |
 | استوديو مارك للأثاث والمهام الذكية | [تطبيق Flutter](flutter/smart_studio/) · [مدخل مارك](modules/cad/smart-studio-entry.js) · [SQL](supabase/modules/smart-tasks.sql) · [عامل التنفيذ](supabase/functions/smart-task-worker/) |
+| ماسح الأثاث ثلاثي الأبعاد | [الالتقاط](flutter/smart_studio/lib/screens/furniture_capture.dart) · [المعالجة في الاستوديو](flutter/smart_studio/lib/services/furniture_scanner_service.dart) · [SQL](supabase/modules/furniture-scanner.sql) · [العامل ومزوّد GPU](supabase/functions/universal-3d-scanner/) |
 | موديلات ديزاينر من صورة | [تحليل الصورة في الورشة](mark-designer/photo_vision.py) · [توليد البدائل وتعديلها](mark-designer/web/variants.js) · [اختبار مسار الصورة](tests/designer-photo-variants.browser.cjs) |
 | عرض موديلات الأثاث بالواقع المعزز | [هندسة العرض والتفاعل](mark-designer/web/room-ar.js) · [عارض الغرفة](mark-designer/web/room-ar.html) · [ربط مارك ديزاينر بالتطبيق](mark-designer-entry.js) |
 | المحادثات والمكالمات | [المحادثات](modules/chat/) · [الاتصالات](modules/communications/) |

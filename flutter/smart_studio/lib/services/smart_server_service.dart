@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/smart_task.dart';
+import 'furniture_scanner_service.dart';
 import 'studio_auth.dart';
 
 class SmartServerService {
@@ -27,6 +28,15 @@ class SmartServerService {
   final StudioAccess _session;
   final Future<String?> Function() _accessToken;
   final SupabaseClient _client;
+  SupabaseFurnitureScanner? _scanner;
+  FurnitureScanner get furnitureScanner =>
+      _scanner ??= SupabaseFurnitureScanner(
+        client: _client,
+        session: _session,
+        accessToken: _accessToken,
+        newId: _newId,
+        deviceOs: _deviceOs,
+      );
   late final StreamController<List<SmartTask>> _updates;
   final _pending = <String, String>{};
   final _random = Random.secure();
@@ -181,6 +191,7 @@ class SmartServerService {
   }
 
   Future<void> refresh() async {
+    unawaited(_scanner?.refresh());
     if (_disposed || !_listening) return;
     _dirty = true;
     if (_reading case final pending?) return pending;
@@ -219,6 +230,7 @@ class SmartServerService {
     if (_disposed) return;
     _disposed = true;
     _stop();
+    await _scanner?.dispose();
     await _updates.close();
     await _client.dispose();
   }

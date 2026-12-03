@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:responsive_framework/responsive_framework.dart';
 
 import 'screens/ar_viewer_screen.dart';
+import 'screens/furniture_scanner_screen.dart';
 import 'screens/home_screen.dart';
 import 'services/host_session.dart';
 import 'services/smart_server_service.dart';
@@ -27,6 +28,7 @@ class _MarkSmartStudioState extends State<MarkSmartStudio>
   final _mode = ValueNotifier(ThemeMode.system);
   final _reduced = ValueNotifier(false);
   final _auth = StudioAuth(studioKey);
+  final _navigatorKey = GlobalKey<NavigatorState>();
   StudioAccess? _session;
   SmartServerService? _service;
   bool _busy = false;
@@ -124,6 +126,11 @@ class _MarkSmartStudioState extends State<MarkSmartStudio>
       _session = null;
     });
     unawaited(previous?.dispose());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _session == null) {
+        _navigatorKey.currentState?.popUntil((route) => route.isFirst);
+      }
+    });
   }
 
   Future<void> _signOut() async {
@@ -162,11 +169,11 @@ class _MarkSmartStudioState extends State<MarkSmartStudio>
     );
   }
 
-  void _viewer(BuildContext context) {
+  Future<void> _pushStudioPage(BuildContext context, Widget child) async {
     final reduced = _reduced.value || MediaQuery.disableAnimationsOf(context);
-    Navigator.of(context).push<void>(
+    await Navigator.of(context).push<void>(
       PageRouteBuilder<void>(
-        pageBuilder: (_, _, _) => const ArViewerScreen(),
+        pageBuilder: (_, _, _) => child,
         transitionDuration: reduced
             ? Duration.zero
             : const Duration(milliseconds: 220),
@@ -185,12 +192,28 @@ class _MarkSmartStudioState extends State<MarkSmartStudio>
     );
   }
 
+  Future<void> _viewer(BuildContext context, [Uri? model]) =>
+      _pushStudioPage(context, ArViewerScreen(modelUri: model));
+
+  void _openScanner(BuildContext context, SmartServerService service) {
+    unawaited(
+      _pushStudioPage(
+        context,
+        FurnitureScannerScreen(
+          scanner: service.furnitureScanner,
+          onPreview: _viewer,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return ValueListenableBuilder(
       valueListenable: _mode,
       builder: (context, mode, _) => MaterialApp(
         title: 'استوديو مارك',
+        navigatorKey: _navigatorKey,
         debugShowCheckedModeBanner: false,
         themeMode: mode,
         theme: _theme(Brightness.light),
@@ -214,6 +237,7 @@ class _MarkSmartStudioState extends State<MarkSmartStudio>
                   reducedMotion: _reduced,
                   themeMode: _mode,
                   onOpenViewer: () => _viewer(context),
+                  onOpenScanner: () => _openScanner(context, _service!),
                   onSignOut: isHostedStudio ? null : _signOut,
                 )
               : _SignIn(

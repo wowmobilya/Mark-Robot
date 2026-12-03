@@ -12,3 +12,8 @@ entrypoint = "./functions/mark-designer-advisor/index.ts"
 # Database webhook and cron authenticate using x-smart-worker-secret.
 verify_jwt = false
 entrypoint = "./functions/smart-task-worker/index.ts"
+
+[functions.universal-3d-scanner]
+# Only the database wake-up can authenticate with x-scanner-secret.
+verify_jwt = false
+entrypoint = "./functions/universal-3d-scanner/index.ts"

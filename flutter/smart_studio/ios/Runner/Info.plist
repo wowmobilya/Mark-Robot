@@ -9,6 +9,10 @@
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
 	</dict>
+	<key>NSCameraUsageDescription</key>
+	<string>تُستخدم الكاميرا لالتقاط صورة للأثاث عندما تختار التصوير في استوديو مارك.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>تختار صورة الأثاث التي تريد فتحها في استوديو مارك.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>

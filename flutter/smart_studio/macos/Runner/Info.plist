@@ -28,5 +28,7 @@
 	<string>MainMenu</string>
 	<key>NSPrincipalClass</key>
 	<string>NSApplication</string>
+	<key>NSCameraUsageDescription</key>
+	<string>تُستخدم الكاميرا لالتقاط صورة للأثاث عندما تختار التصوير في استوديو مارك.</string>
 </dict>
 </plist>

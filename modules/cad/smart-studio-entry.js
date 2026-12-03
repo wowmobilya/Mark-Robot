@@ -17,7 +17,7 @@
     }else if(!frame){
       frame=document.createElement('iframe');
       frame.src=new URL('../../smart-studio-flutter/',document.currentScript?.src||new URL('modules/cad/smart-studio-entry.js',document.baseURI)).href;
-      frame.allow='xr-spatial-tracking; fullscreen';frame.allowFullscreen=true;
+      frame.allow='camera; xr-spatial-tracking; fullscreen';frame.allowFullscreen=true;
       frame.style.cssText='width:100%;display:block;height:calc(100dvh - 78px);min-height:22rem;border:0;border-radius:18px;background:var(--card)';
       frame.referrerPolicy='same-origin';
       entry.body.replaceChildren(frame);

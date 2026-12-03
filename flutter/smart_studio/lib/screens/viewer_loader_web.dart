@@ -8,7 +8,12 @@ Future<void>? _loading;
 
 Future<void> loadWebViewer() => _loading ??= _load();
 
-Widget buildWebViewer(Color background) => HtmlElementView.fromTagName(
+Widget buildWebViewer(
+  Color background, {
+  required String source,
+  required String label,
+  String? iosSource,
+}) => HtmlElementView.fromTagName(
   tagName: 'model-viewer',
   onElementCreated: (Object element) {
     final viewer = element as web.HTMLElement;
@@ -18,10 +23,10 @@ Widget buildWebViewer(Color background) => HtmlElementView.fromTagName(
       ..height = '100%'
       ..backgroundColor =
           '#${background.toARGB32().toRadixString(16).padLeft(8, '0').substring(2)}';
-    const attributes = {
-      'src': 'assets/assets/console.glb',
-      'ios-src': 'assets/assets/console.usdz',
-      'alt': 'درسوار جوزي من مارك كاد',
+    final attributes = {
+      'src': source,
+      'ios-src': ?iosSource,
+      'alt': label,
       'ar': '',
       'ar-modes': 'scene-viewer webxr quick-look',
       'camera-controls': '',

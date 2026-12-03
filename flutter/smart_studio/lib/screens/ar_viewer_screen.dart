@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:model_viewer_plus/model_viewer_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../services/studio_auth.dart';
 import 'viewer_loader.dart';
 
 const _modelAsset = 'assets/console.glb';
@@ -20,7 +21,9 @@ void warmFurniturePreview() {
 }
 
 class ArViewerScreen extends StatefulWidget {
-  const ArViewerScreen({super.key});
+  const ArViewerScreen({super.key, this.modelUri});
+
+  final Uri? modelUri;
 
   @override
   State<ArViewerScreen> createState() => _ArViewerScreenState();
@@ -30,6 +33,21 @@ class _ArViewerScreenState extends State<ArViewerScreen> {
   late final Future<String> _desktopDocument;
   late final Future<void> _webViewer;
   bool _desktopFailure = false;
+
+  bool get _scan => widget.modelUri != null;
+  String get _label =>
+      _scan ? 'موديل الأثاث المولّد' : 'درسوار جوزي من مارك كاد';
+  String get _scanUrl {
+    final uri = widget.modelUri!;
+    if (!uri.hasAuthority ||
+        uri.userInfo.isNotEmpty ||
+        uri.origin != Uri.parse(studioProject).origin ||
+        !uri.path.startsWith('/storage/v1/object/sign/furniture-models/') ||
+        !uri.path.endsWith('.glb')) {
+      throw StateError('Invalid model URL');
+    }
+    return uri.toString();
+  }
 
   bool get _desktop =>
       !kIsWeb &&
@@ -46,24 +64,26 @@ class _ArViewerScreenState extends State<ArViewerScreen> {
   }
 
   Future<String> _buildDesktopDocument() async {
-    final files = await Future.wait([
-      rootBundle.load(_modelAsset),
-      rootBundle.load(_viewerScript),
-    ]);
-    String uri(int index) {
-      final data = files[index];
+    Future<String> resource(String path) async {
+      final data = await rootBundle.load(path);
       return base64Encode(
         data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
       );
     }
 
+    final script = await resource(_viewerScript);
+    final image = _scan
+        ? _scanUrl
+        : 'data:model/gltf-binary;base64,${await resource(_modelAsset)}';
+    final connectSource = _scan ? Uri.parse(studioProject).origin : '';
+
     return '''
 <!doctype html><html lang="ar">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src data:; style-src 'unsafe-inline'; connect-src data:; img-src data: blob:; worker-src blob:">
-<script type="module" src="data:text/javascript;base64,${uri(1)}"></script>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src data:; style-src 'unsafe-inline'; connect-src data: $connectSource; img-src data: blob:; worker-src blob:">
+<script type="module" src="data:text/javascript;base64,$script"></script>
 <style>body{margin:0;overflow:hidden;color-scheme:light dark;background:#f5f6f8}model-viewer{width:100vw;height:100vh} @media(prefers-color-scheme:dark){body{background:#1a2533}}</style>
-</head><body><model-viewer src="data:model/gltf-binary;base64,${uri(0)}" alt="درسوار جوزي من مارك كاد"
+</head><body><model-viewer src="${htmlEscape.convert(image)}" alt="$_label"
  environment-image="neutral" shadow-intensity="1.5" exposure="1.1" camera-controls touch-action="pan-y"></model-viewer></body></html>
 ''';
   }
@@ -89,11 +109,22 @@ class _ArViewerScreenState extends State<ArViewerScreen> {
     }
   }
 
+  Widget _unavailable() => Center(
+    child: _scan
+        ? const Text(
+            'تعذّر تحميل المجسم. ارجع إلى قائمة الالتقاط وافتحه مجددًا.',
+          )
+        : OutlinedButton(
+            onPressed: _openRoom,
+            child: const Text('افتح الموديل في المتصفح'),
+          ),
+  );
+
   Widget _preview() {
     if (!kIsWeb && !_desktop) {
       return ModelViewer(
-        src: _modelAsset,
-        alt: 'درسوار جوزي من مارك كاد',
+        src: _scan ? _scanUrl : _modelAsset,
+        alt: _label,
         backgroundColor: Theme.of(context).colorScheme.surfaceContainerLow,
         ar: true,
         arModes: const ['scene-viewer', 'webxr', 'quick-look'],
@@ -108,17 +139,13 @@ class _ArViewerScreenState extends State<ArViewerScreen> {
       return FutureBuilder<void>(
         future: _webViewer,
         builder: (context, snapshot) {
-          if (snapshot.hasError) {
-            return Center(
-              child: OutlinedButton(
-                onPressed: _openRoom,
-                child: const Text('افتح الموديل في المتصفح'),
-              ),
-            );
-          }
+          if (snapshot.hasError) return _unavailable();
           return snapshot.connectionState == ConnectionState.done
               ? buildWebViewer(
                   Theme.of(context).colorScheme.surfaceContainerLow,
+                  source: _scan ? _scanUrl : 'assets/$_modelAsset',
+                  iosSource: _scan ? null : 'assets/$_quickLookAsset',
+                  label: _label,
                 )
               : const Center(child: CircularProgressIndicator());
         },
@@ -128,12 +155,7 @@ class _ArViewerScreenState extends State<ArViewerScreen> {
       future: _desktopDocument,
       builder: (context, snapshot) {
         if (snapshot.hasError || _desktopFailure) {
-          return Center(
-            child: OutlinedButton(
-              onPressed: _openRoom,
-              child: const Text('افتح الموديل في المتصفح'),
-            ),
-          );
+          return _unavailable();
         }
         if (!snapshot.hasData) {
           return const Center(child: CircularProgressIndicator());
@@ -163,7 +185,7 @@ class _ArViewerScreenState extends State<ArViewerScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('عاين الأثاث في غرفتك')),
+      appBar: AppBar(title: Text(_scan ? _label : 'عاين الأثاث في غرفتك')),
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
@@ -180,16 +202,22 @@ class _ArViewerScreenState extends State<ArViewerScreen> {
                 ),
               ),
               const SizedBox(height: 10),
-              const Text('درسوار جوزي · ١٤٠ × ٩٠ سم'),
-              const Text(
-                'دوّر الموديل للمراجعة. لتجربة الحجم الحقيقي افتح عارض الغرفة بهاتف يدعم تتبّع الأسطح.',
-              ),
-              const SizedBox(height: 8),
-              FilledButton.icon(
-                onPressed: _openRoom,
-                icon: const Icon(Icons.view_in_ar_rounded),
-                label: const Text('جرّبه في غرفتك'),
-              ),
+              if (_scan)
+                const Text(
+                  'دوّر المجسم بسحب الشاشة. أبعاد القطعة تقديرية. يظهر زر تجربة الغرفة على الأجهزة والمتصفحات المدعومة.',
+                )
+              else ...[
+                const Text('درسوار جوزي · ١٤٠ × ٩٠ سم'),
+                const Text(
+                  'دوّر الموديل للمراجعة. لتجربة الحجم الحقيقي افتح عارض الغرفة بهاتف يدعم تتبّع الأسطح.',
+                ),
+                const SizedBox(height: 8),
+                FilledButton.icon(
+                  onPressed: _openRoom,
+                  icon: const Icon(Icons.view_in_ar_rounded),
+                  label: const Text('جرّبه في غرفتك'),
+                ),
+              ],
             ],
           ),
         ),

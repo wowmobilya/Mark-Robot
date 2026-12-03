@@ -15,10 +15,12 @@ class SmartStudioScreen extends StatefulWidget {
     required this.reducedMotion,
     required this.themeMode,
     this.onSignOut,
+    this.onOpenScanner,
   });
 
   final SmartServerService service;
   final VoidCallback onOpenViewer;
+  final VoidCallback? onOpenScanner;
   final VoidCallback? onSignOut;
   final ValueNotifier<bool> reducedMotion;
   final ValueNotifier<ThemeMode> themeMode;
@@ -283,6 +285,17 @@ class _SmartStudioScreenState extends State<SmartStudioScreen> {
                   const Text(
                     'صمّم غرفتك، تابع النتائج، وعاين الأثاث ثلاثي الأبعاد.',
                   ),
+                  if (widget.onOpenScanner case final openScanner?) ...[
+                    const SizedBox(height: 14),
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: FilledButton.tonalIcon(
+                        onPressed: openScanner,
+                        icon: const Icon(Icons.document_scanner_outlined),
+                        label: const Text('التقط قطعة أثاث وحوّلها إلى 3D'),
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 22),
                   LayoutBuilder(
                     builder: (context, constraints) {
