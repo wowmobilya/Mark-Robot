@@ -464,6 +464,10 @@
       ['Read width, depth and height in centimetres. Tracked placement starts at actual size. Manual camera placement is approximate.','تظهر أبعاد العرض والعمق والارتفاع بالسنتيمتر. يبدأ العرض بالحجم الحقيقي عند تتبّع الأرضية، أما الوضع اليدوي بالكاميرا فتقريبي.','Genişlik, derinlik ve yüksekliği santimetre olarak görün. Zemin takibiyle yerleştirme gerçek boyutta başlar. Kamerayla elle yerleştirme yaklaşık ölçektedir.','Lisez la largeur, la profondeur et la hauteur en centimètres. Le placement avec suivi démarre en taille réelle. Le placement manuel à la caméra est approximatif.','Ширина, глубина и высота указаны в сантиметрах. При отслеживании поверхности начальный масштаб 1:1. При ручном размещении по камере масштаб приблизительный.']
     ]
   };
+  const roomSpacing418={
+    intro:['Room layout','توزيع أدوات الغرفة','Oda düzeni','Disposition des outils','Расположение инструментов'],
+    entries:[['Touch controls','أدوات اللمس','Dokunmatik denetimler','Commandes tactiles','Сенсорное управление'],['More space between controls and a dedicated full-screen row on phones.','مسافات أوضح بين الأدوات وصف مستقل لملء الشاشة على الهاتف.','Araçlar arasında geniş boşluk ve telefonda ayrı tam ekran satırı.','Plus d’espace entre les outils et une ligne plein écran sur téléphone.','Больше места между элементами и отдельная строка полноэкранного режима на телефоне.']]
+  };
   const roomIcons417={
     intro:['Room toolbar','شريط أدوات الغرفة','Oda araç çubuğu','Barre d’outils de la pièce','Панель инструментов комнаты'],
     entries:[['View tools','أدوات العرض','Görünüm araçları','Outils de vue','Инструменты просмотра'],['Clear icons for zoom, reset, image export and full screen.','أيقونات واضحة للتقريب وإعادة المنظر وحفظ الصورة وملء الشاشة.','Yakınlaştırma, sıfırlama, dışa aktarma ve tam ekran simgeleri.','Icônes de zoom, réinitialisation, export et plein écran.','Значки масштаба, сброса, экспорта и полноэкранного режима.']]
@@ -506,6 +510,7 @@
     ]
   };
   const releases={
+    '418':{main:roomSpacing418,admin:roomSpacing418},
     '417':{main:roomIcons417,admin:roomIcons417},
     '416':{main:roomPicker416,admin:roomPicker416},
     '415':{main:roomIdentity415,admin:roomIdentity415},
