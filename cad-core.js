@@ -139,8 +139,31 @@
     return [[run,0],[width-run,0],[width,rise],[width,height-rise],
       [width-run,height],[run,height],[0,height-rise],[0,rise]];
   }
+  const endProfiles=['dRight','dTop','dLeft','dBottom'];
+  function endCap(part,samples=2){
+    if(!endProfiles.includes(part.profile))return null;
+    const {width:w,height:h,profile}=part;
+    const vertical=profile==='dTop'||profile==='dBottom';
+    const length=vertical?h:w,radius=(vertical?w:h)/2;
+    if(radius>length)fail('badGeometry');
+    const points=[[0,0,0]];
+    for(let i=0;i<=samples;i++){
+      const theta=Math.PI*(i/samples-.5);
+      const x=(i===0||i===samples)?length-radius:length-radius+radius*Math.cos(theta);
+      const y=i===0?0:i===samples?radius*2:i*2===samples?radius:radius+radius*Math.sin(theta);
+      points.push([x,y,i===samples?0:Math.tan(Math.PI/(4*samples))]);
+    }
+    points.push([0,radius*2,0]);
+    return points.filter(([x,y],i)=>{const next=points[(i+1)%points.length];return x!==next[0]||y!==next[1];})
+      .map(([x,y,b])=>{
+        if(profile==='dTop')return [w-y,x,b];
+        if(profile==='dLeft')return [w-x,h-y,b];
+        if(profile==='dBottom')return [y,h-x,b];
+        return [x,y,b];
+      });
+  }
   function boardCorners(part){
-    if(part.type==='panel'||part.type==='rounded')return {style:part.profile==='capsule'?'capsule':part.type};
+    if(part.type==='panel'||part.type==='rounded')return {style:part.profile||part.type};
     if(part.type!=='outline'||part.points.length!==8)return null;
     const {width,height}=size(part),run=part.points[0][0],rise=part.points[2][1];
     if(!(run>0&&rise>0&&2*run<width&&2*rise<height))return null;
@@ -153,6 +176,7 @@
     if(!previous)fail('badGeometry');
     if(style!==previous.style&&((part.faceSketches||[]).some(s=>s.face.startsWith('side:'))||Object.keys(part.faceColors||{}).some(id=>id.startsWith('side:'))))fail('cornerSketched');
     const shape={...part};delete shape.profile;
+    if(endProfiles.includes(style))return {...shape,type:'rounded',profile:style,width,height};
     if(style==='capsule')return {...shape,type:'rounded',profile:'capsule',width,height,radius:Math.min(width,height)/2};
     if(style==='panel'||style==='rounded')return {...shape,type:style,width,height,radius};
     if(style!=='chamfer'||!(angle>0&&angle<90))fail('badGeometry');
@@ -193,11 +217,13 @@
     return validateProject({...project,parts});
   }
   function area(p) {
+    if(endProfiles.includes(p.profile))return p.width*p.height-(2-Math.PI/2)*p.radius**2;
     if(p.type==='circle') return Math.PI*(p.diameter/2)**2;
     if(p.type==='outline') return Math.abs(signedArea(p.points));
     return p.width*p.height-(p.type==='rounded'?(4-Math.PI)*p.radius**2:0);
   }
   function partVertices(p) {
+    if(endProfiles.includes(p.profile))return endCap(p,32).map(([x,y])=>[x,y]);
     if(p.type==='outline')return p.points;
     if(p.type==='circle'){
       const r=p.diameter/2;
@@ -355,9 +381,13 @@
     } else {
       out.width=length(p.width);out.height=length(p.height);
       if(p.type==='rounded'){
-        if(p.profile==='capsule'){out.profile='capsule';out.radius=Math.min(out.width,out.height)/2;}
+        if(endProfiles.includes(p.profile)){
+          const vertical=p.profile==='dTop'||p.profile==='dBottom';
+          out.profile=p.profile;out.radius=(vertical?out.width:out.height)/2;
+          if(out.radius>(vertical?out.height:out.width))fail('badGeometry');
+        }else if(p.profile==='capsule'){out.profile='capsule';out.radius=Math.min(out.width,out.height)/2;}
         else out.radius=length(p.radius);
-        if(2*out.radius>Math.min(p.width,p.height)) fail('badGeometry');
+        if(!endProfiles.includes(p.profile)&&2*out.radius>Math.min(p.width,p.height))fail('badGeometry');
       }
     }
     if(p.edgeConstraints!==undefined){
@@ -901,7 +931,7 @@
       put(0,circle?'CIRCLE':'LWPOLYLINE',5,(256+i).toString(16).toUpperCase(),100,'AcDbEntity',8,'0');
       if(circle) put(100,'AcDbCircle',10,part.x+part.diameter/2,20,part.y+part.diameter/2,30,0,40,part.diameter/2);
       else {
-        const pts=part.type==='outline'?part.points:rectVertices(part.width,part.height,part.radius);
+        const pts=part.type==='outline'?part.points:endCap(part)||rectVertices(part.width,part.height,part.radius);
         put(100,'AcDbPolyline',90,pts.length,70,1);
         for(const [x,y,b] of pts){put(10,x+part.x,20,y+part.y);if(b)put(42,b);}
       }
@@ -972,6 +1002,16 @@
     const {x,y,width,height}=bounds(vertices);
     const pts=vertices.map(p=>[p[0]-x,p[1]-y,p[2]]);
     if(pts.some(p=>p[2]!==0)){
+      if(pts.filter(p=>p[2]!==0).length===2){
+        for(const profile of endProfiles){
+          const vertical=profile==='dTop'||profile==='dBottom';
+          if((vertical?width:height)/2>(vertical?height:width))continue;
+          const expected=endCap({profile,width,height});
+          if(expected.length===pts.length&&expected.some((_,start)=>pts.every((v,i)=>
+            v.every((n,j)=>Math.abs(n-expected[(i+start)%expected.length][j])<1e-8))))
+            return validatePart({...base,type:'rounded',profile,x,y,width,height});
+        }
+      }
       // Recognize exact, axis-aligned circular fillets. Reject other bulges rather
       // than replacing a real arc with a straight chord.
       const arc=pts.find(v=>v[2]!==0),j=pts.indexOf(arc),next=pts[(j+1)%pts.length];
@@ -1007,5 +1047,5 @@
     });
     return {ok:issues.length===0,unit,issues,parts:issues.length?[]:parts};
   }
-  return Object.freeze({limits,emptyProject,validateProject,validatePart,webbingCuts,partVertices,assemblyXRange,makeOutline,constrainedEndpoint,editSketchEdge,editSketchCorner,boardCorners,setBoardCorners,size,area,summary,linearPattern,template,storagePresets,suggestSeatingDimensions,suggestTableDimensions,tableCommand,tableSupportBounds,seatingTables,sofaFramePlan,seatingAssembly,scopeKey,parseProject,exportProject,importDxf,exportDxf});
+  return Object.freeze({limits,emptyProject,validateProject,validatePart,webbingCuts,endCap,partVertices,assemblyXRange,makeOutline,constrainedEndpoint,editSketchEdge,editSketchCorner,boardCorners,setBoardCorners,size,area,summary,linearPattern,template,storagePresets,suggestSeatingDimensions,suggestTableDimensions,tableCommand,tableSupportBounds,seatingTables,sofaFramePlan,seatingAssembly,scopeKey,parseProject,exportProject,importDxf,exportDxf});
 });

@@ -1026,3 +1026,16 @@ body:has(#page-cad.active) #mainContent { transition:none!important; }
 .wf-cad .cad-set-scroll fieldset {min-width:0;margin-block:.65rem;padding:.6rem;border:1px solid currentColor;border-radius:.5rem;}
 .wf-cad .cad-set-scroll legend {padding-inline:.4rem;}
 .wf-cad .cad-set-scroll .cad-sheet-settings {grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr));}
+#page-cad.active .cad-workflow-stages {
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;
+  padding:3px;background:var(--bg,#edf2f3);border-radius:10px;
+}
+#page-cad.active .cad-workflow-stages button.cad-button {
+  display:flex;justify-content:center;min-width:0;min-height:44px;margin:0;padding:3px;
+  border:1px solid transparent;border-radius:8px;text-align:center;font-size:.85em;
+}
+#page-cad.active .cad-drawer-scroll [data-stage-hidden] {display:none!important;}
+#page-cad.active .cad-workflow-stages button.cad-button[aria-pressed=true] {
+  background:var(--cad-teal,#175e69);color:#fff;
+  border-color:var(--cad-teal,#175e69);
+}

@@ -58,7 +58,10 @@ test('mobile startup paints the verified route and its permitted dock together o
   const browser=await launch();t.after(()=>browser.close());
   for(const theme of ['light','dark']){
     const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,colorScheme:theme,serviceWorkers:'block'});
-    await context.addInitScript(theme=>{
+    const version=fs.readFileSync(path.join(root,'index.html'),'utf8').match(/data-surface="main" data-release="(\d+)"/)[1];
+    const notesKey=require('../release-notes.js').seenKey('main',version);
+    await context.addInitScript(({theme,notesKey})=>{
+      localStorage.setItem(notesKey,'1');
       localStorage.setItem('wf_theme',theme);
       const frame=window.requestAnimationFrame.bind(window),pending=[];
       // Keep normal layout, account reads and route activation live. Delay only the
@@ -80,7 +83,7 @@ test('mobile startup paints the verified route and its permitted dock together o
         if(!window.dockStartup.first)frame(check);
       }
       frame(check);
-    },theme);
+    },{theme,notesKey});
     const {page}=await app(context,false,{keepOwner:true});
     for(const visit of ['cold','reload']){
       if(visit==='reload')await page.reload();

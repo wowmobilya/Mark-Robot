@@ -17,6 +17,8 @@ function plainMdf(part){
 
 function turned(item){
   const part={...item.part};
+  const rotatedEnd={dRight:'dTop',dTop:'dLeft',dLeft:'dBottom',dBottom:'dRight'}[part.profile];
+  if(rotatedEnd)part.profile=rotatedEnd;
   if(part.type==='outline')part.points=part.points.map(([x,y])=>[item.height-y,x]);
   else if(part.type!=='circle'){part.width=item.height;part.height=item.width;}
   return {...item,part,width:item.height,height:item.width,rotated:true};
@@ -100,7 +102,7 @@ export function sheetDxf(sheet,width,height,core=globalThis.WFCadCore) {
       else if(part.type==='circle')outline.diameter=part.diameter;
       else{
         outline.width=part.width;outline.height=part.height;
-        if(part.type==='rounded')outline.radius=part.radius;
+        if(part.type==='rounded'){outline.radius=part.radius;if(part.profile)outline.profile=part.profile;}
       }
       return outline;
     })];

@@ -2,6 +2,12 @@
 (function(root){
   'use strict';
   const rows={
+    dEnd:['Round-ended arm','ذراع بطرف نصف دائري','Yuvarlak uçlu kol','Accoudoir à bout arrondi','Подлокотник с полукруглым торцом'],
+    dBack:['Arched chair back','ظهر كرسي مقوّس','Kemerli sandalye sırtı','Dossier de chaise cintré','Спинка стула с аркой'],
+    dRight:['Round right end','نهاية دائرية يميناً','Sağ ucu yuvarla','Bout droit arrondi','Закругление справа'],
+    dTop:['Round top end','نهاية دائرية للأعلى','Üst ucu yuvarla','Bout supérieur arrondi','Закругление сверху'],
+    dLeft:['Round left end','نهاية دائرية يساراً','Sol ucu yuvarla','Bout gauche arrondi','Закругление слева'],
+    dBottom:['Round bottom end','نهاية دائرية للأسفل','Alt ucu yuvarla','Bout inférieur arrondi','Закругление снизу'],
     dragIncrement:['Drag increment (mm)','خطوة السحب (مم)','Sürükleme adımı (mm)','Pas de déplacement (mm)','Шаг перемещения (мм)'],
     dragFree:['Free','حرّ','Serbest','Libre','Свободно'],
     capsule:['Racetrack top','سطح كبسولة بنهايتين دائريتين','Stadyum biçimli tabla','Plateau à bouts arrondis','Столешница-капсула'],
@@ -429,7 +435,7 @@
     sheetExportCsv:['Download sheet CSV','نزّل قائمة اللوح CSV','Levha CSV indir','Télécharger le panneau en CSV','Скачать CSV листа'],
     exportCutsCsv:['Download cut list CSV','تنزيل قائمة القص CSV','Kesim listesini indir (CSV)','Télécharger la liste CSV','Скачать список раскроя CSV'],
     seatingCutExportNote:['Exports include timber, deck and foam cuts. Upholstered arm volumes stay in the model.','تتضمن ملفات القص الخشب والكونتره والإسفنج. تبقى أحجام الذراع المنجّد في المجسّم.','Kesim dosyaları ahşap, tabla ve süngeri içerir; döşemeli kol hacimleri modelde kalır.','Les exports incluent le bois et la mousse. Les volumes d’accoudoirs restent dans le modèle.','Экспорт включает дерево и поролон. Объёмы обивки остаются в модели.'],
-    seatingQuick:['Seating workbench','تصميم الكنب والكراسي','Oturma grubu tasarımı','Atelier de sièges','Конструктор мягкой мебели'],
+    seatingQuick:['Sofas','كنب','Kanepeler','Canapés','Диваны'],
     seatingFamily:['Seating design','نوع تصميم الجلوس','Oturma modeli','Modèle de siège','Тип конструкции'],
     walnutBergere:['Single walnut bergère','كرسي مفرد من خشب الجوز','Ceviz tekli berjer','Bergère en noyer','Кресло-бержер из ореха'],
     timberChoice:['Frame material','خامة الهيكل','İskelet malzemesi','Matériau de l’ossature','Материал каркаса'],
@@ -589,6 +595,9 @@
     layerUp:["Move down the stack", "نقل للأسفل في الرصّة", "Alttaki sıraya taşı", "Descendre dans la pile", "Ниже в стопке"],
     layerDown:["Move up the stack", "نقل للأعلى في الرصّة", "Üstteki sıraya taşı", "Monter dans la pile", "Выше в стопке"],
     foamCutList:["Foam cuts, bottom to top", "قصّات الإسفنج من الأسفل للأعلى", "Alttan üste sünger kesimleri", "Coupes de mousse de bas en haut", "Крой снизу вверх"],
+    cadStageDraw:['Draw','رسم','Çiz','Dessiner','Рисование'],
+    cadStageEdit:['Edit part','تحرير القطعة','Parçayı düzenle','Modifier','Деталь'],
+    cadStageOutput:['Output','إخراج','Çıktı','Sortie','Вывод'],
     ready:['Drawing','الرسم','Çizim','Dessin','Чертёж']
   };
   const out={};['en','ar','tr','fr','ru'].forEach((lang,i)=>{out[lang]=Object.freeze(Object.fromEntries(Object.entries(rows).map(([k,v])=>[k,v[i]])));});

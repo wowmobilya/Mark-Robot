@@ -415,7 +415,17 @@
       ['Restore an undone point together with its horizontal or vertical constraint. In the 2D drawing, Delete removes the selected panel and Ctrl+Z restores it.','استعد النقطة التي تراجعت عنها مع قيدها الأفقي أو العمودي. في الرسم ثنائي الأبعاد يحذف زر Delete اللوح المحدد، ويعيده Ctrl+Z.','Geri aldığınız noktayı yatay veya dikey kısıtıyla birlikte geri getirin. 2B çizimde Delete seçili paneli kaldırır, Ctrl+Z geri getirir.','Rétablissez un point annulé avec sa contrainte horizontale ou verticale. Dans le dessin 2D, Suppr retire le panneau sélectionné et Ctrl+Z le rétablit.','Восстановите отменённую точку с её горизонтальным или вертикальным ограничением. На чертеже Delete удаляет выбранную панель, а Ctrl+Z возвращает её.']
     ]
   };
+  const drawing400={
+    intro:['Draw a part, edit it and prepare its output in the Mark CAD tool panel.','ارسم القطعة وعدّلها وجهّز ملفاتها من لوحة أدوات مارك كاد.','Mark CAD araç panelinden parçayı çizin, düzenleyin ve çıktısını hazırlayın.','Dessinez la pièce, modifiez-la et préparez sa fabrication dans le panneau de Mark CAD.','Создайте деталь, отредактируйте её и подготовьте файлы в панели инструментов Mark CAD.'],
+    entries:[
+      ['Drawing tools','أدوات الرسم','Çizim araçları','Outils de dessin','Инструменты черчения'],
+      ['Choose Draw, Edit part or Output. Edit part opens the tools for the selected geometry. Output opens sheet layout, saving and export.','اختر رسم أو تحرير القطعة أو إخراج. يعرض التحرير الأدوات المناسبة لشكل القطعة المحددة، ويتيح الإخراج توزيع القطع على اللوح والحفظ والتصدير.','Çiz, Parçayı düzenle veya Çıktı seçin. Düzenleme seçili geometriye uygun araçları, Çıktı ise levha yerleşimi, kaydetme ve dışa aktarmayı açar.','Choisissez Dessiner, Modifier ou Sortie. Les outils de modification dépendent de la géométrie sélectionnée. Sortie donne accès à l’imbrication, à l’enregistrement et à l’export.','Выберите рисование, редактирование детали или вывод. Инструменты редактирования соответствуют выбранной форме. В разделе вывода доступны раскладка, сохранение и экспорт.'],
+      ['Sofas and chairs','الكنب والكراسي','Kanepeler ve koltuklar','Canapés et fauteuils','Диваны и кресла'],
+      ['Open Sofas to choose a seating design or a complete set. For a rounded arm or back panel, choose a D-end profile and the side to round.','افتح قسم «كنب» لاختيار تصميم جلوس أو طقم كامل. لرسم ذراع أو ظهر بطرف نصف دائري، اختر شكل D وحدد الطرف المستدير.','Oturma modeli veya takım seçmek için Kanepeler’i açın. Kol veya sırt panelinde D uç profilini ve yuvarlatılacak tarafı seçin.','Ouvrez Canapés pour choisir un siège ou un ensemble. Pour un accoudoir ou un dossier, choisissez le profil en D et le côté arrondi.','Откройте раздел диванов и выберите модель или комплект. Для подлокотника или спинки выберите D-профиль и сторону закругления.']
+    ]
+  };
   const releases={
+    '400':{main:drawing400,admin:drawing400},
     '399':{main:cadEdit399,admin:cadEdit399},
     '398':{main:navigation398,admin:adminMenu398},
     '397':{main:models397,admin:preview397},

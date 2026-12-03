@@ -8,6 +8,15 @@ test('editable turntable download is bound to the finished model, localized and 
   const browser=await engine.launch(engine===chromium?{executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium'}:{});
   t.after(()=>browser.close());
   const page=await browser.newPage({viewport:{width:360,height:780}});
+  // The workshop shell supplies this export adapter. Record the model and perform a browser download.
+  await page.addInitScript(()=>{
+    window.filedModels=[];
+    window.downloadLink=async(link,modelName)=>{
+      window.filedModels.push(modelName);
+      const download=document.createElement('a');
+      download.href=link.href;download.download=link.download;document.body.append(download);download.click();download.remove();
+    };
+  });
   const jobs=[];
   await page.route('http://127.0.0.1:8768/**',async route=>{
     const name=new URL(route.request().url()).pathname;
@@ -42,6 +51,7 @@ test('editable turntable download is bound to the finished model, localized and 
   const [movie]=await Promise.all([page.waitForEvent('download'),video.click()]);
   assert.equal(movie.suggestedFilename(),'Changed table-360.mp4');
   assert.deepEqual(jobs.map(job=>job.video),[false,false,true]);
+  assert.deepEqual(await page.evaluate(()=>window.filedModels),['Oak side table','Changed table']);
   await page.evaluate(()=>document.dispatchEvent(new Event('designer-scope-change')));
   assert.equal(await video.isVisible(),false);assert.equal(await page.locator('video').getAttribute('src'),null);
   assert.equal(await link.isVisible(),false);assert.equal(await link.getAttribute('href'),null);

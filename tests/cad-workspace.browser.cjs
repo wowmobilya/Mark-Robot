@@ -67,6 +67,23 @@ async function fixture(t,{width=1100,height=850,language='en',capability=false,c
   if(drawerOpen&&!await page.locator('.cad-command-drawer').evaluate(node=>node.open))await page.locator('.cad-command-drawer > summary').click();
   return page;
 }
+test('chair arm and back buttons create editable semicircular outlines with a square opposite end',async t=>{
+  const p=await fixture(t),drawer=p.locator('.cad-command-drawer');
+  await btn(p,'dEnd').click();
+  const shape=p.locator('.cad-board .cad-part.is-active path[data-cad-shape=rounded]');
+  assert.match(await shape.getAttribute('d'),/ A 110 110 /);
+  const inspector=p.locator('.cad-inspector');
+  await inspector.locator('[data-cad-field=height]').fill('240');
+  await inspector.locator('[data-cad-action=apply]').click();
+  assert.match(await shape.getAttribute('d'),/ A 120 120 /);
+  if(!await drawer.evaluate(n=>n.open))await drawer.locator('summary').first().click();
+  await btn(p,'dBack').click();
+  assert.equal(await inspector.locator('[data-cad-field=cornerStyle]').inputValue(),'dTop');
+  assert.match(await shape.getAttribute('d'),/ A 260 260 /);
+  await inspector.locator('[data-cad-field=cornerStyle]').selectOption('dBottom');
+  await inspector.locator('[data-cad-action=apply]').click();
+  assert.equal(await inspector.locator('[data-cad-field=cornerStyle]').inputValue(),'dBottom');
+});
 test('racetrack resizing preserves tangent arcs and the two-point ruler measures exact snapped endpoints',async t=>{
   const p=await fixture(t);
   await p.locator('[data-cad-action="capsule"]').click();
@@ -1729,10 +1746,10 @@ test('one seating workbench opens every design and keeps each draft until Apply 
   const p=await fixture(t,{canvasRoute:true,width:390,height:844,language:'ar'});
   const tools=p.locator('.cad-command-drawer');
   assert.equal(await tools.locator('[data-cad-action=sofaAssembly]').count(),1);
-  assert.equal(await tools.locator('[data-cad-action=sofaFrame],[data-cad-action=sofa],[data-cad-action=bergere],[data-cad-action=seatingSuite]').count(),0);
+  assert.equal(await tools.locator('[data-cad-action=sofaFrame],[data-cad-action=sofa],[data-cad-action=bergere],[data-cad-action=seatingSuite],[data-cad-action=sofaSet]').count(),0);
   await btn(p,'sofaAssembly').click();
   const dialog=p.locator('dialog[open]'),pick=dialog.locator('[data-seating-family]');
-  assert.deepEqual(await pick.locator('option').evaluateAll(nodes=>nodes.map(n=>n.value)),['sofaAssembly','bergere','seatingSuite','sofaFrame','sofa']);
+  assert.deepEqual(await pick.locator('option').evaluateAll(nodes=>nodes.map(n=>n.value)),['sofaAssembly','bergere','sofaSet','seatingSuite','sofaFrame','sofa']);
   await dialog.locator('[data-cad-field=sofaWidth]').fill('2380');
   await chooseSeatingFamily(p,'bergere');await dialog.locator('[data-cad-field=sofaWidth]').fill('885');
   await chooseSeatingFamily(p,'seatingSuite');
@@ -2513,7 +2530,7 @@ test('CAD foam layers and elastic belt cuts survive project download and reopen'
 });
 for(const preset of ['3321','4321'])test('four separate sofas preserve the '+preset+' arrangement and custom dimensions after reopening',async t=>{
   const p=await fixture(t,{width:860,height:900});
-  await btn(p,'sofaSet').click();
+  await openSeatingFamily(p,'sofaSet');
   const dialog=p.locator('.cad-sofa-set[open]'),control=(key,i=0)=>dialog.locator('[data-cad-field="'+key+'"]').nth(i);
   await control('setPreset').selectOption(preset);await control('unitName').fill('WOW main');
   await control('sofaWidth').fill('2680');await control('sofaDepth').fill('925');await control('backCushionHeight').fill('450');
@@ -2573,4 +2590,28 @@ test('three named nesting tables validate clearance and preserve geometry, poses
   const project=JSON.parse(await require('node:fs/promises').readFile(await f.path(),'utf8'));assert.equal(project.parts.length,9);
   const middle=project.parts.filter(p=>p.furnitureUnit.name==='Middle 809');assert.equal(middle.length,3);assert.equal(middle[0].width,510);
   assert.equal(middle[0].pose.origin[0],35);assert.equal(new Set(project.parts.map(p=>p.furnitureUnit.id)).size,3);
+});
+test('Mark CAD drawing stages expose the selected profile and output controls on touch screens',async t=>{
+  for(const [width,height,language] of [[390,844,'ar'],[844,390,'en']]){
+    const p=await fixture(t,{width,height,language,canvasRoute:true,drawerOpen:false});
+    const drawer=p.locator('.cad-command-drawer'),toggle=drawer.locator(':scope > summary');
+    await toggle.tap();
+    const edit=drawer.locator('[data-cad-stage=edit]');
+    assert.ok(await edit.isDisabled());
+    await drawer.locator('[data-cad-stage=draw]').tap();
+    assert.equal(await drawer.locator('[data-cad-action=save]').isVisible(),false);
+    await drawer.locator('[data-cad-action=rounded]').tap();
+    if(!await drawer.evaluate(e=>e.open))await toggle.tap();
+    await edit.tap();
+    assert.equal(await drawer.locator('[data-cad-action=stage-radius]').isVisible(),true);
+    assert.equal(await drawer.locator('[data-cad-action=stage-editAngle]').count(),0);
+    if(process.env.CAD_LAYOUT_SCREENSHOTS)await p.screenshot({path:path.join(process.env.CAD_LAYOUT_SCREENSHOTS,`cad-stages-${language}-${width}.png`)});
+    await drawer.locator('[data-cad-action=stage-properties]').tap();
+    assert.equal(await drawer.evaluate(e=>e.open),false);
+    assert.ok(await p.locator('[data-cad-field=width]').first().isVisible());
+    await p.locator('[data-cad-action=returnCanvas]').first().click();
+    await toggle.tap();await drawer.locator('[data-cad-stage=output]').tap();
+    assert.ok(await drawer.locator('[data-cad-action=stage-sheetLayout]').isVisible());
+    assert.ok(await drawer.locator('[data-cad-action=exportDxf]').isVisible());
+  }
 });

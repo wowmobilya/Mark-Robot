@@ -4,6 +4,29 @@ const cad = require('../cad-core.js');
 
 const panel = (patch = {}) => ({id:'p1',name:'Side panel',material:'Oak',type:'panel',x:-32.125,y:3,width:800,height:350,quantity:2,...patch});
 const project = parts => ({format:'mark-furniture-cad',version:1,units:'mm',name:'Cabinet',parts});
+test('D-end chair profiles keep one true semicircle in all orientations, nested sheets and extruded mesh',async()=>{
+  const {planSheets,sheetDxf}=await import('../cad-sheet-layout.mjs');
+  const {makeMaterialGlb}=await import('../cad-glb.mjs');
+  for(const profile of ['dRight','dTop','dLeft','dBottom']){
+    const horizontal=profile==='dRight'||profile==='dLeft';
+    const p=cad.validatePart({...panel(),type:'rounded',profile,width:horizontal?650:220,height:horizontal?220:650,quantity:1,thickness:18,material:'MDF'});
+    assert.equal(p.radius,110);assert.equal(cad.area(p),540*220+Math.PI*110**2/2);
+    const dxf=cad.exportDxf(project([p]));
+    assert.equal(dxf.split('\r\n42\r\n').length-1,2);
+    const imported=cad.importDxf(dxf).parts[0];
+    assert.equal(imported.profile,profile);
+    assert.equal(cad.parseProject(cad.exportProject(project([p]))).parts[0].radius,110);
+    assert.equal(cad.endCap(p).length,5);
+    const glb=Buffer.from(makeMaterialGlb(cad.partVertices(p),18,'walnut',null));
+    assert.equal(glb.readUInt32LE(0),0x46546c67);
+    const sheetWidth=p.height+2,sheetHeight=p.width+2;
+    const result=planSheets([p],{width:sheetWidth,height:sheetHeight,margin:1,kerf:0,rotateMdf:true},cad);
+    const sheet=result[0],item=sheet.placements[0];
+    assert.equal(item.rotated,true);
+    const nested=cad.importDxf(sheetDxf(sheet,sheetWidth,sheetHeight,cad)).parts[1];
+    assert.equal(nested.profile,{dRight:'dTop',dTop:'dLeft',dLeft:'dBottom',dBottom:'dRight'}[profile]);
+  }
+});
 test('racetrack tops retain their exact semicircles across resizing, project save and CNC DXF roundtrip',()=>{
   const shape=cad.setBoardCorners(panel(),{style:'capsule',width:1200,height:600});
   for(const [width,height] of [[1200,600],[501,1011],[417,417]]){
