@@ -27,13 +27,23 @@ const load = file => fs.readFile(path.join(__dirname, '..', file), 'utf8');
       return route.fulfill({headers:{'Access-Control-Allow-Origin':'*'},json:{
         current:{temperature_2m:7.2,weather_code:0,is_day:0},
         daily:{time:Array.from({length:7},(_,i)=>'2026-12-0'+(i+1)),
-          rain_sum:[0,0,6,0,9,2,0],showers_sum:[0,0,1.5,0,0,0,0],weather_code:[0,3,63,85,95,82,48]}
+          sunrise:Array.from({length:7},(_,i)=>'2026-12-0'+(i+1)+'T07:32'),temperature_2m_max:[8,9,10,11,12,13,14],rain_sum:[0,0,6,0,9,2,0],showers_sum:[0,0,1.5,0,0,0,0],weather_code:[0,3,63,85,95,82,48]}
       }});
     });
     await page.goto('https://weather-fixture.invalid/');
     const now = new Date('2026-12-01T22:00:00Z');
     await page.clock.install({time:now});
     for (const file of ['ui-identity.css','dashboard-visuals.css','robot-face.css']) await page.addStyleTag({content:await load(file)});
+    await page.evaluate(()=>{
+      window.WFOperations={
+        register(definition){
+          const page=document.createElement('section'),body=document.createElement('div');page.id='page-'+definition.id;page.hidden=true;
+          page.append(body);document.querySelector('main').append(page);
+          this.entry={page,body,definition};return this.entry;
+        },
+        open(){this.entry.page.hidden=false;this.entry.page.classList.add('active');this.entry.definition.onEnter();}
+      };
+    });
     for (const file of ['robot-face.js','greeting-carousel.js']) await page.addScriptTag({content:await load(file)});
     const openWeather = page.locator('.wf-smart-page[aria-controls=wfGreetingWeather]');
     const weather = page.locator('#wfGreetingWeather'), days = weather.getByRole('listitem');
@@ -48,6 +58,18 @@ const load = file => fs.readFile(path.join(__dirname, '..', file), 'utf8');
     assert.equal(await days.nth(4).locator('svg').getAttribute('data-weather-icon'),'storm');
     assert.equal(await days.nth(5).locator('svg').getAttribute('data-weather-icon'),'rain');
     assert.equal(await weather.getByRole('link',{name:'Open-Meteo'}).getAttribute('href'),'https://open-meteo.com/');
+    await days.nth(2).getByRole('button').click();
+    const detail=page.locator('#page-weather-day');
+    assert.match(await detail.innerText(),/أمطار/);
+    assert.match(await detail.innerText(),/شروق الشمس/);
+    assert.match(await weather.locator('#wfWeatherStatus').innerText(),/ليلًا/);
+    assert.equal(requested,1);
+    if(process.env.WEATHER_SCREENSHOT_DIR){
+      await fs.mkdir(process.env.WEATHER_SCREENSHOT_DIR,{recursive:true});
+      await detail.screenshot({path:path.join(process.env.WEATHER_SCREENSHOT_DIR,'weather-day-320.png')});
+      await weather.screenshot({path:path.join(process.env.WEATHER_SCREENSHOT_DIR,'weather-card-320.png')});
+    }
+    await detail.evaluate(el=>{el.classList.remove('active');el.hidden=true;});
     for (const [width, locale, theme, title] of [
       [320,'ar','dark','إينغول، بورصة'],[390,'tr','light','İnegöl, Bursa'],[520,'en','light','İnegöl, Bursa'],
       [640,'fr','dark','İnegöl, Bursa'],[1366,'ru','light','Инегёль, Бурса']

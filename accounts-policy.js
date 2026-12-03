@@ -133,6 +133,7 @@
     holidays:'reports.view',
     'friday-sermon':'reports.view',
     'prayer-times':'reports.view',
+    'weather-day':'reports.view',
     companies:'customers.view',
     products:'products.view',
     cart:'invoices.edit',

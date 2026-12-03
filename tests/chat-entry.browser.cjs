@@ -43,8 +43,8 @@ test('Mark Chat header shortcut opens once, shows scoped message/missed-call ale
     assert.equal(await button.locator('.wf-chat-entry-missed [data-mark-chat-smile]').count(),0);
     assert.equal(await badge.evaluate(node=>getComputedStyle(node).backgroundColor),'rgb(180, 35, 55)');
     assert.equal(await button.locator('.wf-chat-entry-missed').isVisible(),true);
-    const companyIcon=button.locator('.wf-chat-entry-company'),companyBox=await companyIcon.boundingBox();
-    assert.equal(await companyIcon.getAttribute('aria-hidden'),'true');
+    const companyIcon=button.locator('.wf-chat-entry-icon [data-mark-chat-company]'),companyBox=await companyIcon.boundingBox();
+    assert.equal(await companyIcon.evaluate(node=>node.ownerSVGElement.getAttribute('aria-hidden')),'true');
     const badgeBox=await badge.boundingBox(),buttonBox=await button.boundingBox();assert(badgeBox.x>=buttonBox.x-5&&badgeBox.x+badgeBox.width<=buttonBox.x+buttonBox.width+5,'the alert badge stays attached to the chat shortcut');
     const missedBox=await button.locator('.wf-chat-entry-missed').boundingBox();
     assert(companyBox.y+companyBox.height<=missedBox.y && (companyBox.x+companyBox.width<=badgeBox.x || badgeBox.x+badgeBox.width<=companyBox.x),'company logo stays clear of both indicators');

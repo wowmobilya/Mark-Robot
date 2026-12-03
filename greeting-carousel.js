@@ -40,6 +40,7 @@
     sun:'M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M19 5l-1.4 1.4M6.4 17.6 5 19M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z',
     moon:'M20 15A8.6 8.6 0 0 1 9 4a8.8 8.8 0 1 0 11 11Z',
     part:'M8 3v2m-5 3h2m-.5-3.5L6 6m6-1.5L10.5 6M8 8a3 3 0 0 1 3 3m-5 7a3 3 0 0 1 1-5.8 4.8 4.8 0 0 1 8.9-1A3.5 3.5 0 1 1 18 18Z',
+    'part-night':'M9 3a5 5 0 0 0 5 6.5A6 6 0 0 1 4 8a5.5 5.5 0 0 1 5-5ZM7 20a3 3 0 0 1 0-6 5 5 0 0 1 9-1.5 3.9 3.9 0 1 1 2 7.5Z',
     cloud:'M6 18a4 4 0 0 1-.4-8 6 6 0 0 1 11.5.8A3.6 3.6 0 1 1 18 18Z',
     fog:'M6 13a3.1 3.1 0 0 1 .4-6.1 5 5 0 0 1 9.5.6A2.8 2.8 0 1 1 17 13M4 16h16M7 20h10',
     rain:'M6 13a3.1 3.1 0 0 1 .4-6.1 5 5 0 0 1 9.5.6A2.8 2.8 0 1 1 17 13M8 16l-2 4m7-4-2 4m7-4-2 4',
@@ -107,7 +108,7 @@
   pager.append(playback);
   card.querySelectorAll('.greeting-msg,.tip-card-text').forEach(text => { text.tabIndex = 0; });
   card.append(pager, hint);
-  const endpoint = 'https://api.open-meteo.com/v1/forecast?latitude=40.08&longitude=29.51&timezone=Europe%2FIstanbul&forecast_days=7&current=temperature_2m,weather_code,is_day&daily=rain_sum,showers_sum,weather_code';
+  const endpoint = 'https://api.open-meteo.com/v1/forecast?latitude=40.08&longitude=29.51&timezone=Europe%2FIstanbul&forecast_days=7&current=temperature_2m,weather_code,is_day&daily=rain_sum,showers_sum,weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset';
   let timer, animation, forecast, fetched = 0, loading = false, failed = false, retryAfter = 0;
   let intervalSeconds = 10;
   const autoplayKey = 'wf.smartCard.autoplay';
@@ -190,7 +191,7 @@
 
   function weatherType(code, daylight = true) {
     if (code === 0) return [daylight ? 'sun' : 'moon',0];
-    if (code === 1 || code === 2) return ['part',1];
+    if (code === 1 || code === 2) return [daylight?'part':'part-night',1];
     if (code === 3) return ['cloud',2];
     if (code === 45 || code === 48) return ['fog',3];
     if ([51,53,55,56,57,61,63,65,66,67,80,81,82].includes(code)) return ['rain',4];
@@ -208,10 +209,57 @@
     return icon;
   }
 
+  const dayWords = {
+    ar:['توقعات اليوم','نهارًا','ليلًا','الأمطار المتوقعة','العظمى','الصغرى','شروق الشمس','غروب الشمس','أعلى كمية أمطار متوقعة {day} ({mm}).','لا تُتوقع أمطار خلال الأيام السبعة.','تُتوقع أمطار بكمية {mm}.','لا تُتوقع أمطار في هذا اليوم.'],
+    en:['Daily forecast','Daytime','Night','Expected rain','High','Low','Sunrise','Sunset','Most rain is expected on {day} ({mm}).','No rain is expected over the seven days.','Expected rainfall is {mm}.','No rain is expected on this day.'],
+    tr:['Günlük tahmin','Gündüz','Gece','Beklenen yağmur','En yüksek','En düşük','Gün doğumu','Gün batımı','En fazla yağmur {day} günü bekleniyor ({mm}).','Yedi gün boyunca yağmur beklenmiyor.','Beklenen yağmur miktarı {mm}.','Bu gün yağmur beklenmiyor.'],
+    fr:['Prévisions du jour','Jour','Nuit','Pluie prévue','Maximum','Minimum','Lever du soleil','Coucher du soleil','Le plus de pluie est prévu {day} ({mm}).','Aucune pluie prévue sur les sept jours.','La quantité de pluie prévue est de {mm}.','Aucune pluie prévue ce jour-là.'],
+    ru:['Прогноз на день','День','Ночь','Ожидаемый дождь','Максимум','Минимум','Восход','Закат','Больше всего дождя ожидается в этот день: {day} ({mm}).','В ближайшие семь дней дождя не ожидается.','Ожидаемое количество дождя — {mm}.','В этот день дождя не ожидается.']
+  };
+  const dateForDay = date => new Date(date + 'T12:00:00Z');
+  const rainForDay = (daily,i) => daily.rain_sum[i] + daily.showers_sum[i];
+  let selectedDate;
+  const detail = window.WFOperations?.register({
+    id:'weather-day',parent:'dashboard',
+    title:Object.fromEntries(Object.entries(dayWords).map(([lang,values])=>[lang,values[0]])),
+    onEnter(){drawDay();if(!forecast)refreshWeather();},onLanguage:drawDay
+  });
+  function drawDay(){
+    if(!detail?.page.classList.contains('active'))return;
+    const locale=(document.documentElement.lang||'ar').split('-')[0], labels=dayWords[locale]||dayWords.en;
+    const [place,,pending,unavailable,,unit]=words[locale]||words.en;
+    if(!forecast){detail.body.textContent=failed?unavailable:pending;return;}
+    const daily=forecast.daily,i=Math.max(0,daily.time.indexOf(selectedDate)),date=daily.time[i];
+    const format=new Intl.NumberFormat(locale,{maximumFractionDigits:1});
+    const dateLabel=new Intl.DateTimeFormat(locale,{dateStyle:'full',timeZone:'Europe/Istanbul'}).format(dateForDay(date));
+    const mm=rainForDay(daily,i),[type,code]=weatherType(daily.weather_code?.[i]);
+    const conditions=weatherWords[locale]||weatherWords.en;
+    const create=(tag,text)=>{const el=document.createElement(tag);if(text!=null)el.textContent=text;return el;};
+    const panel=create('article');panel.className='wf-weather-detail';
+    const heading=create('header'), headingText=create('div');
+    headingText.append(create('small',place),create('h2',dateLabel));
+    heading.append(weatherIcon(type),headingText);
+    const description=[conditions.conditions[code],mm?labels[10].replace('{mm}',format.format(mm)+' '+unit):labels[11],failed?conditions.stale:''].filter(Boolean).join(' · ');
+    const metrics=create('dl');
+    function metric(label,text){if(!text)return;const group=create('div');group.append(create('dt',label),create('dd',text));metrics.append(group);}
+    metric(labels[3],format.format(mm)+' '+unit);
+    for(const [field,index] of [['temperature_2m_max',4],['temperature_2m_min',5]]){
+      const value=daily[field]?.[i];if(Number.isFinite(value))metric(labels[index],format.format(value)+' °C');
+    }
+    // The API returns local wall-clock times in the requested Europe/Istanbul zone.
+    for(const [field,index] of [['sunrise',6],['sunset',7]]){
+      const value=daily[field]?.[i];if(typeof value!=='string'||!value.startsWith(date+'T'))continue;
+      const wallTime=new Date(value+'Z');
+      if(Number.isFinite(+wallTime))metric(labels[index],new Intl.DateTimeFormat(locale,{hour:'numeric',minute:'2-digit',timeZone:'UTC'}).format(wallTime));
+    }
+    panel.append(heading,create('p',description),metrics,weatherCredit.cloneNode(true));
+    detail.body.replaceChildren(panel);
+  }
   function render() {
     const locale = (document.documentElement.lang || 'ar').toLowerCase().split('-')[0];
     const [place, , pending, unavailable, brand, unit] = words[locale] || words.en;
     const labels = weatherWords[locale] || weatherWords.en;
+    drawDay();
     weatherTitle.textContent = place;
     logoTitle.textContent = window.WFAppIdentity?.current?.()?.name || brand;
     weatherPanel.dataset.weatherState = forecast ? 'ready' : failed ? 'unavailable' : 'loading';
@@ -220,7 +268,13 @@
     if (!forecast) { temperature.textContent = ''; week.replaceChildren(); return; }
     const [type,current] = weatherType(forecast.current.weather_code,forecast.current.is_day !== 0);
     const condition = labels.conditions[current] || '';
-    weatherStatus.textContent = [condition,failed ? labels.stale : ''].filter(Boolean).join(' · ');
+    const dayCopy=dayWords[locale]||dayWords.en;
+    const totals=forecast.daily.time.map((_,i)=>rainForDay(forecast.daily,i));
+    const peak=Math.max(...totals),peakDay=forecast.daily.time[totals.indexOf(peak)];
+    const phase=forecast.current.is_day===1?dayCopy[1]:forecast.current.is_day===0?dayCopy[2]:'';
+    const peakLabel=new Intl.DateTimeFormat(locale,{weekday:'long',timeZone:'Europe/Istanbul'}).format(dateForDay(peakDay));
+    const weekly=peak?dayCopy[8].replace('{day}',peakLabel).replace('{mm}',new Intl.NumberFormat(locale,{maximumFractionDigits:1}).format(peak)+' '+unit):dayCopy[9];
+    weatherStatus.textContent=[condition,phase,weekly,failed?labels.stale:''].filter(Boolean).join(' · ');
     weatherLegend.textContent = labels.forecast + ' (' + unit + ')';
     const format = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
     const weekday = new Intl.DateTimeFormat(locale, { weekday: 'short', timeZone: 'Europe/Istanbul' });
@@ -244,7 +298,16 @@
       const description = [label.textContent,labels.conditions[code],amount.textContent + ' ' + unit].filter(Boolean).join(' · ');
       day.classList.toggle('rainy', mm > 0);
       day.setAttribute('role','listitem'); day.setAttribute('aria-label',description); day.title = description;
-      day.append(label, weatherIcon(kind), amount);
+      const button=document.createElement('button');
+      button.type='button';button.className='wf-weather-day-button';button.setAttribute('aria-label',description);
+      button.setAttribute('aria-controls','page-weather-day');
+      button.addEventListener('click',event=>{
+        event.stopPropagation();
+        selectedDate=date;
+        window.WFOperations?.open('weather-day');
+        if(detail?.page.classList.contains('active'))detail.title?.focus({preventScroll:true});
+      });
+      button.append(label,weatherIcon(kind),amount);day.append(button);
       return day;
     }));
   }

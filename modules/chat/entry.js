@@ -45,9 +45,13 @@
   function icon(missed){
     const svg=doc.createElementNS('http://www.w3.org/2000/svg','svg'),path=doc.createElementNS(svg.namespaceURI,'path');
     svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');
-    path.setAttribute('d',missed?'M6 4 11 9 19 3M6 4v4m0-4h4M4 15a15 15 0 0 1 16 0l1 3-4 2-2-3H9l-2 3-4-2 1-3Z':'M21 11a8.5 8.5 0 0 1-8.5 8.5H7l-4 2V8.5A6 6 0 0 1 9 2.5h3.5A8.5 8.5 0 0 1 21 11Z');
+    path.setAttribute('d',missed?'M6 4 11 9 19 3M6 4v4m0-4h4M4 15a15 15 0 0 1 16 0l1 3-4 2-2-3H9l-2 3-4-2 1-3Z':'M3.1 21v-9.6c0-3.5 2.45-6.2 5.9-6.2h6.2a5.65 5.65 0 0 1 5.7 5.65v2.62a5.65 5.65 0 0 1-5.7 5.65H7L3.1 21Z');
     svg.append(path);
     if(!missed){
+      const facade=doc.createElementNS(svg.namespaceURI,'path');
+      facade.setAttribute('data-mark-chat-company','');
+      facade.setAttribute('d','M8.95 5.2V2.15h6.1V5.2M11.35 3.65h1.3');
+      svg.append(facade);
       for(const x of [8.4,15.4]){
         const eye=doc.createElementNS(svg.namespaceURI,'g');
         eye.setAttribute('transform',`translate(${x} 11) scale(.044)`);
@@ -71,17 +75,6 @@
       smile.setAttribute('stroke','none');
       svg.append(smile);
     }
-    return svg;
-  }
-  function companyIcon(){
-    const svg=doc.createElementNS('http://www.w3.org/2000/svg','svg');
-    const building=doc.createElementNS(svg.namespaceURI,'path');
-    svg.setAttribute('viewBox','0 0 12 12');
-    svg.setAttribute('class','wf-chat-entry-company');
-    svg.setAttribute('aria-hidden','true');
-    svg.setAttribute('focusable','false');
-    building.setAttribute('d','M2.1 10V4a1 1 0 0 1 1-1h3.2a1 1 0 0 1 1 1v6m0-3.7h2a.6.6 0 0 1 .6.6V10M1.6 10h8.8M4.1 5.1h1.2M4.1 7.05h1.2');
-    svg.append(building);
     return svg;
   }
   function onHome(){
@@ -274,7 +267,7 @@
     companyLabel=doc.createElement('small');companyLabel.className='wf-chat-entry-company-label';description.append(label,companyLabel);
     badge=doc.createElement('span');badge.className='wf-chat-entry-badge';badge.setAttribute('aria-hidden','true');badge.dir='ltr';badge.hidden=true;
     missedBadge=doc.createElement('span');missedBadge.className='wf-chat-entry-missed';missedBadge.setAttribute('aria-hidden','true');missedBadge.hidden=true;
-    symbol.append(icon(false),companyIcon());missedBadge.append(icon(true));
+    symbol.append(icon(false));missedBadge.append(icon(true));
     button.append(symbol,description,badge,missedBadge);button.addEventListener('click',()=>{open().catch(()=>{});});placeInHeader();
     syncScope();pushScope=scope;
     if(root.WFPush?.subscribe)unsubscribes.push(root.WFPush.subscribe(()=>{syncScope();pushScope=scope;draw();}));

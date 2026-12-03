@@ -1462,3 +1462,25 @@
    outline:2px solid var(--wf-smart-accent);outline-offset:-5px;
  }
 }
+@media screen {
+ html body #mainContent #page-dashboard .wf-weather-days > div {padding:0;}
+ .wf-weather-day-button {display:grid;gap:3px;justify-items:center;align-content:center;min-inline-size:0;inline-size:100%;min-block-size:44px;padding:3px 0;border:0;border-radius:9px;background:transparent;color:inherit;font:inherit;cursor:pointer;touch-action:manipulation;}
+ .wf-weather-day-button:focus-visible {outline:2px solid var(--brand-primary);outline-offset:-2px;}
+ .wf-weather-detail {max-inline-size:48rem;margin-inline:auto;padding:clamp(16px,4vw,32px);border:1px solid var(--border);border-radius:20px;background:var(--card);color:var(--text);}
+ .wf-weather-detail header {display:flex;align-items:center;gap:16px;}
+ .wf-weather-detail h2 {margin:.2em 0;font-size:clamp(20px,4vw,32px);}
+ .wf-weather-detail dl {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr));gap:8px;}
+ .wf-weather-detail dl div {padding:12px;background:var(--ui-soft);border-radius:12px;}
+ .wf-weather-detail dt,.wf-weather-detail small {color:var(--text2);}
+ .wf-weather-detail dd {margin:.35em 0 0;font-weight:700;font-variant-numeric:tabular-nums;}
+ .wf-weather-detail a {color:var(--ui-accent);}
+ .wf-weather-detail .wf-weather-icon {width:48px;height:48px;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;}
+ :is(#page-weather-day,#page-dashboard) .wf-weather-icon {--weather-color:#648498;}
+ :is(#page-weather-day,#page-dashboard) [data-weather-icon=sun],:is(#page-weather-day,#page-dashboard) [data-weather-icon=part] {--weather-color:#d59420;}
+ :is(#page-weather-day,#page-dashboard) :is([data-weather-icon=moon],[data-weather-icon=part-night]) {--weather-color:#8f85c9;}
+ :is(#page-weather-day,#page-dashboard) [data-weather-icon=rain] {--weather-color:#398ed1;}
+ :is(#page-weather-day,#page-dashboard) [data-weather-icon=snow] {--weather-color:#47a7bd;}
+ :is(#page-weather-day,#page-dashboard) [data-weather-icon=storm] {--weather-color:#9973b8;}
+ html body #mainContent :is(#page-weather-day,#page-dashboard) svg.wf-weather-icon[data-weather-icon] {color:var(--weather-color);}
+}
+html body #mainContent #page-dashboard #wfWeatherStatus {font-size:.9rem;line-height:1.45;}

@@ -548,6 +548,17 @@
     ['The dashboard loads drawing tools when you open CAD. You can retry if the first load fails.','تحمّل لوحة التحكم أدوات الرسم عند فتح كاد، ويمكنك إعادة المحاولة إذا انقطع التحميل.','Çizim araçları CAD açıldığında yüklenir. Yükleme başarısız olursa yeniden deneyebilirsiniz.','Les outils de dessin se chargent à l’ouverture de la CAO. Vous pouvez réessayer en cas d’échec.','Инструменты загружаются при открытии CAD. При сбое загрузку можно повторить.']
   ];
   const releases={
+    '450':{
+      main:{
+        intro:['Read the forecast and open any day.','اقرأ التوقّع وافتح تفاصيل أي يوم.','Tahmini okuyun ve istediğiniz günün ayrıntılarını açın.','Lisez les prévisions et ouvrez le détail de chaque jour.','Читайте прогноз и открывайте подробности любого дня.'],
+        entries:[
+          ['Weather on Home','الطقس في الرئيسية','Ana sayfada hava durumu','Météo sur l’accueil','Погода на главной'],
+          ['The weather card gives a written forecast and uses different symbols for daylight and nighttime. Select a day to view its details.','تعرض بطاقة الطقس توقّعًا مكتوبًا، وتفرّق بين النهار والليل بالرموز. اضغط على يوم لعرض تفاصيله.','Hava durumu kartı yazılı tahmin sunar ve gündüz ile gece için farklı simgeler kullanır. Ayrıntıları görmek için bir gün seçin.','La carte météo présente un bulletin écrit et distingue le jour et la nuit par ses symboles. Choisissez une journée pour afficher ses détails.','Карточка погоды показывает текстовый прогноз и разные значки для дня и ночи. Выберите дату, чтобы посмотреть подробности.'],
+          ['Daily report and Mark Chat','التقرير اليومي ومارك شات','Günlük rapor ve Mark Chat','Rapport quotidien et Mark Chat','Ежедневный отчёт и Mark Chat'],
+          ['The daily report follows the app’s light or dark appearance. The company mark and Mark’s smile share a single chat icon.','نافذة التقرير اليومي تتبع مظهر التطبيق الفاتح أو الداكن. وفي مارك شات، تجتمع علامة الشركة وابتسامة مارك في رمز واحد.','Günlük rapor uygulamanın açık veya koyu temasını izler. Şirket simgesi ve Mark’ın gülümsemesi tek bir sohbet simgesinde birleşir.','Le rapport quotidien suit le thème clair ou sombre de l’application. La marque de l’entreprise et le sourire de Mark partagent une même icône.','Ежедневный отчёт следует светлой или тёмной теме приложения. Символ компании и улыбка Mark объединены в одном значке чата.']
+        ]
+      }
+    },
     '449':{
       main:{
         intro:['Each home shortcut now shows what it does.','اختصارات الرئيسية توضّح وظيفة كل أداة.','Ana sayfa kısayolları artık ne işe yaradıklarını gösteriyor.','Les raccourcis de l’accueil indiquent désormais leur rôle.','Ярлыки на главной теперь показывают назначение каждого инструмента.'],
