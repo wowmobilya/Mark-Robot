@@ -7,13 +7,15 @@
     "test:release": "node --test --test-concurrency=2 tests/*.test.cjs tests/*.test.mjs",
     "test:browser": "node tests/locales.browser.cjs",
     "test:scanner": "node tests/scanner.browser.cjs",
-    "test:icons": "node tests/icons.browser.cjs"
+    "test:icons": "node tests/icons.browser.cjs",
+    "check:development:catalog": "node scripts/check-development-catalog.mjs"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.5.17",
     "acorn": "^8.17.0",
     "acorn-walk": "^8.3.5",
     "fake-indexeddb": "6.2.4",
+    "gltf-validator": "2.0.0-dev.3.10",
     "playwright": "^1.61.1"
   }
 }

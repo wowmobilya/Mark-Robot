@@ -1,0 +1,28 @@
+name: Mark Development checks
+on:
+  push:
+    branches: [mark-development]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify-development:
+    if: github.ref == 'refs/heads/mark-development'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm ci --prefix supabase --ignore-scripts --no-audit --no-fund
+      - run: npm run check:development:catalog
+      - run: node --test --test-concurrency=1 tests/mark-development-schema.test.mjs tests/smart-tasks.test.mjs tests/furniture-scanner.test.mjs tests/chat-production.test.mjs tests/chat-files-transactions.test.mjs
+      - name: Check the hosted development database via its health endpoint
+        run: |
+          curl --fail --silent --show-error --max-time 15 --proto '=https' \
+            'https://ghpcpfqxdpgufvpplwwc.supabase.co/functions/v1/wow-cloud/health' \
+            | jq -e '.ok == true and .service == "mark-robot"'
