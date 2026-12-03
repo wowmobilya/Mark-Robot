@@ -548,6 +548,13 @@
     ['The dashboard loads drawing tools when you open CAD. You can retry if the first load fails.','تحمّل لوحة التحكم أدوات الرسم عند فتح كاد، ويمكنك إعادة المحاولة إذا انقطع التحميل.','Çizim araçları CAD açıldığında yüklenir. Yükleme başarısız olursa yeniden deneyebilirsiniz.','Les outils de dessin se chargent à l’ouverture de la CAO. Vous pouvez réessayer en cas d’échec.','Инструменты загружаются при открытии CAD. При сбое загрузку можно повторить.']
   ];
   const releases={
+    '434':{
+      main:{
+        intro:['Mark Designer can retry local photo analysis after a load error.','يستطيع مارك ديزاينر إعادة محاولة تحليل الصورة محليًا بعد تعذّر التحميل.','Mark Designer yükleme hatasından sonra yerel fotoğraf analizini yeniden deneyebilir.','Mark Designer peut relancer l’analyse locale des photos après une erreur de chargement.','Mark Designer может повторить локальный анализ фото после ошибки загрузки.'],
+        entries:[
+          ['Local photo analysis','تحليل الصور محليًا','Yerel fotoğraf analizi','Analyse locale des photos','Локальный анализ фото'],
+          ['The app checks the classification data before opening the model and reuses the same session for subsequent photos.','يتحقّق التطبيق من بيانات التصنيف قبل فتح النموذج ويعيد استخدام الجلسة نفسها للصور التالية.','Uygulama modeli açmadan önce sınıflandırma verilerini denetler ve sonraki fotoğraflar için aynı oturumu kullanır.','L’application vérifie les données de classification avant d’ouvrir le modèle et réutilise la session pour les photos suivantes.','Приложение проверяет данные классификации перед запуском модели и использует тот же сеанс для следующих фотографий.']
+        ]}},
     '432':{
       main:{
         intro:['Mark welcomes you back after an update.','مارك يرافقك عند العودة بعد التحديث.','Güncellemeden sonra Mark sizi karşılar.','Mark vous accueille après la mise à jour.','Mark встречает вас после обновления.'],
