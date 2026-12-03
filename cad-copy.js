@@ -2,6 +2,7 @@
 (function(root){
   'use strict';
   const rows={
+    renderDirector:['Render direction','مساعد تصوير الموديل','Çekim danışmanı','Direction photo','Помощник съёмки'],
     dEnd:['Round-ended arm','ذراع بطرف نصف دائري','Yuvarlak uçlu kol','Accoudoir à bout arrondi','Подлокотник с полукруглым торцом'],
     dBack:['Arched chair back','ظهر كرسي مقوّس','Kemerli sandalye sırtı','Dossier de chaise cintré','Спинка стула с аркой'],
     dRight:['Round right end','نهاية دائرية يميناً','Sağ ucu yuvarla','Bout droit arrondi','Закругление справа'],
@@ -598,6 +599,10 @@
     cadStageDraw:['Draw','رسم','Çiz','Dessiner','Рисование'],
     cadStageEdit:['Edit part','تحرير القطعة','Parçayı düzenle','Modifier','Деталь'],
     cadStageOutput:['Output','إخراج','Çıktı','Sortie','Вывод'],
+    renderModel:['Render model','رندر الموديل','Modeli görselleştir','Rendu du modèle','Визуализация модели'],
+    renderWorking:['Rendering image…','جارٍ رندر الصورة…','Görsel hazırlanıyor…','Rendu en cours…','Создание изображения…'],
+    renderSave:['Save PNG','حفظ PNG','PNG kaydet','Enregistrer le PNG','Сохранить PNG'],
+    renderShareFailed:['Could not share. Save the PNG to your device.','تعذرت المشاركة. احفظ صورة PNG على جهازك.','Paylaşılamadı. PNG’yi cihazınıza kaydedin.','Partage impossible. Enregistrez le PNG sur votre appareil.','Не удалось поделиться. Сохраните PNG на устройстве.'],
     ready:['Drawing','الرسم','Çizim','Dessin','Чертёж']
   };
   const out={};['en','ar','tr','fr','ru'].forEach((lang,i)=>{out[lang]=Object.freeze(Object.fromEntries(Object.entries(rows).map(([k,v])=>[k,v[i]])));});

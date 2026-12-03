@@ -245,7 +245,42 @@
           const idle=t('catalogPng');button.textContent=idle;button.title=idle;button.setAttribute('aria-label',idle);
         }
       });
-      return {button,cancel:()=>controller?.abort()};
+      const previewButton=btn('renderModel',async()=>{
+        if(!isCurrent())return;
+        const dialog=el('dialog','cad-render-result'),heading=el('h3','',name()||t('renderModel'));
+        const rendered=el('img'),notice=el('p','cad-status',t('renderWorking')),actions=el('div','cad-photo-actions');
+        dialog.setAttribute('aria-label',t('renderModel'));notice.setAttribute('role','status');rendered.alt=heading.textContent;rendered.hidden=true;
+        const run=new AbortController();
+        const live=()=>dialog.open&&dialog.isConnected&&isCurrent()&&!run.signal.aborted;
+        let file,image;
+        const download=btn('renderSave',()=>{if(live()&&file)image.savePng(file,name());});
+        const share=btn('shareView',async()=>{
+          if(!live()||!file)return;
+          try{await navigator.share({files:[file]});}catch(e){if(live()&&e.name!=='AbortError')notice.textContent=t('renderShareFailed');}
+        });
+        const close=btn('closeToolPanel',()=>dialog.close());
+        download.disabled=true;share.hidden=true;actions.append(download,share,close);
+        dialog.append(heading,rendered,notice,actions);previewButton.parentElement.append(dialog);
+        dialog.addEventListener('close',()=>{run.abort();rendered.removeAttribute('src');dialog.remove();},{once:true});
+        dialog.showModal();
+        const timer=setTimeout(()=>{if(live()){notice.textContent=t('catalogFailed');run.abort();}},90000);
+        try{
+          image=await import(new URL('cad-catalog-image.mjs?v=390',scriptBase));
+          if(!live())return;
+          const blob=await makeImage(image,run.signal,p=>{if(live())notice.textContent=t('renderWorking')+' '+p+'%';});
+          if(!live())return;
+          file=new File([blob],(name()||'Mark CAD').replace(/[\\/:*?"<>|]/g,'_')+'-studio-1920x1080.png',{type:'image/png'});
+          rendered.src=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);
+            reader.onerror=()=>reject(reader.error);reader.readAsDataURL(file);});
+          await rendered.decode();
+          if(!live())return;
+          rendered.hidden=false;download.disabled=false;
+          share.hidden=!(typeof navigator.share==='function'&&navigator.canShare?.({files:[file]}));
+          notice.dir='ltr';notice.textContent=rendered.naturalWidth+' × '+rendered.naturalHeight+' · PNG';
+        }catch{if(live())notice.textContent=t('catalogFailed');}
+        finally{clearTimeout(timer);}
+      });
+      return {button,previewButton,cancel:()=>controller?.abort()};
     }
     function getPart(){return project.parts.find(p=>p.id===selected);}
     function id(){let value;do{value='part-'+(++serialPart);}while(project.parts.some(p=>p.id===value));return value;}
@@ -1504,7 +1539,7 @@
       }
       async function showMode(value){
         videoRun?.abort();releaseVideo?.();releaseVideo=null;videoButton.hidden=true;
-        studioImage.cancel();studioImage.button.hidden=value===2;
+        studioImage.cancel();studioImage.previewButton.hidden=studioImage.button.hidden=value===2;
         transferParts=null;stageFile.hidden=true;
         const ticket=++previewRequest;
         previewMode=value;dialog.dataset.seatingView=String(value);
@@ -1935,7 +1970,7 @@
       layers.input.addEventListener('change',()=>{controls.input.querySelector('[value="seatingUpholstery"]').disabled=layers.input.value==='frame';});
       configuration.append(controls.label,settings,preset.label,suggest,stockDetails,upholstery,details,command,guidance,sources,templateActions);
       const previewBar=el('div','cad-seating-preview-bar');previewBar.append(previewModes,viewport);
-      preview.append(previewBar,figure,separation.label,studioImage.button,videoButton,stageFile,previewStatus);configuration.prepend(workshopPane);
+      preview.append(previewBar,figure,separation.label,studioImage.previewButton,studioImage.button,videoButton,stageFile,previewStatus);configuration.prepend(workshopPane);
       body.append(preview,configuration);
       const header=el('header','cad-seating-header');header.append(heading);
       dialog.append(header,body,statusLine,actions);
@@ -2307,7 +2342,7 @@
       menu.append(scan);
       return group;
     }
-    function previewSelectedPart(initial=3){
+    function previewSelectedPart(initial=3,renderOnReady=false){
       if(parkedPreview&&initial!==2){
         const savedPreview=parkedPreview;
         if(revision===savedPreview.revision&&selected===savedPreview.selected&&(initial===savedPreview.view||planeDraftActive)){
@@ -2941,6 +2976,9 @@
         }
         if(!alive||!panel.isConnected||sequence!==viewSequence||owner!==epoch||version!==revision||selected!==selectedAtOpen||!guard())return;
         if(initial===5)buildLibrary(part.finish||'oak');else render();
+        if(renderOnReady&&preview.querySelector('[data-solid-face]')){
+          renderOnReady=false;panel.querySelector('[data-cad-action=renderModel]')?.click();
+        }
         if(selectedPart){
           try{
             const {mountAssemblyTools}=await import(new URL('cad-assembly-tools.mjs?v=384',scriptBase));
@@ -3006,10 +3044,21 @@
       const exports=el('div','cad-photo-actions');
       if(selectedPart)exports.append(roomArControl(()=>project.parts,note));
       if(selectedPart&&initial===5){
+        exports.append(btn('renderDirector',async()=>{
+          const active=()=>alive&&panel.isConnected&&guard()&&owner===epoch&&version===revision&&loadSequence===viewSequence;
+          const {openDirector}=await import(new URL('modules/cad/render-direction.mjs?v=401',scriptBase));
+          if(!active())return;
+          const kind=pieces.length>1&&!isolatedPart?'assembly':['rounded','circle'].includes(part.type)?'curved':'flat';
+          openDirector({host:panel,lang,kind,active,apply:shot=>{
+            if(!active())return;
+            Object.assign(camera,makeCamera(),{yaw:shot.yaw*Math.PI/180,pitch:shot.pitch*Math.PI/180});
+            light.input.value=String(shot.light);render();
+          }});
+        }));
         const studio=studioImageControl((output,signal)=>output.sceneImage(preview,signal,isolatedPart?[activePiece]:pieces,camera,geometry.projectPoint),
           ()=>alive&&panel.isConnected&&guard()&&owner===epoch&&version===revision&&loadSequence===viewSequence,
           ()=>project.name||part.name,note);
-        exports.append(studio.button);
+        exports.append(studio.previewButton,studio.button);
       }
       if(selectedPart)exports.append(btn(initial===5?'exportLook':'exportSolid',()=>exportView(false)),btn('shareView',()=>exportView(true,initial===5)));
       if(selectedPart&&initial===5)exports.prepend(btn('exportGlb',()=>exportView(false,true)));
@@ -4298,7 +4347,15 @@
         }
         if(key==='output'&&project.parts.length){
           const cut=btn('sheetLayout',()=>sheetLayout());
-          cut.dataset.cadAction='stage-sheetLayout';editStage.append(cut);
+          const render=btn('renderModel',()=>{
+            if(!beforeAction())return;
+            drawer.open=false;drawerOpen=false;
+            const ready=viewHost?.querySelector('[data-cad-action=renderModel]');
+            if(currentView===5&&ready&&viewHost.querySelector('[data-solid-face]'))ready.click();
+            else previewSelectedPart(5,true);
+          });
+          render.dataset.cadAction='stage-renderModel';
+          cut.dataset.cadAction='stage-sheetLayout';editStage.append(render,cut);
         }
         stages.querySelector('[data-cad-stage=edit]').disabled=!selectedPart;
         for(const [item,visible] of [[quickCapture,!key||key==='draw'],[kit,!key||key==='draw'],

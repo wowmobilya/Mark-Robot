@@ -15,7 +15,7 @@ async function fixture(t,{width=1100,height=850,language='en',capability=false,c
   await page.route('https://cad.invalid/**',route=>{
     const name=new URL(route.request().url()).pathname.slice(1);
     if(/^assets\/cad-materials\/[a-z-]+\.jpg$/.test(name))return route.fulfill({path:path.join(root,name)});
-    if([...scripts,'cad-entry.js','cad-assembly-tools.mjs','cad-seating-preview.mjs','cad-turntable.mjs','cad-sofa-workshop.mjs','mark-designer/web/step-browser.js','mark-designer/web/catalogue-lookup.js','cad-workspace.css','cad-photo-ui.css','cad-face-sketch.mjs','cad-custom-finish.mjs','cad-furniture-finishes.mjs','cad-materials.mjs','cad-sheet-layout.mjs','cad-photo-extrusion.mjs','cad-photo-perspective.mjs','cad-perspective-worker.js','cad-vector-ui.mjs','cad-vector-worker.js','cad-vector-ui.css','vendor/opencv-4.10/opencv.js','assets/mark-face.svg','assets/cad-mark-welcome.svg','assets/cad-wood-table.jpg','cad-glb.mjs','vendor/earcut/earcut.mjs'].includes(name))return route.fulfill({path:path.join(root,name),...(/\.(mjs|js)$/.test(name)?{contentType:'text/javascript'}:{})});
+    if([...scripts,'modules/cad/render-direction.mjs','cad-entry.js','cad-assembly-tools.mjs','cad-seating-preview.mjs','cad-turntable.mjs','cad-sofa-workshop.mjs','mark-designer/web/step-browser.js','mark-designer/web/catalogue-lookup.js','cad-workspace.css','cad-photo-ui.css','cad-face-sketch.mjs','cad-custom-finish.mjs','cad-furniture-finishes.mjs','cad-materials.mjs','cad-sheet-layout.mjs','cad-photo-extrusion.mjs','cad-photo-perspective.mjs','cad-perspective-worker.js','cad-vector-ui.mjs','cad-vector-worker.js','cad-vector-ui.css','vendor/opencv-4.10/opencv.js','assets/mark-face.svg','assets/cad-mark-welcome.svg','assets/cad-wood-table.jpg','cad-glb.mjs','vendor/earcut/earcut.mjs'].includes(name))return route.fulfill({path:path.join(root,name),...(/\.(mjs|js)$/.test(name)?{contentType:'text/javascript'}:{})});
     if(name)return route.abort();
     return route.fulfill({contentType:'text/html',body:'<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="cad-workspace.css"><link rel="stylesheet" href="cad-photo-ui.css"><link rel="stylesheet" href="cad-vector-ui.css"></head><body style="margin:0"><div id="cad"></div>'+scripts.map(s=>'<script src="'+s+'"></script>').join('')+'</body></html>'});
   });
@@ -67,6 +67,25 @@ async function fixture(t,{width=1100,height=850,language='en',capability=false,c
   if(drawerOpen&&!await page.locator('.cad-command-drawer').evaluate(node=>node.open))await page.locator('.cad-command-drawer > summary').click();
   return page;
 }
+test('render direction locally recommends a shot and changes the live camera and light only after Apply',async t=>{
+  const p=await fixture(t);
+  await btn(p,'circle').first().click();await chooseView(p,'realisticView');
+  const light=field(p,'previewLight');
+  const initial=await light.inputValue();
+  const face=p.locator('polygon[data-solid-face]').first();
+  await face.waitFor();const points=await face.getAttribute('points');
+  await p.evaluate(()=>Object.defineProperty(window,'LanguageModel',{configurable:true,value:undefined}));
+  await btn(p,'renderDirector').click();
+  const dialog=p.locator('[data-render-director]');
+  await dialog.getByRole('textbox').fill('Highlight the grain on the surface');
+  await dialog.getByRole('button',{name:'Suggest settings'}).click();
+  await dialog.getByText(/Local preset.*Surface detail/).waitFor();
+  assert.equal(await light.inputValue(),initial);
+  await dialog.getByRole('button',{name:'Apply to preview'}).click();
+  assert.equal(await light.inputValue(),'74');
+  await p.waitForFunction(previous=>document.querySelector('polygon[data-solid-face]')?.getAttribute('points')!==previous,points);
+  await dialog.waitFor({state:'detached'});
+});
 test('chair arm and back buttons create editable semicircular outlines with a square opposite end',async t=>{
   const p=await fixture(t),drawer=p.locator('.cad-command-drawer');
   await btn(p,'dEnd').click();

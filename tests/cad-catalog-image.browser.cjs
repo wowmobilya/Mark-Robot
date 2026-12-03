@@ -1,22 +1,22 @@
 'use strict';
 const {test}=require('node:test'),assert=require('node:assert/strict');
 const fs=require('node:fs/promises'),path=require('node:path'),http=require('node:http');
-const {chromium}=require('playwright');
+const {chromium,webkit}=require('playwright');
 const repo=path.resolve(__dirname,'..');
-async function studio(t,width,height,lang){
+async function studio(t,width,height,lang,canvasRoute=false){
   const types={'.js':'text/javascript','.mjs':'text/javascript','.jpg':'image/jpeg','.css':'text/css','.svg':'image/svg+xml'};
   const server=http.createServer(async(req,res)=>{
     const url=new URL(req.url,'http://localhost');
     if(url.pathname==='/'){
       res.setHeader('Content-Type','text/html;charset=utf-8');
-      res.end('<meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/cad-workspace.css"><div id="cad"></div><script src="/cad-core.js"></script><script src="/cad-copy.js"></script><script src="/cad-workspace.js"></script>');return;
+      res.end('<meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/cad-workspace.css">'+(canvasRoute?'<main id="page-cad" class="active"><div id="cad"></div></main>':'<div id="cad"></div>')+'<script src="/cad-core.js"></script><script src="/cad-copy.js"></script><script src="/cad-workspace.js"></script>');return;
     }
     const file=path.resolve(repo,'.'+url.pathname);
     try{if(!file.startsWith(repo+path.sep))throw Error();const bytes=await fs.readFile(file);res.setHeader('Content-Type',types[path.extname(file)]||'application/octet-stream');res.end(bytes);}
     catch{res.writeHead(404);res.end();}
   });
   await new Promise(r=>server.listen(0,'127.0.0.1',r));t.after(()=>{server.closeAllConnections();server.close();});
-  const b=await chromium.launch(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{});
+  const b=process.env.BROWSER_ENGINE==='webkit'?await webkit.launch():await chromium.launch(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{});
   t.after(()=>b.close());const p=await b.newPage({viewport:{width,height},hasTouch:width<1025});
   p.setDefaultTimeout(7000);
   await p.goto('http://127.0.0.1:'+server.address().port+'/');
@@ -71,4 +71,21 @@ test('seating Full HD image renders current 5D frame and upholstery as distinct 
   assert.ok(snapshot.model.parts.length>8);assert.ok(snapshot.model.parts.every(row=>['xy','xz','yz'].includes(row.plane)&&!!row.finish));
   if(process.env.CAD_RENDER_DIRECTORY)await file.saveAs(path.join(process.env.CAD_RENDER_DIRECTORY,'mark-cad-sofa-frame.mark.json'));
   await dialog.locator('[data-cad-action=seatingPreview2]').click();assert.equal(await button.isVisible(),false);
+});
+test('phone output stage renders the open model and previews its downloadable PNG',async t=>{
+  const p=await studio(t,390,844,'ar',true),drawer=p.locator('.cad-command-drawer');
+  const core=require('../cad-core.js'),model=core.emptyProject('طاولة وسط');
+  model.parts=core.template('coffeeTable',key=>key,{shape:'rounded',radius:100,finish:'american-walnut'});
+  await p.locator('[data-file=project]').setInputFiles({name:'table.markcad.json',mimeType:'application/json',buffer:Buffer.from(core.exportProject(model))});
+  if(!await drawer.evaluate(n=>n.open))await drawer.locator(':scope > summary').tap();
+  await drawer.locator('[data-cad-stage=output]').tap();
+  await drawer.locator('[data-cad-action=stage-renderModel]').tap();
+  const result=p.locator('dialog.cad-render-result[open]');
+  await result.locator('img:not([hidden])').waitFor({timeout:20000});
+  assert.deepEqual(await result.locator('img').evaluate(el=>[el.naturalWidth,el.naturalHeight]),[1920,1080]);
+  if(process.env.CAD_RENDER_DIRECTORY)await p.screenshot({path:path.join(process.env.CAD_RENDER_DIRECTORY,'mark-cad-phone-render-result.png')});
+  const [download]=await Promise.all([p.waitForEvent('download'),result.locator('[data-cad-action=renderSave]').tap()]);
+  assert.match(download.suggestedFilename(),/studio-1920x1080\.png$/);
+  assert.equal((await fs.readFile(await download.path())).readUInt32BE(16),1920);
+  await result.locator('[data-cad-action=closeToolPanel]').tap();assert.equal(await result.count(),0);
 });

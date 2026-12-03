@@ -1039,3 +1039,14 @@ body:has(#page-cad.active) #mainContent { transition:none!important; }
   background:var(--cad-teal,#175e69);color:#fff;
   border-color:var(--cad-teal,#175e69);
 }
+.wf-cad dialog.cad-render-result[open] {
+  position:fixed;inset:0;margin:auto;box-sizing:border-box;display:grid;gap:10px;
+  grid-template-rows:auto minmax(0,1fr) auto auto;
+  inline-size:min(960px,calc(100% - 20px));max-inline-size:none;
+  max-block-size:calc(100dvh - 20px);overflow:auto;padding:clamp(10px,2vw,20px);
+  color:var(--cad-ink);background:var(--card,#fff);border:1px solid var(--cad-rule);border-radius:14px;
+}
+.wf-cad .cad-render-result::backdrop {background:#152528aa}
+.wf-cad .cad-render-result h3,.wf-cad .cad-render-result p {margin:0}
+.wf-cad .cad-render-result img:not([hidden]) {display:block;width:100%;min-height:0;max-height:calc(100dvh - 178px);object-fit:contain}
+.wf-cad .cad-render-result .cad-photo-actions {position:static;display:flex;flex-wrap:wrap;gap:6px;margin:0}

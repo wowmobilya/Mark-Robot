@@ -424,7 +424,17 @@
       ['Open Sofas to choose a seating design or a complete set. For a rounded arm or back panel, choose a D-end profile and the side to round.','افتح قسم «كنب» لاختيار تصميم جلوس أو طقم كامل. لرسم ذراع أو ظهر بطرف نصف دائري، اختر شكل D وحدد الطرف المستدير.','Oturma modeli veya takım seçmek için Kanepeler’i açın. Kol veya sırt panelinde D uç profilini ve yuvarlatılacak tarafı seçin.','Ouvrez Canapés pour choisir un siège ou un ensemble. Pour un accoudoir ou un dossier, choisissez le profil en D et le côté arrondi.','Откройте раздел диванов и выберите модель или комплект. Для подлокотника или спинки выберите D-профиль и сторону закругления.']
     ]
   };
+  const render401={
+    intro:['Render the current Mark CAD model and save a picture of it.','اعرض رندر للموديل الحالي في مارك كاد واحفظ صورته.','Güncel Mark CAD modelini işleyip görüntüsünü kaydedin.','Lancez le rendu du modèle Mark CAD et enregistrez son image.','Создайте и сохраните изображение текущей модели Mark CAD.'],
+    entries:[
+      ['Model image','صورة الموديل','Model görüntüsü','Image du modèle','Изображение модели'],
+      ['Open Render model to preview a PNG of your geometry. Save it or use the device share menu where available.','افتح «رندر الموديل» لمعاينة صورة PNG من المجسّم الذي صمّمته، ثم احفظها أو شاركها عبر قائمة الجهاز على الأجهزة الداعمة.','Oluşturduğunuz geometrinin PNG önizlemesini açın, kaydedin veya destekleyen cihazlarda paylaşın.','Ouvrez le rendu pour prévisualiser une image PNG de votre géométrie, puis enregistrez-la ou partagez-la sur un appareil compatible.','Откройте рендер, чтобы посмотреть PNG вашей модели, сохранить изображение или отправить его через меню устройства.'],
+      ['Camera and light','الكاميرا والإضاءة','Kamera ve ışık','Caméra et lumière','Камера и свет'],
+      ['Choose a render goal to preview camera and lighting settings. Compatible browsers can use an installed on-device AI model; a local preset is also available.','اختر هدف الصورة لمعاينة إعدادات الكاميرا والإضاءة. تدعم المتصفحات المتوافقة نموذج الذكاء الاصطناعي المثبّت على الجهاز، ويتوفر أيضاً إعداد محلي جاهز.','Kamera ve ışık ayarlarını görmek için bir amaç seçin. Uyumlu tarayıcılar cihazda kurulu yapay zekâyı kullanabilir. Yerel bir hazır ayar da sunulur.','Choisissez un objectif pour prévisualiser caméra et éclairage. Un modèle d’IA déjà installé peut être utilisé sur les navigateurs compatibles. Un préréglage local est aussi disponible.','Выберите цель съёмки для просмотра настроек камеры и освещения. В совместимом браузере можно использовать уже установленную локальную ИИ-модель. Также доступен готовый пресет.'],
+    ]
+  };
   const releases={
+    '401':{main:render401,admin:render401},
     '400':{main:drawing400,admin:drawing400},
     '399':{main:cadEdit399,admin:cadEdit399},
     '398':{main:navigation398,admin:adminMenu398},
