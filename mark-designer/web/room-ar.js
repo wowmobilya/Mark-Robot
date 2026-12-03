@@ -126,12 +126,14 @@
     overlay.style.visibility="hidden";document.body.append(overlay);
     const cleanup=()=>{hit?.cancel();drawing?.close();gl?.getExtension('WEBGL_lose_context')?.loseContext();overlay.remove();button.disabled=false;status.textContent='';};
     try{
-      session=await navigator.xr.requestSession('immersive-ar',{requiredFeatures:['hit-test'],optionalFeatures:['dom-overlay'],domOverlay:{root:overlay}});
+      session=await navigator.xr.requestSession('immersive-ar',{requiredFeatures:['hit-test'],optionalFeatures:['dom-overlay','local-floor'],domOverlay:{root:overlay}});
       session.addEventListener('end',cleanup,{once:true});if(session.domOverlayState)overlay.style.visibility="visible";
       gl=document.createElement('canvas').getContext('webgl',{alpha:true,xrCompatible:true});
       if(!gl)throw Error('WebGL unavailable');await gl.makeXRCompatible();
       const layer=new XRWebGLLayer(session,gl);session.updateRenderState({baseLayer:layer});
-      const reference=await session.requestReferenceSpace('local');
+      const floor=await session.requestReferenceSpace('local-floor').catch(()=>null);
+      const reference=floor||await session.requestReferenceSpace('local');
+      let stableAt=0,stablePoint=null;
       hit=await session.requestHitTestSource({space:await session.requestReferenceSpace('viewer')});
       drawing=renderer(gl,parts);
       session.addEventListener('select',()=>{if(previous){placed=new Float32Array(previous);transform.x=transform.z=0;}});
@@ -141,7 +143,17 @@
         previous=undefined;
         for(const result of frame.getHitTestResults(hit)){
           const pose=result.getPose(reference);
-          if(pose && pose.transform.matrix[5]>.85){previous=pose.transform.matrix;break;}
+          const matrix=pose?.transform.matrix;
+          if(!matrix||matrix[5]<.94||(floor&&Math.abs(matrix[13])>.22))continue;
+          const angle=Math.atan2(matrix[8],matrix[0]),c=Math.cos(angle),s=Math.sin(angle);
+          previous=new Float32Array([c,0,-s,0,0,1,0,0,s,0,c,0,matrix[12],matrix[13],matrix[14],1]);
+          break;
+        }
+        if(floor&&!placed){
+          if(!previous)stablePoint=null;
+          else if(!stablePoint||Math.hypot(previous[12]-stablePoint[12],previous[13]-stablePoint[13],previous[14]-stablePoint[14])>.07){
+            stablePoint=previous;stableAt=time;
+          }else if(time-stableAt>=850)placed=previous;
         }
         const guidance=placed?'':previous?words[1]:scanHint;
         if(hint.textContent!==guidance)hint.textContent=guidance;
@@ -214,7 +226,7 @@
     box('ArtFrame',w*.28,d-55,h*.42,w*.21,40,h*.38,'walnut');
     box('ArtCanvas',w*.28+32,d-60,h*.42+32,w*.21-64,12,h*.38-64,'paint',light?'#ad7055':'#c6b788');
     const room=orbitMesh({parts});
-    return {...room,parts:[...room.parts,...furniture.parts]};
+    return {...room,parts:[...room.parts.map(part=>({...part,offset:[0,0,0]})),...furniture.parts]};
   }
   function orbitPreview(canvas,spec,measurement){
     const mesh=orbitMesh(spec,spec.cadBases),draw=orbitGPU(canvas)||orbitSoftware(canvas);
@@ -222,25 +234,72 @@
       const format=new Intl.NumberFormat('ar',{maximumFractionDigits:2});
       measurement.textContent=mesh.dimensionsMm.map((mm,i)=>['العرض','العمق','الارتفاع'][i]+' '+format.format(mm/10)+' سم').join(' · ');
     }
+    let photoShift=[0,0],photo=null,explode=0;
     let scene=mesh,yaw=-.9,pitch=.47,drag=null,queued=false,zoom=1;
     if(measurement){
       const style=document.getElementById('room-style'),panel=document.getElementById('room-position');
+      const photoChoice=document.getElementById('room-photo-choice');
+      const photoImage=document.getElementById('room-photo');
+      const credit=document.getElementById('room-photo-credit');
+      const photoSources=['Living_room_(Unsplash).jpg','Furnished_living_room._(Unsplash).jpg','Living_Room.jpg','Livingroom.jpg','Modern_living_room_with_stylish_furniture_and_a_view_of_the_outdoors_in_a_cozy_apartment_setting.jpg','Living_room_area.jpg','Modern_Living_Room.jpg'];
+      const photoCredits=['Jarosław Ceborski · CC0','Stephen Di Donato · CC0','Tim Collins · CC BY-SA 3.0','IFERREIRO · CC BY-SA 3.0','Shixart1985 · CC BY 2.0','Adele Berenstein · CC BY 2.0','Fatma005 · CC BY-SA 4.0'];
+      const floorAnchors=[.18,.23,.2,.22,.19,.21,.2];
       if(style && panel){
         const x=document.getElementById('room-x'),y=document.getElementById('room-y');
         const updateRoom=()=>{
-          panel.hidden=style.value==='none';
-          scene=panel.hidden?mesh:furnishedRoom(mesh,style.value,x.valueAsNumber/100,y.valueAsNumber/100);
-          if(!panel.hidden){
+          const selectedPhoto=Number(photoChoice?.value)||0;
+          if(photoImage&&credit){
+            photoImage.hidden=credit.hidden=!selectedPhoto;
+            if(selectedPhoto){
+              const src='./examples/room-photo-'+selectedPhoto+'.jpg';
+              if(photoImage.getAttribute('src')!==src)photoImage.setAttribute('src',src);
+              const source=document.getElementById('room-photo-source');
+              source.href='https://commons.wikimedia.org/wiki/File:'+encodeURIComponent(photoSources[selectedPhoto-1]);
+              source.textContent=photoCredits[selectedPhoto-1];
+            }
+            photo=selectedPhoto?photoImage:null;
+          }
+          photoShift=selectedPhoto?[.24*x.valueAsNumber/100,floorAnchors[selectedPhoto-1]+.2*y.valueAsNumber/100]:[0,0];
+          canvas.style.translate=selectedPhoto?(photoShift[0]*100)+'% '+(photoShift[1]*100)+'%':'';
+          panel.hidden=!selectedPhoto&&style.value==='none';
+          scene=panel.hidden||selectedPhoto?mesh:furnishedRoom(mesh,style.value,x.valueAsNumber/100,y.valueAsNumber/100);
+          if(selectedPhoto)document.getElementById('room-size').textContent='حرّك القطعة يمينًا ويسارًا أو أعلى وأسفل فوق الصورة.';
+          else if(!panel.hidden){
             const [w,d]=mesh.dimensionsMm;
             document.getElementById('room-size').textContent='مساحة العرض '+(Math.max(4800,w+1600)/1000).toFixed(2)+' × '+(Math.max(3800,d+1400)/1000).toFixed(2)+' م';
           }
           schedule();
         };
-        style.onchange=updateRoom;x.oninput=y.oninput=updateRoom;
+        style.onchange=()=>{if(photoChoice)photoChoice.value='';updateRoom();};
+        if(photoChoice)photoChoice.onchange=()=>updateRoom();
+        x.oninput=y.oninput=updateRoom;
+        const explodeControl=document.getElementById('room-explode');
+        const setExploded=active=>{
+          explode=active ? .55 : 0;
+          if(explodeControl)explodeControl.setAttribute('aria-pressed',String(active));
+          schedule();
+        };
+        if(explodeControl)explodeControl.onclick=()=>setExploded(!explode);
+        const saved=new URLSearchParams(location.search||history.state?.markRoomView||'');
+        if(['linen','loft'].includes(saved.get('scene')))style.value=saved.get('scene');
+        if(/^[1-7]$/.test(saved.get('photo')||'')&&photoChoice)photoChoice.value=saved.get('photo');
+        for(const [input,key] of [[x,'x'],[y,'y']]){
+          if(saved.has(key))input.value=String(Math.max(-100,Math.min(100,Number(saved.get(key))||0)));
+        }
+        setExploded(saved.get('explode')==='1');updateRoom();
+        const angleControl=document.getElementById('room-view-angle');
+        const angles={orbit:[-.9,.47],top:[-Math.PI/2,Math.PI/2],bottom:[-Math.PI/2,-Math.PI/2],front:[-Math.PI/2,0],side:[0,0]};
+        function setAngle(value){
+          const angle=angles[value]||angles.orbit;
+          [yaw,pitch]=angle;
+          if(angleControl)angleControl.value=Object.hasOwn(angles,value)?value:'orbit';
+          schedule();
+        }
+        if(angleControl){angleControl.onchange=()=>setAngle(angleControl.value);setAngle(saved.get('view'));}
         const changeZoom=factor=>{zoom=Math.max(.65,Math.min(2.4,zoom*factor));schedule();};
         document.getElementById('room-zoom-in').onclick=()=>changeZoom(1.2);
         document.getElementById('room-zoom-out').onclick=()=>changeZoom(1/1.2);
-        document.getElementById('room-reset').onclick=()=>{yaw=-.9;pitch=.47;zoom=1;schedule();};
+        document.getElementById('room-reset').onclick=()=>{zoom=1;setAngle('orbit');angleControl?.dispatchEvent(new Event('change',{bubbles:true}));};
       }
     }
     if(measurement){
@@ -261,7 +320,17 @@
           const light=context.createLinearGradient(0,0,1920,1080);
           light.addColorStop(0,'#eeeae1');light.addColorStop(1,'#9aaea0');
           context.fillStyle=light;context.fillRect(0,0,1920,1080);
-          context.drawImage(render,0,0);
+          if(photo?.complete&&photo.naturalWidth){
+            const fit=Math.max(1920/photo.naturalWidth,1080/photo.naturalHeight);
+            const w=photo.naturalWidth*fit,h=photo.naturalHeight*fit;
+            context.drawImage(photo,(1920-w)/2,(1080-h)/2,w,h);
+          }
+          context.drawImage(render,photoShift[0]*1920,photoShift[1]*1080);
+          if(photo?.complete&&photo.naturalWidth){
+            const creditText=document.getElementById('room-photo-source').textContent;
+            context.fillStyle='#10201ddd';context.fillRect(0,1034,1920,46);
+            context.fillStyle='#fff';context.font='20px system-ui';context.fillText(creditText+' · Wikimedia Commons · photo composite',24,1064);
+          }
           output.toBlob(blob=>{
             control.disabled=false;
             if(!blob){status.textContent='تعذّر حفظ الصورة.';return;}
@@ -287,13 +356,17 @@
       if(measurement){
         const bounds=axis=>scene.dimensionsMm.reduce((sum,mm,i)=>sum+Math.abs(axis[i])*mm/2,0);
         const horizontal=bounds(basis.right),vertical=bounds(basis.up);
-        scale=.9*zoom*scene.radius*Math.min(aspect/Math.max(1,horizontal),1/Math.max(1,vertical));
+        scale=(photo ? .56 : .9)*zoom*scene.radius*Math.min(aspect/Math.max(1,horizontal),1/Math.max(1,vertical));
       }
-      return {basis,scale:[scale/aspect,scale],explode:0};
+      if(explode)scale*=.73;
+      return {basis,scale:[scale/aspect,scale],explode};
     }
     function schedule(){if(!queued){queued=true;requestAnimationFrame(paint);}}
     canvas.onpointerdown=e=>{drag=[e.clientX,e.clientY,e.pointerId];canvas.setPointerCapture(e.pointerId);};
-    canvas.onpointermove=e=>{if(!drag||drag[2]!==e.pointerId)return;yaw+=(e.clientX-drag[0])*.011;pitch=Math.max(-1.4,Math.min(1.4,pitch+(e.clientY-drag[1])*.009));drag=[e.clientX,e.clientY,e.pointerId];schedule();};
+    canvas.onpointermove=e=>{if(!drag||drag[2]!==e.pointerId)return;
+      const angleControl=measurement&&document.getElementById('room-view-angle');
+      if(angleControl&&angleControl.value!=='orbit')angleControl.value='orbit';
+      yaw+=(e.clientX-drag[0])*.011;pitch=Math.max(-1.4,Math.min(1.4,pitch+(e.clientY-drag[1])*.009));drag=[e.clientX,e.clientY,e.pointerId];schedule();};
     canvas.onlostpointercapture=()=>{drag=null;};
     canvas.onkeydown=e=>{const delta={ArrowLeft:[-.15,0],ArrowRight:[.15,0],ArrowUp:[0,.12],ArrowDown:[0,-.12]}[e.key];if(delta){e.preventDefault();yaw+=delta[0];pitch=Math.max(-1.4,Math.min(1.4,pitch+delta[1]));schedule();}};
     const observer=new ResizeObserver(schedule);observer.observe(canvas);paint();
@@ -433,21 +506,45 @@
     const field=get('room-share-link');
     if(!field)return;
     const status=get('room-share-status'),target=get('room-qr'),share=get('room-share');
-    field.value=url;
+    const include=get('room-share-view');
+    function refreshLink(){
+      const shareUrl=new URL(url);
+      if(include?.checked){
+        const style=get('room-style')?.value,photo=get('room-photo-choice')?.value;
+        if(photo)shareUrl.searchParams.set('photo',photo);
+        else if(style&&style!=='none')shareUrl.searchParams.set('scene',style);
+        if(get('room-explode')?.getAttribute('aria-pressed')==='true')shareUrl.searchParams.set('explode','1');
+        const view=get('room-view-angle')?.value;
+        if(view&&view!=='orbit')shareUrl.searchParams.set('view',view);
+        for(const key of ['x','y']){
+          const amount=get('room-'+key)?.value;
+          if(amount&&amount!=='0')shareUrl.searchParams.set(key,amount);
+        }
+      }
+      if(field.value!==shareUrl.href){
+        field.value=shareUrl.href;target.replaceChildren();get('room-show-qr').textContent='عرض رمز QR';
+      }
+      return shareUrl.href;
+    }
+    refreshLink();
+    include?.addEventListener('change',refreshLink);
+    document.addEventListener('change',event=>{if(event.target?.matches('#room-style,#room-photo-choice,#room-x,#room-y,#room-view-angle'))refreshLink();});
+    get('room-explode')?.addEventListener('click',()=>queueMicrotask(refreshLink));
     get('room-copy').onclick=async()=>{
-      try{await navigator.clipboard.writeText(url);status.textContent='تم نسخ الرابط.';}
+      try{await navigator.clipboard.writeText(refreshLink());status.textContent='تم نسخ الرابط.';}
       catch{field.focus();field.select();status.textContent='انسخ الرابط المحدد.';}
     };
     if(navigator.share){
       share.hidden=false;
-      share.onclick=()=>navigator.share({title:'معاينة قطعة من مارك كاد',url}).catch(error=>{
+      share.onclick=()=>navigator.share({title:'معاينة قطعة من مارك كاد',url:refreshLink()}).catch(error=>{
         if(error.name!=='AbortError')status.textContent='يمكنك نسخ الرابط وإرساله.';
       });
     }
     get('room-show-qr').onclick=async event=>{
       const control=event.currentTarget;
+      const link=refreshLink();
       if(target.firstChild){target.replaceChildren();control.textContent='عرض رمز QR';return;}
-      if(url.length>1800){status.textContent='الرابط طويل على رمز QR. يمكنك نسخه أو إرساله.';return;}
+      if(link.length>1800){status.textContent='الرابط طويل على رمز QR. يمكنك نسخه أو إرساله.';return;}
       control.disabled=true;
       try{
         if(!window.ZXingBrowser)await new Promise((resolve,reject)=>{
@@ -455,7 +552,7 @@
           script.src='../../vendor/zxing-browser.min.js?v=26';
           script.onload=resolve;script.onerror=reject;document.head.append(script);
         });
-        const svg=new window.ZXingBrowser.BrowserQRCodeSvgWriter().write(url,420,420);
+        const svg=new window.ZXingBrowser.BrowserQRCodeSvgWriter().write(link,420,420);
         svg.setAttribute('role','img');svg.setAttribute('aria-label','رمز QR لمعاينة القطعة');
         target.replaceChildren(svg);control.textContent='إخفاء رمز QR';status.textContent='';
       }catch{status.textContent='تعذّر إنشاء رمز QR. يمكنك نسخ الرابط.';}
@@ -501,23 +598,50 @@
         if(event.key==='Escape'&&expand.getAttribute('aria-pressed')==='true'){event.preventDefault();expand.click();}
       });
     }
-    const theme=document.getElementById('ar-theme');
-    if(theme){
-      try{const saved=localStorage.getItem('mark-room-theme');if(['light','dark'].includes(saved))theme.value=saved;}catch{}
-      const applyTheme=()=>{document.documentElement.dataset.theme=theme.value;};
-      applyTheme();
-      theme.onchange=()=>{applyTheme();try{localStorage.setItem('mark-room-theme',theme.value);}catch{}};
-    }
     try{
       const modelHash=location.hash||history.state?.markRoomModel||'';
       received=readHandoff(modelHash);
       const shared=new URL(location.pathname,location.origin);shared.hash=modelHash;
       setupShare(shared.href);
-      history.replaceState({markRoomModel:modelHash},'',location.pathname);
+      history.replaceState({markRoomModel:modelHash,markRoomView:location.search||history.state?.markRoomView||''},'',location.pathname);
+      const dimensionsButton=document.getElementById('room-dimensions');
+      const partChoice=document.getElementById('room-part-choice');
+      if(partChoice){
+        received.parts.forEach((part,index)=>{
+          const option=document.createElement('option');
+          option.value=String(index);option.textContent='القطعة '+(index+1);partChoice.append(option);
+        });
+        partChoice.onchange=()=>{
+          const plan=document.getElementById('room-part-plan'),size=document.getElementById('room-part-size');
+          const part=partChoice.value===''?null:received.parts[Number(partChoice.value)];
+          plan.hidden=size.hidden=!part;
+          if(!part)return;
+          const xs=part.outline.map(point=>point[0]),ys=part.outline.map(point=>point[1]);
+          const x=Math.min(...xs),y=Math.min(...ys),w=Math.max(...xs)-x,h=Math.max(...ys)-y;
+          const pad=Math.max(w,h)*.07;
+          plan.setAttribute('viewBox',[x-pad,y-pad,w+2*pad,h+2*pad].join(' '));
+          plan.querySelector('polygon').setAttribute('points',part.outline.map(point=>point.join(',')).join(' '));
+          const format=new Intl.NumberFormat('ar',{maximumFractionDigits:2,useGrouping:false});
+          size.textContent=[w,h,part.thickness].map((mm,i)=>['العرض','العمق','السماكة'][i]+' '+format.format(mm)+' مم').join(' · ');
+        };
+      }
+      if(dimensionsButton)dimensionsButton.onclick=()=>{
+        document.getElementById('room-dimensions-value').textContent=document.getElementById('ar-measurements').textContent;
+        document.getElementById('room-dimensions-dialog').showModal();
+      };
+      const shareShortcut=document.getElementById('room-share-shortcut');
+      if(shareShortcut)shareShortcut.onclick=async()=>{
+        if(document.getElementById('room-expand').getAttribute('aria-pressed')==='true')document.getElementById('room-expand').click();
+        const panel=document.getElementById('room-share-panel');
+        panel.open=true;panel.querySelector('summary').focus();
+        panel.scrollIntoView({block:'center'});
+        if(!document.getElementById('room-qr').firstChild)document.getElementById('room-show-qr').click();
+      };
       const canvas=document.getElementById('ar-orbit');if(canvas)orbitPreview(canvas,received,document.getElementById('ar-measurements'));
       if(!document.createElement('a').relList.supports?.('ar')){
         const showManualAction=()=>{
-          button.textContent='فتح الكاميرا ومعاينة الموديل';
+          button.textContent='معاينة تقريبية بالكاميرا';
+          button.title='عرض تقريبي بالكاميرا دون تتبّع الأرضية';
           status.textContent='معاينة يدوية تقريبية. المقاسات المعروضة مأخوذة من التصميم.';
         };
         Promise.resolve(navigator.xr?.isSessionSupported?.('immersive-ar')).then(available=>{

@@ -464,6 +464,10 @@
       ['Read width, depth and height in centimetres. Tracked placement starts at actual size. Manual camera placement is approximate.','تظهر أبعاد العرض والعمق والارتفاع بالسنتيمتر. يبدأ العرض بالحجم الحقيقي عند تتبّع الأرضية، أما الوضع اليدوي بالكاميرا فتقريبي.','Genişlik, derinlik ve yüksekliği santimetre olarak görün. Zemin takibiyle yerleştirme gerçek boyutta başlar. Kamerayla elle yerleştirme yaklaşık ölçektedir.','Lisez la largeur, la profondeur et la hauteur en centimètres. Le placement avec suivi démarre en taille réelle. Le placement manuel à la caméra est approximatif.','Ширина, глубина и высота указаны в сантиметрах. При отслеживании поверхности начальный масштаб 1:1. При ручном размещении по камере масштаб приблизительный.']
     ]
   };
+  const roomPhotos422={
+    intro:['Room photo preview','معاينة الغرف المصوّرة','Oda fotoğrafı önizlemesi','Aperçu photo de pièce','Просмотр комнаты на фото'],
+    entries:[['Photos and shortcuts','صور واختصارات','Fotoğraflar ve kısayollar','Photos et raccourcis','Фото и быстрые действия'],['Position the design over seven room photos and open dimensions or sharing from the toolbar.','حرّك القطعة فوق سبع صور لغرف، وافتح الأبعاد، واختر مشاركة وضع الغرفة أو التفكيك.','Tasarımı yedi oda fotoğrafında konumlandırın; ölçülere ve paylaşıma araç çubuğundan ulaşın.','Placez le meuble sur sept photos et ouvrez dimensions ou partage depuis la barre.','Размещайте модель на семи фотографиях и открывайте размеры или ссылку с панели.']]
+  };
   const cadMilano421={
     intro:['Milano design study','مسودة تصميم ميلانو','Milano tasarım taslağı','Étude Milano','Эскиз Milano'],
     entries:[['Editable curved model','موديل منحني قابل للتعديل','Düzenlenebilir kavisli model','Modèle incurvé modifiable','Редактируемая изогнутая модель'],['Preview the seat, base and back with editable span, depth and outer radius.','عاين المقعد والقاعدة والظهر مع إمكانية تعديل العرض والعمق ونصف القطر الخارجي.','Genişlik, derinlik ve dış yarıçapı değiştirerek oturumu, tabanı ve sırtı görün.','Prévisualisez l’assise, la base et le dossier avec dimensions et rayon modifiables.','Просмотрите сиденье, основание и спинку с регулируемыми размерами и радиусом.']]
@@ -522,6 +526,7 @@
     ]
   };
   const releases={
+    '422':{main:roomPhotos422,admin:roomPhotos422},
     '421':{main:cadMilano421,admin:cadMilano421},
     '420':{main:cadStages420,admin:cadStages420},
     '419':{main:cadWebbing419,admin:cadWebbing419},

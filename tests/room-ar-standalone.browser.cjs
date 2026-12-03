@@ -25,7 +25,7 @@ test("standalone room shows design measurements and keeps theme independent of m
         page.setDefaultTimeout(4000);
         await page.route(origin + "/**", route => {
           const filename = path.basename(new URL(route.request().url()).pathname);
-          return route.fulfill({path: filename === "zxing-browser.min.js" ? path.resolve(root,"../../vendor",filename) : path.join(root, filename)});
+          return route.fulfill({path: filename === "zxing-browser.min.js" ? path.resolve(root,"../../vendor",filename) : path.join(root, filename.startsWith("room-photo-") ? "examples/"+filename : filename)});
         });
         await page.goto(modelUrl);
         await page.reload();
@@ -61,14 +61,33 @@ test("standalone room shows design measurements and keeps theme independent of m
         const image=require("node:fs").readFileSync(await download.path());
         assert.equal(image.readUInt32BE(16),1920);
         assert.equal(image.readUInt32BE(20),1080);
-        const theme = page.locator("#ar-theme");
-        assert.equal(await theme.inputValue(), "auto");
-        await theme.selectOption("dark");
-        const background = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-        const dark = await background();
-        await theme.selectOption("light");
-        assert.notEqual(await background(), dark);
-        await theme.selectOption("auto");
+        assert.equal(await page.locator("#ar-theme").count(),0);
+        await page.locator("#room-dimensions").click();
+        assert.deepEqual(digits(await page.locator("#room-dimensions-value").innerText()).match(/[0-9]+/g),dimensions);
+        await page.locator("#room-part-choice").selectOption("0");
+        assert.deepEqual(digits(await page.locator("#room-part-size").innerText()).match(/[0-9]+/g),["2200","850","720"]);
+        await page.locator("#room-dimensions-dialog button").click();
+        await page.locator("#room-share-shortcut").click();
+        await page.locator("#room-qr svg").waitFor();
+        for(const id of ["1","2","3","4","5","6","7"]){
+          await page.locator("#room-photo-choice").selectOption(id);
+          await page.waitForFunction(id=>{
+            const photo=document.getElementById("room-photo");
+            return photo.src.endsWith("room-photo-"+id+".jpg")&&photo.complete&&photo.naturalWidth>0;
+          },id);
+        }
+        const before=await page.locator("#ar-orbit").evaluate(canvas=>canvas.style.translate);
+        await page.locator("#room-x").press("ArrowRight");
+        assert.notEqual(await page.locator("#ar-orbit").evaluate(canvas=>canvas.style.translate),before);
+        await page.locator("#room-view-angle").selectOption("top");
+        await page.locator("#room-explode").click();
+        await page.locator("#room-share-view").check();
+        const selectedLink=await page.locator("#room-share-link").inputValue();
+        assert.equal(new URL(selectedLink).searchParams.get("explode"),"1");
+        assert.equal(new URL(selectedLink).searchParams.get("photo"),"7");
+        assert.equal(new URL(selectedLink).searchParams.get("view"),"top");
+        await page.goto(selectedLink);
+        assert.equal(await page.locator("#room-explode").getAttribute("aria-pressed"),"true");
         await page.locator("#ar-orbit").press("ArrowRight");
         assert.deepEqual(digits(await metrics.innerText()).match(/[0-9]+/g), dimensions);
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));

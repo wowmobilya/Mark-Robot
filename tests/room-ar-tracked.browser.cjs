@@ -9,7 +9,7 @@ test('tracked AR places real-sized mesh, moves rotates at fixed scale resets and
    return route.fulfill({contentType:'text/javascript',path:path.join(dir,name)});
  });
  await page.addInitScript(()=>{
-   const base=[1,0,0,0,0,1,0,0,0,0,1,0,0,.4,-2,1];window.drawPose=null;
+   const base=[1,0,0,0,0,1,0,0,0,0,1,0,0,.4,-2,1];window.drawPose=null;window.hitX=0;
    const proto=WebGLRenderingContext.prototype,locations=new WeakMap(),loc=proto.getUniformLocation,uniform=proto.uniformMatrix4fv;
    proto.getUniformLocation=function(p,k){const found=loc.call(this,p,k);if(found)locations.set(found,k);return found;};
    proto.uniformMatrix4fv=function(location,transpose,value){if(locations.get(location)==='pose')window.drawPose=[...value];return uniform.call(this,location,transpose,value);};
@@ -18,7 +18,7 @@ test('tracked AR places real-sized mesh, moves rotates at fixed scale resets and
    let denied=true;
    Object.defineProperty(navigator,'xr',{value:{isSessionSupported:async()=>true,requestSession:async()=>{
      if(denied){denied=false;throw new DOMException('Denied','NotAllowedError');}
-     const session=new EventTarget();Object.assign(session,{domOverlayState:{type:'screen'},requestReferenceSpace:async()=>({}),requestHitTestSource:async()=>({cancel(){}}),updateRenderState(){},end:async()=>session.dispatchEvent(new Event('end')),requestAnimationFrame(cb){window.drawFrame=()=>cb(0,{getViewerPose:()=>({views:[{projectionMatrix:base,transform:{inverse:{matrix:base}}}]}),getHitTestResults:()=>[{getPose:()=>({transform:{matrix:base}})}]});}});
+     const session=new EventTarget();Object.assign(session,{domOverlayState:{type:'screen'},requestReferenceSpace:async()=>({}),requestHitTestSource:async()=>({cancel(){}}),updateRenderState(){},end:async()=>session.dispatchEvent(new Event('end')),requestAnimationFrame(cb){window.drawFrame=(time=0)=>cb(time,{getViewerPose:()=>({views:[{projectionMatrix:base,transform:{inverse:{matrix:base}}}]}),getHitTestResults:()=>[{getPose:()=>({transform:{matrix:[...base.slice(0,12),window.hitX,.04,-2,1]}})}]});}});
      window.fakeSession=session;return session;
    }}});
  });
@@ -27,7 +27,8 @@ test('tracked AR places real-sized mesh, moves rotates at fixed scale resets and
  await start.tap();await page.waitForFunction(()=>typeof drawFrame==='function');
  const frame=()=>page.evaluate(()=>{drawFrame();return drawPose;});
  const original=await frame();assert.equal(original[0],1);assert.equal(original[14],-2);
- await page.evaluate(()=>fakeSession.dispatchEvent(new Event('select')));
+ await page.evaluate(()=>{drawFrame(900);hitX=.3;drawFrame(1000);});
+ assert.deepEqual(await frame(),original);
  const overlay=page.locator('[data-tracked-ar]');
  await overlay.locator('summary').tap();
  for(const k of ['x+','z+','yaw+'])await overlay.locator('[data-ar-control="'+k+'"]').tap();

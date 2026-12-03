@@ -168,9 +168,21 @@
       #room-expand { grid-column:1/-1; }
       .viewport-tools button { white-space:normal; }
     }
+
+    .room-canvas-stage{position:relative;overflow:hidden;isolation:isolate;border-radius:inherit}
+    #room-photo{position:absolute;inset:0;inline-size:100%;block-size:100%;object-fit:cover;object-position:center;pointer-events:none}
+    #ar-orbit{position:relative}
+    #room-dimensions-dialog{border:1px solid var(--border);border-radius:1rem;padding:1.25rem;background:var(--surface);color:var(--ink);max-inline-size:min(92vw,30rem)}
+    #room-dimensions-dialog p{margin-block:.65rem}
+    #room-dimensions-dialog::backdrop{background:#101c18aa}
+    #room-photo-source{color:inherit;text-decoration:underline}
+
+    #room-part-choice { display:block; width:100%; margin-block:.55rem; }
+    #room-part-plan:not([hidden]) { display:block; width:100%; height:clamp(90px,25dvh,220px); }
+    #room-part-plan[hidden] { display:none; }
   </style>
   <script src="./orbit.js?v=408" defer></script>
-  <script src="./room-ar.js?v=417" defer></script>
+  <script src="./room-ar.js?v=422" defer></script>
 </head>
 <body>
   <main>
@@ -183,13 +195,6 @@
         </svg>
         <div><strong>مارك كاد</strong><h1>استوديو عرض الأثاث</h1></div>
       </div>
-      <label><svg class="room-icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17Z" fill="currentColor" stroke="none"/></svg>المظهر
-        <select id="ar-theme">
-          <option value="auto">حسب الجهاز</option>
-          <option value="light">فاتح</option>
-          <option value="dark">داكن</option>
-        </select>
-      </label>
     </header>
     <div class="room-layout">
       <figure>
@@ -198,13 +203,28 @@
           <p>افتح العارض من مارك كاد أو استخدم رابط مشاركة القطعة.</p>
           <button type="button" id="room-demo">جرّب قطعة نموذجية</button>
         </div>
-        <canvas id="ar-orbit" tabindex="0" aria-label="معاينة القطعة ثلاثية الأبعاد" aria-describedby="orbit-help"></canvas>
+        <div class="room-canvas-stage">
+          <img id="room-photo" alt="" hidden>
+          <canvas id="ar-orbit" tabindex="0" aria-label="معاينة القطعة ثلاثية الأبعاد" aria-describedby="orbit-help"></canvas>
+        </div>
         <figcaption id="orbit-help"><span>اسحب لتدوير المشهد</span><div class="viewport-tools" role="group" aria-label="زاوية العرض والتقريب">
+            <select id="room-view-angle" aria-label="اتجاه النظر">
+              <option value="orbit">منظور حر</option><option value="top">علوي +Z</option>
+              <option value="bottom">سفلي −Z</option><option value="front">أمامي</option><option value="side">جانبي</option>
+            </select>
             <button id="room-reset" type="button"><svg class="room-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg><span>إعادة المنظر</span></button>
             <button id="room-zoom-in" type="button" aria-label="تقريب المشهد"><svg class="room-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
             <button id="room-zoom-out" type="button" aria-label="إبعاد المشهد"><svg class="room-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
-            <button id="room-export" type="button"><svg class="room-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M5 16v4h14v-4"/></svg><span>حفظ صورة</span></button><button id="room-expand" type="button" aria-pressed="false"><svg class="room-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4"/></svg><span id="room-expand-label">ملء الشاشة</span></button>
+            <button id="room-explode" type="button" aria-pressed="false">تفكيك</button><button id="room-dimensions" type="button">الأبعاد</button><button id="room-share-shortcut" type="button">مشاركة وQR</button><button id="room-export" type="button"><svg class="room-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M5 16v4h14v-4"/></svg><span>حفظ صورة</span></button><button id="room-expand" type="button" aria-pressed="false"><svg class="room-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4"/></svg><span id="room-expand-label">ملء الشاشة</span></button>
           </div></figcaption>
+        <dialog id="room-dimensions-dialog" aria-labelledby="room-dimensions-label">
+          <h2 id="room-dimensions-label">أبعاد التصميم</h2><p id="room-dimensions-value"></p>
+          <label for="room-part-choice">مخطط القطع</label>
+          <select id="room-part-choice"><option value="">أبعاد التصميم كاملة</option></select>
+          <svg id="room-part-plan" role="img" aria-label="مخطط القطعة المحددة" hidden><polygon fill="#618e7b" fill-opacity=".27" stroke="currentColor" vector-effect="non-scaling-stroke"/></svg>
+          <p id="room-part-size" hidden></p>
+          <form method="dialog"><button type="submit">إغلاق</button></form>
+        </dialog>
       </figure>
       <section class="room-controls" aria-labelledby="dimensions-title">
         <p id="room-export-status" role="status" hidden></p>
@@ -213,6 +233,7 @@
         <details id="room-share-panel">
           <summary>مشاركة القطعة</summary>
           <p>أي شخص معه الرابط يستطيع فتح الموديل.</p>
+          <label><input id="room-share-view" type="checkbox"> تضمين وضع العرض الحالي</label>
           <input id="room-share-link" type="url" readonly aria-label="رابط معاينة القطعة">
           <button type="button" id="room-copy">نسخ الرابط</button>
           <button type="button" id="room-share" hidden>إرسال الرابط</button>
@@ -229,6 +250,15 @@
           </div>
         </details>
         <select id="room-style" hidden aria-label="بيئة العرض"><option value="none">القطعة وحدها</option><option value="linen">صالة الكتان والبلوط</option><option value="loft">استوديو الجوز والفحم</option></select>
+        <label for="room-photo-choice">غرف مصوّرة</label>
+        <select id="room-photo-choice">
+          <option value="">بدون صورة</option>
+          <option value="1">صالة بأريكة زرقاء</option><option value="2">شقة مونتريال</option>
+          <option value="3">صالة في فيكتوريا</option><option value="4">صالة شقة عصرية</option>
+          <option value="5">صالة بإطلالة خضراء</option><option value="6">صالة بمدفأة</option>
+          <option value="7">صالة مع ركن دراسة</option>
+        </select>
+        <p id="room-photo-credit" hidden>تركيب بصري تقريبي. <a id="room-photo-source" target="_blank" rel="noopener">اعتماد الصورة وترخيصها</a></p>
         <fieldset id="room-position" hidden><legend>موضع القطعة داخل الغرفة الافتراضية</legend>
           <label>يمين / يسار <input id="room-x" type="range" min="-100" max="100" value="0"></label>
           <label>أمام / خلف <input id="room-y" type="range" min="-100" max="100" value="0"></label>
