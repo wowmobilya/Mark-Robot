@@ -548,6 +548,15 @@
     ['The dashboard loads drawing tools when you open CAD. You can retry if the first load fails.','تحمّل لوحة التحكم أدوات الرسم عند فتح كاد، ويمكنك إعادة المحاولة إذا انقطع التحميل.','Çizim araçları CAD açıldığında yüklenir. Yükleme başarısız olursa yeniden deneyebilirsiniz.','Les outils de dessin se chargent à l’ouverture de la CAO. Vous pouvez réessayer en cas d’échec.','Инструменты загружаются при открытии CAD. При сбое загрузку можно повторить.']
   ];
   const releases={
+    '448':{
+      main:{
+        intro:['Mark CAD and Designer have their own Mark faces.','صار لمارك كاد ومارك ديزاينر رمزان من هوية مارك.','Mark CAD ve Designer artık Mark yüzlü simgelere sahip.','Mark CAD et Designer ont leurs propres visages Mark.','У Mark CAD и Designer появились значки с лицом Mark.'],
+        entries:[
+          ['Home shortcuts','اختصارات الرئيسية','Ana sayfa kısayolları','Raccourcis de l’accueil','Ярлыки на главной'],
+          ['Mark’s eyes and smile appear inside the CAD cube and the Designer artboard, so each tool is easy to recognize.','تظهر عيون مارك وابتسامته داخل مكعّب كاد ولوحة ديزاينر، حتى تميّز كل أداة بسرعة.','Mark’ın gözleri ve gülümsemesi CAD küpünde ve Designer çizim panosunda yer alıyor.','Les yeux et le sourire de Mark apparaissent dans le cube CAD et le plan de travail Designer pour distinguer les deux outils.','Глаза и улыбка Mark появились на кубе CAD и холсте Designer, чтобы различать инструменты с первого взгляда.']
+        ]
+      }
+    },
     '447':{
       main:{
         intro:['Mark Chat has a new smile.','مارك شات صار له ابتسامة خاصة.','Mark Chat’in yeni bir gülümsemesi var.','Mark Chat affiche un nouveau sourire.','У Mark Chat появилась новая улыбка.'],
