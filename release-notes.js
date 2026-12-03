@@ -464,6 +464,10 @@
       ['Read width, depth and height in centimetres. Tracked placement starts at actual size. Manual camera placement is approximate.','تظهر أبعاد العرض والعمق والارتفاع بالسنتيمتر. يبدأ العرض بالحجم الحقيقي عند تتبّع الأرضية، أما الوضع اليدوي بالكاميرا فتقريبي.','Genişlik, derinlik ve yüksekliği santimetre olarak görün. Zemin takibiyle yerleştirme gerçek boyutta başlar. Kamerayla elle yerleştirme yaklaşık ölçektedir.','Lisez la largeur, la profondeur et la hauteur en centimètres. Le placement avec suivi démarre en taille réelle. Le placement manuel à la caméra est approximatif.','Ширина, глубина и высота указаны в сантиметрах. При отслеживании поверхности начальный масштаб 1:1. При ручном размещении по камере масштаб приблизительный.']
     ]
   };
+  const roomGuest423={
+    intro:['Customer preview','معاينة الزبون','Müşteri önizlemesi','Aperçu client','Просмотр заказчика'],
+    entries:[['Sharing options','خيارات المشاركة','Paylaşım seçenekleri','Options de partage','Параметры ссылки'],['Choose which controls appear in the customer link and QR preview.','حدّد الأدوات التي تظهر للزبون عند فتح الرابط أو مسح رمز QR.','Müşteri bağlantısında ve QR önizlemesinde hangi araçların görüneceğini seçin.','Choisissez les outils visibles via le lien ou le QR client.','Выберите инструменты, которые видны заказчику по ссылке или QR.']]
+  };
   const roomPhotos422={
     intro:['Room photo preview','معاينة الغرف المصوّرة','Oda fotoğrafı önizlemesi','Aperçu photo de pièce','Просмотр комнаты на фото'],
     entries:[['Photos and shortcuts','صور واختصارات','Fotoğraflar ve kısayollar','Photos et raccourcis','Фото и быстрые действия'],['Position the design over seven room photos and open dimensions or sharing from the toolbar.','حرّك القطعة فوق سبع صور لغرف، وافتح الأبعاد، واختر مشاركة وضع الغرفة أو التفكيك.','Tasarımı yedi oda fotoğrafında konumlandırın; ölçülere ve paylaşıma araç çubuğundan ulaşın.','Placez le meuble sur sept photos et ouvrez dimensions ou partage depuis la barre.','Размещайте модель на семи фотографиях и открывайте размеры или ссылку с панели.']]
@@ -526,6 +530,7 @@
     ]
   };
   const releases={
+    '423':{main:roomGuest423,admin:roomGuest423},
     '422':{main:roomPhotos422,admin:roomPhotos422},
     '421':{main:cadMilano421,admin:cadMilano421},
     '420':{main:cadStages420,admin:cadStages420},

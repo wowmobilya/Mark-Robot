@@ -180,9 +180,15 @@
     #room-part-choice { display:block; width:100%; margin-block:.55rem; }
     #room-part-plan:not([hidden]) { display:block; width:100%; height:clamp(90px,25dvh,220px); }
     #room-part-plan[hidden] { display:none; }
+
+    .room-recipient-options { display:grid; gap:.2rem; padding:.5rem .75rem; border:1px solid var(--border); border-radius:.8rem; }
+    .room-recipient-options label { min-block-size:44px; cursor:pointer; }
+    .room-recipient-options input { inline-size:1.1rem; block-size:1.1rem; accent-color:var(--accent); flex:none; }
+    .room-layout [hidden] { display:none !important; }
+    html[data-room-guest] .room-controls:not(:has(> :not([hidden]))) { display:none; }
   </style>
   <script src="./orbit.js?v=408" defer></script>
-  <script src="./room-ar.js?v=422" defer></script>
+  <script src="./room-ar.js?v=423" defer></script>
 </head>
 <body>
   <main>
@@ -219,7 +225,7 @@
           </div></figcaption>
         <dialog id="room-dimensions-dialog" aria-labelledby="room-dimensions-label">
           <h2 id="room-dimensions-label">أبعاد التصميم</h2><p id="room-dimensions-value"></p>
-          <label for="room-part-choice">مخطط القطع</label>
+          <label id="room-part-label" for="room-part-choice">مخطط القطع</label>
           <select id="room-part-choice"><option value="">أبعاد التصميم كاملة</option></select>
           <svg id="room-part-plan" role="img" aria-label="مخطط القطعة المحددة" hidden><polygon fill="#618e7b" fill-opacity=".27" stroke="currentColor" vector-effect="non-scaling-stroke"/></svg>
           <p id="room-part-size" hidden></p>
@@ -233,7 +239,16 @@
         <details id="room-share-panel">
           <summary>مشاركة القطعة</summary>
           <p>أي شخص معه الرابط يستطيع فتح الموديل.</p>
-          <label><input id="room-share-view" type="checkbox"> تضمين وضع العرض الحالي</label>
+          <fieldset class="room-recipient-options" id="room-recipient-options">
+            <legend>ما يظهر للزبون</legend>
+            <label><input id="room-share-view" type="checkbox"> ابدأ بوضع العرض الحالي</label>
+            <label><input type="checkbox" data-share-option="dimensions"> أبعاد التصميم</label>
+            <label><input type="checkbox" data-share-option="parts"> مخططات القطع ومقاساتها</label>
+            <label><input type="checkbox" data-share-option="explode"> التفكيك وإعادة التجميع</label>
+            <label><input type="checkbox" data-share-option="scenes"> تبديل الغرفة وتحريك القطعة</label>
+            <label><input type="checkbox" data-share-option="ar"> المعاينة بالكاميرا</label>
+            <label><input type="checkbox" data-share-option="export"> حفظ صورة</label>
+          </fieldset>
           <input id="room-share-link" type="url" readonly aria-label="رابط معاينة القطعة">
           <button type="button" id="room-copy">نسخ الرابط</button>
           <button type="button" id="room-share" hidden>إرسال الرابط</button>
@@ -250,7 +265,7 @@
           </div>
         </details>
         <select id="room-style" hidden aria-label="بيئة العرض"><option value="none">القطعة وحدها</option><option value="linen">صالة الكتان والبلوط</option><option value="loft">استوديو الجوز والفحم</option></select>
-        <label for="room-photo-choice">غرف مصوّرة</label>
+        <label id="room-photo-label" for="room-photo-choice">غرف مصوّرة</label>
         <select id="room-photo-choice">
           <option value="">بدون صورة</option>
           <option value="1">صالة بأريكة زرقاء</option><option value="2">شقة مونتريال</option>
@@ -264,7 +279,7 @@
           <label>أمام / خلف <input id="room-y" type="range" min="-100" max="100" value="0"></label>
           <output id="room-size"></output>
         </fieldset>
-        <p>على الأجهزة الداعمة لتتبّع الأرضية، وجّه الكاميرا نحو الأرض ثم المس موضع القطعة لعرضها بحجم التصميم.</p>
+        <p id="room-ar-guide">على الأجهزة الداعمة لتتبّع الأرضية، وجّه الكاميرا نحو الأرض ثم المس موضع القطعة لعرضها بحجم التصميم.</p>
         <div class="room-action"><svg class="room-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 7.5h4L10 5h4l2 2.5h4a1 1 0 0 1 1 1V18a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8.5a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="3.25"/></svg><div id="ar-launcher"></div></div>
       </section>
     </div>

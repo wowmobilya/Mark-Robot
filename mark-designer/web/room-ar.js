@@ -249,7 +249,7 @@
         const updateRoom=()=>{
           const selectedPhoto=Number(photoChoice?.value)||0;
           if(photoImage&&credit){
-            photoImage.hidden=credit.hidden=!selectedPhoto;
+            photoImage.hidden=!selectedPhoto;credit.hidden=!selectedPhoto||document.documentElement.hasAttribute('data-room-fixed-scene');
             if(selectedPhoto){
               const src='./examples/room-photo-'+selectedPhoto+'.jpg';
               if(photoImage.getAttribute('src')!==src)photoImage.setAttribute('src',src);
@@ -261,7 +261,7 @@
           }
           photoShift=selectedPhoto?[.24*x.valueAsNumber/100,floorAnchors[selectedPhoto-1]+.2*y.valueAsNumber/100]:[0,0];
           canvas.style.translate=selectedPhoto?(photoShift[0]*100)+'% '+(photoShift[1]*100)+'%':'';
-          panel.hidden=!selectedPhoto&&style.value==='none';
+          panel.hidden=document.documentElement.hasAttribute('data-room-fixed-scene')||(!selectedPhoto&&style.value==='none');
           scene=panel.hidden||selectedPhoto?mesh:furnishedRoom(mesh,style.value,x.valueAsNumber/100,y.valueAsNumber/100);
           if(selectedPhoto)document.getElementById('room-size').textContent='حرّك القطعة يمينًا ويسارًا أو أعلى وأسفل فوق الصورة.';
           else if(!panel.hidden){
@@ -509,6 +509,9 @@
     const include=get('room-share-view');
     function refreshLink(){
       const shareUrl=new URL(url);
+      const selected=[...document.querySelectorAll('[data-share-option]:checked')].map(input=>input.dataset.shareOption);
+      shareUrl.searchParams.set('guest','1');
+      if(selected.length)shareUrl.searchParams.set('show',selected.join(','));
       if(include?.checked){
         const style=get('room-style')?.value,photo=get('room-photo-choice')?.value;
         if(photo)shareUrl.searchParams.set('photo',photo);
@@ -527,7 +530,7 @@
       return shareUrl.href;
     }
     refreshLink();
-    include?.addEventListener('change',refreshLink);
+    get('room-recipient-options')?.addEventListener('change',refreshLink);
     document.addEventListener('change',event=>{if(event.target?.matches('#room-style,#room-photo-choice,#room-x,#room-y,#room-view-angle'))refreshLink();});
     get('room-explode')?.addEventListener('click',()=>queueMicrotask(refreshLink));
     get('room-copy').onclick=async()=>{
@@ -558,6 +561,31 @@
       }catch{status.textContent='تعذّر إنشاء رمز QR. يمكنك نسخ الرابط.';}
       finally{control.disabled=false;}
     };
+  }
+  function configureRecipientView(query){
+    const params=new URLSearchParams(query);
+    if(params.get('guest')!=='1')return;
+    document.documentElement.setAttribute('data-room-guest','');
+    const allowed=new Set((params.get('show')||'').split(','));
+    const groups={
+      dimensions:['dimensions-title','ar-measurements'],
+      parts:['room-part-label','room-part-choice'],
+      explode:['room-explode'],
+      scenes:['scene-picker','room-photo-label','room-photo-choice','room-position','room-photo-credit'],
+      ar:['room-ar-guide','ar-launcher'],
+      export:['room-export']
+    };
+    function hide(id){
+      const element=document.getElementById(id);
+      if(element)element.hidden=true;
+    }
+    for(const [feature,ids] of Object.entries(groups))if(!allowed.has(feature))ids.forEach(hide);
+    if(!allowed.has('dimensions')&&!allowed.has('parts'))hide('room-dimensions');
+    if(!allowed.has('dimensions'))hide('room-dimensions-value');
+    hide('room-share-panel');hide('room-share-shortcut');
+    if(!allowed.has('ar'))document.querySelector('.room-action').hidden=true;
+    if(!['dimensions','scenes','ar'].some(feature=>allowed.has(feature)))document.querySelector('.room-controls').hidden=true;
+    if(!allowed.has('scenes'))document.documentElement.setAttribute('data-room-fixed-scene','');
   }
   if(standalone){
     const styles=document.getElementById('room-style'),picker=document.getElementById('scene-picker');
@@ -602,7 +630,9 @@
       const modelHash=location.hash||history.state?.markRoomModel||'';
       received=readHandoff(modelHash);
       const shared=new URL(location.pathname,location.origin);shared.hash=modelHash;
-      setupShare(shared.href);
+      const viewQuery=location.search||history.state?.markRoomView||'';
+      if(new URLSearchParams(viewQuery).get('guest')==='1')configureRecipientView(viewQuery);
+      else setupShare(shared.href);
       history.replaceState({markRoomModel:modelHash,markRoomView:location.search||history.state?.markRoomView||''},'',location.pathname);
       const dimensionsButton=document.getElementById('room-dimensions');
       const partChoice=document.getElementById('room-part-choice');
