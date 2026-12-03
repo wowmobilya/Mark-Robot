@@ -453,7 +453,19 @@
       ["Use the Measure and View groups in CAD. In Designer, use the controls beside the drawing to measure, check joints and adjust the camera.","استخدم مجموعتي القياس والعرض في مارك كاد. وفي مارك ديزاينر استخدم الأزرار بجانب الرسم للقياس وفحص الوصلات وضبط الكاميرا.","CAD’de Ölçüm ve Görünüm gruplarını kullanın. Designer’da çizimin yanındaki araçlarla ölçün, bağlantıları inceleyin ve kamerayı ayarlayın.","Dans CAD, utilisez les groupes Mesure et Vue. Dans Designer, les commandes près du dessin permettent de mesurer, de vérifier les assemblages et de régler la caméra.","В CAD используйте группы измерения и просмотра. В Designer элементы рядом с чертежом позволяют измерять, проверять соединения и настраивать камеру."]
     ]
   };
+  const roomPreview408={
+    intro:['Preview furniture in your room and read its design dimensions.','عاين الأثاث في غرفتك واقرأ أبعاد التصميم.','Mobilyayı odanızda önizleyin ve tasarım ölçülerini görün.','Visualisez le meuble dans votre pièce et consultez ses dimensions de conception.','Посмотрите, как мебель выглядит в комнате, и проверьте проектные размеры.'],
+    entries:[
+      ['CAD views','مشاهد كاد','CAD görünümleri','Vues CAO','Виды CAD'],
+      ['In the CAD tool panel, switch views using labelled icons. The selected view has a distinct outline.','بدّل المشهد من لوحة أدوات كاد باستخدام الأيقونات المسماة. يميّز إطار المشهد المحدّد.','CAD araç panelinde etiketli simgelerle görünümü değiştirin. Seçili görünüm çerçeveyle belirtilir.','Dans le panneau CAO, changez de vue à l’aide des icônes légendées. Un contour indique la vue active.','Переключайте виды в панели CAD с помощью подписанных значков. Рамка выделяет выбранный вид.'],
+      ['Appearance','المظهر','Görünüm','Apparence','Оформление'],
+      ['Choose a light or dark preview, or follow the device theme.','اختر المظهر الفاتح أو الداكن للمعاينة، أو اتبع مظهر الجهاز.','Açık veya koyu temayı seçin ya da cihaz temasını kullanın.','Choisissez un aperçu clair ou sombre, ou utilisez le thème de votre appareil.','Выберите светлую или тёмную тему просмотра либо используйте тему устройства.'],
+      ['Room preview','معاينة الغرفة','Oda önizlemesi','Aperçu dans la pièce','Просмотр в комнате'],
+      ['Read width, depth and height in centimetres. Tracked placement starts at actual size. Manual camera placement is approximate.','تظهر أبعاد العرض والعمق والارتفاع بالسنتيمتر. يبدأ العرض بالحجم الحقيقي عند تتبّع الأرضية، أما الوضع اليدوي بالكاميرا فتقريبي.','Genişlik, derinlik ve yüksekliği santimetre olarak görün. Zemin takibiyle yerleştirme gerçek boyutta başlar. Kamerayla elle yerleştirme yaklaşık ölçektedir.','Lisez la largeur, la profondeur et la hauteur en centimètres. Le placement avec suivi démarre en taille réelle. Le placement manuel à la caméra est approximatif.','Ширина, глубина и высота указаны в сантиметрах. При отслеживании поверхности начальный масштаб 1:1. При ручном размещении по камере масштаб приблизительный.']
+    ]
+  };
   const releases={
+    '408':{main:roomPreview408,admin:roomPreview408},
     '407':{main:categoryRequests407,admin:categoryRequests407},
     '406':{main:{intro:['Place a model in your room.','اعرض الموديل في غرفتك.','Modeli odanızda görüntüleyin.','Placez le modèle dans votre pièce.','Разместите модель в комнате.'],entries:[
       ['Room view','عرض الغرفة','Oda görünümü','Vue de la pièce','Вид комнаты'],

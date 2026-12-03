@@ -1184,3 +1184,28 @@ body:has(#page-cad.active) #mainContent { transition:none!important; }
 .wf-cad :is(.cad-command-panel,.cad-aside,dialog) button.cad-button:disabled {
   cursor:default;
 }
+
+/* Give the three drawing views a stable place in the command palette. */
+.wf-cad .cad-tool-views {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,5.5rem),1fr));
+  align-items:stretch;
+  padding:4px;
+  border:1px solid var(--cad-rule);
+  border-radius:var(--cad-control-radius);
+}
+#page-cad.active .cad-command-panel .cad-tool-views .cad-button {
+  flex-direction:column;
+  justify-content:center;
+  align-items:center;
+  gap:.25rem;
+  padding:.45rem .25rem;
+  text-align:center;
+  min-inline-size:0;
+  min-block-size:44px;
+}
+#page-cad.active .cad-command-panel .cad-tool-views [aria-pressed=true] {
+  border-color:currentColor;
+  font-weight:700;
+}
+.wf-cad .cad-tool-views .cad-icon { inline-size:1.25rem; block-size:1.25rem; flex:none; }

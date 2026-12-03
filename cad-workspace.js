@@ -8,6 +8,9 @@
   const unitNames={1:'in',2:'ft',4:'mm',5:'cm',6:'m'};
   const dictationLocales={ar:'ar-SY',en:'en-US',tr:'tr-TR',fr:'fr-FR',ru:'ru-RU'};
   const iconPaths={
+    drawingView:'M4 4h16v16H4z M8 4v3m4-3v2m4-2v3M4 12h4m-4 4h3',
+    photo3d:'m12 2 9 5v10l-9 5-9-5V7z M3 7l9 5 9-5m-9 5v10',
+    realisticView:'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0z',
     dEnd:'M3 5h10a7 7 0 0 1 0 14H3z',
     dBack:'M5 20V10a7 7 0 0 1 14 0v10z',
     capsule:'M7 6h10a6 6 0 0 1 0 12H7A6 6 0 0 1 7 6z',
@@ -638,7 +641,8 @@
           if(!beforeAction()){applyError('pendingForm');return;}
           if(detectedHoles){applyError('photoHolesWarning');return;}
           const d=Number(distance.input.value),depth=Number(thickness.input.value);
-          if(points.length<5||!Number.isFinite(d)||d<=0||!Number.isFinite(depth)||depth<=0){applyError('photoInvalid');return;}
+          if(points.length<5||!Number.isFinite(d)||d<=0){applyError('photoInvalid');return;}
+          if(!Number.isFinite(depth)||depth<=0){applyError('photoThicknessRequired');thickness.input.focus();return;}
           if(baseline()<minBaseline){applyError('photoShortRef');return;}
           const scale=d/baseline();
           if(!Number.isFinite(scale)){applyError('photoInvalid');return;}

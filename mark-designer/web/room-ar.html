@@ -1,8 +1,103 @@
 <!doctype html>
-<html lang="ar" dir="rtl"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="referrer" content="no-referrer"><title>عرض الموديل في غرفتي · مارك ديزاينر</title>
-<style>body{margin:0;background:#f4f1ea;color:#17342f;font:1.1rem system-ui}main{margin:12vh auto;padding:2rem;max-width:33rem}h1{font-size:1.8rem}button{padding:.9rem 1.4rem;margin-block:1rem;background:#17483c;border:0;border-radius:.8rem;color:white;font:inherit}span{display:block}</style>
-<link rel="stylesheet" href="./designer-dialogs.css?v=407">
-<script src="./orbit.js" defer></script><script src="./room-ar.js?v=406" defer></script></head>
-<body><main><h1>عرض الموديل في غرفتي</h1><p>وجّه كاميرا الهاتف نحو الأرض ثم المس لتثبيت الموديل بحجمه الحقيقي.</p><canvas id="ar-orbit" tabindex="0" aria-label="معاينة الموديل ثلاثية الأبعاد، اسحب للتدوير" style="display:block;width:100%;height:min(46vh,410px);touch-action:none"></canvas><div id="ar-launcher"></div></main></body></html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
+  <title>عرض الموديل في غرفتي · مارك ديزاينر</title>
+  <link rel="stylesheet" href="./designer-dialogs.css?v=407">
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f4f1ea;
+      --ink: #17342f;
+      --surface: #fffdf8;
+      --border: #bacac1;
+      --accent: #17483c;
+      --on-accent: #fff;
+    }
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --paper: #14251f;
+      --ink: #edf4ef;
+      --surface: #20362d;
+      --border: #667c70;
+      --accent: #a6dac3;
+      --on-accent: #12382e;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        color-scheme: dark;
+        --paper: #14251f;
+        --ink: #edf4ef;
+        --surface: #20362d;
+        --border: #667c70;
+        --accent: #a6dac3;
+        --on-accent: #12382e;
+      }
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); background: var(--paper); color: var(--ink); font: 1rem/1.6 system-ui, sans-serif; }
+    main { max-inline-size: 76rem; margin: auto; padding: clamp(1rem, 3vw, 2.5rem); }
+    header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .6rem 1rem; margin-block-end: 1rem; }
+    h1, h2, p, figure { margin: 0; }
+    h1 { font-size: clamp(1.45rem, 3vw, 2.35rem); line-height: 1.35; }
+    h2 { font-size: 1.15rem; }
+    .room-icon { inline-size: 1.15em; block-size: 1.15em; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+    .room-heading, figcaption { display: flex; align-items: center; gap: .55rem; }
+    .room-heading .room-icon { color: var(--accent); }
+    .room-action { position: relative; }
+    .room-action > .room-icon { position: absolute; z-index: 1; inset-inline-start: .85rem; inset-block-start: .82rem; color: var(--on-accent); pointer-events: none; }
+    .room-action button { padding-inline: 2.75rem; }
+    .room-action:has(#ar-launcher:empty) > svg { display: none; }
+    label { display: inline-flex; align-items: center; gap: .5rem; }
+    select, button { min-block-size: 44px; padding: .5rem .85rem; border-radius: .65rem; font: inherit; }
+    select { background: var(--surface); color: var(--ink); border: 1px solid var(--border); }
+    button { border: 1px solid transparent; background: var(--accent); color: var(--on-accent); cursor: pointer; }
+    button:disabled { opacity: .65; cursor: default; }
+    :focus-visible { outline: 3px solid #449b84; outline-offset: 3px; }
+    .room-layout { display: grid; gap: 1rem; align-items: start; }
+    figure, .room-controls { min-inline-size: 0; overflow-wrap: anywhere; border: 1px solid var(--border); border-radius: 1rem; background: var(--surface); }
+    #ar-orbit { display: block; inline-size: 100%; block-size: clamp(13rem, 43vh, 29rem); touch-action: none; border-radius: inherit; }
+    #ar-orbit:focus-visible { outline-offset: -4px; }
+    figcaption { padding: .6rem 1rem; border-block-start: 1px solid var(--border); font-size: .95rem; }
+    .room-controls { padding: clamp(1rem, 2vw, 1.5rem); }
+    #ar-measurements { margin-block: .45rem 1rem; font-size: 1.08rem; font-weight: 650; font-variant-numeric: tabular-nums; }
+    .room-action { margin-block-start: .8rem; }
+    #ar-launcher button { inline-size: 100%; }
+    #ar-launcher [role="status"]:not(:empty) { display: block; margin-block-start: .7rem; }
+    @media (min-width: 60rem) {
+      .room-layout { grid-template-columns: minmax(0, 1fr) minmax(17rem, 21rem); }
+      #ar-orbit { block-size: clamp(23rem, 57vh, 36rem); }
+    }
+  </style>
+  <script src="./orbit.js?v=408" defer></script>
+  <script src="./room-ar.js?v=408" defer></script>
+</head>
+<body>
+  <main>
+    <header>
+      <h1 class="room-heading"><svg class="room-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5zM3 7.5l9 4.5 9-4.5M12 12v9"/></svg>عرض الموديل في غرفتي</h1>
+      <label><svg class="room-icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17Z" fill="currentColor" stroke="none"/></svg>المظهر
+        <select id="ar-theme">
+          <option value="auto">حسب الجهاز</option>
+          <option value="light">فاتح</option>
+          <option value="dark">داكن</option>
+        </select>
+      </label>
+    </header>
+    <div class="room-layout">
+      <figure>
+        <canvas id="ar-orbit" tabindex="0" aria-label="معاينة القطعة ثلاثية الأبعاد" aria-describedby="orbit-help"></canvas>
+        <figcaption id="orbit-help">اسحب لتدوير القطعة، أو استخدم مفاتيح الأسهم.</figcaption>
+      </figure>
+      <section class="room-controls" aria-labelledby="dimensions-title">
+        <h2 id="dimensions-title" class="room-heading"><svg class="room-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m3 16 13-13 5 5L8 21zM8 11l2 2m1-5 2 2m1-5 2 2"/></svg>أبعاد التصميم</h2>
+        <p id="ar-measurements"></p>
+        <p>على الأجهزة الداعمة لتتبّع الأرضية، وجّه الكاميرا نحو الأرض ثم المس موضع القطعة لعرضها بحجم التصميم.</p>
+        <div class="room-action"><svg class="room-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 7.5h4L10 5h4l2 2.5h4a1 1 0 0 1 1 1V18a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8.5a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="3.25"/></svg><div id="ar-launcher"></div></div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

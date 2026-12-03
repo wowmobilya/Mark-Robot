@@ -132,7 +132,11 @@
       function renderFrame(time,frame){
         session.requestAnimationFrame(renderFrame);
         const camera=frame.getViewerPose(reference);
-        previous=frame.getHitTestResults(hit).map(h=>h.getPose(reference)).find(p=>p && p.transform.matrix[5]>.85)?.transform.matrix;
+        previous=undefined;
+        for(const result of frame.getHitTestResults(hit)){
+          const pose=result.getPose(reference);
+          if(pose && pose.transform.matrix[5]>.85){previous=pose.transform.matrix;break;}
+        }
         gl.bindFramebuffer(gl.FRAMEBUFFER,layer.framebuffer);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
         if(camera && (placed || previous))for(const view of camera.views){
           const vp=layer.getViewport(view);gl.viewport(vp.x,vp.y,vp.width,vp.height);drawing.draw(view,adjustedPose(placed||previous,transform));
@@ -173,8 +177,12 @@
     if(!Array.isArray(parts)||!parts.length||parts.length>256)throw Error('تعذّر قراءة قطع الموديل.');
     return {parts};
   }
-  function orbitPreview(canvas,spec){
+  function orbitPreview(canvas,spec,measurement){
     const mesh=orbitMesh(spec,spec.cadBases),draw=orbitGPU(canvas)||orbitSoftware(canvas);
+    if(measurement && mesh.parts.length){
+      const format=new Intl.NumberFormat('ar',{maximumFractionDigits:2});
+      measurement.textContent=mesh.dimensionsMm.map((mm,i)=>['العرض','العمق','الارتفاع'][i]+' '+format.format(mm/10)+' سم').join(' · ');
+    }
     let yaw=-.9,pitch=.47,drag=null,queued=false;
     function paint(){
       queued=false;
@@ -263,13 +271,20 @@
     try{view=orbitPreview(canvas,spec);start();}catch(error){dialog.close();throw error;}
   }
   if(standalone){
+    const theme=document.getElementById('ar-theme');
+    if(theme){
+      try{const saved=localStorage.getItem('mark-room-theme');if(['light','dark'].includes(saved))theme.value=saved;}catch{}
+      const applyTheme=()=>{document.documentElement.dataset.theme=theme.value;};
+      applyTheme();
+      theme.onchange=()=>{applyTheme();try{localStorage.setItem('mark-room-theme',theme.value);}catch{}};
+    }
     try{
       const auto=new URL(location.href).searchParams.get('open')==='1';
       received=readHandoff(location.hash);history.replaceState(null,'',location.pathname);
-      const canvas=document.getElementById('ar-orbit');if(canvas)orbitPreview(canvas,received);
+      const canvas=document.getElementById('ar-orbit');if(canvas)orbitPreview(canvas,received,document.getElementById('ar-measurements'));
       if(!document.createElement('a').relList.supports?.('ar')){
         Promise.resolve(navigator.xr?.isSessionSupported?.('immersive-ar')).then(available=>{
-          if(!available){button.textContent='فتح الكاميرا ومعاينة الموديل';status.textContent='يمكن وضع الموديل يدويًا فوق صورة الكاميرا.';if(auto&&!document.hidden)button.click();}
+          if(!available){button.textContent='فتح الكاميرا ومعاينة الموديل';status.textContent='معاينة يدوية تقريبية. المقاسات المعروضة مأخوذة من التصميم.';if(auto&&!document.hidden)button.click();}
         }).catch(()=>{if(auto&&!document.hidden)button.click();});
       }
     }catch{status.textContent='يتعذر قراءة الموديل. افتح العارض من محرر مارك روبوت.';button.disabled=true;}
@@ -280,7 +295,7 @@
       const spec=standalone?received:model();
       const link=document.createElement('a');
       if(link.relList.supports?.('ar')&&!window.MarkDeviceFiles){
-        const url=URL.createObjectURL(usdz(sceneParts(orbitMesh(spec,spec.cadBases))));link.rel='ar';link.href=url;link.append(document.createElement('img'));document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),600000);button.disabled=false;return;
+        const url=URL.createObjectURL(usdz(sceneParts(orbitMesh(spec,spec.cadBases))));link.rel='ar';link.href=url+'#allowsContentScaling=0';link.append(document.createElement('img'));document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),600000);button.disabled=false;return;
       }
       if(navigator.xr&&await navigator.xr.isSessionSupported('immersive-ar').catch(()=>false)){
         status.textContent='وجّه الكاميرا نحو سطح أفقي ثم المسه لوضع الموديل.';

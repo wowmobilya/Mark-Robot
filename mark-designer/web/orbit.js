@@ -89,7 +89,7 @@ function orbitMesh(spec,cadBases){
   }
   const center=lo.map((v,i)=>(v+hi[i])/2),radius=Math.max(1,Math.hypot(...hi.map((v,i)=>(v-lo[i])/2)));
   for(const p of parts)p.offset=p.center.map((v,i)=>(v-center[i])*.9);
-  return {parts,center,radius,floor:lo[2]};
+  return {parts,center,radius,floor:lo[2],dimensionsMm:hi.map((value,axis)=>value-lo[axis])};
 }
 function finishColor(material){
   const s=String(material||"").toLowerCase();
@@ -222,8 +222,21 @@ function orbitGPU(canvas){
   const un=Object.fromEntries(["center","delta","right","up","eye","viewEye","scale","radius","color","period","surface","burgundy"].map(k=>[k,gl.getUniformLocation(program,k)]));
   const at=["aPos","aNormal","aGrain"].map(k=>gl.getAttribLocation(program,k));at.forEach(a=>gl.enableVertexAttribArray(a));
   gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.clearColor(0,0,0,0);
-  const texture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,texture);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+  const textures=new Map();
   let buffer=null,previous=null,lastFinish;
+  function bindFinish(kind){
+    if(lastFinish===kind)return;
+    let texture=textures.get(kind);
+    if(texture)gl.bindTexture(gl.TEXTURE_2D,texture);
+    else{
+      texture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,texture);
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+      gl.texImage2D(gl.TEXTURE_2D,0,gl.LUMINANCE,256,256,0,gl.LUMINANCE,gl.UNSIGNED_BYTE,orbitTexture(kind));
+      gl.generateMipmap(gl.TEXTURE_2D);textures.set(kind,texture);
+    }
+    lastFinish=kind;
+  }
   return function draw(mesh,camera,color){
     if(previous!==mesh){
       if(buffer)gl.deleteBuffer(buffer);buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
@@ -239,9 +252,7 @@ function orbitGPU(canvas){
     gl.uniform3fv(un.viewEye,basis.eye);gl.uniform1i(un.surface,0);
     for(const p of mesh.parts){
       const f=p.finish||color;
-      if(lastFinish!==f.kind){
-        gl.texImage2D(gl.TEXTURE_2D,0,gl.LUMINANCE,256,256,0,gl.LUMINANCE,gl.UNSIGNED_BYTE,orbitTexture(f.kind));gl.generateMipmap(gl.TEXTURE_2D);lastFinish=f.kind;
-      }
+      bindFinish(f.kind);
       gl.uniform1f(un.burgundy,f.kind==="burgundy_marble"?1:0);gl.uniform2fv(un.period,f.period);gl.uniform3fv(un.color,f.color);
       gl.uniform3fv(un.delta,p.offset.map(v=>v*explode));gl.drawArrays(gl.TRIANGLES,p.start,p.vertices.length/9);
     }
