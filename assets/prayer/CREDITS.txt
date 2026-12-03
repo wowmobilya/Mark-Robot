@@ -24,6 +24,19 @@ Audio extracted from the video described above.
 https://commons.wikimedia.org/wiki/File:Adhan,_Great_Mosque_of_Mecca_-_Jan_21,_2013.webm
 https://creativecommons.org/licenses/by/3.0/
 
+makkah-haram-clear.mp3 · 3:17
+Mark Robot's cleaned edition of the same recording by Seyfula Islam (CC BY 3.0).
+Source: makkah-haram.mp3. Treatment: 70 Hz high-pass, light adaptive noise
+reduction, 1 dB of gain attenuation and peak limiting. Re-encoded as 44.1 kHz
+mono MP3. The pitch, section order and timing are unchanged. No cuts, noise
+gate, time stretch or synthesized audio were used.
+Both files decode to 8,691,522 samples (197.087 seconds). In the quietest
+10% of matched one-second windows, the median RMS fell by 2.22 dB broadband
+and 5.61 dB below 80 Hz. The active voice band fell by 1.04 dB (160–3500 Hz,
+loudest 25% of windows). Measured true peak went from +1.2 to −1.1 dBTP.
+https://commons.wikimedia.org/wiki/File:Adhan,_Great_Mosque_of_Mecca_-_Jan_21,_2013.webm
+https://creativecommons.org/licenses/by/3.0/
+
 damascus-old-city.mp3 · 1:00
 Maghrib Call to Prayer from Old Damascus. Masmaa, credit to Fatema Omrani.
 Field recording at Sayyida Fatima al-Zahra Mosque, Al-Amin Street, Damascus,

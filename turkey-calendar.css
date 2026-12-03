@@ -20,6 +20,7 @@
     color:var(--text,#243247); background:var(--wf-calendar-paper); border:1px solid var(--wf-calendar-edge);
     border-radius:var(--ui-radius,16px); cursor:pointer; touch-action:manipulation;
   }
+  #page-dashboard .wf-greeting-flip:has(> #wfHomeQuickTools:not([hidden])) > .wf-turkey-calendar {grid-row:3}
   .wf-turkey-calendar:focus-visible {outline:3px solid var(--ui-accent,#3f7c94);outline-offset:2px}
   .wf-calendar-icon {
     display:grid; place-items:center; inline-size:clamp(2.25rem,4vw,2.75rem); aspect-ratio:1;

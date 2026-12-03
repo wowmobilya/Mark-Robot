@@ -4,7 +4,7 @@
   const methods=['Turkey','MuslimWorldLeague','Egyptian','Karachi','UmmAlQura'];
   const cities=[{lat:21.422,lon:39.826,method:'UmmAlQura'},{lat:33.514,lon:36.277,method:'MuslimWorldLeague'},{lat:41.008,lon:28.978,method:'Turkey'},{lat:30.044,lon:31.236,method:'Egyptian'},{lat:39.933,lon:32.860,method:'Turkey'},{lat:37.066,lon:37.383,method:'Turkey'},{lat:36.800,lon:34.633,method:'Turkey'},{lat:37.000,lon:35.322,method:'Turkey'},{lat:36.202,lon:37.134,method:'MuslimWorldLeague'}];
   const recordings={
-    adhan:{file:'makkah-haram',author:'Seyfula Islam',url:'https://commons.wikimedia.org/wiki/File:Adhan,_Great_Mosque_of_Mecca_-_Jan_21,_2013.webm',license:'CC BY 3.0'},
+    adhan:{file:'makkah-haram-clear',author:'Seyfula Islam',url:'https://commons.wikimedia.org/wiki/File:Adhan,_Great_Mosque_of_Mecca_-_Jan_21,_2013.webm',license:'CC BY 3.0'},
     damascus:{file:'damascus-old-city',author:'Fatema Omrani · Masmaa',url:'https://www.masmaa.org/en/audio/maghrib-call-to-prayer-from-old-damascus',license:'CC BY 4.0'},
     istanbul:{file:'istanbul-mosques',author:'pravda23',url:'https://freesound.org/people/pravda23/sounds/634304/',license:'CC0'},
     cairo:{file:'cairo-morning',author:'musesdelight · Masmaa',url:'https://www.masmaa.org/en/audio/morning-call-to-prayer-in-cairo',license:'CC0'},
@@ -20,6 +20,9 @@
     attribution:["مصدر التسجيل وترخيصه", "Recording source and licence", "Kayıt kaynağı ve lisansı", "Source et licence de l’enregistrement", "Источник и лицензия записи"],
 
     place:['الموقع وطريقة الحساب','Location and calculation','Konum ve hesaplama','Lieu et calcul','Место и расчёт'],
+    preferences:['إعدادات المواقيت والأذان','Prayer and adhan settings','Vakit ve ezan ayarları','Réglages des horaires et de l’adhan','Настройки времени и азана'],
+    playAdhan:['استمع للأذان','Listen to the adhan','Ezanı dinle','Écouter l’adhan','Слушать азан'],
+    saved:['تم حفظ إعدادات المواقيت.','Prayer settings saved.','Vakit ayarları kaydedildi.','Réglages enregistrés.','Настройки сохранены.'],
     cities:[['مكة المكرّمة','دمشق','إسطنبول','القاهرة','أنقرة','غازي عنتاب','مرسين','أضنة','حلب'],['Makkah','Damascus','Istanbul','Cairo','Ankara','Gaziantep','Mersin','Adana','Aleppo'],['Mekke','Şam','İstanbul','Kahire','Ankara','Gaziantep','Mersin','Adana','Halep'],['La Mecque','Damas','Istanbul','Le Caire','Ankara','Gaziantep','Mersin','Adana','Alep'],['Мекка','Дамаск','Стамбул','Каир','Анкара','Газиантеп','Мерсин','Адана','Алеппо']],
     reference:['مرجع المواقيت','Timetable reference','Vakit kaynağı','Référence des horaires','Источник расписания'],
     refCalc:['شرح طرق الحساب','Calculation methods','Hesaplama yöntemleri','Méthodes de calcul','Методы расчёта'],
@@ -112,14 +115,13 @@
       event.stopPropagation();
       const context=fridayContext(Date.now());
       if(!context||typeof root.WFFridaySermon?.open!=='function')return;
-      modal?.close();root.WFFridaySermon.open(context);
+      root.WFFridaySermon.open(context);
     };
     return button;
   }
   const sermon=makeSermonButton();let modalSermon;
   const settingsOpen=doc.getElementById('wfPrayerSettingsOpen');
-  open.setAttribute('aria-haspopup','dialog');
-  if(settingsOpen){settingsOpen.hidden=false;settingsOpen.setAttribute('aria-haspopup','dialog');}
+  if(settingsOpen)settingsOpen.hidden=false;
   const heading=el('div');heading.className='wf-prayer-heading';heading.append(mark,title);
   const remaining=el('small'),progress=el('progress');remaining.className='wf-prayer-remaining';
   progress.max=1;progress.className='wf-prayer-progress';progress.setAttribute('aria-hidden','true');
@@ -158,6 +160,7 @@
   }
   function reload(){
     stopAudio();modal?.close();notice.hidden=true;scope=storeId();config=scope?read():null;cache=null;lastEvent='';
+    if(prayerPage?.page.classList.contains('active'))settings();
     render();scheduleTimers();
   }
   const fmt=(at,zone)=>new Intl.DateTimeFormat(langs[lang()],{timeZone:zone,hour:'2-digit',minute:'2-digit'}).format(at);
@@ -284,13 +287,49 @@
     return group;
   }
   const valueOf=group=>group.querySelector('input:checked')?.value;
-  function settings(trigger){
+  const route='prayer-times';
+  let prayerPage,launcher;
+  function registerPrayerPage(){
+    if(prayerPage||!root.WFOperations||!root.WFAccountPolicy?.permissionForRoute(route))return;
+    prayerPage=root.WFOperations.register({
+      id:route,parent:'dashboard',
+      title:Object.fromEntries(langs.map((language,index)=>[language,copy.title[index]])),
+      onEnter:()=>settings(),
+      onLanguage(){
+        if(prayerPage?.page.classList.contains('active')){
+          modal?.close();
+          settings();
+        }
+      }
+    });
+    for(const trigger of [open,settingsOpen])trigger?.setAttribute('aria-controls',prayerPage.page.id);
+    new MutationObserver(()=>{
+      if(prayerPage.page.classList.contains('active')){settings();return;}
+      modal?.close();
+      if(launcher?.closest('.page.active')&&!launcher.disabled&&!launcher.closest('[inert]'))
+        launcher.focus({preventScroll:true});
+      launcher=null;
+    }).observe(prayerPage.page,{attributes:true,attributeFilter:['class']});
+  }
+  function openPrayerPage(trigger){
+    if(!scope||storeId()!==scope)return;
+    registerPrayerPage();
+    if(!prayerPage)return;
+    launcher=trigger;
+    prayerPage.definition.parent=trigger?.closest('.page')?.id.slice(5)||'dashboard';
+    if(root.WFOperations.open(route)&&prayerPage.page.classList.contains('active'))
+      prayerPage.title.focus({preventScroll:true});
+  }
+  function settings(){
     if(!scope||storeId()!==scope||modal)return;
-    const owner=scope,dialog=el('dialog');modal=dialog;dialog.className='wf-prayer-settings';
-    const header=el('header'),heading=el('h2',t('title')),close=el('button','×');
-    close.type='button';close.className='wf-prayer-close';close.setAttribute('aria-label',t('close'));close.onclick=()=>dialog.close();
-    header.append(heading,close);dialog.append(header);dialog.setAttribute('aria-label',t('title'));
+    const owner=scope,dialog=el('section');dialog.className='wf-prayer-settings';
+    const active=()=>panel===modal&&prayerPage.page.classList.contains('active')&&storeId()===owner;
+    const panel={close:cleanup};
+    modal=panel;
     const preview=el('section'),status=el('p');preview.className='wf-prayer-preview';status.setAttribute('role','status');
+    const preferences=el('details'),preferencesSummary=el('summary',t('preferences')),preferencesBody=el('div');
+    preferences.className='wf-prayer-page-options';preferences.open=!config;
+    preferencesBody.className='wf-prayer-page-options-body';preferences.append(preferencesSummary,preferencesBody);
     const location=el('details'),locationSummary=el('summary',t('place'));location.open=!config;
     location.className='wf-prayer-place';location.append(locationSummary);
     const coords=el('input');coords.type='text';coords.dir='ltr';coords.value=config?config.lat+', '+config.lon:'';
@@ -303,7 +342,7 @@
     const buttons=el('div');buttons.className='wf-prayer-cities';
     for(const [index,city] of cities.entries()){
       const button=el('button',t('cities')[index]);button.type='button';
-      button.onclick=()=>{coords.value=city.lat+', '+city.lon;country.value='';for(const option of method.querySelectorAll('input'))option.checked=option.value===city.method;status.textContent='';show();};
+      button.onclick=()=>{coords.value=city.lat+', '+city.lon;country.value='';countryPicker?.sync();for(const option of method.querySelectorAll('input'))option.checked=option.value===city.method;status.textContent='';show();};
       buttons.append(button);
     }
     const locate=el('button',t('locate'));locate.type='button';locate.className='wf-prayer-locate';
@@ -342,8 +381,10 @@
       return pos?{...pos,sermonCountry:country.value,method:valueOf(method),school:valueOf(school),mode:valueOf(mode)==='sound'?valueOf(sources):valueOf(mode)}:null;
     }
     let previewKey='',nextPreview=0,previewClock;
+    const setup=el('p',t('setup'));setup.className='wf-prayer-setup';
     function show(){
       const state=candidate(),now=Date.now();
+      setup.hidden=!!state;
       if(!state){preview.hidden=true;previewKey='';nextPreview=0;previewClock=null;return;}
       try{
         const zone=root.tzlookup(state.lat,state.lon);
@@ -377,27 +418,36 @@
     locate.onclick=()=>{if(!navigator.geolocation){status.textContent=t('invalid');return;}
       locate.disabled=true;locate.dataset.locationAction='capture';navigator.geolocation.getCurrentPosition(pos=>{
         delete locate.dataset.locationAction;
-        if(!dialog.open||storeId()!==owner)return;
+        if(!active())return;
         coords.value=pos.coords.latitude.toFixed(3)+', '+pos.coords.longitude.toFixed(3);
-      country.value='';
+        country.value='';countryPicker?.sync();
         if(!config&&root.tzlookup(pos.coords.latitude,pos.coords.longitude)==='Europe/Istanbul')
           method.querySelector('[value="Turkey"]').checked=true;
         status.textContent='';locate.disabled=false;show();
-      },()=>{delete locate.dataset.locationAction;if(dialog.open){locate.disabled=false;status.textContent=t('invalid');}},{timeout:12000,maximumAge:300000});
+      },()=>{delete locate.dataset.locationAction;if(active()){locate.disabled=false;status.textContent=t('invalid');}},{timeout:12000,maximumAge:300000});
     };
     coords.oninput=show;
-    let previewing=false;
-    const syncListen=()=>{const active=previewing||!audio.paused;listen.textContent=active?t('stop'):t('preview');listen.dataset.playing=String(active);};
+    let previewing=false,listenRequest=0;
+    const listenNow=el('button',t('playAdhan'));listenNow.type='button';listenNow.className='wf-prayer-listen-now';
+    const syncListen=()=>{
+      const playing=previewing||!audio.paused;
+      listen.textContent=playing?t('stop'):t('preview');
+      listenNow.textContent=playing?t('stop'):t('playAdhan');
+      listen.dataset.playing=listenNow.dataset.playing=String(playing);
+    };
     audio.addEventListener('play',syncListen);audio.addEventListener('pause',syncListen);audio.addEventListener('ended',syncListen);
-    listen.onclick=async()=>{
+    async function listenTo(key,track){
+      const request=++listenRequest;
       if(previewing||!audio.paused){previewing=false;stopAudio();syncListen();return;}
       status.textContent='';previewing=true;syncListen();
-      const result=play(valueOf(sources),file.files[0]),generation=audioGeneration;
-      try{await result;}catch{if(dialog.open&&generation===audioGeneration)status.textContent=t('soundFail');}
-      finally{if(generation===audioGeneration||!pendingAudio){previewing=false;syncListen();}}
-    };
+      try{await play(key,track);}
+      catch{if(active()&&request===listenRequest)status.textContent=t('soundFail');}
+      finally{if(request===listenRequest){previewing=false;syncListen();}}
+    }
+    listen.onclick=()=>listenTo(valueOf(sources),file.files[0]);
+    listenNow.onclick=()=>listenTo(audibleMode(config?.mode)?config.mode:'adhan');
     function audioControls(){
-      previewing=false;stopAudio();syncListen();const on=valueOf(mode)==='sound',key=valueOf(sources),record=recordings[key];
+      listenRequest++;previewing=false;stopAudio();syncListen();const on=valueOf(mode)==='sound',key=valueOf(sources),record=recordings[key];
       sources.hidden=!on;listen.hidden=!on;fileField.hidden=!on||key!=='local';credit.hidden=!on||!record;
       morning.hidden=!on||key!=='cairo';notify.hidden=hint.hidden=valueOf(mode)==='off';notificationState();
       credit.replaceChildren();
@@ -411,7 +461,7 @@
         credit.append(attribution);
       }
     }
-    file.addEventListener('change',()=>{previewing=false;stopAudio();syncListen();});audioControls();
+    file.addEventListener('change',()=>{listenRequest++;previewing=false;stopAudio();syncListen();});audioControls();
     const save=el('button',t('save'));save.type='button';save.className='btn btn-p';
     save.onclick=async()=>{
       const data=candidate();if(!data||storeId()!==owner){status.textContent=t('invalid');return;}
@@ -429,29 +479,40 @@
           }else if(existing)data.audioKey=existing;
           else{status.textContent=t('chooseAudio');return;}
         }
-        if(!dialog.open||storeId()!==owner)return;
+        if(!active())return;
         localStorage.setItem(owner,JSON.stringify(data));stagedKey='';
         if(existing&&existing!==data.audioKey)recording(owner,existing,'delete').catch(()=>{});
       }catch{status.textContent=t('writeFail');return;}
       finally{save.disabled=false;if(stagedKey)recording(owner,stagedKey,'delete').catch(()=>{});}
 
 
-      notice.hidden=true;config=data;cache=null;dialog.close();render();
+      notice.hidden=true;config=data;cache=null;forget.hidden=false;
+      status.textContent=t('saved');preferences.open=false;preferencesSummary.focus();render();
     };
     const forget=el('button',t('forget'));forget.type='button';forget.hidden=!config;forget.onclick=()=>{
       try{localStorage.removeItem(owner);localStorage.removeItem(owner+'.last');}catch{status.textContent=t('writeFail');return;}
       if(config?.audioKey)recording(owner,config.audioKey,'delete').catch(()=>{});
-      notice.hidden=true;config=null;cache=null;dialog.close();render();};
-    const footer=el('footer');modalSermon=makeSermonButton();footer.append(save,modalSermon,forget);
-    dialog.append(preview,location,mode,sources,fileField,morning,credit,listen,hint,notify,status,footer);
-    dialog.addEventListener('close',()=>{stopAudio();updatePreview=null;modalSermon=undefined;
+      notice.hidden=true;config=null;cache=null;panel.close();settings();render();
+      prayerPage.body.querySelector('.wf-prayer-page-options summary')?.focus();};
+    const footer=el('footer');footer.append(save,forget);
+    const shortcuts=el('div');shortcuts.className='wf-prayer-page-actions';
+    modalSermon=makeSermonButton();shortcuts.append(listenNow,modalSermon);
+    preferencesBody.append(location,mode,sources,fileField,morning,credit,listen,hint,notify,footer);
+    dialog.append(preview,setup,shortcuts,status,preferences);
+    let countryPicker;
+    function cleanup(){
+      stopAudio();updatePreview=null;modalSermon=undefined;
       audio.removeEventListener('play',syncListen);audio.removeEventListener('pause',syncListen);audio.removeEventListener('ended',syncListen);
+      countryPicker?.dispose();
       dialog.remove();modal=null;scheduleTimers();
-      if(!trigger.disabled&&storeId()===owner)trigger.focus({preventScroll:true});});
-    doc.body.append(dialog);dialog.showModal();show();syncSermon(Date.now());scheduleTimers();
+    }
+    prayerPage.body.append(dialog);
+    countryPicker=root.WFCountryPicker?.mountLocalized?.(country,t('country'),langs[lang()]);
+    show();syncSermon(Date.now());scheduleTimers();
   }
-  open.onclick=event=>{event.stopPropagation();if(!face.inert)settings(open);};
-  if(settingsOpen)settingsOpen.onclick=()=>settings(settingsOpen);
+  open.onclick=event=>{event.stopPropagation();if(!face.inert)openPrayerPage(open);};
+  if(settingsOpen)settingsOpen.onclick=()=>openPrayerPage(settingsOpen);
+  registerPrayerPage();
   new MutationObserver(()=>{if(scope!==storeId())reload();else render();}).observe(doc.documentElement,{attributes:true,attributeFilter:['lang','data-wf-account-state']});
   root.addEventListener('wf-account-access-change',()=>{if(scope!==storeId())reload();});
   root.addEventListener('storage',e=>{if(e.key===scope)reload();});

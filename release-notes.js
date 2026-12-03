@@ -548,6 +548,26 @@
     ['The dashboard loads drawing tools when you open CAD. You can retry if the first load fails.','تحمّل لوحة التحكم أدوات الرسم عند فتح كاد، ويمكنك إعادة المحاولة إذا انقطع التحميل.','Çizim araçları CAD açıldığında yüklenir. Yükleme başarısız olursa yeniden deneyebilirsiniz.','Les outils de dessin se chargent à l’ouverture de la CAO. Vous pouvez réessayer en cas d’échec.','Инструменты загружаются при открытии CAD. При сбое загрузку можно повторить.']
   ];
   const releases={
+    '446':{
+      main:{
+        intro:['Prayer times have a dedicated page.','مواقيت الصلاة في قسم مستقل.','Namaz vakitlerinin artık ayrı bir sayfası var.','Les horaires de prière ont leur propre page.','Для времени молитвы появилась отдельная страница.'],
+        entries:[
+          ['Prayer and adhan','الصلاة والأذان','Namaz ve ezan','Prière et adhan','Молитва и азан'],
+          ['View the timetable, play the full Makkah adhan with reduced background noise, and set the location, calculation and reminders.','اعرض الجدول واستمع لأذان مكة الكامل مع تخفيف ضجيج الخلفية واضبط المكان وطريقة الحساب والتنبيهات.','Vakitleri görün, arka plan gürültüsü azaltılan tam Mekke ezanını dinleyin; konumu, hesabı ve hatırlatmaları ayarlayın.','Consultez les horaires, écoutez l’adhan complet de La Mecque avec moins de bruit de fond et réglez le lieu, le calcul et les rappels.','Просматривайте расписание, слушайте полный азан из Мекки с уменьшенным фоновым шумом и настраивайте место, расчёт и напоминания.'],
+          ['Country search and home shortcuts','البحث عن الدول واختصارات الرئيسية','Ülke arama ve ana sayfa kısayolları','Recherche de pays et raccourcis de l’accueil','Поиск стран и ярлыки на главной'],
+          ['Find countries by name or code and recognize them by their flags. Mark Chat, CAD and Designer are now above the holiday card.','ابحث عن دولة بالاسم أو الرمز وشوف عَلَمها. صار حقل مارك شات وكاد وديزاينر فوق بطاقة العطلات.','Ülkeleri adları veya kodlarıyla arayın ve bayraklarından tanıyın. Mark Chat, CAD ve Designer artık tatil kartının üzerinde.','Recherchez les pays par nom ou code et repérez leur drapeau. Mark Chat, CAD et Designer passent au-dessus de la carte des jours fériés.','Ищите страны по названию или коду и узнавайте их по флагам. Mark Chat, CAD и Designer теперь над карточкой праздников.'],
+          ['Daily report','التقرير اليومي','Günlük rapor','Rapport quotidien','Ежедневный отчёт'],
+          ['The report opens in a centered dark-blue window with the existing figures and voice controls.','يفتح التقرير بنافذة وسطية بأزرق مارك الغامق، مع أرقامك وتحكم القراءة الصوتية.','Rapor, mevcut veriler ve ses kontrolleriyle ortalanmış koyu mavi bir pencerede açılır.','Le rapport s’ouvre dans une fenêtre bleu foncé centrée, avec les chiffres et les commandes vocales habituels.','Отчёт открывается в тёмно-синем окне по центру с данными и управлением озвучиванием.']
+        ]
+      },
+      admin:{
+        intro:['Mark dialogs open with a gentler motion.','تفتح نوافذ مارك بحركة أهدأ.','Mark pencereleri daha yumuşak açılır.','Les fenêtres Mark s’ouvrent plus doucement.','Окна Mark открываются плавнее.'],
+        entries:[
+          ['Dialog motion','حركة النوافذ','Pencere geçişleri','Animation des fenêtres','Анимация окон'],
+          ['Shared dialogs use a short fade with a small scale change and respect reduced motion.','تظهر النوافذ المشتركة بتلاشٍ وتكبير خفيف، وتحترم إعداد تقليل الحركة.','Ortak pencereler kısa bir solma ve hafif büyüme ile açılır. Azaltılmış harekete uyum sağlar.','Les fenêtres partagées utilisent un fondu avec un léger agrandissement et respectent la réduction des animations.','Общие окна плавно появляются с небольшим увеличением и учитывают настройку уменьшения движения.']
+        ]
+      }
+    },
     '445':{
       main:{
         intro:['Clearer navigation and daily information.','تنقّل أوضح وتفاصيل يومية أسهل للقراءة.','Daha anlaşılır gezinme ve günlük bilgiler.','Une navigation plus claire et des informations du jour lisibles.','Более понятная навигация и удобные ежедневные сведения.'],

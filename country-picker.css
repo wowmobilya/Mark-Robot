@@ -1,0 +1,106 @@
+.wf-country-picker-native {display:none!important}
+.wf-country-picker-trigger,.wf-country-picker-dialog {
+  --wf-picker-sheet:var(--card,#fff);
+  --wf-picker-ink:var(--text,#243247);
+  --wf-picker-muted:var(--text2,#52647a);
+  --wf-picker-accent:var(--ui-accent,var(--brand-primary,#3f7c94));
+  --wf-picker-wash:color-mix(in srgb,var(--wf-picker-accent) 11%,var(--wf-picker-sheet));
+  --wf-picker-line:color-mix(in srgb,var(--wf-picker-accent) 24%,var(--border,#dfe5ed));
+}
+.wf-country-picker-trigger,.wf-country-picker-search {
+  inline-size:100%;
+  max-inline-size:100%;
+  min-inline-size:0;
+  min-block-size:44px;
+  box-sizing:border-box;
+  padding:.5rem .7rem;
+  border:1px solid var(--wf-picker-line);
+  border-radius:.75rem;
+  background:var(--wf-picker-sheet);
+  color:var(--wf-picker-ink);
+  font:inherit;
+}
+.wf-country-picker-trigger {display:flex;align-items:center;justify-content:space-between;gap:.55rem;text-align:start;cursor:pointer}
+.wf-country-picker-trigger:disabled {opacity:.56;cursor:default}
+.wf-country-picker-trigger::after {
+  content:'';
+  display:block;
+  flex:none;
+  inline-size:.52rem;
+  block-size:.52rem;
+  border-inline-end:2px solid var(--wf-picker-accent);
+  border-block-end:2px solid var(--wf-picker-accent);
+  transform:rotate(45deg);
+  margin-inline-end:.08rem;
+}
+.wf-country-picker-trigger:dir(rtl)::after {transform:rotate(-45deg)}
+.wf-country-picker-caption {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wf-country-picker-caption,.wf-country-picker-option-label {flex:1}
+.wf-country-picker-flag {
+  position:relative;
+  display:grid;
+  place-items:center;
+  inline-size:28px;
+  block-size:21px;
+  flex:none;
+  overflow:hidden;
+  border:1px solid var(--wf-picker-line);
+  border-radius:5px;
+  background:var(--wf-picker-wash);
+  color:var(--wf-picker-accent);
+  font:600 10px/1 system-ui,sans-serif;
+}
+.wf-country-picker-flag img {position:absolute;inset:0;inline-size:100%;block-size:100%;object-fit:cover}
+.wf-country-picker-dialog {
+  inline-size:min(calc(100% - 24px),29rem);
+  max-inline-size:none;
+  max-block-size:min(78dvh,39rem);
+  box-sizing:border-box;
+  padding:clamp(.72rem,3vw,1.15rem);
+  border:1px solid var(--wf-picker-line);
+  border-radius:clamp(.85rem,3vw,1.35rem);
+  background:var(--wf-picker-sheet);
+  color:var(--wf-picker-ink);
+  box-shadow:0 18px 55px rgb(18 40 59 / .22);
+  overflow:hidden;
+}
+.wf-country-picker-dialog[open] {display:flex;flex-direction:column;gap:.65rem}
+.wf-country-picker-dialog::backdrop {background:rgb(20 39 57 / .42)}
+.wf-country-picker-header {display:flex;align-items:center;justify-content:space-between;gap:.55rem}
+.wf-country-picker-header h2 {margin:0;font:inherit;font-weight:750;font-size:clamp(1.07rem,3.5vw,1.32rem)}
+.wf-country-picker-close,.wf-country-picker-choice {
+  display:flex;
+  align-items:center;
+  min-block-size:44px;
+  min-inline-size:44px;
+  box-sizing:border-box;
+  border:1px solid transparent;
+  border-radius:.65rem;
+  color:var(--wf-picker-ink);
+  background:var(--wf-picker-sheet);
+  font:inherit;
+  cursor:pointer;
+}
+.wf-country-picker-close {justify-content:center;flex:none;font-size:1.2rem;background:var(--wf-picker-wash);color:var(--wf-picker-accent)}
+.wf-country-picker-search {background:var(--wf-picker-wash);flex:none}
+.wf-country-picker-search::placeholder {color:var(--wf-picker-muted);opacity:1}
+.wf-country-picker-results {
+  overflow:auto;
+  overscroll-behavior:contain;
+  min-block-size:0;
+  margin:0;
+  padding:.13rem;
+  list-style:none;
+  scrollbar-gutter:stable;
+}
+.wf-country-picker-choice {inline-size:100%;justify-content:space-between;gap:.5rem;text-align:start;padding:.4rem .62rem}
+.wf-country-picker-option-label {min-inline-size:0;overflow-wrap:anywhere}
+.wf-country-picker-choice[aria-current=true] {border-color:var(--wf-picker-line);background:var(--wf-picker-wash);font-weight:710}
+.wf-country-picker-check {flex:none;color:var(--wf-picker-accent);font-weight:800}
+.wf-country-picker-empty {margin:.35rem .15rem .55rem;color:var(--wf-picker-muted)}
+.wf-country-picker-trigger:focus-visible,.wf-country-picker-dialog :is(button,input):focus-visible {outline:2px solid var(--wf-picker-accent);outline-offset:1px}
+@media (hover:hover) {.wf-country-picker-choice:hover {background:var(--wf-picker-wash)}}
+@media (prefers-reduced-motion:no-preference) {
+  html:not([data-wf-motion=reduced]) .wf-country-picker-dialog[open] {animation:wf-country-picker-in 145ms ease-out}
+  @keyframes wf-country-picker-in {from {opacity:0;transform:translateY(4px)} to {opacity:1;transform:none}}
+}

@@ -1,14 +1,17 @@
 @media screen {
   html body #mainContent #page-dashboard .wf-greeting-flip:has(> .wf-home-quick-tools:not([hidden])) {
-    grid-template-rows:var(--wf-smart-card-height) auto auto;
+    grid-template-rows:var(--wf-smart-card-height) auto;
     block-size:auto;
     row-gap:8px;
+  }
+  html body #mainContent #page-dashboard .wf-greeting-flip:has(> .wf-home-quick-tools:not([hidden])):has(> .wf-turkey-calendar) {
+    grid-template-rows:var(--wf-smart-card-height) auto auto;
   }
   html body #mainContent #page-dashboard .wf-greeting-flip:has(> .wf-home-quick-tools:not([hidden])) .wf-smart-pager {
     inset-block-start:calc(var(--wf-smart-card-height) / 2);
   }
   #page-dashboard #wfHomeQuickTools:not([hidden]) {
-    grid-row:3;
+    grid-row:2;
     display:flex;
     min-inline-size:0;
     gap:3px;

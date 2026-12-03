@@ -100,18 +100,17 @@ function exampleReport(){
  return {date:'2026-11-20',narration,narrationSegments:[{text:'Sales: 12.50.',start:0,end:13},{text:'Balance: 9.25.',start:14,end:28}]};
 }
 
-test('report expansion stays in its original smart card without blocking dashboard controls',()=>{
+test('report opens as a named modal independently of smart card placement',()=>{
  const f=reportUIFixture();f.emit('wf-robot-report-open',{snapshot:exampleReport(),locale:'en'});
  const sheet=f.get('wf-robot-report-sheet');
- assert.equal(sheet.parentNode===f.card,true,'the live reader belongs to the original smart card');
- assert.equal(sheet.getAttribute('role'),'region');
- assert.equal(sheet.getAttribute('aria-modal'),null);
+ assert.equal(sheet.parentNode,f.document.body);
+ assert.equal(sheet.getAttribute('role'),'dialog');
+ assert.equal(sheet.getAttribute('aria-modal'),'true');
  assert.equal(f.behind.inert,false);
  assert.equal(f.get('wf-robot-report-shade'),undefined);
- f.behind.focus();assert.equal(f.key('Tab'),false,'normal document tab order remains available');
  assert.deepEqual(f.calls,[],'expansion is silent');
  const wrapper=f.document.createElement('section');f.dashboard.append(wrapper);wrapper.append(f.card);
- assert.equal(sheet.parentNode===f.card,true,'home customization moves the original card and its report together');
+ assert.equal(sheet.parentNode,f.document.body);
  assert.equal(f.window.WFRobotReport.show(),true);assert.deepEqual(f.calls,[]);
 });
 
@@ -207,7 +206,7 @@ test('the reader has separate pause, resume and stop actions with actual playbac
  assert.deepEqual(f.calls,['pause','resume']);f.click('wf-report-stop');assert.deepEqual(f.calls,['pause','resume','stop']);
 });
 
-test('Escape collapses only the focused inline report and never traps document focus',()=>{
+test('Escape minimizes the focused reader and restores focus',()=>{
  const f=reportUIFixture();f.emit('wf-robot-report-open',{snapshot:exampleReport(),locale:'en'});
  f.behind.focus();assert.equal(f.key('Tab'),false);assert.equal(f.key('Escape'),false);
  assert.equal(f.get('wf-robot-report-sheet').hidden,false);assert.equal(f.behind.inert,false);

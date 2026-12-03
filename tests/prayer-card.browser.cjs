@@ -17,7 +17,7 @@ const base=path.resolve(__dirname,'..');
         const url=new URL(route.request().url());
         // WebKit exposes same-origin blob loads to page routes. Let the browser resolve the actual audio bytes.
         if(url.protocol==='blob:'&&url.origin===origin)return route.continue();
-        if(url.href===origin+'/')return route.fulfill({contentType:'text/html',body:'<meta name="viewport" content="width=device-width"><main id="mainContent"><section id="page-dashboard"><div class="wf-greeting-faces"></div></section><section id="page-settings"><button id="wfPrayerSettingsOpen" hidden></button></section></main>'});
+        if(url.href===origin+'/')return route.fulfill({contentType:'text/html',body:'<meta name="viewport" content="width=device-width"><nav id="wf-nav-main"></nav><main id="mainContent"><section id="page-dashboard" class="page active"><div class="wf-greeting-faces"></div></section><section id="page-settings" class="page"><button id="wfPrayerSettingsOpen" hidden></button></section></main>'});
         return route.abort();
       });
       const fetched=[];
@@ -32,22 +32,41 @@ const base=path.resolve(__dirname,'..');
       await page.evaluate(lang=>{
         document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';
         window.testActor='fixture';window.WFAccountAccess={actor:()=>({id:window.testActor})};
+        window.WFAccountPolicy={permissionForRoute:id=>id==='prayer-times'?'reports.view':null};
+        window.showPage=(id,pushHistory=true)=>{
+          for(const section of document.querySelectorAll('.page'))section.classList.toggle('active',section.id==='page-'+id);
+          if(pushHistory)history.pushState({page:id},'','#'+id);
+        };
       },lang);
       await page.clock.install({time:new Date('2019-01-01T09:56:40Z')});
       await page.addStyleTag({path:path.join(base,'prayer-card.css')});
-      await page.addStyleTag({content:'html{--card:#fff;--text:#172e38;--text2:#49606c;--border:#bbcbce;--brand-primary:#176352;font:16px sans-serif}button{cursor:pointer}'});
-      for(const file of ['vendor/tz-lookup/tz.js','vendor/adhan/adhan.umd.min.js','prayer-card.js'])await page.addScriptTag({content:await fs.readFile(path.join(base,file),'utf8')});
+      await page.addStyleTag({content:'html{--card:#fff;--text:#172e38;--text2:#49606c;--border:#bbcbce;--brand-primary:#3f7c94;font:16px sans-serif}button{cursor:pointer}.page:not(.active){display:none}'});
+      for(const file of ['operations-workspace.js','vendor/tz-lookup/tz.js','vendor/adhan/adhan.umd.min.js','prayer-card.js'])await page.addScriptTag({content:await fs.readFile(path.join(base,file),'utf8')});
       await page.evaluate(()=>{const face=document.querySelector('#wfPrayer');face.inert=false;face.setAttribute('aria-hidden','false');});
       const pagesBefore=context.pages().length;
       await page.locator('#wfPrayerTitle').click();
       assert.equal(await page.locator('.wf-prayer-settings').count(),0);
       const settingsOpen=page.locator('#wfPrayerSettingsOpen');
+      await page.evaluate(()=>showPage('settings'));
       await settingsOpen.click();
-      await page.locator('.wf-prayer-close').click();
+      await page.locator('#page-prayer-times.active h1').waitFor();
+      assert.equal(await page.locator('dialog').count(),0);
+      assert.equal(await page.locator('#page-prayer-times').getAttribute('dir'),lang==='ar'?'rtl':'ltr');
+      const back=page.locator('#page-prayer-times .sct-back-btn');
+      await back.click();
       await page.locator('.wf-prayer-settings').waitFor({state:'detached'});
       assert.equal(await settingsOpen.evaluate(node=>document.activeElement===node),true);
+      await page.evaluate(()=>showPage('dashboard'));
       await page.locator('#wfPrayerOpen').click();
-      const dialog=page.locator('dialog'),select=(group,value)=>dialog.locator('[name="wf-prayer-'+group+'"][value="'+value+'"]').check();
+      const dialog=page.locator('.wf-prayer-settings'),select=(group,value)=>dialog.locator('[name="wf-prayer-'+group+'"][value="'+value+'"]').check();
+      const changeSettings=()=>dialog.locator('.wf-prayer-page-options > summary').click();
+      const saveAndBack=async()=>{
+        await dialog.locator('.btn-p').click();
+        assert.equal(await page.locator('#page-prayer-times.active').count(),1);
+        assert.ok(await dialog.locator('.wf-prayer-times').isVisible());
+        await back.click();
+        await dialog.waitFor({state:'detached'});
+      };
       const currentUrl=page.url();await context.setOffline(true);
       await dialog.locator('.wf-prayer-refs summary').click();
       assert.equal(await dialog.locator('.wf-prayer-refs dt').count(),5);
@@ -87,7 +106,7 @@ const base=path.resolve(__dirname,'..');
             const audio=window.fixtureAudio;
             return {duration:String(audio.duration),ready:audio.readyState,network:audio.networkState,paused:audio.paused,
               time:audio.currentTime,error:audio.error?.code||0,mp3:audio.canPlayType('audio/mpeg'),
-              status:document.querySelector('dialog [role=status]')?.textContent};
+              status:document.querySelector('.wf-prayer-settings [role=status]')?.textContent};
           });
           throw new Error('Adhan preview '+value+' ('+lang+') failed: '+JSON.stringify(media),{cause:error});
         }
@@ -95,12 +114,20 @@ const base=path.resolve(__dirname,'..');
         assert.equal(await page.evaluate(()=>window.fixtureAudio.paused),true);
       }
       assert.deepEqual(await dialog.locator('.wf-prayer-times dd').allTextContents(),originalTimes);
+      if(lang==='en'){
+        const manual=dialog.locator('.wf-prayer-listen-now');
+        const beforeManual=fetched.length;
+        await manual.click();
+        await page.waitForFunction(()=>Math.abs(window.fixtureAudio.duration-197)<1&&!window.fixtureAudio.paused);
+        assert.deepEqual(fetched.slice(beforeManual),['/assets/prayer/makkah-haram-clear.mp3']);
+        await manual.click();
+        assert.equal(await page.evaluate(()=>window.fixtureAudio.paused),true);
+      }
       // Future Dhuhr at 09:57 UTC. Cairo's morning recording must never play for it.
       await select('recording','cairo');
       const before=fetched.length;
       await page.clock.setSystemTime(new Date('2019-01-01T09:56:40Z'));
-      await dialog.locator('.btn-p').click();
-      await dialog.waitFor({state:'detached'});
+      await saveAndBack();
       const countdown=page.locator('.wf-prayer-remaining bdi'),first=await countdown.innerText();
       assert.match(first,/[:]/);
       await page.clock.fastForward(2000);assert.notEqual(await countdown.innerText(),first);
@@ -114,9 +141,8 @@ const base=path.resolve(__dirname,'..');
       assert.ok(/Europe\/Istanbul/.test(await dialog.locator('.wf-prayer-preview-meta').innerText()));
       if(lang==='en')assert.match(await dialog.locator('.wf-prayer-preview-next').innerText(),/Fajr · Tomorrow/);
       await page.evaluate(()=>{window.testActor='other';window.dispatchEvent(new Event('wf-account-access-change'));});
-      await dialog.waitFor({state:'detached'});
       assert.equal(await page.locator('.wf-prayer-notice').isHidden(),true);
-      await page.locator('#wfPrayerOpen').click();assert.equal(await dialog.locator('input[type=text]').inputValue(),'');
+      assert.equal(await dialog.locator('input[type=text]').inputValue(),'');
       assert.equal(await dialog.locator('[name=wf-prayer-mode]:checked').inputValue(),'off');assert.deepEqual(errors,[]);
       if(lang==='en'){
         // Dhuhr is due with the Makkah mode saved. The OS notification can finish after a user changes the recording.
@@ -139,11 +165,11 @@ const base=path.resolve(__dirname,'..');
       await dialog.locator('.wf-prayer-locate').click();
         await dialog.locator('.wf-prayer-times').waitFor();
         await select('mode','sound');await select('recording','adhan');
-        await dialog.locator('.btn-p').click();await dialog.waitFor({state:'detached'});
+        await saveAndBack();
         await page.clock.fastForward(25000);
         await page.waitForFunction(()=>typeof window.finishPrayerNotification==='function');
-        await page.locator('#wfPrayerOpen').click();await select('recording','cairo');
-        await dialog.locator('.btn-p').click();await dialog.waitFor({state:'detached'});
+        await page.locator('#wfPrayerOpen').click();await changeSettings();await select('recording','cairo');
+        await saveAndBack();
         await page.evaluate(async()=>{window.finishPrayerNotification();await Promise.resolve();});
         assert.deepEqual(await page.evaluate(()=>window.prayerAudioRequests),[]);
         assert.equal(await page.locator('.wf-prayer-notice').isHidden(),true);
@@ -151,7 +177,7 @@ const base=path.resolve(__dirname,'..');
         await page.evaluate(()=>{
           const original=window.fetch;
           window.fetch=(url,opts)=>{
-            if(String(url).endsWith('makkah-haram.mp3'))return Promise.resolve(new Response(null,{status:503}));
+            if(String(url).endsWith('makkah-haram-clear.mp3'))return Promise.resolve(new Response(null,{status:503}));
             if(String(url).endsWith('makkah-sai-excerpt.mp3'))return new Promise((resolve,reject)=>{
               window.pendingExcerpt=true;
               opts.signal.addEventListener('abort',()=>{window.excerptCancelled=true;reject(new DOMException('Cancelled','AbortError'));},{once:true});
@@ -159,10 +185,10 @@ const base=path.resolve(__dirname,'..');
             return original(url,opts);
           };
         });
-        await page.locator('#wfPrayerOpen').click();await select('recording','adhan');
+        await page.locator('#wfPrayerOpen').click();await changeSettings();await select('recording','adhan');
         await dialog.locator('.wf-prayer-listen').click();
         await page.waitForFunction(()=>window.pendingExcerpt);
-        await dialog.locator('.wf-prayer-close').click();await dialog.waitFor({state:'detached'});
+        await back.click();await dialog.waitFor({state:'detached'});
         assert.equal(await page.evaluate(()=>window.excerptCancelled),true);
         assert.equal(await page.locator('.wf-prayer-notice').isHidden(),true);
 

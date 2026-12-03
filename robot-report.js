@@ -96,7 +96,7 @@
   paths.pause='<path d="M8 5v14M16 5v14"/>';paths.minimize='<path d="M5 12h14"/>';
   const node=(tag,className,text)=>{const n=document.createElement(tag);if(className)n.className=className;if(text!=null)n.textContent=text;return n;};
   function icon(name){const n=node('span','wf-report-symbol');n.setAttribute('aria-hidden','true');n.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+(paths[name]||paths.report)+'</svg>';return n;}
-  const sheet=node('section','wf-robot-report-sheet');sheet.id='wfRobotReportSheet';sheet.hidden=true;sheet.setAttribute('role','region');sheet.setAttribute('aria-labelledby','wfRobotReportTitle');sheet.tabIndex=-1;
+  const sheet=node('dialog','wf-robot-report-sheet');sheet.id='wfRobotReportSheet';sheet.hidden=true;sheet.setAttribute('role','dialog');sheet.setAttribute('aria-modal','true');sheet.setAttribute('aria-labelledby','wfRobotReportTitle');sheet.tabIndex=-1;
   const toolbar=node('div','wf-report-toolbar');
   const minimize=node('button','wf-report-minimize'),minimizeText=node('span');
   const close=node('button','wf-report-close'),closeText=node('span');
@@ -135,7 +135,7 @@
   const voiceSetup=node('section','wf-report-voice'),voiceContent=node('div','wf-report-voice-content'),voiceTitleRow=node('div','wf-report-voice-title'),voiceTitle=node('strong'),voicePercent=node('bdi','wf-report-voice-percent'),voiceHint=node('p'),voiceMeter=node('div','wf-report-voice-meter');
   voiceSetup.hidden=true;voiceTitleRow.append(voiceTitle,voicePercent);voiceContent.append(voiceTitleRow,voiceHint,voiceMeter);voiceSetup.append(icon('download'),voiceContent);voiceMeter.append(node('span'));voiceMeter.setAttribute('role','progressbar');voiceMeter.setAttribute('aria-valuemin','0');voiceMeter.setAttribute('aria-valuemax','100');voiceTitle.setAttribute('role','status');voiceTitle.setAttribute('aria-live','polite');
   const footer=node('div','wf-report-footer'),play=node('button','wf-report-play'),playText=node('span'),stop=node('button','wf-report-stop'),stopText=node('span'),follow=node('button','wf-report-follow'),followText=node('span');play.type=stop.type=follow.type='button';play.append(icon('play'),playText);stop.append(icon('stop'),stopText);follow.append(icon('follow'),followText);footer.append(play,stop,follow);
-  body.append(voiceSetup);sheet.append(toolbar,head,footer,progress,body);card.append(sheet);
+  body.append(voiceSetup);sheet.append(toolbar,head,footer,progress,body);document.body.append(sheet);
   let locale='ar',segments=[],paragraphs=[],active=-1,following=true,speechState='ready',returnFocus=null,frame=0,snapshot=null,pendingPlayback={state:'ready'};
   const voiceStates=new Map();
   let preparation=null,minimized=false;
@@ -162,19 +162,6 @@
     play.disabled=!segments.length||action===null||silent;followText.textContent=following?L.follow:L.manual;follow.setAttribute('aria-pressed',String(following));
     stopText.textContent=L.stop;stop.disabled=!['preparing','speaking','paused'].includes(state);
     if(state==='finished'&&!setup.visible)progress.firstElementChild.style.width='100%';
-  }
-  function readingBounds(){
-    const viewport=window.visualViewport,top=viewport?.offsetTop||0,bottom=top+(viewport?.height||innerHeight);
-    const navbar=document.querySelector('.navbar')?.getBoundingClientRect();
-    const bottomNav=document.querySelector('#bottomNav')?.getBoundingClientRect();
-    return {top:Math.max(top,navbar?.height&&navbar.bottom<bottom/2?navbar.bottom:top)+20,
-      bottom:Math.min(bottom,bottomNav?.height&&bottomNav.top>top?bottomNav.top:bottom)-20};
-  }
-  function revealHeading(){
-    frame=0;if(sheet.hidden)return;
-    const bounds=readingBounds(),rect=head.getBoundingClientRect();
-    head.style.setProperty('--wf-report-scroll-top',bounds.top+'px');
-    if(rect.top<bounds.top||rect.bottom>bounds.bottom)head.scrollIntoView?.({block:'start',behavior:reduced()?'auto':'smooth'});
   }
   const summaryLabels={
     ar:['ملخّص اليوم','التقرير الكامل','بعض السجلات تحتاج إلى مراجعة.'],
@@ -239,13 +226,13 @@
     if(card.closest('[inert],[hidden]')){window.showToast?.(hiddenCardCopy[locale]||hiddenCardCopy.en,'in');return false;}
     minimized=false;const wasHidden=sheet.hidden;
     if(wasHidden)returnFocus=document.activeElement;
-    sheet.hidden=false;sheet.inert=false;sheet.removeAttribute('aria-hidden');card.dataset.reportExpanded='true';
+    sheet.hidden=false;sheet.inert=false;sheet.removeAttribute('aria-hidden');if(!sheet.open)sheet.showModal?.();
     document.documentElement.classList.add('wf-robot-report-open');
     syncRate();setState(pendingPlayback.state||'ready',pendingPlayback.reason);
-    window.dispatchEvent(new CustomEvent('wf-robot-report-visibility',{detail:{open:true,locale,inline:true}}));
+    window.dispatchEvent(new CustomEvent('wf-robot-report-visibility',{detail:{open:true,locale,inline:false}}));
     if(wasHidden){
       minimize.focus({preventScroll:true});
-      if(frame)cancelAnimationFrame(frame);frame=requestAnimationFrame(()=>{frame=0;if(active>=0&&following)followActive();else revealHeading();});
+      if(frame)cancelAnimationFrame(frame);frame=requestAnimationFrame(()=>{frame=0;if(active>=0&&following)followActive();else sheet.scrollTop=0;});
     }
     return true;
   }
@@ -258,9 +245,9 @@
     }
     // Publish the completed fold once, after the launcher can take focus.
     if(frame)cancelAnimationFrame(frame);frame=0;
-    sheet.hidden=true;sheet.setAttribute('aria-hidden','true');delete card.dataset.reportExpanded;
+    if(sheet.open)sheet.close();sheet.hidden=true;sheet.setAttribute('aria-hidden','true');delete card.dataset.reportExpanded;
     document.documentElement.classList.remove('wf-robot-report-open');
-    window.dispatchEvent(new CustomEvent('wf-robot-report-visibility',{detail:{open:false,minimized,locale,inline:true}}));
+    window.dispatchEvent(new CustomEvent('wf-robot-report-visibility',{detail:{open:false,minimized,locale,inline:false}}));
     const launcher=minimized?document.querySelector('#wfSpeechControlsReport'):null;
     const focusTarget=launcher?.isConnected&&!launcher.closest('[inert],[hidden]')?launcher:returnFocus;
     if(restoreFocus&&focusTarget?.isConnected&&!focusTarget.closest('[inert],[hidden]'))focusTarget.focus({preventScroll:true});
@@ -277,8 +264,8 @@
   }
   function followActive(){
     const paragraph=paragraphs[active];if(!paragraph||!following||sheet.hidden)return;
-    const r=paragraph.getBoundingClientRect(),bounds=readingBounds();
-    if(r.top<bounds.top||r.bottom>bounds.bottom)window.scrollBy?.({top:r.top-bounds.top,behavior:reduced()?'auto':'smooth'});
+    const r=paragraph.getBoundingClientRect(),bounds=sheet.getBoundingClientRect();
+    if(r.top<bounds.top||r.bottom>bounds.bottom)sheet.scrollBy?.({top:r.top-bounds.top,behavior:reduced()?'auto':'smooth'});
   }
   function boundary(detail){
     if(!snapshot||voiceSetupFor(voiceStates.get(locale),locale).visible)return;
@@ -301,7 +288,13 @@
   stop.addEventListener('click',()=>window.WFProgramSpeech?.stop?.());
   minimize.addEventListener('click',()=>dismiss(false));close.addEventListener('click',()=>dismiss(true));
   // Report text is part of the card, but never a carousel-next or speech action.
-  sheet.addEventListener('click',event=>event.stopPropagation());
+  sheet.addEventListener('cancel',event=>{event.preventDefault();dismiss(false);});
+  sheet.addEventListener('click',event=>{
+    event.stopPropagation();
+    if(event.target!==sheet)return;
+    const rect=sheet.getBoundingClientRect();
+    if(event.clientX<rect.left||event.clientX>rect.right||event.clientY<rect.top||event.clientY>rect.bottom)dismiss(false);
+  });
   card.addEventListener('click',event=>{
     if(sheet.hidden||sheet.contains(event.target))return;
     if(!event.target?.closest?.('button,a,input,select,textarea,summary,[role="button"],[role="link"],[contenteditable="true"]'))event.stopImmediatePropagation();
@@ -316,7 +309,7 @@
   function purge(){
     if(frame)cancelAnimationFrame(frame);frame=0;
     snapshotScope=null;fullView=null;snapshot=null;segments=[];paragraphs=[];preparation=null;minimized=false;returnFocus=null;following=true;active=-1;
-    pendingPlayback={state:'ready'};voiceStates.clear();sheet.hidden=true;sheet.inert=false;
+    pendingPlayback={state:'ready'};voiceStates.clear();if(sheet.open)sheet.close();sheet.hidden=true;sheet.inert=false;
     delete card.dataset.reportExpanded;document.documentElement.classList.remove('wf-robot-report-open');
     body.replaceChildren(voiceSetup);date.textContent=status.textContent=voiceHint.textContent='';voiceSetup.hidden=true;
     window.dispatchEvent(new CustomEvent('wf-robot-report-visibility',{detail:{open:false,minimized:false,locale}}));

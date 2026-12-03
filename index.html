@@ -6526,7 +6526,7 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
      <link rel="stylesheet" href="ui-identity.css?v=439">
      <link rel="stylesheet" href="accounts-access.css?v=429">
 <link rel="stylesheet" href="accounts-settings.css?v=2">
-<script src="accounts-policy.js?v=445" defer></script>
+<script src="accounts-policy.js?v=446" defer></script>
 <script src="accounts-data-policy.js?v=1" defer></script>
 <script src="accounts-core.js?v=282" defer></script>
 <script src="accounts-local-provider.js?v=1" defer></script>
@@ -6623,7 +6623,7 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
 <script src="topbar-dock.js?v=442" defer></script>
 <script src="arabic-report-speech.js?v=270" defer></script>
 <script src="turkish-report-speech.js?v=1" defer></script>
-<script src="robot-report.js?v=435" defer></script>
+<script src="robot-report.js?v=446" defer></script>
 <script src="robot-expression.js?v=1" defer></script>
 <script src="mark-voice.js?v=295" defer></script>
 <link rel="stylesheet" href="mark-help.css?v=270">
@@ -6705,17 +6705,19 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
 <script src="speech-controls.js?v=276" defer></script>
 <script src="vendor/adhan/adhan.umd.min.js?v=1" defer></script>
 <script src="vendor/tz-lookup/tz.js?v=1" defer></script>
-<link rel="stylesheet" href="prayer-card.css?v=445">
+<link rel="stylesheet" href="country-picker.css?v=446">
+<script src="country-picker.js?v=446" defer></script>
+<link rel="stylesheet" href="prayer-card.css?v=446">
 <link rel="stylesheet" href="friday-sermon.css?v=445">
 <script src="friday-sermon-sources.js?v=445" defer></script>
-<script src="prayer-card.js?v=445" defer></script>
+<script src="prayer-card.js?v=446" defer></script>
 <script src="friday-sermon.js?v=445" defer></script>
-<link rel="stylesheet" href="turkey-calendar.css?v=444">
-<script src="turkey-calendar.js?v=444" defer></script>
+<link rel="stylesheet" href="turkey-calendar.css?v=446">
+<script src="turkey-calendar.js?v=446" defer></script>
 <script src="greeting-carousel.js?v=445" defer></script>
 <script src="home-layout.js?v=2" defer></script>
 <script src="home-quick-tools.js?v=442" defer></script>
-<link rel="stylesheet" href="home-quick-tools.css?v=442">
+<link rel="stylesheet" href="home-quick-tools.css?v=446">
 <script src="home-dock.js?v=2" defer></script>
 <script src="home-customizer.js?v=4" defer></script>
 <script src="invoice-workspace.js?v=1" defer></script>
@@ -6723,9 +6725,9 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
 <script src="barcode-workspace.js?v=1" defer></script>
 <script src="touch-keyboard.js?v=281" defer></script>
 <script src="developer-profile.js?v=276" defer></script>
-<script src="app-updates.js?v=445" defer data-release="445"></script>
+<script src="app-updates.js?v=446" defer data-release="446"></script>
 <link rel="stylesheet" href="release-notes.css?v=317">
-<script src="release-notes.js?v=445" defer data-surface="main" data-release="445"></script>
+<script src="release-notes.js?v=446" defer data-surface="main" data-release="446"></script>
 <link rel="stylesheet" href="currency-calculator.css?v=11">
 <link rel="stylesheet" href="business-ui.css?v=1">
 <link rel="stylesheet" href="settings-responsive.css?v=6">
@@ -6746,13 +6748,13 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
 <link rel="stylesheet" href="business-overview.css?v=3">
 <link rel="stylesheet" href="app-identity.css?v=2">
 <link rel="stylesheet" href="settings-unified.css?v=3">
-<link rel="stylesheet" href="ui-motion.css?v=441">
+<link rel="stylesheet" href="ui-motion.css?v=446">
 <link rel="stylesheet" href="annual-sales.css?v=1">
 <link rel="stylesheet" href="robot-settings.css?v=5">
 <link rel="stylesheet" href="program-speech.css?v=5">
 <link rel="stylesheet" href="modules/chat/entry.css?v=443">
 <link rel="stylesheet" href="speech-controls.css?v=3">
-<link rel="stylesheet" href="robot-report.css?v=435">
+<link rel="stylesheet" href="robot-report.css?v=446">
 <link rel="stylesheet" href="developer-profile.css?v=274">
 <link rel="stylesheet" href="app-updates.css?v=439">
 <link rel="stylesheet" href="smart-card-settings.css?v=1">
@@ -15321,6 +15323,7 @@ function buildCountrySelect(selectEl, currentValue) {
       const selected = c.val === currentValue ? ' selected' : '';
       return `<option value="${wfEsc(c.val)}"${selected}>${wfEsc(label)}</option>`;
     }).join('');
+  window.WFCountryPicker?.mountLocalized(selectEl, defaultLabels[lang] || defaultLabels.en, lang);
 }
 
 
@@ -15574,7 +15577,8 @@ function editCo(id){
     selClientType(c.type||'external');
     setTimeout(()=>{
       const sv=(id,val)=>{const el=document.getElementById(id);if(el)el.value=val||'';};
-      sv('coName',c.name);sv('buyerName',c.buyerName);sv('coCountry',c.country);
+      sv('coName',c.name);sv('buyerName',c.buyerName);
+      buildCountrySelect(document.getElementById('coCountry'),c.country);
       sv('coProvince',c.province);sv('coCity',c.city);sv('coPhone',c.phone);
       sv('coEmail',c.email);sv('coWebsite',c.website);sv('coShowrooms',c.showrooms);
       const lp=document.getElementById('coLogoPrev');

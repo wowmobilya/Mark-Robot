@@ -20,6 +20,10 @@
  from {opacity:.7;translate:var(--wf-drawer-shift,-18px) 0;}
  to {opacity:1;translate:0 0;}
 }
+@keyframes wf-scroll-icon-in {
+ from {opacity:.72;translate:0 3px;scale:.94;}
+ to {opacity:1;translate:0 0;scale:1;}
+}
 
 @media screen and (prefers-reduced-motion:no-preference) {
  html:not([data-wf-motion="reduced"]) body :is(.page.active,.platform-page:not([hidden],#platform-page-settings),#sidebar.open > #wf-nav-main) {
@@ -32,7 +36,18 @@
  ) {animation:wf-turn-in var(--wf-turn-time) var(--wf-turn-ease)!important;}
  html:not([data-wf-motion="reduced"]) body :is(
    dialog[open]:not(.cad-room-viewer,.wf-designer-view,#wfSettingsDialog),.modal-ov.open > .modal
- ) {animation:wf-turn-in var(--wf-turn-time) var(--wf-turn-ease)!important;}
+ ) {animation:wf-window-in var(--wf-window-time) var(--wf-turn-ease)!important;}
+
+ @supports (animation-timeline:view()) {
+  html:not([data-wf-motion="reduced"]) body :is(
+   #sidebar .wf-group-icon svg,#sidebar .nav-icon svg,.wf-country-picker-choice .wf-country-picker-flag,
+   #wfHomeQuickTools .wf-quick-tool-icon svg
+  ) {
+   animation:wf-scroll-icon-in linear both;
+   animation-timeline:view(block);
+   animation-range:entry 5% cover 15%;
+  }
+ }
 
  html:not([data-wf-motion="reduced"]) body :is(#wfSettingsDialog[open],#platform-page-settings:not([hidden])) {
   transform-origin:50% 0;

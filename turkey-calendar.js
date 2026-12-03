@@ -320,6 +320,7 @@
       view.optionLanguage = locale;
     }
     view.country.value = country;
+    window.WFCountryPicker?.mountLocalized(view.country, labels.country, locale);
     if (view.optionYears !== locale + state.year) {
       const years = [...new Set([...Array.from({length:17}, (_,i) => 2020+i), state.year, state.year+1])].sort((a,b) => a-b);
       const number = new Intl.NumberFormat(locale, {useGrouping:false});

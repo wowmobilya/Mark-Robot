@@ -17,6 +17,9 @@ const load = file => fs.readFile(path.join(base, file), 'utf8');
     page.on('pageerror', error => errors.push(error.message));
     await page.route('**/*', route => {
       const url = new URL(route.request().url());
+      if (url.hostname === 'calendar-fixture.invalid' && /^\/assets\/country-flags\/[a-z]{2}\.svg$/.test(url.pathname)) {
+        return route.fulfill({contentType:'image/svg+xml',path:path.join(base,url.pathname.slice(1))});
+      }
       if (url.href === 'https://calendar-fixture.invalid/') return route.fulfill({contentType:'text/html',
         body:'<!doctype html><html lang="en"><meta name="viewport" content="width=device-width"><nav id="wf-nav-main"></nav><main id="mainContent">' + overview + '</section></main></html>'});
       const reply = (json,status=200) => route.fulfill({json,status,headers:{'Access-Control-Allow-Origin':'*'}});
@@ -43,16 +46,20 @@ const load = file => fs.readFile(path.join(base, file), 'utf8');
     const before = new Date('2027-05-15T09:59:55Z');
     await page.clock.install({time:before});
     await page.clock.pauseAt(new Date(before.getTime()+100));
-    for (const file of ['ui-identity.css','dashboard-visuals.css','robot-face.css','install-guide.css','operations-workspace.css','turkey-calendar.css']) await page.addStyleTag({content:await load(file)});
+    for (const file of ['ui-identity.css','dashboard-visuals.css','robot-face.css','install-guide.css','operations-workspace.css','turkey-calendar.css','country-picker.css','home-quick-tools.css']) await page.addStyleTag({content:await load(file)});
     await page.addStyleTag({content:'.page:not(.active){display:none}'});
     await page.addScriptTag({content:`window.showPage=(id,push=true)=>{
       if(!window.WFAccountPolicy.canRoute({role:'owner',status:'active'},id))return false;
       document.querySelectorAll('.page').forEach(node=>node.classList.toggle('active',node.id==='page-'+id));
       if(push)history.pushState({page:id},'', '#'+id);
     };`});
-    for (const file of ['accounts-policy.js','device-dialog.js','operations-workspace.js','robot-face.js','greeting-carousel.js','turkey-calendar.js']) await page.addScriptTag({content:await load(file)});
+    for (const file of ['accounts-policy.js','device-dialog.js','operations-workspace.js','robot-face.js','greeting-carousel.js','country-picker.js','turkey-calendar.js']) await page.addScriptTag({content:await load(file)});
 
     const card = page.locator('#wfTurkeyCalendar'), calendar = page.locator('#page-holidays');
+    const tools = page.locator('#wfHomeQuickTools');
+    await tools.evaluate(node => {node.hidden=false;node.querySelector('button').hidden=false;});
+    assert.ok((await tools.boundingBox()).y < (await card.boundingBox()).y);
+    await tools.evaluate(node => {node.hidden=true;});
     const face = page.locator('#wfGreetingRobot'), pager = page.locator('.wf-smart-page[aria-current=page]');
     assert.equal(await face.locator('svg.wf-robot-face').count(), 1);
     assert.equal(await pager.getAttribute('aria-controls'), 'wfGreetingRobot');
@@ -108,23 +115,34 @@ const load = file => fs.readFile(path.join(base, file), 'utf8');
     assert.equal(await selectedYear.inputValue(),'2028');
     assert.ok((await calendar.locator('li:has(time[datetime="2028-02-26"])').innerText()).includes('Eid al-Fitr'));
     await selectedYear.selectOption('2027');
-    await selectedCountry.selectOption('GB');
+    const chooseCountry = async name => {
+      await settings.locator('.wf-country-picker-trigger').click();
+      const picker = page.locator('#wfCountryPickerDialog');
+      await picker.getByRole('searchbox').fill(name);
+      const choice = picker.locator('.wf-country-picker-choice').first();
+      if (name === 'United Kingdom') {
+        assert.match(await choice.locator('img').getAttribute('src'),/\/gb\.svg$/);
+        await page.waitForFunction(() => document.querySelector('.wf-country-picker-choice img')?.naturalWidth > 0);
+      }
+      await choice.click();
+    };
+    await chooseCountry('United Kingdom');
     await calendar.getByText('2nd January',{exact:true}).waitFor();
     assert.match(await calendar.locator('.wf-calendar-source a').getAttribute('href'), /^https:\/\/www\.gov\.uk\//);
     assert.equal(await calendar.getByText('Scotland',{exact:true}).count(),1);
-    await selectedCountry.selectOption('FR');
+    await chooseCountry('France');
     await calendar.getByText('1er janvier',{exact:true}).waitFor();
-    await selectedCountry.selectOption('SY');
+    await chooseCountry('Syria');
     await calendar.getByText('Estimated',{exact:true}).waitFor();
     assert.match(await calendar.locator('.wf-calendar-source a').innerText(), /python-holidays/);
-    await selectedCountry.selectOption('GB');
+    await chooseCountry('United Kingdom');
     await calendar.getByText('2nd January',{exact:true}).waitFor();
     assert.equal(requested.filter(url=>url.includes('gov.uk')).length,1);
     await settings.getByRole('button',{name:/Use device region/}).click();
     assert.equal(await selectedCountry.inputValue(),'US');
     await calendar.getByRole('button',{name:'Try again'}).click();
     await calendar.getByText('No dates are published in this source for this country and year.').waitFor();
-    await selectedCountry.selectOption('TR');
+    await chooseCountry('Turkiye');
     await page.goBack();
     assert.equal(await calendar.isVisible(), false);
     assert.equal(await card.evaluate(node=>node===document.activeElement), true);
