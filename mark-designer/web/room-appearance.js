@@ -28,6 +28,7 @@
 
   const share = document.getElementById('room-header-share');
   const panel = document.getElementById('room-share-panel');
+  if (!share || !panel) return;
   // The viewer resolves guest permissions and checks the model before exposing its tools.
   function syncShare() {
     share.hidden = panel.hidden || !document.getElementById('room-share-link').value;

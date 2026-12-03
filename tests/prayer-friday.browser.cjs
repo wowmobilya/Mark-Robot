@@ -46,6 +46,11 @@ test('the Arabic smart card fits five actual prayer times at 320px and opens the
   assert.equal(await schedule.locator('time[datetime]').count(),5);
   assert.equal(await schedule.locator('.wf-prayer-home-icon svg').count(),5);
   assert.equal(await schedule.locator('[aria-current="time"] dt').innerText(),'الظهر');
+  assert.equal(await schedule.locator('[aria-current="time"]').evaluate(tile=>getComputedStyle(tile).boxShadow),'none');
+  const mosqueIcon=schedule.locator('[aria-current="time"] .wf-prayer-home-icon');
+  assert.deepEqual(await mosqueIcon.evaluate(icon=>[getComputedStyle(icon).backgroundColor,getComputedStyle(icon).borderTopColor]),['rgb(46, 98, 120)','rgb(165, 220, 232)']);
+  assert.equal(await schedule.locator('[aria-current="time"]').evaluate(tile=>getComputedStyle(tile).backgroundColor),
+    await schedule.locator('div:not([aria-current])').first().evaluate(tile=>getComputedStyle(tile).backgroundColor));
   assert.ok(await face.evaluate(node=>{
     const bounds=node.getBoundingClientRect();
     return [...node.querySelectorAll('button:not([hidden]), .wf-prayer-home-times > div')].every(child=>{
@@ -97,9 +102,33 @@ test('the Arabic smart card fits five actual prayer times at 320px and opens the
     assert.equal(await highlight(),state);
     assert.equal(await face.evaluate(node=>getComputedStyle(node).getPropertyValue('--prayer-accent').trim()),color);
   }
+  const countdown=face.locator('.wf-prayer-home-countdown');
+  const clock=countdown.locator('bdi');
+  assert.match(await countdown.innerText(),/اضبط موعد الجمعة في مسجدك/);
+  assert.equal(await clock.isVisible(),false);
+  await launch.click();
+  await section.locator('.wf-prayer-page-options > summary').click();
+  const mosqueTime=section.getByLabel('موعد صلاة الجمعة في مسجدك');
+  await mosqueTime.fill('13:30');
+  await section.locator('.btn-p').click();
+  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('wf.prayer.v1.'+JSON.stringify(['',window.actor]))).fridayTime),'13:30');
+  await section.locator('.sct-back-btn').click();
+  assert.equal(await countdown.getAttribute('data-friday'),'counting');
+  assert.match(await countdown.innerText(),/حتى صلاة الجمعة/);
+  assert.ok(await clock.isVisible());
+  assert.ok(await countdown.evaluate(node=>node.getBoundingClientRect().bottom<node.closest('#wfPrayer').getBoundingClientRect().bottom));
+  if(process.env.PRAYER_FRIDAY_COUNTDOWN_SCREENSHOT)await page.locator('.wf-greeting-flip').screenshot({path:process.env.PRAYER_FRIDAY_COUNTDOWN_SCREENSHOT});
+  await page.clock.setSystemTime(Date.parse('2026-12-04T10:29:58Z'));
+  await page.evaluate(()=>window.dispatchEvent(new Event('pageshow')));
+  assert.match(await clock.innerText(),/00:00:02/);
+  await page.clock.fastForward(2500);
+  assert.equal(await countdown.getAttribute('data-friday'),'');
+  assert.match(await countdown.innerText(),/الوقت المتبقي/);
+  assert.equal(await sermon.isVisible(),true);
   await page.clock.setSystemTime(new Date('2026-12-05T07:00:00Z'));
   await page.evaluate(()=>window.dispatchEvent(new Event('pageshow')));
   assert.equal(await sermon.isVisible(),false);
+  assert.equal(await countdown.getAttribute('data-friday'),'');
   await page.clock.setSystemTime(new Date('2026-12-04T07:00:00Z'));
   await page.evaluate(()=>{window.actor=null;window.dispatchEvent(new Event('wf-account-access-change'));});
   assert.equal(await sermon.isVisible(),false);

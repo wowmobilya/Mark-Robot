@@ -9,6 +9,7 @@ The owner explicitly requires the same Mark face, company branding, voice identi
 - Use the shared Syrian number/unit/currency formatter for semantic numeric fields. Preserve exact business values and identifiers.
 - Use the common bounded loudness pipeline. Respect mute, the user's chosen volume and playback controls. A louder result must retain headroom and the original timing/pitch.
 - Use Mark's existing face geometry. `assets/mark-face.svg` is the same face without its app-icon background; use it for frameless assistant surfaces.
+- Show selection with a full icon tile or a clear surface tint. Avoid single coloured edge stripes or underlines as the primary selected-state treatment. Keep functional timeline and progress indicators distinct.
 - Guide beginners with short, friendly, actionable explanations. Keep real permissions, provider availability and failures clear; preserve their drafts.
 - Each new recording needs an exact script, original-provider metadata, byte hash, decoder/playback checks and an auditory review record. Do not claim a perfect Syrian accent based on a label or a successful decode.
 

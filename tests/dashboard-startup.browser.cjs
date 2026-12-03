@@ -84,3 +84,30 @@ test('the startup cover carries update status across reload and yields to the da
  await cover.waitFor({state:'hidden'});
  await page.locator('#page-dashboard.active:visible,#wfAccountLock:not([hidden]):visible').first().waitFor();
 });
+
+test('black night palette follows the selected theme without flattening elevated surfaces',async t=>{
+ const root=path.resolve(__dirname,'..'),engine=process.env.BROWSER_ENGINE==='webkit'?webkit:chromium;
+ const browser=await engine.launch(engine===chromium?{executablePath:process.env.CHROMIUM_PATH}:{});
+ t.after(()=>browser.close());
+ const page=await browser.newPage({viewport:{width:390,height:844},serviceWorkers:'block',colorScheme:'light'});
+ await page.addInitScript(()=>localStorage.setItem('wf_theme','dark'));
+ await page.route('**/*',async route=>{
+   const url=new URL(route.request().url());
+   if(url.origin!=='https://mark-night.test')return route.abort();
+   const file=path.resolve(root,'.'+(url.pathname==='/'?'/index.html':url.pathname));
+   try{return await route.fulfill({path:file});}catch{return route.fulfill({status:404,body:''});}
+ });
+ await page.goto('https://mark-night.test/');
+ await page.locator('html[data-theme="dark"]').waitFor({state:'attached'});
+ const theme=()=>page.evaluate(()=>{
+    const element=document.documentElement;
+    const root=getComputedStyle(element);
+    return [root.getPropertyValue('--bg').trim(),root.getPropertyValue('--card').trim(),
+      getComputedStyle(document.body).backgroundColor,
+      getComputedStyle(document.querySelector('#mainContent')).getPropertyValue('--canvas').trim()];
+ });
+ assert.deepEqual(await theme(),['#000','#15191e','rgb(0, 0, 0)','#000']);
+ await page.evaluate(()=>toggleTheme());
+ await page.waitForFunction(()=>document.documentElement.dataset.theme==='light'&&getComputedStyle(document.body).backgroundColor!=='rgb(0, 0, 0)');
+ assert.notEqual((await theme())[0],'#000');
+});

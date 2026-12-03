@@ -21,9 +21,9 @@
     }
     :root[data-theme="dark"] {
       color-scheme: dark;
-      --paper: #111923;
+      --paper: var(--mark-night-base,#000);
       --ink: #e7edf5;
-      --surface: #1a2533;
+      --surface: var(--mark-night-surface,#15191e);
       --border: #324255;
       --accent: #a5cddd;
       --accent-ink: #a5cddd;
@@ -35,9 +35,9 @@
     @media (prefers-color-scheme: dark) {
       :root:not([data-theme="light"]) {
         color-scheme: dark;
-        --paper: #111923;
+        --paper: var(--mark-night-base,#000);
         --ink: #e7edf5;
-        --surface: #1a2533;
+        --surface: var(--mark-night-surface,#15191e);
         --border: #324255;
         --accent: #a5cddd;
         --accent-ink: #a5cddd;
@@ -212,9 +212,9 @@
     #room-ar-entry[hidden],html[data-room-empty] #room-ar-entry { display:none; }
     @media(max-width:40rem){ #room-ar-entry { inline-size:100%; } }
   </style>
-  <link rel="stylesheet" href="./room-appearance.css?v=441">
+  <link rel="stylesheet" href="../../mark-night.css?v=453"><link rel="stylesheet" href="./room-appearance.css?v=453">
   <script src="./orbit.js?v=408" defer></script>
-  <script src="./room-appearance.js?v=440" defer></script>
+  <script src="./room-appearance.js?v=453" defer></script>
   <script src="./room-ar.js?v=440" defer></script>
 </head>
 <body>
@@ -237,10 +237,6 @@
       </div>
     </header>
     <div class="room-layout">
-      <div id="room-ar-entry">
-        <p id="room-ar-guide">على الأجهزة الداعمة لتتبّع الأرضية، وجّه الكاميرا نحو الأرض ثم المس موضع القطعة لعرضها بحجم التصميم.</p>
-        <div class="room-action"><svg class="room-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 7.5h4L10 5h4l2 2.5h4a1 1 0 0 1 1 1V18a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8.5a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="3.25"/></svg><div id="ar-launcher"></div></div>
-      </div>
       <figure>
         <div id="room-empty" hidden>
           <strong>افتح تصميمًا للمعاينة</strong>
@@ -252,15 +248,15 @@
           <canvas id="ar-orbit" tabindex="0" aria-label="معاينة القطعة ثلاثية الأبعاد" aria-describedby="orbit-help"></canvas>
         </div>
         <figcaption id="orbit-help"><span>معاينة ثلاثية الأبعاد · اسحب لتدوير القطعة</span><div class="viewport-tools" role="group" aria-label="زاوية العرض والتقريب">
-            <select id="room-view-angle" aria-label="اتجاه النظر">
+            <div class="room-view-actions"><select id="room-view-angle" aria-label="اتجاه النظر">
               <option value="orbit">منظور حر</option><option value="top">علوي +Z</option>
               <option value="bottom">سفلي −Z</option><option value="front">أمامي</option><option value="side">جانبي</option>
             </select>
             <button id="room-reset" type="button"><svg class="room-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg><span>إعادة المنظر</span></button>
             <button id="room-zoom-in" type="button" aria-label="تقريب المشهد"><svg class="room-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
             <button id="room-zoom-out" type="button" aria-label="إبعاد المشهد"><svg class="room-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
-            <button id="room-dimensions" type="button">الأبعاد</button><button id="room-share-shortcut" type="button">مشاركة وQR</button><button id="room-export" type="button"><svg class="room-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M5 16v4h14v-4"/></svg><span>حفظ صورة</span></button><button id="room-expand" type="button" aria-pressed="false"><svg class="room-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4"/></svg><span id="room-expand-label">ملء الشاشة</span></button>
-          </div></figcaption>
+            </div><div class="room-model-actions"><button id="room-dimensions" type="button">الأبعاد</button><button id="room-share-shortcut" type="button">مشاركة وQR</button><button id="room-export" type="button"><svg class="room-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M5 16v4h14v-4"/></svg><span>حفظ صورة</span></button><button id="room-expand" type="button" aria-pressed="false"><svg class="room-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4"/></svg><span id="room-expand-label">ملء الشاشة</span></button>
+          </div></div></figcaption>
         <div id="room-explode-controls" role="group" aria-labelledby="room-explode-label">
           <label for="room-explode" id="room-explode-label">تفكيك القطع</label>
           <span id="room-explode-value" aria-hidden="true">٠٪</span>
@@ -276,6 +272,10 @@
           <form method="dialog"><button type="submit">إغلاق</button></form>
         </dialog>
       </figure>
+      <div id="room-ar-entry">
+        <p id="room-ar-guide">على الأجهزة الداعمة لتتبّع الأرضية، وجّه الكاميرا نحو الأرض ثم المس موضع القطعة لعرضها بحجم التصميم.</p>
+        <div class="room-action"><svg class="room-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 7.5h4L10 5h4l2 2.5h4a1 1 0 0 1 1 1V18a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8.5a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="3.25"/></svg><div id="ar-launcher"></div></div>
+      </div>
       <section class="room-controls" aria-labelledby="dimensions-title">
         <p id="room-export-status" role="status" hidden></p>
         <h2 id="dimensions-title" class="room-heading"><svg class="room-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m3 16 13-13 5 5L8 21zM8 11l2 2m1-5 2 2m1-5 2 2"/></svg>أبعاد التصميم</h2>

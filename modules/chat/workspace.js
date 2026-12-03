@@ -304,11 +304,12 @@
     }
     const app=el('section',null,'wf-chat'),side=el('aside',null,'wf-chat-side'),sideTools=el('div',null,'wf-chat-sidebar-tools'),roomList=el('div',null,'wf-chat-rooms'),
       main=el('section',null,'wf-chat-main'),head=el('header',null,'wf-chat-head'),browse=el('div',null,'wf-chat-browse'),selection=el('div',null,'wf-chat-selection'),
-      feedBox=el('div',null,'wf-chat-feed'),paging=el('div',null,'wf-chat-paging'),indicators=el('div',null,'wf-chat-indicators'),composer=el('div',null,'wf-chat-composer'),
+      feedBox=el('div',null,'wf-chat-feed'),paging=el('div',null,'wf-chat-paging'),indicators=el('span',null,'wf-chat-indicators'),composer=el('div',null,'wf-chat-composer'),
       status=el('div',null,'wf-chat-status'),draft=el('textarea'),draftInfo=el('div',null,'wf-chat-draft-info'),mentions=el('div',null,'wf-chat-mentions'),sendTools=el('div',null,'wf-chat-send-tools');
+    let typingIndicatorTimer=0;
     status.setAttribute('role','status');indicators.setAttribute('role','status');feedBox.setAttribute('role','log');feedBox.setAttribute('aria-live','off');
     const thread=el('div',null,'wf-chat-thread'),leadingTools=el('div',null,'wf-chat-leading-tools'),emojiTools=el('div',null,'wf-chat-emoji-tools'),trailingTools=el('div',null,'wf-chat-trailing-tools'),inputShell=el('div',null,'wf-chat-input-shell');
-    draft.maxLength=8000;draft.rows=1;draft.dir='auto';draft.dataset.wfNativeKeyboard='';app.append(side,main);side.append(sideTools,roomList);main.append(head,browse,selection,thread,indicators,composer,status);thread.append(feedBox,paging);composer.append(draftInfo,mentions,sendTools);inputShell.append(emojiTools,draft,leadingTools);sendTools.append(inputShell,trailingTools);container.append(app);
+    draft.maxLength=8000;draft.rows=1;draft.dir='auto';draft.dataset.wfNativeKeyboard='';app.append(side,main);side.append(sideTools,roomList);main.append(head,browse,selection,thread,composer,status);thread.append(feedBox,paging);composer.append(draftInfo,mentions,sendTools);inputShell.append(emojiTools,draft,leadingTools);sendTools.append(inputShell,trailingTools);container.append(app);
     const incoming=el('div',null,'wf-chat-incoming');
     feedBox.dataset.chatTimeline='room';
     feedBox.addEventListener('wf-chat-call-history',()=>{if(feed&&roomNow(room?.id))redrawTimeline();});
@@ -722,7 +723,7 @@
       }else if(flush&&room&&written&&plainComposer()&&!sending)saveDraft(room.id,draft.value);
       clearTimer();stopRecord();targeting=null;reportedRead='0';reportingRead=null;pendingIncoming=0;unreadStart=null;generation++;feedSeq++;room=null;feed=null;members=[];memberRoom='';memberLoad=null;before=null;stack=[];filter='';query='';lastFeed='';written=false;
       callUI?.selectRoom?.(null)?.catch?.(()=>{});selected.clear();reply=null;lostReply=false;contextOrigin=null;editing=null;attached=null;productionDraft=null;draft.value='';mentions.replaceChildren();head.replaceChildren();browse.replaceChildren();selection.replaceChildren();feedBox.replaceChildren(el('p',t('choose'),'wf-collab-empty'));
-      feedBox.style.removeProperty('background-image');feedBox.dataset.wallpaper='plain';delete feedBox.dataset.markPaper;pagingView='';paging.replaceChildren();indicators.replaceChildren();composer.hidden=true;status.textContent='';showScreen('rooms');drawRooms();
+      feedBox.style.removeProperty('background-image');feedBox.dataset.wallpaper='plain';delete feedBox.dataset.markPaper;pagingView='';paging.replaceChildren();clearTimeout(typingIndicatorTimer);indicators.replaceChildren();indicators.removeAttribute('title');composer.hidden=true;status.textContent='';showScreen('rooms');drawRooms();
     }
     async function openRoom(id,target){
       const next=rooms.find(r=>r.id===id);if(!next){status.textContent=t('denied');return;}
@@ -806,7 +807,7 @@
       addAvatar(titleBox,room);
       const titleText=el(canOpenProfile?'span':'div',null,'wf-chat-room-title-text'),name=el(canOpenProfile?'span':'h3',roomName(room),'wf-chat-room-title-name');
       name.dir='auto';name.title=roomName(room);
-      const nameLine=el('span',null,'wf-chat-company-name');nameLine.append(name);setCompanyBadge(nameLine,room);
+      const nameLine=el('span',null,'wf-chat-company-name');nameLine.append(name);setCompanyBadge(nameLine,room);nameLine.append(indicators);
       titleText.append(nameLine,el('small',activityLabel()||roomKind(room)));titleBox.append(titleText);head.append(titleBox);
       if(hadContactFocus&&canOpenProfile)titleBox.focus();
       updateContactProfile();
@@ -923,7 +924,15 @@
         else if(!first)restoreReading(position);
       }
       scheduleExpiry();
-      drawPaging();indicators.textContent=!result._sync?.stale&&result.typing?.length?result.typing.map(p=>p.name).join(language==='ar'?'، ':', ')+' · '+t('typing'):'';
+      drawPaging();
+      const typing=!result._sync?.stale&&result.typing?.length
+        ?result.typing.map(p=>p.name).join(language==='ar'?'، ':', ')+' · '+t('typing'):'';
+      clearTimeout(typingIndicatorTimer);
+      if(indicators.textContent!==typing)indicators.textContent=typing;
+      if(typing){
+        indicators.title=typing;
+        typingIndicatorTimer=setTimeout(()=>{indicators.replaceChildren();indicators.removeAttribute('title');},7000);
+      }else indicators.removeAttribute('title');
       if(durable.size)pendingStatus();
       else status.textContent='';wallpaper(id,result.prefs).catch(()=>{});
       acknowledgeVisible();

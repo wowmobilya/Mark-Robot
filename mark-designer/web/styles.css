@@ -25,3 +25,31 @@ header{padding-block-start:max(17px,env(safe-area-inset-top));padding-left:max(5
 @media(prefers-reduced-motion:reduce){.mark-job .job-face,.mark-job .job-eyes,.mark-job .job-mouth{animation:none!important}}
 .mode-notice{font-size:14px;margin:0 0 14px;background:#fff8eb;border:1px solid #e7d6b5;border-radius:9px;padding:9px 12px;color:#5d4929}#localAiSetup{margin-top:10px}#localAiSetup button{font-size:12px}
 a[rel="ar"][data-room-start]::after { content: attr(aria-label); }
+
+/* The main workspace is the authoritative theme when Designer is embedded. */
+@media screen {
+  :root[data-theme="dark"] {
+    --ink:var(--mark-night-ink,#edf2f7);
+    --muted:var(--mark-night-muted,#b3bfcc);
+    --edge:var(--mark-night-line,#3a4651);
+    --paper:var(--mark-night-base,#000);
+    --night:var(--mark-night-surface,#15191e);
+    --designer-raised:var(--mark-night-raised,#1e252c);
+    color-scheme:dark;
+  }
+  :root[data-theme="dark"] :is(.panel,.secondary,.orbitbar button,.drawing #renderState) {
+    background:var(--night);
+    color:var(--ink);
+    border-color:var(--edge);
+  }
+  :root[data-theme="dark"] :is(input:not([type=checkbox]):not([type=file]):not([type=range]),select,textarea) {
+    background:var(--designer-raised);
+    color:var(--ink);
+    border-color:var(--edge);
+  }
+  :root[data-theme="dark"] :is(.text-button,.upload-icon) { color:var(--mark-night-accent,#a5cddd); }
+  :root[data-theme="dark"] .switch button[aria-pressed=true] {
+    background:var(--mark-night-selection,#203a49);
+    color:var(--mark-night-ink,#edf2f7);
+  }
+}

@@ -19,6 +19,7 @@ test('room appearance follows system or workspace without a second theme control
       const src=handoff(spec, origin + '/');
       return route.fulfill({body:`<!doctype html><html data-theme="dark"><iframe src="${src}"></iframe></html>`,contentType:'text/html'});
     }
+    if (filename === 'mark-night.css') return route.fulfill({path:path.resolve(viewer, '../../mark-night.css')});
     if (filename === 'mark-face.svg') return route.fulfill({path:path.resolve(viewer, '../../assets/mark-face.svg')});
     return route.fulfill({path:path.join(viewer,filename)});
   });
@@ -49,11 +50,12 @@ test('room appearance follows system or workspace without a second theme control
   await page.goto(origin+'/workspace.html');
   const framed=page.frameLocator('iframe');
   const mode=()=>framed.locator('html').evaluate(node=>[
-    getComputedStyle(node).colorScheme,getComputedStyle(node).getPropertyValue('--surface').trim()
+    getComputedStyle(node).colorScheme,getComputedStyle(node).getPropertyValue('--paper').trim(),
+    getComputedStyle(node).getPropertyValue('--surface').trim()
   ]);
   await framed.locator('html[data-theme="dark"]').waitFor({state:'attached'});
-  assert.deepEqual(await mode(),['dark','#1a2533']);
+  assert.deepEqual(await mode(),['dark','#000','#15191e']);
   await page.evaluate(()=>{document.documentElement.dataset.theme='light';});
   await framed.locator('html[data-theme="light"]').waitFor({state:'attached'});
-  assert.deepEqual(await mode(),['light','#fff']);
+  assert.deepEqual(await mode(),['light','#f5f6f8','#fff']);
 });

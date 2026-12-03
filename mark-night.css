@@ -1,0 +1,11 @@
+/* Mark dark appearance roles. Apply only to an explicitly selected dark theme. */
+:root {
+  --mark-night-base: #000;
+  --mark-night-surface: #15191e;
+  --mark-night-raised: #1e252c;
+  --mark-night-line: #3a4651;
+  --mark-night-ink: #edf2f7;
+  --mark-night-muted: #b3bfcc;
+  --mark-night-accent: #a5cddd;
+  --mark-night-selection: #203a49;
+}

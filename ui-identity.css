@@ -26,7 +26,6 @@
  html #sidebar .nav-icon .wf-ui-icon{width:20px;height:20px;color:inherit!important}
  html #sidebar .nav-item:hover{background:var(--ui-soft)!important;border-color:var(--border)!important;color:var(--text)!important}
  html #sidebar .nav-item.active{background:var(--ui-soft)!important;border-color:var(--border)!important;color:var(--text)!important;box-shadow:0 4px 12px rgba(32,50,75,.06)!important}
- html #sidebar .nav-item.active::before{content:"";position:absolute;inset-inline-start:0;top:17px;bottom:17px;width:3px;border-radius:4px;background:var(--ui-accent)}
  html #sidebar .nav-item.active .nav-icon{background:#3a5071!important;color:#fff!important;box-shadow:0 4px 9px rgba(35,54,80,.16)}
  html #sidebar .nav-item.active .wf-ui-icon{color:inherit!important}
  html #sidebar .nav-item .nav-badge{min-width:23px;height:22px;display:grid;place-items:center;padding:0 6px;background:var(--card)!important;border:1px solid var(--border);color:var(--text2)!important;font-size:10px!important;font-weight:750;border-radius:8px}
@@ -393,7 +392,17 @@ html body #wfSidebarClose:hover{background:var(--ui-soft);border-color:var(--ui-
   --gold2:#3f7c94; --ui-soft:#fafcfd; --gold-light:var(--ui-soft);
   --wf-icon-ink:1.75; --wf-icon-compact:20px; --wf-icon-prominent:22px;
  }
- html[data-theme="dark"] { --ui-accent:#a5cddd; --ui-soft:#203d49; --gold-light:var(--ui-soft); --gold2:#a5cddd; }
+ html[data-theme="dark"] {
+  color-scheme:dark;
+  --bg:var(--mark-night-base,#000); --nav:var(--mark-night-surface,#15191e);
+  --card:var(--nav); --input:var(--mark-night-raised,#1e252c);
+  --text:var(--mark-night-ink,#edf2f7); --text2:var(--mark-night-muted,#b3bfcc);
+  --muted:var(--text2); --border:var(--mark-night-line,#3a4651);
+  --ui-accent:var(--mark-night-accent,#a5cddd); --ui-soft:var(--mark-night-selection,#203a49);
+  --gold-light:var(--ui-soft); --gold2:var(--ui-accent);
+ }
+ html[data-theme="dark"], html[data-theme="dark"] body {background:var(--bg)!important;}
+ html[data-theme="dark"] body :is(.navbar,#sidebar,.bottom-nav) {background-color:var(--nav)!important;}
  html body #sidebar .nav-item.active { background:var(--ui-soft)!important; border-color:var(--brand-primary)!important; }
  html body #sidebar .nav-item.active .nav-icon,
  html body #bottomNav #bnavCircle {

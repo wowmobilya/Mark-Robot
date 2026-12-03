@@ -1,4 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 480" fill="none" stroke="#000" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <pattern id="draft-grid" width="20" height="20" patternUnits="userSpaceOnUse">
+      <path d="M20 0H0v20" stroke-width=".55"/>
+      <circle cx="1" cy="1" r=".85" fill="#000" stroke="none"/>
+    </pattern>
+  </defs>
+  <path d="M0 0h800v480H0z" fill="url(#draft-grid)" stroke="none" opacity=".32"/>
   <g stroke-width="1.4">
     <!-- Isometric outline and rebate of a timber corner. -->
     <path d="m-55 134 144-83 143 82-144 83z M-55 134v17l143 82 144-83v-17 M88 216v17"/>
@@ -13,5 +20,14 @@
     <path d="m572 365 134 78m-136-86v14m136 65v14m-131-87-7 4m141 73-7 4"/>
     <path d="M71 268h34m-17-13v26m591-47h20m-10-10v21"/>
     <path stroke-dasharray="6 5" d="m-24 206 292-169M87 42v222m465 119 256-148m-99 30v144"/>
+  </g>
+  <g stroke-width="1.1">
+    <!-- Orthographic plan with dashed centrelines and dimension extensions. -->
+    <rect x="289" y="39" width="176" height="78" rx="13"/>
+    <path d="M289 39V21m176 18V21M280 25h196m-190-4 7 7m169-7 7 7M466 39h28m-28 78h28m-6-85v94m-4-90 8 7m-8 70 8 7"/>
+    <path d="M275 78h205M377 30v96" stroke-dasharray="9 4 2 4" opacity=".65"/>
+    <!-- Radius construction line and an engineering angle at the drawing edge. -->
+    <path d="M624 103h122M641 120V25m0 78 80-63m-38 63a42 42 0 0 0-9-26m39-34 8-3-3 9"/>
+    <path d="M144 368h115v52H144zM156 355h90m-90-5v10m90-10v10m-29 60v18m16-18v18m-83-45h103" opacity=".7"/>
   </g>
 </svg>

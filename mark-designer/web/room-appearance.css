@@ -124,3 +124,30 @@ html { scroll-padding-block: 12px; }
 
 #ar-launcher a[rel="ar"][data-room-start]::after { content: attr(aria-label); }
 .room-header-tools:not(:has(#room-header-share:not([hidden]))) { display: none; }
+
+/* Keep camera placement, view navigation and model actions in separate groups. */
+.room-layout { align-items: start; }
+#orbit-help .viewport-tools { display: grid; inline-size: 100%; gap: .45rem; }
+.room-view-actions, .room-model-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .35rem;
+  min-inline-size: 0;
+}
+.room-model-actions { padding-block-start: .45rem; border-block-start: 1px solid var(--border); }
+.room-view-actions :is(select,button), .room-model-actions button { flex: 0 1 auto; }
+.room-view-actions #room-view-angle { flex: 1 1 7rem; }
+.room-model-actions button { flex: 1 1 auto; }
+#ar-measurements { border-inline-start: 0; background: var(--paper); }
+#room-ar-entry .room-action { width: 100%; }
+#ar-launcher { justify-items: stretch; }
+html:not([data-immersive]) #room-explode-controls { background: var(--paper); }
+@media (max-width: 55.99rem) {
+  .room-layout { grid-template-columns: minmax(0,1fr); }
+  html:not([data-immersive]) #ar-orbit { block-size: clamp(12rem,43dvh,29rem); }
+  #orbit-help { padding: .45rem; }
+}
+@media (max-width: 24rem) {
+  .room-view-actions { gap: .25rem; }
+}

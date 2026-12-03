@@ -14,7 +14,7 @@
     'invoice-archive': {ar:'أرشيف الفواتير',tr:'Fatura arşivi',en:'Invoice archive',fr:'Archives des factures',ru:'Архив счетов'},
     'workflows': {ar:'سير العمل الذكي',tr:'Akıllı iş akışları',en:'Smart workflows',fr:'Parcours de travail',ru:'Умные процессы'},
     'mark-designer': {ar:'مارك ديزاينر',tr:'Mark Designer',en:'Mark Designer',fr:'Mark Designer',ru:'Mark Designer'},
-    'cad': {ar:'مارك كاد',tr:'Mark CAD',en:'Mark CAD',fr:'Mark CAD',ru:'Mark CAD'},
+    'cad': {ar:'مارك كاد',tr:'Mark CAD',en:'Mark CAD',fr:'Mark CAD',ru:'Марк КАД'},
     'manufacturing': {ar:'بطاقات التصنيع',tr:'Üretim fişleri',en:'Manufacturing tickets',fr:'Fiches de fabrication',ru:'Производственные задания'},
     'material-library': {ar:'مكتبة المواد والخامات',tr:'Malzeme kütüphanesi',en:'Material library',fr:'Bibliothèque des matières',ru:'Библиотека материалов'},
     'cost-analysis': {ar:'تحليل الكلفة والربح',tr:'Maliyet ve kâr analizi',en:'Cost and profit analysis',fr:'Analyse des coûts et des bénéfices',ru:'Анализ себестоимости и прибыли'},

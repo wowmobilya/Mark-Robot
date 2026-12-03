@@ -10,11 +10,11 @@
     background: var(--canvas);
   }
   [data-theme="dark"] :is(#mainContent,dialog.cad-room-viewer) {
-    --paper: #192832;
-    --canvas: #101c23;
-    --hairline: #334750;
-    --ink: #e5eff0;
-    --wash: #253b45;
+    --paper: var(--mark-night-surface,#15191e);
+    --canvas: var(--mark-night-base,#000);
+    --hairline: var(--mark-night-line,#3a4651);
+    --ink: var(--mark-night-ink,#edf2f7);
+    --wash: var(--mark-night-raised,#1e252c);
   }
   html body #mainContent .page :is(.co-card,.pr-card-new,.inv-card,.client-type-step-card,.card,.wf-insight-card) {
     background: var(--paper) !important;

@@ -548,6 +548,32 @@
     ['The dashboard loads drawing tools when you open CAD. You can retry if the first load fails.','تحمّل لوحة التحكم أدوات الرسم عند فتح كاد، ويمكنك إعادة المحاولة إذا انقطع التحميل.','Çizim araçları CAD açıldığında yüklenir. Yükleme başarısız olursa yeniden deneyebilirsiniz.','Les outils de dessin se chargent à l’ouverture de la CAO. Vous pouvez réessayer en cas d’échec.','Инструменты загружаются при открытии CAD. При сбое загрузку можно повторить.']
   ];
   const releases={
+    '453':{
+      main:{
+        intro:['A clearer mark for the next prayer.','تمييز أوضح للصلاة القادمة.','Sıradaki namaz için daha belirgin bir simge.','Un repère plus clair pour la prochaine prière.','Более заметное обозначение следующей молитвы.'],
+        entries:[
+          ['Live typing indicator','مؤشر الكتابة في مارك شات','Canlı yazma göstergesi','Indicateur de saisie','Индикатор набора текста'],
+          ['Three dots beside the conversation name show when a participant is typing.','تظهر ثلاث نقاط بجانب اسم المحادثة عند كتابة أحد المشاركين.','Bir katılımcı yazarken sohbet adının yanında üç nokta görünür.','Trois points s’affichent à côté du nom de la conversation quand un participant écrit.','Три точки рядом с названием чата показывают, что участник печатает.'],
+          ['Black night appearance','الوضع الليلي بخلفية سوداء','Siyah gece görünümü','Mode nuit sur fond noir','Ночной режим с чёрным фоном'],
+          ['In dark mode, Mark uses a black background, raised charcoal panels and the same Mark blue for active controls.','في الوضع الليلي تظهر خلفية سوداء وبطاقات فحمية، مع أزرق مارك للأزرار النشطة.','Karanlık modda siyah zemin, koyu gri paneller ve etkin kontrollerde Mark mavisi kullanılır.','En mode nuit, le fond est noir, les panneaux sont anthracite et les commandes actives gardent le bleu Mark.','В тёмном режиме используется чёрный фон, угольные панели и фирменный синий цвет активных элементов.'],
+          ['Prayer icons and Friday countdown','رموز الصلاة وعدّاد الجمعة','Namaz simgeleri ve cuma sayacı','Icônes de prière et compte à rebours du vendredi','Значки молитв и отсчёт до пятничной молитвы'],
+          ['A soft ring marks only the next prayer’s icon. On Friday, the card can count down to the mosque time saved in prayer settings.','تظهر حلقة خفيفة حول رمز الصلاة القادمة فقط. ويوم الجمعة يمكن للبطاقة العدّ حتى موعد المسجد المحفوظ في إعدادات المواقيت.','Sıradaki namazın simgesini ince bir halka gösterir. Cuma günü kart, ayarlara kaydedilen cami saatine geri sayabilir.','Un anneau souligne l’icône de la prochaine prière. Le vendredi, la carte peut décompter jusqu’à l’heure de la mosquée enregistrée.','Значок следующей молитвы отмечен кольцом. По пятницам карточка может отсчитывать время до сохранённого времени молитвы в мечети.'],
+          ['Mark CAD workspace','مساحة مارك كاد','Mark CAD çalışma alanı','Espace Mark CAD','Рабочая область Mark CAD'],
+          ['The sofa preview stays visible while editing, and swipes move between tool pages. Draw from your measurements or open the manufacturing stages. Tap the active view mode again to expand it.','تبقى معاينة الكنب ظاهرة أثناء التعديل، وتتنقل بالسحب بين صفحات الأدوات. ارسم من مقاساتك أو افتح مراحل التصنيع. اضغط وضع العرض النشط مرة أخرى لتوسيعه.','Düzenlerken kanepe önizlemesi görünür; araç sayfaları arasında kaydırın. Ölçülerinizden çizin veya üretim aşamalarını açın. Etkin görünümü büyütmek için tekrar dokunun.','L’aperçu du canapé reste visible pendant les modifications. Balayez les pages d’outils, dessinez selon vos mesures ou ouvrez les étapes de fabrication. Touchez à nouveau le mode actif pour l’agrandir.','Предпросмотр дивана остаётся видимым при редактировании. Листайте страницы инструментов, рисуйте по своим размерам или откройте этапы изготовления. Нажмите активный режим ещё раз, чтобы увеличить просмотр.'],
+          ['Coffee tables and room preview','طاولات الوسط ومعاينة الغرفة','Orta sehpalar ve oda önizlemesi','Tables basses et aperçu dans la pièce','Журнальные столики и просмотр в комнате'],
+          ['The Coffee tables category has a shorter name. The room preview places the model first on phones and groups the controls below.','اسم القسم صار «طاولات وسط». في معاينة الغرفة يظهر الموديل أولًا على الهاتف، والأدوات مرتّبة تحته.','Bölüm adı artık Orta sehpalar. Telefonda oda önizlemesi önce modeli, sonra araçları gösterir.','La catégorie s’appelle Tables basses. Sur téléphone, l’aperçu présente le modèle puis les commandes.','Раздел называется «Журнальные столики». На телефоне сначала видна модель, затем элементы управления.']
+        ]
+      },
+      admin:{
+        intro:['Admin selections are easier to scan.','اختيارات أدمين أوضح بصريًا.','Yönetim seçimleri daha kolay fark edilir.','Les éléments sélectionnés sont plus faciles à repérer.','Выбранные элементы администрирования легче заметить.'],
+        entries:[
+          ['Black night appearance','الوضع الليلي بخلفية سوداء','Siyah gece görünümü','Mode nuit sur fond noir','Ночной режим с чёрным фоном'],
+          ['In dark mode, Mark uses a black background, raised charcoal panels and the same Mark blue for active controls.','في الوضع الليلي تظهر خلفية سوداء وبطاقات فحمية، مع أزرق مارك للأزرار النشطة.','Karanlık modda siyah zemin, koyu gri paneller ve etkin kontrollerde Mark mavisi kullanılır.','En mode nuit, le fond est noir, les panneaux sont anthracite et les commandes actives gardent le bleu Mark.','В тёмном режиме используется чёрный фон, угольные панели и фирменный синий цвет активных элементов.'],
+          ['Navigation appearance','مظهر التنقّل','Gezinme görünümü','Apparence de la navigation','Оформление навигации'],
+          ['The current destination is highlighted through its tile and icon.','يظهر القسم المفتوح بتمييز متناسق على البطاقة ورمزها.','Etkin bölüm kartı ve simgesiyle vurgulanır.','La section ouverte est mise en valeur par sa carte et son icône.','Текущий раздел выделяется оформлением карточки и значка.']
+        ]
+      }
+    },
     '452':{
       main:{
         intro:['Mark uses a consistent icon family across sections.','أقسام مارك تتشارك نمطًا واحدًا للرموز.','Mark bölümleri ortak bir simge biçimi kullanıyor.','Les sections de Mark partagent une même famille d’icônes.','Разделы Mark используют единую систему значков.'],

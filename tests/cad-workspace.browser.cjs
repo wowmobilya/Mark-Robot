@@ -4,7 +4,7 @@ const assert=require('node:assert/strict');
 const path=require('node:path');
 const {chromium,firefox,webkit}=require('playwright');
 const root=path.resolve(__dirname,'..');
-const scripts=['cad-core.js','cad-copy.js','cad-workspace.js'];
+const scripts=['mark-section-icons.js','cad-core.js','cad-copy.js','cad-workspace.js'];
 async function fixture(t,{width=1100,height=850,language='en',capability=false,cloud=false,drawerOpen=true,canvasRoute=false,companyAi=false}={}){
   const engine={chromium,firefox,webkit}[process.env.BROWSER_ENGINE||'chromium'];
   const browser=await engine.launch(engine===chromium?{executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium'}:{});
@@ -1911,6 +1911,13 @@ test('one seating workbench opens every design and keeps each draft until Apply 
   await dialog.locator('[data-cad-action=stepBack]').click();assert.equal(await pick.inputValue(),'sofaAssembly');
   await p.keyboard.press('Escape');await p.waitForFunction(()=>document.querySelector('dialog[open] [data-seating-family]')?.value==='bergere');
   for(const family of ['sofaFrame','sofa','seatingSuite','bergere','sofaAssembly']){
+    const page=await dialog.getAttribute('data-seating-page-active');
+    if(page&&page!=='preview'){
+      const before=await pick.inputValue();
+      assert.equal(await p.evaluate(()=>space.stepBack()),true);
+      assert.equal(await dialog.getAttribute('data-seating-page-active'),'preview');
+      assert.equal(await pick.inputValue(),before);
+    }
     assert.equal(await p.evaluate(()=>space.stepBack()),true);assert.equal(await pick.inputValue(),family);
   }
   await dialog.locator('[data-cad-action=stepBack]').click();await dialog.waitFor({state:'hidden'});
@@ -1918,6 +1925,7 @@ test('one seating workbench opens every design and keeps each draft until Apply 
   assert.equal(await p.evaluate(()=>document.activeElement.dataset.cadAction),'templates');
   await tools.locator('.cad-drawer-header [data-cad-action=closeToolPanel]').click();
   await openAllTemplates(p);await catalog.locator('[data-cad-action=sofaAssembly]').click();assert.equal(await pick.inputValue(),'sofaAssembly');
+  await chooseSeatingPage(p,'preview');
   await dialog.locator('[data-cad-action=stepBack]').click();await dialog.waitFor({state:'hidden'});
   assert.equal(await tools.evaluate(el=>el.open),true);
   await openAllTemplates(p);await catalog.locator('[data-cad-action=sofaAssembly]').click();
@@ -2657,7 +2665,7 @@ test('furniture home cards show transparent photos over workspace geometry and o
     const light=await paint();
     await page.evaluate(()=>document.documentElement.dataset.theme='dark');
     assert.notDeepEqual(await paint(),light);await assertTransparentPhotos();
-    assert.equal(await page.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue('--card').trim()),'#1a2533');
+    assert.equal(await page.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue('--card').trim()),'#15191e');
     for(const id of ids){
       const card=page.locator('button.cad-category-card[data-cad-category="'+id+'"]');
       await card.scrollIntoViewIfNeeded();
@@ -3273,14 +3281,62 @@ test('Arabic written requests preview the sofa preset or catalog dimensions befo
   if(await drawer.count())await drawer.click();
   await p.locator('.cad-category-card[data-cad-category=sofa]').waitFor({state:'visible'});
 });
-test('Arabic CAD welcome and About identify Mark Robot and its developer',async t=>{
+test('Arabic CAD welcome uses the Mark CAD name and emblem and About credits Mark Robot',async t=>{
   const p=await fixture(t,{width:390,height:844,language:'ar',canvasRoute:true,drawerOpen:false});
-  assert.match(await p.locator('.cad-empty .cad-welcome-title').innerText(),/مارك روبوت/);
+  const welcome=p.locator('.cad-empty .cad-welcome-title');
+  assert.equal(await welcome.innerText(),'مارك كاد');
+  assert.equal(await welcome.locator('svg.wf-mark-section-icon').count(),1);
+  const centerTables=p.locator('.cad-category-card[data-cad-category=coffee-table]');
+  assert.equal(await centerTables.locator('.cad-category-name').innerText(),'طاولات وسط');
   await openCanvasTools(p,'shortcutHelp');
   const about=p.locator('.cad-about');
   await about.locator('summary').tap();
   assert.equal(await about.locator('p').innerText(),'مالك ومؤسّس مارك روبوت: المهندس معتز بالله حاج شعبان. جميع حقوق مارك روبوت محفوظة للمهندس معتز بالله حاج شعبان.');
   assert.equal(await about.evaluate(n=>getComputedStyle(n).direction),'rtl');
+});
+test('sofa category opens custom dimensions, builds from written measurements and expands its existing preview',async t=>{
+  const p=await fixture(t,{width:320,height:640,language:'ar',canvasRoute:true,drawerOpen:false});
+  await p.locator('.cad-category-card[data-cad-category=sofa]').tap();
+  const category=p.locator('.cad-category-page:not([hidden])');
+  await btn(category,'customSeating').tap();
+  const editor=p.locator('.cad-seating-config[open]');
+  assert.equal(await editor.getAttribute('data-seating-page-active'),'dimensions');
+  await btn(editor,'cancel').tap();
+  await btn(category,'smartSeating').tap();
+  const request=editor.locator('[data-cad-field=seatingVoiceCommand]');
+  assert.equal(await request.evaluate(input=>input===document.activeElement),true);
+  await request.fill('العرض ٢٤٠ سم، العمق ٩٠ سم، ٣ مقاعد');
+  await btn(editor,'applySeatingCommand').tap();
+  assert.deepEqual(await Promise.all(['sofaWidth','sofaDepth','sofaSeats'].map(key=>editor.locator('[data-cad-field='+key+']').inputValue())),['2400','900','3']);
+  await editor.locator('[data-seating-tab=preview]').tap();
+  const mode=btn(editor,'seatingPreview2');
+  await mode.tap();
+  assert.equal(await editor.getAttribute('data-preview-expanded'),'');
+  await mode.press('Escape');
+  assert.equal(await editor.getAttribute('data-preview-expanded'),null);
+  assert.equal(await editor.getAttribute('data-seating-view'),'2');
+  await btn(editor,'cancel').tap();
+  await btn(category,'freeSeatingOutline').tap();
+  assert.equal(await p.locator('.wf-cad').getAttribute('data-tool'),'outline');
+  assert.equal(await category.isVisible(),false);
+});
+test('the selected workspace view button expands and restores the same mode',async t=>{
+  const p=await fixture(t,{width:390,height:844,language:'ar',canvasRoute:true,drawerOpen:false});
+  const surface=p.locator('.wf-cad');
+  await surface.evaluate(node=>{node.requestFullscreen=()=>Promise.reject(new Error('test fallback'));});
+  await chooseView(p,'drawingView');
+  await p.waitForFunction(()=>document.querySelector('.wf-cad').classList.contains('cad-expanded'));
+  await chooseView(p,'drawingView');
+  assert.equal(await surface.evaluate(node=>node.classList.contains('cad-expanded')),false);
+  await chooseView(p,'photo3d');
+  await p.locator('.cad-inline-preview').waitFor();
+  await p.locator('.cad-inline-preview').evaluate(node=>{node.dataset.testScene='same';});
+  await chooseView(p,'photo3d');
+  await p.waitForFunction(()=>document.querySelector('.wf-cad').classList.contains('cad-expanded'));
+  assert.equal(await p.locator('.cad-inline-preview').getAttribute('data-test-scene'),'same');
+  await chooseView(p,'photo3d');
+  assert.equal(await surface.getAttribute('data-view'),'3');
+  assert.equal(await surface.evaluate(node=>node.classList.contains('cad-expanded')),false);
 });
 test('offline catalog remembers successful insertions for this account, survives remount and clears history',async t=>{
   const p=await fixture(t);
