@@ -1110,3 +1110,77 @@ body:has(#page-cad.active) #mainContent { transition:none!important; }
 .cad-design-dialog{inline-size:min(28rem,calc(100% - 1.5rem));max-block-size:80dvh}
 .cad-design-dialog h3{margin-block:0 .6rem}
 .cad-written-workbench>summary{cursor:pointer;font-weight:650;text-align:start}
+
+/* Shared control geometry for the tool palette, inspectors and nested workbenches. */
+.wf-cad {
+  --cad-control-radius:10px;
+  --cad-control-gap:6px;
+}
+#page-cad.active .cad-workflow-stages {
+  display:flex;
+  overflow-x:auto;
+  overscroll-behavior-inline:contain;
+  scrollbar-width:thin;
+  gap:var(--cad-control-gap);
+  scroll-padding-inline:4px;
+}
+#page-cad.active .cad-workflow-stages button.cad-button {
+  flex:1 0 auto;
+  padding-inline:.75em;
+  white-space:nowrap;
+}
+#page-cad.active .cad-sectioned-tools .cad-drawer-header {
+  align-items:center;
+  gap:var(--cad-control-gap);
+  border-block-end:1px solid var(--cad-rule);
+}
+#page-cad.active .cad-sectioned-tools .cad-drawer-header > button {
+  min-block-size:44px;
+  min-inline-size:44px;
+  border-radius:var(--cad-control-radius);
+}
+.wf-cad .cad-tool-fields {
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:var(--cad-control-gap);
+}
+.wf-cad .cad-tool-fields > label { flex:1 1 9rem; }
+.wf-cad :is(.cad-command-panel,.cad-aside,dialog) :is(button.cad-button,.cad-field input,.cad-field select,.cad-field textarea) {
+  box-sizing:border-box;
+  max-inline-size:100%;
+  border-radius:var(--cad-control-radius);
+  font-family:inherit;
+}
+.wf-cad :is(.cad-command-panel,.cad-aside,dialog) button.cad-button {
+  gap:.4em;
+  line-height:1.25;
+  overflow-wrap:anywhere;
+}
+.wf-cad :is(dialog,.cad-command-panel) :is(button,input,select,textarea,summary):focus-visible {
+  outline:2px solid var(--cad-teal);
+  outline-offset:2px;
+}
+.wf-cad dialog :is(h2,h3,legend) { text-align:start; }
+.wf-cad dialog .cad-photo-actions {gap:var(--cad-control-gap);}
+.wf-cad dialog .cad-field :is(input[type=number],input[inputmode=decimal]) { font-variant-numeric:tabular-nums; }
+@media(pointer:coarse) {
+  .wf-cad :is(.cad-command-panel,.cad-aside,dialog) button.cad-button,
+  .wf-cad :is(.cad-command-panel,.cad-aside,dialog) .cad-field :is(select,input:not([type=color]):not([type=checkbox]):not([type=range])) {
+    min-block-size:44px;
+  }
+}
+
+.wf-cad:is([data-view="3"],[data-view="5"]) .cad-drawer-section:has(.cad-tool-views) {display:grid;}
+.wf-cad .cad-tool-views .cad-button {flex:1 1 6rem;}
+.wf-cad :is(.cad-catalog-picker,.cad-sheet-dialog,.cad-photo-dialog) :is(header,.cad-seating-header) {
+  border-block-end:1px solid var(--cad-rule);
+  padding-block-end:.45rem;
+}
+.wf-cad :is(.cad-catalog-picker,.cad-sheet-dialog,.cad-photo-dialog) .cad-field > span {
+  font-size:.88em;
+  font-weight:600;
+}
+.wf-cad :is(.cad-command-panel,.cad-aside,dialog) button.cad-button:disabled {
+  cursor:default;
+}

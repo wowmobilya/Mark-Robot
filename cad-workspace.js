@@ -4647,7 +4647,7 @@
       const projectTools=el('section','cad-drawer-section');
       if(onCanvasRoute){
         const grip=el('button','cad-panel-grip','⠿'),reset=el('button','cad-panel-reset','↺');
-        for(const [control,label] of [[grip,lang==='ar'?'تحريك لوحة الأدوات':'Move tools panel'],[reset,lang==='ar'?'إعادة موضع اللوحة':'Reset panel position']]){
+        for(const [control,label] of [[grip,{ar:'تحريك لوحة الأدوات',en:'Move tools panel',tr:'Araç panelini taşı',fr:'Déplacer le panneau',ru:'Переместить панель'}[lang]],[reset,{ar:'إعادة موضع اللوحة',en:'Reset panel position',tr:'Panel konumunu sıfırla',fr:'Rétablir la position',ru:'Сбросить положение панели'}[lang]]]){
           control.type='button';control.title=label;control.setAttribute('aria-label',label);
         }
         const pref='mark-cad.tools-panel.v1';let gesture=null;
@@ -4693,7 +4693,20 @@
       projectTools.append(bar,actions,files,unitBox);
       kit.classList.add('cad-drawer-section');
       const viewTools=el('section','cad-drawer-section');
+      const measureTools=el('section','cad-drawer-section cad-measure-tools');
+      const measureControls=el('div','cad-tool-fields');
+      const rulerButton=controls.querySelector('[data-cad-action=ruler]');
+      measureControls.append(rulerButton,increment.label);
+      measureTools.append(el('h3','',t('ruler')),measureControls);
       viewTools.append(el('h3','',t('viewToolGroup')),controls);
+      const viewModesList=el('div','cad-tool-fields cad-tool-views');
+      for(const [value,key] of viewModes){
+        const modeButton=btn(key,()=>viewSwitch.querySelector('[data-cad-action="'+key+'"]')?.click());
+        modeButton.dataset.cadAction='palette-'+key;
+        modeButton.dataset.cadView=String(value);
+        viewModesList.append(modeButton);
+      }
+      viewTools.append(viewModesList);
       const shortcuts=el('details','cad-key-guide'),shortcutList=el('dl');
       shortcuts.append(el('summary','',t('shortcutHelp')),shortcutList);
       const guidanceText=el('p','cad-muted',t('markGuideText'));
@@ -4710,7 +4723,7 @@
       const toolScroll=el('div','cad-drawer-scroll');
       const stages=el('div','cad-workflow-stages'),editStage=el('section','cad-tools cad-stage-edits');
       let activeStage='';
-      const stageNames={draw:'cadStageDraw',edit:'cadStageEdit',output:'cadStageOutput'};
+      const stageNames={draw:'cadStageDraw',edit:'cadStageEdit',measure:'ruler',view:'viewToolGroup',output:'cadStageOutput'};
       function inspectorShortcut(key,selector){
         const b=btn(key,()=>{
           inspectButton.click();
@@ -4725,6 +4738,7 @@
       }
       function updateStage(key=activeStage,resetScroll=true){
         activeStage=key;
+        for(const button of viewModesList.children)button.setAttribute('aria-pressed',String(Number(button.dataset.cadView)===currentView));
         for(const b of stages.children)b.setAttribute('aria-pressed',String(b.dataset.cadStage===key));
         const selectedPart=getPart();
         editStage.replaceChildren();
@@ -4735,7 +4749,7 @@
           if(selectedPart.furnitureUnit)editStage.append(inspectorShortcut('unitPlacement','.cad-unit-placement'));
           if(selectedPart.type==='rounded')editStage.append(inspectorShortcut('radius','[data-cad-field=radius]'));
           if(selectedPart.type==='outline')editStage.append(inspectorShortcut('editAngle','.cad-angle-editor'));
-          const measure=btn('ruler',()=>controls.querySelector('[data-cad-action=ruler]').click());
+          const measure=btn('ruler',()=>rulerButton.click());
           measure.dataset.cadAction='stage-ruler';editStage.append(measure);
         }
         if(key==='output'&&project.parts.length){
@@ -4752,7 +4766,7 @@
         }
         stages.querySelector('[data-cad-stage=edit]').disabled=!selectedPart;
         for(const [item,visible] of [[quickCapture,!key||key==='draw'],[kit,!key||key==='draw'],
-          [editStage,key==='edit'||(key==='output'&&project.parts.length>0)],[viewTools,!key],[projectTools,!key||key==='output'],[shortcuts,!key],[about,!key]])
+          [editStage,key==='edit'||(key==='output'&&project.parts.length>0)],[measureTools,!key||key==='measure'],[viewTools,!key||key==='view'],[projectTools,!key||key==='output'],[shortcuts,!key],[about,!key]])
           item.toggleAttribute('data-stage-hidden',!visible);
         if(key==='output'&&files.hidden)filesButton.click();
         if(resetScroll)toolScroll.scrollTop=0;
@@ -4769,7 +4783,7 @@
       }
       drawer.addEventListener('toggle',()=>{if(onCanvasRoute&&drawer.open)updateStage(activeStage==='edit'&&!getPart()?'':activeStage,false);});
       const toolSection=el('select','cad-section-jump');
-      const toolGroups={photoTrace:quickCapture,draw:choices,templates,viewToolGroup:viewTools,files:projectTools,shortcutHelp:shortcuts};
+      const toolGroups={photoTrace:quickCapture,draw:choices,templates,ruler:measureTools,viewToolGroup:viewTools,files:projectTools,shortcutHelp:shortcuts};
       function jumpTools(key){
         updateStage('');
         const group=toolGroups[key];if(!group)return;
@@ -4787,9 +4801,9 @@
         toolSection.addEventListener('change',()=>jumpTools(toolSection.value));
         syncCommandStages=()=>updateStage(activeStage==='edit'&&!getPart()?'':activeStage,false);
         syncCommandStages();
-        toolScroll.append(stages,quickCapture,kit,editStage,viewTools,projectTools,shortcuts,about);
+        toolScroll.append(stages,quickCapture,kit,editStage,measureTools,viewTools,projectTools,shortcuts,about);
         drawerPanel.append(drawerHeader,toolSection,toolScroll);
-      }else drawerPanel.append(drawerHeader,quickCapture,kit,viewTools,projectTools,shortcuts,about);
+      }else drawerPanel.append(drawerHeader,quickCapture,kit,measureTools,viewTools,projectTools,shortcuts,about);
       toolsRow.append(drawer);
       drawer.addEventListener('keydown',event=>{
         if(event.key==='Escape'&&drawer.open&&!event.defaultPrevented){

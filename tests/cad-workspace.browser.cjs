@@ -2937,3 +2937,22 @@ test('room viewer opens inside the CAD editor and offers manual camera placement
   assert.deepEqual(await p.evaluate(()=>externalRoomCalls),[]);assert.equal(p.context().pages().length,1);
   await overlay.getByRole('button',{name:'إغلاق الكاميرا'}).click();await p.locator('.cad-room-viewer > button').click();assert.equal(await p.locator('.cad-room-viewer').count(),0);
 });
+
+test('measurement and view controls form distinct tool families with localized accessible names',async t=>{
+  for(const [width,height,language] of [[390,844,'ar'],[844,390,'tr']]){
+    const p=await fixture(t,{width,height,language,canvasRoute:true,drawerOpen:false});
+    const drawer=p.locator('.cad-command-drawer');
+    await drawer.locator(':scope > summary').tap();
+    await drawer.locator('[data-cad-stage=measure]').tap();
+    assert.equal(await drawer.locator('[data-cad-action=ruler]').isVisible(),true);
+    assert.equal(await drawer.locator('[data-cad-field=dragIncrement]').isVisible(),true);
+    assert.equal(await drawer.locator('[data-cad-action=pan]').isVisible(),false);
+    await drawer.locator('[data-cad-stage=view]').tap();
+    assert.equal(await drawer.locator('[data-cad-action=ruler]').isVisible(),false);
+    for(const key of ['pan','select','scroll','zoomIn','zoomOut','fit']){
+      const action=drawer.locator('[data-cad-action='+key+']');
+      assert.ok(await action.isVisible());
+      assert.ok(await action.getAttribute('aria-label'));
+    }
+  }
+});
