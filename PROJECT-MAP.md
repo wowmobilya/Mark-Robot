@@ -24,3 +24,5 @@
 **عند تسليم تعديل** شغّل [مزامنة المشاريع](tools/Sync-MarkProjects.ps1) باستخدام PowerShell 7، ثم راجع نتيجة النسخ. مصدر تطبيق الإدارة الأصلي في `D:\Mark-Robot-Admin`، والنسخة الاحتياطية في `D:\Mark-Robot-Backup`.
 
 يراقب [مراقب الحفظ المحلي](tools/Watch-MarkProjects.ps1) ملفات المصدر في المشروعين أثناء تسجيل الدخول إلى ويندوز. يجمع التعديلات المتقاربة ثم يحدّث النسخة الاحتياطية. آخر مزامنة ناجحة مسجلة في `D:\Mark-Robot-Backup\project-sync.json`.
+
+**بناء Flutter** افتح [مشروع أدوات الجهاز](flutter/device_tools/pubspec.yaml). مجلد [واجهة Flutter الجاهزة](device-tools-flutter/) هو ناتج البناء. يتحقق [فحص Flutter](.github/workflows/flutter-device-tools.yml) من السورس والاختبارات ويبني حزمة بموارد عرض محلية.

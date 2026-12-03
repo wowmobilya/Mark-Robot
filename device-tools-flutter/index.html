@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <base href="/device-tools-flutter/">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#153847">
+  <meta name="mark-device-screen" content="flutter">
+  <title>Mark Robot</title>
+</head>
+<body>
+  <script>
+    const host = parent !== window && parent.location.origin === location.origin && parent.MarkFlutterDeviceHost;
+    window.markLanguage = document.documentElement.lang = host?.language || 'en';
+    window.markDeviceAction = action => host ? host.run(window, action) : Promise.reject(Error('Open from Mark Robot'));
+    window.markDeviceReady = () => host?.ready(window);
+  </script>
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>
