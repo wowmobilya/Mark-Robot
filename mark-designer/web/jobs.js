@@ -123,8 +123,9 @@ function dateMs(value){
 function jobLabel(j){return j.name||j.label||j.model_name||"موديل الأثاث";}
 function fileName(label){return (String(label).replace(/[\\/:*?"<>|]/g,"-").trim()||"Mark-Designer")+".zip";}
 async function downloadJob(j){
+  const scope=designerFilingScope();
   const res=await api("jobs/"+encodeURIComponent(j.id)+"/download"),bundle=await res.blob(),url=URL.createObjectURL(bundle),a=document.createElement("a");
-  a.href=url;a.download=fileName(jobLabel(j));downloadLink(a);setTimeout(()=>URL.revokeObjectURL(url),30000);
+  a.href=url;a.download=fileName(jobLabel(j));setTimeout(()=>URL.revokeObjectURL(url),30000);await downloadLink(a,jobLabel(j),bundle,scope);
 }
 function drawJobs(){
   const list=$("jobList");list.replaceChildren();
@@ -302,6 +303,7 @@ async function queueExport(spec){
   }
 }
 async function directExport(spec,a,learningScope,op){
+  const filingScope=designerFilingScope();
   let worker;
   try{
     worker=new Worker(new URL("./offline/export-worker.js",document.baseURI));op.run?.started();
@@ -313,7 +315,7 @@ async function directExport(spec,a,learningScope,op){
     if(op.cancelling)throw Error(phases.cancelled);
     const url=URL.createObjectURL(blob),link=document.createElement("a");
     DesignerLearning.remember(learningScope,op.id,spec);DesignerLearning.settle([{id:op.id,status:"succeeded"}]);
-    link.href=url;link.download=fileName(spec.name);downloadLink(link);setTimeout(()=>URL.revokeObjectURL(url),30000);
+    link.href=url;link.download=fileName(spec.name);setTimeout(()=>URL.revokeObjectURL(url),30000);await downloadLink(link,spec.name,blob,filingScope);
     activityEnd(a,"اكتملت حزمة "+spec.name+" وبدأ تنزيلها.",false,{notify:true,foreground:true});return false;
   }catch(e){if(!op.cancelling){activityEnd(a,e.message,true);endedExport(op.id,"fail",e.message);}throw e;}
   finally{worker?.terminate();if(!op.cancelling)endedExport(op.id);}

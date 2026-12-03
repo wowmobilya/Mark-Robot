@@ -10,6 +10,7 @@
 | مارك ديزاينر | [واجهة التصميم](mark-designer/web/) · [محرك النمذجة](mark-designer/engine/) |
 | الملفات والتنزيل والمشاركة | [قسم الملفات](modules/files/) |
 | نافذة الملفات والموقع | [واجهة الويب وربط أندرويد](modules/files/device-tools.js) · [تنسيق الواجهة](modules/files/device-tools.css) · [شاشة الأذونات](app-permissions.js) |
+| ملفات كل موديل ومرفقات بطاقة المنتج | [حفظ المرفقات وفتحها](modules/files/model-attachments.js) · [بطاقة المنتج](index.html) · [اختبار مرفقات الموديل](tests/model-attachments.browser.cjs) |
 | شاشة Flutter للملفات والموقع | [مصدر Dart](flutter/device_tools/lib/) · [تعريف البناء](flutter/device_tools/pubspec.yaml) · [اختبارات الشاشة](flutter/device_tools/test/) |
 | عرض موديلات الأثاث بالواقع المعزز | [هندسة العرض والتفاعل](mark-designer/web/room-ar.js) · [عارض الغرفة](mark-designer/web/room-ar.html) · [ربط مارك ديزاينر بالتطبيق](mark-designer-entry.js) |
 | المحادثات والمكالمات | [المحادثات](modules/chat/) · [الاتصالات](modules/communications/) |

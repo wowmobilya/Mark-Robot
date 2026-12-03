@@ -156,7 +156,9 @@
     };
     panel.append(b);
   }
+  let mediaPreview;
   function clearFile() {
+    mediaPreview?.abort();mediaPreview=undefined;
     filename.textContent=picker.files[0]?.name || '';
     previewVersion++;
     preview.replaceChildren();
@@ -228,7 +230,12 @@
   {
     panel.append(fileLabel, document.createElement('hr'));
     button('فتح','Open',async () => {
-      const f = file(); if(native)return sendFile('open',f); clearFile();
+      const f=file();clearFile();
+      if(window.MarkModelAttachments?.supportedPreview(f)){
+        mediaPreview=new AbortController();
+        return window.MarkModelAttachments.render(preview,f,mediaPreview.signal);
+      }
+      if(native)return sendFile('open',f);
       if (f.type.startsWith('text/')) { const p = document.createElement('pre'); const version=previewVersion; p.textContent = await f.slice(0,200000).text(); if(version===previewVersion && panel.open)preview.replaceChildren(p); return; }
       const tag = /^image\/(png|jpeg|gif|webp)$/.test(f.type) ? 'img' : f.type.startsWith('video/') ? 'video' : f.type.startsWith('audio/') ? 'audio' : f.type === 'application/pdf' ? 'iframe' : '';
       if (!tag) throw Error(label('نزّل الملف وافتحه بتطبيق يدعم صيغته','Download and open with a compatible app'));
@@ -337,6 +344,7 @@
       }
       const f=file();
       if(!['open','save','share'].includes(action))throw Error('Unknown action');
+      if(action==='open' && window.MarkModelAttachments?.supportedPreview(f)){basic();openButton.click();return '';}
       if(native){await sendFile(action,f);return '';}
       if(action==='share'){
         if(!navigator.canShare?.({files:[f]}))throw Error(label('مشاركة الملفات غير متاحة في هذا المتصفح','File sharing unavailable in this browser'));

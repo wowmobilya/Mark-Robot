@@ -63,7 +63,7 @@
   prev.onclick=()=>{stopCycle();move(-1);};next.onclick=()=>{stopCycle();move(1);};
   play.onclick=()=>{if(cycle)stopCycle();else cycle=setInterval(()=>{if(document.hidden||pane.hidden){stopCycle();display();return;}if(items[(index+1)%items.length]?.url)move(1);},4500);display();};
   retry.onclick=()=>{if(items[index])delete items[index].error;display();fill();};
-  save.onclick=()=>{const item=items[index];if(!item?.url)return;const a=el("a");a.href=item.url;a.download=(spec?.name||"Mark")+"-"+(index+1)+(item.url.endsWith(".jpg")?".jpg":".png");a.click();};
+  save.onclick=async()=>{const item=items[index];if(!item?.url)return;const a=el("a");a.href=item.url;a.download=(spec?.name||"Mark")+"-"+(index+1)+(item.url.endsWith(".jpg")?".jpg":".png");try{await downloadLink(a,spec.name,item.blob);}catch(error){caption.textContent=error.message;}};
   tabButton.onclick=()=>{try{preview(model(),false);}catch{leave();}};
   let start=null;
   surface.addEventListener("pointerdown",e=>{if(e.target===retry)return;start=[e.clientX,e.clientY];});

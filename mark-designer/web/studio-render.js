@@ -186,7 +186,7 @@
       if(window.MarkRun&&!run.shared)return;
       active=run;if(!run.shared)btn.textContent=w[0];status.textContent=w[2];
       try{
-        const spec=model(),bucket=Math.ceil(spec.parts.reduce((n,p)=>n+p.outline.length,0)/100),startTime=performance.now();
+        const spec=model(),filingScope=designerFilingScope(),bucket=Math.ceil(spec.parts.reduce((n,p)=>n+p.outline.length,0)/100),startTime=performance.now();
         worker=new Worker(url);
         const blob=await new Promise((resolve,reject)=>{
           rejectWork=reject;
@@ -208,7 +208,7 @@
         const downloadRequested=document.dispatchEvent(new CustomEvent("designer-render-ready",{detail:{spec,blob},cancelable:true}));
         if(active!==run)return;
         if(downloadRequested){const link=document.createElement("a");link.href=URL.createObjectURL(blob);link.download=(spec.name||"Mark Designer")+"-Studio-2K.png";
-        downloadLink(link);setTimeout(()=>URL.revokeObjectURL(link.href),30000);}status.textContent=w[9]+" 2048 × 1536";run.shared?.end(status.textContent);
+        setTimeout(()=>URL.revokeObjectURL(link.href),30000);await downloadLink(link,spec.name,blob,filingScope);}status.textContent=w[9]+" 2048 × 1536";run.shared?.end(status.textContent);
       }catch(err){if(active===run){status.textContent=err.message;run.shared?.fail(err.message);}}finally{worker?.terminate();if(active===run){active=null;if(!run.shared)btn.textContent=idle;}}
     };
   }

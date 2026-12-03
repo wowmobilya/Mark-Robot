@@ -132,6 +132,7 @@
       // cloud publication and stock; it never creates another product record.
       const actions=card.querySelector('.pr-card-new-actions');
       if(actions){
+        window.MarkModelAttachments?.mountProduct(actions,product);
         const permitted=window.WFModules?.can?.('gallery.edit')===true;
         let shortcut=actions.querySelector('[data-wf-gallery-product]');
         if(permitted&&!shortcut){

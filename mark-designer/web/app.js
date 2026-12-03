@@ -135,7 +135,64 @@ async function api(path, init){
   return response;
 }
 const jsonPost=obj=>({method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(obj)});
-function downloadLink(link){document.body.append(link);link.click();link.remove();}
+let standaloneFilingLoader;
+function filingHost() {
+  try {
+    if (window.parent !== window && window.parent.location.origin === location.origin) return window.parent;
+  } catch {}
+  return window;
+}
+async function designerFilingGateway(host) {
+  if (host.MarkModelAttachments || host !== window || location.hostname !== "markrobot.wowfurniture.com.tr") return host.MarkModelAttachments;
+  if (!standaloneFilingLoader) {
+    standaloneFilingLoader = new Promise((resolve,reject) => {
+      const script = document.createElement("script");
+      script.src = "/modules/files/model-attachments.js?v=397";
+      script.onload = resolve;
+      script.onerror = () => { script.remove(); standaloneFilingLoader = undefined; reject(Error("تعذّر تحميل مجلدات الموديلات. أعد المحاولة.")); };
+      document.head.append(script);
+    });
+  }
+  await standaloneFilingLoader;
+  if (!host.MarkModelAttachments) throw Error("تعذّر فتح ملفات الموديل.");
+  return host.MarkModelAttachments;
+}
+function designerFilingScope() {
+  const host = filingHost(), account = host.WFCloud?.getSnapshot?.();
+  return JSON.stringify([window.DesignerLearning?.scope?.(),account?.workspaceId,account?.userId,account?.sessionVersion,account?.authGeneration]);
+}
+async function downloadLink(link, modelName, blob, originalScope = designerFilingScope()) {
+  const host = filingHost(), href = link.href, filename = link.download;
+  const assertScope = () => {
+    if (designerFilingScope() !== originalScope) throw Error("تغيّر الحساب أثناء تجهيز الملف.");
+  };
+  const gateway = await designerFilingGateway(host);
+  assertScope();
+  if (modelName && gateway?.file) {
+    if (!blob) {
+      const url = new URL(href,location.href);
+      if (!["http:","https:","blob:"].includes(url.protocol) || url.origin !== location.origin) throw Error("رابط ملف الموديل غير صالح.");
+      const response = await fetch(url);
+      if (!response.ok) throw Error("تعذّر تنزيل ملف الموديل.");
+      blob = await response.blob();
+    }
+    assertScope();
+    const file = new host.File([blob],filename,{type:blob.type || "application/octet-stream"});
+    const receipt = await gateway.file(modelName,file);
+    assertScope();
+    if (receipt?.external) {
+      const status = document.getElementById("jobNotice");
+      if (status) status.textContent = receipt.path;
+      return;
+    }
+  }
+  const fallback = document.createElement("a");
+  const fallbackUrl = blob ? URL.createObjectURL(blob) : href;
+  fallback.href = fallbackUrl;
+  fallback.download = filename;
+  document.body.append(fallback);fallback.click();fallback.remove();
+  if (blob) setTimeout(()=>URL.revokeObjectURL(fallbackUrl),30000);
+}
 function tab(plan){
   window.MarkGallery?.leave();
   $("photoPane").hidden=plan;$("planPane").hidden=!plan;
@@ -156,16 +213,17 @@ $("savePng").onclick=async()=>{
   $("savePng").disabled=true;
   try{
     if(!orbit)throw Error("افتح المنظور أولاً.");
+    const modelName=model().name,scope=designerFilingScope();
     const blob=await orbit.capture(),url=URL.createObjectURL(blob),a=document.createElement("a");
-    a.href=url;a.download=(model().name||"Mark Designer")+".png";downloadLink(a);setTimeout(()=>URL.revokeObjectURL(url),30000);
+    a.href=url;a.download=(modelName||"Mark Designer")+".png";setTimeout(()=>URL.revokeObjectURL(url),30000);await downloadLink(a,modelName,blob,scope);
   }catch(e){$("renderState").textContent=e.message;}finally{$("savePng").disabled=false;}
 };
 $("saveView").onclick=async()=>{
   $("saveView").disabled=true;
   try{
-    const spec=model(),blob=await(await api("render",jsonPost(spec))).blob();
-    const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=(spec.name||"Mark Designer")+".svg";downloadLink(a);
-    setTimeout(()=>URL.revokeObjectURL(url),30000);
+    const spec=model(),scope=designerFilingScope(),blob=await(await api("render",jsonPost(spec))).blob();
+    const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=(spec.name||"Mark Designer")+".svg";setTimeout(()=>URL.revokeObjectURL(url),30000);
+    await downloadLink(a,spec.name,blob,scope);
   }catch(e){$("renderState").textContent=e.message;}finally{$("saveView").disabled=false;}
 };
 $("photoTab").onclick=()=>tab(false);$("planTab").onclick=()=>tab(true);

@@ -1,6 +1,6 @@
 importScripts('./install-identity.js?v=282');
 importScripts('./modules/platform/push/wow-push-sw.js?v=283');
-const CACHE_NAME = 'wow-furniture-v396-cloud';
+const CACHE_NAME = 'wow-furniture-v397-cloud';
 const urlsToCache = [
   './cad-catalog-image.mjs?v=390', './cad-seating-preview.mjs?v=392', './cad-turntable.mjs?v=393', './cad-sofa-workshop.mjs?v=392',
   './cad-materials.mjs', './cad-materials.mjs?v=371', './cad-custom-finish.mjs', './cad-furniture-finishes.mjs', './assets/cad-materials/american-walnut.jpg', './assets/cad-materials/marble-veneer.jpg', './assets/cad-materials/striped-veneer.jpg', './assets/cad-materials/travertine.jpg', './assets/cad-materials/turkish-walnut.jpg', './assets/cad-materials/veined-veneer.jpg',
@@ -26,7 +26,7 @@ const urlsToCache = [
   './modules/gallery/workspace.js?v=282',
   './assets/gallery/wow-ambient-v1.mp3',
   './modules/gallery/styles.css?v=5',
-  './modules/files/workspace.js?v=396', './modules/files/device-tools.js?v=396', './modules/files/device-tools.css?v=396',
+  './modules/files/workspace.js?v=397', './modules/files/device-tools.js?v=397', './modules/files/model-attachments.js?v=397', './modules/files/device-tools.css?v=396',
   './modules/files/styles.css?v=2',
   './modules/chat/realtime-channel.js?v=267',
   './modules/chat/video-effects.js?v=305',
@@ -120,7 +120,7 @@ const urlsToCache = [
   './context-nav.js?v=391',
   './context-nav.css?v=6',
   './settings-actions.js?v=3',
-  './product-workspace.js?v=269',
+  './product-workspace.js?v=397',
   './vendor/JsBarcode.code128.min.js?v=3.11.5',
   './product-label-core.js?v=2',
   './product-labels.js?v=4',
@@ -437,9 +437,9 @@ const urlsToCache = [
   './robot-report.css?v=268',
   './developer-profile.js?v=276',
   './developer-profile.css?v=274',
-  './app-updates.js?v=396',
+  './app-updates.js?v=397',
   './app-updates.css?v=350',
-  './release-notes.js?v=394', './release-notes.js?v=396',
+  './release-notes.js?v=394', './release-notes.js?v=397',
   './release-notes.css?v=317',
   './assets/robot-identity/ar.mp3?v=3',
   './assets/robot-identity/ar-EG.mp3?v=1',

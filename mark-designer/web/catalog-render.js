@@ -135,8 +135,12 @@
     try{return renderedModel===JSON.stringify(model())&&!(typeof pieceDirty!=="undefined"&&pieceDirty);}
     catch{return false;}
   }
-  for(const outputLink of [sceneLink,videoLink])outputLink.addEventListener("click",event=>{
-    if(stillCurrent())return;
+  for(const outputLink of [link,sceneLink,videoLink])outputLink.addEventListener("click",async event=>{
+    if(stillCurrent()){
+      event.preventDefault();
+      try{await downloadLink(outputLink,JSON.parse(renderedModel).name);}catch(error){status.textContent=error.message;}
+      return;
+    }
     event.preventDefault();resetImage();
     status.textContent=(words[window.DesignerLanguage?.current()]||words.ar)[5];
   });

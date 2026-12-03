@@ -176,7 +176,12 @@
       d.dataset.fileId=f.id;for(const [key,value] of [['size',C.humanBytes(f.bytes,language)],['date',new Date(f.createdAt).toLocaleString(language)],['folders',folders().find(x=>x.id===f.folderId)?.name||t('unfiled')],['downloads',f.downloads],['saved',C.humanBytes(f.originalBytes-f.bytes,language)]])details.append(el('dt',t(key)),el('dd',String(value)));
       body.append(media,details,ops);actions([f],ops);
       if(!['image','audio','video','pdf'].includes(f.kind)){media.textContent=t(canExport()?'downloadOnly':'noPreview');return;}
-      const blob=await readBlob(f,false);if(!active||!d.open)return;const objectUrl=URL.createObjectURL(blob);
+      const blob=await readBlob(f,false);if(!active||!d.open)return;
+      if(f.kind==='pdf' && root.MarkModelAttachments){
+        const stop=new AbortController();d.addEventListener('close',()=>stop.abort(),{once:true});
+        await root.MarkModelAttachments.render(media,new File([blob],f.name,{type:'application/pdf'}),stop.signal);return;
+      }
+      const objectUrl=URL.createObjectURL(blob);
       const node=el(({image:'img',video:'video',audio:'audio',pdf:'iframe'})[f.kind]);if(f.kind==='pdf'){node.setAttribute('sandbox','');node.title=f.name;}
       if(f.kind==='image')node.alt=f.name;
       if(f.kind==='audio'||f.kind==='video'){node.controls=true;node.preload='metadata';if(!canExport())node.setAttribute('controlsList','nodownload');}

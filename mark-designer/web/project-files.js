@@ -32,7 +32,7 @@
     if(file)snap.photo={name:file.name,data:await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(file);})};
     return check(snap);
   }
-  function download(blob,name){const a=el("a");a.href=URL.createObjectURL(blob);a.download=name;downloadLink(a);setTimeout(()=>URL.revokeObjectURL(a.href),30000);}
+  function download(blob,name,modelName){const a=el("a");a.href=URL.createObjectURL(blob);a.download=name;setTimeout(()=>URL.revokeObjectURL(a.href),30000);return downloadLink(a,modelName,blob);}
   const filename=spec=>spec.name.replace(/[\\/:*?"<>|]/g,"-");
   async function store(s,op){
     if(!s||scope()!==s)throw Error("افتح حساب مارك لحفظ المشاريع على هذا الجهاز.");
@@ -132,9 +132,9 @@
     const guard=()=>{if(current!==snap||scope()!==s)throw Error("أعد فتح المشروع من الحساب الحالي.");};
     const buttons=el("div");buttons.className="buttons";
     buttons.append(button("فتح للتحرير",async()=>{guard();await restore(snap,guard);status.textContent="فُتح المشروع للتحرير.";}),
-      button("تنزيل المشروع JSON",()=>{guard();download(new Blob([JSON.stringify(snap)],{type:"application/json"}),filename(m)+".mark.json");}),
-      button("تنزيل المعاينة PNG",async()=>{guard();const b=await new Promise(ok=>png.toBlob(ok));guard();download(b,filename(m)+".png");}),
-      button("تنزيل حزمة المشروع والتصنيع ZIP",async()=>{guard();const f=await prepare();guard();download(f,f.name);}));
+      button("تنزيل المشروع JSON",()=>{guard();return download(new Blob([JSON.stringify(snap)],{type:"application/json"}),filename(m)+".mark.json",m.name);}),
+      button("تنزيل المعاينة PNG",async()=>{guard();const b=await new Promise(ok=>png.toBlob(ok));guard();return download(b,filename(m)+".png",m.name);}),
+      button("تنزيل حزمة المشروع والتصنيع ZIP",async()=>{guard();const f=await prepare();guard();return download(f,f.name,m.name);}));
     let pending=null,listed=!!imported;
     const prepare=async()=>{
       pending??=projectZip(snap).catch(err=>{pending=null;throw err;});
@@ -146,9 +146,9 @@
       let prepared=null;
       const share=button("تجهيز الحزمة للمشاركة",async()=>{
         guard();
-        if(!prepared){prepared=await prepare();guard();if(!navigator.canShare({files:[prepared]})){download(prepared,prepared.name);status.textContent="نُزّلت الحزمة على الجهاز.";return;}
+        if(!prepared){prepared=await prepare();guard();if(!navigator.canShare({files:[prepared]})){await download(prepared,prepared.name,m.name);status.textContent="نُزّلت الحزمة على الجهاز.";return;}
           share.textContent="مشاركة الحزمة";status.textContent="حُضّرت الحزمة للمشاركة.";return;}
-        try{await navigator.share({files:[prepared],title:m.name});}catch(err){if(err.name==="AbortError")return;download(prepared,prepared.name);}
+        try{await navigator.share({files:[prepared],title:m.name});}catch(err){if(err.name==="AbortError")return;await download(prepared,prepared.name,m.name);}
       });buttons.append(share);
     }
     inspect.append(heading,png,bom,json,buttons);if(imported)inspect.append(listFiles(imported,m));
@@ -186,7 +186,7 @@
     inspect.append(el("h3",data.model),el("p",data.slats.length+" عود في قائمة قصّ Hyperwood"),table,
       button("تنزيل قائمة القص CSV",()=>{
         if(!stillCurrent())return;
-        download(new Blob([MarkDesignerHyperwood.csv(data.cuts)],{type:"text/csv;charset=utf-8"}),"hyperwood-cut-list.csv");
+        return download(new Blob([MarkDesignerHyperwood.csv(data.cuts)],{type:"text/csv;charset=utf-8"}),"hyperwood-cut-list.csv",data.model);
       }));
   }
   input.onchange=async()=>{const file=input.files[0],s=scope(),v=++rev;input.value="";if(!file)return;try{
@@ -230,7 +230,7 @@
     },
     async downloadCurrent(){
       const account=scope(),snap=await snapshot();if(scope()!==account)throw Error("تغيّر الحساب.");
-      download(new Blob([JSON.stringify(snap)],{type:"application/json"}),filename(snap.model)+".mark.json");
+      await download(new Blob([JSON.stringify(snap)],{type:"application/json"}),filename(snap.model)+".mark.json",snap.model.name);
     }
   };
   setInterval(()=>{if(owner!==scope()){owner=scope();++rev;current=null;inspect.replaceChildren();select.replaceChildren();status.textContent="";if(group.open)refresh().catch(()=>{});}},350);

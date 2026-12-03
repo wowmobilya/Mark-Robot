@@ -34,8 +34,10 @@ function setupAutoOutline(){
   document.addEventListener("designer-scope-change",resetTrace);
   window.addEventListener("pagehide",clearCutout);
   let publishedFor=null;
-  save.addEventListener("click",event=>{
-    if(!publishedFor?.()){event.preventDefault();clearCutout();}
+  save.addEventListener("click",async event=>{
+    event.preventDefault();
+    if(!publishedFor?.()){clearCutout();return;}
+    try{await downloadLink(save,$("name").value);}catch(error){$("traceStatus").textContent=error.message;}
   });
   async function detect(useModel){
     const image=$("photo"),source=image.currentSrc||image.src,selected=$("tracePart").value;

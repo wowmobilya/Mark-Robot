@@ -359,7 +359,25 @@
       ['Preview templates at your own dimensions. Open Hyperwood HEF files to review and download their cut lists.','عاين القوالب بمقاساتك وافتح ملفات Hyperwood HEF لمراجعة قوائم القص وتنزيلها.','Şablonları kendi ölçülerinizle önizleyin. Kesim listelerini incelemek ve indirmek için Hyperwood HEF dosyalarını açın.','Prévisualisez les gabarits à vos dimensions. Ouvrez les fichiers Hyperwood HEF pour vérifier et télécharger les listes de débit.','Просматривайте шаблоны в своих размерах. Открывайте файлы Hyperwood HEF для проверки и скачивания списков раскроя.']
     ]
   };
+  const preview397={
+    intro:['Preview documents and videos in Mark Robot.','عاين المستندات والفيديو داخل مارك روبوت.','Mark Robot’ta belgeleri ve videoları önizleyin.','Prévisualisez documents et vidéos dans Mark Robot.','Просматривайте документы и видео в Mark Robot.'],
+    entries:[
+      ['PDF and video preview','معاينة PDF والفيديو','PDF ve video önizleme','Aperçu des PDF et des vidéos','Предпросмотр PDF и видео'],
+      ['Choose a PDF or a supported video in Files to view it inside the app.','اختر ملف PDF أو فيديو بصيغة مدعومة من أدوات الملفات لمعاينته داخل التطبيق.','Uygulama içinde görüntülemek için Dosyalar’dan bir PDF veya desteklenen bir video seçin.','Sélectionnez un PDF ou une vidéo compatible dans les outils de fichiers pour l’ouvrir dans l’application.','Выберите PDF или видео поддерживаемого формата в инструментах файлов, чтобы посмотреть его в приложении.']
+    ]
+  };
+  const models397={
+    intro:['Keep a model’s files together and preview them from the product.','اجمع ملفات كل موديل وافتحها من بطاقة المنتج.','Her modelin dosyalarını bir arada tutup ürün kartından açın.','Regroupez les fichiers de chaque modèle et ouvrez-les depuis sa fiche produit.','Храните файлы каждой модели вместе и открывайте их из карточки товара.'],
+    entries:[
+      ['Model files','ملفات الموديل','Model dosyaları','Fichiers du modèle','Файлы модели'],
+      ['Attach files to a product and return to its card to find them again.','أرفق الملفات بالمنتج وارجع إلى بطاقته للوصول إليها مجدداً.','Dosyaları ürüne ekleyin ve daha sonra ürün kartından tekrar açın.','Joignez les fichiers au produit pour les retrouver depuis sa fiche.','Прикрепите файлы к товару, чтобы позже найти их в его карточке.'],
+      ['Model download folder','مجلد تنزيلات الموديل','Model indirme klasörü','Dossier de téléchargement du modèle','Папка загрузок модели'],
+      ['On Android 10 and later with app 0.6.34, exported files go into Downloads under Mark Robot/Models, in a folder named for the model.','في أندرويد 10 والأحدث، مع إصدار التطبيق 0.6.34، تُحفظ الملفات المصدّرة في التنزيلات ضمن Mark Robot/Models بمجلد يحمل اسم الموديل.','Android 10 ve üzeri cihazlarda 0.6.34 sürümü, dışa aktarılan dosyaları İndirilenler altında Mark Robot/Models içinde modelin adını taşıyan klasöre kaydeder.','Sur Android 10 et versions ultérieures, la version 0.6.34 enregistre les fichiers exportés dans Téléchargements, sous Mark Robot/Models, dans un dossier au nom du modèle.','На Android 10 и новее приложение версии 0.6.34 сохраняет экспортированные файлы в загрузки, в папку модели внутри Mark Robot/Models.'],
+      ...preview397.entries
+    ]
+  };
   const releases={
+    '397':{main:models397,admin:preview397},
     '396':{main:{...files396,entries:[...files396.entries,...room396,...startup396]},admin:{...files396,entries:[...files396.entries,...exit396]}},
     '395':{main:designer395},
     '394':{main:privacy394,admin:canvas394},
