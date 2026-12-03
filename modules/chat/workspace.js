@@ -1111,7 +1111,16 @@
       if(root.navigator.clipboard){await root.navigator.clipboard.writeText(text);api.notify?.(t('copied'),'success');}
       else {const {d,body}=dialog(t('copy'));bindDialog(d,refs);const a=el('textarea');a.readOnly=true;a.value=text;body.append(a);a.select();}
     }
-    async function react(ref,value){const m=currentMessage(ref);if(!m||!edit())return;await req('react',{roomId:m.roomId,messageId:m.id,emoji:m.myReaction===value?'':value});await loadFeed();}
+    async function react(ref,value){
+      const m=currentMessage(ref);if(!m||!edit())return;
+      const emoji=m.myReaction===value?'':value;
+      await req('react',{roomId:m.roomId,messageId:m.id,emoji});
+      await loadFeed();
+      if(!emoji||!roomNow(m.roomId)||!root.WFAnimatedEmoji)return;
+      const row=Array.from(feedBox.querySelectorAll('[data-msg]')).find(node=>node.dataset.msg===m.id);
+      const glyph=Array.from(row?.querySelectorAll('[data-emoji]')||[]).find(node=>node.dataset.emoji===emoji);
+      root.WFAnimatedEmoji.play(glyph,emoji,{overlay:true});
+    }
     function appendDay(posted){
       const date=el('time',new Intl.DateTimeFormat(language,{dateStyle:'medium'}).format(posted),'wf-chat-day');
       date.dateTime=posted.toISOString();feedBox.append(date);
@@ -1226,7 +1235,16 @@
           const receipt=el('span',null,'wf-chat-receipt');row.dataset.receipt=state;receipt.append(glyph(state==='sent'?'sent':'read'));
           receipt.dataset.read=String(state==='read');receipt.title=t(room.kind==='direct'||state==='sent'?state:state+'InGroup');row.dataset.receiptLabel=receipt.title;
           receipt.setAttribute('role','img');receipt.setAttribute('aria-label',receipt.title);meta.append(receipt);}
-        for(const [e,n] of Object.entries(m.reactions||{}))meta.append(act(e+' '+n,()=>edit()?react(m,e):infoDialog(m)));bubble.append(meta);
+        for(const [e,n] of Object.entries(m.reactions||{})){
+          const reaction=act(e+' '+n,()=>edit()?react(m,e):infoDialog(m));
+          if(root.WFAnimatedEmoji){
+            const marker=el('span',null,'wf-emoji-glyph');marker.dataset.emoji=e;
+            marker.append(el('span',e));reaction.setAttribute('aria-label',e+' '+n);
+            reaction.replaceChildren(marker,' '+n);
+          }
+          meta.append(reaction);
+        }
+        bubble.append(meta);
         const swipeHint=el('span',null,'wf-chat-swipe-reply');swipeHint.setAttribute('aria-hidden','true');swipeHint.append(glyph('reply'));row.append(swipeHint,bubble);feedBox.append(row);
         let start=null,lastTap=0,hold=null,held=false;
         const interactive=target=>target.closest('button,a,input,textarea,select,[contenteditable="true"],audio,video');

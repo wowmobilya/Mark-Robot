@@ -1,7 +1,7 @@
 /* Shared internal application surfaces; printed invoices keep their own layout. */
 @media screen{
  :root{--ui-accent:#3a5071;--ui-soft:#edf1f6;--ui-radius:16px;--ui-control:12px}
- html:not([data-theme="dark"]){--bg:#f5f6f8;--card:#fff;--input:#f7f9fb;--text:#243247;--text2:#52647a;--muted:#78879a;--border:#dfe5ed;--gold:var(--ui-accent);--gold-light:var(--ui-soft)}
+ html:not([data-theme="dark"]),#page-cad,dialog.cad-room-viewer{--bg:#f5f6f8;--card:#fff;--input:#f7f9fb;--text:#243247;--text2:#52647a;--muted:#78879a;--border:#dfe5ed;--gold:var(--ui-accent);--gold-light:var(--ui-soft)}
  [data-theme="dark"]{--ui-accent:#8ca5c5;--ui-soft:#263447;--bg:#111923;--card:#1a2533;--input:#202e3e;--text:#e7edf5;--text2:#b7c5d6;--muted:#8d9fb4;--border:#324255}
  body{background:var(--bg)!important}.main .page{min-width:0}
  .main :is(.card,.stat-card,.co-card,.pr-card-new,.inv-card,.client-type-step-card,.curr-bar,.wf-insight-card,.tip-card-standalone,.greeting-card),.modal-box,.wf-restore-modal{background:var(--card)!important;border:1px solid var(--border)!important;border-radius:var(--ui-radius)!important;box-shadow:0 5px 18px rgba(29,45,67,.055)!important;color:var(--text)}
@@ -387,7 +387,7 @@ html body #wfSidebarClose:hover{background:var(--ui-soft);border-color:var(--ui-
 
 /* Shared primary identity. Preserve semantic success/error colors and print layouts. */
 @media screen {
- html, html:not([data-theme="dark"]), html[data-theme="dark"] {
+ html, html:not([data-theme="dark"]), html[data-theme="dark"], #page-cad, dialog.cad-room-viewer {
   --brand-primary:#3f7c94; --ui-accent:var(--brand-primary);
   --brand-accent:var(--brand-primary); --gold:var(--brand-primary);
   --gold2:#3f7c94; --ui-soft:#fafcfd; --gold-light:var(--ui-soft);

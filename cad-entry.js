@@ -197,7 +197,10 @@
    if(instance){if(exitDialog?.open)exitDialog.close();instance.dispose();instance=null;}
  }}).observe(page.page,{attributes:true,attributeFilter:['class']});
  const beforeUnload=e=>{if(instance?.hasUnsavedChanges()){e.preventDefault();e.returnValue='';}};root.addEventListener('beforeunload',beforeUnload);
- root.addEventListener('pagehide',()=>{instance?.dispose();instance=null;});
+ root.addEventListener('pagehide',event=>{
+  if(event.persisted)return;
+  instance?.dispose();instance=null;
+ });
  const updateGuard=()=>root.WFAppUpdates?.registerGuard?.('furniture-cad',()=>!!instance?.hasUnsavedChanges());
  updateGuard();root.addEventListener('load',updateGuard,{once:true});
  root.WFCad=Object.freeze({canOpen:()=>!!scope(),open:()=>root.WFOperations.open('cad'),title:lang=>title[lang]||title.en});

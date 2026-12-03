@@ -270,6 +270,26 @@ test('a replacement worker waits while the visible chat is open, including after
   a.set({visible:true,idle:true});assert.equal(a.api.attempt(),false);assert.equal(a.reloads,0);
 });
 
+test('an Android task opening on the dashboard keeps its live document when a new update becomes ready',async()=>{
+  const f=browserFixture('Android MarkRobotAndroid/0.6.36');
+  f.evaluate('Date.now=()=>1e13');await settleUpdate();
+  f.sw.controller={state:'activated',addEventListener(){}};f.sw.emit('controllerchange');
+  assert.equal(f.context.WFAppUpdates.status().canAutoReload,false);
+  assert.equal(f.context.WFAppUpdates.status().canReload,true);
+  assert.ok(f.context.WFAppUpdates.refresh());
+  assert.equal(f.reloads,1);
+});
+
+test('a browser document restored from the back-forward cache keeps a pending update manual',async()=>{
+  const f=browserFixture();f.evaluate('Date.now=()=>1e13');await settleUpdate();
+  f.context.emit('pagehide',{persisted:true});
+  f.sw.controller={state:'activated',addEventListener(){}};f.sw.emit('controllerchange');
+  f.context.emit('pageshow',{persisted:true});
+  assert.equal(f.context.WFAppUpdates.status().canAutoReload,false);
+  assert.equal(f.context.WFAppUpdates.status().canReload,true);
+  assert.equal(f.reloads,0);
+});
+
 test('returning to an idle Android dashboard retains its document when a replacement worker activates',async()=>{
   const f=browserFixture('Android MarkRobotAndroid/0.6');
   f.evaluate('Date.now=()=>1e13');await settleUpdate();

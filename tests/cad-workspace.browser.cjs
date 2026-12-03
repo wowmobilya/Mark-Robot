@@ -1912,7 +1912,7 @@ test('one seating workbench opens every design and keeps each draft until Apply 
   await dialog.locator('[data-cad-action=stepBack]').click();await dialog.waitFor({state:'hidden'});
   assert.equal(await tools.evaluate(el=>el.open),true);
   assert.equal(await p.evaluate(()=>document.activeElement.dataset.cadAction),'templates');
-  await tools.locator('summary').first().click();
+  await tools.locator('.cad-drawer-header [data-cad-action=closeToolPanel]').click();
   await openAllTemplates(p);await catalog.locator('[data-cad-action=sofaAssembly]').click();assert.equal(await pick.inputValue(),'sofaAssembly');
   await dialog.locator('[data-cad-action=stepBack]').click();await dialog.waitFor({state:'hidden'});
   assert.equal(await tools.evaluate(el=>el.open),true);
@@ -2494,7 +2494,7 @@ test('drawing focus and resizable tools keep the model visible across phone rota
   await p.locator('[data-file=project]').setInputFiles({name:'Media.markcad.json',mimeType:'application/json',buffer:Buffer.from(core.exportProject(project))});
   await p.locator('.cad-finished-part [fill="#715040"]').first().waitFor({state:'attached'});
   const drawer=p.locator('.cad-command-drawer');
-  if(await drawer.getAttribute('open')!==null)await drawer.locator(':scope > summary').click();
+  if(await drawer.getAttribute('open')!==null)await drawer.locator('.cad-drawer-header [data-cad-action=closeToolPanel]').click();
   await chooseView(p,'photo3d');
   const panel=p.locator('.cad-inline-preview'),scene=panel.locator('.cad-orbit-surface'),tools=panel.locator('.cad-model-inspector');
   await scene.locator('[data-solid-face]').first().waitFor();
@@ -2542,11 +2542,11 @@ test('seating tools keep the preview while retrieving a public reference and exp
   await dialog.locator('.catalogue-lookup a[href$="/O44/"]').waitFor();assert.equal(searches,1);
 });
 
-test('furniture home cards follow the theme and open their own catalog on a phone, tablet and desktop',async t=>{
+test('furniture home cards keep white photos and open full category pages on phones, tablets and desktops',async t=>{
   const ids=['sofa','bedroom','chairs','coffee-table','dresser','tv-stand'];
   const example={sofa:'arm-foam',bedroom:'headboard',chairs:'back-splat','coffee-table':'table-apron',dresser:'console-skirt','tv-stand':'cable-comb'};
   const localizedSofa={ar:'كنب',en:'Sofas',tr:'Kanepeler',fr:'Canapés',ru:'Диваны'};
-  for(const [width,height,language] of [[320,568,'ar'],[844,390,'tr'],[1024,768,'en'],[1366,768,'fr'],[768,1024,'ru']]){
+  for(const [width,height,language] of [[320,568,'ar'],[844,390,'ar'],[844,390,'tr'],[1024,768,'en'],[1366,768,'fr'],[768,1024,'ru']]){
     const page=await fixture(t,{width,height,language,canvasRoute:true,drawerOpen:false});
     const cards=page.locator('button.cad-category-card');
     assert.deepEqual(await cards.evaluateAll(nodes=>nodes.map(n=>n.dataset.cadCategory)),ids);
@@ -2559,41 +2559,100 @@ test('furniture home cards follow the theme and open their own catalog on a phon
     assert.equal(await cards.first().evaluate(n=>getComputedStyle(n).direction),language==='ar'?'rtl':'ltr');
     await page.addStyleTag({url:'https://cad.invalid/ui-identity.css'});
     const paint=()=>cards.first().evaluate(n=>[getComputedStyle(n).color,getComputedStyle(n).backgroundColor]);
+    async function assertWhitePhotos(){
+      const images=await cards.locator('.cad-category-art').evaluateAll(nodes=>nodes.map(n=>{
+        const style=getComputedStyle(n);
+        return [style.backgroundColor,style.backgroundImage];
+      }));
+      assert.ok(images.every(([color,image])=>color==='rgb(255, 255, 255)'&&image==='none'));
+      const edges=await cards.locator('.cad-category-caption').evaluateAll(nodes=>nodes.map(n=>{
+        const style=getComputedStyle(n);
+        return [style.borderInlineStartWidth,style.borderInlineEndWidth,getComputedStyle(n,'::before').content];
+      }));
+      assert.ok(edges.every(([start,end,stripe])=>start===end&&(stripe==='none'||stripe==='normal')));
+    }
+    await assertWhitePhotos();
     const light=await paint();
     await page.evaluate(()=>document.documentElement.dataset.theme='dark');
-    assert.notDeepEqual(await paint(),light);
+    assert.deepEqual(await paint(),light);await assertWhitePhotos();
+    assert.equal(await page.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue('--card').trim()),'#1a2533');
     for(const id of ids){
       const card=page.locator('button.cad-category-card[data-cad-category="'+id+'"]');
       await card.scrollIntoViewIfNeeded();
       const box=await card.boundingBox();
+      const overlaps=await card.evaluate(n=>{
+        const r=n.getBoundingClientRect(),clip=n.closest('.cad-empty').getBoundingClientRect();
+        const top=Math.max(r.top,clip.top),bottom=Math.min(r.bottom,clip.bottom);
+        const controls=n.closest('.cad-stage').querySelectorAll('.cad-command-drawer > summary,.cad-mode-switch > summary,[data-cad-action=fullscreen],[data-cad-action=backToMain]');
+        return [...controls].filter(control=>{
+          const c=control.getBoundingClientRect();
+          return c.width&&c.height&&r.left<c.right&&r.right>c.left&&top<c.bottom&&bottom>c.top;
+        }).map(control=>control.getAttribute('aria-label'));
+      });
+      assert.deepEqual(overlaps,[],JSON.stringify({width,height,id,overlaps}));
       assert.ok(box.height>=44&&box.width>=44&&box.x>=-1&&box.x+box.width<=width+1,JSON.stringify({width,id,box}));
+      assert.ok(await card.evaluate(node=>{
+        const r=node.getBoundingClientRect(),left=Math.max(0,r.left),right=Math.min(innerWidth,r.right);
+        const top=Math.max(0,r.top),bottom=Math.min(innerHeight,r.bottom);
+        return [.16,.5,.84].every(f=>node.contains(document.elementFromPoint(left+(right-left)*f,top+(bottom-top)*.5)));
+      }),id+' hit testing at '+width);
       await card.tap();
-      const picker=page.locator('dialog.cad-catalog-picker[open][data-cad-category="'+id+'"]');
+      const picker=page.locator('section.cad-category-page[data-cad-category="'+id+'"]');
+      await picker.waitFor();
+      assert.equal(await page.locator('dialog[open]').count(),0);
+      const hero=picker.locator('.cad-category-hero > img');
+      assert.equal(await hero.getAttribute('src'),await card.locator('img').getAttribute('src'));
+      await hero.evaluate(img=>img.decode());
+      const rows=await picker.evaluate(n=>['header','.cad-category-hero','.cad-catalog-selectors','.cad-catalog-results'].map(selector=>{
+        const r=n.querySelector(selector).getBoundingClientRect();return [r.top,r.bottom];
+      }));
+      assert.ok(rows.every(([top,bottom],i)=>bottom>top&&(!i||top>=rows[i-1][1]-1)),JSON.stringify({width,height,rows}));
       const item=picker.locator('[data-catalog-id="'+example[id]+'"]');
       await item.waitFor();
-      if(id==='sofa'){
-        assert.equal(await picker.evaluate(n=>getComputedStyle(n).colorScheme),'dark');
-        const dialogPaint=await picker.evaluate(n=>getComputedStyle(n).backgroundColor);
-        await page.evaluate(()=>document.documentElement.dataset.theme='light');
-        assert.notEqual(await picker.evaluate(n=>getComputedStyle(n).backgroundColor),dialogPaint);
-        await page.evaluate(()=>document.documentElement.dataset.theme='dark');
-      }
-      assert.equal(await picker.locator('h3').first().innerText(),await card.innerText());
+      assert.ok(await picker.locator('[data-catalog-id]').count()>0);
+      assert.ok(await picker.locator('.cad-family-buttons button:visible').count()>0,id+' ready templates');
+      assert.equal(await picker.getByRole('heading').first().innerText(),labels[ids.indexOf(id)]);
+      const pageBox=await picker.boundingBox();
+      const workspaceBox=await page.locator('.wf-cad').boundingBox();
+      assert.ok(pageBox.width>=Math.min(workspaceBox.width,1100)*.95&&pageBox.height>=height*.72,JSON.stringify({id,width,height,pageBox,workspaceBox}));
       await item.tap();
       await picker.locator('[data-cad-action=catalogBack]').tap();
       await item.waitFor();
-      await page.keyboard.press('Escape');await picker.waitFor({state:'hidden'});
+      await picker.locator('[data-cad-action=categoryBack]').tap();await picker.waitFor({state:'hidden'});
       await page.waitForFunction(key=>document.activeElement?.dataset.cadCategory===key,id);
     }
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   }
 });
 
+test('category photo flies from the card, releases on Back and honors reduced motion',async t=>{
+  const page=await fixture(t,{width:390,height:844,language:'ar',canvasRoute:true,drawerOpen:false});
+  const card=page.locator('.cad-category-card[data-cad-category=dresser]');
+  await card.locator('img').evaluate(img=>img.decode());
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  const during=await card.evaluate(n=>{
+    n.click();
+    const flight=document.querySelector('.cad-category-flight');
+    const snapshot=flight&&[flight.inert,getComputedStyle(flight).pointerEvents,flight.src===n.querySelector('img').src];
+    document.querySelector('.cad-category-page [data-cad-action=categoryBack]').click();
+    return {snapshot,cleared:!document.querySelector('.cad-category-flight'),focused:document.activeElement===n};
+  });
+  assert.deepEqual(during,{snapshot:[true,'none',true],cleared:true,focused:true});
+  await card.tap();
+  const hero=page.locator('.cad-category-page:not([hidden]) .cad-category-hero img');
+  await hero.waitFor();
+  assert.equal(await page.locator('.cad-category-flight').count(),0);
+  await page.locator('.cad-category-page [data-cad-action=categoryBack]').tap();
+  await page.emulateMedia({reducedMotion:'reduce'});
+  assert.equal(await card.evaluate(n=>{n.click();return !!document.querySelector('.cad-category-flight');}),false);
+  await hero.waitFor();
+});
+
 test('dresser section opens separate editors for a 1400 by 900 mm console and a wall mirror',async t=>{
   for(const key of ['entryConsole','wallMirror']){
     const page=await fixture(t,{width:390,height:844,language:'ar',canvasRoute:true,drawerOpen:false});
     await page.locator('.cad-category-card[data-cad-category=dresser]').tap();
-    const picker=page.locator('dialog.cad-catalog-picker[open]');
+    const picker=page.locator('section.cad-category-page[data-cad-category=dresser]');
     const choices=picker.locator('.cad-family-buttons [data-cad-action]:visible');
     assert.deepEqual(await choices.evaluateAll(nodes=>nodes.map(n=>n.dataset.cadAction)),['entryConsole','wallMirror']);
     await picker.locator('[data-cad-action='+key+']').tap();
@@ -2919,13 +2978,38 @@ test('compact CAD templates picker searches editable catalog parts and inserts t
     assert.equal(cut.type,'outline');assert.equal(Math.round(Math.max(...cut.points.map(v=>v[0]))),720);
   }
 });
+test('drawer animation keeps controls interactive and skips decorative motion when reduced',async t=>{
+  const page=await fixture(t,{width:390,height:844,canvasRoute:true,drawerOpen:false});
+  const drawer=page.locator('.cad-command-drawer');
+  await page.evaluate(()=>{
+    window.morphs=[];
+    new MutationObserver(entries=>{
+      for(const e of entries)for(const n of e.addedNodes)if(n.matches?.('.cad-tool-morph')){
+        morphs.push([n.inert,getComputedStyle(n).pointerEvents]);
+      }
+    }).observe(document.querySelector('.wf-cad'),{childList:true});
+  });
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await drawer.locator(':scope > summary').tap();
+  await page.waitForFunction(()=>morphs.length===1);
+  assert.ok(await drawer.evaluate(n=>n.open));
+  await drawer.locator('.cad-drawer-header [data-cad-action=closeToolPanel]').tap();
+  await page.waitForFunction(()=>morphs.length===2);
+  assert.deepEqual(await page.evaluate(()=>morphs),[[true,'none'],[true,'none']]);
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await drawer.locator(':scope > summary').tap();
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+  assert.equal(await page.evaluate(()=>morphs.length),2);
+  assert.ok(await drawer.evaluate(n=>n.open));
+});
+
 test('drawing tools reserve a lower tabbed pane and closing restores the full canvas',async t=>{
   for(const [width,height,language] of [[390,844,'ar'],[844,390,'en'],[1440,900,'ar']]){
     const page=await fixture(t,{width,height,language,canvasRoute:true,drawerOpen:false});
     await page.addStyleTag({url:'https://cad.invalid/ui-identity.css'});
     await page.evaluate(()=>document.documentElement.dataset.theme='dark');
     await page.locator('.cad-category-card[data-cad-category=dresser]').tap();
-    await page.locator('dialog[open] [data-cad-action=entryConsole]').tap();
+    await page.locator('section.cad-category-page [data-cad-action=entryConsole]').tap();
     await page.locator('dialog[open] [data-cad-action=apply]').tap();
     const board=page.locator('.cad-board'),drawer=page.locator('.cad-command-drawer');
     const full=await board.boundingBox();
@@ -3030,7 +3114,7 @@ test('Arabic written requests preview the sofa preset or catalog dimensions befo
   await p.waitForFunction(()=>!document.querySelector('dialog[open]'));
   await btn(p,'undo').click();
   assert.equal(await p.locator('[data-cad-shape]').count(),0);
-  const drawer=p.locator('.cad-command-drawer[open] > summary');
+  const drawer=p.locator('.cad-command-drawer[open] .cad-drawer-header [data-cad-action=closeToolPanel]');
   if(await drawer.count())await drawer.click();
   await p.locator('.cad-category-card[data-cad-category=sofa]').waitFor({state:'visible'});
 });
@@ -3173,6 +3257,51 @@ test('CAD dictation keeps out-of-domain requests in a draft and previews an allo
   await p.locator('dialog[open]').getByRole('button',{name:/4 \+ 3/}).waitFor();
   assert.equal(await p.locator('dialog[open] [data-cad-field=setPreset]').count(),0);
 });
+test('each category opens its room model and measured editors only preview valid current geometry',async t=>{
+  const page=await fixture(t,{width:390,height:844,language:'ar',canvasRoute:true,drawerOpen:false});
+  for(const name of ['mark-designer/web/room-ar.html','mark-designer/web/room-ar.js','mark-designer/web/orbit.js']){
+    await page.route('**/'+name+'*',r=>r.fulfill({path:path.join(root,name),contentType:name.endsWith('.html')?'text/html':'text/javascript'}));
+  }
+  const section=page.locator('section.cad-category-page:not([hidden])');
+  const viewer=page.locator('dialog.cad-room-viewer[open]');
+  async function readModel(button){
+    await button.tap();
+    await viewer.frameLocator('iframe').locator('#ar-orbit').waitFor();
+    const src=new URL(await viewer.locator('iframe').getAttribute('src'));
+    assert.equal(src.origin,new URL(page.url()).origin);
+    const scene=JSON.parse(Buffer.from(src.hash.slice('#model='.length),'base64url').toString('utf8'));
+    assert.ok(scene.items.length>0&&scene.outlines.length>0);
+    await viewer.locator('[data-cad-action=closeToolPanel]').tap();await viewer.waitFor({state:'hidden'});
+    return scene;
+  }
+  const ids=['sofa','bedroom','chairs','coffee-table','dresser','tv-stand'],models=new Set();
+  for(const id of ids){
+    await page.locator('.cad-category-card[data-cad-category="'+id+'"]').tap();
+    const room=section.getByRole('button',{name:'جرّب نموذجًا في غرفتك',exact:true});
+    assert.equal(await room.getAttribute('data-cad-action'),'categoryRoomAR');
+    models.add(JSON.stringify(await readModel(room)));
+    await section.locator('[data-cad-action=categoryBack]').tap();
+  }
+  assert.equal(models.size,ids.length);
+  await page.locator('.cad-category-card[data-cad-category=dresser]').tap();
+  for(const [key,dimensions] of [['entryConsole',{width:1475,depth:360,height:900}],['wallMirror',{width:775,mirrorHeight:1050}]]){
+    await section.locator('[data-cad-action='+key+']').tap();
+    const editor=page.locator('dialog.cad-sheet-dialog[open]');
+    const width=editor.locator('[data-cad-field=width]'),room=editor.locator('[data-cad-action=roomAR]');
+    await width.fill('0');assert.ok(await room.isDisabled());
+    await width.fill(String(dimensions.width));assert.ok(await room.isEnabled());
+    const actual=await readModel(room);
+    const expected=await page.evaluate(async({key,dimensions})=>{
+      const module=await import('/cad-room-ar.mjs?v=426');
+      const parts=WFCadCore.template(key,k=>WFCadCopy.ar[k]||k,dimensions);
+      return new URL(module.roomUrl(parts,WFCadCore,location.href)).hash;
+    },{key,dimensions});
+    assert.deepEqual(actual,JSON.parse(Buffer.from(expected.slice('#model='.length),'base64url').toString('utf8')));
+    assert.equal(await page.locator('.cad-board [data-cad-shape]').count(),0);
+    await editor.locator('[data-cad-action=cancel]').tap();
+  }
+});
+
 test('room viewer keeps the model visible on unsupported devices and offers a deliberate tracked browser handoff',async t=>{
   const p=await fixture(t,{width:390,height:844});
   for(const name of ['cad-room-ar.mjs','mark-designer/web/room-ar.html','mark-designer/web/room-ar.js','mark-designer/web/orbit.js']){

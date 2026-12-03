@@ -101,7 +101,11 @@
     caption.setAttribute('aria-live','polite');
     function feedback(message,choice){status.textContent=choice.label+' · '+message;}
     async function copyLink(choice,input){
-      try{await navigator.clipboard.writeText(choice.url);feedback(w[7],choice);}
+      try{
+        await navigator.clipboard.writeText(choice.url);
+        feedback(w[7],choice);
+        window.WFAnimatedEmoji?.play(status,'👍');
+      }
       catch{input?.focus();input?.select();feedback(w[8],choice);}
     }
     function select(kind){

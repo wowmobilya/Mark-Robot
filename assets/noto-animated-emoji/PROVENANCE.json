@@ -1,0 +1,44 @@
+{
+  "project": "Google Noto Animated Emoji",
+  "publisher": "Google",
+  "gallery": "https://googlefonts.github.io/noto-emoji-animation/",
+  "license": "CC-BY-4.0",
+  "license_reference": "https://googlefonts.github.io/noto-emoji-animation/",
+  "modifications": "Resized original animated WebP frames to 96 x 96 pixels with Lanczos and encoded as WebP quality 80 using Pillow 11.3.0. Original frame timing and loop setting retained.",
+  "files": [
+    {
+      "file": "thumbs-up.webp",
+      "source": "https://fonts.gstatic.com/s/e/notoemoji/latest/1f44d/512.webp",
+      "source_sha256": "f456f329ec2457828e0511f31b855e1b3b21c91f53d7d465dc3a1aa7d3b73383",
+      "sha256": "84e24fd9bea307b12e974b76363a7d0d2816b5e0e6e31144ce2b00347c5c42ea",
+      "bytes": 66322,
+      "frames": 24
+    },
+    {
+      "file": "red-heart.webp",
+      "source": "https://fonts.gstatic.com/s/e/notoemoji/latest/2764_fe0f/512.webp",
+      "source_sha256": "8f02722ca349a1b1a0c7a02d7ec3c716e09eccdbf696adf89c67afe2bb175b56",
+      "sha256": "b9b4cc587921935bd58fad7aaa899e40967388022869f5977ff993c3d105ab90",
+      "bytes": 127712,
+      "frames": 56
+    },
+    {
+      "file": "tears-of-joy.webp",
+      "source": "https://fonts.gstatic.com/s/e/notoemoji/latest/1f602/512.webp",
+      "source_sha256": "281d5ceb7881fe9393c200ea16c73a4d53af58b4ff04d76a46c432e7e4dd0901",
+      "sha256": "39ce979d6bc26549441a370aca4d9b8da1a35f3a68414f76b8432294ad8b7c17",
+      "bytes": 206364,
+      "frames": 59
+    },
+    {
+      "file": "party-popper.webp",
+      "source": "https://fonts.gstatic.com/s/e/notoemoji/latest/1f389/512.webp",
+      "source_sha256": "aeff875df341bb7136fa4c84538000a3d4aea8a6dd16245ee8fa1c8bbfeb6ddc",
+      "sha256": "62f7b1b4215164dc8ee825ef4eb3532dfdf8429d672f31f96145d94cacd80a5d",
+      "bytes": 147550,
+      "frames": 42
+    }
+  ],
+  "license_url": "https://creativecommons.org/licenses/by/4.0/",
+  "attribution": "Animated Noto Emoji by Google. Licensed under Creative Commons Attribution 4.0 International. Resized and re-encoded locally."
+}

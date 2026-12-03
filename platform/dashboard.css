@@ -298,7 +298,7 @@ html[data-theme="dark"] .platform-company-status[data-state="suspended"]{backgro
 .platform-language-settings-trigger::after{content:"⌄";color:var(--text2);font-size:1.2rem;line-height:1}
 .platform-language-dialog{position:fixed;inset:0;inline-size:min(430px,calc(100% - 24px));max-inline-size:none;max-block-size:min(630px,calc(100dvh - 28px));margin:auto;padding:clamp(.9rem,3vw,1.3rem);overflow-y:auto;overscroll-behavior:contain;border:1px solid var(--border);border-radius:24px;background:var(--card);color:var(--text);box-shadow:0 24px 70px rgb(8 23 38 / .26)}
 .platform-language-dialog:not([open]){display:none}
-.platform-language-dialog::backdrop{background:rgb(10 21 33 / .55);backdrop-filter:blur(5px)}
+.platform-language-dialog::backdrop{background:rgb(10 21 33 / .55)}
 .platform-language-dialog-heading{display:flex;align-items:start;justify-content:space-between;gap:.8rem;margin:0 0 1.15rem;padding:0 0 .95rem;border:0;border-bottom:1px solid var(--border);background:transparent}
 .platform-language-dialog-heading-copy{flex:1;min-inline-size:0}
 .platform-language-dialog-heading h2{margin:0;color:var(--text);font-size:1.24rem;font-weight:800;line-height:1.45}
@@ -404,7 +404,7 @@ main>header .platform-header-actions:not([hidden]){flex:0 0 auto;gap:.15rem}
   padding:max(1rem,env(safe-area-inset-top)) 1rem max(1rem,env(safe-area-inset-bottom));
   background:linear-gradient(165deg,var(--card),var(--input));border-inline-end:1px solid var(--border);
   color:var(--text);box-shadow:0 12px 36px rgb(16 30 47 / .22)}
-.platform-drawer-backdrop{position:fixed;z-index:30;inset:0;background:rgb(17 31 49 / .4);backdrop-filter:blur(2px)}
+.platform-drawer-backdrop{position:fixed;z-index:30;inset:0;background:rgb(17 31 49 / .4)}
 html.platform-drawer-open body{overflow:hidden}
 .platform-drawer-head{display:flex;align-items:center;justify-content:space-between;gap:.5rem;
   min-height:66px;padding:0 0 .8rem;margin:0 0 .75rem;border:0;border-bottom:1px solid var(--border);
@@ -1663,9 +1663,12 @@ html[data-wf-motion=reduced] .platform-qr-frame::after{display:none}
   }
 }
 @media(prefers-reduced-motion:no-preference){
-  html:not([data-wf-motion=reduced]) .platform-side-drawer:not([hidden]){animation:platform-drawer-enter .2s ease-out}
+  html:not([data-wf-motion=reduced]) .platform-drawer-icon::before{transition:transform 90ms ease-out}
+  @media(hover:hover) and (pointer:fine){
+    html:not([data-wf-motion=reduced]) .platform-drawer-link:hover .platform-drawer-icon::before{transform:translateY(-1px)}
+  }
+  html:not([data-wf-motion=reduced]) .platform-drawer-link:active .platform-drawer-icon::before{transform:scale(.92)}
 }
-@keyframes platform-drawer-enter{from{opacity:0}to{opacity:1}}
 .platform-side-drawer .platform-drawer-quick{grid-template-columns:minmax(0,1fr)}
 
 /* Shared surfaces across the verified administration destinations. */

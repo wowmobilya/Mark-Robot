@@ -548,6 +548,34 @@
     ['The dashboard loads drawing tools when you open CAD. You can retry if the first load fails.','تحمّل لوحة التحكم أدوات الرسم عند فتح كاد، ويمكنك إعادة المحاولة إذا انقطع التحميل.','Çizim araçları CAD açıldığında yüklenir. Yükleme başarısız olursa yeniden deneyebilirsiniz.','Les outils de dessin se chargent à l’ouverture de la CAO. Vous pouvez réessayer en cas d’échec.','Инструменты загружаются при открытии CAD. При сбое загрузку можно повторить.']
   ];
   const releases={
+    '438':{
+      main:{
+        intro:['Full furniture pages and cleaner MarkCAD controls.','صفحات كاملة للأثاث وأدوات أوضح في مارك كاد.','MarkCAD’de tam mobilya sayfaları ve daha düzenli araçlar.','Pages de mobilier complètes et commandes MarkCAD mieux disposées.','Полноценные страницы мебели и более удобные элементы MarkCAD.'],
+        entries:[
+          ['Furniture pages and cards','صفحات الأثاث والبطاقات','Mobilya sayfaları ve kartları','Pages et cartes de mobilier','Страницы и карточки мебели'],
+          ['Each furniture card opens its own full page. Product photos have a white presentation area, and Back returns to the selected card.','تفتح كل بطاقة أثاث صفحتها الكاملة. تظهر الصور على خلفية بيضاء، ويعيدك الرجوع إلى البطاقة التي اخترتها.','Her mobilya kartı kendi tam sayfasını açar. Ürün görselleri beyaz zeminde gösterilir. Geri düğmesi seçilen karta döner.','Chaque carte de mobilier ouvre sa propre page. Les photos sont présentées sur fond blanc et le bouton Retour ramène à la carte choisie.','Каждая карточка мебели открывает отдельную страницу. Фотографии размещены на белом фоне, а кнопка «Назад» возвращает к выбранной карточке.'],
+          ['Drawing and tools','الرسم والأدوات','Çizim ve araçlar','Dessin et outils','Чертёж и инструменты'],
+          ['The view controls and lower toolbox have separate space on narrow and landscape screens.','تظهر أزرار العرض ولوحة الأدوات في مساحات منفصلة على الشاشات الضيقة والأفقية.','Görünüm düğmeleri ve alt araç kutusu dar ve yatay ekranlarda ayrı alanlar kullanır.','Les commandes de vue et la boîte à outils inférieure occupent des espaces distincts sur les écrans étroits et en paysage.','Элементы управления видом и нижняя панель инструментов расположены отдельно на узких экранах и в альбомной ориентации.'],
+          ['Furniture transitions','حركة صفحات الأثاث','Mobilya geçişleri','Transitions du mobilier','Переходы между разделами мебели'],
+          ['The selected photo expands into the furniture page. MarkCAD respects your reduced motion setting.','تكبر الصورة المختارة عند فتح صفحة الأثاث، ويراعي مارك كاد إعداد تقليل الحركة.','Seçilen fotoğraf mobilya sayfasına doğru büyür. MarkCAD hareketi azaltma ayarına uyar.','La photo sélectionnée s’agrandit à l’ouverture de sa page. MarkCAD respecte votre réglage de réduction des animations.','Выбранное фото увеличивается при открытии раздела. MarkCAD учитывает настройку уменьшения движения.'],
+          ['View furniture in your room','عاين الأثاث في غرفتك','Mobilyayı odanızda görün','Voir les meubles dans votre pièce','Посмотрите мебель в своей комнате'],
+          ['Open a sample model from any furniture category or preview an entry console or mirror with your own dimensions. Use room placement on a compatible phone or rotate the 3D model on your screen.','افتح نموذجًا من أي قسم، أو عاين الدرسوار والمرآة بالمقاسات التي أدخلتها. استخدم كاميرا هاتف متوافق أو دوّر الموديل ثلاثي الأبعاد على شاشتك.','Herhangi bir kategoriden örnek açın veya kendi ölçülerinizle dresuarı ya da aynayı önizleyin. Uyumlu telefonda odanıza yerleştirin veya ekrandaki 3B modeli döndürün.','Ouvrez un modèle dans chaque catégorie ou prévisualisez une console ou un miroir à vos dimensions. Placez le modèle avec un téléphone compatible ou faites pivoter la vue 3D à l’écran.','Откройте пример в любой категории или просмотрите консоль и зеркало в своих размерах. Разместите модель с помощью совместимого телефона или поверните 3D-модель на экране.'],
+          ['Return to work on Android','العودة إلى العمل على أندرويد','Android’de çalışmaya dönün','Retour au travail sur Android','Возврат к работе на Android'],
+          ['While Android keeps Mark Robot open in the background, returning keeps your current workspace and lets you choose when to reload for an update.','عندما يُبقي أندرويد مارك روبوت مفتوحًا في الخلفية، تعود إلى مساحة عملك الحالية وتختار متى تعيد التحميل لتطبيق التحديث.','Android Mark Robot’u arka planda açık tutarken, geri döndüğünüzde mevcut çalışma alanınız korunur ve güncelleme için ne zaman yeniden yükleyeceğinizi seçebilirsiniz.','Tant qu’Android conserve Mark Robot en arrière-plan, vous retrouvez votre espace de travail et choisissez quand recharger pour appliquer une mise à jour.','Пока Android держит Mark Robot открытым в фоне, при возврате сохраняется рабочая область, а время перезагрузки для обновления можно выбрать самому.'],
+          ['Animated reactions','تفاعلات متحركة','Hareketli tepkiler','Réactions animées','Анимированные реакции'],
+          ['Selected chat reactions animate briefly after you add them.','تتحرّك رموز مختارة في الدردشة للحظات بعد إضافتها.','Seçili sohbet tepkileri eklendikten sonra kısa süre canlanır.','Certaines réactions s’animent brièvement après leur ajout.','Некоторые реакции в чате ненадолго оживают после добавления.']
+        ]
+      },
+      admin:{
+        intro:['Updated MarkCAD furniture navigation and controls.','تنقّل أوضح وتحكم أفضل داخل مارك كاد.','MarkCAD mobilya gezinmesi ve araçları güncellendi.','La navigation mobilier et les commandes MarkCAD ont été mises à jour.','Обновлены навигация по мебели и элементы управления MarkCAD.'],
+        entries:[
+          ['MarkCAD workspace','مساحة مارك كاد','MarkCAD çalışma alanı','Espace de travail MarkCAD','Рабочая область MarkCAD'],
+          ['MarkCAD shares the updated workspace styling and the room viewer is available from model controls.','تستخدم مساحة مارك كاد التنسيق المحدّث، ويمكن فتح عارض الغرفة من أدوات النموذج.','MarkCAD güncellenen çalışma alanı stilini kullanır ve oda görünümü model araçlarından açılır.','MarkCAD adopte le style actualisé de l’espace de travail. La vue dans la pièce s’ouvre depuis les outils du modèle.','В MarkCAD обновлено оформление рабочей области. Просмотр в комнате открывается из инструментов модели.'],
+          ['Navigation and invitations','التنقّل والدعوات','Gezinme ve davetler','Navigation et invitations','Навигация и приглашения'],
+          ['The menu opens with a lighter effect, navigation icons respond to touch, and copying an invitation shows a short confirmation animation.','تفتح القائمة بحركة أخف، وتستجيب أيقونات التنقّل للمس، ويظهر تأكيد متحرك قصير عند نجاح نسخ الدعوة.','Menü daha hafif bir efektle açılır, gezinme simgeleri dokunmaya tepki verir ve davet kopyalanınca kısa bir onay animasyonu gösterilir.','Le menu s’ouvre avec un effet allégé, les icônes réagissent au toucher et la copie d’une invitation déclenche une courte confirmation animée.','Меню открывается с облегчённым эффектом, значки реагируют на касание, а при копировании приглашения появляется короткая анимация.']
+        ]
+      }
+    },
     '437':{
       main:{
         intro:['A new entrance to MarkCAD with six furniture categories.','واجهة جديدة لمارك كاد بستة أقسام للأثاث.','MarkCAD için altı mobilya kategorili yeni giriş.','Une nouvelle entrée dans MarkCAD avec six catégories de meubles.','Новый вход в MarkCAD с шестью категориями мебели.'],
@@ -1265,8 +1293,15 @@
     dialog.querySelector('.wf-release-intro').textContent=copy.intro;
     dialog.querySelector('.wf-release-version').textContent=(main?(copy.language==='ar'?'مارك ربوت':'Mark Robot'):({"ar":"إدارة مارك","en":"Mark Admin","tr":"Mark Yönetimi","fr":"Administration Mark","ru":"Администрирование Марк"})[copy.language])+' · '+copy.version;
     const list=dialog.querySelector('ul');list.replaceChildren();
-    for(const item of copy.items){
+    for(const [index,item] of copy.items.entries()){
       const row=el('li'),title=el('h3'),body=el('p');title.textContent=item.title;body.textContent=item.body;const detail=el('details'),summary=el('summary');detail.open=list.children.length===0;summary.append(title);detail.append(summary,body);row.append(detail);list.append(row);
+      if(copy.version==='438'&&index===copy.items.length-1){
+        const source=el('a');
+        source.href='https://googlefonts.github.io/noto-emoji-animation/';
+        source.target='_blank';source.rel='noopener noreferrer';
+        source.textContent='Google Noto Animated Emoji · CC BY 4.0';
+        body.append(doc.createElement('br'),source);
+      }
     }
     dialog.querySelector('.wf-release-done').textContent=copy.done;
   }

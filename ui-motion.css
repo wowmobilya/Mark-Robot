@@ -62,3 +62,14 @@
 }
 html[data-wf-motion="reduced"] body :is(.page.active,.platform-page,.wf-settings-panel-enter,.wf-business-details,.platform-side-drawer,#wfSettingsDialog,#wfDevDialog),
 html[data-wf-motion="reduced"] body #wfSettingsDialog::backdrop {animation:none!important;transition:none!important;}
+
+.wf-emoji-glyph { position: relative; display: inline-grid; place-items: center; }
+.wf-animated-emoji { display: inline-block; margin-inline-start: .35em; vertical-align: middle; object-fit: contain; pointer-events: none; }
+.wf-emoji-glyph > .wf-animated-emoji { position: absolute; inset: 50% auto auto 50%; translate: -50% -50%; margin: 0; }
+.wf-emoji-glyph[data-wf-emoji-playing] > span { visibility: hidden; }
+@media (prefers-reduced-motion: reduce) {
+ .wf-animated-emoji { display: none; }
+ .wf-emoji-glyph[data-wf-emoji-playing] > span { visibility: visible; }
+}
+html[data-wf-motion="reduced"] .wf-animated-emoji { display: none; }
+html[data-wf-motion="reduced"] .wf-emoji-glyph[data-wf-emoji-playing] > span { visibility: visible; }

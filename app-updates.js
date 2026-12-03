@@ -76,7 +76,9 @@
   if(typeof module!=='undefined'&&module.exports){module.exports=core;return;}
   if(typeof document==='undefined'||window.WFAppUpdates)return;
   const androidHost=/\bMarkRobotAndroid\//.test(navigator.userAgent||'');
-  let preserveResumedDocument=false;
+  // Android may be restoring a live task before it reports any visibility events.
+  // Install the new worker in the background and leave the current document open.
+  let preserveResumedDocument=androidHost;
   const script=document.currentScript||document.querySelector('script[src*="app-updates.js"]');
   const release=String(script?.dataset.release||'174').replace(/[^a-zA-Z0-9._-]/g,'').slice(0,40)||'174';
   const copy={
@@ -246,7 +248,7 @@
   function stopTimers(){clearTimeout(checkTimer);checkTimer=0;clearTimeout(autoTimer);autoTimer=0;clearInterval(tickTimer);tickTimer=0;}
   function checkVisible(){
     clearTimeout(checkTimer);checkTimer=0;
-    if(suspended||document.visibilityState!=='visible'){if(androidHost)preserveResumedDocument=true;stopTimers();return;}
+    if(suspended||document.visibilityState!=='visible'){stopTimers();return;}
     check();render();scheduleAuto();checkTimer=setTimeout(checkVisible,INTERVAL);
   }
   function interaction(){lastInteraction=Date.now();clearTimeout(autoTimer);autoTimer=0;}
@@ -290,8 +292,8 @@
   });
   navigator.serviceWorker?.addEventListener('controllerchange',inspectController);
   document.addEventListener('visibilitychange',checkVisible);window.addEventListener('focus',checkVisible);window.addEventListener('online',checkVisible);
-  window.addEventListener('pagehide',()=>{suspended=true;if(androidHost)preserveResumedDocument=true;stopTimers();});
-  window.addEventListener('pageshow',event=>{if(suspended||event.persisted){suspended=false;checkVisible();}});
+  window.addEventListener('pagehide',event=>{suspended=true;if(event.persisted)preserveResumedDocument=true;stopTimers();});
+  window.addEventListener('pageshow',event=>{if(event.persisted)preserveResumedDocument=true;if(suspended||event.persisted){suspended=false;checkVisible();}});
   window.addEventListener('resize',()=>render(),{passive:true});
   window.addEventListener('wf-robot-motion',event=>{cameraBusy=!!event.detail?.active||event.detail?.state==='requesting';render();});
   window.addEventListener('wf-robot-speaking',()=>render());window.addEventListener('wf-offline-voice-change',()=>render());

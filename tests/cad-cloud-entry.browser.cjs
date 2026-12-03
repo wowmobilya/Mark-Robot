@@ -159,6 +159,54 @@ async function fixture(t,{linked=false,shortToken=false,originPage='dashboard',v
   return {workspaceId,page,alice,objects,calls,reads,state,newAccount,delayNext,seed};
 }
 
+test('persisted pagehide and pageshow retain the active CAD workspace and edited draft',async t=>{
+  const {page}=await fixture(t,{linked:true});
+  await button(page,'panel').click();
+  const width=field(page,'width');await width.fill('987');
+  await page.locator('.cad-inspector [data-cad-action=apply]').click();
+  await page.evaluate(()=>{
+    window.retainedCad=document.querySelector('.wf-cad');
+    window.retainedBoard=document.querySelector('.cad-board');
+    dispatchEvent(new PageTransitionEvent('pagehide',{persisted:true}));
+    dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}));
+  });
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+  assert.ok(await page.evaluate(()=>retainedCad===document.querySelector('.wf-cad')&&retainedBoard===document.querySelector('.cad-board')));
+  assert.equal(await width.inputValue(),'987');
+  assert.equal(await page.locator('.cad-board [data-cad-shape]').count(),1);
+  assert.equal(await page.locator('.cad-doc-state').getAttribute('data-dirty'),'true');
+  await width.fill('1001');await page.locator('.cad-inspector [data-cad-action=apply]').click();
+  assert.equal(await width.inputValue(),'1001');
+});
+test('browser Back unwinds category details and a recipe to the inline page, then its home card',async t=>{
+  const {page}=await fixture(t,{linked:true,viewport:{width:390,height:844}});
+  await page.locator('.cad-drawer-header [data-cad-action=closeToolPanel]').click();
+  const card=page.locator('.cad-category-card[data-cad-category=dresser]');
+  await card.tap();
+  const section=page.locator('section.cad-category-page[data-cad-category=dresser]');
+  assert.equal(await page.locator('dialog[open]').count(),0);
+  const cut=section.locator('[data-catalog-id=console-skirt]');
+  await cut.tap();
+  const width=section.locator('[data-cad-field=catalog-width]');
+  await width.waitFor();
+  await page.goBack();await cut.waitFor();
+  assert.equal(new URL(page.url()).hash,'#cad');
+  const recipe=section.locator('[data-cad-action=entryConsole]');
+  await recipe.tap();
+  const editor=page.locator('dialog.cad-sheet-dialog[open]');
+  await editor.locator('[data-cad-field=width]').fill('1430');
+  await page.goBack();await recipe.waitFor();
+  assert.equal(await page.locator('dialog[open]').count(),0);
+  await recipe.tap();
+  assert.equal(await editor.locator('[data-cad-field=width]').inputValue(),'1430');
+  await page.goBack();await recipe.waitFor();
+  await page.goBack();await card.waitFor();
+  assert.equal(new URL(page.url()).hash,'#cad');
+  await page.waitForFunction(()=>document.activeElement?.dataset.cadCategory==='dresser');
+  assert.equal(await page.locator('.cad-exit-dialog').count(),0);
+  await openDrawer(page);
+  await button(page,'templates').click();await page.locator('dialog.cad-catalog-picker[open]').waitFor();
+});
 test('production CAD adapter checks company availability and reuses the reviewed question receipt',async t=>{
   const {page,calls}=await fixture(t,{linked:true,viewport:{width:1024,height:768}});
   await button(page,'stageAdvisor').click();

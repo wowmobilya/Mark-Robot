@@ -1,6 +1,6 @@
 /* Shared workspace materials, scoped to on-screen application content. */
 @media screen {
-  #mainContent {
+  #mainContent, #page-cad, dialog.cad-room-viewer {
     --paper: #fcfcfb;
     --canvas: #eff2f3;
     --hairline: #d6dfe1;
