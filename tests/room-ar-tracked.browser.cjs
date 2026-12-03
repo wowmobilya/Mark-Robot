@@ -85,5 +85,8 @@ test('tracked AR places real-sized mesh, moves rotates at fixed scale resets and
    return [beforeReset,drawPose[12]];
  });
  assert.deepEqual(resetUnanchored,[0,1]);
- await overlay.locator('[data-ar-control=end]').tap();
+ await page.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pagehide')));
+ await overlay.waitFor({state:'detached'});
+ assert.equal(await start.isEnabled(),true);
+ assert.equal(await page.evaluate(()=>{drawPose=null;drawFrame(3000);return drawPose;}),null);
 });

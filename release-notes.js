@@ -548,6 +548,21 @@
     ['The dashboard loads drawing tools when you open CAD. You can retry if the first load fails.','تحمّل لوحة التحكم أدوات الرسم عند فتح كاد، ويمكنك إعادة المحاولة إذا انقطع التحميل.','Çizim araçları CAD açıldığında yüklenir. Yükleme başarısız olursa yeniden deneyebilirsiniz.','Les outils de dessin se chargent à l’ouverture de la CAO. Vous pouvez réessayer en cas d’échec.','Инструменты загружаются при открытии CAD. При сбое загрузку можно повторить.']
   ];
   const releases={
+    '428':{
+      main:{
+        intro:['Compare five layouts for the same room.','قارن خمسة ترتيبات للغرفة نفسها.','Aynı oda için beş düzeni karşılaştırın.','Comparez cinq dispositions pour la même pièce.','Сравните пять расстановок для одной комнаты.'],
+        entries:[
+          ['Sofa set layouts','ترتيبات طقم الكنب','Koltuk takımı düzenleri','Dispositions du salon','Расстановки диванов'],
+          ['See which layouts fit your measurements and preview the selected layout at actual size.','تحقّق من الترتيبات التي تتّسع ضمن قياساتك واعرض الترتيب المختار بحجمه الحقيقي.','Ölçülerinize uyan düzenleri görün ve seçtiğinizi gerçek ölçekte önizleyin.','Voyez quelles dispositions rentrent dans vos dimensions et prévisualisez la sélection à taille réelle.','Определите подходящие по размерам варианты и просмотрите выбранный в реальном масштабе.'],
+          ['Return from camera view','العودة من عرض الكاميرا','Kamera görünümünden dönüş','Retour depuis la caméra','Возврат из режима камеры'],
+          ['Back to preview stops AR drawing and releases floor tracking.','زر الرجوع للمعاينة يوقف عرض الواقع المعزز ويغلق تتبّع الأرضية.','Önizlemeye dönmek AR çizimini ve zemin takibini durdurur.','Le retour arrête le rendu AR et le suivi du sol.','Возврат останавливает отрисовку AR и отслеживание пола.']
+        ]},
+      admin:{
+        intro:['Compare sofa arrangements in CAD.','قارن ترتيبات الكنب في مارك كاد.','CAD içinde koltuk düzenlerini karşılaştırın.','Comparez les dispositions du salon dans la CAO.','Сравните расстановки диванов в CAD.'],
+        entries:[
+          ['Measured room layouts','ترتيبات حسب قياس الغرفة','Oda ölçüsüne göre düzenler','Dispositions selon les dimensions','Расстановки по размерам комнаты'],
+          ['Check five arrangements against the same floor area and view your selection at actual size.','افحص خمسة ترتيبات ضمن مساحة الأرضية نفسها واعرض خيارك بالحجم الحقيقي.','Beş düzeni aynı alan için kontrol edin ve seçiminizi gerçek ölçekte görüntüleyin.','Vérifiez cinq dispositions dans le même espace et visualisez votre choix à taille réelle.','Проверьте пять вариантов для одной зоны и просмотрите выбранный в реальном масштабе.']
+        ]}},
     '427':{
       main:{intro:['Design from a reference photo and navigate more easily.','صمّم من صورة مرجعية وتنقّل بسهولة أكبر.','Referans fotoğraftan tasarlayın ve kolayca gezinin.','Créez à partir d’une photo et naviguez plus facilement.','Создавайте по фото и удобнее перемещайтесь по приложению.'],
         entries:[

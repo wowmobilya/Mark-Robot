@@ -149,8 +149,8 @@
   }
   async function webXR(spec,button,status) {
     const lang=document.documentElement.lang.split('-')[0];
-    const dict={ar:['تتبّع أرضية الغرفة','المس الأرض لوضع الموديل أو نقله','دوران','الحجم','استعادة القياس الحقيقي','إنهاء','أفقي','عمق'],
-      en:['Tracked floor placement','Tap the floor to place or move','Rotation','Scale','Reset to actual size','End','Horizontal','Depth'],
+    const dict={ar:['تتبّع أرضية الغرفة','المس الأرض لوضع الموديل أو نقله','دوران','الحجم','استعادة القياس الحقيقي','رجوع للمعاينة','أفقي','عمق'],
+      en:['Tracked floor placement','Tap the floor to place or move','Rotation','Scale','Reset to actual size','Back to preview','Horizontal','Depth'],
       tr:['Zemin takibi','Yerleştirmek veya taşımak için zemine dokunun','Dönüş','Ölçek','Gerçek boyuta sıfırla','Bitir','Yatay','Derinlik'],
       fr:['Placement avec suivi du sol','Touchez le sol pour placer ou déplacer','Rotation','Échelle','Rétablir la taille réelle','Terminer','Horizontal','Profondeur'],
       ru:['Размещение с отслеживанием пола','Коснитесь пола для размещения или перемещения','Поворот','Масштаб','Сбросить до исходного размера','Завершить','Горизонталь','Глубина']};
@@ -201,16 +201,51 @@
         transform[key]+=direction*step;
       });
     }
-    control(words[4],'reset',()=>Object.assign(transform,{yaw:0,scale:1,x:0,z:0}));control(words[5],'end',()=>session?.end());
+    control(words[4],'reset',()=>Object.assign(transform,{yaw:0,scale:1,x:0,z:0}));control(words[5],'end',()=>leave(true));
     overlay.append(panel);overlay.addEventListener('beforexrselect',e=>{if(panel.contains(e.target))e.preventDefault();});update();
     overlay.style.visibility="hidden";document.body.append(overlay);
-    const cleanup=()=>{releaseAnchor();hit?.cancel();drawing?.close();gl?.getExtension('WEBGL_lose_context')?.loseContext();overlay.remove();button.disabled=false;button.setAttribute('aria-disabled','false');status.textContent='';};
+    let ended=false,leaving=false,restoreFocus=false,frameId,endTimer;
+    function leave(focus=false){
+      if(leaving||ended)return;
+      leaving=true;restoreFocus=focus;
+      if(frameId!==undefined)session?.cancelAnimationFrame?.(frameId);
+      if(!session)return;
+      endTimer=setTimeout(cleanup,1200);
+      session.end().then(cleanup,cleanup);
+    }
+    const leavePage=()=>leave();
+    const onBack=event=>{
+      if(event.key==='Escape'&&!event.defaultPrevented){
+        event.preventDefault();
+        leave(true);
+      }
+    };
+    function cleanup(){
+      if(ended)return;
+      ended=true;
+      clearTimeout(endTimer);
+      window.removeEventListener('pagehide',leavePage);
+      window.removeEventListener('wf-room-close',leavePage);
+      document.removeEventListener('keydown',onBack);
+      if(frameId!==undefined)session?.cancelAnimationFrame?.(frameId);
+      try{releaseAnchor();}catch{}
+      try{hit?.cancel();}catch{}
+      try{drawing?.close();}catch{}
+      try{gl?.getExtension('WEBGL_lose_context')?.loseContext();}catch{}
+      overlay.remove();button.disabled=false;button.setAttribute('aria-disabled','false');status.textContent='';
+      if(restoreFocus&&!document.hidden)button.focus({preventScroll:true});
+    }
+    window.addEventListener('pagehide',leavePage);
+    window.addEventListener('wf-room-close',leavePage);
+    document.addEventListener('keydown',onBack);
     try{
       session=await navigator.xr.requestSession('immersive-ar',{requiredFeatures:['hit-test'],optionalFeatures:['dom-overlay','local-floor','anchors','light-estimation'],domOverlay:{root:overlay}});
+      if(leaving){session.end().then(cleanup,cleanup);return;}
       const roomLight=roomLighting(session);
       session.addEventListener('end',cleanup,{once:true});if(session.domOverlayState)overlay.style.visibility="visible";
       gl=document.createElement('canvas').getContext('webgl',{alpha:true,xrCompatible:true});
       if(!gl)throw Error('WebGL unavailable');await gl.makeXRCompatible();
+      if(ended||leaving)return;
       const layer=new XRWebGLLayer(session,gl);session.updateRenderState({baseLayer:layer});
       const floor=await session.requestReferenceSpace('local-floor').catch(()=>null);
       const reference=floor||await session.requestReferenceSpace('local');
@@ -220,11 +255,16 @@
         // A raw pose belongs to the old coordinate system. An anchor is resolved afresh each frame.
         if(!anchor){releaseAnchor();placed=null;}
       });
-      hit=await session.requestHitTestSource({space:await session.requestReferenceSpace('viewer')});
+      const viewerSpace=await session.requestReferenceSpace('viewer');
+      if(ended||leaving)return;
+      const source=await session.requestHitTestSource({space:viewerSpace});
+      if(ended||leaving){source.cancel();return;}
+      hit=source;
       drawing=renderer(gl,sceneParts(orbitMesh(spec,spec.cadBases)));
       session.addEventListener('select',()=>{placeRequested=true;});
       function renderFrame(time,frame){
-        session.requestAnimationFrame(renderFrame);
+        if(ended||leaving)return;
+        frameId=session.requestAnimationFrame(renderFrame);
         const viewer=frame.getViewerPose(reference),camera=viewer&&!viewer.emulatedPosition?viewer:null;
         previous=undefined;
         let candidate,hitYaw;
@@ -263,8 +303,8 @@
           const vp=layer.getViewport(view);gl.viewport(vp.x,vp.y,vp.width,vp.height);drawing.draw(view,adjustedPose(modelPose,transform),light);
         }
       }
-      session.requestAnimationFrame(renderFrame);
-    }catch(error){if(session)await session.end();else cleanup();throw error;}
+      frameId=session.requestAnimationFrame(renderFrame);
+    }catch(error){if(session)leave();else cleanup();throw error;}
   }
   // Transfer outlines and poses only. The URL fragment never reaches the web server.
   function handoff(spec,base) {
@@ -543,7 +583,21 @@
       document.documentElement.setAttribute('data-room-simple','');
     }
   }
-  if(standalone){
+  async function loadSalonExample(key){
+    const names={facing:'صفّان متقابلان',line:'صف واحد',cornerLeft:'زاوية يسار',cornerRight:'زاوية يمين',horseshoe:'جلسة حول ثلاث جهات'};
+    if(!Object.hasOwn(names,key))throw Error('Invalid salon layout');
+    const [,geometry]=await Promise.all([import('../../cad-core.js?v=428'),import('../../cad-room-ar.mjs?v=426')]);
+    const preset='3321',units=[...preset].map((seats,index)=>({
+      name:'كنبة '+(index+1),width:seats==='1'?880:600*Number(seats)+300,depth:880,backCushionHeight:420
+    }));
+    const core=window.WFCadCore,parts=core.template('sofaSet',text=>text,{preset,units,layout:key,gap:600});
+    const chooser=document.getElementById('room-salon-layout');
+    for(const [value,name] of Object.entries(names))chooser.append(new Option(name,value));
+    chooser.value=key;chooser.parentElement.hidden=false;
+    chooser.onchange=()=>{location.search=new URLSearchParams({salon:chooser.value}).toString();};
+    return new URL(geometry.roomUrl(parts,core,new URL('../../',location.href))).hash;
+  }
+  async function openStandalone(){
     const expand=document.getElementById('room-expand');
     if(expand){
       const setExpanded=active=>{
@@ -569,13 +623,14 @@
       });
     }
     try{
-      const modelHash=location.hash||history.state?.markRoomModel||'';
+      const salon=new URLSearchParams(location.search).get('salon');
+      const modelHash=salon?await loadSalonExample(salon):location.hash||history.state?.markRoomModel||'';
       received=readHandoff(modelHash);
       const shared=new URL(location.pathname,location.origin);shared.hash=modelHash;
       const viewQuery=location.search||history.state?.markRoomView||'';
       if(new URLSearchParams(viewQuery).get('guest')==='1')configureRecipientView(viewQuery);
       else setupShare(shared.href);
-      history.replaceState({markRoomModel:modelHash,markRoomView:location.search||history.state?.markRoomView||''},'',location.pathname);
+      history.replaceState({markRoomModel:modelHash,markRoomView:location.search||history.state?.markRoomView||''},'',location.pathname+(salon?location.search:''));
       const dimensionsButton=document.getElementById('room-dimensions');
       const partChoice=document.getElementById('room-part-choice');
       if(partChoice){
@@ -614,6 +669,8 @@
       document.documentElement.setAttribute('data-room-empty','');
       const empty=document.getElementById('room-empty');
       if(empty)empty.hidden=false;
+      const sample=document.getElementById('room-salon-example');
+      if(sample&&location.pathname==='/room-ar.html')sample.href='https://markrobot.wowfurniture.com.tr/mark-designer/web/room-ar.html?salon=facing';
       const demo=document.getElementById('room-demo');
       if(demo)demo.onclick=()=>{location.hash=new URL(handoff({parts:[
         {plane:'xy',origin:[0,0,380],outline:[[0,0],[1600,0],[1600,500],[0,500]],thickness:50,finish:'oak'},
@@ -622,6 +679,7 @@
       button.disabled=true;
     }
   }
+  if(standalone)openStandalone().then(updateAvailability);
   const arCopy={
     ar:['عرض في غرفتي','افتح الرابط على هاتف يدعم تتبّع الأسطح في المتصفح أو AR Quick Look. يمكنك تدوير المجسّم هنا.','وجّه الكاميرا نحو الأرض ثم المس موضع القطعة.','افتح أذونات الموقع بجوار العنوان، واسمح بالكاميرا والواقع المعزز، ثم أعد المحاولة.','تعذّر بدء تتبّع الأرضية. جرّب متصفحًا يدعم الواقع المعزز.'],
     en:['View in my room','Open this model on a phone with browser surface tracking or AR Quick Look. You can rotate the model here.','Point at the floor and tap to place the model.','Open site permissions beside the address bar, allow camera and augmented reality access, then try again.','Floor tracking could not start. Try an AR-capable browser.'],
@@ -686,13 +744,20 @@
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkSupport();});
   navigator.xr?.addEventListener?.('devicechange',checkSupport);
   new MutationObserver(updateAvailability).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+  let quickLookURL;
+  function releaseQuickLook(){
+    if(quickLookURL)URL.revokeObjectURL(quickLookURL);
+    quickLookURL=undefined;
+  }
+  window.addEventListener('pagehide',releaseQuickLook);
   button.onclick=async event=>{
     if(button.disabled){event.preventDefault();return;}
     try{
       const spec=standalone?received:model();
       if(quickLook){
-        const url=URL.createObjectURL(usdz(sceneParts(orbitMesh(spec,spec.cadBases))));
-        button.href=url+'#allowsContentScaling=0';setTimeout(()=>URL.revokeObjectURL(url),600000);return;
+        if(!standalone)releaseQuickLook();
+        quickLookURL??=URL.createObjectURL(usdz(sceneParts(orbitMesh(spec,spec.cadBases))));
+        button.href=quickLookURL+'#allowsContentScaling=0';return;
       }
       button.disabled=true;status.textContent=words()[2];
       await webXR(spec,button,status);

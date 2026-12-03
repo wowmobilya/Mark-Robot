@@ -188,6 +188,9 @@
     .room-layout [hidden] { display:none !important; }
     html[data-room-simple] .room-layout { grid-template-columns:minmax(0,1fr); }
 
+    #room-salon-layout { min-block-size:44px;max-inline-size:100%; }
+    .room-salon-label { display:flex;flex-wrap:wrap;align-items:center;gap:.5rem; }
+    .room-salon-label[hidden] { display:none; }
     #room-ar-entry { display:grid; align-items:start; gap:.45rem; max-inline-size:34rem; padding:.75rem 1rem; background:var(--surface); border:1px solid var(--border); border-radius:1rem; }
     #room-ar-entry .room-action { grid-row:1; }
     #ar-launcher { display:grid; justify-items:start; gap:.35rem; }
@@ -198,7 +201,7 @@
   <link rel="stylesheet" href="./room-appearance.css?v=427">
   <script src="./orbit.js?v=408" defer></script>
   <script src="./room-appearance.js?v=427" defer></script>
-  <script src="./room-ar.js?v=427-ar" defer></script>
+  <script src="./room-ar.js?v=428-ar" defer></script>
 </head>
 <body>
   <main>
@@ -211,6 +214,7 @@
         </svg>
         <div><strong>مارك كاد</strong><h1>معاينة الأثاث في غرفتي</h1></div>
       </div>
+      <label class="room-salon-label" hidden>ترتيب الصالون <select id="room-salon-layout"></select></label>
       <div class="room-header-tools" aria-label="أدوات المعاينة" role="group">
         <label for="room-appearance">المظهر
           <select id="room-appearance">
@@ -233,6 +237,7 @@
           <strong>افتح تصميمًا للمعاينة</strong>
           <p>افتح العارض من مارك كاد أو استخدم رابط مشاركة القطعة.</p>
           <button type="button" id="room-demo">جرّب قطعة نموذجية</button>
+          <a id="room-salon-example" href="./room-ar.html?salon=facing">قارن خمس ترتيبات للصالون</a>
         </div>
         <div class="room-canvas-stage">
           <canvas id="ar-orbit" tabindex="0" aria-label="معاينة القطعة ثلاثية الأبعاد" aria-describedby="orbit-help"></canvas>

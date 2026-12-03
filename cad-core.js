@@ -821,8 +821,10 @@
   function modularSofaSet(t,{preset,units,layout='facing',gap=600}={}){
     const counts={'3321':[3,3,2,1],'4321':[4,3,2,1]}[preset];
     if(!Array.isArray(counts)||!Array.isArray(units)||units.length!==counts.length||
-       !['line','facing'].includes(layout)||!Number.isFinite(gap)||gap<0||gap>3000)fail('badGeometry');
+       !['line','facing','cornerLeft','cornerRight','horseshoe'].includes(layout)||!Number.isFinite(gap)||gap<0||gap>3000)fail('badGeometry');
     const names=new Set(),rowX=[0,0],parts=[];
+    const rowWidth=units[0].width+units[1].width+gap;
+    let sideRun=0;
     let cutX=0;
     for(const [i,unit] of units.entries()){
       const name=label(unit.name),seats=counts[i],{width,depth,backCushionHeight}=unit;
@@ -831,12 +833,20 @@
       const pieces=seatingAssembly(t,{width,depth,seats,backCushionHeight,seatDepth:depth-150,arm:seats===1?100:150,
         stock:30,rail:150,opening:470,block:100,seatFoam:125,backFoam:100,deckThickness:18,footHeight:100}).pieces;
       const opposing=layout==='facing'&&i>=2,row=opposing?1:0;
-      // The front edge is local Y=0. Rotate row 2 to face row 1 across the aisle.
-      const baseX=rowX[row],baseY=opposing?-gap:0;
+      let tx=rowX[row],ty=0,turn=0;
+      if(opposing){tx+=width;ty=-gap;turn=180;}
+      if(i>=2&&['cornerLeft','cornerRight','horseshoe'].includes(layout)){
+        const left=layout==='cornerLeft'||layout==='horseshoe'&&i===2;
+        const run=layout==='horseshoe'?0:sideRun;
+        tx=left?-gap:rowWidth+gap;
+        ty=left?-run-width:-run;
+        turn=left?90:-90;
+        sideRun+=width+gap;
+      }
+      const cosine=turn===0?1:turn===180?-1:0,sine=turn===90?1:turn===-90?-1:0;
       for(const [partIndex,piece] of pieces.entries()){
         const [x,y,z]=piece.pose.origin,[a,b,c]=piece.pose.rotation;
-        const pose=opposing?{origin:[baseX+width-x,baseY-y,z],rotation:[a,b,c+180]}:
-          {origin:[baseX+x,y,z],rotation:[a,b,c]};
+        const pose={origin:[tx+x*cosine-y*sine,ty+x*sine+y*cosine,z],rotation:[a,b,c+turn]};
         parts.push({...piece,id:'unit-'+i+'-'+piece.id,name:name+' · '+piece.name+' '+(partIndex+1),
           furnitureUnit:{id:'unit-'+i,name,seats},x:cutX+piece.x,pose});
       }

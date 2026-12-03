@@ -1,6 +1,6 @@
 importScripts('./install-identity.js?v=282');
 importScripts('./modules/platform/push/wow-push-sw.js?v=283');
-const CACHE_NAME = 'wow-furniture-v427-cloud';
+const CACHE_NAME = 'wow-furniture-v428-cloud';
 const urlsToCache = [
   './cad-catalog-image.mjs?v=390', './cad-seating-preview.mjs?v=405', './cad-turntable.mjs?v=426', './cad-sofa-workshop.mjs?v=392',
   './cad-materials.mjs', './cad-materials.mjs?v=371', './cad-custom-finish.mjs', './cad-furniture-finishes.mjs', './assets/cad-materials/american-walnut.jpg', './assets/cad-materials/marble-veneer.jpg', './assets/cad-materials/striped-veneer.jpg', './assets/cad-materials/travertine.jpg', './assets/cad-materials/turkish-walnut.jpg', './assets/cad-materials/veined-veneer.jpg',
@@ -256,17 +256,17 @@ const urlsToCache = [
   './mark-help.js?v=405',
   './mark-help-entry.js?v=276',
   './workflow-workspace.css?v=271',
-  './cad-core.js?v=421', './cad-parts-catalog.mjs?v=406', './cad-design-command.mjs?v=407', './modules/cad/runtime-loader.mjs?v=426', './modules/cad/quick-tools.mjs?v=403', './modules/cad/advisor.mjs?v=422', './modules/cad/render-direction.mjs?v=401',
+  './cad-core.js?v=428', './cad-parts-catalog.mjs?v=406', './cad-design-command.mjs?v=407', './modules/cad/runtime-loader.mjs?v=426', './modules/cad/quick-tools.mjs?v=403', './modules/cad/advisor.mjs?v=422', './modules/cad/render-direction.mjs?v=401',
   './cad-recipe-core.js?v=271',
-  './cad-glb.mjs', './cad-glb.mjs?v=399', './cad-face-sketch.mjs', './cad-face-sketch.mjs?v=350', './cad-assembly-tools.mjs?v=384', './vendor/earcut/earcut.mjs', './assets/cad-wood-table.jpg', './cad-copy.js?v=426',
-  './cad-workspace.js?v=427', './cad-sheet-layout.mjs', './cad-sheet-layout.mjs?v=400',
+  './cad-glb.mjs', './cad-glb.mjs?v=399', './cad-face-sketch.mjs', './cad-face-sketch.mjs?v=350', './cad-assembly-tools.mjs?v=384', './vendor/earcut/earcut.mjs', './assets/cad-wood-table.jpg', './cad-copy.js?v=428',
+  './cad-workspace.js?v=428', './cad-sheet-layout.mjs', './cad-sheet-layout.mjs?v=400',
   './cad-cloud.js?v=272',
   './cad-entry.js?v=426',
   './mark-designer-entry.js?v=406',
   './mark-designer/web/gallery.js',
   './mark-designer/web/immersive.css',
   './mark-designer/web/immersive.js',
-  './mark-designer/web/room-ar.js', './mark-designer/web/room-ar.js?v=406', './mark-designer/web/room-ar.js?v=427-ar', './cad-room-ar.mjs', './cad-room-ar.mjs?v=426',
+  './mark-designer/web/room-ar.js', './mark-designer/web/room-ar.js?v=406', './mark-designer/web/room-ar.js?v=428-ar', './cad-room-ar.mjs', './cad-room-ar.mjs?v=426',
   './mark-designer/web/room-ar.html',
   './mark-designer/web/vendor/zxing-browser.min.js?v=26', './mark-designer/web/room-appearance.css?v=427', './mark-designer/web/room-appearance.js?v=427',
   './mark-designer/web/joinery-guide.css',
@@ -441,9 +441,9 @@ const urlsToCache = [
   './robot-report.css?v=268',
   './developer-profile.js?v=276',
   './developer-profile.css?v=274',
-  './app-updates.js?v=427',
+  './app-updates.js?v=428',
   './app-updates.css?v=350',
-  './release-notes.js?v=394', './release-notes.js?v=427',
+  './release-notes.js?v=394', './release-notes.js?v=428',
   './release-notes.css?v=317',
   './assets/robot-identity/ar.mp3?v=3',
   './assets/robot-identity/ar-EG.mp3?v=1',

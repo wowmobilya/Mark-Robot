@@ -10,7 +10,7 @@ import {roomUrl} from '../cad-room-ar.mjs';
 const orbit=vm.createContext({});
 vm.runInContext(readFileSync(new URL('../mark-designer/web/orbit.js',import.meta.url),'utf8'),orbit);
 const base='https://markrobot.wowfurniture.com.tr/cad-workspace.js';
-for(const preset of ['3321','4321'])for(const layout of ['facing','line']){
+for(const preset of ['3321','4321'])for(const layout of ['facing','line','cornerLeft','cornerRight','horseshoe']){
   test('CAD room preserves complete '+preset+' '+layout+' seating assembly at real scale',()=>{
     const units=[...preset].map((s,i)=>({name:'Sofa '+i,width:600*Number(s)+300,depth:880,backCushionHeight:420}));
     const parts=core.template('sofaSet',s=>s,{preset,layout,gap:600,units});
@@ -20,6 +20,7 @@ for(const preset of ['3321','4321'])for(const layout of ['facing','line']){
     assert.equal(decoded.parts.length,parts.length);assert.equal(decoded.cadBases.length,parts.length);
     const mesh=orbit.orbitMesh(decoded,decoded.cadBases),world=room.sceneParts(mesh);
     const allMin=[Infinity,Infinity,Infinity],allMax=[-Infinity,-Infinity,-Infinity];
+    const envelopes=new Map();
     parts.forEach((p,i)=>{
       const pose=rigidTransform(partPose(p)),outline=core.partVertices(p);
       assert.deepEqual(decoded.parts[i].outline,outline);
@@ -27,6 +28,10 @@ for(const preset of ['3321','4321'])for(const layout of ['facing','line']){
       for(const [x,y] of outline)for(const z of [0,p.thickness]){
         const point=pose.point([x,y,z]);for(let j=0;j<3;j++){wantMin[j]=Math.min(wantMin[j],point[j]);wantMax[j]=Math.max(wantMax[j],point[j]);}
       }
+      const id=p.furnitureUnit.id, fits=envelopes.get(id)||[Infinity,Infinity,-Infinity,-Infinity];
+      fits[0]=Math.min(fits[0],wantMin[0]);fits[1]=Math.min(fits[1],wantMin[1]);
+      fits[2]=Math.max(fits[2],wantMax[0]);fits[3]=Math.max(fits[3],wantMax[1]);
+      envelopes.set(id,fits);
       const gotMin=[Infinity,Infinity,Infinity],gotMax=[-Infinity,-Infinity,-Infinity],v=world[i].vertices;
       for(let k=0;k<v.length;k+=6){
         const backToCAD=[v[k]*1000+mesh.center[0],v[k+2]*1000-mesh.center[1],v[k+1]*1000+mesh.floor];
@@ -35,6 +40,10 @@ for(const preset of ['3321','4321'])for(const layout of ['facing','line']){
       for(let j=0;j<3;j++){assert(Math.abs(wantMin[j]-gotMin[j])<.002);assert(Math.abs(wantMax[j]-gotMax[j])<.002);
         allMin[j]=Math.min(allMin[j],gotMin[j]);allMax[j]=Math.max(allMax[j],gotMax[j]);}
     });
+    const beds=[...envelopes.values()];
+    for(const [i,a] of beds.entries())for(const b of beds.slice(i+1)){
+      assert(a[2]<=b[0]+.002||b[2]<=a[0]+.002||a[3]<=b[1]+.002||b[3]<=a[1]+.002,'furniture units do not intersect');
+    }
     assert(Math.abs(allMin[2]-mesh.floor)<.002);assert(allMax[0]-allMin[0]>2000);
   });
 }

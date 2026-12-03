@@ -3,7 +3,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const path = require("node:path");
 const { chromium, webkit } = require("playwright");
-const { handoff } = require("../mark-designer/web/room-ar.js");
+const { handoff,readHandoff } = require("../mark-designer/web/room-ar.js");
 
 const root = path.resolve(__dirname, "../mark-designer/web");
 const origin = "https://room-preview.test";
@@ -184,4 +184,34 @@ test('exploding the same assembly renders distinct intermediate geometry and rea
   assert.ok(!assembled.equals(middle)&&!middle.equals(full)&&!full.equals(assembled));
   await page.locator('#room-reassemble').click();
   assert.ok((await frame()).equals(assembled));
+});
+
+test('the showroom switches between five life-size layouts of the same set',async t=>{
+  const engine=process.env.BROWSER_ENGINE==='webkit'?webkit:chromium;
+  const browser=await engine.launch(engine===chromium?{executablePath:process.env.CHROMIUM_PATH}:{});
+  t.after(()=>browser.close());
+  const page=await browser.newPage({viewport:{width:390,height:844}});
+  const project=path.resolve(root,'../..');
+  await page.route(origin+'/**',route=>{
+    const file=path.resolve(project,'.'+new URL(route.request().url()).pathname);
+    if(!file.startsWith(project+path.sep))return route.abort();
+    return route.fulfill({path:file});
+  });
+  await page.goto(origin+'/mark-designer/web/room-ar.html?salon=facing');
+  const selector=page.locator('#room-salon-layout');
+  await selector.waitFor();
+  assert.equal(await selector.locator('option').count(),5);
+  const models=[];
+  for(const choice of ['facing','line','cornerLeft','cornerRight','horseshoe']){
+    if(choice!=='facing'){
+      await selector.selectOption(choice);
+      await page.waitForFunction(id=>location.search==='?salon='+id&&!!history.state?.markRoomModel,choice);
+    }
+    const hash=await page.evaluate(()=>history.state.markRoomModel);
+    models.push(readHandoff(hash));
+  }
+  assert.equal(new Set(models.map(m=>JSON.stringify(m.parts.map(p=>p.origin)))).size,5);
+  for(const model of models.slice(1)){
+    assert.deepEqual(model.parts.map(p=>[p.outline,p.thickness]),models[0].parts.map(p=>[p.outline,p.thickness]));
+  }
 });

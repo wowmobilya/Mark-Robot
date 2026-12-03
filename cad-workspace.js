@@ -1373,7 +1373,12 @@
           }
           dlg.append(controls,frame);document.body.append(dlg);
           const watch=setInterval(()=>{if(!guard()||owner!==epoch||!link.isConnected)dlg.close();},350);
-          dlg.addEventListener('close',()=>{clearInterval(watch);dlg.remove();},{once:true});dlg.showModal();dlg.style.display='grid';
+          dlg.addEventListener('close',()=>{
+            clearInterval(watch);
+            try{frame.contentWindow?.dispatchEvent(new Event('wf-room-close'));}catch{/* The viewer may have navigated. */}
+            dlg.remove();
+            if(link.isConnected)link.focus({preventScroll:true});
+          },{once:true});dlg.showModal();dlg.style.display='grid';
         }catch(error){status.textContent=error.message?.startsWith('AR_')?words[2]:words[1];}
       };
       return link;
@@ -1407,7 +1412,8 @@
       heading.id=prefix+'-sofa-set-title';dialog.setAttribute('aria-labelledby',heading.id);
       const preset=field('setPreset',undefined,'select'),layout=field('setLayout',undefined,'select'),gap=field('setGap',600,'number');
       for(const key of ['3321','4321'])preset.input.append(option(key,[...key].join(' + ')));
-      layout.input.append(option('facing',t('setFacing')),option('line',t('setLine')));
+      const arrangements={facing:'setFacing',line:'setLine',cornerLeft:'setCornerLeft',cornerRight:'setCornerRight',horseshoe:'setHorseshoe'};
+      for(const [key,label] of Object.entries(arrangements))layout.input.append(option(key,t(label)));
       const settings=el('div','cad-sheet-settings'),rows=el('div');settings.append(preset.label,layout.label,gap.label);
       const widthFor=n=>n===1?880:600*n+300;
       const units=[3,3,2,1].map((seats,index)=>{
@@ -1435,11 +1441,15 @@
           spec.units.forEach((unit,i)=>{
             const pads=pieces.filter(p=>p.furnitureUnit.id==='unit-'+i&&p.id.includes('-seatPad-'));
             for(const pad of pads){
-              const flipped=pad.pose.rotation[2]===180,x=pad.pose.origin[0]-(flipped?pad.width:0),
-                y=pad.pose.origin[1]-(flipped?pad.height:0);
-              bounds[0]=Math.min(bounds[0],x);bounds[1]=Math.min(bounds[1],y);
-              bounds[2]=Math.max(bounds[2],x+pad.width);bounds[3]=Math.max(bounds[3],y+pad.height);
-              drawing.append(svg('rect',{x,y,width:pad.width,height:pad.height,rx:25,fill:['#655043','#8a6951','#678176','#465e64'][i]}));
+              const [x,y]=pad.pose.origin,angle=pad.pose.rotation[2];
+              const radians=angle*Math.PI/180,cos=Math.cos(radians),sin=Math.sin(radians);
+              for(const [u,v] of [[0,0],[pad.width,0],[0,pad.height],[pad.width,pad.height]]){
+                const px=x+u*cos-v*sin,py=y+u*sin+v*cos;
+                bounds[0]=Math.min(bounds[0],px);bounds[1]=Math.min(bounds[1],py);
+                bounds[2]=Math.max(bounds[2],px);bounds[3]=Math.max(bounds[3],py);
+              }
+              drawing.append(svg('rect',{x:0,y:0,width:pad.width,height:pad.height,rx:25,
+                transform:'translate('+x+' '+y+') rotate('+angle+')',fill:['#655043','#8a6951','#678176','#465e64'][i]}));
             }
           });
           drawing.setAttribute('viewBox',[bounds[0]-30,bounds[1]-30,bounds[2]-bounds[0]+60,bounds[3]-bounds[1]+60].join(' '));
@@ -1458,17 +1468,25 @@
           const width=freeWidth.input.valueAsNumber,depth=freeDepth.input.valueAsNumber;
           if(!(width>0&&depth>0)){fitNote.textContent=t('badGeometry');return;}
           const spec=read();
-          for(const candidate of [spec.layout,spec.layout==='line'?'facing':'line']){
+          const results=new Map(Object.keys(arrangements).map(candidate=>{
             const size=seatingFootprint(core.template('sofaSet',t,{...spec,layout:candidate}),core);
-            if(size.width>width+1e-6||size.depth>depth+1e-6)continue;
-            layout.input.value=candidate;layout.input.dispatchEvent(new Event('input',{bubbles:true}));
-            fitNote.textContent=t(candidate==='line'?'setLine':'setFacing')+' · '+t('roomFitSize')+' '+pretty(size.width,1)+' × '+pretty(size.depth,1);
-            return;
+            return [candidate,{...size,fits:size.width<=width+1e-6&&size.depth<=depth+1e-6}];
+          }));
+          const suggested=[spec.layout,...results.keys()].find(candidate=>results.get(candidate).fits);
+          if(suggested){layout.input.value=suggested;preview();}
+          for(const item of layout.input.options){
+            const result=results.get(item.value);
+            item.textContent=t(arrangements[item.value])+' · '+pretty(result.width,0)+' × '+pretty(result.depth,0)+' · '+t(result.fits?'setFits':'setTooLarge');
           }
-          fitNote.textContent=t('roomFitNone');
+          const selected=results.get(layout.input.value);
+          fitNote.textContent=suggested?t(arrangements[suggested])+' · '+t('roomFitSize')+' '+pretty(selected.width,1)+' × '+pretty(selected.depth,1):t('roomFitNone');
         }catch(e){if(dialog.open&&owner===epoch)fitNote.textContent=copy[lang][e.message]||t('badGeometry');}
       });
-      dialog.addEventListener('input',()=>{fitNote.textContent='';});
+      dialog.addEventListener('input',event=>{
+        fitNote.textContent='';
+        if(event.target===layout.input)return;
+        for(const item of layout.input.options)item.textContent=t(arrangements[item.value]);
+      });
       fitTools.append(el('summary','',t('roomFitTools')),fitFields,fitButton,fitNote);
       fields.append(drawing,settings,fitTools,rows);
       const header=el('header','cad-seating-header');header.append(heading);

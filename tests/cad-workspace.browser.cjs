@@ -2714,9 +2714,12 @@ test('measured salon chooses a fitting sofa layout without resizing the set',asy
   await width.fill('6000');await depth.fill('3500');await fit.locator('button').click();
   await p.waitForFunction(()=>document.querySelector('.cad-sofa-set [data-cad-field=setLayout]').value==='facing');
   assert.match(await fit.locator('output').innerText(),/footprint/);
+  const choices=dialog.locator('[data-cad-field=setLayout] option');
+  assert.equal(await choices.count(),5);
+  assert.match(await choices.filter({hasText:'Left corner'}).innerText(),/\d+.*\d+/);
   assert.equal(await dialog.locator('[data-cad-field=setGap]').inputValue(),'600');
   assert.equal(await dialog.locator('[data-cad-field=sofaWidth]').first().inputValue(),'2100');
-  await width.fill('500');await fit.locator('button').click();await fit.getByText('Both arrangements exceed the measured space.').waitFor();
+  await width.fill('500');await fit.locator('button').click();await fit.getByText('No arrangement fits the measured space.').waitFor();
   assert.equal(await dialog.locator('[data-cad-field=setLayout]').inputValue(),'facing');
 });
 for(const preset of ['3321','4321'])test('four separate sofas preserve the '+preset+' arrangement and custom dimensions after reopening',async t=>{
