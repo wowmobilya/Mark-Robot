@@ -70,9 +70,14 @@
       .room-layout { grid-template-columns: minmax(0, 1fr) minmax(17rem, 21rem); }
       #ar-orbit { block-size: clamp(23rem, 57vh, 36rem); }
     }
-  #room-position{border:1px solid var(--border);border-radius:.8rem;margin:.8rem 0;padding:.8rem}#room-position label{display:grid;gap:.3rem}#room-position input{width:100%;min-height:36px;accent-color:#34745f}#room-size{display:block;margin-block:.4rem}</style>
+  #room-position{border:1px solid var(--border);border-radius:.8rem;margin:.8rem 0;padding:.8rem}#room-position label{display:grid;gap:.3rem}#room-position input{width:100%;min-height:36px;accent-color:#34745f}#room-size{display:block;margin-block:.4rem}
+    #room-expand { min-height:44px; font:inherit; padding:.5rem 1rem; border:1px solid var(--border); border-radius:.75rem; background:var(--surface); color:var(--ink); }
+    html[data-immersive] figure { position:fixed; inset:0; z-index:5; border:0; border-radius:0; }
+    html[data-immersive] #ar-orbit { block-size:100dvh; border-radius:0; }
+    html[data-immersive] #orbit-help { position:absolute; inset:auto 1rem max(1rem,env(safe-area-inset-bottom)); display:flex; justify-content:space-between; align-items:center; gap:.5rem; padding:.5rem .75rem; background:var(--surface); border-radius:.8rem; }
+  </style>
   <script src="./orbit.js?v=408" defer></script>
-  <script src="./room-ar.js?v=409" defer></script>
+  <script src="./room-ar.js?v=410" defer></script>
 </head>
 <body>
   <main>
@@ -89,7 +94,7 @@
     <div class="room-layout">
       <figure>
         <canvas id="ar-orbit" tabindex="0" aria-label="معاينة القطعة ثلاثية الأبعاد" aria-describedby="orbit-help"></canvas>
-        <figcaption id="orbit-help">اسحب لتدوير القطعة، أو استخدم مفاتيح الأسهم.</figcaption>
+        <figcaption id="orbit-help"><span>اسحب لتدوير المشهد</span><button id="room-expand" type="button" aria-pressed="false">ملء الشاشة</button></figcaption>
       </figure>
       <section class="room-controls" aria-labelledby="dimensions-title">
         <h2 id="dimensions-title" class="room-heading"><svg class="room-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m3 16 13-13 5 5L8 21zM8 11l2 2m1-5 2 2m1-5 2 2"/></svg>أبعاد التصميم</h2>

@@ -1217,3 +1217,6 @@ dialog.cad-room-viewer{position:fixed;inset:0;margin:auto;padding:0;width:min(96
 .cad-room-toolbar button{min-height:44px;padding:.35rem .8rem;background:transparent;border:0;color:inherit;font:inherit;cursor:pointer}
 .cad-room-toolbar button:focus-visible{outline:2px solid currentColor}
 @media(max-width:700px){dialog.cad-room-viewer{width:100%;height:100dvh;border-radius:0}.cad-room-toolbar{padding-top:env(safe-area-inset-top)}}
+
+.cad-room-toolbar[hidden]{display:none}
+.cad-room-viewer:has(.cad-room-toolbar[hidden]) iframe{grid-row:2}

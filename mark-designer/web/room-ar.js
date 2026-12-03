@@ -200,6 +200,11 @@
     box('Side',-45,0,0,45,d,h,'paint',light?'#c8c2af':'#484e4c');
     box('Rug',w*.12,d*.12,-1,w*.76,d*.70,2,'upholstery',light?'#c6b398':'#9d9387');
     for(let i=0;i<12;i++)box('Slat'+i,w*.04+i*66,d-30,0,35,30,h,light?'oak':'walnut');
+    box('Baseboard',0,d-18,0,w,18,90,'paint',light?'#f5eee4':'#333c36');
+    box('Console',w*.72,d-480,730,w*.22,410,55,light?'oak':'walnut');
+    for(const fraction of [.73,.92]){
+      for(const offset of [95,440])box('ConsoleLeg'+fraction+'-'+offset,w*fraction,d-offset,0,42,42,730,'walnut');
+    }
     box('ArtFrame',w*.47,d-55,h*.42,w*.28,40,h*.38,'walnut');
     box('ArtCanvas',w*.47+32,d-60,h*.42+32,w*.28-64,12,h*.38-64,'paint',light?'#ad7055':'#c6b788');
     const room=orbitMesh({parts});
@@ -364,12 +369,27 @@
     control('تدوير يمين','right',()=>view.rotate(.2));control('تدوير يسار','left',()=>view.rotate(-.2));
     control('تكبير','plus',()=>resize(1.18));control('تصغير','minus',()=>resize(1/1.18));control('إعادة الضبط','reset',reset);
     document.body.append(dialog);dialog.showModal();reset();
+    let outerToolbar;
+    try{outerToolbar=window.frameElement?.previousElementSibling?.closest('.cad-room-toolbar');}catch{}
+    if(outerToolbar)outerToolbar.hidden=true;
     const hidden=()=>{if(document.hidden&&dialog.open)dialog.close();};
-    const close=()=>{if(closed)return;closed=true;stop();view?.close();document.removeEventListener('visibilitychange',hidden);window.removeEventListener('pagehide',close);dialog.remove();button.disabled=false;};
+    const close=()=>{if(closed)return;closed=true;if(outerToolbar)outerToolbar.hidden=false;stop();view?.close();document.removeEventListener('visibilitychange',hidden);window.removeEventListener('pagehide',close);dialog.remove();button.disabled=false;};
     dialog.addEventListener('close',close,{once:true});document.addEventListener('visibilitychange',hidden);window.addEventListener('pagehide',close,{once:true});
     try{view=orbitPreview(canvas,spec);start();}catch(error){dialog.close();throw error;}
   }
   if(standalone){
+    const expand=document.getElementById('room-expand');
+    if(expand){
+      const setExpanded=active=>{
+        document.documentElement.toggleAttribute('data-immersive',active);
+        expand.setAttribute('aria-pressed',String(active));
+        expand.textContent=active?'إنهاء ملء الشاشة':'ملء الشاشة';
+      };
+      expand.onclick=()=>setExpanded(expand.getAttribute('aria-pressed')!=='true');
+      document.addEventListener('keydown',event=>{
+        if(event.key==='Escape'&&expand.getAttribute('aria-pressed')==='true'){event.preventDefault();setExpanded(false);}
+      });
+    }
     const theme=document.getElementById('ar-theme');
     if(theme){
       try{const saved=localStorage.getItem('mark-room-theme');if(['light','dark'].includes(saved))theme.value=saved;}catch{}

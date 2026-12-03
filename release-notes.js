@@ -464,6 +464,10 @@
       ['Read width, depth and height in centimetres. Tracked placement starts at actual size. Manual camera placement is approximate.','تظهر أبعاد العرض والعمق والارتفاع بالسنتيمتر. يبدأ العرض بالحجم الحقيقي عند تتبّع الأرضية، أما الوضع اليدوي بالكاميرا فتقريبي.','Genişlik, derinlik ve yüksekliği santimetre olarak görün. Zemin takibiyle yerleştirme gerçek boyutta başlar. Kamerayla elle yerleştirme yaklaşık ölçektedir.','Lisez la largeur, la profondeur et la hauteur en centimètres. Le placement avec suivi démarre en taille réelle. Le placement manuel à la caméra est approximatif.','Ширина, глубина и высота указаны в сантиметрах. При отслеживании поверхности начальный масштаб 1:1. При ручном размещении по камере масштаб приблизительный.']
     ]
   };
+  const roomPreview410={
+    intro:['Full-screen room preview','عرض الغرفة بملء الشاشة','Tam ekran oda önizlemesi','Aperçu de la pièce en plein écran','Полноэкранный просмотр комнаты'],
+    entries:[['Room view','عرض الغرفة','Oda görünümü','Vue de la pièce','Просмотр комнаты'],['Expand the scene and use one close button in the camera view.','وسّع المشهد واستخدم زر إغلاق واحد في معاينة الكاميرا.','Sahneyi genişletin ve kamera görünümünde tek kapatma düğmesini kullanın.','Agrandissez la scène et utilisez un seul bouton de fermeture dans la vue caméra.','Разверните сцену и используйте одну кнопку закрытия в режиме камеры.']]
+  };
   const roomPreview409={
     intro:['Arrange the furniture in a virtual room or place it in your own room.','رتّب الأثاث في غرفة افتراضية أو عاينه داخل غرفتك.','Mobilyayı sanal odada düzenleyin veya kendi odanıza yerleştirin.','Disposez les meubles dans une pièce virtuelle ou dans votre propre pièce.','Расставьте мебель в виртуальной комнате или примерьте её в своей.'],
     entries:[
@@ -474,6 +478,7 @@
     ]
   };
   const releases={
+    '410':{main:roomPreview410,admin:roomPreview410},
     '409':{main:roomPreview409,admin:roomPreview409},
     '408':{main:roomPreview408,admin:roomPreview408},
     '407':{main:categoryRequests407,admin:categoryRequests407},

@@ -41,6 +41,12 @@ test("standalone room shows design measurements and keeps theme independent of m
           }
           assert.deepEqual(digits(await metrics.innerText()).match(/[0-9]+/g),dimensions);
         }
+        const expand = page.locator("#room-expand");
+        await expand.click();
+        assert.equal(await expand.getAttribute("aria-pressed"), "true");
+        assert.ok(await page.locator("#ar-orbit").evaluate(canvas => canvas.clientHeight >= innerHeight - 2));
+        await page.keyboard.press("Escape");
+        assert.equal(await expand.getAttribute("aria-pressed"), "false");
         const theme = page.locator("#ar-theme");
         assert.equal(await theme.inputValue(), "auto");
         await theme.selectOption("dark");
