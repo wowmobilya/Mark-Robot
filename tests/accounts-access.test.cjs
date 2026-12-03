@@ -46,6 +46,7 @@ function runtime({initial=identity(),readFailure=false,missingPolicy=false,tabSt
   }
   class Element{
     constructor(tag='div'){this.nodeType=1;this.tagName=tag.toUpperCase();this.children=[];this.parentElement=null;this.dataset={};this.attrs={};this.listeners={};this.hidden=false;this.value='';this.style=new StyleDeclaration(this);this._text='';this.className='';}
+    get classList(){return {contains:name=>this.className.split(/\s+/).includes(name)};}
     set textContent(value){
       const removedNodes=[...this.children,...(this._text?[{nodeType:3}]:[])];
       this._text=String(value);this.children=[];
