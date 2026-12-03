@@ -200,13 +200,19 @@
     box('Side',-45,0,0,45,d,h,'paint',light?'#c8c2af':'#484e4c');
     box('Rug',w*.12,d*.12,-1,w*.76,d*.70,2,'upholstery',light?'#c6b398':'#9d9387');
     for(let i=0;i<12;i++)box('Slat'+i,w*.04+i*66,d-30,0,35,30,h,light?'oak':'walnut');
+    const windowX=w*.57,windowWidth=w*.34,windowZ=h*.32,windowHeight=h*.54;
+    box('WindowFrame',windowX,d-47,windowZ,windowWidth,44,windowHeight,'walnut');
+    box('WindowGlass',windowX+36,d-52,windowZ+36,windowWidth-72,10,windowHeight-72,'paint',light?'#c5dbe3':'#8eb1c4');
+    box('WindowMullion',windowX+windowWidth/2-16,d-61,windowZ,32,16,windowHeight,'walnut');
+    box('WindowRail',windowX,d-62,windowZ+windowHeight*.38,windowWidth,15,34,'walnut');
+    box('WindowSill',windowX-20,d-103,windowZ-22,windowWidth+40,105,30,'oak');
     box('Baseboard',0,d-18,0,w,18,90,'paint',light?'#f5eee4':'#333c36');
     box('Console',w*.72,d-480,730,w*.22,410,55,light?'oak':'walnut');
     for(const fraction of [.73,.92]){
       for(const offset of [95,440])box('ConsoleLeg'+fraction+'-'+offset,w*fraction,d-offset,0,42,42,730,'walnut');
     }
-    box('ArtFrame',w*.47,d-55,h*.42,w*.28,40,h*.38,'walnut');
-    box('ArtCanvas',w*.47+32,d-60,h*.42+32,w*.28-64,12,h*.38-64,'paint',light?'#ad7055':'#c6b788');
+    box('ArtFrame',w*.28,d-55,h*.42,w*.21,40,h*.38,'walnut');
+    box('ArtCanvas',w*.28+32,d-60,h*.42+32,w*.21-64,12,h*.38-64,'paint',light?'#ad7055':'#c6b788');
     const room=orbitMesh({parts});
     return {...room,parts:[...room.parts,...furniture.parts]};
   }
@@ -216,7 +222,7 @@
       const format=new Intl.NumberFormat('ar',{maximumFractionDigits:2});
       measurement.textContent=mesh.dimensionsMm.map((mm,i)=>['العرض','العمق','الارتفاع'][i]+' '+format.format(mm/10)+' سم').join(' · ');
     }
-    let scene=mesh,yaw=-.9,pitch=.47,drag=null,queued=false;
+    let scene=mesh,yaw=-.9,pitch=.47,drag=null,queued=false,zoom=1;
     if(measurement){
       const style=document.getElementById('room-style'),panel=document.getElementById('room-position');
       if(style && panel){
@@ -230,15 +236,25 @@
           }
           schedule();
         };
-        style.onchange=updateRoom;x.onchange=y.onchange=updateRoom;
+        style.onchange=updateRoom;x.oninput=y.oninput=updateRoom;
+        const changeZoom=factor=>{zoom=Math.max(.65,Math.min(2.4,zoom*factor));schedule();};
+        document.getElementById('room-zoom-in').onclick=()=>changeZoom(1.2);
+        document.getElementById('room-zoom-out').onclick=()=>changeZoom(1/1.2);
+        document.getElementById('room-reset').onclick=()=>{yaw=-.9;pitch=.47;zoom=1;schedule();};
       }
     }
     function paint(){
       queued=false;
       const w=Math.max(1,Math.round(canvas.clientWidth)),h=Math.max(1,Math.round(canvas.clientHeight));
       if(canvas.width!==w)canvas.width=w;if(canvas.height!==h)canvas.height=h;
-      const aspect=w/h,s=Math.min(.92,.92*aspect);
-      draw(scene,{basis:orbitBasis(yaw,pitch),scale:[s/aspect,s],explode:0},null);
+      const aspect=w/h,basis=orbitBasis(yaw,pitch);
+      let scale=Math.min(.92,.92*aspect);
+      if(measurement){
+        const bounds=axis=>scene.dimensionsMm.reduce((sum,mm,i)=>sum+Math.abs(axis[i])*mm/2,0);
+        const horizontal=bounds(basis.right),vertical=bounds(basis.up);
+        scale=.9*zoom*scene.radius*Math.min(aspect/Math.max(1,horizontal),1/Math.max(1,vertical));
+      }
+      draw(scene,{basis,scale:[scale/aspect,scale],explode:0},null);
     }
     function schedule(){if(!queued){queued=true;requestAnimationFrame(paint);}}
     canvas.onpointerdown=e=>{drag=[e.clientX,e.clientY,e.pointerId];canvas.setPointerCapture(e.pointerId);};
@@ -419,9 +435,21 @@
         expand.setAttribute('aria-pressed',String(active));
         expand.textContent=active?'إنهاء ملء الشاشة':'ملء الشاشة';
       };
-      expand.onclick=()=>setExpanded(expand.getAttribute('aria-pressed')!=='true');
+      const stage=expand.closest('figure');
+      expand.onclick=()=>{
+        if(expand.getAttribute('aria-pressed')==='true'){
+          setExpanded(false);
+          if(document.fullscreenElement===stage)document.exitFullscreen().catch(()=>{});
+          return;
+        }
+        setExpanded(true);
+        stage.requestFullscreen?.().then(()=>{
+          if(expand.getAttribute('aria-pressed')!=='true'&&document.fullscreenElement===stage)document.exitFullscreen().catch(()=>{});
+        }).catch(()=>{});
+      };
+      document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)setExpanded(false);});
       document.addEventListener('keydown',event=>{
-        if(event.key==='Escape'&&expand.getAttribute('aria-pressed')==='true'){event.preventDefault();setExpanded(false);}
+        if(event.key==='Escape'&&expand.getAttribute('aria-pressed')==='true'){event.preventDefault();expand.click();}
       });
     }
     const theme=document.getElementById('ar-theme');

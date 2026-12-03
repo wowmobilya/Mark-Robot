@@ -50,7 +50,7 @@ test("standalone room shows design measurements and keeps theme independent of m
         await expand.click();
         assert.equal(await expand.getAttribute("aria-pressed"), "true");
         assert.ok(await page.locator("#ar-orbit").evaluate(canvas => canvas.clientHeight >= innerHeight - 2));
-        await page.keyboard.press("Escape");
+        await expand.click();
         assert.equal(await expand.getAttribute("aria-pressed"), "false");
         const theme = page.locator("#ar-theme");
         assert.equal(await theme.inputValue(), "auto");

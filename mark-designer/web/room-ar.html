@@ -79,9 +79,41 @@
     #room-share-panel button { min-height:44px; margin:.2rem; }
     #room-qr svg { display:block; inline-size:min(100%,20rem); block-size:auto; margin:auto; background:#fff; }
     #room-share-link { inline-size:100%; box-sizing:border-box; direction:ltr; }
+
+    main { max-inline-size: 104rem; padding: clamp(.75rem, 2vw, 2rem); }
+    main > header { padding: .5rem .25rem; }
+    .room-layout { grid-template-columns: minmax(0, 1fr); }
+    .room-layout > figure {
+      position: relative; overflow: hidden;
+      background: radial-gradient(ellipse at 50% 60%, var(--surface), var(--paper));
+      box-shadow: 0 16px 44px #12382e14;
+    }
+    #ar-orbit { block-size: clamp(20rem, 62dvh, 52rem); }
+    #orbit-help { justify-content: space-between; flex-wrap: wrap; background: var(--surface); }
+    .viewport-tools { display: flex; flex-wrap: wrap; gap: .35rem; }
+    .viewport-tools button, #room-expand { border: 1px solid var(--border); background: var(--paper); color: var(--ink); font-weight: 650; }
+    .viewport-tools button:hover { border-color: var(--accent); }
+    .room-controls { display: grid; gap: .8rem; }
+    .room-controls select { inline-size: 100%; }
+    #ar-measurements, #room-position { margin: 0; }
+    #ar-measurements { background: var(--paper); padding: .65rem .8rem; border-radius: .75rem; }
+    #room-share-panel { padding: .65rem .8rem; }
+    #room-share-panel summary { cursor: pointer; line-height: 2; font-weight: 650; }
+    figure:fullscreen { background: radial-gradient(ellipse at center, var(--surface), var(--paper)); }
+    html[data-immersive] { overflow: hidden; }
+    html[data-immersive] #orbit-help { position:absolute; z-index:1; }
+    @media (min-width: 60rem) {
+      .room-layout { grid-template-columns: minmax(0, 1fr) clamp(17rem, 23vw, 22rem); }
+      #ar-orbit { block-size: clamp(28rem, 75dvh, 58rem); }
+    }
+    @media (max-width: 40rem) {
+      #ar-orbit { block-size: clamp(19rem, 55dvh, 36rem); }
+      #orbit-help > span { display: none; }
+    }
+    html[data-immersive] #ar-orbit { block-size: 100dvh; }
   </style>
   <script src="./orbit.js?v=408" defer></script>
-  <script src="./room-ar.js?v=411" defer></script>
+  <script src="./room-ar.js?v=412" defer></script>
 </head>
 <body>
   <main>
@@ -98,7 +130,12 @@
     <div class="room-layout">
       <figure>
         <canvas id="ar-orbit" tabindex="0" aria-label="معاينة القطعة ثلاثية الأبعاد" aria-describedby="orbit-help"></canvas>
-        <figcaption id="orbit-help"><span>اسحب لتدوير المشهد</span><button id="room-expand" type="button" aria-pressed="false">ملء الشاشة</button></figcaption>
+        <figcaption id="orbit-help"><span>اسحب لتدوير المشهد</span><div class="viewport-tools" role="group" aria-label="زاوية العرض والتقريب">
+            <button id="room-reset" type="button">إعادة المنظر</button>
+            <button id="room-zoom-in" type="button" aria-label="تقريب المشهد">＋</button>
+            <button id="room-zoom-out" type="button" aria-label="إبعاد المشهد">−</button>
+            <button id="room-expand" type="button" aria-pressed="false">⛶ ملء الشاشة</button>
+          </div></figcaption>
       </figure>
       <section class="room-controls" aria-labelledby="dimensions-title">
         <h2 id="dimensions-title" class="room-heading"><svg class="room-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m3 16 13-13 5 5L8 21zM8 11l2 2m1-5 2 2m1-5 2 2"/></svg>أبعاد التصميم</h2>
