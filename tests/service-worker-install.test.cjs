@@ -59,8 +59,8 @@ test('perspective correction code is available after installation without a netw
   }
 });
 test('all bundled adhan recordings are retained for offline playback across releases',async()=>{
-  const assets=['makkah-haram','damascus-old-city','istanbul-mosques','cairo-morning','makkah-sai-excerpt']
-    .map(name=>'./assets/prayer/'+name+'.mp3');
+  const {recordings}=require('../prayer-card.js');
+  const assets=Object.values(recordings).map(({file})=>'./assets/prayer/'+file+'.mp3');
   const offline={value:false};
   const f=fixture({seed:true,fail:address=>offline.value && assets.some(asset=>url(asset)===address)});
   const prior=f.stores.get('wow-furniture-v205-test');

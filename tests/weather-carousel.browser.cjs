@@ -23,9 +23,16 @@ const load = file => fs.readFile(path.join(__dirname, '..', file), 'utf8');
       assert.equal(url.searchParams.get('latitude'),'40.08');
       assert.equal(url.searchParams.get('longitude'),'29.51');
       assert.equal(url.searchParams.get('forecast_days'),'7');
+      assert.equal(url.searchParams.get('timezone'),'Europe/Istanbul');
+      assert.equal(url.searchParams.get('hourly'),'temperature_2m,precipitation_probability,weather_code,is_day');
       if (offline) return route.fulfill({status:503});
       return route.fulfill({headers:{'Access-Control-Allow-Origin':'*'},json:{
         current:{temperature_2m:7.2,weather_code:0,is_day:0},
+        hourly:{time:Array.from({length:48},(_,i)=>'2026-12-0'+(3+Math.floor(i/24))+'T'+String(i%24).padStart(2,'0')+':00'),
+          temperature_2m:Array.from({length:48},(_,i)=>Math.round(8+6*Math.sin((i%24-7)*Math.PI/12))),
+          precipitation_probability:Array.from({length:48},(_,i)=>i===28?null:i===15?80:20),
+          weather_code:Array.from({length:48},(_,i)=>i%24<6?0:i%24===15?63:2),
+          is_day:Array.from({length:48},(_,i)=>Number(i%24>=7 && i%24<18))},
         daily:{time:Array.from({length:7},(_,i)=>'2026-12-0'+(i+1)),
           sunrise:Array.from({length:7},(_,i)=>'2026-12-0'+(i+1)+'T07:32'),temperature_2m_max:[8,9,10,11,12,13,14],rain_sum:[0,0,6,0,9,2,0],showers_sum:[0,0,1.5,0,0,0,0],weather_code:[0,3,63,85,95,82,48]}
       }});
@@ -64,11 +71,21 @@ const load = file => fs.readFile(path.join(__dirname, '..', file), 'utf8');
     assert.match(await detail.innerText(),/شروق الشمس/);
     assert.match(await weather.locator('#wfWeatherStatus').innerText(),/ليلًا/);
     assert.equal(requested,1);
+    assert.equal(await detail.locator('.wf-weather-hours li').count(),8);
+    assert.match(await detail.locator('.wf-weather-plan-note').innerText(),/15:00|١٥:٠٠/);
+    assert.equal(await detail.locator('.wf-weather-hours time').first().getAttribute('datetime'),'2026-12-03T00:00');
+    assert.equal(await detail.locator('.wf-weather-hours li svg').first().getAttribute('data-weather-icon'),'moon');
+    assert.equal(await detail.evaluate(el=>el.scrollWidth<=el.clientWidth),true);
     if(process.env.WEATHER_SCREENSHOT_DIR){
       await fs.mkdir(process.env.WEATHER_SCREENSHOT_DIR,{recursive:true});
-      await detail.screenshot({path:path.join(process.env.WEATHER_SCREENSHOT_DIR,'weather-day-320.png')});
+      await detail.screenshot({path:path.join(process.env.WEATHER_SCREENSHOT_DIR,'weather-hourly-planner-320.png')});
       await weather.screenshot({path:path.join(process.env.WEATHER_SCREENSHOT_DIR,'weather-card-320.png')});
     }
+    await days.nth(3).getByRole('button').click();
+    assert.equal(await detail.locator('.wf-weather-plan-note').count(),0);
+    await days.nth(4).getByRole('button').click();
+    assert.match(await detail.innerText(),/غير متاحة لهذا اليوم/);
+    assert.equal(requested,1);
     await detail.evaluate(el=>{el.classList.remove('active');el.hidden=true;});
     for (const [width, locale, theme, title] of [
       [320,'ar','dark','إينغول، بورصة'],[390,'tr','light','İnegöl, Bursa'],[520,'en','light','İnegöl, Bursa'],

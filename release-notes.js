@@ -548,6 +548,17 @@
     ['The dashboard loads drawing tools when you open CAD. You can retry if the first load fails.','تحمّل لوحة التحكم أدوات الرسم عند فتح كاد، ويمكنك إعادة المحاولة إذا انقطع التحميل.','Çizim araçları CAD açıldığında yüklenir. Yükleme başarısız olursa yeniden deneyebilirsiniz.','Les outils de dessin se chargent à l’ouverture de la CAO. Vous pouvez réessayer en cas d’échec.','Инструменты загружаются при открытии CAD. При сбое загрузку можно повторить.']
   ];
   const releases={
+    '451':{
+      main:{
+        intro:['Plan your day from the smart card.','خطّط ليومك من بطاقة مارك الذكية.','Gününüzü akıllı karttan planlayın.','Planifiez votre journée depuis la carte intelligente.','Планируйте день со смарт-карточки.'],
+        entries:[
+          ['Weather by time of day','الطقس خلال اليوم','Saatlere göre hava durumu','Météo au fil de la journée','Погода в течение дня'],
+          ['The day page shows temperature, sky conditions and precipitation probability every three hours, with a peak-hour note when the source supplies a full day.','تعرض صفحة اليوم الحرارة وحالة السماء واحتمال الهطول كل ثلاث ساعات، وتوضح ساعة الذروة عندما تتوفر توقعات اليوم كاملة.','Gün sayfası her üç saatte bir sıcaklığı, hava durumunu ve yağış olasılığını gösterir. Tam veri varsa en yüksek olasılığın saatini belirtir.','La page du jour affiche la température, le ciel et le risque de précipitations toutes les trois heures. Si les données sont complètes, elle indique l’heure du risque maximal.','Страница дня показывает температуру, состояние неба и вероятность осадков каждые три часа. При полных данных указано время наибольшей вероятности.'],
+          ['Five prayer times','الصلوات الخمس','Beş namaz vakti','Les cinq prières','Пять молитв'],
+          ['After setting a location, see all five prayer times directly on the prayer card. The card identifies the next prayer.','بعد ضبط الموقع، تظهر مواقيت الصلوات الخمس مباشرة في البطاقة، مع تمييز الصلاة القادمة.','Konumu belirledikten sonra beş vakti doğrudan namaz kartında görün. Kart, sıradaki namazı belirtir.','Une fois le lieu réglé, les horaires des cinq prières s’affichent directement sur la carte, qui indique la prochaine prière.','После выбора места карточка показывает время всех пяти молитв и выделяет ближайшую.']
+        ]
+      }
+    },
     '450':{
       main:{
         intro:['Read the forecast and open any day.','اقرأ التوقّع وافتح تفاصيل أي يوم.','Tahmini okuyun ve istediğiniz günün ayrıntılarını açın.','Lisez les prévisions et ouvrez le détail de chaque jour.','Читайте прогноз и открывайте подробности любого дня.'],

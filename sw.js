@@ -1,8 +1,8 @@
 importScripts('./install-identity.js?v=282');
 importScripts('./modules/platform/push/wow-push-sw.js?v=283');
-const CACHE_NAME = 'wow-furniture-v450-cloud';
+const CACHE_NAME = 'wow-furniture-v451-cloud';
 const urlsToCache = [
-  './friday-sermon.css?v=445', './friday-sermon-sources.js?v=445', './friday-sermon.js?v=445',
+  './friday-sermon.css?v=445', './friday-sermon-sources.js?v=451', './friday-sermon.js?v=445',
   './home-quick-tools.js?v=449', './home-quick-tools.css?v=449',
   './cad-catalog-image.mjs?v=390', './cad-seating-preview.mjs?v=442', './cad-turntable.mjs?v=426', './cad-sofa-workshop.mjs?v=392',
   './cad-materials.mjs', './cad-materials.mjs?v=442', './cad-custom-finish.mjs', './cad-furniture-finishes.mjs', './assets/cad-materials/american-walnut.jpg', './assets/cad-materials/marble-veneer.jpg', './assets/cad-materials/striped-veneer.jpg', './assets/cad-materials/travertine.jpg', './assets/cad-materials/turkish-walnut.jpg', './assets/cad-materials/veined-veneer.jpg',
@@ -232,7 +232,7 @@ const urlsToCache = [
   './smart-card-settings.css?v=1',
   './ui-turn.js?v=436',
   './settings-navigation.js?v=442',
-  './dashboard-visuals.css?v=450',
+  './dashboard-visuals.css?v=451',
   './rate-refresh.js?v=9',
   './cashboxes.mjs?v=2',
   './section-headings.css?v=7',
@@ -376,13 +376,13 @@ const urlsToCache = [
   './vendor/adhan/adhan.umd.min.js?v=1',
   './vendor/tz-lookup/tz.js?v=1',
   './country-picker.css?v=446', './country-picker.js?v=446',
-  './prayer-card.css?v=446',
-  './prayer-card.js?v=446',
+  './prayer-card.css?v=451',
+  './prayer-card.js?v=451',
   './turkey-calendar.js?v=446',
   './turkey-calendar.css?v=446',
   './platform/hosting-billing.js?v=276',
   './platform/hosting-billing.css?v=276',
-  './greeting-carousel.js?v=450',
+  './greeting-carousel.js?v=451',
   './currency-calculator.css?v=11',
   './currency-calculator.js?v=8',
   './ui-i18n.js?v=282',
@@ -447,9 +447,9 @@ const urlsToCache = [
   './robot-report.css?v=450',
   './developer-profile.js?v=276',
   './developer-profile.css?v=274',
-  './app-updates.js?v=450',
+  './app-updates.js?v=451',
   './app-updates.css?v=439',
-  './release-notes.js?v=442', './release-notes.js?v=444', './release-notes.js?v=445', './release-notes.js?v=446', './release-notes.js?v=447', './release-notes.js?v=448', './release-notes.js?v=449', './release-notes.js?v=450',
+  './release-notes.js?v=442', './release-notes.js?v=444', './release-notes.js?v=445', './release-notes.js?v=446', './release-notes.js?v=447', './release-notes.js?v=448', './release-notes.js?v=449', './release-notes.js?v=450', './release-notes.js?v=451',
   './release-notes.css?v=317',
   './assets/robot-identity/ar.mp3?v=3',
   './assets/robot-identity/ar-EG.mp3?v=1',

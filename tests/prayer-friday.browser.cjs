@@ -3,12 +3,20 @@ const assert=require('node:assert/strict');
 const path=require('node:path');
 const {chromium,webkit}=require('playwright');
 
-test('prayer card changes tone near prayer and opens a Friday section using the saved location',async t=>{
+test('the Arabic smart card fits five actual prayer times at 320px and opens the Friday section',async t=>{
   const engine=process.env.BROWSER_ENGINE==='webkit'?webkit:chromium;
   const browser=await engine.launch(engine===chromium?{executablePath:process.env.CHROMIUM_PATH}:{});
   t.after(()=>browser.close());
   const page=await browser.newPage({viewport:{width:320,height:690},reducedMotion:'reduce'});
-  await page.route('https://prayer-friday.test/',route=>route.fulfill({contentType:'text/html',body:'<html lang="ar" dir="rtl"><meta name="viewport" content="width=device-width"><style>.page:not(.active){display:none}</style><nav id="wf-nav-main"></nav><main id="mainContent"><section id="page-dashboard" class="page active"><div class="wf-greeting-faces"></div></section></main></html>'}));
+  await page.route('https://prayer-friday.test/',route=>route.fulfill({contentType:'text/html',body:`<html lang="ar" dir="rtl">
+    <meta name="viewport" content="width=device-width"><style>
+      :root{--card:#fff;--text:#172e38;--text2:#49606c;--border:#bbcbce;--brand-primary:#3f7c94;--wash:#eaf3f7;color-scheme:light;font:16px Tahoma,Arial,sans-serif}
+      body{margin:12px;background:#f0f6f8}.page:not(.active){display:none}
+    </style><nav id="wf-nav-main"></nav><main id="mainContent"><section id="page-dashboard" class="page active">
+    <div class="wf-greeting-flip"><div class="wf-greeting-faces"></div><div class="wf-smart-pager" style="--wf-smart-pages:6">
+    ${Array.from({length:6},(_,i)=>i===5?'<button class="wf-smart-page" aria-controls="wfPrayer" aria-current="page" aria-label="مواقيت الصلاة"></button>':'<button class="wf-smart-page"></button>').join('')}
+    <button class="wf-smart-playback" aria-label="تشغيل"><svg viewBox="0 0 24 24" class="wf-smart-play-icon"><path d="M8 4l12 8-12 8z"/></svg></button></div></div>
+    </section></main></html>`}));
   await page.goto('https://prayer-friday.test/');
   await page.clock.install({time:new Date('2026-12-04T07:00:00Z')});
   const config={lat:41.008,lon:28.978,method:'Turkey',school:'Shafi',mode:'off'};
@@ -30,10 +38,29 @@ test('prayer card changes tone near prayer and opens a Friday section using the 
   for(const file of ['operations-workspace.js','vendor/tz-lookup/tz.js','vendor/adhan/adhan.umd.min.js','country-picker.js','prayer-card.js']){
     await page.addScriptTag({path:path.resolve(__dirname,'..',file)});
   }
-  await page.addStyleTag({path:path.resolve(__dirname,'../prayer-card.css')});
+  for(const file of ['dashboard-visuals.css','prayer-card.css'])await page.addStyleTag({path:path.resolve(__dirname,'..',file)});
   const face=page.locator('#wfPrayer');
   const sermon=face.getByRole('button',{name:'خطبة الجمعة'});
   await face.evaluate(node=>{node.inert=false;node.setAttribute('aria-hidden','false');});
+  const schedule=face.locator('.wf-prayer-home-times');
+  assert.equal(await schedule.locator('time[datetime]').count(),5);
+  assert.equal(await schedule.locator('.wf-prayer-home-icon svg').count(),5);
+  assert.equal(await schedule.locator('[aria-current="time"] dt').innerText(),'الظهر');
+  assert.ok(await face.evaluate(node=>{
+    const bounds=node.getBoundingClientRect();
+    return [...node.querySelectorAll('button:not([hidden]), .wf-prayer-home-times > div')].every(child=>{
+      const box=child.getBoundingClientRect();
+      return box.bottom<=bounds.bottom&&box.left>=bounds.left&&box.right<=bounds.right;
+    });
+  }));
+  assert.deepEqual(await schedule.locator('time').evaluateAll(times=>times.map(time=>time.dateTime)),await page.evaluate(config=>{
+    const method=adhan.CalculationMethod[config.method]();method.madhab=adhan.Madhab[config.school];
+    const today=new adhan.PrayerTimes(new adhan.Coordinates(config.lat,config.lon),new Date(2026,11,4,12),method);
+    return ['fajr','dhuhr','asr','maghrib','isha'].map(prayer=>today[prayer].toISOString());
+  },config));
+  await schedule.locator('time').first().click();
+  assert.equal(await page.locator('#page-dashboard.active').count(),1);
+  if(process.env.PRAYER_CARD_SCREENSHOT)await page.locator('.wf-greeting-flip').screenshot({path:process.env.PRAYER_CARD_SCREENSHOT});
   await sermon.click();
   assert.deepEqual(await page.evaluate(()=>choices),[{country:'TR',region:'إسطنبول',date:'2026-12-04'}]);
   assert.equal(await page.locator('.wf-prayer-settings').count(),0);
@@ -76,4 +103,7 @@ test('prayer card changes tone near prayer and opens a Friday section using the 
   await page.clock.setSystemTime(new Date('2026-12-04T07:00:00Z'));
   await page.evaluate(()=>{window.actor=null;window.dispatchEvent(new Event('wf-account-access-change'));});
   assert.equal(await sermon.isVisible(),false);
+  assert.equal(await schedule.isVisible(),false);
+  assert.equal(await schedule.locator('time[datetime]').count(),0);
+  assert.match(await face.innerText(),/حدد موقعك لحساب المواقيت/);
 });

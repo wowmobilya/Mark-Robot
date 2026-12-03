@@ -1484,3 +1484,11 @@
  html body #mainContent :is(#page-weather-day,#page-dashboard) svg.wf-weather-icon[data-weather-icon] {color:var(--weather-color);}
 }
 html body #mainContent #page-dashboard #wfWeatherStatus {font-size:.9rem;line-height:1.45;}
+.wf-weather-hours {margin-block:1.5rem;}
+.wf-weather-hours h3 {margin:0 0 .65rem;color:var(--text);font-size:1.12rem;}
+.wf-weather-plan-note {padding:.7rem 1rem;border-inline-start:3px solid var(--brand-primary);background:var(--ui-soft);color:var(--text);line-height:1.6;border-radius:8px;}
+.wf-weather-hours ol {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,7.5rem),1fr));gap:8px;padding:0;list-style:none;}
+.wf-weather-hours li {display:grid;align-content:start;justify-items:start;gap:.25rem;min-inline-size:0;padding:.7rem;border:1px solid var(--border);border-radius:12px;background:var(--card);font-size:.9rem;}
+.wf-weather-hours li time,.wf-weather-hours li bdi {font-weight:700;font-variant-numeric:tabular-nums;}
+.wf-weather-hours li .wf-weather-icon {width:26px;height:26px;margin:.25rem 0;}
+.wf-weather-hours li small {font-size:.8rem;line-height:1.4;}

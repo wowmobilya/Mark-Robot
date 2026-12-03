@@ -108,7 +108,7 @@
   pager.append(playback);
   card.querySelectorAll('.greeting-msg,.tip-card-text').forEach(text => { text.tabIndex = 0; });
   card.append(pager, hint);
-  const endpoint = 'https://api.open-meteo.com/v1/forecast?latitude=40.08&longitude=29.51&timezone=Europe%2FIstanbul&forecast_days=7&current=temperature_2m,weather_code,is_day&daily=rain_sum,showers_sum,weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset';
+  const endpoint = 'https://api.open-meteo.com/v1/forecast?latitude=40.08&longitude=29.51&timezone=Europe%2FIstanbul&forecast_days=7&current=temperature_2m,weather_code,is_day&daily=rain_sum,showers_sum,weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset&hourly=temperature_2m,precipitation_probability,weather_code,is_day';
   let timer, animation, forecast, fetched = 0, loading = false, failed = false, retryAfter = 0;
   let intervalSeconds = 10;
   const autoplayKey = 'wf.smartCard.autoplay';
@@ -224,6 +224,49 @@
     title:Object.fromEntries(Object.entries(dayWords).map(([lang,values])=>[lang,values[0]])),
     onEnter(){drawDay();if(!forecast)refreshWeather();},onLanguage:drawDay
   });
+  const hourWords={
+    ar:['التوقعات كل ثلاث ساعات','احتمال الهطول','يبلغ احتمال الهطول ذروته ({p}) خلال الساعة المنتهية عند {t}.','التوقعات بالساعة غير متاحة لهذا اليوم.'],
+    tr:['Üç saatlik tahmin','Yağış olasılığı','En yüksek yağış olasılığı saat {t} itibarıyla sona eren bir saat için {p}.','Bu gün için saatlik tahmin yok.'],
+    en:['Three-hour forecast','Precipitation chance','The highest chance of precipitation is {p} in the hour ending at {t}.','Hourly forecasts are unavailable for this day.'],
+    fr:['Prévisions par tranches de trois heures','Risque de précipitations','Le risque de précipitations est maximal ({p}) dans l’heure qui se termine à {t}.','Les prévisions horaires sont indisponibles pour ce jour.'],
+    ru:['Прогноз каждые три часа','Вероятность осадков','Наибольшая вероятность осадков ({p}) приходится на час, заканчивающийся в {t}.','Почасовой прогноз на этот день недоступен.']
+  };
+  function hourlySection(create,locale,date,conditions){
+    const labels=hourWords[locale]||hourWords.en, hourly=forecast.hourly;
+    const section=create('section');section.className='wf-weather-hours';
+    section.append(create('h3',labels[0]));
+    const slots=new Map();
+    if(Array.isArray(hourly?.time))hourly.time.forEach((stamp,index)=>{
+      if(typeof stamp!=='string'||!stamp.startsWith(date+'T')||!/^([01]\d|2[0-3]):00$/.test(stamp.slice(11)))return;
+      slots.set(Number(stamp.slice(11,13)),index);
+    });
+    const percent=new Intl.NumberFormat(locale,{style:'percent'});
+    const temp=new Intl.NumberFormat(locale,{maximumFractionDigits:0});
+    const time=new Intl.DateTimeFormat(locale,{hour:'2-digit',minute:'2-digit',hourCycle:'h23',timeZone:'UTC'});
+    const timeLabel=hour=>time.format(Date.UTC(2000,0,1,hour));
+    function chance(index){const value=hourly?.precipitation_probability?.[index];return Number.isFinite(value)&&value>=0&&value<=100?value:null;}
+    const probabilities=Array.from({length:24},(_,hour)=>chance(slots.get(hour)));
+    if(probabilities.every(value=>value!==null)){
+      const high=Math.max(...probabilities);
+      if(high>Math.min(...probabilities)){
+        const summary=create('p',labels[2].replace('{p}',percent.format(high/100)).replace('{t}',timeLabel(probabilities.indexOf(high))));
+        summary.className='wf-weather-plan-note';section.append(summary);
+      }
+    }
+    const list=create('ol');
+    for(let hour=0;hour<24;hour+=3){
+      const index=slots.get(hour);if(index===undefined)continue;
+      const degrees=hourly.temperature_2m?.[index],prob=chance(index),[type,code]=weatherType(hourly.weather_code?.[index],hourly.is_day?.[index]!==0);
+      if(!Number.isFinite(degrees)&&prob===null&&code===-1)continue;
+      const item=create('li'),clock=create('time',timeLabel(hour));clock.dateTime=hourly.time[index];item.append(clock);
+      if(code>=0){item.append(weatherIcon(type),create('span',conditions.conditions[code]));}
+      if(Number.isFinite(degrees))item.append(create('bdi',temp.format(degrees)+' °C'));
+      if(prob!==null)item.append(create('small',labels[1]+' '+percent.format(prob/100)));
+      list.append(item);
+    }
+    section.append(list.childElementCount?list:create('p',labels[3]));
+    return section;
+  }
   function drawDay(){
     if(!detail?.page.classList.contains('active'))return;
     const locale=(document.documentElement.lang||'ar').split('-')[0], labels=dayWords[locale]||dayWords.en;
@@ -252,7 +295,7 @@
       const wallTime=new Date(value+'Z');
       if(Number.isFinite(+wallTime))metric(labels[index],new Intl.DateTimeFormat(locale,{hour:'numeric',minute:'2-digit',timeZone:'UTC'}).format(wallTime));
     }
-    panel.append(heading,create('p',description),metrics,weatherCredit.cloneNode(true));
+    panel.append(heading,create('p',description),metrics,hourlySection(create,locale,date,conditions),weatherCredit.cloneNode(true));
     detail.body.replaceChildren(panel);
   }
   function render() {

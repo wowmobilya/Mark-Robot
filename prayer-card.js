@@ -40,11 +40,13 @@
     timing:['تعمل التذكيرات عندما يكون البرنامج مفتوحًا. قد يطلب المتصفح نقرة لتشغيل الصوت.','Reminders run while the app is open. Your browser may ask you to tap to play audio.','Hatırlatmalar uygulama açıkken çalışır. Tarayıcı sesi çalmak için dokunmanızı isteyebilir.','Les rappels fonctionnent quand l’application est ouverte. Le navigateur peut demander un geste pour lire le son.','Напоминания работают, пока приложение открыто. Для звука браузер может потребовать нажатие.'],
     tomorrow:['غدًا','Tomorrow','Yarın','Demain','Завтра'],
     title:['مواقيت الصلاة','Prayer times','Namaz vakitleri','Horaires de prière','Время молитвы'],
+    todayTimes:['مواقيت اليوم','Today’s prayer times','Bugünün namaz vakitleri','Horaires du jour','Время молитв сегодня'],
     fallback:['تعذّر تشغيل الأذان الكامل. يُشغَّل مقطع مكة المحفوظ.','The full adhan is unavailable. Playing the saved Makkah excerpt.','Tam ezan kullanılamıyor. Kayıtlı Mekke bölümü çalınıyor.','Adhan complet indisponible. Lecture de l’extrait de La Mecque enregistré.','Полный азан недоступен. Звучит сохранённый фрагмент из Мекки.'],
     remaining:['الوقت المتبقي','Time remaining','Kalan süre','Temps restant','Осталось'],
     next:['الصلاة القادمة','Next prayer','Sonraki namaz','Prochaine prière','Следующая молитва'],
     names:[['الفجر','الظهر','العصر','المغرب','العشاء'],['Fajr','Dhuhr','Asr','Maghrib','Isha'],['İmsak','Öğle','İkindi','Akşam','Yatsı'],['Fajr','Dhuhr','Asr','Maghrib','Isha'],['Фаджр','Зухр','Аср','Магриб','Иша']],
     open:['المواقيت والإعدادات','Times and settings','Vakitler ve ayarlar','Horaires et réglages','Расписание и настройки'],
+    details:['التفاصيل','Details','Ayrıntılar','Détails','Подробнее'],
     sermon:['خطبة الجمعة','Friday sermon','Cuma hutbesi','Prêche du vendredi','Пятничная проповедь'],
     country:['بلد خطبة الجمعة','Friday sermon country','Cuma hutbesi ülkesi','Pays du prêche','Страна для проповеди'],
     autoCountry:['حسب توقيت الموقع','From the location time zone','Konumun saat dilimine göre','D’après le fuseau du lieu','По часовому поясу места'],
@@ -109,6 +111,42 @@
   const title=el('strong');title.id='wfPrayerTitle';
   const line=el('span'),next=el('b'),open=el('button');open.type='button';open.id='wfPrayerOpen';open.className='btn';
   const actions=el('div');actions.className='wf-prayer-actions';
+  const prayerGlyphs={
+    fajr:'<path d="M3 18h18M5 14h14m-11 0a4 4 0 0 1 8 0M12 4v2m-6 2 1.5 1.5M18 8l-1.5 1.5"/>',
+    dhuhr:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4m0-14.2-1.4 1.4M6.3 17.7l-1.4 1.4"/>',
+    asr:'<path d="M3 19h18M5 15h14m-11 0v-1a4 4 0 0 1 8 0v1M12 5v2m-6 2 1.5 1.5M18 9l-1.5 1.5"/>',
+    maghrib:'<path d="M3 18h18m-16 3h14M4 13h16m-12 0a4 4 0 0 0 8 0m-4-9v5m-2-2 2 2 2-2"/>',
+    isha:'<path d="M20 15.5A8 8 0 0 1 8.5 4 8 8 0 1 0 20 15.5ZM16 4v4m-2-2h4m2 3v2m-1-1h2"/>'
+  };
+  const schedule=el('dl');schedule.className='wf-prayer-home-times';schedule.hidden=true;
+  const homeTimes=prayers.map(key=>{
+    const tile=el('div'),label=el('span'),term=el('dt'),detail=el('dd'),value=el('time');
+    const icon=el('span');icon.className='wf-prayer-home-icon';icon.setAttribute('aria-hidden','true');
+    icon.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" focusable="false">'+prayerGlyphs[key]+'</svg>';
+    term.append(icon,label);detail.append(value);tile.append(term,detail);schedule.append(tile);
+    return {key,tile,label,value};
+  });
+  let scheduleRows,scheduleLocale;
+  function updateHomeTimes(timetable,upcoming){
+    const rows=timetable?.rows||null,locale=langs[lang()];
+    if(scheduleRows!==rows||scheduleLocale!==locale){
+      scheduleRows=rows;scheduleLocale=locale;
+      schedule.setAttribute('aria-label',t('todayTimes'));
+      const today=rows?.filter(row=>row.offset===0)||[];
+      schedule.hidden=today.length===0;
+      const format=today.length?new Intl.DateTimeFormat(locale,{timeZone:timetable.zone,hour:'2-digit',minute:'2-digit',hourCycle:'h23'}):null;
+      for(const {key,label,value} of homeTimes){
+        const row=today.find(entry=>entry.key===key);
+        label.textContent=name(key);value.textContent=row?format.format(row.at):'—';
+        if(row)value.dateTime=new Date(row.at).toISOString();
+        else value.removeAttribute('datetime');
+      }
+    }
+    for(const {key,tile} of homeTimes){
+      if(upcoming?.offset===0&&upcoming.key===key)tile.setAttribute('aria-current','time');
+      else if(tile.hasAttribute('aria-current'))tile.removeAttribute('aria-current');
+    }
+  }
   function makeSermonButton(){
     const button=el('button',t('sermon'));button.type='button';button.className='btn wf-prayer-sermon';button.hidden=true;
     button.onclick=event=>{
@@ -123,9 +161,11 @@
   const settingsOpen=doc.getElementById('wfPrayerSettingsOpen');
   if(settingsOpen)settingsOpen.hidden=false;
   const heading=el('div');heading.className='wf-prayer-heading';heading.append(mark,title);
+  const nextLine=el('div');nextLine.className='wf-prayer-next-line';nextLine.append(line,next);
   const remaining=el('small'),progress=el('progress');remaining.className='wf-prayer-remaining';
   progress.max=1;progress.className='wf-prayer-progress';progress.setAttribute('aria-hidden','true');
-  actions.append(open,sermon);face.append(heading,line,next,remaining,progress,actions);track.append(face);
+  const countdown=el('div');countdown.className='wf-prayer-home-countdown';countdown.append(remaining,progress);
+  actions.append(open,sermon);face.append(heading,nextLine,schedule,countdown,actions);track.append(face);
   const audio=new Audio();audio.preload='none';
   let localUrl='',audioGeneration=0,pendingAudio=null,preparedMode='';
   function recording(owner,key,operation,blob){
@@ -163,7 +203,7 @@
     if(prayerPage?.page.classList.contains('active'))settings();
     render();scheduleTimers();
   }
-  const fmt=(at,zone)=>new Intl.DateTimeFormat(langs[lang()],{timeZone:zone,hour:'2-digit',minute:'2-digit'}).format(at);
+  const fmt=(at,zone,hourCycle)=>new Intl.DateTimeFormat(langs[lang()],{timeZone:zone,hour:'2-digit',minute:'2-digit',hourCycle}).format(at);
   const name=key=>t('names')[prayers.indexOf(key)];
   async function play(mode=config?.mode,chosen){
     if(mode===preparedMode&&localUrl&&scope===storeId()){await audio.play();return true;}
@@ -216,17 +256,18 @@
     if(navigator.locks)navigator.locks.request('wf-prayer-'+owner,fire).catch(()=>{});else fire();
   }
   function render(){
-    title.textContent=t('title');open.textContent=t('open');open.disabled=!scope;
+    title.textContent=t('title');open.textContent=t('details');open.title=t('open');open.disabled=!scope;
     if(settingsOpen){settingsOpen.textContent=t('open');settingsOpen.disabled=!scope;}
     line.textContent=config?t('next'):t('setup');nextAt=0;progress.hidden=true;
     const now=Date.now();
-    if(!config){next.textContent='';updateCountdown(now);syncSermon(now);return;}
+    if(!config){next.textContent='';updateHomeTimes();updateCountdown(now);syncSermon(now);return;}
     try{
       const zone=cache?.zone||root.tzlookup(config.lat,config.lon);
       const day=new Intl.DateTimeFormat('en-CA',{timeZone:zone}).format(now);
       if(!cache||cacheDay!==day){cache=calculate(config,new Date(now),root.adhan,root.tzlookup);cacheDay=day;}
       const upcoming=cache.rows.find(r=>r.at>now);
-      next.textContent=upcoming?name(upcoming.key)+' · '+fmt(upcoming.at,zone)+(upcoming.offset>0?' · '+t('tomorrow'):''):t('missing');
+      updateHomeTimes(cache,upcoming);
+      next.textContent=upcoming?name(upcoming.key)+' · '+fmt(upcoming.at,zone,'h23')+(upcoming.offset>0?' · '+t('tomorrow'):''):t('missing');
       if(upcoming){
         nextAt=upcoming.at;
         const previous=cache.rows[cache.rows.indexOf(upcoming)-1];
@@ -236,7 +277,7 @@
       syncSermon(now);
       const due=cache.rows.find(r=>now>=r.at&&now-r.at<60000);
       if(due&&config.mode!=='off'&&storeId()===scope)alertPrayer(due);
-    }catch{cache=null;remaining.hidden=true;next.textContent=t('missing');syncSermon(now);}
+    }catch{cache=null;updateHomeTimes();remaining.hidden=true;next.textContent=t('missing');syncSermon(now);}
   }
   const digits=langs.map(locale=>new Intl.NumberFormat(locale,{minimumIntegerDigits:2,useGrouping:false}));
   const timeLabel=el('span'),clock=el('bdi');clock.dir='ltr';
@@ -248,6 +289,7 @@
   }
   function updateCountdown(now){
     remaining.hidden=!nextAt;
+    countdown.hidden=!nextAt;
     setUrgency(face,nextAt-now);
     if(nextAt){timeLabel.textContent=t('remaining');clockValue(clock,nextAt,now);}
   }

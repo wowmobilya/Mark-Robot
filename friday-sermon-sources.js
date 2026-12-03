@@ -18,7 +18,10 @@
       name: {ar:'رئاسة الشؤون الدينية التركية',en:'Türkiye Presidency of Religious Affairs',tr:'Diyanet İşleri Başkanlığı',fr:'Présidence turque des affaires religieuses',ru:'Управление по делам религий Турции'},
       url:'https://www.turkiye.gov.tr/diyanet-isleri-cuma-ve-bayram-hutbeleri',
       agencyUrl:turkiye, language:'tr', kind:'archive', formats:['text','audio'],
-      translations:{ar:turkiye+'/%D8%B9%D8%B1%D8%A8%D9%8A-(arap%C3%A7a)',en:turkiye+'/english-(ingilizce)'}
+      translationLinks:[
+        ['ar',turkiye+'/%D8%B9%D8%B1%D8%A8%D9%8A-(arap%C3%A7a)'],
+        ['en',turkiye+'/english-(ingilizce)']
+      ]
     },
     EG: {
       name: {ar:'وزارة الأوقاف المصرية',en:'Egyptian Ministry of Endowments',tr:'Mısır Vakıflar Bakanlığı',fr:'Ministère égyptien des Waqfs',ru:'Министерство вакуфов Египта'},
@@ -49,11 +52,14 @@
     }
   };
 
-  const sources = new Map(Object.entries(entries).map(([country, entry]) => [country, Object.freeze({
-    ...entry, country, name:Object.freeze(entry.name), formats:Object.freeze(entry.formats),
-    translations:Object.freeze(entry.translations || {}),
-    publishedLanguages:Object.freeze(entry.publishedLanguages || [entry.language, ...Object.keys(entry.translations || {})])
-  })]));
+  const sources = new Map(Object.entries(entries).map(([country, entry]) => {
+    const {translationLinks = [], ...details} = entry;
+    return [country,Object.freeze({
+      ...details, country, name:Object.freeze(entry.name), formats:Object.freeze(entry.formats),
+      translations:Object.freeze(Object.fromEntries(translationLinks)),
+      publishedLanguages:Object.freeze(entry.publishedLanguages || [entry.language, ...translationLinks.map(([language])=>language)])
+    })];
+  }));
   // The prayer widget supplies the original IANA ID from its bundled polygon lookup.
   // Do not infer a country from an offset, time-zone abbreviation or language preference.
   const zones = new Map([
