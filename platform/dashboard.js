@@ -511,12 +511,53 @@
     fr:['Contrôle des appels de la société','Autoriser les appels de la société','Plafond mensuel des appels audio (minutes)','Plafond mensuel des appels vidéo (minutes)','Laissez un champ vide pour utiliser le forfait. Zéro bloque ce type d’appel.','Enregistrer les réglages','Enregistrement…','Réglages enregistrés pour cette société.','Enregistrement non confirmé. Actualisez les valeurs avant de réessayer.','Les réglages des appels sont momentanément indisponibles pour cette société.','Début du cycle des minutes','Début du prochain cycle','Dernière lecture','La durée connectée est comptée une fois par appel, y compris en groupe.'],
     ru:['Управление звонками компании','Разрешить звонки компании','Месячный лимит голосовых звонков в минутах','Месячный лимит видеозвонков в минутах','Пустое поле означает лимит тарифа. Ноль блокирует этот тип звонков.','Сохранить настройки звонков','Сохранение…','Настройки звонков компании сохранены.','Сохранение не подтверждено. Обновите данные и проверьте значения перед повтором.','Настройки звонков компании сейчас недоступны.','Начало периода учёта минут','Начало следующего периода','Последняя проверка','Время соединения учитывается один раз за звонок, в том числе групповой.']
   };
+  const ownerReadingWords={
+    ar:['الشركات في هذه الصفحة','نشطة','موقوفة','حسابات الأعضاء','استخدام الأعضاء','الملفات المملوكة','حجم الملفات (بايت)','المكالمات التي بدأها العضو','من','حتى','إدارة الاشتراك','لا توجد حسابات أعضاء'],
+    en:['Companies on this page','Active','Suspended','Member accounts','Member usage','Owned files','File size (bytes)','Calls initiated','From','Through','Manage subscription','No member accounts'],
+    tr:['Bu sayfadaki şirketler','Etkin','Askıda','Üye hesapları','Üye kullanımı','Sahip olunan dosyalar','Dosya boyutu (bayt)','Başlatılan aramalar','Başlangıç','Bitiş','Aboneliği yönet','Üye hesabı yok'],
+    fr:['Sociétés de cette page','Actives','Suspendues','Comptes membres','Utilisation par membre','Fichiers détenus','Taille des fichiers (octets)','Appels lancés','Du','au','Gérer l’abonnement','Aucun compte membre'],
+    ru:['Компании на этой странице','Активные','Приостановленные','Учётные записи','Использование участниками','Файлы участника','Размер файлов (байты)','Начатые звонки','С','по','Управление подпиской','Нет учётных записей']
+  };
+  function memberUsage(workspaceId,words){
+    const locale=lang.value,w=ownerReadingWords[locale],box=el('details'),body=el('div'),subscription=el('a',w[10]);
+    box.className='platform-member-usage';subscription.href='#company/'+workspaceId+'/subscription';
+    box.append(el('summary',w[4]),body,subscription);
+    const counts=new Intl.NumberFormat(locale),dates=new Intl.DateTimeFormat(locale,{dateStyle:'medium',timeZone:'UTC'});
+    const count=value=>Number.isSafeInteger(value)&&value>=0?counts.format(value):'—';
+    const stamp=value=>Number.isFinite(Date.parse(value))?dates.format(new Date(value)):'—';
+    let pending=false,loaded=false;
+    async function read(offset){
+      if(pending)return;pending=true;body.replaceChildren(el('p',words[8]));body.setAttribute('aria-busy','true');
+      try{
+        const data=await request('company.inspect',{workspaceId,section:'usage',offset});
+        if(!box.isConnected)return;
+        if(data.workspace?.id!==workspaceId||!Array.isArray(data.items)||data.offset!==offset||data.section!=='usage')throw Error();
+        loaded=true;body.replaceChildren();
+        body.append(el('p',w[7]+' · '+w[8]+' '+stamp(data.periodStart)+' '+w[9]+' '+stamp(data.capturedAt)+' UTC'));
+        for(const member of data.items){
+          const line=el('section'),name=el('strong',member.name),metrics=el('dl');name.dir='auto';
+          for(const [label,value] of [[w[5],member.ownedFileCount],[w[6],member.ownedFileBytes],[w[7],member.callsInitiatedThisMonth]])
+            metrics.append(el('dt',label),el('dd',count(value)));
+          line.append(name,metrics);body.append(line);
+        }
+        if(!data.items.length)body.append(el('p',w[11]));
+        for(const [label,target] of [[t(11),offset-40],[t(12),offset+40]]){
+          if(target<0||target>=data.total)continue;
+          const jump=el('button',label);jump.type='button';jump.onclick=()=>read(target);body.append(jump);
+        }
+      }catch{
+        if(!box.isConnected)return;
+        const retry=el('button',words[3]);retry.type='button';retry.onclick=()=>read(offset);body.replaceChildren(el('p',words[9]),retry);
+      }finally{pending=false;body.removeAttribute('aria-busy');}
+    }
+    box.ontoggle=()=>{if(box.open&&!loaded)read(0);};return box;
+  }
   function mountCompanyUsage(host,workspaceId,words){
     const panel=el('section'),head=el('header'),title=el('h3',words[6]),reload=el('button',words[7]);
     const note=el('p'),body=el('div');
     panel.className='platform-company-usage';body.className='platform-subscription';
     reload.type='button';note.setAttribute('role','status');head.append(title,reload);
-    panel.append(head,el('p',addon(9)),el('p',addon(4)),note,body);host.replaceChildren(panel);
+    panel.append(head,el('p',addon(9)),el('p',addon(4)),note,body,memberUsage(workspaceId,words));host.replaceChildren(panel);
     const copy=companyCallCopy[lang.value]||companyCallCopy.en,progress=new Map();
     let alive=true,dirty=false,saving=false,reading=false;
     const active=()=>alive&&panel.isConnected;
@@ -1070,7 +1111,14 @@
       entry.append(mark,copy,stateLabel);previewList.append(entry);
     }
     if(!previewList.childElementCount)previewList.append(el('p',previewWords[3]));
-    panels.home.append(hero,preview);
+    const readings=el('dl'),metricLabels=ownerReadingWords[lang.value];
+    readings.className='platform-owner-readings';readings.setAttribute('aria-label',metricLabels[0]);
+    const metricCompanies=state.companies;
+    for(const [label,value] of [[metricLabels[1],metricCompanies.filter(c=>c.status==='active').length],[metricLabels[2],metricCompanies.filter(c=>c.status==='suspended').length],
+      [metricLabels[3],metricCompanies.every(c=>Number.isSafeInteger(c.accounts)&&c.accounts>=0)?metricCompanies.reduce((sum,c)=>sum+c.accounts,0):null]]){
+      const tile=el('div');tile.append(el('dt',label),el('dd',validCount(value)));readings.append(tile);
+    }
+    previewHead.after(readings);panels.home.append(hero,preview);
     if(window.WFPlatformManufacturing)panels.home.append(manufacturingLink());
     const createPanel=el('details'),createSummary=el('summary',homepage.openForm),createHint=el('p',homepage.formHelp);
     createPanel.className='platform-create-panel';createHint.className='platform-create-hint';

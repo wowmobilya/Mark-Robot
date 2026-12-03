@@ -425,3 +425,8 @@ html[data-wf-motion=reduced] #platform-page-home > *{animation:none;transition:n
 .platform-ops-alerts [data-priority="1"] a,.platform-ops-alerts [data-priority="2"] a{border-inline-start-color:#b48232}
 .platform-ops-alerts a:is(:hover,:focus-visible) strong{text-decoration:underline}
 .platform-ops-alerts a span{font-size:.82rem;color:var(--text2)}
+.platform-owner-readings{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.45rem;margin:.5rem 0}
+.platform-owner-readings>div,.platform-member-usage section{padding:.65rem;border:1px solid var(--border,#b5c6cb);border-radius:.7rem}
+.platform-owner-readings dt{font-size:.82rem;overflow-wrap:anywhere}.platform-owner-readings dd{margin:0;font-weight:750;font-size:1.35rem;font-variant-numeric:tabular-nums}
+.platform-member-usage summary,.platform-member-usage>a{cursor:pointer;min-block-size:44px;align-content:center}
+.platform-member-usage section{margin-block:.5rem}.platform-member-usage dl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.3rem}.platform-member-usage dd{margin:0;font-variant-numeric:tabular-nums}

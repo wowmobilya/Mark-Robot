@@ -30,7 +30,7 @@ export function createPlatformActions({platformRpc,storage,auth,requirePlatformF
     Object.fromEntries(observationFields.filter(field=>Object.hasOwn(body,field)).map(field=>[field,body[field]])));
   handlers['platform.company.inspect']=async({actor,body})=>{
     if(typeof body.workspaceId!=='string'||!/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(body.workspaceId)||
-      !['summary','accounts','companies','products','invoices','payments','settings','audit','gallery-orders','gallery-listings','files','storage','calls','devices'].includes(body.section)||
+      !['summary','accounts','companies','products','invoices','payments','settings','audit','gallery-orders','gallery-listings','files','storage','calls','devices','usage'].includes(body.section)||
       !Number.isSafeInteger(body.offset)||body.offset<0||body.offset>(body.section==='storage'?2147483600:10000))throw failure('INVALID_REQUEST',422);
     // Founder identity and company scope are reverified by the service-only PostgreSQL RPC.
     if(body.section!=='devices')return inspectCompany(actor,body.workspaceId,body.section,body.offset);
