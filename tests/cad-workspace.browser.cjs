@@ -327,6 +327,7 @@ test('perspective correction preserves reference and outline across restore',asy
   await p.waitForFunction(()=>document.querySelector('.cad-photo-flow canvas')?.height===200);
   assert.equal(await dialog.locator('[data-cad-field="photoDistance"]').inputValue(),'100');
   assert.equal(await dialog.locator('.cad-photo-measurement').textContent(),original);
+  await dialog.locator('[data-cad-field="photoThickness"]').fill('18');
   await dialog.locator('[data-cad-action="photoApply"]').click();assert.equal(await p.locator('[data-cad-shape="outline"]').count(),1);
   const values=(await field(p,'vertices').inputValue()).split('\n').map(line=>line.split(',').map(Number));
   const width=Math.max(...values.map(q=>q[0]))-Math.min(...values.map(q=>q[0])),height=Math.max(...values.map(q=>q[1]))-Math.min(...values.map(q=>q[1]));
@@ -370,6 +371,7 @@ test('corrected photo can be segmented, calibrated and exported as DXF',async t=
   await panel.locator('[data-cad-action="perspectiveApply"]').click();await panel.locator('[data-cad-action="perspectiveReset"]').waitFor();
   await dialog.locator('[data-cad-action="photoAiAuto"]').click();await p.waitForFunction(()=>document.querySelector('.cad-photo-flow .cad-status')?.textContent.includes('outer outline'));
   await canvas.scrollIntoViewIfNeeded();const box=await canvas.boundingBox();await p.mouse.click(box.x+box.width*.25,box.y+box.height*.5);await p.mouse.click(box.x+box.width*.75,box.y+box.height*.5);
+  await dialog.locator('[data-cad-field="photoThickness"]').fill('18');
   await dialog.locator('[data-cad-field="photoDistance"]').fill('100');await dialog.locator('[data-cad-action="photoApply"]').click();
   assert.equal(await p.locator('[data-cad-shape="outline"]').count(),1);
   await btn(p,'files').click();const [download]=await Promise.all([p.waitForEvent('download'),btn(p,'exportDxf').click()]);
@@ -763,6 +765,7 @@ test('automatic photo outline can precede calibration and can be reset or edited
   await p.mouse.click(box.x+box.width*.1,box.y+box.height*.1);
   await p.mouse.click(box.x+box.width*.9,box.y+box.height*.1);
   await dialog.locator('[data-cad-field="photoDistance"]').fill('800');
+  await dialog.locator('[data-cad-field="photoThickness"]').fill('18');
   const measurement=dialog.locator('.cad-photo-measurement');
   assert.match(await measurement.innerText(),/Estimated bounds.*mm/);
   await dialog.locator('[data-cad-action="photoRecalibrate"]').click();
@@ -927,6 +930,9 @@ test('photo precision nudges a selected point by one image pixel and exports its
   const after=await coordinates();assert.equal(after[0]-before[0],1);assert.equal(before[1]-after[1],1);
   const measurement=await dialog.locator('.cad-photo-measurement').innerText();
   const width=Number(measurement.match(/([\d,.]+)\s*×/)[1].replaceAll(',',''));
+  await btn(page,'photoApply').click();
+  assert.match(await dialog.locator('.cad-status').first().innerText(),/measured thickness/);
+  await dialog.locator('[data-cad-field="photoThickness"]').fill('18');
   await btn(page,'photoApply').click();await dialog.waitFor({state:'detached'});
   const [file]=await Promise.all([page.waitForEvent('download'),btn(page,'save').click()]);
   const project=JSON.parse(require('node:fs').readFileSync(await file.path(),'utf8'));

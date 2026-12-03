@@ -563,6 +563,7 @@
     photoDistance:['Reference distance (mm)','المسافة المرجعية (مم)','Referans mesafesi (mm)','Distance de référence (mm)','Опорное расстояние (мм)'],
     photoUndo:['Remove last point','حذف آخر نقطة','Son noktayı sil','Retirer le dernier point','Удалить последнюю точку'],
     photoApply:['Add part','إضافة القطعة','Parçayı ekle','Ajouter la pièce','Добавить деталь'],
+    photoThicknessRequired:['Enter the measured thickness in millimetres.','أدخل السماكة المقاسة بالملّيمتر.','Ölçülen kalınlığı milimetre olarak girin.','Saisissez l’épaisseur mesurée en millimètres.','Введите измеренную толщину в миллиметрах.'],
     photoInvalid:['Select two reference points and at least three corners, then enter a valid distance.','حدّد نقطتي المرجع وثلاث زوايا على الأقل وأدخل مسافة صحيحة.','İki referans noktası ve üç köşe seçip geçerli mesafe girin.','Sélectionnez deux points et trois coins, puis saisissez une distance valide.','Выберите две опорные точки и три угла и введите расстояние.'],
     storageStudio:['Storage furniture','أثاث التخزين','Depolama mobilyaları','Meubles de rangement','Корпусная мебель'],
     storageFamily:['Furniture type','نوع الأثاث','Mobilya türü','Type de meuble','Тип мебели'],

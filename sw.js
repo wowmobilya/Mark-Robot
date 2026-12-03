@@ -258,7 +258,7 @@ const urlsToCache = [
   './workflow-workspace.css?v=271',
   './cad-core.js?v=403', './cad-parts-catalog.mjs?v=406', './cad-design-command.mjs?v=407', './modules/cad/quick-tools.mjs?v=403', './modules/cad/advisor.mjs?v=399', './modules/cad/render-direction.mjs?v=401',
   './cad-recipe-core.js?v=271',
-  './cad-glb.mjs', './cad-glb.mjs?v=399', './cad-face-sketch.mjs', './cad-face-sketch.mjs?v=350', './cad-assembly-tools.mjs?v=384', './vendor/earcut/earcut.mjs', './assets/cad-wood-table.jpg', './cad-copy.js?v=407',
+  './cad-glb.mjs', './cad-glb.mjs?v=399', './cad-face-sketch.mjs', './cad-face-sketch.mjs?v=350', './cad-assembly-tools.mjs?v=384', './vendor/earcut/earcut.mjs', './assets/cad-wood-table.jpg', './cad-copy.js?v=408',
   './cad-workspace.js?v=408', './cad-sheet-layout.mjs', './cad-sheet-layout.mjs?v=400',
   './cad-cloud.js?v=272',
   './cad-entry.js?v=403',
