@@ -464,6 +464,10 @@
       ['Read width, depth and height in centimetres. Tracked placement starts at actual size. Manual camera placement is approximate.','تظهر أبعاد العرض والعمق والارتفاع بالسنتيمتر. يبدأ العرض بالحجم الحقيقي عند تتبّع الأرضية، أما الوضع اليدوي بالكاميرا فتقريبي.','Genişlik, derinlik ve yüksekliği santimetre olarak görün. Zemin takibiyle yerleştirme gerçek boyutta başlar. Kamerayla elle yerleştirme yaklaşık ölçektedir.','Lisez la largeur, la profondeur et la hauteur en centimètres. Le placement avec suivi démarre en taille réelle. Le placement manuel à la caméra est approximatif.','Ширина, глубина и высота указаны в сантиметрах. При отслеживании поверхности начальный масштаб 1:1. При ручном размещении по камере масштаб приблизительный.']
     ]
   };
+  const roomPicker416={
+    intro:['Room settings','إعدادات الغرفة','Oda ayarları','Paramètres de la pièce','Настройки комнаты'],
+    entries:[['Scene picker','اختيار المشهد','Sahne seçici','Choix du décor','Выбор сцены'],['Choose a visual room preset with a Mark expression and reopen the same model after refreshing.','اختر بيئة العرض من قائمة مرئية مع تعبير متحرك لوجه مارك، واستعد القطعة عند تحديث الصفحة.','Görsel oda düzenini seçin ve yenilemeden sonra modeli yeniden açın.','Choisissez un décor visuel et retrouvez le modèle après actualisation.','Выберите оформление и восстановите модель после обновления.']]
+  };
   const roomIdentity415={
     intro:['Mark CAD identity','هوية مارك كاد','Mark CAD kimliği','Identité Mark CAD','Стиль Mark CAD'],
     entries:[['Studio header','رأس الاستوديو','Stüdyo başlığı','En-tête du studio','Заголовок студии'],['The original Mark face appears on a transparent background beside the studio name.','يظهر وجه مارك الأصلي بخلفية شفافة بجانب اسم الاستوديو.','Orijinal Mark yüzü, stüdyo adının yanında şeffaf zeminde görünür.','Le visage original de Mark apparaît sur fond transparent à côté du nom du studio.','Оригинальное лицо Mark отображается рядом с названием студии на прозрачном фоне.']]
@@ -498,6 +502,7 @@
     ]
   };
   const releases={
+    '416':{main:roomPicker416,admin:roomPicker416},
     '415':{main:roomIdentity415,admin:roomIdentity415},
     '414':{main:roomExport414,admin:roomExport414},
     '413':{main:roomStudio413,admin:roomStudio413},

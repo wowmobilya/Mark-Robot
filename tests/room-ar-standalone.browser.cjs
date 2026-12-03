@@ -28,6 +28,7 @@ test("standalone room shows design measurements and keeps theme independent of m
           return route.fulfill({path: filename === "zxing-browser.min.js" ? path.resolve(root,"../../vendor",filename) : path.join(root, filename)});
         });
         await page.goto(modelUrl);
+        await page.reload();
         await page.locator("#room-share-panel summary").click();
         assert.equal(await page.locator("#room-share-link").inputValue(),modelUrl);
         await page.locator("#room-show-qr").click();
@@ -38,7 +39,8 @@ test("standalone room shows design measurements and keeps theme independent of m
         const dimensions = digits(await metrics.innerText()).match(/[0-9]+/g);
         assert.deepEqual(dimensions, ["220", "85", "72"]);
         for(const preset of ["linen","loft","none"]){
-          await page.locator("#room-style").selectOption(preset);
+          await page.locator("#scene-picker summary").click();
+          await page.locator(`[data-room-style="${preset}"]`).click();
           assert.equal(await page.locator("#room-position").isVisible(),preset!=="none");
           if(preset!=="none"){
             await page.locator("#room-x").press("ArrowRight");

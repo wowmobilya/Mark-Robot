@@ -118,7 +118,16 @@
       :root:not([data-theme="light"]) { --paper:#101c18; --surface:#192923; --ink:#f6f0df; --border:#52685d; --accent:#b6dec5; }
     }
     .studio-brand { display:flex; align-items:center; gap:.85rem; }
-    .studio-brand img { display:block; flex:none; object-fit:contain; background:transparent; }
+    .studio-face { display:block; flex:none; overflow:visible; }
+    .studio-eye, .studio-mouth { transform-box:fill-box; transform-origin:center; }
+    @media(prefers-reduced-motion:no-preference) {
+      .studio-face[data-reacting] { animation:studio-nod .55s ease-out; }
+      .studio-face[data-reacting] .studio-eye { animation:studio-blink .55s ease-out; }
+      .studio-face[data-reacting] .studio-mouth { animation:studio-smile .55s ease-out; }
+    }
+    @keyframes studio-nod { 35% { transform:translateY(-3px) rotate(-6deg); } }
+    @keyframes studio-blink { 22% { transform:scaleY(.14); } 42% { transform:scaleY(1); } }
+    @keyframes studio-smile { 55% { transform:scale(1.35,1.6); } }
     .studio-brand strong { color:var(--accent); font-size:.9rem; }
     .room-layout > figure, figure:fullscreen { background:radial-gradient(ellipse at 50% 55%,#e7e3d7,#c5cdc1 60%,#9aaea0); }
     .viewport-tools button { border-radius:.75rem; }
@@ -128,15 +137,32 @@
     .studio-render { margin-block-start:1rem; padding:.7rem 1rem; border:1px solid var(--border); border-radius:1rem; background:var(--surface); }
     .studio-render summary { cursor:pointer; font-weight:700; line-height:2; }
     .studio-render img { display:block; width:100%; height:auto; margin-block:.65rem; border-radius:.7rem; }
+
+    .scene-picker { border:1px solid var(--border); border-radius:.9rem; background:var(--surface); padding:.7rem; }
+    .scene-picker summary { cursor:pointer; font-weight:700; min-block-size:44px; padding:.4rem; }
+    #scene-current { display:block; color:var(--accent); font-size:.83rem; padding-inline-start:1.1rem; }
+    .scene-options { display:grid; gap:.35rem; }
+    .scene-options button { display:flex; align-items:center; gap:.65rem; text-align:start; background:var(--paper); color:var(--ink); border:1px solid var(--border); }
+    .scene-options button[aria-pressed=true] { border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent); }
+    .scene-options i { width:1.6rem; height:1.6rem; border-radius:.5rem; background:linear-gradient(135deg,#c8d0c3 50%,#f6f1dc 50%); flex:none; }
+    [data-room-style=linen] i { background:linear-gradient(135deg,#e9dfcd 50%,#ae8354 50%); }
+    [data-room-style=loft] i { background:linear-gradient(135deg,#636963 50%,#694832 50%); }
+    #room-empty:not([hidden]) { min-height:clamp(16rem,55dvh,36rem); display:grid; align-content:center; justify-items:center; text-align:center; gap:.6rem; padding:1.3rem; }
+    #room-empty strong { font-size:1.3rem; }
+    html[data-room-empty] #ar-orbit,html[data-room-empty] #orbit-help,html[data-room-empty] .room-controls { display:none; }
   </style>
   <script src="./orbit.js?v=408" defer></script>
-  <script src="./room-ar.js?v=414" defer></script>
+  <script src="./room-ar.js?v=416" defer></script>
 </head>
 <body>
   <main>
     <header>
       <div class="studio-brand">
-        <img src="../../assets/mark-face.svg" width="52" height="52" alt="">
+        <svg class="studio-face" width="54" height="54" viewBox="60 -70 480 480" aria-hidden="true">
+          <g class="studio-eye"><use href="../../assets/mark-face.svg#eye" transform="translate(174 147.84)"/></g>
+          <g class="studio-eye"><use href="../../assets/mark-face.svg#eye" transform="translate(426 147.84)"/></g>
+          <path class="studio-mouth" d="M274 252.72Q300 273.72 326 252.72" fill="none" stroke="#171923" stroke-width="9" stroke-linecap="round"/>
+        </svg>
         <div><strong>مارك كاد</strong><h1>استوديو عرض الأثاث</h1></div>
       </div>
       <label><svg class="room-icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17Z" fill="currentColor" stroke="none"/></svg>المظهر
@@ -149,6 +175,11 @@
     </header>
     <div class="room-layout">
       <figure>
+        <div id="room-empty" hidden>
+          <strong>افتح تصميمًا للمعاينة</strong>
+          <p>افتح العارض من مارك كاد أو استخدم رابط مشاركة القطعة.</p>
+          <button type="button" id="room-demo">جرّب قطعة نموذجية</button>
+        </div>
         <canvas id="ar-orbit" tabindex="0" aria-label="معاينة القطعة ثلاثية الأبعاد" aria-describedby="orbit-help"></canvas>
         <figcaption id="orbit-help"><span>اسحب لتدوير المشهد</span><div class="viewport-tools" role="group" aria-label="زاوية العرض والتقريب">
             <button id="room-reset" type="button">إعادة المنظر</button>
@@ -171,8 +202,15 @@
           <div id="room-qr"></div>
           <p id="room-share-status" role="status"></p>
         </details>
-        <label for="room-style">بيئة العرض</label>
-        <select id="room-style"><option value="none">القطعة وحدها</option><option value="linen">صالة الكتان والبلوط</option><option value="loft">استوديو الجوز والفحم</option></select>
+        <details class="scene-picker" id="scene-picker">
+          <summary>بيئة العرض <span id="scene-current">القطعة وحدها</span></summary>
+          <div class="scene-options" role="group" aria-label="اختر بيئة العرض">
+            <button type="button" data-room-style="none" aria-pressed="true"><i aria-hidden="true"></i>القطعة وحدها</button>
+            <button type="button" data-room-style="linen" aria-pressed="false"><i aria-hidden="true"></i>صالة الكتان والبلوط</button>
+            <button type="button" data-room-style="loft" aria-pressed="false"><i aria-hidden="true"></i>استوديو الجوز والفحم</button>
+          </div>
+        </details>
+        <select id="room-style" hidden aria-label="بيئة العرض"><option value="none">القطعة وحدها</option><option value="linen">صالة الكتان والبلوط</option><option value="loft">استوديو الجوز والفحم</option></select>
         <fieldset id="room-position" hidden><legend>موضع القطعة داخل الغرفة الافتراضية</legend>
           <label>يمين / يسار <input id="room-x" type="range" min="-100" max="100" value="0"></label>
           <label>أمام / خلف <input id="room-y" type="range" min="-100" max="100" value="0"></label>

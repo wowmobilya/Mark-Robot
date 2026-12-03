@@ -463,6 +463,20 @@
     };
   }
   if(standalone){
+    const styles=document.getElementById('room-style'),picker=document.getElementById('scene-picker');
+    if(styles&&picker){
+      const controls=picker.querySelectorAll('[data-room-style]');
+      for(const control of controls)control.onclick=()=>{
+        styles.value=control.dataset.roomStyle;
+        styles.dispatchEvent(new Event('change'));
+        for(const choice of controls)choice.setAttribute('aria-pressed',String(choice===control));
+        document.getElementById('scene-current').textContent=control.textContent;
+        const face=document.querySelector('.studio-face');
+        if(face){face.removeAttribute('data-reacting');requestAnimationFrame(()=>requestAnimationFrame(()=>face.setAttribute('data-reacting','')));}
+        picker.open=false;
+        picker.querySelector('summary').focus();
+      };
+    }
     const expand=document.getElementById('room-expand');
     if(expand){
       const setExpanded=active=>{
@@ -495,10 +509,11 @@
       theme.onchange=()=>{applyTheme();try{localStorage.setItem('mark-room-theme',theme.value);}catch{}};
     }
     try{
-      received=readHandoff(location.hash);
-      const shared=new URL(location.pathname,location.origin);shared.hash=location.hash;
+      const modelHash=location.hash||history.state?.markRoomModel||'';
+      received=readHandoff(modelHash);
+      const shared=new URL(location.pathname,location.origin);shared.hash=modelHash;
       setupShare(shared.href);
-      history.replaceState(null,'',location.pathname);
+      history.replaceState({markRoomModel:modelHash},'',location.pathname);
       const canvas=document.getElementById('ar-orbit');if(canvas)orbitPreview(canvas,received,document.getElementById('ar-measurements'));
       if(!document.createElement('a').relList.supports?.('ar')){
         const showManualAction=()=>{
@@ -509,7 +524,17 @@
           if(!available)showManualAction();
         }).catch(showManualAction);
       }
-    }catch{status.textContent='يتعذر قراءة الموديل. افتح العارض من محرر مارك روبوت.';button.disabled=true;}
+    }catch{
+      document.documentElement.setAttribute('data-room-empty','');
+      const empty=document.getElementById('room-empty');
+      if(empty)empty.hidden=false;
+      const demo=document.getElementById('room-demo');
+      if(demo)demo.onclick=()=>{location.hash=new URL(handoff({parts:[
+        {plane:'xy',origin:[0,0,380],outline:[[0,0],[1600,0],[1600,500],[0,500]],thickness:50,finish:'oak'},
+        ...[[65,55],[1460,55],[65,370],[1460,370]].map(([x,y])=>({plane:'xy',origin:[x,y,0],outline:[[0,0],[75,0],[75,75],[0,75]],thickness:380,finish:'oak'}))
+      ]},location.href)).hash;location.reload();};
+      button.disabled=true;
+    }
   }
   button.onclick=async()=>{
     button.disabled=true;
