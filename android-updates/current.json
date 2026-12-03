@@ -1,7 +1,14 @@
 {
   "packageName": "tr.com.wowfurniture.markrobot",
-  "versionCode": 44,
-  "versionName": "0.6.38",
-  "sha256": "f9b33cd3e8f62c39188a78171994a53475ce18bad4938ef99a280ecc7d53f1ef",
-  "size": 3350169
+  "versionCode": 45,
+  "versionName": "0.6.39",
+  "sha256": "d65a9aa79d1e6631869c1ee97804768f7798de2a8b9371aeeaa72cc262dcd9d4",
+  "size": 3354265,
+  "notes": {
+    "ar": "واجهة قائمة المحادثات بألوان مارك. فلاتر منفصلة للكل وغير المقروءة والمقروءة، وبحث باسم المحادثة، وعدّاد أوضح للرسائل الجديدة.",
+    "en": "The conversation list now uses the Mark palette, with separate All, Unread and Read filters, conversation-name search and clearer unread badges.",
+    "tr": "Sohbet listesi artık Mark renklerini kullanıyor. Tümü, Okunmamış ve Okunmuş filtreleri ayrı, sohbet adıyla arama ve okunmamış mesaj sayacı daha belirgin.",
+    "fr": "La liste des conversations reprend les couleurs Mark, avec des filtres séparés, une recherche par nom de conversation et un compteur de messages non lus plus visible.",
+    "ru": "Обновлён список чатов в цветах Mark. Раздельные фильтры, поиск по названию и более заметный счётчик непрочитанных сообщений."
+  }
 }
