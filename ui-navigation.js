@@ -113,6 +113,17 @@
  const rates=document.getElementById('currBar');
  let queued=false,controlsQueued=false,lastControlsRoot='';
  let outsideClicks=0,lastOutsideClick=0,hintTimer;
+ function dismissToHome(){
+  const home=window.WFAccountAccess?.initialRoute?.('dashboard')||'dashboard';
+  if(compact.matches)window.closeSidebar();
+  else window.wfSetSidebarCollapsed(true);
+  if(!window.WFMarkChatApp&&(!window.WFAccountAccess||window.WFAccountAccess.canRoute(home))&&
+     document.querySelector('.page.active')?.id!=='page-'+home)window.showPage(home);
+  sidebar.dispatchEvent(new Event('wf-sidebar-dismiss'));
+  // Leave focus in a confirmation dialog when the current editor protects a draft.
+  if(!document.querySelector('dialog[open],.modal-ov.open'))opener.focus({preventScroll:true});
+ }
+ window.wfDismissSidebar=dismissToHome;
  function trackOutsideClick(event){
   const drawer=document.getElementById('sidebar'),handle=document.getElementById('wfSidebarClose');
   const open=compact.matches?drawer?.classList.contains('open'):!root.classList.contains('wf-sidebar-collapsed');
@@ -162,7 +173,8 @@
    else if(!active&&button.hasAttribute('aria-current'))button.removeAttribute('aria-current');
   });
   const lang=root.lang||'ar';const copy={ar:['فتح القائمة','طيّ القائمة'],tr:['Menüyü aç','Menüyü kapat'],en:['Open sidebar','Close sidebar'],fr:['Ouvrir le menu','Fermer le menu'],ru:['Открыть меню','Закрыть меню']}[lang]||['Open sidebar','Close sidebar'];
-  document.querySelectorAll('#desktopSidebarToggle,#wfSidebarClose,.wf-section-menu').forEach(button=>{if(button.dataset.open!==String(open)){button.innerHTML=button===handle&&open?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>':open?foldSvg:menuSvg;button.dataset.open=String(open);}if(button.getAttribute('aria-expanded')!==String(open))button.setAttribute('aria-expanded',String(open));if(button.getAttribute('aria-label')!==copy[open?1:0])button.setAttribute('aria-label',copy[open?1:0]);if(button.title!==copy[open?1:0])button.title=copy[open?1:0];});
+  const closeHome={ar:'إغلاق القائمة والعودة للرئيسية',en:'Close menu and return home',tr:'Menüyü kapat ve ana sayfaya dön',fr:'Fermer et revenir à l’accueil',ru:'Закрыть меню и вернуться на главную'};
+  document.querySelectorAll('#desktopSidebarToggle,#wfSidebarClose,.wf-section-menu').forEach(button=>{const label=button===handle&&open?(closeHome[lang]||closeHome.en):copy[open?1:0];if(button.dataset.open!==String(open)){button.innerHTML=button===handle&&open?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>':open?foldSvg:menuSvg;button.dataset.open=String(open);}if(button.getAttribute('aria-expanded')!==String(open))button.setAttribute('aria-expanded',String(open));if(button.getAttribute('aria-label')!==label)button.setAttribute('aria-label',label);if(button.title!==label)button.title=label;});
  }
  function controlsRootState(){return [root.lang,root.dir,root.classList.contains('wf-sidebar-collapsed')].join('|');}
  function scheduleControls(){
@@ -231,14 +243,14 @@
   const dx = end.clientX - swipeStart.clientX, dy = end.clientY - swipeStart.clientY;
   swipeStart = null;
   const outward = getComputedStyle(sidebar).direction === 'rtl' ? dx : -dx;
-  if (outward > 70 && outward > 2 * Math.abs(dy)) window.closeSidebar();
+  if (outward > 70 && outward > 2 * Math.abs(dy)) dismissToHome();
  }, {passive:true});
  compact.addEventListener('change',()=>{window.closeSidebar();reveal();});
  document.addEventListener('keydown',event=>{
   if(document.querySelector('.wf-nav-dialog[open]')||!compact.matches||!sidebar.classList.contains('open'))return;
   if(event.key==='Escape'){
    event.preventDefault();
-   window.closeSidebar();
+   dismissToHome();
    return;
   }
   if(event.key!=='Tab')return;
@@ -712,6 +724,16 @@
     nav.scrollTop=scrollPosition;
     if(focus)toggle.focus({preventScroll:true});
   }
+  drawer.addEventListener('wf-sidebar-dismiss',()=>{
+    closeSearch(false);
+    search.value='';
+    results.replaceChildren();
+    expanded=null;
+    expandedSubmenu=null;
+    nav.scrollTop=0;
+    drawer.scrollTop=0;
+    layout();
+  });
   toggle.onclick=()=>{
     if(!permitted(toggle))return;
     if(!dialog.hidden){closeSearch();return;}

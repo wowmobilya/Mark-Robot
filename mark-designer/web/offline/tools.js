@@ -31,7 +31,11 @@
         const pts=surface.map(([x,y,z])=>[(x+y)*.8660254,(x-y)*.5-z]);
         for(const pt of pts)for(let j=0;j<2;j++){mins[j]=Math.min(mins[j],pt[j]);maxs[j]=Math.max(maxs[j],pt[j]);}
         const depth=surface.reduce((n,[x,y,z])=>n+x-y+z,0)/surface.length;
-        const color=surface.every(p=>p[2]===surface[0][2])?"#bf976d":surface.every(p=>p[1]===surface[0][1])?"#8f6345":"#a77b54";
+        const top=surface.every(p=>p[2]===surface[0][2]),front=surface.every(p=>p[1]===surface[0][1]);
+        const tint=p.finishColor,shade=top?1:(front?0.72:0.86);
+        const color=/^#[0-9a-f]{6}$/i.test(tint||"")?"#"+[1,3,5].map(index=>
+          Math.round(parseInt(tint.slice(index,index+2),16)*shade).toString(16).padStart(2,"0")).join(""):
+          top?"#bf976d":front?"#8f6345":"#a77b54";
         faces.push({depth,text:'<polygon fill="'+color+'" points="'+pts.map(pt=>pt.map(n=>n.toFixed(2)).join(",")).join(" ")+'"/>'});
       }
     }

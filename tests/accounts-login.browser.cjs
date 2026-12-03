@@ -205,6 +205,7 @@ for(const behavior of ['unsupported','empty','stalled','formats-stalled'])test('
         throw new DOMException('Fixture native backend','NotSupportedError');
       }
     };
+    if(!navigator.mediaDevices)Object.defineProperty(navigator,'mediaDevices',{configurable:true,value:{}});
     Object.defineProperty(navigator.mediaDevices,'getUserMedia',{configurable:true,value:async()=>{
       await img.decode();context.fillStyle='white';context.fillRect(0,0,640,640);context.drawImage(img,0,0,640,640);
       return {getTracks:()=>[{stop(){window.releasedTracks++;}}]};
@@ -302,6 +303,7 @@ test('opening a QR panel points upward, closing releases the camera and restores
   assert.ok(bounds.bottom<=bounds.top+1,JSON.stringify(bounds));
   await page.evaluate(()=>{
     window.closedTracks=0;window.scanCalls=0;
+    if(!navigator.mediaDevices)Object.defineProperty(navigator,'mediaDevices',{configurable:true,value:{}});
     Object.defineProperty(navigator.mediaDevices,'getUserMedia',{configurable:true,value:async()=>({getTracks:()=>[{stop(){closedTracks++;}}]})});
     Object.defineProperty(HTMLMediaElement.prototype,'srcObject',{configurable:true,set(stream){this.fakeStream=stream;},get(){return this.fakeStream;}});
     HTMLMediaElement.prototype.play=async()=>{};window.BarcodeDetector=class{async detect(){scanCalls++;return [];}};
@@ -375,6 +377,7 @@ test('active QR controls fit short landscape including live camera and its manua
   const {page}=await app(context,true);await choose(page,'fr');
   await page.evaluate(()=>{
     window.closedTracks=0;
+    if(!navigator.mediaDevices)Object.defineProperty(navigator,'mediaDevices',{configurable:true,value:{}});
     Object.defineProperty(navigator.mediaDevices,'getUserMedia',{configurable:true,value:async()=>({getTracks:()=>[{stop(){closedTracks++;}}]})});
     Object.defineProperty(HTMLMediaElement.prototype,'srcObject',{configurable:true,set(stream){this.fakeStream=stream;},get(){return this.fakeStream;}});
     HTMLMediaElement.prototype.play=async()=>{};window.BarcodeDetector=class{async detect(){return [];}};
@@ -664,4 +667,27 @@ test('Arabic employee enters both drawing workspaces without a standalone privac
   await page.keyboard.press('Escape');
   await page.evaluate(()=>showPage('invoices'));
   await page.locator('#page-invoices .wf-heading-actions #wfPersonalDeviceSettings').waitFor();
+});
+test('dismissing the company drawer clears transient navigation and returns to the authorized home',async t=>{
+  const browser=await launch();t.after(()=>browser.close());
+  const context=await browser.newContext({viewport:{width:390,height:800},serviceWorkers:'block',reducedMotion:'reduce'});
+  const {page}=await app(context,false,{keepOwner:true});
+  await page.waitForFunction(()=>!document.documentElement.classList.contains('wf-booting')&&!document.querySelector('#wfAccountLock:not([hidden])'));
+  await page.evaluate(()=>window.wfBackupCloseRestoreModal?.());
+  for(const width of [390,1280]){
+    await page.setViewportSize({width,height:800});
+    await page.evaluate(()=>{
+      window.showPage('products');
+      if(wfCompactSidebarMedia().matches)wfToggleDesktopSidebar();
+      else wfSetSidebarCollapsed(false);
+    });
+    const drawer=page.locator('#sidebar');
+    await page.waitForFunction(()=>!document.querySelector('#sidebar').inert);
+    await drawer.locator('#wfSidebarSearchToggle').click();
+    await drawer.locator('#wfSidebarSearch').fill('Mark');
+    await drawer.locator('#wfSidebarClose').click();
+    await page.waitForFunction(()=>document.querySelector('#page-dashboard.active')&&document.querySelector('#wfSearchDialog').hidden);
+    assert.equal(await drawer.locator('#wfSidebarSearch').inputValue(),'');
+    assert.equal(await drawer.locator('.wf-group-toggle[aria-expanded=true]').count(),0);
+  }
 });

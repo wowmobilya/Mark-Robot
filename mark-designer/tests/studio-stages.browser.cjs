@@ -18,7 +18,17 @@ test('Designer stages retain the draft and lead to manual export review',async t
       try{return await route.fulfill({path:file});}catch{return route.fulfill({status:404,body:''});}
     });
     await page.goto(app+'/mark-designer/web/index.html');
+    assert.equal(await page.locator('#hardwarePanel #materialEditor').count(),1);
     await page.locator('#studioLanguage').selectOption(lang);
+    await page.locator('#planTab').click();
+    const controls=await page.locator('.orbitbar .buttons button:visible').evaluateAll(nodes=>
+      nodes.map(node=>{const r=node.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,height:r.height};}));
+    assert.ok(controls.length>=5);
+    for(const [i,a] of controls.entries()){
+      assert.ok(a.height>=44 && a.left>=0 && a.right<=width+1,JSON.stringify(a));
+      for(const b of controls.slice(i+1))assert.ok(Math.min(a.right,b.right)<=Math.max(a.left,b.left)+1 ||
+        Math.min(a.bottom,b.bottom)<=Math.max(a.top,b.top)+1,'view and export controls must not overlap');
+    }
     await page.locator('#brief').fill('A walnut desk');
     for(const [panel,target] of [['model','hardware'],['hardware','files']]){
       const button=page.locator('#'+panel+'Panel .studio-step-action');

@@ -1,0 +1,43 @@
+.room-header-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .55rem .85rem;
+}
+.room-header-tools label { font-weight: 650; }
+#room-header-share:not([hidden]) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .45rem;
+  font-weight: 650;
+}
+html[data-theme="light"] .room-layout > figure,
+html[data-theme="light"] figure:fullscreen {
+  background: radial-gradient(ellipse at 50% 48%, #fffdf7, #e5e8dc 63%, #ced9cb);
+}
+html[data-theme="dark"] .room-layout > figure,
+html[data-theme="dark"] figure:fullscreen {
+  background: radial-gradient(ellipse at 50% 48%, #41524b, #26382f 65%, #18251f);
+}
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme]) .room-layout > figure,
+  html:not([data-theme]) figure:fullscreen {
+    background: radial-gradient(ellipse at 50% 48%, #41524b, #26382f 65%, #18251f);
+  }
+}
+/* Only the controls receive a surface. The camera is the XR compositor's background. */
+[data-tracked-ar] > div {
+  background: var(--surface) !important;
+  color: var(--ink) !important;
+  border: 1px solid var(--border);
+  box-shadow: 0 2px 12px #12251e26;
+}
+[data-tracked-ar] [data-ar-control] {
+  background: var(--paper) !important;
+  color: var(--ink) !important;
+  border-color: var(--border) !important;
+}
+@media (max-width: 40rem) {
+  .room-header-tools { inline-size: 100%; justify-content: space-between; }
+}

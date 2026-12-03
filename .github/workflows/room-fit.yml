@@ -47,4 +47,4 @@ jobs:
       - run: npx playwright install --with-deps ${{ matrix.engine }}
       - run: node --test tests/designer-room-fit.browser.cjs tests/room-ar-standalone.browser.cjs
       - if: matrix.engine == 'chromium'
-        run: node --test tests/room-ar-tracked.browser.cjs tests/room-ar-lighting.browser.cjs
+        run: node --test tests/room-ar-tracked.browser.cjs tests/room-ar-lighting.browser.cjs tests/room-appearance.browser.cjs

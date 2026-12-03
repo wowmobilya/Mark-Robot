@@ -45,5 +45,9 @@ test('mobile admin drawer restores focus to the menu button after touch and keep
   await menu.tap();
   await drawer.locator('a[data-section=settings]').tap();
   await page.waitForFunction(()=>location.hash==='#settings');
+  await menu.tap();
+  await drawer.locator('.platform-drawer-close').tap();
+  await page.waitForFunction(()=>location.hash==='#home');
+
   assert.equal(await drawer.isVisible(),false);
 });

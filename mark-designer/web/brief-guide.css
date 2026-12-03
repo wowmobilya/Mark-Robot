@@ -97,3 +97,41 @@
 @media(max-width:340px){
   .brief-guide-sizes { grid-template-columns:1fr; }
 }
+
+/* Keep view manipulation next to the drawing and exports together on narrow panes. */
+.studio-ready .studio-stage .orbitbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.studio-ready .studio-stage .orbitbar > .buttons {
+  flex: 1 1 24rem;
+  display: grid;
+  grid-template-columns: repeat(2,minmax(44px,auto)) minmax(6rem,1fr) repeat(2,minmax(5rem,auto));
+  gap: 6px;
+}
+.studio-ready .studio-stage .orbitbar > label { flex: 1 1 10rem; min-inline-size: 0; }
+.studio-ready .studio-stage .orbitbar button {
+  min-block-size: 44px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  height: auto;
+}
+.studio-ready .studio-stage .orbitbar { container-type: inline-size; }
+@container (max-width: 28rem) {
+  .studio-ready .studio-stage .orbitbar > .buttons {
+    grid-template-columns: repeat(2,minmax(44px,1fr)) minmax(6rem,2fr);
+  }
+  .studio-ready .studio-stage .orbitbar #saveView { grid-column: span 2; }
+}
+.studio-ready .studio-tool-panel .buttons {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.studio-ready .studio-tool-panel .buttons > button {
+  max-inline-size: 100%;
+  min-block-size: 44px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

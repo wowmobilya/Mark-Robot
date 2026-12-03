@@ -1,0 +1,45 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const { chromium, webkit } = require('playwright');
+const { handoff } = require('../mark-designer/web/room-ar.js');
+
+const viewer = path.resolve(__dirname, '../mark-designer/web');
+const origin = 'https://room-preview.test';
+const spec = {parts: [{plane:'xy', origin:[0,0,0], outline:[[0,0],[400,0],[400,400],[0,400]], thickness:22, finish:'oak'}]};
+
+test('daylight, persisted system preference and owner-only sharing in the room header', async t => {
+  const engine = process.env.BROWSER_ENGINE === 'webkit' ? webkit : chromium;
+  const browser = await engine.launch(engine === chromium ? {executablePath:process.env.CHROMIUM_PATH} : {});
+  t.after(() => browser.close());
+  const page = await browser.newPage({viewport:{width:360,height:780}, colorScheme:'dark'});
+  await page.route(origin + '/**', route => {
+    const filename = path.basename(new URL(route.request().url()).pathname);
+    if (filename === 'mark-face.svg') return route.fulfill({path:path.resolve(viewer, '../../assets/mark-face.svg')});
+    return route.fulfill({path:path.join(viewer,filename)});
+  });
+  const url = handoff(spec, origin + '/');
+  await page.goto(url);
+  const select = page.locator('#room-appearance');
+  assert.equal(await select.inputValue(), 'light');
+  assert.equal(await page.locator('html').evaluate(el=>getComputedStyle(el).colorScheme), 'light');
+  await select.selectOption('dark');
+  await page.reload();
+  assert.equal(await select.inputValue(), 'dark');
+  await select.selectOption('system');
+  await page.emulateMedia({colorScheme:'light'});
+  assert.equal(await page.locator('html').evaluate(el=>getComputedStyle(el).colorScheme), 'light');
+  await page.emulateMedia({colorScheme:'dark'});
+  assert.equal(await page.locator('html').evaluate(el=>getComputedStyle(el).colorScheme), 'dark');
+  const share = page.getByRole('button',{name:'مشاركة القطعة',exact:true});
+  await share.click();
+  assert.equal(await page.locator('#room-share-panel').evaluate(panel=>panel.open), true);
+  assert.equal(await page.locator('#room-qr').evaluate(el=>el.children.length), 0);
+  const recipient = await page.locator('#room-share-link').inputValue();
+  assert.equal(new URL(recipient).searchParams.get('guest'), '1');
+  await page.goto(recipient);
+  assert.equal(await page.locator('#room-header-share').isVisible(), false);
+  assert.equal(await page.locator('#room-share-panel').isVisible(), false);
+  assert.equal(await select.inputValue(), 'system');
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth), true);
+});

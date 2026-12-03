@@ -23,6 +23,7 @@ from local_brief import interpret_brief
 from hardware import list_hardware,save_hardware
 from local_classifier import classify_image
 from local_qwen import endpoint as qwen_endpoint, photo_review
+from photo_vision import analyze_photo, VisionError
 
 APP=Path(__file__).resolve().parent
 DATA=Path(os.getenv("MARK_DESIGNER_DATA_DIR",Path.home()/".mark-designer"/"workshop"))
@@ -207,12 +208,22 @@ class Handler(SimpleHTTPRequestHandler):
     def do_POST(self):
         if not self.allowed():return self.reply({"error":"Invalid origin"},code=403)
         try:
+            path=urlsplit(self.path).path
             n=int(self.headers.get("Content-Length","0"))
+            if path=="/api/photo-vision" and n>20*1024*1024:
+                raise VisionError("image_too_large",413,"الحد الأقصى للصور المرفوعة هو 20 ميبيبايت.")
+            if path=="/api/photo-vision" and n<=0:
+                raise VisionError("image_required",400,"أرفق صورة واحدة للقطعة.")
             if not 0<n<=20*1024*1024:return self.reply({"error":"Request size"},code=413)
-            data=self.rfile.read(n);path=urlsplit(self.path).path
-            if path=="/api/analyze":
+            data=self.rfile.read(n)
+            if path in ("/api/analyze","/api/photo-vision"):
                 header=self.headers.get("Content-Type","")
                 msg=BytesParser(policy=default).parsebytes(("Content-Type: "+header+"\r\n\r\n").encode()+data)
+                if path=="/api/photo-vision":
+                    files=[p for p in msg.iter_parts() if p.get_filename()]
+                    if msg.get_content_type()!="multipart/form-data" or len(files)!=1:
+                        raise VisionError("image_required",400,"أرفق صورة واحدة للقطعة.")
+                    return self.reply({"analysis":analyze_photo(files[0].get_payload(decode=True))})
                 image=next((p.get_payload(decode=True) for p in msg.iter_parts() if p.get_filename()),None)
                 if not image:raise ValueError("أرفق صورة")
                 found=classify_image(image) or {"family":"unknown","source":"manual"}
@@ -247,6 +258,7 @@ class Handler(SimpleHTTPRequestHandler):
                 with tempfile.TemporaryDirectory() as d:
                     f=Path(d)/"result.zip";cad.export_bundle(body,f);return self.reply(f.read_bytes(),"application/zip")
             return self.reply({"error":"Unknown route"},code=404)
+        except VisionError as e:return self.reply({"error":str(e),"code":e.code},code=e.status)
         except (ValueError,KeyError,IndexError,TypeError) as e:return self.reply({"error":str(e)[:300]},code=400)
         except Exception:return self.reply({"error":"تعذر إكمال العملية"},code=500)
     def list_directory(self,path):return self.send_error(404)

@@ -63,7 +63,9 @@
     .room-controls { padding: clamp(1rem, 2vw, 1.5rem); }
     #ar-measurements { margin-block: .45rem 1rem; font-size: 1.08rem; font-weight: 650; font-variant-numeric: tabular-nums; }
     .room-action { margin-block-start: .8rem; }
-    #ar-launcher button { inline-size: 100%; }
+    #ar-launcher [data-room-start] { inline-size:100%; }
+    a[data-room-start] { display:block; min-block-size:44px; box-sizing:border-box; border:1px solid transparent; border-radius:.65rem; padding:.5rem 2.75rem; background:var(--accent); color:var(--on-accent); font:inherit; text-align:center; text-decoration:none; }
+    #ar-launcher a:not([data-room-start]):not([hidden]) { display:inline-flex; align-items:center; min-block-size:44px; color:var(--ink); }
     #ar-launcher [role="status"]:not(:empty) { display: block; margin-block-start: .7rem; }
     @media (min-width: 60rem) {
       .room-layout { grid-template-columns: minmax(0, 1fr) minmax(17rem, 21rem); }
@@ -170,6 +172,19 @@
     .room-recipient-options { display:grid; gap:.2rem; padding:.5rem .75rem; border:1px solid var(--border); border-radius:.8rem; }
     .room-recipient-options label { min-block-size:44px; cursor:pointer; }
     .room-recipient-options input { inline-size:1.1rem; block-size:1.1rem; accent-color:var(--accent); flex:none; }
+    #room-explode-controls { display:grid; grid-template-columns:auto minmax(4rem,1fr) auto auto; align-items:center; gap:.3rem .75rem; padding:.4rem 1rem; border-block-start:1px solid var(--border); }
+    html[data-room-empty] #room-explode-controls { display:none; }
+    html[data-immersive] #room-explode-controls { position:absolute; z-index:1; inset-block-start:max(.6rem,env(safe-area-inset-top)); inset-inline:.75rem; max-inline-size:32rem; margin-inline:auto; border:1px solid var(--border); border-radius:.8rem; background:var(--surface); }
+    #room-explode { grid-column:2; grid-row:1; inline-size:100%; min-block-size:44px; margin:0; accent-color:var(--accent); cursor:pointer; }
+    #room-explode-value { grid-column:3; font-variant-numeric:tabular-nums; min-inline-size:3ch; }
+    #room-reassemble { min-block-size:44px; border-color:var(--border); background:var(--surface); color:var(--ink); }
+    #room-reassemble:disabled { opacity:.6; cursor:default; }
+    @media(max-width:480px) {
+      #room-explode-controls { grid-template-columns:1fr auto auto; }
+      #room-explode-value { grid-column:2; }
+      #room-reassemble { grid-column:3; grid-row:1 / 3; }
+      #room-explode { grid-column:1 / 3; grid-row:2; }
+    }
     .room-layout [hidden] { display:none !important; }
     html[data-room-simple] .room-layout { grid-template-columns:minmax(0,1fr); }
 
@@ -180,8 +195,10 @@
     #room-ar-entry[hidden],html[data-room-empty] #room-ar-entry { display:none; }
     @media(max-width:40rem){ #room-ar-entry { inline-size:100%; } }
   </style>
+  <link rel="stylesheet" href="./room-appearance.css?v=427">
   <script src="./orbit.js?v=408" defer></script>
-  <script src="./room-ar.js?v=426-ar" defer></script>
+  <script src="./room-appearance.js?v=427" defer></script>
+  <script src="./room-ar.js?v=427-ar" defer></script>
 </head>
 <body>
   <main>
@@ -193,6 +210,17 @@
           <path class="studio-mouth" d="M274 252.72Q300 273.72 326 252.72" fill="none" stroke="#171923" stroke-width="9" stroke-linecap="round"/>
         </svg>
         <div><strong>مارك كاد</strong><h1>معاينة الأثاث في غرفتي</h1></div>
+      </div>
+      <div class="room-header-tools" aria-label="أدوات المعاينة" role="group">
+        <label for="room-appearance">المظهر
+          <select id="room-appearance">
+            <option value="light">نهاري</option><option value="dark">ليلي</option><option value="system">إعداد الجهاز</option>
+          </select>
+        </label>
+        <button type="button" id="room-header-share" aria-controls="room-share-panel" aria-expanded="false" hidden>
+          <svg class="room-icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m9 10.5 6.2-3.9M9 13.5l6.2 3.9"/></svg>
+          مشاركة القطعة
+        </button>
       </div>
       <div id="room-ar-entry">
         <p id="room-ar-guide">على الأجهزة الداعمة لتتبّع الأرضية، وجّه الكاميرا نحو الأرض ثم المس موضع القطعة لعرضها بحجم التصميم.</p>
@@ -217,8 +245,14 @@
             <button id="room-reset" type="button"><svg class="room-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg><span>إعادة المنظر</span></button>
             <button id="room-zoom-in" type="button" aria-label="تقريب المشهد"><svg class="room-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
             <button id="room-zoom-out" type="button" aria-label="إبعاد المشهد"><svg class="room-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
-            <button id="room-explode" type="button" aria-pressed="false">تفكيك</button><button id="room-dimensions" type="button">الأبعاد</button><button id="room-share-shortcut" type="button">مشاركة وQR</button><button id="room-export" type="button"><svg class="room-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M5 16v4h14v-4"/></svg><span>حفظ صورة</span></button><button id="room-expand" type="button" aria-pressed="false"><svg class="room-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4"/></svg><span id="room-expand-label">ملء الشاشة</span></button>
+            <button id="room-dimensions" type="button">الأبعاد</button><button id="room-share-shortcut" type="button">مشاركة وQR</button><button id="room-export" type="button"><svg class="room-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M5 16v4h14v-4"/></svg><span>حفظ صورة</span></button><button id="room-expand" type="button" aria-pressed="false"><svg class="room-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4"/></svg><span id="room-expand-label">ملء الشاشة</span></button>
           </div></figcaption>
+        <div id="room-explode-controls" role="group" aria-labelledby="room-explode-label">
+          <label for="room-explode" id="room-explode-label">تفكيك القطع</label>
+          <span id="room-explode-value" aria-hidden="true">٠٪</span>
+          <input type="range" id="room-explode" min="0" max="100" step="1" value="0">
+          <button id="room-reassemble" type="button" disabled>إعادة التجميع</button>
+        </div>
         <dialog id="room-dimensions-dialog" aria-labelledby="room-dimensions-label">
           <h2 id="room-dimensions-label">أبعاد التصميم</h2><p id="room-dimensions-value"></p>
           <label id="room-part-label" for="room-part-choice">مخطط القطع</label>

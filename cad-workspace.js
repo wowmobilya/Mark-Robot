@@ -1353,17 +1353,22 @@
           if(u.origin!==location.origin)throw Error('Invalid viewer origin');
           const dlg=el('dialog','cad-room-viewer'),frame=el('iframe');
           dlg.setAttribute('aria-label',words[0]);
-          frame.style.cssText='width:100%;height:100%;min-height:0;display:block;border:0';frame.title=words[0];frame.allow='camera; fullscreen; xr-spatial-tracking';frame.src=u.href;
+          frame.style.cssText='width:100%;height:100%;min-height:0;display:block;border:0';frame.title=words[0];frame.allowFullscreen=true;frame.allow='camera; fullscreen; xr-spatial-tracking';frame.src=u.href;
           const controls=el('div','cad-room-toolbar'),close=btn('closeToolPanel',()=>dlg.close());
           controls.append(close);
+          const names={ar:'فتح العارض في المتصفح',en:'Open viewer in browser',tr:'Görüntüleyiciyi tarayıcıda aç',fr:'Ouvrir la visionneuse dans le navigateur',ru:'Открыть просмотр в браузере'};
           if(window.top===window && typeof window.MarkDeviceFiles?.postMessage==='function'){
-            const names={ar:'تتبّع الأرضية في المتصفح',en:'Track the floor in browser',tr:'Tarayıcıda zemini izle',fr:'Suivre le sol dans le navigateur',ru:'Отслеживание пола в браузере'};
             const external=el('button','cad-button',names[language]||names.en);
             external.type='button';external.dataset.cadAction='roomTrackedBrowser';
             external.onclick=event=>{
               if(!event.isTrusted||!guard()||owner!==epoch||!link.isConnected)return;
               window.MarkDeviceFiles.postMessage(JSON.stringify({action:'roomAR',url:u.href}));
             };
+            controls.append(external);
+          }else{
+            const external=el('a','cad-button',names[language]||names.en);
+            external.href=u.href;external.target='_blank';external.rel='noopener noreferrer';
+            external.dataset.cadAction='roomBrowserLink';
             controls.append(external);
           }
           dlg.append(controls,frame);document.body.append(dlg);

@@ -75,6 +75,11 @@
     button.setAttribute('aria-expanded','false');
     button.focus({preventScroll:true});
   }
+  function dismissToHome(){
+    const home=drawer.querySelector('a[data-section="home"]');
+    if(home&&location.hash&&location.hash!=='#home')home.click();
+    else close();
+  }
   function open(){
     if(button.hidden)return;
     mainWasInert=main.inert;
@@ -83,10 +88,10 @@
     html.classList.add('platform-drawer-open');button.setAttribute('aria-expanded','true');
     drawer.querySelector('.platform-drawer-close')?.focus({preventScroll:true});
   }
-  button.addEventListener('click',()=>drawer.hidden?open():close());
-  backdrop.addEventListener('click',close);
+  button.addEventListener('click',()=>drawer.hidden?open():dismissToHome());
+  backdrop.addEventListener('click',dismissToHome);
   drawer.addEventListener('keydown',event=>{
-    if(event.key==='Escape'){event.preventDefault();close();return;}
+    if(event.key==='Escape'){event.preventDefault();dismissToHome();return;}
     if(event.key!=='Tab')return;
     const focusables=[...drawer.querySelectorAll('button:not([disabled]),a[href],input:not([disabled])')]
       .filter(node=>node.getClientRects().length);
@@ -103,7 +108,7 @@
     const icon=create('img');icon.src='admin-icon-192.png';icon.alt='';icon.width=42;icon.height=42;
     const heading=create('strong','', doc.title);
     identity.append(icon,heading);
-    const closeButton=create('button','platform-drawer-close','×');closeButton.type='button';closeButton.setAttribute('aria-label',w.close);closeButton.addEventListener('click',close);
+    const closeButton=create('button','platform-drawer-close','×');closeButton.type='button';closeButton.setAttribute('aria-label',w.close);closeButton.addEventListener('click',dismissToHome);
     top.append(identity,closeButton);drawer.append(top);
     const label=create('h2','',w.nav),navLinks=create('nav','platform-drawer-links');
     label.id='platformDrawerTitle';

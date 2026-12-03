@@ -137,17 +137,17 @@
       close(){buffers.forEach(b=>{gl.deleteBuffer(b.buffer);gl.deleteBuffer(b.grainBuffer);});textures.forEach(tex=>gl.deleteTexture(tex));shaders.forEach(s=>gl.deleteShader(s));gl.deleteProgram(program);}
     };
   }
-  function adjustedPose(base,{yaw,scale,x,z}){
+  function adjustedPose(base,{yaw,x,z}){
     const m=new Float32Array(base),c=Math.cos(yaw),s=Math.sin(yaw);
     for(let i=0;i<4;i++){
-      m[i]=(base[i]*c-base[8+i]*s)*scale;
-      m[4+i]=base[4+i]*scale;
-      m[8+i]=(base[i]*s+base[8+i]*c)*scale;
+      m[i]=base[i]*c-base[8+i]*s;
+      m[4+i]=base[4+i];
+      m[8+i]=base[i]*s+base[8+i]*c;
       m[12+i]=base[12+i]+base[i]*x+base[8+i]*z;
     }
     return m;
   }
-  async function webXR(parts,button,status) {
+  async function webXR(spec,button,status) {
     const lang=document.documentElement.lang.split('-')[0];
     const dict={ar:['تتبّع أرضية الغرفة','المس الأرض لوضع الموديل أو نقله','دوران','الحجم','استعادة القياس الحقيقي','إنهاء','أفقي','عمق'],
       en:['Tracked floor placement','Tap the floor to place or move','Rotation','Scale','Reset to actual size','End','Horizontal','Depth'],
@@ -204,7 +204,7 @@
     control(words[4],'reset',()=>Object.assign(transform,{yaw:0,scale:1,x:0,z:0}));control(words[5],'end',()=>session?.end());
     overlay.append(panel);overlay.addEventListener('beforexrselect',e=>{if(panel.contains(e.target))e.preventDefault();});update();
     overlay.style.visibility="hidden";document.body.append(overlay);
-    const cleanup=()=>{releaseAnchor();hit?.cancel();drawing?.close();gl?.getExtension('WEBGL_lose_context')?.loseContext();overlay.remove();button.disabled=false;status.textContent='';};
+    const cleanup=()=>{releaseAnchor();hit?.cancel();drawing?.close();gl?.getExtension('WEBGL_lose_context')?.loseContext();overlay.remove();button.disabled=false;button.setAttribute('aria-disabled','false');status.textContent='';};
     try{
       session=await navigator.xr.requestSession('immersive-ar',{requiredFeatures:['hit-test'],optionalFeatures:['dom-overlay','local-floor','anchors','light-estimation'],domOverlay:{root:overlay}});
       const roomLight=roomLighting(session);
@@ -221,7 +221,7 @@
         if(!anchor){releaseAnchor();placed=null;}
       });
       hit=await session.requestHitTestSource({space:await session.requestReferenceSpace('viewer')});
-      drawing=renderer(gl,parts);
+      drawing=renderer(gl,sceneParts(orbitMesh(spec,spec.cadBases)));
       session.addEventListener('select',()=>{placeRequested=true;});
       function renderFrame(time,frame){
         session.requestAnimationFrame(renderFrame);
@@ -309,14 +309,28 @@
     let yaw=-.9,pitch=.47,drag=null,queued=false,zoom=1;
     if(measurement){
         const explodeControl=document.getElementById('room-explode');
-        const setExploded=active=>{
-          explode=active ? .55 : 0;
-          if(explodeControl)explodeControl.setAttribute('aria-pressed',String(active));
+        const amountLabel=document.getElementById('room-explode-value');
+        const assemble=document.getElementById('room-reassemble');
+        const percentFormat=new Intl.NumberFormat('ar',{style:'percent'});
+        const setExploded=value=>{
+          const percent=Math.max(0,Math.min(100,Math.round(Number(value))||0));
+          explode=.55*percent/100;
+          if(explodeControl){
+            explodeControl.value=String(percent);
+            explodeControl.setAttribute('aria-valuetext',percentFormat.format(percent/100));
+          }
+          if(amountLabel)amountLabel.textContent=percentFormat.format(percent/100);
+          if(assemble)assemble.disabled=percent===0;
           schedule();
         };
-        if(explodeControl)explodeControl.onclick=()=>setExploded(!explode);
+        if(explodeControl)explodeControl.oninput=()=>setExploded(explodeControl.value);
+        if(assemble)assemble.onclick=()=>{
+          setExploded(0);
+          explodeControl?.focus({preventScroll:true});
+          explodeControl?.dispatchEvent(new Event('input',{bubbles:true}));
+        };
         const saved=new URLSearchParams(location.search||history.state?.markRoomView||'');
-        setExploded(saved.get('explode')==='1');
+        setExploded(saved.get('explodePct')??(saved.get('explode')==='1'?100:0));
         const angleControl=document.getElementById('room-view-angle');
         const angles={orbit:[-.9,.47],top:[-Math.PI/2,Math.PI/2],bottom:[-Math.PI/2,-Math.PI/2],front:[-Math.PI/2,0],side:[0,0]};
         function setAngle(value){
@@ -377,7 +391,7 @@
         const horizontal=bounds(basis.right),vertical=bounds(basis.up);
         scale=.9*zoom*scene.radius*Math.min(aspect/Math.max(1,horizontal),1/Math.max(1,vertical));
       }
-      if(explode)scale*=.73;
+      scale*=1-.27*explode/.55;
       return {basis,scale:[scale/aspect,scale],explode};
     }
     function schedule(){if(!queued){queued=true;requestAnimationFrame(paint);}}
@@ -392,14 +406,23 @@
     return {rotate(delta){yaw+=delta;schedule();},reset(){yaw=-.9;pitch=.47;schedule();},close(){observer.disconnect();canvas.onpointerdown=canvas.onpointermove=canvas.onkeydown=null;}};
   }
   if(typeof module!=='undefined' && module.exports){module.exports={sceneParts,usdz,handoff,readHandoff,adjustedPose,renderer,roomLighting};return;}
+  window.MarkRoomViewer={urlFor:spec=>handoff(spec,location.href)};
   const standalone=document.getElementById('ar-launcher');
   const bar=standalone || document.querySelector('#planPane .orbitbar .buttons');
   if(!bar)return;
   if(!standalone && window===window.top && location.hostname==='markrobot.wowfurniture.com.tr'){
     const tools=document.createElement('script');tools.src='/modules/files/device-tools.js?v=398';document.head.append(tools);
   }
-  const button=document.createElement('button'),status=document.createElement('span');
-  button.type='button';button.textContent='عرض في غرفتي';button.title='اعرض الموديل بالحجم الحقيقي على أرضية الغرفة';
+  const quickLook=document.createElement('a').relList.supports?.('ar')===true;
+  const button=document.createElement(quickLook?'a':'button'),status=document.createElement('span');
+  const label=document.createElement('span');button.dataset.roomStart='';
+  if(quickLook){
+    button.rel='ar';button.href='#';
+    const image=document.createElement('img');image.alt='';image.width=1;image.height=1;
+    image.src='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+    button.append(image);
+  }else button.type='button';
+  button.append(label);
   status.setAttribute('role','status');bar.append(button,status);
   let received;
   if(!standalone){
@@ -434,12 +457,17 @@
     const status=get('room-share-status'),target=get('room-qr'),share=get('room-share');
     const include=get('room-share-view');
     function refreshLink(){
-      const shareUrl=new URL(url);
+      const currentUrl=new URL(url);
+      const isWorkshop=['localhost','127.0.0.1','[::1]'].includes(currentUrl.hostname);
+      // A phone scanning the workshop QR cannot reach the computer through its loopback address.
+      const shareUrl=isWorkshop?new URL('/mark-designer/web/room-ar.html','https://markrobot.wowfurniture.com.tr'):currentUrl;
+      if(isWorkshop)shareUrl.hash=currentUrl.hash;
       const selected=[...document.querySelectorAll('[data-share-option]:checked')].map(input=>input.dataset.shareOption);
       shareUrl.searchParams.set('guest','1');
       if(selected.length)shareUrl.searchParams.set('show',selected.join(','));
       if(include?.checked){
-        if(get('room-explode')?.getAttribute('aria-pressed')==='true')shareUrl.searchParams.set('explode','1');
+        const percent=Number(get('room-explode')?.value);
+        if(percent>0)shareUrl.searchParams.set('explodePct',String(percent));
         const view=get('room-view-angle')?.value;
         if(view&&view!=='orbit')shareUrl.searchParams.set('view',view);
       }
@@ -451,7 +479,7 @@
     refreshLink();
     get('room-recipient-options')?.addEventListener('change',refreshLink);
     document.addEventListener('change',event=>{if(event.target?.matches('#room-view-angle'))refreshLink();});
-    get('room-explode')?.addEventListener('click',()=>queueMicrotask(refreshLink));
+    get('room-explode')?.addEventListener('input',refreshLink);
     get('room-copy').onclick=async()=>{
       try{await navigator.clipboard.writeText(refreshLink());status.textContent='تم نسخ الرابط.';}
       catch{field.focus();field.select();status.textContent='انسخ الرابط المحدد.';}
@@ -471,7 +499,7 @@
       try{
         if(!window.ZXingBrowser)await new Promise((resolve,reject)=>{
           const script=document.createElement('script');
-          script.src='../../vendor/zxing-browser.min.js?v=26';
+          script.src='./vendor/zxing-browser.min.js?v=26';
           script.onload=resolve;script.onerror=reject;document.head.append(script);
         });
         if(field.value!==link)return;
@@ -490,7 +518,7 @@
     const groups={
       dimensions:['dimensions-title','ar-measurements'],
       parts:['room-part-label','room-part-choice'],
-      explode:['room-explode'],
+      explode:['room-explode-controls'],
       ar:['room-ar-entry'],
       export:['room-export']
     };
@@ -595,42 +623,83 @@
     }
   }
   const arCopy={
-    ar:['عرض في غرفتي','افتح الرابط على هاتف يدعم تتبّع الأسطح في المتصفح أو AR Quick Look. يمكنك تدوير المجسّم هنا.','وجّه الكاميرا نحو الأرض ثم المس موضع القطعة.','اسمح باستخدام الكاميرا والواقع المعزز ثم أعد المحاولة.','تعذّر بدء تتبّع الأرضية. جرّب متصفحًا يدعم الواقع المعزز.'],
-    en:['View in my room','Open this model on a phone with browser surface tracking or AR Quick Look. You can rotate the model here.','Point at the floor and tap to place the model.','Allow camera and augmented reality access, then try again.','Floor tracking could not start. Try an AR-capable browser.'],
+    ar:['عرض في غرفتي','افتح الرابط على هاتف يدعم تتبّع الأسطح في المتصفح أو AR Quick Look. يمكنك تدوير المجسّم هنا.','وجّه الكاميرا نحو الأرض ثم المس موضع القطعة.','افتح أذونات الموقع بجوار العنوان، واسمح بالكاميرا والواقع المعزز، ثم أعد المحاولة.','تعذّر بدء تتبّع الأرضية. جرّب متصفحًا يدعم الواقع المعزز.'],
+    en:['View in my room','Open this model on a phone with browser surface tracking or AR Quick Look. You can rotate the model here.','Point at the floor and tap to place the model.','Open site permissions beside the address bar, allow camera and augmented reality access, then try again.','Floor tracking could not start. Try an AR-capable browser.'],
     tr:['Odamda göster','Modeli yüzey izleme veya AR Quick Look destekli bir telefonda açın. Modeli burada döndürebilirsiniz.','Kamerayı zemine çevirip yerleştirmek için dokunun.','Kamera ve artırılmış gerçeklik izinlerini verip yeniden deneyin.','Zemin takibi başlatılamadı. AR destekli bir tarayıcı deneyin.'],
     fr:['Voir dans ma pièce','Ouvrez le modèle sur un téléphone compatible avec le suivi de surface ou AR Quick Look. Vous pouvez le faire pivoter ici.','Visez le sol et touchez-le pour placer le modèle.','Autorisez la caméra et la réalité augmentée, puis réessayez.','Le suivi du sol a échoué. Essayez un navigateur compatible.'],
     ru:['Посмотреть в комнате','Откройте модель на телефоне с отслеживанием поверхностей или AR Quick Look. Здесь её можно вращать.','Наведите камеру на пол и коснитесь места установки.','Разрешите доступ к камере и дополненной реальности и повторите попытку.','Не удалось начать отслеживание пола. Попробуйте браузер с поддержкой AR.']
   };
   const words=()=>arCopy[document.documentElement.lang.split('-')[0]]||arCopy.en;
-  const quickLook=document.createElement('a').relList.supports?.('ar')===true;
-  let available=quickLook,checked=quickLook;
-  function updateAvailability(){
-    button.textContent=words()[0];button.title=words()[0];
-    button.disabled=!available||!!standalone&&!received;
-    if(checked&&!available)status.textContent=words()[1];
+  const recoveryCopy={
+    ar:['افتح الموديل في المتصفح','تثبيت أو تحديث خدمات Google Play للواقع المعزز','افتح رابط الموديل عبر HTTPS لتفعيل تتبّع الغرفة.','افتح الموديل في نافذة المتصفح للسماح بتتبّع الغرفة.'],
+    en:['Open model in browser','Install or update Google Play Services for AR','Open the model using HTTPS to enable room tracking.','Open the model in a browser tab to allow room tracking.'],
+    tr:['Modeli tarayıcıda aç','AR için Google Play Hizmetlerini yükle veya güncelle','Oda takibi için modeli HTTPS üzerinden açın.','Oda takibi için modeli bir tarayıcı sekmesinde açın.'],
+    fr:['Ouvrir dans le navigateur','Installer ou mettre à jour les services Google Play pour la RA','Ouvrez le modèle via HTTPS pour activer le suivi.','Ouvrez le modèle dans un onglet du navigateur pour autoriser le suivi.'],
+    ru:['Открыть модель в браузере','Установить или обновить Сервисы Google Play для AR','Откройте модель через HTTPS для отслеживания комнаты.','Откройте модель в отдельной вкладке для отслеживания комнаты.']
+  };
+  const recovery=()=>recoveryCopy[document.documentElement.lang.split('-')[0]]||recoveryCopy.en;
+  const framed=window!==window.top,android=/Android/i.test(navigator.userAgent);
+  const nativeBridge=!framed&&location.origin==='https://markrobot.wowfurniture.com.tr'&&typeof window.MarkDeviceFiles?.postMessage==='function';
+  const browserLink=document.createElement('a'),servicesLink=document.createElement('a');
+  for(const link of [browserLink,servicesLink]){
+    link.target='_blank';link.rel='noopener noreferrer';link.hidden=true;bar.append(link);
   }
-  updateAvailability();
-  if(!quickLook)Promise.resolve().then(()=>navigator.xr?.isSessionSupported('immersive-ar')).then(result=>{
-    available=result===true;checked=true;updateAvailability();
-  }).catch(()=>{checked=true;updateAvailability();});
+  servicesLink.href='https://play.google.com/store/apps/details?id=com.google.ar.core';
+  function browserURL(){
+    if(!standalone)return handoff(model(),location.href);
+    const url=new URL(location.pathname,location.origin);
+    if(!nativeBridge)url.search=location.search||history.state?.markRoomView||'';
+    url.hash=location.hash||history.state?.markRoomModel||'';
+    return url.href;
+  }
+  browserLink.onclick=event=>{
+    try{
+      const url=browserURL();browserLink.href=url;
+      if(nativeBridge){event.preventDefault();window.MarkDeviceFiles.postMessage(JSON.stringify({action:'roomAR',url}));}
+    }catch(error){event.preventDefault();status.textContent=error.message;}
+  };
+  let available=quickLook,checked=quickLook,reason='',probe=0;
+  function updateAvailability(){
+    label.textContent=words()[0];button.title=words()[0];
+    button.disabled=!available||!!standalone&&!received||!!document.querySelector('[data-tracked-ar]');
+    button.setAttribute('aria-disabled',String(button.disabled));
+    browserLink.textContent=recovery()[0];servicesLink.textContent=recovery()[1];
+    browserLink.hidden=(!framed&&!nativeBridge)||!!standalone&&!received;
+    if(!browserLink.hidden){
+      try{browserLink.href=browserURL();}catch{browserLink.removeAttribute('href');}
+    }
+    servicesLink.hidden=!android||!checked||available||reason==='insecure';
+    if(!available&&checked)status.textContent=reason==='insecure'?recovery()[2]:reason==='policy'?recovery()[3]:words()[1];
+    else if(available&&!document.querySelector('[data-tracked-ar]'))status.textContent='';
+  }
+  async function checkSupport(){
+    const generation=++probe;
+    const policy=document.permissionsPolicy||document.featurePolicy;
+    const denied=policy?.features?.().includes('xr-spatial-tracking')&&!policy.allowsFeature('xr-spatial-tracking');
+    reason=!window.isSecureContext?'insecure':denied?'policy':'';
+    let supported=false;
+    try{supported=quickLook||(!reason&&await navigator.xr?.isSessionSupported('immersive-ar')===true);}catch{}
+    if(generation===probe){available=supported;checked=true;updateAvailability();}
+  }
+  updateAvailability();checkSupport();
+  window.addEventListener('pageshow',checkSupport);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkSupport();});
+  navigator.xr?.addEventListener?.('devicechange',checkSupport);
   new MutationObserver(updateAvailability).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
-  button.onclick=async()=>{
-    button.disabled=true;
+  button.onclick=async event=>{
+    if(button.disabled){event.preventDefault();return;}
     try{
       const spec=standalone?received:model();
-      const link=document.createElement('a');
       if(quickLook){
-        const url=URL.createObjectURL(usdz(sceneParts(orbitMesh(spec,spec.cadBases))));link.rel='ar';link.href=url+'#allowsContentScaling=0';link.append(document.createElement('img'));document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),600000);button.disabled=false;return;
+        const url=URL.createObjectURL(usdz(sceneParts(orbitMesh(spec,spec.cadBases))));
+        button.href=url+'#allowsContentScaling=0';setTimeout(()=>URL.revokeObjectURL(url),600000);return;
       }
-      if(available&&navigator.xr){
-        status.textContent=words()[2];
-        try{await webXR(sceneParts(orbitMesh(spec,spec.cadBases)),button,status);return;}
-        catch(error){
-          if(error.name==='NotAllowedError')throw error;
-          throw Error(words()[4]);
-        }
-      }
-      updateAvailability();
-    }catch(error){button.disabled=false;status.textContent=error.name==='NotAllowedError'?words()[3]:error.message;}
+      button.disabled=true;status.textContent=words()[2];
+      await webXR(spec,button,status);
+    }catch(error){
+      event.preventDefault();button.disabled=false;
+      status.textContent=error.name==='SecurityError'&&framed?recovery()[3]:['NotAllowedError','SecurityError'].includes(error.name)?words()[3]:words()[4];
+      if(android&&error.name==='NotSupportedError')servicesLink.hidden=false;
+    }
   };
 })();

@@ -330,6 +330,8 @@
         scan.onclick=()=>choose('scan');apply.onclick=()=>choose('apply');choose(details.open?'apply':'scan');
         row.scan=scan;row.apply=apply;
       }
+      // Keep an open native keyboard from moving the sheet between press and release.
+      close.addEventListener('mousedown',event=>{if(event.button===0)event.preventDefault();});
       close.addEventListener('click',()=>closePanel());
       details.addEventListener('toggle',()=>{
         if(details.open)openPanel(row);else if(activePanel===row)closePanel(false);

@@ -63,3 +63,29 @@ test('tracked room retains wood grain coordinates and recognizes CAD finish keys
   assert.equal(world.grain.length,world.vertices.length/2);
   assert.ok(world.grain.some(v=>v>10));
 });
+
+test('Quick Look USDZ and tracked placement share floor zero and physical meter dimensions',async()=>{
+  const spec={parts:[{id:'measured',origin:[345,-120,250],plane:'xy',finish:'oak',
+    outline:[[0,0],[2125.5,0],[2125.5,920],[0,920]],thickness:740}]};
+  const [part]=room.sceneParts(orbit.orbitMesh(spec));
+  const blob=room.usdz([part]),bytes=Buffer.from(await blob.arrayBuffer());
+  const offset=30+bytes.readUInt16LE(26)+bytes.readUInt16LE(28);
+  assert.equal(offset%64,0);
+  const usda=bytes.subarray(offset,offset+bytes.readUInt32LE(18)).toString('utf8');
+  assert.match(usda,/metersPerUnit = 1/);assert.match(usda,/upAxis = "Y"/);
+  const positions=usda.split('point3f[] points = [')[1].split(']')[0];
+  const points=Array.from(positions.matchAll(/\(([^)]+)\)/g),m=>m[1].split(',').map(Number));
+  assert.equal(points.length,part.vertices.length/6);
+  const base=[1,0,0,0,0,1,0,0,0,0,1,0,4,2,9,1],yaw=.7;
+  const pose=room.adjustedPose(base,{yaw,x:.2,z:-.44});
+  const placed=points.map(([x,y,z])=>[0,1,2].map(j=>pose[j]*x+pose[4+j]*y+pose[8+j]*z+pose[12+j]));
+  for(const [index,want] of [2.1255,.740,.920].entries()){
+    const axis=points.map(p=>p[index]);assert(Math.abs(Math.max(...axis)-Math.min(...axis)-want)<1e-6);
+  }
+  assert.equal(Math.min(...points.map(p=>p[1])),0);
+  for(let i=0;i<points.length;i++){
+    const original=Math.hypot(...points[i].map((x,k)=>x-points[0][k]));
+    const rotated=Math.hypot(...placed[i].map((x,k)=>x-placed[0][k]));
+    assert(Math.abs(original-rotated)<1e-6);
+  }
+});

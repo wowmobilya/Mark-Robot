@@ -58,7 +58,7 @@ def _request(path, payload=None, timeout=0.7):
         conn.close()
 
 
-def _installed():
+def _installed(capability="completion", model_variable="MARK_DESIGNER_OLLAMA_MODEL"):
     entries=_request("/api/tags").get("models",[])
     names=[]
     for entry in entries:
@@ -70,15 +70,16 @@ def _installed():
         if any(word in name.lower() for word in ("embed","rerank","bge-","nomic-embed")):
             continue
         names.append(name)
-    requested=os.getenv("MARK_DESIGNER_OLLAMA_MODEL","").strip()
+    requested=os.getenv(model_variable,"").strip()
     if requested:
         names=[name for name in names if name==requested]
-    for name in names[:4]:
+    for name in names[:4] if capability=="completion" else names:
         # Ollama can store remote aliases locally; show exposes their remote metadata.
         info=_request("/api/show",{"model":name},timeout=2)
-        if info.get("remote_model") or info.get("remote_host") or info.get("details",{}).get("remote_model"):
+        details=info.get("details") or {}
+        if info.get("remote_model") or info.get("remote_host") or details.get("remote_model") or details.get("remote_host"):
             continue
-        if "completion" in info.get("capabilities",[]):
+        if capability in info.get("capabilities",[]):
             return name
     return None
 

@@ -23,12 +23,14 @@ test('room viewer offers a supported AR session or an actionable device message'
       Object.defineProperty(navigator,'xr',{value:{isSessionSupported:async()=>false},configurable:true});
       const supports=DOMTokenList.prototype.supports;
       DOMTokenList.prototype.supports=function(token){return token==='ar'?supported:supports.call(this,token);};
-      const click=HTMLAnchorElement.prototype.click;
-      HTMLAnchorElement.prototype.click=function(){if(this.rel==='ar')window.lastQuickLook=this.href;else click.call(this);};
+      document.addEventListener('click',event=>{
+        const link=event.target.closest('a[rel=ar]');
+        if(link){window.lastQuickLook=link.href;event.preventDefault();}
+      });
     },quickLook);
     await page.route(origin+'/**',route=>route.fulfill({path:path.join(root,path.basename(new URL(route.request().url()).pathname))}));
     await page.goto(modelUrl);
-    const button=page.locator('#ar-launcher button');
+    const button=page.locator('#ar-launcher [data-room-start]');
     if(quickLook){
       await button.click();assert.match(await page.evaluate(()=>window.lastQuickLook),/^blob:.*#allowsContentScaling=0$/);
     }else{
@@ -90,17 +92,26 @@ test("standalone room shows design measurements and keeps theme independent of m
         await page.locator("#room-share-shortcut").click();
         await page.locator("#room-qr svg").waitFor();
         await page.locator("#room-view-angle").selectOption("top");
-        await page.locator("#room-explode").click();
+        const slider=page.getByRole("slider",{name:"تفكيك القطع"});
+        await slider.fill("37");
         await page.locator("#room-share-view").check();
         await page.locator('[data-share-option="dimensions"]').check();
         await page.locator('[data-share-option="explode"]').check();
         const selectedLink=await page.locator("#room-share-link").inputValue();
-        assert.equal(new URL(selectedLink).searchParams.get("explode"),"1");
+        assert.equal(new URL(selectedLink).searchParams.get("explodePct"),"37");
         assert.equal(new URL(selectedLink).searchParams.has("photo"),false);
         assert.equal(new URL(selectedLink).searchParams.get("view"),"top");
         await page.goto(selectedLink.replace("#model=","&photo=7&scene=linen#model="));
         assert.equal(await page.locator("#room-photo-credit").count(),0);
-        assert.equal(await page.locator("#room-explode").getAttribute("aria-pressed"),"true");
+        assert.equal(await slider.inputValue(),"37");
+        await slider.press("End");
+        assert.equal(await slider.inputValue(),"100");
+        await page.getByRole("button",{name:"إعادة التجميع"}).click();
+        assert.equal(await slider.inputValue(),"0");
+        const legacy=new URL(selectedLink);
+        legacy.searchParams.delete("explodePct");legacy.searchParams.set("explode","1");
+        await page.goto(legacy.href);
+        assert.equal(await slider.inputValue(),"100");
         assert.ok(await page.locator("#room-dimensions").isVisible());
         assert.equal(await page.locator("#room-share-shortcut").isVisible(),false);
         assert.equal(await page.locator("#room-export").isVisible(),false);
@@ -122,4 +133,55 @@ test("standalone room shows design measurements and keeps theme independent of m
       }
     });
   }
+});
+test('Android room viewer offers AR service recovery and detects installed support on return',async t=>{
+  const engine=process.env.BROWSER_ENGINE==='webkit'?webkit:chromium;
+  const browser=await engine.launch(engine===chromium?{executablePath:process.env.CHROMIUM_PATH}:{});
+  t.after(()=>browser.close());
+  const page=await browser.newPage({userAgent:'Mozilla/5.0 (Linux; Android 15) Chrome/150 Mobile'});
+  await page.addInitScript(()=>{
+    const supports=DOMTokenList.prototype.supports;
+    DOMTokenList.prototype.supports=function(token){return token==='ar'?false:supports.call(this,token);};
+    Object.defineProperty(navigator,'xr',{value:{isSessionSupported:async()=>Boolean(window.installed)}});
+  });
+  await page.route(origin+'/**',route=>route.fulfill({path:path.join(root,path.basename(new URL(route.request().url()).pathname))}));
+  await page.goto(modelUrl);
+  const services=page.locator('#ar-launcher a[href*="com.google.ar.core"]'),start=page.locator('[data-room-start]');
+  await services.waitFor();assert.equal(await start.isDisabled(),true);
+  assert.equal(await services.getAttribute('href'),'https://play.google.com/store/apps/details?id=com.google.ar.core');
+  await page.evaluate(()=>{window.installed=true;window.dispatchEvent(new Event('pageshow'));});
+  await services.waitFor({state:'hidden'});assert.equal(await start.isEnabled(),true);
+});
+
+test('local workshop share opens the same geometry on a remotely reachable guest viewer',async t=>{
+  const engine=process.env.BROWSER_ENGINE==='webkit'?webkit:chromium;
+  const browser=await engine.launch(engine===chromium?{executablePath:process.env.CHROMIUM_PATH}:{});t.after(()=>browser.close());
+  const page=await browser.newPage();
+  await page.route('http://127.0.0.1:8768/**',route=>route.fulfill({path:path.join(root,path.basename(new URL(route.request().url()).pathname))}));
+  const local=handoff(model,'http://127.0.0.1:8768/');
+  await page.goto(local);
+  const shared=new URL(await page.locator('#room-share-link').inputValue());
+  assert.equal(shared.origin,'https://markrobot.wowfurniture.com.tr');
+  assert.equal(shared.hash,new URL(local).hash);assert.equal(shared.searchParams.get('guest'),'1');
+});
+
+test('exploding the same assembly renders distinct intermediate geometry and reassembles exactly',async t=>{
+  const engine=process.env.BROWSER_ENGINE==='webkit'?webkit:chromium;
+  const browser=await engine.launch(engine===chromium?{executablePath:process.env.CHROMIUM_PATH}:{});
+  t.after(()=>browser.close());
+  const page=await browser.newPage({viewport:{width:390,height:844},reducedMotion:'reduce'});
+  await page.route(origin+'/**',route=>route.fulfill({path:path.join(root,path.basename(new URL(route.request().url()).pathname))}));
+  const second={...model.parts[0],origin:[1200,240,1300],finish:'walnut'};
+  await page.goto(handoff({parts:[...model.parts,second]},origin+'/'));
+  const slider=page.getByRole('slider',{name:'تفكيك القطع'}),canvas=page.locator('#ar-orbit');
+  const frame=async()=>{
+    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+    return canvas.screenshot();
+  };
+  const assembled=await frame();
+  await slider.fill('35');const middle=await frame();
+  await slider.fill('100');const full=await frame();
+  assert.ok(!assembled.equals(middle)&&!middle.equals(full)&&!full.equals(assembled));
+  await page.locator('#room-reassemble').click();
+  assert.ok((await frame()).equals(assembled));
 });

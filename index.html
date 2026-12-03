@@ -6505,7 +6505,7 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
 <script src="wow-dialog.js?v=1" defer></script>
 <script src="owner-invite.js?v=288" defer></script>
 <script src="company-join.js?v=268" defer></script>
-<script src="accounts-access.js?v=391" defer></script>
+<script src="accounts-access.js?v=427" defer></script>
 <script src="cart-page.js?v=1" defer></script>
 <script src="operations-workspace.js?v=designer1" defer></script>
 <link rel="stylesheet" href="workflow-workspace.css?v=271">
@@ -6515,8 +6515,8 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
 <script src="workflow-editor.js?v=271" defer></script>
 <script src="workflow-operations-ui.js?v=271" defer></script>
 <script src="workflow-workspace.js?v=271" defer></script>
-<link rel="stylesheet" href="cad-workspace.css?v=425"><link rel="stylesheet" href="cad-photo-ui.css?v=394"><link rel="stylesheet" href="cad-vector-ui.css?v=326"><template id="cad-runtime-scripts"><script src="cad-core.js?v=421" defer></script><script src="cad-recipe-core.js?v=271" defer></script><script src="cad-copy.js?v=426" defer></script><script src="cad-workspace.js?v=426" defer></script><script src="cad-cloud.js?v=272" defer></script></template><script src="cad-entry.js?v=426" defer></script><script src="mark-designer-entry.js?v=406" defer></script>
-<script src="ui-navigation.js?v=391" defer></script>
+<link rel="stylesheet" href="cad-workspace.css?v=427"><link rel="stylesheet" href="cad-photo-ui.css?v=394"><link rel="stylesheet" href="cad-vector-ui.css?v=326"><template id="cad-runtime-scripts"><script src="cad-core.js?v=421" defer></script><script src="cad-recipe-core.js?v=271" defer></script><script src="cad-copy.js?v=426" defer></script><script src="cad-workspace.js?v=427" defer></script><script src="cad-cloud.js?v=272" defer></script></template><script src="cad-entry.js?v=426" defer></script><script src="mark-designer-entry.js?v=406" defer></script>
+<script src="ui-navigation.js?v=427" defer></script>
 <script src="bottomnav-fit.js?v=286" defer></script>
 <script src="context-nav.js?v=426" defer></script>
 <link rel="stylesheet" href="bottomnav-fit.css?v=391">
@@ -6681,9 +6681,9 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
 <script src="barcode-workspace.js?v=1" defer></script>
 <script src="touch-keyboard.js?v=281" defer></script>
 <script src="developer-profile.js?v=276" defer></script>
-<script src="app-updates.js?v=426" defer data-release="426"></script>
+<script src="app-updates.js?v=427" defer data-release="427"></script>
 <link rel="stylesheet" href="release-notes.css?v=317">
-<script src="release-notes.js?v=426" defer data-surface="main" data-release="426"></script>
+<script src="release-notes.js?v=427" defer data-surface="main" data-release="427"></script>
 <link rel="stylesheet" href="currency-calculator.css?v=11">
 <link rel="stylesheet" href="business-ui.css?v=1">
 <link rel="stylesheet" href="settings-responsive.css?v=6">
@@ -6692,7 +6692,7 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
 <link rel="stylesheet" href="topbar-dock.css?v=391">
 <link rel="stylesheet" href="context-nav.css?v=6">
 <link rel="stylesheet" href="workspace-surfaces.css?v=426">
-<link rel="stylesheet" href="company-sidebar.css?v=391">
+<link rel="stylesheet" href="company-sidebar.css?v=427">
 <link rel="stylesheet" href="robot-face.css?v=10">
 <link rel="stylesheet" href="dialog-surfaces.css?v=2">
 <link rel="stylesheet" href="product-categories.css?v=1">
@@ -6774,7 +6774,7 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
     <button type="button" class="wf-restore-confirm wf-restore-done" id="wfRestoreDoneBtn" style="display:none;" onclick="wfRecoveryContinue()"><span data-wf-ui="Continue to the app">الدخول إلى البرنامج</span></button>
   </div>
 </div>
-<div class="sidebar-overlay" id="sideOv" aria-hidden="true" onclick="closeSidebar()"></div>
+<div class="sidebar-overlay" id="sideOv" aria-hidden="true" onclick="wfDismissSidebar()"></div>
 
 <!-- ========== DELETE CONFIRM MODAL ========== -->
 <div class="delete-modal-ov" id="deleteModal">
@@ -6894,7 +6894,7 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
 
 <!-- SIDEBAR -->
 <aside class="sidebar" id="sidebar" inert aria-label="التنقل في الشركة">
-    <button type="button" id="wfSidebarClose" aria-controls="sidebar" onclick="wfToggleDesktopSidebar()">×</button>
+    <button type="button" id="wfSidebarClose" aria-controls="sidebar" onclick="wfDismissSidebar()">×</button>
   <div class="wf-sidebar-brand" id="wfSidebarBrand">
     <img id="wfSidebarLogo" src="app-icon-192.png?v=224" alt="">
     <strong dir="auto"><span>مارك ربوت</span></strong>

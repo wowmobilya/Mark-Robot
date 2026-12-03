@@ -33,7 +33,7 @@
   const target=el("select"),finish=el("select"),grain=el("select"),color=el("input");
   target.id="finishTarget";finish.id="finishChoice";grain.id="finishGrain";color.id="finishColor";color.type="color";color.style.minWidth="72px";
   field("target",target);field("finish",finish);const grainField=field("grain",grain),colorField=field("color",color);
-  controls.append(apply,status);fold.append(summary,note,controls);panel.insertBefore(fold,panel.querySelector("h2")?.nextSibling||null);
+  controls.append(apply,status);fold.append(summary,note,controls);panel.insertBefore(fold,panel.querySelector(":scope > h2")?.nextSibling||panel.firstChild);
   const woods=["american_walnut","turkish_walnut","oak"];
   const token=id=>"piece:"+id;
   function opts(){
