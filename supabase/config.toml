@@ -7,3 +7,8 @@ entrypoint = "./functions/wow-cloud/index.ts"
 [functions.mark-designer-advisor]
 verify_jwt = true
 entrypoint = "./functions/mark-designer-advisor/index.ts"
+
+[functions.smart-task-worker]
+# Database webhook and cron authenticate using x-smart-worker-secret.
+verify_jwt = false
+entrypoint = "./functions/smart-task-worker/index.ts"
