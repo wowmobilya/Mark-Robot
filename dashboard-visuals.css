@@ -395,7 +395,7 @@
 @media screen {
   .wf-greeting-flip { grid-area: welcome; min-width: 0; cursor: pointer; border-radius: 20px; }
   .wf-greeting-flip:focus-visible { outline: 2px solid var(--brand-primary); outline-offset: 3px; }
-  .wf-greeting-faces { display: grid; height: 100%; perspective: 1100px; }
+  .wf-greeting-faces { display: grid; height: 100%; }
   html body #page-dashboard .wf-greeting-faces > :is(#greetingCard,#tipCardStandalone) {
     grid-area: 1 / 1; margin: 0 !important; min-width: 0; backface-visibility: hidden;
     border: 1px solid var(--dash-line) !important; border-radius: 20px !important;

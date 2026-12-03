@@ -1,6 +1,6 @@
 importScripts('./install-identity.js?v=282');
 importScripts('./modules/platform/push/wow-push-sw.js?v=283');
-const CACHE_NAME = 'wow-furniture-v435-cloud';
+const CACHE_NAME = 'wow-furniture-v436-cloud';
 const urlsToCache = [
   './cad-catalog-image.mjs?v=390', './cad-seating-preview.mjs?v=405', './cad-turntable.mjs?v=426', './cad-sofa-workshop.mjs?v=392',
   './cad-materials.mjs', './cad-materials.mjs?v=371', './cad-custom-finish.mjs', './cad-furniture-finishes.mjs', './assets/cad-materials/american-walnut.jpg', './assets/cad-materials/marble-veneer.jpg', './assets/cad-materials/striped-veneer.jpg', './assets/cad-materials/travertine.jpg', './assets/cad-materials/turkish-walnut.jpg', './assets/cad-materials/veined-veneer.jpg',
@@ -116,7 +116,7 @@ const urlsToCache = [
   './invoice-archive-core.js?v=1',
   './invoice-archive.js?v=282',
   './invoice-archive.css?v=2',
-  './workspace-surfaces.css?v=435', './company-sidebar.css?v=427',
+  './workspace-surfaces.css?v=436', './company-sidebar.css?v=427',
   './context-nav.js?v=433',
   './context-nav.css?v=6',
   './settings-actions.js?v=3',
@@ -228,8 +228,9 @@ const urlsToCache = [
   './settings-responsive.css?v=6',
   './smart-card-settings.js?v=276',
   './smart-card-settings.css?v=1',
-  './settings-navigation.js?v=435',
-  './dashboard-visuals.css?v=435',
+  './ui-turn.js?v=436',
+  './settings-navigation.js?v=436',
+  './dashboard-visuals.css?v=436',
   './rate-refresh.js?v=9',
   './cashboxes.mjs?v=2',
   './section-headings.css?v=7',
@@ -376,7 +377,7 @@ const urlsToCache = [
   './turkey-calendar.css?v=305',
   './platform/hosting-billing.js?v=276',
   './platform/hosting-billing.css?v=276',
-  './greeting-carousel.js?v=435',
+  './greeting-carousel.js?v=436',
   './currency-calculator.css?v=11',
   './currency-calculator.js?v=8',
   './ui-i18n.js?v=282',
@@ -408,7 +409,7 @@ const urlsToCache = [
   './app-identity.js?v=282',
   './app-identity.css?v=2',
   './settings-unified.css?v=3',
-  './ui-motion.css?v=435',
+  './ui-motion.css?v=436',
   './annual-sales.js?v=2',
   './annual-sales.css?v=1',
   './voice-loudness.js?v=270',
@@ -441,9 +442,9 @@ const urlsToCache = [
   './robot-report.css?v=435',
   './developer-profile.js?v=276',
   './developer-profile.css?v=274',
-  './app-updates.js?v=435',
+  './app-updates.js?v=436',
   './app-updates.css?v=431',
-  './release-notes.js?v=394', './release-notes.js?v=428', './release-notes.js?v=429', './release-notes.js?v=433', './release-notes.js?v=434', './release-notes.js?v=435',
+  './release-notes.js?v=394', './release-notes.js?v=428', './release-notes.js?v=429', './release-notes.js?v=433', './release-notes.js?v=434', './release-notes.js?v=435', './release-notes.js?v=436',
   './release-notes.css?v=317',
   './assets/robot-identity/ar.mp3?v=3',
   './assets/robot-identity/ar-EG.mp3?v=1',

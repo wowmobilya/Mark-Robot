@@ -9,6 +9,8 @@ function fixture(){
  const window={switchTab(key){calls.switches.push({key,receiver:this});return 'selected:'+key;},matchMedia(){return media;}};
  const context=vm.createContext({window,document:{documentElement:root,getElementById:id=>panels[id.slice(5)]},dialog,page,
   opener:{focus(options){calls.focus.push(options);}},placeNavigation(){calls.placements++;}});
+ context.getComputedStyle=()=>({getPropertyValue:()=>''});
+ vm.runInContext(fs.readFileSync(path.join(__dirname,'../ui-turn.js'),'utf8'),context);
  vm.runInContext(source.slice(start,end),context);
  return {window,dialog,page,root,media,calls,closeEvent:()=>events.close()};
 }
@@ -21,7 +23,7 @@ test('selecting hidden settings prepares the real section without starting an in
 test('open section changes replace only their previous short compositor animation',()=>{
  const f=fixture();f.dialog.open=true;f.window.switchTab('company');f.window.switchTab('bank');
  assert.equal(f.calls.animations.length,2);assert.equal(f.calls.animations[0].cancelled,1);assert.equal(f.calls.animations[1].cancelled,0);
- for(const animation of f.calls.animations){assert(animation.options.duration<=150);assert.deepEqual(Object.keys(animation.frames[0]),['opacity','transform']);}
+ for(const animation of f.calls.animations){assert.equal(animation.options.duration,110);assert.equal(animation.frames[0].transform,'perspective(1100px) rotateX(-28deg)');assert.deepEqual(Object.keys(animation.frames[0]),['opacity','transform']);}
 });
 
 test('a queued close event cannot cancel or steal focus from a newly reopened editor',()=>{

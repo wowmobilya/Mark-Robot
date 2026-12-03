@@ -686,7 +686,7 @@
   .wf-quote-arrow { font-size: 15px; line-height: 1; }
   @media (prefers-reduced-motion: no-preference) {
     html:not([data-wf-motion="reduced"]) :is(#page-dashboard .stat-card,#wfSettingsDialog button,.wf-weather-days > div,#sidebar .nav-item,.qbl-modes button,.curr-item) {
-      transition: background-color 85ms ease, scale 85ms ease;
+      transition: box-shadow .18s ease, background-color .18s ease, scale .18s ease;
     }
     html:not([data-wf-motion="reduced"]) :is(#page-dashboard .stat-card,#wfSettingsDialog button,.qbl-modes button,.curr-item):active { scale: .975; }
     html:not([data-wf-motion="reduced"]) #wfSettingsDialog[open] { animation: wfPanelReveal .2s ease-out; }
@@ -718,9 +718,9 @@
     html body #sideOv.open { opacity: 1; visibility: visible; pointer-events: auto; }
   }
   @media (max-width:1024px) and (prefers-reduced-motion:no-preference) {
-    html:not([data-wf-motion="reduced"]) body #sideOv { transition: opacity 85ms ease, visibility 0s linear 85ms; }
+    html:not([data-wf-motion="reduced"]) body #sideOv { transition: opacity .10s ease, visibility 0s linear .10s; }
     html:not([data-wf-motion="reduced"]) body #sideOv.open { transition-delay: 0s; animation: none; }
-    html:not([data-wf-motion="reduced"]) body #sidebar { transition: transform 100ms cubic-bezier(.22,.75,.18,1) !important; }
+    html:not([data-wf-motion="reduced"]) body #sidebar { transition: transform .12s cubic-bezier(.22,.75,.18,1) !important; }
   }
 }
 
@@ -760,7 +760,7 @@
   #wfSidebarSearch:not([hidden]) { margin-block-start: 6px; }
   #wfSidebarSearch[hidden] { display: none !important; }
   @media (prefers-reduced-motion: no-preference) {
-    html:not([data-wf-motion="reduced"]) #wfSidebarSearch:not([hidden]) { animation: wfPanelReveal 90ms ease-out; }
+    html:not([data-wf-motion="reduced"]) #wfSidebarSearch:not([hidden]) { animation: wfPanelReveal .12s ease-out; }
   }
 }
 
@@ -982,8 +982,8 @@
  #sidebar.wf-searching #wfSidebarSearchToggle svg {display:block;}
  #sidebar.wf-searching #wfSidebarSearchToggle::after {content:none;}
  @media(prefers-reduced-motion:no-preference){
- html:not([data-wf-motion="reduced"]) .wf-search-pane:not([hidden]) {animation:wfSearchReveal 90ms ease-out;}
- @keyframes wfSearchReveal {from {opacity:.8;transform:translateY(3px);}to {opacity:1;transform:none;}}
+ html:not([data-wf-motion="reduced"]) .wf-search-pane:not([hidden]) {animation:wfSearchReveal .17s ease-out;}
+ @keyframes wfSearchReveal {from {opacity:.25;transform:translateY(5px);}to {opacity:1;transform:none;}}
  }
 }
 
@@ -1006,7 +1006,7 @@
  #sidebar:not(.wf-icon-rail) .nav-item[aria-expanded] {grid-template-columns:32px minmax(0,1fr) auto 8px!important;}
  #sidebar:not(.wf-icon-rail) .nav-item[aria-expanded]::after {content:'';position:static;width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);}
  #sidebar:not(.wf-icon-rail) .nav-item[aria-expanded=true]::after {transform:rotate(225deg);}
- @media(prefers-reduced-motion:no-preference){html:not([data-wf-motion="reduced"]) .wf-context-actions:not([hidden]) {animation:wfSearchReveal 90ms ease-out;}}
+ @media(prefers-reduced-motion:no-preference){html:not([data-wf-motion="reduced"]) .wf-context-actions:not([hidden]) {animation:wfSearchReveal .16s ease-out;}}
 }
 @media screen and (min-width:1025px) {
  html.wf-sidebar-collapsed body #sidebar.wf-icon-rail .wf-sidebar-brand {display:none!important;}
@@ -1045,7 +1045,7 @@
  #wfSearchResults button:is(:focus-visible,:hover) {background:var(--wash);outline:2px solid var(--ui-accent);outline-offset:-2px;}
  .wf-result-icon {display:grid;place-items:center;width:30px;height:30px;background:var(--input);color:var(--ui-accent);border-radius:9px;}
  .wf-result-icon svg {width:18px;height:18px;}
- @media(prefers-reduced-motion:no-preference){html:not([data-wf-motion="reduced"]) .wf-search-shade:not([hidden]) {animation:wfShadeIn 80ms ease-out;}@keyframes wfShadeIn {from{opacity:0}to{opacity:1}}}
+ @media(prefers-reduced-motion:no-preference){html:not([data-wf-motion="reduced"]) .wf-search-shade:not([hidden]) {animation:wfShadeIn .16s ease-out;}@keyframes wfShadeIn {from{opacity:0}to{opacity:1}}}
 }
 
 @media screen {
@@ -1159,7 +1159,7 @@
  }
  @media(prefers-reduced-motion:no-preference) {
   html:not([data-wf-motion="reduced"]) body #mainContent .page :is(.btn,.co-stat-pill,.stat-card,.wf-sales-action) {
-    transition:background-color 85ms ease,border-color 85ms ease,translate 85ms ease!important;
+    transition:background-color .18s ease,border-color .18s ease,box-shadow .18s ease,translate .18s ease!important;
   }
  }
 }
@@ -1514,20 +1514,16 @@
  }
  html[data-theme="dark"] body .dash-visibility .dash-dock-panel {box-shadow:0 8px 26px rgb(0 0 0 / 20%)!important;}
 }
-/* Move the mobile notch and its button together. Interpolating the inherited
-   mask position would repaint the full dock on every animation frame. */
-@media screen and (max-width:1024px) {
- html body #bottomNav, html body #bottomNav #bnavCircle {transition:none!important;}
-}
 @media screen and (max-width:1024px) and (prefers-reduced-motion:no-preference) {
- html:not([data-wf-motion="reduced"]) body #bnavCircleIcon > svg {animation:wfDockReveal 85ms ease-out;}
+ html:not([data-wf-motion="reduced"]) body #bottomNav {transition:--nav-x .14s cubic-bezier(.22,.74,.3,1)!important;}
+ html:not([data-wf-motion="reduced"]) body #bottomNav #bnavCircle {transition:left .14s cubic-bezier(.22,.74,.3,1)!important;}
 }
 @media screen and (prefers-reduced-motion:no-preference) {
  html:not([data-wf-motion="reduced"]) body .dash-visibility:not([data-dragging="true"]) {
-   transition:none;
+   transition:left .24s cubic-bezier(.22,.61,.36,1);
  }
  html:not([data-wf-motion="reduced"]) body .dash-visibility[open] .dash-dock-panel {
-   animation:wfDockReveal 95ms ease-out!important;
+   animation:wfDockReveal .2s cubic-bezier(.22,.61,.36,1) both!important;
  }
 }
 @keyframes wfDockReveal {
@@ -1793,7 +1789,7 @@
   html body #sidebar:not(.wf-icon-rail) .nav-item {
     min-height:48px!important; padding:7px 10px!important; gap:10px!important;
   }
-  html body #sidebar {transition:transform 100ms ease-out!important;}
+  html body #sidebar {transition:transform 120ms ease-out!important;}
   html body #sideOv {backdrop-filter:none!important;}
   @media (prefers-reduced-motion:reduce) {
     html body #sidebar {transition:none!important;}

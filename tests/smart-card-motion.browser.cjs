@@ -54,7 +54,7 @@ test('smart-card turns immediately through rapid input in RTL and reduced motion
     assert.equal(result.leftovers, 0);
     assert.equal(result.resized, false);
     assert.equal(result.motion.length, 1);
-    assert.ok(result.motion[0].duration <= 150);
+    assert.equal(result.motion[0].duration, 110);
     assert.match(result.motion[0].transforms[0], /rotateX/);
 
     await page.evaluate(() => { document.documentElement.dir = 'rtl'; });
@@ -72,7 +72,31 @@ test('smart-card turns immediately through rapid input in RTL and reduced motion
       return {wasTurning, stillTurning:!!document.querySelector('[data-smart-leaving]')};
     });
     assert.deepEqual(beforeLeave, {wasTurning:true,stillTurning:false});
-    await page.evaluate(() => showPage('dashboard'));
+    const surfaces = await page.evaluate(() => {
+      const capture = element => {
+        const animation = element.getAnimations()[0];
+        return animation && [animation.effect.getTiming().duration, animation.effect.getKeyframes()[0].transform];
+      };
+      showPage('companies');
+      const route = capture(document.getElementById('page-companies'));
+      toggleSidebar();
+      const menu = capture(document.getElementById('wf-nav-main'));
+      closeSidebar();
+      showPage('settings');
+      document.querySelector('#page-settings .tab-btn[onclick*="company"]').click();
+      const dialog = document.getElementById('wfSettingsDialog');
+      const opened = dialog.open;
+      switchTab('bank');
+      const inner = capture(document.getElementById('stab-bank'));
+      dialog.close();
+      showPage('dashboard');
+      return {route, inner, menu, opened};
+    });
+    assert.equal(surfaces.opened, true);
+    for (const surface of [surfaces.route, surfaces.inner, surfaces.menu]) {
+      assert.equal(surface?.[0], 110);
+      assert.match(surface[1], /perspective\(1100px\) rotateX\(-28deg\)/);
+    }
     await page.emulateMedia({reducedMotion:'reduce'});
     await page.waitForFunction(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
     await page.locator('.wf-smart-page[aria-controls="greetingCard"]').click();

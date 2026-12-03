@@ -1,60 +1,64 @@
-/* Short compositor-only transitions; interaction and document layout stay immediate. */
-@media screen {
- /* One layer owns Settings entry/exit; legacy panel reveal must not stack on it. */
- html body #wfSettingsDialog[open] {animation:none!important;}
- html body #wfSettingsDialog,html body #wfSettingsDialog::backdrop {backdrop-filter:none;-webkit-backdrop-filter:none;}
+/* The smart card and workspace share one short tilt. Layout and focus update immediately. */
+:root {
+ --wf-turn-time:110ms;
+ --wf-turn-depth:1100px;
+ --wf-turn-angle:-28deg;
+ --wf-turn-opacity:.52;
+ --wf-turn-ease:cubic-bezier(.18,.72,.28,1);
 }
+@keyframes wf-turn-in {
+ from {opacity:var(--wf-turn-opacity);transform:perspective(var(--wf-turn-depth)) rotateX(var(--wf-turn-angle));}
+ to {opacity:1;transform:none;}
+}
+
 @media screen and (prefers-reduced-motion:no-preference) {
- /* Enter a section immediately; animate only its opacity, never a layout size. */
- html.wf-section-mode:not([data-wf-motion="reduced"]) body .main>.page.active {animation:wf-section-arrive 80ms ease-out!important;}
- html:not([data-wf-motion="reduced"]) body :is(.wf-device-dialog,.wf-login-language-dialog)[open] {animation:wf-settings-arrive 95ms ease-out;}
- html:not([data-wf-motion="reduced"]) body .page.active {animation:wf-page-arrive 95ms ease-out;}
- html:not([data-wf-motion="reduced"]) body :is(.wf-settings-panel-enter,.wf-business-details:not([hidden])) {animation:wf-panel-arrive 100ms ease-out;}
- html:not([data-wf-motion="reduced"]) body :is(.wf-settings-workspace .tab-btn,.wf-category-choice) {transition:border-color 80ms ease,background-color 80ms ease;}
+ html:not([data-wf-motion="reduced"]) body :is(.page.active,.platform-page:not([hidden]),#sidebar.open > #wf-nav-main) {
+  transform-origin:50% min(50%, 12rem);
+  animation:wf-turn-in var(--wf-turn-time) var(--wf-turn-ease)!important;
+ }
+ html:not([data-wf-motion="reduced"]) body :is(
+   .wf-business-details:not([hidden]),.wf-search-pane:not([hidden]),.wf-context-actions:not([hidden]),
+   .dash-visibility[open] .dash-dock-panel,.wf-robot-report-sheet:not([hidden]) > .wf-report-header
+ ) {animation:wf-turn-in var(--wf-turn-time) var(--wf-turn-ease)!important;}
+ html:not([data-wf-motion="reduced"]) body :is(
+   dialog[open]:not(.cad-room-viewer,.wf-designer-view),.modal-ov.open > .modal,
+   .platform-side-drawer:not([hidden])
+ ) {animation:wf-turn-in var(--wf-turn-time) var(--wf-turn-ease)!important;}
+
  @supports (transition-behavior:allow-discrete) {
-  html:not([data-wf-motion="reduced"]) body #wfDevDialog {
-   opacity:0;transform:translateY(4px);
-   transition:opacity 95ms ease,transform 100ms cubic-bezier(.2,.7,.3,1),display 100ms allow-discrete,overlay 100ms allow-discrete;
+  html:not([data-wf-motion="reduced"]) body :is(#wfDevDialog,#wfSettingsDialog) {
+   opacity:0;
+   transform:perspective(var(--wf-turn-depth)) rotateX(calc(-1 * var(--wf-turn-angle)));
+   transition:opacity var(--wf-turn-time) var(--wf-turn-ease),transform var(--wf-turn-time) var(--wf-turn-ease),
+     display var(--wf-turn-time) allow-discrete,overlay var(--wf-turn-time) allow-discrete;
   }
-  html:not([data-wf-motion="reduced"]) body #wfDevDialog[open] {opacity:1;transform:none;}
-  html:not([data-wf-motion="reduced"]) body #wfSettingsDialog {
-   opacity:0;transform:translateY(4px);
-   transition:opacity 95ms ease-out,transform 95ms ease-out,display 95ms allow-discrete,overlay 95ms allow-discrete;
+  html:not([data-wf-motion="reduced"]) body :is(#wfDevDialog,#wfSettingsDialog)[open] {
+   animation:none!important;
+   opacity:1;
+   transform:none;
   }
-  html:not([data-wf-motion="reduced"]) body #wfSettingsDialog[open] {opacity:1;transform:none;}
   html:not([data-wf-motion="reduced"]) body #wfSettingsDialog::backdrop {
-   opacity:0;transition:opacity 95ms ease-out,display 95ms allow-discrete,overlay 95ms allow-discrete;
+   opacity:0;
+   transition:opacity var(--wf-turn-time) ease-out,display var(--wf-turn-time) allow-discrete,overlay var(--wf-turn-time) allow-discrete;
   }
   html:not([data-wf-motion="reduced"]) body #wfSettingsDialog[open]::backdrop {opacity:1;}
   @starting-style {
-   html:not([data-wf-motion="reduced"]) body #wfDevDialog[open] {opacity:0;transform:translateY(4px);}
-   html:not([data-wf-motion="reduced"]) body #wfSettingsDialog[open] {opacity:0;transform:translateY(4px);}
+   html:not([data-wf-motion="reduced"]) body :is(#wfDevDialog,#wfSettingsDialog)[open] {
+    opacity:var(--wf-turn-opacity);
+    transform:perspective(var(--wf-turn-depth)) rotateX(var(--wf-turn-angle));
+   }
    html:not([data-wf-motion="reduced"]) body #wfSettingsDialog[open]::backdrop {opacity:0;}
   }
  }
- @supports not (transition-behavior:allow-discrete) {
-  html:not([data-wf-motion="reduced"]) body #wfSettingsDialog[open] {animation:wf-settings-arrive 95ms ease-out!important;}
- }
 }
-@keyframes wf-page-arrive {from{opacity:.88;translate:0 3px}to{opacity:1;translate:0 0}}
-@keyframes wf-section-arrive {from{opacity:.86}to{opacity:1}}
-@keyframes wf-panel-arrive {from{opacity:.8;transform:translateY(3px)}to{opacity:1;transform:none}}
-@keyframes wf-settings-arrive {from{opacity:.8;transform:translateY(4px)}to{opacity:1;transform:none}}
-@media (prefers-reduced-motion:reduce) {html body :is(.page.active,.wf-settings-panel-enter,.wf-business-details) {animation:none!important;}}
-html[data-wf-motion="reduced"] body :is(.page.active,.wf-settings-panel-enter,.wf-business-details) {animation:none!important;}
-@media (prefers-reduced-motion:reduce) {html body #wfSettingsDialog,html body #wfSettingsDialog::backdrop {animation:none!important;transition:none!important;}}
-html[data-wf-motion="reduced"] body #wfSettingsDialog,html[data-wf-motion="reduced"] body #wfSettingsDialog::backdrop {animation:none!important;transition:none!important;}
 
-/* Keep entry effects short and independent of layout or native fullscreen views. */
-@media screen and (prefers-reduced-motion:no-preference) {
- html:not([data-wf-motion="reduced"]) body :where(dialog[open]:not(#wfSettingsDialog,#wfDevDialog,.wf-device-dialog,.wf-login-language-dialog,.cad-room-viewer,.wf-designer-view),.modal-ov.open > .modal,.platform-side-drawer:not([hidden])) {
-  animation:wf-window-arrive 95ms cubic-bezier(.22,.74,.3,1);
- }
- html:not([data-wf-motion="reduced"]) body :where(.navbar .wf-header-controls button,.bottom-nav .bnav-btn,.platform-section-link):active {
-  scale:.97;
- }
+/* The backdrop stays static while the settings surface turns. */
+@media screen {
+ html body #wfSettingsDialog,html body #wfSettingsDialog::backdrop {backdrop-filter:none;-webkit-backdrop-filter:none;}
 }
-@keyframes wf-window-arrive {
- from{opacity:.82;translate:0 4px}
- to{opacity:1;translate:0 0}
+@media (prefers-reduced-motion:reduce) {
+ html body :is(.page.active,.platform-page,.wf-settings-panel-enter,.wf-business-details,.platform-side-drawer,#wfSettingsDialog,#wfDevDialog),
+ html body #wfSettingsDialog::backdrop {animation:none!important;transition:none!important;}
 }
+html[data-wf-motion="reduced"] body :is(.page.active,.platform-page,.wf-settings-panel-enter,.wf-business-details,.platform-side-drawer,#wfSettingsDialog,#wfDevDialog),
+html[data-wf-motion="reduced"] body #wfSettingsDialog::backdrop {animation:none!important;transition:none!important;}

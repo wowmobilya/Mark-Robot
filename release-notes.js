@@ -548,6 +548,22 @@
     ['The dashboard loads drawing tools when you open CAD. You can retry if the first load fails.','تحمّل لوحة التحكم أدوات الرسم عند فتح كاد، ويمكنك إعادة المحاولة إذا انقطع التحميل.','Çizim araçları CAD açıldığında yüklenir. Yükleme başarısız olursa yeniden deneyebilirsiniz.','Les outils de dessin se chargent à l’ouverture de la CAO. Vous pouvez réessayer en cas d’échec.','Инструменты загружаются при открытии CAD. При сбое загрузку можно повторить.']
   ];
   const releases={
+    '436':{
+      main:{
+        intro:['The smart-card turn now guides navigation and settings.','حركة قلب البطاقة الذكية أصبحت موحّدة في التنقّل والإعدادات.','Akıllı kart geçişi artık gezinme ve ayarlarda da kullanılıyor.','La rotation de la carte intelligente s’applique à la navigation et aux réglages.','Перелистывание умной карточки применяется в навигации и настройках.'],
+        entries:[
+          ['One quick transition','حركة موحّدة وسريعة','Tek ve hızlı geçiş','Une transition rapide et cohérente','Единый быстрый переход'],
+          ['Pages, windows and settings sections use the same brief 3D turn as the smart card. The mobile navigation indicator moves as before.','تستخدم الصفحات والنوافذ وأقسام الإعدادات حركة القلب الخفيفة نفسها. وعاد مؤشر شريط التنقّل في الهاتف إلى حركته السابقة.','Sayfalar, pencereler ve ayar bölümleri akıllı kartın kısa 3B geçişini kullanır. Telefon menüsünün göstergesi önceki hareketine döndü.','Les pages, fenêtres et sections des réglages reprennent la brève rotation 3D de la carte. L’indicateur mobile retrouve son mouvement précédent.','Страницы, окна и разделы настроек используют короткий трёхмерный поворот карточки. Индикатор на телефоне движется как раньше.']
+        ]
+      },
+      admin:{
+        intro:['The same quick turn across management pages and windows.','حركة قلب سريعة وموحّدة لصفحات الإدارة ونوافذها.','Yönetim sayfaları ve pencerelerinde aynı hızlı geçiş.','La même rotation rapide dans les pages et fenêtres de gestion.','Единый быстрый поворот в страницах и окнах управления.'],
+        entries:[
+          ['Management navigation','التنقّل في الإدارة','Yönetimde gezinme','Navigation de gestion','Навигация в управлении'],
+          ['Management pages and windows use the same short 3D transition as the smart card.','تستخدم صفحات الإدارة ونوافذها حركة قلب البطاقة الذكية السريعة.','Yönetim sayfaları ve pencereleri akıllı kartın kısa 3B geçişini kullanır.','Les pages et fenêtres de gestion utilisent la brève transition 3D de la carte.','Страницы и окна управления используют короткий трёхмерный переход умной карточки.']
+        ]
+      }
+    },
     '435':{
       main:{
         intro:['Faster loading, navigation and smart-card turns.','تحميل وتنقّل أسرع وقلب سلس للبطاقة الذكية.','Daha hızlı açılış, gezinme ve akıllı kart geçişleri.','Chargement, navigation et transitions de la carte intelligente plus rapides.','Быстрее загрузка, навигация и переключение умной карточки.'],
