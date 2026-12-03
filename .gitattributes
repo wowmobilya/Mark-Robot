@@ -1,3 +1,6 @@
 # These catalogs are verified against hashes of their original bytes before playback.
 assets/mark-admin/metadata.json text eol=lf
 assets/mark-help/metadata.json text eol=lf
+# The reference voice manifest verifies the exact bytes of the pinned runtime.
+vendor/zonos3/a50e141/**/*.json text eol=lf
+vendor/zonos3/a50e141/*.js text eol=lf
