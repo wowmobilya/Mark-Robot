@@ -25,3 +25,16 @@ test('catalog entries validate at listed and edited sizes and retain geometry in
   assert.deepEqual(saved.parts,project.parts);
   assert.match(core.exportDxf(saved),/ENTITIES/);
 });
+
+test('every part and group can be found by its localized workshop name', () => {
+  for (const entry of catalog) {
+    for (const lang of ['ar', 'en', 'tr', 'fr', 'ru']) {
+      const name = entry.name[lang];
+      const group = groups[entry.group][lang];
+      assert.ok(name && group, entry.id + '/' + lang);
+      assert.ok(searchParts(name, entry.group).includes(entry));
+      assert.ok(searchParts(group, entry.group).includes(entry));
+      assert.equal(createCatalogPart(entry.id, {}, lang).name, name);
+    }
+  }
+});

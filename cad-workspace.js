@@ -1024,7 +1024,7 @@
         const typed=request.input.value;
         results.replaceChildren();
         try{
-          const {resolveDesignCommand}=await import(new URL('cad-design-command.mjs?v=403',scriptBase));
+          const {resolveDesignCommand}=await import(new URL('cad-design-command.mjs?v=406',scriptBase));
           if(!dialog.open||request.input.value!==typed||!guard())return;
           const choices=resolveDesignCommand(typed);
           status.textContent=choices.length?t('designReview'):t('designUnmatched');
@@ -1122,7 +1122,7 @@
         if(library){list();return;}
         if(loading)return;
         notice.textContent=t('catalogLoading');
-        loading=import(new URL('cad-parts-catalog.mjs?v=403',scriptBase)).then(module=>{
+        loading=import(new URL('cad-parts-catalog.mjs?v=406',scriptBase)).then(module=>{
           if(!modal.isConnected)return;
           library=module;
           for(const [key,copy] of Object.entries(module.groups))filter.input.append(option(key,copy[lang]||copy.en));

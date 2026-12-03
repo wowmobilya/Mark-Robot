@@ -2769,7 +2769,7 @@ test('main CAD action opens the selected panel dimensions from the Arabic phone 
 test('Arabic written requests preview the sofa preset or catalog dimensions before insertion',async t=>{
   const p=await fixture(t,{canvasRoute:true,drawerOpen:false,width:390,height:844,language:'ar'});
   // Warm the two local modules as the installed shell would, then block every network request.
-  await p.evaluate(async()=>{await import('/cad-parts-catalog.mjs?v=403');await import('/cad-design-command.mjs?v=403');});
+  await p.evaluate(async()=>{await import('/cad-parts-catalog.mjs?v=406');await import('/cad-design-command.mjs?v=406');});
   await p.context().setOffline(true);
   await p.route('**/*',route=>route.abort('internetdisconnected'));
   const dialog=p.locator('dialog[open]');

@@ -256,7 +256,7 @@ const urlsToCache = [
   './mark-help.js?v=405',
   './mark-help-entry.js?v=276',
   './workflow-workspace.css?v=271',
-  './cad-core.js?v=403', './cad-parts-catalog.mjs?v=403', './cad-design-command.mjs?v=403', './modules/cad/quick-tools.mjs?v=403', './modules/cad/advisor.mjs?v=399', './modules/cad/render-direction.mjs?v=401',
+  './cad-core.js?v=403', './cad-parts-catalog.mjs?v=406', './cad-design-command.mjs?v=406', './modules/cad/quick-tools.mjs?v=403', './modules/cad/advisor.mjs?v=399', './modules/cad/render-direction.mjs?v=401',
   './cad-recipe-core.js?v=271',
   './cad-glb.mjs', './cad-glb.mjs?v=399', './cad-face-sketch.mjs', './cad-face-sketch.mjs?v=350', './cad-assembly-tools.mjs?v=384', './vendor/earcut/earcut.mjs', './assets/cad-wood-table.jpg', './cad-copy.js?v=405',
   './cad-workspace.js?v=406', './cad-sheet-layout.mjs', './cad-sheet-layout.mjs?v=400',

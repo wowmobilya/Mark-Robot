@@ -1,4 +1,4 @@
-import {searchParts} from './cad-parts-catalog.mjs?v=403';
+import {searchParts} from './cad-parts-catalog.mjs?v=406';
 const normalize=value=>String(value).normalize('NFKD').toLowerCase().replace(/\p{M}|ـ/gu,'')
   .replace(/[٠-٩]/g,c=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(c))).replace(/[۰-۹]/g,c=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(c))).trim();
 const prefix=/^(?:(?:من فضلك|لو سمحت|اريد|انشئ|اعمل|بدي|صمم|ارسم|ابحث عن|ابحث|اضف|قطعة|please|create|design|draw|add|find|a|an)\s+)+/u;
