@@ -13,6 +13,33 @@ const model = {parts: [{
 }]};
 const modelUrl = handoff(model, origin + "/");
 
+test('room viewer offers a supported AR session or an actionable device message',async t=>{
+  const engine=process.env.BROWSER_ENGINE==='webkit'?webkit:chromium;
+  const browser=await engine.launch(engine===chromium?{executablePath:process.env.CHROMIUM_PATH}:{});
+  t.after(()=>browser.close());
+  for(const quickLook of [false,true]){
+    const page=await browser.newPage();
+    await page.addInitScript(supported=>{
+      Object.defineProperty(navigator,'xr',{value:{isSessionSupported:async()=>false},configurable:true});
+      const supports=DOMTokenList.prototype.supports;
+      DOMTokenList.prototype.supports=function(token){return token==='ar'?supported:supports.call(this,token);};
+      const click=HTMLAnchorElement.prototype.click;
+      HTMLAnchorElement.prototype.click=function(){if(this.rel==='ar')window.lastQuickLook=this.href;else click.call(this);};
+    },quickLook);
+    await page.route(origin+'/**',route=>route.fulfill({path:path.join(root,path.basename(new URL(route.request().url()).pathname))}));
+    await page.goto(modelUrl);
+    const button=page.locator('#ar-launcher button');
+    if(quickLook){
+      await button.click();assert.match(await page.evaluate(()=>window.lastQuickLook),/^blob:.*#allowsContentScaling=0$/);
+    }else{
+      await page.getByRole('status').filter({hasText:'AR Quick Look'}).waitFor();
+      assert.equal(await button.isDisabled(),true);
+      assert.equal(await page.locator('#ar-orbit').isVisible(),true);
+    }
+    assert.equal(await page.locator('video,[data-room-camera],#room-photo-choice').count(),0);await page.close();
+  }
+});
+
 test("standalone room shows design measurements and keeps theme independent of model size", async t => {
   const engine = process.env.BROWSER_ENGINE === "webkit" ? webkit : chromium;
   const executablePath = engine === chromium ? process.env.CHROMIUM_PATH : undefined;
@@ -40,16 +67,7 @@ test("standalone room shows design measurements and keeps theme independent of m
         const digits = text => text.replace(/[\u0660-\u0669]/g, char => String(char.charCodeAt(0) - 1632));
         const dimensions = digits(await metrics.innerText()).match(/[0-9]+/g);
         assert.deepEqual(dimensions, ["220", "85", "72"]);
-        for(const preset of ["linen","loft","none"]){
-          await page.locator("#scene-picker summary").click();
-          await page.locator(`[data-room-style="${preset}"]`).click();
-          assert.equal(await page.locator("#room-position").isVisible(),preset!=="none");
-          if(preset!=="none"){
-            await page.locator("#room-x").press("ArrowRight");
-            assert.match(await page.locator("#room-size").innerText(),/4.80/);
-          }
-          assert.deepEqual(digits(await metrics.innerText()).match(/[0-9]+/g),dimensions);
-        }
+        assert.equal(await page.locator('#scene-picker,#room-photo-choice,#room-position').count(),0);
         const expand = page.locator("#room-expand");
         await expand.click();
         assert.equal(await expand.getAttribute("aria-pressed"), "true");
@@ -71,16 +89,6 @@ test("standalone room shows design measurements and keeps theme independent of m
         await page.locator("#room-dimensions-dialog button").click();
         await page.locator("#room-share-shortcut").click();
         await page.locator("#room-qr svg").waitFor();
-        for(const id of ["1","2","3","4","5","6","7"]){
-          await page.locator("#room-photo-choice").selectOption(id);
-          await page.waitForFunction(id=>{
-            const photo=document.getElementById("room-photo");
-            return photo.src.endsWith("room-photo-"+id+".jpg")&&photo.complete&&photo.naturalWidth>0;
-          },id);
-        }
-        const before=await page.locator("#ar-orbit").evaluate(canvas=>canvas.style.translate);
-        await page.locator("#room-x").press("ArrowRight");
-        assert.notEqual(await page.locator("#ar-orbit").evaluate(canvas=>canvas.style.translate),before);
         await page.locator("#room-view-angle").selectOption("top");
         await page.locator("#room-explode").click();
         await page.locator("#room-share-view").check();
@@ -88,10 +96,10 @@ test("standalone room shows design measurements and keeps theme independent of m
         await page.locator('[data-share-option="explode"]').check();
         const selectedLink=await page.locator("#room-share-link").inputValue();
         assert.equal(new URL(selectedLink).searchParams.get("explode"),"1");
-        assert.equal(new URL(selectedLink).searchParams.get("photo"),"7");
+        assert.equal(new URL(selectedLink).searchParams.has("photo"),false);
         assert.equal(new URL(selectedLink).searchParams.get("view"),"top");
-        await page.goto(selectedLink);
-        assert.ok(await page.locator("#room-photo-credit").isVisible());
+        await page.goto(selectedLink.replace("#model=","&photo=7&scene=linen#model="));
+        assert.equal(await page.locator("#room-photo-credit").count(),0);
         assert.equal(await page.locator("#room-explode").getAttribute("aria-pressed"),"true");
         assert.ok(await page.locator("#room-dimensions").isVisible());
         assert.equal(await page.locator("#room-share-shortcut").isVisible(),false);

@@ -1896,9 +1896,15 @@ main:has(>#content>.platform-section-menu)>header{border-block-end-color:var(--a
 .platform-side-drawer{
   inline-size:min(360px,94vw);
   gap:.3rem;
-  overflow:clip;
+  overflow-x:hidden;
+  overflow-y:auto;
   padding:max(.4rem,env(safe-area-inset-top)) .65rem max(.4rem,env(safe-area-inset-bottom));
 }
+.platform-side-drawer>*{flex-shrink:0}
+.platform-side-drawer .platform-drawer-head{
+  position:sticky;inset-block-start:0;z-index:1;background:var(--card);
+}
+.platform-side-drawer .platform-drawer-link{scroll-margin-block:4rem 1rem}
 .platform-side-drawer h2{margin:.1rem 0}
 .platform-side-drawer>.platform-drawer-links{grid-template-columns:repeat(2,minmax(0,1fr))}
 .platform-drawer-links>h2{grid-column:1/-1}
@@ -2016,3 +2022,27 @@ main:has(>#content>.platform-section-menu)>header{border-block-end-color:var(--a
 
 .platform-signout-settings,.platform-drawer-signout,.platform-signout-dialog button{box-shadow:none;text-shadow:none}
 .platform-signout-settings:focus-visible,.platform-drawer-signout:focus-visible,.platform-signout-dialog button:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+
+/* Use the same control geometry in admin overlays, with room for translated actions. */
+:is(.platform-side-drawer,dialog[class^="platform-"]) :is(button,a[href]){
+  min-inline-size:0;overflow-wrap:anywhere;touch-action:manipulation;
+}
+:is(.platform-side-drawer,dialog[class^="platform-"]) :is(button,a[href],input,select):focus-visible{
+  outline:2px solid var(--ui-accent,Highlight);outline-offset:2px;
+}
+.platform-side-drawer .platform-drawer-link[aria-current="page"]{
+  border-inline-start:3px solid var(--ui-accent);color:var(--text);
+}
+:is(.platform-signout-dialog,.platform-company-edit-dialog,.platform-language-dialog){
+  overscroll-behavior:contain;scroll-padding-block:1rem;overflow:auto;
+  max-block-size:calc(100dvh - max(1.5rem,env(safe-area-inset-top)) - env(safe-area-inset-bottom));
+}
+.platform-signout-dialog form>button,.platform-company-edit-dialog form>button{min-block-size:44px;white-space:normal}
+@media(max-width:360px){
+  .platform-signout-dialog form,.platform-company-card-v2 .platform-company-edit-dialog form{
+    grid-template-columns:minmax(0,1fr);
+  }
+}
+@media(forced-colors:active){
+  .platform-side-drawer .platform-drawer-link[aria-current="page"]{border-color:Highlight}
+}

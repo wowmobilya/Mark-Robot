@@ -29,6 +29,12 @@ jobs:
           python-version: '3.13'
           cache: pip
           cache-dependency-path: tests/requirements-pdf.txt
+      - name: Verify the CAD shortcut guide bundle
+        working-directory: modules/cad/react-native
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run build
+          git diff --exit-code -- ../shortcut-guide.web.mjs ../shortcut-guide.LICENSE.txt
       - name: Install pinned dependencies without lifecycle scripts
         run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Install server verification dependencies
@@ -72,7 +78,7 @@ jobs:
         if: ${{ !cancelled() && steps.browser_ready.outcome == 'success' }}
         timeout-minutes: 2
         # Synthetic browser fixtures with local assets; no live account or credentials.
-        run: node --test tests/touch-keyboard.browser.cjs tests/dashboard-startup.browser.cjs tests/owner-recovery.browser.cjs tests/call-entrypoints.browser.cjs tests/platform-support.browser.cjs tests/support-settings.browser.cjs tests/company-join.browser.cjs tests/chat-layout.browser.cjs tests/chat-reentry.browser.cjs tests/chat-drafts.browser.cjs tests/chat-timeline.browser.cjs tests/chat-polls.browser.cjs tests/chat-entry.browser.cjs
+        run: node --test tests/touch-keyboard.browser.cjs tests/dashboard-startup.browser.cjs tests/shell-filters.browser.cjs tests/admin-mobile-controls.browser.cjs tests/owner-recovery.browser.cjs tests/call-entrypoints.browser.cjs tests/platform-support.browser.cjs tests/support-settings.browser.cjs tests/company-join.browser.cjs tests/chat-layout.browser.cjs tests/chat-reentry.browser.cjs tests/chat-drafts.browser.cjs tests/chat-timeline.browser.cjs tests/chat-polls.browser.cjs tests/chat-entry.browser.cjs
       - name: Verify founder navigation, preferences, company branding and deferred finance startup
         if: ${{ !cancelled() && steps.browser_ready.outcome == 'success' }}
         timeout-minutes: 2
@@ -94,7 +100,7 @@ jobs:
         run: node --test --test-concurrency=2 tests/workflow-workspace.browser.cjs tests/mark-help.browser.cjs tests/mark-voice-consistency.browser.cjs tests/platform-server-robot.browser.cjs tests/platform-mark-speech.browser.cjs tests/workflow-entrypoints.browser.cjs tests/cad-workspace.browser.cjs tests/cad-cloud-entry.browser.cjs tests/platform-manufacturing.browser.cjs tests/manufacturing-entrypoints.browser.cjs
       - name: Verify photo matching, calibrated parts and rendering
         if: ${{ !cancelled() && steps.browser_ready.outcome == 'success' }}
-        run: node --test tests/designer-photo-reference.browser.cjs tests/designer-photo-render.browser.cjs tests/designer-navigation.browser.cjs tests/designer-chair-photo.browser.cjs tests/designer-chair-voice.browser.cjs tests/designer-isolation.browser.cjs tests/workshop-ideas.browser.cjs tests/timber-plan.browser.cjs tests/designer-template-finder.browser.cjs tests/designer-catalogue-lookup.browser.cjs mark-designer/tests/catalog-scene.browser.cjs tests/cad-catalog-image.browser.cjs
+        run: node --test tests/designer-photo-reference.browser.cjs tests/designer-photo-render.browser.cjs tests/designer-navigation.browser.cjs mark-designer/tests/studio-stages.browser.cjs tests/designer-chair-photo.browser.cjs tests/designer-chair-voice.browser.cjs tests/designer-isolation.browser.cjs tests/workshop-ideas.browser.cjs tests/timber-plan.browser.cjs tests/designer-template-finder.browser.cjs tests/designer-catalogue-lookup.browser.cjs mark-designer/tests/catalog-scene.browser.cjs tests/cad-catalog-image.browser.cjs
       - name: Verify commercial chat, live order privacy, voice, location and Mark guide
         if: ${{ !cancelled() && steps.browser_ready.outcome == 'success' }}
         timeout-minutes: 4

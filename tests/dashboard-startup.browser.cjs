@@ -1,10 +1,11 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
 const path=require('node:path');
-const {chromium}=require('playwright');
+const {chromium,webkit}=require('playwright');
 
 test('fresh dashboard keeps robot identity in the card and loads Google only for account connection',async t=>{
- const root=path.resolve(__dirname,'..'),browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
+ const root=path.resolve(__dirname,'..'),engine=process.env.BROWSER_ENGINE==='webkit'?webkit:chromium;
+ const browser=await engine.launch(engine===chromium?{executablePath:process.env.CHROMIUM_PATH}:{});
  t.after(()=>browser.close());
  const page=await browser.newPage({viewport:{width:390,height:844},serviceWorkers:'block'});
  let googleRequests=0;
@@ -24,6 +25,16 @@ test('fresh dashboard keeps robot identity in the card and loads Google only for
  assert.equal(await page.locator('.navbar #navLogo,.navbar #navTitle,.navbar .wf-nav-wordmark>bdi').count(),0);
  assert.equal(await page.locator('#wfCartHeaderButton').count(),1);
  assert.equal(await page.locator('script[src*="statement"]:not([defer])').count(),0);
+ const entry=page.locator('#page-dashboard .wf-sales-six-actions button.stat-card').first();
+ for(const width of [320,820,1440]){
+   await page.setViewportSize({width,height:900});
+   const indicator=await entry.evaluate(el=>{
+     const style=getComputedStyle(el,'::after');
+     return [style.display,style.inlineSize,style.pointerEvents,getComputedStyle(el).minHeight];
+   });
+   assert.deepEqual(indicator.slice(0,3),['block','6px','none']);
+   assert.ok(parseFloat(indicator[3])>=44);
+ }
  assert.equal(googleRequests,0);
  await page.evaluate(()=>wfDriveLoadGIS());
  assert.equal(googleRequests,1);

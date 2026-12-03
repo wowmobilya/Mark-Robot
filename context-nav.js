@@ -9,9 +9,13 @@
  const home=document.createElement('button');home.type='button';home.className='wf-context-home';home.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m3 10 9-7 9 7v11h-6v-7H9v7H3Z"/></svg>';home.onclick=()=>{const page=homeRoute();if(page)window.showPage(page);};dock.append(home);document.body.append(dock);
  function homeRoute(){const access=window.WFAccountAccess,page=access?.initialRoute?access.initialRoute('dashboard'):'dashboard';return page&&(!access||access.canRoute(page))?page:null;}
  let current=null,queued=false;
- function sync(){queued=false;const next=compactDock.matches?null:(entries.find(item=>item.section.classList.contains('active'))||null);
+ function sync(){queued=false;
+  const active=entries.find(item=>item.section.classList.contains('active'));
+  const next=compactDock.matches?null:active||null;
+  const focusedFilter=active?.bar.contains(document.activeElement)?document.activeElement:null;
   if(current!==next){if(current)current.anchor.after(current.bar);current=next;if(current)dock.append(current.bar);}
   if(dock.hidden===!!current)dock.hidden=!current;
+  if(focusedFilter&&document.activeElement!==focusedFilter&&focusedFilter.getClientRects().length)focusedFilter.focus({preventScroll:true});
   if(root.classList.contains('wf-context-nav-open')!==!!current)root.classList.toggle('wf-context-nav-open',!!current);
   const lang=root.lang||'ar',labels={ar:['تصنيفات القسم','الرئيسية'],en:['Section filters','Home'],tr:['Bölüm filtreleri','Ana sayfa'],fr:['Filtres de section','Accueil'],ru:['Фильтры раздела','Главная']}[lang]||['Section filters','Home'];
   if(dock.getAttribute('aria-label')!==labels[0])dock.setAttribute('aria-label',labels[0]);
@@ -19,12 +23,23 @@
   if(home.title!==labels[1])home.title=labels[1];
   const homePage=homeRoute();if(home.hidden!==!homePage)home.hidden=!homePage;if(home.disabled!==!homePage)home.disabled=!homePage;
   if(homePage){if(home.getAttribute('data-page')!==homePage)home.setAttribute('data-page',homePage);}else if(home.hasAttribute('data-page'))home.removeAttribute('data-page');
-  if(!current)return;
+  if(!active)return;
   const state=typeof S==='object'?S:{};
-  current.bar.querySelectorAll('.co-stat-pill').forEach(pill=>{const value=pill.getAttribute('onclick')?.match(/'([^']+)'/)?.[1];const selected=value===(state[current.key]||'all');if(pill.classList.contains('active')!==selected)pill.classList.toggle('active',selected);if(pill.getAttribute('aria-pressed')!==String(selected))pill.setAttribute('aria-pressed',String(selected));});
+  active.bar.querySelectorAll('.co-stat-pill').forEach(pill=>{const value=pill.getAttribute('onclick')?.match(/'([^']+)'/)?.[1];const selected=value===(state[active.key]||'all');if(pill.classList.contains('active')!==selected)pill.classList.toggle('active',selected);if(pill.getAttribute('aria-pressed')!==String(selected))pill.setAttribute('aria-pressed',String(selected));});
  }
  function schedule(){if(!queued){queued=true;requestAnimationFrame(sync);}}
  for(const item of entries){
+  item.bar.addEventListener('keydown',event=>{
+    if(event.altKey||event.ctrlKey||event.metaKey||event.shiftKey)return;
+    if(!['ArrowRight','ArrowLeft','Home','End'].includes(event.key))return;
+    const controls=Array.from(item.bar.querySelectorAll('.co-stat-pill')).filter(pill=>pill.getClientRects().length&&!pill.matches(':disabled,[aria-disabled="true"]'));
+    const index=controls.indexOf(event.target);if(index<0)return;
+    const forward=(event.key==='ArrowRight')===(getComputedStyle(item.bar).direction==='ltr');
+    let nextIndex=(index+(forward?1:-1)+controls.length)%controls.length;
+    if(event.key==='Home')nextIndex=0;
+    if(event.key==='End')nextIndex=controls.length-1;
+    event.preventDefault();controls[nextIndex].focus();
+  });
   for(const pill of item.bar.querySelectorAll('.co-stat-pill')){pill.setAttribute('role','button');pill.tabIndex=0;pill.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();pill.click();}});pill.addEventListener('click',schedule);}
   new MutationObserver(schedule).observe(item.section,{attributes:true,attributeFilter:['class']});
  }

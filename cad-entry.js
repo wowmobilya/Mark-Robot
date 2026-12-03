@@ -1,12 +1,53 @@
 /* Mark CAD in the ordinary company router, fenced to the verified actor. */
 (function(root){
  'use strict';
- const doc=root.document;if(!doc||!root.WFOperations||!root.WFCadWorkspace)return;
+ const doc=root.document;if(!doc||!root.WFOperations)return;
  const assetBase=doc.currentScript?.src||doc.baseURI;
  const title={ar:'مارك كاد',en:'Mark CAD',tr:'Mark CAD',fr:'Mark CAD',ru:'Mark CAD'};
  const subtitle={ar:'ارسم القطع، راجع الأبعاد، وجهّز المواد للموديل.',en:'Draw parts, check dimensions and prepare model materials.',tr:'Parçaları çizin, ölçüleri kontrol edin ve model malzemelerini hazırlayın.',fr:'Dessinez les pièces, vérifiez les dimensions et préparez les matières du modèle.',ru:'Нарисуйте детали, проверьте размеры и подготовьте материалы модели.'};
  let page,instance=null,drawingOrigin='dashboard',toolbarExit=false;
  const denied=()=>Object.assign(Error('ACCESS_DENIED'),{code:'ACCESS_DENIED'});
+ const loaderCopy={
+  ar:['جارٍ فتح مساحة الرسم…','تعذّر تحميل أدوات الرسم.','إعادة المحاولة','رجوع','يتطلب فتح الرسم مساحة عمل مصرحاً بها.'],
+  en:['Opening the drawing workspace…','Drawing tools could not be loaded.','Retry','Back','An authorized workspace is required to open this drawing.'],
+  tr:['Çizim alanı açılıyor…','Çizim araçları yüklenemedi.','Tekrar dene','Geri','Çizimi açmak için yetkili bir çalışma alanı gerekir.'],
+  fr:['Ouverture de l’espace de dessin…','Impossible de charger les outils de dessin.','Réessayer','Retour','Un espace de travail autorisé est requis pour ouvrir le dessin.'],
+  ru:['Открывается рабочая область…','Не удалось загрузить инструменты чертежа.','Повторить','Назад','Для чертежа требуется доступ к рабочему пространству.']
+ };
+ const runtimeTemplate=doc.querySelector('#cad-runtime-scripts');
+ let entryState='',entryTicket=0;
+ async function loadRuntime(){
+   const {loadCadRuntime}=await import(new URL('modules/cad/runtime-loader.mjs?v=426',assetBase));
+   return loadCadRuntime();
+ }
+ function showEntryState(state){
+  entryState=state;
+  const words=loaderCopy[root.WFOperations.locale()]||loaderCopy.en;
+  const status=doc.createElement('p');status.setAttribute('role','status');if(state==='locked')status.className='cad-locked';
+  status.textContent=words[state==='loading'?0:state==='failed'?1:4];
+  const back=doc.createElement('button');back.type='button';back.className='cad-button';back.textContent=words[3];
+  back.onclick=()=>root.showPage(root.WFAccountAccess?.canRoute?.(drawingOrigin)===false?'dashboard':drawingOrigin);
+  const panel=doc.createElement('section');panel.className='wf-cad';panel.append(status);
+  if(state==='failed'){
+    const retry=doc.createElement('button');retry.type='button';retry.className='cad-button cad-primary';
+    retry.textContent=words[2];retry.onclick=enter;panel.append(retry);
+  }
+  panel.append(back);page.body.replaceChildren(panel);
+ }
+ function enter(){
+  if(!page?.page.classList.contains('active'))return;
+  if(instance){instance.refreshScope();return;}
+  if(!scope()){entryTicket++;showEntryState('locked');return;}
+  const ready=root.WFCadWorkspace&&(!runtimeTemplate||root.WFCadRecipe&&root.WFCadCloud);
+  if(ready){entryState='';mount();return;}
+  const ticket=++entryTicket;
+  showEntryState('loading');
+  loadRuntime().then(()=>{
+    if(ticket===entryTicket&&page.page.classList.contains('active'))enter();
+  },()=>{
+    if(ticket===entryTicket&&page.page.classList.contains('active'))showEntryState(scope()?'failed':'locked');
+  });
+ }
  function scope(){
   const access=root.WFAccountAccess,local=access?.service?.getSnapshot?.().currentAccount,c=root.WFCloud?.getSnapshot?.();
   if(doc.documentElement.dataset.wfAccountState!=='ready'||!local||local.status!=='active'||!root.WFAccountPolicy.canRoute(local,'cad')||
@@ -77,7 +118,12 @@
   }});
   const dispose=instance.dispose;instance.dispose=()=>{live=false;dispose();};
  }
- page=root.WFOperations.register({id:'cad',canvasNavigation:true,title,subtitle,parent:'dashboard',onEnter:mount,onLanguage:()=>instance?.updateLanguage(root.WFOperations.locale())});
+ page=root.WFOperations.register({id:'cad',canvasNavigation:true,title,subtitle,parent:'dashboard',onEnter:enter,onLanguage:()=>{
+   if(instance)instance.updateLanguage(root.WFOperations.locale());else if(entryState)showEntryState(entryState);
+ }});
+ const resumeAuthorized=()=>{if(entryState==='locked'&&scope())enter();};
+ for(const name of ['wf-cloud-session-change','wf-account-access-change'])root.addEventListener(name,resumeAuthorized);
+ new MutationObserver(resumeAuthorized).observe(doc.documentElement,{attributes:true,attributeFilter:['data-wf-account-state']});
  const exitCopy={
   ar:['مغادرة مساحة الرسم؟','يمكنك متابعة الرسم أو العودة إلى الصفحة السابقة.','لديك تعديلات غير محفوظة. ستفقدها إذا غادرت الآن.','متابعة الرسم','مغادرة الرسم','مغادرة دون حفظ'],
   en:['Leave the drawing workspace?','Continue drawing or return to the previous page.','Your unsaved changes will be lost if you leave now.','Continue drawing','Leave drawing','Leave without saving'],
@@ -146,7 +192,10 @@
   (page.body.querySelector('.wf-cad')||page.body).append(dialog);
   exitDialog=dialog;dialog.showModal();return false;
  };
- new MutationObserver(()=>{if(!page.page.classList.contains('active')&&instance){if(exitDialog?.open)exitDialog.close();instance.dispose();instance=null;}}).observe(page.page,{attributes:true,attributeFilter:['class']});
+ new MutationObserver(()=>{if(!page.page.classList.contains('active')){
+   entryTicket++;entryState='';
+   if(instance){if(exitDialog?.open)exitDialog.close();instance.dispose();instance=null;}
+ }}).observe(page.page,{attributes:true,attributeFilter:['class']});
  const beforeUnload=e=>{if(instance?.hasUnsavedChanges()){e.preventDefault();e.returnValue='';}};root.addEventListener('beforeunload',beforeUnload);
  root.addEventListener('pagehide',()=>{instance?.dispose();instance=null;});
  const updateGuard=()=>root.WFAppUpdates?.registerGuard?.('furniture-cad',()=>!!instance?.hasUnsavedChanges());

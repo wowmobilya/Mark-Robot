@@ -22,6 +22,9 @@
 الملفات|Files|Dosyalar|Fichiers|Файлы
 مارك ديزاينر|Mark Designer|Mark Designer|Mark Designer|Mark Designer
 أدوات التصميم|Design tools|Tasarım araçları|Outils de conception|Инструменты
+مراجعة القطع|Review parts|Parçaları incele|Vérifier les pièces|Проверить детали
+مراجعة ملفات التصدير|Review export files|Dışa aktarım dosyalarını incele|Vérifier les fichiers d’export|Проверить файлы экспорта
+مراجعة الأبعاد والتجميع|Review dimensions and assembly|Ölçüleri ve montajı incele|Vérifier les dimensions et l’assemblage|Проверить размеры и сборку
 خيارات مارك|Mark settings|Mark ayarları|Options de Mark|Настройки Марка
 الرجوع إلى المعاينة|Back to preview|Önizlemeye dön|Revenir à l’aperçu|К просмотру
 العودة إلى مارك|Back to Mark|Mark’a dön|Revenir à Mark|Вернуться к Марку

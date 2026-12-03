@@ -5,7 +5,6 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="referrer" content="no-referrer">
   <title>عرض الموديل في غرفتي · مارك ديزاينر</title>
-  <link rel="stylesheet" href="./designer-dialogs.css?v=409">
   <style>
     :root {
       color-scheme: light;
@@ -70,7 +69,6 @@
       .room-layout { grid-template-columns: minmax(0, 1fr) minmax(17rem, 21rem); }
       #ar-orbit { block-size: clamp(23rem, 57vh, 36rem); }
     }
-  #room-position{border:1px solid var(--border);border-radius:.8rem;margin:.8rem 0;padding:.8rem}#room-position label{display:grid;gap:.3rem}#room-position input{width:100%;min-height:36px;accent-color:#34745f}#room-size{display:block;margin-block:.4rem}
     #room-expand { min-height:44px; font:inherit; padding:.5rem 1rem; border:1px solid var(--border); border-radius:.75rem; background:var(--surface); color:var(--ink); }
     html[data-immersive] figure { position:fixed; inset:0; z-index:5; border:0; border-radius:0; }
     html[data-immersive] #ar-orbit { block-size:100dvh; border-radius:0; }
@@ -95,7 +93,7 @@
     .viewport-tools button:hover { border-color: var(--accent); }
     .room-controls { display: grid; gap: .8rem; }
     .room-controls select { inline-size: 100%; }
-    #ar-measurements, #room-position { margin: 0; }
+    #ar-measurements { margin: 0; }
     #ar-measurements { background: var(--paper); padding: .65rem .8rem; border-radius: .75rem; }
     #room-share-panel { padding: .65rem .8rem; }
     #room-share-panel summary { cursor: pointer; line-height: 2; font-weight: 650; }
@@ -138,15 +136,6 @@
     .studio-render summary { cursor:pointer; font-weight:700; line-height:2; }
     .studio-render img { display:block; width:100%; height:auto; margin-block:.65rem; border-radius:.7rem; }
 
-    .scene-picker { border:1px solid var(--border); border-radius:.9rem; background:var(--surface); padding:.7rem; }
-    .scene-picker summary { cursor:pointer; font-weight:700; min-block-size:44px; padding:.4rem; }
-    #scene-current { display:block; color:var(--accent); font-size:.83rem; padding-inline-start:1.1rem; }
-    .scene-options { display:grid; gap:.35rem; }
-    .scene-options button { display:flex; align-items:center; gap:.65rem; text-align:start; background:var(--paper); color:var(--ink); border:1px solid var(--border); }
-    .scene-options button[aria-pressed=true] { border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent); }
-    .scene-options i { width:1.6rem; height:1.6rem; border-radius:.5rem; background:linear-gradient(135deg,#c8d0c3 50%,#f6f1dc 50%); flex:none; }
-    [data-room-style=linen] i { background:linear-gradient(135deg,#e9dfcd 50%,#ae8354 50%); }
-    [data-room-style=loft] i { background:linear-gradient(135deg,#636963 50%,#694832 50%); }
     #room-empty:not([hidden]) { min-height:clamp(16rem,55dvh,36rem); display:grid; align-content:center; justify-items:center; text-align:center; gap:.6rem; padding:1.3rem; }
     #room-empty strong { font-size:1.3rem; }
     html[data-room-empty] #ar-orbit,html[data-room-empty] #orbit-help,html[data-room-empty] .room-controls { display:none; }
@@ -157,7 +146,6 @@
     .room-layout { gap:clamp(1rem,2vw,1.75rem); }
     .room-controls { gap:1rem; }
     .viewport-tools { gap:.65rem; }
-    .scene-options { gap:.6rem; }
     #orbit-help { gap:.85rem; }
     #room-share-panel[open] { display:grid; gap:.65rem; }
     #room-share-panel[open] > p { margin-block:.55rem; }
@@ -170,12 +158,10 @@
     }
 
     .room-canvas-stage{position:relative;overflow:hidden;isolation:isolate;border-radius:inherit}
-    #room-photo{position:absolute;inset:0;inline-size:100%;block-size:100%;object-fit:cover;object-position:center;pointer-events:none}
     #ar-orbit{position:relative}
     #room-dimensions-dialog{border:1px solid var(--border);border-radius:1rem;padding:1.25rem;background:var(--surface);color:var(--ink);max-inline-size:min(92vw,30rem)}
     #room-dimensions-dialog p{margin-block:.65rem}
     #room-dimensions-dialog::backdrop{background:#101c18aa}
-    #room-photo-source{color:inherit;text-decoration:underline}
 
     #room-part-choice { display:block; width:100%; margin-block:.55rem; }
     #room-part-plan:not([hidden]) { display:block; width:100%; height:clamp(90px,25dvh,220px); }
@@ -186,12 +172,16 @@
     .room-recipient-options input { inline-size:1.1rem; block-size:1.1rem; accent-color:var(--accent); flex:none; }
     .room-layout [hidden] { display:none !important; }
     html[data-room-simple] .room-layout { grid-template-columns:minmax(0,1fr); }
-    #room-photo-credit { background:var(--surface); padding:.35rem .85rem; font-size:.82rem; }
-    html[data-immersive] #room-photo-credit { position:absolute; inset:.5rem .75rem auto; z-index:2; border-radius:.7rem; width:fit-content; }
 
+    #room-ar-entry { display:grid; align-items:start; gap:.45rem; max-inline-size:34rem; padding:.75rem 1rem; background:var(--surface); border:1px solid var(--border); border-radius:1rem; }
+    #room-ar-entry .room-action { grid-row:1; }
+    #ar-launcher { display:grid; justify-items:start; gap:.35rem; }
+    #ar-launcher [role=status]:empty { display:none; }
+    #room-ar-entry[hidden],html[data-room-empty] #room-ar-entry { display:none; }
+    @media(max-width:40rem){ #room-ar-entry { inline-size:100%; } }
   </style>
   <script src="./orbit.js?v=408" defer></script>
-  <script src="./room-ar.js?v=425-ar" defer></script>
+  <script src="./room-ar.js?v=426-ar" defer></script>
 </head>
 <body>
   <main>
@@ -202,7 +192,11 @@
           <g class="studio-eye"><use href="../../assets/mark-face.svg#eye" transform="translate(426 147.84)"/></g>
           <path class="studio-mouth" d="M274 252.72Q300 273.72 326 252.72" fill="none" stroke="#171923" stroke-width="9" stroke-linecap="round"/>
         </svg>
-        <div><strong>مارك كاد</strong><h1>استوديو عرض الأثاث</h1></div>
+        <div><strong>مارك كاد</strong><h1>معاينة الأثاث في غرفتي</h1></div>
+      </div>
+      <div id="room-ar-entry">
+        <p id="room-ar-guide">على الأجهزة الداعمة لتتبّع الأرضية، وجّه الكاميرا نحو الأرض ثم المس موضع القطعة لعرضها بحجم التصميم.</p>
+        <div class="room-action"><svg class="room-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 7.5h4L10 5h4l2 2.5h4a1 1 0 0 1 1 1V18a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8.5a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="3.25"/></svg><div id="ar-launcher"></div></div>
       </div>
     </header>
     <div class="room-layout">
@@ -213,11 +207,9 @@
           <button type="button" id="room-demo">جرّب قطعة نموذجية</button>
         </div>
         <div class="room-canvas-stage">
-          <img id="room-photo" alt="" hidden>
           <canvas id="ar-orbit" tabindex="0" aria-label="معاينة القطعة ثلاثية الأبعاد" aria-describedby="orbit-help"></canvas>
         </div>
-        <p id="room-photo-credit" hidden>تركيب بصري تقريبي. <a id="room-photo-source" target="_blank" rel="noopener">اعتماد الصورة وترخيصها</a></p>
-        <figcaption id="orbit-help"><span>اسحب لتدوير المشهد</span><div class="viewport-tools" role="group" aria-label="زاوية العرض والتقريب">
+        <figcaption id="orbit-help"><span>معاينة ثلاثية الأبعاد · اسحب لتدوير القطعة</span><div class="viewport-tools" role="group" aria-label="زاوية العرض والتقريب">
             <select id="room-view-angle" aria-label="اتجاه النظر">
               <option value="orbit">منظور حر</option><option value="top">علوي +Z</option>
               <option value="bottom">سفلي −Z</option><option value="front">أمامي</option><option value="side">جانبي</option>
@@ -249,8 +241,7 @@
             <label><input type="checkbox" data-share-option="dimensions"> أبعاد التصميم</label>
             <label><input type="checkbox" data-share-option="parts"> مخططات القطع ومقاساتها</label>
             <label><input type="checkbox" data-share-option="explode"> التفكيك وإعادة التجميع</label>
-            <label><input type="checkbox" data-share-option="scenes"> تبديل الغرفة وتحريك القطعة</label>
-            <label><input type="checkbox" data-share-option="ar"> المعاينة بالكاميرا</label>
+            <label><input type="checkbox" data-share-option="ar"> وضع القطعة على أرض الغرفة بالواقع المعزز</label>
             <label><input type="checkbox" data-share-option="export"> حفظ صورة</label>
           </fieldset>
           <input id="room-share-link" type="url" readonly aria-label="رابط معاينة القطعة">
@@ -260,30 +251,6 @@
           <div id="room-qr"></div>
           <p id="room-share-status" role="status"></p>
         </details>
-        <details class="scene-picker" id="scene-picker">
-          <summary>بيئة العرض <span id="scene-current">القطعة وحدها</span></summary>
-          <div class="scene-options" role="group" aria-label="اختر بيئة العرض">
-            <button type="button" data-room-style="none" aria-pressed="true"><i aria-hidden="true"></i>القطعة وحدها</button>
-            <button type="button" data-room-style="linen" aria-pressed="false"><i aria-hidden="true"></i>صالة الكتان والبلوط</button>
-            <button type="button" data-room-style="loft" aria-pressed="false"><i aria-hidden="true"></i>استوديو الجوز والفحم</button>
-          </div>
-        </details>
-        <select id="room-style" hidden aria-label="بيئة العرض"><option value="none">القطعة وحدها</option><option value="linen">صالة الكتان والبلوط</option><option value="loft">استوديو الجوز والفحم</option></select>
-        <label id="room-photo-label" for="room-photo-choice">غرف مصوّرة</label>
-        <select id="room-photo-choice">
-          <option value="">بدون صورة</option>
-          <option value="1">صالة بأريكة زرقاء</option><option value="2">شقة مونتريال</option>
-          <option value="3">صالة في فيكتوريا</option><option value="4">صالة شقة عصرية</option>
-          <option value="5">صالة بإطلالة خضراء</option><option value="6">صالة بمدفأة</option>
-          <option value="7">صالة مع ركن دراسة</option>
-        </select>
-        <fieldset id="room-position" hidden><legend>موضع القطعة داخل الغرفة الافتراضية</legend>
-          <label>يمين / يسار <input id="room-x" type="range" min="-100" max="100" value="0"></label>
-          <label>أمام / خلف <input id="room-y" type="range" min="-100" max="100" value="0"></label>
-          <output id="room-size"></output>
-        </fieldset>
-        <p id="room-ar-guide">على الأجهزة الداعمة لتتبّع الأرضية، وجّه الكاميرا نحو الأرض ثم المس موضع القطعة لعرضها بحجم التصميم.</p>
-        <div class="room-action"><svg class="room-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 7.5h4L10 5h4l2 2.5h4a1 1 0 0 1 1 1V18a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8.5a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="3.25"/></svg><div id="ar-launcher"></div></div>
       </section>
     </div>
   </main>

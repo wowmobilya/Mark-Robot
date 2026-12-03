@@ -455,25 +455,31 @@ test('phone sofa exports a decodable moving turntable without changing the live 
   if(process.env.CAD_TURNTABLE_SAMPLE)await file.saveAs(process.env.CAD_TURNTABLE_SAMPLE+'.'+file.suggestedFilename().split('.').at(-1));
   const decoded=await page.evaluate(async ({base64,extension})=>{
     const video=document.createElement('video');video.muted=true;video.playsInline=true;
-    video.src='data:video/'+extension+';base64,'+base64;
+    const url=URL.createObjectURL(new Blob([Uint8Array.from(atob(base64),c=>c.charCodeAt(0))],{type:'video/'+extension}));
     const surface=document.createElement('canvas');surface.width=96;surface.height=54;
     const ctx=surface.getContext('2d',{willReadFrequently:true});
-    function frame(at){
+    function decodedEvent(event,action){
       return new Promise((resolve,reject)=>{
-        const timer=setTimeout(()=>reject(Error('video decode timed out')),7000);
-        function sample(_,meta){
-          if(meta.mediaTime<at){video.requestVideoFrameCallback(sample);return;}
-          clearTimeout(timer);ctx.drawImage(video,0,0,96,54);resolve(ctx.getImageData(0,0,96,54).data);
+        const timeout=setTimeout(()=>finish(Error('Video '+event+' timed out at '+video.currentTime+'s')),10000);
+        const ready=()=>finish(),failed=()=>finish(Error(video.error?.message||'Video decode failed'));
+        function finish(error){
+          clearTimeout(timeout);video.removeEventListener(event,ready);video.removeEventListener('error',failed);
+          if(error)reject(error);else resolve();
         }
-        video.requestVideoFrameCallback(sample);
+        video.addEventListener(event,ready);video.addEventListener('error',failed);action();
       });
     }
+    async function frame(at){
+      await decodedEvent('seeked',()=>{video.currentTime=at;});
+      ctx.drawImage(video,0,0,96,54);return ctx.getImageData(0,0,96,54).data;
+    }
     try{
-      await video.play();const a=await frame(.1),b=await frame(1.2);
+      await decodedEvent('loadeddata',()=>{video.src=url;});
+      const a=await frame(.1),b=await frame(1.2);
       let moving=0,foreground=0;
       for(let i=0;i<a.length;i+=4){if(Math.abs(a[i]-b[i])+Math.abs(a[i+1]-b[i+1])>35)moving++;if(a[i]<211&&a[i+1]<220)foreground++;}
       return {width:video.videoWidth,height:video.videoHeight,moving,foreground};
-    }finally{video.pause();video.removeAttribute('src');video.load();}
+    }finally{video.removeAttribute('src');video.load();URL.revokeObjectURL(url);}
   },{base64:bytes.toString('base64'),extension:file.suggestedFilename().split('.').at(-1)});
   assert.equal(decoded.width,960);assert.equal(decoded.height,540);
   assert.ok(decoded.moving>150&&decoded.foreground>200,JSON.stringify(decoded));

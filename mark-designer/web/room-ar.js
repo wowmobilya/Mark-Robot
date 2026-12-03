@@ -48,19 +48,74 @@
     const e=central+centralLength;u32(e,0x06054b50);u16(e+8,1);u16(e+10,1);u32(e+12,centralLength);u32(e+16,central);
     return new Blob([result],{type:'model/vnd.usdz+zip'});
   }
+  const daylight={direction:[.26,.91,.33],direct:[.7,.7,.7],ambient:[.48,.48,.48]};
+  function roomLighting(session){
+    let probe;
+    if(session.requestLightProbe){
+      try{session.requestLightProbe().then(result=>{probe=result;}).catch(()=>{});}catch{}
+    }
+    const light={direction:new Float32Array(3),direct:new Float32Array(3),ambient:new Float32Array(3)};
+    function irradiance(target,red,green,blue,factor,minimum,limit){
+      const values=[red,green,blue];
+      if(!values.every(n=>Number.isFinite(n)&&n>=0))return false;
+      const peak=Math.max(...values)*factor;
+      const gain=limit/(limit+peak);
+      for(let i=0;i<3;i++)target[i]=minimum+values[i]*factor*gain;
+      return true;
+    }
+    return (frame,reference)=>{
+      if(!probe||!frame.getLightEstimate)return daylight;
+      try{
+        const estimate=frame.getLightEstimate(probe);
+        if(!estimate)return daylight;
+        const sh=estimate.sphericalHarmonicsCoefficients;
+        // The first spherical harmonic is the rotation-independent ambient term.
+        if(!sh||!irradiance(light.ambient,sh[0],sh[1],sh[2],.282095,.08,1.3))return daylight;
+        const source=estimate.primaryLightDirection,intensity=estimate.primaryLightIntensity;
+        const basis=frame.getPose(probe.probeSpace,reference)?.transform.matrix;
+        if(!basis||!source||!intensity||!irradiance(light.direct,intensity.x,intensity.y,intensity.z,1,0,1.7)){
+          light.direct.fill(0);light.direction.set(daylight.direction);return light;
+        }
+        for(let i=0;i<3;i++)light.direction[i]=basis[i]*source.x+basis[4+i]*source.y+basis[8+i]*source.z;
+        const length=Math.hypot(...light.direction);
+        if(!Number.isFinite(length)||length<.001){light.direct.fill(0);light.direction.set(daylight.direction);}
+        else for(let i=0;i<3;i++)light.direction[i]/=length;
+        return light;
+      }catch{return daylight;}
+    };
+  }
   function renderer(gl,parts) {
     const shaders=[];
     const program=gl.createProgram();
     for(const [kind,source] of [[gl.VERTEX_SHADER,
-      'attribute vec3 position,normal,uvGrain;uniform mat4 projection,view,pose;varying float light;varying vec3 grain;void main(){gl_Position=projection*view*pose*vec4(position,1.);grain=uvGrain;light=.67+.33*max(0.,dot(normalize(mat3(pose)*normal),normalize(vec3(.3,1.,.5))));}'],
-      [gl.FRAGMENT_SHADER,'precision mediump float;varying float light;varying vec3 grain;uniform sampler2D surface;uniform vec2 period;uniform vec3 color;void main(){float tone=texture2D(surface,fract(grain.xy/period)).r-.502;gl_FragColor=vec4(color*(1.+tone*.32*grain.z)*light,1.);}']]){
+      `attribute vec3 position,normal,uvGrain;
+       uniform mat4 projection,view,pose; uniform vec3 lightDirection;
+       varying vec3 grain,eyeNormal,toEye,toLight;
+       void main(){
+         vec4 eye=view*pose*vec4(position,1.);
+         gl_Position=projection*eye; grain=uvGrain; toEye=-eye.xyz;
+         eyeNormal=mat3(view)*mat3(pose)*normal; toLight=mat3(view)*lightDirection;
+       }`],
+      [gl.FRAGMENT_SHADER,`precision mediump float;
+       varying vec3 grain,eyeNormal,toEye,toLight; uniform sampler2D surface;
+       uniform vec2 period,gloss; uniform vec3 color,directLight,ambientLight;
+       void main(){
+         vec3 n=normalize(eyeNormal), l=normalize(toLight), v=normalize(toEye);
+         vec3 halfVector=l+v; vec3 h=halfVector/max(.001,length(halfVector));
+         float diffuse=max(0.,dot(n,l));
+         float highlight=pow(max(0.,dot(n,h)),gloss.x)*gloss.y*diffuse;
+         float tone=texture2D(surface,grain.xy/period).r-.502;
+         vec3 albedo=pow(color,vec3(2.2))*(1.+tone*.45*grain.z);
+         vec3 linear=albedo*(ambientLight+directLight*diffuse)+directLight*highlight;
+         gl_FragColor=vec4(pow(clamp(linear,0.,1.),vec3(1./2.2)),1.);
+       }`]]){
       const shader=gl.createShader(kind);gl.shaderSource(shader,source);gl.compileShader(shader);shaders.push(shader);gl.attachShader(program,shader);
     }
     gl.linkProgram(program);
     if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
     gl.useProgram(program);gl.enable(gl.DEPTH_TEST);
     const p=gl.getAttribLocation(program,'position'),n=gl.getAttribLocation(program,'normal');
-    const uniforms=Object.fromEntries(['projection','view','pose','color','period','surface'].map(k=>[k,gl.getUniformLocation(program,k)]));
+    const uniforms=Object.fromEntries(['projection','view','pose','color','period','surface','lightDirection','ambientLight','directLight','gloss'].map(k=>[k,gl.getUniformLocation(program,k)]));
     gl.enableVertexAttribArray(p);gl.enableVertexAttribArray(n);
     const grainAttr=gl.getAttribLocation(program,'uvGrain'),textures=new Map();
     gl.enableVertexAttribArray(grainAttr);gl.uniform1i(uniforms.surface,0);
@@ -72,11 +127,13 @@
         gl.texImage2D(gl.TEXTURE_2D,0,gl.LUMINANCE,256,256,0,gl.LUMINANCE,gl.UNSIGNED_BYTE,orbitTexture(finish.kind));
         gl.generateMipmap(gl.TEXTURE_2D);textures.set(finish.kind,texture);
       }
-      return {buffer,grainBuffer,color,finish,count:vertices.length/6};
+      const gloss=finish.kind.includes('marble')?[76,.18]:finish.kind==='upholstery'?[7,.017]:finish.kind==='foam'?[4,.004]:[26,.045];
+      return {buffer,grainBuffer,color,finish,gloss,count:vertices.length/6};
     });
     return {
-      draw(view,pose){gl.uniformMatrix4fv(uniforms.projection,false,view.projectionMatrix);gl.uniformMatrix4fv(uniforms.view,false,view.transform.inverse.matrix);gl.uniformMatrix4fv(uniforms.pose,false,pose);
-        for(const part of buffers){gl.bindBuffer(gl.ARRAY_BUFFER,part.buffer);gl.vertexAttribPointer(p,3,gl.FLOAT,false,24,0);gl.vertexAttribPointer(n,3,gl.FLOAT,false,24,12);gl.bindBuffer(gl.ARRAY_BUFFER,part.grainBuffer);gl.vertexAttribPointer(grainAttr,3,gl.FLOAT,false,12,0);gl.bindTexture(gl.TEXTURE_2D,textures.get(part.finish.kind));gl.uniform2fv(uniforms.period,part.finish.period);gl.uniform3fv(uniforms.color,part.color);gl.drawArrays(gl.TRIANGLES,0,part.count);}},
+      draw(view,pose,lighting=daylight){gl.uniformMatrix4fv(uniforms.projection,false,view.projectionMatrix);gl.uniformMatrix4fv(uniforms.view,false,view.transform.inverse.matrix);gl.uniformMatrix4fv(uniforms.pose,false,pose);
+        gl.uniform3fv(uniforms.lightDirection,lighting.direction);gl.uniform3fv(uniforms.ambientLight,lighting.ambient);gl.uniform3fv(uniforms.directLight,lighting.direct);
+        for(const part of buffers){gl.bindBuffer(gl.ARRAY_BUFFER,part.buffer);gl.vertexAttribPointer(p,3,gl.FLOAT,false,24,0);gl.vertexAttribPointer(n,3,gl.FLOAT,false,24,12);gl.bindBuffer(gl.ARRAY_BUFFER,part.grainBuffer);gl.vertexAttribPointer(grainAttr,3,gl.FLOAT,false,12,0);gl.bindTexture(gl.TEXTURE_2D,textures.get(part.finish.kind));gl.uniform2fv(uniforms.period,part.finish.period);gl.uniform2fv(uniforms.gloss,part.gloss);gl.uniform3fv(uniforms.color,part.color);gl.drawArrays(gl.TRIANGLES,0,part.count);}},
       close(){buffers.forEach(b=>{gl.deleteBuffer(b.buffer);gl.deleteBuffer(b.grainBuffer);});textures.forEach(tex=>gl.deleteTexture(tex));shaders.forEach(s=>gl.deleteShader(s));gl.deleteProgram(program);}
     };
   }
@@ -116,15 +173,16 @@
     const hint=document.createElement('span'),scanHint=scanHints[lang]||scanHints.en;
     hint.textContent=scanHint;panel.append(hint);
     let session,drawing,hit,previous,placed,gl,anchor;
-    let placementVersion=0,placeRequested=false;
+    let placementVersion=0,placeRequested=false,anchorYawOffset=0;
     function releaseAnchor(){
       placementVersion++;
       anchor?.delete();
       anchor=undefined;
     }
-    function place(result){
+    function place(result,hitYaw){
       releaseAnchor();
       placed=previous;
+      anchorYawOffset=Math.atan2(placed[8],placed[10])-hitYaw;
       transform.x=transform.z=0;
       const version=placementVersion;
       if(result.createAnchor){
@@ -134,8 +192,8 @@
         }).catch(()=>{}); // Keep the measured floor pose on devices without anchors.
       }
     }
-    function upright(matrix){
-      const yaw=Math.atan2(matrix[8],matrix[10]),c=Math.cos(yaw),s=Math.sin(yaw);
+    function upright(matrix,yaw=Math.atan2(matrix[8],matrix[10])){
+      const c=Math.cos(yaw),s=Math.sin(yaw);
       return new Float32Array([c,0,-s,0,0,1,0,0,s,0,c,0,matrix[12],matrix[13],matrix[14],1]);
     }
     for(const [key,label,step] of [['x',words[6],.1],['z',words[7],.1],['yaw',words[2],Math.PI/12]]){
@@ -148,45 +206,61 @@
     overlay.style.visibility="hidden";document.body.append(overlay);
     const cleanup=()=>{releaseAnchor();hit?.cancel();drawing?.close();gl?.getExtension('WEBGL_lose_context')?.loseContext();overlay.remove();button.disabled=false;status.textContent='';};
     try{
-      session=await navigator.xr.requestSession('immersive-ar',{requiredFeatures:['hit-test'],optionalFeatures:['dom-overlay','local-floor','anchors'],domOverlay:{root:overlay}});
+      session=await navigator.xr.requestSession('immersive-ar',{requiredFeatures:['hit-test'],optionalFeatures:['dom-overlay','local-floor','anchors','light-estimation'],domOverlay:{root:overlay}});
+      const roomLight=roomLighting(session);
       session.addEventListener('end',cleanup,{once:true});if(session.domOverlayState)overlay.style.visibility="visible";
       gl=document.createElement('canvas').getContext('webgl',{alpha:true,xrCompatible:true});
       if(!gl)throw Error('WebGL unavailable');await gl.makeXRCompatible();
       const layer=new XRWebGLLayer(session,gl);session.updateRenderState({baseLayer:layer});
       const floor=await session.requestReferenceSpace('local-floor').catch(()=>null);
       const reference=floor||await session.requestReferenceSpace('local');
-      let stableAt=0,stablePoint=null;
+      let stableAt=0,lastHitTime=-Infinity,stablePoint=null,firstPoint=null,sampleCount=0;
+      reference.addEventListener?.('reset',()=>{
+        stablePoint=null;previous=null;placeRequested=false;
+        // A raw pose belongs to the old coordinate system. An anchor is resolved afresh each frame.
+        if(!anchor){releaseAnchor();placed=null;}
+      });
       hit=await session.requestHitTestSource({space:await session.requestReferenceSpace('viewer')});
       drawing=renderer(gl,parts);
       session.addEventListener('select',()=>{placeRequested=true;});
       function renderFrame(time,frame){
         session.requestAnimationFrame(renderFrame);
-        const camera=frame.getViewerPose(reference);
+        const viewer=frame.getViewerPose(reference),camera=viewer&&!viewer.emulatedPosition?viewer:null;
         previous=undefined;
-        let candidate;
+        let candidate,hitYaw;
         for(const result of camera?frame.getHitTestResults(hit):[]){
           const pose=result.getPose(reference);
           const matrix=pose?.transform.matrix;
-          if(!matrix||matrix[5]<.94||(floor&&Math.abs(matrix[13])>.22))continue;
-          previous=upright(matrix);
+          if(!matrix||pose.emulatedPosition||!matrix.every(Number.isFinite)||matrix[5]<.96||(floor&&Math.abs(matrix[13])>.22))continue;
+          hitYaw=Math.atan2(matrix[8],matrix[10]);
+          // Surface tangents can change heading between hits on the same floor.
+          // Keep the first heading while filtering centimetre-scale translation noise.
+          if(!stablePoint||time<lastHitTime||time-lastHitTime>250||
+              Math.hypot(matrix[12]-firstPoint[0],matrix[13]-firstPoint[1],matrix[14]-firstPoint[2])>.07){
+            stableAt=time;sampleCount=1;stablePoint=upright(matrix,hitYaw);
+            firstPoint=matrix.slice(12,15);
+          }else{
+            sampleCount++;
+            const weight=1/Math.min(sampleCount,6);
+            for(const axis of [12,13,14])stablePoint[axis]+=(matrix[axis]-stablePoint[axis])*weight;
+          }
+          lastHitTime=time;previous=new Float32Array(stablePoint);
           candidate=result;
           break;
         }
-        if(placeRequested && candidate)place(candidate);
+        if(!candidate)stablePoint=null;
+        else if(sampleCount>=3&&time-stableAt>=100&&
+            (placeRequested||(floor&&!placed&&time-stableAt>=850)))place(candidate,hitYaw);
         placeRequested=false;
-        if(floor&&!placed){
-          if(!previous)stablePoint=null;
-          else if(!stablePoint||Math.hypot(previous[12]-stablePoint[12],previous[13]-stablePoint[13],previous[14]-stablePoint[14])>.07){
-            stablePoint=previous;stableAt=time;
-          }else if(time-stableAt>=850)place(candidate);
-        }
         const trackedPose=anchor?frame.getPose(anchor.anchorSpace,reference):null;
-        const modelPose=anchor?(trackedPose&&upright(trackedPose.transform.matrix)):(placed||previous);
+        const tracked=trackedPose&&!trackedPose.emulatedPosition&&trackedPose.transform.matrix;
+        const modelPose=anchor?(tracked&&upright(tracked,Math.atan2(tracked[8],tracked[10])+anchorYawOffset)):(placed||previous);
         const guidance=placed&&modelPose?'':previous&&!placed?words[1]:scanHint;
         if(hint.textContent!==guidance)hint.textContent=guidance;
         gl.bindFramebuffer(gl.FRAMEBUFFER,layer.framebuffer);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+        const light=camera&&modelPose?roomLight(frame,reference):null;
         if(camera && modelPose)for(const view of camera.views){
-          const vp=layer.getViewport(view);gl.viewport(vp.x,vp.y,vp.width,vp.height);drawing.draw(view,adjustedPose(modelPose,transform));
+          const vp=layer.getViewport(view);gl.viewport(vp.x,vp.y,vp.width,vp.height);drawing.draw(view,adjustedPose(modelPose,transform),light);
         }
       }
       session.requestAnimationFrame(renderFrame);
@@ -224,89 +298,16 @@
     if(!Array.isArray(parts)||!parts.length||parts.length>256)throw Error('تعذّر قراءة قطع الموديل.');
     return {parts};
   }
-  // A cutaway room uses the same millimetre coordinate system as the furniture.
-  function furnishedRoom(furniture,style,horizontal,depth){
-    const [width,span,height]=furniture.dimensionsMm;
-    const w=Math.max(4800,width+1600),d=Math.max(3800,span+1400),h=Math.max(2700,height+400);
-    const x=furniture.center[0]-w/2-horizontal*(w-width-180)/2;
-    const y=furniture.center[1]-d/2-depth*(d-span-180)/2,z=furniture.floor;
-    const light=style==='linen',parts=[];
-    function box(id,a,b,c,dx,dy,dz,finish,finishColor){
-      parts.push({id,plane:'xy',origin:[x+a,y+b,z+c],outline:[[0,0],[dx,0],[dx,dy],[0,dy]],thickness:dz,finish,finishColor});
-    }
-    box('Floor',0,0,-35,w,d,35,light?'oak':'walnut');
-    box('Back',0,d,0,w,50,h,'paint',light?'#e9dfcd':'#636963');
-    box('Side',-45,0,0,45,d,h,'paint',light?'#c8c2af':'#484e4c');
-    box('Rug',w*.12,d*.12,-1,w*.76,d*.70,2,'upholstery',light?'#c6b398':'#9d9387');
-    for(let i=0;i<12;i++)box('Slat'+i,w*.04+i*66,d-30,0,35,30,h,light?'oak':'walnut');
-    const windowX=w*.57,windowWidth=w*.34,windowZ=h*.32,windowHeight=h*.54;
-    box('WindowFrame',windowX,d-47,windowZ,windowWidth,44,windowHeight,'walnut');
-    box('WindowGlass',windowX+36,d-52,windowZ+36,windowWidth-72,10,windowHeight-72,'paint',light?'#c5dbe3':'#8eb1c4');
-    box('WindowMullion',windowX+windowWidth/2-16,d-61,windowZ,32,16,windowHeight,'walnut');
-    box('WindowRail',windowX,d-62,windowZ+windowHeight*.38,windowWidth,15,34,'walnut');
-    box('WindowSill',windowX-20,d-103,windowZ-22,windowWidth+40,105,30,'oak');
-    box('Baseboard',0,d-18,0,w,18,90,'paint',light?'#f5eee4':'#333c36');
-    box('Console',w*.72,d-480,730,w*.22,410,55,light?'oak':'walnut');
-    for(const fraction of [.73,.92]){
-      for(const offset of [95,440])box('ConsoleLeg'+fraction+'-'+offset,w*fraction,d-offset,0,42,42,730,'walnut');
-    }
-    box('ArtFrame',w*.28,d-55,h*.42,w*.21,40,h*.38,'walnut');
-    box('ArtCanvas',w*.28+32,d-60,h*.42+32,w*.21-64,12,h*.38-64,'paint',light?'#ad7055':'#c6b788');
-    const room=orbitMesh({parts});
-    return {...room,parts:[...room.parts.map(part=>({...part,offset:[0,0,0]})),...furniture.parts]};
-  }
   function orbitPreview(canvas,spec,measurement){
     const mesh=orbitMesh(spec,spec.cadBases),draw=orbitGPU(canvas)||orbitSoftware(canvas);
     if(measurement && mesh.parts.length){
       const format=new Intl.NumberFormat('ar',{maximumFractionDigits:2});
       measurement.textContent=mesh.dimensionsMm.map((mm,i)=>['العرض','العمق','الارتفاع'][i]+' '+format.format(mm/10)+' سم').join(' · ');
     }
-    let photoShift=[0,0],photo=null,explode=0;
-    let scene=mesh,yaw=-.9,pitch=.47,drag=null,queued=false,zoom=1;
+    let explode=0;
+    const scene=mesh;
+    let yaw=-.9,pitch=.47,drag=null,queued=false,zoom=1;
     if(measurement){
-      const style=document.getElementById('room-style'),panel=document.getElementById('room-position');
-      const photoChoice=document.getElementById('room-photo-choice');
-      const photoImage=document.getElementById('room-photo');
-      const credit=document.getElementById('room-photo-credit');
-      const photoSources=['Living_room_(Unsplash).jpg','Furnished_living_room._(Unsplash).jpg','Living_Room.jpg','Livingroom.jpg','Modern_living_room_with_stylish_furniture_and_a_view_of_the_outdoors_in_a_cozy_apartment_setting.jpg','Living_room_area.jpg','Modern_Living_Room.jpg'];
-      const photoCredits=['Jarosław Ceborski · CC0','Stephen Di Donato · CC0','Tim Collins · CC BY-SA 3.0','IFERREIRO · CC BY-SA 3.0','Shixart1985 · CC BY 2.0','Adele Berenstein · CC BY 2.0','Fatma005 · CC BY-SA 4.0'];
-      const floorAnchors=[.18,.23,.2,.22,.19,.21,.2];
-      if(style && panel){
-        const x=document.getElementById('room-x'),y=document.getElementById('room-y');
-        const updateRoom=()=>{
-          const selectedPhoto=Number(photoChoice?.value)||0;
-          const sceneLabel=document.getElementById('scene-current');
-          if(sceneLabel){
-            sceneLabel.textContent=selectedPhoto?photoChoice.selectedOptions[0].textContent:style.selectedOptions[0].textContent;
-            for(const option of document.querySelectorAll('[data-room-style]')){
-              option.setAttribute('aria-pressed',String(!selectedPhoto&&option.dataset.roomStyle===style.value));
-            }
-          }
-          if(photoImage&&credit){
-            photoImage.hidden=!selectedPhoto;credit.hidden=!selectedPhoto;
-            if(selectedPhoto){
-              const src='./examples/room-photo-'+selectedPhoto+'.jpg';
-              if(photoImage.getAttribute('src')!==src)photoImage.setAttribute('src',src);
-              const source=document.getElementById('room-photo-source');
-              source.href='https://commons.wikimedia.org/wiki/File:'+encodeURIComponent(photoSources[selectedPhoto-1]);
-              source.textContent=photoCredits[selectedPhoto-1];
-            }
-            photo=selectedPhoto?photoImage:null;
-          }
-          photoShift=selectedPhoto?[.24*x.valueAsNumber/100,floorAnchors[selectedPhoto-1]+.2*y.valueAsNumber/100]:[0,0];
-          canvas.style.translate=selectedPhoto?(photoShift[0]*100)+'% '+(photoShift[1]*100)+'%':'';
-          panel.hidden=document.documentElement.hasAttribute('data-room-fixed-scene')||(!selectedPhoto&&style.value==='none');
-          scene=panel.hidden||selectedPhoto?mesh:furnishedRoom(mesh,style.value,x.valueAsNumber/100,y.valueAsNumber/100);
-          if(selectedPhoto)document.getElementById('room-size').textContent='حرّك القطعة يمينًا ويسارًا أو أعلى وأسفل فوق الصورة.';
-          else if(!panel.hidden){
-            const [w,d]=mesh.dimensionsMm;
-            document.getElementById('room-size').textContent='مساحة العرض '+(Math.max(4800,w+1600)/1000).toFixed(2)+' × '+(Math.max(3800,d+1400)/1000).toFixed(2)+' م';
-          }
-          schedule();
-        };
-        style.onchange=()=>{if(photoChoice)photoChoice.value='';updateRoom();};
-        if(photoChoice)photoChoice.onchange=()=>updateRoom();
-        x.oninput=y.oninput=updateRoom;
         const explodeControl=document.getElementById('room-explode');
         const setExploded=active=>{
           explode=active ? .55 : 0;
@@ -315,12 +316,7 @@
         };
         if(explodeControl)explodeControl.onclick=()=>setExploded(!explode);
         const saved=new URLSearchParams(location.search||history.state?.markRoomView||'');
-        if(['linen','loft'].includes(saved.get('scene')))style.value=saved.get('scene');
-        if(/^[1-7]$/.test(saved.get('photo')||'')&&photoChoice)photoChoice.value=saved.get('photo');
-        for(const [input,key] of [[x,'x'],[y,'y']]){
-          if(saved.has(key))input.value=String(Math.max(-100,Math.min(100,Number(saved.get(key))||0)));
-        }
-        setExploded(saved.get('explode')==='1');updateRoom();
+        setExploded(saved.get('explode')==='1');
         const angleControl=document.getElementById('room-view-angle');
         const angles={orbit:[-.9,.47],top:[-Math.PI/2,Math.PI/2],bottom:[-Math.PI/2,-Math.PI/2],front:[-Math.PI/2,0],side:[0,0]};
         function setAngle(value){
@@ -334,7 +330,6 @@
         document.getElementById('room-zoom-in').onclick=()=>changeZoom(1.2);
         document.getElementById('room-zoom-out').onclick=()=>changeZoom(1/1.2);
         document.getElementById('room-reset').onclick=()=>{zoom=1;setAngle('orbit');angleControl?.dispatchEvent(new Event('change',{bubbles:true}));};
-      }
     }
     if(measurement){
       const control=document.getElementById('room-export');
@@ -354,17 +349,7 @@
           const light=context.createLinearGradient(0,0,1920,1080);
           light.addColorStop(0,'#eeeae1');light.addColorStop(1,'#9aaea0');
           context.fillStyle=light;context.fillRect(0,0,1920,1080);
-          if(photo?.complete&&photo.naturalWidth){
-            const fit=Math.max(1920/photo.naturalWidth,1080/photo.naturalHeight);
-            const w=photo.naturalWidth*fit,h=photo.naturalHeight*fit;
-            context.drawImage(photo,(1920-w)/2,(1080-h)/2,w,h);
-          }
-          context.drawImage(render,photoShift[0]*1920,photoShift[1]*1080);
-          if(photo?.complete&&photo.naturalWidth){
-            const credit=document.getElementById('room-photo-source');
-            context.fillStyle='#10201ddd';context.fillRect(0,1034,1920,46);
-            context.fillStyle='#fff';context.font='20px system-ui';context.fillText(credit.textContent+' · Wikimedia Commons · photo composite',24,1064);
-          }
+          context.drawImage(render,0,0);
           output.toBlob(blob=>{
             control.disabled=false;
             if(!blob){status.textContent='تعذّر حفظ الصورة.';return;}
@@ -390,7 +375,7 @@
       if(measurement){
         const bounds=axis=>scene.dimensionsMm.reduce((sum,mm,i)=>sum+Math.abs(axis[i])*mm/2,0);
         const horizontal=bounds(basis.right),vertical=bounds(basis.up);
-        scale=(photo ? .56 : .9)*zoom*scene.radius*Math.min(aspect/Math.max(1,horizontal),1/Math.max(1,vertical));
+        scale=.9*zoom*scene.radius*Math.min(aspect/Math.max(1,horizontal),1/Math.max(1,vertical));
       }
       if(explode)scale*=.73;
       return {basis,scale:[scale/aspect,scale],explode};
@@ -406,7 +391,7 @@
     const observer=new ResizeObserver(schedule);observer.observe(canvas);paint();
     return {rotate(delta){yaw+=delta;schedule();},reset(){yaw=-.9;pitch=.47;schedule();},close(){observer.disconnect();canvas.onpointerdown=canvas.onpointermove=canvas.onkeydown=null;}};
   }
-  if(typeof module!=='undefined' && module.exports){module.exports={sceneParts,usdz,handoff,readHandoff,adjustedPose};return;}
+  if(typeof module!=='undefined' && module.exports){module.exports={sceneParts,usdz,handoff,readHandoff,adjustedPose,renderer,roomLighting};return;}
   const standalone=document.getElementById('ar-launcher');
   const bar=standalone || document.querySelector('#planPane .orbitbar .buttons');
   if(!bar)return;
@@ -416,13 +401,6 @@
   const button=document.createElement('button'),status=document.createElement('span');
   button.type='button';button.textContent='عرض في غرفتي';button.title='اعرض الموديل بالحجم الحقيقي على أرضية الغرفة';
   status.setAttribute('role','status');bar.append(button,status);
-  const manual=document.createElement('button');
-  manual.type='button';manual.textContent='معاينة تقريبية بالكاميرا';
-  manual.onclick=()=>{
-    if(button.disabled)return;
-    try{button.disabled=true;cameraView(standalone?received:model());}
-    catch(error){button.disabled=false;status.textContent=error.message;}
-  };
   let received;
   if(!standalone){
     const lang=()=>document.documentElement.lang.split('-')[0]||'ar';
@@ -432,7 +410,7 @@
     new MutationObserver(update).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});bar.append(movie);
     movie.onclick=async()=>{
       try{
-        const {openAssemblyVideo}=await import('../../cad-assembly-video.mjs?v=425');
+        const {openAssemblyVideo}=await import('../../cad-assembly-video.mjs?v=426');
         const spec=model(),mesh=orbitMesh(spec,spec.cadBases),names=new Map(spec.parts.map(p=>[p.id,p.name||p.label||p.id]));
         const originalScope=designerFilingScope(),title=spec.name||spec.parameters?.name||'Mark Designer';
         openAssemblyVideo({lang:lang(),title,guard:()=>movie.isConnected&&designerFilingScope()===originalScope,save:async(blob,filename)=>{const link=document.createElement('a');link.download=filename;await downloadLink(link,title,blob,originalScope);},parts:mesh.parts.map(p=>({id:p.id,name:names.get(p.id)})),
@@ -449,99 +427,6 @@
   }
 
 
-  function cameraView(spec){
-    const dialog=document.createElement('dialog');dialog.dataset.roomCamera='';dialog.dir='rtl';
-    dialog.setAttribute('aria-labelledby','camera-view-heading');
-    dialog.innerHTML=`
-      <header class="room-camera-head"><h2 id="camera-view-heading">معاينة تقريبية للغرفة</h2></header>
-      <div class="room-camera-stage" tabindex="0" aria-label="موضع القطعة، اسحب أو استخدم مفاتيح الأسهم لتحريكها">
-        <video muted autoplay playsinline></video><canvas aria-hidden="true"></canvas>
-      </div>
-      <div class="room-camera-footer">
-        <details class="room-camera-drawer">
-          <summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h10m4 0h4M3 17h3m4 0h11"/><circle cx="15" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>أدوات العرض</summary>
-          <div class="room-camera-tools" role="group" aria-label="تعديل موضع القطعة"></div>
-          <p class="room-camera-help">اسحب القطعة لتحريكها، وبإصبعين غيّر حجمها أو دوّرها.</p>
-        </details>
-        <div class="room-camera-status"><p role="status"></p></div>
-      </div>`;
-    const stage=dialog.querySelector('.room-camera-stage'),video=stage.querySelector('video'),canvas=stage.querySelector('canvas');
-    video.muted=true;
-    const controls=dialog.querySelector('.room-camera-tools'),note=dialog.querySelector('[role=status]');
-    const paths={
-      close:'M6 6l12 12M18 6 6 18',reset:'M4 11a8 8 0 1 1 1.7 6M4 5v6h6',
-      right:'M4 11a8 8 0 0 1 14-5l2 2M20 3v5h-5',left:'M20 11A8 8 0 0 0 6 6L4 8M4 3v5h5',
-      plus:'M5 12h14M12 5v14',minus:'M5 12h14',camera:'M3 8h4l2-3h6l2 3h4v12H3zM15 13a3 3 0 1 1-6 0 3 3 0 1 1 6 0'
-    };
-    function control(label,icon,action,parent=controls){
-      const b=document.createElement('button');b.type='button';b.title=label;b.setAttribute('aria-label',label);
-      b.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[icon]}"/></svg>`;
-      if(parent===controls||icon==='camera')b.append(document.createTextNode(label));
-      b.onclick=action;parent.append(b);return b;
-    }
-    let stream,closed=false,request=0,view,scale=1,x=50,y=50;
-    const fingers=new Map();
-    const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
-    function place(dx,dy){
-      x=clamp(x+dx,0,100);y=clamp(y+dy,0,100);
-      canvas.style.left=x+'%';canvas.style.top=y+'%';
-    }
-    function resize(factor){
-      scale=clamp(scale*factor,.25,2.4);
-      canvas.style.width=canvas.style.height=76*scale+'%';
-    }
-    function reset(){x=y=50;scale=1;place(0,0);resize(1);view?.reset();}
-    function pose(){
-      const [a,b]=fingers.values();
-      if(!b)return a;
-      const dx=b.x-a.x,dy=b.y-a.y;
-      return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,distance:Math.hypot(dx,dy),angle:Math.atan2(dy,dx)};
-    }
-    stage.onpointerdown=e=>{
-      if(e.button!==0||fingers.size>=2)return;
-      stage.setPointerCapture(e.pointerId);fingers.set(e.pointerId,{x:e.clientX,y:e.clientY});
-    };
-    stage.onpointermove=e=>{
-      if(!fingers.has(e.pointerId))return;
-      const before=pose();fingers.set(e.pointerId,{x:e.clientX,y:e.clientY});const after=pose();
-      const bounds=stage.getBoundingClientRect();
-      place((after.x-before.x)/bounds.width*100,(after.y-before.y)/bounds.height*100);
-      if(before.distance>2&&after.distance>2){
-        resize(after.distance/before.distance);view.rotate(after.angle-before.angle);
-      }
-    };
-    const release=e=>fingers.delete(e.pointerId);
-    stage.onpointerup=release;stage.onpointercancel=release;stage.onlostpointercapture=release;
-    stage.onkeydown=e=>{
-      const offset={ArrowLeft:[-2,0],ArrowRight:[2,0],ArrowUp:[0,-2],ArrowDown:[0,2]}[e.key];
-      if(offset){e.preventDefault();place(...offset);}
-    };
-    function stop(){request++;stream?.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;}
-    async function start(){
-      stop();const token=request;retry.disabled=true;note.textContent='جارٍ فتح كاميرا الجهاز…';
-      try{
-        if(!navigator.mediaDevices?.getUserMedia)throw Error('unsupported');
-        const next=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'}}});
-        if(closed||token!==request){next.getTracks().forEach(t=>t.stop());return;}
-        stream=next;video.srcObject=next;await video.play();if(!closed&&token===request){note.textContent='';retry.hidden=true;}
-      }catch(error){
-        if(closed||token!==request)return;
-        stop();note.textContent=error.name==='NotAllowedError'?'لم يُسمح باستخدام الكاميرا. فعّل إذن الكاميرا لمارك روبوت ثم أعد المحاولة.':'تعذّر تشغيل الكاميرا. يمكنك معاينة الموديل وتحريكه أو إعادة المحاولة.';
-      }finally{retry.disabled=false;}
-    }
-    const retry=control('إعادة فتح الكاميرا','camera',start,note.parentElement);
-    control('إغلاق الكاميرا','close',()=>dialog.close(),dialog.querySelector('header'));
-    control('تدوير يمين','right',()=>view.rotate(.2));control('تدوير يسار','left',()=>view.rotate(-.2));
-    control('تكبير','plus',()=>resize(1.18));control('تصغير','minus',()=>resize(1/1.18));control('إعادة الضبط','reset',reset);
-    document.body.append(dialog);dialog.showModal();reset();
-    let outerToolbar;
-    try{outerToolbar=window.frameElement?.previousElementSibling?.closest('.cad-room-toolbar');}catch{}
-    if(outerToolbar)outerToolbar.hidden=true;
-    const hidden=()=>{if(document.hidden&&dialog.open)dialog.close();};
-    const close=()=>{if(closed)return;closed=true;if(outerToolbar)outerToolbar.hidden=false;stop();view?.close();document.removeEventListener('visibilitychange',hidden);window.removeEventListener('pagehide',close);dialog.remove();button.disabled=false;};
-    dialog.addEventListener('close',close,{once:true});document.addEventListener('visibilitychange',hidden);window.addEventListener('pagehide',close,{once:true});
-    try{view=orbitPreview(canvas,spec);start();}catch(error){dialog.close();throw error;}
-  }
   function setupShare(url){
     const get=id=>document.getElementById(id);
     const field=get('room-share-link');
@@ -554,16 +439,9 @@
       shareUrl.searchParams.set('guest','1');
       if(selected.length)shareUrl.searchParams.set('show',selected.join(','));
       if(include?.checked){
-        const style=get('room-style')?.value,photo=get('room-photo-choice')?.value;
-        if(photo)shareUrl.searchParams.set('photo',photo);
-        else if(style&&style!=='none')shareUrl.searchParams.set('scene',style);
         if(get('room-explode')?.getAttribute('aria-pressed')==='true')shareUrl.searchParams.set('explode','1');
         const view=get('room-view-angle')?.value;
         if(view&&view!=='orbit')shareUrl.searchParams.set('view',view);
-        for(const key of ['x','y']){
-          const amount=get('room-'+key)?.value;
-          if(amount&&amount!=='0')shareUrl.searchParams.set(key,amount);
-        }
       }
       if(field.value!==shareUrl.href){
         field.value=shareUrl.href;target.replaceChildren();get('room-show-qr').textContent='عرض رمز QR';status.textContent='';
@@ -572,7 +450,7 @@
     }
     refreshLink();
     get('room-recipient-options')?.addEventListener('change',refreshLink);
-    document.addEventListener('change',event=>{if(event.target?.matches('#room-style,#room-photo-choice,#room-x,#room-y,#room-view-angle'))refreshLink();});
+    document.addEventListener('change',event=>{if(event.target?.matches('#room-view-angle'))refreshLink();});
     get('room-explode')?.addEventListener('click',()=>queueMicrotask(refreshLink));
     get('room-copy').onclick=async()=>{
       try{await navigator.clipboard.writeText(refreshLink());status.textContent='تم نسخ الرابط.';}
@@ -613,8 +491,7 @@
       dimensions:['dimensions-title','ar-measurements'],
       parts:['room-part-label','room-part-choice'],
       explode:['room-explode'],
-      scenes:['scene-picker','room-photo-label','room-photo-choice','room-position'],
-      ar:['room-ar-guide','ar-launcher'],
+      ar:['room-ar-entry'],
       export:['room-export']
     };
     function hide(id){
@@ -633,25 +510,12 @@
     }
     hide('room-share-panel');hide('room-share-shortcut');
     if(!allowed.has('ar'))document.querySelector('.room-action').hidden=true;
-    if(!['dimensions','scenes','ar','export'].some(feature=>allowed.has(feature))){
+    if(!['dimensions','export'].some(feature=>allowed.has(feature))){
       document.querySelector('.room-controls').hidden=true;
       document.documentElement.setAttribute('data-room-simple','');
     }
-    if(!allowed.has('scenes'))document.documentElement.setAttribute('data-room-fixed-scene','');
   }
   if(standalone){
-    const styles=document.getElementById('room-style'),picker=document.getElementById('scene-picker');
-    if(styles&&picker){
-      const controls=picker.querySelectorAll('[data-room-style]');
-      for(const control of controls)control.onclick=()=>{
-        styles.value=control.dataset.roomStyle;
-        styles.dispatchEvent(new Event('change'));
-        const face=document.querySelector('.studio-face');
-        if(face){face.removeAttribute('data-reacting');requestAnimationFrame(()=>requestAnimationFrame(()=>face.setAttribute('data-reacting','')));}
-        picker.open=false;
-        picker.querySelector('summary').focus();
-      };
-    }
     const expand=document.getElementById('room-expand');
     if(expand){
       const setExpanded=active=>{
@@ -718,16 +582,6 @@
         if(!document.getElementById('room-qr').firstChild)document.getElementById('room-show-qr').click();
       };
       const canvas=document.getElementById('ar-orbit');if(canvas)orbitPreview(canvas,received,document.getElementById('ar-measurements'));
-      if(!document.createElement('a').relList.supports?.('ar')){
-        const showManualAction=()=>{
-          button.textContent='معاينة تقريبية بالكاميرا';
-          button.title='عرض تقريبي بالكاميرا دون تتبّع الأرضية';
-          status.textContent='معاينة يدوية تقريبية. المقاسات المعروضة مأخوذة من التصميم.';
-        };
-        Promise.resolve(navigator.xr?.isSessionSupported?.('immersive-ar')).then(available=>{
-          if(!available)showManualAction();
-        }).catch(showManualAction);
-      }
     }catch{
       document.documentElement.setAttribute('data-room-empty','');
       const empty=document.getElementById('room-empty');
@@ -740,24 +594,43 @@
       button.disabled=true;
     }
   }
+  const arCopy={
+    ar:['عرض في غرفتي','افتح الرابط على هاتف يدعم تتبّع الأسطح في المتصفح أو AR Quick Look. يمكنك تدوير المجسّم هنا.','وجّه الكاميرا نحو الأرض ثم المس موضع القطعة.','اسمح باستخدام الكاميرا والواقع المعزز ثم أعد المحاولة.','تعذّر بدء تتبّع الأرضية. جرّب متصفحًا يدعم الواقع المعزز.'],
+    en:['View in my room','Open this model on a phone with browser surface tracking or AR Quick Look. You can rotate the model here.','Point at the floor and tap to place the model.','Allow camera and augmented reality access, then try again.','Floor tracking could not start. Try an AR-capable browser.'],
+    tr:['Odamda göster','Modeli yüzey izleme veya AR Quick Look destekli bir telefonda açın. Modeli burada döndürebilirsiniz.','Kamerayı zemine çevirip yerleştirmek için dokunun.','Kamera ve artırılmış gerçeklik izinlerini verip yeniden deneyin.','Zemin takibi başlatılamadı. AR destekli bir tarayıcı deneyin.'],
+    fr:['Voir dans ma pièce','Ouvrez le modèle sur un téléphone compatible avec le suivi de surface ou AR Quick Look. Vous pouvez le faire pivoter ici.','Visez le sol et touchez-le pour placer le modèle.','Autorisez la caméra et la réalité augmentée, puis réessayez.','Le suivi du sol a échoué. Essayez un navigateur compatible.'],
+    ru:['Посмотреть в комнате','Откройте модель на телефоне с отслеживанием поверхностей или AR Quick Look. Здесь её можно вращать.','Наведите камеру на пол и коснитесь места установки.','Разрешите доступ к камере и дополненной реальности и повторите попытку.','Не удалось начать отслеживание пола. Попробуйте браузер с поддержкой AR.']
+  };
+  const words=()=>arCopy[document.documentElement.lang.split('-')[0]]||arCopy.en;
+  const quickLook=document.createElement('a').relList.supports?.('ar')===true;
+  let available=quickLook,checked=quickLook;
+  function updateAvailability(){
+    button.textContent=words()[0];button.title=words()[0];
+    button.disabled=!available||!!standalone&&!received;
+    if(checked&&!available)status.textContent=words()[1];
+  }
+  updateAvailability();
+  if(!quickLook)Promise.resolve().then(()=>navigator.xr?.isSessionSupported('immersive-ar')).then(result=>{
+    available=result===true;checked=true;updateAvailability();
+  }).catch(()=>{checked=true;updateAvailability();});
+  new MutationObserver(updateAvailability).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
   button.onclick=async()=>{
     button.disabled=true;
     try{
       const spec=standalone?received:model();
       const link=document.createElement('a');
-      if(link.relList.supports?.('ar')&&!window.MarkDeviceFiles){
+      if(quickLook){
         const url=URL.createObjectURL(usdz(sceneParts(orbitMesh(spec,spec.cadBases))));link.rel='ar';link.href=url+'#allowsContentScaling=0';link.append(document.createElement('img'));document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),600000);button.disabled=false;return;
       }
-      if(navigator.xr&&await navigator.xr.isSessionSupported('immersive-ar').catch(()=>false)){
-        status.textContent='وجّه الكاميرا نحو سطح أفقي ثم المسه لوضع الموديل.';
+      if(available&&navigator.xr){
+        status.textContent=words()[2];
         try{await webXR(sceneParts(orbitMesh(spec,spec.cadBases)),button,status);return;}
         catch(error){
           if(error.name==='NotAllowedError')throw error;
-          if(!manual.isConnected)bar.append(manual);
-          throw Error('تعذّر بدء تتبّع الأرضية. افتح الصفحة في متصفح يدعم الواقع المعزز ثم أعد المحاولة.');
+          throw Error(words()[4]);
         }
       }
-      cameraView(spec);status.textContent='';
-    }catch(error){button.disabled=false;status.textContent=error.name==='NotAllowedError'?'اسمح بالكاميرا والواقع المعزز ثم أعد المحاولة.':error.message;}
+      updateAvailability();
+    }catch(error){button.disabled=false;status.textContent=error.name==='NotAllowedError'?words()[3]:error.message;}
   };
 })();

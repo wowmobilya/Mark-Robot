@@ -15,7 +15,7 @@ async function fixture(t,{width=1100,height=850,language='en',capability=false,c
   await page.route('https://cad.invalid/**',route=>{
     const name=new URL(route.request().url()).pathname.slice(1);
     if(/^assets\/cad-materials\/[a-z-]+\.jpg$/.test(name))return route.fulfill({path:path.join(root,name)});
-    if([...scripts,'modules/cad/render-direction.mjs','cad-entry.js','cad-assembly-tools.mjs','cad-seating-preview.mjs','cad-turntable.mjs','cad-sofa-workshop.mjs','mark-designer/web/step-browser.js','mark-designer/web/catalogue-lookup.js','cad-workspace.css','cad-photo-ui.css','cad-face-sketch.mjs','cad-custom-finish.mjs','cad-furniture-finishes.mjs','cad-materials.mjs','cad-sheet-layout.mjs','cad-photo-extrusion.mjs','cad-photo-perspective.mjs','cad-perspective-worker.js','cad-parts-catalog.mjs','cad-design-command.mjs','cad-vector-ui.mjs','cad-vector-worker.js','cad-vector-ui.css','vendor/opencv-4.10/opencv.js','assets/mark-face.svg','assets/cad-mark-welcome.svg','assets/cad-wood-table.jpg','cad-glb.mjs','vendor/earcut/earcut.mjs'].includes(name))return route.fulfill({path:path.join(root,name),...(/\.(mjs|js)$/.test(name)?{contentType:'text/javascript'}:{})});
+    if([...scripts,'cad-room-ar.mjs','modules/cad/render-direction.mjs','cad-entry.js','cad-assembly-tools.mjs','cad-seating-preview.mjs','cad-turntable.mjs','cad-sofa-workshop.mjs','mark-designer/web/step-browser.js','mark-designer/web/catalogue-lookup.js','cad-workspace.css','cad-photo-ui.css','cad-face-sketch.mjs','cad-custom-finish.mjs','cad-furniture-finishes.mjs','cad-materials.mjs','cad-sheet-layout.mjs','cad-photo-extrusion.mjs','cad-photo-perspective.mjs','cad-perspective-worker.js','cad-parts-catalog.mjs','cad-design-command.mjs','cad-vector-ui.mjs','cad-vector-worker.js','cad-vector-ui.css','vendor/opencv-4.10/opencv.js','assets/mark-face.svg','assets/cad-mark-welcome.svg','assets/cad-wood-table.jpg','cad-glb.mjs','vendor/earcut/earcut.mjs'].includes(name))return route.fulfill({path:path.join(root,name),...(/\.(mjs|js)$/.test(name)?{contentType:'text/javascript'}:{})});
     if(name)return route.abort();
     return route.fulfill({contentType:'text/html',body:'<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="cad-workspace.css"><link rel="stylesheet" href="cad-photo-ui.css"><link rel="stylesheet" href="cad-vector-ui.css"></head><body style="margin:0"><div id="cad"></div>'+scripts.map(s=>'<script src="'+s+'"></script>').join('')+'</body></html>'});
   });
@@ -2704,6 +2704,21 @@ test('CAD foam layers and elastic belt cuts survive project download and reopen'
   if(!await editor.evaluate(el=>el.open))await editor.locator('summary').click();
   assert.equal(await rows.count(),2);assert.equal(await field(p,'webAllowance').inputValue(),'25');
 });
+test('measured salon chooses a fitting sofa layout without resizing the set',async t=>{
+  const p=await fixture(t,{width:390,height:844});
+  await openSeatingFamily(p,'sofaSet');
+  const dialog=p.locator('.cad-sofa-set[open]'),fit=dialog.locator('details').filter({has:p.locator('[data-cad-action=fitArrangement]')});
+  await dialog.locator('[data-cad-field=setLayout]').selectOption('line');
+  await fit.locator('summary').click();
+  const width=fit.locator('[data-cad-field=roomClearWidth]'),depth=fit.locator('[data-cad-field=roomClearDepth]');
+  await width.fill('6000');await depth.fill('3500');await fit.locator('button').click();
+  await p.waitForFunction(()=>document.querySelector('.cad-sofa-set [data-cad-field=setLayout]').value==='facing');
+  assert.match(await fit.locator('output').innerText(),/footprint/);
+  assert.equal(await dialog.locator('[data-cad-field=setGap]').inputValue(),'600');
+  assert.equal(await dialog.locator('[data-cad-field=sofaWidth]').first().inputValue(),'2100');
+  await width.fill('500');await fit.locator('button').click();await fit.getByText('Both arrangements exceed the measured space.').waitFor();
+  assert.equal(await dialog.locator('[data-cad-field=setLayout]').inputValue(),'facing');
+});
 for(const preset of ['3321','4321'])test('four separate sofas preserve the '+preset+' arrangement and custom dimensions after reopening',async t=>{
   const p=await fixture(t,{width:860,height:900});
   await openSeatingFamily(p,'sofaSet');
@@ -3007,24 +3022,17 @@ test('CAD dictation keeps out-of-domain requests in a draft and previews an allo
   await p.locator('dialog[open]').getByRole('button',{name:/4 \+ 3/}).waitFor();
   assert.equal(await p.locator('dialog[open] [data-cad-field=setPreset]').count(),0);
 });
-test('room viewer opens inside the CAD editor and offers manual camera placement without a browser handoff',async t=>{
+test('room viewer keeps the model visible on unsupported devices and offers a deliberate tracked browser handoff',async t=>{
   const p=await fixture(t,{width:390,height:844});
   for(const name of ['cad-room-ar.mjs','mark-designer/web/room-ar.html','mark-designer/web/room-ar.js','mark-designer/web/orbit.js']){
     await p.route('**/'+name+'*',r=>r.fulfill({path:path.join(root,name),contentType:name.endsWith('.html')?'text/html':'text/javascript'}));
   }
   await p.evaluate(()=>{window.externalRoomCalls=[];window.MarkDeviceFiles={postMessage:s=>externalRoomCalls.push(s)};});
   await btn(p,'panel').first().click();await chooseView(p,'photo3d');await btn(p,'roomAR').click();
-  const viewer=p.frameLocator('.cad-room-viewer iframe'),overlay=viewer.locator('[data-room-camera][open]');
-  await viewer.locator('#ar-launcher button').click();
-  await overlay.waitFor();
-  const zoom=overlay.getByRole('button',{name:'تكبير',exact:true});
-  assert.equal(await zoom.isVisible(),false);
-  assert.equal(await overlay.getByRole('button',{name:'إغلاق الكاميرا'}).isVisible(),true);
-  await overlay.locator('summary').click();await zoom.click();
-  assert.ok(await overlay.locator('canvas').evaluate(c=>parseFloat(c.style.width)>76));
-  await overlay.getByRole('button',{name:'إعادة الضبط'}).click();assert.equal(await overlay.locator('canvas').evaluate(c=>c.style.width),'76%');
+  const viewer=p.frameLocator('.cad-room-viewer iframe');
+  await viewer.locator('#ar-orbit').waitFor();
+  assert.equal(await viewer.locator('[data-room-camera],#room-photo-choice,#scene-picker').count(),0);
   assert.deepEqual(await p.evaluate(()=>externalRoomCalls),[]);assert.equal(p.context().pages().length,1);
-  await overlay.getByRole('button',{name:'إغلاق الكاميرا'}).click();
   const tracked=p.locator('[data-cad-action=roomTrackedBrowser]');
   await tracked.evaluate(button=>button.click());
   assert.equal(await p.evaluate(()=>externalRoomCalls.length),0);

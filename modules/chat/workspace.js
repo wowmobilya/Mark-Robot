@@ -176,7 +176,12 @@
     let contactProfile=null;
     const presenceWords={ar:['آخر ظهور','إظهار آخر ظهور','نشط في المحادثات','إخفاء آخر ظهور','إظهار آخر ظهور'],en:['Last seen','Show last seen','Active in chats','Hide last seen','Show last seen'],tr:['Son görülme','Son görülmeyi göster','Sohbetlerde aktif','Son görülmeyi gizle','Son görülmeyi göster'],fr:['Vu pour la dernière fois','Afficher la dernière activité','Actif dans les discussions','Masquer la dernière activité','Afficher la dernière activité'],ru:['Последний раз','Показывать время посещения','В сети в чатах','Скрыть время посещения','Показывать время посещения']};
     const activityCopy=()=>presenceWords[language]||presenceWords.en;
-    const dialog=caption=>settingsPanel?.isOpen()?settingsPanel.dialog(caption):ui.dialog(caption);
+    function dialog(caption){
+      if(settingsPanel?.isOpen())return settingsPanel.dialog(caption);
+      const panel=ui.dialog(caption);
+      panel.d.setAttribute('aria-label',caption);
+      return panel;
+    }
     let previewActive=0;
     const edit=()=>api.can('chat.edit'),del=()=>api.can('chat.delete');
     async function req(action,data={},options){
@@ -2278,8 +2283,12 @@
       if(Date.now()-lastTyping>3200){lastTyping=Date.now();req('typing',{roomId:id,typing:!!draft.value}).catch(()=>{});}
       void mentionSuggestions(id);
     };
+    let mentionRequest=0;
+    function dismissMentions(){mentionRequest++;mentions.replaceChildren();}
     async function mentionSuggestions(id){
+      const ticket=++mentionRequest;
       mentions.replaceChildren();const prefix=draft.value.slice(0,draft.selectionStart),tag=/(?:^|\s)@([\p{L}\p{N}@_.-]*)$/u.exec(prefix);if(!tag)return;
+      mentions.setAttribute('role','group');mentions.setAttribute('aria-label',t('mentionMember'));
       if(memberRoom!==id){
         const epoch=generation;
         const request=memberLoad||(memberLoad=req('members',{roomId:id}));
@@ -2289,12 +2298,28 @@
         }catch(error){
           if(epoch===generation&&roomNow(id)){members=[];if(error.status!==403&&!['PERMISSION_DENIED','ACCESS_DENIED'].includes(error.code))actionStatus(error);}return;
         }finally{if(memberLoad===request)memberLoad=null;}
-        if(draft.value.slice(0,draft.selectionStart)!==prefix)return;
+        if(ticket!==mentionRequest||draft.value.slice(0,draft.selectionStart)!==prefix)return;
       }
       for(const m of members.filter(p=>p.id!==me.id&&p.state==='active'&&p.eligible!==false&&p.username&&(p.username.toLowerCase().startsWith(tag[1].toLowerCase())||p.name.toLowerCase().includes(tag[1].toLowerCase()))).slice(0,6)){
-        mentions.append(act('@'+m.username+' · '+m.name,()=>{const end=draft.selectionStart;insertMention(m,end-tag[1].length-1,end);}));}
+        mentions.append(act('@'+m.username+' · '+m.name,()=>{
+          if(!roomNow(id)||draft.value.slice(0,draft.selectionStart)!==prefix){dismissMentions();draft.focus();return;}
+          insertMention(m,prefix.length-tag[1].length-1,prefix.length);
+        }));}
     }
-    draft.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();run(send)();}};
+    mentions.onkeydown=e=>{
+      if(e.key==='Escape'){e.preventDefault();e.stopPropagation();dismissMentions();draft.focus();return;}
+      if(e.key!=='ArrowDown'&&e.key!=='ArrowUp')return;
+      const options=[...mentions.children],index=options.indexOf(e.target);if(index<0)return;
+      e.preventDefault();(options[index+(e.key==='ArrowDown'?1:-1)]||draft).focus();
+    };
+    draft.onkeydown=e=>{
+      if(e.isComposing||e.keyCode===229)return;
+      if(e.key==='Escape'&&(mentions.childElementCount||memberLoad)){e.preventDefault();e.stopPropagation();dismissMentions();return;}
+      if(e.key==='ArrowDown'&&mentions.firstElementChild&&!e.shiftKey&&!e.ctrlKey&&!e.altKey&&!e.metaKey){
+        e.preventDefault();mentions.firstElementChild.focus();return;
+      }
+      if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();if(!e.repeat)run(send)();}
+    };
     picker.onchange=()=>{attach(picker.files?.[0]);picker.value='';};
     function refreshProduction(online){
       const seq=++productionCheck,id=room?.id,staged=productionDraft;

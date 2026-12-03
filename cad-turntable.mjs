@@ -20,12 +20,12 @@ export async function recordTurntable(solid,type,signal,onProgress,duration=4000
     (Array.from(document.querySelectorAll('dialog[open]')).at(-1)||document.body).append(canvas);
     recorder=new MediaRecorder(stream,{mimeType:type,videoBitsPerSecond:2500000});
     return await new Promise((resolve,reject)=>{
-      const chunks=[];let bytes=0,completed=false,frames=0,startedAt;
+      const chunks=[];let bytes=0,completed=false,frames=0,encoderStarted=false;
       abort=()=>reject(new DOMException('Recording cancelled','AbortError'));
       onVisibility=()=>{if(document.hidden)abort();};
       signal.addEventListener('abort',abort,{once:true});document.addEventListener('visibilitychange',onVisibility);
       recorder.onerror=event=>reject(event.error||Error('videoFailed'));
-      recorder.onstart=()=>{startedAt=performance.now();};
+      recorder.onstart=()=>{encoderStarted=true;};
       recorder.ondataavailable=({data})=>{
         if(!data?.size)return;
         bytes+=data.size;if(bytes>maxBytes){reject(Error('videoFailed'));return;}
@@ -37,13 +37,14 @@ export async function recordTurntable(solid,type,signal,onProgress,duration=4000
       };
       deadline=setTimeout(()=>reject(Error('videoFailed')),duration+8000);
       draw(0);recorder.start(500);
+      const startedAt=performance.now();
       function render(){
         try{
           signal.throwIfAborted();
-          const elapsed=startedAt===undefined?0:performance.now()-startedAt,fraction=Math.min(elapsed/duration,1);
+          const elapsed=performance.now()-startedAt,fraction=Math.min(elapsed/duration,1);
           draw(fraction);track.requestFrame?.();frames++;onProgress(Math.round(fraction*100));
-          if(fraction<1){
-            const next=(startedAt??performance.now())+(Math.floor(elapsed*fps/1000)+1)*1000/fps;
+          if(fraction<1||!encoderStarted){
+            const next=startedAt+(Math.floor(elapsed*fps/1000)+1)*1000/fps;
             timer=setTimeout(render,Math.max(4,next-performance.now()));
           }
           else{completed=true;timer=setTimeout(()=>{if(recorder.state==='recording')recorder.stop();},1000/fps);}

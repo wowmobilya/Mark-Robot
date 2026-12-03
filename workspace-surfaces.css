@@ -1109,6 +1109,39 @@
 /* WOW shared rounded controls. Keep circular controls, dock and edge grip intact. */
 @media screen {
  html {--wf-control-radius:14px;}
+ html body #mainContent .page :is(button.btn,button.sct-back-btn,.co-stat-pill[role=button]),
+ html body #wfContextNav :is(button,.co-stat-pill[role=button]) {
+   box-sizing:border-box;min-block-size:44px;max-inline-size:100%;
+   min-inline-size:min(44px,100%);touch-action:manipulation;
+   line-height:1.3;overflow-wrap:anywhere;
+ }
+ html body #mainContent .page :is(.sct-sticky-header,.co-toolbar-row,.page-toolbar-row) button.btn {
+   white-space:normal;align-items:center;justify-content:center;text-align:center;
+ }
+ html body #mainContent .page :is(button.btn,.sct-back-btn) .wf-ui-icon {
+   flex:none;
+ }
+ html body :is(#mainContent .page,#wfContextNav) .co-stat-pill[aria-pressed=true] {
+   border-block-end:3px solid currentColor!important;
+ }
+ html body #mainContent .page :is(button.btn,button.sct-back-btn,.stat-card,.curr-refresh,.curr-item[role=button]):focus-visible,
+ html body :is(#wfContextNav,#bottomNav) :is(button,[role=button]):focus-visible {
+   outline:3px solid var(--ui-accent);outline-offset:-3px;
+ }
+ html body #mainContent .page button.btn:disabled {cursor:default;}
+ html body #mainContent #page-dashboard .wf-sales-six-actions .stat-card::after {
+   content:"";display:block;position:absolute;inset:auto;inset-block-start:7px;inset-inline-end:8px;
+   width:6px;height:6px;background:transparent;border:0;
+   border-block-start:1.5px solid currentColor;border-inline-end:1.5px solid currentColor;
+   border-radius:0;transform:rotate(45deg);color:var(--ui-accent);pointer-events:none;
+ }
+ html[dir=rtl] body #mainContent #page-dashboard .wf-sales-six-actions .stat-card::after {
+   transform:rotate(-45deg);
+ }
+ html body #mainContent #page-dashboard .wf-sales-six-actions .stat-card:active {
+   border-color:var(--ui-accent)!important;
+   background:var(--ui-soft)!important;
+ }
  html body #mainContent .page :is(.btn,.btn-p,.btn-g,.btn-s,.btn-b,.co-stat-pill,.co-details-toggle,.tab-btn,.wf-search-toggle,.qbl-modes button,.tg-opt) {
    border-radius:var(--wf-control-radius)!important;
  }

@@ -1,5 +1,20 @@
 // CAD uses millimetres and a downward Y axis. Keep the complete posed assembly together.
 import {partPose,rigidTransform} from './cad-face-sketch.mjs?v=350';
+// Floor-space envelope in CAD millimetres, including tilted parts and their thickness.
+export function seatingFootprint(parts,core){
+  let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;
+  for(const part of parts){
+    const transform=rigidTransform(partPose(part));
+    for(const [x,y] of core.partVertices(part)){
+      for(const z of [0,part.thickness??18]){
+        const [px,py]=transform.point([x,y,z]);
+        minX=Math.min(minX,px);maxX=Math.max(maxX,px);
+        minY=Math.min(minY,py);maxY=Math.max(maxY,py);
+      }
+    }
+  }
+  return {width:maxX-minX,depth:maxY-minY};
+}
 export function roomUrl(parts,core,base) {
   if(!parts.length||parts.length>256)throw Error('AR_PART_LIMIT');
   const outlines=[],bases=[],outlinesByKey=new Map(),basesByKey=new Map();

@@ -2,6 +2,7 @@
 (function(root){
  'use strict';
  const doc=root.document;if(!doc)return;
+ const assetBase=doc.currentScript?.src||doc.baseURI;
  const COPY={
   title:['إدارة التصنيع','Manufacturing control','Üretim yönetimi','Pilotage de fabrication','Управление производством'],
   intro:['اختار الشركة، ورتّب مسارها بإيدك. مارك بيربط الطلبية بالمسؤول والمواد والخطوة الجاية.','Choose a company and arrange its route by touch. Mark connects orders, people, materials and the next action.','Şirketi seçin ve akışını dokunarak düzenleyin. Mark siparişi, sorumluyu, malzemeyi ve sonraki adımı birleştirir.','Choisissez une société et organisez son parcours au toucher. Mark relie commandes, responsables, matières et prochaine étape.','Выберите компанию и настройте процесс касанием. Mark связывает заказы, исполнителей, материалы и следующий шаг.'],
@@ -99,8 +100,21 @@
   function mountView(){
    viewSerial=++viewCounter;current?.dispose?.();current=null;body.replaceChildren();if(!selected||!contextReady)return;
    const ticket=serial,wid=selected.id;if(!valid(ticket,wid)){lock();return;}
-   const area=el('div','pm-workspace');body.append(area);const bridge=adapter(ticket,wid,viewSerial);
-   current=mode==='cad'?root.WFCadWorkspace?.mount(area,{language,adapter:bridge}):root.WFFlowWorkspace?.mount(area,{initialTab:'work',adapter:bridge});
+   const area=el('div','pm-workspace');body.append(area);const view=viewSerial,bridge=adapter(ticket,wid,view);
+   if(mode==='cad'&&!(root.WFCadWorkspace&&root.WFCadRecipe&&root.WFCadCore&&root.WFCadCopy)){
+     const stillCurrent=()=>valid(ticket,wid)&&view===viewSerial&&mode==='cad'&&area.isConnected;
+     const status=el('p','pm-empty',w('loading'));status.setAttribute('role','status');
+     const retry=el('button','pm-button',w('retry'));retry.type='button';retry.hidden=true;
+     retry.onclick=()=>{if(stillCurrent())mountView();};
+     area.append(status,retry);
+     current={updateLanguage(){status.textContent=w(retry.hidden?'loading':'error');retry.textContent=w('retry');}};
+     import(new URL('../modules/cad/runtime-loader.mjs?v=426',assetBase))
+       .then(module=>{if(stillCurrent())return module.loadCadRuntime();})
+       .then(()=>{if(stillCurrent())current=root.WFCadWorkspace.mount(area,{language,adapter:bridge});})
+       .catch(()=>{if(stillCurrent()){status.textContent=w('error');retry.hidden=false;}});
+     return;
+   }
+   current=mode==='cad'?root.WFCadWorkspace.mount(area,{language,adapter:bridge}):root.WFFlowWorkspace?.mount(area,{initialTab:'work',adapter:bridge});
    if(!current)area.append(el('p','pm-empty',w('unavailable')));
   }
   async function choose(wid){

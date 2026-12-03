@@ -541,7 +541,29 @@
         ['View in your room','عرض في غرفتك','Odanda görüntüle','Voir dans votre pièce','Просмотр в комнате'],
         ['On phones with WebXR anchor support, furniture follows its tracked floor position as you move.','على الهواتف الداعمة لمراسي WebXR، تتبع القطعة موضعها المثبّت على أرض الغرفة أثناء تحرّكك.','WebXR sabitlemeyi destekleyen telefonlarda mobilya, hareket ederken zemindeki konumunu korur.','Sur les téléphones compatibles avec les ancres WebXR, le meuble reste ancré au sol pendant vos déplacements.','На телефонах с поддержкой якорей WebXR мебель сохраняет положение на полу, пока вы перемещаетесь.']
       ]};
+  const cadStartup426=[
+    ['Find tools and shortcuts','البحث في الأدوات والاختصارات','Araç ve kısayol arama','Rechercher des outils et raccourcis','Поиск инструментов и сочетаний клавиш'],
+    ['Search the tool palette and keyboard guide from CAD.','يمكنك البحث عن أداة أو اختصار لوحة المفاتيح من داخل كاد.','CAD içinde araçları ve klavye kısayollarını arayabilirsiniz.','Recherchez un outil ou un raccourci clavier depuis la CAO.','Ищите инструменты и сочетания клавиш прямо в CAD.'],
+    ['Opening CAD','فتح مارك كاد','CAD açılışı','Ouverture de la CAO','Открытие CAD'],
+    ['The dashboard loads drawing tools when you open CAD. You can retry if the first load fails.','تحمّل لوحة التحكم أدوات الرسم عند فتح كاد، ويمكنك إعادة المحاولة إذا انقطع التحميل.','Çizim araçları CAD açıldığında yüklenir. Yükleme başarısız olursa yeniden deneyebilirsiniz.','Les outils de dessin se chargent à l’ouverture de la CAO. Vous pouvez réessayer en cas d’échec.','Инструменты загружаются при открытии CAD. При сбое загрузку можно повторить.']
+  ];
   const releases={
+    '426':{
+      main:{intro:['Updated controls in Mark, Designer and Chat.','تحسّنت أدوات التحكم في مارك وديزاينر والشات.','Mark, Designer ve Sohbet denetimleri güncellendi.','Les commandes de Mark, Designer et de la messagerie ont évolué.','Обновлены элементы управления Mark, Designer и чата.'],
+        entries:[...cadStartup426,
+          ['View your sofa set at home','عرض طقم الكنب في صالونك','Koltuk takımını evde gör','Voir le salon chez vous','Посмотреть комплект у себя дома'],
+          ['Place the set on a tracked floor with a compatible phone. Supported devices adapt shading to room light. In CAD you can compare two layouts against a measured floor area.','ثبّت الطقم على أرض صالونك بهاتف متوافق. تتكيّف الخامات مع إضاءة الغرفة على الأجهزة الداعمة. وفي كاد يمكنك مقارنة ترتيبين بأبعاد مساحة قستها.','Uyumlu telefonla takımı gerçek zemine yerleştirin. Desteklenen cihazlarda gölgelendirme oda ışığına uyum sağlar. CAD içinde iki düzeni ölçtüğünüz alana göre karşılaştırın.','Placez le mobilier au sol avec un téléphone compatible. Les appareils pris en charge adaptent le rendu à la lumière ambiante. Comparez deux dispositions à vos mesures dans la CAO.','Разместите комплект на полу с помощью совместимого телефона. На поддерживаемых устройствах освещение учитывает свет в комнате. В CAD сравните две расстановки по своим замерам.'],
+
+          ['Navigation and design','التنقّل والتصميم','Gezinme ve tasarım','Navigation et conception','Навигация и дизайн'],
+          ['Section filters support arrow keys. In Designer you can move between stages while keeping your draft.','يمكن التنقّل بين فلاتر الأقسام بالأسهم ومتابعة مراحل ديزاينر مع الاحتفاظ بالمسودة.','Bölüm filtrelerinde ok tuşlarını kullanabilir, Designer aşamalarında taslağınızı koruyarak ilerleyebilirsiniz.','Utilisez les flèches dans les filtres et passez d’une étape à l’autre dans Designer en conservant le brouillon.','Переключайте фильтры стрелками и переходите между этапами Designer с сохранением черновика.'],
+          ['Chat mentions','الإشارة للأشخاص في الشات','Sohbette bahsetmeler','Mentions dans le chat','Упоминания в чате'],
+          ['Choose a suggested person with arrow keys and return to your message with Escape.','اختر الشخص المقترح بالأسهم وارجع إلى كتابة الرسالة بمفتاح الهروب.','Önerilen kişiyi oklarla seçip Escape ile mesaja dönün.','Parcourez les personnes suggérées avec les flèches et revenez au message avec Échap.','Выбирайте пользователей стрелками и возвращайтесь к сообщению клавишей Escape.']
+        ]},
+      admin:{intro:['Improved controls in the administration app.','تحسّنت أزرار تطبيق الإدارة ونوافذه.','Yönetim uygulamasının denetimleri iyileştirildi.','Les commandes de l’administration ont été améliorées.','Улучшены элементы управления в приложении администратора.'],
+        entries:[...cadStartup426,
+          ['Navigation and dialogs','التنقّل والنوافذ','Gezinme ve iletişim kutuları','Navigation et fenêtres','Навигация и диалоги'],
+          ['Keyboard focus stays in the open navigation panel and returns on close. Dialog actions wrap on smaller screens.','يبقى تركيز لوحة المفاتيح داخل قائمة التنقّل المفتوحة ويعود عند إغلاقها. تتوزع أزرار النوافذ على أسطر عند ضيق الشاشة.','Klavye odağı açık gezinme panelinde kalır ve kapatıldığında geri döner. Dar ekranlarda düğmeler alt satıra geçer.','Le focus reste dans le panneau ouvert puis revient à la fermeture. Les boutons se répartissent sur plusieurs lignes sur petit écran.','Фокус клавиатуры остаётся в открытой панели и возвращается при закрытии. На узком экране кнопки переносятся на следующую строку.']
+        ]}},
     '425':{main:cad425,admin:cad425},
     '424':{main:roomFix424,admin:roomFix424},
     '423':{main:roomGuest423,admin:roomGuest423},

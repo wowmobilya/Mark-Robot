@@ -29,7 +29,10 @@
   const backdrop=create('div','platform-drawer-backdrop');backdrop.hidden=true;
   const drawer=create('aside','platform-side-drawer');drawer.id='platformSideDrawer';
   drawer.hidden=true;drawer.setAttribute('role','dialog');drawer.setAttribute('aria-modal','true');
+  drawer.setAttribute('aria-labelledby','platformDrawerTitle');
   doc.body.append(backdrop,drawer);
+  const main=header.closest('main');
+  let mainWasInert=false;
   const orbit=create('span','platform-nav-orbit'),dockSurface=create('span','platform-nav-surface');
   orbit.setAttribute('aria-hidden','true');dockSurface.setAttribute('aria-hidden','true');
   const setDensity=value=>{
@@ -46,7 +49,10 @@
     themeButton.textContent='';themeButton.dataset.icon=dark?'sun':'moon';
     themeButton.setAttribute('aria-label',language().theme);
     themeButton.setAttribute('aria-pressed',String(dark));
-    for(const item of drawer.querySelectorAll('.platform-drawer-theme'))item.textContent=(dark?'☀ ':'☾ ')+language().theme;
+    for(const item of drawer.querySelectorAll('.platform-drawer-theme')){
+      item.textContent=(dark?'☀ ':'☾ ')+language().theme;
+      item.setAttribute('aria-pressed',String(dark));
+    }
   }
   themeButton.addEventListener('click',()=>pref()?.toggleTheme?.());
   doc.addEventListener('wf-platform-appearance-changed',updateAppearance);
@@ -65,11 +71,14 @@
   function close(){
     if(drawer.hidden)return;
     drawer.hidden=true;backdrop.hidden=true;html.classList.remove('platform-drawer-open');
+    main.inert=mainWasInert;
     button.setAttribute('aria-expanded','false');
     button.focus({preventScroll:true});
   }
   function open(){
     if(button.hidden)return;
+    mainWasInert=main.inert;
+    main.inert=true;
     drawer.hidden=false;backdrop.hidden=false;
     html.classList.add('platform-drawer-open');button.setAttribute('aria-expanded','true');
     drawer.querySelector('.platform-drawer-close')?.focus({preventScroll:true});
@@ -97,6 +106,7 @@
     const closeButton=create('button','platform-drawer-close','×');closeButton.type='button';closeButton.setAttribute('aria-label',w.close);closeButton.addEventListener('click',close);
     top.append(identity,closeButton);drawer.append(top);
     const label=create('h2','',w.nav),navLinks=create('nav','platform-drawer-links');
+    label.id='platformDrawerTitle';
     navLinks.setAttribute('aria-label',w.nav);
     const operations={ar:'التشغيل والدعم',en:'Operations and support',tr:'İşletim ve destek',fr:'Exploitation et assistance',ru:'Работа и поддержка'};
     for(const key of ['home','companies','plans','calls','support','settings']){

@@ -19,16 +19,25 @@ test('tracked AR places real-sized mesh, moves rotates at fixed scale resets and
    Object.defineProperty(navigator,'xr',{value:{isSessionSupported:async()=>true,requestSession:async(mode,options)=>{
      window.anchorRequested=options.optionalFeatures.includes('anchors');
      if(denied){denied=false;throw new DOMException('Denied','NotAllowedError');}
-     window.anchorX=0;window.anchorDeletes=0;
+     window.anchorX=0;window.anchorDeletes=0;window.anchorCreates=0;
+     window.floorSpace=new EventTarget();window.up=1;window.hitHeight=.04;
      function pose(x){return {transform:{matrix:[...base.slice(0,12),x,.04,-2,1]}};}
      const session=new EventTarget();Object.assign(session,{
-       domOverlayState:{type:'screen'},requestReferenceSpace:async()=>({}),
+       domOverlayState:{type:'screen'},requestReferenceSpace:async type=>type==='local-floor'?window.floorSpace:{},
        requestHitTestSource:async()=>({cancel(){}}),updateRenderState(){},
        end:async()=>session.dispatchEvent(new Event('end')),
        requestAnimationFrame(cb){
          window.drawFrame=(time=0)=>cb(time,{
-           getViewerPose:()=>({views:[{projectionMatrix:base,transform:{inverse:{matrix:base}}}]}),
-           getHitTestResults:()=>[{getPose:()=>pose(window.hitX),createAnchor:async()=>({anchorSpace:{},delete(){window.anchorDeletes++;}})}],
+           getViewerPose:()=>({emulatedPosition:window.emulated,views:[{projectionMatrix:base,transform:{inverse:{matrix:base}}}]}),
+           getHitTestResults:()=>[{
+             getPose:()=>{
+               const p=pose(window.hitX);p.transform.matrix[5]=window.up;
+               p.transform.matrix[13]=window.hitHeight;return p;
+             },
+             createAnchor:window.noAnchors?undefined:async()=>{
+               window.anchorCreates++;return {anchorSpace:{},delete(){window.anchorDeletes++;}};
+             }
+           }],
            getPose:()=>window.anchorLost?null:pose(window.anchorX)
          });
        }
@@ -41,7 +50,17 @@ test('tracked AR places real-sized mesh, moves rotates at fixed scale resets and
  await start.tap();await page.waitForFunction(()=>typeof drawFrame==='function');
  const frame=()=>page.evaluate(()=>{drawFrame();return drawPose;});
  const original=await frame();assert.equal(original[0],1);assert.equal(original[14],-2);
- await page.evaluate(()=>{drawFrame(900);hitX=.3;drawFrame(1000);});
+ await page.evaluate(()=>{
+   for(const [upAxis,elevation,simulated] of [[0,.04,false],[1,.9,false],[1,.04,true]]){
+     up=upAxis;hitHeight=elevation;emulated=simulated;drawPose=null;drawFrame(300);
+     if(drawPose)throw Error('Invalid floor was drawn');
+   }
+   emulated=false;drawFrame(500);drawFrame(1500);
+   if(anchorCreates)throw Error('A tracking gap was counted as stable floor time');
+   floorSpace.dispatchEvent(new Event('reset'));
+   for(let time=1600;time<=2500;time+=50)drawFrame(time);
+   hitX=.3;drawFrame(2600);
+ });
  assert.deepEqual(await frame(),original);
  const overlay=page.locator('[data-tracked-ar]');
  await overlay.locator('summary').tap();
@@ -52,9 +71,19 @@ test('tracked AR places real-sized mesh, moves rotates at fixed scale resets and
  await page.evaluate(()=>{anchorX=.15;hitX=1;});
  assert.ok(Math.abs((await frame())[12]-.15)<1e-4);
  assert.equal(await page.evaluate(()=>{anchorLost=true;drawPose=null;drawFrame();return drawPose;}),null);
- await page.evaluate(()=>{anchorLost=false;fakeSession.dispatchEvent(new Event('select'));drawFrame();});
+ await page.evaluate(()=>{anchorLost=false;drawFrame(2700);drawFrame(2760);fakeSession.dispatchEvent(new Event('select'));drawFrame(2820);});
  assert.equal(await page.evaluate(()=>anchorDeletes),1);
  if(process.env.AR_SCREENSHOT)await page.screenshot({path:process.env.AR_SCREENSHOT});
  await overlay.locator('[data-ar-control=end]').tap();assert.equal(await overlay.count(),0);assert.equal(await start.isEnabled(),true);
  assert.equal(await page.evaluate(()=>anchorDeletes),2);
+ await page.evaluate(()=>{window.noAnchors=true;window.drawFrame=null;hitX=0;});
+ await start.tap();await page.waitForFunction(()=>typeof drawFrame==='function');
+ const resetUnanchored=await page.evaluate(()=>{
+   for(let t=0;t<=900;t+=50)drawFrame(t);
+   hitX=1;drawFrame(1000);const beforeReset=drawPose[12];
+   floorSpace.dispatchEvent(new Event('reset'));drawFrame(1050);
+   return [beforeReset,drawPose[12]];
+ });
+ assert.deepEqual(resetUnanchored,[0,1]);
+ await overlay.locator('[data-ar-control=end]').tap();
 });

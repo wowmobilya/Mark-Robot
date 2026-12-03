@@ -18,12 +18,48 @@
   box-shadow: inset 0 -3px var(--mark-gold);
 }
 .studio-ready .studio-tool-panel { min-width:0; }
-.studio-ready .studio-tool-panel > .studio-tool-title {
+.studio-ready .studio-step-head {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:8px;
+  margin-block-end:14px;
+  padding-block:0 10px;
+  border-block-end:1px solid var(--mark-border);
+}
+.studio-ready .studio-step-head .studio-tool-title {
   font-size: 1.05rem;
   line-height: 1.25;
-  margin: 0 0 12px;
-  padding-inline-start: 9px;
+  margin:0;
+  padding:4px 0;
+  padding-inline-start:9px;
+  border-block-end:0;
   border-inline-start: 3px solid var(--mark-gold);
+}
+.studio-ready .studio-step-action {
+  min-block-size:44px;
+  max-inline-size:100%;
+  text-align:start;
+  white-space:normal;
+  overflow-wrap:anywhere;
+}
+.studio-inspector .export-actions > .buttons {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr));
+  gap:8px;
+}
+.studio-inspector .export-actions > .buttons button {
+  min-block-size:44px;
+  min-inline-size:0;
+  white-space:normal;
+  overflow-wrap:anywhere;
+}
+.studio-inspector .brief #applyBrief {
+  background:var(--action);
+  border-color:var(--action);
+  color:var(--action-text);
+  min-block-size:44px;
 }
 .studio-ready .studio-inspector .studio-tool-panel > details,
 .studio-ready .studio-inspector .studio-tool-panel > .studio-fold {

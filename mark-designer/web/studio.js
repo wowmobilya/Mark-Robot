@@ -77,7 +77,18 @@
     const button=document.createElement("button");button.type="button";button.id=id+"Tool";button.title=label;button.append(icon(key),document.createTextNode(label));nav.append(button);
     button.setAttribute("role","tab");
     const section=document.createElement("div");section.id=id+"Panel";section.className="studio-tool-panel";section.tabIndex=-1;section.setAttribute("role","tabpanel");section.setAttribute("aria-labelledby",button.id);
-    const head=document.createElement("h2");head.className="studio-tool-title";head.textContent=label;section.append(head,...children);
+    const head=document.createElement("h2");head.className="studio-tool-title";head.textContent=label;
+    const stepHead=document.createElement("div");stepHead.className="studio-step-head";
+    const next=document.createElement("button");next.type="button";next.className="secondary studio-step-action";
+    const stepAction={
+      model:["مراجعة القطع","hardwarePanel",()=>select("hardware",true)],
+      hardware:["مراجعة ملفات التصدير","filesPanel",()=>select("files",true)],
+      files:["مراجعة الأبعاد والتجميع","review",()=>{
+        const review=$("review");review.focus({preventScroll:true});reveal(review.closest("label"));
+      }]
+    }[id];
+    next.textContent=stepAction[0];next.setAttribute("aria-controls",stepAction[1]);next.onclick=stepAction[2];
+    stepHead.append(head,next);section.append(stepHead,...children);
     inspector.append(section);button.setAttribute("aria-controls",section.id);button.onclick=()=>select(id,compact.matches);
   }
   function orientTabs(){nav.setAttribute("aria-orientation",compact.matches?"horizontal":"vertical");}

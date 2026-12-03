@@ -4,7 +4,10 @@ const {chromium,webkit}=require('playwright');
 const root=path.resolve(__dirname,'..'),a='11111111-1111-4111-8111-111111111111',b='22222222-2222-4222-8222-222222222222';
 const common=['workflow-core.js','workflow-materials-core.js','workflow-copy.js','workflow-editor.js','workflow-operations-ui.js','workflow-workspace.js','cad-core.js','cad-recipe-core.js','cad-copy.js','cad-workspace.js'];
 const style=['ui-identity.css','workflow-workspace.css','cad-workspace.css','operations-workspace.css','platform/dashboard.css','platform/manufacturing-control.css','platform/home-command-center.css'];
-async function fixture(t,{platform=false,hash,width=390}={}){
+async function fixture(t,{platform=false,hash,width=390,lazyCad=false}={}){
+ const shell=lazyCad?await require('node:fs/promises').readFile(path.join(root,'index.html'),'utf8'):'';
+ const runtimeTags=lazyCad?shell.match(/<template id="cad-runtime-scripts">[\s\S]*?<\/template>/)[0]:'';
+ const startup=lazyCad?common.filter(file=>!file.startsWith('cad-')):common;
  const engine=process.env.BROWSER_ENGINE==='webkit'?webkit:chromium,browser=await engine.launch(engine===chromium?{executablePath:process.env.CHROMIUM_PATH}:{});t.after(()=>browser.close());
  const page=await browser.newPage({viewport:{width,height:900},hasTouch:true}),errors=[],calls=[];page.on('pageerror',e=>errors.push(e.message));t.after(()=>assert.deepEqual(errors,[]));
  page.setDefaultTimeout(8000);
@@ -48,9 +51,9 @@ async function fixture(t,{platform=false,hash,width=390}={}){
   }
   if(file.endsWith('wow-cloud-config.js'))return route.fulfill({contentType:'application/javascript',body:"window.WOW_CLOUD_CONFIG={workspaceId:'home',endpoint:'/service',publishableKey:'fixture'}"});
   if(file==='platform/'&&platform)return route.fulfill({path:path.join(root,'platform/index.html'),contentType:'text/html; charset=utf-8'});
-  if(!file&&!platform)return route.fulfill({contentType:'text/html; charset=utf-8',body:'<!doctype html><html lang="en" data-wf-account-state="ready"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+style.filter(s=>!s.startsWith('platform')).map(s=>'<link rel="stylesheet" href="/'+s+'">').join('')+'<style>.page:not(.active){display:none}body{margin:0}</style></head><body><nav class="navbar">Navigation</nav><nav id="bottomNav">Bottom</nav><aside class="sidebar"><nav id="wf-nav-main"></nav></aside><main id="mainContent"><section class="page active" id="page-dashboard"></section></main>'+['accounts-policy.js','operations-workspace.js',...common,'cad-entry.js'].map(s=>'<script src="/'+s+'"></script>').join('')+'</body></html>'});
-  if([...common,...style,'accounts-policy.js','operations-workspace.js','cad-entry.js','platform/dashboard.js','platform/manufacturing-control.js','assets/mark-face.svg'].includes(file))return route.fulfill({path:path.join(root,file)});
-  if(['cad-face-sketch.mjs','cad-materials.mjs','cad-assembly-tools.mjs'].includes(file))return route.fulfill({path:path.join(root,file),contentType:'text/javascript'});
+  if(!file&&!platform)return route.fulfill({contentType:'text/html; charset=utf-8',body:'<!doctype html><html lang="en" data-wf-account-state="ready"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+style.filter(s=>!s.startsWith('platform')).map(s=>'<link rel="stylesheet" href="/'+s+'">').join('')+'<style>.page:not(.active){display:none}body{margin:0}</style></head><body><nav class="navbar">Navigation</nav><nav id="bottomNav">Bottom</nav><aside class="sidebar"><nav id="wf-nav-main"></nav></aside><main id="mainContent"><section class="page active" id="page-dashboard"></section></main>'+runtimeTags+['accounts-policy.js','operations-workspace.js',...startup,'cad-entry.js'].map(s=>'<script src="/'+s+'"></script>').join('')+'</body></html>'});
+  if([...common,...style,'cad-cloud.js','accounts-policy.js','operations-workspace.js','cad-entry.js','platform/dashboard.js','platform/manufacturing-control.js','assets/mark-face.svg'].includes(file))return route.fulfill({path:path.join(root,file)});
+  if(['cad-face-sketch.mjs','cad-materials.mjs','cad-assembly-tools.mjs','modules/cad/runtime-loader.mjs'].includes(file))return route.fulfill({path:path.join(root,file),contentType:'text/javascript'});
   return route.abort();
  });
  await page.goto('https://manufacturing-entry.fixture.invalid/'+(platform?'platform/':'')+(hash||'#dashboard'));
@@ -58,6 +61,75 @@ async function fixture(t,{platform=false,hash,width=390}={}){
  return {page,calls,state};
 }
 const cad=(p,key)=>p.locator('[data-cad-action="'+key+'"]');
+test('company and founder open the local React Native shortcut guide and invoke the original pan command',async t=>{
+ for(const platform of [false,true]){
+  const {page}=await fixture(t,{platform,hash:platform?'#manufacturing':'#dashboard',width:platform?1024:320});
+  let requests=0,flutter=0;
+  await page.route('**/modules/cad/shortcut-guide.web.mjs*',route=>{
+    requests++;return route.fulfill({path:path.join(root,'modules/cad/shortcut-guide.web.mjs'),contentType:'text/javascript'});
+  });
+  page.on('request',request=>{if(request.url().includes('device-tools-flutter'))flutter++;});
+  if(platform){
+   await page.getByLabel('Company',{exact:true}).selectOption(a);
+   await page.getByRole('button',{name:'Mark CAD',exact:true}).click();
+  }else await page.locator('[data-page=cad]').click();
+  await openCommands(page);
+  assert.equal(requests,0);
+  await page.locator('.cad-key-guide > summary').click();
+  const guide=page.locator('.cad-shortcut-browser');
+  const search=guide.getByRole('textbox');
+  await search.fill('pan');
+  assert.equal(await guide.getByRole('button').count(),1);
+  await page.context().setOffline(true);
+  await guide.getByRole('button',{name:/Pan.*H/i}).click();
+  await page.waitForFunction(()=>document.querySelector('.wf-cad').dataset.tool==='pan');
+  assert.equal(requests,1);assert.equal(flutter,0);
+ }
+});
+test('localized shortcut list remains available when the optional React asset is unavailable',async t=>{
+ const {page}=await fixture(t,{width:390});
+ let fail;
+ const failed=new Promise(resolve=>fail=resolve);
+ await page.route('**/modules/cad/shortcut-guide.web.mjs*',route=>{fail();return route.abort();});
+ await page.locator('[data-page=cad]').click();await openCommands(page);
+ await page.locator('.cad-key-guide > summary').click();await failed;
+ assert.ok(await page.locator('.cad-key-guide dl').isVisible());
+ assert.equal(await page.locator('.cad-key-guide dt').count(),9);
+ assert.equal(await page.locator('.cad-shortcut-browser input').count(),0);
+});
+test('CAD runtime stays off the dashboard and retries a failed dependency on demand',async t=>{
+ const {page}=await fixture(t,{lazyCad:true});
+ assert.equal(await page.evaluate(()=>typeof WFCadWorkspace),'undefined');
+ const counts=new Map();
+ page.on('request',request=>{
+   const file=new URL(request.url()).pathname.slice(1);
+   counts.set(file,(counts.get(file)||0)+1);
+ });
+ await page.route('**/cad-copy.js*',route=>route.abort(),{times:1});
+ await page.route('**/modules/cad/runtime-loader.mjs*',route=>route.abort(),{times:1});
+ await page.locator('[data-page="cad"]').click();
+ const retry=page.getByRole('button',{name:'Retry',exact:true});await retry.waitFor();
+ assert.equal(await page.locator('.cad-board').count(),0);
+ await Promise.all([page.waitForRequest('**/cad-copy.js*'),retry.click()]);await retry.waitFor();
+ await retry.click();await page.locator('.cad-board').waitFor();
+ assert.equal(counts.get('cad-core.js'),1);assert.equal(counts.get('cad-copy.js'),2);
+ await openCommands(page);await cad(page,'panel').click();await page.locator('.cad-board [data-cad-shape=panel]').waitFor();
+});
+test('leaving or losing authorization while delayed CAD loads never opens a stale drawing',async t=>{
+ const {page}=await fixture(t,{lazyCad:true});
+ let start,release;const started=new Promise(r=>{start=r;}),gate=new Promise(r=>{release=r;});
+ await page.route('**/cad-workspace.js*',async route=>{start();await gate;await route.fallback();});
+ await page.locator('[data-page="cad"]').click();await started;
+ await page.getByRole('button',{name:'Back',exact:true}).click();
+ await page.locator('#page-dashboard.active').waitFor({state:'attached'});
+ release();await page.waitForFunction(()=>typeof WFCadWorkspace!=='undefined');
+ assert.equal(await page.locator('.cad-board').count(),0);
+ await page.evaluate(()=>document.documentElement.dataset.wfAccountState='locked');
+ await page.locator('[data-page="cad"]').click();await page.locator('.cad-locked').waitFor();
+ assert.equal(await page.locator('.cad-board').count(),0);
+ await page.evaluate(()=>document.documentElement.dataset.wfAccountState='ready');
+ await page.locator('.cad-board').waitFor();
+});
 async function openCommands(page){const drawer=page.locator('.cad-command-drawer');await drawer.waitFor({state:'attached'});if(!await drawer.evaluate(node=>node.open))await drawer.locator('summary').first().click();}
 test('CAD canvas shortcuts, history and model properties survive rotation and fullscreen fallback',async t=>{
  const {page}=await fixture(t,{width:390});
@@ -123,7 +195,7 @@ test('Arabic phone CAD shows a template and its drawer without app navigation',a
  await page.locator('.cad-mode-switch summary').click();
  await page.locator('.cad-mode-switch [data-cad-action=drawingView]').click();
  assert.equal(await page.locator('[data-cad-shape]').count(),5);
- await openCommands(page);await cad(page,'shelf').click();
+ await openCommands(page);await cad(page,'templates').click();await cad(page,'shelf').click();
  assert.ok(await page.locator('[data-cad-shape]').count()>0);assert.equal(await page.locator('.navbar').isVisible(),false);assert.equal(await page.locator('#bottomNav').isVisible(),false);
  await page.screenshot({path:path.join(root,'..','cad-route-ar-phone.png')});
  await openCommands(page);await page.screenshot({path:path.join(root,'..','cad-route-ar-drawer.png')});
@@ -184,6 +256,33 @@ test('founder CAD starts only after context authorization and keeps the same dra
  assert.equal(await page.locator('[data-cad-field="width"]').inputValue(),'734.5');assert.equal(await page.locator('[data-cad-shape]').count(),1);
  assert.equal(calls.some(c=>c.action.endsWith('recipe.save')),false);
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+});
+test('founder loads CAD on demand, retries a failed script and preserves a dirty drawing when switching is cancelled',async t=>{
+ const {page}=await fixture(t,{platform:true,hash:'#manufacturing'});
+ assert.equal(await page.evaluate(()=>typeof WFCadWorkspace),'undefined');
+ await page.getByLabel('Company',{exact:true}).selectOption(a);
+ await page.locator('.ww-tabs').waitFor();assert.equal(await page.evaluate(()=>typeof WFCadWorkspace),'undefined');
+ await page.route('**/cad-copy.js*',route=>route.abort(),{times:1});
+ await page.getByRole('button',{name:'Mark CAD',exact:true}).click();
+ await page.locator('.pm-workspace').getByRole('button',{name:'Retry',exact:true}).click();
+ await openCommands(page);await cad(page,'panel').click();
+ page.once('dialog',dialog=>dialog.dismiss());
+ await page.getByLabel('Company',{exact:true}).selectOption(b);
+ assert.equal(await page.getByLabel('Company',{exact:true}).inputValue(),a);
+ assert.equal(await page.locator('.cad-board [data-cad-shape]').count(),1);
+});
+test('delayed CAD assets cannot reopen an abandoned founder view or company',async t=>{
+ const {page,calls}=await fixture(t,{platform:true,hash:'#manufacturing'});
+ let start,release;const started=new Promise(r=>{start=r;}),gate=new Promise(r=>{release=r;});
+ await page.route('**/cad-workspace.js*',async route=>{start();await gate;await route.fallback();});
+ const company=page.getByLabel('Company',{exact:true});
+ await company.selectOption(a);await page.getByRole('button',{name:'Mark CAD',exact:true}).click();await started;
+ await company.selectOption(b);await page.getByRole('button',{name:'Workflows & production',exact:true}).click();
+ await page.locator('.ww-tabs').waitFor();release();await page.waitForFunction(()=>typeof WFCadWorkspace!=='undefined');
+ assert.equal(await page.locator('.cad-board').count(),0);assert.equal(await company.inputValue(),b);
+ await page.getByRole('button',{name:'Mark CAD',exact:true}).click();await openCommands(page);await cad(page,'panel').click();
+ await cad(page,'handoff').click();await page.locator('[data-cad-field=model]').waitFor();
+ assert.equal(calls.filter(c=>c.action==='platform.workflow.recipes').at(-1).workspaceId,b);
 });
 
 test('founder CAD handoff opens an authorized real recipe draft and preserves the drawing when destination loading fails',async t=>{

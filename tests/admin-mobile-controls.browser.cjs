@@ -18,6 +18,22 @@ test('mobile admin drawer restores focus to the menu button after touch and keep
     WFPlatformShell.mount({state:{},companies:document.querySelector('#companies'),menu:document.querySelector('#menu'),links:testLinks});
   });
   const menu=page.locator('#platformMenuButton'),drawer=page.locator('#platformSideDrawer');
+  for(const [width,height] of [[320,568],[740,360],[834,1112],[1366,768]]){
+    await page.setViewportSize({width,height});
+    await page.evaluate(()=>{document.documentElement.dir='rtl';});
+    await menu.tap();
+    assert.equal(await drawer.getAttribute('aria-labelledby'),'platformDrawerTitle');
+    assert.equal(await page.locator('main').evaluate(el=>el.inert),true);
+    const last=drawer.locator('.platform-drawer-developer');
+    await last.focus();
+    const rect=await last.boundingBox();
+    assert.ok(rect.x>=0&&rect.x+rect.width<=width+1&&rect.y>=0&&rect.y+rect.height<=height+1,'Drawer actions remain reachable at '+width+' × '+height);
+    await page.keyboard.press('Tab');
+    assert.equal(await drawer.locator('.platform-drawer-close').evaluate(el=>el===document.activeElement),true);
+    await page.keyboard.press('Escape');
+    assert.equal(await page.locator('main').evaluate(el=>el.inert),false);
+  }
+  await page.setViewportSize({width:390,height:844});
   await menu.tap();
   await drawer.locator('.platform-drawer-close').tap();
   assert.equal(await menu.evaluate(el=>el===document.activeElement),true,'Menu opener regains focus after touch dismissal');
