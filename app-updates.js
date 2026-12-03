@@ -126,7 +126,10 @@
   const progress=document.createElement('progress'),progressCaption=document.createElement('small');
   progress.className='wf-app-update-progress';progressCaption.className='wf-app-update-count';
   progressCaption.setAttribute('aria-live','off');
-  content.className='wf-app-update-copy';actions.className='wf-app-update-actions';refreshButton.type=laterButton.type='button';refreshButton.className='wf-app-update-refresh';laterButton.className='wf-app-update-later';content.append(title,detail,progress,progressCaption);actions.append(refreshButton,laterButton);banner.append(avatar,content,actions);document.body.append(banner,reopen);
+  const progressDots=document.createElement('div');
+  progressDots.className='wf-startup-dots';progressDots.hidden=true;progressDots.setAttribute('aria-hidden','true');
+  for(let i=0;i<4;i++)progressDots.append(document.createElement('span'));
+  content.className='wf-app-update-copy';actions.className='wf-app-update-actions';refreshButton.type=laterButton.type='button';refreshButton.className='wf-app-update-refresh';laterButton.className='wf-app-update-later';content.append(title,detail,progress,progressCaption,progressDots);actions.append(refreshButton,laterButton);banner.append(avatar,content,actions);document.body.append(banner,reopen);
   function safety(){
     const data=state();let extra=false,downloading=false,sessionUnsafe=false;
     try{
@@ -171,6 +174,7 @@
     const available=update.available||pendingInstall||packageOffer,dismissed=packageOffer?packageDismissed:update.available?update.dismissed:installDismissed;
     const [filesChecked,activating]=progressCopy[document.documentElement.lang]||progressCopy.en;
     const staging=pendingInstall&&installing,finishing=staging&&['installed','activating'].includes(installingWorker?.state);
+    progressDots.hidden=!staging;
     progress.hidden=!staging||!fileProgress||finishing;progressCaption.hidden=progress.hidden;
     if(!progress.hidden){
       progress.max=fileProgress.total;progress.value=fileProgress.checked;progress.setAttribute('aria-label',filesChecked);

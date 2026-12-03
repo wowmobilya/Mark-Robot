@@ -44,22 +44,25 @@ html[data-wf-startup] body > #wfStartupCover{display:grid;visibility:visible!imp
  box-sizing:border-box;color:#173442;background:#edf3f5;font:inherit;text-align:center}
 html[data-theme=dark] #wfStartupCover{background:#152831;color:#eef6f7}
 .wf-startup-card{display:grid;justify-items:center;gap:clamp(8px,2.2vh,17px);inline-size:min(100%,22rem);margin:auto}
-.wf-startup-face{position:relative;isolation:isolate;display:grid;place-items:center;inline-size:clamp(74px,20vh,118px);aspect-ratio:1;border-radius:35%;background:#d6e9ed;box-shadow:0 14px 38px #183b5228,inset 0 0 0 1px #fff9}
-.wf-startup-face::before{content:"";position:absolute;z-index:-1;inset:-6px;border-radius:inherit;border:2px solid #4795aa66}
-.wf-startup-face svg{inline-size:83%;block-size:auto;display:block}
+.wf-startup-face{display:grid;place-items:center;inline-size:clamp(76px,20vh,120px)}
+.wf-startup-face svg{inline-size:100%;block-size:auto;display:block;overflow:visible}
+html[data-theme=dark] .wf-startup-face svg{filter:drop-shadow(0 0 9px #bfecfb) invert(1)}
 #wfStartupCover strong{font-size:clamp(19px,5vw,25px);line-height:1.35}
 #wfStartupDetail{max-inline-size:32ch;margin:0;font-size:clamp(13px,3.6vw,16px);line-height:1.6;opacity:.85}
-.wf-startup-track{position:relative;inline-size:min(14rem,77%);block-size:5px;border-radius:999px;overflow:hidden;background:#729daa40}
-.wf-startup-track::after{content:"";position:absolute;inset-block:0;inset-inline-start:0;inline-size:40%;border-radius:inherit;background:#327f96}
-html[data-theme=dark] .wf-startup-track::after{background:#8bd3de}
+.wf-startup-dots{direction:ltr;display:flex;align-items:center;gap:11px;min-block-size:24px}
+.wf-startup-dots span{display:block;inline-size:10px;aspect-ratio:1;border-radius:50%;background:var(--dot)}
+.wf-startup-dots span:nth-child(1){--dot:#4285f4;--delay:0ms}
+.wf-startup-dots span:nth-child(2){--dot:#e85d55;--delay:135ms}
+.wf-startup-dots span:nth-child(3){--dot:#e6ac20;--delay:270ms}
+.wf-startup-dots span:nth-child(4){--dot:#20a565;--delay:405ms}
 #wfStartupRetry{min-block-size:44px;border-radius:12px;border:1px solid #5b8594;background:#224b5f;color:white;padding:.45em 1em;font:inherit}
-#wfStartupRetry[hidden],html[data-wf-startup=failed] .wf-startup-track{display:none}
+#wfStartupRetry[hidden],html[data-wf-startup=failed] .wf-startup-dots{display:none}
 @media(prefers-reduced-motion:no-preference){
- html:not([data-wf-motion=reduced]):not([data-wf-startup=failed]) .wf-startup-face::before{animation:wf-startup-pulse 2s ease-out infinite}
- html:not([data-wf-motion=reduced]):not([data-wf-startup=failed]) .wf-startup-track::after{animation:wf-startup-travel 1.65s ease-in-out infinite alternate}
+ html:not([data-wf-motion=reduced]):not([data-wf-startup=failed]) .wf-startup-face svg{animation:wf-startup-float 2.8s ease-in-out infinite}
+ html:not([data-wf-motion=reduced]):not([data-wf-startup=failed]) .wf-startup-dots span{animation:wf-startup-dot 1.4s var(--delay) ease-in-out infinite}
 }
-@keyframes wf-startup-pulse{0%{transform:scale(.94);opacity:.95}100%{transform:scale(1.16);opacity:0}}
-@keyframes wf-startup-travel{to{inset-inline-start:60%}}
+@keyframes wf-startup-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+@keyframes wf-startup-dot{0%,70%,100%{transform:translateY(0);opacity:.7}35%{transform:translateY(-6px) scale(1.08);opacity:1}}
 @media print{#wfStartupCover{display:none!important}}
 </style>
 <script id="wf-startup-cover-bootstrap">
@@ -6725,9 +6728,9 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
 <script src="barcode-workspace.js?v=1" defer></script>
 <script src="touch-keyboard.js?v=281" defer></script>
 <script src="developer-profile.js?v=276" defer></script>
-<script src="app-updates.js?v=429" defer data-release="429"></script>
+<script src="app-updates.js?v=430" defer data-release="430"></script>
 <link rel="stylesheet" href="release-notes.css?v=317">
-<script src="release-notes.js?v=429" defer data-surface="main" data-release="429"></script>
+<script src="release-notes.js?v=430" defer data-surface="main" data-release="430"></script>
 <link rel="stylesheet" href="currency-calculator.css?v=11">
 <link rel="stylesheet" href="business-ui.css?v=1">
 <link rel="stylesheet" href="settings-responsive.css?v=6">
@@ -6756,7 +6759,7 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
 <link rel="stylesheet" href="speech-controls.css?v=3">
 <link rel="stylesheet" href="robot-report.css?v=268">
 <link rel="stylesheet" href="developer-profile.css?v=274">
-<link rel="stylesheet" href="app-updates.css?v=350">
+<link rel="stylesheet" href="app-updates.css?v=430">
 <link rel="stylesheet" href="smart-card-settings.css?v=1">
 <link rel="stylesheet" href="settings-actions.css?v=1">
 <link rel="stylesheet" href="internal-workspace.css?v=2">
@@ -6805,7 +6808,7 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
   </svg>
 </div>
     <strong id="wfStartupTitle" role="status">جارٍ فتح مارك روبوت</strong>
-    <div class="wf-startup-track" aria-hidden="true"></div>
+    <div class="wf-startup-dots" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
     <p id="wfStartupDetail">لحظات ونرجع إلى مساحة العمل.</p>
     <button id="wfStartupRetry" type="button" hidden>إعادة المحاولة</button>
   </div>

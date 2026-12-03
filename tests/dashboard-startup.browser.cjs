@@ -69,7 +69,9 @@ test('the startup cover carries update status across reload and yields to the da
  assert.equal(await title.textContent(),'جارٍ تطبيق التحديث');
  assert.equal(await cover.locator('svg').isVisible(),true);
  assert.equal(await cover.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(21, 40, 49)');
- assert.equal(await cover.locator('.wf-startup-face').evaluate(el=>getComputedStyle(el,'::before').animationName),'none');
+ assert.equal(await cover.locator('.wf-startup-dots span').count(),4);
+ assert.equal(await cover.locator('.wf-startup-dots span').first().evaluate(el=>getComputedStyle(el).animationName),'none');
+ assert.equal(await cover.locator('.wf-startup-face').evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)');
  assert.equal(await cover.locator('button').isVisible(),false);
  await page.evaluate(()=>WFStartupCover.fail());
  assert.equal(await cover.locator('button').isVisible(),true);

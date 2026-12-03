@@ -548,6 +548,13 @@
     ['The dashboard loads drawing tools when you open CAD. You can retry if the first load fails.','تحمّل لوحة التحكم أدوات الرسم عند فتح كاد، ويمكنك إعادة المحاولة إذا انقطع التحميل.','Çizim araçları CAD açıldığında yüklenir. Yükleme başarısız olursa yeniden deneyebilirsiniz.','Les outils de dessin se chargent à l’ouverture de la CAO. Vous pouvez réessayer en cas d’échec.','Инструменты загружаются при открытии CAD. При сбое загрузку можно повторить.']
   ];
   const releases={
+    '430':{
+      main:{
+        intro:['An updated look for the screen that opens after an update.','تجديد مظهر الشاشة التي تظهر بعد التحديث.','Güncelleme sonrası açılış ekranı yenilendi.','L’écran qui suit la mise à jour a été rafraîchi.','Обновлён вид экрана, который открывается после обновления.'],
+        entries:[
+          ['Mark and four dots','وجه مارك وأربع دوائر','Mark ve dört nokta','Mark et quatre points','Mark и четыре точки'],
+          ['Mark appears without a frame, with four animated dots while the app opens.','يظهر وجه مارك بلا إطار مع أربع دوائر متحركة أثناء فتح البرنامج.','Uygulama açılırken Mark çerçevesiz görünür ve dört nokta hareket eder.','Mark apparaît sans cadre, avec quatre points animés pendant l’ouverture.','Mark появляется без рамки, а четыре точки движутся, пока открывается приложение.']
+        ]}},
     '429':{
       main:{
         intro:['Mark now stays on screen while the app reopens after an update.','يظهر مارك أثناء إعادة فتح التطبيق بعد التحديث.','Uygulama güncelleme sonrası açılırken Mark ekranda kalır.','Mark vous accompagne pendant la réouverture après la mise à jour.','Mark отображается, пока приложение открывается после обновления.'],

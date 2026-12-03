@@ -131,17 +131,10 @@
 
 @media screen {
   #wfAppUpdate .wf-app-update-progress {
-    --wf-update-track:color-mix(in srgb,var(--text,currentColor) 14%,transparent);
-    --wf-update-fill:linear-gradient(90deg,#4285f4,#20a565,#efb529,#e85d55,#4285f4);
-    appearance:none;border:0;border-radius:999px;overflow:hidden;background:var(--wf-update-track);
+    position:absolute;inline-size:1px;block-size:1px;margin:0;overflow:hidden;clip-path:inset(50%);
   }
-  #wfAppUpdate .wf-app-update-progress::-webkit-progress-bar {background:transparent;}
-  #wfAppUpdate .wf-app-update-progress::-webkit-progress-value {
-    background:var(--wf-update-fill);border-radius:999px;
-  }
-  #wfAppUpdate .wf-app-update-progress::-moz-progress-bar {
-    background:var(--wf-update-fill);border-radius:999px;
-  }
+  #wfAppUpdate .wf-startup-dots {justify-content:flex-start;margin-block:3px;}
+  #wfAppUpdate .wf-startup-dots[hidden] {display:none;}
 }
 @media screen and (prefers-reduced-motion:no-preference) {
   html:not([data-wf-motion="reduced"]) #wfAppUpdate[data-state=installing] .wf-app-update-avatar img {
@@ -154,5 +147,5 @@
   }
 }
 @media(forced-colors:active) {
-  #wfAppUpdate .wf-app-update-progress {appearance:auto;}
+  .wf-startup-dots span {background:CanvasText;}
 }
