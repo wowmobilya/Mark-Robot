@@ -1,7 +1,7 @@
 {
   "packageName": "tr.com.wowfurniture.markrobot",
-  "size": 3283757,
-  "sha256": "69a15123ade77adf4ffa9b3e262656028dcdb0e01dc7d5fc1580efe9ba4fefa9",
-  "versionName": "0.6.34",
-  "versionCode": 40
+  "versionCode": 41,
+  "versionName": "0.6.35",
+  "sha256": "bf785bfda069f8d5e621ca326e7ebf36d03a2f7628d68631a8cc129edd8475dd",
+  "size": 3283757
 }

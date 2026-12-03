@@ -21,13 +21,13 @@
   padding:0!important;border-radius:16px!important;background:var(--card)!important;
   color:var(--ui-accent)!important;border:1px solid var(--border)!important;
   box-shadow:0 0 0 6px var(--bg),0 3px 9px rgba(33,86,107,.14)!important;
-  transition:transform .22s cubic-bezier(.2,.8,.2,1),box-shadow .22s ease,background .22s ease!important;
+  transition:transform .12s cubic-bezier(.22,.74,.3,1)!important;
  }
  html body .navbar .wf-header-controls :is(#desktopSidebarToggle,#headerSettingsBtn,#themeBtn)::after,
  html.wf-section-mode body #mainContent .page .sct-back-btn::after {
   content:"";position:absolute;inset:-7px;border:1px solid color-mix(in srgb,var(--brand-primary) 15%,transparent);
   border-radius:22px;pointer-events:none;opacity:.7;transform:scale(1);
-  transition:transform .25s ease,opacity .25s ease;
+  transition:transform .12s ease,opacity .12s ease;
  }
  html body .navbar .wf-header-controls :is(#desktopSidebarToggle,#headerSettingsBtn,#themeBtn):active,
  html.wf-section-mode body #mainContent .page .sct-back-btn:active {transform:scale(.94)!important;}

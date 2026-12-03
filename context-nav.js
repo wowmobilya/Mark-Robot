@@ -10,6 +10,7 @@
  function homeRoute(){const access=window.WFAccountAccess,page=access?.initialRoute?access.initialRoute('dashboard'):'dashboard';return page&&(!access||access.canRoute(page))?page:null;}
  let current=null,queued=false;
  function sync(){queued=false;
+  if(window.WFAccountAccess?.isRevalidating?.())return;
   const active=entries.find(item=>item.section.classList.contains('active'));
   const next=compactDock.matches?null:active||null;
   const focusedFilter=active?.bar.contains(document.activeElement)?document.activeElement:null;
@@ -446,6 +447,7 @@
   });
   function sync(){
     queued=false;
+    if(window.WFAccountAccess?.isRevalidating?.())return;
     lastRootState=rootState();
     const page=document.querySelector('.page.active');
     if(!page){syncContextStage(null);return;}

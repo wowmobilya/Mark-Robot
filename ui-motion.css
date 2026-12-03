@@ -6,9 +6,9 @@
 }
 @media screen and (prefers-reduced-motion:no-preference) {
  /* Enter a section immediately; animate only its opacity, never a layout size. */
- html.wf-section-mode:not([data-wf-motion="reduced"]) body .main>.page.active {animation:wf-section-arrive .14s ease-out!important;}
+ html.wf-section-mode:not([data-wf-motion="reduced"]) body .main>.page.active {animation:wf-section-arrive .12s ease-out!important;}
  html:not([data-wf-motion="reduced"]) body :is(.wf-device-dialog,.wf-login-language-dialog)[open] {animation:wf-settings-arrive .14s ease-out;}
- html:not([data-wf-motion="reduced"]) body .page.active {animation:wf-page-arrive .18s ease-out both;}
+ html:not([data-wf-motion="reduced"]) body .page.active {animation:wf-page-arrive .14s ease-out both;}
  html:not([data-wf-motion="reduced"]) body :is(.wf-settings-panel-enter,.wf-business-details:not([hidden])) {animation:wf-panel-arrive .18s ease-out both;}
  html:not([data-wf-motion="reduced"]) body :is(.wf-settings-workspace .tab-btn,.wf-category-choice) {transition:border-color .15s ease,background-color .15s ease,box-shadow .15s ease;}
  @supports (transition-behavior:allow-discrete) {
@@ -36,11 +36,25 @@
   html:not([data-wf-motion="reduced"]) body #wfSettingsDialog[open] {animation:wf-settings-arrive .14s ease-out!important;}
  }
 }
-@keyframes wf-page-arrive {from{opacity:.3;transform:translateY(4px)}to{opacity:1;transform:none}}
-@keyframes wf-section-arrive {from{opacity:.55}to{opacity:1}}
+@keyframes wf-page-arrive {from{opacity:.88;translate:0 3px}to{opacity:1;translate:0 0}}
+@keyframes wf-section-arrive {from{opacity:.86}to{opacity:1}}
 @keyframes wf-panel-arrive {from{opacity:.35;transform:translateY(6px)}to{opacity:1;transform:none}}
 @keyframes wf-settings-arrive {from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce) {html body :is(.page.active,.wf-settings-panel-enter,.wf-business-details) {animation:none!important;}}
 html[data-wf-motion="reduced"] body :is(.page.active,.wf-settings-panel-enter,.wf-business-details) {animation:none!important;}
 @media (prefers-reduced-motion:reduce) {html body #wfSettingsDialog,html body #wfSettingsDialog::backdrop {animation:none!important;transition:none!important;}}
 html[data-wf-motion="reduced"] body #wfSettingsDialog,html[data-wf-motion="reduced"] body #wfSettingsDialog::backdrop {animation:none!important;transition:none!important;}
+
+/* Keep entry effects short and independent of layout or native fullscreen views. */
+@media screen and (prefers-reduced-motion:no-preference) {
+ html:not([data-wf-motion="reduced"]) body :where(dialog[open]:not(#wfSettingsDialog,#wfDevDialog,.wf-device-dialog,.wf-login-language-dialog,.cad-room-viewer,.wf-designer-view),.modal-ov.open > .modal,.platform-side-drawer:not([hidden])) {
+  animation:wf-window-arrive .14s cubic-bezier(.22,.74,.3,1);
+ }
+ html:not([data-wf-motion="reduced"]) body :where(.navbar .wf-header-controls button,.bottom-nav .bnav-btn,.platform-section-link):active {
+  scale:.97;
+ }
+}
+@keyframes wf-window-arrive {
+ from{opacity:.82;translate:0 4px}
+ to{opacity:1;translate:0 0}
+}

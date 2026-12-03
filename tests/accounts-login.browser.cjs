@@ -14,6 +14,10 @@ async function app(context,remote,options={}){
   await context.route('**/*',async route=>{
     const url=new URL(route.request().url());if(url.origin!==origin)return route.abort();
     if(options.driveGate&&url.pathname.endsWith('/google-drive-config.js'))await options.driveGate;
+    if(options.holdResume&&url.pathname==='/accounts-access.js'){
+      const source=fs.readFileSync(path.join(root,'accounts-access.js'),'utf8');
+      return route.fulfill({contentType:'application/javascript',body:source.replace('resumeVerification=fresh()', 'resumeVerification=Promise.resolve(window.__pausedResume).then(fresh)')});
+    }
     if(url.pathname.endsWith('/wow-cloud-config.js'))return route.fulfill({contentType:'text/javascript',
       body:'window.WOW_CLOUD_CONFIG='+JSON.stringify({enabled:true,endpoint:origin+'/service',workspaceId:workspace,publishableKey:'test'})});
     if(url.pathname==='/service'){
@@ -690,4 +694,61 @@ test('dismissing the company drawer clears transient navigation and returns to t
     assert.equal(await drawer.locator('#wfSidebarSearch').inputValue(),'');
     assert.equal(await drawer.locator('.wf-group-toggle[aria-expanded=true]').count(),0);
   }
+});
+test('opening the company drawer updates its controls without rescanning the workspace',async t=>{
+  const browser=await launch();t.after(()=>browser.close());
+  const context=await browser.newContext({viewport:{width:390,height:820},hasTouch:true,serviceWorkers:'block',reducedMotion:'reduce'});
+  await context.addInitScript(()=>{
+    const query=document.querySelectorAll;
+    window.sidebarHeadingScans=0;
+    document.querySelectorAll=function(selector){
+      if(selector==='.page .sct-back-btn'||selector.startsWith('.page .sct-sticky-title,'))window.sidebarHeadingScans++;
+      return query.call(this,selector);
+    };
+  });
+  const {page}=await app(context,false,{keepOwner:true});
+  await page.waitForFunction(()=>!document.documentElement.classList.contains('wf-booting')&&!document.querySelector('#wfAccountLock:not([hidden])'));
+  await page.evaluate(()=>window.wfBackupCloseRestoreModal?.());
+  const result=await page.evaluate(async()=>{
+    const drawer=document.getElementById('sidebar'),toggle=document.getElementById('desktopSidebarToggle'),close=document.getElementById('wfSidebarClose');
+    const initial=window.sidebarHeadingScans,timings=[];
+    for(let i=0;i<12;i++){
+      const start=performance.now();
+      window.toggleSidebar();
+      await new Promise(requestAnimationFrame);
+      if(drawer.inert||close.hidden||toggle.getAttribute('aria-expanded')!=='true')throw Error('Drawer controls not ready');
+      timings.push(performance.now()-start);
+      window.closeSidebar();
+      await new Promise(requestAnimationFrame);
+      if(!drawer.inert||!close.hidden||toggle.getAttribute('aria-expanded')!=='false')throw Error('Drawer controls not reset');
+    }
+    return {scans:window.sidebarHeadingScans-initial,timings:timings.sort((a,b)=>a-b).map(t=>Math.round(t*10)/10)};
+  });
+  if(process.env.MARK_SIDEBAR_METRICS==='baseline'){t.diagnostic(JSON.stringify(result));return;}
+  if(process.env.MARK_SIDEBAR_METRICS)t.diagnostic(JSON.stringify(result));
+  assert.equal(result.scans,0);
+});
+
+test('returning to the app keeps permitted navigation visible while session access is checked',async t=>{
+  const browser=await launch();t.after(()=>browser.close());
+  const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:'block',reducedMotion:'reduce'});
+  const {page}=await app(context,false,{keepOwner:true,holdResume:true});
+  await page.waitForFunction(()=>!document.documentElement.classList.contains('wf-booting')&&WFAccountAccess.canRoute('invoices'));
+  await page.evaluate(()=>{window.wfBackupCloseRestoreModal?.();showPage('invoices');});
+  const nav=page.locator('#bottomNav [data-page="invoices"]');
+  await nav.waitFor({state:'visible'});
+  await page.evaluate(async()=>{
+    await WFAccountAccess.whenRevalidated();
+    window.__pausedResume=new Promise(resolve=>{window.releaseResume=resolve;});
+    window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}));
+    WFAccountAccess.syncControls();
+  });
+  await page.waitForFunction(()=>WFAccountAccess.isRevalidating());
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+  assert.equal(await nav.isVisible(),true);
+  assert.equal(await page.evaluate(()=>WFAccountAccess.canRoute('invoices')),false,'navigation is guarded during the check');
+  assert.equal(await page.locator('#page-invoices.active').isVisible(),true);
+  await page.evaluate(()=>{releaseResume();return WFAccountAccess.whenRevalidated();});
+  assert.equal(await nav.isVisible(),true);
+  assert.equal(await page.evaluate(()=>WFAccountAccess.canRoute('invoices')),true);
 });

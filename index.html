@@ -44,7 +44,7 @@ html[data-wf-startup] body > #wfStartupCover{display:grid;visibility:visible!imp
  box-sizing:border-box;color:#173442;background:#edf3f5;font:inherit;text-align:center}
 html[data-theme=dark] #wfStartupCover{background:#152831;color:#eef6f7}
 .wf-startup-card{display:grid;justify-items:center;gap:clamp(8px,2.2vh,17px);inline-size:min(100%,22rem);margin:auto}
-.wf-startup-face{display:grid;place-items:center;inline-size:clamp(76px,20vh,120px)}
+.wf-startup-face{display:grid;place-items:center;inline-size:clamp(88px,26vh,158px)}
 .wf-startup-face svg{inline-size:100%;block-size:auto;display:block;overflow:visible}
 html[data-theme=dark] .wf-startup-face svg{filter:drop-shadow(0 0 9px #bfecfb) invert(1)}
 #wfStartupCover strong{font-size:clamp(19px,5vw,25px);line-height:1.35}
@@ -6562,7 +6562,7 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
 <script src="wow-dialog.js?v=1" defer></script>
 <script src="owner-invite.js?v=288" defer></script>
 <script src="company-join.js?v=268" defer></script>
-<script src="accounts-access.js?v=427" defer></script>
+<script src="accounts-access.js?v=433" defer></script>
 <script src="cart-page.js?v=1" defer></script>
 <script src="operations-workspace.js?v=designer1" defer></script>
 <link rel="stylesheet" href="workflow-workspace.css?v=271">
@@ -6573,9 +6573,9 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
 <script src="workflow-operations-ui.js?v=271" defer></script>
 <script src="workflow-workspace.js?v=271" defer></script>
 <link rel="stylesheet" href="cad-workspace.css?v=427"><link rel="stylesheet" href="cad-photo-ui.css?v=394"><link rel="stylesheet" href="cad-vector-ui.css?v=326"><template id="cad-runtime-scripts"><script src="cad-core.js?v=428" defer></script><script src="cad-recipe-core.js?v=271" defer></script><script src="cad-copy.js?v=428" defer></script><script src="cad-workspace.js?v=429" defer></script><script src="cad-cloud.js?v=272" defer></script></template><script src="cad-entry.js?v=426" defer></script><script src="mark-designer-entry.js?v=406" defer></script>
-<script src="ui-navigation.js?v=427" defer></script>
+<script src="ui-navigation.js?v=433" defer></script>
 <script src="bottomnav-fit.js?v=286" defer></script>
-<script src="context-nav.js?v=426" defer></script>
+<script src="context-nav.js?v=433" defer></script>
 <link rel="stylesheet" href="bottomnav-fit.css?v=391">
      <script src="ui-logo.js?v=4" defer></script>
 <script src="ui-settings.js?v=2" defer></script>
@@ -6738,17 +6738,17 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
 <script src="barcode-workspace.js?v=1" defer></script>
 <script src="touch-keyboard.js?v=281" defer></script>
 <script src="developer-profile.js?v=276" defer></script>
-<script src="app-updates.js?v=432" defer data-release="432"></script>
+<script src="app-updates.js?v=433" defer data-release="433"></script>
 <link rel="stylesheet" href="release-notes.css?v=317">
-<script src="release-notes.js?v=432" defer data-surface="main" data-release="432"></script>
+<script src="release-notes.js?v=433" defer data-surface="main" data-release="433"></script>
 <link rel="stylesheet" href="currency-calculator.css?v=11">
 <link rel="stylesheet" href="business-ui.css?v=1">
 <link rel="stylesheet" href="settings-responsive.css?v=6">
 <link rel="stylesheet" href="dashboard-visuals.css?v=36">
 <link rel="stylesheet" href="section-headings.css?v=7">
-<link rel="stylesheet" href="topbar-dock.css?v=391">
+<link rel="stylesheet" href="topbar-dock.css?v=433">
 <link rel="stylesheet" href="context-nav.css?v=6">
-<link rel="stylesheet" href="workspace-surfaces.css?v=426">
+<link rel="stylesheet" href="workspace-surfaces.css?v=433">
 <link rel="stylesheet" href="company-sidebar.css?v=427">
 <link rel="stylesheet" href="robot-face.css?v=10">
 <link rel="stylesheet" href="dialog-surfaces.css?v=2">
@@ -6761,7 +6761,7 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
 <link rel="stylesheet" href="business-overview.css?v=3">
 <link rel="stylesheet" href="app-identity.css?v=2">
 <link rel="stylesheet" href="settings-unified.css?v=3">
-<link rel="stylesheet" href="ui-motion.css?v=268">
+<link rel="stylesheet" href="ui-motion.css?v=433">
 <link rel="stylesheet" href="annual-sales.css?v=1">
 <link rel="stylesheet" href="robot-settings.css?v=5">
 <link rel="stylesheet" href="program-speech.css?v=5">
@@ -24135,38 +24135,33 @@ const BNAV_CONFIG = {
 };
 
 let _bnavCurrentIdx = 2;
-let _bnavAnimating  = false;
+let _bnavRenderedIcon = null;
+let _bnavFrame = 0;
 
 function updateQabActive(pageId) {
-  const idx = BNAV_CONFIG.pages[pageId] ?? 2;
-  if (idx === _bnavCurrentIdx && !_bnavAnimating) {
-    bnavMoveToIndex(idx);
-    return;
-  }
-  _bnavCurrentIdx = idx;
-  bnavMoveToIndex(idx);
+  _bnavCurrentIdx = BNAV_CONFIG.pages[pageId] ?? 2;
+  bnavMoveToIndex(_bnavCurrentIdx);
 }
 
-/* ── تحريك الدائرة والمنحنى ── */
 function bnavMoveToIndex(idx) {
   const nav=document.getElementById('bottomNav'),circle=document.getElementById('bnavCircle'),icon=document.getElementById('bnavCircleIcon');
   if(!nav||!circle)return;
   const button=document.getElementById('bnav-'+idx);
   const center=button?button.offsetLeft+button.offsetWidth/2:nav.offsetWidth*(idx+.5)/5;
-  nav.style.setProperty('--nav-x',center+'px');
-  circle.style.left=(center-24)+'px';circle.style.right='auto';
+  const position=center+'px',left=(center-24)+'px';
+  if(nav.style.getPropertyValue('--nav-x')!==position)nav.style.setProperty('--nav-x',position);
+  if(circle.style.left!==left)circle.style.left=left;
+  if(circle.style.right!=='auto')circle.style.right='auto';
   const svg=button?.querySelector('.bnav-icon svg');
-  if(icon&&svg){icon.replaceChildren(svg.cloneNode(true));icon.classList.remove('switching');}
-  for(let i=0;i<BNAV_CONFIG.count;i++){const el=document.getElementById('bnav-'+i);if(!el)continue;el.classList.toggle('bnav-active',i===idx);if(i===idx)el.setAttribute('aria-current','page');else el.removeAttribute('aria-current');}
-  _bnavAnimating=false;
-}
-
-/* ── نبضة الدائرة عند الضغط على نفس الزر ── */
-function bnavPulseCircle() {
-  const circle = document.getElementById('bnavCircle');
-  if (!circle) return;
-  circle.style.transform = 'scale(1.15)';
-  setTimeout(() => { circle.style.transform = ''; }, 200);
+  if(icon&&svg&&_bnavRenderedIcon!==svg){icon.replaceChildren(svg.cloneNode(true));_bnavRenderedIcon=svg;}
+  for(let i=0;i<BNAV_CONFIG.count;i++){
+    const item=document.getElementById('bnav-'+i);
+    if(!item)continue;
+    const active=i===idx;
+    if(item.classList.contains('bnav-active')!==active)item.classList.toggle('bnav-active',active);
+    if(active&&item.getAttribute('aria-current')!=='page')item.setAttribute('aria-current','page');
+    else if(!active&&item.hasAttribute('aria-current'))item.removeAttribute('aria-current');
+  }
 }
 
 /* ── إظهار نقطة الإشعار ── */
@@ -24177,15 +24172,12 @@ function bnavShowDot(idx, show = true) {
 
 /* ── تهيئة عند التحميل ── */
 function initBottomNav() {
-  /* تأخير بسيط لضمان حساب العرض الصحيح */
-  setTimeout(() => {
-    bnavMoveToIndex(_bnavCurrentIdx);
-  }, 100);
-
-  /* إعادة الحساب عند تغيير حجم الشاشة */
-  window.addEventListener('resize', () => {
-    bnavMoveToIndex(_bnavCurrentIdx);
-  });
+  function scheduleBottomNav(){
+    if(_bnavFrame)return;
+    _bnavFrame=requestAnimationFrame(()=>{_bnavFrame=0;bnavMoveToIndex(_bnavCurrentIdx);});
+  }
+  scheduleBottomNav();
+  window.addEventListener('resize',scheduleBottomNav,{passive:true});
 
   /* مراقبة تغيير الثيم لتحديث لون المنحنى */
   const observer = new MutationObserver(() => {

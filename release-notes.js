@@ -548,6 +548,23 @@
     ['The dashboard loads drawing tools when you open CAD. You can retry if the first load fails.','تحمّل لوحة التحكم أدوات الرسم عند فتح كاد، ويمكنك إعادة المحاولة إذا انقطع التحميل.','Çizim araçları CAD açıldığında yüklenir. Yükleme başarısız olursa yeniden deneyebilirsiniz.','Les outils de dessin se chargent à l’ouverture de la CAO. Vous pouvez réessayer en cas d’échec.','Инструменты загружаются при открытии CAD. При сбое загрузку можно повторить.']
   ];
   const releases={
+    '433':{
+      main:{
+        intro:['Faster menus and a steadier return to the workspace.','قوائم أسرع وعودة أكثر ثباتًا إلى مساحة العمل.','Daha hızlı menüler ve çalışma alanına daha kararlı dönüş.','Menus plus rapides et retour plus stable à l’espace de travail.','Меню работают быстрее, а возврат в рабочую область стал плавнее.'],
+        entries:[
+          ['Navigation and windows','التنقّل والنوافذ','Gezinme ve pencereler','Navigation et fenêtres','Навигация и окна'],
+          ['The sidebar and search reuse controls. Top and bottom navigation and windows have shorter transitions.','تعيد القائمة الجانبية والبحث استخدام عناصرهما. وتظهر النوافذ والقائمتان العلوية والسفلية بحركات أقصر.','Yan menü ve arama denetimleri yeniden kullanır. Üst ve alt menü ile pencere geçişleri daha kısa.','Le menu et la recherche réutilisent leurs commandes. Les transitions des fenêtres et de la navigation sont plus courtes.','Боковое меню и поиск переиспользуют элементы. Переходы в окнах и панелях стали короче.'],
+          ['Back to your workspace','العودة إلى مساحة العمل','Çalışma alanına dönüş','Retour à votre espace','Возврат в рабочую область'],
+          ['Navigation stays in place while account access is checked after returning to the app.','تبقى القوائم في مكانها أثناء التحقّق من صلاحيات الحساب عند العودة إلى التطبيق.','Uygulamaya dönünce hesap erişimi doğrulanırken menüler yerinde kalır.','Les menus restent en place pendant la vérification de l’accès au retour dans l’application.','При возврате меню остаются на месте, пока проверяется доступ.'],
+          ['Android 0.6.35','أندرويد 0.6.35','Android 0.6.35','Android 0.6.35','Android 0.6.35'],
+          ['Mark and four rings appear at startup. Android continues checking for a ready workspace if opening takes longer.','يظهر مارك مع أربع حلقات عند الفتح، ويواصل التطبيق التحقّق من جاهزية مساحة العمل إذا تأخّر فتحها.','Açılışta Mark ve dört halka görünür. Uygulama gecikirse çalışma alanını denetlemeye devam eder.','Mark et quatre anneaux apparaissent à l’ouverture. Android continue à vérifier si l’espace est prêt en cas de délai.','При запуске видны Mark и четыре кольца. При задержке Android продолжает проверять готовность рабочего пространства.']
+        ]},
+      admin:{
+        intro:['Shorter transitions in the administration interface.','حركات انتقال أقصر في واجهة الإدارة.','Yönetim arayüzünde daha kısa geçişler.','Transitions plus courtes dans l’interface d’administration.','Более короткие переходы в интерфейсе администратора.'],
+        entries:[
+          ['Menus and windows','القوائم والنوافذ','Menüler ve pencereler','Menus et fenêtres','Меню и окна'],
+          ['Open menus and dialogs with short motion that follows reduced motion settings.','تفتح القوائم والنوافذ بحركة قصيرة تراعي إعداد تقليل الحركة.','Menüler ve pencereler, hareket azaltma ayarına uyan kısa geçişlerle açılır.','Les menus et fenêtres s’ouvrent avec un mouvement bref qui respecte la réduction des animations.','Меню и окна открываются с короткой анимацией с учётом настройки уменьшения движения.']
+        ]}},
     '432':{
       main:{
         intro:['Mark welcomes you back after an update.','مارك يرافقك عند العودة بعد التحديث.','Güncellemeden sonra Mark sizi karşılar.','Mark vous accueille après la mise à jour.','Mark встречает вас после обновления.'],

@@ -522,9 +522,11 @@
   let resumeVerification=null;
   function verifyResume(){
     if(resumeVerification)return resumeVerification;
+    // Initial startup already verifies identity. A focus event during this phase must not interrupt initial route or data access.
+    if(doc.documentElement.classList.contains('wf-booting'))return ready;
     // A restored page must not use cached permissions while its current account
     // status is being read. Periodic refreshes can remain visually unobtrusive.
-    if(booted){resumeChecking=true;scheduleControls();}
+    if(booted)resumeChecking=true;
     resumeVerification=fresh().catch(refreshFailed).finally(()=>{
       resumeVerification=null;
       resumeChecking=false;scheduleControls();
@@ -647,7 +649,7 @@
     setPermissionHidden(element,!can(required));
   }
   function syncControls(){
-    controlsQueued=false;if(checking)return;
+    controlsQueued=false;if(checking||resumeChecking)return;
     const selectors=['[data-wf-permission]','[data-page]','[onclick]','.bnav-btn',...Object.keys(selectorPermissions)].join(',');
     doc.querySelectorAll(selectors).forEach(applyControl);
     for(const group of doc.querySelectorAll('.wf-destination,.wf-destination-row')){

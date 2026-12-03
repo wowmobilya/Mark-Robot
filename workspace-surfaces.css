@@ -718,9 +718,9 @@
     html body #sideOv.open { opacity: 1; visibility: visible; pointer-events: auto; }
   }
   @media (max-width:1024px) and (prefers-reduced-motion:no-preference) {
-    html:not([data-wf-motion="reduced"]) body #sideOv { transition: opacity .14s ease, visibility 0s linear .14s; }
+    html:not([data-wf-motion="reduced"]) body #sideOv { transition: opacity .10s ease, visibility 0s linear .10s; }
     html:not([data-wf-motion="reduced"]) body #sideOv.open { transition-delay: 0s; animation: none; }
-    html:not([data-wf-motion="reduced"]) body #sidebar { transition: transform .16s cubic-bezier(.22,.75,.18,1) !important; }
+    html:not([data-wf-motion="reduced"]) body #sidebar { transition: transform .12s cubic-bezier(.22,.75,.18,1) !important; }
   }
 }
 
@@ -1515,8 +1515,8 @@
  html[data-theme="dark"] body .dash-visibility .dash-dock-panel {box-shadow:0 8px 26px rgb(0 0 0 / 20%)!important;}
 }
 @media screen and (max-width:1024px) and (prefers-reduced-motion:no-preference) {
- html:not([data-wf-motion="reduced"]) body #bottomNav {transition:--nav-x .36s cubic-bezier(.22,.61,.36,1)!important;}
- html:not([data-wf-motion="reduced"]) body #bottomNav #bnavCircle {transition:left .36s cubic-bezier(.22,.61,.36,1)!important;}
+ html:not([data-wf-motion="reduced"]) body #bottomNav {transition:--nav-x .14s cubic-bezier(.22,.74,.3,1)!important;}
+ html:not([data-wf-motion="reduced"]) body #bottomNav #bnavCircle {transition:left .14s cubic-bezier(.22,.74,.3,1)!important;}
 }
 @media screen and (prefers-reduced-motion:no-preference) {
  html:not([data-wf-motion="reduced"]) body .dash-visibility:not([data-dragging="true"]) {
