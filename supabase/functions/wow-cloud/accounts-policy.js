@@ -153,6 +153,7 @@
     workflows:'tasks.view',
     cad:'manufacturing.view',
     'mark-designer':'manufacturing.view',
+    'smart-studio':'manufacturing.view',
     'material-library':'materials.view',
     'cost-analysis':'costs.view',
     'print-history':'history.view',

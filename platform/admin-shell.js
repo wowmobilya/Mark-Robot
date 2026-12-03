@@ -28,7 +28,7 @@
   header.querySelector('.platform-preferences')?.append(themeButton);
   const backdrop=create('div','platform-drawer-backdrop');backdrop.hidden=true;
   const drawer=create('aside','platform-side-drawer');drawer.id='platformSideDrawer';
-  drawer.hidden=true;drawer.setAttribute('role','dialog');drawer.setAttribute('aria-modal','true');
+  drawer.hidden=true;drawer.inert=true;drawer.setAttribute('role','dialog');drawer.setAttribute('aria-modal','true');
   drawer.setAttribute('aria-labelledby','platformDrawerTitle');
   doc.body.append(backdrop,drawer);
   const main=header.closest('main');
@@ -72,7 +72,7 @@
   function close(){
     if(drawer.hidden)return;
     animateDrawer?.(null);
-    drawer.hidden=true;backdrop.hidden=true;html.classList.remove('platform-drawer-open');
+    drawer.inert=true;drawer.hidden=true;backdrop.hidden=true;html.classList.remove('platform-drawer-open');
     main.inert=mainWasInert;
     button.setAttribute('aria-expanded','false');
     button.focus({preventScroll:true});
@@ -86,7 +86,7 @@
     if(button.hidden)return;
     mainWasInert=main.inert;
     main.inert=true;
-    drawer.hidden=false;backdrop.hidden=false;
+    drawer.hidden=false;drawer.inert=false;backdrop.hidden=false;
     html.classList.add('platform-drawer-open');button.setAttribute('aria-expanded','true');
     drawer.querySelector('.platform-drawer-close')?.focus({preventScroll:true});
     animateDrawer?.(drawer.querySelector('.platform-drawer-identity img'));

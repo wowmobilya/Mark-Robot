@@ -5,14 +5,24 @@
  --wf-turn-angle:-28deg;
  --wf-turn-opacity:.52;
  --wf-turn-ease:cubic-bezier(.18,.72,.28,1);
+ --wf-window-time:185ms;
+ --wf-window-start:translateY(7px) scale(.96);
 }
 @keyframes wf-turn-in {
  from {opacity:var(--wf-turn-opacity);transform:perspective(var(--wf-turn-depth)) rotateX(var(--wf-turn-angle));}
  to {opacity:1;transform:none;}
 }
+@keyframes wf-window-in {
+ from {opacity:.56;transform:var(--wf-window-start);}
+ to {opacity:1;transform:none;}
+}
+@keyframes wf-drawer-in {
+ from {opacity:.7;translate:var(--wf-drawer-shift,-18px) 0;}
+ to {opacity:1;translate:0 0;}
+}
 
 @media screen and (prefers-reduced-motion:no-preference) {
- html:not([data-wf-motion="reduced"]) body :is(.page.active,.platform-page:not([hidden]),#sidebar.open > #wf-nav-main) {
+ html:not([data-wf-motion="reduced"]) body :is(.page.active,.platform-page:not([hidden],#platform-page-settings),#sidebar.open > #wf-nav-main) {
   transform-origin:50% min(50%, 12rem);
   animation:wf-turn-in var(--wf-turn-time) var(--wf-turn-ease)!important;
  }
@@ -21,36 +31,119 @@
    .dash-visibility[open] .dash-dock-panel,.wf-robot-report-sheet:not([hidden]) > .wf-report-header
  ) {animation:wf-turn-in var(--wf-turn-time) var(--wf-turn-ease)!important;}
  html:not([data-wf-motion="reduced"]) body :is(
-   dialog[open]:not(.cad-room-viewer,.wf-designer-view),.modal-ov.open > .modal,
-   .platform-side-drawer:not([hidden])
+   dialog[open]:not(.cad-room-viewer,.wf-designer-view,#wfSettingsDialog),.modal-ov.open > .modal
  ) {animation:wf-turn-in var(--wf-turn-time) var(--wf-turn-ease)!important;}
 
+ html:not([data-wf-motion="reduced"]) body :is(#wfSettingsDialog[open],#platform-page-settings:not([hidden])) {
+  transform-origin:50% 0;
+  animation:wf-window-in var(--wf-window-time) var(--wf-turn-ease)!important;
+ }
+ html:not([data-wf-motion="reduced"]) body #platform-page-settings>h2 {animation:none;}
+ html:not([data-wf-motion="reduced"]) body .platform-side-drawer:not([hidden]) {
+  animation:wf-drawer-in var(--wf-window-time) var(--wf-turn-ease);
+ }
+ html[dir="rtl"] body .platform-side-drawer {--wf-drawer-shift:18px;}
+
+ @media (max-width:1024px) {
+  html:not([data-wf-motion="reduced"]) body aside#sidebar {transition:transform var(--wf-window-time) var(--wf-turn-ease)!important;}
+  html:not([data-wf-motion="reduced"]) body #sideOv {transition:opacity 160ms ease,visibility 0s linear 160ms;}
+  html:not([data-wf-motion="reduced"]) body #sideOv.open {transition-delay:0s;animation:none;}
+ }
+
  @supports (transition-behavior:allow-discrete) {
-  html:not([data-wf-motion="reduced"]) body :is(#wfDevDialog,#wfSettingsDialog) {
+  html:not([data-wf-motion="reduced"]) body #wfDevDialog {
    opacity:0;
    transform:perspective(var(--wf-turn-depth)) rotateX(calc(-1 * var(--wf-turn-angle)));
    transition:opacity var(--wf-turn-time) var(--wf-turn-ease),transform var(--wf-turn-time) var(--wf-turn-ease),
      display var(--wf-turn-time) allow-discrete,overlay var(--wf-turn-time) allow-discrete;
   }
-  html:not([data-wf-motion="reduced"]) body :is(#wfDevDialog,#wfSettingsDialog)[open] {
+  html:not([data-wf-motion="reduced"]) body #wfDevDialog[open] {
    animation:none!important;
    opacity:1;
    transform:none;
   }
-  html:not([data-wf-motion="reduced"]) body #wfSettingsDialog::backdrop {
-   opacity:0;
-   transition:opacity var(--wf-turn-time) ease-out,display var(--wf-turn-time) allow-discrete,overlay var(--wf-turn-time) allow-discrete;
+  html:not([data-wf-motion="reduced"]) body .platform-side-drawer {
+   opacity:1;translate:0 0;
+   transition:translate var(--wf-window-time) var(--wf-turn-ease),opacity var(--wf-window-time) ease,
+     display var(--wf-window-time) allow-discrete;
   }
-  html:not([data-wf-motion="reduced"]) body #wfSettingsDialog[open]::backdrop {opacity:1;}
+  html:not([data-wf-motion="reduced"]) body .platform-side-drawer:not([hidden]) {animation:none;}
+  html:not([data-wf-motion="reduced"]) body .platform-side-drawer[hidden] {
+   opacity:0;translate:var(--wf-drawer-shift,-18px) 0;
+  }
+  html:not([data-wf-motion="reduced"]) body .platform-drawer-backdrop {
+   opacity:1;
+   transition:opacity 160ms ease,display 160ms allow-discrete;
+  }
+  html:not([data-wf-motion="reduced"]) body .platform-drawer-backdrop[hidden] {opacity:0;}
+  html:not([data-wf-motion="reduced"]) body #platform-page-settings {
+   opacity:1;transform:none;transform-origin:50% 0;
+   transition:opacity var(--wf-window-time) ease,transform var(--wf-window-time) var(--wf-turn-ease),
+     display var(--wf-window-time) allow-discrete;
+  }
+  html:not([data-wf-motion="reduced"]) body #platform-page-settings:not([hidden]) {animation:none!important;}
+  html:not([data-wf-motion="reduced"]) body #platform-page-settings[hidden] {
+   opacity:0;transform:var(--wf-window-start);
+  }
+  html:not([data-wf-motion="reduced"]) body #platform-page-settings[data-wf-settings-exit][hidden] {
+   position:fixed;z-index:6;inset:auto;top:var(--wf-exit-top);left:var(--wf-exit-left);
+   box-sizing:border-box;width:var(--wf-exit-width);height:var(--wf-exit-height);overflow:clip;
+   padding:var(--wf-exit-padding);margin:0;align-content:start;gap:var(--admin-card-gap,.75rem);
+   grid-template-columns:var(--wf-exit-columns);
+  }
   @starting-style {
-   html:not([data-wf-motion="reduced"]) body :is(#wfDevDialog,#wfSettingsDialog)[open] {
+   html:not([data-wf-motion="reduced"]) body #wfDevDialog[open] {
     opacity:var(--wf-turn-opacity);
     transform:perspective(var(--wf-turn-depth)) rotateX(var(--wf-turn-angle));
    }
+   html:not([data-wf-motion="reduced"]) body .platform-side-drawer:not([hidden]) {
+    opacity:.7;translate:var(--wf-drawer-shift,-18px) 0;
+   }
+   html:not([data-wf-motion="reduced"]) body .platform-drawer-backdrop:not([hidden]) {opacity:0;}
+   html:not([data-wf-motion="reduced"]) body #platform-page-settings:not([hidden]) {
+    opacity:.56;transform:var(--wf-window-start);
+   }
+  }
+ }
+
+ @supports (transition-behavior:allow-discrete) {
+  html:not([data-wf-motion="reduced"]) body #wfSettingsDialog {
+   opacity:0;transform:var(--wf-window-start);transform-origin:50% 0;flex-direction:column;
+   transition:opacity var(--wf-window-time) ease,transform var(--wf-window-time) var(--wf-turn-ease),
+     display var(--wf-window-time) allow-discrete,overlay var(--wf-window-time) allow-discrete;
+  }
+  html:not([data-wf-motion="reduced"]) body #wfSettingsDialog[open] {
+   animation:none!important;
+   opacity:1;transform:none;
+  }
+  html:not([data-wf-motion="reduced"]) body #wfSettingsDialog::backdrop {
+   opacity:0;
+   transition:opacity var(--wf-window-time) ease-out,display var(--wf-window-time) allow-discrete,overlay var(--wf-window-time) allow-discrete;
+  }
+  html:not([data-wf-motion="reduced"]) body #wfSettingsDialog[open]::backdrop {opacity:1;}
+  @starting-style {
+   html:not([data-wf-motion="reduced"]) body #wfSettingsDialog[open] {
+    opacity:.56;transform:var(--wf-window-start);
+   }
    html:not([data-wf-motion="reduced"]) body #wfSettingsDialog[open]::backdrop {opacity:0;}
+  }
+  @supports not (overlay:auto) {
+   html:not([data-wf-motion="reduced"]) body #wfSettingsDialog {
+    display:flex;position:fixed;inset:0;z-index:20;visibility:hidden;
+    transition:opacity var(--wf-window-time) ease,transform var(--wf-window-time) var(--wf-turn-ease),
+      visibility 0s var(--wf-window-time);
+   }
+   html:not([data-wf-motion="reduced"]) body #wfSettingsDialog[open] {
+    visibility:visible;transition-delay:0s;
+   }
   }
  }
 }
+
+/* Closing surfaces may paint briefly, but stop receiving pointer input immediately. */
+#wfSettingsDialog:not([open]),#wfSettingsDialog:not([open])::backdrop,
+.platform-side-drawer[hidden],.platform-drawer-backdrop[hidden],
+#platform-page-settings[hidden] {pointer-events:none;}
 
 /* The backdrop stays static while the settings surface turns. */
 @media screen {

@@ -309,6 +309,9 @@ async function openSeatingFamily(page,key){
   await btn(page,'sofaAssembly').click();
   await chooseSeatingFamily(page,key);
 }
+async function chooseSeatingPage(page,key){
+  await page.locator('dialog[open] [data-seating-tab="'+key+'"]').click();
+}
 test('assembly measurements, placement, joint records and STEP use common millimetres',async t=>{
   const p=await fixture(t,{width:1100});
   const core=require('../cad-core.js'),project=core.emptyProject('Test assembly');
@@ -1893,8 +1896,11 @@ test('one seating workbench opens every design and keeps each draft until Apply 
   await btn(p,'sofaAssembly').click();
   const dialog=p.locator('dialog[open]'),pick=dialog.locator('[data-seating-family]');
   assert.deepEqual(await pick.locator('option').evaluateAll(nodes=>nodes.map(n=>n.value)),['sofaAssembly','bergere','sofaSet','seatingSuite','sofaFrame','sofa']);
+  await chooseSeatingPage(p,'dimensions');
   await dialog.locator('[data-cad-field=sofaWidth]').fill('2380');
-  await chooseSeatingFamily(p,'bergere');await dialog.locator('[data-cad-field=sofaWidth]').fill('885');
+  await chooseSeatingPage(p,'preview');
+  await chooseSeatingFamily(p,'bergere');await chooseSeatingPage(p,'dimensions');await dialog.locator('[data-cad-field=sofaWidth]').fill('885');
+  await chooseSeatingPage(p,'preview');
   await chooseSeatingFamily(p,'seatingSuite');
   await chooseSeatingFamily(p,'sofa');await dialog.locator('[data-cad-field=sofaSeats]').fill('4');
   await chooseSeatingFamily(p,'sofaFrame');await dialog.locator('[data-cad-field=sofaBraces]').fill('5');
@@ -1972,15 +1978,62 @@ test('bergere on a portrait phone previews corner cuts and inserts the structura
   assert.ok(await p.locator('svg [data-part-id]').count()>=14);
 });
 
+test('seating tabs preserve edits and keep the heading, Apply and page navigation fixed',async t=>{
+  const p=await fixture(t,{width:320,height:568,language:'ar'});
+  await btn(p,'sofaAssembly').click();
+  const dialog=p.locator('.cad-seating-config[open]'),tabs=dialog.getByRole('tablist');
+  const panel=name=>dialog.locator('[data-seating-page="'+name+'"]');
+  const viewBar=dialog.locator('.cad-seating-preview-bar');
+  const actions=dialog.locator('.cad-photo-actions');
+  const header=dialog.locator('.cad-seating-header');
+  const scroller=dialog.locator('.cad-seating-body');
+  const positions=async()=>Promise.all([header,actions,tabs].map(n=>n.boundingBox()));
+  const before=await positions();
+  assert.ok(before.every(rect=>rect&&rect.y>=0&&rect.y+rect.height<=568));
+  assert.equal(await panel('preview').isVisible(),true);
+  assert.equal(await panel('dimensions').isVisible(),false);
+  await chooseSeatingPage(p,'dimensions');
+  await field(p,'sofaWidth').fill('2360');
+  await scroller.evaluate(node=>node.scrollTop=node.scrollHeight);
+  assert.ok(await scroller.evaluate(node=>node.scrollTop>0));
+  assert.deepEqual(await positions(),before);
+  assert.equal(await dialog.evaluate(node=>node.scrollTop),0);
+  await chooseSeatingPage(p,'materials');
+  await field(p,'timberChoice').selectOption('turkish-walnut');
+  await tabs.getByRole('tab',{selected:true}).press('ArrowRight');
+  assert.equal(await panel('dimensions').isVisible(),true);
+  assert.equal(await field(p,'sofaWidth').inputValue(),'2360');
+  await p.keyboard.press('Tab');
+  assert.equal(await p.evaluate(()=>document.activeElement.dataset.cadField),'sofaWidth');
+  await p.keyboard.press('Escape');
+  assert.equal(await panel('preview').isVisible(),true);
+  await btn(p,'seatingPreview5').click();
+  await dialog.locator('.cad-sofa-workshop').waitFor();
+  const barBefore=await viewBar.boundingBox();
+  await scroller.evaluate(node=>node.scrollTop=node.scrollHeight);
+  assert.deepEqual(await positions(),before);
+  assert.equal((await viewBar.boundingBox()).y,barBefore.y);
+  await p.setViewportSize({width:1024,height:768});
+  assert.equal(await tabs.isVisible(),false);
+  assert.equal(await panel('preview').isVisible(),true);
+  assert.equal(await panel('dimensions').isVisible(),true);
+  assert.equal(await field(p,'timberChoice').inputValue(),'turkish-walnut');
+  await dialog.locator('[data-cad-action=apply]').click();
+  await dialog.waitFor({state:'hidden'});
+  assert.ok(await p.locator('svg [data-part-id]').count()>0);
+});
+
 test('seating workbench updates its scaled drawing and suggested cut sizes in landscape',async t=>{
   const p=await fixture(t,{width:844,height:390});
   await btn(p,'sofaAssembly').click();
   const dialog=p.locator('dialog[open]');
+  await chooseSeatingPage(p,'dimensions');
   await dialog.locator('[data-cad-field=sofaWidth]').fill('2800');
   await dialog.locator('[data-cad-action=sofaSuggest]').click();
   assert.equal(await dialog.locator('[data-cad-field=sofaSeats]').inputValue(),'4');
   assert.equal(await dialog.locator('[data-sofa-component=seat]').count(),4);
   assert.match(await dialog.locator('svg text').first().textContent(),/2,800 mm/);
+  await chooseSeatingPage(p,'preview');
   const grip=dialog.locator('[data-seating-axis=width]');
   await grip.scrollIntoViewIfNeeded();
   const box=await grip.boundingBox();
@@ -2007,6 +2060,7 @@ test('seating workbench updates its scaled drawing and suggested cut sizes in la
     assert.equal(Number(await field(p,'sofaWidth').inputValue()),resized);
   }
 
+  await chooseSeatingPage(p,'dimensions');
   await dialog.locator('[data-cad-field=assemblyParts]').selectOption('frame');
   assert.equal(await dialog.locator('[data-sofa-component=seat]').count(),0);
   await dialog.locator('[data-cad-action=cancel]').click();
@@ -2074,12 +2128,14 @@ test('inline seating preview orbits the current draft and cancels without adding
   await p.mouse.move(box.x+box.width/2+24,box.y+box.height/2+6,{steps:3});await p.mouse.up();
   await p.waitForFunction(start=>document.querySelector('.cad-seating-solid').dataset.orbitAngle!==start,startAngle);
   assert.ok(await canvas.evaluate(c=>c.getContext('2d').getImageData(0,0,c.width,c.height).data.some((v,i)=>i%4===3&&v>0)));
-  await field(p,'assemblyParts').selectOption('frame');await painted();
+  await chooseSeatingPage(p,'dimensions');await field(p,'assemblyParts').selectOption('frame');
+  await chooseSeatingPage(p,'preview');await painted();
   assert.ok(Number(await canvas.getAttribute('data-rendered-parts'))<count);
+  await chooseSeatingPage(p,'dimensions');
   await field(p,'sofaWidth').fill('0');
   assert.equal(await canvas.getAttribute('data-rendered-parts'),'0');
   assert.equal(await dialog.locator('[data-cad-action=apply]').isDisabled(),true);
-  await field(p,'sofaWidth').fill('2400');await painted();
+  await field(p,'sofaWidth').fill('2400');await chooseSeatingPage(p,'preview');await painted();
   await btn(p,'seatingPreview2').click();
   assert.equal(await canvas.isVisible(),false);
   assert.equal(await dialog.locator('.cad-sofa-plan').isVisible(),true);
@@ -2114,13 +2170,16 @@ test('asymmetric arm presets persist exact corner radii through portable templat
   const p=await fixture(t,{width:390,height:844});
   await btn(p,'sofaAssembly').click();
   const dialog=p.locator('dialog[open]');
+  await chooseSeatingPage(p,'dimensions');
   await field(p,'armProfiles').selectOption('0,50');
   const arms=dialog.locator('[data-sofa-component=arm]');
   assert.equal(await arms.nth(0).getAttribute('rx'),'0');
   assert.ok(Number(await arms.nth(1).getAttribute('rx'))>0);
+  await chooseSeatingPage(p,'tools');
   const [download]=await Promise.all([p.waitForEvent('download'),btn(p,'saveSeatingTemplate').click()]);
   const file=await require('node:fs/promises').readFile(await download.path());
   assert.equal(JSON.parse(file).dimensions.rightArmRadius,50);
+  await chooseSeatingPage(p,'dimensions');
   await field(p,'armProfiles').selectOption('0,0');
   await dialog.locator('input[type=file]').setInputFiles({name:'sofa.json',mimeType:'application/json',buffer:file});
   await p.waitForFunction(()=>+[...document.querySelectorAll('dialog [data-sofa-component=arm]')][1]?.getAttribute('rx')>0);
@@ -2133,6 +2192,7 @@ test('editable seating suite applies numeric commands and exports each cut part'
   await openSeatingFamily(p,'seatingSuite');
   const dialog=p.locator('dialog[open]');
   assert.equal(await dialog.locator('[data-suite-unit]').count(),3);
+  await chooseSeatingPage(p,'dimensions');
   await field(p,'coffeeTable').selectOption('1');
   await field(p,'sideTable').selectOption('2');
   assert.equal(await dialog.locator('[data-suite-table]').count(),3);
@@ -2141,17 +2201,20 @@ test('editable seating suite applies numeric commands and exports each cut part'
   await field(p,'tableClearance').fill('615');
   assert.notEqual(await arrangement.locator('text').textContent(),beforeClearance);
   assert.match(await arrangement.locator('text').textContent(),/٢٬٠٤٥|2045|2,045/);
+  await chooseSeatingPage(p,'materials');
   const stock=dialog.locator('details').filter({has:p.locator('[data-cad-field=backFoam]')});
   await stock.locator('summary').click();
   await field(p,'backFoam').fill('160');
   assert.equal(await dialog.locator('[data-cad-action=applySeating3d]').isDisabled(),true);
   await field(p,'backFoam').fill('100');
   assert.equal(await dialog.locator('[data-cad-action=applySeating3d]').isEnabled(),true);
+  await chooseSeatingPage(p,'tools');
   await dialog.locator('details').filter({has:p.locator('[data-cad-field=seatingVoiceCommand]')}).locator('summary').click();
   await field(p,'seatingVoiceCommand').fill('العرض ٢٤٠ سم، المسافة ١٥ سم');
   await btn(p,'applySeatingCommand').click();
   assert.equal(await field(p,'sofaWidth').inputValue(),'2400');
   assert.equal(await field(p,'suiteGap').inputValue(),'150');
+  await chooseSeatingPage(p,'materials');
   await dialog.locator('details').filter({has:p.locator('.cad-sofa-cut-list')}).locator('summary').click();
   const [csv]=await Promise.all([p.waitForEvent('download'),dialog.locator('[data-cad-action=exportCutsCsv]').click()]);
   const [dxf]=await Promise.all([p.waitForEvent('download'),dialog.locator('[data-cad-action=exportDxf]').click()]);
@@ -2163,6 +2226,7 @@ test('editable seating suite applies numeric commands and exports each cut part'
   assert.equal(cutParts.length,cutCount);
   assert.equal(cutCount,75);
 
+  await chooseSeatingPage(p,'tools');
   await dialog.locator('[data-cad-action=createFromSeatingCommand]').click();
   await dialog.waitFor({state:'hidden'});
   await p.locator('.cad-inline-preview [data-solid-face]').first().waitFor();
@@ -2251,13 +2315,18 @@ test('frame-only seating templates save and reopen with inactive upholstery dime
   const p=await fixture(t,{width:390,height:844});
   await btn(p,'sofaAssembly').click();
   const dialog=p.locator('dialog[open]');
+  await chooseSeatingPage(p,'materials');
   await dialog.locator('details').filter({has:p.locator('[data-cad-field=backFoam]')}).locator('summary').click();
   await field(p,'backFoam').fill('160');
+  await chooseSeatingPage(p,'dimensions');
   await field(p,'assemblyParts').selectOption('frame');
+  await chooseSeatingPage(p,'tools');
   const [file]=await Promise.all([p.waitForEvent('download'),btn(p,'saveSeatingTemplate').click()]);
   const bytes=await require('node:fs/promises').readFile(await file.path());
   assert.equal(JSON.parse(bytes).dimensions.frameOnly,true);
+  await chooseSeatingPage(p,'dimensions');
   await field(p,'assemblyParts').selectOption('all');
+  await chooseSeatingPage(p,'materials');
   await field(p,'backFoam').fill('100');
   await dialog.locator('input[type=file]').setInputFiles({name:'frame.json',mimeType:'application/json',buffer:bytes});
   await p.waitForFunction(()=>document.querySelector('dialog [data-cad-field=assemblyParts]').value==='frame');
@@ -2320,6 +2389,7 @@ test('upholstery measurements update the real seat and back outlines in the sofa
   const p=await fixture(t,{width:390,height:844});
   await btn(p,'sofaAssembly').click();
   const dlg=p.locator('dialog[open]');
+  await chooseSeatingPage(p,'materials');
   const upholstery=dlg.locator('details').filter({has:p.locator('[data-cad-field=cushionGap]')});
   await upholstery.locator('summary').click();
   const first=dlg.locator('[data-sofa-component=seat]').first();
@@ -2423,7 +2493,9 @@ test('table and seating dictation use the chosen language and preview the locali
       await btn(p,action).click();
       const dialog=p.locator('dialog[open]'),input=field(p,inputKey);
       if(action==='sofaAssembly'){
+        await chooseSeatingPage(p,'dimensions');
         await field(p,'sofaWidth').fill('2360');await field(p,'sofaDepth').fill('920');await field(p,'sofaSeats').fill('2');
+        await chooseSeatingPage(p,'tools');
       }
       await dialog.locator('details').filter({has:input}).locator('summary').click();
       await btn(p,'dictateSeating').click();assert.equal(await p.evaluate(()=>window.recognitionLocale),locale);
@@ -2461,6 +2533,7 @@ test('Mark sizing guide applies a room-aware table size and retains it when late
   await dlg.locator('[data-cad-action=cancel]').click();
   await btn(p,'sofaAssembly').click();
   const sofa=p.locator('.cad-seating-workbench[open]');
+  await chooseSeatingPage(p,'dimensions');
   await sofa.locator('details').filter({has:p.locator('[data-cad-field=guideSeatReference]')}).locator('summary').click();
   await field(p,'guideAvailableWidth').fill('2100');
   await btn(p,'applyMarkGuidance').click();
@@ -2522,13 +2595,16 @@ test('seating tools keep the preview while retrieving a public reference and exp
   });
   await btn(p,'sofaAssembly').click();
   const dialog=p.locator('.cad-seating-config[open]'),jump=dialog.locator('[data-cad-field=seatingToolbox]');
+  await chooseSeatingPage(p,'tools');
   await jump.selectOption('seatingReferences');
   const search=dialog.locator('.catalogue-lookup button');await search.waitFor();assert.equal(searches,0);
   await search.click();await dialog.locator('.catalogue-lookup a[href$="/O44/"]').waitFor();
   assert.match(await dialog.locator('.catalogue-lookup').innerText(),/215 cm/);
   await dialog.locator('.catalogue-lookup article button').click();
-  assert.ok(await dialog.locator('.cad-sofa-plan').isVisible());
+  await chooseSeatingPage(p,'preview');assert.ok(await dialog.locator('.cad-sofa-plan').isVisible());
+  await chooseSeatingPage(p,'tools');
   await jump.selectOption('seatingSize');await field(p,'sofaWidth').fill('2230');
+  await chooseSeatingPage(p,'preview');
   await btn(p,'seatingPreview5').click();
   const [file]=await Promise.all([p.waitForEvent('download'),dialog.locator('[data-workshop-booklet]').click()]);
   const source=await require('node:fs/promises').readFile(await file.path(),'utf8');
@@ -2536,7 +2612,7 @@ test('seating tools keep the preview while retrieving a public reference and exp
   assert.match(source,/تجميع الهيكل/);assert.match(source,/إسفنج/);assert.match(source,/<table>/);assert.match(source,/dir="rtl"/);
   assert.doesNotMatch(source,/<script/);assert.match(source,/<polygon[^>]+points=/);assert.match(source,/collections.vam.ac.uk\/item\/O44/);
   await btn(p,'cancel').last().click();
-  await btn(p,'sofaAssembly').click();await jump.selectOption('seatingReferences');
+  await btn(p,'sofaAssembly').click();await chooseSeatingPage(p,'tools');await jump.selectOption('seatingReferences');
   await dialog.locator('.catalogue-lookup a[href$="/O44/"]').waitFor();assert.equal(searches,1);
 });
 

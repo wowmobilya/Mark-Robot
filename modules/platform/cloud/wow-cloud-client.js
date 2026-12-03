@@ -673,12 +673,14 @@
       await refreshLive(generation);expire();if(!session)throw failure('AUTH_REQUIRED',401);
     }
     // In-memory credentials for short-lived, private Supabase Realtime channels.
-    // Caller must hold a live verified session with chat permissions. Never
+    // Caller must hold a live verified session with the feature permissions. Never
     // write access tokens to a URL, log, IndexedDB, or exported files.
-    async function realtimeCredentials(){
+    async function realtimeCredentials(feature='chat'){
       await ready;expire();const expected=generation;await ensureAccess();checkGeneration(expected);
       const account=identity.currentAccount;
-      if(!account||!can('chat.view')||!can('chat.edit')||!/^https:\/\//.test(config.projectUrl||''))
+      const permitted=feature==='chat'?can('chat.view')&&can('chat.edit'):
+        feature==='smart-studio'&&config.smartStudioEnabled===true&&can('manufacturing.view')&&can('assistant.view');
+      if(!account||!permitted||!/^https:\/\//.test(config.projectUrl||''))
         throw failure('ACCESS_DENIED',403);
       return Object.freeze({projectUrl:config.projectUrl,publishableKey:config.publishableKey,
         accessToken:session.access_token,userId:account.id,workspaceId,sessionVersion:account.sessionVersion});

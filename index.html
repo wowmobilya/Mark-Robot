@@ -6526,14 +6526,14 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
      <link rel="stylesheet" href="ui-identity.css?v=439">
      <link rel="stylesheet" href="accounts-access.css?v=429">
 <link rel="stylesheet" href="accounts-settings.css?v=2">
-<script src="accounts-policy.js?v=designer1" defer></script>
+<script src="accounts-policy.js?v=441" defer></script>
 <script src="accounts-data-policy.js?v=1" defer></script>
 <script src="accounts-core.js?v=282" defer></script>
 <script src="accounts-local-provider.js?v=1" defer></script>
 <script src="modules/platform/cloud/wow-cloud-config.js?v=2" defer></script><script src="company-install.js?v=282" defer></script>
 <script src="modules/platform/cloud/installation.js?v=1" defer></script><script src="modules/platform/offline/store.js?v=300" defer></script>
 <script src="modules/platform/offline/grant.js?v=281" defer></script>
-<script src="modules/platform/cloud/wow-cloud-client.js?v=302" defer></script>
+<script src="modules/platform/cloud/wow-cloud-client.js?v=441" defer></script>
 <script src="modules/platform/cloud/wow-cloud-sync.js?v=281" defer></script>
 <link rel="stylesheet" href="wow-dialog.css?v=1">
 <script src="wow-dialog.js?v=1" defer></script>
@@ -6549,7 +6549,7 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
 <script src="workflow-editor.js?v=271" defer></script>
 <script src="workflow-operations-ui.js?v=271" defer></script>
 <script src="workflow-workspace.js?v=271" defer></script>
-<link rel="stylesheet" href="cad-workspace.css?v=440"><link rel="stylesheet" href="cad-photo-ui.css?v=394"><link rel="stylesheet" href="cad-vector-ui.css?v=326"><template id="cad-runtime-scripts"><script src="cad-core.js?v=437" defer></script><script src="cad-recipe-core.js?v=271" defer></script><script src="cad-copy.js?v=437" defer></script><script src="cad-workspace.js?v=440" defer></script><script src="cad-cloud.js?v=272" defer></script></template><script src="cad-entry.js?v=438" defer></script><script src="mark-designer-entry.js?v=440" defer></script>
+<link rel="stylesheet" href="cad-workspace.css?v=441"><link rel="stylesheet" href="cad-photo-ui.css?v=441"><link rel="stylesheet" href="cad-vector-ui.css?v=326"><template id="cad-runtime-scripts"><script src="cad-core.js?v=437" defer></script><script src="cad-recipe-core.js?v=271" defer></script><script src="cad-copy.js?v=441" defer></script><script src="cad-workspace.js?v=441" defer></script><script src="cad-cloud.js?v=272" defer></script></template><script src="cad-entry.js?v=438" defer></script><script src="mark-designer-entry.js?v=440" defer></script><script src="modules/cad/smart-studio-entry.js?v=441" defer></script>
 <script src="ui-navigation-motion.js?v=440" defer></script>
 <script src="ui-navigation.js?v=440" defer></script>
 <script src="bottomnav-fit.js?v=286" defer></script>
@@ -6583,7 +6583,7 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
 <script src="support-settings.js?v=390" defer></script>
 <link rel="stylesheet" href="modules/platform/cloud/wow-cloud-settings.css?v=1">
 <script src="ui-turn.js?v=436" defer></script>
-<script src="settings-navigation.js?v=436" defer></script>
+<script src="settings-navigation.js?v=441" defer></script>
 <script src="branding-settings.js?v=282" defer></script>
 <script src="company-identity.js?v=282" defer></script>
 <script src="color-picker.js?v=1" defer></script>
@@ -6718,9 +6718,9 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
 <script src="barcode-workspace.js?v=1" defer></script>
 <script src="touch-keyboard.js?v=281" defer></script>
 <script src="developer-profile.js?v=276" defer></script>
-<script src="app-updates.js?v=440" defer data-release="440"></script>
+<script src="app-updates.js?v=441" defer data-release="441"></script>
 <link rel="stylesheet" href="release-notes.css?v=317">
-<script src="release-notes.js?v=440" defer data-surface="main" data-release="440"></script>
+<script src="release-notes.js?v=441" defer data-surface="main" data-release="441"></script>
 <link rel="stylesheet" href="currency-calculator.css?v=11">
 <link rel="stylesheet" href="business-ui.css?v=1">
 <link rel="stylesheet" href="settings-responsive.css?v=6">
@@ -6741,7 +6741,7 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
 <link rel="stylesheet" href="business-overview.css?v=3">
 <link rel="stylesheet" href="app-identity.css?v=2">
 <link rel="stylesheet" href="settings-unified.css?v=3">
-<link rel="stylesheet" href="ui-motion.css?v=440">
+<link rel="stylesheet" href="ui-motion.css?v=441">
 <link rel="stylesheet" href="annual-sales.css?v=1">
 <link rel="stylesheet" href="robot-settings.css?v=5">
 <link rel="stylesheet" href="program-speech.css?v=5">
@@ -21253,6 +21253,7 @@ startGreetingRotation();
   // handle hash routing
   const hash=window.WFMarkChatApp?'chat':window.WFAccountAccess.initialRoute(window.location.hash.replace('#',''));
 const validPages=['dashboard','companies','products','cart','invoices','add-company','add-product','create-invoice','select-client-type','select-invoice-type','payment-management','reports','exchange','settings','quick-barcode','notifications','package-labels','product-costs','invoice-archive','manufacturing','workflows','cad','material-library','cost-analysis','print-history','review-center','daily-tasks','global-search','purchase-planner','purchase-followup','gallery','gallery-orders','my-orders','gallery-studio','chat','files','finance','payroll','metals','assistant','server-admin'];
+  if(document.getElementById('page-smart-studio'))validPages.push('smart-studio');
   if(hash&&validPages.includes(hash)){
     if(hash!=='dashboard' && hash!=='reports'){
       for(const [id,count] of [['badge-co',S.companies.length],['badge-pr',S.products.length],['badge-inv',S.invoices.length]]){

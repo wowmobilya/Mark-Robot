@@ -62,6 +62,9 @@
  const content = workspace.querySelector('.wf-settings-content');
  const dialog = document.createElement('dialog');
  dialog.id = 'wfSettingsDialog';
+ dialog.inert = true;
+ new MutationObserver(() => { dialog.inert = !dialog.open; })
+   .observe(dialog, {attributes: true, attributeFilter: ['open']});
  const bar = document.createElement('header');
  const title = document.createElement('h2');
  title.id = 'wfSettingsDialogTitle';
@@ -205,7 +208,10 @@
      opener = button;
      updateDialogTitle();
      if (actions) actions.hidden = !saveSections.has(key);
-     if (!dialog.open) dialog.showModal();
+     if (!dialog.open) {
+       dialog.inert = false;
+       dialog.showModal();
+     }
      placeNavigation();
      content.scrollTop = 0;
      close.focus({preventScroll:true});

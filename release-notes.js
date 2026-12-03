@@ -548,6 +548,26 @@
     ['The dashboard loads drawing tools when you open CAD. You can retry if the first load fails.','تحمّل لوحة التحكم أدوات الرسم عند فتح كاد، ويمكنك إعادة المحاولة إذا انقطع التحميل.','Çizim araçları CAD açıldığında yüklenir. Yükleme başarısız olursa yeniden deneyebilirsiniz.','Les outils de dessin se chargent à l’ouverture de la CAO. Vous pouvez réessayer en cas d’échec.','Инструменты загружаются при открытии CAD. При сбое загрузку можно повторить.']
   ];
   const releases={
+    '441':{
+      main:{
+        intro:['One Mark palette across design and room previews.','أزرق مارك يوحّد واجهات التصميم ومعاينة الغرفة.','Tasarım ve oda önizlemesinde ortak Mark renkleri.','Les mêmes couleurs Mark pour la conception et l’aperçu.','Единые цвета Mark в редакторе и просмотре комнаты.'],
+        entries:[
+          ['MarkCAD and Designer','مارك كاد وديزاينر','MarkCAD ve Designer','MarkCAD et Designer','MarkCAD и Designer'],
+          ['Tools, panels and the room viewer use Mark blue. Translucent furniture cards reveal the light drafting pattern behind them.','تستخدم الأدوات والنوافذ وعارض الغرفة أزرق مارك. وتُظهر بطاقات الأثاث شبه الشفافة الرسم الهندسي خلفها.','Araçlar, paneller ve oda görünümü Mark mavisini kullanır. Yarı saydam mobilya kartları çizim desenini gösterir.','Les outils, panneaux et aperçus utilisent le bleu Mark. Les cartes translucides laissent apparaître le tracé de fond.','Инструменты, панели и просмотр комнаты используют синий цвет Mark. Сквозь полупрозрачные карточки виден чертёжный узор.'],
+          ['Seating controls on phones','لوحة تحكم الكنب على الهاتف','Telefonda oturma grubu araçları','Commandes des assises sur téléphone','Управление моделями сидений на телефоне'],
+          ['Switch between preview, measurements, materials and tools using bottom tabs. The action bar stays available.','انتقل بين المعاينة والمقاسات والخامات والأدوات من تبويبات سفلية. ويبقى شريط الإجراءات متاحًا.','Alt sekmelerle önizleme, ölçüler, malzemeler ve araçlar arasında geçiş yapın. İşlem çubuğu erişilebilir kalır.','Passez entre aperçu, dimensions, matériaux et outils avec les onglets du bas. La barre d’actions reste accessible.','Нижние вкладки переключают просмотр, размеры, материалы и инструменты. Панель действий остаётся доступной.'],
+          ['Settings and side menu','الإعدادات والقائمة الجانبية','Ayarlar ve yan menü','Paramètres et menu latéral','Настройки и боковое меню'],
+          ['Settings and side menus have coordinated opening and closing animations. Reduced motion is respected.','للإعدادات والقوائم الجانبية حركة متناسقة عند الفتح والإغلاق، مع احترام تقليل الحركة.','Ayarlar ve yan menüler uyumlu açılış ve kapanış animasyonu kullanır. Hareketi azaltma ayarı korunur.','Les paramètres et menus latéraux partagent des animations coordonnées à l’ouverture et à la fermeture. La réduction des animations est respectée.','Настройки и боковые меню открываются и закрываются с согласованной анимацией. Учитывается режим уменьшения движения.']
+        ]
+      },
+      admin:{
+        intro:['Shared Mark blue and smoother controls.','أزرق مارك وانتقالات موحّدة في الإدارة.','Yönetimde ortak Mark mavisi ve akıcı geçişler.','Le bleu Mark et des transitions harmonisées.','Единый синий цвет Mark и плавные переходы.'],
+        entries:[
+          ['Manufacturing and administration','التصنيع والإدارة','Üretim ve yönetim','Production et administration','Производство и администрирование'],
+          ['Manufacturing tools use the shared Mark palette. Settings and the side menu use coordinated opening and closing motion.','تستخدم أدوات التصنيع ألوان مارك المشتركة، وتفتح الإعدادات والقائمة الجانبية وتغلق بحركة متناسقة.','Üretim araçları ortak Mark paletini kullanır. Ayarlar ve yan menü uyumlu geçişlerle açılıp kapanır.','Les outils de production reprennent la palette Mark. Les paramètres et le menu latéral s’ouvrent et se ferment de façon coordonnée.','Инструменты производства используют общую палитру Mark. Настройки и боковое меню открываются и закрываются с одинаковым стилем анимации.']
+        ]
+      }
+    },
     '440':{
       main:{
         intro:['Clearer movement across your workspace.','حركة أوضح داخل مساحة العمل.','Çalışma alanında daha anlaşılır hareketler.','Des transitions plus claires dans votre espace de travail.','Более понятные переходы в рабочей области.'],

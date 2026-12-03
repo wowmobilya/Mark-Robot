@@ -12,8 +12,12 @@
       --ink: #243247;
       --surface: #fff;
       --border: #dfe5ed;
-      --accent: #30667c;
+      --accent: #3f7c94;
+      --accent-ink: #30667c;
       --on-accent: #fff;
+      --stage-center: #f8fbfd;
+      --stage-middle: #e7edf4;
+      --stage-edge: #cfdae6;
     }
     :root[data-theme="dark"] {
       color-scheme: dark;
@@ -22,7 +26,11 @@
       --surface: #1a2533;
       --border: #324255;
       --accent: #a5cddd;
+      --accent-ink: #a5cddd;
       --on-accent: #111923;
+      --stage-center: #485e73;
+      --stage-middle: #35475b;
+      --stage-edge: #212d3c;
     }
     @media (prefers-color-scheme: dark) {
       :root:not([data-theme="light"]) {
@@ -32,7 +40,11 @@
         --surface: #1a2533;
         --border: #324255;
         --accent: #a5cddd;
+        --accent-ink: #a5cddd;
         --on-accent: #111923;
+        --stage-center: #485e73;
+        --stage-middle: #35475b;
+        --stage-edge: #212d3c;
       }
     }
     * { box-sizing: border-box; }
@@ -54,7 +66,7 @@
     select { background: var(--surface); color: var(--ink); border: 1px solid var(--border); }
     button { border: 1px solid transparent; background: var(--accent); color: var(--on-accent); cursor: pointer; }
     button:disabled { opacity: .65; cursor: default; }
-    :focus-visible { outline: 3px solid #449b84; outline-offset: 3px; }
+    :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
     .room-layout { display: grid; gap: 1rem; align-items: start; }
     figure, .room-controls { min-inline-size: 0; overflow-wrap: anywhere; border: 1px solid var(--border); border-radius: 1rem; background: var(--surface); }
     #ar-orbit { display: block; inline-size: 100%; block-size: clamp(13rem, 43vh, 29rem); touch-action: none; border-radius: inherit; }
@@ -85,8 +97,7 @@
     .room-layout { grid-template-columns: minmax(0, 1fr); }
     .room-layout > figure {
       position: relative; overflow: hidden;
-      background: radial-gradient(ellipse at 50% 60%, var(--surface), var(--paper));
-      box-shadow: 0 16px 44px #12382e14;
+      box-shadow: 0 16px 44px #1a253314;
     }
     #ar-orbit { block-size: clamp(20rem, 62dvh, 52rem); }
     #orbit-help { justify-content: space-between; flex-wrap: wrap; background: var(--surface); }
@@ -99,7 +110,6 @@
     #ar-measurements { background: var(--paper); padding: .65rem .8rem; border-radius: .75rem; }
     #room-share-panel { padding: .65rem .8rem; }
     #room-share-panel summary { cursor: pointer; line-height: 2; font-weight: 650; }
-    figure:fullscreen { background: radial-gradient(ellipse at center, var(--surface), var(--paper)); }
     html[data-immersive] { overflow: hidden; }
     html[data-immersive] #orbit-help { position:absolute; z-index:1; }
     @media (min-width: 60rem) {
@@ -123,12 +133,14 @@
     @keyframes studio-nod { 35% { transform:translateY(-3px) rotate(-6deg); } }
     @keyframes studio-blink { 22% { transform:scaleY(.14); } 42% { transform:scaleY(1); } }
     @keyframes studio-smile { 55% { transform:scale(1.35,1.6); } }
-    .studio-brand strong { color:var(--accent); font-size:.9rem; }
-    .room-layout > figure, figure:fullscreen { background:radial-gradient(ellipse at 50% 55%,#e7e3d7,#c5cdc1 60%,#9aaea0); }
+    .studio-brand strong { color:var(--accent-ink); font-size:.9rem; }
+    .room-layout > figure, figure:fullscreen {
+      background:radial-gradient(ellipse at 50% 48%, var(--stage-center), var(--stage-middle) 63%, var(--stage-edge));
+    }
     .viewport-tools button { border-radius:.75rem; }
     #room-expand { background:var(--accent); color:var(--on-accent); border-color:transparent; }
     #room-expand:hover, #ar-launcher button:hover { box-shadow:inset 0 0 0 2px currentColor; }
-    .room-controls { border-radius:1.35rem; box-shadow:0 11px 30px #102a1e0e; }
+    .room-controls { border-radius:1.35rem; box-shadow:0 11px 30px #1a25330e; }
     .studio-render { margin-block-start:1rem; padding:.7rem 1rem; border:1px solid var(--border); border-radius:1rem; background:var(--surface); }
     .studio-render summary { cursor:pointer; font-weight:700; line-height:2; }
     .studio-render img { display:block; width:100%; height:auto; margin-block:.65rem; border-radius:.7rem; }
@@ -158,7 +170,7 @@
     #ar-orbit{position:relative}
     #room-dimensions-dialog{border:1px solid var(--border);border-radius:1rem;padding:1.25rem;background:var(--surface);color:var(--ink);max-inline-size:min(92vw,30rem)}
     #room-dimensions-dialog p{margin-block:.65rem}
-    #room-dimensions-dialog::backdrop{background:#101c18aa}
+    #room-dimensions-dialog::backdrop{background:#111923aa}
 
     #room-part-choice { display:block; width:100%; margin-block:.55rem; }
     #room-part-plan:not([hidden]) { display:block; width:100%; height:clamp(90px,25dvh,220px); }
@@ -200,7 +212,7 @@
     #room-ar-entry[hidden],html[data-room-empty] #room-ar-entry { display:none; }
     @media(max-width:40rem){ #room-ar-entry { inline-size:100%; } }
   </style>
-  <link rel="stylesheet" href="./room-appearance.css?v=440">
+  <link rel="stylesheet" href="./room-appearance.css?v=441">
   <script src="./orbit.js?v=408" defer></script>
   <script src="./room-appearance.js?v=440" defer></script>
   <script src="./room-ar.js?v=440" defer></script>
@@ -259,7 +271,7 @@
           <h2 id="room-dimensions-label">أبعاد التصميم</h2><p id="room-dimensions-value"></p>
           <label id="room-part-label" for="room-part-choice">مخطط القطع</label>
           <select id="room-part-choice"><option value="">أبعاد التصميم كاملة</option></select>
-          <svg id="room-part-plan" role="img" aria-label="مخطط القطعة المحددة" hidden><polygon fill="#618e7b" fill-opacity=".27" stroke="currentColor" vector-effect="non-scaling-stroke"/></svg>
+          <svg id="room-part-plan" role="img" aria-label="مخطط القطعة المحددة" hidden><polygon fill="var(--accent)" fill-opacity=".27" stroke="currentColor" vector-effect="non-scaling-stroke"/></svg>
           <p id="room-part-size" hidden></p>
           <form method="dialog"><button type="submit">إغلاق</button></form>
         </dialog>

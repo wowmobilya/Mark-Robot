@@ -1234,7 +1234,26 @@
         if(!manufacturingControl.canLeave()){history.replaceState(history.state,'',lastHash||'#manufacturing');return;}
         manufacturingControl.dispose();manufacturingControl=null;
       }
-      if(changed&&lastPage==='settings'){const details=panels.settings.querySelector('.platform-password-settings');if(details)details.open=false;}
+      if(changed&&lastPage==='settings'){
+        const settings=panels.settings,details=settings.querySelector('.platform-password-settings');
+        if(details)details.open=false;
+        if(document.documentElement.dataset.wfMotion!=='reduced'&&
+           matchMedia('(prefers-reduced-motion: no-preference)').matches&&
+           CSS.supports('transition-behavior','allow-discrete')){
+          const bounds=settings.getBoundingClientRect(),layout=getComputedStyle(settings);
+          const width=settings.offsetWidth,height=settings.offsetHeight;
+          const translateY=layout.transform==='none'?0:new DOMMatrixReadOnly(layout.transform).m42;
+          settings.style.setProperty('--wf-exit-top',(bounds.top-translateY)+'px');
+          settings.style.setProperty('--wf-exit-left',(bounds.left-(width-bounds.width)/2)+'px');
+          settings.style.setProperty('--wf-exit-width',width+'px');
+          settings.style.setProperty('--wf-exit-height',height+'px');
+          settings.style.setProperty('--wf-exit-padding',layout.padding);
+          settings.style.setProperty('--wf-exit-columns',layout.gridTemplateColumns);
+          settings.setAttribute('data-wf-settings-exit','');
+        }
+      }
+      if(changed&&id==='settings')panels.settings.removeAttribute('data-wf-settings-exit');
+      panels.settings.inert=id!=='settings';
       home.hidden=id==='home';inbox.hidden=false;
       for(const key of [...ids,'manufacturing','server-guide']){
         panels[key].hidden=key!==id;

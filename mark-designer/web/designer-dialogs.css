@@ -21,7 +21,7 @@
 
   .studio-ready :is(#photoMeasurePanel, #modelMeasurePanel, #designerRoomFit, .joinery-guide)
   :is(button, select, input, summary, a):focus-visible {
-    outline: 3px solid var(--mark-gold, #417f94);
+    outline: 3px solid var(--mark-gold, #3f7c94);
     outline-offset: 2px;
   }
 

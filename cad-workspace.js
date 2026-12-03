@@ -2217,7 +2217,7 @@
         if(suite)arrangement.style.display=value===2?'':'none';
         caption.hidden=value!==2;workshopPane.hidden=value!==5;previewStatus.textContent='';
         separation.label.hidden=value!==5;
-        if(value===5)configuration.scrollTop=0;
+        if(value===5)(compact.matches?body:configuration).scrollTop=0;
         hint.textContent=t(value===2?'seatingDragHelp':'seatingOrbitKeys');
         if(value===2)return;
         const current=()=>ticket===previewRequest&&dialog.open&&guard();
@@ -2570,7 +2570,7 @@
       voice.setAttribute('aria-pressed','false');
       const command=el('details','cad-seating-stock');command.classList.add('cad-written-workbench');command.append(el('summary','',t('designCommand')),voiceInput.label,voice,interpret,createCommand);
 
-      const actions=el('div','cad-photo-actions');actions.append(apply,apply3d,btn('cancel',()=>finishSeating(dialog)));
+      const actions=el('div','cad-photo-actions');actions.append(apply,btn('cancel',()=>finishSeating(dialog)));
       const body=el('div','cad-seating-body'),configuration=el('section','cad-seating-controls'),preview=el('section','cad-seating-preview');
       const guidance=el('details','cad-seating-stock'),guideFields=el('div','cad-sheet-settings');
       const roomWidth=field('guideAvailableWidth',chair?820:2280,'number'),count=field('guideSeatReference',undefined,'select');
@@ -2632,24 +2632,94 @@
       controls.input.onchange=()=>{
         const target=sections.get(controls.input.value);controls.input.value='';
         if(!target||target.hidden)return;
+        const page=target.closest('[data-seating-page]')?.dataset.seatingPage;
+        if(page&&compact.matches)showPage(page);
         if(target.tagName==='DETAILS')target.open=true;
         (target.querySelector('summary,input:not([type=hidden]),select,button')||target).focus({preventScroll:true});
-        configuration.scrollTop+=target.getBoundingClientRect().top-configuration.getBoundingClientRect().top-controls.label.offsetHeight-6;
+        const scroller=compact.matches?body:configuration;
+        scroller.scrollTop+=target.getBoundingClientRect().top-scroller.getBoundingClientRect().top-6;
       };
       layers.input.addEventListener('change',()=>{controls.input.querySelector('[value="seatingUpholstery"]').disabled=layers.input.value==='frame';});
-      configuration.append(command,controls.label,settings,preset.label,suggest,stockDetails,upholstery,details,guidance,sources,templateActions);
+      const dimensions=el('section','cad-seating-page'),materials=el('section','cad-seating-page'),tools=el('section','cad-seating-page'),tabs=el('div','cad-seating-tabs');
+      dimensions.append(settings,preset.label,suggest,guidance);
+      materials.append(stockDetails,upholstery,details);
+      tools.append(controls.label,command,sources,templateActions);
+      configuration.append(workshopPane,dimensions,materials,tools);
       const previewBar=el('div','cad-seating-preview-bar');previewBar.append(previewModes,viewport);
-      preview.append(previewBar,figure,separation.label,studioImage.previewButton,studioImage.button,videoButton,stageFile,previewStatus);configuration.prepend(workshopPane);
+      const previewTools=el('div','cad-tools cad-seating-preview-tools');
+      previewTools.append(studioImage.previewButton,studioImage.button,videoButton,stageFile,apply3d);
+      preview.append(previewBar,figure,separation.label,previewTools,previewStatus);
+      const compact=root.matchMedia('(max-width: 740px), (max-width: 900px) and (max-height: 500px)');
+      const previewToolbar=el('div','cad-seating-toolbar');
+      function positionToolbar(){
+        const focused=previewBar.contains(document.activeElement)?document.activeElement:null;
+        if(compact.matches)previewToolbar.append(previewBar);
+        else preview.prepend(previewBar);
+        pages.forEach(([,pane],index)=>{
+          if(compact.matches){
+            pane.setAttribute('role','tabpanel');
+            pane.setAttribute('aria-labelledby',tabButtons[index].id);
+          }else{
+            pane.removeAttribute('role');
+            pane.removeAttribute('aria-labelledby');
+          }
+        });
+        focused?.focus({preventScroll:true});
+      }
+      tabs.setAttribute('role','tablist');tabs.setAttribute('aria-label',t('seatingToolbox'));
+      const pages=[
+        ['preview',preview,'seatingPreviewTab','realisticView'],
+        ['dimensions',dimensions,'previewDimensions','ruler'],
+        ['materials',materials,'seatingMaterialsTab','modelTree'],
+        ['tools',tools,'seatingToolsTab','sketchPalette']
+      ];
+      const tabButtons=pages.map(([page,pane,label,glyph])=>{
+        const tab=el('button','cad-button');tab.type='button';tab.dataset.seatingTab=page;
+        tab.id=prefix+'-seating-tab-'+key+'-'+page;pane.id=prefix+'-seating-page-'+key+'-'+page;
+        pane.dataset.seatingPage=page;
+        tab.setAttribute('role','tab');tab.setAttribute('aria-controls',pane.id);
+        tab.append(icon(glyph),el('span','',t(label)));
+        tab.addEventListener('click',()=>{if(guard())showPage(page);});
+        tabs.append(tab);return tab;
+      });
+      let activePage='',openedMaterials=false;
+      function showPage(page){
+        if(activePage===page)return;
+        activePage=page;dialog.dataset.seatingPageActive=page;
+        tabButtons.forEach(tab=>{
+          const selected=tab.dataset.seatingTab===page;
+          tab.setAttribute('aria-selected',String(selected));tab.tabIndex=selected?0:-1;
+        });
+        if(page==='materials'&&!openedMaterials){stockDetails.open=true;openedMaterials=true;}
+        body.scrollTop=0;
+      }
+      tabs.addEventListener('keydown',event=>{
+        const index=tabButtons.indexOf(event.target);
+        if(index<0||event.altKey||event.ctrlKey||event.metaKey||!guard())return;
+        const shift=(event.key==='ArrowRight'?1:-1)*(lang==='ar'?-1:1);
+        const next=event.key==='Home'?0:event.key==='End'?tabButtons.length-1:
+          ['ArrowRight','ArrowLeft'].includes(event.key)?(index+shift+tabButtons.length)%tabButtons.length:-1;
+        if(next<0)return;
+        event.preventDefault();showPage(tabButtons[next].dataset.seatingTab);tabButtons[next].focus({preventScroll:true});
+      });
       body.append(preview,configuration);
       const header=el('header','cad-seating-header');header.append(heading);
-      dialog.append(header,body,statusLine,actions);
+      dialog.append(header,tabs,previewToolbar,body,statusLine,actions);
+      compact.addEventListener('change',positionToolbar,{signal:lifetime.signal});
+      positionToolbar();
       function pause(){++previewRequest;recognition?.abort();studioImage.cancel();videoRun?.abort();cancelAnimationFrame(frameRequest);}
       const previousFamily=seatingPicker(dialog,key,header,{pause,resume:()=>showMode(previewMode),destroy:()=>{
         pause();releaseVideo?.();lifetime.abort();workshop?.destroy();solid?.destroy();
       }});
       surface.append(dialog);refresh();
-      if(rememberForm(dialog,key,actions,{childDraft:'sheet:'+key,previousView:()=>{if(previewMode===2)return previousFamily();showMode(2);return true;}}))refresh();
-      dialog.showModal();showMode(2);
+      if(rememberForm(dialog,key,actions,{childDraft:'sheet:'+key,previousView:()=>{
+        if(compact.matches&&activePage!=='preview'){
+          showPage('preview');tabButtons[0].focus({preventScroll:true});return true;
+        }
+        if(previewMode===2)return previousFamily();
+        showMode(2);return true;
+      }}))refresh();
+      showPage('preview');dialog.showModal();showMode(2);
     }
     function configureStorage(onlyFamily=''){
       if(!beforeAction())return;
