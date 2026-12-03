@@ -24,12 +24,17 @@ function setupAutoOutline(){
     input.type="number";input.id=id;input.step="any";input.min=".01";input.max="100000";label.textContent=title;
     label.append(input);size.append(label);
   }
+  const depthLabel=document.createElement("label"),depth=document.createElement("input");
+  depthLabel.textContent="سماكة أو عمق البثق المقاس (مم)";depth.id="traceDepth";depth.type="number";depth.min=".01";depth.step="any";
+  depthLabel.append(depth);size.append(depthLabel);
+  legend.textContent="أدخل العرض الحقيقي والسماكة. اترك الارتفاع فارغاً للحفاظ على تناسب الصورة. الصورة ترسم المحيط الظاهر فقط.";
   $("traceStatus").before(size);
   const preview=document.createElement("figure"),cutoutImage=document.createElement("img"),save=document.createElement("a");
   preview.id="traceCutout";preview.hidden=true;preview.style.margin="0";
   cutoutImage.alt="القطعة بعد إزالة الخلفية";cutoutImage.style.cssText="display:block;max-inline-size:100%;max-block-size:34vh;object-fit:contain;margin-inline:auto";
   save.className="text-button";save.textContent="تنزيل الصورة المعزولة (PNG)";save.download="Mark-cutout.png";
   preview.append(cutoutImage,save);$("traceStatus").after(preview);
+  setupCadProfileTransfer();
   $("tracePart").addEventListener("change",resetTrace);
   document.addEventListener("designer-scope-change",resetTrace);
   window.addEventListener("pagehide",clearCutout);
@@ -70,6 +75,45 @@ function setupAutoOutline(){
   }
   button.onclick=()=>detect(false);ai.onclick=()=>detect(true);
 }
+function setupCadProfileTransfer(){
+  const button=(id,text)=>{const b=document.createElement("button");b.type="button";b.id=id;b.className="secondary";b.textContent=text;return b;};
+  const output=button("traceExportCad","تصدير محيط القطعة المحددة إلى Mark CAD");
+  const select=button("traceImportCad","استيراد محيط من ملف Mark CAD"),file=document.createElement("input");
+  file.type="file";file.accept=".markcad.json,.json";file.hidden=true;
+  const choice=document.createElement("select"),apply=button("traceUseCad","تطبيق المحيط على القطعة المحددة");
+  choice.setAttribute("aria-label","المحيط المستورد");choice.hidden=apply.hidden=true;
+  let pending=[],revision=0;
+  const clear=()=>{revision++;pending=[];choice.replaceChildren();choice.hidden=apply.hidden=true;file.value="";};
+  document.addEventListener("designer-scope-change",clear);window.addEventListener("pagehide",clear);
+  output.onclick=async()=>{
+    try{
+      const part=model().parts.find(p=>p.id===$("pieceId").value);
+      const data=MarkPhotoCad.project(part,$("name").value),blob=new Blob([JSON.stringify(data)],{type:"application/json"});
+      const link=document.createElement("a");link.href=URL.createObjectURL(blob);link.download="photo-profile.markcad.json";
+      try{await downloadLink(link,data.name,blob);}finally{setTimeout(()=>URL.revokeObjectURL(link.href),30000);}
+    }catch(e){$("pieceStatus").textContent=e.message;}
+  };
+  select.onclick=()=>{clear();file.click();};
+  file.onchange=async()=>{
+    const picked=file.files[0],version=revision;if(!picked)return;
+    try{
+      if(picked.size>2000000)throw Error("ملف CAD أكبر من الحد المسموح.");
+      const imported=MarkPhotoCad.profiles(JSON.parse(await picked.text()));
+      if(version!==revision)return;
+      if(!imported.length)throw Error("الملف لا يحتوي على محيط قابل للنقل.");
+      pending=imported;for(const [i,p] of pending.entries())choice.add(new Option(p.name+" · "+p.thickness+" مم",String(i)));
+      choice.hidden=apply.hidden=false;
+    }catch(e){if(version===revision)$("pieceStatus").textContent=e.message;}
+  };
+  apply.onclick=()=>{
+    const profile=pending[Number(choice.value)],parts=structuredClone(model().parts),part=parts.find(p=>p.id===$("pieceId").value);
+    if(!part||!profile)return;
+    const x=Math.min(...part.outline.map(p=>p[0])),y=Math.min(...part.outline.map(p=>p[1]));
+    part.outline=profile.outline.map(([u,v])=>[x+u,y+v]);part.thickness=profile.thickness;
+    customParts=parts;clear();updateGeometry(true);$("review").checked=false;tab(true);
+  };
+  $("pieceStatus").before(output,select,file,choice,apply);
+}
 function resetTrace(){
   clearCutout();
   autoTraceActive=false;
@@ -107,6 +151,7 @@ function traceInit(){
     if(!$("photo").naturalWidth||!$("tracePart").value){$("traceStatus").textContent="أضف الصورة وحدّد القطعة أولاً.";return;}
     $("traceAuto").hidden=true;$("traceMask").hidden=true;tracedPoints=[];$("traceCanvas").hidden=false;$("tracePart").disabled=true;$("traceStart").hidden=true;
     for(const k of ["traceUndo","traceCancel","traceApply"])$(k).hidden=false;
+    $("traceCalibration").hidden=false;for(const id of ["traceWidth","traceLength","traceDepth"])$(id).value="";
     paintTrace();
   };
   $("traceCanvas").onpointerdown=e=>{
@@ -123,11 +168,10 @@ function traceInit(){
       const bounds=pts=>({lo:[0,1].map(i=>Math.min(...pts.map(v=>v[i]))),hi:[0,1].map(i=>Math.max(...pts.map(v=>v[i])))});
       const orig=bounds(tracedPoints),parts=structuredClone(model().parts),part=parts.find(v=>v.id===$("tracePart").value),target=bounds(part.outline);
       if(orig.hi.some((v,i)=>v-orig.lo[i]<.001))throw Error("يجب أن يحيط المسار بمساحة قابلة للقياس.");
-      if(autoTraceActive){
-        const dimensions=[$("traceWidth"),$("traceLength")].map(input=>input.valueAsNumber);
-        if(dimensions.some(mm=>!Number.isFinite(mm)||mm<.01||mm>100000))throw Error("أدخل العرض والطول الحقيقيين بالملّيمتر قبل تطبيق المحيط.");
-        target.hi=dimensions.map((mm,i)=>target.lo[i]+mm);
-      }
+      const width=$("traceWidth").valueAsNumber,depth=$("traceDepth").valueAsNumber;
+      const height=$("traceLength").value===""?width*(orig.hi[1]-orig.lo[1])*$("photo").naturalHeight/((orig.hi[0]-orig.lo[0])*$("photo").naturalWidth):$("traceLength").valueAsNumber;
+      if([width,height,depth].some(mm=>!Number.isFinite(mm)||mm<.01||mm>100000))throw Error("أدخل العرض الحقيقي والسماكة المقاسة بالمليمتر.");
+      target.hi=[target.lo[0]+width,target.lo[1]+height];part.thickness=depth;
       part.outline=tracedPoints.map(pt=>pt.map((v,i)=>{
         const u=(v-orig.lo[i])/(orig.hi[i]-orig.lo[i]);
         return Number((target.lo[i]+(target.hi[i]-target.lo[i])*(i===1?1-u:u)).toFixed(4));

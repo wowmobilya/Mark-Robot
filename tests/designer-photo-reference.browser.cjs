@@ -72,6 +72,19 @@ test('drawing a photographed L creates its detected, calibrated outline and ente
   assert.equal(await page.locator('#family').inputValue(),'photo_panel');
   const parts=JSON.parse(await page.locator('#parts').inputValue());
   assert.equal(parts.length,1);assert.equal(parts[0].outline.length,6);assert.equal(parts[0].thickness,16);
+  const downloaded=page.waitForEvent('download');
+  await page.locator('#traceExportCad').evaluate(b=>b.click());
+  const file=await downloaded,bytes=await fs.readFile(await file.path());
+  const cad=require('../cad-core.js'),doc=cad.parseProject(bytes.toString('utf8'));
+  assert.equal(doc.parts[0].points.length,6);assert.equal(doc.parts[0].thickness,16);
+  const reopened=cad.parseProject(cad.exportProject(doc));assert.deepEqual(reopened.parts,doc.parts);
+  const editedCad={...reopened,parts:[{...reopened.parts[0],thickness:26}]};
+  await page.locator('#traceImportCad + input').setInputFiles({name:'edited.markcad.json',mimeType:'application/json',buffer:Buffer.from(cad.exportProject(editedCad))});
+  await page.waitForFunction(()=>!document.getElementById('traceUseCad').hidden);
+  await page.locator('#traceUseCad').evaluate(b=>b.click());
+  const restored=JSON.parse(await page.locator('#parts').inputValue())[0];
+  assert.equal(restored.thickness,26);
+  for(const [i,point] of restored.outline.entries())for(const axis of [0,1])assert.ok(Math.abs(point[axis]-parts[0].outline[i][axis])<1e-6);
   assert.ok(await page.locator('#planPane').isVisible());
 });
 
@@ -105,4 +118,24 @@ test('a mobile archive renders grouped HEF cuts and downloads a CSV',async t=>{
   await archive.getByRole('button',{name:'تنزيل قائمة القص CSV'}).click();
   const result=await completed;
   assert.equal(result.suggestedFilename(),'hyperwood-cut-list.csv');
+});
+
+test('Designer redirects unrelated briefs without changing geometry or calling the provider',async t=>{
+  const page=await openDesigner(t);let calls=0;
+  await page.route('**/api/brief',route=>{calls++;return route.fulfill({json:{family:'table',dimensions_mm:{width:730}}});});
+  const before=await page.locator('#parts').inputValue();
+  await page.locator('#brief').fill('ما حالة الطقس اليوم');
+  await page.locator('#applyBrief').click();
+  assert.match(await page.locator('#briefStatus').innerText(),/الأثاث/);
+  assert.equal(calls,0);assert.equal(await page.locator('#parts').inputValue(),before);
+  await page.locator('#brief').fill('طاولة بعرض ٧٣ سم');
+  await page.locator('#applyBrief').click();await page.waitForFunction(()=>document.querySelector('#width').value==='730');
+  assert.notEqual(await page.locator('#parts').inputValue(),before);
+});
+
+test('Designer routes explicit drawing and assembly guidance to the restricted original voice catalog',async t=>{
+  const page=await openDesigner(t);
+  await page.evaluate(()=>{window.guidance=[];window.WFMarkHelp={open:({topic,domain})=>{guidance.push([topic,domain]);return true;}};});
+  await page.locator('#guideVoice').evaluate(n=>n.click());await page.locator('#materialGuideVoice').evaluate(n=>n.click());
+  assert.deepEqual(await page.evaluate(()=>guidance),[['cad','furniture'],['materials','furniture']]);
 });

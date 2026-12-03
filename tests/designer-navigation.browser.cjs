@@ -28,6 +28,18 @@ async function setup(t,viewport,embedded=false){
   await studio.locator('.studio-ready').waitFor();
   return {page,studio};
 }
+test('Designer Files exports the current product booklet with its own part geometry',async t=>{
+  const {page,studio}=await setup(t,{width:1440,height:900},true);
+  await studio.getByRole('tab',{name:'Files'}).click();
+  await studio.locator('#modelBooklet').click();
+  const dialog=studio.locator('dialog[data-model-booklet]');
+  const product=await studio.locator('#name').inputValue();
+  assert.equal(await dialog.locator('p').first().textContent(),product);
+  await dialog.locator('textarea').fill('Workshop-confirmed sequence');
+  const [file]=await Promise.all([page.waitForEvent('download'),dialog.getByRole('button',{name:'Download PDF'}).click()]);
+  assert.ok(file.suggestedFilename().includes(product));assert.match(file.suggestedFilename(),/\.pdf$/);
+  const raw=await fs.readFile(await file.path());assert.match(raw.toString('latin1'),/\/Type \/Page\b/);
+});
 test('host language, keyboard tabs, back and forward preserve the draft and chosen preview',async t=>{
   const {page,studio}=await setup(t,{width:1440,height:900},true);
   assert.equal(await studio.locator('#studioLanguage').count(),0);

@@ -128,6 +128,14 @@ def examples():
     for row in rows:row["model"]=json.loads(row["model"])
     return rows
 class Handler(SimpleHTTPRequestHandler):
+    def translate_path(self,path):
+        local=super().translate_path(path)
+        relative=Path(local).relative_to(APP/"web")
+        if relative.parts[:2]==("vendor","pdfjs"):
+            root=(APP.parent/"vendor"/"pdfjs").resolve()
+            candidate=(root.joinpath(*relative.parts[2:])).resolve()
+            if candidate.is_relative_to(root):return str(candidate)
+        return local
     def log_message(self,fmt,*args):
         logging.info(fmt,*args)
     def __init__(self,*args,**kwargs):super().__init__(*args,directory=str(APP/"web"),**kwargs)

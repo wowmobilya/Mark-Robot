@@ -151,6 +151,30 @@
   button.type=copy.type='button';button.textContent='عرض في غرفتي';button.title='اعرض الموديل بالحجم الحقيقي على أرضية الغرفة';
   status.setAttribute('role','status');copy.textContent='نسخ رابط الموديل للمتصفح';copy.hidden=true;bar.append(button,status,copy);
   let transfer,received;
+  if(!standalone){
+    const lang=()=>document.documentElement.lang.split('-')[0]||'ar';
+    const movie=document.createElement('button');movie.type='button';movie.dataset.action='assembly-video';
+    const titles={ar:'فيديو التجميع',en:'Assembly video',tr:'Montaj videosu',fr:'Vidéo de montage',ru:'Видео сборки'};
+    const update=()=>{movie.textContent=titles[lang()]||titles.en;};update();
+    new MutationObserver(update).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});bar.append(movie);
+    movie.onclick=async()=>{
+      try{
+        const {openAssemblyVideo}=await import('../../cad-assembly-video.mjs?v=405');
+        const spec=model(),mesh=orbitMesh(spec,spec.cadBases),names=new Map(spec.parts.map(p=>[p.id,p.name||p.label||p.id]));
+        const originalScope=designerFilingScope(),title=spec.name||spec.parameters?.name||'Mark Designer';
+        openAssemblyVideo({lang:lang(),title,guard:()=>movie.isConnected&&designerFilingScope()===originalScope,save:async(blob,filename)=>{const link=document.createElement('a');link.download=filename;await downloadLink(link,title,blob,originalScope);},parts:mesh.parts.map(p=>({id:p.id,name:names.get(p.id)})),
+          makePainter:canvas=>{
+            const image=document.createElement('canvas');image.width=canvas.width;image.height=canvas.height;
+            const draw=orbitSoftware(image),ctx=canvas.getContext('2d'),aspect=image.width/image.height;
+            return visible=>{
+              draw({...mesh,parts:mesh.parts.filter((_,i)=>visible.has(i))},{basis:orbitBasis(-.9,.47),scale:[.88/aspect,.88],explode:0},null);
+              ctx.fillStyle='#f3f1eb';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(image,0,0);
+            };
+          }});
+      }catch{status.textContent=({ar:'تعذّر إعداد فيديو التجميع.',en:'Assembly video unavailable.',tr:'Montaj videosu açılamadı.',fr:'Vidéo de montage indisponible.',ru:'Видео сборки недоступно.'})[lang()]||'Assembly video unavailable.';}
+    };
+  }
+
   if(standalone){
     try{
       received=readHandoff(location.hash);history.replaceState(null,'',location.pathname);

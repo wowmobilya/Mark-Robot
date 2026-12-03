@@ -75,6 +75,15 @@ function createPainter(element){
     polygons.forEach((vertices,i)=>paintEdges(vertices,faces[i],zoom*ratio,pixels,depth,px,py));ctx.putImageData(bitmap,0,0);
   };
 }
+export function drawFurnitureThumbnail(canvas,core,parts){
+  const shapes=parts.map(part=>({
+    colors:part.finish==='foam'?tones.upholstery:tones[part.finish]||tones.oak,
+    project:compileFaceMesh(core.partVertices(part),part.thickness||18,partPose(part))
+  }));
+  createPainter(canvas)(shapes,{yaw:2.65,pitch:.46},184,100,1.5,1,0,0);
+  canvas.dataset.renderedParts=String(parts.length);
+}
+
 export function createSeatingPreview({element,core}){
   const paint=createPainter(element),pointers=new Map();
   let shapes=[],frame=0,disposed=false,yaw=2.65,pitch=.46,scale=1,panX=0,panY=0,separation=0;
@@ -171,7 +180,7 @@ export function createSeatingPreview({element,core}){
     const center=min.map((v,i)=>(v+max[i])/2),diagonal=Math.hypot(max[0]-min[0],max[1]-min[1]);
     const w=diagonal*Math.sqrt(1.5),h=diagonal*Math.abs(Math.sin(elevation))*Math.SQRT2+(max[2]-min[2])*Math.abs(Math.cos(elevation))*2/Math.sqrt(3);
     const framing={center,zoom:.90*Math.min(canvas.width/Math.max(w,1),canvas.height/Math.max(h,1))};
-    return fraction=>paintVideo(pieces,{yaw:start+fraction*Math.PI*2,pitch:elevation},canvas.width,canvas.height,1,1,0,0,framing);
+    return (fraction,visible)=>paintVideo(visible?pieces.filter((_,index)=>visible.has(index)):pieces,{yaw:start+fraction*Math.PI*2,pitch:elevation},canvas.width,canvas.height,1,1,0,0,framing);
   }
   return {setParts,setSeparation,zoom,fit,orbit,destroy,catalogScene,turntableFrames};
 }

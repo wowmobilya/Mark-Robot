@@ -36,6 +36,25 @@
     } catch {return false;}
   }
   window.addEventListener("pagehide",stop);
-  window.MarkDesignerVoice=Object.freeze({play,stop,hasStatusAudio:!!reviewed.working && !!reviewed.ready});
+  // The hosted standalone Designer serves the same signed recordings as its parent shell.
+  let loading;
+  async function guide(topic){
+    if(!["cad","materials"].includes(topic))return false;
+    try{
+      const host=window.parent;
+      if(host.WFMarkHelp)return host.WFMarkHelp.open({topic,domain:'furniture'});
+      if(!location.pathname.startsWith("/mark-designer/web/"))return false;
+      if(!loading)loading=(async()=>{
+        const css=document.createElement("link");css.rel="stylesheet";css.href="/mark-help.css?v=270";document.head.append(css);
+        for(const [key,url] of [["WFMarkVoiceProfile","mark-voice-profile.js?v=270"],["WFMarkVoice","mark-voice.js?v=295"],["WFVoiceLoudness","voice-loudness.js?v=270"],["WFMarkHelpCopy","mark-help-copy.js?v=326"],["WFMarkHelp","mark-help.js?v=271"]]){
+          if(window[key])continue;
+          await new Promise((resolve,reject)=>{const el=document.createElement("script");el.src="/"+url;el.onload=resolve;el.onerror=reject;document.head.append(el);});
+        }
+      })().catch(error=>{loading=null;throw error;});
+      await loading;
+      return !document.hidden&&window.WFMarkHelp?.open({topic,domain:'furniture'});
+    }catch{return false;}
+  }
+  window.MarkDesignerVoice=Object.freeze({play,stop,guide,hasStatusAudio:!!reviewed.working && !!reviewed.ready});
 })();
 

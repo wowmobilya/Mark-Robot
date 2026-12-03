@@ -93,12 +93,14 @@ async function toggleNotifications(){
 function initActivity(){
   const voice=window.MarkDesignerVoice;
   $("voiceToggle").hidden=!voice?.hasStatusAudio;
-  try{$("guideVoice").hidden=!(window.parent!==window&&window.parent.WFMarkVoice&&voice);}catch{$("guideVoice").hidden=true;}
-  $("guideVoice").onclick=async()=>{
-    if(document.querySelector(".mark-job").classList.contains("speaking")){voice.stop();return;}
-    const hint=$("filesTool")?.getAttribute("aria-selected")==="true"?"راجع تحذيرات القطع، ثم صدّر الملف وافتح النتيجة من أعمالك الأخيرة.":$("hardwareTool")?.getAttribute("aria-selected")==="true"?"حدّد القطعة، عدّل المقاس أو الوصلة، ثم طبّق التعديل.":"ارفع صورة، حدّد القطعة وأدخل قياساً حقيقياً، ثم راجع المجسّم.";
-    $("jobNotice").textContent=hint;
-    if(!await voice.play("guide"))$("jobNotice").textContent=hint+" التسجيل الصوتي غير متاح.";
+  const guidance=$("guideVoice");guidance.hidden=false;
+  const materials=document.createElement("button");materials.type="button";materials.className="secondary";materials.id="materialGuideVoice";
+  const labels={ar:["دليل الرسم بصوت مارك","دليل مواد التجميع بصوت مارك","راجع أبعاد القطع بالمليمتر، ثم مواضعها وكميات المواد قبل التجميع. التسجيل غير متاح هنا."],en:["Drawing guide","Assembly materials guide","Review the part dimensions, positions and material quantities before assembly. The recording is unavailable here."]};
+  const label=()=>labels[window.DesignerLanguage?.current?.()]||labels.en;
+  function refreshLabels(){guidance.textContent=label()[0];materials.textContent=label()[1];}
+  refreshLabels();guidance.after(materials);$("studioLanguage")?.addEventListener("change",refreshLabels);
+  for(const [button,topic] of [[guidance,"cad"],[materials,"materials"]])button.onclick=async()=>{
+    if(!await voice?.guide?.(topic))$("jobNotice").textContent=label()[2];
   };
   window.addEventListener("mark-designer-voice-start",()=>{document.querySelector(".mark-job").classList.add("speaking");$("guideVoice").textContent="إيقاف الدليل الصوتي";});
   window.addEventListener("mark-designer-voice-end",()=>{document.querySelector(".mark-job").classList.remove("speaking");$("guideVoice").textContent="دليل مارك الصوتي";});

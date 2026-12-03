@@ -377,10 +377,24 @@ async function analyze(){
     refreshPhotoSuggestions();activityEnd(activity,"اكتملت قراءة الصورة. راجع المراجع والمقاسات.");
   }catch(e){if(active()){showPhotoReferences({},active);activityEnd(activity,e.message,true);$("analysis").textContent=e.message;$("retry").hidden=false;}}
 }
+let traceSelection;
+document.addEventListener('designer-scope-change',()=>traceSelection?.abort());
 async function selectImage(file){
   window.designerInspirationCredit=null;
   if(!file)return;
-  const version=++selectionVersion;
+  traceSelection?.abort();
+  const version=++selectionVersion,account=window.DesignerLearning?.scope?.();
+  let extracted=false;
+  if(!file.type.startsWith('image/')){
+    const controller=traceSelection=new AbortController();
+    try{
+      const {traceMedia,selectTraceImage}=await import('./trace-source.mjs?v=405');
+      if(controller.signal.aborted||version!==selectionVersion)return;
+      if(traceMedia(file)){file=await selectTraceImage(file,{lang:window.DesignerLanguage?.current?.(),signal:controller.signal});extracted=true;}
+      if(!file||controller.signal.aborted||version!==selectionVersion||window.DesignerLearning?.scope?.()!==account)return;
+    }catch{if(!controller.signal.aborted)$("analysis").textContent="تعذّر فتح الملف";return;}
+    finally{if(traceSelection===controller)traceSelection=null;}
+  }
     if(!["image/jpeg","image/png","image/webp"].includes(file.type)){
     if(!file.type.startsWith("image/")){$("analysis").textContent="اختر صورة من جهازك.";return;}
     const url=URL.createObjectURL(file);
@@ -398,7 +412,12 @@ async function selectImage(file){
   resetTrace();sourceImage=file;analysis=null;refreshPhotoSuggestions=null;$("review").checked=false;
   if(photoUrl)URL.revokeObjectURL(photoUrl);
   photoUrl=URL.createObjectURL(file);$("photo").src=photoUrl;$("photo").hidden=false;
-  $("drop").classList.add("has-photo");$("filename").textContent=file.name;tab(false);analyze();
+  $("drop").classList.add("has-photo");$("filename").textContent=file.name;tab(false);
+  if(extracted){
+    ++photoRequest;$("analysis").textContent="";$("retry").hidden=true;
+    refreshPhotoSuggestions=()=>showPhotoReferences({},()=>version===selectionVersion&&sourceImage===file&&window.DesignerLearning?.scope?.()===account);
+    refreshPhotoSuggestions();
+  }else analyze();
 }
 for(const input of ["file","cameraFile"])$(input).onchange=e=>{const file=e.target.files[0];e.target.value="";selectImage(file);};$("retry").onclick=analyze;
 $("drop").ondragover=e=>{e.preventDefault();$("drop").classList.add("drag");};
@@ -412,6 +431,12 @@ $("applyBrief").onclick=async()=>{
   if(activeBrief){activeBrief.cancel();return;}
   const fromDictation=$("applyBrief").dataset.voicePreview==="true";
   const text=$("brief").value.trim();if(!text){$("briefStatus").textContent="اكتب وصف الموديل أولاً.";return;}
+  const normalized=DesignerLanguage.normalize(text);
+  const localBrief=window.DesignerOfflineTools?.brief(normalized);
+  if(localBrief&&!localBrief.family&&!localBrief.material&&!localBrief.shape&&!localBrief.assembly.length&&!Object.keys(localBrief.dimensions_mm).length){
+    const replies={ar:"أساعدك بتصميم الأثاث وتصنيعه وتجميعه. اكتب اسم القطعة ومقاسها، مثلاً طاولة بعرض ١٢٠ سم.",en:"I help with furniture design, fabrication and assembly. Enter a furniture piece and its dimensions, for example a table 120 cm wide.",tr:"Mobilya tasarımı, imalatı ve montajında yardımcı olabilirim. Bir mobilya ve ölçülerini yazın.",fr:"Je vous aide à concevoir, fabriquer et assembler des meubles. Indiquez un meuble et ses dimensions.",ru:"Я помогаю с проектированием, изготовлением и сборкой мебели. Укажите предмет и размеры."};
+    $("briefStatus").textContent=replies[DesignerLanguage.current()]||replies.en;return;
+  }
   const activity=activityStart("brief","مارك يراجع وصف الموديل.");
   const controller=new AbortController(),button=$("applyBrief"),status=$("briefStatus");
   const serial=++briefSerial,reference=selectionVersion,scope=window.DesignerLearning?.scope?.(),draftVersion=()=>reference===selectionVersion&&scope===window.DesignerLearning?.scope?.();
@@ -426,7 +451,7 @@ $("applyBrief").onclick=async()=>{
   if(window.MarkRun&&!active.shared)return;
   activeBrief=active;if(!active.shared)button.textContent=copy[0];status.textContent=copy[2];active.shared?.started();
   try{
-    const p=await(await api("brief",{...jsonPost({text:DesignerLanguage.normalize(text)}),signal:controller.signal})).json();
+    const p=await(await api("brief",{...jsonPost({text:normalized}),signal:controller.signal})).json();
     if(controller.signal.aborted||activeBrief!==active)return;
       if(!draftVersion()||baselineParts!==customParts||geometryFields.map(k=>$(k).value).join("|")!==baselineFields||$("brief").value.trim()!==text){active.cancel();return;}
             if(!p.family && !p.material && !p.shape && !(p.assembly||[]).length && !Object.keys(p.dimensions_mm||{}).length){
@@ -567,6 +592,20 @@ $("installLocalAi").onclick=async()=>{
   finally{button.disabled=false;}
 };
 window.addEventListener("mark-designer-static",showAiInstall);
+const bookletButton=document.createElement('button');
+bookletButton.type='button';bookletButton.className='secondary';bookletButton.id='modelBooklet';
+const bookletLabels={ar:'كتيّب تعليمات الموديل',en:'Model instruction booklet',tr:'Model talimat kitapçığı',fr:'Livret du modèle',ru:'Инструкция к модели'};
+function refreshBookletLabel(){bookletButton.textContent=bookletLabels[window.DesignerLanguage?.current?.()]||bookletLabels.en;}
+refreshBookletLabel();
+$('learn').after(bookletButton);
+new MutationObserver(refreshBookletLabel).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+bookletButton.onclick=async()=>{
+  try{
+    const spec=model(),lang=window.DesignerLanguage?.current?.()||'ar';
+    const {openBooklet}=await import('../../modules/cad/model-booklet.mjs?v=405');
+    openBooklet({model:spec,lang});
+  }catch(error){$('jobNotice').textContent=error.message;}
+};
 initJobs();piecesInit();traceInit();updateGeometry();loadExamples();hardwareInit();loadHardware();
 
 

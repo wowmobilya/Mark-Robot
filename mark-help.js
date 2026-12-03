@@ -43,7 +43,8 @@
     }
     const platform=doc.querySelector('#installPlatform')?doc.querySelector('#content'):null;
     const initialTopic=platform?'platform':copy.topicForPage(openedRoute);
-    let topic=copy.topics.includes(options.topic)?options.topic:initialTopic;
+    const topics=options.domain==='furniture'?['cad','materials','materialTotals']:copy.topics;
+    let topic=topics.includes(options.topic)?options.topic:(topics.includes(initialTopic)?initialTopic:topics[0]);
     const voiceSettings=typeof options.actions?.voiceSettings==='function' && Object.hasOwn(options.actions,'voiceSettings')?options.actions.voiceSettings:null;
     let code=typeof options.code==='string' && options.code.length<=64?options.code:null;
     const dialog=element('dialog','wf-mark-help'),header=element('header','wf-mark-help-head');
@@ -53,7 +54,7 @@
     const brand=element('span','wf-mark-help-brand',word('guide')),closeButton=element('button','wf-mark-help-close',word('close'));
     closeButton.type='button';header.append(badge,brand,closeButton);
     const picker=element('label','wf-mark-help-picker',word('topic')),select=element('select');
-    for(const key of copy.topics) {
+    for(const key of topics) {
       const item=element('option','',copy.guide(key,locale).title);item.value=key;select.append(item);
     }
     picker.append(select);
@@ -182,7 +183,7 @@
       else changed();
     });
     current={close};
-    select.addEventListener('change',()=>{cancelAudio();topic=select.value;code=null;render();});
+    select.addEventListener('change',()=>{if(!topics.includes(select.value))return;cancelAudio();topic=select.value;code=null;render();});
     closeButton.addEventListener('click',()=>close());
     listen.addEventListener('click',play);pause.addEventListener('click',togglePause);stop.addEventListener('click',()=>cancelAudio());
     dialog.addEventListener('cancel',event=>{event.preventDefault();close();});

@@ -77,6 +77,29 @@ test('quick drawing commands work immediately while Flutter is unavailable',asyn
   await p.locator('.cad-board [data-cad-shape=circle]').waitFor();
   assert.equal(await p.locator('.cad-board [data-cad-shape]').count(),1);
 });
+test('CAD downloads a paginated Arabic model booklet with model dimensions and authored instructions',async t=>{
+  const p=await fixture(t,{language:'ar'});
+  for(const name of ['modules/cad/model-booklet.mjs','modules/gallery/exports.js']){
+    await p.route('**/'+name+'*',r=>r.fulfill({path:path.join(root,name),contentType:'text/javascript'}));
+  }
+  await p.evaluate(()=>{
+    window.drawn=[];
+    const original=CanvasRenderingContext2D.prototype.fillText;
+    CanvasRenderingContext2D.prototype.fillText=function(value,...args){
+      if(this.canvas.width===900&&this.canvas.height===1273)drawn.push([value,this.direction]);
+      return original.call(this,value,...args);
+    };
+  });
+  await btn(p,'circle').first().click();await btn(p,'files').click();await btn(p,'modelBooklet').click();
+  const dialog=p.locator('dialog[data-model-booklet]');
+  await dialog.locator('textarea').fill(Array.from({length:40},(_,i)=>'تعليمات الورشة '+i).join('\n'));
+  const [file]=await Promise.all([p.waitForEvent('download'),dialog.getByRole('button',{name:'تنزيل PDF'}).click()]);
+  const bytes=await require('node:fs/promises').readFile(await file.path());
+  assert.match(bytes.toString('latin1'),/\/Count [2-9]/);assert.match(file.suggestedFilename(),/\.pdf$/);
+  assert.ok(await p.evaluate(()=>drawn.some(([s,d])=>s.includes('أبعاد المسقط')&&s.includes('mm')&&d==='rtl')));
+  assert.ok(await p.evaluate(()=>drawn.some(([s])=>s==='تعليمات الورشة 39')));
+  if(process.env.BOOKLET_PDF_OUTPUT)await file.saveAs(process.env.BOOKLET_PDF_OUTPUT);
+});
 test('compiled quick drawing picker loads on demand and invokes a native CAD command',async t=>{
   if(process.env.BROWSER_ENGINE==='webkit')return t.skip('Release bundle benchmark uses Chromium software WebGL');
   if(!require('node:fs').existsSync(path.join(root,'device-tools-flutter/cad.html')))return t.skip('Build the matching Dart bundle first');
@@ -2807,4 +2830,70 @@ test('offline catalog remembers successful insertions for this account, survives
   await picker.getByRole('button',{name:'Clear usage history'}).click();
   assert.equal(await picker.locator('[data-cad-suggestion]').count(),0);
   assert.equal(await p.evaluate(()=>Object.keys(localStorage).filter(k=>k.startsWith('mark.cad.template-usage')).length),0);
+});
+test('mobile furniture picker and edited models draw their own geometry in the current language',async t=>{
+  const p=await fixture(t,{width:390,height:844,language:'ar'});
+  await btn(p,'templates').click();
+  const picker=p.locator('dialog.cad-catalog-picker[open]');
+  const reference=picker.locator('[data-furniture-preview] canvas[data-rendered-parts]');
+  await p.waitForFunction(()=>document.querySelectorAll('.cad-catalog-picker canvas[data-rendered-parts]').length===4);
+  const pixels=await reference.evaluateAll(list=>list.map(c=>c.toDataURL()));
+  assert.equal(new Set(pixels).size,4);
+  await picker.locator('[data-cad-action=coffeeTable]').click();
+  const table=p.locator('dialog[open] [data-furniture-preview=coffeeTable]'),photo=table.locator('canvas[data-rendered-parts]');
+  await photo.waitFor();
+  const initial=await photo.evaluate(canvas=>canvas.toDataURL());
+  await p.locator('dialog[open] [data-cad-field=sofaWidth]').fill('1520');
+  await p.waitForFunction(before=>document.querySelector('dialog[open] [data-furniture-preview=coffeeTable] canvas').toDataURL()!==before,initial);
+  await p.keyboard.press('Escape');
+  await p.evaluate(()=>space.updateLanguage('en'));
+  await btn(p,'templates').click();await p.locator('dialog[open] [data-cad-action=sofaAssembly]').click();
+  await chooseSeatingFamily(p,'bergere');
+  const chair=p.locator('dialog[open] [data-furniture-preview=bergere]');
+  await chair.locator('canvas[data-rendered-parts]').waitFor();assert.equal(await chair.locator('figcaption').textContent(),'Preview of current dimensions');
+  const one=await chair.locator('canvas').evaluate(c=>c.toDataURL());
+  await chooseSeatingFamily(p,'sofaAssembly');
+  const sofa=p.locator('dialog[open] [data-furniture-preview=sofaAssembly] canvas[data-rendered-parts]');await sofa.waitFor();
+  assert.notEqual(await sofa.evaluate(c=>c.toDataURL()),one);
+});
+test('assembly video edits the current model order and exports a decodable progressive model',async t=>{
+  const p=await fixture(t,{width:390,height:844});
+  await p.route('**/cad-assembly-video.mjs*',r=>r.fulfill({path:path.join(root,'cad-assembly-video.mjs'),contentType:'text/javascript'}));
+  await btn(p,'panel').first().click();await btn(p,'circle').first().click();await chooseView(p,'photo3d');
+  await p.locator('[data-cad-action=assemblyVideo]').click();
+  const dialog=p.locator('dialog.mark-assembly-video[open]'),steps=dialog.locator('select');
+  await steps.waitFor();assert.equal(await steps.locator('option').count(),2);
+  await steps.selectOption('1');await dialog.getByRole('button',{name:'Up',exact:true}).click();
+  await dialog.locator('input').fill('Fit circle');assert.match(await steps.locator('option').first().textContent(),/Fit circle/);
+  const [download]=await Promise.all([p.waitForEvent('download'),dialog.getByRole('button',{name:/Export video/}).click()]);
+  assert.match(download.suggestedFilename(),/-assembly\.(mp4|webm)$/);
+  const bytes=await require('node:fs/promises').readFile(await download.path());assert.ok(bytes.length>2048);
+  const decoded=await p.evaluate(async({data,type})=>{
+    const video=document.createElement('video');video.muted=true;
+    video.src=URL.createObjectURL(new Blob([Uint8Array.from(atob(data),c=>c.charCodeAt(0))],{type}));
+    try{
+      await video.play();const canvas=document.createElement('canvas');canvas.width=96;canvas.height=42;
+      const ctx=canvas.getContext('2d');
+      function sample(){ctx.drawImage(video,0,0,video.videoWidth,video.videoHeight*.82,0,0,96,42);return canvas.toDataURL();}
+      const first=sample();await new Promise(resolve=>video.onended=resolve);
+      return [video.videoWidth,video.videoHeight,video.currentTime,first!==sample()];
+    }finally{URL.revokeObjectURL(video.src);}
+  },{data:bytes.toString('base64'),type:download.suggestedFilename().endsWith('.mp4')?'video/mp4':'video/webm'});
+  assert.deepEqual(decoded.slice(0,2),[960,540]);assert.ok(decoded[2]>=2);assert.equal(decoded[3],true);
+});
+test('CAD dictation keeps out-of-domain requests in a draft and previews an allowed sofa set',async t=>{
+  const p=await fixture(t,{canvasRoute:true,drawerOpen:false,width:390,height:844,language:'ar'});
+  await p.evaluate(()=>{window.SpeechRecognition=class {
+    start(){window.dictationLanguage=this.lang;this.onresult({results:[[{transcript:window.testPhrase}]]});this.onend();}
+    stop(){this.onend();}abort(){}
+  };window.testPhrase='كيف الطقس اليوم';});
+  await btn(p,'designCommand').click();
+  await btn(p,'dictateDesign').click();
+  assert.equal(await p.evaluate(()=>dictationLanguage),'ar-SY');
+  await btn(p,'designPreview').click();
+  await p.waitForFunction(()=>document.querySelector('dialog[open] output')?.textContent.includes('الكتالوج'));
+  await p.evaluate(()=>{window.testPhrase='طقم كنب ٤+٣+٢+١';});
+  await btn(p,'dictateDesign').click();await btn(p,'designPreview').click();
+  await p.locator('dialog[open]').getByRole('button',{name:/4 \+ 3/}).waitFor();
+  assert.equal(await p.locator('dialog[open] [data-cad-field=setPreset]').count(),0);
 });

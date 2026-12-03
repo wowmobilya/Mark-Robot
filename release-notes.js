@@ -445,6 +445,12 @@
     ]
   };
   const releases={
+    '405':{main:{intro:['Preview furniture and trace a reference photo.','عاين الأثاث وارسم حدود القطعة من صورة مرجعية.','Mobilyaları önizleyin ve referans fotoğrafından kontur çizin.','Prévisualisez les meubles et tracez leur contour à partir d’une photo.','Просматривайте мебель и обводите контур по фотографии.'],entries:[
+      ['Model guides','أدلة الموديل','Model kılavuzları','Guides du modèle','Инструкции модели'],
+      ['Download a PDF booklet or reorder and label assembly steps to create a video. Use a local PDF page or video frame as a drawing reference.','نزّل كتيّب PDF للموديل، أو رتّب خطوات التركيب وسمِّها لإنشاء فيديو. ويمكنك الرسم انطلاقًا من صفحة PDF أو لقطة فيديو من جهازك.','PDF kitapçığını indirin veya montaj adımlarını adlandırıp sıralayarak video oluşturun. Bir PDF sayfasını veya video karesini çizim referansı olarak kullanın.','Téléchargez un livret PDF ou nommez et ordonnez les étapes de montage pour créer une vidéo. Utilisez une page PDF ou une image vidéo comme référence du dessin.','Скачайте буклет PDF или укажите порядок и названия этапов для создания видео сборки. Используйте страницу PDF или кадр видео как образец для чертежа.'],
+      ['Furniture previews','معاينة الأثاث','Mobilya önizlemeleri','Aperçus des meubles','Предпросмотр мебели'],
+      ['The furniture picker and editors draw each model using its current dimensions.','يعرض الكتالوج والمحرر شكل كل موديل بأبعاده الحالية.','Katalog ve düzenleyici her modeli güncel ölçüleriyle çizer.','Le catalogue et les éditeurs dessinent chaque modèle avec ses dimensions actuelles.','Каталог и редакторы показывают каждую модель с её текущими размерами.']
+    ]},admin:drawing403},
     '403':{main:drawing403,admin:drawing403},
     '401':{main:render401,admin:render401},
     '400':{main:drawing400,admin:drawing400},

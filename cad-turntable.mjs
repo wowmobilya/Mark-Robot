@@ -1,12 +1,13 @@
 // Record the current furniture geometry on a separate canvas using the device encoder.
-const duration=4000, fps=20, maxBytes=12*1024*1024;
+const fps=20;
 export function videoType(exclude=''){
   if(!globalThis.MediaRecorder?.isTypeSupported||!HTMLCanvasElement.prototype.captureStream)return '';
   return ['video/mp4;codecs=avc1.42E01E','video/webm;codecs=vp8','video/mp4','video/webm'].find(type=>(!exclude||extension(type)!==exclude)&&MediaRecorder.isTypeSupported(type))||'';
 }
 export const extension=type=>type.startsWith('video/mp4')?'mp4':'webm';
 
-export async function recordTurntable(solid,type,signal,onProgress){
+export async function recordTurntable(solid,type,signal,onProgress,duration=4000){
+  const maxBytes=Math.max(12*1024*1024,Math.ceil(duration*500));
   signal.throwIfAborted();
   const canvas=document.createElement('canvas');canvas.width=960;canvas.height=540;
   const draw=solid.turntableFrames(canvas);
@@ -29,7 +30,7 @@ export async function recordTurntable(solid,type,signal,onProgress){
         if(!completed||frames<8||!bytes){reject(Error('videoFailed'));return;}
         resolve(new Blob(chunks,{type:chunks[0].type||recorder.mimeType||type}));
       };
-      deadline=setTimeout(()=>reject(Error('videoFailed')),12000);
+      deadline=setTimeout(()=>reject(Error('videoFailed')),duration+8000);
       draw(0);recorder.start(500);
       const start=performance.now();
       function render(){
@@ -58,9 +59,9 @@ export async function recordTurntable(solid,type,signal,onProgress){
   }
 }
 
-export function downloadVideo(blob,name,status){
+export function downloadVideo(blob,name,status,suffix='360'){
   const a=document.createElement('a'),url=URL.createObjectURL(blob);
-  a.href=url;a.download=(name||'Mark CAD').replace(/[\\/:*?"<>|]/g,'_')+'-360.'+extension(blob.type);
+  a.href=url;a.download=(name||'Mark CAD').replace(/[\\/:*?"<>|]/g,'_')+ '-' +suffix+'.'+extension(blob.type);
   a.textContent=extension(blob.type).toUpperCase()+' · 960 × 540';
   status.replaceChildren(a);
   // A phone may require a second, trusted tap to open or save a completed recording.

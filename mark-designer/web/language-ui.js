@@ -43,6 +43,7 @@
 إعادة التصوير|Retake|Yeniden çek|Reprendre|Переснять
 استخدام الصورة|Use photo|Fotoğrafı kullan|Utiliser la photo|Использовать фото
 اختيار صورة|Choose photo|Fotoğraf seç|Choisir une photo|Выбрать фото
+اختر صورة أو فيديو أو PDF|Choose photo, video or PDF|Fotoğraf, video veya PDF seç|Choisir une photo, une vidéo ou un PDF|Выбрать фото, видео или PDF
 إلغاء|Cancel|İptal|Annuler|Отмена
 ضبط المنظور|Reset view|Görünümü sıfırla|Réinitialiser la vue|Сбросить вид
 صورة PNG|PNG image|PNG görüntüsü|Image PNG|Изображение PNG
@@ -259,7 +260,7 @@
     return value?source.replace(s,value):source;
   }
   function text(node){
-    const p=node.parentElement;if(!p||!p.isConnected||p.closest("textarea,script,style,pre,code,.stage-details strong,#filename,#hardwareList,#jobList strong,#projectFiles h3,#projectFiles td,#commonsSearchResults,[contenteditable=true]"))return;
+    const p=node.parentElement;if(!p||!p.isConnected||p.closest("[translate=no],textarea,script,style,pre,code,.stage-details strong,#filename,#hardwareList,#jobList strong,#projectFiles h3,#projectFiles td,#commonsSearchResults,[contenteditable=true]"))return;
     if(p.tagName==="OPTION"&&!(["family","shape","joint"].includes(p.parentElement?.id)||p.value===""))return;
     if(p.matches("#pieceId option,#tracePart option"))return;
     let state=states.get(node);
