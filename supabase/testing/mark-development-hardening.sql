@@ -11,7 +11,7 @@ create index if not exists smart_tasks_active_quota_idx
   where status in ('queued', 'processing');
 create index if not exists furniture_products_active_quota_idx
   on public.furniture_products (user_id, session_version, created_at)
-  where status in ('awaiting_upload', 'queued', 'processing');
+  where status in ('queued', 'processing') or status = 'awaiting_upload';
 
 -- Development readiness checks the database and isolation directly.
 -- The production operations health function remains in modules/operations.sql.
