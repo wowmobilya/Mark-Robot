@@ -142,10 +142,20 @@
       const urls=[];
       try{for(const row of rows){const h=await req('share',{fileId:row.id});urls.push(C.authorizedUrl(h.url));}}
       catch(e){
-        if(!['OFFLINE_NOT_CACHED','NETWORK'].includes(e?.code)||!root.navigator.canShare)throw e;
+        const provider=root.MarkFileShare||root.navigator;
+        if(!['OFFLINE_NOT_CACHED','NETWORK'].includes(e?.code)||!provider.canShare)throw e;
         const local=[];for(const f of rows)local.push(new File([await stored(f)],f.name,{type:f.mime}));
-        if(!active||!root.navigator.canShare({files:local}))throw e;
-        requireExport();const {body}=dialog(t('share'));body.append(act(t('share'),()=>{requireExport();return root.navigator.share({files:local});}));return;
+        requireExport();
+        let files=local;
+        if(local.length>1&&!provider.canShare({files:local})&&root.MarkFileShare){
+          const archive=await C.zip(local.map(blob=>({name:blob.name,blob})));
+          files=[new File([archive],'Mark-Robot-files.zip',{type:'application/zip'})];
+        }
+        requireExport();
+        if(!provider.canShare({files}))throw e;
+        const {body}=dialog(t('share'));
+        if(files!==local)body.append(el('p',files[0].name));
+        body.append(act(t('share'),()=>{requireExport();return provider.share({files});}));return;
       }
       if(!active)return;requireExport();const links=urls.join('\n'),{body}=dialog(t('share'));body.append(el('p',t('shareTime')));
       const area=el('textarea');area.readOnly=true;area.value=links;area.setAttribute('aria-label',t('copy'));body.append(area);

@@ -1,0 +1,28 @@
+# دليل مشروع مارك روبوت
+
+افتح هذا المجلد كاملاً في محرر الكود. الجدول يوصلك إلى مصدر كل قسم.
+
+| القسم | مكان التعديل |
+|---|---|
+| واجهة التطبيق الرئيسية | [صفحة البداية](index.html) |
+| تطبيق أندرويد الأساسي | [مشروع أندرويد](android/) · [المصدر والموارد](android/app/src/main/) |
+| واجهة إدارة الشركات على الويب | [منصة الإدارة](platform/) |
+| مارك ديزاينر | [واجهة التصميم](mark-designer/web/) · [محرك النمذجة](mark-designer/engine/) |
+| الملفات والتنزيل والمشاركة | [قسم الملفات](modules/files/) |
+| نافذة الملفات والموقع | [واجهة الويب وربط أندرويد](modules/files/device-tools.js) · [تنسيق الواجهة](modules/files/device-tools.css) · [شاشة الأذونات](app-permissions.js) |
+| شاشة Flutter للملفات والموقع | [مصدر Dart](flutter/device_tools/lib/) · [تعريف البناء](flutter/device_tools/pubspec.yaml) · [اختبارات الشاشة](flutter/device_tools/test/) |
+| عرض موديلات الأثاث بالواقع المعزز | [هندسة العرض والتفاعل](mark-designer/web/room-ar.js) · [عارض الغرفة](mark-designer/web/room-ar.html) · [ربط مارك ديزاينر بالتطبيق](mark-designer-entry.js) |
+| المحادثات والمكالمات | [المحادثات](modules/chat/) · [الاتصالات](modules/communications/) |
+| الحسابات والمالية | [المالية](modules/finance/) · [دخول العملاء](modules/customer-auth/) |
+| معرض المنتجات | [المعرض](modules/gallery/) |
+| الخادم وقاعدة البيانات | [Supabase](supabase/) · [الدوال](supabase/functions/) |
+| اختبارات المشروع | [الاختبارات](tests/) |
+| أدوات البناء والتحقق | [الأدوات](tools/) · [السكربتات](scripts/) |
+| تحديثات الهاتف الجاهزة | [الأساسي](android-updates/) · [الإدارة](android-admin-updates/) |
+| تعليمات الصيانة الثابتة | [تعليمات المشروع](AGENTS.md) |
+
+**عند تسليم تعديل** شغّل [مزامنة المشاريع](tools/Sync-MarkProjects.ps1) باستخدام PowerShell 7، ثم راجع نتيجة النسخ. مصدر تطبيق الإدارة الأصلي في `D:\Mark-Robot-Admin`، والنسخة الاحتياطية في `D:\Mark-Robot-Backup`.
+
+يراقب [مراقب الحفظ المحلي](tools/Watch-MarkProjects.ps1) ملفات المصدر في المشروعين أثناء تسجيل الدخول إلى ويندوز. يجمع التعديلات المتقاربة ثم يحدّث النسخة الاحتياطية. آخر مزامنة ناجحة مسجلة في `D:\Mark-Robot-Backup\project-sync.json`.
+
+**بناء Flutter** افتح [مشروع أدوات الجهاز](flutter/device_tools/pubspec.yaml). مجلد [واجهة Flutter الجاهزة](device-tools-flutter/) هو ناتج البناء. يتحقق [فحص Flutter](.github/workflows/flutter-device-tools.yml) من السورس والاختبارات ويبني حزمة بموارد عرض محلية.

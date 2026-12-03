@@ -17,3 +17,22 @@ The owner authorizes ongoing development and publication in this task. These ins
 ## Required release notes
 
 For every user-visible web or Android release, publish localized What’s New entries describing the changes actually delivered for each affected surface in the same release. Synchronize the main shell version, update indicator, notes registration, script URL and service-worker cache. For an admin-only release update the admin surface and its notes as well. Run tests/release-notes.test.cjs before publishing, including direct releases. Do not require the owner to ask.
+
+
+## Permanent project locations and handoff
+
+The owner's active editable projects on the workshop Windows computer are immediately maintained at these paths:
+
+- Main app, web interface, company and admin web pages, services and Designer: D:\Mark-Robot
+- Android administration app: D:\Mark-Robot-Admin
+- Local source backup and verified APKs: D:\Mark-Robot-Backup
+
+Whenever any agent changes either project, integrate the verified change back into the corresponding existing editable source directory as part of that same task. Include new source, build scripts, migrations, assets, tests, release metadata and any applicable signed packages. Preserve concurrent and unpublished work. A temporary checkout, GitHub commit or APK alone does not complete delivery. Run tools/Sync-MarkProjects.ps1 from the main project after integration, and verify its result. Use -Fetch to incorporate upstream fast-forward updates. For native releases, verify the editable Android source version and the published APK hash. If this computer or a directory is unavailable, report which copy remains pending and resume when available. Keep existing signing material and private backup data local. This is an engineering delivery rule, applicable across agents and future tasks.
+
+## Flutter development standard
+
+For new mobile screens in Mark Robot and Mark Robot Admin, use stable Flutter and Dart with sound null safety and Material 3. Work from the SDK and dependency lockfiles validated for the project. Preserve Mark branding, Arabic RTL, accessibility, responsive layouts and existing user sessions. Integrate each screen through a real navigation entry in its host and verify it on the supported target. Keep Android system services and existing web tools available while screens are migrated incrementally. Run formatting, static analysis, focused tests and a build before describing a Flutter feature as shipped. Record the SDK version used. Do not describe unchanged Java, JavaScript, or an uncompiled Dart prototype as a Flutter release.
+
+## Permanent folder organization
+
+Keep source grouped by product and feature for every future change. Put shared components in the existing shared area only when used across features. In Flutter targets, group UI, state and platform integration under the feature that owns them, and keep tests easy to find. Use dedicated folders for native source, web, backend, tests, tools, release artifacts and documentation. Keep entry points and build paths valid when moving files. Update PROJECT-MAP.md when a feature, authoritative path or build entry point changes. Add new editable files to the corresponding project before the backup sync.

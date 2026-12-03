@@ -1257,6 +1257,11 @@
     preferences.append(el('h3',settingsText[1]),preferred);
     window.WFPlatformPreferences?.mount(preferred);
     window.WFPlatformAudio?.mount(preferred,adminUserId);
+    if(window.WFAppPermissions){
+      const permissions=el('button');
+      window.WFAppPermissions.mount(permissions,{language:()=>lang.value});
+      preferred.append(permissions);
+    }
     preferences.hidden=!preferred.childElementCount;
     account.append(el('h3',settingsText[2]));if(verifiedName)account.append(el('bdi',verifiedName));passwordSettings(account);
     const signOut=btn(account,4,()=>window.WFPlatformLogout?.());signOut.className='platform-signout platform-signout-settings';

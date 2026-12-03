@@ -2013,3 +2013,6 @@ main:has(>#content>.platform-section-menu)>header{border-block-end-color:var(--a
 .platform-owner-review button { min-block-size: 44px; }
 
 .platform-app-actions[hidden]{display:none}
+
+.platform-signout-settings,.platform-drawer-signout,.platform-signout-dialog button{box-shadow:none;text-shadow:none}
+.platform-signout-settings:focus-visible,.platform-drawer-signout:focus-visible,.platform-signout-dialog button:focus-visible{outline:2px solid currentColor;outline-offset:2px}

@@ -1,0 +1,16 @@
+name: mark_device_tools
+description: Mark Robot file and location tools.
+publish_to: none
+version: 1.0.0
+environment:
+  sdk: ">=3.13.0 <4.0.0"
+  flutter: ">=3.50.0"
+dependencies:
+  flutter:
+    sdk: flutter
+  material_ui: 1.12.0
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+flutter:
+  uses-material-design: true

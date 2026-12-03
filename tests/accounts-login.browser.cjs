@@ -509,6 +509,9 @@ test('sidebar shortcuts keep visible catalog icons beside translated labels and 
 test('company directory finds late destinations and keeps local employee module restrictions in search and groups',async t=>{
   const browser=await launch();t.after(()=>browser.close());
   const context=await browser.newContext({viewport:{width:1440,height:900},serviceWorkers:'block',reducedMotion:'reduce'});
+  const shell=fs.readFileSync(path.join(root,'index.html'),'utf8');
+  const release=shell.match(/data-surface="main" data-release="(\d+)"/)[1];
+  await context.addInitScript(version=>localStorage.setItem('wf_release_notes_seen_v1.main.'+version,'1'),release);
   const {page}=await app(context,false,{keepOwner:true});
   const toggle=page.locator('#wfSidebarSearchToggle'),field=page.locator('#wfSidebarSearch'),results=page.locator('#wfSearchResults');
   await page.waitForFunction(()=>document.querySelector('#wfMarkHelpNav')?.dataset.wfDirectoryManaged==='true');

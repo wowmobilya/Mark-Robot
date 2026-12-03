@@ -2,6 +2,12 @@
   'use strict';
   const ui = window.WFDeviceUI, languages = ['ar','en','tr','fr','ru'];
   const copy = {
+    fileTools:["فتح ملف أو تنزيله أو مشاركته", "Open, download or share a file", "Dosya aç, indir veya paylaş", "Ouvrir, télécharger ou partager un fichier", "Открыть, скачать или отправить файл"],
+    myLocation:["الموقع الحالي", "Current location", "Geçerli konum", "Position actuelle", "Текущее местоположение"],
+    findMe:["تحديد موقعي", "Find my location", "Konumumu bul", "Me localiser", "Определить местоположение"],
+    locPersonal:["اعرض إحداثيات جهازك وافتحها في الخرائط.", "View your device coordinates and open them in Maps.", "Konumunuzu görün ve Haritalar’da açın.", "Consultez vos coordonnées et ouvrez la carte.", "Посмотрите координаты и откройте карту."],
+    deviceSettings:["فتح إعدادات أذونات التطبيق", "Open app permission settings", "Uygulama izin ayarlarını aç", "Ouvrir les autorisations de l’application", "Открыть настройки разрешений приложения"],
+
     title:['أذونات التطبيق','App permissions','Uygulama izinleri','Autorisations de l’application','Разрешения приложения'],
     close:['إغلاق','Close','Kapat','Fermer','Закрыть'],
     intro:['اختر الميزة التي تريد استخدامها. يُغلق اختبار الكاميرا أو الميكروفون فورًا دون تسجيل أو إرسال.','Choose a feature to use. Camera and microphone checks stop immediately without recording or sending anything.','Kullanmak istediğiniz özelliği seçin. Kamera ve mikrofon testleri kayıt veya aktarım yapmadan hemen sona erer.','Choisissez une fonctionnalité. Les tests de la caméra et du micro s’arrêtent aussitôt, sans enregistrement ni envoi.','Выберите нужную функцию. Проверка камеры или микрофона сразу завершается, ничего не записывая и не отправляя.'],
@@ -152,6 +158,24 @@
       dialog.dismiss(); window.showPage?.('notifications');
     });
     const files = row(view,'files','files','files','filesUse'); files.state.hidden = true;
+    function openTool(item,mode,label){
+      item.action.textContent=t(label);
+      item.action.hidden=false;
+      item.action.addEventListener('click',()=>{
+        if(!window.MarkDeviceTools){item.feedback.textContent=t('unsupported');return;}
+        dialog.dismiss();
+        window.MarkDeviceTools.open(mode,trigger);
+      });
+    }
+    openTool(files,'files','fileTools');
+    const location=row(view,'personal-location','location','myLocation','locPersonal');
+    location.state.hidden=true;
+    openTool(location,'location','findMe');
+    if(window.MarkDeviceFiles?.postMessage){
+      const settings=ui.element('button','wf-permission-action',t('deviceSettings'));settings.type='button';
+      settings.addEventListener('click',()=>window.MarkDeviceFiles.postMessage(JSON.stringify({action:'appSettings'})));
+      dialog.panel.append(settings);
+    }
     const refresh = () => paint(view);
     window.addEventListener('focus',refresh); view.cleanups.push(() => window.removeEventListener('focus',refresh));
     const observer = new MutationObserver(() => {

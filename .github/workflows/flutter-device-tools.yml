@@ -1,0 +1,44 @@
+name: Flutter device tools
+on:
+  pull_request:
+    paths:
+      - 'flutter/device_tools/**'
+      - 'modules/files/device-tools.js'
+      - '.github/workflows/flutter-device-tools.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: flutter-device-tools-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Install Flutter 3.50.1
+        run: |
+          git clone --depth 1 --branch 3.50.1 https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/flutter/bin/flutter" --version
+      - name: Resolve dependencies and validate widgets
+        working-directory: flutter/device_tools
+        run: |
+          flutter pub get
+          flutter analyze --no-pub
+          flutter test --no-pub
+      - name: Build web bundle with local rendering resources
+        working-directory: flutter/device_tools
+        run: |
+          flutter build web --release --no-pub --no-web-resources-cdn --base-href /device-tools-flutter/ --output "$GITHUB_WORKSPACE/device-tools-flutter"
+          test -s "$GITHUB_WORKSPACE/device-tools-flutter/main.dart.js"
+          test -s "$GITHUB_WORKSPACE/device-tools-flutter/canvaskit/canvaskit.wasm"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: device-tools-flutter
+          path: device-tools-flutter/
+          if-no-files-found: error
+          retention-days: 14

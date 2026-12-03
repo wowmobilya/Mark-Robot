@@ -15,13 +15,13 @@ async function fixture(browser,{ua='Fixture',platform='',touch=0,lang='en',url='
     Object.defineProperties(navigator,{platform:{value:platform},maxTouchPoints:{value:touch},standalone:{value:standalone},install:{value:undefined,configurable:true}});
   },{platform,touch,standalone});
   if (setup) await page.addInitScript(setup);
-  const allowed = new Set(['company-install.js','install-identity.js','device-dialog.js','install-guide.js','app-permissions.js','install-guide.css','app-permissions.css','accounts-access.css','ui-identity.css','apple-touch-icon.png']);
+  const allowed = new Set(['company-install.js','install-identity.js','device-dialog.js','install-guide.js','modules/files/device-tools.js','app-permissions.js','install-guide.css','app-permissions.css','accounts-access.css','ui-identity.css','apple-touch-icon.png']);
   await page.route('**/*', async route => {
     const link = new URL(route.request().url());
     if (link.origin !== origin) return route.abort();
     if (link.pathname === '/fixture/company.webmanifest') return route.fulfill({json:manifest?.() || {}});
     if (link.pathname === '/' || link.pathname === '/platform/') {
-      const scripts = ['company-install.js','install-identity.js','device-dialog.js','install-guide.js','app-permissions.js'];
+      const scripts = ['company-install.js','install-identity.js','device-dialog.js','install-guide.js','modules/files/device-tools.js','app-permissions.js'];
       const styles = ['ui-identity.css','accounts-access.css','install-guide.css','app-permissions.css'];
       const admin = link.pathname === '/platform/', invite = link.searchParams.has('setup');
       const identity = invite ? '' : '<link rel="manifest" href="/public.webmanifest">';
