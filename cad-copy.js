@@ -598,6 +598,8 @@
     foamEllipse:["Ellipse", "بيضاوي", "Elips", "Ellipse", "Эллипс"],
     addFoam:["Add foam layer", "إضافة طبقة إسفنج", "Sünger katmanı ekle", "Ajouter une couche", "Добавить слой"],
     foamTotal:["Total foam thickness", "سماكة الإسفنج الإجمالية", "Toplam sünger kalınlığı", "Épaisseur totale de mousse", "Общая толщина поролона"],
+    webMilano:["Lay out Milano seat webbing", "وزّع لاستيك مقعد ميلانو", "Milano oturum kolonlarını dağıt", "Répartir les sangles de l’assise Milano", "Разместить ленты сиденья Milano"],
+    webContourPreview:["Contour layout · review fixing points", "معاينة حسب المحيط · راجع نقاط التثبيت", "Kontur yerleşimi · bağlantıları kontrol edin", "Aperçu du contour · vérifiez les fixations", "Раскладка по контуру · проверьте крепления"],
     webbing:["Elastic webbing", "لاستيك الشد", "Elastik kolon", "Sangles élastiques", "Эластичные ленты"],
     webAxis:["Strip direction", "اتجاه الشرائط", "Kolon yönü", "Orientation", "Направление лент"],
     webBoth:["Both directions", "الاتجاهان", "Her iki yön", "Deux directions", "Оба направления"],

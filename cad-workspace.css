@@ -1220,3 +1220,15 @@ dialog.cad-room-viewer{position:fixed;inset:0;margin:auto;padding:0;width:min(96
 
 .cad-room-toolbar[hidden]{display:none}
 .cad-room-viewer:has(.cad-room-toolbar[hidden]) iframe{grid-row:2}
+
+.wf-cad .cad-webbing-panel{display:grid;gap:12px;min-inline-size:0;padding:12px;border:1px solid var(--wf-line,#b9c9c4);border-radius:14px}
+.wf-cad .cad-webbing-panel > button{min-block-size:44px;justify-self:stretch}
+.wf-cad .cad-webbing-panel .cad-properties{grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr));gap:10px}
+.wf-cad .cad-webbing-panel .cad-webbing-cuts{overflow-wrap:anywhere}
+.wf-cad .cad-webbing-panel .cad-webbing-caption{font-weight:650}
+
+.wf-cad .cad-upholstery [hidden]{display:none}
+.wf-cad .cad-foam-row{gap:8px}
+.wf-cad .cad-foam-row .cad-view-controls{display:flex;flex-wrap:wrap;gap:8px}
+.wf-cad .cad-foam-row .cad-view-controls button{min-block-size:44px;min-inline-size:44px}
+.wf-cad .cad-seating-config .cad-sheet-settings{grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr))}

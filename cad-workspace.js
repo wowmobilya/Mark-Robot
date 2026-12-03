@@ -3563,6 +3563,10 @@
       const axis=field('webAxis',undefined,'select');
       for(const key of ['x','y','both'])axis.input.append(option(key,key==='both'?t('webBoth'):key.toUpperCase()));
       axis.input.value=spec.axis;
+      const webPanel=el('section','cad-webbing-panel');
+      const autoWebbing=btn('webMilano',()=>{
+        enabled.input.checked=true;width.input.value=70;gap.input.value=40;axis.input.value='both';changed();
+      },{primary:true});
       width.input.min='0.001';gap.input.min=allowance.input.min='0';
       for(const f of [width,gap,allowance,axis])webFields.append(f.label);
       const add=btn('addFoam',()=>{addRow({material:t('foamLayer'),shape:'part',thickness:20});changed();});
@@ -3610,12 +3614,31 @@
         webFields.hidden=!enabled.input.checked;webResult.replaceChildren();
         for(const f of [width,gap,allowance,axis])f.input.disabled=!enabled.input.checked;
         const w=webbing();if(!w)return;
-        if(part.type!=='panel'){webResult.textContent=t('webManual');return;}
         if(![w.width,w.gap,w.endAllowance].every(Number.isFinite)||w.width<=0||w.gap<0||w.endAllowance<0)return;
+        const strips=core.webbingLayout({...part,webbing:w});
+        if(strips.length){
+          const points=core.partVertices(part);
+          const xs=points.map(p=>p[0]),ys=points.map(p=>p[1]);
+          const x=Math.min(...xs),y=Math.min(...ys),spanX=Math.max(...xs)-x,spanY=Math.max(...ys)-y;
+          const sketch=svg('svg',{viewBox:[x,y,spanX,spanY].join(' '),role:'img','aria-label':t('webContourPreview')});
+          sketch.style.cssText='display:block;width:100%;max-height:230px;margin-block:.65rem';
+          const shape=points.map(p=>p.join(',')).join(' '),clipId=prefix+'-webbing-clip';
+          const defs=svg('defs'),clip=svg('clipPath',{id:clipId}),lines=svg('g',{'clip-path':'url(#'+clipId+')'});
+          clip.append(svg('polygon',{points:shape}));defs.append(clip);
+          sketch.append(defs,svg('polygon',{points:shape,fill:'currentColor','fill-opacity':.08}),lines);
+          for(const strip of strips){
+            const horizontal=strip.direction==='x';
+            lines.append(svg('line',{x1:horizontal?strip.start:strip.offset,y1:horizontal?strip.offset:strip.start,
+              x2:horizontal?strip.end:strip.offset,y2:horizontal?strip.offset:strip.end,
+              stroke:horizontal?'#3c8470':'#b47a3c','stroke-opacity':.68,'stroke-width':strip.width}));
+          }
+          webResult.append(el('div','cad-webbing-caption',t('webContourPreview')+' · '+pretty(strips.length)),sketch);
+        }
         for(const cut of core.webbingCuts({...part,webbing:w}))webResult.append(el('p','',cut.direction.toUpperCase()+' · '+
           t('webCount')+' '+pretty(cut.count)+' · '+t('webSpan')+' '+pretty(cut.span)+' mm · '+t('webCut')+' '+pretty(cut.cutLength)+' mm'));
       }
-      section.append(el('summary','cad-button',t('upholstery')),stack,add,total,preview,el('strong','',t('foamCutList')),schedule,enabled.label,webFields,webResult);
+      webPanel.append(el('strong','',t('webbing')),autoWebbing,enabled.label,webFields,webResult);
+      section.append(el('summary','cad-button',t('upholstery')),webPanel,stack,add,total,preview,el('strong','',t('foamCutList')),schedule);
       section.addEventListener('input',update);form.append(section);update();
       return ()=>({foamLayers:readLayers(),webbing:webbing()});
     }

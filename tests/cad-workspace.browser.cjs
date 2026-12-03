@@ -2616,7 +2616,12 @@ test('CAD foam layers and elastic belt cuts survive project download and reopen'
   await rows.nth(1).locator('[data-cad-field=foamShape]').selectOption('ellipse');
   await rows.nth(1).locator('[data-cad-action=layerUp]').click();
   assert.match(await editor.locator('output').innerText(),/57.5 mm/);
-  await field(p,'webbing').check();await field(p,'webAxis').selectOption('both');await field(p,'webAllowance').fill('25');
+  await btn(p,'webMilano').click();
+  assert.equal(await field(p,'webWidth').inputValue(),'70');
+  assert.equal(await field(p,'webGap').inputValue(),'40');
+  assert.ok(await editor.locator('.cad-webbing-cuts svg line').count()>0);
+  await field(p,'webWidth').fill('50');await field(p,'webGap').fill('30');
+  await field(p,'webAxis').selectOption('both');await field(p,'webAllowance').fill('25');
   assert.equal(await editor.locator('.cad-webbing-cuts p').count(),2);
   await btn(p,'apply').click();
   const pending=p.waitForEvent('download');await btn(p,'save').click();

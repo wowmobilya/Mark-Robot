@@ -327,6 +327,36 @@
       return {direction,count,span,cutLength:span+endAllowance*2};
     });
   }
+  // Clip strip centerlines to the drawn seat contour for layout preview.
+  function webbingLayout(part){
+    const spec=part.webbing;
+    if(!spec||![spec.width,spec.gap].every(Number.isFinite)||spec.width<=0||spec.gap<0)return [];
+    const points=partVertices(part),strips=[];
+    for(const direction of spec.axis==='both'?['x','y']:[spec.axis]){
+      const along=direction==='x'?0:1,across=1-along;
+      const offsets=points.map(point=>point[across]);
+      const min=Math.min(...offsets),max=Math.max(...offsets);
+      const count=Math.floor((max-min+spec.gap)/(spec.width+spec.gap));
+      if(count>500)return [];
+      for(let i=0;i<count;i++){
+        const offset=(min+max)/2+(i-(count-1)/2)*(spec.width+spec.gap);
+        const crossings=[];
+        points.forEach((a,index)=>{
+          const b=points[(index+1)%points.length];
+          if((a[across]>offset)!==(b[across]>offset)){
+            const ratio=(offset-a[across])/(b[across]-a[across]);
+            crossings.push(a[along]+ratio*(b[along]-a[along]));
+          }
+        });
+        crossings.sort((a,b)=>a-b);
+        for(let j=0;j+1<crossings.length;j+=2){
+          const start=crossings[j],end=crossings[j+1];
+          if(end-start>1e-6)strips.push({direction,offset,start,end,width:spec.width});
+        }
+      }
+    }
+    return strips;
+  }
   function validatePart(p) {
     if(!p||!['panel','rounded','circle','outline'].includes(p.type)) fail('badGeometry');
     const out={id:label(p.id),name:label(p.name),type:p.type,x:coordinate(p.x),y:coordinate(p.y),quantity:p.quantity,material:label(p.material,true)};
@@ -1047,5 +1077,5 @@
     });
     return {ok:issues.length===0,unit,issues,parts:issues.length?[]:parts};
   }
-  return Object.freeze({limits,emptyProject,validateProject,validatePart,webbingCuts,endCap,partVertices,assemblyXRange,makeOutline,constrainedEndpoint,editSketchEdge,editSketchCorner,boardCorners,setBoardCorners,size,area,summary,linearPattern,template,storagePresets,suggestSeatingDimensions,suggestTableDimensions,tableCommand,tableSupportBounds,seatingTables,sofaFramePlan,seatingAssembly,scopeKey,parseProject,exportProject,importDxf,exportDxf});
+  return Object.freeze({limits,emptyProject,validateProject,validatePart,webbingCuts,webbingLayout,endCap,partVertices,assemblyXRange,makeOutline,constrainedEndpoint,editSketchEdge,editSketchCorner,boardCorners,setBoardCorners,size,area,summary,linearPattern,template,storagePresets,suggestSeatingDimensions,suggestTableDimensions,tableCommand,tableSupportBounds,seatingTables,sofaFramePlan,seatingAssembly,scopeKey,parseProject,exportProject,importDxf,exportDxf});
 });

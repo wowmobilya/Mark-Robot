@@ -464,6 +464,10 @@
       ['Read width, depth and height in centimetres. Tracked placement starts at actual size. Manual camera placement is approximate.','تظهر أبعاد العرض والعمق والارتفاع بالسنتيمتر. يبدأ العرض بالحجم الحقيقي عند تتبّع الأرضية، أما الوضع اليدوي بالكاميرا فتقريبي.','Genişlik, derinlik ve yüksekliği santimetre olarak görün. Zemin takibiyle yerleştirme gerçek boyutta başlar. Kamerayla elle yerleştirme yaklaşık ölçektedir.','Lisez la largeur, la profondeur et la hauteur en centimètres. Le placement avec suivi démarre en taille réelle. Le placement manuel à la caméra est approximatif.','Ширина, глубина и высота указаны в сантиметрах. При отслеживании поверхности начальный масштаб 1:1. При ручном размещении по камере масштаб приблизительный.']
     ]
   };
+  const cadWebbing419={
+    intro:['CAD upholstery','تنجيد مارك كاد','CAD döşeme','Tapisserie CAO','Обивка CAD'],
+    entries:[['Webbing layout','توزيع أشرطة الشد','Kolon yerleşimi','Répartition des sangles','Раскладка лент'],['Apply editable Milano seat values and preview strips inside the drawn outline.','طبّق إعدادات مقعد ميلانو القابلة للتعديل وعاين توزيع الأشرطة داخل المحيط.','Milano oturum değerlerini uygulayın ve kolonları konturda önizleyin.','Appliquez les valeurs Milano modifiables et prévisualisez les sangles dans le contour.','Примените параметры сиденья Milano и просмотрите ленты в контуре.']]
+  };
   const roomSpacing418={
     intro:['Room layout','توزيع أدوات الغرفة','Oda düzeni','Disposition des outils','Расположение инструментов'],
     entries:[['Touch controls','أدوات اللمس','Dokunmatik denetimler','Commandes tactiles','Сенсорное управление'],['More space between controls and a dedicated full-screen row on phones.','مسافات أوضح بين الأدوات وصف مستقل لملء الشاشة على الهاتف.','Araçlar arasında geniş boşluk ve telefonda ayrı tam ekran satırı.','Plus d’espace entre les outils et une ligne plein écran sur téléphone.','Больше места между элементами и отдельная строка полноэкранного режима на телефоне.']]
@@ -510,6 +514,7 @@
     ]
   };
   const releases={
+    '419':{main:cadWebbing419,admin:cadWebbing419},
     '418':{main:roomSpacing418,admin:roomSpacing418},
     '417':{main:roomIcons417,admin:roomIcons417},
     '416':{main:roomPicker416,admin:roomPicker416},
