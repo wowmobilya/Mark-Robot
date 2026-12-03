@@ -1,8 +1,17 @@
 <!doctype html>
 <html lang="ar" dir="rtl"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>مارك شات</title><meta name="apple-mobile-web-app-title" content="مارك شات"><meta name="theme-color" content="#176558">
+<title>مارك شات</title><meta name="apple-mobile-web-app-title" content="مارك شات"><meta name="theme-color" content="#3f7c94">
 <link rel="manifest" href="/chat/manifest.webmanifest?v=282"><link rel="apple-touch-icon" href="/chat/icon-180.png">
+<script>
+try {
+  if (localStorage.getItem('wf_theme') === 'dark') {
+    document.documentElement.dataset.theme = 'dark';
+    document.querySelector('meta[name=theme-color]').content = '#000000';
+  }
+} catch {}
+</script>
+<style>html[data-theme="dark"]{color-scheme:dark;background:#000;color:#edf2f7}</style>
 </head><body>
 <main role="status"><h1>مارك شات</h1><p id="state">جارٍ فتح المحادثات…</p><button id="retry" hidden>إعادة المحاولة</button></main>
 <script>

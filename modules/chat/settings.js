@@ -1,7 +1,7 @@
 /* Full-page navigation for existing chat settings. Forms keep their real save APIs. */
 (function(root){
   'use strict';
-  function create({host,covered=[],title,back,groups,icon,signal}){
+  function create({host,covered=[],title,back,groups,renderHome,icon,signal}){
     const doc=host.ownerDocument;
     let page=null,content=null,heading=null,detail=null,previousFocus=null,disposed=false;
     const el=(tag,text,cls)=>{const node=doc.createElement(tag);if(text)node.textContent=text;if(cls)node.className=cls;return node;};
@@ -16,6 +16,7 @@
     }
     function home(){
       if(!page)return;closeDetail();page.dataset.settingsView='home';heading.textContent=title();content.replaceChildren();
+      if(renderHome){renderHome(content);content.scrollTop=0;return;}
       for(const group of groups()){
         const section=el('section',null,'wf-chat-settings-group');
         if(group.title)section.append(el('h2',group.title));

@@ -20,7 +20,7 @@
 | ماسح الأثاث ثلاثي الأبعاد | [الالتقاط](flutter/smart_studio/lib/screens/furniture_capture.dart) · [المعالجة في الاستوديو](flutter/smart_studio/lib/services/furniture_scanner_service.dart) · [SQL](supabase/modules/furniture-scanner.sql) · [العامل ومزوّد GPU](supabase/functions/universal-3d-scanner/) |
 | موديلات ديزاينر من صورة | [تحليل الصورة في الورشة](mark-designer/photo_vision.py) · [توليد البدائل وتعديلها](mark-designer/web/variants.js) · [اختبار مسار الصورة](tests/designer-photo-variants.browser.cjs) |
 | عرض موديلات الأثاث بالواقع المعزز | [هندسة العرض والتفاعل](mark-designer/web/room-ar.js) · [عارض الغرفة](mark-designer/web/room-ar.html) · [ربط مارك ديزاينر بالتطبيق](mark-designer-entry.js) |
-| المحادثات والمكالمات | [المحادثات](modules/chat/) · [الاتصالات](modules/communications/) |
+| المحادثات والمكالمات | [المحادثات](modules/chat/) · [متابعة التسليم داخل وضع مارك الذكي](modules/chat/delivery.js) · [الاتصالات](modules/communications/) |
 | الحسابات والمالية | [المالية](modules/finance/) · [دخول العملاء](modules/customer-auth/) |
 | معرض المنتجات | [المعرض](modules/gallery/) |
 | الخادم وقاعدة البيانات | [Supabase](supabase/) · [الدوال](supabase/functions/) |

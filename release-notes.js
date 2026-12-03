@@ -548,6 +548,15 @@
     ['The dashboard loads drawing tools when you open CAD. You can retry if the first load fails.','تحمّل لوحة التحكم أدوات الرسم عند فتح كاد، ويمكنك إعادة المحاولة إذا انقطع التحميل.','Çizim araçları CAD açıldığında yüklenir. Yükleme başarısız olursa yeniden deneyebilirsiniz.','Les outils de dessin se chargent à l’ouverture de la CAO. Vous pouvez réessayer en cas d’échec.','Инструменты загружаются при открытии CAD. При сбое загрузку можно повторить.']
   ];
   const releases={
+    '454':{
+      main:{
+        intro:['Mark Smart Mode inside chat.','وضع مارك الذكي داخل المحادثات.','Sohbet içinde Mark akıllı mod.','Le mode intelligent Mark dans la messagerie.','Умный режим Mark в чатах.'],
+        entries:[
+          ['Delivery follow-up','متابعة التسليم','Teslimat takibi','Suivi des livraisons','Контроль доставок'],
+          ['Open Mark Smart Mode from Chat settings. See overdue, today and upcoming delivery dates from invoices you can access. Copy reminder text from an order.','افتح وضع مارك الذكي من إعدادات الشات. تظهر التسليمات المتأخرة وتسليمات اليوم والقادمة من الفواتير المسموح لك بعرضها، ويمكنك نسخ نص التذكير.','Sohbet ayarlarından Mark akıllı modu açın. Erişebildiğiniz faturalardaki geciken, bugünkü ve yaklaşan teslimatları görün ve hatırlatma metnini kopyalayın.','Ouvrez le mode intelligent Mark dans les réglages du chat. Consultez les livraisons en retard, du jour ou à venir sur les factures accessibles et copiez le texte du rappel.','Откройте умный режим Mark в настройках чата. Просматривайте просроченные, сегодняшние и предстоящие доставки по доступным счетам и копируйте текст напоминания.']
+        ]
+      }
+    },
     '453':{
       main:{
         intro:['A clearer mark for the next prayer.','تمييز أوضح للصلاة القادمة.','Sıradaki namaz için daha belirgin bir simge.','Un repère plus clair pour la prochaine prière.','Более заметное обозначение следующей молитвы.'],
