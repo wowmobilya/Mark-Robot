@@ -1,0 +1,51 @@
+'use strict';
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const { chromium } = require('playwright');
+
+test('mobile Designer builds a typed seating brief, preserves notes and accepts keyboard edits', async t => {
+  const browser = await chromium.launch(process.env.CHROMIUM_PATH ? {executablePath:process.env.CHROMIUM_PATH} : {});
+  t.after(() => browser.close());
+  const page = await browser.newPage({viewport:{width:375,height:720},hasTouch:true});
+  const root = path.resolve(__dirname,'../mark-designer/web');
+  await page.route('https://mark-brief.test/**',async route => {
+    const relative = new URL(route.request().url()).pathname.slice(1) || 'index.html';
+    const file = path.resolve(root,relative);
+    if (!file.startsWith(root+path.sep)) return route.abort();
+    try { await route.fulfill({path:file}); } catch { await route.fulfill({status:404,body:''}); }
+  });
+  await page.goto('https://mark-brief.test');
+  await page.locator('#studioLanguage').selectOption('en');
+  await page.locator('#modelTool').click();
+  await page.locator('#brief').fill('Walnut');
+  const toggle = page.locator('.designer-brief-guide > summary');
+  await toggle.click();
+  await page.locator('#briefPiece').selectOption('sofa_frame');
+  await page.locator('#briefSize-width').fill('210');
+  await page.locator('#briefSize-width').press('Enter');
+  assert.equal(await page.locator('#brief').inputValue(),'Walnut\nSofa · Width 210 cm');
+  assert.equal(await page.locator('#brief').evaluate(e=>e===document.activeElement),true);
+  await toggle.click();
+  await page.locator('#briefSize-width').fill('215');
+  await page.locator('#briefSize-width').press('Enter');
+  assert.equal(await page.locator('#brief').inputValue(),'Walnut\nSofa · Width 215 cm');
+  await page.locator('#applyBrief').click();
+  await page.waitForFunction(()=>document.getElementById('family').value==='sofa_frame');
+  const spec = await page.evaluate(()=>model());
+  assert.equal(spec.parameters.width,2150);
+  assert.ok(spec.parts.length>1);
+  await page.locator('#width').fill('2200');
+  await page.locator('#width').dispatchEvent('change');
+  assert.equal(await page.evaluate(()=>model().parameters.width),2200);
+  await page.locator('#studioLanguage').selectOption('ar');
+  await toggle.click();
+  assert.equal(await page.locator('#briefPiece optgroup').first().getAttribute('label'),'كنب');
+  assert.equal(await page.locator('#briefPiece option[value=armchair_frame]').textContent(),'برجير');
+  await page.locator('#brief').fill('طاولة جانبية');
+  await page.locator('#briefPiece').selectOption('sofa_frame');
+  await page.locator('.designer-brief-guide button').click();
+  assert.equal(await page.locator('#brief').inputValue(),'طاولة جانبية');
+  assert.ok((await page.locator('.designer-brief-guide [role=status]').textContent()).length);
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1));
+});

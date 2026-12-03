@@ -1,0 +1,63 @@
+.studio-tools[role=tablist] {
+  padding: 4px;
+  gap: 4px;
+  border: 1px solid var(--mark-border);
+  border-radius: 15px;
+  background: var(--mark-card);
+}
+.studio-ready .studio-tools [role=tab] {
+  min-width: 0;
+  min-height: 46px;
+  border-radius: 10px;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.studio-ready .studio-tools [aria-selected=true] {
+  background: var(--mark-nav);
+  color: var(--mark-text);
+  box-shadow: inset 0 -3px var(--mark-gold);
+}
+.studio-ready .studio-tool-panel { min-width:0; }
+.studio-ready .studio-tool-panel > .studio-tool-title {
+  font-size: 1.05rem;
+  line-height: 1.25;
+  margin: 0 0 12px;
+  padding-inline-start: 9px;
+  border-inline-start: 3px solid var(--mark-gold);
+}
+.studio-ready .studio-inspector .studio-tool-panel > details,
+.studio-ready .studio-inspector .studio-tool-panel > .studio-fold {
+  padding: 0 10px;
+  border: 1px solid var(--mark-border);
+  border-radius: 12px;
+  background: var(--mark-card);
+}
+.studio-ready .studio-tool-panel > details > summary { min-height:44px; padding-block:10px; }
+.studio-ready .studio-tool-panel > details[open] { padding-bottom: 10px; }
+.designer-brief-guide { border:0; margin:3px 0 7px; padding:0; }
+.designer-brief-guide summary {
+  padding: 10px;
+  min-height:44px;
+  align-content:center;
+  border-radius:10px;
+  background:var(--mark-input);
+  color:var(--mark-text);
+  cursor:pointer;
+}
+.designer-brief-guide > div { display:grid;gap:8px;padding:9px 0 4px; }
+.designer-brief-guide label { display:grid;gap:3px;min-width:0; }
+.brief-guide-sizes { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px; }
+.studio-inspector .designer-brief-guide input,.studio-inspector .designer-brief-guide select {
+  min-height:44px;width:100%;margin:0;font-size:16px;
+}
+.designer-brief-guide input { direction:ltr; }
+.designer-brief-guide button { min-height:44px;justify-self:start; }
+.designer-brief-guide p:empty { display:none; }
+.studio-inspector #brief { font:inherit;font-size:max(16px,1em);resize:vertical; }
+@media(max-width:760px){
+  .studio-ready .studio-tools[role=tablist] { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .studio-tool-panel :is(input,textarea,select,button,summary) { scroll-margin-block:12px; }
+}
+@media(max-width:340px){
+  .brief-guide-sizes { grid-template-columns:1fr; }
+}
