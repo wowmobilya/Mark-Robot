@@ -1,6 +1,6 @@
 importScripts('./install-identity.js?v=282');
 importScripts('./modules/platform/push/wow-push-sw.js?v=283');
-const CACHE_NAME = 'wow-furniture-v405-cloud';
+const CACHE_NAME = 'wow-furniture-v406-cloud';
 const urlsToCache = [
   './cad-catalog-image.mjs?v=390', './cad-seating-preview.mjs?v=405', './cad-turntable.mjs?v=405', './cad-sofa-workshop.mjs?v=392',
   './cad-materials.mjs', './cad-materials.mjs?v=371', './cad-custom-finish.mjs', './cad-furniture-finishes.mjs', './assets/cad-materials/american-walnut.jpg', './assets/cad-materials/marble-veneer.jpg', './assets/cad-materials/striped-veneer.jpg', './assets/cad-materials/travertine.jpg', './assets/cad-materials/turkish-walnut.jpg', './assets/cad-materials/veined-veneer.jpg',
@@ -259,14 +259,14 @@ const urlsToCache = [
   './cad-core.js?v=403', './cad-parts-catalog.mjs?v=403', './cad-design-command.mjs?v=403', './modules/cad/quick-tools.mjs?v=403', './modules/cad/advisor.mjs?v=399', './modules/cad/render-direction.mjs?v=401',
   './cad-recipe-core.js?v=271',
   './cad-glb.mjs', './cad-glb.mjs?v=399', './cad-face-sketch.mjs', './cad-face-sketch.mjs?v=350', './cad-assembly-tools.mjs?v=384', './vendor/earcut/earcut.mjs', './assets/cad-wood-table.jpg', './cad-copy.js?v=405',
-  './cad-workspace.js?v=405', './cad-sheet-layout.mjs', './cad-sheet-layout.mjs?v=400',
+  './cad-workspace.js?v=406', './cad-sheet-layout.mjs', './cad-sheet-layout.mjs?v=400',
   './cad-cloud.js?v=272',
   './cad-entry.js?v=403',
-  './mark-designer-entry.js?v=398',
+  './mark-designer-entry.js?v=406',
   './mark-designer/web/gallery.js',
   './mark-designer/web/immersive.css',
   './mark-designer/web/immersive.js',
-  './mark-designer/web/room-ar.js', './mark-designer/web/room-ar.js?v=405', './cad-room-ar.mjs', './cad-room-ar.mjs?v=399',
+  './mark-designer/web/room-ar.js', './mark-designer/web/room-ar.js?v=406', './cad-room-ar.mjs', './cad-room-ar.mjs?v=406',
   './mark-designer/web/room-ar.html',
   './mark-designer/web/joinery-guide.css',
   './mark-designer/web/joinery-guide.js',
@@ -437,9 +437,9 @@ const urlsToCache = [
   './robot-report.css?v=268',
   './developer-profile.js?v=276',
   './developer-profile.css?v=274',
-  './app-updates.js?v=405',
+  './app-updates.js?v=406',
   './app-updates.css?v=350',
-  './release-notes.js?v=394', './release-notes.js?v=405',
+  './release-notes.js?v=394', './release-notes.js?v=406',
   './release-notes.css?v=317',
   './assets/robot-identity/ar.mp3?v=3',
   './assets/robot-identity/ar-EG.mp3?v=1',

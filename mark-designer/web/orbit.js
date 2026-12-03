@@ -107,7 +107,7 @@ function orbitBasis(yaw,pitch){
 // Seamless material samples are shared by WebGL and the offline CPU rasterizer.
 const orbitTextures=new Map();
 function orbitFinish(material,colorHex){
-  const name=String(material||"").toLowerCase();
+  const name=String(material||"").toLowerCase().replaceAll("-","_");
   const wood=(kind,color,period)=>({kind,color,period});
   const tinted=/^#[0-9a-f]{6}$/i.test(colorHex)?[1,3,5].map(i=>parseInt(colorHex.slice(i,i+2),16)/255):null;
   if(name==="upholstery")return wood("upholstery",tinted||[.49,.63,.63],[74,74]);

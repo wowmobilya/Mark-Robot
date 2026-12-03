@@ -55,3 +55,11 @@ test('foam plies keep their own contour, incline and thickness above the base',(
   assert.deepEqual(spec.parts[2].origin,[top[0],-top[1],top[2]]);
   assert.equal(room.sceneParts(orbit.orbitMesh(spec,spec.cadBases)).length,3);
 });
+
+test('tracked room retains wood grain coordinates and recognizes CAD finish keys',()=>{
+  const model={parts:[{id:'leg',plane:'xy',origin:[0,0,0],outline:[[0,0],[300,0],[300,100],[0,100]],thickness:18,finish:'turkish-walnut'}]};
+  const world=room.sceneParts(orbit.orbitMesh(model))[0];
+  assert.equal(world.finish.kind,'turkish_walnut');
+  assert.equal(world.grain.length,world.vertices.length/2);
+  assert.ok(world.grain.some(v=>v>10));
+});

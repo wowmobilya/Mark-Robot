@@ -1280,19 +1280,22 @@
         fr:['Voir dans ma pièce','Aperçu de la pièce indisponible.','Cet ensemble dépasse la capacité du lien.'],
         ru:['Посмотреть в комнате','Не удалось загрузить просмотр.','Комплект слишком велик для ссылки.']};
       const words=labels[language]||labels.en;
-      const link=el('a','cad-button',words[0]);link.dataset.cadAction='roomAR';link.target='_blank';link.rel='noopener noreferrer';
-      let module;
-      import(new URL('cad-room-ar.mjs?v=399',scriptBase)).then(loaded=>{module=loaded;link.href='#';})
-        .catch(()=>{status.textContent=words[1];});
-      link.addEventListener('click',event=>{
-        if(!module||!guard()){event.preventDefault();return;}
+      const link=el('button','cad-button',words[0]);link.type='button';link.dataset.cadAction='roomAR';
+      link.onclick=async()=>{
+        const owner=epoch;if(!guard())return;
         try{
-          const dest=module.roomUrl(parts(),core,scriptBase);link.href=dest;
-          if(root.MarkDeviceFiles&&new URL(dest).origin==='https://markrobot.wowfurniture.com.tr'){
-            event.preventDefault();root.MarkDeviceFiles.postMessage(JSON.stringify({action:'roomAR',url:dest}));
-          }
-        }catch(error){event.preventDefault();status.textContent=error.message?.startsWith('AR_')?words[2]:t('badGeometry');}
-      });
+          const module=await import(new URL('cad-room-ar.mjs?v=406',scriptBase));
+          if(!guard()||owner!==epoch||!link.isConnected)return;
+          const u=new URL(module.roomUrl(parts(),core,scriptBase));u.searchParams.set('open','1');
+          if(u.origin!==location.origin)throw Error('Invalid viewer origin');
+          const dlg=el('dialog','cad-room-viewer'),frame=el('iframe');
+          dlg.style.cssText='position:fixed;inset:0;margin:auto;padding:.5rem;width:96vw;height:92dvh;max-width:none;box-sizing:border-box';
+          frame.style.cssText='width:100%;height:calc(100% - 3rem);display:block;border:0';frame.title=words[0];frame.allow='camera; fullscreen; xr-spatial-tracking';frame.src=u.href;
+          const close=btn('closeToolPanel',()=>dlg.close());dlg.append(close,frame);document.body.append(dlg);
+          const watch=setInterval(()=>{if(!guard()||owner!==epoch||!link.isConnected)dlg.close();},350);
+          dlg.addEventListener('close',()=>{clearInterval(watch);dlg.remove();},{once:true});dlg.showModal();
+        }catch(error){status.textContent=error.message?.startsWith('AR_')?words[2]:words[1];}
+      };
       return link;
     }
     function configureSofaSet(){

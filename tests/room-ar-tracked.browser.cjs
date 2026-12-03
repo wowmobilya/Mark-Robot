@@ -1,0 +1,37 @@
+const test=require('node:test'),assert=require('node:assert/strict'),path=require('node:path'),fs=require('node:fs/promises');
+const {chromium}=require('playwright'),dir=path.resolve(__dirname,'../mark-designer/web');
+test('tracked AR places real-sized mesh, moves rotates rescales resets and permits retry after denial',async t=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});t.after(()=>browser.close());
+ const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
+ await page.route('https://room.test/**',async route=>{
+   const name=new URL(route.request().url()).pathname.slice(1);
+   if(!name)return route.fulfill({contentType:'text/html',body:'<html lang="en"><meta name="viewport" content="width=device-width,initial-scale=1"><div id="planPane"><section class="orbitbar"><div class="buttons"></div></section></div><script>window.model=()=>({parts:[{id:"seat",plane:"xy",origin:[0,0,0],outline:[[0,0],[1500,0],[1500,600],[0,600]],thickness:100,finish:"upholstery"}]})</script><script src="/orbit.js"></script><script src="/room-ar.js"></script>'});
+   return route.fulfill({contentType:'text/javascript',path:path.join(dir,name)});
+ });
+ await page.addInitScript(()=>{
+   const base=[1,0,0,0,0,1,0,0,0,0,1,0,0,.4,-2,1];window.drawPose=null;
+   const proto=WebGLRenderingContext.prototype,locations=new WeakMap(),loc=proto.getUniformLocation,uniform=proto.uniformMatrix4fv;
+   proto.getUniformLocation=function(p,k){const found=loc.call(this,p,k);if(found)locations.set(found,k);return found;};
+   proto.uniformMatrix4fv=function(location,transpose,value){if(locations.get(location)==='pose')window.drawPose=[...value];return uniform.call(this,location,transpose,value);};
+   proto.makeXRCompatible=async()=>{};
+   window.XRWebGLLayer=class{getViewport(){return {x:0,y:0,width:256,height:256};}get framebuffer(){return null;}};
+   let denied=true;
+   Object.defineProperty(navigator,'xr',{value:{isSessionSupported:async()=>true,requestSession:async()=>{
+     if(denied){denied=false;throw new DOMException('Denied','NotAllowedError');}
+     const session=new EventTarget();Object.assign(session,{domOverlayState:{type:'screen'},requestReferenceSpace:async()=>({}),requestHitTestSource:async()=>({cancel(){}}),updateRenderState(){},end:async()=>session.dispatchEvent(new Event('end')),requestAnimationFrame(cb){window.drawFrame=()=>cb(0,{getViewerPose:()=>({views:[{projectionMatrix:base,transform:{inverse:{matrix:base}}}]}),getHitTestResults:()=>[{getPose:()=>({transform:{matrix:base}})}]});}});
+     window.fakeSession=session;return session;
+   }}});
+ });
+ await page.goto('https://room.test/');
+ const start=page.locator('#planPane .buttons >button').first();await start.tap();await page.waitForFunction(()=>!document.querySelector('#planPane button').disabled);
+ await start.tap();await page.waitForFunction(()=>typeof drawFrame==='function');
+ const frame=()=>page.evaluate(()=>{drawFrame();return drawPose;});
+ const original=await frame();assert.equal(original[0],1);assert.equal(original[14],-2);
+ await page.evaluate(()=>fakeSession.dispatchEvent(new Event('select')));
+ const overlay=page.locator('[data-tracked-ar]');
+ for(const k of ['x+','z+','yaw+','scale+'])await overlay.locator('[data-ar-control="'+k+'"]').tap();
+ const changed=await frame();assert.ok(Math.abs(changed[12]-.1)<1e-4);assert.ok(Math.abs(changed[14]+1.9)<1e-4);assert.ok(changed[2]<-.2);assert.ok(Math.abs(changed[5]-1.1)<1e-5);
+ await overlay.locator('[data-ar-control=reset]').tap();assert.deepEqual(await frame(),original);
+ if(process.env.AR_SCREENSHOT)await page.screenshot({path:process.env.AR_SCREENSHOT});
+ await overlay.locator('[data-ar-control=end]').tap();assert.equal(await overlay.count(),0);assert.equal(await start.isEnabled(),true);
+});

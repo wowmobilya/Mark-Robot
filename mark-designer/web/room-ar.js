@@ -12,7 +12,9 @@
         vertices[j+4] = src[i+5];
         vertices[j+5] = -src[i+4];
       }
-      return {vertices, color:part.finish.color};
+      const grain=new Float32Array(src.length/3);
+      for(let i=0,j=0;i<src.length;i+=9,j+=3)grain.set(src.subarray(i+6,i+9),j);
+      return {vertices,color:part.finish.color,finish:part.finish,grain};
     });
   }
   function usdz(parts) {
@@ -50,46 +52,94 @@
     const shaders=[];
     const program=gl.createProgram();
     for(const [kind,source] of [[gl.VERTEX_SHADER,
-      'attribute vec3 position,normal;uniform mat4 projection,view,pose;varying float light;void main(){gl_Position=projection*view*pose*vec4(position,1.);light=.48+.52*max(0.,dot(mat3(pose)*normal,normalize(vec3(.3,1.,.5))));}'],
-      [gl.FRAGMENT_SHADER,'precision mediump float;varying float light;uniform vec3 color;void main(){gl_FragColor=vec4(color*light,1.);}']]){
+      'attribute vec3 position,normal,uvGrain;uniform mat4 projection,view,pose;varying float light;varying vec3 grain;void main(){gl_Position=projection*view*pose*vec4(position,1.);grain=uvGrain;light=.67+.33*max(0.,dot(normalize(mat3(pose)*normal),normalize(vec3(.3,1.,.5))));}'],
+      [gl.FRAGMENT_SHADER,'precision mediump float;varying float light;varying vec3 grain;uniform sampler2D surface;uniform vec2 period;uniform vec3 color;void main(){float tone=texture2D(surface,fract(grain.xy/period)).r-.502;gl_FragColor=vec4(color*(1.+tone*.32*grain.z)*light,1.);}']]){
       const shader=gl.createShader(kind);gl.shaderSource(shader,source);gl.compileShader(shader);shaders.push(shader);gl.attachShader(program,shader);
     }
     gl.linkProgram(program);
     if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
     gl.useProgram(program);gl.enable(gl.DEPTH_TEST);
     const p=gl.getAttribLocation(program,'position'),n=gl.getAttribLocation(program,'normal');
-    const uniforms=Object.fromEntries(['projection','view','pose','color'].map(k=>[k,gl.getUniformLocation(program,k)]));
+    const uniforms=Object.fromEntries(['projection','view','pose','color','period','surface'].map(k=>[k,gl.getUniformLocation(program,k)]));
     gl.enableVertexAttribArray(p);gl.enableVertexAttribArray(n);
-    const buffers=parts.map(({vertices,color})=>{const buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,vertices,gl.STATIC_DRAW);return {buffer,color,count:vertices.length/6};});
+    const grainAttr=gl.getAttribLocation(program,'uvGrain'),textures=new Map();
+    gl.enableVertexAttribArray(grainAttr);gl.uniform1i(uniforms.surface,0);
+    const buffers=parts.map(({vertices,color,finish,grain})=>{
+      const buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,vertices,gl.STATIC_DRAW);
+      const grainBuffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,grainBuffer);gl.bufferData(gl.ARRAY_BUFFER,grain,gl.STATIC_DRAW);
+      if(!textures.has(finish.kind)){
+        const texture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,texture);
+        gl.texImage2D(gl.TEXTURE_2D,0,gl.LUMINANCE,256,256,0,gl.LUMINANCE,gl.UNSIGNED_BYTE,orbitTexture(finish.kind));
+        gl.generateMipmap(gl.TEXTURE_2D);textures.set(finish.kind,texture);
+      }
+      return {buffer,grainBuffer,color,finish,count:vertices.length/6};
+    });
     return {
       draw(view,pose){gl.uniformMatrix4fv(uniforms.projection,false,view.projectionMatrix);gl.uniformMatrix4fv(uniforms.view,false,view.transform.inverse.matrix);gl.uniformMatrix4fv(uniforms.pose,false,pose);
-        for(const part of buffers){gl.bindBuffer(gl.ARRAY_BUFFER,part.buffer);gl.vertexAttribPointer(p,3,gl.FLOAT,false,24,0);gl.vertexAttribPointer(n,3,gl.FLOAT,false,24,12);gl.uniform3fv(uniforms.color,part.color);gl.drawArrays(gl.TRIANGLES,0,part.count);}},
-      close(){buffers.forEach(b=>gl.deleteBuffer(b.buffer));shaders.forEach(s=>gl.deleteShader(s));gl.deleteProgram(program);}
+        for(const part of buffers){gl.bindBuffer(gl.ARRAY_BUFFER,part.buffer);gl.vertexAttribPointer(p,3,gl.FLOAT,false,24,0);gl.vertexAttribPointer(n,3,gl.FLOAT,false,24,12);gl.bindBuffer(gl.ARRAY_BUFFER,part.grainBuffer);gl.vertexAttribPointer(grainAttr,3,gl.FLOAT,false,12,0);gl.bindTexture(gl.TEXTURE_2D,textures.get(part.finish.kind));gl.uniform2fv(uniforms.period,part.finish.period);gl.uniform3fv(uniforms.color,part.color);gl.drawArrays(gl.TRIANGLES,0,part.count);}},
+      close(){buffers.forEach(b=>{gl.deleteBuffer(b.buffer);gl.deleteBuffer(b.grainBuffer);});textures.forEach(tex=>gl.deleteTexture(tex));shaders.forEach(s=>gl.deleteShader(s));gl.deleteProgram(program);}
     };
   }
+  function adjustedPose(base,{yaw,scale,x,z}){
+    const m=new Float32Array(base),c=Math.cos(yaw),s=Math.sin(yaw);
+    for(let i=0;i<4;i++){
+      m[i]=(base[i]*c-base[8+i]*s)*scale;
+      m[4+i]=base[4+i]*scale;
+      m[8+i]=(base[i]*s+base[8+i]*c)*scale;
+      m[12+i]=base[12+i]+base[i]*x+base[8+i]*z;
+    }
+    return m;
+  }
   async function webXR(parts,button,status) {
-    const session=await navigator.xr.requestSession('immersive-ar',{requiredFeatures:['hit-test']});
-    let drawing,hit,previous,placed,gl;
-    session.addEventListener('end',()=>{hit?.cancel();drawing?.close();gl?.getExtension('WEBGL_lose_context')?.loseContext();button.disabled=false;status.textContent='';},{once:true});
+    const lang=document.documentElement.lang.split('-')[0];
+    const dict={ar:['تتبّع أرضية الغرفة','المس الأرض لوضع الموديل أو نقله','دوران','الحجم','استعادة القياس الحقيقي','إنهاء','أفقي','عمق'],
+      en:['Tracked floor placement','Tap the floor to place or move','Rotation','Scale','Reset to actual size','End','Horizontal','Depth'],
+      tr:['Zemin takibi','Yerleştirmek veya taşımak için zemine dokunun','Dönüş','Ölçek','Gerçek boyuta sıfırla','Bitir','Yatay','Derinlik'],
+      fr:['Placement avec suivi du sol','Touchez le sol pour placer ou déplacer','Rotation','Échelle','Rétablir la taille réelle','Terminer','Horizontal','Profondeur'],
+      ru:['Размещение с отслеживанием пола','Коснитесь пола для размещения или перемещения','Поворот','Масштаб','Сбросить до исходного размера','Завершить','Горизонталь','Глубина']};
+    const words=dict[lang]||dict.en,overlay=document.createElement('div'),panel=document.createElement('div');
+    overlay.dataset.trackedAr='';overlay.style.cssText='position:fixed;inset:0;z-index:2147483000;pointer-events:none;display:flex;align-items:flex-end;justify-content:center';
+    panel.style.cssText='pointer-events:auto;box-sizing:border-box;max-width:100%;max-height:55dvh;overflow:auto;background:#16372eee;color:white;padding:8px 12px;border-radius:12px;font:14px system-ui;display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap';
+    const text=document.createElement('output');text.setAttribute('aria-live','polite');panel.append(text);
+    const transform={yaw:0,scale:1,x:0,z:0};
+    function update(){text.textContent=words[0]+' · '+Math.round(transform.scale*100)+'% · '+Math.round(transform.yaw*180/Math.PI)+'°';}
+    function control(label,tag,fn){
+      const el=document.createElement('button');el.type='button';el.textContent=label;el.dataset.arControl=tag;
+      el.style.cssText='min-height:44px;min-width:44px;margin:0;padding:4px 7px;border:1px solid #a8c6b6;border-radius:6px;background:#244a40;color:white;font:inherit';
+      el.onclick=()=>{fn();update();};panel.append(el);
+    }
+    const hint=document.createElement('span');hint.textContent=words[1];panel.append(hint);
+    let session,drawing,hit,previous,placed,gl;
+    for(const [key,label,step] of [['x',words[6],.1],['z',words[7],.1],['yaw',words[2],Math.PI/12],['scale',words[3],.1]]){
+      for(const direction of [-1,1])control(label+(direction<0?' −':' +'),key+(direction<0?'-':'+'),()=>{
+        const n=transform[key]+direction*step;transform[key]=key==='scale'?Math.max(.25,Math.min(3,n)):n;
+      });
+    }
+    control(words[4],'reset',()=>Object.assign(transform,{yaw:0,scale:1,x:0,z:0}));control(words[5],'end',()=>session?.end());
+    overlay.append(panel);overlay.addEventListener('beforexrselect',e=>{if(panel.contains(e.target))e.preventDefault();});update();
+    overlay.style.visibility="hidden";document.body.append(overlay);
+    const cleanup=()=>{hit?.cancel();drawing?.close();gl?.getExtension('WEBGL_lose_context')?.loseContext();overlay.remove();button.disabled=false;status.textContent='';};
     try{
+      session=await navigator.xr.requestSession('immersive-ar',{requiredFeatures:['hit-test'],optionalFeatures:['dom-overlay'],domOverlay:{root:overlay}});
+      session.addEventListener('end',cleanup,{once:true});if(session.domOverlayState)overlay.style.visibility="visible";
       gl=document.createElement('canvas').getContext('webgl',{alpha:true,xrCompatible:true});
-      if(!gl)throw Error('WebGL غير متاح');await gl.makeXRCompatible();
+      if(!gl)throw Error('WebGL unavailable');await gl.makeXRCompatible();
       const layer=new XRWebGLLayer(session,gl);session.updateRenderState({baseLayer:layer});
       const reference=await session.requestReferenceSpace('local');
       hit=await session.requestHitTestSource({space:await session.requestReferenceSpace('viewer')});
       drawing=renderer(gl,parts);
-      session.addEventListener('select',()=>{if(previous)placed=new Float32Array(previous);});
+      session.addEventListener('select',()=>{if(previous){placed=new Float32Array(previous);transform.x=transform.z=0;}});
       function renderFrame(time,frame){
         session.requestAnimationFrame(renderFrame);
         const camera=frame.getViewerPose(reference);
         previous=frame.getHitTestResults(hit).map(h=>h.getPose(reference)).find(p=>p && p.transform.matrix[5]>.85)?.transform.matrix;
         gl.bindFramebuffer(gl.FRAMEBUFFER,layer.framebuffer);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
         if(camera && (placed || previous))for(const view of camera.views){
-          const vp=layer.getViewport(view);gl.viewport(vp.x,vp.y,vp.width,vp.height);drawing.draw(view,placed || previous);
+          const vp=layer.getViewport(view);gl.viewport(vp.x,vp.y,vp.width,vp.height);drawing.draw(view,adjustedPose(placed||previous,transform));
         }
       }
       session.requestAnimationFrame(renderFrame);
-    }catch(error){await session.end();throw error;}
+    }catch(error){if(session)await session.end();else cleanup();throw error;}
   }
   // Transfer outlines and poses only. The URL fragment never reaches the web server.
   function handoff(spec,base) {
@@ -138,19 +188,20 @@
     canvas.onpointermove=e=>{if(!drag||drag[2]!==e.pointerId)return;yaw+=(e.clientX-drag[0])*.011;pitch=Math.max(-1.4,Math.min(1.4,pitch+(e.clientY-drag[1])*.009));drag=[e.clientX,e.clientY,e.pointerId];schedule();};
     canvas.onlostpointercapture=()=>{drag=null;};
     canvas.onkeydown=e=>{const delta={ArrowLeft:[-.15,0],ArrowRight:[.15,0],ArrowUp:[0,.12],ArrowDown:[0,-.12]}[e.key];if(delta){e.preventDefault();yaw+=delta[0];pitch=Math.max(-1.4,Math.min(1.4,pitch+delta[1]));schedule();}};
-    new ResizeObserver(schedule).observe(canvas);paint();
+    const observer=new ResizeObserver(schedule);observer.observe(canvas);paint();
+    return {rotate(delta){yaw+=delta;schedule();},reset(){yaw=-.9;pitch=.47;schedule();},close(){observer.disconnect();canvas.onpointerdown=canvas.onpointermove=canvas.onkeydown=null;}};
   }
-  if(typeof module!=='undefined' && module.exports){module.exports={sceneParts,usdz,handoff,readHandoff};return;}
+  if(typeof module!=='undefined' && module.exports){module.exports={sceneParts,usdz,handoff,readHandoff,adjustedPose};return;}
   const standalone=document.getElementById('ar-launcher');
   const bar=standalone || document.querySelector('#planPane .orbitbar .buttons');
   if(!bar)return;
   if(!standalone && window===window.top && location.hostname==='markrobot.wowfurniture.com.tr'){
     const tools=document.createElement('script');tools.src='/modules/files/device-tools.js?v=398';document.head.append(tools);
   }
-  const button=document.createElement('button'),status=document.createElement('span'),copy=document.createElement('button');
-  button.type=copy.type='button';button.textContent='عرض في غرفتي';button.title='اعرض الموديل بالحجم الحقيقي على أرضية الغرفة';
-  status.setAttribute('role','status');copy.textContent='نسخ رابط الموديل للمتصفح';copy.hidden=true;bar.append(button,status,copy);
-  let transfer,received;
+  const button=document.createElement('button'),status=document.createElement('span');
+  button.type='button';button.textContent='عرض في غرفتي';button.title='اعرض الموديل بالحجم الحقيقي على أرضية الغرفة';
+  status.setAttribute('role','status');bar.append(button,status);
+  let received;
   if(!standalone){
     const lang=()=>document.documentElement.lang.split('-')[0]||'ar';
     const movie=document.createElement('button');movie.type='button';movie.dataset.action='assembly-video';
@@ -175,49 +226,68 @@
     };
   }
 
+
+  function cameraView(spec){
+    const dialog=document.createElement('dialog');dialog.dataset.roomCamera='';dialog.dir='rtl';
+    dialog.style.cssText='width:min(96vw,52rem);max-width:96vw;max-height:96dvh;margin:auto;padding:.55rem;overflow:auto;box-sizing:border-box';
+    const stage=document.createElement('div');stage.style.cssText='position:relative;height:min(62dvh,34rem);background:#293333;overflow:hidden;touch-action:none';
+    const video=document.createElement('video');video.muted=true;video.autoplay=true;video.playsInline=true;video.style.cssText='width:100%;height:100%;object-fit:cover';
+    const canvas=document.createElement('canvas');canvas.style.cssText='position:absolute;left:50%;top:50%;width:76%;height:76%;transform:translate(-50%,-50%);pointer-events:none';
+    stage.append(video,canvas);const controls=document.createElement('div'),note=document.createElement('p');note.setAttribute('role','status');
+    const control=(word,action)=>{const b=document.createElement('button');b.type='button';b.textContent=word;b.onclick=action;controls.append(b);return b;};
+    let stream,closed=false,request=0,view,scale=1;
+    function reset(){scale=1;canvas.style.width=canvas.style.height='76%';canvas.style.left=canvas.style.top='50%';view?.reset();}
+    function resize(f){scale=Math.min(2.4,Math.max(.25,scale*f));canvas.style.width=canvas.style.height=(76*scale)+'%';}
+    function move(e){const r=stage.getBoundingClientRect();canvas.style.left=Math.max(0,Math.min(100,(e.clientX-r.left)/r.width*100))+'%';canvas.style.top=Math.max(0,Math.min(100,(e.clientY-r.top)/r.height*100))+'%';}
+    stage.onpointerdown=e=>{stage.setPointerCapture(e.pointerId);move(e);};stage.onpointermove=e=>{if(stage.hasPointerCapture(e.pointerId))move(e);};
+    const help='معاينة يدوية بالكاميرا. المس مكان القطعة لتغيير موضعها. الحجم تقريبي ولا يجري تتبّع الأرضية.';
+    function stop(){request++;stream?.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;}
+    async function start(){
+      stop();const token=request;retry.disabled=true;note.textContent='جارٍ فتح كاميرا الجهاز…';
+      try{
+        if(!navigator.mediaDevices?.getUserMedia)throw Error('unsupported');
+        const next=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'}}});
+        if(closed||token!==request){next.getTracks().forEach(t=>t.stop());return;}
+        stream=next;video.srcObject=next;await video.play();if(!closed&&token===request){note.textContent=help;retry.hidden=true;}
+      }catch(error){
+        if(closed||token!==request)return;
+        stop();note.textContent=error.name==='NotAllowedError'?'لم يُسمح باستخدام الكاميرا. فعّل إذن الكاميرا لمارك روبوت ثم أعد المحاولة.':'تعذّر تشغيل الكاميرا. يمكنك معاينة الموديل وتحريكه أو إعادة المحاولة.';
+      }finally{retry.disabled=false;}
+    }
+    const retry=control('إعادة فتح الكاميرا',start);
+    control('تدوير يمين',()=>view.rotate(.2));control('تدوير يسار',()=>view.rotate(-.2));control('تكبير',()=>resize(1.18));control('تصغير',()=>resize(1/1.18));control('إعادة الضبط',reset);control('إغلاق الكاميرا',()=>dialog.close());
+    dialog.append(stage,note,controls);document.body.append(dialog);dialog.showModal();
+    const hidden=()=>{if(document.hidden&&dialog.open)dialog.close();};
+    const close=()=>{if(closed)return;closed=true;stop();view?.close();document.removeEventListener('visibilitychange',hidden);window.removeEventListener('pagehide',close);dialog.remove();button.disabled=false;};
+    dialog.addEventListener('close',close,{once:true});document.addEventListener('visibilitychange',hidden);window.addEventListener('pagehide',close,{once:true});
+    try{view=orbitPreview(canvas,spec);start();}catch(error){dialog.close();throw error;}
+  }
   if(standalone){
     try{
+      const auto=new URL(location.href).searchParams.get('open')==='1';
       received=readHandoff(location.hash);history.replaceState(null,'',location.pathname);
       const canvas=document.getElementById('ar-orbit');if(canvas)orbitPreview(canvas,received);
-      const quick=document.createElement('a').relList.supports?.('ar');
-      if(!quick){
-        const support=navigator.xr?.isSessionSupported?.('immersive-ar');
-        Promise.resolve(support).then(available=>{
-          if(!available){button.disabled=true;status.textContent='معاينة ثلاثية الأبعاد. لعرض الطقم بالكاميرا افتح الرابط على هاتف يدعم الواقع المعزز.';}
-        }).catch(()=>{});
+      if(!document.createElement('a').relList.supports?.('ar')){
+        Promise.resolve(navigator.xr?.isSessionSupported?.('immersive-ar')).then(available=>{
+          if(!available){button.textContent='فتح الكاميرا ومعاينة الموديل';status.textContent='يمكن وضع الموديل يدويًا فوق صورة الكاميرا.';if(auto&&!document.hidden)button.click();}
+        }).catch(()=>{if(auto&&!document.hidden)button.click();});
       }
-    }
-    catch{status.textContent='افتح عرض الواقع المعزز من داخل موديل في مارك ديزاينر.';button.disabled=true;}
-  }
-  copy.onclick=async()=>{
-    try{await navigator.clipboard.writeText(transfer);status.textContent='تم النسخ. افتح الرابط في متصفح الهاتف.';}
-    catch{window.prompt('انسخ الرابط وافتحه في متصفح الهاتف',transfer);}
-  };
-  function external(spec){
-    if(standalone)throw Error('الجهاز أو المتصفح لا يدعم عرض الواقع المعزز. جرّب Chrome على هاتف يدعم ARCore أو Safari على جهاز يدعم AR.');
-    transfer=handoff(spec,location.href);
-    copy.hidden=false;status.textContent='افتح رابط الموديل في Chrome على Android أو Safari على iPhone.';
-    // The Android host limits this action to the matching first-party AR viewer.
-    if(new URL(transfer).origin==='https://markrobot.wowfurniture.com.tr'){
-      if(window.parent!==window)window.parent.postMessage({type:'MARK_DESIGNER_ROOM_AR',url:transfer},location.origin);
-      else window.MarkDeviceFiles?.postMessage(JSON.stringify({action:'roomAR',url:transfer}));
-    }
-    button.disabled=false;
+    }catch{status.textContent='يتعذر قراءة الموديل. افتح العارض من محرر مارك روبوت.';button.disabled=true;}
   }
   button.onclick=async()=>{
-    button.disabled=true;copy.hidden=true;
+    button.disabled=true;
     try{
       const spec=standalone?received:model();
-      const parts=sceneParts(orbitMesh(spec,spec.cadBases));
       const link=document.createElement('a');
-      if(link.relList.supports?.('ar')){
-        const url=URL.createObjectURL(usdz(parts));link.rel='ar';link.href=url+'#allowsContentScaling=0';link.append(document.createElement('img'));document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),600000);
-        button.disabled=false;return;
+      if(link.relList.supports?.('ar')&&!window.MarkDeviceFiles){
+        const url=URL.createObjectURL(usdz(sceneParts(orbitMesh(spec,spec.cadBases))));link.rel='ar';link.href=url;link.append(document.createElement('img'));document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),600000);button.disabled=false;return;
       }
-      if(!navigator.xr){external(spec);return;}
-      status.textContent='وجّه الهاتف نحو الأرض، ثم المس لتثبيت الموديل.';
-      try{await webXR(parts,button,status);}
-      catch(error){if(error.name==='NotSupportedError'&&!standalone){external(spec);return;}throw error;}
-    }catch(error){button.disabled=false;status.textContent=error.name==='NotAllowedError'?'اسمح بالكاميرا والواقع المعزز، ثم أعد المحاولة.':error.name==='NotSupportedError'?'عرض الواقع المعزز غير متاح على هذا الجهاز أو المتصفح.':error.message;}
+      if(navigator.xr&&await navigator.xr.isSessionSupported('immersive-ar').catch(()=>false)){
+        status.textContent='وجّه الكاميرا نحو سطح أفقي ثم المسه لوضع الموديل.';
+        try{await webXR(sceneParts(orbitMesh(spec,spec.cadBases)),button,status);return;}
+        catch(error){if(error.name==='NotAllowedError')throw error;}
+      }
+      cameraView(spec);status.textContent='';
+    }catch(error){button.disabled=false;status.textContent=error.name==='NotAllowedError'?'اسمح بالكاميرا والواقع المعزز ثم أعد المحاولة.':error.message;}
   };
 })();

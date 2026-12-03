@@ -25,10 +25,7 @@
   root.addEventListener('message',e=>{
     if(e.origin!==location.origin || !studioFrame || e.source!==studioFrame.contentWindow)return;
     if(e.data?.type==='MARK_DESIGNER_EXIT')leave();
-    if(e.data?.type==='MARK_DESIGNER_ROOM_AR' && typeof e.data.url==='string' && e.data.url.length<65536 &&
-       /^https:\/\/markrobot\.wowfurniture\.com\.tr\/mark-designer\/web\/room-ar\.html#model=[A-Za-z0-9_-]+$/.test(e.data.url)){
-      root.MarkDeviceFiles?.postMessage(JSON.stringify({action:'roomAR',url:e.data.url}));
-    }
+
   });
   navigator.serviceWorker?.addEventListener('message',e=>{
     if(e.data?.type==='MARK_DESIGNER_OPEN' && e.source?.scriptURL===new URL('mark-designer/web/designer-push-sw.js',document.baseURI).href)enterFromNotice();

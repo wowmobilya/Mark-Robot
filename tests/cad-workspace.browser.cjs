@@ -2897,3 +2897,17 @@ test('CAD dictation keeps out-of-domain requests in a draft and previews an allo
   await p.locator('dialog[open]').getByRole('button',{name:/4 \+ 3/}).waitFor();
   assert.equal(await p.locator('dialog[open] [data-cad-field=setPreset]').count(),0);
 });
+test('room viewer opens inside the CAD editor and offers manual camera placement without a browser handoff',async t=>{
+  const p=await fixture(t,{width:390,height:844});
+  for(const name of ['cad-room-ar.mjs','mark-designer/web/room-ar.html','mark-designer/web/room-ar.js','mark-designer/web/orbit.js']){
+    await p.route('**/'+name+'*',r=>r.fulfill({path:path.join(root,name),contentType:name.endsWith('.html')?'text/html':'text/javascript'}));
+  }
+  await p.evaluate(()=>{window.externalRoomCalls=[];window.MarkDeviceFiles={postMessage:s=>externalRoomCalls.push(s)};});
+  await btn(p,'panel').first().click();await chooseView(p,'photo3d');await btn(p,'roomAR').click();
+  const viewer=p.frameLocator('.cad-room-viewer iframe'),overlay=viewer.locator('[data-room-camera][open]');
+  await overlay.waitFor();await overlay.getByRole('button',{name:'تكبير',exact:true}).click();
+  assert.ok(await overlay.locator('canvas').evaluate(c=>parseFloat(c.style.width)>76));
+  await overlay.getByRole('button',{name:'إعادة الضبط'}).click();assert.equal(await overlay.locator('canvas').evaluate(c=>c.style.width),'76%');
+  assert.deepEqual(await p.evaluate(()=>externalRoomCalls),[]);assert.equal(p.context().pages().length,1);
+  await overlay.getByRole('button',{name:'إغلاق الكاميرا'}).click();await p.locator('.cad-room-viewer > button').click();assert.equal(await p.locator('.cad-room-viewer').count(),0);
+});
