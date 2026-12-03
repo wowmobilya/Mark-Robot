@@ -9,6 +9,13 @@
     fr: ['Outils Mark', 'Mark CAD', 'Mark Designer', 'Nouveau message', 'Appel vocal entrant', 'Appel vidéo entrant', 'Ouvrir dans Mark Chat', 'Masquer l’alerte'],
     ru: ['Инструменты Марк', 'Марк КАД', 'Марк Дизайнер', 'Новое сообщение', 'Входящий аудиозвонок', 'Входящий видеозвонок', 'Открыть в Марк Чате', 'Скрыть уведомление']
   };
+  const specialties = {
+    ar:['رسم هندسي','تصميم أثاث'],
+    en:['Technical drawing','Furniture design'],
+    tr:['Teknik çizim','Mobilya tasarımı'],
+    fr:['Dessin technique','Design de meubles'],
+    ru:['Чертежи','Дизайн мебели']
+  };
   const paths = {
     message:'M20 11.5a8 8 0 0 1-8 8H6l-3 2v-6.8A8.5 8.5 0 1 1 20 11.5ZM8 10h8m-8 4h5',
     audio:'M6.6 3H4a1 1 0 0 0-1 1 17 17 0 0 0 17 17 1 1 0 0 0 1-1v-2.6a1 1 0 0 0-.8-1l-4.2-.9a1 1 0 0 0-1 .4l-1.1 1.3a13 13 0 0 1-7.1-7.1l1.3-1.1a1 1 0 0 0 .4-1l-.9-4.2a1 1 0 0 0-1-.8Z',
@@ -62,9 +69,12 @@
   }
   function sync() {
     const text = copy();
+    const descriptions = specialties[root.lang.split('-')[0]] || specialties.en;
     tools.setAttribute('aria-label', text[0]);
     routes.forEach((button, index) => {
-      button.lastElementChild.textContent = text[index + 1];
+      const [name,specialty] = button.querySelector('.wf-quick-tool-copy').children;
+      setText(name,text[index + 1]);
+      setText(specialty,descriptions[index]);
       button.hidden = !canOpen(button.dataset.quickRoute);
     });
     if(current&&root.dataset.wfAccountState!=='ready')showAlert(null);

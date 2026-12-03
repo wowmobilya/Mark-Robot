@@ -548,6 +548,15 @@
     ['The dashboard loads drawing tools when you open CAD. You can retry if the first load fails.','تحمّل لوحة التحكم أدوات الرسم عند فتح كاد، ويمكنك إعادة المحاولة إذا انقطع التحميل.','Çizim araçları CAD açıldığında yüklenir. Yükleme başarısız olursa yeniden deneyebilirsiniz.','Les outils de dessin se chargent à l’ouverture de la CAO. Vous pouvez réessayer en cas d’échec.','Инструменты загружаются при открытии CAD. При сбое загрузку можно повторить.']
   ];
   const releases={
+    '449':{
+      main:{
+        intro:['Each home shortcut now shows what it does.','اختصارات الرئيسية توضّح وظيفة كل أداة.','Ana sayfa kısayolları artık ne işe yaradıklarını gösteriyor.','Les raccourcis de l’accueil indiquent désormais leur rôle.','Ярлыки на главной теперь показывают назначение каждого инструмента.'],
+        entries:[
+          ['Chat, CAD and Designer','شات وكاد وديزاينر','Chat, CAD ve Designer','Chat, CAD et Designer','Чат, CAD и Designer'],
+          ['Three matching cards identify company chat, technical drawing and furniture design. Mark Chat adds a company icon beside Mark’s face.','ثلاث بطاقات متناسقة توضّح تواصل الشركة والرسم الهندسي وتصميم الأثاث، ويظهر رمز الشركة بجانب وجه مارك في الشات.','Üç uyumlu kart şirket sohbetini, teknik çizimi ve mobilya tasarımını gösteriyor. Mark Chat’te Mark’ın yanında şirket simgesi var.','Trois cartes assorties identifient la messagerie d’entreprise, le dessin technique et la conception de meubles. Une icône d’entreprise accompagne le visage de Mark.','Три карточки обозначают чат компании, чертежи и дизайн мебели. Рядом с лицом Mark в чате появился значок компании.']
+        ]
+      }
+    },
     '448':{
       main:{
         intro:['Mark CAD and Designer have their own Mark faces.','صار لمارك كاد ومارك ديزاينر رمزان من هوية مارك.','Mark CAD ve Designer artık Mark yüzlü simgelere sahip.','Mark CAD et Designer ont leurs propres visages Mark.','У Mark CAD и Designer появились значки с лицом Mark.'],

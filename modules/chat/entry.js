@@ -4,6 +4,7 @@
   const doc=root.document;if(!doc||root.WFChatEntry)return;
   const languages=['ar','en','tr','fr','ru'],copy={
     title:['مارك شات','Mark Chat','Mark Chat','Mark Chat','Марк Чат'],
+    company:['تواصل الشركة','Company chat','Şirket sohbeti','Chat d’entreprise','Чат компании'],
     messages:['رسائل جديدة','New messages','Yeni mesajlar','Nouveaux messages','Новые сообщения'],
     alerts:['{n} تنبيهات جديدة','{n} new alerts','{n} yeni bildirim','{n} nouvelles alertes','Новых уведомлений: {n}'],
     missed:['مكالمة فائتة','Missed call','Cevapsız arama','Appel manqué','Пропущенный звонок']
@@ -18,7 +19,7 @@
   const callKey=id=>'call:'+id;
   const previewText=(value,limit)=>typeof value==='string'?Array.from(value.replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g,' ').replace(/\s+/g,' ').trim()).slice(0,limit).join(''):'';
   const maxMessageId=9223372036854775807n;
-  let button,label,badge,symbol,missedBadge,header,homeTools,dashboard,scope='',pushScope='',alive=true,busy=false,observer,layoutObserver;
+  let button,label,companyLabel,badge,symbol,missedBadge,header,homeTools,dashboard,scope='',pushScope='',alive=true,busy=false,observer,layoutObserver;
   let incomingCall,foregroundMessage,messagePreview,displayed,roomTimer,expiryTimer,roomRequest,openingAlert,scopeEpoch=0;
   const knownRooms=new Map(),readByRoom=new Map(),unsubscribes=[];
   const dismissed=new Set();
@@ -70,6 +71,17 @@
       smile.setAttribute('stroke','none');
       svg.append(smile);
     }
+    return svg;
+  }
+  function companyIcon(){
+    const svg=doc.createElementNS('http://www.w3.org/2000/svg','svg');
+    const building=doc.createElementNS(svg.namespaceURI,'path');
+    svg.setAttribute('viewBox','0 0 12 12');
+    svg.setAttribute('class','wf-chat-entry-company');
+    svg.setAttribute('aria-hidden','true');
+    svg.setAttribute('focusable','false');
+    building.setAttribute('d','M2.1 10V4a1 1 0 0 1 1-1h3.2a1 1 0 0 1 1 1v6m0-3.7h2a.6.6 0 0 1 .6.6V10M1.6 10h8.8M4.1 5.1h1.2M4.1 7.05h1.2');
+    svg.append(building);
     return svg;
   }
   function onHome(){
@@ -221,7 +233,8 @@
     count+=newer.size;
     const unread=count>0;
     const notice=unread?text('messages')+' · '+new Intl.NumberFormat(locale()).format(count):'';
-    label.textContent=text('title');button.title=[text('title'),notice,missed?text('missed'):''].filter(Boolean).join(' · ');button.setAttribute('aria-label',button.title);
+    label.textContent=text('title');companyLabel.textContent=text('company');
+    button.title=[text('title'),atHome?text('company'):'',notice,missed?text('missed'):''].filter(Boolean).join(' · ');button.setAttribute('aria-label',button.title);
     button.dataset.unread=String(unread);button.dataset.missed=String(missed);
     missedBadge.hidden=!missed;
     badge.hidden=!unread;badge.dataset.dot=String(!count);badge.textContent=count?(count>99?'99+':new Intl.NumberFormat(locale()).format(count)):'';
@@ -257,10 +270,12 @@
     homeTools=doc.getElementById('wfHomeQuickTools');dashboard=homeTools?.closest('#page-dashboard');
     button=doc.createElement('button');button.type='button';button.id='wfMarkChatButton';button.hidden=true;button.dataset.wfPermission='chat.view';
     symbol=doc.createElement('span');symbol.className='wf-chat-entry-icon';label=doc.createElement('span');label.className='wf-chat-entry-label';
+    const description=doc.createElement('span');description.className='wf-quick-tool-copy';
+    companyLabel=doc.createElement('small');companyLabel.className='wf-chat-entry-company-label';description.append(label,companyLabel);
     badge=doc.createElement('span');badge.className='wf-chat-entry-badge';badge.setAttribute('aria-hidden','true');badge.dir='ltr';badge.hidden=true;
     missedBadge=doc.createElement('span');missedBadge.className='wf-chat-entry-missed';missedBadge.setAttribute('aria-hidden','true');missedBadge.hidden=true;
-    symbol.append(icon(false));missedBadge.append(icon(true));
-    button.append(symbol,label,badge,missedBadge);button.addEventListener('click',()=>{open().catch(()=>{});});placeInHeader();
+    symbol.append(icon(false),companyIcon());missedBadge.append(icon(true));
+    button.append(symbol,description,badge,missedBadge);button.addEventListener('click',()=>{open().catch(()=>{});});placeInHeader();
     syncScope();pushScope=scope;
     if(root.WFPush?.subscribe)unsubscribes.push(root.WFPush.subscribe(()=>{syncScope();pushScope=scope;draw();}));
     for(const source of [root.WFCloud,root.WFAccountAccess?.service])if(source?.subscribe)unsubscribes.push(source.subscribe(draw));

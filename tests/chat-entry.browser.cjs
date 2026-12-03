@@ -43,7 +43,11 @@ test('Mark Chat header shortcut opens once, shows scoped message/missed-call ale
     assert.equal(await button.locator('.wf-chat-entry-missed [data-mark-chat-smile]').count(),0);
     assert.equal(await badge.evaluate(node=>getComputedStyle(node).backgroundColor),'rgb(180, 35, 55)');
     assert.equal(await button.locator('.wf-chat-entry-missed').isVisible(),true);
+    const companyIcon=button.locator('.wf-chat-entry-company'),companyBox=await companyIcon.boundingBox();
+    assert.equal(await companyIcon.getAttribute('aria-hidden'),'true');
     const badgeBox=await badge.boundingBox(),buttonBox=await button.boundingBox();assert(badgeBox.x>=buttonBox.x-5&&badgeBox.x+badgeBox.width<=buttonBox.x+buttonBox.width+5,'the alert badge stays attached to the chat shortcut');
+    const missedBox=await button.locator('.wf-chat-entry-missed').boundingBox();
+    assert(companyBox.y+companyBox.height<=missedBox.y && (companyBox.x+companyBox.width<=badgeBox.x || badgeBox.x+badgeBox.width<=companyBox.x),'company logo stays clear of both indicators');
     assert.doesNotMatch(await button.innerText(),/private|fixture|Team/i);
     if(process.env.CHAT_SCREENSHOT_DIR)await page.screenshot({path:path.join(process.env.CHAT_SCREENSHOT_DIR,'header-chat-'+width+'-'+lang+'.png')});
     await button.click();await page.locator('[data-msg="5"]').waitFor();await page.waitForFunction(()=>fixture.requests.includes('chat.read'));
@@ -115,9 +119,18 @@ test('dashboard alerts replace shortcuts only for an authorized incoming message
     const alert=tools.locator('.wf-home-tool-alert'),sender=alert.locator('.wf-home-tool-alert-sender'),excerpt=alert.locator('.wf-home-tool-alert-excerpt');
     const show=alert.locator('.wf-home-tool-alert-open'),dismiss=alert.locator('.wf-home-tool-alert-close');
     await chat.waitFor();assert.equal(await cad.isVisible(),true);
+    const designer=tools.locator('[data-quick-route=mark-designer]');
+    const purposes=lang==='ar'?['تواصل الشركة','رسم هندسي','تصميم أثاث']:['Company chat','Technical drawing','Furniture design'];
+    for(const [index,shortcut] of [chat,cad,designer].entries()){
+      const purpose=purposes[index];
+      assert.equal(await shortcut.locator('small').innerText(),purpose);
+      const bounds=await shortcut.boundingBox();assert.ok(bounds.width>=44&&bounds.height>=44,JSON.stringify(bounds));
+    }
     assert.equal(await page.evaluate(()=>fixture.requests.length),0);
+    const homeToolsHeight=(await tools.boundingBox()).height;
     await page.evaluate(()=>{fixture.add('5','نور','موعد مراجعة الطلب الساعة ١١ <img src=x>');fixture.emit('push');});
     await alert.waitFor();assert.equal(await cad.isVisible(),false);assert.equal(await chat.isVisible(),false);
+    assert.equal((await tools.boundingBox()).height,homeToolsHeight,'switching to an alert keeps the row at the same height');
     assert.equal(await sender.innerText(),'نور');assert.match(await excerpt.innerText(),/موعد مراجعة الطلب/);assert.equal(await excerpt.locator('img').count(),0);
     assert.equal(await tools.evaluate(element=>element.scrollWidth<=element.clientWidth),true);
     assert.equal(await alert.evaluate(node=>getComputedStyle(node).animationName),motion==='reduce'?'none':'wf-home-tool-alert-in');
