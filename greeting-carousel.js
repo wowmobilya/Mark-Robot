@@ -14,6 +14,7 @@
   const robot = faces.find(panel => panel.id === 'wfGreetingRobot');
   let initialFace = Math.max(0, faces.indexOf(robot));
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const weatherPanel = document.getElementById('wfGreetingWeather');
   const weatherTitle = document.getElementById('wfWeatherTitle');
   const weatherStatus = document.getElementById('wfWeatherStatus');
   const temperature = document.getElementById('wfWeatherTemp');
@@ -28,6 +29,35 @@
     fr: ['İnegöl, Bursa', 'Pluie sur 7 jours', 'Météo en cours…', 'Météo indisponible', 'Mark Robot', 'mm'],
     ru: ['Инегёль, Бурса', 'Дождь на 7 дней', 'Загрузка погоды…', 'Погода недоступна', 'Mark Robot', 'мм'],
   };
+  const weatherWords = {
+    ar:{conditions:['صحو','غائم جزئيًا','غائم','ضباب','أمطار','ثلوج','عواصف رعدية'],forecast:'المطر المتوقع · ٧ أيام',stale:'آخر توقّع محفوظ'},
+    tr:{conditions:['Açık','Parçalı bulutlu','Bulutlu','Sisli','Yağmurlu','Karlı','Gök gürültülü'],forecast:'Beklenen yağmur · 7 gün',stale:'Son kaydedilen tahmin'},
+    en:{conditions:['Clear','Partly cloudy','Cloudy','Fog','Rain','Snow','Thunderstorms'],forecast:'Expected rain · 7 days',stale:'Last saved forecast'},
+    fr:{conditions:['Ciel dégagé','Partiellement nuageux','Nuageux','Brouillard','Pluie','Neige','Orages'],forecast:'Pluie prévue · 7 jours',stale:'Dernière prévision enregistrée'},
+    ru:{conditions:['Ясно','Переменная облачность','Облачно','Туман','Дождь','Снег','Грозы'],forecast:'Прогноз дождя · 7 дней',stale:'Последний сохранённый прогноз'}
+  };
+  const glyphs = {
+    sun:'M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M19 5l-1.4 1.4M6.4 17.6 5 19M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z',
+    moon:'M20 15A8.6 8.6 0 0 1 9 4a8.8 8.8 0 1 0 11 11Z',
+    part:'M8 3v2m-5 3h2m-.5-3.5L6 6m6-1.5L10.5 6M8 8a3 3 0 0 1 3 3m-5 7a3 3 0 0 1 1-5.8 4.8 4.8 0 0 1 8.9-1A3.5 3.5 0 1 1 18 18Z',
+    cloud:'M6 18a4 4 0 0 1-.4-8 6 6 0 0 1 11.5.8A3.6 3.6 0 1 1 18 18Z',
+    fog:'M6 13a3.1 3.1 0 0 1 .4-6.1 5 5 0 0 1 9.5.6A2.8 2.8 0 1 1 17 13M4 16h16M7 20h10',
+    rain:'M6 13a3.1 3.1 0 0 1 .4-6.1 5 5 0 0 1 9.5.6A2.8 2.8 0 1 1 17 13M8 16l-2 4m7-4-2 4m7-4-2 4',
+    snow:'M6 13a3.1 3.1 0 0 1 .4-6.1 5 5 0 0 1 9.5.6A2.8 2.8 0 1 1 17 13M7 17v3m-1.3-2.2 2.6 1.4m0-1.4-2.6 1.4M15 16v5m-2.2-3.8 4.4 2.6m0-2.6-4.4 2.6',
+    storm:'M6 13a3.1 3.1 0 0 1 .4-6.1 5 5 0 0 1 9.5.6A2.8 2.8 0 1 1 17 13M13 13l-3 4h4l-3 4'
+  };
+  const weatherFoot = document.createElement('div');
+  weatherFoot.className = 'wf-weather-foot';
+  const weatherLegend = document.createElement('span');
+  const weatherSource = weatherPanel.querySelector('small');
+  const weatherCredit = document.createElement('a');
+  weatherCredit.href = 'https://open-meteo.com/';
+  weatherCredit.target = '_blank';
+  weatherCredit.rel = 'noopener noreferrer';
+  weatherCredit.textContent = weatherSource?.textContent || 'Open-Meteo';
+  weatherSource?.remove();
+  weatherFoot.append(weatherLegend, weatherCredit);
+  weatherPanel.append(weatherFoot);
   const carouselWords = {
     ar: {card:'البطاقة الذكية',pages:'صفحات البطاقة الذكية',slide:'صفحة',open:'عرض',names:['الترحيب','نصيحة اليوم','الطقس','هوية البرنامج','مارك ربوت','مواقيت الصلاة'],hint:'اختر صفحة من المؤشر الجانبي. استخدم الأسهم للتنقل، أو اضغط المساحة الخالية لعرض الصفحة التالية.'},
     tr: {card:'Akıllı kart',pages:'Akıllı kart sayfaları',slide:'Sayfa',open:'Göster',names:['Karşılama','Günün önerisi','Hava durumu','Uygulama kimliği','Mark Robot','Namaz vakitleri'],hint:'Yandaki göstergeden bir sayfa seçin. Ok tuşlarıyla ilerleyin veya sonraki sayfa için boş alana dokunun.'},
@@ -78,7 +108,7 @@
   card.querySelectorAll('.greeting-msg,.tip-card-text').forEach(text => { text.tabIndex = 0; });
   card.append(pager, hint);
   const endpoint = 'https://api.open-meteo.com/v1/forecast?latitude=40.08&longitude=29.51&timezone=Europe%2FIstanbul&forecast_days=7&current=temperature_2m,weather_code,is_day&daily=rain_sum,showers_sum,weather_code';
-  let timer, animation, forecast, fetched = 0, loading = false, failed = false;
+  let timer, animation, forecast, fetched = 0, loading = false, failed = false, retryAfter = 0;
   let intervalSeconds = 10;
   const autoplayKey = 'wf.smartCard.autoplay';
   let savedAutoplay = null;
@@ -158,64 +188,87 @@
     schedule();
   }
 
-  function weatherIcon(code, daylight = true) {
-    if (!Number.isFinite(code)) return '';
-    if (code === 0) return daylight ? '☀️' : '🌙';
-    if (code < 3) return daylight ? '🌤️' : '☁️';
-    if (code === 3) return '☁️';
-    if (code < 50) return '🌫️';
-    if (code >= 95) return '⛈️';
-    if ((code >= 70 && code < 80) || code >= 85) return '🌨️';
-    return code < 60 ? '🌦️' : '🌧️';
+  function weatherType(code, daylight = true) {
+    if (code === 0) return [daylight ? 'sun' : 'moon',0];
+    if (code === 1 || code === 2) return ['part',1];
+    if (code === 3) return ['cloud',2];
+    if (code === 45 || code === 48) return ['fog',3];
+    if ([51,53,55,56,57,61,63,65,66,67,80,81,82].includes(code)) return ['rain',4];
+    if ([71,73,75,77,85,86].includes(code)) return ['snow',5];
+    if ([95,96,99].includes(code)) return ['storm',6];
+    return ['cloud',-1];
+  }
+  function weatherIcon(type) {
+    const ns = 'http://www.w3.org/2000/svg';
+    const icon = document.createElementNS(ns,'svg'), path = document.createElementNS(ns,'path');
+    icon.setAttribute('class','wf-weather-icon'); icon.setAttribute('viewBox','0 0 24 24');
+    icon.setAttribute('aria-hidden','true'); icon.setAttribute('focusable','false');
+    icon.dataset.weatherIcon = type;
+    path.setAttribute('d',glyphs[type]); icon.append(path);
+    return icon;
   }
 
   function render() {
-    const locale = document.documentElement.lang || 'ar';
-    const [place, rain, pending, unavailable, brand, unit] = words[locale] || words.en;
+    const locale = (document.documentElement.lang || 'ar').toLowerCase().split('-')[0];
+    const [place, , pending, unavailable, brand, unit] = words[locale] || words.en;
+    const labels = weatherWords[locale] || weatherWords.en;
     weatherTitle.textContent = place;
     logoTitle.textContent = window.WFAppIdentity?.current?.()?.name || brand;
-    weatherStatus.textContent = forecast ? rain : failed ? unavailable : pending;
-    document.getElementById('wfGreetingWeather').dataset.weatherState = forecast ? 'ready' : failed ? 'unavailable' : 'loading';
+    weatherPanel.dataset.weatherState = forecast ? 'ready' : failed ? 'unavailable' : 'loading';
+    weatherFoot.hidden = !forecast;
+    weatherStatus.textContent = failed ? unavailable : pending;
     if (!forecast) { temperature.textContent = ''; week.replaceChildren(); return; }
+    const [type,current] = weatherType(forecast.current.weather_code,forecast.current.is_day !== 0);
+    const condition = labels.conditions[current] || '';
+    weatherStatus.textContent = [condition,failed ? labels.stale : ''].filter(Boolean).join(' · ');
+    weatherLegend.textContent = labels.forecast + ' (' + unit + ')';
     const format = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
     const weekday = new Intl.DateTimeFormat(locale, { weekday: 'short', timeZone: 'Europe/Istanbul' });
-    temperature.textContent = weatherIcon(forecast.current.weather_code, forecast.current.is_day !== 0) + ' ' + format.format(Math.round(forecast.current.temperature_2m)) + ' °C';
+    const degrees = document.createElement('bdi');
+    degrees.textContent = format.format(Math.round(forecast.current.temperature_2m)) + ' °C';
+    temperature.replaceChildren(weatherIcon(type),degrees);
     const {time, rain_sum, showers_sum} = forecast.daily;
+    week.setAttribute('role','list');
+    week.setAttribute('aria-label',labels.forecast);
     week.replaceChildren(...time.map((date, i) => {
       const day = document.createElement('div');
-      const label = document.createElement('span');
-      const amount = document.createElement('strong');
+      const label = document.createElement('time');
+      const amount = document.createElement('bdi');
       const mm = rain_sum[i] + showers_sum[i];
+      const [kind,code] = weatherType(forecast.daily.weather_code?.[i]);
       label.textContent = weekday.format(new Date(date + 'T12:00:00Z'));
+      label.dateTime = date;
       label.className = 'wf-weather-day-label';
       amount.className = 'wf-weather-amount';
-      amount.textContent = format.format(mm) + ' ' + unit;
+      amount.textContent = format.format(mm);
+      const description = [label.textContent,labels.conditions[code],amount.textContent + ' ' + unit].filter(Boolean).join(' · ');
       day.classList.toggle('rainy', mm > 0);
-      const icon = document.createElement('span');
-      icon.className = 'wf-weather-icon';
-      icon.textContent = weatherIcon(forecast.daily.weather_code?.[i]);
-      day.append(label, icon, amount);
+      day.setAttribute('role','listitem'); day.setAttribute('aria-label',description); day.title = description;
+      day.append(label, weatherIcon(kind), amount);
       return day;
     }));
   }
 
   async function refreshWeather() {
-    if (loading || Date.now() - fetched < 20 * 60 * 1000) return;
+    const now = Date.now();
+    if (loading || now < retryAfter || now - fetched < 20 * 60 * 1000) return;
     loading = true;
-    failed = false;
     render();
     try {
       const response = await fetch(endpoint, {signal: AbortSignal.timeout(8000)});
       if (!response.ok) throw new Error('Weather unavailable');
       const data = await response.json();
-      if (!Number.isFinite(data.current?.temperature_2m) || data.daily?.time?.length !== 7 ||
-          !['rain_sum', 'showers_sum'].every(key => data.daily[key]?.length === 7 && data.daily[key].every(Number.isFinite))) {
+      if (!Number.isFinite(data.current?.temperature_2m) || !Array.isArray(data.daily?.time) || data.daily.time.length !== 7 ||
+          !data.daily.time.every(date => typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date) && Number.isFinite(Date.parse(date))) ||
+          !['rain_sum', 'showers_sum'].every(key => Array.isArray(data.daily[key]) && data.daily[key].length === 7 && data.daily[key].every(value=>Number.isFinite(value) && value >= 0))) {
         throw new Error('Incomplete forecast');
       }
       forecast = data;
       fetched = Date.now();
+      failed = false;
     } catch (_) {
       failed = true;
+      retryAfter = Date.now() + 5 * 60 * 1000;
     } finally {
       loading = false;
       render();

@@ -35,8 +35,10 @@
   function save(name,value){try{localStorage.setItem(name,value);}catch{/* The selected value still applies for this visit. */}}
   const launchURL=new URL(location.href);
   const launcherLanguage=launchURL.searchParams.get('adminLang');
-  if(launchURL.searchParams.has('adminLang')){
+  const launcherTheme=launchURL.searchParams.get('adminTheme');
+  if(launchURL.searchParams.has('adminLang')||launchURL.searchParams.has('adminTheme')){
     launchURL.searchParams.delete('adminLang');
+    launchURL.searchParams.delete('adminTheme');
     history.replaceState(history.state,'',launchURL.pathname+launchURL.search+launchURL.hash);
   }
   const savedLanguage=Object.hasOwn(options,launcherLanguage)?launcherLanguage:read('wf_lang');
@@ -44,7 +46,8 @@
   const deviceLanguage=([...(navigator.languages||[]),navigator.language||''].filter(Boolean)
     .map(value=>String(value).toLowerCase().split('-')[0]).find(value=>Object.hasOwn(options,value)))||'en';
   let locale=Object.hasOwn(options,savedLanguage)?savedLanguage:deviceLanguage;
-  const primaryTheme=read('wf_theme'),savedTheme=read(key);
+  if(themes.includes(launcherTheme))save(key,launcherTheme);
+  const primaryTheme=read('wf_theme'),savedTheme=themes.includes(launcherTheme)?launcherTheme:read(key);
   let theme=themes.includes(savedTheme)?savedTheme:['light','dark'].includes(primaryTheme)?primaryTheme:'system';
   function sync(){
     html.lang=locale;html.dir=locale==='ar'?'rtl':'ltr';language.value=locale;

@@ -548,6 +548,24 @@
     ['The dashboard loads drawing tools when you open CAD. You can retry if the first load fails.','تحمّل لوحة التحكم أدوات الرسم عند فتح كاد، ويمكنك إعادة المحاولة إذا انقطع التحميل.','Çizim araçları CAD açıldığında yüklenir. Yükleme başarısız olursa yeniden deneyebilirsiniz.','Les outils de dessin se chargent à l’ouverture de la CAO. Vous pouvez réessayer en cas d’échec.','Инструменты загружаются при открытии CAD. При сбое загрузку можно повторить.']
   ];
   const releases={
+    '445':{
+      main:{
+        intro:['Clearer navigation and daily information.','تنقّل أوضح وتفاصيل يومية أسهل للقراءة.','Daha anlaşılır gezinme ve günlük bilgiler.','Une navigation plus claire et des informations du jour lisibles.','Более понятная навигация и удобные ежедневные сведения.'],
+        entries:[
+          ['Side menu and forecast','القائمة الجانبية والطقس','Yan menü ve hava durumu','Menu latéral et météo','Боковое меню и погода'],
+          ['The side menu highlights the active section and the forecast is easier to scan at a glance.','تبرز القائمة الجانبية القسم المفتوح، وتعرض بطاقة الطقس الحالة الحالية وأيام التوقّع بألوان أوضح.','Yan menü etkin bölümü vurgular. Hava durumu kartında güncel koşullar ve tahmin günleri daha kolay okunur.','Le menu latéral met en valeur la section active et la carte météo facilite la lecture des prévisions.','Боковое меню выделяет текущий раздел, а карточка погоды упрощает просмотр прогноза.'],
+          ['Prayer times and Friday sermon','المواقيت وخطبة الجمعة','Namaz vakitleri ve cuma hutbesi','Horaires de prière et prêche du vendredi','Время молитвы и пятничная проповедь'],
+          ['The countdown changes color near prayer time. On Fridays, open the sermon page from the prayer card to find the official source and read imported text with adjustable type.','يتغيّر لون العدّاد عند اقتراب الصلاة. ويوم الجمعة يفتح زر الخطبة قسمًا فيه المرجع الرسمي وخيارات قراءة النص الذي تختاره وتكبيره.','Vakit yaklaşınca sayaç renk değiştirir. Cuma günü karttan hutbe bölümünü açarak resmî kaynağı bulabilir ve içe aktardığınız metni ayarlayabilirsiniz.','Le compte à rebours change de couleur à l’approche de la prière. Le vendredi, la carte ouvre la page du prêche avec la source officielle et des réglages pour le texte importé.','Перед молитвой счётчик меняет цвет. По пятницам карточка открывает страницу проповеди с официальным источником и настройками чтения импортированного текста.']
+        ]
+      },
+      admin:{
+        intro:['The Android launcher now starts with Mark’s light theme.','تبدأ واجهة أدمين Android بمظهر مارك الفاتح.','Android başlangıç ekranı Mark’ın açık temasıyla açılır.','L’écran d’accueil Android démarre avec le thème clair de Mark.','Экран запуска Android открывается в светлой теме Mark.'],
+        entries:[
+          ['Admin for Android','أدمين على Android','Android için Yönetim','Administration sur Android','Администрирование на Android'],
+          ['The new launcher uses Mark blue, an unframed face and a refreshed app icon. Choose the appearance in the app and confirm before leaving the launcher.','تستخدم واجهة البداية أزرق مارك ووجهه بدون إطار وأيقونة تطبيق جديدة. اختر المظهر داخل التطبيق، وأكّد الخروج من الواجهة عند الرجوع.','Başlangıç ekranı Mark mavisi, çerçevesiz yüz ve yeni uygulama simgesi kullanır. Görünümü uygulamadan seçebilir ve çıkışı onaylayabilirsiniz.','L’accueil utilise le bleu Mark, son visage sans cadre et une nouvelle icône. Choisissez le thème dans l’application et confirmez la fermeture.','Экран запуска использует синий цвет Mark, лицо без рамки и новый значок. Выбирайте оформление в приложении и подтверждайте выход.']
+        ]
+      }
+    },
     '444':{
       main:{
         intro:['Public holidays have their own page.','للعطلات الرسمية قسم خاص في مارك.','Resmî tatillerin artık kendi sayfası var.','Les jours fériés ont leur propre page.','У государственных праздников теперь своя страница.'],

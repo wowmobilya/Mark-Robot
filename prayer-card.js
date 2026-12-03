@@ -42,6 +42,9 @@
     next:['الصلاة القادمة','Next prayer','Sonraki namaz','Prochaine prière','Следующая молитва'],
     names:[['الفجر','الظهر','العصر','المغرب','العشاء'],['Fajr','Dhuhr','Asr','Maghrib','Isha'],['İmsak','Öğle','İkindi','Akşam','Yatsı'],['Fajr','Dhuhr','Asr','Maghrib','Isha'],['Фаджр','Зухр','Аср','Магриб','Иша']],
     open:['المواقيت والإعدادات','Times and settings','Vakitler ve ayarlar','Horaires et réglages','Расписание и настройки'],
+    sermon:['خطبة الجمعة','Friday sermon','Cuma hutbesi','Prêche du vendredi','Пятничная проповедь'],
+    country:['بلد خطبة الجمعة','Friday sermon country','Cuma hutbesi ülkesi','Pays du prêche','Страна для проповеди'],
+    autoCountry:['حسب توقيت الموقع','From the location time zone','Konumun saat dilimine göre','D’après le fuseau du lieu','По часовому поясу места'],
     setup:['حدد موقعك لحساب المواقيت','Set your location to calculate times','Vakitler için konum belirleyin','Indiquez votre position','Укажите своё местоположение'],
     locate:['استخدام موقعي','Use my location','Konumumu kullan','Utiliser ma position','Определить местоположение'],
     coords:['خط العرض، خط الطول','Latitude, longitude','Enlem, boylam','Latitude, longitude','Широта, долгота'],
@@ -101,14 +104,26 @@
   const mark=el('span');mark.className='wf-prayer-mark';mark.setAttribute('aria-hidden','true');
   mark.innerHTML='<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 54h46M16 54V34h32v20M19 34c0-9 9-11 13-18 4 7 13 9 13 18M28 54v-8a4 4 0 0 1 8 0v8M9 50V22l3-7 3 7v7M49 29v-7l3-7 3 7v28M33 7a5 5 0 1 0 5 6 5 5 0 0 1-5-6Z"/></svg>';
   const title=el('strong');title.id='wfPrayerTitle';
-  const line=el('span'),next=el('b'),open=el('button');open.type='button';open.className='btn';
+  const line=el('span'),next=el('b'),open=el('button');open.type='button';open.id='wfPrayerOpen';open.className='btn';
+  const actions=el('div');actions.className='wf-prayer-actions';
+  function makeSermonButton(){
+    const button=el('button',t('sermon'));button.type='button';button.className='btn wf-prayer-sermon';button.hidden=true;
+    button.onclick=event=>{
+      event.stopPropagation();
+      const context=fridayContext(Date.now());
+      if(!context||typeof root.WFFridaySermon?.open!=='function')return;
+      modal?.close();root.WFFridaySermon.open(context);
+    };
+    return button;
+  }
+  const sermon=makeSermonButton();let modalSermon;
   const settingsOpen=doc.getElementById('wfPrayerSettingsOpen');
   open.setAttribute('aria-haspopup','dialog');
   if(settingsOpen){settingsOpen.hidden=false;settingsOpen.setAttribute('aria-haspopup','dialog');}
   const heading=el('div');heading.className='wf-prayer-heading';heading.append(mark,title);
   const remaining=el('small'),progress=el('progress');remaining.className='wf-prayer-remaining';
   progress.max=1;progress.className='wf-prayer-progress';progress.setAttribute('aria-hidden','true');
-  face.append(heading,line,next,remaining,progress,open);track.append(face);
+  actions.append(open,sermon);face.append(heading,line,next,remaining,progress,actions);track.append(face);
   const audio=new Audio();audio.preload='none';
   let localUrl='',audioGeneration=0,pendingAudio=null,preparedMode='';
   function recording(owner,key,operation,blob){
@@ -201,8 +216,8 @@
     title.textContent=t('title');open.textContent=t('open');open.disabled=!scope;
     if(settingsOpen){settingsOpen.textContent=t('open');settingsOpen.disabled=!scope;}
     line.textContent=config?t('next'):t('setup');nextAt=0;progress.hidden=true;
-    if(!config){next.textContent='';remaining.hidden=true;return;}
     const now=Date.now();
+    if(!config){next.textContent='';updateCountdown(now);syncSermon(now);return;}
     try{
       const zone=cache?.zone||root.tzlookup(config.lat,config.lon);
       const day=new Intl.DateTimeFormat('en-CA',{timeZone:zone}).format(now);
@@ -215,9 +230,10 @@
         if(previous){progress.value=(now-previous.at)/(upcoming.at-previous.at);progress.hidden=false;}
       }
       updateCountdown(now);
+      syncSermon(now);
       const due=cache.rows.find(r=>now>=r.at&&now-r.at<60000);
       if(due&&config.mode!=='off'&&storeId()===scope)alertPrayer(due);
-    }catch{cache=null;remaining.hidden=true;next.textContent=t('missing');}
+    }catch{cache=null;remaining.hidden=true;next.textContent=t('missing');syncSermon(now);}
   }
   const digits=langs.map(locale=>new Intl.NumberFormat(locale,{minimumIntegerDigits:2,useGrouping:false}));
   const timeLabel=el('span'),clock=el('bdi');clock.dir='ltr';
@@ -229,7 +245,30 @@
   }
   function updateCountdown(now){
     remaining.hidden=!nextAt;
+    setUrgency(face,nextAt-now);
     if(nextAt){timeLabel.textContent=t('remaining');clockValue(clock,nextAt,now);}
+  }
+  function setUrgency(element,remainingMs){
+    const tone=remainingMs>0&&remainingMs<=5*60000?'soon':remainingMs>0&&remainingMs<=15*60000?'near':'normal';
+    if(element.dataset.prayerUrgency!==tone)element.dataset.prayerUrgency=tone;
+  }
+  function fridayContext(now){
+    if(!config||!cache?.zone||!scope||storeId()!==scope||root.WFAccountAccess?.canRoute?.('friday-sermon')===false)return null;
+    const parts=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{
+      timeZone:cache.zone,calendar:'gregory',numberingSystem:'latn',weekday:'short',year:'numeric',month:'2-digit',day:'2-digit'
+    }).formatToParts(now).map(part=>[part.type,part.value]));
+    if(parts.weekday!=='Fri')return null;
+    const country=/^[A-Z]{2}$/.test(config.sermonCountry||'')?config.sermonCountry:root.WFFridaySources?.forZone(cache.zone);
+    if(!country)return null;
+    const place=cities.findIndex(city=>city.lat===config.lat&&city.lon===config.lon);
+    return {country,region:place>=0?t('cities')[place]:cache.zone,date:parts.year+'-'+parts.month+'-'+parts.day};
+  }
+  function syncSermon(now){
+    const enabled=typeof root.WFFridaySermon?.open==='function'&&!!fridayContext(now);
+    for(const button of [sermon,modalSermon])if(button){
+      if(button.hidden===enabled)button.hidden=!enabled;
+      if(button.textContent!==t('sermon'))button.textContent=t('sermon');
+    }
   }
   const field=(label,control)=>{const wrap=el('label');wrap.append(el('span',label),control);return wrap;};
   function radioGroup(key,caption,options,current,changed){
@@ -255,10 +294,16 @@
     const location=el('details'),locationSummary=el('summary',t('place'));location.open=!config;
     location.className='wf-prayer-place';location.append(locationSummary);
     const coords=el('input');coords.type='text';coords.dir='ltr';coords.value=config?config.lat+', '+config.lon:'';
+    const country=el('select');country.append(el('option',t('autoCountry')));country.firstChild.value='';
+    const regionNames=typeof Intl.DisplayNames==='function'?new Intl.DisplayNames([langs[lang()]],{type:'region'}):null;
+    for(const code of ['SY','TR','EG','AE','SA','JO','QA','MA','KW','OM','BH','DZ','TN','LB','PS','IQ','GB','FR','DE','US','CA']){
+      const option=el('option',regionNames?.of(code)||code);option.value=code;country.append(option);
+    }
+    country.value=config?.sermonCountry||'';
     const buttons=el('div');buttons.className='wf-prayer-cities';
     for(const [index,city] of cities.entries()){
       const button=el('button',t('cities')[index]);button.type='button';
-      button.onclick=()=>{coords.value=city.lat+', '+city.lon;for(const option of method.querySelectorAll('input'))option.checked=option.value===city.method;status.textContent='';show();};
+      button.onclick=()=>{coords.value=city.lat+', '+city.lon;country.value='';for(const option of method.querySelectorAll('input'))option.checked=option.value===city.method;status.textContent='';show();};
       buttons.append(button);
     }
     const locate=el('button',t('locate'));locate.type='button';locate.className='wf-prayer-locate';
@@ -273,7 +318,7 @@
       methodList.append(el('dt',t('methodNames')[i]),el('dd',t('angles')+' · '+number.format(calculation.fajrAngle)+'° / '+isha));
     }
     references.append(methodList);
-    location.append(buttons,field(t('coords'),coords),locate,method,school,references);
+    location.append(buttons,field(t('coords'),coords),locate,field(t('country'),country),method,school,references);
     const mode=radioGroup('mode',t('mode'),[['off',t('modes')[0]],['notice',t('modes')[1]],['sound',t('sound')]],
       audibleMode(config?.mode)?'sound':config?.mode||'off',()=>audioControls());
     const options=regional.map((key,i)=>[key,t('recordingNames')[i],t('recordingNotes')[i]]);
@@ -294,7 +339,7 @@
     notify.onclick=async()=>{try{await root.Notification.requestPermission();}catch{status.textContent=t('permissionSettings');}notificationState();};
     function candidate(){
       const pos=parseLocation(coords.value);
-      return pos?{...pos,method:valueOf(method),school:valueOf(school),mode:valueOf(mode)==='sound'?valueOf(sources):valueOf(mode)}:null;
+      return pos?{...pos,sermonCountry:country.value,method:valueOf(method),school:valueOf(school),mode:valueOf(mode)==='sound'?valueOf(sources):valueOf(mode)}:null;
     }
     let previewKey='',nextPreview=0,previewClock;
     function show(){
@@ -328,12 +373,13 @@
         preview.append(grid,guide);
       }catch{preview.replaceChildren();preview.hidden=true;previewKey='';nextPreview=0;previewClock=null;status.textContent=t('missing');}
     }
-    updatePreview=(now,full)=>{if(full||nextPreview&&now>=nextPreview)show();if(previewClock)clockValue(previewClock,nextPreview,now);};
+    updatePreview=(now,full)=>{if(full||nextPreview&&now>=nextPreview)show();if(previewClock)clockValue(previewClock,nextPreview,now);setUrgency(preview,nextPreview-now);};
     locate.onclick=()=>{if(!navigator.geolocation){status.textContent=t('invalid');return;}
       locate.disabled=true;locate.dataset.locationAction='capture';navigator.geolocation.getCurrentPosition(pos=>{
         delete locate.dataset.locationAction;
         if(!dialog.open||storeId()!==owner)return;
         coords.value=pos.coords.latitude.toFixed(3)+', '+pos.coords.longitude.toFixed(3);
+      country.value='';
         if(!config&&root.tzlookup(pos.coords.latitude,pos.coords.longitude)==='Europe/Istanbul')
           method.querySelector('[value="Turkey"]').checked=true;
         status.textContent='';locate.disabled=false;show();
@@ -396,13 +442,13 @@
       try{localStorage.removeItem(owner);localStorage.removeItem(owner+'.last');}catch{status.textContent=t('writeFail');return;}
       if(config?.audioKey)recording(owner,config.audioKey,'delete').catch(()=>{});
       notice.hidden=true;config=null;cache=null;dialog.close();render();};
-    const footer=el('footer');footer.append(save,forget);
+    const footer=el('footer');modalSermon=makeSermonButton();footer.append(save,modalSermon,forget);
     dialog.append(preview,location,mode,sources,fileField,morning,credit,listen,hint,notify,status,footer);
-    dialog.addEventListener('close',()=>{stopAudio();updatePreview=null;
+    dialog.addEventListener('close',()=>{stopAudio();updatePreview=null;modalSermon=undefined;
       audio.removeEventListener('play',syncListen);audio.removeEventListener('pause',syncListen);audio.removeEventListener('ended',syncListen);
       dialog.remove();modal=null;scheduleTimers();
       if(!trigger.disabled&&storeId()===owner)trigger.focus({preventScroll:true});});
-    doc.body.append(dialog);dialog.showModal();show();scheduleTimers();
+    doc.body.append(dialog);dialog.showModal();show();syncSermon(Date.now());scheduleTimers();
   }
   open.onclick=event=>{event.stopPropagation();if(!face.inert)settings(open);};
   if(settingsOpen)settingsOpen.onclick=()=>settings(settingsOpen);
@@ -428,6 +474,7 @@
   function visibilityChanged(){if(!doc.hidden)resume();scheduleTimers();}
   new MutationObserver(visibilityChanged).observe(face,{attributes:true,attributeFilter:['inert']});
   doc.addEventListener('visibilitychange',visibilityChanged);
+  doc.addEventListener('DOMContentLoaded',()=>syncSermon(Date.now()),{once:true});
   root.addEventListener('pageshow',visibilityChanged);
   root.addEventListener('pagehide',()=>{stopTimers();stopAudio();});reload();
 })(globalThis);
