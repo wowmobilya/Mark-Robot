@@ -533,7 +533,16 @@
       ['On supported devices, floor tracking keeps the design at 1:1 scale. In manual preview, drag the piece or use two fingers to resize and rotate it. Manual scale is approximate.','على الأجهزة الداعمة، يحافظ تتبّع الأرضية على حجم التصميم بنسبة ١:١. في المعاينة اليدوية اسحب القطعة، أو استخدم إصبعين لتكبيرها وتدويرها. المقياس اليدوي تقريبي.','Desteklenen cihazlarda zemin takibi tasarımı 1:1 ölçekte tutar. Manuel önizlemede parçayı sürükleyin veya iki parmakla boyutlandırıp döndürün. Manuel ölçek yaklaşıktır.','Sur les appareils compatibles, le suivi du sol conserve l’échelle 1:1. En aperçu manuel, déplacez le meuble ou utilisez deux doigts pour le redimensionner et le faire pivoter. L’échelle manuelle est approximative.','На совместимых устройствах отслеживание пола сохраняет масштаб 1:1. В ручном просмотре перетаскивайте модель, меняйте её размер и поворачивайте двумя пальцами. Масштаб ручного просмотра приблизительный.']
     ]
   };
+  const cad425={
+      intro:['Mark CAD now groups controls by design stage.','تجمع واجهة مارك كاد الأدوات بحسب مرحلة التصميم.','Mark CAD araçları tasarım aşamasına göre gruplar.','Mark CAD regroupe les commandes par étape de conception.','Mark CAD группирует инструменты по этапам проектирования.'],
+      entries:[
+        ['Drawing assistant','مساعد الرسم','Çizim asistanı','Assistant de dessin','Помощник чертежа'],
+        ['Find parts missing thickness or material and jump to their properties.','يحدد المساعد القطع التي ينقصها السمك أو الخامة ويفتح خصائصها.','Kalınlığı veya malzemesi eksik parçaları bulup özelliklerini açın.','Repérez les pièces sans épaisseur ou matériau et ouvrez leurs propriétés.','Найдите детали без толщины или материала и откройте их свойства.'],
+        ['View in your room','عرض في غرفتك','Odanda görüntüle','Voir dans votre pièce','Просмотр в комнате'],
+        ['On phones with WebXR anchor support, furniture follows its tracked floor position as you move.','على الهواتف الداعمة لمراسي WebXR، تتبع القطعة موضعها المثبّت على أرض الغرفة أثناء تحرّكك.','WebXR sabitlemeyi destekleyen telefonlarda mobilya, hareket ederken zemindeki konumunu korur.','Sur les téléphones compatibles avec les ancres WebXR, le meuble reste ancré au sol pendant vos déplacements.','На телефонах с поддержкой якорей WebXR мебель сохраняет положение на полу, пока вы перемещаетесь.']
+      ]};
   const releases={
+    '425':{main:cad425,admin:cad425},
     '424':{main:roomFix424,admin:roomFix424},
     '423':{main:roomGuest423,admin:roomGuest423},
     '422':{main:roomPhotos422,admin:roomPhotos422},

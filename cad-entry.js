@@ -53,6 +53,15 @@
      const cloud=root.WFCloud.getSnapshot(),actor=root.WFAccountAccess.service.getSnapshot().currentAccount;
      return JSON.stringify([cloud.workspaceId,cloud.userId,actor.id]);
    },getWorkspaceId:()=>root.WFCloud?.getSnapshot?.().workspaceId||'',getProducts:products,canPrepareRecipe,privateCopies,
+   async canAskCompany(){
+     if(!canFile('assistant.view')||!canFile('manufacturing.view'))return false;
+     return (await request('cad.aiStatus')).configured===true;
+   },
+   async askCompany({requestId,question,lang,context,signal}){
+     const check=()=>{if(signal?.aborted||!canFile('assistant.view')||!canFile('manufacturing.view'))throw denied();};
+     const result=await request('cad.ask',{requestId,question,lang,context},{assertAuthorized:check,signal});
+     return result.answer;
+   },
    subscribe(callback){
     const events=['wf-cloud-session-change','wf-account-access-change'];for(const event of events)root.addEventListener(event,callback);
     const observer=new MutationObserver(callback);observer.observe(doc.documentElement,{attributes:true,attributeFilter:['data-wf-account-state']});

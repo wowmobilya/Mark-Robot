@@ -22,6 +22,8 @@ create table if not exists wow_assist.requests (
   primary key(workspace,actor,request_id)
 );
 create index if not exists wow_ai_daily on wow_assist.requests(workspace,started_at);
+alter table wow_assist.requests drop constraint if exists requests_mode_check;
+alter table wow_assist.requests add constraint requests_mode_check check (mode in ('search','checks','report','chat','cad'));
 create index if not exists wow_ai_failures on wow_assist.requests(workspace,finished_at) where state='failed';
 create index if not exists wow_ai_pending on wow_assist.requests(started_at) where state='pending';
 create table if not exists wow_assist.answers (
@@ -85,7 +87,13 @@ declare
   w uuid=(ctx->>'workspaceId')::uuid; mode text=spec->>'mode'; source text=spec->>'source';
   term text=spec->>'query'; month_start date; feed jsonb; evidence jsonb;
 begin
-  if mode in ('search','checks') then
+  if mode='cad' then
+    if w::text is distinct from spec->>'companyWorkspace' or not wow_fin.can(ctx,'manufacturing.view') then
+      raise exception using message='ACCESS_DENIED'; end if;
+    -- The private drawing stays on the device. The Edge supplies only the hash of the reviewed summary.
+    if coalesce(spec->>'contextHash','') !~ '^[a-f0-9]{64}$' then raise exception using message='INVALID_ASSISTANT_INPUT'; end if;
+    evidence=jsonb_build_object('rows',jsonb_build_array(spec->>'contextHash'),'more',false);
+  elsif mode in ('search','checks') then
     if source is null or source not in ('all','products','invoices','customers') or
        (mode='search' and (term is null or length(btrim(term)) not between 2 and 80)) then
       raise exception using message='INVALID_ASSISTANT_INPUT'; end if;

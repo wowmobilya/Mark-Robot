@@ -82,6 +82,30 @@ test('PostgreSQL scopes evidence, computes exact reports and enforces metering, 
   await store(w,owner,'settings',{id:'cashbox-entry/test',date:'2026-11-20',type:'test',legs:[
     {currency:'USD',units:'999999999999999'},{currency:'USD',units:'-1'},{currency:'EUR',units:'-42'}],note:'secret-price-912'});
   const reject=(promise,code)=>assert.rejects(promise,e=>e.message===code);
+  const cadUser=await account('cadworker',w,['manufacturing.view','assistant.view']);
+  let cadCalls=0;
+  const cadOptions={apiKey:'company-test-only-fixture',model:'company-model',receiptKey:receiptKey.toString('hex'),
+    company:{org:'org-example',project:'proj_workshop'},fetch:async(url,options)=>{
+      cadCalls++;assert.equal(url,'https://api.openai.com/v1/responses');
+      assert.equal(options.headers['OpenAI-Organization'],'org-example');assert.equal(options.headers['OpenAI-Project'],'proj_workshop');
+      const input=JSON.parse(options.body);assert.equal(input.store,false);assert.equal(input.model,'company-model');
+      return Response.json({status:'completed',output:[{type:'message',role:'assistant',content:[{type:'output_text',text:'{"answer":"Choose a furniture template."}'}]}]});
+    }};
+  const cadProvider=createAssistantProvider(cadOptions);
+  const cadActions=createAssistantActions({moduleRpc,provider,cadProvider,companyWorkspace:w});
+  const cadBody={requestId:randomUUID(),question:'Where do I begin?',lang:'en',
+    context:{stage:'draw',partCount:0,missingMaterial:0,missingThickness:0,view:2,selectedDimensionsMm:null}};
+  const ask=(actor,body=cadBody)=>cadActions['cad.ask']({actor,body});
+  await reject(ask(outsider),'ACCESS_DENIED');await reject(ask(basic),'ACCESS_DENIED');
+  await reject(ask(cadUser,{...cadBody,workspaceId:other}),'INVALID_ASSISTANT_INPUT');
+  await reject(ask(cadUser,{...cadBody,context:{...cadBody.context,names:['private']}}),'INVALID_ASSISTANT_INPUT');
+  assert.equal(cadCalls,0);
+  assert.equal((await ask(cadUser)).answer,'Choose a furniture template.');
+  assert.equal((await ask(cadUser)).answer,'Choose a furniture template.');assert.equal(cadCalls,1);
+  await reject(ask(cadUser,{...cadBody,question:'Another question?'}),'IDEMPOTENCY_MISMATCH');
+  const unbound=createAssistantActions({moduleRpc,provider,cadProvider:createAssistantProvider({...cadOptions,company:{project:'proj_workshop'}}),companyWorkspace:w});
+  await reject(unbound['cad.ask']({actor:cadUser,body:cadBody}),'AI_NOT_CONFIGURED');
+  assert.equal(cadCalls,1);
   const search={mode:'search',source:'all',query:'oak'};
   await reject(none.call('assistant.status'),'ACCESS_DENIED');
   const noRights=await basic.call('assistant.status');assert(Object.values(noRights.sources).every(v=>v===false));
@@ -110,7 +134,7 @@ test('PostgreSQL scopes evidence, computes exact reports and enforces metering, 
   await reject(viewer.call('assistant.generate',{...req,focus:'different'}),'IDEMPOTENCY_MISMATCH');
   await reject(viewer.call('assistant.generate',{...req,requestId:randomUUID(),refs:['E12']}),'INVALID_ASSISTANT_INPUT');assert.equal(calls,1);
   const status=await viewer.call('assistant.status');assert.equal(status.usedToday,1);assert(status.provider.lastSuccessAt);
-  let ledger=(await db.query('select row_to_json(r)::text text from wow_assist.requests r')).rows;
+  let ledger=(await db.query('select row_to_json(r)::text text from wow_assist.requests r where actor=$1',[viewer.userId])).rows;
   assert.equal(ledger.length,1);assert.doesNotMatch(ledger[0].text,/oak|secret-price|Showroom|Private client|"notes"/i);
   const {rows:[receipt]}=await db.query(`select a.sealed,r.request_hash from wow_assist.answers a
     join wow_assist.requests r using(workspace,actor,request_id)

@@ -115,7 +115,29 @@
     const scanHints={ar:'حرّك الهاتف ببطء فوق مساحة خالية من الأرض.',en:'Move the phone slowly over a clear floor area.',tr:'Telefonu boş zemin üzerinde yavaşça hareket ettirin.',fr:'Déplacez lentement le téléphone au-dessus du sol dégagé.',ru:'Медленно перемещайте телефон над свободным полом.'};
     const hint=document.createElement('span'),scanHint=scanHints[lang]||scanHints.en;
     hint.textContent=scanHint;panel.append(hint);
-    let session,drawing,hit,previous,placed,gl;
+    let session,drawing,hit,previous,placed,gl,anchor;
+    let placementVersion=0,placeRequested=false;
+    function releaseAnchor(){
+      placementVersion++;
+      anchor?.delete();
+      anchor=undefined;
+    }
+    function place(result){
+      releaseAnchor();
+      placed=previous;
+      transform.x=transform.z=0;
+      const version=placementVersion;
+      if(result.createAnchor){
+        result.createAnchor().then(next=>{
+          if(version===placementVersion)anchor=next;
+          else next.delete();
+        }).catch(()=>{}); // Keep the measured floor pose on devices without anchors.
+      }
+    }
+    function upright(matrix){
+      const yaw=Math.atan2(matrix[8],matrix[10]),c=Math.cos(yaw),s=Math.sin(yaw);
+      return new Float32Array([c,0,-s,0,0,1,0,0,s,0,c,0,matrix[12],matrix[13],matrix[14],1]);
+    }
     for(const [key,label,step] of [['x',words[6],.1],['z',words[7],.1],['yaw',words[2],Math.PI/12]]){
       for(const direction of [-1,1])control(label+(direction<0?' −':' +'),key+(direction<0?'-':'+'),()=>{
         transform[key]+=direction*step;
@@ -124,9 +146,9 @@
     control(words[4],'reset',()=>Object.assign(transform,{yaw:0,scale:1,x:0,z:0}));control(words[5],'end',()=>session?.end());
     overlay.append(panel);overlay.addEventListener('beforexrselect',e=>{if(panel.contains(e.target))e.preventDefault();});update();
     overlay.style.visibility="hidden";document.body.append(overlay);
-    const cleanup=()=>{hit?.cancel();drawing?.close();gl?.getExtension('WEBGL_lose_context')?.loseContext();overlay.remove();button.disabled=false;status.textContent='';};
+    const cleanup=()=>{releaseAnchor();hit?.cancel();drawing?.close();gl?.getExtension('WEBGL_lose_context')?.loseContext();overlay.remove();button.disabled=false;status.textContent='';};
     try{
-      session=await navigator.xr.requestSession('immersive-ar',{requiredFeatures:['hit-test'],optionalFeatures:['dom-overlay','local-floor'],domOverlay:{root:overlay}});
+      session=await navigator.xr.requestSession('immersive-ar',{requiredFeatures:['hit-test'],optionalFeatures:['dom-overlay','local-floor','anchors'],domOverlay:{root:overlay}});
       session.addEventListener('end',cleanup,{once:true});if(session.domOverlayState)overlay.style.visibility="visible";
       gl=document.createElement('canvas').getContext('webgl',{alpha:true,xrCompatible:true});
       if(!gl)throw Error('WebGL unavailable');await gl.makeXRCompatible();
@@ -136,30 +158,35 @@
       let stableAt=0,stablePoint=null;
       hit=await session.requestHitTestSource({space:await session.requestReferenceSpace('viewer')});
       drawing=renderer(gl,parts);
-      session.addEventListener('select',()=>{if(previous){placed=new Float32Array(previous);transform.x=transform.z=0;}});
+      session.addEventListener('select',()=>{placeRequested=true;});
       function renderFrame(time,frame){
         session.requestAnimationFrame(renderFrame);
         const camera=frame.getViewerPose(reference);
         previous=undefined;
-        for(const result of frame.getHitTestResults(hit)){
+        let candidate;
+        for(const result of camera?frame.getHitTestResults(hit):[]){
           const pose=result.getPose(reference);
           const matrix=pose?.transform.matrix;
           if(!matrix||matrix[5]<.94||(floor&&Math.abs(matrix[13])>.22))continue;
-          const angle=Math.atan2(matrix[8],matrix[0]),c=Math.cos(angle),s=Math.sin(angle);
-          previous=new Float32Array([c,0,-s,0,0,1,0,0,s,0,c,0,matrix[12],matrix[13],matrix[14],1]);
+          previous=upright(matrix);
+          candidate=result;
           break;
         }
+        if(placeRequested && candidate)place(candidate);
+        placeRequested=false;
         if(floor&&!placed){
           if(!previous)stablePoint=null;
           else if(!stablePoint||Math.hypot(previous[12]-stablePoint[12],previous[13]-stablePoint[13],previous[14]-stablePoint[14])>.07){
             stablePoint=previous;stableAt=time;
-          }else if(time-stableAt>=850)placed=previous;
+          }else if(time-stableAt>=850)place(candidate);
         }
-        const guidance=placed?'':previous?words[1]:scanHint;
+        const trackedPose=anchor?frame.getPose(anchor.anchorSpace,reference):null;
+        const modelPose=anchor?(trackedPose&&upright(trackedPose.transform.matrix)):(placed||previous);
+        const guidance=placed&&modelPose?'':previous&&!placed?words[1]:scanHint;
         if(hint.textContent!==guidance)hint.textContent=guidance;
         gl.bindFramebuffer(gl.FRAMEBUFFER,layer.framebuffer);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-        if(camera && (placed || previous))for(const view of camera.views){
-          const vp=layer.getViewport(view);gl.viewport(vp.x,vp.y,vp.width,vp.height);drawing.draw(view,adjustedPose(placed||previous,transform));
+        if(camera && modelPose)for(const view of camera.views){
+          const vp=layer.getViewport(view);gl.viewport(vp.x,vp.y,vp.width,vp.height);drawing.draw(view,adjustedPose(modelPose,transform));
         }
       }
       session.requestAnimationFrame(renderFrame);
@@ -389,6 +416,13 @@
   const button=document.createElement('button'),status=document.createElement('span');
   button.type='button';button.textContent='عرض في غرفتي';button.title='اعرض الموديل بالحجم الحقيقي على أرضية الغرفة';
   status.setAttribute('role','status');bar.append(button,status);
+  const manual=document.createElement('button');
+  manual.type='button';manual.textContent='معاينة تقريبية بالكاميرا';
+  manual.onclick=()=>{
+    if(button.disabled)return;
+    try{button.disabled=true;cameraView(standalone?received:model());}
+    catch(error){button.disabled=false;status.textContent=error.message;}
+  };
   let received;
   if(!standalone){
     const lang=()=>document.documentElement.lang.split('-')[0]||'ar';
@@ -398,7 +432,7 @@
     new MutationObserver(update).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});bar.append(movie);
     movie.onclick=async()=>{
       try{
-        const {openAssemblyVideo}=await import('../../cad-assembly-video.mjs?v=405');
+        const {openAssemblyVideo}=await import('../../cad-assembly-video.mjs?v=425');
         const spec=model(),mesh=orbitMesh(spec,spec.cadBases),names=new Map(spec.parts.map(p=>[p.id,p.name||p.label||p.id]));
         const originalScope=designerFilingScope(),title=spec.name||spec.parameters?.name||'Mark Designer';
         openAssemblyVideo({lang:lang(),title,guard:()=>movie.isConnected&&designerFilingScope()===originalScope,save:async(blob,filename)=>{const link=document.createElement('a');link.download=filename;await downloadLink(link,title,blob,originalScope);},parts:mesh.parts.map(p=>({id:p.id,name:names.get(p.id)})),
@@ -717,7 +751,11 @@
       if(navigator.xr&&await navigator.xr.isSessionSupported('immersive-ar').catch(()=>false)){
         status.textContent='وجّه الكاميرا نحو سطح أفقي ثم المسه لوضع الموديل.';
         try{await webXR(sceneParts(orbitMesh(spec,spec.cadBases)),button,status);return;}
-        catch(error){if(error.name==='NotAllowedError')throw error;}
+        catch(error){
+          if(error.name==='NotAllowedError')throw error;
+          if(!manual.isConnected)bar.append(manual);
+          throw Error('تعذّر بدء تتبّع الأرضية. افتح الصفحة في متصفح يدعم الواقع المعزز ثم أعد المحاولة.');
+        }
       }
       cameraView(spec);status.textContent='';
     }catch(error){button.disabled=false;status.textContent=error.name==='NotAllowedError'?'اسمح بالكاميرا والواقع المعزز ثم أعد المحاولة.':error.message;}

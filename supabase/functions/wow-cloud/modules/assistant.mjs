@@ -71,7 +71,19 @@ function receiptState(result){
   if(!['cached','reserved'].includes(result?.state))throw badServer();
   return result.state;
 }
-export function createAssistantActions({moduleRpc,provider=createAssistantProvider()}){
+function checkedCadContext(context){
+  const keys=['stage','partCount','missingThickness','missingMaterial','selectedDimensionsMm','view'];
+  if(!context||Object.keys(context).length!==keys.length||!keys.every(k=>Object.hasOwn(context,k)))throw bad();
+  const {stage,partCount,missingThickness,missingMaterial,selectedDimensionsMm,view}=context;
+  if(!Number.isSafeInteger(partCount)||partCount<0||partCount>256||![2,3,5].includes(view)||
+      ![missingThickness,missingMaterial].every(n=>Number.isSafeInteger(n)&&n>=0&&n<=partCount)||
+      (selectedDimensionsMm!==null&&(!partCount||!Array.isArray(selectedDimensionsMm)||![2,3].includes(selectedDimensionsMm.length)||
+        !selectedDimensionsMm.every(n=>Number.isFinite(n)&&n>0&&n<=2000000))))throw bad();
+  const expected=!partCount?'draw':missingThickness||missingMaterial?'edit':view===2?'view':'output';
+  if(stage!==expected)throw bad();
+  return {stage,partCount,missingThickness,missingMaterial,selectedDimensionsMm,view};
+}
+export function createAssistantActions({moduleRpc,provider=createAssistantProvider(),cadProvider,companyWorkspace}){
   async function call(actor,action,data={}){
     try{return await moduleRpc('wow_assistant_service',action,{...data,...context(actor)});}
     catch(err){
@@ -117,7 +129,46 @@ export function createAssistantActions({moduleRpc,provider=createAssistantProvid
     const answer=validateNotes(await provider.open(released.sealed,binding),spec.mode,refs);
     return {requestId,fingerprint,answer,cached};
   }
+  function cadReady(){
+    return cadProvider?.configured===true&&typeof companyWorkspace==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(companyWorkspace);
+  }
+  async function cadStatus({actor}){
+    if(!cadReady())return {configured:false};
+    await call(actor,'inspect',{spec:{mode:'cad',companyWorkspace,contextHash:'0'.repeat(64)}});
+    return {configured:true};
+  }
+  async function cadAsk({body,actor}){
+    if(!cadReady())throw failure('AI_NOT_CONFIGURED',503);
+    if(Object.keys(body).some(k=>!['action','requestId','question','lang','context'].includes(k)))throw bad();
+    const identity=context(actor),requestId=uuid(body.requestId),lang=choice(body.lang,langs);
+    const question=cleanExcerpt(short(body.question,240)),drawing=checkedCadContext(body.context);
+    const spec={mode:'cad',companyWorkspace,contextHash:await hash(drawing)};
+    const {fingerprint}=await call(identity,'inspect',{spec});
+    if(!digestRE.test(fingerprint))throw badServer();
+    const requestHash=await hash(['cad-v1',spec,lang,question]),args={spec,requestId,requestHash,fingerprint,selected:[1]};
+    const binding=JSON.stringify(['cad-v1',companyWorkspace,identity.userId,identity.sessionId,requestId,requestHash]);
+    const reserved=await call(identity,'reserve',{...args,model:cadProvider.model});
+    if(receiptState(reserved)==='reserved'){
+      const lease=uuid(reserved.lease);
+      let usage,sealed;
+      try{
+        const result=await cadProvider.explainCad({lang,question,context:drawing});
+        usage=result.usage;sealed=await cadProvider.seal(result.answer,binding);
+      }catch(error){
+        const code=settlementCodes.has(error?.code)?error.code:'AI_RESULT_UNAVAILABLE';
+        await call(identity,'settle',{requestId,lease,code,...(error?.usage||usage||{})});
+        throw failure(code,statusByCode[code]);
+      }
+      await call(identity,'settle',{requestId,lease,sealed,...usage});
+    }
+    const released=await call(identity,'release',args);
+    if(receiptState(released)!=='cached'||released.fingerprint!==fingerprint)throw badServer();
+    const answer=await cadProvider.open(released.sealed,binding);
+    if(typeof answer!=='string'||!answer.trim()||answer.length>1600)throw badServer();
+    return {answer};
+  }
   return {
+    'cad.aiStatus':cadStatus,'cad.ask':cadAsk,
     'assistant.status':async({actor})=>{
       const state=await call(actor,'status',{model:provider.model});
       return {sources:state.sources,dailyLimit:state.dailyLimit,usedToday:state.usedToday,

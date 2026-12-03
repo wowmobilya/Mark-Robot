@@ -68,7 +68,7 @@ test('validated actions ignore forged actor, query schema, endpoint, system and 
   const ids={userId:'02020202-0000-4000-8000-000000000001',sessionId:'02020202-0000-4000-8000-000000000002'};
   let seen;
   const actions=createAssistantActions({moduleRpc:async(fn,action,data)=>{seen={fn,action,data};return {sources:{},dailyLimit:12,usedToday:0};}});
-  assert.deepEqual(Object.keys(actions).sort(),['assistant.generate','assistant.inspect','assistant.rooms','assistant.status']);
+  assert.deepEqual(Object.keys(actions).sort(),['assistant.generate','assistant.inspect','assistant.rooms','assistant.status','cad.aiStatus','cad.ask']);
   const status=await actions['assistant.status']({actor:ids,body:{sessionId:'forged',userId:'forged',code:'AI_BUSY',model:'arbitrary',sealed:'untrusted'}});
   assert.deepEqual(seen,{fn:'wow_assistant_service',action:'status',data:{model:null,...ids}});assert.equal(status.provider.configured,false);
   assert.throws(()=>assistantSpec({mode:'report',month:'2026-13'}));

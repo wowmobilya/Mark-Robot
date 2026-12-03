@@ -5,7 +5,7 @@ const path=require('node:path');
 const {chromium,webkit}=require('playwright');
 const root=path.resolve(__dirname,'..');
 const scripts=['cad-core.js','cad-copy.js','cad-workspace.js'];
-async function fixture(t,{width=1100,height=850,language='en',capability=false,cloud=false,drawerOpen=true,canvasRoute=false}={}){
+async function fixture(t,{width=1100,height=850,language='en',capability=false,cloud=false,drawerOpen=true,canvasRoute=false,companyAi=false}={}){
   const engine=process.env.BROWSER_ENGINE==='webkit'?webkit:chromium;
   const browser=await engine.launch(engine===chromium?{executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium'}:{});
   t.after(()=>browser.close());
@@ -20,7 +20,7 @@ async function fixture(t,{width=1100,height=850,language='en',capability=false,c
     return route.fulfill({contentType:'text/html',body:'<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="cad-workspace.css"><link rel="stylesheet" href="cad-photo-ui.css"><link rel="stylesheet" href="cad-vector-ui.css"></head><body style="margin:0"><div id="cad"></div>'+scripts.map(s=>'<script src="'+s+'"></script>').join('')+'</body></html>'});
   });
   await page.goto('https://cad.invalid/');
-  await page.evaluate(({language,capability,cloud,canvasRoute})=>{
+  await page.evaluate(({language,capability,cloud,canvasRoute,companyAi})=>{
     window.company='aa';window.scope='owner';window.payloads=[];
     window.cloudCalls=[];
     async function cloudCall(kind,payload,guard){
@@ -35,6 +35,9 @@ async function fixture(t,{width=1100,height=850,language='en',capability=false,c
       host.replaceWith(page);page.append(host);
     }
     window.space=WFCadWorkspace.mount(host,{language,adapter:{
+      ...(companyAi?{askCompany:async({question,lang,context})=>{
+        window.payloads.push({question,lang,context});return 'Check the selected thickness.';
+      }}:{}),
       ...(canvasRoute?{onBack:()=>{window.leftDrawing=true;}}:{}),
       getScope:()=>window.scope,getWorkspaceId:()=>window.company,subscribe(fn){window.refresh=fn;return()=>{window.refresh=null;};},
       ...(cloud?{privateCopies:{
@@ -63,7 +66,7 @@ async function fixture(t,{width=1100,height=850,language='en',capability=false,c
         guard.assertAuthorized();window.payloads.push(value);
       }
     }});
-  },{language,capability,cloud,canvasRoute});
+  },{language,capability,cloud,canvasRoute,companyAi});
   if(drawerOpen&&!await page.locator('.cad-command-drawer').evaluate(node=>node.open))await page.locator('.cad-command-drawer > summary').click();
   return page;
 }
@@ -76,6 +79,37 @@ test('quick drawing commands work immediately while Flutter is unavailable',asyn
   await dialog.getByRole('button',{name:await btn(p,'circle').first().getAttribute('aria-label'),exact:true}).click();
   await p.locator('.cad-board [data-cad-shape=circle]').waitFor();
   assert.equal(await p.locator('.cad-board [data-cad-shape]').count(),1);
+});
+test('CAD stage assistant routes an Arabic phone draft to its first missing property',async t=>{
+  const p=await fixture(t,{width:390,height:844,canvasRoute:true,language:'ar'});
+  await p.route('**/modules/cad/advisor.mjs*',r=>r.fulfill({path:path.join(root,'modules/cad/advisor.mjs'),contentType:'text/javascript'}));
+  await btn(p,'stageAdvisor').click();
+  const dialog=p.getByRole('dialog',{name:'مساعد مراحل التصميم'});
+  assert.match(await dialog.innerText(),/ابدأ برسم قطعة/);
+  assert.equal(await dialog.locator('textarea').isDisabled(),true);
+  await dialog.getByRole('button',{name:'إغلاق'}).click();
+  await btn(p,'panel').first().click();
+  const drawer=p.locator('.cad-command-drawer');
+  if(!await drawer.evaluate(n=>n.open))await drawer.locator(':scope > summary').click();
+  await btn(p,'stageAdvisor').click();
+  assert.match(await dialog.innerText(),/أكمل سماكة القطع/);
+  await dialog.getByRole('button',{name:'فتح خصائص القطعة'}).click();
+  assert.equal(await p.locator('[data-cad-field=thickness]').evaluate(el=>el===document.activeElement),true);
+});
+test('CAD stage assistant sends a reviewed question only to the company adapter',async t=>{
+  const p=await fixture(t,{width:1024,height:768,companyAi:true});
+  await p.route('**/modules/cad/advisor.mjs*',r=>r.fulfill({path:path.join(root,'modules/cad/advisor.mjs'),contentType:'text/javascript'}));
+  await btn(p,'panel').first().click();
+  await btn(p,'designHelp').click();
+  const dialog=p.getByRole('dialog',{name:'Design stage assistant'});
+  await dialog.getByLabel('Ask company AI about the drawing').fill('What is missing?');
+  assert.deepEqual(await p.evaluate(()=>payloads),[]);
+  await dialog.getByRole('button',{name:'Send question'}).click();
+  await dialog.getByText('Check the selected thickness.').waitFor();
+  const [request]=await p.evaluate(()=>payloads);
+  assert.equal(request.question,'What is missing?');assert.equal(request.lang,'en');
+  assert.deepEqual(Object.keys(request.context).sort(),['missingMaterial','missingThickness','partCount','selectedDimensionsMm','stage','view']);
+  assert.equal(request.context.stage,'edit');assert.equal(request.context.partCount,1);
 });
 test('CAD downloads a paginated Arabic model booklet with model dimensions and authored instructions',async t=>{
   const p=await fixture(t,{language:'ar'});
@@ -1510,7 +1544,11 @@ test('company drawing starts with direct panel, template and photo actions and o
     await btn(p,'startFurniture').tap();
     assert.equal(await drawer.evaluate(n=>n.open),true);
     assert.ok(await p.locator('dialog.cad-catalog-picker[open] input[type=search]').evaluate(n=>n===document.activeElement));
-    await p.keyboard.press('Escape');await p.evaluate(()=>{ if(navigator.mediaDevices)navigator.mediaDevices.getUserMedia=async()=>{throw new Error('fixture');}; });
+    await p.keyboard.press('Escape');
+    await p.locator('dialog.cad-catalog-picker').waitFor({state:'hidden'});
+    assert.equal(await drawer.evaluate(n=>n.open),true);
+    await drawer.locator('.cad-drawer-header [data-cad-action=closeToolPanel]').tap();
+    await p.evaluate(()=>{ if(navigator.mediaDevices)navigator.mediaDevices.getUserMedia=async()=>{throw new Error('fixture');}; });
     await btn(p,'startPhoto').tap();await p.locator('dialog.cad-camera[open]').waitFor();
     await p.locator('dialog.cad-camera [data-cad-action="cancel"]').click();
     await btn(p,'startPanel').tap();assert.equal(await p.locator('[data-cad-shape="panel"]').count(),1);
@@ -1534,7 +1572,7 @@ test('empty drawing greets with Mark and clears the face as soon as sketching st
   const page=await fixture(t,{width:390,language:'ar'});
   const face=page.locator('.cad-welcome-face');
   const title=page.locator('.cad-welcome-title');
-  assert.equal(await title.innerText(),'مارك كاد');
+  assert.equal(await title.innerText(),await page.evaluate(()=>WFCadCopy.ar.title));
   assert.ok(await title.locator('svg').isVisible());
   assert.ok(await face.isVisible());
   const size=await face.boundingBox();assert.ok(size.width>=150 && size.width<=260);
@@ -1795,7 +1833,7 @@ test('3D and 5D frame every positioned component while keeping each finish on it
 test('sofa diagram tracks manual dimensions and applies proportional seat suggestions only on request',async t=>{
   const p=await fixture(t,{language:'ar',width:390});
   await openSeatingFamily(p,'sofa');
-  const dialog=p.locator('dialog'),field=name=>dialog.locator('[data-cad-field="sofa'+name+'"]');
+  const dialog=p.locator('dialog.cad-plan-workbench[open]'),field=name=>dialog.locator('[data-cad-field="sofa'+name+'"]');
   const seats=dialog.locator('[data-sofa-component="seat"]');
   assert.equal(await seats.count(),3);
   assert.equal(await dialog.locator('[data-sofa-component="arm"]').count(),2);
@@ -2603,6 +2641,33 @@ test('CAD tool sections expose file and shortcut controls in portrait RTL and la
     assert.ok(await page.locator('[data-cad-shape=circle]').count()>0);
   }
 });
+test('all drawing stages and panel controls fit without horizontal scrolling',async t=>{
+  for(const [width,height,language] of [[320,568,'ar'],[760,390,'fr'],[1024,768,'ru'],[1440,900,'en']]){
+    const page=await fixture(t,{width,height,language,canvasRoute:true,drawerOpen:false});
+    const drawer=page.locator('.cad-command-drawer'),handle=drawer.locator(':scope > summary');
+    await handle.click();
+    const panel=drawer.locator('.cad-command-panel');
+    for(const selector of ['.cad-workflow-stages','.cad-drawer-header']){
+      const row=panel.locator(selector);
+      const visible=await row.evaluate(el=>{
+        const bounds=el.getBoundingClientRect();
+        return el.scrollWidth<=el.clientWidth+1&&[...el.querySelectorAll('button')].every(button=>{
+          const box=button.getBoundingClientRect();
+          return box.left>=bounds.left-1&&box.right<=bounds.right+1&&box.height>=44;
+        });
+      });
+      assert.ok(visible,selector+' '+width);
+    }
+    const grip=panel.locator('.cad-panel-grip');
+    await grip.focus();await grip.press('ArrowDown');
+    const placed=await panel.boundingBox();
+    assert.ok(placed.x>=0&&placed.y>=0&&placed.x+placed.width<=width+1&&placed.y+placed.height<=height+1,JSON.stringify(placed));
+    await panel.locator('.cad-panel-reset').click();
+    assert.equal(await panel.evaluate(e=>e.classList.contains('cad-panel-placed')),false);
+    await panel.locator('.cad-drawer-header [data-cad-action=closeToolPanel]').click();
+    assert.ok(await handle.evaluate(e=>document.activeElement===e));
+  }
+});
 test('CAD foam layers and elastic belt cuts survive project download and reopen',async t=>{
   const p=await fixture(t);
   await btn(p,'panel').click();
@@ -2904,7 +2969,13 @@ test('assembly video edits the current model order and exports a decodable progr
   await steps.waitFor();assert.equal(await steps.locator('option').count(),2);
   await steps.selectOption('1');await dialog.getByRole('button',{name:'Up',exact:true}).click();
   await dialog.locator('input').fill('Fit circle');assert.match(await steps.locator('option').first().textContent(),/Fit circle/);
-  const [download]=await Promise.all([p.waitForEvent('download'),dialog.getByRole('button',{name:/Export video/}).click()]);
+  const exportButton=dialog.getByRole('button',{name:/Export video/});
+  if(!await p.evaluate(()=>typeof MediaRecorder!=='undefined'&&!!HTMLCanvasElement.prototype.captureStream)){
+    assert.equal(await exportButton.isDisabled(),true);
+    assert.match(await dialog.getByRole('status').innerText(),/recording is unavailable/i);
+    return;
+  }
+  const [download]=await Promise.all([p.waitForEvent('download',{timeout:35000}),exportButton.click()]);
   assert.match(download.suggestedFilename(),/-assembly\.(mp4|webm)$/);
   const bytes=await require('node:fs/promises').readFile(await download.path());assert.ok(bytes.length>2048);
   const decoded=await p.evaluate(async({data,type})=>{

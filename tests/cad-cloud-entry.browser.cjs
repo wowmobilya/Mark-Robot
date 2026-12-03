@@ -28,6 +28,11 @@ after(async()=>{await browser?.close();await db?.close();});
 const button=(page,action)=>page.locator('[data-cad-action="'+action+'"]');
 const field=(page,key)=>page.locator('[data-cad-field="'+key+'"]');
 const cloudFile=(page,name)=>page.locator('.cad-cloud-file').filter({has:page.getByText(name,{exact:true})});
+async function openSofaWorkshop(page){
+  await button(page,'templates').click();
+  await page.locator('dialog.cad-catalog-picker[open] [data-cad-action=sofaAssembly]').click();
+  await page.locator('dialog.cad-seating-config[open]').waitFor();
+}
 async function openDrawer(page){
   const drawer=page.locator('.cad-command-drawer');
   if(!await drawer.evaluate(node=>node.open))await drawer.locator('summary').first().click();
@@ -105,6 +110,7 @@ async function fixture(t,{linked=false,shortToken=false,originPage='dashboard',v
       const file=url.pathname.slice(1);
       if(!file)return route.fulfill({contentType:'text/html; charset=utf-8',body:html});
       if(/^cad-[a-z0-9-]+\.mjs$/.test(file))return route.fulfill({contentType:'text/javascript',path:path.join(root,file)});
+      if(file==='modules/cad/advisor.mjs')return route.fulfill({contentType:'text/javascript',path:path.join(root,file)});
       if(scripts.includes(file)||styles.includes(file)||file==='assets/mark-face.svg')return route.fulfill({path:path.join(root,file)});
       return route.abort();
     }
@@ -122,7 +128,9 @@ async function fixture(t,{linked=false,shortToken=false,originPage='dashboard',v
           result={workspaceId,identity:{currentAccount:user.actor,accounts:[user.actor],audit:[]},
             session:{access_token:user.sessionId,refresh_token:user.sessionId,
               expires_at:Math.floor(Date.now()/1000)+(shortToken&&action==='auth.signIn'?10:3600)}};
-        }else if(['files.upload','files.list','files.open'].includes(action))result=await act(user,action,body);
+        }else if(action==='cad.aiStatus'&&user.actor.role==='owner')result={configured:true};
+        else if(action==='cad.ask'&&user.actor.role==='owner')result={answer:'Begin with a template.'};
+        else if(['files.upload','files.list','files.open'].includes(action))result=await act(user,action,body);
         else assert.fail('Unexpected action '+action);
       }catch(e){
         errors.push(action+' '+e.message);return route.fulfill({headers:cors,status:500,json:{ok:false,error:{code:'FIXTURE_ERROR'}}});
@@ -151,6 +159,20 @@ async function fixture(t,{linked=false,shortToken=false,originPage='dashboard',v
   return {workspaceId,page,alice,objects,calls,reads,state,newAccount,delayNext,seed};
 }
 
+test('production CAD adapter checks company availability and reuses the reviewed question receipt',async t=>{
+  const {page,calls}=await fixture(t,{linked:true,viewport:{width:1024,height:768}});
+  await button(page,'stageAdvisor').click();
+  const dialog=page.getByRole('dialog',{name:'Design stage assistant'}),draft=dialog.locator('textarea');
+  await draft.fill('Which tool starts my drawing?');
+  for(let i=0;i<2;i++){
+    await dialog.getByRole('button',{name:'Send question'}).click();
+    await dialog.getByText('Begin with a template.').waitFor();
+  }
+  const sent=calls.filter(r=>r.action==='cad.ask');
+  assert.equal(calls.filter(r=>r.action==='cad.aiStatus').length,1);
+  assert.equal(sent.length,2);assert.equal(sent[0].requestId,sent[1].requestId);
+  assert.deepEqual(Object.keys(sent[0]).sort(),['action','context','lang','question','requestId']);
+});
 test('linked owner saves a private CAD copy to their real account and reopens its exact UTF-8 drawing through My Files',async t=>{
   const {workspaceId,page,alice,objects,calls,reads}=await fixture(t,{linked:true});
   const title='طاولة Atelier';
@@ -274,7 +296,7 @@ test('switching account while files.open is in flight fences the old signed down
 test('CAD back preserves the current drawing on Escape and confirms a dirty browser Back',async t=>{
   const {page}=await fixture(t,{linked:true});
   const back=page.locator('#page-cad [data-cad-action="backToMain"]');
-  await button(page,'closeToolPanel').click();
+  await page.locator('.cad-drawer-header [data-cad-action=closeToolPanel]').click();
   await back.click();
   const dialog=page.getByRole('dialog',{name:'Leave the drawing workspace?'});
   await dialog.waitFor();
@@ -299,7 +321,7 @@ test('CAD back preserves the current drawing on Escape and confirms a dirty brow
 
 test('browser and visible Back unwind nested workshop views and retain pending measurements',async t=>{
   const {page}=await fixture(t,{linked:true});
-  await button(page,'sofaAssembly').click();
+  await openSofaWorkshop(page);
   const sofa=page.locator('dialog.cad-seating-config[open]');
   await sofa.locator('[data-cad-field="sofaWidth"]').fill('2375');
   await sofa.locator('[data-cad-action="seatingPreview5"]').click();
@@ -350,7 +372,7 @@ test('browser Back leaves the compact model inspector and 3D before asking to le
 
 test('an unfinished 3D drawing survives phone browser Back, resume and the exit guard',async t=>{
   const {page}=await fixture(t,{linked:true});
-  await button(page,'closeToolPanel').click();
+  await page.locator('.cad-drawer-header [data-cad-action=closeToolPanel]').click();
   await page.locator('.cad-mode-switch > summary').click();await button(page,'photo3d').click();
   await button(page,'drawPlane').click();
   const points='0, 0\n240, 0\n240, 120';
@@ -415,7 +437,7 @@ test('phone sofa exports a decodable moving turntable without changing the live 
   const canRecord=await page.evaluate(()=>!!HTMLCanvasElement.prototype.captureStream&&['video/mp4;codecs=avc1.42E01E','video/webm;codecs=vp8','video/mp4','video/webm'].some(type=>globalThis.MediaRecorder?.isTypeSupported?.(type)));
   if(!canRecord){t.skip('No native canvas video encoder on this browser');return;}
   page.on('request',r=>requests.push(r.url()));page.on('download',d=>downloads.push(d));
-  await button(page,'sofaAssembly').click();
+  await openSofaWorkshop(page);
   assert.equal(requests.some(url=>url.includes('cad-turntable.mjs')),false);
   await button(page,'seatingPreview3').click();
   const art=page.locator('.cad-seating-solid'),videoButton=button(page,'turntableVideo');
@@ -424,7 +446,8 @@ test('phone sofa exports a decodable moving turntable without changing the live 
   await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
   const snapshot=()=>art.evaluate(canvas=>({angle:canvas.dataset.orbitAngle,pixels:canvas.toDataURL()}));
   const before=await snapshot();
-  const [file]=await Promise.all([page.waitForEvent('download',{timeout:18000}),videoButton.click()]).catch(async error=>{
+  // Both native codecs can take a cold-start interval before their four-second recording.
+  const [file]=await Promise.all([page.waitForEvent('download',{timeout:30000}),videoButton.click()]).catch(async error=>{
     throw Error(error.message+' · '+await page.locator('.cad-seating-preview .cad-status').innerText());
   });
   assert.match(file.suggestedFilename(),/-360\.(mp4|webm)$/);
@@ -466,7 +489,7 @@ test('phone sofa exports a decodable moving turntable without changing the live 
 test('a phone without a video encoder keeps the seating preview and omits its export action',async t=>{
   const {page}=await fixture(t,{linked:true});
   await page.evaluate(()=>Object.defineProperty(window,'MediaRecorder',{value:undefined}));
-  await button(page,'sofaAssembly').click();await button(page,'seatingPreview3').click();
+  await openSofaWorkshop(page);await button(page,'seatingPreview3').click();
   await page.waitForFunction(()=>Number(document.querySelector('.cad-seating-solid').dataset.renderedParts)>0);
   assert.equal(await button(page,'turntableVideo').isVisible(),false);
 });
@@ -480,7 +503,7 @@ test('WebM exports the displayed upholstered stage when the device has no MP4 re
     return MediaRecorder.isTypeSupported('video/webm;codecs=vp8');
   });
   if(!supported){t.skip('No native VP8 recorder on this browser');return;}
-  await button(page,'sofaAssembly').click();await field(page,'sofaWidth').fill('2450');
+  await openSofaWorkshop(page);await field(page,'sofaWidth').fill('2450');
   await button(page,'seatingPreview5').click();await page.locator('[data-stage="cover"]').click();
   const control=page.getByRole('button',{name:'360° video · WEBM'});
   const [file]=await Promise.all([page.waitForEvent('download',{timeout:18000}),control.click()]);
@@ -505,7 +528,7 @@ test('turntable recovers when MP4 is reported available but its encoder fails to
     };return true;
   });
   if(!usable){t.skip('VP8 encoder unavailable');return;}
-  await button(page,'sofaAssembly').click();await button(page,'seatingPreview3').click();
+  await openSofaWorkshop(page);await button(page,'seatingPreview3').click();
   const [file]=await Promise.all([page.waitForEvent('download',{timeout:24000}),button(page,'turntableVideo').click()]);
   assert.match(file.suggestedFilename(),/\.webm$/);assert.equal((await readFile(await file.path())).subarray(0,4).toString('hex'),'1a45dfa3');
   await page.getByRole('link',{name:'WEBM · 960 × 540'}).waitFor();

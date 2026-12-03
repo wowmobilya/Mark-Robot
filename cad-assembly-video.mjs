@@ -1,4 +1,4 @@
-import {recordTurntable,videoType,extension,downloadVideo} from './cad-turntable.mjs?v=405';
+import {recordTurntable,videoType,extension,downloadVideo} from './cad-turntable.mjs?v=425';
 
 const copy={
   ar:['فيديو التجميع','الخطوة','أعلى','أسفل','تصدير الفيديو','إغلاق','هذا الجهاز لا يدعم تسجيل الفيديو.','تعذّر إنشاء الفيديو.','إلغاء التسجيل'],

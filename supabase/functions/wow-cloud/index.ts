@@ -50,6 +50,11 @@ const assistantProvider=createAssistantProvider({
   apiKey:Deno.env.get('OPENAI_API_KEY'),model:Deno.env.get('WOW_AI_MODEL'),
   receiptKey:Deno.env.get('WOW_AI_RECEIPT_KEY')
 });
+const cadProvider=createAssistantProvider({
+  apiKey:Deno.env.get('MARK_CAD_OPENAI_API_KEY'),model:Deno.env.get('MARK_CAD_OPENAI_MODEL'),
+  company:{org:Deno.env.get('MARK_CAD_OPENAI_ORG_ID'),project:Deno.env.get('MARK_CAD_OPENAI_PROJECT_ID')},
+  receiptKey:Deno.env.get('WOW_AI_RECEIPT_KEY')
+});
 const customerAuth=createCustomerAuthActions({
   provider:createCustomerAuthProvider({url:Deno.env.get('SUPABASE_URL'),serviceKey:secretKeys.default||Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')}),
   auth:remote.auth,completePasswordReset:remote.completePasswordReset,origins,requireCompanyApproval:true,enabled:Deno.env.get('WOW_CUSTOMER_AUTH_ENABLED')==='true'
@@ -94,7 +99,7 @@ const moduleActions={...workflow.actions,...createPlatformWorkflowActions(remote
   ...createOperationsActions({...remote,configuration:{aiConfigured:assistantProvider.configured===true}}),...createOperationsReportAction({...remote,readHostResources:createHostResourceReader({
     projectUrl:Deno.env.get('SUPABASE_URL'),secretKey:secretKeys.default||Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
   })}),
-  ...createAssistantActions({moduleRpc:remote.moduleRpc,provider:assistantProvider}),
+  ...createAssistantActions({moduleRpc:remote.moduleRpc,provider:assistantProvider,cadProvider,companyWorkspace:Deno.env.get('MARK_CAD_COMPANY_WORKSPACE_ID')}),
   ...createOfflineGrantActions({rpc:remote.rpc,offlineSessionTimes:remote.offlineSessionTimes,origins,permissionKeys:policy.permissionKeys,
     endpoint:(Deno.env.get('SUPABASE_URL')||'').replace(/\/$/,'')+'/functions/v1/wow-cloud',
     signingKey:Deno.env.get('WOW_OFFLINE_OWNER_SIGNING_JWK'),loadSigningKey:remote.offlineSigningKey})};

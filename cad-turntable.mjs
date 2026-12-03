@@ -11,16 +11,21 @@ export async function recordTurntable(solid,type,signal,onProgress,duration=4000
   signal.throwIfAborted();
   const canvas=document.createElement('canvas');canvas.width=960;canvas.height=540;
   const draw=solid.turntableFrames(canvas);
+  canvas.setAttribute('aria-hidden','true');
+  canvas.style.cssText='position:fixed;inset:0 auto auto 0;width:1px;height:1px;pointer-events:none';
   const stream=canvas.captureStream(fps);
+  const track=stream.getVideoTracks()[0];
   let recorder,timer,deadline,abort,onVisibility;
   try{
+    (Array.from(document.querySelectorAll('dialog[open]')).at(-1)||document.body).append(canvas);
     recorder=new MediaRecorder(stream,{mimeType:type,videoBitsPerSecond:2500000});
     return await new Promise((resolve,reject)=>{
-      const chunks=[];let bytes=0,completed=false,frames=0;
+      const chunks=[];let bytes=0,completed=false,frames=0,startedAt;
       abort=()=>reject(new DOMException('Recording cancelled','AbortError'));
       onVisibility=()=>{if(document.hidden)abort();};
       signal.addEventListener('abort',abort,{once:true});document.addEventListener('visibilitychange',onVisibility);
       recorder.onerror=event=>reject(event.error||Error('videoFailed'));
+      recorder.onstart=()=>{startedAt=performance.now();};
       recorder.ondataavailable=({data})=>{
         if(!data?.size)return;
         bytes+=data.size;if(bytes>maxBytes){reject(Error('videoFailed'));return;}
@@ -32,14 +37,13 @@ export async function recordTurntable(solid,type,signal,onProgress,duration=4000
       };
       deadline=setTimeout(()=>reject(Error('videoFailed')),duration+8000);
       draw(0);recorder.start(500);
-      const start=performance.now();
       function render(){
         try{
           signal.throwIfAborted();
-          const elapsed=performance.now()-start,fraction=Math.min(elapsed/duration,1);
-          draw(fraction);frames++;onProgress(Math.round(fraction*100));
+          const elapsed=startedAt===undefined?0:performance.now()-startedAt,fraction=Math.min(elapsed/duration,1);
+          draw(fraction);track.requestFrame?.();frames++;onProgress(Math.round(fraction*100));
           if(fraction<1){
-            const next=start+(Math.floor(elapsed*fps/1000)+1)*1000/fps;
+            const next=(startedAt??performance.now())+(Math.floor(elapsed*fps/1000)+1)*1000/fps;
             timer=setTimeout(render,Math.max(4,next-performance.now()));
           }
           else{completed=true;timer=setTimeout(()=>{if(recorder.state==='recording')recorder.stop();},1000/fps);}
@@ -52,10 +56,10 @@ export async function recordTurntable(solid,type,signal,onProgress,duration=4000
     if(abort)signal.removeEventListener('abort',abort);
     if(onVisibility)document.removeEventListener('visibilitychange',onVisibility);
     if(recorder){
-      recorder.ondataavailable=recorder.onerror=recorder.onstop=null;
+      recorder.ondataavailable=recorder.onerror=recorder.onstop=recorder.onstart=null;
       if(recorder.state!=='inactive')recorder.stop();
     }
-    stream.getTracks().forEach(track=>track.stop());canvas.width=canvas.height=1;
+    stream.getTracks().forEach(track=>track.stop());canvas.remove();canvas.width=canvas.height=1;
   }
 }
 

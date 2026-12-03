@@ -672,6 +672,11 @@ body:has(#page-cad.active) #mainContent { transition:none!important; }
   border-block-start:1px solid var(--cad-rule);background:#f7faf9;
 }
 .wf-cad .cad-quick-tools .cad-button {min-width:44px;min-height:44px;border-color:transparent;background:transparent;}
+.wf-cad .cad-quick-label {display:none;}
+@media(min-width:1100px) and (min-height:501px) {
+  .wf-cad .cad-quick-label {display:inline;}
+  .wf-cad .cad-quick-tools .cad-button {min-inline-size:0;padding-inline:9px;}
+}
 .wf-cad .cad-quick-tools [data-cad-action=sketcher] {color:var(--cad-teal);}
 .wf-cad .cad-quick-tools [data-cad-action=undo] {margin-inline-start:auto;}
 .wf-cad .cad-quick-tools [data-cad-action=modelTree] {border-inline-start-color:var(--cad-rule);}
@@ -937,6 +942,14 @@ body:has(#page-cad.active) #mainContent { transition:none!important; }
   #page-cad.active .cad-start-actions {display:grid;grid-template-columns:minmax(0,1fr);}
   #page-cad.active .cad-start-actions .cad-button {white-space:normal;}
 }
+@media(min-width:621px) and (min-height:451px) {
+  #page-cad.active .cad-start-actions {
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;
+  }
+  #page-cad.active .cad-start-actions .cad-button {
+    justify-content:flex-start;text-align:start;min-height:48px;
+  }
+}
 @media(max-height:450px) {
   #page-cad.active .cad-empty:not([hidden]) {gap:5px;}
   #page-cad.active .cad-empty .cad-welcome-face {width:clamp(92px,30dvh,136px);height:auto;}
@@ -1083,7 +1096,7 @@ body:has(#page-cad.active) #mainContent { transition:none!important; }
   position:fixed; inset:auto; margin:0; left:calc(5px + (100dvw - 10px) * var(--cad-panel-x));
   top:calc(5px + (100dvh - 10px) * var(--cad-panel-y)) !important;bottom:auto !important;
   translate:calc(-100% * var(--cad-panel-x)) calc(-100% * var(--cad-panel-y));
-  block-size:min(76dvh,calc(100% - 10px));max-block-size:calc(100% - 10px);
+  max-block-size:calc(100% - 10px);
 }
 #page-cad.active .cad-panel-grip,#page-cad.active .cad-panel-reset {flex-shrink:0;min-inline-size:38px;}
 #page-cad.active .cad-panel-grip {cursor:grab;touch-action:none;user-select:none;}
@@ -1236,4 +1249,36 @@ dialog.cad-room-viewer{position:fixed;inset:0;margin:auto;padding:0;width:min(96
 .wf-cad .cad-upholstery-stages{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,7.5rem),1fr));gap:8px}
 .wf-cad .cad-upholstery-stages button{min-block-size:44px}
 .wf-cad .cad-upholstery-stages button[aria-pressed=true]{border-color:currentColor;box-shadow:inset 0 0 0 1px currentColor}
+.wf-cad .cad-sectioned-tools .cad-drawer-header strong { margin-inline-end:auto; }
+#page-cad.active .cad-sectioned-tools .cad-drawer-header > .cad-button {
+  flex:0 0 44px; padding:0; justify-content:center; align-items:center;
+  background:transparent; color:var(--cad-ink); border:1px solid var(--cad-rule);
+}
+#page-cad.active .cad-sectioned-tools .cad-drawer-header > [data-cad-action="closeToolPanel"] {
+  background:var(--cad-ink); color:white; border-color:var(--cad-ink);
+}
+#page-cad.active .cad-sectioned-tools .cad-workflow-stages {
+  display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); overflow:visible; gap:2px;
+  background:var(--card,#fff); border:1px solid var(--cad-rule);
+}
+#page-cad.active .cad-sectioned-tools .cad-workflow-stages button.cad-button {
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  padding:5px 2px; gap:3px; white-space:normal; overflow-wrap:anywhere;
+  text-align:center; line-height:1.2;
+}
+#page-cad.active .cad-workflow-stages .cad-icon { inline-size:18px; block-size:18px; flex:none; }
+#page-cad.active .cad-command-panel .cad-tools > .cad-button {
+  border:1px solid var(--cad-rule); background:var(--card,#fff); padding-inline:8px;
+}
+#page-cad.active .cad-command-panel .cad-button > .cad-icon { flex-shrink:0; }
+@media(max-height:500px) {
+  #page-cad.active .cad-command-drawer[open] .cad-sectioned-tools {
+    grid-template-columns:minmax(0,1fr);
+    grid-template-rows:auto auto minmax(0,1fr);
+  }
+  #page-cad.active .cad-sectioned-tools .cad-drawer-header,
+  #page-cad.active .cad-sectioned-tools .cad-section-jump { grid-column:1; grid-row:auto; }
+  #page-cad.active .cad-sectioned-tools .cad-drawer-header { padding-block:0; }
+  #page-cad.active .cad-sectioned-tools .cad-drawer-header strong { display:block; }
+}
 .wf-cad .cad-webbing-panel > svg{width:100%;height:auto;max-height:220px}

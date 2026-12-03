@@ -16,9 +16,23 @@ test('tracked AR places real-sized mesh, moves rotates at fixed scale resets and
    proto.makeXRCompatible=async()=>{};
    window.XRWebGLLayer=class{getViewport(){return {x:0,y:0,width:256,height:256};}get framebuffer(){return null;}};
    let denied=true;
-   Object.defineProperty(navigator,'xr',{value:{isSessionSupported:async()=>true,requestSession:async()=>{
+   Object.defineProperty(navigator,'xr',{value:{isSessionSupported:async()=>true,requestSession:async(mode,options)=>{
+     window.anchorRequested=options.optionalFeatures.includes('anchors');
      if(denied){denied=false;throw new DOMException('Denied','NotAllowedError');}
-     const session=new EventTarget();Object.assign(session,{domOverlayState:{type:'screen'},requestReferenceSpace:async()=>({}),requestHitTestSource:async()=>({cancel(){}}),updateRenderState(){},end:async()=>session.dispatchEvent(new Event('end')),requestAnimationFrame(cb){window.drawFrame=(time=0)=>cb(time,{getViewerPose:()=>({views:[{projectionMatrix:base,transform:{inverse:{matrix:base}}}]}),getHitTestResults:()=>[{getPose:()=>({transform:{matrix:[...base.slice(0,12),window.hitX,.04,-2,1]}})}]});}});
+     window.anchorX=0;window.anchorDeletes=0;
+     function pose(x){return {transform:{matrix:[...base.slice(0,12),x,.04,-2,1]}};}
+     const session=new EventTarget();Object.assign(session,{
+       domOverlayState:{type:'screen'},requestReferenceSpace:async()=>({}),
+       requestHitTestSource:async()=>({cancel(){}}),updateRenderState(){},
+       end:async()=>session.dispatchEvent(new Event('end')),
+       requestAnimationFrame(cb){
+         window.drawFrame=(time=0)=>cb(time,{
+           getViewerPose:()=>({views:[{projectionMatrix:base,transform:{inverse:{matrix:base}}}]}),
+           getHitTestResults:()=>[{getPose:()=>pose(window.hitX),createAnchor:async()=>({anchorSpace:{},delete(){window.anchorDeletes++;}})}],
+           getPose:()=>window.anchorLost?null:pose(window.anchorX)
+         });
+       }
+     });
      window.fakeSession=session;return session;
    }}});
  });
@@ -34,6 +48,13 @@ test('tracked AR places real-sized mesh, moves rotates at fixed scale resets and
  for(const k of ['x+','z+','yaw+'])await overlay.locator('[data-ar-control="'+k+'"]').tap();
  const changed=await frame();assert.ok(Math.abs(changed[12]-.1)<1e-4);assert.ok(Math.abs(changed[14]+1.9)<1e-4);assert.ok(changed[2]<-.2);assert.ok(Math.abs(changed[5]-1)<1e-5);
  await overlay.locator('[data-ar-control=reset]').tap();assert.deepEqual(await frame(),original);
+ assert.equal(await page.evaluate(()=>anchorRequested),true);
+ await page.evaluate(()=>{anchorX=.15;hitX=1;});
+ assert.ok(Math.abs((await frame())[12]-.15)<1e-4);
+ assert.equal(await page.evaluate(()=>{anchorLost=true;drawPose=null;drawFrame();return drawPose;}),null);
+ await page.evaluate(()=>{anchorLost=false;fakeSession.dispatchEvent(new Event('select'));drawFrame();});
+ assert.equal(await page.evaluate(()=>anchorDeletes),1);
  if(process.env.AR_SCREENSHOT)await page.screenshot({path:process.env.AR_SCREENSHOT});
  await overlay.locator('[data-ar-control=end]').tap();assert.equal(await overlay.count(),0);assert.equal(await start.isEnabled(),true);
+ assert.equal(await page.evaluate(()=>anchorDeletes),2);
 });
