@@ -1,6 +1,6 @@
 importScripts('./install-identity.js?v=282');
 importScripts('./modules/platform/push/wow-push-sw.js?v=283');
-const CACHE_NAME = 'wow-furniture-v443-cloud';
+const CACHE_NAME = 'wow-furniture-v444-cloud';
 const urlsToCache = [
   './home-quick-tools.js?v=442', './home-quick-tools.css?v=442',
   './cad-catalog-image.mjs?v=390', './cad-seating-preview.mjs?v=442', './cad-turntable.mjs?v=426', './cad-sofa-workshop.mjs?v=392',
@@ -199,7 +199,7 @@ const urlsToCache = [
   './bottomnav-fit.css?v=391',
   './bottomnav-fit.js?v=286',
   './index.html',
-  './accounts-policy.js?v=441',
+  './accounts-policy.js?v=444',
   './accounts-data-policy.js?v=1',
   './accounts-core.js?v=282',
   './accounts-local-provider.js?v=1',
@@ -266,7 +266,7 @@ const urlsToCache = [
   './assets/cad-home/coffee-table.webp', './assets/cad-home/dresser.webp', './assets/cad-home/tv-stand.webp', './assets/cad-home/workspace-geometry.svg',
   './cad-cloud.js?v=272',
   './cad-entry.js?v=438',
-  './mark-designer-entry.js?v=440', './modules/cad/smart-studio-entry.js?v=441',
+  './mark-designer-entry.js?v=440', './modules/cad/smart-studio-entry.js?v=444',
   './mark-designer/web/gallery.js',
   './mark-designer/web/immersive.css',
   './mark-designer/web/immersive.js',
@@ -376,8 +376,8 @@ const urlsToCache = [
   './vendor/tz-lookup/tz.js?v=1',
   './prayer-card.css?v=398',
   './prayer-card.js?v=442',
-  './turkey-calendar.js?v=442',
-  './turkey-calendar.css?v=442',
+  './turkey-calendar.js?v=444',
+  './turkey-calendar.css?v=444',
   './platform/hosting-billing.js?v=276',
   './platform/hosting-billing.css?v=276',
   './greeting-carousel.js?v=436',
@@ -445,9 +445,9 @@ const urlsToCache = [
   './robot-report.css?v=435',
   './developer-profile.js?v=276',
   './developer-profile.css?v=274',
-  './app-updates.js?v=443',
+  './app-updates.js?v=444',
   './app-updates.css?v=439',
-  './release-notes.js?v=442', './release-notes.js?v=443', './release-notes.js?v=442', './release-notes.js?v=443', './release-notes.js?v=442', './release-notes.js?v=443', './release-notes.js?v=442', './release-notes.js?v=443', './release-notes.js?v=442', './release-notes.js?v=443', './release-notes.js?v=442', './release-notes.js?v=443', './release-notes.js?v=442', './release-notes.js?v=443', './release-notes.js?v=442', './release-notes.js?v=443', './release-notes.js?v=442', './release-notes.js?v=443',
+  './release-notes.js?v=442', './release-notes.js?v=444', './release-notes.js?v=442', './release-notes.js?v=444', './release-notes.js?v=442', './release-notes.js?v=444', './release-notes.js?v=442', './release-notes.js?v=444', './release-notes.js?v=442', './release-notes.js?v=444', './release-notes.js?v=442', './release-notes.js?v=444', './release-notes.js?v=442', './release-notes.js?v=444', './release-notes.js?v=442', './release-notes.js?v=444', './release-notes.js?v=442', './release-notes.js?v=444',
   './release-notes.css?v=317',
   './assets/robot-identity/ar.mp3?v=3',
   './assets/robot-identity/ar-EG.mp3?v=1',

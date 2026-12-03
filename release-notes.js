@@ -548,6 +548,15 @@
     ['The dashboard loads drawing tools when you open CAD. You can retry if the first load fails.','تحمّل لوحة التحكم أدوات الرسم عند فتح كاد، ويمكنك إعادة المحاولة إذا انقطع التحميل.','Çizim araçları CAD açıldığında yüklenir. Yükleme başarısız olursa yeniden deneyebilirsiniz.','Les outils de dessin se chargent à l’ouverture de la CAO. Vous pouvez réessayer en cas d’échec.','Инструменты загружаются при открытии CAD. При сбое загрузку можно повторить.']
   ];
   const releases={
+    '444':{
+      main:{
+        intro:['Public holidays have their own page.','للعطلات الرسمية قسم خاص في مارك.','Resmî tatillerin artık kendi sayfası var.','Les jours fériés ont leur propre page.','У государственных праздников теперь своя страница.'],
+        entries:[
+          ['Holiday calendar','تقويم العطلات','Tatil takvimi','Calendrier des jours fériés','Календарь праздников'],
+          ['Open the full calendar from Home. Use Settings to choose a country and year or use the device region. The calendar identifies the source and shows whether dates are estimated.','افتح تقويم العطلات من الرئيسية. من إعداداته اختر البلد والسنة أو استخدم منطقة الجهاز. يوضح التقويم مصدر البيانات ويبيّن التواريخ التقديرية.','Takvimi ana sayfadan açın. Ayarlardan ülke ve yılı seçin veya cihaz bölgesini kullanın. Takvim kaynağı gösterir ve tahmini tarihleri belirtir.','Ouvrez le calendrier depuis l’accueil. Les réglages permettent de choisir un pays et une année ou d’utiliser la région de l’appareil. Le calendrier précise la source et signale les dates estimées.','Откройте календарь с главного экрана. В настройках можно выбрать страну и год или использовать регион устройства. Календарь показывает источник и отмечает приблизительные даты.']
+        ]
+      }
+    },
     '443':{
       main:{
         intro:['Meet the new Mark Chat icon.','رمز جديد لمارك شات بعيون مارك.','Mark Chat’in yeni simgesiyle tanışın.','La nouvelle icône de Mark Chat.','Новый значок Марк Чата.'],

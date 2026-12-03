@@ -20,7 +20,7 @@
     color:var(--text,#243247); background:var(--wf-calendar-paper); border:1px solid var(--wf-calendar-edge);
     border-radius:var(--ui-radius,16px); cursor:pointer; touch-action:manipulation;
   }
-  .wf-turkey-calendar:focus-visible,.wf-calendar-year label:has(:focus-visible) {outline:3px solid var(--ui-accent,#3f7c94);outline-offset:2px}
+  .wf-turkey-calendar:focus-visible {outline:3px solid var(--ui-accent,#3f7c94);outline-offset:2px}
   .wf-calendar-icon {
     display:grid; place-items:center; inline-size:clamp(2.25rem,4vw,2.75rem); aspect-ratio:1;
     border:1px solid var(--wf-calendar-edge); border-radius:var(--ui-control,12px);
@@ -50,47 +50,89 @@
     html:not([data-wf-motion=reduced]) .wf-turkey-calendar:active .wf-calendar-icon {transform:scale(.94)}
   }
 }
-#wfTurkeyCalendarDialog {width:min(32rem,calc(100% - 24px))}
-.wf-calendar-year {margin:0;padding:0;border:0;min-inline-size:0;font-size:.95rem;font-weight:650}
-.wf-calendar-year legend {margin-block-end:.45rem;padding:0}
-.wf-calendar-year-options {display:flex;flex-wrap:wrap;gap:.4rem}
-.wf-calendar-year label {display:inline-flex;align-items:center;gap:.42rem;min-block-size:44px;box-sizing:border-box;padding:.35rem .72rem;border-radius:10px;cursor:pointer;color:var(--device-ink);border:1px solid var(--device-line)}
-.wf-calendar-year label:has(input:checked) {background:var(--device-soft);border-color:var(--device-action)}
-.wf-calendar-year input {appearance:auto;inline-size:1rem;block-size:1rem;min-block-size:0;padding:0;margin:0;accent-color:var(--device-action)}
-.wf-calendar-list {list-style:none;margin:0;padding:0}
-.wf-calendar-list li {display:grid;grid-template-columns:minmax(4.5rem,.57fr) minmax(0,1fr);gap:.75rem;align-items:start;padding:.66rem .25rem;border-top:1px solid var(--device-line);font-size:.9rem}
-.wf-calendar-list li[aria-current=date] {border-inline-start:3px solid var(--device-action);padding-inline-start:.6rem;background:var(--device-soft)}
-.wf-calendar-list time {font-weight:650}
-.wf-calendar-list p {margin:0;display:grid;gap:.15rem}
-.wf-calendar-list p + p {margin-block-start:.4rem}
-.wf-calendar-list small {color:var(--device-muted)}
-@media print {.wf-turkey-calendar,#wfTurkeyCalendarDialog {display:none!important}}
+@media print {.wf-turkey-calendar,#page-holidays .wf-calendar-settings {display:none!important}}
 
-/* Calendar rows keep dates and event details easy to scan in every language. */
+/* Use the shared section shell and keep settings collapsed until requested. */
 @media screen {
-  .wf-calendar-list {display:grid;gap:.5rem}
+  #page-holidays {
+    --wf-cal-paper:var(--card,#fff);
+    --wf-cal-ink:var(--text,#243247);
+    --wf-cal-muted:var(--text2,#52647a);
+    --wf-cal-accent:var(--ui-accent,var(--brand-primary,#3f7c94));
+    --wf-cal-wash:color-mix(in srgb,var(--wf-cal-accent) 11%,var(--wf-cal-paper));
+    --wf-cal-line:color-mix(in srgb,var(--wf-cal-accent) 22%,var(--border,#dfe5ed));
+  }
+  #page-holidays .wf-ops-body {max-inline-size:58rem;margin-inline:auto;gap:.85rem}
+  #page-holidays [hidden] {display:none}
+  .wf-calendar-settings {
+    inline-size:100%;padding:.28rem;
+    box-sizing:border-box;border:1px solid var(--wf-cal-line);
+    border-radius:var(--ui-radius,16px);background:var(--wf-cal-paper);
+  }
+  .wf-calendar-settings > summary,.wf-calendar-device-btn {
+    display:flex;align-items:center;gap:.55rem;min-block-size:44px;
+    padding:.42rem .8rem;border:1px solid transparent;border-radius:12px;
+    background:var(--wf-cal-wash);color:var(--wf-cal-ink);font:inherit;font-weight:670;cursor:pointer;
+  }
+  .wf-calendar-settings > summary::-webkit-details-marker {display:none}
+  .wf-calendar-settings > summary::marker {content:''}
+  .wf-calendar-settings > summary::after {
+    content:'';
+    inline-size:.48rem;block-size:.48rem;
+    border-inline-end:2px solid currentColor;border-block-end:2px solid currentColor;
+    transform:rotate(45deg);
+  }
+  [dir=rtl] .wf-calendar-settings > summary::after {transform:rotate(-45deg)}
+  .wf-calendar-settings[open] > summary::after {rotate:180deg}
+  .wf-calendar-settings svg {inline-size:1.2rem;block-size:1.2rem;color:var(--wf-cal-accent)}
+  .wf-calendar-year-chip {
+    margin-inline-start:auto;padding:.08rem .44rem;border:1px solid var(--wf-cal-line);
+    border-radius:999px;color:var(--wf-cal-muted);font-size:.82rem;font-variant-numeric:tabular-nums
+  }
+  .wf-calendar-fields {
+    display:grid;grid-template-columns:minmax(0,2fr) minmax(4.5rem,1fr);align-items:end;
+    gap:.65rem;padding:.65rem .5rem .45rem;
+  }
+  .wf-calendar-fields label {display:grid;gap:.32rem;min-inline-size:0;color:var(--wf-cal-muted);font-weight:650}
+  .wf-calendar-fields select {
+    inline-size:100%;min-inline-size:0;min-block-size:44px;
+    padding:.5rem .65rem;border:1px solid var(--wf-cal-line);border-radius:12px;
+    background:var(--wf-cal-paper);color:var(--wf-cal-ink);font:inherit;
+  }
+  .wf-calendar-device-btn {justify-self:start;grid-column:1/-1;border-color:var(--wf-cal-line);overflow-wrap:anywhere}
+  .wf-calendar-device-btn:disabled {opacity:.65;cursor:default}
+  #page-holidays :is(summary,button,select,a):focus-visible {outline:2px solid var(--wf-cal-accent);outline-offset:2px}
+  .wf-calendar-coverage,.wf-calendar-status {color:var(--wf-cal-muted);font-size:.9rem;margin:0}
+  .wf-calendar-status {padding:.85rem;border:1px solid var(--wf-cal-line);border-radius:14px;background:var(--wf-cal-paper)}
+  .wf-calendar-list {display:grid;gap:.5rem;list-style:none;margin:0;padding:0;color:var(--wf-cal-ink)}
   .wf-calendar-list li {
-    grid-template-columns:minmax(5.5rem,.5fr) minmax(0,1fr);
+    display:grid;grid-template-columns:minmax(5.5rem,.35fr) minmax(0,1fr);
     gap:.65rem;align-items:start;padding:.75rem;
-    border:1px solid var(--device-line);border-radius:14px;
-    background:var(--card,#fff);
+    border:1px solid var(--wf-cal-line);border-radius:14px;
+    background:var(--wf-cal-paper);font-size:.93rem;
   }
   .wf-calendar-list li[aria-current=date] {
-    border:1px solid var(--device-action);
-    border-inline-start:3px solid var(--device-action);
-    padding-inline-start:calc(.75rem - 2px);background:var(--device-soft);
+    border-color:var(--wf-cal-accent);
+    border-inline-start-width:3px;
+    padding-inline-start:calc(.75rem - 2px);background:var(--wf-cal-wash);
   }
-  .wf-calendar-list time {min-inline-size:0;overflow-wrap:anywhere;line-height:1.4}
+  .wf-calendar-list time {min-inline-size:0;overflow-wrap:anywhere;line-height:1.4;font-weight:680}
   .wf-calendar-list .wf-calendar-events {min-inline-size:0}
-  .wf-calendar-list p {display:flex;align-items:flex-start;gap:.55rem;min-inline-size:0}
+  .wf-calendar-list p {display:flex;align-items:flex-start;gap:.55rem;min-inline-size:0;margin:0}
   .wf-calendar-list p + p {margin-block-start:.65rem}
   .wf-calendar-event-icon {
     display:grid;place-items:center;flex:0 0 30px;block-size:30px;
-    border-radius:10px;background:var(--device-soft);color:var(--device-action);
+    border-radius:10px;background:var(--wf-cal-wash);color:var(--wf-cal-accent);
   }
   .wf-calendar-event-icon svg {inline-size:17px;block-size:17px}
   .wf-calendar-event-details {display:grid;min-inline-size:0;gap:.15rem;overflow-wrap:anywhere;line-height:1.35}
-  .wf-calendar-list li[data-period=past] time {color:var(--device-muted)}
+  .wf-calendar-list :is(li[data-period=past] time,small) {color:var(--wf-cal-muted)}
+  .wf-calendar-estimate {font-weight:680}
+  .wf-calendar-source {
+    display:flex;flex-wrap:wrap;align-items:center;gap:.2rem .65rem;
+    min-inline-size:0;overflow-wrap:anywhere;color:var(--wf-cal-muted);font-size:.82rem;
+  }
+  .wf-calendar-source a {color:var(--wf-cal-ink);text-underline-offset:.18em;padding-block:.65rem}
   @media (max-width:360px) {
     .wf-calendar-list li {grid-template-columns:minmax(0,1fr);gap:.4rem}
   }

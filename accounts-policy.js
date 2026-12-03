@@ -130,6 +130,7 @@
   // access to the financial invoice list, preview or editor.
   const routePermissions = Object.freeze({
     dashboard:'reports.view',
+    holidays:'reports.view',
     companies:'customers.view',
     products:'products.view',
     cart:'invoices.edit',

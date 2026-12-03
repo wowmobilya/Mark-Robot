@@ -145,40 +145,121 @@
     const result = summary(at(instant), language(value));
     return [result.current, result.today, result.next].filter(Boolean).join('. ');
   }
+  // ISO 3166-1 alpha-2 list, as also used by the customer country selector.
+  const countryCodes = 'AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW'.split(' ');
+  const countries = new Set(countryCodes);
+  const regionByZone = {
+    'Europe/Istanbul':'TR', 'Europe/London':'GB', 'Europe/Paris':'FR', 'Europe/Berlin':'DE', 'Europe/Moscow':'RU',
+    'Europe/Madrid':'ES', 'Europe/Rome':'IT', 'Asia/Damascus':'SY', 'Asia/Riyadh':'SA', 'Asia/Dubai':'AE',
+    'Asia/Amman':'JO', 'Asia/Baghdad':'IQ', 'Asia/Beirut':'LB', 'Africa/Cairo':'EG'
+  };
+  const ukRegions = ['england-and-wales', 'scotland', 'northern-ireland'];
+  const ukLabel = {
+    en:['England and Wales','Scotland','Northern Ireland'], ar:['إنجلترا وويلز','إسكتلندا','أيرلندا الشمالية'],
+    tr:['İngiltere ve Galler','İskoçya','Kuzey İrlanda'], fr:['Angleterre et pays de Galles','Écosse','Irlande du Nord'],
+    ru:['Англия и Уэльс','Шотландия','Северная Ирландия']
+  };
+  function deviceCountry(languages, timeZone) {
+    if (Object.hasOwn(regionByZone, timeZone)) return regionByZone[timeZone];
+    for (const tag of languages || []) {
+      try {
+        const region = new Intl.Locale(tag).region;
+        if (countries.has(region)) return region;
+      } catch (_) { /* Ignore invalid browser language tags. */ }
+    }
+    return null;
+  }
+  function externalSource(country, year, locale) {
+    if (country === 'GB') return {kind:'uk', url:'https://www.gov.uk/bank-holidays.json',
+      page:'https://www.gov.uk/bank-holidays', credit:'GOV.UK · Open Government Licence v3.0'};
+    if (country === 'FR') return {kind:'fr', url:'https://calendrier.api.gouv.fr/jours-feries/metropole/' + year + '.json',
+      page:'https://www.data.gouv.fr/datasets/jours-feries-en-france', credit:'data.gouv.fr · Licence Ouverte 2.0'};
+    return {kind:'global', url:'https://api.holibase.org/v1/public-holidays/' + country + '/' + year + '?lang=' + locale,
+      page:'https://holibase.org/public-holidays/' + country.toLowerCase() + '/',
+      credit:'Public holidays © python-holidays contributors (MIT) · Holibase'};
+  }
+  function externalRows(value, kind, year) {
+    const rows = new Map();
+    function add(date, name, region, estimated = false, observed = false) {
+      if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date) || Number(date.slice(0,4)) !== year
+          || typeof name !== 'string' || !name.trim() || name.length > 250) return;
+      const serial = Date.parse(date + 'T00:00:00Z') / dayMs;
+      if (!Number.isFinite(serial) || isoDate(serial) !== date) return;
+      if (!rows.has(date)) rows.set(date, {date, serial, events:[]});
+      const events = rows.get(date).events;
+      let event = events.find(item => item.name === name && item.estimated === estimated && item.observed === observed);
+      if (!event) {
+        event = {name, regions:[], estimated, observed};
+        events.push(event);
+      }
+      if (region && !event.regions.includes(region)) event.regions.push(region);
+    }
+    if (kind === 'uk') {
+      if (!ukRegions.every(region => Array.isArray(value?.[region]?.events))) throw new Error('calendar schema');
+      for (const region of ukRegions) {
+        for (const event of value[region].events.slice(0,1000)) add(event?.date, event?.title, region);
+      }
+    } else if (kind === 'fr') {
+      if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('calendar schema');
+      for (const [date, name] of Object.entries(value).slice(0,370)) add(date, name);
+    } else {
+      if (!Array.isArray(value?.holidays)) throw new Error('calendar schema');
+      for (const row of value.holidays.slice(0,1000)) {
+        if (row?.category === 'public' && row.scope === 'national') add(row.date, row.name, null, row.is_estimated === true, row.is_observed === true);
+      }
+    }
+    return [...rows.values()].sort((a,b) => a.serial - b.serial);
+  }
   if (typeof document === 'undefined') {
-    if (typeof module !== 'undefined') module.exports = {at, holidays, describe};
+    if (typeof module !== 'undefined') module.exports = {at, holidays, describe, countryCodes, deviceCountry, externalSource, externalRows};
     return;
   }
 
-  let button, dateLine, todayLine, nextName, nextDetails, nextCountdown, timer, observer, view;
+  const pageCopy = {
+    en:{title:'Public holidays', settings:'Calendar settings', country:'Country', device:'Use device region', unavailable:'No dates are published in this source for this country and year.', loading:'Loading holidays…', failed:'Could not load holidays. Try again.', retry:'Try again', official:'Official source', community:'Community data · dates may change', france:'Metropolitan France', estimated:'Estimated', observed:'Observed date'},
+    ar:{title:'العطل الرسمية', settings:'إعدادات التقويم', country:'الدولة', device:'حسب منطقة الجهاز', unavailable:'لا تتوفر تواريخ لهذه الدولة والسنة في هذا المصدر.', loading:'جارٍ تحميل العطل…', failed:'تعذّر تحميل العطل. حاول مرة أخرى.', retry:'إعادة المحاولة', official:'مصدر رسمي', community:'بيانات مجتمعية · قد تتغير التواريخ', france:'فرنسا الأوروبية', estimated:'تاريخ تقديري', observed:'موعد العطلة البديل'},
+    tr:{title:'Resmî tatiller', settings:'Takvim ayarları', country:'Ülke', device:'Cihaz bölgesini kullan', unavailable:'Bu ülke ve yıl için kaynakta tarih yayımlanmamış.', loading:'Tatiller yükleniyor…', failed:'Tatiller yüklenemedi. Tekrar deneyin.', retry:'Tekrar dene', official:'Resmî kaynak', community:'Topluluk verileri · tarihler değişebilir', france:'Metropoliten Fransa', estimated:'Tahmini', observed:'Uygulanan tatil tarihi'},
+    fr:{title:'Jours fériés', settings:'Réglages du calendrier', country:'Pays', device:'Utiliser la région de l’appareil', unavailable:'Cette source ne publie pas de dates pour ce pays et cette année.', loading:'Chargement des jours fériés…', failed:'Impossible de charger les jours fériés. Réessayez.', retry:'Réessayer', official:'Source officielle', community:'Données communautaires · dates susceptibles de changer', france:'France métropolitaine', estimated:'Estimé', observed:'Date de remplacement'},
+    ru:{title:'Официальные праздники', settings:'Настройки календаря', country:'Страна', device:'Использовать регион устройства', unavailable:'В этом источнике нет дат для выбранной страны и года.', loading:'Загрузка праздников…', failed:'Не удалось загрузить праздники. Повторите попытку.', retry:'Повторить', official:'Официальный источник', community:'Данные сообщества · даты могут измениться', france:'Метрополия Франции', estimated:'Предварительно', observed:'Перенесённый выходной'}
+  };
+  const yearTables = {
+    2026:'https://vakithesaplama.diyanet.gov.tr/icerik.php?icerik=158',
+    2027:'https://vakithesaplama.diyanet.gov.tr/icerik.php?icerik=159',
+    2028:'https://vakithesaplama.diyanet.gov.tr/icerik.php?icerik=193'
+  };
+  const preference = 'wf.holidays.country.v1', cache = new Map();
+  let button, dateLine, todayLine, nextName, nextDetails, nextCountdown, timer, observer, entry, view;
   let lastState = '';
-  function drawList(state, locale) {
-    const {node, title, close, yearLabel, yearOptions, coverage, list} = view;
-    const copy = words[locale];
-    view.date = state.date;
-    node.lang = locale;
-    node.dir = locale === 'ar' ? 'rtl' : 'ltr';
-    close.setAttribute('aria-label', copy.close);
-    title.textContent = copy.title;
-    yearLabel.textContent = copy.year;
-    const year = view.selectedYear;
-    const years = [...new Set([...Object.keys(festivals).map(Number), state.year, state.year + 1, year])].sort((a, b) => a - b);
-    const number = new Intl.NumberFormat(locale, {useGrouping:false});
-    const focusedYear = yearOptions.contains(document.activeElement) ? document.activeElement.value : null;
-    const {element} = window.WFDeviceUI;
-    yearOptions.replaceChildren(...years.map(value => {
-      const label = element('label'), option = element('input');
-      option.type = 'radio'; option.name = 'wf-calendar-year'; option.value = String(value); option.checked = value === year;
-      label.append(option, element('span', '', number.format(value)));
-      return label;
-    }));
-    if (focusedYear) yearOptions.querySelector('input:checked')?.focus({preventScroll:true});
-    coverage.textContent = copy.zone + (festivals[year] ? '' : ' · ' + copy.partial);
-    list.replaceChildren(...holidays(year).map(row => {
+  function savedCountry() {
+    try {
+      const value = localStorage.getItem(preference);
+      if (value === 'device' || countries.has(value)) return value;
+    } catch (_) { /* A blocked preference does not prevent choosing a country. */ }
+    return 'TR';
+  }
+  function setCountry(value) {
+    if (value !== 'device' && !countries.has(value)) return;
+    view.countryChoice = value;
+    try { localStorage.setItem(preference, value); } catch (_) { /* Keep the choice for this visit. */ }
+    drawPage();
+  }
+  function countryLabel(code, locale) {
+    try { return new Intl.DisplayNames([locale], {type:'region'}).of(code); }
+    catch (_) { return code; }
+  }
+  function getDeviceCountry() {
+    return deviceCountry(navigator.languages || [navigator.language], Intl.DateTimeFormat().resolvedOptions().timeZone);
+  }
+  function effectiveCountry() {
+    return view.countryChoice === 'device' ? getDeviceCountry() || 'TR' : view.countryChoice;
+  }
+  function drawRows(rows, today, locale) {
+    const {element} = window.WFDeviceUI, copy = words[locale], labels = pageCopy[locale];
+    view.list.replaceChildren(...rows.map(row => {
       const item = element('li'), label = element('time', '', dateText(row.serial, locale));
       label.dateTime = row.date;
-      if (row.serial === state.serial) item.setAttribute('aria-current', 'date');
-      item.dataset.period = row.serial < state.serial ? 'past' : row.serial === state.serial ? 'today' : 'upcoming';
+      if (row.serial === today) item.setAttribute('aria-current', 'date');
+      if (today != null) item.dataset.period = row.serial < today ? 'past' : row.serial === today ? 'today' : 'upcoming';
       const names = element('div', 'wf-calendar-events');
       for (const event of row.events) {
         const entry = element('p');
@@ -189,7 +270,13 @@
           ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 15.2A8.6 8.6 0 0 1 8.8 4a8.8 8.8 0 1 0 11.2 11.2Z"/><path d="M16 4v4m-2-2h4"/></svg>'
           : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4m0 1c5-3 9 3 14 0v10c-5 3-9-3-14 0"/></svg>';
         const details = element('span', 'wf-calendar-event-details');
-        details.append(element('strong', '', eventName(event, locale)), element('small', '', event.hour ? copy.half : copy.full));
+        const name = element('strong', '', event.name || eventName(event, locale));
+        name.dir = 'auto'; details.append(name);
+        const meta = event.name
+          ? [...(event.regions.length < 3 ? event.regions.map(region => ukLabel[locale][ukRegions.indexOf(region)]) : []),
+            event.observed ? labels.observed : '', event.estimated ? labels.estimated : ''].filter(Boolean).join(' · ')
+          : event.hour ? copy.half : copy.full;
+        if (meta) details.append(element('small', event.estimated ? 'wf-calendar-estimate' : '', meta));
         entry.append(icon, details);
         names.append(entry);
       }
@@ -197,24 +284,130 @@
       return item;
     }));
   }
-  function open(trigger = button) {
+  function setStatus(message, retry = false) {
+    view.status.hidden = !message;
+    view.status.textContent = message || '';
+    view.retry.hidden = !retry;
+  }
+  function setSource(source, scope) {
+    view.sourceLabel.textContent = scope;
+    view.sourceLink.textContent = source.credit;
+    view.sourceLink.href = source.page;
+  }
+  async function answer(source, signal) {
+    const response = await fetch(source.url, {signal, credentials:'omit', referrerPolicy:'no-referrer', redirect:'error'});
+    if (response.status === 404) return null;
+    if (!response.ok || Number(response.headers.get('Content-Length')) > 128_000) throw new Error('calendar unavailable');
+    const raw = await response.text();
+    if (raw.length > 128_000) throw new Error('calendar too large');
+    return JSON.parse(raw);
+  }
+  async function drawPage(force = false) {
+    if (!entry?.page.classList.contains('active') || !view) return;
+    const locale = language(), copy = words[locale], labels = pageCopy[locale], state = at(), country = effectiveCountry(), year = view.selectedYear;
+    const source = country === 'TR' ? null : externalSource(country, year, locale);
+    entry.title.textContent = country === 'TR' ? copy.title : labels.title + ' · ' + countryLabel(country, locale);
+    view.settingsLabel.textContent = labels.settings;
+    view.yearChip.textContent = new Intl.NumberFormat(locale, {useGrouping:false}).format(year);
+    view.countryLabel.textContent = labels.country; view.yearLabel.textContent = copy.year;
+    const device = getDeviceCountry();
+    view.device.textContent = labels.device + (device ? ' · ' + countryLabel(device, locale) : '');
+    view.device.disabled = !device; view.retry.textContent = labels.retry;
+    if (view.optionLanguage !== locale) {
+      const collator = new Intl.Collator(locale);
+      const options = countryCodes.map(code => [code, countryLabel(code, locale)]).sort((a,b) => collator.compare(a[1],b[1]));
+      view.country.replaceChildren(...options.map(([code,name]) => new Option(name, code)));
+      view.optionLanguage = locale;
+    }
+    view.country.value = country;
+    if (view.optionYears !== locale + state.year) {
+      const years = [...new Set([...Array.from({length:17}, (_,i) => 2020+i), state.year, state.year+1])].sort((a,b) => a-b);
+      const number = new Intl.NumberFormat(locale, {useGrouping:false});
+      view.year.replaceChildren(...years.map(value => new Option(number.format(value), String(value))));
+      view.optionYears = locale + state.year;
+    }
+    view.year.value = String(year);
+    const signature = [country, year, locale, country === 'TR' ? state.date : ''].join('/');
+    if (signature === view.signature && !force) return;
+    view.signature = signature; view.controller?.abort(); view.controller = null;
+    view.list.replaceChildren();
+    view.coverage.textContent = country === 'TR' ? copy.zone + (festivals[year] ? '' : ' · ' + copy.partial) : '';
+    view.coverage.hidden = country !== 'TR';
+    if (!source) {
+      setSource({credit:yearTables[year] ? 'Diyanet · ' + year : 'Diyanet · 2429',
+        page:yearTables[year] || 'https://vakithesaplama.diyanet.gov.tr/2429_kanun.php'}, labels.official);
+      setStatus(); view.list.removeAttribute('aria-busy'); drawRows(holidays(year), state.serial, locale);
+      return;
+    }
+    setSource(source, (source.kind === 'global' ? labels.community : labels.official) + (country === 'FR' ? ' · ' + labels.france : ''));
+    const key = [source.url, year].join('/');
+    const cached = cache.get(key);
+    if (cached && cached.until > Date.now() && !force) {
+      view.list.removeAttribute('aria-busy'); setStatus(cached.rows.length ? '' : labels.unavailable); drawRows(cached.rows, null, locale);
+      return;
+    }
+    setStatus(labels.loading);
+    view.list.setAttribute('aria-busy', 'true');
+    const controller = new AbortController(); view.controller = controller;
+    const timeout = setTimeout(() => controller.abort('timeout'), 8000);
+    const current = () => view?.controller === controller && entry.page.classList.contains('active');
+    try {
+      const data = await answer(source, controller.signal);
+      if (!current()) return;
+      const rows = data ? externalRows(data, source.kind, year) : [];
+      if (cache.size === 24) cache.delete(cache.keys().next().value);
+      cache.set(key, {rows, until:Date.now() + 86_400_000});
+      setStatus(rows.length ? '' : labels.unavailable); drawRows(rows, null, locale);
+    } catch (_) {
+      if (!current()) return;
+      setStatus(labels.failed, true);
+    } finally {
+      clearTimeout(timeout);
+      if (current()) { view.controller = null; view.list.removeAttribute('aria-busy'); }
+    }
+  }
+  function enter() {
     const ui = window.WFDeviceUI;
-    if (view || !ui) return;
-    const locale = language(), state = at(), copy = words[locale];
-    const dialog = ui.dialog(trigger, 'wfTurkeyCalendarDialog', locale, copy.close, () => {view = undefined; button?.setAttribute('aria-expanded', 'false');});
-    const field = ui.element('fieldset', 'wf-calendar-year');
-    const yearLabel = ui.element('legend'), yearOptions = ui.element('div', 'wf-calendar-year-options');
-    field.append(yearLabel, yearOptions);
-    const coverage = ui.element('p', 'wf-device-description');
-    const list = ui.element('ol', 'wf-calendar-list');
-    dialog.panel.append(field, coverage, list);
-    view = {...dialog, yearLabel, yearOptions, coverage, list, selectedYear:state.year};
-    yearOptions.addEventListener('change', event => {
-      view.selectedYear = Number(event.target.value);
-      drawList(at(), language());
-    });
-    drawList(state, locale);
-    button?.setAttribute('aria-expanded', 'true');
+    if (!view) {
+      const settings = ui.element('details', 'wf-calendar-settings'), toggle = ui.element('summary');
+      const settingsLabel = ui.element('span'), yearChip = ui.element('span','wf-calendar-year-chip');
+      toggle.append(ui.icon('settings'), settingsLabel, yearChip);
+      const fields = ui.element('div', 'wf-calendar-fields');
+      const countryField = ui.element('label'), countryLabel = ui.element('span'), country = ui.element('select');
+      const yearField = ui.element('label'), yearLabel = ui.element('span'), year = ui.element('select');
+      countryField.append(countryLabel, country); yearField.append(yearLabel, year);
+      const device = ui.element('button', 'wf-calendar-device-btn'); device.type = 'button';
+      fields.append(countryField, yearField, device); settings.append(toggle, fields);
+      const coverage = ui.element('p', 'wf-calendar-coverage');
+      const status = ui.element('p', 'wf-calendar-status'); status.setAttribute('role', 'status');
+      const retry = ui.element('button', 'wf-calendar-device-btn'); retry.type = 'button'; retry.hidden = true;
+      const list = ui.element('ol', 'wf-calendar-list');
+      const source = ui.element('footer', 'wf-calendar-source');
+      const sourceLabel = ui.element('span'), sourceLink = ui.element('a');
+      sourceLink.target = '_blank'; sourceLink.rel = 'noopener noreferrer'; source.append(sourceLabel, sourceLink);
+      entry.body.append(settings, coverage, status, retry, list, source);
+      view = {settings, settingsLabel, yearChip, countryLabel, yearLabel, country, year, device, coverage, status, retry,
+        list, sourceLabel, sourceLink, selectedYear:at().year, countryChoice:savedCountry()};
+      country.addEventListener('change', () => setCountry(country.value));
+      year.addEventListener('change', () => {
+        const value = Number(year.value);
+        if (Number.isInteger(value) && value >= 2020 && value <= Math.max(2036,at().year + 1)) {
+          view.selectedYear = value; drawPage();
+        }
+      });
+      device.addEventListener('click', () => setCountry('device'));
+      retry.addEventListener('click', () => drawPage(true));
+    }
+    if (!view.active) {
+      view.active = true; view.selectedYear = at().year; view.countryChoice = savedCountry();
+      view.settings.open = false;
+    }
+    drawPage();
+  }
+  function open() {
+    if (!entry) return;
+    window.WFOperations.open('holidays');
+    if (entry.page.classList.contains('active')) entry.title.focus({preventScroll:true});
   }
   function refresh() {
     clearTimeout(timer);
@@ -236,7 +429,7 @@
       nextCountdown.textContent = relative;
       button.title = copy.calendar;
       button.setAttribute('aria-label', [copy.calendar, text.current, text.today, text.next].filter(Boolean).join('. '));
-      if (view && (view.date !== state.date || view.node.lang !== locale)) drawList(state, locale);
+      if (view?.active) drawPage();
     }
     // Recheck at the legal boundary, on resume, and hourly for device clock changes.
     const endSecond = state.pending.length ? state.hour * 3600 + (state.minute + 1) * 60 : (state.hour < 13 ? 13 : 24) * 3600;
@@ -247,12 +440,20 @@
     if (button?.isConnected) return button;
     const host = document.querySelector('#page-dashboard .wf-greeting-flip');
     const ui = window.WFDeviceUI;
-    if (!ui || !host) return;
+    if (!ui || !host || !window.WFOperations) return;
+    if (!entry) {
+      const title = Object.fromEntries(Object.entries(pageCopy).map(([key, value]) => [key, value.title]));
+      entry = window.WFOperations.register({id:'holidays', title, parent:'dashboard', onEnter:enter, onLanguage:drawPage});
+      new MutationObserver(() => {
+        if (!view?.active || entry.page.classList.contains('active')) return;
+        view.active = false; view.controller?.abort(); view.controller = null; view.signature = '';
+        if (button?.isConnected && host.closest('.page.active')) button.focus({preventScroll:true});
+      }).observe(entry.page, {attributes:true, attributeFilter:['class']});
+    }
     button = ui.element('button', 'wf-turkey-calendar');
     button.id = 'wfTurkeyCalendar';
     button.type = 'button';
-    button.setAttribute('aria-haspopup', 'dialog');
-    button.setAttribute('aria-expanded', 'false');
+    button.setAttribute('aria-controls', 'page-holidays');
     const icon = ui.element('span', 'wf-calendar-icon');
     icon.setAttribute('aria-hidden', 'true');
     icon.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" focusable="false"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-13 5h3"/></svg>';
