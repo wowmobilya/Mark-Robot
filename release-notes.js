@@ -548,6 +548,22 @@
     ['The dashboard loads drawing tools when you open CAD. You can retry if the first load fails.','تحمّل لوحة التحكم أدوات الرسم عند فتح كاد، ويمكنك إعادة المحاولة إذا انقطع التحميل.','Çizim araçları CAD açıldığında yüklenir. Yükleme başarısız olursa yeniden deneyebilirsiniz.','Les outils de dessin se chargent à l’ouverture de la CAO. Vous pouvez réessayer en cas d’échec.','Инструменты загружаются при открытии CAD. При сбое загрузку можно повторить.']
   ];
   const releases={
+    '452':{
+      main:{
+        intro:['Mark uses a consistent icon family across sections.','أقسام مارك تتشارك نمطًا واحدًا للرموز.','Mark bölümleri ortak bir simge biçimi kullanıyor.','Les sections de Mark partagent une même famille d’icônes.','Разделы Mark используют единую систему значков.'],
+        entries:[
+          ['Sections and tools','الأقسام والأدوات','Bölümler ve araçlar','Sections et outils','Разделы и инструменты'],
+          ['The sidebar, search, page headings and key design tools use the same outline style, with a distinct symbol for each destination.','تستخدم القائمة والبحث وعناوين الصفحات وأدوات التصميم أسلوب خطوط واحدًا، مع رمز يميّز كل قسم.','Yan menü, arama, sayfa başlıkları ve tasarım araçları, her bölüm için ayırt edici çizgi simgeleri kullanır.','La barre latérale, la recherche, les titres et les outils de conception utilisent le même style de contour, avec un symbole distinct pour chaque destination.','Боковая панель, поиск, заголовки и инструменты дизайна используют единый стиль линий с отдельным символом для каждого раздела.']
+        ]
+      },
+      admin:{
+        intro:['Admin uses the same Mark icon style.','واجهة أدمين تستخدم نمط رموز مارك نفسه.','Yönetim, Mark ile aynı simge biçimini kullanıyor.','L’administration utilise les mêmes icônes que Mark.','В администрировании используется стиль значков Mark.'],
+        entries:[
+          ['Administration navigation','التنقّل في الإدارة','Yönetimde gezinme','Navigation de l’administration','Навигация в администрировании'],
+          ['The drawer, navigation bar and section headings use coordinated symbols for the administration tools.','تستخدم القائمة وشريط التنقّل وعناوين أقسام أدمين رموزًا متناسقة وواضحة.','Çekmece, gezinme çubuğu ve bölüm başlıkları uyumlu yönetim simgeleri kullanır.','Le menu, la barre de navigation et les titres des sections utilisent des symboles harmonisés.','Меню, панель навигации и заголовки разделов используют согласованные значки.']
+        ]
+      }
+    },
     '451':{
       main:{
         intro:['Plan your day from the smart card.','خطّط ليومك من بطاقة مارك الذكية.','Gününüzü akıllı karttan planlayın.','Planifiez votre journée depuis la carte intelligente.','Планируйте день со смарт-карточки.'],

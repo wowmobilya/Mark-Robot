@@ -1044,6 +1044,10 @@
     companyProfilePanel?.close();companyProfilePanel=null;content.replaceChildren();failureIndex=null;status.textContent='';const nav=el('div'),menu=el('nav'),form=el('form');
     const labels=destinations[lang.value],settingsText=settingsWords[lang.value],homepage=homeWords[lang.value];
     const ids=['home','companies','plans','support','calls','settings'],titles=[homepage.heading,labels[0],labels[1],labels[2],labels[5],settingsText[0]],panels={},links={};
+    const styleTitleIcon=(title,route)=>{
+      const mask=window.WFMarkSectionIcons?.mask(route);
+      if(mask){title.dataset.wfSectionTitle=route;title.style.setProperty('--wf-section-mask',mask);}
+    };
     nav.className='platform-account-bar';menu.className='platform-section-menu';menu.setAttribute('aria-label',labels[3]);
     headerActions.hidden=false;headerActions.replaceChildren();
     const home=el('a'),inbox=el('a');
@@ -1054,6 +1058,7 @@
     content.append(nav,menu);
     for(const [i,id] of ids.entries()){
       const link=el('a'),panel=el('section'),title=el('h2',titles[i]);
+      styleTitleIcon(title,id);
       title.tabIndex=-1;title.id='platform-title-'+id;
       link.className='platform-section-link';link.href='#'+id;
       const tile=el('span'),caption=el('span',id==='home'?homepage.navHome:title.textContent);
@@ -1067,12 +1072,14 @@
     }
     arrangeMenu();
     const manufacturingPanel=el('section'),manufacturingTitle=el('h2',window.WFPlatformManufacturing?.title(lang.value)||'Manufacturing'),manufacturingHost=el('div');
+    styleTitleIcon(manufacturingTitle,'manufacturing');
     manufacturingPanel.className='platform-page platform-manufacturing-page';manufacturingPanel.id='platform-page-manufacturing';manufacturingPanel.hidden=true;
     manufacturingTitle.id='platform-title-manufacturing';manufacturingTitle.tabIndex=-1;manufacturingPanel.setAttribute('aria-labelledby',manufacturingTitle.id);
     manufacturingPanel.append(manufacturingTitle,manufacturingHost);content.append(manufacturingPanel);panels.manufacturing=manufacturingPanel;
     const manufacturingLink=()=>{const a=el('a',manufacturingTitle.textContent);a.href='#manufacturing';a.className='pm-entry';return a;};
     if(window.WFPlatformManufacturing)panels.settings.append(manufacturingLink());
     const guidePanel=el('section'),guideTitle=el('h2',window.WFPlatformServerGuide?.title(lang.value)||'Server operations');
+    styleTitleIcon(guideTitle,'server-guide');
     guidePanel.className='platform-page';guidePanel.id='platform-page-server-guide';guidePanel.hidden=true;
     guideTitle.tabIndex=-1;guideTitle.id='platform-title-server-guide';guidePanel.setAttribute('aria-labelledby',guideTitle.id);
     guidePanel.append(guideTitle);content.append(guidePanel);panels['server-guide']=guidePanel;

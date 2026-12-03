@@ -391,6 +391,7 @@ html body #wfSidebarClose:hover{background:var(--ui-soft);border-color:var(--ui-
   --brand-primary:#3f7c94; --ui-accent:var(--brand-primary);
   --brand-accent:var(--brand-primary); --gold:var(--brand-primary);
   --gold2:#3f7c94; --ui-soft:#fafcfd; --gold-light:var(--ui-soft);
+  --wf-icon-ink:1.75; --wf-icon-compact:20px; --wf-icon-prominent:22px;
  }
  html[data-theme="dark"] { --ui-accent:#a5cddd; --ui-soft:#203d49; --gold-light:var(--ui-soft); --gold2:#a5cddd; }
  html body #sidebar .nav-item.active { background:var(--ui-soft)!important; border-color:var(--brand-primary)!important; }
@@ -414,6 +415,56 @@ html body #wfSidebarClose:hover{background:var(--ui-soft);border-color:var(--ui-
  html body .wf-ai-action { color:#3f7c94!important; }
  html body :is(input.fc,select.fc,textarea.fc):focus-visible {
   outline:2px solid var(--ui-accent); outline-offset:2px;
+ }
+}
+
+/* Match the line icons already used by the app shell and business controls. */
+@media screen {
+ html body #mainContent [data-wf-section-title]::before,
+ html body .platform-page [data-wf-section-title]::before {
+  content:'';display:inline-block;vertical-align:-.15em;
+  inline-size:.95em;block-size:.95em;margin-inline-end:.42em;
+  background:var(--ui-accent);mask:var(--wf-section-mask) center / contain no-repeat;
+ }
+ html body #mainContent [data-wf-section-title] > .wf-ui-icon {display:none;}
+ html body #bottomNav .bnav-icon > .wf-mark-section-icon {inline-size:var(--wf-icon-prominent);block-size:var(--wf-icon-prominent);}
+ html body :is(#sidebar,#bottomNav,.navbar) .wf-ui-icon > svg,
+ html body #sidebar :is(.nav-icon,.wf-group-icon,.wf-result-icon) > svg,
+ html body #bottomNav #bnavCircleIcon svg,
+ html body :is(#desktopSidebarToggle,#wfSidebarClose,.wf-section-menu) > svg,
+ html body :is(.sct-sticky-header,.co-toolbar-row,.page-toolbar-row,.modal-hdr,#page-settings .tabs) .wf-ui-icon > svg,
+ html body .main :is(.btn,.btn-icon) .wf-ui-icon > svg.lucide:not(:where(#page-cad *,#page-mark-designer *)) {
+  stroke-width:var(--wf-icon-ink); stroke-linecap:round; stroke-linejoin:round;
+ }
+ html body #sidebar :is(.nav-icon,.wf-group-icon,.wf-result-icon) > :is(.wf-ui-icon,svg),
+ html body #page-settings .tabs .tab-btn .wf-ui-icon,
+ html body :is(#desktopSidebarToggle,#wfSidebarClose,.wf-section-menu) > svg,
+ html.wf-section-mode body .main :is(.sct-back-btn,.wf-search-toggle) .wf-ui-icon {
+  inline-size:var(--wf-icon-compact); block-size:var(--wf-icon-compact); flex:none;
+ }
+ html body #bottomNav .bnav-icon .wf-ui-icon,
+ html.wf-section-mode body .main :is(.co-toolbar-title,.page-toolbar-title,.sct-sticky-title h1) .wf-ui-icon,
+ html body :is(.modal,.modal-box,.wf-restore-modal) .modal-hdr .wf-ui-icon {
+  inline-size:var(--wf-icon-prominent); block-size:var(--wf-icon-prominent); flex:none;
+ }
+ html.wf-section-mode body .main :is(.wf-section-menu,.sct-back-btn,.wf-search-toggle) {
+  border-radius:var(--ui-control)!important;
+ }
+ html body :is(#desktopSidebarToggle,#wfSidebarClose,.wf-section-menu,.sct-back-btn,.wf-search-toggle):focus-visible {
+  outline:2px solid var(--ui-accent); outline-offset:2px;
+ }
+ @media (pointer:coarse) {
+  html.wf-section-mode body .main :is(.wf-section-menu,.sct-back-btn,.wf-search-toggle) {
+   min-inline-size:44px; min-block-size:44px;
+  }
+ }
+ html[data-wf-motion=reduced] body :is(#sidebar,#bottomNav,.navbar) .wf-ui-icon,
+ html[data-wf-motion=reduced] body :is(.wf-section-menu,#desktopSidebarToggle) > svg {
+  transition:none!important;
+ }
+ @media (prefers-reduced-motion:reduce) {
+  html body :is(#sidebar,#bottomNav,.navbar) .wf-ui-icon,
+  html body :is(.wf-section-menu,#desktopSidebarToggle) > svg { transition:none!important; }
  }
 }
 

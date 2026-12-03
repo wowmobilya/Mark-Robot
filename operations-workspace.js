@@ -77,8 +77,10 @@
   group.append(groupTitle);
   for (const [id, title] of Object.entries(names)) {
     const link = make('button', 'nav-item'); link.type = 'button'; link.dataset.page = id;
-    const symbol = make('span', 'nav-icon'); symbol.innerHTML = icon({'package-labels':'label','product-costs':'cost','invoice-archive':'archive','manufacturing':'factory','workflows':'workflow','cad':'design','material-library':'material','cost-analysis':'chart','print-history':'print','review-center':'review','daily-tasks':'calendar','global-search':'search','purchase-planner':'package','purchase-followup':'review'}[id]);
-    if (id === 'mark-designer') {
+    const symbol = make('span', 'nav-icon'), sectionIcon=root.WFMarkSectionIcons?.svg(id);
+    symbol.innerHTML = sectionIcon || icon({'package-labels':'label','product-costs':'cost','invoice-archive':'archive','manufacturing':'factory','workflows':'workflow','cad':'design','material-library':'material','cost-analysis':'chart','print-history':'print','review-center':'review','daily-tasks':'calendar','global-search':'search','purchase-planner':'package','purchase-followup':'review'}[id]);
+    if (sectionIcon) symbol.dataset.wfSectionGlyph=id;
+    if (!sectionIcon && id === 'mark-designer') {
       const face = make('img'); face.src = 'assets/mark-face.svg'; face.alt = ''; face.width = 22; face.height = 22; symbol.replaceChildren(face);
     }
     const caption = make('span'); link.append(symbol, caption);

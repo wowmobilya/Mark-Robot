@@ -2,6 +2,13 @@
   "use strict";
   const stage = document.querySelector(".studio-stage");
   if (!stage || document.getElementById("stageMore")) return;
+  for(const [id,key] of Object.entries({
+    photoTab:'tool-photo',planTab:'tool-plan',zoomIn:'tool-zoom-in',zoomOut:'tool-zoom-out',
+    orbitReset:'tool-reset-view',savePng:'tool-image-export',saveView:'tool-save-view'
+  })){
+    const button=document.getElementById(id),mask=window.WFMarkSectionIcons?.mask(key);
+    if(button&&mask){button.dataset.wfToolIcon=key;button.style.setProperty('--wf-tool-mask',mask);}
+  }
   const head = stage.querySelector(".section-head");
   const details = document.createElement("details");
   details.id = "stageMore"; details.hidden = true;

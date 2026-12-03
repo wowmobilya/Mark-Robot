@@ -22,6 +22,8 @@ test('returning from Settings keeps the live header buttons and shared dock in t
     await page.goto('https://header.test/',{waitUntil:'domcontentloaded'});
     await page.locator('#wfStartupCover').waitFor({state:'hidden'});
     await page.waitForFunction(() => !!window.openSettingsPage && !document.documentElement.classList.contains('wf-booting'));
+    assert.equal(await page.locator('#wf-nav-main [data-page=cad] .wf-mark-section-icon').count(),1);
+    assert.equal(await page.locator('#wf-nav-main [data-page=mark-designer] .wf-mark-section-icon').count(),1);
     await page.evaluate(() => document.querySelectorAll('dialog[open]').forEach(dialog => dialog.close()));
     for (const preference of ['no-preference','reduce']) {
       await page.emulateMedia({reducedMotion:preference});
@@ -43,6 +45,8 @@ test('returning from Settings keeps the live header buttons and shared dock in t
         gear.click();
         await frame();
         await frame();
+        const sectionHeading = document.querySelector('#page-settings [data-wf-section-title=settings]');
+        const sectionIcon = sectionHeading && getComputedStyle(sectionHeading,'::before').maskImage;
         const tile = document.querySelector('#page-settings .tab-btn[onclick*="company"]');
         tile.click();
         const opened = editor.open && dock.parentElement === editor;
@@ -59,11 +63,12 @@ test('returning from Settings keeps the live header buttons and shared dock in t
         for(let i=0;i<9;i++) { await frame(); snapshots.push(buttons()); }
         for(let i=0;i<3;i++) { gear.click(); goBack(); }
         snapshots.push(buttons());
-        return {baseline, snapshots, opened, reopened, dockRestored, titleMotion,
+        return {baseline, snapshots, opened, reopened, dockRestored, titleMotion, sectionIcon,
           home:document.getElementById('page-dashboard').classList.contains('active'),
           duplicateMenu:document.querySelectorAll('#'+menu.id).length};
       });
       assert(result.opened && result.reopened && result.dockRestored && result.home);
+      assert.match(result.sectionIcon,/^url\(["']?data:image\/svg\+xml/);
       assert.equal(result.duplicateMenu,1);
       assert.equal(result.titleMotion, preference === 'reduce' ? 0 : 1);
       for(const sample of [result.baseline,...result.snapshots]) {

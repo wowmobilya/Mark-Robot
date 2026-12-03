@@ -26,6 +26,7 @@ async function setup(t,viewport,embedded=false){
   await page.goto(origin+(embedded?'/host':'/mark-designer/web/index.html'));
   const studio=embedded?page.frameLocator('iframe'):page;
   await studio.locator('.studio-ready').waitFor();
+  await studio.locator('#photoTab[data-wf-tool-icon=tool-photo]').waitFor({state:'attached'});
   return {page,studio};
 }
 test('Designer Files exports the current product booklet with its own part geometry',async t=>{

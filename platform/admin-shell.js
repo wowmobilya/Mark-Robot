@@ -286,6 +286,10 @@
     close();
     navObserver?.disconnect();resizeObserver?.disconnect();
     nav=menu;
+    for(const [route,link] of Object.entries(links)){
+      const mask=window.WFMarkSectionIcons?.mask(route);
+      if(mask)link.style.setProperty('--section-icon',mask);
+    }
     orbit.hidden=true;nav.append(dockSurface,orbit);
     navObserver=new MutationObserver(queueOrbit);
     navObserver.observe(nav,{subtree:true,attributes:true,attributeFilter:['aria-current']});

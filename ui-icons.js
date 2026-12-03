@@ -26,6 +26,7 @@ Object.assign(icons,{
 const labelIcons=window.WFLabelBusinessIcons;
 if(labelIcons)for(const name of labelIcons.added)icons[name]=labelIcons.svg(name);
 glyphs['▦']='layout-grid';
+glyphs['✍️']='file-pen-line';
 const keys=Object.keys(glyphs).sort((a,b)=>b.length-a.length);
 const prefixIcons=new Map();
 for(const key of keys){

@@ -215,7 +215,16 @@
  }
  // Equal side columns keep the full title group centered independently of actions.
  function syncSectionHeadings(){
+  const sectionIcons=globalThis.WFMarkSectionIcons;
   document.querySelectorAll('.page .sct-sticky-title,.page .co-toolbar-title,.page .page-toolbar-title').forEach(title=>{
+   if(sectionIcons){
+    const heading=title.matches('h1,h2')?title:title.querySelector('h1,h2');
+    const route=title.closest('.page')?.id.slice(5);
+    if(heading&&!heading.hasAttribute('data-wf-business-icon')&&heading.dataset.wfSectionTitle!==route){
+     const mask=sectionIcons.mask(route);
+     if(mask){heading.dataset.wfSectionTitle=route;heading.style.setProperty('--wf-section-mask',mask);}
+    }
+   }
    const row=title.parentElement;
    if(!row||!Array.from(row.children).some(child=>child.classList.contains('sct-back-btn')))return;
    if(!row.classList.contains('wf-heading-row'))row.classList.add('wf-heading-row');
@@ -349,8 +358,15 @@
   const ownKey=item=>item.dataset.wfModuleRoute||item.dataset.settingsShortcut||destinationFor(item)||item.id;
   const sectionName=group=>directorySections[group.dataset.wfSection]?.titles[languages.indexOf(document.documentElement.lang)]||directorySections[group.dataset.wfSection]?.titles[1]||'';
   let nextDestinationId=0;
+  function routeGlyph(slot,route){
+    if(!slot||slot.hasAttribute('data-wf-business-icon')||slot.dataset.wfSectionGlyph===route)return;
+    const markup=window.WFMarkSectionIcons?.svg(route);
+    if(markup){slot.innerHTML=markup;slot.dataset.wfSectionGlyph=route;slot.setAttribute('aria-hidden','true');}
+  }
   function placeDestinations(){
     const live=[...nav.querySelectorAll('.nav-item')];
+    for(const item of live)routeGlyph(item.querySelector(':scope > .nav-icon'),ownKey(item));
+    for(const button of document.querySelectorAll('#bottomNav .bnav-btn'))routeGlyph(button.querySelector('.bnav-icon'),destinationFor(button));
     if(directory)for(const item of live){
       const source=item.closest('.wf-nav-group'),key=ownKey(item);
       const target=directoryGroups.get(sectionFor.get(key)||sectionFor.get(item.id))||(source?.dataset.wfSection?source:null)||directoryGroups.get('team');
@@ -461,7 +477,8 @@
     const label=document.createElement('span');
     if(directory){
       const symbol=document.createElement('span');symbol.className='wf-group-icon';symbol.setAttribute('aria-hidden','true');
-      symbol.innerHTML=window.WFOperations?.icon?.(directorySections[group.dataset.wfSection].icon)||'';
+      const name=directorySections[group.dataset.wfSection].icon;
+      symbol.innerHTML=window.WFMarkSectionIcons?.svg(name)||window.WFOperations?.icon?.(name)||'';
       button.append(symbol);label.className='wf-group-label';label.textContent=sectionName(group);
       label.id='wf-section-label-'+group.dataset.wfSection;group.setAttribute('aria-labelledby',label.id);
     }else if(caption){if(caption.dataset.i18n)label.dataset.i18n=caption.dataset.i18n;label.textContent=caption.textContent;}
