@@ -140,6 +140,10 @@ test('founder can provision, scan the owner setup URL, and save a plan in mobile
             response={readOnly:true,capturedAt:new Date().toISOString(),workspace:{id:wid,name:companyName,status:companyStatus},
               section:body.section,offset:body.offset,total:0,items:[],
               summary:{recordsByType:{},accounts:0,registeredDevices:linked.length,unclosedSessions:0,galleryOrders:0,files:0}};
+            if(body.section==='usage'){
+              response.periodStart='2026-11-01';response.capturedAt='2026-11-20T12:00:00Z';response.total=1;
+              response.items=[{name:'Workshop member',ownedFileCount:2,ownedFileBytes:2048,callsInitiatedThisMonth:3}];
+            }
             if(body.section==='devices'){
               const reportedAt=new Date().toISOString();
               response.items=[
@@ -337,6 +341,7 @@ test('founder can provision, scan the owner setup URL, and save a plan in mobile
     for(const [code,title] of [['ar','الإعدادات'],['tr','Ayarlar'],['fr','Réglages'],['ru','Настройки'],['en','Settings']]){
       await page.locator('#lang').selectOption(code,{force:true});
       await settingsPage.getByRole('heading',{name:title,exact:true}).waitFor();
+      assert.equal(await page.locator('.platform-owner-readings dt').first().textContent(),{ar:'نشطة',tr:'Etkin',fr:'Actives',ru:'Активные',en:'Active'}[code]);
       assert.equal(await page.locator('html').getAttribute('dir'),code==='ar'?'rtl':'ltr');
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
     }
@@ -530,6 +535,9 @@ test('founder can provision, scan the owner setup URL, and save a plan in mobile
     await deviceCards.nth(1).waitFor();
     await page.getByRole('link',{name:'Company usage',exact:true}).click();
     const usage=page.locator('.platform-company-usage');
+    const members=usage.locator('.platform-member-usage');await members.locator('summary').click();
+    await members.getByText('Workshop member').waitFor();assert.deepEqual(await members.locator('dd').allTextContents(),['2','2,048','3']);
+    assert.equal(await members.getByRole('link').getAttribute('href'),'#company/'+wid+'/subscription');
     const voice=usage.locator('dt').filter({hasText:'Monthly voice minutes'}).locator('xpath=following-sibling::dd[1]').locator('bdi');
     const video=usage.locator('dt').filter({hasText:'Monthly video minutes'}).locator('xpath=following-sibling::dd[1]').locator('bdi');
     await voice.first().waitFor();

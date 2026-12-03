@@ -448,7 +448,14 @@
     '406':{main:{intro:['Place a model in your room.','اعرض الموديل في غرفتك.','Modeli odanızda görüntüleyin.','Placez le modèle dans votre pièce.','Разместите модель в комнате.'],entries:[
       ['Room view','عرض الغرفة','Oda görünümü','Vue de la pièce','Вид комнаты'],
       ['On supported devices, place the model on a detected surface. In manual camera view, position, rotate or resize it on screen.','على الأجهزة الداعمة، ضع الموديل على سطح تكتشفه الكاميرا. وفي عرض الكاميرا اليدوي يمكنك تحريكه وتدويره وتغيير حجمه على الشاشة.','Desteklenen cihazlarda modeli algılanan yüzeye yerleştirin. Manuel kamera görünümünde taşıyabilir, döndürebilir ve boyutunu değiştirebilirsiniz.','Sur un appareil compatible, placez le modèle sur une surface détectée. En vue caméra manuelle, déplacez-le, tournez-le ou redimensionnez-le à l’écran.','На совместимом устройстве разместите модель на обнаруженной поверхности. В ручном режиме камеры перемещайте, вращайте модель или меняйте её размер на экране.']
-    ]},admin:drawing403},
+    ]},admin:{
+      intro:["Review usage and subscriptions for each company.","راجع استخدام كل شركة واشتراكها.","Her şirketin kullanımını ve aboneliğini inceleyin.","Consultez la consommation et l’abonnement de chaque entreprise.","Просматривайте использование и подписку каждой компании."],
+      entries:[
+        ["Company usage","استخدام الشركة","Şirket kullanımı","Utilisation de l’entreprise","Использование компанией"],
+        ["Open a company to review its subscription, call usage and activity by account.","افتح الشركة لعرض اشتراكها واستهلاك المكالمات والنشاط حسب الحساب.","Aboneliği, arama kullanımını ve hesap etkinliğini görmek için şirketi açın.","Ouvrez une entreprise pour consulter son abonnement, sa consommation d’appels et l’activité par compte.","Откройте компанию, чтобы посмотреть подписку, расход минут и активность по аккаунтам."],
+        ...drawing403.entries
+      ]
+    }},
     '405':{main:{intro:['Preview furniture and trace a reference photo.','عاين الأثاث وارسم حدود القطعة من صورة مرجعية.','Mobilyaları önizleyin ve referans fotoğrafından kontur çizin.','Prévisualisez les meubles et tracez leur contour à partir d’une photo.','Просматривайте мебель и обводите контур по фотографии.'],entries:[
       ['Model guides','أدلة الموديل','Model kılavuzları','Guides du modèle','Инструкции модели'],
       ['Download a PDF booklet or reorder and label assembly steps to create a video. Use a local PDF page or video frame as a drawing reference.','نزّل كتيّب PDF للموديل، أو رتّب خطوات التركيب وسمِّها لإنشاء فيديو. ويمكنك الرسم انطلاقًا من صفحة PDF أو لقطة فيديو من جهازك.','PDF kitapçığını indirin veya montaj adımlarını adlandırıp sıralayarak video oluşturun. Bir PDF sayfasını veya video karesini çizim referansı olarak kullanın.','Téléchargez un livret PDF ou nommez et ordonnez les étapes de montage pour créer une vidéo. Utilisez une page PDF ou une image vidéo comme référence du dessin.','Скачайте буклет PDF или укажите порядок и названия этапов для создания видео сборки. Используйте страницу PDF или кадр видео как образец для чертежа.'],

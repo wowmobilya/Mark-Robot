@@ -116,7 +116,10 @@ export function createRestDependencies({url,serviceKey,fetch:fetcher=globalThis.
       p_actor:actor.userId,p_workspace:target.workspaceId,p_account:target.accountId,p_operation:target.operationId,p_outcome:outcome},kind:'rpc'}),
     accountPasswordReset:(actor,workspaceId,accountId)=>call('/rest/v1/rpc/wow_platform_account_password',{
       body:{p_user:actor.userId,p_session:actor.sessionId,p_workspace:workspaceId,p_account:accountId,p_confirmed:true},kind:'rpc'}),
-    inspectCompany:(actor,workspaceId,section,offset)=>call('/rest/v1/rpc/wow_platform_inspect',{
+    inspectCompany:(actor,workspaceId,section,offset)=>section==='usage'
+      ?call('/rest/v1/rpc/wow_platform_company_usage',{
+        body:{p_user:actor.userId,p_session:actor.sessionId,p_workspace:workspaceId,p_offset:offset},kind:'rpc'})
+      :call('/rest/v1/rpc/wow_platform_inspect',{
       body:{p_user:actor.userId,p_session:actor.sessionId,p_workspace:workspaceId,p_section:section,p_offset:offset},kind:'rpc'}),
     ownerApprovalAlerts:(actor,offset)=>call('/rest/v1/rpc/wow_platform_owner_alerts',{
       body:{p_user:actor.userId,p_session:actor.sessionId,p_offset:offset},kind:'rpc'}),

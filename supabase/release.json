@@ -79,7 +79,8 @@
     "modules/chat-delivery-receipts.sql",
     "modules/call-live-invites.sql",
     "modules/call-live-invite-push.sql",
-    "modules/call-video-upgrade.sql"
+    "modules/call-video-upgrade.sql",
+    "modules/platform-company-usage.sql"
   ],
   "liveAcceptanceRequired": [
     "authorized-target-inventory-and-backup",
