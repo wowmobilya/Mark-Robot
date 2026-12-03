@@ -464,6 +464,10 @@
       ['Read width, depth and height in centimetres. Tracked placement starts at actual size. Manual camera placement is approximate.','تظهر أبعاد العرض والعمق والارتفاع بالسنتيمتر. يبدأ العرض بالحجم الحقيقي عند تتبّع الأرضية، أما الوضع اليدوي بالكاميرا فتقريبي.','Genişlik, derinlik ve yüksekliği santimetre olarak görün. Zemin takibiyle yerleştirme gerçek boyutta başlar. Kamerayla elle yerleştirme yaklaşık ölçektedir.','Lisez la largeur, la profondeur et la hauteur en centimètres. Le placement avec suivi démarre en taille réelle. Le placement manuel à la caméra est approximatif.','Ширина, глубина и высота указаны в сантиметрах. При отслеживании поверхности начальный масштаб 1:1. При ручном размещении по камере масштаб приблизительный.']
     ]
   };
+  const roomIdentity415={
+    intro:['Mark CAD identity','هوية مارك كاد','Mark CAD kimliği','Identité Mark CAD','Стиль Mark CAD'],
+    entries:[['Studio header','رأس الاستوديو','Stüdyo başlığı','En-tête du studio','Заголовок студии'],['The original Mark face appears on a transparent background beside the studio name.','يظهر وجه مارك الأصلي بخلفية شفافة بجانب اسم الاستوديو.','Orijinal Mark yüzü, stüdyo adının yanında şeffaf zeminde görünür.','Le visage original de Mark apparaît sur fond transparent à côté du nom du studio.','Оригинальное лицо Mark отображается рядом с названием студии на прозрачном фоне.']]
+  };
   const roomExport414={
     intro:['Save the room view','حفظ منظر الغرفة','Oda görünümünü kaydet','Enregistrer la vue','Сохранить вид комнаты'],
     entries:[['Image export','تصدير صورة','Görsel dışa aktarma','Export d’image','Экспорт изображения'],['Save the current CAD scene and camera as a Full HD PNG.','احفظ مشهد التصميم بالزاوية الحالية كصورة PNG بدقة Full HD.','Geçerli sahneyi ve açıyı Full HD PNG olarak kaydedin.','Enregistrez la scène et son angle en PNG Full HD.','Сохраните сцену и ракурс в PNG Full HD.']]
@@ -494,6 +498,7 @@
     ]
   };
   const releases={
+    '415':{main:roomIdentity415,admin:roomIdentity415},
     '414':{main:roomExport414,admin:roomExport414},
     '413':{main:roomStudio413,admin:roomStudio413},
     '412':{main:roomStudio412,admin:roomStudio412},
