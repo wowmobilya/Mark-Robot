@@ -37,3 +37,28 @@ test('the active Flutter frame can pick a file, share bytes, locate and close th
     await page.locator('#mark-device-panel iframe').waitFor({state:'detached'});
   } finally {await browser.close();}
 });
+
+test('choosing a file by keyboard while Flutter is loading keeps the selected file visible',async()=>{
+  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true});
+  try {
+    const page=await browser.newPage();
+    await page.route('https://mark.test/**',route=>{
+      const part=new URL(route.request().url()).pathname;
+      if(part==='/')return route.fulfill({contentType:'text/html',body:'<html lang="en"><body><script src="/modules/files/device-tools.js"></script></body></html>'});
+      if(part==='/modules/files/device-tools.js')return route.fulfill({path:path.join(__dirname,'../modules/files/device-tools.js'),contentType:'text/javascript'});
+      if(part==='/device-tools-flutter/index.html')return route.fulfill({contentType:'text/html',body:'<meta name="mark-device-screen" content="flutter"><p>Loading</p>'});
+      return route.abort();
+    });
+    await page.goto('https://mark.test/');
+    await page.getByRole('button',{name:'Files & location'}).click();
+    await page.locator('#mark-device-panel iframe').waitFor({state:'attached'});
+    const input=page.locator('#mark-device-panel input[type=file]');
+    await input.focus();
+    const [chooser]=await Promise.all([page.waitForEvent('filechooser'),input.press('Enter')]);
+    await chooser.setFiles({name:'808.step',mimeType:'application/octet-stream',buffer:Buffer.from('mark')});
+    const frame=page.frames().find(f=>f.url().endsWith('/device-tools-flutter/index.html'));
+    if(frame)await frame.evaluate(()=>parent.MarkFlutterDeviceHost.ready(window));
+    assert.equal(await page.getByText('808.step',{exact:true}).isVisible(),true);
+    assert.equal(await page.locator('#mark-device-panel iframe').count(),0);
+  }finally{await browser.close();}
+});

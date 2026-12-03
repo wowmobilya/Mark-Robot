@@ -62,7 +62,12 @@
     frame.allowFullscreen=true;frame.allow='microphone; camera; fullscreen; xr-spatial-tracking';studioFrame=frame;
     dialog=document.createElement('dialog');dialog.setAttribute('aria-label',title[lang]||title.en);
     dialog.style.cssText='position:fixed;inset:0;width:100%;height:100vh;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:hidden;box-sizing:border-box;background:#ffffff;';
-    dialog.addEventListener('cancel',e=>{e.preventDefault();leave();});
+    dialog.addEventListener('cancel',e=>{
+      e.preventDefault();
+      // A navigated frame may no longer be same-origin.
+      try { if (frame.contentWindow?.MarkDesignerNavigation?.back()) return; } catch {}
+      leave();
+    });
     dialog.append(frame);entry.body.replaceChildren();document.body.append(dialog);
     if(typeof dialog.showModal==='function')dialog.showModal();else{dialog.open=true;dialog.style.zIndex='2147483647';}
   }

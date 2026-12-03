@@ -184,6 +184,28 @@
     if(event.key!=="Escape"||event.defaultPrevented||!depth||window.MarkDesignerImmersive?.isOpen()||document.querySelector("dialog[open]"))return;
     event.preventDefault();history.back();
   });
+  // Android sends Back to the shell's outer dialog. Resolve the active editor layer first.
+  window.MarkDesignerNavigation = Object.freeze({back() {
+    const dialog = [...document.querySelectorAll("dialog[open]")].reverse().find(el => el.getClientRects().length);
+    if (dialog) {
+      if (typeof dialog.requestClose === "function") dialog.requestClose();
+      else if (dialog.dispatchEvent(new Event("cancel", {cancelable:true}))) dialog.close();
+      return true;
+    }
+    if (window.MarkDesignerImmersive?.isOpen()) {
+      window.MarkDesignerImmersive.exit();
+      return true;
+    }
+    const menu = document.querySelector("#stageMore[open]");
+    if (menu) {
+      menu.open = false;
+      menu.querySelector("summary")?.focus({preventScroll:true});
+      return true;
+    }
+    if (!depth || history.state?.designerNav?.session !== session) return false;
+    history.back();
+    return true;
+  }});
   document.body.classList.add("studio-ready");
 })();
 

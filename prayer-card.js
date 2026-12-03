@@ -15,6 +15,10 @@
   const soundsAt=(mode,key)=>audibleMode(mode)&&(mode!=='cairo'||key==='fajr');
   const langs=['ar','en','tr','fr','ru'];
   const copy={
+    angles:["الفجر / العشاء", "Fajr / Isha", "İmsak / Yatsı", "Fajr / Isha", "Фаджр / Иша"],
+    makkahInterval:["العشاء بعد المغرب بـ 90 دقيقة، وبـ 120 دقيقة في رمضان", "Isha is 90 minutes after Maghrib, or 120 in Ramadan", "Yatsı akşamdan 90, Ramazan’da 120 dakika sonra", "Isha a lieu 90 minutes après Maghrib, ou 120 pendant le ramadan", "Иша через 90 минут после Магриба, в Рамадан — через 120"],
+    attribution:["مصدر التسجيل وترخيصه", "Recording source and licence", "Kayıt kaynağı ve lisansı", "Source et licence de l’enregistrement", "Источник и лицензия записи"],
+
     place:['الموقع وطريقة الحساب','Location and calculation','Konum ve hesaplama','Lieu et calcul','Место и расчёт'],
     cities:[['مكة المكرّمة','دمشق','إسطنبول','القاهرة','أنقرة','غازي عنتاب','مرسين','أضنة','حلب'],['Makkah','Damascus','Istanbul','Cairo','Ankara','Gaziantep','Mersin','Adana','Aleppo'],['Mekke','Şam','İstanbul','Kahire','Ankara','Gaziantep','Mersin','Adana','Halep'],['La Mecque','Damas','Istanbul','Le Caire','Ankara','Gaziantep','Mersin','Adana','Alep'],['Мекка','Дамаск','Стамбул','Каир','Анкара','Газиантеп','Мерсин','Адана','Алеппо']],
     reference:['مرجع المواقيت','Timetable reference','Vakit kaynağı','Référence des horaires','Источник расписания'],
@@ -256,11 +260,15 @@
     const locate=el('button',t('locate'));locate.type='button';locate.className='wf-prayer-locate';
     const method=radioGroup('method',t('method'),methods.map((k,i)=>[k,t('methodNames')[i]]),config?.method||'MuslimWorldLeague',()=>show());
     const school=radioGroup('school',t('asr'),['Shafi','Hanafi'].map((k,i)=>[k,t('schools')[i]]),config?.school||'Shafi',()=>show());
-    function external(text,url){const link=el('a',text);link.href=url;link.target='_blank';link.rel='noopener noreferrer';return link;}
-    const references=el('div');references.className='wf-prayer-refs';
-    references.append(el('small',t('compare')),external(t('refCalc'),'https://github.com/batoulapps/adhan-js/blob/develop/METHODS.md'),
-      external('Diyanet','https://namazvakitleri.diyanet.gov.tr/'),external(t('methodNames')[2],'https://www.esa.gov.eg/praytimes.aspx'),
-      external(t('methodNames')[4],'https://www.mof.gov.sa/help/faq/Pages/FAQ_008.aspx'));
+    const references=el('details');references.className='wf-prayer-refs';
+    references.append(el('summary',t('refCalc')),el('small',t('compare')));
+    const methodList=el('dl'),number=new Intl.NumberFormat(langs[lang()]);
+    for(const [i,key] of methods.entries()){
+      const calculation=root.adhan.CalculationMethod[key]();
+      const isha=calculation.ishaInterval?t('makkahInterval'):number.format(calculation.ishaAngle)+'°';
+      methodList.append(el('dt',t('methodNames')[i]),el('dd',t('angles')+' · '+number.format(calculation.fajrAngle)+'° / '+isha));
+    }
+    references.append(methodList);
     location.append(buttons,field(t('coords'),coords),locate,method,school,references);
     const mode=radioGroup('mode',t('mode'),[['off',t('modes')[0]],['notice',t('modes')[1]],['sound',t('sound')]],
       audibleMode(config?.mode)?'sound':config?.mode||'off',()=>audioControls());
@@ -318,13 +326,14 @@
     }
     updatePreview=(now,full)=>{if(full||nextPreview&&now>=nextPreview)show();if(previewClock)clockValue(previewClock,nextPreview,now);};
     locate.onclick=()=>{if(!navigator.geolocation){status.textContent=t('invalid');return;}
-      locate.disabled=true;navigator.geolocation.getCurrentPosition(pos=>{
+      locate.disabled=true;locate.dataset.locationAction='capture';navigator.geolocation.getCurrentPosition(pos=>{
+        delete locate.dataset.locationAction;
         if(!dialog.open||storeId()!==owner)return;
         coords.value=pos.coords.latitude.toFixed(3)+', '+pos.coords.longitude.toFixed(3);
         if(!config&&root.tzlookup(pos.coords.latitude,pos.coords.longitude)==='Europe/Istanbul')
           method.querySelector('[value="Turkey"]').checked=true;
         status.textContent='';locate.disabled=false;show();
-      },()=>{if(dialog.open){locate.disabled=false;status.textContent=t('invalid');}},{timeout:12000,maximumAge:300000});
+      },()=>{delete locate.dataset.locationAction;if(dialog.open){locate.disabled=false;status.textContent=t('invalid');}},{timeout:12000,maximumAge:300000});
     };
     coords.oninput=show;
     let previewing=false;
@@ -343,10 +352,13 @@
       morning.hidden=!on||key!=='cairo';notify.hidden=hint.hidden=valueOf(mode)==='off';notificationState();
       credit.replaceChildren();
       if(record){
-        credit.append(external(record.author,record.url),doc.createTextNode(' · '));
-        const license={'CC0':'https://creativecommons.org/publicdomain/zero/1.0/','CC BY 3.0':'https://creativecommons.org/licenses/by/3.0/',
-          'CC BY 4.0':'https://creativecommons.org/licenses/by/4.0/'}[record.license];
-        credit.append(license?external(record.license,license):el('span',record.license));
+        const attribution=el('details'),source=el('code',record.url);
+        source.dir='ltr';
+        attribution.append(el('summary',t('attribution')),el('p',record.author+' · '+record.license),source);
+        const licenses={'CC0':'https://creativecommons.org/publicdomain/zero/1.0/','CC BY 3.0':'https://creativecommons.org/licenses/by/3.0/',
+          'CC BY 4.0':'https://creativecommons.org/licenses/by/4.0/'};
+        if(licenses[record.license]){const license=el('code',licenses[record.license]);license.dir='ltr';attribution.append(license);}
+        credit.append(attribution);
       }
     }
     file.addEventListener('change',()=>{previewing=false;stopAudio();syncListen();});audioControls();
@@ -387,7 +399,11 @@
       dialog.remove();modal=null;scheduleTimers();if(!open.disabled&&storeId()===owner)open.focus();});
     doc.body.append(dialog);dialog.showModal();show();scheduleTimers();
   }
-  open.onclick=settings;
+  open.onclick=event=>{event.stopPropagation();settings();};
+  face.addEventListener('click',event=>{
+    if(event.target.closest('button')||face.inert||!root.getSelection()?.isCollapsed)return;
+    event.stopPropagation();settings();
+  });
   new MutationObserver(()=>{if(scope!==storeId())reload();else render();}).observe(doc.documentElement,{attributes:true,attributeFilter:['lang','data-wf-account-state']});
   root.addEventListener('wf-account-access-change',()=>{if(scope!==storeId())reload();});
   root.addEventListener('storage',e=>{if(e.key===scope)reload();});

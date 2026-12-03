@@ -376,7 +376,26 @@
       ...preview397.entries
     ]
   };
+  const navigation398={
+    intro:['Open prayer details and move between Designer tools inside Mark Robot.','افتح تفاصيل الصلاة وتنقّل بين أدوات مارك ديزاينر داخل التطبيق.','Mark Robot içinde namaz ayrıntılarını açın ve Designer araçları arasında gezinin.','Consultez les détails de prière et naviguez entre les outils Designer dans Mark Robot.','Открывайте сведения о молитве и переходите между инструментами Designer в Mark Robot.'],
+    entries:[
+      ['File controls','أزرار الملفات','Dosya denetimleri','Commandes de fichiers','Управление файлами'],
+      ['Keyboard and file selection stay active while the file panel loads.','تبقى أزرار الملفات واختيار الملف متاحين أثناء تحميل نافذة الملفات، بما في ذلك عند استخدام لوحة المفاتيح.','Dosya paneli yüklenirken klavye ve dosya seçimi kullanılabilir.','La sélection de fichiers et les commandes au clavier restent accessibles pendant le chargement du panneau.','При загрузке панели файлов выбор файла и управление с клавиатуры остаются доступны.'],
+      ['Prayer card','بطاقة الصلاة','Namaz kartı','Carte de prière','Карточка молитв'],
+      ['Check prayer times, calculation details and audio credits inside the app, including offline.','اطّلع على مواقيت الصلاة وطريقة حسابها ومصادر الصوت داخل التطبيق، حتى دون اتصال.','Namaz vakitlerini, hesaplama ayrıntılarını ve ses kaynaklarını çevrimdışıyken de uygulamada inceleyin.','Consultez les horaires, la méthode de calcul et les crédits audio dans l’application, même hors ligne.','Смотрите время молитв, метод расчёта и источники аудио в приложении, в том числе без интернета.'],
+      ['Back in Designer','الرجوع في مارك ديزاينر','Designer’da geri dönme','Retour dans Designer','Назад в Designer'],
+      ['On Android, Back closes the current tool or goes to the previous view while keeping your design draft open.','في أندرويد، أغلق الأداة الحالية أو عُد إلى العرض السابق بزر الرجوع مع إبقاء مسودة التصميم مفتوحة.','Android’de Geri düğmesi taslağı açık tutarak geçerli aracı kapatır veya önceki görünüme döner.','Sur Android, le bouton Retour ferme l’outil actif ou revient à la vue précédente en gardant le brouillon ouvert.','На Android кнопка «Назад» закрывает текущий инструмент или возвращает к предыдущему виду, сохраняя черновик открытым.']
+    ]
+  };
+  const adminMenu398={
+    intro:['Navigate the admin menu with the keyboard.','تنقّل في قائمة الإدارة باستخدام لوحة المفاتيح.','Yönetim menüsünde klavyeyle gezinin.','Parcourez le menu d’administration au clavier.','Перемещайтесь по меню управления с помощью клавиатуры.'],
+    entries:[
+      ['Side menu','القائمة الجانبية','Yan menü','Menu latéral','Боковое меню'],
+      ['Closing the menu returns focus to its button. Changing language keeps keyboard navigation inside the open menu.','عند إغلاق القائمة يعود التركيز إلى زرّها، وعند تغيير اللغة يبقى التنقّل بلوحة المفاتيح داخل القائمة المفتوحة.','Menüyü kapatınca odak menü düğmesine döner. Dil değiştirildiğinde klavye odağı açık menüde kalır.','À la fermeture du menu, le focus revient à son bouton. Un changement de langue conserve la navigation au clavier dans le menu ouvert.','При закрытии меню фокус возвращается на его кнопку. При смене языка клавиатурная навигация остаётся в открытом меню.']
+    ]
+  };
   const releases={
+    '398':{main:navigation398,admin:adminMenu398},
     '397':{main:models397,admin:preview397},
     '396':{main:{...files396,entries:[...files396.entries,...room396,...startup396]},admin:{...files396,entries:[...files396.entries,...exit396]}},
     '395':{main:designer395},

@@ -14,7 +14,7 @@
   const pref=()=>window.WFPlatformPreferences;
   const readDensity=()=>{try{const value=localStorage.getItem('wow.platform.density');if(['compact','comfortable'].includes(value))return value;}catch{}
     return matchMedia('(max-width:1024px)').matches?'compact':'comfortable';};
-  let density=readDensity(),nav=null,drawerLast=null,resizeObserver=null,navObserver=null;
+  let density=readDensity(),nav=null,resizeObserver=null,navObserver=null;
   let language=()=>words[doc.getElementById('lang')?.value]||words.ar;
   let preferenceHosts=[];
   const button=create('button','platform-menu-button');
@@ -66,12 +66,11 @@
     if(drawer.hidden)return;
     drawer.hidden=true;backdrop.hidden=true;html.classList.remove('platform-drawer-open');
     button.setAttribute('aria-expanded','false');
-    const focus=drawerLast;drawerLast=null;
-    if(focus?.isConnected)focus.focus({preventScroll:true});
+    button.focus({preventScroll:true});
   }
   function open(){
     if(button.hidden)return;
-    drawerLast=doc.activeElement;drawer.hidden=false;backdrop.hidden=false;
+    drawer.hidden=false;backdrop.hidden=false;
     html.classList.add('platform-drawer-open');button.setAttribute('aria-expanded','true');
     drawer.querySelector('.platform-drawer-close')?.focus({preventScroll:true});
   }
@@ -288,6 +287,7 @@
   function updateLanguage(links){
     button.setAttribute('aria-label',language().menu);button.title=language().menu;
     buildDrawer(links);updateAppearance();queueOrbit();
+    if(!drawer.hidden)drawer.querySelector('.platform-drawer-close')?.focus({preventScroll:true});
   }
   window.WFPlatformShell=Object.freeze({mount,reset,updateLanguage});
 })();

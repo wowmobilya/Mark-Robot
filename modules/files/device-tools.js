@@ -374,9 +374,12 @@
       panel.append(frame);
     } catch {if(attempt===flight)basic();}
   }
-  panel.addEventListener('pointerdown',event=>{
+  function keepActiveControls(event){
     if(flight && (!frame || frame.style.visibility==='hidden') && event.target!==frame)basic();
-  });
+  }
+  panel.addEventListener('pointerdown',keepActiveControls);
+  panel.addEventListener('keydown',keepActiveControls);
+  panel.addEventListener('change',keepActiveControls);
   panel.addEventListener('close',()=>{
     pendingPick?.(); basic(); showBasic=false; map.style.removeProperty('display');
   });

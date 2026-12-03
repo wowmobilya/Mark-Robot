@@ -104,3 +104,25 @@ test('reference gallery and fullscreen return to the same slide and view',async 
   assert.equal(await image.getAttribute('src'),source);
   assert.equal(await page.evaluate(()=>history.state.designerNav.depth),count);
 });
+test('Android back closes the current Designer action and retains the draft until the studio root is closed', async t=>{
+  const {page,studio}=await setup(t,{width:1100,height:850},true);
+  const hostBack=()=>page.locator('body > dialog').evaluate(dialog=>dialog.requestClose());
+  await studio.getByRole('tab',{name:'Design',exact:true}).click();
+  await studio.locator('#brief').fill('Keep my model');
+  await studio.getByRole('tab',{name:'Parts',exact:true}).click();
+  await studio.locator('#studioCamera').click();
+  await studio.locator('#cameraDialog[open]').waitFor();
+  await hostBack();
+  await studio.locator('#cameraDialog[open]').waitFor({state:'hidden'});
+  assert.equal(await page.locator('iframe').count(),1);
+  await studio.getByRole('tab',{name:'Parts',selected:true}).waitFor();
+  await hostBack();
+  await studio.getByRole('tab',{name:'Design',selected:true}).waitFor();
+  assert.equal(await studio.locator('#brief').inputValue(),'Keep my model');
+  await studio.locator('#immersiveOpen').click();
+  await hostBack();
+  await studio.locator('.immersive-stage').waitFor({state:'hidden'});
+  assert.equal(await page.locator('iframe').count(),1);
+  await studio.getByRole('button',{name:'Back to Mark',exact:true}).click();
+  await page.waitForFunction(()=>document.body.dataset.route==='dashboard'&&!document.querySelector('iframe'));
+});

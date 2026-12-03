@@ -114,7 +114,7 @@
   const bar=standalone || document.querySelector('#planPane .orbitbar .buttons');
   if(!bar)return;
   if(!standalone && window===window.top && location.hostname==='markrobot.wowfurniture.com.tr'){
-    const tools=document.createElement('script');tools.src='/modules/files/device-tools.js?v=397';document.head.append(tools);
+    const tools=document.createElement('script');tools.src='/modules/files/device-tools.js?v=398';document.head.append(tools);
   }
   const button=document.createElement('button'),status=document.createElement('span'),copy=document.createElement('button');
   button.type=copy.type='button';button.textContent='عرض في غرفتي';button.title='اعرض الموديل بالحجم الحقيقي على أرضية الغرفة';

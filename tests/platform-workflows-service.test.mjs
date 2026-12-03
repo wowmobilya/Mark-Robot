@@ -56,7 +56,10 @@ test('founder manufacturing runs through the actual Edge and PostgreSQL boundary
   const status=await call('status');assert.equal(status.workspaceId,a);assert.equal(status.canDesign,true);assert.equal(status.canEditTasks,false);
   assert.deepEqual(status.accounts.map(x=>x.id),[ownerA.userId]);
   const ctx=await call('context');assert.equal(ctx.name,'Company A');assert.deepEqual(new Set(ctx.products.map(p=>p.id)),new Set([7,'7']));
-  assert.ok(ctx.products.every(p=>Object.keys(p).sort().join(',')==='id,name'));assert.doesNotMatch(JSON.stringify(ctx),/Private B|999|not exported/);
+  assert.deepEqual(ctx,{ok:true,name:'Company A',offset:0,hasMore:false,workspaceId:a,products:ctx.products});
+  assert.equal(ctx.products.length,2);
+  assert.deepEqual(ctx.products.find(p=>p.id===7),{id:7,name:'Panel A'});
+  assert.deepEqual(ctx.products.find(p=>p.id==='7'),{id:'7',name:'Text panel A'});
   assert.deepEqual((await call('context',b)).products,[{id:7,name:'Private B'}]);
   await call('context',a,{offset:0,store:'payments'},founder,422);await call('status',uid(),{},founder,404);
   const rights=(await db.query("select has_function_privilege('anon','wow_platform_workflow_service(uuid,uuid,uuid,text,jsonb)','execute') anonymous,has_function_privilege('authenticated','wow_platform_workflow_service(uuid,uuid,uuid,text,jsonb)','execute') signed,has_function_privilege('service_role','wow_workflow.execute(uuid,jsonb,text,jsonb)','execute') private_executor,has_function_privilege('service_role','wow_platform_workflow_service(uuid,uuid,uuid,text,jsonb)','execute') gateway")).rows[0];
