@@ -2608,6 +2608,7 @@ test('CAD foam layers and elastic belt cuts survive project download and reopen'
   await btn(p,'panel').click();
   const editor=p.locator('.cad-upholstery');
   await editor.locator(':scope > summary').click();
+  await btn(p,'upholsteryFoam').click();
   await btn(p,'addFoam').click();await btn(p,'addFoam').click();
   const rows=editor.locator('.cad-foam-row');
   await rows.nth(0).locator('[data-cad-field=foamThickness]').fill('45');
@@ -2615,7 +2616,8 @@ test('CAD foam layers and elastic belt cuts survive project download and reopen'
   await rows.nth(1).locator('[data-cad-field=foamThickness]').fill('12.5');
   await rows.nth(1).locator('[data-cad-field=foamShape]').selectOption('ellipse');
   await rows.nth(1).locator('[data-cad-action=layerUp]').click();
-  assert.match(await editor.locator('output').innerText(),/57.5 mm/);
+  assert.match(await editor.locator('output:visible').innerText(),/57.5 mm/);
+  await btn(p,'upholsteryStraps').click();
   await btn(p,'webMilano').click();
   assert.equal(await field(p,'webWidth').inputValue(),'70');
   assert.equal(await field(p,'webGap').inputValue(),'40');

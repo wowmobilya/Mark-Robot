@@ -3638,7 +3638,30 @@
           t('webCount')+' '+pretty(cut.count)+' · '+t('webSpan')+' '+pretty(cut.span)+' mm · '+t('webCut')+' '+pretty(cut.cutLength)+' mm'));
       }
       webPanel.append(el('strong','',t('webbing')),autoWebbing,enabled.label,webFields,webResult);
-      section.append(el('summary','cad-button',t('upholstery')),webPanel,stack,add,total,preview,el('strong','',t('foamCutList')),schedule);
+      const controls=el('div','cad-upholstery-stages'),framePanel=el('section','cad-webbing-panel'),foamPanel=el('section','cad-webbing-panel');
+      controls.setAttribute('role','group');controls.setAttribute('aria-label',t('upholstery'));
+      const points=core.partVertices(part),xs=points.map(p=>p[0]),ys=points.map(p=>p[1]);
+      const x0=Math.min(...xs),y0=Math.min(...ys),w=Math.max(...xs)-x0,h=Math.max(...ys)-y0;
+      const margin=Math.max(w,h)*.035;
+      const outline=svg('svg',{viewBox:[x0-margin,y0-margin,w+2*margin,h+2*margin].join(' '),
+        role:'img','aria-label':t('upholsteryContour')});
+      outline.style.cssText='display:block;width:100%;max-height:220px';
+      outline.append(svg('polygon',{points:points.map(p=>p.join(',')).join(' '),
+        fill:'currentColor','fill-opacity':.09,stroke:'currentColor','stroke-width':2,'vector-effect':'non-scaling-stroke'}));
+      framePanel.append(el('strong','',t('upholsteryContour')),outline,
+        el('output','',pretty(w)+' × '+pretty(h)+' mm'));
+      foamPanel.append(stack,add,total,preview,el('strong','',t('foamCutList')),schedule);
+      const stages=[['upholsteryContour',framePanel],['upholsteryStraps',webPanel],['upholsteryFoam',foamPanel]];
+      const tabs=stages.map(([key])=>btn(key,()=>selectStage(key)));
+      function selectStage(active){
+        stages.forEach(([key,panel],index)=>{
+          panel.hidden=key!==active;
+          tabs[index].setAttribute('aria-pressed',String(key===active));
+        });
+      }
+      controls.append(...tabs);
+      selectStage(part.webbing?'upholsteryStraps':part.foamLayers?.length?'upholsteryFoam':'upholsteryContour');
+      section.append(el('summary','cad-button',t('upholstery')),controls,framePanel,webPanel,foamPanel);
       section.addEventListener('input',update);form.append(section);update();
       return ()=>({foamLayers:readLayers(),webbing:webbing()});
     }
