@@ -4,3 +4,5 @@ assets/mark-help/metadata.json text eol=lf
 # The reference voice manifest verifies the exact bytes of the pinned runtime.
 vendor/zonos3/a50e141/**/*.json text eol=lf
 vendor/zonos3/a50e141/*.js text eol=lf
+# Supabase's development ledger archive is verified byte for byte.
+supabase/migrations/*.sql -text whitespace=cr-at-eol,-blank-at-eol,-blank-at-eof

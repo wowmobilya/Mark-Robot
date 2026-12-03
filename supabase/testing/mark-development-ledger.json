@@ -1,0 +1,437 @@
+{
+  "projectRef": "ghpcpfqxdpgufvpplwwc",
+  "migrations": [
+    {
+      "version": "20261121190038",
+      "name": "mark_robot_release_211",
+      "repository_md5": "71d4372b7c81f1b6fdf4759363fbadef",
+      "transaction_markers": 0,
+      "original_md5": "54211c8585ecbbfa18c0f909f58b4d5c",
+      "statement_count": 415
+    },
+    {
+      "version": "20261121192913",
+      "name": "mark_robot_offline_owner_signing",
+      "repository_md5": "01e2eb881b8d5d67c0899c02fc4de135",
+      "transaction_markers": 0,
+      "original_md5": "ebb26c43a0c0665d9b1ae66473860045",
+      "statement_count": 4
+    },
+    {
+      "version": "20261122130014",
+      "name": "wow_221_voice_calls",
+      "repository_md5": "6f7462f082c39a7f1c9e7be2179f8114",
+      "transaction_markers": 1,
+      "original_md5": "90d33b91d1896cca1b433cc36c5f8dd2",
+      "statement_count": 22
+    },
+    {
+      "version": "20261122130019",
+      "name": "wow_221_voice_call_push",
+      "repository_md5": "49f5a40a5a039ad37371aa8be284b66d",
+      "transaction_markers": 1,
+      "original_md5": "6521673bcf5ca68d467eb71a261ef790",
+      "statement_count": 10
+    },
+    {
+      "version": "20261122130109",
+      "name": "wow_gallery_piece_dimensions",
+      "repository_md5": "752ca0069f4f1e21a5053b0c53c33ec4",
+      "transaction_markers": 0,
+      "original_md5": "4776da9a56ca7bd9d1aed5cef3e48bf4",
+      "statement_count": 1
+    },
+    {
+      "version": "20261122130839",
+      "name": "wow_founder_company_management",
+      "repository_md5": "c4f7a66b80471c7d63f9ae72ac89d7c1",
+      "transaction_markers": 2,
+      "original_md5": "add092c89fe20bb2b68d703bb5be7187",
+      "statement_count": 13
+    },
+    {
+      "version": "20261122132640",
+      "name": "wow_founder_company_rename",
+      "repository_md5": "ed1fd892dc658019db61d8ac26434062",
+      "transaction_markers": 0,
+      "original_md5": "01942c3d553ce2be02d94306efc244e9",
+      "statement_count": 1
+    },
+    {
+      "version": "20261122132800",
+      "name": "wow_company_subscription_limits",
+      "repository_md5": "d614307d4af0d746554dbab76255d3fa",
+      "transaction_markers": 1,
+      "original_md5": "944094c3a5f7f190512a4580b3267236",
+      "statement_count": 30
+    },
+    {
+      "version": "20261122133812",
+      "name": "wow_scheduled_statement_snapshots",
+      "repository_md5": "050ee2cfe0b31867c3ee127b9e86bd51",
+      "transaction_markers": 1,
+      "original_md5": "cf517811ff75e0a00818fedf3139f325",
+      "statement_count": 16
+    },
+    {
+      "version": "20261122134323",
+      "name": "wow_authoritative_push_company_name",
+      "repository_md5": "ade60716adc464b52eed4df7f4f3cf2c",
+      "transaction_markers": 0,
+      "original_md5": "d06d1b99df6931d73d2e0510466aec59",
+      "statement_count": 1
+    },
+    {
+      "version": "20261122134807",
+      "name": "wow_scoped_order_sms_links",
+      "repository_md5": "e62dd188b01e93100f984de8167c4357",
+      "transaction_markers": 2,
+      "original_md5": "43e0386beae3a0af2c19054de269c159",
+      "statement_count": 9
+    },
+    {
+      "version": "20261122170934",
+      "name": "wow_founder_scoped_owner_activation_recovery",
+      "repository_md5": "ed6832d07daf2fdc3f6230659829e961",
+      "transaction_markers": 2,
+      "original_md5": "de2f4645002f3bd6806b4a05322e2461",
+      "statement_count": 10
+    },
+    {
+      "version": "20261122172627",
+      "name": "wow_tenant_owner_reviewed_join_requests",
+      "repository_md5": "d4f4edae83a008cfe82efba722a14190",
+      "transaction_markers": 2,
+      "original_md5": "2b31adce8a6923398ce1cc00e601e2d8",
+      "statement_count": 12
+    },
+    {
+      "version": "20261122180541",
+      "name": "wow_company_seat_limits_commercial_terms_225",
+      "repository_md5": "0b420f5ae2374ae115a1d22de39bef36",
+      "transaction_markers": 1,
+      "original_md5": "355214579bc160dfb24ce9110192d793",
+      "statement_count": 14
+    },
+    {
+      "version": "20261122180944",
+      "name": "wow_private_platform_support_226",
+      "repository_md5": "154d1f7c12029bf9a8899187861f124f",
+      "transaction_markers": 1,
+      "original_md5": "5e9d3a9a5c06636de916e70ac3cd2f2d",
+      "statement_count": 21
+    },
+    {
+      "version": "20261122181255",
+      "name": "wow_private_support_push_226",
+      "repository_md5": "78080d4d1b760dbcfa90e911f2347fd4",
+      "transaction_markers": 1,
+      "original_md5": "da3907b66bb75fd9c5459a31e647fb64",
+      "statement_count": 10
+    },
+    {
+      "version": "20261122190047",
+      "name": "wow_founder_relay_settings_227",
+      "repository_md5": "1fe55f1c64ffa434bac1ac8a0ee336c4",
+      "transaction_markers": 2,
+      "original_md5": "492e452a2a0ea73691d02e38d8c1aea1",
+      "statement_count": 10
+    },
+    {
+      "version": "20261122190920",
+      "name": "wow_group_invitation_delivery_227",
+      "repository_md5": "e395f5d9b2876940e85f42dec50e9f08",
+      "transaction_markers": 1,
+      "original_md5": "1bdacc4011e60f77203f6e8cd2871a04",
+      "statement_count": 4
+    },
+    {
+      "version": "20261122190924",
+      "name": "wow_company_device_bindings_227",
+      "repository_md5": "55a2d4e65daa0990b5b65fdac037e843",
+      "transaction_markers": 1,
+      "original_md5": "492577b3edd0a2e47dcceea66678dd6d",
+      "statement_count": 9
+    },
+    {
+      "version": "20261122191512",
+      "name": "wow_verified_missed_call_notices_227",
+      "repository_md5": "0541fc95eb39711136a0ff2d81d5c3d8",
+      "transaction_markers": 2,
+      "original_md5": "2bd93012ebf502eeb8ae2dea8f009a1f",
+      "statement_count": 10
+    },
+    {
+      "version": "20261122194503",
+      "name": "wow_company_directory_pagination_228",
+      "repository_md5": "f733e035ca3a63484efbb35754dec6b7",
+      "transaction_markers": 0,
+      "original_md5": "94de0d404cdeec9f51a42ee70af4ebbc",
+      "statement_count": 1
+    },
+    {
+      "version": "20261122194508",
+      "name": "wow_private_company_brand_228",
+      "repository_md5": "4f305f9777f1d0dd976b0d1241c26a8d",
+      "transaction_markers": 2,
+      "original_md5": "bd18dadf10757f953d4ccad29713b0c0",
+      "statement_count": 5
+    },
+    {
+      "version": "20261122215017",
+      "name": "platform_plan_entitlements_231",
+      "repository_md5": "c438a6aebfb0d1480698dd45002d8c3e",
+      "transaction_markers": 1,
+      "original_md5": "cc90fb4b563005e6a3118e4ff5db0062",
+      "statement_count": 21
+    },
+    {
+      "version": "20261122215447",
+      "name": "platform_primary_owner_device_231",
+      "repository_md5": "fba75539684630febf8a59190633a664",
+      "transaction_markers": 1,
+      "original_md5": "ce9b00da2774335d1709c5b094c936c9",
+      "statement_count": 4
+    },
+    {
+      "version": "20261122233238",
+      "name": "wow_founder_read_only_inspection_234",
+      "repository_md5": "f11dc59f5d6062fe8224a08e1dfafbb6",
+      "transaction_markers": 0,
+      "original_md5": "019be604573022d5028bb5e18349b495",
+      "statement_count": 8
+    },
+    {
+      "version": "20261122233243",
+      "name": "wow_founder_subscription_summary_234",
+      "repository_md5": "395ab8452289b5327ce05bbd5db32051",
+      "transaction_markers": 0,
+      "original_md5": "88c1493c21031d0141c719aac1e3facd",
+      "statement_count": 4
+    },
+    {
+      "version": "20261122233248",
+      "name": "wow_founder_device_observations_234",
+      "repository_md5": "b3e7a0188070440069c081dc4a8ce115",
+      "transaction_markers": 0,
+      "original_md5": "42235d2cb3917ea404a8ed8f91f7478b",
+      "statement_count": 8
+    },
+    {
+      "version": "20261123081004",
+      "name": "company_owner_activation_and_alerts",
+      "repository_md5": "4495ea2213fae9c2128d764fa94ebaa6",
+      "transaction_markers": 0,
+      "original_md5": "f38cca09226ba2152c636bcb0c613384",
+      "statement_count": 38
+    },
+    {
+      "version": "20261123135110",
+      "name": "wow_238_admin_safe_empty_company_delete",
+      "repository_md5": "e26922f01d22ebb41affa5e8685391ae",
+      "transaction_markers": 0,
+      "original_md5": "5c683afde6ac27d5150fd062b56f61c6",
+      "statement_count": 14
+    },
+    {
+      "version": "20261123141636",
+      "name": "wow_239_platform_usage_meter",
+      "repository_md5": "1a06c62b6341a00ace5ebbe01c94300d",
+      "transaction_markers": 1,
+      "original_md5": "9d7e3035c4665af731381a53a42fb09b",
+      "statement_count": 4
+    },
+    {
+      "version": "20261123141804",
+      "name": "wow_239_platform_announcements",
+      "repository_md5": "ace6f29698dce7956a925ee03d4f1e1a",
+      "transaction_markers": 1,
+      "original_md5": "01ef65d489695ce775f8d01d7ae5ef16",
+      "statement_count": 20
+    },
+    {
+      "version": "20261123142055",
+      "name": "wow_240_platform_operations_report",
+      "repository_md5": "35a137717f13cf9cbcd9fa16dbd89ac2",
+      "transaction_markers": 1,
+      "original_md5": "684b2af768cd5e5e98dcd4e4c76a8986",
+      "statement_count": 5
+    },
+    {
+      "version": "20261124071743",
+      "name": "confirmed_company_purge",
+      "repository_md5": "3d55cb3d90911e93fbca63ed24d87f06",
+      "transaction_markers": 0,
+      "original_md5": "dec79d1bf36b9d756a08860c78c68a1d",
+      "statement_count": 12
+    },
+    {
+      "version": "20261124072519",
+      "name": "enforce_unique_company_directory_name",
+      "repository_md5": "25c49eb7fc1f80fcd0920af06fc76b69",
+      "transaction_markers": 0,
+      "original_md5": "8efe07846a7cdbf03758851e3d3c3f40",
+      "statement_count": 2
+    },
+    {
+      "version": "20261124072727",
+      "name": "add_founder_company_storage_inventory",
+      "repository_md5": "c144162d47aee94aa5ba73a9c446bb6e",
+      "transaction_markers": 2,
+      "original_md5": "17bee3f0c7737e0fc06ca9a49e132e6e",
+      "statement_count": 5
+    },
+    {
+      "version": "20261124073312",
+      "name": "assign_company_plan_and_trial_at_creation",
+      "repository_md5": "f6720015bbfc3e55d8d3fedc9995701c",
+      "transaction_markers": 2,
+      "original_md5": "08802ec1e8af366e4c46bc4abc4d9d98",
+      "statement_count": 9
+    },
+    {
+      "version": "20261128195053",
+      "name": "wow_release_266_onboarding_pairing_storage_compatibility",
+      "repository_md5": "b71a8efc413fadb1dda634dde6f5ce99",
+      "transaction_markers": 2,
+      "original_md5": "0a5344149a7d25d93fe08d5b2372a008",
+      "statement_count": 69
+    },
+    {
+      "version": "20261128212454",
+      "name": "wow_release_267_password_rotation_fence",
+      "repository_md5": "cf53511ec43d0c020f7f0673d2dd2a11",
+      "transaction_markers": 1,
+      "original_md5": "d3c2d4f3a17f445829c13e6dbd34a8a0",
+      "statement_count": 23
+    },
+    {
+      "version": "20261128212621",
+      "name": "wow_release_267_transactional_email",
+      "repository_md5": "632a5402a2572fc1e81e8df449e57c65",
+      "transaction_markers": 1,
+      "original_md5": "c7776372a8b823c76b2e0f6dd9436545",
+      "statement_count": 6
+    },
+    {
+      "version": "20261128212624",
+      "name": "wow_release_267_mark_invoice_delivery",
+      "repository_md5": "eb05ff89c66572fe9258e79cf56e453c",
+      "transaction_markers": 1,
+      "original_md5": "5c8c2b7d3cdad7fc225eae8ba1522ab9",
+      "statement_count": 12
+    },
+    {
+      "version": "20261128224101",
+      "name": "release_268_location_share",
+      "repository_md5": "629ff8fbf3ae6055a86803fed0e3f9e0",
+      "transaction_markers": 1,
+      "original_md5": "0d1eaadc921c68e1db5a78295ab50909",
+      "statement_count": 24
+    },
+    {
+      "version": "20261128224104",
+      "name": "release_268_platform_operations_report",
+      "repository_md5": "616d1071d3954fa5aabf569f84b1262d",
+      "transaction_markers": 1,
+      "original_md5": "100a996fa3e54eaa30949ce8336cc1d8",
+      "statement_count": 5
+    },
+    {
+      "version": "20261128224107",
+      "name": "release_268_platform_device_observations",
+      "repository_md5": "d771024966f5f461ebafda38ae9f1e86",
+      "transaction_markers": 1,
+      "original_md5": "1d39adef353281aa32b039b9984ab613",
+      "statement_count": 10
+    },
+    {
+      "version": "20261128224130",
+      "name": "release_268_legacy_client_access",
+      "repository_md5": "94e3463282e8251c4e3e7bac9015e999",
+      "transaction_markers": 1,
+      "original_md5": "9dc70691e8a624b59ea3efd760f6b52e",
+      "statement_count": 6
+    },
+    {
+      "version": "20261128224555",
+      "name": "release_268_hosting_billing",
+      "repository_md5": "fb352fade9e433e7d77bade154abdca6",
+      "transaction_markers": 1,
+      "original_md5": "d9fbdddeb7093d92d791eea6e6abbf7e",
+      "statement_count": 9
+    },
+    {
+      "version": "20261128233616",
+      "name": "release_269_company_label_translation",
+      "repository_md5": "b5c8e0217b5928e91884554074fa346b",
+      "transaction_markers": 1,
+      "original_md5": "99738153b67bd9cb09ec7ea4afe928ec",
+      "statement_count": 18
+    },
+    {
+      "version": "20261128235854",
+      "name": "release_270_visual_workflows",
+      "repository_md5": "acabb62759465faa005cc4ef2f67d1ee",
+      "transaction_markers": 1,
+      "original_md5": "ba36a6624464f3064e9bcc7562b47fae",
+      "statement_count": 50
+    },
+    {
+      "version": "20261129004501",
+      "name": "release_270_preserve_amendment_line_overrides",
+      "repository_md5": "71ff56419d94d0f97f073083c4e7ce1a",
+      "transaction_markers": 0,
+      "original_md5": "948a07dfb9849a7e08e10e39b26e67b7",
+      "statement_count": 1
+    },
+    {
+      "version": "20261129030148",
+      "name": "release_271_visual_workflows",
+      "repository_md5": "deaf7abce0710d6a71c4ceace0c0616c",
+      "transaction_markers": 1,
+      "original_md5": "9abe7f0abfa659c11642d6e6e016801a",
+      "statement_count": 60
+    },
+    {
+      "version": "20261129030153",
+      "name": "release_271_platform_workflows",
+      "repository_md5": "d1aa5697fdaa44985dbd119186626179",
+      "transaction_markers": 1,
+      "original_md5": "8678e5699a375a241b8553ae9a573592",
+      "statement_count": 9
+    },
+    {
+      "version": "20261129030158",
+      "name": "release_271_workflow_push",
+      "repository_md5": "f5abaef0d42cc83fa47b20be54861568",
+      "transaction_markers": 1,
+      "original_md5": "b3072cbb7c15ac1a58cb2735d3066a1c",
+      "statement_count": 21
+    },
+    {
+      "version": "20261203220655",
+      "name": "mark_development_schema_recovery",
+      "repository_md5": "1b480f70f28956123b8a5ee09b3f84f8",
+      "transaction_markers": 0,
+      "original_md5": "511075eb34b648599642f536380bf1ca",
+      "statement_count": 1
+    },
+    {
+      "version": "20261203221241",
+      "name": "mark_development_queue_security_and_indexes",
+      "repository_md5": "bd592c83dc4078cbf0824d47b1988058",
+      "transaction_markers": 0,
+      "original_md5": "eca08b0d40155495f6d167c01acb58a3",
+      "statement_count": 1
+    },
+    {
+      "version": "20261203221422",
+      "name": "mark_development_match_furniture_quota_index",
+      "repository_md5": "7be6960756c63873b20fcf36123e61cf",
+      "transaction_markers": 0,
+      "original_md5": "ba2fbf47f245fee1c5ddf86307f89869",
+      "statement_count": 1
+    }
+  ]
+}

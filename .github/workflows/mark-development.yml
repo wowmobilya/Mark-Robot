@@ -20,7 +20,7 @@ jobs:
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npm ci --prefix supabase --ignore-scripts --no-audit --no-fund
       - run: npm run check:development:catalog
-      - run: node --test --test-concurrency=1 tests/mark-development-schema.test.mjs tests/smart-tasks.test.mjs tests/furniture-scanner.test.mjs tests/chat-production.test.mjs tests/chat-files-transactions.test.mjs
+      - run: node --test --test-concurrency=1 tests/mark-development-migration-ledger.test.mjs tests/mark-development-schema.test.mjs tests/smart-tasks.test.mjs tests/furniture-scanner.test.mjs tests/chat-production.test.mjs tests/chat-files-transactions.test.mjs
       - name: Check the hosted development database via its health endpoint
         run: |
           curl --fail --silent --show-error --max-time 15 --proto '=https' \
