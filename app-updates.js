@@ -122,16 +122,16 @@
   const guards=new Map();
   const banner=document.createElement('aside');banner.id='wfAppUpdate';banner.hidden=true;banner.setAttribute('role','status');banner.setAttribute('aria-live','polite');
   const content=document.createElement('div'),title=document.createElement('strong'),detail=document.createElement('p'),actions=document.createElement('div'),refreshButton=document.createElement('button'),laterButton=document.createElement('button');
-  const avatar=document.createElement('div'),face=document.createElement('img'),reopen=document.createElement('button');
+  const avatar=document.createElement('div'),face=document.createElement('img');
   avatar.className='wf-app-update-avatar';avatar.setAttribute('aria-hidden','true');face.alt='';const portraitURL=new URL('assets/mark-update-',script?.src||document.baseURI).href;avatar.append(face);
-  reopen.type='button';reopen.id='wfAppUpdateReopen';reopen.className='wf-app-update-reopen';reopen.hidden=true;
+  let motionCleanup,motionGeneration=0,nativeUpdateOpen=document.documentElement.hasAttribute?.('data-mark-native-update-open')===true;
   const progress=document.createElement('progress'),progressCaption=document.createElement('small');
   progress.className='wf-app-update-progress';progressCaption.className='wf-app-update-count';
   progressCaption.setAttribute('aria-live','off');
   const progressDots=document.createElement('div');
   progressDots.className='wf-startup-dots';progressDots.hidden=true;progressDots.setAttribute('aria-hidden','true');
   for(let i=0;i<4;i++)progressDots.append(document.createElement('span'));
-  content.className='wf-app-update-copy';actions.className='wf-app-update-actions';refreshButton.type=laterButton.type='button';refreshButton.className='wf-app-update-refresh';laterButton.className='wf-app-update-later';content.append(title,detail,progress,progressCaption,progressDots);actions.append(refreshButton,laterButton);banner.append(avatar,content,actions);document.body.append(banner,reopen);
+  content.className='wf-app-update-copy';actions.className='wf-app-update-actions';refreshButton.type=laterButton.type='button';refreshButton.className='wf-app-update-refresh';laterButton.className='wf-app-update-later';content.append(title,detail,progress,progressCaption,progressDots);actions.append(refreshButton,laterButton);banner.append(avatar,content,actions);document.body.append(banner);
   function safety(){
     const data=state();let extra=false,downloading=false,sessionUnsafe=false;
     try{
@@ -168,6 +168,16 @@
     return !!account&&account.status==='active'&&account.role!=='owner'&&!document.querySelector('#page-dashboard.active');
   }
   function setLabel(node,value){if(node.textContent!==value)node.textContent=value;}
+  function updateMotion(){
+    const generation=++motionGeneration;
+    motionCleanup?.();motionCleanup=null;
+    if(banner.hidden||!window.IntersectionObserver||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches||
+      document.documentElement.dataset.wfMotion==='reduced')return;
+    const url=new URL('cad-home-motion.mjs?v=438',script?.src||document.baseURI);
+    import(url.href).then(({mountCadHomeMotion})=>{
+      if(generation===motionGeneration&&!banner.hidden)motionCleanup=mountCadHomeMotion(face);
+    }).catch(()=>{});
+  }
   function render(update=coordinator.status()){
     const text=language(),pendingInstall=!update.available&&(installing||installFailed);
     const packageOffer=!update.available&&!pendingInstall&&offerPackage();
@@ -180,14 +190,17 @@
     progress.hidden=!staging||!fileProgress||finishing;progressCaption.hidden=progress.hidden;
     if(!progress.hidden){
       progress.max=fileProgress.total;progress.value=fileProgress.checked;progress.setAttribute('aria-label',filesChecked);
-      setLabel(progressCaption,filesChecked+' · '+fileProgress.checked+' / '+fileProgress.total);
+      setLabel(progressCaption,filesChecked+' · \u2066'+fileProgress.checked+' / '+fileProgress.total+'\u2069');
     }
     setLabel(title,pendingInstall?(installFailed?text.installFailed:finishing?activating:text.preparing):text.title);setLabel(detail,pendingInstall?'':(text[packageBlock||update.reason]||text.ready));setLabel(refreshButton,packageOffer?packageAction:pendingInstall&&installFailed?text.check:text.refresh);setLabel(laterButton,text.later);
-    refreshButton.disabled=packageOffer?!!packageBlock:pendingInstall?(installing||navigator.onLine===false):!update.canReload;banner.hidden=!available||dismissed||update.reloaded;
+    const wasHidden=banner.hidden,priorState=banner.dataset.state;
+    const nativeOwnsWindow=androidHost&&(nativeUpdateOpen||document.hasFocus?.()===false);
+    refreshButton.disabled=packageOffer?!!packageBlock:pendingInstall?(installing||navigator.onLine===false):!update.canReload;
+    banner.hidden=!available||dismissed||update.reloaded||nativeOwnsWindow;
     banner.dataset.state=installing&&!update.available?'installing':pendingInstall&&installFailed||refreshButton.disabled?'blocked':'ready';
     const expressionURL=portraitURL+banner.dataset.state+'.svg';
     if(available&&face.src!==expressionURL)face.src=expressionURL;
-    setLabel(reopen,pendingInstall?title.textContent:text.title);reopen.hidden=!available||!dismissed||update.reloaded;
+    if(wasHidden!==banner.hidden||priorState!==banner.dataset.state)updateMotion();
     if(versionLabel)setLabel(versionLabel,text.version+' '+release);
     if(checkButton&&!checkButton.disabled)setLabel(checkButton,text.check);
     const ticking=update.available&&!update.dismissed&&!update.reloaded&&!suspended&&document.visibilityState==='visible';
@@ -208,6 +221,10 @@
     if(suspended||document.visibilityState!=='visible')return;
     if(coordinator.status().canAutoReload)autoTimer=setTimeout(()=>coordinator.attempt(false),750);
   }
+  function revealUpdate(){
+    if(coordinator.status().available)coordinator.reveal();
+    else{installDismissed=false;packageDismissed=false;render();}
+  }
   let versionLabel=null,checkButton=null;
   function aboutVersion(){
     const about=document.querySelector('#stab-about .wf-about-identity');if(!about)return;
@@ -215,7 +232,7 @@
     if(!versionLabel){versionLabel=document.createElement('span');about.append(versionLabel);}
     versionLabel.removeAttribute('data-wf-ui');versionLabel.removeAttribute('data-i18n');versionLabel.id='wfAppRelease';versionLabel.classList.add('wf-app-release');
     checkButton=document.createElement('button');checkButton.id='wfCheckAppUpdates';checkButton.type='button';checkButton.className='wf-app-check-updates';about.append(checkButton);
-    checkButton.addEventListener('click',async()=>{checkButton.disabled=true;checkButton.textContent=language().checking;const ok=await check(true);if(coordinator.status().available)coordinator.reveal();checkButton.disabled=false;checkButton.textContent=ok?language().checked:language().failed;setTimeout(()=>{if(checkButton&&!checkButton.disabled)checkButton.textContent=language().check;},4000);});
+    checkButton.addEventListener('click',async()=>{checkButton.disabled=true;checkButton.textContent=language().checking;const ok=await check(true);revealUpdate();checkButton.disabled=false;checkButton.textContent=ok?language().checked:language().failed;setTimeout(()=>{if(checkButton&&!checkButton.disabled)checkButton.textContent=language().check;},4000);});
   }
   async function register(){
     if(registration)return registration;if(registering)return registering;
@@ -283,7 +300,8 @@
     }else coordinator.attempt(true);
   });
   laterButton.addEventListener('click',()=>{if(coordinator.status().available)coordinator.dismiss();else{installDismissed=true;packageDismissed=true;render();}});
-  reopen.addEventListener('click',()=>{if(coordinator.status().available)coordinator.reveal();else{installDismissed=false;packageDismissed=false;render();}});
+  window.addEventListener('wf-native-update-visibility',event=>{nativeUpdateOpen=event.detail?.open===true;render();});
+  if(androidHost)window.addEventListener('blur',()=>render());
   navigator.serviceWorker?.addEventListener('message',event=>{
     const data=event.data;
     if(!installing||event.source!==installingWorker||data?.type!=='wf-shell-precache'||!Number.isSafeInteger(data.checked)||!Number.isSafeInteger(data.total)||data.total<1||data.checked<0||data.checked>data.total)return;
@@ -305,7 +323,7 @@
     render();
   }).observe(document.documentElement,{attributes:true,attributeFilter:['lang','data-wf-account-state']});
   new MutationObserver(records=>{for(const {target} of records)if((target.id==='stab-app-identity'||target.id==='stab-product-categories')&&target.getAttribute('aria-busy')!=='true')drafts.settled(target);}).observe(document.body,{subtree:true,attributes:true,attributeFilter:['aria-busy']});
-  window.WFAppUpdates={release,getSafety:safety,check:()=>check(true),status:()=>coordinator.status(),refresh:()=>coordinator.attempt(true),markClean:root=>drafts.clean(typeof root==='string'?document.querySelector(root):root),registerGuard:(name,guard)=>{if(typeof guard==='function')guards.set(name,guard);return()=>guards.delete(name);}};
+  window.WFAppUpdates={release,getSafety:safety,check:()=>check(true),status:()=>coordinator.status(),reveal:revealUpdate,refresh:()=>coordinator.attempt(true),markClean:root=>drafts.clean(typeof root==='string'?document.querySelector(root):root),registerGuard:(name,guard)=>{if(typeof guard==='function')guards.set(name,guard);return()=>guards.delete(name);}};
   aboutVersion();render();
   function start(){ready=true;register().then(()=>{render();scheduleAuto();clearTimeout(checkTimer);if(!suspended&&document.visibilityState==='visible')checkTimer=setTimeout(checkVisible,INTERVAL);});}
   if(document.readyState==='complete')start();else window.addEventListener('load',start,{once:true});

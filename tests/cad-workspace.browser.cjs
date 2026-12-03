@@ -2574,7 +2574,7 @@ test('furniture home cards keep white photos and open full category pages on pho
     await assertWhitePhotos();
     const light=await paint();
     await page.evaluate(()=>document.documentElement.dataset.theme='dark');
-    assert.deepEqual(await paint(),light);await assertWhitePhotos();
+    assert.notDeepEqual(await paint(),light);await assertWhitePhotos();
     assert.equal(await page.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue('--card').trim()),'#1a2533');
     for(const id of ids){
       const card=page.locator('button.cad-category-card[data-cad-category="'+id+'"]');
@@ -2600,6 +2600,14 @@ test('furniture home cards keep white photos and open full category pages on pho
       const picker=page.locator('section.cad-category-page[data-cad-category="'+id+'"]');
       await picker.waitFor();
       assert.equal(await page.locator('dialog[open]').count(),0);
+      if(id==='sofa'){
+        const surface=()=>picker.evaluate(n=>[getComputedStyle(n).color,getComputedStyle(n).backgroundColor]);
+        const dark=await surface();
+        await page.evaluate(()=>document.documentElement.dataset.theme='light');
+        assert.notDeepEqual(await surface(),dark);
+        await page.evaluate(()=>document.documentElement.dataset.theme='dark');
+        assert.equal(await picker.locator('.cad-category-hero').evaluate(n=>getComputedStyle(n).backgroundColor),'rgb(255, 255, 255)');
+      }
       const hero=picker.locator('.cad-category-hero > img');
       assert.equal(await hero.getAttribute('src'),await card.locator('img').getAttribute('src'));
       await hero.evaluate(img=>img.decode());
@@ -3262,11 +3270,23 @@ test('each category opens its room model and measured editors only preview valid
   for(const name of ['mark-designer/web/room-ar.html','mark-designer/web/room-ar.js','mark-designer/web/orbit.js']){
     await page.route('**/'+name+'*',r=>r.fulfill({path:path.join(root,name),contentType:name.endsWith('.html')?'text/html':'text/javascript'}));
   }
+  await page.addStyleTag({url:'https://cad.invalid/ui-identity.css'});
   const section=page.locator('section.cad-category-page:not([hidden])');
   const viewer=page.locator('dialog.cad-room-viewer[open]');
+  let verifyViewerTheme=true;
   async function readModel(button){
     await button.tap();
     await viewer.frameLocator('iframe').locator('#ar-orbit').waitFor();
+    if(verifyViewerTheme){
+      verifyViewerTheme=false;
+      const paint=()=>viewer.locator('.cad-room-toolbar').evaluate(n=>[getComputedStyle(n).color,getComputedStyle(n).backgroundColor]);
+      const day=await paint();
+      await page.evaluate(()=>document.documentElement.dataset.theme='dark');
+      assert.notDeepEqual(await paint(),day);
+      assert.ok((await viewer.evaluate(n=>getComputedStyle(n).colorScheme)).includes('dark'));
+      await page.evaluate(()=>document.documentElement.dataset.theme='light');
+      assert.deepEqual(await paint(),day);
+    }
     const src=new URL(await viewer.locator('iframe').getAttribute('src'));
     assert.equal(src.origin,new URL(page.url()).origin);
     const scene=JSON.parse(Buffer.from(src.hash.slice('#model='.length),'base64url').toString('utf8'));

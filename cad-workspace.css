@@ -1392,7 +1392,7 @@ dialog.cad-room-viewer{position:fixed;inset:0;margin:auto;padding:0;width:min(96
 }
 
 #page-cad.active .cad-stage:has(.cad-category-grid) .cad-empty:not([hidden]) {
-  inset: max(54px,calc(env(safe-area-inset-top) + 48px)) 0 max(62px,calc(env(safe-area-inset-bottom) + 50px));
+  inset: 54px 0 62px;
   inline-size: 100%;
   max-inline-size: none;
   block-size: auto;
@@ -1400,13 +1400,19 @@ dialog.cad-room-viewer{position:fixed;inset:0;margin:auto;padding:0;width:min(96
   align-content: start;
   align-content: safe center;
   gap: clamp(8px,1.6vh,16px);
-  padding: 4px clamp(58px,7vw,100px) 8px;
+  padding: 6px clamp(58px,7vw,100px);
   overflow-y: auto;
   overscroll-behavior: contain;
   pointer-events: auto;
   touch-action: pan-y;
   background: var(--bg,var(--card));
   color: var(--text);
+}
+#page-cad.active .cad-stage:has(> .cad-empty:not([hidden]) .cad-category-grid):not(:has(.cad-command-drawer[open])) {
+  background: var(--bg,var(--card));
+}
+#page-cad.active .cad-stage:has(> .cad-empty:not([hidden]) .cad-category-grid):not(:has(.cad-command-drawer[open])) > .cad-board {
+  visibility: hidden;
 }
 #page-cad.active .cad-empty .cad-category-grid { inline-size: min(100%,920px); }
 #page-cad.active .cad-empty:has(.cad-category-grid) .cad-welcome-title { color: var(--text); }
@@ -1747,7 +1753,14 @@ dialog.cad-room-viewer .cad-room-toolbar {
 .cad-category-page .cad-catalog-item small { color: var(--text2,var(--text)); direction: ltr; unicode-bidi: isolate; }
 .cad-category-page .cad-catalog-results > output { display: block; margin-block: 12px 8px; color: var(--text2,var(--text)); }
 .cad-category-page > .cad-status:empty { display: none; }
-#page-cad,dialog.cad-room-viewer { color-scheme: light; }
+#page-cad, dialog.cad-room-viewer { color-scheme: light; }
+[data-theme="dark"] :is(#page-cad,#page-cad .wf-cad,dialog.cad-room-viewer) { color-scheme: dark; }
+dialog.cad-room-viewer { background-color: var(--canvas,var(--bg)); color: var(--text); }
+[data-theme="dark"] #page-cad.active .wf-cad :is(.cad-command-panel,dialog:not(.cad-camera),.cad-category-page,.cad-aside) {
+  --cad-ink: var(--text);
+  --cad-muted: var(--text2);
+  --cad-rule: var(--hairline,var(--border));
+}
 
 #page-cad.active .cad-empty:has(.cad-category-grid) .cad-welcome-face { animation: none; }
 #page-cad.active .cad-empty.cad-home-motion-anchor > .cad-home-ring {
@@ -1776,4 +1789,41 @@ dialog.cad-room-viewer .cad-room-toolbar {
 html[data-wf-motion="reduced"] .wf-cad > .cad-tool-morph { display: none; }
 @media (prefers-reduced-motion:reduce) {
   .wf-cad > .cad-tool-morph { display: none; }
+}
+
+/* The administration manufacturing tab embeds the same CAD without #page-cad. */
+.platform-manufacturing-page .wf-cad {
+  --cad-ink: var(--text);
+  --cad-rule: var(--border);
+  --cad-muted: var(--text2);
+  background: var(--bg,var(--card));
+  color: var(--text);
+  border-color: var(--border);
+}
+[data-theme="dark"] .platform-manufacturing-page .wf-cad { color-scheme: dark; }
+.platform-manufacturing-page .wf-cad :is(.cad-head,.cad-view-tools,.cad-quick-tools,.cad-aside,.cad-inspector,.cad-parts,.cad-file-actions,.cad-takeoff,.cad-model-inspector,.cad-kit,.cad-tools,.cad-units) {
+  background-color: var(--card);
+  color: var(--text);
+  border-color: var(--border);
+}
+.platform-manufacturing-page .wf-cad .cad-field { color: var(--text2); }
+.platform-manufacturing-page .wf-cad :is(.cad-field input,.cad-field select,.cad-field textarea) {
+  color: var(--text);
+  background: var(--input,var(--card));
+  border-color: var(--border);
+}
+.platform-manufacturing-page .wf-cad button.cad-button:not(.cad-primary,[aria-pressed=true],:disabled) {
+  color: var(--text);
+  background-color: var(--card);
+  border-color: var(--border);
+}
+.wf-cad[dir="rtl"] .cad-category-page .cad-directional-icon { transform: scaleX(-1); }
+[data-theme="dark"] #page-cad.active .wf-cad .cad-stage .cad-command-drawer:not([open]) > summary {
+  background: var(--card);
+  color: var(--ui-accent,var(--text));
+  border-color: var(--hairline,var(--border));
+}
+[data-theme="dark"] #page-cad.active .cad-empty:has(.cad-category-grid) .cad-welcome-face {
+  background: #fff;
+  border-radius: 50%;
 }

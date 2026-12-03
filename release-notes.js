@@ -548,6 +548,26 @@
     ['The dashboard loads drawing tools when you open CAD. You can retry if the first load fails.','تحمّل لوحة التحكم أدوات الرسم عند فتح كاد، ويمكنك إعادة المحاولة إذا انقطع التحميل.','Çizim araçları CAD açıldığında yüklenir. Yükleme başarısız olursa yeniden deneyebilirsiniz.','Les outils de dessin se chargent à l’ouverture de la CAO. Vous pouvez réessayer en cas d’échec.','Инструменты загружаются при открытии CAD. При сбое загрузку можно повторить.']
   ];
   const releases={
+    '439':{
+      main:{
+        intro:['MarkCAD now follows your day or night theme.','مارك كاد يتبع مظهر برنامجك النهاري والليلي.','MarkCAD artık gündüz veya gece temanıza uyar.','MarkCAD suit désormais votre thème clair ou sombre.','MarkCAD теперь следует вашей светлой или тёмной теме.'],
+        entries:[
+          ['Day and night','الوضع النهاري والليلي','Gündüz ve gece','Mode clair et sombre','Светлая и тёмная темы'],
+          ['Furniture pages, drawing controls and windows use the same colors as Mark Robot. Furniture photos keep their white background.','تتبع صفحات الأثاث وأدوات الرسم والنوافذ ألوان مارك روبوت. وتبقى صور الأثاث على خلفية بيضاء.','Mobilya sayfaları, çizim araçları ve pencereler Mark Robot renklerini kullanır. Ürün fotoğraflarının zemini beyaz kalır.','Les pages de mobilier, les outils de dessin et les fenêtres reprennent les couleurs de Mark Robot. Le fond des photos reste blanc.','Страницы мебели, инструменты чертежа и окна используют цвета Mark Robot. Фон фотографий остаётся белым.'],
+          ['Clearer icons and room preview','رموز أوضح ومعاينة الغرفة','Daha anlaşılır simgeler ve oda önizlemesi','Icônes et aperçu de pièce plus clairs','Более понятные значки и просмотр в комнате'],
+          ['Recognize Back, the room preview and furniture templates by their icons. The embedded room viewer follows the active theme.','تميّز الرجوع ومعاينة الغرفة والقوالب من رموزها. ويتبع العارض داخل التطبيق المظهر الحالي.','Geri, oda önizleme ve şablonları simgelerinden tanıyın. Gömülü oda görüntüleyicisi etkin temayı takip eder.','Repérez le retour, l’aperçu dans la pièce et les modèles à leurs icônes. La visionneuse intégrée suit le thème actif.','Кнопки возврата, просмотра в комнате и шаблонов получили понятные значки. Встроенный просмотр следует выбранной теме.'],
+          ['One update card','بطاقة تحديث واحدة','Tek güncelleme kartı','Une seule carte de mise à jour','Одна карточка обновления'],
+          ['The update card opens in the middle with a short expression from Mark. The web card steps aside when Android opens its installer.','تظهر بطاقة التحديث في المنتصف مع تعبير متحرك قصير لمارك. وتختفي بطاقة الويب عندما يفتح أندرويد نافذة التثبيت.','Güncelleme kartı ortada açılır ve Mark kısa bir ifade gösterir. Android kurulum penceresini açtığında web kartı gizlenir.','La carte de mise à jour s’ouvre au centre avec une courte expression de Mark. Elle se masque quand Android ouvre son programme d’installation.','Карточка обновления появляется по центру с короткой анимацией Марка. Она скрывается, когда Android открывает установщик.']
+        ]
+      },
+      admin:{
+        intro:['MarkCAD follows the administration theme.','مارك كاد يتبع مظهر إدارة مارك.','MarkCAD yönetim temasını takip eder.','MarkCAD suit le thème de l’administration.','MarkCAD следует теме панели управления.'],
+        entries:[
+          ['Day and night in manufacturing','النهاري والليلي في التصنيع','Üretimde gündüz ve gece','Mode clair et sombre dans la fabrication','Светлая и тёмная темы в производстве'],
+          ['The manufacturing workspace, its model controls and the room viewer adapt to the selected appearance.','تتكيّف مساحة التصنيع وأزرار الموديل وعارض الغرفة مع المظهر المختار.','Üretim alanı, model düğmeleri ve oda görüntüleyicisi seçili görünüme uyar.','L’espace de fabrication, les commandes du modèle et la visionneuse s’adaptent à l’apparence choisie.','Рабочая область, кнопки модели и просмотр в комнате адаптируются к выбранному оформлению.']
+        ]
+      }
+    },
     '438':{
       main:{
         intro:['Full furniture pages and cleaner MarkCAD controls.','صفحات كاملة للأثاث وأدوات أوضح في مارك كاد.','MarkCAD’de tam mobilya sayfaları ve daha düzenli araçlar.','Pages de mobilier complètes et commandes MarkCAD mieux disposées.','Полноценные страницы мебели и более удобные элементы MarkCAD.'],
@@ -1295,7 +1315,7 @@
     const list=dialog.querySelector('ul');list.replaceChildren();
     for(const [index,item] of copy.items.entries()){
       const row=el('li'),title=el('h3'),body=el('p');title.textContent=item.title;body.textContent=item.body;const detail=el('details'),summary=el('summary');detail.open=list.children.length===0;summary.append(title);detail.append(summary,body);row.append(detail);list.append(row);
-      if(release==='438'&&index===copy.items.length-1){
+      if(Number(release)>=438&&index===copy.items.length-1){
         const source=el('a');
         source.href='https://googlefonts.github.io/noto-emoji-animation/';
         source.target='_blank';source.rel='noopener noreferrer';

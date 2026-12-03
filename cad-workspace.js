@@ -23,6 +23,10 @@
     resetToolPanel:'M4 4v6h6M4 10a8 8 0 1 1 1 7',
     drawingView:'M4 4h16v16H4z M8 4v3m4-3v2m4-2v3M4 12h4m-4 4h3',
     photo3d:'m12 2 9 5v10l-9 5-9-5V7z M3 7l9 5 9-5m-9 5v10',
+    roomAR:'M3 8V3h5m8 0h5v5m0 8v5h-5m-8 0H3v-5m9-9 5 3v5l-5 3-5-3v-5zm0 6 5-3m-5 3-5-3m5 3v5',
+    browseBack:'M13 5l-7 7 7 7M6 12h14',
+    consoleTable:'M3 7h18v3H3zm3 3v9m12-9v9m-12-3h12',
+    wallMirror:'M19 11c0 5-3 9-7 9s-7-4-7-9 3-9 7-9 7 4 7 9zM9 13l6-6',
     realisticView:'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0z',
     dEnd:'M3 5h10a7 7 0 0 1 0 14H3z',
     dBack:'M5 20V10a7 7 0 0 1 14 0v10z',
@@ -1303,6 +1307,7 @@
       const commandHost=el('div','cad-catalog-command');
       const close=btn('closeToolPanel',()=>modal.close());
       const pageBack=btn('stepBack',categoryBack);pageBack.dataset.cadAction='categoryBack';
+      const backGlyph=icon('browseBack');backGlyph.classList.add('cad-directional-icon');pageBack.prepend(backGlyph);
       function moveContent(host){
         host.append(header);
         if(host===page){hero.hidden=false;host.append(hero);}
@@ -1414,6 +1419,8 @@
           if(category){lastFamily=family;family.focus({preventScroll:true});}else modal.close();
           if(key==='sofaAssembly')openSeatingWorkbench(category?'sofaAssembly':lastSeatingFamily);else if(key==='milanoDraft')openMilanoDraft();else addTemplate(key);});
         family.dataset.cadAction=key;families.append(family);
+        const glyph={entryConsole:'consoleTable',wallMirror:'wallMirror',wardrobeCarcass:'cabinet',bergere:'sofa'}[key];
+        if(glyph)family.prepend(icon(glyph));
         if(['sofaAssembly','coffeeTable','sideTable','nestingSet'].includes(key)){
           const thumb=furnitureThumbnail(key);thumbnails.set(key,thumb);family.prepend(thumb.figure);
         }
@@ -1540,7 +1547,7 @@
         ru:['Посмотреть в комнате','Не удалось загрузить просмотр.','Комплект слишком велик для ссылки.']};
       const words=labels[language]||labels.en;
       const link=el('button','cad-button',label||words[0]);link.type='button';link.dataset.cadAction='roomAR';
-      link.prepend(icon('photo3d'));
+      link.prepend(icon('roomAR'));
       let pending=false,viewer=null;
       link.onclick=async()=>{
         const owner=epoch;if(pending||viewer?.open||!guard())return;

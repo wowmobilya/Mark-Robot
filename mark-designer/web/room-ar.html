@@ -8,31 +8,31 @@
   <style>
     :root {
       color-scheme: light;
-      --paper: #f4f1ea;
-      --ink: #17342f;
-      --surface: #fffdf8;
-      --border: #bacac1;
-      --accent: #17483c;
+      --paper: #f5f6f8;
+      --ink: #243247;
+      --surface: #fff;
+      --border: #dfe5ed;
+      --accent: #30667c;
       --on-accent: #fff;
     }
     :root[data-theme="dark"] {
       color-scheme: dark;
-      --paper: #14251f;
-      --ink: #edf4ef;
-      --surface: #20362d;
-      --border: #667c70;
-      --accent: #a6dac3;
-      --on-accent: #12382e;
+      --paper: #111923;
+      --ink: #e7edf5;
+      --surface: #1a2533;
+      --border: #324255;
+      --accent: #a5cddd;
+      --on-accent: #111923;
     }
     @media (prefers-color-scheme: dark) {
       :root:not([data-theme="light"]) {
         color-scheme: dark;
-        --paper: #14251f;
-        --ink: #edf4ef;
-        --surface: #20362d;
-        --border: #667c70;
-        --accent: #a6dac3;
-        --on-accent: #12382e;
+        --paper: #111923;
+        --ink: #e7edf5;
+        --surface: #1a2533;
+        --border: #324255;
+        --accent: #a5cddd;
+        --on-accent: #111923;
       }
     }
     * { box-sizing: border-box; }
@@ -112,11 +112,6 @@
     }
     html[data-immersive] #ar-orbit { block-size: 100dvh; }
 
-    :root { --paper:#eeeae1; --surface:#fbf8f0; --ink:#142d27; --border:#c7c5b7; --accent:#1b5143; }
-    :root[data-theme="dark"] { --paper:#101c18; --surface:#192923; --ink:#f6f0df; --border:#52685d; --accent:#b6dec5; }
-    @media(prefers-color-scheme:dark) {
-      :root:not([data-theme="light"]) { --paper:#101c18; --surface:#192923; --ink:#f6f0df; --border:#52685d; --accent:#b6dec5; }
-    }
     .studio-brand { display:flex; align-items:center; gap:.85rem; }
     .studio-face { display:block; flex:none; overflow:visible; }
     .studio-eye, .studio-mouth { transform-box:fill-box; transform-origin:center; }
@@ -207,7 +202,7 @@
   </style>
   <link rel="stylesheet" href="./room-appearance.css?v=427">
   <script src="./orbit.js?v=408" defer></script>
-  <script src="./room-appearance.js?v=427" defer></script>
+  <script src="./room-appearance.js?v=439" defer></script>
   <script src="./room-ar.js?v=429-ar" defer></script>
 </head>
 <body>

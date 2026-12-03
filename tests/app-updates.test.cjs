@@ -131,14 +131,28 @@ test('employee can reopen a dismissed preparing update, including a failed insta
   const f=browserFixture();await settleUpdate();
   f.context.WFAccountAccess={service:{getSnapshot:()=>({currentAccount:{role:'employee'}}),canResumeAfterReload:()=>true}};
   const worker=f.node('worker');worker.state='installing';f.registration.installing=worker;f.registration.emit('updatefound');
-  const banner=f.ids.get('wfAppUpdate'),reopen=f.ids.get('wfAppUpdateReopen');
+  const banner=f.ids.get('wfAppUpdate');
   assert.equal(banner.hidden,false);assert.equal(banner.dataset.state,'installing');
   const actions=banner.children[2],refresh=actions.children[0],later=actions.children[1];
-  assert.equal(refresh.disabled,true);later.emit('click');assert.equal(banner.hidden,true);assert.equal(reopen.hidden,false);
-  reopen.emit('click');assert.equal(banner.hidden,false);worker.state='redundant';worker.emit('statechange');
+  assert.equal(refresh.disabled,true);later.emit('click');assert.equal(banner.hidden,true);assert.equal(f.ids.has('wfAppUpdateReopen'),false);
+  f.context.WFAppUpdates.reveal();assert.equal(banner.hidden,false);worker.state='redundant';worker.emit('statechange');
   assert.equal(banner.dataset.state,'blocked');assert.equal(refresh.disabled,false);
-  later.emit('click');assert.equal(reopen.hidden,false);reopen.emit('click');assert.equal(banner.hidden,false);
+  later.emit('click');f.context.WFAppUpdates.reveal();assert.equal(banner.hidden,false);
   assert.equal(f.reloads,0);
+});
+test('the native installer and the centered web update never share the screen',async()=>{
+  const f=browserFixture('Android MarkRobotAndroid/0.6.37');await settleUpdate();
+  const worker=f.node('worker');worker.state='installing';
+  f.registration.installing=worker;f.registration.emit('updatefound');
+  const banner=f.ids.get('wfAppUpdate');
+  assert.equal(banner.hidden,false);
+  f.context.emit('wf-native-update-visibility',{detail:{open:true}});assert.equal(banner.hidden,true);
+  f.sw.emit('message',{source:worker,data:{type:'wf-shell-precache',checked:3,total:4}});
+  assert.equal(banner.hidden,true);
+  f.context.emit('wf-native-update-visibility',{detail:{open:false}});assert.equal(banner.hidden,false);
+  assert.equal(banner.children[1].children[2].value,3);
+  f.document.hasFocus=()=>false;f.context.emit('blur');assert.equal(banner.hidden,true);
+  f.document.hasFocus=()=>true;f.context.emit('focus');assert.equal(banner.hidden,false);
 });
 test('shell preparation reports only verified counters from the installing worker',async()=>{
   const f=browserFixture();await settleUpdate();const worker=f.node('worker');worker.state='installing';

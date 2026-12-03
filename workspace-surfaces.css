@@ -1,6 +1,6 @@
 /* Shared workspace materials, scoped to on-screen application content. */
 @media screen {
-  #mainContent, #page-cad, dialog.cad-room-viewer {
+  #mainContent, dialog.cad-room-viewer {
     --paper: #fcfcfb;
     --canvas: #eff2f3;
     --hairline: #d6dfe1;
@@ -9,7 +9,7 @@
     --lift: 0 8px 24px -17px rgb(22 48 58 / 32%);
     background: var(--canvas);
   }
-  [data-theme="dark"] #mainContent {
+  [data-theme="dark"] :is(#mainContent,dialog.cad-room-viewer) {
     --paper: #192832;
     --canvas: #101c23;
     --hairline: #334750;

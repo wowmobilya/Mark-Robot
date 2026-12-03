@@ -15,6 +15,10 @@ test('daylight, persisted system preference and owner-only sharing in the room h
   const page = await browser.newPage({viewport:{width:360,height:780}, colorScheme:'dark'});
   await page.route(origin + '/**', route => {
     const filename = path.basename(new URL(route.request().url()).pathname);
+    if (filename === 'workspace.html') {
+      const src=handoff(spec, origin + '/');
+      return route.fulfill({body:`<!doctype html><html data-theme="dark"><iframe src="${src}"></iframe></html>`,contentType:'text/html'});
+    }
     if (filename === 'mark-face.svg') return route.fulfill({path:path.resolve(viewer, '../../assets/mark-face.svg')});
     return route.fulfill({path:path.join(viewer,filename)});
   });
@@ -42,4 +46,14 @@ test('daylight, persisted system preference and owner-only sharing in the room h
   assert.equal(await page.locator('#room-share-panel').isVisible(), false);
   assert.equal(await select.inputValue(), 'system');
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth), true);
+  await page.goto(origin+'/workspace.html');
+  const framed=page.frameLocator('iframe');
+  const mode=()=>framed.locator('html').evaluate(node=>[
+    getComputedStyle(node).colorScheme,getComputedStyle(node).getPropertyValue('--surface').trim()
+  ]);
+  await framed.locator('html[data-theme="dark"]').waitFor({state:'attached'});
+  assert.deepEqual(await mode(),['dark','#1a2533']);
+  await page.evaluate(()=>{document.documentElement.dataset.theme='light';});
+  await framed.locator('html[data-theme="light"]').waitFor({state:'attached'});
+  assert.deepEqual(await mode(),['light','#fff']);
 });

@@ -200,6 +200,21 @@ test('Arabic phone CAD shows a template and its drawer without app navigation',a
  await page.screenshot({path:path.join(root,'..','cad-route-ar-phone.png')});
  await openCommands(page);await page.screenshot({path:path.join(root,'..','cad-route-ar-drawer.png')});
 });
+test('Admin CAD responds to the dashboard theme while a company drawing stays mounted',async t=>{
+ const {page}=await fixture(t,{platform:true,hash:'#manufacturing/'+a+'/cad',width:390});
+ const cad=page.locator('.wf-cad');await cad.waitFor();
+ const paint=()=>cad.evaluate(n=>[getComputedStyle(n).color,getComputedStyle(n).backgroundColor]);
+ await page.evaluate(()=>document.documentElement.dataset.theme='light');
+ const light=await paint();
+ await page.evaluate(()=>document.documentElement.dataset.theme='dark');
+ assert.notDeepEqual(await paint(),light,JSON.stringify(await cad.evaluate(n=>{
+   const parents=[];for(let at=n;at;at=at.parentElement)parents.push([at.tagName,at.id,at.className]);
+   return {parents,theme:document.documentElement.dataset.theme,background:getComputedStyle(n).getPropertyValue('--bg')};
+ })));
+ assert.ok((await cad.evaluate(n=>getComputedStyle(n).colorScheme)).includes('dark'));
+ await page.evaluate(()=>document.documentElement.dataset.theme='light');
+ assert.deepEqual(await paint(),light);
+});
 test('floating CAD controls respect interface direction and remain reachable',async t=>{
  for(const lang of ['ar','en'])for(const width of [320,360,768,1440]){
   const {page}=await fixture(t,{width});await page.evaluate(lang=>{S.lang=lang;document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';},lang);
