@@ -57,6 +57,7 @@ test('5D scene PNG preserves an imported material and responds to the current ca
 });
 test('seating Full HD image renders current 5D frame and upholstery as distinct geometry with varied tones',async t=>{
   const p=await studio(t,1200,860,'en');
+  await p.locator('[data-cad-action=templates]').click();
   await p.locator('[data-cad-action=sofaAssembly]').click();
   const dialog=p.locator('dialog[open]'),button=dialog.locator('[data-cad-action=catalogPng]');
   await dialog.locator('[data-cad-action=seatingPreview5]').click();await dialog.locator('.cad-sofa-workshop [data-stage=cover]').waitFor();

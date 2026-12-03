@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en"><head>
+  <base href="/device-tools-flutter/">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="mark-cad-screen" content="flutter">
+  <title>Mark CAD</title>
+</head><body>
+  <script>
+    const host=parent!==window&&parent.location.origin===location.origin&&parent.MarkCadQuickHost;
+    if(host){
+      const config=host.config(window);
+      window.markLanguage=document.documentElement.lang=config.language;
+      window.markCadTools=JSON.stringify(config);
+      window.markDeviceAction=async key=>{host.run(window,key);return '';};
+      window.markDeviceReady=()=>host.ready(window);
+      const script=document.createElement('script');script.src='flutter_bootstrap.js';document.body.append(script);
+    }
+  </script>
+</body></html>

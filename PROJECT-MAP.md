@@ -7,7 +7,7 @@
 | واجهة التطبيق الرئيسية | [صفحة البداية](index.html) |
 | تطبيق أندرويد الأساسي | [مشروع أندرويد](android/) · [المصدر والموارد](android/app/src/main/) |
 | واجهة إدارة الشركات على الويب | [منصة الإدارة](platform/) |
-| مارك كاد والرسم ثنائي الأبعاد | [مساحة الرسم وأدوات التحرير](cad-workspace.js) · [محرك الأجزاء](cad-core.js) · [مساعدة التصميم والمراجع](modules/cad/advisor.mjs) · [عرض الطقم في الغرفة](cad-room-ar.mjs) · [تصدير الطبقات ثلاثية الأبعاد](cad-glb.mjs) · [اختبارات أدوات الرسم](tests/cad-workspace.browser.cjs) |
+| مارك كاد والرسم ثنائي الأبعاد | [مساحة الرسم وأدوات التحرير](cad-workspace.js) · [محرك الأجزاء](cad-core.js) · [كتالوج قطع الرسم](cad-parts-catalog.mjs) · [أدوات الرسم السريع](modules/cad/quick-tools.mjs) · [مساعدة التصميم والمراجع](modules/cad/advisor.mjs) · [عرض الطقم في الغرفة](cad-room-ar.mjs) · [تصدير الطبقات ثلاثية الأبعاد](cad-glb.mjs) · [اختبارات أدوات الرسم](tests/cad-workspace.browser.cjs) |
 | رندر موديلات مارك كاد | [الصورة من المجسّم](cad-catalog-image.mjs) · [اقتراح زاوية التصوير](modules/cad/render-direction.mjs) |
 | مارك ديزاينر | [واجهة التصميم](mark-designer/web/) · [محرك النمذجة](mark-designer/engine/) |
 | الملفات والتنزيل والمشاركة | [قسم الملفات](modules/files/) |

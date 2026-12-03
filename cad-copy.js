@@ -2,6 +2,13 @@
 (function(root){
   'use strict';
   const rows={
+    designCommand:['Design from a request','صمّم من طلب مكتوب','İstekle tasarla','Concevoir sur demande','Создать по запросу'],
+    designRequest:['Design request','طلب التصميم','Tasarım isteği','Demande de conception','Запрос проекта'],
+    designExample:['Sofa set 4+3+2+1','طقم كنب ٤+٣+٢+١','Sofa set 4+3+2+1','Sofa set 4+3+2+1','Sofa set 4+3+2+1'],
+    designPreview:['Find matching designs','اعرض التصاميم المطابقة','Eşleşmeleri bul','Afficher les résultats','Найти варианты'],
+    designReview:['Choose a design to review and edit its template dimensions.','اختر تصميماً لمعاينة مقاسات القالب وتعديلها قبل الإدراج.','Ölçülerini incelemek için tasarım seçin.','Choisissez un modèle pour ajuster ses dimensions.','Выберите шаблон и проверьте размеры.'],
+    designUnmatched:['Enter an Arabic or English catalog part name, or sofa set 3+3+2+1 or 4+3+2+1. Enter measurements in the template.','اكتب اسم قطعة من الكتالوج بالعربية أو الإنجليزية، أو طقم كنب ٣+٣+٢+١ أو ٤+٣+٢+١. أدخل المقاسات داخل القالب.','Arapça veya İngilizce parça adı ya da Sofa set 4+3+2+1 yazın.','Saisissez un nom du catalogue en arabe ou anglais ou Sofa set 4+3+2+1.','Введите название детали на арабском или английском либо Sofa set 4+3+2+1.'],
+    quickDrawingTools:['Quick drawing tools','أدوات الرسم السريعة','Hızlı çizim araçları','Outils de dessin rapides','Быстрые инструменты чертежа'],
     renderDirector:['Render direction','مساعد تصوير الموديل','Çekim danışmanı','Direction photo','Помощник съёмки'],
     dEnd:['Round-ended arm','ذراع بطرف نصف دائري','Yuvarlak uçlu kol','Accoudoir à bout arrondi','Подлокотник с полукруглым торцом'],
     dBack:['Arched chair back','ظهر كرسي مقوّس','Kemerli sandalye sırtı','Dossier de chaise cintré','Спинка стула с аркой'],
@@ -73,7 +80,9 @@
     orbitHint:['Drag to rotate. Use two fingers to pan and zoom.','اسحب بإصبع لتدوير القطعة، وبإصبعين لتحريك العرض وتكبيره.','Döndürmek için sürükleyin. Taşımak ve yakınlaştırmak için iki parmak kullanın.','Glissez pour pivoter. Utilisez deux doigts pour déplacer et zoomer.','Поворот одним пальцем. Перемещение и масштаб двумя пальцами.'],
     faceSketchHint:['Tap points or trace a line on one face.','اضغط لتحديد النقاط أو ارسم بإصبعك على وجه واحد.','Bir yüzde noktalara dokunun veya bir çizgi çizin.','Touchez des points ou tracez une ligne sur une même face.','Касайтесь точек или проведите линию по одной грани.'],
     askMark:['Ask Mark','اشرحلي يا مارك','Mark’a sor','Demander à Mark','Спросить Марка'],
-    title:['Mark CAD','مارك كاد','Mark CAD','Mark CAD','Mark CAD'],
+    title:['Mark Robot · CAD','مارك روبوت · الرسم الهندسي','Mark Robot · CAD','Mark Robot · CAO','Mark Robot · САПР'],
+    aboutCad:['About Mark Robot','حول مارك روبوت','Mark Robot hakkında','À propos de Mark Robot','О Mark Robot'],
+    cadRights:['© Mark Robot. Owner and founder: Engineer معتز بالله حاج شعبان.','مالك ومؤسّس مارك روبوت: المهندس معتز بالله حاج شعبان. جميع حقوق مارك روبوت محفوظة للمهندس معتز بالله حاج شعبان.','© Mark Robot. Sahibi ve kurucusu: Mühendis معتز بالله حاج شعبان.','© Mark Robot. Propriétaire et fondateur : ingénieur معتز بالله حاج شعبان.','© Mark Robot. Владелец и основатель: инженер معتز بالله حاج شعبان.'],
     name:['Project name','اسم المشروع','Proje adı','Nom du projet','Название проекта'],
     untitled:['Untitled drawing','رسم جديد','Adsız çizim','Dessin sans titre','Чертёж без названия'],
     save:['Save project','حفظ المشروع','Projeyi kaydet','Enregistrer le projet','Сохранить проект'],
@@ -603,6 +612,18 @@
     renderWorking:['Rendering image…','جارٍ رندر الصورة…','Görsel hazırlanıyor…','Rendu en cours…','Создание изображения…'],
     renderSave:['Save PNG','حفظ PNG','PNG kaydet','Enregistrer le PNG','Сохранить PNG'],
     renderShareFailed:['Could not share. Save the PNG to your device.','تعذرت المشاركة. احفظ صورة PNG على جهازك.','Paylaşılamadı. PNG’yi cihazınıza kaydedin.','Partage impossible. Enregistrez le PNG sur votre appareil.','Не удалось поделиться. Сохраните PNG на устройстве.'],
+    catalogSearch:['Search templates and parts','بحث في القوالب والقطع','Şablon ve parça ara','Rechercher un modèle ou une pièce','Поиск шаблонов и деталей'],
+    catalogGroup:['Category','الفئة','Kategori','Catégorie','Раздел'],
+    catalogAll:['All categories','كل الفئات','Tüm kategoriler','Toutes les catégories','Все разделы'],
+    catalogAssemblies:['Furniture assemblies','تجميعات الأثاث','Mobilya takımları','Meubles assemblés','Сборки мебели'],
+    catalogLoading:['Loading parts…','جارٍ تحميل القطع…','Parçalar yükleniyor…','Chargement des pièces…','Загрузка деталей…'],
+    catalogLoadError:['Parts could not load. Reopen the catalog to retry.','تعذّر تحميل القطع. أعد فتح الكتالوج للمحاولة مجدداً.','Parçalar yüklenemedi. Kataloğu yeniden açın.','Échec du chargement. Rouvrez le catalogue.','Не удалось загрузить детали. Откройте каталог снова.'],
+    catalogInsert:['Insert part','إدراج القطعة','Parça ekle','Insérer la pièce','Вставить деталь'],
+    catalogInvalid:['Check the part dimensions','تحقّق من أبعاد القطعة','Parça ölçülerini kontrol edin','Vérifiez les dimensions','Проверьте размеры'],
+    catalogBack:['Back to templates','العودة للقوالب','Şablonlara dön','Retour aux modèles','Вернуться к шаблонам'],
+    catalogMore:['Show more parts','عرض قطع إضافية','Daha fazla parça','Afficher plus de pièces','Показать ещё детали'],
+    catalogMatches:['results','نتيجة','sonuç','résultats','результатов'],
+    catalogNone:['No matching items','لا توجد نتائج مطابقة','Eşleşme yok','Aucun résultat','Совпадений нет'],
     ready:['Drawing','الرسم','Çizim','Dessin','Чертёж']
   };
   const out={};['en','ar','tr','fr','ru'].forEach((lang,i)=>{out[lang]=Object.freeze(Object.fromEntries(Object.entries(rows).map(([k,v])=>[k,v[i]])));});

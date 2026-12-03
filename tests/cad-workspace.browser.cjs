@@ -15,7 +15,7 @@ async function fixture(t,{width=1100,height=850,language='en',capability=false,c
   await page.route('https://cad.invalid/**',route=>{
     const name=new URL(route.request().url()).pathname.slice(1);
     if(/^assets\/cad-materials\/[a-z-]+\.jpg$/.test(name))return route.fulfill({path:path.join(root,name)});
-    if([...scripts,'modules/cad/render-direction.mjs','cad-entry.js','cad-assembly-tools.mjs','cad-seating-preview.mjs','cad-turntable.mjs','cad-sofa-workshop.mjs','mark-designer/web/step-browser.js','mark-designer/web/catalogue-lookup.js','cad-workspace.css','cad-photo-ui.css','cad-face-sketch.mjs','cad-custom-finish.mjs','cad-furniture-finishes.mjs','cad-materials.mjs','cad-sheet-layout.mjs','cad-photo-extrusion.mjs','cad-photo-perspective.mjs','cad-perspective-worker.js','cad-vector-ui.mjs','cad-vector-worker.js','cad-vector-ui.css','vendor/opencv-4.10/opencv.js','assets/mark-face.svg','assets/cad-mark-welcome.svg','assets/cad-wood-table.jpg','cad-glb.mjs','vendor/earcut/earcut.mjs'].includes(name))return route.fulfill({path:path.join(root,name),...(/\.(mjs|js)$/.test(name)?{contentType:'text/javascript'}:{})});
+    if([...scripts,'modules/cad/render-direction.mjs','cad-entry.js','cad-assembly-tools.mjs','cad-seating-preview.mjs','cad-turntable.mjs','cad-sofa-workshop.mjs','mark-designer/web/step-browser.js','mark-designer/web/catalogue-lookup.js','cad-workspace.css','cad-photo-ui.css','cad-face-sketch.mjs','cad-custom-finish.mjs','cad-furniture-finishes.mjs','cad-materials.mjs','cad-sheet-layout.mjs','cad-photo-extrusion.mjs','cad-photo-perspective.mjs','cad-perspective-worker.js','cad-parts-catalog.mjs','cad-design-command.mjs','cad-vector-ui.mjs','cad-vector-worker.js','cad-vector-ui.css','vendor/opencv-4.10/opencv.js','assets/mark-face.svg','assets/cad-mark-welcome.svg','assets/cad-wood-table.jpg','cad-glb.mjs','vendor/earcut/earcut.mjs'].includes(name))return route.fulfill({path:path.join(root,name),...(/\.(mjs|js)$/.test(name)?{contentType:'text/javascript'}:{})});
     if(name)return route.abort();
     return route.fulfill({contentType:'text/html',body:'<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="cad-workspace.css"><link rel="stylesheet" href="cad-photo-ui.css"><link rel="stylesheet" href="cad-vector-ui.css"></head><body style="margin:0"><div id="cad"></div>'+scripts.map(s=>'<script src="'+s+'"></script>').join('')+'</body></html>'});
   });
@@ -67,6 +67,59 @@ async function fixture(t,{width=1100,height=850,language='en',capability=false,c
   if(drawerOpen&&!await page.locator('.cad-command-drawer').evaluate(node=>node.open))await page.locator('.cad-command-drawer > summary').click();
   return page;
 }
+test('quick drawing commands work immediately while Flutter is unavailable',async t=>{
+  const p=await fixture(t,{canvasRoute:true,width:390,height:844});
+  await p.route('**/modules/cad/quick-tools.mjs*',route=>route.fulfill({path:path.join(root,'modules/cad/quick-tools.mjs'),contentType:'text/javascript'}));
+  await p.route('**/device-tools-flutter/cad.html',route=>route.fulfill({status:404,body:''}));
+  await btn(p,'quickDrawingTools').click();
+  const dialog=p.locator('[data-cad-quick-tools]');
+  await dialog.getByRole('button',{name:await btn(p,'circle').first().getAttribute('aria-label'),exact:true}).click();
+  await p.locator('.cad-board [data-cad-shape=circle]').waitFor();
+  assert.equal(await p.locator('.cad-board [data-cad-shape]').count(),1);
+});
+test('compiled quick drawing picker loads on demand and invokes a native CAD command',async t=>{
+  if(process.env.BROWSER_ENGINE==='webkit')return t.skip('Release bundle benchmark uses Chromium software WebGL');
+  if(!require('node:fs').existsSync(path.join(root,'device-tools-flutter/cad.html')))return t.skip('Build the matching Dart bundle first');
+  const p=await fixture(t,{canvasRoute:true,width:390,height:844,language:'ar'});
+  let assets=0;
+  await p.route('**/modules/cad/quick-tools.mjs*',route=>route.fulfill({path:path.join(root,'modules/cad/quick-tools.mjs'),contentType:'text/javascript'}));
+  await p.route('**/device-tools-flutter/**',async route=>{
+    const name=new URL(route.request().url()).pathname.slice(1);
+    assets++;
+    const file=path.join(root,name);
+    if(!require('node:fs').existsSync(file))return route.abort();
+    const types={'.js':'text/javascript','.mjs':'text/javascript','.html':'text/html','.wasm':'application/wasm','.json':'application/json','.otf':'font/otf','.ttf':'font/ttf'};
+    await route.fulfill({path:file,contentType:types[path.extname(file)]||'application/octet-stream'});
+  });
+  assert.equal(assets,0);
+  const before=performance.now(),ruler=await btn(p,'ruler').first().getAttribute('aria-label');
+  await btn(p,'quickDrawingTools').click();
+  await p.locator('dialog[data-cad-quick-tools][open]').waitFor();
+  const initial=Math.round(performance.now()-before);
+  const iframe=p.frameLocator('[data-cad-quick-tools] iframe');
+  await iframe.locator('flutter-view').waitFor({timeout:20000});
+  await iframe.locator('flt-semantics-placeholder').evaluate(n=>n.click());
+  const tile=iframe.getByText(ruler,{exact:true});await tile.waitFor();
+  const loaded=Math.round(performance.now()-before);
+  await tile.click();
+  await p.locator('.wf-cad[data-tool=ruler]').waitFor();
+  await p.locator('dialog[data-cad-quick-tools]').waitFor({state:'detached'});
+  t.diagnostic('Cold simulated mobile: HTML '+initial+' ms, compiled Flutter '+loaded+' ms');
+});
+test('holding a drawing icon reveals its accessible label without activating it; a subsequent tap acts once',async t=>{
+  if(process.env.BROWSER_ENGINE==='webkit')return t.skip('Chromium CDP provides native long-press input');
+  const p=await fixture(t,{canvasRoute:true,width:390,height:844});
+  await btn(p,'panel').first().click();
+  const undo=p.locator('.cad-quick-tools [data-cad-action=undo]'),rect=await undo.boundingBox();
+  const cdp=await p.context().newCDPSession(p);
+  const xy={id:1,x:rect.x+rect.width/2,y:rect.y+rect.height/2};
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[xy]});
+  await p.getByRole('tooltip').waitFor();
+  assert.equal(await p.getByRole('tooltip').textContent(),await undo.getAttribute('aria-label'));
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  assert.equal(await p.locator('[data-cad-shape]').count(),1);
+  await undo.tap();assert.equal(await p.locator('[data-cad-shape]').count(),0);
+});
 test('render direction locally recommends a shot and changes the live camera and light only after Apply',async t=>{
   const p=await fixture(t);
   await btn(p,'circle').first().click();await chooseView(p,'realisticView');
@@ -165,6 +218,7 @@ function buttonLocator(page,locator){
       if(await node.count()&&!await node.isVisible()){
         const drawer=page.locator('.cad-command-drawer');
         if(await node.evaluate(el=>!!el.closest('.cad-command-drawer'))&&!await drawer.evaluate(el=>el.open))await drawer.locator('summary').first().click();
+        if(await node.evaluate(el=>!!el.closest('dialog.cad-catalog-picker:not([open])')))await drawer.locator('[data-cad-action=templates]').click();
       }
       return target[key](...args);
     };
@@ -1426,7 +1480,7 @@ test('company drawing starts with direct panel, template and photo actions and o
     })),true);
     await btn(p,'startFurniture').tap();
     assert.equal(await drawer.evaluate(n=>n.open),true);
-    assert.equal(await btn(p,'shelf').evaluate(n=>n===document.activeElement),true);
+    assert.ok(await p.locator('dialog.cad-catalog-picker[open] input[type=search]').evaluate(n=>n===document.activeElement));
     await p.keyboard.press('Escape');await p.evaluate(()=>{ if(navigator.mediaDevices)navigator.mediaDevices.getUserMedia=async()=>{throw new Error('fixture');}; });
     await btn(p,'startPhoto').tap();await p.locator('dialog.cad-camera[open]').waitFor();
     await p.locator('dialog.cad-camera [data-cad-action="cancel"]').click();
@@ -1785,7 +1839,7 @@ test('one seating workbench opens every design and keeps each draft until Apply 
   }
   await dialog.locator('[data-cad-action=stepBack]').click();await dialog.waitFor({state:'hidden'});
   assert.equal(await tools.evaluate(el=>el.open),true);
-  assert.equal(await p.evaluate(()=>document.activeElement.dataset.cadAction),'sofaAssembly');
+  assert.equal(await p.evaluate(()=>document.activeElement.dataset.cadAction),'templates');
   await tools.locator('summary').first().click();
   await btn(p,'seatingQuick').click();assert.equal(await pick.inputValue(),'sofaAssembly');
   await dialog.locator('[data-cad-action=stepBack]').click();await dialog.waitFor({state:'hidden'});
@@ -2439,6 +2493,7 @@ test('phone tool sections and sofa plan keep the canvas visible and apply edited
   const page=await fixture(t,{width:390,height:844,language:'ar',canvasRoute:true,drawerOpen:false});
   const sample=process.env.CAD_UI_SAMPLES;
   await page.locator('[data-cad-action=startFurniture]').click();
+  await page.locator('.cad-catalog-picker[open] [data-cad-action=closeToolPanel]').click();
   const toolbox=page.locator('.cad-command-panel'),stage=page.locator('.cad-stage');
   const panel=await toolbox.boundingBox(),canvas=await stage.boundingBox();
   assert.ok(panel.height<=canvas.height*.7 && panel.y>canvas.y+8,JSON.stringify({panel,canvas}));
@@ -2446,6 +2501,7 @@ test('phone tool sections and sofa plan keep the canvas visible and apply edited
   assert.equal(await jump.inputValue(),'templates');
   await jump.selectOption('draw');await jump.selectOption('templates');
   if(sample)await page.screenshot({path:path.join(sample,'MarkCAD-tools-phone.png')});
+  await toolbox.locator('[data-cad-action=templates]').click();
   await toolbox.locator('[data-cad-action=sofaAssembly]').click();
   await page.locator('dialog[open] [data-seating-family]').selectOption('sofa');
   const dialog=page.locator('.cad-plan-workbench[open]'),figure=dialog.locator('figure');
@@ -2633,4 +2689,122 @@ test('Mark CAD drawing stages expose the selected profile and output controls on
     assert.ok(await drawer.locator('[data-cad-action=stage-sheetLayout]').isVisible());
     assert.ok(await drawer.locator('[data-cad-action=exportDxf]').isVisible());
   }
+});
+test('outline inspector accepts Arabic and Persian coordinate input from phone keyboards',async t=>{
+  const p=await fixture(t,{language:'ar'});
+  await btn(p,'outline').click();
+  await field(p,'vertices').fill('٠، ٠\n٣٠٠٫٥، ٠\n۳۰۰٫۵؛ ۲۰۰\n٠، ٢٠٠');
+  await p.locator('.cad-inspector [data-cad-action="closeOutline"]').click();
+  assert.equal(await p.locator('[data-tool]').first().getAttribute('data-tool'),'select');
+  const points=(await field(p,'vertices').inputValue()).split('\n').map(row=>row.split(',').map(Number));
+  assert.deepEqual(points,[[0,0],[300.5,0],[300.5,200],[0,200]]);
+});
+test('compact CAD templates picker searches editable catalog parts and inserts the configured shape at real size',async t=>{
+  for(const [width,height,language] of [[390,844,'ar'],[844,390,'en']]){
+    const p=await fixture(t,{width,height,language,canvasRoute:true,drawerOpen:false});
+    await p.locator('[data-cad-action=startFurniture]').tap();
+    const picker=p.locator('.cad-catalog-picker[open]');
+    await picker.locator('[data-catalog-id]').first().waitFor();
+    assert.equal(await picker.locator('.cad-family-buttons [data-cad-action=sofaAssembly]').count(),1);
+    const search=picker.locator('input[type=search]'),group=picker.locator('[data-cad-field=catalogGroup]');
+    await group.selectOption('upholstery');await search.fill('arm-foam');
+    const item=picker.locator('[data-catalog-id=arm-foam]');assert.equal(await picker.locator('[data-catalog-id]').count(),1);
+    await item.tap();await picker.locator('[data-cad-field=catalog-width]').fill('720');
+    assert.ok(await picker.locator('.cad-catalog-drawing polygon').getAttribute('points'));
+    if(process.env.CAD_LAYOUT_SCREENSHOTS)await p.screenshot({path:path.join(process.env.CAD_LAYOUT_SCREENSHOTS,`cad-picker-${language}-${width}.png`)});
+    await picker.locator('[data-cad-action=catalogInsert]').tap();assert.equal(await picker.count(),0);
+    const {parts:[cut]}=await p.evaluate(async()=>{
+      const save=document.querySelector('[data-cad-action=save]');
+      const result=new Promise(resolve=>{const click=HTMLAnchorElement.prototype.click;
+        HTMLAnchorElement.prototype.click=function(){HTMLAnchorElement.prototype.click=click;fetch(this.href).then(response=>response.json()).then(resolve);};});
+      save.click();return result;
+    });
+    assert.equal(cut.type,'outline');assert.equal(Math.round(Math.max(...cut.points.map(v=>v[0]))),720);
+  }
+});
+test('open drawing panel can be moved, clamped after rotation and reset',async t=>{
+  const p=await fixture(t,{width:390,height:844,language:'ar',canvasRoute:true,drawerOpen:true});
+  const grip=p.locator('.cad-panel-grip'),panel=p.locator('.cad-command-panel');
+  if(!await grip.isVisible())await p.locator('.cad-command-drawer > summary').tap();
+  const g=await grip.boundingBox();
+  await p.mouse.move(g.x+8,g.y+8);await p.mouse.down();await p.mouse.move(370,550,{steps:5});await p.mouse.up();
+  assert.equal(await panel.evaluate(n=>n.classList.contains('cad-panel-placed')),true);
+  await p.setViewportSize({width:844,height:390});
+  const rect=await panel.boundingBox();assert.ok(rect.x>=0&&rect.y>=0&&rect.x+rect.width<=845&&rect.y+rect.height<=391,JSON.stringify(rect));
+  await p.locator('.cad-panel-reset').click();assert.equal(await panel.evaluate(n=>n.classList.contains('cad-panel-placed')),false);
+});
+test('main CAD action opens the selected panel dimensions from the Arabic phone canvas',async t=>{
+  const p=await fixture(t,{width:390,height:844,language:'ar',canvasRoute:true,drawerOpen:false});
+  const action=p.locator('[data-cad-action=canvasNext]');
+  assert.equal(await action.isVisible(),false);
+  await p.locator('[data-cad-action=startPanel]').tap();
+  await action.tap();
+  assert.ok(await p.locator('[data-cad-field=width]').first().isVisible());
+  assert.equal(await action.isVisible(),false);
+});
+
+test('Arabic written requests preview the sofa preset or catalog dimensions before insertion',async t=>{
+  const p=await fixture(t,{canvasRoute:true,drawerOpen:false,width:390,height:844,language:'ar'});
+  // Warm the two local modules as the installed shell would, then block every network request.
+  await p.evaluate(async()=>{await import('/cad-parts-catalog.mjs?v=403');await import('/cad-design-command.mjs?v=403');});
+  await p.context().setOffline(true);
+  await p.route('**/*',route=>route.abort('internetdisconnected'));
+  const dialog=p.locator('dialog[open]');
+  await btn(p,'designCommand').click();
+  await field(p,'designRequest').fill('صمم طقم كنب ٤+٣+٢+١ بعرض 400');
+  await btn(p,'designPreview').click();
+  await p.waitForFunction(()=>document.querySelector('dialog[open] output')?.textContent.includes('الكتالوج'));
+  await field(p,'designRequest').fill('طقم كنب');
+  await btn(p,'designPreview').click();
+  await dialog.getByRole('button',{name:/3 \+ 3/}).first().waitFor();
+  await field(p,'designRequest').fill('صمم طقم كنب ٤+٣+٢+١');
+  await btn(p,'designPreview').click();
+  await dialog.getByRole('button',{name:/4 \+ 3/}).click();
+  assert.equal(await field(p,'setPreset').inputValue(),'4321');
+  await dialog.locator('[data-cad-action=cancel]').click();
+  await btn(p,'designCommand').click();
+  await field(p,'designRequest').fill('ابحث عن قاعدة المقعد');
+  await btn(p,'designPreview').click();
+  await dialog.getByRole('button',{name:/قاعدة المقعد/}).click();
+  await field(p,'catalog-width').fill('635');
+  await btn(p,'catalogInsert').click();
+  await p.waitForFunction(()=>!document.querySelector('dialog[open]'));
+  await btn(p,'undo').click();
+  assert.equal(await p.locator('[data-cad-shape]').count(),0);
+  const drawer=p.locator('.cad-command-drawer[open] > summary');
+  if(await drawer.count())await drawer.click();
+  await p.locator('[data-cad-action=designCommand]').waitFor({state:'visible'});
+});
+test('Arabic CAD welcome and About identify Mark Robot and its developer',async t=>{
+  const p=await fixture(t,{width:390,height:844,language:'ar',canvasRoute:true,drawerOpen:false});
+  assert.match(await p.locator('.cad-empty .cad-welcome-title').innerText(),/مارك روبوت/);
+  await p.locator('.cad-command-drawer >summary').tap();
+  const about=p.locator('.cad-about');
+  await about.locator('summary').tap();
+  assert.equal(await about.locator('p').innerText(),'مالك ومؤسّس مارك روبوت: المهندس معتز بالله حاج شعبان. جميع حقوق مارك روبوت محفوظة للمهندس معتز بالله حاج شعبان.');
+  assert.equal(await about.evaluate(n=>getComputedStyle(n).direction),'rtl');
+});
+test('offline catalog remembers successful insertions for this account, survives remount and clears history',async t=>{
+  const p=await fixture(t);
+  const picker=p.locator('.cad-catalog-picker');
+  await btn(p,'templates').click();
+  const first=picker.locator('[data-catalog-id]').first();await first.waitFor();
+  const id=await first.getAttribute('data-catalog-id');
+  await p.context().setOffline(true);
+  await first.click();await picker.locator('[data-cad-action=catalogBack]').click();
+  assert.equal(await picker.locator('[data-cad-suggestion]').count(),0);
+  await first.click();await picker.locator('[data-cad-action=catalogInsert]').click();
+  await btn(p,'templates').click();await picker.locator('[data-cad-suggestion="part/'+id+'"]').waitFor();
+  await picker.locator('[data-cad-action=closeToolPanel]').click();
+  await p.evaluate(()=>{scope='another-account';refresh();});
+  await btn(p,'templates').click();await picker.locator('[data-catalog-id]').first().waitFor();
+  assert.equal(await picker.locator('[data-cad-suggestion]').count(),0);
+  await p.evaluate(()=>{scope='owner';refresh();});
+  await btn(p,'templates').click();
+  const suggestion=picker.locator('[data-cad-suggestion="part/'+id+'"]');await suggestion.click();
+  assert.equal(await picker.locator('[data-cad-action=catalogInsert]').isVisible(),true);
+  await picker.locator('[data-cad-action=catalogBack]').click();
+  await picker.getByRole('button',{name:'Clear usage history'}).click();
+  assert.equal(await picker.locator('[data-cad-suggestion]').count(),0);
+  assert.equal(await p.evaluate(()=>Object.keys(localStorage).filter(k=>k.startsWith('mark.cad.template-usage')).length),0);
 });

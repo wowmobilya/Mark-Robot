@@ -433,7 +433,19 @@
       ['Choose a render goal to preview camera and lighting settings. Compatible browsers can use an installed on-device AI model; a local preset is also available.','اختر هدف الصورة لمعاينة إعدادات الكاميرا والإضاءة. تدعم المتصفحات المتوافقة نموذج الذكاء الاصطناعي المثبّت على الجهاز، ويتوفر أيضاً إعداد محلي جاهز.','Kamera ve ışık ayarlarını görmek için bir amaç seçin. Uyumlu tarayıcılar cihazda kurulu yapay zekâyı kullanabilir. Yerel bir hazır ayar da sunulur.','Choisissez un objectif pour prévisualiser caméra et éclairage. Un modèle d’IA déjà installé peut être utilisé sur les navigateurs compatibles. Un préréglage local est aussi disponible.','Выберите цель съёмки для просмотра настроек камеры и освещения. В совместимом браузере можно использовать уже установленную локальную ИИ-модель. Также доступен готовый пресет.'],
     ]
   };
+  const drawing403={
+    intro:['Find a furniture part and set its dimensions before adding it to your drawing.','ابحث عن قطعة الأثاث واضبط أبعادها قبل إدراجها في الرسم.','Çizime eklemeden önce mobilya parçasını bulup ölçülerini ayarlayın.','Recherchez une pièce de meuble et définissez ses dimensions avant de l’ajouter au dessin.','Найдите мебельную деталь и задайте её размеры перед добавлением в чертёж.'],
+    entries:[
+      ['Parts catalog','كتالوج القطع','Parça kataloğu','Catalogue de pièces','Каталог деталей'],
+      ['From Templates, search or filter by category. Select a part, enter its dimensions and insert it into the drawing.','من القوالب، ابحث بالاسم أو اختر فئة. حدّد القطعة وأدخل أبعادها ثم أدرجها في الرسم.','Şablonlar bölümünde adla arayın veya kategori seçin. Parçayı seçip ölçülerini girerek çizime ekleyin.','Dans les modèles, recherchez par nom ou filtrez par catégorie. Choisissez une pièce, saisissez ses dimensions et ajoutez-la au dessin.','В разделе шаблонов выполните поиск по названию или категории. Выберите деталь, укажите размеры и добавьте её в чертёж.'],
+      ['Quick drawing','الرسم السريع','Hızlı çizim','Dessin rapide','Быстрое рисование'],
+      ['Choose from 110 editable parts. Hold a shape to adjust its dimensions, or move the drawing panel to see more of the canvas.','اختر من ١١٠ قطع قابلة للتعديل. اضغط مطولًا على الشكل لتغيير أبعاده، أو حرّك لوحة الأدوات لإظهار مساحة أكبر من الرسم.','Düzenlenebilir 110 parçadan birini seçin. Ölçüleri değiştirmek için şekle basılı tutun veya çizimi görmek için araç panelini taşıyın.','Choisissez parmi 110 pièces modifiables. Maintenez une forme pour ajuster ses dimensions ou déplacez le panneau pour dégager le dessin.','Выберите одну из 110 редактируемых деталей. Удерживайте фигуру, чтобы изменить размеры, или переместите панель инструментов.'],
+      ['Outline coordinates','إحداثيات المحيط','Çevre koordinatları','Coordonnées du contour','Координаты контура'],
+      ['Enter points from an Arabic or Persian keyboard, including decimal coordinates.','أدخل نقاط المحيط من لوحة مفاتيح عربية أو فارسية، بما فيها الإحداثيات العشرية.','Ondalık koordinatlar dâhil, noktaları Arapça veya Farsça klavyeyle girin.','Saisissez les points avec un clavier arabe ou persan, y compris les coordonnées décimales.','Вводите координаты точек, включая десятичные значения, с арабской или персидской клавиатуры.']
+    ]
+  };
   const releases={
+    '403':{main:drawing403,admin:drawing403},
     '401':{main:render401,admin:render401},
     '400':{main:drawing400,admin:drawing400},
     '399':{main:cadEdit399,admin:cadEdit399},

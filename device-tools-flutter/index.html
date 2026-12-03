@@ -11,6 +11,7 @@
 <body>
   <script>
     const host = parent !== window && parent.location.origin === location.origin && parent.MarkFlutterDeviceHost;
+    window.markCadTools=null;
     window.markLanguage = document.documentElement.lang = host?.language || 'en';
     window.markDeviceAction = action => host ? host.run(window, action) : Promise.reject(Error('Open from Mark Robot'));
     window.markDeviceReady = () => host?.ready(window);

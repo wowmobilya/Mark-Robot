@@ -48,7 +48,11 @@
     toolbarExit=true;
     try{return root.showPage(destination);}finally{toolbarExit=false;}
    },
-   getScope:()=>live?scope():'',getWorkspaceId:()=>root.WFCloud?.getSnapshot?.().workspaceId||'',getProducts:products,canPrepareRecipe,privateCopies,
+   getScope:()=>live?scope():'',getPreferenceScope:()=>{
+     if(!live||!scope())return '';
+     const cloud=root.WFCloud.getSnapshot(),actor=root.WFAccountAccess.service.getSnapshot().currentAccount;
+     return JSON.stringify([cloud.workspaceId,cloud.userId,actor.id]);
+   },getWorkspaceId:()=>root.WFCloud?.getSnapshot?.().workspaceId||'',getProducts:products,canPrepareRecipe,privateCopies,
    subscribe(callback){
     const events=['wf-cloud-session-change','wf-account-access-change'];for(const event of events)root.addEventListener(event,callback);
     const observer=new MutationObserver(callback);observer.observe(doc.documentElement,{attributes:true,attributeFilter:['data-wf-account-state']});
