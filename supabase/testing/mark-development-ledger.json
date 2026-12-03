@@ -432,6 +432,14 @@
       "transaction_markers": 0,
       "original_md5": "ba2fbf47f245fee1c5ddf86307f89869",
       "statement_count": 1
+    },
+    {
+      "version": "20261203231230",
+      "name": "mark_development_github_sync_probe",
+      "repository_md5": "9aef4f6fea96869cd524c37bb6ca0116",
+      "transaction_markers": 0,
+      "original_md5": "1c6122790bb59ad085ac553f4188dabd",
+      "statement_count": 1
     }
   ]
 }
