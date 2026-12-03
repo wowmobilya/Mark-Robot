@@ -23,7 +23,12 @@
     if(root.WFCad?.canOpen?.() && root.WFCloud?.getSnapshot?.()) root.WFOperations.open('mark-designer');
   }
   root.addEventListener('message',e=>{
-    if(e.origin===location.origin && studioFrame && e.source===studioFrame.contentWindow && e.data?.type==='MARK_DESIGNER_EXIT')leave();
+    if(e.origin!==location.origin || !studioFrame || e.source!==studioFrame.contentWindow)return;
+    if(e.data?.type==='MARK_DESIGNER_EXIT')leave();
+    if(e.data?.type==='MARK_DESIGNER_ROOM_AR' && typeof e.data.url==='string' && e.data.url.length<65536 &&
+       /^https:\/\/markrobot\.wowfurniture\.com\.tr\/mark-designer\/web\/room-ar\.html#model=[A-Za-z0-9_-]+$/.test(e.data.url)){
+      root.MarkDeviceFiles?.postMessage(JSON.stringify({action:'roomAR',url:e.data.url}));
+    }
   });
   navigator.serviceWorker?.addEventListener('message',e=>{
     if(e.data?.type==='MARK_DESIGNER_OPEN' && e.source?.scriptURL===new URL('mark-designer/web/designer-push-sw.js',document.baseURI).href)enterFromNotice();
@@ -54,7 +59,7 @@
     frame.title = title[lang] || title.en;
     frame.src = './mark-designer/web/index.html'+(location.hash==='#mark-designer-collection'?'?collection=1':'');
     frame.style.cssText='display:block;width:100%;height:100%;border:0;background:#ffffff;';
-    frame.allowFullscreen=true;frame.allow='microphone; camera; fullscreen';studioFrame=frame;
+    frame.allowFullscreen=true;frame.allow='microphone; camera; fullscreen; xr-spatial-tracking';studioFrame=frame;
     dialog=document.createElement('dialog');dialog.setAttribute('aria-label',title[lang]||title.en);
     dialog.style.cssText='position:fixed;inset:0;width:100%;height:100vh;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:hidden;box-sizing:border-box;background:#ffffff;';
     dialog.addEventListener('cancel',e=>{e.preventDefault();leave();});

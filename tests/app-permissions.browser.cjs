@@ -64,7 +64,7 @@ test('localized permission actions stay inside the lock and fit narrow widths',a
     await page.evaluate(lang=>document.documentElement.lang=lang,lang);
     await page.getByRole('button',{name:title}).click();
     const d = page.locator(dialog); assert.equal(await d.getAttribute('dir'),lang==='ar'?'rtl':'ltr');
-    assert.equal(await d.locator('h2').innerText(),title);assert.equal(await d.locator('section').count(),4);
+    assert.equal(await d.locator('h2').innerText(),title);assert.equal(await d.locator('section').count(),5);
     assert.equal(await d.evaluate(n=>n.scrollWidth <= n.clientWidth && !!n.closest('#wfAccountLock')),true);
     await d.locator('.wf-device-close').click();
   }
@@ -102,4 +102,37 @@ test('an unanswered media prompt times out and late tracks never complete a newe
   assert.equal(await camera.isDisabled(),true);assert.equal(await d.getByText(/Check passed/).count(),0);
   await page.evaluate(()=>window.deliver());await d.getByText(/Check passed/).waitFor();
   assert.equal(await camera.isDisabled(),false);assert.equal(await page.evaluate(()=>window.stopped),2);
+});
+
+test('company and admin permission actions open the file chooser, preserve save bytes, request location on click and launch device settings',async t=>{
+  const engine=await browser(t);
+  for(const url of ['/','/platform/']){
+    const page=await fixture(engine,{url,setup:()=>{
+      window.nativeActions=[];
+      window.MarkDeviceFiles={postMessage:value=>nativeActions.push(JSON.parse(value))};
+      window.located=0;
+      Object.defineProperty(navigator,'geolocation',{configurable:true,value:{
+        getCurrentPosition(ok){window.located++;ok({coords:{latitude:40.08,longitude:29.51,accuracy:25}});}
+      }});
+    }});
+    await page.locator(trigger).click();
+    const d=page.locator(dialog);
+    assert.equal(await page.evaluate(()=>located),0);
+    const chooser=page.waitForEvent('filechooser');
+    await d.locator('[data-permission="files"] button').click();
+    await (await chooser).setFiles({name:'sizes.pdf',mimeType:'application/pdf',buffer:Buffer.from('PDF')});
+    const tools=page.locator('#mark-device-panel');
+    await tools.getByRole('button',{name:'Download',exact:true}).click();
+    await page.waitForFunction(()=>nativeActions.some(action=>action.action==='save'&&action.name==='sizes.pdf'&&action.bytes==='UERG'));
+    await tools.getByRole('button',{name:'Close'}).click();
+    await page.locator(trigger).click();
+    await d.locator('[data-permission="personal-location"] button').click();
+    await tools.getByRole('link',{name:'Open in Maps'}).waitFor();
+    assert.equal(await page.evaluate(()=>located),1);
+    await tools.getByRole('button',{name:'Close'}).click();
+    await page.locator(trigger).click();
+    await d.getByRole('button',{name:'Open app permission settings'}).click();
+    assert.equal(await page.evaluate(()=>nativeActions.at(-1).action),'appSettings');
+    await page.close();
+  }
 });
