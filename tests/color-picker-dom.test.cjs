@@ -83,8 +83,10 @@ function fixture(){
     MutationObserver:class{constructor(callback){this.callback=callback;observers.push(this);}observe(target,options){this.target=target;this.options=options;}disconnect(){this.target=null;}},
     localStorage:{getItem:key=>stored.get(key)||null,setItem(key,value){stored.set(key,value);writes.push({key,value});}}});
   vm.runInContext(read('branding-settings.js'),context);
-  const settings=read('settings-navigation.js');
-  vm.runInContext(settings.slice(settings.lastIndexOf("(() => {\n  const mode = document.getElementById('wfLogoTint');")),context);
+  const settings=read('settings-navigation.js').replace(/\r\n/g,'\n');
+  const tintHandler=settings.lastIndexOf("(() => {\n  const mode = document.getElementById('wfLogoTint');");
+  assert.notEqual(tintHandler,-1,'logo tint handler must be present');
+  vm.runInContext(settings.slice(tintHandler),context);
   vm.runInContext(read('color-picker.js'),context);
   parent.showModal();company.showModal();
   const byId=id=>doc.getElementById(id),dispatch=(element,type,extra={})=>element.dispatchEvent(new Event(type,{bubbles:true,...extra}));
