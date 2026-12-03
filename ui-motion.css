@@ -6,40 +6,40 @@
 }
 @media screen and (prefers-reduced-motion:no-preference) {
  /* Enter a section immediately; animate only its opacity, never a layout size. */
- html.wf-section-mode:not([data-wf-motion="reduced"]) body .main>.page.active {animation:wf-section-arrive .12s ease-out!important;}
- html:not([data-wf-motion="reduced"]) body :is(.wf-device-dialog,.wf-login-language-dialog)[open] {animation:wf-settings-arrive .14s ease-out;}
- html:not([data-wf-motion="reduced"]) body .page.active {animation:wf-page-arrive .14s ease-out both;}
- html:not([data-wf-motion="reduced"]) body :is(.wf-settings-panel-enter,.wf-business-details:not([hidden])) {animation:wf-panel-arrive .18s ease-out both;}
- html:not([data-wf-motion="reduced"]) body :is(.wf-settings-workspace .tab-btn,.wf-category-choice) {transition:border-color .15s ease,background-color .15s ease,box-shadow .15s ease;}
+ html.wf-section-mode:not([data-wf-motion="reduced"]) body .main>.page.active {animation:wf-section-arrive 80ms ease-out!important;}
+ html:not([data-wf-motion="reduced"]) body :is(.wf-device-dialog,.wf-login-language-dialog)[open] {animation:wf-settings-arrive 95ms ease-out;}
+ html:not([data-wf-motion="reduced"]) body .page.active {animation:wf-page-arrive 95ms ease-out;}
+ html:not([data-wf-motion="reduced"]) body :is(.wf-settings-panel-enter,.wf-business-details:not([hidden])) {animation:wf-panel-arrive 100ms ease-out;}
+ html:not([data-wf-motion="reduced"]) body :is(.wf-settings-workspace .tab-btn,.wf-category-choice) {transition:border-color 80ms ease,background-color 80ms ease;}
  @supports (transition-behavior:allow-discrete) {
   html:not([data-wf-motion="reduced"]) body #wfDevDialog {
-   opacity:0;transform:translateY(12px) scale(.99);
-   transition:opacity .16s ease,transform .18s cubic-bezier(.2,.7,.3,1),display .18s allow-discrete,overlay .18s allow-discrete;
+   opacity:0;transform:translateY(4px);
+   transition:opacity 95ms ease,transform 100ms cubic-bezier(.2,.7,.3,1),display 100ms allow-discrete,overlay 100ms allow-discrete;
   }
   html:not([data-wf-motion="reduced"]) body #wfDevDialog[open] {opacity:1;transform:none;}
   html:not([data-wf-motion="reduced"]) body #wfSettingsDialog {
-   opacity:0;transform:translateY(8px);
-   transition:opacity .14s ease-out,transform .14s ease-out,display .14s allow-discrete,overlay .14s allow-discrete;
+   opacity:0;transform:translateY(4px);
+   transition:opacity 95ms ease-out,transform 95ms ease-out,display 95ms allow-discrete,overlay 95ms allow-discrete;
   }
   html:not([data-wf-motion="reduced"]) body #wfSettingsDialog[open] {opacity:1;transform:none;}
   html:not([data-wf-motion="reduced"]) body #wfSettingsDialog::backdrop {
-   opacity:0;transition:opacity .14s ease-out,display .14s allow-discrete,overlay .14s allow-discrete;
+   opacity:0;transition:opacity 95ms ease-out,display 95ms allow-discrete,overlay 95ms allow-discrete;
   }
   html:not([data-wf-motion="reduced"]) body #wfSettingsDialog[open]::backdrop {opacity:1;}
   @starting-style {
-   html:not([data-wf-motion="reduced"]) body #wfDevDialog[open] {opacity:0;transform:translateY(12px) scale(.99);}
-   html:not([data-wf-motion="reduced"]) body #wfSettingsDialog[open] {opacity:0;transform:translateY(8px);}
+   html:not([data-wf-motion="reduced"]) body #wfDevDialog[open] {opacity:0;transform:translateY(4px);}
+   html:not([data-wf-motion="reduced"]) body #wfSettingsDialog[open] {opacity:0;transform:translateY(4px);}
    html:not([data-wf-motion="reduced"]) body #wfSettingsDialog[open]::backdrop {opacity:0;}
   }
  }
  @supports not (transition-behavior:allow-discrete) {
-  html:not([data-wf-motion="reduced"]) body #wfSettingsDialog[open] {animation:wf-settings-arrive .14s ease-out!important;}
+  html:not([data-wf-motion="reduced"]) body #wfSettingsDialog[open] {animation:wf-settings-arrive 95ms ease-out!important;}
  }
 }
 @keyframes wf-page-arrive {from{opacity:.88;translate:0 3px}to{opacity:1;translate:0 0}}
 @keyframes wf-section-arrive {from{opacity:.86}to{opacity:1}}
-@keyframes wf-panel-arrive {from{opacity:.35;transform:translateY(6px)}to{opacity:1;transform:none}}
-@keyframes wf-settings-arrive {from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes wf-panel-arrive {from{opacity:.8;transform:translateY(3px)}to{opacity:1;transform:none}}
+@keyframes wf-settings-arrive {from{opacity:.8;transform:translateY(4px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce) {html body :is(.page.active,.wf-settings-panel-enter,.wf-business-details) {animation:none!important;}}
 html[data-wf-motion="reduced"] body :is(.page.active,.wf-settings-panel-enter,.wf-business-details) {animation:none!important;}
 @media (prefers-reduced-motion:reduce) {html body #wfSettingsDialog,html body #wfSettingsDialog::backdrop {animation:none!important;transition:none!important;}}
@@ -48,7 +48,7 @@ html[data-wf-motion="reduced"] body #wfSettingsDialog,html[data-wf-motion="reduc
 /* Keep entry effects short and independent of layout or native fullscreen views. */
 @media screen and (prefers-reduced-motion:no-preference) {
  html:not([data-wf-motion="reduced"]) body :where(dialog[open]:not(#wfSettingsDialog,#wfDevDialog,.wf-device-dialog,.wf-login-language-dialog,.cad-room-viewer,.wf-designer-view),.modal-ov.open > .modal,.platform-side-drawer:not([hidden])) {
-  animation:wf-window-arrive .14s cubic-bezier(.22,.74,.3,1);
+  animation:wf-window-arrive 95ms cubic-bezier(.22,.74,.3,1);
  }
  html:not([data-wf-motion="reduced"]) body :where(.navbar .wf-header-controls button,.bottom-nav .bnav-btn,.platform-section-link):active {
   scale:.97;

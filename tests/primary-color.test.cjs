@@ -27,6 +27,6 @@ test('HTML and offline shell reference the same current assets',()=>{
 });
 test('dashboard scroll progress uses the primary color and reduced motion',()=>{
  const css=read('ui-identity.css');
- assert.match(css,/width:var\(--wf-scroll-progress,0%\);background:#3f7c94/);
+ assert.match(css,/transform:scaleX\(var\(--wf-scroll-progress,0\)\);transform-origin:left center;background:#3f7c94/);
  assert.match(css,/@media\(prefers-reduced-motion:reduce\).*navbar::after\{transition:none!important/);
 });

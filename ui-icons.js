@@ -27,14 +27,24 @@ const labelIcons=window.WFLabelBusinessIcons;
 if(labelIcons)for(const name of labelIcons.added)icons[name]=labelIcons.svg(name);
 glyphs['▦']='layout-grid';
 const keys=Object.keys(glyphs).sort((a,b)=>b.length-a.length);
+const prefixIcons=new Map();
+for(const key of keys){
+ const prefix=key.codePointAt(0);
+ if(!prefixIcons.has(prefix))prefixIcons.set(prefix,[]);
+ prefixIcons.get(prefix).push(key);
+}
 const selector=['#sidebar .nav-icon','.bnav-icon','#bnavCircleIcon','.stat-icon','.tip-card-icon','.empty .ei','.ai-badge [data-wf-ui]','#greetingTimeIcon','.curr-flag','.curr-refresh','#qblFinalImg div','#qblFinalDetails span:first-child','.qbl-cart-item-img','.ctsc-icon','label.fl','label.fl [data-wf-ui]','.wf-restore-icon','.card-title','.co-toolbar-title','.sct-sticky-title h1','.sct-sticky-title h2','#qblPageTitle','#wfLanguageTab','#page-settings .tab-btn','#wf-settings-tab-product-categories > span:first-child','#page-settings h2','section.page button','nav button','.modal-ov button','.wf-restore-ov button','.delete-modal-ov button','.co-card-actions button','.pr-card-new-actions button','.inv-card-actions button','.pay-item-del','#qblCartList button','#qblDdList button','#prSelectorList button','#pmGrid button','#page-quick-barcode .qbl-dd-img','#page-quick-barcode .qbl-cart-item-img','#page-select-invoice-type .client-type-icon','.client-type-step-icon','.co-stat-pill .csp-icon','.wf-share-head-icon','.wf-bg-icon','.wf13-format-icon:not(.pdf):not(.xls)','[data-i18n]'].join(',');
 const excluded='#prGrid,#coGrid,#invListContainer,#prSelectorList,#dashRecentInv,#qblDdList,#qblCartList,#pdfModal,#wfsa,.co-card,.pr-card-new,.inv-card,.qbl-cart-item';
 function decorate(el){
- if((el.closest(excluded)&&!el.matches('.empty .ei,.co-empty-state .ei,.co-empty-state button,.empty button,.qbl-cart-item-img,.co-card-actions button,.pr-card-new-actions button,.inv-card-actions button,.pay-item-del,#qblCartList button,#qblDdList button,#prSelectorList button,#pmGrid button,.qbl-dd-img'))||el.closest('.wf-language-card')||el.closest('[data-wf-ui-icon]'))return;
  for(const node of Array.from(el.childNodes)){
   if(node.nodeType!==Node.TEXT_NODE)continue;
-  const value=node.nodeValue;const leading=value.match(/^\s*/)[0];const rest=value.slice(leading.length);const currencyFlag=el.matches('label.fl')&&rest.startsWith('🇹🇷')&&rest.includes('IBAN TRY');const key=currencyFlag?'🇹🇷':keys.find(k=>rest.startsWith(k));
+  const value=node.nodeValue,rest=value.trimStart();
+  const candidates=prefixIcons.get(rest.codePointAt(0));
+  const currencyFlag=rest.startsWith('🇹🇷')&&rest.includes('IBAN TRY')&&el.matches('label.fl');
+  const key=currencyFlag?'🇹🇷':candidates?.find(k=>rest.startsWith(k));
   if(!key)continue;
+  if((el.closest(excluded)&&!el.matches('.empty .ei,.co-empty-state .ei,.co-empty-state button,.empty button,.qbl-cart-item-img,.co-card-actions button,.pr-card-new-actions button,.inv-card-actions button,.pay-item-del,#qblCartList button,#qblDdList button,#prSelectorList button,#pmGrid button,.qbl-dd-img'))||el.closest('.wf-language-card')||el.closest('[data-wf-ui-icon]'))return;
+  const leading=value.slice(0,value.length-rest.length);
   // Replace only a leading pictogram in a fixed interface control.
   const shell=document.createElement('span');shell.className='wf-ui-icon';let iconName=currencyFlag?'turkish-lira':glyphs[key];
   if(key==='✏️' && el.closest('[onclick*="select-invoice-type"], #sit-title, #invFormTitle')) iconName='file-pen-line';
@@ -83,16 +93,16 @@ if (typeChip) {
  new MutationObserver(syncInvoiceType).observe(label,{childList:true,subtree:true,characterData:true});
  syncInvoiceType();
 }
-function refreshBusinessIcons(){
+function refreshBusinessIcons(scope){
  const profile=document.documentElement.dataset.wfBusiness;
  const specialty=Object.hasOwn(specialtyIcons,profile)?specialtyIcons[profile]:null;
- document.querySelectorAll('[data-wf-business-icon]').forEach(element=>{
+ scope.querySelectorAll('[data-wf-business-icon]').forEach(element=>{
   const shell=element.querySelector(':scope > .wf-ui-icon');
   if(!shell)return;
   shell.dataset.wfUiDefaultIcon ||= shell.dataset.wfUiIcon;
   updateIcon(shell,specialty||shell.dataset.wfUiDefaultIcon);
  });
- document.querySelectorAll('[data-wf-product-type]').forEach(element=>{
+ scope.querySelectorAll('[data-wf-product-type]').forEach(element=>{
   const category=element.dataset.wfProductType;
   const semantic=element.dataset.wfLabelIcon;
   const icon=Object.hasOwn(categoryIcons,category)?categoryIcons[category]:
@@ -105,25 +115,78 @@ function refreshBusinessIcons(){
   }
   updateIcon(shell,icon);
  });
+ if(scope!==document && scope.id!=='bottomNav')return;
  const active=document.querySelector('#bnav-1.bnav-active [data-wf-business-icon] svg');
  const circle=document.getElementById('bnavCircleIcon');
  if(active&&circle&&circle.firstElementChild?.outerHTML!==active.outerHTML)circle.replaceChildren(active.cloneNode(true));
 }
-function refresh(){document.querySelectorAll(selector+',#ccIcon,.curr-calc-rate-pill,.curr-calc-close,.curr-calc-footer button,.co-empty-state .ei,.co-empty-state button,.empty button,.wf-insight-head>span,#rateTime,.qbl-sticky-cart-icon,#qblFinalImgIcon,.wf-data-hero>div>div:first-child').forEach(decorate);refreshBusinessIcons();}
+const fixedControls=selector+',#ccIcon,.curr-calc-rate-pill,.curr-calc-close,.curr-calc-footer button,.co-empty-state .ei,.co-empty-state button,.empty button,.wf-insight-head>span,#rateTime,.qbl-sticky-cart-icon,#qblFinalImgIcon,.wf-data-hero>div>div:first-child';
+function refresh(scope=document){
+ if(scope!==document && scope.matches(fixedControls))decorate(scope);
+ scope.querySelectorAll(fixedControls).forEach(decorate);
+ refreshBusinessIcons(scope);
+}
 window.wfAnimateRateChanges=function(previous){
  const base={usdTry:previous?.usdTry,eurUsd:previous?.usdEur};
  const pairs={usdTryRate:['usdTry',1],eurTryRate:['usdTry',1],tryEurRate:['usdTry',-1],usdEurRate:['eurUsd',1],tryUsdRate:['usdTry',-1],eurUsdRate:['eurUsd',-1]};
- Object.entries(pairs).forEach(([id,[key,direction]])=>{const el=document.getElementById(id);const old=Number(base[key]),now=Number(String(el?.textContent||'').replace(/,/g,''));if(!el||!old||!now||Math.abs(now-old)<1e-9)return;el.classList.remove('wf-rate-up','wf-rate-down');void el.offsetWidth;el.classList.add((now-old)*direction>0?'wf-rate-up':'wf-rate-down');});
+ const changes=[];
+ for(const [id,[key,direction]] of Object.entries(pairs)){
+  const el=document.getElementById(id),old=Number(base[key]),now=Number(String(el?.textContent||'').replace(/,/g,''));
+  if(!el||!old||!now||Math.abs(now-old)<1e-9)continue;
+  const motion=(now-old)*direction>0?'wf-rate-up':'wf-rate-down';
+  changes.push({el,motion,replay:el.classList.contains(motion)});
+  el.classList.remove('wf-rate-up','wf-rate-down');
+ }
+ const restart=changes.find(change=>change.replay);
+ if(restart)void restart.el.offsetWidth;
+ for(const {el,motion} of changes)el.classList.add(motion);
 };
-let queued=false;function schedule(){if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;refresh()})}
+let queued=false;
+const pendingScopes=new Set();
+function schedule(scope=document){
+ pendingScopes.add(scope);
+ if(queued)return;
+ queued=true;
+ requestAnimationFrame(()=>{
+  queued=false;
+  const scopes=[...pendingScopes];pendingScopes.clear();
+  if(scopes.includes(document)){refresh();return;}
+  for(const region of scopes){
+   if(region.isConnected && !scopes.some(other=>other!==region && other.contains(region)))refresh(region);
+  }
+ });
+}
+const renderRegions={renderCo:'page-companies',renderPr:'page-products',renderInvList:'page-invoices',
+ updateQblTexts:'page-quick-barcode',qblBuildResult:'page-quick-barcode',qblRenderCartList:'page-quick-barcode'};
 for(const name of ['applyTr','setLang','showPage','switchTab','toggleTheme','updateQblTexts','qblBuildResult','qblRenderCartList','wfRecoveryIcon','wfBackupOpenRestoreModal','openDM','openDeliverModal','openPaymentMgmt','openPrintOptionsModal','renderCo','renderPr','renderInvList']){
  const original=window[name];if(typeof original!=='function')continue;
- window[name]=function(...args){const result=original.apply(this,args);schedule();return result};
+ window[name]=function(...args){
+  const result=original.apply(this,args);
+  if(name==='showPage'){
+   const active=document.querySelector('.page.active');
+   if(active)schedule(active);
+   const nav=document.getElementById('bottomNav');if(nav)schedule(nav);
+  }else if(renderRegions[name]){
+   const page=document.getElementById(renderRegions[name]);if(page)schedule(page);
+  }else schedule();
+  return result;
+ };
 }
 for(const id of ['bnavCircleIcon','greetingTimeIcon','themeBtn']){
- const el=document.getElementById(id);if(el)new MutationObserver(schedule).observe(el,{childList:true});
+ const el=document.getElementById(id);if(el)new MutationObserver(()=>schedule(el)).observe(el,{childList:true});
 }
-for(const name of ['updateDash','wfRenderDashboardIntelligence']){const original=window[name];if(typeof original==='function')window[name]=function(...args){const result=original.apply(this,args);schedule();return result};}
-new MutationObserver(schedule).observe(document.documentElement,{attributes:true,attributeFilter:['data-wf-business']});
-window.wfRefreshIcons=schedule;refresh();document.documentElement.classList.add('wf-icons-ready');
+for(const name of ['updateDash','wfRenderDashboardIntelligence']){
+ const original=window[name];if(typeof original!=='function')continue;
+ window[name]=function(...args){
+  const result=original.apply(this,args);
+  if(name==='wfRenderDashboardIntelligence'){const host=args[1]||document.getElementById('dashIntelligence');if(host)schedule(host);}
+  else{
+   const dashboard=document.getElementById('page-dashboard');if(dashboard)schedule(dashboard);
+   const reports=document.querySelector('#page-reports.active');if(reports)schedule(reports);
+  }
+  return result;
+ };
+}
+new MutationObserver(()=>schedule()).observe(document.documentElement,{attributes:true,attributeFilter:['data-wf-business']});
+window.wfRefreshIcons=()=>schedule();refresh();document.documentElement.classList.add('wf-icons-ready');
 })();

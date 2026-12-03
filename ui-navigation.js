@@ -111,6 +111,7 @@
  let returnFocus=opener;
  opener.setAttribute('aria-controls','sidebar');
  const rates=document.getElementById('currBar');
+ const progressBar=document.querySelector('.navbar');
  let queued=false,controlsQueued=false,lastControlsRoot='';
  let outsideClicks=0,lastOutsideClick=0,hintTimer;
  function dismissToHome(){
@@ -141,10 +142,10 @@
 
  function syncScroll(){
   const dashboard=!!document.querySelector('#page-dashboard.active'),y=Math.max(0,scrollY),scrolled=dashboard&&y>24;
-  const distance=dashboard?Math.max(0,root.scrollHeight-innerHeight):0;
-  const progress=dashboard&&distance?`${Math.min(100,y/distance*100)}%`:'0%';
+  const distance=dashboard&&y>0?Math.max(0,root.scrollHeight-innerHeight):0;
+  const progress=String(distance?Math.min(1,y/distance):0);
   if(root.classList.contains('wf-dashboard-scrolled')!==scrolled)root.classList.toggle('wf-dashboard-scrolled',scrolled);
-  if(root.style.getPropertyValue('--wf-scroll-progress')!==progress)root.style.setProperty('--wf-scroll-progress',progress);
+  if(progressBar&&progressBar.style.getPropertyValue('--wf-scroll-progress')!==progress)progressBar.style.setProperty('--wf-scroll-progress',progress);
   if(root.classList.contains('wf-header-hidden'))root.classList.remove('wf-header-hidden');
  }
  function reveal(){const page=document.querySelector('.page.active');const rateHost=document.getElementById(page?.id==='page-exchange'?'wfExchangeRates':'wfDashRates');if(rates&&rateHost&&rates.parentElement!==rateHost)rateHost.append(rates);const section=!!page&&page.id!=='page-dashboard';if(root.classList.contains('wf-section-mode')!==section)root.classList.toggle('wf-section-mode',section);syncScroll();syncControls();}

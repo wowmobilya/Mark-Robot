@@ -125,7 +125,9 @@ test('the live carousel uses configured visibility, order, keyboard controls, an
     append(...children){this.children.push(...children);}
     replaceChildren(...children){this.children=children;}
     setAttribute(k,v){this.attrs[k]=v;}
+    getAttribute(k){return this.attrs[k]??null;}
     removeAttribute(k){delete this.attrs[k];}
+    contains(target){return target===this||this.children.some(child=>child.contains(target));}
     querySelector(){return null;}
     querySelectorAll(){return [];}
     matches(){return false;}

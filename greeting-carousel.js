@@ -86,23 +86,30 @@
   let autoplay = savedAutoplay === 'true';
   let motionOptIn = savedAutoplay === 'true';
   let face = initialFace, robotSpeaking = false, reportOpen = false, interacting = false;
-  let pendingFace = null, destination = null, transition = 0;
+  let activePanel = null;
 
   function autoplayEnabled() {
     return autoplay && (motionOptIn || !(reduced.matches || document.documentElement.dataset.wfMotion === 'reduced'));
   }
 
   function setAutoplay(enabled) {
-    if (enabled !== autoplay) {
-      if (window.WFSmartCardSettings) window.WFSmartCardSettings.setAutoplay(enabled);
-      else try { localStorage.setItem(autoplayKey, String(enabled)); } catch (_) {}
-    }
+    if (enabled === autoplay) return;
     autoplay = enabled;
     if (enabled) motionOptIn = true;
-    clearTimeout(timer);
-    if (!enabled) { cancelFlip(); showFace(face); }
+    if (!enabled && animation?.automatic) cancelFlip();
     syncPager();
     schedule();
+    if (window.WFSmartCardSettings) window.WFSmartCardSettings.setAutoplay(enabled);
+    else try { localStorage.setItem(autoplayKey, String(enabled)); } catch (_) {}
+  }
+
+  function syncSelection() {
+    for (const [index, button] of pageButtons.entries()) {
+      const current = index === face;
+      const ariaCurrent = current ? 'page' : 'false';
+      if (button.getAttribute('aria-current') !== ariaCurrent) button.setAttribute('aria-current', ariaCurrent);
+      if (button.tabIndex !== (current ? 0 : -1)) button.tabIndex = current ? 0 : -1;
+    }
   }
 
   function syncPager() {
@@ -121,30 +128,33 @@
       const button = pageButtons[index];
       button.setAttribute('aria-label', `${text.open} ${name} (${number.format(index + 1)} / ${number.format(faces.length)})`);
       button.title = name;
-      button.setAttribute('aria-current', index === face ? 'page' : 'false');
-      button.tabIndex = index === face ? 0 : -1;
       panel.setAttribute('aria-roledescription', text.slide);
     });
+    syncSelection();
   }
 
   function applyPreferences(prefs, resetFace) {
     const previous = faces[face];
-    cancelFlip();
     const ordered = prefs.order.filter(id => prefs.visible.includes(id))
       .map(id => allFaces.find(panel => panel.id === id)).filter(Boolean);
     if (!ordered.length) return;
-    faces = ordered;
-    pageButtons = faces.map(panel => allButtons.get(panel));
-    pageButtons.forEach((button, index) => { button.dataset.faceIndex = String(index); });
-    pager.replaceChildren(...pageButtons, playback);
-    pager.hidden = faces.length === 1;
-    pager.style.setProperty('--wf-smart-pages', String(faces.length));
+    if (resetFace) cancelFlip();
+    if (ordered.length !== faces.length || ordered.some((panel, index) => panel !== faces[index])) {
+      cancelFlip();
+      faces = ordered;
+      pageButtons = faces.map(panel => allButtons.get(panel));
+      pageButtons.forEach((button, index) => { button.dataset.faceIndex = String(index); });
+      pager.replaceChildren(...pageButtons, playback);
+      pager.hidden = faces.length === 1;
+      pager.style.setProperty('--wf-smart-pages', String(faces.length));
+    }
     initialFace = Math.max(0, faces.findIndex(panel => panel.id === prefs.initial));
     autoplay = prefs.autoplay;
     motionOptIn = autoplay;
     intervalSeconds = prefs.interval;
-    card.dataset.smartDensity = prefs.density;
+    if (card.dataset.smartDensity !== prefs.density) card.dataset.smartDensity = prefs.density;
     showFace(resetFace || !faces.includes(previous) ? initialFace : faces.indexOf(previous));
+    syncPager();
     schedule();
   }
 
@@ -166,7 +176,6 @@
     logoTitle.textContent = window.WFAppIdentity?.current?.()?.name || brand;
     weatherStatus.textContent = forecast ? rain : failed ? unavailable : pending;
     document.getElementById('wfGreetingWeather').dataset.weatherState = forecast ? 'ready' : failed ? 'unavailable' : 'loading';
-    syncPager();
     if (!forecast) { temperature.textContent = ''; week.replaceChildren(); return; }
     const format = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
     const weekday = new Intl.DateTimeFormat(locale, { weekday: 'short', timeZone: 'Europe/Istanbul' });
@@ -220,55 +229,72 @@
     if (identity?.name) logoTitle.textContent = identity.name;
   }
 
-  function showFace(index) {
-    face = index;
-    allFaces.forEach(panel => {
-      const inactive = panel !== faces[face];
-      panel.inert = inactive;
-      panel.setAttribute('aria-hidden', String(inactive));
-    });
-    card.dataset.smartFace = faces[face].id;
-    syncPager();
-    if (faces[face].id === 'wfGreetingWeather') refreshWeather();
+  function refreshActiveWeather() {
+    if (activePanel?.id === 'wfGreetingWeather' && !document.hidden && dashboard.classList.contains('active')) {
+      refreshWeather();
+    }
   }
 
-  async function flip(index = (face + 1) % faces.length) {
+  function showFace(index) {
+    face = index;
+    const next = faces[index];
+    if (activePanel === next) { syncSelection(); return; }
+    const hide = panel => {
+      panel.inert = true;
+      panel.setAttribute('aria-hidden', 'true');
+    };
+    if (!activePanel) allFaces.filter(panel => panel !== next).forEach(hide);
+    else {
+      if (activePanel.contains(document.activeElement)) card.focus({preventScroll:true});
+      hide(activePanel);
+    }
+    activePanel = next;
+    next.inert = false;
+    next.setAttribute('aria-hidden', 'false');
+    card.dataset.smartFace = next.id;
+    syncSelection();
+    if (next.id === 'wfGreetingWeather') {
+      // Apply the new face before formatting its forecast or starting a request.
+      setTimeout(refreshActiveWeather, 0);
+    }
+  }
+
+  function flip(index = face + 1, direction = 1, automatic = false) {
     const next = (index + faces.length) % faces.length;
-    if (animation) { pendingFace = next; return; }
     if (next === face) { schedule(); return; }
-    const turn = ++transition;
-    destination = next;
-    if (reduced.matches || document.documentElement.dataset.wfMotion === 'reduced' || !track.animate) {
-      showFace(next);
-      destination = null;
+    const leaving = activePanel;
+    const entering = faces[next];
+    const animate = leaving?.animate && !reduced.matches && document.documentElement.dataset.wfMotion !== 'reduced';
+    let departure = 0, arrival = direction * -28;
+    if (animate && animation) {
+      // Read the animation timeline without forcing layout on rapid taps.
+      departure = animation.arrival * (1 - (animation.entry.effect.getComputedTiming().progress ?? 0));
+      if (animation.leaving === entering) {
+        const progress = animation.exit.effect.getComputedTiming().progress ?? 0;
+        arrival = animation.departure + (animation.exitAngle - animation.departure) * progress;
+      }
+    }
+    cancelFlip();
+    if (animate) leaving.dataset.smartLeaving = '';
+    showFace(next);
+    if (!animate) { schedule(); return; }
+    const timing = {duration:150, easing:'cubic-bezier(.18,.72,.28,1)'};
+    const exitAngle = direction * 26;
+    const exit = leaving.animate([
+      {transform:`rotateX(${departure}deg)`, opacity:1},
+      {transform:`rotateX(${exitAngle}deg)`, opacity:.35}
+    ], {...timing, fill:'forwards'});
+    const entry = entering.animate([
+      {transform:`rotateX(${arrival}deg)`, opacity:.24},
+      {transform:'rotateX(0deg)', opacity:1}
+    ], timing);
+    const turn = animation = {automatic, leaving, exit, entry, departure, arrival, exitAngle};
+    const settle = () => {
+      if (animation !== turn) return;
+      cancelFlip();
       schedule();
-      return;
-    }
-    animation = track.animate([
-      {transform:'rotateX(0deg) translateY(0)',opacity:1},
-      {transform:'rotateX(32deg) translateY(-3px)',opacity:0}
-    ], {duration:160, easing:'cubic-bezier(.4,0,1,1)', fill:'forwards'});
-    try {
-      await animation.finished;
-      if (turn !== transition) return;
-      showFace(next);
-      animation.cancel();
-      animation = track.animate([
-        {transform:'rotateX(-24deg) translateY(3px)',opacity:0},
-        {transform:'rotateX(0deg) translateY(0)',opacity:1}
-      ], {duration:220, easing:'cubic-bezier(.2,.7,.2,1)'});
-      await animation.finished;
-    } catch (_) {
-      // Leaving the dashboard cancels the in-progress transition.
-    } finally {
-      if (turn !== transition) return;
-      animation = null;
-      destination = null;
-      const queued = pendingFace;
-      pendingFace = null;
-      if (queued !== null && queued !== face && dashboard.classList.contains('active')) flip(queued);
-      else schedule();
-    }
+    };
+    entry.finished.then(settle, settle);
   }
 
   function chooseFace(index, focusPager = false) {
@@ -276,15 +302,16 @@
     const next = (index + faces.length) % faces.length;
     setAutoplay(false);
     if (focusPager) pageButtons[next].focus({preventScroll:true});
-    flip(next);
+    flip(next, Math.sign(index - face) || 1);
   }
 
   function cancelFlip() {
-    transition++;
-    animation?.cancel();
+    if (!animation) return;
+    const {leaving, exit, entry} = animation;
     animation = null;
-    pendingFace = null;
-    destination = null;
+    delete leaving.dataset.smartLeaving;
+    exit.cancel();
+    entry.cancel();
   }
 
   function schedule() {
@@ -292,7 +319,7 @@
     if (faces.length < 2 || !autoplayEnabled() || interacting || document.hidden || !dashboard.classList.contains('active') || animation || robotSpeaking || reportOpen || robot?.dataset.speaking === 'true' || robot?.dataset.tracking === 'true' ||
         (card.matches(':focus-within') && document.activeElement !== playback) ||
         (card.matches(':hover') && !playback.matches(':hover'))) return;
-    timer = setTimeout(() => flip(), intervalSeconds * 1000);
+    timer = setTimeout(() => flip(face + 1, 1, true), intervalSeconds * 1000);
   }
 
   playback.addEventListener('click', event => {
@@ -308,12 +335,12 @@
     if (event.target.closest(interactive) || (selection && !selection.isCollapsed)) return;
     const text = event.target.closest('.greeting-msg,.tip-card-text');
     if (text && text.scrollHeight > text.clientHeight + 1) return;
-    chooseFace((pendingFace ?? destination ?? face) + 1);
+    chooseFace(face + 1);
   });
   card.addEventListener('keydown', event => {
     const pageButton = event.target.closest('.wf-smart-page');
     if (event.target !== card && !pageButton) return;
-    const current = pageButton ? Number(pageButton.dataset.faceIndex) : pendingFace ?? destination ?? face;
+    const current = pageButton ? Number(pageButton.dataset.faceIndex) : face;
     const rtl = document.documentElement.dir === 'rtl';
     let target = null;
     if (event.key === 'ArrowDown') target = current + 1;
@@ -329,23 +356,21 @@
   card.addEventListener('focusout', () => queueMicrotask(schedule));
   card.addEventListener('wf-robot-speaking', event => {
     robotSpeaking = Boolean(event.detail?.active);
-    if (robotSpeaking && animation) { cancelFlip(); showFace(face); }
+    if (robotSpeaking && animation?.automatic) cancelFlip();
     schedule();
   });
   window.addEventListener('wf-robot-motion', event => {
-    if (event.detail?.active && animation) { cancelFlip(); showFace(face); }
+    if (event.detail?.active && animation?.automatic) cancelFlip();
     schedule();
   });
   window.addEventListener('wf-robot-report-visibility', event => {
     reportOpen = Boolean(event.detail?.open);
-    if (reportOpen && animation) { cancelFlip(); showFace(face); }
+    if (reportOpen) cancelFlip();
     schedule();
   });
   function syncMotion() {
     if (animation && (reduced.matches || document.documentElement.dataset.wfMotion === 'reduced')) {
-      const next = pendingFace ?? destination ?? face;
       cancelFlip();
-      showFace(next);
     }
     syncPager();
     schedule();
@@ -353,6 +378,7 @@
   reduced.addEventListener('change', syncMotion);
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) { interacting = false; cancelFlip(); }
+    else refreshActiveWeather();
     schedule();
   });
   new MutationObserver(() => {
@@ -360,10 +386,13 @@
       interacting = false;
       cancelFlip();
       showFace(initialFace);
-    }
+    } else refreshActiveWeather();
     schedule();
   }).observe(dashboard, {attributes:true, attributeFilter:['class']});
-  new MutationObserver(() => { render(); syncMotion(); }).observe(document.documentElement, {attributes:true, attributeFilter:['lang', 'dir', 'data-wf-motion']});
+  new MutationObserver(records => {
+    if (records.some(record => record.attributeName === 'lang')) render();
+    syncMotion();
+  }).observe(document.documentElement, {attributes:true, attributeFilter:['lang', 'data-wf-motion']});
   if (identityLogo) new MutationObserver(syncLogo).observe(identityLogo, {attributes:true, attributeFilter:['src']});
   const appName = document.querySelector('#wfSidebarBrand > strong');
   if (appName) new MutationObserver(syncLogo).observe(appName, {childList:true, subtree:true, characterData:true});
@@ -371,7 +400,7 @@
   render();
   window.addEventListener('wf-smart-card-change', event => applyPreferences(event.detail.prefs, event.detail.resetFace));
   if (window.WFSmartCardSettings) applyPreferences(window.WFSmartCardSettings.current(), true);
-  else { showFace(initialFace); schedule(); }
+  else { showFace(initialFace); syncPager(); schedule(); }
 })();
 
 (() => {

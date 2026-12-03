@@ -207,7 +207,8 @@ html .curr-item .wf-market-trend{grid-column:2;grid-row:2;justify-self:start;ali
 
 /* Dashboard chrome stays put; its fine progress line responds to page scroll. */
 html:not(.wf-booting):not(.wf-section-mode) .navbar{transform:none!important;visibility:visible!important}
-html:not(.wf-section-mode) .navbar::after{content:"";position:absolute;inset-inline-start:0;bottom:0;height:3px;width:var(--wf-scroll-progress,0%);background:#3f7c94;box-shadow:0 1px 5px rgba(63,124,148,.25);border-radius:999px;transition:width .16s ease-out;pointer-events:none}
+html:not(.wf-section-mode) .navbar::after{content:"";position:absolute;inset-inline-start:0;bottom:0;height:3px;width:100%;transform:scaleX(var(--wf-scroll-progress,0));transform-origin:left center;background:#3f7c94;box-shadow:0 1px 5px rgba(63,124,148,.25);border-radius:999px;pointer-events:none}
+html[dir="rtl"]:not(.wf-section-mode) .navbar::after{transform-origin:right center}
 html.wf-dashboard-scrolled:not(.wf-section-mode) .navbar{box-shadow:0 10px 26px rgba(25,40,62,.13)!important;border-bottom-color:var(--border)!important}
 html[data-theme="dark"].wf-dashboard-scrolled:not(.wf-section-mode) .navbar{box-shadow:0 10px 28px rgba(0,0,0,.3)!important}
 html[data-theme="dark"]:not(.wf-section-mode) .navbar::after{background:#3f7c94}

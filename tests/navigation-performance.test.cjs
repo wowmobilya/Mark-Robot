@@ -7,14 +7,15 @@ walk.simple(acorn.parse(source,{ecmaVersion:'latest'}),{
 function classList(writes,initial=[]){const values=new Set(initial);return {values,contains:name=>values.has(name),add(name){writes.push('add '+name);values.add(name);},remove(name){writes.push('remove '+name);values.delete(name);},toggle(name,enabled){writes.push('toggle '+name);if(enabled)values.add(name);else values.delete(name);}};}
 
 test('unchanged inner-page scroll state performs no root mutation or document-height measurement',()=>{
- const writes=[],style=new Map([['--wf-scroll-progress','0%']]);let dashboard=false,measurements=0;
- const root={classList:classList(writes),style:{getPropertyValue:key=>style.get(key)||'',setProperty(key,value){writes.push('style '+key);style.set(key,value);}},get scrollHeight(){measurements++;return 1600;}};
- const context=vm.createContext({root,document:{querySelector:()=>dashboard?{}:null},scrollY:120,innerHeight:800});vm.runInContext(functions.syncScroll,context);
+ const writes=[],style=new Map([['--wf-scroll-progress','0']]);let dashboard=false,measurements=0;
+ const progressBar={style:{getPropertyValue:key=>style.get(key)||'',setProperty(key,value){writes.push('style '+key);style.set(key,value);}}};
+ const root={classList:classList(writes),get scrollHeight(){measurements++;return 1600;}};
+ const context=vm.createContext({root,progressBar,document:{querySelector:()=>dashboard?{}:null},scrollY:120,innerHeight:800});vm.runInContext(functions.syncScroll,context);
  vm.runInContext('syncScroll();syncScroll();syncScroll();',context);assert.deepEqual(writes,[]);assert.equal(measurements,0);
  root.classList.values.add('wf-header-hidden');vm.runInContext('syncScroll();syncScroll();',context);assert.deepEqual(writes,['remove wf-header-hidden']);writes.length=0;
- dashboard=true;context.scrollY=200;vm.runInContext('syncScroll()',context);assert.equal(style.get('--wf-scroll-progress'),'25%');assert(root.classList.contains('wf-dashboard-scrolled'));assert.equal(measurements,1);writes.length=0;
+ dashboard=true;context.scrollY=200;vm.runInContext('syncScroll()',context);assert.equal(style.get('--wf-scroll-progress'),'0.25');assert(root.classList.contains('wf-dashboard-scrolled'));assert.equal(measurements,1);writes.length=0;
  vm.runInContext('syncScroll()',context);assert.deepEqual(writes,[]);assert.equal(measurements,2,'dashboard progress still responds to real layout changes');
- dashboard=false;vm.runInContext('syncScroll()',context);assert.equal(style.get('--wf-scroll-progress'),'0%');assert(!root.classList.contains('wf-dashboard-scrolled'));writes.length=0;
+ dashboard=false;vm.runInContext('syncScroll()',context);assert.equal(style.get('--wf-scroll-progress'),'0');assert(!root.classList.contains('wf-dashboard-scrolled'));writes.length=0;
  vm.runInContext('syncScroll()',context);assert.deepEqual(writes,[]);assert.equal(measurements,2);
 });
 

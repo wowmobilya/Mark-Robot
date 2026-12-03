@@ -25,14 +25,14 @@ const music='./assets/gallery/wow-ambient-v1.mp3';
 const musicBytes=fs.readFileSync(path.join(__dirname,'..',music));
 const response=tag=>({ok:true,tag,clone(){return response(tag);}});
 function fixture({fail=()=>false,seed=false,previousName='wow-furniture-v205-test',networkResponse}={}){
-  let active=0,maximum=0,skip=0;const calls=[],requests=[],imports=[],handlers={},stores=new Map();
+  let active=0,maximum=0,skip=0;const calls=[],requests=[],installModes=new Map(),imports=[],handlers={},stores=new Map();
   const previous=new Map();if(seed)stores.set(previousName,previous);
   const cache=name=>({
     async match(request){return stores.get(name)?.get(url(request))?.clone();},
     async put(request,value){stores.get(name).set(url(request),value.clone());},
     async delete(request){return stores.get(name).delete(url(request));},
     async add(request){
-      calls.push(url(request));maximum=Math.max(maximum,++active);
+      calls.push(url(request));installModes.set(url(request),request.cache);maximum=Math.max(maximum,++active);
       try{await new Promise(resolve=>setImmediate(resolve));if(fail(url(request)))throw new Error('asset unavailable');await this.put(request,response('network:'+url(request)));}
       finally{active--;}
     }
@@ -40,7 +40,7 @@ function fixture({fail=()=>false,seed=false,previousName='wow-furniture-v205-tes
   const context={importScripts(...scripts){imports.push(...scripts.map(url));},URL,Headers,Response,Uint8Array,crypto:webcrypto,Request:class extends Request{constructor(value,options={}){super(url(value),options);}},
     fetch:async(request,options)=>{calls.push(url(request));requests.push({request,options});if(fail(url(request)))throw new Error('network unavailable');return networkResponse?.(request,options)||
       (url(request)===url(music)?new Response(musicBytes,{headers:{'Content-Type':'audio/mpeg','Content-Length':String(musicBytes.length)}}):response('network:'+url(request)));},
-    caches:{async keys(){return [...stores.keys()];},async open(name){if(!stores.has(name))stores.set(name,new Map());return cache(name);},async delete(name){return stores.delete(name);},async match(request){for(const data of stores.values())if(data.has(url(request)))return data.get(url(request)).clone();}},
+    caches:{async keys(){return [...stores.keys()];},async open(name){if(!stores.has(name))stores.set(name,new Map());return cache(name);},async delete(name){return stores.delete(name);},async match(request,options){if(options?.cacheName)return cache(options.cacheName).match(request);for(const data of stores.values())if(data.has(url(request)))return data.get(url(request)).clone();}},
     self:{location:{origin:'https://example.test',href:base+'sw.js'},addEventListener(name,fn){handlers[name]=fn;},skipWaiting(){skip++;return Promise.resolve();},clients:{claim:async()=>{}}},console};
   vm.runInNewContext(source+'\nthis.qa={CACHE_NAME,urlsToCache};',context);
   const seeded=Array.isArray(seed)?seed:seed?context.qa.urlsToCache.filter(value=>value.startsWith('./')&&/[?&]v=/.test(value)):[];
@@ -48,7 +48,7 @@ function fixture({fail=()=>false,seed=false,previousName='wow-furniture-v205-tes
   function install(){let pending;handlers.install({waitUntil(value){pending=value;}});return pending;}
   function activate(){let pending;handlers.activate({waitUntil(value){pending=value;}});return pending;}
   function request(asset,options={}){let pending;handlers.fetch({request:{url:url(asset),method:'GET',mode:'cors',headers:new Headers(),...options},respondWith(value){pending=value;}});return pending;}
-  return{context,install,activate,request,calls,requests,imports,stores,get maximum(){return maximum;},get skip(){return skip;}};
+  return{context,install,activate,request,calls,requests,installModes,imports,stores,get maximum(){return maximum;},get skip(){return skip;}};
 }
 test('perspective correction code is available after installation without a network',async()=>{
   let offline=false;
@@ -218,6 +218,21 @@ test('warm navigation uses exact active-release asset hits without issuing netwo
   f.stores.get(f.context.qa.CACHE_NAME).delete(url(asset));
   assert.match((await f.request(asset)).tag,/^network:/);assert.deepEqual(f.calls,[url(asset)]);
 });
+test('first install can reuse fresh HTTP code while shell, branding and configuration reload',async()=>{
+  const f=fixture();await f.install();
+  assert.equal(f.installModes.get(documentAsset('accounts-access.js')),'default');
+  assert.equal(f.installModes.get(documentAsset('ui-motion.css')),'default');
+  for(const asset of ['./index.html','./google-drive-config.js','./assets/mark-face.svg'])
+    assert.equal(f.installModes.get(url(asset)),'reload',asset);
+});
+test('warm branding uses only the active release, with network fallback for evicted assets',async()=>{
+  const image='./assets/mark-face.svg',f=fixture({seed:[image]});await f.install();f.calls.length=0;
+  assert.equal((await f.request(image)).tag,'network:'+url(image));
+  assert.equal(f.calls.length,0);
+  f.stores.get(f.context.qa.CACHE_NAME).delete(url(image));
+  assert.equal((await f.request(image)).tag,'network:'+url(image));
+  assert.deepEqual(f.calls,[url(image)]);
+});
 test('main and chat reopen use the matching installed shell without waiting on a stalled connection',async()=>{
   let stalled=false;
   const f=fixture({networkResponse:()=>stalled?new Promise(()=>{}):undefined});
@@ -251,8 +266,8 @@ test('an evicted main or chat shell does not retain a private or newer network r
     const f=fixture({networkResponse:()=>({...response('fresh navigation'),headers:{get:key=>key==='cache-control'?control:null}})});
     const result=await f.request(entry,{mode:'navigate'});
     assert.equal(result.tag,'fresh navigation');assert.deepEqual(f.calls,[url('./index.html')]);
-    assert.equal(f.stores.get(f.context.qa.CACHE_NAME).has(url('./index.html')),false);
-    assert.equal(f.stores.get(f.context.qa.CACHE_NAME).has(url(entry)),false);
+    assert(!f.stores.get(f.context.qa.CACHE_NAME)?.has(url('./index.html')));
+    assert(!f.stores.get(f.context.qa.CACHE_NAME)?.has(url(entry)));
   }
 });
 

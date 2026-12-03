@@ -136,9 +136,9 @@
   voiceSetup.hidden=true;voiceTitleRow.append(voiceTitle,voicePercent);voiceContent.append(voiceTitleRow,voiceHint,voiceMeter);voiceSetup.append(icon('download'),voiceContent);voiceMeter.append(node('span'));voiceMeter.setAttribute('role','progressbar');voiceMeter.setAttribute('aria-valuemin','0');voiceMeter.setAttribute('aria-valuemax','100');voiceTitle.setAttribute('role','status');voiceTitle.setAttribute('aria-live','polite');
   const footer=node('div','wf-report-footer'),play=node('button','wf-report-play'),playText=node('span'),stop=node('button','wf-report-stop'),stopText=node('span'),follow=node('button','wf-report-follow'),followText=node('span');play.type=stop.type=follow.type='button';play.append(icon('play'),playText);stop.append(icon('stop'),stopText);follow.append(icon('follow'),followText);footer.append(play,stop,follow);
   body.append(voiceSetup);sheet.append(toolbar,head,footer,progress,body);card.append(sheet);
-  let locale='ar',segments=[],paragraphs=[],active=-1,following=true,speechState='ready',returnFocus=null,closing=0,frame=0,snapshot=null,pendingPlayback={state:'ready'};
+  let locale='ar',segments=[],paragraphs=[],active=-1,following=true,speechState='ready',returnFocus=null,frame=0,snapshot=null,pendingPlayback={state:'ready'};
   const voiceStates=new Map();
-  let preparation=null,minimized=false,cardAnimation=null;
+  let preparation=null,minimized=false;
   const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches||document.documentElement.dataset.wfMotion==='reduced';
   const control=action=>window.dispatchEvent(new CustomEvent('wf-robot-report-control',{detail:{action}}));
   function labels(){return copy[locale]||copy.en;}
@@ -171,17 +171,10 @@
       bottom:Math.min(bottom,bottomNav?.height&&bottomNav.top>top?bottomNav.top:bottom)-20};
   }
   function revealHeading(){
-    frame=0;if(sheet.hidden||sheet.classList.contains('is-closing'))return;
+    frame=0;if(sheet.hidden)return;
     const bounds=readingBounds(),rect=head.getBoundingClientRect();
     head.style.setProperty('--wf-report-scroll-top',bounds.top+'px');
     if(rect.top<bounds.top||rect.bottom>bounds.bottom)head.scrollIntoView?.({block:'start',behavior:reduced()?'auto':'smooth'});
-  }
-  function animateCard(from,to,duration){
-    cardAnimation?.cancel();cardAnimation=null;
-    if(reduced()||!card.animate||Math.abs(from-to)<1)return;
-    const animation=card.animate([{height:from+'px'},{height:to+'px'}],{duration,easing:'cubic-bezier(.22,.8,.22,1)'});
-    cardAnimation=animation;
-    animation.finished.then(()=>{if(cardAnimation===animation){cardAnimation=null;animation.cancel();}}).catch(()=>{});
   }
   const summaryLabels={
     ar:['ملخّص اليوم','التقرير الكامل','بعض السجلات تحتاج إلى مراجعة.'],
@@ -195,7 +188,6 @@
   function open(detail){
     const current=reportScope();if(!detail?.snapshot||!current||detail.scope!==current){purge();return;}
     snapshotScope=current;
-    if(detail.reveal!==false){clearTimeout(closing);sheet.classList.remove('is-closing');}
     snapshot=detail.snapshot;locale=copy[detail.locale]?detail.locale:'en';segments=segmentsFor(snapshot);paragraphs=[];active=-1;following=true;
     const L=labels();sheet.lang=locale;sheet.dir=locale==='ar'?'rtl':'ltr';title.textContent=L.title;minimizeText.textContent=L.collapse;minimize.title=L.keepReading;minimize.setAttribute('aria-label',L.keepReading);
     closeText.textContent=windowLabels[locale][1];close.title=windowLabels[locale][2];close.setAttribute('aria-label',close.title);body.setAttribute('aria-label',L.written);
@@ -245,8 +237,6 @@
       routePage=dashboard;
     }
     if(card.closest('[inert],[hidden]')){window.showToast?.(hiddenCardCopy[locale]||hiddenCardCopy.en,'in');return false;}
-    const startHeight=card.getBoundingClientRect().height;
-    clearTimeout(closing);closing=0;sheet.classList.remove('is-closing');
     minimized=false;const wasHidden=sheet.hidden;
     if(wasHidden)returnFocus=document.activeElement;
     sheet.hidden=false;sheet.inert=false;sheet.removeAttribute('aria-hidden');card.dataset.reportExpanded='true';
@@ -254,35 +244,26 @@
     syncRate();setState(pendingPlayback.state||'ready',pendingPlayback.reason);
     window.dispatchEvent(new CustomEvent('wf-robot-report-visibility',{detail:{open:true,locale,inline:true}}));
     if(wasHidden){
-      animateCard(startHeight,card.getBoundingClientRect().height,260);
       minimize.focus({preventScroll:true});
       if(frame)cancelAnimationFrame(frame);frame=requestAnimationFrame(()=>{frame=0;if(active>=0&&following)followActive();else revealHeading();});
     }
     return true;
   }
   function dismiss(stopPlayback=false,restoreFocus=true){
-    if(sheet.hidden||sheet.classList.contains('is-closing'))return false;
-    const startHeight=card.getBoundingClientRect().height;
+    if(sheet.hidden)return false;
     minimized=!stopPlayback;
     if(stopPlayback){
       const owner=window.WFProgramSpeech,playback=owner?.getState?.();
       if(!playback || playback.kind==='report')owner?.stop?.();
     }
-    // Folding keeps the same voice owner alive; Exit alone stops it. The header
-    // controls stay available while the report returns into its original card.
-    window.dispatchEvent(new CustomEvent('wf-robot-report-visibility',{detail:{open:false,minimized,locale,inline:true,transition:stopPlayback?'closing':'minimizing'}}));
+    // Publish the completed fold once, after the launcher can take focus.
     if(frame)cancelAnimationFrame(frame);frame=0;
-    sheet.inert=true;sheet.setAttribute('aria-hidden','true');sheet.classList.add('is-closing');
-    const collapsedHeight=document.querySelector('.wf-greeting-faces')?.getBoundingClientRect().height||0;
-    animateCard(startHeight,collapsedHeight,230);
-    clearTimeout(closing);closing=setTimeout(()=>{
-      closing=0;sheet.hidden=true;sheet.inert=false;sheet.classList.remove('is-closing');delete card.dataset.reportExpanded;
-      cardAnimation?.cancel();cardAnimation=null;document.documentElement.classList.remove('wf-robot-report-open');
-      window.dispatchEvent(new CustomEvent('wf-robot-report-visibility',{detail:{open:false,minimized,locale,inline:true}}));
-      const launcher=minimized?document.querySelector('#wfSpeechControlsReport'):null;
-      const focusTarget=launcher?.isConnected&&!launcher.closest('[inert],[hidden]')?launcher:returnFocus;
-      if(restoreFocus&&focusTarget?.isConnected&&!focusTarget.closest('[inert],[hidden]'))focusTarget.focus({preventScroll:true});
-    },reduced()?0:230);
+    sheet.hidden=true;sheet.setAttribute('aria-hidden','true');delete card.dataset.reportExpanded;
+    document.documentElement.classList.remove('wf-robot-report-open');
+    window.dispatchEvent(new CustomEvent('wf-robot-report-visibility',{detail:{open:false,minimized,locale,inline:true}}));
+    const launcher=minimized?document.querySelector('#wfSpeechControlsReport'):null;
+    const focusTarget=launcher?.isConnected&&!launcher.closest('[inert],[hidden]')?launcher:returnFocus;
+    if(restoreFocus&&focusTarget?.isConnected&&!focusTarget.closest('[inert],[hidden]'))focusTarget.focus({preventScroll:true});
     return true;
   }
   function closeReader(){
@@ -329,13 +310,13 @@
     if(!sheet.hidden&&event.target===card&&['ArrowDown','ArrowUp','ArrowRight','ArrowLeft','Home','End','Enter',' '].includes(event.key))event.stopImmediatePropagation();
   },true);
   document.addEventListener('keydown',event=>{
-    if(sheet.hidden||sheet.classList.contains('is-closing'))return;
+    if(sheet.hidden)return;
     if(event.key==='Escape'&&sheet.contains(document.activeElement)){event.preventDefault();dismiss(false);}
   });
   function purge(){
-    clearTimeout(closing);closing=0;if(frame)cancelAnimationFrame(frame);frame=0;cardAnimation?.cancel();cardAnimation=null;
+    if(frame)cancelAnimationFrame(frame);frame=0;
     snapshotScope=null;fullView=null;snapshot=null;segments=[];paragraphs=[];preparation=null;minimized=false;returnFocus=null;following=true;active=-1;
-    pendingPlayback={state:'ready'};voiceStates.clear();sheet.hidden=true;sheet.inert=false;sheet.classList.remove('is-closing');
+    pendingPlayback={state:'ready'};voiceStates.clear();sheet.hidden=true;sheet.inert=false;
     delete card.dataset.reportExpanded;document.documentElement.classList.remove('wf-robot-report-open');
     body.replaceChildren(voiceSetup);date.textContent=status.textContent=voiceHint.textContent='';voiceSetup.hidden=true;
     window.dispatchEvent(new CustomEvent('wf-robot-report-visibility',{detail:{open:false,minimized:false,locale}}));
@@ -391,5 +372,5 @@
   }).observe(main,{attributes:true,subtree:true,attributeFilter:['class']});
   new MutationObserver(()=>{if(card.closest('[inert],[hidden]'))dismiss(false,false);}).observe(card,{attributes:true,attributeFilter:['hidden','inert']});
   new MutationObserver(()=>{if(!sheet.hidden&&document.documentElement.lang!==locale)dismiss(false,false);}).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
-  window.WFRobotReport=Object.freeze({show,minimize:()=>dismiss(false),close:closeReader,hasReport:()=>!!snapshot,isMinimized:()=>minimized,isOpen:()=>!sheet.hidden&&!sheet.classList.contains('is-closing')});
+  window.WFRobotReport=Object.freeze({show,minimize:()=>dismiss(false),close:closeReader,hasReport:()=>!!snapshot,isMinimized:()=>minimized,isOpen:()=>!sheet.hidden});
 })();

@@ -148,7 +148,7 @@ html[data-wf-chat-app] #wf-mark-chat-access{max-width:32rem;margin:10dvh auto;pa
 <meta name="google" content="notranslate">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <script src="label-business-icons.js?v=269" defer></script>
-<script src="ui-icons.js?v=269" defer></script>
+<script src="ui-icons.js?v=435" defer></script>
 <title>مارك ربوت</title>
 
 <!-- ربط ملف الـ Manifest -->
@@ -2194,7 +2194,7 @@ textarea.fc{resize:vertical;min-height:72px}
    COMPANY CARDS
 ============================================================ */
 .co-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px;padding-top:18px;}
-.co-card{background:var(--card);border-radius:20px;border:0.1px solid #dddfe3;box-shadow:0 2px 8px rgb(0 0 0/12%);padding:0;overflow:hidden;transition:all var(--tr);display:flex;flex-direction:column;position:relative;}
+.co-card{background:var(--card);border-radius:20px;border:0.1px solid #dddfe3;box-shadow:0 2px 8px rgb(0 0 0/12%);padding:0;overflow:hidden;transition:transform 90ms ease-out,border-color 90ms ease-out;display:flex;flex-direction:column;position:relative;}
 .co-card:hover{transform:translateY(-3px);box-shadow:var(--shadow2);border-color:var(--gold)}
 .co-card-body{padding:16px 16px 12px;flex:1}
 .co-hdr{display:flex;align-items:flex-start;gap:12px;margin-bottom:10px}
@@ -2251,12 +2251,11 @@ textarea.fc{resize:vertical;min-height:72px}
   border: 1px solid var(--border);
   box-shadow: 0 2px 12px rgba(0,0,0,.07);
   overflow: hidden;
-  transition: all .26s cubic-bezier(.4,0,.2,1);
+  transition: transform 90ms ease-out, border-color 90ms ease-out;
   display: flex;
   flex-direction: column;
   position: relative;
   cursor: pointer;
-  animation: coCardIn .35s cubic-bezier(.34,1.56,.64,1) both;
 }
 
 .pr-card-new:hover {
@@ -2512,7 +2511,7 @@ textarea.fc{resize:vertical;min-height:72px}
   border: 1px solid var(--border);
   box-shadow: 0 2px 12px rgba(0,0,0,.06);
   overflow: hidden;
-  transition: all .26s cubic-bezier(.4,0,.2,1);
+  transition: transform 90ms ease-out, border-color 90ms ease-out;
   display: flex;
   flex-direction: column;
   position: relative;
@@ -2733,21 +2732,6 @@ textarea.fc{resize:vertical;min-height:72px}
 }
 
 /* أنيميشن */
-.inv-card {
-  animation: invCardIn .36s cubic-bezier(.34,1.56,.64,1) both;
-}
-
-@keyframes invCardIn {
-  from { opacity:0; transform:translateY(20px) scale(.97); }
-  to   { opacity:1; transform:translateY(0) scale(1); }
-}
-
-.inv-card:nth-child(1){animation-delay:.03s}
-.inv-card:nth-child(2){animation-delay:.07s}
-.inv-card:nth-child(3){animation-delay:.11s}
-.inv-card:nth-child(4){animation-delay:.15s}
-.inv-card:nth-child(5){animation-delay:.19s}
-.inv-card:nth-child(6){animation-delay:.23s}
 
 /* Responsive */
 @media(max-width:600px){
@@ -3165,9 +3149,6 @@ html body #toastBox .toast{background:var(--card);color:var(--text);border-radiu
 .ctsc-arrow{font-size:22px;color:var(--border);font-weight:700;transition:all var(--tr);flex-shrink:0}
 [dir="rtl"] .client-type-step-card:hover .ctsc-arrow{transform:translateX(-8px);color:var(--gold2);}
 [dir="ltr"] .client-type-step-card:hover .ctsc-arrow{transform:translateX(8px);color:var(--gold2);}
-.ctsc-ripple{position:absolute;border-radius:50%;background:rgba(200,169,110,.2);transform:scale(0);animation:rippleAnim .6s linear;pointer-events:none;}
-@keyframes rippleAnim{to{transform:scale(4);opacity:0}}
-.client-type-step-card.selecting{animation:selectPulse .35s cubic-bezier(.34,1.56,.64,1) forwards}
 @keyframes selectPulse{0%{transform:scale(1)}40%{transform:scale(1.03)}100%{transform:scale(.96);opacity:.7}}
 
 /* ============================================================
@@ -3211,10 +3192,6 @@ html body #toastBox .toast{background:var(--card);color:var(--text);border-radiu
 .co-stat-pill.csp-whl.active{background:rgba(49,130,206,.1);border-color:var(--blue);color:var(--blue);}
 @keyframes numPop{0%{transform:scale(1)}40%{transform:scale(1.35)}100%{transform:scale(1)}}
 .csp-num.updated{animation:numPop .35s cubic-bezier(.34,1.56,.64,1)}
-.co-grid.filtering{opacity:0;pointer-events:none;transition:opacity .2s ease}
-.co-card{animation:coCardIn .35s cubic-bezier(.34,1.56,.64,1) both}
-@keyframes coCardIn{from{opacity:0;transform:translateY(18px) scale(.96)}to{opacity:1;transform:translateY(0) scale(1)}}
-.co-card:nth-child(1){animation-delay:.03s}.co-card:nth-child(2){animation-delay:.07s}.co-card:nth-child(3){animation-delay:.11s}.co-card:nth-child(4){animation-delay:.15s}.co-card:nth-child(5){animation-delay:.19s}.co-card:nth-child(6){animation-delay:.23s}
 
 /* ============================================================
    DELETE MODAL
@@ -6546,7 +6523,7 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
 <script>document.documentElement.classList.add('wf-booting');if(location.hash&&location.hash!=='#dashboard')document.documentElement.classList.add('wf-section-mode');</script>
 <style>html.wf-booting .navbar,html.wf-booting .main,html.wf-booting .sidebar,html.wf-booting .bottom-nav{visibility:hidden!important}</style>
 <link rel="stylesheet" href="modern-ui.css?v=47">
-     <link rel="stylesheet" href="ui-identity.css?v=286">
+     <link rel="stylesheet" href="ui-identity.css?v=435">
      <link rel="stylesheet" href="accounts-access.css?v=429">
 <link rel="stylesheet" href="accounts-settings.css?v=2">
 <script src="accounts-policy.js?v=designer1" defer></script>
@@ -6573,7 +6550,7 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
 <script src="workflow-operations-ui.js?v=271" defer></script>
 <script src="workflow-workspace.js?v=271" defer></script>
 <link rel="stylesheet" href="cad-workspace.css?v=427"><link rel="stylesheet" href="cad-photo-ui.css?v=394"><link rel="stylesheet" href="cad-vector-ui.css?v=326"><template id="cad-runtime-scripts"><script src="cad-core.js?v=428" defer></script><script src="cad-recipe-core.js?v=271" defer></script><script src="cad-copy.js?v=428" defer></script><script src="cad-workspace.js?v=429" defer></script><script src="cad-cloud.js?v=272" defer></script></template><script src="cad-entry.js?v=426" defer></script><script src="mark-designer-entry.js?v=406" defer></script>
-<script src="ui-navigation.js?v=433" defer></script>
+<script src="ui-navigation.js?v=435" defer></script>
 <script src="bottomnav-fit.js?v=286" defer></script>
 <script src="context-nav.js?v=433" defer></script>
 <link rel="stylesheet" href="bottomnav-fit.css?v=391">
@@ -6604,7 +6581,7 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
 <script src="modules/platform/cloud/wow-cloud-settings.js?v=282" defer></script>
 <script src="support-settings.js?v=390" defer></script>
 <link rel="stylesheet" href="modules/platform/cloud/wow-cloud-settings.css?v=1">
-<script src="settings-navigation.js?v=331" defer></script>
+<script src="settings-navigation.js?v=435" defer></script>
 <script src="branding-settings.js?v=282" defer></script>
 <script src="company-identity.js?v=282" defer></script>
 <script src="color-picker.js?v=1" defer></script>
@@ -6644,7 +6621,7 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
 <script src="topbar-dock.js?v=394" defer></script>
 <script src="arabic-report-speech.js?v=270" defer></script>
 <script src="turkish-report-speech.js?v=1" defer></script>
-<script src="robot-report.js?v=276" defer></script>
+<script src="robot-report.js?v=435" defer></script>
 <script src="robot-expression.js?v=1" defer></script>
 <script src="mark-voice.js?v=295" defer></script>
 <link rel="stylesheet" href="mark-help.css?v=270">
@@ -6729,7 +6706,7 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
 <script src="prayer-card.js?v=398" defer></script>
 <link rel="stylesheet" href="turkey-calendar.css?v=305">
 <script src="turkey-calendar.js?v=305" defer></script>
-<script src="greeting-carousel.js?v=276" defer></script>
+<script src="greeting-carousel.js?v=435" defer></script>
 <script src="home-layout.js?v=2" defer></script>
 <script src="home-dock.js?v=2" defer></script>
 <script src="home-customizer.js?v=4" defer></script>
@@ -6738,17 +6715,17 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
 <script src="barcode-workspace.js?v=1" defer></script>
 <script src="touch-keyboard.js?v=281" defer></script>
 <script src="developer-profile.js?v=276" defer></script>
-<script src="app-updates.js?v=434" defer data-release="434"></script>
+<script src="app-updates.js?v=435" defer data-release="435"></script>
 <link rel="stylesheet" href="release-notes.css?v=317">
-<script src="release-notes.js?v=434" defer data-surface="main" data-release="434"></script>
+<script src="release-notes.js?v=435" defer data-surface="main" data-release="435"></script>
 <link rel="stylesheet" href="currency-calculator.css?v=11">
 <link rel="stylesheet" href="business-ui.css?v=1">
 <link rel="stylesheet" href="settings-responsive.css?v=6">
-<link rel="stylesheet" href="dashboard-visuals.css?v=36">
+<link rel="stylesheet" href="dashboard-visuals.css?v=435">
 <link rel="stylesheet" href="section-headings.css?v=7">
 <link rel="stylesheet" href="topbar-dock.css?v=433">
 <link rel="stylesheet" href="context-nav.css?v=6">
-<link rel="stylesheet" href="workspace-surfaces.css?v=433">
+<link rel="stylesheet" href="workspace-surfaces.css?v=435">
 <link rel="stylesheet" href="company-sidebar.css?v=427">
 <link rel="stylesheet" href="robot-face.css?v=10">
 <link rel="stylesheet" href="dialog-surfaces.css?v=2">
@@ -6761,13 +6738,13 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
 <link rel="stylesheet" href="business-overview.css?v=3">
 <link rel="stylesheet" href="app-identity.css?v=2">
 <link rel="stylesheet" href="settings-unified.css?v=3">
-<link rel="stylesheet" href="ui-motion.css?v=433">
+<link rel="stylesheet" href="ui-motion.css?v=435">
 <link rel="stylesheet" href="annual-sales.css?v=1">
 <link rel="stylesheet" href="robot-settings.css?v=5">
 <link rel="stylesheet" href="program-speech.css?v=5">
 <link rel="stylesheet" href="modules/chat/entry.css?v=298">
 <link rel="stylesheet" href="speech-controls.css?v=3">
-<link rel="stylesheet" href="robot-report.css?v=268">
+<link rel="stylesheet" href="robot-report.css?v=435">
 <link rel="stylesheet" href="developer-profile.css?v=274">
 <link rel="stylesheet" href="app-updates.css?v=431">
 <link rel="stylesheet" href="smart-card-settings.css?v=1">
@@ -13564,61 +13541,24 @@ function updateSITTexts(){
 }
 
 /* ============================================================
-   RIPPLE + SELECT TYPE ANIMATIONS
+   CLIENT AND INVOICE TYPE SELECTION
 ============================================================ */
-function addRipple(card,e){
-  const rect=card.getBoundingClientRect();const size=Math.max(rect.width,rect.height)*1.5;
-  const x=(e.clientX-rect.left)-size/2;const y=(e.clientY-rect.top)-size/2;
-  const ripple=document.createElement('span');ripple.className='ctsc-ripple';
-  ripple.style.cssText=`width:${size}px;height:${size}px;left:${x}px;top:${y}px;`;
-  card.appendChild(ripple);ripple.addEventListener('animationend',()=>ripple.remove());
-}
-function selectTypeAndContinue(tp, event) {
-  const card = event?.currentTarget || event?.target?.closest('.client-type-step-card');
-  if (card && event) addRipple(card, event);
-  if (card) card.classList.add('selecting');
-  document.querySelectorAll('#page-select-client-type .client-type-step-card').forEach(c => {
-    if (c !== card) { c.style.opacity = '0.35'; c.style.transform = 'scale(.97)'; }
-  });
-    S.clientType = tp;
+function selectTypeAndContinue(tp) {
+  S.clientType = tp;
   updateCoFormFields(tp);
-
-  setTimeout(() => {
-    showPage('add-company');
-
-    // ✅ تحديث كامل لكل نصوص الصفحة
-    setTimeout(() => {
-      updateAddCoPageTexts();
-    }, 50);
-
-
-    setTimeout(() => {
-      document.querySelectorAll('#page-select-client-type .client-type-step-card').forEach(c => {
-        c.style.opacity = ''; c.style.transform = ''; c.classList.remove('selecting');
-      });
-    }, 400);
-  }, 280);
+  showPage('add-company');
+  updateAddCoPageTexts();
 }
 
-
-function selectInvTypeAndContinue(tp,event){
-  const card=event?.currentTarget||event?.target?.closest('.client-type-step-card');
-  if(card&&event)addRipple(card,event);
-  if(card)card.classList.add('selecting');
-  document.querySelectorAll('#page-select-invoice-type .client-type-step-card').forEach(c=>{
-    if(c!==card){c.style.opacity='0.35';c.style.transform='scale(.97)';}
-  });
-  S.invType=tp;
-  setTimeout(()=>{
-    showPage('create-invoice');
-    setTimeout(()=>{document.querySelectorAll('#page-select-invoice-type .client-type-step-card').forEach(c=>{c.style.opacity='';c.style.transform='';c.classList.remove('selecting');});},400);
-  },280);
+function selectInvTypeAndContinue(tp) {
+  S.invType = tp;
+  showPage('create-invoice');
 }
 
 /* ============================================================
    TRANSLATIONS APPLY
 ============================================================ */
-function applyTr(){
+function applyTr(renderPage = true){
   window.wfStatementRefreshLabels?.();
   const lang=S.lang;
   document.querySelectorAll('.wf-language-card').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.language===lang)));
@@ -13626,19 +13566,22 @@ function applyTr(){
   if(languageCopy)['wfLanguageTab','wfLanguageTitle','wfLanguageHint'].forEach((id,i)=>{const el=document.getElementById(id);if(el)el.textContent=languageCopy[i];});
   document.documentElement.lang=lang;
   document.documentElement.dir=lang==='ar'?'rtl':'ltr';
-  document.querySelectorAll('[data-i18n]').forEach(el=>{const v=TR[lang]?.[el.dataset.i18n];if(v)el.textContent=v;});
+  document.querySelectorAll('[data-i18n]').forEach(el=>{const v=TR[lang]?.[el.dataset.i18n];if(v && el.textContent!==v)el.textContent=v;});
   wfApplySidebarLayout();
   updateGreeting(false);updateKdvDisplay();
 
-  renderCo();
-  renderPr();
-  renderInvList();
-  renderPrSelector();
-  
-  // 🌟 السطر الجديد: إعادة رسم جدول الفاتورة لتحديث لغة الألوان فوراً
-  renderInvTable(); 
-
-  updateInvClientFilterBar();
+  // Route entry renders its own records. Avoid building hidden catalogs during startup or a language change.
+  const page = renderPage ? getCurrentPage() : null;
+  if (page === 'companies') renderCo();
+  if (page === 'products') renderPr();
+  if (page === 'invoices') {
+    renderInvList();
+    updateInvClientFilterBar();
+  }
+  if (page === 'create-invoice') {
+    renderPrSelector();
+    renderInvTable();
+  }
   updateSCTTexts();
   updateSITTexts();
   updateSummary();
@@ -13646,7 +13589,7 @@ function applyTr(){
   updatePrintOptsBtnLabel();
   updateSumSectionLabels();
   updateStep1Texts();
-  updateDash();
+  if (page === 'dashboard' || page === 'reports') updateDash();
   updatePrInfoLabels();
   updatePrFormBtnLabels(); 
   updateInvFormLabels();
@@ -14195,7 +14138,7 @@ function updateDash(){
   const bco=document.getElementById('badge-co');if(bco)bco.textContent=S.companies.length;
   const bpr=document.getElementById('badge-pr');if(bpr)bpr.textContent=S.products.length;
   const binv=document.getElementById('badge-inv');if(binv)binv.textContent=S.invoices.length;
-  const recent=[...S.invoices].reverse().slice(0,5);
+  const recent=S.invoices.slice(-5).reverse();
   wfRenderDashboardIntelligence(total);
   if (getCurrentPage()==='reports') wfRenderReports(total);
   const c=document.getElementById('dashRecentInv');if(!c)return;
@@ -15455,7 +15398,7 @@ function renderCo(){
   const search=(document.getElementById('coSearch')?.value||'').toLowerCase();
   const counts={all:0,external:0,internal_retail:0,internal_wholesale:0};
   S.companies.forEach(c=>{counts.all++;if(counts[c.type]!==undefined)counts[c.type]++;});
-  const animBadge=(id,val)=>{const el=document.getElementById(id);if(!el)return;if(el.textContent!==String(val)){el.textContent=val;el.classList.remove('updated');void el.offsetWidth;el.classList.add('updated');el.addEventListener('animationend',()=>el.classList.remove('updated'),{once:true});}};
+  const animBadge=(id,val)=>{const el=document.getElementById(id);if(!el)return;if(el.textContent!==String(val)){el.textContent=val;el.classList.add('updated');el.addEventListener('animationend',()=>el.classList.remove('updated'),{once:true});}};
   animBadge('badge-tab-all',counts.all);animBadge('badge-tab-ext',counts.external);
   animBadge('badge-tab-ret',counts.internal_retail);animBadge('badge-tab-whl',counts.internal_wholesale);
   document.querySelectorAll('.co-stat-pill').forEach(pill=>{
@@ -15598,9 +15541,7 @@ function toggleCoDetails(coId){
 
 function setCoTab(filter){
   S.coTabFilter=filter;
-  const grid=document.getElementById('coGrid');
-  if(grid){grid.classList.add('filtering');setTimeout(()=>{grid.classList.remove('filtering');renderCo();},200);}
-  else renderCo();
+  renderCo();
 }
 function editCo(id){
   if(window.WFAccountAccess&&!window.WFAccountAccess.allow('customers.edit'))return;
@@ -16213,7 +16154,7 @@ function renderPr(){
   const search=(document.getElementById('prSearch')?.value||'').toLowerCase();
   const counts={all:0,coffee_table:0,dresser:0,side_table:0,tv_table:0,other:0};
   S.products.forEach(p=>{counts.all++;if(counts[p.type]!==undefined)counts[p.type]++;});
-  const animBadge=(id,val)=>{const el=document.getElementById(id);if(!el)return;if(el.textContent!==String(val)){el.textContent=val;el.classList.remove('updated');void el.offsetWidth;el.classList.add('updated');el.addEventListener('animationend',()=>el.classList.remove('updated'),{once:true});}};
+  const animBadge=(id,val)=>{const el=document.getElementById(id);if(!el)return;if(el.textContent!==String(val)){el.textContent=val;el.classList.add('updated');el.addEventListener('animationend',()=>el.classList.remove('updated'),{once:true});}};
   animBadge('badge-pr-all',counts.all);animBadge('badge-pr-coffee',counts.coffee_table);
   animBadge('badge-pr-dresser',counts.dresser);animBadge('badge-pr-side',counts.side_table);
   animBadge('badge-pr-tv',counts.tv_table);
@@ -17382,7 +17323,7 @@ function renderInvList(){
     const el=document.getElementById(id);if(!el)return;
     if(el.textContent!==String(val)){
       el.textContent=val;
-      el.classList.remove('updated');void el.offsetWidth;el.classList.add('updated');
+      el.classList.add('updated');
       el.addEventListener('animationend',()=>el.classList.remove('updated'),{once:true});
     }
   };
@@ -17459,7 +17400,7 @@ function renderInvList(){
   ru: {pay:"Платёж",paid:"Оплачено",remain:"Остаток",items:"позиций",progress:"Платёж",preview:"Предпросмотр",edit:"Изменить",del:"Удалить",deliver:"Отметить доставку ✅",unarchive:"Вернуть из архива"}
 }[lang]||{pay:'Payment',paid:'Paid',remain:'Left',items:'items',progress:'Payment',preview:'Preview',edit:'Edit',del:'Delete',deliver:'Deliver ✅',unarchive:'Unarchive'};
 
-  container.innerHTML=list.map((inv,idx)=>{
+  container.innerHTML=list.map(inv=>{
     const tm=Object.hasOwn(typeMap,inv.companyType)?typeMap[inv.companyType]:typeMap.external;
     const wfPayRow=wfInvPayIndex.get(inv.id)||{sum:0,count:0};
     const totalPaid=(inv.depositUSD||0)+wfPayRow.sum;
@@ -17496,7 +17437,7 @@ function renderInvList(){
     const fallbackIcon=typeDefaultIcons[inv.companyType||'external']||'📄';
 
        return `
-    <div class="inv-card" data-invoice-id="${wfRecordAttribute(inv.id)}" style="animation-delay:${Math.min(idx,8)*0.05}s${inv.archived?' opacity:.85;':''}"
+    <div class="inv-card" data-invoice-id="${wfRecordAttribute(inv.id)}"${inv.archived?' style="opacity:.85"':''}
          onclick="toggleInvCard(event, this)">
 
           <!-- زر رجوع — يظهر فقط مع الأزرار -->
@@ -21265,14 +21206,14 @@ async function init(){
   await initDB();
   await wfInitializeCloudSync();
   // load settings
-  const stRow=await dbGet('settings','main');
+  const [stRow,nextNoRow,rateRow]=await Promise.all([
+    dbGet('settings','main'),dbGet('settings','nextInvNo'),dbGet('settings','usdTry')
+  ]);
   if(window.WFCloudClient?.isRemoteMode())S.settings={...(stRow||{})};
   else if(stRow)Object.assign(S.settings,stRow);
   S.settings=window.WFAccountAccess.projectRead('settings',{id:'main',...S.settings})||{};
   S.settings.logo=wfCompanyLogo(S.settings.logo);
-  const nextNoRow=await dbGet('settings','nextInvNo');
   if(nextNoRow)S.nextInvNo=nextNoRow.value||5001;
-  const rateRow=await dbGet('settings','usdTry');
   if(window.WFCurrencySources)Object.assign(S,window.WFCurrencySources.initialRates(S.settings,rateRow));
   else{if(rateRow){S.usdTry=rateRow.value||46.98;S.usdEur=rateRow.eur||0.92;S.rateTime=rateRow.time||null;S.rateUpdatedAt=rateRow.updatedAt||null;}S.usdTry=S.settings.manualUsdTry||S.usdTry;S.usdEur=S.settings.manualUsdEur||S.usdEur;S.rateHasSaved=!!rateRow;}
   // load data
@@ -21283,7 +21224,7 @@ async function init(){
   document.querySelectorAll('.lang-btn').forEach(b=>b.classList.remove('active'));
   const activeLangBtn=document.querySelector(`.lang-btn[onclick="setLang('${savedLang}')"]`);
   if(activeLangBtn)activeLangBtn.classList.add('active');
-applyTr();updateRateUI();updateDash();updateInvNumDisplay();
+applyTr(false);updateRateUI();updateInvNumDisplay();
 updateQblTexts();
 startGreetingRotation();
   // apply logo to navbar
@@ -21308,6 +21249,12 @@ startGreetingRotation();
   const hash=window.WFMarkChatApp?'chat':window.WFAccountAccess.initialRoute(window.location.hash.replace('#',''));
 const validPages=['dashboard','companies','products','cart','invoices','add-company','add-product','create-invoice','select-client-type','select-invoice-type','payment-management','reports','exchange','settings','quick-barcode','notifications','package-labels','product-costs','invoice-archive','manufacturing','workflows','cad','material-library','cost-analysis','print-history','review-center','daily-tasks','global-search','purchase-planner','purchase-followup','gallery','gallery-orders','my-orders','gallery-studio','chat','files','finance','payroll','metals','assistant','server-admin'];
   if(hash&&validPages.includes(hash)){
+    if(hash!=='dashboard' && hash!=='reports'){
+      for(const [id,count] of [['badge-co',S.companies.length],['badge-pr',S.products.length],['badge-inv',S.invoices.length]]){
+        const badge=document.getElementById(id);
+        if(badge)badge.textContent=count;
+      }
+    }
     if(hash==='settings')loadSettingsToForm();
     showPage(hash,false);history.replaceState({page:hash},'',window.WFMarkChatApp?location.pathname+location.search+'#chat':'#'+hash);
   }
@@ -21926,7 +21873,7 @@ function selectPrTypeAndContinue(tp, event) {
   formView.style.display = 'block';
 
   updatePrSelectedTypeBanner(tp);
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+  window.scrollTo({ top: 0, behavior: 'instant' });
 }
 function updatePrSelectedTypeBanner(tp) {
   if (!tp) tp = S.prType || 'coffee_table';
@@ -25839,7 +25786,7 @@ window.selectPrTypeAndContinue = function (tp, event) {
 /* ── تحديث القوائم عند تغيير اللغة ── */
 const _origApplyTr = window.applyTr;
 window.applyTr = function () {
-  _origApplyTr.call(this);
+  _origApplyTr.apply(this,arguments);
   if (S.dimPieces && S.dimPieces.length) renderDimPieces();
 };
 
@@ -26407,7 +26354,7 @@ function _removeCustomField(type) {
 ============================================================ */
 const _origApplyTrDD = window.applyTr;
 window.applyTr = function () {
-  _origApplyTrDD.call(this);
+  _origApplyTrDD.apply(this,arguments);
   _ddUpdateUI();
   if (_hsDropOpen)   renderHsDropdown();
   if (_descDropOpen) renderDescDropdown();

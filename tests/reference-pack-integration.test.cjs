@@ -68,7 +68,15 @@ function serviceWorker({offline=false}={}){
   class LocalRequest extends Request{constructor(input,options){super(new URL(input,location.href),options);}}
   vm.runInNewContext(fs.readFileSync(path.join(root,'sw.js'),'utf8'),{
     self,URL,Request:LocalRequest,Response,Headers,Uint8Array,crypto:crypto.webcrypto,Promise,importScripts(){},
-    caches:{open:async name=>name==='infinity-offline-voice-v1'?cache:shell,match:async request=>(await cache.match(request))||(await shell.match(request)),keys:async()=>[],delete:async()=>true},
+    caches:{
+      open:async name=>name==='infinity-offline-voice-v1'?cache:shell,
+      match:async (request,{cacheName}={})=>{
+        if(cacheName==='infinity-offline-voice-v1')return cache.match(request);
+        if(cacheName)return shell.match(request);
+        return (await cache.match(request))||(await shell.match(request));
+      },
+      keys:async()=>[],delete:async()=>true
+    },
     fetch:async request=>{
       network.push(request.url);if(offline)throw new Error('offline');
       if(request.url==='https://example.test/assets/gallery/wow-ambient-v1.mp3'){

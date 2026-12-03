@@ -1,6 +1,6 @@
 importScripts('./install-identity.js?v=282');
 importScripts('./modules/platform/push/wow-push-sw.js?v=283');
-const CACHE_NAME = 'wow-furniture-v434-cloud';
+const CACHE_NAME = 'wow-furniture-v435-cloud';
 const urlsToCache = [
   './cad-catalog-image.mjs?v=390', './cad-seating-preview.mjs?v=405', './cad-turntable.mjs?v=426', './cad-sofa-workshop.mjs?v=392',
   './cad-materials.mjs', './cad-materials.mjs?v=371', './cad-custom-finish.mjs', './cad-furniture-finishes.mjs', './assets/cad-materials/american-walnut.jpg', './assets/cad-materials/marble-veneer.jpg', './assets/cad-materials/striped-veneer.jpg', './assets/cad-materials/travertine.jpg', './assets/cad-materials/turkish-walnut.jpg', './assets/cad-materials/veined-veneer.jpg',
@@ -116,7 +116,7 @@ const urlsToCache = [
   './invoice-archive-core.js?v=1',
   './invoice-archive.js?v=282',
   './invoice-archive.css?v=2',
-  './workspace-surfaces.css?v=433', './company-sidebar.css?v=427',
+  './workspace-surfaces.css?v=435', './company-sidebar.css?v=427',
   './context-nav.js?v=433',
   './context-nav.css?v=6',
   './settings-actions.js?v=3',
@@ -228,8 +228,8 @@ const urlsToCache = [
   './settings-responsive.css?v=6',
   './smart-card-settings.js?v=276',
   './smart-card-settings.css?v=1',
-  './settings-navigation.js?v=331',
-  './dashboard-visuals.css?v=36',
+  './settings-navigation.js?v=435',
+  './dashboard-visuals.css?v=435',
   './rate-refresh.js?v=9',
   './cashboxes.mjs?v=2',
   './section-headings.css?v=7',
@@ -376,16 +376,16 @@ const urlsToCache = [
   './turkey-calendar.css?v=305',
   './platform/hosting-billing.js?v=276',
   './platform/hosting-billing.css?v=276',
-  './greeting-carousel.js?v=276',
+  './greeting-carousel.js?v=435',
   './currency-calculator.css?v=11',
   './currency-calculator.js?v=8',
   './ui-i18n.js?v=282',
   './modern-ui.css?v=47',
-  './ui-identity.css?v=286',
-  './ui-navigation.js?v=433',
+  './ui-identity.css?v=435',
+  './ui-navigation.js?v=435',
   './ui-logo.js?v=4',
   './ui-settings.js?v=2',
-  './ui-icons.js?v=269',
+  './ui-icons.js?v=435',
   './vendor/zxing-browser.min.js?v=26',
   './google-drive-config.js',
   './manifest.json',
@@ -408,7 +408,7 @@ const urlsToCache = [
   './app-identity.js?v=282',
   './app-identity.css?v=2',
   './settings-unified.css?v=3',
-  './ui-motion.css?v=433',
+  './ui-motion.css?v=435',
   './annual-sales.js?v=2',
   './annual-sales.css?v=1',
   './voice-loudness.js?v=270',
@@ -437,13 +437,13 @@ const urlsToCache = [
   './nabra-phonemizer.js?v=1',
   './robot-settings.js?v=276',
   './robot-settings.css?v=5',
-  './robot-report.js?v=276',
-  './robot-report.css?v=268',
+  './robot-report.js?v=435',
+  './robot-report.css?v=435',
   './developer-profile.js?v=276',
   './developer-profile.css?v=274',
-  './app-updates.js?v=434',
+  './app-updates.js?v=435',
   './app-updates.css?v=431',
-  './release-notes.js?v=394', './release-notes.js?v=428', './release-notes.js?v=429', './release-notes.js?v=433', './release-notes.js?v=434',
+  './release-notes.js?v=394', './release-notes.js?v=428', './release-notes.js?v=429', './release-notes.js?v=433', './release-notes.js?v=434', './release-notes.js?v=435',
   './release-notes.css?v=317',
   './assets/robot-identity/ar.mp3?v=3',
   './assets/robot-identity/ar-EG.mp3?v=1',
@@ -494,6 +494,11 @@ const VERSIONED_SHELL_URLS = new Set(urlsToCache.filter(value =>
   value.startsWith('./') && /[?&]v=/.test(value) && /\.(?:m?js|css)(?:\?|$)/.test(value) &&
   !/config[^/]*\.(?:m?js)(?:\?|$)/.test(value)
 ).map(value => new URL(value, self.location.href).href));
+// These bundled images are refreshed during every install. Render the active
+// release's own branding immediately, including on a stalled connection.
+const SHELL_BRAND_URLS = new Set([
+  './assets/mark-face.svg', './assets/mark-robot-logo.svg', './assets/wow-furniture-logo.svg'
+].map(value => new URL(value, self.location.href).href));
 // This versioned filename is the only audio asset using this cache-first path.
 // Keep a full, bounded representation: media elements commonly request ranges.
 const GALLERY_MUSIC_URL = new URL('./assets/gallery/wow-ambient-v1.mp3', self.location.href).href;
@@ -602,9 +607,12 @@ async function wfPrecacheShell() {
   const assets = [...new Set(urlsToCache.filter(url => url.startsWith('./') && url !== './'))];
   let next = 0, requiredFailure = null;
   async function copy(url) {
-    const request = new Request(url, {cache:'reload'});
+    // Initial install often follows a page load of the same versioned files.
+    // Honor their HTTP freshness; mutable HTML/config still needs fresh bytes.
+    const address = new URL(url, self.location.href).href;
+    const request = new Request(url, {cache:VERSIONED_SHELL_URLS.has(address) ? 'default' : 'reload'});
     try {
-      if (new URL(url, self.location.href).href === GALLERY_MUSIC_URL) {
+      if (address === GALLERY_MUSIC_URL) {
         await wfLoadGalleryMusic();
         return;
       }
@@ -685,8 +693,8 @@ self.addEventListener('fetch', event => {
       const shell=new URL('./index.html',self.location.href).href;
       // The installed generation owns this shell and its matching scripts.
       event.waitUntil?.(self.registration?.update?.().catch(()=>{}));
-      event.respondWith(caches.open(CACHE_NAME).then(async cache=>{
-        const saved=await cache.match(shell);if(saved?.ok)return saved;
+      event.respondWith(caches.match(shell,{cacheName:CACHE_NAME}).then(saved=>{
+        if(saved?.ok)return saved;
         // Only the completed release install owns shared shell cache writes.
         // An evicted shell can fall back to the network without retaining a
         // response that might be private or belong to a newer generation.
@@ -766,14 +774,15 @@ self.addEventListener('fetch', event => {
   }
 
   if (sameOrigin && request.mode !== 'navigate' && request.cache !== 'no-store' &&
-      !request.headers?.has?.('authorization') && VERSIONED_SHELL_URLS.has(url.href)) {
-    event.respondWith(caches.open(CACHE_NAME).then(async cache => {
-      const cached = await cache.match(request);
+      !request.headers?.has?.('range') && (VERSIONED_SHELL_URLS.has(url.href) || SHELL_BRAND_URLS.has(url.href))) {
+    event.respondWith(caches.match(request,{cacheName:CACHE_NAME}).then(async cached => {
       if (cached?.ok) return cached;
       const response = await fetch(request, {cache:'no-cache'});
-      if (response?.ok) { try { await cache.put(request, response.clone()); } catch (_) {} }
+      if (response?.ok && !/(?:^|,)\s*(?:no-store|private)(?:\s|,|=|$)/i.test(response.headers?.get?.('cache-control') || '')) {
+        try { await (await caches.open(CACHE_NAME)).put(request, response.clone()); } catch (_) {}
+      }
       return response;
-    }));
+    }, () => fetch(request,{cache:'no-cache'})));
     return;
   }
 

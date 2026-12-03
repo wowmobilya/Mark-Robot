@@ -548,6 +548,24 @@
     ['The dashboard loads drawing tools when you open CAD. You can retry if the first load fails.','تحمّل لوحة التحكم أدوات الرسم عند فتح كاد، ويمكنك إعادة المحاولة إذا انقطع التحميل.','Çizim araçları CAD açıldığında yüklenir. Yükleme başarısız olursa yeniden deneyebilirsiniz.','Les outils de dessin se chargent à l’ouverture de la CAO. Vous pouvez réessayer en cas d’échec.','Инструменты загружаются при открытии CAD. При сбое загрузку можно повторить.']
   ];
   const releases={
+    '435':{
+      main:{
+        intro:['Faster loading, navigation and smart-card turns.','تحميل وتنقّل أسرع وقلب سلس للبطاقة الذكية.','Daha hızlı açılış, gezinme ve akıllı kart geçişleri.','Chargement, navigation et transitions de la carte intelligente plus rapides.','Быстрее загрузка, навигация и переключение умной карточки.'],
+        entries:[
+          ['Smart card and windows','البطاقة الذكية والنوافذ','Akıllı kart ve pencereler','Carte intelligente et fenêtres','Умная карточка и окна'],
+          ['The selected card face responds immediately. Menus, windows and the robot report open and close with lighter motion.','يستجيب وجه البطاقة المختار فورًا. وتفتح القوائم والنوافذ وتقرير مارك وتغلق بحركة أخف.','Seçilen kart yüzü hemen yanıt verir. Menüler, pencereler ve Mark raporu daha hafif geçişlerle açılır ve kapanır.','La face choisie réagit immédiatement. Les menus, les fenêtres et le rapport de Mark s’ouvrent et se ferment plus légèrement.','Выбранная сторона карточки реагирует сразу. Меню, окна и отчёт Марка открываются и закрываются с более лёгкой анимацией.'],
+          ['Faster opening','فتح أسرع','Daha hızlı açılış','Ouverture plus rapide','Быстрое открытие'],
+          ['The home screen prepares the active section first and reuses current app files when available.','تجهّز الشاشة الرئيسية القسم المفتوح أولًا وتعيد استخدام ملفات التطبيق الحالية عند توفرها.','Ana ekran önce açık bölümü hazırlar ve varsa güncel uygulama dosyalarını yeniden kullanır.','L’accueil prépare d’abord la section ouverte et réutilise les fichiers à jour disponibles.','Главный экран сначала готовит открытый раздел и повторно использует доступные актуальные файлы.']
+        ]
+      },
+      admin:{
+        intro:['Shorter transitions when opening windows.','انتقالات أقصر عند فتح النوافذ.','Pencereler açılırken daha kısa geçişler.','Des transitions plus courtes à l’ouverture des fenêtres.','Более короткие переходы при открытии окон.'],
+        entries:[
+          ['Management windows','نوافذ الإدارة','Yönetim pencereleri','Fenêtres de gestion','Окна управления'],
+          ['Management windows and panels use a shorter entry effect.','تظهر نوافذ الإدارة ولوحاتها بتأثير أقصر.','Yönetim pencereleri ve panelleri daha kısa bir açılış efekti kullanır.','Les fenêtres et panneaux de gestion utilisent un effet d’entrée plus court.','Окна и панели управления открываются с более короткой анимацией.']
+        ]
+      }
+    },
     '434':{
       main:{
         intro:['Mark Designer can retry local photo analysis after a load error.','يستطيع مارك ديزاينر إعادة محاولة تحليل الصورة محليًا بعد تعذّر التحميل.','Mark Designer yükleme hatasından sonra yerel fotoğraf analizini yeniden deneyebilir.','Mark Designer peut relancer l’analyse locale des photos après une erreur de chargement.','Mark Designer может повторить локальный анализ фото после ошибки загрузки.'],

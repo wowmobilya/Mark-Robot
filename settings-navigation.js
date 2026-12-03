@@ -232,7 +232,7 @@
    // Native animation starts at the next paint, without synchronously laying
    // out every settings field. The dialog owns its first opening transition;
    // only changes inside an already open editor animate the panel itself.
-   panelAnimation=panel.animate?.([{opacity:.5,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:150,easing:'ease-out'}) || null;
+   panelAnimation=panel.animate?.([{opacity:.85,transform:'translateY(3px)'},{opacity:1,transform:'none'}],{duration:85,easing:'ease-out'}) || null;
   }
   return result;
  };
