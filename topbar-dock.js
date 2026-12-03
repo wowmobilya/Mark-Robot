@@ -18,7 +18,7 @@
   const action=mode();if(action==='company')window.openSettingsPage();
   else if(action==='device')window.WFLocationShare.openDeviceSettings(trigger);
  });
- let current=null,queued=false;
+ let current=null,queued=false,settingsMenuBox=null,settingsBackBox=null;
  const pageChanges=new MutationObserver(schedule),pageLayout=new MutationObserver(schedule);
  const registered=new WeakSet();
  function register(){
@@ -35,6 +35,14 @@
   const account=window.WFAccountAccess?.service?.getSnapshot?.()?.currentAccount;
   const page=main.querySelector(':scope > .page.active');
   if(page!==current){
+    const motion=window.WFNavigationMotion;
+    if(page?.id==='page-settings'){
+      settingsMenuBox=motion?.glyphBox(page.querySelector('.wf-section-menu svg'));
+      settingsBackBox=motion?.glyphBox(page.querySelector('.sct-back-btn svg'));
+    }else if(current?.id==='page-settings' && page?.id==='page-dashboard'){
+      motion?.handoffGlyph(nav.querySelector('#desktopSidebarToggle > svg'),settingsMenuBox);
+      motion?.handoffGlyph(home.querySelector('.wf-ui-icon,svg'),settingsBackBox);
+    }
     current=page;pageLayout.disconnect();if(page)pageLayout.observe(page,{childList:true});
   }
   const row=page&&!page.matches('#page-dashboard,#page-settings,#page-cad,#page-mark-designer')&&

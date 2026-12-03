@@ -584,6 +584,7 @@
     consoleHorseshoe:['Curved walnut base','قاعدة جوز منحنية','Kavisli ceviz ayak','Piètement courbe en noyer','Изогнутое основание из ореха'],
     consoleFrameRail:['Mirror frame rail','عارضة إطار المرآة','Ayna çerçeve kaydı','Traverse du cadre','Перекладина рамы'],
     consoleMirror:['Mirror glass','زجاج المرآة','Ayna camı','Verre miroir','Зеркальное стекло'],
+    material_mirror:['Mirror glass','زجاج عاكس','Ayna camı','Verre miroir','Зеркальное стекло'],
     consoleTableHeight:['Table height (mm)','ارتفاع سطح الدرسوار (مم)','Tabla yüksekliği (mm)','Hauteur de la console (mm)','Высота консоли (мм)'],
     consoleMirrorHeight:['Frame height (mm)','ارتفاع إطار المرآة (مم)','Çerçeve yüksekliği (mm)','Hauteur du cadre (mm)','Высота рамы (мм)'],
     storageStudio:['Storage furniture','أثاث التخزين','Depolama mobilyaları','Meubles de rangement','Корпусная мебель'],

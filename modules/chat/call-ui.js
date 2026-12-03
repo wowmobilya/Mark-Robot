@@ -793,6 +793,7 @@
       c.participants?.some(p=>p.id===api.getSession?.()?.userId&&p.status==='invited');
    panel.dataset.markCallId=c?.id||'';panel.dataset.markRoomId=c?.roomId||'';panel.dataset.markIncoming=ringing?'1':'0';panel.dataset.markOutput=nativeAudio?'1':'0';
    const session=api.getSession?.();
+   const inlineInvitation=root.WFChatEntry?.updateIncomingCall?.(session,ringing?c:null)===true;
    const joined=nativeAudio&&session?.authenticated===true&&c?.status==='active'&&
      c.participants?.some(p=>p.id===session.userId&&p.status==='joined');
    const cameraTrack=c?.kind==='video'&&state.localStream?.getVideoTracks().find(track=>track.enabled&&track.readyState==='live');
@@ -1041,8 +1042,8 @@
     if(compact===compactMic||compact===compactCamera)compact.setAttribute('aria-pressed',String(compact===compactMic?!!state.muted:cameraOn));
     compact.innerHTML=glyphSvg(glyph,off);
    }
-   if(minimized&&panel.open)panel.close();
-   if(!minimized&&!panel.open&&panel.isConnected){if(panel.showModal)panel.showModal();else panel.setAttribute('open','');}
+   if((minimized||inlineInvitation)&&panel.open)panel.close();
+   if(!inlineInvitation&&!minimized&&!panel.open&&panel.isConnected){if(panel.showModal)panel.showModal();else panel.setAttribute('open','');}
    if(minimized)cancelDrag();syncAudioState();syncClock();updateCompactInset();schedulePip();
    const focusControl=focused==='retryMic'&&!showRetry&&showMute?'mic':focused;
    if(focusControl)panel.querySelector('[data-call-control="'+focusControl+'"]')?.focus({preventScroll:true});
@@ -1139,7 +1140,11 @@
    const session=api.getSession?.();
    if(event.data?.type==='wf-incoming-call'&&event.data.userId===session?.userId&&event.data.workspaceId===session?.workspaceId)receiveInvitation(event.data);
   };
-  const receiveInvitation=invitation=>manager?.notifyInvitation(invitation).catch(()=>{});
+  const receiveInvitation=invitation=>{
+   const current=lastState?.call;
+   if(current&&current.id===invitation?.callId&&current.roomId===invitation.roomId){minimized=false;render();}
+   else manager?.notifyInvitation(invitation).catch(()=>{});
+  };
   if(manager){
    ticking=root.setInterval(tick,3500);tick();
    if(nativeAudio){for(const name of presentationEvents)root.addEventListener(name,nativePresentation);root.addEventListener('mark-native-call-pulse',nativePulse);root.addEventListener('mark-native-call-expired',nativeExpired);}

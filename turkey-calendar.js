@@ -132,13 +132,14 @@
       const remaining = (13 - state.hour) * 60 - state.minute;
       const unit = remaining % 60 === 0 ? 'hour' : 'minute';
       const value = unit === 'hour' ? remaining / 60 : remaining;
-      return {current, today:events.join(' / '), next:relativeTime.format(value, unit)};
+      const relative = relativeTime.format(value, unit);
+      return {current, today:events.join(' / '), next:relative, upcoming:{relative}};
     }
     const nextHasEids = state.verifiedReligiousDates && festivals[Number(state.next.date.slice(0, 4))];
-    const relative = relativeTime.format(state.daysUntil, 'day');
-    const next = [nextHasEids ? copy.next : copy.listed, dayName(state.next, locale),
-      dateText(state.next.serial, locale), relative].join(' · ');
-    return {current, today:events.join(' / '), next};
+    const upcoming = {label:nextHasEids ? copy.next : copy.listed, name:dayName(state.next, locale),
+      date:dateText(state.next.serial, locale), relative:relativeTime.format(state.daysUntil, 'day')};
+    const next = [upcoming.label, upcoming.name, upcoming.date, upcoming.relative].join(' · ');
+    return {current, today:events.join(' / '), next, upcoming};
   }
   function describe(instant = new Date(), value) {
     const result = summary(at(instant), language(value));
@@ -149,7 +150,7 @@
     return;
   }
 
-  let button, dateLine, todayLine, nextLine, timer, observer, view;
+  let button, dateLine, todayLine, nextName, nextDetails, nextCountdown, timer, observer, view;
   let lastState = '';
   function drawList(state, locale) {
     const {node, title, close, yearLabel, yearOptions, coverage, list} = view;
@@ -227,7 +228,12 @@
       dateLine.dateTime = state.date;
       todayLine.textContent = text.today;
       todayLine.hidden = !text.today;
-      nextLine.textContent = text.next;
+      const {name, label, date, relative} = text.upcoming;
+      nextName.textContent = name || '';
+      nextName.hidden = !name;
+      nextDetails.textContent = date ? label + ' · ' + date : '';
+      nextDetails.hidden = !date;
+      nextCountdown.textContent = relative;
       button.title = copy.calendar;
       button.setAttribute('aria-label', [copy.calendar, text.current, text.today, text.next].filter(Boolean).join('. '));
       if (view && (view.date !== state.date || view.node.lang !== locale)) drawList(state, locale);
@@ -253,10 +259,15 @@
     const lines = ui.element('span', 'wf-calendar-summary');
     dateLine = ui.element('time');
     todayLine = ui.element('span', 'wf-calendar-today');
-    nextLine = ui.element('small');
-    lines.append(dateLine, todayLine, nextLine);
-    const arrow = ui.element('span', 'wf-calendar-arrow', '›');
+    nextName = ui.element('strong', 'wf-calendar-next-name');
+    const details = ui.element('span', 'wf-calendar-next-details');
+    nextDetails = ui.element('small');
+    nextCountdown = ui.element('span', 'wf-calendar-countdown');
+    details.append(nextDetails, nextCountdown);
+    lines.append(dateLine, todayLine, nextName, details);
+    const arrow = ui.element('span', 'wf-calendar-arrow');
     arrow.setAttribute('aria-hidden', 'true');
+    arrow.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="m9 6 6 6-6 6"/></svg>';
     button.append(icon, lines, arrow);
     button.addEventListener('click', event => { event.stopPropagation(); open(); });
     host.append(button);

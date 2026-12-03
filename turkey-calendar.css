@@ -9,22 +9,46 @@
     inset-block-start:calc(var(--wf-smart-card-height) / 2);
   }
   #page-dashboard .wf-greeting-flip > .wf-turkey-calendar {
-    grid-row:2; display:flex; align-items:center; gap:.65rem;
+    --wf-calendar-accent:var(--ui-accent,var(--brand-primary,#3f7c94));
+    --wf-calendar-paper:var(--dash-surface,var(--card,#fff));
+    --wf-calendar-tint:color-mix(in srgb,var(--wf-calendar-accent) 12%,var(--wf-calendar-paper));
+    --wf-calendar-edge:color-mix(in srgb,var(--wf-calendar-accent) 24%,var(--dash-line,var(--border,#dfe5ed)));
+    grid-row:2; display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center;
+    gap:clamp(.5rem,1.6vw,.85rem);
     inline-size:100%; min-inline-size:0; min-block-size:44px; box-sizing:border-box;
-    padding:.7rem .85rem; margin:0; text-align:start; font:inherit; line-height:1.35;
-    color:var(--text,#172f36); background:var(--card,#fff); border:1px solid var(--dash-line,#bdcdce);
-    border-radius:14px; cursor:pointer; touch-action:manipulation;
+    padding:.65rem clamp(.6rem,1.5vw,1rem); margin:0; text-align:start; font:inherit; line-height:1.35;
+    color:var(--text,#243247); background:var(--wf-calendar-paper); border:1px solid var(--wf-calendar-edge);
+    border-radius:var(--ui-radius,16px); cursor:pointer; touch-action:manipulation;
   }
-  .wf-turkey-calendar:focus-visible,.wf-calendar-year label:has(:focus-visible) {outline:3px solid var(--ui-accent,#33766f);outline-offset:2px}
-  .wf-calendar-icon {display:grid;place-items:center;flex:none;color:var(--ui-accent,var(--text,#175955))}
-  .wf-calendar-icon svg {inline-size:21px;block-size:21px}
-  .wf-calendar-summary {display:grid;min-inline-size:0;gap:.15rem;overflow-wrap:anywhere}
-  .wf-calendar-summary time {font-weight:700}
-  .wf-calendar-summary small {color:var(--text2,#4c6271);font-size:.81rem}
-  .wf-calendar-today {font-size:.87rem}
-  .wf-calendar-today[hidden] {display:none}
-  .wf-calendar-arrow {margin-inline-start:auto;font-size:1.4rem;line-height:1}
-  [dir=rtl] .wf-calendar-arrow {transform:scaleX(-1)}
+  .wf-turkey-calendar:focus-visible,.wf-calendar-year label:has(:focus-visible) {outline:3px solid var(--ui-accent,#3f7c94);outline-offset:2px}
+  .wf-calendar-icon {
+    display:grid; place-items:center; inline-size:clamp(2.25rem,4vw,2.75rem); aspect-ratio:1;
+    border:1px solid var(--wf-calendar-edge); border-radius:var(--ui-control,12px);
+    color:var(--wf-calendar-accent); background:var(--wf-calendar-tint);
+  }
+  .wf-calendar-icon svg {inline-size:1.25rem;block-size:1.25rem}
+  .wf-calendar-summary {display:grid;min-inline-size:0;gap:.18rem;overflow-wrap:anywhere}
+  .wf-calendar-summary time {font-size:.78rem;font-weight:580;color:var(--text2,#52647a)}
+  .wf-calendar-next-name {font-size:clamp(.96rem,1.5vw,1.06rem);font-weight:750}
+  .wf-calendar-next-details {display:flex;flex-wrap:wrap;align-items:center;gap:.25rem .5rem;min-inline-size:0}
+  .wf-calendar-next-details small {font-size:.78rem;color:var(--text2,#52647a)}
+  .wf-calendar-today {font-size:.85rem;font-weight:620}
+  .wf-calendar-summary [hidden] {display:none}
+  .wf-calendar-countdown {
+    max-inline-size:100%; padding:.13rem .48rem; border-radius:999px;
+    background:var(--wf-calendar-tint); color:var(--text,#243247);
+    font-size:.74rem; font-weight:700; font-variant-numeric:tabular-nums;
+  }
+  .wf-calendar-arrow {display:grid;place-items:center;inline-size:1.25rem;color:var(--wf-calendar-accent)}
+  .wf-calendar-arrow svg {inline-size:1rem;block-size:1rem}
+  [dir=rtl] .wf-calendar-arrow svg {scale:-1 1}
+  @media (hover:hover) and (pointer:fine) {
+    #page-dashboard .wf-greeting-flip > .wf-turkey-calendar:hover {border-color:var(--wf-calendar-accent)}
+  }
+  @media (prefers-reduced-motion:no-preference) {
+    html:not([data-wf-motion=reduced]) .wf-turkey-calendar .wf-calendar-icon {transition:transform 150ms ease-out}
+    html:not([data-wf-motion=reduced]) .wf-turkey-calendar:active .wf-calendar-icon {transform:scale(.94)}
+  }
 }
 #wfTurkeyCalendarDialog {width:min(32rem,calc(100% - 24px))}
 .wf-calendar-year {margin:0;padding:0;border:0;min-inline-size:0;font-size:.95rem;font-weight:650}

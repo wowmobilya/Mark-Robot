@@ -33,7 +33,14 @@
   const make=(tag,className,text)=>{const node=doc.createElement(tag);if(className)node.className=className;if(text!=null)node.textContent=text;return node;};
   function read(name){try{return localStorage.getItem(name);}catch{return null;}}
   function save(name,value){try{localStorage.setItem(name,value);}catch{/* The selected value still applies for this visit. */}}
-  const savedLanguage=read('wf_lang');
+  const launchURL=new URL(location.href);
+  const launcherLanguage=launchURL.searchParams.get('adminLang');
+  if(launchURL.searchParams.has('adminLang')){
+    launchURL.searchParams.delete('adminLang');
+    history.replaceState(history.state,'',launchURL.pathname+launchURL.search+launchURL.hash);
+  }
+  const savedLanguage=Object.hasOwn(options,launcherLanguage)?launcherLanguage:read('wf_lang');
+  if(savedLanguage===launcherLanguage&&launcherLanguage)save('wf_lang',launcherLanguage);
   const deviceLanguage=([...(navigator.languages||[]),navigator.language||''].filter(Boolean)
     .map(value=>String(value).toLowerCase().split('-')[0]).find(value=>Object.hasOwn(options,value)))||'en';
   let locale=Object.hasOwn(options,savedLanguage)?savedLanguage:deviceLanguage;

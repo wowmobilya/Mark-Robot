@@ -21,7 +21,7 @@ const load = file => fs.readFile(path.join(base, file), 'utf8');
     const before = new Date('2027-05-15T09:59:55Z');
     await page.clock.install({time:before});
     await page.clock.pauseAt(new Date(before.getTime()+100));
-    for (const file of ['dashboard-visuals.css','robot-face.css','install-guide.css','turkey-calendar.css']) await page.addStyleTag({content:await load(file)});
+    for (const file of ['ui-identity.css','dashboard-visuals.css','robot-face.css','install-guide.css','turkey-calendar.css']) await page.addStyleTag({content:await load(file)});
     for (const file of ['device-dialog.js','robot-face.js','greeting-carousel.js','turkey-calendar.js']) await page.addScriptTag({content:await load(file)});
 
     const card = page.locator('#wfTurkeyCalendar'), dialog = page.locator('#wfTurkeyCalendarDialog');
@@ -30,12 +30,30 @@ const load = file => fs.readFile(path.join(base, file), 'utf8');
     assert.equal(await pager.getAttribute('aria-controls'), 'wfGreetingRobot');
     assert.ok((await card.innerText()).includes('Saturday'));
     assert.ok((await card.innerText()).includes('Starts today at 13:00'));
-    assert.ok((await card.innerText()).includes('in 1 minute'));
+    assert.equal(await card.locator('.wf-calendar-countdown').innerText(), 'in 1 minute');
+    assert.equal(await card.locator('.wf-calendar-next-name').isHidden(), true);
     const bounds = await page.locator('.wf-greeting-faces').boundingBox(), footer = await card.boundingBox();
     assert.ok(footer.y >= bounds.y + bounds.height - 1);
     await page.clock.runFor(5000);
     assert.ok((await card.innerText()).includes('In effect since 13:00'));
-    assert.ok((await card.innerText()).includes('tomorrow'));
+    assert.equal(await card.locator('.wf-calendar-countdown').innerText(), 'tomorrow');
+    assert.match(await card.locator('.wf-calendar-next-name').innerText(), /Eid al-Adha/);
+
+    for (const [width, theme] of [[320,'dark'],[390,'light'],[1366,'light']]) {
+      await page.setViewportSize({width,height:760});
+      await page.evaluate(theme => {
+        document.documentElement.dataset.theme=theme;
+        document.documentElement.lang='ar';
+        document.documentElement.dir='rtl';
+      }, theme);
+      const [calendarIcon, countdown, backArrow] = await Promise.all(['.wf-calendar-icon','.wf-calendar-countdown','.wf-calendar-arrow'].map(selector=>card.locator(selector).boundingBox()));
+      assert.ok(calendarIcon.x > countdown.x && countdown.x > backArrow.x);
+      assert.ok(countdown.x + countdown.width <= calendarIcon.x + 1);
+      assert.ok((await card.boundingBox()).height >= 44);
+      assert.equal(await card.evaluate(node=>node.scrollWidth<=node.clientWidth),true);
+      assert.equal(await card.locator('.wf-calendar-icon').evaluate(node=>getComputedStyle(node).transitionDuration),'0s');
+    }
+    await page.setViewportSize({width:320,height:640});
 
     await card.focus();
     await page.keyboard.press('Enter');

@@ -517,6 +517,18 @@ test('horseshoe console and oval wall mirror are independent templates with sepa
   }
   const defaultGlass=cad.template('wallMirror',key=>key).find(p=>p.id==='mirror-glass');
   assert.deepEqual(cad.size(defaultGlass),{width:960-2*18,height:1050-2*18});
+  assert.equal(defaultGlass.finish,'mirror');
+  const legacy={...defaultGlass,id:'saved-part',material:'زجاج المرآة'};
+  delete legacy.finish;
+  assert.equal(cad.isMirrorGlass(cad.validatePart(legacy)),true);
+  assert.equal(cad.isMirrorGlass({...legacy,material:'Other glass'}),false);
+  const {makeMaterialGlb}=await import('../cad-glb.mjs');
+  const file=makeMaterialGlb(cad.partVertices(defaultGlass),defaultGlass.thickness,defaultGlass.finish);
+  const buffer=Buffer.from(file);
+  const model=JSON.parse(buffer.toString('utf8',20,20+buffer.readUInt32LE(12)));
+  const glass=model.materials[0].pbrMetallicRoughness;
+  assert.equal(glass.metallicFactor,.98);
+  assert.equal(glass.roughnessFactor,.08);
   for(const dims of [{width:960,mirrorHeight:1050},{width:800,mirrorHeight:800},{width:1400,mirrorHeight:350},{width:400,mirrorHeight:1200}]){
     const mirror=cad.template('wallMirror',key=>key,dims);
     assert.ok(mirror.every(p=>p.furnitureUnit.id==='mirror'));

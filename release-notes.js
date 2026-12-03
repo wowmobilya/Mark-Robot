@@ -548,6 +548,30 @@
     ['The dashboard loads drawing tools when you open CAD. You can retry if the first load fails.','تحمّل لوحة التحكم أدوات الرسم عند فتح كاد، ويمكنك إعادة المحاولة إذا انقطع التحميل.','Çizim araçları CAD açıldığında yüklenir. Yükleme başarısız olursa yeniden deneyebilirsiniz.','Les outils de dessin se chargent à l’ouverture de la CAO. Vous pouvez réessayer en cas d’échec.','Инструменты загружаются при открытии CAD. При сбое загрузку можно повторить.']
   ];
   const releases={
+    '442':{
+      main:{
+        intro:['A clearer home screen and smoother controls.','رئيسية أوضح وتحكم أسلس.','Daha anlaşılır ana sayfa ve daha akıcı kontroller.','Un accueil plus clair et des commandes plus fluides.','Более понятный главный экран и плавное управление.'],
+        entries:[
+          ['MarkCAD furniture and mirrors','الأثاث والمرايا في مارك كاد','MarkCAD mobilyaları ve aynalar','Meubles et miroirs dans MarkCAD','Мебель и зеркала в MarkCAD'],
+          ['Furniture artwork reveals the drafting background. The original mirror model now has reflective glass in its preview.','تظهر الخلفية الهندسية حول صور الأثاث، ويعكس زجاج المراية إضاءة الاستوديو في المعاينة.','Mobilya görselleri çizim desenini gösterir. Ayna camı önizlemede stüdyo ışığını yansıtır.','Le tracé reste visible autour des meubles. Le verre du miroir reflète la lumière du studio dans l’aperçu.','Вокруг мебели виден чертёжный фон. В предпросмотре стекло зеркала отражает свет студии.'],
+          ['Settings and the top bar','الإعدادات والشريط العلوي','Ayarlar ve üst çubuk','Réglages et barre supérieure','Настройки и верхняя панель'],
+          ['Returning from Settings keeps the navigation buttons aligned and ready to tap.','عند الرجوع من الإعدادات تبقى أزرار التنقّل في أماكنها وجاهزة للمس.','Ayarlardan dönerken gezinme düğmeleri yerinde ve kullanıma hazır kalır.','Au retour des réglages, les boutons de navigation restent alignés et utilisables.','При выходе из настроек кнопки навигации остаются на своих местах и доступны.'],
+          ['Prayer times and holidays','المواقيت والعطلات','Namaz vakitleri ve tatiller','Horaires de prière et jours fériés','Время молитвы и праздники'],
+          ['Open prayer times with the dedicated button on the smart card or in Settings. The home calendar gives the next holiday and its countdown a clear place.','تفتح المواقيت من زرها في البطاقة الذكية أو من الإعدادات. وتعرض رئيسية مارك العطلة القادمة والمدة المتبقية بوضوح.','Namaz vakitlerini akıllı karttaki veya Ayarlar’daki düğmeyle açın. Ana takvim yaklaşan tatili ve kalan süreyi gösterir.','Ouvrez les horaires depuis le bouton dédié de la carte ou dans les réglages. Le calendrier d’accueil présente le prochain jour férié et le délai restant.','Расписание молитв открывается кнопкой на карточке или в настройках. Календарь показывает ближайший праздник и оставшееся время.'],
+          ['Mark tools on Home','أدوات مارك في الرئيسية','Ana sayfada Mark araçları','Outils Mark sur l’accueil','Инструменты Марк на главной'],
+          ['Open Mark Chat, CAD and Designer from one row below the smart card. Incoming calls and recent unread messages appear in the same row while Home is open.','افتح مارك شات وكاد وديزاينر من صف واحد تحت البطاقة الذكية. وتظهر المكالمات الواردة والرسائل الجديدة في الصف نفسه عند فتح الرئيسية.','Mark Chat, CAD ve Designer’ı akıllı kartın altındaki tek satırdan açın. Ana sayfa açıkken gelen aramalar ve yeni mesajlar aynı satırda görünür.','Ouvrez Mark Chat, CAD et Designer depuis une seule rangée sous la carte intelligente. Les appels et les nouveaux messages y apparaissent quand l’accueil est ouvert.','Открывайте Марк Чат, КАД и Дизайнер из одной строки под умной карточкой. Входящие звонки и новые сообщения видны в этой строке на главной.']
+        ]
+      },
+      admin:{
+        intro:['Refined design tools in administration.','أدوات تصميم أكثر وضوحًا في إدارة مارك.','Yönetimde daha anlaşılır tasarım araçları.','Des outils de conception affinés dans l’administration.','Улучшенные инструменты проектирования в администрировании.'],
+        entries:[
+          ['MarkCAD preview','معاينة مارك كاد','MarkCAD önizlemesi','Aperçu MarkCAD','Предпросмотр MarkCAD'],
+          ['Mirror glass now reflects studio light in the model preview.','يعكس زجاج المراية إضاءة الاستوديو في معاينة الموديل.','Ayna camı model önizlemesinde stüdyo ışığını yansıtır.','Le verre du miroir reflète la lumière du studio dans l’aperçu du modèle.','Зеркальное стекло отражает свет студии в предпросмотре модели.'],
+          ['Connected services and reading','الخدمات المتصلة والقراءة','Bağlı hizmetler ve okuma','Services connectés et lecture','Подключённые сервисы и чтение'],
+          ['Open service checks, provider usage and call relay from Home. Text reports offer focus mode, spacing, section jumps and reading progress.','افتح فحص الخدمات واستخدام المزوّدين وترحيل المكالمات من الرئيسية. وفي التقارير النصية تحكّم بتباعد السطور، وانتقل بين الأقسام وتابع تقدّمك في وضع التركيز.','Ana sayfadan hizmet denetimlerini, sağlayıcı kullanımını ve çağrı aktarmayı açın. Metin raporlarında odak modu, satır aralığı, bölüm geçişi ve ilerleme göstergesi bulunur.','Accédez aux diagnostics, à l’usage des fournisseurs et au relais d’appels depuis l’accueil. Les rapports texte offrent un mode concentration, l’interligne, le saut de section et le suivi de lecture.','Открывайте диагностику сервисов, данные провайдеров и ретрансляцию вызовов с главной. В текстовых отчётах доступны режим фокусировки, интервалы, переход к разделам и прогресс чтения.']
+        ]
+      }
+    },
     '441':{
       main:{
         intro:['One Mark palette across design and room previews.','أزرق مارك يوحّد واجهات التصميم ومعاينة الغرفة.','Tasarım ve oda önizlemesinde ortak Mark renkleri.','Les mêmes couleurs Mark pour la conception et l’aperçu.','Единые цвета Mark в редакторе и просмотре комнаты.'],

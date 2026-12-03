@@ -10,9 +10,74 @@ for(const key of Object.keys(tones))tones[key]=tones[key].map(rgba);
 const edgeColor=rgba('#51655e');
 const filmBackground=rgba('#f3f4f1');
 
+const glassEdge=rgba('#667a88');
+const clamp01=value=>Math.max(0,Math.min(1,value));
+const isMirror=(core,part)=>part.finish==='mirror'||core.isMirrorGlass?.(part);
+
+// Reflect the same soft studio window in both previews. Its position
+// follows the viewing direction in the glass plane, not the screen center.
+function reflectedWindow({yaw,pitch},pose){
+  const eye=[Math.sin(yaw)*Math.cos(pitch),Math.cos(yaw)*Math.cos(pitch),Math.sin(pitch)];
+  const transform=rigidTransform(pose);
+  const dot=axis=>transform.vector(axis).reduce((sum,value,i)=>sum+value*eye[i],0);
+  return [.42+.58*dot([1,0,0]),.65+.34*dot([0,1,0])];
+}
+
+export function createMirrorSvgPainter(defs,prefix){
+  const node=(tag,attrs)=>{
+    const element=document.createElementNS('http://www.w3.org/2000/svg',tag);
+    for(const [key,value] of Object.entries(attrs))element.setAttribute(key,value);
+    return element;
+  };
+  const gradient=(name,points,stops)=>{
+    const id=prefix+'-'+name,gradient=node('linearGradient',{id,gradientUnits:'userSpaceOnUse',...points});
+    gradient.append(...stops.map(([offset,color,opacity=1])=>node('stop',{offset,'stop-color':color,'stop-opacity':opacity})));
+    defs.append(gradient);return 'url(#'+id+')';
+  };
+  const silver=gradient('silver',{x1:0,y1:0,x2:.35,y2:1},[[0,'#657986'],[.49,'#a6bac7'],[1,'#dce8eb']]);
+  const soft=gradient('window',{x1:-.34,y1:0,x2:.34,y2:.04},[[0,'#eff9ff',0],[.33,'#eff9ff',.16],[.52,'#fff',.74],[.87,'#f2faff',.55],[1,'#f2faff',0]]);
+  const frame=gradient('frame',{x1:0,y1:-.21,x2:0,y2:.21},[[0,'#e8f2f6',0],[.2,'#f9fcff',.64],[.83,'#fff',.74],[1,'#f9fcff',0]]);
+  const pattern=node('pattern',{id:prefix,width:1,height:1,patternUnits:'userSpaceOnUse'});
+  const window=node('g',{});
+  pattern.append(node('rect',{width:1,height:1,fill:silver}),window);
+  window.append(
+    node('rect',{x:-.34,y:-.26,width:.68,height:.59,fill:soft}),
+    node('rect',{x:-.19,y:-.21,width:.31,height:.42,rx:.012,fill:frame}),
+    node('path',{d:'M-.045 -.21v.42m-.145 -.18h.31',fill:'none',stroke:'#92a8b4','stroke-width':.013,opacity:.56})
+  );
+  defs.append(pattern);
+  return {
+    fill(face,camera,pose){
+      const [x,y]=reflectedWindow(camera,pose);
+      pattern.setAttribute('patternTransform','matrix('+[...face.du,...face.dv,...face.origin].join(' ')+')');
+      window.setAttribute('transform','translate('+x+' '+y+')');
+      return 'url(#'+prefix+')';
+    }
+  };
+}
+
+function rasterReflection(face,point,scale,camera){
+  const [windowX,windowY]=reflectedWindow(camera,face.piece.pose);
+  const ux=face.dv[1]/(face.determinant*scale),uy=-face.dv[0]/(face.determinant*scale);
+  const vx=-face.du[1]/(face.determinant*scale),vy=face.du[0]/(face.determinant*scale);
+  const [u0,v0]=face.uv[0];
+  const band=(value,size,softness)=>clamp01((size-Math.abs(value))/softness);
+  return (x,y)=>{
+    const dx=x-point.x,dy=y-point.y;
+    const u=u0+dx*ux+dy*uy,v=v0+dx*vx+dy*vy;
+    const wx=u-windowX,wy=v-windowY;
+    const broad=.18*band(wx,.35,.22)*band(wy,.32,.18);
+    const pane=band(wx+.035,.15,.023)*band(wy,.21,.034);
+    const bars=Math.max(band(wx+.045,.012,.006),band(wy-.025,.012,.006));
+    const tone=clamp01(.09*u+.49*v+broad+pane*(.28-.16*bars));
+    const r=Math.round(101+154*tone),g=Math.round(121+134*tone),b=Math.round(134+121*tone);
+    return (255<<24)|(b<<16)|(g<<8)|r;
+  };
+}
+
 // A long back rail can run behind several cushions. Resolve depth at each pixel
 // so its distant end cannot paint over a nearer cushion when the camera turns.
-function paintFace(vertices,color,buffer,depth,width,height){
+function paintFace(vertices,color,buffer,depth,width,height,shade){
   const top=Math.max(0,Math.ceil(Math.min(...vertices.map(v=>v.y))-.5));
   const bottom=Math.min(height,Math.ceil(Math.max(...vertices.map(v=>v.y))-.5));
   const intersections=[];
@@ -30,13 +95,20 @@ function paintFace(vertices,color,buffer,depth,width,height){
       if(span<=0)continue;
       const from=Math.max(0,Math.ceil(a.x-.5)),to=Math.min(width,Math.ceil(b.x-.5));
       const dz=(b.z-a.z)/span;let z=a.z+(from+.5-a.x)*dz;
-      for(let x=from,index=row*width+from;x<to;x++,index++,z+=dz){
-        if(z>=depth[index]){depth[index]=z;buffer[index]=color;}
+      if(shade){
+        for(let x=from,index=row*width+from;x<to;x++,index++,z+=dz){
+          if(z>=depth[index]){depth[index]=z;buffer[index]=shade(x+.5,y);}
+        }
+      }else{
+        for(let x=from,index=row*width+from;x<to;x++,index++,z+=dz){
+          if(z>=depth[index]){depth[index]=z;buffer[index]=color;}
+        }
       }
     }
   }
 }
 function paintEdges(vertices,face,screenScale,buffer,depth,width,height){
+  const stroke=face.piece.mirror?glassEdge:edgeColor;
   const base=face.depthAt([0,0]),du=face.depthAt([1,0])-base,dv=face.depthAt([0,1])-base;
   const gradX=(du*face.dv[1]-dv*face.du[1])/(face.determinant*screenScale);
   const gradY=(dv*face.du[0]-du*face.dv[0])/(face.determinant*screenScale);
@@ -47,7 +119,7 @@ function paintEdges(vertices,face,screenScale,buffer,depth,width,height){
       const s=k/steps,sx=a.x+s*dx,sy=a.y+s*dy,x=Math.floor(sx),y=Math.floor(sy);
       if(x<0||y<0||x>=width||y>=height)continue;
       const idx=y*width+x;
-      if(a.z+s*dz+(x+.5-sx)*gradX+(y+.5-sy)*gradY>=depth[idx]-.01)buffer[idx]=edgeColor;
+      if(a.z+s*dz+(x+.5-sx)*gradX+(y+.5-sy)*gradY>=depth[idx]-.01)buffer[idx]=stroke;
     }
   }
 }
@@ -71,15 +143,22 @@ function createPainter(element){
     const ox=width/2+panX-cx*zoom,oy=height/2+panY-cy*zoom;
     const polygons=faces.map(face=>face.screen.map(([x,y],i)=>({x:(x*zoom+ox)*ratio,y:(y*zoom+oy)*ratio,
       z:face.depthAt(face.uv[i])+(face.displayDepth||0)})));
-    polygons.forEach((vertices,i)=>paintFace(vertices,faces[i].piece.colors[faces[i].id==='top'?0:1],pixels,depth,px,py));
+    polygons.forEach((vertices,i)=>{
+      const face=faces[i],cap=face.id==='top'||face.id==='bottom';
+      const shade=face.piece.mirror&&face.id==='top'?rasterReflection(face,vertices[0],zoom*ratio,camera):null;
+      paintFace(vertices,face.piece.colors[cap?0:1],pixels,depth,px,py,shade);
+    });
     polygons.forEach((vertices,i)=>paintEdges(vertices,faces[i],zoom*ratio,pixels,depth,px,py));ctx.putImageData(bitmap,0,0);
   };
 }
 export function drawFurnitureThumbnail(canvas,core,parts){
-  const shapes=parts.map(part=>({
-    colors:part.finish==='foam'?tones.upholstery:tones[part.finish]||tones.oak,
-    project:compileFaceMesh(core.partVertices(part),part.thickness||18,partPose(part))
-  }));
+  const shapes=parts.map(part=>{
+    const pose=partPose(part),mirror=isMirror(core,part);
+    return {
+      pose,mirror,colors:mirror?[glassEdge,glassEdge]:part.finish==='foam'?tones.upholstery:tones[part.finish]||tones.oak,
+      project:compileFaceMesh(core.partVertices(part),part.thickness||18,pose)
+    };
+  });
   createPainter(canvas)(shapes,{yaw:2.65,pitch:.46},184,100,1.5,1,0,0);
   canvas.dataset.renderedParts=String(parts.length);
 }
@@ -102,8 +181,9 @@ export function createSeatingPreview({element,core}){
       const box=core.size(part),middle=rigidTransform(pose).point([
         Math.min(...vertices.map(v=>v[0]))+box.width/2,Math.min(...vertices.map(v=>v[1]))+box.height/2,part.thickness/2]);
       for(let i=0;i<3;i++)center[i]+=middle[i]/parts.length;
-      const colors=stage==='cover'&&part.finish==='foam'?tones.upholstery:tones[part.finish]||(part.fabrication===false?tones.upholstery:tones.oak);
-      return {colors,part,vertices,pose,middle,center,stage,project(camera,distance=separation){
+      const mirror=isMirror(core,part);
+      const colors=mirror?[glassEdge,glassEdge]:stage==='cover'&&part.finish==='foam'?tones.upholstery:tones[part.finish]||(part.fabrication===false?tones.upholstery:tones.oak);
+      return {colors,mirror,part,vertices,pose,middle,center,stage,project(camera,distance=separation){
         const faces=projectMesh(camera);
         if(!stage||!distance)return faces;
         // Move each solid away from the assembly centre in display space only.

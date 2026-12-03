@@ -1,0 +1,99 @@
+@media screen {
+  html body #mainContent #page-dashboard .wf-greeting-flip:has(> .wf-home-quick-tools:not([hidden])) {
+    grid-template-rows:var(--wf-smart-card-height) auto auto;
+    block-size:auto;
+    row-gap:8px;
+  }
+  html body #mainContent #page-dashboard .wf-greeting-flip:has(> .wf-home-quick-tools:not([hidden])) .wf-smart-pager {
+    inset-block-start:calc(var(--wf-smart-card-height) / 2);
+  }
+  #page-dashboard #wfHomeQuickTools:not([hidden]) {
+    grid-row:3;
+    display:flex;
+    min-inline-size:0;
+    gap:3px;
+    padding:4px;
+    border:1px solid color-mix(in srgb,var(--ui-accent,#3f7c94) 24%,var(--dash-line,var(--border,#dfe5ed)));
+    border-radius:var(--ui-radius,16px);
+    background:var(--dash-surface,var(--card,#fff));
+    cursor:default;
+  }
+  #page-dashboard #wfHomeQuickTools > button:not([hidden]) {
+    display:grid;
+    position:relative;
+    flex:1 1 0;
+    justify-items:center;
+    align-content:center;
+    min-inline-size:0;
+    min-block-size:58px;
+    gap:4px;
+    padding:5px 2px;
+    border:0;
+    border-radius:calc(var(--ui-radius,16px) - 4px);
+    background:transparent;
+    color:var(--text,#243247);
+    box-shadow:none;
+    font:inherit;
+    font-size:clamp(.7rem,1.5vw,.9rem);
+    font-weight:700;
+    line-height:1.25;
+    text-align:center;
+    white-space:normal;
+    overflow-wrap:anywhere;
+    cursor:pointer;
+    touch-action:manipulation;
+    transform:none!important;
+    transition:none;
+  }
+  #page-dashboard #wfHomeQuickTools > button:not([hidden]) ~ button:not([hidden])::before {
+    content:'';
+    position:absolute;
+    inset-block:14%;
+    inset-inline-start:-2px;
+    inline-size:1px;
+    background:var(--dash-line,var(--border,#dfe5ed));
+    pointer-events:none;
+  }
+  #page-dashboard #wfHomeQuickTools button:focus-visible {outline:2px solid var(--ui-accent,#3f7c94);outline-offset:-2px}
+  #page-dashboard #wfHomeQuickTools button:disabled {opacity:.65;cursor:default}
+  #wfHomeQuickTools :is(.wf-quick-tool-icon,.wf-chat-entry-icon) {
+    display:grid;
+    place-items:center;
+    inline-size:30px;
+    block-size:30px;
+    border-radius:10px;
+    color:var(--ui-accent,#3f7c94);
+    background:color-mix(in srgb,currentColor 12%,transparent);
+  }
+  #wfHomeQuickTools svg {inline-size:18px;block-size:18px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+  #wfHomeQuickTools #wfMarkChatButton .wf-chat-entry-badge {inset-block-start:3px;inset-inline-end:5px}
+  #wfHomeQuickTools[data-quick-alert] > :is(#wfMarkChatButton,[data-quick-route]) {display:none!important}
+  #wfHomeQuickTools .wf-home-tool-alert[hidden],#wfHomeQuickTools .wf-home-tool-alert [hidden] {display:none}
+  #wfHomeQuickTools .wf-home-tool-alert:not([hidden]) {
+    display:grid;grid-template-columns:minmax(0,1fr) 46px;align-items:center;gap:3px;
+    flex:1 1 auto;min-inline-size:0;min-block-size:58px;border-radius:calc(var(--ui-radius,16px) - 4px);
+    background:color-mix(in srgb,var(--ui-accent,#3f7c94) 8%,var(--dash-surface,var(--card,#fff)));
+  }
+  #wfHomeQuickTools .wf-home-tool-alert button {
+    display:grid;align-items:center;min-inline-size:0;min-block-size:46px;
+    border:0;border-radius:10px;background:transparent;color:var(--text,#243247);box-shadow:none;
+    font:inherit;cursor:pointer;touch-action:manipulation;transform:none!important;
+  }
+  #wfHomeQuickTools .wf-home-tool-alert-open {grid-template-columns:30px minmax(0,1fr);gap:8px;padding:4px 6px;text-align:start}
+  #wfHomeQuickTools .wf-home-tool-alert-close {place-items:center;color:var(--ui-accent,#3f7c94);padding:0}
+  #wfHomeQuickTools .wf-home-tool-alert-copy {display:grid;min-inline-size:0;line-height:1.3}
+  #wfHomeQuickTools .wf-home-tool-alert-kind {color:var(--text2,#52647a);font-size:.73rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #wfHomeQuickTools .wf-home-tool-alert-sender {font-size:.92rem;font-weight:750;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;unicode-bidi:isolate}
+  #wfHomeQuickTools .wf-home-tool-alert-excerpt {display:block;color:var(--text2,#52647a);font-size:.76rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;unicode-bidi:plaintext}
+  @media (hover:hover) and (pointer:fine) {
+    #page-dashboard #wfHomeQuickTools > button:not([hidden]):hover {background:var(--ui-soft,var(--wash,#eaf1f5))}
+    #wfHomeQuickTools .wf-home-tool-alert button:hover {background:color-mix(in srgb,var(--ui-accent,#3f7c94) 9%,transparent)}
+  }
+  @media (prefers-reduced-motion:no-preference) {
+    html:not([data-wf-motion=reduced]) #wfHomeQuickTools .wf-home-tool-alert:not([hidden]) {animation:wf-home-tool-alert-in 150ms ease-out both}
+    html:not([data-wf-motion=reduced]) #wfHomeQuickTools :is(.wf-quick-tool-icon,.wf-chat-entry-icon) {transition:transform 150ms cubic-bezier(.18,.72,.28,1)}
+    html:not([data-wf-motion=reduced]) #wfHomeQuickTools button:active :is(.wf-quick-tool-icon,.wf-chat-entry-icon) {transform:scale(.9)}
+    @keyframes wf-home-tool-alert-in {from{opacity:.68;transform:translateY(3px)}to{opacity:1;transform:none}}
+  }
+}
+@media print {#wfHomeQuickTools {display:none!important}}

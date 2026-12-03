@@ -8,7 +8,12 @@
   'use strict';
   const limits = Object.freeze({parts:256,vertices:128,totalVertices:8192,bytes:2000000,coordinate:1000000});
   const format = 'mark-furniture-cad';
-  const finishes = new Set(['oak','walnut','stone','travertine','american-walnut','turkish-walnut','veined-veneer','striped-veneer','marble-veneer','plywood','foam','custom']);
+  const finishes = new Set(['oak','walnut','stone','travertine','american-walnut','turkish-walnut','veined-veneer','striped-veneer','marble-veneer','plywood','foam','mirror','custom']);
+  const mirrorGlassLabels=new Set(['consoleMirror','Mirror glass','زجاج المرآة','Ayna camı','Verre miroir','Зеркальное стекло']);
+  function isMirrorGlass(part){
+    return part.finish==='mirror'||(part.finish===undefined&&part.fabrication===false&&part.thickness===4&&
+      part.type==='outline'&&part.points?.length===64&&part.furnitureUnit&&mirrorGlassLabels.has(part.material))===true;
+  }
   const unitFactors = new Map([[1,25.4],[2,304.8],[4,1],[5,10],[6,1000]]);
   function fail(reason) { throw Error(reason); }
   function coordinate(n) {
@@ -950,7 +955,7 @@
       const shape=makeOutline(points);
       parts.push(validatePart({id,name:t(label),type:'outline',points:shape.points,x:cutX,y:0,thickness:gauge,quantity:1,
         furnitureUnit:unit,material:t(glass?'consoleMirror':'material_turkish-walnut'),
-        ...(glass?{fabrication:false}:{finish:'turkish-walnut'}),
+        ...(glass?{fabrication:false,finish:'mirror'}:{finish:'turkish-walnut'}),
         pose:{origin:[shape.x,glass?front/2:front,shape.y],rotation:[90,0,0]}}));
       cutX+=size(parts.at(-1)).width+40;
     }
@@ -1163,5 +1168,5 @@
     });
     return {ok:issues.length===0,unit,issues,parts:issues.length?[]:parts};
   }
-  return Object.freeze({limits,emptyProject,validateProject,validatePart,webbingCuts,webbingLayout,endCap,partVertices,assemblyXRange,makeOutline,constrainedEndpoint,editSketchEdge,editSketchCorner,boardCorners,setBoardCorners,size,area,summary,linearPattern,template,storagePresets,suggestSeatingDimensions,suggestTableDimensions,tableCommand,tableSupportBounds,seatingTables,sofaFramePlan,seatingAssembly,scopeKey,parseProject,exportProject,importDxf,exportDxf});
+  return Object.freeze({limits,emptyProject,validateProject,validatePart,isMirrorGlass,webbingCuts,webbingLayout,endCap,partVertices,assemblyXRange,makeOutline,constrainedEndpoint,editSketchEdge,editSketchCorner,boardCorners,setBoardCorners,size,area,summary,linearPattern,template,storagePresets,suggestSeatingDimensions,suggestTableDimensions,tableCommand,tableSupportBounds,seatingTables,sofaFramePlan,seatingAssembly,scopeKey,parseProject,exportProject,importDxf,exportDxf});
 });

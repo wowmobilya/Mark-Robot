@@ -58,3 +58,104 @@ test('Mark Chat header shortcut opens once, shows scoped message/missed-call ale
     await page.close();
   }
 });
+
+test('dashboard alerts replace shortcuts only for an authorized incoming message or call',async t=>{
+  const browser=await (webKit?webkit:chromium).launch(webKit?{headless:true}:{executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true});t.after(()=>browser.close());
+  const quickTools=source.match(/<div id="wfHomeQuickTools"[\s\S]*?<\/div>/)[0];
+  for(const [width,lang,theme,motion] of [[320,'ar','dark','reduce'],[1366,'en','light','no-preference']]){
+    const page=await browser.newPage({viewport:{width,height:800},reducedMotion:motion});page.setDefaultTimeout(8000);
+    await page.route('https://entry.test/',r=>r.fulfill({contentType:'text/html',body:'<!doctype html>'}));await page.goto('https://entry.test/');
+    await page.clock.install({time:new Date('2026-12-03T10:00:00Z')});
+    await page.setContent('<html lang="'+lang+'" dir="'+(lang==='ar'?'rtl':'ltr')+'" data-theme="'+theme+'" data-wf-account-state="ready"><meta name="viewport" content="width=device-width,initial-scale=1"><body>'+nav+'<main id="mainContent"><section id="page-dashboard" class="page active"><div class="wf-greeting-flip">'+quickTools+'</div></section><section id="page-chat" class="page">Chat</section></main></body></html>');
+    await page.addStyleTag({content:styles});
+    await page.evaluate(()=>{
+      const actor={id:crypto.randomUUID(),status:'active',sessionVersion:1};
+      const f=window.fixture={actor,allowed:true,read:false,bound:true,native:false,entries:[],rooms:[],messages:new Map(),opened:[],requests:[],listeners:{access:[],cloud:[],push:[]},roomId:crypto.randomUUID(),peer:crypto.randomUUID(),workspaceId:crypto.randomUUID()};
+      f.session=()=>({authenticated:true,mode:'remote',currentAccount:f.actor,userId:f.actor.id,workspaceId:f.workspaceId,sessionVersion:1,authGeneration:f.actor.id});
+      f.emit=key=>f.listeners[key].forEach(listener=>listener());
+      f.subscribe=type=>listener=>{f.listeners[type].push(listener);return ()=>{};};
+      f.add=(id,name,text,rest={})=>{
+        f.messages.set(id,{id,roomId:f.roomId,author:name,authorId:f.peer,text,...rest});
+        f.entries.unshift({eventId:'notice-'+id,kind:'chat',route:'chat',params:{messageId:id,roomId:f.roomId}});
+      };
+      window.WFAccountAccess={can:()=>f.allowed,canRoute:()=>true,actor:()=>f.actor,service:{getSnapshot:()=>({configured:true,currentAccount:f.actor}),subscribe:f.subscribe('access')}};
+      window.WFCloud={getSnapshot:f.session,subscribe:f.subscribe('cloud'),async request(action,data,options){
+        f.requests.push(action);options.assertAuthorized();
+        if(action==='chat.rooms')return {rooms:f.rooms};
+        const id=String(BigInt(data.before)-1n);
+        if(f.waitId===id)await new Promise(resolve=>{f.resolveRequest=resolve;});
+        options.assertAuthorized();return {messages:[f.messages.get(id)].filter(Boolean)};
+      }};
+      window.WFPush={getSnapshot:()=>({bound:f.bound,nativeRingtone:f.native,entries:f.entries}),subscribe:f.subscribe('push'),async openEntry(id){
+        const entry=f.entries.find(row=>row.eventId===id);if(!entry||!f.allowed)return false;
+        entry.read=true;f.emit('push');return WFModules.open('chat',entry.params);
+      }};
+      window.WFModules={can:()=>f.allowed,open(id,params){
+        if(!f.allowed)return false;
+        f.opened.push({id,params});document.querySelector('#page-dashboard').classList.remove('active');document.querySelector('#page-chat').classList.add('active');
+        if(params.callId)f.callView?.receiveInvitation(params);
+        return true;
+      }};
+      f.back=()=>{document.querySelector('#page-chat').classList.remove('active');document.querySelector('#page-dashboard').classList.add('active');};
+      window.RTCPeerConnection ||= class TestPeer {};
+      if(!navigator.mediaDevices?.getUserMedia)Object.defineProperty(navigator,'mediaDevices',{value:{getUserMedia:async()=>{throw Error('Unexpected camera activation');}}});
+      window.WFCallManager={create(options){
+        f.showCall=call=>options.onState({call,busy:false});
+        return {poll:async()=>{},notifyInvitation:async()=>{},stop(){}};
+      }};
+    });
+    for(const file of ['modules/chat/entry.js','home-quick-tools.js','modules/chat/call-ui.js'])await page.addScriptTag({path:path.join(repo,file)});
+    const tools=page.locator('#wfHomeQuickTools'),chat=tools.locator('#wfMarkChatButton'),cad=tools.locator('[data-quick-route=cad]');
+    const alert=tools.locator('.wf-home-tool-alert'),sender=alert.locator('.wf-home-tool-alert-sender'),excerpt=alert.locator('.wf-home-tool-alert-excerpt');
+    const show=alert.locator('.wf-home-tool-alert-open'),dismiss=alert.locator('.wf-home-tool-alert-close');
+    await chat.waitFor();assert.equal(await cad.isVisible(),true);
+    assert.equal(await page.evaluate(()=>fixture.requests.length),0);
+    await page.evaluate(()=>{fixture.add('5','نور','موعد مراجعة الطلب الساعة ١١ <img src=x>');fixture.emit('push');});
+    await alert.waitFor();assert.equal(await cad.isVisible(),false);assert.equal(await chat.isVisible(),false);
+    assert.equal(await sender.innerText(),'نور');assert.match(await excerpt.innerText(),/موعد مراجعة الطلب/);assert.equal(await excerpt.locator('img').count(),0);
+    assert.equal(await tools.evaluate(element=>element.scrollWidth<=element.clientWidth),true);
+    assert.equal(await alert.evaluate(node=>getComputedStyle(node).animationName),motion==='reduce'?'none':'wf-home-tool-alert-in');
+    for(const target of [show,dismiss]){const box=await target.boundingBox();assert.ok(box.width>=44&&box.height>=44,JSON.stringify(box));}
+    await dismiss.focus();await page.keyboard.press('Enter');await cad.waitFor();
+    assert.equal(await chat.evaluate(node=>document.activeElement===node),true);
+    assert.equal(await page.evaluate(()=>fixture.entries[0].read),undefined,'dismiss restores shortcuts without marking the message read');
+    await page.evaluate(()=>{fixture.add('6','ريم','الرسم جاهز.');fixture.emit('push');});
+    await page.waitForFunction(()=>document.querySelector('.wf-home-tool-alert-sender').textContent==='ريم');
+    if(process.env.CHAT_SCREENSHOT_DIR)await tools.screenshot({path:path.join(process.env.CHAT_SCREENSHOT_DIR,'home-chat-alert-'+width+'.png')});
+    await show.click();assert.equal(await page.evaluate(()=>fixture.opened[0].params.messageId),'6');
+    await page.evaluate(()=>fixture.back());await cad.waitFor();assert.equal(await alert.isVisible(),false);
+    await page.evaluate(()=>{fixture.add('7','سامر','تم تعديل المقاس');fixture.emit('push');});
+    await alert.waitFor();
+    await page.evaluate(()=>WFChatEntry.acknowledgeRead(fixture.session(),fixture.roomId,'7'));
+    await cad.waitFor();assert.equal(await alert.isVisible(),false);
+    await page.evaluate(()=>{
+      const f=fixture;
+      f.call={id:crypto.randomUUID(),roomId:f.roomId,kind:'video',status:'ringing',callerId:f.peer,
+        participants:[{id:f.actor.id,status:'invited'},{id:f.peer,name:'ياسمين'}],expiresAt:new Date(Date.now()+10000).toISOString()};
+      f.callView=WFChatCallUI.mount({container:document.body,api:{getSession:f.session,can:()=>f.allowed}});
+      f.showCall(f.call);
+    });
+    await alert.waitFor();assert.equal(await alert.getAttribute('data-kind'),'video');assert.equal(await sender.innerText(),'ياسمين');
+    const callDialog=page.locator('dialog.wf-calling-panel');
+    assert.equal(await callDialog.evaluate(node=>node.open),false,'the inline offer leaves the dashboard interactive');
+    await page.clock.fastForward(11000);await cad.waitFor();assert.equal(await alert.isVisible(),false);
+    await page.evaluate(()=>{const f=fixture;f.call={...f.call,id:crypto.randomUUID(),expiresAt:new Date(Date.now()+20000).toISOString()};f.showCall(f.call);});
+    await alert.waitFor();await show.click();
+    assert.equal(await callDialog.evaluate(node=>node.open),true,'opening the offer reuses the actual call dialog');
+    assert.equal(await page.evaluate(()=>fixture.opened.at(-1).params.callId===fixture.call.id),true);
+    await page.evaluate(()=>{fixture.showCall(null);fixture.back();});await cad.waitFor();
+    await page.evaluate(()=>{fixture.waitId='8';fixture.add('8','حساب قديم','محتوى لا يظهر بعد تغيير الحساب');fixture.emit('push');});
+    await page.waitForFunction(()=>typeof fixture.resolveRequest==='function');
+    await page.evaluate(()=>{fixture.actor={...fixture.actor,id:crypto.randomUUID()};fixture.entries=[];fixture.emit('access');fixture.resolveRequest();});
+    await page.waitForFunction(()=>!document.querySelector('#wfHomeQuickTools').hasAttribute('data-quick-alert'));
+    assert.doesNotMatch(await tools.innerText(),/حساب قديم|محتوى لا يظهر/);
+    await page.evaluate(()=>{
+      const f=fixture;f.native=true;f.messages.set('9',{id:'9',roomId:f.roomId,author:'رنا',authorId:f.peer,text:'معاينة عبر التطبيق'});
+      f.rooms=[{id:f.roomId,unread:1,last:{id:'9',incoming:true,at:new Date().toISOString()}}];f.emit('push');
+    });
+    await page.clock.fastForward(5000);await alert.waitFor();assert.equal(await sender.innerText(),'رنا');
+    await page.evaluate(()=>{document.documentElement.dataset.wfAccountState='locked';});
+    await alert.waitFor({state:'hidden'});assert.equal(await sender.textContent(),'');
+    await page.close();
+  }
+});

@@ -1343,7 +1343,7 @@ dialog.cad-room-viewer{position:fixed;inset:0;margin:auto;padding:0;width:min(96
   overflow: hidden;
   border: 1px solid var(--cad-category-edge);
   border-radius: clamp(13px,1.6vw,20px);
-  background: color-mix(in srgb,var(--cad-category-tint) 66%,transparent);
+  background: transparent;
   color: var(--text,var(--cad-ink));
   font: inherit;
   text-align: start;
@@ -1355,7 +1355,7 @@ dialog.cad-room-viewer{position:fixed;inset:0;margin:auto;padding:0;width:min(96
   place-items: center;
   min-inline-size: 0;
   aspect-ratio: 2.35;
-  background: #fff;
+  background: transparent;
 }
 .cad-category-art img {
   grid-area: 1 / 1;
@@ -1375,6 +1375,7 @@ dialog.cad-room-viewer{position:fixed;inset:0;margin:auto;padding:0;width:min(96
   padding: 9px clamp(10px,1.35vw,18px);
   min-block-size: 44px;
   border-block-start: 1px solid var(--cad-category-edge);
+  background: color-mix(in srgb,var(--cad-category-tint) 66%,transparent);
 }
 .cad-category-caption > svg {
   box-sizing: border-box;

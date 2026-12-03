@@ -14,7 +14,7 @@ async function fixture(t,{width=1100,height=850,language='en',capability=false,c
   const errors=[];page.on('pageerror',e=>errors.push(e.message));t.after(()=>assert.deepEqual(errors,[]));
   await page.route('https://cad.invalid/**',route=>{
     const name=new URL(route.request().url()).pathname.slice(1);
-    if(/^assets\/cad-home\/[a-z-]+\.webp$/.test(name))return route.fulfill({path:path.join(root,name)});
+    if(/^assets\/cad-home\/[a-z-]+\.webp$/.test(name)||name==='assets/cad-home/workspace-geometry.svg')return route.fulfill({path:path.join(root,name)});
     if(/^assets\/cad-materials\/[a-z-]+\.jpg$/.test(name))return route.fulfill({path:path.join(root,name)});
     if([...scripts,'ui-identity.css','cad-room-ar.mjs','modules/cad/render-direction.mjs','cad-entry.js','cad-assembly-tools.mjs','cad-seating-preview.mjs','cad-turntable.mjs','cad-sofa-workshop.mjs','mark-designer/web/step-browser.js','mark-designer/web/catalogue-lookup.js','cad-workspace.css','cad-photo-ui.css','cad-face-sketch.mjs','cad-custom-finish.mjs','cad-furniture-finishes.mjs','cad-materials.mjs','cad-sheet-layout.mjs','cad-photo-extrusion.mjs','cad-photo-perspective.mjs','cad-perspective-worker.js','cad-parts-catalog.mjs','cad-design-command.mjs','cad-vector-ui.mjs','cad-vector-worker.js','cad-vector-ui.css','vendor/opencv-4.10/opencv.js','assets/mark-face.svg','assets/cad-mark-welcome.svg','assets/cad-wood-table.jpg','cad-glb.mjs','vendor/earcut/earcut.mjs'].includes(name))return route.fulfill({path:path.join(root,name),...(/\.(mjs|js)$/.test(name)?{contentType:'text/javascript'}:{})});
     if(name)return route.abort();
@@ -2618,7 +2618,7 @@ test('seating tools keep the preview while retrieving a public reference and exp
   await dialog.locator('.catalogue-lookup a[href$="/O44/"]').waitFor();assert.equal(searches,1);
 });
 
-test('furniture home cards keep white photos and open full category pages on phones, tablets and desktops',async t=>{
+test('furniture home cards show transparent photos over workspace geometry and open full category pages',async t=>{
   const ids=['sofa','bedroom','chairs','coffee-table','dresser','tv-stand'];
   const example={sofa:'arm-foam',bedroom:'headboard',chairs:'back-splat','coffee-table':'table-apron',dresser:'console-skirt','tv-stand':'cable-comb'};
   const localizedSofa={ar:'كنب',en:'Sofas',tr:'Kanepeler',fr:'Canapés',ru:'Диваны'};
@@ -2635,22 +2635,28 @@ test('furniture home cards keep white photos and open full category pages on pho
     assert.equal(await cards.first().evaluate(n=>getComputedStyle(n).direction),language==='ar'?'rtl':'ltr');
     await page.addStyleTag({url:'https://cad.invalid/ui-identity.css'});
     const paint=()=>cards.first().evaluate(n=>[getComputedStyle(n).color,getComputedStyle(n).backgroundColor]);
-    async function assertWhitePhotos(){
-      const images=await cards.locator('.cad-category-art').evaluateAll(nodes=>nodes.map(n=>{
+    async function assertTransparentPhotos(){
+      const images=await page.locator('.cad-category-card,.cad-category-art').evaluateAll(nodes=>nodes.map(n=>{
         const style=getComputedStyle(n);
         return [style.backgroundColor,style.backgroundImage];
       }));
-      assert.ok(images.every(([color,image])=>color==='rgb(255, 255, 255)'&&image==='none'));
+      assert.ok(images.every(([color,image])=>color==='rgba(0, 0, 0, 0)'&&image==='none'));
+      const geometry=await page.locator('.cad-stage').evaluate(node=>{
+        const style=getComputedStyle(node,'::before');
+        return [style.maskImage||style.webkitMaskImage,style.opacity];
+      });
+      assert.match(geometry[0],/workspace-geometry\.svg/);
+      assert.ok(Number(geometry[1])>0);
       const edges=await cards.locator('.cad-category-caption').evaluateAll(nodes=>nodes.map(n=>{
         const style=getComputedStyle(n);
         return [style.borderInlineStartWidth,style.borderInlineEndWidth,getComputedStyle(n,'::before').content];
       }));
       assert.ok(edges.every(([start,end,stripe])=>start===end&&(stripe==='none'||stripe==='normal')));
     }
-    await assertWhitePhotos();
+    await assertTransparentPhotos();
     const light=await paint();
     await page.evaluate(()=>document.documentElement.dataset.theme='dark');
-    assert.notDeepEqual(await paint(),light);await assertWhitePhotos();
+    assert.notDeepEqual(await paint(),light);await assertTransparentPhotos();
     assert.equal(await page.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue('--card').trim()),'#1a2533');
     for(const id of ids){
       const card=page.locator('button.cad-category-card[data-cad-category="'+id+'"]');
@@ -2769,6 +2775,63 @@ test('dresser section opens separate editors for a 1400 by 900 mm console and a 
       await page.locator('#page-cad').screenshot({path:process.env.CAD_CONSOLE_SAMPLE});
     }
   }
+});
+
+test('the wall mirror retains its frame and shows a studio reflection that follows the 3D camera',async t=>{
+  const page=await fixture(t,{width:390,height:844,language:'ar',canvasRoute:true,drawerOpen:false});
+  await page.addStyleTag({url:'https://cad.invalid/ui-identity.css'});
+  await page.locator('.cad-category-card[data-cad-category=dresser]').tap();
+  await page.locator('.cad-category-page:not([hidden]) [data-cad-action=wallMirror]').tap();
+  const dialog=page.locator('dialog[open]');
+  const thumb=dialog.locator('[data-furniture-preview=wallMirror] canvas');
+  await thumb.locator('..').waitFor();
+  await page.waitForFunction(()=>document.querySelector('dialog[open] [data-furniture-preview=wallMirror] canvas')?.dataset.renderedParts==='5');
+  const thumbnail=await thumb.evaluate(canvas=>{
+    const rgba=canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data;
+    let bright=0,silver=0,walnut=0;
+    for(let i=0;i<rgba.length;i+=4){
+      const [r,g,b,a]=rgba.subarray(i,i+4);
+      if(a!==255)continue;
+      if(b>g&&g>r){silver++;if(r>200)bright++;}
+      if(r>g+16&&g>b+12)walnut++;
+    }
+    return {bright,silver,walnut};
+  });
+  assert.ok(thumbnail.silver>800&&thumbnail.bright>80&&thumbnail.walnut>300,JSON.stringify(thumbnail));
+  if(process.env.CAD_MIRROR_CAPTURE)await page.screenshot({path:path.join(process.env.CAD_MIRROR_CAPTURE,'markcad-mirror-dimensions-390.png')});
+  await dialog.locator('[data-cad-action=apply]').tap();
+  const scene=page.locator('.cad-orbit-surface'),glass=scene.locator('[data-mirror-surface]');
+  const structure=()=>scene.evaluate(svg=>new Set([...svg.querySelectorAll('[data-scene-part]')].map(group=>group.dataset.scenePart)).size);
+  await chooseView(page,'photo3d');
+  await glass.waitFor();
+  assert.equal(await structure(),5);
+  assert.equal(await glass.getAttribute('data-solid-face'),'top');
+  const spot=()=>scene.locator('pattern[id*="-mirror-"] > g').getAttribute('transform');
+  const front=await spot();
+  assert.equal(await glass.count(),1);
+  assert.match(await glass.getAttribute('fill'),/^url\(#.*-mirror-/);
+  const painted=await glass.screenshot();
+  const reflectedTones=await glass.evaluate(async (_,encoded)=>{
+    const image=new Image();image.src='data:image/png;base64,'+encoded;await image.decode();
+    const canvas=document.createElement('canvas');canvas.width=image.width;canvas.height=image.height;
+    const ctx=canvas.getContext('2d');ctx.drawImage(image,0,0);
+    return [.22,.5,.77].map(y=>ctx.getImageData(Math.round(image.width*.51),Math.round(image.height*y),1,1).data[0]);
+  },painted.toString('base64'));
+  assert.ok(Math.max(...reflectedTones)-Math.min(...reflectedTones)>45,JSON.stringify(reflectedTones));
+  await scene.press('ArrowRight');
+  assert.notEqual(await spot(),front);
+  await scene.press('Home');
+  assert.equal(await spot(),front);
+  for(let i=0;i<8;i++)await scene.press('ArrowRight');
+  assert.equal(await glass.count(),0);
+  await scene.press('Home');
+  assert.equal(await glass.count(),1);
+  if(process.env.CAD_MIRROR_CAPTURE)await page.screenshot({path:path.join(process.env.CAD_MIRROR_CAPTURE,'markcad-mirror-3d-390.png')});
+  await chooseView(page,'realisticView');
+  await glass.waitFor();
+  assert.equal(await structure(),5);
+  assert.equal(await glass.locator('..').locator('[data-light]').getAttribute('fill'),'none');
+  if(process.env.CAD_MIRROR_CAPTURE)await page.screenshot({path:path.join(process.env.CAD_MIRROR_CAPTURE,'markcad-mirror-studio-390.png')});
 });
 
 test('six furniture home photographs decode with opaque subjects and transparent surrounds',async t=>{

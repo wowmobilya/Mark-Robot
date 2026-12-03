@@ -382,6 +382,13 @@ test('founder can provision, scan the owner setup URL, and save a plan in mobile
     assert.equal(await homePage.getByRole('heading',{name:'Mark Admin'}).count(),0);
     await homePage.locator('.platform-home-directory').getByText('No company records on this page').waitFor();
     await homePage.locator('.platform-server-robot').waitFor();
+    const serviceNav=homePage.getByRole('navigation',{name:'Services and resources'});
+    await serviceNav.getByRole('button',{name:'Database and storage'}).click();
+    assert(await homePage.locator('.platform-server-readings').evaluate(details=>details.open));
+    await serviceNav.getByRole('button',{name:'Provider usage'}).click();
+    assert(await homePage.locator('.platform-provider-usage h4').evaluate(heading=>heading===document.activeElement));
+    assert.equal(await serviceNav.getByRole('link',{name:'Call relay'}).getAttribute('href'),'#calls');
+    await homePage.locator('.platform-server-readings').evaluate(details=>{details.open=false;});
     for(const width of [320,390,768,1024,1280,1440,1920]){
       await page.setViewportSize({width,height:844});
       const layout=await homePage.evaluate(el=>({display:getComputedStyle(el).display,columns:getComputedStyle(el).gridTemplateColumns.split(' ').length,overflow:document.documentElement.scrollWidth>innerWidth,

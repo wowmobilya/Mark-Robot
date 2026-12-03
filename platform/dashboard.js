@@ -1646,6 +1646,39 @@
     window.WFPlatformShell?.mount({state,companies,menu,links,preferences:preferred});
     window.WFPlatformAnalytics?.mount({host:panels.home,state,request,language:lang.value,
       billingNotice:()=>hostingBilling?.notice?.(),noticePreferences:()=>serverRobot?.noticePreferences?.()});
+    const serviceLabels={
+      ar:['الخدمات والموارد','قاعدة البيانات والتخزين','استهلاك المزوّدين','خادم المكالمات'],
+      en:['Services and resources','Database and storage','Provider usage','Call relay'],
+      tr:['Hizmetler ve kaynaklar','Veritabanı ve depolama','Sağlayıcı kullanımı','Çağrı aktarma'],
+      fr:['Services et ressources','Base et stockage','Usage des fournisseurs','Relais d’appels'],
+      ru:['Сервисы и ресурсы','База и хранилище','Расход у провайдеров','Ретранслятор звонков']
+    }[lang.value]||['Services and resources','Database and storage','Provider usage','Call relay'];
+    const serviceNav=el('nav'),serviceTitle=el('h4',serviceLabels[0]);
+    serviceNav.className='platform-home-services';
+    serviceTitle.id='platform-home-services-title';
+    serviceNav.setAttribute('aria-labelledby',serviceTitle.id);
+    serviceNav.append(serviceTitle);
+    for(const [caption,selector] of [[serviceLabels[1],'.platform-project-resources h5'],[serviceLabels[2],'.platform-provider-usage h4']]){
+      if(!panels.home.querySelector(selector))continue;
+      const button=el('button',caption);
+      button.type='button';
+      button.onclick=()=>{
+        const heading=panels.home.querySelector(selector);
+        if(!heading)return;
+        const disclosure=heading.closest('details');
+        if(disclosure)disclosure.open=true;
+        heading.tabIndex=-1;
+        heading.focus({preventScroll:true});
+        heading.scrollIntoView({block:'center',behavior:'instant'});
+      };
+      serviceNav.append(button);
+    }
+    if(links.calls){
+      const relayLink=el('a',serviceLabels[3]);
+      relayLink.href=links.calls.getAttribute('href');
+      serviceNav.append(relayLink);
+    }
+    if(serviceNav.childElementCount>1)hero.querySelector('.platform-server-robot-head')?.after(serviceNav);
     showDestination();
   }
   let submittedWorkspace='',ownerApproval=null,approvalTimer=null;

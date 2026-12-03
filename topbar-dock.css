@@ -13,6 +13,7 @@
  html.wf-section-mode body #page-settings>.sct-sticky-header,
  html.wf-section-mode body #page-quick-barcode #qblPhase1>.sct-sticky-header {padding-block:12px!important;}
  html body .navbar .wf-topbar-title {display:none!important;}
+ html body .navbar .wf-header-controls {transition:none!important;}
  html body .page .wf-heading-row {grid-template-columns:48px minmax(0,1fr) 48px!important;min-height:48px;}
  html body .navbar .wf-header-controls :is(#desktopSidebarToggle,#headerSettingsBtn,#themeBtn),
  html.wf-section-mode body #mainContent .page .sct-back-btn {
@@ -21,7 +22,9 @@
   padding:0!important;border-radius:16px!important;background:var(--card)!important;
   color:var(--ui-accent)!important;border:1px solid var(--border)!important;
   box-shadow:0 0 0 6px var(--bg),0 3px 9px rgba(33,86,107,.14)!important;
-  transition:transform .12s cubic-bezier(.22,.74,.3,1)!important;
+  /* A transform transition would carry the hidden toolbar's centering offset
+     into the dashboard grid, moving the live button out of its hit area. */
+  transition:none!important;
  }
  html body .navbar .wf-header-controls :is(#desktopSidebarToggle,#headerSettingsBtn,#themeBtn)::after,
  html.wf-section-mode body #mainContent .page .sct-back-btn::after {

@@ -1,4 +1,4 @@
-import {finishes} from './cad-materials.mjs';
+import {finishes} from './cad-materials.mjs?v=442';
 import earcut from './vendor/earcut/earcut.mjs';
 import {sketchWorldPoints} from './cad-face-sketch.mjs';
 
@@ -41,7 +41,7 @@ export function makeMaterialGlb(outline, thickness, material, textureBytes, face
   pos.forEach((v,i)=>{const axis=i%3;min[axis]=Math.min(min[axis],v);max[axis]=Math.max(max[axis],v);});
   const channel=i=>{const n=parseInt(finish.color.slice(i,i+2),16)/255;return n<=.04045?n/12.92:((n+.055)/1.055)**2.4;};
   const color=textureBytes?[1,1,1,1]:[channel(1),channel(3),channel(5),1];
-  const pbr={baseColorFactor:color,metallicFactor:0,roughnessFactor:finish.roughness};
+  const pbr={baseColorFactor:color,metallicFactor:finish.metallic??0,roughnessFactor:finish.roughness};
   const gltf={asset:{version:'2.0',generator:'Mark CAD'},scene:0,scenes:[{nodes:[0]}],nodes:[{mesh:0}],
     meshes:[{primitives:[{attributes:{POSITION:0,TEXCOORD_0:1},indices:2,material:0}]}],
     materials:[{name:material,pbrMetallicRoughness:pbr}],bufferViews:views,accessors:[

@@ -29,5 +29,33 @@
     orbitAnimations.set(marker,motion);
   }
 
-  window.WFNavigationMotion = Object.freeze({drawerAccent, moveDockMarker});
+  // Connect matching artwork while its button stays in the final hit area.
+  const glyphAnimations = new Map();
+  function glyphBox(icon) {
+    if (!enabled() || !icon?.getClientRects().length) return null;
+    return icon.getBoundingClientRect();
+  }
+  function handoffGlyph(icon, origin) {
+    if (!icon || !origin) return null;
+    glyphAnimations.get(icon)?.cancel();
+    const box = glyphBox(icon);
+    if (!box?.width || !box.height || !icon.animate) return null;
+    const limit = value => Math.max(-4, Math.min(4, value));
+    const x = limit(origin.left + origin.width / 2 - box.left - box.width / 2);
+    const y = limit(origin.top + origin.height / 2 - box.top - box.height / 2);
+    const animation = icon.animate([
+      {translate:x + 'px ' + y + 'px', scale:'.86', opacity:.62},
+      {translate:'0px 0px', scale:'1', opacity:1}
+    ], window.WFTurn?.current().timing || {duration:110, easing:'ease-out'});
+    glyphAnimations.set(icon, animation);
+    const clear = () => { if (glyphAnimations.get(icon) === animation) glyphAnimations.delete(icon); };
+    animation.finished.then(clear, clear);
+    return box;
+  }
+  function stopReducedGlyphs() {
+    if (!enabled()) for (const animation of glyphAnimations.values()) animation.cancel();
+  }
+  motion.addEventListener('change', stopReducedGlyphs);
+  new MutationObserver(stopReducedGlyphs).observe(document.documentElement, {attributes:true,attributeFilter:['data-wf-motion']});
+  window.WFNavigationMotion = Object.freeze({drawerAccent, moveDockMarker, glyphBox, handoffGlyph});
 })();

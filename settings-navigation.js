@@ -112,6 +112,7 @@
      if (dialog.open && restore.getAttribute('aria-hidden') === 'false') dialog.close();
    }).observe(restore, {attributes: true, attributeFilter: ['aria-hidden']});
  }
+ let returnGlyphOrigin = null;
  const sections = {
    company: ['بيانات الشركة والشعار', 'Company details and logo', 'Şirket bilgileri ve logo', 'Coordonnées et logo', 'Данные компании и логотип'],
    bank: ['الحسابات البنكية وIBAN', 'Bank accounts and IBAN', 'Banka hesapları ve IBAN', 'Comptes bancaires et IBAN', 'Банковские счета и IBAN'],
@@ -210,7 +211,10 @@
      if (actions) actions.hidden = !saveSections.has(key);
      if (!dialog.open) {
        dialog.inert = false;
+       const motion = window.WFNavigationMotion;
+       const origin = motion?.glyphBox(opener.querySelector('.wf-ui-icon,svg'));
        dialog.showModal();
+       returnGlyphOrigin = motion?.handoffGlyph(titleSymbol, origin);
      }
      placeNavigation();
      content.scrollTop = 0;
@@ -227,7 +231,10 @@
    if (dialog.open) return;
    panelAnimation?.cancel(); panelAnimation = null;
    placeNavigation();
-   if (page.classList.contains('active')) opener?.focus({preventScroll:true});
+   if (page.classList.contains('active')) {
+     opener?.focus({preventScroll:true});
+     window.WFNavigationMotion?.handoffGlyph(opener?.querySelector('.wf-ui-icon,svg'), returnGlyphOrigin);
+   }
  });
  const original=window.switchTab;
  window.switchTab=function(key){
@@ -244,7 +251,13 @@
  };
  // The directory retains normal navigation. Save styling belongs only to an
  // open editor, including when browser Back/Forward changes the active page.
- function syncPage(){if(dialog.open && !page.classList.contains('active')) dialog.close();document.documentElement.classList.toggle('wf-settings-open',page.classList.contains('active')&&dialog.open);}
+ function syncPage(){
+   const active=page.classList.contains('active');
+   if(dialog.open && !active) dialog.close();
+   document.documentElement.classList.toggle('wf-settings-open',active && dialog.open);
+   // Put the shared dock back at its anchor before the next paint.
+   if(!dialog.open && nav?.parentNode===dialog) placeNavigation();
+ }
  new MutationObserver(syncPage).observe(page,{attributes:true,attributeFilter:['class']});
  new MutationObserver(syncPage).observe(dialog,{attributes:true,attributeFilter:['open']});
  page.classList.add('wf-settings-inline-ready');syncPage();

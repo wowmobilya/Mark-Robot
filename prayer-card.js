@@ -102,6 +102,9 @@
   mark.innerHTML='<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 54h46M16 54V34h32v20M19 34c0-9 9-11 13-18 4 7 13 9 13 18M28 54v-8a4 4 0 0 1 8 0v8M9 50V22l3-7 3 7v7M49 29v-7l3-7 3 7v28M33 7a5 5 0 1 0 5 6 5 5 0 0 1-5-6Z"/></svg>';
   const title=el('strong');title.id='wfPrayerTitle';
   const line=el('span'),next=el('b'),open=el('button');open.type='button';open.className='btn';
+  const settingsOpen=doc.getElementById('wfPrayerSettingsOpen');
+  open.setAttribute('aria-haspopup','dialog');
+  if(settingsOpen){settingsOpen.hidden=false;settingsOpen.setAttribute('aria-haspopup','dialog');}
   const heading=el('div');heading.className='wf-prayer-heading';heading.append(mark,title);
   const remaining=el('small'),progress=el('progress');remaining.className='wf-prayer-remaining';
   progress.max=1;progress.className='wf-prayer-progress';progress.setAttribute('aria-hidden','true');
@@ -196,6 +199,7 @@
   }
   function render(){
     title.textContent=t('title');open.textContent=t('open');open.disabled=!scope;
+    if(settingsOpen){settingsOpen.textContent=t('open');settingsOpen.disabled=!scope;}
     line.textContent=config?t('next'):t('setup');nextAt=0;progress.hidden=true;
     if(!config){next.textContent='';remaining.hidden=true;return;}
     const now=Date.now();
@@ -241,7 +245,7 @@
     return group;
   }
   const valueOf=group=>group.querySelector('input:checked')?.value;
-  function settings(){
+  function settings(trigger){
     if(!scope||storeId()!==scope||modal)return;
     const owner=scope,dialog=el('dialog');modal=dialog;dialog.className='wf-prayer-settings';
     const header=el('header'),heading=el('h2',t('title')),close=el('button','×');
@@ -396,14 +400,12 @@
     dialog.append(preview,location,mode,sources,fileField,morning,credit,listen,hint,notify,status,footer);
     dialog.addEventListener('close',()=>{stopAudio();updatePreview=null;
       audio.removeEventListener('play',syncListen);audio.removeEventListener('pause',syncListen);audio.removeEventListener('ended',syncListen);
-      dialog.remove();modal=null;scheduleTimers();if(!open.disabled&&storeId()===owner)open.focus();});
+      dialog.remove();modal=null;scheduleTimers();
+      if(!trigger.disabled&&storeId()===owner)trigger.focus({preventScroll:true});});
     doc.body.append(dialog);dialog.showModal();show();scheduleTimers();
   }
-  open.onclick=event=>{event.stopPropagation();settings();};
-  face.addEventListener('click',event=>{
-    if(event.target.closest('button')||face.inert||!root.getSelection()?.isCollapsed)return;
-    event.stopPropagation();settings();
-  });
+  open.onclick=event=>{event.stopPropagation();if(!face.inert)settings(open);};
+  if(settingsOpen)settingsOpen.onclick=()=>settings(settingsOpen);
   new MutationObserver(()=>{if(scope!==storeId())reload();else render();}).observe(doc.documentElement,{attributes:true,attributeFilter:['lang','data-wf-account-state']});
   root.addEventListener('wf-account-access-change',()=>{if(scope!==storeId())reload();});
   root.addEventListener('storage',e=>{if(e.key===scope)reload();});

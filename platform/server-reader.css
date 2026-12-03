@@ -5,7 +5,13 @@
 .wf-guide-reader-tools button,.wf-guide-reader-tools select{font:inherit;min-block-size:2.75rem;min-inline-size:2.75rem;max-inline-size:100%}
 .wf-guide-reader-tools input[type=checkbox]{inline-size:1.15rem;block-size:1.15rem}
 .wf-guide-reader-tools output{font-variant-numeric:tabular-nums;min-inline-size:3em;text-align:center}
-.wf-guide-reader :focus-visible{outline:3px solid #328578;outline-offset:2px}
+.wf-guide-reader :focus-visible{outline:3px solid var(--ui-accent,#3f7c94);outline-offset:2px}
+.wf-guide-reader-tools button[aria-pressed=true]{border-color:var(--ui-accent,#3f7c94);background:var(--ui-soft,#eaf1f5);color:var(--text,#243247)}
+.wf-guide-reader[data-focus] .wf-reader-style{display:none}
+.wf-guide-reader[data-focus] .wf-guide-reader-panel{max-block-size:min(81dvh,65rem)}
+.wf-guide-reader[data-spacing=tight] article{line-height:1.55}
+.wf-guide-reader[data-spacing=spacious] article{line-height:2.15}
+.wf-reader-progress{display:block;inline-size:100%;block-size:4px;border:0;border-radius:0;accent-color:var(--ui-accent,#3f7c94)}
 .wf-guide-reader-panel{max-block-size:min(74vh,60rem);overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
 .wf-guide-reader-sheet{padding:clamp(.65rem,2vw,1.7rem);min-inline-size:0}
 .wf-guide-reader-sheet article{box-sizing:border-box;margin:auto;padding:clamp(.85rem,3.5vw,2.6rem);max-inline-size:56rem;font-size:var(--wf-reader-size,1rem);line-height:1.85;overflow-wrap:anywhere}

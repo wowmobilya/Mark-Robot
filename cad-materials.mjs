@@ -12,6 +12,7 @@ export const finishes = Object.freeze({
   foam: {color:'#dadeae',roughness:.92,tile:[50,50],procedural:true},
   walnut: {color:'#765039',roughness:.8,tile:[50,50],procedural:true},
   stone: {color:'#b5b3b0',roughness:.8,tile:[50,50],procedural:true},
+  mirror: {color:'#f4f8fb',roughness:.08,metallic:.98,tile:[1000,1000],procedural:true},
   custom: {color:'#ada9a3',roughness:.62,tile:[350,350]}
 });
 
@@ -37,7 +38,15 @@ export function createMaterialPainter(defs, {prefix,key,image,vertices,width,hei
   const pattern=node('pattern',{id:master,width:w,height:h,patternUnits:'userSpaceOnUse',patternContentUnits:'userSpaceOnUse'});
   pattern.append(node('rect',{width:w,height:h,fill:color}));
   if(image)pattern.append(node('image',{href:image,width:w,height:h,preserveAspectRatio:'none'}));
-  else if(key!=='foam') {
+  else if(key==='mirror') {
+    const reflectedLight=node('linearGradient',{id:prefix+'-reflection',x1:'0%',y1:'5%',x2:'100%',y2:'90%'});
+    for(const [offset,shade] of [['0%','#718698'],['35%','#a5bac9'],['48%','#eaf4fa'],['64%','#d4e3eb'],['100%','#8fa4b4']]){
+      reflectedLight.append(node('stop',{offset,'stop-color':shade}));
+    }
+    const reflectedWindow=node('path',{d:`M${w*.15} 0h${w*.32}l${w*.26} ${h}h-${w*.32}z`,fill:'#eff8fd',opacity:.48});
+    pattern.append(node('rect',{width:w,height:h,fill:'url(#'+prefix+'-reflection)'}),reflectedWindow);
+    defs.append(reflectedLight);
+  } else if(key!=='foam') {
     const path=key==='stone'?'M0 15 17 20 32 11 50 16 M0 37 24 32 50 37':'M0 11 Q15 4 29 10T50 11 M0 30 Q14 24 30 30T50 30';
     pattern.append(node('path',{d:path,fill:'none',stroke:key==='stone'?'#77766e':key==='plywood'?'#9c744a':'#432e23','stroke-width':1.2,opacity:.58}));
   }

@@ -133,7 +133,7 @@
     let surface,board,inspector,takeoff,partList,status,toolsRow,traceActions,recipeBox,projectInput,info,docState,files,unitBox,homeWidth=1,viewHost,viewSwitch;
     let previewShare=54,modelFocus=false,finishCatalog,finishRequest;
     function loadDrawingFinishes(){
-      if(!finishRequest)finishRequest=import(new URL('cad-materials.mjs?v=371',scriptBase))
+      if(!finishRequest)finishRequest=import(new URL('cad-materials.mjs?v=442',scriptBase))
         .then(module=>{finishCatalog=module.finishes;if(alive&&currentView===2)paint();}).catch(()=>{});
     }
     let currentView=2,viewSequence=0,planeDraftActive=false,solidCamera=null,parkedPreview=null;
@@ -1217,7 +1217,7 @@
       function draw(parts){
         const version=++revision;figure.hidden=true;
         if(!parts?.length)return;
-        import(new URL('cad-seating-preview.mjs?v=405',scriptBase)).then(({drawFurnitureThumbnail})=>{
+        import(new URL('cad-seating-preview.mjs?v=442',scriptBase)).then(({drawFurnitureThumbnail})=>{
           if(version!==revision||!figure.isConnected)return;
           drawFurnitureThumbnail(canvas,core,parts);figure.hidden=false;
         }).catch(()=>{});
@@ -1544,7 +1544,7 @@
         const stillCurrent=()=>guard()&&captured===epoch&&control.isConnected;
         if(!stillCurrent())return;
         try{
-          const [movie,geometry]=await Promise.all([import(new URL('cad-assembly-video.mjs?v=426',scriptBase)),import(new URL('cad-seating-preview.mjs?v=405',scriptBase))]);
+          const [movie,geometry]=await Promise.all([import(new URL('cad-assembly-video.mjs?v=426',scriptBase)),import(new URL('cad-seating-preview.mjs?v=442',scriptBase))]);
           if(!stillCurrent())return;
           const parts=getParts().map(p=>({...p,thickness:p.thickness??18})),solid=geometry.createSeatingPreview({element:el('canvas'),core});
           try{solid.setParts(parts);movie.openAssemblyVideo({parts,title:project.name,lang,guard:stillCurrent,dispose:()=>solid.destroy(),makePainter:canvas=>{
@@ -2223,7 +2223,7 @@
         const current=()=>ticket===previewRequest&&dialog.open&&guard();
         try{
           if(!solid){
-            const module=await import(new URL('cad-seating-preview.mjs?v=405',scriptBase));
+            const module=await import(new URL('cad-seating-preview.mjs?v=442',scriptBase));
             if(!current())return;solid=module.createSeatingPreview({element:previewCanvas,core});
           }
           if(value===5&&!workshop){
@@ -3141,7 +3141,7 @@
       syncViewNavigation();
       board.style.display='none';info.hidden=true;viewHost.hidden=false;viewHost.replaceChildren();
       const owner=epoch,version=revision;
-      let geometry,library,assemblyTools,loadSequence=++viewSequence;
+      let geometry,library,mirrorShader,assemblyTools,loadSequence=++viewSequence;
       const panel=el('section','cad-inline-preview'),preview=svg('svg',{role:'img','aria-label':t('photo3d')});
       preview.style.cssText='display:block;width:100%;height:300px;background:#e8eff1;border-radius:12px';
       const thickness=field('previewThickness',part.thickness??18,'number',t('photoThickness'));
@@ -3165,7 +3165,7 @@
         commit({...project,parts:project.parts.map(p=>p.id===part.id?next:p)});
       },{primary:true});
       function tileURL(key,image=customImage){
-        const url=library.finishTexture(key,image);
+        const url=library?.finishTexture(key,image);
         return !url||key==='custom'?url:new URL(url,scriptBase).href;
       }
       function updateSelection(){
@@ -3175,7 +3175,7 @@
           const active=key===button.dataset.finishKey;
           button.setAttribute('aria-checked',String(active));button.tabIndex=active?0:-1;
         }
-        applyFinish.disabled=key===(part.finish||'oak')&&(key!=='custom'||customImage===part.finishImage);
+        applyFinish.disabled=key===(part.finish||(core.isMirrorGlass?.(part)?'mirror':'oak'))&&(key!=='custom'||customImage===part.finishImage);
         render();
       }
       function buildLibrary(value){
@@ -3223,7 +3223,12 @@
       const finishControls=el('div','cad-finish-controls');
       finishControls.append(material.label,importFinish,applyFinish,upload);
       appearance.append(swatches,finishControls,light.label);
-      const makeCamera=()=>({partId:selectedAtOpen,yaw:Math.PI/4,pitch:Math.PI/6,zoom:1,panX:0,panY:0});
+      const isMirror=source=>source.finish==='mirror'||core.isMirrorGlass?.(source);
+      const mirrorReference=isMirror(part)?part:(part.furnitureUnit?
+        project.parts.find(source=>source.furnitureUnit?.id===part.furnitureUnit.id&&isMirror(source)):null);
+      const makeCamera=()=>({partId:selectedAtOpen,
+        yaw:mirrorReference?Math.PI-.27-(mirrorReference.pose?.rotation[2]||0)*Math.PI/180:Math.PI/4,
+        pitch:mirrorReference?.pose?.rotation[0]===90?.18:Math.PI/6,zoom:1,panX:0,panY:0});
       if(!solidCamera)solidCamera=makeCamera();
       let camera=solidCamera,isolatedPart=false;
       let visibleFaces=[],draft=null,stroke=null,frame=0;
@@ -3319,7 +3324,7 @@
       const vertices=()=>contour;
       const pieces=(selectedPart?project.parts:[part]).map((source,index)=>{
         const points=core.partVertices(source);
-        return {source,index,points,dims:core.size(source),depth:source.thickness??18,nodes:new Map()};
+        return {source,index,points,mirror:isMirror(source),dims:core.size(source),depth:source.thickness??18,nodes:new Map()};
       });
       const activePiece=pieces.find(piece=>piece.source===part);
       const touchHelp=el('span','cad-muted',t('orbitHint'));
@@ -3591,7 +3596,7 @@
       });
       // Camera events retain the mesh, texture image, and per-face SVG nodes.
       // Panning and zooming need only a new viewBox.
-      const defs=svg('defs'),solidLayer=svg('g'),planeLayer=svg('g');
+      const defs=svg('defs'),solidLayer=svg('g'),planeLayer=svg('g'),mirrors=new Map();
       const faceNodes=activePiece.nodes;
       let sceneCenter,frameSpan,paintedZoom=1,meshDepth=NaN,lastYaw=NaN,lastPitch=NaN,lastIsolated=false,outlinePen=1;
       let lastFinish=null,lastImage=null,lastLight=NaN,lastDraftFace=null;
@@ -3682,9 +3687,9 @@
         const key=material.input.value,image=key==='custom'?customImage:null;
         const newMaterial=initial===5&&(key!==lastFinish||lastImage!==image);
         if(newMaterial){
-          defs.replaceChildren();lastFinish=key;lastImage=image;lastLight=NaN;
+          defs.replaceChildren();mirrors.clear();lastFinish=key;lastImage=image;lastLight=NaN;
           for(const piece of pieces){
-            const finish=piece===activePiece?key:piece.source.finish||'oak';
+            const finish=piece===activePiece?key:piece.source.finish||(piece.mirror?'mirror':'oak');
             piece.painter=library.createMaterialPainter(defs,{prefix:prefix+'-realistic-'+loadSequence+'-'+piece.index,
               key:finish,image:tileURL(finish,piece===activePiece?customImage:piece.source.finishImage),
               vertices:piece.points,width:piece.dims.width,height:piece.dims.height});
@@ -3701,13 +3706,28 @@
             cached.shape.setAttribute('points',points);
             const pen=pieces.length>1&&face.piece===activePiece?outlinePen/13:outlinePen/25;
             if(cached.pen!==pen){cached.shape.setAttribute('stroke-width',pen);cached.pen=pen;}
-            const finish=face.piece===activePiece?key:face.piece.source.finish||'oak';
+            const finish=face.piece===activePiece?key:face.piece.source.finish||(face.piece.mirror?'mirror':'oak');
+            const glass=face.piece.mirror&&(initial!==5||finish==='mirror');
+            const reflection=Boolean(glass&&face.id==='top'&&mirrorShader);
+            let mirrorFill=glass?'#6d818e':null;
+            if(reflection){
+              let mirror=mirrors.get(face.piece);
+              if(!mirror){
+                mirror=mirrorShader.createMirrorSvgPainter(defs,prefix+'-mirror-'+loadSequence+'-'+face.piece.index);
+                mirrors.set(face.piece,mirror);
+              }
+              mirrorFill=mirror.fill(face,camera,face.piece.pose);
+            }
+            if(reflection||cached.reflection){
+              cached.shape.toggleAttribute('data-mirror-surface',reflection);
+              cached.reflection=reflection;
+            }
             // Foam's material tile is a single flat colour, so it needs no per-face UV transform.
-            const fill=face.piece.source.faceColors?.[face.id]||(painter&&finish==='foam'?library.finishes.foam.color:painter?.fill(face,face.piece.depth))||
+            const fill=face.piece.source.faceColors?.[face.id]||mirrorFill||(painter&&finish==='foam'?library.finishes.foam.color:painter?.fill(face,face.piece.depth))||
               library?.finishes[face.piece.source.finish]?.color||(cached.cap?'#cbe0dc':'#81a5a8');
             if(cached.fill!==fill){cached.shape.setAttribute('fill',fill);cached.fill=fill;}
             if(cached.lighting){
-              const lightFill=cached.cap?painter.lighting:'#132323';
+              const lightFill=glass?'none':cached.cap?painter.lighting:'#132323';
               if(cached.lightFill!==lightFill){cached.lighting.setAttribute('fill',lightFill);cached.lightFill=lightFill;}
               cached.lighting.setAttribute('points',points);
             }
@@ -3741,13 +3761,14 @@
         draw.hidden=initial===5;drawFace.hidden=!selectedPart||initial===5;hint.hidden=!!part.thickness;dimensions.hidden=!selectedPart;
         if(!geometry){
           try{
-            [geometry,library]=await Promise.all([import(new URL('cad-face-sketch.mjs?v=350',scriptBase)),
-              initial===5||pieces.some(piece=>piece.source.finish)?import(new URL('cad-materials.mjs?v=371',scriptBase)):null]);
+            [geometry,library,mirrorShader]=await Promise.all([import(new URL('cad-face-sketch.mjs?v=350',scriptBase)),
+              initial===5||pieces.some(piece=>piece.source.finish)?import(new URL('cad-materials.mjs?v=442',scriptBase)):null,
+              pieces.some(piece=>piece.mirror)?import(new URL('cad-seating-preview.mjs?v=442',scriptBase)):null]);
           }
           catch{if(panel.isConnected&&sequence===viewSequence){note.textContent=t('previewUnavailable');}return;}
         }
         if(!alive||!panel.isConnected||sequence!==viewSequence||owner!==epoch||version!==revision||selected!==selectedAtOpen||!guard())return;
-        if(initial===5)buildLibrary(part.finish||'oak');else render();
+        if(initial===5)buildLibrary(part.finish||(core.isMirrorGlass?.(part)?'mirror':'oak'));else render();
         if(renderOnReady&&preview.querySelector('[data-solid-face]')){
           renderOnReady=false;panel.querySelector('[data-cad-action=renderModel]')?.click();
         }
@@ -3770,8 +3791,8 @@
         let file;
         const filename=(part.name||'Mark CAD').replace(/[\\/:*?"<>|]/g,'_');
         if(model){
-          const {makeMaterialGlb}=await import(new URL('cad-glb.mjs?v=399',scriptBase));
-          const key=material.input.value,image=tileURL(key);let textureBytes;
+          const {makeMaterialGlb}=await import(new URL('cad-glb.mjs?v=442',scriptBase));
+          const key=material.input.value||(core.isMirrorGlass?.(part)?'mirror':part.finish||'oak'),image=tileURL(key);let textureBytes;
           if(image){
             const response=await fetch(image);
             if(!response.ok)throw Error('failed');
