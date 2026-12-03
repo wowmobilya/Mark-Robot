@@ -20,8 +20,25 @@ class DeviceTools extends StatelessWidget {
       locale: locale,
       supportedLocales: locales,
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      theme: ThemeData(colorSchemeSeed: const Color(0xff205766), useMaterial3: true),
+      theme: _theme(Brightness.light),
+      darkTheme: _theme(Brightness.dark),
+      themeMode: ThemeMode.system,
       home: _ToolsPage(locale.languageCode, dispatch),
+    );
+  }
+
+  ThemeData _theme(Brightness brightness) {
+    const seed = Color(0xff205766);
+    final scheme = ColorScheme.fromSeed(seedColor: seed, brightness: brightness);
+    const size = Size(48,48);
+    return ThemeData(
+      useMaterial3: true,
+      colorScheme: scheme,
+      scaffoldBackgroundColor: scheme.surface,
+      iconButtonTheme: IconButtonThemeData(style: IconButton.styleFrom(minimumSize: size)),
+      filledButtonTheme: FilledButtonThemeData(style: FilledButton.styleFrom(minimumSize: size)),
+      outlinedButtonTheme: OutlinedButtonThemeData(style: OutlinedButton.styleFrom(minimumSize: size)),
+      textButtonTheme: TextButtonThemeData(style: TextButton.styleFrom(minimumSize: size)),
     );
   }
 }
@@ -72,16 +89,24 @@ class _ToolsState extends State<_ToolsPage> {
   @override
   Widget build(BuildContext context) {
     final hasFile = fileName.isNotEmpty && !busy;
+    final colors=Theme.of(context).colorScheme;
     return Scaffold(
       appBar: AppBar(title: Text(words[0]), actions: [
         IconButton(tooltip: words[7], icon: const Icon(Icons.close), onPressed: () => widget.dispatch('close')),
       ]),
       body: SafeArea(child: ListView(padding: const EdgeInsets.all(16), children: [
         FilledButton.icon(onPressed: busy ? null : () => perform('choose'), icon: const Icon(Icons.folder_open), label: Text(words[1])),
-        if (fileName.isNotEmpty) Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text(fileName)),
+        if (fileName.isNotEmpty) Card.filled(
+          color: colors.secondaryContainer,
+          margin: const EdgeInsets.symmetric(vertical: 10),
+          child: ListTile(
+            leading: Icon(Icons.insert_drive_file_outlined,color:colors.onSecondaryContainer),
+            title: Text(fileName, maxLines: 2, overflow: TextOverflow.ellipsis),
+          ),
+        ),
         Wrap(spacing: 8, children: [
-          for (final pair in const [('open',2),('save',3),('share',4)])
-            OutlinedButton(onPressed: hasFile ? () => perform(pair.$1) : null, child: Text(words[pair.$2])),
+          for (final pair in const [('open',2,Icons.open_in_new),('save',3,Icons.download_outlined),('share',4,Icons.share_outlined)])
+            OutlinedButton.icon(onPressed: hasFile ? () => perform(pair.$1) : null, icon: Icon(pair.$3,size:18),label: Text(words[pair.$2])),
         ]),
         const Divider(height: 32),
         OutlinedButton.icon(onPressed: busy ? null : () => perform('locate'), icon: const Icon(Icons.my_location), label: Text(words[5])),

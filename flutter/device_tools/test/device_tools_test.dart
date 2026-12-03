@@ -14,7 +14,8 @@ void main() {
     ));
     await tester.pumpAndSettle();
     expect(Directionality.of(tester.element(find.text('اختر ملفاً'))), TextDirection.rtl);
-    expect(tester.widget<OutlinedButton>(find.widgetWithText(OutlinedButton,'فتح')).onPressed,isNull);
+    final open = find.ancestor(of: find.text('فتح'), matching: find.byWidgetPredicate((widget) => widget is OutlinedButton));
+    expect(tester.widget<OutlinedButton>(open).onPressed,isNull);
     await tester.tap(find.text('اختر ملفاً'));
     await tester.pumpAndSettle();
     expect(find.text('ZIKON.step'), findsOneWidget);

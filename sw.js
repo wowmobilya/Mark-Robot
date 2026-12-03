@@ -26,7 +26,7 @@ const urlsToCache = [
   './modules/gallery/workspace.js?v=282',
   './assets/gallery/wow-ambient-v1.mp3',
   './modules/gallery/styles.css?v=5',
-  './modules/files/workspace.js?v=396', './modules/files/device-tools.js?v=396',
+  './modules/files/workspace.js?v=396', './modules/files/device-tools.js?v=396', './modules/files/device-tools.css?v=396',
   './modules/files/styles.css?v=2',
   './modules/chat/realtime-channel.js?v=267',
   './modules/chat/video-effects.js?v=305',

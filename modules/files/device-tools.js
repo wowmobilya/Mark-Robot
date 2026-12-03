@@ -100,15 +100,44 @@
   const launcher = document.createElement('button');
   launcher.id = 'mark-device-tools';
   launcher.textContent = label('ملفات وموقع', 'Files & location');
-  launcher.style.cssText = 'position:fixed;inset-inline-end:8px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:900;border:0;border-radius:20px;padding:7px 12px;background:#153847;color:white';
+  const paths={
+    files:'M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z',
+    open:'M13 5h6v6m0-6-8 8 M9 6H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3',
+    download:'M12 3v12m-4-4 4 4 4-4 M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3',
+    share:'M12 15V3m-4 4 4-4 4 4 M7 10H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-2',
+    location:'M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z M14 10a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z',
+    close:'m6 6 12 12M18 6 6 18'
+  };
+  function glyph(key){
+    const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),path=document.createElementNS(ns,'path');
+    svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');svg.setAttribute('focusable','false');
+    svg.setAttribute('width','20');svg.setAttribute('height','20');svg.setAttribute('fill','none');svg.setAttribute('stroke','currentColor');
+    svg.setAttribute('stroke-width','1.7');svg.setAttribute('stroke-linecap','round');svg.setAttribute('stroke-linejoin','round');
+    path.setAttribute('d',paths[key]);svg.append(path);return svg;
+  }
+  const launchText=document.createElement('span');launchText.textContent=launcher.textContent;
+  launcher.replaceChildren(glyph('files'),launchText);
+  launcher.title=launchText.textContent;
+  const source=document.currentScript?.src;
+  if(source && !document.querySelector('link[data-mark-device-style]')){
+    const sheet=document.createElement('link');sheet.rel='stylesheet';sheet.dataset.markDeviceStyle='';
+    sheet.href=new URL('device-tools.css?v=396', source).href;document.head.append(sheet);
+  }
   const panel = document.createElement('dialog');
   panel.id='mark-device-panel';
   panel.setAttribute('aria-label',launcher.textContent);
   launcher.setAttribute('aria-haspopup','dialog');
-  panel.style.cssText = 'border:0;border-radius:16px;padding:18px;max-width:min(90vw,420px)';
+  const heading=document.createElement('h2');
+  heading.append(glyph('files'),document.createTextNode(launcher.textContent));
+  panel.append(heading);
   const picker = document.createElement('input');
   picker.type = 'file';
   picker.setAttribute('aria-label',label('اختر الملف','Choose file'));
+  const fileLabel=document.createElement('label');
+  fileLabel.className='mark-file-source';
+  const browse=document.createElement('span');browse.textContent=label('اختر الملف','Choose file');
+  const filename=document.createElement('bdi');
+  fileLabel.append(glyph('files'),browse,filename,picker);
   const status = document.createElement('p');
   status.setAttribute('role', 'status');
   const map = document.createElement('a');
@@ -118,14 +147,17 @@
   let objectUrl, generation = 0, previewVersion = 0;
   function button(a, e, fn) {
     const b = document.createElement('button');
-    b.textContent = label(a,e); b.type = 'button'; b.style.margin = '4px';
+    const key=e==='Find my location'?'location':e.toLowerCase();
+    b.dataset.deviceAction=key;b.type='button';
+    const text=document.createElement('span');text.textContent=label(a,e);b.append(glyph(key),text);
+    if(key==='close'){b.setAttribute('aria-label',text.textContent);b.title=text.textContent;}
     b.onclick = async () => {
       try { await fn(); } catch (err) { if (err.name !== 'AbortError') status.textContent = err.message; }
     };
-    if(e==='Find my location')b.dataset.deviceAction='location';
     panel.append(b);
   }
   function clearFile() {
+    filename.textContent=picker.files[0]?.name || '';
     previewVersion++;
     preview.replaceChildren();
     if (objectUrl) URL.revokeObjectURL(objectUrl);
@@ -194,7 +226,7 @@
 
   }
   {
-    panel.append(picker, document.createElement('hr'));
+    panel.append(fileLabel, document.createElement('hr'));
     button('فتح','Open',async () => {
       const f = file(); if(native)return sendFile('open',f); clearFile();
       if (f.type.startsWith('text/')) { const p = document.createElement('pre'); const version=previewVersion; p.textContent = await f.slice(0,200000).text(); if(version===previewVersion && panel.open)preview.replaceChildren(p); return; }
@@ -224,12 +256,14 @@
   });
   button('إغلاق','Close',() => panel.close());
   panel.append(status,map,preview);
-  panel.onclose = () => { generation++; map.hidden=true; map.removeAttribute('href'); status.textContent=''; clearFile(); picker.value=''; };
+  panel.onclose = () => { generation++; map.hidden=true; map.removeAttribute('href'); status.textContent=''; picker.value=''; clearFile(); };
   const hostedScript=Boolean(document.currentScript?.src);
-  let frame, timer, showBasic = false, pendingPick;
+  let frame, timer, flight, showBasic = false, pendingPick;
   function basic() {
     showBasic = true;
     clearTimeout(timer);
+    flight?.abort();
+    flight=undefined;
     frame?.remove();
     frame = undefined;
     for (const child of panel.children) {
@@ -313,19 +347,27 @@
       return '';
     }
   };
-  function launch() {
+  async function launch() {
     panel.showModal();
-    if(showBasic || !hostedScript || !window.WebAssembly || !['/', '/index.html', '/platform/', '/platform/index.html','/chat/','/chat/index.html'].includes(location.pathname))return;
-    frame=document.createElement('iframe');
-    frame.title=launcher.textContent;
-    frame.style.cssText='position:absolute;inset:0;width:100%;height:100%;border:0;visibility:hidden;background:white';
-    frame.src='/device-tools-flutter/index.html';
-    panel.append(frame);
-    // Basic controls remain usable during startup and on unsupported/offline clients.
+    if(showBasic || !hostedScript || !window.AbortController || !window.WebAssembly || !['/', '/index.html', '/platform/', '/platform/index.html','/chat/','/chat/index.html'].includes(location.pathname))return;
+    const attempt=flight=new AbortController();
     timer=setTimeout(basic,16000);
+    try {
+      // Older caches can substitute the main HTML shell for an uninstalled feature.
+      const entry='/device-tools-flutter/index.html';
+      const page=await fetch(entry,{signal:attempt.signal,mode:'same-origin',redirect:'error'});
+      if(!page.ok || !/text\/html/i.test(page.headers.get('content-type')||'') ||
+         !(await page.text()).includes('name="mark-device-screen" content="flutter"'))throw Error();
+      if(attempt!==flight || !panel.open)return;
+      frame=document.createElement('iframe');
+      frame.title=launcher.textContent;
+      frame.style.cssText='position:absolute;inset:0;width:100%;height:100%;border:0;visibility:hidden;background:white';
+      frame.src=entry;
+      panel.append(frame);
+    } catch {if(attempt===flight)basic();}
   }
   panel.addEventListener('pointerdown',event=>{
-    if(frame && frame.style.visibility==='hidden' && event.target!==frame)basic();
+    if(flight && (!frame || frame.style.visibility==='hidden') && event.target!==frame)basic();
   });
   panel.addEventListener('close',()=>{
     pendingPick?.(); basic(); showBasic=false; map.style.removeProperty('display');
@@ -346,5 +388,10 @@
     }
   });
   launcher.onclick = launch;
-  document.body.append(launcher,panel);
+  const sidebarEntry=document.getElementById('wfSidebarReleaseNotes');
+  const utilityBar=document.querySelector('.platform-preferences,header .suite')?.parentElement;
+  if(sidebarEntry)sidebarEntry.before(launcher);
+  else if(utilityBar){launcher.dataset.compact='true';utilityBar.append(launcher);}
+  else document.body.append(launcher);
+  document.body.append(panel);
 })();

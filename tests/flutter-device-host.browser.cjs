@@ -13,7 +13,7 @@ test('the active Flutter frame can pick a file, share bytes, locate and close th
       const part=new URL(route.request().url()).pathname;
       if(part==='/')return route.fulfill({contentType:'text/html',body:'<html lang="ar"><body></body></html>'});
       if(part==='/modules/files/device-tools.js')return route.fulfill({contentType:'text/javascript',path:path.join(__dirname,'../modules/files/device-tools.js')});
-      if(part==='/device-tools-flutter/index.html')return route.fulfill({contentType:'text/html',body:`<button id="pick">choose</button>
+      if(part==='/device-tools-flutter/index.html')return route.fulfill({contentType:'text/html',body:`<meta name="mark-device-screen" content="flutter"><button id="pick">choose</button>
         <script>const host=parent.MarkFlutterDeviceHost;
         host.ready(window);
         pick.onclick=async()=>{document.title=await host.run(window,'choose');};</script>`});
@@ -34,6 +34,6 @@ test('the active Flutter frame can pick a file, share bytes, locate and close th
     assert.equal(await page.evaluate(async()=>{try{await MarkFlutterDeviceHost.run(window,'map');}catch(e){return e.message;}}),'Inactive screen');
     await frame.evaluate(()=>{void parent.MarkFlutterDeviceHost.run(window,'close');});
     await page.waitForFunction(()=>!document.querySelector('#mark-device-panel').open);
-    assert.equal(await page.locator('#mark-device-panel iframe').count(),0);
+    await page.locator('#mark-device-panel iframe').waitFor({state:'detached'});
   } finally {await browser.close();}
 });
