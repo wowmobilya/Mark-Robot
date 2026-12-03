@@ -130,7 +130,7 @@
     .studio-render img { display:block; width:100%; height:auto; margin-block:.65rem; border-radius:.7rem; }
   </style>
   <script src="./orbit.js?v=408" defer></script>
-  <script src="./room-ar.js?v=412" defer></script>
+  <script src="./room-ar.js?v=414" defer></script>
 </head>
 <body>
   <main>
@@ -154,10 +154,11 @@
             <button id="room-reset" type="button">إعادة المنظر</button>
             <button id="room-zoom-in" type="button" aria-label="تقريب المشهد">＋</button>
             <button id="room-zoom-out" type="button" aria-label="إبعاد المشهد">−</button>
-            <button id="room-expand" type="button" aria-pressed="false">⛶ ملء الشاشة</button>
+            <button id="room-export" type="button">حفظ صورة</button><button id="room-expand" type="button" aria-pressed="false">⛶ ملء الشاشة</button>
           </div></figcaption>
       </figure>
       <section class="room-controls" aria-labelledby="dimensions-title">
+        <p id="room-export-status" role="status" hidden></p>
         <h2 id="dimensions-title" class="room-heading"><svg class="room-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m3 16 13-13 5 5L8 21zM8 11l2 2m1-5 2 2m1-5 2 2"/></svg>أبعاد التصميم</h2>
         <p id="ar-measurements"></p>
         <details id="room-share-panel">

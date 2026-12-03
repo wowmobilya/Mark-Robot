@@ -464,6 +464,10 @@
       ['Read width, depth and height in centimetres. Tracked placement starts at actual size. Manual camera placement is approximate.','تظهر أبعاد العرض والعمق والارتفاع بالسنتيمتر. يبدأ العرض بالحجم الحقيقي عند تتبّع الأرضية، أما الوضع اليدوي بالكاميرا فتقريبي.','Genişlik, derinlik ve yüksekliği santimetre olarak görün. Zemin takibiyle yerleştirme gerçek boyutta başlar. Kamerayla elle yerleştirme yaklaşık ölçektedir.','Lisez la largeur, la profondeur et la hauteur en centimètres. Le placement avec suivi démarre en taille réelle. Le placement manuel à la caméra est approximatif.','Ширина, глубина и высота указаны в сантиметрах. При отслеживании поверхности начальный масштаб 1:1. При ручном размещении по камере масштаб приблизительный.']
     ]
   };
+  const roomExport414={
+    intro:['Save the room view','حفظ منظر الغرفة','Oda görünümünü kaydet','Enregistrer la vue','Сохранить вид комнаты'],
+    entries:[['Image export','تصدير صورة','Görsel dışa aktarma','Export d’image','Экспорт изображения'],['Save the current CAD scene and camera as a Full HD PNG.','احفظ مشهد التصميم بالزاوية الحالية كصورة PNG بدقة Full HD.','Geçerli sahneyi ve açıyı Full HD PNG olarak kaydedin.','Enregistrez la scène et son angle en PNG Full HD.','Сохраните сцену и ракурс в PNG Full HD.']]
+  };
   const roomStudio413={
     intro:['Mark CAD studio','استوديو مارك كاد','Mark CAD stüdyosu','Studio Mark CAD','Студия Mark CAD'],
     entries:[['Presentation','العرض','Sunum','Présentation','Презентация'],['Updated studio colors, controls, Mark identity and an interior concept render.','ألوان وأزرار جديدة وهوية مارك ورندر تصوّري للصالة.','Yeni renkler, kontroller, Mark kimliği ve iç mekân görseli.','Nouvelles couleurs, commandes, identité Mark et rendu conceptuel.','Новые цвета, элементы управления, стиль Mark и концептуальный рендер.']]
@@ -490,6 +494,7 @@
     ]
   };
   const releases={
+    '414':{main:roomExport414,admin:roomExport414},
     '413':{main:roomStudio413,admin:roomStudio413},
     '412':{main:roomStudio412,admin:roomStudio412},
     '411':{main:roomShare411,admin:roomShare411},

@@ -243,10 +243,45 @@
         document.getElementById('room-reset').onclick=()=>{yaw=-.9;pitch=.47;zoom=1;schedule();};
       }
     }
+    if(measurement){
+      const control=document.getElementById('room-export');
+      if(control)control.onclick=()=>{
+        const status=document.getElementById('room-export-status');
+        control.disabled=true;
+        status.hidden=false;
+        status.textContent='جارٍ إعداد الصورة…';
+        const render=document.createElement('canvas');
+        render.width=1920;render.height=1080;
+        const output=document.createElement('canvas');
+        output.width=render.width;output.height=render.height;
+        const context=output.getContext('2d');
+        try{
+          const drawExport=orbitGPU(render)||orbitSoftware(render);
+          drawExport(scene,cameraFor(render.width,render.height),null);
+          const light=context.createLinearGradient(0,0,1920,1080);
+          light.addColorStop(0,'#eeeae1');light.addColorStop(1,'#9aaea0');
+          context.fillStyle=light;context.fillRect(0,0,1920,1080);
+          context.drawImage(render,0,0);
+          output.toBlob(blob=>{
+            control.disabled=false;
+            if(!blob){status.textContent='تعذّر حفظ الصورة.';return;}
+            const url=URL.createObjectURL(blob),link=document.createElement('a');
+            link.href=url;link.download='mark-cad-preview.png';link.click();
+            setTimeout(()=>URL.revokeObjectURL(url),5000);
+            status.textContent='صورة المشهد جاهزة بعد التنزيل.';
+          },'image/png');
+        }catch{
+          control.disabled=false;status.textContent='تعذّر إعداد الصورة على هذا الجهاز.';
+        }
+      };
+    }
     function paint(){
       queued=false;
       const w=Math.max(1,Math.round(canvas.clientWidth)),h=Math.max(1,Math.round(canvas.clientHeight));
       if(canvas.width!==w)canvas.width=w;if(canvas.height!==h)canvas.height=h;
+      draw(scene,cameraFor(w,h),null);
+    }
+    function cameraFor(w,h){
       const aspect=w/h,basis=orbitBasis(yaw,pitch);
       let scale=Math.min(.92,.92*aspect);
       if(measurement){
@@ -254,7 +289,7 @@
         const horizontal=bounds(basis.right),vertical=bounds(basis.up);
         scale=.9*zoom*scene.radius*Math.min(aspect/Math.max(1,horizontal),1/Math.max(1,vertical));
       }
-      draw(scene,{basis,scale:[scale/aspect,scale],explode:0},null);
+      return {basis,scale:[scale/aspect,scale],explode:0};
     }
     function schedule(){if(!queued){queued=true;requestAnimationFrame(paint);}}
     canvas.onpointerdown=e=>{drag=[e.clientX,e.clientY,e.pointerId];canvas.setPointerCapture(e.pointerId);};

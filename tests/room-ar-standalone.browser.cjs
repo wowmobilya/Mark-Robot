@@ -52,6 +52,13 @@ test("standalone room shows design measurements and keeps theme independent of m
         assert.ok(await page.locator("#ar-orbit").evaluate(canvas => canvas.clientHeight >= innerHeight - 2));
         await expand.click();
         assert.equal(await expand.getAttribute("aria-pressed"), "false");
+        const downloadEvent=page.waitForEvent("download");
+        await page.locator("#room-export").click();
+        const download=await downloadEvent;
+        assert.equal(download.suggestedFilename(),"mark-cad-preview.png");
+        const image=require("node:fs").readFileSync(await download.path());
+        assert.equal(image.readUInt32BE(16),1920);
+        assert.equal(image.readUInt32BE(20),1080);
         const theme = page.locator("#ar-theme");
         assert.equal(await theme.inputValue(), "auto");
         await theme.selectOption("dark");
