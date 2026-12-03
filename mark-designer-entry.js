@@ -11,6 +11,7 @@
     ru:'Нужна активная корпоративная учётная запись с доступом к проектированию.'
   };
   let activeScope = '', dialog=null, studioFrame=null;
+  const scopeFor=session=>session&&JSON.stringify([session.workspaceId,session.userId,session.sessionVersion,session.authGeneration]);
   function dispose(){
     activeScope='';studioFrame=null;
     if(dialog){if(dialog.open)dialog.close();dialog.remove();dialog=null;}
@@ -44,7 +45,7 @@
       entry.body.textContent = unavailable[lang] || unavailable.en;
       return;
     }
-    const scope = JSON.stringify([session.workspaceId,session.userId,session.sessionVersion,session.authGeneration]);
+    const scope = scopeFor(session);
     if (scope === activeScope) {
       if(studioFrame){studioFrame.title=title[lang]||title.en;dialog?.setAttribute('aria-label',studioFrame.title);
         try{studioFrame.contentDocument.dispatchEvent(new Event('designer-language-change'));}catch{}}
@@ -52,7 +53,25 @@
     }
     dispose();activeScope = scope;
     const frame = document.createElement('iframe');
-    frame.addEventListener('load',()=>{if(studioFrame===frame){try{frame.contentWindow.exitMarkDesigner=()=>{if(studioFrame===frame)leave();};}catch{}}});
+    frame.addEventListener('load',()=>{
+      if(studioFrame!==frame)return;
+      try{
+        const studio=frame.contentWindow, here=studio.location;
+        if(here.origin!==location.origin||here.pathname!==new URL('./mark-designer/web/index.html',document.baseURI).pathname)return;
+        studio.exitMarkDesigner=()=>{if(studioFrame===frame)leave();};
+        studio.WFOpenRoomInBrowser=raw=>{
+          if(studioFrame!==frame||!dialog?.open||scope!==scopeFor(root.WFCloud?.getSnapshot?.())||
+              !root.WFCad?.canOpen?.()||navigator.userActivation?.isActive===false||
+              typeof root.MarkDeviceFiles?.postMessage!=='function'||typeof raw!=='string'||raw.length>=65536)return false;
+          let url;
+          try{url=new URL(raw,location.href);}catch{return false;}
+          if(url.origin!==location.origin||url.username||url.password||url.search||
+              url.pathname!==new URL('./mark-designer/web/room-ar.html',document.baseURI).pathname||!/^#model=[A-Za-z0-9_-]+$/.test(url.hash))return false;
+          root.MarkDeviceFiles.postMessage(JSON.stringify({action:'roomAR',url:url.href}));
+          return true;
+        };
+      }catch{}
+    });
     frame.title = title[lang] || title.en;
     frame.src = './mark-designer/web/index.html'+(location.hash==='#mark-designer-collection'?'?collection=1':'');
     frame.style.cssText='display:block;width:100%;height:100%;border:0;background:#ffffff;';

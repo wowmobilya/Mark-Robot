@@ -548,6 +548,28 @@
     ['The dashboard loads drawing tools when you open CAD. You can retry if the first load fails.','تحمّل لوحة التحكم أدوات الرسم عند فتح كاد، ويمكنك إعادة المحاولة إذا انقطع التحميل.','Çizim araçları CAD açıldığında yüklenir. Yükleme başarısız olursa yeniden deneyebilirsiniz.','Les outils de dessin se chargent à l’ouverture de la CAO. Vous pouvez réessayer en cas d’échec.','Инструменты загружаются при открытии CAD. При сбое загрузку можно повторить.']
   ];
   const releases={
+    '440':{
+      main:{
+        intro:['Clearer movement across your workspace.','حركة أوضح داخل مساحة العمل.','Çalışma alanında daha anlaşılır hareketler.','Des transitions plus claires dans votre espace de travail.','Более понятные переходы в рабочей области.'],
+        entries:[
+          ['Home and navigation','الرئيسية والتنقّل','Ana sayfa ve gezinme','Accueil et navigation','Главная и навигация'],
+          ['Home card icons respond to touch and the side menu has a short opening accent. The app keeps its selected theme and reduced motion settings.','تستجيب رموز بطاقات الرئيسية للمس وتظهر حركة قصيرة عند فتح القائمة الجانبية. ويظل كل ذلك متوافقًا مع المظهر المختار وتقليل الحركة.','Ana sayfa kartlarının simgeleri dokunmaya tepki verir; yan menü açılırken kısa bir efekt gösterir. Tema ve hareketi azaltma ayarı korunur.','Les icônes de l’accueil répondent au toucher et le menu latéral s’ouvre avec un effet bref. Le thème et la réduction des animations sont respectés.','Значки главной реагируют на касание, а боковое меню открывается с коротким эффектом. Тема и настройка уменьшения движения учитываются.'],
+          ['MarkCAD navigation','التنقّل في مارك كاد','MarkCAD gezinmesi','Navigation dans MarkCAD','Навигация в MarkCAD'],
+          ['Switch directly between drawing and model views. When you go back, the model photo returns to its furniture card.','بدّل مباشرةً بين الرسم وعروض الموديل. وعند الرجوع تُعاد الصورة إلى بطاقة الأثاث بحركة قصيرة.','Çizim ve model görünümleri arasında doğrudan geçiş yapın. Geri dönünce görsel mobilya kartına kısa bir hareketle döner.','Passez directement du dessin aux vues du modèle. En revenant, la photo rejoint sa carte de mobilier avec une courte animation.','Переключайтесь между чертежом и видами модели напрямую. При возврате фото плавно возвращается на карточку мебели.'],
+          ['Room preview','معاينة النموذج في الغرفة','Oda önizlemesi','Aperçu dans la pièce','Просмотр в комнате'],
+          ['The room viewer gives the model more space, follows the current theme and opens the camera through the supported browser path.','يعطي عارض الغرفة مساحة أكبر للموديل، ويتبع مظهر البرنامج ويفتح الكاميرا عبر المسار المدعوم على الجهاز.','Oda görüntüleyicisi modele daha fazla alan ayırır, geçerli temaya uyar ve kamerayı desteklenen tarayıcı yoluyla açar.','La visionneuse laisse plus de place au modèle, suit le thème actif et ouvre la caméra via le navigateur compatible.','Просмотр оставляет больше места модели, следует текущей теме и открывает камеру через поддерживаемый браузер.'],
+          ['Opening the workspace','فتح مساحة العمل','Çalışma alanını açma','Ouverture de l’espace de travail','Открытие рабочей области'],
+          ['The start screen offers a retry when needed. It no longer reports a delayed opening as an error.','تعرض شاشة البدء خيار إعادة المحاولة عند الحاجة. ويظهر تنبيه الخطأ عند تعذّر الفتح فعليًا.','Başlangıç ekranında gerektiğinde yeniden deneme seçeneği görünür. Açılışın uzaması hata olarak gösterilmez.','L’écran de démarrage propose de réessayer si nécessaire. Une ouverture plus lente ne signale plus une erreur.','При необходимости экран запуска предлагает повторить попытку. Долгое открытие больше не считается ошибкой.']
+        ]
+      },
+      admin:{
+        intro:['Faster visual feedback on the administration home and menus.','استجابة بصرية أسرع في رئيسية الإدارة وقوائمها.','Yönetim ana sayfasında ve menülerinde daha hızlı görsel geri bildirim.','Des retours visuels plus rapides sur l’accueil et les menus.','Более быстрый визуальный отклик на главной и в меню.'],
+        entries:[
+          ['Home shortcuts and navigation','اختصارات الرئيسية والتنقّل','Ana sayfa kısayolları ve gezinme','Raccourcis et navigation','Ярлыки и навигация'],
+          ['Shortcut icons respond to touch, and the mobile navigation marker moves to the selected section.','تستجيب أيقونات الاختصارات للمس، ويتحرك مؤشر التنقّل في الهاتف إلى القسم المختار.','Kısayol simgeleri dokunmaya tepki verir. Mobil gezinme işareti seçili bölüme kayar.','Les raccourcis répondent au toucher. Sur mobile, l’indicateur rejoint la section sélectionnée.','Значки ярлыков реагируют на касание. На телефоне указатель переходит к выбранному разделу.']
+        ]
+      }
+    },
     '439':{
       main:{
         intro:['MarkCAD now follows your day or night theme.','مارك كاد يتبع مظهر برنامجك النهاري والليلي.','MarkCAD artık gündüz veya gece temanıza uyar.','MarkCAD suit désormais votre thème clair ou sombre.','MarkCAD теперь следует вашей светлой или тёмной теме.'],

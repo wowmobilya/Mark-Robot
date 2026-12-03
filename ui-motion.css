@@ -73,3 +73,32 @@ html[data-wf-motion="reduced"] body #wfSettingsDialog::backdrop {animation:none!
 }
 html[data-wf-motion="reduced"] .wf-animated-emoji { display: none; }
 html[data-wf-motion="reduced"] .wf-emoji-glyph[data-wf-emoji-playing] > span { visibility: visible; }
+
+.platform-drawer-identity.cad-home-motion-anchor { position: relative; }
+:is(#wfSidebarClose,.platform-drawer-identity) > .cad-home-ring {
+ position: absolute;
+ aspect-ratio: 1;
+ transform: translate(-50%, -50%);
+ pointer-events: none;
+}
+@media screen and (prefers-reduced-motion:no-preference) {
+ html:not([data-wf-motion="reduced"]) :is(#wf-nav-main .nav-item,.platform-section-link)[aria-current="page"] >
+ :is(.nav-icon,.platform-nav-icon) { animation: wf-nav-mark 160ms var(--wf-turn-ease); }
+ @keyframes wf-nav-mark {
+  from { opacity: .72; transform: translateY(2px) scale(.94); }
+  to { opacity: 1; transform: none; }
+ }
+ html:not([data-wf-motion="reduced"])
+ :is(#page-dashboard .stat-card,#platform-page-home .platform-home-shortcut) >
+ :is(.stat-icon,.platform-home-shortcut-icon) {
+  transition: transform 145ms var(--wf-turn-ease);
+ }
+ html:not([data-wf-motion="reduced"])
+ :is(#page-dashboard .stat-card,#platform-page-home .platform-home-shortcut):active >
+ :is(.stat-icon,.platform-home-shortcut-icon) { transform: scale(.94); }
+}
+@media screen and (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
+ html:not([data-wf-motion="reduced"])
+ :is(#page-dashboard .stat-card,#platform-page-home .platform-home-shortcut):is(:hover,:focus-visible):not(:active) >
+ :is(.stat-icon,.platform-home-shortcut-icon) { transform: translateY(-2px) scale(1.04); }
+}

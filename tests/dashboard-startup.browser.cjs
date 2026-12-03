@@ -78,6 +78,7 @@ test('the startup cover carries update status across reload and yields to the da
  assert.equal(await cover.locator('.wf-startup-face').evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)');
  assert.equal(await cover.locator('button').isVisible(),false);
  await page.evaluate(()=>WFStartupCover.fail());
+ assert.equal(await title.textContent(),'تعذّر فتح مارك روبوت');
  assert.equal(await cover.locator('button').isVisible(),true);
  unblock();delayIdentity=null;
  await cover.waitFor({state:'hidden'});

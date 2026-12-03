@@ -302,7 +302,6 @@
       const closeDetails=details=>{
         details.open=false;details.querySelector('summary')?.focus({preventScroll:true});return true;
       };
-      if(viewSwitch?.open)return closeDetails(viewSwitch);
       if(mode==='ruler'){mode='select';rulerPoints=[];msg('');updateFlags();paint();return true;}
       const drawer=surface.querySelector('.cad-command-drawer[open]');
       if(drawer){
@@ -1251,24 +1250,28 @@
         const width=naturalWidth*scale,height=naturalHeight*scale;
         return {x:rect.left+left+(w-width)/2,y:rect.top+top+(h-height)/2,width,height};
       }
-      function flyPhoto(source,from){
-        if(!from)return;
-        const to=photoRect(heroImage,source.naturalWidth,source.naturalHeight);
-        if(!to)return;
+      function canMovePhoto(image){
+        return image?.animate&&image.naturalWidth&&document.documentElement.dataset.wfMotion!=='reduced'&&
+          !root.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      }
+      function flyPhoto(source,target,from,host){
+        if(!from||!target)return;
+        const to=photoRect(target,source.naturalWidth,source.naturalHeight);
+        if(!to||Math.max(Math.abs(from.x-to.x),Math.abs(from.y-to.y),Math.abs(from.width-to.width))<3)return;
         const clone=source.cloneNode(false);
         clone.className='cad-category-flight';clone.inert=true;clone.setAttribute('aria-hidden','true');
         Object.assign(clone.style,{position:'fixed',pointerEvents:'none',margin:'0',padding:'0',
           top:to.y+'px',left:to.x+'px',width:to.width+'px',height:to.height+'px',maxWidth:'none',maxHeight:'none',
           objectFit:'contain',transformOrigin:'top left',zIndex:'10'});
-        page.append(clone);
+        host.append(clone);
         const animation=clone.animate([
           {transform:'translate('+ (from.x-to.x)+'px,'+(from.y-to.y)+'px) scale('+from.width/to.width+')'},
           {transform:'none'}
         ],{duration:180,easing:'cubic-bezier(.18,.72,.28,1)'});
-        page.dataset.cadEntering='';
-        heroImage.style.visibility='hidden';
+        if(host===page)page.dataset.cadEntering='';
+        target.style.visibility='hidden';
         const clear=()=>{
-          clone.remove();heroImage.style.removeProperty('visibility');delete page.dataset.cadEntering;
+          clone.remove();target.style.removeProperty('visibility');delete page.dataset.cadEntering;
           if(cancelCategoryFlight===cancel)cancelCategoryFlight=null;
         };
         const cancel=()=>{animation.onfinish=animation.oncancel=null;animation.cancel();clear();};
@@ -1279,13 +1282,28 @@
       }
       function leaveCategory(inserted=false){
         if(!category)return false;
+        const card=originCard,target=card?.querySelector('.cad-category-art img');
+        const moving=page.querySelector('.cad-category-flight');
+        let from=null;
+        if(!inserted&&canMovePhoto(heroImage)){
+          if(moving){
+            const {left,top,width,height}=moving.getBoundingClientRect();
+            if(width>0&&height>0)from={x:left,y:top,width,height};
+          }else from=photoRect(heroImage,heroImage.naturalWidth,heroImage.naturalHeight);
+        }
         cancelCategoryFlight?.();
-        const card=originCard;category=null;originCard=null;lastFamily=null;
+        category=null;originCard=null;lastFamily=null;
         page.hidden=true;delete page.dataset.cadCategory;delete surface.dataset.cadCategoryPage;
         for(const node of background){node.hidden=false;node.inert=false;}background.length=0;
         resetItem();moveContent(modal);
         if(inserted){fitCamera();paint();if(!surface.querySelector('dialog[open]'))board.focus({preventScroll:true});}
-        else card?.focus({preventScroll:true});
+        else {
+          card?.focus({preventScroll:true});
+          if(from&&target){
+            const clip=card.closest('.cad-empty').getBoundingClientRect(),rect=target.getBoundingClientRect();
+            if(rect.top<clip.bottom&&rect.bottom>clip.top)flyPhoto(heroImage,target,from,surface);
+          }
+        }
         return true;
       }
       function categoryBack(){
@@ -1321,9 +1339,7 @@
         if(category&&!section)leaveCategory();
         cancelCategoryFlight?.();
         const source=card?.querySelector('.cad-category-art img');
-        const motion=source?.animate&&source.naturalWidth&&document.documentElement.dataset.wfMotion!=='reduced'&&
-          !root.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-        const from=motion?photoRect(source,source.naturalWidth,source.naturalHeight):null;
+        const from=canMovePhoto(source)?photoRect(source,source.naturalWidth,source.naturalHeight):null;
         category=section;originCard=card;resetItem();
         if(category){
           heroImage.src=source?.currentSrc||source?.src||new URL('assets/cad-home/'+category.id+'.webp',scriptBase).href;
@@ -1340,7 +1356,7 @@
         list();
         if(category){
           title.focus({preventScroll:true});
-          flyPhoto(source,from);
+          flyPhoto(source,heroImage,from,page);
         }else{
           if(!modal.open)modal.showModal();
           search.input.focus({preventScroll:true});
@@ -2995,36 +3011,28 @@
     function syncViewNavigation(){
       syncCanvasAction?.();
       if(!viewSwitch)return;
-      const summary=viewSwitch.querySelector('summary');
-      summary.textContent=currentView+'D';
-      const currentKey=viewModes.find(([value])=>value===currentView)[1];
-      summary.setAttribute('aria-label',t('displayMode')+' · '+t(currentKey));
       for(const [value,key] of viewModes)viewSwitch.querySelector('[data-cad-action="'+key+'"]').setAttribute('aria-pressed',String(value===currentView));
       const back=toolsRow.querySelector('[data-cad-action="backToMain"]');
       if(back){
-        const toolsOpen=viewSwitch.open||surface.querySelector('.cad-command-drawer[open],.cad-sketch-palette:not([hidden]) [aria-expanded="true"]');
+        const toolsOpen=surface.querySelector('.cad-command-drawer[open],.cad-sketch-palette:not([hidden]) [aria-expanded="true"]');
         const label=t(toolsOpen?'stepBack':surface.matches('.cad-inspecting,.cad-inspector-active')?'returnCanvas':currentView===2?'backToMain':'returnPlan');
         back.title=label;back.setAttribute('aria-label',label);
       }
     }
     function dimensionModes(current,change){
-      const group=el('details','cad-mode-switch'),summary=el('summary','cad-button',''+current+'D'),menu=el('div','cad-mode-menu');
-      summary.setAttribute('aria-label',t('displayMode'));group.append(summary,menu);
-      group.addEventListener('keydown',event=>{if(event.key==='Escape'&&group.open){event.preventDefault();event.stopPropagation();group.open=false;summary.focus();}});
+      const group=el('div','cad-mode-switch cad-view-segments');
+      group.setAttribute('role','group');group.setAttribute('aria-label',t('displayMode'));
       for(const [value,key] of viewModes){
         const button=btn(key,()=>{
-          group.open=false;
-          const drawer=surface.querySelector('.cad-command-drawer');if(drawer){drawer.open=false;drawerOpen=false;}
           if(currentView!==value)change(value);
-          const destination=currentView!==value?summary:value===2?board:viewHost.querySelector('.cad-orbit-surface');
-          destination?.focus({preventScroll:true});
+          if(currentView===value)(value===2?board:viewHost.querySelector('.cad-orbit-surface'))?.focus({preventScroll:true});
         });
-        const code=el('bdi','cad-mode-code',value+'D');code.setAttribute('aria-hidden','true');
-        button.prepend(code);button.setAttribute('aria-pressed',String(value===current));menu.append(button);
+        button.replaceChildren(el('bdi','',value+'D'));
+        button.setAttribute('aria-label',value+'D · '+t(key));
+        button.setAttribute('aria-pressed',String(value===current));group.append(button);
       }
-      const scan=btn('photoTrace',()=>{group.open=false;summary.focus();photoTrace();});
-      scan.dataset.cadAction='scanFromModes';
-      menu.append(scan);
+      const scan=btn('photoTrace',photoTrace,{small:true});
+      scan.dataset.cadAction='scanFromModes';group.append(scan);
       return group;
     }
     function previewSelectedPart(initial=3,renderOnReady=false){
@@ -4899,7 +4907,7 @@
       const inspectButton=btn('modelTree',()=>{
         const compact=root.matchMedia('(max-width:740px), (max-height:500px) and (max-width:950px)').matches;
         if(onCanvasRoute){
-          drawer.open=false;drawerOpen=false;viewSwitch.open=false;
+          drawer.open=false;drawerOpen=false;
           surface.classList.add('cad-inspector-active');syncViewNavigation();
         }
         if(compact||!project.parts.length){
@@ -4958,13 +4966,6 @@
         if(onCanvasRoute)surface.toggleAttribute('data-cad-tools-open',drawer.open);
         syncViewNavigation();
       });
-      viewSwitch.addEventListener('toggle',syncViewNavigation);
-      viewSwitch.querySelector('summary').addEventListener('click',()=>{
-        if(!viewSwitch.open){drawer.open=false;drawerOpen=false;}
-      });
-      surface.addEventListener('pointerdown',event=>{
-        if(viewSwitch.open&&!viewSwitch.contains(event.target)&&!event.target.closest('[data-cad-action="backToMain"]'))viewSwitch.open=false;
-      });
       drawerPanel.addEventListener('click',event=>{
         const action=event.target.closest('button[data-cad-action]')?.dataset.cadAction;
         if(['panel','rounded','capsule','dEnd','dBack','circle','outline','sketcher','shelf','desk','cabinet','storageStudio','sofa','sofaFrame','sofaAssembly','bergere','seatingSuite','coffeeTable','sideTable','nestingSet','sofaSet','select','pan','scroll','photoTrace','sheetLayout','fit','zoomIn','zoomOut','undo','redo'].includes(action)){
@@ -4975,7 +4976,6 @@
       const toolHandle=el('summary','cad-button',t('drawingTools'));
       toolHandle.addEventListener('click',event=>{
         if(drawer.open)return;
-        viewSwitch.open=false;
         if(onCanvasRoute&&!event.detail)requestAnimationFrame(()=>{if(drawer.open&&drawer.isConnected)closeTools.focus({preventScroll:true});});
       });
       toolHandle.title=t('drawingTools');toolHandle.setAttribute('aria-label',t('drawingTools'));

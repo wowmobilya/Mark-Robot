@@ -1412,7 +1412,9 @@ dialog.cad-room-viewer{position:fixed;inset:0;margin:auto;padding:0;width:min(96
   background: var(--bg,var(--card));
 }
 #page-cad.active .cad-stage:has(> .cad-empty:not([hidden]) .cad-category-grid):not(:has(.cad-command-drawer[open])) > .cad-board {
-  visibility: hidden;
+  /* Keep the drawing keyboard target mounted while the home grid covers it. */
+  opacity: 0;
+  pointer-events: none;
 }
 #page-cad.active .cad-empty .cad-category-grid { inline-size: min(100%,920px); }
 #page-cad.active .cad-empty:has(.cad-category-grid) .cad-welcome-title { color: var(--text); }
@@ -1826,4 +1828,54 @@ html[data-wf-motion="reduced"] .wf-cad > .cad-tool-morph { display: none; }
 [data-theme="dark"] #page-cad.active .cad-empty:has(.cad-category-grid) .cad-welcome-face {
   background: #fff;
   border-radius: 50%;
+}
+
+
+.wf-cad .cad-view-segments {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 0;
+  inline-size: max-content;
+  padding: 2px;
+  color: var(--text,var(--cad-ink));
+  background: var(--card,#fff);
+}
+.wf-cad .cad-view-segments > .cad-button {
+  flex: 0 0 44px;
+  inline-size: 44px;
+  min-block-size: 44px;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+}
+.wf-cad .cad-view-segments > [aria-pressed="true"] { background: var(--cad-teal,#166854); color: #fff; }
+.wf-cad .cad-view-segments > [data-cad-action="scanFromModes"] { border-inline-start: 1px solid var(--cad-rule); border-radius: 0; }
+.wf-cad .cad-view-segments > .cad-button:focus-visible { outline-offset: -3px; }
+#page-cad.active .cad-view-tools > [data-cad-action="fullscreen"] { inset-inline-end: 196px; }
+
+/* Noninteractive drafting detail underneath the landing cards. */
+#page-cad.active .cad-stage:has(> .cad-empty:not([hidden]) .cad-category-grid):not(:has(.cad-command-drawer[open]))::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: var(--ui-accent,var(--brand-primary));
+  -webkit-mask: url("assets/cad-home/workspace-geometry.svg") center / max(100%,560px) auto no-repeat;
+  mask: url("assets/cad-home/workspace-geometry.svg") center / max(100%,560px) auto no-repeat;
+  opacity: .16;
+}
+#page-cad.active .cad-stage:has(> .cad-empty .cad-category-grid):not(:has(.cad-command-drawer[open])) > .cad-empty:not([hidden]) {
+  background: transparent;
+}
+@media (prefers-reduced-motion:no-preference) {
+  html:not([data-wf-motion="reduced"]) #page-cad.active .cad-stage:has(> .cad-empty:not([hidden]) .cad-category-grid):not(:has(.cad-command-drawer[open]))::before {
+    animation: cad-geometry-arrive 240ms ease-out 1;
+  }
+  @keyframes cad-geometry-arrive {
+    from { opacity: .08; transform: translateY(3px); }
+    to { opacity: .16; transform: translateY(0); }
+  }
 }

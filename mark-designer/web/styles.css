@@ -24,3 +24,4 @@ header{padding-block-start:max(17px,env(safe-area-inset-top));padding-left:max(5
 @media(max-width:800px){.job-head{flex-wrap:wrap}.job-controls{width:100%}.mark-job{padding:13px 16px}.job-face{width:46px;height:46px}.recent-jobs button,.job-controls button{min-height:44px}.job-row{padding-inline:13px}.job-times{justify-content:flex-start;column-gap:12px}}
 @media(prefers-reduced-motion:reduce){.mark-job .job-face,.mark-job .job-eyes,.mark-job .job-mouth{animation:none!important}}
 .mode-notice{font-size:14px;margin:0 0 14px;background:#fff8eb;border:1px solid #e7d6b5;border-radius:9px;padding:9px 12px;color:#5d4929}#localAiSetup{margin-top:10px}#localAiSetup button{font-size:12px}
+a[rel="ar"][data-room-start]::after { content: attr(aria-label); }

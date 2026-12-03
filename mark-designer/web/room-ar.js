@@ -461,8 +461,10 @@
     const image=document.createElement('img');image.alt='';image.width=1;image.height=1;
     image.src='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
     button.append(image);
-  }else button.type='button';
-  button.append(label);
+  }else{
+    button.type='button';
+    button.append(label);
+  }
   status.setAttribute('role','status');bar.append(button,status);
   let received;
   if(!standalone){
@@ -698,6 +700,7 @@
   const recovery=()=>recoveryCopy[document.documentElement.lang.split('-')[0]]||recoveryCopy.en;
   const framed=window!==window.top,android=/Android/i.test(navigator.userAgent);
   const nativeBridge=!framed&&location.origin==='https://markrobot.wowfurniture.com.tr'&&typeof window.MarkDeviceFiles?.postMessage==='function';
+  const browserFirst=nativeBridge||android&&framed;
   const browserLink=document.createElement('a'),servicesLink=document.createElement('a');
   for(const link of [browserLink,servicesLink]){
     link.target='_blank';link.rel='noopener noreferrer';link.hidden=true;bar.append(link);
@@ -713,13 +716,13 @@
   browserLink.onclick=event=>{
     try{
       const url=browserURL();browserLink.href=url;
-      if(event.isTrusted&&window.WFOpenRoomInBrowser?.()){event.preventDefault();return;}
+      if(event.isTrusted&&window.WFOpenRoomInBrowser?.(url)){event.preventDefault();return;}
       if(nativeBridge&&event.isTrusted){event.preventDefault();window.MarkDeviceFiles.postMessage(JSON.stringify({action:'roomAR',url}));}
     }catch(error){event.preventDefault();status.textContent=error.message;}
   };
   let available=quickLook,checked=quickLook,reason='',probe=0;
   function updateAvailability(){
-    label.textContent=words()[0];button.title=words()[0];
+    label.textContent=words()[0];button.title=words()[0];button.setAttribute('aria-label',words()[0]);
     button.disabled=!available||!!standalone&&!received||!!document.querySelector('[data-tracked-ar]');
     button.setAttribute('aria-disabled',String(button.disabled));
     browserLink.textContent=recovery()[0];servicesLink.textContent=recovery()[1];
@@ -727,11 +730,11 @@
     if(!browserLink.hidden){
       try{browserLink.href=browserURL();}catch{browserLink.removeAttribute('href');}
     }
-    const sendToBrowser=checked&&!available&&!browserLink.hidden;
+    const sendToBrowser=(browserFirst||checked&&!available)&&!browserLink.hidden;
     button.hidden=sendToBrowser;
     browserLink.classList.toggle('room-browser-primary',sendToBrowser);
     const guide=document.getElementById('room-ar-guide');
-    if(guide)guide.hidden=!available;
+    if(guide)guide.hidden=!available||sendToBrowser;
     servicesLink.hidden=!android||!checked||available||reason==='insecure'||framed||nativeBridge;
     if(sendToBrowser)status.textContent=recovery()[3];
     else if(!available&&checked)status.textContent=reason==='insecure'?recovery()[2]:reason==='policy'?recovery()[3]:words()[1];

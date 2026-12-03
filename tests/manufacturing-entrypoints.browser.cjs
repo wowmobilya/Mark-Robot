@@ -75,7 +75,7 @@ test('company and founder open the local React Native shortcut guide and invoke 
   }else await page.locator('[data-page=cad]').click();
   await openCommands(page);
   assert.equal(requests,0);
-  await page.locator('.cad-key-guide > summary').click();
+  await openShortcuts(page);
   const guide=page.locator('.cad-shortcut-browser');
   const search=guide.getByRole('textbox');
   await search.fill('pan');
@@ -92,7 +92,7 @@ test('localized shortcut list remains available when the optional React asset is
  const failed=new Promise(resolve=>fail=resolve);
  await page.route('**/modules/cad/shortcut-guide.web.mjs*',route=>{fail();return route.abort();});
  await page.locator('[data-page=cad]').click();await openCommands(page);
- await page.locator('.cad-key-guide > summary').click();await failed;
+ await openShortcuts(page);await failed;
  assert.ok(await page.locator('.cad-key-guide dl').isVisible());
  assert.equal(await page.locator('.cad-key-guide dt').count(),9);
  assert.equal(await page.locator('.cad-shortcut-browser input').count(),0);
@@ -111,7 +111,7 @@ test('CAD runtime stays off the dashboard and retries a failed dependency on dem
  const retry=page.getByRole('button',{name:'Retry',exact:true});await retry.waitFor();
  assert.equal(await page.locator('.cad-board').count(),0);
  await Promise.all([page.waitForRequest('**/cad-copy.js*'),retry.click()]);await retry.waitFor();
- await retry.click();await page.locator('.cad-board').waitFor();
+ await retry.click();await page.locator('.cad-category-card[data-cad-category=sofa]').waitFor();
  assert.equal(counts.get('cad-core.js'),1);assert.equal(counts.get('cad-copy.js'),2);
  await openCommands(page);await cad(page,'panel').click();await page.locator('.cad-board [data-cad-shape=panel]').waitFor();
 });
@@ -128,8 +128,14 @@ test('leaving or losing authorization while delayed CAD loads never opens a stal
  await page.locator('[data-page="cad"]').click();await page.locator('.cad-locked').waitFor();
  assert.equal(await page.locator('.cad-board').count(),0);
  await page.evaluate(()=>document.documentElement.dataset.wfAccountState='ready');
- await page.locator('.cad-board').waitFor();
+ await page.locator('.cad-category-card[data-cad-category=sofa]').waitFor();
 });
+async function openShortcuts(page){
+ const jump=page.locator('.cad-command-drawer .cad-section-jump');
+ if(await jump.count())await jump.selectOption('shortcutHelp');
+ const guide=page.locator('.cad-key-guide');
+ if(!await guide.evaluate(node=>node.open))await guide.locator(':scope > summary').click();
+}
 async function openCommands(page){const drawer=page.locator('.cad-command-drawer');await drawer.waitFor({state:'attached'});if(!await drawer.evaluate(node=>node.open))await drawer.locator('summary').first().click();}
 test('CAD canvas shortcuts, history and model properties survive rotation and fullscreen fallback',async t=>{
  const {page}=await fixture(t,{width:390});
@@ -305,7 +311,7 @@ test('founder CAD handoff opens an authorized real recipe draft and preserves th
  await openCommands(page);await cad(page,'panel').click();await page.locator('[data-cad-field="width"]').fill('1000');await page.locator('[data-cad-field="height"]').fill('500');await cad(page,'apply').click();
  await openCommands(page);const [download]=await Promise.all([page.waitForEvent('download'),cad(page,'save').click()]);assert.match(download.suggestedFilename(),/markcad\.json$/);
  await cad(page,'handoff').click();await page.locator('[data-cad-field="model"]').selectOption('0');await page.locator('[data-cad-field="catalog"]').selectOption('0');
- state.statusUnavailable=true;await cad(page,'review').click();await page.waitForFunction(()=>document.querySelector('.cad-status')?.textContent===WFCadCopy.en.failed&&document.querySelector('[data-cad-action="review"]')?.disabled===false);
+ state.statusUnavailable=true;await cad(page,'review').click();await page.waitForFunction(()=>document.querySelector('.wf-cad > .cad-status')?.textContent===WFCadCopy.en.failed&&document.querySelector('[data-cad-action="review"]')?.disabled===false);
  assert.equal(await page.locator('[data-cad-shape]').count(),1);assert.equal(await page.locator('[data-cad-field="width"]').inputValue(),'1000');
  assert.equal(await page.locator('[data-cad-field="model"]').inputValue(),'0');assert.equal(await page.locator('[data-cad-field="catalog"]').inputValue(),'0');assert.equal(await page.locator('.ww-shell').count(),0);
  state.statusUnavailable=false;await cad(page,'review').click();

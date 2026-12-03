@@ -200,10 +200,10 @@
     #room-ar-entry[hidden],html[data-room-empty] #room-ar-entry { display:none; }
     @media(max-width:40rem){ #room-ar-entry { inline-size:100%; } }
   </style>
-  <link rel="stylesheet" href="./room-appearance.css?v=427">
+  <link rel="stylesheet" href="./room-appearance.css?v=440">
   <script src="./orbit.js?v=408" defer></script>
-  <script src="./room-appearance.js?v=439" defer></script>
-  <script src="./room-ar.js?v=429-ar" defer></script>
+  <script src="./room-appearance.js?v=440" defer></script>
+  <script src="./room-ar.js?v=440" defer></script>
 </head>
 <body>
   <main>
@@ -218,22 +218,17 @@
       </div>
       <label class="room-salon-label" hidden>ترتيب الصالون <select id="room-salon-layout"></select></label>
       <div class="room-header-tools" aria-label="أدوات المعاينة" role="group">
-        <label for="room-appearance">المظهر
-          <select id="room-appearance">
-            <option value="light">نهاري</option><option value="dark">ليلي</option><option value="system">إعداد الجهاز</option>
-          </select>
-        </label>
         <button type="button" id="room-header-share" aria-controls="room-share-panel" aria-expanded="false" hidden>
           <svg class="room-icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m9 10.5 6.2-3.9M9 13.5l6.2 3.9"/></svg>
           مشاركة القطعة
         </button>
       </div>
+    </header>
+    <div class="room-layout">
       <div id="room-ar-entry">
         <p id="room-ar-guide">على الأجهزة الداعمة لتتبّع الأرضية، وجّه الكاميرا نحو الأرض ثم المس موضع القطعة لعرضها بحجم التصميم.</p>
         <div class="room-action"><svg class="room-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 7.5h4L10 5h4l2 2.5h4a1 1 0 0 1 1 1V18a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8.5a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="3.25"/></svg><div id="ar-launcher"></div></div>
       </div>
-    </header>
-    <div class="room-layout">
       <figure>
         <div id="room-empty" hidden>
           <strong>افتح تصميمًا للمعاينة</strong>

@@ -4,7 +4,6 @@
   flex-wrap: wrap;
   gap: .55rem .85rem;
 }
-.room-header-tools label { font-weight: 650; }
 #room-header-share:not([hidden]) {
   display: inline-flex;
   align-items: center;
@@ -41,3 +40,96 @@ html[data-theme="dark"] figure:fullscreen {
 @media (max-width: 40rem) {
   .room-header-tools { inline-size: 100%; justify-content: space-between; }
 }
+
+
+/* The camera entry stays separate from owner-only dimensions and sharing. */
+main {
+  max-inline-size: 90rem;
+  padding: clamp(.75rem,2.4vw,2rem);
+}
+main > header {
+  align-items: center;
+  margin-block-end: clamp(.8rem,2vw,1.45rem);
+  padding: .25rem 0;
+}
+.studio-brand { min-inline-size: 0; gap: .65rem; }
+.studio-brand h1 { font-size: clamp(1.3rem,2.1vw,2rem); letter-spacing: -.025em; }
+.studio-brand strong { font-size: .8rem; }
+.studio-face {
+  width: clamp(40px,4vw,54px);
+  height: auto;
+  background: #f4f6f8;
+  border: 1px solid var(--border);
+  border-radius: .95rem;
+}
+.room-header-tools { gap: .5rem; }
+#room-header-share,
+.viewport-tools button, .viewport-tools select, #room-expand {
+  min-block-size: 44px;
+  border: 1px solid var(--border);
+  border-radius: .7rem;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: .88rem;
+  font-weight: 600;
+}
+.room-layout { align-items: start; gap: clamp(.75rem,1.5vw,1.25rem); }
+.room-layout > figure { margin: 0; border-radius: 1.2rem; box-shadow: 0 6px 22px #172b3a12; }
+.room-layout > .room-controls, #room-ar-entry {
+  inline-size: 100%;
+  min-inline-size: 0;
+  max-inline-size: none;
+  padding: clamp(.85rem,1.6vw,1.3rem);
+  border-radius: 1.1rem;
+}
+#room-ar-entry { gap: .55rem; }
+#room-ar-entry .room-action { margin-block-start: 0; }
+#room-ar-entry .room-action > .room-icon { inset-block-start: 1rem; }
+#room-ar-entry [data-room-start], #ar-launcher .room-browser-primary {
+  min-block-size: 48px;
+  border-radius: .75rem;
+  font-weight: 700;
+}
+#room-ar-guide, #ar-launcher [role=status] { font-size: .88rem; line-height: 1.55; }
+#ar-orbit { block-size: clamp(19rem,52dvh,40rem); }
+#orbit-help { gap: .6rem; padding: .65rem; }
+#orbit-help > span { font-size: .82rem; }
+.viewport-tools { display: flex; align-items: center; flex-wrap: wrap; gap: .35rem; }
+.viewport-tools button, .viewport-tools select { padding-inline: .6rem; }
+#room-expand { color: var(--ink); }
+.viewport-tools button:hover, #room-expand:hover { box-shadow: none; border-color: var(--accent); }
+#room-explode-controls { background: var(--surface); }
+#ar-measurements { border-inline-start: 3px solid var(--accent); padding: .75rem .85rem; }
+#room-share-panel { border-inline: 0; border-block-end: 0; border-radius: 0; padding: .55rem 0 0; }
+#room-share-panel summary { min-block-size: 44px; align-content: center; }
+#room-share-panel button { margin: .2rem 0; }
+#room-share-panel .room-recipient-options { margin-block: .4rem; }
+@media (min-width: 56rem) {
+  .room-layout {
+    grid-template-columns: minmax(0,1fr) clamp(16.5rem,26vw,21rem);
+    grid-template-rows: auto 1fr;
+  }
+  .room-layout > figure { grid-column: 1; grid-row: 1 / 3; }
+  #room-ar-entry { grid-column: 2; grid-row: 1; }
+  .room-layout > .room-controls { grid-column: 2; grid-row: 2; }
+  #ar-orbit { block-size: clamp(25rem,66dvh,50rem); }
+  html[data-room-simple] .room-layout { grid-template-columns: minmax(0,1fr); }
+  html[data-room-simple] #room-ar-entry { grid-column: 1; grid-row: 1; }
+  html[data-room-simple] .room-layout > figure { grid-row: auto; }
+  html[data-room-empty] .room-layout > figure { grid-column: 1 / -1; }
+}
+@media (max-width: 40rem) {
+  .room-header-tools { inline-size: auto; flex: 1 1 auto; justify-content: flex-start; }
+  .room-layout > figure { border-radius: .9rem; }
+  .viewport-tools { inline-size: 100%; }
+  .viewport-tools button, .viewport-tools select { flex: 1 0 auto; }
+  #room-zoom-in,#room-zoom-out { flex: 0 0 44px; }
+}
+@media (max-height: 32rem) and (orientation:landscape) {
+  #ar-orbit { block-size: clamp(14rem,63dvh,20rem); }
+}
+html[data-immersive] #ar-orbit,figure:fullscreen #ar-orbit { block-size: 100dvh; }
+html { scroll-padding-block: 12px; }
+
+#ar-launcher a[rel="ar"][data-room-start]::after { content: attr(aria-label); }
+.room-header-tools:not(:has(#room-header-share:not([hidden]))) { display: none; }

@@ -253,7 +253,6 @@ test('camera fills phone viewport, previews a live test stream and captures a fr
       return stream;
     };
   });
-  await p.locator('.cad-mode-switch summary').click();
   await p.locator('[data-cad-action="scanFromModes"]').click();
   const camera=p.locator('.cad-camera[open]');
   assert.ok((await camera.boundingBox()).height>=840);
@@ -553,7 +552,6 @@ test('outline angle preview preserves its edge length and supports apply and und
 });
 async function chooseView(p,key){
   const menu=p.locator('.cad-view-tools .cad-mode-switch');
-  if(!await menu.evaluate(node=>node.open))await menu.locator('summary').click();
   await menu.locator('[data-cad-action="'+key+'"]').click();
 }
 test('on-canvas sketch tools constrain and undo real points, stay compact, and save the resulting outline',async t=>{
@@ -709,12 +707,11 @@ test('tall photo canvas keeps its image aspect ratio under the height limit',asy
 });
 test('2D ignores a delayed 3D load after switching back',async t=>{
   const p=await fixture(t,{language:'en',width:390});
-  const kit=p.locator('.cad-view-tools .cad-mode-switch');await kit.locator('summary').click();
+  const kit=p.locator('.cad-view-tools .cad-mode-switch');
   assert.equal(await kit.locator('[data-cad-action="linearView"]').count(),0);
   assert.equal(await kit.locator('[data-cad-action="realisticView"]').isDisabled(),true);
   assert.equal(await kit.locator('[data-cad-action="photo3d"]').isEnabled(),true);
   assert.equal(await kit.locator('[data-cad-action="drawingView"]').isEnabled(),true);
-  await kit.locator('summary').click();
   let started,release;const requestStarted=new Promise(resolve=>{started=resolve;});
   const hold=new Promise(resolve=>{release=resolve;});
   await p.route(/\/cad-face-sketch\.mjs(?:\?.*)?$/,async route=>{
@@ -735,7 +732,7 @@ test('drawing workspace fits phone, tablet and desktop in Arabic and English',as
     });
     assert.ok(sizes.overflow<=2,`${language} ${width} overflow ${sizes.overflow}`);
     assert.ok(sizes.drawing>250&&sizes.board>250);
-    assert.ok(await p.locator('.cad-mode-switch summary').isVisible());
+    assert.ok(await p.locator('.cad-mode-switch [aria-pressed=true]').isVisible());
   }
 });
 test('photo flow fits Arabic phone and desktop with detection available immediately',async t=>{
@@ -953,11 +950,11 @@ test('one accessible view control remains available while folded and supports ke
   const p=await fixture(t,{language:'ar',width:360});
   await btn(p,'panel').first().click();
   const drawer=p.locator('.cad-command-drawer');if(await drawer.evaluate(node=>node.open))await drawer.locator('summary').first().click();
-  const menu=p.locator('.cad-mode-switch');assert.equal(await menu.count(),1);assert.ok(await menu.locator('summary').isVisible());
-  await menu.locator('summary').focus();await p.keyboard.press('Enter');assert.equal(await menu.evaluate(node=>node.open),true);
-  await p.keyboard.press('Escape');assert.equal(await menu.evaluate(node=>node.open),false);
+  const menu=p.locator('.cad-mode-switch');assert.equal(await menu.getAttribute('role'),'group');
+  assert.equal(await menu.locator('summary').count(),0);
+  const solid=menu.locator('[data-cad-action=photo3d]');await solid.focus();await p.keyboard.press('Enter');
   await chooseView(p,'photo3d');await p.locator('.cad-inline-preview svg polygon').first().waitFor();
-  assert.equal(await p.locator('dialog[open]').count(),0);assert.equal(await menu.locator('summary').innerText(),'3D');
+  assert.equal(await p.locator('dialog[open]').count(),0);assert.equal(await menu.locator('[aria-pressed=true]').innerText(),'3D');
 });
 test('photo precision nudges a selected point by one image pixel and exports its corrected outline',async t=>{
   const page=await fixture(t,{language:'en',width:390,height:790});
@@ -1019,11 +1016,12 @@ test('view choices have localized visible names and Back returns through the ins
   const back=btn(page,'backToMain');
   await btn(page,'panel').click();
   await drawer.locator('summary').first().click();
-  await menu.locator('summary').click();
+  await drawer.locator('.cad-drawer-header [data-cad-action=closeToolPanel]').click();
   assert.equal(await drawer.evaluate(node=>node.open),false);
   for(const key of ['drawingView','photo3d','realisticView','scanFromModes']){
     const action=btn(page,key),label=await action.getAttribute('aria-label');
-    assert.ok((await action.innerText()).includes(label));
+    assert.ok(label.length>2);
+    if(key!=='scanFromModes')assert.ok(label.includes((await action.innerText()).trim()));
     const box=await action.boundingBox();assert.ok(box.x>=0&&box.x+box.width<=320&&box.height>=44);
   }
   await btn(page,'photo3d').click();
@@ -1044,7 +1042,7 @@ test('starting a new project from a solid view clears the old preview and restor
   await btn(p,'files').click();p.once('dialog',dialog=>dialog.accept());await btn(p,'newProject').click();
   assert.ok(await p.locator('.cad-board').isVisible());
   assert.equal(await p.locator('[data-solid-face]').count(),0);
-  assert.equal(await p.locator('.cad-mode-switch summary').innerText(),'2D');
+  assert.equal(await p.locator('.cad-mode-switch [aria-pressed=true]').innerText(),'2D');
   assert.equal(await p.evaluate(()=>space.hasUnsavedChanges()),false);
 });
 test('3D construction plane maps points correctly through every quarter-turn and commits undoable parts',async t=>{
@@ -2583,7 +2581,7 @@ test('furniture home cards keep white photos and open full category pages on pho
       const overlaps=await card.evaluate(n=>{
         const r=n.getBoundingClientRect(),clip=n.closest('.cad-empty').getBoundingClientRect();
         const top=Math.max(r.top,clip.top),bottom=Math.min(r.bottom,clip.bottom);
-        const controls=n.closest('.cad-stage').querySelectorAll('.cad-command-drawer > summary,.cad-mode-switch > summary,[data-cad-action=fullscreen],[data-cad-action=backToMain]');
+        const controls=n.closest('.cad-stage').querySelectorAll('.cad-command-drawer > summary,.cad-mode-switch,[data-cad-action=fullscreen],[data-cad-action=backToMain]');
         return [...controls].filter(control=>{
           const c=control.getBoundingClientRect();
           return c.width&&c.height&&r.left<c.right&&r.right>c.left&&top<c.bottom&&bottom>c.top;
@@ -2650,10 +2648,18 @@ test('category photo flies from the card, releases on Back and honors reduced mo
   const hero=page.locator('.cad-category-page:not([hidden]) .cad-category-hero img');
   await hero.waitFor();
   assert.equal(await page.locator('.cad-category-flight').count(),0);
-  await page.locator('.cad-category-page [data-cad-action=categoryBack]').tap();
+  const back=page.locator('.cad-category-page [data-cad-action=categoryBack]');
+  const returning=await back.evaluate(button=>{
+    button.click();
+    const card=document.activeElement,flight=document.querySelector('.wf-cad > .cad-category-flight');
+    return [card?.dataset.cadCategory,flight?.inert,flight?.src===card?.querySelector('img')?.src];
+  });
+  assert.deepEqual(returning,['dresser',true,true]);
+  await page.locator('.cad-category-flight').waitFor({state:'detached'});
   await page.emulateMedia({reducedMotion:'reduce'});
   assert.equal(await card.evaluate(n=>{n.click();return !!document.querySelector('.cad-category-flight');}),false);
   await hero.waitFor();
+  assert.equal(await back.evaluate(button=>{button.click();return !!document.querySelector('.cad-category-flight');}),false);
 });
 
 test('dresser section opens separate editors for a 1400 by 900 mm console and a wall mirror',async t=>{

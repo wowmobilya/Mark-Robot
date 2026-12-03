@@ -114,6 +114,8 @@
  const progressBar=document.querySelector('.navbar');
  let queued=false,controlsQueued=false,lastControlsRoot='';
  let outsideClicks=0,lastOutsideClick=0,hintTimer;
+ let drawerWasOpen=null;
+ const animateDrawer=window.WFNavigationMotion?.drawerAccent();
  function dismissToHome(){
   const home=window.WFAccountAccess?.initialRoute?.('dashboard')||'dashboard';
   if(compact.matches)window.closeSidebar();
@@ -192,6 +194,10 @@
    if(button.getAttribute('aria-expanded')!==String(open))button.setAttribute('aria-expanded',String(open));
    if(button.getAttribute('aria-label')!==label)button.setAttribute('aria-label',label);
    if(button.title!==label)button.title=label;
+  }
+  if(drawerWasOpen!==open){
+   if(drawerWasOpen!==null)animateDrawer?.(open?handle?.querySelector('svg'):null);
+   drawerWasOpen=open;
   }
  }
  function controlsRootState(){return [root.lang,root.dir,root.classList.contains('wf-sidebar-collapsed')].join('|');}

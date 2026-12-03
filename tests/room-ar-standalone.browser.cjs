@@ -32,6 +32,8 @@ test('room viewer offers a supported AR session or an actionable device message'
     await page.goto(modelUrl);
     const button=page.locator('#ar-launcher [data-room-start]');
     if(quickLook){
+      assert.deepEqual(await button.evaluate(link=>[...link.children].map(node=>node.tagName)),['IMG']);
+      assert.ok(await button.getAttribute('aria-label'));
       await button.click();assert.match(await page.evaluate(()=>window.lastQuickLook),/^blob:.*#allowsContentScaling=0$/);
     }else{
       await page.getByRole('status').filter({hasText:'AR Quick Look'}).waitFor();

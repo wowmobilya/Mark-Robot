@@ -42,7 +42,7 @@ function changed(a,b){let difference=0;for(let i=0;i<a.rgb.length;i+=3)if([0,1,2
 test('5D scene PNG preserves an imported material and responds to the current camera',async t=>{
   const p=await studio(t,390,844,'ar');
   await p.locator('[data-cad-action=panel]').first().click();
-  const menu=p.locator('.cad-view-tools .cad-mode-switch');await menu.locator('summary').click();await menu.locator('[data-cad-action=realisticView]').click();
+  const menu=p.locator('.cad-view-tools .cad-mode-switch');await menu.locator('[data-cad-action=realisticView]').click();
   const panel=p.locator('.cad-inline-preview'),button=panel.locator('[data-cad-action=catalogPng]');
   await panel.locator('[data-solid-face]').first().waitFor();
   assert.match(await button.innerText(),/صورة استوديو/);

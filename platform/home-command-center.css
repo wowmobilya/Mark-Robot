@@ -265,24 +265,13 @@
   #platform-page-home .platform-home-shortcut{align-items:start}
   #platform-page-home .platform-home-shortcut-icon{align-self:center}
 }
-#platform-page-home > *{
-  animation:platform-home-enter .42s ease-out backwards;
-}
-#platform-page-home > .platform-home-actions{animation-delay:.045s}
-#platform-page-home > .platform-home-hero{animation-delay:.09s}
-#platform-page-home > :is(.platform-analytics,.platform-home-directory){animation-delay:.135s}
-@keyframes platform-home-enter{
-  from{opacity:0;translate:0 8px}
-  to{opacity:1;translate:0 0}
-}
 #platform-page-home :is(.platform-home-company,.platform-home-shortcut){
-  transition:background-color .2s ease,border-color .2s ease,transform .2s ease;
+  transition:background-color .15s ease,border-color .15s ease;
 }
 @media(hover:hover){
   #platform-page-home :is(.platform-home-company,.platform-home-shortcut):hover{
     background:var(--ui-soft);
     border-color:var(--ui-accent);
-    transform:translateY(-2px);
   }
 }
 html[data-wf-motion=reduced] #platform-page-home :is(.platform-home-company,.platform-home-shortcut,.platform-analytics-tile,.platform-analytics-donut,.platform-analytics-progress),

@@ -32,6 +32,7 @@
   drawer.setAttribute('aria-labelledby','platformDrawerTitle');
   doc.body.append(backdrop,drawer);
   const main=header.closest('main');
+  const animateDrawer=window.WFNavigationMotion?.drawerAccent();
   let mainWasInert=false;
   const orbit=create('span','platform-nav-orbit'),dockSurface=create('span','platform-nav-surface');
   orbit.setAttribute('aria-hidden','true');dockSurface.setAttribute('aria-hidden','true');
@@ -70,6 +71,7 @@
   }
   function close(){
     if(drawer.hidden)return;
+    animateDrawer?.(null);
     drawer.hidden=true;backdrop.hidden=true;html.classList.remove('platform-drawer-open');
     main.inert=mainWasInert;
     button.setAttribute('aria-expanded','false');
@@ -87,6 +89,7 @@
     drawer.hidden=false;backdrop.hidden=false;
     html.classList.add('platform-drawer-open');button.setAttribute('aria-expanded','true');
     drawer.querySelector('.platform-drawer-close')?.focus({preventScroll:true});
+    animateDrawer?.(drawer.querySelector('.platform-drawer-identity img'));
   }
   button.addEventListener('click',()=>drawer.hidden?open():dismissToHome());
   backdrop.addEventListener('click',dismissToHome);
@@ -163,6 +166,7 @@
       else item.removeAttribute('aria-current');
     }
   }
+  let lastOrbit=null;
   function positionOrbit(){
     if(!nav||!nav.isConnected)return;
     const active=nav.querySelector('.platform-section-link[aria-current="page"]');
@@ -170,10 +174,16 @@
     const rect=mobile&&active?.getBoundingClientRect();
     const visible=rect&&rect.width>0;
     nav.toggleAttribute('data-active-orbit',!!visible);orbit.hidden=!visible;
-    if(!visible)return;
-    const center=rect.left+rect.width/2-nav.getBoundingClientRect().left;
+    if(!visible){lastOrbit=null;return;}
+    const navLeft=nav.getBoundingClientRect().left;
+    const center=rect.left+rect.width/2-navLeft;
+    const previous=lastOrbit?.nav===nav&&lastOrbit.active!==active?orbit.getBoundingClientRect():null;
     nav.style.setProperty('--admin-nav-x',Math.round(center*10)/10+'px');
     orbit.style.setProperty('--admin-orbit-icon',getComputedStyle(active).getPropertyValue('--section-icon'));
+    if(previous?.width){
+      window.WFNavigationMotion?.moveDockMarker(orbit,previous.left+previous.width/2-navLeft-center);
+    }
+    lastOrbit={nav,active};
   }
   let orbitFrame=null;
   function queueOrbit(){

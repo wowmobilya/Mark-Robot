@@ -8,7 +8,7 @@ const viewer = path.resolve(__dirname, '../mark-designer/web');
 const origin = 'https://room-preview.test';
 const spec = {parts: [{plane:'xy', origin:[0,0,0], outline:[[0,0],[400,0],[400,400],[0,400]], thickness:22, finish:'oak'}]};
 
-test('daylight, persisted system preference and owner-only sharing in the room header', async t => {
+test('room appearance follows system or workspace without a second theme control', async t => {
   const engine = process.env.BROWSER_ENGINE === 'webkit' ? webkit : chromium;
   const browser = await engine.launch(engine === chromium ? {executablePath:process.env.CHROMIUM_PATH} : {});
   t.after(() => browser.close());
@@ -24,13 +24,13 @@ test('daylight, persisted system preference and owner-only sharing in the room h
   });
   const url = handoff(spec, origin + '/');
   await page.goto(url);
-  const select = page.locator('#room-appearance');
-  assert.equal(await select.inputValue(), 'light');
-  assert.equal(await page.locator('html').evaluate(el=>getComputedStyle(el).colorScheme), 'light');
-  await select.selectOption('dark');
+  assert.equal(await page.locator('#room-appearance').count(), 0);
+  assert.equal(await page.locator('html').evaluate(el=>getComputedStyle(el).colorScheme), 'dark');
+  await page.evaluate(()=>localStorage.setItem('wf_theme','light'));
   await page.reload();
-  assert.equal(await select.inputValue(), 'dark');
-  await select.selectOption('system');
+  assert.equal(await page.locator('html').evaluate(el=>getComputedStyle(el).colorScheme), 'light');
+  await page.evaluate(()=>localStorage.removeItem('wf_theme'));
+  await page.reload();
   await page.emulateMedia({colorScheme:'light'});
   assert.equal(await page.locator('html').evaluate(el=>getComputedStyle(el).colorScheme), 'light');
   await page.emulateMedia({colorScheme:'dark'});
@@ -44,7 +44,7 @@ test('daylight, persisted system preference and owner-only sharing in the room h
   await page.goto(recipient);
   assert.equal(await page.locator('#room-header-share').isVisible(), false);
   assert.equal(await page.locator('#room-share-panel').isVisible(), false);
-  assert.equal(await select.inputValue(), 'system');
+  assert.equal(await page.locator('#room-appearance').count(), 0);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth), true);
   await page.goto(origin+'/workspace.html');
   const framed=page.frameLocator('iframe');

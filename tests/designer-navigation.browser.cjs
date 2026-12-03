@@ -40,6 +40,27 @@ test('Designer Files exports the current product booklet with its own part geome
   assert.ok(file.suggestedFilename().includes(product));assert.match(file.suggestedFilename(),/\.pdf$/);
   const raw=await fs.readFile(await file.path());assert.match(raw.toString('latin1'),/\/Type \/Page\b/);
 });
+test('an active Designer frame sends a validated room model to the native browser bridge',async t=>{
+  const {page,studio}=await setup(t,{width:390,height:844},true);
+  await page.evaluate(()=>{window.MarkDeviceFiles={postMessage:value=>{window.nativeRoom=JSON.parse(value);}};});
+  const trigger=studio.getByRole('button',{name:'Open test room',exact:true});
+  await studio.locator('body').evaluate(body=>{
+    const button=document.createElement('button');
+    button.type='button';button.textContent='Open test room';
+    button.onclick=()=>{
+      const local=new URL('./room-ar.html#model=YWJj',location.href).href;
+      window.rejectedRoom=WFOpenRoomInBrowser('https://example.com/mark-designer/web/room-ar.html#model=YWJj');
+      WFOpenRoomInBrowser(local);
+    };
+    Object.assign(button.style,{position:'fixed',top:'8px',right:'8px',zIndex:'2147483647'});
+    body.append(button);
+  });
+  await trigger.click();
+  assert.equal(await studio.locator('body').evaluate(()=>window.rejectedRoom),false);
+  assert.deepEqual(await page.evaluate(()=>window.nativeRoom),{
+    action:'roomAR',url:origin+'/mark-designer/web/room-ar.html#model=YWJj'
+  });
+});
 test('host language, keyboard tabs, back and forward preserve the draft and chosen preview',async t=>{
   const {page,studio}=await setup(t,{width:1440,height:900},true);
   assert.equal(await studio.locator('#studioLanguage').count(),0);

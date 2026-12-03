@@ -18,8 +18,8 @@ function fixture(){
  const document={createElement(){return {dataset:{},attrs:{},setAttribute(k,v){this.attrs[k]=v}}},
   getElementById(){return null},querySelector(){return null},
   querySelectorAll(selector){if(selector==='.page .sct-back-btn')return [button];return []}};
- const context=vm.createContext({root,document,compact:{matches:false},sidebar:{querySelectorAll:()=>[]},menuSvg:'',foldSvg:''});
- vm.runInContext([functions.syncBackButtons,functions.syncSectionHeadings,functions.controlsRootState,functions.syncControls,functions.syncDrawerControls].join('\n'),context);
+ const context=vm.createContext({root,document,compact:{matches:false},sidebar:{querySelectorAll:()=>[]},menuSvg:'',foldSvg:'',animateDrawer:undefined});
+ vm.runInContext(['let drawerWasOpen=null;',functions.syncBackButtons,functions.syncSectionHeadings,functions.controlsRootState,functions.syncControls,functions.syncDrawerControls].join('\n'),context);
  return {context,root,button,text,label,oldIcon,handler};
 }
 test('original back handler and localized label are retained',()=>{

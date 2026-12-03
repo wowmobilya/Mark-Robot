@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 480" fill="none" stroke="#000" stroke-linecap="round" stroke-linejoin="round">
+  <g stroke-width="1.4">
+    <!-- Isometric outline and rebate of a timber corner. -->
+    <path d="m-55 134 144-83 143 82-144 83z M-55 134v17l143 82 144-83v-17 M88 216v17"/>
+    <path d="m-26 134 115-66 114 65-115 66z M-26 134v9m229-10v8"/>
+    <path d="m-18 173 1 57 18 10v-57m151-4v46l18-10v-46"/>
+    <path d="m598 343 110-64 137 79-110 64z M598 343v15l137 79 110-63 M735 422v15"/>
+    <path d="m657 325 52-30 76 44-52 30z M657 325v8m128 6v7"/>
+    <ellipse cx="709" cy="322" rx="14" ry="8"/>
+  </g>
+  <g stroke-width=".9">
+    <path d="m116 41 135 78m-138-85v13m135 65v14m-132-88-5 3m141 75-6 4"/>
+    <path d="m572 365 134 78m-136-86v14m136 65v14m-131-87-7 4m141 73-7 4"/>
+    <path d="M71 268h34m-17-13v26m591-47h20m-10-10v21"/>
+    <path stroke-dasharray="6 5" d="m-24 206 292-169M87 42v222m465 119 256-148m-99 30v144"/>
+  </g>
+</svg>
