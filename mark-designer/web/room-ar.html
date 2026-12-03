@@ -75,9 +75,13 @@
     html[data-immersive] figure { position:fixed; inset:0; z-index:5; border:0; border-radius:0; }
     html[data-immersive] #ar-orbit { block-size:100dvh; border-radius:0; }
     html[data-immersive] #orbit-help { position:absolute; inset:auto 1rem max(1rem,env(safe-area-inset-bottom)); display:flex; justify-content:space-between; align-items:center; gap:.5rem; padding:.5rem .75rem; background:var(--surface); border-radius:.8rem; }
+    #room-share-panel { padding:1rem; border:1px solid var(--border); border-radius:1rem; }
+    #room-share-panel button { min-height:44px; margin:.2rem; }
+    #room-qr svg { display:block; inline-size:min(100%,20rem); block-size:auto; margin:auto; background:#fff; }
+    #room-share-link { inline-size:100%; box-sizing:border-box; direction:ltr; }
   </style>
   <script src="./orbit.js?v=408" defer></script>
-  <script src="./room-ar.js?v=410" defer></script>
+  <script src="./room-ar.js?v=411" defer></script>
 </head>
 <body>
   <main>
@@ -99,6 +103,16 @@
       <section class="room-controls" aria-labelledby="dimensions-title">
         <h2 id="dimensions-title" class="room-heading"><svg class="room-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m3 16 13-13 5 5L8 21zM8 11l2 2m1-5 2 2m1-5 2 2"/></svg>أبعاد التصميم</h2>
         <p id="ar-measurements"></p>
+        <details id="room-share-panel">
+          <summary>مشاركة القطعة</summary>
+          <p>أي شخص معه الرابط يستطيع فتح الموديل.</p>
+          <input id="room-share-link" type="url" readonly aria-label="رابط معاينة القطعة">
+          <button type="button" id="room-copy">نسخ الرابط</button>
+          <button type="button" id="room-share" hidden>إرسال الرابط</button>
+          <button type="button" id="room-show-qr">عرض رمز QR</button>
+          <div id="room-qr"></div>
+          <p id="room-share-status" role="status"></p>
+        </details>
         <label for="room-style">بيئة العرض</label>
         <select id="room-style"><option value="none">القطعة وحدها</option><option value="linen">صالة الكتان والبلوط</option><option value="loft">استوديو الجوز والفحم</option></select>
         <fieldset id="room-position" hidden><legend>موضع القطعة داخل الغرفة الافتراضية</legend>

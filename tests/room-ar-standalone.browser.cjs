@@ -25,11 +25,16 @@ test("standalone room shows design measurements and keeps theme independent of m
         page.setDefaultTimeout(4000);
         await page.route(origin + "/**", route => {
           const filename = path.basename(new URL(route.request().url()).pathname);
-          return route.fulfill({path: path.join(root, filename)});
+          return route.fulfill({path: filename === "zxing-browser.min.js" ? path.resolve(root,"../../vendor",filename) : path.join(root, filename)});
         });
         await page.goto(modelUrl);
+        await page.locator("#room-share-panel summary").click();
+        assert.equal(await page.locator("#room-share-link").inputValue(),modelUrl);
+        await page.locator("#room-show-qr").click();
+        await page.locator("#room-qr svg").waitFor();
+        await page.locator("#room-share-panel summary").click();
         const metrics = page.locator("#ar-measurements");
-        const digits = text => text.replace(/[٠-٩]/g, char => String(char.charCodeAt(0) - 1632));
+        const digits = text => text.replace(/[\u0660-\u0669]/g, char => String(char.charCodeAt(0) - 1632));
         const dimensions = digits(await metrics.innerText()).match(/[0-9]+/g);
         assert.deepEqual(dimensions, ["220", "85", "72"]);
         for(const preset of ["linen","loft","none"]){

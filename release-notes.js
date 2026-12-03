@@ -464,6 +464,10 @@
       ['Read width, depth and height in centimetres. Tracked placement starts at actual size. Manual camera placement is approximate.','تظهر أبعاد العرض والعمق والارتفاع بالسنتيمتر. يبدأ العرض بالحجم الحقيقي عند تتبّع الأرضية، أما الوضع اليدوي بالكاميرا فتقريبي.','Genişlik, derinlik ve yüksekliği santimetre olarak görün. Zemin takibiyle yerleştirme gerçek boyutta başlar. Kamerayla elle yerleştirme yaklaşık ölçektedir.','Lisez la largeur, la profondeur et la hauteur en centimètres. Le placement avec suivi démarre en taille réelle. Le placement manuel à la caméra est approximatif.','Ширина, глубина и высота указаны в сантиметрах. При отслеживании поверхности начальный масштаб 1:1. При ручном размещении по камере масштаб приблизительный.']
     ]
   };
+  const roomShare411={
+    intro:['Share a furniture preview','شارك معاينة قطعة أثاث','Mobilya önizlemesini paylaşın','Partagez un aperçu de meuble','Поделитесь просмотром мебели'],
+    entries:[['Share preview','مشاركة المعاينة','Önizlemeyi paylaş','Partager l’aperçu','Поделиться просмотром'],['Open the link or scan a QR code when the model fits in a QR.','افتح الرابط أو امسح رمز QR عندما يتّسع لحجم الموديل.','Bağlantıyı açın veya model sığarsa QR kodunu tarayın.','Ouvrez le lien ou scannez le QR si le modèle y tient.','Откройте ссылку или отсканируйте QR, если модель помещается.']]
+  };
   const roomPreview410={
     intro:['Full-screen room preview','عرض الغرفة بملء الشاشة','Tam ekran oda önizlemesi','Aperçu de la pièce en plein écran','Полноэкранный просмотр комнаты'],
     entries:[['Room view','عرض الغرفة','Oda görünümü','Vue de la pièce','Просмотр комнаты'],['Expand the scene and use one close button in the camera view.','وسّع المشهد واستخدم زر إغلاق واحد في معاينة الكاميرا.','Sahneyi genişletin ve kamera görünümünde tek kapatma düğmesini kullanın.','Agrandissez la scène et utilisez un seul bouton de fermeture dans la vue caméra.','Разверните сцену и используйте одну кнопку закрытия в режиме камеры.']]
@@ -478,6 +482,7 @@
     ]
   };
   const releases={
+    '411':{main:roomShare411,admin:roomShare411},
     '410':{main:roomPreview410,admin:roomPreview410},
     '409':{main:roomPreview409,admin:roomPreview409},
     '408':{main:roomPreview408,admin:roomPreview408},

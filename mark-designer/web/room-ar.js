@@ -377,6 +377,40 @@
     dialog.addEventListener('close',close,{once:true});document.addEventListener('visibilitychange',hidden);window.addEventListener('pagehide',close,{once:true});
     try{view=orbitPreview(canvas,spec);start();}catch(error){dialog.close();throw error;}
   }
+  function setupShare(url){
+    const get=id=>document.getElementById(id);
+    const field=get('room-share-link');
+    if(!field)return;
+    const status=get('room-share-status'),target=get('room-qr'),share=get('room-share');
+    field.value=url;
+    get('room-copy').onclick=async()=>{
+      try{await navigator.clipboard.writeText(url);status.textContent='تم نسخ الرابط.';}
+      catch{field.focus();field.select();status.textContent='انسخ الرابط المحدد.';}
+    };
+    if(navigator.share){
+      share.hidden=false;
+      share.onclick=()=>navigator.share({title:'معاينة قطعة من مارك كاد',url}).catch(error=>{
+        if(error.name!=='AbortError')status.textContent='يمكنك نسخ الرابط وإرساله.';
+      });
+    }
+    get('room-show-qr').onclick=async event=>{
+      const control=event.currentTarget;
+      if(target.firstChild){target.replaceChildren();control.textContent='عرض رمز QR';return;}
+      if(url.length>1800){status.textContent='الرابط طويل على رمز QR. يمكنك نسخه أو إرساله.';return;}
+      control.disabled=true;
+      try{
+        if(!window.ZXingBrowser)await new Promise((resolve,reject)=>{
+          const script=document.createElement('script');
+          script.src='../../vendor/zxing-browser.min.js?v=26';
+          script.onload=resolve;script.onerror=reject;document.head.append(script);
+        });
+        const svg=new window.ZXingBrowser.BrowserQRCodeSvgWriter().write(url,420,420);
+        svg.setAttribute('role','img');svg.setAttribute('aria-label','رمز QR لمعاينة القطعة');
+        target.replaceChildren(svg);control.textContent='إخفاء رمز QR';status.textContent='';
+      }catch{status.textContent='تعذّر إنشاء رمز QR. يمكنك نسخ الرابط.';}
+      finally{control.disabled=false;}
+    };
+  }
   if(standalone){
     const expand=document.getElementById('room-expand');
     if(expand){
@@ -398,7 +432,10 @@
       theme.onchange=()=>{applyTheme();try{localStorage.setItem('mark-room-theme',theme.value);}catch{}};
     }
     try{
-      received=readHandoff(location.hash);history.replaceState(null,'',location.pathname);
+      received=readHandoff(location.hash);
+      const shared=new URL(location.pathname,location.origin);shared.hash=location.hash;
+      setupShare(shared.href);
+      history.replaceState(null,'',location.pathname);
       const canvas=document.getElementById('ar-orbit');if(canvas)orbitPreview(canvas,received,document.getElementById('ar-measurements'));
       if(!document.createElement('a').relList.supports?.('ar')){
         const showManualAction=()=>{
