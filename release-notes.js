@@ -464,6 +464,10 @@
       ['Read width, depth and height in centimetres. Tracked placement starts at actual size. Manual camera placement is approximate.','تظهر أبعاد العرض والعمق والارتفاع بالسنتيمتر. يبدأ العرض بالحجم الحقيقي عند تتبّع الأرضية، أما الوضع اليدوي بالكاميرا فتقريبي.','Genişlik, derinlik ve yüksekliği santimetre olarak görün. Zemin takibiyle yerleştirme gerçek boyutta başlar. Kamerayla elle yerleştirme yaklaşık ölçektedir.','Lisez la largeur, la profondeur et la hauteur en centimètres. Le placement avec suivi démarre en taille réelle. Le placement manuel à la caméra est approximatif.','Ширина, глубина и высота указаны в сантиметрах. При отслеживании поверхности начальный масштаб 1:1. При ручном размещении по камере масштаб приблизительный.']
     ]
   };
+  const cadMilano421={
+    intro:['Milano design study','مسودة تصميم ميلانو','Milano tasarım taslağı','Étude Milano','Эскиз Milano'],
+    entries:[['Editable curved model','موديل منحني قابل للتعديل','Düzenlenebilir kavisli model','Modèle incurvé modifiable','Редактируемая изогнутая модель'],['Preview the seat, base and back with editable span, depth and outer radius.','عاين المقعد والقاعدة والظهر مع إمكانية تعديل العرض والعمق ونصف القطر الخارجي.','Genişlik, derinlik ve dış yarıçapı değiştirerek oturumu, tabanı ve sırtı görün.','Prévisualisez l’assise, la base et le dossier avec dimensions et rayon modifiables.','Просмотрите сиденье, основание и спинку с регулируемыми размерами и радиусом.']]
+  };
   const cadStages420={
     intro:['CAD upholstery stages','مراحل التنجيد في مارك كاد','CAD döşeme aşamaları','Étapes de tapisserie CAO','Этапы обивки CAD'],
     entries:[['Stage drawings','رسوم المراحل','Aşama çizimleri','Dessins des étapes','Чертежи этапов'],['Review the seat outline, strap layout and foam layers in separate views.','راجع محيط المقعد وتوزيع أشرطة الشد وطبقات الإسفنج في شاشات منفصلة.','Oturum konturunu, kolonları ve sünger katmanlarını ayrı görünümlerde inceleyin.','Consultez séparément le contour, les sangles et les couches de mousse.','Просматривайте контур, раскладку лент и слои пены отдельно.']]
@@ -518,6 +522,7 @@
     ]
   };
   const releases={
+    '421':{main:cadMilano421,admin:cadMilano421},
     '420':{main:cadStages420,admin:cadStages420},
     '419':{main:cadWebbing419,admin:cadWebbing419},
     '418':{main:roomSpacing418,admin:roomSpacing418},

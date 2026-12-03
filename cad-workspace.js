@@ -1149,7 +1149,7 @@
       const filter=field('catalogGroup',undefined,'select',t('catalogGroup')),selectors=el('div','cad-catalog-selectors');
       const body=el('div','cad-catalog-results'),families=el('div','cad-family-buttons'),items=el('div','cad-catalog-parts');
       const count=el('output'),notice=el('p','cad-status'),configure=el('section','cad-catalog-size');
-      const familyNames=['shelf','desk','cabinet','storageStudio','sofaAssembly','coffeeTable','sideTable','nestingSet'];
+      const familyNames=['shelf','desk','cabinet','storageStudio','sofaAssembly','milanoDraft','coffeeTable','sideTable','nestingSet'];
       let library=null,loading=null,selectedItem=null,limit=30,scopedCommand;
       const commandHost=el('div','cad-catalog-command');
       const close=btn('closeToolPanel',()=>modal.close());
@@ -1212,7 +1212,7 @@
       }
       const thumbnails=new Map();
       for(const key of familyNames){
-        const family=btn(key==='sofaAssembly'?'seatingQuick':key,()=>{modal.close();if(key==='sofaAssembly')openSeatingWorkbench();else addTemplate(key);});
+        const family=btn(key==='sofaAssembly'?'seatingQuick':key,()=>{modal.close();if(key==='sofaAssembly')openSeatingWorkbench();else if(key==='milanoDraft')openMilanoDraft();else addTemplate(key);});
         family.dataset.cadAction=key;families.append(family);
         if(['sofaAssembly','coffeeTable','sideTable','nestingSet'].includes(key)){
           const thumb=furnitureThumbnail(key);thumbnails.set(key,thumb);family.prepend(thumb.figure);
@@ -1359,6 +1359,29 @@
         }catch(error){status.textContent=error.message?.startsWith('AR_')?words[2]:words[1];}
       };
       return link;
+    }
+    function openMilanoDraft(){
+      const dialog=el('dialog','cad-sheet-dialog'),heading=el('h3','',t('milanoDraft'));
+      const fields=el('div','cad-properties'),width=field('width',2400,'number'),
+        depth=field('depth',1050,'number'),radius=field('milanoRadius',2150,'number');
+      const note=el('p','',t('milanoReview')),result=el('p','cad-status');
+      result.setAttribute('role','status');
+      const actions=el('div','cad-view-controls'),thumb=furnitureThumbnail('milanoDraft');
+      let pieces=[];
+      function refresh(){
+        try{
+          pieces=core.template('milanoDraft',t,{width:width.input.valueAsNumber,depth:depth.input.valueAsNumber,radius:radius.input.valueAsNumber});
+          const angle=2*Math.asin(width.input.valueAsNumber/(2*radius.input.valueAsNumber))*180/Math.PI;
+          result.textContent=pretty(angle,2)+'°';thumb.draw(pieces);
+        }catch{pieces=[];result.textContent=t('badGeometry');}
+        apply.disabled=!pieces.length;
+      }
+      for(const f of [width,depth,radius]){f.input.min='1';f.input.step='1';f.input.addEventListener('input',refresh);fields.append(f.label);}
+      const apply=btn('apply',()=>{if(pieces.length&&insertTemplate('milanoDraft',{},pieces))dialog.close();},{primary:true});
+      actions.append(apply,btn('cancel',()=>dialog.close()));
+      dialog.append(heading,note,fields,thumb.figure,result,actions);
+      dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+      surface.append(dialog);dialog.showModal();refresh();
     }
     function configureSofaSet(){
       if(!beforeAction())return;

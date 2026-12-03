@@ -2984,3 +2984,20 @@ test('measurement and view controls form distinct tool families with localized a
     }
   }
 });
+
+test('Milano curved study inserts editable preview geometry at the stated design dimensions',async t=>{
+  const p=await fixture(t);
+  await btn(p,'templates').click();
+  await btn(p,'milanoDraft').click();
+  const dialog=p.locator('.cad-sheet-dialog[open]');
+  assert.match(await dialog.locator('[role=status]').innerText(),/67[.,]/);
+  assert.equal(await dialog.locator('[data-cad-field=milanoRadius]').inputValue(),'2150');
+  await dialog.locator('[data-cad-action=apply]').click();
+  assert.equal(await p.locator('.cad-part-row').count(),3);
+  const pending=p.waitForEvent('download');await btn(p,'save').click();
+  const {parts}=JSON.parse(await require('node:fs/promises').readFile(await (await pending).path(),'utf8'));
+  const core=require('../cad-core.js');
+  assert.ok(parts.every(part=>part.fabrication===false));
+  assert.deepEqual(core.size(parts[1]),{width:2400,height:1050});
+  assert.equal(parts[0].webbing.width,70);
+});

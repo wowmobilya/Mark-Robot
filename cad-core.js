@@ -906,7 +906,31 @@
     }
     return parts;
   }
+  function milanoDraft(t,{width=2400,depth=1050,radius=2150}={}){
+    width=length(width);depth=length(depth);radius=length(radius);
+    const half=width/2;
+    if(radius<=half)fail('badGeometry');
+    const edge=Math.sqrt(radius**2-half**2),sag=radius-edge;
+    if(depth-sag<=620)fail('badGeometry');
+    const arc=Array.from({length:49},(_,i)=>{
+      const x=width*i/48;
+      return [x,Math.sqrt(radius**2-(x-half)**2)-edge];
+    });
+    function band(id,label,from,to,z,thickness,extra={}){
+      const shape=makeOutline([...arc.map(([x,y])=>[x,y+from]),...arc.toReversed().map(([x,y])=>[x,y+to])]);
+      return {id,name:t(label),type:'outline',x:shape.x,y:shape.y,points:shape.points,quantity:1,
+        pose:{origin:[shape.x,shape.y,z],rotation:[0,0,0]},material:'',thickness,fabrication:false,...extra};
+    }
+    const back=depth-sag;
+    return [
+      band('milano-seat','milanoSeat',0,620,259,1,{webbing:{width:70,gap:40,axis:'both',endAllowance:0},
+        foamLayers:[{material:'HR38',shape:'part',thickness:140},{material:'Hyper Soft',shape:'part',thickness:30}]}),
+      band('milano-base','milanoBase',0,back,50,209,{finish:'oak'}),
+      band('milano-back','milanoBack',620,back,260,520,{material:'upholsteredVolume'})
+    ].map(validatePart);
+  }
   function template(key,t,dimensions) {
+    if(key==='milanoDraft')return milanoDraft(t,dimensions);
     if(key==='sofaSet')return modularSofaSet(t,dimensions);
     if(key==='nestingSet')return nestingTables(t,dimensions);
     if(Object.hasOwn(storagePresets,key))return storageCase(key,t,dimensions);
