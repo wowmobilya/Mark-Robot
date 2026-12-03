@@ -1209,3 +1209,11 @@ body:has(#page-cad.active) #mainContent { transition:none!important; }
   font-weight:700;
 }
 .wf-cad .cad-tool-views .cad-icon { inline-size:1.25rem; block-size:1.25rem; flex:none; }
+
+/* Room viewer is attached to body so it also covers the CAD workbench on phones. */
+dialog.cad-room-viewer{position:fixed;inset:0;margin:auto;padding:0;width:min(96vw,76rem);height:94dvh;max-width:none;max-height:none;box-sizing:border-box;grid-template-rows:auto minmax(0,1fr);border:0;border-radius:18px;background:#f4f1ea;color:#17342f;overflow:hidden}
+.cad-room-viewer::backdrop{background:#0c211caa}
+.cad-room-toolbar{display:flex;align-items:center;justify-content:space-between;gap:.5rem;padding:.25rem .75rem;background:#193e34;color:white}
+.cad-room-toolbar button{min-height:44px;padding:.35rem .8rem;background:transparent;border:0;color:inherit;font:inherit;cursor:pointer}
+.cad-room-toolbar button:focus-visible{outline:2px solid currentColor}
+@media(max-width:700px){dialog.cad-room-viewer{width:100%;height:100dvh;border-radius:0}.cad-room-toolbar{padding-top:env(safe-area-inset-top)}}

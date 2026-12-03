@@ -1336,14 +1336,26 @@
         try{
           const module=await import(new URL('cad-room-ar.mjs?v=406',scriptBase));
           if(!guard()||owner!==epoch||!link.isConnected)return;
-          const u=new URL(module.roomUrl(parts(),core,scriptBase));u.searchParams.set('open','1');
+          const u=new URL(module.roomUrl(parts(),core,scriptBase));
           if(u.origin!==location.origin)throw Error('Invalid viewer origin');
           const dlg=el('dialog','cad-room-viewer'),frame=el('iframe');
-          dlg.style.cssText='position:fixed;inset:0;margin:auto;padding:.5rem;width:96vw;height:92dvh;max-width:none;box-sizing:border-box';
-          frame.style.cssText='width:100%;height:calc(100% - 3rem);display:block;border:0';frame.title=words[0];frame.allow='camera; fullscreen; xr-spatial-tracking';frame.src=u.href;
-          const close=btn('closeToolPanel',()=>dlg.close());dlg.append(close,frame);document.body.append(dlg);
+          dlg.setAttribute('aria-label',words[0]);
+          frame.style.cssText='width:100%;height:100%;min-height:0;display:block;border:0';frame.title=words[0];frame.allow='camera; fullscreen; xr-spatial-tracking';frame.src=u.href;
+          const controls=el('div','cad-room-toolbar'),close=btn('closeToolPanel',()=>dlg.close());
+          controls.append(close);
+          if(window.top===window && typeof window.MarkDeviceFiles?.postMessage==='function'){
+            const names={ar:'تتبّع الأرضية في المتصفح',en:'Track the floor in browser',tr:'Tarayıcıda zemini izle',fr:'Suivre le sol dans le navigateur',ru:'Отслеживание пола в браузере'};
+            const external=el('button','cad-button',names[language]||names.en);
+            external.type='button';external.dataset.cadAction='roomTrackedBrowser';
+            external.onclick=event=>{
+              if(!event.isTrusted||!guard()||owner!==epoch||!link.isConnected)return;
+              window.MarkDeviceFiles.postMessage(JSON.stringify({action:'roomAR',url:u.href}));
+            };
+            controls.append(external);
+          }
+          dlg.append(controls,frame);document.body.append(dlg);
           const watch=setInterval(()=>{if(!guard()||owner!==epoch||!link.isConnected)dlg.close();},350);
-          dlg.addEventListener('close',()=>{clearInterval(watch);dlg.remove();},{once:true});dlg.showModal();
+          dlg.addEventListener('close',()=>{clearInterval(watch);dlg.remove();},{once:true});dlg.showModal();dlg.style.display='grid';
         }catch(error){status.textContent=error.message?.startsWith('AR_')?words[2]:words[1];}
       };
       return link;

@@ -4,12 +4,20 @@ on:
     paths:
       - 'mark-designer/web/**'
       - 'tests/designer-room-fit*'
+      - 'tests/room-ar*'
+      - 'tests/cad-room-ar*'
+      - 'cad-room-ar.mjs'
+      - 'cad-workspace.*'
       - '.github/workflows/room-fit.yml'
   push:
     branches: [main]
     paths:
       - 'mark-designer/web/**'
       - 'tests/designer-room-fit*'
+      - 'tests/room-ar*'
+      - 'tests/cad-room-ar*'
+      - 'cad-room-ar.mjs'
+      - 'cad-workspace.*'
       - '.github/workflows/room-fit.yml'
 permissions:
   contents: read
@@ -35,6 +43,8 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci --ignore-scripts --no-audit --no-fund
-      - run: node --test tests/designer-room-fit.test.cjs
+      - run: node --test tests/designer-room-fit.test.cjs tests/cad-room-ar.test.mjs
       - run: npx playwright install --with-deps ${{ matrix.engine }}
-      - run: node --test tests/designer-room-fit.browser.cjs
+      - run: node --test tests/designer-room-fit.browser.cjs tests/room-ar-standalone.browser.cjs
+      - if: matrix.engine == 'chromium'
+        run: node --test tests/room-ar-tracked.browser.cjs

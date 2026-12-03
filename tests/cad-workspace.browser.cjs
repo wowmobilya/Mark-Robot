@@ -2937,11 +2937,26 @@ test('room viewer opens inside the CAD editor and offers manual camera placement
   await p.evaluate(()=>{window.externalRoomCalls=[];window.MarkDeviceFiles={postMessage:s=>externalRoomCalls.push(s)};});
   await btn(p,'panel').first().click();await chooseView(p,'photo3d');await btn(p,'roomAR').click();
   const viewer=p.frameLocator('.cad-room-viewer iframe'),overlay=viewer.locator('[data-room-camera][open]');
-  await overlay.waitFor();await overlay.getByRole('button',{name:'تكبير',exact:true}).click();
+  await viewer.locator('#ar-launcher button').click();
+  await overlay.waitFor();
+  const zoom=overlay.getByRole('button',{name:'تكبير',exact:true});
+  assert.equal(await zoom.isVisible(),false);
+  assert.equal(await overlay.getByRole('button',{name:'إغلاق الكاميرا'}).isVisible(),true);
+  await overlay.locator('summary').click();await zoom.click();
   assert.ok(await overlay.locator('canvas').evaluate(c=>parseFloat(c.style.width)>76));
   await overlay.getByRole('button',{name:'إعادة الضبط'}).click();assert.equal(await overlay.locator('canvas').evaluate(c=>c.style.width),'76%');
   assert.deepEqual(await p.evaluate(()=>externalRoomCalls),[]);assert.equal(p.context().pages().length,1);
-  await overlay.getByRole('button',{name:'إغلاق الكاميرا'}).click();await p.locator('.cad-room-viewer > button').click();assert.equal(await p.locator('.cad-room-viewer').count(),0);
+  await overlay.getByRole('button',{name:'إغلاق الكاميرا'}).click();
+  const tracked=p.locator('[data-cad-action=roomTrackedBrowser]');
+  await tracked.evaluate(button=>button.click());
+  assert.equal(await p.evaluate(()=>externalRoomCalls.length),0);
+  await tracked.tap();
+  const handoff=await p.evaluate(()=>JSON.parse(externalRoomCalls[0]));
+  assert.equal(handoff.action,'roomAR');
+  const url=new URL(handoff.url);
+  assert.equal(url.origin,new URL(p.url()).origin);assert.equal(url.pathname,'/mark-designer/web/room-ar.html');
+  assert.equal(url.search,'');assert.match(url.hash,/^#model=[A-Za-z0-9_-]+$/);
+  await p.locator('.cad-room-viewer [data-cad-action=closeToolPanel]').click();await p.locator('.cad-room-viewer').waitFor({state:'detached'});
 });
 
 test('measurement and view controls form distinct tool families with localized accessible names',async t=>{

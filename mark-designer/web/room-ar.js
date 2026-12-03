@@ -103,16 +103,22 @@
     const text=document.createElement('output');text.setAttribute('aria-live','polite');panel.append(text);
     const transform={yaw:0,scale:1,x:0,z:0};
     function update(){text.textContent=words[0]+' · '+Math.round(transform.scale*100)+'% · '+Math.round(transform.yaw*180/Math.PI)+'°';}
+    const adjustment=document.createElement('details'),summary=document.createElement('summary'),tools=document.createElement('div');
+    summary.textContent=words[2]+' / '+words[6];summary.style.cssText='cursor:pointer;padding:10px';
+    tools.style.cssText='display:flex;gap:4px;flex-wrap:wrap;justify-content:center';
+    adjustment.append(summary,tools);panel.append(adjustment);
     function control(label,tag,fn){
       const el=document.createElement('button');el.type='button';el.textContent=label;el.dataset.arControl=tag;
       el.style.cssText='min-height:44px;min-width:44px;margin:0;padding:4px 7px;border:1px solid #a8c6b6;border-radius:6px;background:#244a40;color:white;font:inherit';
-      el.onclick=()=>{fn();update();};panel.append(el);
+      el.onclick=()=>{fn();update();};(tag==='end'?panel:tools).append(el);
     }
-    const hint=document.createElement('span');hint.textContent=words[1];panel.append(hint);
+    const scanHints={ar:'حرّك الهاتف ببطء فوق مساحة خالية من الأرض.',en:'Move the phone slowly over a clear floor area.',tr:'Telefonu boş zemin üzerinde yavaşça hareket ettirin.',fr:'Déplacez lentement le téléphone au-dessus du sol dégagé.',ru:'Медленно перемещайте телефон над свободным полом.'};
+    const hint=document.createElement('span'),scanHint=scanHints[lang]||scanHints.en;
+    hint.textContent=scanHint;panel.append(hint);
     let session,drawing,hit,previous,placed,gl;
-    for(const [key,label,step] of [['x',words[6],.1],['z',words[7],.1],['yaw',words[2],Math.PI/12],['scale',words[3],.1]]){
+    for(const [key,label,step] of [['x',words[6],.1],['z',words[7],.1],['yaw',words[2],Math.PI/12]]){
       for(const direction of [-1,1])control(label+(direction<0?' −':' +'),key+(direction<0?'-':'+'),()=>{
-        const n=transform[key]+direction*step;transform[key]=key==='scale'?Math.max(.25,Math.min(3,n)):n;
+        transform[key]+=direction*step;
       });
     }
     control(words[4],'reset',()=>Object.assign(transform,{yaw:0,scale:1,x:0,z:0}));control(words[5],'end',()=>session?.end());
@@ -137,6 +143,8 @@
           const pose=result.getPose(reference);
           if(pose && pose.transform.matrix[5]>.85){previous=pose.transform.matrix;break;}
         }
+        const guidance=placed?'':previous?words[1]:scanHint;
+        if(hint.textContent!==guidance)hint.textContent=guidance;
         gl.bindFramebuffer(gl.FRAMEBUFFER,layer.framebuffer);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
         if(camera && (placed || previous))for(const view of camera.views){
           const vp=layer.getViewport(view);gl.viewport(vp.x,vp.y,vp.width,vp.height);drawing.draw(view,adjustedPose(placed||previous,transform));
@@ -177,19 +185,55 @@
     if(!Array.isArray(parts)||!parts.length||parts.length>256)throw Error('تعذّر قراءة قطع الموديل.');
     return {parts};
   }
+  // A cutaway room uses the same millimetre coordinate system as the furniture.
+  function furnishedRoom(furniture,style,horizontal,depth){
+    const [width,span,height]=furniture.dimensionsMm;
+    const w=Math.max(4800,width+1600),d=Math.max(3800,span+1400),h=Math.max(2700,height+400);
+    const x=furniture.center[0]-w/2-horizontal*(w-width-180)/2;
+    const y=furniture.center[1]-d/2-depth*(d-span-180)/2,z=furniture.floor;
+    const light=style==='linen',parts=[];
+    function box(id,a,b,c,dx,dy,dz,finish,finishColor){
+      parts.push({id,plane:'xy',origin:[x+a,y+b,z+c],outline:[[0,0],[dx,0],[dx,dy],[0,dy]],thickness:dz,finish,finishColor});
+    }
+    box('Floor',0,0,-35,w,d,35,light?'oak':'walnut');
+    box('Back',0,d,0,w,50,h,'paint',light?'#e9dfcd':'#636963');
+    box('Side',-45,0,0,45,d,h,'paint',light?'#c8c2af':'#484e4c');
+    box('Rug',w*.12,d*.12,-1,w*.76,d*.70,2,'upholstery',light?'#c6b398':'#9d9387');
+    for(let i=0;i<12;i++)box('Slat'+i,w*.04+i*66,d-30,0,35,30,h,light?'oak':'walnut');
+    box('ArtFrame',w*.47,d-55,h*.42,w*.28,40,h*.38,'walnut');
+    box('ArtCanvas',w*.47+32,d-60,h*.42+32,w*.28-64,12,h*.38-64,'paint',light?'#ad7055':'#c6b788');
+    const room=orbitMesh({parts});
+    return {...room,parts:[...room.parts,...furniture.parts]};
+  }
   function orbitPreview(canvas,spec,measurement){
     const mesh=orbitMesh(spec,spec.cadBases),draw=orbitGPU(canvas)||orbitSoftware(canvas);
     if(measurement && mesh.parts.length){
       const format=new Intl.NumberFormat('ar',{maximumFractionDigits:2});
       measurement.textContent=mesh.dimensionsMm.map((mm,i)=>['العرض','العمق','الارتفاع'][i]+' '+format.format(mm/10)+' سم').join(' · ');
     }
-    let yaw=-.9,pitch=.47,drag=null,queued=false;
+    let scene=mesh,yaw=-.9,pitch=.47,drag=null,queued=false;
+    if(measurement){
+      const style=document.getElementById('room-style'),panel=document.getElementById('room-position');
+      if(style && panel){
+        const x=document.getElementById('room-x'),y=document.getElementById('room-y');
+        const updateRoom=()=>{
+          panel.hidden=style.value==='none';
+          scene=panel.hidden?mesh:furnishedRoom(mesh,style.value,x.valueAsNumber/100,y.valueAsNumber/100);
+          if(!panel.hidden){
+            const [w,d]=mesh.dimensionsMm;
+            document.getElementById('room-size').textContent='مساحة العرض '+(Math.max(4800,w+1600)/1000).toFixed(2)+' × '+(Math.max(3800,d+1400)/1000).toFixed(2)+' م';
+          }
+          schedule();
+        };
+        style.onchange=updateRoom;x.onchange=y.onchange=updateRoom;
+      }
+    }
     function paint(){
       queued=false;
       const w=Math.max(1,Math.round(canvas.clientWidth)),h=Math.max(1,Math.round(canvas.clientHeight));
       if(canvas.width!==w)canvas.width=w;if(canvas.height!==h)canvas.height=h;
       const aspect=w/h,s=Math.min(.92,.92*aspect);
-      draw(mesh,{basis:orbitBasis(yaw,pitch),scale:[s/aspect,s],explode:0},null);
+      draw(scene,{basis:orbitBasis(yaw,pitch),scale:[s/aspect,s],explode:0},null);
     }
     function schedule(){if(!queued){queued=true;requestAnimationFrame(paint);}}
     canvas.onpointerdown=e=>{drag=[e.clientX,e.clientY,e.pointerId];canvas.setPointerCapture(e.pointerId);};
@@ -237,18 +281,71 @@
 
   function cameraView(spec){
     const dialog=document.createElement('dialog');dialog.dataset.roomCamera='';dialog.dir='rtl';
-    dialog.style.cssText='width:min(96vw,52rem);max-width:96vw;max-height:96dvh;margin:auto;padding:.55rem;overflow:auto;box-sizing:border-box';
-    const stage=document.createElement('div');stage.style.cssText='position:relative;height:min(62dvh,34rem);background:#293333;overflow:hidden;touch-action:none';
-    const video=document.createElement('video');video.muted=true;video.autoplay=true;video.playsInline=true;video.style.cssText='width:100%;height:100%;object-fit:cover';
-    const canvas=document.createElement('canvas');canvas.style.cssText='position:absolute;left:50%;top:50%;width:76%;height:76%;transform:translate(-50%,-50%);pointer-events:none';
-    stage.append(video,canvas);const controls=document.createElement('div'),note=document.createElement('p');note.setAttribute('role','status');
-    const control=(word,action)=>{const b=document.createElement('button');b.type='button';b.textContent=word;b.onclick=action;controls.append(b);return b;};
-    let stream,closed=false,request=0,view,scale=1;
-    function reset(){scale=1;canvas.style.width=canvas.style.height='76%';canvas.style.left=canvas.style.top='50%';view?.reset();}
-    function resize(f){scale=Math.min(2.4,Math.max(.25,scale*f));canvas.style.width=canvas.style.height=(76*scale)+'%';}
-    function move(e){const r=stage.getBoundingClientRect();canvas.style.left=Math.max(0,Math.min(100,(e.clientX-r.left)/r.width*100))+'%';canvas.style.top=Math.max(0,Math.min(100,(e.clientY-r.top)/r.height*100))+'%';}
-    stage.onpointerdown=e=>{stage.setPointerCapture(e.pointerId);move(e);};stage.onpointermove=e=>{if(stage.hasPointerCapture(e.pointerId))move(e);};
-    const help='معاينة يدوية بالكاميرا. المس مكان القطعة لتغيير موضعها. الحجم تقريبي ولا يجري تتبّع الأرضية.';
+    dialog.setAttribute('aria-labelledby','camera-view-heading');
+    dialog.innerHTML=`
+      <header class="room-camera-head"><h2 id="camera-view-heading">معاينة تقريبية للغرفة</h2></header>
+      <div class="room-camera-stage" tabindex="0" aria-label="موضع القطعة، اسحب أو استخدم مفاتيح الأسهم لتحريكها">
+        <video muted autoplay playsinline></video><canvas aria-hidden="true"></canvas>
+      </div>
+      <div class="room-camera-footer">
+        <details class="room-camera-drawer">
+          <summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h10m4 0h4M3 17h3m4 0h11"/><circle cx="15" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>أدوات العرض</summary>
+          <div class="room-camera-tools" role="group" aria-label="تعديل موضع القطعة"></div>
+          <p class="room-camera-help">اسحب القطعة لتحريكها، وبإصبعين غيّر حجمها أو دوّرها.</p>
+        </details>
+        <div class="room-camera-status"><p role="status"></p></div>
+      </div>`;
+    const stage=dialog.querySelector('.room-camera-stage'),video=stage.querySelector('video'),canvas=stage.querySelector('canvas');
+    video.muted=true;
+    const controls=dialog.querySelector('.room-camera-tools'),note=dialog.querySelector('[role=status]');
+    const paths={
+      close:'M6 6l12 12M18 6 6 18',reset:'M4 11a8 8 0 1 1 1.7 6M4 5v6h6',
+      right:'M4 11a8 8 0 0 1 14-5l2 2M20 3v5h-5',left:'M20 11A8 8 0 0 0 6 6L4 8M4 3v5h5',
+      plus:'M5 12h14M12 5v14',minus:'M5 12h14',camera:'M3 8h4l2-3h6l2 3h4v12H3zM15 13a3 3 0 1 1-6 0 3 3 0 1 1 6 0'
+    };
+    function control(label,icon,action,parent=controls){
+      const b=document.createElement('button');b.type='button';b.title=label;b.setAttribute('aria-label',label);
+      b.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[icon]}"/></svg>`;
+      if(parent===controls||icon==='camera')b.append(document.createTextNode(label));
+      b.onclick=action;parent.append(b);return b;
+    }
+    let stream,closed=false,request=0,view,scale=1,x=50,y=50;
+    const fingers=new Map();
+    const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
+    function place(dx,dy){
+      x=clamp(x+dx,0,100);y=clamp(y+dy,0,100);
+      canvas.style.left=x+'%';canvas.style.top=y+'%';
+    }
+    function resize(factor){
+      scale=clamp(scale*factor,.25,2.4);
+      canvas.style.width=canvas.style.height=76*scale+'%';
+    }
+    function reset(){x=y=50;scale=1;place(0,0);resize(1);view?.reset();}
+    function pose(){
+      const [a,b]=fingers.values();
+      if(!b)return a;
+      const dx=b.x-a.x,dy=b.y-a.y;
+      return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,distance:Math.hypot(dx,dy),angle:Math.atan2(dy,dx)};
+    }
+    stage.onpointerdown=e=>{
+      if(e.button!==0||fingers.size>=2)return;
+      stage.setPointerCapture(e.pointerId);fingers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    };
+    stage.onpointermove=e=>{
+      if(!fingers.has(e.pointerId))return;
+      const before=pose();fingers.set(e.pointerId,{x:e.clientX,y:e.clientY});const after=pose();
+      const bounds=stage.getBoundingClientRect();
+      place((after.x-before.x)/bounds.width*100,(after.y-before.y)/bounds.height*100);
+      if(before.distance>2&&after.distance>2){
+        resize(after.distance/before.distance);view.rotate(after.angle-before.angle);
+      }
+    };
+    const release=e=>fingers.delete(e.pointerId);
+    stage.onpointerup=release;stage.onpointercancel=release;stage.onlostpointercapture=release;
+    stage.onkeydown=e=>{
+      const offset={ArrowLeft:[-2,0],ArrowRight:[2,0],ArrowUp:[0,-2],ArrowDown:[0,2]}[e.key];
+      if(offset){e.preventDefault();place(...offset);}
+    };
     function stop(){request++;stream?.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;}
     async function start(){
       stop();const token=request;retry.disabled=true;note.textContent='جارٍ فتح كاميرا الجهاز…';
@@ -256,15 +353,17 @@
         if(!navigator.mediaDevices?.getUserMedia)throw Error('unsupported');
         const next=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'}}});
         if(closed||token!==request){next.getTracks().forEach(t=>t.stop());return;}
-        stream=next;video.srcObject=next;await video.play();if(!closed&&token===request){note.textContent=help;retry.hidden=true;}
+        stream=next;video.srcObject=next;await video.play();if(!closed&&token===request){note.textContent='';retry.hidden=true;}
       }catch(error){
         if(closed||token!==request)return;
         stop();note.textContent=error.name==='NotAllowedError'?'لم يُسمح باستخدام الكاميرا. فعّل إذن الكاميرا لمارك روبوت ثم أعد المحاولة.':'تعذّر تشغيل الكاميرا. يمكنك معاينة الموديل وتحريكه أو إعادة المحاولة.';
       }finally{retry.disabled=false;}
     }
-    const retry=control('إعادة فتح الكاميرا',start);
-    control('تدوير يمين',()=>view.rotate(.2));control('تدوير يسار',()=>view.rotate(-.2));control('تكبير',()=>resize(1.18));control('تصغير',()=>resize(1/1.18));control('إعادة الضبط',reset);control('إغلاق الكاميرا',()=>dialog.close());
-    dialog.append(stage,note,controls);document.body.append(dialog);dialog.showModal();
+    const retry=control('إعادة فتح الكاميرا','camera',start,note.parentElement);
+    control('إغلاق الكاميرا','close',()=>dialog.close(),dialog.querySelector('header'));
+    control('تدوير يمين','right',()=>view.rotate(.2));control('تدوير يسار','left',()=>view.rotate(-.2));
+    control('تكبير','plus',()=>resize(1.18));control('تصغير','minus',()=>resize(1/1.18));control('إعادة الضبط','reset',reset);
+    document.body.append(dialog);dialog.showModal();reset();
     const hidden=()=>{if(document.hidden&&dialog.open)dialog.close();};
     const close=()=>{if(closed)return;closed=true;stop();view?.close();document.removeEventListener('visibilitychange',hidden);window.removeEventListener('pagehide',close);dialog.remove();button.disabled=false;};
     dialog.addEventListener('close',close,{once:true});document.addEventListener('visibilitychange',hidden);window.addEventListener('pagehide',close,{once:true});
@@ -279,13 +378,16 @@
       theme.onchange=()=>{applyTheme();try{localStorage.setItem('mark-room-theme',theme.value);}catch{}};
     }
     try{
-      const auto=new URL(location.href).searchParams.get('open')==='1';
       received=readHandoff(location.hash);history.replaceState(null,'',location.pathname);
       const canvas=document.getElementById('ar-orbit');if(canvas)orbitPreview(canvas,received,document.getElementById('ar-measurements'));
       if(!document.createElement('a').relList.supports?.('ar')){
+        const showManualAction=()=>{
+          button.textContent='فتح الكاميرا ومعاينة الموديل';
+          status.textContent='معاينة يدوية تقريبية. المقاسات المعروضة مأخوذة من التصميم.';
+        };
         Promise.resolve(navigator.xr?.isSessionSupported?.('immersive-ar')).then(available=>{
-          if(!available){button.textContent='فتح الكاميرا ومعاينة الموديل';status.textContent='معاينة يدوية تقريبية. المقاسات المعروضة مأخوذة من التصميم.';if(auto&&!document.hidden)button.click();}
-        }).catch(()=>{if(auto&&!document.hidden)button.click();});
+          if(!available)showManualAction();
+        }).catch(showManualAction);
       }
     }catch{status.textContent='يتعذر قراءة الموديل. افتح العارض من محرر مارك روبوت.';button.disabled=true;}
   }

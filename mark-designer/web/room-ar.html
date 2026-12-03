@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="referrer" content="no-referrer">
   <title>عرض الموديل في غرفتي · مارك ديزاينر</title>
-  <link rel="stylesheet" href="./designer-dialogs.css?v=407">
+  <link rel="stylesheet" href="./designer-dialogs.css?v=409">
   <style>
     :root {
       color-scheme: light;
@@ -70,9 +70,9 @@
       .room-layout { grid-template-columns: minmax(0, 1fr) minmax(17rem, 21rem); }
       #ar-orbit { block-size: clamp(23rem, 57vh, 36rem); }
     }
-  </style>
+  #room-position{border:1px solid var(--border);border-radius:.8rem;margin:.8rem 0;padding:.8rem}#room-position label{display:grid;gap:.3rem}#room-position input{width:100%;min-height:36px;accent-color:#34745f}#room-size{display:block;margin-block:.4rem}</style>
   <script src="./orbit.js?v=408" defer></script>
-  <script src="./room-ar.js?v=408" defer></script>
+  <script src="./room-ar.js?v=409" defer></script>
 </head>
 <body>
   <main>
@@ -94,6 +94,13 @@
       <section class="room-controls" aria-labelledby="dimensions-title">
         <h2 id="dimensions-title" class="room-heading"><svg class="room-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m3 16 13-13 5 5L8 21zM8 11l2 2m1-5 2 2m1-5 2 2"/></svg>أبعاد التصميم</h2>
         <p id="ar-measurements"></p>
+        <label for="room-style">بيئة العرض</label>
+        <select id="room-style"><option value="none">القطعة وحدها</option><option value="linen">صالة الكتان والبلوط</option><option value="loft">استوديو الجوز والفحم</option></select>
+        <fieldset id="room-position" hidden><legend>موضع القطعة داخل الغرفة الافتراضية</legend>
+          <label>يمين / يسار <input id="room-x" type="range" min="-100" max="100" value="0"></label>
+          <label>أمام / خلف <input id="room-y" type="range" min="-100" max="100" value="0"></label>
+          <output id="room-size"></output>
+        </fieldset>
         <p>على الأجهزة الداعمة لتتبّع الأرضية، وجّه الكاميرا نحو الأرض ثم المس موضع القطعة لعرضها بحجم التصميم.</p>
         <div class="room-action"><svg class="room-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 7.5h4L10 5h4l2 2.5h4a1 1 0 0 1 1 1V18a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8.5a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="3.25"/></svg><div id="ar-launcher"></div></div>
       </section>

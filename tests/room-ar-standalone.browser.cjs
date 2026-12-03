@@ -32,6 +32,15 @@ test("standalone room shows design measurements and keeps theme independent of m
         const digits = text => text.replace(/[٠-٩]/g, char => String(char.charCodeAt(0) - 1632));
         const dimensions = digits(await metrics.innerText()).match(/[0-9]+/g);
         assert.deepEqual(dimensions, ["220", "85", "72"]);
+        for(const preset of ["linen","loft","none"]){
+          await page.locator("#room-style").selectOption(preset);
+          assert.equal(await page.locator("#room-position").isVisible(),preset!=="none");
+          if(preset!=="none"){
+            await page.locator("#room-x").press("ArrowRight");
+            assert.match(await page.locator("#room-size").innerText(),/4.80/);
+          }
+          assert.deepEqual(digits(await metrics.innerText()).match(/[0-9]+/g),dimensions);
+        }
         const theme = page.locator("#ar-theme");
         assert.equal(await theme.inputValue(), "auto");
         await theme.selectOption("dark");

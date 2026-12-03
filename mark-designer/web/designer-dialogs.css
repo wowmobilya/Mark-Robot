@@ -50,31 +50,71 @@
   }
 
   dialog[data-room-camera] {
-    background: var(--mark-card, #fff);
-    color: var(--mark-text, #1a202c);
-    border: 1px solid var(--mark-border, #bacbd1);
-    border-radius: .9rem;
+    --room-card: var(--surface, var(--mark-card, #fffdf8));
+    --room-edge: var(--border, var(--mark-border, #bacac1));
+    box-sizing: border-box;
+    inline-size: min(100%, 62rem); max-inline-size: 100vw;
+    max-block-size: 100vh; max-block-size: 100dvh;
+    margin: auto; padding: 0; overflow: auto;
+    background: var(--surface, var(--mark-card, #fffdf8));
+    color: var(--ink, var(--mark-text, #17342f));
+    border: 1px solid var(--room-edge); border-radius: 1rem;
     overscroll-behavior: contain;
   }
-
-  dialog[data-room-camera]::backdrop { background: rgb(12 26 34 / 72%); }
-  dialog[data-room-camera] > div:first-child { border-radius: .55rem; }
-  dialog[data-room-camera] > div:has(> button) {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr));
-    gap: .4rem;
+  dialog[data-room-camera]::backdrop { background: rgb(12 26 22 / 78%); }
+  .room-camera-head {
+    display: flex; flex-wrap: nowrap; align-items: center; justify-content: space-between;
+    gap: .75rem; margin: 0; padding: .55rem 1rem;
   }
+  .room-camera-head h2 { margin: 0; font: 650 1.15rem/1.4 system-ui, sans-serif; }
+  .room-camera-stage {
+    position: relative; height: min(57vh, 34rem); height: min(57dvh, 34rem);
+    touch-action: none; overflow: hidden; background: #293432;
+  }
+  .room-camera-stage:focus-visible { outline-offset: -3px; }
+  .room-camera-stage video { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .room-camera-stage canvas {
+    position: absolute; top: 50%; left: 50%; width: 76%; height: 76%;
+    transform: translate(-50%, -50%); pointer-events: none;
+  }
+  .room-camera-footer { position: relative; }
+  .room-camera-drawer {
+    position: absolute; z-index: 1; inset-inline-start: .65rem; inset-block-end: calc(100% + .65rem);
+    max-inline-size: calc(100% - 1.3rem); padding-inline: .65rem;
+    background: var(--room-card); border: 1px solid var(--room-edge); border-radius: .8rem;
+  }
+  .room-camera-drawer summary {
+    display: flex; align-items: center; gap: .45rem; min-block-size: 44px; width: fit-content;
+    cursor: pointer; font-weight: 600; list-style: none;
+  }
+  .room-camera-drawer summary::-webkit-details-marker { display: none; }
+  .room-camera-drawer summary:focus-visible { outline: 2px solid currentColor; }
+  .room-camera-drawer[open] { inline-size: min(27rem, calc(100% - 1.3rem)); padding-block-end: .6rem; }
+  .room-camera-help { font-size: .9rem; }
+  .room-camera-tools { margin-block-end: .4rem; }
+  .room-camera-status:has(p:not(:empty)) { padding: .5rem .8rem; }
+  .room-camera-footer p { margin: 0; line-height: 1.5; }
+  .room-camera-tools { display: flex; flex-wrap: wrap; gap: .35rem; }
   dialog[data-room-camera] button {
-    min-block-size: 44px;
-    margin: 0;
-    padding: .45rem .65rem;
-    font: inherit;
-    line-height: 1.3;
-    color: inherit;
-    overflow-wrap: anywhere;
-    background: var(--mark-input, #edf3f4);
-    border: 1px solid var(--mark-border, #bacbd1);
-    border-radius: .55rem;
+    display: inline-flex; align-items: center; justify-content: center; gap: .4rem;
+    min-block-size: 44px; min-inline-size: 44px; margin: 0; padding: .45rem .65rem;
+    font: inherit; line-height: 1.3; color: inherit; cursor: pointer;
+    background: var(--paper, var(--mark-input, #f4f1ea));
+    border: 1px solid var(--room-edge); border-radius: .65rem;
+  }
+  dialog[data-room-camera] svg { width: 1.15rem; height: 1.15rem; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  dialog[data-room-camera] [hidden], .room-camera-status:not(:has(p:not(:empty))):has(button[hidden]) { display: none; }
+  .room-camera-status p:not(:empty) { margin-block-end: .4rem; }
+
+  @media (max-width: 600px), (max-height: 560px) {
+    dialog[data-room-camera][open] {
+      display: grid; grid-template-rows: auto minmax(8rem, 1fr) auto;
+      inline-size: 100vw; block-size: 100vh; block-size: 100dvh;
+      padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+      border: 0; border-radius: 0;
+    }
+    .room-camera-stage { height: auto; min-block-size: 0; }
+    .room-camera-tools > button { flex: 1 1 5.25rem; }
   }
 }
 

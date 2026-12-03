@@ -1,6 +1,6 @@
 const test=require('node:test'),assert=require('node:assert/strict'),path=require('node:path'),fs=require('node:fs/promises');
 const {chromium}=require('playwright'),dir=path.resolve(__dirname,'../mark-designer/web');
-test('tracked AR places real-sized mesh, moves rotates rescales resets and permits retry after denial',async t=>{
+test('tracked AR places real-sized mesh, moves rotates at fixed scale resets and permits retry after denial',async t=>{
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});t.after(()=>browser.close());
  const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
  await page.route('https://room.test/**',async route=>{
@@ -29,8 +29,9 @@ test('tracked AR places real-sized mesh, moves rotates rescales resets and permi
  const original=await frame();assert.equal(original[0],1);assert.equal(original[14],-2);
  await page.evaluate(()=>fakeSession.dispatchEvent(new Event('select')));
  const overlay=page.locator('[data-tracked-ar]');
- for(const k of ['x+','z+','yaw+','scale+'])await overlay.locator('[data-ar-control="'+k+'"]').tap();
- const changed=await frame();assert.ok(Math.abs(changed[12]-.1)<1e-4);assert.ok(Math.abs(changed[14]+1.9)<1e-4);assert.ok(changed[2]<-.2);assert.ok(Math.abs(changed[5]-1.1)<1e-5);
+ await overlay.locator('summary').tap();
+ for(const k of ['x+','z+','yaw+'])await overlay.locator('[data-ar-control="'+k+'"]').tap();
+ const changed=await frame();assert.ok(Math.abs(changed[12]-.1)<1e-4);assert.ok(Math.abs(changed[14]+1.9)<1e-4);assert.ok(changed[2]<-.2);assert.ok(Math.abs(changed[5]-1)<1e-5);
  await overlay.locator('[data-ar-control=reset]').tap();assert.deepEqual(await frame(),original);
  if(process.env.AR_SCREENSHOT)await page.screenshot({path:process.env.AR_SCREENSHOT});
  await overlay.locator('[data-ar-control=end]').tap();assert.equal(await overlay.count(),0);assert.equal(await start.isEnabled(),true);

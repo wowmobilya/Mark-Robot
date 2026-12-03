@@ -464,7 +464,17 @@
       ['Read width, depth and height in centimetres. Tracked placement starts at actual size. Manual camera placement is approximate.','تظهر أبعاد العرض والعمق والارتفاع بالسنتيمتر. يبدأ العرض بالحجم الحقيقي عند تتبّع الأرضية، أما الوضع اليدوي بالكاميرا فتقريبي.','Genişlik, derinlik ve yüksekliği santimetre olarak görün. Zemin takibiyle yerleştirme gerçek boyutta başlar. Kamerayla elle yerleştirme yaklaşık ölçektedir.','Lisez la largeur, la profondeur et la hauteur en centimètres. Le placement avec suivi démarre en taille réelle. Le placement manuel à la caméra est approximatif.','Ширина, глубина и высота указаны в сантиметрах. При отслеживании поверхности начальный масштаб 1:1. При ручном размещении по камере масштаб приблизительный.']
     ]
   };
+  const roomPreview409={
+    intro:['Arrange the furniture in a virtual room or place it in your own room.','رتّب الأثاث في غرفة افتراضية أو عاينه داخل غرفتك.','Mobilyayı sanal odada düzenleyin veya kendi odanıza yerleştirin.','Disposez les meubles dans une pièce virtuelle ou dans votre propre pièce.','Расставьте мебель в виртуальной комнате или примерьте её в своей.'],
+    entries:[
+      ['Virtual room','الغرفة الافتراضية','Sanal oda','Pièce virtuelle','Виртуальная комната'],
+      ['Choose a lounge setting and adjust the furniture position.','اختر شكل غرفة الجلوس وعدّل موضع الأثاث.','Bir salon düzeni seçin ve mobilyanın konumunu ayarlayın.','Choisissez un décor de salon et ajustez la position du meuble.','Выберите обстановку гостиной и измените положение мебели.'],
+      ['Camera placement','المعاينة بالكاميرا','Kamerayla yerleştirme','Placement par caméra','Размещение по камере'],
+      ['On supported devices, floor tracking keeps the design at 1:1 scale. In manual preview, drag the piece or use two fingers to resize and rotate it. Manual scale is approximate.','على الأجهزة الداعمة، يحافظ تتبّع الأرضية على حجم التصميم بنسبة ١:١. في المعاينة اليدوية اسحب القطعة، أو استخدم إصبعين لتكبيرها وتدويرها. المقياس اليدوي تقريبي.','Desteklenen cihazlarda zemin takibi tasarımı 1:1 ölçekte tutar. Manuel önizlemede parçayı sürükleyin veya iki parmakla boyutlandırıp döndürün. Manuel ölçek yaklaşıktır.','Sur les appareils compatibles, le suivi du sol conserve l’échelle 1:1. En aperçu manuel, déplacez le meuble ou utilisez deux doigts pour le redimensionner et le faire pivoter. L’échelle manuelle est approximative.','На совместимых устройствах отслеживание пола сохраняет масштаб 1:1. В ручном просмотре перетаскивайте модель, меняйте её размер и поворачивайте двумя пальцами. Масштаб ручного просмотра приблизительный.']
+    ]
+  };
   const releases={
+    '409':{main:roomPreview409,admin:roomPreview409},
     '408':{main:roomPreview408,admin:roomPreview408},
     '407':{main:categoryRequests407,admin:categoryRequests407},
     '406':{main:{intro:['Place a model in your room.','اعرض الموديل في غرفتك.','Modeli odanızda görüntüleyin.','Placez le modèle dans votre pièce.','Разместите модель в комнате.'],entries:[
