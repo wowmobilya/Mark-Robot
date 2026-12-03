@@ -8,6 +8,8 @@
   const unitNames={1:'in',2:'ft',4:'mm',5:'cm',6:'m'};
   const dictationLocales={ar:'ar-SY',en:'en-US',tr:'tr-TR',fr:'fr-FR',ru:'ru-RU'};
   const iconPaths={
+    capsule:'M7 6h10a6 6 0 0 1 0 12H7A6 6 0 0 1 7 6z',
+    ruler:'m3 15 12-12 6 6L9 21z M8 10l3 3m1-7 3 3m-11 5 3 3',
     modelTree:'M5 3v14h5M5 8h5 M11 5h9v6h-9z M11 14h9v6h-9z',
     sketcher:'M3 20l4-1 13-13-3-3L4 16z M14 6l3 3',returnCanvas:'M9 5l-6 7 6 7M3 12h18',
     sketchPalette:'M3 6h18M3 12h18M3 18h18M8 3v6M16 9v6M10 15v6',
@@ -44,6 +46,8 @@
     let lang=copy[options.language]?options.language:'ar';
     const t=k=>copy[lang][k]||k, prefix='wf-cad-'+(++serial);
     let alive=true,epoch=0,scope='',fileToken=0,serialPart=0,project,selected='',mode='select',cam;
+    let rulerPoints=[];
+    let dragIncrement=0.1;
     let formDirty=false,titleDirty=false,trace=[],gesture=null,ignorePointers=false,dimensionPress=null;
     const pointers=new Map();let touchSelection='';
     let backdrop='paper',gridMode='moving';
@@ -109,6 +113,7 @@
     }
     function canLeave(){return !guard()||!changed()||root.confirm(t('discard'));}
     function reset(p,clean){
+      rulerPoints=[];
       endSeatingSession(false);lastSeatingFamily='sofaAssembly';dialogDrafts.clear();
       treeOpen=true;materialsOpen=!onCanvasRoute;positionOpen=false;
       currentView=2;viewSequence++;planeDraftActive=false;solidCamera=null;parkedPreview=null;
@@ -178,6 +183,7 @@
         details.open=false;details.querySelector('summary')?.focus({preventScroll:true});return true;
       };
       if(viewSwitch?.open)return closeDetails(viewSwitch);
+      if(mode==='ruler'){mode='select';rulerPoints=[];msg('');updateFlags();paint();return true;}
       const drawer=surface.querySelector('.cad-command-drawer[open]');
       if(drawer){
         if(cloudPage){closeCloudPage();renderCloud();return true;}
@@ -250,7 +256,7 @@
     }
     function updateFlags(){
       if(!toolsRow)return;
-      for(const key of ['select','pan','scroll'])surface.querySelector('[data-cad-action="'+key+'"]')?.setAttribute('aria-pressed',String(mode===key));
+      for(const key of ['select','pan','scroll','ruler'])surface.querySelector('[data-cad-action="'+key+'"]')?.setAttribute('aria-pressed',String(mode===key));
       for(const [k,stack] of [['undo',history],['redo',future]]){const b=surface.querySelector('[data-cad-action="'+k+'"]');if(b)b.disabled=!stack.length||formDirty||titleDirty||planeDraftActive||mode==='outline';}
       surface.querySelector('[data-cad-action="sketcher"]')?.setAttribute('aria-pressed',String(mode==='outline'));
       docState.textContent=t(changed()?'unsaved':'ready');docState.dataset.dirty=String(changed());
@@ -270,7 +276,9 @@
       if(!beforeAction())return;
       const x=project.parts.length?Math.max(...project.parts.map(p=>p.x+core.size(p).width))+60:0;
       const p={id:id(),type,name:t(type)+' '+(project.parts.length+1),material:'',quantity:1,x,y:0};
-      if(type==='circle')p.diameter=400;else{p.width=600;p.height=350;if(type==='rounded')p.radius=30;}
+      if(type==='circle')p.diameter=400;
+      else if(type==='capsule'){p.type='rounded';p.profile='capsule';p.width=1200;p.height=600;p.radius=300;}
+      else{p.width=600;p.height=350;if(type==='rounded')p.radius=30;}
       commit({...project,parts:[...project.parts,p]},p.id,{fit:true});
     }
     let closeCamera=null;
@@ -921,8 +929,13 @@
       const assemblyOffset=existing.length&&hasAssembly
         ?Math.max(...existing.map(p=>core.assemblyXRange(p)[1]))+100-Math.min(...source.map(p=>core.assemblyXRange(p)[0]))
         :0;
+      const groups=new Map();
       const parts=source.map(p=>{
         const placed={...p,id:id(),x:p.x+cutOffset};
+        if(p.furnitureUnit){
+          if(!groups.has(p.furnitureUnit.id))groups.set(p.furnitureUnit.id,placed.id);
+          placed.furnitureUnit={...p.furnitureUnit,id:groups.get(p.furnitureUnit.id)};
+        }
         if(hasAssembly){
           const pose=p.pose||{origin:[p.x,p.y,0],rotation:[0,0,0]};
           placed.pose={origin:[pose.origin[0]+assemblyOffset,...pose.origin.slice(1)],rotation:pose.rotation};
@@ -931,6 +944,118 @@
       });
       commit({...project,name:existing.length?project.name:t(key),parts:[...existing,...parts]},parts[0].id,{fit:true});
       return true;
+    }
+    function roomArControl(parts,status){
+      const language=document.documentElement.lang.split('-')[0];
+      const labels={ar:['عرض في غرفتي','تعذّر تحميل عارض الغرفة.','الطقم أكبر من سعة رابط الغرفة.'],
+        en:['View in my room','Room viewer unavailable.','This assembly exceeds the room link capacity.'],
+        tr:['Odamda göster','Oda görünümü yüklenemedi.','Takım, oda bağlantısı için çok büyük.'],
+        fr:['Voir dans ma pièce','Aperçu de la pièce indisponible.','Cet ensemble dépasse la capacité du lien.'],
+        ru:['Посмотреть в комнате','Не удалось загрузить просмотр.','Комплект слишком велик для ссылки.']};
+      const words=labels[language]||labels.en;
+      const link=el('a','cad-button',words[0]);link.dataset.cadAction='roomAR';link.target='_blank';link.rel='noopener noreferrer';
+      let module;
+      import(new URL('cad-room-ar.mjs?v=399',scriptBase)).then(loaded=>{module=loaded;link.href='#';})
+        .catch(()=>{status.textContent=words[1];});
+      link.addEventListener('click',event=>{
+        if(!module||!guard()){event.preventDefault();return;}
+        try{
+          const dest=module.roomUrl(parts(),core,scriptBase);link.href=dest;
+          if(root.MarkDeviceFiles&&new URL(dest).origin==='https://markrobot.wowfurniture.com.tr'){
+            event.preventDefault();root.MarkDeviceFiles.postMessage(JSON.stringify({action:'roomAR',url:dest}));
+          }
+        }catch(error){event.preventDefault();status.textContent=error.message?.startsWith('AR_')?words[2]:t('badGeometry');}
+      });
+      return link;
+    }
+    function configureSofaSet(){
+      if(!beforeAction())return;
+      const dialog=el('dialog','cad-sheet-dialog cad-sofa-set'),heading=el('h3','',t('sofaSet'));
+      heading.id=prefix+'-sofa-set-title';dialog.setAttribute('aria-labelledby',heading.id);
+      const preset=field('setPreset',undefined,'select'),layout=field('setLayout',undefined,'select'),gap=field('setGap',600,'number');
+      for(const key of ['3321','4321'])preset.input.append(option(key,[...key].join(' + ')));
+      layout.input.append(option('facing',t('setFacing')),option('line',t('setLine')));
+      const settings=el('div','cad-sheet-settings'),rows=el('div');settings.append(preset.label,layout.label,gap.label);
+      const widthFor=n=>n===1?880:600*n+300;
+      const units=[3,3,2,1].map((seats,index)=>{
+        const group=el('fieldset'),grid=el('div','cad-sheet-settings'),legend=el('legend');
+        const name=field('unitName',t('sofaUnit')+' '+(index+1)),width=field('sofaWidth',widthFor(seats),'number'),
+          depth=field('sofaDepth',seats===1?800:880,'number'),back=field('backCushionHeight',420,'number');
+        name.input.maxLength=80;group.append(legend,grid);grid.append(name.label,width.label,depth.label,back.label);rows.append(group);
+        return {name,width,depth,back,legend,seats};
+      });
+      const read=()=>({preset:preset.input.value,layout:layout.input.value,gap:gap.input.valueAsNumber,
+        units:units.map(({name,width,depth,back})=>({name:name.input.value.trim(),width:width.input.valueAsNumber,
+          depth:depth.input.valueAsNumber,backCushionHeight:back.input.valueAsNumber}))});
+      const drawing=svg('svg',{role:'img','aria-label':t('setLayout'),'data-set-preview':'',width:'100%',height:'144'});
+      const status=el('output','cad-status'),actions=el('div','cad-photo-actions');status.setAttribute('aria-live','polite');
+      const apply=btn('apply',()=>{if(insertTemplate('sofaSet',read())){dialog.close();previewSelectedPart(3);}},{primary:true});
+      function preview(){
+        drawing.replaceChildren();
+        const counts=[...preset.input.value].map(Number);
+        units.forEach((unit,i)=>{
+          if(unit.seats!==counts[i]&&unit.width.input.valueAsNumber===widthFor(unit.seats))unit.width.input.value=widthFor(counts[i]);
+          unit.seats=counts[i];unit.legend.textContent=(i+1)+' · '+t('sofaSeats')+' '+counts[i];
+        });
+        try{
+          const spec=read(),pieces=core.template('sofaSet',t,spec),bounds=[Infinity,Infinity,-Infinity,-Infinity];
+          spec.units.forEach((unit,i)=>{
+            const pads=pieces.filter(p=>p.furnitureUnit.id==='unit-'+i&&p.id.includes('-seatPad-'));
+            for(const pad of pads){
+              const flipped=pad.pose.rotation[2]===180,x=pad.pose.origin[0]-(flipped?pad.width:0),
+                y=pad.pose.origin[1]-(flipped?pad.height:0);
+              bounds[0]=Math.min(bounds[0],x);bounds[1]=Math.min(bounds[1],y);
+              bounds[2]=Math.max(bounds[2],x+pad.width);bounds[3]=Math.max(bounds[3],y+pad.height);
+              drawing.append(svg('rect',{x,y,width:pad.width,height:pad.height,rx:25,fill:['#655043','#8a6951','#678176','#465e64'][i]}));
+            }
+          });
+          drawing.setAttribute('viewBox',[bounds[0]-30,bounds[1]-30,bounds[2]-bounds[0]+60,bounds[3]-bounds[1]+60].join(' '));
+          status.textContent=t('sofaSeats')+' '+counts.join(' + ')+' · '+t('parts')+' '+pieces.length;apply.disabled=false;
+        }catch(error){status.textContent=t(error.message||'badGeometry');apply.disabled=true;}
+      }
+      actions.append(apply,roomArControl(()=>core.template('sofaSet',t,read()),status),btn('cancel',()=>dialog.close()));const fields=el('div','cad-set-scroll');fields.append(drawing,settings,rows);
+      dialog.append(heading,fields,status,actions);dialog.addEventListener('input',preview);
+      dialog.addEventListener('close',()=>dialog.remove(),{once:true});surface.append(dialog);
+      rememberForm(dialog,'sofaSet',actions);preview();dialog.showModal();
+    }
+    function configureNestingSet(){
+      if(!beforeAction())return;
+      const dialog=el('dialog','cad-sheet-dialog cad-nesting-set'),heading=el('h3','',t('nestingSet'));
+      heading.id=prefix+'-nesting-title';dialog.setAttribute('aria-labelledby',heading.id);
+      const thickness=field('photoThickness',18,'number'),layout=field('setLayout',undefined,'select'),gap=field('setGap',100,'number');
+      layout.input.append(option('nested',t('setNested')),option('separate',t('setSeparate')));
+      const settings=el('div','cad-sheet-settings');settings.append(layout.label,thickness.label,gap.label);
+      const rows=el('div'),defaults=[[580,430,550],[495,390,500],[410,350,450]],names=['setLarge','setMiddle','setSmall'];
+      const inputs=defaults.map((dims,i)=>{
+        const group=el('fieldset'),legend=el('legend','',t(names[i])),grid=el('div','cad-sheet-settings');
+        const name=field('setUnitName',t(names[i]));name.input.maxLength=80;
+        const fields=['sofaWidth','sofaDepth','tableHeight'].map((key,axis)=>field(key,dims[axis],'number'));
+        grid.append(name.label,...fields.map(f=>f.label));group.append(legend,grid);rows.append(group);
+        return {name,fields};
+      });
+      const read=()=>({thickness:thickness.input.valueAsNumber,layout:layout.input.value,gap:gap.input.disabled?100:gap.input.valueAsNumber,
+        tables:inputs.map(({name,fields})=>({name:name.input.value.trim(),width:fields[0].input.valueAsNumber,
+          depth:fields[1].input.valueAsNumber,height:fields[2].input.valueAsNumber}))});
+      const drawing=svg('svg',{role:'img','aria-label':t('setFront'),'data-set-preview':'',width:'100%',height:'126'});
+      const state=el('output','cad-status'),actions=el('div','cad-photo-actions');state.setAttribute('aria-live','polite');
+      const apply=btn('apply',()=>{if(insertTemplate('nestingSet',read())){dialog.close();previewSelectedPart(3);}},{primary:true});
+      function preview(){
+        gap.input.disabled=layout.input.value==='nested';drawing.replaceChildren();
+        try{
+          const spec=read(),pieces=core.template('nestingSet',t,spec);
+          const right=Math.max(...pieces.map(p=>core.assemblyXRange(p)[1])),height=spec.tables[0].height;
+          drawing.setAttribute('viewBox',[-12,-height-12,right+24,height+24].join(' '));
+          for(const [i,part] of pieces.entries()){
+            const [x,end]=core.assemblyXRange(part),z=part.pose.origin[2],h=i%3===0?part.thickness:part.height;
+            drawing.append(svg('rect',{x,y:-z-h,width:end-x,height:h,fill:['#654a38','#947456','#c1a37f'][Math.floor(i/3)]}));
+          }
+          state.textContent=t('setFront')+' · '+pieces.length+' '+t('parts');apply.disabled=false;
+        }catch(error){state.textContent=t(error.code||error.message||'badGeometry');apply.disabled=true;}
+      }
+      actions.append(apply,roomArControl(()=>core.template('nestingSet',t,read()),state),btn('cancel',()=>dialog.close()));const fields=el('div','cad-set-scroll');fields.append(drawing,settings,rows);
+      dialog.append(heading,fields,state,actions);dialog.addEventListener('input',preview);
+      dialog.addEventListener('close',()=>dialog.remove(),{once:true});surface.append(dialog);
+      rememberForm(dialog,'nestingSet',actions);preview();dialog.showModal();
     }
     function configureTable(key){
       if(!beforeAction())return;
@@ -1852,6 +1977,8 @@
       surface.append(dialog);loadPreset();if(rememberForm(dialog,'storageStudio',actions))preview();dialog.showModal();
     }
     function addTemplate(key){
+      if(key==='sofaSet'){configureSofaSet();return;}
+      if(key==='nestingSet'){configureNestingSet();return;}
       if(key==='storageStudio'){configureStorage();return;}
       if(key==='coffeeTable'||key==='sideTable'){configureTable(key);return;}
       if(seatingFamilies.includes(key)){openSeatingWorkbench(key);return;}
@@ -1992,16 +2119,24 @@
     function newOutline(){
       if(!beforeAction())return;
       if(currentView!==2)previewSelectedPart(2);
-      editGeneration++;trace=[];traceRules=[];nextSegment={};mode='outline';recipe=null;refresh();msg('trace');
+      editGeneration++;trace=[];traceRules=[];undonePoints=[];nextSegment={};mode='outline';recipe=null;refresh();msg('trace');
     }
-    let traceRules=[],nextSegment={},solidCornerPart='',syncSketchPalette=null,sketchRectangle=false;
+    let traceRules=[],undonePoints=[],nextSegment={},solidCornerPart='',syncSketchPalette=null,sketchRectangle=false;
     function readSketchPoints(){
       const value=inspector.querySelector('[data-cad-field="vertices"]').value.trim();
       return value?parsePoints(value):[];
     }
     function undoSketchPoint(){
       const points=readSketchPoints();if(!points.length)return;
-      points.pop();trace=points;traceRules=traceRules.filter(rule=>rule.edge<trace.length-1);
+      const point=points.pop(),edge=points.length-1;
+      undonePoints.push({point,rules:traceRules.filter(rule=>rule.edge>=edge)});
+      trace=points;traceRules=traceRules.filter(rule=>rule.edge<edge);
+      formDirty=true;renderInspector();updateFlags();paint();
+    }
+    function redoSketchPoint(){
+      if(!undonePoints.length)return;
+      const points=readSketchPoints(),next=undonePoints.pop();
+      points.push(next.point);trace=points;traceRules.push(...next.rules);
       formDirty=true;renderInspector();updateFlags();paint();
     }
     function appendSketchPoint(target,exact=false){
@@ -2019,7 +2154,7 @@
         if(start&&Object.keys(nextSegment).length)traceRules.push({...nextSegment,edge:points.length-1});
         points.push(end);
       }
-      trace=points;formDirty=true;renderInspector();updateFlags();paint();msg('');
+      trace=points;undonePoints=[];formDirty=true;renderInspector();updateFlags();paint();msg('');
     }
     function segmentFields(rule={}){
       const axis=field('sketchAxis',undefined,'select'),length=field('sketchLength',rule.length??'','number');
@@ -2084,7 +2219,9 @@
       for(const input of [x.input,y.input])input.addEventListener('keydown',e=>{
         if(e.key==='Enter'&&!e.isComposing){e.preventDefault();e.stopPropagation();add.click();}
       });
-      coordinates.append(x.label,y.label,add);options.append(axes,length.label,snapButton,coordinates);
+      const redoPoint=btn('sketchRedoPoint',redoSketchPoint);
+      redoPoint.setAttribute('aria-keyshortcuts','Control+Shift+z Meta+Shift+z Control+y');
+      coordinates.append(x.label,y.label,add);options.append(axes,length.label,snapButton,coordinates,redoPoint);
       dock.append(bar,options);
       syncSketchPalette=()=>{
         if(mode!=='outline'){setOpen(false);sketchRectangle=false;x.input.value=y.input.value='';return;}
@@ -2092,7 +2229,7 @@
         rectangle.disabled=trace.length>1;rectangle.setAttribute('aria-pressed',String(sketchRectangle));
         axisButtons.forEach(button=>button.setAttribute('aria-pressed',String(!sketchRectangle&&button.dataset.axis===(nextSegment.axis||''))));
         if(document.activeElement!==length.input)length.input.value=inspector.querySelector('[data-cad-field="sketchLength"]')?.value||'';
-        undoPoint.disabled=!trace.length;finish.disabled=trace.length<3;
+        undoPoint.disabled=!trace.length;redoPoint.disabled=!undonePoints.length;finish.disabled=trace.length<3;
         snapButton.setAttribute('aria-pressed',String(intersectionSnap));
       };
       return dock;
@@ -2804,14 +2941,14 @@
         let file;
         const filename=(part.name||'Mark CAD').replace(/[\\/:*?"<>|]/g,'_');
         if(model){
-          const {makeMaterialGlb}=await import(new URL('cad-glb.mjs',scriptBase));
+          const {makeMaterialGlb}=await import(new URL('cad-glb.mjs?v=399',scriptBase));
           const key=material.input.value,image=tileURL(key);let textureBytes;
           if(image){
             const response=await fetch(image);
             if(!response.ok)throw Error('failed');
             textureBytes=new Uint8Array(await response.arrayBuffer());
           }
-          file=new File([makeMaterialGlb(vertices(),depth,key,textureBytes,part.faceSketches,part.faceColors)],filename+'.glb',{type:'model/gltf-binary'});
+          file=new File([makeMaterialGlb(vertices(),depth,key,textureBytes,part.faceSketches,part.faceColors,part.foamLayers)],filename+'.glb',{type:'model/gltf-binary'});
         }else if(initial===5){
           const snapshot=preview.cloneNode(true);snapshot.removeAttribute('style');
           snapshot.setAttribute('width','1600');snapshot.setAttribute('height','1200');
@@ -2848,6 +2985,7 @@
         const url=URL.createObjectURL(file),a=el('a');a.href=url;a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
       }
       const exports=el('div','cad-photo-actions');
+      if(selectedPart)exports.append(roomArControl(()=>project.parts,note));
       if(selectedPart&&initial===5){
         const studio=studioImageControl((output,signal)=>output.sceneImage(preview,signal,isolatedPart?[activePiece]:pieces,camera,geometry.projectPoint),
           ()=>alive&&panel.isConnected&&guard()&&owner===epoch&&version===revision&&loadSequence===viewSequence,
@@ -2946,6 +3084,33 @@
       });
       return section;
     }
+    function unitPlacementControls(part){
+      const section=el('details','cad-linear-pattern cad-unit-placement'),fields=el('div','cad-properties');
+      const dx=field('unitMoveX',0,'number'),dy=field('unitMoveY',0,'number'),angle=field('unitTurn',undefined,'select');
+      for(const value of [0,90,-90,180])angle.input.append(option(String(value),value+'°'));
+      const apply=btn('setMove',()=>{
+        if(!beforeAction())return;
+        const x=dx.input.valueAsNumber,y=dy.input.valueAsNumber,turn=Number(angle.input.value);
+        if(!Number.isFinite(x)||!Number.isFinite(y))throw Error('badGeometry');
+        if(!x&&!y&&!turn)return;
+        const unit=part.furnitureUnit.id,members=project.parts.filter(p=>p.furnitureUnit?.id===unit);
+        const xs=members.map(p=>core.assemblyXRange(p)),ys=members.map(p=>{
+          const [a,b,c]=p.pose.rotation;
+          return core.assemblyXRange({...p,pose:{origin:[p.pose.origin[1],0,0],rotation:[a,b,c-90]}});
+        });
+        const mid=ranges=>(Math.min(...ranges.map(r=>r[0]))+Math.max(...ranges.map(r=>r[1])))/2;
+        const cx=mid(xs),cy=mid(ys),cos=Math.round(Math.cos(turn*Math.PI/180)),sin=Math.round(Math.sin(turn*Math.PI/180));
+        const shifted=project.parts.map(p=>{
+          if(p.furnitureUnit?.id!==unit)return p;
+          const [px,py,pz]=p.pose.origin,[a,b,c]=p.pose.rotation;
+          return {...p,pose:{origin:[cx+(px-cx)*cos-(py-cy)*sin+x,cy+(px-cx)*sin+(py-cy)*cos+y,pz],
+            rotation:[a,b,((c+turn)%360+360)%360]}};
+        });
+        commit({...project,parts:shifted});
+      },{primary:true});
+      fields.append(dx.label,dy.label,angle.label,apply);
+      section.append(el('summary','',t('unitPlacement')+' · '+part.furnitureUnit.name),fields);return section;
+    }
     function patternControls(part){
       const section=el('details','cad-linear-pattern'),heading=el('summary','',t('linearPattern'));
       const fields=el('div','cad-properties'),count=field('patternCount',1,'number'),axis=field('patternAxis',undefined,'select'),gap=field('patternGap',0,'number');
@@ -2965,18 +3130,85 @@
       fields.append(count.label,axis.label,gap.label,create);section.append(heading,fields);
       return section;
     }
+    function upholsteryEditor(part,form){
+      const section=el('details','cad-upholstery'),stack=el('div','cad-foam-stack');
+      const schedule=el('ol','cad-foam-schedule'),preview=svg('svg',{viewBox:'0 0 200 74','aria-hidden':'true'});
+      const total=el('output'),webResult=el('div','cad-webbing-cuts'),webFields=el('div','cad-properties');
+      const enabled=field('webbing',undefined,'checkbox',t('webbing'));
+      enabled.input.checked=!!part.webbing;
+      const spec=part.webbing||{width:50,gap:30,endAllowance:0,axis:'x'};
+      const width=field('webWidth',spec.width,'number'),gap=field('webGap',spec.gap,'number'),allowance=field('webAllowance',spec.endAllowance,'number');
+      const axis=field('webAxis',undefined,'select');
+      for(const key of ['x','y','both'])axis.input.append(option(key,key==='both'?t('webBoth'):key.toUpperCase()));
+      axis.input.value=spec.axis;
+      width.input.min='0.001';gap.input.min=allowance.input.min='0';
+      for(const f of [width,gap,allowance,axis])webFields.append(f.label);
+      const add=btn('addFoam',()=>{addRow({material:t('foamLayer'),shape:'part',thickness:20});changed();});
+      function changed(){form.dispatchEvent(new Event('input',{bubbles:true}));update();}
+      function addRow(layer){
+        const row=el('fieldset','cad-foam-row'),heading=el('legend');
+        const material=field('foamMaterial',layer.material,'text',t('material')),thick=field('foamThickness',layer.thickness,'number',t('photoThickness')),shape=field('foamShape',undefined,'select');
+        material.input.required=thick.input.required=true;thick.input.min='0.000001';
+        for(const [value,key] of [['part','partContour'],['rectangle','foamRectangle'],['ellipse','foamEllipse']])shape.input.append(option(value,t(key)));
+        shape.input.value=layer.shape;
+        const actions=el('div','cad-view-controls');
+        const previous=btn('layerUp',()=>{if(row.previousElementSibling)stack.insertBefore(row,row.previousElementSibling);changed();});
+        const next=btn('layerDown',()=>{if(row.nextElementSibling)stack.insertBefore(row.nextElementSibling,row);changed();});
+        const remove=btn('removeFoam',()=>{row.remove();changed();});
+        actions.append(previous,next,remove);row.append(heading,material.label,thick.label,shape.label,actions);
+        stack.append(row);
+      }
+      for(const layer of part.foamLayers||[])addRow(layer);
+      function readLayers(){
+        return [...stack.children].map(row=>({material:row.querySelector('[data-cad-field=foamMaterial]').value,
+          thickness:row.querySelector('[data-cad-field=foamThickness]').valueAsNumber,
+          shape:row.querySelector('[data-cad-field=foamShape]').value}));
+      }
+      function webbing(){
+        return enabled.input.checked?{width:width.input.valueAsNumber,gap:gap.input.valueAsNumber,
+          endAllowance:allowance.input.valueAsNumber,axis:axis.input.value}:undefined;
+      }
+      function update(){
+        const layers=readLayers(),sum=layers.reduce((v,l)=>v+l.thickness,0),size=core.size(part);
+        add.disabled=layers.length>=32;
+        total.textContent=t('foamTotal')+' · '+(Number.isFinite(sum)?pretty(sum)+' mm':'—');
+        preview.replaceChildren();schedule.replaceChildren();
+        preview.style.display=schedule.style.display=layers.length?'':'none';
+        let top=70;
+        layers.forEach((layer,i)=>{
+          const row=stack.children[i];
+          row.querySelector('legend').textContent=t('foamLayer')+' '+(i+1);
+          row.querySelector('[data-cad-action=layerUp]').disabled=i===0;
+          row.querySelector('[data-cad-action=layerDown]').disabled=i===layers.length-1;
+          const height=sum>0&&layer.thickness>0?64*layer.thickness/sum:0;top-=height;
+          preview.append(svg('rect',{x:4,y:top,width:192,height,fill:['#72acb0','#d8b58c','#b1afda','#94b78b'][i%4],stroke:'#fff','stroke-width':0.8}));
+          schedule.append(el('li','',layer.material+' · '+t(({part:'partContour',rectangle:'foamRectangle',ellipse:'foamEllipse'})[layer.shape])+
+            ' · '+[size.width,size.height,layer.thickness].map(n=>Number.isFinite(n)?pretty(n):'—').join(' × ')+' mm · '+t('quantity')+' '+part.quantity));
+        });
+        webFields.hidden=!enabled.input.checked;webResult.replaceChildren();
+        for(const f of [width,gap,allowance,axis])f.input.disabled=!enabled.input.checked;
+        const w=webbing();if(!w)return;
+        if(part.type!=='panel'){webResult.textContent=t('webManual');return;}
+        if(![w.width,w.gap,w.endAllowance].every(Number.isFinite)||w.width<=0||w.gap<0||w.endAllowance<0)return;
+        for(const cut of core.webbingCuts({...part,webbing:w}))webResult.append(el('p','',cut.direction.toUpperCase()+' · '+
+          t('webCount')+' '+pretty(cut.count)+' · '+t('webSpan')+' '+pretty(cut.span)+' mm · '+t('webCut')+' '+pretty(cut.cutLength)+' mm'));
+      }
+      section.append(el('summary','cad-button',t('upholstery')),stack,add,total,preview,el('strong','',t('foamCutList')),schedule,enabled.label,webFields,webResult);
+      section.addEventListener('input',update);form.append(section);update();
+      return ()=>({foamLayers:readLayers(),webbing:webbing()});
+    }
     function renderInspector(){
       inspector.replaceChildren();
       const h=el('h3','',t(mode==='outline'?'sketcher':'properties'));inspector.append(h);
       if(mode==='outline'){
         const f=field('vertices',trace.map(v=>v.join(', ')).join('\n'),'textarea');f.input.dir='ltr';f.input.rows=5;
-        f.input.addEventListener('input',()=>{if(!guard())return;formDirty=true;try{trace=parsePoints(f.input.value);}catch{trace=[];}paint();updateFlags();});
+        f.input.addEventListener('input',()=>{if(!guard())return;formDirty=true;undonePoints=[];try{trace=parsePoints(f.input.value);}catch{trace=[];}paint();updateFlags();});
         const segment=segmentFields(nextSegment),controls=el('div','cad-properties');
         function updateRule(){sketchRectangle=false;try{nextSegment=segment.read();}catch{nextSegment={length:NaN};}syncSketchPalette?.();}
         segment.axis.input.addEventListener('change',updateRule);segment.length.input.addEventListener('input',updateRule);
         controls.append(segment.axis.label,segment.length.label,f.label);
         const undoPoint=btn('planeUndo',undoSketchPoint);
-        inspector.append(controls,undoPoint,btn('sketchClear',()=>{traceRules=[];nextSegment={};renderInspector();syncSketchPalette?.();}),btn('closeOutline',finishOutline,{primary:true}),btn('cancel',cancelEdit));return;
+        inspector.append(controls,undoPoint,btn('sketchClear',()=>{traceRules=[];undonePoints=[];nextSegment={};renderInspector();syncSketchPalette?.();}),btn('closeOutline',finishOutline,{primary:true}),btn('cancel',cancelEdit));return;
       }
       const p=getPart();if(!p){inspector.append(el('p','cad-muted',t('waiting')));return;}
       const form=el('form','cad-properties'), inputs={},owner=epoch;
@@ -2994,7 +3226,7 @@
         const dimensions=core.size(p);
         for(const key of ['width','height'])add(key,dimensions[key],'number',t(key)+' (mm)');
         add('cornerStyle',undefined,'select');
-        for(const [value,key] of [['panel','cornerSquare'],['rounded','cornerRound'],['chamfer','cornerChamfer']])
+        for(const [value,key] of [['panel','cornerSquare'],['rounded','cornerRound'],['capsule','capsule'],['chamfer','cornerChamfer']])
           inputs.cornerStyle.append(option(value,t(key)));
         inputs.cornerStyle.value=corners.style;
         const defaultCut=Math.min(30,dimensions.width/6,dimensions.height/6);
@@ -3030,8 +3262,9 @@
         if(corners)for(const key of ['cornerStyle','radius','chamferRun','chamferAngle'])form.append(inputs[key].parentElement);
         form.append(position,placement);
       }
+      const readUpholstery=upholsteryEditor(p,form);
       function apply(){
-        let patch={...p,name:inputs.partName.value,material:inputs.material.value};
+        let patch={...p,...readUpholstery(),name:inputs.partName.value,material:inputs.material.value};
         for(const [k,n] of Object.entries(inputs))if(n.type==='number'&&!n.disabled)patch[k]=n.value.trim()===''?NaN:n.valueAsNumber;
         if(inputs.thickness.value.trim()==='')delete patch.thickness;
         const rawEdited=inputs.vertices&&inputs.vertices.value!==p.points.map(point=>point.join(', ')).join('\n');
@@ -3097,6 +3330,7 @@
         }
       }));
       if(p.type!=='outline')inspector.append(form);inspector.append(buttons,patternControls(p));
+      if(p.furnitureUnit&&project.parts.filter(q=>q.furnitureUnit?.id===p.furnitureUnit.id).every(q=>q.pose))inspector.append(unitPlacementControls(p));
       if(p.type==='outline'||p.type==='panel')inspector.append(outlineTools(p));
     }
     const pretty=(n,d=3)=>new Intl.NumberFormat(lang,{maximumFractionDigits:d}).format(n);
@@ -3438,7 +3672,7 @@
       fragment.append(svg('rect',{class:'cad-world-grid',x:left,y:top,width:w*u,height:h*u,fill:'url(#'+prefix+'-grid)'}));
       const line=(x1,y1,x2,y2,cls)=>svg('line',{x1,y1,x2,y2,class:cls,'vector-effect':'non-scaling-stroke'});
       fragment.append(line(left,0,left+w*u,0,'cad-axis'),line(0,top,0,top+h*u,'cad-axis'));
-      const parts=project.parts.map(p=>gesture?.preview?.id===p.id?gesture.preview:p);
+      const parts=project.parts.map(p=>gesture?.kind!=='move'&&gesture?.preview?.id===p.id?gesture.preview:p);
       for(const p of parts){
         const s=core.size(p),active=selected===p.id;
         const g=svg('g',{'data-part-id':p.id,class:'cad-part'+(active?' is-active':'')});
@@ -3457,7 +3691,7 @@
         fragment.append(g);
       }
       const p=parts.find(p=>p.id===selected);
-      if(p&&mode!=='outline'){
+      if(p&&mode!=='outline'&&mode!=='ruler'){
         const {width,height}=core.size(p),x=p.x,y=-p.y-height,dy=y-14*u;
         const dim=svg('g',{class:'cad-dim','pointer-events':'none'});
         dim.append(line(x,dy,x+width,dy,'cad-measure'),line(x,dy-4*u,x,dy+5*u,'cad-measure'),line(x+width,dy-4*u,x+width,dy+5*u,'cad-measure'));
@@ -3486,7 +3720,48 @@
         const points=trace.filter(v=>v.every(Number.isFinite));fragment.append(svg('polyline',{points:points.map(v=>v[0]+','+-v[1]).join(' '),class:'cad-trace','vector-effect':'non-scaling-stroke'}));
         points.forEach(([x,y])=>fragment.append(svg('circle',{cx:x,cy:-y,r:u*4,fill:'#00765a'})));
       }
+      if(mode==='ruler'&&rulerPoints.length){
+        const markers=svg('g',{'data-cad-ruler':'','pointer-events':'none'});
+        if(rulerPoints.length===2){
+          const [[x1,y1],[x2,y2]]=rulerPoints;
+          markers.append(svg('line',{x1,y1:-y1,x2,y2:-y2,stroke:'#007f86','stroke-width':2*u}));
+          const label=textSvg((x1+x2)/2,-(y1+y2)/2-9*u,pretty(Math.hypot(x2-x1,y2-y1),3)+' mm','cad-dim-label',13*u);
+          label.setAttribute('paint-order','stroke');label.setAttribute('stroke','white');label.setAttribute('stroke-width',3*u);
+          markers.append(label);
+        }
+        for(const [x,y] of rulerPoints)markers.append(svg('circle',{cx:x,cy:-y,r:4*u,fill:'white',stroke:'#007f86','stroke-width':2*u}));
+        fragment.append(markers);
+      }
       board.replaceChildren(fragment);info.textContent=(Math.round(homeWidth/u*100))+'% · '+pretty(grid,6)+' mm';
+      if(gesture?.kind==='move'){gesture.nodes=moveNodes(gesture.part.id);paintMove();}
+    }
+    function rulerPoint(position,radius){
+      let best=position,limit=radius**2;
+      for(const part of project.parts){
+        const {width:w,height:h}=core.size(part),{x,y}=part;
+        if(position[0]<x-radius||position[0]>x+w+radius||position[1]<y-radius||position[1]>y+h+radius)continue;
+        let anchors;
+        if(part.type==='circle'||part.type==='rounded'){
+          anchors=[[w/2,h/2],[w/2,0],[w/2,h],[0,h/2],[w,h/2]];
+          if(part.type==='rounded'){
+            const r=part.radius;
+            anchors.push([r,0],[w-r,0],[w,r],[w,h-r],[w-r,h],[r,h],[0,h-r],[0,r]);
+          }
+        }else{
+          const vertices=core.partVertices(part);
+          anchors=vertices.slice();
+          vertices.forEach(([ax,ay],i)=>{
+            const [bx,by]=vertices[(i+1)%vertices.length];
+            anchors.push([(ax+bx)/2,(ay+by)/2]);
+          });
+          if(part.type==='panel')anchors.push([w/2,h/2]);
+        }
+        for(const [ax,ay] of anchors){
+          const candidate=[x+ax,y+ay],delta=(candidate[0]-position[0])**2+(candidate[1]-position[1])**2;
+          if(delta<limit){best=candidate;limit=delta;}
+        }
+      }
+      return best;
     }
     const snap=n=>Math.round(n*10)/10;
     function intersectionAt(position){
@@ -3537,6 +3812,10 @@
         if(ignorePointers)return;
       }
       if(dimensionPress){clearTimeout(dimensionPress.timer);dimensionPress=null;return;}
+      if(mode==='ruler'){
+        board.setPointerCapture(e.pointerId);
+        gesture={kind:'ruler',id:e.pointerId,start:[e.clientX,e.clientY]};e.preventDefault();return;
+      }
       const target=e.target.closest('[data-dimension]');
       if(target){
         if(!beforeAction())return;
@@ -3566,13 +3845,31 @@
       else if(hit||handle){
         const next=hit||handle;if(next!==selected)selectPart(next);
         editGeneration++;gesture={kind:handle?'resize':'move',id:e.pointerId,xy,part:getPart()};
+        if(!handle){
+          gesture.start=[e.clientX,e.clientY];gesture.matrix=board.getScreenCTM().inverse();
+          gesture.nodes=moveNodes(next);
+        }
       }else return;
       board.focus({preventScroll:true});e.preventDefault();
     }
     let previewFrame=0;
+    function moveNodes(partId){
+      return Array.from(board.children).filter(node=>node.getAttribute('data-part-id')===partId ||
+        node.matches('.cad-dim,[data-dimension],[data-resize],[data-sketch-corner],.cad-grip'));
+    }
+    function paintMove(){
+      const {part,preview,nodes}=gesture,target=preview||part;
+      const transform='translate('+(target.x-part.x)+' '+(part.y-target.y)+')';
+      for(const node of nodes)node.setAttribute('transform',transform);
+      info.textContent='X '+pretty(target.x,4)+' mm · Y '+pretty(target.y,4)+' mm';
+    }
     function schedulePreview(){
       if(previewFrame)return;
-      previewFrame=requestAnimationFrame(()=>{previewFrame=0;if(alive&&board&&gesture)paint();});
+      previewFrame=requestAnimationFrame(()=>{
+        previewFrame=0;if(!alive||!board||!gesture)return;
+        if(gesture.kind!=='move'){paint();return;}
+        paintMove();
+      });
     }
     function pointerMove(e){
       if(pointers.has(e.pointerId))pointers.set(e.pointerId,[e.clientX,e.clientY]);
@@ -3595,6 +3892,15 @@
         cam.x=g.camera.x-(e.clientX-g.start[0])*cam.u;cam.y=g.camera.y+(e.clientY-g.start[1])*cam.u;schedulePreview();return;
       }
       if(!['move','resize','corner'].includes(g.kind))return;
+      if(g.kind==='move'){
+        const sx=e.clientX-g.start[0],sy=e.clientY-g.start[1];
+        if(!g.moved&&e.pointerType==='touch'&&Math.hypot(sx,sy)<4)return;
+        g.moved=true;
+        const m=g.matrix,quantize=n=>dragIncrement?Math.round(n/dragIncrement)*dragIncrement:n;
+        const x=g.part.x+quantize(m.a*sx+m.c*sy),y=g.part.y+quantize(-(m.b*sx+m.d*sy));
+        if(!Number.isFinite(x)||!Number.isFinite(y)||Math.max(Math.abs(x),Math.abs(y))>core.limits.coordinate)return;
+        g.preview=(x===g.part.x&&y===g.part.y)?null:{...g.part,x,y};schedulePreview();return;
+      }
       const xy=point(e),p=g.part,dx=xy[0]-g.xy[0],dy=xy[1]-g.xy[1];
       if(g.kind==='corner'){
         const [x,y]=core.partVertices(p)[g.index];
@@ -3604,8 +3910,7 @@
         schedulePreview();return;
       }
       const patch={...p};
-      if(g.kind==='move'){patch.x=p.x+snap(dx);patch.y=p.y+snap(dy);}
-      else if(p.type==='circle'){patch.diameter=Math.max(0.1,p.diameter+snap((dx+dy)/2));}
+      if(p.type==='circle'){patch.diameter=Math.max(0.1,p.diameter+snap((dx+dy)/2));}
       else {patch.width=Math.max(0.1,p.width+snap(dx));patch.height=Math.max(0.1,p.height+snap(dy));if(p.type==='rounded')patch.radius=Math.min(p.radius,patch.width/2,patch.height/2);}
       try{g.preview=core.validatePart(patch);}catch{g.preview=null;}schedulePreview();
     }
@@ -3628,6 +3933,19 @@
       if(!cancelled&&['move','resize','corner'].includes(g.kind))pointerMove(e);
       gesture=null;
       if(cancelled){if(g.camera)cam=g.camera;paint();return;}
+      if(g.kind==='ruler'){
+        if(Math.hypot(e.clientX-g.start[0],e.clientY-g.start[1])<10){
+          if(rulerPoints.length===2)rulerPoints=[];
+          rulerPoints.push(rulerPoint(point(e),cam.u*(e.pointerType==='touch'?14:9)));
+          if(rulerPoints.length===1)msg('rulerEnd');
+          else{
+            const [[ax,ay],[bx,by]]=rulerPoints,dx=bx-ax,dy=by-ay;
+            msg('ruler',pretty(Math.hypot(dx,dy),3)+' mm · ΔX '+pretty(dx,3)+' mm · ΔY '+pretty(dy,3)+' mm');
+          }
+          paint();
+        }
+        return;
+      }
       if(g.preview){commit({...project,parts:project.parts.map(p=>p.id===g.part.id?g.preview:p)});return;}
       if(g.kind==='trace'&&Math.hypot(e.clientX-g.start[0],e.clientY-g.start[1])<10){
         const position=point(e),target=intersectionAt(position)||position.map(snap);
@@ -3647,7 +3965,11 @@
       if(e.target.matches('input,select,textarea')||e.altKey)return;
       const key=e.key.toLowerCase();
       if(e.ctrlKey||e.metaKey){
-        if(key==='z'&&!e.shiftKey&&mode==='outline'&&e.target===board){e.preventDefault();traceActions.querySelector('[data-cad-action="sketchLastPoint"]').click();return;}
+        if((key==='z'||key==='y')&&mode==='outline'&&e.target===board){
+          e.preventDefault();
+          const action=key==='y'||e.shiftKey?'sketchRedoPoint':'sketchLastPoint';
+          traceActions.querySelector('[data-cad-action="'+action+'"]').click();return;
+        }
         if(key==='z'||key==='y'){e.preventDefault();undo(key==='y'||e.shiftKey);}
         return;
       }
@@ -3665,6 +3987,10 @@
         }
       }
       if(e.target!==board)return;
+      if(e.key==='Delete'&&!e.repeat&&mode==='select'&&getPart()){
+        const remove=inspector.querySelector('[data-cad-action="remove"]');
+        if(remove&&!remove.disabled){e.preventDefault();remove.click();}return;
+      }
       const vectors={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,1],ArrowDown:[0,-1]};
       if(vectors[e.key]){
         e.preventDefault();const [dx,dy]=vectors[e.key],p=getPart();if(!beforeAction())return;
@@ -3725,8 +4051,8 @@
       cloudBox.append(el('div','cad-cloud-content'),cloudStatus);files.append(cloudBox);renderCloud();
       unitBox=el('div','cad-units');status=el('p','cad-status');status.setAttribute('role','status');
       const kit=el('div','cad-kit'),choices=el('div','cad-tools'),templates=el('div','cad-tools');
-      choices.append(el('h3','',t('draw')),...['panel','rounded','circle'].map(k=>btn(k,()=>newShape(k))),btn('outline',newOutline),btn('sheetLayout',sheetLayout));
-      templates.append(el('h3','',t('templates')),...['shelf','desk','cabinet','storageStudio','sofaAssembly','coffeeTable','sideTable'].map(k=>{
+      choices.append(el('h3','',t('draw')),...['panel','rounded','capsule','circle'].map(k=>btn(k,()=>newShape(k))),btn('outline',newOutline),btn('sheetLayout',sheetLayout));
+      templates.append(el('h3','',t('templates')),...['shelf','desk','cabinet','storageStudio','sofaAssembly','coffeeTable','sideTable','nestingSet','sofaSet'].map(k=>{
         if(k!=='sofaAssembly')return btn(k,()=>addTemplate(k));
         const seating=btn('seatingQuick',()=>openSeatingWorkbench());seating.dataset.cadAction=k;return seating;
       }));
@@ -3739,6 +4065,17 @@
       if(adapter.onBack)toolsRow.append(btn('backToMain',()=>{if(!stepBack())return adapter.onBack();},{small:true}));
       toolsRow.append(fullButton);
       const controls=el('div','cad-view-controls');
+      const increment=field('dragIncrement','','select');
+      for(const step of [0,0.1,1,5,10])increment.input.append(option(String(step),step?pretty(step,1):t('dragFree')));
+      increment.input.value=String(dragIncrement);
+      increment.input.onchange=()=>{dragIncrement=Number(increment.input.value);};
+      controls.append(increment.label);
+      controls.append(btn('ruler',()=>{
+        if(!beforeAction())return;
+        if(currentView!==2)previewSelectedPart(2);
+        mode=mode==='ruler'?'select':'ruler';rulerPoints=[];
+        drawer.open=false;drawerOpen=false;updateFlags();paint();msg(mode==='ruler'?'rulerStart':'');board.focus({preventScroll:true});
+      }));
       for(const tool of ['select','pan','scroll'])controls.append(btn(tool,()=>{if(beforeAction()){mode=tool;updateFlags();paint();}}));
       controls.append(btn('fit',()=>{fitCamera();paint();}),btn('zoomOut',()=>zoom(1.25)),btn('zoomIn',()=>zoom(0.8)));
       const historyBar=el('div','cad-quick-tools');
@@ -3807,7 +4144,7 @@
       });
       drawerPanel.addEventListener('click',event=>{
         const action=event.target.closest('button[data-cad-action]')?.dataset.cadAction;
-        if(['panel','rounded','circle','outline','sketcher','shelf','desk','cabinet','storageStudio','sofa','sofaFrame','sofaAssembly','bergere','seatingSuite','coffeeTable','sideTable','select','pan','scroll','photoTrace','sheetLayout','fit','zoomIn','zoomOut','undo','redo'].includes(action)){
+        if(['panel','rounded','circle','outline','sketcher','shelf','desk','cabinet','storageStudio','sofa','sofaFrame','sofaAssembly','bergere','seatingSuite','coffeeTable','sideTable','nestingSet','sofaSet','select','pan','scroll','photoTrace','sheetLayout','fit','zoomIn','zoomOut','undo','redo'].includes(action)){
           drawer.open=false;drawerOpen=false;
           if(!surface.querySelector('dialog[open]'))(currentView===2?board:viewHost.querySelector('.cad-orbit-surface'))?.focus({preventScroll:true});
         }
@@ -3904,10 +4241,13 @@
       }
       const toolScroll=el('div','cad-drawer-scroll');
       const toolSection=el('select','cad-section-jump');
-      const toolGroups={draw:choices,templates,viewToolGroup:viewTools,files:projectTools};
+      const toolGroups={photoTrace:quickCapture,draw:choices,templates,viewToolGroup:viewTools,files:projectTools,shortcutHelp:shortcuts};
       function jumpTools(key){
         const group=toolGroups[key];if(!group)return;
         toolSection.value=key;
+        if(key==='files'&&files.hidden)filesButton.click();
+        if(key==='shortcutHelp')shortcuts.open=true;
+        for(const item of Object.values(toolGroups))item.classList.toggle('cad-current-tools',item===group);
         toolScroll.scrollTop+=group.getBoundingClientRect().top-toolScroll.getBoundingClientRect().top-6;
       }
       if(onCanvasRoute){
@@ -3964,6 +4304,19 @@
       const help=el('div','cad-help');const face=el('img');face.src=new URL('assets/mark-face.svg',scriptBase).href;face.alt='Mark';face.width=32;face.height=32;
       help.append(face,el('span','',t('moveHelp')));
       if(root.WFMarkHelp?.open)help.append(btn('askMark',()=>root.WFMarkHelp.open({topic:'cad',sourceElement:surface})));
+      const advisor=el('button','cad-button',({ar:'مساعدة التصميم',en:'Design help',tr:'Tasarım yardımı',fr:'Aide à la conception',ru:'Помощь в проектировании'})[lang]||'Design help');
+      advisor.type='button';advisor.dataset.cadAction='designHelp';help.append(advisor);
+      advisor.onclick=async()=>{
+        if(!guard())return;
+        const owner=epoch;
+        try{
+          const {openAdvisor}=await import(new URL('modules/cad/advisor.mjs?v=399',scriptBase));
+          if(owner!==epoch||!advisor.isConnected||!guard())return;
+          const part=getPart(),size=part&&core.size(part);
+          openAdvisor({host:surface,lang,shape:part?.type,dimensions:size?[size.width,size.height,part.thickness].filter(Number.isFinite):null,
+            active:()=>owner===epoch&&advisor.isConnected&&guard()});
+        }catch{msg('failed');}
+      };
       inspector=el('section','cad-inspector');partList=el('div','cad-part-list');takeoff=el('section','cad-takeoff');recipeBox=el('div','cad-recipe');
       const list=el('section','cad-parts');list.append(el('h3','',t('modelTree')),partList);
       stage.append(traceActions);

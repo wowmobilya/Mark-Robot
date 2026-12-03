@@ -3,7 +3,7 @@ import earcut from './vendor/earcut/earcut.mjs';
 import {sketchWorldPoints} from './cad-face-sketch.mjs';
 
 // CAD coordinates are millimetres in the XY plane. glTF is Y-up in metres.
-export function makeMaterialGlb(outline, thickness, material, textureBytes, faceSketches = [], faceColors = {}) {
+export function makeMaterialGlb(outline, thickness, material, textureBytes, faceSketches = [], faceColors = {}, foamLayers = []) {
   if (!Number.isFinite(thickness) || thickness <= 0) throw Error('Invalid thickness');
   const points = outline.filter((p, i) => !i || Math.hypot(p[0]-outline[i-1][0], p[1]-outline[i-1][1]) > 1e-8);
   if (points.length > 1 && Math.hypot(points[0][0]-points.at(-1)[0], points[0][1]-points.at(-1)[1]) < 1e-8) points.pop();
@@ -95,6 +95,35 @@ export function makeMaterialGlb(outline, thickness, material, textureBytes, face
       gltf.accessors.push({bufferView:append(data,34962),componentType:5126,count:line.length,type:'VEC3',min,max});
       gltf.meshes[0].primitives.push({attributes:{POSITION:accessor},mode:3,material:gltf.materials.length-1});
     }
+  }
+  // All foam plies lie in the local XY outline and stack above the core.
+  let foamBase=thickness;
+  for(const [i,layer] of foamLayers.entries()){
+    const x0=min[0]*1000,x1=max[0]*1000,y0=-max[2]*1000,y1=-min[2]*1000;
+    const shape=layer.shape==='part'?points:layer.shape==='rectangle'?[[x0,y0],[x1,y0],[x1,y1],[x0,y1]]:
+      Array.from({length:64},(_,k)=>{const angle=2*Math.PI*k/64;return [(x0+x1+(x1-x0)*Math.cos(angle))/2,(y0+y1+(y1-y0)*Math.sin(angle))/2];});
+    const base=foamBase/1000,top=(foamBase+layer.thickness)/1000;
+    const colors=[[0.61,0.76,0.76,1],[0.82,0.69,0.53,1],[0.69,0.67,0.81,1],[0.65,0.74,0.57,1]];
+    const xyz=[],norm=[],cap=earcut(shape.flat());
+    function vertex(idx,h,n){const [x,y]=shape[idx];xyz.push(x/1000,h,-y/1000);norm.push(...n);}
+    for(let j=0;j<cap.length;j+=3){
+      for(const k of [cap[j],cap[j+1],cap[j+2]])vertex(k,top,[0,1,0]);
+      for(const k of [cap[j+2],cap[j+1],cap[j]])vertex(k,base,[0,-1,0]);
+    }
+    for(let j=0;j<shape.length;j++){
+      const k=(j+1)%shape.length,dx=shape[k][0]-shape[j][0],dy=shape[k][1]-shape[j][1],d=Math.hypot(dx,dy);
+      if(!d)continue;
+      const n=[dy/d,0,dx/d];
+      for(const [v,h] of [[j,base],[k,base],[k,top],[j,base],[k,top],[j,top]])vertex(v,h,n);
+    }
+    const positions=new Float32Array(xyz),normal=new Float32Array(norm),pMin=[Infinity,Infinity,Infinity],pMax=[-Infinity,-Infinity,-Infinity];
+    positions.forEach((v,index)=>{const a=index%3;pMin[a]=Math.min(pMin[a],v);pMax[a]=Math.max(pMax[a],v);});
+    const positionId=gltf.accessors.push({bufferView:append(positions,34962),componentType:5126,count:positions.length/3,type:'VEC3',min:pMin,max:pMax})-1;
+    const normalId=gltf.accessors.push({bufferView:append(normal,34962),componentType:5126,count:normal.length/3,type:'VEC3'})-1;
+    const materialId=gltf.materials.push({name:layer.material,pbrMetallicRoughness:{baseColorFactor:colors[i%colors.length],roughnessFactor:1,metallicFactor:0}})-1;
+    const mesh=gltf.meshes.push({name:layer.material,primitives:[{attributes:{POSITION:positionId,NORMAL:normalId},material:materialId}]})-1;
+    gltf.scenes[0].nodes.push(gltf.nodes.push({mesh,name:layer.material})-1);
+    foamBase+=layer.thickness;
   }
   gltf.buffers=[{byteLength:binSize}];
   const json=new TextEncoder().encode(JSON.stringify(gltf)),jsonSize=Math.ceil(json.length/4)*4;

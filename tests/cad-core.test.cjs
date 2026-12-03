@@ -4,6 +4,25 @@ const cad = require('../cad-core.js');
 
 const panel = (patch = {}) => ({id:'p1',name:'Side panel',material:'Oak',type:'panel',x:-32.125,y:3,width:800,height:350,quantity:2,...patch});
 const project = parts => ({format:'mark-furniture-cad',version:1,units:'mm',name:'Cabinet',parts});
+test('racetrack tops retain their exact semicircles across resizing, project save and CNC DXF roundtrip',()=>{
+  const shape=cad.setBoardCorners(panel(),{style:'capsule',width:1200,height:600});
+  for(const [width,height] of [[1200,600],[501,1011],[417,417]]){
+    const p=cad.validatePart({...shape,width,height});
+    assert.equal(p.radius,Math.min(width,height)/2);
+    assert.equal(cad.boardCorners(p).style,'capsule');
+    const drawing=project([p]);
+    assert.equal(cad.parseProject(cad.exportProject(drawing)).parts[0].profile,'capsule');
+    const dxf=cad.exportDxf(drawing);
+    assert.match(dxf,/LWPOLYLINE/);
+    assert.equal(dxf.split('\r\n42\r\n').length-1,4);
+    const imported=cad.importDxf(dxf).parts[0];
+    assert.equal(imported.type,'rounded');
+    assert.equal(imported.radius,p.radius);
+    assert.equal(cad.boardCorners(imported).style,'capsule');
+    assert.ok(Math.abs(cad.area(p)-(Math.PI*p.radius**2+2*p.radius*Math.abs(width-height)))<1e-7);
+  }
+  assert.equal(cad.validatePart(cad.setBoardCorners(shape,{style:'rounded',width:1200,height:600,radius:22})).profile,undefined);
+});
 test('linear pattern makes independent editable parts with exact drawing gaps and rotated assembly placement',()=>{
   const faceSketches=[{face:'top',points:[[0.2,0.2],[0.4,0.2]]}];
   const source=panel({id:'part-1',type:'outline',points:[[0,0],[80,0],[80,30],[0,30]],thickness:18,

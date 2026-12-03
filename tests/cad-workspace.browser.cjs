@@ -67,6 +67,30 @@ async function fixture(t,{width=1100,height=850,language='en',capability=false,c
   if(drawerOpen&&!await page.locator('.cad-command-drawer').evaluate(node=>node.open))await page.locator('.cad-command-drawer > summary').click();
   return page;
 }
+test('racetrack resizing preserves tangent arcs and the two-point ruler measures exact snapped endpoints',async t=>{
+  const p=await fixture(t);
+  await p.locator('[data-cad-action="capsule"]').click();
+  const part=p.locator('.cad-board [data-cad-shape=rounded]');
+  assert.equal(await part.getAttribute('rx'),'300');
+  const inspector=p.locator('.cad-inspector');
+  await inspector.locator('[data-cad-field=height]').fill('480');
+  await inspector.locator('[data-cad-action=apply]').click();
+  assert.equal(await part.getAttribute('rx'),'240');
+  const drawer=p.locator('.cad-command-drawer');
+  if(!await drawer.evaluate(el=>el.open))await drawer.locator('summary').first().click();
+  await p.locator('[data-cad-action=ruler]').click();
+  const taps=await part.evaluate(element=>{
+    const box=element.getBBox(),mat=element.getScreenCTM();
+    return [box.x,box.x+box.width].map(x=>{
+      const point=new DOMPoint(x,box.y+box.height/2).matrixTransform(mat);return [point.x+2,point.y+1];
+    });
+  });
+  for(const [x,y] of taps)await p.mouse.click(x,y);
+  assert.equal(await p.locator('[data-cad-ruler] text').textContent(),'1,200 mm');
+  assert.equal(await part.getAttribute('width'),'1200');
+  await p.keyboard.press('Escape');
+  assert.equal(await p.locator('[data-cad-ruler]').count(),0);
+});
 test('camera fills phone viewport, previews a live test stream and captures a frame',async t=>{
   const p=await fixture(t,{language:'ar',width:390});
   if(!await p.evaluate(()=>!!navigator.mediaDevices&&typeof HTMLCanvasElement.prototype.captureStream==='function'))return t.skip('Camera capture unavailable in this browser runtime');
@@ -256,6 +280,47 @@ test('photo detection uses compatible canvas when OffscreenCanvas is unavailable
   await dialog.locator('[data-cad-action="photoAiAuto"]').click();
   await dialog.locator('[data-cad-action="photoRestore"]').waitFor();
   assert.equal(await dialog.locator('[data-cad-action="photoAiAuto"]').isEnabled(),true);
+});
+test('precise touch drag retains its grab offset and scene nodes, snaps, cancels and undoes in one step',async t=>{
+  if(process.env.BROWSER_ENGINE==='webkit')return t.skip('Real touch input uses Chromium CDP');
+  const p=await fixture(t,{width:390,height:844});
+  await btn(p,'panel').click();
+  const drawer=p.locator('.cad-command-drawer');
+  if(!await drawer.evaluate(n=>n.open))await drawer.locator('summary').first().click();
+  await field(p,'dragIncrement').selectOption('5');
+  if(await drawer.evaluate(n=>n.open))await drawer.locator('summary').first().click();
+  const board=p.locator('.cad-board');await board.scrollIntoViewIfNeeded();
+  const start=await board.evaluate(b=>{
+    const shape=b.querySelector('[data-cad-shape]'),box=shape.getBBox(),m=b.getScreenCTM();
+    const at=new DOMPoint(box.x+box.width*.37,box.y+box.height*.57).matrixTransform(m);
+    window.dragBench={original:shape,rebuilds:0};
+    window.dragWatch=new MutationObserver(rows=>{dragBench.rebuilds+=rows.length;});
+    dragWatch.observe(b,{childList:true});
+    return {x:at.x,y:at.y,scale:m.a,origX:box.x};
+  });
+  const cdp=await p.context().newCDPSession(p);
+  const touch=(type,x,y)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:x==null?[]:[{id:1,x,y,radiusX:5,radiusY:5,force:1}]});
+  await touch('touchStart',start.x,start.y);
+  for(let i=1;i<=8;i++)await touch('touchMove',start.x+5*i,start.y);
+  const sampled=await board.evaluate(async b=>{
+    await new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(ok)));
+    const g=b.querySelector('[data-part-id]');
+    return {rebuilds:dragBench.rebuilds,same:dragBench.original===b.querySelector('[data-cad-shape]'),x:g.transform.baseVal[0].matrix.e};
+  });
+  const expected=Math.round((40/start.scale)/5)*5;
+  assert.equal(sampled.rebuilds,0);assert.equal(sampled.same,true);assert.equal(sampled.x,expected);
+  await touch('touchCancel');
+  assert.equal(Number(await field(p,'x').inputValue()),start.origX);
+  await touch('touchStart',start.x,start.y);
+  await touch('touchMove',start.x+40,start.y);
+  await touch('touchEnd');
+  assert.equal(Number(await field(p,'x').inputValue()),start.origX+expected);
+  await field(p,'x').fill('52.375');
+  await p.locator('.cad-inspector [data-cad-action="apply"]').click();
+  assert.equal(Number(await field(p,'x').inputValue()),52.375);
+  if(!await drawer.evaluate(n=>n.open))await drawer.locator('summary').first().click();
+  await btn(p,'undo').click();assert.equal(Number(await field(p,'x').inputValue()),start.origX+expected);
+  await btn(p,'undo').click();assert.equal(Number(await field(p,'x').inputValue()),start.origX);
 });
 test('two-finger pinch and pan preserve drawing, undo and scroll mode',async t=>{
   if(process.env.BROWSER_ENGINE==='webkit')return t.skip('Real two-contact injection uses Chromium CDP');
@@ -2364,4 +2429,148 @@ test('phone tool sections and sofa plan keep the canvas visible and apply edited
   }
   await dialog.locator('[data-cad-action=apply]').click();
   assert.equal(await dialog.count(),0);
+});
+test('outline redo restores exact points and constraints without touching the project history',async t=>{
+  const p=await fixture(t),board=p.locator('.cad-board'),palette=p.locator('.cad-sketch-palette');
+  const tool=name=>palette.locator('[data-cad-action="'+name+'"]');
+  await btn(p,'sketcher').click();await tool('sketchPalette').click();
+  async function at(x,y){await field(p,'sketchPointX').fill(String(x));await field(p,'sketchPointY').fill(String(y));await tool('sketchAddPoint').click();}
+  await at(0,0);await tool('sketchHorizontal').click();await at(180,0);await tool('sketchVertical').click();await at(180,90);
+  const points=await field(p,'vertices').inputValue();
+  await board.focus();await board.press('Control+z');await board.press('Control+Shift+z');
+  assert.equal(await field(p,'vertices').inputValue(),points);
+  await board.press('Control+z');await tool('sketchRedoPoint').click();
+  assert.equal(await field(p,'vertices').inputValue(),points);
+  await tool('sketchLastPoint').click();await at(180,120);
+  assert.equal(await tool('sketchRedoPoint').isDisabled(),true);
+  await tool('closeOutline').click();
+  const pending=p.waitForEvent('download');await btn(p,'save').click();
+  const {parts:[part]}=JSON.parse(await require('node:fs/promises').readFile(await (await pending).path(),'utf8'));
+  assert.deepEqual(part.edgeConstraints.map(rule=>rule.axis),['horizontal','vertical']);
+});
+test('Delete on the 2D drawing removes only the selected panel and Ctrl+Z restores it',async t=>{
+  const p=await fixture(t);
+  await btn(p,'panel').click();
+  const board=p.locator('.cad-board');
+  const before=await p.locator('[data-cad-shape]').first().getAttribute('data-cad-shape');
+  await board.focus();await board.press('Delete');
+  assert.equal(await p.locator('[data-cad-shape]').count(),0);
+  await board.press('Control+z');
+  assert.equal(await p.locator('[data-cad-shape]').count(),1);
+  assert.equal(await p.locator('[data-cad-shape]').first().getAttribute('data-cad-shape'),before);
+});
+test('CAD tool sections expose file and shortcut controls in portrait RTL and landscape LTR while leaving the board usable',async t=>{
+  for(const [width,height,language] of [[390,844,'ar'],[844,390,'en']]){
+    const page=await fixture(t,{width,height,language,canvasRoute:true,drawerOpen:false});
+    await btn(page,'startPanel').tap();
+    const drawer=page.locator('.cad-command-drawer'),panel=drawer.locator('.cad-sectioned-tools');
+    await drawer.locator(':scope > summary').tap();
+    const section=panel.locator('.cad-section-jump');
+    await section.selectOption('files');
+    assert.equal(await panel.locator('[data-cad-action=files]').getAttribute('aria-expanded'),'true');
+    assert.ok(await panel.locator('[data-cad-action=open]').isVisible());
+    await section.selectOption('shortcutHelp');
+    assert.ok(await panel.locator('.cad-key-guide').evaluate(el=>el.open));
+    await section.selectOption('draw');
+    const button=panel.locator('[data-cad-action=circle]');
+    assert.ok(await button.evaluate(el=>el.getBoundingClientRect().height>=44));
+    const [visible,board]=await Promise.all([panel.boundingBox(),page.locator('.cad-board').boundingBox()]);
+    assert.ok(visible.x>=0&&visible.y>=0&&visible.x+visible.width<=width+1&&visible.y+visible.height<=height+1,JSON.stringify(visible));
+    if(width>height)assert.ok(visible.width<=board.width*.45,JSON.stringify({visible,board}));
+    if(process.env.CAD_LAYOUT_SCREENSHOTS)await page.screenshot({path:path.join(process.env.CAD_LAYOUT_SCREENSHOTS,`cad-tools-${language}-${width}.png`)});
+    await button.tap();
+    assert.ok(await page.locator('[data-cad-shape=circle]').count()>0);
+  }
+});
+test('CAD foam layers and elastic belt cuts survive project download and reopen',async t=>{
+  const p=await fixture(t);
+  await btn(p,'panel').click();
+  const editor=p.locator('.cad-upholstery');
+  await editor.locator(':scope > summary').click();
+  await btn(p,'addFoam').click();await btn(p,'addFoam').click();
+  const rows=editor.locator('.cad-foam-row');
+  await rows.nth(0).locator('[data-cad-field=foamThickness]').fill('45');
+  await rows.nth(0).locator('[data-cad-field=foamMaterial]').fill('HR 35');
+  await rows.nth(1).locator('[data-cad-field=foamThickness]').fill('12.5');
+  await rows.nth(1).locator('[data-cad-field=foamShape]').selectOption('ellipse');
+  await rows.nth(1).locator('[data-cad-action=layerUp]').click();
+  assert.match(await editor.locator('output').innerText(),/57.5 mm/);
+  await field(p,'webbing').check();await field(p,'webAxis').selectOption('both');await field(p,'webAllowance').fill('25');
+  assert.equal(await editor.locator('.cad-webbing-cuts p').count(),2);
+  await btn(p,'apply').click();
+  const pending=p.waitForEvent('download');await btn(p,'save').click();
+  const raw=await require('node:fs/promises').readFile(await (await pending).path(),'utf8');
+  const part=JSON.parse(raw).parts[0];
+  assert.deepEqual(part.foamLayers.map(l=>[l.thickness,l.shape]),[[12.5,'ellipse'],[45,'part']]);
+  assert.equal(part.foamLayers[1].material,'HR 35');assert.equal(part.webbing.endAllowance,25);
+  const core=require('../cad-core.js'),cuts=core.webbingCuts(part);
+  assert.equal(cuts[0].count,Math.floor((part.height+30)/80));assert.equal(cuts[0].cutLength,part.width+50);
+  assert.deepEqual(core.webbingCuts({...part,type:'outline'}),[]);
+  await p.locator('[data-file=project]').setInputFiles({name:'cushion.markcad.json',mimeType:'application/json',buffer:Buffer.from(raw)});
+  await p.locator('.cad-part-row').first().click();
+  if(!await editor.evaluate(el=>el.open))await editor.locator('summary').click();
+  assert.equal(await rows.count(),2);assert.equal(await field(p,'webAllowance').inputValue(),'25');
+});
+for(const preset of ['3321','4321'])test('four separate sofas preserve the '+preset+' arrangement and custom dimensions after reopening',async t=>{
+  const p=await fixture(t,{width:860,height:900});
+  await btn(p,'sofaSet').click();
+  const dialog=p.locator('.cad-sofa-set[open]'),control=(key,i=0)=>dialog.locator('[data-cad-field="'+key+'"]').nth(i);
+  await control('setPreset').selectOption(preset);await control('unitName').fill('WOW main');
+  await control('sofaWidth').fill('2680');await control('sofaDepth').fill('925');await control('backCushionHeight').fill('450');
+  const apply=dialog.locator('[data-cad-action=apply]');
+  assert.equal(await dialog.locator('[data-set-preview] rect').count(),[...preset].reduce((s,n)=>s+Number(n),0));
+  await control('unitName',1).fill('WOW main');assert.equal(await apply.isDisabled(),true);
+  await control('unitName',1).fill('WOW partner');
+  await apply.click();await p.locator('.cad-orbit-surface').first().waitFor({state:'attached'});
+  const save=async()=>{const [f]=await Promise.all([p.waitForEvent('download'),btn(p,'save').click()]);return require('node:fs/promises').readFile(await f.path(),'utf8');};
+  const text=await save(),project=JSON.parse(text),groups=new Map();
+  for(const part of project.parts){const {id}=part.furnitureUnit;groups.set(id,[...(groups.get(id)||[]),part]);}
+  assert.equal(groups.size,4);
+  const all=[...groups.values()],w=all[0];
+  assert.equal(w[0].furnitureUnit.name,'WOW main');
+  assert.deepEqual(all.map(pieces=>pieces[0].furnitureUnit.seats),[...preset].map(Number));
+  assert.deepEqual(all.map(pieces=>pieces.filter(part=>part.name.includes('Seat cushion')).length),[...preset].map(Number));
+  const xr=require('../cad-core').assemblyXRange, extent=w.map(xr);assert.equal(Math.round(Math.max(...extent.map(r=>r[1]))-Math.min(...extent.map(r=>r[0]))),2680);
+  assert.ok(all[2].some(part=>part.pose.rotation[2]===180));assert.ok(w.some(part=>part.height===925 || part.width===925));
+  const fresh=await fixture(t,{width:700});
+  assert.equal(await fresh.locator('[data-cad-shape]').count(),0);
+  await fresh.locator('[data-file=project]').setInputFiles({name:'Set.markcad.json',mimeType:'application/json',buffer:Buffer.from(text)});
+  await fresh.locator('[data-cad-shape]').first().waitFor({state:'attached'});
+  const [roundTrip]=await Promise.all([fresh.waitForEvent('download'),btn(fresh,'save').click()]);
+  const reopened=JSON.parse(await require('node:fs/promises').readFile(await roundTrip.path(),'utf8'));
+  assert.deepEqual(reopened.parts,project.parts);
+  const placement=fresh.locator('.cad-unit-placement');await placement.locator('summary').click();
+  await placement.locator('[data-cad-field=unitMoveX]').fill('125');
+  await placement.locator('[data-cad-action=setMove]').click();
+  const [movedFile]=await Promise.all([fresh.waitForEvent('download'),btn(fresh,'save').click()]);
+  const moved=JSON.parse(await require('node:fs/promises').readFile(await movedFile.path(),'utf8'));
+  const groupId=project.parts[0].furnitureUnit.id;
+  for(let i=0;i<project.parts.length;i++){
+    const source=project.parts[i],result=moved.parts[i];
+    assert.equal(result.x,source.x);assert.equal(result.y,source.y);
+    const dx=source.furnitureUnit.id===groupId?125:0;
+    assert.deepEqual(result.pose.origin,[source.pose.origin[0]+dx,source.pose.origin[1],source.pose.origin[2]]);
+  }
+  if(preset==='4321'){
+    await placement.locator('summary').click();await placement.locator('[data-cad-field=unitTurn]').selectOption('90');
+    await placement.locator('[data-cad-action=setMove]').click();
+    const [rotatedFile]=await Promise.all([fresh.waitForEvent('download'),btn(fresh,'save').click()]);
+    const rotated=JSON.parse(await require('node:fs/promises').readFile(await rotatedFile.path(),'utf8'));
+    const members=rotated.parts.filter(p=>p.furnitureUnit.id===groupId),ranges=members.map(xr);
+    assert.ok(Math.abs(Math.max(...ranges.map(r=>r[1]))-Math.min(...ranges.map(r=>r[0]))-925)<1e-6);
+    for(let i=0;i<rotated.parts.length;i++){
+      if(rotated.parts[i].furnitureUnit.id!==groupId)assert.deepEqual(rotated.parts[i],moved.parts[i]);
+    }
+  }
+});
+test('three named nesting tables validate clearance and preserve geometry, poses and units on disk',async t=>{
+  const p=await fixture(t,{width:700});await btn(p,'nestingSet').click();
+  const d=p.locator('.cad-nesting-set[open]'),apply=d.locator('[data-cad-action=apply]');
+  const widths=d.locator('[data-cad-field=sofaWidth]');await widths.nth(1).fill('570');assert.equal(await apply.isDisabled(),true);
+  await widths.nth(1).fill('510');await d.locator('[data-cad-field=setUnitName]').nth(1).fill('Middle 809');
+  assert.equal(await d.locator('[data-set-preview] rect').count(),9);await apply.click();
+  const [f]=await Promise.all([p.waitForEvent('download'),btn(p,'save').click()]);
+  const project=JSON.parse(await require('node:fs/promises').readFile(await f.path(),'utf8'));assert.equal(project.parts.length,9);
+  const middle=project.parts.filter(p=>p.furnitureUnit.name==='Middle 809');assert.equal(middle.length,3);assert.equal(middle[0].width,510);
+  assert.equal(middle[0].pose.origin[0],35);assert.equal(new Set(project.parts.map(p=>p.furnitureUnit.id)).size,3);
 });

@@ -140,7 +140,7 @@
       [width-run,height],[run,height],[0,height-rise],[0,rise]];
   }
   function boardCorners(part){
-    if(part.type==='panel'||part.type==='rounded')return {style:part.type};
+    if(part.type==='panel'||part.type==='rounded')return {style:part.profile==='capsule'?'capsule':part.type};
     if(part.type!=='outline'||part.points.length!==8)return null;
     const {width,height}=size(part),run=part.points[0][0],rise=part.points[2][1];
     if(!(run>0&&rise>0&&2*run<width&&2*rise<height))return null;
@@ -152,10 +152,12 @@
     const previous=boardCorners(part);
     if(!previous)fail('badGeometry');
     if(style!==previous.style&&((part.faceSketches||[]).some(s=>s.face.startsWith('side:'))||Object.keys(part.faceColors||{}).some(id=>id.startsWith('side:'))))fail('cornerSketched');
-    if(style==='panel'||style==='rounded')return {...part,type:style,width,height,radius};
+    const shape={...part};delete shape.profile;
+    if(style==='capsule')return {...shape,type:'rounded',profile:'capsule',width,height,radius:Math.min(width,height)/2};
+    if(style==='panel'||style==='rounded')return {...shape,type:style,width,height,radius};
     if(style!=='chamfer'||!(angle>0&&angle<90))fail('badGeometry');
     const rise=run*Math.tan(angle*Math.PI/180);
-    return {...part,type:'outline',points:chamferPoints(width,height,run,rise)};
+    return {...shape,type:'outline',points:chamferPoints(width,height,run,rise)};
   }
   function size(p) {
     if(p.type==='circle') return {width:p.diameter,height:p.diameter};
@@ -287,11 +289,44 @@
       return {face,points};
     });
   }
+  // Clear spacing is measured edge to edge. The remaining margin is shared
+  // between both sides. Allowance is extra stock at each end of each strip.
+  function webbingCuts(part) {
+    if(!part.webbing||part.type!=='panel')return [];
+    const {width,gap,axis,endAllowance}=part.webbing;
+    return (axis==='both'?['x','y']:[axis]).map(direction=>{
+      const span=direction==='x'?part.width:part.height;
+      const across=direction==='x'?part.height:part.width;
+      const count=Math.floor((across+gap)/(width+gap));
+      return {direction,count,span,cutLength:span+endAllowance*2};
+    });
+  }
   function validatePart(p) {
     if(!p||!['panel','rounded','circle','outline'].includes(p.type)) fail('badGeometry');
     const out={id:label(p.id),name:label(p.name),type:p.type,x:coordinate(p.x),y:coordinate(p.y),quantity:p.quantity,material:label(p.material,true)};
     if(!Number.isSafeInteger(p.quantity)||p.quantity<1||p.quantity>9999) fail('badQuantity');
     if(p.thickness !== undefined) out.thickness=length(p.thickness);
+    if(p.foamLayers!==undefined){
+      if(!Array.isArray(p.foamLayers)||p.foamLayers.length>32)fail('invalidProject');
+      const layers=p.foamLayers.map(layer=>{
+        if(!layer||!['part','rectangle','ellipse'].includes(layer.shape))fail('invalidProject');
+        return {material:label(layer.material),shape:layer.shape,thickness:length(layer.thickness)};
+      });
+      if(layers.length)out.foamLayers=layers;
+    }
+    if(p.webbing!==undefined){
+      const w=p.webbing;
+      if(!w||!['x','y','both'].includes(w.axis)||coordinate(w.gap)<0||coordinate(w.endAllowance)<0)fail('invalidProject');
+      out.webbing={axis:w.axis,width:length(w.width),gap:w.gap,endAllowance:w.endAllowance};
+    }
+    if(p.furnitureUnit!==undefined){
+      if(!p.furnitureUnit)fail('invalidProject');
+      out.furnitureUnit={id:label(p.furnitureUnit.id),name:label(p.furnitureUnit.name)};
+      if(p.furnitureUnit.seats!==undefined){
+        if(!Number.isInteger(p.furnitureUnit.seats)||p.furnitureUnit.seats<1||p.furnitureUnit.seats>6)fail('invalidProject');
+        out.furnitureUnit.seats=p.furnitureUnit.seats;
+      }
+    }
     if(p.fabrication!==undefined){
       if(typeof p.fabrication!=='boolean')fail('invalidProject');
       if(!p.fabrication)out.fabrication=false;
@@ -320,8 +355,9 @@
     } else {
       out.width=length(p.width);out.height=length(p.height);
       if(p.type==='rounded'){
-        out.radius=length(p.radius);
-        if(2*p.radius>Math.min(p.width,p.height)) fail('badGeometry');
+        if(p.profile==='capsule'){out.profile='capsule';out.radius=Math.min(out.width,out.height)/2;}
+        else out.radius=length(p.radius);
+        if(2*out.radius>Math.min(p.width,p.height)) fail('badGeometry');
       }
     }
     if(p.edgeConstraints!==undefined){
@@ -722,6 +758,59 @@
         pose:{...part.pose,origin:[part.pose.origin[0]+x,part.pose.origin[1]+y,part.pose.origin[2]]}}));
     });
   }
+  function modularSofaSet(t,{preset,units,layout='facing',gap=600}={}){
+    const counts={'3321':[3,3,2,1],'4321':[4,3,2,1]}[preset];
+    if(!Array.isArray(counts)||!Array.isArray(units)||units.length!==counts.length||
+       !['line','facing'].includes(layout)||!Number.isFinite(gap)||gap<0||gap>3000)fail('badGeometry');
+    const names=new Set(),rowX=[0,0],parts=[];
+    let cutX=0;
+    for(const [i,unit] of units.entries()){
+      const name=label(unit.name),seats=counts[i],{width,depth,backCushionHeight}=unit;
+      if(name.length>80||names.has(name))fail('setNames');
+      names.add(name);
+      const pieces=seatingAssembly(t,{width,depth,seats,backCushionHeight,seatDepth:depth-150,arm:seats===1?100:150,
+        stock:30,rail:150,opening:470,block:100,seatFoam:125,backFoam:100,deckThickness:18,footHeight:100}).pieces;
+      const opposing=layout==='facing'&&i>=2,row=opposing?1:0;
+      // The front edge is local Y=0. Rotate row 2 to face row 1 across the aisle.
+      const baseX=rowX[row],baseY=opposing?-gap:0;
+      for(const [partIndex,piece] of pieces.entries()){
+        const [x,y,z]=piece.pose.origin,[a,b,c]=piece.pose.rotation;
+        const pose=opposing?{origin:[baseX+width-x,baseY-y,z],rotation:[a,b,c+180]}:
+          {origin:[baseX+x,y,z],rotation:[a,b,c]};
+        parts.push({...piece,id:'unit-'+i+'-'+piece.id,name:name+' · '+piece.name+' '+(partIndex+1),
+          furnitureUnit:{id:'unit-'+i,name,seats},x:cutX+piece.x,pose});
+      }
+      rowX[row]+=width+gap;cutX+=Math.max(...pieces.map(p=>p.x+size(p).width))+100;
+    }
+    return parts;
+  }
+  function nestingTables(t,{tables,layout='nested',thickness=18,gap=100}={}){
+    if(!Array.isArray(tables)||tables.length!==3||!['nested','separate'].includes(layout)||
+       !Number.isFinite(gap)||gap<0||gap>2000||!Number.isFinite(thickness)||thickness<15||thickness>45)fail('badGeometry');
+    const names=new Set(),parts=[];
+    let cutX=0,spreadX=0;
+    for(const [i,table] of tables.entries()){
+      const name=label(table.name),{width,depth,height}=table;
+      if(names.has(name)||name.length>80)fail('setNames');names.add(name);
+      // Confirm the set can actually nest, even when displaying its opened layout.
+      if(i){
+        const outer=tables[i-1];
+        if(width>outer.width-2*(thickness+1)-2 || height>outer.height-thickness-1 || depth>outer.depth)fail('setFit');
+      }
+      const boards=occasionalTable('sideTable',t,{width,depth,height,thickness,inset:1,supportSize:thickness,
+        shape:'panel',baseStyle:'panels',finish:'american-walnut'});
+      const x=layout==='nested'?(tables[0].width-width)/2:spreadX, y=(tables[0].depth-depth)/2;
+      boards.forEach((board,k)=>{
+        const role=k ? t('tableSide')+' '+k : t('tableSurface');
+        parts.push({...board,id:'unit-'+i+'-'+board.id,name:name+' · '+role,
+          furnitureUnit:{id:'unit-'+i,name},x:cutX,y:0,
+          pose:{...board.pose,origin:[board.pose.origin[0]+x,board.pose.origin[1]+y,board.pose.origin[2]]}});
+        cutX+=size(board).width+40;
+      });
+      spreadX+=width+gap;
+    }
+    return parts;
+  }
   const storagePresets=Object.freeze({
     openBookcase:Object.freeze({width:900,depth:320,height:1800,bays:1,shelves:4}),
     mediaConsole:Object.freeze({width:1600,depth:420,height:520,bays:3,shelves:1}),
@@ -758,6 +847,8 @@
     return parts;
   }
   function template(key,t,dimensions) {
+    if(key==='sofaSet')return modularSofaSet(t,dimensions);
+    if(key==='nestingSet')return nestingTables(t,dimensions);
     if(Object.hasOwn(storagePresets,key))return storageCase(key,t,dimensions);
     if(key==='coffeeTable'||key==='sideTable')return occasionalTable(key,t,dimensions);
     if(key==='seatingSuite')return seatingSuite(t,dimensions);
@@ -890,7 +981,8 @@
         const a=expected[(k+offset)%pts.length];return v.every((n,m)=>Math.abs(a[m]-n)<1e-8);
       }));
       if(!match||!radius)fail('unsupportedCurve');
-      return validatePart({...base,type:'rounded',x,y,width,height,radius});
+      const capsule=Math.abs(2*radius-Math.min(width,height))<1e-8;
+      return validatePart({...base,type:'rounded',x,y,width,height,radius,...(capsule?{profile:'capsule'}:{})});
     }
     const shape=makeOutline(vertices.map(p=>p.slice(0,2)));
     if(pts.length===4&&pts.every((p,i)=>{
@@ -915,5 +1007,5 @@
     });
     return {ok:issues.length===0,unit,issues,parts:issues.length?[]:parts};
   }
-  return Object.freeze({limits,emptyProject,validateProject,validatePart,partVertices,assemblyXRange,makeOutline,constrainedEndpoint,editSketchEdge,editSketchCorner,boardCorners,setBoardCorners,size,area,summary,linearPattern,template,storagePresets,suggestSeatingDimensions,suggestTableDimensions,tableCommand,tableSupportBounds,seatingTables,sofaFramePlan,seatingAssembly,scopeKey,parseProject,exportProject,importDxf,exportDxf});
+  return Object.freeze({limits,emptyProject,validateProject,validatePart,webbingCuts,partVertices,assemblyXRange,makeOutline,constrainedEndpoint,editSketchEdge,editSketchCorner,boardCorners,setBoardCorners,size,area,summary,linearPattern,template,storagePresets,suggestSeatingDimensions,suggestTableDimensions,tableCommand,tableSupportBounds,seatingTables,sofaFramePlan,seatingAssembly,scopeKey,parseProject,exportProject,importDxf,exportDxf});
 });

@@ -1,0 +1,57 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
+import core from '../cad-core.js';
+import room from '../mark-designer/web/room-ar.js';
+import {partPose,rigidTransform} from '../cad-face-sketch.mjs';
+import {roomUrl} from '../cad-room-ar.mjs';
+
+const orbit=vm.createContext({});
+vm.runInContext(readFileSync(new URL('../mark-designer/web/orbit.js',import.meta.url),'utf8'),orbit);
+const base='https://markrobot.wowfurniture.com.tr/cad-workspace.js';
+for(const preset of ['3321','4321'])for(const layout of ['facing','line']){
+  test('CAD room preserves complete '+preset+' '+layout+' seating assembly at real scale',()=>{
+    const units=[...preset].map((s,i)=>({name:'Sofa '+i,width:600*Number(s)+300,depth:880,backCushionHeight:420}));
+    const parts=core.template('sofaSet',s=>s,{preset,layout,gap:600,units});
+    const url=new URL(roomUrl(parts,core,base)),decoded=room.readHandoff(url.hash);
+    assert.deepEqual([...new Map(parts.map(p=>[p.furnitureUnit.id,p.furnitureUnit.seats])).values()],[...preset].map(Number));
+    assert.equal(url.pathname,'/mark-designer/web/room-ar.html');assert(url.href.length<65536);
+    assert.equal(decoded.parts.length,parts.length);assert.equal(decoded.cadBases.length,parts.length);
+    const mesh=orbit.orbitMesh(decoded,decoded.cadBases),world=room.sceneParts(mesh);
+    const allMin=[Infinity,Infinity,Infinity],allMax=[-Infinity,-Infinity,-Infinity];
+    parts.forEach((p,i)=>{
+      const pose=rigidTransform(partPose(p)),outline=core.partVertices(p);
+      assert.deepEqual(decoded.parts[i].outline,outline);
+      const wantMin=[Infinity,Infinity,Infinity],wantMax=[-Infinity,-Infinity,-Infinity];
+      for(const [x,y] of outline)for(const z of [0,p.thickness]){
+        const point=pose.point([x,y,z]);for(let j=0;j<3;j++){wantMin[j]=Math.min(wantMin[j],point[j]);wantMax[j]=Math.max(wantMax[j],point[j]);}
+      }
+      const gotMin=[Infinity,Infinity,Infinity],gotMax=[-Infinity,-Infinity,-Infinity],v=world[i].vertices;
+      for(let k=0;k<v.length;k+=6){
+        const backToCAD=[v[k]*1000+mesh.center[0],v[k+2]*1000-mesh.center[1],v[k+1]*1000+mesh.floor];
+        backToCAD.forEach((x,j)=>{gotMin[j]=Math.min(gotMin[j],x);gotMax[j]=Math.max(gotMax[j],x);});
+      }
+      for(let j=0;j<3;j++){assert(Math.abs(wantMin[j]-gotMin[j])<.002);assert(Math.abs(wantMax[j]-gotMax[j])<.002);
+        allMin[j]=Math.min(allMin[j],gotMin[j]);allMax[j]=Math.max(allMax[j],gotMax[j]);}
+    });
+    assert(Math.abs(allMin[2]-mesh.floor)<.002);assert(allMax[0]-allMin[0]>2000);
+  });
+}
+test('CAD room round trips rounded contours and existing Designer links',()=>{
+  const rounded={id:'panel',type:'rounded',width:1000,height:650,radius:82,x:350,y:600,thickness:20};
+  const [p]=room.readHandoff(new URL(roomUrl([rounded],core,base)).hash).parts;
+  assert(p.outline.length>8);assert.deepEqual(p.outline,core.partVertices(rounded));
+  const spec={parts:[{...p,id:'table'}]};assert.equal(room.readHandoff(new URL(room.handoff(spec,base)).hash).parts.length,1);
+});
+test('foam plies keep their own contour, incline and thickness above the base',()=>{
+  const board={id:'foam',type:'rounded',width:800,height:500,radius:50,x:0,y:0,thickness:18,
+    pose:{origin:[900,350,70],rotation:[15,10,45]},foamLayers:[
+      {material:'HR',shape:'part',thickness:45},{material:'Soft',shape:'ellipse',thickness:12.5}]};
+  const spec=room.readHandoff(new URL(roomUrl([board],core,base)).hash);
+  assert.equal(spec.parts.length,3);assert.deepEqual(spec.parts.map(p=>p.thickness),[18,45,12.5]);
+  assert.deepEqual(spec.parts[0].outline,spec.parts[1].outline);assert.equal(spec.parts[2].outline.length,64);
+  const top=rigidTransform(board.pose).point([0,0,63]);
+  assert.deepEqual(spec.parts[2].origin,[top[0],-top[1],top[2]]);
+  assert.equal(room.sceneParts(orbit.orbitMesh(spec,spec.cadBases)).length,3);
+});

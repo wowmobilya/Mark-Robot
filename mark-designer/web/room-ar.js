@@ -106,8 +106,39 @@
     if(!hash.startsWith('#model=')||encoded.length>64000||!/^[a-zA-Z0-9_-]+$/.test(encoded))throw Error('رابط الموديل غير صالح.');
     const bytes=Uint8Array.from(atob(encoded.replaceAll('-','+').replaceAll('_','/')),ch=>ch.charCodeAt(0));
     const parts=JSON.parse(new TextDecoder().decode(bytes));
+    if(parts?.v===1){
+      const {items,outlines,bases}=parts;
+      const xyz=v=>Array.isArray(v)&&v.length===3&&v.every(Number.isFinite);
+      if(!Array.isArray(items)||!items.length||items.length>256||!Array.isArray(outlines)||!Array.isArray(bases))throw Error('Invalid CAD model');
+      const cadBases=[];
+      const solids=items.map(([shape,basis,origin,thickness,finish,color],i)=>{
+        const axes=bases[basis],outline=outlines[shape];
+        if(!Array.isArray(axes)||axes.length!==3||!axes.every(xyz)||!Array.isArray(outline)||!xyz(origin)||
+          !Number.isFinite(thickness)||thickness<=0)throw Error('Invalid CAD part');
+        cadBases.push(axes);
+        return {id:'Cad'+i,plane:'xy',outline,thickness,origin,finish,finishColor:color};
+      });
+      return {parts:solids,cadBases};
+    }
     if(!Array.isArray(parts)||!parts.length||parts.length>256)throw Error('تعذّر قراءة قطع الموديل.');
     return {parts};
+  }
+  function orbitPreview(canvas,spec){
+    const mesh=orbitMesh(spec,spec.cadBases),draw=orbitGPU(canvas)||orbitSoftware(canvas);
+    let yaw=-.9,pitch=.47,drag=null,queued=false;
+    function paint(){
+      queued=false;
+      const w=Math.max(1,Math.round(canvas.clientWidth)),h=Math.max(1,Math.round(canvas.clientHeight));
+      if(canvas.width!==w)canvas.width=w;if(canvas.height!==h)canvas.height=h;
+      const aspect=w/h,s=Math.min(.92,.92*aspect);
+      draw(mesh,{basis:orbitBasis(yaw,pitch),scale:[s/aspect,s],explode:0},null);
+    }
+    function schedule(){if(!queued){queued=true;requestAnimationFrame(paint);}}
+    canvas.onpointerdown=e=>{drag=[e.clientX,e.clientY,e.pointerId];canvas.setPointerCapture(e.pointerId);};
+    canvas.onpointermove=e=>{if(!drag||drag[2]!==e.pointerId)return;yaw+=(e.clientX-drag[0])*.011;pitch=Math.max(-1.4,Math.min(1.4,pitch+(e.clientY-drag[1])*.009));drag=[e.clientX,e.clientY,e.pointerId];schedule();};
+    canvas.onlostpointercapture=()=>{drag=null;};
+    canvas.onkeydown=e=>{const delta={ArrowLeft:[-.15,0],ArrowRight:[.15,0],ArrowUp:[0,.12],ArrowDown:[0,-.12]}[e.key];if(delta){e.preventDefault();yaw+=delta[0];pitch=Math.max(-1.4,Math.min(1.4,pitch+delta[1]));schedule();}};
+    new ResizeObserver(schedule).observe(canvas);paint();
   }
   if(typeof module!=='undefined' && module.exports){module.exports={sceneParts,usdz,handoff,readHandoff};return;}
   const standalone=document.getElementById('ar-launcher');
@@ -121,7 +152,17 @@
   status.setAttribute('role','status');copy.textContent='نسخ رابط الموديل للمتصفح';copy.hidden=true;bar.append(button,status,copy);
   let transfer,received;
   if(standalone){
-    try{received=readHandoff(location.hash);history.replaceState(null,'',location.pathname);}
+    try{
+      received=readHandoff(location.hash);history.replaceState(null,'',location.pathname);
+      const canvas=document.getElementById('ar-orbit');if(canvas)orbitPreview(canvas,received);
+      const quick=document.createElement('a').relList.supports?.('ar');
+      if(!quick){
+        const support=navigator.xr?.isSessionSupported?.('immersive-ar');
+        Promise.resolve(support).then(available=>{
+          if(!available){button.disabled=true;status.textContent='معاينة ثلاثية الأبعاد. لعرض الطقم بالكاميرا افتح الرابط على هاتف يدعم الواقع المعزز.';}
+        }).catch(()=>{});
+      }
+    }
     catch{status.textContent='افتح عرض الواقع المعزز من داخل موديل في مارك ديزاينر.';button.disabled=true;}
   }
   copy.onclick=async()=>{
@@ -143,7 +184,7 @@
     button.disabled=true;copy.hidden=true;
     try{
       const spec=standalone?received:model();
-      const parts=sceneParts(orbitMesh(spec));
+      const parts=sceneParts(orbitMesh(spec,spec.cadBases));
       const link=document.createElement('a');
       if(link.relList.supports?.('ar')){
         const url=URL.createObjectURL(usdz(parts));link.rel='ar';link.href=url+'#allowsContentScaling=0';link.append(document.createElement('img'));document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),600000);
