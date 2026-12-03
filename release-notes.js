@@ -548,6 +548,13 @@
     ['The dashboard loads drawing tools when you open CAD. You can retry if the first load fails.','تحمّل لوحة التحكم أدوات الرسم عند فتح كاد، ويمكنك إعادة المحاولة إذا انقطع التحميل.','Çizim araçları CAD açıldığında yüklenir. Yükleme başarısız olursa yeniden deneyebilirsiniz.','Les outils de dessin se chargent à l’ouverture de la CAO. Vous pouvez réessayer en cas d’échec.','Инструменты загружаются при открытии CAD. При сбое загрузку можно повторить.']
   ];
   const releases={
+    '432':{
+      main:{
+        intro:['Mark welcomes you back after an update.','مارك يرافقك عند العودة بعد التحديث.','Güncellemeden sonra Mark sizi karşılar.','Mark vous accueille après la mise à jour.','Mark встречает вас после обновления.'],
+        entries:[
+          ['Update animation','حركة التحديث','Güncelleme animasyonu','Animation de mise à jour','Анимация обновления'],
+          ['Four larger rings with soft shadows grow in sequence below Mark. The screen follows your app language.','أربع حلقات أكبر بظلال خفيفة تكبر بالتسلسل تحت وجه مارك. وتظهر الرسائل بلغة البرنامج.','Mark’ın altında hafif gölgeli dört büyük halka sırayla büyür. Ekran uygulamanızın dilini kullanır.','Quatre anneaux plus grands aux ombres douces s’agrandissent sous Mark. L’écran suit la langue de l’application.','Под Mark по очереди увеличиваются четыре кольца с мягкими тенями. Экран использует язык приложения.']
+        ]}},
     '431':{
       main:{
         intro:['The update screen follows the app language.','شاشة التحديث تتبع لغة البرنامج.','Güncelleme ekranı uygulamanın dilini kullanır.','L’écran de mise à jour suit la langue de l’application.','Экран обновления использует язык приложения.'],

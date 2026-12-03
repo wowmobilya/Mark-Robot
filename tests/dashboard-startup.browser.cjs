@@ -70,6 +70,10 @@ test('the startup cover carries update status across reload and yields to the da
  assert.equal(await cover.locator('svg').isVisible(),true);
  assert.equal(await cover.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(21, 40, 49)');
  assert.equal(await cover.locator('.wf-startup-dots span').count(),4);
+ const ring=cover.locator('.wf-startup-dots span').first();
+ const shape=await ring.evaluate(el=>{const style=getComputedStyle(el);return [style.width,style.borderTopWidth,style.backgroundColor,style.boxShadow];});
+ assert.deepEqual(shape.slice(0,3),['14px','3px','rgba(0, 0, 0, 0)']);
+ assert.notEqual(shape[3],'none');
  assert.equal(await cover.locator('.wf-startup-dots span').first().evaluate(el=>getComputedStyle(el).animationName),'none');
  assert.equal(await cover.locator('.wf-startup-face').evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)');
  assert.equal(await cover.locator('button').isVisible(),false);

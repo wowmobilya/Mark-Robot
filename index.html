@@ -49,8 +49,12 @@ html[data-theme=dark] #wfStartupCover{background:#152831;color:#eef6f7}
 html[data-theme=dark] .wf-startup-face svg{filter:drop-shadow(0 0 9px #bfecfb) invert(1)}
 #wfStartupCover strong{font-size:clamp(19px,5vw,25px);line-height:1.35}
 #wfStartupDetail{max-inline-size:32ch;margin:0;font-size:clamp(13px,3.6vw,16px);line-height:1.6;opacity:.85}
-.wf-startup-dots{direction:ltr;display:flex;align-items:center;gap:13px;min-block-size:29px}
-.wf-startup-dots span{display:block;box-sizing:border-box;inline-size:11px;aspect-ratio:1;border:2px solid var(--dot);border-radius:50%;background:transparent;opacity:.8}
+.wf-startup-dots{direction:ltr;display:flex;align-items:center;gap:16px;min-block-size:34px}
+.wf-startup-dots span{
+ display:block;box-sizing:border-box;inline-size:14px;aspect-ratio:1;border:3px solid var(--dot);border-radius:50%;background:transparent;opacity:.85;
+ box-shadow:0 2px 6px #18384d22;
+ box-shadow:0 2px 6px color-mix(in srgb,var(--dot) 33%,transparent);
+}
 .wf-startup-dots span:nth-child(1){--dot:#4285f4;--delay:0ms}
 .wf-startup-dots span:nth-child(2){--dot:#e85d55;--delay:155ms}
 .wf-startup-dots span:nth-child(3){--dot:#e6ac20;--delay:310ms}
@@ -6734,9 +6738,9 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
 <script src="barcode-workspace.js?v=1" defer></script>
 <script src="touch-keyboard.js?v=281" defer></script>
 <script src="developer-profile.js?v=276" defer></script>
-<script src="app-updates.js?v=431" defer data-release="431"></script>
+<script src="app-updates.js?v=432" defer data-release="432"></script>
 <link rel="stylesheet" href="release-notes.css?v=317">
-<script src="release-notes.js?v=431" defer data-surface="main" data-release="431"></script>
+<script src="release-notes.js?v=432" defer data-surface="main" data-release="432"></script>
 <link rel="stylesheet" href="currency-calculator.css?v=11">
 <link rel="stylesheet" href="business-ui.css?v=1">
 <link rel="stylesheet" href="settings-responsive.css?v=6">
