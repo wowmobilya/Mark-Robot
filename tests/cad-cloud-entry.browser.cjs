@@ -407,7 +407,7 @@ test('browser Back leaves the compact model inspector and 3D before asking to le
   assert.equal(await page.locator('.cad-inspecting').count(),0);
   await button(page,'modelTree').click();await button(page,'apply').click();
   if(await page.locator('.cad-inspecting').count())await button(page,'returnCanvas').click();
-  await page.locator('.cad-mode-switch > summary').click();await button(page,'photo3d').click();
+  await page.locator('.cad-mode-switch [data-cad-action=photo3d]').click();
   await page.locator('.wf-cad[data-view="3"]').waitFor();
   await page.goBack();
   await page.locator('.wf-cad[data-view="2"]').waitFor();
@@ -421,7 +421,7 @@ test('browser Back leaves the compact model inspector and 3D before asking to le
 test('an unfinished 3D drawing survives phone browser Back, resume and the exit guard',async t=>{
   const {page}=await fixture(t,{linked:true});
   await page.locator('.cad-drawer-header [data-cad-action=closeToolPanel]').click();
-  await page.locator('.cad-mode-switch > summary').click();await button(page,'photo3d').click();
+  await page.locator('.cad-mode-switch [data-cad-action=photo3d]').click();
   await button(page,'drawPlane').click();
   const points='0, 0\n240, 0\n240, 120';
   await field(page,'planeVertices').fill(points);await field(page,'previewThickness').fill('22.75');
@@ -432,7 +432,7 @@ test('an unfinished 3D drawing survives phone browser Back, resume and the exit 
   assert.equal(await field(page,'planeVertices').inputValue(),points);
   assert.equal(await field(page,'previewThickness').inputValue(),'22.75');
   await button(page,'backToMain').click();
-  await page.locator('.cad-mode-switch > summary').click();await button(page,'photo3d').click();
+  await page.locator('.cad-mode-switch [data-cad-action=photo3d]').click();
   assert.equal(await field(page,'planeVertices').inputValue(),points);
   await page.locator('.cad-plane-controls [data-cad-action="cancel"]').click();
   await button(page,'backToMain').click();

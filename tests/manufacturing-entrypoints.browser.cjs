@@ -198,7 +198,6 @@ test('Arabic phone CAD shows a template and its drawer without app navigation',a
  assert.equal(result.parts[0].diameter,850);
  await table.locator('[data-cad-action=applySeating3d]').click();
  await page.locator('.cad-inline-preview [data-scene-part]').first().waitFor();
- await page.locator('.cad-mode-switch summary').click();
  await page.locator('.cad-mode-switch [data-cad-action=drawingView]').click();
  assert.equal(await page.locator('[data-cad-shape]').count(),5);
  await openCommands(page);await cad(page,'templates').click();await cad(page,'shelf').click();
