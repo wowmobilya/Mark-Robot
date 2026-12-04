@@ -1,4 +1,4 @@
-/* Fast, local search across saved records. Search never edits or persists data. */
+/* Local record search. Only user-pinned filters and queries are stored, per account and workspace. */
 (function(root){
  'use strict';
  const string=value=>typeof value==='string'||typeof value==='number'?String(value):'';
@@ -7,29 +7,80 @@
    .replace(/[٠-٩]/g,value=>String(value.charCodeAt(0)-0x660)).replace(/[۰-۹]/g,value=>String(value.charCodeAt(0)-0x6f0))
    .replace(/[^\p{L}\p{N}]+/gu,' ').trim().replace(/\s+/g,' ');
  }
+ const kinds=['companies','products','invoices'];
+ const searchFields=['any','name','reference','contact','location'];
+ const archiveStates=['any','active','archived'];
+ const compact=value=>value.replace(/ /g,'');
+ const normalizedValues=values=>[...new Set(values.map(normalizeSearch).filter(Boolean))].map(text=>({text,compact:compact(text)}));
  function buildSearchIndex(state){
   const index=[];
-  for(const kind of ['companies','products','invoices'])for(const row of Array.isArray(state?.[kind])?state[kind]:[]){
+  for(const kind of kinds)for(const row of Array.isArray(state?.[kind])?state[kind]:[]){
    if(!row||row.id==null)continue;
    const title=string(kind==='invoices'?row.invNo||row.name:row.name||row.buyerName);
    const details=kind==='companies'?[row.buyerName,row.phone,row.email,row.city,row.country]:kind==='products'?[row.barcode,row.hsCode,row.color]:[row.companyName,row.buyerName,row.regDate||row.date];
-   const fields=[title,row.id,...details,row.type].map(string),text=normalizeSearch(fields.join(' '));
-   index.push(Object.freeze({kind,id:row.id,title,details:details.map(string).filter(Boolean),archived:kind==='invoices'&&!!row.archived,text,compact:text.replace(/ /g,'')}));
+   const name=normalizedValues(kind==='invoices'?[row.companyName,row.buyerName,row.name]:[title,row.buyerName]);
+   const reference=normalizedValues([row.id,kind==='invoices'?row.invNo:row.barcode,row.hsCode]);
+   const contact=normalizedValues(kind==='companies'?[row.phone,row.email]:[]);
+   const location=normalizedValues(kind==='companies'?[row.city,row.country]:[]);
+   const any=[...name,...reference,...contact,...location,...normalizedValues([row.type,kind==='invoices'?row.regDate||row.date:row.color])];
+   const referenceValue=string(kind==='products'?row.barcode:kind==='invoices'?row.invNo:'').trim();
+   index.push(Object.freeze({kind,id:row.id,title,details:details.map(string).filter(Boolean),archived:kind==='invoices'&&!!row.archived,
+    fields:{any,name,reference,contact,location},nameWords:[...new Set(name.flatMap(value=>value.text.split(' ')))],referenceValue}));
   }
   return Object.freeze(index);
  }
- function searchEntries(index,query,{kind='all',offset=0,size=30}={}){
-  const normalized=normalizeSearch(query),tokens=normalized.split(' ').filter(Boolean),rows=[],counts={all:0,companies:0,products:0,invoices:0};
-  const start=Math.max(0,Math.trunc(Number(offset)||0)),pageSize=Math.max(1,Math.min(50,Math.trunc(Number(size)||30)));
-  let total=0;
-  for(const entry of index){
-   if(tokens.length&&!tokens.every(token=>entry.text.includes(token)||entry.compact.includes(token)))continue;
-   counts.all++;counts[entry.kind]++;
-   if(kind!=='all'&&entry.kind!==kind)continue;
-   if(tokens.length&&total>=start&&rows.length<pageSize)rows.push(entry);
-   total++;
+ function oneEdit(query,word){
+  if(Math.abs(query.length-word.length)>1||query===word)return false;
+  if(query.length<word.length)return oneEdit(word,query);
+  let mismatch=0;while(query[mismatch]===word[mismatch])mismatch++;
+  if(query.length!==word.length)return query.slice(mismatch+1)===word.slice(mismatch);
+  return query.slice(mismatch+1)===word.slice(mismatch+1)||
+   (query[mismatch]===word[mismatch+1]&&query[mismatch+1]===word[mismatch]&&query.slice(mismatch+2)===word.slice(mismatch+2));
+ }
+ const includesToken=(fields,token)=>fields.some(value=>value.text.includes(token)||value.compact.includes(token));
+ function rankMatch(fields,normalized,unbroken,tokens){
+  if(!tokens.length)return 0;
+  if(fields.some(value=>value.text===normalized||value.compact===unbroken))return 0;
+  if(fields.some(value=>value.text.startsWith(normalized)))return 1;
+  if(fields.some(value=>value.text.includes(normalized)||value.compact.includes(unbroken)))return 2;
+  return tokens.every(token=>includesToken(fields,token))?3:-1;
+ }
+ function typoMatch(entry,tokens,field){
+  let corrected=false;
+  for(const token of tokens){
+   if(includesToken(entry.fields[field],token))continue;
+   if(corrected||!/^\p{L}{4,32}$/u.test(token)||!entry.nameWords.some(word=>oneEdit(token,word)))return false;
+   corrected=true;
   }
-  return {rows,total,counts,query:normalized,offset:start,size:pageSize};
+  return corrected;
+ }
+ function searchEntries(index,query,{kind='all',offset=0,size=30,field='any',archive='any'}={}){
+  field=searchFields.includes(field)?field:'any';archive=archiveStates.includes(archive)?archive:'any';
+  const normalized=normalizeSearch(string(query).slice(0,160)),tokens=normalized.split(' ').filter(Boolean),unbroken=compact(normalized);
+  const start=Math.max(0,Math.trunc(Number(offset)||0)),pageSize=Math.max(1,Math.min(50,Math.trunc(Number(size)||30)));
+  const counts={all:0,companies:0,products:0,invoices:0},ranked=Array.from({length:5},()=>[]);
+  const matchesArchive=entry=>archive==='any'||entry.kind!=='invoices'||entry.archived===(archive==='archived');
+  for(const entry of index){
+   if(!matchesArchive(entry))continue;
+   const rank=rankMatch(entry.fields[field],normalized,unbroken,tokens);if(rank<0)continue;
+   counts.all++;counts[entry.kind]++;
+   if(tokens.length&&(kind==='all'||entry.kind===kind))ranked[rank].push(entry);
+  }
+  let approximate=false;
+  if(normalized&&!counts[kind]&&(field==='any'||field==='name')&&tokens.length<=5){
+   for(const entry of index){
+    if((kind!=='all'&&entry.kind!==kind)||!matchesArchive(entry)||!typoMatch(entry,tokens,field))continue;
+    ranked[4].push(entry);counts.all++;counts[entry.kind]++;approximate=true;
+   }
+  }
+  const rows=[];
+  let skip=start;
+  for(const bucket of ranked){
+   if(skip>=bucket.length){skip-=bucket.length;continue;}
+   rows.push(...bucket.slice(skip,skip+pageSize-rows.length));skip=0;
+   if(rows.length===pageSize)break;
+  }
+  return {rows,total:counts[kind]||0,counts,query:normalized,offset:start,size:pageSize,approximate};
  }
  const helpers=Object.freeze({normalizeSearch,buildSearchIndex,searchEntries});
  if(typeof module==='object'&&module.exports){module.exports=helpers;return;}
@@ -52,31 +103,157 @@
   card:['بطاقة المعرض','Showroom card','Mağaza etiketi','Fiche d’exposition','Карточка для выставки'],
   preview:['معاينة الفاتورة','Preview invoice','Faturayı önizle','Aperçu de la facture','Просмотр счёта'],
   labels:['إتيكيت الطرود','Package labels','Koli etiketleri','Étiquettes de colis','Этикетки упаковок'],
+  field:['البحث حسب','Search by','Arama alanı','Rechercher par','Поле поиска'],
+  anyField:['كل الحقول','All fields','Tüm alanlar','Tous les champs','Все поля'],
+  nameField:['الأسماء','Names','Adlar','Noms','Имена'],
+  referenceField:['الأرقام والباركود','References and barcodes','Numara ve barkodlar','Références et codes-barres','Номера и штрихкоды'],
+  contactField:['الهاتف والبريد','Phone and email','Telefon ve e-posta','Téléphone et e-mail','Телефон и почта'],
+  locationField:['المدينة والبلد','City and country','Şehir ve ülke','Ville et pays','Город и страна'],
+  invoiceStatus:['حالة الفاتورة','Invoice status','Fatura durumu','État de la facture','Статус счёта'],
+  allInvoices:['كل الحالات','All statuses','Tüm durumlar','Tous les états','Все статусы'],
+  activeInvoices:['الجارية','Current','Aktif','En cours','Текущие'],
+  archivedInvoices:['المؤرشفة','Archived','Arşivlenmiş','Archivées','Архивные'],
+  closeMatches:['نتائج لأسماء متقاربة مع كلمات بحثك.','Results for names close to your search terms.','Arama terimlerinize yakın adların sonuçları.','Résultats pour les noms proches de vos termes.','Результаты для похожих имён.'],
+  saveSearch:['حفظ البحث','Save search','Aramayı kaydet','Enregistrer la recherche','Сохранить поиск'],
+  savedSearches:['عمليات البحث المحفوظة','Saved searches','Kayıtlı aramalar','Recherches enregistrées','Сохранённые поиски'],
+  removeSearch:['حذف البحث المحفوظ {query}','Remove saved search {query}','Kayıtlı aramayı kaldır {query}','Supprimer la recherche {query}','Удалить сохранённый поиск {query}'],
+  searchSaved:['حُفظ البحث على هذا الجهاز.','Search saved on this device.','Arama bu cihaza kaydedildi.','Recherche enregistrée sur cet appareil.','Поиск сохранён на этом устройстве.'],
+  alreadySaved:['هذا البحث محفوظ على الجهاز.','This search is already saved on the device.','Bu arama cihaza zaten kaydedildi.','Cette recherche est déjà enregistrée.','Этот поиск уже сохранён на устройстве.'],
+  savedLimit:['يمكن حفظ ثماني عمليات بحث. احذف بحثًا قديمًا لإضافة آخر.','You can save eight searches. Remove an older one to add another.','Sekiz arama kaydedebilirsiniz. Yeni bir arama için eskilerden birini kaldırın.','Vous pouvez enregistrer huit recherches. Supprimez-en une pour en ajouter une autre.','Можно сохранить восемь поисков. Удалите один из них, чтобы добавить новый.'],
+  saveFailed:['تعذّر تحديث عمليات البحث المحفوظة على الجهاز.','Could not update saved searches on this device.','Cihazdaki kayıtlı aramalar güncellenemedi.','Impossible de mettre à jour les recherches sur cet appareil.','Не удалось обновить сохранённые поиски на устройстве.'],
+  copyBarcode:['نسخ الباركود','Copy barcode','Barkodu kopyala','Copier le code-barres','Копировать штрихкод'],
+  copyInvoice:['نسخ رقم الفاتورة','Copy invoice number','Fatura numarasını kopyala','Copier le numéro de facture','Копировать номер счёта'],
+  copied:['نُسخ الرقم.','Number copied.','Numara kopyalandı.','Numéro copié.','Номер скопирован.'],
+  copyFailed:['تعذّر نسخ الرقم.','Could not copy the number.','Numara kopyalanamadı.','Impossible de copier le numéro.','Не удалось скопировать номер.'],
   archived:['مؤرشفة','Archived','Arşivlenmiş','Archivée','В архиве'],unnamed:['بدون اسم','Unnamed','Adsız','Sans nom','Без названия'],
   missing:['السجل لم يعد متاحًا. حُدّثت نتائج البحث.','This record is no longer available. Search results were refreshed.','Kayıt artık yok. Arama sonuçları yenilendi.','Cet enregistrement n’est plus disponible. Les résultats ont été actualisés.','Запись больше недоступна. Результаты обновлены.']
  };
  const text=(key,values={})=>copy[key][Math.max(0,locales.indexOf(ops.locale()))].replace(/\{(\w+)\}/g,(_,name)=>values[name]??'');
  const titles=key=>Object.fromEntries(locales.map((lang,i)=>[lang,copy[key][i]]));
  const make=ops.make,route='global-search',bound=[],filters=new Map();
- let shell,input,list,total,previous,next,filterBar,index=[],kind='all',offset=0,queued=false;
+ const recordPermissions={companies:'customers.view',products:'products.view',invoices:'invoices.view'};
+ const visibleActions={companies:['editClient','statement'],products:['editProduct','card'],invoices:['preview','labels']};
+ const fieldLabels={any:'anyField',name:'nameField',reference:'referenceField',contact:'contactField',location:'locationField'};
+ const archiveLabels={any:'allInvoices',active:'activeInvoices',archived:'archivedInvoices'};
+ let shell,input,list,total,previous,next,filterBar,pager,fieldControl,archiveControl,correction,savedPanel,savedList,saveControl;
+ let index=[],kind='all',offset=0,queued=false,indexScope='',keyboardRows=[],lastAccess='';
  const fixed=(tag,cls,key)=>{const node=make(tag,cls,text(key));bound.push([node,key]);return node;};
  const format=value=>new Intl.NumberFormat(ops.locale()||'en').format(value);
  const actions={editClient:()=>root.editCo,editProduct:()=>root.editPr,statement:()=>root.wfOpenStatement,preview:()=>root.previewSaved,card:()=>root.WFProductLabels?.open,labels:()=>root.WFPackageLabels?.open};
- const actionPermissions={editClient:'customers.edit',editProduct:'products.edit',statement:'payments.view',preview:'invoices.view',card:'products.print',labels:'labels.view'};
+ const actionPermissions={editClient:'customers.edit',editProduct:'products.edit',statement:'payments.view',preview:'invoices.view',card:'products.print',labels:'labels.view',copyBarcode:'products.view',copyInvoice:'invoices.view'};
+ const can=key=>!root.WFAccountAccess||(!root.WFAccountAccess.isRevalidating?.()&&root.WFAccountAccess.can?.(key)===true);
+ const canRecord=entry=>can(recordPermissions[entry.kind])&&(!entry.archived||can('archives.view'));
+ const dataPermissions=()=>({archives:can('archives.view'),...Object.fromEntries(kinds.map(kind=>[kind,can(recordPermissions[kind])]))});
+ const accessStamp=()=>[...Object.values(dataPermissions()),...[...new Set(Object.values(actionPermissions))].map(can)].join(',');
+ function identity(){
+  if(!can('search.view'))return null;
+  const actor=root.WFAccountAccess?.actor?.(),cloud=root.WFCloud?.getSnapshot?.();
+  const accountWorkspace=string(root.WFAccountAccess?.service?.getSnapshot?.()?.workspaceId),cloudWorkspace=string(cloud?.workspaceId);
+  if(accountWorkspace&&cloudWorkspace&&accountWorkspace!==cloudWorkspace)return null;
+  const company=accountWorkspace||cloudWorkspace;
+  const remote=cloud?.mode==='remote'||root.WFAccountAccess?.isRemote?.();
+  if(remote&&(!actor?.id||!company||(cloud?.userId&&String(cloud.userId)!==String(actor.id))))return null;
+  return {actor:string(actor?.id),workspace:company||'local'};
+ }
+ const scope=()=>{const user=identity();return user?JSON.stringify([user.workspace,user.actor]):'';};
+ const storageKey=()=>{const user=identity();return user?.actor?'wf.global-search.pins.v1.'+JSON.stringify([user.workspace,user.actor]):'';};
+ function getCurrent(entry,key){
+  if(!indexScope||indexScope!==scope()||!canRecord(entry)||!can(actionPermissions[key]))return null;
+  const rows=ops.state()?.[entry.kind]||[];
+  const current=rows.find(row=>row?.id===entry.id)||rows.find(row=>row?.id!=null&&String(row.id)===String(entry.id));
+  if(!current){ops.notify?.(text('missing'),'in');refresh();return null;}
+  return canRecord({...entry,archived:entry.kind==='invoices'&&!!current.archived})?current:null;
+ }
  function activate(entry,key){
-  if(actionPermissions[key]&&root.WFAccountAccess&&!root.WFAccountAccess.allow(actionPermissions[key]))return false;
-  const current=(ops.state()[entry.kind]||[]).find(row=>row?.id!=null&&String(row.id)===String(entry.id)),handler=actions[key]?.();
-  if(!current){ops.notify?.(text('missing'),'in');refresh();return;}
-  if(typeof handler!=='function')return;
+  const current=getCurrent(entry,key),handler=actions[key]?.();
+  if(!current||typeof handler!=='function')return false;
   root.WFTouchKeyboard?.close?.('navigation',false);
   handler(current.id);
+  return true;
+ }
+ async function copyReference(entry,key){
+  const current=getCurrent(entry,key),clipboard=root.navigator?.clipboard;
+  const reference=string(entry.kind==='products'?current?.barcode:current?.invNo).trim();
+  if(!reference||typeof clipboard?.writeText!=='function')return;
+  const owner=indexScope;
+  try{await clipboard.writeText(reference);if(owner===scope())ops.notify?.(text('copied'));}
+  catch(_){if(owner===scope())ops.notify?.(text('copyFailed'),'er');}
  }
  function button(key,handler,persistent=false){const node=make('button','btn btn-s');node.type='button';if(actionPermissions[key])node.dataset.wfPermission=actionPermissions[key];node.append(persistent?fixed('span','',key):make('span','',text(key)));node.addEventListener('click',handler);return node;}
+ function selectField(id,label,choices,handler){
+  const group=make('label','wf-global-option'),control=make('select','fi');control.id=id;
+  group.htmlFor=id;
+  for(const [value,key]of Object.entries(choices)){const option=fixed('option','',key);option.value=value;control.append(option);}
+  control.value='any';control.addEventListener('change',handler);group.append(fixed('span','',label),control);
+  return {group,control};
+ }
+ function readSaved(key){
+  try{
+   const rows=JSON.parse(root.localStorage.getItem(key)||'[]');
+   return Array.isArray(rows)?rows.filter(row=>row&&typeof row.query==='string'&&row.query.length<=160&&
+    normalizeSearch(row.query)&&['all',...kinds].includes(row.kind)&&searchFields.includes(row.field)&&archiveStates.includes(row.archive)).slice(0,8)
+    .map(({query,kind,field,archive})=>({query,kind,field,archive})):[];
+  }catch(_){return [];}
+ }
+ function writeSaved(key,rows){
+  if(!key||key!==storageKey())return false;
+  try{root.localStorage.setItem(key,JSON.stringify(rows));return true;}
+  catch(_){ops.notify?.(text('saveFailed'),'er');return false;}
+ }
+ const options=()=>({kind,offset,field:fieldControl.control.value,archive:kind==='invoices'&&can('archives.view')?archiveControl.control.value:'any'});
+ const sameSearch=(a,b)=>normalizeSearch(a.query)===normalizeSearch(b.query)&&a.kind===b.kind&&a.field===b.field&&a.archive===b.archive;
+ function saveSearch(){
+  const key=storageKey(),query=input.value.trim().slice(0,160);
+  if(!key||!indexScope||indexScope!==scope()||!normalizeSearch(query))return;
+  const {kind,field,archive}=options(),pin={query,kind,field,archive};
+  const items=readSaved(key);
+  if(items.some(item=>sameSearch(item,pin))){ops.notify?.(text('alreadySaved'),'in');return;}
+  if(items.length>=8){ops.notify?.(text('savedLimit'),'in');return;}
+  if(writeSaved(key,[pin,...items])){renderSaved();ops.notify?.(text('searchSaved'));}
+ }
+ function renderSaved(){
+  const key=storageKey(),mounted=!!indexScope&&indexScope===scope();
+  saveControl.hidden=!key||!mounted;
+  const pins=key&&mounted?readSaved(key):[];
+  savedPanel.hidden=!pins.length;
+  savedList.replaceChildren();
+  for(const pin of pins){
+   const row=make('div','wf-global-saved-item');
+   const open=make('button','btn btn-s wf-global-saved-query',pin.query);open.type='button';open.dir='auto';
+   open.addEventListener('click',()=>{
+    if(key!==storageKey()||!indexScope||indexScope!==scope())return;
+    input.value=pin.query;kind=pin.kind;offset=0;fieldControl.control.value=pin.field;archiveControl.control.value=pin.archive;
+    render();input.focus({preventScroll:true});
+   });
+   const remove=make('button','btn btn-s wf-global-saved-remove','×');remove.type='button';remove.setAttribute('aria-label',text('removeSearch',{query:pin.query}));
+   remove.addEventListener('click',()=>{
+    if(!indexScope||indexScope!==scope()||key!==storageKey())return;
+    if(writeSaved(key,readSaved(key).filter(item=>!sameSearch(item,pin)))){renderSaved();input.focus({preventScroll:true});}
+   });
+   row.append(open,remove);savedList.append(row);
+  }
+ }
+ function scopeChanged(){
+  const nextScope=scope();if(indexScope===nextScope)return false;
+  index=[];indexScope='';lastAccess='';input.value='';kind='all';offset=0;
+  fieldControl.control.value='any';archiveControl.control.value='any';renderSaved();
+  return true;
+ }
  function render(){
   queued=false;
-  let result=searchEntries(index,input.value,{kind,offset});
-  if(offset&&offset>=result.total){offset=0;result=searchEntries(index,input.value,{kind,offset});}
-  for(const [key,{button:control,count}]of filters){control.setAttribute('aria-pressed',String(key===kind));count.textContent=format(result.counts[key]);control.setAttribute('aria-label',text(key)+': '+count.textContent);}
+  if(indexScope)scopeChanged();
+  const access=dataPermissions(),searchable=index.filter(entry=>access[entry.kind]&&(!entry.archived||access.archives));
+  if(kind!=='all'&&!access[kind]){kind='all';offset=0;}
+  let result=searchEntries(searchable,input.value,options());
+  if(offset&&offset>=result.total){offset=0;result=searchEntries(searchable,input.value,options());}
+  archiveControl.group.hidden=kind!=='invoices'||!access.archives;
+  saveControl.disabled=!result.query;
+  for(const [key,{button:control,count}]of filters){
+   control.hidden=key!=='all'&&!access[key];control.setAttribute('aria-pressed',String(key===kind));
+   count.textContent=format(result.counts[key]);control.setAttribute('aria-label',text(key)+': '+count.textContent);
+  }
+  correction.hidden=!result.approximate;
+  keyboardRows=[];
   list.replaceChildren();
   for(const entry of result.rows){
    const item=make('article','wf-ops-card wf-global-result');item.dataset.kind=entry.kind;
@@ -84,31 +261,74 @@
    if(entry.archived)heading.append(make('span','wf-global-archived',text('archived')));
    item.append(heading);if(entry.details.length)item.append(make('p','wf-global-details',entry.details.slice(0,4).join(' · ')));
    const bar=make('div','wf-ops-row wf-global-actions');
-   for(const key of entry.kind==='companies'?['editClient','statement']:entry.kind==='products'?['editProduct','card']:['preview','labels']){
-    const action=button(key,()=>activate(entry,key));action.disabled=typeof actions[key]?.()!=='function';bar.append(action);
+   let primary;
+   for(const key of visibleActions[entry.kind]){
+    if(!can(actionPermissions[key])||typeof actions[key]?.()!=='function')continue;
+    const action=button(key,()=>activate(entry,key));primary||=action;bar.append(action);
    }
-   item.append(bar);list.append(item);
+   if(entry.referenceValue&&root.navigator?.clipboard?.writeText){
+    const key=entry.kind==='products'?'copyBarcode':'copyInvoice',action=button(key,()=>copyReference(entry,key));
+    primary||=action;bar.append(action);
+   }
+   if(primary){keyboardRows.push({item,primary});item.append(bar);}
+   list.append(item);
   }
   if(!result.rows.length)list.append(make('p','wf-ops-card wf-ops-empty',text(result.query?'empty':'prompt')));
   total.textContent=result.query?text('count',{from:format(result.rows.length?offset+1:0),to:format(offset+result.rows.length),total:format(result.total)}):'';
   previous.disabled=!result.query||offset===0;next.disabled=!result.query||offset+result.size>=result.total;
-  total.hidden=!result.query;
+  total.hidden=!result.query;pager.hidden=!result.query||result.total<=result.size;
  }
  function schedule(){if(!queued){queued=true;root.requestAnimationFrame(render);}}
- function refresh(){index=buildSearchIndex(ops.state());render();}
- function translate(){for(const [node,key]of bound)node.textContent=text(key);input.placeholder=text('placeholder');input.setAttribute('aria-label',text('placeholder'));filterBar.setAttribute('aria-label',text('search'));render();}
+ function refresh(){
+  if(indexScope)scopeChanged();
+  indexScope=scope();
+  const access=dataPermissions(),state=ops.state();
+  const permitted=Object.fromEntries(kinds.filter(kind=>access[kind]).map(kind=>[kind,state?.[kind]]));
+  if(!access.archives&&Array.isArray(permitted.invoices))permitted.invoices=permitted.invoices.filter(row=>!row?.archived);
+  index=indexScope?buildSearchIndex(permitted):[];lastAccess=accessStamp();
+  renderSaved();render();
+ }
+ function translate(){for(const [node,key]of bound)node.textContent=text(key);input.placeholder=text('placeholder');filterBar.setAttribute('aria-label',text('search'));renderSaved();render();}
  shell=ops.register({id:route,parent:'dashboard',title:titles('title'),subtitle:titles('subtitle'),onEnter:refresh,onLanguage:translate});
  shell.actions.append(button('refresh',refresh,true));
  const search=make('section','wf-ops-card wf-global-search-box'),field=make('label','wf-global-search-field');
- input=make('input','fi');input.id='wfGlobalSearchInput';input.type='search';input.autocomplete='off';input.enterKeyHint='search';input.spellcheck=false;
+ input=make('input','fi');input.id='wfGlobalSearchInput';input.type='search';input.autocomplete='off';input.enterKeyHint='search';input.spellcheck=false;input.maxLength=160;input.dir='auto';input.setAttribute('aria-controls','wfGlobalSearchResults');
  field.htmlFor=input.id;field.append(fixed('span','','search'),input);
- const clear=button('clear',()=>{input.value='';offset=0;render();input.focus({preventScroll:true});},true);search.append(field,clear);
+ const clear=button('clear',()=>{input.value='';offset=0;render();input.focus({preventScroll:true});},true);
+ saveControl=button('saveSearch',saveSearch,true);
+ const searchActions=make('div','wf-global-search-actions');searchActions.append(clear,saveControl);search.append(field,searchActions);
+ const optionsBar=make('div','wf-global-options');
+ const applyFilter=()=>{offset=0;render();};
+ fieldControl=selectField('wfGlobalSearchField','field',fieldLabels,applyFilter);
+ archiveControl=selectField('wfGlobalSearchArchive','invoiceStatus',archiveLabels,applyFilter);optionsBar.append(fieldControl.group,archiveControl.group);
+ savedPanel=make('section','wf-global-saved wf-ops-card');const savedHeading=fixed('h2','', 'savedSearches');savedHeading.id='wfGlobalSavedTitle';savedPanel.setAttribute('aria-labelledby',savedHeading.id);
+ savedList=make('div','wf-global-saved-list');savedPanel.append(savedHeading,savedList);
  input.addEventListener('input',()=>{offset=0;schedule();});input.addEventListener('search',()=>{offset=0;schedule();});
+ input.addEventListener('keydown',event=>{
+  if(event.isComposing||event.key!=='ArrowDown')return;
+  if(queued)render();
+  const primary=keyboardRows[0]?.primary;if(!primary)return;
+  event.preventDefault();primary.focus();
+ });
  filterBar=make('div','wf-global-filters');filterBar.setAttribute('role','group');
- for(const key of ['all','companies','products','invoices']){const control=make('button','wf-global-filter');control.type='button';control.dataset.filter=key;const count=make('span','wf-global-count');control.append(fixed('span','',key),count);control.addEventListener('click',()=>{kind=key;offset=0;render();});filters.set(key,{button:control,count});filterBar.append(control);}
- total=make('p','wf-ops-muted wf-global-total');total.setAttribute('role','status');list=make('div','wf-global-results');list.id='wfGlobalSearchResults';
- const pager=make('nav','wf-global-pager');previous=button('previous',()=>{offset=Math.max(0,offset-30);render();},true);next=button('next',()=>{offset+=30;render();},true);pager.append(previous,next);
- shell.body.append(search,filterBar,total,list,pager);
+ for(const key of ['all',...kinds]){const control=make('button','wf-global-filter');control.type='button';control.dataset.filter=key;const count=make('span','wf-global-count');control.append(fixed('span','',key),count);control.addEventListener('click',()=>{kind=key;offset=0;render();});filters.set(key,{button:control,count});filterBar.append(control);}
+ total=make('p','wf-ops-muted wf-global-total');total.setAttribute('role','status');
+ correction=fixed('p','wf-global-correction','closeMatches');correction.setAttribute('aria-live','polite');
+ list=make('div','wf-global-results');list.id='wfGlobalSearchResults';
+ list.addEventListener('keydown',event=>{
+  if(event.isComposing||!['ArrowDown','ArrowUp','Escape'].includes(event.key))return;
+  const selected=keyboardRows.findIndex(row=>row.item===event.target.closest?.('.wf-global-result'));if(selected<0)return;
+  event.preventDefault();
+  if(event.key==='Escape'||(event.key==='ArrowUp'&&selected===0)){input.focus({preventScroll:true});return;}
+  keyboardRows[selected+(event.key==='ArrowDown'?1:-1)]?.primary.focus();
+ });
+ pager=make('div','wf-global-pager');previous=button('previous',()=>{offset=Math.max(0,offset-30);render();},true);next=button('next',()=>{offset+=30;render();},true);pager.append(previous,next);
+ shell.body.append(search,filterBar,optionsBar,savedPanel,total,correction,list,pager);
+ for(const event of ['wf-account-access-change','wf-cloud-session-change'])root.addEventListener?.(event,()=>{
+  if(indexScope&&scopeChanged()){render();return;}
+  if(indexScope&&lastAccess!==accessStamp())refresh();
+ });
+ root.addEventListener?.('storage',event=>{if(event.key&&event.key===storageKey())renderSaved();});
  const registerKeyboard=()=>root.WFTouchKeyboard?.register?.(input.id,{action:'search',onSubmit:()=>{offset=0;render();}});
  registerKeyboard();root.document.addEventListener('DOMContentLoaded',registerKeyboard,{once:true});
  root.WFGlobalSearch=Object.freeze({open:()=>{if(root.WFAccountAccess&&!root.WFAccountAccess.allow('search.view'))return false;return ops.open(route);},refresh});

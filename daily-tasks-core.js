@@ -64,9 +64,43 @@
     return Object.freeze({...row,dueTime:row.dueTime??'',remind:row.remind??false,reminderOwner:row.reminderOwner??'',
       reference:row.reference?Object.freeze({...row.reference}):null});
   }
+  function batchRows(items,intent,at){
+    if(!['complete','reopen','reschedule'].includes(intent.action)||!Array.isArray(intent.items)||
+      !intent.items.length||intent.items.length>100)throw Error('INVALID_BATCH');
+    const targets=new Map();
+    for(const row of intent.items){
+      if(!row?.id||targets.has(row.id)||!integer(row.expectedRevision))throw Error('INVALID_BATCH');
+      targets.set(row.id,row.expectedRevision);
+    }
+    const nextDate=intent.action==='reschedule'?day(intent.dueDate):null;
+    if(nextDate==='')throw Error('INVALID_DATE');
+    let found=0,changed=false;
+    const next=items.map(row=>{
+      if(!targets.has(row.id))return row;
+      found++;
+      if(row.revision!==targets.get(row.id))throw Error('TASK_CHANGED');
+      if(intent.action==='reschedule'){
+        if(row.status!=='open')throw Error('TASK_BATCH_STATUS');
+        if(row.remind)throw Error('TASK_BATCH_REMINDER');
+        if(row.dueDate===nextDate)return row;
+        if(row.dueTime&&localDueAt({...row,dueDate:nextDate})===null)throw Error('INVALID_TIME');
+      }
+      const status=intent.action==='complete'?'done':intent.action==='reopen'?'open':row.status;
+      if(intent.action==='complete'&&row.status!=='open')return row;
+      if(intent.action==='reopen'&&status===row.status)return row;
+      changed=true;
+      return frozen({...row,status,dueDate:nextDate??row.dueDate,updatedAt:at,revision:row.revision+1});
+    });
+    if(found!==targets.size)throw Error('MISSING_TASK');
+    return changed?next:null;
+  }
   function mergeChange(stored,intent,policy=limits){
-    const settings=object(stored)?stored:{id:'main'},before=data(settings),items=before.items.slice(),at=timestamp(intent?.at);
-    if(intent.type==='create'){
+    const settings=object(stored)?stored:{id:'main'},before=data(settings),at=timestamp(intent?.at);
+    let items=before.items.slice();
+    if(intent.type==='batch'){
+      items=batchRows(items,intent,at);
+      if(!items)return settings;
+    }else if(intent.type==='create'){
       if(items.length>=policy.maxTasks)throw Error('TASK_CAPACITY');
       const id=identity(intent.task?.id);if(items.some(row=>row.id===id))throw Error('ID_COLLISION');
       items.push(frozen({id,...clean(intent.task),createdAt:at,updatedAt:at,revision:1}));
@@ -131,16 +165,43 @@
     return deadline!==null&&deadline<=now;
   }
   const normalize=value=>String(value??'').normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase().trim();
+  function weekEnd(today){
+    const date=new Date(today+'T00:00:00.000Z');
+    if(!Number.isFinite(date.getTime()))return '';
+    date.setUTCDate(date.getUTCDate()+6);
+    return date.toISOString().slice(0,10);
+  }
+  const earliest=(a,b)=>(a.dueDate||'9999').localeCompare(b.dueDate||'9999')||
+    (a.dueTime||'24:00').localeCompare(b.dueTime||'24:00');
+  const priority=(a,b)=>priorities.indexOf(b.priority)-priorities.indexOf(a.priority);
+  const created=(a,b)=>String(a.createdAt).localeCompare(String(b.createdAt));
+  function compareTasks(a,b,sort,today,now){
+    const openFirst=Number(b.status==='open')-Number(a.status==='open');
+    if(openFirst)return openFirst;
+    if(sort==='earliest')return earliest(a,b)||priority(a,b)||a.id.localeCompare(b.id);
+    if(sort==='newest')return created(b,a)||a.id.localeCompare(b.id);
+    if(sort==='smart'){
+      const rank=row=>{
+        if(row.status!=='open')return 4;
+        if(isOverdue(row,today,now))return 0;
+        if(row.dueDate===today)return 1;
+        return row.priority==='high'?2:3;
+      };
+      return rank(a)-rank(b)||earliest(a,b)||priority(a,b)||a.id.localeCompare(b.id);
+    }
+    return priority(a,b)||earliest(a,b)||created(a,b)||a.id.localeCompare(b.id);
+  }
   function filter(settings,options={}){
-    const query=normalize(options.query),today=options.today||'';
+    const query=normalize(options.query),today=options.today||'',lastDay=options.due==='week'?weekEnd(today):'';
     return data(settings).items.filter(row=>(!options.status||options.status==='all'||row.status===options.status)&&
       (!options.priority||options.priority==='all'||row.priority===options.priority)&&
+      (!options.link||options.link==='all'||(options.link==='none'?!row.reference:row.reference?.kind===options.link))&&
       (!query||normalize([row.title,row.notes,row.reference?.label].join(' ')).includes(query))&&
       (!options.due||options.due==='all'||(options.due==='today'?row.status==='open'&&row.dueDate===today:
         options.due==='overdue'?row.status==='open'&&row.dueDate&&isOverdue(row,today,options.now):
+        options.due==='week'?row.status==='open'&&!!row.dueDate&&!!lastDay&&row.dueDate>=today&&row.dueDate<=lastDay:
         options.due==='upcoming'?row.status==='open'&&row.dueDate>today:options.due==='none'?!row.dueDate:false)))
-      .slice().sort((a,b)=>Number(b.status==='open')-Number(a.status==='open')||priorities.indexOf(b.priority)-priorities.indexOf(a.priority)||
-        (a.dueDate||'9999').localeCompare(b.dueDate||'9999')||(a.dueTime||'24:00').localeCompare(b.dueTime||'24:00')||String(a.createdAt).localeCompare(String(b.createdAt))||a.id.localeCompare(b.id)).map(frozen);
+      .sort((a,b)=>compareTasks(a,b,options.sort,today,options.now)).map(frozen);
   }
   function summary(settings,today,now){
     const result={total:0,open:0,done:0,cancelled:0,today:0,overdue:0};

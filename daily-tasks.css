@@ -30,7 +30,7 @@
     border-color:color-mix(in srgb,var(--task-state) 72%,var(--border));
   }
   .wf-task-toolbar {
-    display:grid;grid-template-columns:minmax(0,1.6fr) repeat(3,minmax(0,1fr));gap:clamp(8px,1.2vw,12px);
+    display:grid;grid-template-columns:minmax(0,1.6fr) repeat(5,minmax(0,1fr));gap:clamp(8px,1.2vw,12px);
     padding:clamp(10px,1.6vw,16px);border:1px solid var(--border);border-radius:var(--ui-radius,14px);background:var(--card);
   }
   :is(.wf-task-filter,.wf-task-field) { min-inline-size:0; }
@@ -39,6 +39,18 @@
   .wf-task-editor textarea.fi { resize:vertical;min-block-size:72px; }
   .wf-task-results { display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin:0;color:var(--text2);font-size:.83rem;font-weight:650; }
   .wf-task-results-count { margin:0; }
+  .wf-task-result-actions { display:flex;flex-wrap:wrap;gap:6px; }
+  .wf-task-result-actions .btn,.wf-task-batch-tools .btn { display:inline-flex;align-items:center;gap:5px; }
+  .wf-task-batch {
+    display:grid;gap:8px;padding:12px;border:1px solid var(--border);border-radius:var(--ui-radius,14px);
+    background:color-mix(in srgb,var(--ui-accent,var(--brand-primary)) 7%,var(--card));
+  }
+  .wf-task-batch[hidden] { display:none!important; }
+  .wf-task-batch-tools { display:flex;flex-wrap:wrap;align-items:end;gap:8px; }
+  .wf-task-batch-tools .wf-task-filter { flex:1 1 9rem; }
+  .wf-task-batch .wf-ops-muted { margin:0; }
+  .wf-task-row-selection { display:grid;place-items:center;inline-size:44px;block-size:44px;flex:none;cursor:pointer; }
+  .wf-task-row-selection input { inline-size:1.1rem;block-size:1.1rem;accent-color:var(--ui-accent,var(--brand-primary)); }
   .wf-task-list { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:clamp(8px,1.3vw,14px); }
   .wf-task-card {
     display:grid;gap:10px;min-inline-size:0;padding:clamp(12px,1.6vw,18px);
@@ -46,7 +58,7 @@
   }
   .wf-task-card[data-status=done] { border-color:color-mix(in srgb,var(--green,var(--text)) 24%,var(--border)); }
   .wf-task-card-head { display:flex;justify-content:space-between;align-items:flex-start;gap:8px; }
-  .wf-task-card h3 { margin:0;color:var(--text);font-size:1rem;line-height:1.4;overflow-wrap:anywhere; }
+  .wf-task-card h3 { flex:1;min-inline-size:0;margin:0;color:var(--text);font-size:1rem;line-height:1.4;overflow-wrap:anywhere; }
   .wf-task-tag {
     --task-state:var(--ui-accent,var(--brand-primary));
     display:inline-flex;gap:4px;align-items:center;max-inline-size:42%;padding:3px 8px;border-radius:999px;
@@ -119,6 +131,9 @@
     padding:9px var(--task-dialog-gutter) max(9px,env(safe-area-inset-bottom));border-block-start:1px solid var(--border);background:var(--card);
   }
   .wf-task-delete-prompt .wf-task-dialog-body p { margin:0;line-height:1.55;overflow-wrap:anywhere; }
+  @media(max-width:1050px) {
+    .wf-task-toolbar { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  }
   @media(max-width:760px) {
     .wf-task-toolbar { grid-template-columns:repeat(2,minmax(0,1fr)); }
     .wf-task-filter:has(input[type=search]) { grid-column:1/-1; }

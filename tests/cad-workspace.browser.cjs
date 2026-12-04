@@ -72,6 +72,83 @@ async function fixture(t,{width=1100,height=850,language='en',capability=false,c
   if(drawerOpen&&!await page.locator('.cad-command-drawer').evaluate(node=>node.open))await page.locator('.cad-command-drawer > summary').click();
   return page;
 }
+async function openProjectReview(page){
+  const core=require('../cad-core.js');
+  const model={...core.emptyProject('Studio sample'),parts:[
+    {id:'seat',name:'Seat',type:'panel',width:600,height:450,thickness:18,quantity:2,material:'Cérusé oak',x:0,y:0},
+    {id:'rail',name:'Rail',type:'panel',width:450,height:75,quantity:4,material:'',x:0,y:525},
+    {id:'back',name:'Back',type:'panel',width:550,height:380,thickness:12,quantity:1,material:'',x:0,y:650},
+    {id:'reference',name:'Reference',type:'panel',width:110,height:110,quantity:1,material:'',x:700,y:0,fabrication:false}
+  ]};
+  await page.locator('input[data-file=project]').setInputFiles({
+    name:'review.markcad.json',mimeType:'application/json',buffer:Buffer.from(core.exportProject(model))
+  });
+  await page.locator('.cad-board [data-cad-shape]').first().waitFor();
+  if(!await page.locator('.cad-command-drawer').evaluate(drawer=>drawer.open))await page.locator('.cad-command-drawer > summary').click();
+  await page.locator('[data-cad-stage=output]').click();
+  await btn(page,'projectReview').click();
+  return page.locator('dialog[data-cad-project-review]');
+}
+test('CAD project review searches parts, isolates missing details, compares dimensions and copies the displayed list without editing',async t=>{
+  const p=await fixture(t,{canvasRoute:true});
+  await p.evaluate(()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:{
+    writeText:async text=>{window.copiedReview=text;}
+  }}));
+  const dialog=await openProjectReview(p),list=dialog.getByRole('list',{name:'Show parts'}),search=dialog.getByRole('searchbox');
+  const filter=dialog.getByRole('combobox',{name:'Show parts'});
+  assert.equal(await list.getByRole('listitem').count(),4);
+  assert.match(await list.innerText(),/Reference only/);
+  await search.fill('ceruse');
+  assert.equal(await list.getByRole('listitem').count(),1);
+  assert.match(await list.innerText(),/Seat/);
+  await search.clear();
+  await filter.selectOption('reviewMaterial');
+  assert.equal(await list.getByRole('listitem').count(),2);
+  assert.doesNotMatch(await list.innerText(),/Reference/);
+  await filter.selectOption('reviewThickness');
+  assert.equal(await list.getByRole('listitem').count(),1);
+  assert.match(await list.innerText(),/Rail/);
+
+  await dialog.getByText('Compare two parts',{exact:true}).click();
+  const first=dialog.getByRole('combobox',{name:'First part'}),second=dialog.getByRole('combobox',{name:'Second part'});
+  await first.selectOption('seat');
+  assert.equal(await second.locator('option[value=seat]').isDisabled(),true);
+  await second.selectOption('back');
+  assert.deepEqual(await dialog.getByRole('row',{name:/Width/}).getByRole('cell').allTextContents(),['600 mm','550 mm','50 mm']);
+  assert.deepEqual(await dialog.getByRole('row',{name:/Thickness/}).getByRole('cell').allTextContents(),['18 mm','12 mm','6 mm']);
+  assert.equal(await p.evaluate(()=>window.copiedReview),undefined);
+  await dialog.getByRole('button',{name:'Copy displayed list'}).click();
+  await dialog.getByText('List copied.').waitFor();
+  const copied=await p.evaluate(()=>window.copiedReview);
+  assert.match(copied,/Studio sample[\s\S]+Rail/);
+  assert.doesNotMatch(copied,/Seat|Back|Reference/);
+  assert.equal(await p.evaluate(()=>space.hasUnsavedChanges()),false);
+
+  await search.fill('does not exist');
+  await dialog.getByText('No matching parts.').waitFor();
+  assert.equal(await dialog.getByRole('button',{name:'Copy displayed list'}).isDisabled(),true);
+  await search.clear();
+  await dialog.getByRole('button',{name:/Show in drawing.*Rail/}).click();
+  await dialog.waitFor({state:'detached'});
+  assert.equal(await p.locator('.cad-board').evaluate(board=>board===document.activeElement),true);
+  assert.equal(await p.locator('.cad-board .cad-part.is-active').getAttribute('data-part-id'),'rail');
+  assert.equal(await p.evaluate(()=>space.hasUnsavedChanges()),false);
+});
+test('CAD project review fits a narrow Arabic screen and clears results on account change',async t=>{
+  const p=await fixture(t,{canvasRoute:true,language:'ar',width:360,height:640});
+  const dialog=await openProjectReview(p);
+  assert.equal(await dialog.getByRole('searchbox').evaluate(node=>node===document.activeElement),true);
+  assert.equal(await dialog.evaluate(node=>getComputedStyle(node).direction),'rtl');
+  assert.equal(await dialog.evaluate(node=>node.scrollWidth<=node.clientWidth+1),true);
+  await p.keyboard.press('Escape');
+  await dialog.waitFor({state:'detached'});
+  assert.equal(await btn(p,'projectReview').evaluate(node=>node===document.activeElement),true);
+  await btn(p,'projectReview').click();
+  await dialog.waitFor();
+  await p.evaluate(()=>{window.company='other-company';window.refresh();});
+  await dialog.waitFor({state:'detached'});
+  assert.equal(await p.getByText('Studio sample',{exact:true}).count(),0);
+});
 test('quick drawing commands work immediately while Flutter is unavailable',async t=>{
   const p=await fixture(t,{canvasRoute:true,width:390,height:844});
   await p.route('**/modules/cad/quick-tools.mjs*',route=>route.fulfill({path:path.join(root,'modules/cad/quick-tools.mjs'),contentType:'text/javascript'}));

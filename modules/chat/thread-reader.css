@@ -30,11 +30,13 @@
 .wf-thread-reader-controls {
   display: grid;
   gap: .5rem;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 .wf-thread-reader-field { min-inline-size: 0; display: grid; gap: .15rem; color: var(--text2); font-size: .83rem; }
-.wf-thread-reader-field:first-child { grid-column: 1 / -1; }
-.wf-thread-reader :is(input,select,button) {
+.wf-thread-reader-query { display: grid; grid-column: 1 / -1; grid-template-columns: minmax(0,1fr) auto; align-items: end; gap: .5rem; }
+.wf-thread-reader-exact { display: flex; align-items: center; min-block-size: 44px; gap: .35rem; font-size: .85rem; color: var(--text2); cursor: pointer; }
+.wf-thread-reader-exact input { margin: 0; accent-color: var(--reader-accent); }
+.wf-thread-reader :is(input[type=search],select,button) {
   box-sizing: border-box;
   min-block-size: 44px;
   font: inherit;
@@ -44,12 +46,13 @@
   padding-inline: .6rem;
   background: var(--card, #fff);
 }
-.wf-thread-reader :is(input,select):not([type=button]) {
+.wf-thread-reader :is(input[type=search],select) {
   inline-size: 100%;
   background: var(--input, #edf2f4);
   font-size: 1rem;
 }
 .wf-thread-reader button { cursor: pointer; touch-action: manipulation; }
+.wf-thread-reader button:disabled { cursor: default; opacity: .55; }
 .wf-thread-reader :is(input,select,button):focus-visible {
   outline: 2px solid var(--reader-accent);
   outline-offset: -2px;
@@ -84,7 +87,9 @@
 .wf-thread-reader-author { font-size: .87rem; font-weight: 700; overflow-wrap: anywhere; }
 .wf-thread-reader-preview { font-size: .91rem; line-height: 1.45; overflow-wrap: anywhere; }
 .wf-thread-reader-more { align-self: start; }
-.wf-thread-reader-more[hidden] { display: none; }
+.wf-thread-reader [hidden] { display: none; }
+.wf-thread-reader-footer { display: flex; flex-wrap: wrap; justify-content: start; gap: .5rem; font-size: .85rem; }
+.wf-thread-reader-copy:not(:disabled) { background: var(--reader-tint); }
 
 @media (hover: hover) {
   .wf-thread-reader button:hover { background-color: var(--reader-tint); }
@@ -93,7 +98,6 @@
 @media (max-width: 480px) {
   .wf-thread-reader { inline-size: calc(100% - 1rem); padding: .65rem; }
   .wf-thread-reader-controls { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .wf-thread-reader-field:nth-child(2) { grid-column: 1 / -1; }
 }
 
 @media (max-height: 420px) {

@@ -65,6 +65,62 @@ test('task completion and confirmed deletion operate on their captured task IDs'
   await f.find('wfTaskAction','confirmDelete').fire('click');assert.equal(f.api.getEntries().length,0);
 });
 
+test('task duplication opens a separate draft and leaves the original date and reminder alone',async()=>{
+  const f=fixture();
+  f.external({type:'create',at:'2026-12-06T09:00:00.000Z',task:{id:'source',title:'Measure the new frame',notes:'Check both sides',priority:'high',dueDate:'2099-12-10',dueTime:'10:00',remind:true}});
+  await f.api.refresh();
+  await f.find('wfTaskAction','duplicate').fire('click');
+  assert.equal(f.writes,0);
+  assert.equal(f.find('wfTaskField','title').value,'Measure the new frame');
+  assert.equal(f.find('wfTaskField','notes').value,'Check both sides');
+  assert.equal(f.find('wfTaskField','dueDate').value,'');
+  assert.equal(f.find('wfTaskField','remind').checked,false);
+  await f.find('wfTaskAction','save').fire('click');
+  const rows=f.api.getEntries();
+  assert.equal(rows.length,2);
+  assert.equal(rows.find(row=>row.id==='source').remind,true);
+  assert.equal(rows.find(row=>row.id!=='source').remind,false);
+});
+
+test('selection can move the displayed work together and complete only the chosen row',async()=>{
+  const f=fixture();
+  for(const id of ['a','b'])f.external({type:'create',at:'2026-12-06T09:00:00.000Z',task:{id,title:id,dueDate:'2099-12-10',dueTime:'12:00'}});
+  await f.api.refresh();
+  await f.find('wfTaskAction','selectMode').fire('click');
+  await f.find('wfTaskAction','selectVisible').fire('click');
+  const action=f.find('wfTaskBatch','action');action.value='reschedule';await action.fire('change');
+  const date=f.find('wfTaskBatch','date');date.value='2099-12-15';await date.fire('input');
+  await f.find('wfTaskAction','batchApply').fire('click');
+  assert.equal(f.writes,1);
+  assert.deepEqual(f.api.getEntries().map(row=>[row.dueDate,row.dueTime]),[['2099-12-15','12:00'],['2099-12-15','12:00']]);
+  await f.find('wfTaskAction','selectMode').fire('click');
+  const row=f.find('wfTaskSelect','b');row.checked=true;await row.fire('change');
+  await f.find('wfTaskAction','batchApply').fire('click');
+  assert.equal(f.writes,2);
+  assert.deepEqual(f.api.getEntries().map(row=>[row.id,row.status]),[['a','open'],['b','done']]);
+});
+
+test('copy task list sends only requested titles and times to the local clipboard',async()=>{
+  const copies=[],f=fixture({navigator:{clipboard:{writeText:async text=>copies.push(text)}}});
+  f.external({type:'create',at:'2026-12-06T09:00:00.000Z',task:{id:'a',title:'Check edge banding',notes:'Private notes',dueDate:'2099-12-10',dueTime:'12:00',reference:{kind:'customer',id:'secret-id',label:'Private customer'}}});
+  f.external({type:'create',at:'2026-12-06T09:01:00.000Z',task:{id:'b',title:'Call supplier'}});
+  await f.api.refresh();
+  const link=f.find('wfTaskFilter','link');link.value='customer';await link.fire('change');
+  await f.find('wfTaskAction','copyPlan').fire('click');
+  assert.deepEqual(copies,['Check edge banding — 2099-12-10 12:00']);
+  link.value='all';await link.fire('change');
+  await f.find('wfTaskAction','selectMode').fire('click');
+  const copy=f.find('wfTaskAction','copyPlan');
+  assert.equal(copy.disabled,true);
+  await copy.fire('click');
+  assert.equal(copies.length,1);
+  const selected=f.find('wfTaskSelect','b');selected.checked=true;await selected.fire('change');
+  assert.equal(copy.disabled,false);
+  await copy.fire('click');
+  assert.deepEqual(copies,['Check edge banding — 2099-12-10 12:00','Call supplier']);
+  assert.equal(f.writes,0);
+});
+
 test('a concurrent task edit is preserved and the user draft stays available for conflict review',async()=>{
   const f=fixture();await f.find('wfTaskAction','add').fire('click');
   const title=f.find('wfTaskField','title');title.value='Original';await title.fire('input');await f.find('wfTaskAction','save').fire('click');

@@ -176,6 +176,38 @@
 }
 .wf-cad .cad-photo-dialog canvas { display:block; max-inline-size:100%; block-size:auto; }
 .wf-cad .cad-photo-dialog::backdrop { background:#132d3d80; }
+.wf-cad .cad-review-dialog[open] {
+  display:grid;gap:12px;overscroll-behavior:contain;
+  background:var(--card,#fff);color:var(--text,var(--cad-ink));border-color:var(--border,var(--cad-rule));
+}
+.wf-cad .cad-review-header,.wf-cad .cad-review-footer {
+  display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
+}
+.wf-cad .cad-review-dialog .cad-muted,.wf-cad .cad-review-dialog .cad-field {
+  color:var(--text2,var(--cad-muted));
+}
+.wf-cad .cad-review-dialog :is(.cad-button,.cad-field input,.cad-field select) {
+  min-block-size:44px;color:var(--text,var(--cad-ink));
+  background:var(--card,#fff);border-color:var(--border,var(--cad-rule));
+}
+.wf-cad .cad-review-dialog .cad-button:hover {background:var(--cad-selection);border-color:var(--cad-accent);}
+.wf-cad .cad-review-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));gap:8px;}
+.wf-cad .cad-review-items {margin:0;padding:3px;display:grid;gap:5px;max-block-size:min(40dvh,20rem);overflow:auto;list-style:none;}
+.wf-cad .cad-review-items li {
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:5px 12px;
+  border:1px solid var(--border,var(--cad-rule));border-radius:10px;padding:8px;overflow-wrap:anywhere;
+}
+.wf-cad .cad-review-items li>div {flex:1 1 9rem;min-width:0;display:grid;gap:4px;}
+.wf-cad .cad-review-items bdi {font-weight:680;}
+.wf-cad .cad-review-compare {border-block:1px solid var(--border,var(--cad-rule));}
+.wf-cad .cad-review-compare summary {cursor:pointer;min-block-size:44px;padding-block:12px;font-weight:650;}
+.wf-cad .cad-review-compare summary:focus-visible {outline:2px solid var(--cad-accent);}
+.wf-cad .cad-review-table:not(:empty) {margin-block:8px;overflow:auto;}
+.wf-cad .cad-review-table table {inline-size:100%;table-layout:fixed;border-collapse:collapse;}
+.wf-cad .cad-review-table :is(th,td) {
+  border-block-end:1px solid var(--border,var(--cad-rule));padding:6px 4px;
+  text-align:start;vertical-align:top;overflow-wrap:anywhere;
+}
 .wf-cad .cad-sheet-results { display:grid; gap:16px; margin-block:16px; }
 .wf-cad .cad-sheet-preview { display:grid; gap:8px; padding:12px; border:1px solid var(--cad-rule); border-radius:10px; }
 .wf-cad .cad-sheet-preview h4 { margin:0; }

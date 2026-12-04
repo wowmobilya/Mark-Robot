@@ -110,3 +110,49 @@ test('dictated tasks recognize conservative day and hour patterns in all five la
     assert.deepEqual(core.parseDictation(voice,lang,base),{title:voice,dueDate:'',dueTime:''});
   }
 });
+test('batch completion and reopening check every revision and commit one collection revision',()=>{
+  const at='2026-12-06T09:00:00.000Z';
+  let settings={};
+  for(const id of ['alpha','beta'])settings=core.mergeChange(settings,{type:'create',task:{id,title:id},at});
+  const select=(id,revision)=>({id,expectedRevision:revision});
+  const intent={type:'batch',action:'complete',at,items:[select('alpha',1),select('beta',1)]};
+  assert.throws(()=>core.mergeChange(settings,{...intent,items:[select('alpha',1),select('beta',2)]}),/TASK_CHANGED/);
+  assert.deepEqual(core.data(settings).items.map(row=>row.status),['open','open']);
+  const completed=core.mergeChange(settings,intent);
+  assert.equal(core.data(completed).revision,3);
+  assert.deepEqual(core.data(completed).items.map(row=>[row.status,row.revision]),[['done',2],['done',2]]);
+  const reopened=core.mergeChange(completed,{...intent,action:'reopen',items:[select('beta',2)]});
+  assert.deepEqual(core.data(reopened).items.map(row=>row.status),['done','open']);
+});
+
+test('batch rescheduling keeps times and refuses to alter jobs with approved reminders',()=>{
+  const at='2026-12-06T09:00:00.000Z';
+  let settings=core.mergeChange({}, {type:'create',task:{id:'a',title:'A',dueDate:'2026-12-07',dueTime:'10:30'},at});
+  settings=core.mergeChange(settings,{type:'create',task:{id:'b',title:'B',dueDate:'2026-12-07',dueTime:'13:00',remind:true,reminderOwner:'owner'},at});
+  const pick=id=>({id,expectedRevision:1});
+  const batch={type:'batch',action:'reschedule',dueDate:'2026-12-09',items:[pick('a')],at};
+  assert.throws(()=>core.mergeChange(settings,{...batch,items:[pick('a'),pick('b')]}),/TASK_BATCH_REMINDER/);
+  assert.deepEqual(core.data(settings).items.map(row=>row.dueDate),['2026-12-07','2026-12-07']);
+  assert.deepEqual(core.data(core.mergeChange(settings,batch)).items.map(row=>[row.dueDate,row.dueTime]),
+    [['2026-12-09','10:30'],['2026-12-07','13:00']]);
+});
+
+test('next-seven-days and link filters combine with deadline, urgency and newest ordering',()=>{
+  let settings={};
+  const plans=[
+    ['old','2026-12-05','09:30','low',null],
+    ['today','2026-12-06','11:00','low',{kind:'invoice',id:'inv',label:'Inv'}],
+    ['week','2026-12-12','','high',{kind:'product',id:'stock',label:'Stock'}],
+    ['later','2026-12-13','','high',null]
+  ];
+  for(const [id,dueDate,dueTime,priority,reference] of plans){
+    const at=`2026-12-06T09:0${core.data(settings).items.length}:00.000Z`;
+    settings=core.mergeChange(settings,{type:'create',task:{id,title:id,dueDate,dueTime,priority,reference},at});
+  }
+  const today='2026-12-06',now=new Date(today+'T10:30:00').getTime();
+  const list=options=>core.filter(settings,{today,now,...options}).map(row=>row.id);
+  assert.deepEqual(list({due:'week',sort:'earliest'}),['today','week']);
+  assert.deepEqual(list({due:'week',link:'invoice'}),['today']);
+  assert.deepEqual(list({link:'none',sort:'newest'}),['later','old']);
+  assert.deepEqual(list({sort:'smart'}),['old','today','week','later']);
+});

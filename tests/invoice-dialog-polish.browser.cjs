@@ -55,7 +55,7 @@ test('invoice preview keeps its controls outside the scrollable paper on mobile,
     await withinViewport(footer, view);
     const area = await withinViewport(viewportBox, view);
     assert(area.height > 100, JSON.stringify([view, area]));
-    const controls = await preview.locator('.wf-preview-control, .wf-invoice-preview-actions > button').evaluateAll(nodes => nodes.map(el => [el.getBoundingClientRect().width, el.getBoundingClientRect().height]));
+    const controls = await preview.locator('.wf-preview-control:visible, .wf-invoice-preview-actions > button:visible').evaluateAll(nodes => nodes.map(el => [el.getBoundingClientRect().width, el.getBoundingClientRect().height]));
     assert(controls.every(([width, height]) => width >= 44 && height >= 44), JSON.stringify(controls));
     assert.equal(await preview.locator('.wf-invoice-preview-actions > button').count(), 3);
     assert.equal(await preview.locator('button[onclick="printInvoice()"]').count(), 1);
@@ -67,6 +67,81 @@ test('invoice preview keeps its controls outside the scrollable paper on mobile,
   assert.equal(await language.getAttribute('aria-expanded'), 'true');
   await withinViewport(preview.locator('#wf14PreviewLangControl'), {width: 1440, height: 900});
   assert.equal(await panel.evaluate(el => getComputedStyle(el).animationName), 'none');
+});
+
+test('invoice tools navigate, fit, find Arabic text and copy permitted facts without modifying the paper', async t => {
+  const view={width:320,height:640};
+  const page=await app(t,view);
+  const original=await page.evaluate(()=>{
+    window.invoiceClipboard=[];
+    Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async value=>{window.invoiceClipboard.push(value);}}});
+    _lastPreviewInv={id:'invoice-tools-fixture',invNo:'ALT-101',companyName:'شركة الأثاث',currency:'TRY',usdTry:32,grandTotal:160,depositUSD:20,payments:[],items:[{name:'كرسي'}]};
+    const paper=document.createElement('div');paper.dataset.wfCanonical='fixture';
+    for(const label of ['كُرْسي ١٢','طاولة','كرسي 12']){
+      const panel=document.createElement('article');panel.className='wf-pdf-page';
+      panel.style.cssText='box-sizing:border-box;height:1139px;padding:90px 40px;background:white;color:black';
+      const line=document.createElement('p');line.dir='rtl';line.textContent=label;panel.append(line);paper.append(panel);
+    }
+    const wrap=document.getElementById('invoicePaperWrap');wrap.replaceChildren(paper);openModal('pdfModal');
+    return wrap.innerHTML;
+  });
+  const modal=page.locator('#pdfModal'),tools=modal.locator('.wf-preview-tools'),pageNumber=tools.locator('.wf-preview-page-input');
+  const toggle=modal.locator('.wf-preview-tools-toggle'), paper=modal.locator('#invoicePaperWrap');
+  assert.equal(await tools.isVisible(),false);
+  await toggle.click();await withinViewport(tools,view);
+  await modal.getByRole('button',{name:'الصفحة التالية',exact:true}).click();
+  assert.equal(await pageNumber.inputValue(),'2');
+  await pageNumber.fill('٣');await pageNumber.press('Enter');
+  assert.equal(await pageNumber.inputValue(),'3');
+  await modal.getByRole('button',{name:'الصفحة السابقة',exact:true}).click();
+  await modal.getByRole('button',{name:'تكبير',exact:true}).click();
+  await page.waitForFunction(()=>document.getElementById('invoicePaperWrap').dataset.zoom==='manual');
+  assert.match(await modal.locator('.wf-preview-page-count').textContent(),/2 \/ 3/);
+  const whole=modal.getByRole('button',{name:'الصفحة كاملة',exact:true});
+  await whole.click();
+  await page.waitForFunction(()=>document.querySelector('.wf-preview-pagination > :last-child').getAttribute('aria-pressed')==='true');
+  assert(await page.evaluate(()=>{
+    const current=document.querySelectorAll('.wf-pdf-page')[1].getBoundingClientRect();
+    const viewport=document.querySelector('.wf-invoice-preview-viewport').getBoundingClientRect();
+    return current.top>=viewport.top&&current.bottom<=viewport.bottom;
+  }));
+  const query=modal.getByRole('searchbox',{name:'بحث داخل الفاتورة'});
+  await query.fill('كرسي 12');
+  await page.waitForFunction(()=>document.querySelector('.wf-preview-find > output').textContent==='1 / 2');
+  const marker=modal.locator('.wf-preview-search-marker');
+  assert.equal(await marker.isVisible(),true);
+  await modal.getByRole('button',{name:'النتيجة التالية',exact:true}).click();
+  assert.equal(await modal.locator('.wf-preview-find > output').textContent(),'2 / 2');
+  await query.fill('غائب');
+  await page.waitForFunction(()=>document.querySelector('.wf-preview-find > output').textContent==='لا توجد نتائج');
+  assert.equal(await marker.isVisible(),false);
+  await tools.locator('.wf-preview-summary > summary').click();
+  const facts=tools.locator('.wf-preview-facts');
+  assert.match(await facts.innerText(),/5,120\.00/);
+  assert.match(await facts.innerText(),/640\.00/);
+  assert.match(await facts.innerText(),/4,480\.00/);
+  assert.deepEqual(await page.evaluate(()=>window.invoiceClipboard),[]);
+  await tools.getByRole('button',{name:'نسخ الرقم',exact:true}).click();
+  await tools.getByRole('button',{name:'نسخ الملخص',exact:true}).click();
+  const [reference, summary]=await page.evaluate(()=>window.invoiceClipboard);
+  assert.equal(reference,'ALT-101');assert.match(summary,/4,480\.00/);
+  assert.equal(await paper.innerHTML(),original);
+  await page.evaluate(()=>{
+    const can=window.WFAccountAccess.can;
+    window.WFAccountAccess.can=permission=>permission==='invoices.export'?false:can(permission);
+    window.dispatchEvent(new Event('wf-account-access-change'));
+  });
+  const denied=tools.getByRole('button',{name:'نسخ الملخص',exact:true,includeHidden:true});
+  assert.equal(await denied.isVisible(),false);
+  await denied.evaluate(button=>button.click());
+  assert.equal(await page.evaluate(()=>window.invoiceClipboard.length),2);
+  await page.evaluate(()=>{
+    const can=window.WFAccountAccess.can;
+    window.WFAccountAccess.can=permission=>permission==='invoices.view'?false:can(permission);
+    window.dispatchEvent(new Event('wf-account-access-change'));
+  });
+  assert.equal(await modal.isVisible(),false);
+  assert.equal(await facts.innerText(),'');
 });
 
 test('invoice print and share windows keep accessible controls inside short and compact viewports', async t => {

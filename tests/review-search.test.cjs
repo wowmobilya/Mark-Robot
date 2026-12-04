@@ -46,6 +46,37 @@ test('search leaves the initial list empty and bounds every result page while re
  assert.equal(second.rows[0].id,30);assert.equal(last.rows[0].id,60);assert.equal(search.searchEntries(index,'model',{size:10000}).rows.length,50);
 });
 
+test('exact and prefix records precede partial matches, with one-name-typo fallback only when necessary',()=>{
+ const index=search.buildSearchIndex({
+  companies:[{id:'partial',name:'New Lavender'},{id:'prefix',name:'Lavender Town'},{id:'exact',name:'Lavender'}],
+  products:[{id:'barcode',name:'Lavedner',barcode:'450327'}]
+ });
+ const ids=result=>result.rows.map(row=>row.id);
+ assert.deepEqual(ids(search.searchEntries(index,'lavender')),['exact','prefix','partial']);
+ assert.deepEqual(ids(search.searchEntries(index,'lavender',{size:1,offset:1})),['prefix']);
+ assert.deepEqual(ids(search.searchEntries(index,'lavedner')),['barcode']);
+ const corrected=search.searchEntries(index,'lavedner town',{kind:'companies'});
+ assert.deepEqual(ids(corrected),['prefix']);assert.equal(corrected.approximate,true);
+ assert.deepEqual(ids(search.searchEntries(index,'450237')),[]);
+ assert.deepEqual(ids(search.searchEntries(index,'lavedner',{field:'reference'})),[]);
+});
+
+test('field and invoice-status filters keep separate record classes and localized references',()=>{
+ const index=search.buildSearchIndex({
+  companies:[{id:1,name:'İstanbul',phone:'+90 (555) 123-4567'},{id:2,name:'Blue',city:'İstanbul'}],
+  products:[{id:'p',name:'Blue',barcode:'BLUE-12'}],
+  invoices:[{id:'current',invNo:'Blue-11'},{id:'archive',invNo:'Blue-12',archived:true}]
+ });
+ const ids=result=>result.rows.map(row=>row.id);
+ assert.deepEqual(ids(search.searchEntries(index,'istanbul',{field:'name'})),[1]);
+ assert.deepEqual(ids(search.searchEntries(index,'istanbul',{field:'location'})),[2]);
+ assert.deepEqual(ids(search.searchEntries(index,'555123',{field:'contact'})),[1]);
+ assert.deepEqual(ids(search.searchEntries(index,'blue ١٢',{field:'reference'})),['p','archive']);
+ const archived=search.searchEntries(index,'blue',{kind:'invoices',archive:'archived'});
+ assert.deepEqual(ids(archived),['archive']);assert.equal(archived.counts.products,1);
+ assert.deepEqual(ids(search.searchEntries(index,'blue',{kind:'invoices',archive:'active'})),['current']);
+});
+
 class Element{
  constructor(tag,cls='',text=''){this.tag=tag;this.className=cls;this.content=String(text??'');this.children=[];this.attrs={};this.dataset={};this.events={};this.value='';this.hidden=false;this.disabled=false;this.replaces=0;
   this.classList={contains:key=>this.className.split(' ').includes(key),add:key=>{if(!this.classList.contains(key))this.className+=' '+key;},remove:key=>{this.className=this.className.split(' ').filter(item=>item!==key).join(' ');}};}

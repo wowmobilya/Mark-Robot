@@ -132,3 +132,69 @@ test('reader loads more matches on demand and respects short layouts, locale and
   assert.equal(await dialog.count(), 0);
   assert.equal(await page.evaluate(() => document.activeElement.id), 'open');
 });
+
+test('reader combines exact senders, recent dates, phrases, attachments and link websites and copies only permitted text', async t => {
+  const page = await setup(t, 'en');
+  await page.clock.install({time: new Date('2026-10-10T20:00:00Z')});
+  await page.evaluate(rows => {
+    window.rows = rows;
+    window.copiedMatches = [];
+    Object.defineProperty(navigator, 'clipboard', {value: {
+      writeText: async value => { window.copiedMatches.push(value); }
+    }});
+  }, [
+    message('ready', {author: 'Sam', authorId: 'first', text: 'Ready shipment', createdAt: '2026-10-10T19:00:00Z'}),
+    message('reversed', {author: 'Sam', authorId: 'second', text: 'Shipment already ready', createdAt: '2026-10-10T18:00:00Z'}),
+    message('picture', {asset: {kind: 'image', name: 'Internal photo.png'}, createdAt: '2026-10-08T17:00:00Z'}),
+    message('file', {asset: {kind: 'pdf', name: 'Internal file.pdf'}, createdAt: '2026-10-07T16:00:00Z'}),
+    message('voice', {asset: {kind: 'audio', name: 'Private voice.ogg'}, createdAt: '2026-09-25T15:00:00Z'}),
+    message('older', {text: 'September note', createdAt: '2026-09-01T15:00:00Z'}),
+    message('link', {text: 'Open https://docs.example.com/billing?key=private-key'}),
+    message('second-link', {text: 'See https://assets.example.com/model'}),
+    message('ephemeral', {text: 'Do not export disappearing text', expiresAt: '2026-10-10T21:00:00Z'}),
+    message('sensitive', {roomId: 'room-b', text: 'No cross-room text'}),
+    message('location', {text: 'https://www.openstreetmap.org/?mlat=4.000000&mlon=1.000000'})
+  ]);
+  await page.locator('#open').click();
+  const dialog = page.getByRole('dialog', {name: 'Conversation contents'});
+  const reset = dialog.getByRole('button', {name: 'Reset filters'});
+  const sender = dialog.getByRole('combobox', {name: 'Sender', exact: true});
+  const type = dialog.getByRole('combobox', {name: 'Message type'});
+  const date = dialog.getByRole('combobox', {name: 'Date', exact: true});
+  const search = dialog.getByRole('searchbox');
+  const copy = dialog.getByRole('button', {name: 'Copy matching plain text'});
+  await sender.selectOption('id:second');
+  assert.deepEqual(await ids(dialog), ['reversed'], 'same-name senders are distinct');
+  await reset.click();
+  await date.selectOption('@today');
+  assert.deepEqual(await ids(dialog), ['ready', 'reversed']);
+  await date.selectOption('@week');
+  assert.deepEqual(new Set(await ids(dialog)), new Set(['ready', 'reversed', 'link', 'second-link', 'ephemeral', 'location', 'picture', 'file']));
+  await date.selectOption('@month');
+  assert((await ids(dialog)).includes('voice') && !(await ids(dialog)).includes('older'));
+  await reset.click();
+  await search.fill('ready shipment');
+  assert.deepEqual(await ids(dialog), ['ready', 'reversed']);
+  await dialog.getByRole('checkbox', {name: 'Exact phrase'}).check();
+  assert.deepEqual(await ids(dialog), ['ready']);
+  await copy.click();
+  assert.deepEqual(await page.evaluate(() => copiedMatches), ['Ready shipment']);
+  await reset.click();
+  await type.selectOption('attachments');
+  assert.deepEqual(await ids(dialog), ['picture', 'file', 'voice']);
+  assert(await copy.isDisabled());
+  await type.selectOption('links');
+  const websites = dialog.getByRole('combobox', {name: 'Link website'});
+  assert.doesNotMatch(await websites.textContent(), /private-key|openstreetmap/);
+  await websites.selectOption('docs.example.com');
+  assert.deepEqual(await ids(dialog), ['link']);
+  assert(await copy.isDisabled());
+  await reset.click();
+  await copy.click();
+  assert.deepEqual(await page.evaluate(() => copiedMatches), ['Ready shipment', 'Ready shipment\n\nShipment already ready\n\nSeptember note']);
+  await sender.selectOption('id:second');
+  await page.evaluate(() => {rows.find(row => row.id === 'reversed').deleted = true; reader.refresh();});
+  assert.equal(await sender.inputValue(), '@unavailable');
+  assert.deepEqual(await ids(dialog), []);
+  assert(await copy.isDisabled(), 'removing a selected sender does not widen the clipboard selection');
+});

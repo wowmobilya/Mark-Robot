@@ -321,3 +321,66 @@ test('the first smart-card face opens daily tasks and synchronizes times without
  await page.locator('#page-daily-tasks.active .wf-task-editor:modal').waitFor();
  assert.equal(await page.locator('#wfTask-title').evaluate(node=>document.activeElement===node),true);
 });
+
+test('task bulk actions and filtered clipboard work from the real mobile daily-task page',async t=>{
+ const root=path.resolve(__dirname,'..'),engine=process.env.BROWSER_ENGINE==='webkit'?webkit:chromium;
+ const browser=await engine.launch(engine===chromium?{executablePath:process.env.CHROMIUM_PATH}:{});
+ t.after(()=>browser.close());
+ const page=await browser.newPage({viewport:{width:320,height:820},hasTouch:true,serviceWorkers:'block',reducedMotion:'reduce'});
+ const release=require('node:fs').readFileSync(path.join(root,'index.html'),'utf8').match(/data-surface="main" data-release="(\d+)"/)?.[1];
+ assert.ok(release);
+ await page.addInitScript(release=>{
+  localStorage.setItem('wf_drive_setup_seen_v21','1');
+  localStorage.setItem('wf_release_notes_seen_v1.main.'+release,'1');
+  Object.defineProperty(navigator,'clipboard',{value:{writeText:async value=>{window.copiedTaskPlan=value;}},configurable:true});
+ },release);
+ await page.route('**/*',async route=>{
+  const url=new URL(route.request().url());
+  if(url.origin!=='https://daily-task-tools.test')return route.abort();
+  const file=path.resolve(root,'.'+(url.pathname==='/'?'/index.html':url.pathname));
+  if(!file.startsWith(root+path.sep))return route.abort();
+  try{return await route.fulfill({path:file});}catch{return route.fulfill({status:404,body:''});}
+ });
+ await page.goto('https://daily-task-tools.test/',{waitUntil:'domcontentloaded'});
+ await page.locator('#wfStartupCover').waitFor({state:'hidden'});
+ await page.evaluate(()=>{
+  wfBackupCloseRestoreModal(true);
+  document.documentElement.lang='ar';document.documentElement.dir='rtl';S.lang='ar';
+  const at=new Date().toISOString();
+  const core=WFDailyTasksCore;
+  let saved=core.mergeChange(S.settings,{type:'create',at,task:{id:'invoice-task',title:'مراجعة الفاتورة',notes:'ملاحظة خاصة',dueDate:'2099-12-09',dueTime:'09:00',reference:{kind:'invoice',id:'i1',label:'123'}}});
+  saved=core.mergeChange(saved,{type:'create',at,task:{id:'unlinked-task',title:'فحص القياسات',dueDate:'2099-12-10',dueTime:'11:00'}});
+  S.settings=saved;
+  const read=window.wfReadRaw,write=window.wfWriteBatch;
+  window.fixtureTaskWrites=0;
+  window.wfReadRaw=(store,...args)=>store==='settings'?Promise.resolve(saved):read(store,...args);
+  window.wfWriteBatch=ops=>{
+   if(ops.length!==1||ops[0].store!=='settings'||!ops[0].value?.type)return write(ops);
+   ++window.fixtureTaskWrites;
+   saved=ops[0].merge(saved,ops[0].value);
+   return Promise.resolve([saved]);
+  };
+  WFDailyTasks.open();
+ });
+ const tasks=page.locator('#page-daily-tasks.active');
+ await tasks.locator('[data-wf-task-filter=link]').selectOption('invoice');
+ await tasks.locator('[data-wf-task-filter=sort]').selectOption('smart');
+ assert.equal(await tasks.locator('.wf-task-card').count(),1);
+ await tasks.locator('[data-wf-task-action=copyPlan]').click();
+ await page.waitForFunction(()=>window.copiedTaskPlan=== 'مراجعة الفاتورة — 2099-12-09 09:00');
+ await tasks.locator('[data-wf-task-action=selectMode]').click();
+ await tasks.locator('[data-wf-task-action=selectVisible]').click();
+ await tasks.locator('[data-wf-task-batch=action]').selectOption('reschedule');
+ await tasks.locator('[data-wf-task-batch=date]').fill('2099-12-14');
+ assert.equal(await tasks.locator('.wf-task-batch').evaluate(node=>node.scrollWidth<=node.clientWidth+1),true);
+ await tasks.locator('[data-wf-task-action=batchApply]').click();
+ await page.waitForFunction(()=>WFDailyTasks.getEntries().find(row=>row.id==='invoice-task')?.dueDate==='2099-12-14');
+ assert.equal(await page.evaluate(()=>WFDailyTasks.getEntries().find(row=>row.id==='unlinked-task').dueDate),'2099-12-10');
+ assert.equal(await page.evaluate(()=>fixtureTaskWrites),1);
+ await tasks.locator('[data-wf-task-action=duplicate]').click();
+ const editor=tasks.locator('.wf-task-editor:modal');
+ assert.equal(await editor.locator('[data-wf-task-field=title]').inputValue(),'مراجعة الفاتورة');
+ assert.equal(await editor.locator('[data-wf-task-field=dueDate]').inputValue(),'');
+ await editor.locator('[data-wf-task-action=close]').click();
+ assert.equal(await page.evaluate(()=>fixtureTaskWrites),1);
+});

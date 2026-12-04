@@ -15,10 +15,38 @@
     {id:'tv-stand',name:{ar:'طاولات تلفزيون',en:'TV stands',tr:'TV üniteleri',fr:'Meubles TV',ru:'Тумбы под ТВ'},families:['cabinet','shelf'],parts:['shelf-board','cabinet-gable','door-panel','cable-comb','plinth-return','drawer-front']}
   ];
   const dictationLocales={ar:'ar-SY',en:'en-US',tr:'tr-TR',fr:'fr-FR',ru:'ru-RU'};
+  const projectReviewCopy={
+    ar:{projectReview:'مراجعة المشروع',reviewSearch:'ابحث باسم القطعة أو الخامة',reviewFilter:'عرض القطع',reviewAll:'جميع القطع',
+      reviewNeed:'ناقصها بيانات',reviewMaterial:'بلا خامة',reviewThickness:'بلا سماكة',reviewNone:'لا توجد قطع مطابقة.',
+      reviewCompare:'مقارنة قطعتين',reviewFirst:'القطعة الأولى',reviewSecond:'القطعة الثانية',reviewPick:'اختر قطعة',reviewDelta:'الفرق',reviewThicknessLabel:'السماكة',
+      reviewShow:'عرض على الرسم',reviewCopy:'نسخ القائمة المعروضة',reviewCopied:'تم نسخ القائمة.',reviewCopyError:'تعذر الوصول إلى الحافظة.',
+      reviewReference:'عرض فقط',reviewScope:'الأبعاد بالمليمتر من الرسم الحالي. راجعها قبل التصنيع.'},
+    en:{projectReview:'Project review',reviewSearch:'Search part name or material',reviewFilter:'Show parts',reviewAll:'All parts',
+      reviewNeed:'Missing details',reviewMaterial:'No material',reviewThickness:'No thickness',reviewNone:'No matching parts.',
+      reviewCompare:'Compare two parts',reviewFirst:'First part',reviewSecond:'Second part',reviewPick:'Choose a part',reviewDelta:'Difference',reviewThicknessLabel:'Thickness',
+      reviewShow:'Show in drawing',reviewCopy:'Copy displayed list',reviewCopied:'List copied.',reviewCopyError:'Clipboard access failed.',
+      reviewReference:'Reference only',reviewScope:'Dimensions are in millimetres from the current drawing. Review before manufacturing.'},
+    tr:{projectReview:'Proje incelemesi',reviewSearch:'Parça adı veya malzeme ara',reviewFilter:'Parçaları göster',reviewAll:'Tüm parçalar',
+      reviewNeed:'Eksik bilgili',reviewMaterial:'Malzemesiz',reviewThickness:'Kalınlık belirtilmemiş',reviewNone:'Eşleşen parça yok.',
+      reviewCompare:'İki parçayı karşılaştır',reviewFirst:'Birinci parça',reviewSecond:'İkinci parça',reviewPick:'Bir parça seç',reviewDelta:'Fark',reviewThicknessLabel:'Kalınlık',
+      reviewShow:'Çizimde göster',reviewCopy:'Görünen listeyi kopyala',reviewCopied:'Liste kopyalandı.',reviewCopyError:'Panoya erişilemedi.',
+      reviewReference:'Yalnızca referans',reviewScope:'Ölçüler mevcut çizimden alınır ve milimetre cinsindendir. Üretimden önce inceleyin.'},
+    fr:{projectReview:'Revue du projet',reviewSearch:'Rechercher une pièce ou un matériau',reviewFilter:'Afficher les pièces',reviewAll:'Toutes les pièces',
+      reviewNeed:'Données manquantes',reviewMaterial:'Sans matériau',reviewThickness:'Sans épaisseur',reviewNone:'Aucune pièce correspondante.',
+      reviewCompare:'Comparer deux pièces',reviewFirst:'Première pièce',reviewSecond:'Deuxième pièce',reviewPick:'Choisir une pièce',reviewDelta:'Écart',reviewThicknessLabel:'Épaisseur',
+      reviewShow:'Voir dans le dessin',reviewCopy:'Copier la liste affichée',reviewCopied:'Liste copiée.',reviewCopyError:'Impossible d’accéder au presse-papiers.',
+      reviewReference:'Référence uniquement',reviewScope:'Dimensions en millimètres, issues du dessin actuel. Vérifiez-les avant fabrication.'},
+    ru:{projectReview:'Проверка проекта',reviewSearch:'Поиск детали или материала',reviewFilter:'Показать детали',reviewAll:'Все детали',
+      reviewNeed:'Не хватает данных',reviewMaterial:'Без материала',reviewThickness:'Без толщины',reviewNone:'Подходящих деталей нет.',
+      reviewCompare:'Сравнить две детали',reviewFirst:'Первая деталь',reviewSecond:'Вторая деталь',reviewPick:'Выбрать деталь',reviewDelta:'Разница',reviewThicknessLabel:'Толщина',
+      reviewShow:'Показать на чертеже',reviewCopy:'Копировать показанный список',reviewCopied:'Список скопирован.',reviewCopyError:'Нет доступа к буферу обмена.',
+      reviewReference:'Только для справки',reviewScope:'Размеры текущего чертежа указаны в миллиметрах. Проверьте их перед изготовлением.'}
+  };
   const iconPaths={
     closeToolPanel:'M6 6l12 12M18 6 6 18',
     quickDrawingTools:'M13 2 4 14h7l-1 8 10-13h-8z',
     designCommand:'M3 4h18v12H9l-6 5z M7 8h10M7 12h6',
+    projectReview:'M8 4H5v16h14V4h-3M8 3h8v4H8z M8 12l2 2 5-5M8 17h8',
     moveToolPanel:'M12 2v20M2 12h20M8 6l4-4 4 4M8 18l4 4 4-4M6 8l-4 4 4 4m12-8 4 4-4 4',
     resetToolPanel:'M4 4v6h6M4 10a8 8 0 1 1 1 7',
     drawingView:'M4 4h16v16H4z M8 4v3m4-3v2m4-2v3M4 12h4m-4 4h3',
@@ -122,7 +150,7 @@
   function mount(host,options={}){
     const adapter=options.adapter||options;
     let lang=copy[options.language]?options.language:'ar';
-    const t=k=>copy[lang][k]||k, prefix='wf-cad-'+(++serial);
+    const t=k=>copy[lang][k]||projectReviewCopy[lang]?.[k]||k, prefix='wf-cad-'+(++serial);
     let alive=true,epoch=0,scope='',fileToken=0,serialPart=0,project,selected='',mode='select',cam;
     let rulerPoints=[];
     let dragIncrement=0.1;
@@ -4818,6 +4846,135 @@
       if(p.type==='outline'||p.type==='panel')inspector.append(outlineTools(p));
     }
     const pretty=(n,d=3)=>new Intl.NumberFormat(lang,{maximumFractionDigits:d}).format(n);
+    function openProjectReview(opener){
+      const checkScope=token(),draft=project;
+      const dialog=el('dialog','cad-photo-dialog cad-review-dialog');
+      dialog.dataset.cadProjectReview='';
+      const active=()=>{
+        if(!dialog.isConnected||!dialog.open)return false;
+        try{checkScope();}catch{return false;}
+        if(draft!==project){dialog.close();return false;}
+        return true;
+      };
+      const heading=el('h3','',t('projectReview'));heading.id=prefix+'-review-title';
+      const notice=el('p','cad-muted',t('reviewScope'));notice.id=prefix+'-review-notice';
+      dialog.setAttribute('aria-labelledby',heading.id);dialog.setAttribute('aria-describedby',notice.id);
+      const close=btn('closeToolPanel',()=>dialog.close(),{small:true});
+      const header=el('header','cad-review-header');
+      header.append(heading,close);
+      const search=field('reviewSearch','','search'),filter=field('reviewFilter','','select');
+      search.input.autofocus=true;search.input.maxLength=160;
+      const controls=el('div','cad-review-grid');controls.append(search.label,filter.label);
+      const announce=el('p','cad-muted');announce.setAttribute('role','status');
+      const results=el('ul','cad-review-items');results.setAttribute('aria-label',t('reviewFilter'));
+      const compare=el('details','cad-review-compare');
+      const first=field('reviewFirst','','select'),second=field('reviewSecond','','select');
+      const compareFields=el('div','cad-review-grid');compareFields.append(first.label,second.label);
+      const comparison=el('div','cad-review-table');comparison.setAttribute('aria-live','polite');
+      compare.append(el('summary','',t('reviewCompare')),compareFields,comparison);
+      compare.hidden=draft.parts.length<2;
+      const missingMaterial=p=>!p.material?.trim(),missingThickness=p=>!(p.thickness>0);
+      const checks={
+        reviewAll:()=>true,
+        reviewNeed:p=>p.fabrication!==false&&(missingMaterial(p)||missingThickness(p)),
+        reviewMaterial:p=>p.fabrication!==false&&missingMaterial(p),
+        reviewThickness:p=>p.fabrication!==false&&missingThickness(p)
+      };
+      const normalized=value=>value.normalize('NFC').toLocaleLowerCase(lang).normalize('NFKD').replace(/\p{M}/gu,'');
+      const rows=draft.parts.map((part,index)=>({
+        part,index,indexed:normalized(part.name+' '+part.material),size:core.size(part)
+      }));
+      for(const [key,match] of Object.entries(checks)){
+        filter.input.append(option(key,t(key)+' ('+pretty(draft.parts.filter(match).length)+')'));
+      }
+      function rowLabel(row){return pretty(row.index+1)+' · '+row.part.name;}
+      for(const field of [first,second]){
+        field.input.append(option('',t('reviewPick')),...rows.map(row=>option(row.part.id,rowLabel(row))));
+      }
+      first.input.value=selected;
+      const compareRows=new Map(rows.map(row=>[row.part.id,row]));
+      const mm=n=>Number.isFinite(n)?pretty(n)+' mm':'—';
+      const delta=(a,b)=>Number.isFinite(a)&&Number.isFinite(b)?Math.abs(a-b):NaN;
+      function renderComparison(){
+        if(!active())return;
+        for(const [field,other] of [[first,second],[second,first]]){
+          for(const choice of field.input.options)choice.disabled=!!choice.value&&choice.value===other.input.value;
+        }
+        comparison.replaceChildren();
+        const a=compareRows.get(first.input.value),b=compareRows.get(second.input.value);
+        if(!a||!b||a===b)return;
+        const table=el('table');
+        const thead=el('thead'),headRow=el('tr');
+        for(const caption of ['',rowLabel(a),rowLabel(b),t('reviewDelta')]){
+          const cell=el('th','',caption);cell.scope='col';headRow.append(cell);
+        }
+        thead.append(headRow);
+        const body=el('tbody');
+        for(const [label,left,right] of [
+          [t('width'),a.size.width,b.size.width],[t('height'),a.size.height,b.size.height],
+          [t('reviewThicknessLabel'),a.part.thickness,b.part.thickness]
+        ]){
+          const row=el('tr'),cell=el('th','',label);cell.scope='row';
+          row.append(cell,...[left,right,delta(left,right)].map(n=>{
+            const value=el('td');value.append(el('bdi','',mm(n)));return value;
+          }));
+          body.append(row);
+        }
+        table.append(thead,body);comparison.append(table);
+      }
+      const description=({part,size})=>[pretty(part.quantity)+' ×',mm(size.width)+' × '+mm(size.height),
+        missingThickness(part)?t('reviewThickness'):t('reviewThicknessLabel')+' '+mm(part.thickness),
+        missingMaterial(part)?t('reviewMaterial'):part.material,
+        ...(part.fabrication===false?[t('reviewReference')]:[])];
+      function matchingRows(){
+        const query=normalized(search.input.value.trim());
+        return rows.filter(row=>checks[filter.input.value](row.part)&&row.indexed.includes(query));
+      }
+      const feedback=el('p','cad-muted');feedback.setAttribute('role','status');
+      let jumping=false;
+      const copyList=btn('reviewCopy',async()=>{
+        if(!active())return;
+        const matching=matchingRows();
+        if(!matching.length)return;
+        const content=[draft.name,t('reviewScope'),...matching.map(row=>rowLabel(row)+' — '+description(row).join(' · '))].join('\n');
+        try{
+          await root.navigator.clipboard.writeText(content);
+          if(active())feedback.textContent=t('reviewCopied');
+        }catch{if(active())feedback.textContent=t('reviewCopyError');}
+      });
+      function renderResults(){
+        if(!active())return;
+        const matching=matchingRows();
+        announce.textContent=matching.length?pretty(matching.length)+' / '+pretty(rows.length)+' · '+t('parts'):t('reviewNone');
+        feedback.textContent='';copyList.disabled=matching.length===0;
+        const entries=matching.map(row=>{
+          const item=el('li'),label=el('div'),show=btn('reviewShow',()=>{
+            if(!active())return;
+            if(!selectPart(row.part.id)){feedback.textContent=t('pendingForm');return;}
+            jumping=true;dialog.close();
+            const drawer=opener.closest('.cad-command-drawer');
+            if(drawer){drawer.open=false;drawerOpen=false;}
+            surface.classList.remove('cad-inspecting','cad-inspector-active');
+            if(currentView!==2)previewSelectedPart(2);
+            if(cam){cam.x=row.part.x+row.size.width/2;cam.y=row.part.y+row.size.height/2;}
+            syncViewNavigation();paint();board.focus({preventScroll:true});
+          });
+          show.setAttribute('aria-label',t('reviewShow')+' · '+rowLabel(row));
+          label.append(el('bdi','',rowLabel(row)),el('small','cad-muted',description(row).join(' · ')));
+          item.append(label,show);return item;
+        });
+        results.replaceChildren(...entries);
+      }
+      search.input.addEventListener('input',renderResults);filter.input.addEventListener('change',renderResults);
+      first.input.addEventListener('change',renderComparison);second.input.addEventListener('change',renderComparison);
+      const footer=el('footer','cad-review-footer');footer.append(copyList,feedback);
+      dialog.append(header,notice,controls,announce,results,compare,footer);
+      dialog.addEventListener('close',()=>{
+        dialog.remove();
+        if(!jumping&&opener.isConnected)opener.focus({preventScroll:true});
+      },{once:true});
+      surface.append(dialog);dialog.showModal();renderResults();renderComparison();
+    }
     function renderParts(){
       const hadFocus=partList.contains(document.activeElement),treeScroll=partList.querySelector('.cad-tree-children')?.scrollTop||0;
       partList.replaceChildren();
@@ -5558,6 +5715,8 @@
         const {openBooklet}=await import('./modules/cad/model-booklet.mjs?v=478');
         if(surface.isConnected&&current===project)openBooklet({model:current,lang,size:core.size,host:surface,active:()=>surface.isConnected&&current===project});
       }));
+      const projectReview=btn('projectReview',()=>openProjectReview(projectReview));
+      files.prepend(projectReview);
       cloudBox=el('div','cad-cloud');cloudBox.tabIndex=-1;
       const cloudStatus=el('p','cad-cloud-status');cloudStatus.setAttribute('role','status');
       cloudBox.append(el('div','cad-cloud-content'),cloudStatus);files.append(cloudBox);renderCloud();

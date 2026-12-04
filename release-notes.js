@@ -563,7 +563,31 @@
       ['The prayer strip moves and changes colour near the scheduled time, with a reduced-motion option.','يتحرّك شريط الصلاة ويتغيّر لونه مع اقتراب الوقت، ويراعي خيار تقليل الحركة.','Namaz çubuğu vakit yaklaştıkça hareket eder, renk değiştirir ve hareket azaltma ayarına uyar.','La barre bouge et change de couleur à l’approche de l’heure, en respectant la réduction des animations.','Полоса движется и меняет цвет по мере приближения времени, учитывая настройку уменьшения движения.']
     ]
   };
+  const projectReviewUpdate={
+    intro:['Review project parts before sharing workshop files.','راجع قطع المشروع قبل مشاركة ملفات الورشة.','Atölye dosyalarını paylaşmadan önce proje parçalarını inceleyin.','Vérifiez les pièces du projet avant de partager les fichiers d’atelier.','Проверяйте детали проекта перед отправкой файлов в мастерскую.'],
+    entries:[
+      ['Mark CAD project review','مراجعة المشروع في مارك كاد','Mark CAD proje incelemesi','Vérification du projet Mark CAD','Проверка проекта Mark CAD'],
+      ['Find missing specifications, compare dimensions and copy the filtered workshop checklist.','اكتشف المواصفات الناقصة، وقارن الأبعاد، وانسخ قائمة الورشة المفلترة.','Eksik bilgileri bulun, ölçüleri karşılaştırın ve filtrelenmiş atölye listesini kopyalayın.','Repérez les données manquantes, comparez les dimensions et copiez la liste filtrée.','Находите недостающие данные, сравнивайте размеры и копируйте отобранный список для мастерской.']
+    ]
+  };
   const releases={
+    '495':{
+      main:{
+        intro:['New tools for daily tasks, Mark Chat, invoices, search and Mark CAD.','أدوات جديدة للمهام اليومية ومارك شات والفواتير والبحث ومارك كاد.','Günlük görevler, Mark Sohbet, faturalar, arama ve Mark CAD için yeni araçlar.','De nouveaux outils pour les tâches, Mark Chat, les factures, la recherche et Mark CAD.','Новые инструменты для задач, Марк Чата, счетов, поиска и Mark CAD.'],
+        entries:[
+          ['Daily tasks','المهام اليومية','Günlük görevler','Tâches quotidiennes','Ежедневные задачи'],
+          ['Find urgent work, filter by week or linked record, duplicate a draft and update multiple tasks together.','اعرض المهام الأكثر إلحاحًا، وفلتر حسب الأسبوع أو السجل المرتبط، وكرّر مهمة كمسودة أو عدّل مجموعة مهام معًا.','Acil işleri bulun, haftaya veya bağlı kayda göre filtreleyin, taslak oluşturun ve görevleri topluca güncelleyin.','Repérez les urgences, filtrez par semaine ou par dossier lié, dupliquez une tâche en brouillon et modifiez plusieurs tâches à la fois.','Находите срочные задачи, фильтруйте по неделе или записи, создавайте копии в черновиках и меняйте задачи группами.'],
+          ['Mark Chat','مارك شات','Mark Sohbet','Mark Chat','Марк Чат'],
+          ['Filter conversation content by sender, date, exact phrase, attachments or domain, and copy the filtered messages.','فلتر محتوى المحادثة حسب المرسل أو التاريخ أو العبارة أو المرفقات أو نطاق الموقع، وانسخ الرسائل المفلترة.','Sohbeti gönderen, tarih, tam ifade, ek veya alan adına göre filtreleyin ve seçili mesajları kopyalayın.','Filtrez le contenu par expéditeur, date, expression exacte, pièce jointe ou domaine et copiez les messages filtrés.','Фильтруйте сообщения по отправителю, дате, фразе, вложениям или домену и копируйте результаты.'],
+          ['Invoice preview','معاينة الفواتير','Fatura önizleme','Aperçu des factures','Просмотр счетов'],
+          ['Go directly to a page, search its text, fit the whole page and review the invoice summary.','انتقل مباشرة إلى صفحة، وابحث في نص الفاتورة، واعرض الصفحة كاملة وراجع ملخّصها.','Doğrudan sayfaya gidin, metni arayın, sayfayı ekrana sığdırın ve fatura özetini inceleyin.','Accédez à une page, recherchez du texte, affichez la page entière et consultez le récapitulatif.','Переходите к нужной странице, ищите по тексту, отображайте страницу целиком и смотрите итог.'],
+          ['Global search','البحث الشامل','Genel arama','Recherche globale','Общий поиск'],
+          ['Find stronger matches first, catch minor typos, save frequent searches and navigate results with the keyboard.','شاهد النتائج الأقرب أولًا، واعثر على الأسماء رغم الأخطاء البسيطة، واحفظ عمليات البحث المتكررة وتنقّل بالكيبورد.','En yakın eşleşmeleri görün, küçük yazım hatalarını yakalayın, sık aramaları kaydedin ve klavyeyle gezinin.','Voyez les meilleures correspondances, retrouvez les noms malgré des fautes légères, enregistrez les recherches et naviguez au clavier.','Смотрите точные совпадения первыми, находите имена с опечатками, сохраняйте запросы и перемещайтесь с клавиатуры.'],
+          ...projectReviewUpdate.entries
+        ]
+      },
+      admin:projectReviewUpdate
+    },
     '494':{
       main:{
         intro:['A clearer task card and more resilient dictation.','بطاقة مهام أوضح وإملاء أسهل عند تعثّر الاتصال بالميكروفون.','Daha anlaşılır görev kartı ve daha dayanıklı dikte.','Une carte de tâches plus claire et une dictée plus fiable.','Более понятная карточка задач и стабильная диктовка.'],

@@ -25,6 +25,22 @@ test('manual zoom retains print geometry and accepts tall invoices', () => {
   assert.equal(zoom.height, 8542.5);
 });
 
+test('whole-page fitting respects both viewport axes and keeps the invoice proportions', () => {
+  const portrait = preview.fitLayout(320, 794, 3417, 'page', 218, 1139);
+  assert(portrait.width <= 320);
+  assert.equal(Math.round(portrait.height), 654);
+  assert.equal(preview.fitLayout(280, 794, 1139, 'page', 850, 1139).width, 280);
+  assert.equal(preview.fitLayout(1400, 794, 1139, 'page', 1400, 1139).scale, 1);
+});
+
+test('invoice search folds Arabic marks and digits with offsets to its original text', () => {
+  const source = 'كُرْســــي ١٢ و ۳٤';
+  const {text,starts,ends}=preview.foldText(source,'ar',true);
+  assert.equal(text,'كرسي 12 و 34');
+  assert.equal(source.slice(starts[0],ends[6]),'كُرْســــي ١٢');
+  assert.equal(preview.foldText('İPEK  Mélange','tr').text,'ipek melange');
+});
+
 const tick = () => new Promise(resolve => setImmediate(resolve));
 function gate() { let resolve; const promise = new Promise(done => {resolve = done;}); return {resolve,promise}; }
 test('preview preparation ignores stale results and coalesces repeated requests without PDF encoding', async () => {
@@ -52,6 +68,15 @@ test('closing a preview before preparation completes never replaces its content'
   const queue=preview.createPreparationQueue({read:()=>shown?{key:'current'}:null,build:async()=>{await held.promise;return {dispose(){disposed++;}};},apply:()=>{applied++;}});
   const pending=queue.prepare();shown=false;held.resolve();await pending;
   assert.equal(applied,0);assert.equal(disposed,1);
+});
+
+test('matching paper markup cannot apply a pending result from a previous preview scope', async () => {
+  let context='old';const held=gate(),applied=[];
+  const queue=preview.createPreparationQueue({read:()=>({key:'same paper',context}),
+    build:async snapshot=>{if(snapshot.context==='old')await held.promise;return snapshot.context;},
+    apply:result=>{applied.push(result);}});
+  const pending=queue.prepare();context='current';queue.prepare();held.resolve();await pending;
+  assert.deepEqual(applied,['current']);
 });
 
 test('a request arriving between an empty drain and settlement is not lost', async () => {

@@ -21,6 +21,10 @@
 | موديلات ديزاينر من صورة | [تحليل الصورة في الورشة](mark-designer/photo_vision.py) · [توليد البدائل وتعديلها](mark-designer/web/variants.js) · [اختبار مسار الصورة](tests/designer-photo-variants.browser.cjs) |
 | عرض موديلات الأثاث بالواقع المعزز | [هندسة العرض والتفاعل](mark-designer/web/room-ar.js) · [عارض الغرفة](mark-designer/web/room-ar.html) · [ربط مارك ديزاينر بالتطبيق](mark-designer-entry.js) |
 | المحادثات والمكالمات | [المحادثات](modules/chat/) · [منتقي الإيموجي](modules/chat/emoji-picker.js) · [متابعة التسليم](modules/chat/delivery.js) · [مركز متابعة العمل](modules/chat/work-center.js) · [عمليات الشركة](modules/chat/company-operations-view.js) · [مساعد الحياة اليومية](modules/chat/cloud-bot-view.js) · [تشغيل صوت مارك](docs/assistant.md) · [الاتصالات](modules/communications/) |
+| المهام اليومية | [الواجهة](daily-tasks.js) · [الفرز والفلاتر والتعديل الجماعي](daily-tasks-core.js) · [التذكيرات](daily-task-reminders.js) |
+| محتويات المحادثة | [بحث الرسائل وتصفيتها](modules/chat/thread-reader.js) · [اختبار المحادثة](tests/chat-thread-reader.browser.cjs) |
+| الفواتير | [أدوات معاينة الصفحات](invoice-preview.js) · [اختبار المعاينة](tests/invoice-dialog-polish.browser.cjs) |
+| البحث الشامل | [الترتيب والفلاتر والبحث المحفوظ](global-search.js) · [اختبار مسار البحث](tests/global-search.browser.cjs) |
 | الحسابات والمالية | [المالية](modules/finance/) · [دخول العملاء](modules/customer-auth/) |
 | معرض المنتجات | [المعرض](modules/gallery/) |
 | الخادم وقاعدة البيانات | [Supabase](supabase/) · [الدوال](supabase/functions/) |
