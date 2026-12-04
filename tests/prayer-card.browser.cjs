@@ -37,6 +37,12 @@ test('the prayer strip follows the real countdown with light and dark tones and 
     await face.evaluate(node=>{node.inert=false;node.setAttribute('aria-hidden','false');});
     const strip=face.locator('.wf-prayer-home-countdown');
     const filled=strip.locator('.wf-prayer-progress>span');
+    const sweep=()=>filled.evaluate(node=>getComputedStyle(node,'::after').animationName);
+    const expectedSweep=dir==='rtl'?'wf-prayer-sweep-rtl':'wf-prayer-sweep';
+    assert.equal(await sweep(),expectedSweep,'the visible strip moves before the first warning');
+    await face.evaluate(node=>{node.inert=true;});
+    assert.equal(await sweep(),'none','offscreen carousel cards do not animate');
+    await face.evaluate(node=>{node.inert=false;});
     const urgency=()=>face.getAttribute('data-prayer-urgency');
     const accent=()=>strip.evaluate(node=>getComputedStyle(node.parentElement).getPropertyValue('--prayer-accent').trim());
     const fraction=()=>filled.evaluate(node=>Number(node.style.getPropertyValue('--prayer-elapsed')));
@@ -47,7 +53,7 @@ test('the prayer strip follows the real countdown with light and dark tones and 
     assert.equal(await urgency(),'near');
     assert.equal(await accent(),'#946017');
     assert.ok(await fraction()>previous);
-    assert.equal(await filled.evaluate(node=>getComputedStyle(node,'::after').animationName),'wf-prayer-sweep');
+    assert.equal(await sweep(),expectedSweep);
     assert.ok(await strip.evaluate(node=>node.scrollWidth<=node.clientWidth));
     assert.equal(await filled.evaluate(node=>parseFloat(getComputedStyle(node).transformOrigin)>=node.clientWidth-1),dir==='rtl');
     await page.evaluate(()=>{document.documentElement.dataset.theme='dark';document.documentElement.dataset.wfMotion='reduced';});
@@ -57,9 +63,18 @@ test('the prayer strip follows the real countdown with light and dark tones and 
     assert.equal(await filled.evaluate(node=>getComputedStyle(node).transitionDuration),'0s');
     assert.equal(await filled.evaluate(node=>getComputedStyle(node,'::after').animationName),'none');
     assert.match(await strip.locator('bdi').innerText(),/[:]/);
-    await page.clock.fastForward(5*60000);
+    await page.evaluate(()=>{delete document.documentElement.dataset.wfMotion;});
+    await page.clock.setSystemTime(new Date(nextAt-1));
+    await page.clock.fastForward(1000);
+    assert.equal(await face.getAttribute('data-prayer-interpolate'),null,'a new prayer must not animate back from the previous fill');
     assert.equal(await urgency(),'normal');
     assert.ok(await fraction()<.01,'the next prayer starts a new interval');
+    await page.clock.fastForward(1000);
+    assert.equal(await face.getAttribute('data-prayer-interpolate'),'','elapsed time transitions on ordinary ticks');
+    await page.clock.setSystemTime(new Date(nextAt-60000));
+    await page.clock.fastForward(1000);
+    assert.equal(await urgency(),'soon','clock corrections recalculate the upcoming prayer');
+    assert.equal(await face.getAttribute('data-prayer-interpolate'),null);
     await page.close();
   }
 });

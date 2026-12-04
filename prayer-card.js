@@ -186,7 +186,7 @@
   }
   const notice=el('aside');notice.className='wf-prayer-notice';notice.setAttribute('role','status');notice.hidden=true;doc.body.append(notice);
   let config=null,scope='',cache=null,cacheDay='',modal=null,updatePreview=null,lastEvent='',noticeTimer,nextAt=0,nextStart=null;
-  let monitorTimer,countdownTimer;
+  let monitorTimer,countdownTimer,lastFillTarget=0,lastFillTime=0;
   const storeId=()=>{if(['checking','locked'].includes(doc.documentElement.dataset.wfAccountState))return '';
     const account=root.WFAccountAccess?.actor?.(),cloud=root.WFCloud?.getSnapshot?.();
     return account?.id?'wf.prayer.v1.'+JSON.stringify([cloud?.workspaceId||'',account.id]):'';};
@@ -296,6 +296,13 @@
     const label=t('remaining');
     if(timeLabel.textContent!==label)timeLabel.textContent=label;
     const showProgress=!!target&&Number.isFinite(start)&&target>start;
+    const tick=now-lastFillTime;
+    if(tick!==0||target!==lastFillTarget||!showProgress){
+      face.toggleAttribute('data-prayer-interpolate',showProgress&&!face.inert&&!doc.hidden
+        &&target===lastFillTarget&&tick>0&&tick<=1500);
+    }
+    lastFillTarget=showProgress?target:0;
+    lastFillTime=now;
     if(progress.hidden===showProgress)progress.hidden=!showProgress;
     if(target){
       clockValue(clock,target,now);
@@ -579,7 +586,7 @@
       monitorTimer=setInterval(resume,15000);
       countdownTimer=setInterval(()=>{
         const now=Date.now();
-        if(nextAt&&now>=nextAt)render();
+        if(nextAt&&(now>=nextAt||(nextStart!==null&&now<nextStart)))render();
         else if(!face.inert)updateCountdown(now);
         updatePreview?.(now,false);
       },1000);
@@ -588,7 +595,13 @@
       monitorTimer=setInterval(()=>{if(scope!==storeId()||Date.now()>=nextAt)resume();},15000);
     }
   }
-  function visibilityChanged(){if(!doc.hidden)resume();scheduleTimers();}
+  function visibilityChanged(){
+    lastFillTarget=0;
+    face.toggleAttribute('data-prayer-suspended',doc.hidden);
+    if(doc.hidden)face.removeAttribute('data-prayer-interpolate');
+    else resume();
+    scheduleTimers();
+  }
   new MutationObserver(visibilityChanged).observe(face,{attributes:true,attributeFilter:['inert']});
   doc.addEventListener('visibilitychange',visibilityChanged);
   doc.addEventListener('DOMContentLoaded',()=>syncSermon(Date.now()),{once:true});

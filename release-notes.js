@@ -564,6 +564,15 @@
     ]
   };
   const releases={
+    '490':{
+      main:{
+        intro:['Smoother motion inside the prayer card.','حركة أسلس داخل بطاقة الصلاة.','Namaz kartında daha akıcı hareket.','Des animations plus fluides dans la carte de prière.','Более плавное движение в карточке молитв.'],
+        entries:[
+          ['Prayer countdown','العد التنازلي للصلاة','Namaz geri sayımı','Compte à rebours de la prière','Обратный отсчёт до молитвы'],
+          ['The strip moves smoothly in the visible card and updates immediately when the prayer or clock changes.','يتحرك الشريط بسلاسة داخل البطاقة الظاهرة، ويتحدّث فور تغيّر الصلاة أو ساعة الجهاز.','Çubuk görünür kartta akıcı ilerler, namaz veya saat değiştiğinde hemen güncellenir.','La barre avance dans la carte visible et s’actualise dès que la prière ou l’horloge change.','Полоса плавно движется в видимой карточке и сразу обновляется при смене молитвы или времени.']
+        ]
+      }
+    },
     '489':{
       main:{intro:prayerCardUpdate.intro,entries:[...prayerCardUpdate.entries,...offlineShellFix.entries]},
       admin:offlineShellFix

@@ -85,25 +85,24 @@ html[dir=rtl] #wfPrayer .wf-prayer-progress>span{transform-origin:right center}
 .wf-prayer-preview-next bdi{transition:none}
 @media(prefers-reduced-motion:no-preference){
   html:not([data-wf-motion=reduced]) #wfPrayer .wf-prayer-home-countdown{transition:background-color 220ms ease,border-color 220ms ease}
-  html:not([data-wf-motion=reduced]) #wfPrayer .wf-prayer-progress>span{transition:transform 320ms ease-out,background-color 220ms ease}
+  html:not([data-wf-motion=reduced]) #wfPrayer[data-prayer-interpolate] .wf-prayer-progress>span{transition:transform 950ms linear,background-color 220ms ease}
   html:not([data-wf-motion=reduced]) :is(#wfPrayer .wf-prayer-remaining,.wf-prayer-preview-next) bdi{transition:color 220ms ease}
-  html:not([data-wf-motion=reduced]) #wfPrayer[aria-hidden=false]:is([data-prayer-urgency=near],[data-prayer-urgency=soon]) .wf-prayer-progress>span::after {
-    content:"";position:absolute;inset-block:0;inset-inline-start:0;inline-size:30%;pointer-events:none;
-    background:linear-gradient(90deg,transparent,rgb(255 255 255 / 44%),transparent);
-    animation:wf-prayer-sweep 7.5s ease-in-out infinite;
-    --prayer-sweep-start:-100%;--prayer-sweep-end:350%;
+  html:not([data-wf-motion=reduced]) #wfPrayer:not([inert],[aria-hidden=true],[data-prayer-suspended]) .wf-prayer-progress:not([hidden])>span::after {
+    content:"";position:absolute;inset-block:0;inset-inline-start:0;inline-size:28%;pointer-events:none;
+    background:linear-gradient(90deg,transparent,rgb(255 255 255 / 58%),transparent);
+    animation:var(--prayer-sweep-name,wf-prayer-sweep) 7s linear infinite;
   }
-  html[dir=rtl]:not([data-wf-motion=reduced]) #wfPrayer[aria-hidden=false] .wf-prayer-progress>span::after {
-    --prayer-sweep-start:100%;--prayer-sweep-end:-350%;
-  }
-  html:not([data-wf-motion=reduced]) #wfPrayer[aria-hidden=false][data-prayer-urgency=soon] .wf-prayer-progress>span::after {
-    animation-duration:5.5s;
-  }
+  html[dir=rtl] #wfPrayer{--prayer-sweep-name:wf-prayer-sweep-rtl}
 }
 @keyframes wf-prayer-sweep {
-  0% {transform:translateX(var(--prayer-sweep-start));opacity:0;}
-  18% {opacity:1;}
-  54%,100% {transform:translateX(var(--prayer-sweep-end));opacity:0;}
+  0% {transform:translateX(-100%);opacity:0}
+  8%,23% {opacity:1}
+  35%,100% {transform:translateX(360%);opacity:0}
+}
+@keyframes wf-prayer-sweep-rtl {
+  0% {transform:translateX(100%);opacity:0}
+  8%,23% {opacity:1}
+  35%,100% {transform:translateX(-360%);opacity:0}
 }
 @media(forced-colors:active){
   #wfPrayer .wf-prayer-progress,#wfPrayer .wf-prayer-progress>span{forced-color-adjust:none}
