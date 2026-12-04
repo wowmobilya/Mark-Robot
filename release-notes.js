@@ -571,6 +571,15 @@
     ]
   };
   const releases={
+    '500':{
+      main:{
+        intro:['Mark CAD follows your workshop steps.','ورشة مارك CAD مرتبة حسب خطوات الشغل.','Mark CAD atölye adımlarınızı izler.','Mark CAD suit les étapes de votre atelier.','Mark CAD следует этапам работы в мастерской.'],
+        entries:[
+          ['Sofa workshop and files','ورشة الكنب والملفات','Koltuk atölyesi ve dosyalar','Atelier canapé et fichiers','Мастерская диванов и файлы'],
+          ['Find seat support under Dimensions, cut lists under Workshop, and View in my room under Preview. Open project and DXF files from the CAD home.','دعم المقعد في المقاسات، وكشوف القص في التصنيع، وعرض في غرفتي في المعاينة. افتح المشروع وملفات DXF من الصفحة الرئيسية لمارك CAD.','Oturum desteğini Ölçüler, kesim listelerini İmalat, oda görünümünü Önizleme altında bulun. Proje ve DXF dosyalarını CAD ana sayfasından açın.','Le support est dans Dimensions, les débits dans Fabrication et la vue en situation dans Aperçu. Ouvrez les projets et fichiers DXF depuis l’accueil CAD.','Опора находится в разделе размеров, раскрой в разделе изготовления, а просмотр в комнате в разделе просмотра. Проекты и DXF открываются с главной страницы CAD.']
+        ]
+      }
+    },
     '499':{
       main:{
         intro:['Choose the seat support in the Mark CAD sofa workshop.','اختر دعامة المقعد في ورشة الكنب داخل مارك CAD.','Mark CAD koltuk atölyesinde oturum desteğini seçin.','Choisissez la suspension de l’assise dans l’atelier canapé Mark CAD.','Выберите опору сиденья в мастерской диванов Mark CAD.'],

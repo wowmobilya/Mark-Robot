@@ -2528,7 +2528,7 @@
       for(const finish of ['oak','turkish-walnut','american-walnut','plywood'])timber.input.append(option(finish,t('material_'+finish)));
       const support=field('seatSupport',undefined,'select');
       support.input.append(option('plywood',t('plywoodStock')),option('webbing',t('elasticWebbing')));
-      settings.append(layers.label);stockSettings.prepend(timber.label,support.label);
+      settings.prepend(support.label);settings.append(layers.label);stockSettings.prepend(timber.label);
       const profiles=el('fieldset','cad-seating-profiles'),profileGrid=el('div','cad-sheet-settings'),arms={};
       profiles.append(el('legend','',t('armProfiles')),profileGrid);
       for(const side of ['left','right']){
@@ -3202,15 +3202,14 @@
         try{sheetLayout(buildDraft(spec()),{woodOnly:true,draftKey:'sheet:'+key});}
         catch{statusLine.textContent=t('sofaDimensionsInvalid');}
       });
-      const reviewCuts=btn('cutSchedule',()=>openSection('cutSchedule'));
-      productionTools.append(btn('seatingSize',()=>openSection('seatingSize')),
-        btn('seatingStockTools',()=>openSection('seatingStockTools')),reviewCuts,nestButton,stagesButton,
-        btn('cushionFabricEstimate',()=>openSection('cushionFabricEstimate')));
-      production.append(el('h4','',t('seatingProduction')),productionSummary,productionTools);
+      const room=roomArControl(()=>buildDraft(spec()),statusLine);
+      productionTools.append(stagesButton,nestButton);
+      production.append(el('h4','',t('seatingProduction')),productionSummary,productionTools,details);
       function syncProduction(){
         const parts=cutPieces.filter(forCutting);
         productionSummary.textContent=parts.length?t('seatingCutCount')+' · '+pretty(parts.reduce((sum,p)=>sum+p.quantity,0)):t('sofaDimensionsInvalid');
-        reviewCuts.disabled=nestButton.disabled=stagesButton.disabled=!parts.length;
+        nestButton.disabled=stagesButton.disabled=!parts.length;
+        room.disabled=!cutPieces.length;
         cushionFabric.update();
       }
       layers.input.addEventListener('change',()=>{controls.input.querySelector('[value="seatingUpholstery"]').disabled=layers.input.value==='frame';});
@@ -3218,14 +3217,14 @@
       const previewOptions=el('section','cad-seating-page cad-seating-preview-options');
       if(suite)dimensions.append(btn('modernSofaSuite',applyModernSuite));
       dimensions.append(settings,preset.label,suggest,guidance);
-      materials.append(stockDetails,upholstery,cushionFabric.element,details);
+      materials.append(stockDetails,upholstery,cushionFabric.element);
       tools.append(production,controls.label,command,sources,templateActions);
       previewOptions.append(workshopPane);
       configuration.append(previewOptions,dimensions,materials,tools);
       const previewBar=el('div','cad-seating-preview-bar');previewBar.append(previewModes,viewport);
       const previewTools=el('div','cad-tools cad-seating-preview-tools');
       const topView=btn('seatingTopView',()=>solid?.top(),{small:true});
-      previewTools.append(topView,studioImage.previewButton,studioImage.button,videoButton,stageFile,apply3d);
+      previewTools.append(room,topView,studioImage.previewButton,studioImage.button,videoButton,stageFile,apply3d);
       preview.append(previewBar,figure,separation.label,previewTools,previewStatus);
       const compact=root.matchMedia('(max-width: 740px), (max-width: 900px) and (max-height: 500px)');
       const previewToolbar=el('div','cad-seating-toolbar');
@@ -3252,10 +3251,10 @@
       }
       tabs.setAttribute('role','tablist');tabs.setAttribute('aria-label',t('seatingToolbox'));
       const pages=[
-        ['preview',previewOptions,'seatingPreviewTab','realisticView'],
         ['dimensions',dimensions,'previewDimensions','ruler'],
         ['materials',materials,'seatingMaterialsTab','modelTree'],
-        ['tools',tools,'seatingToolsTab','sketchPalette']
+        ['tools',tools,'seatingManufacturingTab','sketchPalette'],
+        ['preview',previewOptions,'seatingPreviewTab','realisticView']
       ];
       const tabButtons=pages.map(([page,pane,label,glyph])=>{
         const tab=el('button','cad-button');tab.type='button';tab.dataset.seatingTab=page;
@@ -3332,7 +3331,7 @@
       if(rememberForm(dialog,key,actions,{childDraft:'sheet:'+key,previousView:()=>{
         if(dialog.hasAttribute('data-preview-expanded')){setPreviewExpanded(false);return true;}
         if(compact.matches&&activePage!=='preview'){
-          showPage('preview');tabButtons[0].focus({preventScroll:true});return true;
+          showPage('preview');tabs.querySelector('[aria-selected=true]')?.focus({preventScroll:true});return true;
         }
         if(previewMode===2)return previousFamily();
         showMode(2);return true;
@@ -6207,7 +6206,12 @@
           contextAction.textContent=label;contextAction.setAttribute('aria-label',label);contextAction.title=p?.name||label;
         };
         stage.append(contextAction);
-        empty.append(actions);
+        const importTools=el('div','cad-tools');
+        for(const [label,id,input] of [['open','homeOpenProject',prj],['importDxf','homeImportDxf',dxf]]){
+          const action=btn(label,()=>{if(beforeAction()){fileToken++;input.click();}});
+          action.dataset.cadAction=id;importTools.append(action);
+        }
+        empty.append(importTools,actions);
       }
       stage.append(board,viewHost,info,empty);
       traceActions=createSketchPalette(intersectionButton);

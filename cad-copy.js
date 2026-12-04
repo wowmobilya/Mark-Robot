@@ -632,7 +632,7 @@
     seatingToolbox:['Seating tools','أدوات الكنب','Koltuk araçları','Outils de siège','Инструменты мебели'],
     seatingPreviewTab:['Preview','المعاينة','Önizleme','Aperçu','Просмотр'],
     seatingMaterialsTab:['Materials','الخامات','Malzeme','Matériaux','Материалы'],
-    seatingToolsTab:['Tools','الأدوات','Araçlar','Outils','Инструменты'],
+    seatingManufacturingTab:['Workshop','التصنيع','İmalat','Fabrication','Изготовление'],
     seatingSize:['Dimensions and arms','المقاسات والأذرع','Ölçüler ve kollar','Dimensions et accoudoirs','Размеры и подлокотники'],
     seatingReferences:['Design references','مراجع التصميم','Tasarım kaynakları','Références de conception','Источники дизайна'],
     upholstery:["Foam and webbing", "الإسفنج ولاستيك الشد", "Sünger ve kolon", "Mousse et sangles", "Поролон и ленты"],
