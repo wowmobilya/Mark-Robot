@@ -89,7 +89,8 @@ test('product cards escape saved names, image attributes, colors and identifiers
 });
 test('invoice cards and dashboard keep customer fields and action arguments inert', () => {
   const invoice={id:quotedId,invNo:markup,companyName:markup,companyLogo:imageAttack,grandTotal:100,currency:'USD',tier:markup,date:markup,province:markup,truck:markup,plate:markup,totalCBM:markup,totalPackets:markup,items:[]};
-  const f=fixture(['renderInvList','updateDash'],{invoices:[invoice]});
+  const f=fixture(['renderInvList','wfSyncDashboardMarkup','updateDash'],{invoices:[invoice]});
+  f.context.wfDashboardRenderMarkup=new WeakMap();
   f.run('renderInvList()');inert(f.get('invListContainer').innerHTML);handlerRoundTrip(f,f.get('invListContainer').innerHTML,'editInv',quotedId);
   f.run('updateDash()');inert(f.get('dashRecentInv').innerHTML);handlerRoundTrip(f,f.get('dashRecentInv').innerHTML,'previewSaved',quotedId);
 });
