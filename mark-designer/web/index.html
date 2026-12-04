@@ -78,12 +78,15 @@
         button.textContent = retry;button.hidden = !failed;
       }
       function fail() { root.dataset.designerStartup = "failed";update(); }
+      let criticalBroken = false;
       function criticalFailure(event) {
         const source = event.target.src || event.target.href || event.filename;
         if (!source) return;
         const url = new URL(source,location.href);
         if (new URL(".",url).href === new URL(".",location.href).href &&
-            /\/(?:studio\.(?:js|css)|styles\.css|app\.js|language\.js)$/.test(url.pathname)) fail();
+            /\/(?:studio\.(?:js|css)|styles\.css|app\.js|language\.js)$/.test(url.pathname)) {
+          criticalBroken = true;fail();
+        }
       }
       window.addEventListener("error",criticalFailure,true);
       const timeout = setTimeout(() => { if (root.dataset.designerStartup !== "ready") fail(); },15000);
@@ -101,8 +104,7 @@
           .every(link => {
             try { return !!link.sheet?.cssRules.length; } catch { return false; }
           });
-        if (!ready() || !stylesReady) { fail();return; }
-        if (root.dataset.designerStartup === "failed") return;
+        if (criticalBroken || !ready() || !stylesReady) { fail();return; }
         for (const surface of document.querySelectorAll("body > [data-designer-gated]")) {
           for (const property of ["visibility","opacity","pointer-events"]) surface.style.removeProperty(property);
           surface.inert = false;surface.removeAttribute("data-designer-gated");

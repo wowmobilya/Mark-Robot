@@ -1,7 +1,7 @@
 /*
  * slide-in-bottom, adapted for Mark Robot.
  * Source: https://animista.net/play/basic/slide
- * The travel and opacity are bounded by the consuming panel.
+ * Short travel and a partial fade fit the Mark workspace.
  *
  * Copyright 2017 Ana Travas
  *
@@ -27,6 +27,6 @@
  * POSSIBILITY OF SUCH DAMAGE.
  */
 @keyframes wf-slide-in-bottom {
-  from {transform:translateY(var(--wf-slide-distance,14px));opacity:var(--wf-slide-opacity,.7);}
+  from {transform:translateY(12px);opacity:.74;}
   to {transform:translateY(0);opacity:1;}
 }

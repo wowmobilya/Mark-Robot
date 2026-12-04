@@ -134,14 +134,16 @@ test('the Mark Chat attachment menu edits the open room and saves through chat.d
   await page.evaluate(()=>{
     const me={id:crypto.randomUUID(),name:'عضو',role:'owner'};
     const room={id:crypto.randomUUID(),name:'غرفة التجربة',kind:'group',role:'owner'};
-    window.scopedWrites={roomId:room.id,drafts:[],sends:[]};
+    const second={...room,id:crypto.randomUUID(),name:'غرفة ثانية'};
+    window.scopedWrites={roomId:room.id,secondRoom:second.id,drafts:[],sends:[]};
+    window.WFNativeChatAdapter={mount(options){window.switchChatRoom=options.open;return {dispose(){}};}};
     WFChat.mount({lang:'ar',container:document.getElementById('chat'),params:{roomId:room.id},api:{
       can:()=>true,getSession:()=>({authenticated:true,userId:me.id,currentAccount:me}),
       localComposer:{get:async()=>null,put:async()=>true},
       async request(action,payload){
         if(action==='chat.init')return {me};
-        if(action==='chat.rooms')return {rooms:[room]};
-        if(action==='chat.feed')return {messages:[],prefs:{draftRevision:'1',draft:'أولاً\nثانياً'}};
+        if(action==='chat.rooms')return {rooms:[room,second]};
+        if(action==='chat.feed')return {messages:[],prefs:{draftRevision:'1',draft:payload.roomId===room.id?'أولاً\nثانياً':'الغرفة الثانية'}};
         if(action==='chat.draft'){scopedWrites.drafts.push(payload);return {saved:true,draftRevision:'2'};}
         if(action==='chat.send')scopedWrites.sends.push(payload);
         return {};
@@ -159,4 +161,11 @@ test('the Mark Chat attachment menu edits the open room and saves through chat.d
   assert.equal(await field.inputValue(),formatted);
   await page.waitForFunction(text=>scopedWrites.drafts.some(row=>row.text===text&&row.roomId===scopedWrites.roomId),formatted);
   assert.equal(await page.evaluate(()=>scopedWrites.sends.length),0);
+  await page.locator('.wf-chat-attachments > summary').tap();
+  await page.getByRole('button',{name:'أدوات الكتابة',exact:true}).tap();
+  const oldTools=page.getByRole('dialog',{name:'أدوات الكتابة'});
+  await oldTools.waitFor();
+  await page.evaluate(()=>switchChatRoom(scopedWrites.secondRoom));
+  await oldTools.waitFor({state:'hidden'});
+  assert.equal(await field.inputValue(),'الغرفة الثانية');
 });

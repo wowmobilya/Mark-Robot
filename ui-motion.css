@@ -146,12 +146,20 @@
    transition:border-color 140ms ease,background-color 140ms ease;
  }
  html:not([data-wf-motion="reduced"]) :where(.page,.platform-page,#sidebar,.platform-side-drawer,dialog,.modal,.wf-share-panel)
+   :where(button.btn,.wf-product-profile-link,.wf-group-toggle) {
+   transition:translate 125ms var(--wf-turn-ease),scale 125ms var(--wf-turn-ease);
+ }
+ html:not([data-wf-motion="reduced"]) :where(.page,.platform-page,#sidebar,.platform-side-drawer,dialog,.modal,.wf-share-panel)
    :where(button.btn:not(:disabled):active,.wf-product-profile-link:not(:disabled):active,.wf-group-toggle:not(:disabled):active) {
+   translate:0 1px;
    scale:.98;
-   transition:scale 110ms var(--wf-turn-ease);
  }
 }
 @media screen {
+ :where(.page,.platform-page,#sidebar,.platform-side-drawer,dialog,.modal,.wf-share-panel)
+   :where(button.btn,.wf-product-profile-link,.wf-group-toggle) {
+   box-shadow:0 2px 0 color-mix(in srgb,currentColor 16%,transparent),0 3px 7px rgb(12 30 39 / 8%);
+ }
  :where(.page,.platform-page,#sidebar,.platform-side-drawer,dialog,.modal,.wf-share-panel) :where(button,input,select,textarea):focus-visible {
    outline:2px solid var(--ui-accent,var(--brand-primary,#3f7c94));
    outline-offset:2px;

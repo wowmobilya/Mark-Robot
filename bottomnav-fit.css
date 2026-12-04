@@ -6,3 +6,42 @@
  html body #bottomNav .bnav-btn {min-width:0;flex:1 1 0;box-sizing:border-box}
  html body #bottomNav #bnavCircle {box-sizing:border-box;max-width:48px;transform-origin:center}
 }
+
+@media screen {
+ /* Owned controls stay with Settings and with the scanner's price chooser.
+    A separate overlay, drawer or keyboard takes focus above the other docks. */
+ html:root:is(.wf-mobile-menu-open,.wf-touch-keyboard-open,[data-wf-dock-keyboard]) body :is(#bottomNav,#wfContextNav),
+ html:root body:has(:is(dialog[open]:modal:not(#wfSettingsDialog),.modal-ov.open,.deliver-modal-ov.open,
+   .delete-modal-ov.open,.wf-restore-ov.open,#wfUnifiedShareOverlay.open):not([hidden]):not([aria-hidden=true])) :is(#bottomNav,#wfContextNav),
+ html:root body:has(#wfSettingsDialog[open]) :is(#bottomNav:not(#wfSettingsDialog #bottomNav),#wfContextNav) {
+   --wf-dock-covered:1;
+   visibility:hidden!important;
+   pointer-events:none!important;
+ }
+ html body :is(#bottomNav,#wfContextNav) [hidden] {pointer-events:none!important;}
+}
+
+@media screen and (max-width:1024px) {
+ html:root body #bottomNav[data-task-mode=context] {
+   padding-left:max(2px,env(safe-area-inset-left,0px))!important;
+   padding-right:max(2px,env(safe-area-inset-right,0px))!important;
+ }
+ html:root body #bottomNav[data-task-mode=context] .bottom-nav-bg::before {
+   box-shadow:inset 0 1px var(--border)!important;
+ }
+ html:root:has(#bottomNav[data-task-mode=context] > .bnav-btn:not([hidden]):not([data-wf-access-hidden])) {
+   scroll-padding-block-end:calc(92px + env(safe-area-inset-bottom,0px));
+ }
+ html:root body #bottomNav[data-task-mode=context] .bnav-btn:active {transform:none!important;}
+}
+
+@media screen and (max-width:1024px) and (prefers-reduced-motion:no-preference) {
+ html:root:not([data-wf-motion=reduced]) body #bottomNav[data-task-mode=context] :is(.bnav-icon,#bnavCircleIcon) {
+   transition:scale 135ms cubic-bezier(.2,.7,.3,1),translate 135ms cubic-bezier(.2,.7,.3,1)!important;
+ }
+ html:root:not([data-wf-motion=reduced]) body #bottomNav[data-task-mode=context] .bnav-btn:not(:disabled):active .bnav-icon,
+ html:root:not([data-wf-motion=reduced]) body #bottomNav[data-task-mode=context]:has(.bnav-active:not(:disabled):active) #bnavCircleIcon {
+   scale:.9;
+   translate:0 1px;
+ }
+}

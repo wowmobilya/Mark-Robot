@@ -25,6 +25,45 @@
  schedule();
 })();
 
+// Keep floating navigation out of the keyboard and out of active overlays.
+(() => {
+  'use strict';
+  if(typeof document.addEventListener!=='function')return;
+  const root=document.documentElement,view=window.visualViewport;
+  const compact=window.matchMedia('(max-width:1024px)');
+  const touch=()=>window.navigator.maxTouchPoints>0||window.matchMedia('(pointer:coarse)').matches;
+  const editor='textarea,input:not([type=button],[type=submit],[type=reset],[type=checkbox],[type=radio],[type=file],[type=range],[type=color],[type=date],[type=time],[type=month],[type=week],[type=hidden]),[contenteditable]:not([contenteditable=false])';
+  let frame=0,lastWidth=0,fullHeight=0;
+  function syncKeyboard(){
+    frame=0;
+    const width=root.clientWidth,height=Math.max(root.clientHeight,window.innerHeight);
+    if(width!==lastWidth){lastWidth=width;fullHeight=height;}
+    const focused=document.activeElement?.closest(editor);
+    const editing=!!(focused&&!focused.disabled&&!focused.readOnly&&focused.inputMode!=='none');
+    const scaleIsNormal=!view||Math.abs(view.scale-1)<.015;
+    if(!editing&&(!view||height-view.height<80))fullHeight=height;
+    const lostHeight=Math.max(fullHeight,height)-(view?.height||height);
+    const covered=!!view&&compact.matches&&touch()&&scaleIsNormal&&
+      (editing||root.hasAttribute('data-wf-dock-keyboard'))&&lostHeight>=Math.max(120,fullHeight*.2);
+    root.toggleAttribute('data-wf-dock-keyboard',covered);
+  }
+  function schedule(){if(!frame)frame=requestAnimationFrame(syncKeyboard);}
+  document.addEventListener('focusin',schedule);
+  document.addEventListener('focusout',schedule);
+  window.addEventListener('resize',schedule,{passive:true});
+  view?.addEventListener('resize',schedule,{passive:true});
+  compact.addEventListener('change',schedule);
+  schedule();
+
+  // A retained click from a closing touch gesture must not select a page behind it.
+  document.addEventListener('click',event=>{
+    const dock=event.target.closest?.('#bottomNav,#wfContextNav');
+    if(dock&&getComputedStyle(dock).getPropertyValue('--wf-dock-covered').trim()==='1'){
+      event.preventDefault();event.stopImmediatePropagation();
+    }
+  },true);
+})();
+
 // Check for a published release when the installed app returns to the dashboard.
 if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
   function startReleaseFallback() {

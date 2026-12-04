@@ -643,8 +643,6 @@
   @media (prefers-reduced-motion: no-preference) {
     html:not([data-wf-motion="reduced"]) body :is(#pdfModal, #printOptionsModal).open > .modal,
     html:not([data-wf-motion="reduced"]) body #wfUnifiedShareOverlay.open > .wf-share-panel {
-      --wf-slide-distance:12px;
-      --wf-slide-opacity:.76;
       animation: wf-slide-in-bottom .19s var(--wf-turn-ease, ease-out) !important;
     }
   }

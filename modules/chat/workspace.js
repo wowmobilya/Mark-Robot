@@ -464,7 +464,7 @@
     viewport?.addEventListener('resize',fitKeyboard);viewport?.addEventListener('scroll',fitKeyboard);
     app.addEventListener('focusin',fitKeyboard);app.addEventListener('focusout',()=>queueMicrotask(fitKeyboard));
     root.addEventListener('resize',fitDraft);
-    function closeDialogs(){reader?.close();cloudBot?.close();companyPanel?.close();workPanel?.close();smartPanel?.close();settingsPanel?.close();for(const d of container.querySelectorAll('dialog[open]'))d.close();}
+    function closeDialogs(){draftTools?.close();reader?.close();cloudBot?.close();companyPanel?.close();workPanel?.close();smartPanel?.close();settingsPanel?.close();for(const d of container.querySelectorAll('dialog[open]'))d.close();}
     let screenMotion;
     function showScreen(value){
       for(const group of app.querySelectorAll('.wf-chat-more-tools[open]'))group.open=false;
@@ -785,7 +785,7 @@
     function leaveRoom(flush=true,{switching=false,returnFocus=false}={}){
       const previousRoom=room?.id;
       if(flush)rememberRoom();
-      reader?.close();matchId=null;
+      draftTools?.close();reader?.close();matchId=null;
       chatLocation?.close();
       for(const d of boundDialogs.keys())d.close();boundDialogs.clear();
       production?.permissionsChanged?.();voiceNotes?.sync([],null);voiceNotes?.clearDraft?.();

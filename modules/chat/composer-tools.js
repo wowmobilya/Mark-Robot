@@ -215,10 +215,15 @@
       if(event.isComposing||event.repeat||!(event.ctrlKey||event.metaKey)||event.altKey||!event.shiftKey||event.code!=='KeyE')return;
       if(open())event.preventDefault();
     }
+    function close(){
+      const previous=panel;
+      panel=null;
+      if(previous?.open)previous.close();
+    }
     draft.addEventListener('keydown',shortcut);
-    return {label:()=>t('title'),open,dispose(){
+    return {label:()=>t('title'),open,close,dispose(){
       draft.removeEventListener('keydown',shortcut);
-      if(panel?.open)panel.close();
+      close();
     }};
   }
 

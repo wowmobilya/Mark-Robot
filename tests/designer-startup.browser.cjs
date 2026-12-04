@@ -90,6 +90,26 @@ test('a failed Studio request keeps legacy controls hidden and retry opens the o
   assert.ok(denied>=1&&succeeded>=1);
 });
 
+test('a late successful Studio load recovers after offering Retry',async t=>{
+  let release;
+  const delay=new Promise(resolve=>{release=resolve;});
+  const page=await setup(t,{intercept:async(_route,url)=>{
+    if(!url.pathname.endsWith('/studio.js'))return false;
+    await delay;return false;
+  }});
+  t.after(release);
+  await page.addInitScript(()=>{
+    const schedule=window.setTimeout;
+    window.setTimeout=(handler,ms,...args)=>schedule(handler,ms===15000?200:ms,...args);
+  });
+  await page.goto(origin+entry,{waitUntil:'commit'});
+  const cover=page.locator('#designerStartup');
+  await cover.locator('#designerStartupRetry').waitFor();
+  release();
+  await cover.waitFor({state:'hidden'});
+  await page.locator('.studio-stage').waitFor();
+});
+
 test('Designer without JavaScript explains the requirement without exposing form controls',async t=>{
   const page=await setup(t,{javaScriptEnabled:false});
   await page.goto(origin+entry);
