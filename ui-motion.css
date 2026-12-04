@@ -1,15 +1,14 @@
-/* The smart card and workspace share one short tilt. Layout and focus update immediately. */
+/* Keep route changes quick and avoid transforming the entire workspace. */
 :root {
  --wf-turn-time:110ms;
- --wf-turn-depth:1100px;
- --wf-turn-angle:-28deg;
- --wf-turn-opacity:.52;
+ --wf-turn-opacity:.86;
+ --wf-panel-start:translateY(4px);
  --wf-turn-ease:cubic-bezier(.18,.72,.28,1);
  --wf-window-time:185ms;
  --wf-window-start:translateY(7px) scale(.96);
 }
 @keyframes wf-turn-in {
- from {opacity:var(--wf-turn-opacity);transform:perspective(var(--wf-turn-depth)) rotateX(var(--wf-turn-angle));}
+ from {opacity:var(--wf-turn-opacity);transform:var(--wf-panel-start);}
  to {opacity:1;transform:none;}
 }
 @keyframes wf-window-in {
@@ -20,15 +19,14 @@
  from {opacity:.7;translate:var(--wf-drawer-shift,-18px) 0;}
  to {opacity:1;translate:0 0;}
 }
-@keyframes wf-scroll-icon-in {
- from {opacity:.72;translate:0 3px;scale:.94;}
- to {opacity:1;translate:0 0;scale:1;}
+@keyframes wf-page-fade-in {
+ from {opacity:.94;}
+ to {opacity:1;}
 }
 
 @media screen and (prefers-reduced-motion:no-preference) {
- html:not([data-wf-motion="reduced"]) body :is(.page.active,.platform-page:not([hidden],#platform-page-settings),#sidebar.open > #wf-nav-main) {
-  transform-origin:50% min(50%, 12rem);
-  animation:wf-turn-in var(--wf-turn-time) var(--wf-turn-ease)!important;
+ html:not([data-wf-motion="reduced"]) body :is(.page.active,.platform-page:not([hidden],#platform-page-settings)) {
+  animation:wf-page-fade-in var(--wf-turn-time) ease-out!important;
  }
  html:not([data-wf-motion="reduced"]) body :is(
    .wf-business-details:not([hidden]),.wf-search-pane:not([hidden]),.wf-context-actions:not([hidden]),
@@ -37,17 +35,6 @@
  html:not([data-wf-motion="reduced"]) body :is(
    dialog[open]:not(.cad-room-viewer,.wf-designer-view,.wf-calling-panel,#wfSettingsDialog),.modal-ov.open > .modal
  ) {animation:wf-window-in var(--wf-window-time) var(--wf-turn-ease)!important;}
-
- @supports (animation-timeline:view()) {
-  html:not([data-wf-motion="reduced"]) body :is(
-   #sidebar .wf-group-icon svg,#sidebar .nav-icon svg,.wf-country-picker-choice .wf-country-picker-flag,
-   #wfHomeQuickTools .wf-quick-tool-icon svg
-  ) {
-   animation:wf-scroll-icon-in linear both;
-   animation-timeline:view(block);
-   animation-range:entry 5% cover 15%;
-  }
- }
 
  html:not([data-wf-motion="reduced"]) body :is(#wfSettingsDialog[open],#platform-page-settings:not([hidden])) {
   transform-origin:50% 0;
@@ -68,7 +55,7 @@
  @supports (transition-behavior:allow-discrete) {
   html:not([data-wf-motion="reduced"]) body #wfDevDialog {
    opacity:0;
-   transform:perspective(var(--wf-turn-depth)) rotateX(calc(-1 * var(--wf-turn-angle)));
+   transform:var(--wf-panel-start);
    transition:opacity var(--wf-turn-time) var(--wf-turn-ease),transform var(--wf-turn-time) var(--wf-turn-ease),
      display var(--wf-turn-time) allow-discrete,overlay var(--wf-turn-time) allow-discrete;
   }
@@ -109,7 +96,7 @@
   @starting-style {
    html:not([data-wf-motion="reduced"]) body #wfDevDialog[open] {
     opacity:var(--wf-turn-opacity);
-    transform:perspective(var(--wf-turn-depth)) rotateX(var(--wf-turn-angle));
+    transform:var(--wf-panel-start);
    }
    html:not([data-wf-motion="reduced"]) body .platform-side-drawer:not([hidden]) {
     opacity:.7;translate:var(--wf-drawer-shift,-18px) 0;

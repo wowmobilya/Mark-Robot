@@ -22,6 +22,7 @@
   let incomingCall,foregroundMessage,messagePreview,displayed,roomTimer,expiryTimer,roomRequest,openingAlert,scopeEpoch=0;
   const knownRooms=new Map(),readByRoom=new Map(),unsubscribes=[];
   const dismissed=new Set();
+  const openingChat=()=>busy||!!openingAlert;
   function currentScope(){
     const access=root.WFAccountAccess,local=access?.service?.getSnapshot?.(),actor=local?.currentAccount||access?.actor?.();
     if(!actor?.id||actor.status&&actor.status!=='active'||!access?.can?.('chat.view'))return '';
@@ -139,11 +140,11 @@
       if(Number.isFinite(displayed?.expiresAt))expiryTimer=setTimeout(draw,Math.min(2147483647,Math.max(1,displayed.expiresAt-now)));
     }else messagePreview=null;
     ui.showAlert(displayed?{kind:displayed.kind,name:displayed.name,excerpt:displayed.excerpt,
-      busy:openingAlert===displayed.key,open:openHomeAlert,dismiss:dismissHomeAlert}:null);
+      busy:openingChat(),open:openHomeAlert,dismiss:dismissHomeAlert}:null);
   }
   async function openHomeAlert(){
     const entry=displayed,expected=scope,epoch=scopeEpoch;
-    if(!entry||openingAlert||!homeAuthorized()||expected!==currentScope())return;
+    if(!entry||openingChat()||!homeAuthorized()||expected!==currentScope())return;
     openingAlert=entry.key;draw();
     try{
       let opened=false;
@@ -205,7 +206,7 @@
     },delay);
   }
   function draw(){
-    if(!alive||!button)return;syncScope();button.hidden=!scope;button.disabled=busy||!scope;
+    if(!alive||!button)return;syncScope();button.hidden=!scope;button.disabled=openingChat()||!scope;
     const atHome=onHome();
     if(atHome&&button.parentNode!==homeTools)homeTools.insertBefore(button,homeTools.querySelector('[data-quick-route="mark-designer"]'));
     else if(!atHome&&button.parentNode!==header)placeInHeader();
@@ -234,7 +235,7 @@
     drawHomeAlert(entries);scheduleRooms();
   }
   async function open(){
-    if(busy||!syncScope()||!root.WFModules?.open)return;const initial=scope;busy=true;draw();
+    if(openingChat()||!syncScope()||!root.WFModules?.open)return;const initial=scope;busy=true;draw();
     try{
       const missed=notices().find(item=>item.kind==='call.missed');
       if(missed&&root.WFPush?.openEntry){const opened=await root.WFPush.openEntry(missed.eventId);if(opened)return;}

@@ -483,19 +483,23 @@ test('sidebar shortcuts keep visible catalog icons beside translated labels and 
     window.wfBackupCloseRestoreModal?.();
   });
   const icons=[
-    ['#wfSidebarReleaseNotes','scroll-text'],
-    ['[data-settings-shortcut=website]','globe'],
-    ['[data-settings-shortcut=support]','message-circle']
+    ['#wfSidebarReleaseNotes','wfSidebarReleaseNotes'],
+    ['[data-settings-shortcut=website]','website'],
+    ['[data-settings-shortcut=support]','support']
   ],labels=new Map();
-  async function checkIcon(button,name){
-    const icon=button.locator('svg.lucide-'+name);
+  const iconSelector='svg.wf-mark-section-icon';
+  async function checkIcon(button,route){
+    const icon=button.locator(iconSelector);
     await icon.waitFor();
-    const actual=await icon.evaluate(svg=>{
+    const actual=await icon.evaluate((svg,key)=>{
+      const expected=document.createElement('template');
+      expected.innerHTML=WFMarkSectionIcons.svg(key);
       const r=svg.getBoundingClientRect(),parent=svg.closest('button').getBoundingClientRect(),style=getComputedStyle(svg);
       return {w:r.width,h:r.height,inside:r.left>=parent.left-1&&r.right<=parent.right+1,
-        visible:style.stroke===style.color&&Number(style.strokeWidth.replace('px',''))>0&&svg.getBBox().width>0};
-    });
-    assert.ok(actual.w>=18&&actual.w<=24&&actual.h===actual.w&&actual.inside&&actual.visible,JSON.stringify({name,actual}));
+        visible:style.stroke===style.color&&Number(style.strokeWidth.replace('px',''))>0&&svg.getBBox().width>0,
+        correct:svg.isEqualNode(expected.content.firstElementChild)};
+    },route);
+    assert.ok(actual.w>=18&&actual.w<=24&&actual.h===actual.w&&actual.inside&&actual.visible&&actual.correct,JSON.stringify({route,actual}));
   }
   for(const [width,height,language,theme] of [[320,640,'ar','dark'],[1440,900,'en','light'],[1440,900,'fr','dark']]){
     await page.setViewportSize({width,height});
@@ -508,7 +512,7 @@ test('sidebar shortcuts keep visible catalog icons beside translated labels and 
       const caption=(await row.locator(':scope > span').nth(1).innerText()).trim();
       assert.ok(caption&&caption!==labels.get(name),'Shortcut label changes with language');labels.set(name,caption);
       await page.locator('#wfSidebarSearchToggle').click();await search.fill(caption);
-      const hit=page.locator('#wfSearchResults button').filter({hasText:caption}).filter({has:page.locator('svg.lucide-'+name)}).first();
+      const hit=page.locator('#wfSearchResults button').filter({hasText:caption}).filter({has:page.locator(iconSelector)}).first();
       await checkIcon(hit,name);
       assert.ok((await hit.getAttribute('aria-label')).includes(caption));
       await search.press('Escape');

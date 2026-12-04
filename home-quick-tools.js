@@ -46,7 +46,7 @@
   let current;
   function closeHint(){clearTimeout(hideTimer);described=null;hint.hidden=true;hint.textContent='';}
   function displayHint(button){
-    if(button.hidden||current||!tools.contains(button))return;
+    if(button.hidden||!tools.contains(button))return;
     described=button;
     const descriptions=specialties[root.lang.split('-')[0]]||specialties.en;
     hint.hidden=false;
@@ -92,7 +92,6 @@
   function showAlert(value) {
     const restoreFocus=!value&&!alert.hidden&&alert.contains(document.activeElement);
     current=value;
-    if(value){cancelHold();closeHint();}
     if(value){
       const text=copy(), label=text[{message:3,audio:4,video:5}[value.kind]];
       if(alert.dataset.kind!==value.kind){alert.dataset.kind=value.kind;symbol.replaceChildren(icon(value.kind));}

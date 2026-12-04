@@ -19,6 +19,7 @@
     grid-row:2;
     position:relative;
     display:flex;
+    flex-wrap:wrap;
     min-inline-size:0;
     gap:clamp(5px,1.5vw,10px);
     padding:var(--wf-shortcut-padding);
@@ -88,10 +89,10 @@
     border-radius:var(--ui-control,12px);box-shadow:var(--shadow);font-size:.85rem;text-align:center;
     pointer-events:none;overflow-wrap:anywhere;
   }
-  #wfHomeQuickTools[data-quick-alert] > :is(#wfMarkChatButton,[data-quick-route]) {visibility:hidden}
   #wfHomeQuickTools .wf-home-tool-alert[hidden],#wfHomeQuickTools .wf-home-tool-alert [hidden] {display:none}
   #wfHomeQuickTools .wf-home-tool-alert:not([hidden]) {
-    position:absolute;inset:var(--wf-shortcut-padding);
+    flex:1 0 100%;
+    box-sizing:border-box;
     display:grid;grid-template-columns:minmax(0,1fr) 46px;align-items:center;gap:3px;
     min-inline-size:0;border:1px solid var(--wf-shortcut-edge);border-radius:calc(var(--ui-radius,16px) - 4px);
     background:var(--wf-shortcut-surface);

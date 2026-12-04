@@ -7,6 +7,12 @@ const tones={
 };
 const rgba=(hex)=>{const n=parseInt(hex.slice(1),16);return (255<<24)|((n&255)<<16)|(n&0xff00)|(n>>16);};
 for(const key of Object.keys(tones))tones[key]=tones[key].map(rgba);
+function paintedTones(part){
+  const color=part.faceColors?.top;
+  if(!/^#[0-9a-f]{6}$/i.test(color??''))return null;
+  const shade=color.slice(1).match(/../g).map(channel=>Math.round(parseInt(channel,16)*.78).toString(16).padStart(2,'0')).join('');
+  return [rgba(color),rgba('#'+shade)];
+}
 const edgeColor=rgba('#51655e');
 const filmBackground=rgba('#f3f4f1');
 
@@ -155,7 +161,7 @@ export function drawFurnitureThumbnail(canvas,core,parts){
   const shapes=parts.map(part=>{
     const pose=partPose(part),mirror=isMirror(core,part);
     return {
-      pose,mirror,colors:mirror?[glassEdge,glassEdge]:part.finish==='foam'?tones.upholstery:tones[part.finish]||tones.oak,
+      pose,mirror,colors:mirror?[glassEdge,glassEdge]:paintedTones(part)||(part.finish==='foam'?tones.upholstery:tones[part.finish]||tones.oak),
       project:compileFaceMesh(core.partVertices(part),part.thickness||18,pose)
     };
   });
@@ -172,6 +178,7 @@ export function createSeatingPreview({element,core}){
     paint(shapes,{yaw,pitch},element.clientWidth,element.clientHeight,Math.max(1.5,Math.min(2,window.devicePixelRatio||1)),scale,panX,panY);
     element.dataset.renderedParts=String(shapes.length);
     element.dataset.orbitAngle=String(yaw);
+    element.dataset.orbitElevation=String(pitch);
   }
   function schedule(){if(!frame&&!disposed)frame=requestAnimationFrame(draw);}
   function setParts(parts,stage){
@@ -182,7 +189,9 @@ export function createSeatingPreview({element,core}){
         Math.min(...vertices.map(v=>v[0]))+box.width/2,Math.min(...vertices.map(v=>v[1]))+box.height/2,part.thickness/2]);
       for(let i=0;i<3;i++)center[i]+=middle[i]/parts.length;
       const mirror=isMirror(core,part);
-      const colors=mirror?[glassEdge,glassEdge]:stage==='cover'&&part.finish==='foam'?tones.upholstery:tones[part.finish]||(part.fabrication===false?tones.upholstery:tones.oak);
+      const fabric=stage===undefined||stage==='full'||stage==='cover'?paintedTones(part):null;
+      const colors=mirror?[glassEdge,glassEdge]:fabric||(stage==='cover'&&part.finish==='foam'?tones.upholstery:
+        tones[part.finish]||(part.fabrication===false?tones.upholstery:tones.oak));
       return {colors,mirror,part,vertices,pose,middle,center,stage,project(camera,distance=separation){
         const faces=projectMesh(camera);
         if(!stage||!distance)return faces;
@@ -202,6 +211,7 @@ export function createSeatingPreview({element,core}){
   function zoom(factor){scale=Math.min(4,Math.max(.45,scale*factor));schedule();}
   function orbit(dx,dy){yaw+=dx;pitch=Math.max(-1.24,Math.min(1.24,pitch+dy));schedule();}
   function fit(){yaw=2.65;pitch=.46;scale=1;panX=panY=0;schedule();}
+  function top(){yaw=0;pitch=Math.PI/2;scale=1;panX=panY=0;schedule();}
   const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
   function down(e){
     if(e.button!==0||pointers.size>=2)return;
@@ -262,5 +272,5 @@ export function createSeatingPreview({element,core}){
     const framing={center,zoom:.90*Math.min(canvas.width/Math.max(w,1),canvas.height/Math.max(h,1))};
     return (fraction,visible)=>paintVideo(visible?pieces.filter((_,index)=>visible.has(index)):pieces,{yaw:start+fraction*Math.PI*2,pitch:elevation},canvas.width,canvas.height,1,1,0,0,framing);
   }
-  return {setParts,setSeparation,zoom,fit,orbit,destroy,catalogScene,turntableFrames};
+  return {setParts,setSeparation,zoom,fit,top,orbit,destroy,catalogScene,turntableFrames};
 }

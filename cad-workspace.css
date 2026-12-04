@@ -1929,6 +1929,16 @@ html[data-wf-motion="reduced"] .wf-cad > .cad-tool-morph { display: none; }
 .wf-cad .cad-seating-config[open] { background:var(--card,#fff); }
 .wf-cad .cad-seating-config .cad-seating-page { display:grid; align-content:start; gap:8px; min-inline-size:0; }
 .wf-cad .cad-seating-config .cad-seating-preview-options { display:grid; align-content:start; gap:8px; min-inline-size:0; }
+.wf-cad .cad-seating-config .cad-seating-production {
+  display:grid; gap:8px; min-inline-size:0; padding:10px;
+  border:1px solid var(--cad-rule); border-radius:var(--ui-radius,16px);
+  background:var(--cad-canvas,var(--card,#fff));
+}
+.wf-cad .cad-seating-production :is(h4,p,.cad-tools) { margin:0; }
+.wf-cad .cad-seating-production .cad-button { min-block-size:44px; white-space:normal; }
+.wf-cad .cad-seating-workbench .cad-sofa-plan [data-sofa-component=pillow] {
+  fill:var(--cad-draft-accent,#3f7c94); stroke:var(--cad-rule); stroke-width:1;
+}
 .wf-cad .cad-seating-config .cad-seating-preview-tools { margin:0; gap:6px; }
 .wf-cad .cad-seating-config .cad-seating-preview-tools .cad-button { min-block-size:44px; }
 

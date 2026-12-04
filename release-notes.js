@@ -548,6 +548,24 @@
     ['The dashboard loads drawing tools when you open CAD. You can retry if the first load fails.','تحمّل لوحة التحكم أدوات الرسم عند فتح كاد، ويمكنك إعادة المحاولة إذا انقطع التحميل.','Çizim araçları CAD açıldığında yüklenir. Yükleme başarısız olursa yeniden deneyebilirsiniz.','Les outils de dessin se chargent à l’ouverture de la CAO. Vous pouvez réessayer en cas d’échec.','Инструменты загружаются при открытии CAD. При сбое загрузку можно повторить.']
   ];
   const releases={
+    '469':{
+      main:{
+        intro:['Stable home shortcuts, smoother navigation and a new Mark CAD sofa suite.','اختصارات ثابتة وانتقال أخف وطقم كنب جديد في مارك كاد.','Sabit kısayollar, daha akıcı gezinme ve Mark CAD’de yeni koltuk takımı.','Raccourcis stables, navigation fluide et nouveau salon dans Mark CAD.','Стабильные ярлыки, плавная навигация и новый комплект в Марк КАД.'],
+        entries:[
+          ['Mark Chat stays in place','مارك شات ثابت في مكانه','Mark Chat yerinde kalır','Mark Chat reste en place','Марк Чат остаётся на месте'],
+          ['Home alerts appear below the shortcuts. The sidebar has clearer controls and pages use a lighter transition.','تظهر التنبيهات تحت الاختصارات، وتأتي القائمة الجانبية بأزرار أوضح وانتقال أخف بين الشاشات.','Bildirimler kısayolların altında görünür. Kenar menüsü daha anlaşılır, geçişler daha hafiftir.','Les alertes s’affichent sous les raccourcis. Le menu est plus lisible et les transitions sont plus légères.','Уведомления появляются под ярлыками. Боковое меню стало понятнее, а переходы легче.'],
+          ['Modern sofa suite for the workshop','طقم كنب مودرن للورشة','Atölye için modern koltuk takımı','Salon moderne pour l’atelier','Современный комплект для мастерской'],
+          ['Start with an editable suite, choose a fabric preview and cushions, then open the top view, cut list, sheet layout and assembly stages.','ابدأ بطقم قابل للتعديل، واختر معاينة القماش والمخدات، ثم افتح العرض العلوي وقائمة القص وتوزيع الألواح ومراحل التجميع.','Düzenlenebilir bir takımla başlayın, kumaşı ve minderleri seçin, üst görünümü ve üretim adımlarını açın.','Ajustez le salon, choisissez le tissu et les coussins, puis ouvrez la vue de dessus, le débit et les étapes de montage.','Настройте комплект, выберите вид ткани и подушки, откройте вид сверху, список раскроя, раскладку и этапы сборки.']
+        ]
+      },
+      admin:{
+        intro:['Lighter page transitions and an updated CAD sofa workbench.','انتقال أخف بين الصفحات وتحديث أدوات الكنب في مارك كاد.','Daha hafif geçişler ve güncellenen CAD koltuk araçları.','Transitions allégées et atelier de canapé CAO actualisé.','Лёгкие переходы и обновлённые инструменты диванов в КАД.'],
+        entries:[
+          ['Sofa suite and production tools','طقم الكنب وأدوات التصنيع','Koltuk takımı ve üretim araçları','Salon et outils de fabrication','Комплект и инструменты производства'],
+          ['Open the modern seating template and review fabric, cushions, stock layout and assembly stages.','افتح قالب الكنب المودرن وراجع القماش والمخدات وتوزيع الألواح ومراحل التجميع.','Modern şablonu açın, kumaş, minderler, levha yerleşimi ve montaj adımlarını inceleyin.','Ouvrez le modèle moderne et vérifiez tissu, coussins, débit et montage.','Откройте современный шаблон и проверьте ткань, подушки, раскладку и сборку.']
+        ]
+      }
+    },
     '468':{
       main:{
         intro:['Photos in Mark Personal are easier to prepare and save.','اختيار الصور وحفظها أسهل في مارك الشخصي.','Mark Kişisel’de fotoğraf hazırlamak ve kaydetmek daha kolay.','Préparer et enregistrer des photos devient plus simple dans Mark Personnel.','Фотографии в Личном Марке стало проще готовить и сохранять.'],

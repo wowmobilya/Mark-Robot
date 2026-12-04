@@ -2155,7 +2155,7 @@ test('inline seating preview orbits the current draft and cancels without adding
   assert.ok(Number(await canvas.getAttribute('data-rendered-parts'))<count);
   await chooseSeatingPage(p,'dimensions');
   await field(p,'sofaWidth').fill('0');
-  assert.equal(await canvas.getAttribute('data-rendered-parts'),'0');
+  await p.waitForFunction(()=>document.querySelector('dialog[open] .cad-seating-solid')?.dataset.renderedParts==='0');
   assert.equal(await dialog.locator('[data-cad-action=apply]').isDisabled(),true);
   await field(p,'sofaWidth').fill('2400');await chooseSeatingPage(p,'preview');await painted();
   await btn(p,'seatingPreview2').click();
@@ -2221,15 +2221,15 @@ test('editable seating suite applies numeric commands and exports each cut part'
   const arrangement=dialog.locator('.cad-suite-plan');
   const beforeClearance=await arrangement.locator('text').textContent();
   await field(p,'tableClearance').fill('615');
-  assert.notEqual(await arrangement.locator('text').textContent(),beforeClearance);
+  await p.waitForFunction(previous=>document.querySelector('dialog[open] .cad-suite-plan text')?.textContent!==previous,beforeClearance);
   assert.match(await arrangement.locator('text').textContent(),/٢٬٠٤٥|2045|2,045/);
   await chooseSeatingPage(p,'materials');
   const stock=dialog.locator('details').filter({has:p.locator('[data-cad-field=backFoam]')});
   await stock.locator('summary').click();
   await field(p,'backFoam').fill('160');
-  assert.equal(await dialog.locator('[data-cad-action=applySeating3d]').isDisabled(),true);
+  await p.waitForFunction(()=>document.querySelector('dialog[open] [data-cad-action=applySeating3d]').disabled);
   await field(p,'backFoam').fill('100');
-  assert.equal(await dialog.locator('[data-cad-action=applySeating3d]').isEnabled(),true);
+  await p.waitForFunction(()=>!document.querySelector('dialog[open] [data-cad-action=applySeating3d]').disabled);
   await chooseSeatingPage(p,'tools');
   await dialog.locator('details').filter({has:p.locator('[data-cad-field=seatingVoiceCommand]')}).locator('summary').click();
   await field(p,'seatingVoiceCommand').fill('العرض ٢٤٠ سم، المسافة ١٥ سم');
@@ -2603,6 +2603,41 @@ test('drawing focus and resizable tools keep the model visible across phone rota
   const after=await scene.boundingBox();assert.ok(Math.abs(before.y-after.y)<1);
   const zone=await tools.boundingBox();
   assert.ok(after.x+after.width<=zone.x+1||zone.x+zone.width<=after.x+1);
+});
+
+test('modern sofa suite creates a fabric preview, decorative cushions and a production handoff',async t=>{
+  const p=await fixture(t,{width:390,height:844});
+  await openSeatingFamily(p,'seatingSuite');
+  const dialog=p.locator('.cad-seating-config[open]');
+  await btn(dialog,'modernSofaSuite').click();
+  assert.equal(await field(p,'sofaWidth').inputValue(),'2340');
+  assert.equal(await field(p,'coffeeTable').inputValue(),'1');
+  assert.equal(await field(p,'sideTable').inputValue(),'2');
+  assert.equal(await dialog.locator('[data-sofa-component=pillow]').count(),2);
+  await chooseSeatingPage(p,'materials');
+  const upholstery=dialog.locator('details').filter({has:field(p,'throwPillowCount')});
+  await upholstery.locator('summary').click();
+  assert.equal(await field(p,'seatingFabric').inputValue(),'soft');
+  assert.equal(await field(p,'throwPillowCount').inputValue(),'2');
+  await field(p,'seatingFabric').selectOption('woven');
+  await p.waitForFunction(()=>document.querySelector('dialog[open] [data-sofa-component=seat]').style.fill==='rgb(135, 148, 127)');
+  await chooseSeatingPage(p,'tools');
+  const production=dialog.locator('.cad-seating-production');
+  assert.match(await production.innerText(),/Cut pieces/);
+  await btn(production,'cutSchedule').click();
+  assert.equal(await dialog.getAttribute('data-seating-page-active'),'materials');
+  assert.match(await dialog.locator('.cad-sofa-cut-list').innerText(),/2 × Decorative cushion blank/);
+  await chooseSeatingPage(p,'tools');
+  await btn(production,'seatingStages').click();
+  await p.waitForFunction(()=>Number(document.querySelector('dialog[open] .cad-seating-solid')?.dataset.renderedParts)>0);
+  await btn(dialog,'seatingTopView').click();
+  await p.waitForFunction(()=>Number(document.querySelector('dialog[open] .cad-seating-solid')?.dataset.orbitElevation)>1.55);
+  await chooseSeatingPage(p,'tools');
+  const [download]=await Promise.all([p.waitForEvent('download'),btn(dialog,'saveSeatingTemplate').click()]);
+  const model=JSON.parse(await require('node:fs/promises').readFile(await download.path(),'utf8'));
+  assert.equal(model.key,'seatingSuite');
+  assert.equal(model.dimensions.fabricPreview,'woven');
+  assert.equal(model.dimensions.throwPillows,2);
 });
 
 test('seating tools keep the preview while retrieving a public reference and exporting the actual assembly booklet',async t=>{

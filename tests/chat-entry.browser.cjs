@@ -69,7 +69,7 @@ test('Mark Chat header shortcut opens once, shows scoped message/missed-call ale
   }
 });
 
-test('dashboard alerts replace shortcuts only for an authorized incoming message or call',async t=>{
+test('dashboard alerts keep the launcher in place for messages and calls',async t=>{
   const browser=await (webKit?webkit:chromium).launch(webKit?{headless:true}:{executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true});t.after(()=>browser.close());
   const quickTools=source.match(/<div id="wfHomeQuickTools"[\s\S]*?<\/div>/)[0];
   for(const [width,lang,theme,motion] of [[320,'ar','dark','reduce'],[1366,'en','light','no-preference']]){
@@ -100,9 +100,11 @@ test('dashboard alerts replace shortcuts only for an authorized incoming message
       }};
       window.WFPush={getSnapshot:()=>({bound:f.bound,nativeRingtone:f.native,entries:f.entries}),subscribe:f.subscribe('push'),async openEntry(id){
         const entry=f.entries.find(row=>row.eventId===id);if(!entry||!f.allowed)return false;
+        if(f.pushHold)await f.pushHold;
         entry.read=true;f.emit('push');return WFModules.open('chat',entry.params);
       }};
-      window.WFModules={can:()=>f.allowed,open(id,params){
+      window.WFModules={can:()=>f.allowed,async open(id,params){
+        if(f.openHold)await f.openHold;
         if(!f.allowed)return false;
         f.opened.push({id,params});document.querySelector('#page-dashboard').classList.remove('active');document.querySelector('#page-chat').classList.add('active');
         if(params.callId)f.callView?.receiveInvitation(params);
@@ -148,10 +150,20 @@ test('dashboard alerts replace shortcuts only for an authorized incoming message
     assert.equal(await page.evaluate(()=>fixture.opened.pop()?.id),'chat');
     await page.evaluate(()=>fixture.back());await cad.waitFor();
     assert.equal(await page.evaluate(()=>fixture.requests.length),0);
-    const homeToolsHeight=await tools.evaluate(node=>node.offsetHeight);
+    const shortcutsBefore=await chat.boundingBox();
+    await chat.focus();
     await page.evaluate(()=>{fixture.add('5','نور','موعد مراجعة الطلب الساعة ١١ <img src=x>');fixture.emit('push');});
-    await alert.waitFor();assert.equal(await cad.isVisible(),false);assert.equal(await chat.isVisible(),false);
-    assert.equal(await tools.evaluate(node=>node.offsetHeight),homeToolsHeight,'switching to an alert keeps the row at the same height');
+    await alert.waitFor();assert.equal(await cad.isVisible(),true);assert.equal(await designer.isVisible(),true);
+    assert.deepEqual(await chat.boundingBox(),shortcutsBefore,'the chat shortcut does not move when an alert appears');
+    assert.equal(await chat.evaluate(node=>document.activeElement===node),true);
+    assert.equal(await chat.evaluate(node=>{
+      const rect=node.getBoundingClientRect();
+      return node.contains(document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2));
+    }),true,'the chat shortcut remains clickable');
+    assert.ok((await alert.boundingBox()).y>=shortcutsBefore.y+shortcutsBefore.height);
+    await page.keyboard.press('Shift+F10');
+    assert.equal(await hint.innerText(),purposes[0]);
+    await page.keyboard.press('Escape');
     assert.equal(await sender.innerText(),'نور');assert.match(await excerpt.innerText(),/موعد مراجعة الطلب/);assert.equal(await excerpt.locator('img').count(),0);
     assert.equal(await tools.evaluate(element=>element.scrollWidth<=element.clientWidth),true);
     assert.equal(await alert.evaluate(node=>getComputedStyle(node).animationName),motion==='reduce'?'none':'wf-home-tool-alert-in');
@@ -162,11 +174,27 @@ test('dashboard alerts replace shortcuts only for an authorized incoming message
     await page.evaluate(()=>{fixture.add('6','ريم','الرسم جاهز.');fixture.emit('push');});
     await page.waitForFunction(()=>document.querySelector('.wf-home-tool-alert-sender').textContent==='ريم');
     if(process.env.CHAT_SCREENSHOT_DIR)await tools.screenshot({path:path.join(process.env.CHAT_SCREENSHOT_DIR,'home-chat-alert-'+width+'.png')});
-    await show.click();assert.equal(await page.evaluate(()=>fixture.opened[0].params.messageId),'6');
+    await page.evaluate(()=>{fixture.pushHold=new Promise(resolve=>{fixture.releasePush=resolve;});});
+    await show.click();
+    assert.equal(await chat.isDisabled(),true,'the tile waits for an alert open to finish');
+    await chat.dispatchEvent('click');
+    assert.equal(await page.evaluate(()=>fixture.opened.length),0);
+    await page.evaluate(()=>{fixture.pushHold=null;fixture.releasePush();});
+    await page.waitForFunction(()=>fixture.opened[0]?.params.messageId==='6');
+    assert.equal(await page.evaluate(()=>fixture.opened.length),1);
     await page.evaluate(()=>fixture.back());await cad.waitFor();assert.equal(await alert.isVisible(),false);
+    assert.deepEqual(await chat.boundingBox(),shortcutsBefore,'the chat shortcut stays aligned after returning home');
     await page.evaluate(()=>{fixture.add('7','سامر','تم تعديل المقاس');fixture.emit('push');});
     await alert.waitFor();
-    await page.evaluate(()=>WFChatEntry.acknowledgeRead(fixture.session(),fixture.roomId,'7'));
+    await page.evaluate(()=>{fixture.openHold=new Promise(resolve=>{fixture.releaseOpen=resolve;});});
+    await chat.click();
+    assert.equal(await show.isDisabled(),true,'the alert waits for a tile open to finish');
+    await show.dispatchEvent('click');
+    assert.equal(await page.evaluate(()=>fixture.entries[0].read),undefined);
+    await page.evaluate(()=>{fixture.openHold=null;fixture.releaseOpen();});
+    await page.waitForFunction(()=>fixture.opened.length===2);
+    assert.equal(await page.evaluate(()=>fixture.opened[1].params),undefined);
+    await page.evaluate(()=>{fixture.back();WFChatEntry.acknowledgeRead(fixture.session(),fixture.roomId,'7');});
     await cad.waitFor();assert.equal(await alert.isVisible(),false);
     await page.evaluate(()=>{
       const f=fixture;
@@ -175,7 +203,7 @@ test('dashboard alerts replace shortcuts only for an authorized incoming message
       f.callView=WFChatCallUI.mount({container:document.body,api:{getSession:f.session,can:()=>f.allowed}});
       f.showCall(f.call);
     });
-    await alert.waitFor();assert.equal(await alert.getAttribute('data-kind'),'video');assert.equal(await sender.innerText(),'ياسمين');
+    await alert.waitFor();assert.deepEqual(await chat.boundingBox(),shortcutsBefore);assert.equal(await alert.getAttribute('data-kind'),'video');assert.equal(await sender.innerText(),'ياسمين');
     const callDialog=page.locator('dialog.wf-calling-panel');
     assert.equal(await callDialog.evaluate(node=>node.open),false,'the inline offer leaves the dashboard interactive');
     await page.clock.fastForward(11000);await cad.waitFor();assert.equal(await alert.isVisible(),false);
