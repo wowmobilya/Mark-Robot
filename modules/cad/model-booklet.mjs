@@ -12,6 +12,7 @@ const labels={
   quantity:['Quantity','الكمية','Adet','Quantité','Количество'],
   dimensions:['Profile dimensions','أبعاد المسقط','Profil ölçüleri','Dimensions du profil','Размеры профиля'],
   material:['Material','الخامة','Malzeme','Matériau','Материал'],
+  plan:['Top view','المسقط العلوي','Üst görünüş','Vue de dessus','Вид сверху'],
   error:['Could not save the PDF','تعذّر حفظ ملف PDF','PDF kaydedilemedi','Échec de l’enregistrement du PDF','Не удалось сохранить PDF']
 };
 const strings=lang=>Object.fromEntries(Object.entries(labels).map(([k,v])=>[k,v[Math.max(0,languages.indexOf(lang))]]));
@@ -29,6 +30,7 @@ export function extractParts(model,size){
 }
 export async function createBooklet({model,lang='en',size,notes=''}) {
   const t=strings(lang),rtl=lang==='ar',nf=new Intl.NumberFormat(lang,{maximumFractionDigits:3});
+  const measurements=value=>rtl?'\u2066'+value+'\u2069':value;
   const pages=[],canvas=document.createElement('canvas');canvas.width=900;canvas.height=1273;
   const g=canvas.getContext('2d'),edge=rtl?842:58;
   let y=0;
@@ -55,13 +57,31 @@ export async function createBooklet({model,lang='en',size,notes=''}) {
       if(row)line(row,bold);
     }
   }
+  function topView({polygons,left,top,width,depth}){
+    if(!(width>0&&depth>0&&polygons.length))return;
+    const scale=Math.min(740/width,290/depth),height=depth*scale;
+    if(y+height+90>1150){finish();start();}
+    paragraph(t.plan,true);
+    const originX=(900-width*scale)/2;
+    g.strokeStyle='#a8bbc0';g.lineWidth=2;
+    g.strokeRect(originX,y,width*scale,height);
+    for(const shape of polygons){
+      g.beginPath();
+      shape.forEach(([x,py],i)=>g[i?'lineTo':'moveTo'](originX+(x-left)*scale,y+(py-top)*scale));
+      g.closePath();g.fillStyle='#e4eeed';g.fill();g.strokeStyle='#315764';g.stroke();
+    }
+    y+=height+33;
+    paragraph(measurements(nf.format(width)+' × '+nf.format(depth)+' mm'));
+  }
   start();paragraph(model.name,true);
+  if(model.plan)topView(model.plan);
+  if(model.summary?.length)for(const item of model.summary)paragraph(item);
   const parts=extractParts(model,size);
   if(parts.length){y+=12;paragraph(t.parts,true);}
   for(const part of parts){
     paragraph(part.name,true);
-    if(Number.isFinite(part.width)&&Number.isFinite(part.height))paragraph(t.dimensions+' · '+nf.format(part.width)+' × '+nf.format(part.height)+' mm');
-    if(Number.isFinite(part.thickness))paragraph(t.thickness+' · '+nf.format(part.thickness)+' mm');
+    if(Number.isFinite(part.width)&&Number.isFinite(part.height))paragraph(t.dimensions+' · '+measurements(nf.format(part.width)+' × '+nf.format(part.height)+' mm'));
+    if(Number.isFinite(part.thickness))paragraph(t.thickness+' · '+measurements(nf.format(part.thickness)+' mm'));
     if(Number.isFinite(part.quantity))paragraph(t.quantity+' · '+nf.format(part.quantity));
     if(part.material)paragraph(t.material+' · '+part.material);
     y+=10;

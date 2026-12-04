@@ -1817,7 +1817,7 @@
           }
           apply.disabled=!model||project.parts.length+model.parts.length>core.limits.parts;
           findFit.disabled=!model;
-          save.disabled=exportFoam.disabled=!model;
+          save.disabled=exportFoam.disabled=booklet.disabled=!model;
           if(model&&apply.disabled)status.textContent=t('tooLarge');
           if(mode===3)preview?.setParts(model?.parts||[]);
           fabricPanel.update();
@@ -1856,6 +1856,41 @@
           }catch{status.textContent=t('tooLarge');}
         }
         const save=btn('arcSaveModel',()=>saveDraft(false)),exportFoam=btn('arcFoamDxf',()=>saveDraft(true));
+        let openingBooklet=false;
+        const booklet=btn('arcBooklet',async()=>{
+          if(openingBooklet||!guard())return;
+          draw();
+          if(!model)return;
+          const captured=model,values=settings();
+          const parts=new Map();
+          for(const part of captured.parts.filter(part=>part.finish==='foam')){
+            const key=JSON.stringify([part.name,core.partVertices(part),part.thickness,part.material]);
+            const row=parts.get(key);
+            if(row)row.quantity+=part.quantity;
+            else parts.set(key,{...part});
+          }
+          const summary=[];
+          const measurements=value=>lang==='ar'?'\u2066'+value+'\u2069':value;
+          for(const [kind,label] of kinds){
+            const unit=captured.units[kind];
+            if(!unit)continue;
+            const count=kind==='one'&&values.scope==='suite'?2:1;
+            summary.push(t(label)+' × '+pretty(count,0)+' · '+measurements(pretty(unit.width,0)+' × '+pretty(unit.depth,0)+' mm')+' · '
+              +t('arcRadius')+' '+pretty(unit.radius,0));
+          }
+          summary.push(t('arcSeatHeight')+' '+pretty(values.seatHeight,0)+' · '+t('arcBackHeight')+' '+pretty(values.backHeight,0));
+          summary.push(fabric.input.selectedOptions[0].textContent+' · '+wood.input.selectedOptions[0].textContent);
+          const bookletModel={name:t('arcSuite'),parts:[...parts.values()],summary,
+            plan:{...captured.roomBounds,polygons:curvedFloorPlan(core,captured.outlineParts).polygons},
+            assembly:['arcWorkshopFrame','arcWorkshopFoam','arcWorkshopFabric','arcWorkshopFinish'].map(t)};
+          const active=()=>dialog.open&&guard()&&!lifetime.signal.aborted;
+          openingBooklet=true;
+          try{
+            const {openBooklet}=await import('./modules/cad/model-booklet.mjs?v=477');
+            if(active()&&model===captured)openBooklet({model:bookletModel,lang,size:core.size,host:dialog,active});
+          }catch{if(active())status.textContent=t('previewUnavailable');}
+          finally{openingBooklet=false;}
+        });
         options.addEventListener('input',event=>{
           if(!event.target.matches('[data-cad-field]'))return;
           if(event.target===selectScope.input){
@@ -1865,7 +1900,7 @@
         });
         bar.append(topButton,solidButton,studio.previewButton,studio.button);
         presentation.append(bar,plan,canvas,metrics);layout.append(presentation,options);
-        actions.append(apply,save,exportFoam,stop);
+        actions.append(apply,save,exportFoam,booklet,stop);
         dialog.replaceChildren(title,el('p','cad-muted',t('arcReview')),layout,status,actions);
         dialog.addEventListener('close',()=>studio.cancel(),{once:true});
         rememberForm(dialog,'arcSuite',actions);
@@ -5448,7 +5483,7 @@
       files.append(btn('modelBooklet',async()=>{
         if(!beforeAction())return;
         const current=project;
-        const {openBooklet}=await import('./modules/cad/model-booklet.mjs?v=405');
+        const {openBooklet}=await import('./modules/cad/model-booklet.mjs?v=477');
         if(surface.isConnected&&current===project)openBooklet({model:current,lang,size:core.size,host:surface,active:()=>surface.isConnected&&current===project});
       }));
       cloudBox=el('div','cad-cloud');cloudBox.tabIndex=-1;

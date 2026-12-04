@@ -2753,6 +2753,41 @@ test('Arabic curved suite proposes room fit and changes dimensions only after ap
   assert.ok(await dialog.evaluate(node=>node.scrollWidth<=node.clientWidth+1));
 });
 
+test('curved suite workshop booklet downloads the edited dimensions, plan, foam list and sewing notes',async t=>{
+  const p=await fixture(t,{width:390,height:844,language:'ar',canvasRoute:true,drawerOpen:false});
+  for(const name of ['modules/cad/model-booklet.mjs','modules/gallery/exports.js']){
+    await p.route('**/'+name+'*',r=>r.fulfill({path:path.join(root,name),contentType:'text/javascript'}));
+  }
+  await p.evaluate(()=>{
+    window.bookletText=[];window.bookletPlans=0;
+    const ctx=CanvasRenderingContext2D.prototype,text=ctx.fillText,frame=ctx.strokeRect;
+    ctx.fillText=function(value,...args){
+      if(this.canvas.width===900&&this.canvas.height===1273)bookletText.push(value);
+      return text.call(this,value,...args);
+    };
+    ctx.strokeRect=function(...args){
+      if(this.canvas.width===900&&this.canvas.height===1273)bookletPlans++;
+      return frame.call(this,...args);
+    };
+  });
+  await p.locator('.cad-category-card[data-cad-category=sofa]').click();
+  await btn(p,'arcSuite').click();
+  await field(p,'arc-three-width').fill('3000');
+  await p.locator('[data-arc-fit=three]').click();
+  await btn(p,'arcBooklet').click();
+  const report=p.locator('dialog[data-model-booklet][open]');
+  await report.locator('textarea').fill('فحص النموذج التجريبي قبل بدء القص');
+  const [file]=await Promise.all([p.waitForEvent('download'),report.getByRole('button',{name:'تنزيل PDF'}).click()]);
+  const bytes=await require('node:fs/promises').readFile(await file.path());
+  assert.match(bytes.toString('latin1'),/^%PDF/);
+  const snapshot=await p.evaluate(()=>({lines:bookletText,plans:bookletPlans,expected:new Intl.NumberFormat('ar').format(3000)}));
+  assert.equal(snapshot.plans,1);
+  assert.ok(snapshot.lines.some(line=>line.includes('كنبة ثلاثية')&&line.includes(snapshot.expected)));
+  assert.ok(snapshot.lines.some(line=>line.includes('قماش')&&line.includes('نقشة')));
+  assert.ok(snapshot.lines.includes('فحص النموذج التجريبي قبل بدء القص'));
+  if(process.env.CURVED_BOOKLET_OUTPUT)await file.saveAs(process.env.CURVED_BOOKLET_OUTPUT);
+});
+
 test('seating tools keep the preview while retrieving a public reference and exporting the actual assembly booklet',async t=>{
   const p=await fixture(t,{width:390,height:844,language:'ar'});
   let searches=0;

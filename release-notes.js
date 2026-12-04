@@ -548,6 +548,22 @@
     ['The dashboard loads drawing tools when you open CAD. You can retry if the first load fails.','تحمّل لوحة التحكم أدوات الرسم عند فتح كاد، ويمكنك إعادة المحاولة إذا انقطع التحميل.','Çizim araçları CAD açıldığında yüklenir. Yükleme başarısız olursa yeniden deneyebilirsiniz.','Les outils de dessin se chargent à l’ouverture de la CAO. Vous pouvez réessayer en cas d’échec.','Инструменты загружаются при открытии CAD. При сбое загрузку можно повторить.']
   ];
   const releases={
+    '477':{
+      main:{
+        intro:['A workshop booklet for your curved suite.','كتيّب ورشة من مقاسات طقمك المنحني.','Kavisli takımınız için atölye kitapçığı.','Un livret d’atelier pour votre ensemble courbe.','Инструкция для мастерской по вашему комплекту.'],
+        entries:[
+          ['Workshop PDF for the current model','ملف PDF للورشة من النموذج الحالي','Mevcut model için atölye PDF’si','PDF d’atelier du modèle actuel','PDF мастерской для текущей модели'],
+          ['Download the edited dimensions, top view, cushion list and your workshop notes.','نزّل القياسات المعدّلة والمسقط العلوي وقائمة المخدات وملاحظاتك للورشة.','Düzenlenmiş ölçüleri, üst görünüşü, minder listesini ve atölye notlarını indirin.','Téléchargez les dimensions modifiées, la vue de dessus, la liste des coussins et vos notes d’atelier.','Скачайте изменённые размеры, вид сверху, перечень подушек и заметки для мастерской.']
+        ]
+      },
+      admin:{
+        intro:['Workshop PDF from the curved sofa editor.','ملف الورشة من محرّر الكنب المنحني.','Kavisli koltuk düzenleyicisinden atölye PDF’si.','PDF d’atelier depuis l’éditeur de canapés courbes.','PDF мастерской из редактора изогнутых диванов.'],
+        entries:[
+          ['Printable sofa preparation guide','دليل قابل للطباعة لتحضير الكنب','Yazdırılabilir koltuk hazırlık kılavuzu','Guide imprimable de préparation','Руководство по подготовке дивана для печати'],
+          ['The booklet records the selected sizes and provides steps for checking a workshop prototype.','يوثّق الكتيّب المقاسات المختارة وخطوات مراجعة النموذج الأولي في الورشة.','Kitapçık seçili ölçüleri ve atölye prototipini kontrol etme adımlarını kaydeder.','Le livret consigne les dimensions choisies et les étapes de vérification du prototype.','Руководство фиксирует выбранные размеры и этапы проверки прототипа в мастерской.']
+        ]
+      }
+    },
     '476':{
       main:{
         intro:['Keep sofa sizes with a better room orientation.','حافظ على قياسات الكنب بتغيير اتجاه التوزيع.','Yerleşim yönünü değiştirerek koltuk ölçülerini koruyun.','Préservez les dimensions avec une meilleure orientation.','Сохраните размеры диванов за счёт ориентации.'],
