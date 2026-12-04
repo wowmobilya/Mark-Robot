@@ -548,6 +548,24 @@
     ['The dashboard loads drawing tools when you open CAD. You can retry if the first load fails.','تحمّل لوحة التحكم أدوات الرسم عند فتح كاد، ويمكنك إعادة المحاولة إذا انقطع التحميل.','Çizim araçları CAD açıldığında yüklenir. Yükleme başarısız olursa yeniden deneyebilirsiniz.','Les outils de dessin se chargent à l’ouverture de la CAO. Vous pouvez réessayer en cas d’échec.','Инструменты загружаются при открытии CAD. При сбое загрузку можно повторить.']
   ];
   const releases={
+    '480':{
+      main:{
+        intro:['A lighter start outside the CAD workspace.','بداية أخف عند الدخول إلى التطبيق.','CAD dışında daha hafif başlangıç.','Un démarrage allégé hors de l’espace CAO.','Более лёгкий старт вне рабочей области САПР.'],
+        entries:[
+          ['Load drawing styles when Mark CAD opens','تحميل تنسيقات الرسم عند فتح مارك كاد','Çizim stilleri Mark CAD açıldığında yüklenir','Charger les styles en ouvrant Mark CAD','Загрузка стилей при открытии Марк КАД'],
+          ['The dashboard opens without loading drawing styles first. Mark CAD loads its interface before showing the canvas.','تفتح الرئيسية من دون انتظار تنسيقات الرسم. ويحمّل مارك كاد تنسيقاته قبل عرض لوحة الرسم.','Ana sayfa çizim stillerini beklemez. Mark CAD tuvali göstermeden önce kendi arayüzünü yükler.','L’accueil s’ouvre sans attendre les styles de dessin. Mark CAD charge son interface avant d’afficher la planche.','Главная открывается без ожидания стилей чертежа. Марк КАД загружает интерфейс перед отображением холста.'],
+          ['Drag the drawing tools smoothly','اسحب أدوات الرسم بسلاسة','Çizim araçlarını sorunsuz sürükleyin','Déplacez la palette de dessin sans accroc','Плавное перемещение панели инструментов'],
+          ['The drawing handle keeps following the pointer when moved between edges on WebKit.','يبقى مقبض أدوات الرسم متابعاً لحركة المؤشر عند نقله بين الحواف على WebKit.','WebKit’te çizim tutamacı kenarlar arasında taşınırken işaretçiyi izlemeye devam eder.','Sur WebKit, la poignée suit le pointeur quand on la déplace d’un bord à l’autre.','В WebKit ручка панели следует за указателем при переходе между краями.']
+        ]
+      },
+      admin:{
+        intro:['A lighter start for Mark Administration.','بداية أخف في إدارة مارك.','Mark Yönetim için daha hafif başlangıç.','Un démarrage allégé pour l’administration Mark.','Более лёгкий запуск администрирования Марк.'],
+        entries:[
+          ['Drawing styles on demand','تنسيقات الرسم عند الحاجة','Çizim stilleri gerektiğinde','Styles de dessin à la demande','Стили чертежа по требованию'],
+          ['The administration app loads CAD drawing styles when opening the workspace for an authorized company.','تحمّل إدارة مارك تنسيقات الرسم عند فتحه لشركة مصرح بها.','Yönetim uygulaması yetkili şirketin CAD alanı açıldığında çizim stillerini yükler.','L’administration charge les styles en ouvrant l’espace CAO d’une entreprise autorisée.','Приложение загружает стили при открытии САПР для авторизованной компании.']
+        ]
+      }
+    },
     '479':{
       main:{
         intro:['Return to an open Mark Personal session.','تابع جلسة مارك الشخصي بعد الرجوع للتطبيق.','Açık Mark Kişisel oturumuna dönün.','Reprenez une session Mark Personnel ouverte.','Вернитесь к открытой сессии Марк Личный.'],

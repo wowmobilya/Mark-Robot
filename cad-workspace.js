@@ -141,7 +141,7 @@
     const seatingFamilies=['sofaAssembly','bergere','sofaSet','seatingSuite','sofaFrame','sofa'];
     let seatingSession=null,lastSeatingFamily='sofaAssembly';
     const onCanvasRoute=!!host.closest('#page-cad');
-    let syncCommandStages,syncCanvasAction,advisorDialog,unmountShortcutGuide,unmountToolMotion;
+    let syncCommandStages,syncCanvasAction,advisorDialog,unmountShortcutGuide,unmountToolMotion,cancelDockTracking;
     let observer,unsubscribe,editGeneration=0,intersectionSnap=false,drawerOpen=null,treeOpen=true,materialsOpen=!onCanvasRoute,positionOpen=false;
     let cloudBox,cloudSaveAllowed=false,cloudOpenAllowed=false,cloudOperation=null,cloudRetry=null,cloudRetryRetired=false,cloudPage=null,cloudMessage='';
     const privateCopies=adapter.privateCopies;
@@ -5455,6 +5455,7 @@
     }
     function build(){
       cancelCategoryFlight?.();
+      cancelDockTracking?.();cancelDockTracking=null;
       unmountToolMotion?.();unmountToolMotion=null;
       unmountShortcutGuide?.();unmountShortcutGuide=null;
       advisorDialog?.close();advisorDialog=null;
@@ -5665,25 +5666,33 @@
           if(!event.isPrimary||event.button!==0||drag)return;
           const rect=toolHandle.getBoundingClientRect();
           ignoreDragClick=false;
+          const tracking=new AbortController(),events={capture:true,signal:tracking.signal};
           drag={id:event.pointerId,x:event.clientX,y:event.clientY,moved:false,w:rect.width,h:rect.height,
-            grabX:event.clientX-rect.left,grabY:event.clientY-rect.top};
+            grabX:event.clientX-rect.left,grabY:event.clientY-rect.top,tracking};
+          // WebKit can start a native drag from the drawing beneath a moving handle.
+          document.addEventListener('dragstart',event=>event.preventDefault(),events);
+          root.addEventListener('blur',cancel,{signal:tracking.signal});
           toolHandle.setPointerCapture(event.pointerId);
         });
         toolHandle.addEventListener('pointermove',follow);
         function finish(event,cancelled){
           if(!drag||event.pointerId!==drag.id)return;
           if(!cancelled)follow(event);
-          if(drag.moved){
+          const completed=drag;drag=null;
+          completed.tracking.abort();
+          if(toolHandle.hasPointerCapture(event.pointerId))toolHandle.releasePointerCapture(event.pointerId);
+          if(completed.moved){
             const from=toolHandle.getBoundingClientRect();
             ignoreDragClick=true;
             if(!cancelled){
-              positionDock(drag.edge,drag.ratio);
-              try{localStorage.setItem(pref,JSON.stringify({edge:drag.edge,ratio:drag.ratio}));}catch{}
+              positionDock(completed.edge,completed.ratio);
+              try{localStorage.setItem(pref,JSON.stringify({edge:completed.edge,ratio:completed.ratio}));}catch{}
             }
             settle(from);
           }
-          drag=null;
         }
+        function cancel(){if(drag)finish({pointerId:drag.id},true);}
+        cancelDockTracking=()=>{cancel();snapMotion?.cancel();};
         toolHandle.addEventListener('pointerup',e=>finish(e,false));
         toolHandle.addEventListener('pointercancel',e=>finish(e,true));
         toolHandle.addEventListener('lostpointercapture',e=>finish(e,true));
@@ -6036,6 +6045,7 @@
       if(seatingKey){openSeatingWorkbench(seatingKey);if(seatingSession)seatingSession.visits=visits;}
     }
     function dispose(){
+      cancelDockTracking?.();cancelDockTracking=null;
       cancelCategoryFlight?.();
       unmountToolMotion?.();unmountToolMotion=null;
       unmountShortcutGuide?.();unmountShortcutGuide=null;

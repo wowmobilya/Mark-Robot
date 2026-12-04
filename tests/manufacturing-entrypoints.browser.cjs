@@ -3,13 +3,17 @@ const {test}=require('node:test'),assert=require('node:assert/strict'),path=requ
 const {chromium,webkit}=require('playwright');
 const root=path.resolve(__dirname,'..'),a='11111111-1111-4111-8111-111111111111',b='22222222-2222-4222-8222-222222222222';
 const common=['workflow-core.js','workflow-materials-core.js','workflow-copy.js','workflow-editor.js','workflow-operations-ui.js','workflow-workspace.js','cad-core.js','cad-recipe-core.js','cad-copy.js','cad-workspace.js'];
-const style=['ui-identity.css','workflow-workspace.css','cad-workspace.css','operations-workspace.css','platform/dashboard.css','platform/manufacturing-control.css','platform/home-command-center.css'];
+const cadStyles=['cad-workspace.css','cad-photo-ui.css','cad-vector-ui.css'];
+const style=['ui-identity.css','workflow-workspace.css',...cadStyles,'operations-workspace.css','platform/dashboard.css','platform/manufacturing-control.css','platform/home-command-center.css'];
 async function fixture(t,{platform=false,hash,width=390,lazyCad=false}={}){
  const shell=lazyCad?await require('node:fs/promises').readFile(path.join(root,'index.html'),'utf8'):'';
  const runtimeTags=lazyCad?shell.match(/<template id="cad-runtime-scripts">[\s\S]*?<\/template>/)[0]:'';
+ const routeChrome=lazyCad?shell.match(/<style id="cad-route-chrome">[\s\S]*?<\/style>/)[0]:'';
  const startup=lazyCad?common.filter(file=>!file.startsWith('cad-')):common;
  const engine=process.env.BROWSER_ENGINE==='webkit'?webkit:chromium,browser=await engine.launch(engine===chromium?{executablePath:process.env.CHROMIUM_PATH}:{});t.after(()=>browser.close());
- const page=await browser.newPage({viewport:{width,height:900},hasTouch:true}),errors=[],calls=[];page.on('pageerror',e=>errors.push(e.message));t.after(()=>assert.deepEqual(errors,[]));
+ const page=await browser.newPage({viewport:{width,height:900},hasTouch:true}),errors=[],calls=[],assets=new Map();
+ page.on('pageerror',e=>errors.push(e.message));t.after(()=>assert.deepEqual(errors,[]));
+ page.on('request',request=>{const filename=new URL(request.url()).pathname.slice(1);assets.set(filename,(assets.get(filename)||0)+1);});
  page.setDefaultTimeout(8000);
  const state={hold:null,pending:null,denied:false,statusDenied:false,statusUnavailable:false,listUnavailable:false,listDenied:false,listHold:false,listPending:[],listName:'Company A'};
  await page.addInitScript(({platform,a})=>{
@@ -51,14 +55,14 @@ async function fixture(t,{platform=false,hash,width=390,lazyCad=false}={}){
   }
   if(file.endsWith('wow-cloud-config.js'))return route.fulfill({contentType:'application/javascript',body:"window.WOW_CLOUD_CONFIG={workspaceId:'home',endpoint:'/service',publishableKey:'fixture'}"});
   if(file==='platform/'&&platform)return route.fulfill({path:path.join(root,'platform/index.html'),contentType:'text/html; charset=utf-8'});
-  if(!file&&!platform)return route.fulfill({contentType:'text/html; charset=utf-8',body:'<!doctype html><html lang="en" data-wf-account-state="ready"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+style.filter(s=>!s.startsWith('platform')).map(s=>'<link rel="stylesheet" href="/'+s+'">').join('')+'<style>.page:not(.active){display:none}body{margin:0}</style></head><body><nav class="navbar">Navigation</nav><nav id="bottomNav">Bottom</nav><aside class="sidebar"><nav id="wf-nav-main"></nav></aside><main id="mainContent"><section class="page active" id="page-dashboard"></section></main>'+runtimeTags+['accounts-policy.js','operations-workspace.js',...startup,'cad-entry.js'].map(s=>'<script src="/'+s+'"></script>').join('')+'</body></html>'});
+  if(!file&&!platform)return route.fulfill({contentType:'text/html; charset=utf-8',body:'<!doctype html><html lang="en" data-wf-account-state="ready"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+style.filter(s=>!s.startsWith('platform')&&(!lazyCad||!cadStyles.includes(s))).map(s=>'<link rel="stylesheet" href="/'+s+'">').join('')+routeChrome+'<style>.page:not(.active){display:none}body{margin:0}</style>'+runtimeTags+'</head><body><nav class="navbar">Navigation</nav><nav id="bottomNav">Bottom</nav><aside class="sidebar"><nav id="wf-nav-main"></nav></aside><main id="mainContent"><section class="page active" id="page-dashboard"></section></main>'+['accounts-policy.js','operations-workspace.js',...startup,'cad-entry.js'].map(s=>'<script src="/'+s+'"></script>').join('')+'</body></html>'});
   if([...common,...style,'cad-cloud.js','accounts-policy.js','operations-workspace.js','cad-entry.js','platform/dashboard.js','platform/manufacturing-control.js','assets/mark-face.svg'].includes(file))return route.fulfill({path:path.join(root,file)});
   if(['cad-face-sketch.mjs','cad-materials.mjs','cad-assembly-tools.mjs','modules/cad/runtime-loader.mjs'].includes(file))return route.fulfill({path:path.join(root,file),contentType:'text/javascript'});
   return route.abort();
  });
  await page.goto('https://manufacturing-entry.fixture.invalid/'+(platform?'platform/':'')+(hash||'#dashboard'));
  if(platform){await page.locator('#lang').selectOption('en');await page.getByLabel('Founder username').fill('fixture');await page.getByLabel('Password',{exact:true}).fill('synthetic-password');await page.getByRole('button',{name:'Sign in',exact:true}).click();await page.locator('.platform-account-bar').waitFor();}
- return {page,calls,state};
+ return {page,calls,state,assets};
 }
 const cad=(p,key)=>p.locator('[data-cad-action="'+key+'"]');
 test('company and founder open the local React Native shortcut guide and invoke the original pan command',async t=>{
@@ -114,6 +118,35 @@ test('CAD runtime stays off the dashboard and retries a failed dependency on dem
  await retry.click();await page.locator('.cad-category-card[data-cad-category=sofa]').waitFor();
  assert.equal(counts.get('cad-core.js'),1);assert.equal(counts.get('cad-copy.js'),2);
  await openCommands(page);await cad(page,'panel').click();await page.locator('.cad-board [data-cad-shape=panel]').waitFor();
+});
+test('CAD styles stay off the company and founder start screens and retry before mounting a drawing',async t=>{
+ for(const platform of [false,true]){
+  const {page,assets}=await fixture(t,{platform,lazyCad:!platform,hash:platform?'#manufacturing':'#dashboard'});
+  assert.ok(cadStyles.every(name=>!assets.has(name)));
+  await page.route('**/cad-workspace.css*',route=>route.abort(),{times:1});
+  if(platform){
+   await page.getByLabel('Company',{exact:true}).selectOption(a);
+   await page.getByRole('button',{name:'Mark CAD',exact:true}).click();
+  }else await page.locator('[data-page="cad"]').click();
+  const retry=page.getByRole('button',{name:'Retry',exact:true});
+  await retry.waitFor();
+  assert.equal(await page.locator('.cad-board').count(),0);
+  if(!platform){
+   assert.equal(await page.locator('.navbar').isVisible(),false);
+   assert.equal(await page.locator('#bottomNav').isVisible(),false);
+   assert.equal(await page.locator('.sidebar').isVisible(),false);
+   assert.equal(await page.locator('.wf-cad-route-title').evaluate(title=>title.getBoundingClientRect().height),1);
+  }
+  assert.equal(await page.evaluate(()=>typeof WFCadWorkspace),'object');
+  await retry.click();
+  if(platform)await page.locator('.pm-workspace .wf-cad').waitFor();
+  else await page.locator('.cad-category-card[data-cad-category=sofa]').waitFor();
+  assert.equal(assets.get('cad-workspace.css'),2);
+  assert.equal(assets.get('cad-photo-ui.css'),1);
+  assert.equal(assets.get('cad-vector-ui.css'),platform?undefined:1);
+  assert.deepEqual(await page.evaluate(()=>Array.from(document.styleSheets).filter(sheet=>/\/cad-(workspace|photo-ui|vector-ui)\.css\?/.test(sheet.href||'')).map(sheet=>new URL(sheet.href).pathname)),
+    platform?['/cad-workspace.css','/cad-photo-ui.css']:['/cad-workspace.css','/cad-photo-ui.css','/cad-vector-ui.css']);
+ }
 });
 test('leaving or losing authorization while delayed CAD loads never opens a stale drawing',async t=>{
  const {page}=await fixture(t,{lazyCad:true});
@@ -433,5 +466,6 @@ test('RTL route dock cancels a drag and uses no snap animation with reduced moti
  await page.mouse.move(startX,startY);await page.mouse.down();await page.mouse.move(rect.x+rect.width*.55,rect.y+54,{steps:6});await page.mouse.up();
  assert.equal(await handle.evaluate(n=>n.getAnimations().length),0);
  const settled=await handle.boundingBox();assert.ok(Math.abs(settled.y-rect.y)<2);
+ assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('mark-cad.tool-dock.v1')).edge),'top');
  await handle.tap();assert.equal(await handle.evaluate(n=>n.parentElement.open),true);
 });

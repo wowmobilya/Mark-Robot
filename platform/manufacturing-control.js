@@ -101,14 +101,18 @@
    viewSerial=++viewCounter;current?.dispose?.();current=null;body.replaceChildren();if(!selected||!contextReady)return;
    const ticket=serial,wid=selected.id;if(!valid(ticket,wid)){lock();return;}
    const area=el('div','pm-workspace');body.append(area);const view=viewSerial,bridge=adapter(ticket,wid,view);
-   if(mode==='cad'&&!(root.WFCadWorkspace&&root.WFCadRecipe&&root.WFCadCore&&root.WFCadCopy)){
+   const cadRuntime=document.getElementById('cad-runtime-scripts');
+   const cadStyles=cadRuntime?.content.querySelector('link[rel=stylesheet]');
+   const cadReady=root.WFCadWorkspace&&root.WFCadRecipe&&root.WFCadCore&&root.WFCadCopy&&
+     (!cadStyles||cadRuntime.dataset.cadRuntimeReady==='true');
+   if(mode==='cad'&&!cadReady){
      const stillCurrent=()=>valid(ticket,wid)&&view===viewSerial&&mode==='cad'&&area.isConnected;
      const status=el('p','pm-empty',w('loading'));status.setAttribute('role','status');
      const retry=el('button','pm-button',w('retry'));retry.type='button';retry.hidden=true;
      retry.onclick=()=>{if(stillCurrent())mountView();};
      area.append(status,retry);
      current={updateLanguage(){status.textContent=w(retry.hidden?'loading':'error');retry.textContent=w('retry');}};
-     import(new URL('../modules/cad/runtime-loader.mjs?v=426',assetBase))
+     import(new URL('../modules/cad/runtime-loader.mjs?v=480',assetBase))
        .then(module=>{if(stillCurrent())return module.loadCadRuntime();})
        .then(()=>{if(stillCurrent())current=root.WFCadWorkspace.mount(area,{language,adapter:bridge});})
        .catch(()=>{if(stillCurrent()){status.textContent=w('error');retry.hidden=false;}});

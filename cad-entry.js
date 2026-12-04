@@ -15,9 +15,10 @@
   ru:['Открывается рабочая область…','Не удалось загрузить инструменты чертежа.','Повторить','Назад','Для чертежа требуется доступ к рабочему пространству.']
  };
  const runtimeTemplate=doc.querySelector('#cad-runtime-scripts');
+ const runtimeStyles=runtimeTemplate?.content.querySelector('link[rel=stylesheet]');
  let entryState='',entryTicket=0;
  async function loadRuntime(){
-   const {loadCadRuntime}=await import(new URL('modules/cad/runtime-loader.mjs?v=426',assetBase));
+   const {loadCadRuntime}=await import(new URL('modules/cad/runtime-loader.mjs?v=480',assetBase));
    return loadCadRuntime();
  }
  function showEntryState(state){
@@ -25,11 +26,11 @@
   const words=loaderCopy[root.WFOperations.locale()]||loaderCopy.en;
   const status=doc.createElement('p');status.setAttribute('role','status');if(state==='locked')status.className='cad-locked';
   status.textContent=words[state==='loading'?0:state==='failed'?1:4];
-  const back=doc.createElement('button');back.type='button';back.className='cad-button';back.textContent=words[3];
+  const back=doc.createElement('button');back.type='button';back.className='btn';back.textContent=words[3];
   back.onclick=()=>root.showPage(root.WFAccountAccess?.canRoute?.(drawingOrigin)===false?'dashboard':drawingOrigin);
-  const panel=doc.createElement('section');panel.className='wf-cad';panel.append(status);
+  const panel=doc.createElement('section');panel.className='wf-ops-card';panel.append(status);
   if(state==='failed'){
-    const retry=doc.createElement('button');retry.type='button';retry.className='cad-button cad-primary';
+    const retry=doc.createElement('button');retry.type='button';retry.className='btn btn-p';
     retry.textContent=words[2];retry.onclick=enter;panel.append(retry);
   }
   panel.append(back);page.body.replaceChildren(panel);
@@ -38,7 +39,8 @@
   if(!page?.page.classList.contains('active'))return;
   if(instance){instance.refreshScope();return;}
   if(!scope()){entryTicket++;showEntryState('locked');return;}
-  const ready=root.WFCadWorkspace&&(!runtimeTemplate||root.WFCadRecipe&&root.WFCadCloud);
+  const ready=root.WFCadWorkspace&&(!runtimeTemplate||root.WFCadRecipe&&root.WFCadCloud)&&
+    (!runtimeStyles||runtimeTemplate.dataset.cadRuntimeReady==='true');
   if(ready){entryState='';mount();return;}
   const ticket=++entryTicket;
   showEntryState('loading');
