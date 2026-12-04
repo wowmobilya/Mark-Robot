@@ -284,6 +284,8 @@ test('the first smart-card face opens daily tasks and synchronizes times without
  assert.match(await face.locator('.wf-smart-daily-next').innerText(),/عنوان خاص/);
  const timer=face.getByRole('timer');
  assert.equal(await timer.getAttribute('data-urgency'),'normal');
+ assert.equal(await timer.locator('[data-task-clock-part]').count(),3);
+ assert.equal(await timer.locator('.wf-smart-clock-days').isHidden(),true);
  const clock=await timer.innerText();
  await page.clock.fastForward(2000);
  assert.notEqual(await timer.innerText(),clock);
@@ -312,6 +314,8 @@ test('the first smart-card face opens daily tasks and synchronizes times without
  await page.waitForFunction(()=>dailyTaskRequests.filter(message=>message.action==='sync').at(-1)?.entries?.length===0);
  await page.evaluate(()=>showPage('dashboard'));
  assert.equal(await face.getByRole('progressbar').getAttribute('aria-valuenow'),'100');
+ const one=await page.evaluate(()=>new Intl.NumberFormat(document.documentElement.lang).format(1));
+ assert.equal(await face.locator('.wf-smart-daily-progress-count').innerText(),`${one} / ${one}`);
  assert.equal(await timer.isHidden(),true);
  await face.locator('[data-task-new]').click();
  await page.locator('#page-daily-tasks.active .wf-task-editor:modal').waitFor();

@@ -41,6 +41,10 @@
     voiceReady:['راجع النص والموعد ثم احفظ المهمة.','Metni ve zamanı kontrol edip görevi kaydedin.','Review the transcript and time, then save the task.','Vérifiez le texte et l’heure, puis enregistrez la tâche.','Проверьте текст и время, затем сохраните задачу.'],
     voiceListening:['أستمع…','Dinliyorum…','Listening…','Écoute en cours…','Слушаю…'],
     voicePreparing:['جارٍ تشغيل الميكروفون…','Mikrofon açılıyor…','Starting microphone…','Démarrage du microphone…','Включаю микрофон…'],
+    voiceProcessing:['جارٍ تجهيز النص…','Metin hazırlanıyor…','Preparing the transcript…','Préparation du texte…','Подготавливаю текст…'],
+    voiceTimedOut:['لم يصل ردّ من الميكروفون. أعد المحاولة، أو تابع الكتابة.','Mikrofon yanıt vermedi. Tekrar deneyin veya yazmaya devam edin.','The microphone did not respond. Try again or keep typing.','Le microphone ne répond pas. Réessayez ou continuez à saisir le texte.','Микрофон не ответил. Повторите попытку или продолжите ввод.'],
+    voiceBusy:['الميكروفون مشغول الآن. أعد المحاولة بعد انتهاء استخدامه.','Mikrofon şu anda meşgul. Kullanımı bittikten sonra tekrar deneyin.','The microphone is busy. Try again when it is free.','Le microphone est occupé. Réessayez quand il sera disponible.','Микрофон занят. Повторите попытку, когда он освободится.'],
+    voiceApplied:['أُضيف النص إلى المهمة. راجع الحقول ثم احفظها.','Metin göreve eklendi. Alanları kontrol edip kaydedin.','Transcript added. Check the fields and save the task.','Le texte a été ajouté. Vérifiez les champs et enregistrez la tâche.','Текст добавлен. Проверьте поля и сохраните задачу.'],
     voiceMissing:['لم يصل نص واضح. أعد المحاولة أو اكتب المهمة.','Net bir metin alınamadı. Tekrar deneyin veya görevi yazın.','No clear transcript. Try again or type the task.','Aucun texte clair. Réessayez ou saisissez la tâche.','Речь не распознана. Повторите попытку или введите задачу.'],
     voiceDenied:['اسمح للميكروفون أو اكتب المهمة.','Mikrofona izin verin veya görevi yazın.','Allow the microphone or type the task.','Autorisez le microphone ou saisissez la tâche.','Разрешите доступ к микрофону или введите задачу.'],
     voiceUnavailable:['الإملاء الصوتي غير متاح. يمكنك كتابة المهمة.','Sesle yazma kullanılamıyor. Görevi yazabilirsiniz.','Dictation is unavailable. You can type the task.','La dictée est indisponible. Vous pouvez saisir la tâche.','Диктовка недоступна. Задачу можно ввести вручную.'],
@@ -256,10 +260,11 @@
   }
   function renderVoice(){
     if(!ui.voice)return;
-    captions.get(ui.voice.mic).textContent=t(dictation?'voiceStop':'voice');
-    ui.voice.mic.disabled=busy||(!voicePort()&&!VoiceRecognition);
+    const phase=dictation?.phase;
+    captions.get(ui.voice.mic).textContent=t(phase==='preparing'?'voiceCancel':phase==='processing'?'voiceProcessing':phase?'voiceStop':'voice');
+    ui.voice.mic.disabled=busy||phase==='processing'||(!voicePort()&&!VoiceRecognition);
     ui.voice.mic.dataset.listening=String(!!dictation);
-    ui.voice.cancel.hidden=!dictation&&!transcript;
+    ui.voice.cancel.hidden=(!dictation&&!transcript)||phase==='preparing';
     ui.voice.accept.hidden=!transcript;
     ui.voice.accept.disabled=busy||!permitted('tasks.edit');
     ui.voice.review.hidden=!transcript;ui.voice.review.textContent=transcript;
@@ -269,6 +274,7 @@
     const run=dictation;dictation=null;
     if(clearReview){transcript='';voiceState='';}
     if(run){
+      root.clearTimeout?.(run.timeout);
       try{
         if(run.port){run.port.onmessage=null;run.port.postMessage(JSON.stringify({id:run.id,action:'cancel',lang:run.language}));}
         else run.recognition.abort();
@@ -276,35 +282,51 @@
     }
     renderVoice();
   }
+  function watchDictation(run,wait){
+    root.clearTimeout?.(run.timeout);
+    run.timeout=root.setTimeout?.(()=>{
+      if(run!==dictation)return;
+      cancelDictation(false);
+      voiceState='voiceTimedOut';renderVoice();
+    },wait);
+  }
   function sameDictation(run){
     return run===dictation&&editing===run.editor&&run.scope===session()&&usable()
       &&permitted('tasks.edit')&&!document.hidden&&pageActive()&&dialogIsOpen(ui.editor);
   }
   function receiveDictation(run,status,result){
     if(!sameDictation(run))return;
-    if(status==='started'){voiceState='voiceListening';renderVoice();return;}
+    if(status==='started'){
+      if(run.phase!=='preparing')return;
+      run.phase='listening';watchDictation(run,55000);voiceState='voiceListening';renderVoice();return;
+    }
+    root.clearTimeout?.(run.timeout);
     dictation=null;if(run.port)run.port.onmessage=null;
     const content=typeof result==='string'?result.trim().slice(0,1000):'';
     transcript=status==='result'?content:'';
     if(status==='cancelled')voiceState='';
     else if(transcript)voiceState='voiceReady';
-    else voiceState=({denied:'voiceDenied',no_match:'voiceMissing',result:'voiceMissing'})[status]||'voiceUnavailable';
+    else voiceState=({denied:'voiceDenied',busy:'voiceBusy',no_match:'voiceMissing',result:'voiceMissing'})[status]||'voiceUnavailable';
     renderVoice();
   }
   function startDictation(){
     if(!editing||busy||!usable()||!allow('tasks.edit')||document.hidden)return;
     if(dictation){
+      if(dictation.phase==='preparing'){cancelDictation(true);return;}
+      if(dictation.phase==='processing')return;
       try{
-        const {port,id,language,recognition}=dictation;
+        const run=dictation;
+        const {port,id,language,recognition}=run;
+        run.phase='processing';watchDictation(run,8000);voiceState='voiceProcessing';renderVoice();
         if(port)port.postMessage(JSON.stringify({id,action:'stop',lang:language}));
         else recognition.stop();
       }catch(_){cancelDictation(true);voiceState='voiceUnavailable';renderVoice();}
       return;
     }
     const port=voicePort(),language=ops.locale();
-    const run={port,language,editor:editing,scope:session(),
+    const run={port,language,editor:editing,scope:session(),phase:'preparing',
       id:'task-voice-'+(root.crypto?.randomUUID?.()||Date.now().toString(36)+'-'+(++unique))};
-    dictation=run;transcript='';voiceState='voicePreparing';renderVoice();
+    dictation=run;transcript='';voiceState='voicePreparing';watchDictation(run,55000);renderVoice();
     try{
       if(port){
         port.onmessage=event=>{
@@ -336,7 +358,7 @@
       ui.inputs.dueDate.value=next.dueDate;ui.inputs.dueTime.value=next.dueTime;
       if(!next.dueTime){editing.data.remind=false;editing.data.reminderOwner='';ui.inputs.remind.checked=false;}
     }
-    transcript='';voiceState='voiceReady';renderVoice();renderReminder();
+    transcript='';voiceState='voiceApplied';renderVoice();renderReminder();
     ui.inputs.title.focus?.({preventScroll:true});
   }
   function setEditorDate(days){

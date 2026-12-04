@@ -16,8 +16,12 @@
   const metricValues = [...host.querySelectorAll('.wf-smart-daily-metrics strong')];
   const metricLabels = [...host.querySelectorAll('.wf-smart-daily-metrics span')];
   const meter = host.querySelector('.wf-smart-daily-progress');
+  const progressCount = host.querySelector('.wf-smart-daily-progress-count');
   const next = host.querySelector('.wf-smart-daily-next');
   const countdown = host.querySelector('.wf-smart-daily-countdown');
+  const clockParts = countdown.querySelector('.wf-smart-clock-parts');
+  const clockCells = [...clockParts.querySelectorAll('[data-task-clock-part]')];
+  const relativeClock = countdown.querySelector('.wf-smart-clock-days');
   const dashboard = document.getElementById('page-dashboard');
   const add = host.querySelector('[data-task-new]');
   const open = host.querySelector('[data-task-open]');
@@ -34,10 +38,13 @@
 
   function setProgress(done, planned, label, number) {
     const fraction = planned ? done / planned : 0;
+    const countLabel = `${number.format(done)} / ${number.format(planned)}`;
     meter.style.setProperty('--task-daily-fraction', String(fraction));
     meter.setAttribute('aria-label', label);
     meter.setAttribute('aria-valuenow', String(Math.round(fraction * 100)));
-    meter.setAttribute('aria-valuetext', `${number.format(done)} / ${number.format(planned)}`);
+    meter.setAttribute('aria-valuetext', countLabel);
+    progressCount.hidden = planned === 0;
+    set(progressCount, planned ? countLabel : '');
   }
 
   function showNext(row, label, description = label) {
@@ -55,9 +62,12 @@
     if (remaining <= 0) {update(); return;}
     const urgency = remaining <= 300 ? 'soon' : remaining <= 900 ? 'near' : 'normal';
     if (countdown.dataset.urgency !== urgency) countdown.dataset.urgency = urgency;
-    const value = remaining >= 86400 ? clockDays.format(Math.ceil(remaining / 86400), 'day')
-      : [Math.floor(remaining / 3600), Math.floor(remaining / 60) % 60, remaining % 60].map(n => clockDigits.format(n)).join(':');
-    set(countdown, value);
+    const useDays = remaining >= 86400;
+    clockParts.hidden = useDays;
+    relativeClock.hidden = !useDays;
+    if (useDays) set(relativeClock, clockDays.format(Math.ceil(remaining / 86400), 'day'));
+    else [Math.floor(remaining / 3600), Math.floor(remaining / 60) % 60, remaining % 60]
+      .forEach((value, index) => set(clockCells[index], clockDigits.format(value)));
   }
 
   function syncClock() {
@@ -76,8 +86,11 @@
     }
     countdown.hidden = dueAt === null;
     countdown.setAttribute('aria-label', label);
-    countdown.dir = dueAt !== null && dueAt - Date.now() >= 86400000 ? 'auto' : 'ltr';
-    if (dueAt === null) {set(countdown, '');delete countdown.dataset.urgency;}
+    if (dueAt === null) {
+      set(relativeClock, '');
+      clockCells.forEach(cell => set(cell, ''));
+      delete countdown.dataset.urgency;
+    }
     syncClock();
   }
 

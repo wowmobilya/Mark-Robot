@@ -564,6 +564,17 @@
     ]
   };
   const releases={
+    '494':{
+      main:{
+        intro:['A clearer task card and more resilient dictation.','بطاقة مهام أوضح وإملاء أسهل عند تعثّر الاتصال بالميكروفون.','Daha anlaşılır görev kartı ve daha dayanıklı dikte.','Une carte de tâches plus claire et une dictée plus fiable.','Более понятная карточка задач и стабильная диктовка.'],
+        entries:[
+          ['Smart task card','بطاقة المهام الذكية','Akıllı görev kartı','Carte de tâches intelligente','Умная карточка задач'],
+          ['See today’s completion count and the remaining hours, minutes and seconds in the next-task timer.','شاهد عدد المهام المنجزة اليوم والوقت المتبقي للموعد التالي بساعات ودقائق وثوانٍ منفصلة.','Bugünkü tamamlanma sayısını ve sıradaki görev için kalan saat, dakika ve saniyeyi görün.','Consultez le nombre de tâches terminées aujourd’hui et les heures, minutes et secondes restantes.','Смотрите число выполненных сегодня задач и оставшиеся часы, минуты и секунды.'],
+          ['Dictation recovery','استئناف الإملاء','Dikteyi yeniden başlatma','Reprise de la dictée','Возобновление диктовки'],
+          ['Cancel microphone startup or try again after an interrupted reply without losing the task draft.','ألغِ تشغيل الميكروفون أو أعد المحاولة بعد انقطاع الرد مع الاحتفاظ بمسودة المهمة.','Mikrofonu başlatmayı iptal edin veya yanıt kesilirse taslağı kaybetmeden tekrar deneyin.','Annulez le démarrage du micro ou réessayez après une interruption en conservant le brouillon.','Отмените запуск микрофона или повторите попытку после сбоя, сохранив черновик.']
+        ]
+      }
+    },
     '493':{
       main:{
         intro:['A clearer daily task workspace.','مساحة أوضح للمهام اليومية.','Daha düzenli bir günlük görev alanı.','Un espace de tâches quotidiennes plus clair.','Удобное пространство ежедневных задач.'],

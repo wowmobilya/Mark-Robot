@@ -1,6 +1,6 @@
 importScripts('./install-identity.js?v=282');
 importScripts('./modules/platform/push/wow-push-sw.js?v=283');
-const CACHE_NAME = 'wow-furniture-v493-cloud';
+const CACHE_NAME = 'wow-furniture-v494-cloud';
 const urlsToCache = [
   './mark-section-motion.css?v=487',
   './assets/mark-section/cad.webp', './assets/mark-section/designer.webp', './assets/mark-section/chat.webp',
@@ -93,8 +93,8 @@ const urlsToCache = [
   './label-reprint-history.js?v=2',
   './label-reprint-history.css?v=1',
   './daily-tasks-core.js?v=492',
-  './daily-task-reminders.js?v=493', './daily-task-home.js?v=493', './daily-tasks.js?v=493',
-  './daily-tasks.css?v=493',
+  './daily-task-reminders.js?v=493', './daily-task-home.js?v=494', './daily-tasks.js?v=494',
+  './daily-tasks.css?v=494',
   './purchase-planner-core.js?v=2',
   './purchase-planner.js?v=282',
   './procurement-followup-core.js?v=1',
@@ -455,7 +455,7 @@ const urlsToCache = [
   './robot-report.css?v=453',
   './developer-profile.js?v=487',
   './developer-profile.css?v=487',
-  './app-updates.js?v=493', './release-notes-browser.js?v=493', './release-notes-browser.js?v=489',
+  './app-updates.js?v=494', './release-notes-browser.js?v=494', './release-notes-browser.js?v=489',
   './app-updates.css?v=439',
   './release-notes.js?v=442', './release-notes.js?v=444', './release-notes.js?v=445', './release-notes.js?v=446', './release-notes.js?v=447', './release-notes.js?v=448', './release-notes.js?v=449', './release-notes.js?v=450', './release-notes.js?v=451', './release-notes.js?v=452', './release-notes.js?v=453', './release-notes.js?v=454', './release-notes.js?v=455',
   './release-notes.css?v=317',

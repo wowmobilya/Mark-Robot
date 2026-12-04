@@ -129,6 +129,40 @@ test('native voice results require review, respect scope changes and are never p
   assert.equal(f.writes,0);
 });
 
+test('a silent Android voice handoff can be cancelled or retried without losing the task draft',async()=>{
+  const requests=[], timers=new Map();let sequence=0;
+  const port={postMessage(raw){requests.push(JSON.parse(raw));}};
+  const f=fixture({MarkDailyTaskSpeechPort:port,
+    setTimeout(fn,delay){timers.set(++sequence,{fn,delay});return sequence;},
+    clearTimeout(id){timers.delete(id);}});
+  await f.find('wfTaskAction','add').fire('click');
+  const title=f.find('wfTaskField','title'),mic=f.find('wfTaskAction','voice');
+  title.value='Draft before voice';await title.fire('input');
+  await mic.fire('click');
+  const first=requests.at(-1);
+  assert.equal(first.action,'listen');
+  await mic.fire('click');
+  assert.deepEqual([requests.at(-1).id,requests.at(-1).action],[first.id,'cancel']);
+  assert.equal(timers.size,0);
+  await mic.fire('click');
+  const second=requests.at(-1),stale=port.onmessage;
+  port.onmessage({data:JSON.stringify({id:second.id,status:'started'})});
+  await mic.fire('click');
+  assert.equal(requests.at(-1).action,'stop');
+  assert.equal(mic.disabled,true);
+  const watchdog=[...timers.values()][0];
+  assert.equal(watchdog.delay,8000);
+  watchdog.fn();
+  stale({data:JSON.stringify({id:second.id,status:'result',text:'Late transcript'})});
+  assert.equal(mic.disabled,false);
+  assert.equal(title.value,'Draft before voice');
+  assert.match(f.page.body.textContent,/microphone did not respond/i);
+  assert.equal(f.writes,0);
+  await mic.fire('click');
+  assert.equal(requests.at(-1).action,'listen');
+  assert.notEqual(requests.at(-1).id,second.id);
+});
+
 test('only a committed editor choice authorizes an actor-owned reminder on the local device',async()=>{
   const approvals=[];
   let actor='worker-1';
