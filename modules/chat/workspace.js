@@ -283,6 +283,7 @@
     shapes.latest='M5 9l7 7 7-7';
     shapes.poll='M4 3v17h17M8 15v-4m5 4V6m5 9V9';
     shapes.assistant='M13 4H9a6 6 0 0 0-6 6v2a6 6 0 0 0 6 6h2l4 3v-4a6 6 0 0 0 4-5v-1m-1-8 1 3 3 1-3 1-1 3-1-3-3-1 3-1 1-3M8 11h5';
+    shapes.assistantSettings='M4 6h16M4 12h16M4 18h16M8 4v4m8 2v4m-6 2v4';
     shapes.stop='M7 7h10v10H7z';
     shapes.roomGroup='M12 12a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM5.5 19v-1a4 4 0 0 1 4-4h5a4 4 0 0 1 4 4v1M5.9 7.2a2.4 2.4 0 0 0 0 4.6m12.2-4.6a2.4 2.4 0 0 1 0 4.6M4.7 14.5A3.5 3.5 0 0 0 2 18m17.3-3.5A3.5 3.5 0 0 1 22 18';
     shapes.roomTeam='M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M4 7h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Zm-2 6h20m-12 0v2h4v-2';
@@ -1648,6 +1649,7 @@
         signal:ui.signal,icon:glyph,
         status:signal=>assistantRequest('assistant.botStatus',{},signal),
         reply:(payload,signal)=>assistantRequest('assistant.botReply',payload,signal),
+        variant:(payload,signal)=>assistantRequest('assistant.botVariant',payload,signal),
         transcribe:root.WFChatCloudAudio?.supported()&&(async(blob,signal)=>{
           const audio=await root.WFChatCloudAudio.encode(blob,signal);
           const requestId=audioReceipts.get(blob)||root.crypto.randomUUID();

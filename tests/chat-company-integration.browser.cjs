@@ -121,7 +121,7 @@ test('daily assistant is separately guarded and cancels only its own requests in
   await openFromThread(page,'مارك الشخصي');
   const prompt=dialog.getByRole('textbox',{name:'سؤالك'}),submit=dialog.getByRole('button',{name:'اسأل مارك'});
   assert.equal(await dialog.getAttribute('dir'),'rtl');
-  const options=dialog.locator('.wf-chat-cloud-settings > summary');
+  const options=dialog.locator('.wf-chat-cloud-settings-button');
   await options.click();
   await dialog.getByRole('checkbox',{name:'ابحث على الإنترنت لهذا السؤال'}).waitFor();
   await options.click();

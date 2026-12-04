@@ -210,7 +210,7 @@
     entry.transport=transport?.view(entry.definition.permission,active);
     const scoped=entry.transport;
     const chatAssistantActions=new Set(['assistant.status','assistant.inspect','assistant.generate',
-      'assistant.botStatus','assistant.botReply','assistant.botTranscribe']);
+      'assistant.botStatus','assistant.botReply','assistant.botTranscribe','assistant.botVariant']);
     const request=async(action,payload={},options={})=>{
       if(checkingSession())throw Object.assign(Error('SESSION_CHECKING'),{code:'SESSION_CHECKING',local:true});
       if(!active())throw failure();
@@ -223,7 +223,7 @@
           if(!active()||!session().authenticated||!can(chatReport?'finance.view':'assistant.view')||checkingSession())throw Object.assign(failure(),{local:true});
         };
         assertAuthorized();
-        if(action==='assistant.botReply'){
+        if(action==='assistant.botReply'||action==='assistant.botVariant'){
           // An already-sent personal answer may return during the same session's foreground check.
           // Hold delivery until verified. Scope changes and revoked permissions still fail closed.
           const authorizeReply=async()=>{

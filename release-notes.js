@@ -548,6 +548,15 @@
     ['The dashboard loads drawing tools when you open CAD. You can retry if the first load fails.','تحمّل لوحة التحكم أدوات الرسم عند فتح كاد، ويمكنك إعادة المحاولة إذا انقطع التحميل.','Çizim araçları CAD açıldığında yüklenir. Yükleme başarısız olursa yeniden deneyebilirsiniz.','Les outils de dessin se chargent à l’ouverture de la CAO. Vous pouvez réessayer en cas d’échec.','Инструменты загружаются при открытии CAD. При сбое загрузку можно повторить.']
   ];
   const releases={
+    '467':{
+      main:{
+        intro:['A dedicated settings screen for Mark Personal.','شاشة إعدادات مستقلة لمارك الشخصي.','Mark Kişisel için ayrı ayarlar ekranı.','Un écran de réglages dédié à Mark Personnel.','Отдельный экран настроек Личного Марка.'],
+        entries:[
+          ['Personal settings','إعدادات مارك الشخصي','Kişisel ayarlar','Réglages personnels','Личные настройки'],
+          ['Open the settings from the assistant header. Adjust reading volume and download the original Arabic voice sample.','افتح الإعدادات من أعلى نافذة المساعد، واضبط صوت القراءة ونزّل العينة العربية الأصلية لصوت مارك.','Ayarları asistan başlığından açın, okuma ses düzeyini ayarlayın ve özgün Arapça ses örneğini indirin.','Ouvrez les réglages depuis l’en-tête, ajustez le volume de lecture et téléchargez l’extrait vocal arabe original.','Откройте настройки в заголовке, отрегулируйте громкость чтения и скачайте оригинальный арабский образец голоса.']
+        ]
+      }
+    },
     '466':{
       main:{
         intro:['More reliable voice taps in Mark Personal.','ضغطات صوت أكثر استقراراً في مارك الشخصي.','Mark Kişisel’de daha güvenilir ses düğmeleri.','Des commandes vocales plus fiables dans Mark Personnel.','Более надёжные голосовые кнопки Личного Марка.'],

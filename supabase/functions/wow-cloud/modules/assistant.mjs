@@ -20,14 +20,14 @@ const maxBotImageBytes=512*1024,maxBotImageEdge=2048;
 
 // The browser re-encodes photos before sending them. Bound dimensions and reject
 // metadata-bearing headers on the server as well, including from other clients.
-function safeJpegHeader(bytes){
+function safeJpegHeader(bytes,rejectMetadata){
   const u16=offset=>(bytes.charCodeAt(offset)<<8)|bytes.charCodeAt(offset+1);
   let hasFrame=false;
   for(let offset=2;offset+4<bytes.length;){
     if(bytes.charCodeAt(offset++)!==0xff)return false;
     while(bytes.charCodeAt(offset)===0xff)offset++;
     const marker=bytes.charCodeAt(offset++),length=u16(offset);
-    if(length<2||offset+length>=bytes.length||marker===0xe1||marker===0xed||marker===0xfe)return false;
+    if(length<2||offset+length>=bytes.length||rejectMetadata&&[0xe1,0xed,0xfe].includes(marker))return false;
     if(marker===0xc0||marker===0xc1||marker===0xc2){
       if(hasFrame||length<8||bytes.charCodeAt(offset+2)!==8)return false;
       const height=u16(offset+3),width=u16(offset+5),channels=bytes.charCodeAt(offset+7);
@@ -41,14 +41,14 @@ function safeJpegHeader(bytes){
   return false;
 }
 
-function botImage(image){
+function botImage(image,rejectMetadata=true){
   if(!image||Object.keys(image).length!==2||image.mimeType!=='image/jpeg'||
       typeof image.data!=='string'||image.data.length>4*Math.ceil(maxBotImageBytes/3)||
       image.data.length%4!==0||!/^[A-Za-z0-9+/]+={0,2}$/.test(image.data))throw bad();
   let bytes;
   try{bytes=atob(image.data);}catch{throw bad();}
   if(bytes.length>maxBotImageBytes||btoa(bytes)!==image.data||!bytes.startsWith('\xff\xd8')||
-      !bytes.endsWith('\xff\xd9')||!safeJpegHeader(bytes))throw bad();
+      !bytes.endsWith('\xff\xd9')||!safeJpegHeader(bytes,rejectMetadata))throw bad();
   return {mimeType:image.mimeType,data:image.data};
 }
 
@@ -211,7 +211,7 @@ export function createAssistantActions({moduleRpc,provider=createAssistantProvid
     return {dailyLimit:state.dailyLimit,usedToday:state.usedToday,provider:{configured:bot.configured===true,
       webSearchConfigured:bot.webSearchConfigured===true,transcriptionConfigured:bot.transcriptionConfigured===true,
       ...(independentBot?{models:bot.models,defaultModelKey:bot.defaultModelKey,
-        transcriptionVendor:bot.transcriptionConfigured?'google':null,imageConfigured:bot.imageConfigured===true}:{}),
+        transcriptionVendor:bot.transcriptionConfigured?'google':null,imageConfigured:bot.imageConfigured===true,variantConfigured:bot.variantConfigured===true}:{}),
       lastSuccessAt:state.lastSuccessAt??null}};
   }
   async function botReply({body,actor}){
@@ -230,6 +230,24 @@ export function createAssistantActions({moduleRpc,provider=createAssistantProvid
     return botResult({identity,requestId,requestHash,mode:'bot',model:target?.model??bot.model,
       generate:()=>bot.reply(target?{...input,modelKey:target.key,...(image?{image}:{})}:input),
       validate:answer=>validateBotAnswer(answer,input.webSearch)});
+  }
+  async function botVariant({body,actor}){
+    const identity=context(actor),requestId=uuid(body.requestId);
+    if(Object.keys(body).some(key=>!['action','requestId','lang','message','image'].includes(key)))throw bad();
+    const lang=choice(body.lang,langs),message=cleanExcerpt(short(body.message,1800));
+    const image=botImage(body.image);
+    if(!message)throw bad();
+    if(!independentBot||bot.variantConfigured!==true){
+      await botStatus({actor:identity});
+      throw failure('AI_NOT_CONFIGURED',503);
+    }
+    const requestHash=await hash(['bot-variant-v1',bot.variantModel,lang,message,await hash(image.data)]);
+    return botResult({identity,requestId,requestHash,mode:'bot-variant',model:bot.variantModel,
+      generate:()=>bot.variant({image,message}),
+      validate:answer=>{
+        try{return botImage(answer,false);}
+        catch{throw failure('AI_PROVIDER_OUTPUT',502);}
+      }});
   }
   async function botTranscribe({body,actor}){
     const identity=context(actor),requestId=uuid(body.requestId),lang=choice(body.lang,langs);
@@ -269,7 +287,7 @@ export function createAssistantActions({moduleRpc,provider=createAssistantProvid
     // Release always rechecks the current session and both feature permissions after provider work.
     const released=await call(identity,'release',args);
     if(receiptState(released)!=='cached'||released.fingerprint!==requestHash)throw badServer();
-    return {requestId,answer:validate(await provider.open(released.sealed,binding)),cached};
+    return {requestId,answer:validate(await provider.open(released.sealed,binding,mode==='bot-variant'?950000:24000)),cached};
   }
 
   function cadReady(){
@@ -312,7 +330,7 @@ export function createAssistantActions({moduleRpc,provider=createAssistantProvid
   }
   return {
     'cad.aiStatus':cadStatus,'cad.ask':cadAsk,
-    'assistant.botStatus':botStatus,'assistant.botReply':botReply,'assistant.botTranscribe':botTranscribe,
+    'assistant.botStatus':botStatus,'assistant.botReply':botReply,'assistant.botTranscribe':botTranscribe,'assistant.botVariant':botVariant,
     'assistant.status':async({actor})=>{
       const state=await call(actor,'status',{model:provider.model});
       return {sources:state.sources,dailyLimit:state.dailyLimit,usedToday:state.usedToday,

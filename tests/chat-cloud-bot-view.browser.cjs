@@ -6,7 +6,7 @@ const path=require('node:path');
 const {chromium,webkit}=require('playwright');
 const root=path.resolve(__dirname,'..');
 
-async function mount(t,{viewport,lang='en',configured=true,microphone=false,voice=false,deviceSpeech=false,localDictation=false,imageConfigured=false,models,defaultModelKey,transcriptionVendor,webSearchConfigured=configured,reducedMotion='no-preference',appShell=false,androidHost=false,nativeSpeech=false,failModal=false}={}){
+async function mount(t,{viewport,lang='en',configured=true,microphone=false,voice=false,deviceSpeech=false,localDictation=false,imageConfigured=false,variantConfigured=false,models,defaultModelKey,transcriptionVendor,webSearchConfigured=configured,reducedMotion='no-preference',appShell=false,androidHost=false,nativeSpeech=false,failModal=false}={}){
   const engine=process.env.BROWSER_ENGINE==='webkit'?webkit:chromium;
   const browser=await engine.launch(engine===chromium?{executablePath:process.env.CHROMIUM_PATH}:{});
   t.after(()=>browser.close());
@@ -18,8 +18,8 @@ async function mount(t,{viewport,lang='en',configured=true,microphone=false,voic
   await page.goto('https://cloud-bot.test/');
   const shellStyles=appShell?['modern-ui.css','operations-workspace.css','workspace-surfaces.css']:[];
   for(const file of ['mark-night.css','ui-identity.css',...shellStyles,'modules/chat/styles.css','modules/chat/cloud-bot.css'])await page.addStyleTag({path:path.join(root,file)});
-  for(const file of ['modules/files/core.js','modules/chat/core.js','modules/chat/cloud-bot-view.js'])await page.addScriptTag({path:path.join(root,file)});
-  await page.evaluate(({lang,configured,microphone,voice,deviceSpeech,localDictation,imageConfigured,models,defaultModelKey,transcriptionVendor,webSearchConfigured,nativeSpeech,failModal})=>{
+  for(const file of ['modules/files/core.js','modules/chat/core.js','mark-voice-profile.js','modules/chat/cloud-bot-view.js'])await page.addScriptTag({path:path.join(root,file)});
+  await page.evaluate(({lang,configured,microphone,voice,deviceSpeech,localDictation,imageConfigured,variantConfigured,models,defaultModelKey,transcriptionVendor,webSearchConfigured,nativeSpeech,failModal})=>{
     Object.assign(window,{requests:[],transcriptions:[],failOnce:false,aborted:0,withheld:null,trackStops:0,allowed:true,currentLanguage:lang,
       playbackCalls:[],playbackStopped:0,copied:[],modalCalls:0,answerText:'Answer <script>plain</script>'});
     if(failModal)HTMLDialogElement.prototype.showModal=function(){modalCalls++;throw Error('Mock modal failure');};
@@ -88,7 +88,7 @@ async function mount(t,{viewport,lang='en',configured=true,microphone=false,voic
     const host=document.querySelector('#host');
     window.panel=WFChatCloudBotView.create({
       host,language:()=>currentLanguage,allowed:()=>allowed,
-      status:async()=>({provider:{configured,webSearchConfigured,transcriptionConfigured:microphone,voiceConfigured:voice,imageConfigured,models,defaultModelKey,transcriptionVendor}}),
+      status:async()=>({provider:{configured,webSearchConfigured,transcriptionConfigured:microphone,voiceConfigured:voice,imageConfigured,variantConfigured,models,defaultModelKey,transcriptionVendor}}),
       reply:async(payload,signal)=>{
         requests.push(payload);
         signal.addEventListener('abort',()=>aborted++);
@@ -101,6 +101,10 @@ async function mount(t,{viewport,lang='en',configured=true,microphone=false,voic
           {url:'https://u:p@example.com/source',title:'Credentials'}
         ],webSearched:payload.webSearch},...(voice&&payload.voiceReply?{speechCapability:'sealed-reply-fixture'}:{})};
       },
+      variant:async payload=>{
+        window.variantPayload=payload;
+        return {answer:payload.image};
+      },
       speak:voice?(capability,{signal,onStart})=>{
         playbackCalls.push(capability);onStart();
         return new Promise(resolve=>signal.addEventListener('abort',()=>{playbackStopped++;resolve();},{once:true}));
@@ -108,13 +112,13 @@ async function mount(t,{viewport,lang='en',configured=true,microphone=false,voic
       transcribe:async blob=>{transcriptions.push({type:blob.type,bytes:blob.size});return {text:'Transcribed question'};}
     });
     document.querySelector('#trigger').addEventListener('click',()=>panel.open());
-  },{lang,configured,microphone,voice,deviceSpeech,localDictation,imageConfigured,models,defaultModelKey,transcriptionVendor,webSearchConfigured,nativeSpeech,failModal});
+  },{lang,configured,microphone,voice,deviceSpeech,localDictation,imageConfigured,variantConfigured,models,defaultModelKey,transcriptionVendor,webSearchConfigured,nativeSpeech,failModal});
   return page;
 }
 
 async function showOptions(drawer,open){
-  const details=drawer.locator('.wf-chat-cloud-settings');
-  if(await details.evaluate(node=>node.open)!==open)await details.locator('summary').click();
+  const settings=drawer.locator('.wf-chat-cloud-settings-button');
+  if((await settings.getAttribute('aria-expanded'))!==String(open))await settings.click();
 }
 
 test('Android WebView opens the opaque app layer without the top-layer modal or eager voice probes',async t=>{
@@ -125,7 +129,7 @@ test('Android WebView opens the opaque app layer without the top-layer modal or 
   await page.keyboard.press('Enter');
   const drawer=page.getByRole('dialog',{name:'مارك الشخصي'});
   await drawer.waitFor();
-  assert.equal(await drawer.getByText('تطوير المهندس معتز بالله حاج شعيان').count(),1);
+  assert.equal(await drawer.getByText('تطوير المهندس معتز بالله حاج شعبان').count(),1);
   assert.deepEqual(await page.evaluate(()=>[modalCalls,voiceQueries,recognitionCalls.length]),[0,0,0]);
   const appearance=await drawer.evaluate(node=>{
     // A translucent theme token must still produce a solid app surface.
@@ -141,6 +145,7 @@ test('Android WebView opens the opaque app layer without the top-layer modal or 
   assert.equal(await drawer.getByRole('button',{name:'إملاء على الجهاز'}).count(),0);
   await drawer.getByText('حدّث تطبيق مارك لاستخدام أدوات الصوت المحلية على Android.').waitFor();
   assert.deepEqual(await page.evaluate(()=>[modalCalls,voiceQueries,recognitionCalls.length]),[0,0,0]);
+  await showOptions(drawer,false);
   assert.equal(await drawer.getByRole('button',{name:'اسأل مارك'}).isDisabled(),true);
   const nativeSource=fs.readFileSync(path.join(root,'android/app/src/main/java/tr/com/wowfurniture/markrobot/WorkspaceBack.java'),'utf8');
   const nativeBack=nativeSource.match(/DECIDE = """([\s\S]+?)""";/)[1];
@@ -639,6 +644,39 @@ test('an attached image stays local until an explicit send and only the selected
   await drawer.getByRole('button',{name:'Close assistant'}).click();
   await page.locator('#trigger').click();
   assert.equal(await drawer.getByRole('img',{name:'Attached image'}).count(),0);
+});
+
+test('settings have their own view and a reference generates a result inside the private session',async t=>{
+  const page=await mount(t,{viewport:{width:360,height:700},variantConfigured:true,reducedMotion:'reduce'});
+  await page.locator('#trigger').click();
+  const drawer=page.getByRole('dialog'),question=drawer.getByRole('textbox',{name:'Your question'});
+  await drawer.getByRole('button',{name:'Attach an image'}).waitFor();
+  await question.fill('Keep the composition and use warmer colors');
+  await showOptions(drawer,true);
+  await drawer.getByRole('heading',{name:'Mark Personal settings'}).waitFor();
+  const sample=drawer.getByRole('link',{name:'Download Mark’s Arabic voice sample'});
+  assert.equal(await sample.getAttribute('href'),'/assets/robot-identity/ar.mp3');
+  assert.equal(await sample.getAttribute('download'),'Mark-Voice-AR.mp3');
+  assert.equal(await question.isVisible(),false);
+  const volume=drawer.getByRole('slider',{name:'Reading volume',exact:false});
+  await volume.press('Home');await volume.press('ArrowRight');
+  assert.equal(await volume.inputValue(),'5');
+  await drawer.getByRole('button',{name:'Back to conversation'}).click();
+  assert.equal(await question.inputValue(),'Keep the composition and use warmer colors');
+  const png=await page.evaluate(()=>document.createElement('canvas').toDataURL('image/png').split(',')[1]);
+  await drawer.locator('input[type=file]').setInputFiles({name:'fixture.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')});
+  const generate=drawer.getByRole('button',{name:'Create a similar image'});
+  await generate.waitFor();
+  assert.equal(await page.evaluate(()=>typeof variantPayload),'undefined');
+  await generate.click();
+  const result=drawer.getByRole('img',{name:'Similar image from Mark'});
+  await result.waitFor();
+  await result.evaluate(img=>img.decode());
+  assert.deepEqual(await page.evaluate(()=>Object.keys(variantPayload).sort()),['image','lang','message','requestId']);
+  assert.equal(await page.evaluate(()=>variantPayload.message),'Keep the composition and use warmer colors');
+  await drawer.getByRole('button',{name:'Close assistant'}).click();
+  await page.locator('#trigger').click();
+  assert.equal(await result.count(),0);
 });
 
 test('the standalone launcher stays quiet and provides retry after a genuine network failure',async t=>{

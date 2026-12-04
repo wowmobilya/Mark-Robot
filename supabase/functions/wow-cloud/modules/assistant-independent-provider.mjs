@@ -8,6 +8,8 @@ const googleUrl='https://generativelanguage.googleapis.com/v1beta/models/';
 const transcriptionUrl='https://generativelanguage.googleapis.com/v1beta/interactions';
 const transcriptionModel='gemini-3.5-transcribe';
 const maxBytes=65536;
+const imageModel='gemini-3.1-flash-lite-image';
+const maxImageResponse=768*1024;
 const invalid=()=>failure('AI_PROVIDER_OUTPUT',502);
 const refusal=()=>failure('AI_PROVIDER_REFUSAL',422);
 const unavailable=()=>failure('AI_PROVIDER_UNAVAILABLE',503);
@@ -23,8 +25,8 @@ const googleUsage=data=>{
   return usage(promptTokenCount,output);
 };
 
-async function* readChunks(response){
-  if(!response.body||Number(response.headers.get('content-length'))>maxBytes)throw invalid();
+async function* readChunks(response,limit=maxBytes){
+  if(!response.body||Number(response.headers.get('content-length'))>limit)throw invalid();
   const reader=response.body.getReader(),decoder=new TextDecoder('utf-8',{fatal:true});
   let total=0;
   try{
@@ -32,7 +34,7 @@ async function* readChunks(response){
       const {done,value}=await reader.read();
       if(done)break;
       total+=value.byteLength;
-      if(total>maxBytes)throw invalid();
+      if(total>limit)throw invalid();
       yield decoder.decode(value,{stream:true});
     }
     yield decoder.decode();
@@ -103,7 +105,7 @@ function toBase64(bytes){
   return btoa(parts.join(''));
 }
 
-export function createIndependentBot({enabled=false,geminiKey,privateAudioKey,transcribeEnabled=false,imageEnabled=false,receipts,fetch:fetcher=globalThis.fetch,timeoutMs=12000}={}){
+export function createIndependentBot({enabled=false,geminiKey,privateAudioKey,transcribeEnabled=false,imageEnabled=false,variantKey,variantEnabled=false,receipts,fetch:fetcher=globalThis.fetch,timeoutMs=12000}={}){
   if(!enabled)return undefined;
   // This key is dedicated to an approved project with billing disabled.
   const hasGoogle=receipts?.receiptConfigured===true&&goodKey(geminiKey);
@@ -111,11 +113,12 @@ export function createIndependentBot({enabled=false,geminiKey,privateAudioKey,tr
   const defaultModelKey=models[0]?.key??null;
   const transcriptionConfigured=hasGoogle&&transcribeEnabled===true&&goodKey(privateAudioKey)&&privateAudioKey!==geminiKey;
   const imageConfigured=hasGoogle&&imageEnabled===true;
+  const variantConfigured=hasGoogle&&variantEnabled===true&&goodKey(variantKey)&&variantKey!==geminiKey&&variantKey!==privateAudioKey;
   const timeout=Math.min(18000,Math.max(1,Number.isFinite(timeoutMs)?timeoutMs:12000));
 
-  async function request(url,headers,body,parse){
+  async function request(url,headers,body,parse,deadline=timeout){
     const abort=new AbortController();
-    const timer=setTimeout(()=>abort.abort(),timeout);
+    const timer=setTimeout(()=>abort.abort(),deadline);
     try{
       const response=await fetcher(url,{method:'POST',headers:{'Content-Type':'application/json',...headers},
         body:JSON.stringify(body),signal:abort.signal,redirect:'error'});
@@ -177,7 +180,26 @@ export function createIndependentBot({enabled=false,geminiKey,privateAudioKey,tr
       });
   }
 
-  return Object.freeze({configured:models.length>0,webSearchConfigured:false,transcriptionConfigured,imageConfigured,defaultModelKey,
+  async function variant({image,message}){
+    if(!variantConfigured)throw failure('AI_NOT_CONFIGURED',503);
+    return request(transcriptionUrl,{'x-goog-api-key':variantKey,'Api-Revision':'2026-05-20'},
+      {model:imageModel,store:false,stream:false,
+        input:[{type:'image',mime_type:image.mimeType,data:image.data},
+          {type:'text',text:'Create one new image inspired by this reference. Preserve its main subject and visual style unless the user requests changes. User direction: '+message}],
+        response_format:{type:'image',mime_type:'image/jpeg',image_size:'1K'}},async response=>{
+        let body='';
+        for await(const chunk of readChunks(response,maxImageResponse))body+=chunk;
+        const data=parseJson(body);
+        if(data?.status!=='completed'||!Array.isArray(data.steps))throw invalid();
+        const images=data.steps.filter(step=>step?.type==='model_output').flatMap(step=>
+          Array.isArray(step.content)?step.content.filter(part=>part?.type==='image'):[]);
+        if(images.length!==1)throw invalid();
+        const {mime_type:mimeType,data:bytes}=images[0];
+        return {answer:{mimeType,data:bytes},usage:usage(data.usage?.total_input_tokens,data.usage?.total_output_tokens)};
+      },35000);
+  }
+
+  return Object.freeze({configured:models.length>0,variantConfigured,variantModel:imageModel,variant,webSearchConfigured:false,transcriptionConfigured,imageConfigured,defaultModelKey,
     models:models.map(({key,label})=>({key,label,vendor:'google'})),model:select()?.model??null,
     transcribeModel:transcriptionConfigured?transcriptionModel:null,select,reply,transcribe});
 }

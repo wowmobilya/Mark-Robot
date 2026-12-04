@@ -64,6 +64,14 @@ Cloud recording transcription is disabled on the free text project. Enable `MARK
 
 Image analysis is disabled by default. Enable `MARK_DAILY_COPILOT_GEMINI_IMAGES=true` only when the approved Gemini text project can receive these user-selected photos under its data terms. The personal route accepts one re-encoded JPEG up to 512 KiB and 2,048 pixels on either edge. The image goes with its question and is excluded from future requests. The server stores its request digest and normal encrypted answer receipt. No image is added to company files or conversation attachments. Review the upload disclosure and send only photos appropriate for the enabled provider. [Google image input guide](https://aistudio.google.com/docs/image-understanding)
 
+### Similar images from a gallery reference
+
+The explicit Create a similar image action sends one re-encoded gallery photo and the current direction only. It omits conversation history, search, model selectors, employee IDs and company context from the provider request. It uses a distinct, opt-in Gemini project with approved image handling and a project-level budget. Configure `MARK_DAILY_COPILOT_GEMINI_VARIANTS=true` and a separate `MARK_DAILY_COPILOT_GEMINI_VARIANT_KEY` only after accepting those conditions. The free text and transcription keys cannot enable the action. [Gemini image generation](https://ai.google.dev/gemini-api/docs/image-generation)
+
+The adapter requests one JPEG, limits the upstream response and uses `store:false`. The database admits up to two image jobs per account and twelve per workspace each UTC day, within existing personal assistant limits. Requests have no automatic upstream retry. The encrypted answer receipt expires after 15 minutes. The reference and returned image live in the drawer session and are cleared when the drawer closes. The result is excluded from follow-up model history.
+
+The settings screen also provides reading volume, supported device dictation setup and a download of the existing Arabic voice sample. Open-ended replies in the original voice require a separately authorized runtime integration for the exact voice in `mark-voice-profile.js`.
+
 ## Mark Chat cloud bot rollout
 
 The cloud bot answers general questions for staff. The signed-in account needs `assistant.view` and `chat.view`. The Edge action uses the current authenticated account and PostgreSQL session. Its inputs are the question and up to six recent turns from this bot panel. Explicit web search submits only the current question after standard secret-pattern redaction. Keep company records and private information out of personal questions. A microphone recording is submitted for transcription after an explicit user action, and the returned text can be reviewed before sending it as a question.

@@ -124,9 +124,17 @@ test('personal questions, photos and audio use isolated inputs, durable receipts
   const googleRequests=[];
   let providerFailed=false;
   const independentBot=createIndependentBot({enabled:true,geminiKey:'fixture-free-key-not-real',receipts:receiptOnly,imageEnabled:true,
-    privateAudioKey:'fixture-private-audio-key',transcribeEnabled:true,
+    privateAudioKey:'fixture-private-audio-key',transcribeEnabled:true,variantEnabled:true,variantKey:'fixture-variant-key-only',
     fetch:async(url,options)=>{
       const request=JSON.parse(options.body);googleRequests.push(request);
+      if(request.model==='gemini-3.1-flash-lite-image'){
+        assert.equal(options.headers['x-goog-api-key'],'fixture-variant-key-only');
+        assert.deepEqual(Object.keys(request).sort(),['input','model','response_format','store','stream']);
+        assert.equal(request.store,false);
+        assert.deepEqual(request.input[0],{type:'image',mime_type:image.mimeType,data:image.data});
+        assert.deepEqual(request.response_format,{type:'image',mime_type:'image/jpeg',image_size:'1K'});
+        return Response.json({status:'completed',steps:[{type:'model_output',content:[{type:'image',mime_type:image.mimeType,data:image.data}]}]});
+      }
       if(url.endsWith('/interactions')){
         assert.equal(options.headers['x-goog-api-key'],'fixture-private-audio-key');
         assert.deepEqual(request.input,[{type:'audio',mime_type:'audio/wav',data:voice.audio}]);
@@ -171,15 +179,25 @@ test('personal questions, photos and audio use isolated inputs, durable receipts
     {role:'user',parts:[{text:photo.message},{inlineData:image}]}
   ]);
   assert.deepEqual(Object.keys(googleRequests[1]).sort(),['contents','generationConfig','systemInstruction']);
+  const variant={requestId:randomUUID(),lang:'ar',message:'صورة شبيهة',image};
+  const createVariant=(actor,body)=>isolated['assistant.botVariant']({actor,body});
+  await rejects(createVariant(guest,variant),'ACCESS_DENIED');
+  await rejects(createVariant(employee,{...variant,history:[]}),'INVALID_ASSISTANT_INPUT');
+  assert.deepEqual((await createVariant(employee,variant)).answer,image);
+  assert.equal((await createVariant(employee,variant)).cached,true);
+  await rejects(createVariant(employee,{...variant,message:'غيّر اللون'}),'IDEMPOTENCY_MISMATCH');
+  await createVariant(employee,{...variant,requestId:randomUUID()});
+  await rejects(createVariant(employee,{...variant,requestId:randomUUID()}),'AI_DAILY_LIMIT');
   const voiced={...voice,requestId:randomUUID()};
   const voiceAction=(actor,body)=>isolated['assistant.botTranscribe']({actor,body});
   await rejects(voiceAction(guest,voiced),'ACCESS_DENIED');
   await rejects(voiceAction(employee,{...voiced,chatId:randomUUID()}),'INVALID_ASSISTANT_INPUT');
   assert.deepEqual(await voiceAction(employee,voiced),{requestId:voiced.requestId,text:'شلون رتّب وقتي؟',cached:false});
   assert.equal((await voiceAction(employee,voiced)).cached,true);
-  assert.equal(googleRequests.length,3);
+  assert.equal(googleRequests.length,5);
   const personalStatus=await isolated['assistant.botStatus']({actor:employee});
-  assert.equal(personalStatus.usedToday,6);
+  assert.equal(personalStatus.usedToday,8);
+  assert.equal(personalStatus.provider.variantConfigured,true);
   assert.equal(personalStatus.provider.defaultModelKey,'gemini-flash-lite');
   assert.equal(personalStatus.provider.imageConfigured,true);
   assert.equal(personalStatus.provider.transcriptionVendor,'google');
@@ -187,7 +205,7 @@ test('personal questions, photos and audio use isolated inputs, durable receipts
   providerFailed=true;
   for(let attempt=0;attempt<3;attempt++)await rejects(ask({...switched,requestId:randomUUID()}),'AI_PROVIDER_UNAVAILABLE');
   await rejects(ask({...switched,requestId:randomUUID()}),'AI_CIRCUIT_OPEN');
-  assert.equal(googleRequests.length,6);
+  assert.equal(googleRequests.length,8);
   await db.query("update public.wow_accounts set permissions=array['assistant.view','chat.view','products.view'] where id=$1",[employee.userId]);
   const replacement=randomUUID();
   await db.query('insert into auth.sessions(id,user_id) values($1,$2)',[replacement,employee.userId]);

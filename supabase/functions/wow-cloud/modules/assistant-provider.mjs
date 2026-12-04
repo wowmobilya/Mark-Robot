@@ -140,10 +140,10 @@ export function createAssistantProvider({apiKey,model,receiptKey,company,webSear
     const encrypted=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:utf8.encode(binding)},await key(),utf8.encode(JSON.stringify(answer)));
     return bytesTo64(iv)+'.'+bytesTo64(new Uint8Array(encrypted));
   }
-  async function open(sealed,binding){
+  async function open(sealed,binding,maxLength=24000){
     if(!receiptConfigured)throw failure('AI_NOT_CONFIGURED',503);
     try{
-      if(typeof sealed!=='string'||sealed.length>24000||!/^[-A-Za-z0-9+/=]{16}\.[A-Za-z0-9+/=]+$/.test(sealed))throw Error();
+      if(typeof sealed!=='string'||sealed.length>maxLength||!/^[-A-Za-z0-9+/=]{16}\.[A-Za-z0-9+/=]+$/.test(sealed))throw Error();
       const [iv,ct]=sealed.split('.');
       const raw=await crypto.subtle.decrypt({name:'AES-GCM',iv:from64(iv),additionalData:utf8.encode(binding)},await key(),from64(ct));
       return JSON.parse(decoder.decode(raw));

@@ -58,6 +58,8 @@ const independentBot=createIndependentBot({
   privateAudioKey:Deno.env.get('MARK_DAILY_COPILOT_GEMINI_PRIVATE_AUDIO_KEY'),
   transcribeEnabled:Deno.env.get('MARK_DAILY_COPILOT_GEMINI_AUDIO')==='true',
   imageEnabled:Deno.env.get('MARK_DAILY_COPILOT_GEMINI_IMAGES')==='true',
+  variantEnabled:Deno.env.get('MARK_DAILY_COPILOT_GEMINI_VARIANTS')==='true',
+  variantKey:Deno.env.get('MARK_DAILY_COPILOT_GEMINI_VARIANT_KEY'),
   receipts:assistantProvider
 });
 const cadProvider=createAssistantProvider({
