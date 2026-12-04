@@ -35,7 +35,7 @@
    .dash-visibility[open] .dash-dock-panel,.wf-robot-report-sheet:not([hidden]) > .wf-report-header
  ) {animation:wf-turn-in var(--wf-turn-time) var(--wf-turn-ease)!important;}
  html:not([data-wf-motion="reduced"]) body :is(
-   dialog[open]:not(.cad-room-viewer,.wf-designer-view,#wfSettingsDialog),.modal-ov.open > .modal
+   dialog[open]:not(.cad-room-viewer,.wf-designer-view,.wf-calling-panel,#wfSettingsDialog),.modal-ov.open > .modal
  ) {animation:wf-window-in var(--wf-window-time) var(--wf-turn-ease)!important;}
 
  @supports (animation-timeline:view()) {

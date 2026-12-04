@@ -138,6 +138,9 @@
 }
 @media (prefers-reduced-motion:no-preference) {
   html:not([data-wf-motion=reduced]) .wf-chat-work-output:not([hidden]) > h3 {animation:wf-chat-work-ready 160ms ease-out both;}
+  @media (max-width:719px), (max-width:950px) and (max-height:500px) {
+    html:not([data-wf-motion=reduced]) .wf-chat-work-center[data-work-center-view=detail] .wf-chat-work-stage {animation:wf-chat-work-ready 155ms cubic-bezier(.2,.75,.25,1);}
+  }
   @media (hover:hover) {
     html:not([data-wf-motion=reduced]) .wf-chat-work-symbol svg {transition:transform 140ms ease-out;}
     html:not([data-wf-motion=reduced]) .wf-chat-work-item:hover .wf-chat-work-symbol svg {transform:translateY(-2px);}

@@ -4,26 +4,40 @@ const assert=require('node:assert/strict');
 const path=require('node:path');
 const {launch,prepare}=require('./fixtures/chat-reentry.cjs');
 
-async function openChat(t,{lang='en',viewport={width:1280,height:850}}={}){
+async function openChat(t,{lang='en',viewport={width:1280,height:850},business=false}={}){
   const browser=await launch();t.after(()=>browser.close());
   const page=await browser.newPage({viewport});
   page.setDefaultTimeout(8000);
-  await page.addInitScript(()=>Object.defineProperty(window,'WFAccountAccess',{configurable:true,set(value){
+  await page.addInitScript(business=>Object.defineProperty(window,'WFAccountAccess',{configurable:true,set(value){
     // Grant the fixture employee AI before the registry captures the account scope.
     person.permissions.push('assistant.view');
+    if(business)person.permissions.push('invoices.view','finance.view');
     Object.defineProperty(window,'WFAccountAccess',{value,configurable:true,writable:true});
-  }}));
+  }}),business);
   await prepare(page,{lang,employee:true});
   await page.locator('[data-msg="64"]').waitFor();
   for(const file of ['modules/assistant/core.js','modules/chat/work-center.js','modules/chat/work-center-view.js','modules/chat/cloud-bot-view.js']){
     await page.addScriptTag({path:path.resolve(__dirname,'..',file)});
   }
+  if(business){
+    for(const file of ['modules/chat/delivery.js','modules/finance/core.js','modules/chat/company-operations-view.js']){
+      await page.addScriptTag({path:path.resolve(__dirname,'..',file)});
+    }
+    await page.addStyleTag({path:path.resolve(__dirname,'../modules/chat/company-operations.css')});
+  }
   await page.addStyleTag({path:path.resolve(__dirname,'../modules/chat/work-center.css')});
-  await page.evaluate(()=>{
-    window.companyAi={enabled:true,requests:[],aborts:[],held:new Set(),waiting:new Map()};
+  await page.evaluate(business=>{
+    window.companyAi={enabled:true,financeGranted:true,requests:[],financeRequests:[],aborts:[],held:new Set(),waiting:new Map()};
     const fixture=companyAi,can=WFAccountAccess.can,base=WFCloud.request;
-    WFAccountAccess.can=permission=>can(permission)&&(permission!=='assistant.view'||fixture.enabled);
+    if(business)window.WFOperations={...(window.WFOperations||{}),state:()=>({invoices:[{id:15,invNo:'M-150',deliveryDate:'2099-12-01'}]})};
+    WFAccountAccess.can=permission=>can(permission)&&(permission!=='assistant.view'||fixture.enabled)&&(permission!=='finance.view'||fixture.financeGranted);
     WFCloud.request=async(action,payload,options)=>{
+      if(action==='finance.list'){
+        await options?.assertAuthorized?.();
+        fixture.financeRequests.push(payload);
+        const month=payload.from.slice(0,7);
+        return {items:[{currency:'TRY',month,inflow:'60000.00',outflow:'1020.25'},{currency:'EUR',month,inflow:'10.00',outflow:'2.10'}],more:false};
+      }
       if(!action.startsWith('assistant.'))return base(action,payload);
       await options?.assertAuthorized?.();
       fixture.requests.push({action,payload,signal:!!options?.signal,guard:typeof options?.assertAuthorized==='function'});
@@ -47,7 +61,7 @@ async function openChat(t,{lang='en',viewport={width:1280,height:850}}={}){
       }
     };
     WFModules.open('chat',{roomId:room.id});
-  });
+  },business);
   await page.locator('[data-msg="64"]').waitFor();
   return page;
 }
@@ -133,4 +147,21 @@ test('daily assistant is separately guarded and cancels only its own requests in
   assert.equal(await page.evaluate(()=>WFModules.canAutoUpdateChatInbox()),false,'an open inbox menu blocks automatic reload');
   await page.keyboard.press('Escape');
   await page.waitForFunction(()=>WFModules.canAutoUpdateChatInbox());
+});
+
+test('the company operations panel reads authorized orders and exact finance totals through Chat',async t=>{
+  const page=await openChat(t,{viewport:{width:390,height:844},business:true});
+  await openFromThread(page,'Company operations');
+  const panel=page.getByRole('region',{name:'Company operations'});
+  await panel.getByText('M-150',{exact:true}).waitFor();
+  assert.equal(await page.evaluate(()=>companyAi.financeRequests.length),0);
+  await panel.getByRole('button',{name:'Accounting',exact:true}).click();
+  await panel.locator('[data-currency="TRY"]').getByText('58,979.75',{exact:true}).waitFor();
+  await panel.locator('[data-currency="EUR"]').getByText('7.9',{exact:true}).waitFor();
+  assert.deepEqual(await page.evaluate(()=>companyAi.financeRequests.map(p=>[p.tab,p.limit,p.offset])),[['reports',200,0]]);
+  await page.evaluate(()=>{companyAi.financeGranted=false;dispatchEvent(new Event('wf-account-access-change'));});
+  await panel.getByText('M-150',{exact:true}).waitFor();
+  assert.equal(await panel.locator('[data-currency]').count(),0);
+  assert.equal(await panel.getByRole('button',{name:'Accounting',exact:true}).count(),0);
+  assert.equal(await page.evaluate(()=>companyAi.requests.length),0,'company figures never enter the personal assistant');
 });

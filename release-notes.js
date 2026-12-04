@@ -548,6 +548,19 @@
     ['The dashboard loads drawing tools when you open CAD. You can retry if the first load fails.','تحمّل لوحة التحكم أدوات الرسم عند فتح كاد، ويمكنك إعادة المحاولة إذا انقطع التحميل.','Çizim araçları CAD açıldığında yüklenir. Yükleme başarısız olursa yeniden deneyebilirsiniz.','Les outils de dessin se chargent à l’ouverture de la CAO. Vous pouvez réessayer en cas d’échec.','Инструменты загружаются при открытии CAD. При сбое загрузку можно повторить.']
   ];
   const releases={
+    '457':{
+      main:{
+        intro:['Company operations and steadier calls in Mark Chat.','عمليات الشركة ومكالمات أكثر ثباتًا في شات مارك.','Mark Sohbet’te şirket operasyonları ve daha kararlı aramalar.','Opérations de l’entreprise et appels plus stables dans Mark Chat.','Операции компании и более стабильные звонки в Mark Chat.'],
+        entries:[
+          ['Company operations','عمليات الشركة','Şirket operasyonları','Opérations de l’entreprise','Операции компании'],
+          ['Follow scheduled deliveries, review monthly cash flow by currency, and open company tools according to your permissions.','تابع التسليمات المجدولة، وراجع حركة النقد الشهرية لكل عملة، وافتح أدوات الشركة بحسب صلاحياتك.','Planlanan teslimatları izleyin, aylık nakit akışını para birimine göre inceleyin ve yetkili şirket araçlarını açın.','Suivez les livraisons, consultez la trésorerie mensuelle par devise et accédez aux outils autorisés.','Отслеживайте поставки, смотрите денежные потоки по валютам и открывайте доступные инструменты.'],
+          ['Steadier controls and transitions','أزرار ثابتة وانتقالات هادئة','Daha kararlı kontroller ve geçişler','Commandes stables et transitions douces','Стабильные кнопки и плавные переходы'],
+          ['Call controls stay in place during network and camera changes. Chat transitions respect reduced motion.','تبقى أزرار المكالمة في مكانها عند تغير الاتصال أو الكاميرا. وتحترم انتقالات الشات تقليل الحركة.','Ağ ve kamera değişince arama kontrolleri yerlerinde kalır. Sohbet geçişleri azaltılmış harekete uyar.','Les commandes restent en place lors des changements de réseau ou de caméra. Les transitions respectent la réduction des animations.','Кнопки звонка остаются на месте при изменении сети или камеры. Переходы учитывают уменьшение движения.'],
+          ['Daily assistant conversation','محادثة مساعد الحياة اليومية','Günlük asistan sohbeti','Échange avec l’assistant du quotidien','Беседа с повседневным помощником'],
+          ['Keep a draft through a connection interruption and copy the conversation when needed.','تبقى المسودة عند انقطاع الاتصال، ويمكنك نسخ المحادثة عند الحاجة.','Bağlantı kesildiğinde taslağınız kalır ve gerekirse sohbeti kopyalayabilirsiniz.','Votre brouillon reste disponible en cas de coupure et vous pouvez copier la conversation.','Черновик сохраняется при обрыве связи. При необходимости беседу можно скопировать.']
+        ]
+      }
+    },
     '456':{
       main:{
         intro:['Mark Chat helps you move between conversations and follow up on work.','تنقّل أسرع ومتابعة العمل من داخل مارك شات.','Mark Sohbet’te sohbetler arasında hızlı geçiş ve iş takibi.','Naviguez plus vite entre les discussions et suivez le travail dans Mark Chat.','Быстрый переход между чатами и контроль рабочих задач в Mark Chat.'],

@@ -5,7 +5,7 @@ const path=require('node:path');
 const {chromium,webkit}=require('playwright');
 const root=path.resolve(__dirname,'..');
 
-async function mount(t,{viewport,lang='en',configured=true,microphone=false,reducedMotion='no-preference'}={}){
+async function mount(t,{viewport,lang='en',configured=true,microphone=false,voice=false,reducedMotion='no-preference'}={}){
   const engine=process.env.BROWSER_ENGINE==='webkit'?webkit:chromium;
   const browser=await engine.launch(engine===chromium?{executablePath:process.env.CHROMIUM_PATH}:{});
   t.after(()=>browser.close());
@@ -15,8 +15,10 @@ async function mount(t,{viewport,lang='en',configured=true,microphone=false,redu
   await page.goto('https://cloud-bot.test/');
   for(const file of ['mark-night.css','ui-identity.css','modules/chat/styles.css','modules/chat/cloud-bot.css'])await page.addStyleTag({path:path.join(root,file)});
   for(const file of ['modules/files/core.js','modules/chat/core.js','modules/chat/cloud-bot-view.js'])await page.addScriptTag({path:path.join(root,file)});
-  await page.evaluate(({lang,configured,microphone})=>{
-    Object.assign(window,{requests:[],transcriptions:[],failOnce:false,aborted:0,withheld:null,trackStops:0,allowed:true});
+  await page.evaluate(({lang,configured,microphone,voice})=>{
+    Object.assign(window,{requests:[],transcriptions:[],failOnce:false,aborted:0,withheld:null,trackStops:0,allowed:true,currentLanguage:lang,
+      playbackCalls:[],playbackStopped:0,copied:[]});
+    Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>copied.push(text)}});
     if(microphone){
       Object.defineProperty(navigator,'mediaDevices',{configurable:true,value:{getUserMedia:async()=>({getTracks:()=>[{stop(){trackStops++;}}]})}});
       window.MediaRecorder=class {
@@ -31,8 +33,8 @@ async function mount(t,{viewport,lang='en',configured=true,microphone=false,redu
     }
     const host=document.querySelector('#host');
     window.panel=WFChatCloudBotView.create({
-      host,language:()=>lang,allowed:()=>allowed,
-      status:async()=>({provider:{configured,webSearchConfigured:configured,transcriptionConfigured:microphone}}),
+      host,language:()=>currentLanguage,allowed:()=>allowed,
+      status:async()=>({provider:{configured,webSearchConfigured:configured,transcriptionConfigured:microphone,voiceConfigured:voice}}),
       reply:async(payload,signal)=>{
         requests.push(payload);
         signal.addEventListener('abort',()=>aborted++);
@@ -43,12 +45,16 @@ async function mount(t,{viewport,lang='en',configured=true,microphone=false,redu
           {url:'http://example.com/old',title:'Unsecured source'},
           {url:'javascript:alert(1)',title:'Unsafe source'},
           {url:'https://u:p@example.com/source',title:'Credentials'}
-        ],webSearched:payload.webSearch}};
+        ],webSearched:payload.webSearch},...(voice&&payload.voiceReply?{speechCapability:'sealed-reply-fixture'}:{})};
       },
+      speak:voice?(capability,{signal,onStart})=>{
+        playbackCalls.push(capability);onStart();
+        return new Promise(resolve=>signal.addEventListener('abort',()=>{playbackStopped++;resolve();},{once:true}));
+      }:undefined,
       transcribe:async blob=>{transcriptions.push({type:blob.type,bytes:blob.size});return {text:'Transcribed question'};}
     });
     document.querySelector('#trigger').addEventListener('click',()=>panel.open());
-  },{lang,configured,microphone});
+  },{lang,configured,microphone,voice});
   return page;
 }
 
@@ -63,6 +69,9 @@ test('daily questions use the separate drawer, per-turn web search, and safe cit
   assert.ok(rect.x>0&&rect.width<1250&&Math.abs(rect.x+rect.width-1250)<2);
   const input=drawer.getByRole('textbox',{name:'Your question'}),send=drawer.getByRole('button',{name:'Ask Mark'});
   const search=drawer.getByRole('checkbox',{name:'Search the web for this question'});
+  await drawer.getByRole('button',{name:'Help me plan my day'}).click();
+  assert.equal(await input.inputValue(),'Help me plan my day');
+  assert.equal(await page.evaluate(()=>requests.length),0);
   await input.fill('First question');await send.click();
   await drawer.getByText('Answer <script>plain</script>').waitFor();
   assert.equal(await drawer.locator('script').count(),0);
@@ -78,6 +87,8 @@ test('daily questions use the separate drawer, per-turn web search, and safe cit
   await input.fill('Follow-up');await send.click();
   await drawer.getByText('Answer <script>plain</script>').last().waitFor();
   assert.equal(await page.evaluate(()=>requests[2].history[2].text),'Check a website');
+  await drawer.getByRole('button',{name:'Copy conversation'}).click();
+  assert.match(await page.evaluate(()=>copied[0]),/First question[\s\S]*Follow-up/);
   await page.keyboard.press('Escape');await drawer.waitFor({state:'detached'});
   assert.equal(await page.evaluate(()=>document.activeElement.id),'trigger');
 });
@@ -136,4 +147,120 @@ test('an unconfigured account can write a draft but cannot dispatch it',async t=
   assert.equal(await drawer.getByRole('button',{name:'Ask Mark'}).isEnabled(),false);
   assert.equal(await drawer.getByRole('checkbox').count(),0);
   assert.equal(await page.evaluate(()=>requests.length),0);
+});
+
+test('the assistant waits for explicit resend after reconnect and keeps the same receipt',async t=>{
+  const page=await mount(t,{viewport:{width:390,height:844}});
+  await page.locator('#trigger').click();
+  const drawer=page.getByRole('dialog'),input=drawer.getByRole('textbox'),send=drawer.getByRole('button',{name:'Ask Mark'});
+  await input.fill('hold');await send.click();
+  await drawer.getByRole('button',{name:'Stop request'}).waitFor();
+  await page.evaluate(()=>{
+    Object.defineProperty(navigator,'onLine',{configurable:true,value:false});
+    window.dispatchEvent(new Event('offline'));
+    withheld({answer:{text:'Late offline response'}});
+  });
+  await drawer.getByText('Connection lost.',{exact:false}).waitFor();
+  assert.equal(await input.inputValue(),'hold');
+  assert.equal(await send.isEnabled(),false);
+  assert.equal(await drawer.getByText('Late offline response').count(),0);
+  await page.evaluate(()=>{
+    Object.defineProperty(navigator,'onLine',{configurable:true,value:true});
+    window.dispatchEvent(new Event('online'));
+  });
+  await page.waitForFunction(()=>!document.querySelector('.wf-chat-cloud-ask').disabled);
+  assert.equal(await page.evaluate(()=>requests.length),1);
+  await send.click();
+  assert.equal(await page.evaluate(()=>requests[0].requestId===requests[1].requestId),true);
+});
+
+test('locale changes preserve the draft and history while only new replies animate',async t=>{
+  const page=await mount(t,{viewport:{width:390,height:844}});
+  await page.locator('#trigger').click();
+  const drawer=page.getByRole('dialog'),input=drawer.getByRole('textbox');
+  assert.equal(await drawer.evaluate(node=>getComputedStyle(node).animationName),'wf-chat-cloud-in');
+  await input.fill('First question');
+  await drawer.getByRole('button',{name:'Ask Mark'}).click();
+  const reply=drawer.locator('[data-role=mark]');
+  await reply.waitFor();
+  assert.equal(await reply.evaluate(node=>getComputedStyle(node).animationName),'wf-chat-cloud-answer');
+  await input.fill('مسودة المساعد');
+  await page.evaluate(()=>{currentLanguage='ar';panel.updateLanguage();});
+  await page.getByRole('dialog',{name:'مساعد الحياة اليومية'}).waitFor();
+  assert.equal(await input.inputValue(),'مسودة المساعد');
+  assert.equal(await reply.count(),1);
+  assert.equal(await reply.evaluate(node=>getComputedStyle(node).animationName),'none');
+  await page.getByRole('button',{name:'إغلاق المساعد'}).click();
+  await page.locator('#trigger').click();
+  assert.equal(await input.inputValue(),'');
+  assert.equal(await reply.count(),0);
+});
+
+test('chat settings return focus to the originating row and retain an open form across locale changes',async t=>{
+  const page=await mount(t,{viewport:{width:390,height:844},reducedMotion:'reduce'});
+  await page.addStyleTag({path:path.join(root,'modules/chat/settings.css')});
+  await page.addScriptTag({path:path.join(root,'modules/chat/settings.js')});
+  await page.evaluate(()=>{
+    const host=document.querySelector('#host'),trigger=document.querySelector('#trigger');
+    window.settings=WFChatSettings.create({
+      host,covered:[trigger],title:()=>currentLanguage==='ar'?'إعدادات المحادثة':'Chat settings',
+      back:()=>currentLanguage==='ar'?'المحادثات':'Conversations',
+      groups:()=>[{items:[{id:'profile',title:'Profile',onSelect(){
+        const {body}=settings.dialog('Edit profile');
+        const field=document.createElement('input');field.setAttribute('aria-label','Display name');body.append(field);
+      }}]}]
+    });
+    trigger.focus();settings.open();
+  });
+  await page.getByRole('button',{name:'Profile',exact:true}).click();
+  const form=page.getByRole('region',{name:'Edit profile'}),input=form.getByRole('textbox',{name:'Display name'});
+  assert.ok(await form.getByRole('heading',{name:'Edit profile'}).evaluate(node=>node===document.activeElement));
+  assert.equal(await form.locator('.wf-chat-settings-panel').evaluate(node=>getComputedStyle(node).animationName),'none');
+  await input.fill('Pending name');
+  await page.evaluate(()=>{currentLanguage='ar';settings.updateLanguage();});
+  assert.equal(await input.inputValue(),'Pending name');
+  await form.getByRole('button',{name:'إعدادات المحادثة'}).click();
+  assert.ok(await page.getByRole('button',{name:'Profile',exact:true}).evaluate(node=>node===document.activeElement));
+});
+
+test('the recorded Arabic question requests a spoken reply and playback stops on close',async t=>{
+  const page=await mount(t,{viewport:{width:390,height:844},lang:'ar',microphone:true,voice:true});
+  await page.locator('#trigger').click();
+  const drawer=page.getByRole('dialog',{name:'مساعد الحياة اليومية'});
+  await drawer.getByRole('button',{name:'سجّل سؤالًا'}).click();
+  await drawer.getByRole('button',{name:'أنهِ التسجيل'}).click();
+  await drawer.getByRole('button',{name:'حوّل التسجيل إلى نص'}).click();
+  const spoken=drawer.getByRole('checkbox',{name:'جهّز الرد بصوت مارك'});
+  await drawer.getByText('أضيف نص التسجيل إلى حقل السؤال للمراجعة.').waitFor();
+  assert.equal(await spoken.isChecked(),true);
+  await drawer.getByRole('button',{name:'اسأل مارك'}).click();
+  const listen=drawer.getByRole('button',{name:'استمع بصوت مارك'});
+  await listen.waitFor();
+  assert.equal(await page.evaluate(()=>requests[0].voiceReply),true);
+  assert.equal(await page.evaluate(()=>playbackCalls.length),0);
+  await listen.click();
+  await drawer.getByRole('button',{name:'أوقف الصوت'}).waitFor();
+  assert.deepEqual(await page.evaluate(()=>playbackCalls),['sealed-reply-fixture']);
+  await drawer.getByRole('button',{name:'إغلاق المساعد'}).click();
+  assert.equal(await page.evaluate(()=>playbackStopped),1);
+  await page.locator('#trigger').click();
+  assert.equal(await listen.count(),0);
+});
+
+test('the standalone launcher stays quiet and provides retry after a genuine network failure',async t=>{
+  const page=await mount(t,{viewport:{width:320,height:650}});
+  let rejectShell,attempts=0;
+  const refused=new Promise(resolve=>{rejectShell=resolve;});
+  await page.route('https://cloud-bot.test/chat/',route=>route.fulfill({path:path.join(root,'chat/index.html')}));
+  await page.route('https://cloud-bot.test/index.html',async route=>{
+    if(++attempts===1){await refused;await route.abort('internetdisconnected');return;}
+    await route.fulfill({contentType:'text/html',body:'<!doctype html><div id="wf-owner-activation-bootstrap">Shared shell ready</div>'});
+  });
+  await page.goto('https://cloud-bot.test/chat/',{waitUntil:'domcontentloaded'});
+  assert.equal(await page.locator('#state').textContent(),'');
+  assert.equal(await page.locator('#retry').isVisible(),false);
+  rejectShell();
+  await page.locator('#retry').click();
+  await page.getByText('Shared shell ready').waitFor();
+  assert.equal(attempts,2);
 });

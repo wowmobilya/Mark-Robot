@@ -9,8 +9,8 @@
     payroll:{icon:'users',title:{en:'Payroll',ar:'الرواتب والحضور',tr:'Bordro',fr:'Paie',ru:'Зарплата'}},
     metals:{icon:'coins',title:{en:'Precious metals',ar:'المعادن الثمينة',tr:'Değerli metaller',fr:'Métaux précieux',ru:'Драгоценные металлы'}}
   };
-  let loading=null,implementation=null;
-  root.WFFinanceEntry=Object.freeze({provide(fn){implementation=fn;}});
+  let loading=null,coreLoading=null,implementation=null;
+  root.WFFinanceEntry=Object.freeze({provide(fn){implementation=fn;},loadCore});
   function script(relative){
     return new Promise((resolve,reject)=>{
       const file=document.createElement('script');
@@ -21,9 +21,17 @@
       document.head.append(file);
     });
   }
+  async function loadCore(){
+    if(!root.WFFinanceCore){
+      coreLoading||=script('core.js?v=2').finally(()=>{coreLoading=null;});
+      await coreLoading;
+    }
+    if(!root.WFFinanceCore)throw Error('FINANCE_ASSET_UNAVAILABLE');
+    return root.WFFinanceCore;
+  }
   async function load(){
     const assets=[];
-    if(!root.WFFinanceCore)assets.push(script('core.js?v=2'));
+    if(!root.WFFinanceCore)assets.push(loadCore());
     if(!implementation)assets.push(script('workspace.js?v=282'));
     // Ordered classic scripts download together and also work on local file installations.
     await Promise.allSettled(assets);

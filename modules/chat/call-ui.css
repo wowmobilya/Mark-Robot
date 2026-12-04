@@ -237,10 +237,10 @@ html[data-mark-native-pip] .wf-calling-panel[open] .wf-calling-videos {
 .wf-call-restore-name,.wf-call-restore-state{display:block;max-inline-size:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .wf-call-restore-name{font-size:13px;font-weight:650}
 .wf-call-restore-state{font-size:11px;line-height:1.4;color:#c5ddd9;font-variant-numeric:tabular-nums}
-.wf-call-restore button{transition:transform .14s,background .14s;touch-action:manipulation}
-.wf-call-restore button:active{transform:scale(1.06);background:#ffffff24}
-.wf-call-restore button:first-child:active{transform:scale(1.025)}
-.wf-call-collapse:active{transform:scale(1.06)}
+.wf-call-restore button{transition:background .14s;touch-action:manipulation}
+.wf-call-restore button svg,.wf-call-collapse svg{transition:transform .14s}
+.wf-call-restore button:active{background:#ffffff24}
+.wf-call-restore button:active svg,.wf-call-collapse:active svg{transform:scale(1.12)}
 .wf-call-restore button[data-call-compact=end]:active{background:#dc0939}
 html.wf-call-minimized body{padding-block-start:var(--wf-call-bar-space,64px)}
 html.wf-call-minimized body nav.navbar{top:var(--wf-call-bar-space,64px)!important}
@@ -250,9 +250,18 @@ html.wf-call-minimized.wf-section-mode body #mainContent .page :is(.co-page-stic
 html.wf-call-minimized body #mainContent #page-chat.active,html.wf-call-minimized body #page-chat.active:has(.wf-chat){top:var(--wf-call-bar-space,64px)!important;bottom:auto!important;height:var(--wf-chat-keyboard-space,calc(100dvh - var(--wf-call-bar-space,64px)))!important}
 @media(max-width:359px){.wf-call-restore{gap:5px}}
 @media(max-height:500px){.wf-call-camera-placeholder{gap:8px}.wf-call-main .wf-call-camera-placeholder .wf-call-initial{inline-size:clamp(88px,30vh,142px)}.wf-call-camera-status{font-size:12px}}
-@media(prefers-reduced-motion:reduce){.wf-call-stage .wf-call-pip,.wf-call-restore button{transition:none}.wf-call-restore button:active,.wf-call-restore button:first-child:active,.wf-call-collapse:active,.wf-calling-button:active:not(:disabled) .wf-call-control-icon{transform:none}}
-html[data-wf-motion=reduced] .wf-call-stage .wf-call-pip,html[data-wf-motion=reduced] .wf-call-restore button{transition:none}
-html[data-wf-motion=reduced] .wf-call-restore button:active,html[data-wf-motion=reduced] .wf-call-restore button:first-child:active,html[data-wf-motion=reduced] .wf-call-collapse:active,html[data-wf-motion=reduced] .wf-calling-button:active:not(:disabled) .wf-call-control-icon{transform:none}
+@media(prefers-reduced-motion:reduce){.wf-call-stage .wf-call-pip,.wf-call-restore button,.wf-call-restore button svg,.wf-call-collapse svg{transition:none}.wf-call-restore button:active svg,.wf-call-collapse:active svg,.wf-calling-button:active:not(:disabled) .wf-call-control-icon{transform:none}}
+html[data-wf-motion=reduced] :is(.wf-call-stage .wf-call-pip,.wf-call-restore button,.wf-call-restore button svg,.wf-call-collapse svg,.wf-call-control-icon){transition:none}
+html[data-wf-motion=reduced] :is(.wf-call-restore button:active svg,.wf-call-collapse:active svg,.wf-calling-button:active:not(:disabled) .wf-call-control-icon){transform:none}
+
+/* Camera or microphone recovery keeps all five video actions in place. */
+.wf-calling-panel.wf-call-video-dock .wf-calling-actions{
+ --call-control-size:clamp(44px,calc((100vw - 100px)/5),56px);
+ inline-size:min(100%,400px);grid-template-columns:repeat(5,minmax(0,1fr));
+ gap:clamp(4px,1.4vw,10px);padding:9px 10px;
+ background:#14232cee;border-color:#ffffff19;
+}
+.wf-call-video-dock .wf-calling-actions button:disabled{cursor:default}
 
 .wf-calling-header .wf-call-media-security{display:inline-flex;align-items:center;gap:.35rem;font-size:11px;line-height:1.25;color:#d2e4ec}
 .wf-call-media-security svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}

@@ -147,7 +147,7 @@
     nativeFiles:['My files','ملفاتي','Dosyalarım','Mes fichiers','Мои файлы'],
     noFiles:['No files available.','لا توجد ملفات متاحة.','Kullanılabilir dosya yok.','Aucun fichier disponible.','Нет доступных файлов.'],
     offlineInbox:['No conversations are saved on this device for this account. Connect to load them.','لا توجد محادثات محفوظة لهذا الحساب على هذا الجهاز. اتصل بالإنترنت لتحميلها.','Bu hesap için cihazda kayıtlı sohbet yok. Yüklemek için bağlanın.','Aucune discussion de ce compte n’est enregistrée sur cet appareil. Connectez-vous pour les charger.','На устройстве нет сохранённых бесед этого аккаунта. Подключитесь к интернету, чтобы загрузить их.'],
-    reconnectInbox:['Waiting for a connection to load your conversations…','بانتظار الاتصال لتحميل محادثاتك…','Sohbetlerin yüklenmesi için bağlantı bekleniyor…','En attente de connexion pour charger vos discussions…','Ожидание подключения для загрузки бесед…'],
+    reconnectInbox:['Your conversations will appear when the connection returns.','ستظهر محادثاتك عند عودة الاتصال.','Bağlantı geri geldiğinde sohbetleriniz görüntülenir.','Vos discussions apparaîtront au retour de la connexion.','Ваши беседы появятся после восстановления связи.'],
     loading:['Loading…','جار التحميل…','Yükleniyor…','Chargement…','Загрузка…'],
     mediaOffline:['Connect to load this preview.','اتصل بالإنترنت لتحميل المعاينة.','Bu önizlemeyi yüklemek için bağlanın.','Connectez-vous pour charger cet aperçu.','Подключитесь для загрузки предпросмотра.'],
     mediaFailed:['Preview unavailable. Tap to open or retry.','المعاينة غير متاحة. اضغط لفتحها أو إعادة المحاولة.','Önizleme kullanılamıyor. Açmak veya yeniden denemek için dokunun.','Aperçu indisponible. Touchez pour ouvrir ou réessayer.','Предпросмотр недоступен. Нажмите, чтобы открыть или повторить.']
@@ -171,7 +171,7 @@
     let reportedRead='0',reportingRead=null,pendingIncoming=0,unreadStart=null;
     let restoringComposer=null,enteringRoomDraft=null,reply=null,lostReply=false,contextOrigin=null,editing=null,attached=null,sending=false,recording=null,requestingCapture=false,recordRequest=0,lastTyping=0,draftTimer,searchTimer,expiryTimer,written=false;
     const retrySends=new Map(),durable=new Map(),drafts=new Map(),thumbs=new Map(),previewJobs=new Map(),previewQueue=[],previewTargets=new WeakMap(),ui=C.surface(container,api,()=>language,words),{t,run}=ui;
-    let settingsPanel=null,smartPanel=null,workPanel=null,cloudBot=null,nativeChat=null;
+    let settingsPanel=null,smartPanel=null,workPanel=null,companyPanel=null,cloudBot=null,nativeChat=null;
     let workPanelAssistant=false;
     const workReceipts=new Map(),audioReceipts=new WeakMap();
     let activity=null, activityRoom=null, activityAt=0, activityBusy=false, activityRevision=0;
@@ -282,6 +282,8 @@
     shapes.dockCalls='M6 3h3l2 5-2 2a14 14 0 0 0 5 5l2-2 5 2v3a3 3 0 0 1-3 3C10 20 4 14 3 6a3 3 0 0 1 3-3z';
     shapes.latest='M5 9l7 7 7-7';
     shapes.poll='M4 3v17h17M8 15v-4m5 4V6m5 9V9';
+    shapes.assistant='M13 4H9a6 6 0 0 0-6 6v2a6 6 0 0 0 6 6h2l4 3v-4a6 6 0 0 0 4-5v-1m-1-8 1 3 3 1-3 1-1 3-1-3-3-1 3-1 1-3M8 11h5';
+    shapes.stop='M7 7h10v10H7z';
     shapes.roomGroup='M12 12a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM5.5 19v-1a4 4 0 0 1 4-4h5a4 4 0 0 1 4 4v1M5.9 7.2a2.4 2.4 0 0 0 0 4.6m12.2-4.6a2.4 2.4 0 0 1 0 4.6M4.7 14.5A3.5 3.5 0 0 0 2 18m17.3-3.5A3.5 3.5 0 0 1 22 18';
     shapes.roomTeam='M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M4 7h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Zm-2 6h20m-12 0v2h4v-2';
     function glyph(key){
@@ -376,7 +378,7 @@
     const chatDock=el('nav',null,'wf-chat-dock');
     app.append(chatDock);
     function updateDock(){
-      const current=app.dataset.callHistory==='open'?'calls':(settingsPanel?.isOpen()||smartPanel?.isOpen()||workPanel?.isOpen())?'more':'rooms';
+      const current=app.dataset.callHistory==='open'?'calls':(settingsPanel?.isOpen()||smartPanel?.isOpen()||workPanel?.isOpen()||companyPanel?.isOpen())?'more':'rooms';
       for(const b of chatDock.children){
         if(b.dataset.tab===current)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
       }
@@ -388,6 +390,7 @@
         const item=button('',()=>{
           if(!alive||identity()!==mountedIdentity||!api.can('chat.view'))return;
           workPanel?.close();
+          companyPanel?.close();
           smartPanel?.close();
           if(id==='calls'){if(!edit())return;settingsPanel?.close();directory?.open();}
           else if(id==='more'){directory?.close();openChatSettings();}
@@ -446,7 +449,7 @@
     viewport?.addEventListener('resize',fitKeyboard);viewport?.addEventListener('scroll',fitKeyboard);
     app.addEventListener('focusin',fitKeyboard);app.addEventListener('focusout',()=>queueMicrotask(fitKeyboard));
     root.addEventListener('resize',fitDraft);
-    function closeDialogs(){cloudBot?.close();workPanel?.close();smartPanel?.close();settingsPanel?.close();for(const d of container.querySelectorAll('dialog[open]'))d.close();}
+    function closeDialogs(){cloudBot?.close();companyPanel?.close();workPanel?.close();smartPanel?.close();settingsPanel?.close();for(const d of container.querySelectorAll('dialog[open]'))d.close();}
     function showScreen(value){
       for(const group of app.querySelectorAll('.wf-chat-more-tools[open]'))group.open=false;
       screen=value;app.dataset.screen=screen;(screen==='rooms'?side:main).append(status);
@@ -613,8 +616,9 @@
       const tools=moreTools('more',t('chatOptions'),'wf-chat-inbox-options');
       if(nativeChat)tools.menu.prepend(act(t('nativeChat'),()=>nativeChat.resume()));
       if(canUseWorkCenter())tools.menu.append(act(workTitle(),()=>{tools.summary.focus();openWorkCenter();}));
+      if(canUseCompanyPanel())tools.menu.append(act(companyTitle(),()=>{tools.summary.focus();openCompanyPanel();}));
       if(canUseCloudBot()){
-        const trigger=iconButton('quick',botTitle(),()=>{trigger.focus({preventScroll:true});openCloudBot();},'wf-chat-cloud-trigger');
+        const trigger=iconButton('assistant',botTitle(),()=>{trigger.focus({preventScroll:true});openCloudBot();},'wf-chat-cloud-trigger');
         controls.append(trigger);
       }
       if(canSeeDeliveries())tools.menu.append(act(deliveryLabel('title'),openSmartMode));
@@ -661,7 +665,8 @@
       if(roomsView===signature){selectRoomRow();return;}
       roomsView=signature;roomRows.clear();selectedRoomRow=null;roomList.replaceChildren();roomList.setAttribute('aria-busy',String(!roomsLoaded&&!offlineInbox));app.toggleAttribute('data-inbox-loading',!roomsLoaded&&!offlineInbox);
       if(!roomsLoaded){
-        const loading=el('div',null,'wf-chat-loading');loading.setAttribute('role','status');loading.append(el('span',t(offlineInbox?'offlineInbox':waitingForInbox?'reconnectInbox':'loading')));
+        const loading=el('div',null,'wf-chat-loading');
+        if(offlineInbox||waitingForInbox){loading.setAttribute('role','status');loading.append(el('span',t(offlineInbox?'offlineInbox':'reconnectInbox')));}
         for(let i=0;!offlineInbox&&i<4;i++){const row=el('div',null,'wf-chat-skeleton-row');row.setAttribute('aria-hidden','true');row.append(el('i'),el('b'));loading.append(row);}
         roomList.append(loading);return;
       }
@@ -752,7 +757,7 @@
         if(flush)heldCaptions.set(room.id,{text:draft.value,key:productionDraft.key,settled:productionDraft.settled===true});
         else heldCaptions.delete(room.id);
       }else if(flush&&room&&written&&plainComposer()&&!sending&&restoringComposer!==generation)saveDraft(room.id,draft.value);
-      clearTimer();stopRecord();targeting=null;openingRoom=0;restoringComposer=null;enteringRoomDraft=null;reportedRead='0';reportingRead=null;pendingIncoming=0;unreadStart=null;generation++;feedSeq++;room=null;feed=null;members=[];memberRoom='';memberLoad=null;before=null;stack=[];filter='';query='';lastFeed='';written=false;
+      clearTimer();stopRecord();feedBox.removeAttribute('aria-busy');targeting=null;openingRoom=0;restoringComposer=null;enteringRoomDraft=null;reportedRead='0';reportingRead=null;pendingIncoming=0;unreadStart=null;generation++;feedSeq++;room=null;feed=null;members=[];memberRoom='';memberLoad=null;before=null;stack=[];filter='';query='';lastFeed='';written=false;
       callUI?.selectRoom?.(null)?.catch?.(()=>{});selected.clear();reply=null;lostReply=false;contextOrigin=null;editing=null;attached=null;productionDraft=null;draft.value='';mentions.replaceChildren();head.replaceChildren();browse.replaceChildren();selection.replaceChildren();
       if(switching)feedBox.replaceChildren();else feedBox.replaceChildren(el('p',t('choose'),'wf-collab-empty'));
       feedBox.style.removeProperty('background-image');feedBox.dataset.wallpaper='plain';delete feedBox.dataset.markPaper;pagingView='';paging.replaceChildren();composer.hidden=true;status.textContent='';
@@ -776,7 +781,7 @@
       const anchored=typeof target==='string'&&/^[1-9]\d{0,18}$/.test(target)&&BigInt(target)<=9223372036854775807n;
       const saved=!anchored&&roomViews.get(id);
       if(saved){before=saved.before;query=saved.query;filter=saved.filter;stack=[...saved.stack];members=saved.members||[];if(before&&saved.until)pageCeilings.set(id+':'+before,saved.until);}
-      drawRoomHead(true);drawComposer();drawRooms();activityAt=0;refreshActivity(true);status.textContent=t('loading');
+      drawRoomHead(true);drawComposer();drawRooms();feedBox.setAttribute('aria-busy','true');activityAt=0;refreshActivity(true);
       if(focusBack)head.querySelector('.wf-chat-back')?.focus({preventScroll:true});
       targeting=anchored?current:null;
       // Reading a timeline does not depend on unlocking or reconciling the draft.
@@ -808,7 +813,7 @@
         row?.scrollIntoView({block:'center'});if(row)row.dataset.noticeTarget='true';
       }catch(error){if(current===generation)actionStatus(error);}
       finally{
-        if(openingRoom===current)openingRoom=0;
+        if(openingRoom===current){openingRoom=0;feedBox.removeAttribute('aria-busy');}
         if(targeting===current){targeting=null;acknowledgeVisible();}
       }
     }
@@ -875,6 +880,7 @@
       const tools=moreTools('more',t('chatOptions'));
       tools.menu.append(act(t('members'),membersDialog),act(t('chatSettings'),()=>openChatSettings()),act(t('settings'),()=>openChatSettings('chats')),act(t('top'),()=>{feedBox.scrollTop=0;}));browse.replaceChildren();
       if(canUseWorkCenter())tools.menu.prepend(act(workTitle(),()=>{tools.summary.focus();openWorkCenter();}));
+      if(canUseCompanyPanel())tools.menu.append(act(companyTitle(),()=>{tools.summary.focus();openCompanyPanel();}));
       if(canUseCloudBot())tools.menu.append(act(botTitle(),()=>{tools.summary.focus();openCloudBot();}));
       if(canManageRoom())tools.menu.prepend(act(manageRoomLabel(),manageDialog));
       const alerts=calls?.querySelector('[data-call-alerts]');if(alerts){alerts.append(el('span',t('callNotifications')));tools.menu.append(alerts);}
@@ -1513,6 +1519,81 @@
     }
     const workTitle=()=>root.WFChatWorkCenterView.text('title',language);
     const botTitle=()=>root.WFChatCloudBotView.text('title',language);
+    const companyTitle=()=>root.WFChatCompanyOperationsView.text('title',language);
+    const financeAllowed=()=>canUseWorkCenter()&&api.can('finance.view');
+    const manageAllowed=()=>canUseWorkCenter()&&api.can('accounts.edit')&&api.can('settings.view');
+    const companyRoutes=[
+      ['daily-tasks','tasks.view','poll',['المهام اليومية','Daily tasks','Günlük görevler','Tâches du jour','Ежедневные задачи']],
+      ['workflows','tasks.view','group',['سير العمل','Workflows','İş akışları','Flux de travail','Рабочие процессы']],
+      ['gallery-orders','orders.view','order',['طلبات المعرض','Showroom orders','Galeri siparişleri','Commandes du showroom','Заказы шоурума']],
+      ['manufacturing','manufacturing.view','roomTeam',['الورشة والتصنيع','Workshop and production','Atölye ve üretim','Atelier et production','Цех и производство']],
+      ['invoices','invoices.view','document',['الفواتير','Invoices','Faturalar','Factures','Счета']],
+      ['purchase-followup','purchasing.view','clock',['متابعة المشتريات','Purchase follow-up','Satın alma takibi','Suivi des achats','Контроль закупок']],
+      ['review-center','review.view','sent',['المراجعة','Review','İnceleme','Vérification','Проверка']],
+      ['files','files.view','folder',['الملفات','Files','Dosyalar','Fichiers','Файлы']]
+    ];
+    const companyLinks=()=>companyRoutes.filter(([,permission])=>api.can(permission)).map(([id,permission,icon,labels])=>({
+      id,icon,label:labels[Math.max(0,['ar','en','tr','fr','ru'].indexOf(language))],open:()=>openMainRoute(id,permission)
+    }));
+    function canUseCompanyPanel(){
+      return canUseWorkCenter()&&!!root.WFChatCompanyOperationsView&&
+        (canSeeDeliveries()||financeAllowed()||manageAllowed()||companyRoutes.some(([,permission])=>api.can(permission)));
+    }
+    function openMainRoute(id,permission){
+      if(!canUseCompanyPanel()||!api.can(permission))return;
+      if(root.WFMarkChatApp){
+        const url=new URL('/',root.location.origin);
+        url.hash=id;root.open(url.href,'_blank','noopener');return;
+      }
+      companyPanel?.close();
+      if(id==='settings')root.WFAccounts?.open();
+      else api.open(id);
+    }
+    async function readCompanyFinance(period,signal){
+      if(!financeAllowed())throw Object.assign(Error('ACCESS_DENIED'),{code:'ACCESS_DENIED'});
+      if(!/^[1-9]\d{3}-(?:0[1-9]|1[0-2])$/.test(period))throw Error('INVALID_PERIOD');
+      const finance=root.WFFinanceCore||await root.WFFinanceEntry?.loadCore?.();
+      if(!finance)throw Error('FINANCE_ASSET_UNAVAILABLE');
+      const [year,month]=period.split('-').map(Number);
+      const to=period+'-'+new Date(Date.UTC(year,month,0)).getUTCDate();
+      const items=[];
+      for(let request=0;request<5;request++){
+        if(signal?.aborted||!financeAllowed())throw Object.assign(Error('ACCESS_DENIED'),{code:'ACCESS_DENIED'});
+        const result=await api.request('finance.list',{tab:'reports',from:period+'-01',to,offset:items.length,limit:200},{signal});
+        if(signal?.aborted||!financeAllowed())throw Object.assign(Error('ACCESS_DENIED'),{code:'ACCESS_DENIED'});
+        if(!Array.isArray(result.items)||result.items.length>200||result.more&&!result.items.length)throw Error('INVALID_RESPONSE');
+        items.push(...result.items);
+        if(!result.more){
+          const summary=finance.annualCashFlow(items,String(year)).map(group=>group.monthly[month-1]);
+          return {items:summary.map(row=>({currency:row.currency,income:row.inflow,expense:row.outflow,net:row.net})),liveAt:new Date().toISOString()};
+        }
+      }
+      throw Error('REPORT_SCOPE_TOO_LARGE');
+    }
+    function openCompanyPanel(){
+      if(!canUseCompanyPanel())return;
+      directory?.close();settingsPanel?.close();smartPanel?.close();workPanel?.close();cloudBot?.close();
+      companyPanel ||= root.WFChatSettings.create({
+        host:app,covered:[side,main],title:companyTitle,back:()=>t('back'),icon:glyph,signal:ui.signal,
+        renderHome:host=>root.WFChatCompanyOperationsView.render(host,{
+          lang:()=>language,signal:ui.signal,allowed:canUseCompanyPanel,icon:glyph,
+          canOrders:canSeeDeliveries,canFinance:financeAllowed,canManage:manageAllowed,shortcuts:companyLinks,
+          async readOrders(signal){
+            if(signal?.aborted||!canSeeDeliveries())throw Object.assign(Error('ACCESS_DENIED'),{code:'ACCESS_DENIED'});
+            if(!pollOnline())throw Object.assign(Error('NETWORK'),{code:'NETWORK'});
+            const invoices=root.WFOperations.state()?.invoices;
+            if(!Array.isArray(invoices))throw Error('DATA_UNAVAILABLE');
+            return {items:root.WFChatDelivery.pending(invoices,root.WFChatDelivery.civilDate(new Date()))};
+          },
+          readFinance:readCompanyFinance,
+          formatAmount:root.WFFinanceCore?.amount,
+          openOrder:id=>{if(canSeeDeliveries()){companyPanel.close();root.previewSaved?.(id);}},
+          openFinance:()=>openMainRoute('finance','finance.view'),
+          openAccess:()=>{if(manageAllowed())openMainRoute('settings','settings.view');}
+        })
+      });
+      companyPanel.open();
+    }
     async function assistantRequest(action,payload,signal){
       try{return await api.request(action,payload,{signal});}
       catch(error){
@@ -1524,7 +1605,7 @@
     }
     function openWorkCenter(){
       if(!canUseWorkCenter())return;
-      cloudBot?.close();workPanel?.dispose();directory?.close();settingsPanel?.close();smartPanel?.close();
+      cloudBot?.close();workPanel?.dispose();directory?.close();settingsPanel?.close();smartPanel?.close();companyPanel?.close();
       const selected=room?.id,scopeName=room?roomName(room):'';
       workPanelAssistant=api.can('assistant.view');
       const allowed=()=>canUseWorkCenter()&&(!selected||roomNow(selected));
@@ -1579,7 +1660,7 @@
     function openSmartMode(){
       if(!canSeeDeliveries())return;
       directory?.close();
-      workPanel?.close();cloudBot?.close();
+      workPanel?.close();cloudBot?.close();companyPanel?.close();
       settingsPanel?.close();
       smartPanel ||= root.WFChatSettings.create({
         host:app,covered:[side,main],title:()=>deliveryLabel('title'),back:()=>t('back'),icon:glyph,signal:ui.signal,
@@ -1597,13 +1678,14 @@
         if(section==='profile')profileDialog();else if(section==='notifications')feedbackDialog();
         else if(section==='storage')chatPage?.querySelector('.wf-module-sync-trigger')?.click();else settingsDialog();return;
       }
-      smartPanel?.close();workPanel?.close();cloudBot?.close();stopRecord(true);if(room)drawComposer();
+      smartPanel?.close();workPanel?.close();companyPanel?.close();cloudBot?.close();stopRecord(true);if(room)drawComposer();
       settingsPanel ||= root.WFChatSettings.create({host:app,covered:[side,main],title:()=>t('chatSettings'),back:()=>t('back'),icon:glyph,signal:ui.signal,
         groups:()=>[
           {title:t('settingsAccount'),items:[edit()&&{id:'profile',title:me?.name||me?.username||t('profile'),description:t('profile'),icon:'profile',onSelect:profileDialog}]},
           {title:t('chatSettings'),items:[
             canUseWorkCenter()&&{id:'work-center',title:workTitle(),icon:'order',onSelect:openWorkCenter},
-            canUseCloudBot()&&{id:'daily-life',title:botTitle(),icon:'quick',onSelect:openCloudBot},
+            canUseCompanyPanel()&&{id:'company-operations',title:companyTitle(),icon:'roomTeam',onSelect:openCompanyPanel},
+            canUseCloudBot()&&{id:'daily-life',title:botTitle(),icon:'assistant',onSelect:openCloudBot},
             canSeeDeliveries()&&{id:'smart',title:deliveryLabel('title'),description:deliveryLabel('deliveries'),icon:'folder',onSelect:openSmartMode},
             {id:'privacy',title:activityCopy()[1],icon:'profile',onSelect:activitySettings},
             {id:'chats',title:t('settingsChats'),description:t('settingsChatHint'),icon:'direct',onSelect:chatPreferences},
@@ -2600,6 +2682,7 @@
       reportContact?.check();
       if(smartPanel?.isOpen()&&!canSeeDeliveries())smartPanel.close();
       if(workPanel?.isOpen()&&(!canUseWorkCenter()||workPanelAssistant!==api.can('assistant.view')))workPanel.close();
+      if(companyPanel?.isOpen()&&!canUseCompanyPanel())companyPanel.close();
       if(cloudBot?.isOpen()&&!canUseCloudBot())cloudBot.close();
       if(!alive||api.isRevalidating?.())return;directory?.checkAccess();
       if(identity()!==mountedIdentity||!api.can('chat.view')){actionStatus({code:'SESSION_REVOKED',status:401});return;}
@@ -2614,7 +2697,7 @@
     const stopCapture=()=>{if(recording||requestingCapture){stopRecord();drawComposer();}};
     const blurMic=()=>{if(micGesture?.held())stopCapture();else micGesture?.clear();};
     root.addEventListener('blur',blurMic);
-    const conceal=()=>{reportContact?.close();workPanel?.close();cloudBot?.close();micGesture?.clear();stopCapture();offlineProduction();};
+    const conceal=()=>{reportContact?.close();companyPanel?.close();workPanel?.close();cloudBot?.close();micGesture?.clear();stopCapture();offlineProduction();};
     const resume=()=>{if(root.document.hidden)conceal();else poll();};
     let outboxReady=!api.listOutbox;
     const pendingOutbox=api.listOutbox?.().then(async rows=>{
@@ -2641,10 +2724,10 @@
     });
     nativeChat=root.WFNativeChatAdapter?.mount({app,page:chatPage,feed:feedBox,list:roomList,draft,t,language:()=>language,
       hasInboxPhotos:()=>rooms.some(r=>r.avatar||r.peer?.avatar),room:()=>room,name:roomName,loaded:()=>roomsLoaded,feedReady:()=>!!feed,open:id=>id==='mark:company-report'?reportContact?.open():openRoom(id),leave:leaveRoom,exit:exitChat,send,
-      checking:()=>api.isRevalidating?.()===true,loadingText:()=>t(waitingForInbox?'reconnectInbox':'loading'),
+      checking:()=>api.isRevalidating?.()===true,loadingText:()=>waitingForInbox?t('reconnectInbox'):'',
       canShowShell:()=>alive&&!!mountedIdentity&&identity()===mountedIdentity&&api.getSession?.()?.authenticated&&api.can('chat.view'),
       authorized:()=>alive&&!!mountedIdentity&&identity()===mountedIdentity&&api.getSession?.()?.authenticated&&me?.id===api.getSession().userId&&api.can('chat.view'),
-      covered:()=>!!(callUI?.hasActiveCall?.()||settingsPanel?.isOpen()||smartPanel?.isOpen()||workPanel?.isOpen()||cloudBot?.isOpen()||app.dataset.callHistory==='open'||attached||editing||lostReply||productionDraft||requestingCapture||recording),
+      covered:()=>!!(callUI?.hasActiveCall?.()||settingsPanel?.isOpen()||smartPanel?.isOpen()||workPanel?.isOpen()||companyPanel?.isOpen()||cloudBot?.isOpen()||app.dataset.callHistory==='open'||attached||editing||lostReply||productionDraft||requestingCapture||recording),
       message:id=>currentMessage({roomId:room?.id,id}),emoji:value=>H.reactions.includes(value),
       react:(m,emoji)=>react(reference(m),emoji),reply:m=>setReply(reference(m),false),cancelReply:clearComposeAction,
       quote:()=>{const m=currentMessage(reply);return m?{id:m.id,title:m.author,text:quote(m).slice(0,300)}:null;},
@@ -2663,15 +2746,15 @@
         !initializing&&!openingRoom&&!written&&!drafts.size&&!draftWrites.size&&!draftFlights.size&&!draftConflicts.size&&
         !heldCaptions.size&&!textCommands.size&&!uncertainText()&&!durable.size&&!sending&&!editing&&!attached&&!productionDraft&&
         !recording&&!requestingCapture&&!restoringComposer&&!callUI?.hasActiveCall?.()&&
-        !settingsPanel?.isOpen()&&!smartPanel?.isOpen()&&!workPanel?.isOpen()&&!cloudBot?.isOpen()&&
+        !settingsPanel?.isOpen()&&!smartPanel?.isOpen()&&!workPanel?.isOpen()&&!companyPanel?.isOpen()&&!cloudBot?.isOpen()&&
         app.dataset.callHistory!=='open'&&!app.querySelector('.wf-chat-more-tools[open],dialog[open]');
     }
     return {captureViewState,canAutoUpdateInbox,canSuspend:()=>!!(detachCalls||!callUI?.hasActiveCall?.())&&!!api.getCacheIdentity&&!!root.WFModuleTransport?.projection&&!recording&&!requestingCapture&&!attached&&!productionDraft&&!sending&&!editing&&!textCommands.size&&!uncertainText(),
-      dispose(){alive=false;workPanel?.dispose();cloudBot?.dispose();workReceipts.clear();dockObserver.disconnect();nativeChat?.dispose();for(const event of rightsEvents)root.removeEventListener(event,rightsChanged);boundDialogs.clear();unsubscribe?.();offReceipts?.();generation++;clearInterval(clock);clearTimer();stopRecord();root.removeEventListener('online',resume);root.removeEventListener('offline',offlineProduction);root.removeEventListener('pagehide',conceal);root.document.removeEventListener('visibilitychange',resume);
+      dispose(){alive=false;workPanel?.dispose();companyPanel?.dispose();cloudBot?.dispose();workReceipts.clear();dockObserver.disconnect();nativeChat?.dispose();for(const event of rightsEvents)root.removeEventListener(event,rightsChanged);boundDialogs.clear();unsubscribe?.();offReceipts?.();generation++;clearInterval(clock);clearTimer();stopRecord();root.removeEventListener('online',resume);root.removeEventListener('offline',offlineProduction);root.removeEventListener('pagehide',conceal);root.document.removeEventListener('visibilitychange',resume);
       viewport?.removeEventListener('resize',fitKeyboard);viewport?.removeEventListener('scroll',fitKeyboard);root.removeEventListener('resize',fitDraft);root.document.removeEventListener('pointerdown',dismissMenus);root.document.removeEventListener('focusin',dismissMenus);root.document.removeEventListener('keydown',escapeMenus);sheetObserver?.disconnect();chatPage?.style.removeProperty('--wf-chat-keyboard-space');
       root.removeEventListener('blur',blurMic);micGesture?.dispose();
       reportContact?.close();directory?.dispose();guide?.dispose();chatLocation?.dispose();voiceNotes?.dispose();production?.dispose?.();if(detachCalls)detachCalls();else callUI?.dispose?.();roomViews.clear();noticeCursors.clear();draftMentions.clear();draftBases.clear();draftConflicts.clear();heldCaptions.clear();retrySends.clear();durable.clear();drafts.clear();clearPreviewImages();members=[];rooms=[];feed=null;me=null;selected.clear();ui.dispose();app.remove();},
-      updateLanguage(value){reportContact?.close();language=value;settingsPanel?.updateLanguage();smartPanel?.updateLanguage();workPanel?.updateLanguage();cloudBot?.updateLanguage();directory?.render();guide?.updateLanguage();drawNotice();callUI?.updateLanguage?.();lastFeed='';roomsView='';sideHeader();drawRooms();if(room){drawRoomHead();drawMessages();drawPaging();drawComposer();}else leaveRoom(false);},
+      updateLanguage(value){reportContact?.close();language=value;settingsPanel?.updateLanguage();smartPanel?.updateLanguage();workPanel?.updateLanguage();companyPanel?.updateLanguage();cloudBot?.updateLanguage();directory?.render();guide?.updateLanguage();drawNotice();callUI?.updateLanguage?.();lastFeed='';roomsView='';sideHeader();drawRooms();if(room){drawRoomHead();drawMessages();drawPaging();drawComposer();}else leaveRoom(false);},
       hasUnsavedChanges:()=>!!(textCommands.size||uncertainText()||requestingCapture||recording||attached||productionDraft||sending||written||cloudBot?.isOpen()||(!detachCalls&&callUI?.hasActiveCall?.()))};
   }
   const definition={id:'chat',title,permission:'chat.view',icon:'message-circle',mount,openRoom:id=>H.validRoom(id)&&root.WFModules?.open('chat',{roomId:id})};

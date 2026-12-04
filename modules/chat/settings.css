@@ -40,15 +40,18 @@
   .wf-chat-settings-form .wf-module-sync-dialog {display:block;position:static;max-width:none;max-height:none;width:100%;padding:0;border:0;border-radius:0;background:transparent;}
   .wf-chat-settings-form .wf-module-sync-heading {display:none;}
   .wf-chat-settings-page :is(button,input,select):focus-visible {outline:2px solid var(--mark-chat-accent);outline-offset:3px;}
-  .wf-chat-settings-page button:active {transform:scale(1.025);}
+  .wf-chat-settings-page .wf-chat-settings-row:active {background:var(--mark-chat-soft);}
   html[data-theme="dark"] .wf-chat-settings-page {--settings-line:#283a40;background:var(--bg,#000);color:var(--text,#edf2f7);}
   html[data-theme="dark"] .wf-chat-settings-header,html[data-theme="dark"] .wf-chat-settings-list,html[data-theme="dark"] .wf-chat-settings-form :is(input:not([type="checkbox"]),select,textarea) {background:#1c2a31;}
   html[data-theme="dark"] .wf-chat-settings-symbol {background:var(--mark-chat-soft);color:var(--mark-chat-accent);}
   html[data-theme="dark"] .wf-chat-settings-row[data-setting="notifications"] .wf-chat-settings-symbol {background:#44331c;color:#ecc17c;}
   html[data-theme="dark"] .wf-chat-settings-row[data-setting="storage"] .wf-chat-settings-symbol {background:#22334e;color:#b6c8fc;}
   html[data-theme="dark"] .wf-chat-settings-row[data-setting="profile"] .wf-chat-settings-symbol {background:#41294b;color:#e5b7ed;}
-  @media(prefers-reduced-motion:reduce){.wf-chat-settings-page button:active{transform:none;}}
+  @media(prefers-reduced-motion:no-preference){
+    html:not([data-wf-motion=reduced]) .wf-chat-settings-page .wf-chat-settings-panel {animation:wf-chat-settings-enter 155ms cubic-bezier(.2,.75,.25,1);}
+  }
 }
+@keyframes wf-chat-settings-enter {from{opacity:.76;transform:translateY(6px);}to{opacity:1;transform:none;}}
 /* Mark Smart Mode uses the chat settings page and its safe areas. */
 .wf-chat-smart-content {max-inline-size:48rem;margin-inline:auto;display:grid;gap:.85rem;}
 .wf-chat-smart-content :is(h2,p) {margin:0;}

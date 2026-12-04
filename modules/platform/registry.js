@@ -215,11 +215,12 @@
       if(checkingSession())throw Object.assign(Error('SESSION_CHECKING'),{code:'SESSION_CHECKING',local:true});
       if(!active())throw failure();
       let result;
-      if(entry.id==='chat'&&chatAssistantActions.has(action)){
+      const chatReport=entry.id==='chat'&&action==='finance.list'&&payload.tab==='reports';
+      if(entry.id==='chat'&&(chatAssistantActions.has(action)||chatReport)){
         // The feature has a separate grant. Its denial must not revoke Chat's offline binding.
         const assertAuthorized=()=>{
           if(options.signal?.aborted)throw Object.assign(Error('REQUEST_CANCELLED'),{code:'REQUEST_CANCELLED',local:true});
-          if(!active()||!session().authenticated||!can('assistant.view')||checkingSession())throw Object.assign(failure(),{local:true});
+          if(!active()||!session().authenticated||!can(chatReport?'finance.view':'assistant.view')||checkingSession())throw Object.assign(failure(),{local:true});
         };
         assertAuthorized();
         result=await cloud.request(action,payload,{authenticated:true,assertAuthorized,signal:options.signal});

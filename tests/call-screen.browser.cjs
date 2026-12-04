@@ -63,7 +63,7 @@ async function capture(page,name){
 }
 async function screenGeometry(page,width,height){
  const dialog=page.locator('dialog.wf-calling-panel[open]'),box=await dialog.boundingBox();
- for(const [key,value] of Object.entries({x:0,y:0,width,height}))assert(Math.abs(box[key]-value)<1,'call canvas '+key+' covers the viewport');
+ for(const [key,value] of Object.entries({x:0,y:0,width,height}))assert(Math.abs(box[key]-value)<1,'call canvas '+key+' covers the '+width+'×'+height+' viewport: '+JSON.stringify(box));
  const controls=await dialog.locator('button:visible').evaluateAll(buttons=>buttons.map(button=>{
    const rect=button.getBoundingClientRect(),svg=button.querySelector('svg'),icon=svg?.getBoundingClientRect();
    return {name:button.getAttribute('aria-label')||button.textContent,hasIcon:!!svg,x:rect.x,y:rect.y,width:rect.width,height:rect.height,
@@ -423,11 +423,13 @@ test('focused incoming, connected, compact and restored calls on mobile and desk
      window.fixtureState=state;
      window.reportNetworkFailure=()=>callbacks.onError('CALL_CONNECTION_FAILED');
      window.managerStarts=0;window.managerStops=0;
+     window.WFCallVideoEffects={supported:()=>true};window.appliedEffects=[];
      window.WFCallManager={create(options){managerStarts++;callbacks=options;return {poll:async()=>{},selectRoom:async()=>{},stop(){managerStops++;},
        accept(){state.call.status='active';state.call.participants[0].status='joined';state.localStream=fixtureStream;state.localCamera='on';emit();},
        micToggle(){state.muted=!state.muted;fixtureStream.getAudioTracks()[0].enabled=!state.muted;emit();},
        cameraToggle(){const track=fixtureStream.getVideoTracks()[0];track.enabled=!track.enabled;state.localCamera=track.enabled?'on':'off';emit();},
        switchCamera(){window.cameraFlips=(window.cameraFlips||0)+1;emit();},
+       async setEffects({background,skin}){appliedEffects.push({background,skin});state.effects={background,skin};emit();},
        finish(){state.call=null;emit();},decline(){state.call=null;emit();}
      };}};
      window.markConnected=()=>{state.connected=true;state.mediaEncrypted=true;state.remoteCameras={[peer]:'on'};state.call.startedAt=new Date().toISOString();window.peerStream=fixtureStream.clone();callbacks.onRemote(peer,peerStream);emit();};
@@ -466,7 +468,38 @@ test('focused incoming, connected, compact and restored calls on mobile and desk
    assert.equal(await remoteVideo.evaluate(el=>getComputedStyle(el).objectFit),'cover');
    const previewBox=await dialog.locator('.wf-call-preview').boundingBox();
    assert(previewBox.width<width*.4,'local preview becomes a separate corner tile after a remote video arrives');
+   const stageButtons=dialog.locator('.wf-calling-actions >button');
+   const dockGeometry=()=>stageButtons.evaluateAll(items=>items.map(item=>{
+    const {left,top,right,bottom,width,height}=item.getBoundingClientRect();return {left,top,right,bottom,width,height};
+   }));
+   const initialDock=await dockGeometry();
+   assert.equal(initialDock.length,5);
+   assert(initialDock.every(b=>b.width>=44&&b.height>=44&&b.left>=0&&b.top>=0&&b.right<=width+1&&b.bottom<=height+1));
+   assert(initialDock.slice(1).every((b,index)=>b.right<=initialDock[index].left),'RTL dock targets never overlap');
+   await dialog.locator('[data-call-control=mic]').focus();
+   await page.evaluate(()=>{
+    window.initialStageButtons=[...document.querySelectorAll('.wf-calling-actions >button')];
+    fixtureState.quality='fair';emit();fixtureState.quality='good';emit();
+   });
+   assert(await dialog.locator('[data-call-control=mic]').evaluate(node=>node===document.activeElement),'connection status preserves keyboard focus');
+   assert(await stageButtons.evaluateAll(items=>items.every((node,index)=>node===initialStageButtons[index])),'connection status keeps the action nodes mounted');
    if(width===390){
+     const effects=dialog.locator('[data-call-control=effects]');await effects.click();
+     const range=dialog.getByRole('slider'),background=dialog.locator('.wf-call-utilities select');
+     await range.focus();
+     await page.evaluate(()=>{
+      const slider=document.querySelector('.wf-call-utilities input[type=range]');
+      window.sliderBeforeNetwork=slider;slider.value='40';slider.dispatchEvent(new Event('input',{bubbles:true}));
+      fixtureState.quality='fair';emit();fixtureState.quality='good';emit();
+     });
+     assert.equal(await range.inputValue(),'40');
+     assert(await range.evaluate(node=>node===sliderBeforeNetwork&&node===document.activeElement));
+     await range.dispatchEvent('change');
+     await background.selectOption('room2');
+     assert.deepEqual(await page.evaluate(()=>appliedEffects),[{background:'off',skin:40},{background:'room2',skin:40}]);
+     await background.selectOption('off');
+     await range.evaluate(node=>{node.value='0';node.dispatchEvent(new Event('change',{bubbles:true}));});
+     await effects.click();
      await capture(page,'call-video-390x844');
      const localTile=dialog.locator('.wf-call-preview'),remoteTile=remoteVideo.locator('..');
      await page.evaluate(()=>{window.videoNodes=[document.querySelector('.wf-call-preview video'),document.querySelector('.wf-calling-videos video')];});
@@ -517,12 +550,22 @@ test('focused incoming, connected, compact and restored calls on mobile and desk
    assert.equal(await dialog.locator('.wf-call-preview video').evaluate(el=>getComputedStyle(el).transform),'none','rear camera is not mirrored');
    await page.evaluate(()=>{fixtureState.quality='fair';emit();});
    await dialog.getByText(/إشارة متوسطة/).waitFor();
-   await dialog.getByRole('button',{name:'كتم الصوت'}).click();await dialog.getByRole('button',{name:'تشغيل الميكروفون'}).waitFor();
+   const mute=dialog.getByRole('button',{name:'كتم الصوت'});
+   if(width===390){
+    const point=await mute.boundingBox();
+    await page.mouse.move(point.x+point.width/2,point.y+point.height/2);await page.mouse.down();
+    await page.evaluate(()=>{fixtureState.quality='good';emit();});
+    await page.mouse.up();
+   }else await mute.click();
+   await dialog.getByRole('button',{name:'تشغيل الميكروفون'}).waitFor();
    assert.equal(await dialog.getByRole('button',{name:'تشغيل الميكروفون'}).getAttribute('aria-pressed'),'true');
    assert.equal(await page.evaluate(()=>fixtureStream.getAudioTracks()[0].enabled),false);
    await dialog.getByText(/الميكروفون مكتوم/).waitFor();
    await dialog.getByRole('button',{name:'إيقاف الكاميرا'}).click();
    assert.equal(await dialog.locator('.wf-call-preview video').isVisible(),false);assert.equal(await dialog.locator('.wf-call-preview .wf-call-camera-status:visible').count(),1,'disabling the local camera leaves an identifiable camera-off view');
+   assert.equal(await dialog.locator('[data-call-control=flip]').isDisabled(),true);
+   assert.deepEqual(await dockGeometry(),initialDock,'camera state preserves all five touch targets');
+   assert(await stageButtons.evaluateAll(items=>items.every((node,index)=>node===initialStageButtons[index])),'camera off updates the dock in place');
    if(width===390)await capture(page,'call-camera-off-pip-390-ar');
    await dialog.getByRole('button',{name:'تصغير المكالمة'}).click();assert.equal(await dialog.isVisible(),false);
    assert.equal(await page.evaluate(()=>fixtureStream.getVideoTracks()[0].readyState),'live');
@@ -550,7 +593,12 @@ test('focused incoming, connected, compact and restored calls on mobile and desk
      await capture(page,'call-compact-390x844');
      const mic=bar.locator('[data-call-compact="mic"]'),beforePress=await mic.boundingBox();
      await page.mouse.move(beforePress.x+beforePress.width/2,beforePress.y+beforePress.height/2);await page.mouse.down();
-     await page.waitForFunction(width=>document.querySelector('[data-call-compact="mic"]').getBoundingClientRect().width>width+1,beforePress.width,{timeout:1500});
+     await page.waitForFunction(()=>getComputedStyle(document.querySelector('[data-call-compact="mic"] svg')).transform!=='none',null,{timeout:1500});
+     assert.deepEqual(await mic.boundingBox(),beforePress,'the press animates the glyph and keeps the compact touch target fixed');
+     await page.mouse.move(0,height-1);await page.mouse.up();
+     await page.emulateMedia({reducedMotion:'reduce'});
+     await page.mouse.move(beforePress.x+beforePress.width/2,beforePress.y+beforePress.height/2);await page.mouse.down();
+     assert.equal(await mic.locator('svg').evaluate(icon=>getComputedStyle(icon).transform),'none');
      await page.mouse.move(0,height-1);await page.mouse.up();
    }
    await page.locator('.wf-call-restore').getByRole('button',{name:'تشغيل الميكروفون'}).click();
@@ -707,6 +755,27 @@ test('system output requires consent and audio controls stay readable in five la
  await page.addStyleTag({content:'body{margin:0;font-family:Arial,sans-serif}'});
  await page.addScriptTag({path:path.join(__dirname,'../modules/chat/call-ui.js')});
  if(webkitPresentation)await page.context().grantPermissions(['microphone']);
+ if(webkitPresentation&&!await page.evaluate(()=>!!navigator.mediaDevices?.getUserMedia)){
+  t.diagnostic('This WebKit build has no microphone capture. It tests routing state and layout with simulated media; Chromium exercises native playback.');
+  await installPresentationMedia(page);
+  await page.evaluate(()=>{
+   const playback=new WeakMap(),state=element=>{
+    if(!playback.has(element))playback.set(element,{at:null,elapsed:0});
+    return playback.get(element);
+   };
+   Object.defineProperty(HTMLMediaElement.prototype,'paused',{configurable:true,get(){return state(this).at===null;}});
+   Object.defineProperty(HTMLMediaElement.prototype,'currentTime',{configurable:true,get(){const {at,elapsed}=state(this);return elapsed+(at===null?0:(performance.now()-at)/1000);}});
+   HTMLMediaElement.prototype.play=async function(){
+    const current=state(this);if(current.at!==null||!this.srcObject?.getAudioTracks().length)return;
+    current.at=performance.now();queueMicrotask(()=>this.dispatchEvent(new Event('playing')));
+   };
+   HTMLMediaElement.prototype.pause=function(){
+    const current=state(this);if(current.at===null)return;
+    current.elapsed+=(performance.now()-current.at)/1000;current.at=null;
+    queueMicrotask(()=>this.dispatchEvent(new Event('pause')));
+   };
+  });
+ }
  await page.evaluate(async()=>{
   Object.defineProperty(navigator.mediaDevices,'selectAudioOutput',{configurable:true,value:undefined});
   Object.defineProperty(HTMLMediaElement.prototype,'setSinkId',{configurable:true,value:undefined});
@@ -723,7 +792,9 @@ test('system output requires consent and audio controls stay readable in five la
   window.view=WFChatCallUI.mount({container:document.body,api:{getSession:()=>({userId:me}),can:()=>true}});callbacks.onState(fixtureState);
   callbacks.onRemote(peer,remoteStream);
   window.stageLateAudio=()=>{
-   const carrier=new MediaStream();callbacks.onRemote(peer,carrier);
+   const carrier=window.callPresentationStream?callPresentationStream(false):new MediaStream();
+   for(const track of carrier.getAudioTracks())carrier.removeTrack(track);
+   callbacks.onRemote(peer,carrier);
    window.attachLateAudio=()=>{carrier.addTrack(remoteStream.getAudioTracks()[0]);callbacks.onRemote(peer,carrier);};
   };
  });

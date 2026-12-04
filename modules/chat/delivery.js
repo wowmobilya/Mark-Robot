@@ -161,7 +161,7 @@ function render(host,{allowed,view,read,open,lang}){
       doc.removeEventListener('visibilitychange',onVisibility);
     };
   }
-  const api=Object.freeze({pending,render,text});
+  const api=Object.freeze({pending,render,text,civilDate});
   if(typeof module==='object'&&module.exports)module.exports=api;
   else root.WFChatDelivery=api;
 })(globalThis);
