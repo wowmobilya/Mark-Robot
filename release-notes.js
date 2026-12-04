@@ -548,6 +548,15 @@
     ['The dashboard loads drawing tools when you open CAD. You can retry if the first load fails.','تحمّل لوحة التحكم أدوات الرسم عند فتح كاد، ويمكنك إعادة المحاولة إذا انقطع التحميل.','Çizim araçları CAD açıldığında yüklenir. Yükleme başarısız olursa yeniden deneyebilirsiniz.','Les outils de dessin se chargent à l’ouverture de la CAO. Vous pouvez réessayer en cas d’échec.','Инструменты загружаются при открытии CAD. При сбое загрузку можно повторить.']
   ];
   const releases={
+    '484':{
+      main:{
+        intro:['More reliable typing with the Mark keyboard.','إدخال أكثر ثباتاً بلوحة مفاتيح مارك.','Mark klavyesiyle daha kararlı yazma.','Une saisie plus stable avec le clavier Mark.','Более стабильный ввод с клавиатурой Mark.'],
+        entries:[
+          ['Keep the keyboard open after a tap','تبقى لوحة المفاتيح مفتوحة بعد اللمس','Dokununca klavyeyi açık tut','Garder le clavier ouvert après un appui','Клавиатура остаётся открытой после касания'],
+          ['A delayed event from the same tap no longer closes the keyboard as it opens.','عند فتح لوحة المفاتيح، لا تتسبب اللمسة نفسها بإغلاقها فوراً.','Aynı dokunmanın geciken olayı, klavye açılırken onu kapatmaz.','Un événement retardé du même appui ne referme plus le clavier à son ouverture.','Запоздалое событие того же касания больше не закрывает клавиатуру сразу после её открытия.']
+        ]
+      }
+    },
     '483':{
       main:{
         intro:['A steady sofa preview while you edit dimensions.','معاينة كنب ثابتة أثناء تعديل المقاسات.','Ölçüleri düzenlerken sabit koltuk önizlemesi.','Un aperçu stable pendant la modification des mesures.','Стабильный вид дивана при изменении размеров.'],

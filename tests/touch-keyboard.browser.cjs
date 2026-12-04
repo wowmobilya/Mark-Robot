@@ -41,6 +41,29 @@ test('a wide touch PC gets the app keyboard while an ordinary desktop keeps dire
   assert.equal(await touch.locator('#name').evaluate(el=>el.readOnly),false,'source fields retain their original editability');
 });
 
+test('a late compatibility click from the opening tap keeps the keyboard open',async t=>{
+  const page=await fixture(t);
+  const field=page.locator('#name');
+  const bounds=await field.boundingBox();
+  const point={x:Math.round(bounds.x+bounds.width/2),y:Math.round(bounds.y+bounds.height/2)};
+  await field.evaluate(async(input,{x,y})=>{
+    const options={bubbles:true,pointerId:1,pointerType:'touch',clientX:x,clientY:y,button:0};
+    input.dispatchEvent(new PointerEvent('pointerdown',options));
+    input.dispatchEvent(new PointerEvent('pointerup',options));
+    await new Promise(requestAnimationFrame);
+    const dialog=document.querySelector('#wfTouchKeyboard[open]');
+    if(!dialog)throw new Error('The tap did not open the keyboard');
+    const rect=dialog.getBoundingClientRect();
+    if(y>=rect.top&&y<=rect.bottom&&x>=rect.left&&x<=rect.right)throw new Error('Tap must be outside the dialog');
+    dialog.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,detail:1,clientX:x,clientY:y}));
+  },point);
+  const pad=page.locator('#wfTouchKeyboard[open]');
+  assert.equal(await pad.count(),1);
+  await page.touchscreen.tap(point.x,point.y);
+  await pad.waitFor({state:'detached'});
+  assert.equal(await field.inputValue(),'draft');
+});
+
 test('selection replacement and grapheme backspace update the live draft and commit once',async t=>{
   const page=await fixture(t);await page.locator('#name').evaluate(el=>el.value='ab👨‍👩‍👧‍👦cd');await page.locator('#name').click();
   await select(page,2,13);await key(page,'x');assert.equal(await page.locator('#name').inputValue(),'abxcd');

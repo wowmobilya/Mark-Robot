@@ -88,7 +88,7 @@
   const coarsePointer=global.matchMedia?.('(any-pointer: coarse)');
   let observedTouch=false, active=null, dialog, editor, title, caption, toolbar, languageBar, languageButton, keys, footer, error;
   let suppressFocus=0, lastIntercept=null, focusFrame=0, repeatTimer=0, repeatInterval=0, repeated=false;
-  let gesture=null, ignoredClick=null, ignoreClickUntil=0;
+  let gesture=null, ignoredClick=null, ignoreClickUntil=0, openingTap=null;
   let transferField=null;
   let preferenceDialog=null,lastField=null;
   let chosenLanguage=null;
@@ -245,6 +245,13 @@
     // this dialog for another field before an old session's event is delivered.
     dialog.addEventListener('close',()=>{if(active&&!dialog.open)close('dismiss');});
     dialog.addEventListener('click',event=>{
+      if(event.target===dialog&&openingTap&&event.detail>0){
+        const tap=openingTap;openingTap=null;
+        if(Date.now()<tap.until&&Math.abs(event.clientX-tap.x)<=3&&Math.abs(event.clientY-tap.y)<=3){
+          event.preventDefault();
+          return;
+        }
+      }
       const node=event.target.closest('button');
       if(!node){if(event.target===dialog){const rect=dialog.getBoundingClientRect();if(event.clientX<rect.left||event.clientX>rect.right||event.clientY<rect.top||event.clientY>rect.bottom)close('dismiss');}return;}
       if(node.disabled||!active)return;
@@ -523,7 +530,7 @@
     announceVisibility(false,session.gate);session.options.onClose?.({reason,field});
     return true;
   }
-  function finishGesture(current,activate) {
+  function finishGesture(current,activate,fromFrame=false) {
     if(gesture!==current)return;
     gesture=null;
     // Blur while still readonly, so restoring editability after a pan cannot
@@ -532,9 +539,14 @@
     try{current.field.blur();current.field.readOnly=current.readOnly;}finally{suppressFocus--;transferField=previousTransfer;}
     if(!activate){ignoredClick=current.field;ignoreClickUntil=Date.now()+500;return;}
     const field=resolve(current.locator);
-    if(field&&open(field))lastIntercept=field;
+    if(field&&open(field)){
+      lastIntercept=field;
+      // Some browsers hit-test the delayed compatibility click against the new backdrop.
+      if(fromFrame)openingTap={x:current.x,y:current.y,until:Date.now()+500};
+    }
   }
   function beginGesture(event) {
+    openingTap=null;
     if(event.pointerType==='touch'||event.type==='touchstart')observedTouch=true;
     if(!intercept()||event.button>0||suppressFocus)return;
     if(gesture)finishGesture(gesture,false);
@@ -555,7 +567,7 @@
     if(current.moved){finishGesture(current,false);return;}
     // A normal click arrives before the next frame. The frame also covers
     // browsers that omit the compatibility click for a readonly input.
-    current.ended=true;requestAnimationFrame(()=>finishGesture(current,true));
+    current.ended=true;requestAnimationFrame(()=>finishGesture(current,true,true));
   }
   doc.addEventListener('pointerdown',beginGesture,true);
   doc.addEventListener('pointermove',moveGesture,{capture:true,passive:true});
