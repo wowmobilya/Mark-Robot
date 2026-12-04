@@ -108,8 +108,79 @@ export function buildCurvedSuite(core,t,input=curvedSuiteDefaults){
 }
 
 export function fitCurvedRadius(width,depth,seats){
-  bounded(width,630*seats,1350*seats);bounded(depth,790,2000);
-  const rise=Math.max(35,Math.min(width*.15,depth-735));
+  bounded(width,630*seats,1350*seats);bounded(depth,730,2000);
   const half=width/2;
-  return Math.ceil(Math.max(half+70,(half*half+rise*rise)/(2*rise)));
+  const minRadius=Math.ceil(half+70),maxRadius=24000;
+  const riseAt=radius=>radius-Math.sqrt(radius**2-half**2);
+  const radiusFor=rise=>(half**2+rise**2)/(2*rise);
+  const shallowest=riseAt(maxRadius),deepest=riseAt(minRadius);
+  const minimumRise=Math.max(shallowest,depth-1300),maximumRise=Math.min(deepest,depth-660);
+  if(minimumRise>maximumRise)throw Error('arcInsufficientDepth');
+  const lower=Math.max(minRadius,Math.ceil(radiusFor(maximumRise)));
+  const upper=Math.min(maxRadius,Math.floor(radiusFor(minimumRise)));
+  if(lower>upper)throw Error('arcInsufficientDepth');
+  const preferred=Math.max(minimumRise,Math.min(maximumRise,width*.15,depth-735));
+  const radius=Math.min(upper,Math.max(lower,Math.round(radiusFor(preferred))));
+  unitDimensions({width,depth,radius},seats);
+  return radius;
+}
+
+export function curvedFloorPlan(core,outlineParts){
+  const polygons=outlineParts.map(part=>{
+    const [x,y]=part.pose.origin,angle=part.pose.rotation[2]*deg;
+    const c=Math.cos(angle),s=Math.sin(angle);
+    return core.partVertices(part).map(([u,v])=>[x+c*u-s*v,y+s*u+c*v]);
+  });
+  const points=polygons.flat(),xs=points.map(([x])=>x),ys=points.map(([,y])=>y);
+  const left=Math.min(...xs),top=Math.min(...ys);
+  return {polygons,left,top,width:Math.max(...xs)-left,depth:Math.max(...ys)-top};
+}
+
+export function recommendCurvedRoomFit(core,t,settings,room){
+  const {width,depth,clearance}=room;
+  bounded(width,1000,20000);bounded(depth,1000,20000);bounded(clearance,0,1500);
+  if(settings.scope!=='suite')throw Error('arcInvalidDimensions');
+  const original=buildCurvedSuite(core,t,settings);
+  const scaled=(factor,gap)=>{
+    const dimensions=Object.fromEntries(unitKinds.map(([kind,seats])=>{
+      if(factor===1)return [kind,settings[kind]];
+      const current=original.units[kind],width=Math.max(630*seats,Math.floor(current.width*factor));
+      const half=width/2;
+      const minRise=24000-Math.sqrt(24000**2-half**2);
+      const maxRise=Math.min(2000-Math.max(660,current.radialDepth*factor),(half+70)-Math.sqrt((half+70)**2-half**2));
+      const rise=Math.min(maxRise,Math.max(minRise,current.rise*factor));
+      const radius=Math.min(24000,Math.ceil((half**2+rise**2)/(2*rise)));
+      const radialDepth=Math.max(660,current.radialDepth*factor);
+      const depth=Math.min(2000,Math.max(730,Math.ceil(radialDepth+radius-Math.sqrt(radius**2-half**2))));
+      return [kind,{width,depth,radius}];
+    }));
+    return {...settings,...dimensions,roomGap:gap};
+  };
+  function measure(factor,gap){
+    const proposal=scaled(factor,gap);
+    const model=buildCurvedSuite(core,t,proposal);
+    const plan=curvedFloorPlan(core,model.outlineParts);
+    const occupiedWidth=Math.ceil(plan.width),occupiedDepth=Math.ceil(plan.depth);
+    return {settings:proposal,occupiedWidth,occupiedDepth,
+      fits:occupiedWidth+clearance*2<=width&&occupiedDepth+clearance*2<=depth};
+  }
+  const current=measure(1,settings.roomGap);
+  if(current.fits)return {...current,kind:'current'};
+  const sameSize=measure(1,250);
+  if(sameSize.fits){
+    let best=sameSize,low=250,high=settings.roomGap;
+    while(high-low>=1){
+      const gap=Math.floor((low+high+1)/2),trial=measure(1,gap);
+      if(trial.fits){best=trial;low=gap;}else high=gap-1;
+    }
+    return {...best,kind:'spacing'};
+  }
+  let best=measure(0,250);
+  if(!best.fits)return {...best,kind:'unfit'};
+  let low=0,high=1000;
+  while(high-low>1){
+    const step=Math.floor((low+high)/2),trial=measure(step/1000,250);
+    if(trial.fits){best=trial;low=step;}else high=step;
+  }
+  return {...best,kind:'compact'};
 }

@@ -20,7 +20,8 @@ test('release verification rejects a stale page update guard before publication'
       }
     }
     await mkdir(path.join(fixture,'scripts'));
-    await copyFile(path.join(root,'scripts/verify-release.mjs'),path.join(fixture,'scripts/verify-release.mjs'));
+    for(const script of ['verify-release.mjs','build-release-notes.mjs'])
+      await copyFile(path.join(root,'scripts',script),path.join(fixture,'scripts',script));
     const html=await readFile(path.join(root,'index.html'),'utf8');
     const sw=await readFile(path.join(root,'sw.js'),'utf8');
     const release=/wow-furniture-v(\d+)-/.exec(sw)?.[1];

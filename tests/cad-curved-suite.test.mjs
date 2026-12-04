@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import core from '../cad-core.js';
-import {buildCurvedSuite,curvedSuiteDefaults,fitCurvedRadius} from '../cad-curved-suite.mjs';
+import {buildCurvedSuite,curvedSuiteDefaults,fitCurvedRadius,recommendCurvedRoomFit} from '../cad-curved-suite.mjs';
 
 const key=key=>key;
 
@@ -39,4 +39,35 @@ test('too-small radius or usable seat depth fail and the fitted radius restores 
   input.three.radius=fitCurvedRadius(2900,1050,3);
   const {units:{three}}=buildCurvedSuite(core,key,input);
   assert.ok(three.radialDepth>=735);
+  for(const [width,depth] of [[4050,790],[4050,2000],[1890,730]]){
+    input.three={width,depth,radius:fitCurvedRadius(width,depth,3)};
+    assert.doesNotThrow(()=>buildCurvedSuite(core,key,input));
+  }
+  assert.throws(()=>fitCurvedRadius(4050,730,3),/arcInsufficientDepth/);
+});
+
+test('room fit keeps the current suite or reduces spacing before making any sofa smaller',()=>{
+  const fit=(width,depth,clearance)=>recommendCurvedRoomFit(core,key,curvedSuiteDefaults,{width,depth,clearance});
+  const existing=fit(7200,5400,300);
+  assert.equal(existing.kind,'current');
+  assert.equal(existing.settings.roomGap,750);
+  const spacing=fit(6200,4600,200);
+  assert.equal(spacing.kind,'spacing');
+  assert.deepEqual(spacing.settings.three,curvedSuiteDefaults.three);
+  assert.deepEqual(spacing.settings.two,curvedSuiteDefaults.two);
+  assert.deepEqual(spacing.settings.one,curvedSuiteDefaults.one);
+  assert.ok(spacing.occupiedWidth+400<=6200&&spacing.occupiedDepth+400<=4600);
+  assert.ok(spacing.settings.roomGap<750&&spacing.settings.roomGap>=250);
+});
+
+test('room fit proposes valid compact furniture and checks all wall margins',()=>{
+  const fit=(width,depth,clearance)=>recommendCurvedRoomFit(core,key,curvedSuiteDefaults,{width,depth,clearance});
+  const compact=fit(5400,3950,200);
+  assert.equal(compact.kind,'compact');
+  assert.ok(compact.settings.three.width<2840&&compact.settings.three.width>=1890);
+  assert.ok(compact.occupiedWidth+400<=5400&&compact.occupiedDepth+400<=3950);
+  assert.ok(Object.values(buildCurvedSuite(core,key,compact.settings).units).every(unit=>unit.radialDepth>=660));
+  assert.equal(curvedSuiteDefaults.three.width,2840);
+  assert.equal(fit(3000,2700,200).kind,'unfit');
+  assert.throws(()=>fit(800,5000,300),/arcInvalidDimensions/);
 });

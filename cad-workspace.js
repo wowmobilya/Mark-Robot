@@ -1693,9 +1693,9 @@
         if(opener?.getClientRects().length)opener.focus({preventScroll:true});
       },{once:true});
       try{
-        const geometry=await import(new URL('cad-curved-suite.mjs?v=472',scriptBase));
+        const geometry=await import(new URL('cad-curved-suite.mjs?v=473',scriptBase));
         if(!dialog.open||!guard())return;
-        const {curvedSuiteDefaults:defaults,buildCurvedSuite,fitCurvedRadius}=geometry;
+        const {curvedSuiteDefaults:defaults,buildCurvedSuite,fitCurvedRadius,curvedFloorPlan,recommendCurvedRoomFit}=geometry;
         const kinds=[['three','arcThree',3],['two','arcTwo',2],['one','arcOne',1]];
         const options=el('div','cad-arc-controls'),presentation=el('div','cad-arc-preview'),bar=el('div','cad-tools');
         const layout=el('div','cad-arc-body'),selectScope=field('seatingFamily',undefined,'select');
@@ -1744,6 +1744,44 @@
         const lifetime=new AbortController();
         dialog.addEventListener('close',()=>lifetime.abort(),{once:true});
         let model=null,mode=2,previewModule=null;
+        const fitRoom=el('details','cad-seating-stock cad-arc-room-fit'),roomRow=el('div','cad-sheet-settings');
+        const roomWidth=boundedField('arcFitRoomWidth',7200,1000,20000);
+        const roomDepth=boundedField('arcFitRoomDepth',5400,1000,20000);
+        const wallClearance=boundedField('arcFitWallClearance',300,0,1500);
+        const roomResult=el('p','cad-status');roomResult.setAttribute('role','status');
+        let proposal=null;
+        const acceptFit=btn('arcFitUse',()=>{
+          if(!proposal||!guard())return;
+          const {settings:next}=proposal;
+          for(const [key,unit] of groups)for(const name of ['width','depth','radius'])
+            unit[name].input.value=String(next[key][name]);
+          gap.input.value=String(next.roomGap);
+          draw();
+          roomResult.textContent=t('arcFitApplied');
+        });
+        acceptFit.hidden=true;
+        function clearRoomFit(){proposal=null;acceptFit.hidden=true;roomResult.textContent='';}
+        roomRow.append(roomWidth.label,roomDepth.label,wallClearance.label);
+        const findFit=btn('arcFitFind',()=>{
+          clearRoomFit();
+          if(!model||!guard())return;
+          try{
+            const result=recommendCurvedRoomFit(core,t,settings(),{width:roomWidth.input.valueAsNumber,
+              depth:roomDepth.input.valueAsNumber,clearance:wallClearance.input.valueAsNumber});
+            const area=pretty(result.occupiedWidth,0)+' × '+pretty(result.occupiedDepth,0)+' mm';
+            const message=t({current:'arcFitCurrent',spacing:'arcFitSpacing',compact:'arcFitCompact',unfit:'arcFitUnfit'}[result.kind]);
+            const sizes=result.kind==='compact'?kinds.map(([key,label])=>t(label)+' '+pretty(result.settings[key].width,0)
+              +' × '+pretty(result.settings[key].depth,0)+' mm').join(' · '):'';
+            roomResult.textContent=[message,area,sizes].filter(Boolean).join(' · ');
+            if(result.kind==='spacing'||result.kind==='compact'){
+              proposal=result;acceptFit.hidden=false;roomResult.textContent+=' · '+t('arcRoomGap')+' '+pretty(result.settings.roomGap,0);
+            }
+          }catch{roomResult.textContent=t('arcFitInvalid');}
+        });
+        const roomActions=el('div','cad-photo-actions');roomActions.append(findFit,acceptFit);
+        fitRoom.append(el('summary','',t('arcFitRoom')),el('p','cad-muted',t('arcFitRoomMeasure')),roomRow,roomActions,roomResult);
+        fitRoom.addEventListener('input',event=>{event.stopPropagation();clearRoomFit();});
+        options.append(fitRoom);
         const fabricPanel=cushionFabricDetails(()=>model?.parts||[],()=>lifetime.signal.aborted);
         options.append(fabricPanel.element);
         function settings(){
@@ -1755,17 +1793,12 @@
         }
         function draw(){
           cancelAnimationFrame(redraw);redraw=0;
+          clearRoomFit();
           for(const [key,unit] of groups)unit.group.hidden=selectScope.input.value!=='suite'&&selectScope.input.value!==key;
-          gap.label.hidden=selectScope.input.value!=='suite';
+          gap.label.hidden=fitRoom.hidden=selectScope.input.value!=='suite';
           try{
             model=buildCurvedSuite(core,t,settings());
-            const outlines=model.outlineParts.map(part=>{
-              const [x,y]=part.pose.origin,yaw=part.pose.rotation[2]*Math.PI/180;
-              const c=Math.cos(yaw),s=Math.sin(yaw);
-              return core.partVertices(part).map(([u,v])=>[x+c*u-s*v,y+s*u+c*v]);
-            });
-            const all=outlines.flat(),xs=all.map(point=>point[0]),ys=all.map(point=>point[1]);
-            const left=Math.min(...xs),top=Math.min(...ys),width=Math.max(...xs)-left,depth=Math.max(...ys)-top;
+            const {polygons:outlines,left,top,width,depth}=curvedFloorPlan(core,model.outlineParts);
             plan.setAttribute('viewBox',[left-50,top-50,width+100,depth+100].join(' '));
             plan.replaceChildren(...outlines.map(points=>svg('polygon',{points:points.map(pair=>pair.join(',')).join(' ')})));
             const angle=Object.values(model.units).map(unit=>pretty(unit.angle,1)+'°').join(' / ');
@@ -1776,6 +1809,7 @@
             status.textContent=t(error.message==='arcInsufficientDepth'?'arcInsufficientDepth':'arcInvalidDimensions');
           }
           apply.disabled=!model||project.parts.length+model.parts.length>core.limits.parts;
+          findFit.disabled=!model;
           save.disabled=exportFoam.disabled=!model;
           if(model&&apply.disabled)status.textContent=t('tooLarge');
           if(mode===3)preview?.setParts(model?.parts||[]);

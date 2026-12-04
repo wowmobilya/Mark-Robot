@@ -2713,6 +2713,32 @@ test('curved sofa suite can be resized, recoloured and saved with no tables, wit
   assert.ok(await dialog.evaluate(node=>node.scrollWidth<=node.clientWidth+1));
 });
 
+test('Arabic curved suite proposes room fit and changes dimensions only after applying the proposal',async t=>{
+  const p=await fixture(t,{width:350,height:760,language:'ar',canvasRoute:true,drawerOpen:false});
+  await p.locator('.cad-category-card[data-cad-category=sofa]').click();
+  await btn(p,'arcSuite').click();
+  const dialog=p.locator('.cad-arc-workspace[open]'),room=dialog.locator('.cad-arc-room-fit');
+  await room.locator('summary').click();
+  assert.equal(await room.locator('summary').textContent(),'اضبط الطقم على الغرفة');
+  await field(p,'arcFitRoomWidth').fill('5400');
+  await field(p,'arcFitRoomDepth').fill('3950');
+  await field(p,'arcFitWallClearance').fill('200');
+  const status=room.locator('[role=status]');
+  await btn(room,'arcFitFind').click();
+  assert.match(await status.textContent(),/مقاسات أصغر/);
+  assert.equal(await field(p,'arc-three-width').inputValue(),'2840');
+  await field(p,'arcFitRoomWidth').fill('3000');
+  assert.equal(await btn(room,'arcFitUse').isVisible(),false);
+  await btn(room,'arcFitFind').click();
+  assert.match(await status.textContent(),/أكبر من المساحة/);
+  await field(p,'arcFitRoomWidth').fill('5400');
+  await btn(room,'arcFitFind').click();
+  await btn(room,'arcFitUse').click();
+  assert.equal(await field(p,'arc-three-width').inputValue(),'2362');
+  assert.match(await status.textContent(),/تم اعتماد المقاسات/);
+  assert.ok(await dialog.evaluate(node=>node.scrollWidth<=node.clientWidth+1));
+});
+
 test('seating tools keep the preview while retrieving a public reference and exporting the actual assembly booklet',async t=>{
   const p=await fixture(t,{width:390,height:844,language:'ar'});
   let searches=0;

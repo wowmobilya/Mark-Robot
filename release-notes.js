@@ -548,6 +548,22 @@
     ['The dashboard loads drawing tools when you open CAD. You can retry if the first load fails.','تحمّل لوحة التحكم أدوات الرسم عند فتح كاد، ويمكنك إعادة المحاولة إذا انقطع التحميل.','Çizim araçları CAD açıldığında yüklenir. Yükleme başarısız olursa yeniden deneyebilirsiniz.','Les outils de dessin se chargent à l’ouverture de la CAO. Vous pouvez réessayer en cas d’échec.','Инструменты загружаются при открытии CAD. При сбое загрузку можно повторить.']
   ];
   const releases={
+    '473':{
+      main:{
+        intro:['Fit the curved suite to your room.','اضبط طقم الكنب المنحني على مقاس غرفتك.','Kavisli takımı odanıza uydurun.','Adaptez l’ensemble courbe à votre pièce.','Подгоните изогнутый комплект под вашу комнату.'],
+        entries:[
+          ['Room-fit suggestions','اقتراحات لمقاسات الغرفة','Odaya uygun yerleşim önerileri','Suggestions selon la pièce','Варианты по размерам комнаты'],
+          ['Enter room dimensions and wall clearance. Preview any changes before applying them.','أدخل أبعاد الغرفة والمسافة عند الجدران، وراجع التغييرات المقترحة قبل تطبيقها.','Oda ölçülerini ve duvar boşluklarını girin. Değişiklikleri uygulamadan önce inceleyin.','Saisissez les dimensions et le dégagement aux murs. Vérifiez les modifications avant de les appliquer.','Укажите размеры комнаты и отступы от стен. Проверьте предложенные изменения перед применением.']
+        ]
+      },
+      admin:{
+        intro:['Room dimensions in Mark CAD.','ملاءمة أبعاد الغرفة في مارك كاد.','Mark CAD’de oda ölçülerine uyum.','Ajustement aux dimensions de la pièce dans Mark CAD.','Подгонка под размеры комнаты в Марк КАД.'],
+        entries:[
+          ['Check furniture clearance','تحقق من المساحة حول الأثاث','Mobilya çevresindeki boşluğu kontrol edin','Vérifier les dégagements du mobilier','Проверка свободного пространства вокруг мебели'],
+          ['Check the proposed layout and save the confirmed dimensions with the model.','راجع التوزيع المقترح واحفظ الأبعاد المعتمدة مع النموذج.','Önerilen yerleşimi kontrol edin ve onaylanan ölçüleri modelle birlikte kaydedin.','Vérifiez l’agencement proposé et enregistrez les dimensions confirmées avec le modèle.','Проверьте предложенную расстановку и сохраните подтверждённые размеры вместе с моделью.']
+        ]
+      }
+    },
     '472':{
       main:{
         intro:['A customizable curved sofa suite in Mark CAD.','طقم كنب منحني قابل للتخصيص في مارك كاد.','Mark CAD’de özelleştirilebilir kavisli koltuk takımı.','Un ensemble de canapés courbes personnalisable dans Mark CAD.','Настраиваемый комплект изогнутых диванов в Марк КАД.'],
