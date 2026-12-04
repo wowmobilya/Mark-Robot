@@ -1,6 +1,6 @@
 importScripts('./install-identity.js?v=282');
 importScripts('./modules/platform/push/wow-push-sw.js?v=283');
-const CACHE_NAME = 'wow-furniture-v497-cloud';
+const CACHE_NAME = 'wow-furniture-v498-cloud';
 const urlsToCache = [
   './mark-section-motion.css?v=487',
   './assets/mark-section/cad.webp', './assets/mark-section/designer.webp', './assets/mark-section/chat.webp',
@@ -275,7 +275,7 @@ const urlsToCache = [
   './assets/cad-home/coffee-table.webp', './assets/cad-home/dresser.webp', './assets/cad-home/tv-stand.webp', './assets/cad-home/workspace-geometry.svg?v=453',
   './cad-cloud.js?v=272',
   './cad-entry.js?v=480',
-  './mark-designer-entry.js?v=497', './modules/cad/smart-studio-entry.js?v=444',
+  './mark-designer-entry.js?v=498', './modules/cad/smart-studio-entry.js?v=444',
   './mark-designer/web/gallery.js',
   './mark-designer/web/immersive.css',
   './mark-designer/web/immersive.js',
@@ -316,7 +316,7 @@ const urlsToCache = [
   './mark-designer/web/learning.js',
   './mark-designer/web/hyperwood.js',
   './mark-designer/web/project-files.js',
-  './mark-designer/web/sofa-project.js',
+  './mark-designer/web/sofa-project.js', './mark-designer/web/sofa-project.js?v=498',
   './mark-designer/web/sizes.js',
   './mark-designer/web/studio-render.js',
   './mark-designer/web/auto-outline.js',
@@ -339,7 +339,7 @@ const urlsToCache = [
   './mark-designer/web/room-fit-core.js',
   './mark-designer/web/room-fit-ui.js',
   './mark-designer/web/hardware.js',
-  './mark-designer/web/index.html', './mark-designer/web/index.html?v=487', './mark-designer/web/index.html?v=487&collection=1', './mark-designer/web/index.html?v=497', './mark-designer/web/index.html?v=497&collection=1', './mark-designer/web/production-estimate.js', './mark-designer/web/sofa-build-up.js', './mark-designer/web/local-photo-shape.js',
+  './mark-designer/web/index.html', './mark-designer/web/index.html?v=487', './mark-designer/web/index.html?v=487&collection=1', './mark-designer/web/index.html?v=498', './mark-designer/web/index.html?v=498&collection=1', './mark-designer/web/production-estimate.js', './mark-designer/web/sofa-build-up.js', './mark-designer/web/sofa-build-up.js?v=498', './mark-designer/web/local-photo-shape.js',
   './mark-designer/web/brief-guide.js?v=407',
   './mark-designer/web/brief-guide.css?v=427',
   './mark-designer/web/designer-dialogs.css?v=441',
@@ -455,7 +455,7 @@ const urlsToCache = [
   './robot-report.css?v=453',
   './developer-profile.js?v=487',
   './developer-profile.css?v=487',
-  './app-updates.js?v=497', './release-notes-browser.js?v=497', './release-notes-browser.js?v=495',
+  './app-updates.js?v=498', './release-notes-browser.js?v=498', './release-notes-browser.js?v=495',
   './app-updates.css?v=439',
   './release-notes.js?v=442', './release-notes.js?v=444', './release-notes.js?v=445', './release-notes.js?v=446', './release-notes.js?v=447', './release-notes.js?v=448', './release-notes.js?v=449', './release-notes.js?v=450', './release-notes.js?v=451', './release-notes.js?v=452', './release-notes.js?v=453', './release-notes.js?v=454', './release-notes.js?v=455',
   './release-notes.css?v=317',

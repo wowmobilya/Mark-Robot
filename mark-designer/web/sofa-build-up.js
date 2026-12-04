@@ -5,7 +5,7 @@
   const colors={pu:"#dfc372",hr:"#81ae9a",visco:"#a5afcd",latex:"#dfcfa4",batting:"#eadfcd"};
   const mechanisms={fixed:"ثابت",recliner:"آلية استرخاء",sleeper:"آلية سرير"};
   const fabrics={linen:"كتان",boucle:"بوكلية",velvet:"مخمل",leather:"جلد",upholstery:"قماش تنجيد"};
-  const defaults=()=>({support:"board",supportRef:"",mechanism:"fixed",model:"",mountWidth:null,mountHeight:null,closed:null,travel:null,clearance:null,checked:false,layers:[],pillows:[],fabric:"linen",fabricColor:"#648a80",pillowColor:"#bf886e"});
+  const defaults=()=>({support:"board",supportRef:"",mechanism:"fixed",model:"",mountWidth:null,mountHeight:null,closed:null,travel:null,clearance:null,checked:false,layers:[],pillows:[],fabric:"linen",fabricColor:"#648a80",pillowColor:"#bf886e",frameCover:"wrapped"});
   const el=(tag,text="")=>Object.assign(document.createElement(tag),{textContent:text});
   function mount(onChange){
     let data=defaults();
@@ -31,6 +31,7 @@
       if(data.support!=="board")field("مرجع خامة التعليق وطريقة التثبيت",input(data.supportRef,v=>update("supportRef",v),{text:true}),form);
       field("الميكانيزما",select(mechanisms,data.mechanism,v=>{data.checked=false;update("mechanism",v);render();}),form);
       field("قماش التنجيد",select(fabrics,data.fabric,v=>update("fabric",v)),form);
+      field("مظهر الهيكل في التجميع",select({wrapped:"كسوة الهيكل والظهر",exposed:"هيكل ظاهر"},data.frameCover,v=>update("frameCover",v)),form);
       for(const [key,label] of [["fabricColor","لون قماش المقعد"],["pillowColor","لون الوسائد"]]){
         const color=el("input");color.type="color";color.value=data[key];color.oninput=()=>update(key,color.value);field(label,color,form);
       }
@@ -88,7 +89,7 @@
     const number=(x,min,max)=>x===null||Number.isFinite(x)&&x>=min&&x<=max;
     const str=x=>typeof x==="string"&&x.length<=120;
     if(!v||!Object.hasOwn(supports,v.support)||!Object.hasOwn(mechanisms,v.mechanism)||!str(v.supportRef)||!str(v.model)||
-      (v.fabric!==undefined&&!Object.hasOwn(fabrics,v.fabric))||["fabricColor","pillowColor"].some(k=>v[k]!==undefined&&!/^#[a-f\d]{6}$/i.test(v[k]))||
+      (v.frameCover!==undefined&&!["wrapped","exposed"].includes(v.frameCover))||(v.fabric!==undefined&&!Object.hasOwn(fabrics,v.fabric))||["fabricColor","pillowColor"].some(k=>v[k]!==undefined&&!/^#[a-f\d]{6}$/i.test(v[k]))||
       typeof v.checked!=="boolean"||!["closed","mountWidth","mountHeight","travel","clearance"].every(k=>number(v[k],0,10000))||
       !Array.isArray(v.layers)||v.layers.length>12||v.layers.some(l=>!l||!Object.hasOwn(foams,l.type)||!number(l.thickness,.1,2000)||!number(l.density,.1,2000))||
       !Array.isArray(v.pillows)||v.pillows.length>16||v.pillows.some(p=>!p||!["back","throw"].includes(p.kind)||!number(p.width,.1,5000)||!number(p.height,.1,5000)||

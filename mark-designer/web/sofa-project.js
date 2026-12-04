@@ -278,6 +278,54 @@
     const support=buildUp.snapshot().support;if(support!=="board")p.seatSupport=support;
     return {parameters:p,parts:geometry(p)};
   }
+  function upholsteryEnvelope(parts,seats,fabric,color) {
+    const covers=[],covered=new Set();
+    function skin(source,id,origin,outline,thickness) {
+      if(!(thickness>0))return;
+      covers.push({id:"Cover-"+id,plane:source.plane,origin,outline,thickness,
+        finish:fabric,material:fabric,finishColor:color,catalogSoft:true,sofaCoverVisual:true});
+    }
+    // Interpolate on the measured, sampled module boundary to keep the shell
+    // inside its existing footprint, including where adjacent modules meet.
+    const mix=(a,b,f)=>a.map((v,i)=>v+(b[i]-v)*f);
+    const arcs=seats.filter(s=>/^Arc-\d+-Deck$/.test(s.id));
+    for(const [i,deck] of arcs.entries()){
+      const key=deck.id.slice(0,-4),base=parts.find(p=>p.id===key+"Base"),rail=parts.find(p=>p.id===key+"Back-rail");
+      if(!base||!rail||base.outline.length%2)continue;
+      const z=base.origin[2],seatTop=deck.origin[2]+deck.thickness,top=rail.origin[2]+rail.thickness;
+      const outer=base.outline.slice(0,base.outline.length/2),inner=base.outline.slice(base.outline.length/2).reverse();
+      const line=f=>inner.map((point,j)=>mix(point,outer[j],f));
+      const band=(f,g)=>[...line(g),...line(f).reverse()];
+      const depth=Math.hypot(outer[0][0]-inner[0][0],outer[0][1]-inner[0][1]);
+      if(!depth)continue;
+      const padding=Math.min(.2,Math.max(.09,rail.thickness*4/depth));
+      const org=[...base.origin],end=(name,j,k)=>{
+        const short=(a,b)=>mix(a,b,.55);
+        skin(base,key+name,org,[inner[j],outer[j],short(outer[j],outer[k]),short(inner[j],inner[k])],seatTop-z);
+      };
+      skin(base,key+"Front",org,band(0,.08),seatTop-z);
+      skin(base,key+"Back",org,band(1-padding,1),top-z);
+      if(i===0)end("Left",0,1);
+      if(i===arcs.length-1)end("Right",inner.length-1,inner.length-2);
+      skin(deck,key+"Liner",[...deck.origin],deck.outline,deck.thickness);
+      for(const part of parts)if(part.id.startsWith(key))covered.add(part);
+    }
+    const deck=seats.find(s=>s.id==="Seat-deck");
+    if(deck){
+      const extent=axis=>{const values=deck.outline.map(q=>q[axis]);return Math.max(...values)-Math.min(...values);};
+      for(const part of parts){
+        const back=part.id==="Back-frame",arm=/^Arm-[LR]$/.test(part.id),front=part.id==="Front-support";
+        if(!back&&!arm&&!front)continue;
+        const org=[...part.origin],g=part.thickness,axis=arm?0:1;
+        const gauge=Math.max(g,Math.min(g*(back?5:4),extent(arm?0:1)*(arm?.1:.17)));
+        if(back||part.id==="Arm-R")org[axis]-=gauge-g;
+        skin(part,part.id,org,part.outline,gauge);covered.add(part);
+      }
+      skin(deck,"Liner",[...deck.origin],deck.outline,deck.thickness);
+      for(const part of parts)if(/^(Seat-(deck|rim-\d+)|Centre-support|Rear-support)$/.test(part.id))covered.add(part);
+    }
+    return {covers,covered};
+  }
   function stageGeometry(spec,drawingStage,craft,saved,appearance={}){
       const arc=!!spec.parameters.sofaCurve, parts=spec.parts;
       const rectDeck=p=>p.plane==="xy" && (p.id==="Seat-deck"||/^Arc-\d+-Deck$/.test(p.id));
@@ -322,7 +370,11 @@
         if(drawingStage===4)foam=foam.map(part=>({...part,finish:fabric,material:fabric,finishColor:color,catalogSoft:true}));
         const pillows=drawingStage===4?MarkSofaLayers.drawPillows(craft,spec.parameters,foam).map(part=>({...part,finish:fabric,material:fabric,
           finishColor:appearance.pillowColor||craft.pillowColor||part.finishColor,catalogSoft:true})):[];
-        shown=drawingStage===3?foam:[...parts,...suspension,...foam,...pillows];
+        if(drawingStage===4 && craft.frameCover!=="exposed"){
+          const {covers,covered}=upholsteryEnvelope(parts,seat,fabric,color);
+          shown=[...parts.filter(part=>appearance.showStructure||!covered.has(part)),...covers,...foam,...pillows];
+          if(appearance.showStructure)shown.push(...suspension);
+        }else shown=drawingStage===3?foam:[...parts,...suspension,...foam,...pillows];
       }
       if(!shown.length)throw Error("تغيّر النموذج، راجع رسم القطع في المنظور.");
       return {shown,measured,height,fitted,suspension};
@@ -338,7 +390,7 @@
     if (!panel.open)return;
     try {
       const spec=drawSpec(),craft=buildUp.snapshot();
-      const scene=stageGeometry(spec,drawingStage,craft,draftPreview?null:window.MarkSofaProject?.measurements());
+      const scene=stageGeometry(spec,drawingStage,craft,draftPreview?null:window.MarkSofaProject?.measurements(),{showStructure:exploded});
       const {measured,height,fitted,suspension}=scene;let shown=scene.shown;
       if(exploded){
         const axes={xy:[0,1,2],xz:[0,2,1],yz:[1,2,0]},p=spec.parameters;
@@ -352,6 +404,7 @@
       diagramImage.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(DesignerOfflineTools.svg({parts:shown}));
       diagramImage.hidden=false;diagramImage.alt=stageNames[drawingStage];
       let note=(draftPreview?"مسودة • ":"")+stageNames[drawingStage]+" ("+(drawingStage+1)+"/"+stageNames.length+")"+(exploded?" • القطع مفصولة للعرض":"");
+      if(drawingStage===4 && craft.frameCover!=="exposed")note+=" • كسوة تصوّرية تتبع حدود الهيكل؛ تؤخذ قوالب التنجيد من القطعة.";
       if(drawingStage===1 && suspension.length)note+=" • توزيع توضيحي؛ يؤخذ التباعد من مواصفات التعليق.";
       if(drawingStage>=3){
         const stacked=craft.layers.reduce((sum,l)=>sum+(l.thickness||0),0);
@@ -619,6 +672,9 @@
   function openRequestedProject() {
     if(location.hash!=="#sofaProject")return;
     $("modelTool").click();panel.open=true;
+    if(!userEditedModel && !activeCurve && new URLSearchParams(location.search).get("preset")==="crescent"){
+      layout.value="arc";layout.onchange();draftPreview=true;drawingStage=0;renderDrawing();
+    }
   }
   window.addEventListener("hashchange",openRequestedProject);
   openRequestedProject();

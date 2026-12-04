@@ -571,6 +571,61 @@
     ]
   };
   const releases={
+    '498':{
+  "main": {
+    "intro": [
+      "View the assembled sofa with its upholstery.",
+      "عاين الكنبة بعد تركيب الكسوة.",
+      "Kanepeyi döşemesiyle birlikte görüntüleyin.",
+      "Visualisez le canapé avec son revêtement.",
+      "Посмотрите собранный диван с обивкой."
+    ],
+    "entries": [
+      [
+        "Assembled sofa catalog",
+        "كتالوج الكنبة المجمّعة",
+        "Montajlı koltuk kataloğu",
+        "Catalogue du canapé assemblé",
+        "Каталог собранного дивана"
+      ],
+      [
+        "Show the front, sides and back upholstered in the chosen fabric, or expose the frame for inspection.",
+        "اعرض واجهة الكنبة وجانبيها وظهرها بالقماش المختار، أو اكشف هيكلها لمراجعة التجميع.",
+        "Önü, yanları ve arkayı seçtiğiniz kumaşla kaplayın veya iskeleti incelemek için açık gösterin.",
+        "Habillez la façade, les côtés et le dos du tissu choisi ou affichez le châssis pour vérifier le montage.",
+        "Показывайте переднюю часть, боковины и спинку в выбранной ткани или откройте каркас для проверки."
+      ],
+      [
+        "Workshop and display",
+        "الورشة والعرض",
+        "Atölye ve görüntüleme",
+        "Atelier et présentation",
+        "Мастерская и просмотр"
+      ],
+      [
+        "Set suspension, mechanisms, foam layers and cushions. View GLB models from Designer or Chat, or build one from isolated photos.",
+        "اضبط التعليق والميكانيزم وطبقات الإسفنج والوسائد. افتح GLB من ديزاينر أو شات، أو أنشئ مجسّمًا من صور تعزل خلفيتها.",
+        "Süspansiyonu, mekanizmayı, sünger katlarını ve minderleri ayarlayın. Designer ya da Sohbet’ten GLB açın veya fotoğraflardan model oluşturun.",
+        "Réglez suspension, mécanisme, mousses et coussins. Ouvrez vos GLB dans Designer ou Chat, ou créez un volume à partir de photos détourées.",
+        "Настраивайте подвеску, механизм, наполнитель и подушки. Открывайте GLB в чате или Designer либо создавайте модель по фото."
+      ],
+      [
+        "Navigation",
+        "التنقّل",
+        "Gezinme",
+        "Navigation",
+        "Навигация"
+      ],
+      [
+        "Search the Mark sidebar and filter tools by section.",
+        "ابحث عن الأداة في قائمة مارك وصفِّ النتائج بحسب القسم.",
+        "Mark menüsünde araç arayın ve bölüme göre filtreleyin.",
+        "Recherchez les outils dans le menu Mark et filtrez par rubrique.",
+        "Ищите инструменты в меню Mark и фильтруйте по разделам."
+      ]
+    ]
+  }
+},
     '497':{
       main:{
         intro:['Design, make and present a seating project.','صمّم طقم الجلوس وتابع تصنيعه واعرضه في الغرفة.','Oturma grubunu tasarlayın, üretimini izleyin ve odada gösterin.','Concevez un salon, suivez sa fabrication et visualisez-le dans la pièce.','Проектируйте мягкую мебель, следите за изготовлением и смотрите её в комнате.'],

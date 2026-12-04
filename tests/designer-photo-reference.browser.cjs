@@ -154,6 +154,16 @@ test('a curved sofa brief previews five stages, round trips and exports measured
   const actual=await page.evaluate(()=>({model:model(),warnings:inspectDesignerAssembly(model().parts)}));
   assert.equal(actual.model.parts.length,21);assert.equal(actual.model.parameters.sofaCurve.modules,3);
   assert.equal(actual.warnings.overlaps.length,0);
+  const wrapped=await page.evaluate(()=>MarkSofaProject.catalogModel(model()));
+  const skins=wrapped.parts.filter(p=>p.sofaCoverVisual);
+  assert.equal(skins.filter(p=>p.id.endsWith('-Back')).length,3);
+  for(let n=1;n<=3;n++){
+    const base=actual.model.parts.find(p=>p.id==='Arc-'+n+'-Base'), back=skins.find(p=>p.id==='Cover-Arc-'+n+'-Back');
+    assert.deepEqual(back.outline.slice(0,base.outline.length/2),base.outline.slice(0,base.outline.length/2));
+    assert.deepEqual(back.origin,base.origin);assert.equal(back.origin[2]+back.thickness,actual.model.parameters.height);
+  }
+  assert.equal(skins.filter(p=>p.id.endsWith('-Left')||p.id.endsWith('-Right')).length,2);
+  assert.equal(actual.model.parts.some(p=>p.sofaCoverVisual),false);
   await panel.getByLabel('نصف قطر الحافة الخلفية (مم)').fill('50');
   await panel.getByRole('button',{name:'إنشاء هيكل الكنبة'}).click();
   assert.deepEqual(await page.evaluate(()=>model().parts),actual.model.parts);
@@ -231,7 +241,12 @@ test('suspension, ordered foams, supplier mechanism and arranged pillows survive
   const preview=await page.evaluate(()=>MarkSofaProject.catalogModel(model()));
   assert.equal(preview.parts.filter(p=>p.id.startsWith('Pillow-')).length,2);
   assert.ok(preview.parts.some(p=>p.catalogSoft&&p.finish==='boucle'&&p.finishColor==='#b87a42'&&p.thickness===100));
-  assert.equal(preview.parts.filter(p=>p.catalogSoft).length,3);assert.equal(spec.parts.some(p=>p.catalogSoft),false);
+  assert.equal(preview.parts.filter(p=>p.catalogSoft&&!p.sofaCoverVisual).length,3);assert.equal(spec.parts.some(p=>p.catalogSoft),false);
+  const cover=preview.parts.find(p=>p.id==='Cover-Back-frame'),back=spec.parts.find(p=>p.id==='Back-frame');
+  assert.deepEqual(cover.outline,back.outline);assert.equal(cover.origin[1]+cover.thickness,back.origin[1]+back.thickness);
+  assert.equal(cover.finish,'boucle');assert.equal(cover.finishColor,'#b87a42');
+  assert.equal(preview.parts.find(p=>p.id==='Cover-Arm-L').origin[0],0);
+  const right=preview.parts.find(p=>p.id==='Cover-Arm-R');assert.equal(right.origin[0]+right.thickness,spec.parameters.width);
   const restored=await page.evaluate(async()=>{const snap=await MarkDesignerProjects.captureCurrent();await MarkDesignerProjects.restoreSnapshot(snap);return model();});
   assert.deepEqual(restored.sofaBuildUp,spec.sofaBuildUp);
   await panel.getByText('قوالب الإسفنج والتنجيد',{exact:true}).click();
@@ -249,6 +264,12 @@ test('suspension, ordered foams, supplier mechanism and arranged pillows survive
   const after=await page.evaluate(()=>MarkSofaProject.catalogModel(model()));
   assert.equal(after.parts.filter(p=>p.id.startsWith('Pillow-')).length,1);
   assert.equal(after.parts.filter(p=>p.catalogSoft).length,preview.parts.filter(p=>p.catalogSoft).length-1);
+  await craft.getByLabel('مظهر الهيكل في التجميع').selectOption('exposed');
+  await panel.getByRole('button',{name:'إنشاء هيكل الكنبة'}).click();
+  await page.waitForFunction(()=>model().sofaBuildUp.frameCover==='exposed');
+  const open=await page.evaluate(()=>({cad:model().parts,visual:MarkSofaProject.catalogModel(model()).parts}));
+  assert.deepEqual(open.cad,spec.parts);assert.equal(open.visual.some(p=>p.sofaCoverVisual),false);
+  assert.ok(open.visual.some(p=>p.id==='Back-frame'));
 });
 
 test('Designer redirects unrelated briefs without changing geometry or calling the provider',async t=>{
