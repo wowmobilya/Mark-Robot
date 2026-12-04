@@ -17,7 +17,7 @@ async function fixture(t,{width=1100,height=850,language='en',capability=false,c
     if(/^assets\/cad-home\/[a-z-]+\.webp$/.test(name)||name==='assets/cad-home/workspace-geometry.svg')return route.fulfill({path:path.join(root,name)});
     if(name==='assets/mark-section/cad.webp'||name==='mark-section-motion.css')return route.fulfill({path:path.join(root,name)});
     if(/^assets\/cad-materials\/[a-z-]+\.jpg$/.test(name))return route.fulfill({path:path.join(root,name)});
-    if([...scripts,'ui-identity.css','cad-room-ar.mjs','modules/cad/render-direction.mjs','cad-entry.js','cad-assembly-tools.mjs','cad-seating-preview.mjs','cad-turntable.mjs','cad-sofa-workshop.mjs','mark-designer/web/step-browser.js','mark-designer/web/catalogue-lookup.js','cad-workspace.css','cad-photo-ui.css','cad-face-sketch.mjs','cad-custom-finish.mjs','cad-furniture-finishes.mjs','cad-materials.mjs','cad-sheet-layout.mjs','cad-photo-extrusion.mjs','cad-photo-perspective.mjs','cad-perspective-worker.js','cad-parts-catalog.mjs','cad-design-command.mjs','cad-vector-ui.mjs','cad-vector-worker.js','cad-vector-ui.css','vendor/opencv-4.10/opencv.js','assets/mark-face.svg','assets/cad-mark-welcome.svg','assets/cad-wood-table.jpg','cad-glb.mjs','vendor/earcut/earcut.mjs'].includes(name))return route.fulfill({path:path.join(root,name),...(/\.(mjs|js)$/.test(name)?{contentType:'text/javascript'}:{})});
+    if([...scripts,'ui-identity.css','cad-room-ar.mjs','modules/cad/render-direction.mjs','cad-entry.js','cad-assembly-tools.mjs','cad-seating-preview.mjs','cad-turntable.mjs','cad-sofa-workshop.mjs','cad-curved-suite.mjs','cad-cushion-fabric.mjs','cad-cushion-fabric-view.mjs','mark-designer/web/step-browser.js','mark-designer/web/catalogue-lookup.js','cad-workspace.css','cad-photo-ui.css','cad-face-sketch.mjs','cad-custom-finish.mjs','cad-furniture-finishes.mjs','cad-materials.mjs','cad-sheet-layout.mjs','cad-photo-extrusion.mjs','cad-photo-perspective.mjs','cad-perspective-worker.js','cad-parts-catalog.mjs','cad-design-command.mjs','cad-vector-ui.mjs','cad-vector-worker.js','cad-vector-ui.css','vendor/opencv-4.10/opencv.js','assets/mark-face.svg','assets/cad-mark-welcome.svg','assets/cad-wood-table.jpg','cad-glb.mjs','vendor/earcut/earcut.mjs'].includes(name))return route.fulfill({path:path.join(root,name),...(/\.(mjs|js)$/.test(name)?{contentType:'text/javascript'}:{})});
     if(name)return route.abort();
     return route.fulfill({contentType:'text/html',body:'<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="cad-workspace.css"><link rel="stylesheet" href="cad-photo-ui.css"><link rel="stylesheet" href="cad-vector-ui.css"><link rel="stylesheet" href="mark-section-motion.css"></head><body style="margin:0"><div id="cad"></div>'+scripts.map(s=>'<script src="'+s+'"></script>').join('')+'</body></html>'});
   });
@@ -2670,6 +2670,47 @@ test('Studio render keeps the cloth colour for the finished sofa and leaves raw 
     return scenes.map(({finish,finishColor})=>[finish,finishColor??null]);
   });
   assert.deepEqual(exports,[['upholstery','#c6a488'],['foam',null],['upholstery','#c6a488']]);
+});
+
+test('curved sofa suite can be resized, recoloured and saved with no tables, with a fabric rollout preview',async t=>{
+  const p=await fixture(t,{width:390,height:844,canvasRoute:true,drawerOpen:false});
+  await p.locator('.cad-category-card[data-cad-category=sofa]').click();
+  await btn(p,'arcSuite').click();
+  const dialog=p.locator('.cad-arc-workspace[open]');
+  await dialog.locator('.cad-arc-plan polygon').first().waitFor();
+  assert.equal(await dialog.locator('.cad-arc-plan polygon').count(),4);
+  await field(p,'arc-three-width').fill('3000');
+  await field(p,'arc-three-radius').fill('1600');
+  await p.waitForFunction(()=>document.querySelector('.cad-arc-workspace [data-cad-action=arcSaveModel]').disabled);
+  await dialog.locator('[data-arc-fit=three]').click();
+  assert.notEqual(await field(p,'arc-three-radius').inputValue(),'2650');
+  await field(p,'seatingFabric').selectOption('woven');
+  await field(p,'throwPillowCount').selectOption('0');
+  const cloth=dialog.locator('.cad-cushion-fabric');
+  await cloth.locator('summary').click();
+  await cloth.locator('.cad-cushion-roll-plan rect').first().waitFor();
+  assert.equal(await cloth.locator('.cad-cushion-roll-plan rect').count(),84);
+  await cloth.locator('[data-fabric-field=rollWidth]').fill('300');
+  await p.waitForFunction(()=>document.querySelector('.cad-cushion-fabric [role=status]')?.textContent.includes('wider'));
+  await cloth.locator('summary').click();
+  await btn(dialog,'seatingPreview3').click();
+  await p.waitForFunction(()=>Number(document.querySelector('.cad-arc-workspace canvas')?.dataset.renderedParts)>0);
+  await btn(dialog,'seatingTopView').click();
+  assert.equal(await dialog.locator('canvas').isVisible(),false);
+  assert.equal(await dialog.locator('.cad-arc-plan').isVisible(),true);
+  const [download]=await Promise.all([p.waitForEvent('download'),btn(dialog,'arcSaveModel').click()]);
+  const saved=JSON.parse(await require('node:fs/promises').readFile(await download.path(),'utf8'));
+  const units=new Map(saved.parts.map(part=>[part.furnitureUnit.id,part.furnitureUnit.seats]));
+  assert.deepEqual([...units.values()],[3,2,1,1]);
+  assert.equal(saved.parts.some(part=>/table|throw/i.test(part.id)),false);
+  assert.ok(saved.parts.some(part=>part.faceColors?.top==='#88958a'));
+  const [foam]=await Promise.all([p.waitForEvent('download'),btn(dialog,'arcFoamDxf').click()]);
+  const foamText=await require('node:fs/promises').readFile(await foam.path(),'utf8');
+  const foamParts=require('../cad-core').importDxf(foamText).parts;
+  assert.equal(foamParts.length,14);
+  await field(p,'arcScope').selectOption('two');
+  await p.waitForFunction(()=>document.querySelectorAll('.cad-arc-plan polygon').length===1);
+  assert.ok(await dialog.evaluate(node=>node.scrollWidth<=node.clientWidth+1));
 });
 
 test('seating tools keep the preview while retrieving a public reference and exporting the actual assembly booklet',async t=>{

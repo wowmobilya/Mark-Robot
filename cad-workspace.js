@@ -1448,6 +1448,8 @@
       }
       const sizing=btn('customSeating',()=>openSofaTool(sizing,'dimensions','[data-cad-field="sofaWidth"]'));
       const smart=btn('smartSeating',()=>openSofaTool(smart,'tools','[data-cad-field="seatingVoiceCommand"]'),{primary:true});
+      const curved=btn('arcSuite',()=>{lastFamily=curved;openCurvedSuite(curved);});
+      curved.prepend(icon('sofa'));
       const drawFree=btn('freeSeatingOutline',()=>{
         if(!beforeAction())return;
         leaveCategory(true);
@@ -1459,7 +1461,7 @@
       });
       sizing.prepend(icon('ruler'));smart.prepend(icon('designCommand'));drawFree.prepend(icon('sketcher'));
       manufacture.prepend(icon('modelTree'));
-      seatingActions.append(sizing,smart,drawFree,manufacture);
+      seatingActions.append(curved,sizing,smart,drawFree,manufacture);
       for(const key of [...familyNames,'bergere','wardrobeCarcass']){
         const family=btn(key==='sofaAssembly'?'seatingQuick':key,()=>{
           if(category){lastFamily=family;family.focus({preventScroll:true});}else modal.close();
@@ -1643,6 +1645,191 @@
         finally{pending=false;}
       };
       return link;
+    }
+    function cushionFabricDetails(readParts,isDisposed){
+      const element=el('details','cad-seating-stock cad-cushion-fabric');
+      const body=el('div','cad-cushion-fabric-body');
+      element.append(el('summary','',t('cushionFabricEstimate')),body);
+      let mounted=null,loading=false;
+      const isActive=()=>element.open&&element.isConnected&&!isDisposed()&&guard();
+      element.addEventListener('toggle',async()=>{
+        if(!isActive())return;
+        if(mounted){mounted.update();return;}
+        if(loading)return;
+        loading=true;body.textContent=t('catalogLoading');
+        try{
+          const {mountCushionFabricView}=await import(new URL('cad-cushion-fabric-view.mjs?v=472',scriptBase));
+          if(isActive())mounted=mountCushionFabricView({body,core,t,lang,readParts,isActive});
+        }catch{if(isActive())body.textContent=t('previewUnavailable');}
+        finally{loading=false;}
+      });
+      return {element,update:()=>mounted?.update()};
+    }
+    function cutGeometryProject(title,parts){
+      const project=core.emptyProject(title);
+      if(parts.reduce((sum,part)=>sum+part.quantity,0)>core.limits.parts)throw Error('tooLarge');
+      const gap=20,rowWidth=Math.max(2400,...parts.map(part=>core.size(part).width));
+      let x=0,y=0,rowHeight=0;
+      for(const part of parts){
+        const {width,height}=core.size(part);
+        for(let copy=0;copy<part.quantity;copy++){
+          if(x&&x+width>rowWidth){x=0;y+=rowHeight+gap;rowHeight=0;}
+          project.parts.push({...part,id:'cut-'+project.parts.length,x,y,quantity:1});
+          x+=width+gap;rowHeight=Math.max(rowHeight,height);
+        }
+      }
+      return project;
+    }
+    async function openCurvedSuite(opener){
+      if(!beforeAction()||surface.querySelector('.cad-arc-workspace[open]'))return;
+      const dialog=el('dialog','cad-sheet-dialog cad-arc-workspace');
+      const title=el('h3','',t('arcSuite')),status=el('p','cad-status',t('catalogLoading'));
+      title.id=prefix+'-arc-heading';dialog.setAttribute('aria-labelledby',title.id);status.setAttribute('role','status');
+      const stop=btn('cancel',()=>dialog.close());
+      dialog.append(title,status,stop);surface.append(dialog);dialog.showModal();
+      let preview=null,redraw=0;
+      dialog.addEventListener('close',()=>{
+        cancelAnimationFrame(redraw);preview?.destroy();dialog.remove();
+        if(opener?.getClientRects().length)opener.focus({preventScroll:true});
+      },{once:true});
+      try{
+        const geometry=await import(new URL('cad-curved-suite.mjs?v=472',scriptBase));
+        if(!dialog.open||!guard())return;
+        const {curvedSuiteDefaults:defaults,buildCurvedSuite,fitCurvedRadius}=geometry;
+        const kinds=[['three','arcThree',3],['two','arcTwo',2],['one','arcOne',1]];
+        const options=el('div','cad-arc-controls'),presentation=el('div','cad-arc-preview'),bar=el('div','cad-tools');
+        const layout=el('div','cad-arc-body'),selectScope=field('seatingFamily',undefined,'select');
+        selectScope.input.append(option('suite',t('arcAll')),...kinds.map(([key,label])=>option(key,t(label))));
+        selectScope.input.dataset.cadField='arcScope';
+        const look=el('div','cad-sheet-settings'),groups=new Map();
+        const boundedField=(key,value,min,max)=>{
+          const result=field(key,value,'number');
+          result.input.required=true;result.input.min=String(min);result.input.max=String(max);result.input.step='1';
+          return result;
+        };
+        for(const [key,label,seats] of kinds){
+          const group=el('details','cad-seating-stock'),summary=el('summary','',t(label));
+          const row=el('div','cad-sheet-settings');
+          const width=boundedField('sofaWidth',defaults[key].width,630*seats,1350*seats);
+          const depth=boundedField('sofaDepth',defaults[key].depth,730,2000);
+          const radius=boundedField('arcRadius',defaults[key].radius,400,24000);
+          for(const [name,item] of Object.entries({width,depth,radius}))
+            item.input.dataset.cadField='arc-'+key+'-'+name;
+          const fit=btn('arcFit',()=>{
+            try{radius.input.value=fitCurvedRadius(width.input.valueAsNumber,depth.input.valueAsNumber,seats);draw();}
+            catch(error){status.textContent=t(error.message);}
+          });
+          fit.dataset.arcFit=key;
+          row.append(width.label,depth.label,radius.label);group.append(summary,row,fit);
+          group.open=key==='three';group.dataset.arcUnit=key;groups.set(key,{group,width,depth,radius});
+          options.append(group);
+        }
+        const seat=boundedField('arcSeatHeight',defaults.seatHeight,370,550);
+        const back=boundedField('arcBackHeight',defaults.backHeight,240,570);
+        const foam=boundedField('seatFoam',defaults.seatFoam,80,170);
+        const gap=boundedField('arcRoomGap',defaults.roomGap,250,1600);
+        const pillows=field('throwPillowCount',undefined,'select'),fabric=field('seatingFabric',undefined,'select');
+        const wood=field('timberChoice',undefined,'select');
+        for(let n=0;n<=4;n++)pillows.input.append(option(String(n),pretty(n)));
+        for(const [value,label] of Object.entries({soft:'fabricSoftSand',woven:'fabricLinenOlive',boucle:'fabricBoucleCream'}))
+          fabric.input.append(option(value,t(label)));
+        for(const name of ['turkish-walnut','american-walnut','oak'])wood.input.append(option(name,t('material_'+name)));
+        pillows.input.value=String(defaults.pillows);
+        look.append(seat.label,back.label,foam.label,pillows.label,fabric.label,wood.label,gap.label);
+        options.prepend(selectScope.label);options.append(look,el('p','cad-muted',t('fabricPreviewNote')));
+        const plan=svg('svg',{role:'img','aria-label':t('seatingTopView'),class:'cad-arc-plan'});
+        const canvas=el('canvas','cad-seating-solid');canvas.tabIndex=0;canvas.hidden=true;
+        canvas.setAttribute('aria-label',t('seatingOrbitKeys'));canvas.setAttribute('role','img');
+        const metrics=el('p','cad-muted'),actions=el('div','cad-photo-actions');
+        const lifetime=new AbortController();
+        dialog.addEventListener('close',()=>lifetime.abort(),{once:true});
+        let model=null,mode=2,previewModule=null;
+        const fabricPanel=cushionFabricDetails(()=>model?.parts||[],()=>lifetime.signal.aborted);
+        options.append(fabricPanel.element);
+        function settings(){
+          const unit=Object.fromEntries(Array.from(groups,([key,fields])=>[key,Object.fromEntries(
+            ['width','depth','radius'].map(name=>[name,fields[name].input.valueAsNumber]))]));
+          return {...unit,scope:selectScope.input.value,seatHeight:seat.input.valueAsNumber,backHeight:back.input.valueAsNumber,
+            seatFoam:foam.input.valueAsNumber,roomGap:gap.input.valueAsNumber,pillows:Number(pillows.input.value),
+            fabric:fabric.input.value,finish:wood.input.value};
+        }
+        function draw(){
+          cancelAnimationFrame(redraw);redraw=0;
+          for(const [key,unit] of groups)unit.group.hidden=selectScope.input.value!=='suite'&&selectScope.input.value!==key;
+          gap.label.hidden=selectScope.input.value!=='suite';
+          try{
+            model=buildCurvedSuite(core,t,settings());
+            const outlines=model.outlineParts.map(part=>{
+              const [x,y]=part.pose.origin,yaw=part.pose.rotation[2]*Math.PI/180;
+              const c=Math.cos(yaw),s=Math.sin(yaw);
+              return core.partVertices(part).map(([u,v])=>[x+c*u-s*v,y+s*u+c*v]);
+            });
+            const all=outlines.flat(),xs=all.map(point=>point[0]),ys=all.map(point=>point[1]);
+            const left=Math.min(...xs),top=Math.min(...ys),width=Math.max(...xs)-left,depth=Math.max(...ys)-top;
+            plan.setAttribute('viewBox',[left-50,top-50,width+100,depth+100].join(' '));
+            plan.replaceChildren(...outlines.map(points=>svg('polygon',{points:points.map(pair=>pair.join(',')).join(' ')})));
+            const angle=Object.values(model.units).map(unit=>pretty(unit.angle,1)+'°').join(' / ');
+            metrics.textContent=pretty(width,0)+' × '+pretty(depth,0)+' mm · '+angle;
+            status.textContent='';
+          }catch(error){
+            model=null;plan.replaceChildren();metrics.textContent='';
+            status.textContent=t(error.message==='arcInsufficientDepth'?'arcInsufficientDepth':'arcInvalidDimensions');
+          }
+          apply.disabled=!model||project.parts.length+model.parts.length>core.limits.parts;
+          save.disabled=exportFoam.disabled=!model;
+          if(model&&apply.disabled)status.textContent=t('tooLarge');
+          if(mode===3)preview?.setParts(model?.parts||[]);
+          fabricPanel.update();
+        }
+        async function show(next){
+          mode=next;
+          plan.toggleAttribute('hidden',next!==2);canvas.hidden=next!==3;
+          topButton.setAttribute('aria-pressed',String(next===2));solidButton.setAttribute('aria-pressed',String(next===3));
+          studio.button.hidden=studio.previewButton.hidden=next!==3;
+          if(next===2){studio.cancel();return;}
+          try{
+            previewModule??=await import(new URL('cad-seating-preview.mjs?v=470',scriptBase));
+            if(!dialog.open||!guard()||mode!==3||lifetime.signal.aborted)return;
+            preview??=previewModule.createSeatingPreview({element:canvas,core});
+            preview.setParts(model?.parts||[]);
+          }catch{if(dialog.open)status.textContent=t('previewUnavailable');}
+        }
+        const topButton=btn('seatingTopView',()=>show(2)),solidButton=btn('seatingPreview3',()=>show(3));
+        const studio=studioImageControl((output,signal,onProgress)=>output.seatingImage(preview.catalogScene(),signal,onProgress),
+          ()=>dialog.open&&mode===3&&!!preview&&!!model&&guard(),()=>t('arcSuite'),status);
+        const apply=btn('apply',()=>{
+          if(!guard())return;
+          draw();
+          if(model&&insertTemplate('arcSuite',undefined,model.parts))dialog.close();
+        },{primary:true});
+        function saveDraft(foamOnly){
+          if(!guard())return;
+          draw();
+          if(!model)return;
+          try{
+            const data=foamOnly?core.exportDxf(cutGeometryProject(t('arcSuite'),model.parts.filter(part=>part.finish==='foam'))):
+              core.exportProject({...core.emptyProject(t('arcSuite')),parts:model.parts});
+            const url=URL.createObjectURL(new Blob([data],{type:foamOnly?'application/dxf':'application/json'}));
+            const link=el('a');link.href=url;link.download=foamOnly?'Orbit-cushions.dxf':'Orbit.markcad.json';dialog.append(link);
+            try{link.click();}finally{link.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);}
+          }catch{status.textContent=t('tooLarge');}
+        }
+        const save=btn('arcSaveModel',()=>saveDraft(false)),exportFoam=btn('arcFoamDxf',()=>saveDraft(true));
+        options.addEventListener('input',event=>{
+          if(!event.target.matches('[data-cad-field]'))return;
+          if(event.target===selectScope.input){
+            if(groups.has(selectScope.input.value))groups.get(selectScope.input.value).group.open=true;
+            draw();
+          }else if(!redraw)redraw=requestAnimationFrame(draw);
+        });
+        bar.append(topButton,solidButton,studio.previewButton,studio.button);
+        presentation.append(bar,plan,canvas,metrics);layout.append(presentation,options);
+        actions.append(apply,save,exportFoam,stop);
+        dialog.replaceChildren(title,el('p','cad-muted',t('arcReview')),layout,status,actions);
+        dialog.addEventListener('close',()=>studio.cancel(),{once:true});
+        rememberForm(dialog,'arcSuite',actions);
+        draw();show(2);
+      }catch{if(dialog.open){status.textContent=t('previewUnavailable');}}
     }
     function openMilanoDraft(){
       const dialog=el('dialog','cad-sheet-dialog'),heading=el('h3','',t('milanoDraft'));
@@ -2398,22 +2585,7 @@
         if(!parts.length)return;
         let data;
         if(format==='dxf'){
-          const sheet=core.emptyProject(t(key));
-          if(parts.reduce((count,part)=>count+part.quantity,0)>core.limits.parts){
-            statusLine.textContent=t('tooLarge');return;
-          }
-          // A DXF contains geometry only. Give each physical copy a separate outline.
-          const gap=20,rowWidth=Math.max(2400,...parts.map(part=>core.size(part).width));
-          let x=0,y=0,rowHeight=0;
-          for(const part of parts){
-            const {width,height}=core.size(part);
-            for(let copy=0;copy<part.quantity;copy++){
-              if(x&&x+width>rowWidth){x=0;y+=rowHeight+gap;rowHeight=0;}
-              sheet.parts.push({...part,id:'cut-'+sheet.parts.length,x,y,quantity:1});
-              x+=width+gap;rowHeight=Math.max(rowHeight,height);
-            }
-          }
-          try{data=core.exportDxf(sheet);}
+          try{data=core.exportDxf(cutGeometryProject(t(key),parts));}
           catch{statusLine.textContent=t('tooLarge');return;}
         }else{
           const rows=new Map();
@@ -2800,9 +2972,10 @@
         }catch{if(dialog.open)sourceStatus.textContent=t('previewUnavailable');}
         finally{loadingReferences=false;}
       });
+      const cushionFabric=cushionFabricDetails(()=>cutPieces,()=>lifetime.signal.aborted);
       const controls=field('seatingToolbox',undefined,'select'),sections=new Map([
         ['seatingSize',settings],['seatingStockTools',stockDetails],['seatingUpholstery',upholstery],
-        ['cutSchedule',details],['seatingVoiceCommand',command],['markSizingGuide',guidance],
+        ['cutSchedule',details],['cushionFabricEstimate',cushionFabric.element],['seatingVoiceCommand',command],['markSizingGuide',guidance],
         ['seatingReferences',sources],['saveSeatingTemplate',templateActions]
       ]);
       controls.label.classList.add('cad-seating-jump');
@@ -2833,19 +3006,21 @@
       });
       const reviewCuts=btn('cutSchedule',()=>openSection('cutSchedule'));
       productionTools.append(btn('seatingSize',()=>openSection('seatingSize')),
-        btn('seatingStockTools',()=>openSection('seatingStockTools')),reviewCuts,nestButton,stagesButton);
+        btn('seatingStockTools',()=>openSection('seatingStockTools')),reviewCuts,nestButton,stagesButton,
+        btn('cushionFabricEstimate',()=>openSection('cushionFabricEstimate')));
       production.append(el('h4','',t('seatingProduction')),productionSummary,productionTools);
       function syncProduction(){
         const parts=cutPieces.filter(forCutting);
         productionSummary.textContent=parts.length?t('seatingCutCount')+' · '+pretty(parts.reduce((sum,p)=>sum+p.quantity,0)):t('sofaDimensionsInvalid');
         reviewCuts.disabled=nestButton.disabled=stagesButton.disabled=!parts.length;
+        cushionFabric.update();
       }
       layers.input.addEventListener('change',()=>{controls.input.querySelector('[value="seatingUpholstery"]').disabled=layers.input.value==='frame';});
       const dimensions=el('section','cad-seating-page'),materials=el('section','cad-seating-page'),tools=el('section','cad-seating-page'),tabs=el('div','cad-seating-tabs');
       const previewOptions=el('section','cad-seating-page cad-seating-preview-options');
       if(suite)dimensions.append(btn('modernSofaSuite',applyModernSuite));
       dimensions.append(settings,preset.label,suggest,guidance);
-      materials.append(stockDetails,upholstery,details);
+      materials.append(stockDetails,upholstery,cushionFabric.element,details);
       tools.append(production,controls.label,command,sources,templateActions);
       previewOptions.append(workshopPane);
       configuration.append(previewOptions,dimensions,materials,tools);

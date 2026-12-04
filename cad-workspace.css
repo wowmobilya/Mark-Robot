@@ -1942,6 +1942,64 @@ html[data-wf-motion="reduced"] .wf-cad > .cad-tool-morph { display: none; }
 .wf-cad .cad-seating-config .cad-seating-preview-tools { margin:0; gap:6px; }
 .wf-cad .cad-seating-config .cad-seating-preview-tools .cad-button { min-block-size:44px; }
 
+.wf-cad .cad-arc-workspace[open] {
+  inline-size:min(96vw,1100px);max-inline-size:none;
+  block-size:min(90dvh,880px);max-block-size:90dvh;
+  display:grid;grid-template-rows:auto auto minmax(0,1fr) auto auto;gap:8px;overflow:hidden;
+}
+.wf-cad .cad-arc-workspace > :is(h3,p,.cad-photo-actions) { margin:0; }
+.wf-cad .cad-arc-body {
+  display:grid;grid-template-columns:minmax(0,1.15fr) minmax(15rem,1fr);
+  min-block-size:0;gap:10px;
+}
+.wf-cad .cad-arc-preview {
+  display:grid;grid-template-rows:auto minmax(0,1fr) auto;min-block-size:0;
+  overflow:hidden;gap:6px;padding:8px;border:1px solid var(--cad-rule);
+  border-radius:var(--ui-radius,16px);background:var(--cad-canvas,var(--card,#fff));
+}
+.wf-cad .cad-arc-preview :is(.cad-tools,p) { margin:0; }
+.wf-cad .cad-arc-preview :is(.cad-arc-plan,canvas) {
+  inline-size:100%;block-size:100%;min-block-size:0;max-block-size:none;
+  border-radius:8px;
+}
+.wf-cad .cad-arc-plan polygon {
+  fill:color-mix(in srgb,var(--cad-accent) 20%,var(--card,#fff));
+  stroke:var(--cad-accent);stroke-width:2;vector-effect:non-scaling-stroke;
+}
+.wf-cad .cad-arc-controls {
+  display:grid;align-content:start;gap:8px;min-block-size:0;min-inline-size:0;
+  overflow:auto;overscroll-behavior:contain;scroll-padding-block:8px;padding:2px;
+}
+.wf-cad :is(.cad-arc-workspace,.cad-cushion-fabric-view) .cad-field { min-inline-size:0; }
+.wf-cad .cad-arc-workspace .cad-button { min-block-size:44px;white-space:normal; }
+.wf-cad :is(.cad-arc-plan,.cad-cushion-roll-plan)[hidden] { display:none; }
+.wf-cad .cad-cushion-fabric-body { display:grid;gap:8px;min-inline-size:0; }
+.wf-cad .cad-cushion-fabric-body > p { margin:0; }
+.wf-cad .cad-cushion-roll-plan {
+  inline-size:100%;block-size:clamp(140px,32dvh,290px);background:var(--cad-canvas,var(--card,#fff));
+  border:1px solid var(--cad-rule);border-radius:10px;
+}
+.wf-cad .cad-cushion-roll-plan rect {
+  fill:color-mix(in srgb,var(--cad-accent) 18%,var(--card,#fff));
+  stroke:var(--cad-accent);stroke-width:1;vector-effect:non-scaling-stroke;
+}
+.wf-cad .cad-cushion-roll-plan rect[data-kind=face] { fill:color-mix(in srgb,var(--cad-accent) 42%,var(--card,#fff)); }
+.wf-cad .cad-cushion-roll-table { inline-size:100%;border-collapse:collapse;font-size:.82rem; }
+.wf-cad .cad-cushion-roll-table :is(th,td) { padding:5px;text-align:start;border-block-end:1px solid var(--cad-rule); }
+
+@media (max-width:740px), (max-height:560px) {
+  .wf-cad .cad-arc-workspace[open] {
+    inline-size:100%;block-size:100dvh;max-block-size:100dvh;margin:0;border-radius:0;
+    padding-block:max(7px,env(safe-area-inset-top)) max(7px,env(safe-area-inset-bottom));
+  }
+  .wf-cad .cad-arc-body {
+    grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(120px,1fr) minmax(0,1fr);gap:6px;
+  }
+  .wf-cad .cad-arc-preview { padding:4px;gap:3px; }
+  .wf-cad .cad-arc-workspace .cad-photo-actions { display:flex;flex-wrap:wrap;gap:4px; }
+  .wf-cad .cad-arc-workspace .cad-photo-actions .cad-button { flex:1 1 42%; }
+}
+
 @media (max-width:740px), (max-width:900px) and (max-height:500px) {
   .wf-cad .cad-seating-config[open] {
     inline-size:100%; max-inline-size:none; block-size:100dvh; max-block-size:100dvh;

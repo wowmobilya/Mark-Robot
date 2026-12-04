@@ -548,6 +548,22 @@
     ['The dashboard loads drawing tools when you open CAD. You can retry if the first load fails.','تحمّل لوحة التحكم أدوات الرسم عند فتح كاد، ويمكنك إعادة المحاولة إذا انقطع التحميل.','Çizim araçları CAD açıldığında yüklenir. Yükleme başarısız olursa yeniden deneyebilirsiniz.','Les outils de dessin se chargent à l’ouverture de la CAO. Vous pouvez réessayer en cas d’échec.','Инструменты загружаются при открытии CAD. При сбое загрузку можно повторить.']
   ];
   const releases={
+    '472':{
+      main:{
+        intro:['A customizable curved sofa suite in Mark CAD.','طقم كنب منحني قابل للتخصيص في مارك كاد.','Mark CAD’de özelleştirilebilir kavisli koltuk takımı.','Un ensemble de canapés courbes personnalisable dans Mark CAD.','Настраиваемый комплект изогнутых диванов в Марк КАД.'],
+        entries:[
+          ['Curved sofa suite 3 + 2 + 1 + 1','طقم كنب منحني ٣ + ٢ + ١ + ١','Kavisli koltuk takımı 3 + 2 + 1 + 1','Ensemble de canapés courbes 3 + 2 + 1 + 1','Комплект изогнутых диванов 3 + 2 + 1 + 1'],
+          ['Adjust dimensions, curvature, fabric and cushions. Preview the suite in 3D, estimate fabric and export foam profiles.','عدّل الأبعاد والانحناء والقماش والمخدات. عاين الطقم بثلاثة أبعاد، وقدّر كمية القماش وصدّر محيطات الإسفنج.','Ölçüleri, kavisi, kumaşı ve yastıkları ayarlayın. Takımı 3B görüntüleyin, kumaşı tahmin edin ve sünger profillerini dışa aktarın.','Ajustez les dimensions, la courbure, le tissu et les coussins. Visualisez le modèle en 3D, estimez le tissu et exportez les contours de mousse.','Настройте размеры, изгиб, ткань и подушки. Просмотрите комплект в 3D, оцените расход ткани и экспортируйте контуры поролона.']
+        ]
+      },
+      admin:{
+        intro:['New CAD tools for the sofa workshop.','أدوات كاد جديدة لورشة الكنب.','Koltuk atölyesi için yeni CAD araçları.','De nouveaux outils CAO pour l’atelier de canapés.','Новые инструменты САПР для мебельной мастерской.'],
+        entries:[
+          ['Editable curved suite','طقم منحني قابل للتعديل','Düzenlenebilir kavisli takım','Ensemble courbe modifiable','Редактируемый изогнутый комплект'],
+          ['Check dimensions, export foam profiles and estimate fabric usage from the sofa workspace.','راجع الأبعاد وصدّر محيطات الإسفنج وقدّر كمية القماش من مساحة عمل الكنب.','Koltuk çalışma alanında ölçüleri kontrol edin, sünger profillerini dışa aktarın ve kumaşı tahmin edin.','Contrôlez les dimensions, exportez les profils de mousse et estimez la consommation de tissu dans l’espace canapés.','Проверьте размеры, экспортируйте профили поролона и оцените расход ткани в рабочей области диванов.']
+        ]
+      }
+    },
     '471':{
       main:{
         intro:['A more responsive product catalogue.','كتالوج منتجات أسرع في العرض.','Ürün kataloğu daha hızlı açılır.','Un catalogue de produits plus réactif.','Более отзывчивый каталог товаров.'],
