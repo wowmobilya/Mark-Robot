@@ -8,7 +8,7 @@ test('the Friday timer uses the mosque location across weekdays, DST and fractio
   const count=(iso,zone,time)=>fridayCountdown(Date.parse(iso),zone,time);
   assert.equal(count('2026-12-03T20:59:59Z','Europe/Istanbul','13:30'),null);
   assert.deepEqual(count('2026-12-03T21:00:00Z','Europe/Istanbul','13:30'),{
-    state:'counting',refreshAt:Date.parse('2026-12-04T10:30:00Z')
+    state:'counting',refreshAt:Date.parse('2026-12-04T10:30:00Z'),startAt:Date.parse('2026-12-03T21:00:00Z')
   });
   assert.equal(count('2026-12-04T10:30:00Z','Europe/Istanbul','13:30'),null);
   assert.deepEqual(count('2026-12-04T18:00:00Z','Europe/Istanbul',undefined),{
@@ -23,7 +23,10 @@ test('the Friday timer uses the mosque location across weekdays, DST and fractio
     ['2026-07-03','Australia/Lord_Howe','13:15','02:45']
   ]){
     const target=Date.parse(day+'T'+expected+':00Z');
-    assert.deepEqual(fridayCountdown(target-3600000,zone,time),{state:'counting',refreshAt:target});
+    const [hours,minutes]=time.split(':').map(Number);
+    assert.deepEqual(fridayCountdown(target-3600000,zone,time),{
+      state:'counting',refreshAt:target,startAt:target-(hours*60+minutes)*60000
+    });
   }
   assert.equal(count('2026-12-04T06:00:00Z','Europe/Istanbul','24:30')?.state,'unset');
 });

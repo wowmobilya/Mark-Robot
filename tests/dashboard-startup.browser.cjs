@@ -2,7 +2,7 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const path=require('node:path');
 const {chromium,webkit}=require('playwright');
-test('Android starts in the shared chat inbox and preserves an explicit destination',async t=>{
+test('Mark Robot on Android starts on Home and preserves explicit chat launches',async t=>{
  const root=path.resolve(__dirname,'..'),engine=process.env.BROWSER_ENGINE==='webkit'?webkit:chromium;
  const browser=await engine.launch(engine===chromium?{executablePath:process.env.CHROMIUM_PATH}:{});
  t.after(()=>browser.close());
@@ -20,12 +20,13 @@ test('Android starts in the shared chat inbox and preserves an explicit destinat
   try{return await route.fulfill({path:file});}catch{return route.fulfill({status:404,body:''});}
  });
  await page.goto('https://android-launch.test/');
- await page.locator('#page-chat.active').waitFor();
- assert.equal(new URL(page.url()).hash,'#chat');
+ await page.locator('#page-dashboard.active').waitFor();
+ assert.equal(new URL(page.url()).hash,'#dashboard');
  assert.equal(await page.evaluate(()=>typeof WFNativeChatAdapter), 'undefined');
  assert.deepEqual(await page.evaluate(()=>nativeChatPages),[]);
- await page.goto('https://android-launch.test/#dashboard');
- await page.locator('#page-dashboard.active').waitFor();
+ await page.goto('https://android-launch.test/?entry=direct#chat');
+ await page.locator('#page-chat.active').waitFor();
+ assert.equal(new URL(page.url()).hash,'#chat');
  await page.goto('https://android-launch.test/chat/');
  await page.waitForFunction(()=>window.WFMarkChatApp===true);
  await page.locator('#page-chat.active').waitFor();

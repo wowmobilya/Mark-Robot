@@ -1,11 +1,68 @@
 const assert=require('node:assert/strict');
+const test=require('node:test');
 const {chromium,webkit}=require('playwright');
 const fs=require('node:fs/promises');
 const path=require('node:path');
 const base=path.resolve(__dirname,'..');
-(async()=>{
-  const engine=process.env.BROWSER_ENGINE==='webkit'?webkit:chromium;
-  const browser=await engine.launch({headless:true,...(engine===chromium?{executablePath:process.env.CHROMIUM_PATH||undefined}:{})});
+const engine=process.env.BROWSER_ENGINE==='webkit'?webkit:chromium;
+const launch=()=>engine.launch({headless:true,...(engine===chromium?{executablePath:process.env.CHROMIUM_PATH||undefined}:{})});
+test('the prayer strip follows the real countdown with light and dark tones and reduced motion',async t=>{
+  const browser=await launch();
+  t.after(()=>browser.close());
+  const config={lat:39.939,lon:32.82,method:'Turkey',school:'Shafi',mode:'off'};
+  const {calculate}=require('../prayer-card.js');
+  const times=calculate(config,new Date('2019-01-01T09:35:00Z'),require('../vendor/adhan/adhan.umd.min'),require('../vendor/tz-lookup/tz'));
+  const nextAt=times.rows.find(row=>row.offset===0&&row.key==='dhuhr').at;
+  for(const [width,lang] of [[320,'ar'],[1024,'en'],[1440,'tr']]){
+    const page=await browser.newPage({viewport:{width,height:780}});
+    const dir=lang==='ar'?'rtl':'ltr';
+    await page.route('https://prayer-strip.test/',route=>route.fulfill({contentType:'text/html',body:
+      `<!doctype html><html lang="${lang}" dir="${dir}"><style>
+        html{--card:#fff;--text:#172e38;--text2:#49606c;--border:#bbcbce;--brand-primary:#3f7c94;font:16px sans-serif}
+        html[data-theme=dark]{--card:#182b32;--text:#e4edf0;--text2:#aabdc5;--border:#4d656e}
+      </style><main id="mainContent"><section id="page-dashboard" class="page active">
+      <div class="wf-greeting-faces"></div></section></main></html>`
+    }));
+    await page.goto('https://prayer-strip.test/');
+    await page.clock.install({time:new Date(nextAt-20*60000)});
+    await page.evaluate(config=>{
+      window.WFAccountAccess={actor:()=>({id:'prayer-strip'})};
+      localStorage.setItem('wf.prayer.v1.'+JSON.stringify(['','prayer-strip']),JSON.stringify(config));
+    },config);
+    await page.addStyleTag({path:path.join(base,'prayer-card.css')});
+    for(const file of ['vendor/tz-lookup/tz.js','vendor/adhan/adhan.umd.min.js','prayer-card.js']){
+      await page.addScriptTag({path:path.join(base,file)});
+    }
+    const face=page.locator('#wfPrayer');
+    await face.evaluate(node=>{node.inert=false;});
+    const strip=face.locator('.wf-prayer-home-countdown');
+    const filled=strip.locator('.wf-prayer-progress>span');
+    const urgency=()=>face.getAttribute('data-prayer-urgency');
+    const accent=()=>strip.evaluate(node=>getComputedStyle(node.parentElement).getPropertyValue('--prayer-accent').trim());
+    const fraction=()=>filled.evaluate(node=>Number(node.style.getPropertyValue('--prayer-elapsed')));
+    await page.clock.pauseAt(new Date(nextAt-15*60000-2000));
+    assert.equal(await urgency(),'normal');
+    const previous=await fraction();
+    await page.clock.fastForward(5000);
+    assert.equal(await urgency(),'near');
+    assert.equal(await accent(),'#946017');
+    assert.ok(await fraction()>previous);
+    assert.ok(await strip.evaluate(node=>node.scrollWidth<=node.clientWidth));
+    assert.equal(await filled.evaluate(node=>parseFloat(getComputedStyle(node).transformOrigin)>=node.clientWidth-1),dir==='rtl');
+    await page.evaluate(()=>{document.documentElement.dataset.theme='dark';document.documentElement.dataset.wfMotion='reduced';});
+    await page.clock.fastForward(10*60000);
+    assert.equal(await urgency(),'soon');
+    assert.equal(await accent(),'#ff9f81');
+    assert.equal(await filled.evaluate(node=>getComputedStyle(node).transitionDuration),'0s');
+    assert.match(await strip.locator('bdi').innerText(),/[:]/);
+    await page.clock.fastForward(5*60000);
+    assert.equal(await urgency(),'normal');
+    assert.ok(await fraction()<.01,'the next prayer starts a new interval');
+    await page.close();
+  }
+});
+test('prayer settings, reminders and recorded adhan in five languages',async()=>{
+  const browser=await launch();
   try{
     for(const [width,lang] of [[320,'ar'],[1024,'en'],[390,'tr'],[768,'fr'],[430,'ru']]){
       const context=await browser.newContext({viewport:{width,height:800},timezoneId:'America/New_York',
@@ -131,7 +188,8 @@ const base=path.resolve(__dirname,'..');
       const countdown=page.locator('.wf-prayer-remaining bdi'),first=await countdown.innerText();
       assert.match(first,/[:]/);
       await page.clock.fastForward(2000);assert.notEqual(await countdown.innerText(),first);
-      assert.ok(await page.locator('.wf-prayer-progress').isVisible());
+      const track=page.locator('.wf-prayer-progress');
+      assert.ok(await track.isVisible());
       await page.clock.fastForward(21000);await page.locator('.wf-prayer-notice:not([hidden])').waitFor();
       assert.equal(await page.locator('.wf-prayer-settings').count(),0);
       assert.equal(fetched.length,before);
@@ -199,7 +257,12 @@ const base=path.resolve(__dirname,'..');
         await page.evaluate(()=>{delete document.hidden;document.dispatchEvent(new Event('visibilitychange'));});
         assert.notEqual(await remaining.innerText(),visibleTime);
         await page.emulateMedia({reducedMotion:'reduce'});
-        assert.equal(await page.locator('#wfPrayer').evaluate(node=>node.getAnimations({subtree:true}).length),0);
+        await page.waitForFunction(()=>matchMedia('(prefers-reduced-motion:reduce)').matches);
+        assert.deepEqual(await page.locator('#wfPrayer').evaluate(node=>{
+          // Flush the changed media rule before querying active transitions.
+          getComputedStyle(node.querySelector('.wf-prayer-progress > span')).transitionDuration;
+          return node.getAnimations({subtree:true}).map(motion=>[motion.effect?.target?.className,motion.transitionProperty,motion.animationName]);
+        }),[]);
 
         // The same saved Cairo mode must actually play for Fajr in the selected location's timezone.
         const {calculate}=require('../prayer-card.js'),adhan=require('../vendor/adhan/adhan.umd.min'),timezone=require('../vendor/tz-lookup/tz');
@@ -216,4 +279,4 @@ const base=path.resolve(__dirname,'..');
       await context.close();
     }
   }finally{await browser.close();}
-})().catch(e=>{console.error(e);process.exitCode=1;});
+});

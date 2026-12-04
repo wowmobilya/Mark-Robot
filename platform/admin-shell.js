@@ -32,7 +32,6 @@
   drawer.setAttribute('aria-labelledby','platformDrawerTitle');
   doc.body.append(backdrop,drawer);
   const main=header.closest('main');
-  const animateDrawer=window.WFNavigationMotion?.drawerAccent();
   let mainWasInert=false;
   const orbit=create('span','platform-nav-orbit'),dockSurface=create('span','platform-nav-surface');
   orbit.setAttribute('aria-hidden','true');dockSurface.setAttribute('aria-hidden','true');
@@ -71,7 +70,6 @@
   }
   function close(){
     if(drawer.hidden)return;
-    animateDrawer?.(null);
     drawer.inert=true;drawer.hidden=true;backdrop.hidden=true;html.classList.remove('platform-drawer-open');
     main.inert=mainWasInert;
     button.setAttribute('aria-expanded','false');
@@ -89,10 +87,9 @@
     drawer.hidden=false;drawer.inert=false;backdrop.hidden=false;
     html.classList.add('platform-drawer-open');button.setAttribute('aria-expanded','true');
     drawer.querySelector('.platform-drawer-close')?.focus({preventScroll:true});
-    animateDrawer?.(drawer.querySelector('.platform-drawer-identity img'));
   }
   button.addEventListener('click',()=>drawer.hidden?open():dismissToHome());
-  backdrop.addEventListener('click',dismissToHome);
+  backdrop.addEventListener('click',close);
   drawer.addEventListener('focusin',event=>{
     if(event.target!==drawer&&event.target.matches(':focus-visible')){
       event.target.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'});

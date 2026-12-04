@@ -67,14 +67,15 @@ test('sidebar controls retain route and accessible state without rewriting settl
  const items=['products','select-invoice-type'].map(destination=>{const button=element(destination);button.children=[{}, {textContent:destination==='products'?'Products':'New invoice'}];button.setAttribute('onclick',"showPage('"+destination+"')");return button;});
  sidebar.querySelectorAll=()=>items;
  const document={getElementById:()=>handle,querySelector:()=>({id:'page-'+active}),querySelectorAll:()=>[opener,handle]};
- const transitions=[];
- const context=vm.createContext({root,sidebar,document,compact:{matches:true},menuSvg:'menu',foldSvg:'fold',animateDrawer:node=>transitions.push(node),syncBackButtons(){},syncSectionHeadings(){}});
- vm.runInContext(['let lastControlsRoot="",drawerWasOpen=null;',functions.drawerPaths,functions.controlsRootState,functions.syncControls,functions.syncDrawerControls,'syncControls()'].join('\n'),context);writes.length=0;
- vm.runInContext('syncControls();syncControls()',context);assert.deepEqual(writes,[]);assert.equal(items[0].getAttribute('aria-current'),'page');assert(sidebar.inert);assert(handle.hidden);
+ const compact={matches:true};
+ const context=vm.createContext({root,sidebar,document,compact,syncBackButtons(){},syncSectionHeadings(){}});
+ vm.runInContext(['let lastControlsRoot="";',functions.drawerPaths,functions.controlsRootState,functions.syncControls,functions.syncDrawerControls,'syncControls()'].join('\n'),context);writes.length=0;
+ vm.runInContext('syncControls();syncControls()',context);assert.deepEqual(writes,[]);assert.equal(items[0].getAttribute('aria-current'),'page');assert(sidebar.inert);assert.equal(handle.hidden,false,'the close affordance stays painted during the inert exit');
  active='create-invoice';vm.runInContext('syncControls()',context);assert.equal(items[0].getAttribute('aria-current'),null);assert.equal(items[1].getAttribute('aria-current'),'page');assert.equal(items[1].getAttribute('onclick'),"showPage('select-invoice-type')");
  sidebar.classList.values.add('open');vm.runInContext('syncControls()',context);assert.equal(sidebar.inert,false);assert.equal(handle.hidden,false);assert.equal(opener.getAttribute('aria-expanded'),'true');writes.length=0;
  vm.runInContext('syncControls()',context);assert.deepEqual(writes,[]);
- assert.equal(transitions.length,1,'the opening transition runs once per real open');
+ compact.matches=false;root.classList.values.add('wf-sidebar-collapsed');
+ vm.runInContext('syncControls()',context);assert.equal(sidebar.inert,false);assert(handle.hidden);
 });
 
 test('root mutations only schedule relevant shell changes and share one refresh per frame',()=>{

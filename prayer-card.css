@@ -26,12 +26,6 @@
 html body #mainContent #page-dashboard .wf-smart-pager:has([aria-controls="wfPrayer"]){max-block-size:100%;grid-template-rows:repeat(var(--wf-smart-pages),minmax(22px,26px)) 28px}
 html body #mainContent #page-dashboard .wf-smart-pager:has([aria-controls="wfPrayer"]) .wf-smart-page{block-size:26px;min-block-size:22px}
 
-.wf-prayer-remaining{color:var(--text2);font-variant-numeric:tabular-nums;font-size:.86rem}
-.wf-prayer-remaining:empty,.wf-prayer-progress[hidden]{display:none}
-.wf-prayer-progress{height:6px;width:min(12rem,85%);border:0;border-radius:999px;overflow:hidden;accent-color:var(--prayer-accent);background:var(--border)}
-.wf-prayer-progress::-webkit-progress-bar{background:var(--border)}
-.wf-prayer-progress::-webkit-progress-value{background:var(--prayer-accent);border-radius:999px}
-.wf-prayer-progress::-moz-progress-bar{background:var(--prayer-accent);border-radius:999px}
 .wf-prayer-actions{display:flex;flex-wrap:wrap;gap:4px;min-inline-size:0}
 #wfPrayer .wf-prayer-sermon,.wf-prayer-settings .wf-prayer-sermon{color:var(--prayer-accent);font-weight:700;border-color:color-mix(in srgb,var(--prayer-accent) 52%,var(--border));background:color-mix(in srgb,var(--prayer-accent) 9%,var(--card))}
 #wfPrayer .wf-prayer-sermon[hidden]{display:none}
@@ -40,11 +34,6 @@ html body #mainContent #page-dashboard .wf-smart-pager:has([aria-controls="wfPra
 #wfPrayer{--prayer-blue:var(--ui-accent,var(--brand-primary,#3f7c94));--prayer-accent:var(--prayer-blue);row-gap:.33rem}
 #wfPrayer[data-prayer-urgency=near],.wf-prayer-preview[data-prayer-urgency=near]{--prayer-accent:#946017}
 #wfPrayer[data-prayer-urgency=soon],.wf-prayer-preview[data-prayer-urgency=soon]{--prayer-accent:#a94328}
-@media (prefers-reduced-motion:no-preference){
-  html:not([data-wf-motion=reduced]) .wf-prayer-progress::-webkit-progress-value{transition:background-color 220ms ease}
-  html:not([data-wf-motion=reduced]) .wf-prayer-progress::-moz-progress-bar{transition:background-color 220ms ease}
-  html:not([data-wf-motion=reduced]) :is(.wf-prayer-remaining,.wf-prayer-preview-next) bdi{transition:color 220ms ease}
-}
 #wfPrayer .wf-prayer-mark{inline-size:1.65rem;block-size:1.65rem;background:transparent}
 #wfPrayer .wf-prayer-mark svg{inline-size:1.65rem;block-size:1.65rem}
 #wfPrayer .wf-prayer-heading{font-size:.92rem}
@@ -59,11 +48,47 @@ html body #mainContent #page-dashboard .wf-smart-pager:has([aria-controls="wfPra
   background:#2e6278;border-color:#a5dce8;color:#fff;
 }
 html[data-theme=dark] #wfPrayer .wf-prayer-home-times [aria-current=time] .wf-prayer-home-icon{background:#315d72;border-color:#86c8dc}
-#wfPrayer .wf-prayer-home-countdown{display:flex;align-items:center;gap:.55rem;inline-size:min(100%,25rem)}
-#wfPrayer .wf-prayer-remaining{display:flex;align-items:baseline;gap:.35rem;line-height:1.2;font-size:.7rem}
-#wfPrayer .wf-prayer-remaining bdi{color:var(--prayer-accent);font-size:.85rem;font-weight:750;font-variant-numeric:tabular-nums}
-#wfPrayer .wf-prayer-remaining[hidden]{display:none}
-#wfPrayer .wf-prayer-progress{flex:1;inline-size:3rem;block-size:4px;margin:0}
+#wfPrayer .wf-prayer-home-countdown{
+  --prayer-strip-accent:var(--prayer-accent);
+  display:grid;gap:.22rem;inline-size:min(100%,31rem);box-sizing:border-box;
+  padding:.23rem .55rem .28rem;border:1px solid var(--border);border-radius:10px;
+  border-color:color-mix(in srgb,var(--prayer-strip-accent) 32%,var(--border));
+  background:var(--card);
+  background-color:color-mix(in srgb,var(--prayer-strip-accent) 10%,var(--card));
+}
+#wfPrayer .wf-prayer-home-countdown[hidden]{display:none}
+#wfPrayer .wf-prayer-home-countdown:is([data-friday=unset],[data-friday=unavailable]){--prayer-strip-accent:var(--prayer-blue)}
+#wfPrayer .wf-prayer-remaining{
+  display:flex;align-items:baseline;justify-content:space-between;gap:.4rem;min-inline-size:0;
+  color:var(--text);font-size:.74rem;font-weight:650;line-height:1.2;
+}
+#wfPrayer .wf-prayer-remaining bdi{
+  color:var(--prayer-strip-accent);color:color-mix(in srgb,var(--prayer-strip-accent) 66%,var(--text));
+  font-size:clamp(.9rem,2.8vw,1.02rem);font-weight:800;font-variant-numeric:tabular-nums;
+  line-height:1.1;white-space:nowrap;
+}
+#wfPrayer :is(.wf-prayer-remaining bdi,.wf-prayer-progress)[hidden]{display:none}
+#wfPrayer .wf-prayer-progress{
+  display:block;overflow:hidden;block-size:5px;border-radius:999px;background:var(--border);
+  background-color:color-mix(in srgb,var(--prayer-strip-accent) 23%,var(--card));
+}
+#wfPrayer .wf-prayer-progress>span{
+  display:block;block-size:100%;border-radius:inherit;background-color:var(--prayer-strip-accent);
+  min-inline-size:100%;transform-origin:left center;transform:scaleX(var(--prayer-elapsed,0));
+}
+html[dir=rtl] #wfPrayer .wf-prayer-progress>span{transform-origin:right center}
+#wfPrayer :is(.wf-prayer-home-countdown,.wf-prayer-progress>span,.wf-prayer-remaining bdi),
+.wf-prayer-preview-next bdi{transition:none}
+@media(prefers-reduced-motion:no-preference){
+  html:not([data-wf-motion=reduced]) #wfPrayer .wf-prayer-home-countdown{transition:background-color 220ms ease,border-color 220ms ease}
+  html:not([data-wf-motion=reduced]) #wfPrayer .wf-prayer-progress>span{transition:transform 320ms ease-out,background-color 220ms ease}
+  html:not([data-wf-motion=reduced]) :is(#wfPrayer .wf-prayer-remaining,.wf-prayer-preview-next) bdi{transition:color 220ms ease}
+}
+@media(forced-colors:active){
+  #wfPrayer .wf-prayer-progress,#wfPrayer .wf-prayer-progress>span{forced-color-adjust:none}
+  #wfPrayer .wf-prayer-progress{background:Canvas;border:1px solid CanvasText}
+  #wfPrayer .wf-prayer-progress>span{background:Highlight}
+}
 #wfPrayer .btn{padding:.35rem .65rem;inline-size:max-content;max-inline-size:100%;text-align:start;border:1px solid var(--border);border-radius:var(--ui-radius,10px);background:var(--card);color:var(--text);font-family:inherit}
 #wfPrayer .wf-prayer-sermon.btn{color:var(--prayer-blue);border-color:color-mix(in srgb,var(--prayer-blue) 42%,var(--border));background:color-mix(in srgb,var(--prayer-blue) 9%,var(--card))}
 #page-prayer-times .wf-ops-body{max-inline-size:64rem;inline-size:100%;box-sizing:border-box;margin-inline:auto}
@@ -126,6 +151,7 @@ html[data-theme=dark] #wfPrayer .wf-prayer-home-times [aria-current=time] .wf-pr
 
 .wf-prayer-method-note{display:flex;flex-wrap:wrap;gap:.2rem .8rem;color:var(--text2);font-size:.76rem;line-height:1.45}
 
-html[data-theme=dark] #wfPrayer .wf-prayer-remaining bdi,html[data-theme=dark] .wf-prayer-preview-next bdi{color:color-mix(in srgb,var(--prayer-accent) 40%,var(--text) 60%)}
+html[data-theme=dark] #wfPrayer{--prayer-blue:#92cadb}
+html[data-theme=dark] .wf-prayer-preview-next bdi{color:color-mix(in srgb,var(--prayer-accent) 40%,var(--text) 60%)}
 html[data-theme=dark] :is(#wfPrayer,.wf-prayer-preview)[data-prayer-urgency=near]{--prayer-accent:#f0bc6b}
 html[data-theme=dark] :is(#wfPrayer,.wf-prayer-preview)[data-prayer-urgency=soon]{--prayer-accent:#ff9f81}

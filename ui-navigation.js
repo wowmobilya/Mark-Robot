@@ -114,8 +114,6 @@
  const progressBar=document.querySelector('.navbar');
  let queued=false,controlsQueued=false,lastControlsRoot='';
  let outsideClicks=0,lastOutsideClick=0,hintTimer;
- let drawerWasOpen=null;
- const animateDrawer=window.WFNavigationMotion?.drawerAccent();
  function dismissToHome(){
   const home=window.WFAccountAccess?.initialRoute?.('dashboard')||'dashboard';
   if(compact.matches)window.closeSidebar();
@@ -176,7 +174,8 @@
   const inert=compact.matches&&!open;
   if(sidebar.inert!==inert)sidebar.inert=inert;
   const handle=document.getElementById('wfSidebarClose');
-  if(handle&&handle.hidden!==!open)handle.hidden=!open;
+  const hideHandle=!compact.matches&&!open;
+  if(handle&&handle.hidden!==hideHandle)handle.hidden=hideHandle;
   const lang=root.lang||'ar';const copy={ar:['فتح القائمة','طيّ القائمة'],tr:['Menüyü aç','Menüyü kapat'],en:['Open sidebar','Close sidebar'],fr:['Ouvrir le menu','Fermer le menu'],ru:['Открыть меню','Закрыть меню']}[lang]||['Open sidebar','Close sidebar'];
   const closeHome={ar:'إغلاق القائمة والعودة للرئيسية',en:'Close menu and return home',tr:'Menüyü kapat ve ana sayfaya dön',fr:'Fermer et revenir à l’accueil',ru:'Закрыть меню и вернуться на главную'};
   for(const button of document.querySelectorAll('#desktopSidebarToggle,#wfSidebarClose,.wf-section-menu')){
@@ -194,10 +193,6 @@
    if(button.getAttribute('aria-expanded')!==String(open))button.setAttribute('aria-expanded',String(open));
    if(button.getAttribute('aria-label')!==label)button.setAttribute('aria-label',label);
    if(button.title!==label)button.title=label;
-  }
-  if(drawerWasOpen!==open){
-   if(drawerWasOpen!==null)animateDrawer?.(open?handle?.querySelector('svg'):null);
-   drawerWasOpen=open;
   }
  }
  function controlsRootState(){return [root.lang,root.dir,root.classList.contains('wf-sidebar-collapsed')].join('|');}
@@ -342,6 +337,7 @@
     settings:{titles:['الإعدادات والدعم','Settings and support','Ayarlar ve destek','Paramètres et assistance','Настройки и поддержка'],icon:'settings',routes:['settings','support','website','wfSidebarReleaseNotes','server-admin','wfEmployeeSupportNav']}
   };
   const sectionFor=new Map(Object.entries(directorySections).flatMap(([section,config])=>config.routes.map(route=>[route,section])));
+  const destinationOrder=new Map(Object.values(directorySections).flatMap(({routes})=>routes.map((route,index)=>[route,index])));
   const aliases={
     cad:'CAD رسم مخطط هندسي drafting drawing çizim dessin чертеж план',
     'mark-designer':'تصميم اثاث كرسي صورة كاميرا furniture photo camera designer tasarım mobilya meuble photo мебель дизайн',
@@ -382,6 +378,21 @@
       if(item.dataset.wfDirectoryManaged!=='true')item.dataset.wfDirectoryManaged='true';
     }
     if(directory){
+      for(const group of directoryGroups.values()){
+        const rows=[...group.children].filter(row=>row.matches('.nav-item,.wf-destination-row'));
+        const priority=row=>{
+          const item=row.matches('.nav-item')?row:row.querySelector('.nav-item');
+          return (item&&destinationOrder.get(ownKey(item)))??Number.MAX_SAFE_INTEGER;
+        };
+        const ordered=rows.slice().sort((a,b)=>priority(a)-priority(b));
+        if(ordered.every((row,index)=>row===rows[index]))continue;
+        let next=rows.at(-1).nextElementSibling;
+        for(let i=ordered.length-1;i>=0;i--){
+          const row=ordered[i];
+          if(row.nextElementSibling!==next)group.insertBefore(row,next);
+          next=row;
+        }
+      }
       const previousGroup=nav.querySelector('.wf-ops-nav');
       if(previousGroup&&!previousGroup.querySelector('.nav-item'))previousGroup.hidden=true;
     }

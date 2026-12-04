@@ -104,7 +104,7 @@
     const [hour,minute]=time.split(':').map(Number);
     const target=possibilities(start+(hour*60+minute)*60000);
     if(target.length!==1)return {state:'unavailable',refreshAt:midnight};
-    return target[0]>now?{state:'counting',refreshAt:target[0]}:null;
+    return target[0]>now?{state:'counting',refreshAt:target[0],startAt:possibilities(start)[0]??null}:null;
   }
   function calculate(config,now,library,lookup){
     const zone=lookup(config.lat,config.lon);
@@ -191,8 +191,9 @@
   if(settingsOpen)settingsOpen.hidden=false;
   const heading=el('div');heading.className='wf-prayer-heading';heading.append(mark,title);
   const nextLine=el('div');nextLine.className='wf-prayer-next-line';nextLine.append(line,next);
-  const remaining=el('small'),progress=el('progress');remaining.className='wf-prayer-remaining';
-  progress.max=1;progress.className='wf-prayer-progress';progress.setAttribute('aria-hidden','true');
+  const remaining=el('small'),progress=el('span'),fill=el('span');remaining.className='wf-prayer-remaining';
+  progress.className='wf-prayer-progress';progress.setAttribute('aria-hidden','true');
+  progress.append(fill);
   const countdown=el('div');countdown.className='wf-prayer-home-countdown';countdown.append(remaining,progress);
   actions.append(open,sermon);face.append(heading,nextLine,schedule,countdown,actions);track.append(face);
   const audio=new Audio();audio.preload='none';
@@ -212,7 +213,7 @@
     });
   }
   const notice=el('aside');notice.className='wf-prayer-notice';notice.setAttribute('role','status');notice.hidden=true;doc.body.append(notice);
-  let config=null,scope='',cache=null,cacheDay='',modal=null,updatePreview=null,lastEvent='',noticeTimer,nextAt=0,fridayStatus=null;
+  let config=null,scope='',cache=null,cacheDay='',modal=null,updatePreview=null,lastEvent='',noticeTimer,nextAt=0,nextStart=null,fridayStatus=null;
   let monitorTimer,countdownTimer;
   const storeId=()=>{if(['checking','locked'].includes(doc.documentElement.dataset.wfAccountState))return '';
     const account=root.WFAccountAccess?.actor?.(),cloud=root.WFCloud?.getSnapshot?.();
@@ -287,7 +288,7 @@
   function render(){
     title.textContent=t('title');open.textContent=t('details');open.title=t('open');open.disabled=!scope;
     if(settingsOpen){settingsOpen.textContent=t('open');settingsOpen.disabled=!scope;}
-    line.textContent=config?t('next'):t('setup');nextAt=0;fridayStatus=null;progress.hidden=true;
+    line.textContent=config?t('next'):t('setup');nextAt=0;nextStart=null;fridayStatus=null;
     const now=Date.now();
     if(!config){next.textContent='';updateHomeTimes();updateCountdown(now);syncSermon(now);return;}
     try{
@@ -300,14 +301,13 @@
       next.textContent=upcoming?name(upcoming.key)+' · '+fmt(upcoming.at,zone,'h23')+(upcoming.offset>0?' · '+t('tomorrow'):''):t('missing');
       if(upcoming){
         nextAt=upcoming.at;
-        const previous=cache.rows[cache.rows.indexOf(upcoming)-1];
-        if(previous){progress.value=(now-previous.at)/(upcoming.at-previous.at);progress.hidden=!!fridayStatus;}
+        nextStart=cache.rows[cache.rows.indexOf(upcoming)-1]?.at??null;
       }
       updateCountdown(now);
       syncSermon(now);
       const due=cache.rows.find(r=>now>=r.at&&now-r.at<60000);
       if(due&&config.mode!=='off'&&storeId()===scope)alertPrayer(due);
-    }catch{cache=null;fridayStatus=null;updateHomeTimes();updateCountdown(now);next.textContent=t('missing');syncSermon(now);}
+    }catch{cache=null;nextAt=0;nextStart=null;fridayStatus=null;updateHomeTimes();updateCountdown(now);next.textContent=t('missing');syncSermon(now);}
   }
   const digits=langs.map(locale=>new Intl.NumberFormat(locale,{minimumIntegerDigits:2,useGrouping:false}));
   const timeLabel=el('span'),clock=el('bdi');clock.dir='ltr';
@@ -320,13 +320,23 @@
   function updateCountdown(now){
     const state=fridayStatus?.state;
     const target=state==='counting'?fridayStatus.refreshAt:state?0:nextAt;
-    remaining.hidden=countdown.hidden=!(target||state);
-    clock.hidden=!target;
-    countdown.dataset.friday=state||'';
+    const start=state==='counting'?fridayStatus.startAt:nextStart;
+    if(countdown.hidden!==!(target||state))countdown.hidden=!(target||state);
+    if(clock.hidden!==!target)clock.hidden=!target;
+    if(countdown.dataset.friday!==(state||''))countdown.dataset.friday=state||'';
     setUrgency(face,(target||nextAt)-now);
     const labels={counting:'fridayClock',unset:'fridayUnset',unavailable:'fridayUnavailable'};
-    timeLabel.textContent=t(labels[state]||'remaining');
-    if(target)clockValue(clock,target,now);
+    const label=t(labels[state]||'remaining');
+    if(timeLabel.textContent!==label)timeLabel.textContent=label;
+    const showProgress=!!target&&Number.isFinite(start)&&target>start;
+    if(progress.hidden===showProgress)progress.hidden=!showProgress;
+    if(target){
+      clockValue(clock,target,now);
+      if(showProgress){
+        const elapsed=String(Math.max(0,Math.min(1,(now-start)/(target-start))));
+        if(fill.style.getPropertyValue('--prayer-elapsed')!==elapsed)fill.style.setProperty('--prayer-elapsed',elapsed);
+      }
+    }
   }
   function setUrgency(element,remainingMs){
     const tone=remainingMs>0&&remainingMs<=5*60000?'soon':remainingMs>0&&remainingMs<=15*60000?'near':'normal';
@@ -620,8 +630,7 @@
       countdownTimer=setInterval(()=>{
         const now=Date.now(),fridayAt=fridayStatus?.refreshAt;
         if(nextAt&&now>=nextAt||fridayAt&&now>=fridayAt)render();
-        else if(fridayStatus?.state==='counting')clockValue(clock,fridayAt,now);
-        else if(!fridayStatus&&nextAt)clockValue(clock,nextAt,now);
+        else if(!face.inert)updateCountdown(now);
         updatePreview?.(now,false);
       },1000);
     }else if(config&&config.mode!=='off'){

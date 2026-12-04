@@ -3,8 +3,22 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const {chromium, webkit} = require('playwright');
 
+async function loadShell(page) {
+  const root=path.resolve(__dirname,'..');
+  await page.addInitScript(() => localStorage.setItem('wf_drive_setup_seen_v21', '1'));
+  await page.route('**/*', async route => {
+    const url=new URL(route.request().url());
+    if(url.origin!=='https://card.test')return route.abort();
+    const file=path.resolve(root,'.'+(url.pathname==='/'?'/index.html':url.pathname));
+    if(!file.startsWith(root+path.sep))return route.abort();
+    try{return await route.fulfill({path:file});}
+    catch{return route.fulfill({status:404,body:''});}
+  });
+  await page.goto('https://card.test/',{waitUntil:'domcontentloaded'});
+  await page.locator('#wfStartupCover').waitFor({state:'hidden'});
+}
+
 test('smart-card turns immediately through rapid input in RTL and reduced motion', async t => {
-  const root = path.resolve(__dirname, '..');
   const engine = process.env.BROWSER_ENGINE === 'webkit' ? webkit : chromium;
   const browser = await engine.launch(engine === chromium ? {executablePath: process.env.CHROMIUM_PATH} : {});
   t.after(() => browser.close());
@@ -12,19 +26,9 @@ test('smart-card turns immediately through rapid input in RTL and reduced motion
   for (const [width, touch] of [[390, true], [820, true], [1440, false]]) {
     const page = await browser.newPage({viewport:{width,height:900},hasTouch:touch,serviceWorkers:'block'});
     page.setDefaultTimeout(8000);
-    await page.addInitScript(() => localStorage.setItem('wf_drive_setup_seen_v21', '1'));
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
-    await page.route('**/*', async route => {
-      const url = new URL(route.request().url());
-      if (url.origin !== 'https://card.test') return route.abort();
-      const file = path.resolve(root, '.' + (url.pathname === '/' ? '/index.html' : url.pathname));
-      if (!file.startsWith(root + path.sep)) return route.abort();
-      try { return await route.fulfill({path:file}); }
-      catch { return route.fulfill({status:404,body:''}); }
-    });
-    await page.goto('https://card.test/', {waitUntil:'domcontentloaded'});
-    await page.locator('#wfStartupCover').waitFor({state:'hidden'});
+    await loadShell(page);
     await page.locator('.wf-greeting-flip[data-smart-face] .wf-smart-page[aria-current="page"]').waitFor();
     const result = await page.evaluate(async () => {
       const card = document.querySelector('.wf-greeting-flip');
@@ -54,10 +58,27 @@ test('smart-card turns immediately through rapid input in RTL and reduced motion
     assert.equal(result.leftovers, 0);
     assert.equal(result.resized, false);
     assert.deepEqual(result.motion, [{
-      duration: 110,
-      frames: [['translateX(4px)', .86], ['none', 1]]
+      duration: 180,
+      frames: [['translateX(16px)', .55], ['none', 1]]
     }]);
 
+    const reversing=await page.evaluate(async()=>{
+      const card=document.querySelector('.wf-greeting-flip');
+      const pick=id=>card.querySelector(`.wf-smart-page[aria-controls="${id}"]`).click();
+      const previous=document.getElementById(card.dataset.smartFace);
+      pick('tipCardStandalone');
+      const leaving=previous.getAnimations()[0];
+      leaving.currentTime=60;
+      const before=getComputedStyle(previous);
+      const pose=[new DOMMatrixReadOnly(before.transform).m41,Number(before.opacity)];
+      pick(previous.id);
+      const reentry=previous.getAnimations()[0];
+      const first=reentry.effect.getKeyframes()[0];
+      await reentry.finished;
+      return {pose,reentry:[new DOMMatrixReadOnly(first.transform).m41,Number(first.opacity)]};
+    });
+    assert.ok(Math.abs(reversing.pose[0]-reversing.reentry[0])<.5);
+    assert.ok(Math.abs(reversing.pose[1]-reversing.reentry[1])<.03);
     await page.evaluate(() => {
       document.documentElement.dir = 'rtl';
       const card = document.querySelector('.wf-greeting-flip');
@@ -72,7 +93,7 @@ test('smart-card turns immediately through rapid input in RTL and reduced motion
     await page.keyboard.press('ArrowRight');
     assert.equal(await pager.getAttribute('aria-controls'), 'wfGreetingWeather');
     assert.equal(await pager.evaluate(button => button === document.activeElement), true);
-    assert.equal(await page.locator('.wf-greeting-flip').evaluate(card => card.rtlEntry), 'translateX(-4px)');
+    assert.equal(await page.locator('.wf-greeting-flip').evaluate(card => card.rtlEntry), 'translateX(-16px)');
 
     const beforeLeave = await page.evaluate(async () => {
       document.querySelector('.wf-smart-page[aria-controls="wfGreetingLogo"]').click();
@@ -135,6 +156,111 @@ test('smart-card turns immediately through rapid input in RTL and reduced motion
     });
     assert.deepEqual(reducedSurfaces, {route:0, settings:0});
     assert.deepEqual(errors, []);
+    await page.close();
+  }
+});
+
+test('compact drawer and its shade move together, reverse in place and close access immediately', async t => {
+  const engine=process.env.BROWSER_ENGINE==='webkit'?webkit:chromium;
+  const browser=await engine.launch(engine===chromium?{executablePath:process.env.CHROMIUM_PATH}:{});
+  t.after(()=>browser.close());
+  for(const [width,height,dir] of [[390,844,'rtl'],[390,844,'ltr'],[1100,1280,'rtl']]){
+    const page=await browser.newPage({viewport:{width,height},hasTouch:true,serviceWorkers:'block'});
+    await loadShell(page);
+    const result=await page.evaluate(async direction=>{
+      document.documentElement.dir=direction;
+      const drawer=document.getElementById('sidebar'), shade=document.getElementById('sideOv');
+      wfApplySidebarLayout();
+      getComputedStyle(drawer).transform;
+      await Promise.allSettled(drawer.getAnimations().map(a=>a.finished));
+      if(!wfCompactSidebarMedia().matches)throw Error('Fixture must enter the compact drawer');
+      const animate=(el,property)=>el.getAnimations().find(a=>a.transitionProperty===property);
+      const offset=()=>new DOMMatrixReadOnly(getComputedStyle(drawer).transform).m41;
+      const opacity=()=>Number(getComputedStyle(shade).opacity);
+      const width=drawer.offsetWidth;
+      const closed=offset();
+      const point=(el,property,progress)=>{
+        getComputedStyle(el)[property];
+        const a=animate(el,property);
+        if(!a)throw Error('Missing transition for '+property);
+        a.currentTime=a.effect.getTiming().duration*progress;
+        return a;
+      };
+      toggleSidebar();
+      await Promise.resolve();
+      const opening=point(drawer,'transform',.25);
+      const fadingIn=point(shade,'opacity',.25);
+      const midOpen=offset(), midShade=opacity();
+      closeSidebar();
+      await Promise.resolve();
+      const reversedAt=offset();
+      const afterClose={inert:drawer.inert,shadePointer:getComputedStyle(shade).pointerEvents};
+      point(drawer,'transform',.5);
+      point(shade,'opacity',.5);
+      const halfwayBack=offset(), fadingBack=opacity();
+      await Promise.allSettled([...drawer.getAnimations(),...shade.getAnimations()].map(a=>a.finished));
+      return {closed,width,midOpen,midShade,reversedAt,halfwayBack,fadingBack,afterClose,
+        finalShade:opacity(),finalOffset:offset(),visibility:getComputedStyle(drawer).visibility,
+        duration:opening.effect.getTiming().duration,shadeDuration:fadingIn.effect.getTiming().duration};
+    },dir);
+    assert.equal(Math.round(result.closed),(dir==='rtl'?1:-1)*result.width);
+    assert.ok(Math.abs(result.midOpen)>0&&Math.abs(result.midOpen)<result.width);
+    assert.ok(result.midShade>0&&result.midShade<1);
+    assert.equal(result.duration,result.shadeDuration);
+    assert.ok(Math.abs(result.reversedAt-result.midOpen)<6,'reversal stays at the current frame');
+    assert.ok(Math.abs(result.halfwayBack)>Math.abs(result.midOpen));
+    assert.ok(result.fadingBack<result.midShade);
+    assert.deepEqual(result.afterClose,{inert:true,shadePointer:'none'});
+    assert.equal(result.finalShade,0);
+    assert.equal(Math.round(result.finalOffset),Math.round(result.closed));
+    assert.equal(result.visibility,'hidden');
+    if(width===390){
+      if(dir==='rtl'){
+        const selected=await page.evaluate(()=>{
+          const home=document.querySelector('#wf-nav-main [data-wf-section="home"]');
+          const routes=[...home.querySelectorAll('.nav-item')].map(item=>item.getAttribute('onclick')?.match(/showPage\('([^']+)'/)?.[1]||item.dataset.page);
+          const row=home.querySelector('.nav-item[aria-current="page"]');
+          const label=row.children[1],icon=row.querySelector('.nav-icon');
+          const ctx=document.createElement('canvas').getContext('2d');
+          const luminance=color=>{
+            ctx.clearRect(0,0,1,1);ctx.fillStyle=color;ctx.fillRect(0,0,1,1);
+            const [r,g,b]=[...ctx.getImageData(0,0,1,1).data].slice(0,3).map(value=>{
+              const channel=value/255;
+              return channel<=.04045?channel/12.92:((channel+.055)/1.055)**2.4;
+            });
+            return .2126*r+.7152*g+.0722*b;
+          };
+          const ratio=(a,b)=>(Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+          const contrast=['light','dark'].map(theme=>{
+            document.documentElement.dataset.theme=theme;
+            return [
+              ratio(luminance(getComputedStyle(label).color),luminance(getComputedStyle(row).backgroundColor)),
+              ratio(luminance(getComputedStyle(icon.querySelector('svg')||icon).color),luminance(getComputedStyle(icon).backgroundColor))
+            ];
+          });
+          return {routes,contrast};
+        });
+        assert.deepEqual(selected.routes.slice(0,4),['dashboard','daily-tasks','review-center','global-search']);
+        for(const [textContrast,iconContrast] of selected.contrast){
+          assert.ok(textContrast>=4.5,'selected row text contrast '+textContrast);
+          assert.ok(iconContrast>=3,'selected icon contrast '+iconContrast);
+        }
+        await page.evaluate(()=>{showPage('companies');toggleSidebar();});
+        await page.locator('#sideOv').click({position:{x:8,y:100}});
+        await page.waitForFunction(()=>document.getElementById('sidebar').inert);
+        assert.equal(await page.locator('#page-companies').evaluate(el=>el.classList.contains('active')),true);
+        await page.evaluate(()=>showPage('dashboard'));
+      }
+      await page.emulateMedia({reducedMotion:'reduce'});
+      const reduced=await page.evaluate(()=>{
+        toggleSidebar();
+        return ['sidebar','sideOv'].map(id=>{
+          const element=document.getElementById(id);
+          return [getComputedStyle(element).visibility,element.getAnimations().length];
+        });
+      });
+      assert.deepEqual(reduced,[['visible',0],['visible',0]]);
+    }
     await page.close();
   }
 });

@@ -1,22 +1,8 @@
 (() => {
   'use strict';
-  const source = document.currentScript.src;
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const enabled = () => !document.hidden && !motion.matches && document.documentElement.dataset.wfMotion !== 'reduced';
   const orbitAnimations = new WeakMap();
-
-  function drawerAccent() {
-    let dispose, generation = 0;
-    return face => {
-      const current = ++generation;
-      dispose?.();
-      dispose = null;
-      if (!enabled() || !face?.isConnected) return;
-      import(new URL('cad-home-motion.mjs?v=438', source).href).then(({mountCadHomeMotion}) => {
-        if (current === generation && enabled() && face.isConnected) dispose = mountCadHomeMotion(face);
-      }).catch(() => {});
-    };
-  }
 
   function moveDockMarker(marker, offset) {
     const previous = orbitAnimations.get(marker);
@@ -57,5 +43,5 @@
   }
   motion.addEventListener('change', stopReducedGlyphs);
   new MutationObserver(stopReducedGlyphs).observe(document.documentElement, {attributes:true,attributeFilter:['data-wf-motion']});
-  window.WFNavigationMotion = Object.freeze({drawerAccent, moveDockMarker, glyphBox, handoffGlyph});
+  window.WFNavigationMotion = Object.freeze({moveDockMarker, glyphBox, handoffGlyph});
 })();

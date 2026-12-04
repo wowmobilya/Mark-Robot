@@ -548,6 +548,30 @@
     ['The dashboard loads drawing tools when you open CAD. You can retry if the first load fails.','تحمّل لوحة التحكم أدوات الرسم عند فتح كاد، ويمكنك إعادة المحاولة إذا انقطع التحميل.','Çizim araçları CAD açıldığında yüklenir. Yükleme başarısız olursa yeniden deneyebilirsiniz.','Les outils de dessin se chargent à l’ouverture de la CAO. Vous pouvez réessayer en cas d’échec.','Инструменты загружаются при открытии CAD. При сбое загрузку можно повторить.']
   ];
   const releases={
+    '485':{
+      main:{
+        intro:['Smoother menus and a clearer prayer countdown.','قائمة جانبية أسلس وشريط أوضح للوقت المتبقي للصلاة.','Daha akıcı menü ve daha belirgin namaz geri sayımı.','Un menu plus fluide et un compte à rebours de prière plus lisible.','Более плавное меню и наглядный отсчёт до молитвы.'],
+        entries:[
+          ['Sidebar motion','حركة القائمة الجانبية','Yan menü animasyonu','Animation du menu latéral','Анимация бокового меню'],
+          ['The sidebar moves with its backdrop. Tap outside to close it on the current page.','تتحرك القائمة مع خلفيتها. المس خارجها لإغلاقها والبقاء في الصفحة الحالية.','Menü arka planıyla birlikte hareket eder. Bulunduğunuz sayfada kapatmak için dışına dokunun.','Le menu bouge avec son fond. Touchez à l’extérieur pour le fermer sur la page actuelle.','Меню движется вместе с затемнением. Нажмите снаружи, чтобы закрыть его на текущей странице.'],
+          ['Menu buttons','أزرار القائمة','Menü düğmeleri','Boutons du menu','Кнопки меню'],
+          ['Related tools appear in order, with clearer contrast for the selected button.','رُتّبت الأدوات بحسب وظيفتها وأصبح الزر المحدد أوضح.','İlgili araçlar sıralanır ve seçili düğme daha belirgindir.','Les outils associés sont ordonnés et le bouton sélectionné est plus lisible.','Связанные инструменты упорядочены, а выбранная кнопка лучше видна.'],
+          ['Start on Home','الفتح على الرئيسية','Ana sayfada başlat','Ouvrir sur l’accueil','Открытие главной'],
+          ['Mark Robot opens Home on Android and keeps direct chat links working.','يفتح مارك روبوت على الرئيسية في Android، وتبقى روابط المحادثات المباشرة شغّالة.','Mark Robot Android’de ana sayfayı açar ve doğrudan sohbet bağlantıları çalışmaya devam eder.','Mark Robot ouvre l’accueil sur Android et conserve les liens directs vers les conversations.','Mark Robot открывает главную на Android и сохраняет прямые ссылки на чаты.'],
+          ['Prayer countdown','الوقت المتبقي للصلاة','Namaza kalan süre','Temps restant avant la prière','Время до молитвы'],
+          ['The countdown changes colour as the next prayer gets closer.','يتغيّر لون الشريط مع اقتراب موعد الصلاة التالية.','Sonraki namaz vakti yaklaştıkça geri sayım çubuğu renk değiştirir.','La barre change de couleur à l’approche de la prochaine prière.','Полоса меняет цвет по мере приближения следующей молитвы.'],
+          ['Home card','بطاقة الرئيسية','Ana sayfa kartı','Carte d’accueil','Карточка на главной'],
+          ['Home card panels slide and fade as you switch between them.','تنزلق محتويات بطاقة الرئيسية وتتلاشى تدريجياً عند التنقّل بينها.','Ana sayfa kartının içerikleri arasında geçiş yaparken kayma ve solma görülür.','Les panneaux de la carte d’accueil glissent et se fondent lors du changement.','При переключении панели карточки плавно сдвигаются и сменяют друг друга.']
+        ]
+      },
+      admin:{
+        intro:['Smoother opening and closing for the admin menu.','فتح وإغلاق أسلس لقائمة الإدارة.','Yönetim menüsü daha akıcı açılıp kapanır.','Ouverture et fermeture plus fluides du menu d’administration.','Плавное открытие и закрытие меню администратора.'],
+        entries:[
+          ['Menu motion','حركة القائمة','Menü animasyonu','Animation du menu','Анимация меню'],
+          ['The menu slides from its edge with the backdrop and follows your reduced-motion setting.','تنزلق القائمة من حافتها مع الخلفية وتراعي إعداد تقليل الحركة.','Menü, arka planıyla birlikte kenardan kayar ve hareketi azaltma ayarına uyar.','Le menu glisse depuis le bord avec son fond et respecte le réglage de réduction des animations.','Меню выдвигается от края вместе с затемнением и учитывает настройку уменьшения движения.']
+        ]
+      }
+    },
     '484':{
       main:{
         intro:['More reliable typing with the Mark keyboard.','إدخال أكثر ثباتاً بلوحة مفاتيح مارك.','Mark klavyesiyle daha kararlı yazma.','Une saisie plus stable avec le clavier Mark.','Более стабильный ввод с клавиатурой Mark.'],

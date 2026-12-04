@@ -425,33 +425,37 @@
     const entering = faces[next];
     const motion = window.WFTurn;
     const animate = leaving?.animate && motion && !reduced.matches && document.documentElement.dataset.wfMotion !== 'reduced';
-    const offset = animate ? motion.current().offset : 0;
-    let departure = 0, arrival = direction * offset;
+    const offset = 16;
+    const rest = {x:0, opacity:1};
+    const exitTarget = {x:-direction * offset, opacity:0};
+    let departure = rest, arrival = {x:direction * offset, opacity:.55};
     if (animate && animation) {
       // Read the animation timeline without forcing layout on rapid taps.
-      departure = animation.arrival * (1 - (animation.entry.effect.getComputedTiming().progress ?? 0));
+      departure = turnPose(animation.entry, animation.arrival, rest);
       if (animation.leaving === entering) {
-        const progress = animation.exit.effect.getComputedTiming().progress ?? 0;
-        arrival = animation.departure + (animation.exitOffset - animation.departure) * progress;
+        arrival = turnPose(animation.exit, animation.departure, animation.exitTarget);
       }
     }
     cancelFlip();
     if (animate) leaving.dataset.smartLeaving = '';
     showFace(next);
     if (!animate) { schedule(); return; }
-    const exitOffset = -direction * offset;
-    const exit = leaving.animate([
-      {transform:motion.transform(departure,'x'), opacity:1},
-      {transform:motion.transform(exitOffset,'x'), opacity:.8}
-    ], {...motion.current().timing, fill:'forwards'});
-    const entry = motion.enter(entering, arrival,'x');
-    const turn = animation = {automatic, leaving, exit, entry, departure, arrival, exitOffset};
+    const frame = ({x, opacity}) => ({transform:x ? motion.transform(x,'x') : 'none', opacity});
+    const timing = {...motion.current().timing, duration:180};
+    const exit = leaving.animate([frame(departure),frame(exitTarget)], {...timing,fill:'forwards'});
+    const entry = entering.animate([frame(arrival),frame(rest)], timing);
+    const turn = animation = {automatic, leaving, exit, entry, departure, arrival, exitTarget};
     const settle = () => {
       if (animation !== turn) return;
       cancelFlip();
       schedule();
     };
     entry.finished.then(settle, settle);
+  }
+
+  function turnPose(animation, start, end) {
+    const progress = animation.effect.getComputedTiming().progress ?? 0;
+    return {x:start.x + (end.x-start.x)*progress, opacity:start.opacity + (end.opacity-start.opacity)*progress};
   }
 
   function chooseFace(index, focusPager = false) {
