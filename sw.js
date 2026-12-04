@@ -1,6 +1,6 @@
 importScripts('./install-identity.js?v=282');
 importScripts('./modules/platform/push/wow-push-sw.js?v=283');
-const CACHE_NAME = 'wow-furniture-v487-cloud';
+const CACHE_NAME = 'wow-furniture-v488-cloud';
 const urlsToCache = [
   './mark-section-motion.css?v=487',
   './assets/mark-section/cad.webp', './assets/mark-section/designer.webp', './assets/mark-section/chat.webp',
@@ -205,7 +205,7 @@ const urlsToCache = [
   './settings-actions.css?v=1',
   './',
   './bottomnav-fit.css?v=487',
-  './bottomnav-fit.js?v=487',
+  './bottomnav-fit.js?v=488',
   './index.html',
   './accounts-policy.js?v=450',
   './accounts-data-policy.js?v=1',
@@ -384,8 +384,8 @@ const urlsToCache = [
   './vendor/adhan/adhan.umd.min.js?v=1',
   './vendor/tz-lookup/tz.js?v=1',
   './country-picker.css?v=446', './country-picker.js?v=446',
-  './prayer-card.css?v=485',
-  './prayer-card.js?v=485',
+  './prayer-card.css?v=488',
+  './prayer-card.js?v=488',
   './turkey-calendar.js?v=446',
   './turkey-calendar.css?v=446',
   './platform/hosting-billing.js?v=276',
@@ -455,7 +455,7 @@ const urlsToCache = [
   './robot-report.css?v=453',
   './developer-profile.js?v=487',
   './developer-profile.css?v=487',
-  './app-updates.js?v=487', './release-notes-browser.js?v=487',
+  './app-updates.js?v=488', './release-notes-browser.js?v=488', './release-notes-browser.js?v=487',
   './app-updates.css?v=439',
   './release-notes.js?v=442', './release-notes.js?v=444', './release-notes.js?v=445', './release-notes.js?v=446', './release-notes.js?v=447', './release-notes.js?v=448', './release-notes.js?v=449', './release-notes.js?v=450', './release-notes.js?v=451', './release-notes.js?v=452', './release-notes.js?v=453', './release-notes.js?v=454', './release-notes.js?v=455',
   './release-notes.css?v=317',

@@ -34,7 +34,7 @@ test('the prayer strip follows the real countdown with light and dark tones and 
       await page.addScriptTag({path:path.join(base,file)});
     }
     const face=page.locator('#wfPrayer');
-    await face.evaluate(node=>{node.inert=false;});
+    await face.evaluate(node=>{node.inert=false;node.setAttribute('aria-hidden','false');});
     const strip=face.locator('.wf-prayer-home-countdown');
     const filled=strip.locator('.wf-prayer-progress>span');
     const urgency=()=>face.getAttribute('data-prayer-urgency');
@@ -47,6 +47,7 @@ test('the prayer strip follows the real countdown with light and dark tones and 
     assert.equal(await urgency(),'near');
     assert.equal(await accent(),'#946017');
     assert.ok(await fraction()>previous);
+    assert.equal(await filled.evaluate(node=>getComputedStyle(node,'::after').animationName),'wf-prayer-sweep');
     assert.ok(await strip.evaluate(node=>node.scrollWidth<=node.clientWidth));
     assert.equal(await filled.evaluate(node=>parseFloat(getComputedStyle(node).transformOrigin)>=node.clientWidth-1),dir==='rtl');
     await page.evaluate(()=>{document.documentElement.dataset.theme='dark';document.documentElement.dataset.wfMotion='reduced';});
@@ -54,6 +55,7 @@ test('the prayer strip follows the real countdown with light and dark tones and 
     assert.equal(await urgency(),'soon');
     assert.equal(await accent(),'#ff9f81');
     assert.equal(await filled.evaluate(node=>getComputedStyle(node).transitionDuration),'0s');
+    assert.equal(await filled.evaluate(node=>getComputedStyle(node,'::after').animationName),'none');
     assert.match(await strip.locator('bdi').innerText(),/[:]/);
     await page.clock.fastForward(5*60000);
     assert.equal(await urgency(),'normal');

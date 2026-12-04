@@ -48,11 +48,7 @@
     open:['المواقيت والإعدادات','Times and settings','Vakitler ve ayarlar','Horaires et réglages','Расписание и настройки'],
     details:['التفاصيل','Details','Ayrıntılar','Détails','Подробнее'],
     sermon:['خطبة الجمعة','Friday sermon','Cuma hutbesi','Prêche du vendredi','Пятничная проповедь'],
-    fridayClock:['حتى صلاة الجمعة','Until Friday prayer','Cuma namazına','Avant la prière du vendredi','До пятничной молитвы'],
-    fridayUnset:['اضبط موعد الجمعة في مسجدك','Set your mosque’s Friday time','Cuma için cami saatini ayarla','Indiquez l’heure de votre mosquée','Укажите время в вашей мечети'],
-    fridayUnavailable:['تحقق من موعد الجمعة المحلي','Check the local Friday time','Yerel cuma saatini kontrol et','Vérifiez l’heure locale du vendredi','Проверьте местное время молитвы'],
-    fridayTime:['موعد صلاة الجمعة في مسجدك','Friday prayer time at your mosque','Caminizde cuma namazı saati','Heure de la prière du vendredi à votre mosquée','Время пятничной молитвы в вашей мечети'],
-    fridayHelp:['اختياري. أدخل الموعد الذي يعلنه المسجد بالتوقيت المحلي للموقع المحدد.','Optional. Enter your mosque’s announced time in the selected location’s time zone.','İsteğe bağlı. Caminizin duyurduğu saati seçilen konumun yerel saatiyle girin.','Facultatif. Saisissez l’heure annoncée par votre mosquée dans le fuseau du lieu sélectionné.','Необязательно. Введите объявленное мечетью время в часовом поясе выбранного места.'],
+    fridayPrayer:['صلاة الجمعة','Friday prayer','Cuma namazı','Prière du vendredi','Пятничная молитва'],
     country:['بلد خطبة الجمعة','Friday sermon country','Cuma hutbesi ülkesi','Pays du prêche','Страна для проповеди'],
     autoCountry:['حسب توقيت الموقع','From the location time zone','Konumun saat dilimine göre','D’après le fuseau du lieu','По часовому поясу места'],
     setup:['حدد موقعك لحساب المواقيت','Set your location to calculate times','Vakitler için konum belirleyin','Indiquez votre position','Укажите своё местоположение'],
@@ -82,30 +78,6 @@
     if(Math.abs(lat)>90||Math.abs(lon)>180)return null;
     return {lat:Math.round(lat*1000)/1000,lon:Math.round(lon*1000)/1000};
   }
-  const isFridayTime=value=>typeof value==='string'&&/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value);
-  function fridayCountdown(now,zone,time){
-    const format=new Intl.DateTimeFormat('en-GB',{
-      timeZone:zone,calendar:'gregory',numberingSystem:'latn',weekday:'short',
-      year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'
-    });
-    const localAt=at=>Object.fromEntries(format.formatToParts(at).map(({type,value})=>[type,value]));
-    const local=localAt(now);
-    if(local.weekday!=='Fri')return null;
-    const stamp=({year,month,day,hour,minute})=>Date.UTC(+year,+month-1,+day,+hour,+minute);
-    const start=stamp({...local,hour:0,minute:0}),dayMs=86400000;
-    // Verify the wall time against the offsets on either side of a transition.
-    // A missing or repeated minute has no unique advertised instant.
-    const offsets=new Set([start-dayMs,start,start+dayMs,start+2*dayMs].map(at=>stamp(localAt(at))-at));
-    function possibilities(wall){
-      return [...offsets].map(offset=>wall-offset).filter(at=>stamp(localAt(at))===wall).sort((a,b)=>a-b);
-    }
-    const midnight=possibilities(start+dayMs)[0]||0;
-    if(!isFridayTime(time))return {state:'unset',refreshAt:midnight};
-    const [hour,minute]=time.split(':').map(Number);
-    const target=possibilities(start+(hour*60+minute)*60000);
-    if(target.length!==1)return {state:'unavailable',refreshAt:midnight};
-    return target[0]>now?{state:'counting',refreshAt:target[0],startAt:possibilities(start)[0]??null}:null;
-  }
   function calculate(config,now,library,lookup){
     const zone=lookup(config.lat,config.lon);
     const parts=new Intl.DateTimeFormat('en-US',{timeZone:zone,year:'numeric',month:'numeric',day:'numeric'}).formatToParts(now);
@@ -122,12 +94,12 @@
         params.ishaInterval=Number(ramadan.format(nextMorning))===9?120:90;
       }
       const times=new library.PrayerTimes(new library.Coordinates(config.lat,config.lon),day,params);
-      for(const key of prayers){const at=times[key].getTime();if(Number.isFinite(at))rows.push({key,at,offset});}
+      for(const key of prayers){const at=times[key].getTime();if(Number.isFinite(at))rows.push({key,at,offset,friday:key==='dhuhr'&&day.getDay()===5});}
     }
     rows.sort((a,b)=>a.at-b.at);
     return {zone,rows};
   }
-  if(typeof module==='object'&&module.exports){module.exports={calculate,parseLocation,copy,soundsAt,recordings,fridayCountdown};return;}
+  if(typeof module==='object'&&module.exports){module.exports={calculate,parseLocation,copy,soundsAt,recordings};return;}
   const doc=root.document,track=doc.querySelector('.wf-greeting-faces');
   if(!track||!root.adhan||!root.tzlookup)return;
   const el=(tag,label)=>{const n=doc.createElement(tag);if(label)n.textContent=label;return n;};
@@ -166,7 +138,7 @@
       const format=today.length?new Intl.DateTimeFormat(locale,{timeZone:timetable.zone,hour:'2-digit',minute:'2-digit',hourCycle:'h23'}):null;
       for(const {key,label,value} of homeTimes){
         const row=today.find(entry=>entry.key===key);
-        label.textContent=name(key);value.textContent=row?format.format(row.at):'—';
+        label.textContent=name(key,row);value.textContent=row?format.format(row.at):'—';
         if(row)value.dateTime=new Date(row.at).toISOString();
         else value.removeAttribute('datetime');
       }
@@ -213,7 +185,7 @@
     });
   }
   const notice=el('aside');notice.className='wf-prayer-notice';notice.setAttribute('role','status');notice.hidden=true;doc.body.append(notice);
-  let config=null,scope='',cache=null,cacheDay='',modal=null,updatePreview=null,lastEvent='',noticeTimer,nextAt=0,nextStart=null,fridayStatus=null;
+  let config=null,scope='',cache=null,cacheDay='',modal=null,updatePreview=null,lastEvent='',noticeTimer,nextAt=0,nextStart=null;
   let monitorTimer,countdownTimer;
   const storeId=()=>{if(['checking','locked'].includes(doc.documentElement.dataset.wfAccountState))return '';
     const account=root.WFAccountAccess?.actor?.(),cloud=root.WFCloud?.getSnapshot?.();
@@ -234,7 +206,7 @@
     render();scheduleTimers();
   }
   const fmt=(at,zone,hourCycle)=>new Intl.DateTimeFormat(langs[lang()],{timeZone:zone,hour:'2-digit',minute:'2-digit',hourCycle}).format(at);
-  const name=key=>t('names')[prayers.indexOf(key)];
+  const name=(key,row)=>row?.friday?t('fridayPrayer'):t('names')[prayers.indexOf(key)];
   async function play(mode=config?.mode,chosen){
     if(mode===preparedMode&&localUrl&&scope===storeId()){await audio.play();return true;}
     stopAudio();const token=audioGeneration,owner=scope;
@@ -271,7 +243,7 @@
     const fire=async()=>{
       if(!stillDue())return;
       try{if(localStorage.getItem(owner+'.last')===id)return;localStorage.setItem(owner+'.last',id);}catch{return;}
-      const label=t('title')+' · '+name(row.key);message(label,soundsAt(mode,row.key));
+      const label=t('title')+' · '+name(row.key,row);message(label,soundsAt(mode,row.key));
       if(root.Notification?.permission==='granted'){
         try{
           const reg=await navigator.serviceWorker?.getRegistration();
@@ -288,17 +260,16 @@
   function render(){
     title.textContent=t('title');open.textContent=t('details');open.title=t('open');open.disabled=!scope;
     if(settingsOpen){settingsOpen.textContent=t('open');settingsOpen.disabled=!scope;}
-    line.textContent=config?t('next'):t('setup');nextAt=0;nextStart=null;fridayStatus=null;
+    line.textContent=config?t('next'):t('setup');nextAt=0;nextStart=null;
     const now=Date.now();
     if(!config){next.textContent='';updateHomeTimes();updateCountdown(now);syncSermon(now);return;}
     try{
       const zone=cache?.zone||root.tzlookup(config.lat,config.lon);
       const day=new Intl.DateTimeFormat('en-CA',{timeZone:zone}).format(now);
       if(!cache||cacheDay!==day){cache=calculate(config,new Date(now),root.adhan,root.tzlookup);cacheDay=day;}
-      fridayStatus=fridayCountdown(now,zone,config.fridayTime);
       const upcoming=cache.rows.find(r=>r.at>now);
       updateHomeTimes(cache,upcoming);
-      next.textContent=upcoming?name(upcoming.key)+' · '+fmt(upcoming.at,zone,'h23')+(upcoming.offset>0?' · '+t('tomorrow'):''):t('missing');
+      next.textContent=upcoming?name(upcoming.key,upcoming)+' · '+fmt(upcoming.at,zone,'h23')+(upcoming.offset>0?' · '+t('tomorrow'):''):t('missing');
       if(upcoming){
         nextAt=upcoming.at;
         nextStart=cache.rows[cache.rows.indexOf(upcoming)-1]?.at??null;
@@ -307,7 +278,7 @@
       syncSermon(now);
       const due=cache.rows.find(r=>now>=r.at&&now-r.at<60000);
       if(due&&config.mode!=='off'&&storeId()===scope)alertPrayer(due);
-    }catch{cache=null;nextAt=0;nextStart=null;fridayStatus=null;updateHomeTimes();updateCountdown(now);next.textContent=t('missing');syncSermon(now);}
+    }catch{cache=null;nextAt=0;nextStart=null;updateHomeTimes();updateCountdown(now);next.textContent=t('missing');syncSermon(now);}
   }
   const digits=langs.map(locale=>new Intl.NumberFormat(locale,{minimumIntegerDigits:2,useGrouping:false}));
   const timeLabel=el('span'),clock=el('bdi');clock.dir='ltr';
@@ -318,15 +289,11 @@
     if(node.textContent!==value)node.textContent=value;
   }
   function updateCountdown(now){
-    const state=fridayStatus?.state;
-    const target=state==='counting'?fridayStatus.refreshAt:state?0:nextAt;
-    const start=state==='counting'?fridayStatus.startAt:nextStart;
-    if(countdown.hidden!==!(target||state))countdown.hidden=!(target||state);
+    const target=nextAt,start=nextStart;
+    if(countdown.hidden!==!target)countdown.hidden=!target;
     if(clock.hidden!==!target)clock.hidden=!target;
-    if(countdown.dataset.friday!==(state||''))countdown.dataset.friday=state||'';
-    setUrgency(face,(target||nextAt)-now);
-    const labels={counting:'fridayClock',unset:'fridayUnset',unavailable:'fridayUnavailable'};
-    const label=t(labels[state]||'remaining');
+    setUrgency(face,target-now);
+    const label=t('remaining');
     if(timeLabel.textContent!==label)timeLabel.textContent=label;
     const showProgress=!!target&&Number.isFinite(start)&&target>start;
     if(progress.hidden===showProgress)progress.hidden=!showProgress;
@@ -420,22 +387,6 @@
     const location=el('details'),locationSummary=el('summary',t('place'));location.open=!config;
     location.className='wf-prayer-place';location.append(locationSummary);
     const coords=el('input');coords.type='text';coords.dir='ltr';coords.value=config?config.lat+', '+config.lon:'';
-    const mosqueTime=el('input');mosqueTime.type='time';mosqueTime.dir='ltr';mosqueTime.name='fridayTime';
-    mosqueTime.value=isFridayTime(config?.fridayTime)?config.fridayTime:'';
-    const mosqueHelp=el('p',t('fridayHelp'));mosqueHelp.id='wfPrayerFridayTimeHelp';mosqueHelp.className='wf-prayer-hint';
-    mosqueTime.setAttribute('aria-describedby',mosqueHelp.id);
-    const mosqueSettings=el('div');mosqueSettings.className='wf-prayer-friday-settings';
-    mosqueSettings.append(field(t('fridayTime'),mosqueTime),mosqueHelp);
-    let priorLocation=config?config.lat+','+config.lon:null;
-    function locationChanged(){
-      const place=parseLocation(coords.value);
-      if(place){
-        const key=place.lat+','+place.lon;
-        if(priorLocation&&priorLocation!==key)mosqueTime.value='';
-        priorLocation=key;
-      }
-      show();
-    }
     const country=el('select');country.append(el('option',t('autoCountry')));country.firstChild.value='';
     const regionNames=typeof Intl.DisplayNames==='function'?new Intl.DisplayNames([langs[lang()]],{type:'region'}):null;
     for(const code of ['SY','TR','EG','AE','SA','JO','QA','MA','KW','OM','BH','DZ','TN','LB','PS','IQ','GB','FR','DE','US','CA']){
@@ -445,7 +396,7 @@
     const buttons=el('div');buttons.className='wf-prayer-cities';
     for(const [index,city] of cities.entries()){
       const button=el('button',t('cities')[index]);button.type='button';
-      button.onclick=()=>{coords.value=city.lat+', '+city.lon;country.value='';countryPicker?.sync();for(const option of method.querySelectorAll('input'))option.checked=option.value===city.method;status.textContent='';locationChanged();};
+      button.onclick=()=>{coords.value=city.lat+', '+city.lon;country.value='';countryPicker?.sync();for(const option of method.querySelectorAll('input'))option.checked=option.value===city.method;status.textContent='';show();};
       buttons.append(button);
     }
     const locate=el('button',t('locate'));locate.type='button';locate.className='wf-prayer-locate';
@@ -481,7 +432,7 @@
     notify.onclick=async()=>{try{await root.Notification.requestPermission();}catch{status.textContent=t('permissionSettings');}notificationState();};
     function candidate(){
       const pos=parseLocation(coords.value);
-      return pos?{...pos,fridayTime:mosqueTime.value,sermonCountry:country.value,method:valueOf(method),school:valueOf(school),mode:valueOf(mode)==='sound'?valueOf(sources):valueOf(mode)}:null;
+      return pos?{...pos,sermonCountry:country.value,method:valueOf(method),school:valueOf(school),mode:valueOf(mode)==='sound'?valueOf(sources):valueOf(mode)}:null;
     }
     let previewKey='',nextPreview=0,previewClock;
     const setup=el('p',t('setup'));setup.className='wf-prayer-setup';
@@ -502,7 +453,7 @@
         if(upcoming){
           const hero=el('div'),label=el('div'),time=el('time',fmt(upcoming.at,zone));
           hero.className='wf-prayer-preview-next';time.dateTime=new Date(upcoming.at).toISOString();
-          label.append(el('small',t('next')),el('strong',name(upcoming.key)+(upcoming.offset>0?' · '+t('tomorrow'):'')));
+          label.append(el('small',t('next')),el('strong',name(upcoming.key,upcoming)+(upcoming.offset>0?' · '+t('tomorrow'):'')));
           previewClock=el('bdi');previewClock.dir='ltr';previewClock.setAttribute('aria-label',t('remaining'));
           hero.append(label,time,previewClock);preview.append(hero);clockValue(previewClock,nextPreview,now);
         }
@@ -510,7 +461,7 @@
         for(const prayer of prayers){
           const pair=el('div'),row=rows.find(r=>r.offset===0&&r.key===prayer);
           if(row&&row.at===nextPreview)pair.setAttribute('aria-current','time');
-          pair.append(el('dt',name(prayer)),el('dd',row?fmt(row.at,zone):'—'));grid.append(pair);
+          pair.append(el('dt',name(prayer,row)),el('dd',row?fmt(row.at,zone):'—'));grid.append(pair);
         }
         const guide=el('div');guide.className='wf-prayer-method-note';
         guide.append(el('span',t('methodNames')[methods.indexOf(state.method)]),el('span',t('asr')+' · '+t('schools')[state.school==='Hanafi'?1:0]));
@@ -526,10 +477,10 @@
         country.value='';countryPicker?.sync();
         if(!config&&root.tzlookup(pos.coords.latitude,pos.coords.longitude)==='Europe/Istanbul')
           method.querySelector('[value="Turkey"]').checked=true;
-        status.textContent='';locate.disabled=false;locationChanged();
+        status.textContent='';locate.disabled=false;show();
       },()=>{delete locate.dataset.locationAction;if(active()){locate.disabled=false;status.textContent=t('invalid');}},{timeout:12000,maximumAge:300000});
     };
-    coords.oninput=locationChanged;
+    coords.oninput=show;
     let previewing=false,listenRequest=0;
     const listenNow=el('button',t('playAdhan'));listenNow.type='button';listenNow.className='wf-prayer-listen-now';
     const syncListen=()=>{
@@ -568,7 +519,6 @@
     const save=el('button',t('save'));save.type='button';save.className='btn btn-p';
     save.onclick=async()=>{
       const data=candidate();if(!data||storeId()!==owner){status.textContent=t('invalid');return;}
-      if(!mosqueTime.reportValidity()||(data.fridayTime&&!isFridayTime(data.fridayTime)))return;
       save.disabled=true;
       let stagedKey='';
       try{
@@ -601,7 +551,7 @@
     const footer=el('footer');footer.append(save,forget);
     const shortcuts=el('div');shortcuts.className='wf-prayer-page-actions';
     modalSermon=makeSermonButton();shortcuts.append(listenNow,modalSermon);
-    preferencesBody.append(location,mosqueSettings,mode,sources,fileField,morning,credit,listen,hint,notify,footer);
+    preferencesBody.append(location,mode,sources,fileField,morning,credit,listen,hint,notify,footer);
     dialog.append(preview,setup,shortcuts,status,preferences);
     let countryPicker;
     function cleanup(){
@@ -628,8 +578,8 @@
     if(visible&&(config||modal)){
       monitorTimer=setInterval(resume,15000);
       countdownTimer=setInterval(()=>{
-        const now=Date.now(),fridayAt=fridayStatus?.refreshAt;
-        if(nextAt&&now>=nextAt||fridayAt&&now>=fridayAt)render();
+        const now=Date.now();
+        if(nextAt&&now>=nextAt)render();
         else if(!face.inert)updateCountdown(now);
         updatePreview?.(now,false);
       },1000);

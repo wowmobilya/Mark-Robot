@@ -28,7 +28,8 @@
 // Keep floating navigation out of the keyboard and out of active overlays.
 (() => {
   'use strict';
-  if(typeof document.addEventListener!=='function')return;
+  if(typeof document.addEventListener!=='function'||typeof window.matchMedia!=='function'||
+    (!document.getElementById('bottomNav')&&!document.getElementById('wfContextNav')))return;
   const root=document.documentElement,view=window.visualViewport;
   const compact=window.matchMedia('(max-width:1024px)');
   const touch=()=>window.navigator.maxTouchPoints>0||window.matchMedia('(pointer:coarse)').matches;
