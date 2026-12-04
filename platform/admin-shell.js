@@ -96,7 +96,7 @@
     }
   });
   drawer.addEventListener('keydown',event=>{
-    if(event.key==='Escape'){event.preventDefault();dismissToHome();return;}
+    if(event.key==='Escape'){event.preventDefault();close();return;}
     if(event.key!=='Tab')return;
     const focusables=[...drawer.querySelectorAll('button:not([disabled]),a[href],input:not([disabled])')]
       .filter(node=>node.getClientRects().length);

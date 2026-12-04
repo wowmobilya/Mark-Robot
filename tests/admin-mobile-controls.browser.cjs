@@ -60,6 +60,10 @@ test('mobile admin drawer restores focus to the menu button after touch and keep
   await drawer.waitFor({state:'hidden'});
   assert.equal(new URL(page.url()).hash,'#settings','The backdrop closes the menu on the current page');
   await menu.tap();
+  await page.keyboard.press('Escape');
+  await drawer.waitFor({state:'hidden'});
+  assert.equal(new URL(page.url()).hash,'#settings','Escape closes the menu on the current page');
+  await menu.tap();
   await drawer.locator('.platform-drawer-close').tap();
   await page.waitForFunction(()=>location.hash==='#home');
 

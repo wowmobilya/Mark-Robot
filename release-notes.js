@@ -548,6 +548,22 @@
     ['The dashboard loads drawing tools when you open CAD. You can retry if the first load fails.','تحمّل لوحة التحكم أدوات الرسم عند فتح كاد، ويمكنك إعادة المحاولة إذا انقطع التحميل.','Çizim araçları CAD açıldığında yüklenir. Yükleme başarısız olursa yeniden deneyebilirsiniz.','Les outils de dessin se chargent à l’ouverture de la CAO. Vous pouvez réessayer en cas d’échec.','Инструменты загружаются при открытии CAD. При сбое загрузку можно повторить.']
   ];
   const releases={
+    '486':{
+      main:{
+        intro:['Close the sidebar and stay on your page.','إغلاق القائمة الجانبية مع البقاء في صفحتك.','Yan menüyü kapatın ve sayfanızda kalın.','Fermez le menu sans quitter votre page.','Закройте боковое меню и оставайтесь на странице.'],
+        entries:[
+          ['Swipe or press Escape','السحب أو الضغط على Escape','Kaydırın veya Escape’e basın','Balayez ou appuyez sur Échap','Смахните или нажмите Escape'],
+          ['An outward swipe or Escape closes the menu on the current page and returns focus to the button that opened it.','السحب نحو الحافة أو الضغط على Escape يغلق القائمة في الصفحة الحالية، ويعيد التركيز إلى الزر الذي فتحها.','Dışa kaydırmak veya Escape’e basmak menüyü mevcut sayfada kapatır ve odağı menüyü açan düğmeye döndürür.','Un balayage vers le bord ou la touche Échap ferme le menu sur la page actuelle et ramène le focus au bouton d’ouverture.','Смахивание к краю или Escape закрывает меню на текущей странице и возвращает фокус на кнопку открытия.']
+        ]
+      },
+      admin:{
+        intro:['Close the admin menu without changing pages.','إغلاق قائمة الإدارة مع البقاء في نفس الصفحة.','Sayfa değiştirmeden yönetim menüsünü kapatın.','Fermez le menu d’administration sans changer de page.','Закройте меню администратора без перехода на другую страницу.'],
+        entries:[
+          ['Keyboard dismissal','الإغلاق بلوحة المفاتيح','Klavyeyle kapatma','Fermeture au clavier','Закрытие с клавиатуры'],
+          ['Escape dismisses the menu on the current admin page.','يغلق زر Escape القائمة في صفحة الإدارة الحالية.','Escape, menüyü bulunduğunuz yönetim sayfasında kapatır.','Échap ferme le menu sur la page d’administration actuelle.','Escape закрывает меню на текущей странице администратора.']
+        ]
+      }
+    },
     '485':{
       main:{
         intro:['Smoother menus and a clearer prayer countdown.','قائمة جانبية أسلس وشريط أوضح للوقت المتبقي للصلاة.','Daha akıcı menü ve daha belirgin namaz geri sayımı.','Un menu plus fluide et un compte à rebours de prière plus lisible.','Более плавное меню и наглядный отсчёт до молитвы.'],

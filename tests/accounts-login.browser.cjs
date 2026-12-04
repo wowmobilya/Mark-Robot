@@ -668,7 +668,10 @@ test('staff without company settings can open device privacy from their permitte
     await WFAccountAccess.service.createAccount({role:'customer',name:'Portal client',username:'privacy_client',password:'Private-Entry-Test-392',permissions:['gallery.view']});
   });
   const session=page.locator('#wfAccountSession');
+  await page.evaluate(()=>window.toggleSidebar());
+  await session.waitFor({state:'visible'});
   assert.equal(await session.locator('small').innerText(),'Owner');assert.match(await session.getAttribute('aria-label'),/Switch account/);
+  await page.evaluate(()=>window.closeSidebar());
   await page.evaluate(()=>WFAccountAccess.service.signOut()).catch(()=>{});
   await page.locator(user).waitFor();assert.equal(await entry.count(),0);
   await page.locator(user).fill('entry_sales');await page.locator(pass).fill('Sales-Entry-Test-268');await page.locator(submit).click();
@@ -805,7 +808,7 @@ test('opening the company drawer updates its controls without rescanning the wor
       timings.push(performance.now()-start);
       window.closeSidebar();
       await new Promise(requestAnimationFrame);
-      if(!drawer.inert||!close.hidden||toggle.getAttribute('aria-expanded')!=='false')throw Error('Drawer controls not reset');
+      if(!drawer.inert||getComputedStyle(close).visibility!=='hidden'||toggle.getAttribute('aria-expanded')!=='false')throw Error('Drawer controls not reset');
     }
     return {scans:window.sidebarHeadingScans-initial,timings:timings.sort((a,b)=>a-b).map(t=>Math.round(t*10)/10)};
   });

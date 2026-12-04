@@ -249,6 +249,30 @@ test('compact drawer and its shade move together, reverse in place and close acc
         await page.locator('#sideOv').click({position:{x:8,y:100}});
         await page.waitForFunction(()=>document.getElementById('sidebar').inert);
         assert.equal(await page.locator('#page-companies').evaluate(el=>el.classList.contains('active')),true);
+        const trigger=page.locator('#page-companies .wf-section-menu').first();
+        await trigger.click();
+        await page.locator('#wfSidebarClose').evaluate(button=>button.focus());
+        await page.keyboard.press('Escape');
+        await page.waitForFunction(()=>document.getElementById('sidebar').inert);
+        assert.equal(await trigger.evaluate(button=>button===document.activeElement),true);
+        assert.equal(await page.locator('#page-companies').evaluate(el=>el.classList.contains('active')),true);
+        await trigger.click();
+        const swipes=await page.evaluate(()=>{
+          const drawer=document.getElementById('sidebar');
+          const send=(type,point)=>{
+            const event=new Event(type,{bubbles:true});
+            Object.defineProperty(event,type==='touchstart'?'touches':'changedTouches',{value:[point]});
+            drawer.dispatchEvent(event);
+          };
+          const swipe=(identifier,clientY)=>{
+            send('touchstart',{identifier:1,clientX:180,clientY:100});
+            send('touchend',{identifier,clientX:280,clientY});
+            return drawer.classList.contains('open');
+          };
+          return [swipe(2,100),swipe(1,185),swipe(1,105)];
+        });
+        assert.deepEqual(swipes,[true,true,false]);
+        assert.equal(await page.locator('#page-companies').evaluate(el=>el.classList.contains('active')),true);
         await page.evaluate(()=>showPage('dashboard'));
       }
       await page.emulateMedia({reducedMotion:'reduce'});

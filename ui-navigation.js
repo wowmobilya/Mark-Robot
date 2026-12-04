@@ -125,6 +125,11 @@
   if(!document.querySelector('dialog[open],.modal-ov.open'))opener.focus({preventScroll:true});
  }
  window.wfDismissSidebar=dismissToHome;
+ document.addEventListener('click',event=>{
+  if(!compact.matches||sidebar.classList.contains('open'))return;
+  const trigger=event.target.closest?.('#desktopSidebarToggle,.wf-section-menu');
+  if(trigger)returnFocus=trigger;
+ },true);
  function trackOutsideClick(event){
   const drawer=document.getElementById('sidebar'),handle=document.getElementById('wfSidebarClose');
   const open=compact.matches?drawer?.classList.contains('open'):!root.classList.contains('wf-sidebar-collapsed');
@@ -276,23 +281,25 @@
  addEventListener('scroll',()=>{if(!queued){queued=true;requestAnimationFrame(update);}},{passive:true});
  let swipeStart;
  sidebar.addEventListener('touchstart', event => {
-  swipeStart = compact.matches && event.touches.length === 1 ? event.touches[0] : null;
+  swipeStart = compact.matches && sidebar.classList.contains('open') && event.touches.length === 1 ? event.touches[0] : null;
  }, {passive:true});
  sidebar.addEventListener('touchcancel', () => { swipeStart = null; });
  sidebar.addEventListener('touchend', event => {
-  if (!swipeStart || !sidebar.classList.contains('open')) return;
-  const end = event.changedTouches[0];
-  const dx = end.clientX - swipeStart.clientX, dy = end.clientY - swipeStart.clientY;
+  const start=swipeStart;
   swipeStart = null;
+  if (!start || !sidebar.classList.contains('open')) return;
+  const end = Array.from(event.changedTouches).find(touch=>touch.identifier===start.identifier);
+  if(!end)return;
+  const dx = end.clientX - start.clientX, dy = end.clientY - start.clientY;
   const outward = getComputedStyle(sidebar).direction === 'rtl' ? dx : -dx;
-  if (outward > 70 && outward > 2 * Math.abs(dy)) dismissToHome();
+  if (outward > 70 && outward > 2 * Math.abs(dy)) window.closeSidebar();
  }, {passive:true});
  compact.addEventListener('change',()=>{window.closeSidebar();reveal();});
  document.addEventListener('keydown',event=>{
   if(document.querySelector('.wf-nav-dialog[open]')||!compact.matches||!sidebar.classList.contains('open'))return;
   if(event.key==='Escape'){
    event.preventDefault();
-   dismissToHome();
+   window.closeSidebar();
    return;
   }
   if(event.key!=='Tab')return;
@@ -304,7 +311,19 @@
  const original=window.showPage;
  if(typeof original==='function')window.showPage=function(...args){const section=args[0]!=='dashboard';if(root.classList.contains('wf-section-mode')!==section)root.classList.toggle('wf-section-mode',section);if(root.classList.contains('wf-header-hidden'))root.classList.remove('wf-header-hidden');const value=original.apply(this,args);reveal();return value;};
  let lastSidebarOpen=compact.matches&&sidebar.classList.contains('open');
- if(sidebar)new MutationObserver(()=>{const open=compact.matches&&sidebar.classList.contains('open');if(open===lastSidebarOpen)return;lastSidebarOpen=open;if(root.classList.contains('wf-mobile-menu-open')!==open)root.classList.toggle('wf-mobile-menu-open',open);syncDrawerControls();if(open)document.getElementById('wfSidebarClose')?.focus({preventScroll:true});else if(compact.matches&&document.activeElement===document.body&&returnFocus?.getClientRects().length)returnFocus.focus({preventScroll:true});}).observe(sidebar,{attributes:true,attributeFilter:['class']});
+ if(sidebar)new MutationObserver(()=>{
+  const open=compact.matches&&sidebar.classList.contains('open');
+  if(open===lastSidebarOpen)return;
+  lastSidebarOpen=open;
+  const focused=document.activeElement;
+  root.classList.toggle('wf-mobile-menu-open',open);
+  syncDrawerControls();
+  if(open)document.getElementById('wfSidebarClose')?.focus({preventScroll:true});
+  else if(compact.matches&&(sidebar.contains(focused)||focused===document.body)&&!document.querySelector('dialog[open],.modal-ov.open')){
+   const trigger=returnFocus?.getClientRects().length?returnFocus:opener;
+   if(trigger.getClientRects().length)trigger.focus({preventScroll:true});
+  }
+ }).observe(sidebar,{attributes:true,attributeFilter:['class']});
  new MutationObserver(scheduleControls).observe(root,{attributes:true,attributeFilter:['class','dir','lang']});
  const quotes=document.getElementById('currBar');
  function decorateQuotes(){quotes?.querySelectorAll('.wf-market-trend').forEach(tag=>{if(tag.querySelector('.wf-market-arrow'))return;const match=tag.textContent.match(/([▲▼])\s*$/);if(!match)return;const value=tag.textContent.slice(0,match.index).trim();const arrow=document.createElement('span');arrow.className='wf-market-arrow';arrow.setAttribute('aria-hidden','true');arrow.textContent=match[1];tag.replaceChildren(document.createTextNode(value+' '),arrow);});}
