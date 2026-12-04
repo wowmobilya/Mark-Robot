@@ -158,6 +158,7 @@ declare
   utc_start timestamptz=date_trunc('day',clock_timestamp() at time zone 'UTC') at time zone 'UTC';
   model_id text=p_data->>'model'; tok_in integer=(p_data->>'inputTokens')::integer; tok_out integer=(p_data->>'outputTokens')::integer;
   err text=p_data->>'code'; rooms jsonb;
+  personal boolean=coalesce(spec->>'mode' in ('bot','bot-transcribe'),false);
 begin
   if p_action='settle' then
     -- A non-browser action uses the opaque, one-use reservation to meter a provider
@@ -188,12 +189,14 @@ begin
     if not wow_fin.can(ctx,'chat.view') or ctx#>>'{account,role}'='customer' then
       raise exception using message='ACCESS_DENIED'; end if;
     return jsonb_build_object('dailyLimit',12,
-      'usedToday',(select count(*) from wow_assist.requests r where r.workspace=w and r.actor=uid and r.started_at>=utc_start),
+      'usedToday',(select count(*) from wow_assist.requests r where r.workspace=w and r.actor=uid and r.started_at>=utc_start
+        and r.mode in ('bot','bot-transcribe')),
       'lastSuccessAt',(select max(r.finished_at) from wow_assist.requests r where r.workspace=w and r.actor=uid and r.model=model_id and r.mode='bot' and r.state='done'));
   elsif p_action='status' then
     return jsonb_build_object('sources',jsonb_build_object('products',wow_fin.can(ctx,'products.view'),'customers',wow_fin.can(ctx,'customers.view'),
       'invoices',wow_fin.can(ctx,'invoices.view'),'finance',wow_fin.can(ctx,'finance.view'),'chat',wow_fin.can(ctx,'chat.view')),
-      'dailyLimit',12,'usedToday',(select count(*) from wow_assist.requests r where r.workspace=w and r.actor=uid and r.started_at>=utc_start),
+      'dailyLimit',12,'usedToday',(select count(*) from wow_assist.requests r where r.workspace=w and r.actor=uid and r.started_at>=utc_start
+        and r.mode not in ('bot','bot-transcribe')),
       'lastSuccessAt',(select max(r.finished_at) from wow_assist.requests r where r.workspace=w and r.actor=uid and r.model=model_id and r.state='done'));
   elsif p_action='rooms' then
     if not wow_fin.can(ctx,'chat.view') then raise exception using message='ACCESS_DENIED'; end if;
@@ -238,13 +241,18 @@ begin
   if p_action='release' then raise exception using message='ACCESS_DENIED'; end if;
   if coalesce(model_id,'') !~ '^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$' or
      jsonb_array_length(evidence->'rows')=0 then raise exception using message='INVALID_ASSISTANT_INPUT'; end if;
-  if (select count(*) from wow_assist.requests r where r.workspace=w and r.started_at>=utc_start)>=60 or
-     (select count(*) from wow_assist.requests r where r.workspace=w and r.actor=uid and r.started_at>=utc_start)>=12 then
+  if (select count(*) from wow_assist.requests r where r.workspace=w and r.started_at>=utc_start
+       and (r.mode in ('bot','bot-transcribe'))=personal)>=60 or
+     (select count(*) from wow_assist.requests r where r.workspace=w and r.actor=uid and r.started_at>=utc_start
+       and (r.mode in ('bot','bot-transcribe'))=personal)>=12 then
     raise exception using message='AI_DAILY_LIMIT'; end if;
-  if exists(select from wow_assist.requests r where r.workspace=w and r.actor=uid and r.state='pending' and r.started_at>clock_timestamp()-interval '1 minute')
-    or (select count(*) from wow_assist.requests r where r.workspace=w and r.state='pending' and r.started_at>clock_timestamp()-interval '1 minute')>=3 then
+  if exists(select from wow_assist.requests r where r.workspace=w and r.actor=uid and r.state='pending'
+      and r.started_at>clock_timestamp()-interval '1 minute' and (r.mode in ('bot','bot-transcribe'))=personal)
+    or (select count(*) from wow_assist.requests r where r.workspace=w and r.state='pending'
+      and r.started_at>clock_timestamp()-interval '1 minute' and (r.mode in ('bot','bot-transcribe'))=personal)>=3 then
     raise exception using message='AI_BUSY'; end if;
   if (select count(*) from wow_assist.requests r where r.workspace=w and r.state='failed' and r.finished_at>clock_timestamp()-interval '5 minutes'
+    and (r.mode in ('bot','bot-transcribe'))=personal
     and r.error_code in ('AI_PROVIDER_TIMEOUT','AI_PROVIDER_UNAVAILABLE','AI_PROVIDER_OUTPUT','AI_RESULT_UNAVAILABLE'))>=3 then raise exception using message='AI_CIRCUIT_OPEN'; end if;
   insert into wow_assist.requests(workspace,actor,request_id,session_id,epoch,request_hash,evidence_hash,mode,model,state)
     values(w,uid,rid,sid,(ctx#>>'{account,sessionVersion}')::bigint,h,eh,spec->>'mode',model_id,'pending') returning * into existing;

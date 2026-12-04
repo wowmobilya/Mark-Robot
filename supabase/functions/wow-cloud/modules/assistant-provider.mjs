@@ -123,15 +123,17 @@ export function validateBotTranscript(answer){
 
 export function createAssistantProvider({apiKey,model,receiptKey,company,webSearchEnabled=false,transcribeModel,fetch:fetcher=globalThis.fetch,timeoutMs=12000}={}){
   const companyBound=!!company&&/^org-[A-Za-z0-9_-]{1,120}$/.test(company.org)&&/^proj_[A-Za-z0-9_-]{1,120}$/.test(company.project);
+  const receiptConfigured=typeof receiptKey==='string'&&keyPattern.test(receiptKey)&&(!company||companyBound);
   const configured=typeof apiKey==='string'&&/^[\x21-\x7e]{16,512}$/.test(apiKey)&&typeof model==='string'&&
-    /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(model)&&typeof receiptKey==='string'&&keyPattern.test(receiptKey)&&(!company||companyBound);
+    /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(model)&&receiptConfigured;
   const webSearchConfigured=configured&&webSearchEnabled===true&&!company;
   const transcriptionConfigured=configured&&!company&&typeof transcribeModel==='string'&&/^gpt-transcribe(?:-\d{4}-\d{2}-\d{2})?$/.test(transcribeModel);
   const timeout=Math.min(18000,Math.max(1,Number.isFinite(timeoutMs)?timeoutMs:12000));
   let encryptionKey;
   function ready(){if(!configured)throw failure('AI_NOT_CONFIGURED',503);}
   function key(){
-    ready();return encryptionKey??=crypto.subtle.importKey('raw',Uint8Array.from(receiptKey.match(/../g),hex=>parseInt(hex,16)),'AES-GCM',false,['encrypt','decrypt']);
+    if(!receiptConfigured)throw failure('AI_NOT_CONFIGURED',503);
+    return encryptionKey??=crypto.subtle.importKey('raw',Uint8Array.from(receiptKey.match(/../g),hex=>parseInt(hex,16)),'AES-GCM',false,['encrypt','decrypt']);
   }
   async function seal(answer,binding){
     const iv=crypto.getRandomValues(new Uint8Array(12));
@@ -139,7 +141,7 @@ export function createAssistantProvider({apiKey,model,receiptKey,company,webSear
     return bytesTo64(iv)+'.'+bytesTo64(new Uint8Array(encrypted));
   }
   async function open(sealed,binding){
-    ready();
+    if(!receiptConfigured)throw failure('AI_NOT_CONFIGURED',503);
     try{
       if(typeof sealed!=='string'||sealed.length>24000||!/^[-A-Za-z0-9+/=]{16}\.[A-Za-z0-9+/=]+$/.test(sealed))throw Error();
       const [iv,ct]=sealed.split('.');
@@ -263,6 +265,6 @@ export function createAssistantProvider({apiKey,model,receiptKey,company,webSear
       if(usage)safe.usage=usage;throw safe;
     }finally{clearTimeout(timer);}
   }
-  return Object.freeze({configured,webSearchConfigured,transcriptionConfigured,transcribeModel:transcriptionConfigured?transcribeModel:null,
+  return Object.freeze({configured,receiptConfigured,webSearchConfigured,transcriptionConfigured,transcribeModel:transcriptionConfigured?transcribeModel:null,
     model:configured?model:null,seal,open,generate,reply,transcribe,translateLabel,explainCad});
 }

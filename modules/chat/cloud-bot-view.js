@@ -2,11 +2,18 @@
   'use strict';
   const words={
     title:['مساعد الحياة اليومية','Daily Life Assistant','Günlük Yaşam Asistanı','Assistant du quotidien','Повседневный помощник'],
-    intro:['اسأل عن أمورك اليومية في محادثة منفصلة. يستخدم مارك OpenAI للردّ على ما ترسله هنا.','Ask about everyday topics in a separate conversation. Mark uses OpenAI to answer what you send here.','Günlük konuları ayrı bir sohbette sorun. Mark burada gönderdiklerinizi yanıtlamak için OpenAI kullanır.','Posez vos questions du quotidien dans un échange séparé. Mark utilise OpenAI pour répondre à vos envois.','Задавайте повседневные вопросы в отдельной беседе. Марк использует OpenAI, чтобы отвечать на отправленное здесь.'],
+    intro:['سياق المساعد يقتصر على هذه المحادثة الشخصية.','The assistant uses context from this personal conversation.','Asistan bağlamı bu kişisel sohbetten alır.','L’assistant utilise le contexte de cette conversation personnelle.','Помощник использует контекст этой личной беседы.'],
+    model:['النموذج السحابي','Cloud model','Bulut modeli','Modèle cloud','Облачная модель'],
+    textConsent:['يُرسل سؤالك والسياق الأخير لهذا النموذج إلى {provider}. أبقِ المعلومات الحسّاسة خارج السؤال.','Your question and this model’s recent context are sent to {provider}. Keep sensitive information out of your question.','Sorunuz ve bu modeldeki son bağlam {provider} hizmetine gönderilir. Sorunuzda hassas bilgi paylaşmayın.','Votre question et le contexte récent de ce modèle sont envoyés à {provider}. Évitez les informations sensibles.','Ваш вопрос и недавний контекст этой модели передаются в {provider}. Не указывайте конфиденциальные сведения.'],
+    cloudProvider:['مزوّد الخدمة السحابية','the cloud service provider','bulut hizmeti sağlayıcısı','l’opérateur du service cloud','облачный сервис'],
+    googleData:['قد تستخدم Google محتوى الخطة المجانية لتحسين خدماتها.','Google may use content from the free tier to improve its services.','Google, ücretsiz katmandaki içeriği hizmetlerini geliştirmek için kullanabilir.','Google peut utiliser les contenus de l’offre gratuite pour améliorer ses services.','Google может использовать контент бесплатного тарифа для улучшения сервисов.'],
+    googleTerms:['شروط Gemini API','Gemini API terms','Gemini API şartları','Conditions de l’API Gemini','Условия Gemini API'],
     close:['إغلاق المساعد','Close assistant','Asistanı kapat','Fermer l’assistant','Закрыть помощника'],
     clear:['محادثة جديدة','New conversation','Yeni sohbet','Nouvelle conversation','Новая беседа'],
     copy:['نسخ المحادثة','Copy conversation','Sohbeti kopyala','Copier la conversation','Копировать беседу'],
     copied:['نُسخت المحادثة.','Conversation copied.','Sohbet kopyalandı.','Conversation copiée.','Беседа скопирована.'],
+    copyAnswer:['انسخ الرد','Copy answer','Yanıtı kopyala','Copier la réponse','Скопировать ответ'],
+    answerCopied:['نُسخ الرد.','Answer copied.','Yanıt kopyalandı.','Réponse copiée.','Ответ скопирован.'],
     copyFailed:['تعذّر النسخ. يمكنك تحديد النص ونسخه.','Could not copy. You can select and copy the text.','Kopyalanamadı. Metni seçip kopyalayabilirsiniz.','Impossible de copier. Vous pouvez sélectionner et copier le texte.','Не удалось скопировать. Вы можете выделить и скопировать текст.'],
     question:['سؤالك','Your question','Sorunuz','Votre question','Ваш вопрос'],
     starters:['ابدأ بسؤال','Start with a question','Bir soruyla başla','Commencez par une question','Начните с вопроса'],
@@ -38,11 +45,15 @@
     review:['معاينة التسجيل','Recording preview','Kayıt önizlemesi','Aperçu de l’enregistrement','Прослушать запись'],
     discard:['احذف التسجيل','Discard recording','Kaydı sil','Supprimer l’enregistrement','Удалить запись'],
     transcribe:['حوّل التسجيل إلى نص','Transcribe recording','Kaydı metne dönüştür','Transcrire l’enregistrement','Расшифровать запись'],
-    voiceConsent:['يُرسل التسجيل إلى OpenAI عند اختيار التحويل إلى نص. يمكنك مراجعة النص قبل سؤال مارك.','Choosing Transcribe recording sends the clip to OpenAI. Review the text before asking Mark.','Kaydı metne dönüştür düğmesi kaydı OpenAI’a gönderir. Mark’a sormadan önce metni inceleyin.','Le bouton Transcrire l’enregistrement envoie l’audio à OpenAI. Relisez le texte avant de demander à Mark.','Кнопка расшифровки отправляет запись в OpenAI. Проверьте текст перед отправкой вопроса Марку.'],
+    voiceConsent:['يُرسل التسجيل إلى {provider} عند اختيار التحويل إلى نص. تجنّب ذكر معلومات حسّاسة وراجع النص قبل إرساله.','Choosing Transcribe recording sends the clip to {provider}. Keep sensitive information out of the recording and review the transcript before sending.','Metne dönüştürme işlemi kaydı {provider} hizmetine gönderir. Kayda hassas bilgi eklemeyin ve göndermeden önce metni inceleyin.','La transcription envoie l’enregistrement à {provider}. Évitez les informations sensibles et relisez le texte avant de l’envoyer.','При расшифровке запись отправляется в {provider}. Не сообщайте конфиденциальные сведения и проверьте текст перед отправкой.'],
     spoken:['جهّز الرد بصوت مارك','Prepare a spoken reply in Mark’s voice','Mark’ın sesiyle yanıt hazırla','Préparer une réponse avec la voix de Mark','Подготовить голосовой ответ Марка'],
     spokenConsent:['عند الاستماع يُرسل نص الرد إلى ElevenLabs لإخراجه بصوت مارك.','Listening sends the reply text to ElevenLabs to play it in Mark’s voice.','Dinleme işlemi yanıt metnini Mark’ın sesi için ElevenLabs’a gönderir.','L’écoute envoie le texte à ElevenLabs pour le restituer avec la voix de Mark.','При прослушивании текст ответа передаётся в ElevenLabs для озвучивания голосом Марка.'],
     listen:['استمع بصوت مارك','Listen in Mark’s voice','Mark’ın sesiyle dinle','Écouter la voix de Mark','Прослушать голос Марка'],
     stopVoice:['أوقف الصوت','Stop voice','Sesi durdur','Arrêter la voix','Остановить голос'],
+    readAloud:['اقرأ الرد بصوت الجهاز','Read aloud','Sesli oku','Lire à voix haute','Прочитать вслух'],
+    stopReading:['أوقف القراءة','Stop reading','Okumayı durdur','Arrêter la lecture','Остановить чтение'],
+    readFailed:['تعذّرت قراءة الرد بصوت الجهاز.','The device could not read this reply aloud.','Cihaz bu yanıtı sesli okuyamadı.','L’appareil n’a pas pu lire cette réponse à voix haute.','Устройство не смогло прочитать этот ответ вслух.'],
+    readMuted:['القراءة الصوتية مكتومة في الإعدادات.','Spoken audio is muted in settings.','Sesli okuma ayarlarda kapalı.','L’audio est coupé dans les réglages.','Озвучивание отключено в настройках.'],
     voicePreparing:['يُحضّر مارك صوت الرد…','Preparing Mark’s voice…','Mark’ın sesi hazırlanıyor…','Préparation de la voix de Mark…','Подготавливается голос Марка…'],
     voiceMuted:['صوت مارك مكتوم في الإعدادات.','Mark’s voice is muted in settings.','Ayarlar’da Mark’ın sesi kapalı.','La voix de Mark est coupée dans les réglages.','Голос Марка отключён в настройках.'],
     playbackFailed:['تعذّر تشغيل صوت مارك. يمكنك قراءة الرد هنا.','Could not play Mark’s voice. The written reply is here.','Mark’ın sesi çalınamadı. Yazılı yanıt burada.','Impossible de lire la voix de Mark. La réponse écrite est disponible.','Не удалось воспроизвести голос Марка. Текст ответа доступен.'],
@@ -52,6 +63,8 @@
   };
   const locales=['ar','en','tr','fr','ru'];
   const text=(key,language)=>words[key][Math.max(0,locales.indexOf(String(language).split('-')[0]))];
+  const vendorNames=new Map([['google','Google'],['openai','OpenAI']]);
+  const googleTerms='https://ai.google.dev/gemini-api/terms#data-use-unpaid';
   const maxPrompt=1800,maxTurns=3,maxHistoryText=1000,maxRequestBytes=8192,maxRecordingBytes=2*1024*1024,maxRecordingMs=18000;
   const stopTracks=stream=>stream?.getTracks().forEach(track=>track.stop());
 
@@ -59,9 +72,12 @@
     const doc=host.ownerDocument;
     const t=key=>text(key,language());
     const viewport=root.visualViewport;
+    const synthesis=root.speechSynthesis;
+    const locale=value=>String(value||'').toLowerCase().split('-')[0];
     const turns=[];
     let ui=null,disposed=false,opener=null,provider=null,statusRequest=null,request=null,attempt=null,voiceRequest=null;
     let draft='',useWeb=false,useVoice=false,clip=null,recorder=null,recordAttempt=null,speech=null;
+    let models=[],modelKey='',deviceVoice=null;
     const current=()=>!disposed&&!signal?.aborted&&!!ui?.dialog.open&&allowed();
     const online=()=>root.navigator.onLine!==false;
     const canRecord=()=>provider?.transcriptionConfigured===true&&!!transcribe&&!!root.MediaRecorder&&!!root.navigator.mediaDevices?.getUserMedia;
@@ -79,11 +95,53 @@
     }
     function notice(message){if(current())ui.feedback.textContent=message;}
     function clearClip(){if(clip){root.URL.revokeObjectURL(clip.url);clip=null;}}
+    function refreshModels(){
+      const options=new Map();
+      if(provider?.configured===true&&Array.isArray(provider.models))for(const entry of provider.models){
+        if(typeof entry?.key!=='string'||!entry.key.trim()||entry.key.length>96||typeof entry.label!=='string'||!entry.label.trim()||options.has(entry.key))continue;
+        options.set(entry.key,{key:entry.key,label:entry.label.trim().slice(0,120),vendor:entry.vendor||provider.vendor});
+      }
+      models=[...options.values()];
+      if(!options.has(modelKey))modelKey=options.has(provider?.defaultModelKey)?provider.defaultModelKey:models[0]?.key||'';
+      ui.modelSelect.replaceChildren(...models.map(model=>{
+        const option=el('option',model.label);option.value=model.key;return option;
+      }));
+      ui.modelSelect.value=modelKey;
+    }
+    function disclosure(node,key,recipient,google){
+      const message=t(key).replace('{provider}',()=>recipient)+(google?' '+t('googleData'):'');
+      if(node.firstChild?.nodeType!==3||node.firstChild.data!==message){
+        node.replaceChildren(message);
+        if(google){
+          const link=el('a',t('googleTerms'));link.href=googleTerms;link.target='_blank';link.rel='noopener noreferrer';
+          node.append(' ',link);
+        }
+      }
+    }
+    function refreshDeviceVoice(){
+      if(!current()||typeof root.SpeechSynthesisUtterance!=='function')return;
+      const target=String(language()).toLowerCase();
+      const voices=Array.from(synthesis?.getVoices?.()||[]).filter(voice=>voice.localService===true&&locale(voice.lang)===locale(target));
+      deviceVoice=voices.find(voice=>voice.lang.toLowerCase()===target)||voices.find(voice=>voice.default)||voices[0]||null;
+      if(!deviceVoice&&speech?.kind==='device')stopSpeech();
+      drawControls();
+    }
     function drawControls(){
       if(!current())return;
       const configured=provider?.configured===true;
       const webReady=provider?.webSearchConfigured===true;
       const {question,submit,stop,web,webField,webHint,voice,start,finish,preview,transcript,discard,voiceUnavailable,reset,retry,suggestions,copy,voiceField,voiceOption}=ui;
+      const model=models.find(item=>item.key===modelKey);
+      const answerVendor=String(model?.vendor||'').toLowerCase();
+      const vendorLabel=vendorNames.get(answerVendor);
+      const recipient=vendorLabel&&!model.label.toLowerCase().includes(vendorLabel.toLowerCase())
+        ?`${model.label} (${vendorLabel})`:model?.label||'OpenAI';
+      const transcriptionVendor=String(provider?.transcriptionVendor??'openai').toLowerCase();
+      ui.modelField.hidden=models.length<2;
+      ui.modelSelect.disabled=!configured||!online()||busy();
+      ui.textConsent.hidden=!configured;
+      if(configured)disclosure(ui.textConsent,'textConsent',recipient,answerVendor==='google');
+      if(clip)disclosure(ui.voiceConsent,'voiceConsent',vendorNames.get(transcriptionVendor)||t('cloudProvider'),false);
       const waiting=!!(request||voiceRequest);
       question.readOnly=!!(request||voiceRequest);
       ui.dialog.dataset.activity=recorder?'recording':voiceRequest?'transcribing':request?'replying':speech?.started?'speaking':'idle';
@@ -108,9 +166,12 @@
       if(clip&&ui.audio.getAttribute('src')!==clip.url)ui.audio.src=clip.url;
       else if(!clip&&ui.audio.hasAttribute('src')){ui.audio.removeAttribute('src');ui.audio.load();}
       for(const button of ui.log.querySelectorAll('.wf-chat-cloud-listen')){
-        const active=speech?.turn===speechButtons.get(button);
-        button.lastElementChild.textContent=t(active?'stopVoice':'listen');
-        button.disabled=!active&&(!online()||provider?.voiceConfigured!==true||!!request||!!voiceRequest||!!recorder||!!recordAttempt);
+        const {turn,kind}=speechButtons.get(button);
+        const local=kind==='device',active=speech?.turn===turn&&speech.kind===kind;
+        const available=local?!!deviceVoice&&turn.language===locale(language()):online()&&provider?.voiceConfigured===true;
+        button.hidden=local&&!available&&!active;
+        button.lastElementChild.textContent=t(local?(active?'stopReading':'readAloud'):(active?'stopVoice':'listen'));
+        button.disabled=!active&&(!available||!!request||!!voiceRequest||!!recorder||!!recordAttempt);
       }
     }
     function safeSources(references){
@@ -158,14 +219,27 @@
             item.append(list);
           }
         }
-        if(role==='mark'&&speak&&turn.speechCapability){
-          const listen=button('',()=>listenTo(turn),'wf-chat-cloud-listen');
-          if(icon)listen.append(icon('voice'));
-          listen.append(el('span',t('listen')));
-          speechButtons.set(listen,turn);item.append(listen);
+        if(role==='mark'){
+          const actions=el('div',null,'wf-chat-cloud-answer-actions');
+          if(root.navigator.clipboard?.writeText){
+            const copy=button(t('copyAnswer'),()=>copyText(turn.text,'answerCopied'));
+            if(icon)copy.prepend(icon('document'));
+            actions.append(copy);
+          }
+          if(speak&&turn.speechCapability)actions.append(speechAction(turn,'mark','listen',listenTo));
+          if(synthesis&&typeof root.SpeechSynthesisUtterance==='function'){
+            const read=speechAction(turn,'device','readAloud',readReply);
+            read.hidden=!deviceVoice||turn.language!==locale(language());actions.append(read);
+          }
+          if(actions.childElementCount)item.append(actions);
         }
         ui.log.append(item);
       }
+    }
+    function speechAction(turn,kind,label,run){
+      const action=button('',()=>run(turn),'wf-chat-cloud-listen');
+      if(icon)action.append(icon('voice'));
+      action.append(el('span',t(label)));speechButtons.set(action,{turn,kind});return action;
     }
     function drawHistory(){
       ui.log.replaceChildren();
@@ -179,11 +253,11 @@
       try{
         const result=await status(task.signal);
         if(!current()||statusRequest!==task)return;
-        provider=result?.provider;
+        provider=result?.provider;refreshModels();
         if(!provider?.webSearchConfigured)useWeb=false;
         if(!provider?.voiceConfigured)useVoice=false;
         notice(provider?.configured===true?'':t('unavailable'));
-      }catch(error){if(current()&&statusRequest===task)notice(error?.message||t('unavailable'));}
+      }catch(error){if(current()&&statusRequest===task){refreshModels();notice(error?.message||t('unavailable'));}}
       finally{if(statusRequest===task){statusRequest=null;drawControls();}}
     }
     async function ask(event){
@@ -191,16 +265,19 @@
       const prompt=draft.trim();
       if(!current()||!online()||!prompt||busy()||clip||provider?.configured!==true)return;
       const webSearch=provider.webSearchConfigured===true&&useWeb;
-      const history=webSearch?[]:turns.slice(-maxTurns).flatMap(turn=>[
+      const selectedModel=models.some(item=>item.key===modelKey)?modelKey:'';
+      const boundary=turns.findLastIndex(turn=>turn.modelKey!==selectedModel);
+      const history=webSearch?[]:turns.slice(Math.max(boundary+1,turns.length-maxTurns)).flatMap(turn=>[
         {role:'user',text:turn.prompt.slice(0,maxHistoryText)},
         {role:'assistant',text:turn.text.slice(0,maxHistoryText)}
       ]);
       const payload={requestId:attempt?.id||root.crypto.randomUUID(),lang:String(language()).split('-')[0],message:prompt,history,webSearch};
+      if(selectedModel)payload.modelKey=selectedModel;
       if(offersVoice()&&useVoice)payload.voiceReply=true;
       const encoder=new TextEncoder();
       while(history.length&&encoder.encode(JSON.stringify(payload)).byteLength>maxRequestBytes)history.splice(0,2);
       if(encoder.encode(JSON.stringify(payload)).byteLength>maxRequestBytes){notice(t('tooLong'));return;}
-      const signature=JSON.stringify([payload.lang,prompt,history,webSearch,!!payload.voiceReply]);
+      const signature=JSON.stringify([payload.lang,prompt,history,webSearch,!!payload.voiceReply,selectedModel]);
       if(attempt?.signature!==signature)attempt={signature,id:root.crypto.randomUUID()};
       payload.requestId=attempt.id;
       const task=new AbortController();request=task;notice(t('replying'));drawControls();
@@ -208,7 +285,7 @@
         const {answer,speechCapability}=await reply(payload,task.signal);
         if(!current()||request!==task)return;
         if(!answer?.text?.trim())throw Error(t('failed'));
-        const turn={prompt,text:answer.text,webSearched:answer.webSearched===true,references:answer.references,
+        const turn={prompt,text:answer.text,language:payload.lang,modelKey:selectedModel,webSearched:answer.webSearched===true,references:answer.references,
           speechCapability:typeof speechCapability==='string'&&speechCapability.length<=4096?speechCapability:null};
         turns.push(turn);appendTurn(turn,true);
         if(turns.length>12){turns.shift();ui.log.firstElementChild.remove();ui.log.firstElementChild.remove();}
@@ -233,24 +310,48 @@
       draft='';attempt=null;useWeb=false;useVoice=false;turns.length=0;clearClip();
       ui.question.value='';notice('');drawHistory();drawControls();ui.question.focus();
     }
-    async function copyConversation(){
+    function copyConversation(){
       if(!current()||!turns.length||!root.navigator.clipboard?.writeText)return;
-      const origin=ui;
       const transcript=turns.map(turn=>[t('you'),turn.prompt,t('mark'),turn.text].join('\n')).join('\n\n');
+      return copyText(transcript,'copied');
+    }
+    async function copyText(value,success){
+      if(!current())return;
+      const origin=ui;
       try{
-        await root.navigator.clipboard.writeText(transcript);
-        if(ui===origin)notice(t('copied'));
+        await root.navigator.clipboard.writeText(value);
+        if(ui===origin)notice(t(success));
       }catch{if(ui===origin)notice(t('copyFailed'));}
     }
     function stopSpeech(){
-      const old=speech;speech=null;old?.controller.abort();
+      const old=speech;speech=null;
+      if(old?.kind==='device')synthesis.cancel();else old?.controller.abort();
+    }
+    function readReply(turn){
+      if(!current())return;
+      if(speech?.kind==='device'&&speech.turn===turn){stopSpeech();notice('');drawControls();return;}
+      if(!deviceVoice||turn.language!==locale(language())||request||voiceRequest||recorder||recordAttempt)return;
+      const settings=root.WFVoiceLoudness?.markPreferences?.();
+      if(settings&&(!settings.speechEnabled||!settings.speechVolume)){notice(t('readMuted'));return;}
+      stopSpeech();
+      const utterance=new root.SpeechSynthesisUtterance(turn.text);
+      utterance.voice=deviceVoice;utterance.lang=deviceVoice.lang;utterance.volume=settings?.speechVolume??1;
+      const task={turn,kind:'device',utterance,started:false};speech=task;
+      const finish=(failed=false)=>{
+        if(speech!==task)return;
+        speech=null;if(failed)notice(t('readFailed'));drawControls();
+      };
+      utterance.onstart=()=>{if(speech===task){task.started=true;drawControls();}};
+      utterance.onend=()=>finish();utterance.onerror=()=>finish(true);
+      notice('');drawControls();
+      try{synthesis.speak(utterance);}catch{finish(true);}
     }
     async function listenTo(turn){
       if(!current()||!speak||!turn.speechCapability)return;
-      if(speech?.turn===turn){stopSpeech();notice('');drawControls();return;}
+      if(speech?.kind==='mark'&&speech.turn===turn){stopSpeech();notice('');drawControls();return;}
       if(!online()||provider?.voiceConfigured!==true||request||voiceRequest||recorder||recordAttempt)return;
       stopSpeech();
-      const task={turn,controller:new AbortController(),started:false};speech=task;
+      const task={turn,kind:'mark',controller:new AbortController(),started:false};speech=task;
       notice(t('voicePreparing'));drawControls();
       try{
         await speak(turn.speechCapability,{signal:task.controller.signal,onStart:()=>{
@@ -341,16 +442,17 @@
       const pending=[statusRequest,request,voiceRequest];
       statusRequest=null;request=null;voiceRequest=null;
       for(const task of pending)task?.abort();
-      if(!speech?.started)stopSpeech();
+      if(!speech?.started&&speech?.kind!=='device')stopSpeech();
       notice(t('offline'));drawControls();
     }
     function unmount(keepConversation=false){
-      if(!keepConversation){turns.length=0;draft='';attempt=null;}
+      if(!keepConversation){turns.length=0;draft='';attempt=null;modelKey='';}
       if(!ui)return;
       const {dialog}=ui;ui=null;
+      synthesis?.removeEventListener?.('voiceschanged',refreshDeviceVoice);deviceVoice=null;
       viewport?.removeEventListener('resize',fitKeyboard);viewport?.removeEventListener('scroll',fitKeyboard);
       statusRequest?.abort();statusRequest=null;request?.abort();request=null;voiceRequest?.abort();voiceRequest=null;
-      recordAttempt=null;finishRecording(false);stopSpeech();clearClip();provider=null;useWeb=false;useVoice=false;
+      recordAttempt=null;finishRecording(false);stopSpeech();clearClip();provider=null;models=[];useWeb=false;useVoice=false;
       if(dialog.open)dialog.close();dialog.remove();
       if(opener?.isConnected)opener.focus({preventScroll:true});opener=null;
     }
@@ -392,8 +494,16 @@
       }
       conversation.append(suggestions,log);
       const form=el('form',null,'wf-chat-cloud-form');form.addEventListener('submit',ask);
+      const modelField=el('label',null,'wf-chat-cloud-model'),modelSelect=el('select');
+      modelField.hidden=true;modelField.append(el('span',t('model')),modelSelect);
+      modelSelect.addEventListener('change',()=>{
+        if(!current()||busy()||!models.some(item=>item.key===modelSelect.value))return;
+        modelKey=modelSelect.value;drawControls();
+      });
+      const textConsent=el('p',null,'wf-chat-cloud-consent');textConsent.id='wf-chat-cloud-text-consent';textConsent.hidden=true;
       const label=el('label',null,'wf-chat-cloud-question');
       const question=el('textarea');question.maxLength=maxPrompt;question.rows=2;question.dir='auto';question.dataset.wfNativeKeyboard='';question.value=draft;
+      question.setAttribute('aria-describedby',textConsent.id);
       label.append(el('span',t('question')),question);
       question.addEventListener('input',()=>{draft=question.value;drawControls();});
       const webField=el('div',null,'wf-chat-cloud-web-options'),webLabel=el('label',null,'wf-chat-cloud-web'),web=el('input');
@@ -413,23 +523,25 @@
       const preview=el('div',null,'wf-chat-cloud-preview');
       const audio=el('audio');audio.controls=true;audio.preload='metadata';audio.setAttribute('aria-label',t('review'));
       const transcript=button(t('transcribe'),transcribeClip),discard=button(t('discard'),discardClip);
+      const voiceConsent=el('p',null,'wf-chat-cloud-consent');voiceConsent.id='wf-chat-cloud-recording-consent';
+      transcript.setAttribute('aria-describedby',voiceConsent.id);
       if(icon){transcript.prepend(icon('document'));discard.prepend(icon('close'));}
       const reviewActions=el('div',null,'wf-chat-cloud-actions');reviewActions.append(transcript,discard);
-      preview.append(audio,el('p',t('voiceConsent')),reviewActions);voice.append(start,finish,voiceUnavailable,preview);
+      preview.append(audio,voiceConsent,reviewActions);voice.append(start,finish,voiceUnavailable,preview);
       const actions=el('div',null,'wf-chat-cloud-actions'),slot=el('div',null,'wf-chat-cloud-submit-slot');
       const submit=el('button',t('ask'),'wf-chat-cloud-ask');submit.type='submit';
       const stop=button(t('stop'),stopWaiting),retry=button(t('retry'),checkStatus);
       if(icon){submit.prepend(icon('send'));stop.prepend(icon('stop'));retry.prepend(icon('retry'));}
       slot.append(submit,stop);actions.append(slot,retry);
       const feedback=el('p',null,'wf-chat-cloud-feedback');feedback.setAttribute('role','status');
-      form.append(label,webField,voiceField,voice,actions,feedback);dialog.append(header,intro,conversation,form);
-      ui={dialog,question,submit,stop,web,webField,webHint,log,voice,start,finish,preview,audio,transcript,discard,voiceUnavailable,reset:resetButton,retry,feedback,suggestions,copy,voiceField,voiceOption};
+      form.append(modelField,label,textConsent,webField,voiceField,voice,actions,feedback);dialog.append(header,intro,conversation,form);
+      ui={dialog,question,submit,stop,web,webField,webHint,log,voice,start,finish,preview,audio,transcript,discard,voiceUnavailable,reset:resetButton,retry,feedback,suggestions,copy,voiceField,voiceOption,modelField,modelSelect,textConsent,voiceConsent};
       dialog.addEventListener('cancel',event=>{event.preventDefault();close();});
       dialog.addEventListener('close',()=>{if(ui?.dialog===dialog)close();});
       host.append(dialog);dialog.showModal();dismiss.focus({preventScroll:true});
       viewport?.addEventListener('resize',fitKeyboard);viewport?.addEventListener('scroll',fitKeyboard);
       question.addEventListener('focus',fitKeyboard);question.addEventListener('blur',()=>queueMicrotask(fitKeyboard));
-      drawHistory();checkStatus();return true;
+      drawHistory();synthesis?.addEventListener?.('voiceschanged',refreshDeviceVoice);refreshDeviceVoice();checkStatus();return true;
     }
     function shortcut(event){
       if(event.defaultPrevented||event.repeat||!event.ctrlKey||event.altKey||event.shiftKey||event.metaKey||event.key.toLowerCase()!=='i'||!allowed())return;

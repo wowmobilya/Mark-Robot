@@ -5,6 +5,7 @@ import {readFile} from 'node:fs/promises';
 import {createProviderTestDatabase} from '../supabase/testing/provider-fixtures.mjs';
 import {createAssistantActions} from '../supabase/functions/wow-cloud/modules/assistant.mjs';
 import {createAssistantProvider} from '../supabase/functions/wow-cloud/modules/assistant-provider.mjs';
+import {createIndependentBot} from '../supabase/functions/wow-cloud/modules/assistant-independent-provider.mjs';
 import {createChatActions} from '../supabase/functions/wow-cloud/modules/chat.mjs';
 
 test('a monthly assistant report aggregates every cash group before UI pagination and preserves currency and workspace boundaries',async(t)=>{
@@ -118,6 +119,49 @@ test('the general bot and its audio endpoint share durable private receipts and 
   beforeReply=()=>db.query("update public.wow_accounts set permissions=array['chat.view'] where id=$1",[colleague.userId]);
   await rejects(call('botReply',colleague,{...draft,requestId:randomUUID()}),'SESSION_REVOKED');
   assert.equal(sent.length,5);
+
+  const receiptOnly=createAssistantProvider({receiptKey:'ad'.repeat(32)});
+  let googleRequests=0,providerFailed=false;
+  const independentBot=createIndependentBot({enabled:true,geminiKey:'fixture-free-key-not-real',receipts:receiptOnly,
+    fetch:async()=>{
+      googleRequests++;
+      if(providerFailed)return new Response(null,{status:429});
+      return new Response('data: '+JSON.stringify({candidates:[{finishReason:'STOP',content:{parts:[{text:'Google fixture'}]}}]})+'\n\n',
+        {headers:{'Content-Type':'text/event-stream'}});
+    }});
+  const isolated=createAssistantActions({moduleRpc,provider:receiptOnly,independentBot});
+  const ask=(body)=>isolated['assistant.botReply']({actor:employee,body});
+  const switched={...draft,requestId:randomUUID(),modelKey:'gemini-hydrogen'};
+  await rejects(isolated['assistant.botReply']({actor:guest,body:switched}),'ACCESS_DENIED');
+  await rejects(ask({...switched,app_state:{screen:'payroll'}}),'INVALID_ASSISTANT_INPUT');
+  await rejects(ask({...switched,modelKey:'llama'}),'INVALID_ASSISTANT_INPUT');
+  await rejects(ask({...switched,webSearch:true}),'AI_WEB_SEARCH_NOT_CONFIGURED');
+  assert.equal(googleRequests,0);
+  assert.equal((await ask(switched)).answer.text,'Google fixture');
+  assert.equal((await ask(switched)).cached,true);
+  await rejects(ask({...switched,modelKey:'gemini-flash-lite'}),'IDEMPOTENCY_MISMATCH');
+  assert.equal(googleRequests,1);
+  const personalStatus=await isolated['assistant.botStatus']({actor:employee});
+  assert.equal(personalStatus.usedToday,4);
+  assert.equal(personalStatus.provider.defaultModelKey,'gemini-flash-lite');
+  assert.equal((await moduleRpc('wow_assistant_service','status',employee)).usedToday,0);
+  providerFailed=true;
+  for(let attempt=0;attempt<3;attempt++)await rejects(ask({...switched,requestId:randomUUID()}),'AI_PROVIDER_UNAVAILABLE');
+  await rejects(ask({...switched,requestId:randomUUID()}),'AI_CIRCUIT_OPEN');
+  assert.equal(googleRequests,4);
+  await db.query("update public.wow_accounts set permissions=array['assistant.view','chat.view','products.view'] where id=$1",[employee.userId]);
+  const replacement=randomUUID();
+  await db.query('insert into auth.sessions(id,user_id) values($1,$2)',[replacement,employee.userId]);
+  const epoch=(await db.query('select session_version from public.wow_accounts where id=$1',[employee.userId])).rows[0].session_version;
+  await db.query('insert into public.wow_sessions(session_id,account_id,session_version) values($1,$2,$3)',[replacement,employee.userId,epoch]);
+  const actor={...employee,sessionId:replacement};
+  await db.query("insert into public.wow_records(workspace_id,store,record_id,payload,revision,updated_by) values($1,'products','1',$2,1,$3)",
+    [workspace,JSON.stringify({id:1,name:'Fixture object'}),employee.userId]);
+  const spec={mode:'search',source:'products',query:'Fixture'};
+  const work=await call('inspect',actor,spec);
+  const reservation=await moduleRpc('wow_assistant_service','reserve',{...actor,spec,requestId:randomUUID(),
+    requestHash:'f'.repeat(64),fingerprint:work.fingerprint,selected:[1],model:'work-fixture'});
+  assert.equal(reservation.state,'reserved');
 });
 
 test('PostgreSQL scopes evidence, computes exact reports and enforces metering, receipts, revocation and visibility',async(t)=>{

@@ -548,6 +548,17 @@
     ['The dashboard loads drawing tools when you open CAD. You can retry if the first load fails.','تحمّل لوحة التحكم أدوات الرسم عند فتح كاد، ويمكنك إعادة المحاولة إذا انقطع التحميل.','Çizim araçları CAD açıldığında yüklenir. Yükleme başarısız olursa yeniden deneyebilirsiniz.','Les outils de dessin se chargent à l’ouverture de la CAO. Vous pouvez réessayer en cas d’échec.','Инструменты загружаются при открытии CAD. При сбое загрузку можно повторить.']
   ];
   const releases={
+    '458':{
+      main:{
+        intro:['A personal assistant for everyday questions in Mark Chat.','مساعد شخصي للأسئلة اليومية داخل شات مارك.','Mark Sohbet’te günlük sorular için kişisel asistan.','Un assistant personnel pour les questions du quotidien dans Mark Chat.','Личный помощник для повседневных вопросов в Mark Chat.'],
+        entries:[
+          ['Everyday questions','الأسئلة اليومية','Günlük sorular','Questions du quotidien','Повседневные вопросы'],
+          ['Choose an available model. Personal conversations stay separate from company chats.','اختر نموذجًا متاحًا. تبقى المحادثة الشخصية مستقلة عن محادثات الشركة.','Kullanılabilir bir model seçin. Kişisel sohbet şirket sohbetlerinden ayrı kalır.','Choisissez un modèle disponible. La conversation personnelle reste séparée des échanges de l’entreprise.','Выберите доступную модель. Личная беседа отделена от рабочих чатов.'],
+          ['Read and review','قراءة الرد ومراجعة النص','Okuma ve inceleme','Lecture et relecture','Чтение и проверка'],
+          ['Copy an individual answer or read it with an available device voice. If transcription is enabled, review the text before sending.','انسخ ردًا منفردًا أو اقرأه بصوت متاح على جهازك. إذا كان تحويل التسجيل متاحًا، راجع النص قبل إرساله.','Tek bir yanıtı kopyalayın veya uygun cihaz sesiyle dinleyin. Kayıt çözümleme açıksa metni göndermeden önce inceleyin.','Copiez une réponse ou écoutez-la avec une voix disponible sur l’appareil. Si la transcription est activée, relisez le texte avant de l’envoyer.','Скопируйте ответ или прослушайте его голосом устройства. Если доступна расшифровка, проверьте текст перед отправкой.']
+        ]
+      }
+    },
     '457':{
       main:{
         intro:['Company operations and steadier calls in Mark Chat.','عمليات الشركة ومكالمات أكثر ثباتًا في شات مارك.','Mark Sohbet’te şirket operasyonları ve daha kararlı aramalar.','Opérations de l’entreprise et appels plus stables dans Mark Chat.','Операции компании и более стабильные звонки в Mark Chat.'],

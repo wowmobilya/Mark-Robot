@@ -30,6 +30,7 @@ import {createOperationsActions} from './modules/operations.mjs';
 import {createAssistantActions} from './modules/assistant.mjs';
 import {createLabelActions} from './modules/label-translation.mjs';
 import {createAssistantProvider} from './modules/assistant-provider.mjs';
+import {createIndependentBot} from './modules/assistant-independent-provider.mjs';
 import {createOfflineGrantActions} from './modules/offline-grant.mjs';
 import {createStorageMaintenance} from './modules/maintenance.mjs';
 import {createCustomerAuthActions,createCustomerAuthProvider} from './modules/customer-auth.mjs';
@@ -50,6 +51,13 @@ const assistantProvider=createAssistantProvider({
   apiKey:Deno.env.get('OPENAI_API_KEY'),model:Deno.env.get('WOW_AI_MODEL'),
   receiptKey:Deno.env.get('WOW_AI_RECEIPT_KEY'),webSearchEnabled:Deno.env.get('WOW_AI_WEB_SEARCH')==='true',
   transcribeModel:Deno.env.get('WOW_AI_TRANSCRIBE_MODEL')
+});
+const independentBot=createIndependentBot({
+  enabled:Deno.env.get('MARK_DAILY_COPILOT_FREE_TIER')==='true',
+  geminiKey:Deno.env.get('MARK_DAILY_COPILOT_GEMINI_FREE_KEY'),
+  privateAudioKey:Deno.env.get('MARK_DAILY_COPILOT_GEMINI_PRIVATE_AUDIO_KEY'),
+  transcribeEnabled:Deno.env.get('MARK_DAILY_COPILOT_GEMINI_AUDIO')==='true',
+  receipts:assistantProvider
 });
 const cadProvider=createAssistantProvider({
   apiKey:Deno.env.get('MARK_CAD_OPENAI_API_KEY'),model:Deno.env.get('MARK_CAD_OPENAI_MODEL'),
@@ -100,7 +108,7 @@ const moduleActions={...workflow.actions,...createPlatformWorkflowActions(remote
   ...createOperationsActions({...remote,configuration:{aiConfigured:assistantProvider.configured===true}}),...createOperationsReportAction({...remote,readHostResources:createHostResourceReader({
     projectUrl:Deno.env.get('SUPABASE_URL'),secretKey:secretKeys.default||Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
   })}),
-  ...createAssistantActions({moduleRpc:remote.moduleRpc,provider:assistantProvider,cadProvider,companyWorkspace:Deno.env.get('MARK_CAD_COMPANY_WORKSPACE_ID')}),
+  ...createAssistantActions({moduleRpc:remote.moduleRpc,provider:assistantProvider,independentBot,cadProvider,companyWorkspace:Deno.env.get('MARK_CAD_COMPANY_WORKSPACE_ID')}),
   ...createOfflineGrantActions({rpc:remote.rpc,offlineSessionTimes:remote.offlineSessionTimes,origins,permissionKeys:policy.permissionKeys,
     endpoint:(Deno.env.get('SUPABASE_URL')||'').replace(/\/$/,'')+'/functions/v1/wow-cloud',
     signingKey:Deno.env.get('WOW_OFFLINE_OWNER_SIGNING_JWK'),loadSigningKey:remote.offlineSigningKey})};

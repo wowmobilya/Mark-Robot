@@ -5,7 +5,7 @@ const path=require('node:path');
 const {chromium,webkit}=require('playwright');
 const root=path.resolve(__dirname,'..');
 
-async function mount(t,{viewport,lang='en',configured=true,microphone=false,voice=false,reducedMotion='no-preference'}={}){
+async function mount(t,{viewport,lang='en',configured=true,microphone=false,voice=false,deviceSpeech=false,models,defaultModelKey,transcriptionVendor,webSearchConfigured=configured,reducedMotion='no-preference'}={}){
   const engine=process.env.BROWSER_ENGINE==='webkit'?webkit:chromium;
   const browser=await engine.launch(engine===chromium?{executablePath:process.env.CHROMIUM_PATH}:{});
   t.after(()=>browser.close());
@@ -15,10 +15,21 @@ async function mount(t,{viewport,lang='en',configured=true,microphone=false,voic
   await page.goto('https://cloud-bot.test/');
   for(const file of ['mark-night.css','ui-identity.css','modules/chat/styles.css','modules/chat/cloud-bot.css'])await page.addStyleTag({path:path.join(root,file)});
   for(const file of ['modules/files/core.js','modules/chat/core.js','modules/chat/cloud-bot-view.js'])await page.addScriptTag({path:path.join(root,file)});
-  await page.evaluate(({lang,configured,microphone,voice})=>{
+  await page.evaluate(({lang,configured,microphone,voice,deviceSpeech,models,defaultModelKey,transcriptionVendor,webSearchConfigured})=>{
     Object.assign(window,{requests:[],transcriptions:[],failOnce:false,aborted:0,withheld:null,trackStops:0,allowed:true,currentLanguage:lang,
       playbackCalls:[],playbackStopped:0,copied:[]});
     Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>copied.push(text)}});
+    if(deviceSpeech){
+      window.deviceVoices=[{voiceURI:'network-ar',lang:'ar-SY',localService:false,default:true},{voiceURI:'local-en',lang:'en-US',localService:true}];
+      window.deviceReadings=[];window.deviceStops=0;window.deviceMute=false;
+      const synthesis=new EventTarget();
+      synthesis.getVoices=()=>deviceVoices;
+      synthesis.speak=utterance=>{deviceReadings.push({voice:utterance.voice.voiceURI,text:utterance.text,volume:utterance.volume});utterance.onstart();};
+      synthesis.cancel=()=>deviceStops++;
+      Object.defineProperty(window,'speechSynthesis',{configurable:true,value:synthesis});
+      window.SpeechSynthesisUtterance=class {constructor(text){this.text=text;}};
+      window.WFVoiceLoudness={markPreferences:()=>({speechEnabled:!deviceMute,speechVolume:.55})};
+    }
     if(microphone){
       Object.defineProperty(navigator,'mediaDevices',{configurable:true,value:{getUserMedia:async()=>({getTracks:()=>[{stop(){trackStops++;}}]})}});
       window.MediaRecorder=class {
@@ -34,7 +45,7 @@ async function mount(t,{viewport,lang='en',configured=true,microphone=false,voic
     const host=document.querySelector('#host');
     window.panel=WFChatCloudBotView.create({
       host,language:()=>currentLanguage,allowed:()=>allowed,
-      status:async()=>({provider:{configured,webSearchConfigured:configured,transcriptionConfigured:microphone,voiceConfigured:voice}}),
+      status:async()=>({provider:{configured,webSearchConfigured,transcriptionConfigured:microphone,voiceConfigured:voice,models,defaultModelKey,transcriptionVendor}}),
       reply:async(payload,signal)=>{
         requests.push(payload);
         signal.addEventListener('abort',()=>aborted++);
@@ -54,7 +65,7 @@ async function mount(t,{viewport,lang='en',configured=true,microphone=false,voic
       transcribe:async blob=>{transcriptions.push({type:blob.type,bytes:blob.size});return {text:'Transcribed question'};}
     });
     document.querySelector('#trigger').addEventListener('click',()=>panel.open());
-  },{lang,configured,microphone,voice});
+  },{lang,configured,microphone,voice,deviceSpeech,models,defaultModelKey,transcriptionVendor,webSearchConfigured});
   return page;
 }
 
@@ -81,6 +92,7 @@ test('daily questions use the separate drawer, per-turn web search, and safe cit
   assert.equal(await drawer.getByRole('link',{name:'Verified resource',exact:true}).getAttribute('rel'),'noopener noreferrer');
   assert.equal(await drawer.locator('.wf-chat-cloud-citation').getAttribute('href'),'https://example.com/sources');
   assert.equal(await search.isChecked(),false);
+  assert.equal(await page.evaluate(()=>requests.some(item=>Object.hasOwn(item,'modelKey'))),false);
   assert.deepEqual(await page.evaluate(()=>requests.map(({message,webSearch,history})=>({message,webSearch,history}))),[
     {message:'First question',webSearch:false,history:[]},{message:'Check a website',webSearch:true,history:[]}
   ]);
@@ -89,6 +101,8 @@ test('daily questions use the separate drawer, per-turn web search, and safe cit
   assert.equal(await page.evaluate(()=>requests[2].history[2].text),'Check a website');
   await drawer.getByRole('button',{name:'Copy conversation'}).click();
   assert.match(await page.evaluate(()=>copied[0]),/First question[\s\S]*Follow-up/);
+  await drawer.getByRole('button',{name:'Copy answer'}).last().click();
+  assert.equal(await page.evaluate(()=>copied[1]),'Answer <script>plain</script>');
   await page.keyboard.press('Escape');await drawer.waitFor({state:'detached'});
   assert.equal(await page.evaluate(()=>document.activeElement.id),'trigger');
 });
@@ -112,7 +126,8 @@ test('failed replies reuse the attempt ID and stopping a request ignores the lat
 });
 
 test('the compact Arabic drawer reviews a recording and a transcript before asking',async t=>{
-  const page=await mount(t,{viewport:{width:320,height:650},lang:'ar',microphone:true});
+  const page=await mount(t,{viewport:{width:320,height:650},lang:'ar',microphone:true,transcriptionVendor:'google',
+    models:[{key:'gemini-flash-lite',label:'Gemini Flash-Lite',vendor:'google'}]});
   await page.locator('#trigger').click();
   const drawer=page.getByRole('dialog',{name:'مساعد الحياة اليومية'});
   assert.equal(await drawer.evaluate(node=>node.scrollWidth<=node.clientWidth&&getComputedStyle(node).direction==='rtl'),true);
@@ -120,6 +135,10 @@ test('the compact Arabic drawer reviews a recording and a transcript before aski
   await drawer.getByRole('button',{name:'أنهِ التسجيل'}).click();
   const transcribe=drawer.getByRole('button',{name:'حوّل التسجيل إلى نص'});
   await transcribe.waitFor();
+  assert.equal(await drawer.getByRole('combobox',{name:'النموذج السحابي'}).count(),0);
+  const recordingNotice=drawer.locator('#wf-chat-cloud-recording-consent');
+  assert.match(await recordingNotice.innerText(),/يُرسل التسجيل إلى Google/);
+  assert.equal(await recordingNotice.getByRole('link',{name:'شروط Gemini API'}).count(),0);
   assert.equal(await drawer.locator('audio[src^="blob:"]').count(),1);
   assert.equal(await page.evaluate(()=>transcriptions.length),0);
   await transcribe.click();
@@ -130,12 +149,73 @@ test('the compact Arabic drawer reviews a recording and a transcript before aski
   await drawer.getByRole('button',{name:'اسأل مارك'}).click();
   await drawer.getByText('Answer <script>plain</script>').waitFor();
   assert.equal(await page.evaluate(()=>requests[0].message),'Transcribed question');
+  assert.equal(await page.evaluate(()=>requests[0].modelKey),'gemini-flash-lite');
   await drawer.getByRole('button',{name:'سجّل سؤالًا'}).click();
   await drawer.getByRole('button',{name:'أنهِ التسجيل'}).waitFor();
   const tracks=await page.evaluate(()=>trackStops);
   await drawer.getByRole('button',{name:'إغلاق المساعد'}).click();
   await drawer.waitFor({state:'detached'});
   assert.ok(await page.evaluate(()=>trackStops)>tracks);
+});
+
+test('the approved default model is selectable and changing models starts a fresh context boundary',async t=>{
+  const page=await mount(t,{viewport:{width:390,height:844},lang:'ar',webSearchConfigured:false,defaultModelKey:'gemini-flash',models:[
+    {key:'gemini-flash-lite',label:'Gemini Flash-Lite',vendor:'google'},
+    {key:'gemini-flash',label:'Gemini Flash',vendor:'google'}
+  ]});
+  await page.locator('#trigger').click();
+  const drawer=page.getByRole('dialog'),model=drawer.getByRole('combobox',{name:'النموذج السحابي'});
+  const input=drawer.getByRole('textbox',{name:'سؤالك'}),send=drawer.getByRole('button',{name:'اسأل مارك'});
+  await model.waitFor();
+  assert.equal(await model.inputValue(),'gemini-flash');
+  assert.match(await drawer.locator('#wf-chat-cloud-text-consent').innerText(),/Gemini Flash \(Google\)/);
+  assert.equal(await drawer.getByRole('link',{name:'شروط Gemini API'}).count(),1);
+  assert.equal(await drawer.getByRole('checkbox',{name:'ابحث على الإنترنت لهذا السؤال'}).isEnabled(),false);
+  await input.fill('Flash question');await send.click();
+  await drawer.getByText('Answer <script>plain</script>',{exact:true}).waitFor();
+  await model.selectOption('gemini-flash-lite');
+  assert.match(await drawer.locator('#wf-chat-cloud-text-consent').innerText(),/Gemini Flash-Lite \(Google\)/);
+  await input.fill('Flash-Lite question');await send.click();
+  await page.waitForFunction(()=>document.querySelectorAll('.wf-chat-cloud-message[data-role=mark]').length===2);
+  await input.fill('Flash-Lite follow-up');await send.click();
+  await page.waitForFunction(()=>document.querySelectorAll('.wf-chat-cloud-message[data-role=mark]').length===3);
+  await model.selectOption('gemini-flash');
+  await input.fill('Back to Flash');await send.click();
+  await page.waitForFunction(()=>document.querySelectorAll('.wf-chat-cloud-message[data-role=mark]').length===4);
+  const sent=await page.evaluate(()=>requests.map(({modelKey,history})=>({modelKey,context:history.map(item=>item.text)})));
+  assert.deepEqual(sent,[
+    {modelKey:'gemini-flash',context:[]},
+    {modelKey:'gemini-flash-lite',context:[]},
+    {modelKey:'gemini-flash-lite',context:['Flash-Lite question','Answer <script>plain</script>']},
+    {modelKey:'gemini-flash',context:[]}
+  ]);
+});
+
+test('device reading is opt-in, uses only a matching local voice, and stops on close',async t=>{
+  const page=await mount(t,{viewport:{width:390,height:844},lang:'ar',deviceSpeech:true});
+  await page.locator('#trigger').click();
+  const drawer=page.getByRole('dialog'),read=drawer.getByRole('button',{name:'اقرأ الرد بصوت الجهاز'});
+  await drawer.getByRole('textbox').fill('سؤال شخصي');
+  await drawer.getByRole('button',{name:'اسأل مارك'}).click();
+  await drawer.getByText('Answer <script>plain</script>',{exact:true}).waitFor();
+  assert.equal(await read.count(),0);
+  await page.evaluate(()=>{
+    deviceVoices.push({voiceURI:'local-ar',lang:'ar-SY',localService:true});
+    speechSynthesis.dispatchEvent(new Event('voiceschanged'));
+  });
+  await read.waitFor();
+  assert.equal(await page.evaluate(()=>deviceReadings.length),0);
+  await page.evaluate(()=>{deviceMute=true;});
+  await read.click();
+  await drawer.getByText('القراءة الصوتية مكتومة في الإعدادات.').waitFor();
+  assert.equal(await page.evaluate(()=>deviceReadings.length),0);
+  await page.evaluate(()=>{deviceMute=false;});
+  await read.click();
+  await drawer.getByRole('button',{name:'أوقف القراءة'}).waitFor();
+  assert.deepEqual(await page.evaluate(()=>deviceReadings),[{voice:'local-ar',text:'Answer <script>plain</script>',volume:.55}]);
+  assert.equal(await page.evaluate(()=>requests.length),1);
+  await drawer.getByRole('button',{name:'إغلاق المساعد'}).click();
+  assert.equal(await page.evaluate(()=>deviceStops),1);
 });
 
 test('an unconfigured account can write a draft but cannot dispatch it',async t=>{

@@ -37,7 +37,7 @@ dialog.wf-chat-cloud[dir=rtl] {--cloud-slide:-18px;}
 }
 .wf-chat-cloud button svg {inline-size:20px;block-size:20px;flex:none;}
 .wf-chat-cloud button:disabled {opacity:.6;cursor:default;}
-.wf-chat-cloud :is(button,textarea,input,a,[tabindex]):focus-visible {outline:2px solid var(--mark-chat-accent);outline-offset:2px;}
+.wf-chat-cloud :is(button,textarea,input,select,a,[tabindex]):focus-visible {outline:2px solid var(--mark-chat-accent);outline-offset:2px;}
 .wf-chat-cloud-header,.wf-chat-cloud-intro,.wf-chat-cloud-log,.wf-chat-cloud-form,.wf-chat-cloud-suggestions {
   padding-inline-start:max(.85rem,env(safe-area-inset-left,0px));
   padding-inline-end:max(.85rem,env(safe-area-inset-right,0px));
@@ -79,12 +79,21 @@ dialog.wf-chat-cloud[dir=rtl] {--cloud-slide:-18px;}
 .wf-chat-cloud-message a {color:var(--mark-chat-accent);text-decoration:underline;}
 .wf-chat-cloud-message ul a {display:inline-flex;align-items:center;min-block-size:44px;}
 .wf-chat-cloud-citation {margin-inline-start:.2em;font-size:.83em;white-space:nowrap;}
+.wf-chat-cloud-answer-actions {display:flex;align-items:center;flex-wrap:wrap;gap:.35rem;}
 .wf-chat-cloud-form {
   display:grid;align-content:start;flex:0 0 auto;gap:.35rem;max-block-size:65%;min-inline-size:0;
   overflow:auto;overscroll-behavior:contain;padding-block:.65rem max(.65rem,env(safe-area-inset-bottom,0px));
   border-block-start:1px solid var(--cloud-border);
 }
 .wf-chat-cloud-question {display:grid;gap:.25rem;font-size:.85rem;font-weight:650;}
+.wf-chat-cloud-model {display:grid;grid-template-columns:auto minmax(0,1fr);gap:.45rem;align-items:center;font-size:.85rem;font-weight:650;}
+.wf-chat-cloud-model select {
+  min-inline-size:0;inline-size:100%;min-block-size:44px;padding:.45rem .6rem;
+  border:1px solid var(--cloud-border);border-radius:var(--rs,10px);background:var(--cloud-card);color:inherit;
+  font:inherit;font-size:max(1rem,16px);font-weight:400;
+}
+.wf-chat-cloud-consent {color:var(--text2);font-size:.8rem;}
+.wf-chat-cloud-consent a {color:var(--mark-chat-accent);text-decoration:underline;}
 .wf-chat-cloud-question textarea {
   min-inline-size:0;inline-size:100%;min-block-size:48px;max-block-size:20dvh;
   resize:vertical;padding:.55rem .65rem;border:1px solid var(--cloud-border);border-radius:var(--rs,10px);

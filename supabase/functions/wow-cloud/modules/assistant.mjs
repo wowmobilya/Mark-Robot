@@ -15,11 +15,12 @@ const str=(v,n)=>{if(typeof v!=='string'||Array.from(v).length>n)throw badServer
 const recordLabel=v=>/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(v)?v:cleanExcerpt(v);
 const decimal=v=>{if(typeof v!=='string'||!/^[-]?\d{1,40}(?:\.\d{1,24})?$/.test(v))throw badServer();return v;};
 const refIndex=ref=>Number(ref.slice(1));
-const botFields=new Set(['action','requestId','lang','message','history','webSearch']);
+const botFields=new Set(['action','requestId','lang','message','history','webSearch','modelKey']);
 
 function botInput(body){
   if(Object.keys(body).some(key=>!botFields.has(key))||
-      (Object.hasOwn(body,'webSearch')&&typeof body.webSearch!=='boolean'))throw bad();
+      (Object.hasOwn(body,'webSearch')&&typeof body.webSearch!=='boolean')||
+      (Object.hasOwn(body,'modelKey')&&(typeof body.modelKey!=='string'||!/^[a-z0-9-]{1,32}$/.test(body.modelKey))))throw bad();
   const message=cleanExcerpt(short(body.message,1800));
   if(!message)throw bad();
   const webSearch=body.webSearch===true;
@@ -122,7 +123,8 @@ function checkedCadContext(context){
   if(stage!==expected)throw bad();
   return {stage,partCount,missingThickness,missingMaterial,selectedDimensionsMm,view};
 }
-export function createAssistantActions({moduleRpc,provider=createAssistantProvider(),cadProvider,companyWorkspace}){
+export function createAssistantActions({moduleRpc,provider=createAssistantProvider(),independentBot,cadProvider,companyWorkspace}){
+  const bot=independentBot??provider;
   async function call(actor,action,data={}){
     try{return await moduleRpc('wow_assistant_service',action,{...data,...context(actor)});}
     catch(err){
@@ -170,32 +172,37 @@ export function createAssistantActions({moduleRpc,provider=createAssistantProvid
   }
 
   async function botStatus({actor}){
-    const state=await call(actor,'botStatus',{model:provider.model});
-    return {dailyLimit:state.dailyLimit,usedToday:state.usedToday,provider:{configured:provider.configured===true,
-      webSearchConfigured:provider.webSearchConfigured===true,transcriptionConfigured:provider.transcriptionConfigured===true,
+    const state=await call(actor,'botStatus',{model:bot.model});
+    return {dailyLimit:state.dailyLimit,usedToday:state.usedToday,provider:{configured:bot.configured===true,
+      webSearchConfigured:bot.webSearchConfigured===true,transcriptionConfigured:bot.transcriptionConfigured===true,
+      ...(independentBot?{models:bot.models,defaultModelKey:bot.defaultModelKey,
+        transcriptionVendor:bot.transcriptionConfigured?'google':null}:{}),
       lastSuccessAt:state.lastSuccessAt??null}};
   }
   async function botReply({body,actor}){
     const identity=context(actor),requestId=uuid(body.requestId),input=botInput(body);
-    if(!provider.configured||input.webSearch&&!provider.webSearchConfigured){
+    if(!bot.configured||input.webSearch&&!bot.webSearchConfigured){
       await botStatus({actor:identity});
-      throw failure(provider.configured?'AI_WEB_SEARCH_NOT_CONFIGURED':'AI_NOT_CONFIGURED',503);
+      throw failure(bot.configured?'AI_WEB_SEARCH_NOT_CONFIGURED':'AI_NOT_CONFIGURED',503);
     }
-    const requestHash=await hash(['bot-v1',input]);
-    return botResult({identity,requestId,requestHash,mode:'bot',model:provider.model,
-      generate:()=>provider.reply(input),validate:answer=>validateBotAnswer(answer,input.webSearch)});
+    const target=independentBot?.select(body.modelKey);
+    if(independentBot?!target:Object.hasOwn(body,'modelKey'))throw bad();
+    const requestHash=await hash(target?['bot-v2',target.model,input]:['bot-v1',input]);
+    return botResult({identity,requestId,requestHash,mode:'bot',model:target?.model??bot.model,
+      generate:()=>bot.reply(target?{...input,modelKey:target.key}:input),validate:answer=>validateBotAnswer(answer,input.webSearch)});
   }
   async function botTranscribe({body,actor}){
     const identity=context(actor),requestId=uuid(body.requestId),lang=choice(body.lang,langs);
     if(Object.keys(body).some(key=>!['action','requestId','lang','audio'].includes(key)))throw bad();
-    if(!provider.transcriptionConfigured){
+    if(!bot.transcriptionConfigured){
       await botStatus({actor:identity});
       throw failure('AI_TRANSCRIPTION_NOT_CONFIGURED',503);
     }
     const bytes=botAudio(body.audio);
-    const requestHash=await hash(['bot-transcribe-v1',lang,await hashBytes(bytes)]);
-    const result=await botResult({identity,requestId,requestHash,mode:'bot-transcribe',model:provider.transcribeModel,
-      generate:()=>provider.transcribe({bytes,lang}),validate:validateBotTranscript});
+    const audioHash=await hashBytes(bytes);
+    const requestHash=await hash(independentBot?['bot-transcribe-v2',bot.transcribeModel,lang,audioHash]:['bot-transcribe-v1',lang,audioHash]);
+    const result=await botResult({identity,requestId,requestHash,mode:'bot-transcribe',model:bot.transcribeModel,
+      generate:()=>bot.transcribe({bytes,lang}),validate:validateBotTranscript});
     return {requestId,text:result.answer.text,cached:result.cached};
   }
   async function botResult({identity,requestId,requestHash,mode,model,generate,validate}){
