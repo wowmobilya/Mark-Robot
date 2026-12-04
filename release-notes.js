@@ -548,6 +548,22 @@
     ['The dashboard loads drawing tools when you open CAD. You can retry if the first load fails.','تحمّل لوحة التحكم أدوات الرسم عند فتح كاد، ويمكنك إعادة المحاولة إذا انقطع التحميل.','Çizim araçları CAD açıldığında yüklenir. Yükleme başarısız olursa yeniden deneyebilirsiniz.','Les outils de dessin se chargent à l’ouverture de la CAO. Vous pouvez réessayer en cas d’échec.','Инструменты загружаются при открытии CAD. При сбое загрузку можно повторить.']
   ];
   const releases={
+    '476':{
+      main:{
+        intro:['Keep sofa sizes with a better room orientation.','حافظ على قياسات الكنب بتغيير اتجاه التوزيع.','Yerleşim yönünü değiştirerek koltuk ölçülerini koruyun.','Préservez les dimensions avec une meilleure orientation.','Сохраните размеры диванов за счёт ориентации.'],
+        entries:[
+          ['Quarter-turn room layout','توزيع الغرفة بربع دورة','Oda yerleşiminde çeyrek dönüş','Disposition avec quart de tour','Расстановка с поворотом на 90°'],
+          ['Check both orientations against the room margins. Mark suggests turning the suite before resizing it.','يفحص مارك الاتجاهين والمسافة عند الجدران، ويقترح تدوير الطقم قبل تصغير القطع.','İki yönü de duvar boşluklarına göre kontrol edin. Mark küçültmeden önce takımı döndürmeyi önerir.','Vérifiez les deux orientations en tenant compte des murs. Mark propose de tourner l’ensemble avant de le redimensionner.','Проверьте обе ориентации с учётом отступов. Марк предлагает повернуть комплект перед изменением размеров.']
+        ]
+      },
+      admin:{
+        intro:['An improved room footprint check in Mark CAD.','فحص أدق لمساحة الطقم في مارك كاد.','Mark CAD’de daha doğru oda yerleşimi kontrolü.','Vérification améliorée de l’encombrement dans Mark CAD.','Улучшенная проверка габаритов в Марк КАД.'],
+        entries:[
+          ['Full furniture dimensions','الأبعاد الكاملة للقطع','Mobilyaların tam ölçüleri','Dimensions complètes du mobilier','Полные габариты мебели'],
+          ['Room proposals use the full sofa dimensions and can preserve the original parts by turning the arrangement.','تستخدم اقتراحات الغرفة أبعاد الكنب الكاملة، ويمكنها إبقاء القياسات عند تدوير التوزيع.','Oda önerileri koltukların tam ölçülerini kullanır ve yerleşimi döndürerek ölçüleri koruyabilir.','Les propositions utilisent les dimensions complètes et peuvent préserver les mesures en tournant la disposition.','Подгонка учитывает полные габариты и может сохранить размеры поворотом расстановки.']
+        ]
+      }
+    },
     '475':{
       main:{
         intro:['More reliable Mark CAD navigation and faster room fitting.','تنقّل أثبت في مارك كاد وضبط أسرع لمقاسات الغرفة.','Mark CAD’de daha güvenilir gezinme ve daha hızlı oda uyumu.','Navigation Mark CAD plus fiable et ajustement à la pièce plus rapide.','Более стабильная навигация Марк КАД и быстрая подгонка к комнате.'],

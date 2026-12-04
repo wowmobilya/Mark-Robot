@@ -2,7 +2,8 @@ export const curvedSuiteDefaults=Object.freeze({
   three:Object.freeze({width:2840,depth:1280,radius:2650}),
   two:Object.freeze({width:1940,depth:1080,radius:2150}),
   one:Object.freeze({width:1040,depth:970,radius:970}),
-  seatHeight:435,backHeight:365,seatFoam:125,pillows:2,roomGap:750,fabric:'soft',finish:'turkish-walnut',scope:'suite'
+  seatHeight:435,backHeight:365,seatFoam:125,pillows:2,roomGap:750,layoutRotation:0,
+  fabric:'soft',finish:'turkish-walnut',scope:'suite'
 });
 
 const swatches={soft:'#c7a78d',woven:'#88958a',boucle:'#dfd4bf'};
@@ -25,7 +26,7 @@ function unitDimensions(input,seats){
   return {width,depth,radius,edge,rise,radialDepth,seats,angle:2*Math.asin(width/(2*radius))/deg};
 }
 
-function makeUnit(core,t,dimensions,settings,footprintOnly){
+function makeUnit(core,t,dimensions,settings){
   const {width,radius,edge,seats,radialDepth}=dimensions;
   const {seatHeight,backHeight,seatFoam,pillows,fabric,finish}=settings;
   const color=swatches[fabric],seatBase=seatHeight-seatFoam;
@@ -48,8 +49,6 @@ function makeUnit(core,t,dimensions,settings,footprintOnly){
   const tint={top:color,bottom:color};
   const backThickness=radialDepth>=820?170:145;
   const backFrom=radialDepth-backThickness;
-  const addBase=()=>add('base','arcBase',band(8,width-8,8,radialDepth-8,54),105,seatBase-105,{faceColors:tint});
-  if(footprintOnly){addBase();return parts;}
   for(const [column,cx] of [width*.24,width*.76].entries())for(const [row,cy] of [120,radialDepth-135].entries()){
     const x=cx-29,y=pointsY(cx)+cy-29;
     parts.push(core.validatePart({id:'foot-'+column+'-'+row,name:t('sofaFoot'),type:'circle',diameter:58,
@@ -57,7 +56,7 @@ function makeUnit(core,t,dimensions,settings,footprintOnly){
       pose:{origin:[x,y,0],rotation:[0,0,0]}}));
   }
   add('plinth','arcPlinth',band(60,width-60,62,radialDepth-35,20),30,75,{finish,material:t('material_'+finish)});
-  addBase();
+  add('base','arcBase',band(8,width-8,8,radialDepth-8,54),105,seatBase-105,{faceColors:tint});
   add('back-shell','arcBackShell',band(8,width-8,backFrom+26,radialDepth-5,25),seatBase,backHeight+seatFoam,{faceColors:tint});
   const padding=64,interval=(width-2*padding)/seats;
   for(let seat=0;seat<seats;seat++){
@@ -80,25 +79,38 @@ function makeUnit(core,t,dimensions,settings,footprintOnly){
   return parts;
 }
 
-export function buildCurvedSuite(core,t,input=curvedSuiteDefaults){
-  return assembleSuite(core,t,input,false);
-}
-
-// Candidate layouts use the same fitted floor envelopes while skipping foam and hardware.
-function assembleSuite(core,t,input,footprintOnly){
-  const {seatHeight,backHeight,seatFoam,pillows,roomGap,fabric,finish,scope}=input;
+function curvedLayout(input){
+  const {seatHeight,backHeight,seatFoam,pillows,roomGap,fabric,finish,scope,layoutRotation=0}=input;
   bounded(seatHeight,370,550);bounded(backHeight,240,570);bounded(seatFoam,80,170);bounded(roomGap,250,1600);
   if(!Number.isInteger(pillows)||pillows<0||pillows>4||!Object.hasOwn(swatches,fabric)||!finishKeys.has(finish)||
-     !['suite','three','two','one'].includes(scope))throw Error('arcInvalidDimensions');
+     !['suite','three','two','one'].includes(scope)||![0,90].includes(layoutRotation))throw Error('arcInvalidDimensions');
   const used=scope==='suite'?unitKinds:unitKinds.filter(([kind])=>kind===scope);
   const units=Object.fromEntries(used.map(([kind,seats])=>[kind,unitDimensions(input[kind],seats)]));
   const aisle=scope==='suite'?Math.max(1600,units.one.width+roomGap*1.6):0;
   const sides=scope==='suite'?units.three.width/2+roomGap+units.one.depth*.12:0;
   const layout=scope==='suite'?[['three',0,0,0],['two',0,-aisle,180],['one',-sides,-aisle/2,90],['one',sides,-aisle/2,-90]]:[[scope,0,0,0]];
+  return {units,layout:scope==='suite'&&layoutRotation===90?layout.map(([kind,x,y,yaw])=>
+    [kind,-y,x,yaw===180?-90:yaw+90]):layout};
+}
+
+// Nominal envelopes cover the backs, upholstery and supports as well as the base outlines.
+function occupiedFloor({units,layout}){
+  let left=Infinity,right=-Infinity,top=Infinity,bottom=-Infinity;
+  for(const [kind,x,y,yaw] of layout){
+    const {width,depth}=units[kind],half=width/2;
+    const [minX,maxX,minY,maxY]=yaw===0?[x-half,x+half,y,y+depth]:
+      yaw===180?[x-half,x+half,y-depth,y]:yaw===90?[x-depth,x,y-half,y+half]:[x,x+depth,y-half,y+half];
+    left=Math.min(left,minX);right=Math.max(right,maxX);top=Math.min(top,minY);bottom=Math.max(bottom,maxY);
+  }
+  return {left,top,width:right-left,depth:bottom-top};
+}
+
+export function buildCurvedSuite(core,t,input=curvedSuiteDefaults){
+  const arrangement=curvedLayout(input),{units,layout}=arrangement;
   const parts=[],outlineParts=[];
   let offset=0;
   layout.forEach(([kind,x,y,yaw],index)=>{
-    const dimensions=units[kind],unit=makeUnit(core,t,dimensions,input,footprintOnly);
+    const dimensions=units[kind],unit=makeUnit(core,t,dimensions,input);
     const co=Math.cos(yaw*deg),si=Math.sin(yaw*deg);
     const name=t({three:'arcThree',two:'arcTwo',one:'arcOne'}[kind]);
     for(const part of unit){
@@ -111,7 +123,7 @@ function assembleSuite(core,t,input,footprintOnly){
     }
     offset+=dimensions.width+100;
   });
-  return {parts,outlineParts,units};
+  return {parts,outlineParts,units,roomBounds:occupiedFloor(arrangement)};
 }
 
 export function fitCurvedRadius(width,depth,seats){
@@ -143,11 +155,11 @@ export function curvedFloorPlan(core,outlineParts){
   return {polygons,left,top,width:Math.max(...xs)-left,depth:Math.max(...ys)-top};
 }
 
-export function recommendCurvedRoomFit(core,t,settings,room){
+export function recommendCurvedRoomFit(settings,room){
   const {width,depth,clearance}=room;
   bounded(width,1000,20000);bounded(depth,1000,20000);bounded(clearance,0,1500);
   if(settings.scope!=='suite')throw Error('arcInvalidDimensions');
-  const original=assembleSuite(core,t,settings,true);
+  const original=curvedLayout(settings),orientation=settings.layoutRotation??0;
   const scaled=(factor,gap)=>{
     const dimensions=Object.fromEntries(unitKinds.map(([kind,seats])=>{
       if(factor===1)return [kind,settings[kind]];
@@ -164,15 +176,18 @@ export function recommendCurvedRoomFit(core,t,settings,room){
     return {...settings,...dimensions,roomGap:gap};
   };
   function measure(factor,gap){
-    const proposal=scaled(factor,gap);
-    const model=assembleSuite(core,t,proposal,true);
-    const plan=curvedFloorPlan(core,model.outlineParts);
-    const occupiedWidth=Math.ceil(plan.width),occupiedDepth=Math.ceil(plan.depth);
-    return {settings:proposal,occupiedWidth,occupiedDepth,
-      fits:occupiedWidth+clearance*2<=width&&occupiedDepth+clearance*2<=depth};
+    const proposal={...scaled(factor,gap),layoutRotation:orientation};
+    const plan=occupiedFloor(curvedLayout(proposal));
+    const currentWidth=Math.ceil(plan.width),currentDepth=Math.ceil(plan.depth);
+    const fits=(w,d)=>w+clearance*2<=width&&d+clearance*2<=depth;
+    if(!fits(currentWidth,currentDepth)&&fits(currentDepth,currentWidth)){
+      return {settings:{...proposal,layoutRotation:90-orientation},
+        occupiedWidth:currentDepth,occupiedDepth:currentWidth,fits:true};
+    }
+    return {settings:proposal,occupiedWidth:currentWidth,occupiedDepth:currentDepth,fits:fits(currentWidth,currentDepth)};
   }
   const current=measure(1,settings.roomGap);
-  if(current.fits)return {...current,kind:'current'};
+  if(current.fits)return {...current,kind:current.settings.layoutRotation===orientation?'current':'rotate'};
   const sameSize=measure(1,250);
   if(sameSize.fits){
     let best=sameSize,low=250,high=settings.roomGap;

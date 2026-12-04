@@ -2727,9 +2727,17 @@ test('Arabic curved suite proposes room fit and changes dimensions only after ap
   await room.locator('summary').click();
   assert.equal(await room.locator('summary').textContent(),'اضبط الطقم على الغرفة');
   await field(p,'arcFitRoomWidth').fill('5400');
+  const status=room.locator('[role=status]');
+  await field(p,'arcFitRoomDepth').fill('7200');
+  await btn(room,'arcFitFind').click();
+  assert.match(await status.textContent(),/دوّر الطقم/);
+  assert.equal(await field(p,'arcRoomOrientation').inputValue(),'0');
+  await btn(room,'arcFitUse').click();
+  assert.equal(await field(p,'arcRoomOrientation').inputValue(),'90');
+  assert.equal(await field(p,'arc-three-width').inputValue(),'2840');
+  await field(p,'arcRoomOrientation').selectOption('0');
   await field(p,'arcFitRoomDepth').fill('3950');
   await field(p,'arcFitWallClearance').fill('200');
-  const status=room.locator('[role=status]');
   await btn(room,'arcFitFind').click();
   assert.match(await status.textContent(),/مقاسات أصغر/);
   assert.equal(await field(p,'arc-three-width').inputValue(),'2840');
@@ -2740,7 +2748,7 @@ test('Arabic curved suite proposes room fit and changes dimensions only after ap
   await field(p,'arcFitRoomWidth').fill('5400');
   await btn(room,'arcFitFind').click();
   await btn(room,'arcFitUse').click();
-  assert.equal(await field(p,'arc-three-width').inputValue(),'2362');
+  assert.equal(await field(p,'arc-three-width').inputValue(),'2343');
   assert.match(await status.textContent(),/تم اعتماد المقاسات/);
   assert.ok(await dialog.evaluate(node=>node.scrollWidth<=node.clientWidth+1));
 });

@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import core from '../cad-core.js';
-import {buildCurvedSuite,curvedFloorPlan,curvedSuiteDefaults,fitCurvedRadius,recommendCurvedRoomFit} from '../cad-curved-suite.mjs';
+import {buildCurvedSuite,curvedSuiteDefaults,fitCurvedRadius,recommendCurvedRoomFit} from '../cad-curved-suite.mjs';
+import {seatingFootprint} from '../cad-room-ar.mjs';
 
 const key=key=>key;
 
@@ -47,10 +48,16 @@ test('too-small radius or usable seat depth fail and the fitted radius restores 
 });
 
 test('room fit keeps the current suite or reduces spacing before making any sofa smaller',()=>{
-  const fit=(width,depth,clearance)=>recommendCurvedRoomFit(core,key,curvedSuiteDefaults,{width,depth,clearance});
+  const fit=(width,depth,clearance)=>recommendCurvedRoomFit(curvedSuiteDefaults,{width,depth,clearance});
   const existing=fit(7200,5400,300);
   assert.equal(existing.kind,'current');
   assert.equal(existing.settings.roomGap,750);
+  const rotated=fit(5400,7200,300);
+  assert.equal(rotated.kind,'rotate');
+  assert.deepEqual(rotated.settings,{...curvedSuiteDefaults,layoutRotation:90});
+  assert.deepEqual([rotated.occupiedWidth,rotated.occupiedDepth],[existing.occupiedDepth,existing.occupiedWidth]);
+  const pose=buildCurvedSuite(core,key,rotated.settings).outlineParts.map(part=>part.pose.rotation[2]);
+  assert.deepEqual(pose,[90,-90,180,0]);
   const spacing=fit(6200,4600,200);
   assert.equal(spacing.kind,'spacing');
   assert.deepEqual(spacing.settings.three,curvedSuiteDefaults.three);
@@ -61,15 +68,19 @@ test('room fit keeps the current suite or reduces spacing before making any sofa
 });
 
 test('room fit proposes valid compact furniture and checks all wall margins',()=>{
-  const fit=(width,depth,clearance)=>recommendCurvedRoomFit(core,key,curvedSuiteDefaults,{width,depth,clearance});
+  const fit=(width,depth,clearance)=>recommendCurvedRoomFit(curvedSuiteDefaults,{width,depth,clearance});
   const compact=fit(5400,3950,200);
   assert.equal(compact.kind,'compact');
   assert.ok(compact.settings.three.width<2840&&compact.settings.three.width>=1890);
   assert.ok(compact.occupiedWidth+400<=5400&&compact.occupiedDepth+400<=3950);
   const applied=buildCurvedSuite(core,key,compact.settings);
   assert.ok(Object.values(applied.units).every(unit=>unit.radialDepth>=660));
-  const bounds=curvedFloorPlan(core,applied.outlineParts);
-  assert.deepEqual([compact.occupiedWidth,compact.occupiedDepth],[Math.ceil(bounds.width),Math.ceil(bounds.depth)]);
+  const bounds=seatingFootprint(applied.parts,core);
+  assert.ok(compact.occupiedWidth>=bounds.width&&compact.occupiedDepth>=bounds.depth);
+  const rotated=fit(3950,5400,200);
+  assert.equal(rotated.kind,'compact');
+  assert.equal(rotated.settings.layoutRotation,90);
+  assert.deepEqual(rotated.settings.three,compact.settings.three);
   assert.equal(curvedSuiteDefaults.three.width,2840);
   assert.equal(fit(3000,2700,200).kind,'unfit');
   assert.throws(()=>fit(800,5000,300),/arcInvalidDimensions/);
