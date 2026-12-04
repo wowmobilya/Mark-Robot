@@ -548,6 +548,22 @@
     ['The dashboard loads drawing tools when you open CAD. You can retry if the first load fails.','تحمّل لوحة التحكم أدوات الرسم عند فتح كاد، ويمكنك إعادة المحاولة إذا انقطع التحميل.','Çizim araçları CAD açıldığında yüklenir. Yükleme başarısız olursa yeniden deneyebilirsiniz.','Les outils de dessin se chargent à l’ouverture de la CAO. Vous pouvez réessayer en cas d’échec.','Инструменты загружаются при открытии CAD. При сбое загрузку можно повторить.']
   ];
   const releases={
+    '479':{
+      main:{
+        intro:['Return to an open Mark Personal session.','تابع جلسة مارك الشخصي بعد الرجوع للتطبيق.','Açık Mark Kişisel oturumuna dönün.','Reprenez une session Mark Personnel ouverte.','Вернитесь к открытой сессии Марк Личный.'],
+        entries:[
+          ['Keep a finished recording for review','راجع تسجيلك بعد العودة','Biten kaydı incelemek için saklayın','Gardez l’enregistrement terminé pour le vérifier','Проверьте завершённую запись после возврата'],
+          ['Leaving the screen stops the microphone. A finished recording or completed text reply is available when you return to the open session.','عند مغادرة الشاشة يتوقف الميكروفون. يبقى التسجيل المنتهي أو الرد النصي الجاهز متاحاً عند الرجوع للجلسة المفتوحة.','Ekrandan ayrılınca mikrofon durur. Açık oturuma döndüğünüzde biten kayıt veya hazır metin yanıtı görünür.','Le microphone s’arrête en quittant l’écran. Vous retrouvez l’enregistrement terminé ou la réponse écrite en revenant à la session ouverte.','При выходе с экрана микрофон отключается. Завершённая запись или готовый текстовый ответ доступны при возврате к открытой сессии.']
+        ]
+      },
+      admin:{
+        intro:['Employee release update.','تحديث تطبيق الموظف.','Çalışan uygulaması güncellemesi.','Mise à jour de l’application employé.','Обновление приложения для сотрудников.'],
+        entries:[
+          ['Mark Personal session recovery','متابعة جلسة مارك الشخصي','Mark Kişisel oturumuna dönüş','Reprise de session Mark Personnel','Возврат к сессии Марк Личный'],
+          ['The employee app retains its finished recording in the open personal session until it returns to the foreground.','يحتفظ تطبيق الموظف بالتسجيل المنتهي في الجلسة الشخصية المفتوحة عند الرجوع للتطبيق.','Çalışan uygulaması tamamlanan kaydı açık kişisel oturumda tutar.','L’application employé conserve l’enregistrement terminé dans la session personnelle ouverte.','Приложение сотрудника сохраняет завершённую запись в открытой личной сессии.']
+        ]
+      }
+    },
     '478':{
       main:{
         intro:['One download for the curved suite workshop files.','ملفات ورشة الطقم المنحني في تنزيل واحد.','Kavisli takımın atölye dosyaları tek indirmede.','Les fichiers d’atelier du modèle courbe en un téléchargement.','Файлы для мастерской по изогнутому комплекту в одной загрузке.'],

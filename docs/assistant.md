@@ -76,6 +76,8 @@ The adapter requests one JPEG, limits the upstream response and uses `store:fals
 
 The settings screen also provides reading volume, supported device dictation setup and a download of the existing Arabic voice sample. Open-ended replies in the original voice require a separately authorized runtime integration for the exact voice in `mark-voice-profile.js`.
 
+When the screen goes to the background, the personal drawer stops the active microphone and pauses audio. A recording that has already been stopped remains available for review in the open drawer. Returning can display a completed text response from the original request. A recording still needs an explicit transcription action, and closing the drawer clears its in-memory recording.
+
 ## Mark Chat cloud bot rollout
 
 The cloud bot answers general questions for staff. The signed-in account needs `assistant.view` and `chat.view`. The Edge action uses the current authenticated account and PostgreSQL session. Its inputs are the question and up to six recent turns from this bot panel. Explicit web search submits only the current question after standard secret-pattern redaction. Keep company records and private information out of personal questions. A microphone recording is submitted for transcription after an explicit user action, and the returned text can be reviewed before sending it as a question.

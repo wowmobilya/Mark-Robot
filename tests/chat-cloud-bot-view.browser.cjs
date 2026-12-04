@@ -354,6 +354,60 @@ test('the compact Arabic drawer reviews a recording and a transcript before aski
   assert.ok(await page.evaluate(()=>trackStops)>tracks);
 });
 
+test('backgrounding Mark Personal pauses the microphone and keeps a finished clip only in the open session',async t=>{
+  const page=await mount(t,{viewport:{width:360,height:780},lang:'ar',microphone:true});
+  const errors=[];page.on('pageerror',error=>errors.push(error.message));
+  await page.evaluate(()=>{
+    window.fixtureHidden=false;
+    Object.defineProperty(document,'hidden',{configurable:true,get:()=>fixtureHidden});
+    window.markVisibility=value=>{fixtureHidden=value;document.dispatchEvent(new Event('visibilitychange'));};
+    markVisibility(true);markVisibility(false);
+  });
+  await page.locator('#trigger').click();
+  const drawer=page.getByRole('dialog',{name:'مارك الشخصي'}),record=drawer.getByRole('button',{name:'سجّل سؤالًا'});
+  const finish=drawer.getByRole('button',{name:'أنهِ التسجيل'}),clip=drawer.locator('audio[src^="blob:"]');
+  const question=drawer.getByRole('textbox',{name:'سؤالك'});
+  await question.fill('مسودة خاصة');
+  await record.click();await finish.waitFor();
+  const before=await page.evaluate(()=>trackStops);
+  await page.evaluate(()=>{markVisibility(true);markVisibility(false);});
+  assert.ok(await page.evaluate(()=>trackStops)>before);
+  assert.equal(await clip.count(),0);
+  assert.equal(await question.inputValue(),'مسودة خاصة');
+  await drawer.getByText(/توقّف الميكروفون/).waitFor();
+  await record.click();await finish.waitFor();
+  await finish.evaluate(button=>{button.click();markVisibility(true);});
+  await page.evaluate(()=>markVisibility(false));
+  await clip.waitFor();
+  await drawer.getByText(/التسجيل جاهز للمراجعة/).waitFor();
+  assert.deepEqual(await page.evaluate(()=>[requests.length,transcriptions.length]),[0,0]);
+  await drawer.getByRole('button',{name:'إغلاق المساعد'}).click();
+  await drawer.waitFor({state:'detached'});
+  await page.locator('#trigger').click();
+  assert.equal(await question.inputValue(),'');
+  assert.equal(await clip.count(),0);
+  assert.deepEqual(errors,[]);
+});
+
+test('Mark Personal displays the completed reply on return when it arrives in the background',async t=>{
+  const page=await mount(t,{viewport:{width:390,height:844}});
+  await page.locator('#trigger').click();
+  const drawer=page.getByRole('dialog');
+  await drawer.getByRole('textbox').fill('hold');
+  await drawer.getByRole('button',{name:'Ask Mark'}).click();
+  await page.evaluate(()=>{
+    window.fixtureHidden=true;
+    Object.defineProperty(document,'hidden',{configurable:true,get:()=>fixtureHidden});
+    document.dispatchEvent(new Event('visibilitychange'));
+    withheld({answer:{text:'Reply finished during background'}});
+  });
+  await page.waitForFunction(()=>document.querySelector('dialog.wf-chat-cloud')?.dataset.activity==='idle');
+  assert.equal(await drawer.getByText('Reply finished during background').count(),0);
+  await page.evaluate(()=>{fixtureHidden=false;document.dispatchEvent(new Event('visibilitychange'));});
+  await drawer.getByText('Reply finished during background').waitFor();
+  assert.equal(await page.evaluate(()=>requests.length),1);
+});
+
 test('the approved default model is selectable and changing models starts a fresh context boundary',async t=>{
   const page=await mount(t,{viewport:{width:390,height:844},lang:'ar',webSearchConfigured:false,defaultModelKey:'gemini-flash',models:[
     {key:'gemini-flash-lite',label:'Gemini Flash-Lite',vendor:'google'},

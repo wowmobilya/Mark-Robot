@@ -77,6 +77,8 @@
     replying:['مارك يجهّز الرد…','Mark is preparing a reply…','Mark yanıt hazırlıyor…','Mark prépare une réponse…','Марк готовит ответ…'],
     stop:['إيقاف الطلب','Stop request','İsteği durdur','Arrêter la demande','Остановить запрос'],
     canceled:['توقفت متابعة الطلب.','Stopped waiting for the request.','İstek beklemesi durduruldu.','L’attente de la réponse a été interrompue.','Ожидание ответа остановлено.'],
+    micPaused:['توقّف الميكروفون عند مغادرة الشاشة. اضغط زر الميكروفون لتسجيل سؤال جديد.','The microphone stopped when you left the screen. Tap the microphone to record a new question.','Ekrandan ayrıldığınızda mikrofon durdu. Yeni soru kaydetmek için mikrofona dokunun.','Le microphone s’est arrêté en quittant l’écran. Touchez le microphone pour enregistrer une nouvelle question.','Микрофон выключился при выходе с экрана. Нажмите на микрофон, чтобы записать новый вопрос.'],
+    clipPaused:['التسجيل جاهز للمراجعة. اضغط «حوّل التسجيل إلى نص» عند المتابعة.','Your recording is ready to review. Select Transcribe recording when you continue.','Kaydınız incelemeye hazır. Devam ettiğinizde Kaydı yazıya dök seçeneğini seçin.','Votre enregistrement est prêt. Choisissez Transcrire l’enregistrement pour continuer.','Запись готова к проверке. Чтобы продолжить, выберите расшифровку записи.'],
     record:['سجّل سؤالًا','Record a question','Soru kaydet','Enregistrer une question','Записать вопрос'],
     recordStop:['أنهِ التسجيل','Stop recording','Kaydı durdur','Arrêter l’enregistrement','Остановить запись'],
     recordOpening:['بانتظار إذن الميكروفون…','Waiting for microphone permission…','Mikrofon izni bekleniyor…','En attente de l’autorisation du microphone…','Ожидаем разрешение на микрофон…'],
@@ -749,14 +751,15 @@
           stopTracks(stream);clearTimeout(item.timer);
           if(recorder!==item)return;
           recorder=null;
-          if(!current()||origin!==ui||doc.hidden||!item.keep)return;
+          if(!current()||origin!==ui||!item.keep)return;
           const type=(device.mimeType||item.chunks[0]?.type||'').split(';')[0];
           if(!item.bytes||!['audio/webm','audio/mp4','audio/ogg'].includes(type))notice(t('recordFailed'));
           else{
-            const blob=new Blob(item.chunks,{type});clip={blob,url:root.URL.createObjectURL(blob)};notice('');
+            const blob=new Blob(item.chunks,{type});clip={blob,url:root.URL.createObjectURL(blob)};
+            notice(doc.hidden?t('clipPaused'):'');
           }
           drawControls();
-          if(clip)ui.transcript.focus({preventScroll:true});
+          if(clip&&!doc.hidden)ui.transcript.focus({preventScroll:true});
         };
         device.onerror=()=>{if(recorder===item){finishRecording(false);notice(t('recordFailed'));}};
         device.start(250);item.timer=setTimeout(()=>{if(recorder===item)finishRecording(true);},maxRecordingMs);
@@ -783,16 +786,20 @@
     }
     function discardClip(){if(current()&&!voiceRequest){clearClip();notice('');drawControls();ui.question.focus();}}
     function visibilityChanged(){
+      if(!ui)return;
+      if(!current()){unmount();return;}
       if(!doc.hidden){drawControls();return;}
       ui.samplePlayer.pause();
-      if(recordAttempt||recorder)notice('');
+      ui.audio.pause();
+      const micActive=recordAttempt||recorder&&!recorder.keep||dictation||nativeTask?.action==='listen';
       recordAttempt=null;
       endNative(true);
       stopDictation(true);
-      finishRecording(false);
-      if(voiceRequest){voiceRequest.abort();voiceRequest=null;notice(t('canceled'));}
+      if(!recorder?.keep)finishRecording(false);
+      if(voiceRequest){voiceRequest.abort();voiceRequest=null;}
       stopSpeech();
-      clearClip();
+      if(clip)notice(t('clipPaused'));
+      else if(micActive)notice(t('micPaused'));
       drawControls();
     }
     function connectionChanged(){
