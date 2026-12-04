@@ -571,6 +571,15 @@
     ]
   };
   const releases={
+    '499':{
+      main:{
+        intro:['Choose the seat support in the Mark CAD sofa workshop.','اختر دعامة المقعد في ورشة الكنب داخل مارك CAD.','Mark CAD koltuk atölyesinde oturum desteğini seçin.','Choisissez la suspension de l’assise dans l’atelier canapé Mark CAD.','Выберите опору сиденья в мастерской диванов Mark CAD.'],
+        entries:[
+          ['Elastic seat webbing','لاستيك المقعد','Elastik oturum kolonları','Sangles élastiques','Эластичные ленты'],
+          ['Replace the seat panel with crossing straps. Inspect the webbing stage and its net length in metres.','استبدل لوح المقعد بأشرطة متقاطعة. عاين مرحلة اللاستيك واقرأ الطول الصافي بالمتر في كشف الخامات.','Oturum tablası yerine çapraz kolonlar kullanın. Kolon aşamasını ve net metrajı inceleyin.','Remplacez le panneau par des sangles croisées et consultez leur longueur nette en mètres.','Замените щит перекрёстными лентами и проверьте их общую чистую длину в метрах.']
+        ]
+      }
+    },
     '498':{
   "main": {
     "intro": [

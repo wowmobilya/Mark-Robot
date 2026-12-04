@@ -1,5 +1,5 @@
 /* Stage visibility and net material takeoff for the posed solids from MarkCAD's seating generator. */
-const phases=['frame','deck','foam','cover'];
+const phases=['frame','deck','webbing','foam','cover'];
 const locales=['en','ar','tr','fr','ru'];
 const copy={
   references:["Design references","مراجع التصميم","Tasarım kaynakları","Références de conception","Источники дизайна"],
@@ -9,12 +9,14 @@ const copy={
   directions:[
     ['Identify rails and braces by their dimensions and place them in the frame before joining.','طابق أبعاد العوارض والدعامات ورتّبها في الهيكل قبل التثبيت.','Kayıt ve kuşakları ölçülerine göre eşleştirip birleştirmeden önce yerleştirin.','Repérez traverses et renforts par leurs cotes avant assemblage.','Разложите перемычки и распорки каркаса по указанным размерам перед соединением.'],
     ['Position the support panels on the assembled frame and check their bearing surfaces.','ضع ألواح الدعم على الهيكل المجمّع وتحقّق من مواضع ارتكازها.','Destek panellerini iskelete yerleştirin ve oturma yüzeylerini kontrol edin.','Posez les panneaux de support et vérifiez leurs appuis.','Разместите опорные панели на собранном каркасе и проверьте опоры.'],
+    ['Check strip spacing on the seat frame. Net lengths exclude fastening allowances.','تحقّق من تباعد الأشرطة على الهيكل. الأطوال الصافية لا تشمل بدل التثبيت.','Şerit aralıklarını kontrol edin. Net boylara bağlantı payları dahil değildir.','Vérifiez l’espacement des sangles. Les longueurs nettes excluent les réserves de fixation.','Проверьте шаг лент. Чистая длина указана без припусков на крепление.'],
     ['Match the seat and back foam blanks to the model. Verify fit before covering.','طابق قصّات إسفنج المقعد والظهر مع الموديل وجرّب تركيبها قبل التلبيس.','Oturum ve sırt süngerlerini modele göre kontrol edip kaplamadan önce deneyin.','Vérifiez les mousses d’assise et de dossier avant garnissage.','Сверьте заготовки наполнителя сиденья и спинки до обивки.'],
     ['Test the cover on the cushions. Include seam allowances and pattern repeat when laying out the fabric.','جرّب الغطاء على الوسائد وأضف بدل الخياطة وتكرار النقشة عند فرش القماش.','Kılıfı minderlerde deneyin. Kumaşı sererken dikiş ve desen paylarını ekleyin.','Essayez la housse et prévoyez les marges de couture et les raccords de motifs.','Примерьте чехол и учтите припуски на швы и совмещение рисунка.']
   ],
   stages:['Manufacturing stages','مراحل التصنيع','Üretim aşamaları','Étapes de fabrication','Этапы изготовления'],
   frame:['Assemble the frame','تجميع الهيكل','İskeleti birleştir','Assembler le cadre','Сборка каркаса'],
   deck:['Fit support panels','تركيب ألواح الدعم','Destek panellerini tak','Poser les panneaux de support','Монтаж опорных панелей'],
+  webbing:['Elastic seat webbing','أشرطة المقعد المطاطية','Elastik koltuk kolonları','Sangles élastiques d’assise','Эластичные ленты сиденья'],
   foam:['Shape the cushions','قصّ إسفنج الوسائد','Minder süngerini kes','Découper les mousses','Раскрой наполнителя'],
   cover:['Fit the upholstery','تركيب التنجيد','Döşemeyi kapla','Poser le revêtement','Установка обивки'],
   isolate:['Show only this layer','عرض هذه الطبقة فقط','Yalnız bu katmanı göster','Isoler cette couche','Только этот слой'],
@@ -46,6 +48,7 @@ const copy={
 };
 
 function stageOf(part){
+  if(part.finish==='webbing')return 'webbing';
   if(part.finish==='foam')return 'foam';
   if(part.fabrication===false)return 'cover';
   if(/(?:^|-)(?:seatDeck|back|tableTop|tableShelf)(?:-|$)/.test(part.id))return 'deck';
@@ -68,14 +71,18 @@ function perimeter(part,core){
 /** Area is in mm² in MarkCAD. Each unit here also identifies its rate input. */
 export function sofaTakeoff(parts,core){
   const layers=Object.fromEntries(phases.map(phase=>[phase,[]])),rows=new Map();
-  function add(key,material,unit,quantity,count,gauge){
-    const row=rows.get(key)||{key,material,unit,amount:0,count:0,gauge};
+  function add(key,material,unit,quantity,count,gauge,stripWidth){
+    const row=rows.get(key)||{key,material,unit,amount:0,count:0,gauge,...(stripWidth?{stripWidth}:{})};
     row.amount+=quantity;row.count+=count;rows.set(key,row);
   }
   for(const part of parts){
     const phase=stageOf(part),count=part.quantity,area=core.area(part);
     layers[phase].push(part);
-    if(phase==='cover'||phase==='foam'){
+    if(phase==='webbing'){
+      const width=Math.min(part.width,part.height),length=Math.max(part.width,part.height);
+      const stock='webbing:'+JSON.stringify([part.material,width,part.thickness]);
+      add(stock,part.material,'m',length*count/1000,count,part.thickness,width);
+    }else if(phase==='cover'||phase==='foam'){
       const surface=2*area+perimeter(part,core)*part.thickness;
       add('fabric','fabric','m²',surface*count/1e6,count);
       if(phase==='foam')add('foam:'+part.thickness,'foamMaterial','L',area*part.thickness*count/1e6,count,part.thickness);
@@ -182,7 +189,7 @@ export function createSofaWorkshop({document,core,lang,onStage,onNest,references
     doc.head.append(style);doc.body.append(el('small','','Mark Robot · MarkCAD'),el('h1','',t('booklet')));
     for(const id of model.stages){
       const section=el('section'),parts=model.layers[id],i=phases.indexOf(id);
-      section.append(el('h2','',number(i+1)+' · '+t(id)),el('p','',copy.directions[i][locales.indexOf(code)]));
+      section.append(el('h2','',number(model.stages.indexOf(id)+1)+' · '+t(id)),el('p','',copy.directions[i][locales.indexOf(code)]));
       const list=el('table'),head=el('thead'),headRow=el('tr'),body=el('tbody');
       for(const label of ['parts','material','profile'])headRow.append(el('th','',t(label)));
       head.append(headRow);list.append(head,body);
@@ -226,6 +233,7 @@ export function createSofaWorkshop({document,core,lang,onStage,onNest,references
   function number(value,digits=3){return new Intl.NumberFormat(language(),{maximumFractionDigits:digits}).format(value);}
   function name(row){
     const material=['fabric','foamMaterial'].includes(row.material)?t(row.material):row.material;
+    if(row.stripWidth)return material+' · '+number(row.stripWidth)+' × '+number(row.gauge)+' mm';
     return material+(row.gauge?' · '+number(row.gauge)+' mm':'');
   }
   function refreshCost(){

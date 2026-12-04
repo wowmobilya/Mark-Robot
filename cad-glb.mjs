@@ -1,4 +1,4 @@
-import {finishes} from './cad-materials.mjs?v=442';
+import {finishes} from './cad-materials.mjs?v=499';
 import earcut from './vendor/earcut/earcut.mjs';
 import {sketchWorldPoints} from './cad-face-sketch.mjs';
 

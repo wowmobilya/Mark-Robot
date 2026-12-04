@@ -161,7 +161,7 @@
     let surface,board,inspector,takeoff,partList,status,toolsRow,traceActions,recipeBox,projectInput,info,docState,files,unitBox,homeWidth=1,viewHost,viewSwitch;
     let previewShare=54,modelFocus=false,finishCatalog,finishRequest;
     function loadDrawingFinishes(){
-      if(!finishRequest)finishRequest=import(new URL('cad-materials.mjs?v=442',scriptBase))
+      if(!finishRequest)finishRequest=import(new URL('cad-materials.mjs?v=499',scriptBase))
         .then(module=>{finishCatalog=module.finishes;if(alive&&currentView===2)paint();}).catch(()=>{});
     }
     let currentView=2,viewSequence=0,planeDraftActive=false,solidCamera=null,parkedPreview=null;
@@ -1247,7 +1247,7 @@
       function draw(parts){
         const version=++revision;figure.hidden=true;
         if(!parts?.length)return;
-        import(new URL('cad-seating-preview.mjs?v=470',scriptBase)).then(({drawFurnitureThumbnail})=>{
+        import(new URL('cad-seating-preview.mjs?v=499',scriptBase)).then(({drawFurnitureThumbnail})=>{
           if(version!==revision||!figure.isConnected)return;
           drawFurnitureThumbnail(canvas,core,parts);figure.hidden=false;
         }).catch(()=>{});
@@ -1604,7 +1604,7 @@
         const stillCurrent=()=>guard()&&captured===epoch&&control.isConnected;
         if(!stillCurrent())return;
         try{
-          const [movie,geometry]=await Promise.all([import(new URL('cad-assembly-video.mjs?v=426',scriptBase)),import(new URL('cad-seating-preview.mjs?v=470',scriptBase))]);
+          const [movie,geometry]=await Promise.all([import(new URL('cad-assembly-video.mjs?v=426',scriptBase)),import(new URL('cad-seating-preview.mjs?v=499',scriptBase))]);
           if(!stillCurrent())return;
           const parts=getParts().map(p=>({...p,thickness:p.thickness??18})),solid=geometry.createSeatingPreview({element:el('canvas'),core});
           try{solid.setParts(parts);movie.openAssemblyVideo({parts,title:project.name,lang,guard:stillCurrent,dispose:()=>solid.destroy(),makePainter:canvas=>{
@@ -1630,7 +1630,7 @@
         pending=true;
         try{
           const scene=parts();
-          const module=await import(new URL('cad-room-ar.mjs?v=426',scriptBase));
+          const module=await import(new URL('cad-room-ar.mjs?v=499',scriptBase));
           if(!guard()||owner!==epoch||!link.isConnected||link.closest('[hidden]'))return;
           const u=new URL(module.roomUrl(scene,core,scriptBase));
           if(u.origin!==location.origin)throw Error('Invalid viewer origin');
@@ -1896,7 +1896,7 @@
           studio.button.hidden=studio.previewButton.hidden=next!==3;
           if(next===2){studio.cancel();return;}
           try{
-            previewModule??=await import(new URL('cad-seating-preview.mjs?v=470',scriptBase));
+            previewModule??=await import(new URL('cad-seating-preview.mjs?v=499',scriptBase));
             if(!dialog.open||!guard()||mode!==3||lifetime.signal.aborted)return;
             preview??=previewModule.createSeatingPreview({element:canvas,core});
             preview.setParts(lastPreview?.parts||[]);
@@ -2092,7 +2092,7 @@
       const fitButton=btn('fitArrangement',async()=>{
         const owner=epoch;
         try{
-          const {seatingFootprint}=await import(new URL('cad-room-ar.mjs?v=426',scriptBase));
+          const {seatingFootprint}=await import(new URL('cad-room-ar.mjs?v=499',scriptBase));
           if(!dialog.open||owner!==epoch||!guard())return;
           const width=freeWidth.input.valueAsNumber,depth=freeDepth.input.valueAsNumber;
           if(!(width>0&&depth>0)){fitNote.textContent=t('badGeometry');return;}
@@ -2526,7 +2526,9 @@
       layers.input.append(option('all',t('finishedSeating')),option('frame',t('sofaFrame')));
       const timber=field('timberChoice',undefined,'select');
       for(const finish of ['oak','turkish-walnut','american-walnut','plywood'])timber.input.append(option(finish,t('material_'+finish)));
-      settings.append(layers.label);stockSettings.prepend(timber.label);
+      const support=field('seatSupport',undefined,'select');
+      support.input.append(option('plywood',t('plywoodStock')),option('webbing',t('elasticWebbing')));
+      settings.append(layers.label);stockSettings.prepend(timber.label,support.label);
       const profiles=el('fieldset','cad-seating-profiles'),profileGrid=el('div','cad-sheet-settings'),arms={};
       profiles.append(el('legend','',t('armProfiles')),profileGrid);
       for(const side of ['left','right']){
@@ -2544,7 +2546,13 @@
           return [side+'ArmRadius',radius.label.hidden?0:radius.input.valueAsNumber];
         }));
       }
-      const spec=()=>({frameFinish:timber.input.value,fabricPreview:fabric.input.value,throwPillows:Number(pillows.input.value),...armValues(),...Object.fromEntries(Object.entries(inputs).map(([k,input])=>[k,input.tagName==='SELECT'?Number(input.value):input.valueAsNumber])),frameOnly:layers.input.value==='frame'});
+      function spec(){
+        const dimensions=Object.fromEntries(Object.entries(inputs).map(([k,input])=>[k,input.tagName==='SELECT'?Number(input.value):input.valueAsNumber]));
+        // Keep the inactive plywood control intact when switching support types.
+        if(support.input.value==='webbing'&&!(dimensions.deckThickness>=6&&dimensions.deckThickness<=40))dimensions.deckThickness=defaults.deckThickness;
+        return {...dimensions,...armValues(),frameFinish:timber.input.value,seatSupport:support.input.value,
+          fabricPreview:fabric.input.value,throwPillows:Number(pillows.input.value),frameOnly:layers.input.value==='frame'};
+      }
       function furnishedParts(parts,dimensions){
         if(!Object.hasOwn(fabricSwatches,dimensions.fabricPreview)||!Number.isInteger(dimensions.throwPillows)||
            dimensions.throwPillows<0||dimensions.throwPillows>maxPillows)throw Error('badGeometry');
@@ -2695,12 +2703,12 @@
         const current=()=>ticket===previewRequest&&dialog.open&&guard();
         try{
           if(!solid){
-            const module=await import(new URL('cad-seating-preview.mjs?v=470',scriptBase));
+            const module=await import(new URL('cad-seating-preview.mjs?v=499',scriptBase));
             if(!current())return;solid=module.createSeatingPreview({element:previewCanvas,core});
           }
           if(value===5&&!workshop){
             solid.setParts([]);
-            const module=await import(new URL('cad-sofa-workshop.mjs?v=392',scriptBase));
+            const module=await import(new URL('cad-sofa-workshop.mjs?v=499',scriptBase));
             if(!current())return;
             workshop=module.createSofaWorkshop({document,core,lang,references:()=>bookletRefs.values(),onNest:()=>{
               if(dialog.open&&guard()&&cutPieces.length)sheetLayout(cutPieces,{woodOnly:true,draftKey:'sheet:'+key});
@@ -2792,6 +2800,8 @@
       details.addEventListener('toggle',updateCuts);
       function refresh(){
         cancelAnimationFrame(refreshRequest);refreshRequest=0;
+        inputs.deckThickness.disabled=support.input.value==='webbing';
+        inputs.deckThickness.closest('label').hidden=inputs.deckThickness.disabled;
         const dimensions=spec();
         thumbnail.draw(null);drawing.replaceChildren();arrangement.replaceChildren();caption.textContent='';cutPieces=[];foamTotals.textContent='';
         try{
@@ -2803,6 +2813,13 @@
           const woodColors={oak:'#bf9969','turkish-walnut':'#8a633e','american-walnut':'#715040',plywood:'#d5b98b'};
           drawing.style.setProperty('--seating-timber',woodColors[dimensions.frameFinish]);
           for(const m of plan.members)rect(arm+m.x,m.y,m.width,m.depth,'back');
+          if(dimensions.frameOnly&&dimensions.seatSupport==='webbing'){
+            for(const band of pieces.filter(piece=>piece.finish==='webbing')){
+              const shape=svg('rect',{x:x+band.pose.origin[0]*scale,y:y+band.pose.origin[1]*scale,
+                width:band.width*scale,height:band.height*scale,fill:'#786650','fill-opacity':'.78','data-sofa-component':'webbing'});
+              drawing.append(shape);
+            }
+          }
           if(!dimensions.frameOnly){
             for(const piece of pieces.filter(p=>/^(left|right)SofaArm-/.test(p.id))){
               drawing.append(svg('rect',{x:x+(piece.pose.origin[0]-arm)*scale,y,width:piece.height*scale,
@@ -2875,7 +2892,7 @@
           apply3d.disabled=apply.disabled;
           if(apply.disabled)statusLine.textContent=t('tooLarge');
           saveTemplate.disabled=csv.disabled=dxf.disabled=false;
-        }catch(error){cutPieces=[];updateCuts();statusLine.textContent=t(['seatBackClearance','cushionDimensionsInvalid'].includes(error.message)?error.message:'sofaDimensionsInvalid');apply3d.disabled=apply.disabled=saveTemplate.disabled=csv.disabled=dxf.disabled=true;}
+        }catch(error){cutPieces=[];updateCuts();statusLine.textContent=t(['tooLarge','seatBackClearance','cushionDimensionsInvalid'].includes(error.message)?error.message:'sofaDimensionsInvalid');apply3d.disabled=apply.disabled=saveTemplate.disabled=csv.disabled=dxf.disabled=true;}
         updateSolid();
         if(!drag)syncProduction();
       }
@@ -2995,7 +3012,7 @@
         if(!guard())return;
         const modern={...defaults,width:2340,depth:930,seats:3,arm:135,seatDepth:770,chairWidth:890,suiteGap:160,
           coffeeTables:1,sideTables:2,tableClearance:400};
-        const dimensions={...modern,frameFinish:'turkish-walnut',leftArmRadius:42,rightArmRadius:42,
+        const dimensions={...modern,seatSupport:support.input.value,frameFinish:'turkish-walnut',leftArmRadius:42,rightArmRadius:42,
           frameOnly:false,fabricPreview:'soft',throwPillows:2};
         try{buildDraft(dimensions);}catch{statusLine.textContent=t('sofaDimensionsInvalid');return;}
         for(const [name,value] of Object.entries(modern))inputs[name].value=value;
@@ -3025,13 +3042,13 @@
           const saved=JSON.parse(await file.text());
           if(!dialog.open||!guard())return;
           if(saved.format!=='markcad-seating'||saved.version!==1||saved.key!==key)throw Error();
-          const values={deckThickness:18,footHeight:100,seatFoam:125,backFoam:100,frameFinish:'oak',coffeeTables:0,sideTables:0,tableClearance:400,...upholsteryDefaults,...saved.dimensions},keys=[...Object.keys(defaults),'leftArmRadius','rightArmRadius'];
-          if(!keys.every(name=>Number.isFinite(values?.[name]))||typeof values.frameOnly!=='boolean')throw Error();
+          const values={seatSupport:'plywood',deckThickness:18,footHeight:100,seatFoam:125,backFoam:100,frameFinish:'oak',coffeeTables:0,sideTables:0,tableClearance:400,...upholsteryDefaults,...saved.dimensions},keys=[...Object.keys(defaults),'leftArmRadius','rightArmRadius'];
+          if(!keys.every(name=>Number.isFinite(values?.[name]))||typeof values.frameOnly!=='boolean'||!['plywood','webbing'].includes(values.seatSupport))throw Error();
           values.fabricPreview??='standard';values.throwPillows??=0;
           buildDraft(values);
           for(const name of Object.keys(defaults))inputs[name].value=values[name];
           setArm('left',values.leftArmRadius);setArm('right',values.rightArmRadius);
-          timber.input.value=values.frameFinish;
+          timber.input.value=values.frameFinish;support.input.value=values.seatSupport;
           fabric.input.value=values.fabricPreview;pillows.input.value=String(values.throwPillows);
           layers.input.value=values.frameOnly?'frame':'all';
           refresh();
@@ -3792,7 +3809,7 @@
       function buildLibrary(value){
         material.input.replaceChildren();swatches.replaceChildren();
         for(const [key,profile] of Object.entries(library.finishes)){
-          if(key==='custom'&&!customImage)continue;
+          if((key==='custom'&&!customImage)||(key==='webbing'&&part.finish!=='webbing'))continue;
           const label=t('material_'+key);material.input.append(option(key,label));
           const button=el('button','cad-finish-swatch');button.type='button';button.dataset.finishKey=key;
           button.setAttribute('role','radio');button.setAttribute('aria-label',label);button.title=label;
@@ -4373,8 +4390,8 @@
         if(!geometry){
           try{
             [geometry,library,mirrorShader]=await Promise.all([import(new URL('cad-face-sketch.mjs?v=350',scriptBase)),
-              initial===5||pieces.some(piece=>piece.source.finish)?import(new URL('cad-materials.mjs?v=442',scriptBase)):null,
-              pieces.some(piece=>piece.mirror)?import(new URL('cad-seating-preview.mjs?v=470',scriptBase)):null]);
+              initial===5||pieces.some(piece=>piece.source.finish)?import(new URL('cad-materials.mjs?v=499',scriptBase)):null,
+              pieces.some(piece=>piece.mirror)?import(new URL('cad-seating-preview.mjs?v=499',scriptBase)):null]);
           }
           catch{if(panel.isConnected&&sequence===viewSequence){note.textContent=t('previewUnavailable');}return;}
         }
@@ -4402,7 +4419,7 @@
         let file;
         const filename=(part.name||'Mark CAD').replace(/[\\/:*?"<>|]/g,'_');
         if(model){
-          const {makeMaterialGlb}=await import(new URL('cad-glb.mjs?v=442',scriptBase));
+          const {makeMaterialGlb}=await import(new URL('cad-glb.mjs?v=499',scriptBase));
           const key=material.input.value||(core.isMirrorGlass?.(part)?'mirror':part.finish||'oak'),image=tileURL(key);let textureBytes;
           if(image){
             const response=await fetch(image);

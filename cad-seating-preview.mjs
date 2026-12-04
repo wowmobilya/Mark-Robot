@@ -1,9 +1,10 @@
 import {compileFaceMesh,projectScene,projectPoint,partPose,rigidTransform} from './cad-face-sketch.mjs?v=350';
 
+const webbingColor='#4f6459';
 const tones={
   oak:['#bd9665','#966e46'],plywood:['#dcc390','#bd9d65'],
   'american-walnut':['#926c58','#745240'],'turkish-walnut':['#a27b57','#805d42'],
-  foam:['#dfdfb0','#b0ba85'],upholstery:['#a8c5c4','#799e9e']
+  webbing:[webbingColor,'#344b42'],foam:['#dfdfb0','#b0ba85'],upholstery:['#a8c5c4','#799e9e']
 };
 const rgba=(hex)=>{const n=parseInt(hex.slice(1),16);return (255<<24)|((n&255)<<16)|(n&0xff00)|(n>>16);};
 for(const key of Object.keys(tones))tones[key]=tones[key].map(rgba);
@@ -248,8 +249,8 @@ export function createSeatingPreview({element,core}){
       const transform=rigidTransform(pose);
       cadBases.push([[1,0,0],[0,1,0],[0,0,1]].map(v=>mirror(transform.vector(v))));
       const paint=stage===undefined||stage==='full'||stage==='cover';
-      const color=paint&&part.faceColors?.top;
-      const finish=part.finish==='foam'&&(stage==='cover'||color)?'upholstery':
+      const color=(paint&&part.faceColors?.top)||(part.finish==='webbing'&&webbingColor);
+      const finish=part.finish==='webbing'?'twill':part.finish==='foam'&&(stage==='cover'||color)?'upholstery':
         part.finish||(part.fabrication===false?'upholstery':'oak');
       const origin=pose.origin.map((v,i)=>v+(stage?(middle[i]-center[i])*separation:0));
       return {id:part.id,outline:vertices,thickness:part.thickness,finish:finish.replaceAll('-','_'),

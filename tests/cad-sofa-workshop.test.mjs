@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import core from '../cad-core.js';
+import translations from '../cad-copy.js';
 import {sofaTakeoff,stageParts,stageCutProject,sofaCost} from '../cad-sofa-workshop.mjs';
 
 const dimensions={width:2200,depth:880,seats:3,arm:150,seatDepth:740,stock:30,rail:150,opening:470,block:100,frameFinish:'oak'};
@@ -65,4 +66,50 @@ test('unsupplied rates stay unpriced; explicit zero counts; partial estimates an
   assert.deepEqual(sofaCost(rows,new Map([['wood',100]])),{invalid:false,priced:1,total:3,complete:false});
   assert.deepEqual(sofaCost(rows,new Map([['wood',0],['ply',4]])),{invalid:false,priced:2,total:5,complete:true});
   for(const rate of [-1,Infinity,NaN])assert.equal(sofaCost(rows,new Map([['wood',rate]])).invalid,true);
+});
+
+test('optional seat webbing replaces the deck with two soft crossing layers and a net linear takeoff',()=>{
+  const parts=template('sofaAssembly',{seatSupport:'webbing'}).map(core.validatePart);
+  const model=sofaTakeoff(parts,core),bands=model.layers.webbing;
+  assert.deepEqual(model.stages,['frame','deck','webbing','foam','cover']);
+  assert.ok(!parts.some(part=>part.id.startsWith('seatDeck')));
+  assert.ok(bands.every(part=>part.fabrication===false));
+  const longitudinal=bands.filter(part=>part.width===1900),transverse=bands.filter(part=>part.height===880);
+  assert.equal(longitudinal.length,8);
+  assert.equal(transverse.length,17);
+  assert.equal(longitudinal[0].pose.origin[2]+longitudinal[0].thickness,transverse[0].pose.origin[2]);
+  const row=model.rows.find(item=>item.unit==='m');
+  assert.equal(row.unit,'m');
+  near(row.amount,8*1.9+17*0.88);
+  assert.throws(()=>stageCutProject(model,'webbing',core),/emptyDrawing/);
+  assert.deepEqual(template('sofaAssembly',{seatSupport:'plywood'}),template('sofaAssembly'));
+  assert.ok(['frame','deck'].every(stage=>stageCutProject(model,stage,core).parts.every(p=>p.finish!=='webbing')));
+  assert.throws(()=>core.validatePart({...bands[0],type:'circle',diameter:100}),/badGeometry/);
+  assert.throws(()=>core.validatePart({...bands[0],thickness:undefined}),/badGeometry/);
+  assert.equal(core.validatePart({...bands[0],fabrication:true}).fabrication,false);
+  assert.throws(()=>template('sofaFrame',{finish:'webbing',braces:2}),/badGeometry/);
+  const rates=sofaTakeoff([{...bands[0],quantity:2},{...bands[0],height:45,quantity:3}],core).rows;
+  assert.deepEqual(rates.map(r=>[r.stripWidth,r.count]),[[70,2],[45,3]]);
+  near(rates[0].amount,3.8);near(rates[1].amount,5.7);
+  assert.equal(new Set(rates.map(r=>r.key)).size,2);
+  const request={...dimensions,seatSupport:'webbing'};
+  const suggested=core.suggestSeatingDimensions('sofaAssembly',request,{availableWidth:2300,seats:3});
+  const pad=template('sofaAssembly',{...request,...suggested}).find(p=>p.finish==='foam');
+  near(pad.pose.origin[2]+pad.thickness,450);
+  for(const copy of Object.values(translations)){
+    const band=core.template('sofaAssembly',key=>copy[key],request).find(p=>p.finish==='webbing');
+    assert.ok(band.name&&band.name!=='elasticWebbing');assert.equal(band.name,copy.elasticWebbing);
+    assert.equal(band.material,copy.elasticWebbing);
+  }
+});
+
+test('sofa set can mix strip and sheet supports within the editable part budget',()=>{
+  const units=[{name:'A',width:1650,depth:850,backCushionHeight:420},{name:'B',width:1650,depth:850,backCushionHeight:420,seatSupport:'plywood'},
+    {name:'C',width:850,depth:850,backCushionHeight:420}];
+  const pieces=template('sofaSet',{preset:'221',seatSupport:'webbing',units});
+  assert.doesNotThrow(()=>core.validateProject({...core.emptyProject('Set'),parts:pieces}));
+  assert.deepEqual([...new Set(pieces.filter(p=>p.finish==='webbing').map(p=>p.furnitureUnit.name))],['A','C']);
+  assert.deepEqual(pieces.filter(p=>p.id.includes('seatDeck')).map(p=>p.furnitureUnit.name),['B']);
+  const largeUnits=[5000,4300,3000,1500].map((width,i)=>({name:String(i),width,depth:2000,backCushionHeight:420}));
+  assert.throws(()=>template('sofaSet',{preset:'4321',seatSupport:'webbing',units:largeUnits}),/tooLarge/);
 });

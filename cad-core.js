@@ -8,7 +8,7 @@
   'use strict';
   const limits = Object.freeze({parts:256,vertices:128,totalVertices:8192,bytes:2000000,coordinate:1000000});
   const format = 'mark-furniture-cad';
-  const finishes = new Set(['oak','walnut','stone','travertine','american-walnut','turkish-walnut','veined-veneer','striped-veneer','marble-veneer','plywood','foam','mirror','custom']);
+  const finishes = new Set(['oak','walnut','stone','travertine','american-walnut','turkish-walnut','veined-veneer','striped-veneer','marble-veneer','plywood','foam','mirror','webbing','custom']);
   const mirrorGlassLabels=new Set(['consoleMirror','Mirror glass','زجاج المرآة','Ayna camı','Verre miroir','Зеркальное стекло']);
   function isMirrorGlass(part){
     return part.finish==='mirror'||(part.finish===undefined&&part.fabrication===false&&part.thickness===4&&
@@ -402,6 +402,10 @@
     if(p.finish!==undefined){
       if(!finishes.has(p.finish))fail('invalidProject');
       out.finish=p.finish;
+      if(p.finish==='webbing'){
+        if(p.type!=='panel'||out.thickness===undefined)fail('badGeometry');
+        out.fabrication=false;
+      }
       if(p.finish==='custom'){
         const image=p.finishImage;
         if(typeof image!=='string'||image.length>256000||!/^data:image\/jpeg;base64,\/9j\/[a-zA-Z0-9+/]+={0,2}$/.test(image))fail('invalidProject');
@@ -500,7 +504,7 @@
   function sofaFramePlan(dimensions) {
     const {width,depth,stock,rail,braces,finish='oak'}=dimensions||{};
     if(![width,depth,stock,rail].every(Number.isFinite)||width>5000||depth>2000||
-      (finish==='custom'||!finishes.has(finish))||stock<8||stock>50||rail<stock||rail>300||!Number.isInteger(braces)||braces<1||braces>10||
+      (finish==='custom'||finish==='webbing'||!finishes.has(finish))||stock<8||stock>50||rail<stock||rail>300||!Number.isInteger(braces)||braces<1||braces>10||
       width<2*stock+(braces+1)*stock)fail('badGeometry');
     const insideDepth=length(depth-2*stock);
     const clearOpening=(width-(braces+2)*stock)/(braces+1);
@@ -518,6 +522,10 @@
   // One cut occurrence per placed member. The sheet coordinates stay independent
   // of the assembly pose so editing the cutting layout cannot move the furniture.
   // Product references inform starting proportions, then the CAD validator checks the resulting template.
+  const webbingGauge=2;
+  function seatingSupportHeight(spec){
+    return spec.seatSupport==='webbing'?2*webbingGauge:(spec.deckThickness??18);
+  }
   function suggestSeatingDimensions(key,current,{availableWidth,seats}){
     const chair=key==='bergere';
     if(!Number.isFinite(availableWidth)||availableWidth<=0||(!chair&&![2,3].includes(seats)))fail('sizeGuideNoFit');
@@ -529,7 +537,7 @@
     if(margin<50)fail('sizeGuideNoFit');
     const arm=Math.min(reference.arm,Math.floor(margin/5)*5);
     const seatDepth=Math.min(reference.seatDepth,reference.depth-Math.max(140,current.stock+(current.backFoam??100)));
-    const footHeight=450-current.rail-(current.deckThickness??18)-(current.seatFoam??125);
+    const footHeight=450-current.rail-seatingSupportHeight(current)-(current.seatFoam??125);
     const limit=arm/2;
     return {...reference,width,arm,seatDepth,footHeight,leftArmRadius:Math.min(current.leftArmRadius??20,limit),
       rightArmRadius:Math.min(current.rightArmRadius??20,limit)};
@@ -565,7 +573,9 @@
     const braces=Math.max(1,Math.ceil((span-stock)/(opening+stock))-1);
     const plan=sofaFramePlan({width:span,depth,stock,rail,braces});
     if(2*block>plan.insideDepth||block>plan.clearOpening)fail('badGeometry');
-    const pieces=[],seatZ=feet+rail+deck;
+    const support=spec.seatSupport??'plywood';
+    if(!['plywood','webbing'].includes(support))fail('badGeometry');
+    const pieces=[],seatZ=feet+rail+seatingSupportHeight(spec);
     const frameMaterial=frameFinish==='oak'?'frameWood':frameFinish==='plywood'?'plywoodStock':'material_'+frameFinish;
     let sheetX=0, sheetY=0, rowHeight=0;
     function add(label,w,h,thickness,origin,rotation,material=frameMaterial,extra={}){
@@ -593,7 +603,17 @@
     for(const x of legPositions)for(const y of [0,depth-foot]){
       add('sofaFoot',feet,foot,foot,[x+foot,y,0],[0,-90,0]);
     }
-    add('seatDeck',span,depth,deck,[arm,0,feet+rail],[0,0,0],'plywoodStock');
+    if(support==='plywood'){
+      add('seatDeck',span,depth,deck,[arm,0,feet+rail],[0,0,0],'plywoodStock');
+    }else{
+      const footprint={type:'panel',width:span,height:depth,webbing:{width:70,gap:40,axis:'both',endAllowance:0}};
+      for(const strip of webbingLayout(footprint)){
+        const alongX=strip.direction==='x',length=strip.end-strip.start,edge=strip.offset-strip.width/2;
+        const origin=alongX?[arm+strip.start,edge,feet+rail]:[arm+edge,strip.start,feet+rail+webbingGauge];
+        add('elasticWebbing',alongX?length:strip.width,alongX?strip.width:length,webbingGauge,origin,[0,0,0],'elasticWebbing',
+          {finish:'webbing',fabrication:false});
+      }
+    }
     add('back',span,480,stock,[arm,depth,seatZ],[90,0,0]);
     if(spec.frameOnly)return {pieces,plan};
     for(const [side,x] of [['left',0],['right',width-arm]]){
@@ -815,6 +835,7 @@
     for(const table of seatingTables(dimensions)){
       placements.push({...table,pieces:occasionalTable(table.name,t,{finish:dimensions.frameFinish,width:table.width})});
     }
+    if(placements.reduce((count,unit)=>count+unit.pieces.length,0)>limits.parts)fail('tooLarge');
     let cutX=0;
     return placements.flatMap(({name,pieces,x,y=0},unit)=>{
       const offset=cutX;
@@ -831,7 +852,7 @@
     const key=text.replace(/[\s+]/g,'');
     return sofaSetPresets.includes(key)?key:null;
   }
-  function modularSofaSet(t,{preset,units,layout='facing',gap=600}={}){
+  function modularSofaSet(t,{preset,units,layout='facing',gap=600,seatSupport='plywood'}={}){
     const key=normalizeSofaSetPreset(preset);
     if(!key||!Array.isArray(units)||units.length!==key.length||
        !['line','facing','cornerLeft','cornerRight','horseshoe'].includes(layout)||!Number.isFinite(gap)||gap<0||gap>3000)fail('badGeometry');
@@ -847,7 +868,9 @@
       if(name.length>80||names.has(name))fail('setNames');
       names.add(name);
       const pieces=seatingAssembly(t,{width,depth,seats,backCushionHeight,seatDepth:depth-150,arm:seats===1?100:150,
-        stock:30,rail:150,opening:470,block:100,seatFoam:125,backFoam:100,deckThickness:18,footHeight:100}).pieces;
+        stock:30,rail:150,opening:470,block:100,seatFoam:125,backFoam:100,deckThickness:18,footHeight:100,
+        seatSupport:unit.seatSupport??seatSupport}).pieces;
+      if(parts.length+pieces.length>limits.parts)fail('tooLarge');
       const opposing=layout==='facing'&&i>=firstRow,row=opposing?1:0;
       let tx=rowX[row],ty=0,turn=0;
       if(opposing){tx+=width;ty=-gap;turn=180;}

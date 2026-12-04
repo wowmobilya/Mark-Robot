@@ -2165,6 +2165,69 @@ test('seating workbench updates its scaled drawing and suggested cut sizes in la
   assert.equal(await p.locator('svg [data-part-id]').count(),0);
 });
 
+test('seating support renders the woven straps, restores its draft and round-trips portable templates',async t=>{
+  const p=await fixture(t,{width:1100,height:850,language:'ar'});
+  await openSeatingFamily(p,'sofaAssembly');
+  const dialog=p.locator('dialog.cad-seating-workbench[open]'),support=field(dialog,'seatSupport');
+  async function openStock(){
+    await dialog.locator('[data-cad-action=seatingStockTools]').click();
+    await support.waitFor();
+  }
+  await openStock();
+  assert.equal(await support.inputValue(),'plywood');
+  assert.equal(await support.locator('option[value=webbing]').innerText(),'أحزمة المقعد المطاطية');
+  await support.selectOption('webbing');
+  assert.equal(await field(dialog,'deckThickness').isVisible(),false);
+  await field(dialog,'assemblyParts').selectOption('frame');
+  const bands=dialog.locator('[data-sofa-component=webbing]');
+  assert.equal(await bands.count(),25);
+  const orientations=await bands.evaluateAll(nodes=>nodes.map(n=>+n.getAttribute('width')>+n.getAttribute('height')));
+  assert.ok(orientations.includes(true)&&orientations.includes(false));
+  await dialog.locator('[data-cad-action=stepBack]').click();
+  await openSeatingFamily(p,'sofaAssembly');
+  assert.equal(await support.inputValue(),'webbing');
+  assert.equal(await bands.count(),25);
+  await dialog.locator('[data-cad-action=seatingPreview5]').click();
+  const panel=dialog.locator('.cad-sofa-workshop');
+  await panel.locator('[data-stage=webbing]').click();
+  await panel.locator('.cad-workshop-isolate input').check();
+  await p.waitForFunction(()=>document.querySelector('.cad-seating-solid')?.dataset.renderedParts==='25');
+  assert.equal(await panel.locator('[data-stage=webbing]').getAttribute('aria-pressed'),'true');
+  const [saved]=await Promise.all([p.waitForEvent('download'),btn(p,'saveSeatingTemplate').click()]);
+  const template=JSON.parse(await require('node:fs/promises').readFile(await saved.path(),'utf8'));
+  assert.equal(template.dimensions.seatSupport,'webbing');
+  const load=async doc=>dialog.locator('input[type=file]').setInputFiles({name:'sofa.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(doc))});
+  const legacy=structuredClone(template);delete legacy.dimensions.seatSupport;
+  await load(legacy);
+  await p.waitForFunction(()=>document.querySelector('[data-cad-field=seatSupport]').value==='plywood');
+  assert.equal(await bands.count(),0);
+  await load(template);
+  await p.waitForFunction(()=>document.querySelector('[data-cad-field=seatSupport]').value==='webbing');
+  assert.equal(await bands.count(),25);
+  await dialog.locator('[data-cad-action=apply]').click();
+  await dialog.waitFor({state:'hidden'});
+  assert.ok(await p.locator('svg [data-part-id]').count()>=25);
+});
+
+test('seating support checks remaining project capacity before inserting a webbed suite',async t=>{
+  const p=await fixture(t,{width:1100,height:850}),core=require('../cad-core.js');
+  const project=core.emptyProject('Existing project');
+  project.parts=Array.from({length:150},(_,n)=>({id:'board-'+n,name:'Board '+n,type:'panel',width:100,height:100,thickness:18,x:n*110,y:0,quantity:1,material:''}));
+  await p.locator('[data-file=project]').setInputFiles({name:'existing.markcad.json',mimeType:'application/json',buffer:Buffer.from(core.exportProject(project))});
+  await p.waitForFunction(()=>document.querySelectorAll('svg [data-part-id]').length>=150);
+  await openSeatingFamily(p,'seatingSuite');
+  const dialog=p.locator('dialog.cad-seating-workbench[open]'),apply=dialog.locator('[data-cad-action=apply]');
+  await dialog.locator('[data-cad-action=seatingStockTools]').click();
+  const support=field(dialog,'seatSupport');
+  assert.equal(await apply.isEnabled(),true);
+  await support.selectOption('webbing');
+  assert.equal(await apply.isEnabled(),false);
+  assert.equal(await dialog.locator('[data-cad-action=applySeating3d]').isEnabled(),false);
+  assert.match(await dialog.locator('.cad-status').allTextContents().then(lines=>lines.join(' ')),/geometry limits/i);
+  await support.selectOption('plywood');
+  assert.equal(await apply.isEnabled(),true);
+});
+
 test('5D seating workshop isolates real solids and recomputes optional unit prices without adding the model',async t=>{
   const p=await fixture(t,{width:1180,height:840});
   await btn(p,'sofaAssembly').click();

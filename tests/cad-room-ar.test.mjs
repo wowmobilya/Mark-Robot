@@ -98,3 +98,15 @@ test('Quick Look USDZ and tracked placement share floor zero and physical meter 
     assert(Math.abs(original-rotated)<1e-6);
   }
 });
+test('elastic support keeps its textile appearance on the phone and in GLB', async()=>{
+  const {makeMaterialGlb}=await import('../cad-glb.mjs');
+  const strip={id:'strap',type:'panel',width:600,height:70,thickness:2,finish:'webbing',
+    quantity:1,fabrication:false,pose:{origin:[0,0,120],rotation:[0,0,0]}};
+  const solid=room.readHandoff(new URL(roomUrl([strip],core,base)).hash).parts[0];
+  assert.equal(solid.finish,'upholstery');
+  assert.equal(solid.finishColor,'#4f6459');
+  const bytes=Buffer.from(makeMaterialGlb(core.partVertices(strip),2,'webbing'));
+  const file=JSON.parse(bytes.subarray(20,20+bytes.readUInt32LE(12)).toString());
+  const {baseColorFactor:color,roughnessFactor:rough}=file.materials[0].pbrMetallicRoughness;
+  assert.ok(color[1]>color[0]&&color[1]>color[2]);assert.equal(rough,.95);
+});

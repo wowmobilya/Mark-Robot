@@ -28,13 +28,14 @@ export function roomUrl(parts,core,base) {
   for(const part of parts){
     const pose=partPose(part),transform=rigidTransform(pose);
     const basis=[[1,0,0],[0,1,0],[0,0,1]].map(axis=>mirror(transform.vector(axis)));
-    const color=part.finishColor||part.faceColors?.front||null;
+    const strap=part.finish==='webbing';
+    const color=part.finishColor||part.faceColors?.front||(strap?'#4f6459':null);
     const outline=core.partVertices(part),thickness=part.thickness??18,basisIndex=index(bases,basesByKey,basis);
     function append(points,base,depth,finish,tint){
       if(items.length>=256)throw Error('AR_PART_LIMIT');
       items.push([index(outlines,outlinesByKey,points),basisIndex,mirror(transform.point([0,0,base])),depth,finish,tint]);
     }
-    append(outline,0,thickness,part.finish||part.material||(part.fabrication===false?'upholstery':'oak'),
+    append(outline,0,thickness,strap?'upholstery':part.finish||part.material||(part.fabrication===false?'upholstery':'oak'),
       typeof color==='string'&&/^#[a-f0-9]{6}$/i.test(color)?color:null);
     if(!part.foamLayers?.length)continue;
     const xs=outline.map(p=>p[0]),ys=outline.map(p=>p[1]);

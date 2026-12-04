@@ -9,6 +9,7 @@ export const finishes = Object.freeze({
   travertine: {color:'#c7ad93',roughness:.78,tile:[560,560]},
   'marble-veneer': {color:'#d8d5cd',roughness:.32,tile:[620,620]},
   plywood: {color:'#d5b98b',roughness:.68,tile:[50,50],procedural:true},
+  webbing: {color:'#4f6459',roughness:.95,tile:[9,9],procedural:true},
   foam: {color:'#dadeae',roughness:.92,tile:[50,50],procedural:true},
   walnut: {color:'#765039',roughness:.8,tile:[50,50],procedural:true},
   stone: {color:'#b5b3b0',roughness:.8,tile:[50,50],procedural:true},
@@ -46,6 +47,8 @@ export function createMaterialPainter(defs, {prefix,key,image,vertices,width,hei
     const reflectedWindow=node('path',{d:`M${w*.15} 0h${w*.32}l${w*.26} ${h}h-${w*.32}z`,fill:'#eff8fd',opacity:.48});
     pattern.append(node('rect',{width:w,height:h,fill:'url(#'+prefix+'-reflection)'}),reflectedWindow);
     defs.append(reflectedLight);
+  } else if(key==='webbing') {
+    pattern.append(node('path',{d:'M0 2h9 M0 6h9 M2 0v9 M6 0v9',stroke:'#a4b1a8','stroke-width':.5,opacity:.45}));
   } else if(key!=='foam') {
     const path=key==='stone'?'M0 15 17 20 32 11 50 16 M0 37 24 32 50 37':'M0 11 Q15 4 29 10T50 11 M0 30 Q14 24 30 30T50 30';
     pattern.append(node('path',{d:path,fill:'none',stroke:key==='stone'?'#77766e':key==='plywood'?'#9c744a':'#432e23','stroke-width':1.2,opacity:.58}));
