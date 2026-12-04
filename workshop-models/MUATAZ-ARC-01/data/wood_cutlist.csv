@@ -1,0 +1,12 @@
+﻿definition_id,name_ar,material,quantity,stock_x_mm,stock_y_mm,stock_z_mm,actual_profile_file,status
+FRAME_FRONT,عارضة أمامية,proposed_beech,1,2400.0,65.0,150.0,,net_model_bounds_not_saw_allowance_proposed
+FRAME_REAR,عارضة خلفية,proposed_beech,1,2400.0,65.0,150.0,,net_model_bounds_not_saw_allowance_proposed
+FRAME_SIDE_LEFT,عارضة جانبية,proposed_beech,1,65.0,690.0,150.0,,net_model_bounds_not_saw_allowance_proposed
+FRAME_SIDE_RIGHT,عارضة جانبية,proposed_beech,1,65.0,690.0,150.0,,net_model_bounds_not_saw_allowance_proposed
+SEAT_CROSS_RAIL,دعامة عرضية للمقعد,proposed_beech,3,50.0,690.0,95.0,,net_model_bounds_not_saw_allowance_proposed
+BACK_POST,دعامة ظهر رأسية,proposed_beech,4,45.0,60.0,425.0,,net_model_bounds_not_saw_allowance_proposed
+BACK_TOP_RAIL,عارضة أعلى الظهر,proposed_beech,1,2200.0,60.0,45.0,,net_model_bounds_not_saw_allowance_proposed
+ARM_OUTER_RIB_PLY18,ضلع جانبي منحني من الخشب الرقائقي,proposed_birch_plywood_18,2,755.067,455.0,18.0,drawings/dxf/ARM_OUTER_RIB_PLY18.dxf,net_model_bounds_not_saw_allowance_proposed
+ARM_INNER_RIB_PLY18,ضلع جانبي منحني من الخشب الرقائقي,proposed_birch_plywood_18,2,755.067,455.0,18.0,drawings/dxf/ARM_INNER_RIB_PLY18.dxf,net_model_bounds_not_saw_allowance_proposed
+ARM_SPACER,فاصل خشبي بين ضلعي الذراع,proposed_beech,8,92.0,45.0,45.0,,net_model_bounds_not_saw_allowance_proposed
+REAR_CURVED_BRIDGE_PLY18,قوس علوي للظهر والزاويتين,proposed_birch_plywood_18,1,2520.0,195.0,18.0,drawings/dxf/REAR_CURVED_BRIDGE_PLY18.dxf,net_model_bounds_not_saw_allowance_proposed

@@ -6,3 +6,4 @@ tmp/
 !.env.example
 supabase/.temp/
 *.private.jwk
+/workshop-models/

@@ -1,0 +1,30 @@
+﻿panel_id,cad_part_id,name_ar,quantity,cut_dimensions_mm,allowance_mm,seam_id,status,file,seam_allowance_mm,fastening_return_allowance_mm,edge_fold_allowance_mm,negative_ease_percent,zipper_opening_mm
+U02_TOP,U02,وجه علوي,1,1120 × 770,15,U02_TRIAL_PLATE_RING,trial_pattern,docs/patterns/U02_TOP.svg,15,0,0,0,
+U02_BOTTOM,U02,وجه سفلي مع موضع سحاب,1,1120 × 770,15,U02_TRIAL_PLATE_RING,trial_pattern,docs/patterns/U02_BOTTOM.svg,15,0,0,0,700
+U02_BOXING,U02,حزام صندوقي متصل,1,3578.41 × 220,15,U02_TRIAL_PLATE_RING,trial_pattern,docs/patterns/U02_BOXING.svg,15,0,0,0,
+U02_ZIP_REINF,U02,تدعيم فتحة سحاب سفلي مقترح,1,740 × 60,,U02_ZIP_OPENING,prototype_700mm_opening_zip_finish_to_supplier,,15,0,0,,700
+U03_TOP,U03,وجه علوي,1,1120 × 770,15,U03_TRIAL_PLATE_RING,trial_pattern,docs/patterns/U03_TOP.svg,15,0,0,0,
+U03_BOTTOM,U03,وجه سفلي مع موضع سحاب,1,1120 × 770,15,U03_TRIAL_PLATE_RING,trial_pattern,docs/patterns/U03_BOTTOM.svg,15,0,0,0,700
+U03_BOXING,U03,حزام صندوقي متصل,1,3578.41 × 220,15,U03_TRIAL_PLATE_RING,trial_pattern,docs/patterns/U03_BOXING.svg,15,0,0,0,
+U03_ZIP_REINF,U03,تدعيم فتحة سحاب سفلي مقترح,1,740 × 60,,U03_ZIP_OPENING,prototype_700mm_opening_zip_finish_to_supplier,,15,0,0,,700
+N03,N03,لباد حماية المقعد فوق التعليق,1,2390 × 830,20,N03_PERIMETER,trial_flat_panel,docs/patterns/N03_LINING.svg,,0,20,,
+N01,N01,غطاء غبار سفلي بفتحة خدمة,1,2390 × 760,30,N01_PERIMETER,trial_flat_panel,docs/patterns/N01_LINING.svg,,0,30,,
+N02,N02,غطاء فتحة الخدمة السفلي,1,960 × 560,20,N02_SERVICE_EDGE,trial_flat_panel,docs/patterns/N02_LINING.svg,,0,20,,
+U01_OUTER,U01,غلاف خارجي للظهر والذراعين,1,تحدد من عينة الدريبنج,15,PS-U-OUT,proposed_subdivision_requires_draping_not_cut_ready,,15,0,0,,
+U01_CROWN,U01,شريط تاج القوس العلوي,1,تحدد من عينة الدريبنج,15,PS-U-OUT / PS-U-IN,proposed_subdivision_requires_draping_not_cut_ready,,15,0,0,,
+U01_INNER_BACK,U01,لوح ظهر داخلي,1,تحدد من عينة الدريبنج,15,PS-U-IN / PS-U-IL / PS-U-IR,proposed_subdivision_requires_draping_not_cut_ready,,15,0,0,,
+U01_INNER_L,U01,داخل الذراع الأيسر,1,تحدد من عينة الدريبنج,15,PS-U-IN / PS-U-IL,proposed_subdivision_requires_draping_not_cut_ready,,15,0,0,,
+U01_INNER_R,U01,داخل الذراع الأيمن,1,تحدد من عينة الدريبنج,15,PS-U-IN / PS-U-IR,proposed_subdivision_requires_draping_not_cut_ready,,15,0,0,,
+U01_NOSE_L,U01,غطاء نهاية الذراع الأيسر,1,تحدد من عينة الدريبنج,15,PS-U-NL,proposed_subdivision_requires_draping_not_cut_ready,,15,0,0,,
+U01_NOSE_R,U01,غطاء نهاية الذراع الأيمن,1,تحدد من عينة الدريبنج,15,PS-U-NR,proposed_subdivision_requires_draping_not_cut_ready,,15,0,0,,
+U01_RETURN,U01,رجعة تثبيت سفلية,1,تحدد من عينة الدريبنج,15,PS-U-BOT,proposed_subdivision_requires_draping_not_cut_ready,,15,40,0,,
+U04_FRONT,U04,لوح وسادة ظهر FRONT,1,تحدد بالدريبنج على حشوة الظهر,15,SEAM_U04_0,requires_draping,,15,0,0,,
+U04_BACK,U04,لوح وسادة ظهر BACK,1,تحدد بالدريبنج على حشوة الظهر,15,SEAM_U04_0,requires_draping,,15,0,0,,
+U04_BOXING,U04,لوح وسادة ظهر BOXING,1,تحدد بالدريبنج على حشوة الظهر,15,SEAM_U04_0,requires_draping,,15,0,0,,
+U05_FRONT,U05,لوح وسادة ظهر FRONT,1,تحدد بالدريبنج على حشوة الظهر,15,SEAM_U05_0,requires_draping,,15,0,0,,
+U05_BACK,U05,لوح وسادة ظهر BACK,1,تحدد بالدريبنج على حشوة الظهر,15,SEAM_U05_0,requires_draping,,15,0,0,,
+U05_BOXING,U05,لوح وسادة ظهر BOXING,1,تحدد بالدريبنج على حشوة الظهر,15,SEAM_U05_0,requires_draping,,15,0,0,,
+U06_FACE,U06,كسوة الحزام الأمامي FACE,1,تحدد على غلاف U06,15,PS-U06-FACE,requires_draping,,15,0,0,,
+U06_RETURN,U06,كسوة الحزام الأمامي RETURN,1,تحدد على غلاف U06,15,PS-U06-RETURN,requires_draping,,15,40,0,,
+U06_END_L,U06,كسوة الحزام الأمامي END_L,1,تحدد على غلاف U06,15,PS-U06-END_L,requires_draping,,15,0,0,,
+U06_END_R,U06,كسوة الحزام الأمامي END_R,1,تحدد على غلاف U06,15,PS-U06-END_R,requires_draping,,15,0,0,,

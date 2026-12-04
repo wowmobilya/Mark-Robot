@@ -1352,7 +1352,7 @@
       const roomSample=roomArControl(()=>referenceFurniture(category.id==='tv-stand'?'mediaConsole':category.families[0]),notice,sampleLabels[lang]||sampleLabels.en);
       roomSample.dataset.cadAction='categoryRoomAR';
       notice.setAttribute('role','status');
-      const familyNames=['shelf','desk','cabinet','storageStudio','sofaAssembly','milanoDraft','coffeeTable','sideTable','nestingSet','entryConsole','wallMirror'];
+      const familyNames=['shelf','desk','cabinet','storageStudio','sofaAssembly','coffeeTable','sideTable','nestingSet','entryConsole','wallMirror'];
       let library=null,loading=null,selectedItem=null,limit=30,scopedCommand,category=null,originCard=null;
       const commandHost=el('div','cad-catalog-command');
       const close=btn('closeToolPanel',()=>modal.close());
@@ -1489,11 +1489,26 @@
       });
       sizing.prepend(icon('ruler'));smart.prepend(icon('designCommand'));drawFree.prepend(icon('sketcher'));
       manufacture.prepend(icon('modelTree'));
-      seatingActions.append(curved,sizing,smart,drawFree,manufacture);
+      const arcModel=btn('arc01Model',async()=>{
+        if(!beforeAction()||arcModel.disabled||surface.querySelector('.cad-arc01-dialog[open]'))return;
+        const owner=epoch;
+        arcModel.disabled=true;
+        try{
+          const {openArc01}=await import(new URL('cad-arc01.mjs?v=501',scriptBase));
+          await openArc01({host:surface,trigger:arcModel,language:lang,
+            base:new URL('workshop-models/MUATAZ-ARC-01/',scriptBase),
+            allowed:()=>guard()&&owner===epoch,
+            labels:{close:t('closeToolPanel'),stages:t('seatingStages'),prototype:t('arc01Prototype'),
+              package:t('arc01Package'),guide:t('arc01Guide'),image:t('arc01Image')}});
+        }catch{if(guard()&&owner===epoch)notice.textContent=t('previewUnavailable');}
+        finally{arcModel.disabled=false;}
+      });
+      arcModel.prepend(icon('sofa'));
+      seatingActions.append(arcModel,curved,sizing,smart,drawFree,manufacture);
       for(const key of [...familyNames,'bergere','wardrobeCarcass']){
         const family=btn(key==='sofaAssembly'?'seatingQuick':key,()=>{
           if(category){lastFamily=family;family.focus({preventScroll:true});}else modal.close();
-          if(key==='sofaAssembly')openSeatingWorkbench(category?'sofaAssembly':lastSeatingFamily);else if(key==='milanoDraft')openMilanoDraft();else addTemplate(key);});
+          if(key==='sofaAssembly')openSeatingWorkbench(category?'sofaAssembly':lastSeatingFamily);else addTemplate(key);});
         family.dataset.cadAction=key;families.append(family);
         const glyph={entryConsole:'consoleTable',wallMirror:'wallMirror',wardrobeCarcass:'cabinet',bergere:'sofa'}[key];
         if(glyph)family.prepend(icon(glyph));
@@ -2005,29 +2020,6 @@
         rememberForm(dialog,'arcSuite',actions);
         draw();show(2);
       }catch{if(dialog.open){status.textContent=t('previewUnavailable');}}
-    }
-    function openMilanoDraft(){
-      const dialog=el('dialog','cad-sheet-dialog'),heading=el('h3','',t('milanoDraft'));
-      const fields=el('div','cad-properties'),width=field('width',2400,'number'),
-        depth=field('depth',1050,'number'),radius=field('milanoRadius',2150,'number');
-      const note=el('p','',t('milanoReview')),result=el('p','cad-status');
-      result.setAttribute('role','status');
-      const actions=el('div','cad-view-controls'),thumb=furnitureThumbnail('milanoDraft');
-      let pieces=[];
-      function refresh(){
-        try{
-          pieces=core.template('milanoDraft',t,{width:width.input.valueAsNumber,depth:depth.input.valueAsNumber,radius:radius.input.valueAsNumber});
-          const angle=2*Math.asin(width.input.valueAsNumber/(2*radius.input.valueAsNumber))*180/Math.PI;
-          result.textContent=pretty(angle,2)+'°';thumb.draw(pieces);
-        }catch{pieces=[];result.textContent=t('badGeometry');}
-        apply.disabled=!pieces.length;
-      }
-      for(const f of [width,depth,radius]){f.input.min='1';f.input.step='1';f.input.addEventListener('input',refresh);fields.append(f.label);}
-      const apply=btn('apply',()=>{if(pieces.length&&insertTemplate('milanoDraft',{},pieces))dialog.close();},{primary:true});
-      actions.append(apply,btn('cancel',()=>dialog.close()));
-      dialog.append(heading,note,fields,thumb.figure,result,actions);
-      dialog.addEventListener('close',()=>dialog.remove(),{once:true});
-      surface.append(dialog);dialog.showModal();refresh();
     }
     function configureSofaSet(){
       if(!beforeAction())return;

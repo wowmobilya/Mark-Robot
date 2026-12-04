@@ -1,0 +1,3364 @@
+{
+  "schema_version": "1.0",
+  "model_id": "MUATAZ_ARC_01",
+  "revision": "P01",
+  "units": "mm",
+  "route_status": "proposed_prototype_workflow",
+  "manifest_path": "data/manifest.json",
+  "source_files": [
+    "data/manifest.json",
+    "data/bom.json",
+    "data/wood_cutlist.json",
+    "data/procurement_supplement.json",
+    "data/validation.json",
+    "data/structural_geometry_check.json",
+    "data/seams.json"
+  ],
+  "operation_count": 16,
+  "policy_ar": [
+    "المسار تنظيم مقترح للعمل وليس إثباتاً بأن التصنيع أو الاختبارات قد أُنجزت.",
+    "المقاسات والمواد والثقوب والمواضع تسترجع من manifest والتعريفات المرتبطة؛ لا تكرر أرقاماً قابلة للتغير داخل تعليمات العمليات.",
+    "عمليات الفحص الفيزيائي لا تصبح ناجحة بمجرد توفر صورة أو نجاح فحص CAD.",
+    "لا يستنتج استهلاك القماش أو أطوال الشرائط تحت شد أو سماحات الخام من أغلفة العرض أو صناديقها المحيطة."
+  ],
+  "operations": [
+    {
+      "operation_id": "OP01",
+      "title_ar": "مراجعة المقاس والتصميم وتثبيت إصدار النموذج",
+      "depends_on": [],
+      "related_part_ids": [
+        "W01",
+        "W02",
+        "W03",
+        "W04",
+        "W05",
+        "W06",
+        "W07",
+        "W08",
+        "W09",
+        "W10",
+        "W11",
+        "W12",
+        "D01",
+        "D02",
+        "D03",
+        "D04",
+        "D05",
+        "D06",
+        "D07",
+        "D08",
+        "D09",
+        "D10",
+        "D11",
+        "D12",
+        "D13",
+        "D14",
+        "D15",
+        "D16",
+        "D17",
+        "D18",
+        "D19",
+        "D20",
+        "D21",
+        "D22",
+        "P01",
+        "P02",
+        "P03",
+        "P04",
+        "A01",
+        "R01",
+        "H01WL",
+        "H01NL",
+        "H01WR",
+        "H01NR",
+        "A02",
+        "R02",
+        "H02WL",
+        "H02NL",
+        "H02WR",
+        "H02NR",
+        "A03",
+        "R03",
+        "H03WL",
+        "H03NL",
+        "H03WR",
+        "H03NR",
+        "A04",
+        "R04",
+        "H04WL",
+        "H04NL",
+        "H04WR",
+        "H04NR",
+        "A05",
+        "R05",
+        "H05WL",
+        "H05NL",
+        "H05WR",
+        "H05NR",
+        "A06",
+        "R06",
+        "H06WL",
+        "H06NL",
+        "H06WR",
+        "H06NR",
+        "A07",
+        "R07",
+        "H07WL",
+        "H07NL",
+        "H07WR",
+        "H07NR",
+        "A08",
+        "R08",
+        "H08WL",
+        "H08NL",
+        "H08WR",
+        "H08NR",
+        "P05",
+        "D23",
+        "D24",
+        "D25",
+        "D26",
+        "KL1",
+        "VL1",
+        "CL1",
+        "KL2",
+        "VL2",
+        "CL2",
+        "KR1",
+        "VR1",
+        "CR1",
+        "KR2",
+        "VR2",
+        "CR2",
+        "B01",
+        "D27",
+        "D28",
+        "B02",
+        "D29",
+        "D30",
+        "B03",
+        "D31",
+        "D32",
+        "B04",
+        "D33",
+        "D34",
+        "B05",
+        "D35",
+        "D36",
+        "B06",
+        "D37",
+        "D38",
+        "S01",
+        "S02",
+        "S03",
+        "S04",
+        "S05",
+        "S06",
+        "S07",
+        "S08",
+        "S09",
+        "S10",
+        "S11",
+        "S12",
+        "S13",
+        "U01",
+        "Q01",
+        "F01L",
+        "F01B",
+        "F01R",
+        "U02",
+        "Q02",
+        "F02",
+        "U04",
+        "Q04",
+        "F04",
+        "U03",
+        "Q03",
+        "F03",
+        "U05",
+        "Q05",
+        "F05",
+        "U06",
+        "Q06",
+        "F06",
+        "U07",
+        "N03",
+        "N01",
+        "N02",
+        "T01",
+        "T02",
+        "T03"
+      ],
+      "related_definition_ids": [
+        "FRAME_FRONT",
+        "FRAME_REAR",
+        "FRAME_SIDE_LEFT",
+        "FRAME_SIDE_RIGHT",
+        "SEAT_CROSS_RAIL",
+        "BACK_POST",
+        "BACK_TOP_RAIL",
+        "DOWEL_D10_L46",
+        "DOWEL_D10_L40",
+        "ARM_OUTER_RIB_PLY18",
+        "ARM_INNER_RIB_PLY18",
+        "ARM_SPACER",
+        "M6_ROD_L156",
+        "M6_WASHER_14x1p6",
+        "M6_NUT",
+        "REAR_CURVED_BRIDGE_PLY18",
+        "DOWEL_D8_L30",
+        "ARM_L_BRACKET_L",
+        "M5_BOLT_L35",
+        "WOOD_SCREW_5x40",
+        "ARM_L_BRACKET_R",
+        "RECESSED_FOOT_FRONT",
+        "DOWEL_D10_L50",
+        "RECESSED_FOOT_REAR",
+        "WEBBING_LONG_800x80",
+        "WEBBING_CROSS_2340x80",
+        "UPHOLSTERY_01",
+        "PADDING_01",
+        "FOAM_SHELL_L",
+        "FOAM_SHELL_B",
+        "FOAM_SHELL_R",
+        "UPHOLSTERY_02",
+        "PADDING_02",
+        "FOAM_02",
+        "UPHOLSTERY_04",
+        "PADDING_04",
+        "FOAM_04",
+        "UPHOLSTERY_03",
+        "PADDING_03",
+        "FOAM_03",
+        "UPHOLSTERY_05",
+        "PADDING_05",
+        "FOAM_05",
+        "UPHOLSTERY_06",
+        "PADDING_06",
+        "FOAM_06",
+        "UNDERBODY_CLOTH",
+        "SEAT_DECK_FELT",
+        "BOTTOM_DUST_PANEL",
+        "BOTTOM_SERVICE_FLAP",
+        "WALNUT_FRONT_TRIM",
+        "WALNUT_SIDE_TRIM"
+      ],
+      "related_connection_ids": [],
+      "related_stage_ids": [
+        "00_design"
+      ],
+      "machining_feature_refs": [],
+      "input_checks": [
+        {
+          "check_id": "OP01-IN1",
+          "description_ar": "مطابقة طلب العميل مع أبعاد النموذج ومعرّف الإصدار في manifest.",
+          "status": "pending_workshop_confirmation"
+        },
+        {
+          "check_id": "OP01-IN2",
+          "description_ar": "مراجعة ملفات STEP والرسومات وتسجيل التغييرات قبل بدء التشغيل.",
+          "status": "pending_workshop_confirmation"
+        }
+      ],
+      "output_checks": [
+        {
+          "check_id": "OP01-OUT1",
+          "description_ar": "تثبيت إصدار أمر العمل وربط كل قطعة بتعريفها الصحيح.",
+          "status": "pending_workshop_confirmation"
+        },
+        {
+          "check_id": "OP01-OUT2",
+          "description_ar": "توثيق أن اعتماد التصميم لا يساوي نجاح اختبار تحمل أو اعتماد إنتاج.",
+          "status": "pending_workshop_confirmation"
+        }
+      ],
+      "completion_status": "not_executed",
+      "prototype_note_ar": "الإصدار P01 نموذج أولي؛ لا تغيّر أبعاداً منفردة دون إعادة توليد القطع المتأثرة."
+    },
+    {
+      "operation_id": "OP02",
+      "title_ar": "استلام المواد وفحص الخشب وتكييفه",
+      "depends_on": [
+        "OP01"
+      ],
+      "related_part_ids": [
+        "W01",
+        "W02",
+        "W03",
+        "W04",
+        "W05",
+        "W06",
+        "W07",
+        "W08",
+        "W09",
+        "W10",
+        "W11",
+        "W12",
+        "D01",
+        "D02",
+        "D03",
+        "D04",
+        "D05",
+        "D06",
+        "D07",
+        "D08",
+        "D09",
+        "D10",
+        "D11",
+        "D12",
+        "D13",
+        "D14",
+        "D15",
+        "D16",
+        "D17",
+        "D18",
+        "D19",
+        "D20",
+        "D21",
+        "D22",
+        "P01",
+        "P02",
+        "P03",
+        "P04",
+        "A01",
+        "R01",
+        "H01WL",
+        "H01NL",
+        "H01WR",
+        "H01NR",
+        "A02",
+        "R02",
+        "H02WL",
+        "H02NL",
+        "H02WR",
+        "H02NR",
+        "A03",
+        "R03",
+        "H03WL",
+        "H03NL",
+        "H03WR",
+        "H03NR",
+        "A04",
+        "R04",
+        "H04WL",
+        "H04NL",
+        "H04WR",
+        "H04NR",
+        "A05",
+        "R05",
+        "H05WL",
+        "H05NL",
+        "H05WR",
+        "H05NR",
+        "A06",
+        "R06",
+        "H06WL",
+        "H06NL",
+        "H06WR",
+        "H06NR",
+        "A07",
+        "R07",
+        "H07WL",
+        "H07NL",
+        "H07WR",
+        "H07NR",
+        "A08",
+        "R08",
+        "H08WL",
+        "H08NL",
+        "H08WR",
+        "H08NR",
+        "P05",
+        "D23",
+        "D24",
+        "D25",
+        "D26",
+        "KL1",
+        "VL1",
+        "CL1",
+        "KL2",
+        "VL2",
+        "CL2",
+        "KR1",
+        "VR1",
+        "CR1",
+        "KR2",
+        "VR2",
+        "CR2",
+        "B01",
+        "D27",
+        "D28",
+        "B02",
+        "D29",
+        "D30",
+        "B03",
+        "D31",
+        "D32",
+        "B04",
+        "D33",
+        "D34",
+        "B05",
+        "D35",
+        "D36",
+        "B06",
+        "D37",
+        "D38",
+        "S01",
+        "S02",
+        "S03",
+        "S04",
+        "S05",
+        "S06",
+        "S07",
+        "S08",
+        "S09",
+        "S10",
+        "S11",
+        "S12",
+        "S13",
+        "U01",
+        "Q01",
+        "F01L",
+        "F01B",
+        "F01R",
+        "U02",
+        "Q02",
+        "F02",
+        "U04",
+        "Q04",
+        "F04",
+        "U03",
+        "Q03",
+        "F03",
+        "U05",
+        "Q05",
+        "F05",
+        "U06",
+        "Q06",
+        "F06",
+        "U07",
+        "N03",
+        "N01",
+        "N02",
+        "T01",
+        "T02",
+        "T03"
+      ],
+      "related_definition_ids": [
+        "FRAME_FRONT",
+        "FRAME_REAR",
+        "FRAME_SIDE_LEFT",
+        "FRAME_SIDE_RIGHT",
+        "SEAT_CROSS_RAIL",
+        "BACK_POST",
+        "BACK_TOP_RAIL",
+        "DOWEL_D10_L46",
+        "DOWEL_D10_L40",
+        "ARM_OUTER_RIB_PLY18",
+        "ARM_INNER_RIB_PLY18",
+        "ARM_SPACER",
+        "M6_ROD_L156",
+        "M6_WASHER_14x1p6",
+        "M6_NUT",
+        "REAR_CURVED_BRIDGE_PLY18",
+        "DOWEL_D8_L30",
+        "ARM_L_BRACKET_L",
+        "M5_BOLT_L35",
+        "WOOD_SCREW_5x40",
+        "ARM_L_BRACKET_R",
+        "RECESSED_FOOT_FRONT",
+        "DOWEL_D10_L50",
+        "RECESSED_FOOT_REAR",
+        "WEBBING_LONG_800x80",
+        "WEBBING_CROSS_2340x80",
+        "UPHOLSTERY_01",
+        "PADDING_01",
+        "FOAM_SHELL_L",
+        "FOAM_SHELL_B",
+        "FOAM_SHELL_R",
+        "UPHOLSTERY_02",
+        "PADDING_02",
+        "FOAM_02",
+        "UPHOLSTERY_04",
+        "PADDING_04",
+        "FOAM_04",
+        "UPHOLSTERY_03",
+        "PADDING_03",
+        "FOAM_03",
+        "UPHOLSTERY_05",
+        "PADDING_05",
+        "FOAM_05",
+        "UPHOLSTERY_06",
+        "PADDING_06",
+        "FOAM_06",
+        "UNDERBODY_CLOTH",
+        "SEAT_DECK_FELT",
+        "BOTTOM_DUST_PANEL",
+        "BOTTOM_SERVICE_FLAP",
+        "WALNUT_FRONT_TRIM",
+        "WALNUT_SIDE_TRIM"
+      ],
+      "related_connection_ids": [],
+      "related_stage_ids": [
+        "00_design"
+      ],
+      "machining_feature_refs": [],
+      "input_checks": [
+        {
+          "check_id": "OP02-IN1",
+          "description_ar": "مطابقة المادة والسماكة والأصناف مع BOM وملحق الشراء.",
+          "status": "pending_workshop_confirmation"
+        },
+        {
+          "check_id": "OP02-IN2",
+          "description_ar": "فحص استقامة الخشب والعيوب وحالة ألواح الخشب الرقائقي والمواد المرنة.",
+          "status": "pending_workshop_confirmation"
+        }
+      ],
+      "output_checks": [
+        {
+          "check_id": "OP02-OUT1",
+          "description_ar": "تسجيل قياسات رطوبة الخشب وظروف التكييف وفق إجراء المصنع.",
+          "status": "pending_workshop_confirmation"
+        },
+        {
+          "check_id": "OP02-OUT2",
+          "description_ar": "اعتماد المواد المناسبة وتحديد ما يحتاج تجربة أو استبدالاً قبل القص.",
+          "status": "pending_workshop_confirmation"
+        }
+      ],
+      "completion_status": "not_executed",
+      "prototype_note_ar": "لا يحدد النموذج نسبة رطوبة أو مدة تكييف أو مخزوناً؛ يثبتها المصنع بعد القياس."
+    },
+    {
+      "operation_id": "OP03",
+      "title_ar": "قص وتسوية الخشب الصلب وتجهيز القواعد والحواف",
+      "depends_on": [
+        "OP02"
+      ],
+      "related_part_ids": [
+        "W01",
+        "W02",
+        "W03",
+        "W04",
+        "W05",
+        "W06",
+        "W07",
+        "W08",
+        "W09",
+        "W10",
+        "W11",
+        "W12",
+        "A01",
+        "A02",
+        "A03",
+        "A04",
+        "A05",
+        "A06",
+        "A07",
+        "A08",
+        "B01",
+        "B02",
+        "B03",
+        "B04",
+        "B05",
+        "B06",
+        "T01",
+        "T02",
+        "T03"
+      ],
+      "related_definition_ids": [
+        "FRAME_FRONT",
+        "FRAME_REAR",
+        "FRAME_SIDE_LEFT",
+        "FRAME_SIDE_RIGHT",
+        "SEAT_CROSS_RAIL",
+        "BACK_POST",
+        "BACK_TOP_RAIL",
+        "ARM_SPACER",
+        "RECESSED_FOOT_FRONT",
+        "RECESSED_FOOT_REAR",
+        "WALNUT_FRONT_TRIM",
+        "WALNUT_SIDE_TRIM"
+      ],
+      "related_connection_ids": [],
+      "related_stage_ids": [
+        "01_wood_parts"
+      ],
+      "machining_feature_refs": [],
+      "input_checks": [
+        {
+          "check_id": "OP03-IN1",
+          "description_ar": "استخدام الأبعاد المحلية وSTEP الفردي وقائمة القطع، لا الصندوق المحيط المائل للتجميع.",
+          "status": "pending_workshop_confirmation"
+        },
+        {
+          "check_id": "OP03-IN2",
+          "description_ar": "تحديد سماحات التسوية والقطع واتجاه الألياف عملياً قبل تشغيل الخام.",
+          "status": "pending_workshop_confirmation"
+        }
+      ],
+      "output_checks": [
+        {
+          "check_id": "OP03-OUT1",
+          "description_ar": "ترقيم كل نسخة برقم part_id وربطها بتعريف القطعة.",
+          "status": "pending_workshop_confirmation"
+        },
+        {
+          "check_id": "OP03-OUT2",
+          "description_ar": "مراجعة القطع المشكلة للقواعد والحواف مقابل المجسم الفردي والمساقط.",
+          "status": "pending_workshop_confirmation"
+        }
+      ],
+      "completion_status": "not_executed",
+      "prototype_note_ar": "الأبعاد المسجلة صافية للنموذج؛ لا تتضمن سماح منشار أو هدر شراء معتمداً."
+    },
+    {
+      "operation_id": "OP04",
+      "title_ar": "قص محيطات الأضلاع والقوس من الخشب الرقائقي",
+      "depends_on": [
+        "OP02"
+      ],
+      "related_part_ids": [
+        "P01",
+        "P02",
+        "P03",
+        "P04",
+        "P05"
+      ],
+      "related_definition_ids": [
+        "ARM_OUTER_RIB_PLY18",
+        "ARM_INNER_RIB_PLY18",
+        "REAR_CURVED_BRIDGE_PLY18"
+      ],
+      "related_connection_ids": [],
+      "related_stage_ids": [
+        "01_wood_parts"
+      ],
+      "machining_feature_refs": [],
+      "input_checks": [
+        {
+          "check_id": "OP04-IN1",
+          "description_ar": "تحميل DXF الصحيح للضلع الداخلي أو الخارجي أو القوس الخلفي بوحدة mm.",
+          "status": "pending_workshop_confirmation"
+        },
+        {
+          "check_id": "OP04-IN2",
+          "description_ar": "فصل طبقة PROFILE_CUT عن طبقات الحفر والملاحظات.",
+          "status": "pending_workshop_confirmation"
+        }
+      ],
+      "output_checks": [
+        {
+          "check_id": "OP04-OUT1",
+          "description_ar": "مطابقة المحيط الحقيقي وعدد القطع والسماكة مع تعريفات STEP.",
+          "status": "pending_workshop_confirmation"
+        },
+        {
+          "check_id": "OP04-OUT2",
+          "description_ar": "التحقق من عدم استبدال الأضلاع الداخلية بالخارجية لاختلاف ثقوبها.",
+          "status": "pending_workshop_confirmation"
+        }
+      ],
+      "completion_status": "not_executed",
+      "prototype_note_ar": "ملف DXF لا يحتوي تعويض أداة أو مسار CNC؛ يراجع المبرمج خطة التشغيل قبل القص."
+    },
+    {
+      "operation_id": "OP05",
+      "title_ar": "الحفر وتجربة الوصلات الجافة",
+      "depends_on": [
+        "OP03",
+        "OP04"
+      ],
+      "related_part_ids": [
+        "W01",
+        "W02",
+        "W03",
+        "W04",
+        "W05",
+        "W06",
+        "W07",
+        "W08",
+        "W09",
+        "W10",
+        "W11",
+        "W12",
+        "D01",
+        "D02",
+        "D03",
+        "D04",
+        "D05",
+        "D06",
+        "D07",
+        "D08",
+        "D09",
+        "D10",
+        "D11",
+        "D12",
+        "D13",
+        "D14",
+        "D15",
+        "D16",
+        "D17",
+        "D18",
+        "D19",
+        "D20",
+        "D21",
+        "D22",
+        "P01",
+        "P02",
+        "P03",
+        "P04",
+        "A01",
+        "R01",
+        "H01WL",
+        "H01NL",
+        "H01WR",
+        "H01NR",
+        "A02",
+        "R02",
+        "H02WL",
+        "H02NL",
+        "H02WR",
+        "H02NR",
+        "A03",
+        "R03",
+        "H03WL",
+        "H03NL",
+        "H03WR",
+        "H03NR",
+        "A04",
+        "R04",
+        "H04WL",
+        "H04NL",
+        "H04WR",
+        "H04NR",
+        "A05",
+        "R05",
+        "H05WL",
+        "H05NL",
+        "H05WR",
+        "H05NR",
+        "A06",
+        "R06",
+        "H06WL",
+        "H06NL",
+        "H06WR",
+        "H06NR",
+        "A07",
+        "R07",
+        "H07WL",
+        "H07NL",
+        "H07WR",
+        "H07NR",
+        "A08",
+        "R08",
+        "H08WL",
+        "H08NL",
+        "H08WR",
+        "H08NR",
+        "P05",
+        "D23",
+        "D24",
+        "D25",
+        "D26",
+        "KL1",
+        "VL1",
+        "CL1",
+        "KL2",
+        "VL2",
+        "CL2",
+        "KR1",
+        "VR1",
+        "CR1",
+        "KR2",
+        "VR2",
+        "CR2",
+        "B01",
+        "D27",
+        "D28",
+        "B02",
+        "D29",
+        "D30",
+        "B03",
+        "D31",
+        "D32",
+        "B04",
+        "D33",
+        "D34",
+        "B05",
+        "D35",
+        "D36",
+        "B06",
+        "D37",
+        "D38",
+        "T01",
+        "T02",
+        "T03"
+      ],
+      "related_definition_ids": [
+        "FRAME_FRONT",
+        "FRAME_REAR",
+        "FRAME_SIDE_LEFT",
+        "FRAME_SIDE_RIGHT",
+        "SEAT_CROSS_RAIL",
+        "BACK_POST",
+        "BACK_TOP_RAIL",
+        "DOWEL_D10_L46",
+        "DOWEL_D10_L40",
+        "ARM_OUTER_RIB_PLY18",
+        "ARM_INNER_RIB_PLY18",
+        "ARM_SPACER",
+        "M6_ROD_L156",
+        "M6_WASHER_14x1p6",
+        "M6_NUT",
+        "REAR_CURVED_BRIDGE_PLY18",
+        "DOWEL_D8_L30",
+        "ARM_L_BRACKET_L",
+        "M5_BOLT_L35",
+        "WOOD_SCREW_5x40",
+        "ARM_L_BRACKET_R",
+        "RECESSED_FOOT_FRONT",
+        "DOWEL_D10_L50",
+        "RECESSED_FOOT_REAR",
+        "WALNUT_FRONT_TRIM",
+        "WALNUT_SIDE_TRIM"
+      ],
+      "related_connection_ids": [
+        "J_BASE_FRONT_-1_0",
+        "J_BASE_REAR_-1_0",
+        "J_BASE_FRONT_-1_1",
+        "J_BASE_REAR_-1_1",
+        "J_BASE_FRONT_1_0",
+        "J_BASE_REAR_1_0",
+        "J_BASE_FRONT_1_1",
+        "J_BASE_REAR_1_1",
+        "J_CROSS_5_FRONT",
+        "J_CROSS_5_REAR",
+        "J_CROSS_6_FRONT",
+        "J_CROSS_6_REAR",
+        "J_CROSS_7_FRONT",
+        "J_CROSS_7_REAR",
+        "J_POST_8_LOW",
+        "J_POST_8_HIGH",
+        "J_POST_9_LOW",
+        "J_POST_9_HIGH",
+        "J_POST_10_LOW",
+        "J_POST_10_HIGH",
+        "J_POST_11_LOW",
+        "J_POST_11_HIGH",
+        "J_ARM_01",
+        "J_ARM_02",
+        "J_ARM_03",
+        "J_ARM_04",
+        "J_ARM_05",
+        "J_ARM_06",
+        "J_ARM_07",
+        "J_ARM_08",
+        "J_BRIDGE_0",
+        "J_BRIDGE_1",
+        "J_BRIDGE_2",
+        "J_BRIDGE_3",
+        "J_ARM_TO_FRAME_L1",
+        "J_ARM_TO_FRAME_L2",
+        "J_ARM_TO_FRAME_R1",
+        "J_ARM_TO_FRAME_R2",
+        "J_FOOT_B01_0",
+        "J_FOOT_B01_1",
+        "J_FOOT_B02_0",
+        "J_FOOT_B02_1",
+        "J_FOOT_B03_0",
+        "J_FOOT_B03_1",
+        "J_FOOT_B04_0",
+        "J_FOOT_B04_1",
+        "J_FOOT_B05_0",
+        "J_FOOT_B05_1",
+        "J_FOOT_B06_0",
+        "J_FOOT_B06_1"
+      ],
+      "related_stage_ids": [
+        "01_wood_parts",
+        "02_frame"
+      ],
+      "machining_feature_refs": [
+        {
+          "manifest_json_pointer": "/machining_holes/0",
+          "part_id": "W01",
+          "connection_id": "J_BASE_FRONT_-1_0"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/1",
+          "part_id": "W01",
+          "connection_id": "J_BASE_FRONT_-1_1"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/2",
+          "part_id": "W01",
+          "connection_id": "J_BASE_FRONT_1_0"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/3",
+          "part_id": "W01",
+          "connection_id": "J_BASE_FRONT_1_1"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/4",
+          "part_id": "W01",
+          "connection_id": "J_CROSS_5_FRONT"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/5",
+          "part_id": "W01",
+          "connection_id": "J_CROSS_6_FRONT"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/6",
+          "part_id": "W01",
+          "connection_id": "J_CROSS_7_FRONT"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/7",
+          "part_id": "W01",
+          "connection_id": "J_FOOT_B01_0"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/8",
+          "part_id": "W01",
+          "connection_id": "J_FOOT_B01_1"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/9",
+          "part_id": "W01",
+          "connection_id": "J_FOOT_B03_0"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/10",
+          "part_id": "W01",
+          "connection_id": "J_FOOT_B03_1"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/11",
+          "part_id": "W01",
+          "connection_id": "J_FOOT_B05_0"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/12",
+          "part_id": "W01",
+          "connection_id": "J_FOOT_B05_1"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/13",
+          "part_id": "W02",
+          "connection_id": "J_BASE_REAR_-1_0"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/14",
+          "part_id": "W02",
+          "connection_id": "J_BASE_REAR_-1_1"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/15",
+          "part_id": "W02",
+          "connection_id": "J_BASE_REAR_1_0"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/16",
+          "part_id": "W02",
+          "connection_id": "J_BASE_REAR_1_1"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/17",
+          "part_id": "W02",
+          "connection_id": "J_CROSS_5_REAR"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/18",
+          "part_id": "W02",
+          "connection_id": "J_CROSS_6_REAR"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/19",
+          "part_id": "W02",
+          "connection_id": "J_CROSS_7_REAR"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/20",
+          "part_id": "W02",
+          "connection_id": "J_POST_8_LOW"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/21",
+          "part_id": "W02",
+          "connection_id": "J_POST_9_LOW"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/22",
+          "part_id": "W02",
+          "connection_id": "J_POST_10_LOW"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/23",
+          "part_id": "W02",
+          "connection_id": "J_POST_11_LOW"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/24",
+          "part_id": "W02",
+          "connection_id": "J_FOOT_B02_0"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/25",
+          "part_id": "W02",
+          "connection_id": "J_FOOT_B02_1"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/26",
+          "part_id": "W02",
+          "connection_id": "J_FOOT_B04_0"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/27",
+          "part_id": "W02",
+          "connection_id": "J_FOOT_B04_1"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/28",
+          "part_id": "W02",
+          "connection_id": "J_FOOT_B06_0"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/29",
+          "part_id": "W02",
+          "connection_id": "J_FOOT_B06_1"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/30",
+          "part_id": "W03",
+          "connection_id": "J_BASE_FRONT_-1_0"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/31",
+          "part_id": "W03",
+          "connection_id": "J_BASE_REAR_-1_0"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/32",
+          "part_id": "W03",
+          "connection_id": "J_BASE_FRONT_-1_1"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/33",
+          "part_id": "W03",
+          "connection_id": "J_BASE_REAR_-1_1"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/34",
+          "part_id": "W03",
+          "connection_id": "J_ARM_TO_FRAME_L1"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/35",
+          "part_id": "W03",
+          "connection_id": "J_ARM_TO_FRAME_L2"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/36",
+          "part_id": "W04",
+          "connection_id": "J_BASE_FRONT_1_0"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/37",
+          "part_id": "W04",
+          "connection_id": "J_BASE_REAR_1_0"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/38",
+          "part_id": "W04",
+          "connection_id": "J_BASE_FRONT_1_1"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/39",
+          "part_id": "W04",
+          "connection_id": "J_BASE_REAR_1_1"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/40",
+          "part_id": "W04",
+          "connection_id": "J_ARM_TO_FRAME_R1"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/41",
+          "part_id": "W04",
+          "connection_id": "J_ARM_TO_FRAME_R2"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/42",
+          "part_id": "W05",
+          "connection_id": "J_CROSS_5_FRONT"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/43",
+          "part_id": "W05",
+          "connection_id": "J_CROSS_5_REAR"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/44",
+          "part_id": "W06",
+          "connection_id": "J_CROSS_6_FRONT"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/45",
+          "part_id": "W06",
+          "connection_id": "J_CROSS_6_REAR"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/46",
+          "part_id": "W07",
+          "connection_id": "J_CROSS_7_FRONT"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/47",
+          "part_id": "W07",
+          "connection_id": "J_CROSS_7_REAR"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/48",
+          "part_id": "W08",
+          "connection_id": "J_POST_8_LOW"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/49",
+          "part_id": "W08",
+          "connection_id": "J_POST_8_HIGH"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/50",
+          "part_id": "W09",
+          "connection_id": "J_POST_9_LOW"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/51",
+          "part_id": "W09",
+          "connection_id": "J_POST_9_HIGH"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/52",
+          "part_id": "W10",
+          "connection_id": "J_POST_10_LOW"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/53",
+          "part_id": "W10",
+          "connection_id": "J_POST_10_HIGH"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/54",
+          "part_id": "W11",
+          "connection_id": "J_POST_11_LOW"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/55",
+          "part_id": "W11",
+          "connection_id": "J_POST_11_HIGH"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/56",
+          "part_id": "W12",
+          "connection_id": "J_POST_8_HIGH"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/57",
+          "part_id": "W12",
+          "connection_id": "J_POST_9_HIGH"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/58",
+          "part_id": "W12",
+          "connection_id": "J_POST_10_HIGH"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/59",
+          "part_id": "W12",
+          "connection_id": "J_POST_11_HIGH"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/60",
+          "part_id": "W12",
+          "connection_id": "J_BRIDGE_0"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/61",
+          "part_id": "W12",
+          "connection_id": "J_BRIDGE_1"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/62",
+          "part_id": "W12",
+          "connection_id": "J_BRIDGE_2"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/63",
+          "part_id": "W12",
+          "connection_id": "J_BRIDGE_3"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/64",
+          "part_id": "P01",
+          "connection_id": "J_ARM_01"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/65",
+          "part_id": "P01",
+          "connection_id": "J_ARM_02"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/66",
+          "part_id": "P01",
+          "connection_id": "J_ARM_03"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/67",
+          "part_id": "P01",
+          "connection_id": "J_ARM_04"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/68",
+          "part_id": "P02",
+          "connection_id": "J_ARM_01"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/69",
+          "part_id": "P02",
+          "connection_id": "J_ARM_02"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/70",
+          "part_id": "P02",
+          "connection_id": "J_ARM_03"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/71",
+          "part_id": "P02",
+          "connection_id": "J_ARM_04"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/72",
+          "part_id": "P02",
+          "connection_id": "J_ARM_TO_FRAME_L1"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/73",
+          "part_id": "P02",
+          "connection_id": "J_ARM_TO_FRAME_L2"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/74",
+          "part_id": "P03",
+          "connection_id": "J_ARM_05"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/75",
+          "part_id": "P03",
+          "connection_id": "J_ARM_06"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/76",
+          "part_id": "P03",
+          "connection_id": "J_ARM_07"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/77",
+          "part_id": "P03",
+          "connection_id": "J_ARM_08"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/78",
+          "part_id": "P03",
+          "connection_id": "J_ARM_TO_FRAME_R1"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/79",
+          "part_id": "P03",
+          "connection_id": "J_ARM_TO_FRAME_R2"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/80",
+          "part_id": "P04",
+          "connection_id": "J_ARM_05"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/81",
+          "part_id": "P04",
+          "connection_id": "J_ARM_06"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/82",
+          "part_id": "P04",
+          "connection_id": "J_ARM_07"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/83",
+          "part_id": "P04",
+          "connection_id": "J_ARM_08"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/84",
+          "part_id": "A01",
+          "connection_id": "J_ARM_01"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/85",
+          "part_id": "A02",
+          "connection_id": "J_ARM_02"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/86",
+          "part_id": "A03",
+          "connection_id": "J_ARM_03"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/87",
+          "part_id": "A04",
+          "connection_id": "J_ARM_04"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/88",
+          "part_id": "A05",
+          "connection_id": "J_ARM_05"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/89",
+          "part_id": "A06",
+          "connection_id": "J_ARM_06"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/90",
+          "part_id": "A07",
+          "connection_id": "J_ARM_07"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/91",
+          "part_id": "A08",
+          "connection_id": "J_ARM_08"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/92",
+          "part_id": "P05",
+          "connection_id": "J_BRIDGE_0"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/93",
+          "part_id": "P05",
+          "connection_id": "J_BRIDGE_1"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/94",
+          "part_id": "P05",
+          "connection_id": "J_BRIDGE_2"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/95",
+          "part_id": "P05",
+          "connection_id": "J_BRIDGE_3"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/96",
+          "part_id": "KL1",
+          "connection_id": "J_ARM_TO_FRAME_L1"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/97",
+          "part_id": "KL1",
+          "connection_id": "J_ARM_TO_FRAME_L1"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/98",
+          "part_id": "KL2",
+          "connection_id": "J_ARM_TO_FRAME_L2"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/99",
+          "part_id": "KL2",
+          "connection_id": "J_ARM_TO_FRAME_L2"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/100",
+          "part_id": "KR1",
+          "connection_id": "J_ARM_TO_FRAME_R1"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/101",
+          "part_id": "KR1",
+          "connection_id": "J_ARM_TO_FRAME_R1"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/102",
+          "part_id": "KR2",
+          "connection_id": "J_ARM_TO_FRAME_R2"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/103",
+          "part_id": "KR2",
+          "connection_id": "J_ARM_TO_FRAME_R2"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/104",
+          "part_id": "B01",
+          "connection_id": "J_FOOT_B01_0"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/105",
+          "part_id": "B01",
+          "connection_id": "J_FOOT_B01_1"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/106",
+          "part_id": "B02",
+          "connection_id": "J_FOOT_B02_0"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/107",
+          "part_id": "B02",
+          "connection_id": "J_FOOT_B02_1"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/108",
+          "part_id": "B03",
+          "connection_id": "J_FOOT_B03_0"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/109",
+          "part_id": "B03",
+          "connection_id": "J_FOOT_B03_1"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/110",
+          "part_id": "B04",
+          "connection_id": "J_FOOT_B04_0"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/111",
+          "part_id": "B04",
+          "connection_id": "J_FOOT_B04_1"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/112",
+          "part_id": "B05",
+          "connection_id": "J_FOOT_B05_0"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/113",
+          "part_id": "B05",
+          "connection_id": "J_FOOT_B05_1"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/114",
+          "part_id": "B06",
+          "connection_id": "J_FOOT_B06_0"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/115",
+          "part_id": "B06",
+          "connection_id": "J_FOOT_B06_1"
+        }
+      ],
+      "input_checks": [
+        {
+          "check_id": "OP05-IN1",
+          "description_ar": "قراءة entry_local_mm وaxis_local وdrill_direction_local وdepth_mm لكل ميزة حفر.",
+          "status": "pending_workshop_confirmation"
+        },
+        {
+          "check_id": "OP05-IN2",
+          "description_ar": "تمييز الثقوب النافذة عن العمياء وتحديد وجه الدخول من STEP.",
+          "status": "pending_workshop_confirmation"
+        }
+      ],
+      "output_checks": [
+        {
+          "check_id": "OP05-OUT1",
+          "description_ar": "تجربة الأوتاد والمثبتات والمحاور على عينات ثم على القطع دون إجبار.",
+          "status": "pending_workshop_confirmation"
+        },
+        {
+          "check_id": "OP05-OUT2",
+          "description_ar": "تسجيل نتائج الملاءمة وأي تعديل قبل اللصق أو التجميع النهائي.",
+          "status": "pending_workshop_confirmation"
+        }
+      ],
+      "completion_status": "not_executed",
+      "prototype_note_ar": "نجاح فحص CAD لا يثبت ملاءمة أدوات الورشة أو الخشب الحقيقي؛ قيم الثقوب مقترحة للاختبار."
+    },
+    {
+      "operation_id": "OP06",
+      "title_ar": "تجميع قاعدة الشاسيه والدعامات العرضية",
+      "depends_on": [
+        "OP05"
+      ],
+      "related_part_ids": [
+        "W01",
+        "W02",
+        "W03",
+        "W04",
+        "W05",
+        "W06",
+        "W07",
+        "D01",
+        "D02",
+        "D03",
+        "D04",
+        "D05",
+        "D06",
+        "D07",
+        "D08",
+        "D09",
+        "D10",
+        "D11",
+        "D12",
+        "D13",
+        "D14"
+      ],
+      "related_definition_ids": [
+        "FRAME_FRONT",
+        "FRAME_REAR",
+        "FRAME_SIDE_LEFT",
+        "FRAME_SIDE_RIGHT",
+        "SEAT_CROSS_RAIL",
+        "DOWEL_D10_L46"
+      ],
+      "related_connection_ids": [
+        "J_BASE_FRONT_-1_0",
+        "J_BASE_REAR_-1_0",
+        "J_BASE_FRONT_-1_1",
+        "J_BASE_REAR_-1_1",
+        "J_BASE_FRONT_1_0",
+        "J_BASE_REAR_1_0",
+        "J_BASE_FRONT_1_1",
+        "J_BASE_REAR_1_1",
+        "J_CROSS_5_FRONT",
+        "J_CROSS_5_REAR",
+        "J_CROSS_6_FRONT",
+        "J_CROSS_6_REAR",
+        "J_CROSS_7_FRONT",
+        "J_CROSS_7_REAR"
+      ],
+      "related_stage_ids": [
+        "02_frame"
+      ],
+      "machining_feature_refs": [
+        {
+          "manifest_json_pointer": "/machining_holes/0",
+          "part_id": "W01",
+          "connection_id": "J_BASE_FRONT_-1_0"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/1",
+          "part_id": "W01",
+          "connection_id": "J_BASE_FRONT_-1_1"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/2",
+          "part_id": "W01",
+          "connection_id": "J_BASE_FRONT_1_0"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/3",
+          "part_id": "W01",
+          "connection_id": "J_BASE_FRONT_1_1"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/4",
+          "part_id": "W01",
+          "connection_id": "J_CROSS_5_FRONT"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/5",
+          "part_id": "W01",
+          "connection_id": "J_CROSS_6_FRONT"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/6",
+          "part_id": "W01",
+          "connection_id": "J_CROSS_7_FRONT"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/13",
+          "part_id": "W02",
+          "connection_id": "J_BASE_REAR_-1_0"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/14",
+          "part_id": "W02",
+          "connection_id": "J_BASE_REAR_-1_1"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/15",
+          "part_id": "W02",
+          "connection_id": "J_BASE_REAR_1_0"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/16",
+          "part_id": "W02",
+          "connection_id": "J_BASE_REAR_1_1"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/17",
+          "part_id": "W02",
+          "connection_id": "J_CROSS_5_REAR"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/18",
+          "part_id": "W02",
+          "connection_id": "J_CROSS_6_REAR"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/19",
+          "part_id": "W02",
+          "connection_id": "J_CROSS_7_REAR"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/30",
+          "part_id": "W03",
+          "connection_id": "J_BASE_FRONT_-1_0"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/31",
+          "part_id": "W03",
+          "connection_id": "J_BASE_REAR_-1_0"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/32",
+          "part_id": "W03",
+          "connection_id": "J_BASE_FRONT_-1_1"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/33",
+          "part_id": "W03",
+          "connection_id": "J_BASE_REAR_-1_1"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/36",
+          "part_id": "W04",
+          "connection_id": "J_BASE_FRONT_1_0"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/37",
+          "part_id": "W04",
+          "connection_id": "J_BASE_REAR_1_0"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/38",
+          "part_id": "W04",
+          "connection_id": "J_BASE_FRONT_1_1"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/39",
+          "part_id": "W04",
+          "connection_id": "J_BASE_REAR_1_1"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/42",
+          "part_id": "W05",
+          "connection_id": "J_CROSS_5_FRONT"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/43",
+          "part_id": "W05",
+          "connection_id": "J_CROSS_5_REAR"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/44",
+          "part_id": "W06",
+          "connection_id": "J_CROSS_6_FRONT"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/45",
+          "part_id": "W06",
+          "connection_id": "J_CROSS_6_REAR"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/46",
+          "part_id": "W07",
+          "connection_id": "J_CROSS_7_FRONT"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/47",
+          "part_id": "W07",
+          "connection_id": "J_CROSS_7_REAR"
+        }
+      ],
+      "input_checks": [
+        {
+          "check_id": "OP06-IN1",
+          "description_ar": "مطابقة العارضتين الأمامية والخلفية والجانبيتين مع معرفاتها بعد الحفر.",
+          "status": "pending_workshop_confirmation"
+        },
+        {
+          "check_id": "OP06-IN2",
+          "description_ar": "تجربة الأوتاد والوصلات وضبط استواء سطح التجميع.",
+          "status": "pending_workshop_confirmation"
+        }
+      ],
+      "output_checks": [
+        {
+          "check_id": "OP06-OUT1",
+          "description_ar": "مراجعة التربيع والاستواء وتلامس العوارض والدعامات.",
+          "status": "pending_workshop_confirmation"
+        },
+        {
+          "check_id": "OP06-OUT2",
+          "description_ar": "تسجيل مادة اللصق وزمن تثبيتها وفق بيانات المورد وإجراء الورشة.",
+          "status": "pending_workshop_confirmation"
+        }
+      ],
+      "completion_status": "not_executed",
+      "prototype_note_ar": "ترتيب وصلات الشاسيه مشتق من connections؛ لم يحدد النموذج زمن تصلب أو قوة كبس."
+    },
+    {
+      "operation_id": "OP07",
+      "title_ar": "تجميع دعامات الظهر والقوس العلوي",
+      "depends_on": [
+        "OP06"
+      ],
+      "related_part_ids": [
+        "W02",
+        "W08",
+        "W09",
+        "W10",
+        "W11",
+        "W12",
+        "D15",
+        "D16",
+        "D17",
+        "D18",
+        "D19",
+        "D20",
+        "D21",
+        "D22",
+        "P05",
+        "D23",
+        "D24",
+        "D25",
+        "D26"
+      ],
+      "related_definition_ids": [
+        "FRAME_REAR",
+        "BACK_POST",
+        "BACK_TOP_RAIL",
+        "DOWEL_D10_L40",
+        "REAR_CURVED_BRIDGE_PLY18",
+        "DOWEL_D8_L30"
+      ],
+      "related_connection_ids": [
+        "J_POST_8_LOW",
+        "J_POST_8_HIGH",
+        "J_POST_9_LOW",
+        "J_POST_9_HIGH",
+        "J_POST_10_LOW",
+        "J_POST_10_HIGH",
+        "J_POST_11_LOW",
+        "J_POST_11_HIGH",
+        "J_BRIDGE_0",
+        "J_BRIDGE_1",
+        "J_BRIDGE_2",
+        "J_BRIDGE_3"
+      ],
+      "related_stage_ids": [
+        "02_frame"
+      ],
+      "machining_feature_refs": [
+        {
+          "manifest_json_pointer": "/machining_holes/20",
+          "part_id": "W02",
+          "connection_id": "J_POST_8_LOW"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/21",
+          "part_id": "W02",
+          "connection_id": "J_POST_9_LOW"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/22",
+          "part_id": "W02",
+          "connection_id": "J_POST_10_LOW"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/23",
+          "part_id": "W02",
+          "connection_id": "J_POST_11_LOW"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/48",
+          "part_id": "W08",
+          "connection_id": "J_POST_8_LOW"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/49",
+          "part_id": "W08",
+          "connection_id": "J_POST_8_HIGH"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/50",
+          "part_id": "W09",
+          "connection_id": "J_POST_9_LOW"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/51",
+          "part_id": "W09",
+          "connection_id": "J_POST_9_HIGH"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/52",
+          "part_id": "W10",
+          "connection_id": "J_POST_10_LOW"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/53",
+          "part_id": "W10",
+          "connection_id": "J_POST_10_HIGH"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/54",
+          "part_id": "W11",
+          "connection_id": "J_POST_11_LOW"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/55",
+          "part_id": "W11",
+          "connection_id": "J_POST_11_HIGH"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/56",
+          "part_id": "W12",
+          "connection_id": "J_POST_8_HIGH"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/57",
+          "part_id": "W12",
+          "connection_id": "J_POST_9_HIGH"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/58",
+          "part_id": "W12",
+          "connection_id": "J_POST_10_HIGH"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/59",
+          "part_id": "W12",
+          "connection_id": "J_POST_11_HIGH"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/60",
+          "part_id": "W12",
+          "connection_id": "J_BRIDGE_0"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/61",
+          "part_id": "W12",
+          "connection_id": "J_BRIDGE_1"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/62",
+          "part_id": "W12",
+          "connection_id": "J_BRIDGE_2"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/63",
+          "part_id": "W12",
+          "connection_id": "J_BRIDGE_3"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/92",
+          "part_id": "P05",
+          "connection_id": "J_BRIDGE_0"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/93",
+          "part_id": "P05",
+          "connection_id": "J_BRIDGE_1"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/94",
+          "part_id": "P05",
+          "connection_id": "J_BRIDGE_2"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/95",
+          "part_id": "P05",
+          "connection_id": "J_BRIDGE_3"
+        }
+      ],
+      "input_checks": [
+        {
+          "check_id": "OP07-IN1",
+          "description_ar": "التحقق من مواضع الدعامات الرأسية والعارضة العلوية والقوس الخلفي.",
+          "status": "pending_workshop_confirmation"
+        },
+        {
+          "check_id": "OP07-IN2",
+          "description_ar": "مراجعة اتجاه حفر القوس وعمقه وعدم تحويل ثقوبه العمياء إلى قطع نافذ.",
+          "status": "pending_workshop_confirmation"
+        }
+      ],
+      "output_checks": [
+        {
+          "check_id": "OP07-OUT1",
+          "description_ar": "تجربة تلامس الدعامات والعارضة والقوس ومراجعة التماثل.",
+          "status": "pending_workshop_confirmation"
+        },
+        {
+          "check_id": "OP07-OUT2",
+          "description_ar": "تسجيل الوصلات المنفذة بعد استكمال تثبيت المواد وفق إجراء الورشة.",
+          "status": "pending_workshop_confirmation"
+        }
+      ],
+      "completion_status": "not_executed",
+      "prototype_note_ar": "القوس قطعة رقائقية مسطحة ذات محيط منحني؛ أبعاده ومواضعه من STEP وDXF."
+    },
+    {
+      "operation_id": "OP08",
+      "title_ar": "تجميع الذراعين وتثبيتهما بالشاسيه",
+      "depends_on": [
+        "OP06"
+      ],
+      "related_part_ids": [
+        "W03",
+        "W04",
+        "P01",
+        "P02",
+        "P03",
+        "P04",
+        "A01",
+        "R01",
+        "H01WL",
+        "H01NL",
+        "H01WR",
+        "H01NR",
+        "A02",
+        "R02",
+        "H02WL",
+        "H02NL",
+        "H02WR",
+        "H02NR",
+        "A03",
+        "R03",
+        "H03WL",
+        "H03NL",
+        "H03WR",
+        "H03NR",
+        "A04",
+        "R04",
+        "H04WL",
+        "H04NL",
+        "H04WR",
+        "H04NR",
+        "A05",
+        "R05",
+        "H05WL",
+        "H05NL",
+        "H05WR",
+        "H05NR",
+        "A06",
+        "R06",
+        "H06WL",
+        "H06NL",
+        "H06WR",
+        "H06NR",
+        "A07",
+        "R07",
+        "H07WL",
+        "H07NL",
+        "H07WR",
+        "H07NR",
+        "A08",
+        "R08",
+        "H08WL",
+        "H08NL",
+        "H08WR",
+        "H08NR",
+        "KL1",
+        "VL1",
+        "CL1",
+        "KL2",
+        "VL2",
+        "CL2",
+        "KR1",
+        "VR1",
+        "CR1",
+        "KR2",
+        "VR2",
+        "CR2"
+      ],
+      "related_definition_ids": [
+        "FRAME_SIDE_LEFT",
+        "FRAME_SIDE_RIGHT",
+        "ARM_OUTER_RIB_PLY18",
+        "ARM_INNER_RIB_PLY18",
+        "ARM_SPACER",
+        "M6_ROD_L156",
+        "M6_WASHER_14x1p6",
+        "M6_NUT",
+        "ARM_L_BRACKET_L",
+        "M5_BOLT_L35",
+        "WOOD_SCREW_5x40",
+        "ARM_L_BRACKET_R"
+      ],
+      "related_connection_ids": [
+        "J_ARM_01",
+        "J_ARM_02",
+        "J_ARM_03",
+        "J_ARM_04",
+        "J_ARM_05",
+        "J_ARM_06",
+        "J_ARM_07",
+        "J_ARM_08",
+        "J_ARM_TO_FRAME_L1",
+        "J_ARM_TO_FRAME_L2",
+        "J_ARM_TO_FRAME_R1",
+        "J_ARM_TO_FRAME_R2"
+      ],
+      "related_stage_ids": [
+        "02_frame"
+      ],
+      "machining_feature_refs": [
+        {
+          "manifest_json_pointer": "/machining_holes/34",
+          "part_id": "W03",
+          "connection_id": "J_ARM_TO_FRAME_L1"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/35",
+          "part_id": "W03",
+          "connection_id": "J_ARM_TO_FRAME_L2"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/40",
+          "part_id": "W04",
+          "connection_id": "J_ARM_TO_FRAME_R1"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/41",
+          "part_id": "W04",
+          "connection_id": "J_ARM_TO_FRAME_R2"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/64",
+          "part_id": "P01",
+          "connection_id": "J_ARM_01"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/65",
+          "part_id": "P01",
+          "connection_id": "J_ARM_02"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/66",
+          "part_id": "P01",
+          "connection_id": "J_ARM_03"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/67",
+          "part_id": "P01",
+          "connection_id": "J_ARM_04"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/68",
+          "part_id": "P02",
+          "connection_id": "J_ARM_01"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/69",
+          "part_id": "P02",
+          "connection_id": "J_ARM_02"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/70",
+          "part_id": "P02",
+          "connection_id": "J_ARM_03"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/71",
+          "part_id": "P02",
+          "connection_id": "J_ARM_04"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/72",
+          "part_id": "P02",
+          "connection_id": "J_ARM_TO_FRAME_L1"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/73",
+          "part_id": "P02",
+          "connection_id": "J_ARM_TO_FRAME_L2"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/74",
+          "part_id": "P03",
+          "connection_id": "J_ARM_05"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/75",
+          "part_id": "P03",
+          "connection_id": "J_ARM_06"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/76",
+          "part_id": "P03",
+          "connection_id": "J_ARM_07"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/77",
+          "part_id": "P03",
+          "connection_id": "J_ARM_08"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/78",
+          "part_id": "P03",
+          "connection_id": "J_ARM_TO_FRAME_R1"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/79",
+          "part_id": "P03",
+          "connection_id": "J_ARM_TO_FRAME_R2"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/80",
+          "part_id": "P04",
+          "connection_id": "J_ARM_05"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/81",
+          "part_id": "P04",
+          "connection_id": "J_ARM_06"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/82",
+          "part_id": "P04",
+          "connection_id": "J_ARM_07"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/83",
+          "part_id": "P04",
+          "connection_id": "J_ARM_08"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/84",
+          "part_id": "A01",
+          "connection_id": "J_ARM_01"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/85",
+          "part_id": "A02",
+          "connection_id": "J_ARM_02"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/86",
+          "part_id": "A03",
+          "connection_id": "J_ARM_03"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/87",
+          "part_id": "A04",
+          "connection_id": "J_ARM_04"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/88",
+          "part_id": "A05",
+          "connection_id": "J_ARM_05"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/89",
+          "part_id": "A06",
+          "connection_id": "J_ARM_06"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/90",
+          "part_id": "A07",
+          "connection_id": "J_ARM_07"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/91",
+          "part_id": "A08",
+          "connection_id": "J_ARM_08"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/96",
+          "part_id": "KL1",
+          "connection_id": "J_ARM_TO_FRAME_L1"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/97",
+          "part_id": "KL1",
+          "connection_id": "J_ARM_TO_FRAME_L1"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/98",
+          "part_id": "KL2",
+          "connection_id": "J_ARM_TO_FRAME_L2"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/99",
+          "part_id": "KL2",
+          "connection_id": "J_ARM_TO_FRAME_L2"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/100",
+          "part_id": "KR1",
+          "connection_id": "J_ARM_TO_FRAME_R1"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/101",
+          "part_id": "KR1",
+          "connection_id": "J_ARM_TO_FRAME_R1"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/102",
+          "part_id": "KR2",
+          "connection_id": "J_ARM_TO_FRAME_R2"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/103",
+          "part_id": "KR2",
+          "connection_id": "J_ARM_TO_FRAME_R2"
+        }
+      ],
+      "input_checks": [
+        {
+          "check_id": "OP08-IN1",
+          "description_ar": "اختيار الأضلاع الداخلية والخارجية الصحيحة والفواصل وقضبان M6.",
+          "status": "pending_workshop_confirmation"
+        },
+        {
+          "check_id": "OP08-IN2",
+          "description_ar": "استكمال ملحق صواميل ووردات M5 غير الممثلة بأجسام CAD مستقلة.",
+          "status": "pending_workshop_confirmation"
+        }
+      ],
+      "output_checks": [
+        {
+          "check_id": "OP08-OUT1",
+          "description_ar": "تركيب الوحدتين بزوايا L في المواضع الموثقة ومراجعة تماسها مع الشاسيه.",
+          "status": "pending_workshop_confirmation"
+        },
+        {
+          "check_id": "OP08-OUT2",
+          "description_ar": "فحص التماثل والخلخلة وإمكانية الوصول للمثبتات قبل تغطيتها.",
+          "status": "pending_workshop_confirmation"
+        }
+      ],
+      "completion_status": "not_executed",
+      "prototype_note_ar": "لا توجد قيمة عزم شد معتمدة في الملف؛ تعتمد بعد تحديد المثبت والاختبار على النموذج."
+    },
+    {
+      "operation_id": "OP09",
+      "title_ar": "تركيب القواعد الغائرة والتحقق من الارتكاز",
+      "depends_on": [
+        "OP07",
+        "OP08"
+      ],
+      "related_part_ids": [
+        "W01",
+        "W02",
+        "B01",
+        "D27",
+        "D28",
+        "B02",
+        "D29",
+        "D30",
+        "B03",
+        "D31",
+        "D32",
+        "B04",
+        "D33",
+        "D34",
+        "B05",
+        "D35",
+        "D36",
+        "B06",
+        "D37",
+        "D38"
+      ],
+      "related_definition_ids": [
+        "FRAME_FRONT",
+        "FRAME_REAR",
+        "RECESSED_FOOT_FRONT",
+        "DOWEL_D10_L50",
+        "RECESSED_FOOT_REAR"
+      ],
+      "related_connection_ids": [
+        "J_FOOT_B01_0",
+        "J_FOOT_B01_1",
+        "J_FOOT_B02_0",
+        "J_FOOT_B02_1",
+        "J_FOOT_B03_0",
+        "J_FOOT_B03_1",
+        "J_FOOT_B04_0",
+        "J_FOOT_B04_1",
+        "J_FOOT_B05_0",
+        "J_FOOT_B05_1",
+        "J_FOOT_B06_0",
+        "J_FOOT_B06_1"
+      ],
+      "related_stage_ids": [
+        "02_frame"
+      ],
+      "machining_feature_refs": [
+        {
+          "manifest_json_pointer": "/machining_holes/7",
+          "part_id": "W01",
+          "connection_id": "J_FOOT_B01_0"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/8",
+          "part_id": "W01",
+          "connection_id": "J_FOOT_B01_1"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/9",
+          "part_id": "W01",
+          "connection_id": "J_FOOT_B03_0"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/10",
+          "part_id": "W01",
+          "connection_id": "J_FOOT_B03_1"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/11",
+          "part_id": "W01",
+          "connection_id": "J_FOOT_B05_0"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/12",
+          "part_id": "W01",
+          "connection_id": "J_FOOT_B05_1"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/24",
+          "part_id": "W02",
+          "connection_id": "J_FOOT_B02_0"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/25",
+          "part_id": "W02",
+          "connection_id": "J_FOOT_B02_1"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/26",
+          "part_id": "W02",
+          "connection_id": "J_FOOT_B04_0"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/27",
+          "part_id": "W02",
+          "connection_id": "J_FOOT_B04_1"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/28",
+          "part_id": "W02",
+          "connection_id": "J_FOOT_B06_0"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/29",
+          "part_id": "W02",
+          "connection_id": "J_FOOT_B06_1"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/104",
+          "part_id": "B01",
+          "connection_id": "J_FOOT_B01_0"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/105",
+          "part_id": "B01",
+          "connection_id": "J_FOOT_B01_1"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/106",
+          "part_id": "B02",
+          "connection_id": "J_FOOT_B02_0"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/107",
+          "part_id": "B02",
+          "connection_id": "J_FOOT_B02_1"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/108",
+          "part_id": "B03",
+          "connection_id": "J_FOOT_B03_0"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/109",
+          "part_id": "B03",
+          "connection_id": "J_FOOT_B03_1"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/110",
+          "part_id": "B04",
+          "connection_id": "J_FOOT_B04_0"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/111",
+          "part_id": "B04",
+          "connection_id": "J_FOOT_B04_1"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/112",
+          "part_id": "B05",
+          "connection_id": "J_FOOT_B05_0"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/113",
+          "part_id": "B05",
+          "connection_id": "J_FOOT_B05_1"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/114",
+          "part_id": "B06",
+          "connection_id": "J_FOOT_B06_0"
+        },
+        {
+          "manifest_json_pointer": "/machining_holes/115",
+          "part_id": "B06",
+          "connection_id": "J_FOOT_B06_1"
+        }
+      ],
+      "input_checks": [
+        {
+          "check_id": "OP09-IN1",
+          "description_ar": "تمييز القواعد الأمامية عن الخلفية وتحديد مواضع الوتدين لكل قاعدة.",
+          "status": "pending_workshop_confirmation"
+        },
+        {
+          "check_id": "OP09-IN2",
+          "description_ar": "مراجعة أسطح الارتكاز الموسعة مع العارضتين.",
+          "status": "pending_workshop_confirmation"
+        }
+      ],
+      "output_checks": [
+        {
+          "check_id": "OP09-OUT1",
+          "description_ar": "التحقق من ثبات الارتكاز وتساوي مناسيب القواعد وعدم وجود تأرجح.",
+          "status": "pending_workshop_confirmation"
+        },
+        {
+          "check_id": "OP09-OUT2",
+          "description_ar": "تسجيل نتيجة تجربة تثبيت القواعد ومقاومة الخلخلة قبل الإغلاق.",
+          "status": "pending_workshop_confirmation"
+        }
+      ],
+      "completion_status": "not_executed",
+      "prototype_note_ar": "التلامس الهندسي موثق؛ تحمل القواعد وسحب الأوتاد يحتاجان اختباراً فعلياً."
+    },
+    {
+      "operation_id": "OP10",
+      "title_ar": "تركيب التعليق ولباد حماية المقعد",
+      "depends_on": [
+        "OP09"
+      ],
+      "related_part_ids": [
+        "S01",
+        "S02",
+        "S03",
+        "S04",
+        "S05",
+        "S06",
+        "S07",
+        "S08",
+        "S09",
+        "S10",
+        "S11",
+        "S12",
+        "S13",
+        "N03"
+      ],
+      "related_definition_ids": [
+        "WEBBING_LONG_800x80",
+        "WEBBING_CROSS_2340x80",
+        "SEAT_DECK_FELT"
+      ],
+      "related_connection_ids": [],
+      "related_stage_ids": [
+        "03_webbing"
+      ],
+      "machining_feature_refs": [],
+      "input_checks": [
+        {
+          "check_id": "OP10-IN1",
+          "description_ar": "مراجعة اتجاهات شرائط التعليق ومواضعها وقطعة لباد المقعد.",
+          "status": "pending_workshop_confirmation"
+        },
+        {
+          "check_id": "OP10-IN2",
+          "description_ar": "تحديد نوع الشريط واستطالته وطريقة التثبيت طبقاً للمادة المختارة.",
+          "status": "pending_workshop_confirmation"
+        }
+      ],
+      "output_checks": [
+        {
+          "check_id": "OP10-OUT1",
+          "description_ar": "اختبار انتظام الدعم وعدم احتكاك الشرائط بحواف حادة.",
+          "status": "pending_workshop_confirmation"
+        },
+        {
+          "check_id": "OP10-OUT2",
+          "description_ar": "تثبيت لباد المقعد مع بقاء الوصلات المطلوبة قابلة للفحص.",
+          "status": "pending_workshop_confirmation"
+        }
+      ],
+      "completion_status": "not_executed",
+      "prototype_note_ar": "أطوال الشرائط في المجسم هي امتدادات هندسية؛ لا تمثل أطوال قص تحت شد أو نمط تدبيس معتمد."
+    },
+    {
+      "operation_id": "OP11",
+      "title_ar": "تجميع الإسفنج وتشكيل الذراعين والظهر والمقاعد",
+      "depends_on": [
+        "OP10"
+      ],
+      "related_part_ids": [
+        "F01L",
+        "F01B",
+        "F01R",
+        "F02",
+        "F04",
+        "F03",
+        "F05",
+        "F06"
+      ],
+      "related_definition_ids": [
+        "FOAM_SHELL_L",
+        "FOAM_SHELL_B",
+        "FOAM_SHELL_R",
+        "FOAM_02",
+        "FOAM_04",
+        "FOAM_03",
+        "FOAM_05",
+        "FOAM_06"
+      ],
+      "related_connection_ids": [],
+      "related_stage_ids": [
+        "04_foam"
+      ],
+      "machining_feature_refs": [],
+      "input_checks": [
+        {
+          "check_id": "OP11-IN1",
+          "description_ar": "استرجاع raw_blank_mm وحالة كل كتلة وعدم اعتبارها مقاس قماش.",
+          "status": "pending_workshop_confirmation"
+        },
+        {
+          "check_id": "OP11-IN2",
+          "description_ar": "مراجعة تجاويف F01L/F01B/F01R حول النجارة وتجربة كثافة وصلابة مناسبة.",
+          "status": "pending_workshop_confirmation"
+        }
+      ],
+      "output_checks": [
+        {
+          "check_id": "OP11-OUT1",
+          "description_ar": "تشكيل الكتل وتجربة التلامس والفواصل وراحة المقعد على الهيكل.",
+          "status": "pending_workshop_confirmation"
+        },
+        {
+          "check_id": "OP11-OUT2",
+          "description_ar": "حفظ نتائج تجربة اللصق والتشكيل وأي تعديل قبل تجهيز الكسوة.",
+          "status": "pending_workshop_confirmation"
+        }
+      ],
+      "completion_status": "not_executed",
+      "prototype_note_ar": "أشكال الإسفنج هندسة أولية؛ الشراء والكثافة وسماحات التشكيل لا تستنتج من الحجم المصمت."
+    },
+    {
+      "operation_id": "OP12",
+      "title_ar": "تجربة التبطين وتطوير الباترونات",
+      "depends_on": [
+        "OP11"
+      ],
+      "related_part_ids": [
+        "U01",
+        "Q01",
+        "U02",
+        "Q02",
+        "U04",
+        "Q04",
+        "U03",
+        "Q03",
+        "U05",
+        "Q05",
+        "U06",
+        "Q06",
+        "U07",
+        "N03",
+        "N01",
+        "N02"
+      ],
+      "related_definition_ids": [
+        "UPHOLSTERY_01",
+        "PADDING_01",
+        "UPHOLSTERY_02",
+        "PADDING_02",
+        "UPHOLSTERY_04",
+        "PADDING_04",
+        "UPHOLSTERY_03",
+        "PADDING_03",
+        "UPHOLSTERY_05",
+        "PADDING_05",
+        "UPHOLSTERY_06",
+        "PADDING_06",
+        "UNDERBODY_CLOTH",
+        "SEAT_DECK_FELT",
+        "BOTTOM_DUST_PANEL",
+        "BOTTOM_SERVICE_FLAP"
+      ],
+      "related_connection_ids": [],
+      "related_stage_ids": [
+        "04_foam",
+        "05_padding"
+      ],
+      "machining_feature_refs": [],
+      "input_checks": [
+        {
+          "check_id": "OP12-IN1",
+          "description_ar": "اختيار القماش واتجاه النسيج ومراجعة تمدده مع البطانة.",
+          "status": "pending_workshop_confirmation"
+        },
+        {
+          "check_id": "OP12-IN2",
+          "description_ar": "استخدام السطح النهائي وخطوط seams كمراجع شكلية لتجربة Draping.",
+          "status": "pending_workshop_confirmation"
+        }
+      ],
+      "output_checks": [
+        {
+          "check_id": "OP12-OUT1",
+          "description_ar": "تجربة باترون مادي وتسجيل بدلات الخياطة والشد ومواضع الفتحات.",
+          "status": "pending_workshop_confirmation"
+        },
+        {
+          "check_id": "OP12-OUT2",
+          "description_ar": "اعتماد إصدار باترون تجريبي منفصل عن أغلفة CAD المرئية.",
+          "status": "pending_workshop_confirmation"
+        }
+      ],
+      "completion_status": "not_executed",
+      "prototype_note_ar": "أغلفة U وQ ليست باترونات مسطحة؛ البدلات المذكورة للألواح البسيطة مقترحة وليست قاعدة لكل الكسوة."
+    },
+    {
+      "operation_id": "OP13",
+      "title_ar": "قص الكسوة وخياطة الأغطية والبطانات",
+      "depends_on": [
+        "OP12"
+      ],
+      "related_part_ids": [
+        "U01",
+        "Q01",
+        "U02",
+        "Q02",
+        "U04",
+        "Q04",
+        "U03",
+        "Q03",
+        "U05",
+        "Q05",
+        "U06",
+        "Q06",
+        "U07",
+        "N03",
+        "N01",
+        "N02"
+      ],
+      "related_definition_ids": [
+        "UPHOLSTERY_01",
+        "PADDING_01",
+        "UPHOLSTERY_02",
+        "PADDING_02",
+        "UPHOLSTERY_04",
+        "PADDING_04",
+        "UPHOLSTERY_03",
+        "PADDING_03",
+        "UPHOLSTERY_05",
+        "PADDING_05",
+        "UPHOLSTERY_06",
+        "PADDING_06",
+        "UNDERBODY_CLOTH",
+        "SEAT_DECK_FELT",
+        "BOTTOM_DUST_PANEL",
+        "BOTTOM_SERVICE_FLAP"
+      ],
+      "related_connection_ids": [],
+      "related_stage_ids": [
+        "05_padding",
+        "06_finished"
+      ],
+      "machining_feature_refs": [],
+      "input_checks": [
+        {
+          "check_id": "OP13-IN1",
+          "description_ar": "استخدام الباترون التجريبي المعتمد من العملية السابقة وتحديد اتجاه القطع.",
+          "status": "pending_workshop_confirmation"
+        },
+        {
+          "check_id": "OP13-IN2",
+          "description_ar": "مراجعة المطابقة اللونية ومواضع الفواصل والفتحات قبل الخياطة.",
+          "status": "pending_workshop_confirmation"
+        }
+      ],
+      "output_checks": [
+        {
+          "check_id": "OP13-OUT1",
+          "description_ar": "تجربة الأغطية المخيطة على الكتل والتحقق من الخطوط والشد والتجاعيد.",
+          "status": "pending_workshop_confirmation"
+        },
+        {
+          "check_id": "OP13-OUT2",
+          "description_ar": "تسجيل مراجعات الباترون قبل قص دفعة إضافية.",
+          "status": "pending_workshop_confirmation"
+        }
+      ],
+      "completion_status": "not_executed",
+      "prototype_note_ar": "لا ينشئ هذا المسار قيماً جديدة لاستهلاك القماش أو أطوال الخيط أو سماحات عامة."
+    },
+    {
+      "operation_id": "OP14",
+      "title_ar": "التنجيد والتشطيب وتركيب غطاء الخدمة والحواف",
+      "depends_on": [
+        "OP13",
+        "OP11"
+      ],
+      "related_part_ids": [
+        "U01",
+        "Q01",
+        "U02",
+        "Q02",
+        "U04",
+        "Q04",
+        "U03",
+        "Q03",
+        "U05",
+        "Q05",
+        "U06",
+        "Q06",
+        "U07",
+        "N03",
+        "N01",
+        "N02",
+        "T01",
+        "T02",
+        "T03"
+      ],
+      "related_definition_ids": [
+        "UPHOLSTERY_01",
+        "PADDING_01",
+        "UPHOLSTERY_02",
+        "PADDING_02",
+        "UPHOLSTERY_04",
+        "PADDING_04",
+        "UPHOLSTERY_03",
+        "PADDING_03",
+        "UPHOLSTERY_05",
+        "PADDING_05",
+        "UPHOLSTERY_06",
+        "PADDING_06",
+        "UNDERBODY_CLOTH",
+        "SEAT_DECK_FELT",
+        "BOTTOM_DUST_PANEL",
+        "BOTTOM_SERVICE_FLAP",
+        "WALNUT_FRONT_TRIM",
+        "WALNUT_SIDE_TRIM"
+      ],
+      "related_connection_ids": [],
+      "related_stage_ids": [
+        "05_padding",
+        "06_finished"
+      ],
+      "machining_feature_refs": [],
+      "input_checks": [
+        {
+          "check_id": "OP14-IN1",
+          "description_ar": "مراجعة اكتمال فحص المثبتات الداخلية قبل تغطيتها.",
+          "status": "pending_workshop_confirmation"
+        },
+        {
+          "check_id": "OP14-IN2",
+          "description_ar": "تجهيز بطانة الشاسيه وغطاء الغبار وغطاء فتحة الخدمة والحواف.",
+          "status": "pending_workshop_confirmation"
+        }
+      ],
+      "output_checks": [
+        {
+          "check_id": "OP14-OUT1",
+          "description_ar": "تركيب الكسوة وضبط الفواصل وإبقاء فتحة الخدمة قابلة للفك.",
+          "status": "pending_workshop_confirmation"
+        },
+        {
+          "check_id": "OP14-OUT2",
+          "description_ar": "فحص الحواف وملمس القماش وعدم ظهور النجارة أو المثبتات خارج مواضعها.",
+          "status": "pending_workshop_confirmation"
+        }
+      ],
+      "completion_status": "not_executed",
+      "prototype_note_ar": "طرق تثبيت القماش والحواف والغطاء القابل للفك تحتاج تجربة بالمادة الفعلية؛ لا تسجل كمنفذة تلقائياً."
+    },
+    {
+      "operation_id": "OP15",
+      "title_ar": "فحص النموذج المكتمل واعتماد نتيجة التجربة",
+      "depends_on": [
+        "OP14"
+      ],
+      "related_part_ids": [
+        "W01",
+        "W02",
+        "W03",
+        "W04",
+        "W05",
+        "W06",
+        "W07",
+        "W08",
+        "W09",
+        "W10",
+        "W11",
+        "W12",
+        "D01",
+        "D02",
+        "D03",
+        "D04",
+        "D05",
+        "D06",
+        "D07",
+        "D08",
+        "D09",
+        "D10",
+        "D11",
+        "D12",
+        "D13",
+        "D14",
+        "D15",
+        "D16",
+        "D17",
+        "D18",
+        "D19",
+        "D20",
+        "D21",
+        "D22",
+        "P01",
+        "P02",
+        "P03",
+        "P04",
+        "A01",
+        "R01",
+        "H01WL",
+        "H01NL",
+        "H01WR",
+        "H01NR",
+        "A02",
+        "R02",
+        "H02WL",
+        "H02NL",
+        "H02WR",
+        "H02NR",
+        "A03",
+        "R03",
+        "H03WL",
+        "H03NL",
+        "H03WR",
+        "H03NR",
+        "A04",
+        "R04",
+        "H04WL",
+        "H04NL",
+        "H04WR",
+        "H04NR",
+        "A05",
+        "R05",
+        "H05WL",
+        "H05NL",
+        "H05WR",
+        "H05NR",
+        "A06",
+        "R06",
+        "H06WL",
+        "H06NL",
+        "H06WR",
+        "H06NR",
+        "A07",
+        "R07",
+        "H07WL",
+        "H07NL",
+        "H07WR",
+        "H07NR",
+        "A08",
+        "R08",
+        "H08WL",
+        "H08NL",
+        "H08WR",
+        "H08NR",
+        "P05",
+        "D23",
+        "D24",
+        "D25",
+        "D26",
+        "KL1",
+        "VL1",
+        "CL1",
+        "KL2",
+        "VL2",
+        "CL2",
+        "KR1",
+        "VR1",
+        "CR1",
+        "KR2",
+        "VR2",
+        "CR2",
+        "B01",
+        "D27",
+        "D28",
+        "B02",
+        "D29",
+        "D30",
+        "B03",
+        "D31",
+        "D32",
+        "B04",
+        "D33",
+        "D34",
+        "B05",
+        "D35",
+        "D36",
+        "B06",
+        "D37",
+        "D38",
+        "S01",
+        "S02",
+        "S03",
+        "S04",
+        "S05",
+        "S06",
+        "S07",
+        "S08",
+        "S09",
+        "S10",
+        "S11",
+        "S12",
+        "S13",
+        "U01",
+        "Q01",
+        "F01L",
+        "F01B",
+        "F01R",
+        "U02",
+        "Q02",
+        "F02",
+        "U04",
+        "Q04",
+        "F04",
+        "U03",
+        "Q03",
+        "F03",
+        "U05",
+        "Q05",
+        "F05",
+        "U06",
+        "Q06",
+        "F06",
+        "U07",
+        "N03",
+        "N01",
+        "N02",
+        "T01",
+        "T02",
+        "T03"
+      ],
+      "related_definition_ids": [
+        "FRAME_FRONT",
+        "FRAME_REAR",
+        "FRAME_SIDE_LEFT",
+        "FRAME_SIDE_RIGHT",
+        "SEAT_CROSS_RAIL",
+        "BACK_POST",
+        "BACK_TOP_RAIL",
+        "DOWEL_D10_L46",
+        "DOWEL_D10_L40",
+        "ARM_OUTER_RIB_PLY18",
+        "ARM_INNER_RIB_PLY18",
+        "ARM_SPACER",
+        "M6_ROD_L156",
+        "M6_WASHER_14x1p6",
+        "M6_NUT",
+        "REAR_CURVED_BRIDGE_PLY18",
+        "DOWEL_D8_L30",
+        "ARM_L_BRACKET_L",
+        "M5_BOLT_L35",
+        "WOOD_SCREW_5x40",
+        "ARM_L_BRACKET_R",
+        "RECESSED_FOOT_FRONT",
+        "DOWEL_D10_L50",
+        "RECESSED_FOOT_REAR",
+        "WEBBING_LONG_800x80",
+        "WEBBING_CROSS_2340x80",
+        "UPHOLSTERY_01",
+        "PADDING_01",
+        "FOAM_SHELL_L",
+        "FOAM_SHELL_B",
+        "FOAM_SHELL_R",
+        "UPHOLSTERY_02",
+        "PADDING_02",
+        "FOAM_02",
+        "UPHOLSTERY_04",
+        "PADDING_04",
+        "FOAM_04",
+        "UPHOLSTERY_03",
+        "PADDING_03",
+        "FOAM_03",
+        "UPHOLSTERY_05",
+        "PADDING_05",
+        "FOAM_05",
+        "UPHOLSTERY_06",
+        "PADDING_06",
+        "FOAM_06",
+        "UNDERBODY_CLOTH",
+        "SEAT_DECK_FELT",
+        "BOTTOM_DUST_PANEL",
+        "BOTTOM_SERVICE_FLAP",
+        "WALNUT_FRONT_TRIM",
+        "WALNUT_SIDE_TRIM"
+      ],
+      "related_connection_ids": [
+        "J_BASE_FRONT_-1_0",
+        "J_BASE_REAR_-1_0",
+        "J_BASE_FRONT_-1_1",
+        "J_BASE_REAR_-1_1",
+        "J_BASE_FRONT_1_0",
+        "J_BASE_REAR_1_0",
+        "J_BASE_FRONT_1_1",
+        "J_BASE_REAR_1_1",
+        "J_CROSS_5_FRONT",
+        "J_CROSS_5_REAR",
+        "J_CROSS_6_FRONT",
+        "J_CROSS_6_REAR",
+        "J_CROSS_7_FRONT",
+        "J_CROSS_7_REAR",
+        "J_POST_8_LOW",
+        "J_POST_8_HIGH",
+        "J_POST_9_LOW",
+        "J_POST_9_HIGH",
+        "J_POST_10_LOW",
+        "J_POST_10_HIGH",
+        "J_POST_11_LOW",
+        "J_POST_11_HIGH",
+        "J_ARM_01",
+        "J_ARM_02",
+        "J_ARM_03",
+        "J_ARM_04",
+        "J_ARM_05",
+        "J_ARM_06",
+        "J_ARM_07",
+        "J_ARM_08",
+        "J_BRIDGE_0",
+        "J_BRIDGE_1",
+        "J_BRIDGE_2",
+        "J_BRIDGE_3",
+        "J_ARM_TO_FRAME_L1",
+        "J_ARM_TO_FRAME_L2",
+        "J_ARM_TO_FRAME_R1",
+        "J_ARM_TO_FRAME_R2",
+        "J_FOOT_B01_0",
+        "J_FOOT_B01_1",
+        "J_FOOT_B02_0",
+        "J_FOOT_B02_1",
+        "J_FOOT_B03_0",
+        "J_FOOT_B03_1",
+        "J_FOOT_B04_0",
+        "J_FOOT_B04_1",
+        "J_FOOT_B05_0",
+        "J_FOOT_B05_1",
+        "J_FOOT_B06_0",
+        "J_FOOT_B06_1"
+      ],
+      "related_stage_ids": [
+        "06_finished"
+      ],
+      "machining_feature_refs": [],
+      "input_checks": [
+        {
+          "check_id": "OP15-IN1",
+          "description_ar": "تجميع سجل المواد والحفر والوصلات والباترونات ونتائج المراحل السابقة.",
+          "status": "pending_workshop_confirmation"
+        },
+        {
+          "check_id": "OP15-IN2",
+          "description_ar": "مراجعة الأبعاد والفواصل والمظهر وراحة الجلوس وثبات الارتكاز.",
+          "status": "pending_workshop_confirmation"
+        }
+      ],
+      "output_checks": [
+        {
+          "check_id": "OP15-OUT1",
+          "description_ar": "إجراء اختبارات الثبات والتحمل والخلخلة وفق بروتوكول يحدده المختص وتسجيل نتائجها.",
+          "status": "pending_workshop_confirmation"
+        },
+        {
+          "check_id": "OP15-OUT2",
+          "description_ar": "اعتماد النتيجة أو فتح إعادة عمل مرتبطة بالقطع والعمليات المتأثرة.",
+          "status": "pending_workshop_confirmation"
+        }
+      ],
+      "completion_status": "not_executed",
+      "prototype_note_ar": "ملفات التحقق الرقمي تثبت سلامة هندسية محدودة؛ لا تحل محل اختبارات منتج فعلي."
+    },
+    {
+      "operation_id": "OP16",
+      "title_ar": "الحماية والتغليف والتسليم بعد الاعتماد",
+      "depends_on": [
+        "OP15"
+      ],
+      "related_part_ids": [
+        "W01",
+        "W02",
+        "W03",
+        "W04",
+        "W05",
+        "W06",
+        "W07",
+        "W08",
+        "W09",
+        "W10",
+        "W11",
+        "W12",
+        "D01",
+        "D02",
+        "D03",
+        "D04",
+        "D05",
+        "D06",
+        "D07",
+        "D08",
+        "D09",
+        "D10",
+        "D11",
+        "D12",
+        "D13",
+        "D14",
+        "D15",
+        "D16",
+        "D17",
+        "D18",
+        "D19",
+        "D20",
+        "D21",
+        "D22",
+        "P01",
+        "P02",
+        "P03",
+        "P04",
+        "A01",
+        "R01",
+        "H01WL",
+        "H01NL",
+        "H01WR",
+        "H01NR",
+        "A02",
+        "R02",
+        "H02WL",
+        "H02NL",
+        "H02WR",
+        "H02NR",
+        "A03",
+        "R03",
+        "H03WL",
+        "H03NL",
+        "H03WR",
+        "H03NR",
+        "A04",
+        "R04",
+        "H04WL",
+        "H04NL",
+        "H04WR",
+        "H04NR",
+        "A05",
+        "R05",
+        "H05WL",
+        "H05NL",
+        "H05WR",
+        "H05NR",
+        "A06",
+        "R06",
+        "H06WL",
+        "H06NL",
+        "H06WR",
+        "H06NR",
+        "A07",
+        "R07",
+        "H07WL",
+        "H07NL",
+        "H07WR",
+        "H07NR",
+        "A08",
+        "R08",
+        "H08WL",
+        "H08NL",
+        "H08WR",
+        "H08NR",
+        "P05",
+        "D23",
+        "D24",
+        "D25",
+        "D26",
+        "KL1",
+        "VL1",
+        "CL1",
+        "KL2",
+        "VL2",
+        "CL2",
+        "KR1",
+        "VR1",
+        "CR1",
+        "KR2",
+        "VR2",
+        "CR2",
+        "B01",
+        "D27",
+        "D28",
+        "B02",
+        "D29",
+        "D30",
+        "B03",
+        "D31",
+        "D32",
+        "B04",
+        "D33",
+        "D34",
+        "B05",
+        "D35",
+        "D36",
+        "B06",
+        "D37",
+        "D38",
+        "S01",
+        "S02",
+        "S03",
+        "S04",
+        "S05",
+        "S06",
+        "S07",
+        "S08",
+        "S09",
+        "S10",
+        "S11",
+        "S12",
+        "S13",
+        "U01",
+        "Q01",
+        "F01L",
+        "F01B",
+        "F01R",
+        "U02",
+        "Q02",
+        "F02",
+        "U04",
+        "Q04",
+        "F04",
+        "U03",
+        "Q03",
+        "F03",
+        "U05",
+        "Q05",
+        "F05",
+        "U06",
+        "Q06",
+        "F06",
+        "U07",
+        "N03",
+        "N01",
+        "N02",
+        "T01",
+        "T02",
+        "T03"
+      ],
+      "related_definition_ids": [
+        "FRAME_FRONT",
+        "FRAME_REAR",
+        "FRAME_SIDE_LEFT",
+        "FRAME_SIDE_RIGHT",
+        "SEAT_CROSS_RAIL",
+        "BACK_POST",
+        "BACK_TOP_RAIL",
+        "DOWEL_D10_L46",
+        "DOWEL_D10_L40",
+        "ARM_OUTER_RIB_PLY18",
+        "ARM_INNER_RIB_PLY18",
+        "ARM_SPACER",
+        "M6_ROD_L156",
+        "M6_WASHER_14x1p6",
+        "M6_NUT",
+        "REAR_CURVED_BRIDGE_PLY18",
+        "DOWEL_D8_L30",
+        "ARM_L_BRACKET_L",
+        "M5_BOLT_L35",
+        "WOOD_SCREW_5x40",
+        "ARM_L_BRACKET_R",
+        "RECESSED_FOOT_FRONT",
+        "DOWEL_D10_L50",
+        "RECESSED_FOOT_REAR",
+        "WEBBING_LONG_800x80",
+        "WEBBING_CROSS_2340x80",
+        "UPHOLSTERY_01",
+        "PADDING_01",
+        "FOAM_SHELL_L",
+        "FOAM_SHELL_B",
+        "FOAM_SHELL_R",
+        "UPHOLSTERY_02",
+        "PADDING_02",
+        "FOAM_02",
+        "UPHOLSTERY_04",
+        "PADDING_04",
+        "FOAM_04",
+        "UPHOLSTERY_03",
+        "PADDING_03",
+        "FOAM_03",
+        "UPHOLSTERY_05",
+        "PADDING_05",
+        "FOAM_05",
+        "UPHOLSTERY_06",
+        "PADDING_06",
+        "FOAM_06",
+        "UNDERBODY_CLOTH",
+        "SEAT_DECK_FELT",
+        "BOTTOM_DUST_PANEL",
+        "BOTTOM_SERVICE_FLAP",
+        "WALNUT_FRONT_TRIM",
+        "WALNUT_SIDE_TRIM"
+      ],
+      "related_connection_ids": [],
+      "related_stage_ids": [
+        "06_finished"
+      ],
+      "machining_feature_refs": [],
+      "input_checks": [
+        {
+          "check_id": "OP16-IN1",
+          "description_ar": "وجود نتيجة قبول فعلية للعملية OP15 وإغلاق إعادة العمل المطلوبة.",
+          "status": "pending_workshop_confirmation"
+        },
+        {
+          "check_id": "OP16-IN2",
+          "description_ar": "تحديد طريقة المناولة والحماية بحسب القطعة والأبعاد الفعلية.",
+          "status": "pending_workshop_confirmation"
+        }
+      ],
+      "output_checks": [
+        {
+          "check_id": "OP16-OUT1",
+          "description_ar": "حماية الزوايا والقماش ومنع الضغط المشوه للوسائد وتسجيل حالة القطعة.",
+          "status": "pending_workshop_confirmation"
+        },
+        {
+          "check_id": "OP16-OUT2",
+          "description_ar": "قياس الطرد بعد التغليف وتوثيق محتوياته وإصدار المنتج وتوجيهات المناولة.",
+          "status": "pending_workshop_confirmation"
+        }
+      ],
+      "completion_status": "not_executed",
+      "prototype_note_ar": "لا توجد أبعاد طرد أو أوزان أو كميات تغليف معتمدة مشتقة آلياً من النموذج."
+    }
+  ]
+}

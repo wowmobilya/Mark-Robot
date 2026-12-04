@@ -1,0 +1,53 @@
+﻿definition_id,name_ar,category,material,quantity,x_mm,y_mm,z_mm,part_ids,step_path,geometry_role
+FRAME_FRONT,عارضة أمامية,wood,proposed_beech,1,2400.0,65.0,150.0,W01,cad/parts/FRAME_FRONT.step,manufacturing_component
+FRAME_REAR,عارضة خلفية,wood,proposed_beech,1,2400.0,65.0,150.0,W02,cad/parts/FRAME_REAR.step,manufacturing_component
+FRAME_SIDE_LEFT,عارضة جانبية,wood,proposed_beech,1,65.0,690.0,150.0,W03,cad/parts/FRAME_SIDE_LEFT.step,manufacturing_component
+FRAME_SIDE_RIGHT,عارضة جانبية,wood,proposed_beech,1,65.0,690.0,150.0,W04,cad/parts/FRAME_SIDE_RIGHT.step,manufacturing_component
+SEAT_CROSS_RAIL,دعامة عرضية للمقعد,wood,proposed_beech,3,50.0,690.0,95.0,W05;W06;W07,cad/parts/SEAT_CROSS_RAIL.step,manufacturing_component
+BACK_POST,دعامة ظهر رأسية,wood,proposed_beech,4,45.0,60.0,425.0,W08;W09;W10;W11,cad/parts/BACK_POST.step,manufacturing_component
+BACK_TOP_RAIL,عارضة أعلى الظهر,wood,proposed_beech,1,2200.0,60.0,45.0,W12,cad/parts/BACK_TOP_RAIL.step,manufacturing_component
+DOWEL_D10_L46,وتد خشبي مقترح,hardware,hardwood_dowel,14,10.0,46.0,10.0,D01;D02;D03;D04;D05;D06;D07;D08;D09;D10;D11;D12;D13;D14,cad/parts/DOWEL_D10_L46.step,manufacturing_component
+DOWEL_D10_L40,وتد خشبي مقترح,hardware,hardwood_dowel,8,10.0,10.0,40.0,D15;D16;D17;D18;D19;D20;D21;D22,cad/parts/DOWEL_D10_L40.step,manufacturing_component
+ARM_OUTER_RIB_PLY18,ضلع جانبي منحني من الخشب الرقائقي,plywood,proposed_birch_plywood_18,2,755.067,455.0,18.0,P01;P04,cad/parts/ARM_OUTER_RIB_PLY18.step,manufacturing_component
+ARM_INNER_RIB_PLY18,ضلع جانبي منحني من الخشب الرقائقي,plywood,proposed_birch_plywood_18,2,755.067,455.0,18.0,P02;P03,cad/parts/ARM_INNER_RIB_PLY18.step,manufacturing_component
+ARM_SPACER,فاصل خشبي بين ضلعي الذراع,wood,proposed_beech,8,92.0,45.0,45.0,A01;A02;A03;A04;A05;A06;A07;A08,cad/parts/ARM_SPACER.step,manufacturing_component
+M6_ROD_L156,قضيب ربط M6 مبسط,hardware,steel,8,156.0,6.0,6.0,R01;R02;R03;R04;R05;R06;R07;R08,cad/parts/M6_ROD_L156.step,manufacturing_component
+M6_WASHER_14x1p6,وردة M6 مبسطة,hardware,steel,16,1.6,14.0,14.0,H01WL;H01WR;H02WL;H02WR;H03WL;H03WR;H04WL;H04WR;H05WL;H05WR;H06WL;H06WR;H07WL;H07WR;H08WL;H08WR,cad/parts/M6_WASHER_14x1p6.step,manufacturing_component
+M6_NUT,صامولة M6 مبسطة,hardware,steel,16,5.0,11.547,10.0,H01NL;H01NR;H02NL;H02NR;H03NL;H03NR;H04NL;H04NR;H05NL;H05NR;H06NL;H06NR;H07NL;H07NR;H08NL;H08NR,cad/parts/M6_NUT.step,manufacturing_component
+REAR_CURVED_BRIDGE_PLY18,قوس علوي للظهر والزاويتين,plywood,proposed_birch_plywood_18,1,2520.0,195.0,18.0,P05,cad/parts/REAR_CURVED_BRIDGE_PLY18.step,manufacturing_component
+DOWEL_D8_L30,وتد خشبي مقترح,hardware,hardwood_dowel,4,8.0,8.0,30.0,D23;D24;D25;D26,cad/parts/DOWEL_D8_L30.step,manufacturing_component
+ARM_L_BRACKET_L,زاوية تثبيت الذراع بالشاسيه,hardware,steel,2,32.0,45.0,44.0,KL1;KL2,cad/parts/ARM_L_BRACKET_L.step,manufacturing_component
+M5_BOLT_L35,مسمار ربط M5 مبسط,hardware,steel,4,35.0,5.0,5.0,VL1;VL2;VR1;VR2,cad/parts/M5_BOLT_L35.step,manufacturing_component
+WOOD_SCREW_5x40,برغي خشب مقترح 5×40,hardware,steel,4,4.8,4.8,40.0,CL1;CL2;CR1;CR2,cad/parts/WOOD_SCREW_5x40.step,manufacturing_component
+ARM_L_BRACKET_R,زاوية تثبيت الذراع بالشاسيه,hardware,steel,2,32.0,45.0,44.0,KR1;KR2,cad/parts/ARM_L_BRACKET_R.step,manufacturing_component
+RECESSED_FOOT_FRONT,قدم غائرة ذات سطح ارتكاز موسع,base,dark_finished_beech,3,70.0,160.0,85.0,B01;B03;B05,cad/parts/RECESSED_FOOT_FRONT.step,manufacturing_component
+DOWEL_D10_L50,وتد خشبي مقترح,hardware,hardwood_dowel,12,10.0,10.0,50.0,D27;D28;D29;D30;D31;D32;D33;D34;D35;D36;D37;D38,cad/parts/DOWEL_D10_L50.step,manufacturing_component
+RECESSED_FOOT_REAR,قدم غائرة ذات سطح ارتكاز موسع,base,dark_finished_beech,3,70.0,160.0,85.0,B02;B04;B06,cad/parts/RECESSED_FOOT_REAR.step,manufacturing_component
+WEBBING_LONG_800x80,شريط تعليق طولي,webbing,elastic_webbing,9,80.0,800.0,3.0,S01;S02;S03;S04;S05;S06;S07;S08;S09,cad/parts/WEBBING_LONG_800x80.step,manufacturing_component
+WEBBING_CROSS_2340x80,شريط تعليق عرضي,webbing,elastic_webbing,4,2340.0,80.0,3.0,S10;S11;S12;S13,cad/parts/WEBBING_CROSS_2340x80.step,manufacturing_component
+UPHOLSTERY_01,غلاف الذراعين والظهر المتصل,upholstery,ivory_fabric,1,2700.0,1020.0,630.0,U01,cad/parts/UPHOLSTERY_01.step,visual_envelope_surface
+PADDING_01,بطانة: غلاف الذراعين والظهر المتصل,padding,polyester_batting,1,2700.0,1020.0,630.0,Q01,cad/parts/PADDING_01.step,alternative_stage_surface
+FOAM_SHELL_L,كتلة تشكيل الذراع/الظهر L,foam,polyurethane_foam_proposed,1,300.0,1020.0,630.0,F01L,cad/parts/FOAM_SHELL_L.step,foam_sculpting_profile
+FOAM_SHELL_B,كتلة تشكيل الذراع/الظهر B,foam,polyurethane_foam_proposed,1,2100.0,245.912,630.0,F01B,cad/parts/FOAM_SHELL_B.step,foam_sculpting_profile
+FOAM_SHELL_R,كتلة تشكيل الذراع/الظهر R,foam,polyurethane_foam_proposed,1,300.0,1020.0,630.0,F01R,cad/parts/FOAM_SHELL_R.step,foam_sculpting_profile
+UPHOLSTERY_02,وسادة الجلوس,upholstery,ivory_fabric,1,1090.0,740.0,190.0,U02,cad/parts/UPHOLSTERY_02.step,visual_envelope_surface
+PADDING_02,بطانة: وسادة الجلوس,padding,polyester_batting,1,1090.0,740.0,190.0,Q02,cad/parts/PADDING_02.step,alternative_stage_surface
+FOAM_02,إسفنج: وسادة الجلوس,foam,polyurethane_foam_proposed,1,1090.0,740.0,190.0,F02,cad/parts/FOAM_02.step,foam_profile_concept
+UPHOLSTERY_04,وسادة الظهر,upholstery,ivory_fabric,1,1080.0,188.26,305.878,U04,cad/parts/UPHOLSTERY_04.step,visual_envelope_surface
+PADDING_04,بطانة: وسادة الظهر,padding,polyester_batting,1,1080.0,188.26,305.878,Q04,cad/parts/PADDING_04.step,alternative_stage_surface
+FOAM_04,إسفنج: وسادة الظهر,foam,polyurethane_foam_proposed,1,1080.0,188.26,305.878,F04,cad/parts/FOAM_04.step,foam_profile_concept
+UPHOLSTERY_03,وسادة الجلوس,upholstery,ivory_fabric,1,1090.0,740.0,190.0,U03,cad/parts/UPHOLSTERY_03.step,visual_envelope_surface
+PADDING_03,بطانة: وسادة الجلوس,padding,polyester_batting,1,1090.0,740.0,190.0,Q03,cad/parts/PADDING_03.step,alternative_stage_surface
+FOAM_03,إسفنج: وسادة الجلوس,foam,polyurethane_foam_proposed,1,1090.0,740.0,190.0,F03,cad/parts/FOAM_03.step,foam_profile_concept
+UPHOLSTERY_05,وسادة الظهر,upholstery,ivory_fabric,1,1080.0,188.26,305.878,U05,cad/parts/UPHOLSTERY_05.step,visual_envelope_surface
+PADDING_05,بطانة: وسادة الظهر,padding,polyester_batting,1,1080.0,188.26,305.878,Q05,cad/parts/PADDING_05.step,alternative_stage_surface
+FOAM_05,إسفنج: وسادة الظهر,foam,polyurethane_foam_proposed,1,1080.0,188.26,305.878,F05,cad/parts/FOAM_05.step,foam_profile_concept
+UPHOLSTERY_06,حزام التنجيد الأمامي,upholstery,ivory_fabric,1,2500.0,115.0,170.0,U06,cad/parts/UPHOLSTERY_06.step,visual_envelope_surface
+PADDING_06,بطانة: حزام التنجيد الأمامي,padding,polyester_batting,1,2500.0,115.0,170.0,Q06,cad/parts/PADDING_06.step,alternative_stage_surface
+FOAM_06,إسفنج: حزام التنجيد الأمامي,foam,polyurethane_foam_proposed,1,2500.0,115.0,170.0,F06,cad/parts/FOAM_06.step,foam_profile_concept
+UNDERBODY_CLOTH,بطانة سفلية غائرة لتغطية الشاسيه,upholstery,charcoal_undercloth,1,2440.0,810.0,150.0,U07,cad/parts/UNDERBODY_CLOTH.step,visual_envelope_surface
+SEAT_DECK_FELT,لباد حماية المقعد فوق التعليق,upholstery,charcoal_deck_felt,1,2350.0,790.0,2.0,N03,cad/parts/SEAT_DECK_FELT.step,flat_lining_panel
+BOTTOM_DUST_PANEL,غطاء غبار سفلي بفتحة خدمة,upholstery,charcoal_nonwoven,1,2330.0,700.0,0.5,N01,cad/parts/BOTTOM_DUST_PANEL.step,flat_lining_panel
+BOTTOM_SERVICE_FLAP,غطاء فتحة الخدمة السفلي,upholstery,charcoal_nonwoven,1,920.0,520.0,0.5,N02,cad/parts/BOTTOM_SERVICE_FLAP.step,flat_lining_panel
+WALNUT_FRONT_TRIM,حافة جوز أمامية رفيعة,trim,walnut_finish,1,2460.0,22.0,24.0,T01,cad/parts/WALNUT_FRONT_TRIM.step,manufacturing_component
+WALNUT_SIDE_TRIM,حافة جوز جانبية,trim,walnut_finish,2,22.0,740.0,24.0,T02;T03,cad/parts/WALNUT_SIDE_TRIM.step,manufacturing_component

@@ -1,0 +1,237 @@
+{
+  "revision": "P01",
+  "manifest_sha256": "868befa320bdf7a8fb76254c6e7ace786effa16c08a5513b338228050a77ac69",
+  "wood": {
+    "stock_bbox_m3": 0.0821079,
+    "net_cad_m3": 0.081964853734
+  },
+  "plywood": {
+    "stock_envelopes_m2": 1.8656225594958438,
+    "net_cad_area_from_volume_over_18_m2": 1.4280799379444444,
+    "sheet_count_not_nested": true
+  },
+  "foam": {
+    "parts": [
+      {
+        "part_id": "F01L",
+        "raw_blank_mm": [
+          300.0,
+          1020.0,
+          630.0
+        ],
+        "raw_envelope_m3": 0.19278,
+        "net_cad_m3": 0.11652744010699999,
+        "status": "laminated_or_cut_blank_before_allowance",
+        "density_not_fixed": true
+      },
+      {
+        "part_id": "F01B",
+        "raw_blank_mm": [
+          2100.0,
+          245.91,
+          630.0
+        ],
+        "raw_envelope_m3": 0.32533893,
+        "net_cad_m3": 0.230642681034,
+        "status": "laminated_or_cut_blank_before_allowance",
+        "density_not_fixed": true
+      },
+      {
+        "part_id": "F01R",
+        "raw_blank_mm": [
+          300.0,
+          1020.0,
+          630.0
+        ],
+        "raw_envelope_m3": 0.19278,
+        "net_cad_m3": 0.116511698506,
+        "status": "laminated_or_cut_blank_before_allowance",
+        "density_not_fixed": true
+      },
+      {
+        "part_id": "F02",
+        "raw_blank_mm": [
+          1090,
+          740,
+          190
+        ],
+        "raw_envelope_m3": 0.153254,
+        "net_cad_m3": 0.146295709717,
+        "status": "laminated_or_cut_blank_before_allowance",
+        "density_not_fixed": true
+      },
+      {
+        "part_id": "F04",
+        "raw_blank_mm": [
+          1080,
+          155,
+          300
+        ],
+        "raw_envelope_m3": 0.05022,
+        "net_cad_m3": 0.046845367186,
+        "status": "laminated_or_cut_blank_before_allowance",
+        "density_not_fixed": true
+      },
+      {
+        "part_id": "F03",
+        "raw_blank_mm": [
+          1090,
+          740,
+          190
+        ],
+        "raw_envelope_m3": 0.153254,
+        "net_cad_m3": 0.146295709717,
+        "status": "laminated_or_cut_blank_before_allowance",
+        "density_not_fixed": true
+      },
+      {
+        "part_id": "F05",
+        "raw_blank_mm": [
+          1080,
+          155,
+          300
+        ],
+        "raw_envelope_m3": 0.05022,
+        "net_cad_m3": 0.046845367186,
+        "status": "laminated_or_cut_blank_before_allowance",
+        "density_not_fixed": true
+      },
+      {
+        "part_id": "F06",
+        "raw_blank_mm": [
+          2500.0,
+          115.0,
+          170.0
+        ],
+        "raw_envelope_m3": 0.048875,
+        "net_cad_m3": 0.023139019107999998,
+        "status": "laminated_or_cut_blank_before_allowance",
+        "density_not_fixed": true
+      }
+    ],
+    "raw_blank_total_m3": 1.16672193,
+    "net_total_m3": 0.873102992561,
+    "stock_allowance_not_included": true
+  },
+  "webbing": {
+    "model_span_m": 16.56,
+    "cut_length_and_tension_not_defined": true
+  },
+  "upholstery_skin_reference": [
+    {
+      "part_id": "U01",
+      "bbox_mm": [
+        2700.0,
+        1020.0,
+        630.0
+      ],
+      "cad_surface_m2": 6.496913634999999,
+      "bbox_surface_proxy_m2": 10.1952,
+      "not_a_developed_pattern": true
+    },
+    {
+      "part_id": "U02",
+      "bbox_mm": [
+        1090.0,
+        740.0,
+        190.0
+      ],
+      "cad_surface_m2": 2.078396399,
+      "bbox_surface_proxy_m2": 2.3086,
+      "not_a_developed_pattern": true
+    },
+    {
+      "part_id": "U04",
+      "bbox_mm": [
+        1080.0,
+        188.2602,
+        305.8784
+      ],
+      "cad_surface_m2": 0.935700919,
+      "bbox_surface_proxy_m2": 1.18250883351936,
+      "not_a_developed_pattern": true
+    },
+    {
+      "part_id": "U03",
+      "bbox_mm": [
+        1090.0,
+        740.0,
+        190.0
+      ],
+      "cad_surface_m2": 2.078396399,
+      "bbox_surface_proxy_m2": 2.3086,
+      "not_a_developed_pattern": true
+    },
+    {
+      "part_id": "U05",
+      "bbox_mm": [
+        1080.0,
+        188.2602,
+        305.8784
+      ],
+      "cad_surface_m2": 0.935700919,
+      "bbox_surface_proxy_m2": 1.18250883351936,
+      "not_a_developed_pattern": true
+    },
+    {
+      "part_id": "U06",
+      "bbox_mm": [
+        2500.0,
+        115.0,
+        170.0
+      ],
+      "cad_surface_m2": 1.319640665,
+      "bbox_surface_proxy_m2": 1.4641,
+      "not_a_developed_pattern": true
+    },
+    {
+      "part_id": "U07",
+      "bbox_mm": [
+        2440.0,
+        810.0,
+        150.0
+      ],
+      "cad_surface_m2": 4.92196283,
+      "bbox_surface_proxy_m2": 4.9278,
+      "not_a_developed_pattern": true
+    }
+  ],
+  "two_seat_trial_patterns": {
+    "net_cut_area_m2": 5.0909238717172345,
+    "roll_useful_width_mm": 1400,
+    "layout_length_mm": 4530.0,
+    "layout_gross_area_m2": 6.342,
+    "layout_utilization_pct": 80.27316101730108,
+    "grain": "all seat plates W direction along roll, no opposite nap",
+    "zipper_opening_mm": 700,
+    "zipper_chain_purchase_length_to_supplier": true,
+    "not_full_sofa_fabric_requirement": true
+  },
+  "lining_cut_blanks": [
+    {
+      "part_id": "N03",
+      "cut_mm": [
+        2390,
+        830
+      ],
+      "gross_cut_area_m2": 1.9837
+    },
+    {
+      "part_id": "N01",
+      "cut_mm": [
+        2390,
+        760
+      ],
+      "gross_cut_area_m2": 1.8164
+    },
+    {
+      "part_id": "N02",
+      "cut_mm": [
+        960,
+        560
+      ],
+      "gross_cut_area_m2": 0.5376
+    }
+  ],
+  "actual_purchase_quantities_require_supplier_sizes_and_trial": true
+}

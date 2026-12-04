@@ -571,6 +571,15 @@
     ]
   };
   const releases={
+    '501':{
+      main:{
+        intro:['MUATAZ ARC 01 is in the Mark CAD sofa library.','أُضيف موديل MUATAZ ARC 01 إلى قسم الكنب في مارك CAD.','MUATAZ ARC 01, Mark CAD koltuk kitaplığında.','MUATAZ ARC 01 est dans la bibliothèque de canapés Mark CAD.','MUATAZ ARC 01 доступен в библиотеке диванов Mark CAD.'],
+        entries:[
+          ['Model and workshop files','الموديل وملفات الورشة','Model ve atölye dosyaları','Modèle et fichiers atelier','Модель и файлы мастерской'],
+          ['Review seven visual stages and 16 workshop operations. Download the original STEP, DXF, drawings, and complete prototype package.','راجع سبع مراحل مصوّرة و16 عملية تصنيع. نزّل ملفات STEP وDXF والرسومات الأصلية وحزمة العينة الكاملة.','Yedi görsel aşamayı ve 16 atölye işlemini inceleyin. Orijinal STEP, DXF, çizimleri ve prototip paketini indirin.','Consultez sept étapes illustrées et 16 opérations. Téléchargez les STEP, DXF, plans et le dossier complet du prototype.','Просмотрите семь наглядных этапов и 16 операций. Скачайте исходные STEP, DXF, чертежи и полный пакет прототипа.']
+        ]
+      }
+    },
     '500':{
       main:{
         intro:['Mark CAD follows your workshop steps.','ورشة مارك CAD مرتبة حسب خطوات الشغل.','Mark CAD atölye adımlarınızı izler.','Mark CAD suit les étapes de votre atelier.','Mark CAD следует этапам работы в мастерской.'],

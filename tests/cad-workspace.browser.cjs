@@ -4008,21 +4008,32 @@ test('measurement and view controls form distinct tool families with localized a
   }
 });
 
-test('Milano curved study inserts editable preview geometry at the stated design dimensions',async t=>{
-  const p=await fixture(t);
-  await btn(p,'templates').click();
-  await btn(p,'milanoDraft').click();
-  const dialog=p.locator('.cad-sheet-dialog[open]');
-  assert.match(await dialog.locator('[role=status]').innerText(),/67[.,]/);
-  assert.equal(await dialog.locator('[data-cad-field=milanoRadius]').inputValue(),'2150');
-  await dialog.locator('[data-cad-action=apply]').click();
-  assert.equal(await p.locator('.cad-part-row').count(),3);
-  const pending=p.waitForEvent('download');await btn(p,'save').click();
-  const {parts}=JSON.parse(await require('node:fs/promises').readFile(await (await pending).path(),'utf8'));
-  const core=require('../cad-core.js');
-  assert.ok(parts.every(part=>part.fabrication===false));
-  assert.deepEqual(core.size(parts[1]),{width:2400,height:1050});
-  assert.equal(parts[0].webbing.width,70);
+test('ARC-01 presents the actual package stages and workshop checks on the phone layout',async t=>{
+  const p=await fixture(t,{width:390,height:844,language:'ar',canvasRoute:true,drawerOpen:false});
+  await p.route('https://cad.invalid/cad-arc01.mjs*',route=>route.fulfill({path:path.join(root,'cad-arc01.mjs'),contentType:'text/javascript'}));
+  await p.route('https://cad.invalid/workshop-models/MUATAZ-ARC-01/**',route=>{
+    const name=new URL(route.request().url()).pathname.slice(1);
+    return route.fulfill({path:path.join(root,name)});
+  });
+  await p.locator('[data-cad-category=sofa]').tap();
+  await btn(p,'arc01Model').tap();
+  const dialog=p.locator('dialog.cad-arc01-dialog[open]');
+  await dialog.waitFor();
+  assert.match(await dialog.innerText(),/2700 × 1020 × 780 mm/);
+  const picker=dialog.locator('[data-arc-stage]');
+  assert.equal(await picker.locator('option').count(),7);
+  await picker.selectOption('03_webbing');
+  await p.waitForFunction(()=>document.querySelector('.cad-arc01-dialog img')?.naturalWidth>0);
+  assert.match(await dialog.locator('img').getAttribute('src'),/07_webbing.png$/);
+  await picker.selectOption('01_wood_parts');
+  assert.equal(await dialog.locator('a[download][href$=".dxf"]').count(),3);
+  const route=dialog.locator('section > details');
+  await route.locator(':scope > summary').tap();
+  assert.equal(await route.locator('details').count(),16);
+  await route.locator('summary').filter({hasText:'OP10'}).tap();
+  assert.match(await route.locator('details[open]').innerText(),/بعد التنفيذ/);
+  assert.equal(await dialog.locator('a[download][href$="complete-package.zip"]').count(),1);
+  assert.equal(await p.locator('[data-cad-action=milanoDraft]').count(),0);
 });
 test('sofa set presets resize editable unit rows, preserve custom dimensions and insert one matching chair',async t=>{
   const p=await fixture(t,{width:390,height:844});
