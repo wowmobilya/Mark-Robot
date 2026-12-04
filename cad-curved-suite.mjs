@@ -4,13 +4,25 @@ export const curvedSuiteDefaults=Object.freeze({
   one:Object.freeze({width:1040,depth:970,radius:970}),
   oneRight:Object.freeze({width:1040,depth:970,radius:970}),
   seatHeight:435,backHeight:365,seatFoam:125,pillows:2,roomGap:750,layoutRotation:0,
-  fabric:'soft',finish:'turkish-walnut',scope:'suite',pairedChairs:true
+  fabric:'soft',fabricColor:'#c7a78d',pillowColor:'#806755',finish:'turkish-walnut',scope:'suite',pairedChairs:true
 });
 
 const swatches={soft:'#c7a78d',woven:'#88958a',boucle:'#dfd4bf'};
 const finishKeys=new Set(['oak','turkish-walnut','american-walnut']);
 const unitKinds=[['three',3],['two',2],['one',1],['oneRight',1]];
 const deg=Math.PI/180;
+const hexColor=/^#[0-9a-f]{6}$/i;
+const mmByUnit={mm:1,'مم':1,'ملم':1,'мм':1,cm:10,'سم':10,'см':10,m:1000,'م':1000,'متر':1000,'м':1000};
+
+export function parseCurvedMeasure(input){
+  const text=String(input??'').trim().toLowerCase()
+    .replace(/[٠-٩۰-۹]/g,digit=>String(digit.charCodeAt(0)-(digit<'۰'?0x660:0x6f0)));
+  const match=text.length<=30&&/^((?:\d{1,3}(?:٬\d{3})+|\d+)(?:[.,٫]\d{1,4})?)\s*(mm|cm|m|مم|ملم|سم|متر|م|мм|см|м)?$/u.exec(text);
+  if(!match||!match[2]&&/^\d{1,3},\d{3}$/.test(match[1]))throw Error('arcInvalidDimensions');
+  const amount=Number(match[1].replaceAll('٬','').replace(/[,٫]/,'.'))*mmByUnit[match[2]||'mm'];
+  if(!Number.isFinite(amount))throw Error('arcInvalidDimensions');
+  return Number(amount.toFixed(4));
+}
 
 function bounded(value,min,max){
   if(!Number.isFinite(value)||value<min||value>max)throw Error('arcInvalidDimensions');
@@ -30,7 +42,7 @@ function unitDimensions(input,seats){
 function makeUnit(core,t,dimensions,settings){
   const {width,radius,edge,seats,radialDepth}=dimensions;
   const {seatHeight,backHeight,seatFoam,pillows,fabric,finish}=settings;
-  const color=swatches[fabric],seatBase=seatHeight-seatFoam;
+  const color=fabric==='custom'?settings.fabricColor:swatches[fabric],seatBase=seatHeight-seatFoam;
   const pointsY=x=>Math.sqrt(radius*radius-(x-width/2)**2)-edge;
   const roundedEnd=110;
   const endScale=x=>Math.max(0,1-Math.min(x,width-x)/roundedEnd)**2;
@@ -67,7 +79,8 @@ function makeUnit(core,t,dimensions,settings){
     add('back-foam-'+seat,'arcBackFoam',band(a,b,backFrom-32,radialDepth-45,20),seatHeight,backHeight-22,
       {fabrication:true,finish:'foam',material:t('cushionBlank'),faceColors:tint});
   }
-  const accent={top:'#806755',bottom:'#806755'};
+  const accentColor=settings.pillowColor??curvedSuiteDefaults.pillowColor;
+  const accent={top:accentColor,bottom:accentColor};
   const cushionSize=Math.min(360,backHeight-30,interval-32);
   const throwCount=seats===1?Math.min(1,pillows):Math.min(seats,pillows);
   for(let i=0;i<throwCount;i++){
@@ -83,7 +96,8 @@ function makeUnit(core,t,dimensions,settings){
 function curvedLayout(input){
   const {seatHeight,backHeight,seatFoam,pillows,roomGap,fabric,finish,scope,layoutRotation=0,pairedChairs=true}=input;
   bounded(seatHeight,370,550);bounded(backHeight,240,570);bounded(seatFoam,80,170);bounded(roomGap,250,1600);
-  if(!Number.isInteger(pillows)||pillows<0||pillows>4||!Object.hasOwn(swatches,fabric)||!finishKeys.has(finish)||
+  if(!Number.isInteger(pillows)||pillows<0||pillows>4||!(fabric==='custom'?hexColor.test(input.fabricColor):Object.hasOwn(swatches,fabric))||
+     !hexColor.test(input.pillowColor??curvedSuiteDefaults.pillowColor)||!finishKeys.has(finish)||
      !['suite','three','two','one'].includes(scope)||![0,90].includes(layoutRotation)||typeof pairedChairs!=='boolean')
     throw Error('arcInvalidDimensions');
   const used=scope==='suite'?unitKinds.filter(([kind])=>!pairedChairs||kind!=='oneRight'):unitKinds.filter(([kind])=>kind===scope);

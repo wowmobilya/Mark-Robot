@@ -2726,9 +2726,9 @@ test('Arabic curved suite proposes room fit and changes dimensions only after ap
   const dialog=p.locator('.cad-arc-workspace[open]'),room=dialog.locator('.cad-arc-room-fit');
   await room.locator('summary').click();
   assert.equal(await room.locator('summary').textContent(),'اضبط الطقم على الغرفة');
-  await field(p,'arcFitRoomWidth').fill('5400');
+  await field(p,'arcFitRoomWidth').fill('٥٫٤ م');
   const status=room.locator('[role=status]');
-  await field(p,'arcFitRoomDepth').fill('7200');
+  await field(p,'arcFitRoomDepth').fill('۷۲۰ سم');
   await btn(room,'arcFitFind').click();
   assert.match(await status.textContent(),/دوّر الطقم/);
   assert.equal(await field(p,'arcRoomOrientation').inputValue(),'0');
@@ -2740,6 +2740,8 @@ test('Arabic curved suite proposes room fit and changes dimensions only after ap
   await field(p,'arcFitWallClearance').fill('200');
   await btn(room,'arcFitFind').click();
   assert.match(await status.textContent(),/مقاسات أصغر/);
+  assert.equal(await dialog.evaluate(node=>getComputedStyle(node).backgroundColor),'rgb(255, 255, 255)');
+  assert.ok(await status.evaluate(node=>node.getBoundingClientRect().bottom<=node.closest('.cad-arc-controls').getBoundingClientRect().bottom+1));
   assert.equal(await field(p,'arc-three-width').inputValue(),'2840');
   await field(p,'arcFitRoomWidth').fill('3000');
   assert.equal(await btn(room,'arcFitUse').isVisible(),false);
@@ -2762,8 +2764,11 @@ test('curved suite lets the two lounge chairs have different sizes without chang
   assert.equal(await second.isVisible(),false);
   await field(p,'arcChairSizes').selectOption('independent');
   assert.equal(await second.isVisible(),true);
-  await field(p,'arc-oneRight-width').fill('1200');
+  await field(p,'arc-oneRight-width').fill('١٢٠ سم');
   await second.locator('[data-arc-fit=oneRight]').click();
+  await field(p,'seatingFabric').selectOption('custom');
+  await field(p,'arcCustomFabricColor').fill('#327b75');
+  await field(p,'arcPillowColor').fill('#bf8646');
   const core=require('../cad-core');
   const [separate]=await Promise.all([p.waitForEvent('download'),btn(dialog,'arcSaveModel').click()]);
   const drawing=core.parseProject(await require('node:fs/promises').readFile(await separate.path(),'utf8'));
@@ -2771,6 +2776,8 @@ test('curved suite lets the two lounge chairs have different sizes without chang
   assert.deepEqual(names.slice(-2),['الكرسي المفرد الأول','الكرسي المفرد الثاني']);
   const bases=drawing.parts.filter(part=>part.id.endsWith('-base')).slice(-2);
   assert.ok(core.size(bases[1]).width-core.size(bases[0]).width>150);
+  assert.equal(bases[0].faceColors.top,'#327b75');
+  assert.equal(drawing.parts.find(part=>part.id.includes('-throw-')).faceColors.top,'#bf8646');
   await field(p,'arcScope').selectOption('one');
   assert.equal(await second.isVisible(),false);
   assert.equal(await field(p,'arc-one-width').inputValue(),'1040');

@@ -548,6 +548,24 @@
     ['The dashboard loads drawing tools when you open CAD. You can retry if the first load fails.','تحمّل لوحة التحكم أدوات الرسم عند فتح كاد، ويمكنك إعادة المحاولة إذا انقطع التحميل.','Çizim araçları CAD açıldığında yüklenir. Yükleme başarısız olursa yeniden deneyebilirsiniz.','Les outils de dessin se chargent à l’ouverture de la CAO. Vous pouvez réessayer en cas d’échec.','Инструменты загружаются при открытии CAD. При сбое загрузку можно повторить.']
   ];
   const releases={
+    '482':{
+      main:{
+        intro:['Enter measurements in your own digits and choose the upholstery colours.','اكتب المقاسات بأرقامك واختر ألوان التنجيد.','Ölçüleri kendi rakamlarınızla girin ve döşeme renklerini seçin.','Saisissez vos mesures avec vos chiffres et choisissez les couleurs.','Вводите размеры своими цифрами и выбирайте цвета обивки.'],
+        entries:[
+          ['Metric measurements on the phone','إدخال المقاسات على الهاتف','Telefonda metrik ölçüler','Mesures métriques sur téléphone','Метрические размеры на телефоне'],
+          ['Use Arabic or Persian numerals as well as metres, centimetres and millimetres.','استخدم الأرقام العربية أو الفارسية، واكتب المقاس بالمتر أو السنتيمتر أو الملّيمتر.','Arapça veya Farsça rakamlarla metre, santimetre ve milimetre girebilirsiniz.','Utilisez des chiffres arabes ou persans et saisissez des mètres, centimètres ou millimètres.','Используйте арабские или персидские цифры и вводите метры, сантиметры или миллиметры.'],
+          ['Custom fabric and cushion colours','ألوان خاصة للقماش والمخدات','Özel kumaş ve yastık renkleri','Couleurs personnalisées du tissu et des coussins','Цвета ткани и подушек по выбору'],
+          ['The editable model keeps the fabric and accent cushion colours you choose.','يحفظ النموذج القابل للتعديل لون القماش ولون المخدات الزخرفية الذي تختاره.','Düzenlenebilir model seçtiğiniz kumaş ve dekoratif yastık renklerini korur.','Le modèle modifiable conserve les couleurs choisies pour le tissu et les coussins.','Редактируемая модель сохраняет выбранные цвета ткани и декоративных подушек.']
+        ]
+      },
+      admin:{
+        intro:['Flexible measurements and finishes in Mark CAD.','إدخال مرن للمقاسات والألوان في مارك كاد.','Mark CAD’de esnek ölçüler ve renkler.','Mesures et finitions flexibles dans Mark CAD.','Гибкий ввод размеров и отделки в Марк КАД.'],
+        entries:[
+          ['Measurements and colour choices','المقاسات واختيارات الألوان','Ölçü ve renk seçenekleri','Mesures et choix de couleurs','Размеры и выбор цвета'],
+          ['The curved suite accepts metric units and records selected colours in the editable model.','يقبل الطقم المنحني وحدات القياس المترية ويحفظ الألوان المختارة في النموذج القابل للتعديل.','Kavisli takım metrik birimleri kabul eder ve seçilen renkleri düzenlenebilir modele kaydeder.','L’ensemble courbe accepte les unités métriques et enregistre les couleurs dans le modèle modifiable.','Изогнутый комплект принимает метрические единицы и записывает цвета в редактируемую модель.']
+        ]
+      }
+    },
     '481':{
       main:{
         intro:['Size the two lounge chairs independently.','اضبط مقاس كل كرسي مفرد على حدة.','İki tekli koltuğu ayrı ölçülendirin.','Réglez indépendamment les deux fauteuils.','Настройте размеры двух кресел независимо.'],

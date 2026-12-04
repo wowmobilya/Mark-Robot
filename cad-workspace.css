@@ -1477,8 +1477,8 @@ dialog.cad-room-viewer{position:fixed;inset:0;margin:auto;padding:0;width:min(96
   --cad-window-wash: color-mix(in srgb,var(--cad-window-accent) 6%,var(--card));
 }
 .wf-cad dialog[open]:not(.cad-camera), #page-cad.active .cad-command-panel {
-  color: var(--text);
-  background: var(--card);
+  color: var(--text,var(--cad-ink,#182d38));
+  background: var(--card,#fff);
   border-color: var(--cad-window-edge);
   border-radius: 20px;
 }
@@ -1958,6 +1958,7 @@ html[data-wf-motion="reduced"] .wf-cad > .cad-tool-morph { display: none; }
   border-radius:var(--ui-radius,16px);background:var(--cad-canvas,var(--card,#fff));
 }
 .wf-cad .cad-arc-preview :is(.cad-tools,p) { margin:0; }
+.wf-cad .cad-arc-preview > p { text-align:center; }
 .wf-cad .cad-arc-preview :is(.cad-arc-plan,canvas) {
   inline-size:100%;block-size:100%;min-block-size:0;max-block-size:none;
   border-radius:8px;

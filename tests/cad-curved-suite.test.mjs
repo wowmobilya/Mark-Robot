@@ -1,10 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import core from '../cad-core.js';
-import {buildCurvedSuite,curvedFloorPlan,curvedSuiteDefaults,fitCurvedRadius,recommendCurvedRoomFit} from '../cad-curved-suite.mjs';
+import {buildCurvedSuite,curvedFloorPlan,curvedSuiteDefaults,fitCurvedRadius,recommendCurvedRoomFit,parseCurvedMeasure} from '../cad-curved-suite.mjs';
 import {seatingFootprint} from '../cad-room-ar.mjs';
 
 const key=key=>key;
+
+test('curved dimensions accept Arabic and Persian digits with explicit metric units',()=>{
+  for(const input of ['5400','٥٤٠٠ مم','۵۴۰ cm','٥٫٤ م','5,4 m','٥٬٤٠٠','540 см'])
+    assert.equal(parseCurvedMeasure(input),5400);
+  assert.equal(parseCurvedMeasure('١٢٫٥ سم'),125);
+  for(const input of ['','3 ft','5.4 m × 4 m','١٬٢٣ مم','1,200','1e3','-500','2 م²'])
+    assert.throws(()=>parseCurvedMeasure(input),/arcInvalidDimensions/);
+});
 
 test('curved living room uses four distinct seating units and round-trips their depths and parts',()=>{
   const model=buildCurvedSuite(core,key);
@@ -30,6 +38,15 @@ test('dimension, upholstery, height and pillow controls affect the same validate
   assert.equal(seat.pose.origin[2]+seat.thickness,495);
   assert.equal(seat.faceColors.top,'#dfd4bf');
   assert.equal(set.parts.some(part=>part.id.includes('-throw-')),false);
+});
+
+test('custom fabric and accent shades survive the exact editable project',()=>{
+  const input={...curvedSuiteDefaults,fabric:'custom',fabricColor:'#327b75',pillowColor:'#bf8646'};
+  const result=buildCurvedSuite(core,key,input);
+  const saved=core.parseProject(core.exportProject({...core.emptyProject('Orbit'),parts:result.parts}));
+  assert.equal(saved.parts.find(part=>part.id.endsWith('-base')).faceColors.top,input.fabricColor);
+  assert.equal(saved.parts.find(part=>part.id.includes('-throw-')).faceColors.top,input.pillowColor);
+  assert.throws(()=>buildCurvedSuite(core,key,{...input,fabricColor:'invalid'}),/arcInvalidDimensions/);
 });
 
 test('too-small radius or usable seat depth fail and the fitted radius restores valid geometry',()=>{

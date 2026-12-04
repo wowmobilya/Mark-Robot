@@ -1,17 +1,30 @@
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const { existsSync } = require("node:fs");
 const path = require("node:path");
 const { chromium, webkit } = require("playwright");
 const { handoff,readHandoff } = require("../mark-designer/web/room-ar.js");
 
-const root = path.resolve(__dirname, "../mark-designer/web");
+const project = path.resolve(__dirname, "..");
 const origin = "https://room-preview.test";
+const viewerPath = "/mark-designer/web/";
 const model = {parts: [{
   plane: "xy", origin: [345, -120, 250], finish: "oak",
   outline: [[0, 0], [2200, 0], [2200, 850], [0, 850]], thickness: 720
 }]};
-const modelUrl = handoff(model, origin + "/");
+const modelUrl = handoff(model, origin + viewerPath);
+
+function serveRoomFiles(page, host = origin, directory = project) {
+  return page.route(host + "/**", route => {
+    const pathname = new URL(route.request().url()).pathname;
+    const file = path.resolve(directory, "." + pathname);
+    if (!file.startsWith(directory + path.sep) || !existsSync(file)) {
+      return route.fulfill({status:404,body:""});
+    }
+    return route.fulfill({path:file});
+  });
+}
 
 test('room viewer offers a supported AR session or an actionable device message',async t=>{
   const engine=process.env.BROWSER_ENGINE==='webkit'?webkit:chromium;
@@ -28,8 +41,12 @@ test('room viewer offers a supported AR session or an actionable device message'
         if(link){window.lastQuickLook=link.href;event.preventDefault();}
       });
     },quickLook);
-    await page.route(origin+'/**',route=>route.fulfill({path:path.join(root,path.basename(new URL(route.request().url()).pathname))}));
+    await serveRoomFiles(page);
+    const themeResponse = page.waitForResponse(response => new URL(response.url()).pathname === "/mark-night.css");
     await page.goto(modelUrl);
+    const theme = await themeResponse;
+    assert.equal(theme.status(), 200);
+    assert.match(theme.headers()["content-type"], /^text\/css\b/);
     const button=page.locator('#ar-launcher [data-room-start]');
     if(quickLook){
       assert.deepEqual(await button.evaluate(link=>[...link.children].map(node=>node.tagName)),['IMG']);
@@ -54,10 +71,7 @@ test("standalone room shows design measurements and keeps theme independent of m
       const page = await browser.newPage({viewport: {width, height: 900}, hasTouch: width < 1000, reducedMotion: "reduce"});
       try {
         page.setDefaultTimeout(4000);
-        await page.route(origin + "/**", route => {
-          const filename = path.basename(new URL(route.request().url()).pathname);
-          return route.fulfill({path: filename === "zxing-browser.min.js" ? path.resolve(root,"../../vendor",filename) : path.join(root, filename.startsWith("room-photo-") ? "examples/"+filename : filename)});
-        });
+        await serveRoomFiles(page);
         await page.goto(modelUrl);
         await page.reload();
         await page.locator("#room-share-panel summary").click();
@@ -146,7 +160,7 @@ test('Android room viewer offers AR service recovery and detects installed suppo
     DOMTokenList.prototype.supports=function(token){return token==='ar'?false:supports.call(this,token);};
     Object.defineProperty(navigator,'xr',{value:{isSessionSupported:async()=>Boolean(window.installed)}});
   });
-  await page.route(origin+'/**',route=>route.fulfill({path:path.join(root,path.basename(new URL(route.request().url()).pathname))}));
+  await serveRoomFiles(page);
   await page.goto(modelUrl);
   const services=page.locator('#ar-launcher a[href*="com.google.ar.core"]'),start=page.locator('[data-room-start]');
   await services.waitFor();assert.equal(await start.isDisabled(),true);
@@ -159,8 +173,9 @@ test('local workshop share opens the same geometry on a remotely reachable guest
   const engine=process.env.BROWSER_ENGINE==='webkit'?webkit:chromium;
   const browser=await engine.launch(engine===chromium?{executablePath:process.env.CHROMIUM_PATH}:{});t.after(()=>browser.close());
   const page=await browser.newPage();
-  await page.route('http://127.0.0.1:8768/**',route=>route.fulfill({path:path.join(root,path.basename(new URL(route.request().url()).pathname))}));
-  const local=handoff(model,'http://127.0.0.1:8768/');
+  const workshopOrigin='http://127.0.0.1:8768';
+  await serveRoomFiles(page,workshopOrigin,path.join(project,'mark-designer','web'));
+  const local=handoff(model,workshopOrigin+'/');
   await page.goto(local);
   const shared=new URL(await page.locator('#room-share-link').inputValue());
   assert.equal(shared.origin,'https://markrobot.wowfurniture.com.tr');
@@ -172,9 +187,9 @@ test('exploding the same assembly renders distinct intermediate geometry and rea
   const browser=await engine.launch(engine===chromium?{executablePath:process.env.CHROMIUM_PATH}:{});
   t.after(()=>browser.close());
   const page=await browser.newPage({viewport:{width:390,height:844},reducedMotion:'reduce'});
-  await page.route(origin+'/**',route=>route.fulfill({path:path.join(root,path.basename(new URL(route.request().url()).pathname))}));
+  await serveRoomFiles(page);
   const second={...model.parts[0],origin:[1200,240,1300],finish:'walnut'};
-  await page.goto(handoff({parts:[...model.parts,second]},origin+'/'));
+  await page.goto(handoff({parts:[...model.parts,second]},origin+viewerPath));
   const slider=page.getByRole('slider',{name:'تفكيك القطع'}),canvas=page.locator('#ar-orbit');
   const frame=async()=>{
     await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
@@ -193,13 +208,8 @@ test('the showroom switches between five life-size layouts of the same set',asyn
   const browser=await engine.launch(engine===chromium?{executablePath:process.env.CHROMIUM_PATH}:{});
   t.after(()=>browser.close());
   const page=await browser.newPage({viewport:{width:390,height:844}});
-  const project=path.resolve(root,'../..');
-  await page.route(origin+'/**',route=>{
-    const file=path.resolve(project,'.'+new URL(route.request().url()).pathname);
-    if(!file.startsWith(project+path.sep))return route.abort();
-    return route.fulfill({path:file});
-  });
-  await page.goto(origin+'/mark-designer/web/room-ar.html?salon=facing');
+  await serveRoomFiles(page);
+  await page.goto(origin+viewerPath+'room-ar.html?salon=facing');
   const selector=page.locator('#room-salon-layout');
   await selector.waitFor();
   assert.equal(await selector.locator('option').count(),5);

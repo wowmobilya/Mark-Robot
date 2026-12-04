@@ -43,7 +43,7 @@ test('smart-card turns immediately through rapid input in RTL and reduced motion
       const activeAnimations = track.querySelector('#wfGreetingLogo').getAnimations();
       const motion = activeAnimations.map(animation => ({
         duration: animation.effect.getTiming().duration,
-        transforms: animation.effect.getKeyframes().map(frame => frame.transform)
+        frames: animation.effect.getKeyframes().map(frame => [frame.transform, Number(frame.opacity)])
       }));
       await Promise.allSettled(activeAnimations.map(animation => animation.finished));
       return {states, expected, motion, leftovers:track.querySelectorAll('[data-smart-leaving]').length,
@@ -53,16 +53,26 @@ test('smart-card turns immediately through rapid input in RTL and reduced motion
     assert.equal(result.finalFace, result.expected.at(-1));
     assert.equal(result.leftovers, 0);
     assert.equal(result.resized, false);
-    assert.equal(result.motion.length, 1);
-    assert.equal(result.motion[0].duration, 110);
-    assert.match(result.motion[0].transforms[0], /rotateX/);
+    assert.deepEqual(result.motion, [{
+      duration: 110,
+      frames: [['translateX(4px)', .86], ['none', 1]]
+    }]);
 
-    await page.evaluate(() => { document.documentElement.dir = 'rtl'; });
+    await page.evaluate(() => {
+      document.documentElement.dir = 'rtl';
+      const card = document.querySelector('.wf-greeting-flip');
+      // Capture the entering face in the key event so CI load cannot outlast the animation.
+      card.addEventListener('keydown', () => {
+        const entering = document.getElementById(card.dataset.smartFace);
+        card.rtlEntry = entering.getAnimations()[0]?.effect.getKeyframes()[0].transform;
+      }, {once:true});
+    });
     const pager = page.locator('.wf-smart-page[aria-current="page"]');
     await pager.focus();
     await page.keyboard.press('ArrowRight');
     assert.equal(await pager.getAttribute('aria-controls'), 'wfGreetingWeather');
     assert.equal(await pager.evaluate(button => button === document.activeElement), true);
+    assert.equal(await page.locator('.wf-greeting-flip').evaluate(card => card.rtlEntry), 'translateX(-4px)');
 
     const beforeLeave = await page.evaluate(async () => {
       document.querySelector('.wf-smart-page[aria-controls="wfGreetingLogo"]').click();
@@ -75,13 +85,19 @@ test('smart-card turns immediately through rapid input in RTL and reduced motion
     const surfaces = await page.evaluate(() => {
       const capture = element => {
         const animation = element.getAnimations()[0];
-        return animation && [animation.effect.getTiming().duration, animation.effect.getKeyframes()[0].transform];
+        return animation && {
+          duration: animation.effect.getTiming().duration,
+          frames: animation.effect.getKeyframes().map(frame => [frame.transform || 'none', Number(frame.opacity)])
+        };
       };
       showPage('companies');
       const route = capture(document.getElementById('page-companies'));
+      const sidebar = document.getElementById('sidebar');
       toggleSidebar();
-      const menu = capture(document.getElementById('wf-nav-main'));
+      const menuOpened = sidebar.classList.contains('open');
+      const menuAnimations = document.getElementById('wf-nav-main').getAnimations().length;
       closeSidebar();
+      const menuClosed = !sidebar.classList.contains('open');
       showPage('settings');
       document.querySelector('#page-settings .tab-btn[onclick*="company"]').click();
       const dialog = document.getElementById('wfSettingsDialog');
@@ -90,18 +106,34 @@ test('smart-card turns immediately through rapid input in RTL and reduced motion
       const inner = capture(document.getElementById('stab-bank'));
       dialog.close();
       showPage('dashboard');
-      return {route, inner, menu, opened};
+      return {route, inner, menuOpened, menuClosed, menuAnimations, opened};
     });
     assert.equal(surfaces.opened, true);
-    for (const surface of [surfaces.route, surfaces.inner, surfaces.menu]) {
-      assert.equal(surface?.[0], 110);
-      assert.match(surface[1], /perspective\(1100px\) rotateX\(-28deg\)/);
-    }
+    assert.deepEqual(surfaces.route, {duration:110, frames:[['none', .94], ['none', 1]]});
+    assert.deepEqual(surfaces.inner, {duration:110, frames:[['translateY(4px)', .86], ['none', 1]]});
+    assert.equal(surfaces.menuOpened, true);
+    assert.equal(surfaces.menuClosed, true);
+    assert.equal(surfaces.menuAnimations, 0);
     await page.emulateMedia({reducedMotion:'reduce'});
     await page.waitForFunction(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
     await page.locator('.wf-smart-page[aria-controls="greetingCard"]').click();
     assert.equal(await pager.getAttribute('aria-controls'), 'greetingCard');
     assert.equal(await page.locator('[data-smart-leaving]').count(), 0);
+    assert.equal(await page.locator('#greetingCard').evaluate(face =>
+      face.getAnimations().filter(animation => animation.transitionProperty !== 'visibility').length
+    ), 0);
+    const reducedSurfaces = await page.evaluate(() => {
+      showPage('companies');
+      const route = document.getElementById('page-companies').getAnimations().length;
+      showPage('settings');
+      document.querySelector('#page-settings .tab-btn[onclick*="company"]').click();
+      const dialog = document.getElementById('wfSettingsDialog');
+      switchTab('bank');
+      const settings = document.getElementById('stab-bank').getAnimations().length;
+      dialog.close();
+      return {route, settings};
+    });
+    assert.deepEqual(reducedSurfaces, {route:0, settings:0});
     assert.deepEqual(errors, []);
     await page.close();
   }
