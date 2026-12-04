@@ -6,18 +6,29 @@ const core=require('../daily-tasks-core.js');
 const file=path.join(__dirname,'../daily-tasks.js');
 const createController=fs.existsSync(file)?require(file):null;
 class Element{
-  constructor(tag='div'){this.tagName=tag;this.children=[];this.dataset={};this.attributes={};this.events={};this.value='';this.hidden=false;this.isConnected=true;}
+  constructor(tag='div',document){
+    this.tagName=tag;this.document=document;this.children=[];this.dataset={};this.attributes={};this.events={};
+    this.value='';this.hidden=false;this.isConnected=true;this.open=false;
+  }
   set textContent(value){this.text=String(value);this.children=[];}get textContent(){return(this.text||'')+this.children.map(node=>node.textContent||'').join(' ');}
   append(...children){this.children.push(...children);}replaceChildren(...children){this.text='';this.children=[];this.append(...children);}
-  setAttribute(key,value){this.attributes[key]=String(value);}addEventListener(type,fn){(this.events[type]||=([])).push(fn);}
-  async fire(type){await Promise.all((this.events[type]||[]).map(fn=>fn({type,target:this,preventDefault(){}})));}focus(){}
+  setAttribute(key,value){this.attributes[key]=String(value);}
+  addEventListener(type,fn){(this.events[type]||=([])).push(fn);}
+  async fire(type){
+    const event={type,target:this,defaultPrevented:false,preventDefault(){this.defaultPrevented=true;}};
+    await Promise.all((this.events[type]||[]).map(fn=>fn(event)));return event;
+  }
+  focus(){if(this.document)this.document.activeElement=this;}
+  showModal(){this.open=true;}
+  close(){this.open=false;queueMicrotask(()=>this.fire('close'));}
 }
 const descendants=node=>[node,...node.children.flatMap(descendants)];
 function fixture(overrides={}){
   assert.equal(typeof createController,'function');
   const state={settings:{companyName:'WOW'},invoices:[{id:'i1',invNo:'W-42',companyName:'İpek',items:[{qty:2}],grandTotal:100}],companies:[{id:'c1',name:'İpek'}],products:[{id:'p1',name:'Oak table',stock:5}]};
   let stored=structuredClone(state.settings),writes=0,reads=0,fail=false,lang='en',id=0;const pages=new Map(),listeners=new Map(),events=[];
-  const root={document:{createElement:tag=>new Element(tag)},crypto:{randomUUID:()=>`task-${++id}`},
+  const document={createElement:tag=>new Element(tag,document),createElementNS:(_ns,tag)=>new Element(tag,document)};
+  const root={document,crypto:{randomUUID:()=>`task-${++id}`},
     wfReadRaw:async()=>{reads++;return structuredClone(stored);},wfWriteBatch:async operations=>{writes++;if(fail)throw Error('storage full');const op=operations[0];assert.equal(op.store,'settings');stored=op.merge(stored,op.value);return[structuredClone(stored)];},
     CustomEvent:class{constructor(type,options){this.type=type;this.detail=options?.detail;}},
     addEventListener(type,handler){if(!listeners.has(type))listeners.set(type,[]);listeners.get(type).push(handler);},
@@ -26,8 +37,10 @@ function fixture(overrides={}){
       open(route){root.whenOpened=pages.get(route)?.definition.onEnter();return !!root.whenOpened;}}};
   Object.assign(root,overrides);
   const api=createController(root,core),page=pages.get('daily-tasks');
-  const find=(name,value)=>[...descendants(page.body),...descendants(page.actions)].find(node=>node.dataset[name]===value);
-  return{api,state,page,root,find,set fail(value){fail=value;},get writes(){return writes;},get reads(){return reads;},events,stored:()=>stored,setLang(value){lang=value;page.definition.onLanguage();},external(intent){stored=core.mergeChange(stored,intent);}};
+  const all=()=>[...descendants(page.body),...descendants(page.actions)];
+  const find=(name,value)=>all().find(node=>node.dataset[name]===value);
+  const byClass=name=>all().find(node=>node.className?.split(' ').includes(name));
+  return{api,state,page,root,find,byClass,set fail(value){fail=value;},get writes(){return writes;},get reads(){return reads;},events,stored:()=>stored,setLang(value){lang=value;page.definition.onLanguage();},external(intent){stored=core.mergeChange(stored,intent);}};
 }
 
 test('task editor saves only after a committed transaction and uses an explicit existing invoice reference',async()=>{
@@ -165,4 +178,66 @@ test('browser dictation uses the selected language and handles errors without a 
   await mic.fire('click');recognizer.onerror({error:'not-allowed'});
   assert.match(f.page.body.textContent,/Mikrofona izin verin/);
   assert.equal(f.writes,0);
+});
+
+test('modal editor presents optional details on demand and guards dirty Escape while keeping controls',async()=>{
+  const f=fixture(),add=f.find('wfTaskAction','add'),title=f.find('wfTaskField','title');
+  const editor=f.byClass('wf-task-editor'),details=f.byClass('wf-task-details');
+  assert.equal(editor.tagName,'dialog');assert.equal(editor.open,false);
+  await add.fire('click');
+  assert.equal(editor.open,true);assert.equal(editor.hidden,false);assert.equal(details.open,false);
+  assert.equal(f.root.document.activeElement,title);
+  title.value='Draft title';await title.fire('input');
+  const escape=await editor.fire('cancel');
+  assert.equal(escape.defaultPrevented,true);assert.equal(editor.open,true);
+  assert.match(f.byClass('wf-task-dialog-notice').textContent,/has changes/);
+  assert.equal(f.byClass('wf-task-notice').hidden,true);
+  assert.equal(title.value,'Draft title');assert.equal(f.writes,0);
+  await f.find('wfTaskAction','close').fire('click');
+  assert.equal(editor.open,false);assert.equal(editor.hidden,true);assert.equal(f.root.document.activeElement,add);
+  await add.fire('click');await editor.fire('cancel');
+  assert.equal(editor.open,false,'pristine editor can use Escape');
+});
+
+test('native delete confirmation restores the row action and leaves the record intact on Escape',async()=>{
+  const f=fixture(),add=f.find('wfTaskAction','add');
+  await add.fire('click');
+  const title=f.find('wfTaskField','title');title.value='Send dispatch note';await title.fire('input');
+  await f.find('wfTaskAction','save').fire('click');
+  const prompt=f.byClass('wf-task-delete-prompt');
+  await f.find('wfTaskAction','delete').fire('click');
+  assert.equal(prompt.open,true);assert.equal(prompt.tagName,'dialog');
+  assert.equal(f.root.document.activeElement,f.find('wfTaskAction','keep'));
+  assert.match(f.byClass('wf-task-delete-target').textContent,/Send dispatch note/);
+  await prompt.fire('cancel');
+  assert.equal(prompt.open,false);
+  assert.equal(f.root.document.activeElement,f.find('wfTaskAction','delete'));
+  assert.equal(f.api.getEntries().length,1);
+  await f.find('wfTaskAction','delete').fire('click');
+  await f.find('wfTaskAction','confirmDelete').fire('click');
+  assert.equal(f.api.getEntries().length,0);
+  assert.equal(prompt.open,false);assert.equal(f.root.document.activeElement,add);
+});
+
+test('dashboard count routes and pinned task links select the exact matching records',async()=>{
+  const f=fixture(),today=core.localDay(new Date());
+  for(const task of [
+    {id:'now',title:'Pack order',dueDate:today},
+    {id:"exact'item",title:'Pack order',dueDate:'2001-01-01'},
+    {id:'finished',title:'Sent yesterday',status:'done'}
+  ]) f.external({type:'create',task,at:new Date().toISOString()});
+  assert.equal(f.api.openMetric('today'),true);await f.root.whenOpened;
+  const todayMetric=f.find('wfTaskMetric','today');
+  assert.equal(todayMetric.attributes['aria-pressed'],'true');
+  assert(f.find('wfTaskId','now'));assert(!f.find('wfTaskId',"exact'item"));
+  await f.api.refresh();assert.equal(f.find('wfTaskMetric','today'),todayMetric,'keep the focused metric button');
+  assert.equal(f.api.openMetric('overdue'),true);await f.root.whenOpened;
+  assert(f.find('wfTaskId',"exact'item"));assert(!f.find('wfTaskId','now'));
+  assert.equal(f.api.openMetric('done'),true);await f.root.whenOpened;
+  assert(f.find('wfTaskId','finished'));assert(!f.find('wfTaskId','now'));
+  assert.equal(f.api.open("exact'item"),true);await f.root.whenOpened;
+  assert(f.find('wfTaskId',"exact'item"));assert(!f.find('wfTaskId','now'));
+  assert.match(f.byClass('wf-task-results-count').textContent,/Matching tasks.*1/);
+  await f.find('wfTaskAction','clearSelection').fire('click');
+  assert(f.find('wfTaskId','now'));assert(f.find('wfTaskId',"exact'item"));
 });

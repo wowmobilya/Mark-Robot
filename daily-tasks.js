@@ -74,6 +74,10 @@
     askDelete:['حذف هذه المهمة؟','Bu görev silinsin mi?','Delete this task?','Supprimer cette tâche ?','Удалить эту задачу?'],
     confirmDelete:['حذف المهمة','Görevi sil','Delete task','Supprimer la tâche','Удалить задачу'],
     keep:['الاحتفاظ بها','Sakla','Keep task','Conserver','Сохранить задачу'],
+    extraDetails:['تفاصيل إضافية','Ek ayrıntılar','More details','Détails supplémentaires','Дополнительные сведения'],
+    escapeDirty:['لديك تعديلات في هذه المهمة. احفظها أو اختر الإغلاق دون حفظ.','Bu görevde değişiklikler var. Kaydedin veya kaydetmeden kapatın.','This task has changes. Save them or choose Close without saving.','Cette tâche a été modifiée. Enregistrez-la ou choisissez Fermer sans enregistrer.','В задаче есть изменения. Сохраните их или выберите закрытие без сохранения.'],
+    results:['المهام المطابقة','Eşleşen görevler','Matching tasks','Tâches correspondantes','Найденные задачи'],
+    clearSelection:['عرض قائمة المهام','Görev listesini göster','Show task list','Afficher la liste des tâches','Показать список задач'],
     referenceKind:['ربط بسجل اختياري','İsteğe bağlı kayıt bağlantısı','Optional record link','Lien facultatif vers un dossier','Связать с записью (необязательно)'],
     none:['بدون ربط','Bağlantı yok','No link','Aucun lien','Без связи'],
     invoice:['فاتورة','Fatura','Invoice','Facture','Счёт'],
@@ -92,11 +96,51 @@
   const t=key=>words[key]?.[Math.max(0,locales.indexOf(ops.locale()))]||key;
   const titles=key=>Object.fromEntries(locales.map((lang,index)=>[lang,words[key][index]]));
   const make=(tag,className,value)=>{const node=document.createElement(tag);if(className)node.className=className;if(value!==undefined)node.textContent=String(value);return node;};
-  const labels=new Map(),ui={inputs:{},filterInputs:{}};
+  const labels=new Map(),captions=new WeakMap(),ui={inputs:{},filterInputs:{}};
   const labelled=(tag,className,key)=>{const node=make(tag,className,t(key));labels.set(node,key);return node;};
-  function button(key,action,kind=key,className='btn btn-s'){const node=labelled('button',className,key);node.type='button';node.dataset.wfTaskAction=kind;const permission=['delete','confirmDelete'].includes(kind)?'tasks.delete':['add','edit','save','complete','reopen','reload','voice','voiceAccept','today','tomorrow'].includes(kind)?'tasks.edit':null;if(permission)node.dataset.wfPermission=permission;node.addEventListener('click',event=>{if(permission&&!allow(permission))return;return action(event);});return node;}
+  const glyphs={
+    add:'M12 5v14M5 12h14',check:'m5 12 4 4L19 6',edit:'m14 6 4 4M4 20l4-1 12-12-3-3L5 16z',
+    delete:'M4 7h16M10 7V4h4v3M7 7l1 13h8l1-13M10 10v6m4-6v6',
+    refresh:'M20 7v5h-5M4 17v-5h5M6 9a7 7 0 0 1 12-3l2 2M4 16l2 2a7 7 0 0 0 12-3',
+    reopen:'M9 9H4V4m0 5 4-4a8 8 0 1 1 0 14',
+    clock:'M12 8v4l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z',
+    calendar:'M5 6h14v14H5zM5 10h14M8 4v4m8-4v4',
+    bell:'M5 17h14l-2-3v-3a5 5 0 0 0-10 0v3zM10 20h4',
+    mic:'M9 6a3 3 0 0 1 6 0v5a3 3 0 0 1-6 0zM6 11a6 6 0 0 0 12 0m-6 6v4m-3 0h6',
+    close:'m6 6 12 12m0-12L6 18',
+    alert:'M12 8v5m0 3h.01M12 4l9 16H3z'
+  };
+  const buttonIcon={add:'add',edit:'edit',save:'check',complete:'check',reopen:'reopen',reload:'refresh',
+    refresh:'refresh',voice:'mic',voiceAccept:'check',voiceCancel:'close',delete:'delete',confirmDelete:'delete',
+    keep:'check',close:'close',reminderSettings:'bell'};
+  function icon(name){
+    if(!document.createElementNS)return make('span','wf-task-icon');
+    const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),path=document.createElementNS(ns,'path');
+    for(const [key,value] of Object.entries({class:'wf-task-icon',viewBox:'0 0 24 24',fill:'none',
+      stroke:'currentColor','stroke-width':'1.75','stroke-linecap':'round','stroke-linejoin':'round',
+      'aria-hidden':'true',focusable:'false'}))svg.setAttribute(key,value);
+    path.setAttribute('d',glyphs[name]);svg.append(path);return svg;
+  }
+  function button(key,action,kind=key,className='btn btn-s'){
+    const node=make('button',className),caption=labelled('span','wf-task-action-label',key);
+    node.type='button';node.dataset.wfTaskAction=kind;captions.set(node,caption);
+    if(buttonIcon[kind])node.append(icon(buttonIcon[kind]));
+    node.append(caption);
+    const permission=['delete','confirmDelete'].includes(kind)?'tasks.delete':
+      ['add','edit','save','complete','reopen','reload','voice','voiceAccept','today','tomorrow'].includes(kind)?'tasks.edit':null;
+    if(permission)node.dataset.wfPermission=permission;
+    node.addEventListener('click',event=>{if(node.disabled||(permission&&!allow(permission)))return;return action(event);});
+    return node;
+  }
   let editing=null,busy=false,readSequence=0,message='',pendingDelete=null,referenceChoices=new Map(),visible=30,unique=0;
-  const filters={query:'',status:'open',due:'all',priority:'all'};
+  const defaults={query:'',status:'open',due:'all',priority:'all',id:''};
+  const filters={...defaults};
+  const metricFilters={
+    open:{status:'open',due:'all',symbol:'clock'},today:{status:'open',due:'today',symbol:'calendar'},
+    overdue:{status:'open',due:'overdue',symbol:'alert'},done:{status:'done',due:'all',symbol:'check'}
+  };
+  const rowButtons=new Map(),metrics=new Map();
+  let dialogOrigin=null,dialogFeedback='',temporarilyLocked=false;
   const voiceLanguage={ar:'ar-SY',tr:'tr-TR',en:'en-US',fr:'fr-FR',ru:'ru-RU'};
   const VoiceRecognition=/MarkRobotAndroid/i.test(root.navigator?.userAgent||'')?null:
     root.SpeechRecognition||root.webkitSpeechRecognition;
@@ -118,7 +162,8 @@
   const today=()=>core.localDay(new Date());
   const dirty=()=>editing&&JSON.stringify(editing.data)!==editing.baseline;
   function getEntries(options={}){
-    return Object.freeze(usable()?core.filter(state().settings,{today:today(),now:Date.now(),...options}):[]);
+    const rows=usable()?core.filter(state().settings,{today:today(),now:Date.now(),...options}):[];
+    return Object.freeze(options.id?rows.filter(row=>row.id===options.id):rows);
   }
   function getSummary(){return core.summary(usable()?state().settings:{},today(),Date.now());}
   function signalChange(revision){
@@ -171,21 +216,25 @@
   function assignFields(){
     for(const key of ['title','notes','priority','dueDate','dueTime','status'])ui.inputs[key].value=editing.data[key];
     ui.inputs.remind.checked=editing.data.remind&&!reminderBelongsToOther();
+    ui.extraDetails.open=!!(editing.data.notes||editing.data.reference||
+      editing.data.priority!=='normal'||editing.data.status!=='open');
     ui.inputs.referenceKind.value=editing.data.reference?.kind||'';ui.inputs.referenceSearch.value='';referenceOptions();
   }
   async function begin(id){
     if(!usable()||!allow('tasks.edit')||busy)return false;
-    cancelDictation(true);
+    cancelDictation(true);dialogFeedback='';
     busy=true;render();const loaded=await readLatest();busy=false;
     if(!loaded||(page.page&&!page.page.classList.contains('active'))){render();return false;}
     const row=id?getEntries().find(item=>item.id===id):null;
     if(id&&!row){message='conflict';render();return;}
     const data=row?{title:row.title,notes:row.notes,priority:row.priority,dueDate:row.dueDate,dueTime:row.dueTime,remind:row.remind,reminderOwner:row.reminderOwner,status:row.status,reference:row.reference?{...row.reference}:null}:{title:'',notes:'',priority:'normal',dueDate:'',dueTime:'',remind:false,reminderOwner:'',status:'open',reference:null};
     editing={id:row?.id||'wf-task-'+(root.wfNewRecordId?.()||root.crypto?.randomUUID?.()||Date.now().toString(36)+'-'+(++unique)),revision:row?.revision,creating:!row,data,baseline:JSON.stringify(data),reminderTouched:false};
-    message='';pendingDelete=null;assignFields();render();ui.inputs.title.focus?.({preventScroll:true});
+    message='';pendingDelete=null;dialogOrigin=id?{id,action:'edit'}:null;
+    assignFields();render();ui.editorBody.scrollTop=0;ui.inputs.title.focus?.({preventScroll:true});
   }
   async function save(){
     if(!usable()||!allow('tasks.edit')||!editing||busy)return false;
+    dialogFeedback='';
     if(!editing.data.title.trim()){message='required';render();ui.inputs.title.focus?.();return;}
     const draft=editing.data,due=core.localDueAt(draft);
     if(draft.dueTime&&due===null){
@@ -202,12 +251,12 @@
     const rememberedHere=(draft.remind&&!reminderBelongsToOther())||(baseline.remind&&
       (!baseline.reminderOwner||baseline.reminderOwner===reminderOwner()));
     if(await commit(intent,captured.reminderTouched||timingChanged&&rememberedHere)){
-      editing=null;render();ui.add.focus?.({preventScroll:true});
+      editing=null;dialogFeedback='';render();restoreDialogFocus();
     }
   }
   function renderVoice(){
     if(!ui.voice)return;
-    ui.voice.mic.textContent=t(dictation?'voiceStop':'voice');
+    captions.get(ui.voice.mic).textContent=t(dictation?'voiceStop':'voice');
     ui.voice.mic.disabled=busy||(!voicePort()&&!VoiceRecognition);
     ui.voice.mic.dataset.listening=String(!!dictation);
     ui.voice.cancel.hidden=!dictation&&!transcript;
@@ -229,7 +278,7 @@
   }
   function sameDictation(run){
     return run===dictation&&editing===run.editor&&run.scope===session()&&usable()
-      &&permitted('tasks.edit')&&!document.hidden&&(!page.page||page.page.classList.contains('active'));
+      &&permitted('tasks.edit')&&!document.hidden&&pageActive()&&dialogIsOpen(ui.editor);
   }
   function receiveDictation(run,status,result){
     if(!sameDictation(run))return;
@@ -345,7 +394,9 @@
   function filterField(key,labelKey,values){
     const group=make('div','wf-task-filter'),label=labelled('label','',labelKey);label.htmlFor='wfTaskFilter-'+key;
     const input=make(values?'select':'input','fi');input.id='wfTaskFilter-'+key;input.dataset.wfTaskFilter=key;if(!values)input.type='search';else options(input,values);
-    input.value=filters[key];input.addEventListener(values?'change':'input',()=>{filters[key]=input.value;visible=30;renderList();});ui.filterInputs[key]=input;group.append(label,input);return group;
+    input.value=filters[key];input.addEventListener(values?'change':'input',()=>{
+      filters.id='';filters[key]=input.value;visible=30;renderList();
+    });ui.filterInputs[key]=input;group.append(label,input);return group;
   }
   const page=ops.register({id:'daily-tasks',parent:'dashboard',title:titles('title'),subtitle:titles('subtitle'),onEnter:async()=>{
     const create=pendingNew;pendingNew=false;
@@ -358,8 +409,22 @@
   }});
   ui.add=button('add',()=>begin(),'add','btn btn-p');ui.refresh=button('refresh',async()=>{await readLatest();render();});page.actions.append(ui.add,ui.refresh);
   const host=make('section','wf-daily-tasks');ui.notice=make('p','wf-task-notice');ui.notice.setAttribute('role','status');ui.notice.setAttribute('aria-live','polite');
-  ui.metrics=make('div','wf-task-metrics');const toolbar=make('div','wf-task-toolbar');toolbar.append(filterField('query','search'),filterField('status','status',['all','open','done','cancelled']),filterField('due','dueDate',['all','today','overdue','upcoming',{value:'none',key:'noDate'}]),filterField('priority','priority',['all','high','normal','low']));
-  ui.editor=make('section','wf-task-editor wf-ops-card');ui.editor.hidden=true;ui.editorHeading=make('h2');
+  ui.metrics=make('div','wf-task-metrics');
+  for(const [key,{symbol}] of Object.entries(metricFilters)){
+    const control=make('button','wf-task-metric'),count=make('strong');
+    control.type='button';control.dataset.wfTaskMetric=key;
+    control.append(icon(symbol),count,labelled('span','',key));
+    control.addEventListener('click',()=>{setMetric(key);renderList();});
+    metrics.set(key,{control,count});ui.metrics.append(control);
+  }
+  const toolbar=make('div','wf-task-toolbar');toolbar.append(filterField('query','search'),filterField('status','status',['all','open','done','cancelled']),filterField('due','dueDate',['all','today','overdue','upcoming',{value:'none',key:'noDate'}]),filterField('priority','priority',['all','high','normal','low']));
+  ui.editor=make('dialog','wf-task-editor');ui.editor.hidden=true;
+  ui.editor.setAttribute('aria-labelledby','wfTaskEditorTitle');
+  const editorHead=make('header','wf-task-dialog-head');
+  ui.editorHeading=make('h2');ui.editorHeading.id='wfTaskEditorTitle';
+  editorHead.append(icon('edit'),ui.editorHeading);
+  ui.editorBody=make('div','wf-task-dialog-body');
+  ui.editorNotice=make('p','wf-task-dialog-notice');ui.editorNotice.setAttribute('role','status');
   const grid=make('div','wf-task-editor-grid');const titleField=field('title','taskTitle');titleField.className+=' wf-task-wide';ui.inputs.title.maxLength=160;ui.inputs.title.required=true;
   const notesField=field('notes','notes','textarea');notesField.className+=' wf-task-wide';ui.inputs.notes.maxLength=2000;ui.inputs.notes.rows=3;
   const dateField=field('dueDate','dueDate','input','date');
@@ -380,10 +445,14 @@
   ui.reminder={status:make('p','wf-task-reminder-status'),enable:button('reminderSettings',enableReminder)};
   ui.reminder.enable.setAttribute('data-mark-daily-task-reminders-enable','');
   ui.reminder.status.setAttribute('role','status');reminder.append(reminderSwitch,ui.reminder.status,ui.reminder.enable);
-  grid.append(titleField,voice,dateField,dueTimeField,reminder,notesField,field('priority','priority','select'),
-    field('status','status','select'),field('referenceKind','referenceKind','select'));
+  const extraGrid=make('div','wf-task-details-grid');
+  ui.extraDetails=make('details','wf-task-details wf-task-wide');
+  ui.extraDetails.append(labelled('summary','','extraDetails'),extraGrid);
+  grid.append(titleField,voice,dateField,dueTimeField,reminder,ui.extraDetails);
+  extraGrid.append(notesField,field('priority','priority','select'),field('status','status','select'),
+    field('referenceKind','referenceKind','select'));
   options(ui.inputs.priority,['normal','high','low']);options(ui.inputs.status,['open','done','cancelled']);options(ui.inputs.referenceKind,[{value:'',key:'none'},'invoice','product','customer']);
-  ui.referenceFields=make('div','wf-task-reference-fields wf-task-wide');ui.referenceFields.append(field('referenceSearch','referenceSearch','input','search'),field('reference','reference','select'));ui.referenceHint=make('p','wf-ops-muted');ui.referenceFields.append(ui.referenceHint);grid.append(ui.referenceFields);
+  ui.referenceFields=make('div','wf-task-reference-fields wf-task-wide');ui.referenceFields.append(field('referenceSearch','referenceSearch','input','search'),field('reference','reference','select'));ui.referenceHint=make('p','wf-ops-muted');ui.referenceFields.append(ui.referenceHint);extraGrid.append(ui.referenceFields);
   for(const key of ['title','notes','dueDate','dueTime','priority','status']){
     const changed=()=>{
       if(!editing)return;
@@ -408,20 +477,133 @@
   });
   ui.inputs.referenceKind.addEventListener('change',()=>{if(editing){editing.data.reference=null;ui.inputs.referenceSearch.value='';referenceOptions();}});
   ui.inputs.referenceSearch.addEventListener('input',referenceOptions);ui.inputs.reference.addEventListener('change',()=>{if(editing)editing.data.reference=referenceChoices.get(ui.inputs.reference.value)?{...referenceChoices.get(ui.inputs.reference.value)}:null;});
-  const editorActions=make('div','wf-task-editor-actions');ui.save=button('save',save,'save','btn btn-p');ui.close=button('cancel',()=>{cancelDictation(true);editing=null;message='';render();ui.add.focus?.();},'close');ui.reload=button('reload',()=>editing&&begin(editing.id));editorActions.append(ui.save,ui.close,ui.reload);ui.editor.append(ui.editorHeading,grid,editorActions);
-  ui.deletePrompt=make('section','wf-task-delete-prompt');ui.deleteTitle=make('p');ui.confirmDelete=button('confirmDelete',async()=>{if(!pendingDelete)return;const row=pendingDelete;if(await commit({type:'delete',id:row.id,expectedRevision:row.revision,at:new Date().toISOString()}))pendingDelete=null;render();},'confirmDelete');ui.keep=button('keep',()=>{pendingDelete=null;render();});ui.deletePrompt.append(ui.deleteTitle,ui.confirmDelete,ui.keep);
-  ui.list=make('div','wf-task-list');ui.empty=make('p','wf-ops-muted');ui.more=button('more',()=>{visible+=30;renderList();});
-  host.append(ui.notice,ui.metrics,toolbar,ui.editor,ui.deletePrompt,ui.empty,ui.list,ui.more);page.body.append(host);
+  const editorActions=make('footer','wf-task-editor-actions');
+  ui.save=button('save',save,'save','btn btn-p');ui.close=button('cancel',closeEditor,'close');
+  ui.reload=button('reload',()=>editing&&begin(editing.id));editorActions.append(ui.save,ui.close,ui.reload);
+  ui.editorBody.append(ui.editorNotice,grid);ui.editor.append(editorHead,ui.editorBody,editorActions);
+  ui.editor.addEventListener('cancel',event=>{
+    event.preventDefault();
+    if(busy)return;
+    if(dirty()||dictation||transcript){dialogFeedback='escapeDirty';renderNotices();return;}
+    closeEditor();
+  });
+  ui.editor.addEventListener('close',()=>{
+    if(dialogIsOpen(ui.editor)||!editing||!pageActive()||!usable())return;
+    if(busy||dirty()||dictation||transcript){syncDialogs();return;}
+    closeEditor();
+  });
+  ui.deletePrompt=make('dialog','wf-task-delete-prompt');ui.deletePrompt.hidden=true;
+  ui.deletePrompt.setAttribute('aria-labelledby','wfTaskDeleteTitle');
+  ui.deletePrompt.setAttribute('aria-describedby','wfTaskDeleteTarget');
+  const deleteHead=make('header','wf-task-dialog-head'),deleteHeading=labelled('h2','','askDelete');
+  deleteHeading.id='wfTaskDeleteTitle';deleteHead.append(icon('alert'),deleteHeading);
+  const deleteBody=make('div','wf-task-dialog-body');
+  ui.deleteTitle=make('p','wf-task-delete-target');ui.deleteTitle.id='wfTaskDeleteTarget';ui.deleteTitle.dir='auto';
+  ui.deleteNotice=make('p','wf-task-dialog-notice');ui.deleteNotice.setAttribute('role','status');
+  deleteBody.append(ui.deleteTitle,ui.deleteNotice);
+  const deleteActions=make('footer','wf-task-dialog-actions');
+  ui.confirmDelete=button('confirmDelete',async()=>{
+    if(!pendingDelete)return;
+    const row=pendingDelete;
+    if(await commit({type:'delete',id:row.id,expectedRevision:row.revision,at:new Date().toISOString()}))closeDelete(true);
+  },'confirmDelete');
+  ui.keep=button('keep',()=>closeDelete());deleteActions.append(ui.keep,ui.confirmDelete);
+  ui.deletePrompt.append(deleteHead,deleteBody,deleteActions);
+  ui.deletePrompt.addEventListener('cancel',event=>{event.preventDefault();if(!busy)closeDelete();});
+  ui.deletePrompt.addEventListener('close',()=>{
+    if(dialogIsOpen(ui.deletePrompt)||!pendingDelete||!pageActive()||!usable())return;
+    if(busy){syncDialogs();return;}
+    closeDelete();
+  });
+  const resultBar=make('div','wf-task-results');
+  ui.results=make('p','wf-task-results-count');ui.results.setAttribute('role','status');
+  ui.clearSelection=button('clearSelection',()=>{
+    setFilters(defaults);renderList();ui.filterInputs.query.focus?.({preventScroll:true});
+  });
+  resultBar.append(ui.results,ui.clearSelection);
+  ui.list=make('div','wf-task-list');ui.empty=make('p','wf-task-empty wf-ops-muted');ui.more=button('more',()=>{visible+=30;renderList();});
+  host.append(ui.notice,ui.metrics,toolbar,resultBar,ui.empty,ui.list,ui.more,ui.editor,ui.deletePrompt);page.body.append(host);
+  function setFilters(values){
+    Object.assign(filters,values);visible=30;
+    for(const key of ['query','status','due','priority'])ui.filterInputs[key].value=filters[key];
+  }
+  function setMetric(key){
+    if(!Object.hasOwn(metricFilters,key))return false;
+    const {status,due}=metricFilters[key];setFilters({...defaults,status,due});return true;
+  }
+  function pageActive(){return !page.page||page.page.classList.contains('active');}
+  function dialogIsOpen(dialog){return dialog.open||dialog.hasAttribute?.('open');}
+  function syncDialog(dialog,active){
+    if(active){
+      dialog.hidden=false;
+      if(!dialogIsOpen(dialog)){
+        if(typeof dialog.showModal==='function')dialog.showModal();
+        else dialog.setAttribute('open','');
+      }
+    }else{
+      if(dialogIsOpen(dialog)){
+        if(typeof dialog.close==='function')dialog.close();
+        else dialog.removeAttribute('open');
+      }
+      dialog.hidden=true;
+    }
+  }
+  function syncDialogs(){
+    const active=pageActive()&&usable();
+    syncDialog(ui.editor,active&&!!editing);
+    syncDialog(ui.deletePrompt,active&&!!pendingDelete);
+  }
+  function restoreDialogFocus(){
+    const origin=dialogOrigin;dialogOrigin=null;
+    if(!pageActive()||!usable())return;
+    const control=rowButtons.get(origin?.id)?.[origin?.action]||ui.add;
+    (control.disabled?ui.refresh:control).focus?.({preventScroll:true});
+  }
+  function closeEditor(){
+    if(!editing||busy)return;
+    cancelDictation(true);editing=null;message='';dialogFeedback='';render();restoreDialogFocus();
+  }
+  function closeDelete(success=false){
+    if(!pendingDelete||busy)return;
+    pendingDelete=null;if(!success)message='';
+    render();restoreDialogFocus();
+  }
+  function renderNotices(){
+    const editorActive=pageActive()&&usable()&&!!editing,deleteActive=pageActive()&&usable()&&!!pendingDelete;
+    for(const [target,key] of [[ui.notice,editorActive||deleteActive?'':message],
+      [ui.editorNotice,editorActive?(dialogFeedback||message):''],[ui.deleteNotice,deleteActive?message:'']]){
+      const text=key?t(key):'';
+      if(target.textContent!==text)target.textContent=text;
+      target.hidden=!key;target.dataset.error=String(!!key&&!['saving','saved','removed','escapeDirty'].includes(key));
+    }
+  }
   function renderList(){
     let rows,summary;
     try{rows=getEntries(filters);summary=getSummary();}
-    catch(_){message='readError';ui.notice.textContent=t(message);ui.notice.hidden=false;ui.metrics.replaceChildren();ui.list.replaceChildren();ui.empty.hidden=true;ui.more.hidden=true;return;}
-    ui.metrics.replaceChildren();
-    for(const key of ['open','today','overdue','done']){const control=make('button','wf-task-metric');control.type='button';control.append(make('strong','',summary[key]),make('span','',t(key)));control.addEventListener('click',()=>{filters.status=key==='done'?'done':'open';filters.due=['today','overdue'].includes(key)?key:'all';ui.filterInputs.status.value=filters.status;ui.filterInputs.due.value=filters.due;visible=30;renderList();});ui.metrics.append(control);}
-    ui.empty.hidden=!!rows.length;ui.empty.textContent=t(summary.total?'noMatch':'empty');ui.list.replaceChildren();
+    catch(_){
+      message='readError';renderNotices();
+      ui.metrics.hidden=resultBar.hidden=true;rowButtons.clear();ui.list.replaceChildren();ui.empty.hidden=ui.more.hidden=true;
+      return;
+    }
+    ui.metrics.hidden=resultBar.hidden=false;
+    const format=new Intl.NumberFormat(locales.includes(ops.locale())?ops.locale():'en');
+    for(const [key,{control,count}] of metrics){
+      const target=metricFilters[key],value=format.format(summary[key]);
+      if(count.textContent!==value)count.textContent=value;
+      control.disabled=!usable();
+      control.setAttribute('aria-pressed',String(!filters.id&&filters.status===target.status&&filters.due===target.due));
+    }
+    const resultText=t('results')+' · '+(visible<rows.length?format.format(visible)+' / ':'')+format.format(rows.length);
+    if(ui.results.textContent!==resultText)ui.results.textContent=resultText;
+    ui.clearSelection.hidden=!filters.id;
+    ui.empty.hidden=!!rows.length;ui.empty.textContent=t(summary.total?'noMatch':'empty');
+    rowButtons.clear();ui.list.replaceChildren();
     for(const row of rows.slice(0,visible)){
       const card=make('article','wf-task-card');card.dataset.wfTaskId=row.id;card.dataset.status=row.status;
-      const head=make('div','wf-task-card-head'),title=make('h3','',row.title),status=make('span','wf-task-tag',t(row.status));status.dataset.status=row.status;head.append(title,status);
+      const head=make('div','wf-task-card-head'),title=make('h3','',row.title),status=make('span','wf-task-tag');
+      status.dataset.status=row.status;
+      status.append(icon(row.status==='done'?'check':row.status==='cancelled'?'close':'clock'),make('span','',t(row.status)));
+      head.append(title,status);
       const meta=make('div','wf-task-card-meta'),priority=make('span','wf-task-priority',t('priority')+': '+t(row.priority));priority.dataset.priority=row.priority;meta.append(priority);
       const timing=make('div','wf-task-timing');
       const date=make('span','',row.dueDate||t('noDate'));
@@ -434,7 +616,8 @@
         time.dateTime=row.dueDate+'T'+row.dueTime;timing.append(time);
       }
       if(row.remind&&row.status==='open'&&core.localDueAt(row)>Date.now()){
-        const bell=make('span','wf-task-time',t('reminderSet'));bell.dataset.wfTaskIcon='bell';timing.append(bell);
+        const bell=make('span','wf-task-time');bell.dataset.wfTaskIcon='bell';
+        bell.append(icon('bell'),make('span','',t('reminderSet')));timing.append(bell);
       }
       meta.append(timing);card.append(head,meta);
       if(row.notes)card.append(make('p','wf-task-notes',row.notes));
@@ -442,30 +625,37 @@
       const actions=make('div','wf-task-card-actions');
       const outcome=button(row.status==='open'?'complete':'reopen',()=>changeStatus(row,row.status==='open'?'done':'open'),row.status==='open'?'complete':'reopen');
       const edit=button('edit',()=>begin(row.id));
-      const remove=button('delete',()=>{pendingDelete=row;render();ui.keep.focus?.({preventScroll:true});});
+      const remove=button('delete',()=>{
+        if(busy||editing||pendingDelete)return;
+        pendingDelete=row;dialogOrigin={id:row.id,action:'delete'};message='';
+        render();ui.keep.focus?.({preventScroll:true});
+      });
       outcome.dataset.wfTaskIcon=row.status==='open'?'check':'reopen';
       edit.dataset.wfTaskIcon='edit';remove.dataset.wfTaskIcon='delete';
-      for(const control of [outcome,edit,remove]){control.disabled=busy||!!editing;actions.append(control);}card.append(actions);ui.list.append(card);
+      rowButtons.set(row.id,{complete:outcome,edit,delete:remove});
+      for(const control of [outcome,edit,remove]){control.disabled=busy||!!editing||!!pendingDelete;actions.append(control);}card.append(actions);ui.list.append(card);
     }
     ui.more.hidden=rows.length<=visible;
     for(const node of labels.keys())if(node.isConnected===false)labels.delete(node);
   }
   function render(){
-    host.dir=ops.locale()==='ar'?'rtl':'ltr';host.lang=ops.locale();ui.notice.textContent=message?t(message):'';ui.notice.hidden=!message;ui.notice.dataset.error=String(!!message&&!['saving','saved','removed'].includes(message));
-    ui.add.disabled=busy||!!editing||!usable()||!permitted('tasks.edit');ui.refresh.disabled=busy||!usable();ui.editor.hidden=!editing;ui.editorHeading.textContent=t(editing?.creating?'newTask':'editTask');
+    host.dir=ops.locale()==='ar'?'rtl':'ltr';host.lang=ops.locale();renderNotices();
+    ui.add.disabled=busy||!!editing||!!pendingDelete||!usable()||!permitted('tasks.edit');
+    ui.refresh.disabled=busy||!usable();ui.editorHeading.textContent=t(editing?.creating?'newTask':'editTask');
     for(const input of Object.values(ui.inputs))input.disabled=busy;ui.save.disabled=busy;ui.close.disabled=busy;ui.reload.hidden=message!=='conflict'||!editing;ui.reload.disabled=busy;
-    ui.deletePrompt.hidden=!pendingDelete;ui.deleteTitle.textContent=t('askDelete')+(pendingDelete?' '+pendingDelete.title:'');ui.confirmDelete.disabled=busy;ui.keep.disabled=busy;
-    renderVoice();renderReminder();renderList();
+    ui.deleteTitle.textContent=pendingDelete?.title||'';ui.confirmDelete.disabled=busy;ui.keep.disabled=busy;
+    renderVoice();renderReminder();renderList();syncDialogs();
   }
   function registerGuard(){root.WFAppUpdates?.registerGuard?.('daily-tasks',()=>!!busy||!!dirty()||!!dictation||!!transcript);}
   registerGuard();root.addEventListener?.('load',registerGuard,{once:true});
   function open(id){
     if(!usable())return false;
-    if(id){
-      const row=getEntries().find(item=>item.id===String(id));
-      filters.query=row?.title||'';filters.status='all';filters.due='all';filters.priority='all';
-      for(const key of ['query','status','due','priority'])ui.filterInputs[key].value=filters[key];
-    }
+    if(id)setFilters({...defaults,status:'all',id:String(id)});
+    else if(filters.id)setFilters(defaults);
+    render();return ops.open('daily-tasks');
+  }
+  function openMetric(key){
+    if(!usable()||!setMetric(key))return false;
     render();return ops.open('daily-tasks');
   }
   function openNew(){
@@ -476,15 +666,21 @@
   }
   let activeScope=session();
   function scopeChanged(){
-    const next=session();if(next===activeScope)return;
-    if(next===null&&root.WFAccountAccess?.isRevalidating?.()&&sessionIdentity()===activeScope){
-      cancelDictation(true);return;
+    const next=session();
+    if(next===activeScope){
+      if(temporarilyLocked&&next!==null){temporarilyLocked=false;render();}
+      return;
     }
+    if(next===null&&root.WFAccountAccess?.isRevalidating?.()&&sessionIdentity()===activeScope){
+      temporarilyLocked=true;cancelDictation(true);syncDialogs();return;
+    }
+    temporarilyLocked=false;
     activeScope=next;lastReadScope=undefined;readSequence++;pendingNew=false;editing=null;pendingDelete=null;message='';
+    dialogOrigin=null;dialogFeedback='';
     cancelDictation(true);
     for(const key of ['title','notes','dueDate','dueTime','referenceSearch'])ui.inputs[key].value='';
     ui.inputs.remind.checked=false;ui.inputs.reference.replaceChildren();referenceChoices.clear();
-    filters.query='';ui.filterInputs.query.value='';
+    setFilters(defaults);
     render();
   }
   root.addEventListener?.('wf-account-access-change',scopeChanged);
@@ -493,7 +689,11 @@
   root.addEventListener?.('pagehide',()=>cancelDictation(true));
   document.addEventListener?.('visibilitychange',()=>{if(document.hidden)cancelDictation(true);});
   if(page.page&&root.MutationObserver)new root.MutationObserver(()=>{
-    if(!page.page.classList.contains('active'))cancelDictation(true);
+    if(!pageActive()){
+      cancelDictation(true);
+      if(pendingDelete){pendingDelete=null;dialogOrigin=null;}
+      syncDialogs();
+    }
   }).observe(page.page,{attributes:true,attributeFilter:['class']});
-  render();return {open,openNew,getEntries,getSummary,refresh:async()=>{await readLatest();render();},hasUnsavedChanges:()=>!!dirty()};
+  render();return {open,openNew,openMetric,getEntries,getSummary,refresh:async()=>{await readLatest();render();},hasUnsavedChanges:()=>!!dirty()};
 });

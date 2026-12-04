@@ -10,7 +10,7 @@
     tr:'Günlük görev zamanı geldi. Görevlerinizi açın.', fr:'Une tâche est arrivée à échéance. Ouvrez vos tâches.',
     ru:'Наступил срок ежедневной задачи. Откройте список задач.'
   };
-  let sequence = 0, state = 'unavailable', refreshTimer, revision = 0;
+  let sequence = 0, state = 'unavailable', refreshTimer, revision = 0, forceRefresh = false;
   let synced = '', previousScope = '';
   let shown = new Map();
   let approvalsScope = '', approvals = new Map();
@@ -111,12 +111,17 @@
   async function refresh(force = false) {
     const run = ++revision, owner = identity();
     const scope = owner?.device || '';
-    if (scope !== previousScope) {synced = ''; previousScope = scope; shown = new Map();}
+    if (scope !== previousScope) {
+      synced = '';
+      previousScope = scope;
+      shown = new Map();
+      report('unavailable');
+    }
     if (!owner || typeof root.wfReadRaw !== 'function') {
       const locked = doc.documentElement.dataset.wfAccountState === 'locked';
       if (locked && native && synced !== 'cleared') {
         const response = await request('sync', {scope:'', entries:[]});
-        if (run === revision && response) synced = 'cleared';
+        if (run === revision && response && response.status !== 'unavailable') synced = 'cleared';
       }
       if (run === revision) report('unavailable');
       return;
@@ -132,8 +137,10 @@
         if (force || synced !== key) {
           const response = await request('sync', {scope, entries:upcoming});
           if (run !== revision || identity()?.device !== scope) return;
-          if (response) synced = key;
-          report(response?.status || 'unavailable');
+          if (response && response.status !== 'unavailable') {
+            synced = key;
+            report(response.status);
+          } else synced = '';
         }
       }
       if (state !== 'ready' && state !== 'approximate') notifyInPage(entries, owner.browser, now);
@@ -141,8 +148,13 @@
   }
 
   function queue(force = false) {
+    forceRefresh ||= force;
     clearTimeout(refreshTimer);
-    refreshTimer = setTimeout(() => refresh(force), 80);
+    refreshTimer = setTimeout(() => {
+      const requested = forceRefresh;
+      forceRefresh = false;
+      refresh(requested);
+    }, 80);
   }
 
   async function enable() {
@@ -150,7 +162,7 @@
     const before = identity().device;
     const response = await request('enable', {scope:before});
     if (identity()?.device !== before) return state;
-    if (response) report(response.status);
+    if (response && response.status !== 'unavailable') report(response.status);
     queue(true);
     return state;
   }
@@ -158,6 +170,8 @@
   root.WFDailyTasksReminders = {status:() => state, scope:() => scopeOf(identity()), authorize, enable, refresh:() => queue(true)};
   for (const event of ['wf-daily-tasks-change', 'wf-cloud-engine-ready']) root.addEventListener(event, () => queue());
   for (const event of ['wf-account-access-change', 'wf-cloud-session-change']) root.addEventListener(event, () => queue(true));
+  // Android emits a plain event on return from its notification and alarm settings.
+  root.addEventListener('wf-daily-task-reminders-status', event => {if (!event.detail?.status) queue(true);});
   root.addEventListener('pageshow', () => queue(true));
   doc.addEventListener('visibilitychange', () => {if (!doc.hidden) queue(true);});
   new MutationObserver(() => queue(true)).observe(doc.documentElement, {attributes:true, attributeFilter:['data-wf-account-state']});

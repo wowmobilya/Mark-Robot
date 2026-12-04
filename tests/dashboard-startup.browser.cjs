@@ -232,16 +232,20 @@ test('the first smart-card face opens daily tasks and synchronizes times without
  const root=path.resolve(__dirname,'..'),engine=process.env.BROWSER_ENGINE==='webkit'?webkit:chromium;
  const browser=await engine.launch(engine===chromium?{executablePath:process.env.CHROMIUM_PATH}:{});
  t.after(()=>browser.close());
- const page=await browser.newPage({viewport:{width:320,height:800},hasTouch:true,serviceWorkers:'block',reducedMotion:'reduce'});
- await page.addInitScript(()=>{
+ const page=await browser.newPage({viewport:{width:320,height:800},timezoneId:'Europe/Istanbul',hasTouch:true,serviceWorkers:'block',reducedMotion:'reduce'});
+ const html=require('node:fs').readFileSync(path.join(root,'index.html'),'utf8');
+ const release=html.match(/data-surface="main" data-release="(\d+)"/)?.[1];
+ assert.ok(release);
+ await page.addInitScript(release=>{
   localStorage.setItem('wf_drive_setup_seen_v21','1');
+  localStorage.setItem('wf_release_notes_seen_v1.main.'+release,'1');
   window.dailyTaskRequests=[];
   window.MarkDailyTasksPort={postMessage(value){
    const message=JSON.parse(value);
    window.dailyTaskRequests.push(message);
    queueMicrotask(()=>this.onmessage?.({data:JSON.stringify({id:message.id,status:'ready',scheduled:message.entries?.length})}));
   }};
- });
+ },release);
  await page.route('**/*',async route=>{
   const url=new URL(route.request().url());
   if(url.origin!=='https://daily-task-home.test')return route.abort();
@@ -251,12 +255,13 @@ test('the first smart-card face opens daily tasks and synchronizes times without
  });
  await page.goto('https://daily-task-home.test/',{waitUntil:'domcontentloaded'});
  await page.locator('#wfStartupCover').waitFor({state:'hidden'});
+ await page.clock.install({time:new Date('2027-01-12T06:44:00Z')});
  await page.evaluate(()=>{
   wfBackupCloseRestoreModal(true);
   document.documentElement.lang='ar'; document.documentElement.dir='rtl';
   S.lang='ar';
   const taskCore=window.WFDailyTasksCore;
-  const due=new Date();due.setDate(due.getDate()+1);
+  const due=new Date();
   const original=window.wfReadRaw;
   let settings=taskCore.mergeChange({}, {type:'create',at:new Date().toISOString(),task:{id:'task-private',title:'عنوان خاص',notes:'ملاحظات خاصة',dueDate:taskCore.localDay(due),dueTime:'10:00',remind:true,reminderOwner:'fixture-daily-actor'}});
   S.settings={...S.settings,...settings};
@@ -277,6 +282,16 @@ test('the first smart-card face opens daily tasks and synchronizes times without
  await face.getByRole('heading',{name:'المهام اليومية'}).waitFor();
  assert.equal(await page.locator('.wf-greeting-flip').getAttribute('data-smart-face'),'greetingCard');
  assert.match(await face.locator('.wf-smart-daily-next').innerText(),/عنوان خاص/);
+ const timer=face.getByRole('timer');
+ assert.equal(await timer.getAttribute('data-urgency'),'normal');
+ const clock=await timer.innerText();
+ await page.clock.fastForward(2000);
+ assert.notEqual(await timer.innerText(),clock);
+ await page.clock.fastForward(2*60000);
+ assert.equal(await timer.getAttribute('data-urgency'),'near');
+ await page.clock.fastForward(10*60000);
+ assert.equal(await timer.getAttribute('data-urgency'),'soon');
+ assert.equal(await timer.evaluate(node=>getComputedStyle(node,'::after').animationName),'none');
  assert.equal(await face.evaluate(node=>{
   const bounds=node.getBoundingClientRect(), actions=node.querySelector('.wf-smart-daily-actions').getBoundingClientRect();
   return actions.left>=bounds.left-1&&actions.right<=bounds.right+1&&actions.bottom<=bounds.bottom+1;
@@ -290,12 +305,15 @@ test('the first smart-card face opens daily tasks and synchronizes times without
  await page.waitForFunction(()=>dailyTaskRequests.some(message=>message.entries?.[0]?.id==='task-private'));
  const scheduled=await page.evaluate(()=>dailyTaskRequests.find(message=>message.entries?.[0]?.id==='task-private'));
  assert.deepEqual(Object.keys(scheduled.entries[0]).sort(),['at','id']);
- await face.locator('[data-task-open]').click();
+ await face.locator('[data-task-metric=today]').click();
  await page.locator('#page-daily-tasks.active').waitFor();
+ assert.equal(await page.locator('#wfTaskFilter-due').inputValue(),'today');
  await page.evaluate(()=>finishFixtureTask());
  await page.waitForFunction(()=>dailyTaskRequests.filter(message=>message.action==='sync').at(-1)?.entries?.length===0);
  await page.evaluate(()=>showPage('dashboard'));
+ assert.equal(await face.getByRole('progressbar').getAttribute('aria-valuenow'),'100');
+ assert.equal(await timer.isHidden(),true);
  await face.locator('[data-task-new]').click();
- await page.locator('#page-daily-tasks.active .wf-task-editor:not([hidden])').waitFor();
+ await page.locator('#page-daily-tasks.active .wf-task-editor:modal').waitFor();
  assert.equal(await page.locator('#wfTask-title').evaluate(node=>document.activeElement===node),true);
 });

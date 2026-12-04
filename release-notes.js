@@ -564,6 +564,19 @@
     ]
   };
   const releases={
+    '493':{
+      main:{
+        intro:['A clearer daily task workspace.','مساحة أوضح للمهام اليومية.','Daha düzenli bir günlük görev alanı.','Un espace de tâches quotidiennes plus clair.','Удобное пространство ежедневных задач.'],
+        entries:[
+          ['Task dialogs','نوافذ المهام','Görev pencereleri','Fenêtres de tâches','Окна задач'],
+          ['Open focused add, edit and delete dialogs. Optional details stay under one expandable section.','تُفتح الإضافة والتعديل والحذف في نوافذ واضحة، وتبقى التفاصيل الاختيارية في قسم قابل للتوسيع.','Ekleme, düzenleme ve silme pencereleri açılır. İsteğe bağlı ayrıntılar açılır bir bölümde kalır.','Des fenêtres dédiées permettent d’ajouter, de modifier ou de supprimer. Les détails facultatifs sont regroupés.','Добавление, изменение и удаление открываются в отдельных окнах, а дополнительные поля можно развернуть.'],
+          ['Home task countdown','عدّاد المهام في الرئيسية','Ana ekranda görev geri sayımı','Compte à rebours des tâches','Отсчёт до задачи на главной'],
+          ['Open filtered task lists, see today’s progress and follow a countdown that changes colour as the next task approaches.','افتح قائمة المهام المصفّاة، وتابع إنجاز اليوم والعدّاد الذي يتغيّر لونه عند اقتراب الموعد التالي.','Filtreli görev listelerini açın, bugünkü ilerlemeyi ve sonraki görev yaklaşınca renk değiştiren sayacı izleyin.','Ouvrez des listes filtrées, suivez la progression du jour et le compte à rebours coloré avant la prochaine échéance.','Открывайте отфильтрованные задачи, следите за прогрессом и цветным отсчётом до ближайшего срока.'],
+          ['Android reminder status','حالة تذكيرات أندرويد','Android hatırlatma durumu','État des rappels sur Android','Состояние напоминаний Android'],
+          ['Task reminder permissions are checked again when you return from Android settings. Sync retries after a temporary interruption.','تُفحص أذونات التذكير عند العودة من إعدادات أندرويد، وتُعاد محاولة المزامنة بعد الانقطاع المؤقت.','Android ayarlarından dönüşte hatırlatma izinleri tekrar denetlenir. Geçici kesintide eşitleme yeniden denenir.','Les autorisations sont vérifiées au retour des réglages Android. La synchronisation reprend après une interruption temporaire.','Разрешения проверяются при возврате из настроек Android. После временного сбоя синхронизация повторяется.']
+        ]
+      }
+    },
     '492':{
       main:{
         intro:['Plan your day from Home.','خطّط ليومك من الرئيسية.','Gününüzü ana ekrandan planlayın.','Planifiez votre journée depuis l’accueil.','Планируйте день с главного экрана.'],

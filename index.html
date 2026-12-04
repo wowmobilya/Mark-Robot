@@ -6618,9 +6618,9 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 <script src="label-reprint-history.js?v=2" defer></script>
 <script src="package-labels.js?v=8" defer></script>
 <script src="daily-tasks-core.js?v=492" defer></script>
-<script src="daily-task-reminders.js?v=492" defer></script>
-<script src="daily-tasks.js?v=492" defer></script>
-<script src="daily-task-home.js?v=492" defer></script>
+<script src="daily-task-reminders.js?v=493" defer></script>
+<script src="daily-tasks.js?v=493" defer></script>
+<script src="daily-task-home.js?v=493" defer></script>
 <script src="purchase-planner-core.js?v=2" defer></script>
 <script src="purchase-planner.js?v=282" defer></script>
 <script src="procurement-followup-core.js?v=1" defer></script>
@@ -6748,9 +6748,9 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 <script src="barcode-workspace.js?v=1" defer></script>
 <script src="touch-keyboard.js?v=484" defer></script>
 <script src="developer-profile.js?v=487" defer></script>
-<script src="app-updates.js?v=492" defer data-release="492"></script>
+<script src="app-updates.js?v=493" defer data-release="493"></script>
 <link rel="stylesheet" href="release-notes.css?v=317">
-<script src="release-notes-browser.js?v=492" defer data-surface="main" data-release="492"></script>
+<script src="release-notes-browser.js?v=493" defer data-surface="main" data-release="493"></script>
 <link rel="stylesheet" href="currency-calculator.css?v=11">
 <link rel="stylesheet" href="business-ui.css?v=1">
 <link rel="stylesheet" href="settings-responsive.css?v=6">
@@ -6803,7 +6803,7 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 <link rel="stylesheet" href="package-labels.css?v=5">
 <link rel="stylesheet" href="label-reprint-history.css?v=1">
 <link rel="stylesheet" href="invoice-preview.css?v=487">
-<link rel="stylesheet" href="daily-tasks.css?v=492">
+<link rel="stylesheet" href="daily-tasks.css?v=493">
 <link rel="stylesheet" href="purchase-planner.css?v=1">
 <link rel="stylesheet" href="procurement-followup.css?v=1">
 <link rel="stylesheet" href="review-center.css?v=1">
@@ -7092,12 +7092,16 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
         <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4m8-4v4M3 10h18m-13 5 2 2 5-5"/></svg>
         <h2 id="wfSmartDailyTitle">المهام اليومية</h2>
       </header>
-      <dl class="wf-smart-daily-metrics">
-        <div><dt><span>اليوم</span></dt><dd><strong></strong></dd></div>
-        <div><dt><span>متأخرة</span></dt><dd><strong></strong></dd></div>
-        <div><dt><span>منجزة</span></dt><dd><strong></strong></dd></div>
-      </dl>
-      <p class="wf-smart-daily-next" dir="auto"></p>
+      <div class="wf-smart-daily-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="إنجاز مهام اليوم"><span></span></div>
+      <div class="wf-smart-daily-metrics">
+        <button type="button" data-task-metric="today"><span>اليوم</span><strong></strong></button>
+        <button type="button" data-task-metric="overdue"><span>متأخرة</span><strong></strong></button>
+        <button type="button" data-task-metric="done"><span>منجزة</span><strong></strong></button>
+      </div>
+      <div class="wf-smart-daily-agenda">
+        <button type="button" class="wf-smart-daily-next" dir="auto" disabled></button>
+        <bdi class="wf-smart-daily-countdown" role="timer" aria-live="off" dir="ltr" hidden></bdi>
+      </div>
       <div class="wf-smart-daily-actions">
         <button type="button" class="btn btn-p" data-task-open>
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10 6h10m-10 6h10m-10 6h10M4 6h1m-1 6h1m-1 6h1"/></svg><span>فتح المهام</span>
