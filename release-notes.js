@@ -548,6 +548,15 @@
     ['The dashboard loads drawing tools when you open CAD. You can retry if the first load fails.','تحمّل لوحة التحكم أدوات الرسم عند فتح كاد، ويمكنك إعادة المحاولة إذا انقطع التحميل.','Çizim araçları CAD açıldığında yüklenir. Yükleme başarısız olursa yeniden deneyebilirsiniz.','Les outils de dessin se chargent à l’ouverture de la CAO. Vous pouvez réessayer en cas d’échec.','Инструменты загружаются при открытии CAD. При сбое загрузку можно повторить.']
   ];
   const releases={
+    '466':{
+      main:{
+        intro:['More reliable voice taps in Mark Personal.','ضغطات صوت أكثر استقراراً في مارك الشخصي.','Mark Kişisel’de daha güvenilir ses düğmeleri.','Des commandes vocales plus fiables dans Mark Personnel.','Более надёжные голосовые кнопки Личного Марка.'],
+        entries:[
+          ['Stable microphone and reading buttons','ثبات زرّي الميكروفون والقراءة','Sabit mikrofon ve okuma düğmeleri','Des boutons micro et lecture stables','Стабильные кнопки микрофона и чтения'],
+          ['The buttons stay in place while Android checks the tap, so tapping near an edge no longer moves the target before it is checked.','تظل أزرار الصوت في مكانها أثناء تحقق Android من اللمسة، حتى عند الضغط قرب حافة الزر.','Android dokunuşu doğrularken ses düğmeleri yerinde kalır; düğmenin kenarına dokunmak da çalışır.','Les boutons restent en place pendant la vérification du toucher par Android, même près de leur bord.','Кнопки остаются на месте, пока Android проверяет касание, даже у края кнопки.']
+        ]
+      }
+    },
     '465':{
       main:{
         intro:['A clearer Mark CAD opening screen.','واجهة افتتاح أوضح لمارك كاد.','Mark CAD için daha net bir açılış ekranı.','Un écran d’accueil Mark CAD plus lisible.','Более наглядный экран Mark CAD.'],

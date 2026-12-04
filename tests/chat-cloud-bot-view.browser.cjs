@@ -24,13 +24,22 @@ async function mount(t,{viewport,lang='en',configured=true,microphone=false,voic
       playbackCalls:[],playbackStopped:0,copied:[],modalCalls:0,answerText:'Answer <script>plain</script>'});
     if(failModal)HTMLDialogElement.prototype.showModal=function(){modalCalls++;throw Error('Mock modal failure');};
     if(nativeSpeech){
-      window.nativeCalls=[];
+      window.nativeCalls=[];window.nativeHitChecks=[];
       window.MarkPersonalSpeechPort={postMessage(raw){
         const call=JSON.parse(raw);nativeCalls.push(call);
         if(call.action==='cancel')return;
         const data={id:call.id,status:call.action==='stop'?'result':'started'};
         if(call.action==='stop')data.text='رتّبلي نهاري';
-        queueMicrotask(()=>this.onmessage?.({data:JSON.stringify(data)}));
+        const marker=call.action==='listen'?'[data-mark-personal-mic]':call.action==='read'?'[data-mark-personal-read]':null;
+        const target=marker?document.querySelector(marker):null, rect=target?.getBoundingClientRect();
+        queueMicrotask(()=>{
+          if(rect){
+            const hit=document.elementFromPoint(rect.left+rect.width/2,rect.bottom-3)?.closest(marker)===target;
+            nativeHitChecks.push(hit);
+            if(!hit)data.status='denied';
+          }
+          this.onmessage?.({data:JSON.stringify(data)});
+        });
       }};
     }
     Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>copied.push(text)}});
@@ -146,7 +155,11 @@ test('Android uses explicit native microphone and local reply reading without We
     localDictation:true,deviceSpeech:true,models:[{key:'fast',label:'Gemini',vendor:'google'}]});
   await page.locator('#trigger').click();
   const drawer=page.getByRole('dialog',{name:'مارك الشخصي'});
-  await drawer.getByRole('button',{name:'إملاء على الجهاز'}).click();
+  const microphone=drawer.getByRole('button',{name:'إملاء على الجهاز'});
+  const micSize=await microphone.boundingBox();
+  await microphone.click({position:{x:Math.floor(micSize.width/2),y:Math.floor(micSize.height)-3}});
+  await page.waitForFunction(()=>nativeHitChecks.length===1);
+  assert.deepEqual(await page.evaluate(()=>nativeHitChecks),[true],'Android resolves the original touch against the microphone before it can move');
   await drawer.getByRole('button',{name:'أنهِ التسجيل'}).click();
   const prompt=drawer.getByRole('textbox',{name:'سؤالك'});
   assert.equal(await prompt.inputValue(),'رتّبلي نهاري');
@@ -168,6 +181,7 @@ test('Android uses explicit native microphone and local reply reading without We
     ['listen','ar'],['stop','ar'],['read','ar'],['cancel','ar']
   ]);
   assert.ok(await page.evaluate(()=>nativeCalls.every(call=>!Object.hasOwn(call,'text'))));
+  assert.deepEqual(await page.evaluate(()=>nativeHitChecks),[true,true]);
 });
 
 test('a browser top-layer failure recovers in place and Escape restores focus',async t=>{

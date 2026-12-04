@@ -126,7 +126,7 @@
     function button(label,action,cls){
       const node=el('button',label,cls);node.type='button';node.addEventListener('click',action);return node;
     }
-    function notice(message){if(current())ui.feedback.textContent=message;}
+    function notice(message){if(current()&&(!nativeTask||nativeTask.started))ui.feedback.textContent=message;}
     function sendNative(task,action,volume){
       nativeSpeech.postMessage(JSON.stringify({id:task.id,action,lang:task.turn?.language||locale(language()),volume}));
     }
@@ -134,6 +134,7 @@
       const task=nativeTask;
       if(!task)return;
       nativeTask=null;clearTimeout(task.timer);
+      ui?.dialog.removeAttribute('aria-busy');
       if(cancel)try{sendNative(task,'cancel');}catch{}
     }
     function playOrListenNative(action,turn){
@@ -144,10 +145,12 @@
       if(settings&&(!settings.speechEnabled||!settings.speechVolume)){notice(t('readMuted'));return;}
       const task={id:root.crypto.randomUUID(),action,turn,started:false};
       nativeTask=task;
+      ui.dialog.setAttribute('aria-busy','true');
       task.timer=setTimeout(()=>{if(nativeTask===task){endNative(true);notice(t(action==='read'?'readFailed':'recordUnavailable'));drawControls();}},46000);
-      try{sendNative(task,action,settings?.speechVolume);notice(action==='listen'?t('recordOpening'):'');}
-      catch{endNative();notice(t(action==='read'?'readFailed':'recordUnavailable'));}
-      drawControls();
+      // The phone checks the original touch position asynchronously before starting speech.
+      // Keep the layout stable until its response so neither the microphone nor the reply can move.
+      try{sendNative(task,action,settings?.speechVolume);}
+      catch{endNative();notice(t(action==='read'?'readFailed':'recordUnavailable'));drawControls();}
     }
     function onNativeSpeech(event){
       let data;
@@ -156,6 +159,7 @@
       if(!task||data?.id!==task.id)return;
       if(!current()||doc.hidden){endNative(true);return;}
       if(data.status==='started'){
+        ui.dialog.removeAttribute('aria-busy');
         task.started=true;notice(task.action==='listen'?t('recordActive'):'');drawControls();return;
       }
       endNative();
@@ -352,7 +356,7 @@
       drawControls();
     }
     function drawControls(){
-      if(!current())return;
+      if(!current()||nativeTask&&!nativeTask.started)return;
       if(!doc.hidden&&ui.historyOnResume){ui.historyOnResume=false;drawHistory();}
       const configured=provider?.configured===true;
       const webReady=provider?.webSearchConfigured===true;

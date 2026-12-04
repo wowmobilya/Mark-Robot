@@ -1,6 +1,6 @@
 importScripts('./install-identity.js?v=282');
 importScripts('./modules/platform/push/wow-push-sw.js?v=283');
-const CACHE_NAME = 'wow-furniture-v465-cloud';
+const CACHE_NAME = 'wow-furniture-v466-cloud';
 const urlsToCache = [
   './mark-section-motion.css?v=463',
   './assets/mark-section/cad.webp', './assets/mark-section/designer.webp', './assets/mark-section/chat.webp',
@@ -69,7 +69,7 @@ const urlsToCache = [
   './modules/chat/styles.css?v=463',
   './modules/chat/work-center.js?v=456', './modules/chat/work-center-view.js?v=456', './modules/chat/work-center.css?v=457',
   './modules/chat/company-operations-view.js?v=457', './modules/chat/company-operations.css?v=457',
-  './modules/chat/cloud-bot-audio.js?v=457', './modules/chat/cloud-bot-view.js?v=464', './modules/chat/cloud-bot.css?v=464',
+  './modules/chat/cloud-bot-audio.js?v=457', './modules/chat/cloud-bot-view.js?v=466', './modules/chat/cloud-bot.css?v=464',
   './modules/chat/call-ui.css?v=457',
   './modules/chat/call-directory.css?v=345',
   './modules/communications/core.js?v=282',
@@ -452,7 +452,7 @@ const urlsToCache = [
   './robot-report.css?v=453',
   './developer-profile.js?v=276',
   './developer-profile.css?v=274',
-  './app-updates.js?v=465', './release-notes.js?v=456', './release-notes.js?v=465',
+  './app-updates.js?v=466', './release-notes.js?v=456', './release-notes.js?v=466',
   './app-updates.css?v=439',
   './release-notes.js?v=442', './release-notes.js?v=444', './release-notes.js?v=445', './release-notes.js?v=446', './release-notes.js?v=447', './release-notes.js?v=448', './release-notes.js?v=449', './release-notes.js?v=450', './release-notes.js?v=451', './release-notes.js?v=452', './release-notes.js?v=453', './release-notes.js?v=454', './release-notes.js?v=455',
   './release-notes.css?v=317',
