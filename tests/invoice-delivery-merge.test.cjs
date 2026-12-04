@@ -18,15 +18,24 @@ function fixture() {
   };
   const state = {invoices:[structuredClone(row)], products:[{id:'p',costing:{unitCostUSD:25}}], settings:{logo:'/issuer.png'},companies:[],lang:'en'};
   const events = [];
-  let stored = structuredClone(row), barrier, fail = false;
+  let stored = structuredClone(row), barrier, fail = false,writes=0;
+  const element=()=>{
+    const classes=new Set(),attributes=new Map();
+    return {classList:{add:value=>classes.add(value),remove:value=>classes.delete(value),contains:value=>classes.has(value)},
+      setAttribute:(key,value)=>attributes.set(key,value),removeAttribute:key=>attributes.delete(key),
+      getAttribute:key=>attributes.get(key),addEventListener(){},disabled:false};
+  };
+  const modal=element(),box=element(),confirm=element();
+  const nodes={deliverModal:modal,deliverModalBox:box,deliverModalConfirmBtn:confirm};
   const context = {
-    S:state, document:{getElementById:()=>null},
+    S:state, document:{getElementById:id=>nodes[id]||null},
     showToast:message=>events.push(message), renderInvList:()=>events.push('list'), updateDash:()=>events.push('dashboard'),
     WFInvoiceArchiveCore:core,
     WFCosting:{captureInvoiceCosts:(invoice,at)=>costing.captureInvoiceCosts(invoice,state.products,at)},
     wfCompanyLogo:logo=>logo,
     dbPut(){throw Error('delivery overwrote the invoice');},
     async wfWriteBatch([op]) {
+      writes++;
       assert.equal(op.store,'invoices');
       assert.equal(op.type,'merge');
       assert.equal(op.id,id);
@@ -46,7 +55,7 @@ function fixture() {
   };
   context.window=context;
   vm.runInNewContext(delivery,context);
-  return {context,id,state,events,stored:()=>stored,edit:r=>{stored=r;},delay:p=>{barrier=p;},fail:v=>{fail=v;}};
+  return {context,id,state,events,modal,box,confirm,writes:()=>writes,stored:()=>stored,edit:r=>{stored=r;},delay:p=>{barrier=p;},fail:v=>{fail=v;}};
 }
 
 test('delivery confirmation merges the freshest invoice and publishes hydrated media and status only after commit', async () => {
@@ -60,9 +69,17 @@ test('delivery confirmation merges the freshest invoice and publishes hydrated m
   let finish;
   f.delay(new Promise(resolve=>{finish=resolve;}));
   const commit=f.context.confirmDeliverModal();
+  await f.context.confirmDeliverModal();
+  assert.equal(f.writes(),1);
+  assert.equal(f.box.getAttribute('aria-busy'),'true');
+  assert.equal(f.confirm.disabled,true);
+  f.context.closeDeliverModal();
+  assert.equal(f.modal.classList.contains('open'),true);
   assert.equal(f.state.invoices[0].delivered,false);
   assert.deepEqual(f.events,[]);
   finish();await commit;
+  assert.equal(f.box.getAttribute('aria-busy'),undefined);
+  assert.equal(f.modal.classList.contains('open'),false);
   const saved=f.state.invoices[0];
   assert.equal(saved.delivered,true);
   assert.equal(saved.archived,true);

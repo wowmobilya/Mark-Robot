@@ -58,6 +58,7 @@ test('actual About markup keeps identity, version and auditor, opens the shared 
   assert.ok(await panel.locator('.wf-product-story').isVisible());
   await panel.locator('.wf-product-profile-link').click();
   assert.ok(await modal.isVisible());
+  assert.equal(await modal.locator('[data-dev-chapter="profile"]').getAttribute('aria-selected'), 'true');
   const fakeName = '<img src=x onerror=alert(1)>';
   await page.evaluate(fake=>{
     window.WFAppIdentity = {current:()=>({name:fake, logo:'javascript:alert(1)'})};
@@ -75,10 +76,14 @@ test('actual About markup keeps identity, version and auditor, opens the shared 
     assert.equal(await modal.locator('.wf-dev-app-identity bdi').textContent(), fakeName);
     assert.equal(await modal.locator('.wf-dev-app-identity bdi img').count(),0);
     assert.equal(await modal.locator('.wf-dev-app-identity img').getAttribute('src'),origin+'/assets/mark-robot-logo.svg');
+    await modal.locator('[data-dev-chapter="features"]').click();
+    assert.ok(await modal.locator('.wf-dev-app').isVisible());
+    assert.deepEqual(await modal.locator('.wf-dev-app dd').allTextContents(),data.features.map(f=>f.body));
   }
   assert.equal(await modal.locator('.wf-dev-mark').getAttribute('src'),origin+'/assets/mark-face.svg');
   assert.equal(await modal.locator('pre').count(),0);
   await page.evaluate(()=>{delete window.WFAppIdentity;document.documentElement.lang='ar';document.documentElement.dir='rtl';});
+  await modal.locator('[data-dev-chapter="profile"]').click();
   await screenshot(page,'profile-wide');
   await page.evaluate(()=>document.querySelector('#wfDevDialog').close());
   await panel.locator('.wf-product-story').scrollIntoViewIfNeeded();
@@ -90,6 +95,7 @@ test('portrait and biography are readable in mobile portrait and landscape and o
   await page.evaluate(()=>document.querySelector('#wfDevDialog').showModal());
   for (const [width,height] of [[390,844],[670,320],[320,568]]) {
     await page.setViewportSize({width,height});
+    await modal.locator('[data-dev-chapter="profile"]').click();
     await modal.locator('.wf-dev-body').evaluate(e=>{e.scrollTop=0;});
     const layout=await modal.evaluate(async d=>{
       const scroller=d.querySelector('.wf-dev-body'),photo=d.querySelector('.wf-dev-photo img'),name=d.querySelector('#wfDevName');
@@ -99,16 +105,18 @@ test('portrait and biography are readable in mobile portrait and landscape and o
     });
     assert.equal(layout.photo,origin+'/developer-portrait.jpg');
     assert.ok(layout.width>=78&&layout.visible&&layout.close&&layout.nameVisible&&!layout.overflows,JSON.stringify(layout));
+    await modal.locator('[data-dev-chapter="story"]').click();
     assert.ok(await modal.locator('.wf-dev-summary p').last().isVisible());
-    await modal.locator('.wf-dev-app').scrollIntoViewIfNeeded();
-    assert.ok((await modal.locator('.wf-dev-body').evaluate(e=>e.scrollTop))>0);
-    await modal.locator('.wf-dev-body').evaluate(e=>e.scrollTop=0);
+    await modal.locator('[data-dev-chapter="features"]').click();
+    assert.ok(await modal.locator('.wf-dev-app').isVisible());
+    assert.equal(await modal.locator('.wf-dev-body').evaluate(e=>e.scrollTop),0);
     if (width===390 || height===320) await screenshot(page,'profile-'+width);
   }
   await page.evaluate(()=>{
     document.documentElement.dataset.theme = 'dark';
     document.documentElement.style.colorScheme = 'dark';
   });
+  await modal.locator('[data-dev-chapter="story"]').click();
   const palette=await modal.evaluate(d=>[getComputedStyle(d.querySelector('.wf-dev-summary')).backgroundColor,getComputedStyle(d.querySelector('.wf-dev-summary p')).color]);
   const luminance = rgb => rgb.match(/\d+(?:\.\d+)?/g).slice(0,3).map(n=>Number(n)/255)
     .map(v=>v<=0.04045 ? v/12.92 : ((v+0.055)/1.055)**2.4)

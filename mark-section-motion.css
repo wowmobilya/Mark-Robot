@@ -1,6 +1,18 @@
 /* Section artwork keeps its own layout size. Motion is applied only to the art. */
 [data-mark-mascot] { object-fit:contain; }
 
+.wf-section-flight,.wf-section-flight:popover-open {
+  position:fixed;inset:0;inline-size:auto;block-size:auto;max-inline-size:none;max-block-size:none;
+  isolation:isolate;overflow:hidden;border:0;margin:0;padding:0;box-shadow:none;
+  pointer-events:none;z-index:18000;
+  background:radial-gradient(ellipse at 50% 46%,color-mix(in srgb,var(--section-flight-color) 22%,var(--card)) 0,transparent 69%);
+  --section-flight-color:#508cbc;
+}
+.wf-section-flight[data-route="chat"] {--section-flight-color:#32a19d}
+.wf-section-flight[data-route="mark-designer"] {--section-flight-color:#c88a44}
+.wf-section-flight>img {position:absolute;display:block;max-inline-size:none;object-fit:contain;pointer-events:none}
+.wf-section-flight::backdrop {background:transparent;pointer-events:none}
+
 @media (prefers-reduced-motion:no-preference) {
   :root:not([data-wf-motion="reduced"]) :is(.wf-chat-cloud[open],button:active) [data-mark-mascot="chat"],
   :root:not([data-wf-motion="reduced"]) [data-mark-mascot="chat"][data-mark-mascot-entry] {

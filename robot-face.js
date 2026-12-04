@@ -165,6 +165,8 @@
     let preferences = {autoExpressions: true, idleMotion: true, speechEnabled: true, speechRate: 1, speechVolume: 1, arabicDialect: 'sy', speechBackend: 'reference', continuousSpeech: false};
     let speakerName = '';
     let lastMotion = {active: false, x: 0, y: 0};
+    const reduceMotion=window.matchMedia?.('(prefers-reduced-motion: reduce)');
+    let lookX,lookY;
     let referenceWarmRequested = false;
     let paused = false, pauseReason = '', phase = '', failureReason = '';
     let retainedReport = null;
@@ -277,12 +279,15 @@
     }
 
     function applyMotion(event) {
-      if (event?.detail) lastMotion = event.detail;
-      const tracking = lastMotion.active === true && robotVisible();
-      face.dataset.tracking = String(tracking);
+      const visible=robotVisible()&&!reduceMotion?.matches&&root.dataset.wfMotion!=='reduced';
+      if(!visible)lastMotion={active:false,x:0,y:0};
+      else if(event?.detail)lastMotion=event.detail;
+      const tracking = lastMotion.active === true && visible;
+      if(face.dataset.tracking!==String(tracking))face.dataset.tracking=String(tracking);
       const bound = value => Math.max(-1, Math.min(1, Number(value) || 0));
-      face.style?.setProperty('--wf-robot-look-x', `${tracking ? bound(lastMotion.x) * 22 : 0}px`);
-      face.style?.setProperty('--wf-robot-look-y', `${tracking ? bound(lastMotion.y) * 12 : 0}px`);
+      const x=tracking?bound(lastMotion.x)*22:0,y=tracking?bound(lastMotion.y)*12:0;
+      if(lookX!==x){lookX=x;face.style?.setProperty('--wf-robot-look-x',`${x}px`);}
+      if(lookY!==y){lookY=y;face.style?.setProperty('--wf-robot-look-y',`${y}px`);}
     }
 
     function reportEvent(type, detail) {
@@ -906,6 +911,7 @@
       visibilityObserver.disconnect();
       pageObserver.disconnect();
       languageObserver.disconnect();accountObserver.disconnect();
+      motionObserver.disconnect();reduceMotion?.removeEventListener?.('change',applyMotion);
       window.removeEventListener('wf-account-access-change',identityChanged);window.removeEventListener('wf-cloud-session-change',identityChanged);
       speakButton.removeEventListener('click', toggleSpeech);
       reportButton?.removeEventListener('click', openReport);
@@ -934,6 +940,9 @@
     pageObserver.observe(document.getElementById('mainContent') || root, {attributes: true, subtree: true, attributeFilter: ['class']});
     const languageObserver = new MutationObserver(syncLanguage);
     languageObserver.observe(root, {attributes: true, attributeFilter: ['lang']});
+    const motionObserver=new MutationObserver(applyMotion);
+    motionObserver.observe(root,{attributes:true,attributeFilter:['data-wf-motion']});
+    reduceMotion?.addEventListener?.('change',applyMotion);
     speakButton.addEventListener('click', toggleSpeech);
     reportButton?.addEventListener('click', openReport);
     document.addEventListener('visibilitychange', checkVisibility);

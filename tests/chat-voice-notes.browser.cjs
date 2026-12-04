@@ -14,7 +14,7 @@ before(async () => {
 });
 after(async () => { await browser?.close(); });
 
-async function fixture(t, {lang='en', width=390, height=800}={}) {
+async function fixture(t, {lang='en', width=390, height=800, duration=4}={}) {
   const page = await browser.newPage({viewport:{width,height}, reducedMotion:'reduce', hasTouch:true});
   t.after(() => page.close());
   await page.addInitScript(()=>Object.defineProperty(navigator,'connection',{configurable:true,value:{effectiveType:'4g',saveData:true}}));
@@ -31,8 +31,8 @@ async function fixture(t, {lang='en', width=390, height=800}={}) {
   const css = path.join(repo,'modules/chat/voice-notes.css');
   if (fs.existsSync(css)) await page.addStyleTag({path:css});
   assert(await page.evaluate(() => typeof window.WFChatVoiceNotes?.create === 'function'), 'opening an audio message must provide its inline player');
-  await page.evaluate(lang => {
-    const sampleRate=8000, samples=sampleRate*4, bytes=new ArrayBuffer(44+samples*2), view=new DataView(bytes);
+  await page.evaluate(({lang,duration}) => {
+    const sampleRate=8000, samples=sampleRate*duration, bytes=new ArrayBuffer(44+samples*2), view=new DataView(bytes);
     function label(offset,value){for(let i=0;i<value.length;i++)view.setUint8(offset+i,value.charCodeAt(i));}
     label(0,'RIFF');view.setUint32(4,36+samples*2,true);label(8,'WAVE');label(12,'fmt ');
     view.setUint32(16,16,true);view.setUint16(20,1,true);view.setUint16(22,1,true);view.setUint32(24,sampleRate,true);
@@ -65,7 +65,7 @@ async function fixture(t, {lang='en', width=390, height=800}={}) {
       document.querySelector('.wf-chat-trailing-tools').replaceChildren(bar);
     };
     render();
-  },lang);
+  },{lang,duration});
   return page;
 }
 
@@ -87,6 +87,72 @@ test('posted clips fetch on tap and preserve position across pause, speed change
   await page.waitForFunction(()=>document.querySelector('audio').ended);
   assert.equal(await page.evaluate(()=>loads.length),1);
   assert.equal(await first.getByRole('button',{name:'Play voice note',exact:true}).count(),1);
+  assert.equal(await first.getByText('Listened',{exact:true}).count(),1);
+});
+
+test('listening tools seek in five-second steps, choose an exact speed, repeat one note and recover focus',async t=>{
+  const page=await fixture(t,{width:320,lang:'ar',duration:16});
+  const first=page.locator('[data-id="1"]'),second=page.locator('[data-id="2"]');
+  const tools=first.getByRole('button',{name:'أدوات الاستماع'});
+  await tools.click();
+  const strip=first.getByRole('group',{name:'أدوات الاستماع'});
+  await strip.waitFor();
+  const box=await strip.boundingBox();assert.ok(box.x>=0&&box.x+box.width<=320);
+  assert.equal(await strip.getByRole('button',{name:'تقدّم ٥ ثوانٍ'}).isDisabled(),true);
+  assert.equal(await page.evaluate(()=>loads.length),0);
+  await strip.getByRole('combobox',{name:'سرعة التشغيل'}).selectOption('0.75');
+  await strip.getByRole('checkbox',{name:'كرّر هذه الرسالة'}).check();
+  await first.getByRole('button',{name:'تشغيل الرسالة الصوتية',exact:true}).click();
+  await page.waitForFunction(()=>document.querySelector('audio')?.currentTime>.15);
+  assert.deepEqual(await page.evaluate(()=>[document.querySelector('audio').playbackRate,document.querySelector('audio').loop]),[.75,true]);
+  await first.getByRole('button',{name:'إيقاف الرسالة مؤقتاً',exact:true}).click();
+  const slider=first.getByRole('slider');
+  await slider.evaluate(input=>{input.value='1';input.dispatchEvent(new Event('input',{bubbles:true}));});
+  const position=()=>page.evaluate(()=>document.querySelector('audio').currentTime);
+  const initial=await position();
+  await strip.getByRole('button',{name:'تقدّم ٥ ثوانٍ'}).click();
+  assert.ok(Math.abs(await position()-initial-5)<.25);
+  assert.match(await strip.locator('.wf-voice-remaining').innerText(),/المتبقي · 0:10/);
+  await strip.getByRole('button',{name:'ارجع ٥ ثوانٍ'}).click();
+  assert.ok(Math.abs(await position()-initial)<.25);
+  await slider.press('PageUp');assert.ok(Math.abs(await position()-initial-5)<.25);
+  await slider.press('PageDown');assert.ok(Math.abs(await position()-initial)<.25);
+  await strip.getByRole('button',{name:'اذهب إلى البداية'}).click();
+  assert.ok(await position()<.15);
+  await strip.getByRole('button',{name:'تقدّم ٥ ثوانٍ'}).click();
+  await second.getByRole('button',{name:'تشغيل الرسالة الصوتية',exact:true}).click();
+  await second.getByRole('button',{name:'إيقاف الرسالة مؤقتاً',exact:true}).waitFor();
+  assert.equal(await page.evaluate(()=>document.querySelector('audio').loop),false);
+  assert.match(await first.locator('.wf-voice-hint').innerText(),/تابع من 0:05/);
+  await strip.getByRole('button',{name:'تقدّم ٥ ثوانٍ'}).click();
+  assert.equal(await page.evaluate(()=>loads.length),2,'seeking the paused note does not fetch it');
+  await strip.getByRole('button',{name:'ارجع ٥ ثوانٍ'}).press('Escape');
+  assert.equal(await tools.getAttribute('aria-expanded'),'false');
+  assert.equal(await tools.evaluate(node=>node===document.activeElement),true);
+  await first.getByRole('button',{name:'تشغيل الرسالة الصوتية',exact:true}).click();
+  await page.waitForFunction(()=>document.querySelector('audio')?.currentTime>9.8);
+});
+
+test('voice tools open once, respect reduced motion, localize their labels and retire on lost access',async t=>{
+  const page=await fixture(t,{width:320,lang:'ar'});
+  const first=page.locator('[data-id="1"]'),second=page.locator('[data-id="2"]');
+  const tools=first.getByRole('button',{name:'أدوات الاستماع'});
+  await tools.click();
+  const strip=first.getByRole('group',{name:'أدوات الاستماع'});
+  assert.equal(await strip.evaluate(node=>node.getAnimations().length),0);
+  await second.getByRole('button',{name:'أدوات الاستماع'}).click();
+  assert.equal(await tools.getAttribute('aria-expanded'),'false');
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.evaluate(()=>{document.documentElement.dataset.wfMotion='reduced';language='fr';render();});
+  await first.getByRole('button',{name:'Outils d’écoute'}).click();
+  await first.getByRole('button',{name:'Reculer de 5 secondes'}).waitFor();
+  assert.equal(await first.locator('.wf-voice-listening').evaluate(node=>node.getAnimations().length),0);
+  assert.deepEqual(await first.getByRole('combobox',{name:'Vitesse de lecture'}).locator('option').allTextContents(),
+    ['0.75×','1×','1.25×','1.5×','1.75×','2×']);
+  await page.evaluate(()=>{allowed=false;voice.sync([],currentRoom);});
+  assert.equal(await first.locator('.wf-voice-listening').isVisible(),false);
+  assert.equal(await first.getByRole('button',{name:'Outils d’écoute'}).isDisabled(),true);
+  assert.deepEqual(await page.evaluate(()=>[loads.length,issued.length,micRequests]),[0,0,0]);
 });
 
 test('a second voice note or recorder interrupts playback and a local draft stays staged when paused',async t=>{
@@ -173,7 +239,11 @@ test('recording actions follow explicit taps and elapsed time, including on narr
     for(const box of boxes){
       assert(box.left>=0&&box.right<=width&&box.width>=43&&box.height>=43,JSON.stringify(box));
     }
-    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+    const layout=await page.evaluate(()=>({content:document.documentElement.scrollWidth,viewport:innerWidth,
+      overflow:[...document.querySelectorAll('*')].filter(node=>{
+        const {left,right}=node.getBoundingClientRect();return left<-.5||right>innerWidth+.5;
+      }).map(node=>node.className?.baseVal||node.className||node.localName)}));
+    assert.ok(layout.content<=layout.viewport,JSON.stringify(layout));
     await bar.getByRole('button',{name:labels[1],exact:true}).click();
     await bar.getByRole('button',{name:labels[2],exact:true}).click();
     assert.deepEqual(await page.evaluate(()=>actions),['pause','pause','review']);

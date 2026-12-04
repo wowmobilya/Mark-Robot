@@ -475,6 +475,8 @@ test('saved expression and camera gaze preferences remain independent of persist
   f.send('wf-robot-motion',{active:true,x:2,y:-2});
   check(f.face.dataset.tracking==='true'&&f.face.styles['--wf-robot-look-x']==='22px'&&f.face.styles['--wf-robot-look-y']==='-12px','Camera gaze is bounded');
   f.hide();check(f.face.dataset.tracking==='false'&&f.face.styles['--wf-robot-look-x']==='0px','A hidden face releases camera gaze');
+  f.send('wf-robot-motion',{active:true,x:-1,y:1});f.reveal();
+  check(f.face.dataset.tracking==='false'&&f.face.styles['--wf-robot-look-x']==='0px','Returning to the card waits for fresh gaze rather than replaying hidden motion');
   check(state(f).active,'Visual cleanup does not stop audio');
 });
 

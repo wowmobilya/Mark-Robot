@@ -181,6 +181,36 @@
   }
   html body #deliverModal .deliver-modal-icon-wrap { padding: 20px 20px 0; }
   html body #deliverModal .deliver-modal-content { padding: 4px 20px 18px; }
+  html body #deliverModal {
+    background: rgb(12 25 34 / 55%);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    visibility: hidden;
+    transition: opacity .18s ease-out;
+  }
+  html body #deliverModal.open { visibility: visible; }
+  html body #deliverModal > .deliver-modal {
+    transform: none;
+    translate: 0 8px;
+    transition: translate .18s var(--wf-turn-ease, ease-out);
+  }
+  html body #deliverModal.open > .deliver-modal { translate: none; }
+  html body #deliverModal :is(.deliver-modal-icon.green, .deliver-modal-icon.purple, .deliver-modal.confirming) {
+    animation: none;
+  }
+  html body #deliverModal .deliver-modal-inv-card { text-align: start; margin-block-end: 12px; }
+  html body #deliverModal :is(.deliver-modal-inv-co, .deliver-modal-inv-meta) {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.5;
+  }
+  html body #deliverModal .deliver-modal-info-box { color: var(--text); margin-block-end: 14px; }
+  html body #deliverModal .deliver-modal-btns > button { min-inline-size: 0; overflow-wrap: anywhere; box-shadow: none; }
+  html body #deliverModal .deliver-modal-btns > button:disabled { cursor: wait; opacity: .7; }
+  html body #deliverModal .deliver-modal-btn-confirm.green { background: #276749; color: #fff; }
+  html body #deliverModal .deliver-modal-btn-confirm.purple { background: var(--brand-primary); color: var(--brand-on-primary, #fff); }
+  html body #deliverModal .deliver-modal-btns > button { transition: background-color .14s ease-out, border-color .14s ease-out; }
+  html body #deliverModal .deliver-modal-btn-confirm:is(:hover, :active) { transform: none; box-shadow: none; }
   html body :is(#deleteModal .dm-title, #deliverModal .deliver-modal-title, #wfRestoreModal .wf-restore-title) {
     font-size: 18px;
     line-height: 1.5;
@@ -225,6 +255,15 @@
     background: var(--window-surface, var(--card));
   }
   html body #printOptionsModal :is(.print-opt-item, .print-lang-btn) { min-block-size: 44px; }
+  html body #printOptionsModal :is(.print-opt-item, .print-lang-btn) {
+    min-inline-size: 0;
+    border-color: var(--border);
+    overflow-wrap: anywhere;
+  }
+  html body #printOptionsModal :is(.print-opt-item, .print-lang-btn):focus-within {
+    outline: 2px solid var(--ui-accent, var(--brand-primary));
+    outline-offset: -2px;
+  }
   html body #wfUnifiedShareOverlay .wf-share-head {
     position: sticky;
     inset-block-start: -18px;
@@ -473,6 +512,18 @@
     overscroll-behavior: contain;
     padding: 0 var(--wf-dialog-gutter) 16px;
   }
+  html body #wfUnifiedShareOverlay .wf-share-choice {
+    box-shadow: none;
+    min-inline-size: 0;
+    transition: border-color .14s ease-out, background-color .14s ease-out;
+  }
+  html body #wfUnifiedShareOverlay .wf-share-choice:not(:disabled):hover {
+    transform: none;
+    box-shadow: none;
+  }
+  html body #wfUnifiedShareOverlay .wf-share-choice-copy { overflow-wrap: anywhere; }
+  html body #wfUnifiedShareOverlay .wf-share-choice-arrow { color: var(--text2); }
+  html[dir="rtl"] body #wfUnifiedShareOverlay .wf-share-choice-arrow { transform: scaleX(-1); }
   html body #wfUnifiedShareOverlay .wf-share-note {
     flex: 0 0 auto;
     margin: 0;
@@ -541,6 +592,60 @@
     }
     html body #printOptionsModal > .modal > div:last-child:has(> #poSaveActionBtn) {
       grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    }
+  }
+  @media (max-width: 700px) {
+    html:root body #wfUnifiedShareOverlay {
+      align-items: end;
+      justify-content: center;
+      background: rgb(12 25 34 / 48%) !important;
+    }
+    html:root body div#wfUnifiedShareOverlay > .wf-share-panel {
+      block-size: auto !important;
+      max-block-size: calc(100dvh - max(16px, env(safe-area-inset-top))) !important;
+      border-start-start-radius: 20px !important;
+      border-start-end-radius: 20px !important;
+    }
+    html body #wfUnifiedShareOverlay .wf-share-choices { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-height: 480px) {
+    html body #deliverModal .deliver-modal-icon-wrap { padding-block-start: 8px; }
+    html body #deliverModal .deliver-modal-icon { inline-size: 44px; block-size: 44px; margin-block-end: 4px; font-size: 20px; }
+    html body #deliverModal .deliver-modal-btns { padding-block: 5px max(5px, env(safe-area-inset-bottom)); }
+    html body #printOptionsModal > .modal { gap: 8px; scroll-padding-block: 62px 116px; }
+    html body #printOptionsModal .modal-hdr { padding-block: 4px; }
+    html body #printOptionsModal > .modal > div:last-child:has(> #poSaveActionBtn) {
+      padding-block: 5px max(5px, env(safe-area-inset-bottom));
+    }
+  }
+  @media (min-width: 960px) and (min-height: 560px) {
+    html:root body :is(#pdfModal, #printOptionsModal, #wfUnifiedShareOverlay) {
+      align-items: center;
+      justify-content: center;
+      background: rgb(12 25 34 / 48%) !important;
+    }
+    html:root body :is(div#pdfModal > .modal, div#printOptionsModal > .modal, div#wfUnifiedShareOverlay > .wf-share-panel) {
+      inline-size: min(calc(100vw - 64px), var(--invoice-window-width)) !important;
+      block-size: min(calc(100dvh - 48px), var(--invoice-window-height)) !important;
+      max-block-size: calc(100dvh - 48px) !important;
+      margin: auto !important;
+      border: 1px solid var(--dialog-line) !important;
+      border-radius: 20px !important;
+      box-shadow: var(--dialog-shadow) !important;
+    }
+    html body #pdfModal > .modal { --invoice-window-width: 1100px; --invoice-window-height: 940px; }
+    html body #printOptionsModal > .modal { --invoice-window-width: 880px; --invoice-window-height: 760px; }
+    html:root body div#wfUnifiedShareOverlay > .wf-share-panel {
+      --invoice-window-width: 600px;
+      block-size: auto !important;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    html:not([data-wf-motion="reduced"]) body :is(#pdfModal, #printOptionsModal).open > .modal,
+    html:not([data-wf-motion="reduced"]) body #wfUnifiedShareOverlay.open > .wf-share-panel {
+      --wf-slide-distance:12px;
+      --wf-slide-opacity:.76;
+      animation: wf-slide-in-bottom .19s var(--wf-turn-ease, ease-out) !important;
     }
   }
   @media (prefers-reduced-motion: reduce) {

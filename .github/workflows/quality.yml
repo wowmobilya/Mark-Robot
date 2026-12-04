@@ -114,6 +114,10 @@ jobs:
         run: |
           node tests/wow-push.browser.cjs
           node --test tests/push-window-routing.browser.cjs
+      - name: Verify conversation tools, section arrivals and workspace dialogs
+        if: ${{ !cancelled() && steps.browser_ready.outcome == 'success' }}
+        timeout-minutes: 3
+        run: node --test --test-concurrency=2 tests/chat-composer-tools.browser.cjs tests/chat-thread-reader.browser.cjs tests/mark-section-transition.browser.cjs tests/designer-startup.browser.cjs tests/invoice-dialog-polish.browser.cjs tests/developer-profile.browser.cjs
       - name: Verify integrated WOW mobile RTL workspaces
         if: ${{ !cancelled() && steps.browser_ready.outcome == 'success' }}
         timeout-minutes: 2
@@ -168,6 +172,11 @@ jobs:
         run: |
           node --test --test-name-pattern='focused incoming|system output requires|microphone controls|camera controls' tests/call-screen.browser.cjs
           node --test tests/push-window-routing.browser.cjs
+      - name: Verify conversation tools, section arrivals and workspace dialogs in WebKit
+        timeout-minutes: 3
+        env:
+          BROWSER_ENGINE: webkit
+        run: node --test --test-concurrency=2 tests/chat-composer-tools.browser.cjs tests/chat-thread-reader.browser.cjs tests/mark-section-transition.browser.cjs tests/designer-startup.browser.cjs tests/invoice-dialog-polish.browser.cjs tests/developer-profile.browser.cjs
       - name: Verify workflow and Mark playback in WebKit
         timeout-minutes: 4
         env:

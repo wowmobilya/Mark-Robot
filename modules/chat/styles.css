@@ -258,6 +258,10 @@
 .wf-chat-incoming-open {min-inline-size:0;flex:1;display:flex;align-items:baseline;flex-wrap:wrap;gap:.15rem .5rem;text-align:start}
 .wf-chat-incoming-open strong {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .wf-chat-line[data-notice-target=true] .wf-chat-bubble {border-color:var(--brand-primary)}
+#page-chat .wf-chat-line[data-notice-target=true] .wf-chat-bubble {outline:2px solid var(--chat-accent,var(--brand-primary));outline-offset:2px}
+#page-chat .wf-chat-match-nav {display:flex;align-items:center;flex-wrap:wrap;gap:.35rem;min-inline-size:0}
+#page-chat .wf-chat-match-nav>button,#page-chat .wf-chat-clear-search {min-block-size:44px}
+#page-chat .wf-chat-match-nav output:not([hidden]) {font-variant-numeric:tabular-nums;color:var(--text2);font-size:.8rem;text-align:center}
 .wf-chat-bubble {transform:translateX(var(--wf-chat-swipe,0))}
 .wf-chat-mention {padding:.1rem .42rem;border-radius:1rem;background:var(--ui-soft,var(--gold-light));font-weight:700}
 @media(prefers-reduced-motion:reduce) {.wf-chat-bubble {transform:none}}

@@ -68,11 +68,26 @@
   }
 
   const profileLabels = {
-    ar: {approachTitle:'منهج التطوير', markRobot:'مارك ربوت'},
-    en: {approachTitle:'Development approach', markRobot:'Mark Robot'},
-    tr: {approachTitle:'Geliştirme yaklaşımı', markRobot:'Mark Robot'},
-    fr: {approachTitle:'Approche de développement', markRobot:'Mark Robot'},
-    ru: {approachTitle:'Подход к разработке', markRobot:'Mark Robot'}
+    ar: {approachTitle:'منهج التطوير', markRobot:'مارك ربوت', tabs:'أقسام ملف المطوّر',
+      profile:'المطوّر', story:'قصة مارك', features:'إمكانات التطبيق', release:'الإصدار',
+      running:'الإصدار الحالي', notes:'ما الجديد؟',
+      releaseBody:'تعرّف إلى التحديثات وميزات إصدار مارك الذي تستخدمه الآن.'},
+    en: {approachTitle:'Development approach', markRobot:'Mark Robot', tabs:'Developer profile sections',
+      profile:'Developer', story:'Mark’s story', features:'Features', release:'Release',
+      running:'Current release', notes:'What’s new?',
+      releaseBody:'See the changes and features in the version of Mark you are using.'},
+    tr: {approachTitle:'Geliştirme yaklaşımı', markRobot:'Mark Robot', tabs:'Geliştirici profili bölümleri',
+      profile:'Geliştirici', story:'Mark’ın hikâyesi', features:'Özellikler', release:'Sürüm',
+      running:'Geçerli sürüm', notes:'Yenilikler',
+      releaseBody:'Kullandığınız Mark sürümünün değişikliklerini ve özelliklerini inceleyin.'},
+    fr: {approachTitle:'Approche de développement', markRobot:'Mark Robot', tabs:'Sections du profil développeur',
+      profile:'Profil', story:'Histoire de Mark', features:'Fonctions', release:'Version',
+      running:'Version actuelle', notes:'Quoi de neuf ?',
+      releaseBody:'Découvrez les nouveautés de la version de Mark que vous utilisez.'},
+    ru: {approachTitle:'Подход к разработке', markRobot:'Mark Robot', tabs:'Разделы профиля разработчика',
+      profile:'Разработчик', story:'История Марка', features:'Функции', release:'Версия',
+      running:'Текущая версия', notes:'Что нового?',
+      releaseBody:'Посмотрите изменения и возможности версии Марка, которой вы пользуетесь.'}
   };
   for (const [locale, labels] of Object.entries(profileLabels)) Object.assign(copy[locale], labels);
   if (typeof module === 'object' && module.exports) module.exports = {identity, copy};
@@ -164,7 +179,9 @@
     tools.append(face);
     if (headerLabel) {
       headerLabel.removeAttribute('data-i18n');
+      headerLabel.id = 'wfDevHeading';
       tag.append(symbol('code'), headerLabel);
+      dialog.setAttribute('aria-labelledby', headerLabel.id);
     }
     if (close) {
       close.removeAttribute('data-wf-ui-aria-label');
@@ -179,28 +196,80 @@
     bio.prepend(name, role);
     const photo = profile.querySelector('.wf-dev-photo img');
     if (photo) photo.src = asset('developer-portrait.jpg');
-    const body = node('div', 'wf-dev-body'), overview = node('div', 'wf-dev-overview');
-    body.tabIndex = 0;
-    body.setAttribute('role','region');
-    body.setAttribute('aria-labelledby',name.id);
     const extras = [...dialog.children].filter(child => child !== header && child !== profile);
-    body.append(profile, overview, ...extras);
-    dialog.append(body);
+    const tabs = node('div', 'wf-dev-tabs'), body = node('div', 'wf-dev-body');
+    tabs.setAttribute('role','tablist');
+    const sections = ['profile','story','features','release'];
+    const chapters = sections.map(key => {
+      const tab = node('button', 'wf-dev-tab'), pane = node('div','wf-dev-pane');
+      tab.type = 'button';
+      tab.id = 'wf-dev-tab-'+key;
+      tab.dataset.devChapter = key;
+      tab.setAttribute('role','tab');
+      tab.setAttribute('aria-controls','wf-dev-pane-'+key);
+      pane.id = 'wf-dev-pane-'+key;
+      pane.tabIndex = 0;
+      pane.setAttribute('role','tabpanel');
+      pane.setAttribute('aria-labelledby',tab.id);
+      tabs.append(tab);
+      body.append(pane);
+      return {tab, pane, key};
+    });
+    dialog.append(tabs, body);
 
     const summary = node('section', 'wf-dev-block wf-dev-summary'), summaryTitle = node('h3'), paragraphs = node('div');
     summary.append(summaryTitle, paragraphs);
-    const focus = node('section', 'wf-dev-block wf-dev-focus'), focusTitle = node('h3');
-    const fields = node('dl', 'wf-dev-disciplines');
-    focus.append(focusTitle, fields);
+    const approach = node('section', 'wf-dev-block wf-dev-approach'), approachTitle = node('h3');
+    const biography = node('p'), method = node('p');
+    approach.append(approachTitle, biography, method);
     const app = node('section', 'wf-dev-block wf-dev-app'), appTitle = node('h3'), brand = node('div', 'wf-dev-app-identity');
-    const logo = node('img'), appName = node('bdi'), appDescription = node('p');
+    const logo = node('img'), appName = node('bdi'), appDescription = node('p'), features = node('dl', 'wf-dev-disciplines');
     logo.alt = ''; logo.width = 88; logo.height = 36;
     appName.dir = 'auto';
     const defaultLogo = asset('assets/mark-robot-logo.svg');
     logo.addEventListener('error', () => { if (logo.getAttribute('src') !== defaultLogo) logo.src = defaultLogo; });
     brand.append(logo, appName);
-    app.append(appTitle, brand, appDescription);
-    overview.append(summary, focus, app);
+    app.append(appTitle, brand, appDescription, features);
+    const release = node('section', 'wf-dev-block wf-dev-release'), releaseTitle = node('h3');
+    const releaseValue = node('bdi','wf-dev-version'), releaseBody = node('p'), notes = node('button','wf-dev-notes');
+    releaseValue.dir = 'ltr';
+    notes.type = 'button';
+    notes.setAttribute('aria-haspopup','dialog');
+    release.append(releaseTitle, releaseValue, releaseBody, notes);
+    chapters[0].pane.append(profile, approach, ...extras);
+    chapters[1].pane.append(summary);
+    chapters[2].pane.append(app);
+    chapters[3].pane.append(release);
+
+    function notesLauncher() {
+      return [...document.querySelectorAll('#wfSidebarReleaseNotes,.wf-release-notes-link')].find(button => !button.disabled && !button.hidden);
+    }
+    notes.addEventListener('click', () => {
+      if (dialog.open) notesLauncher()?.click();
+    });
+    function select(index, focus = false) {
+      chapters.forEach(({tab,pane}, i) => {
+        const active = i === index;
+        tab.setAttribute('aria-selected', String(active));
+        tab.tabIndex = active ? 0 : -1;
+        pane.hidden = !active;
+      });
+      notes.hidden = !notesLauncher();
+      body.scrollTop = 0;
+      if (focus) chapters[index].tab.focus({preventScroll:true});
+    }
+    chapters.forEach(({tab},index) => {
+      tab.addEventListener('click', () => select(index));
+      tab.addEventListener('keydown', event => {
+        if (!['ArrowLeft','ArrowRight','Home','End'].includes(event.key)) return;
+        event.preventDefault();
+        const direction = getComputedStyle(tabs).direction === 'rtl' ? -1 : 1;
+        const next = event.key === 'Home' ? 0 : event.key === 'End' ? chapters.length-1 :
+          (index+(event.key === 'ArrowRight' ? direction : -direction)+chapters.length)%chapters.length;
+        select(next, true);
+      });
+    });
+    select(0);
 
     const refresh = () => {
       const labels = labelsForPage(), info = storyForPage();
@@ -208,25 +277,38 @@
       if (headerLabel) headerLabel.textContent = labels.heading;
       name.textContent = info?.name || labels.name;
       role.textContent = labels.role;
-      if (photo) photo.alt = name.textContent;
+      if (photo) photo.alt = '';
       face.alt = labels.markRobot;
       if (close) { close.title = labels.close; close.setAttribute('aria-label', labels.close); }
+      tabs.setAttribute('aria-label', labels.tabs);
+      for(const {tab,key} of chapters)tab.textContent = labels[key];
+      approachTitle.textContent = labels.approachTitle;
+      biography.textContent = labels.bio;
+      method.textContent = labels.approach;
       summaryTitle.textContent = info?.storyHeading || labels.approachTitle;
       paragraphs.replaceChildren(...(info?.story || [labels.bio, labels.approach]).map(text => node('p', '', text)));
-      focusTitle.textContent = labels.focus;
-      fields.replaceChildren(...['business','robotics','ai'].map(key => {
+      features.replaceChildren(...(info?.features || []).map(({title,body}) => {
         const field = node('div', 'wf-dev-discipline');
-        field.append(node('dt', '', labels[key]), node('dd', '', labels[key + 'Body']));
+        field.append(node('dt', '', title), node('dd', '', body));
         return field;
       }));
       appTitle.textContent = labels.app;
       logo.src = current.logo === DEFAULT_LOGO ? defaultLogo : current.logo;
       appName.textContent = current.name;
       appDescription.textContent = labels.appBody;
+      const releaseScript = document.querySelector('script[data-surface][data-release]');
+      const candidate = releaseScript?.dataset.release ?? window.WFAppUpdates?.release;
+      const valid = /^\d{1,9}$/.test(String(candidate ?? ''));
+      releaseTitle.textContent = labels.running;
+      releaseValue.hidden = !valid;
+      releaseValue.textContent = valid ? 'v'+candidate : '';
+      releaseBody.textContent = labels.releaseBody;
+      notes.textContent = labels.notes;
+      notes.hidden = !notesLauncher();
     };
     let wasOpen = dialog.open;
     new MutationObserver(() => {
-      if (dialog.open && !wasOpen) { refresh(); body.scrollTop = 0; }
+      if (dialog.open && !wasOpen) { refresh(); select(0); }
       wasOpen = dialog.open;
     }).observe(dialog, {attributes:true, attributeFilter:['open']});
     return refresh;

@@ -72,7 +72,10 @@
   tools.addEventListener('click',event=>{
     if(event.detail!==0&&suppressClick&&shortcut(event.target)===suppressClick){
       event.preventDefault();event.stopImmediatePropagation();suppressClick=null;
+      return;
     }
+    const button=shortcut(event.target),route=button?.dataset.quickRoute||button?.dataset.quickDescription;
+    if(button&&!button.disabled&&canOpen(route))window.WFMarkSectionTransition?.capture(route,button.querySelector('[data-mark-mascot] .wf-mark-section-art'));
   },true);
   tools.addEventListener('contextmenu',event=>{
     const button=shortcut(event.target);if(!button)return;

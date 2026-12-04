@@ -1,0 +1,134 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const {chromium, webkit} = require('playwright');
+
+const root = path.resolve(__dirname, '..', 'modules', 'chat');
+
+async function setup(t, locale = 'ar') {
+  const engine = process.env.BROWSER_ENGINE === 'webkit' ? webkit : chromium;
+  const browser = await engine.launch(engine === chromium ? {executablePath: process.env.CHROMIUM_PATH} : {});
+  t.after(() => browser.close());
+  const page = await browser.newPage({
+    viewport: {width: 390, height: 760},
+    timezoneId: 'UTC',
+    hasTouch: true,
+    reducedMotion: 'reduce'
+  });
+  await page.setContent('<main id="page-chat"><button id="open">Contents</button></main>');
+  await page.addScriptTag({path: path.join(root, 'core.js')});
+  await page.addStyleTag({path: path.join(root, 'thread-reader.css')});
+  await page.addScriptTag({path: path.join(root, 'thread-reader.js')});
+  await page.evaluate(locale => {
+    window.rows = [];
+    window.roomId = 'room-a';
+    window.jumps = [];
+    window.allowJump = true;
+    window.reader = WFChatThreadReader.create({
+      lang: () => locale,
+      snapshot: () => roomId && {roomId, messages: rows},
+      jump: id => { if (!allowJump) return false; jumps.push(id); return true; }
+    });
+    document.querySelector('#open').onclick = event => reader.open(event.currentTarget);
+  }, locale);
+  return page;
+}
+
+function message(id, part = {}) {
+  return {id, roomId: 'room-a', author: 'Îpek', text: '', createdAt: '2026-10-09T16:40:00Z', ...part};
+}
+
+async function ids(dialog) {
+  return dialog.locator('[data-reader-message]').evaluateAll(nodes => nodes.map(node => node.dataset.readerMessage));
+}
+
+test('conversation contents combines type, day and text filters and jumps to an exact loaded message', async t => {
+  const page = await setup(t);
+  await page.evaluate(rows => { window.rows = rows; }, [
+    message('1', {author: 'معتز', text: 'رسالة اليوم https://example.org/page', starred: true, createdAt: '2026-10-10T19:00:00Z'}),
+    message('2', {asset: {kind: 'image', name: 'بيانات المعرض.png'}, createdAt: '2026-10-10T17:00:00Z'}),
+    message('3', {asset: {kind: 'video', name: 'test.webm'}}),
+    message('4', {asset: {kind: 'audio', name: 'Test voice.ogg'}}),
+    message('5', {asset: {kind: 'pdf', name: 'sample.pdf'}}),
+    message('6', {poll: {question: 'موعد الورشة؟'}}),
+    message('7', {text: 'https://www.openstreetmap.org/?mlat=4.000000&mlon=1.000000#map=17/4.000000/1.000000'}),
+    message('8', {production: {available: true}, text: 'Private production'}),
+    message('9', {roomId: 'room-b', text: 'Other room'}),
+    message('10', {hidden: true, text: 'Hidden line'}),
+    message('11', {event: 'call', text: 'System event'}),
+    message('12', {deleted: true, text: 'Deleted line'}),
+    message('13', {expiresAt: '2025-01-01T00:00:00Z', text: 'Expired line'})
+  ]);
+  await page.locator('#open').tap();
+  const dialog = page.getByRole('dialog', {name: 'محتويات المحادثة'});
+  assert.equal(await dialog.getAttribute('dir'), 'rtl');
+  assert.deepEqual(await ids(dialog), ['1', '2', '3', '4', '5', '6', '7']);
+  await dialog.locator('[data-reader-kind]').selectOption('links');
+  assert.deepEqual(await ids(dialog), ['1']);
+  await dialog.locator('[data-reader-day]').selectOption('2026-10-9');
+  assert.deepEqual(await ids(dialog), []);
+  await dialog.getByRole('button', {name: 'امسح الفلاتر'}).click();
+  for (const [kind, id] of [['starred', '1'], ['image', '2'], ['video', '3'], ['audio', '4'], ['files', '5'], ['polls', '6']]) {
+    await dialog.locator('[data-reader-kind]').selectOption(kind);
+    assert.deepEqual(await ids(dialog), [id]);
+  }
+  await dialog.getByRole('button', {name: 'امسح الفلاتر'}).click();
+  await dialog.getByRole('searchbox').fill('المعرض');
+  assert.deepEqual(await ids(dialog), ['2']);
+  await page.evaluate(() => { window.allowJump = false; });
+  await dialog.locator('[data-reader-message="2"]').tap();
+  assert.match(await dialog.getByRole('status').textContent(), /متاحة/);
+  await page.evaluate(() => { window.allowJump = true; });
+  await dialog.locator('[data-reader-message="2"]').tap();
+  assert.equal(await dialog.count(), 0);
+  assert.deepEqual(await page.evaluate(() => jumps), ['2']);
+});
+
+test('reader removes expired rows, closes on room change and never exposes excluded content', async t => {
+  const page = await setup(t, 'en');
+  await page.evaluate(rows => { window.rows = rows; }, [
+    message('x', {text: 'Visible until expiry'}),
+    message('cross', {roomId: 'room-b', text: 'Private cross-room content'})
+  ]);
+  await page.locator('#open').click();
+  const dialog = page.getByRole('dialog', {name: 'Conversation contents'});
+  assert.deepEqual(await ids(dialog), ['x']);
+  await page.evaluate(() => {
+    rows[0].expiresAt = new Date(Date.now() + 120).toISOString();
+    reader.refresh();
+  });
+  await dialog.getByText('No loaded messages match these filters.').waitFor();
+  assert.doesNotMatch(await dialog.textContent(), /until expiry|cross-room/);
+  await page.evaluate(() => { window.roomId = 'room-b'; reader.refresh(); });
+  assert.equal(await dialog.count(), 0);
+  assert.doesNotMatch(await page.locator('body').textContent(), /until expiry|cross-room/);
+  assert.deepEqual(await page.evaluate(() => jumps), []);
+});
+
+test('reader loads more matches on demand and respects short layouts, locale and reduced motion', async t => {
+  const page = await setup(t, 'tr');
+  await page.setViewportSize({width: 320, height: 370});
+  const rows = Array.from({length: 45}, (_, index) => message(String(index), {
+    author: 'İpek',
+    text: 'Message number ' + index,
+    createdAt: new Date(Date.UTC(2026, 9, 9, 13, index)).toISOString()
+  }));
+  await page.evaluate(rows => { window.rows = rows; }, rows);
+  await page.locator('#open').click();
+  const dialog = page.getByRole('dialog', {name: 'Sohbet içeriği'});
+  const bounds = await dialog.boundingBox();
+  assert(bounds.width <= 320 && bounds.height <= 370);
+  assert.equal(await dialog.evaluate(node => getComputedStyle(node).animationName), 'none');
+  assert.equal((await ids(dialog)).length, 36);
+  assert.equal((await ids(dialog))[0], '44');
+  await dialog.getByRole('combobox', {name: 'Sıra'}).selectOption('oldest');
+  assert.equal((await ids(dialog))[0], '0');
+  await dialog.getByRole('searchbox').fill('ipek');
+  assert.equal((await ids(dialog)).length, 36);
+  await dialog.getByRole('button', {name: 'Daha fazla sonuç göster'}).click();
+  assert.equal((await ids(dialog)).length, 45);
+  assert.equal(await page.evaluate(() => document.activeElement.dataset.readerMessage), '36');
+  await page.keyboard.press('Escape');
+  assert.equal(await dialog.count(), 0);
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'open');
+});

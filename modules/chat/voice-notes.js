@@ -17,6 +17,14 @@
     ready: ['Tap play to listen', 'اضغط للتشغيل', 'Dinlemek için oynata dokunun', 'Appuyez pour écouter', 'Нажмите для прослушивания'],
     seek: ['Playback position', 'موضع التشغيل', 'Oynatma konumu', 'Position de lecture', 'Позиция воспроизведения'],
     speed: ['Playback speed', 'سرعة التشغيل', 'Oynatma hızı', 'Vitesse de lecture', 'Скорость воспроизведения'],
+    controls: ['Listening tools', 'أدوات الاستماع', 'Dinleme araçları', 'Outils d’écoute', 'Параметры прослушивания'],
+    rewind: ['Back 5 seconds', 'ارجع ٥ ثوانٍ', '5 saniye geri', 'Reculer de 5 secondes', 'Назад на 5 секунд'],
+    skip: ['Forward 5 seconds', 'تقدّم ٥ ثوانٍ', '5 saniye ileri', 'Avancer de 5 secondes', 'Вперёд на 5 секунд'],
+    restart: ['Go to beginning', 'اذهب إلى البداية', 'Başa dön', 'Revenir au début', 'Перейти к началу'],
+    repeat: ['Repeat this note', 'كرّر هذه الرسالة', 'Bu mesajı tekrarla', 'Répéter ce message', 'Повторять сообщение'],
+    remaining: ['Remaining', 'المتبقي', 'Kalan süre', 'Temps restant', 'Осталось'],
+    resume: ['Continue from', 'تابع من', 'Buradan devam et', 'Reprendre à', 'Продолжить с'],
+    listened: ['Listened', 'تم الاستماع', 'Dinlendi', 'Écouté', 'Прослушано'],
     recording: ['Recording', 'جارٍ التسجيل', 'Kaydediliyor', 'Enregistrement', 'Идёт запись'],
     paused: ['Paused', 'متوقف مؤقتاً', 'Duraklatıldı', 'En pause', 'Пауза'],
     pauseRecording: ['Pause recording', 'إيقاف التسجيل مؤقتاً', 'Kaydı duraklat', 'Mettre en pause', 'Приостановить запись'],
@@ -31,10 +39,13 @@
     pause: 'M8.5 6.5v11m7-11v11',
     stop: 'M7 7h10v10H7z',
     retry: 'M19 10a7 7 0 1 0-1.2 6.4M19 4v6h-6',
+    controls: 'M3 7h18M3 17h18M8 4v6M16 14v6',
+    restart: 'M5 5v14M19 6l-9 6 9 6z',
     trash: 'M4 7h16M9 7V4h6v3m-9 0 1 13h10l1-13m-8 3v7m4-7v7',
     send: 'm3 10 18-7-6.5 18-3.3-8zM11.2 13 21 3'
   };
   const ns = 'http://www.w3.org/2000/svg';
+  let nextControls = 0;
   function icon(name) {
     const svg = document.createElementNS(ns, 'svg'), path = document.createElementNS(ns, 'path');
     svg.setAttribute('viewBox', '0 0 24 24');
@@ -83,7 +94,8 @@
     const t = root.WFFileCore.translator(words, lang);
     const entries = new Map();
     let visible = new Map(), roomId = null, local = null, current = null, recorder = null;
-    let disposed = false, monitor = 0, frame = 0, rate = 1, decoding = false;
+    let disposed = false, monitor = 0, frame = 0, rate = 1, decoding = false, openTools = null;
+    const rates = [.75,1,1.25,1.5,1.75,2];
 
     function expired(entry) {
       return !!entry.message?.expiresAt && !(Date.parse(entry.message.expiresAt) > Date.now());
@@ -129,11 +141,21 @@
       const readout = entry.duration ? clock(entry.position)+' / '+clock(Math.max(1,Math.round(entry.duration)))
         : entry.position ? clock(entry.position) : bytes ? root.WFFileCore.humanBytes(bytes,lang()) : '';
       if (entry.time.textContent !== readout) entry.time.textContent = readout;
-      entry.seek.disabled = !media || !entry.duration || entry.retired;
-      entry.seek.max = String(entry.duration || 1);
-      entry.seek.value = String(entry.position);
-      entry.seek.setAttribute('aria-valuetext', readout);
-      entry.timeline.style.setProperty('--voice-progress', (progress * 100).toFixed(2) + '%');
+      const blocked = !entry.duration || entry.retired || entry.node.dataset.state === 'loading';
+      if (entry.seek.disabled !== blocked) entry.seek.disabled = blocked;
+      const maximum = String(entry.duration || 1);
+      if (entry.seek.max !== maximum) entry.seek.max = maximum;
+      if (!entry.scrubbing && Math.abs(Number(entry.seek.value)-entry.position) >= .05) entry.seek.value = String(entry.position);
+      if (entry.seek.getAttribute('aria-valuetext') !== readout) entry.seek.setAttribute('aria-valuetext', readout);
+      const percent = (progress * 100).toFixed(2) + '%';
+      if (entry.timeline.style.getPropertyValue('--voice-progress') !== percent) entry.timeline.style.setProperty('--voice-progress', percent);
+      if (!entry.toolsRow.hidden) {
+        if (entry.back.disabled !== (blocked || entry.position <= .05)) entry.back.disabled = blocked || entry.position <= .05;
+        if (entry.restart.disabled !== (blocked || entry.position <= .05)) entry.restart.disabled = blocked || entry.position <= .05;
+        if (entry.ahead.disabled !== (blocked || entry.position >= entry.duration-.05)) entry.ahead.disabled = blocked || entry.position >= entry.duration-.05;
+        const remaining = entry.duration ? t('remaining') + ' · ' + clock(Math.ceil(Math.max(0,entry.duration-entry.position))) : '';
+        if (entry.remaining.textContent !== remaining) entry.remaining.textContent = remaining;
+      }
     }
     function state(entry, name, hint = '') {
       const flags = {
@@ -144,17 +166,53 @@
       entry.node.dataset.state = name;entry.hintKey = hint;
       label(entry.toggle, t(action));
       entry.toggle.replaceChildren(icon(glyph));
-      entry.hint.textContent = hint ? t(hint) : '';
+      entry.hint.textContent = hint ? t(hint)
+        : (name === 'idle' || name === 'ended') && entry.listened ? t('listened')
+        : name === 'idle' && entry.position >= 1 ? t('resume') + ' ' + clock(entry.position) : '';
       entry.toggle.disabled = entry.retired;
       entry.speedButton.disabled = entry.retired;
+      entry.toolsButton.disabled = entry.retired;
       paint(entry);
     }
     function speed(entry) {
       entry.speedButton.textContent = rate + '×';
       label(entry.speedButton, t('speed') + ' · ' + rate + '×');
+      entry.rateSelect.value = String(rate);
+      label(entry.rateSelect,t('speed'));
+    }
+    function chooseRate(value) {
+      if (!rates.includes(value) || value === rate) return;
+      rate = value;
+      if (current?.media) current.media.playbackRate = rate;
+      for (const entry of entries.values()) speed(entry);
+      if (local) speed(local);
+    }
+    function seekTo(entry, target) {
+      if (!guard(entry) || entry.seek.disabled || !Number.isFinite(target)) return;
+      const position = Math.max(0,Math.min(entry.duration,target));
+      if (entry.media) {
+        try { entry.media.currentTime = position;entry.restore = 0; }
+        catch { return; }
+      }
+      entry.position = position;
+      paint(entry);
+      if (!entry.media) state(entry,'idle');
+    }
+    function showTools(entry, open, focus = false) {
+      if (open && openTools && openTools !== entry) {
+        if (openTools.toolsRow.contains(document.activeElement)) entry.toolsButton.focus({preventScroll:true});
+        showTools(openTools,false);
+      }
+      if (open) openTools = entry;
+      else if (openTools === entry) openTools = null;
+      entry.toolsRow.hidden = !open;
+      entry.toolsButton.setAttribute('aria-expanded',String(open));
+      if (open) paint(entry);
+      else if (focus) entry.toolsButton.focus({preventScroll:true});
     }
     function release(entry) {
       entry.sequence++;
+      entry.scrubbing = false;
       entry.controller?.abort();entry.controller = null;
       if (current === entry) {
         current = null;
@@ -173,6 +231,7 @@
     }
     function retire(entry) {
       if (entry.retired) return;
+      showTools(entry,false);
       release(entry);observer?.unobserve(entry.node);clearWarm(entry);
       entry.retired = true;
       entry.timeline.querySelector('.wf-voice-wave')?.remove();
@@ -195,12 +254,13 @@
     }
     function animate(entry) {
       cancelAnimationFrame(frame);
-      function tick() {
+      let paintedAt = -Infinity;
+      function tick(at) {
         if (current !== entry || !entry.media || entry.media.paused || entry.node.dataset.state !== 'playing') return;
-        paint(entry);
+        if (at-paintedAt >= 80) { paint(entry);paintedAt = at; }
         frame = requestAnimationFrame(tick);
       }
-      tick();
+      frame = requestAnimationFrame(tick);
     }
     function restorePosition(entry) {
       const duration = entry.duration || entry.media?.duration;
@@ -276,6 +336,7 @@
       on('pause', () => { if (media.paused && !media.ended) state(entry,'paused'); });
       on('ended', () => {
         if (!entry.duration && Number.isFinite(media.currentTime)) entry.duration = media.currentTime;
+        entry.listened = true;
         state(entry,'ended');
       });
       on('error', () => { release(entry);state(entry,'error','failed'); });
@@ -313,6 +374,7 @@
       const media = entry.media;
       if (media.ended) media.currentTime = 0;
       media.playbackRate = rate;
+      media.loop = entry.repeat;
       try { await media.play(); }
       catch (error) {
         if (entry.sequence !== seq || entry.media !== media || !guard(entry)) return;
@@ -329,11 +391,15 @@
       entry.title.textContent = entry.file ? t('draft') : (/^voice-\d+\.[a-z0-9]+$/i.test(filename || '') ? t('note') : filename || t('note'));
       entry.node.setAttribute('aria-label',entry.title.textContent);
       label(entry.seek,t('seek'));speed(entry);
+      label(entry.toolsButton,t('controls'));
+      entry.toolsRow.setAttribute('aria-label',t('controls'));
+      label(entry.back,t('rewind'));label(entry.ahead,t('skip'));label(entry.restart,t('restart'));
+      entry.repeatLabel.textContent = t('repeat');
       state(entry,entry.node.dataset.state || 'idle',entry.hintKey);
     }
     function make(message, file) {
       const node = el('div',null,'wf-voice-note'), title = el('strong',null,'wf-voice-title');
-      const entry = {node,title,message,file,room:roomId,sequence:0,position:0,duration:0,retired:false};
+      const entry = {node,title,message,file,room:roomId,sequence:0,position:0,duration:0,retired:false,repeat:false};
       title.dir = 'auto';node.setAttribute('role','group');
       entry.toggle = act('', () => toggle(entry), 'wf-voice-toggle');
       entry.time = el('span',null,'wf-voice-time');entry.time.dir = 'ltr';
@@ -341,22 +407,64 @@
       entry.timeline = el('div',null,'wf-voice-timeline');
       entry.seek = el('input',null,'wf-voice-seek');entry.seek.type = 'range';entry.seek.step = '0.1';
       entry.seek.min = '0';entry.seek.dir = 'ltr';
-      entry.seek.addEventListener('input', () => {
-        if (!guard(entry) || !entry.media || !entry.duration) return;
-        const target = Number(entry.seek.value);
-        if (!Number.isFinite(target)) return;
-        try { entry.media.currentTime = Math.max(0,Math.min(entry.duration,target));paint(entry); } catch { /* Stream is not seekable yet. */ }
+      entry.seek.addEventListener('input', () => seekTo(entry,Number(entry.seek.value)));
+      entry.seek.addEventListener('pointerdown', () => { entry.scrubbing = true; });
+      for (const event of ['pointerup','pointercancel','lostpointercapture','blur']) {
+        entry.seek.addEventListener(event, () => { entry.scrubbing = false;paint(entry); });
+      }
+      entry.seek.addEventListener('keydown', event => {
+        if (event.key !== 'PageUp' && event.key !== 'PageDown') return;
+        event.preventDefault();seekTo(entry,entry.position+(event.key==='PageUp'?5:-5));
       });
       entry.speedButton = act('', () => {
         if (!guard(entry)) return;
-        rate = rate === 1 ? 1.5 : rate === 1.5 ? 2 : 1;
-        if (current?.media) current.media.playbackRate = rate;
-        for (const other of entries.values()) speed(other);
-        if (local) speed(local);
+        chooseRate(rate === 1 ? 1.5 : rate === 1.5 ? 2 : 1);
       }, 'wf-voice-speed');
+
+      entry.toolsRow = el('div',null,'wf-voice-listening');entry.toolsRow.hidden = true;
+      entry.toolsRow.id = 'wf-voice-listening-'+(++nextControls);
+      entry.toolsRow.setAttribute('role','group');
+      entry.toolsButton = act('',() => {
+        if (guard(entry)) showTools(entry,entry.toolsRow.hidden);
+      },'wf-voice-tools');
+      entry.toolsButton.setAttribute('aria-expanded','false');
+      entry.toolsButton.setAttribute('aria-controls',entry.toolsRow.id);
+      entry.toolsButton.append(icon('controls'));
+      entry.back = act('−5',() => seekTo(entry,entry.position-5),'wf-voice-skip');
+      entry.ahead = act('+5',() => seekTo(entry,entry.position+5),'wf-voice-skip');
+      entry.restart = act('',() => seekTo(entry,0),'wf-voice-restart');
+      entry.restart.append(icon('restart'));
+      entry.remaining = el('span',null,'wf-voice-remaining');
+      const transport = el('div',null,'wf-voice-transport');
+      transport.append(entry.back,entry.restart,entry.ahead,entry.remaining);
+
+      entry.rateSelect = el('select',null,'wf-voice-rate');
+      entry.rateSelect.dir = 'ltr';
+      for (const rate of rates) {
+        const option = el('option',rate+'×');
+        option.value = String(rate);entry.rateSelect.append(option);
+      }
+      entry.rateSelect.addEventListener('change',() => {
+        if (guard(entry)) chooseRate(Number(entry.rateSelect.value));
+      });
+      const repeat = el('input');repeat.type = 'checkbox';
+      repeat.addEventListener('change',() => {
+        if (!guard(entry)) return;
+        entry.repeat = repeat.checked;
+        if (entry.media) entry.media.loop = entry.repeat;
+      });
+      const repeatLabel = el('label',null,'wf-voice-repeat');
+      entry.repeatLabel = el('span');repeatLabel.append(repeat,entry.repeatLabel);
+      const settings = el('div',null,'wf-voice-settings');
+      settings.append(entry.rateSelect,repeatLabel);
+      entry.toolsRow.append(transport,settings);
+      node.addEventListener('keydown', event => {
+        if (event.key !== 'Escape' || entry.toolsRow.hidden) return;
+        event.preventDefault();event.stopPropagation();showTools(entry,false,true);
+      });
       const body = el('div',null,'wf-voice-body'), line = el('div',null,'wf-voice-meta');
       entry.timeline.append(entry.seek);line.append(entry.time, entry.hint);
-      body.append(title,entry.timeline,line);node.append(entry.toggle,body,entry.speedButton);
+      body.append(title,entry.timeline,line);node.append(entry.toggle,body,entry.speedButton,entry.toolsButton,entry.toolsRow);
       translate(entry);return entry;
     }
     function clearDraft() { if (local) retire(local);local = null; }

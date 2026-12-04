@@ -2,12 +2,130 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#1a1a2e"><title>مارك ديزاينر | Mark Designer</title>
+  <meta name="theme-color" content="#f5f6f8"><title>مارك ديزاينر | Mark Designer</title>
+  <style>
+    :root{--designer-start-bg:#f5f6f8;--designer-start-card:#fff;--designer-start-text:#243247;--designer-start-muted:#415570;--designer-start-border:#dfe5ed;--designer-start-accent:#3f7c94;--designer-start-on-accent:#fff}
+    :root[data-mark-theme=dark]{--designer-start-bg:#111923;--designer-start-card:#1a2533;--designer-start-text:#e7edf5;--designer-start-muted:#ccd9e8;--designer-start-border:#324255;--designer-start-accent:#a5cddd;--designer-start-on-accent:#111923}
+    @media(prefers-color-scheme:dark){
+      :root:not([data-mark-theme=light]){--designer-start-bg:#111923;--designer-start-card:#1a2533;--designer-start-text:#e7edf5;--designer-start-muted:#ccd9e8;--designer-start-border:#324255;--designer-start-accent:#a5cddd;--designer-start-on-accent:#111923}
+    }
+    /* Keep bootstrap geometry available while no legacy controls can paint. */
+    :root:not([data-designer-startup=ready]) body>:is(header,main,.studio-rail){
+      visibility:hidden!important;opacity:0!important;pointer-events:none!important
+    }
+    :root:not([data-designer-startup=ready]) body{overflow:hidden}
+    #designerStartup{
+      position:fixed;z-index:2147483646;inset:0;display:grid;place-items:center;overflow:auto;
+      box-sizing:border-box;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));
+      color:var(--designer-start-text);background:var(--designer-start-bg);font:1rem/1.55 system-ui,sans-serif;text-align:center
+    }
+    :root[data-designer-startup=ready] body>#designerStartup{display:none}
+    .designer-start-card{box-sizing:border-box;display:grid;justify-items:center;gap:10px;inline-size:min(100%,19rem);padding:24px 20px;border:1px solid var(--designer-start-border);border-radius:20px;background:var(--designer-start-card)}
+    #designerStartup img{display:block;inline-size:54px;block-size:54px;object-fit:contain}
+    #designerStartup strong{font-size:1.1rem}
+    #designerStartup p{margin:0;color:var(--designer-start-muted)}
+    #designerStartup [hidden]{display:none!important}
+    #designerStartup button{min-block-size:44px;margin-block-start:4px;padding:0 17px;border:0;border-radius:10px;font:inherit;font-weight:650;color:var(--designer-start-on-accent);background:var(--designer-start-accent);cursor:pointer}
+    #designerStartup button:focus-visible{outline:2px solid var(--designer-start-accent);outline-offset:3px}
+    .designer-start-pulse{inline-size:68px;block-size:3px;overflow:hidden;margin-block-start:6px;border-radius:3px;background:var(--designer-start-border)}
+    .designer-start-pulse::before{content:"";display:block;inline-size:50%;block-size:100%;border-radius:inherit;background:var(--designer-start-accent);transform:translateX(50%)}
+    @media(prefers-reduced-motion:no-preference){
+      :root:not([data-wf-motion=reduced]) .designer-start-pulse::before{animation:designer-start-pulse 1.1s ease-in-out infinite alternate}
+      @keyframes designer-start-pulse{from{transform:translateX(0)}to{transform:translateX(100%)}}
+    }
+    :root[data-designer-startup=failed] .designer-start-pulse{display:none}
+  </style>
+  <noscript><style>#designerStartup :is(#designerStartupMessage,.designer-start-pulse){display:none}</style></noscript>
+  <script>
+    (() => {
+      const root = document.documentElement;
+      const messages = {
+        ar:["مارك ديزاينر","جارٍ تجهيز مساحة التصميم…","تعذّر فتح مساحة التصميم.","إعادة المحاولة"],
+        en:["Mark Designer","Preparing the design workspace…","The design workspace could not open.","Try again"],
+        tr:["Mark Designer","Tasarım alanı hazırlanıyor…","Tasarım alanı açılamadı.","Yeniden dene"],
+        fr:["Mark Designer","Préparation de l’espace de conception…","L’espace de conception ne s’est pas ouvert.","Réessayer"],
+        ru:["Mark Designer","Подготовка пространства дизайна…","Не удалось открыть пространство дизайна.","Повторить"]
+      };
+      const language = value => {
+        const key = String(value || "").toLowerCase().split("-")[0];
+        return Object.hasOwn(messages,key) ? key : null;
+      };
+      let locale = "ar";
+      if (parent === window) {
+        try { locale = language(localStorage.getItem("mark-designer.language")) || locale; } catch {}
+      } else {
+        try {
+          const host = parent.document.documentElement;
+          locale = language(parent.WFOperations?.locale?.()) || language(host.lang) || locale;
+          const theme = host.dataset.theme || parent.document.body?.dataset.theme;
+          if (theme === "dark" || theme === "light") root.dataset.markTheme = theme;
+          if (host.dataset.wfMotion === "reduced") root.dataset.wfMotion = "reduced";
+        } catch {}
+      }
+      root.lang = locale;root.dir = locale === "ar" ? "rtl" : "ltr";
+      const themeDark = root.dataset.markTheme === "dark" ||
+        (!root.dataset.markTheme && matchMedia("(prefers-color-scheme:dark)").matches);
+      document.querySelector('meta[name="theme-color"]').content = themeDark ? "#111923" : "#f5f6f8";
+      const [name, loading, failure, retry] = messages[locale];
+      const ready = () => document.body?.classList.contains("studio-ready");
+      function update() {
+        const title = document.getElementById("designerStartupTitle");
+        if (!title) return;
+        const failed = root.dataset.designerStartup === "failed";
+        title.textContent = name;
+        document.getElementById("designerStartupMessage").textContent = failed ? failure : loading;
+        const button = document.getElementById("designerStartupRetry");
+        button.textContent = retry;button.hidden = !failed;
+      }
+      function fail() { root.dataset.designerStartup = "failed";update(); }
+      function criticalFailure(event) {
+        const source = event.target.src || event.target.href || event.filename;
+        if (!source) return;
+        const url = new URL(source,location.href);
+        if (new URL(".",url).href === new URL(".",location.href).href &&
+            /\/(?:studio\.(?:js|css)|styles\.css|app\.js|language\.js)$/.test(url.pathname)) fail();
+      }
+      window.addEventListener("error",criticalFailure,true);
+      const timeout = setTimeout(() => { if (root.dataset.designerStartup !== "ready") fail(); },15000);
+      const shell = new MutationObserver(() => {
+        const button = document.getElementById("designerStartupRetry");
+        if (!button) return;
+        shell.disconnect();update();
+        button.addEventListener("click",() => location.reload());
+      });
+      shell.observe(root,{childList:true,subtree:true});
+      document.addEventListener("DOMContentLoaded",() => {
+        clearTimeout(timeout);shell.disconnect();
+        window.removeEventListener("error",criticalFailure,true);
+        const stylesReady = [...document.querySelectorAll('link[href^="./studio.css"],link[href^="./styles.css"]')]
+          .every(link => {
+            try { return !!link.sheet?.cssRules.length; } catch { return false; }
+          });
+        if (!ready() || !stylesReady) { fail();return; }
+        if (root.dataset.designerStartup === "failed") return;
+        for (const surface of document.querySelectorAll("body > [data-designer-gated]")) {
+          for (const property of ["visibility","opacity","pointer-events"]) surface.style.removeProperty(property);
+          surface.inert = false;surface.removeAttribute("data-designer-gated");
+        }
+        root.dataset.designerStartup = "ready";
+      },{once:true});
+    })();
+  </script>
   <link rel="stylesheet" href="../../mark-night.css?v=453"><link rel="stylesheet" href="./styles.css?v=463"><link rel="stylesheet" href="../../mark-section-motion.css?v=463">
 <link rel="stylesheet" href="./studio.css?v=452"><link rel="stylesheet" href="./immersive.css"><link rel="stylesheet" href="./measure.css?v=441"><link rel="stylesheet" href="./photo-measure.css"><link rel="stylesheet" href="./stage-tools.css"><link rel="stylesheet" href="./joinery-guide.css"><link rel="stylesheet" href="./brief-guide.css?v=427"><link rel="stylesheet" href="./designer-dialogs.css?v=441"></head>
 <body>
-<header><div class="identity"><img class="mark-face" src="../../assets/mark-section/designer.webp" data-mark-mascot="mark-designer" alt="مارك"><div><b lang="en" dir="ltr">MARK DESIGNER</b><span>استوديو تصميم الأثاث</span></div></div><span class="suite" dir="ltr">Mark Robot</span></header>
-<main>
+<div id="designerStartup">
+  <section class="designer-start-card" aria-labelledby="designerStartupTitle">
+    <img src="../../assets/mark-section/designer.webp" alt="" width="54" height="54">
+    <strong id="designerStartupTitle">مارك ديزاينر</strong>
+    <p id="designerStartupMessage" role="status">جارٍ تجهيز مساحة التصميم…</p>
+    <span class="designer-start-pulse" aria-hidden="true"></span>
+    <button id="designerStartupRetry" type="button" hidden>إعادة المحاولة</button>
+    <noscript><p>فعّل JavaScript ثم أعد تحميل الصفحة لفتح مساحة التصميم.</p></noscript>
+  </section>
+</div>
+<header data-designer-gated inert style="visibility:hidden!important;opacity:0!important;pointer-events:none!important"><div class="identity"><img class="mark-face" src="../../assets/mark-section/designer.webp" data-mark-mascot="mark-designer" alt="مارك"><div><b lang="en" dir="ltr">MARK DESIGNER</b><span>استوديو تصميم الأثاث</span></div></div><span class="suite" dir="ltr">Mark Robot</span></header>
+<main data-designer-gated inert style="visibility:hidden!important;opacity:0!important;pointer-events:none!important">
   <div class="intro"><div><h1>مساحة التصميم</h1><p>ارفع صورة الموديل، راجع أبعاده وتجميعه، ثم صدّر ملفاته.</p></div><label class="reference-select">النماذج المعتمدة<select id="examples"><option value="">اختر مرجعاً محفوظاً</option></select></label></div>
   <section class="panel mark-job" aria-label="متابعة عمل مارك"><div class="job-head"><div class="job-avatar" aria-hidden="true"><div class="job-face"><img src="../../assets/mark-section/designer.webp" data-mark-mascot="mark-designer" alt=""></div></div><div class="job-copy"><h2 id="jobTitle">مارك جاهز للتصميم</h2><p id="jobMessage" role="status">أضف صورة أو اكتب وصف الموديل.</p></div><div class="job-controls"><button type="button" id="viewJobResults" class="secondary" hidden>عرض ملفات الموديل</button><button id="guideVoice" class="secondary" type="button" hidden>دليل مارك الصوتي</button><button id="voiceToggle" class="secondary" type="button" aria-pressed="false">تفعيل صوت مارك</button><button id="notifyToggle" class="secondary" type="button" aria-pressed="false">تنبيهات الإنجاز</button></div></div><div id="jobMetrics" hidden><progress id="jobProgress" max="100" aria-label="تقدم العمل"></progress><div class="job-times"><span id="jobElapsed"></span><span id="jobEstimate"></span></div></div><p id="jobNotice" role="status"></p></section><p id="modeNotice" class="mode-notice" hidden></p><form id="design"><section class="panel brief"><label for="brief">احكِ لمارك عن الموديل</label><textarea id="brief" maxlength="4000" rows="2" placeholder="مثال: طاولة بسطح جوز عرض 120 سم وعمق 60 سم وارتفاع 45 سم، تجميع مينيفكس"></textarea><div class="buttons"><button type="button" id="applyBrief" class="secondary">إنشاء من الوصف</button><button type="button" id="dictate" class="secondary" hidden>إملاء صوتي</button></div><p id="briefStatus" role="status"></p></section>
   <div class="layout">

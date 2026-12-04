@@ -7,7 +7,7 @@ async function fixture(t,restoreQueued=false){
   const browser=await (webKit?webkit:chromium).launch(webKit?{}:{executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium'});t.after(()=>browser.close());
   const page=await browser.newPage({viewport:{width:390,height:720}});
   await page.route('https://timeline.test/',r=>r.fulfill({contentType:'text/html',body:'<main id="page-chat"><div id="mount"></div></main>'}));await page.goto('https://timeline.test/');
-  for(const script of ['modules/files/core.js','modules/chat/core.js','modules/chat/call-ui.js','modules/chat/workspace.js'])await page.addScriptTag({path:path.join(root,script)});
+  for(const script of ['modules/files/core.js','modules/chat/core.js','modules/chat/call-ui.js','modules/chat/thread-reader.js','modules/chat/workspace.js'])await page.addScriptTag({path:path.join(root,script)});
   await page.addStyleTag({content:'.wf-chat-feed{height:270px;overflow:auto;overflow-anchor:none}.wf-chat-line{min-height:38px}.wf-chat-day{display:block}.wf-chat-feed p{margin:0}.wf-chat-record-time{white-space:nowrap}'});
   await page.evaluate(restoreQueued=>{
     const uid=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
@@ -69,6 +69,34 @@ async function fixture(t,restoreQueued=false){
 }
 const distance=page=>page.locator('.wf-chat-feed').evaluate(n=>n.scrollHeight-n.clientHeight-n.scrollTop);
 const keyList=page=>page.locator(keys).evaluateAll(rows=>rows.map(r=>r.dataset.timelineKey));
+
+test('in-thread search and the contents reader jump to exact messages',async t=>{
+  const page=await fixture(t);
+  page.setDefaultTimeout(6500);
+  await page.locator('.wf-chat-head .wf-chat-more-tools summary').click();
+  await page.locator('.wf-chat-find').click();
+  const search=page.locator('.wf-chat-browse input[type="search"]');
+  await search.fill('Message 5');
+  await search.press('Enter');
+  const count=page.locator('.wf-chat-match-nav output');
+  await count.getByText('1 / 8',{exact:true}).waitFor();
+  assert.equal(await page.locator('[data-notice-target]').getAttribute('data-msg'),'5');
+  await search.press('Shift+Enter');
+  await count.getByText('8 / 8',{exact:true}).waitFor();
+  assert.equal(await page.locator('[data-notice-target]').getAttribute('data-msg'),'56');
+  await page.getByRole('button',{name:'Clear search',exact:true}).click();
+  await page.locator('[data-msg="42"]').waitFor();
+  await page.locator('.wf-chat-head .wf-chat-more-tools summary').click();
+  await page.getByRole('button',{name:'Conversation contents',exact:true}).click();
+  const reader=page.getByRole('dialog',{name:'Conversation contents'});
+  await reader.waitFor();
+  await reader.getByRole('searchbox').fill('Message 42');
+  await reader.getByRole('button',{name:/Message 42/}).click();
+  await reader.waitFor({state:'hidden'});
+  const row=page.locator('[data-msg="42"]');
+  await page.waitForFunction(()=>document.activeElement.dataset.msg==='42');
+  assert.equal(await row.getAttribute('data-notice-target'),'true');
+});
 
 test('room history merges real call completion and system messages with message-only pagination while retaining the reading anchor',async t=>{
   const page=await fixture(t),feed=page.locator('.wf-chat-feed');

@@ -1,0 +1,45 @@
+.wf-draft-tools{
+  --wf-draft-fill:var(--ui-soft,var(--gold-light,var(--bg)));
+  display:grid;gap:.75rem;min-inline-size:0;
+  color:var(--text);font:inherit;
+}
+.wf-draft-tools :is(.wf-draft-scope,.wf-draft-stats){margin:0;min-inline-size:0}
+.wf-draft-scope{
+  display:flex;flex-wrap:wrap;gap:.45rem;padding:0;border:0;
+}
+.wf-draft-scope legend{padding:0;margin-block-end:.35rem;color:var(--text2);font-size:.82rem}
+.wf-draft-scope label{position:relative;display:grid;cursor:pointer}
+.wf-draft-scope input{
+  position:absolute;inline-size:1px;block-size:1px;opacity:0;
+}
+.wf-draft-scope span{
+  display:grid;place-content:center;min-block-size:44px;padding:.35rem .7rem;
+  border:1px solid var(--border);border-radius:var(--rs,10px);background:var(--card);
+  text-align:center;font-size:.85rem;overflow-wrap:anywhere;
+}
+.wf-draft-scope input:checked+span{border-color:var(--brand-primary);background:var(--wf-draft-fill);font-weight:650}
+.wf-draft-scope input:disabled+span{opacity:.62;cursor:default}
+.wf-draft-scope input:focus-visible+span,.wf-draft-tools button:focus-visible{
+  outline:2px solid var(--brand-primary);outline-offset:2px;
+}
+.wf-draft-stats{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.35rem;
+  padding:.5rem;border:1px solid var(--border);border-radius:var(--r,14px);background:var(--bg);
+}
+.wf-draft-stats div{display:grid;justify-items:center;text-align:center;min-width:0}
+.wf-draft-stats dt{color:var(--text2);font-size:.75rem;overflow-wrap:anywhere}
+.wf-draft-stats dd{
+  margin:0;direction:ltr;unicode-bidi:isolate;font-size:.87rem;font-weight:700;
+  font-variant-numeric:tabular-nums;overflow-wrap:anywhere;
+}
+.wf-draft-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.4rem}
+.wf-draft-tools button{
+  padding:.35rem .6rem;min-block-size:44px;border:1px solid var(--border);
+  border-radius:var(--rs,10px);background:var(--card);color:var(--text);
+  font:inherit;font-size:.86rem;text-align:start;overflow-wrap:anywhere;
+}
+.wf-draft-tools button:not(:disabled,.wf-collab-primary):is(:hover,:active){border-color:var(--brand-primary);background:var(--wf-draft-fill)}
+.wf-draft-tools button:disabled{opacity:.62;cursor:default}
+.wf-draft-tools .wf-collab-primary{background:var(--nav,var(--brand-primary));color:white;text-align:center}
+.wf-draft-notice{min-block-size:1.25em;margin:0;color:var(--text2);font-size:.84rem}
+.wf-draft-footer{display:flex;align-items:center;flex-wrap:wrap;gap:.45rem;justify-content:space-between}

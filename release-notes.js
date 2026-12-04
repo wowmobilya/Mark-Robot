@@ -548,6 +548,34 @@
     ['The dashboard loads drawing tools when you open CAD. You can retry if the first load fails.','تحمّل لوحة التحكم أدوات الرسم عند فتح كاد، ويمكنك إعادة المحاولة إذا انقطع التحميل.','Çizim araçları CAD açıldığında yüklenir. Yükleme başarısız olursa yeniden deneyebilirsiniz.','Les outils de dessin se chargent à l’ouverture de la CAO. Vous pouvez réessayer en cas d’échec.','Инструменты загружаются при открытии CAD. При сбое загрузку можно повторить.']
   ];
   const releases={
+    '487':{
+      main:{
+        intro:['New tools inside Mark Chat and a smoother workspace.','أدوات جديدة داخل مارك شات وحركة أسلس في التطبيق.','Mark Sohbet’te yeni araçlar ve daha akıcı çalışma alanı.','De nouveaux outils dans Mark Chat et un espace plus fluide.','Новые инструменты Марк Чата и более плавный интерфейс.'],
+        entries:[
+          ['Shared window motion','حركة النوافذ المشتركة','Ortak pencere hareketi','Mouvement des fenêtres','Движение окон'],
+          ['A short slide and consistent focus feedback connect shared windows and controls.','تنزلق النوافذ المشتركة بحركة قصيرة، وتظهر حالة التركيز بوضوح على الحقول والأزرار.','Ortak pencereler kısa bir hareketle açılır; alanlar ve düğmeler odağı gösterir.','Un court glissement ouvre les fenêtres, avec un indicateur de focus pour les champs et boutons.','Общие окна открываются коротким движением, поля и кнопки показывают фокус.'],
+          ['Inside a conversation','داخل المحادثة','Sohbet içinde','Dans une discussion','Внутри чата'],
+          ['Format drafts, browse loaded content, jump across search results and control voice-note playback.','رتّب المسودة، وتصفّح محتويات المحادثة المحمّلة، وتنقّل بين نتائج البحث، وتحكّم بتشغيل الصوتيات.','Taslakları biçimlendirin, yüklenen içeriğe göz atın, sonuçlar arasında geçin ve sesli mesajları denetleyin.','Mettez en forme vos brouillons, explorez les contenus chargés, parcourez les résultats et contrôlez les messages vocaux.','Форматируйте черновики, просматривайте загруженное, переходите по результатам и управляйте голосовыми сообщениями.'],
+          ['Opening the three Mark tools','فتح أقسام مارك الثلاثة','Üç Mark aracını açma','Ouverture des trois outils Mark','Открытие трёх инструментов Mark'],
+          ['The Home artwork expands when opening Chat, CAD or Designer and returns to its tile on Home.','يتكبّر رمز مارك شات أو كاد أو ديزاينر عند الفتح من الرئيسية، ويرجع إلى مكانه عند العودة.','Sohbet, CAD veya Designer açıldığında ana sayfa simgesi büyür, dönüşte yerine küçülür.','L’icône s’agrandit à l’ouverture de Chat, CAD ou Designer et revient à sa tuile sur l’accueil.','Значок увеличивается при открытии Чата, CAD или Designer и возвращается на плитку главной.'],
+          ['Invoice windows','نوافذ الفواتير','Fatura pencereleri','Fenêtres de facturation','Окна счетов'],
+          ['PDF preview, printing, sharing and delivery confirmation keep their actions reachable on small screens.','أزرار معاينة PDF والطباعة والمشاركة وتأكيد التسليم تبقى في متناولك على الشاشات الصغيرة.','PDF önizlemesi, yazdırma, paylaşma ve teslim onayı işlemlerine küçük ekranlarda da erişilir.','Les boutons d’aperçu PDF, d’impression, de partage et de confirmation de livraison restent accessibles sur petit écran.','Действия просмотра PDF, печати, отправки и подтверждения доставки доступны на маленьких экранах.'],
+          ['Designer startup','بدء مارك ديزاينر','Designer açılışı','Démarrage de Designer','Открытие Designer'],
+          ['Designer reveals the studio once it is ready.','يعرض مارك ديزاينر الاستوديو عند اكتمال تجهيزه.','Designer, stüdyo hazır olunca gösterir.','Designer affiche le studio dès qu’il est prêt.','Designer показывает студию после её подготовки.'],
+          ['The developer page','صفحة المبرمج','Geliştirici sayfası','Page du développeur','Страница разработчика'],
+          ['Read the Mark Robot story, its functions and release information in separate sections.','اقرأ قصة مارك روبوت ووظائفه ومعلومات إصداره ضمن أقسام واضحة.','Mark Robot’un hikâyesini, işlevlerini ve sürümünü ayrı bölümlerde okuyun.','Découvrez l’histoire, les fonctions et la version de Mark Robot dans des sections séparées.','Читайте историю Mark Robot, функции и сведения об обновлении в отдельных разделах.'],
+          ['Mark’s face','وجه مارك','Mark’ın yüzü','Visage de Mark','Лицо Марка'],
+          ['Mark’s gaze resets when the card is hidden and follows reduced motion.','تستقر نظرة مارك عند إخفاء البطاقة وتتوافق مع خيار تقليل الحركة.','Kart gizlendiğinde Mark’ın bakışı sıfırlanır ve hareket azaltma ayarına uyar.','Le regard de Mark se recentre quand la carte disparaît et respecte la réduction des animations.','Взгляд Марка сбрасывается при скрытии карточки и уважает уменьшение движения.']
+        ]
+      },
+      admin:{
+        intro:['A clearer developer and release page.','صفحة أوضح للمبرمج ومعلومات الإصدار.','Daha anlaşılır geliştirici ve sürüm sayfası.','Une page plus claire sur le développeur et la version.','Более наглядная страница о разработчике и выпуске.'],
+        entries:[
+          ['About Mark Robot','عن مارك روبوت','Mark Robot hakkında','À propos de Mark Robot','О Mark Robot'],
+          ['Read the developer profile, product capabilities and installed release in the full-screen page.','اقرأ عن المبرمج وإمكانات التطبيق والإصدار المثبّت في صفحة بملء الشاشة.','Tam ekran sayfada geliştirici profilini, ürün özelliklerini ve kurulu sürümü okuyun.','Consultez le profil, les fonctions et la version installée dans la page plein écran.','Профиль разработчика, возможности и установленная версия доступны на полноэкранной странице.']
+        ]
+      }
+    },
     '486':{
       main:{
         intro:['Close the sidebar and stay on your page.','إغلاق القائمة الجانبية مع البقاء في صفحتك.','Yan menüyü kapatın ve sayfanızda kalın.','Fermez le menu sans quitter votre page.','Закройте боковое меню и оставайтесь на странице.'],

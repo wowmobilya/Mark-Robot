@@ -5,7 +5,7 @@
  --wf-panel-start:translateY(4px);
  --wf-turn-ease:cubic-bezier(.18,.72,.28,1);
  --wf-window-time:185ms;
- --wf-window-start:translateY(7px) scale(.96);
+ --wf-window-start:translateY(12px);
  --wf-drawer-open:240ms;
  --wf-drawer-close:200ms;
  --wf-drawer-ease:cubic-bezier(.22,.72,.25,1);
@@ -36,8 +36,8 @@
    .dash-visibility[open] .dash-dock-panel,.wf-robot-report-sheet:not([hidden]) > .wf-report-header
  ) {animation:wf-turn-in var(--wf-turn-time) var(--wf-turn-ease)!important;}
  html:not([data-wf-motion="reduced"]) body :is(
-   dialog[open]:not(.cad-room-viewer,.wf-designer-view,.wf-calling-panel,#wfSettingsDialog),.modal-ov.open > .modal
- ) {animation:wf-window-in var(--wf-window-time) var(--wf-turn-ease)!important;}
+   dialog[open]:not(.cad-room-viewer,.wf-designer-view,.wf-calling-panel,#wfSettingsDialog,#wfDevDialog),.modal-ov.open > .modal
+ ) {animation:wf-slide-in-bottom var(--wf-window-time) var(--wf-turn-ease)!important;}
 
  html:not([data-wf-motion="reduced"]) body :is(#wfSettingsDialog[open],#platform-page-settings:not([hidden])) {
   transform-origin:50% 0;
@@ -137,6 +137,24 @@
     visibility:visible;transition-delay:0s;
    }
   }
+ }
+}
+
+@media screen and (prefers-reduced-motion:no-preference) {
+ html:not([data-wf-motion="reduced"]) :where(.page,.platform-page,#sidebar,.platform-side-drawer,dialog,.modal,.wf-share-panel)
+   :where(input:not([type="range"],[type="checkbox"],[type="radio"],[type="file"],[type="hidden"]),select,textarea) {
+   transition:border-color 140ms ease,background-color 140ms ease;
+ }
+ html:not([data-wf-motion="reduced"]) :where(.page,.platform-page,#sidebar,.platform-side-drawer,dialog,.modal,.wf-share-panel)
+   :where(button.btn:not(:disabled):active,.wf-product-profile-link:not(:disabled):active,.wf-group-toggle:not(:disabled):active) {
+   scale:.98;
+   transition:scale 110ms var(--wf-turn-ease);
+ }
+}
+@media screen {
+ :where(.page,.platform-page,#sidebar,.platform-side-drawer,dialog,.modal,.wf-share-panel) :where(button,input,select,textarea):focus-visible {
+   outline:2px solid var(--ui-accent,var(--brand-primary,#3f7c94));
+   outline-offset:2px;
  }
 }
 
