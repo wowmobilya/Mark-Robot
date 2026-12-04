@@ -548,6 +548,22 @@
     ['The dashboard loads drawing tools when you open CAD. You can retry if the first load fails.','تحمّل لوحة التحكم أدوات الرسم عند فتح كاد، ويمكنك إعادة المحاولة إذا انقطع التحميل.','Çizim araçları CAD açıldığında yüklenir. Yükleme başarısız olursa yeniden deneyebilirsiniz.','Les outils de dessin se chargent à l’ouverture de la CAO. Vous pouvez réessayer en cas d’échec.','Инструменты загружаются при открытии CAD. При сбое загрузку можно повторить.']
   ];
   const releases={
+    '471':{
+      main:{
+        intro:['A more responsive product catalogue.','كتالوج منتجات أسرع في العرض.','Ürün kataloğu daha hızlı açılır.','Un catalogue de produits plus réactif.','Более отзывчивый каталог товаров.'],
+        entries:[
+          ['Browse large catalogues in pages','تصفّح الكتالوج الكبير على صفحات','Büyük katalogları sayfa sayfa açın','Parcourir les grands catalogues par pages','Просматривайте большие каталоги по страницам'],
+          ['The app renders one page at a time and still searches the entire catalogue. Update notes load a smaller file.','يعرض التطبيق صفحة واحدة في كل مرة، ويبحث في الكتالوج الكامل. أصبحت نافذة التحديث تحمّل ملفاً أصغر.','Uygulama bir sayfa gösterirken tüm katalogda arar. Güncelleme notları daha küçük bir dosya kullanır.','L’application affiche une page à la fois et recherche dans tout le catalogue. Les notes de version utilisent un fichier plus léger.','Приложение показывает одну страницу и ищет по всему каталогу. Примечания к выпуску загружаются из меньшего файла.']
+        ]
+      },
+      admin:{
+        intro:['A smaller update-notes download.','تحميل أخف لملاحظات التحديث.','Daha küçük güncelleme notu dosyası.','Un téléchargement allégé des notes de version.','Меньший объём загрузки примечаний к выпуску.'],
+        entries:[
+          ['Current release notes','ملاحظات الإصدار الحالي','Geçerli sürüm notları','Notes de la version actuelle','Примечания к текущему выпуску'],
+          ['The admin app loads the notes for its current release in every supported language.','تحمّل إدارة مارك ملاحظات إصدارها الحالي بجميع لغات التطبيق.','Yönetim uygulaması mevcut sürümün notlarını desteklenen tüm dillerde yükler.','L’administration charge les notes de sa version actuelle dans toutes les langues prises en charge.','Админ-приложение загружает примечания текущего выпуска на всех поддерживаемых языках.']
+        ]
+      }
+    },
     '470':{
       main:{
         intro:['More precise workshop exports and lighter settings transitions.','ملفات قص أدق وانتقالات أخف داخل الإعدادات.','Daha doğru kesim dosyaları ve daha hafif ayar geçişleri.','Exports d’atelier plus précis et transitions de réglages allégées.','Точнее экспорт раскроя и легче переходы в настройках.'],

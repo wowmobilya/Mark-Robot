@@ -2,6 +2,7 @@ import {readFile,stat} from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
+import {buildReleaseNotesBrowser} from './build-release-notes.mjs';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const require=createRequire(import.meta.url),acorn=require('acorn');
 const html=await readFile(path.join(root,'index.html'),'utf8'),sw=await readFile(path.join(root,'sw.js'),'utf8');
@@ -9,6 +10,10 @@ const html=await readFile(path.join(root,'index.html'),'utf8'),sw=await readFile
 const pageRelease=/<script\b[^>]*src="app-updates\.js[^\"]*"[^>]*data-release="(\d+)"/.exec(html)?.[1];
 const workerRelease=/\bconst CACHE_NAME\s*=\s*'wow-furniture-v(\d+)-[^']+'/.exec(sw)?.[1];
 if(!pageRelease||!workerRelease||pageRelease!==workerRelease)throw Error('App/worker release identity mismatch');
+if(html.includes('release-notes-browser.js?')){
+ const notes=await readFile(path.join(root,'release-notes-browser.js'),'utf8');
+ if(notes.replaceAll('\r\n','\n')!==await buildReleaseNotesBrowser())throw Error('Browser release notes must be regenerated');
+}
 const references=new Set([...html.matchAll(/<(?:script|link)\b[^>]*\b(?:src|href)="([^"]+)"/g)].map(m=>m[1].replace(/^\.\//,'')).filter(s=>!/^https?:|^data:|^#/.test(s)));
 // This optional presentation asset is created by the music controller at runtime.
 references.add('assets/gallery/wow-ambient-v1.mp3');

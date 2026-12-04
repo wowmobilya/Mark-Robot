@@ -6,7 +6,7 @@ const root=path.resolve(__dirname,'..');
 test('both installed surfaces declare actual notes for their exact running release',()=>{
   for(const [surface,file] of [['main','index.html'],['admin','platform/index.html']]){
     const html=fs.readFileSync(path.join(root,file),'utf8');
-    const script=html.match(/<script\b[^>]*\bsrc="[^"]*release-notes\.js[^"]*"[^>]*>/i)?.[0]||'';
+    const script=html.match(/<script\b[^>]*\bsrc="[^"]*release-notes(?:-browser)?\.js[^"]*"[^>]*>/i)?.[0]||'';
     const release=script.match(/data-release="(\d+)"/)?.[1];
     const running=surface==='main'?html.match(/app-updates\.js[^>]*data-release="(\d+)"/)?.[1]:html.match(/class="platform-release"[^>]*>[^<]*?·\s*v(\d+)/)?.[1];
     assert.equal(release,running);assert.match(script,new RegExp('data-surface="'+surface+'"'));
@@ -14,6 +14,11 @@ test('both installed surfaces declare actual notes for their exact running relea
       const notes=notesFor(release,surface,lang);assert(notes?.intro&&notes.title&&notes.version&&notes.done);
       assert(notes.items.length>0&&notes.items.every(item=>item.title&&item.body));
       assert.equal(notes.language,lang);
+      if(script.includes('release-notes-browser.js')){
+        const current=require('../release-notes-browser.js');
+        assert.deepEqual(current.notesFor(release,surface,lang),notes);
+        assert.equal(current.notesFor('267',surface,lang),null);
+      }
     }
   }
 });
@@ -31,9 +36,10 @@ test('main update indicator tracks the service worker release',()=>{
   const sw=fs.readFileSync(path.join(root,'sw.js'),'utf8');
   const version=sw.match(/wow-furniture-v(\d+)-cloud/)[1];
   const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
-  const script=html.match(/<script[^>]+release-notes\.js[^>]+>/)[0];
+  const script=html.match(/<script[^>]+release-notes(?:-browser)?\.js[^>]+>/)[0];
   assert.ok(script.includes('data-release="'+version+'"'));
-  assert.ok(script.includes('release-notes.js?v='+version));
-  assert.ok(sw.includes('release-notes.js?v='+version));
+  const asset=script.match(/release-notes(?:-browser)?\.js/)[0];
+  assert.ok(script.includes(asset+'?v='+version));
+  assert.ok(sw.includes(asset+'?v='+version));
   assert.ok(notesFor(version,'main','ar'));
 });

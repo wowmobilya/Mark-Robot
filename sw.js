@@ -1,6 +1,6 @@
 importScripts('./install-identity.js?v=282');
 importScripts('./modules/platform/push/wow-push-sw.js?v=283');
-const CACHE_NAME = 'wow-furniture-v470-cloud';
+const CACHE_NAME = 'wow-furniture-v471-cloud';
 const urlsToCache = [
   './mark-section-motion.css?v=463',
   './assets/mark-section/cad.webp', './assets/mark-section/designer.webp', './assets/mark-section/chat.webp',
@@ -137,7 +137,7 @@ const urlsToCache = [
   './notifications-workspace.js?v=2',
   './notifications-workspace.css?v=2',
   './unified-workspaces.css?v=2',
-  './product-workspace.css?v=3',
+  './product-workspace.css?v=471',
   './business-workspace.css?v=1',
   './home-layout.js?v=2',
   './home-layout.css?v=3',
@@ -452,7 +452,7 @@ const urlsToCache = [
   './robot-report.css?v=453',
   './developer-profile.js?v=276',
   './developer-profile.css?v=274',
-  './app-updates.js?v=470', './release-notes.js?v=456', './release-notes.js?v=470',
+  './app-updates.js?v=471', './release-notes-browser.js?v=471',
   './app-updates.css?v=439',
   './release-notes.js?v=442', './release-notes.js?v=444', './release-notes.js?v=445', './release-notes.js?v=446', './release-notes.js?v=447', './release-notes.js?v=448', './release-notes.js?v=449', './release-notes.js?v=450', './release-notes.js?v=451', './release-notes.js?v=452', './release-notes.js?v=453', './release-notes.js?v=454', './release-notes.js?v=455',
   './release-notes.css?v=317',

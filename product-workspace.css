@@ -80,7 +80,37 @@
   }
   .wf-product-delete-icon { display: inline-grid; place-items: center; inline-size: 20px; block-size: 20px; }
   .wf-product-delete-icon svg { inline-size: 20px; block-size: 20px; }
+  :is(#page-products,#wfContextNav) #prStatsBar > button.co-stat-pill:focus-visible,
+  #page-products .wf-product-pagination button:focus-visible {
+    outline: 2px solid var(--brand-primary,var(--text));
+    outline-offset: -2px;
+  }
+  html body #mainContent #page-products .wf-product-pagination {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end;
+    gap: 6px 10px; margin-block: 4px 12px; min-inline-size: 0;
+  }
+  #page-products .wf-product-pagination p {
+    min-inline-size: 0; margin: 0;
+    color: var(--text2); font-size: .85rem; line-height: 1.45;
+    font-variant-numeric: tabular-nums;
+  }
+  #page-products .wf-product-pagination > button {
+    min-block-size: 44px; min-inline-size: 44px;
+    color: var(--text); box-shadow: none; white-space: normal; overflow-wrap: anywhere;
+    touch-action: manipulation;
+  }
+  #page-products .wf-product-pagination > button[aria-disabled="true"] {
+    opacity: .54; cursor: default;
+  }
+  #page-products .wf-product-pagination > button[hidden] { display: none !important; }
   @media (max-width: 680px) {
+    html body #mainContent #page-products .wf-product-pagination {
+      justify-content: space-between;
+    }
+    #page-products .wf-product-pagination p {
+      flex: 1 1 0; text-align: center; overflow-wrap: anywhere;
+    }
+    #page-products .wf-product-pagination > button[hidden] + p { text-align: start; }
     html body #mainContent #page-products #prStatsBar {
       display: flex !important; flex-wrap: nowrap !important;
       gap: 6px !important; max-inline-size: 100%; overflow-x: auto;

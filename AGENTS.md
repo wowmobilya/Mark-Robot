@@ -19,6 +19,8 @@ The owner authorizes ongoing development and publication in this task. These ins
 
 For every user-visible web or Android release, publish localized What’s New entries describing the changes actually delivered for each affected surface in the same release. Synchronize the main shell version, update indicator, notes registration, script URL and service-worker cache. For an admin-only release update the admin surface and its notes as well. Run tests/release-notes.test.cjs before publishing, including direct releases. Do not require the owner to ask.
 
+Author notes in `release-notes.js`. After updating the running release in the HTML, run `node scripts/build-release-notes.mjs` to refresh the current-release browser file before verifying and publishing.
+
 
 ## Permanent project locations and handoff
 

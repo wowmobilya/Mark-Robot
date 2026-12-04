@@ -520,6 +520,87 @@ test('sidebar shortcuts keep visible catalog icons beside translated labels and 
   }
 });
 
+test('products bound the catalog while paging and filtering all records with RTL keyboard controls',async t=>{
+  const browser=await launch();t.after(()=>browser.close());
+  const context=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block',reducedMotion:'reduce'});
+  const {page}=await app(context,false,{keepOwner:true});
+  await page.waitForFunction(()=>!document.documentElement.classList.contains('wf-booting'));
+  const measurement=await page.evaluate(()=>{
+    localStorage.setItem('wf_release_notes_seen_v1.main.'+document.querySelector('script[data-surface=main]').dataset.release,'1');
+    window.wfBackupCloseRestoreModal?.();
+    setLang('ar');
+    S.products=Array.from({length:501},(_,index)=>({
+      id:'catalog-'+index,name:(index>=473?'winter-stock ':'catalog-stock ')+index,
+      type:index%2?'side_table':'coffee_table',priceA:25
+    }));
+    showPage('products');
+    const from=performance.now();renderPr();
+    return {renderMs:Math.round((performance.now()-from)*10)/10,nodes:document.querySelector('#prGrid').querySelectorAll('*').length};
+  });
+  const cards=page.locator('#prGrid .pr-card-new');
+  const next=page.getByRole('button',{name:'التالي'}),prev=page.getByRole('button',{name:'السابق'}),range=page.locator('#prRange');
+  const firstName=async()=>cards.first().locator('.wf-product-card-heading').innerText();
+  const isRange=async(start,end,total)=>{
+    const expected=await page.evaluate(([first,last,count])=>{
+      const digits=new Intl.NumberFormat('ar');return (first===last?digits.format(first):digits.format(first)+'–'+digits.format(last))+' من '+digits.format(count)+' منتج';
+    },[start,end,total]);
+    assert.equal((await range.textContent()).replace(/[\u2066\u2069]/g,''),expected);
+  };
+  assert.equal(await cards.count(),24);
+  assert.equal(await page.locator('html').getAttribute('dir'),'rtl');
+  assert.equal(await page.locator('#badge-pr-all').textContent(),'501');
+  assert.equal(await page.locator('#badge-pr-coffee').textContent(),'251');
+  assert.equal(await prev.isDisabled(),true);
+  await isRange(1,24,501);
+  for(const control of [prev,next]){
+    const box=await control.boundingBox();assert.ok(box.width>=44&&box.height>=44);
+  }
+  await next.press('Enter');
+  assert.equal(await cards.count(),24);assert.match(await firstName(),/catalog-stock 24/);
+  assert.equal(await next.evaluate(button=>document.activeElement===button),true);
+  await isRange(25,48,501);
+  await page.keyboard.press('/');
+  const search=page.locator('#prSearch');
+  await search.fill('winter-stock');
+  await page.waitForFunction(()=>document.querySelector('#prGrid .wf-product-card-heading')?.textContent.includes('winter-stock 473'));
+  assert.equal(await cards.count(),24);
+  await isRange(1,24,28);
+  assert.equal(await page.locator('#badge-pr-all').textContent(),'501','category counts are based on the whole catalog');
+  await next.click();
+  assert.equal(await cards.count(),4);await isRange(25,28,28);
+  const coffee=page.locator('#prStatsBar button[data-category-id=coffee_table]');
+  await coffee.press('Space');
+  assert.equal(await coffee.getAttribute('aria-pressed'),'true');
+  assert.equal(await cards.count(),14);assert.match(await firstName(),/winter-stock 474/);
+  await isRange(1,14,14);
+  await search.fill('no-such-catalog-product');
+  await page.waitForFunction(()=>document.querySelector('#prRange').textContent==='لا توجد نتائج');
+  assert.equal(await cards.count(),0);assert.equal(await next.isVisible(),false);
+
+  await page.evaluate(()=>{
+    document.getElementById('prSearch').value='';
+    S.products=S.products.slice(0,49);
+    setPrTab('all');
+  });
+  await next.press('Enter');await next.press('Enter');
+  assert.equal(await cards.count(),1);await isRange(49,49,49);
+  assert.equal(await next.isDisabled(),true);
+  assert.equal(await next.evaluate(button=>document.activeElement===button),true);
+  await page.evaluate(()=>{S.products.pop();renderPr();});
+  assert.equal(await cards.count(),24);await isRange(25,48,48);
+  await page.evaluate(()=>{
+    const previous=WFAccountAccess.actor,actor=previous();
+    WFAccountAccess.actor=()=>({...actor,id:'catalog-switch-fixture'});
+    try{renderPr();}finally{WFAccountAccess.actor=previous;}
+  });
+  assert.equal(await cards.count(),24);await isRange(1,24,48);
+  for(const [locale,caption] of [['en','Next'],['tr','Sonraki'],['fr','Suivante'],['ru','Далее']]){
+    await page.evaluate(lang=>setLang(lang),locale);
+    assert.equal(await page.locator('#prNext').textContent(),caption);
+  }
+  t.diagnostic('501 records, 24 mounted cards, '+measurement.nodes+' grid descendants, '+measurement.renderMs+' ms for one warm catalog render');
+});
+
 test('company directory finds late destinations and keeps local employee module restrictions in search and groups',async t=>{
   const browser=await launch();t.after(()=>browser.close());
   const context=await browser.newContext({viewport:{width:1440,height:900},serviceWorkers:'block',reducedMotion:'reduce'});

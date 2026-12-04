@@ -71,7 +71,7 @@ test('Mark introduces the correct notes in all five languages, and dismissal wor
   try{
     for(const [surface,width,height] of [['main',320,640],['admin',768,1024]]){
       const shell=fs.readFileSync(path.join(root,surface==='main'?'index.html':'platform/index.html'),'utf8');
-      const release=/<script\b[^>]*src="[^"]*release-notes\.js[^"]*"[^>]*data-release="(\d+)"/i.exec(shell)?.[1];
+      const release=/<script\b[^>]*src="[^"]*release-notes(?:-browser)?\.js[^"]*"[^>]*data-release="(\d+)"/i.exec(shell)?.[1];
       assert(release,'the installed shell must declare a release');
       const context=await browser.newContext({viewport:{width,height},hasTouch:true}),page=await fixture(context,surface,'en',true,false,release);
       await page.clock.runFor(4000);

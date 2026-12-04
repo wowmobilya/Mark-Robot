@@ -6736,9 +6736,9 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
 <script src="barcode-workspace.js?v=1" defer></script>
 <script src="touch-keyboard.js?v=281" defer></script>
 <script src="developer-profile.js?v=276" defer></script>
-<script src="app-updates.js?v=470" defer data-release="470"></script>
+<script src="app-updates.js?v=471" defer data-release="471"></script>
 <link rel="stylesheet" href="release-notes.css?v=317">
-<script src="release-notes.js?v=470" defer data-surface="main" data-release="470"></script>
+<script src="release-notes-browser.js?v=471" defer data-surface="main" data-release="471"></script>
 <link rel="stylesheet" href="currency-calculator.css?v=11">
 <link rel="stylesheet" href="business-ui.css?v=1">
 <link rel="stylesheet" href="settings-responsive.css?v=6">
@@ -6771,7 +6771,7 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
 <link rel="stylesheet" href="smart-card-settings.css?v=1">
 <link rel="stylesheet" href="settings-actions.css?v=1">
 <link rel="stylesheet" href="internal-workspace.css?v=2">
-<link rel="stylesheet" href="product-workspace.css?v=3">
+<link rel="stylesheet" href="product-workspace.css?v=471">
 <link rel="stylesheet" href="product-labels.css?v=3">
 <link rel="stylesheet" href="business-workspace.css?v=1">
 <link rel="stylesheet" href="home-layout.css?v=3">
@@ -7234,29 +7234,34 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
 </div>
 
     <div class="co-stats-bar" id="prStatsBar">
-      <div class="co-stat-pill" onclick="setPrTab('all')">
+      <button type="button" class="co-stat-pill" data-category-id="all" aria-pressed="true" onclick="setPrTab('all')">
         <span class="csp-icon"></span><span data-i18n="co_tab_all">الكل</span>
         <span class="csp-num" id="badge-pr-all">0</span>
-      </div>
-      <div class="co-stat-pill" onclick="setPrTab('coffee_table')">
+      </button>
+      <button type="button" class="co-stat-pill" data-category-id="coffee_table" aria-pressed="false" onclick="setPrTab('coffee_table')">
         <span class="csp-icon"></span><span data-i18n="pr_tab_coffee">طاولة قهوة</span>
         <span class="csp-num" id="badge-pr-coffee">0</span>
-      </div>
-      <div class="co-stat-pill" onclick="setPrTab('dresser')">
+      </button>
+      <button type="button" class="co-stat-pill" data-category-id="dresser" aria-pressed="false" onclick="setPrTab('dresser')">
         <span class="csp-icon"></span><span data-i18n="pr_tab_dresser">طاولة كونسول</span>
         <span class="csp-num" id="badge-pr-dresser">0</span>
-      </div>
-      <div class="co-stat-pill" onclick="setPrTab('side_table')">
+      </button>
+      <button type="button" class="co-stat-pill" data-category-id="side_table" aria-pressed="false" onclick="setPrTab('side_table')">
         <span class="csp-icon"></span><span data-i18n="pr_tab_side">طاولة جانبية</span>
         <span class="csp-num" id="badge-pr-side">0</span>
-      </div>
-      <div class="co-stat-pill" onclick="setPrTab('tv_table')">
+      </button>
+      <button type="button" class="co-stat-pill" data-category-id="tv_table" aria-pressed="false" onclick="setPrTab('tv_table')">
         <span class="csp-icon"></span><span data-i18n="pr_tab_tv">طاولة تلفاز</span>
         <span class="csp-num" id="badge-pr-tv">0</span>
-      </div>
+      </button>
     </div>
 
   </div>
+  <nav class="wf-product-pagination" id="prPagination" aria-label="صفحات المنتجات">
+    <button type="button" class="btn btn-s" id="prPrevious" aria-controls="prGrid" aria-disabled="true" onclick="wfMoveProductPage(-1)" hidden>السابق</button>
+    <p id="prRange" role="status" aria-atomic="true"></p>
+    <button type="button" class="btn btn-s" id="prNext" aria-controls="prGrid" aria-disabled="true" onclick="wfMoveProductPage(1)" hidden>التالي</button>
+  </nav>
   <div class="pr-grid-new" id="prGrid"></div>
 </section>
 
@@ -16190,29 +16195,72 @@ function resetPrForm(){
 ============================================================ */
 function setPrTab(filter){
   S.prTabFilter=filter;
-  document.querySelectorAll('#prStatsBar .co-stat-pill').forEach(pill=>{
-    const pf=pill.getAttribute('onclick')?.match(/'([^']+)'/)?.[1];
-    pill.classList.toggle('active',pf===filter);
-  });
+  renderPr();
+}
+function wfMoveProductPage(step){
+  const page=S.productPage;
+  if(!page||(step!==-1&&step!==1))return;
+  const next=page.index+step;
+  if(next<0||next>=page.count)return;
+  page.index=next;
   renderPr();
 }
 function renderPr(){
   wfCancelPendingRender('pr');
   const grid=document.getElementById('prGrid');if(!grid)return;
-  const search=(document.getElementById('prSearch')?.value||'').toLowerCase();
-  const counts={all:0,coffee_table:0,dresser:0,side_table:0,tv_table:0,other:0};
-  S.products.forEach(p=>{counts.all++;if(counts[p.type]!==undefined)counts[p.type]++;});
+  const filter=S.prTabFilter||'all';
+  const search=(document.getElementById('prSearch')?.value||'').trim().toLowerCase();
+  const session=window.WFCloud?.getSnapshot?.(),actor=window.WFAccountAccess?.actor?.();
+  const viewKey=JSON.stringify([session?.mode,session?.workspaceId,actor?.id??session?.userId,filter,search]);
+  if(S.productPage?.key!==viewKey)S.productPage={key:viewKey,index:0,count:0};
+  const page=S.productPage,pageSize=24;
+
+  const counts={all:S.products.length,coffee_table:0,dresser:0,side_table:0,tv_table:0};
+  const matching=[];
+  for(const product of S.products){
+    if(product.type!=='all'&&Object.hasOwn(counts,product.type))counts[product.type]++;
+    if((filter==='all'||product.type===filter)&&String(product.name??'').toLowerCase().includes(search))matching.push(product);
+  }
   const animBadge=(id,val)=>{const el=document.getElementById(id);if(!el)return;if(el.textContent!==String(val)){el.textContent=val;el.classList.add('updated');el.addEventListener('animationend',()=>el.classList.remove('updated'),{once:true});}};
   animBadge('badge-pr-all',counts.all);animBadge('badge-pr-coffee',counts.coffee_table);
   animBadge('badge-pr-dresser',counts.dresser);animBadge('badge-pr-side',counts.side_table);
   animBadge('badge-pr-tv',counts.tv_table);
-  const bpr=document.getElementById('badge-pr');if(bpr)bpr.textContent=counts.all;
-
-  const list=S.products.filter(p=>{
-    const matchTab=S.prTabFilter==='all'||p.type===S.prTabFilter;
-    const matchSearch=String(p.name??'').toLowerCase().includes(search);
-    return matchTab&&matchSearch;
+  const bpr=document.getElementById('badge-pr');if(bpr&&bpr.textContent!==String(counts.all))bpr.textContent=counts.all;
+  document.querySelectorAll('#prStatsBar .co-stat-pill').forEach(button=>{
+    const selected=button.dataset.categoryId===filter;
+    button.classList.toggle('active',selected);
+    if(button.getAttribute('aria-pressed')!==String(selected))button.setAttribute('aria-pressed',String(selected));
   });
+
+  page.count=Math.ceil(matching.length/pageSize);
+  page.index=Math.min(page.index,Math.max(0,page.count-1));
+  const offset=page.index*pageSize;
+  const list=matching.slice(offset,offset+pageSize);
+  const pagination=grid.parentElement?.querySelector('#prPagination');
+  if(pagination){
+    const labels={
+      ar:['صفحات المنتجات','السابق','التالي','{range} من {total} منتج','لا توجد نتائج'],
+      en:['Product pages','Previous','Next','{range} of {total} products','No results'],
+      tr:['Ürün sayfaları','Önceki','Sonraki','{total} üründen {range}','Sonuç yok'],
+      fr:['Pages de produits','Précédente','Suivante','{range} sur {total} produits','Aucun résultat'],
+      ru:['Страницы товаров','Назад','Далее','{range} из {total} товаров','Нет результатов']
+    };
+    const language=Object.hasOwn(labels,S.lang)?S.lang:'en';
+    const [name,previous,next,range,empty]=labels[language];
+    const numbers=new Intl.NumberFormat(language);
+    const first=numbers.format(offset+1),last=numbers.format(offset+list.length);
+    const span='\u2066'+(first===last?first:first+'–'+last)+'\u2069';
+    const summary=list.length?range.replace('{range}',span).replace('{total}',numbers.format(matching.length)):empty;
+    if(pagination.getAttribute('aria-label')!==name)pagination.setAttribute('aria-label',name);
+    const status=document.getElementById('prRange');
+    if(status.textContent!==summary)status.textContent=summary;
+    for(const [id,label,blocked] of [['prPrevious',previous,page.index===0],['prNext',next,page.index>=page.count-1]]){
+      const control=document.getElementById(id);
+      if(control.textContent!==label)control.textContent=label;
+      if(control.getAttribute('aria-disabled')!==String(blocked))control.setAttribute('aria-disabled',String(blocked));
+      if(control.hidden!==(page.count<=1))control.hidden=page.count<=1;
+    }
+  }
 
   if(!list.length){
     grid.innerHTML=`<div class="co-empty-state"><div class="ei">🛋️</div><h3>${t('no_pr')}</h3><button class="btn btn-p" onclick="showPage('add-product')">➕ ${t('btn_add_pr')}</button></div>`;
