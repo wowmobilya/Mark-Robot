@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import core from '../cad-core.js';
-import {buildCurvedSuite,curvedSuiteDefaults,fitCurvedRadius,recommendCurvedRoomFit} from '../cad-curved-suite.mjs';
+import {buildCurvedSuite,curvedFloorPlan,curvedSuiteDefaults,fitCurvedRadius,recommendCurvedRoomFit} from '../cad-curved-suite.mjs';
 import {seatingFootprint} from '../cad-room-ar.mjs';
 
 const key=key=>key;
@@ -84,4 +84,29 @@ test('room fit proposes valid compact furniture and checks all wall margins',()=
   assert.equal(curvedSuiteDefaults.three.width,2840);
   assert.equal(fit(3000,2700,200).kind,'unfit');
   assert.throws(()=>fit(800,5000,300),/arcInvalidDimensions/);
+});
+
+test('independent chairs retain distinct dimensions and placement while legacy projects keep a matched pair',()=>{
+  const {pairedChairs,oneRight,...legacy}=curvedSuiteDefaults;
+  assert.deepEqual(buildCurvedSuite(core,key,legacy),buildCurvedSuite(core,key));
+  const split={...curvedSuiteDefaults,pairedChairs:false,
+    three:{width:1890,depth:1000,radius:1900},two:{width:2700,depth:1280,radius:2650},
+    one:{width:870,depth:900,radius:850},oneRight:{width:1150,depth:1020,radius:1250},roomGap:250};
+  const result=buildCurvedSuite(core,key,split);
+  const [first,second]=result.outlineParts.slice(2);
+  assert.equal(result.units.one.width,870);
+  assert.equal(result.units.oneRight.width,1150);
+  assert.equal(first.furnitureUnit.id,'arc-unit-2');
+  assert.equal(second.furnitureUnit.id,'arc-unit-3');
+  assert.equal(first.furnitureUnit.name,'arcOneLeft');
+  assert.equal(second.furnitureUnit.name,'arcOneRight');
+  const [left,right]=[first,second].map(part=>curvedFloorPlan(core,[part]));
+  assert.ok(left.left+left.width<=-1350-split.roomGap);
+  assert.ok(right.left>=1350+split.roomGap);
+  const proposal=recommendCurvedRoomFit(split,{width:5150,depth:3800,clearance:200});
+  assert.equal(proposal.kind,'compact');
+  assert.equal(proposal.settings.pairedChairs,false);
+  assert.ok(proposal.settings.oneRight.width>proposal.settings.one.width);
+  assert.equal(buildCurvedSuite(core,key,proposal.settings).outlineParts.length,4);
+  assert.throws(()=>buildCurvedSuite(core,key,{...split,oneRight:{...split.oneRight,radius:610}}),/arcInvalidDimensions/);
 });

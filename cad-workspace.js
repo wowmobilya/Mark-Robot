@@ -1693,13 +1693,13 @@
         if(opener?.getClientRects().length)opener.focus({preventScroll:true});
       },{once:true});
       try{
-        const geometry=await import(new URL('cad-curved-suite.mjs?v=476',scriptBase));
+        const geometry=await import(new URL('cad-curved-suite.mjs?v=481',scriptBase));
         if(!dialog.open||!guard())return;
         const {curvedSuiteDefaults:defaults,buildCurvedSuite,fitCurvedRadius,curvedFloorPlan,recommendCurvedRoomFit}=geometry;
-        const kinds=[['three','arcThree',3],['two','arcTwo',2],['one','arcOne',1]];
+        const kinds=[['three','arcThree',3],['two','arcTwo',2],['one','arcOne',1],['oneRight','arcOneRight',1]];
         const options=el('div','cad-arc-controls'),presentation=el('div','cad-arc-preview'),bar=el('div','cad-tools');
         const layout=el('div','cad-arc-body'),selectScope=field('seatingFamily',undefined,'select');
-        selectScope.input.append(option('suite',t('arcAll')),...kinds.map(([key,label])=>option(key,t(label))));
+        selectScope.input.append(option('suite',t('arcAll')),...kinds.slice(0,3).map(([key,label])=>option(key,t(label))));
         selectScope.input.dataset.cadField='arcScope';
         const look=el('div','cad-sheet-settings'),groups=new Map();
         const boundedField=(key,value,min,max)=>{
@@ -1721,7 +1721,7 @@
           });
           fit.dataset.arcFit=key;
           row.append(width.label,depth.label,radius.label);group.append(summary,row,fit);
-          group.open=key==='three';group.dataset.arcUnit=key;groups.set(key,{group,width,depth,radius});
+          group.open=key==='three';group.dataset.arcUnit=key;groups.set(key,{group,summary,width,depth,radius});
           options.append(group);
         }
         const seat=boundedField('arcSeatHeight',defaults.seatHeight,370,550);
@@ -1730,6 +1730,9 @@
         const gap=boundedField('arcRoomGap',defaults.roomGap,250,1600);
         const orientation=field('arcRoomOrientation',undefined,'select');
         orientation.input.append(option('0',t('arcRoomAlong')),option('90',t('arcRoomQuarterTurn')));
+        const chairs=field('arcChairSizes',undefined,'select');
+        chairs.input.append(option('paired',t('arcChairsMatch')),option('independent',t('arcChairsSeparate')));
+        options.insertBefore(chairs.label,groups.get('one').group);
         const pillows=field('throwPillowCount',undefined,'select'),fabric=field('seatingFabric',undefined,'select');
         const wood=field('timberChoice',undefined,'select');
         for(let n=0;n<=4;n++)pillows.input.append(option(String(n),pretty(n)));
@@ -1755,8 +1758,10 @@
         const acceptFit=btn('arcFitUse',()=>{
           if(!proposal||!guard())return;
           const {settings:next}=proposal;
-          for(const [key,unit] of groups)for(const name of ['width','depth','radius'])
-            unit[name].input.value=String(next[key][name]);
+          for(const [key,unit] of groups){
+            if(!next[key])continue;
+            for(const name of ['width','depth','radius'])unit[name].input.value=String(next[key][name]);
+          }
           gap.input.value=String(next.roomGap);
           orientation.input.value=String(next.layoutRotation);
           draw();
@@ -1773,7 +1778,8 @@
               depth:roomDepth.input.valueAsNumber,clearance:wallClearance.input.valueAsNumber});
             const area=pretty(result.occupiedWidth,0)+' × '+pretty(result.occupiedDepth,0)+' mm';
             const message=t({current:'arcFitCurrent',rotate:'arcFitRotate',spacing:'arcFitSpacing',compact:'arcFitCompact',unfit:'arcFitUnfit'}[result.kind]);
-            const sizes=result.kind==='compact'?kinds.map(([key,label])=>t(label)+' '+pretty(result.settings[key].width,0)
+            const sizes=result.kind==='compact'?kinds.filter(([key])=>key!=='oneRight'||!result.settings.pairedChairs).map(([key,label])=>
+              t(key==='one'&&!result.settings.pairedChairs?'arcOneLeft':label)+' '+pretty(result.settings[key].width,0)
               +' × '+pretty(result.settings[key].depth,0)+' mm').join(' · '):'';
             roomResult.textContent=[message,area,sizes].filter(Boolean).join(' · ');
             if(result.fits&&result.kind!=='current'){
@@ -1794,14 +1800,16 @@
             ['width','depth','radius'].map(name=>[name,fields[name].input.valueAsNumber]))]));
           return {...unit,scope:selectScope.input.value,seatHeight:seat.input.valueAsNumber,backHeight:back.input.valueAsNumber,
             seatFoam:foam.input.valueAsNumber,roomGap:gap.input.valueAsNumber,layoutRotation:Number(orientation.input.value),
-            pillows:Number(pillows.input.value),
+            pillows:Number(pillows.input.value),pairedChairs:chairs.input.value==='paired',
             fabric:fabric.input.value,finish:wood.input.value};
         }
         function draw(){
           cancelAnimationFrame(redraw);redraw=0;
           clearRoomFit();
-          for(const [key,unit] of groups)unit.group.hidden=selectScope.input.value!=='suite'&&selectScope.input.value!==key;
-          gap.label.hidden=orientation.label.hidden=fitRoom.hidden=selectScope.input.value!=='suite';
+          const full=selectScope.input.value==='suite',separate=full&&chairs.input.value==='independent';
+          for(const [key,unit] of groups)unit.group.hidden=!full&&selectScope.input.value!==key||key==='oneRight'&&!separate;
+          groups.get('one').summary.textContent=t(separate?'arcOneLeft':'arcOne');
+          gap.label.hidden=chairs.label.hidden=orientation.label.hidden=fitRoom.hidden=!full;
           try{
             model=buildCurvedSuite(core,t,settings());
             const {polygons:outlines}=curvedFloorPlan(core,model.outlineParts);
@@ -1874,8 +1882,9 @@
           for(const [kind,label] of kinds){
             const unit=captured.units[kind];
             if(!unit)continue;
-            const count=kind==='one'&&values.scope==='suite'?2:1;
-            summary.push(t(label)+' × '+pretty(count,0)+' · '+measurements(pretty(unit.width,0)+' × '+pretty(unit.depth,0)+' mm')+' · '
+            const count=kind==='one'&&values.scope==='suite'&&values.pairedChairs?2:1;
+            summary.push(t(kind==='one'&&captured.units.oneRight?'arcOneLeft':label)+' × '+pretty(count,0)+' · '
+              +measurements(pretty(unit.width,0)+' × '+pretty(unit.depth,0)+' mm')+' · '
               +t('arcRadius')+' '+pretty(unit.radius,0));
           }
           summary.push(t('arcSeatHeight')+' '+pretty(values.seatHeight,0)+' · '+t('arcBackHeight')+' '+pretty(values.backHeight,0));
@@ -1921,6 +1930,9 @@
           if(!event.target.matches('[data-cad-field]'))return;
           if(event.target===selectScope.input){
             if(groups.has(selectScope.input.value))groups.get(selectScope.input.value).group.open=true;
+            draw();
+          }else if(event.target===chairs.input){
+            if(chairs.input.value==='independent')groups.get('oneRight').group.open=true;
             draw();
           }else if(!redraw)redraw=requestAnimationFrame(draw);
         });

@@ -2,13 +2,14 @@ export const curvedSuiteDefaults=Object.freeze({
   three:Object.freeze({width:2840,depth:1280,radius:2650}),
   two:Object.freeze({width:1940,depth:1080,radius:2150}),
   one:Object.freeze({width:1040,depth:970,radius:970}),
+  oneRight:Object.freeze({width:1040,depth:970,radius:970}),
   seatHeight:435,backHeight:365,seatFoam:125,pillows:2,roomGap:750,layoutRotation:0,
-  fabric:'soft',finish:'turkish-walnut',scope:'suite'
+  fabric:'soft',finish:'turkish-walnut',scope:'suite',pairedChairs:true
 });
 
 const swatches={soft:'#c7a78d',woven:'#88958a',boucle:'#dfd4bf'};
 const finishKeys=new Set(['oak','turkish-walnut','american-walnut']);
-const unitKinds=[['three',3],['two',2],['one',1]];
+const unitKinds=[['three',3],['two',2],['one',1],['oneRight',1]];
 const deg=Math.PI/180;
 
 function bounded(value,min,max){
@@ -80,16 +81,20 @@ function makeUnit(core,t,dimensions,settings){
 }
 
 function curvedLayout(input){
-  const {seatHeight,backHeight,seatFoam,pillows,roomGap,fabric,finish,scope,layoutRotation=0}=input;
+  const {seatHeight,backHeight,seatFoam,pillows,roomGap,fabric,finish,scope,layoutRotation=0,pairedChairs=true}=input;
   bounded(seatHeight,370,550);bounded(backHeight,240,570);bounded(seatFoam,80,170);bounded(roomGap,250,1600);
   if(!Number.isInteger(pillows)||pillows<0||pillows>4||!Object.hasOwn(swatches,fabric)||!finishKeys.has(finish)||
-     !['suite','three','two','one'].includes(scope)||![0,90].includes(layoutRotation))throw Error('arcInvalidDimensions');
-  const used=scope==='suite'?unitKinds:unitKinds.filter(([kind])=>kind===scope);
+     !['suite','three','two','one'].includes(scope)||![0,90].includes(layoutRotation)||typeof pairedChairs!=='boolean')
+    throw Error('arcInvalidDimensions');
+  const used=scope==='suite'?unitKinds.filter(([kind])=>!pairedChairs||kind!=='oneRight'):unitKinds.filter(([kind])=>kind===scope);
   const units=Object.fromEntries(used.map(([kind,seats])=>[kind,unitDimensions(input[kind],seats)]));
-  const aisle=scope==='suite'?Math.max(1600,units.one.width+roomGap*1.6):0;
-  const sides=scope==='suite'?units.three.width/2+roomGap+units.one.depth*.12:0;
-  const layout=scope==='suite'?[['three',0,0,0],['two',0,-aisle,180],['one',-sides,-aisle/2,90],['one',sides,-aisle/2,-90]]:[[scope,0,0,0]];
-  return {units,layout:scope==='suite'&&layoutRotation===90?layout.map(([kind,x,y,yaw])=>
+  if(scope!=='suite')return {units,layout:[[scope,0,0,0]]};
+  const second=pairedChairs?'one':'oneRight';
+  const aisle=Math.max(1600,Math.max(units.one.width,units[second].width)+roomGap*1.6);
+  const center=Math.max(units.three.width,units.two.width)/2+roomGap;
+  const layout=[['three',0,0,0],['two',0,-aisle,180],
+    ['one',-(center+units.one.depth*.12),-aisle/2,90],[second,center+units[second].depth*.12,-aisle/2,-90]];
+  return {units,layout:layoutRotation===90?layout.map(([kind,x,y,yaw])=>
     [kind,-y,x,yaw===180?-90:yaw+90]):layout};
 }
 
@@ -112,7 +117,7 @@ export function buildCurvedSuite(core,t,input=curvedSuiteDefaults){
   layout.forEach(([kind,x,y,yaw],index)=>{
     const dimensions=units[kind],unit=makeUnit(core,t,dimensions,input);
     const co=Math.cos(yaw*deg),si=Math.sin(yaw*deg);
-    const name=t({three:'arcThree',two:'arcTwo',one:'arcOne'}[kind]);
+    const name=t({three:'arcThree',two:'arcTwo',one:units.oneRight?'arcOneLeft':'arcOne',oneRight:'arcOneRight'}[kind]);
     for(const part of unit){
       const [u,v,z]=part.pose.origin,local=u-dimensions.width/2;
       const pose={origin:[x+local*co-v*si,y+local*si+v*co,z],rotation:[...part.pose.rotation.slice(0,2),yaw]};
@@ -161,9 +166,9 @@ export function recommendCurvedRoomFit(settings,room){
   if(settings.scope!=='suite')throw Error('arcInvalidDimensions');
   const original=curvedLayout(settings),orientation=settings.layoutRotation??0;
   const scaled=(factor,gap)=>{
-    const dimensions=Object.fromEntries(unitKinds.map(([kind,seats])=>{
+    const dimensions=Object.fromEntries(Object.entries(original.units).map(([kind,current])=>{
       if(factor===1)return [kind,settings[kind]];
-      const current=original.units[kind],width=Math.max(630*seats,Math.floor(current.width*factor));
+      const width=Math.max(630*current.seats,Math.floor(current.width*factor));
       const half=width/2;
       const minRise=24000-Math.sqrt(24000**2-half**2);
       const maxRise=Math.min(2000-Math.max(660,current.radialDepth*factor),(half+70)-Math.sqrt((half+70)**2-half**2));

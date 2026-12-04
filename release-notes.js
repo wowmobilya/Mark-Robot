@@ -548,6 +548,22 @@
     ['The dashboard loads drawing tools when you open CAD. You can retry if the first load fails.','تحمّل لوحة التحكم أدوات الرسم عند فتح كاد، ويمكنك إعادة المحاولة إذا انقطع التحميل.','Çizim araçları CAD açıldığında yüklenir. Yükleme başarısız olursa yeniden deneyebilirsiniz.','Les outils de dessin se chargent à l’ouverture de la CAO. Vous pouvez réessayer en cas d’échec.','Инструменты загружаются при открытии CAD. При сбое загрузку можно повторить.']
   ];
   const releases={
+    '481':{
+      main:{
+        intro:['Size the two lounge chairs independently.','اضبط مقاس كل كرسي مفرد على حدة.','İki tekli koltuğu ayrı ölçülendirin.','Réglez indépendamment les deux fauteuils.','Настройте размеры двух кресел независимо.'],
+        entries:[
+          ['Separate lounge-chair dimensions','مقاسات مستقلة للكرسيين المفردين','Tekli koltuklar için ayrı ölçüler','Dimensions distinctes pour les fauteuils','Отдельные размеры кресел'],
+          ['Keep a matching pair or edit each chair’s width, depth and curve. Room fit uses the dimensions you set.','اختر مقاساً موحّداً أو عدّل العرض والعمق والقوس لكل كرسي. يستخدم اقتراح الغرفة المقاسات التي ضبطتها.','Aynı ölçüleri kullanın ya da her koltuğun enini, derinliğini ve kavisini düzenleyin. Oda hesabı seçilen ölçüleri kullanır.','Gardez deux tailles identiques ou ajustez la largeur, la profondeur et le galbe de chaque fauteuil. La pièce est évaluée selon ces mesures.','Сохраните одинаковые размеры или задайте ширину, глубину и изгиб каждого кресла. Расчёт комнаты учитывает ваши размеры.']
+        ]
+      },
+      admin:{
+        intro:['More control over the curved suite dimensions.','تحكّم أوسع بمقاسات طقم الكنب المنحني.','Kavisli takımın ölçülerinde daha fazla kontrol.','Davantage de contrôle sur les dimensions de l’ensemble courbe.','Больше настроек размеров изогнутого комплекта.'],
+        entries:[
+          ['Two separately sized chairs','مقاس لكل كرسي مفرد','Ayrı ölçülü iki tekli koltuk','Deux fauteuils réglables séparément','Два кресла с отдельными размерами'],
+          ['Models and workshop files include each chair’s selected dimensions.','يتضمن النموذج وملفات الورشة المقاسات المختارة لكل كرسي.','Model ve atölye dosyaları her koltuğun seçilen ölçülerini içerir.','Le modèle et les fichiers d’atelier reprennent les dimensions choisies de chaque fauteuil.','Модель и файлы мастерской включают выбранные размеры каждого кресла.']
+        ]
+      }
+    },
     '480':{
       main:{
         intro:['A lighter start outside the CAD workspace.','بداية أخف عند الدخول إلى التطبيق.','CAD dışında daha hafif başlangıç.','Un démarrage allégé hors de l’espace CAO.','Более лёгкий старт вне рабочей области САПР.'],

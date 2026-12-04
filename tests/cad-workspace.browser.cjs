@@ -2753,6 +2753,30 @@ test('Arabic curved suite proposes room fit and changes dimensions only after ap
   assert.ok(await dialog.evaluate(node=>node.scrollWidth<=node.clientWidth+1));
 });
 
+test('curved suite lets the two lounge chairs have different sizes without changing the standalone chair',async t=>{
+  const p=await fixture(t,{width:320,height:700,language:'ar',canvasRoute:true,drawerOpen:false});
+  await p.locator('.cad-category-card[data-cad-category=sofa]').click();
+  await btn(p,'arcSuite').click();
+  const dialog=p.locator('.cad-arc-workspace[open]'),second=dialog.locator('[data-arc-unit=oneRight]');
+  await second.waitFor({state:'attached'});
+  assert.equal(await second.isVisible(),false);
+  await field(p,'arcChairSizes').selectOption('independent');
+  assert.equal(await second.isVisible(),true);
+  await field(p,'arc-oneRight-width').fill('1200');
+  await second.locator('[data-arc-fit=oneRight]').click();
+  const core=require('../cad-core');
+  const [separate]=await Promise.all([p.waitForEvent('download'),btn(dialog,'arcSaveModel').click()]);
+  const drawing=core.parseProject(await require('node:fs/promises').readFile(await separate.path(),'utf8'));
+  const names=drawing.parts.filter(part=>part.id.endsWith('-base')).map(part=>part.furnitureUnit.name);
+  assert.deepEqual(names.slice(-2),['الكرسي المفرد الأول','الكرسي المفرد الثاني']);
+  const bases=drawing.parts.filter(part=>part.id.endsWith('-base')).slice(-2);
+  assert.ok(core.size(bases[1]).width-core.size(bases[0]).width>150);
+  await field(p,'arcScope').selectOption('one');
+  assert.equal(await second.isVisible(),false);
+  assert.equal(await field(p,'arc-one-width').inputValue(),'1040');
+  assert.ok(await dialog.evaluate(node=>node.scrollWidth<=node.clientWidth+1));
+});
+
 test('curved suite workshop booklet downloads the edited dimensions, plan, foam list and sewing notes',async t=>{
   const p=await fixture(t,{width:390,height:844,language:'ar',canvasRoute:true,drawerOpen:false});
   for(const name of ['modules/cad/model-booklet.mjs','modules/gallery/exports.js','modules/files/core.js']){
