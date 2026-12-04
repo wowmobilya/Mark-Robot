@@ -9,6 +9,7 @@ from http.server import SimpleHTTPRequestHandler,ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
 import catalog_render
+import glb_catalog
 import cad_references
 import shutil
 import workshop_push
@@ -20,6 +21,7 @@ from engine import export as cad
 from engine.ocp_writer import step as verified_step
 from design_tools import render_svg
 from local_brief import interpret_brief
+import photo_shape
 from hardware import list_hardware,save_hardware
 from local_classifier import classify_image
 from local_qwen import endpoint as qwen_endpoint, photo_review
@@ -132,8 +134,8 @@ class Handler(SimpleHTTPRequestHandler):
     def translate_path(self,path):
         local=super().translate_path(path)
         relative=Path(local).relative_to(APP/"web")
-        if relative.parts[:2]==("vendor","pdfjs"):
-            root=(APP.parent/"vendor"/"pdfjs").resolve()
+        if len(relative.parts)>=2 and relative.parts[0]=="vendor" and relative.parts[1] in {"pdfjs","opencv-4.10"}:
+            root=(APP.parent/"vendor"/relative.parts[1]).resolve()
             candidate=(root.joinpath(*relative.parts[2:])).resolve()
             if candidate.is_relative_to(root):return str(candidate)
         return local
@@ -170,6 +172,7 @@ class Handler(SimpleHTTPRequestHandler):
         if not path.startswith("/api/"):return super().do_GET()
         parts=path.strip("/").split("/")
         if parts==["api","local-inference"]:return self.reply({"qwen_configured":bool(qwen_endpoint())})
+        if parts==["api","photo-shape"]:return self.reply({"available":photo_shape.available(),"engine":"TripoSR"})
         if parts[:2]==["api","cad-references"]:
             entries=cad_references.catalog(DATA)
             if len(parts)==2:return self.reply({"items":[{k:v for k,v in row.items() if k!="file"} for row in entries]})
@@ -195,7 +198,7 @@ class Handler(SimpleHTTPRequestHandler):
                 found=catalog_render.status(parts[2],DATA) if len(parts)==3 else None
                 return self.reply({"job":found} if found else {"error":"Unknown render"},code=200 if found else 404)
             except ValueError as e:return self.reply({"error":str(e)},code=400)
-        if parts==["api","catalog-renderer"]:return self.reply({"available":bool(catalog_render.executable()),"turntable":True})
+        if parts==["api","catalog-renderer"]:return self.reply({"available":bool(catalog_render.executable()),"turntable":True,"glb":True})
         if parts==["api","hardware"]:return self.reply({"items":list_hardware(DB,OWNER)})
         if parts==["api","examples"]:return self.reply({"examples":examples()})
         if parts==["api","jobs"]:return self.reply({"jobs":jobs()})
@@ -210,6 +213,23 @@ class Handler(SimpleHTTPRequestHandler):
         try:
             path=urlsplit(self.path).path
             n=int(self.headers.get("Content-Length","0"))
+            if path=="/api/glb-catalog":
+                expected="http://"+self.headers.get("Host","")
+                if self.headers.get("Origin")!=expected or self.headers.get("X-Mark-Workshop")!="glb-render":
+                    return self.reply({"error":"Invalid render origin"},code=403)
+                if self.headers.get_content_type()!="model/gltf-binary":
+                    return self.reply({"error":"GLB content required"},code=415)
+                self.connection.settimeout(30)
+                return self.reply(glb_catalog.render(self.rfile,n,catalog_render.executable()),"image/jpeg")
+            if path=="/api/photo-shape":
+                if self.headers.get_content_type()!="image/png":
+                    return self.reply({"error":"أرسل قصّ الصورة بصيغة PNG."},code=415)
+                if not 0<n<=photo_shape.MAX_IMAGE_BYTES:return self.reply({"error":"تجاوزت الصورة الحد المسموح."},code=413)
+                try:
+                    width=float(self.headers.get("X-Mark-Width-Cm",""))
+                    return self.reply(photo_shape.reconstruct(self.rfile.read(n),width),"model/gltf-binary")
+                except BlockingIOError as e:return self.reply({"error":str(e)},code=429)
+                except RuntimeError:return self.reply({"error":"محرك التقدير المحلي غير متاح لهذه الصورة."},code=503)
             if path=="/api/photo-vision" and n>20*1024*1024:
                 raise VisionError("image_too_large",413,"الحد الأقصى للصور المرفوعة هو 20 ميبيبايت.")
             if path=="/api/photo-vision" and n<=0:
@@ -258,6 +278,7 @@ class Handler(SimpleHTTPRequestHandler):
                 with tempfile.TemporaryDirectory() as d:
                     f=Path(d)/"result.zip";cad.export_bundle(body,f);return self.reply(f.read_bytes(),"application/zip")
             return self.reply({"error":"Unknown route"},code=404)
+        except glb_catalog.RenderError as e:return self.reply({"error":str(e)},code=e.status)
         except VisionError as e:return self.reply({"error":str(e),"code":e.code},code=e.status)
         except (ValueError,KeyError,IndexError,TypeError) as e:return self.reply({"error":str(e)[:300]},code=400)
         except Exception:return self.reply({"error":"تعذر إكمال العملية"},code=500)

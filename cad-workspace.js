@@ -1138,7 +1138,7 @@
         const typed=request.input.value;
         results.replaceChildren();read.hidden=true;voiceStatus.textContent='';
         try{
-          const {resolveDesignCommand}=await import(new URL('cad-design-command.mjs?v=437',scriptBase));
+          const {resolveDesignCommand}=await import(new URL('cad-design-command.mjs?v=497',scriptBase));
           if(!panel.isConnected||!dialog.open||request.input.value!==typed||!guard())return;
           const choices=resolveDesignCommand(typed,group);
           status.textContent=choices.length?t('designReview'):t('designUnmatched');
@@ -2034,7 +2034,7 @@
       const dialog=el('dialog','cad-sheet-dialog cad-sofa-set'),heading=el('h3','',t('sofaSet'));
       heading.id=prefix+'-sofa-set-title';dialog.setAttribute('aria-labelledby',heading.id);
       const preset=field('setPreset',undefined,'select'),layout=field('setLayout',undefined,'select'),gap=field('setGap',600,'number');
-      for(const key of ['3321','4321'])preset.input.append(option(key,[...key].join(' + ')));
+      for(const key of core.sofaSetPresets)preset.input.append(option(key,key==='1'?t('bergere'):[...key].join(' + ')));
       const arrangements={facing:'setFacing',line:'setLine',cornerLeft:'setCornerLeft',cornerRight:'setCornerRight',horseshoe:'setHorseshoe'};
       for(const [key,label] of Object.entries(arrangements))layout.input.append(option(key,t(label)));
       const settings=el('div','cad-sheet-settings'),rows=el('div');settings.append(preset.label,layout.label,gap.label);
@@ -2044,10 +2044,10 @@
         const name=field('unitName',t('sofaUnit')+' '+(index+1)),width=field('sofaWidth',widthFor(seats),'number'),
           depth=field('sofaDepth',seats===1?800:880,'number'),back=field('backCushionHeight',420,'number');
         name.input.maxLength=80;group.append(legend,grid);grid.append(name.label,width.label,depth.label,back.label);rows.append(group);
-        return {name,width,depth,back,legend,seats};
+        return {name,width,depth,back,legend,seats,group};
       });
       const read=()=>({preset:preset.input.value,layout:layout.input.value,gap:gap.input.valueAsNumber,
-        units:units.map(({name,width,depth,back})=>({name:name.input.value.trim(),width:width.input.valueAsNumber,
+        units:units.slice(0,preset.input.value.length).map(({name,width,depth,back})=>({name:name.input.value.trim(),width:width.input.valueAsNumber,
           depth:depth.input.valueAsNumber,backCushionHeight:back.input.valueAsNumber}))});
       const drawing=svg('svg',{role:'img','aria-label':t('setLayout'),'data-set-preview':'',width:'100%',height:'144'});
       const status=el('output','cad-status'),actions=el('div','cad-photo-actions');status.setAttribute('aria-live','polite');
@@ -2056,8 +2056,14 @@
         drawing.replaceChildren();
         const counts=[...preset.input.value].map(Number);
         units.forEach((unit,i)=>{
-          if(unit.seats!==counts[i]&&unit.width.input.valueAsNumber===widthFor(unit.seats))unit.width.input.value=widthFor(counts[i]);
-          unit.seats=counts[i];unit.legend.textContent=(i+1)+' · '+t('sofaSeats')+' '+counts[i];
+          unit.group.hidden=i>=counts.length;
+          unit.group.disabled=unit.group.hidden;
+          if(unit.group.hidden)return;
+          if(unit.seats!==counts[i]){
+            if(unit.width.input.valueAsNumber===widthFor(unit.seats))unit.width.input.value=widthFor(counts[i]);
+            if(unit.depth.input.valueAsNumber===(unit.seats===1?800:880))unit.depth.input.value=counts[i]===1?800:880;
+          }
+          unit.seats=counts[i];unit.legend.textContent=(i+1)+' · '+(counts[i]===1?t('bergere'):t('sofaSeats')+' '+counts[i]);
         });
         try{
           const spec=read(),pieces=core.template('sofaSet',t,spec),bounds=[Infinity,Infinity,-Infinity,-Infinity];

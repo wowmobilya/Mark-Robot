@@ -3952,3 +3952,23 @@ test('Milano curved study inserts editable preview geometry at the stated design
   assert.deepEqual(core.size(parts[1]),{width:2400,height:1050});
   assert.equal(parts[0].webbing.width,70);
 });
+test('sofa set presets resize editable unit rows, preserve custom dimensions and insert one matching chair',async t=>{
+  const p=await fixture(t,{width:390,height:844});
+  await openSeatingFamily(p,'sofaSet');
+  const dialog=p.locator('.cad-sofa-set[open]'),preset=dialog.locator('[data-cad-field=setPreset]');
+  for(const key of ['221','2211','3311','331','321','3211','1']){
+    await preset.selectOption(key);
+    assert.equal(await dialog.locator('[data-cad-field=unitName]:visible').count(),key.length);
+    assert.equal(await dialog.locator('[data-set-preview] rect').count(),[...key].reduce((n,s)=>n+Number(s),0));
+  }
+  await dialog.locator('[data-cad-field=unitName]:visible').fill('My armchair');
+  await dialog.locator('[data-cad-field=sofaWidth]:visible').fill('950');
+  await preset.selectOption('3211');
+  await preset.selectOption('1');
+  assert.equal(await dialog.locator('[data-cad-field=sofaWidth]:visible').inputValue(),'950');
+  await dialog.locator('[data-cad-action=apply]').click();
+  await p.locator('.cad-orbit-surface').first().waitFor({state:'attached'});
+  const [file]=await Promise.all([p.waitForEvent('download'),btn(p,'save').click()]);
+  const data=JSON.parse(await require('node:fs/promises').readFile(await file.path(),'utf8'));
+  assert.ok(data.parts.length>1);assert.ok(data.parts.every(part=>part.furnitureUnit.name==='My armchair'&&part.furnitureUnit.seats===1));
+});

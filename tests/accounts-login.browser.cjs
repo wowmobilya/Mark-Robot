@@ -616,7 +616,17 @@ test('company directory finds late destinations and keeps local employee module 
   });
   assert.deepEqual(await page.locator('#wf-nav-main [data-wf-section]').evaluateAll(groups=>groups.map(g=>g.dataset.wfSection)),['home','sales','catalog','production','finance','team','settings']);
   assert.equal(await page.locator('#wf-nav-main .nav-item').evaluateAll(items=>items.every(item=>item.closest('[data-wf-section]'))),true);
-  await toggle.click();await field.fill('drafting');
+  await toggle.click();
+  const scope=page.locator('#wfSearchDialog .wf-search-scope');
+  await scope.selectOption('production');
+  assert.deepEqual(await results.locator('.wf-result-section').allTextContents().then(values=>[...new Set(values)]),['Design and production']);
+  await field.fill('عرض تصميمي في الغرفة');
+  assert.equal(await results.locator('button[data-page="mark-designer"]').count(),1);
+  await field.fill('');await field.press('ArrowDown');await page.keyboard.press('End');
+  assert.equal(await results.locator('button:not(:disabled)').last().evaluate(el=>el===document.activeElement),true);
+  await page.keyboard.press('Home');
+  assert.equal(await results.locator('button:not(:disabled)').first().evaluate(el=>el===document.activeElement),true);
+  await scope.selectOption('');await field.fill('drafting');
   assert.equal(await results.locator('button').count(),1);
   assert.equal(await results.locator('.wf-result-section').innerText(),'Design and production');
   await field.fill('no-such-page-390');assert.equal(await results.getByRole('button').count(),0);
@@ -634,11 +644,19 @@ test('company directory finds late destinations and keeps local employee module 
   await page.evaluate(()=>{setLang('en');wfSetSidebarCollapsed(false);});
   await page.waitForFunction(()=>document.querySelector('[data-wf-module-route="files"]').dataset.wfNavUnavailable==='true');
   assert.equal(await page.evaluate(()=>WFAccountAccess.can('files.view')),true);
-  await toggle.click();await field.fill('documents');assert.equal(await results.getByRole('button').count(),0);
+  await toggle.click();assert.equal(await scope.locator('option[value="production"]').count(),0);
+  await field.fill('documents');assert.equal(await results.getByRole('button').count(),0);
   await field.fill('drafting');assert.equal(await results.getByRole('button').count(),0);
   await field.fill('invoices');assert.equal(await results.getByRole('button').count(),1);
   await field.press('Enter');await page.waitForFunction(()=>document.querySelector('.page.active')?.id==='page-invoices'&&document.querySelector('#wfSearchDialog').hidden);
   assert.equal(await page.locator('[data-wf-section="production"]').isVisible(),false);
+  await page.setViewportSize({width:390,height:844});await page.evaluate(()=>{setLang('ar');window.toggleSidebar();});
+  await toggle.click();
+  assert.equal(await scope.getAttribute('aria-label'),'تصفية حسب القسم');
+  const dimensions=await scope.boundingBox();
+  if(dimensions){assert.ok(dimensions.height>=44);assert.ok(dimensions.x>=0&&dimensions.x+dimensions.width<=391);}
+  assert.equal(await scope.locator('option[value="production"]').count(),0);
+  await field.press('Escape');assert.equal(await scope.locator('option').count(),0);
 });
 
 test('an unavailable optional Drive configuration does not block employee sign-in and is usable when it arrives',async t=>{

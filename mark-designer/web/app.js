@@ -16,7 +16,13 @@ function armchairStockMaterial(){
   return $("material").value==="MDF"&&!DesignerLearning.protectedField("material") ? armchairWords("wood") : $("material").value;
 }
 function parameters(){
-  return Object.fromEntries(["family","shape","name","material","joint","width","depth","height","thickness","count"].map(k=>[k,$(k).type==="number"?$(k).valueAsNumber:$(k).value]));
+  const p=Object.fromEntries(["family","shape","name","material","joint","width","depth","height","thickness","count"].map(k=>[k,$(k).type==="number"?$(k).valueAsNumber:$(k).value]));
+  if(p.family==="sofa_frame" && window.MarkSofaProject){
+    const curve=MarkSofaProject.activeCurve(), support=MarkSofaProject.activeSupport();
+    if(curve)p.sofaCurve=curve;
+    if(support!=="board")p.seatSupport=support;
+  }
+  return p;
 }
 const rect=(w,d)=>[[0,0],[w,0],[w,d],[0,d]];
 function outline(w,d,shape){
@@ -36,6 +42,10 @@ function geometry(p){
   let {width:w,depth:d,height:h,thickness:t}=p;
   if(![w,d,h,t].every(v=>Number.isFinite(v)&&v>0)) throw Error("أدخل مقاسات موجبة لكل الأبعاد.");
   if(p.family==="photo_panel")return [];
+  if(p.family==="sofa_frame" && (p.sofaCurve||p.seatSupport)){
+    const wood=p.sofaCurve?MarkSofaProject.curvedFrame(p):makeCaseParts(p.family,w,d,h,t);
+    return MarkSofaProject.supportFrame(wood,p);
+  }
   if(p.shape==="round"&&w!==d) throw Error("للسطح الدائري، أدخل القطر نفسه في العرض والعمق.");
   if(specialFurniture[p.family]&&!specialFurniture[p.family].table)return makeCaseParts(p.family,w,d,h,t);
   const n=p.family==="nested_tables"?p.count:1;
@@ -77,6 +87,11 @@ function model(){
   if(!p.name.trim()) throw Error("أدخل اسم الموديل.");
   const spec={...(window.MarkCollectionLayout?.metadata(p,customParts)||{}),...(photoMeasurement?{photoMeasurement}:{}),name:p.name.trim(),inspiration:window.designerInspirationCredit||null,cnc:MarkDesignerCNC.settings(),parts:customParts||geometry(p),assembly:$("steps").value.split(/\n+/).map(s=>s.trim()).filter(Boolean),material:p.material,parameters:p,hardware:selectedHardware()};
   if(window.MarkJoineryGuide) spec.joineryGuide=window.MarkJoineryGuide.build(spec,window.DesignerLanguage?.current?.()||"ar");
+  if(p.family==="sofa_frame" && window.MarkSofaProject){
+    const sheet=MarkSofaProject.measurements();
+    if(sheet)spec.sofaMeasurements=sheet;
+    spec.sofaBuildUp=MarkSofaProject.buildUp(p);
+  }
   return spec;
 }
 function geometryWarnings(parts){
@@ -431,6 +446,9 @@ $("applyBrief").onclick=async()=>{
   if(activeBrief){activeBrief.cancel();return;}
   const fromDictation=$("applyBrief").dataset.voicePreview==="true";
   const text=$("brief").value.trim();if(!text){$("briefStatus").textContent="اكتب وصف الموديل أولاً.";return;}
+  if(window.MarkSofaProject?.suggestSet(text)){
+    $("modelTool").click();$("briefStatus").textContent="افتح رابط عرض الطقم في مشروع الكنبة لمراجعة ترتيبه.";return;
+  }
   const normalized=DesignerLanguage.normalize(text);
   const localBrief=window.DesignerOfflineTools?.brief(normalized);
   if(localBrief&&!localBrief.family&&!localBrief.material&&!localBrief.shape&&!localBrief.assembly.length&&!Object.keys(localBrief.dimensions_mm).length){
@@ -454,6 +472,10 @@ $("applyBrief").onclick=async()=>{
     const p=await(await api("brief",{...jsonPost({text:normalized}),signal:controller.signal})).json();
     if(controller.signal.aborted||activeBrief!==active)return;
       if(!draftVersion()||baselineParts!==customParts||geometryFields.map(k=>$(k).value).join("|")!==baselineFields||$("brief").value.trim()!==text){active.cancel();return;}
+    if(p.family==="sofa_frame" && window.MarkSofaProject && /هلال|منحن|قوس|crescent|curved|arc sofa/i.test(text)){
+      const message=MarkSofaProject.propose(text,p);
+      $("modelTool").click();$("briefStatus").textContent=message;activityEnd(activity,message);active.shared?.end(message);return;
+    }
             if(!p.family && !p.material && !p.shape && !(p.assembly||[]).length && !Object.keys(p.dimensions_mm||{}).length){
         const message="حدّد نوع الأثاث أو القطعة المطلوبة وأبعادها مع وحدة القياس، أو أضف صورة مرجعية.";
         $("briefStatus").textContent=message;activityEnd(activity,message);active.shared?.end(message);return;

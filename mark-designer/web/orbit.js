@@ -110,15 +110,24 @@ function orbitFinish(material,colorHex){
   const name=String(material||"").toLowerCase().replaceAll("-","_");
   const wood=(kind,color,period)=>({kind,color,period});
   const tinted=/^#[0-9a-f]{6}$/i.test(colorHex)?[1,3,5].map(i=>parseInt(colorHex.slice(i,i+2),16)/255):null;
+  const stock={
+    beech:["beech",[.77,.57,.43],[650,310]],ash:["ash",[.78,.69,.54],[770,330]],
+    maple:["maple",[.86,.75,.58],[590,270]],smoked_oak:["smoked_oak",[.35,.265,.19],[790,330]],
+    linen:["linen",[.80,.74,.63],[82,78]],boucle:["boucle",[.82,.79,.71],[115,115]],
+    chenille:["chenille",[.65,.48,.40],[85,66]],velvet:["velvet",[.36,.48,.43],[70,90]],
+    twill:["twill",[.44,.49,.51],[92,92]],microfiber:["microfiber",[.62,.54,.47],[58,58]]
+  };
+  const preset=Object.hasOwn(stock,name)&&stock[name];
+  if(preset)return wood(preset[0],tinted||preset[1],preset[2]);
   if(name==="upholstery")return wood("upholstery",tinted||[.49,.63,.63],[74,74]);
   if(name==="foam")return wood("foam",tinted||[.85,.86,.65],[85,85]);
   if(/burgundy|rosso|bordeaux|عنابي/.test(name)||(/marble/.test(name)&&tinted&&tinted[0]>1.32*tinted[1]))return wood("burgundy_marble",tinted||[.42,.12,.15],[810,620]);
   if(/travert|تراف|تراڤ/.test(name))return wood("travertine",[.82,.76,.65],[700,430]);
   if(/marble|mermer|رخام/.test(name))return wood("marble",[.88,.89,.88],[760,700]);
-  if(/turkish_walnut|turkish walnut|türk.*ceviz|جوز.*تركي/.test(name))return wood("turkish_walnut",[.54,.36,.22],[890,340]);
-  if(/plywood|kontrplak|contreplaqu|фанер|كونتر|ابلكاش|رقائقي/.test(name))return wood("birch_plywood",[.83,.72,.53],[650,300]);
-  if(/oak|بلوط|meşe/.test(name))return wood("oak",[.72,.55,.36],[800,330]);
-  if(/walnut|جوز|ceviz|noyer|орех/.test(name))return wood("american_walnut",[.45,.30,.21],[980,390]);
+  if(/turkish_walnut|turkish walnut|türk.*ceviz|جوز.*تركي/.test(name))return wood("turkish_walnut",tinted||[.54,.36,.22],[890,340]);
+  if(/plywood|kontrplak|contreplaqu|фанер|كونتر|ابلكاش|رقائقي/.test(name))return wood("birch_plywood",tinted||[.83,.72,.53],[650,300]);
+  if(/oak|بلوط|meşe/.test(name))return wood("oak",tinted||[.72,.55,.36],[800,330]);
+  if(/walnut|جوز|ceviz|noyer|орех/.test(name))return wood("american_walnut",tinted||[.45,.30,.21],[980,390]);
   const hex=/^#[0-9a-f]{6}$/i;
   if(hex.test(name)||/mdf|paint|lacquer|دهان|أبيض|كريمي|أسود|رصاصي|cream|white|ivory|black|gr[ae]y/.test(name)){
     const value=hex.test(colorHex)?colorHex:name;
@@ -153,6 +162,18 @@ function orbitTexture(kind){
     }else if(kind==="birch_plywood"){
       const bend=y+.055*(noise(x,y,4,4)-.5);
       tone=.24*(noise(x,bend,3,34)-.5)+.13*(noise(x,bend,10,80)-.5);
+    }else if(kind==="beech"){
+      const ray=Math.max(0,noise(x,y,44,11)-.68);
+      tone=.19*(noise(x,y,4,56)-.5)-.59*ray+.11*(noise(x,y,16,73)-.5);
+    }else if(kind==="maple"){
+      const curl=y+.037*Math.sin(4*Math.PI*x)+.028*(noise(x,y,3,5)-.5);
+      tone=.14*(noise(x,curl,4,34)-.5)+.10*(noise(x,curl,6,78)-.5);
+    }else if(kind==="ash"){
+      const ring=y+.085*(noise(x,y,3,4)-.5);
+      tone=.32*(noise(x,ring,3,26)-.5)-.78*Math.max(0,noise(x,ring,13,72)-.59);
+    }else if(kind==="smoked_oak"){
+      const ray=y+.059*(noise(x,y,3,6)-.5);
+      tone=.39*(noise(x,ray,4,43)-.5)-.83*Math.max(0,noise(x,ray,20,82)-.60)+.13*(noise(x,y,46,12)-.5);
     }else if(kind==="oak"){
       const bent=y+.047*(noise(x,y,3,5)-.5);
       const pores=Math.max(0,noise(x,bent,22,88)-.56);
@@ -169,7 +190,15 @@ function orbitTexture(kind){
     }else if(kind==="travertine"){
       const bend=y+.068*(noise(x,y,5,4)-.5);
       tone=.48*(noise(x,bend,4,28)-.5)+.12*(noise(x,y,8,9)-.5)-.99*Math.max(0,noise(x,bend,59,95)-.66);
-    }else if(kind==="upholstery"){
+    }else if(kind==="boucle"){
+      tone=.55*(noise(x,y,42,44)-.5)+.24*Math.sin(2*Math.PI*(27*x+2*noise(x,y,15,16)))*Math.cos(2*Math.PI*26*y);
+    }else if(kind==="twill"){
+      tone=.19*Math.cos(2*Math.PI*27*(x+y))+.29*(random[index]-.5);
+    }else if(kind==="chenille"){
+      tone=.17*Math.cos(2*Math.PI*24*y)+.3*(noise(x,y,54,25)-.5);
+    }else if(kind==="velvet"||kind==="microfiber"){
+      tone=(kind==="velvet"?.26:.12)*(noise(x,y,8,17)-.5)+.23*(random[index]-.5);
+    }else if(kind==="upholstery"||kind==="linen"){
       const weave=Math.sin(2*Math.PI*32*x)*Math.cos(2*Math.PI*32*y);
       tone=.31*weave+.34*(random[index]-.5)+.16*(noise(x,y,11,9)-.5);
     }else if(kind==="foam")tone=.55*(random[index]-.5)+.08*(noise(x,y,33,29)-.5);
@@ -247,7 +276,7 @@ function orbitGPU(canvas){
     }
     gl.viewport(0,0,canvas.width,canvas.height);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
     const {basis,scale,explode}=camera;
-    gl.uniform3fv(un.center,mesh.center);gl.uniform1f(un.radius,mesh.radius);gl.uniform2fv(un.scale,scale);
+    gl.uniform3fv(un.center,camera.center||mesh.center);gl.uniform1f(un.radius,mesh.radius);gl.uniform2fv(un.scale,scale);
     for(const k of ["right","up","eye"])gl.uniform3fv(un[k],basis[k]);
     gl.uniform3fv(un.viewEye,basis.eye);gl.uniform1i(un.surface,0);
     for(const p of mesh.parts){
@@ -271,7 +300,7 @@ function orbitSoftware(canvas){
     const {basis,scale,explode}=camera,bytes=pixels.data,sx=scale[0]*width/(2*mesh.radius),sy=scale[1]*height/(2*mesh.radius);
     for(const part of mesh.parts){
       const color=part.finish||defaultColor,texture=orbitTexture(color.kind),kx=256/color.period[0],ky=256/color.period[1];
-      const shift=part.offset.map((v,i)=>v*explode-mesh.center[i]),v=part.vertices;
+      const shift=part.offset.map((v,i)=>v*explode-(camera.center||mesh.center)[i]),v=part.vertices;
       for(let i=0;i<v.length;i+=27){
         const pts=[];
         for(let j=i;j<i+27;j+=9){

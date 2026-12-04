@@ -2,7 +2,11 @@
   'use strict';
   const C=root.WFFileCore,H=root.WFChatCore;if(!C||!H)return;
   const {el,button,field,input,options}=C,title={en:'Mark Chat',ar:'مارك شات',tr:'Mark Sohbet',fr:'Discussion Mark',ru:'Чат Марка'};
+  const modelViewerUrl=new URL('../../mark-designer/web/model-preview.html?source=chat',document.currentScript?.src||new URL('/modules/chat/workspace.js',location.href));
+  const isModelAttachment=asset=>/\.glb$/i.test(asset?.name||'')&&['other','document','files'].includes(asset.kind);
   const words={...C.errors,
+    viewModel:['View 3D model','عرض التصميم ثلاثي الأبعاد','3B modeli görüntüle','Voir le modèle 3D','Посмотреть 3D-модель'],
+    modelUnavailable:['The model viewer could not open. You can download the file below.','تعذّر فتح عارض التصميم. يمكنك تنزيل الملف أدناه.','Model görüntüleyici açılamadı. Dosyayı aşağıdan indirebilirsiniz.','Impossible d’ouvrir la visionneuse. Vous pouvez télécharger le fichier ci-dessous.','Не удалось открыть просмотр модели. Файл можно скачать ниже.'],
     dockCalls:['Calls','المكالمات','Aramalar','Appels','Звонки'],
     dockMore:['More','المزيد','Diğer','Plus','Ещё'],
     nativeChat:['Open native chat','فتح الدردشة الأصلية','Yerel sohbeti aç','Ouvrir la discussion native','Открыть чат приложения'],
@@ -1386,8 +1390,10 @@
         if(m.asset){
           const kind=['image','video','audio','pdf'].includes(m.asset.kind)?m.asset.kind:'files';
           const symbol={image:'▧',video:'▶',audio:'◉',pdf:'▤',files:'▣'}[kind];
+          const action=t(isModelAttachment(m.asset)?'viewModel':'play');
           const fileButton=act(symbol+'  '+m.asset.name+' · '+C.humanBytes(m.asset.bytes,language),()=>openAsset(m),'wf-chat-file wf-chat-file-'+kind);
-          fileButton.setAttribute('aria-label',m.asset.name+' · '+t('play'));
+          if(isModelAttachment(m.asset))fileButton.append(el('small',action,'wf-chat-model-action'));
+          fileButton.setAttribute('aria-label',m.asset.name+' · '+action);
           const player=kind==='audio'?voiceNotes?.player(m):null;
           if(player){
             bubble.append(player);
@@ -1546,6 +1552,28 @@
         d.close();selected.clear();await refreshRooms();await loadFeed();
         }finally{send.disabled=false;}},'wf-collab-primary');body.append(field(t('rooms'),roomChoice),send);
     }
+    function showModelAttachment(d,body,file,allowed,signal){
+      const frame=el('iframe',null,'wf-chat-model-frame'),notice=el('p',t('loading'));
+      frame.title=t('viewModel');frame.referrerPolicy='no-referrer';
+      frame.allow='xr-spatial-tracking; fullscreen';
+      notice.setAttribute('role','status');
+      const unavailable=()=>{if(allowed())notice.textContent=t('modelUnavailable');};
+      const timeout=setTimeout(unavailable,15000);
+      const sendFile=event=>{
+        if(event.origin!==location.origin||event.source!==frame.contentWindow||event.data?.type!=='mark-model-preview-ready')return;
+        if(!allowed()||signal.aborted||document.hidden)return;
+        clearTimeout(timeout);
+        // The authorized bytes stay in this dialog. Storage handles never cross the frame boundary.
+        event.source.postMessage({type:'mark-model-preview-file',file},location.origin);
+        root.removeEventListener('message',sendFile);notice.remove();
+      };
+      root.addEventListener('message',sendFile);
+      signal.addEventListener('abort',()=>{
+        clearTimeout(timeout);root.removeEventListener('message',sendFile);frame.remove();
+      },{once:true});
+      frame.onerror=unavailable;frame.src=modelViewerUrl.href;
+      d.classList.add('wf-chat-model-dialog');body.append(notice,frame);
+    }
     async function openAsset(source){
       const ref=reference(source),initial=currentMessage(ref);if(!initial?.asset)return;
       const asset=initial.asset,{d,body}=dialog(asset.name);bindDialog(d,[ref]);
@@ -1553,23 +1581,35 @@
       const controller=new AbortController(),stop=()=>{controller.abort();d.close();};
       const visibility=()=>{if(document.hidden)stop();};document.addEventListener('visibilitychange',visibility);
       d.addEventListener('close',()=>{controller.abort();document.removeEventListener('visibilitychange',visibility);},{once:true});
-      const blob=await localAsset(initial,controller.signal);if(!allowed()||controller.signal.aborted)return;
+      const isModel=isModelAttachment(asset);
+      const loading=isModel?el('p',t('loading')):null;
+      if(loading){loading.setAttribute('role','status');body.append(loading);}
+      let blob;
+      try{blob=await localAsset(initial,controller.signal);}
+      catch(error){
+        if(!allowed()||controller.signal.aborted)return;
+        if(!isModel)throw error;
+        loading.textContent=t((error?.code||error?.message)==='ACCESS_DENIED'?'denied':'failed');return;
+      }
+      if(!allowed()||controller.signal.aborted)return;
+      loading?.remove();
       keepOpenedAsset(initial,blob);
       if(asset.kind==='pdf'&&root.WFPrivatePdf?.render){
         await root.WFPrivatePdf.render({container:body,blob,signal:controller.signal,lang:language,title:asset.name});
         if(!allowed()||controller.signal.aborted)return;
       }
-      const url=URL.createObjectURL(blob);let media;
-      d.addEventListener('close',()=>{if(media){media.removeAttribute('src');if(typeof media.load==='function')media.load();}URL.revokeObjectURL(url);},{once:true});
+      const file=new File([blob],asset.name,{type:blob.type});
+      if(isModel)showModelAttachment(d,body,file,allowed,controller.signal);
       const tag=({image:'img',video:'video',audio:'audio',pdf:root.WFPrivatePdf?.render?null:'iframe'})[asset.kind];
-      if(tag){media=el(tag,null,'wf-chat-media');media.referrerPolicy='no-referrer';
+      if(tag){const url=URL.createObjectURL(blob),media=el(tag,null,'wf-chat-media');media.referrerPolicy='no-referrer';
+        d.addEventListener('close',()=>{media.removeAttribute('src');if(typeof media.load==='function')media.load();URL.revokeObjectURL(url);},{once:true});
         if(tag==='img')media.alt=asset.name;else if(tag==='iframe'){media.setAttribute('sandbox','');media.title=asset.name;}else {media.controls=true;media.preload='metadata';}
         media.src=url;body.append(media);
         if(tag==='img'||tag==='video')body.append(act(t('fullscreen'),async()=>{if(!allowed())return;if(media.requestFullscreen)await media.requestFullscreen();else d.classList.toggle('expanded');}));
         if(tag==='audio'||tag==='video'){const speed=options(['0.75','1','1.25','1.5','2'].map(x=>[x,x+'×']),'1');speed.onchange=()=>{if(allowed())media.playbackRate=Number(speed.value);};body.append(field(t('speed'),speed));}
       }
       body.append(act(t('download'),()=>{if(allowed())C.save(blob,asset.name);}));
-      const file=new File([blob],asset.name,{type:blob.type});if(root.navigator.canShare?.({files:[file]}))body.append(act(t('share'),()=>{if(allowed())return root.navigator.share({files:[file]});}));
+      if(root.navigator.canShare?.({files:[file]}))body.append(act(t('share'),()=>{if(allowed())return root.navigator.share({files:[file]});}));
     }
     async function uploadFile(purpose,file,roomId,requestId=root.crypto.randomUUID()){
       if(!file?.size||file.size>C.maxBytes)throw Error('MEDIA_TOO_LARGE');

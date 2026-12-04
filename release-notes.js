@@ -571,6 +571,25 @@
     ]
   };
   const releases={
+    '497':{
+      main:{
+        intro:['Design, make and present a seating project.','صمّم طقم الجلوس وتابع تصنيعه واعرضه في الغرفة.','Oturma grubunu tasarlayın, üretimini izleyin ve odada gösterin.','Concevez un salon, suivez sa fabrication et visualisez-le dans la pièce.','Проектируйте мягкую мебель, следите за изготовлением и смотрите её в комнате.'],
+        entries:[
+          ['Curved seating workshop','ورشة الكنب المنحني','Kavisli koltuk atölyesi','Atelier de canapés courbes','Мастерская изогнутых диванов'],
+          ['Edit a curved sofa or matching armchair, follow the drawings by stage and check measured upholstery patterns.','عدّل الكنبة الهلالية أو البرجير، وتابع الرسم مرحلة بمرحلة وراجع قوالب التنجيد بحسب قياسات الورشة.','Kavisli kanepe veya berjeri düzenleyin, aşama çizimlerini ve döşeme kalıplarını inceleyin.','Modifiez le canapé courbe ou le fauteuil et vérifiez les étapes et les patrons mesurés.','Редактируйте диван или кресло и проверяйте чертежи этапов и выкройки по замерам.'],
+          ['Show the design in the room','اعرض التصميم في الغرفة','Tasarımı odada göster','Présenter dans la pièce','Показать в комнате'],
+          ['Preview GLB designs in Designer and Chat, zoom renders, play the turntable and try seating arrangements with optional furniture.','افتح مجسّمات GLB من ديزاينر وشات، وكبّر صورة الرندر وشغّل فيديو الدوران وجرّب تشكيلات الصالون وقطعها المكملة.','Designer ve Sohbet’te GLB açın, görseli yakınlaştırın, dönüş videosunu izleyin ve salon düzenlerini deneyin.','Ouvrez les GLB dans Designer ou Chat, zoomez le rendu, lisez la vidéo et essayez les compositions de salon.','Открывайте GLB в Designer и чате, увеличивайте рендер, смотрите видео и подбирайте мебель для гостиной.'],
+          ['Camera and workshop estimate','الكاميرا وتقدير الورشة','Kamera ve atölye tahmini','Caméra et estimation','Камера и оценка'],
+          ['Isolate each view, set a measured size and build a GLB. Estimate hours and cost from your workshop rates.','اعزل القطعة لكل زاوية وحدّد مقاسًا معلومًا وابنِ مجسّم GLB. احسب الوقت والتكلفة بأسعار ورشتك.','Her açıdan nesneyi ayırın, ölçüyü girin ve GLB oluşturun. Süreyi ve maliyeti kendi fiyatlarınızla hesaplayın.','Détourez chaque vue, réglez l’échelle et créez un GLB. Estimez le temps et les coûts avec vos tarifs.','Отделяйте предмет на каждом фото, укажите размер и создавайте GLB. Считайте стоимость по своим ставкам.'],
+          ['Materials and catalog','الخامات والكتالوج','Malzemeler ve katalog','Matériaux et catalogue','Материалы и каталог'],
+          ['Choose woods, upholstery fabrics and shades, then inspect the daylight linen sofa render.','اختر الأخشاب وأقمشة التنجيد ودرجاتها وعاين كنبة الكتان في كتالوج ضوء النهار.','Ahşap, döşemelik kumaş ve ton seçin. Keten kanepeyi gün ışığı kataloğunda inceleyin.','Choisissez bois, tissus et teintes et découvrez le canapé en lin dans le catalogue en lumière du jour.','Выберите дерево, ткань и оттенок и откройте дневной рендер льняного дивана.'],
+          ["Seat construction", "تصنيع المقعد", "Koltuk yapısı", "Construction de l’assise", "Конструкция сиденья"],
+          ["Choose suspension and mechanism, stack foam layers by thickness and density, and place back or accent cushions before rendering.", "اختر التعليق والميكانيزم، ورتّب طبقات الحشو بحسب السماكة والكثافة، واضبط عدد الوسائد ومواقعها قبل الرندر.", "Süspansiyonu ve mekanizmayı seçin. Sünger katlarını kalınlık ve yoğunluğa göre sıralayın ve minderleri yerleştirin.", "Choisissez suspension et mécanisme, superposez les mousses par épaisseur et densité et placez les coussins avant le rendu.", "Выберите подвеску и механизм, задайте толщину и плотность слоёв наполнителя и разместите подушки перед рендером."],
+          ['Mark sidebar','القائمة الجانبية','Mark menüsü','Menu Mark','Меню Mark'],
+          ['Find tools and filter by section in the Mark sidebar.','ابحث عن أدواتك وضيّق النتائج حسب القسم من قائمة مارك.','Mark menüsünde araçları arayın ve bölüme göre filtreleyin.','Recherchez vos outils et filtrez par rubrique dans le menu Mark.','Ищите инструменты и фильтруйте их по разделам в меню Mark.']
+        ]
+      }
+    },
     '496':{
       main:{
         intro:['Keep your search when you resume Mark Robot.','يحتفظ مارك روبوت ببحثك عند الرجوع إلى التطبيق.','Mark Robot’a döndüğünüzde aramanız korunur.','Retrouvez votre recherche en revenant dans Mark Robot.','Продолжайте поиск после возвращения в Mark Robot.'],

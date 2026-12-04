@@ -1,0 +1,38 @@
+<!doctype html><html lang="ar" dir="rtl">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer"><title>حاسبة وسادة مستطيلة · مارك ديزاينر</title>
+<style>
+:root{color-scheme:light dark;--paper:#f5f6f8;--card:#fff;--ink:#243247;--accent:#30667c;--border:#cad5dd}
+@media(prefers-color-scheme:dark){:root{--paper:#101418;--card:#191f26;--ink:#e7edf5;--accent:#a5cddd;--border:#41505b}}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:1rem/1.7 system-ui,sans-serif}
+main{max-inline-size:52rem;margin:auto;padding:clamp(1rem,4vw,3rem)}section,form{background:var(--card);border:1px solid var(--border);border-radius:1rem;padding:1rem;margin-block:1rem}
+h1{line-height:1.35}h2{font-size:1.2rem;margin:0}p{margin:.4rem 0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));gap:.7rem}
+label{display:grid;gap:.2rem}input,button{font:inherit;min-height:44px;border:1px solid var(--border);border-radius:.6rem;padding:.4rem .75rem}
+input{width:100%;color:var(--ink);background:var(--paper)}button{margin-block-start:.8rem;cursor:pointer;background:var(--ink);color:var(--card)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}dl{display:grid;grid-template-columns:1fr auto;gap:.45rem}dd{margin:0;font-weight:700}
+</style></head><body><main>
+<h1>حاسبة وسادة مستطيلة</h1><p>أدخل المقاسات النهائية بالسنتيمتر لحساب حجم الإسفنج ومساحة قطع الغطاء. تعمل الحاسبة بعد فكّ الحزمة دون اتصال.</p>
+<form id="form"><div class="grid">
+<label>عرض الوسادة (سم)<input id="width" type="number" required min="0.1" max="1000" step="any" value="60"></label>
+<label>عمق الوسادة (سم)<input id="depth" type="number" required min="0.1" max="1000" step="any" value="55"></label>
+<label>سماكة الإسفنج (سم)<input id="height" type="number" required min="0.1" max="100" step="any" value="12"></label>
+<label>بدل الخياطة لكل حافة (سم)<input id="seam" type="number" required min="0" max="10" step="any" value="1"></label>
+<label>عدد الوسائد المتطابقة<input id="count" type="number" required min="1" max="1000" step="1" value="1"></label></div>
+<button>احسب القطع</button></form>
+<section id="result" aria-live="polite" aria-atomic="true"><h2>تقدير الخامات</h2><dl>
+<dt>مساحة القماش لكل الوسائد</dt><dd id="fabric"></dd><dt>حجم الإسفنج لكل الوسائد</dt><dd id="foam"></dd></dl>
+<h2>قائمة القص لكل وسادة</h2><ul id="cuts"></ul>
+<p>يشمل التقدير وجهين وأربعة جوانب منفصلة مع بدل الخياطة. راجع عرض اللفة واتجاه النقشة ومكان السحّاب والهدر عند الشراء. للمقاعد المنحنية، خذ قالبًا عن القطعة بعد التجميع.</p></section>
+<script>
+const field=id=>document.getElementById(id),format=new Intl.NumberFormat('ar',{maximumFractionDigits:3});
+function calculate(){
+  const [w,d,h,s,n]=['width','depth','height','seam','count'].map(id=>field(id).valueAsNumber),edge=2*s;
+  const cuts=[['الوجه العلوي والسفلي',w+edge,d+edge],['الأمام والخلف',w+edge,h+edge],['الجانبان',d+edge,h+edge]];
+  const area=cuts.reduce((sum,[,a,b])=>sum+2*a*b,0);
+  field('fabric').textContent=format.format(n*area/10000)+' م²';field('foam').textContent=format.format(n*w*d*h/1000)+' لتر';
+  field('cuts').replaceChildren(...cuts.map(([name,a,b])=>{const li=document.createElement('li');li.textContent=name+'، قطعتان بقياس '+format.format(a)+' × '+format.format(b)+' سم';return li;}));
+  field('result').hidden=false;
+}
+field('form').addEventListener('input',()=>{field('result').hidden=true;});
+field('form').addEventListener('submit',event=>{event.preventDefault();calculate();});calculate();
+</script></main></body></html>

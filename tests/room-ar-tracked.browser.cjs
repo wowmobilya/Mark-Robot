@@ -50,6 +50,8 @@ test('tracked AR places real-sized mesh, moves rotates at fixed scale resets and
  await start.tap();await page.waitForFunction(()=>typeof drawFrame==='function');
  const frame=()=>page.evaluate(()=>{drawFrame();return drawPose;});
  const original=await frame();assert.equal(original[0],1);assert.equal(original[14],-2);
+ const overlay=page.locator('[data-tracked-ar]'),guidance=overlay.getByRole('status').last();
+ assert.match(await guidance.innerText(),/Hold the phone steady/);
  await page.evaluate(()=>{
    for(const [upAxis,elevation,simulated] of [[0,.04,false],[1,.9,false],[1,.04,true]]){
      up=upAxis;hitHeight=elevation;emulated=simulated;drawPose=null;drawFrame(300);
@@ -58,11 +60,15 @@ test('tracked AR places real-sized mesh, moves rotates at fixed scale resets and
    emulated=false;drawFrame(500);drawFrame(1500);
    if(anchorCreates)throw Error('A tracking gap was counted as stable floor time');
    floorSpace.dispatchEvent(new Event('reset'));
-   for(let time=1600;time<=2500;time+=50)drawFrame(time);
+   for(let time=1600;time<=1750;time+=50)drawFrame(time);
+ });
+ assert.match(await guidance.innerText(),/Tap the floor/);
+ await page.evaluate(()=>{
+   for(let time=1800;time<=2500;time+=50)drawFrame(time);
    hitX=.3;drawFrame(2600);
  });
  assert.deepEqual(await frame(),original);
- const overlay=page.locator('[data-tracked-ar]');
+ assert.match(await guidance.innerText(),/Design placed/);
  await overlay.locator('summary').tap();
  for(const k of ['x+','z+','yaw+'])await overlay.locator('[data-ar-control="'+k+'"]').tap();
  const changed=await frame();assert.ok(Math.abs(changed[12]-.1)<1e-4);assert.ok(Math.abs(changed[14]+1.9)<1e-4);assert.ok(changed[2]<-.2);assert.ok(Math.abs(changed[5]-1)<1e-5);
@@ -71,11 +77,22 @@ test('tracked AR places real-sized mesh, moves rotates at fixed scale resets and
  await page.evaluate(()=>{anchorX=.15;hitX=1;});
  assert.ok(Math.abs((await frame())[12]-.15)<1e-4);
  assert.equal(await page.evaluate(()=>{anchorLost=true;drawPose=null;drawFrame();return drawPose;}),null);
+ assert.match(await guidance.innerText(),/Tracking lost/);
  await page.evaluate(()=>{anchorLost=false;drawFrame(2700);drawFrame(2760);fakeSession.dispatchEvent(new Event('select'));drawFrame(2820);});
  assert.equal(await page.evaluate(()=>anchorDeletes),1);
+ const measured=await page.evaluate(()=>{
+   hitX=1.045;anchorX=hitX;fakeSession.dispatchEvent(new Event('select'));drawFrame(2870);
+   return drawPose[12];
+ });
+ assert.ok(measured>1&&measured<1.045);
+ assert.ok(Math.abs(await page.evaluate(()=>{drawFrame(2920);return drawPose[12];})-measured)<1e-5,
+   'locking the raw floor hit must not move the filtered design');
+ await page.evaluate(()=>{anchorX=NaN;drawPose=null;drawFrame(2970);});
+ assert.equal(await page.evaluate(()=>drawPose),null);
+ assert.match(await guidance.innerText(),/Tracking lost/);
  if(process.env.AR_SCREENSHOT)await page.screenshot({path:process.env.AR_SCREENSHOT});
  await overlay.locator('[data-ar-control=end]').tap();assert.equal(await overlay.count(),0);assert.equal(await start.isEnabled(),true);
- assert.equal(await page.evaluate(()=>anchorDeletes),2);
+ assert.equal(await page.evaluate(()=>anchorDeletes),3);
  await page.evaluate(()=>{window.noAnchors=true;window.drawFrame=null;hitX=0;});
  await start.tap();await page.waitForFunction(()=>typeof drawFrame==='function');
  const resetUnanchored=await page.evaluate(()=>{

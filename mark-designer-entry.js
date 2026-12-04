@@ -73,7 +73,7 @@
       }catch{}
     });
     frame.title = title[lang] || title.en;
-    frame.src = './mark-designer/web/index.html?v=487'+(location.hash==='#mark-designer-collection'?'&collection=1':'');
+    frame.src = './mark-designer/web/index.html?v=497'+(location.hash==='#mark-designer-collection'?'&collection=1':'');
     frame.style.cssText='display:block;width:100%;height:100%;border:0;background:var(--bg,#f5f6f8);';
     frame.allowFullscreen=true;frame.allow='microphone; camera; fullscreen; xr-spatial-tracking';studioFrame=frame;
     dialog=document.createElement('dialog');dialog.setAttribute('aria-label',title[lang]||title.en);

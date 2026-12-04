@@ -11,6 +11,7 @@ from mathutils import Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from export import PLANES, mesh, validate
+from catalog_daylight import gpu, set_room
 
 
 def srgb(rgb):
@@ -51,6 +52,14 @@ def surface(kind, color="", seed=0):
     if kind == "oak":
         palette = [(112, 78, 51), (174, 138, 93), (212, 182, 135)]
         spacing = (8, 145, 1)
+    elif kind in ("beech","ash","maple","smoked_oak"):
+        stock = {"beech":(192,145,112),"ash":(201,177,140),"maple":(220,194,149),"smoked_oak":(91,68,48)}
+        mid = stock[kind]
+        palette = [tuple(round(c*f) for c in mid) for f in (.77,1,1.13)]
+        spacing, roughness = {
+            "beech": ((12, 102, 1), .45), "ash": ((5, 159, 1), .43),
+            "maple": ((6, 87, 1), .40), "smoked_oak": ((9, 143, 1), .47)
+        }[kind]
     elif kind == "birch_plywood":
         palette = [(169, 138, 95), (203, 178, 136), (225, 203, 166)]
         spacing, roughness = (7, 125, 1), .48
@@ -73,6 +82,18 @@ def surface(kind, color="", seed=0):
         solid = hex_rgb(color, (189, 182, 169))
         palette = [solid, solid, solid]
         roughness = .38
+    fabrics = {"linen":((204,189,161),(710,480,1),.89), "boucle":((209,201,181),(330,330,1),.96),
+               "chenille":((166,122,102),(630,295,1),.88), "velvet":((92,122,110),(450,730,1),.73),
+               "twill":((112,125,130),(410,640,1),.85), "microfiber":((158,138,120),(890,910,1),.85),
+               "upholstery":((154,163,148),(550,490,1),.9),"foam":((217,219,166),(420,420,1),.96)}
+    if kind in fabrics:
+        mid, spacing, roughness = fabrics[kind]
+        mid = hex_rgb(color,mid)
+        palette = [tuple(min(255,round(c*f)) for c in mid) for f in (.79,1,1.12)]
+        bs.inputs["Sheen Weight"].default_value = .53 if kind=="velvet" else .25
+    elif kind in ("beech","ash","maple","oak","smoked_oak","birch_plywood","american_walnut","turkish_walnut") and color:
+        mid = hex_rgb(color,palette[1])
+        palette = [tuple(min(255,round(c*f)) for c in mid) for f in (.72,1,1.2)]
     vec.inputs[1].default_value = spacing
     link(vec.outputs["Vector"], noise.inputs["Vector"])
     ramp = add("ShaderNodeValToRGB")
@@ -102,7 +123,7 @@ def surface(kind, color="", seed=0):
     bs.inputs["Specular IOR Level"].default_value = .15
     bump = add("ShaderNodeBump")
     bump.inputs["Strength"].default_value = .13 if kind != "mdf" else .028
-    bump.inputs["Distance"].default_value = .00013
+    bump.inputs["Distance"].default_value = (.0009 if kind in fabrics else .00013)
     link(noise.outputs["Fac"], bump.inputs["Height"])
     link(bump.outputs["Normal"], bs.inputs["Normal"])
     return mat
@@ -201,6 +222,10 @@ def part_object(part, raw, material, index, collection):
     bevel = obj.modifiers.new("Edge highlights", "BEVEL")
     bevel.width = min(.00008 if shared_sheet else .00085, gauge/1000*.06)
     bevel.segments = 3
+    if raw.get("catalogSoft") is True:
+        extent = [max(v[i] for v in vertices)/1000-min(v[i] for v in vertices)/1000 for i in range(3)]
+        bevel.width = min(.045, min(extent)*.22, gauge/1000*.22)
+        bevel.segments = 6
     bevel.harden_normals = True
     normals = obj.modifiers.new("Panel normals", "WEIGHTED_NORMAL")
     normals.keep_sharp = True
@@ -305,10 +330,11 @@ def make_scene(spec, path, editable=None):
     furniture = bpy.data.collections.new(spec.get("name") or "Furniture")
     scene.collection.children.link(furniture)
     scene.render.engine = "CYCLES"
-    scene.cycles.samples = 24
+    gpu(scene)
+    scene.cycles.samples = 36
     scene.cycles.use_denoising = True
     scene.cycles.max_bounces = 6
-    scene.render.resolution_x, scene.render.resolution_y = 1024, 640
+    scene.render.resolution_x, scene.render.resolution_y = 1920, 1080
     scene.render.resolution_percentage = 100
     scene.render.image_settings.file_format = "PNG" if path.suffix.lower() == ".png" else "JPEG"
     scene.render.image_settings.quality = 92
@@ -338,15 +364,7 @@ def make_scene(spec, path, editable=None):
     hi = Vector(tuple(max(v[i] for v in points) for i in range(3)))
     mid = (hi+lo)/2
     size = max(*(hi-lo),.1)
-    bpy.ops.mesh.primitive_plane_add(size=100*size, location=(mid.x,mid.y,lo.z-.00007))
-    floor = bpy.context.object
-    floor.name = "Warm limestone studio floor"
-    stone = surface("travertine")
-    bs = stone.node_tree.nodes.get("Principled BSDF")
-    stone.node_tree.links.remove(bs.inputs["Base Color"].links[0])
-    bs.inputs["Base Color"].default_value = srgb((206,194,177))
-    bs.inputs["Roughness"].default_value = .76
-    floor.data.materials.append(stone)
+    set_room(mid,size,lo.z-.00007)
     def position(x,y,z): return mid+Vector((x,y,z))*size
     light("Window softbox", position(-1.30,-1.45,2.20), mid, 290*size**2, 1.35*size, 1.9*size, (1,.89,.76))
     light("Skylight fill", position(1.35,-.55,1.0), mid, 72*size**2, 1.7*size, 1.35*size, (.82,.9,1))
@@ -354,7 +372,7 @@ def make_scene(spec, path, editable=None):
     camera_data=bpy.data.cameras.new("Catalog lens")
     camera=bpy.data.objects.new("Catalog camera",camera_data)
     bpy.context.collection.objects.link(camera)
-    eye=Vector((.42,-1,.46)).normalized()
+    eye=Vector((.34,-1,.27)).normalized()
     camera.location=mid+eye*size*3.2
     aim(camera,mid)
     scene.camera=camera

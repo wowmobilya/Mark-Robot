@@ -1,0 +1,29 @@
+/* Shared feedback on the design, GLB and room surfaces. Transitions do not move hit targets. */
+@media (prefers-reduced-motion:no-preference) {
+  :where(button,select,input:not([type="range"]),textarea,a) {
+    transition-property:background-color,border-color,box-shadow,color;
+    transition-duration:140ms;
+    transition-timing-function:ease-out;
+  }
+  :where(input,select,textarea):focus-visible {box-shadow:0 0 0 3px color-mix(in srgb,var(--accent,#3f7c94) 20%,transparent);}
+  dialog[open] {animation:mark-designer-dialog-in 160ms ease-out;}
+  details[open] > :where(form,fieldset) {animation:mark-designer-enter 140ms ease-out;}
+  @keyframes mark-designer-dialog-in {from{opacity:0;transform:translateY(.3rem)}to{opacity:1;transform:translateY(0)}}
+  @keyframes mark-designer-enter {from{opacity:.65}to{opacity:1}}
+}
+#room-accessories summary {min-block-size:44px;align-content:center;cursor:pointer;font-weight:650}
+#room-accessories-form :where(div,label){display:flex;flex-wrap:wrap;gap:.4rem}
+#room-accessories-form label{min-block-size:44px;align-items:center;padding-inline:.35rem}
+#room-accessories-form input{accent-color:var(--accent)}
+#room-accessories-form button{inline-size:100%}
+.designer-display-links{display:flex;flex-wrap:wrap;gap:.4rem .85rem}
+.designer-display-links a{display:inline-flex;align-items:center;min-block-size:44px;color:inherit;text-underline-offset:.2em}
+[data-production-estimate] {margin-block:1rem;color:var(--ink,inherit)}
+[data-production-estimate] details {padding:.7rem 1rem;border:1px solid var(--border,#93a3ad);border-radius:1rem;background:var(--surface,transparent)}
+[data-production-estimate] summary {cursor:pointer;min-height:44px;align-content:center;font-weight:650}
+[data-production-estimate] label {display:grid;gap:.2rem;align-content:start}
+[data-production-estimate] input,[data-production-estimate] select {width:100%;min-width:0;min-height:44px;padding:.4rem;border:1px solid var(--border,#93a3ad);border-radius:.6rem;font:inherit;color:inherit;background:var(--paper,transparent)}
+.estimate-rates,.estimate-phases fieldset {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:end;gap:.5rem}
+.estimate-phases {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:.5rem;margin-block:.7rem}
+.estimate-phases fieldset {margin:0;min-width:0;border:1px solid var(--border,#93a3ad);border-radius:.7rem}
+[data-production-estimate] output {display:block;font-weight:650}

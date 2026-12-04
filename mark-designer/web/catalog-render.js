@@ -115,7 +115,8 @@
   sceneLink.id="catalogSceneDownload";sceneLink.hidden=true;
   renderActions.append(button,videoButton);downloads.append(link,videoLink,sceneLink);
   panel.append(renderActions,status,movie,downloads,sceneHelp);
-  let active, url, renderedModel, sequence = 0;
+  const filingScope=()=>window.designerFilingScope?.()??window.DesignerLearning?.scope?.();
+  let active, url, renderedModel, renderedScope, sequence = 0;
   function resetImage() {
     downloads.hidden=true;link.hidden=true;link.removeAttribute("href");
     videoLink.hidden=true;videoLink.removeAttribute("href");movie.hidden=true;
@@ -132,13 +133,13 @@
     sceneLink.textContent=sceneLabels[lang]||sceneLabels.ar;sceneHelp.textContent=videoHelp[lang]||videoHelp.ar;
   }
   function stillCurrent(){
-    try{return renderedModel===JSON.stringify(model())&&!(typeof pieceDirty!=="undefined"&&pieceDirty);}
+    try{return renderedScope===filingScope()&&renderedModel===JSON.stringify(model())&&!(typeof pieceDirty!=="undefined"&&pieceDirty);}
     catch{return false;}
   }
   for(const outputLink of [link,sceneLink,videoLink])outputLink.addEventListener("click",async event=>{
     if(stillCurrent()){
       event.preventDefault();
-      try{await downloadLink(outputLink,JSON.parse(renderedModel).name);}catch(error){status.textContent=error.message;}
+      try{await downloadLink(outputLink,JSON.parse(renderedModel).name,undefined,renderedScope);}catch(error){status.textContent=error.message;}
       return;
     }
     event.preventDefault();resetImage();
@@ -189,14 +190,15 @@
     const signal=controller.signal, current=()=>active===run && sequence===token && !signal.aborted;
     const timeout=setTimeout(()=>{if(current())void cancel(run);},video?915000:315000);
     try {
-      const spec=model();
+      const spec=model(),scope=filingScope(),snapshot=JSON.stringify(spec);
+      const visual=window.MarkSofaProject?.catalogModel?.(spec)??spec;
       const send=async (path,options={})=>{
         const response=await fetch(path,{...options,signal,cache:"no-store"});
         if(!response.ok)throw Error(String(response.status));
         return response;
       };
       const endpoint=base+"/"+id;
-      let state=(await (await send(base,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({request_id:id,model:spec,video})})).json()).job;
+      let state=(await (await send(base,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({request_id:id,model:visual,video})})).json()).job;
       let confirmedStart=false;
       while(current()){
         if(!["accepted","running","succeeded"].includes(state.status))throw Error(state.status);
@@ -212,8 +214,8 @@
       const response=await send(endpoint+"/image");
       if(response.headers.get("Content-Type")!=="image/png")throw Error("Invalid image");
       const blob=await response.blob(); if(!current())return;
-      if(JSON.stringify(model())!==JSON.stringify(spec)){run.control?.end(tr()[9]);return;}
-      renderedModel=JSON.stringify(spec);
+      if(scope!==filingScope()||JSON.stringify(model())!==snapshot||(typeof pieceDirty!=="undefined"&&pieceDirty)){run.control?.end(tr()[9]);return;}
+      renderedModel=snapshot;renderedScope=scope;
       if(video&&state.video_available){
         movie.src=endpoint+"/video";movie.hidden=false;
         videoLink.href=movie.src;videoLink.download=(spec.name||"Mark")+"-360.mp4";videoLink.hidden=false;
@@ -221,7 +223,8 @@
       if(state.scene_available){
         sceneLink.href=endpoint+"/scene";sceneLink.download=(spec.name||"Mark")+"-catalog.blend";sceneLink.hidden=false;sceneHelp.hidden=false;
       }
-      const fallback=document.dispatchEvent(new CustomEvent("designer-render-ready",{cancelable:true,detail:{blob,spec,kind:"blender",name:spec.name,jobId:id}}));
+      const videoUrl=video&&state.video_available?movie.src:null;
+      const fallback=document.dispatchEvent(new CustomEvent("designer-render-ready",{cancelable:true,detail:{blob,spec,kind:"blender",name:spec.name,jobId:id,videoUrl,scope}}));
       if(current() && fallback){
         url=URL.createObjectURL(blob);link.href=url;link.download=(spec.name||"Mark")+"-catalog.png";link.hidden=false;
       }

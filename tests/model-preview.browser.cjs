@@ -1,0 +1,135 @@
+"use strict";
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const { chromium, webkit } = require("playwright");
+const root = path.resolve(__dirname, "..");
+const http = require("node:http");
+const entry = "/mark-designer/web/model-preview.html";
+const model = fs.readFileSync(path.join(root,"flutter/smart_studio/assets/console.glb"));
+
+test("local GLB preview opens a chat file, measures it, changes lighting and captures media", async t => {
+  const engine = process.env.BROWSER_ENGINE === "webkit" ? webkit : chromium;
+  const browser = await engine.launch(engine === chromium ? {executablePath:process.env.CHROMIUM_PATH,
+    args:["--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader"]} : {});
+  t.after(()=>browser.close());
+  const page = await browser.newPage({viewport:{width:390,height:844},reducedMotion:"reduce"});
+  const errors = [], external = [];
+  page.on("pageerror", err=>errors.push(err.message));
+  // Use a real loopback server: Windows WebKit's media backend requests video
+  // ranges outside Playwright's page routing layer.
+  const server = http.createServer((req,res)=>{
+    const pathname = decodeURIComponent(new URL(req.url,"http://localhost").pathname);
+    if (pathname === "/chat") {
+      res.writeHead(200,{"content-type":"text/html"});
+      return res.end('<iframe title="model" style="width:100%;height:740px" src="'+entry+'?source=chat"></iframe><script>addEventListener("message",e=>{if(e.origin===location.origin&&e.source===frames[0]&&e.data.type==="mark-model-preview-ready")window.ready=true})</script>');
+    }
+    const file = path.resolve(root,"."+pathname);
+    if (!file.startsWith(root+path.sep) || !fs.existsSync(file)) {res.writeHead(404);return res.end();}
+    const types={".html":"text/html",".js":"text/javascript",".mjs":"text/javascript",".css":"text/css",".mp4":"video/mp4",".jpg":"image/jpeg",".svg":"image/svg+xml",".glb":"model/gltf-binary"};
+    const length=fs.statSync(file).size,headers={"content-type":types[path.extname(file)]||"application/octet-stream","accept-ranges":"bytes"};
+    const range=req.headers.range?.match(/^bytes=(\d+)-(\d*)$/);
+    if (range) {
+      const start=Number(range[1]),end=Math.min(range[2]?Number(range[2]):length-1,length-1);
+      if(start>end){res.writeHead(416);return res.end();}
+      res.writeHead(206,{...headers,"content-range":`bytes ${start}-${end}/${length}`,"content-length":end-start+1});
+      return fs.createReadStream(file,{start,end}).pipe(res);
+    }
+    res.writeHead(200,{...headers,"content-length":length});
+    fs.createReadStream(file).pipe(res);
+  });
+  await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));
+  t.after(()=>{server.closeAllConnections();server.close();});
+  const host="http://127.0.0.1:"+server.address().port;
+  page.on("request", request=>{
+    if (/^https?:/.test(request.url()) && new URL(request.url()).origin !== host) external.push(request.url());
+  });
+  await page.goto(host+"/chat");
+  await page.waitForFunction(()=>window.ready);
+  await page.evaluate(bytes=>frames[0].postMessage({type:"mark-model-preview-file",file:new File([new Uint8Array(bytes)],"design.glb")}, location.origin),[...model]);
+  const frame = page.frames().find(child=>child.url().includes(entry));
+  await frame.waitForFunction(()=>document.querySelector("#filename").textContent==="design.glb",null,{timeout:45000});
+  assert.match(await frame.locator("#width").innerText(),/سم/);
+  assert.equal(await frame.locator("#launch").isEnabled(),await frame.locator("model-viewer").evaluate(v=>v.canActivateAR));
+  await frame.locator("#light").selectOption("day");
+  assert.equal(await frame.locator("model-viewer").evaluate(v=>v.exposure),1.17);
+  await frame.locator("#frame").click();
+  await frame.locator("#photo").click();
+  await frame.locator("dialog[open] img").waitFor();
+  await frame.locator("#zoom-size").click();
+  assert.equal(await frame.locator("#zoom-size").getAttribute("aria-pressed"),"true");
+  await frame.locator("#close-zoom").click();
+  if (await frame.locator("#record").isVisible()) {
+    await frame.locator("#record").click();
+    await frame.waitForFunction(()=>document.querySelector("#movie").src.startsWith("blob:"),null,{timeout:45000});
+    await frame.waitForFunction(()=>{const v=document.querySelector("#movie");return v.videoWidth>0||v.error;});
+    const playback=await frame.locator("#movie").evaluate(async video=>{
+      const bytes=await fetch(video.src).then(res=>res.blob());
+      return {width:video.videoWidth,error:video.error?.message,type:bytes.type,bytes:bytes.size,ready:video.readyState};
+    });
+    assert.ok(playback.width>0,JSON.stringify(playback));
+  }
+  const invalid = Buffer.from(model);
+  invalid.writeUInt32LE(0);
+  await frame.locator("#file").setInputFiles({name:"bad.glb",mimeType:"model/gltf-binary",buffer:invalid});
+  await frame.waitForFunction(()=>document.querySelector("#feedback").textContent.includes("بنية الملف"));
+  assert.equal(await frame.locator("#filename").innerText(),"design.glb");
+  const json = Buffer.from(JSON.stringify({asset:{version:"2.0"},meshes:[{}],buffers:[{uri:"https://untrusted.invalid/file.bin"}]}).padEnd(164," "));
+  const header=Buffer.from(model.subarray(0,20));header.writeUInt32LE(20+json.length,8);header.writeUInt32LE(json.length,12);
+  await frame.locator("#file").setInputFiles({name:"external.glb",mimeType:"model/gltf-binary",buffer:Buffer.concat([header,json])});
+  await frame.waitForFunction(()=>document.querySelector("#feedback").textContent.includes("ضمّن"));
+  assert.equal(await frame.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+  const budgetManifest={asset:{version:"2.0"},meshes:[{}],accessors:[{count:20000000,type:"VEC3",componentType:5126}]};
+  let manifest=JSON.stringify(budgetManifest);
+  const bounded=Buffer.from(manifest.padEnd(Math.ceil(manifest.length/4)*4," "));
+  header.writeUInt32LE(20+bounded.length,8);header.writeUInt32LE(bounded.length,12);
+  await frame.locator("#file").setInputFiles({name:"budget.glb",mimeType:"model/gltf-binary",buffer:Buffer.concat([header,bounded])});
+  await frame.waitForFunction(()=>document.querySelector("#feedback").textContent.includes("تتجاوز حدود"));
+  assert.equal(await frame.locator("#filename").innerText(),"design.glb");
+  await page.setViewportSize({width:1100,height:780});
+  await page.goto(host+entry+"?example=sofa");
+  await page.waitForFunction(()=>document.querySelector("#filename").textContent==="كنبة الاستوديو");
+  await page.waitForFunction(()=>document.querySelector("#still").naturalWidth>0);
+  await page.waitForFunction(()=>document.querySelector("#movie").videoWidth>0);
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+  await page.locator("#still-open").click();
+  await page.locator("dialog[open]").waitFor();
+  await page.locator("#close-zoom").click();
+  const estimate=page.locator("[data-production-estimate]");
+  await estimate.locator("summary").click();
+  const inputs=estimate.locator("input");
+  await inputs.nth(0).fill("١٢٫٥");
+  await inputs.nth(1).fill("٢");
+  await inputs.nth(2).fill("٣٠");
+  await inputs.nth(3).fill("۱٫۵");
+  await inputs.nth(4).fill("۷");
+  await estimate.locator("select").selectOption("USD");
+  const total=await estimate.locator("output").innerText();
+  const formatted=await page.evaluate(()=>new Intl.NumberFormat('ar',{style:'currency',currency:'USD',maximumFractionDigits:2}).format(80.75));
+  assert.ok(total.includes(formatted),total);
+  await inputs.nth(2).fill("-5");
+  assert.match(await estimate.locator("output").innerText(),/راجع القيم/);
+  await page.locator("#file").setInputFiles({name:"replacement.glb",mimeType:"model/gltf-binary",buffer:model});
+  await page.waitForFunction(()=>document.querySelector("#filename").textContent==="replacement.glb");
+  assert.equal(await page.locator("#media").isHidden(),true);
+  assert.equal(await estimate.locator("details").getAttribute("open"),null);
+  assert.ok(await inputs.evaluateAll(nodes=>nodes.every(input=>input.value==="")));
+  assert.match(await estimate.locator("output").textContent(),/أدخل وقت/);
+  await page.goto(host+entry+"?example=linen");
+  await page.waitForFunction(()=>document.querySelector('#filename').textContent.includes('الكتان'));
+  assert.match(await page.locator('#filename').textContent(),/الكتان/);
+  assert.equal(await page.locator('#still').evaluate(img=>img.naturalWidth),1920);
+  await page.locator('#model-colors summary').click();
+  await page.locator('#model-colors input').fill('#40715c');
+  await page.locator('#model-colors button').click();
+  await page.locator('#model-colors a[download]').waitFor({state:'visible',timeout:30000});
+  const savedColor=await page.locator('#model-colors a').evaluate(async link=>{
+    const bytes=await (await fetch(link.href)).arrayBuffer();
+    const length=new DataView(bytes).getUint32(12,true);
+    return JSON.parse(new TextDecoder().decode(new Uint8Array(bytes,20,length))).materials[0].pbrMetallicRoughness.baseColorFactor;
+  });
+  assert.ok(savedColor[1]>savedColor[0] && savedColor[2]>savedColor[0],JSON.stringify(savedColor));
+  assert.equal(await page.locator('#media').isHidden(),true);
+  assert.deepEqual(external,[]);assert.deepEqual(errors,[]);
+});

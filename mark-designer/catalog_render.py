@@ -10,7 +10,7 @@ import tempfile
 import threading
 import time
 import uuid
-from contextlib import closing
+from contextlib import closing, contextmanager
 
 from engine.export import validate
 
@@ -20,6 +20,26 @@ _active = {}
 _roots = set()
 _deadline = 300
 _limit = 16 * 1024 * 1024
+
+def _renderer_busy():
+    return any(process is None or process.poll() is None for process in _active.values())
+
+
+@contextmanager
+def external_render_slot():
+    """Coordinate the synchronous private GLB renderer with the catalogue job queue."""
+    key = object()
+    with _lock:
+        reserved = not _renderer_busy()
+        if reserved:
+            _active[key] = None
+    try:
+        yield reserved
+    finally:
+        if reserved:
+            with _lock:
+                _active.pop(key, None)
+
 
 def executable():
     configured = os.environ.get("MARK_BLENDER_PATH") or shutil.which("blender")
@@ -77,7 +97,7 @@ def start(spec, ident, root, *, video=False):
             return status(id,root) if existing["status"]=="succeeded" else existing
         binary=executable()
         if not binary:raise ValueError("Blender is unavailable")
-        if any(process is None or process.poll() is None for process in _active.values()):
+        if _renderer_busy():
             raise ValueError("Another catalogue render is still running")
         validate(spec)
         db.execute("INSERT INTO jobs VALUES(?,?,'accepted','accepted',NULL,?)",(id,digest,time.time()))

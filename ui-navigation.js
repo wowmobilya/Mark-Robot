@@ -359,7 +359,7 @@
   const destinationOrder=new Map(Object.values(directorySections).flatMap(({routes})=>routes.map((route,index)=>[route,index])));
   const aliases={
     cad:'CAD رسم مخطط هندسي drafting drawing çizim dessin чертеж план',
-    'mark-designer':'تصميم اثاث كرسي صورة كاميرا furniture photo camera designer tasarım mobilya meuble photo мебель дизайн',
+    'mark-designer':'عرض تصميم تصميمي اثاث كنبة كرسي صورة تصوير مسح كاميرا مجسم ثلاثي الابعاد الواقع المعزز الغرفة رندر furniture sofa photo camera scan room 3d ar augmented reality render designer tasarım mobilya kamera artırılmış gerçeklik canapé meuble photo scanner réalité augmentée мебель диван камера дополненная реальность',
     'material-library':'خامات مواد materials finishes textures malzeme matériaux материалы',
     'quick-barcode':'ماسح باركود كاميرا barcode QR scanner tarama barkod scan сканер',
     'select-client-type':'اضافة عميل زبون زبائن new customer client yeni müşteri nouveau client новый клиент',
@@ -731,6 +731,30 @@
   const dialog=document.getElementById('wfSearchDialog');
   const toggle=document.getElementById('wfSidebarSearchToggle');
   const results=document.getElementById('wfSearchResults');
+  const sectionFilter=directory?document.createElement('select'):null;
+  let filterSignature='';
+  if(sectionFilter){
+    sectionFilter.className='wf-search-scope';
+    sectionFilter.setAttribute('aria-controls','wfSearchResults');
+    sectionFilter.onchange=()=>renderResults();
+    results.before(sectionFilter);
+  }
+  function availableSections(){
+    if(!sectionFilter)return;
+    const titles={ar:['كل الأقسام','تصفية حسب القسم'],en:['All sections','Filter by section'],tr:['Tüm bölümler','Bölüme göre filtrele'],fr:['Toutes les rubriques','Filtrer par rubrique'],ru:['Все разделы','Фильтр по разделу']};
+    const [all,label]=titles[root.lang]||titles.en;
+    const available=new Set(items.filter(item=>!item.disabled&&permitted(item)).map(item=>item.closest('.wf-nav-group')?.dataset.wfSection));
+    const options=[['',all],...[...directoryGroups].filter(([key])=>available.has(key)).map(([key,group])=>[key,sectionName(group)])];
+    const signature=JSON.stringify(options);
+    if(signature!==filterSignature){
+      const previous=sectionFilter.value;
+      sectionFilter.replaceChildren(...options.map(([value,title])=>{const option=document.createElement('option');option.value=value;option.textContent=title;return option;}));
+      sectionFilter.value=available.has(previous)?previous:'';
+      sectionFilter.setAttribute('aria-label',label);
+      filterSignature=signature;
+    }
+    sectionFilter.hidden=options.length<=2;
+  }
   const resultStatus=directory?document.createElement('output'):null;
   if(resultStatus){
     resultStatus.className='wf-visually-hidden';resultStatus.setAttribute('aria-live','polite');resultStatus.setAttribute('aria-atomic','true');
@@ -769,9 +793,12 @@
   const resultButtons=new WeakMap();
   let renderedButtons=[];
   function renderResults(){
-    if(window.WFAccountAccess?.isRevalidating?.())return;
+    if(window.WFAccountAccess?.isRevalidating?.()){closeSearch(false);return;}
+    availableSections();
     const query=terms(search.value.trim());
-    const words=query.split(/\s+/);
+    const termsUsed=query.split(/\s+/);
+    const focusedWords=directory&&termsUsed.length>1?termsUsed.filter(word=>!['في','من','عن','الى','the','in','my','de','la','le','les','в'].includes(word)):termsUsed;
+    const words=focusedWords.length?focusedWords:termsUsed;
     const matches=[];
     for(const item of items){
       const caption=item.children[1]?.textContent.trim()||item.getAttribute('aria-label')||item.textContent.trim();
@@ -782,8 +809,9 @@
         const keywords=directory?terms([name,section,aliases[key],aliases[item.id],key.replace(/[-_]/g,' ')].filter(Boolean).join(' ')):name;
         entry={item,caption,section,key,id:item.id,lang:root.lang,name,keywords};searchIndex.set(item,entry);
       }
+      if(sectionFilter?.value&&sectionFilter.value!==group?.dataset.wfSection)continue;
       if(!words.every(word=>entry.keywords.includes(word))||!permitted(item))continue;
-      const score=entry.name===query?4:entry.name.startsWith(query)?3:entry.name.includes(query)?2:1;
+      const score=entry.name===query?5:entry.name.startsWith(query)?4:entry.name.includes(query)?3:words.every(word=>entry.name.includes(word))?2:1;
       matches.push({entry,score});
     }
     matches.sort((a,b)=>b.score-a.score);
@@ -804,7 +832,7 @@
           result.append(context);result.setAttribute('aria-label',caption+' · '+section);
         }
         result.onclick=()=>{
-          if(!permitted(toggle)||!permitted(item)||item.disabled||(directory&&!nav.contains(item)))return;
+          if(window.WFAccountAccess?.isRevalidating?.()||!permitted(toggle)||!permitted(item)||item.disabled||(directory&&!nav.contains(item)))return;
           closeSearch(false);expanded=item.closest('.wf-nav-group');layout();
           const parent=submenus.some(entry=>entry.parent===item);
           if(directory){if(parent)navigationActions.get(item)?.call(item);else item.click();}
@@ -834,6 +862,10 @@
     searchField.hidden=true;
     drawer.classList.remove('wf-searching');
     toggle.setAttribute('aria-expanded','false');
+    search.value='';
+    if(sectionFilter){sectionFilter.replaceChildren();filterSignature='';}
+    results.replaceChildren();renderedButtons=[];
+    if(resultStatus)resultStatus.textContent='';
     nav.scrollTop=scrollPosition;
     if(focus)toggle.focus({preventScroll:true});
   }
@@ -848,7 +880,7 @@
     layout();
   });
   toggle.onclick=()=>{
-    if(!permitted(toggle))return;
+    if(!permitted(toggle)||window.WFAccountAccess?.isRevalidating?.())return;
     if(!dialog.hidden){closeSearch();return;}
     if(isRail())window.wfToggleDesktopSidebar();
     scrollPosition=nav.scrollTop;
@@ -889,7 +921,7 @@
     new MutationObserver(queueDirectory).observe(root,{attributes:true,attributeFilter:['lang']});
   }
   search.oninput=renderResults;
-  window.addEventListener?.('wf-account-access-change',()=>{if(window.WFAccountAccess?.isRevalidating?.())return;if(!permitted(toggle))closeSearch(false);else if(!dialog.hidden)renderResults();});
+  window.addEventListener?.('wf-account-access-change',()=>{if(window.WFAccountAccess?.isRevalidating?.()||!permitted(toggle))closeSearch(false);else if(!dialog.hidden)renderResults();});
   search.onkeydown=e=>{
     const first=results.querySelector(directory?'button:not(:disabled)':'button');
     if(e.key==='Enter'){e.preventDefault();first?.click();}
@@ -898,6 +930,10 @@
   results.addEventListener('keydown',event=>{
     const current=event.target.closest('button');
     if(!current)return;
+    if(event.key==='Home'||event.key==='End'){
+      const enabled=renderedButtons.filter(button=>!button.disabled);
+      event.preventDefault();(event.key==='Home'?enabled[0]:enabled[enabled.length-1])?.focus();return;
+    }
     if(!['ArrowDown','ArrowUp'].includes(event.key))return;
     const step=event.key==='ArrowDown'?'nextElementSibling':'previousElementSibling';
     let next=current[step];

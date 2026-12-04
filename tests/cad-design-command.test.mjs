@@ -46,3 +46,11 @@ test('furniture requests return scoped editable template dimensions without comb
   assert.deepEqual(resolveDesignCommand('mirror width 1401 mm'),[]);
   assert.deepEqual(resolveDesignCommand('wall mirror','beds'),[]);
 });
+
+test('sofa sets share the editor’s registry for compact and localized seat counts',()=>{
+  for(const [prompt,preset] of [['طقم كنب ٢ + ٢ + ١','221'],['۲ ۲ ۱ ۱','2211'],['طقم كنب ٣٣١١','3311'],
+    ['331','331'],['sofa 3 + 2 + 1','321'],['طقم كنب ٣٢١١','3211'],['كرسي مفرد','1']]){
+    assert.deepEqual(resolveDesignCommand(prompt,'seating'),[{kind:'sofaSet',preset}]);
+  }
+  for(const value of ['٢ + + ١','411','14','طقم كنب ٠'])assert.deepEqual(resolveDesignCommand(value,'seating'),[]);
+});

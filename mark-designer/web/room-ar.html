@@ -212,10 +212,12 @@
     #room-ar-entry[hidden],html[data-room-empty] #room-ar-entry { display:none; }
     @media(max-width:40rem){ #room-ar-entry { inline-size:100%; } }
   </style>
-  <link rel="stylesheet" href="../../mark-night.css?v=453"><link rel="stylesheet" href="./room-appearance.css?v=453">
-  <script src="./orbit.js?v=408" defer></script>
+  <link rel="stylesheet" href="../../mark-night.css?v=453"><link rel="stylesheet" href="./room-appearance.css?v=497">
+  <script src="./orbit.js?v=497" defer></script>
   <script src="./room-appearance.js?v=453" defer></script>
-  <script src="./room-ar.js?v=440" defer></script>
+  <script defer src="./room-fit-core.js"></script>
+  <script src="./room-ar.js?v=497" defer></script>
+<link rel="stylesheet" href="./interaction-motion.css?v=497">
 </head>
 <body>
   <main>
@@ -229,6 +231,7 @@
         <div><strong>مارك كاد</strong><h1>معاينة الأثاث في غرفتي</h1></div>
       </div>
       <label class="room-salon-label" hidden>ترتيب الصالون <select id="room-salon-layout"></select></label>
+      <label class="room-salon-label" hidden>تشكيلة المقاعد <select id="room-salon-set" dir="ltr"></select></label>
       <div class="room-header-tools" aria-label="أدوات المعاينة" role="group">
         <button type="button" id="room-header-share" aria-controls="room-share-panel" aria-expanded="false" hidden>
           <svg class="room-icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m9 10.5 6.2-3.9M9 13.5l6.2 3.9"/></svg>
@@ -241,13 +244,15 @@
         <div id="room-empty" hidden>
           <strong>افتح تصميمًا للمعاينة</strong>
           <p>افتح العارض من مارك كاد أو استخدم رابط مشاركة القطعة.</p>
+          <a class="room-sample-link" href="./model-preview.html?example=sofa">جرّب الكنبة الهلالية بالواقع المعزز</a>
+          <a href="./model-preview.html">افتح ملف تصميم GLB</a>
           <button type="button" id="room-demo">جرّب قطعة نموذجية</button>
           <a id="room-salon-example" href="./room-ar.html?salon=facing">قارن خمس ترتيبات للصالون</a>
         </div>
         <div class="room-canvas-stage">
           <canvas id="ar-orbit" tabindex="0" aria-label="معاينة القطعة ثلاثية الأبعاد" aria-describedby="orbit-help"></canvas>
         </div>
-        <figcaption id="orbit-help"><span>معاينة ثلاثية الأبعاد · اسحب لتدوير القطعة</span><div class="viewport-tools" role="group" aria-label="زاوية العرض والتقريب">
+        <figcaption id="orbit-help"><span>اسحب بإصبع للدوران، أو بإصبعين للتحريك والتقريب.</span><div class="viewport-tools" role="group" aria-label="زاوية العرض والتقريب">
             <div class="room-view-actions"><select id="room-view-angle" aria-label="اتجاه النظر">
               <option value="orbit">منظور حر</option><option value="top">علوي +Z</option>
               <option value="bottom">سفلي −Z</option><option value="front">أمامي</option><option value="side">جانبي</option>
@@ -277,9 +282,19 @@
         <div class="room-action"><svg class="room-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 7.5h4L10 5h4l2 2.5h4a1 1 0 0 1 1 1V18a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8.5a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="3.25"/></svg><div id="ar-launcher"></div></div>
       </div>
       <section class="room-controls" aria-labelledby="dimensions-title">
+        <details id="room-accessories" hidden><summary>قطع تكمّل الصالون</summary><form id="room-accessories-form"><div></div><button type="submit">تطبيق على الصالون</button></form></details>
         <p id="room-export-status" role="status" hidden></p>
         <h2 id="dimensions-title" class="room-heading"><svg class="room-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m3 16 13-13 5 5L8 21zM8 11l2 2m1-5 2 2m1-5 2 2"/></svg>أبعاد التصميم</h2>
         <p id="ar-measurements"></p>
+        <details id="room-fit-check">
+          <summary>هل يناسب التصميم غرفتي؟</summary>
+          <form id="room-fit-fields">
+            <label>عرض المساحة (سم)<input name="width" inputmode="decimal" maxlength="8" required></label>
+            <label>عمق المساحة (سم)<input name="depth" inputmode="decimal" maxlength="8" required></label>
+            <button type="submit">قارن الاتجاهين</button>
+          </form>
+          <p id="room-fit-answer" role="status"></p>
+        </details>
         <details id="room-share-panel">
           <summary>مشاركة القطعة</summary>
           <p>أي شخص معه الرابط يستطيع فتح الموديل.</p>

@@ -10,7 +10,7 @@ import {roomUrl} from '../cad-room-ar.mjs';
 const orbit=vm.createContext({});
 vm.runInContext(readFileSync(new URL('../mark-designer/web/orbit.js',import.meta.url),'utf8'),orbit);
 const base='https://markrobot.wowfurniture.com.tr/cad-workspace.js';
-for(const preset of ['3321','4321'])for(const layout of ['facing','line','cornerLeft','cornerRight','horseshoe']){
+for(const preset of core.sofaSetPresets)for(const layout of ['facing','line','cornerLeft','cornerRight','horseshoe']){
   test('CAD room preserves complete '+preset+' '+layout+' seating assembly at real scale',()=>{
     const units=[...preset].map((s,i)=>({name:'Sofa '+i,width:600*Number(s)+300,depth:880,backCushionHeight:420}));
     const parts=core.template('sofaSet',s=>s,{preset,layout,gap:600,units});
@@ -44,7 +44,7 @@ for(const preset of ['3321','4321'])for(const layout of ['facing','line','corner
     for(const [i,a] of beds.entries())for(const b of beds.slice(i+1)){
       assert(a[2]<=b[0]+.002||b[2]<=a[0]+.002||a[3]<=b[1]+.002||b[3]<=a[1]+.002,'furniture units do not intersect');
     }
-    assert(Math.abs(allMin[2]-mesh.floor)<.002);assert(allMax[0]-allMin[0]>2000);
+    assert(Math.abs(allMin[2]-mesh.floor)<.002);assert(allMax[0]-allMin[0]>=units[0].width-.002);
   });
 }
 test('CAD room round trips rounded contours and existing Designer links',()=>{

@@ -186,7 +186,7 @@
       if(window.MarkRun&&!run.shared)return;
       active=run;if(!run.shared)btn.textContent=w[0];status.textContent=w[2];
       try{
-        const spec=model(),filingScope=designerFilingScope(),bucket=Math.ceil(spec.parts.reduce((n,p)=>n+p.outline.length,0)/100),startTime=performance.now();
+        const spec=model(),sourceKey=JSON.stringify(spec),visual=window.MarkSofaProject?.catalogModel?.(spec)??spec,filingScope=designerFilingScope(),bucket=Math.ceil(spec.parts.reduce((n,p)=>n+p.outline.length,0)/100),startTime=performance.now();
         worker=new Worker(url);
         const blob=await new Promise((resolve,reject)=>{
           rejectWork=reject;
@@ -202,9 +202,9 @@
               status.textContent=w[3+phases.indexOf(e.data.stage)]+" · "+e.data.progress+"%"+(left>=1000?" · ≈ "+Math.ceil(left/1000)+" "+unit:"");
             }
           };
-          worker.onerror=e=>reject(Error(e.message));worker.postMessage({spec,reporting:true});
+          worker.onerror=e=>reject(Error(e.message));worker.postMessage({spec:visual,reporting:true});
         });
-        if(active!==run)return;
+        if(active!==run||designerFilingScope()!==filingScope||JSON.stringify(model())!==sourceKey){run.shared?.end();return;}
         const downloadRequested=document.dispatchEvent(new CustomEvent("designer-render-ready",{detail:{spec,blob},cancelable:true}));
         if(active!==run)return;
         if(downloadRequested){const link=document.createElement("a");link.href=URL.createObjectURL(blob);link.download=(spec.name||"Mark Designer")+"-Studio-2K.png";

@@ -1,0 +1,34 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>مجسّم من صور القطعة · مارك ديزاينر</title><link rel="stylesheet" href="./room-appearance.css?v=453"><link rel="stylesheet" href="./interaction-motion.css">
+<style>
+:root{color-scheme:light dark;--base:#f5f6f8;--surface:#fff;--ink:#243247;--accent:#30667c;--line:#c7d4dc}
+@media(prefers-color-scheme:dark){:root{--base:#101418;--surface:#191f26;--ink:#e7edf5;--accent:#a5cddd;--line:#455563}}
+*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:var(--base);color:var(--ink);font:1rem/1.65 system-ui,sans-serif}main{max-width:69rem;margin:auto;padding:clamp(.8rem,3vw,2.6rem)}
+h1{font-size:clamp(1.6rem,3vw,2.3rem);margin:0}h2{font-size:1.17rem;margin:0}p{margin:.4rem 0}section{min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:1rem;padding:1rem}
+article{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(15rem,1fr);gap:1rem;align-items:start;margin-block:1rem}.controls{display:flex;gap:.4rem;flex-wrap:wrap;margin-block:.65rem;align-items:center}
+button,select,input,a{font:inherit}button,a.action,select,input[type=number]{border-radius:.65rem;border:1px solid var(--line);background:var(--base);color:var(--ink);padding:.4rem .7rem;min-height:44px}button,a.action{cursor:pointer}button:disabled{opacity:.55;cursor:default}
+:is(button,a,select,input,canvas):focus-visible{outline:3px solid var(--accent);outline-offset:2px}[aria-pressed=true],button.primary{background:var(--accent);color:var(--surface)}label{display:grid;gap:.25rem}input[type=number]{width:100%}
+.photo-stage{display:grid;place-items:center;background:var(--base);min-height:14rem;border-radius:.75rem;overflow:hidden}canvas,video{display:block;max-width:100%;max-height:48dvh}
+canvas{width:auto;height:auto;max-width:100%;touch-action:none;cursor:crosshair;image-rendering:auto}video{width:100%}a{color:var(--accent)}#result a{display:inline-flex;align-items:center}#status{min-height:1.65em}#slots button[data-filled=true]::after{content:' ✓'}
+.measure{display:grid;grid-template-columns:1fr 1fr;gap:.65rem}dialog{width:min(92vw,68rem);height:min(88dvh,58rem);padding:.65rem;border:1px solid var(--line);border-radius:1rem;color:var(--ink);background:var(--surface)}dialog::backdrop{background:#091725aa}
+dialog[open]{display:flex;flex-direction:column;gap:.4rem}dialog button{align-self:start}dialog iframe{flex:1;width:100%;border:0}
+@media(max-width:44rem){article{grid-template-columns:minmax(0,1fr)}.photo-stage{min-height:12rem}}
+</style><script type="module" src="./camera-reconstruction.js"></script><script defer src="./local-photo-shape.js"></script><script defer src="./production-estimate.js"></script></head><body><main>
+<header><h1>مجسّم من صور القطعة</h1><p>صوّر القطعة كاملة أمام خلفية سادة. ثبّت ارتفاع الكاميرا عند منتصف القطعة، وابقَ على المسافة نفسها حولها. اختر اتجاه كل صورة قبل إضافتها.</p></header>
+<ol id="steps" class="controls" aria-label="مراحل تجهيز المجسّم" style="list-style-position:inside;padding-inline:0;gap:.5rem 1.25rem"><li>التقاط الزوايا</li><li>مراجعة حدود القطعة</li><li>تحديد المقاس</li><li>بناء المجسّم</li></ol>
+<article><section aria-labelledby="photos"><h2 id="photos">صور الدوران</h2><div id="slots" class="controls" role="group" aria-label="زاوية الصورة"></div>
+<div class="photo-stage"><p id="empty">أضف صورة أمامية للبدء.</p><canvas id="mask" tabindex="0" aria-label="صورة القطعة والحدود الملوّنة"></canvas><video id="live" playsinline muted hidden></video></div>
+<div class="controls"><button id="pick">اختيار صورة</button><input id="image" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+<button id="camera">تشغيل الكاميرا</button><button id="snap" hidden>التقاط هذه الزاوية</button><button id="stop" hidden>إيقاف الكاميرا</button><button id="remove" hidden>حذف الزاوية</button></div>
+<div id="edit" hidden><p>تمثّل الطبقة الفيروزية ما سيُحتفظ به. صحّح الصورة بإضافة أجزاء من القطعة أو مسح الخلفية.</p><div class="controls">
+<button id="add" aria-pressed="true">إضافة بالفرشاة</button><button id="erase" aria-pressed="false">مسح بالفرشاة</button><button id="undo" disabled>تراجع</button></div>
+<label>حجم الفرشاة<input id="brush" type="range" min="1" max="16" value="5"></label><button id="review" class="action" type="button">تأكيد حدود هذه الزاوية</button></div><div id="local-photo-shape" hidden></div></section>
+<section aria-labelledby="build-title"><h2 id="build-title">بناء الشكل التقريبي</h2>
+<p>تعطي الصور الأربع شكلًا أقرب إلى حدود القطعة. الصورة الأمامية وحدها تنتج مقطعًا ممتدًا إلى العمق الذي تدخله. التجاويف غير المرئية تحتاج إلى تعديل لاحق.</p>
+<div class="measure"><label>العرض المقاس من الأمام (سم)<input id="width" type="number" min="1" max="1500" step="any" inputmode="decimal" placeholder="مثلاً 180"></label>
+<label>العمق المقاس (سم)<input id="depth" type="number" min="1" max="1500" step="any" inputmode="decimal" placeholder="مثلاً 85"></label></div>
+<p id="scale-note">أدخل العمق أو أضف صورة الجانب عند ٩٠° لتقديره من العرض المقاس.</p>
+<div class="controls"><button id="build" class="primary">إنشاء المجسّم</button><button id="cancel" hidden>إلغاء البناء</button></div><progress id="progress" max="100" hidden aria-label="تقدّم بناء المجسّم"></progress>
+<p role="status" aria-live="polite" id="status"></p>
+<div id="result" hidden><p id="summary"></p><div class="controls"><button id="preview">معاينة المجسّم في غرفتي</button><a class="action" id="download" download="mark-camera-scan.glb">تنزيل GLB</a></div></div>
+</section></article><section data-production-estimate hidden></section><dialog id="viewer" aria-label="معاينة المجسّم المصوّر"><button id="close">إغلاق المعاينة</button></dialog></main></body></html>

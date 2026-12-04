@@ -4,6 +4,10 @@ const normalize=value=>String(value).toLowerCase().normalize('NFKD').replace(/[\
   .replace(/ı/g,'i').replace(/[٠-٩]/g,c=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(c)))
   .replace(/[۰-۹]/g,c=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(c))).replace(/٫/g,'.').trim();
 
+// The editor already loads CAD core as a classic script. Standalone clients
+// (including Node) load that same geometry registry only when needed.
+const core=globalThis.WFCadCore||(await import('./cad-core.js')).default||globalThis.WFCadCore;
+const chairNames=new Set(['كرسي مفرد','كرسي برجير','برجير','برجر','armchair','single armchair','berjer','fauteuil','кресло']);
 const prefix=/^(?:(?:من فضلك|لو سمحت|اريد|انشئ|اعمل|بدي|صمم|ارسم|ابحث عن|ابحث|اضف|قطعة|please|create|design|draw|add|find|a|an|lütfen|lutfen|ciz|ekle|bul|tasarla|olustur|dessine|ajoute|cherche|cree|un|une|le|la|нарисуй|добавь|найди|создай)\s+)+/u;
 const sofaNames=new Set(['طقم كنب','طقم كنبات','طقم كنبايات','كنب','ارائك','اريكة','صوفا','sofa set','seating suite','sofa','couch','koltuk takimi','ensemble de canapes','комплект диванов','диванный гарнитур']);
 const units={mm:1,'مم':1,'ملم':1,'мм':1,cm:10,'سم':10,'см':10,m:1000,'م':1000,'м':1000};
@@ -73,12 +77,14 @@ export function resolveDesignCommand(value,selectedGroup=''){
   if(typeof value!=='string'||value.length>220||(selectedGroup&&!Object.hasOwn(groups,selectedGroup)))return [];
   let text=normalize(value).replace(prefix,'').trim();
   if(!text)return [];
-  const preset=text.match(/(?:^|\s)([34])(?:\s*\+\s*|\s+)3(?:\s*\+\s*|\s+)2(?:\s*\+\s*|\s+)1$/u);
-  if(preset||sofaNames.has(text)){
+  const suffix=text.match(/(?:^|\s)([1-4][\d\s+]*?)$/u);
+  const prefixName=suffix?text.slice(0,suffix.index).trim():'';
+  const preset=suffix&&(!prefixName||sofaNames.has(prefixName))&&core.normalizeSofaSetPreset(suffix[1]);
+  const chair=chairNames.has(text);
+  if(preset||chair||sofaNames.has(text)){
     if(selectedGroup&&selectedGroup!=='seating')return [];
-    const name=preset?text.slice(0,preset.index).trim():text;
-    if(name&&!sofaNames.has(name))return [];
-    return (preset?[preset[1]+'321']:['3321','4321']).map(preset=>({kind:'sofaSet',preset}));
+    const choices=chair?['1']:preset?[preset]:core.sofaSetPresets;
+    return choices.map(preset=>({kind:'sofaSet',preset}));
   }
   const furniture=furnitureRequest(text,selectedGroup);if(furniture)return furniture;
   const match=text.match(layout);

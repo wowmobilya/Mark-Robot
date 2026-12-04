@@ -11,17 +11,19 @@ test('editable turntable download is bound to the finished model, localized and 
   // The workshop shell supplies this export adapter. Record the model and perform a browser download.
   await page.addInitScript(()=>{
     window.filedModels=[];
-    window.downloadLink=async(link,modelName)=>{
+    window.downloadLink=async(link,modelName,blob)=>{
       window.filedModels.push(modelName);
+      const file=blob||await (await fetch(link.href)).blob();
       const download=document.createElement('a');
-      download.href=link.href;download.download=link.download;document.body.append(download);download.click();download.remove();
+      download.href=URL.createObjectURL(file);download.download=link.download;document.body.append(download);download.click();download.remove();
+      setTimeout(()=>URL.revokeObjectURL(download.href),1000);
     };
   });
   const jobs=[];
   await page.route('http://127.0.0.1:8768/**',async route=>{
     const name=new URL(route.request().url()).pathname;
-    if(name==='/')return route.fulfill({contentType:'text/html; charset=utf-8',body:'<html><body><div id="filesPanel"></div><script>let spec={name:"Oak side table"};window.model=()=>spec;let lang="en";window.DesignerLanguage={current:()=>lang}</script><script src="/learning.js"></script><script src="/catalog-render.js"></script></body></html>'});
-    if(['/catalog-render.js','/learning.js'].includes(name))return route.fulfill({path:path.resolve(__dirname,'../web/'+name.slice(1))});
+    if(name==='/')return route.fulfill({contentType:'text/html; charset=utf-8',body:'<html><body><div id="filesPanel"></div><nav><button id="planTab"></button><button id="photoTab"></button></nav><section id="planPane"></section><section id="photoPane"></section><script>let spec={name:"Oak side table"};window.model=()=>spec;let lang="en";window.DesignerLanguage={current:()=>lang}</script><script src="/learning.js"></script><script src="/catalog-render.js"></script><script src="/gallery.js"></script></body></html>'});
+    if(['/catalog-render.js','/learning.js','/gallery.js'].includes(name))return route.fulfill({path:path.resolve(__dirname,'../web/'+name.slice(1))});
     if(name==='/api/catalog-renderer')return route.fulfill({json:{available:true,turntable:true}});
     if(name==='/api/catalog-jobs'){
       const job=route.request().postDataJSON();jobs.push(job);
@@ -30,7 +32,7 @@ test('editable turntable download is bound to the finished model, localized and 
     if(name==='/api/catalog-jobs/'+jobs.at(-1)?.request_id){
       return route.fulfill({json:{job:{status:'succeeded',stage:'complete',scene_available:true,video_available:jobs.at(-1).video===true}}});
     }
-    if(name.endsWith('/video'))return route.fulfill({contentType:'video/mp4',body:'video fixture'});
+    if(name.endsWith('/video'))return route.fulfill({contentType:'video/mp4',path:path.resolve(__dirname,'../web/examples/studio-sofa.mp4')});
     if(name.endsWith('/image'))return route.fulfill({contentType:'image/png',body:Buffer.from([137,80,78,71,13,10,26,10])});
     if(name.endsWith('/scene'))return route.fulfill({contentType:'application/octet-stream',body:'BLENDER fixture'});
     return route.abort();
@@ -48,12 +50,22 @@ test('editable turntable download is bound to the finished model, localized and 
   assert.equal(await page.locator('#catalogVideoDownload').isVisible(),false);
   await page.locator('#catalogVideo').click();
   const video=page.locator('#catalogVideoDownload');await video.waitFor();
+  const galleryVideo=page.locator('#galleryPane video');await galleryVideo.waitFor();
+  assert.equal(await galleryVideo.getAttribute('src'),await video.getAttribute('href'));
+  const played=await galleryVideo.evaluate(async movie=>{try{await movie.play();return true;}catch(error){if(error.name!=='NotSupportedError')throw error;return false;}});
+  if(played)await page.waitForFunction(()=>document.querySelector('#galleryPane video').currentTime>0);
+  else{
+    assert.equal(engine,webkit);
+    await page.getByText(/تعذّر تشغيل الفيديو هنا/).waitFor();
+    assert.equal(await page.getByRole('button',{name:'حفظ الفيديو',exact:true}).isEnabled(),true);
+  }
   const [movie]=await Promise.all([page.waitForEvent('download'),video.click()]);
   assert.equal(movie.suggestedFilename(),'Changed table-360.mp4');
   assert.deepEqual(jobs.map(job=>job.video),[false,false,true]);
   assert.deepEqual(await page.evaluate(()=>window.filedModels),['Oak side table','Changed table']);
   await page.evaluate(()=>document.dispatchEvent(new Event('designer-scope-change')));
-  assert.equal(await video.isVisible(),false);assert.equal(await page.locator('video').getAttribute('src'),null);
+  assert.equal(await video.isVisible(),false);assert.equal(await galleryVideo.getAttribute('src'),null);
+  assert.equal(await page.locator('#filesPanel video').getAttribute('src'),null);
   assert.equal(await link.isVisible(),false);assert.equal(await link.getAttribute('href'),null);
 });
 

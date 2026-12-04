@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self' blob: data:; img-src 'self' blob: data:; media-src 'self' blob:; worker-src blob:; base-uri 'none'; form-action 'none'">
+  <title>معاينة المجسّم · مارك ديزاينر</title>
+  <link rel="stylesheet" href="./room-appearance.css?v=497">
+  <link rel="stylesheet" href="./model-preview.css">
+  <script defer src="./room-appearance.js?v=453"></script>
+  <script type="module" src="./model-preview.js"></script>
+  <script defer src="./production-estimate.js"></script>
+<link rel="stylesheet" href="./interaction-motion.css?v=497">
+</head>
+<body><main>
+  <header>
+    <div class="studio-brand"><img class="studio-face" alt="" width="48" height="48" src="./mark-face.svg"><div><strong>مارك ديزاينر</strong><h1>معاينة المجسّم</h1></div></div>
+    <button type="button" id="pick-file">فتح ملف GLB</button><input hidden type="file" id="file" accept=".glb,model/gltf-binary">
+  </header>
+  <div class="preview-grid">
+    <figure><div id="stage" aria-label="مساحة العرض">
+      <div id="empty"><svg aria-hidden="true" viewBox="0 0 64 64"><path d="m32 6 23 13v26L32 58 9 45V19zM9 19l23 13 23-13M32 32v26M20.5 12.5l23 13"/></svg>
+        <h2>افتح تصميمك ثلاثي الأبعاد</h2><p>اختر مجسّم GLB بخامات مضمّنة، أو استكشف نموذج الكنب.</p>
+        <button type="button" id="sample">جرّب نموذج الكنب</button>
+      </div>
+    </div><figcaption id="filename">مجسّم ثلاثي الأبعاد</figcaption></figure>
+    <aside aria-label="أدوات العرض">
+      <p id="feedback" role="status">يُفتح الملف على جهازك.</p>
+      <div id="tools" hidden>
+        <h2>أبعاد المجسّم</h2>
+        <dl><div><dt>العرض</dt><dd id="width">—</dd></div><div><dt>العمق</dt><dd id="depth">—</dd></div><div><dt>الارتفاع</dt><dd id="height">—</dd></div></dl>
+        <label for="light">إضاءة المعاينة</label><select id="light"><option value="studio">استوديو ناعم</option><option value="day">نهار مشرق</option><option value="evening">مساء هادئ</option></select>
+        <details id="model-colors" hidden><summary>تعديل لون خامة المجسّم</summary>
+        <label>الخامة<select></select></label><label>اللون<input type="color" value="#cabda7"></label><button type="button">تطبيق اللون</button><a hidden download>تنزيل التصميم المعدّل</a></details>
+        <button type="button" id="frame">إعادة ضبط المنظور</button>
+        <div id="placement-options" hidden><label for="placement">سطح التثبيت</label><select id="placement"><option value="floor">الأرضية</option><option value="wall">الجدار</option></select></div>
+        <button type="button" id="launch" class="primary" disabled>عرض في غرفتي</button>
+        <p id="ar-hint" role="status"></p>
+        <button hidden id="workshop-render" type="button">إخراج صورة واقعية بالورشة</button>
+        <p id="workshop-render-hint" role="status"></p>
+        <div class="capture"><button type="button" id="photo">عرض لقطة</button><button type="button" id="record" hidden>تصوير دورة</button></div>
+      </div>
+    </aside>
+  </div>
+  <nav aria-label="نماذج الاستوديو" class="studio-samples"><a href="?example=linen">كنبة كتان بضوء النهار</a><a href="?example=sofa">كنبة هلالية</a></nav>
+  <section data-production-estimate hidden></section>
+  <section id="media" hidden aria-label="صور وفيديو التصميم">
+    <button type="button" id="still-open" hidden aria-label="تكبير صورة التصميم"><img id="still" alt="صورة التصميم"></button>
+    <video id="movie" hidden controls playsinline preload="metadata" aria-label="فيديو التصميم"></video>
+  </section>
+  <dialog id="zoom" aria-labelledby="zoom-title"><header><h2 id="zoom-title">صورة التصميم</h2><button type="button" id="zoom-size" aria-pressed="false">تكبير</button><button type="button" id="close-zoom">إغلاق</button></header><div class="image-pan" tabindex="0"><img alt="صورة التصميم المكبّرة"></div></dialog>
+</main></body></html>

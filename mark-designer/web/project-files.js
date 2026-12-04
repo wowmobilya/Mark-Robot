@@ -19,7 +19,7 @@
     if(m.parts.some(part=>!part||!string(part.id,120)||!Array.isArray(part.outline)||part.outline.length>512)||m.parts.reduce((n,part)=>n+part.outline.length,0)>16000)fail();
     if(!Array.isArray(m.hardware)||m.hardware.length>256||m.hardware.some(x=>!x||!string(x.label,120)||["manufacturer","reference","kind","id"].some(k=>x[k]!=null&&!string(x[k],250))))fail();
     if(m.inspiration&&["source","page","url","license_url","source_url"].some(k=>m.inspiration[k]&&!/^https:\/\//i.test(m.inspiration[k])))fail();
-    window.MarkCollectionLayout?.verify(m);DesignerOfflineTools.validate(m);MarkDesignerCNC.analyze(m);const generated=geometry(p);
+    window.MarkCollectionLayout?.verify(m);window.MarkSofaProject?.verify(m.sofaMeasurements);window.MarkSofaLayers?.verify(m.sofaBuildUp);DesignerOfflineTools.validate(m);MarkDesignerCNC.analyze(m);const generated=geometry(p);
     for(const part of m.parts)if(part.thickness>100000||part.origin.some(x=>Math.abs(x)>1e6)||part.outline.some(pt=>pt.some(x=>Math.abs(x)>1e6)))fail();
     if(data.photo&&(!string(data.photo.name,255)||!string(data.photo.data,28e6)||!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/i.test(data.photo.data)))fail();
     if(data.brief!=null&&!string(data.brief,4000))fail();
@@ -163,6 +163,7 @@
     $("matches").replaceChildren();
     }
     for(const k of ids)$(k).value=k==="name"?m.name:p[k];
+    window.MarkSofaProject?.restoreMeasurements(m.sofaMeasurements,p.sofaCurve,p,m.sofaBuildUp);
     for(const k of ["joint","material"])DesignerLearning.protect(k);
     for(const [k,v] of Object.entries(MarkDesignerCNC.analyze(m).settings)){const f=$("cnc-"+k);if(f)f.value=v;}
     if(!keepPhoto)window.MarkPhotoMeasure?.restore(m.photoMeasurement);window.designerInspirationCredit=m.inspiration||null;restoreHardware(m.hardware);userEditedModel=true;customParts=snap.overrides?m.parts:null;window.MarkCollectionLayout?.restore(m);

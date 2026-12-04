@@ -412,3 +412,51 @@
     transform: scale(.94);
   }
 }
+
+@media screen {
+  html body #sidebar:not(.wf-icon-rail) #wf-nav-main[data-wf-directory=true] .wf-group-toggle:has(.wf-group-icon) {
+    border-color: var(--sidebar-divider);
+    background: var(--card);
+  }
+  html body #sidebar:not(.wf-icon-rail) #wf-nav-main[data-wf-directory=true] .wf-group-toggle[aria-expanded=true],
+  html body #sidebar:not(.wf-icon-rail) #wf-nav-main[data-wf-directory=true] .wf-current-group > .wf-group-toggle {
+    border-color: var(--sidebar-outline);
+    background: var(--sidebar-soft);
+    box-shadow: none;
+  }
+  html body #sidebar:not(.wf-icon-rail) #wf-nav-main[data-wf-directory=true] .wf-nav-group {
+    border-block-end: 0;
+    padding-block-end: 0 !important;
+  }
+  html body #sidebar:not(.wf-icon-rail) .wf-search-scope:not([hidden]) {
+    display: block;
+    box-sizing: border-box;
+    inline-size: calc(100% - 4px);
+    min-block-size: 44px;
+    margin: 2px 2px 8px;
+    padding-inline: 10px;
+    border: 1px solid var(--sidebar-outline);
+    border-radius: var(--sidebar-row-radius);
+    background-color: var(--card);
+    color: var(--text);
+    font: inherit;
+    cursor: pointer;
+  }
+  html body #sidebar .wf-search-scope:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: -2px; }
+  html body #sidebar.wf-searching #wfSearchResults button {
+    border: 1px solid var(--sidebar-divider);
+    border-radius: var(--sidebar-row-radius);
+    background: var(--card);
+    padding: 7px 9px;
+  }
+  #sidebar #wfSearchResults .wf-result-icon {
+    display: grid; place-items: center; inline-size: 30px; block-size: 30px;
+    border-radius: 9px; color: var(--sidebar-accent); background: var(--sidebar-soft);
+  }
+}
+@media screen and (hover: hover) {
+  html body #sidebar:not(.wf-icon-rail) #wf-nav-main[data-wf-directory=true] .wf-group-toggle:hover,
+  html body #sidebar.wf-searching #wfSearchResults button:not(:disabled):hover {
+    border-color: var(--sidebar-outline); background: var(--sidebar-soft);
+  }
+}

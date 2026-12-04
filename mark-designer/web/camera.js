@@ -5,6 +5,8 @@
   function button(text){const b=document.createElement("button");b.type="button";b.className="secondary";b.textContent=text;return b;}
   const open=button("تصوير"),dialog=document.createElement("dialog");
   open.id="studioCamera";open.setAttribute("aria-label","تصوير الموديل بالكاميرا");header.append(open);
+  const scan=document.createElement("a");scan.href="./camera-reconstruction.html";scan.target="_blank";scan.rel="noopener";scan.textContent="بناء مجسّم من صور القطعة";
+  (document.querySelector(".designer-display-links")||header).append(scan);
   const title=document.createElement("h2"),video=document.createElement("video"),still=document.createElement("canvas"),message=document.createElement("p"),actions=document.createElement("div");
   title.id="cameraDialogTitle";title.textContent="تصوير الموديل";dialog.setAttribute("aria-labelledby",title.id);dialog.id="cameraDialog";
   video.muted=true;video.autoplay=true;video.playsInline=true;message.setAttribute("role","status");

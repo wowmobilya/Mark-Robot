@@ -92,15 +92,29 @@
     ["american_walnut",/جوز\s*(?:امريك[يى]|امريكان[يى])|american walnut|noyer am[ée]ricain|amerikan ceviz\w*|американск[\p{L}]*\s+орех/iu],
     ["turkish_walnut",/جوز\s*ترك[يى]|turkish walnut|noyer turc|türk ceviz\w*|турецк[\p{L}]*\s+орех/iu],
     ["oak",/بلوط|سنديان|\boak\b|ch[eê]ne|meşe|дуб/iu],
+    ["smoked_oak",/(?:بلوط|سنديان)\s*مدخن|smoked[ -]oak|ch[eê]ne fum[ée]|füme meşe|копч[её]н[\p{L}]* дуб/iu],
+    ["beech",/زان|\bbeech\b|h[êe]tre|kay[ıi]n|(?<!\p{L})бук(?!\p{L})/iu],
+    ["ash",/دردار|\bash\b|fr[êe]ne|dişbudak|ясень/iu],
+    ["maple",/قيقب|\bmaple\b|[ée]rable|akçaağaç|кл[её]н/iu],
+    ["birch_plywood",/بتولا|birch[ _-]plywood|contreplaqu[ée] de bouleau|huş kontrplak|бер[её]зов[\p{L}]* фанер/iu],
+    ["linen",/كتان|\blinen\b|\blin\b|\bketen\b|(?<!\p{L})л[её]н(?!\p{L})/iu],
+    ["boucle",/بوكل(?:يه|ي)|boucl[ée]|bukle|букле/iu],
+    ["chenille",/شانيل|شنيل|chenille|şönil|шенилл/iu],
+    ["velvet",/مخمل|قطيف[ةه]|velvet|velours|kadife|бархат/iu],
+    ["twill",/مبردي|\btwill\b|serg[ée]|\bdimi\b|саржа/iu],
+    ["microfiber",/مايكروفايبر|ميكروفايبر|microfib(?:er|re)|mikrofiber|микрофибра/iu],
     ["travertine",/تراف[رتن]+(?:ي?[نت])?|ترافر?تين|travertin[e]?|traverten|травертин/iu],
     ["marble",/رخام|مرمر|marble|marbre|mermer|мрамор/iu],
     ["mdf",/\bmdf\b|ام دي اف|мдф/iu]
   ];
+  const woodFinishes=new Set(["american_walnut","turkish_walnut","oak","smoked_oak","beech","ash","maple","birch_plywood"]);
+  const fabricFinishes=new Set(["linen","boucle","chenille","velvet","twill","microfiber"]);
   const grains=[
     ["longitudinal",/طولي[ةه]?|طولاني[ةه]?|مع الطول|longitudinal(?:ly|e)?|lengthwise|boyuna|продол[\p{L}]*|вдоль/iu],
     ["transverse",/عرضي[ةه]?|بالعرض|transvers(?:e|al|ale)?|crosswise|across the grain|enine|попер[\p{L}]*/iu]
   ];
   const finishRoles=[
+    {plural:/وسائد|مخدات|cushions|coussins|minderler|подушки/u,any:/وساد[ةه]|مخد[ةه]|cushion|coussin|minder|подушк/u,id:/(?:^|-)cushion(?:-|$)/i},
     {plural:/الاسطح|السطوح|tabletops|tops\b|plateaux|tablalar|столешницы/u,any:/سطح|top\b|tabletop|plateau|tabla|столешниц/u,id:/^top(?:-|$)/i},
     {plural:/ارجل|قوائم|legs\b|pieds\b|ayaklar|ножки|ножек/u,any:/رجل|قائم|leg\b|pied\b|ayak|ножк/u,id:/^(?:leg|side-[lr])(?:-|$)/i,legs:true},
     {plural:/الرفوف|ارفف|shelves|étagères|raflar|полки/u,any:/رف|shel(?:f|ves)|étagère|raf|полк/u,id:/shelf/i},
@@ -147,13 +161,15 @@
     const copy=structuredClone(m.parts),changed=new Set(),kinds=new Set();
     for(const clause of clauses){
       const targets=target(clause,m);
-      let f=finishes.filter(([,rx])=>rx.test(clause));
+      const specificOak=finishes.find(([key])=>key==="smoked_oak")[1].exec(clause);
+      let f=finishes.filter(([key,rx])=>rx.test(key==="oak"&&specificOak?clause.replace(specificOak[0],""):clause));
       if(f.length===2&&f.some(([key])=>key==="mdf")&&/ديكور|قشر[ةه]|كسو[ةه]|veneer|laminat|placage|kaplama|шпон|декор/iu.test(clause)){
         if(!/mdf|ام دي اف|мдф/iu.test(m.material))throw Error("ذُكر لوح MDF مع طبقة تغطية. اضبط خامة الموديل أولاً، ثم طبّق التشطيب.");
         f=f.filter(([key])=>key!=="mdf");
       }
       const g=grains.filter(([,rx])=>rx.test(clause));
       const colors=clause.match(/#[0-9a-f]{6}\b/gi)||[];
+      if(clause.replace(/#[0-9a-f]{6}\b/gi,"").includes("#"))throw Error("اكتب اللون بست خانات مثل #604737.");
       if(f.length>1||g.length>1||colors.length>1)throw Error("حدّد تشطيبًا ولونًا واتجاه عروق واحدًا لكل مجموعة.");
       if(!f.length&&!g.length&&!colors.length)throw Error("لم أتعرف على التشطيب المطلوب لهذه القطعة.");
       let geom=clause.replace(/#[0-9a-f]{6}\b/gi,"");
@@ -162,9 +178,13 @@
       const measures=requested(geom);
       for(const source of targets){
         const p=copy.find(v=>v.id===source.id),finish=f[0]?.[0]??p.finish;
-        if(colors.length&&finish!=="mdf")throw Error("لتغيير لون الطلاء حدّد تشطيب MDF مع رمز اللون مثل #c8b295.");
-        if(g.length&&["travertine","marble"].includes(finish))throw Error("عروق الخشب تخصّ الأسطح الخشبية. حدّد اتجاه ديكور الحجر يدويًا.");
-        if(f.length){p.finish=finish;kinds.add(finish);if(finish!=="mdf")delete p.finishColor;if(["travertine","marble"].includes(finish))delete p.grain;}
+        if(colors.length&&finish!=="mdf"&&!woodFinishes.has(finish)&&!fabricFinishes.has(finish))throw Error("حدّد قماشًا أو خشبًا أو MDF مطليًا لتطبيق اللون.");
+        if(g.length&&(fabricFinishes.has(finish)||["travertine","marble"].includes(finish)))throw Error("حدّد اتجاه عروق الخشب لقطعة بتشطيب خشبي.");
+        if(f.length){
+          if(finish!==p.finish)delete p.finishColor;
+          p.finish=finish;kinds.add(finish);
+          if(!woodFinishes.has(finish))delete p.grain;
+        }
         if(g.length)p.grain=g[0][0];
         if(colors.length)p.finishColor=colors[0].toLowerCase();
         const a=axes[p.plane],bounds=pieceBounds(p);

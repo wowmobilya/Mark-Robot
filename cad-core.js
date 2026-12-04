@@ -823,12 +823,23 @@
         pose:{...part.pose,origin:[part.pose.origin[0]+x,part.pose.origin[1]+y,part.pose.origin[2]]}}));
     });
   }
+  const sofaSetPresets=Object.freeze(['3321','4321','221','2211','3311','331','321','3211','1']);
+  function normalizeSofaSetPreset(value){
+    const text=String(value??'').trim().replace(/[٠-٩]/g,c=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(c)))
+      .replace(/[۰-۹]/g,c=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(c)));
+    if(!/^[1-4](?:(?:\s*\+\s*|\s+)?[1-4]){0,3}$/.test(text))return null;
+    const key=text.replace(/[\s+]/g,'');
+    return sofaSetPresets.includes(key)?key:null;
+  }
   function modularSofaSet(t,{preset,units,layout='facing',gap=600}={}){
-    const counts={'3321':[3,3,2,1],'4321':[4,3,2,1]}[preset];
-    if(!Array.isArray(counts)||!Array.isArray(units)||units.length!==counts.length||
+    const key=normalizeSofaSetPreset(preset);
+    if(!key||!Array.isArray(units)||units.length!==key.length||
        !['line','facing','cornerLeft','cornerRight','horseshoe'].includes(layout)||!Number.isFinite(gap)||gap<0||gap>3000)fail('badGeometry');
     const names=new Set(),rowX=[0,0],parts=[];
-    const rowWidth=units[0].width+units[1].width+gap;
+    const counts=Array.from(key,Number);
+    const firstRow=layout==='horseshoe'?Math.max(1,units.length-2):
+      layout==='facing'?Math.max(1,Math.floor(units.length/2)):Math.min(2,units.length);
+    const rowWidth=units.slice(0,firstRow).reduce((size,unit,i)=>size+unit.width+(i?gap:0),0);
     let sideRun=0;
     let cutX=0;
     for(const [i,unit] of units.entries()){
@@ -837,11 +848,11 @@
       names.add(name);
       const pieces=seatingAssembly(t,{width,depth,seats,backCushionHeight,seatDepth:depth-150,arm:seats===1?100:150,
         stock:30,rail:150,opening:470,block:100,seatFoam:125,backFoam:100,deckThickness:18,footHeight:100}).pieces;
-      const opposing=layout==='facing'&&i>=2,row=opposing?1:0;
+      const opposing=layout==='facing'&&i>=firstRow,row=opposing?1:0;
       let tx=rowX[row],ty=0,turn=0;
       if(opposing){tx+=width;ty=-gap;turn=180;}
-      if(i>=2&&['cornerLeft','cornerRight','horseshoe'].includes(layout)){
-        const left=layout==='cornerLeft'||layout==='horseshoe'&&i===2;
+      if(i>=firstRow&&['cornerLeft','cornerRight','horseshoe'].includes(layout)){
+        const left=layout==='cornerLeft'||layout==='horseshoe'&&i===firstRow;
         const run=layout==='horseshoe'?0:sideRun;
         tx=left?-gap:rowWidth+gap;
         ty=left?-run-width:-run;
@@ -1168,5 +1179,5 @@
     });
     return {ok:issues.length===0,unit,issues,parts:issues.length?[]:parts};
   }
-  return Object.freeze({limits,emptyProject,validateProject,validatePart,isMirrorGlass,webbingCuts,webbingLayout,endCap,partVertices,assemblyXRange,makeOutline,constrainedEndpoint,editSketchEdge,editSketchCorner,boardCorners,setBoardCorners,size,area,summary,linearPattern,template,storagePresets,suggestSeatingDimensions,suggestTableDimensions,tableCommand,tableSupportBounds,seatingTables,sofaFramePlan,seatingAssembly,scopeKey,parseProject,exportProject,importDxf,exportDxf});
+  return Object.freeze({limits,emptyProject,validateProject,validatePart,isMirrorGlass,webbingCuts,webbingLayout,endCap,partVertices,assemblyXRange,makeOutline,constrainedEndpoint,editSketchEdge,editSketchCorner,boardCorners,setBoardCorners,size,area,summary,linearPattern,template,storagePresets,sofaSetPresets,normalizeSofaSetPreset,suggestSeatingDimensions,suggestTableDimensions,tableCommand,tableSupportBounds,seatingTables,sofaFramePlan,seatingAssembly,scopeKey,parseProject,exportProject,importDxf,exportDxf});
 });

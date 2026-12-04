@@ -190,10 +190,12 @@ test('exploding the same assembly renders distinct intermediate geometry and rea
   await serveRoomFiles(page);
   const second={...model.parts[0],origin:[1200,240,1300],finish:'walnut'};
   await page.goto(handoff({parts:[...model.parts,second]},origin+viewerPath));
-  const slider=page.getByRole('slider',{name:'تفكيك القطع'}),canvas=page.locator('#ar-orbit');
+  const slider=page.getByRole('slider',{name:'تفكيك القطع'});
+  // Compare the actual render at one resolution. Scrolling the mobile controls can
+  // change the compositor pixel alignment of a page screenshot.
   const frame=async()=>{
-    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
-    return canvas.screenshot();
+    const [download]=await Promise.all([page.waitForEvent('download'),page.locator('#room-export').click()]);
+    return require('node:fs/promises').readFile(await download.path());
   };
   const assembled=await frame();
   await slider.fill('35');const middle=await frame();
@@ -226,4 +228,35 @@ test('the showroom switches between five life-size layouts of the same set',asyn
   for(const model of models.slice(1)){
     assert.deepEqual(model.parts.map(p=>[p.outline,p.thickness]),models[0].parts.map(p=>[p.outline,p.thickness]));
   }
+});
+
+test('salon composition, extras and room fit use the selected design and respect guest visibility',async t=>{
+  const engine=process.env.BROWSER_ENGINE==='webkit'?webkit:chromium;
+  const browser=await engine.launch(engine===chromium?{executablePath:process.env.CHROMIUM_PATH}:{});
+  t.after(()=>browser.close());
+  const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true});
+  await serveRoomFiles(page);
+  await page.goto(origin+viewerPath+'room-ar.html?salon=facing&set=221');
+  await page.locator('#room-salon-set').waitFor();
+  assert.equal(await page.locator('#room-salon-set').inputValue(),'221');
+  const count=await page.evaluate(()=>document.getElementById('room-part-choice').length);
+  await page.locator('#room-accessories summary').click();
+  for(const box of await page.locator('#room-accessories input').all())await box.check();
+  await page.locator('#room-accessories-form button').click();
+  await page.waitForFunction(n=>document.getElementById('room-part-choice').length>n,count);
+  assert.equal(await page.evaluate(()=>new URLSearchParams(location.search).getAll('piece').length),5);
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+  await page.goto(modelUrl);
+  await page.locator('#room-fit-check summary').click();
+  await page.locator('#room-fit-fields [name=width]').fill('١٠٠');
+  await page.locator('#room-fit-fields [name=depth]').fill('٢٥٠');
+  await page.locator('#room-fit-fields button').click();
+  assert.match(await page.locator('#room-fit-answer').innerText(),/ربع دورة/);
+  await page.locator('#room-fit-fields [name=depth]').fill('٥٠');
+  assert.equal(await page.locator('#room-fit-answer').innerText(),'');
+  await page.locator('#room-fit-fields button').click();
+  assert.match(await page.locator('#room-fit-answer').innerText(),/يتجاوز/);
+  const guest=new URL(modelUrl);guest.search='?guest=1&show=ar';
+  await page.goto(guest.href);
+  assert.equal(await page.locator('#room-fit-check').isVisible(),false);
 });

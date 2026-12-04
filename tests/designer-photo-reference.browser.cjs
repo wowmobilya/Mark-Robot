@@ -3,11 +3,12 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const path=require('node:path');
 const fs=require('node:fs/promises');
-const {chromium}=require('playwright');
+const {chromium,webkit}=require('playwright');
 const root=path.resolve(__dirname,'../mark-designer/web');
 
 async function openDesigner(t,workshop=false,family="table"){
-  const browser=await chromium.launch(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{});
+  const engine=process.env.BROWSER_ENGINE==='webkit'?webkit:chromium;
+  const browser=await engine.launch(engine===chromium&&process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{});
   t.after(()=>browser.close());
   const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true});
   page.setDefaultTimeout(6000);
@@ -118,6 +119,136 @@ test('a mobile archive renders grouped HEF cuts and downloads a CSV',async t=>{
   await archive.getByRole('button',{name:'تنزيل قائمة القص CSV'}).click();
   const result=await completed;
   assert.equal(result.suggestedFilename(),'hyperwood-cut-list.csv');
+});
+
+test('a curved sofa brief previews five stages, round trips and exports measured curved cushion templates',async t=>{
+  const page=await openDesigner(t);
+  const panel=page.locator('#sofaProject');
+  await panel.locator(':scope > summary').click();
+  const original=await page.locator('#parts').inputValue();
+  let briefPosts=0;
+  page.on('request',request=>{if(request.url().endsWith('/api/brief')&&request.method()==='POST')briefPosts++;});
+  await panel.getByLabel('صف الكنبة أو التعديل').fill('طقم ٢ + ٢ + ١');
+  await panel.getByRole('button',{name:'معاينة الوصف'}).click();
+  assert.equal(await panel.getByRole('link').getAttribute('href'),'https://designer.test/room-ar.html?salon=facing&set=221');
+  assert.equal(await page.locator('#parts').inputValue(),original);
+  await panel.getByLabel('صف الكنبة أو التعديل').fill('كنبة هلالية عرض ٣٠٠ سم عمق ١٢٠ سم نصف قطر ٢٢٠ سم بثلاث وحدات');
+  await panel.getByRole('button',{name:'معاينة الوصف'}).click();
+  assert.equal(await panel.getByLabel('عرض الهيكل (مم)').inputValue(),'3000');
+  assert.equal(await panel.getByLabel('عدد الوحدات القوسية').inputValue(),'3');
+  assert.equal(briefPosts,0);
+  assert.equal(await page.locator('#parts').inputValue(),original);
+  const images=new Set();
+  for(let i=0;i<5;i++){
+    const img=panel.locator('figure img');await img.waitFor();images.add(await img.getAttribute('src'));
+    if(i<4)await panel.getByRole('button',{name:'التالي',exact:true}).click();
+  }
+  assert.equal(images.size,5);
+  const assembled=await panel.locator('figure img').getAttribute('src');
+  await panel.getByRole('button',{name:'فصل القطع'}).click();
+  assert.notEqual(await panel.locator('figure img').getAttribute('src'),assembled);
+  await panel.getByRole('button',{name:'جمع القطع'}).click();
+  assert.equal(await panel.locator('figure img').getAttribute('src'),assembled);
+  await panel.getByRole('button',{name:'إنشاء هيكل الكنبة'}).click();
+  await page.waitForFunction(()=>document.querySelector('#family').value==='sofa_frame');
+  const actual=await page.evaluate(()=>({model:model(),warnings:inspectDesignerAssembly(model().parts)}));
+  assert.equal(actual.model.parts.length,21);assert.equal(actual.model.parameters.sofaCurve.modules,3);
+  assert.equal(actual.warnings.overlaps.length,0);
+  await panel.getByLabel('نصف قطر الحافة الخلفية (مم)').fill('50');
+  await panel.getByRole('button',{name:'إنشاء هيكل الكنبة'}).click();
+  assert.deepEqual(await page.evaluate(()=>model().parts),actual.model.parts);
+  await panel.getByLabel('نصف قطر الحافة الخلفية (مم)').fill('2200');
+  await panel.getByText('قوالب الإسفنج والتنجيد',{exact:true}).click();
+  const pattern=panel.getByRole('button',{name:/تنزيل قالب القوس/});
+  assert.equal(await pattern.isDisabled(),true);
+  for(const [key,value] of Object.entries({inner:1580,outer:1940,sweep:24,innerDelta:-3,outerDelta:4,angleDelta:0,foamHeight:0,height:100,seam:12,zip:16}))
+    await page.locator('#sofa-shop-'+key).fill(String(value));
+  await panel.locator('input[type=checkbox]').check();
+  assert.equal(await pattern.isEnabled(),true);
+  const downloaded=page.waitForEvent('download');await pattern.click();
+  const result=await downloaded;assert.equal(result.suggestedFilename(),'curved-cushion-pattern.svg');
+  const svg=await fs.readFile(await result.path(),'utf8');assert.match(svg,/width="[\d.]+mm"/);assert.match(svg,/FOAM × 3/);
+  assert.match(svg,/A1952,1952/);assert.match(svg,/A1940,1940/);assert.match(svg,/A1944,1944/);
+  const reopen=await page.evaluate(async()=>{
+    const snap=await MarkDesignerProjects.captureCurrent();await MarkDesignerProjects.restoreSnapshot(snap);return model();
+  });
+  assert.deepEqual(reopen.parts,actual.model.parts);assert.equal(reopen.sofaMeasurements.outerDelta,4);
+  assert.equal(await pattern.isDisabled(),true);
+  await panel.getByRole('button',{name:'معاينة برجيه مفرد'}).click();
+  assert.equal(await page.evaluate(()=>model().parts.length),21);
+  await panel.getByRole('button',{name:'إنشاء هيكل الكنبة'}).click();
+  await page.waitForFunction(()=>model().parts.length===7);
+  assert.equal(await page.evaluate(()=>model().parameters.sofaCurve.modules),1);
+  await panel.getByRole('button',{name:'استرجاع المشروع السابق'}).click();
+  await page.waitForFunction(()=>model().parts.length===21);
+});
+
+test('rectangular box cushion sheet uses per-edge seam and signed foam fit, then invalidates review after edits',async t=>{
+  const page=await openDesigner(t),panel=page.locator('#sofaProject');
+  await panel.locator(':scope > summary').click();
+  await panel.getByRole('button',{name:'إنشاء هيكل الكنبة'}).click();
+  await page.waitForFunction(()=>document.querySelector('#family').value==='sofa_frame');
+  await panel.getByText('قوالب الإسفنج والتنجيد',{exact:true}).click();
+  for(const [key,value] of Object.entries({clearWidth:1600,depth:620,quantity:2,gap:20,height:105,foamWidth:2,foamDepth:3,foamHeight:-1,seam:12,zip:15}))
+    await page.locator('#sofa-shop-'+key).fill(String(value));
+  const button=panel.getByRole('button',{name:'تنزيل بطاقة الورشة'});assert.equal(await button.isDisabled(),true);
+  await panel.locator('input[type=checkbox]').check();
+  const downloaded=page.waitForEvent('download');await button.click();const file=await downloaded;
+  const card=await fs.readFile(await file.path(),'utf8');assert.match(card,/792 × 623 × 104/);assert.match(card,/814 × 644/);assert.match(card,/814 × 79.5/);
+  await page.locator('#sofa-shop-gap').fill('30');assert.equal(await button.isDisabled(),true);
+  await panel.locator('input[type=checkbox]').check();await page.locator('#width').fill('1920');assert.equal(await button.isDisabled(),true);
+});
+
+test('suspension, ordered foams, supplier mechanism and arranged pillows survive reopening and reach the workshop sheet',async t=>{
+  const page=await openDesigner(t),panel=page.locator('#sofaProject'),craft=page.locator('#sofaBuildUp');
+  await panel.locator(':scope > summary').click();await craft.locator(':scope > summary').click();
+  await craft.getByLabel('تعليق المقعد فوق الكاسة (القاعدة)').selectOption('webbing');
+  await craft.getByLabel('مرجع خامة التعليق وطريقة التثبيت').fill('Workshop webbing sample W4');
+  await craft.getByLabel('الميكانيزما',{exact:true}).selectOption('sleeper');
+  await craft.getByLabel('الشركة ورمز الآلية').fill('Workshop fixture A17');
+  for(const [label,value] of [['عرض الآلية مغلقة',800],['ارتفاع الآلية مغلقة',150],['عمق الآلية مغلقة',300],['مشوار الفتح',560],['الخلوص المتاح للفتح',610]])
+    await craft.getByLabel(label,{exact:false}).fill(String(value));
+  await craft.getByLabel('طابقت المقاسات والحركة مع مخطط المورّد').check();
+  await craft.getByLabel('قماش التنجيد',{exact:true}).selectOption('boucle');
+  await craft.getByLabel('لون قماش المقعد',{exact:true}).fill('#b87a42');
+  for(const [kind,thickness,density] of [['hr',80,38],['batting',20,12]]){
+    await craft.getByRole('button',{name:'إضافة طبقة'}).click();
+    const row=craft.locator('fieldset').last();await row.getByLabel('نوع الحشوة').selectOption(kind);
+    await row.getByLabel('سماكة الطبقة (مم)').fill(String(thickness));
+    await row.getByLabel(/الكثافة من/).fill(String(density));
+  }
+  await craft.locator('fieldset').nth(1).getByRole('button',{name:'نقل للأسفل'}).click();
+  for(const size of [400,500]){
+    await craft.getByRole('button',{name:'إضافة وسادة'}).click();const row=craft.locator('fieldset').last();
+    await row.getByLabel('عرض الوسادة (مم)').fill(String(size));await row.getByLabel('ارتفاع الوسادة (مم)').fill('380');await row.getByLabel('سماكة الوسادة (مم)').fill('115');
+  }
+  await craft.getByRole('button',{name:'رتّب الوسائد'}).click();
+  await panel.getByRole('button',{name:'إنشاء هيكل الكنبة'}).click();await page.waitForFunction(()=>model().parameters.seatSupport==='webbing');
+  let spec=await page.evaluate(()=>model());assert.equal(spec.parts.some(p=>p.id==='Seat-deck'),false);
+  assert.equal(spec.parts.filter(p=>p.id.startsWith('Seat-rim')).length,4);
+  assert.deepEqual(spec.sofaBuildUp.layers.map(x=>x.type),['batting','hr']);
+  assert.ok(spec.sofaBuildUp.pillows[0].position<spec.sofaBuildUp.pillows[1].position);
+  const preview=await page.evaluate(()=>MarkSofaProject.catalogModel(model()));
+  assert.equal(preview.parts.filter(p=>p.id.startsWith('Pillow-')).length,2);
+  assert.ok(preview.parts.some(p=>p.catalogSoft&&p.finish==='boucle'&&p.finishColor==='#b87a42'&&p.thickness===100));
+  assert.equal(preview.parts.filter(p=>p.catalogSoft).length,3);assert.equal(spec.parts.some(p=>p.catalogSoft),false);
+  const restored=await page.evaluate(async()=>{const snap=await MarkDesignerProjects.captureCurrent();await MarkDesignerProjects.restoreSnapshot(snap);return model();});
+  assert.deepEqual(restored.sofaBuildUp,spec.sofaBuildUp);
+  await panel.getByText('قوالب الإسفنج والتنجيد',{exact:true}).click();
+  for(const [k,v] of Object.entries({clearWidth:1600,depth:600,quantity:2,gap:0,height:100,foamWidth:0,foamDepth:0,foamHeight:0,seam:12,zip:15}))
+    await page.locator('#sofa-shop-'+k).fill(String(v));
+  await panel.getByLabel(/راجعت الفتحة بعد/).check();
+  const dl=page.waitForEvent('download');await panel.getByRole('button',{name:'تنزيل بطاقة الورشة'}).click();
+  const sheet=await fs.readFile(await(await dl).path(),'utf8');
+  for(const item of ['Workshop fixture A17','لباد بوليستر','HR','800 × 600 × 20','800 × 600 × 80','38 كغ/م³','وسادة ظهر 2','أشرطة مطاطية'])assert.ok(sheet.includes(item),item);
+  await page.locator('#sofa-shop-height').fill('110');await panel.getByLabel(/راجعت الفتحة بعد/).click();
+  assert.equal(await panel.getByRole('button',{name:'تنزيل بطاقة الورشة'}).isDisabled(),true);
+  await craft.getByRole('button',{name:'حذف الوسادة'}).last().click();
+  await panel.getByRole('button',{name:'إنشاء هيكل الكنبة'}).click();
+  await page.waitForFunction(()=>model().sofaBuildUp.pillows.length===1);
+  const after=await page.evaluate(()=>MarkSofaProject.catalogModel(model()));
+  assert.equal(after.parts.filter(p=>p.id.startsWith('Pillow-')).length,1);
+  assert.equal(after.parts.filter(p=>p.catalogSoft).length,preview.parts.filter(p=>p.catalogSoft).length-1);
 });
 
 test('Designer redirects unrelated briefs without changing geometry or calling the provider',async t=>{

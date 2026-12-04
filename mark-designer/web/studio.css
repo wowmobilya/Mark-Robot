@@ -123,6 +123,13 @@ body.studio-ready{--paper:var(--mark-bg);--night:var(--mark-nav);--ink:var(--mar
 #galleryPane{margin:0;min-width:0}
 .gallery-surface{position:relative;background:var(--mark-input);border:1px solid var(--mark-border);border-radius:14px;min-height:190px;aspect-ratio:1.55;display:grid;place-items:center;overflow:hidden;touch-action:pan-y}
 .gallery-surface img{width:100%;height:100%;object-fit:contain;position:absolute;inset:0}
+.gallery-surface.gallery-image{touch-action:none;user-select:none}
+.gallery-image img{pointer-events:none}
+.gallery-zoomed{cursor:grab}.gallery-zoomed:active{cursor:grabbing}
+.gallery-surface video{width:100%;height:100%;object-fit:contain;position:absolute;inset:0;background:#111}
+.gallery-surface:focus-visible{outline:3px solid var(--action);outline-offset:2px}
+.gallery-zoom{display:inline-flex;align-items:center;gap:4px;direction:ltr}
+.gallery-zoom button:nth-child(2){min-inline-size:4rem;font-variant-numeric:tabular-nums}
 .gallery-surface progress{width:45%;accent-color:var(--action)}
 .gallery-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-block:7px}
 .gallery-caption{flex:1;text-align:center;font-size:.85rem;color:var(--mark-text,#1e3541)}
@@ -208,4 +215,20 @@ body.studio-ready{--paper:var(--mark-bg);--night:var(--mark-nav);--ink:var(--mar
   display:inline-flex;align-items:center;justify-content:center;
   min-height:44px;max-width:100%;padding:6px 10px;text-align:center;
   overflow-wrap:anywhere;border-radius:8px;color:var(--mark-text);
+}
+
+.studio-ready .designer-display-links {
+  display:flex; flex-wrap:wrap; gap:6px; margin-block:.55rem .75rem;
+}
+.studio-ready .designer-display-links a {
+  justify-content:center; padding:.38rem .72rem; border:1px solid var(--mark-border);
+  border-radius:10px; background:var(--mark-input,var(--paper)); color:var(--mark-text);
+  font:inherit; font-size:.88rem; font-weight:650; line-height:1.4; text-align:center; text-decoration:none;
+}
+.studio-ready .designer-display-links a:hover,.studio-ready .designer-display-links a:focus-visible {
+  background:var(--tint); border-color:var(--action);
+}
+@media(max-width:40rem) {
+  .studio-ready .designer-display-links { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .studio-ready .designer-display-links a:last-child:nth-child(odd) { grid-column:1/-1; }
 }
