@@ -1,6 +1,6 @@
 importScripts('./install-identity.js?v=282');
 importScripts('./modules/platform/push/wow-push-sw.js?v=283');
-const CACHE_NAME = 'wow-furniture-v490-cloud';
+const CACHE_NAME = 'wow-furniture-v491-cloud';
 const urlsToCache = [
   './mark-section-motion.css?v=487',
   './assets/mark-section/cad.webp', './assets/mark-section/designer.webp', './assets/mark-section/chat.webp',
@@ -239,7 +239,7 @@ const urlsToCache = [
   './smart-card-settings.css?v=1',
   './ui-turn.js?v=470',
   './settings-navigation.js?v=442',
-  './dashboard-visuals.css?v=453',
+  './dashboard-visuals.css?v=491',
   './rate-refresh.js?v=9',
   './cashboxes.mjs?v=2',
   './section-headings.css?v=7',
@@ -379,7 +379,7 @@ const urlsToCache = [
   './currency-bank-catalog.js?v=1',
   './currency-sources.js?v=3',
   './currency-sources.css?v=3',
-  './business-overview.js?v=268',
+  './business-overview.js?v=491',
   './business-overview.css?v=3',
   './vendor/adhan/adhan.umd.min.js?v=1',
   './vendor/tz-lookup/tz.js?v=1',
@@ -390,7 +390,7 @@ const urlsToCache = [
   './turkey-calendar.css?v=446',
   './platform/hosting-billing.js?v=276',
   './platform/hosting-billing.css?v=276',
-  './greeting-carousel.js?v=485',
+  './greeting-carousel.js?v=491',
   './currency-calculator.css?v=11',
   './currency-calculator.js?v=8',
   './ui-i18n.js?v=282',
@@ -455,7 +455,7 @@ const urlsToCache = [
   './robot-report.css?v=453',
   './developer-profile.js?v=487',
   './developer-profile.css?v=487',
-  './app-updates.js?v=490', './release-notes-browser.js?v=490', './release-notes-browser.js?v=489',
+  './app-updates.js?v=491', './release-notes-browser.js?v=491', './release-notes-browser.js?v=489',
   './app-updates.css?v=439',
   './release-notes.js?v=442', './release-notes.js?v=444', './release-notes.js?v=445', './release-notes.js?v=446', './release-notes.js?v=447', './release-notes.js?v=448', './release-notes.js?v=449', './release-notes.js?v=450', './release-notes.js?v=451', './release-notes.js?v=452', './release-notes.js?v=453', './release-notes.js?v=454', './release-notes.js?v=455',
   './release-notes.css?v=317',

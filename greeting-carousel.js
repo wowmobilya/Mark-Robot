@@ -60,11 +60,11 @@
   weatherFoot.append(weatherLegend, weatherCredit);
   weatherPanel.append(weatherFoot);
   const carouselWords = {
-    ar: {card:'البطاقة الذكية',pages:'صفحات البطاقة الذكية',slide:'صفحة',open:'عرض',names:['الترحيب','نصيحة اليوم','الطقس','هوية البرنامج','مارك ربوت','مواقيت الصلاة'],hint:'اختر صفحة من المؤشر الجانبي. استخدم الأسهم للتنقل، أو اضغط المساحة الخالية لعرض الصفحة التالية.'},
-    tr: {card:'Akıllı kart',pages:'Akıllı kart sayfaları',slide:'Sayfa',open:'Göster',names:['Karşılama','Günün önerisi','Hava durumu','Uygulama kimliği','Mark Robot','Namaz vakitleri'],hint:'Yandaki göstergeden bir sayfa seçin. Ok tuşlarıyla ilerleyin veya sonraki sayfa için boş alana dokunun.'},
-    en: {card:'Smart card',pages:'Smart card pages',slide:'Slide',open:'Show',names:['Welcome','Today’s tip','Weather','App identity','Mark Robot','Prayer times'],hint:'Choose a page with the side indicator. Use the arrow keys, or press the empty card area to show the next page.'},
-    fr: {card:'Carte intelligente',pages:'Pages de la carte',slide:'Page',open:'Afficher',names:['Accueil','Conseil du jour','Météo','Identité de l’application','Mark Robot','Horaires de prière'],hint:'Choisissez une page avec l’indicateur latéral. Utilisez les flèches ou appuyez sur une zone vide pour passer à la page suivante.'},
-    ru: {card:'Умная карточка',pages:'Страницы карточки',slide:'Слайд',open:'Показать',names:['Приветствие','Совет дня','Погода','Оформление приложения','Mark Robot','Время молитвы'],hint:'Выберите страницу боковым индикатором. Используйте стрелки или нажмите на свободную область для перехода дальше.'}
+    ar: {card:'البطاقة الذكية',pages:'صفحات البطاقة الذكية',slide:'صفحة',open:'عرض',names:['الترحيب','نصيحة اليوم','الطقس','هوية البرنامج','مارك ربوت','مواقيت الصلاة'],hint:'اسحب أفقيًا أو استخدم الأسهم والمؤشر الجانبي للتنقل. اضغط المساحة الخالية لعرض الصفحة التالية.'},
+    tr: {card:'Akıllı kart',pages:'Akıllı kart sayfaları',slide:'Sayfa',open:'Göster',names:['Karşılama','Günün önerisi','Hava durumu','Uygulama kimliği','Mark Robot','Namaz vakitleri'],hint:'Sayfalar arasında yatay kaydırarak, ok tuşlarıyla veya yan göstergeyle geçin. Sonraki sayfa için boş alana dokunun.'},
+    en: {card:'Smart card',pages:'Smart card pages',slide:'Slide',open:'Show',names:['Welcome','Today’s tip','Weather','App identity','Mark Robot','Prayer times'],hint:'Swipe horizontally or use the arrow keys and side indicator to switch pages. Tap the empty area to show the next page.'},
+    fr: {card:'Carte intelligente',pages:'Pages de la carte',slide:'Page',open:'Afficher',names:['Accueil','Conseil du jour','Météo','Identité de l’application','Mark Robot','Horaires de prière'],hint:'Balayez horizontalement ou utilisez les flèches et l’indicateur latéral. Touchez une zone vide pour passer à la page suivante.'},
+    ru: {card:'Умная карточка',pages:'Страницы карточки',slide:'Слайд',open:'Показать',names:['Приветствие','Совет дня','Погода','Оформление приложения','Mark Robot','Время молитвы'],hint:'Листайте горизонтально либо используйте стрелки и боковой индикатор. Нажмите на свободную область для перехода дальше.'}
   };
   const playbackWords = {
     ar:['تشغيل التنقل التلقائي','إيقاف التنقل التلقائي'],
@@ -118,6 +118,9 @@
   let motionOptIn = savedAutoplay === 'true';
   let face = initialFace, robotSpeaking = false, reportOpen = false, interacting = false;
   let activePanel = null;
+  let swipe = null, suppressTapUntil = 0;
+  const phoneWidth = matchMedia('(max-width: 600px)');
+  const isRtl = () => document.documentElement.dir === 'rtl';
 
   function autoplayEnabled() {
     return autoplay && (motionOptIn || !(reduced.matches || document.documentElement.dataset.wfMotion === 'reduced'));
@@ -423,12 +426,12 @@
     if (next === face) { schedule(); return; }
     const leaving = activePanel;
     const entering = faces[next];
-    const motion = window.WFTurn;
-    const animate = leaving?.animate && motion && !reduced.matches && document.documentElement.dataset.wfMotion !== 'reduced';
-    const offset = 16;
-    const rest = {x:0, opacity:1};
-    const exitTarget = {x:-direction * offset, opacity:0};
-    let departure = rest, arrival = {x:direction * offset, opacity:.55};
+    const animate = leaving?.animate && entering.animate && !document.hidden && !reduced.matches
+      && document.documentElement.dataset.wfMotion !== 'reduced';
+    const travel = direction * (isRtl() ? -1 : 1) * (phoneWidth.matches ? 22 : 32);
+    const rest = {x:0, y:0, opacity:1};
+    const exitTarget = {x:-travel * .65, y:-3, opacity:0};
+    let departure = rest, arrival = {x:travel, y:6, opacity:.32};
     if (animate && animation) {
       // Read the animation timeline without forcing layout on rapid taps.
       departure = turnPose(animation.entry, animation.arrival, rest);
@@ -440,8 +443,10 @@
     if (animate) leaving.dataset.smartLeaving = '';
     showFace(next);
     if (!animate) { schedule(); return; }
-    const frame = ({x, opacity}) => ({transform:x ? motion.transform(x,'x') : 'none', opacity});
-    const timing = {...motion.current().timing, duration:180};
+    // Individual translation leaves each face's own layout transforms intact.
+    // Adapt Animista's short slide/fade for both directions (license in vendor/animista/slide-bottom.css).
+    const frame = ({x, y, opacity}) => ({translate:`${x}px ${y}px`, opacity});
+    const timing = {duration:240,easing:'cubic-bezier(.25,.46,.45,.94)'};
     const exit = leaving.animate([frame(departure),frame(exitTarget)], {...timing,fill:'forwards'});
     const entry = entering.animate([frame(arrival),frame(rest)], timing);
     const turn = animation = {automatic, leaving, exit, entry, departure, arrival, exitTarget};
@@ -455,7 +460,11 @@
 
   function turnPose(animation, start, end) {
     const progress = animation.effect.getComputedTiming().progress ?? 0;
-    return {x:start.x + (end.x-start.x)*progress, opacity:start.opacity + (end.opacity-start.opacity)*progress};
+    return {
+      x:start.x + (end.x-start.x)*progress,
+      y:start.y + (end.y-start.y)*progress,
+      opacity:start.opacity + (end.opacity-start.opacity)*progress
+    };
   }
 
   function chooseFace(index, focusPager = false) {
@@ -487,13 +496,37 @@
     event.stopPropagation();
     setAutoplay(!autoplayEnabled());
   });
-  card.addEventListener('pointerdown', () => { interacting = true; clearTimeout(timer); });
-  for (const name of ['pointerup', 'pointercancel']) document.addEventListener(name, () => {
-    if (interacting) { interacting = false; schedule(); }
+  card.addEventListener('pointerdown', event => {
+    interacting = true;
+    clearTimeout(timer);
+    if (!event.isPrimary) { swipe = null; return; }
+    suppressTapUntil = 0;
+    if (event.pointerType === 'touch' && track.contains(event.target) && !event.target.closest(interactive)) {
+      swipe = {id:event.pointerId, x:event.clientX, y:event.clientY};
+    }
   });
+  function endInteraction(event) {
+    if (!event.isPrimary || !interacting) return;
+    const gesture = swipe;
+    swipe = null;
+    interacting = false;
+    if (event.type === 'pointerup' && gesture?.id === event.pointerId) {
+      const dx = event.clientX - gesture.x, dy = event.clientY - gesture.y;
+      if (Math.abs(dx) >= 38 && Math.abs(dx) > Math.abs(dy) * 1.5 && !window.getSelection()?.toString()) {
+        const forward = isRtl() ? dx > 0 : dx < 0;
+        suppressTapUntil = performance.now() + 450;
+        chooseFace(face + (forward ? 1 : -1));
+        return;
+      }
+    }
+    schedule();
+  }
+  document.addEventListener('pointerup', endInteraction);
+  document.addEventListener('pointercancel', endInteraction);
   card.addEventListener('click', event => {
     const selection = window.getSelection();
     if (event.target.closest(interactive) || (selection && !selection.isCollapsed)) return;
+    if (event.detail && performance.now() < suppressTapUntil) { suppressTapUntil = 0; return; }
     const text = event.target.closest('.greeting-msg,.tip-card-text');
     if (text && text.scrollHeight > text.clientHeight + 1) return;
     chooseFace(face + 1);
@@ -502,7 +535,7 @@
     const pageButton = event.target.closest('.wf-smart-page');
     if (event.target !== card && !pageButton) return;
     const current = pageButton ? Number(pageButton.dataset.faceIndex) : face;
-    const rtl = document.documentElement.dir === 'rtl';
+    const rtl = isRtl();
     let target = null;
     if (event.key === 'ArrowDown') target = current + 1;
     else if (event.key === 'ArrowUp') target = current - 1;
@@ -538,13 +571,14 @@
   }
   reduced.addEventListener('change', syncMotion);
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) { interacting = false; cancelFlip(); }
+    if (document.hidden) { interacting = false; swipe = null; cancelFlip(); }
     else refreshActiveWeather();
     schedule();
   });
   new MutationObserver(() => {
     if (!dashboard.classList.contains('active')) {
       interacting = false;
+      swipe = null;
       cancelFlip();
       showFace(initialFace);
     } else refreshActiveWeather();
@@ -658,13 +692,14 @@
   function draw(){
     const words=copy[document.documentElement.lang]||copy.en;
     const labels=names[document.documentElement.lang]||names.en;
-    const heads=host.querySelectorAll('.wf-insight-head');
+    const catalog=host.querySelector('.wf-catalog-total')?.parentElement;
+    const catalogHead=catalog?.querySelector('.wf-insight-head');
+    const summaryHead=[...host.querySelectorAll('.wf-insight-head')].find(head=>head!==catalogHead);
     const summaryWords=[words[1],words[2],...(summaryLabels[document.documentElement.lang]||summaryLabels.en)];
-    mountChoices(heads[0],summaryModes,summaryWords,summaryMode,summaryKey,labels[0]+' · '+words[0],value=>summaryMode=value);
-    mountChoices(heads[1],modes,words.slice(1,6),mode,key,labels[1]+' · '+words[0],value=>mode=value);
+    mountChoices(summaryHead,summaryModes,summaryWords,summaryMode,summaryKey,labels[0]+' · '+words[0],value=>summaryMode=value);
+    mountChoices(catalogHead,modes,words.slice(1,6),mode,key,labels[1]+' · '+words[0],value=>mode=value);
     host.dataset.summaryView=summaryMode;
     host.dataset.view=mode;
-    const catalog=host.querySelector('.wf-catalog-total')?.parentElement;
     if(!catalog)return;
     catalog.querySelectorAll('.overview-chart,.overview-other').forEach(el=>el.remove());
     const rows=[...catalog.querySelectorAll('.wf-catalog-row')];
@@ -699,7 +734,12 @@
     opened.forEach(tray=>setChoicesOpen(tray.parentElement,false));
     if(opened.length)draw();
   });
-  new MutationObserver(draw).observe(host,{childList:true});
+  new MutationObserver(records=>{
+    // Category refreshes can replace only the rows inside the existing card.
+    // Ignore our own chart, remainder row and picker updates.
+    if(records.some(record=>record.target===host||[...record.addedNodes,...record.removedNodes]
+      .some(node=>node.matches?.('.wf-catalog-row:not(.overview-other)')))) draw();
+  }).observe(host,{childList:true,subtree:true});
   new MutationObserver(draw).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
   draw();
 })();

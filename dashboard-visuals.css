@@ -1178,6 +1178,8 @@
  }
  html body #mainContent #page-dashboard .wf-greeting-faces {
    height:100%;block-size:100%;min-inline-size:0;min-block-size:0;align-self:stretch;
+   overflow:clip;border-radius:inherit;touch-action:pan-y pinch-zoom;
+   background:var(--dashboard-card-wash);
    grid-template-columns:minmax(0,1fr);
    grid-template-rows:minmax(0,1fr);
  }
@@ -1421,17 +1423,30 @@
    font-size:17px!important;
  }
 }
-@media screen and (min-width:1440px) {
+@media screen and (max-width:850px) {
  html body #mainContent #page-dashboard #wfDashRates .curr-bar-grid {
-   grid-template-columns:repeat(6,minmax(0,1fr))!important;
-   gap:5px!important;
+   grid-template-columns:repeat(2,minmax(0,1fr))!important;
  }
- html body #mainContent #page-dashboard #wfDashRates .curr-item {
-   padding:5px!important;
- }
- html body #mainContent #page-dashboard #wfDashRates .curr-item .curr-rate {
-   font-size:16px!important;
- }
+}
+
+/* Feedback stays on the pressed control so a rapid tap keeps the same hit area. */
+@media screen {
+  #page-dashboard :is(#wfDashRates .curr-item,#wfDashRates .curr-refresh,.wf-dash-recent button,.wf-insight-head button,.wf-business-actions button) {
+    touch-action:manipulation;
+  }
+  #page-dashboard :is(#wfDashRates .curr-item,#wfDashRates .curr-refresh,.wf-dash-recent button,.wf-insight-head button,.wf-business-actions button):focus-visible {
+    outline:2px solid var(--ui-accent,var(--brand-primary));outline-offset:-2px;
+  }
+  html body #mainContent #page-dashboard :is(.wf-smart-page,.wf-smart-playback):active,
+  html body #mainContent #page-dashboard :is(#wfDashRates .curr-item,#wfDashRates .curr-refresh,.wf-dash-recent button,.wf-insight-head button,.wf-business-actions button):not(:disabled):active {
+    background:color-mix(in srgb,var(--ui-accent,var(--brand-primary)) 12%,var(--card))!important;
+  }
+  #dashRecentInv > button.inv-hist {
+    box-sizing:border-box;inline-size:100%;text-align:start;color:inherit;font:inherit;cursor:pointer;
+  }
+  #dashRecentInv .ih-info {min-inline-size:0}
+  #dashRecentInv .ih-info > span {display:block}
+  #dashRecentInv .ih-num {overflow-wrap:anywhere}
 }
 
 /* One compact playback control below the smart card's five page indicators. */

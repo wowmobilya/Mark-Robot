@@ -141,3 +141,89 @@ test('black night palette follows the selected theme without flattening elevated
  await page.waitForFunction(()=>document.documentElement.dataset.theme==='light'&&getComputedStyle(document.body).backgroundColor!=='rgb(0, 0, 0)');
  assert.notEqual((await theme())[0],'#000');
 });
+
+test('Home keeps invoice shortcuts and catalog options usable while business data refreshes',async t=>{
+ const root=path.resolve(__dirname,'..'),engine=process.env.BROWSER_ENGINE==='webkit'?webkit:chromium;
+ const browser=await engine.launch(engine===chromium?{executablePath:process.env.CHROMIUM_PATH}:{});
+ t.after(()=>browser.close());
+ const page=await browser.newPage({viewport:{width:390,height:844},serviceWorkers:'block',reducedMotion:'reduce'});
+ await page.addInitScript(()=>localStorage.setItem('wf_lang','en'));
+ await page.route('**/*',async route=>{
+  const url=new URL(route.request().url());
+  if(url.origin!=='https://home-refresh.test')return route.abort();
+  const file=path.resolve(root,'.'+(url.pathname==='/'?'/index.html':url.pathname));
+  if(!file.startsWith(root+path.sep))return route.abort();
+  try{return await route.fulfill({path:file});}catch{return route.fulfill({status:404,body:''});}
+ });
+ await page.goto('https://home-refresh.test/',{waitUntil:'load'});
+ page.setDefaultTimeout(8000);
+ await page.locator('#wfStartupCover').waitFor({state:'hidden'});
+ await page.evaluate(()=>{
+  wfBackupCloseRestoreModal(true);
+  S.lang='en';
+  document.documentElement.lang='en';
+  S.invoices=[{id:'example',invNo:'MR-1001',companyName:'Sample company',grandTotal:75,currency:'USD',items:[]}];
+  S.products=[{id:'fixture-a',type:'coffee_table'},{id:'fixture-b',type:'dresser'}];
+  window.previewSaved=id=>{window.openedInvoice=id;};
+  const initial=WFBusinessOverview.build({companies:[],products:[],invoices:[],payments:[]},{date:'2026-12-05'});
+  window.fixtureSnapshot=()=>({...initial,locale:document.documentElement.lang});
+  window.wfBusinessOverviewSnapshot=async()=>fixtureSnapshot();
+  updateDash();
+ });
+ const invoice=page.locator('#dashRecentInv').getByRole('button',{name:/MR-1001/});
+ await invoice.press('Enter');
+ assert.equal(await page.evaluate(()=>window.openedInvoice),'example');
+ await page.evaluate(()=>updateDash());
+ assert.equal(await invoice.evaluate(node=>document.activeElement===node),true);
+ const overview=page.locator('#dashIntelligence>.wf-business-overview');
+ const catalog=page.locator('#dashIntelligence .wf-insight-card:has(.wf-catalog-total)');
+ const refresh=overview.locator('[data-business-action=refresh]');
+ await overview.locator('.wf-business-primary-metrics').waitFor();
+ const display=catalog.locator('.view-trigger');
+ await display.click();
+ const ring=catalog.locator('.view-choices button').nth(3);
+ await ring.focus();
+ await page.evaluate(()=>{
+  window.wfBusinessOverviewSnapshot=()=>new Promise(resolve=>{window.finishHomeSnapshot=resolve;});
+  window.savedRefresh=document.querySelector('#dashIntelligence [data-business-action=refresh]');
+  updateDash();
+ });
+ await page.waitForFunction(()=>typeof window.finishHomeSnapshot==='function');
+ assert.equal(await display.getAttribute('aria-expanded'),'true');
+ assert.equal(await ring.evaluate(node=>document.activeElement===node),true);
+ assert.equal(await refresh.evaluate(node=>window.savedRefresh===node),true);
+ assert.equal(await overview.locator('.wf-business-primary-metrics').isVisible(),true);
+ await page.evaluate(()=>window.finishHomeSnapshot(fixtureSnapshot()));
+ await ring.press('Enter');
+ const chart=catalog.locator('.overview-chart');
+ const originalChart=await chart.evaluate(node=>node.style.backgroundImage);
+ assert.match(originalChart,/conic-gradient/);
+ await page.evaluate(()=>{
+  S.products[0].type='dresser';
+  WFProductCategories.refresh();
+ });
+ await page.waitForFunction(before=>document.querySelector('#dashIntelligence .overview-chart').style.backgroundImage!==before,originalChart);
+ assert.equal(await catalog.locator('.overview-chart').count(),1);
+ assert.equal(await display.evaluate(node=>document.activeElement===node),true);
+ await page.evaluate(()=>{
+  window.wfBusinessOverviewSnapshot=async()=>({...fixtureSnapshot(),balances:{...fixtureSnapshot().balances,receivables:123}});
+  document.querySelector('#dashIntelligence [data-business-action=refresh]').click();
+ });
+ await page.waitForFunction(()=>document.querySelector('#dashIntelligence .wf-business-emphasis dd')?.textContent==='$123.00');
+
+ await page.evaluate(()=>{
+  window.wfBusinessOverviewSnapshot=()=>new Promise(resolve=>{window.finishLockedSnapshot=resolve;});
+  document.querySelector('#dashIntelligence [data-business-action=refresh]').click();
+ });
+ await page.waitForFunction(()=>typeof window.finishLockedSnapshot==='function');
+ await page.evaluate(()=>{document.documentElement.dataset.wfAccountState='locked';});
+ await overview.locator('.wf-business-primary-metrics').waitFor({state:'detached'});
+ assert.equal(await page.locator('#s-total').textContent(),'—');
+ await page.evaluate(async()=>{
+  const next=fixtureSnapshot();
+  window.finishLockedSnapshot({...next,totals:{...next.totals,salesUSD:987}});
+  await new Promise(requestAnimationFrame);
+ });
+ assert.equal(await overview.locator('.wf-business-primary-metrics').count(),0);
+ assert.equal(await page.locator('#s-total').textContent(),'—');
+});

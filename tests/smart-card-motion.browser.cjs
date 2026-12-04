@@ -34,6 +34,7 @@ test('smart-card turns immediately through rapid input in RTL and reduced motion
       const card = document.querySelector('.wf-greeting-flip');
       const track = card.querySelector('.wf-greeting-faces');
       const initialBounds = card.getBoundingClientRect().height;
+      const rtl = document.documentElement.dir === 'rtl';
       const selected = () => card.dataset.smartFace;
       const pick = id => card.querySelector(`.wf-smart-page[aria-controls="${id}"]`).click();
       const expected = ['greetingCard', 'tipCardStandalone', 'wfGreetingLogo'];
@@ -47,10 +48,10 @@ test('smart-card turns immediately through rapid input in RTL and reduced motion
       const activeAnimations = track.querySelector('#wfGreetingLogo').getAnimations();
       const motion = activeAnimations.map(animation => ({
         duration: animation.effect.getTiming().duration,
-        frames: animation.effect.getKeyframes().map(frame => [frame.transform, Number(frame.opacity)])
+        frames: animation.effect.getKeyframes().map(frame => [parseFloat(frame.translate), Number(frame.opacity)])
       }));
       await Promise.allSettled(activeAnimations.map(animation => animation.finished));
-      return {states, expected, motion, leftovers:track.querySelectorAll('[data-smart-leaving]').length,
+      return {states, expected, motion, rtl, leftovers:track.querySelectorAll('[data-smart-leaving]').length,
         finalFace:selected(), resized:card.getBoundingClientRect().height !== initialBounds};
     });
     assert.deepEqual(result.states, result.expected.map(id => [id, 1, 1]));
@@ -58,8 +59,8 @@ test('smart-card turns immediately through rapid input in RTL and reduced motion
     assert.equal(result.leftovers, 0);
     assert.equal(result.resized, false);
     assert.deepEqual(result.motion, [{
-      duration: 180,
-      frames: [['translateX(16px)', .55], ['none', 1]]
+      duration: 240,
+      frames: [[(result.rtl ? -1 : 1)*(width<=600?22:32), .32], [0, 1]]
     }]);
 
     const reversing=await page.evaluate(async()=>{
@@ -70,12 +71,12 @@ test('smart-card turns immediately through rapid input in RTL and reduced motion
       const leaving=previous.getAnimations()[0];
       leaving.currentTime=60;
       const before=getComputedStyle(previous);
-      const pose=[new DOMMatrixReadOnly(before.transform).m41,Number(before.opacity)];
+      const pose=[parseFloat(before.translate),Number(before.opacity)];
       pick(previous.id);
       const reentry=previous.getAnimations()[0];
       const first=reentry.effect.getKeyframes()[0];
       await reentry.finished;
-      return {pose,reentry:[new DOMMatrixReadOnly(first.transform).m41,Number(first.opacity)]};
+      return {pose,reentry:[parseFloat(first.translate),Number(first.opacity)]};
     });
     assert.ok(Math.abs(reversing.pose[0]-reversing.reentry[0])<.5);
     assert.ok(Math.abs(reversing.pose[1]-reversing.reentry[1])<.03);
@@ -85,7 +86,7 @@ test('smart-card turns immediately through rapid input in RTL and reduced motion
       // Capture the entering face in the key event so CI load cannot outlast the animation.
       card.addEventListener('keydown', () => {
         const entering = document.getElementById(card.dataset.smartFace);
-        card.rtlEntry = entering.getAnimations()[0]?.effect.getKeyframes()[0].transform;
+        card.rtlEntry = parseFloat(entering.getAnimations()[0]?.effect.getKeyframes()[0].translate);
       }, {once:true});
     });
     const pager = page.locator('.wf-smart-page[aria-current="page"]');
@@ -93,7 +94,63 @@ test('smart-card turns immediately through rapid input in RTL and reduced motion
     await page.keyboard.press('ArrowRight');
     assert.equal(await pager.getAttribute('aria-controls'), 'wfGreetingWeather');
     assert.equal(await pager.evaluate(button => button === document.activeElement), true);
-    assert.equal(await page.locator('.wf-greeting-flip').evaluate(card => card.rtlEntry), 'translateX(-16px)');
+    assert.equal(await page.locator('.wf-greeting-flip').evaluate(card => card.rtlEntry), width<=600?22:32);
+
+    const gestures = await page.evaluate(() => {
+      const card=document.querySelector('.wf-greeting-flip');
+      const track=card.querySelector('.wf-greeting-faces');
+      const selected=()=>card.dataset.smartFace;
+      const tapWithSwipe=(dx,dy,target=track,cancel=false)=>{
+        const data={pointerId:21,pointerType:'touch',isPrimary:true,bubbles:true};
+        target.dispatchEvent(new PointerEvent('pointerdown',{...data,clientX:100,clientY:100}));
+        target.dispatchEvent(new PointerEvent(cancel?'pointercancel':'pointerup',{...data,clientX:100+dx,clientY:100+dy}));
+      };
+      const initial=selected();
+      tapWithSwipe(62,6);
+      const next=selected();
+      track.dispatchEvent(new MouseEvent('click',{bubbles:true,detail:1}));
+      const afterCompatibilityClick=selected();
+      tapWithSwipe(18,80);
+      const vertical=selected();
+      tapWithSwipe(63,2,track,true);
+      const cancelled=selected();
+      tapWithSwipe(-62,4);
+      const returned=selected();
+      document.documentElement.dir='ltr';
+      tapWithSwipe(-62,4);
+      const ltrNext=selected();
+      document.documentElement.dir='rtl';
+      return {initial,next,afterCompatibilityClick,vertical,cancelled,returned,ltrNext};
+    });
+    assert.deepEqual(gestures,{
+      initial:'wfGreetingWeather',next:'wfGreetingLogo',afterCompatibilityClick:'wfGreetingLogo',
+      vertical:'wfGreetingLogo',cancelled:'wfGreetingLogo',returned:'wfGreetingWeather',ltrNext:'wfGreetingLogo'
+    });
+    if (engine === chromium && width === 390) {
+      const track = page.locator('.wf-greeting-faces');
+      const start = await track.evaluate(node => {
+        const bounds = node.getBoundingClientRect();
+        const x = bounds.left+60;
+        for (const ratio of [.35,.55,.7]) {
+          const y = bounds.top+bounds.height*ratio;
+          const target = document.elementFromPoint(x,y);
+          if (node.contains(target) && !target.closest('button,a,input,select,textarea,summary,[role=button]')) return {x,y};
+        }
+        throw Error('No touch point reached the smart-card face');
+      });
+      const touch = await page.context().newCDPSession(page);
+      try {
+        await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[start]});
+        for(const offset of [-12,-35,-55]) {
+          await touch.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:start.x+offset,y:start.y}]});
+        }
+        await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+        assert.equal(await pager.getAttribute('aria-controls'),'wfGreetingWeather','the browser delivers a single RTL swipe');
+      } finally {await touch.detach();}
+    }
+
+    // The upcoming lifecycle check needs a fresh transition to the logo.
+    await page.locator('.wf-smart-page[aria-controls="wfGreetingWeather"]').click();
 
     const beforeLeave = await page.evaluate(async () => {
       document.querySelector('.wf-smart-page[aria-controls="wfGreetingLogo"]').click();

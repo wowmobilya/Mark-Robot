@@ -564,6 +564,19 @@
     ]
   };
   const releases={
+    '491':{
+      main:{
+        intro:['A more responsive Mark Robot home screen.','استجابة أفضل في شاشة مارك روبوت الرئيسية.','Mark Robot ana ekranında daha hızlı etkileşim.','Un accueil Mark Robot plus réactif.','Главный экран Mark Robot стал отзывчивее.'],
+        entries:[
+          ['Smart card','البطاقة الذكية','Akıllı kart','Carte intelligente','Умная карточка'],
+          ['Swipe horizontally or use the side controls for a smooth transition that follows the language direction.','اسحب أفقيًا أو استخدم الأزرار الجانبية للتنقل بانزلاق يتبع اتجاه اللغة.','Dil yönüne uygun geçiş için yatay kaydırın veya yan düğmeleri kullanın.','Balayez horizontalement ou utilisez les boutons latéraux pour un mouvement adapté au sens de la langue.','Листайте горизонтально или пользуйтесь боковыми кнопками. Движение учитывает направление языка.'],
+          ['Home controls','أزرار الرئيسية','Ana ekran düğmeleri','Commandes de l’accueil','Кнопки главного экрана'],
+          ['Clearer press feedback and more space for exchange rates. Recent invoices support keyboard activation.','استجابة أوضح عند الضغط ومساحة أفضل لأسعار الصرف. يمكن فتح الفواتير الأخيرة بلوحة المفاتيح.','Basma geri bildirimi daha net, kurlara daha çok yer ayrıldı. Son faturalar klavyeyle açılabilir.','Le retour visuel est plus clair et les taux de change sont plus lisibles. Les factures récentes s’ouvrent au clavier.','Отклик на нажатие заметнее, курсам отведено больше места. Недавние счета открываются с клавиатуры.'],
+          ['Dashboard refresh','تحديث مؤشرات الرئيسية','Gösterge paneli yenileme','Actualisation des indicateurs','Обновление показателей'],
+          ['Keep the catalog controls in place and refresh charts when their data changes.','تبقى أدوات الكتالوج في مكانها وتتحدث الرسوم عند تغيّر البيانات.','Katalog düğmeleri yerinde kalır, veriler değişince grafikler yenilenir.','Les commandes du catalogue restent en place et les graphiques suivent les données.','Кнопки каталога остаются на месте, а графики обновляются при изменении данных.']
+        ]
+      }
+    },
     '490':{
       main:{
         intro:['Smoother motion inside the prayer card.','حركة أسلس داخل بطاقة الصلاة.','Namaz kartında daha akıcı hareket.','Des animations plus fluides dans la carte de prière.','Более плавное движение в карточке молитв.'],

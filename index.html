@@ -6593,7 +6593,7 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 <script src="branding-settings.js?v=282" defer></script>
 <script src="company-identity.js?v=282" defer></script>
 <script src="color-picker.js?v=1" defer></script>
-<script src="business-overview.js?v=268" defer></script>
+<script src="business-overview.js?v=491" defer></script>
 <script src="annual-sales.js?v=2" defer></script>
 <script src="currency-bank-catalog.js?v=1" defer></script>
 <script src="currency-sources.js?v=3" defer></script>
@@ -6733,7 +6733,7 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 <script src="friday-sermon.js?v=445" defer></script>
 <link rel="stylesheet" href="turkey-calendar.css?v=446">
 <script src="turkey-calendar.js?v=446" defer></script>
-<script src="greeting-carousel.js?v=485" defer></script>
+<script src="greeting-carousel.js?v=491" defer></script>
 <script src="home-layout.js?v=2" defer></script>
 <script src="mark-section-transition.js?v=487" defer></script>
 <script src="home-quick-tools.js?v=487" defer></script>
@@ -6746,13 +6746,13 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 <script src="barcode-workspace.js?v=1" defer></script>
 <script src="touch-keyboard.js?v=484" defer></script>
 <script src="developer-profile.js?v=487" defer></script>
-<script src="app-updates.js?v=490" defer data-release="490"></script>
+<script src="app-updates.js?v=491" defer data-release="491"></script>
 <link rel="stylesheet" href="release-notes.css?v=317">
-<script src="release-notes-browser.js?v=490" defer data-surface="main" data-release="490"></script>
+<script src="release-notes-browser.js?v=491" defer data-surface="main" data-release="491"></script>
 <link rel="stylesheet" href="currency-calculator.css?v=11">
 <link rel="stylesheet" href="business-ui.css?v=1">
 <link rel="stylesheet" href="settings-responsive.css?v=6">
-<link rel="stylesheet" href="dashboard-visuals.css?v=453">
+<link rel="stylesheet" href="dashboard-visuals.css?v=491">
 <link rel="stylesheet" href="section-headings.css?v=7">
 <link rel="stylesheet" href="topbar-dock.css?v=442">
 <link rel="stylesheet" href="context-nav.css?v=6">
@@ -14190,6 +14190,13 @@ function goBack() {
 /* ============================================================
    DASHBOARD
 ============================================================ */
+const wfDashboardRenderMarkup=new WeakMap();
+function wfSyncDashboardMarkup(host,markup,marker){
+  // Keep live controls and keyboard focus when the displayed records did not change.
+  if(wfDashboardRenderMarkup.get(host)===markup&&host.querySelector(marker))return;
+  host.innerHTML=markup;
+  wfDashboardRenderMarkup.set(host,markup);
+}
 function updateDash(){
   const total=S.invoices.reduce((s,i)=>s+(i.grandTotal||0),0);
   const set2=(id,v)=>{const el=document.getElementById(id);if(el)el.textContent=v;};
@@ -14221,27 +14228,35 @@ function updateDash(){
   const dl = S.lang || 'ar';
 
   if(!recent.length){
-    c.innerHTML=`<div class="empty"><div class="ei">📄</div><h3>${dashTx.no_inv[dl]}</h3><button class="btn btn-p" onclick="showPage('select-invoice-type')">✏️ ${dashTx.btn_create[dl]}</button></div>`;
+    wfSyncDashboardMarkup(c,`<div class="empty"><div class="ei">📄</div><h3>${dashTx.no_inv[dl]}</h3><button class="btn btn-p" onclick="showPage('select-invoice-type')">✏️ ${dashTx.btn_create[dl]}</button></div>`,'.empty');
     return;
   }
-  c.innerHTML=recent.map(inv=>`
-    <div class="inv-hist" onclick="previewSaved(${wfJsArg(inv.id)})">
-      <div class="ih-num">${wfEsc(inv.invNo)}</div>
-      <div class="ih-info">
-        <div class="ih-co">${wfEsc(inv.companyName||'—')}</div>
-        <div class="ih-meta">${wfEsc(inv.province||inv.country||'')} · ${wfEsc(inv.date||'')} · ${(inv.items||[]).length} ${dashTx.items_lbl[dl]} · 🎯${wfEsc(inv.tier||'A')}</div>
-      </div>
-      <div class="ih-amt">${fmtCurr(inv.grandTotal||0, inv.currency||'USD')}</div>
-    </div>`).join('');
-
+  const markup=recent.map(inv=>`
+    <button type="button" class="inv-hist" onclick="previewSaved(${wfJsArg(inv.id)})">
+      <span class="ih-num" dir="auto">${wfEsc(inv.invNo)}</span>
+      <span class="ih-info">
+        <span class="ih-co">${wfEsc(inv.companyName||'—')}</span>
+        <span class="ih-meta">${wfEsc(inv.province||inv.country||'')} · ${wfEsc(inv.date||'')} · ${(inv.items||[]).length} ${dashTx.items_lbl[dl]} · 🎯${wfEsc(inv.tier||'A')}</span>
+      </span>
+      <span class="ih-amt" dir="ltr">${fmtCurr(inv.grandTotal||0, inv.currency||'USD')}</span>
+    </button>`).join('');
+  wfSyncDashboardMarkup(c,markup,'button.inv-hist');
 }
 
 function wfRenderDashboardIntelligence(total, host=document.getElementById('dashIntelligence')){
   if(!host)return;const lang=S.lang||'ar';
   const tx={ar:{pulse:'نظرة على الأعمال',catalog:'كتالوج المنتجات',sales:'إجمالي المبيعات',invoices:'عدد الفواتير',clients:'إجمالي العملاء',products:'منتج في النظام',types:'توزيع الأنواع'},tr:{pulse:'İş görünümü',catalog:'Ürün kataloğu',sales:'Toplam satış',invoices:'Fatura sayısı',clients:'Toplam müşteri',products:'sistemde ürün',types:'Tür dağılımı'},en:{pulse:'Business pulse',catalog:'Product catalog',sales:'Total sales',invoices:'Invoices',clients:'Total clients',products:'products in system',types:'Type distribution'},fr:{pulse:'Vue d’ensemble',catalog:'Catalogue produits',sales:'Ventes totales',invoices:'Factures',clients:'Clients',products:'produits dans le système',types:'Répartition'},ru:{pulse:'Показатели бизнеса',catalog:'Каталог товаров',sales:'Общие продажи',invoices:'Счета',clients:'Клиенты',products:'товаров в системе',types:'Распределение'}}[lang]||{};
-  const kinds=[['coffee_table',{ar:'طاولة قهوة',tr:'Sehpa',en:'Coffee table',fr:'Table basse',ru:'Журнальный столик'}],['dresser',{ar:'طاولة كونسول',tr:'Dresuar',en:'Console table',fr:'Table console',ru:'Консольный столик'}],['side_table',{ar:'طاولة جانبية',tr:'Yan sehpa',en:'Side table',fr:'Table d’appoint',ru:'Приставной столик'}],['tv_table',{ar:'طاولة تلفاز',tr:'TV ünitesi',en:'TV table',fr:'Meuble TV',ru:'Тумба под ТВ'}]];const counts=kinds.map(([key,label])=>({label,n:S.products.filter(p=>p.type===key).length}));const max=Math.max(1,...counts.map(x=>x.n));
+  const kinds=[['coffee_table',{ar:'طاولة قهوة',tr:'Sehpa',en:'Coffee table',fr:'Table basse',ru:'Журнальный столик'}],['dresser',{ar:'طاولة كونسول',tr:'Dresuar',en:'Console table',fr:'Table console',ru:'Консольный столик'}],['side_table',{ar:'طاولة جانبية',tr:'Yan sehpa',en:'Side table',fr:'Table d’appoint',ru:'Приставной столик'}],['tv_table',{ar:'طاولة تلفاز',tr:'TV ünitesi',en:'TV table',fr:'Meuble TV',ru:'Тумба под ТВ'}]];
+  const byKind=new Map(kinds.map(([key])=>[key,0]));
+  for(const product of S.products) {
+    const type=product?.type;
+    if(byKind.has(type)) byKind.set(type,byKind.get(type)+1);
+  }
+  const counts=kinds.map(([key,label])=>({label,n:byKind.get(key)}));
+  const max=Math.max(1,...counts.map(x=>x.n));
   const money='$'+Number(total||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
-  host.innerHTML=`<section class="wf-insight-card"><div class="wf-insight-head"><span>📊</span><strong>${tx.pulse}</strong></div><div class="wf-insight-row"><span>${tx.sales}</span><b>${money}</b></div><div class="wf-insight-row"><span>${tx.invoices}</span><b>${S.invoices.length}</b></div><div class="wf-insight-row"><span>${tx.clients}</span><b>${S.companies.length}</b></div></section><section class="wf-insight-card"><div class="wf-insight-head"><span data-wf-business-icon>📦</span><strong>${tx.catalog}</strong></div><div class="wf-catalog-total"><b>${S.products.length}</b><span>${tx.products}</span></div><div class="wf-catalog-label">${tx.types}</div>${counts.map(x=>`<div class="wf-catalog-row"><span>${x.label[lang]||x.label.en}</span><i><em style="width:${(x.n/max)*100}%"></em></i><b>${x.n}</b></div>`).join('')}</section>`;
+  const markup=`<section class="wf-insight-card"><div class="wf-insight-head"><span>📊</span><strong>${tx.pulse}</strong></div><div class="wf-insight-row"><span>${tx.sales}</span><b>${money}</b></div><div class="wf-insight-row"><span>${tx.invoices}</span><b>${S.invoices.length}</b></div><div class="wf-insight-row"><span>${tx.clients}</span><b>${S.companies.length}</b></div></section><section class="wf-insight-card"><div class="wf-insight-head"><span data-wf-business-icon>📦</span><strong>${tx.catalog}</strong></div><div class="wf-catalog-total"><b>${S.products.length}</b><span>${tx.products}</span></div><div class="wf-catalog-label">${tx.types}</div>${counts.map(x=>`<div class="wf-catalog-row"><span>${x.label[lang]||x.label.en}</span><i><em style="width:${(x.n/max)*100}%"></em></i><b>${x.n}</b></div>`).join('')}</section>`;
+  wfSyncDashboardMarkup(host,markup,'.wf-catalog-total');
 }
 
 function wfRenderReports(total){

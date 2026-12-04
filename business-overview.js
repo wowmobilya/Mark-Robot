@@ -232,8 +232,9 @@
     if (content != null) element.textContent = content;
     return element;
   };
-  let revision = 0, queued = false;
+  let revision = 0, queued = false, activeScope;
   const hosts = new Set();
+  const panelSnapshots = new WeakMap();
   let preferenceStorage;
   try { preferenceStorage = root.localStorage; } catch (_) {}
   const disclosure = createDisclosurePreferences(preferenceStorage);
@@ -295,16 +296,19 @@
     total.setAttribute('aria-label', L.sales + ': ' + value);
     // cashboxes.mjs observes the headline and paints its native-currency list.
     // Apply the same committed as-of snapshot after that existing observer runs.
+    const scope = activeScope;
     queueMicrotask(() => {
+      if (scope !== activeScope) return;
       const list = total.closest('.wf-dash-sales')?.querySelector('.sales-currencies');
-      if (!list || !snapshot.cashboxes) return;
+      if (!list) return;
       list.setAttribute('aria-label', L.nativeSales);
       const format = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
       for (const cell of list.children) {
         const code = cell.querySelector('dt')?.textContent?.trim();
         const amount = cell.querySelector('dd');
         if (!amount || !code) continue;
-        const row = snapshot.cashboxes.find(item => item.currency === code);
+        const row = snapshot.cashboxes?.find(item => item.currency === code);
+        if (!snapshot.cashboxes) { amount.textContent = '—'; continue; }
         amount.replaceChildren(document.createTextNode(row && !row.salesComplete ? '—' : format.format(row?.sales || 0)));
         if (row && !row.salesComplete) amount.append(node('small', '', L.partial));
       }
@@ -324,6 +328,10 @@
   function render(host, snapshot) {
     const panel = panelFor(host); if (!panel) return;
     const lang = snapshot.locale || document.documentElement.lang || 'en', L = text[lang] || text.en;
+    const signature = JSON.stringify([lang, snapshot.date, snapshot.complete, snapshot.unavailableReason,
+      snapshot.balances, snapshot.totals, snapshot.daily, snapshot.counts, snapshot.cashboxes]);
+    if (panelSnapshots.get(panel) === signature) return;
+    panelSnapshots.set(panel, signature);
     const focusedAction = panel.contains(document.activeElement) ? document.activeElement?.dataset.businessAction : null;
     const hostKey = host.id || 'business-overview';
     let expanded = disclosure.get(hostKey);
@@ -402,10 +410,27 @@
     details.append(notes); panel.append(details);
     if (focusedAction) actions.querySelector('[data-business-action="' + focusedAction + '"]')?.focus({ preventScroll: true });
   }
+  function syncScope() {
+    const accountState = document.documentElement.dataset.wfAccountState;
+    const locked = accountState === 'locked' || accountState === 'checking';
+    const cloud = locked ? null : root.WFCloud?.getSnapshot?.();
+    const actor = locked ? null : root.WFAccountAccess?.actor?.();
+    const scope = locked || (cloud?.mode === 'remote' && !actor) ? null
+      : JSON.stringify([actor?.id || '', cloud?.workspaceId || '', cloud?.sessionVersion || '']);
+    if (scope !== activeScope) {
+      activeScope = scope;
+      revision++;
+      syncSalesHeadline({});
+      for (const host of hosts) if (host.isConnected) render(host, {});
+    }
+    return scope;
+  }
   async function refresh() {
+    const scope = syncScope();
+    if (scope === null) return;
     const current = ++revision;
     const snapshot = await root.wfBusinessOverviewSnapshot();
-    if (current !== revision) return;
+    if (current !== revision || syncScope() !== scope) return;
     syncSalesHeadline(snapshot);
     for (const host of hosts) if (host.isConnected) render(host, snapshot);
   }
@@ -417,7 +442,13 @@
   const original = root.wfRenderDashboardIntelligence;
   if (typeof original === 'function') root.wfRenderDashboardIntelligence = function (total, host = document.getElementById('dashIntelligence')) {
     const result = original.apply(this, arguments);
-    if (host) { hosts.add(host); render(host, {}); schedule(); }
+    if (host) {
+      hosts.add(host);
+      // Keep the last committed balances visible while the same scope refreshes.
+      syncScope();
+      if (!host.querySelector(':scope > .wf-business-overview')) render(host, {});
+      schedule();
+    }
     return result;
   };
   for (const key of ['dashIntelligence', 'wfReportsOverview']) {
@@ -428,7 +459,16 @@
     const page = document.getElementById(key);
     if (page) new MutationObserver(() => { if (page.classList.contains('active')) schedule(); }).observe(page, { attributes: true, attributeFilter: ['class'] });
   }
-  new MutationObserver(schedule).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
+  function scopeChanged() {
+    const previous = activeScope;
+    const scope = syncScope();
+    if (scope !== null && scope !== previous) schedule();
+  }
+  for (const event of ['wf-account-access-change', 'wf-cloud-session-change']) root.addEventListener(event, scopeChanged);
+  new MutationObserver(records => {
+    scopeChanged();
+    if (records.some(record => record.attributeName === 'lang')) schedule();
+  }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang', 'data-wf-account-state'] });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) schedule(); });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', schedule, { once: true });
   else schedule();

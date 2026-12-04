@@ -1,11 +1,12 @@
 const assert = require('node:assert/strict');
-const { chromium } = require('playwright');
+const { chromium, webkit } = require('playwright');
 
 async function checkQuotes() {
-  const browser = await chromium.launch({
+  const engine = process.env.BROWSER_ENGINE === 'webkit' ? webkit : chromium;
+  const browser = await engine.launch(engine === chromium ? {
     executablePath: process.env.CHROMIUM_PATH || '/usr/bin/chromium',
     args: ['--no-sandbox'],
-  });
+  } : {});
   try {
     const page = await browser.newPage({ serviceWorkers: 'block', reducedMotion: 'no-preference' });
     await page.route('https://**/*', route => route.abort());
