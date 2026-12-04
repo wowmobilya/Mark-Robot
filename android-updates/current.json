@@ -1,14 +1,14 @@
 {
   "packageName": "tr.com.wowfurniture.markrobot",
-  "versionCode": 48,
-  "versionName": "0.6.42",
-  "sha256": "04c109735b9abe0e6b072a3a56dde65592946ba64b0695d541401f904b36d565",
-  "size": 3374857,
+  "versionCode": 49,
+  "versionName": "0.6.43",
+  "sha256": "998dc65718b2b2217922ae8fa34651c623bc45d32d2af71c65436cfd06b2a483",
+  "size": 3378953,
   "notes": {
-    "ar": "أزرار الميكروفون وقراءة الرد تستخدم أدوات الصوت المحلية على الهواتف المدعومة، من دون فحص الصوت داخل محرّك الويب.",
-    "en": "The microphone and read-aloud buttons use supported Android device speech tools without probing WebView speech.",
-    "tr": "Mikrofon ve sesli okuma düğmeleri, WebView sesini sorgulamadan desteklenen Android cihaz ses araçlarını kullanır.",
-    "fr": "Le micro et la lecture utilisent les outils vocaux locaux compatibles avec Android, sans interroger les fonctions vocales de WebView.",
-    "ru": "Микрофон и чтение ответов используют поддерживаемые локальные службы Android без проверки голоса через WebView."
+    "ar": "تذكيرات المهام اليومية من أندرويد عند تفعيل إشعارات الجهاز، وإملاء المهمة بالصوت على الأجهزة المدعومة.",
+    "en": "Android daily task reminders after device notifications are enabled, plus on-device dictation on supported devices.",
+    "tr": "Cihaz bildirimleri etkinleştirildiğinde Android görev hatırlatmaları ve desteklenen cihazlarda yerel sesli giriş.",
+    "fr": "Rappels des tâches sur Android après activation des notifications et dictée locale sur les appareils compatibles.",
+    "ru": "Напоминания о задачах после включения уведомлений Android и локальная диктовка на поддерживаемых устройствах."
   }
 }
