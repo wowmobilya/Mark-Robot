@@ -141,12 +141,13 @@
  const format=value=>new Intl.NumberFormat(ops.locale()||'en').format(value);
  const actions={editClient:()=>root.editCo,editProduct:()=>root.editPr,statement:()=>root.wfOpenStatement,preview:()=>root.previewSaved,card:()=>root.WFProductLabels?.open,labels:()=>root.WFPackageLabels?.open};
  const actionPermissions={editClient:'customers.edit',editProduct:'products.edit',statement:'payments.view',preview:'invoices.view',card:'products.print',labels:'labels.view',copyBarcode:'products.view',copyInvoice:'invoices.view'};
- const can=key=>!root.WFAccountAccess||(!root.WFAccountAccess.isRevalidating?.()&&root.WFAccountAccess.can?.(key)===true);
+ const revalidating=()=>root.WFAccountAccess?.isRevalidating?.()===true;
+ const can=key=>!root.WFAccountAccess||(!revalidating()&&root.WFAccountAccess.can?.(key)===true);
  const canRecord=entry=>can(recordPermissions[entry.kind])&&(!entry.archived||can('archives.view'));
  const dataPermissions=()=>({archives:can('archives.view'),...Object.fromEntries(kinds.map(kind=>[kind,can(recordPermissions[kind])]))});
  const accessStamp=()=>[...Object.values(dataPermissions()),...[...new Set(Object.values(actionPermissions))].map(can)].join(',');
- function identity(){
-  if(!can('search.view'))return null;
+ function identity(checkAccess=true){
+  if(checkAccess&&!can('search.view'))return null;
   const actor=root.WFAccountAccess?.actor?.(),cloud=root.WFCloud?.getSnapshot?.();
   const accountWorkspace=string(root.WFAccountAccess?.service?.getSnapshot?.()?.workspaceId),cloudWorkspace=string(cloud?.workspaceId);
   if(accountWorkspace&&cloudWorkspace&&accountWorkspace!==cloudWorkspace)return null;
@@ -155,7 +156,7 @@
   if(remote&&(!actor?.id||!company||(cloud?.userId&&String(cloud.userId)!==String(actor.id))))return null;
   return {actor:string(actor?.id),workspace:company||'local'};
  }
- const scope=()=>{const user=identity();return user?JSON.stringify([user.workspace,user.actor]):'';};
+ const scope=(checkAccess=true)=>{const user=identity(checkAccess);return user?JSON.stringify([user.workspace,user.actor]):'';};
  const storageKey=()=>{const user=identity();return user?.actor?'wf.global-search.pins.v1.'+JSON.stringify([user.workspace,user.actor]):'';};
  function getCurrent(entry,key){
   if(!indexScope||indexScope!==scope()||!canRecord(entry)||!can(actionPermissions[key]))return null;
@@ -234,7 +235,7 @@
   }
  }
  function scopeChanged(){
-  const nextScope=scope();if(indexScope===nextScope)return false;
+  const nextScope=scope(!revalidating());if(indexScope===nextScope)return false;
   index=[];indexScope='';lastAccess='';input.value='';kind='all';offset=0;
   fieldControl.control.value='any';archiveControl.control.value='any';renderSaved();
   return true;
@@ -242,14 +243,15 @@
  function render(){
   queued=false;
   if(indexScope)scopeChanged();
-  const access=dataPermissions(),searchable=index.filter(entry=>access[entry.kind]&&(!entry.archived||access.archives));
-  if(kind!=='all'&&!access[kind]){kind='all';offset=0;}
+  const waiting=revalidating(),access=dataPermissions(),searchable=index.filter(entry=>access[entry.kind]&&(!entry.archived||access.archives));
+  if(waiting){lastAccess='';renderSaved();}
+  if(!waiting&&kind!=='all'&&!access[kind]){kind='all';offset=0;}
   let result=searchEntries(searchable,input.value,options());
-  if(offset&&offset>=result.total){offset=0;result=searchEntries(searchable,input.value,options());}
+  if(!waiting&&offset&&offset>=result.total){offset=0;result=searchEntries(searchable,input.value,options());}
   archiveControl.group.hidden=kind!=='invoices'||!access.archives;
-  saveControl.disabled=!result.query;
+  saveControl.disabled=waiting||!result.query;
   for(const [key,{button:control,count}]of filters){
-   control.hidden=key!=='all'&&!access[key];control.setAttribute('aria-pressed',String(key===kind));
+   control.hidden=key!=='all'&&!access[key];control.disabled=waiting;control.setAttribute('aria-pressed',String(key===kind));
    count.textContent=format(result.counts[key]);control.setAttribute('aria-label',text(key)+': '+count.textContent);
   }
   correction.hidden=!result.approximate;
@@ -281,6 +283,7 @@
  function schedule(){if(!queued){queued=true;root.requestAnimationFrame(render);}}
  function refresh(){
   if(indexScope)scopeChanged();
+  if(revalidating()){render();return;}
   indexScope=scope();
   const access=dataPermissions(),state=ops.state();
   const permitted=Object.fromEntries(kinds.filter(kind=>access[kind]).map(kind=>[kind,state?.[kind]]));
@@ -326,6 +329,7 @@
  shell.body.append(search,filterBar,optionsBar,savedPanel,total,correction,list,pager);
  for(const event of ['wf-account-access-change','wf-cloud-session-change'])root.addEventListener?.(event,()=>{
   if(indexScope&&scopeChanged()){render();return;}
+  if(indexScope&&revalidating()){render();return;}
   if(indexScope&&lastAccess!==accessStamp())refresh();
  });
  root.addEventListener?.('storage',event=>{if(event.key&&event.key===storageKey())renderSaved();});

@@ -571,6 +571,15 @@
     ]
   };
   const releases={
+    '496':{
+      main:{
+        intro:['Keep your search when you resume Mark Robot.','يحتفظ مارك روبوت ببحثك عند الرجوع إلى التطبيق.','Mark Robot’a döndüğünüzde aramanız korunur.','Retrouvez votre recherche en revenant dans Mark Robot.','Продолжайте поиск после возвращения в Mark Robot.'],
+        entries:[
+          ['Search after resuming','البحث بعد الرجوع للتطبيق','Geri dönünce arama','Recherche après reprise','Поиск после возврата'],
+          ['Search text and filters return after the same account is verified.','تعود عبارة البحث والفلاتر بعد اكتمال التحقق من الحساب نفسه.','Aynı hesap doğrulanınca arama metni ve filtreler geri gelir.','Le texte et les filtres reviennent après vérification du même compte.','Текст и фильтры поиска восстанавливаются после проверки того же аккаунта.']
+        ]
+      }
+    },
     '495':{
       main:{
         intro:['New tools for daily tasks, Mark Chat, invoices, search and Mark CAD.','أدوات جديدة للمهام اليومية ومارك شات والفواتير والبحث ومارك كاد.','Günlük görevler, Mark Sohbet, faturalar, arama ve Mark CAD için yeni araçlar.','De nouveaux outils pour les tâches, Mark Chat, les factures, la recherche et Mark CAD.','Новые инструменты для задач, Марк Чата, счетов, поиска и Mark CAD.'],
@@ -2018,6 +2027,7 @@
     for(let n=0;n<entries.length;n+=2)items.push({title:entries[n][index],body:entries[n+1][index]});
     return {language:languages[index],title:titles[index],version:versions[index]+' '+release,done:dismissals[index],intro:intro[index],items};
   }
+  releases['496'].main.entries.push(...releases['495'].main.entries);
   const seenKey=(surface,release)=>'wf_release_notes_seen_v1.'+surface+'.'+release;
   if(typeof module==='object'&&module.exports){module.exports={notesFor,seenKey};return;}
   const doc=root.document,script=doc.currentScript;

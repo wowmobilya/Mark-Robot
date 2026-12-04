@@ -29,10 +29,10 @@ test('global search on the app route ranks, filters, saves and acts on current p
   });
   const fixture={actor:'employee-a',workspace:'company-a',permissions:new Set([
    'search.view','customers.view','customers.edit','products.view','invoices.view','archives.view'
-  ]),calls:[]};
+ ]),calls:[],verifying:false};
   window.searchFixture=fixture;
   Object.assign(window.WFAccountAccess,{
-   actor:()=>({id:fixture.actor}),isRemote:()=>true,
+   actor:()=>({id:fixture.actor}),isRemote:()=>true,isRevalidating:()=>fixture.verifying,
    can:key=>fixture.permissions.has(key),allow:key=>fixture.permissions.has(key),canRoute:id=>id==='global-search'||id==='dashboard'
   });
   window.WFCloud={getSnapshot:()=>({mode:'remote',workspaceId:fixture.workspace,userId:fixture.actor})};
@@ -95,6 +95,15 @@ test('global search on the app route ranks, filters, saves and acts on current p
  const saved=search.locator('.wf-global-saved');
  await saved.getByRole('button',{name:'Istanbul',exact:true}).click();await expectTitles(['Lavender']);
  assert.equal(await field.inputValue(),'location');
+
+ await page.evaluate(()=>{searchFixture.verifying=true;window.dispatchEvent(new Event('wf-cloud-session-change'));});
+ assert.equal(await input.inputValue(),'Istanbul');
+ assert.equal(await saved.isVisible(),false);await expectTitles([]);
+ await page.evaluate(()=>{searchFixture.verifying=false;window.dispatchEvent(new Event('wf-account-access-change'));});
+ await expectTitles(['Lavender']);
+ assert.equal(await field.inputValue(),'location');
+ assert.equal(await kind('companies').getAttribute('aria-pressed'),'true');
+ assert.equal(await saved.isVisible(),true);
 
  await page.evaluate(()=>{
   document.documentElement.lang='ar';document.documentElement.dataset.theme='dark';
