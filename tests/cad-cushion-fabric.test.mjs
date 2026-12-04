@@ -1,8 +1,17 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {estimateCushionFabric} from '../cad-cushion-fabric.mjs';
+import {estimateCushionFabric,fabricPurchaseLength} from '../cad-cushion-fabric.mjs';
 
 const cushion={width:400,height:300,thickness:100,quantity:1};
+
+test('fabric order applies the editable reserve and rounds the purchase up to a tenth of a metre',()=>{
+  assert.equal(fabricPurchaseLength(2000,10),2200);
+  assert.equal(fabricPurchaseLength(11100,10),12300);
+  assert.equal(fabricPurchaseLength(440,0),500);
+  assert.equal(fabricPurchaseLength(0,15),0);
+  assert.throws(()=>fabricPurchaseLength(null,10),/badGeometry/);
+  assert.throws(()=>fabricPurchaseLength(1000,51),/badGeometry/);
+});
 
 test('two faces and four boxing strips include a seam allowance on each edge',()=>{
   const estimate=estimateCushionFabric([cushion],{rollWidth:1100,seamAllowance:10});

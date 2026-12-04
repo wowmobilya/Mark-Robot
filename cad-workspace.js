@@ -1658,7 +1658,7 @@
         if(loading)return;
         loading=true;body.textContent=t('catalogLoading');
         try{
-          const {mountCushionFabricView}=await import(new URL('cad-cushion-fabric-view.mjs?v=472',scriptBase));
+          const {mountCushionFabricView}=await import(new URL('cad-cushion-fabric-view.mjs?v=474',scriptBase));
           if(isActive())mounted=mountCushionFabricView({body,core,t,lang,readParts,isActive});
         }catch{if(isActive())body.textContent=t('previewUnavailable');}
         finally{loading=false;}

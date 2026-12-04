@@ -2690,8 +2690,15 @@ test('curved sofa suite can be resized, recoloured and saved with no tables, wit
   await cloth.locator('summary').click();
   await cloth.locator('.cad-cushion-roll-plan rect').first().waitFor();
   assert.equal(await cloth.locator('.cad-cushion-roll-plan rect').count(),84);
+  await cloth.locator('[data-fabric-field=reservePercent]').fill('18');
+  const [order]=await Promise.all([p.waitForEvent('download'),cloth.locator('[data-fabric-export]').click()]);
+  const orderText=await require('node:fs/promises').readFile(await order.path(),'utf8');
+  assert.match(orderText,/"Fabric reserve \(%\)","18"/);
+  assert.match(orderText,/"Panel width \(mm\)","Panel length \(mm\)"/);
+  assert.match(orderText,/"Purchase estimate with reserve \(m\)","\d/);
   await cloth.locator('[data-fabric-field=rollWidth]').fill('300');
   await p.waitForFunction(()=>document.querySelector('.cad-cushion-fabric [role=status]')?.textContent.includes('wider'));
+  assert.equal(await cloth.locator('[data-fabric-export]').isDisabled(),true);
   await cloth.locator('summary').click();
   await btn(dialog,'seatingPreview3').click();
   await p.waitForFunction(()=>Number(document.querySelector('.cad-arc-workspace canvas')?.dataset.renderedParts)>0);

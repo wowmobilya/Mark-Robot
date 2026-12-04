@@ -86,3 +86,8 @@ export function estimateCushionFabric(cushions,{
     rollLength:unfitPanels.length?null:partialRollLength,partialRollLength,shelfCount,groups,unfitPanels,placements
   };
 }
+
+export function fabricPurchaseLength(rollLength,reservePercent){
+  if(!Number.isFinite(rollLength)||rollLength<0||!dimension(reservePercent,0,50))throw Error('badGeometry');
+  return Math.max(0,Math.ceil((rollLength*(1+reservePercent/100)-tolerance)/100)*100);
+}

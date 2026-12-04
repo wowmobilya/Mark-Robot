@@ -548,6 +548,22 @@
     ['The dashboard loads drawing tools when you open CAD. You can retry if the first load fails.','تحمّل لوحة التحكم أدوات الرسم عند فتح كاد، ويمكنك إعادة المحاولة إذا انقطع التحميل.','Çizim araçları CAD açıldığında yüklenir. Yükleme başarısız olursa yeniden deneyebilirsiniz.','Les outils de dessin se chargent à l’ouverture de la CAO. Vous pouvez réessayer en cas d’échec.','Инструменты загружаются при открытии CAD. При сбое загрузку можно повторить.']
   ];
   const releases={
+    '474':{
+      main:{
+        intro:['Order cushion fabric from the Mark CAD estimate.','بطاقة تقدير قماش المخدات من مارك كاد.','Mark CAD tahmininden minder kumaşı sipariş edin.','Préparez l’achat de tissu des coussins depuis Mark CAD.','Подготовьте закупку ткани для подушек из расчёта Марк КАД.'],
+        entries:[
+          ['Fabric reserve and order sheet','احتياط القماش وبطاقة الشراء','Kumaş payı ve sipariş fişi','Réserve de tissu et fiche d’achat','Запас ткани и ведомость закупки'],
+          ['Adjust the reserve and download the roll estimate, panel sizes and quantities as CSV.','عدّل نسبة الاحتياط ونزّل تقدير طول الرول وأبعاد القطع وكمياتها في ملف CSV.','Payı ayarlayın, rulo tahminini, parça ölçülerini ve adetleri CSV olarak indirin.','Réglez la réserve et téléchargez l’estimation, les dimensions et les quantités en CSV.','Настройте запас и скачайте расчёт рулона, размеры и количество деталей в CSV.']
+        ]
+      },
+      admin:{
+        intro:['Download the workshop fabric estimate.','نزّل تقدير القماش للورشة.','Atölye için kumaş tahminini indirin.','Téléchargez l’estimation de tissu pour l’atelier.','Скачайте расчёт ткани для мастерской.'],
+        entries:[
+          ['Cushion fabric order sheet','بطاقة قماش المخدات','Minder kumaşı sipariş fişi','Fiche d’achat du tissu de coussins','Ведомость закупки ткани для подушек'],
+          ['The CSV includes roll settings, reserve and grouped panel quantities.','يشمل ملف CSV إعدادات الرول والاحتياط وكميات القطع المجمّعة.','CSV; rulo ayarlarını, kumaş payını ve gruplu parça adetlerini içerir.','Le CSV contient les paramètres du rouleau, la réserve et les quantités regroupées.','CSV содержит параметры рулона, запас и сгруппированные количества деталей.']
+        ]
+      }
+    },
     '473':{
       main:{
         intro:['Fit the curved suite to your room.','اضبط طقم الكنب المنحني على مقاس غرفتك.','Kavisli takımı odanıza uydurun.','Adaptez l’ensemble courbe à votre pièce.','Подгоните изогнутый комплект под вашу комнату.'],

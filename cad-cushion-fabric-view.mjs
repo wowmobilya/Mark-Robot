@@ -1,4 +1,4 @@
-import {estimateCushionFabric} from './cad-cushion-fabric.mjs?v=472';
+import {estimateCushionFabric,fabricPurchaseLength} from './cad-cushion-fabric.mjs?v=474';
 
 const svgns='http://www.w3.org/2000/svg';
 
@@ -17,22 +17,27 @@ export function mountCushionFabricView({body,core,t,lang,readParts,isActive}){
   plan.setAttribute('class','cad-cushion-roll-plan');plan.setAttribute('role','img');
   plan.setAttribute('aria-label',t('cushionFabricPlan'));plan.hidden=true;
   const table=el('table'),head=el('thead'),labels=el('tr'),rows=el('tbody');
+  const actions=el('div'),download=el('button',t('cushionFabricExport'));
+  actions.className='cad-photo-actions';download.className='cad-button';download.type='button';download.disabled=true;
+  download.dataset.fabricExport='';actions.append(download);
   table.className='cad-cushion-roll-table';
   for(const key of ['cushionFabricPiece','cushionFabricSize','quantity'])labels.append(el('th',t(key)));
   head.append(labels);table.append(head,rows);table.hidden=true;
   const panelFields={};
-  for(const [key,caption,value,min,max] of [
+  const specifications=[
     ['rollWidth','cushionRollWidth',1400,1,10000],['seamAllowance','cushionSeam',15,0,100],
-    ['repeatWidth','cushionRepeatWidth',0,0,10000],['repeatLength','cushionRepeatLength',0,0,10000]
-  ]){
+    ['repeatWidth','cushionRepeatWidth',0,0,10000],['repeatLength','cushionRepeatLength',0,0,10000],
+    ['reservePercent','cushionReserve',10,0,50]
+  ];
+  for(const [key,caption,value,min,max] of specifications){
     const label=el('label',t(caption)),input=el('input');label.className='cad-field';
     input.type='number';input.inputMode='decimal';input.min=String(min);input.max=String(max);
     input.step='any';input.value=String(value);input.required=true;input.dataset.fabricField=key;
     label.append(input);fields.append(label);panelFields[key]=input;
   }
-  body.replaceChildren(fields,status,plan,table,el('p',t('cushionFabricNote')));
+  body.replaceChildren(fields,status,actions,plan,table,el('p',t('cushionFabricNote')));
   const kinds={face:'cushionFabricFace',widthBoxing:'cushionFabricWidthBand',lengthBoxing:'cushionFabricLengthBand'};
-  let frame=0;
+  let frame=0,order=null;
 
   function draw(){
     frame=0;
@@ -41,18 +46,25 @@ export function mountCushionFabricView({body,core,t,lang,readParts,isActive}){
       const {width,height}=core.size(part);
       return {width,height,thickness:part.thickness,quantity:part.quantity};
     });
-    let estimate,error;
+    let estimate,error,purchaseLength;
+    order=null;download.disabled=true;
     try{
       if(!cushions.length)throw Error('cushionFabricEmpty');
       const spec=Object.fromEntries(Object.entries(panelFields).map(([key,input])=>{
         if(!input.validity.valid)throw Error('arcInvalidDimensions');
         return [key,input.valueAsNumber];
       }));
-      estimate=estimateCushionFabric(cushions,{...spec,placementLimit:96});
+      const {reservePercent,...packing}=spec;
+      estimate=estimateCushionFabric(cushions,{...packing,placementLimit:96});
+      if(estimate.rollLength!==null){
+        purchaseLength=fabricPurchaseLength(estimate.rollLength,reservePercent);
+        order={spec,estimate,purchaseLength};download.disabled=false;
+      }
     }catch(failure){error=failure.message;}
     const text=!estimate?t(error==='cushionFabricEmpty'?'cushionFabricEmpty':error==='tooLarge'?'tooLarge':'arcInvalidDimensions'):
       estimate.rollLength===null?t('cushionFabricTooWide')+' · '+number(estimate.panelCount-estimate.placedPanelCount):
-        t('cushionFabricTotal')+' '+number(estimate.rollLength/1000)+' m · '+number(estimate.panelCount)+' '+t('parts');
+        t('cushionFabricTotal')+' '+number(estimate.rollLength/1000)+' m · '+number(estimate.panelCount)+' '+t('parts')
+        +' · '+t('cushionFabricPurchase')+' '+number(purchaseLength/1000)+' m';
     if(status.textContent!==text)status.textContent=text;
     rows.replaceChildren();plan.replaceChildren();
     table.hidden=!estimate;plan.toggleAttribute('hidden',!estimate?.placements.length);
@@ -74,6 +86,26 @@ export function mountCushionFabricView({body,core,t,lang,readParts,isActive}){
       }
     }
   }
+  download.addEventListener('click',()=>{
+    if(frame){document.defaultView.cancelAnimationFrame(frame);draw();}
+    if(!order||!isActive())return;
+    const {spec,estimate,purchaseLength}=order;
+    const measure=value=>Math.round(value*1000)/1000;
+    const lines=[
+      [t('cushionFabricEstimate')],
+      ...specifications.map(([key,label])=>[t(label),spec[key]]),
+      [t('cushionFabricTotal')+' (m)',measure(estimate.rollLength/1000)],
+      [t('cushionFabricPurchase')+' (m)',measure(purchaseLength/1000)],
+      [t('cushionFabricNote')],
+      [],
+      [t('cushionFabricPiece'),t('cushionPanelWidth'),t('cushionPanelLength'),t('quantity')],
+      ...estimate.groups.map(piece=>[t(kinds[piece.kind]),measure(piece.width),measure(piece.length),piece.quantity])
+    ];
+    const csv=lines.map(row=>row.map(cell=>'"'+String(cell).replaceAll('"','""')+'"').join(',')).join('\r\n');
+    const url=URL.createObjectURL(new Blob(['\ufeff',csv],{type:'text/csv;charset=utf-8'}));
+    const link=el('a');link.href=url;link.download='Mark-CAD-upholstery-order.csv';body.append(link);
+    try{link.click();}finally{link.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);}
+  });
   function update(){if(isActive()&&!frame)frame=document.defaultView.requestAnimationFrame(draw);}
   fields.addEventListener('input',update);
   update();
