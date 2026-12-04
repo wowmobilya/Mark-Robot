@@ -425,27 +425,27 @@
     const entering = faces[next];
     const motion = window.WFTurn;
     const animate = leaving?.animate && motion && !reduced.matches && document.documentElement.dataset.wfMotion !== 'reduced';
-    const angle = animate ? motion.current().angle : 0;
-    let departure = 0, arrival = direction * angle;
+    const offset = animate ? motion.current().offset : 0;
+    let departure = 0, arrival = direction * offset;
     if (animate && animation) {
       // Read the animation timeline without forcing layout on rapid taps.
       departure = animation.arrival * (1 - (animation.entry.effect.getComputedTiming().progress ?? 0));
       if (animation.leaving === entering) {
         const progress = animation.exit.effect.getComputedTiming().progress ?? 0;
-        arrival = animation.departure + (animation.exitAngle - animation.departure) * progress;
+        arrival = animation.departure + (animation.exitOffset - animation.departure) * progress;
       }
     }
     cancelFlip();
     if (animate) leaving.dataset.smartLeaving = '';
     showFace(next);
     if (!animate) { schedule(); return; }
-    const exitAngle = -direction * angle;
+    const exitOffset = -direction * offset;
     const exit = leaving.animate([
-      {transform:motion.transform(departure), opacity:1},
-      {transform:motion.transform(exitAngle), opacity:.35}
+      {transform:motion.transform(departure,'x'), opacity:1},
+      {transform:motion.transform(exitOffset,'x'), opacity:.8}
     ], {...motion.current().timing, fill:'forwards'});
-    const entry = motion.enter(entering, arrival);
-    const turn = animation = {automatic, leaving, exit, entry, departure, arrival, exitAngle};
+    const entry = motion.enter(entering, arrival,'x');
+    const turn = animation = {automatic, leaving, exit, entry, departure, arrival, exitOffset};
     const settle = () => {
       if (animation !== turn) return;
       cancelFlip();

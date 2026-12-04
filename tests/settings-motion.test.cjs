@@ -23,7 +23,7 @@ test('selecting hidden settings prepares the real section without starting an in
 test('open section changes replace only their previous short compositor animation',()=>{
  const f=fixture();f.dialog.open=true;f.window.switchTab('company');f.window.switchTab('bank');
  assert.equal(f.calls.animations.length,2);assert.equal(f.calls.animations[0].cancelled,1);assert.equal(f.calls.animations[1].cancelled,0);
- for(const animation of f.calls.animations){assert.equal(animation.options.duration,110);assert.equal(animation.frames[0].transform,'perspective(1100px) rotateX(-28deg)');assert.deepEqual(Object.keys(animation.frames[0]),['opacity','transform']);}
+ for(const animation of f.calls.animations){assert.equal(animation.options.duration,110);assert.equal(animation.frames[0].transform,'translateY(4px)');assert.deepEqual(Object.keys(animation.frames[0]),['opacity','transform']);}
 });
 
 test('a queued close event cannot cancel or steal focus from a newly reopened editor',()=>{

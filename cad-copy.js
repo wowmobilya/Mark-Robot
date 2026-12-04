@@ -464,6 +464,7 @@
     sheetSkippedDisplay:['Display-only volumes were excluded.','استُبعدت مجسّمات المعاينة من تخطيط القص.','Görüntü amaçlı hacimler kesime alınmadı.','Les volumes de visualisation sont exclus.','Объёмы для просмотра исключены из раскроя.'],
     sheetExportCsv:['Download sheet CSV','نزّل قائمة اللوح CSV','Levha CSV indir','Télécharger le panneau en CSV','Скачать CSV листа'],
     exportCutsCsv:['Download cut list CSV','تنزيل قائمة القص CSV','Kesim listesini indir (CSV)','Télécharger la liste CSV','Скачать список раскроя CSV'],
+    seatingCutStock:['Cut stock and thickness','خامة القص وسماكتها','Kesim malzemesi ve kalınlık','Matière à découper et épaisseur','Материал раскроя и толщина'],
     seatingCutExportNote:['Exports include timber, deck and foam cuts. Upholstered arm volumes stay in the model.','تتضمن ملفات القص الخشب والكونتره والإسفنج. تبقى أحجام الذراع المنجّد في المجسّم.','Kesim dosyaları ahşap, tabla ve süngeri içerir; döşemeli kol hacimleri modelde kalır.','Les exports incluent le bois et la mousse. Les volumes d’accoudoirs restent dans le modèle.','Экспорт включает дерево и поролон. Объёмы обивки остаются в модели.'],
     seatingQuick:['Sofas','كنب','Kanepeler','Canapés','Диваны'],
     customSeating:['Sofa to my dimensions','كنبة بمقاساتي','Ölçülerime göre kanepe','Canapé à mes dimensions','Диван по моим размерам'],

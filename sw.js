@@ -1,12 +1,12 @@
 importScripts('./install-identity.js?v=282');
 importScripts('./modules/platform/push/wow-push-sw.js?v=283');
-const CACHE_NAME = 'wow-furniture-v469-cloud';
+const CACHE_NAME = 'wow-furniture-v470-cloud';
 const urlsToCache = [
   './mark-section-motion.css?v=463',
   './assets/mark-section/cad.webp', './assets/mark-section/designer.webp', './assets/mark-section/chat.webp',
   './friday-sermon.css?v=445', './friday-sermon-sources.js?v=451', './friday-sermon.js?v=445',
   './home-quick-tools.js?v=469', './home-quick-tools.css?v=469',
-  './cad-catalog-image.mjs?v=390', './cad-seating-preview.mjs?v=469', './cad-turntable.mjs?v=426', './cad-sofa-workshop.mjs?v=392',
+  './cad-catalog-image.mjs?v=390', './cad-seating-preview.mjs?v=470', './cad-turntable.mjs?v=426', './cad-sofa-workshop.mjs?v=392',
   './cad-materials.mjs', './cad-materials.mjs?v=442', './cad-custom-finish.mjs', './cad-furniture-finishes.mjs', './assets/cad-materials/american-walnut.jpg', './assets/cad-materials/marble-veneer.jpg', './assets/cad-materials/striped-veneer.jpg', './assets/cad-materials/travertine.jpg', './assets/cad-materials/turkish-walnut.jpg', './assets/cad-materials/veined-veneer.jpg',
   './cad-photo-pack.mjs', './cad-photo-extrusion.mjs', './cad-photo-main.mjs', './cad-photo-perspective.mjs', './cad-perspective-worker.js', './cad-vector-ui.mjs', './cad-vector-ui.css?v=326',
   './modules/platform/delta.js?v=1',
@@ -235,7 +235,7 @@ const urlsToCache = [
   './settings-responsive.css?v=6',
   './smart-card-settings.js?v=276',
   './smart-card-settings.css?v=1',
-  './ui-turn.js?v=436',
+  './ui-turn.js?v=470',
   './settings-navigation.js?v=442',
   './dashboard-visuals.css?v=453',
   './rate-refresh.js?v=9',
@@ -266,8 +266,8 @@ const urlsToCache = [
   './workflow-workspace.css?v=271',
   './cad-core.js?v=442', './cad-parts-catalog.mjs?v=406', './cad-design-command.mjs?v=437', './modules/cad/runtime-loader.mjs?v=426', './modules/cad/quick-tools.mjs?v=403', './modules/cad/advisor.mjs?v=422', './modules/cad/render-direction.mjs?v=401',
   './cad-recipe-core.js?v=271',
-  './cad-glb.mjs', './cad-glb.mjs?v=442', './cad-face-sketch.mjs', './cad-face-sketch.mjs?v=350', './cad-assembly-tools.mjs?v=384', './vendor/earcut/earcut.mjs', './assets/cad-wood-table.jpg', './cad-copy.js?v=469',
-  './cad-workspace.js?v=469', './cad-home-motion.mjs?v=438', './cad-sheet-layout.mjs', './cad-sheet-layout.mjs?v=400',
+  './cad-glb.mjs', './cad-glb.mjs?v=442', './cad-face-sketch.mjs', './cad-face-sketch.mjs?v=350', './cad-assembly-tools.mjs?v=384', './vendor/earcut/earcut.mjs', './assets/cad-wood-table.jpg', './cad-copy.js?v=470',
+  './cad-workspace.js?v=470', './cad-home-motion.mjs?v=438', './cad-sheet-layout.mjs', './cad-sheet-layout.mjs?v=400',
   './assets/cad-home/sofa.webp', './assets/cad-home/bedroom.webp', './assets/cad-home/chairs.webp',
   './assets/cad-home/coffee-table.webp', './assets/cad-home/dresser.webp', './assets/cad-home/tv-stand.webp', './assets/cad-home/workspace-geometry.svg?v=453',
   './cad-cloud.js?v=272',
@@ -387,7 +387,7 @@ const urlsToCache = [
   './turkey-calendar.css?v=446',
   './platform/hosting-billing.js?v=276',
   './platform/hosting-billing.css?v=276',
-  './greeting-carousel.js?v=451',
+  './greeting-carousel.js?v=470',
   './currency-calculator.css?v=11',
   './currency-calculator.js?v=8',
   './ui-i18n.js?v=282',
@@ -452,7 +452,7 @@ const urlsToCache = [
   './robot-report.css?v=453',
   './developer-profile.js?v=276',
   './developer-profile.css?v=274',
-  './app-updates.js?v=469', './release-notes.js?v=456', './release-notes.js?v=469',
+  './app-updates.js?v=470', './release-notes.js?v=456', './release-notes.js?v=470',
   './app-updates.css?v=439',
   './release-notes.js?v=442', './release-notes.js?v=444', './release-notes.js?v=445', './release-notes.js?v=446', './release-notes.js?v=447', './release-notes.js?v=448', './release-notes.js?v=449', './release-notes.js?v=450', './release-notes.js?v=451', './release-notes.js?v=452', './release-notes.js?v=453', './release-notes.js?v=454', './release-notes.js?v=455',
   './release-notes.css?v=317',

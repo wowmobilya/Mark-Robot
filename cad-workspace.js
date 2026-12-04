@@ -1219,7 +1219,7 @@
       function draw(parts){
         const version=++revision;figure.hidden=true;
         if(!parts?.length)return;
-        import(new URL('cad-seating-preview.mjs?v=469',scriptBase)).then(({drawFurnitureThumbnail})=>{
+        import(new URL('cad-seating-preview.mjs?v=470',scriptBase)).then(({drawFurnitureThumbnail})=>{
           if(version!==revision||!figure.isConnected)return;
           drawFurnitureThumbnail(canvas,core,parts);figure.hidden=false;
         }).catch(()=>{});
@@ -1574,7 +1574,7 @@
         const stillCurrent=()=>guard()&&captured===epoch&&control.isConnected;
         if(!stillCurrent())return;
         try{
-          const [movie,geometry]=await Promise.all([import(new URL('cad-assembly-video.mjs?v=426',scriptBase)),import(new URL('cad-seating-preview.mjs?v=469',scriptBase))]);
+          const [movie,geometry]=await Promise.all([import(new URL('cad-assembly-video.mjs?v=426',scriptBase)),import(new URL('cad-seating-preview.mjs?v=470',scriptBase))]);
           if(!stillCurrent())return;
           const parts=getParts().map(p=>({...p,thickness:p.thickness??18})),solid=geometry.createSeatingPreview({element:el('canvas'),core});
           try{solid.setParts(parts);movie.openAssemblyVideo({parts,title:project.name,lang,guard:stillCurrent,dispose:()=>solid.destroy(),makePainter:canvas=>{
@@ -2327,7 +2327,7 @@
         const current=()=>ticket===previewRequest&&dialog.open&&guard();
         try{
           if(!solid){
-            const module=await import(new URL('cad-seating-preview.mjs?v=469',scriptBase));
+            const module=await import(new URL('cad-seating-preview.mjs?v=470',scriptBase));
             if(!current())return;solid=module.createSeatingPreview({element:previewCanvas,core});
           }
           if(value===5&&!workshop){
@@ -2355,20 +2355,41 @@
           }
         }catch{if(current())previewStatus.textContent=t('previewUnavailable');}
       }
+      const cutStock=field('seatingCutStock',undefined,'select');
+      cutStock.input.append(option('*',t('sheetAllStock')));
+      let stockChoices='';
+      const cutStockKey=piece=>JSON.stringify([piece.material,piece.thickness,piece.finish??'']);
       function updateCuts(){
         if(!details.open)return;
+        const candidates=cutPieces.filter(forCutting),choices=new Map();
+        for(const piece of candidates)choices.set(cutStockKey(piece),piece.material+' · '+pretty(piece.thickness)+' mm');
+        const signature=JSON.stringify([...choices]);
+        if(signature!==stockChoices){
+          stockChoices=signature;
+          const selected=cutStock.input.value;
+          cutStock.input.replaceChildren(option('*',t('sheetAllStock')),
+            ...Array.from(choices,([value,text])=>option(value,text)));
+          cutStock.input.value=choices.has(selected)?selected:'*';
+        }
         const grouped=new Map();
-        for(const piece of cutPieces){
+        for(const piece of candidates){
+          if(cutStock.input.value!=='*'&&cutStockKey(piece)!==cutStock.input.value)continue;
           const {width,height}=core.size(piece);
           const dimensions=[width,height,piece.thickness].map(value=>pretty(value)).join(' × ');
           const label=piece.name+' · '+piece.material+' · '+dimensions+' mm'+(piece.radius?' · R'+pretty(piece.radius)+' mm':'');
-          grouped.set(label,(grouped.get(label)||0)+1);
+          grouped.set(label,(grouped.get(label)||0)+piece.quantity);
         }
-        list.replaceChildren(...Array.from(grouped,([label,count])=>el('li','cad-sofa-cut-row',count+' × '+label)));
+        list.replaceChildren(...Array.from(grouped,([label,count])=>{
+          const row=el('li','cad-sofa-cut-row',count+' × '+label);
+          row.dataset.quantity=String(count);
+          return row;
+        }));
       }
       const exportControls=el('div','cad-tools');
+      cutStock.input.addEventListener('change',updateCuts);
       function fabricationParts(){
-        return buildDraft(spec()).filter(forCutting);
+        const selected=cutStock.input.value;
+        return buildDraft(spec()).filter(part=>forCutting(part)&&(!selected||selected==='*'||cutStockKey(part)===selected));
       }
       function exportCuts(format){
         let parts;
@@ -2377,14 +2398,29 @@
         if(!parts.length)return;
         let data;
         if(format==='dxf'){
-          const sheet=core.emptyProject(t(key));sheet.parts=parts;
-          data=core.exportDxf(sheet);
+          const sheet=core.emptyProject(t(key));
+          if(parts.reduce((count,part)=>count+part.quantity,0)>core.limits.parts){
+            statusLine.textContent=t('tooLarge');return;
+          }
+          // A DXF contains geometry only. Give each physical copy a separate outline.
+          const gap=20,rowWidth=Math.max(2400,...parts.map(part=>core.size(part).width));
+          let x=0,y=0,rowHeight=0;
+          for(const part of parts){
+            const {width,height}=core.size(part);
+            for(let copy=0;copy<part.quantity;copy++){
+              if(x&&x+width>rowWidth){x=0;y+=rowHeight+gap;rowHeight=0;}
+              sheet.parts.push({...part,id:'cut-'+sheet.parts.length,x,y,quantity:1});
+              x+=width+gap;rowHeight=Math.max(rowHeight,height);
+            }
+          }
+          try{data=core.exportDxf(sheet);}
+          catch{statusLine.textContent=t('tooLarge');return;}
         }else{
           const rows=new Map();
           for(const part of parts){
             const {width,height}=core.size(part);
             const fields=[part.name,part.material,part.type,width,height,part.thickness,part.radius??''];
-            const row=JSON.stringify(fields);
+            const row=JSON.stringify([fields,part.points]);
             rows.set(row,{fields,count:(rows.get(row)?.count||0)+part.quantity});
           }
           const quote=value=>'"'+String(value).replace(/"/g,'""')+'"';
@@ -2393,11 +2429,12 @@
             .map(row=>row.map(quote).join(',')).join('\r\n')+'\r\n';
         }
         const url=URL.createObjectURL(new Blob([data],{type:format==='csv'?'text/csv;charset=utf-8':'application/dxf'}));
-        const link=el('a');link.href=url;link.download=key+'-cuts.'+format;dialog.append(link);
+        const link=el('a');link.href=url;link.download=key+'-cuts'+(cutStock.input.value==='*'?'':'-stock-'+cutStock.input.selectedIndex)+'.'+format;dialog.append(link);
         try{link.click();}finally{link.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);}
       }
       const csv=btn('exportCutsCsv',()=>exportCuts('csv')),dxf=btn('exportDxf',()=>exportCuts('dxf'));
       exportControls.append(csv,dxf);
+      details.insertBefore(cutStock.label,list);
       details.append(el('p','cad-muted',t('seatingCutExportNote')),exportControls);
       details.addEventListener('toggle',updateCuts);
       function refresh(){
@@ -3975,7 +4012,7 @@
           try{
             [geometry,library,mirrorShader]=await Promise.all([import(new URL('cad-face-sketch.mjs?v=350',scriptBase)),
               initial===5||pieces.some(piece=>piece.source.finish)?import(new URL('cad-materials.mjs?v=442',scriptBase)):null,
-              pieces.some(piece=>piece.mirror)?import(new URL('cad-seating-preview.mjs?v=469',scriptBase)):null]);
+              pieces.some(piece=>piece.mirror)?import(new URL('cad-seating-preview.mjs?v=470',scriptBase)):null]);
           }
           catch{if(panel.isConnected&&sequence===viewSequence){note.textContent=t('previewUnavailable');}return;}
         }

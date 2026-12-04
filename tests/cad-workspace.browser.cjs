@@ -2627,6 +2627,22 @@ test('modern sofa suite creates a fabric preview, decorative cushions and a prod
   await btn(production,'cutSchedule').click();
   assert.equal(await dialog.getAttribute('data-seating-page-active'),'materials');
   assert.match(await dialog.locator('.cad-sofa-cut-list').innerText(),/2 × Decorative cushion blank/);
+  const rows=dialog.locator('.cad-sofa-cut-list [data-quantity]');
+  assert.equal(await rows.evaluateAll(items=>items.reduce((sum,row)=>sum+Number(row.dataset.quantity),0)),77);
+  const stock=field(p,'seatingCutStock');
+  const thinFoam=await stock.locator('option').evaluateAll(options=>options.find(option=>option.textContent==='Foam blank · 90 mm')?.value);
+  assert.ok(thinFoam);
+  await stock.selectOption(thinFoam);
+  assert.equal(await rows.count(),1);
+  const read=require('node:fs/promises').readFile;
+  const [csvFile]=await Promise.all([p.waitForEvent('download'),btn(dialog,'exportCutsCsv').click()]);
+  const csv=await read(await csvFile.path(),'utf8');
+  assert.match(csv,/"Decorative cushion blank","Foam blank","rounded","385","385","90","48","2"/);
+  const [dxfFile]=await Promise.all([p.waitForEvent('download'),btn(dialog,'exportDxf').click()]);
+  const selectedDxf=await read(await dxfFile.path(),'utf8');
+  const recovered=await p.evaluate(data=>WFCadCore.importDxf(data),selectedDxf);
+  assert.equal(recovered.ok,true);assert.equal(recovered.parts.length,2);
+  await stock.selectOption('*');
   await chooseSeatingPage(p,'tools');
   await btn(production,'seatingStages').click();
   await p.waitForFunction(()=>Number(document.querySelector('dialog[open] .cad-seating-solid')?.dataset.renderedParts)>0);
@@ -2638,6 +2654,22 @@ test('modern sofa suite creates a fabric preview, decorative cushions and a prod
   assert.equal(model.key,'seatingSuite');
   assert.equal(model.dimensions.fabricPreview,'woven');
   assert.equal(model.dimensions.throwPillows,2);
+});
+
+test('Studio render keeps the cloth colour for the finished sofa and leaves raw foam unpainted',async t=>{
+  const p=await fixture(t);
+  const exports=await p.evaluate(async()=>{
+    const {createSeatingPreview}=await import('/cad-seating-preview.mjs?v=470');
+    const canvas=document.createElement('canvas'),preview=createSeatingPreview({element:canvas,core:WFCadCore});
+    const sample={id:'foam',name:'Foam',x:0,y:0,type:'panel',width:400,height:400,thickness:90,material:'Foam',
+      quantity:1,finish:'foam',faceColors:{top:'#c6a488'}};
+    const scenes=[undefined,'foam','cover'].map(stage=>{
+      preview.setParts([sample],stage);return preview.catalogScene().spec.parts[0];
+    });
+    preview.destroy();
+    return scenes.map(({finish,finishColor})=>[finish,finishColor??null]);
+  });
+  assert.deepEqual(exports,[['upholstery','#c6a488'],['foam',null],['upholstery','#c6a488']]);
 });
 
 test('seating tools keep the preview while retrieving a public reference and exporting the actual assembly booklet',async t=>{

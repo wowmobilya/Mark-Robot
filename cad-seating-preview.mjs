@@ -247,9 +247,13 @@ export function createSeatingPreview({element,core}){
     const parts=shapes.map(({part,vertices,pose,middle,center,stage})=>{
       const transform=rigidTransform(pose);
       cadBases.push([[1,0,0],[0,1,0],[0,0,1]].map(v=>mirror(transform.vector(v))));
-      const finish=stage==='cover'&&part.finish==='foam'?'upholstery':part.finish||(part.fabrication===false?'upholstery':'oak');
+      const paint=stage===undefined||stage==='full'||stage==='cover';
+      const color=paint&&part.faceColors?.top;
+      const finish=part.finish==='foam'&&(stage==='cover'||color)?'upholstery':
+        part.finish||(part.fabrication===false?'upholstery':'oak');
       const origin=pose.origin.map((v,i)=>v+(stage?(middle[i]-center[i])*separation:0));
-      return {id:part.id,outline:vertices,thickness:part.thickness,finish:finish.replaceAll('-','_'),plane:'xy',origin:mirror(origin)};
+      return {id:part.id,outline:vertices,thickness:part.thickness,finish:finish.replaceAll('-','_'),
+        ...(color?{finishColor:color}:{}),plane:'xy',origin:mirror(origin)};
     });
     // The studio camera is right-handed. Mirror the CAD Y axis and fit the chosen stage for print.
     const direction=Math.atan2(Math.sin(yaw-Math.PI/2),Math.cos(yaw-Math.PI/2));

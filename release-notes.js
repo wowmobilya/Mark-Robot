@@ -548,6 +548,22 @@
     ['The dashboard loads drawing tools when you open CAD. You can retry if the first load fails.','تحمّل لوحة التحكم أدوات الرسم عند فتح كاد، ويمكنك إعادة المحاولة إذا انقطع التحميل.','Çizim araçları CAD açıldığında yüklenir. Yükleme başarısız olursa yeniden deneyebilirsiniz.','Les outils de dessin se chargent à l’ouverture de la CAO. Vous pouvez réessayer en cas d’échec.','Инструменты загружаются при открытии CAD. При сбое загрузку можно повторить.']
   ];
   const releases={
+    '470':{
+      main:{
+        intro:['More precise workshop exports and lighter settings transitions.','ملفات قص أدق وانتقالات أخف داخل الإعدادات.','Daha doğru kesim dosyaları ve daha hafif ayar geçişleri.','Exports d’atelier plus précis et transitions de réglages allégées.','Точнее экспорт раскроя и легче переходы в настройках.'],
+        entries:[
+          ['Cut lists by stock','قوائم القص حسب الخامة','Malzemeye göre kesim listeleri','Débit par matière','Раскрой по материалу'],
+          ['Filter the cut list by material and thickness. Studio images use your selected upholstery colour.','صفِّ قائمة القص حسب الخامة والسماكة. وتستخدم صور الاستوديو لون القماش الذي اخترته.','Kesimi malzeme ve kalınlığa göre süzün. Stüdyo görselleri seçtiğiniz döşeme rengini kullanır.','Filtrez le débit par matière et épaisseur. Les images Studio reprennent la couleur de tissu choisie.','Фильтруйте раскрой по материалу и толщине. Студийные изображения используют выбранный цвет ткани.']
+        ]
+      },
+      admin:{
+        intro:['Mark CAD workshop export updates.','تحديث ملفات مارك كاد للورشة.','Mark CAD atölye dışa aktarma güncellemesi.','Mises à jour des exports atelier de Mark CAD.','Обновлённый экспорт в мастерскую Марк КАД.'],
+        entries:[
+          ['Matched cut counts','كميات قص متطابقة','Eşleşen kesim adetleri','Quantités de débit cohérentes','Совпадающие количества раскроя'],
+          ['The cut list and export apply the same material and thickness filter.','تستخدم القائمة وملفات التنزيل نفس فلتر الخامة والسماكة.','Liste ve indirme aynı malzeme ve kalınlık filtresini kullanır.','La liste et l’export utilisent le même filtre matière et épaisseur.','Список и экспорт используют одинаковый фильтр материала и толщины.']
+        ]
+      }
+    },
     '469':{
       main:{
         intro:['Stable home shortcuts, smoother navigation and a new Mark CAD sofa suite.','اختصارات ثابتة وانتقال أخف وطقم كنب جديد في مارك كاد.','Sabit kısayollar, daha akıcı gezinme ve Mark CAD’de yeni koltuk takımı.','Raccourcis stables, navigation fluide et nouveau salon dans Mark CAD.','Стабильные ярлыки, плавная навигация и новый комплект в Марк КАД.'],
