@@ -4,8 +4,6 @@
 #wfMarkChatButton:active {transform:scale(.96)!important}
 #wfMarkChatButton:focus-visible {outline:2px solid var(--brand-primary,#3f7c94);outline-offset:3px}
 #wfMarkChatButton .wf-chat-entry-icon {position:relative;display:flex;flex:none}
-#wfMarkChatButton .wf-chat-entry-company-label {display:none}
-#wfHomeQuickTools #wfMarkChatButton .wf-chat-entry-company-label {display:block}
 #wfMarkChatButton svg {inline-size:21px;block-size:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #wfMarkChatButton [data-mark-chat-company] {stroke-width:1.45;stroke-linecap:butt}
 #wfMarkChatButton .wf-chat-entry-badge {position:absolute;inset-block-start:-4px;inset-inline-end:-3px;display:grid;place-items:center;min-inline-size:18px;block-size:18px;padding-inline:4px;box-sizing:border-box;border:2px solid var(--card,#fff);border-radius:999px;background:#b42337;color:#fff;font-size:10px;font-weight:800;line-height:1}

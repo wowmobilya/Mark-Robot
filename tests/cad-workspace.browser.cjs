@@ -15,10 +15,11 @@ async function fixture(t,{width=1100,height=850,language='en',capability=false,c
   await page.route('https://cad.invalid/**',route=>{
     const name=new URL(route.request().url()).pathname.slice(1);
     if(/^assets\/cad-home\/[a-z-]+\.webp$/.test(name)||name==='assets/cad-home/workspace-geometry.svg')return route.fulfill({path:path.join(root,name)});
+    if(name==='assets/mark-section/cad.webp'||name==='mark-section-motion.css')return route.fulfill({path:path.join(root,name)});
     if(/^assets\/cad-materials\/[a-z-]+\.jpg$/.test(name))return route.fulfill({path:path.join(root,name)});
     if([...scripts,'ui-identity.css','cad-room-ar.mjs','modules/cad/render-direction.mjs','cad-entry.js','cad-assembly-tools.mjs','cad-seating-preview.mjs','cad-turntable.mjs','cad-sofa-workshop.mjs','mark-designer/web/step-browser.js','mark-designer/web/catalogue-lookup.js','cad-workspace.css','cad-photo-ui.css','cad-face-sketch.mjs','cad-custom-finish.mjs','cad-furniture-finishes.mjs','cad-materials.mjs','cad-sheet-layout.mjs','cad-photo-extrusion.mjs','cad-photo-perspective.mjs','cad-perspective-worker.js','cad-parts-catalog.mjs','cad-design-command.mjs','cad-vector-ui.mjs','cad-vector-worker.js','cad-vector-ui.css','vendor/opencv-4.10/opencv.js','assets/mark-face.svg','assets/cad-mark-welcome.svg','assets/cad-wood-table.jpg','cad-glb.mjs','vendor/earcut/earcut.mjs'].includes(name))return route.fulfill({path:path.join(root,name),...(/\.(mjs|js)$/.test(name)?{contentType:'text/javascript'}:{})});
     if(name)return route.abort();
-    return route.fulfill({contentType:'text/html',body:'<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="cad-workspace.css"><link rel="stylesheet" href="cad-photo-ui.css"><link rel="stylesheet" href="cad-vector-ui.css"></head><body style="margin:0"><div id="cad"></div>'+scripts.map(s=>'<script src="'+s+'"></script>').join('')+'</body></html>'});
+    return route.fulfill({contentType:'text/html',body:'<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="cad-workspace.css"><link rel="stylesheet" href="cad-photo-ui.css"><link rel="stylesheet" href="cad-vector-ui.css"><link rel="stylesheet" href="mark-section-motion.css"></head><body style="margin:0"><div id="cad"></div>'+scripts.map(s=>'<script src="'+s+'"></script>').join('')+'</body></html>'});
   });
   await page.goto('https://cad.invalid/');
   await page.evaluate(({language,capability,cloud,canvasRoute,companyAi})=>{
@@ -1579,6 +1580,12 @@ test('empty drawing greets with Mark and clears the face as soon as sketching st
   assert.equal(await title.innerText(),await page.evaluate(()=>WFCadCopy.ar.title));
   assert.ok(await title.locator('svg').isVisible());
   assert.ok(await face.isVisible());
+  assert.equal(new URL(await face.getAttribute('src')).pathname,'/assets/mark-section/cad.webp');
+  assert.equal(await face.getAttribute('data-mark-mascot'),'cad');
+  const help=page.locator('.cad-help img');
+  assert.equal(await help.getAttribute('src'),await face.getAttribute('src'));
+  assert.equal(await help.getAttribute('width'),'32');
+  assert.equal(await help.getAttribute('height'),'32');
   const size=await face.boundingBox();assert.ok(size.width>=150 && size.width<=260);
   for(const [width,height] of [[320,568],[740,360],[1024,768]]){
     await page.setViewportSize({width,height});
@@ -1587,6 +1594,10 @@ test('empty drawing greets with Mark and clears the face as soon as sketching st
     assert.ok(box.x>=stage.x && box.y>=stage.y && box.y+box.height<=stage.y+stage.height);
   }
   assert.ok(await face.evaluate(img=>img.complete && img.naturalWidth>0));
+  assert.equal(await face.evaluate(img=>getComputedStyle(img).animationName),'none');
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  assert.equal(await face.evaluate(img=>getComputedStyle(img).animationName),'mark-section-cad');
+  await page.evaluate(()=>{document.documentElement.dataset.wfMotion='reduced';});
   assert.equal(await face.evaluate(img=>getComputedStyle(img).animationName),'none');
   await btn(page,'outline').first().click();
   assert.equal(await face.isVisible(),false);

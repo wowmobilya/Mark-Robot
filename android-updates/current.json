@@ -1,14 +1,14 @@
 {
   "packageName": "tr.com.wowfurniture.markrobot",
-  "versionCode": 46,
-  "versionName": "0.6.40",
-  "sha256": "614af2ab0ffffae6ddf082542aceb0cb8cee1d58104f6b7870e2f9eab4dbce80",
-  "size": 3354321,
+  "versionCode": 47,
+  "versionName": "0.6.41",
+  "sha256": "15388d27a59726d7520089d0d8613e68c10332d4db21b9280ab43f7d2bdeda2b",
+  "size": 3374857,
   "notes": {
-    "ar": "الوضع الليلي لقائمة المحادثات بخلفية سوداء وبطاقات فحمية، مع وضوح أفضل لأيقونة البحث والتحديد وعدّاد الرسائل.",
-    "en": "A black night background for the conversation list, with charcoal cards and clearer search, selection and unread indicators.",
-    "tr": "Sohbet listesinde siyah gece arka planı, füme kartlar ve daha belirgin arama, seçim ve okunmamış göstergeleri.",
-    "fr": "Fond noir pour la liste des conversations en mode nuit, avec cartes anthracite et indicateurs plus lisibles.",
-    "ru": "Чёрный фон списка чатов в ночном режиме, угольные карточки и более заметные индикаторы."
+    "ar": "إذا توقف محرّك العرض، تظهر شاشة استرجاع داخل التطبيق لإعادة فتح مارك. يتضمن التحديث أيضاً واجهة مارك الشخصي المبسطة للهواتف.",
+    "en": "If the web renderer stops, Mark shows an in-app recovery screen with a retry button. Includes the simpler Mark Personal phone interface.",
+    "tr": "Web görüntüleyici durduğunda Mark, tekrar deneme düğmesi içeren bir kurtarma ekranı gösterir. Mark Kişisel telefon arayüzü de sadeleştirildi.",
+    "fr": "Si le moteur Web s’arrête, Mark affiche un écran de récupération avec un bouton de relance. L’interface mobile de Mark Personnel est simplifiée.",
+    "ru": "Если веб-компонент перестаёт работать, Марк показывает экран восстановления с кнопкой повтора. Интерфейс Личного Марка для телефона упрощён."
   }
 }

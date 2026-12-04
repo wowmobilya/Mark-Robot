@@ -223,7 +223,19 @@
           if(!active()||!session().authenticated||!can(chatReport?'finance.view':'assistant.view')||checkingSession())throw Object.assign(failure(),{local:true});
         };
         assertAuthorized();
-        result=await cloud.request(action,payload,{authenticated:true,assertAuthorized,signal:options.signal});
+        if(action==='assistant.botReply'){
+          // An already-sent personal answer may return during the same session's foreground check.
+          // Hold delivery until verified. Scope changes and revoked permissions still fail closed.
+          const authorizeReply=async()=>{
+            if(checkingSession()&&!options.signal?.aborted){
+              const wait=root.WFAccountAccess?.whenRevalidated;
+              if(wait)await wait();
+            }
+            assertAuthorized();
+          };
+          result=await cloud.request(action,payload,{authenticated:true,assertAuthorized:authorizeReply,signal:options.signal});
+          await authorizeReply();
+        }else result=await cloud.request(action,payload,{authenticated:true,assertAuthorized,signal:options.signal});
       }else result=scoped?await scoped.request(action,payload,options):await cloud.request(action,payload,{authenticated:true});
       if(checkingSession())throw Object.assign(Error('SESSION_CHECKING'),{code:'SESSION_CHECKING',local:true});
       if(!active())throw failure();

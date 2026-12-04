@@ -10,11 +10,11 @@
     ru: ['Инструменты Марк', 'Марк КАД', 'Марк Дизайнер', 'Новое сообщение', 'Входящий аудиозвонок', 'Входящий видеозвонок', 'Открыть в Марк Чате', 'Скрыть уведомление']
   };
   const specialties = {
-    ar:['رسم هندسي','تصميم أثاث'],
-    en:['Technical drawing','Furniture design'],
-    tr:['Teknik çizim','Mobilya tasarımı'],
-    fr:['Dessin technique','Design de meubles'],
-    ru:['Чертежи','Дизайн мебели']
+    ar:['رسم هندسي','محادثات ومكالمات الشركة','تصميم أثاث'],
+    en:['Technical drawing','Company chats and calls','Furniture design'],
+    tr:['Teknik çizim','Şirket sohbetleri ve aramaları','Mobilya tasarımı'],
+    fr:['Dessin technique','Discussions et appels de l’entreprise','Design de meubles'],
+    ru:['Чертежи','Рабочие чаты и звонки','Дизайн мебели']
   };
   const paths = {
     message:'M20 11.5a8 8 0 0 1-8 8H6l-3 2v-6.8A8.5 8.5 0 1 1 20 11.5ZM8 10h8m-8 4h5',
@@ -39,11 +39,60 @@
   const excerpt = node('span','wf-home-tool-alert-excerpt');excerpt.dir='auto';
   announcement.append(kindLabel,sender,excerpt);open.append(symbol,announcement);close.append(icon('close'));
   alert.append(open,close);tools.append(alert);
+  const hint = node('div','wf-quick-tool-hint');
+  hint.hidden=true;hint.setAttribute('role','status');tools.append(hint);
+  const routeDescriptions={cad:0,chat:1,'mark-designer':2};
+  let held,timer,hideTimer,suppressClick,described;
   let current;
+  function closeHint(){clearTimeout(hideTimer);described=null;hint.hidden=true;hint.textContent='';}
+  function displayHint(button){
+    if(button.hidden||current||!tools.contains(button))return;
+    described=button;
+    const descriptions=specialties[root.lang.split('-')[0]]||specialties.en;
+    hint.hidden=false;
+    hint.textContent=descriptions[routeDescriptions[button.dataset.quickRoute||button.dataset.quickDescription]];
+    clearTimeout(hideTimer);hideTimer=setTimeout(closeHint,4000);
+  }
+  const shortcut=target=>target.closest?.('button[data-quick-route],button[data-quick-description]');
+  function cancelHold(){clearTimeout(timer);held=null;}
+  tools.addEventListener('pointerdown',event=>{
+    const button=shortcut(event.target);if(!button||event.button!==0||!event.isPrimary)return;
+    cancelHold();suppressClick=null;closeHint();
+    held={button,id:event.pointerId,x:event.clientX,y:event.clientY};
+    timer=setTimeout(()=>{if(held){suppressClick=button;displayHint(button);}},550);
+  });
+  tools.addEventListener('pointermove',event=>{
+    if(held?.id===event.pointerId&&Math.hypot(event.clientX-held.x,event.clientY-held.y)>12)cancelHold();
+  });
+  for(const type of ['pointerup','pointercancel','pointerout']){
+    window.addEventListener(type,event=>{
+      if(held?.id===event.pointerId&&(type!=='pointerout'||!held.button.contains(event.relatedTarget)))cancelHold();
+    },true);
+  }
+  tools.addEventListener('click',event=>{
+    if(event.detail!==0&&suppressClick&&shortcut(event.target)===suppressClick){
+      event.preventDefault();event.stopImmediatePropagation();suppressClick=null;
+    }
+  },true);
+  tools.addEventListener('contextmenu',event=>{
+    const button=shortcut(event.target);if(!button)return;
+    event.preventDefault();
+    if(held?.button===button||event.pointerType==='touch')suppressClick=button;
+    cancelHold();
+    displayHint(button);
+  });
+  tools.addEventListener('keydown',event=>{
+    const button=shortcut(event.target);
+    if(button&&(event.key==='ContextMenu'||event.shiftKey&&event.key==='F10')){
+      event.preventDefault();displayHint(button);return;
+    }
+    if(event.key==='Escape'&&!hint.hidden){event.preventDefault();closeHint();}
+  });
   function setText(element,value){if(element.textContent!==value)element.textContent=value;}
   function showAlert(value) {
     const restoreFocus=!value&&!alert.hidden&&alert.contains(document.activeElement);
     current=value;
+    if(value){cancelHold();closeHint();}
     if(value){
       const text=copy(), label=text[{message:3,audio:4,video:5}[value.kind]];
       if(alert.dataset.kind!==value.kind){alert.dataset.kind=value.kind;symbol.replaceChildren(icon(value.kind));}
@@ -64,26 +113,29 @@
     event.stopPropagation();current?.dismiss();
   });
   function updateVisibility() {
-    const hidden = ![...tools.children].some(button => !button.hidden);
+    const hidden = ![...tools.children].some(child => child!==hint&&!child.hidden);
     if (tools.hidden !== hidden) tools.hidden = hidden;
+    if(described&&(described.hidden||!tools.contains(described)))closeHint();
   }
   function sync() {
     const text = copy();
-    const descriptions = specialties[root.lang.split('-')[0]] || specialties.en;
     tools.setAttribute('aria-label', text[0]);
     routes.forEach((button, index) => {
-      const [name,specialty] = button.querySelector('.wf-quick-tool-copy').children;
+      const [name] = button.querySelector('.wf-quick-tool-copy').children;
       setText(name,text[index + 1]);
-      setText(specialty,descriptions[index]);
       button.hidden = !canOpen(button.dataset.quickRoute);
     });
+    if(described)displayHint(described);
     if(current&&root.dataset.wfAccountState!=='ready')showAlert(null);
     updateVisibility();
   }
   for (const button of routes) {
     const artwork = window.WFMarkSectionIcons?.svg?.(button.dataset.quickRoute);
     const artworkSlot = button.querySelector('.wf-quick-tool-icon');
-    if (artwork && artworkSlot) artworkSlot.innerHTML = artwork;
+    if (artwork && artworkSlot) {
+      artworkSlot.innerHTML = artwork;
+      artworkSlot.dataset.markMascot=button.dataset.quickRoute;
+    }
     button.addEventListener('click', () => {
       const route = button.dataset.quickRoute;
       if (canOpen(route)) window.showPage?.(route);

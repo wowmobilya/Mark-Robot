@@ -1,0 +1,67 @@
+/* Section artwork keeps its own layout size. Motion is applied only to the art. */
+[data-mark-mascot] { object-fit:contain; }
+
+@media (prefers-reduced-motion:no-preference) {
+  :root:not([data-wf-motion="reduced"]) :is(.wf-chat-cloud[open],button:active) [data-mark-mascot="chat"],
+  :root:not([data-wf-motion="reduced"]) [data-mark-mascot="chat"][data-mark-mascot-entry] {
+    animation:mark-section-chat .62s cubic-bezier(.2,.7,.25,1);
+  }
+  :root:not([data-wf-motion="reduced"]) [data-mark-mascot="cad"] {
+    animation:mark-section-cad .76s cubic-bezier(.22,.7,.25,1);
+  }
+  :root:not([data-wf-motion="reduced"]) [data-mark-mascot="mark-designer"] {
+    animation:mark-section-designer .78s cubic-bezier(.22,.75,.25,1);
+  }
+  :root:not([data-wf-motion="reduced"]) .wf-chat-cloud:is([data-activity="recording"],[data-activity="transcribing"],[data-activity="replying"]) [data-mark-mascot="chat"] {
+    animation:mark-section-listen .9s ease-in-out 2;
+  }
+  :root:not([data-wf-motion="reduced"]) .wf-chat-cloud[data-activity="speaking"] [data-mark-mascot="chat"] {
+    animation:mark-section-chat .62s cubic-bezier(.2,.7,.25,1) 2;
+  }
+  :root:not([data-wf-motion="reduced"]) .mark-job.working [data-mark-mascot="mark-designer"] {
+    animation:mark-section-designing 1.8s ease-in-out 2;
+  }
+  :root:not([data-wf-motion="reduced"]) .mark-job.done [data-mark-mascot="mark-designer"] {
+    animation:mark-section-done .62s cubic-bezier(.18,.7,.22,1);
+  }
+  :root:not([data-wf-motion="reduced"]) .mark-job.failed [data-mark-mascot="mark-designer"] {
+    animation:mark-section-pause .5s ease-in-out;
+  }
+
+  @media (hover:hover) and (pointer:fine) {
+    :root:not([data-wf-motion="reduced"]) button:has([data-mark-mascot]) [data-mark-mascot] {
+      transition:scale .16s cubic-bezier(.2,.7,.25,1);
+    }
+    :root:not([data-wf-motion="reduced"]) button:not(:disabled):is(:hover,:focus-visible) [data-mark-mascot] { scale:1.08; }
+  }
+}
+
+@keyframes mark-section-chat {
+  36% { transform:translateY(-8%) scale(1.04); }
+  62% { transform:translateY(1%) scale(.985); }
+  79% { transform:translateY(-3%); }
+}
+@keyframes mark-section-cad {
+  0% { transform:translate(-3%,3%) rotate(-3deg); }
+  52% { transform:translate(1%,-1%) rotate(1deg); }
+  76% { transform:rotate(-.35deg); }
+}
+@keyframes mark-section-designer {
+  0% { transform:translateY(3%) rotate(3deg) scale(.97); }
+  55% { transform:translateY(-3%) rotate(-2deg) scale(1.03); }
+  80% { transform:rotate(.8deg); }
+}
+@keyframes mark-section-listen {
+  50% { transform:scale(1.1); }
+}
+@keyframes mark-section-designing {
+  28% { transform:rotate(-3deg) translateY(-3%); }
+  69% { transform:rotate(2deg) translateY(-2%); }
+}
+@keyframes mark-section-done {
+  38% { transform:translateY(-7%) scale(1.08); }
+  72% { transform:scale(.98); }
+}
+@keyframes mark-section-pause {
+  50% { transform:rotate(-3deg) scale(.96); }
+}

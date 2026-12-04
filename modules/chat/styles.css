@@ -321,6 +321,7 @@ html[data-theme=dark] {
 #page-chat .wf-chat-sidebar-tools {padding:calc(.75rem + env(safe-area-inset-top,0px)) 1rem .5rem;gap:.7rem;flex:none}
 #page-chat .wf-chat-inbox-heading {flex-wrap:nowrap;justify-content:initial;gap:.25rem;min-height:48px}
 #page-chat .wf-chat-inbox-title {flex:1;min-inline-size:0;padding-inline:.25rem}
+#page-chat .wf-chat-inbox-mascot {flex:none;inline-size:28px;block-size:28px;object-fit:contain}
 #page-chat .wf-chat-inbox-heading h3 {font-size:1.15rem;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #page-chat .wf-chat-brand {display:block;font-size:.67rem;line-height:1.3;color:var(--text2);font-weight:650;white-space:nowrap;unicode-bidi:isolate}
 #page-chat .wf-chat .wf-chat-icon,#page-chat .wf-chat-more-tools>summary {min-inline-size:44px;min-block-size:44px}

@@ -615,10 +615,6 @@ body:has(#page-cad.active) #mainContent { transition:none!important; }
   height:auto;
   margin:0 auto clamp(.4rem,1.5vh,.875rem);
 }
-@media (prefers-reduced-motion:no-preference) {
-  .wf-cad .cad-welcome-face { animation:cad-welcome-nod 1.1s ease-in-out 1; }
-  @keyframes cad-welcome-nod { 35% {transform:translateY(-3px) rotate(-5deg)} 70% {transform:rotate(2deg)} }
-}
 
 .wf-cad .cad-orbit-surface {touch-action:none;user-select:none;cursor:grab;outline-offset:-3px}
 .wf-cad .cad-orbit-surface:active {cursor:grabbing}
@@ -1810,16 +1806,6 @@ dialog.cad-room-viewer { background-color: var(--canvas,var(--bg)); color: var(-
   --cad-rule: var(--hairline,var(--border));
 }
 
-#page-cad.active .cad-empty:has(.cad-category-grid) .cad-welcome-face { animation: none; }
-#page-cad.active .cad-empty.cad-home-motion-anchor > .cad-home-ring {
-  display: block;
-  position: absolute;
-  aspect-ratio: 1;
-  transform: translate(-50%,-50%);
-  pointer-events: none;
-}
-
-
 .wf-cad > .cad-tool-morph {
   position: fixed;
   z-index: 12;
@@ -1870,10 +1856,6 @@ html[data-wf-motion="reduced"] .wf-cad > .cad-tool-morph { display: none; }
   background: var(--card);
   color: var(--ui-accent,var(--text));
   border-color: var(--hairline,var(--border));
-}
-[data-theme="dark"] #page-cad.active .cad-empty:has(.cad-category-grid) .cad-welcome-face {
-  background: #fff;
-  border-radius: 50%;
 }
 
 

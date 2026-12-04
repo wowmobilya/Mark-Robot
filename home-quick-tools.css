@@ -34,8 +34,8 @@
     justify-items:center;
     align-content:center;
     min-inline-size:0;
-    min-block-size:76px;
-    gap:5px;
+    min-block-size:99px;
+    gap:3px;
     padding:7px 4px;
     border:1px solid var(--wf-shortcut-edge);
     border-radius:calc(var(--ui-radius,16px) - 4px);
@@ -69,11 +69,25 @@
   #wfHomeQuickTools svg {inline-size:18px;block-size:18px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
   #wfHomeQuickTools > button :is(.wf-quick-tool-icon,.wf-chat-entry-icon) > svg:first-child {inline-size:22px;block-size:22px}
   #wfHomeQuickTools > button :is(.wf-quick-tool-icon,.wf-chat-entry-icon) > svg.wf-mark-section-art:first-child {
-    inline-size:34px;block-size:34px;
+    inline-size:100%;block-size:100%;
   }
+  #wfHomeQuickTools > button > :is(.wf-quick-tool-icon,.wf-chat-entry-icon) {
+    inline-size:clamp(58px,18vw,78px);
+    block-size:clamp(58px,18vw,78px);
+    max-inline-size:100%;
+    border-radius:0;
+    background:transparent;
+  }
+  #wfHomeQuickTools #wfMarkChatButton :is(.wf-chat-entry-badge,.wf-chat-entry-missed) {position:absolute}
   #wfHomeQuickTools #wfMarkChatButton .wf-chat-entry-badge {inset-block-start:3px;inset-inline-end:5px}
   #wfHomeQuickTools .wf-quick-tool-copy {display:grid;gap:2px;min-inline-size:0}
-  #wfHomeQuickTools .wf-quick-tool-copy small {font-size:.68rem;font-weight:550;color:var(--text2,#52647a)}
+  #wfHomeQuickTools .wf-quick-tool-hint:not([hidden]) {
+    position:absolute;z-index:3;inset-block-end:calc(100% + 6px);inset-inline:0;
+    inline-size:max-content;max-inline-size:100%;margin-inline:auto;padding:.6rem .85rem;
+    color:var(--text,#243247);background:var(--wf-shortcut-surface);border:1px solid var(--wf-shortcut-edge);
+    border-radius:var(--ui-control,12px);box-shadow:var(--shadow);font-size:.85rem;text-align:center;
+    pointer-events:none;overflow-wrap:anywhere;
+  }
   #wfHomeQuickTools[data-quick-alert] > :is(#wfMarkChatButton,[data-quick-route]) {visibility:hidden}
   #wfHomeQuickTools .wf-home-tool-alert[hidden],#wfHomeQuickTools .wf-home-tool-alert [hidden] {display:none}
   #wfHomeQuickTools .wf-home-tool-alert:not([hidden]) {

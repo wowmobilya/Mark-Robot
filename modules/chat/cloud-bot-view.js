@@ -1,17 +1,20 @@
 (function(root){
   'use strict';
   const words={
-    title:['مساعد الحياة اليومية','Daily Life Assistant','Günlük Yaşam Asistanı','Assistant du quotidien','Повседневный помощник'],
+    title:['مارك الشخصي','Mark Personal','Kişisel Mark','Mark personnel','Личный Марк'],
+    developer:['تطوير المهندس معتز بالله حاج شعيان','Developed by engineer Moataz Billah Haj Shayan','Geliştiren mühendis Moataz Billah Haj Shayan','Développé par l’ingénieur Moataz Billah Haj Shayan','Разработчик инженер Моатаз Биллах Хадж Шайан'],
     intro:['سياق المساعد يقتصر على هذه المحادثة الشخصية.','The assistant uses context from this personal conversation.','Asistan bağlamı bu kişisel sohbetten alır.','L’assistant utilise le contexte de cette conversation personnelle.','Помощник использует контекст этой личной беседы.'],
     options:['الخصوصية وخيارات المحادثة','Privacy and conversation options','Gizlilik ve sohbet seçenekleri','Confidentialité et options','Конфиденциальность и настройки'],
     sendDisclosure:['يُرسل سؤالك والسياق القريب إلى {provider}.','Your question and recent context go to {provider}.','Sorunuz ve yakın bağlam {provider} hizmetine gider.','Votre question et le contexte récent sont envoyés à {provider}.','Ваш вопрос и недавний контекст отправляются в {provider}.'],
     image:['أرفق صورة','Attach an image','Görsel ekle','Joindre une image','Прикрепить фото'],
     imageReady:['الصورة جاهزة للإرسال مع السؤال','Image ready to send with your question','Görsel sorunuzla gönderilmeye hazır','Image prête à être envoyée avec la question','Фото готово к отправке с вопросом'],
+    imageAlt:['الصورة المرفقة','Attached image','Ekli görsel','Image jointe','Прикреплённое фото'],
     imageFailed:['تعذّر تجهيز الصورة. اختر صورة JPEG أو PNG أو WebP.','Could not prepare the image. Choose JPEG, PNG, or WebP.','Görsel hazırlanamadı. JPEG, PNG veya WebP seçin.','Impossible de préparer l’image. Choisissez JPEG, PNG ou WebP.','Не удалось подготовить фото. Выберите JPEG, PNG или WebP.'],
     imageConsent:['تُرسل الصورة المرفقة إلى Google عند إرسال السؤال.','An attached image is sent to Google when you send your question.','Ekli görsel, soruyu gönderdiğinizde Google’a iletilir.','L’image jointe est envoyée à Google avec la question.','При отправке вопроса фото передаётся в Google.'],
     imageRemove:['أزل الصورة','Remove image','Görseli kaldır','Retirer l’image','Удалить фото'],
     micStatus:['الصوت: التسجيل والتحويل إلى نص','Voice input: record and transcribe','Sesli giriş: kaydet ve yazıya dök','Entrée vocale : enregistrer et transcrire','Голосовой ввод: записать и расшифровать'],
     dictate:['إملاء على الجهاز','Dictate on device','Cihazda dikte et','Dicter sur l’appareil','Диктовать на устройстве'],
+    checkVoiceTools:['تحقق من أدوات الصوت على الجهاز','Check on-device voice tools','Cihazdaki ses araçlarını kontrol et','Vérifier les outils vocaux locaux','Проверить голосовые инструменты устройства'],
     enableDictation:['فعّل الإملاء على الجهاز','Enable on-device dictation','Cihazda dikteyi etkinleştir','Activer la dictée locale','Включить локальную диктовку'],
     installingDictation:['يجهّز المتصفح حزمة الإملاء…','The browser is preparing the dictation package…','Tarayıcı dikte paketini hazırlıyor…','Le navigateur prépare le module de dictée…','Браузер подготавливает пакет диктовки…'],
     dictateUnavailable:['الإملاء على الجهاز غير متاح لهذه اللغة.','On-device dictation is unavailable for this language.','Bu dilde cihazda dikte kullanılamıyor.','La dictée locale est indisponible dans cette langue.','Диктовка на устройстве недоступна для этого языка.'],
@@ -20,6 +23,9 @@
     taskPlaceholder:['اكتب مهمة شخصية','Write a personal task','Kişisel bir görev yazın','Écrivez une tâche personnelle','Введите личную задачу'],
     taskAdd:['أضف مهمة','Add task','Görev ekle','Ajouter une tâche','Добавить задачу'],
     taskRemove:['حذف المهمة','Remove task','Görevi kaldır','Supprimer la tâche','Удалить задачу'],
+    addReplyTasks:['أضف الخطوات إلى مهامي','Add steps to my tasks','Adımları görevlerime ekle','Ajouter les étapes à mes tâches','Добавить шаги в мои задачи'],
+    replyTasksAdded:['أُضيفت الخطوات إلى مهام هذه الجلسة.','Added the steps to this session’s tasks.','Adımlar bu oturumun görevlerine eklendi.','Les étapes ont été ajoutées aux tâches de cette session.','Шаги добавлены в задачи этой сессии.'],
+    replyTasksUnchanged:['الخطوات موجودة في مهامك أو القائمة ممتلئة.','The steps are already in your tasks or the list is full.','Adımlar zaten listede veya görev listesi dolu.','Les étapes sont déjà dans vos tâches ou la liste est pleine.','Эти шаги уже в задачах или список заполнен.'],
     model:['النموذج السحابي','Cloud model','Bulut modeli','Modèle cloud','Облачная модель'],
     textConsent:['يُرسل سؤالك والسياق الأخير لهذا النموذج إلى {provider}. أبقِ المعلومات الحسّاسة خارج السؤال.','Your question and this model’s recent context are sent to {provider}. Keep sensitive information out of your question.','Sorunuz ve bu modeldeki son bağlam {provider} hizmetine gönderilir. Sorunuzda hassas bilgi paylaşmayın.','Votre question et le contexte récent de ce modèle sont envoyés à {provider}. Évitez les informations sensibles.','Ваш вопрос и недавний контекст этой модели передаются в {provider}. Не указывайте конфиденциальные сведения.'],
     cloudProvider:['مزوّد الخدمة السحابية','the cloud service provider','bulut hizmeti sağlayıcısı','l’opérateur du service cloud','облачный сервис'],
@@ -37,6 +43,11 @@
     schedule:['ساعدني في ترتيب يومي','Help me plan my day','Günümü planlamama yardım et','Aidez-moi à organiser ma journée','Помогите спланировать мой день'],
     translation:['ساعدني في ترجمة عبارة','Help me translate a phrase','Bir ifadeyi çevirmeme yardım et','Aidez-moi à traduire une phrase','Помогите перевести фразу'],
     learn:['اشرح لي موضوعًا خطوة بخطوة','Explain a topic step by step','Bir konuyu adım adım açıkla','Expliquez-moi un sujet étape par étape','Объясните тему шаг за шагом'],
+    write:['ساعدني في صياغة رسالة','Help me draft a message','Bir mesaj yazmama yardım et','Aidez-moi à rédiger un message','Помогите составить сообщение'],
+    scheduleDraft:['ساعدني في ترتيب يومي. اسألني أولاً عن المهام والوقت المتاح، ثم اقترح خطة قصيرة مرتبة حسب الأولوية.','Help me plan my day. First ask about my tasks and available time, then suggest a short plan in priority order.','Günümü planlamama yardım et. Önce görevlerimi ve ayırabileceğim zamanı sor, sonra öncelik sırasına göre kısa bir plan öner.','Aidez-moi à organiser ma journée. Demandez-moi mes tâches et le temps disponible, puis proposez un plan court par ordre de priorité.','Помогите спланировать мой день. Сначала спросите о задачах и времени, затем предложите короткий план по приоритетам.'],
+    translationDraft:['ساعدني في ترجمة عبارة. اسألني عن النص واللغة المطلوبة، ثم أعطني ترجمة طبيعية مع بديل رسمي عند الحاجة.','Help me translate a phrase. Ask for the text and target language, then give me a natural translation and a formal option if useful.','Bir ifadeyi çevirmeme yardım et. Metni ve hedef dili sor, ardından doğal bir çeviri ve gerekirse resmî bir seçenek ver.','Aidez-moi à traduire une phrase. Demandez-moi le texte et la langue cible, puis proposez une traduction naturelle et une variante formelle si utile.','Помогите перевести фразу. Спросите текст и язык перевода, затем предложите естественный и при необходимости официальный вариант.'],
+    learnDraft:['اشرح لي موضوعًا خطوة بخطوة. اسألني عن الموضوع ومستواي، ثم ابدأ بمثال بسيط.','Explain a topic step by step. Ask which topic and what I already know, then start with a simple example.','Bir konuyu adım adım açıkla. Konuyu ve seviyemi sor, ardından basit bir örnekle başla.','Expliquez-moi un sujet étape par étape. Demandez-moi le sujet et mon niveau, puis commencez par un exemple simple.','Объясните тему шаг за шагом. Спросите тему и мой уровень, затем начните с простого примера.'],
+    writeDraft:['ساعدني في صياغة رسالة قصيرة. اسألني لمَن أكتب وما الذي أريد قوله، ثم اقترح صياغة مناسبة.','Help me draft a short message. Ask who it is for and what I want to say, then suggest wording.','Kısa bir mesaj yazmama yardım et. Kime yazdığımı ve ne söylemek istediğimi sor, sonra bir taslak öner.','Aidez-moi à rédiger un message court. Demandez-moi à qui j’écris et ce que je veux dire, puis proposez une formulation.','Помогите составить короткое сообщение. Спросите, кому я пишу и что хочу сказать, затем предложите формулировку.'],
     ask:['اسأل مارك','Ask Mark','Mark’a sor','Demander à Mark','Спросить Марка'],
     you:['أنت','You','Siz','Vous','Вы'],
     mark:['مارك','Mark','Mark','Mark','Марк'],
@@ -91,13 +102,14 @@
     const doc=host.ownerDocument;
     const t=key=>text(key,language());
     const viewport=root.visualViewport;
-    const synthesis=root.speechSynthesis;
-    const Recognition=root.SpeechRecognition||root.webkitSpeechRecognition;
+    const androidHost=/\bMarkRobotAndroid\//.test(root.navigator.userAgent||'');
+    let synthesis=androidHost?null:root.speechSynthesis;
+    let Recognition=androidHost?null:root.SpeechRecognition||root.webkitSpeechRecognition;
     const locale=value=>String(value||'').toLowerCase().split('-')[0];
     const turns=[],tasks=[];
     let ui=null,disposed=false,opener=null,provider=null,statusRequest=null,request=null,attempt=null,voiceRequest=null;
     let draft='',useWeb=false,useVoice=false,clip=null,recorder=null,recordAttempt=null,speech=null;
-    let models=[],modelKey='',deviceVoice=null,image=null,imageWork=null,dictation=null,dictationLanguage=null,dictationSetup=null;
+    let models=[],modelKey='',deviceVoice=null,image=null,imagePreview=null,imageWork=null,dictation=null,dictationLanguage=null,dictationSetup=null;
     const current=()=>!disposed&&!signal?.aborted&&!!ui?.dialog.open&&allowed();
     const online=()=>root.navigator.onLine!==false;
     const canRecord=()=>provider?.transcriptionConfigured===true&&!!transcribe&&!!root.MediaRecorder&&!!root.navigator.mediaDevices?.getUserMedia;
@@ -118,8 +130,17 @@
     function clearClip(){if(clip){root.URL.revokeObjectURL(clip.url);clip=null;}}
     function clearImage(){
       if(attempt?.image)attempt=null;
-      image=null;imageWork=null;
+      image=null;imagePreview=null;imageWork=null;
       if(ui)ui.imageFile.value='';
+    }
+    function photoJpeg(canvas,bitmap,edge){
+      const scale=Math.min(1,edge/Math.max(bitmap.width,bitmap.height));
+      canvas.width=Math.max(1,Math.round(bitmap.width*scale));
+      canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+      const context=canvas.getContext('2d',{alpha:false});
+      context.fillStyle='#fff';context.fillRect(0,0,canvas.width,canvas.height);
+      context.drawImage(bitmap,0,0,canvas.width,canvas.height);
+      return canvas.toDataURL('image/jpeg',.78);
     }
     async function attachImage(event){
       const file=event.target.files?.[0];
@@ -132,16 +153,12 @@
         if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>12_000_000)throw Error();
         bitmap=await root.createImageBitmap(file);
         if(!current()||imageWork!==job)return;
-        const scale=Math.min(1,1024/Math.max(bitmap.width,bitmap.height));
         const canvas=el('canvas');
-        canvas.width=Math.max(1,Math.round(bitmap.width*scale));
-        canvas.height=Math.max(1,Math.round(bitmap.height*scale));
-        const context=canvas.getContext('2d',{alpha:false});
-        context.fillStyle='#fff';context.fillRect(0,0,canvas.width,canvas.height);
-        context.drawImage(bitmap,0,0,canvas.width,canvas.height);
         const prefix='data:image/jpeg;base64,';
-        const raw=canvas.toDataURL('image/jpeg',.78);
+        const raw=photoJpeg(canvas,bitmap,1024);
         if(!raw.startsWith(prefix)||raw.length-prefix.length>699052)throw Error();
+        const thumbnail=photoJpeg(canvas,bitmap,224);
+        if(thumbnail.startsWith(prefix)&&thumbnail.length<=64_000)imagePreview=thumbnail;
         image={mimeType:'image/jpeg',data:raw.slice(prefix.length)};
         useWeb=false;notice('');
       }catch{if(current()&&imageWork===job)notice(t('imageFailed'));}
@@ -166,6 +183,32 @@
       ui.taskInput.disabled=tasks.length>=40;
       ui.taskAdd.disabled=ui.taskInput.disabled;
     }
+    function replySteps(text){
+      const steps=[];
+      for(const line of text.split('\n')){
+        const value=line.match(/^\s*(?:[-*•]|[\p{Decimal_Number}]{1,2}[.)])\s+(.+)$/u)?.[1]?.trim();
+        if(value&&value.length<=160)steps.push(value);
+        if(steps.length===10)break;
+      }
+      return steps;
+    }
+    function addReplyTasks(steps){
+      if(!current())return;
+      const before=tasks.length;
+      const key=value=>value.normalize('NFKC').toLowerCase();
+      const known=new Set(tasks.map(task=>key(task.text)));
+      for(const value of steps){
+        if(tasks.length>=40)break;
+        const id=key(value);
+        if(known.has(id))continue;
+        known.add(id);
+        tasks.push({text:value,done:false});
+      }
+      if(tasks.length>before){
+        drawTasks();ui.tasksPanel.open=true;ui.tasksPanel.firstElementChild.focus({preventScroll:true});
+      }
+      notice(t(tasks.length>before?'replyTasksAdded':'replyTasksUnchanged'));
+    }
     async function checkDictation(){
       if(typeof Recognition?.available!=='function'||!('processLocally' in Recognition.prototype))return;
       const view=ui,lang=dictationLanguages[locale(language())];
@@ -179,7 +222,7 @@
       }catch{/* The browser does not expose a local language pack. */}
     }
     async function installDictation(){
-      if(!current()||!ui.dictationPackage||busy()||dictationSetup||typeof Recognition?.install!=='function')return;
+      if(!current()||doc.hidden||!ui.dictationPackage||busy()||dictationSetup||typeof Recognition?.install!=='function')return;
       const view=ui,operation={};dictationSetup=operation;
       notice(t('installingDictation'));drawControls();
       let available=false;
@@ -206,7 +249,7 @@
       draft=combined;ui.question.value=draft;notice(t('transcribed'));ui.question.focus();return true;
     }
     function startDictation(){
-      if(!current()||!dictationLanguage||busy()||clip)return;
+      if(!current()||doc.hidden||!dictationLanguage||busy()||clip)return;
       const recognition=new Recognition();
       recognition.lang=dictationLanguage;recognition.processLocally=true;
       recognition.continuous=true;recognition.interimResults=false;
@@ -257,13 +300,16 @@
     function refreshDeviceVoice(){
       if(!current()||typeof root.SpeechSynthesisUtterance!=='function')return;
       const target=String(language()).toLowerCase();
-      const voices=Array.from(synthesis?.getVoices?.()||[]).filter(voice=>voice.localService===true&&locale(voice.lang)===locale(target));
+      let voices;
+      try{voices=Array.from(synthesis?.getVoices?.()||[]).filter(voice=>voice.localService===true&&locale(voice.lang)===locale(target));}
+      catch{voices=[];}
       deviceVoice=voices.find(voice=>voice.lang.toLowerCase()===target)||voices.find(voice=>voice.default)||voices[0]||null;
       if(!deviceVoice&&speech?.kind==='device')stopSpeech();
       drawControls();
     }
     function drawControls(){
       if(!current())return;
+      if(!doc.hidden&&ui.historyOnResume){ui.historyOnResume=false;drawHistory();}
       const configured=provider?.configured===true;
       const webReady=provider?.webSearchConfigured===true;
       const {question,submit,stop,web,webField,webHint,voice,start,finish,preview,transcript,discard,voiceUnavailable,reset,retry,suggestions,copy,voiceField,voiceOption}=ui;
@@ -291,10 +337,11 @@
       webField.hidden=!webReady;
       web.disabled=!webReady||busy()||!!image;web.checked=useWeb;
       webHint.textContent=t(webReady?'webHint':'webUnavailable');
-      voice.hidden=!configured;
+      voice.hidden=!configured&&!androidHost&&!dictationLanguage&&!ui.dictationPackage;
       voiceField.hidden=!offersVoice();
       voiceOption.disabled=busy()||!online();voiceOption.checked=useVoice;
       voiceUnavailable.textContent=t(dictationLanguage?'dictate':canRecord()?'micStatus':'recordUnavailable');
+      ui.checkVoice.hidden=!androidHost||!!ui.voicePrepared;
       ui.markVoiceStatus.hidden=offersVoice();
       start.hidden=(!canRecord()&&!dictationLanguage)||!!recorder||!!dictation||!!clip;
       start.lastElementChild.textContent=t(dictationLanguage?'dictate':'record');
@@ -310,6 +357,9 @@
       ui.imagePick.hidden=!canAttach();
       ui.imagePick.disabled=busy()||!!imageWork;
       ui.imageReview.hidden=!image;
+      ui.imagePreview.hidden=!imagePreview;
+      if(imagePreview&&ui.imagePreview.getAttribute('src')!==imagePreview)ui.imagePreview.src=imagePreview;
+      else if(!imagePreview)ui.imagePreview.removeAttribute('src');
       ui.imageRemove.disabled=busy();
       transcript.disabled=!online()||busy()||!canRecord();discard.disabled=!!voiceRequest;
       if(clip&&ui.audio.getAttribute('src')!==clip.url)ui.audio.src=clip.url;
@@ -370,7 +420,13 @@
             item.append(list);
           }
         }
-        if(role==='you'&&turn.hasImage)item.append(el('small',t('imageReady')));
+        if(role==='you'&&turn.hasImage){
+          if(turn.imagePreview){
+            const preview=el('img',null,'wf-chat-cloud-message-photo');
+            preview.src=turn.imagePreview;preview.alt=t('imageAlt');preview.decoding='async';
+            item.append(preview);
+          }else item.append(el('small',t('imageAlt')));
+        }
         if(role==='mark'){
           const actions=el('div',null,'wf-chat-cloud-answer-actions');
           if(root.navigator.clipboard?.writeText){
@@ -378,6 +434,8 @@
             if(icon)copy.prepend(icon('document'));
             actions.append(copy);
           }
+          const steps=replySteps(turn.text);
+          if(steps.length)actions.append(button(t('addReplyTasks'),()=>addReplyTasks(steps)));
           if(speak&&turn.speechCapability)actions.append(speechAction(turn,'mark','listen',listenTo));
           if(synthesis&&typeof root.SpeechSynthesisUtterance==='function'){
             const read=speechAction(turn,'device','readAloud',readReply);
@@ -415,7 +473,7 @@
     async function ask(event){
       event.preventDefault();
       const prompt=draft.trim();
-      if(!current()||!online()||!prompt||busy()||clip||imageWork||provider?.configured!==true||image&&!canAttach())return;
+      if(!current()||doc.hidden||!online()||!prompt||busy()||clip||imageWork||provider?.configured!==true||image&&!canAttach())return;
       const webSearch=provider.webSearchConfigured===true&&useWeb;
       const selectedModel=models.some(item=>item.key===modelKey)?modelKey:'';
       const boundary=turns.findLastIndex(turn=>turn.modelKey!==selectedModel);
@@ -438,12 +496,18 @@
         const {answer,speechCapability}=await reply(payload,task.signal);
         if(!current()||request!==task)return;
         if(!answer?.text?.trim())throw Error(t('failed'));
-        const turn={prompt,text:answer.text,language:payload.lang,modelKey:selectedModel,hasImage:!!payload.image,
+        const turn={prompt,text:answer.text,language:payload.lang,modelKey:selectedModel,hasImage:!!payload.image,imagePreview:payload.image?imagePreview:null,
           webSearched:answer.webSearched===true,references:answer.references,
           speechCapability:typeof speechCapability==='string'&&speechCapability.length<=4096?speechCapability:null};
-        turns.push(turn);appendTurn(turn,true);
-        if(turns.length>12){turns.shift();ui.log.firstElementChild.remove();ui.log.firstElementChild.remove();}
-        ui.log.scrollTop=ui.log.scrollHeight;
+        turns.push(turn);
+        const trimmed=turns.length>12;
+        if(trimmed)turns.shift();
+        if(doc.hidden)ui.historyOnResume=true;
+        else{
+          appendTurn(turn,true);
+          if(trimmed){ui.log.firstElementChild.remove();ui.log.firstElementChild.remove();}
+          ui.log.scrollTop=ui.log.scrollHeight;
+        }
         draft='';useWeb=false;useVoice=false;attempt=null;clearImage();ui.question.value='';notice('');
         request=null;drawControls();
       }catch(error){
@@ -483,7 +547,7 @@
       if(old?.kind==='device')synthesis.cancel();else old?.controller.abort();
     }
     function readReply(turn){
-      if(!current())return;
+      if(!current()||doc.hidden)return;
       if(speech?.kind==='device'&&speech.turn===turn){stopSpeech();notice('');drawControls();return;}
       if(!deviceVoice||turn.language!==locale(language())||request||voiceRequest||recorder||recordAttempt||dictation)return;
       const settings=root.WFVoiceLoudness?.markPreferences?.();
@@ -502,7 +566,7 @@
       try{synthesis.speak(utterance);}catch{finish(true);}
     }
     async function listenTo(turn){
-      if(!current()||!speak||!turn.speechCapability)return;
+      if(!current()||doc.hidden||!speak||!turn.speechCapability)return;
       if(speech?.kind==='mark'&&speech.turn===turn){stopSpeech();notice('');drawControls();return;}
       if(!online()||provider?.voiceConfigured!==true||request||voiceRequest||recorder||recordAttempt||dictation)return;
       stopSpeech();
@@ -526,7 +590,7 @@
       drawControls();
     }
     async function startRecording(){
-      if(!current()||!canRecord()||busy()||clip)return;
+      if(!current()||doc.hidden||!canRecord()||busy()||clip)return;
       const attempt={},origin=ui;let stream;
       recordAttempt=attempt;notice(t('recordOpening'));drawControls();
       try{
@@ -565,7 +629,7 @@
       }
     }
     async function transcribeClip(){
-      if(!current()||!online()||!canRecord()||busy()||!clip)return;
+      if(!current()||doc.hidden||!online()||!canRecord()||busy()||!clip)return;
       const raw=clip,task=new AbortController();voiceRequest=task;notice(t('transcribing'));drawControls();
       try{
         const result=raw.transcript||await transcribe(raw.blob,task.signal);
@@ -579,8 +643,8 @@
       finally{if(voiceRequest===task){voiceRequest=null;drawControls();}}
     }
     function discardClip(){if(current()&&!voiceRequest){clearClip();notice('');drawControls();ui.question.focus();}}
-    function hideRecording(){
-      if(!doc.hidden)return;
+    function visibilityChanged(){
+      if(!doc.hidden){drawControls();return;}
       if(recordAttempt||recorder)notice('');
       recordAttempt=null;
       stopDictation(true);
@@ -602,12 +666,13 @@
     function unmount(keepConversation=false){
       if(!keepConversation){turns.length=0;draft='';attempt=null;modelKey='';}
       if(!ui)return;
-      const {dialog}=ui;ui=null;
+      const {dialog,restoreUnderlay}=ui;ui=null;
       synthesis?.removeEventListener?.('voiceschanged',refreshDeviceVoice);deviceVoice=null;
       viewport?.removeEventListener('resize',fitKeyboard);viewport?.removeEventListener('scroll',fitKeyboard);
       statusRequest?.abort();statusRequest=null;request?.abort();request=null;voiceRequest?.abort();voiceRequest=null;
       recordAttempt=null;stopDictation(true);dictationLanguage=null;dictationSetup=null;finishRecording(false);stopSpeech();clearClip();clearImage();provider=null;models=[];useWeb=false;useVoice=false;
-      if(dialog.open)dialog.close();dialog.remove();
+      if(androidHost){synthesis=null;Recognition=null;}
+      if(dialog.open)dialog.close?.();dialog.remove();restoreUnderlay?.();
       if(opener?.isConnected)opener.focus({preventScroll:true});opener=null;
     }
     function close(){unmount();}
@@ -619,29 +684,70 @@
         else ui.dialog.style.removeProperty('--wf-chat-cloud-'+property);
       }
     }
+    function showAssistant(dialog){
+      if(!androidHost&&typeof dialog.showModal==='function'){
+        try{dialog.showModal();return;}catch{/* Fall through if the native dialog cannot open. */}
+      }
+      // Android's native Back bridge recognizes dialog[open]. Keep that contract
+      // while drawing this surface in the app's normal rendering layer.
+      doc.body.append(dialog);
+      const inerted=[];
+      for(const sibling of doc.body.children){
+        if(sibling===dialog||sibling.hasAttribute('inert'))continue;
+        sibling.setAttribute('inert','');inerted.push(sibling);
+      }
+      ui.restoreUnderlay=()=>{for(const sibling of inerted)sibling.removeAttribute('inert');};
+      dialog.dataset.embedded='';
+      dialog.setAttribute('aria-modal','true');
+      dialog.setAttribute('open','');
+      dialog.addEventListener('keydown',event=>{
+        if(event.defaultPrevented)return;
+        if(event.key==='Escape'){event.preventDefault();close();return;}
+        if(event.key!=='Tab')return;
+        const targets=Array.from(dialog.querySelectorAll('button,input,textarea,select,summary,[href],[tabindex]'))
+          .filter(node=>node.tabIndex>=0&&!node.matches(':disabled')&&node.getClientRects().length);
+        const first=targets[0],last=targets.at(-1);
+        if(event.shiftKey&&doc.activeElement===first&&last){event.preventDefault();last.focus();}
+        if(!event.shiftKey&&doc.activeElement===last&&first){event.preventDefault();first.focus();}
+      });
+    }
+    function prepareVoiceTools(){
+      if(!current()||doc.hidden||ui.voicePrepared)return;
+      ui.voicePrepared=true;
+      if(androidHost){
+        synthesis=root.speechSynthesis;
+        Recognition=root.SpeechRecognition||root.webkitSpeechRecognition;
+        const scroll=ui.log.scrollTop;
+        drawHistory();ui.log.scrollTop=scroll;
+      }
+      synthesis?.addEventListener?.('voiceschanged',refreshDeviceVoice);
+      refreshDeviceVoice();checkDictation();drawControls();
+    }
     function open(){
       if(disposed||signal?.aborted||!allowed()||!host.isConnected||!host.getClientRects().length)return false;
       if(ui?.dialog.open)return true;
       opener=doc.activeElement;
       const dialog=el('dialog',null,'wf-chat-cloud');dialog.setAttribute('aria-label',t('title'));dialog.dir=String(language()).split('-')[0]==='ar'?'rtl':'ltr';
       const header=el('header',null,'wf-chat-cloud-header');
-      const face=el('img');face.src='/assets/mark-face.svg';face.alt='';face.width=36;face.height=36;
+      const face=el('img');face.src=root.WFMarkSectionIcons?.artwork?.('chat')||'/assets/mark-face.svg';face.alt='';face.width=36;face.height=36;
+      face.dataset.markMascot='chat';
+      const heading=el('div',null,'wf-chat-cloud-heading');heading.append(el('h2',t('title')),el('p',t('developer')));
       const dismiss=button(icon?'':t('close'),close,'wf-chat-cloud-close');dismiss.setAttribute('aria-label',t('close'));if(icon)dismiss.append(icon('close'));
-      header.append(face,el('h2',t('title')),dismiss);
+      header.append(face,heading,dismiss);
       const intro=el('div',null,'wf-chat-cloud-intro');
       const tools=el('div',null,'wf-chat-cloud-conversation-tools');
       const resetButton=button(t('clear'),reset);
       const copy=button(t('copy'),copyConversation);copy.hidden=!root.navigator.clipboard?.writeText;
       if(icon){resetButton.prepend(icon('direct'));copy.prepend(icon('document'));}
-      tools.append(resetButton,copy);intro.append(el('p',t('intro')),tools);
+      tools.append(resetButton,copy);intro.append(el('p',t('intro')));
       const conversation=el('div',null,'wf-chat-cloud-conversation');
       const log=el('div',null,'wf-chat-cloud-log');log.setAttribute('role','log');log.setAttribute('aria-label',t('title'));log.tabIndex=0;
       const suggestions=el('section',null,'wf-chat-cloud-suggestions');
       suggestions.setAttribute('aria-label',t('starters'));suggestions.append(el('h3',t('starters')));
-      for(const [key,shape] of [['schedule','clock'],['translation','direct'],['learn','document']]){
+      for(const [key,shape] of [['schedule','clock'],['translation','direct'],['learn','document'],['write','document']]){
         const suggestion=button(t(key),()=>{
           if(!current()||busy()||draft.trim())return;
-          draft=t(key);question.value=draft;question.focus({preventScroll:true});drawControls();
+          draft=t(key+'Draft');question.value=draft;question.focus({preventScroll:true});drawControls();
         });
         if(icon)suggestion.prepend(icon(shape));
         suggestions.append(suggestion);
@@ -689,6 +795,7 @@
       if(icon)start.append(icon('voice'));start.append(el('span',t('record')));
       const finish=button(t('recordStop'),()=>dictation?stopDictation(false):finishRecording(true));if(icon)finish.prepend(icon('stop'));
       const voiceUnavailable=el('p',t('recordUnavailable'));
+      const checkVoice=button(t('checkVoiceTools'),prepareVoiceTools);
       const setupDictationButton=button(t('enableDictation'),installDictation);
       const preview=el('div',null,'wf-chat-cloud-preview');
       const audio=el('audio');audio.controls=true;audio.preload='metadata';audio.setAttribute('aria-label',t('review'));
@@ -697,18 +804,19 @@
       transcript.setAttribute('aria-describedby',voiceConsent.id);
       if(icon){transcript.prepend(icon('document'));discard.prepend(icon('close'));}
       const reviewActions=el('div',null,'wf-chat-cloud-actions');reviewActions.append(transcript,discard);
-      preview.append(audio,voiceConsent,reviewActions);voice.append(voiceUnavailable,setupDictationButton);
+      preview.append(audio,voiceConsent,reviewActions);voice.append(voiceUnavailable,checkVoice,setupDictationButton);
       const markVoiceStatus=el('p',t('markVoiceUnavailable'),'wf-chat-cloud-consent');
       const settings=el('details',null,'wf-chat-cloud-settings'),settingsBody=el('div');
-      settingsBody.append(modelField,textConsent,webField,voiceField,voice,markVoiceStatus);
+      settingsBody.append(tools,modelField,textConsent,webField,voiceField,voice,markVoiceStatus);
       settings.append(el('summary',t('options')),settingsBody);intro.append(settings);
       const imageFile=el('input');imageFile.type='file';imageFile.accept='image/jpeg,image/png,image/webp';imageFile.hidden=true;
       imageFile.addEventListener('change',attachImage);
       const imagePick=button(t('image'),()=>imageFile.click());
       const imageReview=el('div',null,'wf-chat-cloud-attachment');
+      const imageThumb=el('img');imageThumb.alt=t('imageAlt');imageThumb.decoding='async';
       const imageRemove=button(t('imageRemove'),()=>{clearImage();drawControls();question.focus();});
       const imageNote=el('div');imageNote.append(el('strong',t('imageReady')),el('p',t('imageConsent')));
-      imageReview.append(imageNote,imageRemove);
+      imageReview.append(imageThumb,imageNote,imageRemove);
       const actions=el('div',null,'wf-chat-cloud-actions'),slot=el('div',null,'wf-chat-cloud-submit-slot');
       const submit=el('button',t('ask'),'wf-chat-cloud-ask');submit.type='submit';
       const stop=button(t('stop'),stopWaiting),retry=button(t('retry'),checkStatus);
@@ -719,14 +827,16 @@
       form.append(label,preview,imageFile,imageReview,actions,sendDisclosure,feedback);dialog.append(header,intro,conversation,form);
       ui={dialog,question,submit,stop,web,webField,webHint,log,voice,start,finish,preview,audio,transcript,discard,voiceUnavailable,
         reset:resetButton,retry,feedback,suggestions,copy,voiceField,voiceOption,modelField,modelSelect,textConsent,voiceConsent,
-        markVoiceStatus,imageFile,imagePick,imageReview,imageRemove,tasksList,taskInput,taskAdd,sendDisclosure,installDictation:setupDictationButton};
+        markVoiceStatus,imageFile,imagePick,imageReview,imagePreview:imageThumb,imageRemove,tasksPanel,tasksList,taskInput,taskAdd,
+        sendDisclosure,checkVoice,installDictation:setupDictationButton};
       dialog.addEventListener('cancel',event=>{event.preventDefault();close();});
       dialog.addEventListener('close',()=>{if(ui?.dialog===dialog)close();});
-      host.append(dialog);dialog.showModal();dismiss.focus({preventScroll:true});
+      host.append(dialog);showAssistant(dialog);dismiss.focus({preventScroll:true});
       viewport?.addEventListener('resize',fitKeyboard);viewport?.addEventListener('scroll',fitKeyboard);
       dialog.addEventListener('focusin',fitKeyboard);dialog.addEventListener('focusout',()=>queueMicrotask(fitKeyboard));
-      drawHistory();drawTasks();drawControls();synthesis?.addEventListener?.('voiceschanged',refreshDeviceVoice);
-      refreshDeviceVoice();checkStatus();checkDictation();return true;
+      drawHistory();drawTasks();drawControls();
+      checkStatus();if(!androidHost)prepareVoiceTools();
+      return true;
     }
     function shortcut(event){
       if(event.defaultPrevented||event.repeat||!event.ctrlKey||event.altKey||event.shiftKey||event.metaKey||event.key.toLowerCase()!=='i'||!allowed())return;
@@ -736,14 +846,14 @@
     }
     function dispose(){
       if(disposed)return;disposed=true;close();turns.length=0;tasks.length=0;draft='';attempt=null;
-      doc.removeEventListener('keydown',shortcut);doc.removeEventListener('visibilitychange',hideRecording);signal?.removeEventListener('abort',dispose);
+      doc.removeEventListener('keydown',shortcut);doc.removeEventListener('visibilitychange',visibilityChanged);signal?.removeEventListener('abort',dispose);
       root.removeEventListener('online',connectionChanged);root.removeEventListener('offline',connectionChanged);
     }
-    doc.addEventListener('keydown',shortcut);doc.addEventListener('visibilitychange',hideRecording);
+    doc.addEventListener('keydown',shortcut);doc.addEventListener('visibilitychange',visibilityChanged);
     root.addEventListener('online',connectionChanged);root.addEventListener('offline',connectionChanged);
     signal?.addEventListener('abort',dispose,{once:true});
     if(signal?.aborted)dispose();
-    return Object.freeze({open,close,isOpen:()=>!!ui?.dialog.open,updateLanguage(){if(ui?.dialog.open){unmount(true);if(!open())close();}},dispose});
+    return Object.freeze({open,close,isOpen:()=>!!ui?.dialog.open,refresh:drawControls,updateLanguage(){if(ui?.dialog.open){unmount(true);if(!open())close();}},dispose});
   }
   root.WFChatCloudBotView=Object.freeze({create,text});
 })(globalThis);

@@ -141,7 +141,7 @@
     const seatingFamilies=['sofaAssembly','bergere','sofaSet','seatingSuite','sofaFrame','sofa'];
     let seatingSession=null,lastSeatingFamily='sofaAssembly';
     const onCanvasRoute=!!host.closest('#page-cad');
-    let syncCommandStages,syncCanvasAction,advisorDialog,unmountShortcutGuide,unmountHomeMotion,unmountToolMotion;
+    let syncCommandStages,syncCanvasAction,advisorDialog,unmountShortcutGuide,unmountToolMotion;
     let observer,unsubscribe,editGeneration=0,intersectionSnap=false,drawerOpen=null,treeOpen=true,materialsOpen=!onCanvasRoute,positionOpen=false;
     let cloudBox,cloudSaveAllowed=false,cloudOpenAllowed=false,cloudOperation=null,cloudRetry=null,cloudRetryRetired=false,cloudPage=null,cloudMessage='';
     const privateCopies=adapter.privateCopies;
@@ -5040,7 +5040,6 @@
     function build(){
       cancelCategoryFlight?.();
       unmountToolMotion?.();unmountToolMotion=null;
-      unmountHomeMotion?.();unmountHomeMotion=null;
       unmountShortcutGuide?.();unmountShortcutGuide=null;
       advisorDialog?.close();advisorDialog=null;
       parkedPreview=null;
@@ -5521,9 +5520,9 @@
       board.addEventListener('wheel',e=>{if(e.ctrlKey&&guard()){e.preventDefault();zoom(e.deltaY>0?1.12:1/1.12,point(e));}},{passive:false});
       info=el('span','cad-view-info');info.dir='ltr';viewHost=el('div','cad-view-preview');viewHost.hidden=true;
       const empty=el('div','cad-empty',onCanvasRoute?undefined:t('empty'));
+      const cadArtwork=root.WFMarkSectionIcons?.artwork?.('cad')||new URL('assets/mark-section/cad.webp',scriptBase).href;
       const welcomeFace=el('img','cad-welcome-face');
-      welcomeFace.src=new URL('assets/cad-mark-welcome.svg?v=337',scriptBase).href;
-      welcomeFace.alt='';
+      welcomeFace.src=cadArtwork;welcomeFace.alt='';welcomeFace.dataset.markMascot='cad';
       const welcomeTitle=el('div','cad-welcome-title',t('title'));
       const markIcon=root.WFMarkSectionIcons?.svg('cad');
       if(markIcon)welcomeTitle.insertAdjacentHTML('afterbegin',markIcon);
@@ -5559,7 +5558,8 @@
         empty.append(welcomeFace,welcomeTitle,actions);stage.append(board,viewHost,info,empty);
       }else{empty.prepend(welcomeFace);stage.append(board,viewHost,info,empty,welcomeTitle);}
       traceActions=createSketchPalette(intersectionButton);
-      const help=el('div','cad-help');const face=el('img');face.src=new URL('assets/mark-face.svg',scriptBase).href;face.alt='Mark';face.width=32;face.height=32;
+      const help=el('div','cad-help'),face=el('img');
+      face.src=cadArtwork;face.alt='';face.width=32;face.height=32;face.dataset.markMascot='cad';
       help.append(face,el('span','',t('moveHelp')));
       if(root.WFMarkHelp?.open)help.append(btn('askMark',()=>root.WFMarkHelp.open({topic:'cad',sourceElement:surface})));
       const advisor=el('button','cad-button',({ar:'مساعدة التصميم',en:'Design help',tr:'Tasarım yardımı',fr:'Aide à la conception',ru:'Помощь в проектировании'})[lang]||'Design help');
@@ -5600,11 +5600,6 @@
       else drawing.append(toolsRow,stage);
       drawing.append(help);aside.append(list,inspector,takeoff,recipeBox);layout.append(drawing,aside);
       surface.append(status,layout);syncViewNavigation();refresh();
-      if(onCanvasRoute&&!empty.hidden&&document.documentElement.dataset.wfMotion!=='reduced'&&!root.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches){
-        import(new URL('cad-home-motion.mjs?v=438',scriptBase)).then(({mountCadHomeMotion})=>{
-          if(alive&&welcomeFace.isConnected)unmountHomeMotion=mountCadHomeMotion(welcomeFace);
-        }).catch(()=>{});
-      }
       if(root.ResizeObserver){observer=new ResizeObserver(()=>{if(alive&&board&&guard())paint();});observer.observe(board);}
     }
     function updateLanguage(next){
@@ -5626,7 +5621,6 @@
     function dispose(){
       cancelCategoryFlight?.();
       unmountToolMotion?.();unmountToolMotion=null;
-      unmountHomeMotion?.();unmountHomeMotion=null;
       unmountShortcutGuide?.();unmountShortcutGuide=null;
       advisorDialog?.close();advisorDialog=null;
       closeCamera?.();cancelAnimationFrame(previewFrame);

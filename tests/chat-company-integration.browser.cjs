@@ -27,10 +27,12 @@ async function openChat(t,{lang='en',viewport={width:1280,height:850},business=f
   }
   await page.addStyleTag({path:path.resolve(__dirname,'../modules/chat/work-center.css')});
   await page.evaluate(business=>{
-    window.companyAi={enabled:true,financeGranted:true,requests:[],financeRequests:[],aborts:[],held:new Set(),waiting:new Map()};
+    window.companyAi={enabled:true,financeGranted:true,requests:[],financeRequests:[],aborts:[],held:new Set(),waiting:new Map(),checking:false};
     const fixture=companyAi,can=WFAccountAccess.can,base=WFCloud.request;
     if(business)window.WFOperations={...(window.WFOperations||{}),state:()=>({invoices:[{id:15,invNo:'M-150',deliveryDate:'2099-12-01'}]})};
     WFAccountAccess.can=permission=>can(permission)&&(permission!=='assistant.view'||fixture.enabled)&&(permission!=='finance.view'||fixture.financeGranted);
+    WFAccountAccess.isRevalidating=()=>fixture.checking;
+    WFAccountAccess.whenRevalidated=()=>fixture.verification||Promise.resolve();
     WFCloud.request=async(action,payload,options)=>{
       if(action==='finance.list'){
         await options?.assertAuthorized?.();
@@ -109,17 +111,20 @@ test('daily assistant is separately guarded and cancels only its own requests in
   const page=await openChat(t,{lang:'ar',viewport:{width:390,height:844}});
   assert.equal(await page.evaluate(()=>WFModules.canAutoUpdateChatInbox()),false,'a visible conversation blocks automatic reload');
   await page.evaluate(()=>companyAi.held.add('assistant.botStatus'));
-  await openFromThread(page,'مساعد الحياة اليومية');
-  const dialog=page.getByRole('dialog',{name:'مساعد الحياة اليومية'});
+  await openFromThread(page,'مارك الشخصي');
+  const dialog=page.getByRole('dialog',{name:'مارك الشخصي'});
   await dialog.waitFor();
   await page.waitForFunction(()=>companyAi.waiting.has('assistant.botStatus'));
   await dialog.getByRole('button',{name:'إغلاق المساعد'}).click();
   await page.waitForFunction(()=>companyAi.aborts.includes('assistant.botStatus'),null,{timeout:5000});
   await page.evaluate(()=>companyAi.held.delete('assistant.botStatus'));
-  await openFromThread(page,'مساعد الحياة اليومية');
+  await openFromThread(page,'مارك الشخصي');
   const prompt=dialog.getByRole('textbox',{name:'سؤالك'}),submit=dialog.getByRole('button',{name:'اسأل مارك'});
   assert.equal(await dialog.getAttribute('dir'),'rtl');
+  const options=dialog.locator('.wf-chat-cloud-settings > summary');
+  await options.click();
   await dialog.getByRole('checkbox',{name:'ابحث على الإنترنت لهذا السؤال'}).waitFor();
+  await options.click();
   await prompt.fill('كيف أنظم يومي؟');
   await page.evaluate(()=>companyAi.held.add('assistant.botReply'));
   await submit.click();
@@ -127,8 +132,21 @@ test('daily assistant is separately guarded and cancels only its own requests in
   await dialog.getByRole('button',{name:'إيقاف الطلب'}).click();
   await page.waitForFunction(()=>companyAi.aborts.includes('assistant.botReply'),null,{timeout:5000});
   assert.equal(await prompt.inputValue(),'كيف أنظم يومي؟');
-  await page.evaluate(()=>companyAi.held.delete('assistant.botReply'));
+  await page.evaluate(()=>companyAi.waiting.delete('assistant.botReply'));
   await submit.click();
+  await page.waitForFunction(()=>companyAi.waiting.has('assistant.botReply'));
+  await page.evaluate(()=>{
+    Object.defineProperty(document,'hidden',{configurable:true,value:true});
+    document.dispatchEvent(new Event('visibilitychange'));
+    companyAi.held.delete('assistant.botReply');
+    companyAi.waiting.get('assistant.botReply')();
+  });
+  await page.waitForFunction(()=>document.querySelector('.wf-chat-cloud-form textarea')?.value==='');
+  assert.equal(await dialog.getByText('Start with the most important task.').count(),0);
+  await page.evaluate(()=>{
+    delete document.hidden;
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
   await dialog.getByText('Start with the most important task.').waitFor();
   const requests=await page.evaluate(()=>companyAi.requests);
   assert(requests.every(item=>item.signal&&item.guard));
@@ -138,6 +156,23 @@ test('daily assistant is separately guarded and cancels only its own requests in
   assert.deepEqual(replies[1].payload.history,[]);
   assert.equal(replies[1].payload.webSearch,false);
   assert.equal(await page.evaluate(()=>requestLog.some(({action})=>action==='chat.send')),false);
+  await prompt.fill('كيف أتابع الخطة؟');
+  await page.evaluate(()=>{companyAi.waiting.delete('assistant.botReply');companyAi.held.add('assistant.botReply');});
+  await submit.click();
+  await page.waitForFunction(()=>companyAi.waiting.has('assistant.botReply'));
+  await page.evaluate(()=>{
+    companyAi.checking=true;
+    companyAi.verification=new Promise(resolve=>{companyAi.verified=resolve;});
+    window.dispatchEvent(new Event('wf-cloud-session-change'));
+    companyAi.waiting.get('assistant.botReply')();
+  });
+  assert.equal(await dialog.isVisible(),true);
+  assert.equal(await dialog.getByText('Start with the most important task.').count(),1);
+  await page.evaluate(()=>{
+    companyAi.checking=false;companyAi.verified();
+    window.dispatchEvent(new Event('wf-account-access-change'));
+  });
+  await dialog.getByText('Start with the most important task.').nth(1).waitFor();
   await page.evaluate(()=>{companyAi.enabled=false;dispatchEvent(new Event('wf-account-access-change'));});
   await dialog.waitFor({state:'detached'});
   await page.locator('[data-msg="64"]').waitFor();

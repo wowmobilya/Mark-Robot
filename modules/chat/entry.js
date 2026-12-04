@@ -4,7 +4,6 @@
   const doc=root.document;if(!doc||root.WFChatEntry)return;
   const languages=['ar','en','tr','fr','ru'],copy={
     title:['مارك شات','Mark Chat','Mark Chat','Mark Chat','Марк Чат'],
-    company:['تواصل الشركة','Company chat','Şirket sohbeti','Chat d’entreprise','Чат компании'],
     messages:['رسائل جديدة','New messages','Yeni mesajlar','Nouveaux messages','Новые сообщения'],
     alerts:['{n} تنبيهات جديدة','{n} new alerts','{n} yeni bildirim','{n} nouvelles alertes','Новых уведомлений: {n}'],
     missed:['مكالمة فائتة','Missed call','Cevapsız arama','Appel manqué','Пропущенный звонок']
@@ -19,7 +18,7 @@
   const callKey=id=>'call:'+id;
   const previewText=(value,limit)=>typeof value==='string'?Array.from(value.replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g,' ').replace(/\s+/g,' ').trim()).slice(0,limit).join(''):'';
   const maxMessageId=9223372036854775807n;
-  let button,label,companyLabel,badge,symbol,missedBadge,header,homeTools,dashboard,scope='',pushScope='',alive=true,busy=false,observer,layoutObserver;
+  let button,label,badge,symbol,missedBadge,header,homeTools,dashboard,scope='',pushScope='',alive=true,busy=false,observer,layoutObserver;
   let incomingCall,foregroundMessage,messagePreview,displayed,roomTimer,expiryTimer,roomRequest,openingAlert,scopeEpoch=0;
   const knownRooms=new Map(),readByRoom=new Map(),unsubscribes=[];
   const dismissed=new Set();
@@ -208,7 +207,7 @@
   function draw(){
     if(!alive||!button)return;syncScope();button.hidden=!scope;button.disabled=busy||!scope;
     const atHome=onHome();
-    if(atHome&&button.parentNode!==homeTools)homeTools.prepend(button);
+    if(atHome&&button.parentNode!==homeTools)homeTools.insertBefore(button,homeTools.querySelector('[data-quick-route="mark-designer"]'));
     else if(!atHome&&button.parentNode!==header)placeInHeader();
     header.closest('.navbar')?.classList.toggle('wf-chat-entry-visible',!!scope&&!atHome);
     const entries=notices(),missed=entries.some(item=>item.kind==='call.missed');
@@ -226,8 +225,9 @@
     count+=newer.size;
     const unread=count>0;
     const notice=unread?text('messages')+' · '+new Intl.NumberFormat(locale()).format(count):'';
-    label.textContent=text('title');companyLabel.textContent=text('company');
-    button.title=[text('title'),atHome?text('company'):'',notice,missed?text('missed'):''].filter(Boolean).join(' · ');button.setAttribute('aria-label',button.title);
+    label.textContent=text('title');
+    button.setAttribute('aria-label',[text('title'),notice,missed?text('missed'):''].filter(Boolean).join(' · '));
+    if(atHome)button.removeAttribute('title');else button.title=button.getAttribute('aria-label');
     button.dataset.unread=String(unread);button.dataset.missed=String(missed);
     missedBadge.hidden=!missed;
     badge.hidden=!unread;badge.dataset.dot=String(!count);badge.textContent=count?(count>99?'99+':new Intl.NumberFormat(locale()).format(count)):'';
@@ -263,8 +263,9 @@
     homeTools=doc.getElementById('wfHomeQuickTools');dashboard=homeTools?.closest('#page-dashboard');
     button=doc.createElement('button');button.type='button';button.id='wfMarkChatButton';button.hidden=true;button.dataset.wfPermission='chat.view';
     symbol=doc.createElement('span');symbol.className='wf-chat-entry-icon';label=doc.createElement('span');label.className='wf-chat-entry-label';
+    symbol.dataset.markMascot='chat';
     const description=doc.createElement('span');description.className='wf-quick-tool-copy';
-    companyLabel=doc.createElement('small');companyLabel.className='wf-chat-entry-company-label';description.append(label,companyLabel);
+    description.append(label);button.dataset.quickDescription='chat';
     badge=doc.createElement('span');badge.className='wf-chat-entry-badge';badge.setAttribute('aria-hidden','true');badge.dir='ltr';badge.hidden=true;
     missedBadge=doc.createElement('span');missedBadge.className='wf-chat-entry-missed';missedBadge.setAttribute('aria-hidden','true');missedBadge.hidden=true;
     const artwork=root.WFMarkSectionIcons?.artwork?.('chat')&&root.WFMarkSectionIcons.svg('chat');

@@ -158,6 +158,7 @@
         const value=css.getPropertyValue("--"+key).trim();if(value)document.documentElement.style.setProperty("--mark-"+key,value);
       }
       document.documentElement.dataset.markTheme=host.getAttribute("data-theme")||parent.document.body.getAttribute("data-theme")||"light";
+      document.documentElement.dataset.wfMotion=host.dataset.wfMotion||"";
       const font=parent.getComputedStyle(parent.document.body).fontFamily;
       if(font && css.getPropertyValue("--nav").trim())document.documentElement.style.setProperty("--studio-font",font);
     }catch{}
@@ -165,7 +166,7 @@
   syncIdentity();
   if(parent!==window)try{
     const observer=new MutationObserver(syncIdentity);
-    [parent.document.documentElement,parent.document.body].forEach(el=>observer.observe(el,{attributes:true,attributeFilter:["data-theme","class","style"]}));
+    [parent.document.documentElement,parent.document.body].forEach(el=>observer.observe(el,{attributes:true,attributeFilter:["data-theme","data-wf-motion","class","style"]}));
     window.addEventListener("pagehide",()=>observer.disconnect(),{once:true});
   }catch{}
   select("model",false,false);update();$("planTab").click();record("preview",true);

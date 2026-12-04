@@ -548,6 +548,17 @@
     ['The dashboard loads drawing tools when you open CAD. You can retry if the first load fails.','تحمّل لوحة التحكم أدوات الرسم عند فتح كاد، ويمكنك إعادة المحاولة إذا انقطع التحميل.','Çizim araçları CAD açıldığında yüklenir. Yükleme başarısız olursa yeniden deneyebilirsiniz.','Les outils de dessin se chargent à l’ouverture de la CAO. Vous pouvez réessayer en cas d’échec.','Инструменты загружаются при открытии CAD. При сбое загрузку можно повторить.']
   ];
   const releases={
+    '463':{
+      main:{
+        intro:['Mark Personal and clearer section shortcuts.','مارك الشخصي واختصارات أوضح للأقسام.','Mark Kişisel ve daha anlaşılır bölüm kısayolları.','Mark Personnel et des raccourcis plus lisibles.','Личный Марк и более заметные ярлыки разделов.'],
+        entries:[
+          ['A conversation with Mark Personal','محادثة مع مارك الشخصي','Mark Kişisel ile sohbet','Une conversation avec Mark Personnel','Разговор с Личным Марком'],
+          ['The personal conversation uses a simpler Android screen. Review your text before sending and use speech or photo tools when available.','تفتح محادثة مارك الشخصي على شاشة أبسط في Android. راجع النص قبل الإرسال واستخدم أدوات الكلام أو الصور عند توفرها.','Kişisel sohbet Android’de daha sade bir ekranda açılır. Metni göndermeden önce inceleyin ve mevcut ses veya görsel araçlarını kullanın.','La conversation personnelle s’ouvre sur un écran Android simplifié. Relisez le texte avant l’envoi et utilisez les outils audio ou photo disponibles.','Личный чат открывается в упрощённом интерфейсе Android. Проверьте текст перед отправкой и используйте доступные инструменты речи и фото.'],
+          ['Larger section icons','رموز أقسام أكبر','Daha büyük bölüm simgeleri','Des icônes de section agrandies','Крупные значки разделов'],
+          ['Mark Chat sits in the middle. Touch and hold a shortcut to see what it does. Each section has its own icon and subtle motion.','مارك شات في المنتصف. اضغط مطولاً على أي اختصار لمعرفة وظيفته. لكل قسم رمز وحركة خاصة به.','Mark Chat ortada yer alır. İşlevini görmek için bir kısayola basılı tutun. Her bölümün kendi simgesi ve hafif animasyonu vardır.','Mark Chat est au centre. Appuyez longuement sur un raccourci pour afficher sa fonction. Chaque section a sa propre icône et une animation discrète.','Mark Chat находится в центре. Нажмите и удерживайте ярлык, чтобы увидеть его назначение. У каждого раздела свой значок и лёгкая анимация.']
+        ]
+      }
+    },
     '462':{
       main:{
         intro:['A refreshed personal assistant and new section icons.','واجهة جديدة لمارك الشخصي ورموز جديدة للأقسام.','Yenilenen kişisel asistan ve yeni bölüm simgeleri.','Un assistant personnel repensé et de nouvelles icônes.','Обновлённый личный помощник и новые значки разделов.'],

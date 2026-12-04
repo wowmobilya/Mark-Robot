@@ -1,15 +1,16 @@
 'use strict';
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
+const fs=require('node:fs');
 const path=require('node:path');
 const {chromium,webkit}=require('playwright');
 const root=path.resolve(__dirname,'..');
 
-async function mount(t,{viewport,lang='en',configured=true,microphone=false,voice=false,deviceSpeech=false,localDictation=false,imageConfigured=false,models,defaultModelKey,transcriptionVendor,webSearchConfigured=configured,reducedMotion='no-preference',appShell=false}={}){
+async function mount(t,{viewport,lang='en',configured=true,microphone=false,voice=false,deviceSpeech=false,localDictation=false,imageConfigured=false,models,defaultModelKey,transcriptionVendor,webSearchConfigured=configured,reducedMotion='no-preference',appShell=false,androidHost=false,failModal=false}={}){
   const engine=process.env.BROWSER_ENGINE==='webkit'?webkit:chromium;
   const browser=await engine.launch(engine===chromium?{executablePath:process.env.CHROMIUM_PATH}:{});
   t.after(()=>browser.close());
-  const page=await browser.newPage({viewport,reducedMotion});
+  const page=await browser.newPage({viewport,reducedMotion,userAgent:androidHost?'Mozilla/5.0 (Linux; Android 14; wv) MarkRobotAndroid/0.6.40':undefined});
   const host='<div id="host"><button id="trigger">Assistant</button></div>';
   const shell=appShell?`<main id="mainContent" class="main"><section id="page-chat" class="page active wf-ops-page"><div class="wf-ops-body"><div class="wf-chat">${host}</div></div></section></main>`:host;
   await page.route('https://cloud-bot.test/**',route=>route.request().url().endsWith('/assets/mark-face.svg')?
@@ -18,15 +19,17 @@ async function mount(t,{viewport,lang='en',configured=true,microphone=false,voic
   const shellStyles=appShell?['modern-ui.css','operations-workspace.css','workspace-surfaces.css']:[];
   for(const file of ['mark-night.css','ui-identity.css',...shellStyles,'modules/chat/styles.css','modules/chat/cloud-bot.css'])await page.addStyleTag({path:path.join(root,file)});
   for(const file of ['modules/files/core.js','modules/chat/core.js','modules/chat/cloud-bot-view.js'])await page.addScriptTag({path:path.join(root,file)});
-  await page.evaluate(({lang,configured,microphone,voice,deviceSpeech,localDictation,imageConfigured,models,defaultModelKey,transcriptionVendor,webSearchConfigured})=>{
+  await page.evaluate(({lang,configured,microphone,voice,deviceSpeech,localDictation,imageConfigured,models,defaultModelKey,transcriptionVendor,webSearchConfigured,failModal})=>{
     Object.assign(window,{requests:[],transcriptions:[],failOnce:false,aborted:0,withheld:null,trackStops:0,allowed:true,currentLanguage:lang,
-      playbackCalls:[],playbackStopped:0,copied:[]});
+      playbackCalls:[],playbackStopped:0,copied:[],modalCalls:0,answerText:'Answer <script>plain</script>'});
+    if(failModal)HTMLDialogElement.prototype.showModal=function(){modalCalls++;throw Error('Mock modal failure');};
     Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>copied.push(text)}});
     if(deviceSpeech){
       window.deviceVoices=[{voiceURI:'network-ar',lang:'ar-SY',localService:false,default:true},{voiceURI:'local-en',lang:'en-US',localService:true}];
       window.deviceReadings=[];window.deviceStops=0;window.deviceMute=false;
       const synthesis=new EventTarget();
-      synthesis.getVoices=()=>deviceVoices;
+      window.voiceQueries=0;
+      synthesis.getVoices=()=>{voiceQueries++;return deviceVoices;};
       synthesis.speak=utterance=>{deviceReadings.push({voice:utterance.voice.voiceURI,text:utterance.text,volume:utterance.volume});utterance.onstart();};
       synthesis.cancel=()=>deviceStops++;
       Object.defineProperty(window,'speechSynthesis',{configurable:true,value:synthesis});
@@ -72,7 +75,7 @@ async function mount(t,{viewport,lang='en',configured=true,microphone=false,voic
         signal.addEventListener('abort',()=>aborted++);
         if(failOnce){failOnce=false;throw Error('Temporary service error.');}
         if(payload.message==='hold')return new Promise(resolve=>{withheld=resolve;});
-        return {answer:{text:'Answer <script>plain</script>',references:[
+        return {answer:{text:answerText,references:[
           {url:'https://example.com/sources',title:'Verified resource',startIndex:0,endIndex:6},
           {url:'http://example.com/old',title:'Unsecured source'},
           {url:'javascript:alert(1)',title:'Unsafe source'},
@@ -86,7 +89,7 @@ async function mount(t,{viewport,lang='en',configured=true,microphone=false,voic
       transcribe:async blob=>{transcriptions.push({type:blob.type,bytes:blob.size});return {text:'Transcribed question'};}
     });
     document.querySelector('#trigger').addEventListener('click',()=>panel.open());
-  },{lang,configured,microphone,voice,deviceSpeech,localDictation,imageConfigured,models,defaultModelKey,transcriptionVendor,webSearchConfigured});
+  },{lang,configured,microphone,voice,deviceSpeech,localDictation,imageConfigured,models,defaultModelKey,transcriptionVendor,webSearchConfigured,failModal});
   return page;
 }
 
@@ -95,11 +98,106 @@ async function showOptions(drawer,open){
   if(await details.evaluate(node=>node.open)!==open)await details.locator('summary').click();
 }
 
+test('Android WebView opens the opaque app layer without the top-layer modal or eager voice probes',async t=>{
+  const page=await mount(t,{viewport:{width:375,height:780},lang:'ar',localDictation:true,deviceSpeech:true,appShell:true,androidHost:true,failModal:true});
+  const errors=[];page.on('pageerror',error=>errors.push(error.message));
+  const trigger=page.locator('#trigger');
+  await trigger.focus();
+  await page.keyboard.press('Enter');
+  const drawer=page.getByRole('dialog',{name:'مارك الشخصي'});
+  await drawer.waitFor();
+  assert.equal(await drawer.getByText('تطوير المهندس معتز بالله حاج شعيان').count(),1);
+  assert.deepEqual(await page.evaluate(()=>[modalCalls,voiceQueries,recognitionCalls.length]),[0,0,0]);
+  const appearance=await drawer.evaluate(node=>{
+    // A translucent theme token must still produce a solid app surface.
+    node.style.setProperty('--card','transparent');
+    const {backgroundColor,opacity,animationName}=getComputedStyle(node);
+    return {embedded:node.hasAttribute('data-embedded'),backgroundColor,opacity,animationName,modal:node.getAttribute('aria-modal')};
+  });
+  assert.deepEqual(appearance,{embedded:true,backgroundColor:'rgb(26, 37, 51)',opacity:'1',animationName:'none',modal:'true'});
+  assert.equal(await trigger.evaluate(node=>!!node.closest('[inert]')),true);
+  await showOptions(drawer,true);
+  assert.deepEqual(await page.evaluate(()=>[voiceQueries,recognitionCalls.length]),[0,0]);
+  await drawer.getByRole('button',{name:'تحقق من أدوات الصوت على الجهاز'}).click();
+  await drawer.getByRole('button',{name:'إملاء على الجهاز'}).waitFor();
+  assert.deepEqual(await page.evaluate(()=>[modalCalls,voiceQueries,recognitionCalls.length]),[0,1,1]);
+  assert.equal(await drawer.getByRole('button',{name:'اسأل مارك'}).isDisabled(),true);
+  const nativeSource=fs.readFileSync(path.join(root,'android/app/src/main/java/tr/com/wowfurniture/markrobot/WorkspaceBack.java'),'utf8');
+  const nativeBack=nativeSource.match(/DECIDE = """([\s\S]+?)""";/)[1];
+  assert.equal(await page.evaluate(nativeBack),'handled');
+  await drawer.waitFor({state:'detached'});
+  assert.equal(await trigger.evaluate(node=>!node.closest('[inert]')&&node===document.activeElement),true);
+  assert.deepEqual(errors,[]);
+});
+
+test('a browser top-layer failure recovers in place and Escape restores focus',async t=>{
+  const page=await mount(t,{viewport:{width:390,height:760},failModal:true});
+  const trigger=page.locator('#trigger');
+  await trigger.focus();
+  await page.keyboard.press('Enter');
+  const drawer=page.getByRole('dialog',{name:'Mark Personal'});
+  await drawer.waitFor();
+  assert.equal(await page.evaluate(()=>modalCalls),1);
+  assert.equal(await drawer.evaluate(node=>node.hasAttribute('data-embedded')),true);
+  await page.keyboard.press('Escape');
+  await drawer.waitFor({state:'detached'});
+  assert.equal(await trigger.evaluate(node=>node===document.activeElement),true);
+});
+
+test('an already sent question finishes after switching apps while recording stops on hide',async t=>{
+  const page=await mount(t,{viewport:{width:390,height:760},androidHost:true,microphone:true});
+  const drawer=page.getByRole('dialog',{name:'Mark Personal'});
+  await page.locator('#trigger').click();
+  await drawer.getByRole('button',{name:'Record a question'}).click();
+  await drawer.getByRole('button',{name:'Stop recording'}).waitFor();
+  const setHidden=value=>page.evaluate(hidden=>{
+    Object.defineProperty(document,'hidden',{configurable:true,value:hidden});
+    document.dispatchEvent(new Event('visibilitychange'));
+  },value);
+  await setHidden(true);
+  assert.equal(await page.evaluate(()=>trackStops>0),true);
+  await setHidden(false);
+  const input=drawer.getByRole('textbox',{name:'Your question'});
+  await input.fill('hold');
+  await drawer.getByRole('button',{name:'Ask Mark'}).click();
+  await page.waitForFunction(()=>typeof withheld==='function');
+  await setHidden(true);
+  await page.evaluate(()=>withheld({answer:{text:'Ready when you return.'}}));
+  await page.waitForFunction(()=>document.querySelector('.wf-chat-cloud-form textarea').value==='');
+  assert.equal(await drawer.getByText('Ready when you return.').count(),0);
+  assert.deepEqual(await page.evaluate(()=>[requests.length,aborted,transcriptions.length]),[1,0,0]);
+  await setHidden(false);
+  await drawer.getByText('Ready when you return.').waitFor();
+  assert.equal(await drawer.getByText('Ready when you return.').count(),1);
+});
+
+test('reply steps only enter the personal checklist on explicit action and are never sent as extra context',async t=>{
+  const page=await mount(t,{viewport:{width:820,height:900}});
+  await page.locator('#trigger').click();
+  const drawer=page.getByRole('dialog',{name:'Mark Personal'});
+  await page.evaluate(()=>{answerText='Here is a plan\n1. Check the schedule\n- Pack the bag\n٣. Check the schedule';});
+  const input=drawer.getByRole('textbox',{name:'Your question'}),send=drawer.getByRole('button',{name:'Ask Mark'});
+  await input.fill('Help with my plan');await send.click();
+  const add=drawer.getByRole('button',{name:'Add steps to my tasks'});
+  const tasks=drawer.locator('.wf-chat-cloud-tasks');
+  await add.waitFor();
+  assert.equal(await tasks.getByRole('checkbox',{includeHidden:true}).count(),0);
+  await add.click();
+  assert.deepEqual(await tasks.locator('li label span').allTextContents(),['Check the schedule','Pack the bag']);
+  await add.click();
+  assert.equal(await tasks.getByRole('checkbox').count(),2);
+  await tasks.getByRole('textbox').fill('Private reminder');
+  await tasks.getByRole('button',{name:'Add task'}).click();
+  await input.fill('What comes next?');await send.click();
+  await page.waitForFunction(()=>requests.length===2);
+  assert.equal(await page.evaluate(()=>JSON.stringify(requests[1]).includes('Private reminder')),false);
+});
+
 test('daily questions use the separate drawer, per-turn web search, and safe citations',async t=>{
   const page=await mount(t,{viewport:{width:1250,height:900},reducedMotion:'reduce'});
   await page.locator('#trigger').focus();
   await page.keyboard.press('Control+i');
-  const drawer=page.getByRole('dialog',{name:'Daily Life Assistant'});
+  const drawer=page.getByRole('dialog',{name:'Mark Personal'});
   await drawer.waitFor();
   assert.equal(await drawer.evaluate(node=>getComputedStyle(node).animationName),'none');
   const rect=await drawer.boundingBox();
@@ -107,7 +205,7 @@ test('daily questions use the separate drawer, per-turn web search, and safe cit
   const input=drawer.getByRole('textbox',{name:'Your question'}),send=drawer.getByRole('button',{name:'Ask Mark'});
   const search=drawer.getByRole('checkbox',{name:'Search the web for this question'});
   await drawer.getByRole('button',{name:'Help me plan my day'}).click();
-  assert.equal(await input.inputValue(),'Help me plan my day');
+  assert.match(await input.inputValue(),/Help me plan my day.*available time.*priority order/);
   assert.equal(await page.evaluate(()=>requests.length),0);
   await input.fill('First question');await send.click();
   await drawer.getByText('Answer <script>plain</script>').waitFor();
@@ -129,7 +227,9 @@ test('daily questions use the separate drawer, per-turn web search, and safe cit
   await input.fill('Follow-up');await send.click();
   await drawer.getByText('Answer <script>plain</script>').last().waitFor();
   assert.equal(await page.evaluate(()=>requests[2].history[2].text),'Check a website');
+  await showOptions(drawer,true);
   await drawer.getByRole('button',{name:'Copy conversation'}).click();
+  await showOptions(drawer,false);
   assert.match(await page.evaluate(()=>copied[0]),/First question[\s\S]*Follow-up/);
   await drawer.getByRole('button',{name:'Copy answer'}).last().click();
   assert.equal(await page.evaluate(()=>copied[1]),'Answer <script>plain</script>');
@@ -159,7 +259,7 @@ test('the compact Arabic drawer reviews a recording and a transcript before aski
   const page=await mount(t,{viewport:{width:320,height:650},lang:'ar',microphone:true,transcriptionVendor:'google',
     models:[{key:'gemini-flash-lite',label:'Gemini Flash-Lite',vendor:'google'}]});
   await page.locator('#trigger').click();
-  const drawer=page.getByRole('dialog',{name:'مساعد الحياة اليومية'});
+  const drawer=page.getByRole('dialog',{name:'مارك الشخصي'});
   assert.equal(await drawer.evaluate(node=>node.scrollWidth<=node.clientWidth&&getComputedStyle(node).direction==='rtl'),true);
   await drawer.getByRole('button',{name:'سجّل سؤالًا'}).click();
   await drawer.getByRole('button',{name:'أنهِ التسجيل'}).click();
@@ -300,7 +400,7 @@ test('locale changes preserve the draft and history while only new replies anima
   assert.equal(await reply.evaluate(node=>getComputedStyle(node).animationName),'wf-chat-cloud-answer');
   await input.fill('مسودة المساعد');
   await page.evaluate(()=>{currentLanguage='ar';panel.updateLanguage();});
-  await page.getByRole('dialog',{name:'مساعد الحياة اليومية'}).waitFor();
+  await page.getByRole('dialog',{name:'مارك الشخصي'}).waitFor();
   assert.equal(await input.inputValue(),'مسودة المساعد');
   assert.equal(await reply.count(),1);
   assert.equal(await reply.evaluate(node=>getComputedStyle(node).animationName),'none');
@@ -340,7 +440,7 @@ test('chat settings return focus to the originating row and retain an open form 
 test('the recorded Arabic question requests a spoken reply and playback stops on close',async t=>{
   const page=await mount(t,{viewport:{width:390,height:844},lang:'ar',microphone:true,voice:true});
   await page.locator('#trigger').click();
-  const drawer=page.getByRole('dialog',{name:'مساعد الحياة اليومية'});
+  const drawer=page.getByRole('dialog',{name:'مارك الشخصي'});
   await drawer.getByRole('button',{name:'سجّل سؤالًا'}).click();
   await drawer.getByRole('button',{name:'أنهِ التسجيل'}).click();
   await drawer.getByRole('button',{name:'حوّل التسجيل إلى نص'}).click();
@@ -459,6 +559,8 @@ test('an attached image stays local until an explicit send and only the selected
   const file={name:'fixture.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')};
   await input.setInputFiles(file);
   await drawer.getByText('Image ready to send with your question').waitFor();
+  const attached=drawer.getByRole('img',{name:'Attached image'});
+  assert.match(await attached.getAttribute('src'),/^data:image\/jpeg;base64,/);
   assert.equal(await page.evaluate(()=>requests.length),0);
   await drawer.getByRole('button',{name:'Remove image'}).click();
   assert.equal(await drawer.getByText('Image ready to send with your question').isVisible(),false);
@@ -468,6 +570,10 @@ test('an attached image stays local until an explicit send and only the selected
   await question.fill('What is shown?');
   await send.click();
   await drawer.getByText('Answer <script>plain</script>').waitFor();
+  const sent=drawer.locator('.wf-chat-cloud-message[data-role=you]').getByRole('img',{name:'Attached image'});
+  const preview=await sent.getAttribute('src');
+  assert.match(preview,/^data:image\/jpeg;base64,/);
+  assert.ok(preview.length<=64_000);
   await question.fill('Follow up');
   await send.click();
   await page.waitForFunction(()=>requests.length===2);
@@ -475,6 +581,10 @@ test('an attached image stays local until an explicit send and only the selected
   assert.equal(first.image.mimeType,'image/jpeg');
   assert.equal(Buffer.from(first.image.data,'base64').subarray(0,3).toString('hex'),'ffd8ff');
   assert.equal(Object.hasOwn(second,'image'),false);
+  assert.equal(JSON.stringify(second.history).includes('data:image'),false);
+  await drawer.getByRole('button',{name:'Close assistant'}).click();
+  await page.locator('#trigger').click();
+  assert.equal(await drawer.getByRole('img',{name:'Attached image'}).count(),0);
 });
 
 test('the standalone launcher stays quiet and provides retry after a genuine network failure',async t=>{
