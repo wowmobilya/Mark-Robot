@@ -5,7 +5,6 @@
     developer:['تطوير المهندس معتز بالله حاج شعيان','Developed by engineer Moataz Billah Haj Shayan','Geliştiren mühendis Moataz Billah Haj Shayan','Développé par l’ingénieur Moataz Billah Haj Shayan','Разработчик инженер Моатаз Биллах Хадж Шайан'],
     intro:['سياق المساعد يقتصر على هذه المحادثة الشخصية.','The assistant uses context from this personal conversation.','Asistan bağlamı bu kişisel sohbetten alır.','L’assistant utilise le contexte de cette conversation personnelle.','Помощник использует контекст этой личной беседы.'],
     options:['الخصوصية وخيارات المحادثة','Privacy and conversation options','Gizlilik ve sohbet seçenekleri','Confidentialité et options','Конфиденциальность и настройки'],
-    sendDisclosure:['يُرسل سؤالك والسياق القريب إلى {provider}.','Your question and recent context go to {provider}.','Sorunuz ve yakın bağlam {provider} hizmetine gider.','Votre question et le contexte récent sont envoyés à {provider}.','Ваш вопрос и недавний контекст отправляются в {provider}.'],
     image:['أرفق صورة','Attach an image','Görsel ekle','Joindre une image','Прикрепить фото'],
     imageReady:['الصورة جاهزة للإرسال مع السؤال','Image ready to send with your question','Görsel sorunuzla gönderilmeye hazır','Image prête à être envoyée avec la question','Фото готово к отправке с вопросом'],
     imageAlt:['الصورة المرفقة','Attached image','Ekli görsel','Image jointe','Прикреплённое фото'],
@@ -14,7 +13,7 @@
     imageRemove:['أزل الصورة','Remove image','Görseli kaldır','Retirer l’image','Удалить фото'],
     micStatus:['الصوت: التسجيل والتحويل إلى نص','Voice input: record and transcribe','Sesli giriş: kaydet ve yazıya dök','Entrée vocale : enregistrer et transcrire','Голосовой ввод: записать и расшифровать'],
     dictate:['إملاء على الجهاز','Dictate on device','Cihazda dikte et','Dicter sur l’appareil','Диктовать на устройстве'],
-    checkVoiceTools:['تحقق من أدوات الصوت على الجهاز','Check on-device voice tools','Cihazdaki ses araçlarını kontrol et','Vérifier les outils vocaux locaux','Проверить голосовые инструменты устройства'],
+    updateVoiceTools:['حدّث تطبيق مارك لاستخدام أدوات الصوت المحلية على Android.','Update Mark to use local voice tools on Android.','Android’de yerel ses araçları için Mark’ı güncelleyin.','Mettez Mark à jour pour utiliser les outils vocaux locaux sur Android.','Обновите Марк для локальных голосовых функций Android.'],
     enableDictation:['فعّل الإملاء على الجهاز','Enable on-device dictation','Cihazda dikteyi etkinleştir','Activer la dictée locale','Включить локальную диктовку'],
     installingDictation:['يجهّز المتصفح حزمة الإملاء…','The browser is preparing the dictation package…','Tarayıcı dikte paketini hazırlıyor…','Le navigateur prépare le module de dictée…','Браузер подготавливает пакет диктовки…'],
     dictateUnavailable:['الإملاء على الجهاز غير متاح لهذه اللغة.','On-device dictation is unavailable for this language.','Bu dilde cihazda dikte kullanılamıyor.','La dictée locale est indisponible dans cette langue.','Диктовка на устройстве недоступна для этого языка.'],
@@ -103,17 +102,18 @@
     const t=key=>text(key,language());
     const viewport=root.visualViewport;
     const androidHost=/\bMarkRobotAndroid\//.test(root.navigator.userAgent||'');
-    let synthesis=androidHost?null:root.speechSynthesis;
-    let Recognition=androidHost?null:root.SpeechRecognition||root.webkitSpeechRecognition;
+    const nativeSpeech=androidHost?root.MarkPersonalSpeechPort:null;
+    const synthesis=androidHost?null:root.speechSynthesis;
+    const Recognition=androidHost?null:root.SpeechRecognition||root.webkitSpeechRecognition;
     const locale=value=>String(value||'').toLowerCase().split('-')[0];
     const turns=[],tasks=[];
     let ui=null,disposed=false,opener=null,provider=null,statusRequest=null,request=null,attempt=null,voiceRequest=null;
-    let draft='',useWeb=false,useVoice=false,clip=null,recorder=null,recordAttempt=null,speech=null;
+    let draft='',useWeb=false,useVoice=false,clip=null,recorder=null,recordAttempt=null,speech=null,nativeTask=null;
     let models=[],modelKey='',deviceVoice=null,image=null,imagePreview=null,imageWork=null,dictation=null,dictationLanguage=null,dictationSetup=null;
     const current=()=>!disposed&&!signal?.aborted&&!!ui?.dialog.open&&allowed();
     const online=()=>root.navigator.onLine!==false;
     const canRecord=()=>provider?.transcriptionConfigured===true&&!!transcribe&&!!root.MediaRecorder&&!!root.navigator.mediaDevices?.getUserMedia;
-    const busy=()=>!!(request||voiceRequest||recordAttempt||recorder||speech||dictation);
+    const busy=()=>!!(request||voiceRequest||recordAttempt||recorder||speech||dictation||nativeTask);
     const offersVoice=()=>!!speak&&provider?.voiceConfigured===true&&String(language()).split('-')[0]==='ar';
     const canAttach=()=>provider?.imageConfigured===true&&typeof root.createImageBitmap==='function';
     const speechButtons=new WeakMap();
@@ -127,6 +127,50 @@
       const node=el('button',label,cls);node.type='button';node.addEventListener('click',action);return node;
     }
     function notice(message){if(current())ui.feedback.textContent=message;}
+    function sendNative(task,action,volume){
+      nativeSpeech.postMessage(JSON.stringify({id:task.id,action,lang:task.turn?.language||locale(language()),volume}));
+    }
+    function endNative(cancel=false){
+      const task=nativeTask;
+      if(!task)return;
+      nativeTask=null;clearTimeout(task.timer);
+      if(cancel)try{sendNative(task,'cancel');}catch{}
+    }
+    function playOrListenNative(action,turn){
+      if(!nativeSpeech||!current()||doc.hidden||clip)return;
+      if(action==='read'&&nativeTask?.turn===turn){endNative(true);notice('');drawControls();return;}
+      if(busy())return;
+      const settings=action==='read'?root.WFVoiceLoudness?.markPreferences?.():null;
+      if(settings&&(!settings.speechEnabled||!settings.speechVolume)){notice(t('readMuted'));return;}
+      const task={id:root.crypto.randomUUID(),action,turn,started:false};
+      nativeTask=task;
+      task.timer=setTimeout(()=>{if(nativeTask===task){endNative(true);notice(t(action==='read'?'readFailed':'recordUnavailable'));drawControls();}},46000);
+      try{sendNative(task,action,settings?.speechVolume);notice(action==='listen'?t('recordOpening'):'');}
+      catch{endNative();notice(t(action==='read'?'readFailed':'recordUnavailable'));}
+      drawControls();
+    }
+    function onNativeSpeech(event){
+      let data;
+      try{data=JSON.parse(event.data);}catch{return;}
+      const task=nativeTask;
+      if(!task||data?.id!==task.id)return;
+      if(!current()||doc.hidden){endNative(true);return;}
+      if(data.status==='started'){
+        task.started=true;notice(task.action==='listen'?t('recordActive'):'');drawControls();return;
+      }
+      endNative();
+      if(task.action==='listen'&&data.status==='result'&&typeof data.text==='string'&&data.text.trim())
+        useTranscript(data.text.trim().slice(0,1000));
+      else if(['done','cancelled'].includes(data.status))notice('');
+      else notice(t(task.action==='read'?'readFailed':data.status==='no_match'?'voiceFailed':data.status==='denied'?'recordFailed':'recordUnavailable'));
+      drawControls();
+    }
+    function finishMic(){
+      if(nativeTask?.action==='listen'){
+        try{sendNative(nativeTask,'stop');}catch{endNative();notice(t('recordFailed'));drawControls();}
+      }else if(dictation)stopDictation(false);
+      else finishRecording(true);
+    }
     function clearClip(){if(clip){root.URL.revokeObjectURL(clip.url);clip=null;}}
     function clearImage(){
       if(attempt?.image)attempt=null;
@@ -322,16 +366,13 @@
       ui.modelField.hidden=models.length<2;
       ui.modelSelect.disabled=!configured||!online()||busy();
       ui.textConsent.hidden=!configured;
-      ui.sendDisclosure.hidden=!configured;
-      if(configured){
-        disclosure(ui.textConsent,'textConsent',recipient,answerVendor==='google');
-        ui.sendDisclosure.textContent=t('sendDisclosure').replace('{provider}',()=>vendorLabel||t('cloudProvider'))+
-          (answerVendor==='google'?' '+t('googleData'):'');
-      }
+      if(configured)disclosure(ui.textConsent,'textConsent',recipient,answerVendor==='google');
       if(clip)disclosure(ui.voiceConsent,'voiceConsent',vendorNames.get(transcriptionVendor)||t('cloudProvider'),false);
       const waiting=!!(request||voiceRequest);
       question.readOnly=!!(request||voiceRequest);
-      ui.dialog.dataset.activity=recorder||dictation?'recording':voiceRequest?'transcribing':request?'replying':speech?.started?'speaking':'idle';
+      const nativeListening=nativeTask?.action==='listen'&&nativeTask.started;
+      ui.dialog.dataset.activity=recorder||dictation||nativeListening?'recording':voiceRequest?'transcribing':request?'replying':
+        speech?.started||nativeTask?.started?'speaking':'idle';
       submit.disabled=!online()||!configured||busy()||!draft.trim()||!!clip||!!imageWork||!!image&&!canAttach();
       submit.hidden=waiting;stop.hidden=!waiting;
       webField.hidden=!webReady;
@@ -340,13 +381,12 @@
       voice.hidden=!configured&&!androidHost&&!dictationLanguage&&!ui.dictationPackage;
       voiceField.hidden=!offersVoice();
       voiceOption.disabled=busy()||!online();voiceOption.checked=useVoice;
-      voiceUnavailable.textContent=t(dictationLanguage?'dictate':canRecord()?'micStatus':'recordUnavailable');
-      ui.checkVoice.hidden=!androidHost||!!ui.voicePrepared;
+      voiceUnavailable.textContent=t(nativeSpeech||dictationLanguage?'dictate':canRecord()?'micStatus':androidHost?'updateVoiceTools':'recordUnavailable');
       ui.markVoiceStatus.hidden=offersVoice();
-      start.hidden=(!canRecord()&&!dictationLanguage)||!!recorder||!!dictation||!!clip;
-      start.lastElementChild.textContent=t(dictationLanguage?'dictate':'record');
+      start.hidden=(!canRecord()&&!dictationLanguage&&!nativeSpeech)||!!recorder||!!dictation||nativeListening||!!clip;
+      start.lastElementChild.textContent=t(dictationLanguage||nativeSpeech?'dictate':'record');
       start.disabled=busy();
-      finish.hidden=!recorder&&!dictation;
+      finish.hidden=!recorder&&!dictation&&!nativeListening;
       ui.installDictation.hidden=!!dictationLanguage||!ui.dictationPackage||typeof Recognition?.install!=='function';
       ui.installDictation.disabled=busy()||!!dictationSetup;
       reset.disabled=busy()||(!turns.length&&!draft&&!clip&&!image);
@@ -366,13 +406,13 @@
       else if(!clip&&ui.audio.hasAttribute('src')){ui.audio.removeAttribute('src');ui.audio.load();}
       for(const button of ui.log.querySelectorAll('.wf-chat-cloud-listen')){
         const {turn,kind}=speechButtons.get(button);
-        const device=kind==='device',active=speech?.turn===turn&&speech.kind===kind;
-        const available=device?!!deviceVoice&&turn.language===locale(language()):
+        const device=kind==='device'||kind==='native',active=kind==='native'?nativeTask?.turn===turn:speech?.turn===turn&&speech.kind===kind;
+        const available=device?!!(kind==='native'?nativeSpeech:deviceVoice)&&turn.language===locale(language()):
           online()&&provider?.voiceConfigured===true;
         button.hidden=!available&&!active;
         button.lastElementChild.textContent=t(device?(active?'stopReading':'readAloud'):
           active?'stopVoice':'listen');
-        button.disabled=!active&&(!available||!!request||!!voiceRequest||!!recorder||!!recordAttempt||!!dictation);
+        button.disabled=!active&&(!available||!!request||!!voiceRequest||!!recorder||!!recordAttempt||!!dictation||!!nativeTask);
       }
     }
     function safeSources(references){
@@ -437,7 +477,10 @@
           const steps=replySteps(turn.text);
           if(steps.length)actions.append(button(t('addReplyTasks'),()=>addReplyTasks(steps)));
           if(speak&&turn.speechCapability)actions.append(speechAction(turn,'mark','listen',listenTo));
-          if(synthesis&&typeof root.SpeechSynthesisUtterance==='function'){
+          if(nativeSpeech){
+            const read=speechAction(turn,'native','readAloud',item=>playOrListenNative('read',item));
+            read.dataset.markPersonalRead='';actions.append(read);
+          }else if(synthesis&&typeof root.SpeechSynthesisUtterance==='function'){
             const read=speechAction(turn,'device','readAloud',readReply);
             read.hidden=!deviceVoice||turn.language!==locale(language());actions.append(read);
           }
@@ -647,6 +690,7 @@
       if(!doc.hidden){drawControls();return;}
       if(recordAttempt||recorder)notice('');
       recordAttempt=null;
+      endNative(true);
       stopDictation(true);
       finishRecording(false);
       if(voiceRequest){voiceRequest.abort();voiceRequest=null;notice(t('canceled'));}
@@ -667,11 +711,12 @@
       if(!keepConversation){turns.length=0;draft='';attempt=null;modelKey='';}
       if(!ui)return;
       const {dialog,restoreUnderlay}=ui;ui=null;
+      endNative(true);
+      if(nativeSpeech)nativeSpeech.onmessage=null;
       synthesis?.removeEventListener?.('voiceschanged',refreshDeviceVoice);deviceVoice=null;
       viewport?.removeEventListener('resize',fitKeyboard);viewport?.removeEventListener('scroll',fitKeyboard);
       statusRequest?.abort();statusRequest=null;request?.abort();request=null;voiceRequest?.abort();voiceRequest=null;
       recordAttempt=null;stopDictation(true);dictationLanguage=null;dictationSetup=null;finishRecording(false);stopSpeech();clearClip();clearImage();provider=null;models=[];useWeb=false;useVoice=false;
-      if(androidHost){synthesis=null;Recognition=null;}
       if(dialog.open)dialog.close?.();dialog.remove();restoreUnderlay?.();
       if(opener?.isConnected)opener.focus({preventScroll:true});opener=null;
     }
@@ -714,12 +759,6 @@
     function prepareVoiceTools(){
       if(!current()||doc.hidden||ui.voicePrepared)return;
       ui.voicePrepared=true;
-      if(androidHost){
-        synthesis=root.speechSynthesis;
-        Recognition=root.SpeechRecognition||root.webkitSpeechRecognition;
-        const scroll=ui.log.scrollTop;
-        drawHistory();ui.log.scrollTop=scroll;
-      }
       synthesis?.addEventListener?.('voiceschanged',refreshDeviceVoice);
       refreshDeviceVoice();checkDictation();drawControls();
     }
@@ -791,11 +830,11 @@
       voiceLabel.append(voiceOption,el('span',t('spoken')));voiceField.append(voiceLabel,spokenHint);voiceField.hidden=true;
       voiceOption.addEventListener('change',()=>{useVoice=voiceOption.checked;});
       const voice=el('div',null,'wf-chat-cloud-voice');
-      const start=button('',()=>dictationLanguage?startDictation():startRecording());
+      const start=button('',()=>nativeSpeech?playOrListenNative('listen'):dictationLanguage?startDictation():startRecording(),'wf-chat-cloud-mic');
+      if(nativeSpeech)start.dataset.markPersonalMic='';
       if(icon)start.append(icon('voice'));start.append(el('span',t('record')));
-      const finish=button(t('recordStop'),()=>dictation?stopDictation(false):finishRecording(true));if(icon)finish.prepend(icon('stop'));
+      const finish=button(t('recordStop'),finishMic,'wf-chat-cloud-mic-stop');if(icon)finish.prepend(icon('stop'));
       const voiceUnavailable=el('p',t('recordUnavailable'));
-      const checkVoice=button(t('checkVoiceTools'),prepareVoiceTools);
       const setupDictationButton=button(t('enableDictation'),installDictation);
       const preview=el('div',null,'wf-chat-cloud-preview');
       const audio=el('audio');audio.controls=true;audio.preload='metadata';audio.setAttribute('aria-label',t('review'));
@@ -804,7 +843,7 @@
       transcript.setAttribute('aria-describedby',voiceConsent.id);
       if(icon){transcript.prepend(icon('document'));discard.prepend(icon('close'));}
       const reviewActions=el('div',null,'wf-chat-cloud-actions');reviewActions.append(transcript,discard);
-      preview.append(audio,voiceConsent,reviewActions);voice.append(voiceUnavailable,checkVoice,setupDictationButton);
+      preview.append(audio,voiceConsent,reviewActions);voice.append(voiceUnavailable,setupDictationButton);
       const markVoiceStatus=el('p',t('markVoiceUnavailable'),'wf-chat-cloud-consent');
       const settings=el('details',null,'wf-chat-cloud-settings'),settingsBody=el('div');
       settingsBody.append(tools,modelField,textConsent,webField,voiceField,voice,markVoiceStatus);
@@ -823,12 +862,12 @@
       if(icon){submit.prepend(icon('send'));stop.prepend(icon('stop'));retry.prepend(icon('retry'));}
       slot.append(submit,stop);actions.append(start,finish,imagePick,slot,retry);
       const feedback=el('p',null,'wf-chat-cloud-feedback');feedback.setAttribute('role','status');
-      const sendDisclosure=el('p',null,'wf-chat-cloud-consent');
-      form.append(label,preview,imageFile,imageReview,actions,sendDisclosure,feedback);dialog.append(header,intro,conversation,form);
+      form.append(label,preview,imageFile,imageReview,actions,feedback);dialog.append(header,intro,conversation,form);
       ui={dialog,question,submit,stop,web,webField,webHint,log,voice,start,finish,preview,audio,transcript,discard,voiceUnavailable,
         reset:resetButton,retry,feedback,suggestions,copy,voiceField,voiceOption,modelField,modelSelect,textConsent,voiceConsent,
         markVoiceStatus,imageFile,imagePick,imageReview,imagePreview:imageThumb,imageRemove,tasksPanel,tasksList,taskInput,taskAdd,
-        sendDisclosure,checkVoice,installDictation:setupDictationButton};
+        installDictation:setupDictationButton};
+      if(nativeSpeech)nativeSpeech.onmessage=onNativeSpeech;
       dialog.addEventListener('cancel',event=>{event.preventDefault();close();});
       dialog.addEventListener('close',()=>{if(ui?.dialog===dialog)close();});
       host.append(dialog);showAssistant(dialog);dismiss.focus({preventScroll:true});

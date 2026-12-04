@@ -548,6 +548,17 @@
     ['The dashboard loads drawing tools when you open CAD. You can retry if the first load fails.','تحمّل لوحة التحكم أدوات الرسم عند فتح كاد، ويمكنك إعادة المحاولة إذا انقطع التحميل.','Çizim araçları CAD açıldığında yüklenir. Yükleme başarısız olursa yeniden deneyebilirsiniz.','Les outils de dessin se chargent à l’ouverture de la CAO. Vous pouvez réessayer en cas d’échec.','Инструменты загружаются при открытии CAD. При сбое загрузку можно повторить.']
   ];
   const releases={
+    '464':{
+      main:{
+        intro:['Simpler and more reliable voice controls in Mark Personal.','أزرار صوت أبسط وأكثر استقراراً في مارك الشخصي.','Mark Kişisel’de daha sade ve güvenilir ses denetimleri.','Des commandes vocales plus simples dans Mark Personnel.','Упрощённые голосовые функции Личного Марка.'],
+        entries:[
+          ['Speak and listen on Android','تكلّم واستمع على Android','Android’de konuşun ve dinleyin','Parlez et écoutez sur Android','Голосовой ввод и чтение на Android'],
+          ['The current Android app uses installed device speech tools. Tap the microphone, review the text, then send. You can also ask the device to read a reply aloud.','يستخدم إصدار Android الحالي أدوات الصوت المثبّتة على جهازك. اضغط الميكروفون وراجع النص قبل الإرسال. ويمكنك أن تطلب من الجهاز قراءة الرد.','Güncel Android uygulaması cihazdaki ses araçlarını kullanır. Mikrofona dokunun, metni inceleyin ve gönderin. Cihazdan yanıtı sesli okumasını da isteyebilirsiniz.','L’application Android utilise les outils vocaux installés. Appuyez sur le micro, relisez le texte et envoyez-le. Votre appareil peut aussi lire une réponse.','Приложение Android использует установленные голосовые службы. Нажмите микрофон, проверьте текст и отправьте его. Устройство также может прочитать ответ.'],
+          ['A cleaner composer','حقل كتابة أوضح','Daha sade yazma alanı','Une zone de saisie allégée','Упрощённое поле сообщения'],
+          ['Provider details are available in Privacy and conversation options.','تفاصيل مزوّد الخدمة موجودة ضمن الخصوصية وخيارات المحادثة.','Sağlayıcı bilgileri Gizlilik ve sohbet seçenekleri bölümünde.','Les informations sur le fournisseur se trouvent dans Confidentialité et options.','Информация о поставщике находится в разделе конфиденциальности и настроек.']
+        ]
+      }
+    },
     '463':{
       main:{
         intro:['Mark Personal and clearer section shortcuts.','مارك الشخصي واختصارات أوضح للأقسام.','Mark Kişisel ve daha anlaşılır bölüm kısayolları.','Mark Personnel et des raccourcis plus lisibles.','Личный Марк и более заметные ярлыки разделов.'],

@@ -1,14 +1,14 @@
 {
   "packageName": "tr.com.wowfurniture.markrobot",
-  "versionCode": 47,
-  "versionName": "0.6.41",
-  "sha256": "15388d27a59726d7520089d0d8613e68c10332d4db21b9280ab43f7d2bdeda2b",
+  "versionCode": 48,
+  "versionName": "0.6.42",
+  "sha256": "04c109735b9abe0e6b072a3a56dde65592946ba64b0695d541401f904b36d565",
   "size": 3374857,
   "notes": {
-    "ar": "إذا توقف محرّك العرض، تظهر شاشة استرجاع داخل التطبيق لإعادة فتح مارك. يتضمن التحديث أيضاً واجهة مارك الشخصي المبسطة للهواتف.",
-    "en": "If the web renderer stops, Mark shows an in-app recovery screen with a retry button. Includes the simpler Mark Personal phone interface.",
-    "tr": "Web görüntüleyici durduğunda Mark, tekrar deneme düğmesi içeren bir kurtarma ekranı gösterir. Mark Kişisel telefon arayüzü de sadeleştirildi.",
-    "fr": "Si le moteur Web s’arrête, Mark affiche un écran de récupération avec un bouton de relance. L’interface mobile de Mark Personnel est simplifiée.",
-    "ru": "Если веб-компонент перестаёт работать, Марк показывает экран восстановления с кнопкой повтора. Интерфейс Личного Марка для телефона упрощён."
+    "ar": "أزرار الميكروفون وقراءة الرد تستخدم أدوات الصوت المحلية على الهواتف المدعومة، من دون فحص الصوت داخل محرّك الويب.",
+    "en": "The microphone and read-aloud buttons use supported Android device speech tools without probing WebView speech.",
+    "tr": "Mikrofon ve sesli okuma düğmeleri, WebView sesini sorgulamadan desteklenen Android cihaz ses araçlarını kullanır.",
+    "fr": "Le micro et la lecture utilisent les outils vocaux locaux compatibles avec Android, sans interroger les fonctions vocales de WebView.",
+    "ru": "Микрофон и чтение ответов используют поддерживаемые локальные службы Android без проверки голоса через WebView."
   }
 }

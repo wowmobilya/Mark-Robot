@@ -45,6 +45,12 @@ dialog.wf-chat-cloud[data-embedded] {
 .wf-chat-cloud * {box-sizing:border-box;}
 .wf-chat-cloud [hidden] {display:none!important;}
 .wf-chat-cloud :is(h2,h3,p,ul) {margin:0;}
+.wf-chat-cloud button.wf-chat-cloud-mic {
+  color:var(--cloud-accent);background:var(--cloud-soft);
+}
+.wf-chat-cloud button.wf-chat-cloud-mic-stop {
+  color:var(--cloud-text);border-color:var(--cloud-accent);
+}
 .wf-chat-cloud :is(p,a,h2,h3,button,label,summary,li) {overflow-wrap:anywhere;}
 .wf-chat-cloud :is(p,a) {line-height:1.55;}
 

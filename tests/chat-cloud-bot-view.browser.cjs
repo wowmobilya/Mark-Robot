@@ -6,7 +6,7 @@ const path=require('node:path');
 const {chromium,webkit}=require('playwright');
 const root=path.resolve(__dirname,'..');
 
-async function mount(t,{viewport,lang='en',configured=true,microphone=false,voice=false,deviceSpeech=false,localDictation=false,imageConfigured=false,models,defaultModelKey,transcriptionVendor,webSearchConfigured=configured,reducedMotion='no-preference',appShell=false,androidHost=false,failModal=false}={}){
+async function mount(t,{viewport,lang='en',configured=true,microphone=false,voice=false,deviceSpeech=false,localDictation=false,imageConfigured=false,models,defaultModelKey,transcriptionVendor,webSearchConfigured=configured,reducedMotion='no-preference',appShell=false,androidHost=false,nativeSpeech=false,failModal=false}={}){
   const engine=process.env.BROWSER_ENGINE==='webkit'?webkit:chromium;
   const browser=await engine.launch(engine===chromium?{executablePath:process.env.CHROMIUM_PATH}:{});
   t.after(()=>browser.close());
@@ -19,10 +19,20 @@ async function mount(t,{viewport,lang='en',configured=true,microphone=false,voic
   const shellStyles=appShell?['modern-ui.css','operations-workspace.css','workspace-surfaces.css']:[];
   for(const file of ['mark-night.css','ui-identity.css',...shellStyles,'modules/chat/styles.css','modules/chat/cloud-bot.css'])await page.addStyleTag({path:path.join(root,file)});
   for(const file of ['modules/files/core.js','modules/chat/core.js','modules/chat/cloud-bot-view.js'])await page.addScriptTag({path:path.join(root,file)});
-  await page.evaluate(({lang,configured,microphone,voice,deviceSpeech,localDictation,imageConfigured,models,defaultModelKey,transcriptionVendor,webSearchConfigured,failModal})=>{
+  await page.evaluate(({lang,configured,microphone,voice,deviceSpeech,localDictation,imageConfigured,models,defaultModelKey,transcriptionVendor,webSearchConfigured,nativeSpeech,failModal})=>{
     Object.assign(window,{requests:[],transcriptions:[],failOnce:false,aborted:0,withheld:null,trackStops:0,allowed:true,currentLanguage:lang,
       playbackCalls:[],playbackStopped:0,copied:[],modalCalls:0,answerText:'Answer <script>plain</script>'});
     if(failModal)HTMLDialogElement.prototype.showModal=function(){modalCalls++;throw Error('Mock modal failure');};
+    if(nativeSpeech){
+      window.nativeCalls=[];
+      window.MarkPersonalSpeechPort={postMessage(raw){
+        const call=JSON.parse(raw);nativeCalls.push(call);
+        if(call.action==='cancel')return;
+        const data={id:call.id,status:call.action==='stop'?'result':'started'};
+        if(call.action==='stop')data.text='رتّبلي نهاري';
+        queueMicrotask(()=>this.onmessage?.({data:JSON.stringify(data)}));
+      }};
+    }
     Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>copied.push(text)}});
     if(deviceSpeech){
       window.deviceVoices=[{voiceURI:'network-ar',lang:'ar-SY',localService:false,default:true},{voiceURI:'local-en',lang:'en-US',localService:true}];
@@ -89,7 +99,7 @@ async function mount(t,{viewport,lang='en',configured=true,microphone=false,voic
       transcribe:async blob=>{transcriptions.push({type:blob.type,bytes:blob.size});return {text:'Transcribed question'};}
     });
     document.querySelector('#trigger').addEventListener('click',()=>panel.open());
-  },{lang,configured,microphone,voice,deviceSpeech,localDictation,imageConfigured,models,defaultModelKey,transcriptionVendor,webSearchConfigured,failModal});
+  },{lang,configured,microphone,voice,deviceSpeech,localDictation,imageConfigured,models,defaultModelKey,transcriptionVendor,webSearchConfigured,nativeSpeech,failModal});
   return page;
 }
 
@@ -118,9 +128,10 @@ test('Android WebView opens the opaque app layer without the top-layer modal or 
   assert.equal(await trigger.evaluate(node=>!!node.closest('[inert]')),true);
   await showOptions(drawer,true);
   assert.deepEqual(await page.evaluate(()=>[voiceQueries,recognitionCalls.length]),[0,0]);
-  await drawer.getByRole('button',{name:'تحقق من أدوات الصوت على الجهاز'}).click();
-  await drawer.getByRole('button',{name:'إملاء على الجهاز'}).waitFor();
-  assert.deepEqual(await page.evaluate(()=>[modalCalls,voiceQueries,recognitionCalls.length]),[0,1,1]);
+  assert.equal(await drawer.getByRole('button',{name:'تحقق من أدوات الصوت على الجهاز'}).count(),0);
+  assert.equal(await drawer.getByRole('button',{name:'إملاء على الجهاز'}).count(),0);
+  await drawer.getByText('حدّث تطبيق مارك لاستخدام أدوات الصوت المحلية على Android.').waitFor();
+  assert.deepEqual(await page.evaluate(()=>[modalCalls,voiceQueries,recognitionCalls.length]),[0,0,0]);
   assert.equal(await drawer.getByRole('button',{name:'اسأل مارك'}).isDisabled(),true);
   const nativeSource=fs.readFileSync(path.join(root,'android/app/src/main/java/tr/com/wowfurniture/markrobot/WorkspaceBack.java'),'utf8');
   const nativeBack=nativeSource.match(/DECIDE = """([\s\S]+?)""";/)[1];
@@ -128,6 +139,35 @@ test('Android WebView opens the opaque app layer without the top-layer modal or 
   await drawer.waitFor({state:'detached'});
   assert.equal(await trigger.evaluate(node=>!node.closest('[inert]')&&node===document.activeElement),true);
   assert.deepEqual(errors,[]);
+});
+
+test('Android uses explicit native microphone and local reply reading without WebView voice probes or a Google footer',async t=>{
+  const page=await mount(t,{viewport:{width:360,height:780},lang:'ar',androidHost:true,nativeSpeech:true,
+    localDictation:true,deviceSpeech:true,models:[{key:'fast',label:'Gemini',vendor:'google'}]});
+  await page.locator('#trigger').click();
+  const drawer=page.getByRole('dialog',{name:'مارك الشخصي'});
+  await drawer.getByRole('button',{name:'إملاء على الجهاز'}).click();
+  await drawer.getByRole('button',{name:'أنهِ التسجيل'}).click();
+  const prompt=drawer.getByRole('textbox',{name:'سؤالك'});
+  assert.equal(await prompt.inputValue(),'رتّبلي نهاري');
+  assert.deepEqual(await page.evaluate(()=>[requests.length,transcriptions.length,voiceQueries,recognitionCalls.length]),[0,0,0,0]);
+  await drawer.getByRole('button',{name:'اسأل مارك'}).click();
+  const read=drawer.locator('[data-mark-personal-read]');
+  await read.waitFor();
+  await read.click();
+  await page.waitForFunction(()=>document.querySelector('dialog.wf-chat-cloud').dataset.activity==='speaking');
+  const visibleComposerText=await drawer.locator('.wf-chat-cloud-form').innerText();
+  assert.doesNotMatch(visibleComposerText,/Google|Gemini/);
+  await showOptions(drawer,true);
+  await drawer.getByText(/يُرسل سؤالك والسياق الأخير/).waitFor();
+  await page.evaluate(()=>{
+    Object.defineProperty(document,'hidden',{configurable:true,value:true});
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  assert.deepEqual(await page.evaluate(()=>nativeCalls.map(call=>[call.action,call.lang])),[
+    ['listen','ar'],['stop','ar'],['read','ar'],['cancel','ar']
+  ]);
+  assert.ok(await page.evaluate(()=>nativeCalls.every(call=>!Object.hasOwn(call,'text'))));
 });
 
 test('a browser top-layer failure recovers in place and Escape restores focus',async t=>{
