@@ -564,6 +564,19 @@
     ]
   };
   const releases={
+    '492':{
+      main:{
+        intro:['Plan your day from Home.','خطّط ليومك من الرئيسية.','Gününüzü ana ekrandan planlayın.','Planifiez votre journée depuis l’accueil.','Планируйте день с главного экрана.'],
+        entries:[
+          ['Daily tasks on the smart card','المهام في البطاقة الذكية','Akıllı kartta günlük görevler','Tâches sur la carte intelligente','Задачи в умной карточке'],
+          ['Open or add a task from the first face, and see what is due, overdue or done today.','افتح مهمة أو أضفها من أول وجه، وشاهد مهام اليوم والمتأخرة وما أنجزته.','İlk sayfadan görev açın veya ekleyin; bugünkü, geciken ve tamamlananları görün.','Ouvrez ou ajoutez une tâche depuis la première page et voyez les tâches du jour, en retard et terminées.','Открывайте и добавляйте задачи на первом экране, смотрите дела на сегодня, просроченные и выполненные задачи.'],
+          ['Time, reminders and voice','الوقت والتذكير والصوت','Saat, hatırlatma ve ses','Heure, rappels et saisie vocale','Время, напоминания и голос'],
+          ['Set a due time and review dictated text before saving. Android can deliver device reminders with the updated app and permissions enabled.','حدّد موعدًا وراجع النص المُملى قبل الحفظ. يمكن لأندرويد إرسال تذكير الجهاز عند تثبيت التحديث وتفعيل الأذونات.','Saat belirleyin ve sesle girilen metni kaydetmeden önce kontrol edin. Güncel Android uygulaması izinlerle cihaz hatırlatmaları gösterebilir.','Fixez une heure et relisez la dictée avant d’enregistrer. Sur Android, les rappels sur l’appareil nécessitent la mise à jour et les autorisations.','Укажите время и проверьте текст диктовки перед сохранением. Для напоминаний на Android нужны обновление и разрешения.'],
+          ['Home shortcuts','اختصارات الرئيسية','Ana ekran kısayolları','Raccourcis de l’accueil','Ярлыки на главном экране'],
+          ['The available Designer, Chat and CAD shortcuts appear together when Home is ready.','تظهر اختصارات ديزاينر وشات وكاد المتاحة للحساب معًا عند فتح الرئيسية.','Hesaba açık Designer, Sohbet ve CAD kısayolları ana ekranda birlikte görünür.','Les raccourcis Designer, Chat et CAO autorisés s’affichent ensemble à l’ouverture de l’accueil.','Доступные аккаунту ярлыки Designer, Чата и CAD появляются одновременно при открытии главного экрана.']
+        ]
+      }
+    },
     '491':{
       main:{
         intro:['A more responsive Mark Robot home screen.','استجابة أفضل في شاشة مارك روبوت الرئيسية.','Mark Robot ana ekranında daha hızlı etkileşim.','Un accueil Mark Robot plus réactif.','Главный экран Mark Robot стал отзывчивее.'],

@@ -71,3 +71,42 @@ test('capacity blocks new tasks instead of deleting existing work',()=>{
   assert.throws(()=>core.mergeChange(saved,create(task('t2')),{maxTasks:1}),/TASK_CAPACITY/);
   assert.equal(saved.dailyTasks.items.length,1);
 });
+
+test('legacy tasks keep no-op revisions and support validated optional local reminder times',()=>{
+  const defaultRow=core.mergeChange({},create()).dailyTasks.items[0];
+  const {dueTime:ignoredTime,remind:ignoredRemind,...legacy}=defaultRow;
+  const stored={id:'main',dailyTasks:{version:1,revision:4,items:[legacy]}};
+  assert.equal(core.filter(stored)[0].dueTime,'');
+  assert.equal(core.filter(stored)[0].remind,false);
+  assert.equal(core.mergeChange(stored,update('t1',1,{title:legacy.title})),stored);
+  assert.equal(core.localDueAt(legacy),null);
+  for(const [patch,error] of [
+    [{dueTime:'9:00'},'INVALID_TIME'],[{dueTime:'24:00'},'INVALID_TIME'],
+    [{dueTime:'10:90'},'INVALID_TIME'],[{dueDate:'',dueTime:'10:00'},'DATE_FOR_TIME'],
+    [{remind:true},'INVALID_REMINDER'],[{remind:'true'},'INVALID_REMINDER']
+  ]) assert.throws(()=>core.mergeChange({},create(task('t1',patch))),new RegExp(error));
+  const saved=core.mergeChange(stored,update('t1',1,{dueTime:'14:15',remind:true}));
+  const row=saved.dailyTasks.items[0],at=new Date(2026,10,21,14,15).getTime();
+  assert.equal(core.localDueAt(row),at);
+  assert.equal(core.filter(saved,{today:legacy.dueDate,now:at-1,due:'overdue'}).length,0);
+  assert.deepEqual(core.filter(saved,{today:legacy.dueDate,now:at,due:'overdue'}).map(entry=>entry.id),['t1']);
+  assert.equal(core.summary(saved,legacy.dueDate,at).overdue,1);
+});
+
+test('dictated tasks recognize conservative day and hour patterns in all five languages',()=>{
+  const base=new Date(2026,10,30,12),today='2026-11-30',tomorrow='2026-12-01';
+  for(const [voice,locale,title,dueDate,dueTime] of [
+    ['اتصل بالمورد بكرا الساعة ٤ العصر','ar','اتصل بالمورد',tomorrow,'16:00'],
+    ['أتصل بالمورد اليوم الساعة ١٥:٣٠.','ar','أتصل بالمورد',today,'15:30'],
+    ['شراء قماش غداً','ar','شراء قماش',tomorrow,''],
+    ['Call the supplier tomorrow at 8:15 pm','en','Call the supplier',tomorrow,'20:15'],
+    ['Call the supplier today at 08:30','en','Call the supplier',today,'08:30'],
+    ['Tedarikçiyi ara yarın saat 8:30','tr','Tedarikçiyi ara',tomorrow,'08:30'],
+    ['Appeler le fournisseur demain à 16h15','fr','Appeler le fournisseur',tomorrow,'16:15'],
+    ['Позвонить поставщику сегодня в 17:30','ru','Позвонить поставщику',today,'17:30']
+  ]) assert.deepEqual(core.parseDictation(voice,locale,base),{title,dueDate,dueTime});
+  for(const [voice,lang] of [['Call tomorrow at eight','en'],['Call tomorrow at 8','en'],['Call tomorrow at 29:30','en'],
+    ['أشتري قماش بكرا الساعة ٦','ar'],['Appeler demain à 35h','fr']]){
+    assert.deepEqual(core.parseDictation(voice,lang,base),{title:voice,dueDate:'',dueTime:''});
+  }
+});

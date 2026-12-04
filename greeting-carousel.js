@@ -12,7 +12,7 @@
     wfGreetingWeather:'wfWeatherTitle', wfGreetingLogo:'wfGreetingLogoTitle', wfGreetingRobot:'wfRobotTitle', wfPrayer:'wfPrayerTitle'
   };
   const robot = faces.find(panel => panel.id === 'wfGreetingRobot');
-  let initialFace = Math.max(0, faces.indexOf(robot));
+  let initialFace = 0;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const weatherPanel = document.getElementById('wfGreetingWeather');
   const weatherTitle = document.getElementById('wfWeatherTitle');
@@ -74,6 +74,7 @@
     ru:['Включить автоматическое переключение','Приостановить автоматическое переключение']
   };
   const faceNames = ['greetingCard','tipCardStandalone','wfGreetingWeather','wfGreetingLogo','wfGreetingRobot','wfPrayer'];
+  const dailyNames = {ar:'المهام اليومية',en:'Daily tasks',tr:'Günlük görevler',fr:'Tâches quotidiennes',ru:'Ежедневные задачи'};
   const interactive = 'button,a,input,select,textarea,summary,[role="button"],[role="link"],[contenteditable="true"]';
   const pager = document.createElement('nav');
   pager.className = 'wf-smart-pager';
@@ -158,7 +159,9 @@
     hint.textContent = text.hint;
     card.setAttribute('aria-label', text.card);
     faces.forEach((panel, index) => {
-      const name = text.names[faceNames.indexOf(panel.id)] || text.slide;
+      const daily = panel.id === 'greetingCard' && panel.dataset.wfDailyFace !== undefined;
+      if (panel.id === 'greetingCard') panel.setAttribute('aria-labelledby', daily ? 'wfSmartDailyTitle' : 'greetingSub');
+      const name = (daily && (dailyNames[locale] || dailyNames.en)) || text.names[faceNames.indexOf(panel.id)] || text.slide;
       const button = pageButtons[index];
       button.setAttribute('aria-label', `${text.open} ${name} (${number.format(index + 1)} / ${number.format(faces.length)})`);
       button.title = name;
@@ -594,6 +597,7 @@
   syncLogo();
   render();
   window.addEventListener('wf-smart-card-change', event => applyPreferences(event.detail.prefs, event.detail.resetFace));
+  window.addEventListener('wf-smart-daily-face-change', syncPager);
   if (window.WFSmartCardSettings) applyPreferences(window.WFSmartCardSettings.current(), true);
   else { showFace(initialFace); syncPager(); schedule(); }
 })();

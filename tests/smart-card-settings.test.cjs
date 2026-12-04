@@ -8,7 +8,9 @@ test('smart-card preferences default to six faces and manual playback', () => {
   const original = normalize();
   assert.deepEqual(original.order, pages);
   assert.deepEqual(original.visible, pages);
-  assert.equal(original.initial, pages[4]);
+  assert.equal(original.initial, pages[0]);
+  assert.equal(normalize({order:pages,visible:pages,initial:pages[4]}).initial,pages[0]);
+  assert.equal(normalize({...original,initial:pages[4]}).initial,pages[4]);
   assert.equal(original.autoplay, false);
   const oldPages=pages.slice(0,-1);
   assert.deepEqual(normalize({visible:oldPages,order:oldPages}).visible,pages);

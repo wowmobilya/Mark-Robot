@@ -6,7 +6,7 @@
     title: ['البطاقة الذكية','Smart card','Akıllı kart','Carte intelligente','Умная карточка'],
     pages: ['الصفحات وترتيبها','Pages and order','Sayfalar ve sıralama','Pages et ordre','Страницы и порядок'],
     hint: ['اختر صفحة واحدة على الأقل. استخدم السهمين لتغيير الترتيب.','Select at least one page. Use the arrows to change the order.','En az bir sayfa seçin. Sıralamayı oklarla değiştirin.','Sélectionnez au moins une page. Utilisez les flèches pour modifier l’ordre.','Выберите хотя бы одну страницу. Используйте стрелки для изменения порядка.'],
-    greetingCard: ['الترحيب','Welcome','Karşılama','Accueil','Приветствие'],
+    greetingCard: ['المهام اليومية','Daily tasks','Günlük görevler','Tâches quotidiennes','Ежедневные задачи'],
     tipCardStandalone: ['نصيحة اليوم','Today’s tip','Günün önerisi','Conseil du jour','Совет дня'],
     wfGreetingWeather: ['الطقس','Weather','Hava durumu','Météo','Погода'],
     wfGreetingLogo: ['هوية البرنامج','App identity','Uygulama kimliği','Identité de l’application','Оформление приложения'],
@@ -34,9 +34,12 @@
       !pref.order.includes('wfPrayer') && pages.slice(0,-1).every(id=>pref.visible.includes(id));
     const visible = order.filter(id => !Array.isArray(pref.visible) || pref.visible.includes(id) || (id==='wfPrayer' && allLegacyFacesVisible));
     if (!visible.length) visible.push(order[0]);
-    const initial = pref.initial ?? pages[4];
+    const allowedDefault = visible.includes(pages[0]) && visible.length === pages.length
+      && order.every((id, index) => id === pages[index]);
+    const initial = pref.initial === pages[4] && !pref.tasksOpeningSet && allowedDefault
+      ? pages[0] : pref.initial ?? pages[0];
     return {
-      order, visible, initial:visible.includes(initial) ? initial : visible[0],
+      order, visible, initial:visible.includes(initial) ? initial : visible[0], tasksOpeningSet:true,
       autoplay:typeof pref.autoplay === 'boolean' ? pref.autoplay : legacyAutoplay,
       interval:Number.isFinite(pref.interval) ? Math.min(30,Math.max(5,Math.round(pref.interval))) : 10,
       density:pref.density === 'comfortable' ? 'comfortable' : 'normal'

@@ -37,6 +37,7 @@ test('smart-card turns immediately through rapid input in RTL and reduced motion
       const rtl = document.documentElement.dir === 'rtl';
       const selected = () => card.dataset.smartFace;
       const pick = id => card.querySelector(`.wf-smart-page[aria-controls="${id}"]`).click();
+      pick('wfGreetingRobot');
       const expected = ['greetingCard', 'tipCardStandalone', 'wfGreetingLogo'];
       const states = expected.map(id => {
         pick(id);

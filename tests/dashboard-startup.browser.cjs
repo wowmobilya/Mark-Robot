@@ -227,3 +227,75 @@ test('Home keeps invoice shortcuts and catalog options usable while business dat
  assert.equal(await overview.locator('.wf-business-primary-metrics').count(),0);
  assert.equal(await page.locator('#s-total').textContent(),'—');
 });
+
+test('the first smart-card face opens daily tasks and synchronizes times without sending task text',async t=>{
+ const root=path.resolve(__dirname,'..'),engine=process.env.BROWSER_ENGINE==='webkit'?webkit:chromium;
+ const browser=await engine.launch(engine===chromium?{executablePath:process.env.CHROMIUM_PATH}:{});
+ t.after(()=>browser.close());
+ const page=await browser.newPage({viewport:{width:320,height:800},hasTouch:true,serviceWorkers:'block',reducedMotion:'reduce'});
+ await page.addInitScript(()=>{
+  localStorage.setItem('wf_drive_setup_seen_v21','1');
+  window.dailyTaskRequests=[];
+  window.MarkDailyTasksPort={postMessage(value){
+   const message=JSON.parse(value);
+   window.dailyTaskRequests.push(message);
+   queueMicrotask(()=>this.onmessage?.({data:JSON.stringify({id:message.id,status:'ready',scheduled:message.entries?.length})}));
+  }};
+ });
+ await page.route('**/*',async route=>{
+  const url=new URL(route.request().url());
+  if(url.origin!=='https://daily-task-home.test')return route.abort();
+  const file=path.resolve(root,'.'+(url.pathname==='/'?'/index.html':url.pathname));
+  if(!file.startsWith(root+path.sep))return route.abort();
+  try{return await route.fulfill({path:file});}catch{return route.fulfill({status:404,body:''});}
+ });
+ await page.goto('https://daily-task-home.test/',{waitUntil:'domcontentloaded'});
+ await page.locator('#wfStartupCover').waitFor({state:'hidden'});
+ await page.evaluate(()=>{
+  wfBackupCloseRestoreModal(true);
+  document.documentElement.lang='ar'; document.documentElement.dir='rtl';
+  S.lang='ar';
+  const taskCore=window.WFDailyTasksCore;
+  const due=new Date();due.setDate(due.getDate()+1);
+  const original=window.wfReadRaw;
+  let settings=taskCore.mergeChange({}, {type:'create',at:new Date().toISOString(),task:{id:'task-private',title:'عنوان خاص',notes:'ملاحظات خاصة',dueDate:taskCore.localDay(due),dueTime:'10:00',remind:true,reminderOwner:'fixture-daily-actor'}});
+  S.settings={...S.settings,...settings};
+  window.wfReadRaw=(store,...args)=>store==='settings'?Promise.resolve({...S.settings,...settings}):original(store,...args);
+  const access=window.WFAccountAccess;
+  const can=access.can.bind(access);
+  access.actor=()=>({id:'fixture-daily-actor'});
+  access.can=key=>key.startsWith('tasks.')||can(key);
+  window.dispatchEvent(new Event('wf-account-access-change'));
+  window.dispatchEvent(new Event('wf-daily-tasks-change'));
+  window.finishFixtureTask=()=>{
+   settings=taskCore.mergeChange(settings,{type:'update',id:'task-private',expectedRevision:1,patch:{status:'done'},at:new Date().toISOString()});
+   S.settings={...S.settings,...settings};
+   window.dispatchEvent(new Event('wf-daily-tasks-change'));
+  };
+ });
+ const face=page.locator('#greetingCard[data-wf-daily-face]');
+ await face.getByRole('heading',{name:'المهام اليومية'}).waitFor();
+ assert.equal(await page.locator('.wf-greeting-flip').getAttribute('data-smart-face'),'greetingCard');
+ assert.match(await face.locator('.wf-smart-daily-next').innerText(),/عنوان خاص/);
+ assert.equal(await face.evaluate(node=>{
+  const bounds=node.getBoundingClientRect(), actions=node.querySelector('.wf-smart-daily-actions').getBoundingClientRect();
+  return actions.left>=bounds.left-1&&actions.right<=bounds.right+1&&actions.bottom<=bounds.bottom+1;
+ }),true);
+ await page.waitForFunction(()=>dailyTaskRequests.some(message=>message.action==='sync'&&message.entries?.length===0));
+ assert.equal(await page.evaluate(()=>dailyTaskRequests.some(message=>message.entries?.[0]?.id==='task-private')),false);
+ assert.equal(await page.evaluate(()=>{
+  const row=WFDailyTasks.getEntries().find(task=>task.id==='task-private');
+  return WFDailyTasksReminders.authorize(row,WFDailyTasksReminders.scope());
+ }),true);
+ await page.waitForFunction(()=>dailyTaskRequests.some(message=>message.entries?.[0]?.id==='task-private'));
+ const scheduled=await page.evaluate(()=>dailyTaskRequests.find(message=>message.entries?.[0]?.id==='task-private'));
+ assert.deepEqual(Object.keys(scheduled.entries[0]).sort(),['at','id']);
+ await face.locator('[data-task-open]').click();
+ await page.locator('#page-daily-tasks.active').waitFor();
+ await page.evaluate(()=>finishFixtureTask());
+ await page.waitForFunction(()=>dailyTaskRequests.filter(message=>message.action==='sync').at(-1)?.entries?.length===0);
+ await page.evaluate(()=>showPage('dashboard'));
+ await face.locator('[data-task-new]').click();
+ await page.locator('#page-daily-tasks.active .wf-task-editor:not([hidden])').waitFor();
+ assert.equal(await page.locator('#wfTask-title').evaluate(node=>document.activeElement===node),true);
+});

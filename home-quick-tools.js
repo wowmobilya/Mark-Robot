@@ -127,6 +127,9 @@
       setText(name,text[index + 1]);
       button.hidden = !canOpen(button.dataset.quickRoute);
     });
+    // Resolve the centre shortcut in the same turn as its neighbours. Badges and
+    // network activity are optional enhancements and never gate the button.
+    window.WFChatEntry?.refresh?.();
     if(described)displayHint(described);
     if(current&&root.dataset.wfAccountState!=='ready')showAlert(null);
     updateVisibility();
@@ -147,7 +150,6 @@
   new MutationObserver(sync).observe(root, {attributes:true, attributeFilter:['lang','data-wf-account-state']});
   window.addEventListener('wf-account-access-change', sync);
   window.addEventListener('wf-cloud-session-change', sync);
-  sync();
   window.WFHomeQuickTools=Object.freeze({showAlert});
-  window.WFChatEntry?.refresh?.();
+  sync();
 })();

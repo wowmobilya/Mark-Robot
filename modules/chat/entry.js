@@ -25,7 +25,8 @@
   const openingChat=()=>busy||!!openingAlert;
   function currentScope(){
     const access=root.WFAccountAccess,local=access?.service?.getSnapshot?.(),actor=local?.currentAccount||access?.actor?.();
-    if(!actor?.id||actor.status&&actor.status!=='active'||!access?.can?.('chat.view'))return '';
+    const accountState=doc.documentElement.dataset.wfAccountState;
+    if(accountState==='checking'||accountState==='locked'||!actor?.id||actor.status&&actor.status!=='active'||!access?.can?.('chat.view'))return '';
     return JSON.stringify([actor.id,actor.sessionVersion??0,sessionKey(root.WFCloud?.getSnapshot?.())]);
   }
   function syncScope(){
@@ -206,7 +207,10 @@
     },delay);
   }
   function draw(){
-    if(!alive||!button)return;syncScope();button.hidden=!scope;button.disabled=openingChat()||!scope;
+    if(!alive||!button)return;
+    syncScope();
+    button.toggleAttribute('hidden',!scope);
+    button.toggleAttribute('disabled',openingChat()||!scope);
     const atHome=onHome();
     if(atHome&&button.parentNode!==homeTools)homeTools.insertBefore(button,homeTools.querySelector('[data-quick-route="mark-designer"]'));
     else if(!atHome&&button.parentNode!==header)placeInHeader();
@@ -226,8 +230,8 @@
     count+=newer.size;
     const unread=count>0;
     const notice=unread?text('messages')+' · '+new Intl.NumberFormat(locale()).format(count):'';
-    label.textContent=text('title');
-    button.setAttribute('aria-label',[text('title'),notice,missed?text('missed'):''].filter(Boolean).join(' · '));
+    const title=text('title');if(label.textContent!==title)label.textContent=title;
+    button.setAttribute('aria-label',[title,notice,missed?text('missed'):''].filter(Boolean).join(' · '));
     if(atHome)button.removeAttribute('title');else button.title=button.getAttribute('aria-label');
     button.dataset.unread=String(unread);button.dataset.missed=String(missed);
     missedBadge.hidden=!missed;
@@ -262,7 +266,10 @@
   function start(){
     if(!alive||button)return;header=doc.querySelector('.navbar .wf-header-controls');if(!header)return;
     homeTools=doc.getElementById('wfHomeQuickTools');dashboard=homeTools?.closest('#page-dashboard');
-    button=doc.createElement('button');button.type='button';button.id='wfMarkChatButton';button.hidden=true;button.dataset.wfPermission='chat.view';
+    // Home declares its centre button before layout. This controller alone owns its
+    // visibility so the deferred general account-control scan cannot flash an empty slot.
+    button=homeTools?.querySelector('#wfMarkChatButton')||doc.createElement('button');
+    button.type='button';button.id='wfMarkChatButton';button.hidden=true;
     symbol=doc.createElement('span');symbol.className='wf-chat-entry-icon';label=doc.createElement('span');label.className='wf-chat-entry-label';
     symbol.dataset.markMascot='chat';
     const description=doc.createElement('span');description.className='wf-quick-tool-copy';
@@ -272,7 +279,7 @@
     const artwork=root.WFMarkSectionIcons?.artwork?.('chat')&&root.WFMarkSectionIcons.svg('chat');
     if(artwork)symbol.innerHTML=artwork;else symbol.append(icon(false));
     missedBadge.append(icon(true));
-    button.append(symbol,description,badge,missedBadge);button.addEventListener('click',()=>{open().catch(()=>{});});placeInHeader();
+    button.append(symbol,description,badge,missedBadge);button.addEventListener('click',()=>{open().catch(()=>{});});
     syncScope();pushScope=scope;
     if(root.WFPush?.subscribe)unsubscribes.push(root.WFPush.subscribe(()=>{syncScope();pushScope=scope;draw();}));
     for(const source of [root.WFCloud,root.WFAccountAccess?.service])if(source?.subscribe)unsubscribes.push(source.subscribe(draw));

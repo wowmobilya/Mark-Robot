@@ -69,6 +69,50 @@ test('Mark Chat header shortcut opens once, shows scoped message/missed-call ale
   }
 });
 
+test('Home reveals the permitted quick tools together on the first ready frame',async t=>{
+  const browser=await (webKit?webkit:chromium).launch(webKit?{headless:true}:{executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true});
+  t.after(()=>browser.close());
+  const quickTools=source.match(/<div id="wfHomeQuickTools"[\s\S]*?<\/div>/)[0];
+  for(const [width,dir,allowed] of [[320,'rtl',true],[390,'ltr',true],[390,'rtl',false]]){
+    const page=await browser.newPage({viewport:{width,height:800},hasTouch:true});
+    await page.setContent('<html lang="'+(dir==='rtl'?'ar':'en')+'" dir="'+dir+'" data-wf-account-state="checking"><body>'+nav+
+      '<main id="mainContent"><section id="page-dashboard" class="page active"><div class="wf-greeting-flip">'+quickTools+'</div></section></main></body></html>');
+    await page.addStyleTag({content:styles});
+    await page.evaluate(canChat=>{
+      const actor={id:'current-account',status:'active',sessionVersion:1};
+      window.startupOpened=[];
+      window.WFAccountAccess={
+        ready:Promise.resolve(),
+        actor:()=>actor,
+        can:permission=>permission!=='chat.view'||canChat,
+        canRoute:route=>route!=='chat'||canChat
+      };
+      // Pending push setup and a missing network response never gate the shortcut.
+      window.WFPush={ready:new Promise(()=>{})};
+      window.WFModules={open:async route=>{startupOpened.push(route);return true;}};
+    },allowed);
+    const tools=page.locator('#wfHomeQuickTools'), chat=tools.locator('#wfMarkChatButton');
+    const initialButton=await chat.elementHandle();
+    assert.equal(await tools.isVisible(),false);
+    for(const file of ['modules/chat/entry.js','home-quick-tools.js'])await page.addScriptTag({path:path.join(repo,file)});
+    assert.equal(await tools.isVisible(),false,'checking hides the entire row');
+    const visible=await tools.evaluate(async row=>{
+      document.documentElement.dataset.wfAccountState='ready';
+      await new Promise(requestAnimationFrame);
+      return Array.from(row.querySelectorAll(':scope > button')).filter(button=>button.getBoundingClientRect().width>0)
+        .map(button=>({route:button.dataset.quickRoute||button.dataset.quickDescription,x:button.getBoundingClientRect().x}));
+    });
+    assert.deepEqual(visible.map(row=>row.route),allowed?['cad','chat','mark-designer']:['cad','mark-designer']);
+    assert.deepEqual(visible.map(row=>row.x),visible.map(row=>row.x).sort((a,b)=>dir==='rtl'?b-a:a-b));
+    assert.ok(await initialButton.evaluate(node=>node===document.querySelector('#wfMarkChatButton')));
+    await chat.evaluate(button=>button.dispatchEvent(new MouseEvent('click',{bubbles:true})));
+    assert.deepEqual(await page.evaluate(()=>startupOpened),allowed?['chat']:[]);
+    await page.evaluate(()=>{document.documentElement.dataset.wfAccountState='locked';});
+    await tools.waitFor({state:'hidden'});
+    await page.close();
+  }
+});
+
 test('dashboard alerts keep the launcher in place for messages and calls',async t=>{
   const browser=await (webKit?webkit:chromium).launch(webKit?{headless:true}:{executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true});t.after(()=>browser.close());
   const quickTools=source.match(/<div id="wfHomeQuickTools"[\s\S]*?<\/div>/)[0];
