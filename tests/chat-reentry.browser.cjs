@@ -384,7 +384,7 @@ test('unconfirmed empty encrypted inbox and a transient outage keep loading unti
     if(document.querySelector('.wf-chat-rooms .wf-chat-empty'))seenEmpty=true;
   }).observe(document.querySelector('.wf-chat-rooms'),{childList:true,subtree:true});window.roomsFailure=true;unlockNetwork();});
   await page.waitForFunction(()=>requestLog.some(row=>row.action==='chat.rooms'));
-  await rooms.getByText('Waiting for a connection to load your conversations…').waitFor();
+  await rooms.getByText('Your conversations will appear when the connection returns.').waitFor();
   await page.evaluate(()=>{window.fixtureRooms=[room];roomsFailure=false;});
   await page.locator('[data-msg="64"]').waitFor({state:'attached',timeout:11000});
   assert.equal(await page.evaluate(()=>seenEmpty),false);

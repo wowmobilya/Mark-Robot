@@ -1693,7 +1693,7 @@
         if(opener?.getClientRects().length)opener.focus({preventScroll:true});
       },{once:true});
       try{
-        const geometry=await import(new URL('cad-curved-suite.mjs?v=473',scriptBase));
+        const geometry=await import(new URL('cad-curved-suite.mjs?v=475',scriptBase));
         if(!dialog.open||!guard())return;
         const {curvedSuiteDefaults:defaults,buildCurvedSuite,fitCurvedRadius,curvedFloorPlan,recommendCurvedRoomFit}=geometry;
         const kinds=[['three','arcThree',3],['two','arcTwo',2],['one','arcOne',1]];
@@ -3138,6 +3138,12 @@
       tabs.addEventListener('keydown',event=>{
         const index=tabButtons.indexOf(event.target);
         if(index<0||event.altKey||event.ctrlKey||event.metaKey||!guard())return;
+        if(event.key==='Tab'&&!event.shiftKey&&activePage!=='preview'){
+          const first=Array.from(pages[index][1].querySelectorAll('input,select,button,textarea,summary,a[href]')).find(
+            control=>!control.disabled&&control.tabIndex>=0&&control.getClientRects().length);
+          if(first){event.preventDefault();first.focus();}
+          return;
+        }
         const shift=(event.key==='ArrowRight'?1:-1)*(lang==='ar'?-1:1);
         const next=event.key==='Home'?0:event.key==='End'?tabButtons.length-1:
           ['ArrowRight','ArrowLeft'].includes(event.key)?(index+shift+tabButtons.length)%tabButtons.length:-1;
@@ -3528,7 +3534,7 @@
     const viewModes=[[2,'drawingView'],[3,'photo3d'],[5,'realisticView']];
     function syncViewNavigation(){
       syncCanvasAction?.();
-      if(!viewSwitch)return;
+      if(!viewSwitch||!toolsRow)return;
       const expanded=surface.classList.contains('cad-expanded')||document.fullscreenElement===surface;
       for(const [value,key] of viewModes){
         const control=viewSwitch.querySelector('[data-cad-action="'+key+'"]'),selected=value===currentView;
@@ -5387,7 +5393,7 @@
       parkedPreview=null;
       closeCamera?.();observer?.disconnect();surface?.replaceChildren();host.replaceChildren();surface=el('section','wf-cad');surface.dir=lang==='ar'?'rtl':'ltr';surface.lang=lang;host.append(surface);
       syncCommandStages=null;syncCanvasAction=null;backFromCategory=finishCategory=null;
-      board=toolsRow=status=projectInput=inspector=takeoff=partList=traceActions=recipeBox=info=docState=files=unitBox=cloudBox=null;
+      board=toolsRow=viewSwitch=status=projectInput=inspector=takeoff=partList=traceActions=recipeBox=info=docState=files=unitBox=cloudBox=null;
       if(!scope){surface.append(el('p','cad-locked',t('locked')));return;}
       surface.dataset.view=String(currentView);
       surface.addEventListener('keydown',keydown);

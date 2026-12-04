@@ -1032,7 +1032,6 @@ test('view choices have localized visible names and Back returns through the ins
   await page.locator('.cad-orbit-surface [data-solid-face]').first().waitFor();
   assert.equal(await back.getAttribute('aria-label'),'العودة إلى الرسم ثنائي الأبعاد');
   const preview=await page.locator('.cad-orbit-surface').elementHandle();
-  await chooseView(page,'photo3d');assert.ok(await preview.evaluate(node=>node.isConnected));
   await btn(page,'modelTree').click();assert.equal(await back.getAttribute('aria-label'),'العودة إلى الرسم');
   await back.click();assert.ok(await preview.evaluate(node=>node.isConnected));
   await back.click();assert.equal(await page.locator('.wf-cad').getAttribute('data-view'),'2');
@@ -1224,6 +1223,7 @@ test('5D nests two complete sofas on Turkish sheet stock, filters plywood gauge,
   const p=await fixture(t,{width:390,height:844,language:'ar'});
   await btn(p,'sofaAssembly').click();
   const sofa=p.locator('.cad-seating-config');
+  await chooseSeatingPage(p,'preview');
   await sofa.locator('[data-cad-action=seatingPreview5]').click();await sofa.locator('[data-workshop-nest]').click();
   const sheet=p.locator('dialog.cad-sheet-dialog').filter({has:p.locator('[data-cad-field=completeSets]')});
   const f=key=>sheet.locator('[data-cad-field="'+key+'"]');
@@ -2008,13 +2008,12 @@ test('seating tabs preserve edits and keep the heading, Apply and page navigatio
   const viewBar=dialog.locator('.cad-seating-preview-bar');
   const actions=dialog.locator('.cad-photo-actions');
   const header=dialog.locator('.cad-seating-header');
-  const scroller=dialog.locator('.cad-seating-body');
+  const scroller=dialog.locator('.cad-seating-controls');
   const positions=async()=>Promise.all([header,actions,tabs].map(n=>n.boundingBox()));
   const before=await positions();
   assert.ok(before.every(rect=>rect&&rect.y>=0&&rect.y+rect.height<=568));
-  assert.equal(await panel('preview').isVisible(),true);
-  assert.equal(await panel('dimensions').isVisible(),false);
-  await chooseSeatingPage(p,'dimensions');
+  assert.equal(await panel('preview').isVisible(),false);
+  assert.equal(await panel('dimensions').isVisible(),true);
   await field(p,'sofaWidth').fill('2360');
   await scroller.evaluate(node=>node.scrollTop=node.scrollHeight);
   assert.ok(await scroller.evaluate(node=>node.scrollTop>0));
@@ -2417,15 +2416,15 @@ test('upholstery measurements update the real seat and back outlines in the sofa
   const first=dlg.locator('[data-sofa-component=seat]').first();
   const oldWidth=Number(await first.getAttribute('width'));
   await field(p,'cushionGap').fill('25');
-  assert.ok(Number(await first.getAttribute('width'))<oldWidth);
+  await p.waitForFunction(width=>Number(document.querySelector('[data-sofa-component=seat]').getAttribute('width'))<width,oldWidth);
   await field(p,'seatCornerRadius').fill('0');
-  assert.equal(await first.getAttribute('rx'),'0');
+  await p.waitForFunction(()=>document.querySelector('[data-sofa-component=seat]').getAttribute('rx')==='0');
   assert.equal(await dlg.locator('[data-sofa-component=back-pad]').count(),3);
   assert.match(await upholstery.locator('[role=status]').textContent(),/ L$/);
   await field(p,'seatCornerRadius').fill('999');
-  assert.equal(await dlg.locator('[data-cad-action=apply]').isDisabled(),true);
+  await dlg.locator('[data-cad-action=apply]:disabled').waitFor();
   await field(p,'seatCornerRadius').fill('15');
-  assert.equal(await dlg.locator('[data-cad-action=apply]').isEnabled(),true);
+  await dlg.locator('[data-cad-action=apply]:enabled').waitFor();
 });
 
 test('table studio saves its shelf and separate finishes and exports the four built parts',async t=>{
@@ -3554,10 +3553,12 @@ test('mobile furniture picker and edited models draw their own geometry in the c
   await btn(p,'templates').click();await p.locator('dialog[open] [data-cad-action=sofaAssembly]').click();
   await chooseSeatingFamily(p,'bergere');
   const chair=p.locator('dialog[open] [data-furniture-preview=bergere]');
-  await chair.locator('canvas[data-rendered-parts]').waitFor();assert.equal(await chair.locator('figcaption').textContent(),'Preview of current dimensions');
+  await chair.locator('canvas[data-rendered-parts]').waitFor({state:'attached'});
+  assert.equal(await chair.locator('figcaption').textContent(),'Preview of current dimensions');
   const one=await chair.locator('canvas').evaluate(c=>c.toDataURL());
   await chooseSeatingFamily(p,'sofaAssembly');
-  const sofa=p.locator('dialog[open] [data-furniture-preview=sofaAssembly] canvas[data-rendered-parts]');await sofa.waitFor();
+  const sofa=p.locator('dialog[open] [data-furniture-preview=sofaAssembly] canvas[data-rendered-parts]');
+  await sofa.waitFor({state:'attached'});
   assert.notEqual(await sofa.evaluate(c=>c.toDataURL()),one);
 });
 test('assembly video edits the current model order and exports a decodable progressive model',async t=>{

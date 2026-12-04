@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import core from '../cad-core.js';
-import {buildCurvedSuite,curvedSuiteDefaults,fitCurvedRadius,recommendCurvedRoomFit} from '../cad-curved-suite.mjs';
+import {buildCurvedSuite,curvedFloorPlan,curvedSuiteDefaults,fitCurvedRadius,recommendCurvedRoomFit} from '../cad-curved-suite.mjs';
 
 const key=key=>key;
 
@@ -66,7 +66,10 @@ test('room fit proposes valid compact furniture and checks all wall margins',()=
   assert.equal(compact.kind,'compact');
   assert.ok(compact.settings.three.width<2840&&compact.settings.three.width>=1890);
   assert.ok(compact.occupiedWidth+400<=5400&&compact.occupiedDepth+400<=3950);
-  assert.ok(Object.values(buildCurvedSuite(core,key,compact.settings).units).every(unit=>unit.radialDepth>=660));
+  const applied=buildCurvedSuite(core,key,compact.settings);
+  assert.ok(Object.values(applied.units).every(unit=>unit.radialDepth>=660));
+  const bounds=curvedFloorPlan(core,applied.outlineParts);
+  assert.deepEqual([compact.occupiedWidth,compact.occupiedDepth],[Math.ceil(bounds.width),Math.ceil(bounds.depth)]);
   assert.equal(curvedSuiteDefaults.three.width,2840);
   assert.equal(fit(3000,2700,200).kind,'unfit');
   assert.throws(()=>fit(800,5000,300),/arcInvalidDimensions/);

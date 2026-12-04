@@ -37,6 +37,23 @@ async function openDrawer(page){
   const drawer=page.locator('.cad-command-drawer');
   if(!await drawer.evaluate(node=>node.open))await drawer.locator('summary').first().click();
 }
+async function openDrawingTools(page){
+  await openDrawer(page);
+  const draw=page.locator('.cad-command-drawer [data-cad-stage=draw]');
+  if(await draw.count())await draw.click();
+}
+async function openProjectFiles(page){
+  await openDrawer(page);
+  const output=page.locator('.cad-command-drawer [data-cad-stage=output]');
+  if(await output.count())await output.click();
+  const files=button(page,'files');
+  if(await files.getAttribute('aria-expanded')!=='true')await files.click();
+  await page.locator('.cad-file-actions').waitFor();
+}
+async function chooseSeatingPreview(page){
+  const tab=page.locator('dialog.cad-seating-config[open] [data-seating-tab=preview]');
+  if(await tab.isVisible())await tab.click();
+}
 async function setLocal(page,patch){
   await page.evaluate(p=>{Object.assign(window.localActor,p);dispatchEvent(new Event('wf-account-access-change'));},patch);
 }
@@ -224,9 +241,11 @@ test('production CAD adapter checks company availability and reuses the reviewed
 test('linked owner saves a private CAD copy to their real account and reopens its exact UTF-8 drawing through My Files',async t=>{
   const {workspaceId,page,alice,objects,calls,reads}=await fixture(t,{linked:true});
   const title='طاولة Atelier';
+  await openProjectFiles(page);
   await field(page,'name').fill(title);await field(page,'name').press('Tab');
+  await openDrawingTools(page);
   await button(page,'panel').tap();await field(page,'width').fill('875.125');await button(page,'apply').tap();
-  await openDrawer(page);await button(page,'files').tap();
+  await openProjectFiles(page);
   assert.equal(await button(page,'cloudSave').getAttribute('aria-label'),'Save private cloud copy');
   assert.equal(await button(page,'cloudOpen').getAttribute('aria-label'),'Open from My Files');
   await page.getByText('Each save adds a separate copy to My Files in your company account.',{exact:true}).waitFor();
@@ -248,8 +267,8 @@ test('linked owner saves a private CAD copy to their real account and reopens it
   const id=stored[0].id,key=['files',workspaceId,alice.actor.id,id,digest].join('/');
   assert.deepEqual(stored[0],{id,owner_id:alice.actor.id,request_id:upload.requestId,digest});
   assert.deepEqual(objects.get(key),bytes);
-  await button(page,'circle').tap();assert.equal(await page.locator('[data-cad-shape]').count(),2);
-  await openDrawer(page);await button(page,'cloudOpen').tap();
+  await openDrawingTools(page);await button(page,'circle').tap();assert.equal(await page.locator('[data-cad-shape]').count(),2);
+  await openProjectFiles(page);await button(page,'cloudOpen').tap();
   const row=cloudFile(page,upload.name);await row.waitFor();assert.ok((await row.boundingBox()).height>=44);
   assert.equal(reads.length,0);await row.tap();
   await page.locator('.cad-doc-state[data-dirty="false"]').waitFor();
@@ -268,7 +287,7 @@ test('signed bytes with a bad digest or a valid digest but invalid CAD geometry 
   const impossibleCircle={type:'circle',id:'hole',name:'Hole',x:0,y:0,quantity:1,material:'',diameter:-40};
   await seed(alice,'Invalid.markcad.json',JSON.stringify({...valid,parts:[impossibleCircle]}));
   await button(page,'panel').click();await field(page,'width').fill('743.25');await button(page,'apply').click();
-  await openDrawer(page);await button(page,'files').click();await button(page,'cloudOpen').click();
+  await openProjectFiles(page);await button(page,'cloudOpen').click();
   for(const name of ['Valid.markcad.json','Invalid.markcad.json']){
     state.corrupt=name.startsWith('Valid');
     await cloudFile(page,name).click();
@@ -294,7 +313,7 @@ test('company CAD requires both permission snapshots for each private action and
     alice.actor.permissions=cloud;
     await page.evaluate(()=>WFCloud.refresh());
     await setLocal(page,{permissions:local});
-    if(await button(page,'files').getAttribute('aria-expanded')!=='true')await button(page,'files').click();
+    await openProjectFiles(page);
     assert.equal(await button(page,'cloudSave').isVisible(),save);assert.equal(await button(page,'cloudOpen').isVisible(),open);
     assert.ok(await button(page,'save').isVisible());assert.ok(await button(page,'open').isVisible());
   }
@@ -307,7 +326,7 @@ test('company CAD requires both permission snapshots for each private action and
 test('a real token refresh that revokes cloud upload permission stops the send and retains the same actor’s edits',{timeout:30000},async t=>{
   const {page,alice,calls,delayNext}=await fixture(t,{shortToken:true});
   await button(page,'panel').click();await field(page,'width').fill('529.5');await button(page,'apply').click();
-  await openDrawer(page);await button(page,'files').click();
+  await openProjectFiles(page);
   const gate=delayNext('auth.refresh');
   alice.actor.permissions=grants.filter(p=>p!=='files.edit');
   await button(page,'cloudSave').click();await gate.entered;
@@ -324,15 +343,15 @@ test('switching account while files.open is in flight fences the old signed down
   const {page,alice,calls,reads,newAccount,delayNext,seed}=await fixture(t);
   const bob=await newAccount('second-designer');
   await seed(alice,'First account only.markcad.json',JSON.stringify({format:'mark-furniture-cad',version:1,units:'mm',name:'Private project',parts:[]}));
-  await openDrawer(page);await button(page,'files').click();await button(page,'cloudOpen').click();
+  await openProjectFiles(page);await button(page,'cloudOpen').click();
   const gate=delayNext('files.open');await cloudFile(page,'First account only.markcad.json').click();await gate.entered;
   await page.evaluate(async account=>{
     window.localActor=account;await WFCloud.signIn({username:account.name,password:'fixture-only'});
   },bob.actor);
-  await openDrawer(page);await button(page,'circle').click();
+  await openDrawingTools(page);await button(page,'circle').click();
   const finished=page.waitForResponse(r=>r.request().method()==='POST'&&r.request().postDataJSON().action==='files.open');
   gate.release();await (await finished).finished();
-  await openDrawer(page);await button(page,'files').click();await button(page,'cloudOpen').click();
+  await openProjectFiles(page);await button(page,'cloudOpen').click();
   await page.getByText('No CAD copies on this page.',{exact:true}).waitFor();
   assert.equal(await page.locator('[data-cad-shape="circle"]').count(),1);
   assert.equal(await page.locator('.cad-doc-state').getAttribute('data-dirty'),'true');
@@ -352,7 +371,8 @@ test('CAD back preserves the current drawing on Escape and confirms a dirty brow
   await page.keyboard.press('Escape');
   await dialog.waitFor({state:'detached'});
   assert.equal(await back.evaluate(el=>el===document.activeElement),true);
-  await openDrawer(page);await field(page,'name').fill('Unfinished desk');
+  await openProjectFiles(page);await button(page,'files').click();
+  await field(page,'name').fill('Unfinished desk');
   await page.goBack();await page.locator('.cad-command-drawer:not([open])').waitFor({state:'attached'});
   await page.goBack();
   await dialog.getByText('Your unsaved changes will be lost if you leave now.').waitFor();
@@ -372,6 +392,7 @@ test('browser and visible Back unwind nested workshop views and retain pending m
   await openSofaWorkshop(page);
   const sofa=page.locator('dialog.cad-seating-config[open]');
   await sofa.locator('[data-cad-field="sofaWidth"]').fill('2375');
+  await chooseSeatingPreview(page);
   await sofa.locator('[data-cad-action="seatingPreview5"]').click();
   await sofa.locator('[data-workshop-nest]').click();
   const sheet=page.locator('dialog[open]').filter({has:field(page,'sheetKerf')});
@@ -447,8 +468,7 @@ test('desktop toolbar returns to the authorized company page that opened CAD',as
   await button(page,'panel').click();
   await button(page,'modelTree').click();
   await page.goBack();assert.equal(await page.locator('.cad-board').evaluate(node=>node===document.activeElement),true);
-  await openDrawer(page);
-  await button(page,'files').click();
+  await openProjectFiles(page);
   await button(page,'backToMain').click();assert.equal(await page.locator('.cad-file-actions').isVisible(),false);
   await button(page,'backToMain').click();assert.equal(await page.locator('.cad-command-drawer').evaluate(n=>n.open),false);
   await button(page,'backToMain').click();
@@ -487,6 +507,7 @@ test('phone sofa exports a decodable moving turntable without changing the live 
   page.on('request',r=>requests.push(r.url()));page.on('download',d=>downloads.push(d));
   await openSofaWorkshop(page);
   assert.equal(requests.some(url=>url.includes('cad-turntable.mjs')),false);
+  await chooseSeatingPreview(page);
   await button(page,'seatingPreview3').click();
   const art=page.locator('.cad-seating-solid'),videoButton=button(page,'turntableVideo');
   await videoButton.waitFor();
@@ -543,7 +564,7 @@ test('phone sofa exports a decodable moving turntable without changing the live 
 test('a phone without a video encoder keeps the seating preview and omits its export action',async t=>{
   const {page}=await fixture(t,{linked:true});
   await page.evaluate(()=>Object.defineProperty(window,'MediaRecorder',{value:undefined}));
-  await openSofaWorkshop(page);await button(page,'seatingPreview3').click();
+  await openSofaWorkshop(page);await chooseSeatingPreview(page);await button(page,'seatingPreview3').click();
   await page.waitForFunction(()=>Number(document.querySelector('.cad-seating-solid').dataset.renderedParts)>0);
   assert.equal(await button(page,'turntableVideo').isVisible(),false);
 });
@@ -558,6 +579,7 @@ test('WebM exports the displayed upholstered stage when the device has no MP4 re
   });
   if(!supported){t.skip('No native VP8 recorder on this browser');return;}
   await openSofaWorkshop(page);await field(page,'sofaWidth').fill('2450');
+  await chooseSeatingPreview(page);
   await button(page,'seatingPreview5').click();await page.locator('[data-stage="cover"]').click();
   const control=page.getByRole('button',{name:'360° video · WEBM'});
   const [file]=await Promise.all([page.waitForEvent('download',{timeout:18000}),control.click()]);
@@ -582,7 +604,7 @@ test('turntable recovers when MP4 is reported available but its encoder fails to
     };return true;
   });
   if(!usable){t.skip('VP8 encoder unavailable');return;}
-  await openSofaWorkshop(page);await button(page,'seatingPreview3').click();
+  await openSofaWorkshop(page);await chooseSeatingPreview(page);await button(page,'seatingPreview3').click();
   const [file]=await Promise.all([page.waitForEvent('download',{timeout:24000}),button(page,'turntableVideo').click()]);
   assert.match(file.suggestedFilename(),/\.webm$/);assert.equal((await readFile(await file.path())).subarray(0,4).toString('hex'),'1a45dfa3');
   await page.getByRole('link',{name:'WEBM · 960 × 540'}).waitFor();

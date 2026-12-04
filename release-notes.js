@@ -548,6 +548,22 @@
     ['The dashboard loads drawing tools when you open CAD. You can retry if the first load fails.','تحمّل لوحة التحكم أدوات الرسم عند فتح كاد، ويمكنك إعادة المحاولة إذا انقطع التحميل.','Çizim araçları CAD açıldığında yüklenir. Yükleme başarısız olursa yeniden deneyebilirsiniz.','Les outils de dessin se chargent à l’ouverture de la CAO. Vous pouvez réessayer en cas d’échec.','Инструменты загружаются при открытии CAD. При сбое загрузку можно повторить.']
   ];
   const releases={
+    '475':{
+      main:{
+        intro:['More reliable Mark CAD navigation and faster room fitting.','تنقّل أثبت في مارك كاد وضبط أسرع لمقاسات الغرفة.','Mark CAD’de daha güvenilir gezinme ve daha hızlı oda uyumu.','Navigation Mark CAD plus fiable et ajustement à la pièce plus rapide.','Более стабильная навигация Марк КАД и быстрая подгонка к комнате.'],
+        entries:[
+          ['Switch languages and return to your drawing','بدّل اللغة وارجع للرسم','Dili değiştirin ve çizime dönün','Changer de langue et revenir au dessin','Меняйте язык и возвращайтесь к чертежу'],
+          ['The CAD toolbar rebuilds correctly. On compact screens, Tab moves from settings tabs into their controls.','يعاد بناء شريط أدوات كاد عند تبديل اللغة أو الحساب. على الشاشة الصغيرة ينقل زر Tab التركيز إلى حقول التبويب.','Dil veya hesap değiştiğinde CAD araç çubuğu güncellenir. Küçük ekranda Tab, sekmeden ayar alanlarına geçer.','La barre CAO se reconstruit au changement de langue ou de compte. Sur petit écran, Tab passe de l’onglet à ses réglages.','Панель САПР обновляется при смене языка или аккаунта. На компактном экране Tab переводит фокус к полям вкладки.']
+        ]
+      },
+      admin:{
+        intro:['Reliable CAD workspace transitions.','تنقّل أثبت في مساحة عمل كاد.','Daha güvenilir CAD çalışma alanı geçişleri.','Transitions plus fiables dans l’espace CAO.','Более стабильные переходы в пространстве САПР.'],
+        entries:[
+          ['CAD toolbar recovery','استعادة شريط أدوات كاد','CAD araç çubuğu yeniden yüklenir','Réinitialisation de la barre CAO','Восстановление панели САПР'],
+          ['Language and account changes rebuild the correct CAD toolbar. Room fitting checks the same sofa outlines faster.','تبديل اللغة أو الحساب يعيد بناء شريط الأدوات، وفحص ملاءمة الغرفة يستخدم المخطط نفسه بسرعة أعلى.','Dil ve hesap değişiklikleri araç çubuğunu yeniler. Oda uyumu aynı koltuk hatlarını daha hızlı kontrol eder.','Le changement de langue ou de compte reconstruit la barre. L’ajustement vérifie les mêmes contours plus vite.','Смена языка или аккаунта обновляет панель. Подгонка проверяет те же контуры диванов быстрее.']
+        ]
+      }
+    },
     '474':{
       main:{
         intro:['Order cushion fabric from the Mark CAD estimate.','بطاقة تقدير قماش المخدات من مارك كاد.','Mark CAD tahmininden minder kumaşı sipariş edin.','Préparez l’achat de tissu des coussins depuis Mark CAD.','Подготовьте закупку ткани для подушек из расчёта Марк КАД.'],

@@ -5,7 +5,17 @@ const root=path.resolve(__dirname,'..'),a='11111111-1111-4111-8111-111111111111'
 async function fixture(t){
  const engine=process.env.BROWSER_ENGINE==='webkit'?webkit:chromium,browser=await engine.launch(engine===chromium?{executablePath:process.env.CHROMIUM_PATH}:{});t.after(()=>browser.close());
  const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true}),errors=[];page.on('pageerror',e=>errors.push(e.message));t.after(()=>assert.deepEqual(errors,[]));
- await page.route('**/*',route=>{const f=new URL(route.request().url()).pathname.slice(1);if(['cad-recipe-core.js','platform/manufacturing-control.js','platform/manufacturing-control.css','assets/mark-face.svg'].includes(f))return route.fulfill({path:path.join(root,f)});if(f)return route.abort();return route.fulfill({contentType:'text/html; charset=utf-8',body:'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/platform/manufacturing-control.css"></head><body style="margin:0"><div id="host"></div><script src="/cad-recipe-core.js"></script><script src="/platform/manufacturing-control.js"></script></body></html>'});});
+ const scripts=['cad-core.js','cad-copy.js','cad-recipe-core.js','platform/manufacturing-control.js'];
+ const style='platform/manufacturing-control.css';
+ const html='<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+
+  '<link rel="stylesheet" href="/'+style+'"></head><body style="margin:0"><div id="host"></div>'+
+  scripts.map(src=>'<script src="/'+src+'"></script>').join('')+'</body></html>';
+ await page.route('**/*',route=>{
+  const file=new URL(route.request().url()).pathname.slice(1);
+  if(!file)return route.fulfill({contentType:'text/html; charset=utf-8',body:html});
+  if(scripts.includes(file)||file===style||file==='assets/mark-face.svg')return route.fulfill({path:path.join(root,file)});
+  return route.abort();
+ });
  await page.goto('https://manufacturing.fixture.invalid/');
  await page.evaluate(({a,b})=>{
   window.authority='founder/session';window.calls=[];window.instances=[];window.dirty=false;window.pending=null;window.hold=false;
