@@ -547,18 +547,28 @@
     ['Opening CAD','فتح مارك كاد','CAD açılışı','Ouverture de la CAO','Открытие CAD'],
     ['The dashboard loads drawing tools when you open CAD. You can retry if the first load fails.','تحمّل لوحة التحكم أدوات الرسم عند فتح كاد، ويمكنك إعادة المحاولة إذا انقطع التحميل.','Çizim araçları CAD açıldığında yüklenir. Yükleme başarısız olursa yeniden deneyebilirsiniz.','Les outils de dessin se chargent à l’ouverture de la CAO. Vous pouvez réessayer en cas d’échec.','Инструменты загружаются при открытии CAD. При сбое загрузку можно повторить.']
   ];
+  const offlineShellFix={
+    intro:['Improved offline startup for the administration panel.','تحسين فتح لوحة الإدارة دون اتصال.','Yönetim panelinin çevrimdışı açılışı iyileştirildi.','Amélioration de l’ouverture du panneau d’administration hors ligne.','Улучшено открытие панели управления без сети.'],
+    entries:[
+      ['Offline administration','الإدارة دون اتصال','Çevrimdışı yönetim','Administration hors ligne','Панель управления без сети'],
+      ['The installed administration panel loads the correct cached styles when the network is unavailable.','تستخدم لوحة الإدارة المثبّتة ملفات التنسيق المحفوظة عند انقطاع الاتصال.','Kurulu yönetim paneli, ağ yokken önbellekteki doğru stilleri yükler.','Le panneau installé charge les styles mis en cache lorsque le réseau est indisponible.','Установленная панель загружает стили из кэша при отсутствии сети.']
+    ]
+  };
+  const prayerCardUpdate={
+    intro:['The prayer card follows the next prayer, including Friday.','بطاقة الصلاة تتابع وقت الصلاة التالية، بما فيها الجمعة.','Namaz kartı cuma dahil sıradaki namazı takip eder.','La carte suit la prochaine prière, y compris le vendredi.','Карточка показывает следующую молитву, включая пятничную.'],
+    entries:[
+      ['Friday prayer','صلاة الجمعة','Cuma namazı','Prière du vendredi','Пятничная молитва'],
+      ['On Friday, the local Dhuhr time appears as Friday prayer and drives the same countdown.','يظهر وقت الظهر المحلي يوم الجمعة باسم «صلاة الجمعة» ويستخدم نفس العدّ التنازلي.','Cuma günü yerel öğle vakti Cuma namazı olarak görünür ve aynı geri sayımı kullanır.','Le vendredi, l’heure locale du Dhuhr s’affiche comme prière du vendredi avec le même compte à rebours.','В пятницу местное время зухра отображается как пятничная молитва с тем же обратным отсчётом.'],
+      ['Moving progress strip','شريط اقتراب الصلاة','Hareketli ilerleme çubuğu','Barre de progression animée','Анимированная полоса'],
+      ['The prayer strip moves and changes colour near the scheduled time, with a reduced-motion option.','يتحرّك شريط الصلاة ويتغيّر لونه مع اقتراب الوقت، ويراعي خيار تقليل الحركة.','Namaz çubuğu vakit yaklaştıkça hareket eder, renk değiştirir ve hareket azaltma ayarına uyar.','La barre bouge et change de couleur à l’approche de l’heure, en respectant la réduction des animations.','Полоса движется и меняет цвет по мере приближения времени, учитывая настройку уменьшения движения.']
+    ]
+  };
   const releases={
-    '488':{
-      main:{
-        intro:['The prayer card follows the next prayer, including Friday.','بطاقة الصلاة تتابع وقت الصلاة التالية، بما فيها الجمعة.','Namaz kartı cuma dahil sıradaki namazı takip eder.','La carte suit la prochaine prière, y compris le vendredi.','Карточка показывает следующую молитву, включая пятничную.'],
-        entries:[
-          ['Friday prayer','صلاة الجمعة','Cuma namazı','Prière du vendredi','Пятничная молитва'],
-          ['On Friday, the local Dhuhr time appears as Friday prayer and drives the same countdown.','يظهر وقت الظهر المحلي يوم الجمعة باسم «صلاة الجمعة» ويستخدم نفس العدّ التنازلي.','Cuma günü yerel öğle vakti Cuma namazı olarak görünür ve aynı geri sayımı kullanır.','Le vendredi, l’heure locale du Dhuhr s’affiche comme prière du vendredi avec le même compte à rebours.','В пятницу местное время зухра отображается как пятничная молитва с тем же обратным отсчётом.'],
-          ['Moving progress strip','شريط اقتراب الصلاة','Hareketli ilerleme çubuğu','Barre de progression animée','Анимированная полоса'],
-          ['The prayer strip moves and changes colour near the scheduled time, with a reduced-motion option.','يتحرّك شريط الصلاة ويتغيّر لونه مع اقتراب الوقت، ويراعي خيار تقليل الحركة.','Namaz çubuğu vakit yaklaştıkça hareket eder, renk değiştirir ve hareket azaltma ayarına uyar.','La barre bouge et change de couleur à l’approche de l’heure, en respectant la réduction des animations.','Полоса движется и меняет цвет по мере приближения времени, учитывая настройку уменьшения движения.']
-        ]
-      }
+    '489':{
+      main:{intro:prayerCardUpdate.intro,entries:[...prayerCardUpdate.entries,...offlineShellFix.entries]},
+      admin:offlineShellFix
     },
+    '488':{main:prayerCardUpdate},
     '487':{
       main:{
         intro:['New tools inside Mark Chat and a smoother workspace.','أدوات جديدة داخل مارك شات وحركة أسلس في التطبيق.','Mark Sohbet’te yeni araçlar ve daha akıcı çalışma alanı.','De nouveaux outils dans Mark Chat et un espace plus fluide.','Новые инструменты Марк Чата и более плавный интерфейс.'],
