@@ -165,6 +165,7 @@ test('account login accepts native touch typing while keeping the saved Mark key
 
 test('phone login defaults to editable native fields and the device preference survives reload',async t=>{
   const page=await fixture(t,{localAccounts:true,html:'<div id="stab-language"></div>'});
+  await page.emulateMedia({reducedMotion:'reduce'});
   await page.addStyleTag({path:path.join(root,'accounts-access.css')});
   for(const file of ['accounts-policy.js','accounts-data-policy.js','accounts-core.js','accounts-local-provider.js','accounts-access.js'])
     await page.addScriptTag({path:path.join(root,file)});
@@ -186,7 +187,10 @@ test('phone login defaults to editable native fields and the device preference s
   await page.locator('#wfAccountLoginForm [type=submit]').tap();
   await page.evaluate(()=>loginReady);
   assert.equal(await page.evaluate(()=>WFAccountAccess.actor().username),'owner');
-  await preference(page,'#stab-language','wow');await page.locator('#name').tap();await action(page,'done');
+  await preference(page,'#stab-language','wow');
+  await page.locator('#wfKeyboardPreferences').waitFor({state:'detached'});
+  assert.equal(await choice.getAttribute('data-mode'),'wow');
+  await page.locator('#name').tap();await action(page,'done');
   await preference(page,'#stab-language','device');
   const field=page.locator('#name');await field.tap();await field.fill('edited');assert.equal(await field.inputValue(),'edited');
   assert.equal(await page.locator('#wfTouchKeyboard[open]').count(),0);

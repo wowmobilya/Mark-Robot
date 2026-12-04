@@ -76,7 +76,8 @@ jobs:
         run: node tests/gallery.browser.cjs
       - name: Verify touch keyboard on the locked sign-in screen
         if: ${{ !cancelled() && steps.browser_ready.outcome == 'success' }}
-        timeout-minutes: 2
+        # The 108-fixture group took 120 seconds on a hosted runner.
+        timeout-minutes: 4
         # Synthetic browser fixtures with local assets; no live account or credentials.
         run: node --test tests/touch-keyboard.browser.cjs tests/dashboard-startup.browser.cjs tests/smart-card-motion.browser.cjs tests/shell-filters.browser.cjs tests/admin-mobile-controls.browser.cjs tests/owner-recovery.browser.cjs tests/call-entrypoints.browser.cjs tests/platform-support.browser.cjs tests/support-settings.browser.cjs tests/company-join.browser.cjs tests/chat-layout.browser.cjs tests/chat-reentry.browser.cjs tests/chat-drafts.browser.cjs tests/chat-timeline.browser.cjs tests/chat-polls.browser.cjs tests/chat-entry.browser.cjs
       - name: Verify founder navigation, preferences, company branding and deferred finance startup

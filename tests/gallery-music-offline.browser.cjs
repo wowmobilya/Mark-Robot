@@ -63,6 +63,10 @@ async function fixtureFiles(){
     ['/sw.js',{body:Buffer.from(worker),type:'application/javascript'}]]);
   const publicDesignerFiles=new Set([
     'mark-designer/web/room-ar.js', 'mark-designer/web/room-ar.html',
+    'mark-designer/web/room-appearance.js', 'mark-designer/web/room-appearance.css',
+    'mark-designer/web/brief-guide.js', 'mark-designer/web/brief-guide.css',
+    'mark-designer/web/designer-dialogs.css', 'mark-designer/web/trace-source.mjs',
+    'mark-designer/web/photo-cad-profile.js', 'mark-designer/web/vendor/zxing-browser.min.js',
     'mark-designer/web/gallery.js', 'mark-designer/web/immersive.css',
     'mark-designer/web/immersive.js', 'mark-designer/web/joinery-guide.css',
     'mark-designer/web/joinery-guide.js', 'mark-designer/web/measure.css',
