@@ -2755,7 +2755,7 @@ test('Arabic curved suite proposes room fit and changes dimensions only after ap
 
 test('curved suite workshop booklet downloads the edited dimensions, plan, foam list and sewing notes',async t=>{
   const p=await fixture(t,{width:390,height:844,language:'ar',canvasRoute:true,drawerOpen:false});
-  for(const name of ['modules/cad/model-booklet.mjs','modules/gallery/exports.js']){
+  for(const name of ['modules/cad/model-booklet.mjs','modules/gallery/exports.js','modules/files/core.js']){
     await p.route('**/'+name+'*',r=>r.fulfill({path:path.join(root,name),contentType:'text/javascript'}));
   }
   await p.evaluate(()=>{
@@ -2786,6 +2786,39 @@ test('curved suite workshop booklet downloads the edited dimensions, plan, foam 
   assert.ok(snapshot.lines.some(line=>line.includes('قماش')&&line.includes('نقشة')));
   assert.ok(snapshot.lines.includes('فحص النموذج التجريبي قبل بدء القص'));
   if(process.env.CURVED_BOOKLET_OUTPUT)await file.saveAs(process.env.CURVED_BOOKLET_OUTPUT);
+  const cloth=p.locator('.cad-arc-workspace .cad-cushion-fabric');
+  async function packageFiles(){
+    await btn(p,'arcBooklet').click();
+    const [zip]=await Promise.all([p.waitForEvent('download'),report.getByRole('button',{name:'تنزيل حزمة الورشة ZIP'}).click()]);
+    assert.equal(zip.suggestedFilename(),'Orbit-workshop.zip');
+    const archive=await require('node:fs/promises').readFile(await zip.path());
+    const entries=new Map(),{crc32}=require('../modules/files/core.js');
+    let offset=0;
+    while(archive.readUInt32LE(offset)===0x04034b50){
+      const nameLength=archive.readUInt16LE(offset+26),extra=archive.readUInt16LE(offset+28),length=archive.readUInt32LE(offset+18);
+      const name=archive.toString('utf8',offset+30,offset+30+nameLength),start=offset+30+nameLength+extra;
+      const payload=archive.subarray(start,start+length);assert.equal(crc32(payload),archive.readUInt32LE(offset+14));
+      entries.set(name,payload);offset=start+length;
+    }
+    assert.equal(archive.readUInt32LE(offset),0x02014b50);
+    return entries;
+  }
+  await cloth.locator('summary').click();
+  await cloth.locator('[data-fabric-field=reservePercent]').fill('18');
+  await cloth.locator('summary').click();
+  const files=await packageFiles();
+  assert.deepEqual([...files.keys()],['Orbit.markcad.json','Orbit-cushions.dxf','Orbit-workshop.pdf','Orbit-fabric.csv']);
+  const core=require('../cad-core'),model=core.parseProject(files.get('Orbit.markcad.json').toString('utf8'));
+  assert.equal(model.parts.length,48);
+  assert.equal(core.importDxf(files.get('Orbit-cushions.dxf').toString('utf8')).parts.length,20);
+  assert.match(files.get('Orbit-workshop.pdf').toString('latin1'),/^%PDF/);
+  assert.match(files.get('Orbit-fabric.csv').toString('utf8'),/"احتياط القماش \(%\)","18"/);
+  await cloth.locator('summary').click();
+  await cloth.locator('[data-fabric-field=rollWidth]').fill('300');
+  await cloth.locator('summary').click();
+  const partial=await packageFiles();
+  assert.ok(!partial.has('Orbit-fabric.csv'));
+  assert.match(partial.get('Orbit-fabric-review.txt').toString('utf8'),/تتجاوز العرض/);
 });
 
 test('seating tools keep the preview while retrieving a public reference and exporting the actual assembly booklet',async t=>{

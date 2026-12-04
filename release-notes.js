@@ -548,6 +548,22 @@
     ['The dashboard loads drawing tools when you open CAD. You can retry if the first load fails.','تحمّل لوحة التحكم أدوات الرسم عند فتح كاد، ويمكنك إعادة المحاولة إذا انقطع التحميل.','Çizim araçları CAD açıldığında yüklenir. Yükleme başarısız olursa yeniden deneyebilirsiniz.','Les outils de dessin se chargent à l’ouverture de la CAO. Vous pouvez réessayer en cas d’échec.','Инструменты загружаются при открытии CAD. При сбое загрузку можно повторить.']
   ];
   const releases={
+    '478':{
+      main:{
+        intro:['One download for the curved suite workshop files.','ملفات ورشة الطقم المنحني في تنزيل واحد.','Kavisli takımın atölye dosyaları tek indirmede.','Les fichiers d’atelier du modèle courbe en un téléchargement.','Файлы для мастерской по изогнутому комплекту в одной загрузке.'],
+        entries:[
+          ['Workshop ZIP','حزمة الورشة ZIP','Atölye ZIP dosyası','ZIP d’atelier','ZIP мастерской'],
+          ['Download the editable model, cushion DXF, PDF and fabric estimate together. A fit report flags a roll that is too narrow.','نزّل النموذج القابل للتعديل وDXF للمخدات وPDF وتقدير القماش معاً. ينبّهك التقرير عند ضيق عرض الرول.','Düzenlenebilir modeli, minder DXF dosyasını, PDF’yi ve kumaş tahminini birlikte indirin. Dar rulolar uyum raporunda belirtilir.','Téléchargez ensemble le modèle, le DXF des coussins, le PDF et l’estimation. Le contrôle signale un rouleau trop étroit.','Скачайте модель, DXF подушек, PDF и расчёт ткани вместе. Отчёт укажет, если рулон слишком узкий.']
+        ]
+      },
+      admin:{
+        intro:['Export the workshop handoff in one ZIP.','صدّر تسليم الورشة في حزمة ZIP واحدة.','Atölye teslimini tek ZIP dosyasına aktarın.','Exportez la remise à l’atelier en un seul ZIP.','Передайте материалы мастерской в одном ZIP.'],
+        entries:[
+          ['Curved suite workshop files','ملفات ورشة الطقم المنحني','Kavisli takım atölye dosyaları','Fichiers d’atelier du modèle courbe','Файлы для мастерской по изогнутому комплекту'],
+          ['The archive uses the current model dimensions and chosen fabric settings from Mark CAD.','تستخدم الحزمة قياسات النموذج الحالية وإعدادات القماش المختارة في مارك كاد.','Arşiv, Mark CAD’deki mevcut model ölçülerini ve kumaş ayarlarını kullanır.','L’archive utilise les dimensions actuelles et les réglages de tissu sélectionnés dans Mark CAD.','Архив использует текущие размеры модели и настройки ткани из Марк КАД.']
+        ]
+      }
+    },
     '477':{
       main:{
         intro:['A workshop booklet for your curved suite.','كتيّب ورشة من مقاسات طقمك المنحني.','Kavisli takımınız için atölye kitapçığı.','Un livret d’atelier pour votre ensemble courbe.','Инструкция для мастерской по вашему комплекту.'],

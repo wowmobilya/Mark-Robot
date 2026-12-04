@@ -7,13 +7,16 @@ const labels={
   assembly:['Model assembly notes','ملاحظات التجميع في الموديل','Model montaj notları','Notes de montage du modèle','Примечания по сборке модели'],
   notes:['Manufacturing instructions entered by you','تعليمات التصنيع التي تدخلها','Girdiğiniz üretim talimatları','Vos consignes de fabrication','Ваши производственные указания'],
   download:['Download PDF','تنزيل PDF','PDF indir','Télécharger le PDF','Скачать PDF'],
+  archive:['Download workshop ZIP','تنزيل حزمة الورشة ZIP','Atölye ZIP dosyasını indir','Télécharger le ZIP d’atelier','Скачать ZIP мастерской'],
+  archiveHelp:['The ZIP includes the editable model, cushion DXF, booklet, and fabric order or fit report.','تضم الحزمة النموذج القابل للتعديل، وملف DXF للمخدات، والكتيّب، وبطاقة القماش أو تنبيه المقاس.','ZIP; düzenlenebilir modeli, minder DXF dosyasını, kitapçığı ve kumaş siparişini veya uyum raporunu içerir.','Le ZIP contient le modèle modifiable, le DXF des coussins, le livret et la fiche ou le contrôle de tissu.','В ZIP входят редактируемая модель, DXF подушек, руководство и ведомость ткани или отчёт о проверке.'],
   close:['Close','إغلاق','Kapat','Fermer','Закрыть'],
   thickness:['Thickness','السماكة','Kalınlık','Épaisseur','Толщина'],
   quantity:['Quantity','الكمية','Adet','Quantité','Количество'],
   dimensions:['Profile dimensions','أبعاد المسقط','Profil ölçüleri','Dimensions du profil','Размеры профиля'],
   material:['Material','الخامة','Malzeme','Matériau','Материал'],
   plan:['Top view','المسقط العلوي','Üst görünüş','Vue de dessus','Вид сверху'],
-  error:['Could not save the PDF','تعذّر حفظ ملف PDF','PDF kaydedilemedi','Échec de l’enregistrement du PDF','Не удалось сохранить PDF']
+  error:['Could not save the PDF','تعذّر حفظ ملف PDF','PDF kaydedilemedi','Échec de l’enregistrement du PDF','Не удалось сохранить PDF'],
+  archiveError:['Could not save the ZIP','تعذّر حفظ حزمة ZIP','ZIP kaydedilemedi','Échec de l’enregistrement du ZIP','Не удалось сохранить ZIP']
 };
 const strings=lang=>Object.fromEntries(Object.entries(labels).map(([k,v])=>[k,v[Math.max(0,languages.indexOf(lang))]]));
 export function bookletTitle(lang){return strings(lang).title;}
@@ -90,18 +93,39 @@ export async function createBooklet({model,lang='en',size,notes=''}) {
   if(notes.trim()){paragraph(t.notes,true);paragraph(notes);}
   finish();return window.WFGalleryExports.pdfBlob(pages);
 }
-export function openBooklet({model,lang='en',size,host=document.body,active=()=>true}){
+export function openBooklet({model,lang='en',size,host=document.body,active=()=>true,archive}){
   const t=strings(lang),dialog=document.createElement('dialog');dialog.dir=lang==='ar'?'rtl':'ltr';dialog.dataset.modelBooklet='';
   dialog.style.cssText='max-width:min(32rem,90vw);padding:1.4rem;border:1px solid #789099;border-radius:16px;color:CanvasText;background:Canvas;font:inherit';
   const header=document.createElement('h2');header.textContent=t.title;dialog.setAttribute('aria-label',t.title);
   const name=document.createElement('p');name.translate=false;name.textContent=model.name;
   const label=document.createElement('label');label.textContent=t.notes;
   const notes=document.createElement('textarea');notes.rows=5;notes.maxLength=16000;notes.style.cssText='display:block;width:100%;box-sizing:border-box;margin:.5rem 0 1rem;font:inherit';label.append(notes);
-  const save=document.createElement('button'),close=document.createElement('button'),status=document.createElement('p');status.setAttribute('role','status');
+  const save=document.createElement('button'),zip=document.createElement('button'),close=document.createElement('button'),status=document.createElement('p');status.setAttribute('role','status');
   save.type=close.type='button';save.textContent=t.download;close.textContent=t.close;close.onclick=()=>dialog.close();
-  save.onclick=async()=>{if(!active())return dialog.close();save.disabled=true;
-    try{const blob=await createBooklet({model,lang,size,notes:notes.value});if(active())window.WFGalleryExports.linkDownload(blob,model.name+' - '+t.title+'.pdf');dialog.close();}
-    catch{status.textContent=t.error;}finally{save.disabled=false;}
-  };
-  dialog.append(header,name,label,save,close,status);dialog.addEventListener('close',()=>dialog.remove(),{once:true});host.append(dialog);dialog.showModal();
+  zip.type='button';zip.textContent=t.archive;
+  const current=()=>dialog.open&&active();
+  async function download(includeArchive){
+    if(!current())return;
+    save.disabled=zip.disabled=true;status.textContent='';
+    try{
+      const pdf=await createBooklet({model,lang,size,notes:notes.value});
+      if(!current())return;
+      const file=includeArchive?await archive(pdf):{blob:pdf,name:model.name+' - '+t.title+'.pdf'};
+      if(current()){
+        window.WFGalleryExports.linkDownload(file.blob,file.name);
+        dialog.close();
+      }
+    }catch{if(current())status.textContent=includeArchive?t.archiveError:t.error;}
+    finally{save.disabled=zip.disabled=false;}
+  }
+  save.onclick=()=>download(false);
+  zip.onclick=()=>download(true);
+  dialog.append(header,name,label);
+  if(archive){
+    const contents=document.createElement('p');contents.textContent=t.archiveHelp;
+    dialog.append(contents);
+  }
+  dialog.append(save);
+  if(archive)dialog.append(zip);
+  dialog.append(close,status);dialog.addEventListener('close',()=>dialog.remove(),{once:true});host.append(dialog);dialog.showModal();
 }

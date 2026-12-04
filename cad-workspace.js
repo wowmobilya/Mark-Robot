@@ -1658,12 +1658,12 @@
         if(loading)return;
         loading=true;body.textContent=t('catalogLoading');
         try{
-          const {mountCushionFabricView}=await import(new URL('cad-cushion-fabric-view.mjs?v=474',scriptBase));
+          const {mountCushionFabricView}=await import(new URL('cad-cushion-fabric-view.mjs?v=478',scriptBase));
           if(isActive())mounted=mountCushionFabricView({body,core,t,lang,readParts,isActive});
         }catch{if(isActive())body.textContent=t('previewUnavailable');}
         finally{loading=false;}
       });
-      return {element,update:()=>mounted?.update()};
+      return {element,update:()=>mounted?.update(),settings:()=>mounted?.settings()};
     }
     function cutGeometryProject(title,parts){
       const project=core.emptyProject(title);
@@ -1861,7 +1861,7 @@
           if(openingBooklet||!guard())return;
           draw();
           if(!model)return;
-          const captured=model,values=settings();
+          const captured=model,values=settings(),owner=epoch;
           const parts=new Map();
           for(const part of captured.parts.filter(part=>part.finish==='foam')){
             const key=JSON.stringify([part.name,core.partVertices(part),part.thickness,part.material]);
@@ -1883,11 +1883,37 @@
           const bookletModel={name:t('arcSuite'),parts:[...parts.values()],summary,
             plan:{...captured.roomBounds,polygons:curvedFloorPlan(core,captured.outlineParts).polygons},
             assembly:['arcWorkshopFrame','arcWorkshopFoam','arcWorkshopFabric','arcWorkshopFinish'].map(t)};
-          const active=()=>dialog.open&&guard()&&!lifetime.signal.aborted;
+          const active=()=>dialog.open&&dialog.isConnected&&owner===epoch&&guard()&&!lifetime.signal.aborted;
+          const bytes=(name,content,type)=>({name,blob:new Blob([content],{type})});
+          let fabricSpec;
+          try{fabricSpec=fabricPanel.settings();}catch{fabricSpec=null;}
+          async function archive(pdf){
+            const [{buildCushionFabricOrder,cushionFabricCsv}]=await Promise.all([
+              import(new URL('cad-cushion-fabric-view.mjs?v=478',scriptBase)),
+              root.WFFileCore?Promise.resolve():import('./modules/files/core.js?v=1')
+            ]);
+            if(!active())throw Error('scope');
+            const title=t('arcSuite'),foam=captured.parts.filter(part=>part.finish==='foam');
+            const entries=[
+              bytes('Orbit.markcad.json',core.exportProject({...core.emptyProject(title),parts:captured.parts}),'application/json'),
+              bytes('Orbit-cushions.dxf',core.exportDxf(cutGeometryProject(title,foam)),'application/dxf'),
+              {name:'Orbit-workshop.pdf',blob:pdf}
+            ];
+            try{
+              if(fabricSpec===null)throw Error('arcInvalidDimensions');
+              const csv=cushionFabricCsv(buildCushionFabricOrder(foam,core,fabricSpec),t);
+              entries.push(bytes('Orbit-fabric.csv',csv,'text/csv;charset=utf-8'));
+            }catch(error){
+              const reason=t(error.message==='cushionFabricTooWide'?'cushionFabricTooWide':'arcInvalidDimensions');
+              entries.push(bytes('Orbit-fabric-review.txt',t('arcArchiveFabricReview')+'\n'+reason,'text/plain;charset=utf-8'));
+            }
+            const blob=await root.WFFileCore.zip(entries);
+            return {blob,name:'Orbit-workshop.zip'};
+          }
           openingBooklet=true;
           try{
-            const {openBooklet}=await import('./modules/cad/model-booklet.mjs?v=477');
-            if(active()&&model===captured)openBooklet({model:bookletModel,lang,size:core.size,host:dialog,active});
+            const {openBooklet}=await import('./modules/cad/model-booklet.mjs?v=478');
+            if(active()&&model===captured)openBooklet({model:bookletModel,lang,size:core.size,host:dialog,active,archive});
           }catch{if(active())status.textContent=t('previewUnavailable');}
           finally{openingBooklet=false;}
         });
@@ -5483,7 +5509,7 @@
       files.append(btn('modelBooklet',async()=>{
         if(!beforeAction())return;
         const current=project;
-        const {openBooklet}=await import('./modules/cad/model-booklet.mjs?v=477');
+        const {openBooklet}=await import('./modules/cad/model-booklet.mjs?v=478');
         if(surface.isConnected&&current===project)openBooklet({model:current,lang,size:core.size,host:surface,active:()=>surface.isConnected&&current===project});
       }));
       cloudBox=el('div','cad-cloud');cloudBox.tabIndex=-1;
