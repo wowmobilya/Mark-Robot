@@ -46,7 +46,7 @@ const load = file => fs.readFile(path.join(base, file), 'utf8');
     const before = new Date('2027-05-15T09:59:55Z');
     await page.clock.install({time:before});
     await page.clock.pauseAt(new Date(before.getTime()+100));
-    for (const file of ['ui-identity.css','dashboard-visuals.css','robot-face.css','install-guide.css','operations-workspace.css','turkey-calendar.css','country-picker.css','home-quick-tools.css']) await page.addStyleTag({content:await load(file)});
+    for (const file of ['ui-identity.css','dashboard-visuals.css','robot-face.css','install-guide.css','operations-workspace.css','section-headings.css','turkey-calendar.css','country-picker.css','home-quick-tools.css']) await page.addStyleTag({content:await load(file)});
     await page.addStyleTag({content:'.page:not(.active){display:none}'});
     await page.addScriptTag({content:`window.showPage=(id,push=true)=>{
       if(!window.WFAccountPolicy.canRoute({role:'owner',status:'active'},id))return false;

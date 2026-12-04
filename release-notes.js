@@ -548,6 +548,22 @@
     ['The dashboard loads drawing tools when you open CAD. You can retry if the first load fails.','تحمّل لوحة التحكم أدوات الرسم عند فتح كاد، ويمكنك إعادة المحاولة إذا انقطع التحميل.','Çizim araçları CAD açıldığında yüklenir. Yükleme başarısız olursa yeniden deneyebilirsiniz.','Les outils de dessin se chargent à l’ouverture de la CAO. Vous pouvez réessayer en cas d’échec.','Инструменты загружаются при открытии CAD. При сбое загрузку можно повторить.']
   ];
   const releases={
+    '483':{
+      main:{
+        intro:['A steady sofa preview while you edit dimensions.','معاينة كنب ثابتة أثناء تعديل المقاسات.','Ölçüleri düzenlerken sabit koltuk önizlemesi.','Un aperçu stable pendant la modification des mesures.','Стабильный вид дивана при изменении размеров.'],
+        entries:[
+          ['Keep the last valid preview','استمرار عرض آخر معاينة صالحة','Son geçerli önizlemeyi koru','Conserver le dernier aperçu valide','Последний допустимый предварительный вид'],
+          ['The previous valid drawing stays visible as you type. Correct the dimensions to apply changes or download files.','يبقى آخر رسم صالح ظاهراً أثناء الكتابة. صحّح المقاسات لتطبيق التعديلات أو تنزيل الملفات.','Yazarken son geçerli çizim görünür. Değişiklikleri uygulamak veya indirmek için ölçüleri düzeltin.','Le dernier dessin valide reste visible pendant la saisie. Corrigez les dimensions pour appliquer ou télécharger.','Последний допустимый чертёж виден при вводе. Исправьте размеры, чтобы применить или скачать изменения.']
+        ]
+      },
+      admin:{
+        intro:['Stable previews while reviewing workshop dimensions.','معاينات ثابتة عند مراجعة مقاسات الورشة.','Atölye ölçülerini incelerken sabit önizleme.','Des aperçus stables lors du contrôle des mesures.','Стабильный просмотр при проверке размеров.'],
+        entries:[
+          ['Sofa editor feedback','تنبيه من محرّر الكنب','Koltuk düzenleyici uyarıları','Indications dans l’éditeur de canapés','Уведомления в редакторе диванов'],
+          ['Invalid dimensions are flagged before creating or exporting an updated drawing.','يُظهر المحرّر تنبيهاً للمقاسات غير الصالحة قبل إنشاء الرسم أو تصديره.','Geçersiz ölçüler çizim oluşturulmadan veya dışa aktarılmadan önce işaretlenir.','Les dimensions invalides sont signalées avant la création ou l’export.','Недопустимые размеры помечаются перед созданием или экспортом.']
+        ]
+      }
+    },
     '482':{
       main:{
         intro:['Enter measurements in your own digits and choose the upholstery colours.','اكتب المقاسات بأرقامك واختر ألوان التنجيد.','Ölçüleri kendi rakamlarınızla girin ve döşeme renklerini seçin.','Saisissez vos mesures avec vos chiffres et choisissez les couleurs.','Вводите размеры своими цифрами и выбирайте цвета обивки.'],

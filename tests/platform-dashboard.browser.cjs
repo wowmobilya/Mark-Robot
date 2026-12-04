@@ -890,8 +890,19 @@ test('trusted founder device rotates, revalidates founder access and forgets log
     await page.locator('#lang').selectOption('en',{force:true});
     await page.locator('#platformMenuButton').click();
     await page.locator('#platformSideDrawer .platform-drawer-signout').click();
-    const signOutRequest=page.waitForResponse(res=>res.url()===endpoint+'/api'&&res.request().postDataJSON()?.action==='auth.signOut');
-    await page.locator('.platform-signout-dialog button[value=confirm]').click();await signOutRequest;
+    const confirmSignOut=page.locator('.platform-signout-dialog:modal button[value=confirm]');
+    await confirmSignOut.waitFor();
+    // The native modal escapes the drawer's inert main. Verify the browser's hit target before clicking.
+    const target=await confirmSignOut.evaluate(button=>{
+      const bounds=button.getBoundingClientRect();
+      const x=bounds.x+bounds.width/2,y=bounds.y+bounds.height/2;
+      return button.contains(document.elementFromPoint(x,y))?{x,y}:null;
+    });
+    assert(target,'The sign-out confirmation receives pointer input');
+    await Promise.all([
+      page.waitForResponse(res=>res.url()===endpoint+'/api'&&res.request().postDataJSON()?.action==='auth.signOut'),
+      page.mouse.click(target.x,target.y)
+    ]);
     await peer.locator('.platform-login').waitFor();assert(events.includes('auth.signOut'));await peer.close();
     await signin(true);permitted=false;await page.reload();await page.locator('.platform-login').waitFor();await page.waitForFunction(()=>!Object.keys(localStorage).some(k=>k.startsWith('wow.platform.remember')));
     assert.equal(await page.locator('.wf-founder-check').count(),0);permitted=true;

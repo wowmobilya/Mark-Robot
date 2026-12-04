@@ -59,7 +59,7 @@ test('admin robot uses actual server and tenant readings and marks unreachable s
     assert.equal(await robot.getAttribute('data-state'),'attention');
     assert.equal(await robot.locator('.platform-server-robot-head time').getAttribute('datetime'),at);
     assert.equal(await robot.locator('.platform-robot-blink').first().evaluate(node=>getComputedStyle(node).animationName),'none');
-    assert.equal(await robot.locator('.platform-server-robot-face').evaluate(node=>getComputedStyle(node).color),'rgb(63, 124, 148)');
+    assert.equal(await robot.locator('.platform-server-robot-face').evaluate(node=>getComputedStyle(node).color),'rgb(40, 92, 118)');
     await robot.getByText('Resources and diagnostics',{exact:true}).click();
     const resources=robot.locator('.platform-project-resources');
     await resources.getByText('Project resources').waitFor();

@@ -1707,9 +1707,15 @@
           result.input.required=true;result.input.inputMode='decimal';result.input.maxLength=30;
           result.input.dir='ltr';
           result.measure=()=>{
-            const mm=parseCurvedMeasure(result.input.value);
-            if(mm<min||mm>max)throw Error('arcInvalidDimensions');
-            return mm;
+            try{
+              const mm=parseCurvedMeasure(result.input.value);
+              if(mm<min||mm>max)throw Error('arcInvalidDimensions');
+              result.input.removeAttribute('aria-invalid');
+              return mm;
+            }catch(error){
+              result.input.setAttribute('aria-invalid','true');
+              throw error;
+            }
           };
           return result;
         };
@@ -1757,7 +1763,7 @@
         metrics.dir='ltr';
         const lifetime=new AbortController();
         dialog.addEventListener('close',()=>lifetime.abort(),{once:true});
-        let model=null,mode=2,previewModule=null;
+        let model=null,lastPreview=null,mode=2,previewModule=null;
         const fitRoom=el('details','cad-seating-stock cad-arc-room-fit'),roomRow=el('div','cad-sheet-settings');
         const roomWidth=boundedField('arcFitRoomWidth',7200,1000,20000);
         const roomDepth=boundedField('arcFitRoomDepth',5400,1000,20000);
@@ -1833,17 +1839,26 @@
             plan.setAttribute('viewBox',[left-50,top-50,width+100,depth+100].join(' '));
             plan.replaceChildren(...outlines.map(points=>svg('polygon',{points:points.map(pair=>pair.join(',')).join(' ')})));
             const angle=Object.values(model.units).map(unit=>pretty(unit.angle,1)+'°').join(' / ');
+            lastPreview=model;metrics.dir='ltr';
             metrics.textContent=pretty(width,0)+' × '+pretty(depth,0)+' mm · '+angle;
             status.textContent='';
           }catch(error){
-            model=null;plan.replaceChildren();metrics.textContent='';
+            model=null;
+            if(lastPreview){
+              metrics.textContent=t('arcLastValidPreview');
+              metrics.dir=lang==='ar'?'rtl':'ltr';
+            }else{
+              plan.replaceChildren();metrics.textContent='';
+            }
+            studio.cancel();
             status.textContent=t(error.message==='arcInsufficientDepth'?'arcInsufficientDepth':'arcInvalidDimensions');
           }
           apply.disabled=!model||project.parts.length+model.parts.length>core.limits.parts;
           findFit.disabled=!model;
           save.disabled=exportFoam.disabled=booklet.disabled=!model;
+          studio.button.disabled=studio.previewButton.disabled=!model;
           if(model&&apply.disabled)status.textContent=t('tooLarge');
-          if(mode===3)preview?.setParts(model?.parts||[]);
+          if(mode===3&&model)preview?.setParts(model.parts);
           fabricPanel.update();
         }
         async function show(next){
@@ -1856,7 +1871,7 @@
             previewModule??=await import(new URL('cad-seating-preview.mjs?v=470',scriptBase));
             if(!dialog.open||!guard()||mode!==3||lifetime.signal.aborted)return;
             preview??=previewModule.createSeatingPreview({element:canvas,core});
-            preview.setParts(model?.parts||[]);
+            preview.setParts(lastPreview?.parts||[]);
           }catch{if(dialog.open)status.textContent=t('previewUnavailable');}
         }
         const topButton=btn('seatingTopView',()=>show(2)),solidButton=btn('seatingPreview3',()=>show(3));

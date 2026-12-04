@@ -2678,6 +2678,12 @@ test('curved sofa suite can be resized, recoloured and saved with no tables, wit
   const dialog=p.locator('.cad-arc-workspace[open]');
   await dialog.locator('.cad-arc-plan polygon').first().waitFor();
   assert.equal(await dialog.locator('.cad-arc-plan polygon').count(),4);
+  const original=await dialog.locator('.cad-arc-plan polygon').first().getAttribute('points');
+  await field(p,'arc-three-width').fill('');
+  await dialog.getByText('Showing the last valid dimensions').waitFor();
+  assert.equal(await dialog.locator('.cad-arc-plan polygon').first().getAttribute('points'),original);
+  assert.equal(await field(p,'arc-three-width').getAttribute('aria-invalid'),'true');
+  assert.equal(await btn(dialog,'arcSaveModel').isDisabled(),true);
   await field(p,'arc-three-width').fill('3000');
   await field(p,'arc-three-radius').fill('1600');
   await p.waitForFunction(()=>document.querySelector('.cad-arc-workspace [data-cad-action=arcSaveModel]').disabled);
