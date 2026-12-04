@@ -15,7 +15,42 @@ const str=(v,n)=>{if(typeof v!=='string'||Array.from(v).length>n)throw badServer
 const recordLabel=v=>/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(v)?v:cleanExcerpt(v);
 const decimal=v=>{if(typeof v!=='string'||!/^[-]?\d{1,40}(?:\.\d{1,24})?$/.test(v))throw badServer();return v;};
 const refIndex=ref=>Number(ref.slice(1));
-const botFields=new Set(['action','requestId','lang','message','history','webSearch','modelKey']);
+const botFields=new Set(['action','requestId','lang','message','history','webSearch','modelKey','image']);
+const maxBotImageBytes=512*1024,maxBotImageEdge=2048;
+
+// The browser re-encodes photos before sending them. Bound dimensions and reject
+// metadata-bearing headers on the server as well, including from other clients.
+function safeJpegHeader(bytes){
+  const u16=offset=>(bytes.charCodeAt(offset)<<8)|bytes.charCodeAt(offset+1);
+  let hasFrame=false;
+  for(let offset=2;offset+4<bytes.length;){
+    if(bytes.charCodeAt(offset++)!==0xff)return false;
+    while(bytes.charCodeAt(offset)===0xff)offset++;
+    const marker=bytes.charCodeAt(offset++),length=u16(offset);
+    if(length<2||offset+length>=bytes.length||marker===0xe1||marker===0xed||marker===0xfe)return false;
+    if(marker===0xc0||marker===0xc1||marker===0xc2){
+      if(hasFrame||length<8||bytes.charCodeAt(offset+2)!==8)return false;
+      const height=u16(offset+3),width=u16(offset+5),channels=bytes.charCodeAt(offset+7);
+      if(width<1||height<1||width>maxBotImageEdge||height>maxBotImageEdge||
+         (channels!==1&&channels!==3)||length!==8+3*channels)return false;
+      hasFrame=true;
+    }
+    if(marker===0xda)return hasFrame;
+    offset+=length;
+  }
+  return false;
+}
+
+function botImage(image){
+  if(!image||Object.keys(image).length!==2||image.mimeType!=='image/jpeg'||
+      typeof image.data!=='string'||image.data.length>4*Math.ceil(maxBotImageBytes/3)||
+      image.data.length%4!==0||!/^[A-Za-z0-9+/]+={0,2}$/.test(image.data))throw bad();
+  let bytes;
+  try{bytes=atob(image.data);}catch{throw bad();}
+  if(bytes.length>maxBotImageBytes||btoa(bytes)!==image.data||!bytes.startsWith('\xff\xd8')||
+      !bytes.endsWith('\xff\xd9')||!safeJpegHeader(bytes))throw bad();
+  return {mimeType:image.mimeType,data:image.data};
+}
 
 function botInput(body){
   if(Object.keys(body).some(key=>!botFields.has(key))||
@@ -176,20 +211,25 @@ export function createAssistantActions({moduleRpc,provider=createAssistantProvid
     return {dailyLimit:state.dailyLimit,usedToday:state.usedToday,provider:{configured:bot.configured===true,
       webSearchConfigured:bot.webSearchConfigured===true,transcriptionConfigured:bot.transcriptionConfigured===true,
       ...(independentBot?{models:bot.models,defaultModelKey:bot.defaultModelKey,
-        transcriptionVendor:bot.transcriptionConfigured?'google':null}:{}),
+        transcriptionVendor:bot.transcriptionConfigured?'google':null,imageConfigured:bot.imageConfigured===true}:{}),
       lastSuccessAt:state.lastSuccessAt??null}};
   }
   async function botReply({body,actor}){
     const identity=context(actor),requestId=uuid(body.requestId),input=botInput(body);
+    const hasImage=Object.hasOwn(body,'image');
+    if(hasImage&&(!independentBot||!bot.imageConfigured||input.webSearch))throw bad();
     if(!bot.configured||input.webSearch&&!bot.webSearchConfigured){
       await botStatus({actor:identity});
       throw failure(bot.configured?'AI_WEB_SEARCH_NOT_CONFIGURED':'AI_NOT_CONFIGURED',503);
     }
     const target=independentBot?.select(body.modelKey);
     if(independentBot?!target:Object.hasOwn(body,'modelKey'))throw bad();
-    const requestHash=await hash(target?['bot-v2',target.model,input]:['bot-v1',input]);
+    const image=hasImage?botImage(body.image):null;
+    const requestHash=await hash(image?['bot-image-v1',target.model,input,await hash(image.data)]:
+      target?['bot-v2',target.model,input]:['bot-v1',input]);
     return botResult({identity,requestId,requestHash,mode:'bot',model:target?.model??bot.model,
-      generate:()=>bot.reply(target?{...input,modelKey:target.key}:input),validate:answer=>validateBotAnswer(answer,input.webSearch)});
+      generate:()=>bot.reply(target?{...input,modelKey:target.key,...(image?{image}:{})}:input),
+      validate:answer=>validateBotAnswer(answer,input.webSearch)});
   }
   async function botTranscribe({body,actor}){
     const identity=context(actor),requestId=uuid(body.requestId),lang=choice(body.lang,langs);

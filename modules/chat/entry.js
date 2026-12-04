@@ -267,7 +267,9 @@
     companyLabel=doc.createElement('small');companyLabel.className='wf-chat-entry-company-label';description.append(label,companyLabel);
     badge=doc.createElement('span');badge.className='wf-chat-entry-badge';badge.setAttribute('aria-hidden','true');badge.dir='ltr';badge.hidden=true;
     missedBadge=doc.createElement('span');missedBadge.className='wf-chat-entry-missed';missedBadge.setAttribute('aria-hidden','true');missedBadge.hidden=true;
-    symbol.append(icon(false));missedBadge.append(icon(true));
+    const artwork=root.WFMarkSectionIcons?.artwork?.('chat')&&root.WFMarkSectionIcons.svg('chat');
+    if(artwork)symbol.innerHTML=artwork;else symbol.append(icon(false));
+    missedBadge.append(icon(true));
     button.append(symbol,description,badge,missedBadge);button.addEventListener('click',()=>{open().catch(()=>{});});placeInHeader();
     syncScope();pushScope=scope;
     if(root.WFPush?.subscribe)unsubscribes.push(root.WFPush.subscribe(()=>{syncScope();pushScope=scope;draw();}));

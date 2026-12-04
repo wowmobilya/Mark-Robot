@@ -5,17 +5,20 @@ const path=require('node:path');
 const {chromium,webkit}=require('playwright');
 const root=path.resolve(__dirname,'..');
 
-async function mount(t,{viewport,lang='en',configured=true,microphone=false,voice=false,deviceSpeech=false,models,defaultModelKey,transcriptionVendor,webSearchConfigured=configured,reducedMotion='no-preference'}={}){
+async function mount(t,{viewport,lang='en',configured=true,microphone=false,voice=false,deviceSpeech=false,localDictation=false,imageConfigured=false,models,defaultModelKey,transcriptionVendor,webSearchConfigured=configured,reducedMotion='no-preference',appShell=false}={}){
   const engine=process.env.BROWSER_ENGINE==='webkit'?webkit:chromium;
   const browser=await engine.launch(engine===chromium?{executablePath:process.env.CHROMIUM_PATH}:{});
   t.after(()=>browser.close());
   const page=await browser.newPage({viewport,reducedMotion});
+  const host='<div id="host"><button id="trigger">Assistant</button></div>';
+  const shell=appShell?`<main id="mainContent" class="main"><section id="page-chat" class="page active wf-ops-page"><div class="wf-ops-body"><div class="wf-chat">${host}</div></div></section></main>`:host;
   await page.route('https://cloud-bot.test/**',route=>route.request().url().endsWith('/assets/mark-face.svg')?
-    route.fulfill({path:path.join(root,'assets/mark-face.svg')}):route.fulfill({contentType:'text/html',body:`<!doctype html><html lang="${lang}"${lang==='ar'?' dir="rtl" data-theme="dark"':''}><body><main id="host"><button id="trigger">Assistant</button></main></body></html>`}));
+    route.fulfill({path:path.join(root,'assets/mark-face.svg')}):route.fulfill({contentType:'text/html',body:`<!doctype html><html lang="${lang}"${lang==='ar'?' dir="rtl" data-theme="dark"':''}><body>${shell}</body></html>`}));
   await page.goto('https://cloud-bot.test/');
-  for(const file of ['mark-night.css','ui-identity.css','modules/chat/styles.css','modules/chat/cloud-bot.css'])await page.addStyleTag({path:path.join(root,file)});
+  const shellStyles=appShell?['modern-ui.css','operations-workspace.css','workspace-surfaces.css']:[];
+  for(const file of ['mark-night.css','ui-identity.css',...shellStyles,'modules/chat/styles.css','modules/chat/cloud-bot.css'])await page.addStyleTag({path:path.join(root,file)});
   for(const file of ['modules/files/core.js','modules/chat/core.js','modules/chat/cloud-bot-view.js'])await page.addScriptTag({path:path.join(root,file)});
-  await page.evaluate(({lang,configured,microphone,voice,deviceSpeech,models,defaultModelKey,transcriptionVendor,webSearchConfigured})=>{
+  await page.evaluate(({lang,configured,microphone,voice,deviceSpeech,localDictation,imageConfigured,models,defaultModelKey,transcriptionVendor,webSearchConfigured})=>{
     Object.assign(window,{requests:[],transcriptions:[],failOnce:false,aborted:0,withheld:null,trackStops:0,allowed:true,currentLanguage:lang,
       playbackCalls:[],playbackStopped:0,copied:[]});
     Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>copied.push(text)}});
@@ -42,10 +45,28 @@ async function mount(t,{viewport,lang='en',configured=true,microphone=false,voic
         }
       };
     }
+    if(localDictation){
+      window.recognitionCalls=[];
+      let installed=localDictation!=='needs-package';
+      const LocalRecognition=class {
+        static async available(options){recognitionCalls.push(options);return installed?'available':'downloadable';}
+        static async install(options){recognitionCalls.push({install:options});installed=true;return true;}
+        get processLocally(){return this.local;}
+        set processLocally(value){this.local=value;}
+        start(){recognitionCalls.push({language:this.lang,local:this.local});}
+        stop(){
+          const result=Object.assign([{transcript:'رتّبلي نهاري'}],{isFinal:true});
+          this.onresult({resultIndex:0,results:[result]});
+          this.onend();
+        }
+        abort(){this.onend();}
+      };
+      Object.defineProperty(window,'SpeechRecognition',{configurable:true,value:LocalRecognition});
+    }
     const host=document.querySelector('#host');
     window.panel=WFChatCloudBotView.create({
       host,language:()=>currentLanguage,allowed:()=>allowed,
-      status:async()=>({provider:{configured,webSearchConfigured,transcriptionConfigured:microphone,voiceConfigured:voice,models,defaultModelKey,transcriptionVendor}}),
+      status:async()=>({provider:{configured,webSearchConfigured,transcriptionConfigured:microphone,voiceConfigured:voice,imageConfigured,models,defaultModelKey,transcriptionVendor}}),
       reply:async(payload,signal)=>{
         requests.push(payload);
         signal.addEventListener('abort',()=>aborted++);
@@ -65,8 +86,13 @@ async function mount(t,{viewport,lang='en',configured=true,microphone=false,voic
       transcribe:async blob=>{transcriptions.push({type:blob.type,bytes:blob.size});return {text:'Transcribed question'};}
     });
     document.querySelector('#trigger').addEventListener('click',()=>panel.open());
-  },{lang,configured,microphone,voice,deviceSpeech,models,defaultModelKey,transcriptionVendor,webSearchConfigured});
+  },{lang,configured,microphone,voice,deviceSpeech,localDictation,imageConfigured,models,defaultModelKey,transcriptionVendor,webSearchConfigured});
   return page;
+}
+
+async function showOptions(drawer,open){
+  const details=drawer.locator('.wf-chat-cloud-settings');
+  if(await details.evaluate(node=>node.open)!==open)await details.locator('summary').click();
 }
 
 test('daily questions use the separate drawer, per-turn web search, and safe citations',async t=>{
@@ -86,12 +112,16 @@ test('daily questions use the separate drawer, per-turn web search, and safe cit
   await input.fill('First question');await send.click();
   await drawer.getByText('Answer <script>plain</script>').waitFor();
   assert.equal(await drawer.locator('script').count(),0);
-  await input.fill('Check a website');await search.check();await send.click();
+  await input.fill('Check a website');
+  await showOptions(drawer,true);await search.check();await showOptions(drawer,false);
+  await send.click();
   await drawer.getByRole('link',{name:'Verified resource',exact:true}).waitFor();
   assert.equal(await drawer.getByRole('link').count(),2);
   assert.equal(await drawer.getByRole('link',{name:'Verified resource',exact:true}).getAttribute('rel'),'noopener noreferrer');
   assert.equal(await drawer.locator('.wf-chat-cloud-citation').getAttribute('href'),'https://example.com/sources');
+  await showOptions(drawer,true);
   assert.equal(await search.isChecked(),false);
+  await showOptions(drawer,false);
   assert.equal(await page.evaluate(()=>requests.some(item=>Object.hasOwn(item,'modelKey'))),false);
   assert.deepEqual(await page.evaluate(()=>requests.map(({message,webSearch,history})=>({message,webSearch,history}))),[
     {message:'First question',webSearch:false,history:[]},{message:'Check a website',webSearch:true,history:[]}
@@ -166,20 +196,24 @@ test('the approved default model is selectable and changing models starts a fres
   await page.locator('#trigger').click();
   const drawer=page.getByRole('dialog'),model=drawer.getByRole('combobox',{name:'النموذج السحابي'});
   const input=drawer.getByRole('textbox',{name:'سؤالك'}),send=drawer.getByRole('button',{name:'اسأل مارك'});
+  await showOptions(drawer,true);
   await model.waitFor();
   assert.equal(await model.inputValue(),'gemini-flash');
   assert.match(await drawer.locator('#wf-chat-cloud-text-consent').innerText(),/Gemini Flash \(Google\)/);
   assert.equal(await drawer.getByRole('link',{name:'شروط Gemini API'}).count(),1);
-  assert.equal(await drawer.getByRole('checkbox',{name:'ابحث على الإنترنت لهذا السؤال'}).isEnabled(),false);
+  assert.equal(await drawer.getByRole('checkbox',{name:'ابحث على الإنترنت لهذا السؤال'}).count(),0);
+  await showOptions(drawer,false);
   await input.fill('Flash question');await send.click();
   await drawer.getByText('Answer <script>plain</script>',{exact:true}).waitFor();
+  await showOptions(drawer,true);
   await model.selectOption('gemini-flash-lite');
   assert.match(await drawer.locator('#wf-chat-cloud-text-consent').innerText(),/Gemini Flash-Lite \(Google\)/);
+  await showOptions(drawer,false);
   await input.fill('Flash-Lite question');await send.click();
   await page.waitForFunction(()=>document.querySelectorAll('.wf-chat-cloud-message[data-role=mark]').length===2);
   await input.fill('Flash-Lite follow-up');await send.click();
   await page.waitForFunction(()=>document.querySelectorAll('.wf-chat-cloud-message[data-role=mark]').length===3);
-  await model.selectOption('gemini-flash');
+  await showOptions(drawer,true);await model.selectOption('gemini-flash');await showOptions(drawer,false);
   await input.fill('Back to Flash');await send.click();
   await page.waitForFunction(()=>document.querySelectorAll('.wf-chat-cloud-message[data-role=mark]').length===4);
   const sent=await page.evaluate(()=>requests.map(({modelKey,history})=>({modelKey,context:history.map(item=>item.text)})));
@@ -312,7 +346,9 @@ test('the recorded Arabic question requests a spoken reply and playback stops on
   await drawer.getByRole('button',{name:'حوّل التسجيل إلى نص'}).click();
   const spoken=drawer.getByRole('checkbox',{name:'جهّز الرد بصوت مارك'});
   await drawer.getByText('أضيف نص التسجيل إلى حقل السؤال للمراجعة.').waitFor();
+  await showOptions(drawer,true);
   assert.equal(await spoken.isChecked(),true);
+  await showOptions(drawer,false);
   await drawer.getByRole('button',{name:'اسأل مارك'}).click();
   const listen=drawer.getByRole('button',{name:'استمع بصوت مارك'});
   await listen.waitFor();
@@ -325,6 +361,120 @@ test('the recorded Arabic question requests a spoken reply and playback stops on
   assert.equal(await page.evaluate(()=>playbackStopped),1);
   await page.locator('#trigger').click();
   assert.equal(await listen.count(),0);
+});
+
+test('the phone composer and options stay usable inside the workspace stylesheet',async t=>{
+  const page=await mount(t,{viewport:{width:320,height:650},lang:'ar',microphone:true,appShell:true,reducedMotion:'reduce'});
+  await page.locator('#trigger').click();
+  const drawer=page.getByRole('dialog');
+  await showOptions(drawer,true);
+  const search=drawer.getByRole('checkbox',{name:'ابحث على الإنترنت لهذا السؤال'});
+  await search.waitFor();
+  const toggle=await search.boundingBox();
+  assert.equal(toggle.width,20);
+  assert.equal(toggle.height,20);
+  await showOptions(drawer,false);
+  const metrics=await drawer.evaluate(node=>{
+    const input=node.querySelector('textarea').getBoundingClientRect();
+    const submit=node.querySelector('.wf-chat-cloud-ask').getBoundingClientRect();
+    return {inputWidth:input.width,inputHeight:input.height,submitBottom:submit.bottom,wide:node.scrollWidth>node.clientWidth,dir:getComputedStyle(node).direction};
+  });
+  assert.equal(metrics.wide,false);
+  assert.equal(metrics.dir,'rtl');
+  assert.ok(metrics.inputWidth>220&&metrics.inputHeight>=44&&metrics.submitBottom<=650);
+  await drawer.getByRole('textbox',{name:'سؤالك'}).fill('سؤال شخصي');
+  await drawer.getByRole('button',{name:'اسأل مارك'}).click();
+  await drawer.getByText('Answer <script>plain</script>').waitFor();
+});
+
+test('personal checklist stays in drawer memory and out of assistant requests',async t=>{
+  const page=await mount(t,{viewport:{width:390,height:780}});
+  await page.locator('#trigger').click();
+  const drawer=page.getByRole('dialog');
+  const tasks=drawer.locator('.wf-chat-cloud-tasks');
+  await tasks.locator('summary').click();
+  const item='A local personal task';
+  await drawer.getByRole('textbox',{name:'Write a personal task'}).fill(item);
+  await drawer.getByRole('button',{name:'Add task'}).click();
+  await tasks.getByRole('checkbox',{name:item}).check();
+  assert.equal(await page.evaluate(()=>requests.length),0);
+  const question=drawer.getByRole('textbox',{name:'Your question'});
+  await question.fill('Separate assistant question');
+  await drawer.getByRole('button',{name:'Ask Mark'}).click();
+  await drawer.getByText('Answer <script>plain</script>').waitFor();
+  assert.equal(await page.evaluate(item=>JSON.stringify([requests,localStorage,sessionStorage]).includes(item),item),false);
+  await drawer.getByRole('button',{name:'Close assistant'}).click();
+  await page.locator('#trigger').click();
+  await tasks.locator('summary').click();
+  assert.equal(await tasks.getByRole('checkbox',{name:item}).isChecked(),true);
+  assert.equal(await question.inputValue(),'');
+});
+
+test('local dictation keeps Syrian Arabic speech out of the cloud transcription route',async t=>{
+  const page=await mount(t,{viewport:{width:390,height:780},lang:'ar',localDictation:true});
+  await page.locator('#trigger').click();
+  const drawer=page.getByRole('dialog');
+  await drawer.getByRole('button',{name:'إملاء على الجهاز'}).click();
+  await drawer.getByRole('button',{name:'أنهِ التسجيل'}).click();
+  const question=drawer.getByRole('textbox',{name:'سؤالك'});
+  assert.equal(await question.inputValue(),'رتّبلي نهاري');
+  assert.deepEqual(await page.evaluate(()=>recognitionCalls),[
+    {langs:['ar-SY'],processLocally:true,quality:'dictation'},{language:'ar-SY',local:true}
+  ]);
+  assert.deepEqual(await page.evaluate(()=>[requests.length,transcriptions.length]),[0,0]);
+  await drawer.getByRole('button',{name:'اسأل مارك'}).click();
+  await drawer.getByText('Answer <script>plain</script>').waitFor();
+  assert.equal(await page.evaluate(()=>requests[0].message),'رتّبلي نهاري');
+});
+
+test('a local speech package needs an explicit gesture and preserves the on-device setting',async t=>{
+  const page=await mount(t,{viewport:{width:390,height:780},lang:'ar',localDictation:'needs-package'});
+  await page.locator('#trigger').click();
+  const drawer=page.getByRole('dialog');
+  await showOptions(drawer,true);
+  const install=drawer.getByRole('button',{name:'فعّل الإملاء على الجهاز'});
+  await install.waitFor();
+  assert.equal(await page.evaluate(()=>recognitionCalls.some(call=>call.install)),false);
+  await install.click();
+  await showOptions(drawer,false);
+  await drawer.getByRole('button',{name:'إملاء على الجهاز'}).click();
+  assert.equal(await page.evaluate(()=>recognitionCalls.find(call=>call.install).install.processLocally),true);
+  await drawer.getByRole('button',{name:'إغلاق المساعد'}).click();
+  assert.deepEqual(await page.evaluate(()=>[requests.length,transcriptions.length]),[0,0]);
+});
+
+test('an attached image stays local until an explicit send and only the selected turn includes it',async t=>{
+  const page=await mount(t,{viewport:{width:390,height:780},imageConfigured:true});
+  await page.locator('#trigger').click();
+  const drawer=page.getByRole('dialog');
+  await drawer.getByRole('button',{name:'Attach an image'}).waitFor();
+  const png=await page.evaluate(()=>{
+    const canvas=document.createElement('canvas');
+    canvas.width=14;
+    canvas.height=10;
+    canvas.getContext('2d').fillRect(0,0,14,10);
+    return canvas.toDataURL('image/png').split(',')[1];
+  });
+  const input=drawer.locator('input[type=file]');
+  const file={name:'fixture.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')};
+  await input.setInputFiles(file);
+  await drawer.getByText('Image ready to send with your question').waitFor();
+  assert.equal(await page.evaluate(()=>requests.length),0);
+  await drawer.getByRole('button',{name:'Remove image'}).click();
+  assert.equal(await drawer.getByText('Image ready to send with your question').isVisible(),false);
+  await input.setInputFiles(file);
+  await drawer.getByText('Image ready to send with your question').waitFor();
+  const question=drawer.getByRole('textbox',{name:'Your question'}),send=drawer.getByRole('button',{name:'Ask Mark'});
+  await question.fill('What is shown?');
+  await send.click();
+  await drawer.getByText('Answer <script>plain</script>').waitFor();
+  await question.fill('Follow up');
+  await send.click();
+  await page.waitForFunction(()=>requests.length===2);
+  const [first,second]=await page.evaluate(()=>requests);
+  assert.equal(first.image.mimeType,'image/jpeg');
+  assert.equal(Buffer.from(first.image.data,'base64').subarray(0,3).toString('hex'),'ffd8ff');
+  assert.equal(Object.hasOwn(second,'image'),false);
 });
 
 test('the standalone launcher stays quiet and provides retry after a genuine network failure',async t=>{

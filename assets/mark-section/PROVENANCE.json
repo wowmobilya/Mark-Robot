@@ -1,0 +1,23 @@
+{
+  "source": "Designer and Chat artwork supplied by the Mark Robot owner. CAD uses the requested generated remake of the owner’s original.",
+  "conversion": "Resized complete artwork from 1254 × 1254 to 192 × 192 with Lanczos. Lossless WebP retains the resized colors and alpha. No background or crop was applied.",
+  "assets": {
+    "cad.webp": {
+      "original": "3db16ca1-f4f3-47a0-88e7-13671bb975ee.png",
+      "originalSha256": "80119fb688a036084ab1d6706f0e2ca999623680b7b4e4a6d8dbf136e5c99d25",
+      "sha256": "a82fcd69d751746960042f4e7cb0051101412cf61693851dcfd3436a478ad4fe",
+      "generatedRemake": "exec-2d77ac09-445b-43c9-9050-bc21917cdc4a.png",
+      "generatedRemakeSha256": "0e11e262e0455b429d674d1f1b56f41180440007ad7e7374b169aa8f7295c70b"
+    },
+    "designer.webp": {
+      "original": "f6206a42-7c46-4e72-b7a2-5338b2a33695.png",
+      "originalSha256": "b63635bfedb596ed2a55d4936e852384e2f0a9308b242cd6b67e1d9c3d0e9c83",
+      "sha256": "9b3ee57a018994d194477e30b97781083ebe2c2c850af5c3f049968f0d666566"
+    },
+    "chat.webp": {
+      "original": "298a1c87-f491-4da1-b971-456ef2d613e1.png",
+      "originalSha256": "1f0ae7fcf78f3c7b95af521169fea8711b693b88e1d980e8721554b1380a183e",
+      "sha256": "34780707d4bd3b6b755abbbcf5a3eb1bd031f0172a3e893ae031bc0bfaf1cd21"
+    }
+  }
+}

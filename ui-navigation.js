@@ -222,7 +222,14 @@
     const route=title.closest('.page')?.id.slice(5);
     if(heading&&!heading.hasAttribute('data-wf-business-icon')&&heading.dataset.wfSectionTitle!==route){
      const mask=sectionIcons.mask(route);
-     if(mask){heading.dataset.wfSectionTitle=route;heading.style.setProperty('--wf-section-mask',mask);}
+     if(mask){
+      heading.dataset.wfSectionTitle=route;
+      heading.style.setProperty('--wf-section-mask',mask);
+      const artwork=sectionIcons.artwork?.(route);
+      heading.toggleAttribute('data-wf-section-art',Boolean(artwork));
+      if(artwork)heading.style.setProperty('--wf-section-art','url("'+artwork+'")');
+      else heading.style.removeProperty('--wf-section-art');
+     }
     }
    }
    const row=title.parentElement;

@@ -436,6 +436,10 @@ html body #wfSidebarClose:hover{background:var(--ui-soft);border-color:var(--ui-
   background:var(--ui-accent);mask:var(--wf-section-mask) center / contain no-repeat;
  }
  html body #mainContent [data-wf-section-title] > .wf-ui-icon {display:none;}
+ html body #mainContent [data-wf-section-title][data-wf-section-art]::before {
+  background:var(--wf-section-art) center / contain no-repeat;mask:none;
+  inline-size:1.35em;block-size:1.35em;vertical-align:middle;
+ }
  html body #bottomNav .bnav-icon > .wf-mark-section-icon {inline-size:var(--wf-icon-prominent);block-size:var(--wf-icon-prominent);}
  html body :is(#sidebar,#bottomNav,.navbar) .wf-ui-icon > svg,
  html body #sidebar :is(.nav-icon,.wf-group-icon,.wf-result-icon) > svg,

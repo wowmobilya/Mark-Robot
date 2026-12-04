@@ -1,5 +1,5 @@
 /* Shared Mark route artwork. Lucide-derived geometry is covered by vendor/LUCIDE-LICENSE.txt.
-   The CAD and Designer outlines match the original Mark home shortcut art. */
+   Source artwork for the three colored section icons is recorded in assets/mark-section/PROVENANCE.json. */
 (function(root) {
   'use strict';
   const glyphs = {
@@ -149,15 +149,31 @@
     "tool-save-view": "save-view"
   };
   const attributes = 'xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"';
+  const images = Object.freeze({cad:'cad.webp','mark-designer':'designer.webp',chat:'chat.webp'});
+  const base = root.document?.currentScript?.src || root.document?.baseURI;
   const cache = new Map();
 
   function lookup(key) {
     return typeof key === 'string' && Object.hasOwn(routes, key) ? glyphs[routes[key]] : null;
   }
 
-  function svg(key) {
+  function outline(key) {
     const body = lookup(key);
     return body ? '<svg class="wf-mark-section-icon" aria-hidden="true" focusable="false" ' + attributes + ' stroke="currentColor">' + body + '</svg>' : null;
+  }
+
+  function artwork(key) {
+    if (typeof key !== 'string' || !Object.hasOwn(images, key)) return null;
+    const path = 'assets/mark-section/' + images[key];
+    return base ? new URL(path, base).href : path;
+  }
+
+  function svg(key) {
+    const image = artwork(key);
+    if (!image) return outline(key);
+    const href = image.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;');
+    return '<svg class="wf-mark-section-icon wf-mark-section-art" aria-hidden="true" focusable="false" ' + attributes +
+      '><image href="' + href + '" width="24" height="24"/></svg>';
   }
 
   function mask(key) {
@@ -170,7 +186,7 @@
     return cache.get(body);
   }
 
-  const api = Object.freeze({svg, mask});
+  const api = Object.freeze({svg, mask, artwork});
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.WFMarkSectionIcons = api;
 })(globalThis);

@@ -3,6 +3,23 @@
   const words={
     title:['مساعد الحياة اليومية','Daily Life Assistant','Günlük Yaşam Asistanı','Assistant du quotidien','Повседневный помощник'],
     intro:['سياق المساعد يقتصر على هذه المحادثة الشخصية.','The assistant uses context from this personal conversation.','Asistan bağlamı bu kişisel sohbetten alır.','L’assistant utilise le contexte de cette conversation personnelle.','Помощник использует контекст этой личной беседы.'],
+    options:['الخصوصية وخيارات المحادثة','Privacy and conversation options','Gizlilik ve sohbet seçenekleri','Confidentialité et options','Конфиденциальность и настройки'],
+    sendDisclosure:['يُرسل سؤالك والسياق القريب إلى {provider}.','Your question and recent context go to {provider}.','Sorunuz ve yakın bağlam {provider} hizmetine gider.','Votre question et le contexte récent sont envoyés à {provider}.','Ваш вопрос и недавний контекст отправляются в {provider}.'],
+    image:['أرفق صورة','Attach an image','Görsel ekle','Joindre une image','Прикрепить фото'],
+    imageReady:['الصورة جاهزة للإرسال مع السؤال','Image ready to send with your question','Görsel sorunuzla gönderilmeye hazır','Image prête à être envoyée avec la question','Фото готово к отправке с вопросом'],
+    imageFailed:['تعذّر تجهيز الصورة. اختر صورة JPEG أو PNG أو WebP.','Could not prepare the image. Choose JPEG, PNG, or WebP.','Görsel hazırlanamadı. JPEG, PNG veya WebP seçin.','Impossible de préparer l’image. Choisissez JPEG, PNG ou WebP.','Не удалось подготовить фото. Выберите JPEG, PNG или WebP.'],
+    imageConsent:['تُرسل الصورة المرفقة إلى Google عند إرسال السؤال.','An attached image is sent to Google when you send your question.','Ekli görsel, soruyu gönderdiğinizde Google’a iletilir.','L’image jointe est envoyée à Google avec la question.','При отправке вопроса фото передаётся в Google.'],
+    imageRemove:['أزل الصورة','Remove image','Görseli kaldır','Retirer l’image','Удалить фото'],
+    micStatus:['الصوت: التسجيل والتحويل إلى نص','Voice input: record and transcribe','Sesli giriş: kaydet ve yazıya dök','Entrée vocale : enregistrer et transcrire','Голосовой ввод: записать и расшифровать'],
+    dictate:['إملاء على الجهاز','Dictate on device','Cihazda dikte et','Dicter sur l’appareil','Диктовать на устройстве'],
+    enableDictation:['فعّل الإملاء على الجهاز','Enable on-device dictation','Cihazda dikteyi etkinleştir','Activer la dictée locale','Включить локальную диктовку'],
+    installingDictation:['يجهّز المتصفح حزمة الإملاء…','The browser is preparing the dictation package…','Tarayıcı dikte paketini hazırlıyor…','Le navigateur prépare le module de dictée…','Браузер подготавливает пакет диктовки…'],
+    dictateUnavailable:['الإملاء على الجهاز غير متاح لهذه اللغة.','On-device dictation is unavailable for this language.','Bu dilde cihazda dikte kullanılamıyor.','La dictée locale est indisponible dans cette langue.','Диктовка на устройстве недоступна для этого языка.'],
+    markVoiceUnavailable:['صوت مارك غير جاهز على هذا الجهاز.','Mark’s voice is unavailable on this device.','Mark’ın sesi bu cihazda hazır değil.','La voix de Mark est indisponible sur cet appareil.','Голос Марка недоступен на этом устройстве.'],
+    todayTasks:['مهامي خلال الجلسة','My tasks for this session','Bu oturumdaki görevlerim','Mes tâches pour cette session','Мои задачи на эту сессию'],
+    taskPlaceholder:['اكتب مهمة شخصية','Write a personal task','Kişisel bir görev yazın','Écrivez une tâche personnelle','Введите личную задачу'],
+    taskAdd:['أضف مهمة','Add task','Görev ekle','Ajouter une tâche','Добавить задачу'],
+    taskRemove:['حذف المهمة','Remove task','Görevi kaldır','Supprimer la tâche','Удалить задачу'],
     model:['النموذج السحابي','Cloud model','Bulut modeli','Modèle cloud','Облачная модель'],
     textConsent:['يُرسل سؤالك والسياق الأخير لهذا النموذج إلى {provider}. أبقِ المعلومات الحسّاسة خارج السؤال.','Your question and this model’s recent context are sent to {provider}. Keep sensitive information out of your question.','Sorunuz ve bu modeldeki son bağlam {provider} hizmetine gönderilir. Sorunuzda hassas bilgi paylaşmayın.','Votre question et le contexte récent de ce modèle sont envoyés à {provider}. Évitez les informations sensibles.','Ваш вопрос и недавний контекст этой модели передаются в {provider}. Не указывайте конфиденциальные сведения.'],
     cloudProvider:['مزوّد الخدمة السحابية','the cloud service provider','bulut hizmeti sağlayıcısı','l’opérateur du service cloud','облачный сервис'],
@@ -68,22 +85,25 @@
   const googleTerms='https://ai.google.dev/gemini-api/terms#data-use-unpaid';
   const maxPrompt=1800,maxTurns=3,maxHistoryText=1000,maxRequestBytes=8192,maxRecordingBytes=2*1024*1024,maxRecordingMs=18000;
   const stopTracks=stream=>stream?.getTracks().forEach(track=>track.stop());
+  const dictationLanguages={ar:'ar-SY',en:'en-US',tr:'tr-TR',fr:'fr-FR',ru:'ru-RU'};
 
   function create({host,language,allowed,signal,status,reply,transcribe,speak,icon}){
     const doc=host.ownerDocument;
     const t=key=>text(key,language());
     const viewport=root.visualViewport;
     const synthesis=root.speechSynthesis;
+    const Recognition=root.SpeechRecognition||root.webkitSpeechRecognition;
     const locale=value=>String(value||'').toLowerCase().split('-')[0];
-    const turns=[];
+    const turns=[],tasks=[];
     let ui=null,disposed=false,opener=null,provider=null,statusRequest=null,request=null,attempt=null,voiceRequest=null;
     let draft='',useWeb=false,useVoice=false,clip=null,recorder=null,recordAttempt=null,speech=null;
-    let models=[],modelKey='',deviceVoice=null;
+    let models=[],modelKey='',deviceVoice=null,image=null,imageWork=null,dictation=null,dictationLanguage=null,dictationSetup=null;
     const current=()=>!disposed&&!signal?.aborted&&!!ui?.dialog.open&&allowed();
     const online=()=>root.navigator.onLine!==false;
     const canRecord=()=>provider?.transcriptionConfigured===true&&!!transcribe&&!!root.MediaRecorder&&!!root.navigator.mediaDevices?.getUserMedia;
-    const busy=()=>!!(request||voiceRequest||recordAttempt||recorder||speech);
+    const busy=()=>!!(request||voiceRequest||recordAttempt||recorder||speech||dictation);
     const offersVoice=()=>!!speak&&provider?.voiceConfigured===true&&String(language()).split('-')[0]==='ar';
+    const canAttach=()=>provider?.imageConfigured===true&&typeof root.createImageBitmap==='function';
     const speechButtons=new WeakMap();
     function el(tag,value,cls){
       const node=doc.createElement(tag);
@@ -96,6 +116,121 @@
     }
     function notice(message){if(current())ui.feedback.textContent=message;}
     function clearClip(){if(clip){root.URL.revokeObjectURL(clip.url);clip=null;}}
+    function clearImage(){
+      if(attempt?.image)attempt=null;
+      image=null;imageWork=null;
+      if(ui)ui.imageFile.value='';
+    }
+    async function attachImage(event){
+      const file=event.target.files?.[0];
+      event.target.value='';
+      if(!file||!current()||!canAttach()||busy())return;
+      clearImage();
+      const job={};imageWork=job;drawControls();
+      let bitmap;
+      try{
+        if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>12_000_000)throw Error();
+        bitmap=await root.createImageBitmap(file);
+        if(!current()||imageWork!==job)return;
+        const scale=Math.min(1,1024/Math.max(bitmap.width,bitmap.height));
+        const canvas=el('canvas');
+        canvas.width=Math.max(1,Math.round(bitmap.width*scale));
+        canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+        const context=canvas.getContext('2d',{alpha:false});
+        context.fillStyle='#fff';context.fillRect(0,0,canvas.width,canvas.height);
+        context.drawImage(bitmap,0,0,canvas.width,canvas.height);
+        const prefix='data:image/jpeg;base64,';
+        const raw=canvas.toDataURL('image/jpeg',.78);
+        if(!raw.startsWith(prefix)||raw.length-prefix.length>699052)throw Error();
+        image={mimeType:'image/jpeg',data:raw.slice(prefix.length)};
+        useWeb=false;notice('');
+      }catch{if(current()&&imageWork===job)notice(t('imageFailed'));}
+      finally{
+        bitmap?.close();
+        if(imageWork===job){imageWork=null;drawControls();}
+      }
+    }
+    function drawTasks(){
+      ui.tasksList.replaceChildren();
+      for(const task of tasks){
+        const row=el('li'),label=el('label'),check=el('input'),caption=el('span',task.text);
+        check.type='checkbox';check.checked=task.done;caption.dir='auto';
+        check.addEventListener('change',()=>{if(current())task.done=check.checked;});
+        const remove=button('×',()=>{
+          if(!current())return;
+          tasks.splice(tasks.indexOf(task),1);drawTasks();ui.taskInput.focus();
+        });
+        remove.setAttribute('aria-label',t('taskRemove')+' · '+task.text);
+        label.append(check,caption);row.append(label,remove);ui.tasksList.append(row);
+      }
+      ui.taskInput.disabled=tasks.length>=40;
+      ui.taskAdd.disabled=ui.taskInput.disabled;
+    }
+    async function checkDictation(){
+      if(typeof Recognition?.available!=='function'||!('processLocally' in Recognition.prototype))return;
+      const view=ui,lang=dictationLanguages[locale(language())];
+      if(!lang)return;
+      try{
+        const availability=await Recognition.available({langs:[lang],processLocally:true,quality:'dictation'});
+        if(!current()||ui!==view)return;
+        dictationLanguage=availability==='available'?lang:null;
+        view.dictationPackage=['downloadable','downloading'].includes(availability)?lang:null;
+        drawControls();
+      }catch{/* The browser does not expose a local language pack. */}
+    }
+    async function installDictation(){
+      if(!current()||!ui.dictationPackage||busy()||dictationSetup||typeof Recognition?.install!=='function')return;
+      const view=ui,operation={};dictationSetup=operation;
+      notice(t('installingDictation'));drawControls();
+      let available=false;
+      try{
+        available=await Recognition.install({langs:[view.dictationPackage],processLocally:true,quality:'dictation'});
+        if(available&&current()&&ui===view)await checkDictation();
+      }catch{/* The browser declined or could not install the package. */}
+      finally{
+        if(dictationSetup===operation){
+          dictationSetup=null;
+          if(current()&&ui===view){notice(dictationLanguage?'':t('dictateUnavailable'));drawControls();}
+        }
+      }
+    }
+    function stopDictation(discard){
+      if(!dictation)return;
+      const task=dictation;
+      if(discard){dictation=null;clearTimeout(task.timer);try{task.recognition.abort();}catch{}}
+      else if(!task.finishing){task.finishing=true;try{task.recognition.stop();}catch{stopDictation(true);drawControls();}}
+    }
+    function useTranscript(text){
+      const combined=[draft.trim(),text].filter(Boolean).join('\n');
+      if(combined.length>maxPrompt){notice(t('tooLong'));return false;}
+      draft=combined;ui.question.value=draft;notice(t('transcribed'));ui.question.focus();return true;
+    }
+    function startDictation(){
+      if(!current()||!dictationLanguage||busy()||clip)return;
+      const recognition=new Recognition();
+      recognition.lang=dictationLanguage;recognition.processLocally=true;
+      recognition.continuous=true;recognition.interimResults=false;
+      const task={recognition,text:'',timer:null,finishing:false};
+      dictation=task;
+      recognition.onresult=event=>{
+        if(dictation!==task||!current())return;
+        for(let index=event.resultIndex;index<event.results.length;index++){
+          if(event.results[index].isFinal)task.text+=(task.text?' ':'')+event.results[index][0].transcript.trim();
+        }
+        if(task.text.length>=maxPrompt)stopDictation(false);
+      };
+      const finish=failed=>{
+        if(dictation!==task)return;
+        dictation=null;clearTimeout(task.timer);
+        if(!current()||doc.hidden)return;
+        if(!failed&&task.text.trim())useTranscript(task.text.trim());
+        else notice(t(failed?'dictateUnavailable':'voiceFailed'));
+        drawControls();
+      };
+      recognition.onerror=()=>finish(true);recognition.onend=()=>finish(false);
+      try{recognition.start();task.timer=setTimeout(()=>stopDictation(false),maxRecordingMs);notice(t('recordActive'));drawControls();}
+      catch{finish(true);}
+    }
     function refreshModels(){
       const options=new Map();
       if(provider?.configured===true&&Array.isArray(provider.models))for(const entry of provider.models){
@@ -141,38 +276,53 @@
       ui.modelField.hidden=models.length<2;
       ui.modelSelect.disabled=!configured||!online()||busy();
       ui.textConsent.hidden=!configured;
-      if(configured)disclosure(ui.textConsent,'textConsent',recipient,answerVendor==='google');
+      ui.sendDisclosure.hidden=!configured;
+      if(configured){
+        disclosure(ui.textConsent,'textConsent',recipient,answerVendor==='google');
+        ui.sendDisclosure.textContent=t('sendDisclosure').replace('{provider}',()=>vendorLabel||t('cloudProvider'))+
+          (answerVendor==='google'?' '+t('googleData'):'');
+      }
       if(clip)disclosure(ui.voiceConsent,'voiceConsent',vendorNames.get(transcriptionVendor)||t('cloudProvider'),false);
       const waiting=!!(request||voiceRequest);
       question.readOnly=!!(request||voiceRequest);
-      ui.dialog.dataset.activity=recorder?'recording':voiceRequest?'transcribing':request?'replying':speech?.started?'speaking':'idle';
-      submit.disabled=!online()||!configured||busy()||!draft.trim()||!!clip;
+      ui.dialog.dataset.activity=recorder||dictation?'recording':voiceRequest?'transcribing':request?'replying':speech?.started?'speaking':'idle';
+      submit.disabled=!online()||!configured||busy()||!draft.trim()||!!clip||!!imageWork||!!image&&!canAttach();
       submit.hidden=waiting;stop.hidden=!waiting;
-      webField.hidden=!configured;
-      web.disabled=!webReady||busy();web.checked=useWeb;
+      webField.hidden=!webReady;
+      web.disabled=!webReady||busy()||!!image;web.checked=useWeb;
       webHint.textContent=t(webReady?'webHint':'webUnavailable');
       voice.hidden=!configured;
       voiceField.hidden=!offersVoice();
       voiceOption.disabled=busy()||!online();voiceOption.checked=useVoice;
-      voiceUnavailable.hidden=canRecord();
-      start.hidden=!canRecord()||!!recorder||!!clip;
+      voiceUnavailable.textContent=t(dictationLanguage?'dictate':canRecord()?'micStatus':'recordUnavailable');
+      ui.markVoiceStatus.hidden=offersVoice();
+      start.hidden=(!canRecord()&&!dictationLanguage)||!!recorder||!!dictation||!!clip;
+      start.lastElementChild.textContent=t(dictationLanguage?'dictate':'record');
       start.disabled=busy();
-      finish.hidden=!recorder;
-      reset.disabled=busy()||(!turns.length&&!draft&&!clip);
+      finish.hidden=!recorder&&!dictation;
+      ui.installDictation.hidden=!!dictationLanguage||!ui.dictationPackage||typeof Recognition?.install!=='function';
+      ui.installDictation.disabled=busy()||!!dictationSetup;
+      reset.disabled=busy()||(!turns.length&&!draft&&!clip&&!image);
       copy.disabled=!turns.length;
       retry.hidden=!online()||!!statusRequest||configured;
       suggestions.hidden=!!turns.length||busy()||!!draft.trim()||!!clip;
       preview.hidden=!clip;
+      ui.imagePick.hidden=!canAttach();
+      ui.imagePick.disabled=busy()||!!imageWork;
+      ui.imageReview.hidden=!image;
+      ui.imageRemove.disabled=busy();
       transcript.disabled=!online()||busy()||!canRecord();discard.disabled=!!voiceRequest;
       if(clip&&ui.audio.getAttribute('src')!==clip.url)ui.audio.src=clip.url;
       else if(!clip&&ui.audio.hasAttribute('src')){ui.audio.removeAttribute('src');ui.audio.load();}
       for(const button of ui.log.querySelectorAll('.wf-chat-cloud-listen')){
         const {turn,kind}=speechButtons.get(button);
-        const local=kind==='device',active=speech?.turn===turn&&speech.kind===kind;
-        const available=local?!!deviceVoice&&turn.language===locale(language()):online()&&provider?.voiceConfigured===true;
-        button.hidden=local&&!available&&!active;
-        button.lastElementChild.textContent=t(local?(active?'stopReading':'readAloud'):(active?'stopVoice':'listen'));
-        button.disabled=!active&&(!available||!!request||!!voiceRequest||!!recorder||!!recordAttempt);
+        const device=kind==='device',active=speech?.turn===turn&&speech.kind===kind;
+        const available=device?!!deviceVoice&&turn.language===locale(language()):
+          online()&&provider?.voiceConfigured===true;
+        button.hidden=!available&&!active;
+        button.lastElementChild.textContent=t(device?(active?'stopReading':'readAloud'):
+          active?'stopVoice':'listen');
+        button.disabled=!active&&(!available||!!request||!!voiceRequest||!!recorder||!!recordAttempt||!!dictation);
       }
     }
     function safeSources(references){
@@ -220,6 +370,7 @@
             item.append(list);
           }
         }
+        if(role==='you'&&turn.hasImage)item.append(el('small',t('imageReady')));
         if(role==='mark'){
           const actions=el('div',null,'wf-chat-cloud-answer-actions');
           if(root.navigator.clipboard?.writeText){
@@ -264,7 +415,7 @@
     async function ask(event){
       event.preventDefault();
       const prompt=draft.trim();
-      if(!current()||!online()||!prompt||busy()||clip||provider?.configured!==true)return;
+      if(!current()||!online()||!prompt||busy()||clip||imageWork||provider?.configured!==true||image&&!canAttach())return;
       const webSearch=provider.webSearchConfigured===true&&useWeb;
       const selectedModel=models.some(item=>item.key===modelKey)?modelKey:'';
       const boundary=turns.findLastIndex(turn=>turn.modelKey!==selectedModel);
@@ -278,20 +429,23 @@
       const encoder=new TextEncoder();
       while(history.length&&encoder.encode(JSON.stringify(payload)).byteLength>maxRequestBytes)history.splice(0,2);
       if(encoder.encode(JSON.stringify(payload)).byteLength>maxRequestBytes){notice(t('tooLong'));return;}
+      if(image)payload.image=image;
       const signature=JSON.stringify([payload.lang,prompt,history,webSearch,!!payload.voiceReply,selectedModel]);
-      if(attempt?.signature!==signature)attempt={signature,id:root.crypto.randomUUID()};
+      if(attempt?.signature!==signature||attempt.image!==image)attempt={signature,image,id:root.crypto.randomUUID()};
       payload.requestId=attempt.id;
       const task=new AbortController();request=task;notice(t('replying'));drawControls();
       try{
         const {answer,speechCapability}=await reply(payload,task.signal);
         if(!current()||request!==task)return;
         if(!answer?.text?.trim())throw Error(t('failed'));
-        const turn={prompt,text:answer.text,language:payload.lang,modelKey:selectedModel,webSearched:answer.webSearched===true,references:answer.references,
+        const turn={prompt,text:answer.text,language:payload.lang,modelKey:selectedModel,hasImage:!!payload.image,
+          webSearched:answer.webSearched===true,references:answer.references,
           speechCapability:typeof speechCapability==='string'&&speechCapability.length<=4096?speechCapability:null};
         turns.push(turn);appendTurn(turn,true);
         if(turns.length>12){turns.shift();ui.log.firstElementChild.remove();ui.log.firstElementChild.remove();}
         ui.log.scrollTop=ui.log.scrollHeight;
-        draft='';useWeb=false;useVoice=false;attempt=null;ui.question.value='';notice('');
+        draft='';useWeb=false;useVoice=false;attempt=null;clearImage();ui.question.value='';notice('');
+        request=null;drawControls();
       }catch(error){
         if(current()&&request===task){
           if(root.WFChatWorkCenter?.isFinalProviderError(error?.code))attempt=null;
@@ -308,7 +462,7 @@
     }
     function reset(){
       if(!current()||busy())return;
-      draft='';attempt=null;useWeb=false;useVoice=false;turns.length=0;clearClip();
+      draft='';attempt=null;useWeb=false;useVoice=false;turns.length=0;clearClip();clearImage();
       ui.question.value='';notice('');drawHistory();drawControls();ui.question.focus();
     }
     function copyConversation(){
@@ -331,7 +485,7 @@
     function readReply(turn){
       if(!current())return;
       if(speech?.kind==='device'&&speech.turn===turn){stopSpeech();notice('');drawControls();return;}
-      if(!deviceVoice||turn.language!==locale(language())||request||voiceRequest||recorder||recordAttempt)return;
+      if(!deviceVoice||turn.language!==locale(language())||request||voiceRequest||recorder||recordAttempt||dictation)return;
       const settings=root.WFVoiceLoudness?.markPreferences?.();
       if(settings&&(!settings.speechEnabled||!settings.speechVolume)){notice(t('readMuted'));return;}
       stopSpeech();
@@ -350,7 +504,7 @@
     async function listenTo(turn){
       if(!current()||!speak||!turn.speechCapability)return;
       if(speech?.kind==='mark'&&speech.turn===turn){stopSpeech();notice('');drawControls();return;}
-      if(!online()||provider?.voiceConfigured!==true||request||voiceRequest||recorder||recordAttempt)return;
+      if(!online()||provider?.voiceConfigured!==true||request||voiceRequest||recorder||recordAttempt||dictation)return;
       stopSpeech();
       const task={turn,kind:'mark',controller:new AbortController(),started:false};speech=task;
       notice(t('voicePreparing'));drawControls();
@@ -418,11 +572,9 @@
         if(!current()||voiceRequest!==task||clip!==raw)return;
         const transcript=result?.text?.trim();if(!transcript)throw Error(t('voiceFailed'));
         raw.transcript=result;
-        const combined=[draft.trim(),transcript].filter(Boolean).join('\n');
-        if(combined.length>maxPrompt){notice(t('tooLong'));return;}
-        draft=combined;
+        if(!useTranscript(transcript))return;
         if(offersVoice())useVoice=true;
-        ui.question.value=draft;clearClip();notice(t('transcribed'));ui.question.focus();
+        clearClip();
       }catch(error){if(current()&&voiceRequest===task)notice(error?.message||t('voiceFailed'));}
       finally{if(voiceRequest===task){voiceRequest=null;drawControls();}}
     }
@@ -431,6 +583,7 @@
       if(!doc.hidden)return;
       if(recordAttempt||recorder)notice('');
       recordAttempt=null;
+      stopDictation(true);
       finishRecording(false);
       if(voiceRequest){voiceRequest.abort();voiceRequest=null;notice(t('canceled'));}
       stopSpeech();
@@ -453,14 +606,14 @@
       synthesis?.removeEventListener?.('voiceschanged',refreshDeviceVoice);deviceVoice=null;
       viewport?.removeEventListener('resize',fitKeyboard);viewport?.removeEventListener('scroll',fitKeyboard);
       statusRequest?.abort();statusRequest=null;request?.abort();request=null;voiceRequest?.abort();voiceRequest=null;
-      recordAttempt=null;finishRecording(false);stopSpeech();clearClip();provider=null;models=[];useWeb=false;useVoice=false;
+      recordAttempt=null;stopDictation(true);dictationLanguage=null;dictationSetup=null;finishRecording(false);stopSpeech();clearClip();clearImage();provider=null;models=[];useWeb=false;useVoice=false;
       if(dialog.open)dialog.close();dialog.remove();
       if(opener?.isConnected)opener.focus({preventScroll:true});opener=null;
     }
     function close(){unmount();}
     function fitKeyboard(){
       if(!ui||!viewport)return;
-      const keyboard=doc.activeElement===ui.question&&viewport.scale===1&&root.innerHeight-viewport.height>100;
+      const keyboard=[ui.question,ui.taskInput].includes(doc.activeElement)&&viewport.scale===1&&root.innerHeight-viewport.height>100;
       for(const [property,value] of [['top',viewport.offsetTop],['height',Math.floor(viewport.height)]]){
         if(keyboard)ui.dialog.style.setProperty('--wf-chat-cloud-'+property,`${value}px`);
         else ui.dialog.style.removeProperty('--wf-chat-cloud-'+property);
@@ -493,7 +646,21 @@
         if(icon)suggestion.prepend(icon(shape));
         suggestions.append(suggestion);
       }
-      conversation.append(suggestions,log);
+      const tasksPanel=el('details',null,'wf-chat-cloud-tasks');
+      const taskForm=el('form'),taskInput=el('input'),tasksList=el('ul');
+      taskInput.type='text';taskInput.dir='auto';taskInput.maxLength=160;
+      taskInput.placeholder=t('taskPlaceholder');taskInput.setAttribute('aria-label',t('taskPlaceholder'));
+      const taskAdd=el('button',t('taskAdd'));taskAdd.type='submit';
+      taskForm.append(taskInput,taskAdd);
+      taskForm.addEventListener('submit',event=>{
+        event.preventDefault();
+        const value=taskInput.value.trim();
+        if(!current()||!value||tasks.length>=40)return;
+        tasks.push({text:value,done:false});taskInput.value='';drawTasks();taskInput.focus();
+      });
+      const tasksContent=el('div');tasksContent.append(taskForm,tasksList);
+      tasksPanel.append(el('summary',t('todayTasks')),tasksContent);
+      conversation.append(suggestions,log,tasksPanel);
       const form=el('form',null,'wf-chat-cloud-form');form.addEventListener('submit',ask);
       const modelField=el('label',null,'wf-chat-cloud-model'),modelSelect=el('select');
       modelField.hidden=true;modelField.append(el('span',t('model')),modelSelect);
@@ -518,9 +685,11 @@
       voiceLabel.append(voiceOption,el('span',t('spoken')));voiceField.append(voiceLabel,spokenHint);voiceField.hidden=true;
       voiceOption.addEventListener('change',()=>{useVoice=voiceOption.checked;});
       const voice=el('div',null,'wf-chat-cloud-voice');
-      const start=button(t('record'),startRecording);if(icon)start.prepend(icon('voice'));
-      const finish=button(t('recordStop'),()=>finishRecording(true));if(icon)finish.prepend(icon('stop'));
+      const start=button('',()=>dictationLanguage?startDictation():startRecording());
+      if(icon)start.append(icon('voice'));start.append(el('span',t('record')));
+      const finish=button(t('recordStop'),()=>dictation?stopDictation(false):finishRecording(true));if(icon)finish.prepend(icon('stop'));
       const voiceUnavailable=el('p',t('recordUnavailable'));
+      const setupDictationButton=button(t('enableDictation'),installDictation);
       const preview=el('div',null,'wf-chat-cloud-preview');
       const audio=el('audio');audio.controls=true;audio.preload='metadata';audio.setAttribute('aria-label',t('review'));
       const transcript=button(t('transcribe'),transcribeClip),discard=button(t('discard'),discardClip);
@@ -528,21 +697,36 @@
       transcript.setAttribute('aria-describedby',voiceConsent.id);
       if(icon){transcript.prepend(icon('document'));discard.prepend(icon('close'));}
       const reviewActions=el('div',null,'wf-chat-cloud-actions');reviewActions.append(transcript,discard);
-      preview.append(audio,voiceConsent,reviewActions);voice.append(start,finish,voiceUnavailable,preview);
+      preview.append(audio,voiceConsent,reviewActions);voice.append(voiceUnavailable,setupDictationButton);
+      const markVoiceStatus=el('p',t('markVoiceUnavailable'),'wf-chat-cloud-consent');
+      const settings=el('details',null,'wf-chat-cloud-settings'),settingsBody=el('div');
+      settingsBody.append(modelField,textConsent,webField,voiceField,voice,markVoiceStatus);
+      settings.append(el('summary',t('options')),settingsBody);intro.append(settings);
+      const imageFile=el('input');imageFile.type='file';imageFile.accept='image/jpeg,image/png,image/webp';imageFile.hidden=true;
+      imageFile.addEventListener('change',attachImage);
+      const imagePick=button(t('image'),()=>imageFile.click());
+      const imageReview=el('div',null,'wf-chat-cloud-attachment');
+      const imageRemove=button(t('imageRemove'),()=>{clearImage();drawControls();question.focus();});
+      const imageNote=el('div');imageNote.append(el('strong',t('imageReady')),el('p',t('imageConsent')));
+      imageReview.append(imageNote,imageRemove);
       const actions=el('div',null,'wf-chat-cloud-actions'),slot=el('div',null,'wf-chat-cloud-submit-slot');
       const submit=el('button',t('ask'),'wf-chat-cloud-ask');submit.type='submit';
       const stop=button(t('stop'),stopWaiting),retry=button(t('retry'),checkStatus);
       if(icon){submit.prepend(icon('send'));stop.prepend(icon('stop'));retry.prepend(icon('retry'));}
-      slot.append(submit,stop);actions.append(slot,retry);
+      slot.append(submit,stop);actions.append(start,finish,imagePick,slot,retry);
       const feedback=el('p',null,'wf-chat-cloud-feedback');feedback.setAttribute('role','status');
-      form.append(modelField,label,textConsent,webField,voiceField,voice,actions,feedback);dialog.append(header,intro,conversation,form);
-      ui={dialog,question,submit,stop,web,webField,webHint,log,voice,start,finish,preview,audio,transcript,discard,voiceUnavailable,reset:resetButton,retry,feedback,suggestions,copy,voiceField,voiceOption,modelField,modelSelect,textConsent,voiceConsent};
+      const sendDisclosure=el('p',null,'wf-chat-cloud-consent');
+      form.append(label,preview,imageFile,imageReview,actions,sendDisclosure,feedback);dialog.append(header,intro,conversation,form);
+      ui={dialog,question,submit,stop,web,webField,webHint,log,voice,start,finish,preview,audio,transcript,discard,voiceUnavailable,
+        reset:resetButton,retry,feedback,suggestions,copy,voiceField,voiceOption,modelField,modelSelect,textConsent,voiceConsent,
+        markVoiceStatus,imageFile,imagePick,imageReview,imageRemove,tasksList,taskInput,taskAdd,sendDisclosure,installDictation:setupDictationButton};
       dialog.addEventListener('cancel',event=>{event.preventDefault();close();});
       dialog.addEventListener('close',()=>{if(ui?.dialog===dialog)close();});
       host.append(dialog);dialog.showModal();dismiss.focus({preventScroll:true});
       viewport?.addEventListener('resize',fitKeyboard);viewport?.addEventListener('scroll',fitKeyboard);
-      question.addEventListener('focus',fitKeyboard);question.addEventListener('blur',()=>queueMicrotask(fitKeyboard));
-      drawHistory();synthesis?.addEventListener?.('voiceschanged',refreshDeviceVoice);refreshDeviceVoice();checkStatus();return true;
+      dialog.addEventListener('focusin',fitKeyboard);dialog.addEventListener('focusout',()=>queueMicrotask(fitKeyboard));
+      drawHistory();drawTasks();drawControls();synthesis?.addEventListener?.('voiceschanged',refreshDeviceVoice);
+      refreshDeviceVoice();checkStatus();checkDictation();return true;
     }
     function shortcut(event){
       if(event.defaultPrevented||event.repeat||!event.ctrlKey||event.altKey||event.shiftKey||event.metaKey||event.key.toLowerCase()!=='i'||!allowed())return;
@@ -551,7 +735,7 @@
       else if(open())event.preventDefault();
     }
     function dispose(){
-      if(disposed)return;disposed=true;close();turns.length=0;draft='';attempt=null;
+      if(disposed)return;disposed=true;close();turns.length=0;tasks.length=0;draft='';attempt=null;
       doc.removeEventListener('keydown',shortcut);doc.removeEventListener('visibilitychange',hideRecording);signal?.removeEventListener('abort',dispose);
       root.removeEventListener('online',connectionChanged);root.removeEventListener('offline',connectionChanged);
     }

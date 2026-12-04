@@ -81,6 +81,9 @@
     updateVisibility();
   }
   for (const button of routes) {
+    const artwork = window.WFMarkSectionIcons?.svg?.(button.dataset.quickRoute);
+    const artworkSlot = button.querySelector('.wf-quick-tool-icon');
+    if (artwork && artworkSlot) artworkSlot.innerHTML = artwork;
     button.addEventListener('click', () => {
       const route = button.dataset.quickRoute;
       if (canOpen(route)) window.showPage?.(route);

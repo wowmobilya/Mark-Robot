@@ -74,6 +74,8 @@ test('dashboard alerts replace shortcuts only for an authorized incoming message
   const quickTools=source.match(/<div id="wfHomeQuickTools"[\s\S]*?<\/div>/)[0];
   for(const [width,lang,theme,motion] of [[320,'ar','dark','reduce'],[1366,'en','light','no-preference']]){
     const page=await browser.newPage({viewport:{width,height:800},reducedMotion:motion});page.setDefaultTimeout(8000);
+    await page.route('https://entry.test/assets/mark-section/*.webp',route=>
+      route.fulfill({path:path.join(repo,new URL(route.request().url()).pathname)}));
     await page.route('https://entry.test/',r=>r.fulfill({contentType:'text/html',body:'<!doctype html>'}));await page.goto('https://entry.test/');
     await page.clock.install({time:new Date('2026-12-03T10:00:00Z')});
     await page.setContent('<html lang="'+lang+'" dir="'+(lang==='ar'?'rtl':'ltr')+'" data-theme="'+theme+'" data-wf-account-state="ready"><meta name="viewport" content="width=device-width,initial-scale=1"><body>'+nav+'<main id="mainContent"><section id="page-dashboard" class="page active"><div class="wf-greeting-flip">'+quickTools+'</div></section><section id="page-chat" class="page">Chat</section></main></body></html>');
@@ -114,7 +116,11 @@ test('dashboard alerts replace shortcuts only for an authorized incoming message
         return {poll:async()=>{},notifyInvitation:async()=>{},stop(){}};
       }};
     });
-    for(const file of ['modules/chat/entry.js','home-quick-tools.js','modules/chat/call-ui.js'])await page.addScriptTag({path:path.join(repo,file)});
+    const files=['chat.webp','cad.webp','designer.webp'];
+    const loaded=Promise.all(files.map(name=>page.waitForResponse(response=>
+      response.url()==='https://entry.test/assets/mark-section/'+name&&response.ok())));
+    for(const file of ['mark-section-icons.js','modules/chat/entry.js','home-quick-tools.js','modules/chat/call-ui.js'])await page.addScriptTag({path:path.join(repo,file)});
+    await loaded;
     const tools=page.locator('#wfHomeQuickTools'),chat=tools.locator('#wfMarkChatButton'),cad=tools.locator('[data-quick-route=cad]');
     const alert=tools.locator('.wf-home-tool-alert'),sender=alert.locator('.wf-home-tool-alert-sender'),excerpt=alert.locator('.wf-home-tool-alert-excerpt');
     const show=alert.locator('.wf-home-tool-alert-open'),dismiss=alert.locator('.wf-home-tool-alert-close');
@@ -124,6 +130,8 @@ test('dashboard alerts replace shortcuts only for an authorized incoming message
     for(const [index,shortcut] of [chat,cad,designer].entries()){
       const purpose=purposes[index];
       assert.equal(await shortcut.locator('small').innerText(),purpose);
+      assert.equal(await shortcut.locator('svg.wf-mark-section-art image').getAttribute('href'),
+        'https://entry.test/assets/mark-section/'+files[index]);
       const bounds=await shortcut.boundingBox();assert.ok(bounds.width>=44&&bounds.height>=44,JSON.stringify(bounds));
     }
     assert.equal(await page.evaluate(()=>fixture.requests.length),0);

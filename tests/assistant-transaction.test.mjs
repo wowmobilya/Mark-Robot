@@ -40,7 +40,7 @@ test('a monthly assistant report aggregates every cash group before UI paginatio
   assert.equal(Number(eur.inflow),0);assert.equal(Number(eur.outflow),2);assert.equal(Number(eur.net),-2);assert.equal(eur.entries,'1');
 });
 
-test('the general bot and its audio endpoint share durable private receipts and live permission checks',async(t)=>{
+test('personal questions, photos and audio use isolated inputs, durable receipts and live permission checks',async(t)=>{
   const db=await createProviderTestDatabase();t.after(()=>db.close());
   for(const name of ['finance','chat','assistant'])await db.exec(await readFile(new URL('../supabase/modules/'+name+'.sql',import.meta.url),'utf8'));
   const workspace=randomUUID(),otherWorkspace=randomUUID();
@@ -121,10 +121,17 @@ test('the general bot and its audio endpoint share durable private receipts and 
   assert.equal(sent.length,5);
 
   const receiptOnly=createAssistantProvider({receiptKey:'ad'.repeat(32)});
-  let googleRequests=0,providerFailed=false;
-  const independentBot=createIndependentBot({enabled:true,geminiKey:'fixture-free-key-not-real',receipts:receiptOnly,
-    fetch:async()=>{
-      googleRequests++;
+  const googleRequests=[];
+  let providerFailed=false;
+  const independentBot=createIndependentBot({enabled:true,geminiKey:'fixture-free-key-not-real',receipts:receiptOnly,imageEnabled:true,
+    privateAudioKey:'fixture-private-audio-key',transcribeEnabled:true,
+    fetch:async(url,options)=>{
+      const request=JSON.parse(options.body);googleRequests.push(request);
+      if(url.endsWith('/interactions')){
+        assert.equal(options.headers['x-goog-api-key'],'fixture-private-audio-key');
+        assert.deepEqual(request.input,[{type:'audio',mime_type:'audio/wav',data:voice.audio}]);
+        return Response.json({status:'completed',steps:[{type:'model_output',content:[{type:'text',text:'شلون رتّب وقتي؟'}]}]});
+      }
       if(providerFailed)return new Response(null,{status:429});
       return new Response('data: '+JSON.stringify({candidates:[{finishReason:'STOP',content:{parts:[{text:'Google fixture'}]}}]})+'\n\n',
         {headers:{'Content-Type':'text/event-stream'}});
@@ -136,19 +143,51 @@ test('the general bot and its audio endpoint share durable private receipts and 
   await rejects(ask({...switched,app_state:{screen:'payroll'}}),'INVALID_ASSISTANT_INPUT');
   await rejects(ask({...switched,modelKey:'llama'}),'INVALID_ASSISTANT_INPUT');
   await rejects(ask({...switched,webSearch:true}),'AI_WEB_SEARCH_NOT_CONFIGURED');
-  assert.equal(googleRequests,0);
+  assert.equal(googleRequests.length,0);
   assert.equal((await ask(switched)).answer.text,'Google fixture');
   assert.equal((await ask(switched)).cached,true);
   await rejects(ask({...switched,modelKey:'gemini-flash-lite'}),'IDEMPOTENCY_MISMATCH');
-  assert.equal(googleRequests,1);
+  assert.equal(googleRequests.length,1);
+  const bytes=await readFile(new URL('../assets/cad-materials/veined-veneer.jpg',import.meta.url));
+  const image={mimeType:'image/jpeg',data:bytes.toString('base64')};
+  const photo={...switched,requestId:randomUUID(),message:'Describe this photo',image};
+  const oversizedFrame=Buffer.from(bytes);
+  oversizedFrame.writeUInt16BE(3000,oversizedFrame.indexOf(Buffer.from([0xff,0xc0]))+7);
+  const privateMetadata=Buffer.concat([bytes.subarray(0,2),Buffer.from([0xff,0xe1,0,6,69,120,105,102]),bytes.subarray(2)]);
+  for(const data of ['!','/9j//9k=',oversizedFrame.toString('base64'),privateMetadata.toString('base64')]){
+    await rejects(ask({...photo,image:{...image,data}}),'INVALID_ASSISTANT_INPUT');
+  }
+  await rejects(ask({...photo,image:{...image,ownerId:employee.userId}}),'INVALID_ASSISTANT_INPUT');
+  await rejects(ask({...photo,webSearch:true}),'INVALID_ASSISTANT_INPUT');
+  await rejects(call('botReply',employee,{...draft,requestId:randomUUID(),image}),'INVALID_ASSISTANT_INPUT');
+  await rejects(isolated['assistant.botReply']({actor:guest,body:photo}),'ACCESS_DENIED');
+  assert.equal(googleRequests.length,1);
+  assert.equal((await ask(photo)).cached,false);
+  assert.equal((await ask(photo)).cached,true);
+  await rejects(ask({...photo,image:undefined}),'INVALID_ASSISTANT_INPUT');
+  await rejects(ask({...switched,requestId:photo.requestId,message:photo.message}),'IDEMPOTENCY_MISMATCH');
+  assert.deepEqual(googleRequests[1].contents,[
+    {role:'user',parts:[{text:'earlier example'}]},
+    {role:'user',parts:[{text:photo.message},{inlineData:image}]}
+  ]);
+  assert.deepEqual(Object.keys(googleRequests[1]).sort(),['contents','generationConfig','systemInstruction']);
+  const voiced={...voice,requestId:randomUUID()};
+  const voiceAction=(actor,body)=>isolated['assistant.botTranscribe']({actor,body});
+  await rejects(voiceAction(guest,voiced),'ACCESS_DENIED');
+  await rejects(voiceAction(employee,{...voiced,chatId:randomUUID()}),'INVALID_ASSISTANT_INPUT');
+  assert.deepEqual(await voiceAction(employee,voiced),{requestId:voiced.requestId,text:'شلون رتّب وقتي؟',cached:false});
+  assert.equal((await voiceAction(employee,voiced)).cached,true);
+  assert.equal(googleRequests.length,3);
   const personalStatus=await isolated['assistant.botStatus']({actor:employee});
-  assert.equal(personalStatus.usedToday,4);
+  assert.equal(personalStatus.usedToday,6);
   assert.equal(personalStatus.provider.defaultModelKey,'gemini-flash-lite');
+  assert.equal(personalStatus.provider.imageConfigured,true);
+  assert.equal(personalStatus.provider.transcriptionVendor,'google');
   assert.equal((await moduleRpc('wow_assistant_service','status',employee)).usedToday,0);
   providerFailed=true;
   for(let attempt=0;attempt<3;attempt++)await rejects(ask({...switched,requestId:randomUUID()}),'AI_PROVIDER_UNAVAILABLE');
   await rejects(ask({...switched,requestId:randomUUID()}),'AI_CIRCUIT_OPEN');
-  assert.equal(googleRequests,4);
+  assert.equal(googleRequests.length,6);
   await db.query("update public.wow_accounts set permissions=array['assistant.view','chat.view','products.view'] where id=$1",[employee.userId]);
   const replacement=randomUUID();
   await db.query('insert into auth.sessions(id,user_id) values($1,$2)',[replacement,employee.userId]);

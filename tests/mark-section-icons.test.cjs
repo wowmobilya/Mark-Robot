@@ -1,10 +1,12 @@
 const assert = require('node:assert/strict');
+const { createHash } = require('node:crypto');
 const { readFileSync } = require('node:fs');
 const { resolve } = require('node:path');
 const test = require('node:test');
 const icons = require('../mark-section-icons.js');
 
 const read = file => readFileSync(resolve(__dirname, '..', file), 'utf8');
+const colored = new Map([['cad','cad.webp'], ['mark-designer','designer.webp'], ['chat','chat.webp']]);
 
 test('covers the main route policy, the directory shortcuts, and native Admin destinations', () => {
   const policy = read('accounts-policy.js').match(/const routePermissions = Object\.freeze\(\{([\s\S]*?)\}\);/)[1];
@@ -19,23 +21,31 @@ test('covers the main route policy, the directory shortcuts, and native Admin de
   for (const key of new Set([...policyKeys, ...directoryKeys, ...adminKeys, ...designerKeys])) {
     const inline = icons.svg(key);
     assert.match(inline, /<svg .*aria-hidden="true".*viewBox="0 0 24 24".*stroke-width="1\.75"/, key);
-    assert.doesNotMatch(inline, /<(?:script|style|foreignObject)|\son\w+=|\bhref=/i, key);
+    assert.doesNotMatch(inline, /<(?:script|style|foreignObject)|\son\w+=/i, key);
     const css = icons.mask(key);
     assert.match(css, /^url\("data:image\/svg\+xml,.*"\)$/, key);
     const decoded = decodeURIComponent(css.slice('url("data:image/svg+xml,'.length, -2));
-    const body = inline.slice(inline.indexOf('>') + 1, -6);
-    assert.ok(decoded.endsWith(body.replaceAll('currentColor', 'black') + '</svg>'), key);
+    if (!colored.has(key)) {
+      assert.doesNotMatch(inline, /\bhref=/i, key);
+      const body = inline.slice(inline.indexOf('>') + 1, -6);
+      assert.ok(decoded.endsWith(body.replaceAll('currentColor', 'black') + '</svg>'), key);
+    }
     assert.equal(icons.mask(key), css);
   }
 });
 
-test('preserves the CAD and Designer home art and provides distinct primary destinations', () => {
-  const index = read('index.html');
-  for (const key of ['cad', 'mark-designer']) {
-    const artwork = index.split('data-quick-route="' + key + '"')[1].match(/<svg[^>]*>([\s\S]*?)<\/svg>/)[1];
-    const shape = artwork.replace(/>\s+</g, '><').trim();
-    assert.ok(icons.svg(key).includes(shape), key);
+test('maps the owner’s colored artwork to the correct three sections and retains outline masks', () => {
+  const provenance = JSON.parse(read('assets/mark-section/PROVENANCE.json'));
+  for (const [key,name] of colored) {
+    const file = 'assets/mark-section/' + name;
+    assert.equal(icons.artwork(key), file);
+    assert.ok(icons.svg(key).includes('<image href="' + file + '" width="24" height="24"/>'));
+    const bytes = readFileSync(resolve(__dirname, '..', file));
+    assert.equal(bytes.toString('ascii', 8, 12), 'WEBP');
+    assert.equal(createHash('sha256').update(bytes).digest('hex'), provenance.assets[name].sha256);
+    assert.doesNotMatch(decodeURIComponent(icons.mask(key)), /<image|href=/i);
   }
+  assert.equal(icons.artwork('settings'), null);
   const primary = ['dashboard', 'companies', 'invoices', 'products', 'quick-barcode', 'reports', 'cad', 'mark-designer', 'chat'];
   assert.equal(new Set(primary.map(icons.svg)).size, primary.length);
 });
@@ -44,5 +54,6 @@ test('does not resolve inherited names or unregistered markup', () => {
   for (const reject of ['constructor', '__proto__', 'toString', '<svg onload="x">', '#cad', '', null, 7, ['dashboard']]) {
     assert.equal(icons.svg(reject), null);
     assert.equal(icons.mask(reject), null);
+    assert.equal(icons.artwork(reject), null);
   }
 });

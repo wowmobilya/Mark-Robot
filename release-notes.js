@@ -548,6 +548,17 @@
     ['The dashboard loads drawing tools when you open CAD. You can retry if the first load fails.','تحمّل لوحة التحكم أدوات الرسم عند فتح كاد، ويمكنك إعادة المحاولة إذا انقطع التحميل.','Çizim araçları CAD açıldığında yüklenir. Yükleme başarısız olursa yeniden deneyebilirsiniz.','Les outils de dessin se chargent à l’ouverture de la CAO. Vous pouvez réessayer en cas d’échec.','Инструменты загружаются при открытии CAD. При сбое загрузку можно повторить.']
   ];
   const releases={
+    '460':{
+      main:{
+        intro:['A refreshed personal assistant and new section icons.','واجهة جديدة لمارك الشخصي ورموز جديدة للأقسام.','Yenilenen kişisel asistan ve yeni bölüm simgeleri.','Un assistant personnel repensé et de nouvelles icônes.','Обновлённый личный помощник и новые значки разделов.'],
+        entries:[
+          ['Mark Personal in Chat','مارك الشخصي داخل الشات','Sohbette Mark Kişisel','Mark Personnel dans le chat','Личный Марк в чате'],
+          ['Use a mobile-friendly composer and a session task list separate from work records. Review dictated text before sending it on supported devices.','استخدم حقل كتابة يناسب الهاتف وقائمة مهام للجلسة منفصلة عن سجلات العمل. راجع النص المملى قبل إرساله على الأجهزة المدعومة.','Telefona uygun yazma alanını ve iş kayıtlarından ayrı oturum görevlerini kullanın. Desteklenen cihazlarda dikte metnini göndermeden önce inceleyin.','Utilisez la zone de saisie adaptée au mobile et la liste de tâches de la session, séparée des dossiers de travail. Relisez le texte dicté avant de l’envoyer sur les appareils compatibles.','Используйте удобное поле ввода и список задач текущей сессии, отдельный от рабочих данных. На поддерживаемых устройствах проверьте текст диктовки перед отправкой.'],
+          ['Three section icons','رموز الأقسام الثلاثة','Üç bölüm simgesi','Trois icônes de section','Три значка разделов'],
+          ['Mark Chat uses teal bubbles, Designer uses the copper table, and Mark CAD shows the engineer and a wooden sofa frame.','رمز الشات تركوازي، ورمز Designer بالطاولة النحاسية، ورمز Mark CAD بمارك المهندس وهيكل الكنب الخشبي.','Mark Sohbet turkuaz balonlarla, Designer bakır renkli masayla, Mark CAD ise mühendis ve ahşap kanepe iskeletiyle gösterilir.','Les bulles turquoise identifient Mark Chat, la table cuivrée identifie Designer, et Mark CAD montre Mark ingénieur et une structure de canapé en bois.','Бирюзовые пузыри обозначают чат, медный стол — Designer, а Марк-инженер с деревянным каркасом дивана — Mark CAD.']
+        ]
+      }
+    },
     '459':{
       main:{
         intro:['Open conversations directly and keep the full screen for messages.','افتح المحادثات مباشرة واستخدم كامل الشاشة للرسائل.','Sohbetleri doğrudan açın ve tüm ekranı mesajlara ayırın.','Ouvrez directement les discussions et utilisez tout l’écran pour les messages.','Открывайте список чатов сразу и используйте весь экран для сообщений.'],

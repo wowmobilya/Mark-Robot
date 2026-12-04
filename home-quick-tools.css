@@ -68,6 +68,9 @@
   }
   #wfHomeQuickTools svg {inline-size:18px;block-size:18px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
   #wfHomeQuickTools > button :is(.wf-quick-tool-icon,.wf-chat-entry-icon) > svg:first-child {inline-size:22px;block-size:22px}
+  #wfHomeQuickTools > button :is(.wf-quick-tool-icon,.wf-chat-entry-icon) > svg.wf-mark-section-art:first-child {
+    inline-size:34px;block-size:34px;
+  }
   #wfHomeQuickTools #wfMarkChatButton .wf-chat-entry-badge {inset-block-start:3px;inset-inline-end:5px}
   #wfHomeQuickTools .wf-quick-tool-copy {display:grid;gap:2px;min-inline-size:0}
   #wfHomeQuickTools .wf-quick-tool-copy small {font-size:.68rem;font-weight:550;color:var(--text2,#52647a)}
