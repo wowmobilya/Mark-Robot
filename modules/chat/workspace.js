@@ -161,7 +161,7 @@
     const identity=()=>{if(api.getCacheIdentity)return api.getCacheIdentity()||'';const s=api.getSession?.();return JSON.stringify([s?.currentAccount?.id,s?.workspaceId,s?.sessionVersion,s?.authGeneration]);};
     const mountedIdentity=identity();
     const roomViews=new Map();
-    let restoredView=false,openingRoom=false,initializing=true,roomsLoaded=false,waitingForInbox=false;
+    let restoredView=false,openingRoom=0,initializing=true,roomsLoaded=false,waitingForInbox=false;
     const boundDialogs=new Map();
     let editingMentions=new Map();
     let sheetObserver=null,fitSheet=()=>{},updateComposeAction=()=>{};
@@ -169,9 +169,11 @@
     const staff=()=>{const session=api.getSession?.(),role=session?.currentAccount?.role||session?.role;return !!role&&role!=='customer';};
     let memberLoad=null,memberRoom='';
     let reportedRead='0',reportingRead=null,pendingIncoming=0,unreadStart=null;
-    let restoringComposer=null,reply=null,lostReply=false,contextOrigin=null,editing=null,attached=null,sending=false,recording=null,requestingCapture=false,recordRequest=0,lastTyping=0,draftTimer,searchTimer,expiryTimer,written=false;
+    let restoringComposer=null,enteringRoomDraft=null,reply=null,lostReply=false,contextOrigin=null,editing=null,attached=null,sending=false,recording=null,requestingCapture=false,recordRequest=0,lastTyping=0,draftTimer,searchTimer,expiryTimer,written=false;
     const retrySends=new Map(),durable=new Map(),drafts=new Map(),thumbs=new Map(),previewJobs=new Map(),previewQueue=[],previewTargets=new WeakMap(),ui=C.surface(container,api,()=>language,words),{t,run}=ui;
-    let settingsPanel=null,smartPanel=null,nativeChat=null;
+    let settingsPanel=null,smartPanel=null,workPanel=null,cloudBot=null,nativeChat=null;
+    let workPanelAssistant=false;
+    const workReceipts=new Map(),audioReceipts=new WeakMap();
     let activity=null, activityRoom=null, activityAt=0, activityBusy=false, activityRevision=0;
     let contactProfile=null;
     const presenceWords={ar:['آخر ظهور','إظهار آخر ظهور','نشط في المحادثات','إخفاء آخر ظهور','إظهار آخر ظهور'],en:['Last seen','Show last seen','Active in chats','Hide last seen','Show last seen'],tr:['Son görülme','Son görülmeyi göster','Sohbetlerde aktif','Son görülmeyi gizle','Son görülmeyi göster'],fr:['Vu pour la dernière fois','Afficher la dernière activité','Actif dans les discussions','Masquer la dernière activité','Afficher la dernière activité'],ru:['Последний раз','Показывать время посещения','В сети в чатах','Скрыть время посещения','Показывать время посещения']};
@@ -323,7 +325,7 @@
     let productionDraft=null,stageSerial=0,productionCheck=0;
     const heldCaptions=new Map();
     const production=root.WFChatProduction?.create({api,lang:()=>language,room:()=>room,me:()=>me,roomNow,dialog,t,notice:ui.notice,el,act,stage:descriptor=>{
-      if(!room||!edit()||sending||!room.productionAllowed)return;
+      if(!room||!edit()||sending||restoringComposer===generation||!room.productionAllowed)return;
       beginContext();clearTimeout(draftTimer);productionDraft={...descriptor,key:++stageSerial};attached=null;editing=null;drawComposer();draft.focus();
     }});
     function currentAsset(message){
@@ -374,7 +376,7 @@
     const chatDock=el('nav',null,'wf-chat-dock');
     app.append(chatDock);
     function updateDock(){
-      const current=app.dataset.callHistory==='open'?'calls':(settingsPanel?.isOpen()||smartPanel?.isOpen())?'more':'rooms';
+      const current=app.dataset.callHistory==='open'?'calls':(settingsPanel?.isOpen()||smartPanel?.isOpen()||workPanel?.isOpen())?'more':'rooms';
       for(const b of chatDock.children){
         if(b.dataset.tab===current)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
       }
@@ -385,6 +387,7 @@
         if(id==='calls'&&(!directory||!edit()))continue;
         const item=button('',()=>{
           if(!alive||identity()!==mountedIdentity||!api.can('chat.view'))return;
+          workPanel?.close();
           smartPanel?.close();
           if(id==='calls'){if(!edit())return;settingsPanel?.close();directory?.open();}
           else if(id==='more'){directory?.close();openChatSettings();}
@@ -415,6 +418,7 @@
       if(pinned)feedBox.scrollTop=feedBox.scrollHeight;
     }
     const chatPage=container.closest('#page-chat'),viewport=root.visualViewport;
+    const compactChat=root.matchMedia?.('(max-width:719px), (max-width:950px) and (max-height:500px)');
     const dismissMenus=event=>{for(const group of app.querySelectorAll('.wf-chat-more-tools[open]'))if(!group.contains(event.target))group.open=false;};
     const escapeMenus=event=>{if(event.key!=='Escape')return;const group=app.querySelector('.wf-chat-more-tools[open]');if(group){event.preventDefault();group.open=false;group.querySelector('summary')?.focus();}};
     root.document.addEventListener('pointerdown',dismissMenus);root.document.addEventListener('focusin',dismissMenus);root.document.addEventListener('keydown',escapeMenus);
@@ -442,7 +446,7 @@
     viewport?.addEventListener('resize',fitKeyboard);viewport?.addEventListener('scroll',fitKeyboard);
     app.addEventListener('focusin',fitKeyboard);app.addEventListener('focusout',()=>queueMicrotask(fitKeyboard));
     root.addEventListener('resize',fitDraft);
-    function closeDialogs(){smartPanel?.close();settingsPanel?.close();for(const d of container.querySelectorAll('dialog[open]'))d.close();}
+    function closeDialogs(){cloudBot?.close();workPanel?.close();smartPanel?.close();settingsPanel?.close();for(const d of container.querySelectorAll('dialog[open]'))d.close();}
     function showScreen(value){
       for(const group of app.querySelectorAll('.wf-chat-more-tools[open]'))group.open=false;
       screen=value;app.dataset.screen=screen;(screen==='rooms'?side:main).append(status);
@@ -608,6 +612,11 @@
       heading.append(iconButton('back',t('backToApp'),exitChat,'wf-chat-exit'),caption,controls);sideTools.replaceChildren(heading);
       const tools=moreTools('more',t('chatOptions'),'wf-chat-inbox-options');
       if(nativeChat)tools.menu.prepend(act(t('nativeChat'),()=>nativeChat.resume()));
+      if(canUseWorkCenter())tools.menu.append(act(workTitle(),()=>{tools.summary.focus();openWorkCenter();}));
+      if(canUseCloudBot()){
+        const trigger=iconButton('quick',botTitle(),()=>{trigger.focus({preventScroll:true});openCloudBot();},'wf-chat-cloud-trigger');
+        controls.append(trigger);
+      }
       if(canSeeDeliveries())tools.menu.append(act(deliveryLabel('title'),openSmartMode));
       tools.menu.append(act(t('chatSettings'),()=>openChatSettings()));
       const toggle=act(t(archived?'rooms':'archived'),()=>{archived=!archived;roomsView='';sideHeader();drawRooms();});toggle.setAttribute('aria-pressed',String(archived));tools.menu.append(toggle);
@@ -635,9 +644,22 @@
       }
       sideTools.append(searchBox,filters);
     }
+    const roomRows=new Map();
+    let selectedRoomRow=null;
+    function selectRoomRow(){
+      const next=roomRows.get(room?.id)||null;
+      if(next===selectedRoomRow)return;
+      selectedRoomRow?.classList.remove('active');
+      selectedRoomRow?.setAttribute('aria-current','false');
+      selectedRoomRow=next;
+      next?.classList.add('active');
+      next?.setAttribute('aria-current','page');
+    }
     function drawRooms(){
       const offlineInbox=waitingForInbox&&root.navigator?.onLine===false;
-      const signature=JSON.stringify([!!reportContact?.allowed(),roomsLoaded,waitingForInbox,offlineInbox,rooms,rooms.filter(r=>r.last?.expiresAt&&Date.parse(r.last.expiresAt)<=Date.now()).map(r=>r.id),room?.id,language,archived,roomSearch,roomFilter]);if(roomsView===signature)return;roomsView=signature;roomList.replaceChildren();roomList.setAttribute('aria-busy',String(!roomsLoaded&&!offlineInbox));app.toggleAttribute('data-inbox-loading',!roomsLoaded&&!offlineInbox);
+      const signature=JSON.stringify([!!reportContact?.allowed(),roomsLoaded,waitingForInbox,offlineInbox,rooms,rooms.filter(r=>r.last?.expiresAt&&Date.parse(r.last.expiresAt)<=Date.now()).map(r=>r.id),language,archived,roomSearch,roomFilter]);
+      if(roomsView===signature){selectRoomRow();return;}
+      roomsView=signature;roomRows.clear();selectedRoomRow=null;roomList.replaceChildren();roomList.setAttribute('aria-busy',String(!roomsLoaded&&!offlineInbox));app.toggleAttribute('data-inbox-loading',!roomsLoaded&&!offlineInbox);
       if(!roomsLoaded){
         const loading=el('div',null,'wf-chat-loading');loading.setAttribute('role','status');loading.append(el('span',t(offlineInbox?'offlineInbox':waitingForInbox?'reconnectInbox':'loading')));
         for(let i=0;!offlineInbox&&i<4;i++){const row=el('div',null,'wf-chat-skeleton-row');row.setAttribute('aria-hidden','true');row.append(el('i'),el('b'));loading.append(row);}
@@ -648,10 +670,11 @@
         (roomFilter!=='followUp'||stages.includes(r.followUp))&&(roomFilter!=='unread'||Number(r.unread)>0)&&(roomFilter!=='groups'||['group','team'].includes(r.kind))&&
         [roomName(r),r.peer?.name,r.peer?.username].some(value=>value&&value.toLocaleLowerCase(language).includes(needle)));
       const showReport=reportContact?.allowed()&&!archived&&roomFilter==='allChats'&&reportContact.matches(needle);
+      const today=new Date().toDateString(),clockFormat=new Intl.DateTimeFormat(language,{hour:'2-digit',minute:'2-digit'}),dateFormat=new Intl.DateTimeFormat(language,{month:'short',day:'numeric'});
       let reportPlaced=false;
       if(!matches.length&&!showReport)roomList.append(el('p',t(needle||roomFilter!=='allChats'||archived?'noRoomMatch':'noRooms'),'wf-chat-empty'));
       for(const r of matches){
-        const b=act('',()=>openRoom(r.id),'wf-chat-room'+(room?.id===r.id?' active':''));b.setAttribute('aria-current',room?.id===r.id?'page':'false');addAvatar(b,r);
+        const b=act('',event=>openRoom(r.id,null,event.currentTarget),'wf-chat-room');b.setAttribute('aria-current','false');roomRows.set(r.id,b);addAvatar(b,r);
         const description=el('span',null,'wf-chat-room-label'),last=r.last?.expiresAt&&Date.parse(r.last.expiresAt)<=Date.now()?null:r.last;
         b.dataset.roomId=r.id;b.dataset.unread=String(Number(r.unread)>0);
         const name=el('strong',roomName(r)),preview=el('small',last?.event?t(last.event):last?.text||((last?.attachment||last?.production)?t('attachment'):r.description||roomKind(r)));
@@ -660,13 +683,14 @@
         description.append(nameLine,preview);
         if(staff()&&stages.includes(r.followUp))description.append(el('small',t(r.followUp),'wf-chat-stage'));b.append(description);
         const meta=el('span',null,'wf-chat-room-meta'),when=new Date(last?.at||'');
-        if(Number.isFinite(when.getTime())){const today=when.toDateString()===new Date().toDateString();
-          const clock=el('time',new Intl.DateTimeFormat(language,today?{hour:'2-digit',minute:'2-digit'}:{month:'short',day:'numeric'}).format(when),'wf-chat-room-time');
+        if(Number.isFinite(when.getTime())){
+          const clock=el('time',(when.toDateString()===today?clockFormat:dateFormat).format(when),'wf-chat-room-time');
           clock.dateTime=when.toISOString();meta.append(clock);}
         if(r.unread&&r.last?.mentionedMe){const ping=el('span','@','wf-chat-mention');ping.setAttribute('aria-label',t('mentionedYou'));meta.append(ping);}
         if(r.unread){const count=el('span',String(r.unread),'wf-chat-badge');count.setAttribute('aria-label',r.unread+' '+t('unread'));meta.append(count);}b.append(meta);roomList.append(b);if(showReport&&!reportPlaced&&r.kind==='team'){roomList.append(reportContact.button());reportPlaced=true;}
       }
       if(showReport&&!reportPlaced)roomList.append(reportContact.button());
+      selectRoomRow();
     }
     async function refreshRooms(force=false){
       const seq=++roomSeq;let result;
@@ -718,7 +742,8 @@
       rec.duration=Math.max(0,(rec.pauseStarted||Date.now())-rec.started-rec.pausedDuration)/1000;
       if(rec.device.state!=='inactive')rec.device.stop();for(const track of rec.stream.getTracks())track.stop();recording=null;
     }
-    function leaveRoom(flush=true){
+    function leaveRoom(flush=true,{switching=false,returnFocus=false}={}){
+      const previousRoom=room?.id;
       if(flush)rememberRoom();
       chatLocation?.close();
       for(const d of boundDialogs.keys())d.close();boundDialogs.clear();
@@ -726,31 +751,52 @@
       if(room&&productionDraft){
         if(flush)heldCaptions.set(room.id,{text:draft.value,key:productionDraft.key,settled:productionDraft.settled===true});
         else heldCaptions.delete(room.id);
-      }else if(flush&&room&&written&&plainComposer()&&!sending)saveDraft(room.id,draft.value);
-      clearTimer();stopRecord();targeting=null;reportedRead='0';reportingRead=null;pendingIncoming=0;unreadStart=null;generation++;feedSeq++;room=null;feed=null;members=[];memberRoom='';memberLoad=null;before=null;stack=[];filter='';query='';lastFeed='';written=false;
-      callUI?.selectRoom?.(null)?.catch?.(()=>{});selected.clear();reply=null;lostReply=false;contextOrigin=null;editing=null;attached=null;productionDraft=null;draft.value='';mentions.replaceChildren();head.replaceChildren();browse.replaceChildren();selection.replaceChildren();feedBox.replaceChildren(el('p',t('choose'),'wf-collab-empty'));
-      feedBox.style.removeProperty('background-image');feedBox.dataset.wallpaper='plain';delete feedBox.dataset.markPaper;pagingView='';paging.replaceChildren();composer.hidden=true;status.textContent='';showScreen('rooms');drawRooms();
+      }else if(flush&&room&&written&&plainComposer()&&!sending&&restoringComposer!==generation)saveDraft(room.id,draft.value);
+      clearTimer();stopRecord();targeting=null;openingRoom=0;restoringComposer=null;enteringRoomDraft=null;reportedRead='0';reportingRead=null;pendingIncoming=0;unreadStart=null;generation++;feedSeq++;room=null;feed=null;members=[];memberRoom='';memberLoad=null;before=null;stack=[];filter='';query='';lastFeed='';written=false;
+      callUI?.selectRoom?.(null)?.catch?.(()=>{});selected.clear();reply=null;lostReply=false;contextOrigin=null;editing=null;attached=null;productionDraft=null;draft.value='';mentions.replaceChildren();head.replaceChildren();browse.replaceChildren();selection.replaceChildren();
+      if(switching)feedBox.replaceChildren();else feedBox.replaceChildren(el('p',t('choose'),'wf-collab-empty'));
+      feedBox.style.removeProperty('background-image');feedBox.dataset.wallpaper='plain';delete feedBox.dataset.markPaper;pagingView='';paging.replaceChildren();composer.hidden=true;status.textContent='';
+      if(!switching){
+        app.toggleAttribute('data-room-return',!!previousRoom&&flush);
+        showScreen('rooms');drawRooms();
+        if(returnFocus&&compactChat?.matches)(roomRows.get(previousRoom)||sideTools.querySelector('input[type=search]'))?.focus({preventScroll:true});
+      }
     }
-    async function openRoom(id,target){
+    async function openRoom(id,target,opener){
+      if(room?.id!==id)workPanel?.close();
+      if(!alive||identity()!==mountedIdentity||!api.can('chat.view'))return;
       const next=rooms.find(r=>r.id===id);if(!next){status.textContent=t('denied');return;}
-      leaveRoom();room=next;voiceNotes?.sync([],id);drawNotice();const current=++generation;restoringComposer=api.localComposer&&edit()?current:null;showScreen('room');draft.value=drafts.get(id)||'';written=drafts.has(id);
+      if(!target&&roomNow(id)&&(feed||openingRoom))return;
+      const focusBack=compactChat?.matches&&opener===root.document.activeElement;
+      leaveRoom(true,{switching:true});room=next;voiceNotes?.sync([],id);drawNotice();
+      const current=++generation;openingRoom=current;restoringComposer=api.localComposer&&edit()?current:null;
+      app.removeAttribute('data-room-return');showScreen('room');draft.value=drafts.get(id)||'';written=drafts.has(id);
       const held=heldCaptions.get(id);
       if(held){heldCaptions.delete(id);productionDraft={blocked:true,key:held.key,settled:held.settled};draft.value=held.text;written=true;}
       const anchored=typeof target==='string'&&/^[1-9]\d{0,18}$/.test(target)&&BigInt(target)<=9223372036854775807n;
       const saved=!anchored&&roomViews.get(id);
       if(saved){before=saved.before;query=saved.query;filter=saved.filter;stack=[...saved.stack];members=saved.members||[];if(before&&saved.until)pageCeilings.set(id+':'+before,saved.until);}
-      drawRoomHead();drawComposer();drawRooms();activityAt=0;refreshActivity(true);status.textContent=t('loading');
+      drawRoomHead(true);drawComposer();drawRooms();activityAt=0;refreshActivity(true);status.textContent=t('loading');
+      if(focusBack)head.querySelector('.wf-chat-back')?.focus({preventScroll:true});
       targeting=anchored?current:null;
+      // Reading a timeline does not depend on unlocking or reconciling the draft.
+      restoreComposer(id,current,true).finally(()=>{
+        if(restoringComposer!==current)return;
+        restoringComposer=null;
+        if(!roomNow(id)||current!==generation)return;
+        const pending=enteringRoomDraft;enteringRoomDraft=null;
+        if(pending)reconcileFeedDraft(id,pending.result,pending.verified,pending.first);
+        drawComposer();
+      }).catch(error=>{if(current===generation&&roomNow(id))actionStatus(error);});
       try{
-        const initialRequest=feedSeq;
-        const [preview]=await Promise.all([saved?.feed||api.readCached?.('chat.feed',feedQuery()),restoreComposer(id,current,true).finally(()=>{
-          if(restoringComposer===current){restoringComposer=null;if(roomNow(id)&&generation===current)drawComposer();}
-        })]);
+        const initialRequest=feedSeq,params=feedQuery(),request=req('feed',params);
+        const noPreview=request.then(()=>null,()=>null);
+        const preview=saved?.feed||(api.readCached&&await Promise.race([noPreview,Promise.resolve().then(()=>api.readCached('chat.feed',params)).catch(()=>null)]));
         if(current!==generation||!roomNow(id))return;
         if(initialRequest!==feedSeq)return;
         if(preview){await loadFeed(true,asPreview(preview));if(current!==generation||feedSeq!==initialRequest+1)return;restoreReading(saved);}
         if(preview)callUI?.selectRoom?.(next)?.catch?.(()=>{});
-        await loadFeed(!feed);
+        await loadFeed(!feed,null,false,request);
         if(!preview&&current===generation&&roomNow(id))callUI?.selectRoom?.(next)?.catch?.(()=>{});
         if(!anchored||current!==generation)return;
         const find=()=>Array.from(feedBox.querySelectorAll('[data-msg]')).find(row=>row.dataset.msg===target);
@@ -761,7 +807,10 @@
         }
         row?.scrollIntoView({block:'center'});if(row)row.dataset.noticeTarget='true';
       }catch(error){if(current===generation)actionStatus(error);}
-      finally{if(targeting===current){targeting=null;acknowledgeVisible();}}
+      finally{
+        if(openingRoom===current)openingRoom=0;
+        if(targeting===current){targeting=null;acknowledgeVisible();}
+      }
     }
     function openContactProfile(){
       const candidate=room,peer=candidate?.peer;
@@ -800,10 +849,13 @@
       status.textContent=room.peer.status||'';status.parentElement.hidden=!status.textContent.trim();
       seen.textContent=activityLabel();seen.parentElement.hidden=!seen.textContent;
     }
-    function drawRoomHead(){
+    function drawRoomHead(navigating=false){
       if(!room)return;
       const hadContactFocus=head.querySelector('.wf-chat-contact-trigger')===root.document.activeElement;
-      head.replaceChildren();head.append(iconButton('back',t('back'),()=>{leaveRoom();},'wf-chat-back'));
+      const hadBackFocus=head.querySelector('.wf-chat-back')===root.document.activeElement;
+      const back=iconButton('back',t('back'),()=>leaveRoom(true,{returnFocus:true}),'wf-chat-back');
+      head.replaceChildren();head.append(back);
+      if(hadBackFocus)back.focus({preventScroll:true});
       const canOpenProfile=room.kind==='direct'&&room.peer?.id;
       const titleBox=canOpenProfile?button(null,openContactProfile,'wf-chat-room-title wf-chat-contact-trigger'):el('div',null,'wf-chat-room-title');
       if(canOpenProfile){
@@ -811,6 +863,7 @@
         titleBox.setAttribute('aria-label',t('openContactProfile').replace('{name}',()=>roomName(room)));
       }
       addAvatar(titleBox,room);
+      if(navigating)titleBox.firstElementChild?.setAttribute('data-room-entry','');
       const titleText=el(canOpenProfile?'span':'div',null,'wf-chat-room-title-text'),name=el(canOpenProfile?'span':'h3',roomName(room),'wf-chat-room-title-name');
       name.dir='auto';name.title=roomName(room);
       const nameLine=el('span',null,'wf-chat-company-name');nameLine.append(name);setCompanyBadge(nameLine,room);nameLine.append(indicators);
@@ -821,6 +874,8 @@
       if(calls)head.append(calls);
       const tools=moreTools('more',t('chatOptions'));
       tools.menu.append(act(t('members'),membersDialog),act(t('chatSettings'),()=>openChatSettings()),act(t('settings'),()=>openChatSettings('chats')),act(t('top'),()=>{feedBox.scrollTop=0;}));browse.replaceChildren();
+      if(canUseWorkCenter())tools.menu.prepend(act(workTitle(),()=>{tools.summary.focus();openWorkCenter();}));
+      if(canUseCloudBot())tools.menu.append(act(botTitle(),()=>{tools.summary.focus();openCloudBot();}));
       if(canManageRoom())tools.menu.prepend(act(manageRoomLabel(),manageDialog));
       const alerts=calls?.querySelector('[data-call-alerts]');if(alerts){alerts.append(el('span',t('callNotifications')));tools.menu.append(alerts);}
       browse.hidden=!(filter||query);
@@ -851,10 +906,10 @@
       const h=await req('asset',{roomId:id,purpose:'wallpaper'});if(!roomNow(id)||feed?.prefs?.wallpaperAsset!==key)return;
       const url=C.authorizedUrl(h.url);thumbs.set(key,{url,until:Date.parse(h.expiresAt)});feedBox.style.backgroundImage='url("'+url+'")';
     }
-    async function loadFeed(first=false,preview=null,force=false){
+    async function loadFeed(first=false,preview=null,force=false,request=null){
       if(!room)return;const id=room.id,seq=++feedSeq,params=feedQuery(),key=JSON.stringify(params);
       let result;
-      try{result=preview||await req('feed',params,force?{refresh:true}:undefined);}
+      try{result=preview||await (request||req('feed',params,force?{refresh:true}:undefined));}
       catch(error){if(!roomNow(id)||seq!==feedSeq)return;throw error;}
       if(!roomNow(id)||seq!==feedSeq)return;
       if(feed&&key===displayedQuery&&result._sync?.source==='device'&&Date.parse(result._sync.cachedAt)<Date.parse(feed._sync?.cachedAt)){
@@ -872,7 +927,6 @@
       }
       if(first&&result._sync?.stale&&!preview)await pendingOutbox;
       if(!roomNow(id)||seq!==feedSeq)return;
-      const pendingDraft=[...durable.values()].some(item=>item.roomId===id&&!['chat.forward','chat.poll'].includes(item.action));
       const attempt=retrySends.get(id);
       if(verified&&attempt?.stageKey&&result.messages.some(m=>m.authorId===me.id&&m.roomId===id&&m.requestId===attempt.requestId)){
         // The posted message also confirms an order whose original response was lost.
@@ -898,25 +952,7 @@
           drawComposer();
         }
       }
-      const checkpoint=composers.get(id)?.row?.value,revision=result.prefs.draftRevision??null;
-      const sentFloor=checkpoint?.kind==='sent'&&(!verified||revision!==null&&!H.after(revision,checkpoint.revision)&&!!result.prefs.draft);
-      if(!pendingDraft&&!sentFloor&&!composers.get(id)?.conflict&&plainComposer()&&!draftWrites.has(id)&&(verified||first)&&!H.after(draftBases.get(id),result.prefs.draftRevision)){
-        const remote=result.prefs.draft||'',remoteMentions=result.prefs.draftMentions||[];
-        const selected=mentionData(draftMentions.get(id),draft.value).mentionTargets||[];
-        const matches=draft.value===remote&&sameMentions(selected,remoteMentions);
-        if(!written&&!drafts.has(id)&&(!sending||!draftBases.has(id))){
-          useServerDraft(id,result.prefs);
-          if(verified&&checkpoint&&checkpoint.kind!=='edit'&&(checkpoint.kind==='sent'||checkpoint.revision!==revision))checkpointServer(id,result.prefs);
-        }else if(!sending&&(matches||!draftBases.has(id)||draftBases.get(id)!==revision)){
-          if(matches){
-            draftBases.set(id,revision);if(draftConflicts.delete(id))drawComposer();
-            if(verified&&checkpoint?.kind==='edit'){useServerDraft(id,result.prefs);checkpointServer(id,result.prefs);}
-          }
-          else if(verified){draftConflicts.add(id);drawComposer();}
-        }else if(verified&&!sending&&checkpoint?.kind==='edit'&&checkpoint.revision===revision&&!matches&&!draftConflicts.has(id)){
-          saveDraft(id,draft.value);
-        }
-      }
+      reconcileFeedDraft(id,result,verified,first);
       if(first&&Number(room.unread)>0){
         unreadStart=result.messages.find(m=>m.authorId!==me.id&&H.after(m.id,result.prefs.readId)&&(!m.expiresAt||Date.parse(m.expiresAt)>Date.now()))?.id||null;
       }
@@ -942,6 +978,32 @@
       if(durable.size)pendingStatus();
       else status.textContent='';wallpaper(id,result.prefs).catch(()=>{});
       acknowledgeVisible();
+    }
+    function reconcileFeedDraft(id,result,verified,first){
+      if(restoringComposer===generation){
+        enteringRoomDraft={result,verified,first:first||!!enteringRoomDraft?.first};
+        return;
+      }
+      const pendingDraft=[...durable.values()].some(item=>item.roomId===id&&!['chat.forward','chat.poll'].includes(item.action));
+      const checkpoint=composers.get(id)?.row?.value,revision=result.prefs.draftRevision??null;
+      const sentFloor=checkpoint?.kind==='sent'&&(!verified||revision!==null&&!H.after(revision,checkpoint.revision)&&!!result.prefs.draft);
+      if(!pendingDraft&&!sentFloor&&!composers.get(id)?.conflict&&plainComposer()&&!draftWrites.has(id)&&(verified||first)&&!H.after(draftBases.get(id),result.prefs.draftRevision)){
+        const remote=result.prefs.draft||'',remoteMentions=result.prefs.draftMentions||[];
+        const selected=mentionData(draftMentions.get(id),draft.value).mentionTargets||[];
+        const matches=draft.value===remote&&sameMentions(selected,remoteMentions);
+        if(!written&&!drafts.has(id)&&(!sending||!draftBases.has(id))){
+          useServerDraft(id,result.prefs);
+          if(verified&&checkpoint&&checkpoint.kind!=='edit'&&(checkpoint.kind==='sent'||checkpoint.revision!==revision))checkpointServer(id,result.prefs);
+        }else if(!sending&&(matches||!draftBases.has(id)||draftBases.get(id)!==revision)){
+          if(matches){
+            draftBases.set(id,revision);if(draftConflicts.delete(id))drawComposer();
+            if(verified&&checkpoint?.kind==='edit'){useServerDraft(id,result.prefs);checkpointServer(id,result.prefs);}
+          }
+          else if(verified){draftConflicts.add(id);drawComposer();}
+        }else if(verified&&!sending&&checkpoint?.kind==='edit'&&checkpoint.revision===revision&&!matches&&!draftConflicts.has(id)){
+          saveDraft(id,draft.value);
+        }
+      }
     }
     function scheduleExpiry(){
       clearTimeout(expiryTimer);
@@ -1072,12 +1134,12 @@
     }
     function quote(m){return m.production?t('attachment'):(m.text||m.asset?.name||t('attachment'));}
     function setReply(ref,focus=true){
-      const m=currentMessage(ref);if(!edit()||!m)return;
+      const m=currentMessage(ref);if(!edit()||!m||restoringComposer===generation)return;
       beginContext();if(editing)draft.value=drafts.get(room.id)||'';
       editing=null;lostReply=false;reply=reference(m);drawComposer();if(focus)draft.focus();
     }
     function setEdit(ref){
-      const m=currentMessage(ref);if(productionDraft||!m||!canEditMessage(m)||m.production)return;
+      const m=currentMessage(ref);if(productionDraft||!m||!canEditMessage(m)||m.production||restoringComposer===generation)return;
       beginContext();editingMentions.clear();
       if(plainComposer())drafts.set(room.id,draft.value);
       editing=reference(m);reply=null;lostReply=false;attached=null;draft.value=m.text;drawComposer();draft.focus();
@@ -1442,6 +1504,73 @@
       return {box,setName(value){const name=H.avatarName(value,username);fallback.textContent=name;frame.title=name;frame.setAttribute('aria-label',name);frame.dataset.avatarTone=String(H.avatarTone(name));frame.dataset.avatarSize=H.avatarNameSize(name);},
         id:async(purpose,id)=>control.files?.[0]?(await uploadFile(purpose,await compactProfilePhoto(control.files[0]),id)).id:reset.checked?null:current};
     }
+    function canUseWorkCenter(){
+      return alive&&!!mountedIdentity&&identity()===mountedIdentity&&staff()&&api.getSession?.()?.authenticated===true&&
+        !api.isRevalidating?.()&&api.can('chat.view')&&!!root.WFChatWorkCenter&&!!root.WFChatWorkCenterView&&!!root.WFChatSettings;
+    }
+    function canUseCloudBot(){
+      return canUseWorkCenter()&&api.can('assistant.view')&&!!root.WFChatCloudBotView;
+    }
+    const workTitle=()=>root.WFChatWorkCenterView.text('title',language);
+    const botTitle=()=>root.WFChatCloudBotView.text('title',language);
+    async function assistantRequest(action,payload,signal){
+      try{return await api.request(action,payload,{signal});}
+      catch(error){
+        const core=root.WFAssistantCore;
+        const code=error?.code||error?.message;
+        const explanation=core?.t(core.errorKey(code),language);
+        throw Object.assign(Error(explanation||t('network')),{code});
+      }
+    }
+    function openWorkCenter(){
+      if(!canUseWorkCenter())return;
+      cloudBot?.close();workPanel?.dispose();directory?.close();settingsPanel?.close();smartPanel?.close();
+      const selected=room?.id,scopeName=room?roomName(room):'';
+      workPanelAssistant=api.can('assistant.view');
+      const allowed=()=>canUseWorkCenter()&&(!selected||roomNow(selected));
+      workPanel=root.WFChatSettings.create({
+        host:app,covered:[side,main],title:workTitle,back:()=>t('back'),icon:glyph,
+        renderHome:host=>{
+          const lifecycle=new AbortController();
+          const source=root.WFChatWorkCenter.createSource({
+            roomId:selected,lang:()=>language,request:assistantRequest,
+            allowed:()=>allowed()&&api.can('assistant.view'),signal:lifecycle.signal,receipts:workReceipts
+          });
+          const dispose=root.WFChatWorkCenterView.render(host,{
+            lang:()=>language,signal:lifecycle.signal,roomName:scopeName,icon:glyph,allowed,
+            actions:root.WFChatWorkCenter.actions,load:source.load,analyze:source.analyze,invalidate:source.invalidate,
+            prepare:id=>root.WFChatWorkCenter.prepare(id,language),
+            openSource:ref=>{
+              const target=source.reference(ref);
+              if(!target||!allowed())return;
+              workPanel.close();openRoom(selected,target).catch(actionStatus);
+            }
+          });
+          return ()=>{lifecycle.abort();source.invalidate();dispose?.();};
+        }
+      });
+      workPanel.open();
+    }
+    function createCloudBot(){
+      return root.WFChatCloudBotView?.create({
+        host:app,language:()=>language,
+        allowed:()=>canUseCloudBot()&&!recording&&!requestingCapture&&!callUI?.hasActiveCall?.(),
+        signal:ui.signal,icon:glyph,
+        status:signal=>assistantRequest('assistant.botStatus',{},signal),
+        reply:(payload,signal)=>assistantRequest('assistant.botReply',payload,signal),
+        transcribe:root.WFChatCloudAudio?.supported()&&(async(blob,signal)=>{
+          const audio=await root.WFChatCloudAudio.encode(blob,signal);
+          const requestId=audioReceipts.get(blob)||root.crypto.randomUUID();
+          audioReceipts.set(blob,requestId);
+          try{return await assistantRequest('assistant.botTranscribe',{requestId,lang:language,audio},signal);}
+          catch(error){
+            if(root.WFChatWorkCenter.isFinalProviderError(error.code))audioReceipts.delete(blob);
+            throw error;
+          }
+        })
+      });
+    }
+    function openCloudBot(){if(canUseCloudBot())cloudBot?.open();}
     function canSeeDeliveries(){
       return alive&&!!mountedIdentity&&identity()===mountedIdentity&&staff()&&api.getSession?.()?.authenticated===true&&
         !api.isRevalidating?.()&&api.can('chat.view')&&api.can('invoices.view')&&!!root.WFOperations&&!!root.WFChatDelivery&&!!root.WFChatSettings;
@@ -1450,6 +1579,7 @@
     function openSmartMode(){
       if(!canSeeDeliveries())return;
       directory?.close();
+      workPanel?.close();cloudBot?.close();
       settingsPanel?.close();
       smartPanel ||= root.WFChatSettings.create({
         host:app,covered:[side,main],title:()=>deliveryLabel('title'),back:()=>t('back'),icon:glyph,signal:ui.signal,
@@ -1467,11 +1597,13 @@
         if(section==='profile')profileDialog();else if(section==='notifications')feedbackDialog();
         else if(section==='storage')chatPage?.querySelector('.wf-module-sync-trigger')?.click();else settingsDialog();return;
       }
-      smartPanel?.close();stopRecord(true);if(room)drawComposer();
+      smartPanel?.close();workPanel?.close();cloudBot?.close();stopRecord(true);if(room)drawComposer();
       settingsPanel ||= root.WFChatSettings.create({host:app,covered:[side,main],title:()=>t('chatSettings'),back:()=>t('back'),icon:glyph,signal:ui.signal,
         groups:()=>[
           {title:t('settingsAccount'),items:[edit()&&{id:'profile',title:me?.name||me?.username||t('profile'),description:t('profile'),icon:'profile',onSelect:profileDialog}]},
           {title:t('chatSettings'),items:[
+            canUseWorkCenter()&&{id:'work-center',title:workTitle(),icon:'order',onSelect:openWorkCenter},
+            canUseCloudBot()&&{id:'daily-life',title:botTitle(),icon:'quick',onSelect:openCloudBot},
             canSeeDeliveries()&&{id:'smart',title:deliveryLabel('title'),description:deliveryLabel('deliveries'),icon:'folder',onSelect:openSmartMode},
             {id:'privacy',title:activityCopy()[1],icon:'profile',onSelect:activitySettings},
             {id:'chats',title:t('settingsChats'),description:t('settingsChatHint'),icon:'direct',onSelect:chatPreferences},
@@ -1994,7 +2126,8 @@
       reconcileTargets();
       if(recording)composer.dataset.recording=recording.kind;else delete composer.dataset.recording;
       composer.toggleAttribute('data-capture-pending',requestingCapture);
-      composer.hidden=!room||!edit();if(composer.hidden){draftInfo.replaceChildren();mentions.replaceChildren();return;}draft.placeholder=t('messageField');draft.setAttribute('aria-label',t('write'));draft.disabled=sending||restoringComposer===generation;
+      composer.inert=restoringComposer===generation;
+      composer.hidden=!room||!edit();if(composer.hidden){draftInfo.replaceChildren();mentions.replaceChildren();return;}draft.placeholder=t('messageField');draft.setAttribute('aria-label',t('write'));draft.disabled=sending||composer.inert;
       const heldMic=micGesture?.held();
       draft.hidden=!!(recording||heldMic);
       const localAudio=attached&&!attached.nativeId&&attached.file.type.startsWith('audio/');
@@ -2397,10 +2530,10 @@
       scrubInbox();drawNotice();drawRooms();
     }
     async function poll(){
-      if(polling||initializing||openingRoom||!alive||root.document.hidden||api.isRevalidating?.())return;polling=true;
+      if(polling||initializing||!alive||root.document.hidden||api.isRevalidating?.())return;polling=true;
       try{
         if(!me||!roomsLoaded){await init();return;}
-        refreshActivity();await refreshRooms();await loadFeed();
+        refreshActivity();await refreshRooms();if(!openingRoom)await loadFeed();
         refreshProduction(root.navigator.onLine!==false&&!api.getConnection?.()?.offlineVerified&&!feed?._sync?.stale);
         pendingStatus();
       }catch(e){refreshProduction(false);actionStatus(e);}finally{polling=false;}
@@ -2419,9 +2552,7 @@
       roomFilter=saved.roomFilter||'allChats';roomSearch=saved.roomSearch||'';archived=!!saved.archived;
       sideHeader();drawRooms();roomList.scrollTop=saved.listScroll||0;
       const requested=params.ownerSupport?rooms.find(r=>r.kind==='direct'&&r.peer?.owner)?.id:params.roomId||saved.roomId;
-      if(requested&&available.has(requested)){
-        openingRoom=true;openRoom(requested,params.messageId).finally(()=>{openingRoom=false;});
-      }
+      if(requested&&available.has(requested))openRoom(requested,params.messageId);
       return true;
     }
     async function restoreDeviceView(){
@@ -2468,6 +2599,8 @@
     const rightsChanged=()=>{
       reportContact?.check();
       if(smartPanel?.isOpen()&&!canSeeDeliveries())smartPanel.close();
+      if(workPanel?.isOpen()&&(!canUseWorkCenter()||workPanelAssistant!==api.can('assistant.view')))workPanel.close();
+      if(cloudBot?.isOpen()&&!canUseCloudBot())cloudBot.close();
       if(!alive||api.isRevalidating?.())return;directory?.checkAccess();
       if(identity()!==mountedIdentity||!api.can('chat.view')){actionStatus({code:'SESSION_REVOKED',status:401});return;}
       if(room&&!roomNow(room.id)){actionStatus({code:'ACCESS_DENIED'});return;}
@@ -2481,8 +2614,9 @@
     const stopCapture=()=>{if(recording||requestingCapture){stopRecord();drawComposer();}};
     const blurMic=()=>{if(micGesture?.held())stopCapture();else micGesture?.clear();};
     root.addEventListener('blur',blurMic);
-    const conceal=()=>{reportContact?.close();micGesture?.clear();stopCapture();offlineProduction();};
+    const conceal=()=>{reportContact?.close();workPanel?.close();cloudBot?.close();micGesture?.clear();stopCapture();offlineProduction();};
     const resume=()=>{if(root.document.hidden)conceal();else poll();};
+    let outboxReady=!api.listOutbox;
     const pendingOutbox=api.listOutbox?.().then(async rows=>{
       if(!alive)return;
       await Promise.all(rows.filter(item=>item.requestId&&['chat.send','chat.sendFile','chat.forward'].includes(item.action)&&item.status==='pending').map(async item=>{
@@ -2494,7 +2628,7 @@
         }
       }));
       if(alive){pendingStatus();if(feed&&roomNow(room?.id))redrawTimeline();}
-    }).catch(()=>{});
+    }).then(()=>{outboxReady=true;}).catch(()=>{});
     const offReceipts=api.subscribeReceipts?.(receipt=>{
       if(!alive||!receipt?.requestId||!['chat.send','chat.sendFile','chat.forward'].includes(receipt.action))return;
       if(receipt.status==='posted'){
@@ -2510,25 +2644,35 @@
       checking:()=>api.isRevalidating?.()===true,loadingText:()=>t(waitingForInbox?'reconnectInbox':'loading'),
       canShowShell:()=>alive&&!!mountedIdentity&&identity()===mountedIdentity&&api.getSession?.()?.authenticated&&api.can('chat.view'),
       authorized:()=>alive&&!!mountedIdentity&&identity()===mountedIdentity&&api.getSession?.()?.authenticated&&me?.id===api.getSession().userId&&api.can('chat.view'),
-      covered:()=>!!(callUI?.hasActiveCall?.()||settingsPanel?.isOpen()||smartPanel?.isOpen()||app.dataset.callHistory==='open'||attached||editing||lostReply||productionDraft||requestingCapture||recording),
+      covered:()=>!!(callUI?.hasActiveCall?.()||settingsPanel?.isOpen()||smartPanel?.isOpen()||workPanel?.isOpen()||cloudBot?.isOpen()||app.dataset.callHistory==='open'||attached||editing||lostReply||productionDraft||requestingCapture||recording),
       message:id=>currentMessage({roomId:room?.id,id}),emoji:value=>H.reactions.includes(value),
       react:(m,emoji)=>react(reference(m),emoji),reply:m=>setReply(reference(m),false),cancelReply:clearComposeAction,
       quote:()=>{const m=currentMessage(reply);return m?{id:m.id,title:m.author,text:quote(m).slice(0,300)}:null;},
-      seen:ids=>acknowledgeVisible(ids),canEdit:edit,
+      seen:ids=>acknowledgeVisible(ids),canEdit:edit,draftReady:()=>restoringComposer!==generation,
       canCompose:()=>!!feed&&edit()&&!editing&&!attached&&!productionDraft&&!lostReply&&!draft.disabled&&!draftConflicts.has(room?.id),
       calls:()=>directory?.open(),more:()=>{const menu=(room?head:sideTools).querySelector('.wf-chat-more-tools');if(menu)menu.open=true;}});
+    cloudBot=createCloudBot();
     sideHeader();leaveRoom(false);restoreView(initialState);init().catch(actionStatus);
     let lastConnection=String(root.navigator.onLine);
     const unsubscribe=api.subscribeConnection?.(state=>{const marker=String(state?.online??state?.connection??state?.status??root.navigator.onLine);
       if(marker!==lastConnection){lastConnection=marker;if(alive&&me){if(state?.online===false)offlineProduction();poll();}}});
     const clock=setInterval(poll,4400);root.addEventListener('online',resume);root.addEventListener('offline',offlineProduction);root.addEventListener('pagehide',conceal);root.document.addEventListener('visibilitychange',resume);
-    return {captureViewState,canSuspend:()=>!!(detachCalls||!callUI?.hasActiveCall?.())&&!!api.getCacheIdentity&&!!root.WFModuleTransport?.projection&&!recording&&!requestingCapture&&!attached&&!productionDraft&&!sending&&!editing&&!textCommands.size&&!uncertainText(),
-      dispose(){alive=false;dockObserver.disconnect();nativeChat?.dispose();for(const event of rightsEvents)root.removeEventListener(event,rightsChanged);boundDialogs.clear();unsubscribe?.();offReceipts?.();generation++;clearInterval(clock);clearTimer();stopRecord();root.removeEventListener('online',resume);root.removeEventListener('offline',offlineProduction);root.removeEventListener('pagehide',conceal);root.document.removeEventListener('visibilitychange',resume);
+    function canAutoUpdateInbox(){
+      return alive&&!!me&&!!mountedIdentity&&identity()===mountedIdentity&&api.getSession?.()?.authenticated===true&&
+        api.can('chat.view')&&!api.isRevalidating?.()&&screen==='rooms'&&!room&&roomsLoaded&&outboxReady&&
+        !initializing&&!openingRoom&&!written&&!drafts.size&&!draftWrites.size&&!draftFlights.size&&!draftConflicts.size&&
+        !heldCaptions.size&&!textCommands.size&&!uncertainText()&&!durable.size&&!sending&&!editing&&!attached&&!productionDraft&&
+        !recording&&!requestingCapture&&!restoringComposer&&!callUI?.hasActiveCall?.()&&
+        !settingsPanel?.isOpen()&&!smartPanel?.isOpen()&&!workPanel?.isOpen()&&!cloudBot?.isOpen()&&
+        app.dataset.callHistory!=='open'&&!app.querySelector('.wf-chat-more-tools[open],dialog[open]');
+    }
+    return {captureViewState,canAutoUpdateInbox,canSuspend:()=>!!(detachCalls||!callUI?.hasActiveCall?.())&&!!api.getCacheIdentity&&!!root.WFModuleTransport?.projection&&!recording&&!requestingCapture&&!attached&&!productionDraft&&!sending&&!editing&&!textCommands.size&&!uncertainText(),
+      dispose(){alive=false;workPanel?.dispose();cloudBot?.dispose();workReceipts.clear();dockObserver.disconnect();nativeChat?.dispose();for(const event of rightsEvents)root.removeEventListener(event,rightsChanged);boundDialogs.clear();unsubscribe?.();offReceipts?.();generation++;clearInterval(clock);clearTimer();stopRecord();root.removeEventListener('online',resume);root.removeEventListener('offline',offlineProduction);root.removeEventListener('pagehide',conceal);root.document.removeEventListener('visibilitychange',resume);
       viewport?.removeEventListener('resize',fitKeyboard);viewport?.removeEventListener('scroll',fitKeyboard);root.removeEventListener('resize',fitDraft);root.document.removeEventListener('pointerdown',dismissMenus);root.document.removeEventListener('focusin',dismissMenus);root.document.removeEventListener('keydown',escapeMenus);sheetObserver?.disconnect();chatPage?.style.removeProperty('--wf-chat-keyboard-space');
       root.removeEventListener('blur',blurMic);micGesture?.dispose();
       reportContact?.close();directory?.dispose();guide?.dispose();chatLocation?.dispose();voiceNotes?.dispose();production?.dispose?.();if(detachCalls)detachCalls();else callUI?.dispose?.();roomViews.clear();noticeCursors.clear();draftMentions.clear();draftBases.clear();draftConflicts.clear();heldCaptions.clear();retrySends.clear();durable.clear();drafts.clear();clearPreviewImages();members=[];rooms=[];feed=null;me=null;selected.clear();ui.dispose();app.remove();},
-      updateLanguage(value){reportContact?.close();language=value;settingsPanel?.updateLanguage();smartPanel?.updateLanguage();directory?.render();guide?.updateLanguage();drawNotice();callUI?.updateLanguage?.();lastFeed='';roomsView='';sideHeader();drawRooms();if(room){drawRoomHead();drawMessages();drawPaging();drawComposer();}else leaveRoom(false);},
-      hasUnsavedChanges:()=>!!(textCommands.size||uncertainText()||requestingCapture||recording||attached||productionDraft||sending||written||(!detachCalls&&callUI?.hasActiveCall?.()))};
+      updateLanguage(value){reportContact?.close();language=value;settingsPanel?.updateLanguage();smartPanel?.updateLanguage();workPanel?.updateLanguage();cloudBot?.updateLanguage();directory?.render();guide?.updateLanguage();drawNotice();callUI?.updateLanguage?.();lastFeed='';roomsView='';sideHeader();drawRooms();if(room){drawRoomHead();drawMessages();drawPaging();drawComposer();}else leaveRoom(false);},
+      hasUnsavedChanges:()=>!!(textCommands.size||uncertainText()||requestingCapture||recording||attached||productionDraft||sending||written||cloudBot?.isOpen()||(!detachCalls&&callUI?.hasActiveCall?.()))};
   }
   const definition={id:'chat',title,permission:'chat.view',icon:'message-circle',mount,openRoom:id=>H.validRoom(id)&&root.WFModules?.open('chat',{roomId:id})};
   root.WFChat=definition;root.WFModules?.register(definition);

@@ -23,7 +23,7 @@ create table if not exists wow_assist.requests (
 );
 create index if not exists wow_ai_daily on wow_assist.requests(workspace,started_at);
 alter table wow_assist.requests drop constraint if exists requests_mode_check;
-alter table wow_assist.requests add constraint requests_mode_check check (mode in ('search','checks','report','chat','cad'));
+alter table wow_assist.requests add constraint requests_mode_check check (mode in ('search','checks','report','chat','cad','bot','bot-transcribe'));
 create index if not exists wow_ai_failures on wow_assist.requests(workspace,finished_at) where state='failed';
 create index if not exists wow_ai_pending on wow_assist.requests(started_at) where state='pending';
 create table if not exists wow_assist.answers (
@@ -87,7 +87,14 @@ declare
   w uuid=(ctx->>'workspaceId')::uuid; mode text=spec->>'mode'; source text=spec->>'source';
   term text=spec->>'query'; month_start date; feed jsonb; evidence jsonb;
 begin
-  if mode='cad' then
+  if mode in ('bot','bot-transcribe') then
+    -- The general bot has no company retrieval path. Only the Edge-computed request hash enters this RPC.
+    if not wow_fin.can(ctx,'chat.view') or ctx#>>'{account,role}'='customer' then
+      raise exception using message='ACCESS_DENIED'; end if;
+    if coalesce(spec->>'contextHash','') !~ '^[a-f0-9]{64}$' then
+      raise exception using message='INVALID_ASSISTANT_INPUT'; end if;
+    evidence=jsonb_build_object('rows',jsonb_build_array(spec->>'contextHash'),'more',false);
+  elsif mode='cad' then
     if w::text is distinct from spec->>'companyWorkspace' or not wow_fin.can(ctx,'manufacturing.view') then
       raise exception using message='ACCESS_DENIED'; end if;
     -- The private drawing stays on the device. The Edge supplies only the hash of the reviewed summary.
@@ -173,11 +180,17 @@ begin
     return jsonb_build_object('recorded',err is null);
   end if;
 
-  if p_action not in ('status','rooms','inspect','reserve','release') then raise exception using message='INVALID_ASSISTANT_INPUT'; end if;
+  if p_action not in ('status','botStatus','rooms','inspect','reserve','release') then raise exception using message='INVALID_ASSISTANT_INPUT'; end if;
   ctx=public.wow_actor(uid,sid,null,true,false);
   w=(ctx->>'workspaceId')::uuid;
   if not wow_fin.can(ctx,'assistant.view') then raise exception using message='ACCESS_DENIED'; end if;
-  if p_action='status' then
+  if p_action='botStatus' then
+    if not wow_fin.can(ctx,'chat.view') or ctx#>>'{account,role}'='customer' then
+      raise exception using message='ACCESS_DENIED'; end if;
+    return jsonb_build_object('dailyLimit',12,
+      'usedToday',(select count(*) from wow_assist.requests r where r.workspace=w and r.actor=uid and r.started_at>=utc_start),
+      'lastSuccessAt',(select max(r.finished_at) from wow_assist.requests r where r.workspace=w and r.actor=uid and r.model=model_id and r.mode='bot' and r.state='done'));
+  elsif p_action='status' then
     return jsonb_build_object('sources',jsonb_build_object('products',wow_fin.can(ctx,'products.view'),'customers',wow_fin.can(ctx,'customers.view'),
       'invoices',wow_fin.can(ctx,'invoices.view'),'finance',wow_fin.can(ctx,'finance.view'),'chat',wow_fin.can(ctx,'chat.view')),
       'dailyLimit',12,'usedToday',(select count(*) from wow_assist.requests r where r.workspace=w and r.actor=uid and r.started_at>=utc_start),
@@ -200,7 +213,9 @@ begin
     end if;
   end if;
   evidence=wow_assist.evidence(ctx,uid,sid,spec);
-  eh=encode(extensions.digest(convert_to(evidence::text,'UTF8'),'sha256'),'hex');
+  -- The bot fingerprint is the validated hash of its user-provided prompt envelope. Other modes still hash live evidence.
+  eh=case when spec->>'mode' in ('bot','bot-transcribe') then spec->>'contextHash'
+    else encode(extensions.digest(convert_to(evidence::text,'UTF8'),'sha256'),'hex') end;
   packet=jsonb_build_object('evidence',evidence,'fingerprint',eh);
   if p_action='inspect' then return packet; end if;
   if eh is distinct from p_data->>'fingerprint' or (existing.request_id is not null and eh<>existing.evidence_hash) then

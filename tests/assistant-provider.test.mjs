@@ -68,7 +68,7 @@ test('validated actions ignore forged actor, query schema, endpoint, system and 
   const ids={userId:'02020202-0000-4000-8000-000000000001',sessionId:'02020202-0000-4000-8000-000000000002'};
   let seen;
   const actions=createAssistantActions({moduleRpc:async(fn,action,data)=>{seen={fn,action,data};return {sources:{},dailyLimit:12,usedToday:0};}});
-  assert.deepEqual(Object.keys(actions).sort(),['assistant.generate','assistant.inspect','assistant.rooms','assistant.status','cad.aiStatus','cad.ask']);
+  assert.deepEqual(Object.keys(actions).sort(),['assistant.botReply','assistant.botStatus','assistant.botTranscribe','assistant.generate','assistant.inspect','assistant.rooms','assistant.status','cad.aiStatus','cad.ask']);
   const status=await actions['assistant.status']({actor:ids,body:{sessionId:'forged',userId:'forged',code:'AI_BUSY',model:'arbitrary',sealed:'untrusted'}});
   assert.deepEqual(seen,{fn:'wow_assistant_service',action:'status',data:{model:null,...ids}});assert.equal(status.provider.configured,false);
   assert.throws(()=>assistantSpec({mode:'report',month:'2026-13'}));
@@ -82,4 +82,40 @@ test('redacts short synthetic credentials following non-Latin labels',()=>{
   for(const label of ['كلمة المرور','مفتاح','пароль','şifre']){
     const result=cleanExcerpt(label+': x7');assert(!result.includes('x7'),label);
   }
+});
+
+test('general bot replies use plain text and only an enabled search can return vetted citations',async()=>{
+  const input={lang:'ar',message:'كيف أخطط لوقتي؟',history:[{role:'user',text:'private prior turn'}],webSearch:false};
+  const source={type:'url_citation',url:'https://www.example.com/guide',title:'Public guide',start_index:0,end_index:6};
+  const result=(text,annotations=[],calls=[])=>Response.json({status:'completed',output:[...calls,
+    {type:'message',role:'assistant',content:[{type:'output_text',text,annotations}]}]});
+  const call={type:'web_search_call',status:'completed',action:{type:'search'}};
+  let fixture=result('خطة بسيطة\nابدأ بالمهم.');
+  const sent=[];
+  const provider=createAssistantProvider({apiKey,model,receiptKey,webSearchEnabled:true,fetch:async(url,options)=>{
+    assert.equal(url,'https://api.openai.com/v1/responses');sent.push(JSON.parse(options.body));return fixture;
+  }});
+  const normal=await provider.reply(input);
+  assert.deepEqual(normal.answer,{text:'خطة بسيطة\nابدأ بالمهم.',references:[],webSearched:false});
+  assert.deepEqual(sent[0].tools,[]);
+  assert.equal(sent[0].store,false);
+  assert.match(sent[0].instructions,/daily life/);
+  assert.deepEqual(JSON.parse(sent[0].input[0].content[0].text),{question:input.message,turns:input.history});
+  fixture=result('دليل مفيد',[source],[call]);
+  const webInput={...input,webSearch:true};
+  const web=await provider.reply(webInput);
+  assert.deepEqual(sent[1].tools,[{type:'web_search',search_context_size:'low'}]);
+  assert.equal(sent[1].max_tool_calls,1);assert.equal(sent[1].tool_choice,'required');
+  assert.deepEqual(JSON.parse(sent[1].input[0].content[0].text),{question:input.message});
+  assert.deepEqual(web.answer.references,[{url:source.url,title:source.title,startIndex:0,endIndex:6}]);
+  for(const bad of ['javascript:alert(1)','https://local.test@trusted.com/','https://127.0.0.1/','https://machine.local/']){
+    fixture=result('دليل مفيد',[{...source,url:bad}],[call]);
+    await reject(provider.reply(webInput),'AI_PROVIDER_OUTPUT');
+  }
+  fixture=result('دليل مفيد',[source],[]);
+  await reject(provider.reply(webInput),'AI_PROVIDER_OUTPUT');
+  fixture=result('دليل مفيد',[source],[call]);
+  await reject(provider.reply(input),'AI_PROVIDER_OUTPUT');
+  const off=createAssistantProvider({apiKey,model,receiptKey,fetch:()=>assert.fail('disabled web search must not dispatch')});
+  await reject(off.reply(webInput),'AI_WEB_SEARCH_NOT_CONFIGURED');
 });

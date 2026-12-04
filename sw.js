@@ -1,6 +1,6 @@
 importScripts('./install-identity.js?v=282');
 importScripts('./modules/platform/push/wow-push-sw.js?v=283');
-const CACHE_NAME = 'wow-furniture-v455-cloud';
+const CACHE_NAME = 'wow-furniture-v456-cloud';
 const urlsToCache = [
   './friday-sermon.css?v=445', './friday-sermon-sources.js?v=451', './friday-sermon.js?v=445',
   './home-quick-tools.js?v=449', './home-quick-tools.css?v=449',
@@ -16,7 +16,7 @@ const urlsToCache = [
   './modules/platform/offline/styles.css?v=282',
   './modules/customer-auth/workspace.js?v=5',
   './modules/customer-auth/styles.css?v=1',
-  './modules/platform/registry.js?v=390',
+  './modules/platform/registry.js?v=456',
   './modules/platform/styles.css?v=4',
   './modules/files/core.js?v=1',
   './modules/chat/core.js?v=282',
@@ -62,9 +62,11 @@ const urlsToCache = [
   './modules/chat/entry.css?v=450',
   './modules/chat/settings.js?v=455',
   './modules/chat/settings.css?v=455',
-  './modules/chat/native-adapter.js?v=346',
-  './modules/chat/workspace.js?v=455', './modules/chat/delivery.js?v=455',
-  './modules/chat/styles.css?v=455',
+  './modules/chat/native-adapter.js?v=456',
+  './modules/chat/workspace.js?v=456', './modules/chat/delivery.js?v=455',
+  './modules/chat/styles.css?v=456',
+  './modules/chat/work-center.js?v=456', './modules/chat/work-center-view.js?v=456', './modules/chat/work-center.css?v=456',
+  './modules/chat/cloud-bot-audio.js?v=456', './modules/chat/cloud-bot-view.js?v=456', './modules/chat/cloud-bot.css?v=456',
   './modules/chat/call-ui.css?v=351',
   './modules/chat/call-directory.css?v=345',
   './modules/communications/core.js?v=282',
@@ -206,7 +208,7 @@ const urlsToCache = [
   './accounts-local-provider.js?v=1',
   './modules/platform/cloud/wow-cloud-config.js?v=2',
   './modules/platform/cloud/installation.js?v=1',
-  './modules/platform/cloud/wow-cloud-client.js?v=441',
+  './modules/platform/cloud/wow-cloud-client.js?v=456',
   './modules/platform/cloud/wow-cloud-sync.js?v=281',
   './modules/platform/cloud/wow-cloud-settings.js?v=282',
   './modules/platform/cloud/wow-cloud-settings.css?v=1',
@@ -447,7 +449,7 @@ const urlsToCache = [
   './robot-report.css?v=453',
   './developer-profile.js?v=276',
   './developer-profile.css?v=274',
-  './app-updates.js?v=455',
+  './app-updates.js?v=456', './release-notes.js?v=456',
   './app-updates.css?v=439',
   './release-notes.js?v=442', './release-notes.js?v=444', './release-notes.js?v=445', './release-notes.js?v=446', './release-notes.js?v=447', './release-notes.js?v=448', './release-notes.js?v=449', './release-notes.js?v=450', './release-notes.js?v=451', './release-notes.js?v=452', './release-notes.js?v=453', './release-notes.js?v=454', './release-notes.js?v=455',
   './release-notes.css?v=317',

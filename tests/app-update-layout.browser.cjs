@@ -3,6 +3,76 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const path=require('node:path');
 const {chromium}=require('playwright');
+
+test('a real replacement worker refreshes standalone chat once after the inbox and session are settled',async t=>{
+  const fs=require('node:fs'),http=require('node:http'),{webkit}=require('playwright');
+  const updater=fs.readFileSync(path.join(__dirname,'../app-updates.js'));
+  let latest=1;
+  const workerFetches=[];
+  const server=http.createServer((request,response)=>{
+    const url=new URL(request.url,'http://localhost/');
+    if(url.pathname==='/app-updates.js'){
+      response.writeHead(200,{'Content-Type':'text/javascript'});return response.end(updater);
+    }
+    if(url.pathname==='/sw.js'){
+      workerFetches.push(latest);
+      response.writeHead(200,{'Content-Type':'text/javascript','Cache-Control':'no-store'});
+      return response.end(`const release=${latest};self.addEventListener('install',event=>event.waitUntil(self.skipWaiting()));
+        self.addEventListener('activate',event=>event.waitUntil(self.clients.claim()));
+        self.addEventListener('message',event=>{if(event.data==='activate-fixture')event.waitUntil(self.skipWaiting());});
+        self.addEventListener('fetch',event=>{if(event.request.mode==='navigate')event.respondWith(fetch('/shell?release='+release));});`);
+    }
+    const release=Number(url.searchParams.get('release'))||1;
+    response.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});
+    response.end(`<!doctype html><html lang="ar" dir="rtl"><head><base href="/"><meta name="viewport" content="width=device-width,initial-scale=1">
+      <script>window.WFMarkChatApp=true;window.sessionReady=false;window.sendInFlight=true;
+        sessionStorage.setItem('bootCount',Number(sessionStorage.getItem('bootCount')||0)+1);
+        window.WFCloud={canResumeAfterReload:()=>window.sessionReady};
+        window.WFModules={canAutoUpdateChatInbox:()=>document.getElementById('page-chat').dataset.screen==='rooms'&&!window.sendInFlight};
+      </script><script src="app-updates.js" data-release="${release}" defer></script></head>
+      <body><section class="page active" id="page-chat" data-screen="room"><textarea aria-label="مسودة"></textarea></section></body></html>`);
+  });
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  t.after(()=>new Promise(resolve=>server.close(resolve)));
+  const url=`http://127.0.0.1:${server.address().port}/chat/`;
+  for(const engine of [chromium,webkit]){
+    latest=1;workerFetches.length=0;
+    const browser=await engine.launch(engine===chromium?{executablePath:process.env.CHROMIUM_PATH}:{});
+    try{
+      const page=await browser.newPage({viewport:{width:390,height:844},reducedMotion:'reduce'});
+      page.setDefaultTimeout(8000);
+      await page.goto(url);
+      await page.waitForFunction(()=>navigator.serviceWorker.controller?.state==='activated'&&window.WFAppUpdates);
+      assert.equal(await page.evaluate(()=>WFAppUpdates.status().available),false,'the first worker does not reload the page');
+      await page.getByRole('textbox',{name:'مسودة'}).fill('Keep the current draft');
+      latest=2;
+      assert.equal(await page.evaluate(()=>WFAppUpdates.check()),true);
+      // This fixture controls the activation boundary explicitly when a browser leaves the test worker waiting.
+      await page.waitForFunction(async()=>WFAppUpdates.status().available||!!(await navigator.serviceWorker.getRegistration())?.waiting,null,{timeout:20000});
+      await page.evaluate(async()=>{(await navigator.serviceWorker.getRegistration())?.waiting?.postMessage('activate-fixture');});
+      await page.waitForFunction(()=>WFAppUpdates.status().available,null,{timeout:20000}).catch(async error=>{
+        const details=await page.evaluate(async()=>{
+          const reg=await navigator.serviceWorker.getRegistration();
+          return [WFAppUpdates.status(),reg?.installing?.state,reg?.waiting?.state,reg?.active?.state];
+        });
+        throw Error(`${engine.name()} did not expose the replacement worker (${workerFetches.join(', ')}). ${JSON.stringify(details)}`,{cause:error});
+      });
+      assert.equal(await page.locator('#wfAppUpdate').isVisible(),false);
+      assert.equal(await page.getByRole('textbox',{name:'مسودة'}).inputValue(),'Keep the current draft');
+      assert.equal(await page.evaluate(()=>WFAppUpdates.refresh()),false);
+      await page.evaluate(()=>{
+        document.querySelector('textarea').blur();
+        document.getElementById('page-chat').dataset.screen='rooms';
+        window.sessionReady=true;
+      });
+      assert.equal(await page.evaluate(()=>WFAppUpdates.status().canReload),false,'an unresolved send still holds the inbox');
+      await page.evaluate(()=>{window.sendInFlight=false;});
+      await page.waitForFunction(()=>window.WFAppUpdates?.release==='2',null,{timeout:10000});
+      assert.equal(await page.evaluate(()=>sessionStorage.getItem('bootCount')),'2');
+    }finally{await browser.close();}
+  }
+});
+
 test('one centered update card fits phone, landscape and desktop in both directions',async t=>{
   const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});t.after(()=>browser.close());
   for(const [width,height] of [[320,568],[360,720],[844,390],[768,1024],[1440,900]])for(const dir of ['rtl','ltr']){

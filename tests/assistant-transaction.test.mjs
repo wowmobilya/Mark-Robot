@@ -39,6 +39,87 @@ test('a monthly assistant report aggregates every cash group before UI paginatio
   assert.equal(Number(eur.inflow),0);assert.equal(Number(eur.outflow),2);assert.equal(Number(eur.net),-2);assert.equal(eur.entries,'1');
 });
 
+test('the general bot and its audio endpoint share durable private receipts and live permission checks',async(t)=>{
+  const db=await createProviderTestDatabase();t.after(()=>db.close());
+  for(const name of ['finance','chat','assistant'])await db.exec(await readFile(new URL('../supabase/modules/'+name+'.sql',import.meta.url),'utf8'));
+  const workspace=randomUUID(),otherWorkspace=randomUUID();
+  await db.query('insert into public.wow_workspaces(id,name) values($1,$2),($3,$4)',[workspace,'Company',otherWorkspace,'Separate company']);
+  async function user(name,w,permissions){
+    const userId=randomUUID(),sessionId=randomUUID();
+    await db.query('insert into auth.users(id) values($1)',[userId]);
+    await db.query("insert into public.wow_accounts(id,workspace_id,login_email,username,name,role,permissions) values($1,$2,$3,$4,$4,'custom',$5)",
+      [userId,w,name+'@example.test',name,permissions]);
+    await db.query('insert into auth.sessions(id,user_id) values($1,$2)',[sessionId,userId]);
+    await db.query('insert into public.wow_sessions(session_id,account_id,session_version) values($1,$2,1)',[sessionId,userId]);
+    return {userId,sessionId};
+  }
+  const allowed=['assistant.view','chat.view'];
+  const employee=await user('employee',workspace,allowed),colleague=await user('colleague',workspace,allowed);
+  const guest=await user('guest',workspace,['assistant.view']),other=await user('other',otherWorkspace,allowed);
+  const moduleRpc=async(fn,action,data)=>(await db.query('select public.'+fn+'($1,$2::jsonb) v',[action,JSON.stringify(data)])).rows[0].v;
+  const sent=[];
+  let beforeReply=async()=>{};
+  const provider=createAssistantProvider({apiKey:'test-fixture-fake-credential',model:'fixture-model',receiptKey:'ad'.repeat(32),
+    webSearchEnabled:true,transcribeModel:'gpt-transcribe',fetch:async(url,options)=>{
+      if(url.endsWith('/audio/transcriptions')){
+        const audio=options.body.get('file');
+        assert.equal(audio.type,'audio/wav');assert.equal(audio.size,6444);
+        assert.equal(options.body.get('model'),'gpt-transcribe');assert.deepEqual(options.body.getAll('languages[]'),['ar']);
+        assert.equal(options.body.has('prompt'),false);sent.push({audio:true});
+        return Response.json({text:'كيف أنظّم وقتي؟',languages:[{code:'ar'}]});
+      }
+      const request=JSON.parse(options.body);
+      sent.push({input:JSON.parse(request.input[0].content[0].text),tools:request.tools});
+      await beforeReply();
+      const web=request.tools.length>0;
+      return Response.json({status:'completed',output:[...(web?[{type:'web_search_call',status:'completed'}]:[]),
+        {type:'message',role:'assistant',content:[{type:'output_text',text:'Start with a plan.',annotations:web?[
+          {type:'url_citation',url:'https://www.example.com/',title:'Public source',start_index:0,end_index:17}
+        ]:[]}]}]});
+    }});
+  const actions=createAssistantActions({moduleRpc,provider});
+  const call=(action,actor,body={})=>actions['assistant.'+action]({actor,body});
+  const rejects=(promise,code)=>assert.rejects(promise,error=>error.message===code);
+  await rejects(call('botStatus',guest),'ACCESS_DENIED');
+  const initial=await call('botStatus',employee);
+  assert.deepEqual(initial,{dailyLimit:12,usedToday:0,provider:{configured:true,webSearchConfigured:true,transcriptionConfigured:true,lastSuccessAt:null}});
+  const draft={requestId:randomUUID(),lang:'en',message:'How can I plan my day?',history:[{role:'user',text:'earlier example'}]};
+  await rejects(call('botReply',guest,draft),'ACCESS_DENIED');
+  await rejects(call('botReply',employee,{...draft,roomId:randomUUID()}),'INVALID_ASSISTANT_INPUT');
+  assert.equal(sent.length,0);
+  const first=await call('botReply',employee,draft);
+  assert.equal(first.cached,false);assert.match(first.answer.text,/^Start/);assert.deepEqual(first.answer.references,[]);
+  assert.deepEqual(sent[0],{input:{question:draft.message,turns:draft.history},tools:[]});
+  assert.equal((await call('botReply',employee,draft)).cached,true);
+  assert.equal(sent.length,1);
+  await rejects(call('botReply',employee,{...draft,message:'Different prompt'}),'IDEMPOTENCY_MISMATCH');
+  // Even a matching UUID cannot return a different actor's or tenant's cached reply.
+  assert.equal((await call('botReply',other,draft)).cached,false);
+  assert.equal(sent.length,2);
+  const web=await call('botReply',employee,{...draft,requestId:randomUUID(),webSearch:true,message:'General guidance, password: secret123'});
+  assert.equal(web.answer.webSearched,true);assert.equal(web.answer.references[0].url,'https://www.example.com/');
+  assert.deepEqual(sent[2].input,{question:'General guidance, [redacted]'});
+  const wave=Buffer.alloc(6444);
+  wave.write('RIFF');wave.writeUInt32LE(wave.length-8,4);wave.write('WAVEfmt ',8);wave.writeUInt32LE(16,16);
+  wave.writeUInt16LE(1,20);wave.writeUInt16LE(1,22);wave.writeUInt32LE(16000,24);wave.writeUInt32LE(32000,28);
+  wave.writeUInt16LE(2,32);wave.writeUInt16LE(16,34);wave.write('data',36);wave.writeUInt32LE(wave.length-44,40);
+  const voice={requestId:randomUUID(),lang:'ar',audio:wave.toString('base64')};
+  const invalidWave=Buffer.from(wave);invalidWave.writeUInt32LE(44100,24);
+  await rejects(call('botTranscribe',employee,{...voice,audio:invalidWave.toString('base64')}),'INVALID_ASSISTANT_INPUT');
+  const transcribed=await call('botTranscribe',employee,voice);
+  assert.deepEqual(transcribed,{requestId:voice.requestId,text:'كيف أنظّم وقتي؟',cached:false});
+  assert.equal((await call('botTranscribe',employee,voice)).cached,true);
+  assert.deepEqual(sent[3],{audio:true});assert.equal(sent.length,4);
+  await rejects(call('botReply',employee,{...draft,requestId:voice.requestId}),'IDEMPOTENCY_MISMATCH');
+  const status=await call('botStatus',employee);assert.equal(status.usedToday,3);assert.ok(status.provider.lastSuccessAt);
+  const records=(await db.query('select mode,request_hash,sealed from wow_assist.requests join wow_assist.answers using(workspace,actor,request_id) where actor=$1',[employee.userId])).rows;
+  assert.equal(records.length,3);assert(records.some(record=>record.mode==='bot-transcribe'));
+  assert(records.every(record=>/^[a-f0-9]{64}$/.test(record.request_hash)&&!record.sealed.includes('وقت')&&!record.sealed.includes('plan')));
+  beforeReply=()=>db.query("update public.wow_accounts set permissions=array['chat.view'] where id=$1",[colleague.userId]);
+  await rejects(call('botReply',colleague,{...draft,requestId:randomUUID()}),'SESSION_REVOKED');
+  assert.equal(sent.length,5);
+});
+
 test('PostgreSQL scopes evidence, computes exact reports and enforces metering, receipts, revocation and visibility',async(t)=>{
   const db=await createProviderTestDatabase();
   t.after(()=>db.close());

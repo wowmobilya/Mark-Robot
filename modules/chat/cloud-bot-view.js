@@ -1,0 +1,347 @@
+(function(root){
+  'use strict';
+  const words={
+    title:['مساعد الحياة اليومية','Daily Life Assistant','Günlük Yaşam Asistanı','Assistant du quotidien','Повседневный помощник'],
+    intro:['اسأل عن أمورك اليومية في محادثة منفصلة. يستخدم مارك OpenAI للردّ على ما ترسله هنا.','Ask about everyday topics in a separate conversation. Mark uses OpenAI to answer what you send here.','Günlük konuları ayrı bir sohbette sorun. Mark burada gönderdiklerinizi yanıtlamak için OpenAI kullanır.','Posez vos questions du quotidien dans un échange séparé. Mark utilise OpenAI pour répondre à vos envois.','Задавайте повседневные вопросы в отдельной беседе. Марк использует OpenAI, чтобы отвечать на отправленное здесь.'],
+    close:['إغلاق المساعد','Close assistant','Asistanı kapat','Fermer l’assistant','Закрыть помощника'],
+    clear:['محادثة جديدة','New conversation','Yeni sohbet','Nouvelle conversation','Новая беседа'],
+    question:['سؤالك','Your question','Sorunuz','Votre question','Ваш вопрос'],
+    ask:['اسأل مارك','Ask Mark','Mark’a sor','Demander à Mark','Спросить Марка'],
+    you:['أنت','You','Siz','Vous','Вы'],
+    mark:['مارك','Mark','Mark','Mark','Марк'],
+    web:['ابحث على الإنترنت لهذا السؤال','Search the web for this question','Bu soru için internette ara','Chercher sur le Web pour cette question','Искать в интернете для этого вопроса'],
+    webHint:['يستخدم البحث السؤال الحالي. أبقِ البيانات الخاصة خارج نص البحث.','Web search uses your current question. Keep private details out of the search text.','Web araması mevcut sorunuzu kullanır. Arama metnine özel bilgileri yazmayın.','La recherche utilise la question en cours. Évitez d’y inclure des informations privées.','Поиск использует текущий вопрос. Не добавляйте в поисковый запрос личные данные.'],
+    webUnavailable:['البحث على الإنترنت غير مفعّل لهذا الحساب.','Web search is unavailable for this account.','Bu hesapta web araması kullanılamıyor.','La recherche Web est indisponible pour ce compte.','Веб-поиск недоступен для этого аккаунта.'],
+    searched:['بحث مارك على الإنترنت','Mark searched the web','Mark internette aradı','Mark a cherché sur le Web','Марк выполнил поиск в интернете'],
+    sources:['مصادر الويب','Web sources','Web kaynakları','Sources Web','Веб-источники'],
+    status:['جارٍ التحقق من خدمة المساعد…','Checking the assistant service…','Asistan hizmeti kontrol ediliyor…','Vérification du service de l’assistant…','Проверяем службу помощника…'],
+    unavailable:['خدمة المساعد غير متاحة لهذا الحساب الآن.','The assistant service is unavailable for this account right now.','Asistan hizmeti şu anda bu hesapta kullanılamıyor.','Le service est actuellement indisponible pour ce compte.','Служба помощника сейчас недоступна для этого аккаунта.'],
+    retry:['تحقق مجددًا','Check again','Yeniden kontrol et','Vérifier à nouveau','Проверить снова'],
+    failed:['تعذّر الحصول على رد. ما زال سؤالك هنا.','Could not get a reply. Your question is still here.','Yanıt alınamadı. Sorunuz burada kaldı.','Aucune réponse reçue. Votre question est toujours ici.','Ответ не получен. Ваш вопрос остался здесь.'],
+    tooLong:['اختصر السؤال قبل إرساله.','Shorten the question before sending.','Göndermeden önce soruyu kısaltın.','Raccourcissez la question avant de l’envoyer.','Сократите вопрос перед отправкой.'],
+    replying:['مارك يجهّز الرد…','Mark is preparing a reply…','Mark yanıt hazırlıyor…','Mark prépare une réponse…','Марк готовит ответ…'],
+    stop:['إيقاف الطلب','Stop request','İsteği durdur','Arrêter la demande','Остановить запрос'],
+    canceled:['توقفت متابعة الطلب.','Stopped waiting for the request.','İstek beklemesi durduruldu.','L’attente de la réponse a été interrompue.','Ожидание ответа остановлено.'],
+    record:['سجّل سؤالًا','Record a question','Soru kaydet','Enregistrer une question','Записать вопрос'],
+    recordStop:['أنهِ التسجيل','Stop recording','Kaydı durdur','Arrêter l’enregistrement','Остановить запись'],
+    recordOpening:['بانتظار إذن الميكروفون…','Waiting for microphone permission…','Mikrofon izni bekleniyor…','En attente de l’autorisation du microphone…','Ожидаем разрешение на микрофон…'],
+    recordActive:['جارٍ التسجيل من الميكروفون…','Recording from the microphone…','Mikrofondan kayıt yapılıyor…','Enregistrement depuis le microphone…','Идёт запись с микрофона…'],
+    recordFailed:['تعذّر تسجيل الصوت. تحقق من إذن الميكروفون.','Could not record audio. Check the microphone permission.','Ses kaydedilemedi. Mikrofon iznini kontrol edin.','Enregistrement impossible. Vérifiez l’autorisation du microphone.','Не удалось записать звук. Проверьте разрешение на микрофон.'],
+    recordUnavailable:['التسجيل الصوتي غير متاح هنا. يمكنك كتابة سؤالك.','Voice recording is unavailable here. You can type your question.','Ses kaydı burada kullanılamıyor. Sorunuzu yazabilirsiniz.','L’enregistrement vocal est indisponible ici. Vous pouvez écrire votre question.','Запись голоса здесь недоступна. Вы можете ввести вопрос текстом.'],
+    review:['معاينة التسجيل','Recording preview','Kayıt önizlemesi','Aperçu de l’enregistrement','Прослушать запись'],
+    discard:['احذف التسجيل','Discard recording','Kaydı sil','Supprimer l’enregistrement','Удалить запись'],
+    transcribe:['حوّل التسجيل إلى نص','Transcribe recording','Kaydı metne dönüştür','Transcrire l’enregistrement','Расшифровать запись'],
+    voiceConsent:['يُرسل التسجيل إلى OpenAI عند اختيار التحويل إلى نص. يمكنك مراجعة النص قبل سؤال مارك.','Choosing Transcribe recording sends the clip to OpenAI. Review the text before asking Mark.','Kaydı metne dönüştür düğmesi kaydı OpenAI’a gönderir. Mark’a sormadan önce metni inceleyin.','Le bouton Transcrire l’enregistrement envoie l’audio à OpenAI. Relisez le texte avant de demander à Mark.','Кнопка расшифровки отправляет запись в OpenAI. Проверьте текст перед отправкой вопроса Марку.'],
+    transcribing:['جارٍ تحويل التسجيل إلى نص…','Transcribing the recording…','Kayıt metne dönüştürülüyor…','Transcription de l’enregistrement…','Расшифровываем запись…'],
+    voiceFailed:['تعذّر تحويل التسجيل إلى نص.','Could not transcribe the recording.','Kayıt metne dönüştürülemedi.','Impossible de transcrire l’enregistrement.','Не удалось расшифровать запись.'],
+    transcribed:['أضيف نص التسجيل إلى حقل السؤال للمراجعة.','The transcript is in the question field for review.','Kayıt metni, incelemeniz için soru alanında.','La transcription est dans le champ de question pour vérification.','Расшифровка добавлена в поле вопроса для проверки.']
+  };
+  const locales=['ar','en','tr','fr','ru'];
+  const text=(key,language)=>words[key][Math.max(0,locales.indexOf(String(language).split('-')[0]))];
+  const maxPrompt=1800,maxTurns=3,maxHistoryText=1000,maxRequestBytes=8192,maxRecordingBytes=2*1024*1024,maxRecordingMs=18000;
+  const stopTracks=stream=>stream?.getTracks().forEach(track=>track.stop());
+
+  function create({host,language,allowed,signal,status,reply,transcribe,icon}){
+    const doc=host.ownerDocument;
+    const t=key=>text(key,language());
+    const viewport=root.visualViewport;
+    const turns=[];
+    let ui=null,disposed=false,opener=null,provider=null,statusRequest=null,request=null,attempt=null,voiceRequest=null;
+    let draft='',useWeb=false,clip=null,recorder=null,recordAttempt=null;
+    const current=()=>!disposed&&!signal?.aborted&&!!ui?.dialog.open&&allowed();
+    const canRecord=()=>provider?.transcriptionConfigured===true&&!!transcribe&&!!root.MediaRecorder&&!!root.navigator.mediaDevices?.getUserMedia;
+    const busy=()=>!!(request||voiceRequest||recordAttempt||recorder);
+    function el(tag,value,cls){
+      const node=doc.createElement(tag);
+      if(value)node.textContent=value;
+      if(cls)node.className=cls;
+      return node;
+    }
+    function button(label,action,cls){
+      const node=el('button',label,cls);node.type='button';node.addEventListener('click',action);return node;
+    }
+    function notice(message){if(current())ui.feedback.textContent=message;}
+    function clearClip(){if(clip){root.URL.revokeObjectURL(clip.url);clip=null;}}
+    function drawControls(){
+      if(!current())return;
+      const configured=provider?.configured===true;
+      const webReady=provider?.webSearchConfigured===true;
+      const {question,submit,stop,web,webField,webHint,voice,start,finish,preview,transcript,discard,voiceUnavailable,reset,retry}=ui;
+      question.readOnly=!!(request||voiceRequest);
+      submit.disabled=!configured||busy()||!draft.trim()||!!clip;
+      stop.hidden=!request&&!voiceRequest;
+      webField.hidden=!configured;
+      web.disabled=!webReady||busy();web.checked=useWeb;
+      webHint.textContent=t(webReady?'webHint':'webUnavailable');
+      voice.hidden=!configured;
+      voiceUnavailable.hidden=canRecord();
+      start.hidden=!canRecord()||!!recorder||!!clip;
+      start.disabled=busy();
+      finish.hidden=!recorder;
+      reset.disabled=busy()||(!turns.length&&!draft&&!clip);
+      retry.hidden=!!statusRequest||configured;
+      preview.hidden=!clip;
+      transcript.disabled=busy()||!canRecord();discard.disabled=!!voiceRequest;
+      if(clip&&ui.audio.getAttribute('src')!==clip.url)ui.audio.src=clip.url;
+      else if(!clip&&ui.audio.hasAttribute('src')){ui.audio.removeAttribute('src');ui.audio.load();}
+    }
+    function safeSources(references){
+      const urls=new Map(),ranges=[];
+      for(const ref of (Array.isArray(references)?references:[]).slice(0,12)){
+        try{
+          const url=new URL(ref.url);
+          if(url.protocol!=='https:'||url.username||url.password)continue;
+          if(!urls.has(url.href))urls.set(url.href,{url:url.href,title:String(ref.title||url.hostname).slice(0,180),number:urls.size+1});
+          ranges.push({source:urls.get(url.href),start:ref.startIndex,end:ref.endIndex});
+        }catch{}
+      }
+      return {sources:[...urls.values()],ranges};
+    }
+    function sourceLink(source,inline){
+      const number=new Intl.NumberFormat(language()).format(source.number);
+      const link=el('a',inline?`[${number}]`:source.title,inline?'wf-chat-cloud-citation':'');
+      link.href=source.url;link.target='_blank';link.rel='noopener noreferrer';link.dir='auto';
+      if(inline)link.setAttribute('aria-label',`${t('sources')} ${number} · ${source.title}`);
+      return link;
+    }
+    function cite(passage,content,ranges){
+      let cursor=0;
+      passage.replaceChildren();
+      for(const {source,start,end} of ranges.sort((a,b)=>a.end-b.end)){
+        if(!Number.isInteger(start)||!Number.isInteger(end)||start<cursor||end<=start||end>content.length)continue;
+        // Keep an annotation boundary from splitting a UTF-16 surrogate pair.
+        if(content.charCodeAt(end-1)>=0xd800&&content.charCodeAt(end-1)<=0xdbff)continue;
+        passage.append(content.slice(cursor,end),sourceLink(source,true));cursor=end;
+      }
+      passage.append(content.slice(cursor));
+    }
+    function appendTurn(turn){
+      for(const [role,content] of [['you',turn.prompt],['mark',turn.text]]){
+        const item=el('article',null,'wf-chat-cloud-message');item.dataset.role=role;
+        const passage=el('p',content);passage.dir='auto';item.append(el('strong',t(role)),passage);
+        if(role==='mark'&&turn.webSearched){
+          const {sources,ranges}=safeSources(turn.references);
+          item.append(el('small',t('searched')));
+          if(sources.length){
+            cite(passage,content,ranges);
+            const list=el('ul');list.setAttribute('aria-label',t('sources'));
+            for(const source of sources){const row=el('li');row.append(sourceLink(source,false));list.append(row);}
+            item.append(list);
+          }
+        }
+        ui.log.append(item);
+      }
+    }
+    function drawHistory(){
+      ui.log.replaceChildren();
+      for(const turn of turns)appendTurn(turn);
+      ui.log.scrollTop=ui.log.scrollHeight;
+    }
+    async function checkStatus(){
+      if(!current()||statusRequest)return;
+      const task=new AbortController();statusRequest=task;provider=null;notice(t('status'));drawControls();
+      try{
+        const result=await status(task.signal);
+        if(!current()||statusRequest!==task)return;
+        provider=result?.provider;
+        if(!provider?.webSearchConfigured)useWeb=false;
+        notice(provider?.configured===true?'':t('unavailable'));
+      }catch(error){if(current()&&statusRequest===task)notice(error?.message||t('unavailable'));}
+      finally{if(statusRequest===task){statusRequest=null;drawControls();}}
+    }
+    async function ask(event){
+      event.preventDefault();
+      const prompt=draft.trim();
+      if(!current()||!prompt||busy()||clip||provider?.configured!==true)return;
+      const webSearch=provider.webSearchConfigured===true&&useWeb;
+      const history=webSearch?[]:turns.slice(-maxTurns).flatMap(turn=>[
+        {role:'user',text:turn.prompt.slice(0,maxHistoryText)},
+        {role:'assistant',text:turn.text.slice(0,maxHistoryText)}
+      ]);
+      const payload={requestId:attempt?.id||root.crypto.randomUUID(),lang:String(language()).split('-')[0],message:prompt,history,webSearch};
+      const encoder=new TextEncoder();
+      while(history.length&&encoder.encode(JSON.stringify(payload)).byteLength>maxRequestBytes)history.splice(0,2);
+      if(encoder.encode(JSON.stringify(payload)).byteLength>maxRequestBytes){notice(t('tooLong'));return;}
+      const signature=JSON.stringify([payload.lang,prompt,history,webSearch]);
+      if(attempt?.signature!==signature)attempt={signature,id:root.crypto.randomUUID()};
+      payload.requestId=attempt.id;
+      const task=new AbortController();request=task;notice(t('replying'));drawControls();
+      try{
+        const {answer}=await reply(payload,task.signal);
+        if(!current()||request!==task)return;
+        if(!answer?.text?.trim())throw Error(t('failed'));
+        const turn={prompt,text:answer.text,webSearched:answer.webSearched===true,references:answer.references};
+        turns.push(turn);appendTurn(turn);
+        if(turns.length>12){turns.shift();ui.log.firstElementChild.remove();ui.log.firstElementChild.remove();}
+        ui.log.scrollTop=ui.log.scrollHeight;
+        draft='';useWeb=false;attempt=null;ui.question.value='';notice('');
+      }catch(error){
+        if(current()&&request===task){
+          if(root.WFChatWorkCenter?.isFinalProviderError(error?.code))attempt=null;
+          notice(error?.message||t('failed'));
+        }
+      }
+      finally{if(request===task){request=null;drawControls();}}
+    }
+    function stopWaiting(){
+      const task=request||voiceRequest;request=null;voiceRequest=null;
+      task?.abort();notice(t('canceled'));drawControls();
+    }
+    function reset(){
+      if(!current()||busy())return;
+      draft='';attempt=null;useWeb=false;turns.length=0;clearClip();
+      ui.question.value='';notice('');drawHistory();drawControls();ui.question.focus();
+    }
+    function finishRecording(keep){
+      if(!recorder)return;
+      const item=recorder;
+      item.keep=keep;clearTimeout(item.timer);
+      if(!keep)recorder=null;
+      if(item.device.state!=='inactive')item.device.stop();
+      stopTracks(item.stream);
+      drawControls();
+    }
+    async function startRecording(){
+      if(!current()||!canRecord()||busy()||clip)return;
+      const attempt={},origin=ui;let stream;
+      recordAttempt=attempt;notice(t('recordOpening'));drawControls();
+      try{
+        stream=await root.navigator.mediaDevices.getUserMedia({audio:true,video:false});
+        if(!current()||recordAttempt!==attempt||doc.hidden)return;
+        const mime=root.WFChatCore?.recorderType(root.MediaRecorder,'audio');
+        const device=new root.MediaRecorder(stream,mime?{mimeType:mime,audioBitsPerSecond:48000}:{audioBitsPerSecond:48000});
+        const item={device,stream,chunks:[],bytes:0,keep:false,timer:null};
+        recorder=item;
+        device.ondataavailable=({data})=>{
+          if(recorder!==item||!data.size)return;
+          item.bytes+=data.size;
+          if(item.bytes>maxRecordingBytes){finishRecording(false);notice(t('recordFailed'));return;}
+          item.chunks.push(data);
+        };
+        device.onstop=()=>{
+          stopTracks(stream);clearTimeout(item.timer);
+          if(recorder!==item)return;
+          recorder=null;
+          if(!current()||origin!==ui||doc.hidden||!item.keep)return;
+          const type=(device.mimeType||item.chunks[0]?.type||'').split(';')[0];
+          if(!item.bytes||!['audio/webm','audio/mp4','audio/ogg'].includes(type))notice(t('recordFailed'));
+          else{
+            const blob=new Blob(item.chunks,{type});clip={blob,url:root.URL.createObjectURL(blob)};notice('');
+          }
+          drawControls();
+          if(clip)ui.transcript.focus({preventScroll:true});
+        };
+        device.onerror=()=>{if(recorder===item){finishRecording(false);notice(t('recordFailed'));}};
+        device.start(250);item.timer=setTimeout(()=>{if(recorder===item)finishRecording(true);},maxRecordingMs);
+        notice(t('recordActive'));
+      }catch{if(current()&&recordAttempt===attempt){finishRecording(false);notice(t('recordFailed'));}}
+      finally{
+        if(recorder?.stream!==stream)stopTracks(stream);
+        if(recordAttempt===attempt){recordAttempt=null;drawControls();if(recorder)ui.finish.focus({preventScroll:true});}
+      }
+    }
+    async function transcribeClip(){
+      if(!current()||!canRecord()||busy()||!clip)return;
+      const raw=clip,task=new AbortController();voiceRequest=task;notice(t('transcribing'));drawControls();
+      try{
+        const result=raw.transcript||await transcribe(raw.blob,task.signal);
+        if(!current()||voiceRequest!==task||clip!==raw)return;
+        const transcript=result?.text?.trim();if(!transcript)throw Error(t('voiceFailed'));
+        raw.transcript=result;
+        const combined=[draft.trim(),transcript].filter(Boolean).join('\n');
+        if(combined.length>maxPrompt){notice(t('tooLong'));return;}
+        draft=combined;
+        ui.question.value=draft;clearClip();notice(t('transcribed'));ui.question.focus();
+      }catch(error){if(current()&&voiceRequest===task)notice(error?.message||t('voiceFailed'));}
+      finally{if(voiceRequest===task){voiceRequest=null;drawControls();}}
+    }
+    function discardClip(){if(current()&&!voiceRequest){clearClip();notice('');drawControls();ui.question.focus();}}
+    function hideRecording(){
+      if(!doc.hidden)return;
+      if(recordAttempt||recorder)notice('');
+      recordAttempt=null;
+      finishRecording(false);
+      if(voiceRequest){voiceRequest.abort();voiceRequest=null;notice(t('canceled'));}
+      clearClip();
+      drawControls();
+    }
+    function close(){
+      turns.length=0;draft='';attempt=null;
+      if(!ui)return;
+      const {dialog}=ui;ui=null;
+      viewport?.removeEventListener('resize',fitKeyboard);viewport?.removeEventListener('scroll',fitKeyboard);
+      statusRequest?.abort();statusRequest=null;request?.abort();request=null;voiceRequest?.abort();voiceRequest=null;
+      recordAttempt=null;finishRecording(false);clearClip();provider=null;useWeb=false;
+      if(dialog.open)dialog.close();dialog.remove();
+      if(opener?.isConnected)opener.focus({preventScroll:true});opener=null;
+    }
+    function fitKeyboard(){
+      if(!ui||!viewport)return;
+      const keyboard=doc.activeElement===ui.question&&viewport.scale===1&&root.innerHeight-viewport.height>100;
+      for(const [property,value] of [['top',viewport.offsetTop],['height',Math.floor(viewport.height)]]){
+        if(keyboard)ui.dialog.style.setProperty('--wf-chat-cloud-'+property,`${value}px`);
+        else ui.dialog.style.removeProperty('--wf-chat-cloud-'+property);
+      }
+    }
+    function open(){
+      if(disposed||signal?.aborted||!allowed()||!host.isConnected||!host.getClientRects().length)return false;
+      if(ui?.dialog.open)return true;
+      opener=doc.activeElement;
+      const dialog=el('dialog',null,'wf-chat-cloud');dialog.setAttribute('aria-label',t('title'));dialog.dir=String(language()).split('-')[0]==='ar'?'rtl':'ltr';
+      const header=el('header',null,'wf-chat-cloud-header');
+      const face=el('img');face.src='/assets/mark-face.svg';face.alt='';face.width=36;face.height=36;
+      const dismiss=button(icon?'':t('close'),close,'wf-chat-cloud-close');dismiss.setAttribute('aria-label',t('close'));if(icon)dismiss.append(icon('close'));
+      header.append(face,el('h2',t('title')),dismiss);
+      const intro=el('div',null,'wf-chat-cloud-intro');
+      const resetButton=button(t('clear'),reset);
+      intro.append(el('p',t('intro')),resetButton);
+      const log=el('div',null,'wf-chat-cloud-log');log.setAttribute('role','log');log.setAttribute('aria-label',t('title'));log.tabIndex=0;
+      const form=el('form',null,'wf-chat-cloud-form');form.addEventListener('submit',ask);
+      const label=el('label',null,'wf-chat-cloud-question');
+      const question=el('textarea');question.maxLength=maxPrompt;question.rows=2;question.dir='auto';question.dataset.wfNativeKeyboard='';question.value=draft;
+      label.append(el('span',t('question')),question);
+      question.addEventListener('input',()=>{draft=question.value;drawControls();});
+      const webField=el('div',null,'wf-chat-cloud-web-options'),webLabel=el('label',null,'wf-chat-cloud-web'),web=el('input');
+      const webHint=el('p',t('webHint'),'wf-chat-cloud-web-hint');webHint.id='wf-chat-cloud-web-hint';
+      web.type='checkbox';web.setAttribute('aria-describedby',webHint.id);webField.hidden=true;
+      webLabel.append(web,el('span',t('web')));webField.append(webLabel,webHint);
+      web.addEventListener('change',()=>{useWeb=web.checked;});
+      const voice=el('div',null,'wf-chat-cloud-voice');
+      const start=button(t('record'),startRecording);if(icon)start.prepend(icon('voice'));
+      const finish=button(t('recordStop'),()=>finishRecording(true));
+      const voiceUnavailable=el('p',t('recordUnavailable'));
+      const preview=el('div',null,'wf-chat-cloud-preview');
+      const audio=el('audio');audio.controls=true;audio.preload='metadata';audio.setAttribute('aria-label',t('review'));
+      const transcript=button(t('transcribe'),transcribeClip),discard=button(t('discard'),discardClip);
+      const reviewActions=el('div',null,'wf-chat-cloud-actions');reviewActions.append(transcript,discard);
+      preview.append(audio,el('p',t('voiceConsent')),reviewActions);voice.append(start,finish,voiceUnavailable,preview);
+      const actions=el('div',null,'wf-chat-cloud-actions'),submit=el('button',t('ask'),'wf-chat-cloud-ask');submit.type='submit';
+      const stop=button(t('stop'),stopWaiting),retry=button(t('retry'),checkStatus);
+      actions.append(submit,stop,retry);
+      const feedback=el('p',null,'wf-chat-cloud-feedback');feedback.setAttribute('role','status');
+      form.append(label,webField,voice,actions,feedback);dialog.append(header,intro,log,form);
+      ui={dialog,question,submit,stop,web,webField,webHint,log,voice,start,finish,preview,audio,transcript,discard,voiceUnavailable,reset:resetButton,retry,feedback};
+      dialog.addEventListener('cancel',event=>{event.preventDefault();close();});
+      dialog.addEventListener('close',()=>{if(ui?.dialog===dialog)close();});
+      host.append(dialog);dialog.showModal();dismiss.focus({preventScroll:true});
+      viewport?.addEventListener('resize',fitKeyboard);viewport?.addEventListener('scroll',fitKeyboard);
+      question.addEventListener('focus',fitKeyboard);question.addEventListener('blur',()=>queueMicrotask(fitKeyboard));
+      drawHistory();checkStatus();return true;
+    }
+    function shortcut(event){
+      if(event.defaultPrevented||event.repeat||!event.ctrlKey||event.altKey||event.shiftKey||event.metaKey||event.key.toLowerCase()!=='i'||!allowed())return;
+      if(event.composedPath().some(node=>node.matches?.('input,textarea,select,[contenteditable]:not([contenteditable="false"])')))return;
+      if(ui?.dialog.open){event.preventDefault();close();}
+      else if(open())event.preventDefault();
+    }
+    function dispose(){
+      if(disposed)return;disposed=true;close();turns.length=0;draft='';attempt=null;
+      doc.removeEventListener('keydown',shortcut);doc.removeEventListener('visibilitychange',hideRecording);signal?.removeEventListener('abort',dispose);
+    }
+    doc.addEventListener('keydown',shortcut);doc.addEventListener('visibilitychange',hideRecording);
+    signal?.addEventListener('abort',dispose,{once:true});
+    if(signal?.aborted)dispose();
+    return Object.freeze({open,close,isOpen:()=>!!ui?.dialog.open,updateLanguage(){if(ui?.dialog.open){close();open();}},dispose});
+  }
+  root.WFChatCloudBotView=Object.freeze({create,text});
+})(globalThis);

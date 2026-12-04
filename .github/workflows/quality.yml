@@ -101,11 +101,11 @@ jobs:
       - name: Verify photo matching, calibrated parts and rendering
         if: ${{ !cancelled() && steps.browser_ready.outcome == 'success' }}
         run: node --test tests/designer-photo-reference.browser.cjs tests/designer-photo-variants.browser.cjs tests/designer-photo-render.browser.cjs tests/designer-navigation.browser.cjs mark-designer/tests/studio-stages.browser.cjs tests/designer-chair-photo.browser.cjs tests/designer-chair-voice.browser.cjs tests/designer-isolation.browser.cjs tests/workshop-ideas.browser.cjs tests/timber-plan.browser.cjs tests/designer-template-finder.browser.cjs tests/designer-catalogue-lookup.browser.cjs mark-designer/tests/catalog-scene.browser.cjs tests/cad-catalog-image.browser.cjs
-      - name: Verify commercial chat, live order privacy, voice, location and Mark guide
+      - name: Verify commercial chat, company tools, daily assistant, voice and location
         if: ${{ !cancelled() && steps.browser_ready.outcome == 'success' }}
         timeout-minutes: 4
         # Synthetic company data and browser device fixtures; no real recipients or locations.
-        run: node --test --test-concurrency=2 tests/chat-production.browser.cjs tests/chat-voice-notes.browser.cjs tests/chat-location-haptics.browser.cjs tests/chat-live-targets.browser.cjs tests/mark-chat-guide.browser.cjs tests/mark-product-story.browser.cjs tests/chat-commercial-integration.browser.cjs
+        run: node --test --test-concurrency=2 tests/chat-production.browser.cjs tests/chat-voice-notes.browser.cjs tests/chat-location-haptics.browser.cjs tests/chat-live-targets.browser.cjs tests/mark-chat-guide.browser.cjs tests/mark-product-story.browser.cjs tests/chat-commercial-integration.browser.cjs tests/chat-work-center-view.browser.cjs tests/chat-cloud-bot-view.browser.cjs tests/chat-company-integration.browser.cjs
       - name: Verify synthetic closed-app push with a native service worker
         if: ${{ !cancelled() && steps.browser_ready.outcome == 'success' }}
         timeout-minutes: 2

@@ -1,6 +1,6 @@
 import {failure} from '../core.mjs';
 import {choice,context,short,uuid} from './files.mjs';
-import {cleanExcerpt,createAssistantProvider,validateNotes} from './assistant-provider.mjs';
+import {cleanExcerpt,createAssistantProvider,validateBotAnswer,validateBotTranscript,validateNotes} from './assistant-provider.mjs';
 
 const sources=['all','products','customers','invoices'],langs=['ar','en','tr','fr','ru'];
 const digestRE=/^[a-f0-9]{64}$/,refRE=/^E([1-9]|1[0-2])$/;
@@ -15,6 +15,44 @@ const str=(v,n)=>{if(typeof v!=='string'||Array.from(v).length>n)throw badServer
 const recordLabel=v=>/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(v)?v:cleanExcerpt(v);
 const decimal=v=>{if(typeof v!=='string'||!/^[-]?\d{1,40}(?:\.\d{1,24})?$/.test(v))throw badServer();return v;};
 const refIndex=ref=>Number(ref.slice(1));
+const botFields=new Set(['action','requestId','lang','message','history','webSearch']);
+
+function botInput(body){
+  if(Object.keys(body).some(key=>!botFields.has(key))||
+      (Object.hasOwn(body,'webSearch')&&typeof body.webSearch!=='boolean'))throw bad();
+  const message=cleanExcerpt(short(body.message,1800));
+  if(!message)throw bad();
+  const webSearch=body.webSearch===true;
+  const history=[];
+  // An explicitly enabled search gets no preceding turns, even if a caller sends them.
+  if(!webSearch&&Object.hasOwn(body,'history')){
+    if(!Array.isArray(body.history)||body.history.length>6)throw bad();
+    for(const turn of body.history){
+      if(!turn||Object.keys(turn).length!==2||!['user','assistant'].includes(turn.role))throw bad();
+      const text=cleanExcerpt(short(turn.text,1000));
+      if(!text)throw bad();
+      history.push({role:turn.role,text});
+    }
+  }
+  const input={lang:choice(body.lang,langs),message,history,webSearch};
+  if(new TextEncoder().encode(JSON.stringify(input)).length>8192)throw bad();
+  return input;
+}
+
+function botAudio(audio){
+  if(typeof audio!=='string'||audio.length>853392||audio.length%4!==0||!/^[A-Za-z0-9+/]+={0,2}$/.test(audio))throw bad();
+  let bytes;
+  try{bytes=Uint8Array.from(atob(audio),char=>char.charCodeAt(0));}catch{throw bad();}
+  // A canonical 44-byte PCM header makes 20 seconds a server-enforced limit.
+  // Compressed/untrusted containers and WAV metadata chunks never reach the provider.
+  if(bytes.length<6444||bytes.length>640044||bytes.length%2!==0)throw bad();
+  const wav=new DataView(bytes.buffer),tag=offset=>String.fromCharCode(...bytes.subarray(offset,offset+4));
+  if(tag(0)!=='RIFF'||wav.getUint32(4,true)!==bytes.length-8||tag(8)!=='WAVE'||tag(12)!=='fmt '||
+      wav.getUint32(16,true)!==16||wav.getUint16(20,true)!==1||wav.getUint16(22,true)!==1||
+      wav.getUint32(24,true)!==16000||wav.getUint32(28,true)!==32000||wav.getUint16(32,true)!==2||wav.getUint16(34,true)!==16||
+      tag(36)!=='data'||wav.getUint32(40,true)!==bytes.length-44)throw bad();
+  return bytes;
+}
 
 export function assistantSpec(body) {
   const mode=choice(body.mode,['search','checks','report','chat']);
@@ -55,10 +93,11 @@ function packet(data,mode){
   return {fingerprint:data.fingerprint,rows,more:data.evidence.more};
 }
 
-async function hash(value){
-  const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(value)));
+async function hashBytes(input){
+  const bytes=await crypto.subtle.digest('SHA-256',input);
   return Array.from(new Uint8Array(bytes),v=>v.toString(16).padStart(2,'0')).join('');
 }
+const hash=value=>hashBytes(new TextEncoder().encode(JSON.stringify(value)));
 function selectedRefs(value){
   if(!Array.isArray(value)||value.length<1||value.length>12||value.some(ref=>typeof ref!=='string'||!refRE.test(ref))||new Set(value).size!==value.length)throw bad();
   return [...value].sort((left,right)=>refIndex(left)-refIndex(right));
@@ -129,6 +168,63 @@ export function createAssistantActions({moduleRpc,provider=createAssistantProvid
     const answer=validateNotes(await provider.open(released.sealed,binding),spec.mode,refs);
     return {requestId,fingerprint,answer,cached};
   }
+
+  async function botStatus({actor}){
+    const state=await call(actor,'botStatus',{model:provider.model});
+    return {dailyLimit:state.dailyLimit,usedToday:state.usedToday,provider:{configured:provider.configured===true,
+      webSearchConfigured:provider.webSearchConfigured===true,transcriptionConfigured:provider.transcriptionConfigured===true,
+      lastSuccessAt:state.lastSuccessAt??null}};
+  }
+  async function botReply({body,actor}){
+    const identity=context(actor),requestId=uuid(body.requestId),input=botInput(body);
+    if(!provider.configured||input.webSearch&&!provider.webSearchConfigured){
+      await botStatus({actor:identity});
+      throw failure(provider.configured?'AI_WEB_SEARCH_NOT_CONFIGURED':'AI_NOT_CONFIGURED',503);
+    }
+    const requestHash=await hash(['bot-v1',input]);
+    return botResult({identity,requestId,requestHash,mode:'bot',model:provider.model,
+      generate:()=>provider.reply(input),validate:answer=>validateBotAnswer(answer,input.webSearch)});
+  }
+  async function botTranscribe({body,actor}){
+    const identity=context(actor),requestId=uuid(body.requestId),lang=choice(body.lang,langs);
+    if(Object.keys(body).some(key=>!['action','requestId','lang','audio'].includes(key)))throw bad();
+    if(!provider.transcriptionConfigured){
+      await botStatus({actor:identity});
+      throw failure('AI_TRANSCRIPTION_NOT_CONFIGURED',503);
+    }
+    const bytes=botAudio(body.audio);
+    const requestHash=await hash(['bot-transcribe-v1',lang,await hashBytes(bytes)]);
+    const result=await botResult({identity,requestId,requestHash,mode:'bot-transcribe',model:provider.transcribeModel,
+      generate:()=>provider.transcribe({bytes,lang}),validate:validateBotTranscript});
+    return {requestId,text:result.answer.text,cached:result.cached};
+  }
+  async function botResult({identity,requestId,requestHash,mode,model,generate,validate}){
+    const spec={mode,contextHash:requestHash};
+    const args={spec,requestId,requestHash,fingerprint:requestHash,selected:[1]};
+    const binding=JSON.stringify([mode,1,identity.userId,identity.sessionId,requestId,requestHash]);
+    const reservation=await call(identity,'reserve',{...args,model});
+    const cached=receiptState(reservation)==='cached';
+    if(!cached){
+      const lease=uuid(reservation.lease);
+      let sealed,usage;
+      try{
+        if(reservation.fingerprint!==requestHash)throw badServer();
+        const generated=await generate();
+        usage=generated.usage;
+        sealed=await provider.seal(validate(generated.answer),binding);
+      }catch(error){
+        const code=settlementCodes.has(error?.code)?error.code:'AI_RESULT_UNAVAILABLE';
+        await call(identity,'settle',{requestId,lease,code,...(error?.usage||usage||{})});
+        throw failure(code,statusByCode[code]);
+      }
+      await call(identity,'settle',{requestId,lease,sealed,inputTokens:usage?.inputTokens??null,outputTokens:usage?.outputTokens??null});
+    }
+    // Release always rechecks the current session and both feature permissions after provider work.
+    const released=await call(identity,'release',args);
+    if(receiptState(released)!=='cached'||released.fingerprint!==requestHash)throw badServer();
+    return {requestId,answer:validate(await provider.open(released.sealed,binding)),cached};
+  }
+
   function cadReady(){
     return cadProvider?.configured===true&&typeof companyWorkspace==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(companyWorkspace);
   }
@@ -169,6 +265,7 @@ export function createAssistantActions({moduleRpc,provider=createAssistantProvid
   }
   return {
     'cad.aiStatus':cadStatus,'cad.ask':cadAsk,
+    'assistant.botStatus':botStatus,'assistant.botReply':botReply,'assistant.botTranscribe':botTranscribe,
     'assistant.status':async({actor})=>{
       const state=await call(actor,'status',{model:provider.model});
       return {sources:state.sources,dailyLimit:state.dailyLimit,usedToday:state.usedToday,

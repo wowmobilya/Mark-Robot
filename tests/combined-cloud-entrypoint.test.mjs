@@ -69,12 +69,23 @@ test('the complete repeatable release installs and the production Edge entrypoin
  let jwt='header.'+Buffer.from(JSON.stringify({session_id:sid})).toString('base64url')+'.signature';
  const call=(action,body={},authenticated=true)=>serve(new Request(base+'/functions/v1/wow-cloud',{method:'POST',headers:{'content-type':'application/json',origin:release.productionOrigin,...(authenticated?{authorization:'Bearer '+jwt}:{})},body:JSON.stringify({action,...body})}));
  assert.equal((await serve(new Request(base+'/functions/v1/wow-cloud/health'))).status,503,'a project without a heartbeat is not ready');
- for(const action of ['gallery.snapshot','chat.rooms','files.list','finance.list','payroll.list','metals.list','assistant.status','operations.snapshot','offline.ownerGrant','offline.memberGrant','customerAuth.snapshot','gallery.share.status','communications.status','auth.ownerActivationLink']){
+ for(const action of ['gallery.snapshot','chat.rooms','files.list','finance.list','payroll.list','metals.list','assistant.status','assistant.botStatus','assistant.botReply','assistant.botTranscribe','operations.snapshot','offline.ownerGrant','offline.memberGrant','customerAuth.snapshot','gallery.share.status','communications.status','auth.ownerActivationLink']){
   const count=calls;assert.equal((await call(action,{},false)).status,401,action);assert.equal(calls,count,'unauthenticated input never reaches provider services');
  }
  for(const [action,body] of [['gallery.snapshot',{}],['chat.init',{}],['files.list',{}],['finance.list',{tab:'boxes'}],['payroll.list',{tab:'resources'}],['metals.list',{tab:'holdings'}],['assistant.status',{}],['operations.check',{}],['customerAuth.snapshot',{}],['gallery.share.status',{}],['communications.status',{}]]){
   const response=await call(action,body),value=await response.json();assert.equal(response.status,200,action+': '+JSON.stringify(value));
   assert.equal(value.ok,true);if(action==='assistant.status')assert.equal(value.provider.configured,false,'absence of provider secrets stays explicit');
+ }
+ const botStatusResponse=await call('assistant.botStatus');
+ assert.equal(botStatusResponse.status,200);
+ assert.deepEqual(await botStatusResponse.json(),{ok:true,dailyLimit:12,usedToday:0,
+  provider:{configured:false,webSearchConfigured:false,transcriptionConfigured:false,lastSuccessAt:null}});
+ for(const [action,body,code] of [
+  ['assistant.botReply',{requestId:randomUUID(),lang:'ar',message:'كيف أبدأ؟'},'AI_NOT_CONFIGURED'],
+  ['assistant.botTranscribe',{requestId:randomUUID(),lang:'ar',audio:''},'AI_TRANSCRIPTION_NOT_CONFIGURED']
+ ]){
+  const response=await call(action,body);assert.equal(response.status,503);
+  assert.equal((await response.json()).error.code,code);
  }
  const options=await call('auth.customerOptions',{workspaceId:w},false);
  assert.equal(options.status,200);assert.deepEqual(await options.json(),{ok:true,registrationEnabled:false,recoveryEnabled:false});

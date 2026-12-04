@@ -1,0 +1,117 @@
+(function(root,factory){
+  'use strict';
+  const work=factory();
+  if(typeof module==='object'&&module.exports)module.exports=work;
+  else root.WFChatWorkCenter=work;
+})(globalThis,function(){
+  'use strict';
+  const languages=['ar','en','tr','fr','ru'];
+  const icons={review:'direct',sales:'folder',production:'poll',delivery:'location',team:'profile',quality:'forward'};
+  const templates={
+    context:['السياق','Context','Bağlam','Contexte','Контекст'],
+    action:['الخطوة التالية','Next action','Sonraki adım','Prochaine étape','Следующий шаг'],
+    owner:['المسؤول','Owner','Sorumlu','Responsable','Ответственный'],
+    time:['الموعد المؤكد','Confirmed date','Onaylı tarih','Date confirmée','Подтверждённая дата'],
+    source:['مرجع أو دليل','Reference or evidence','Referans veya kanıt','Référence ou preuve','Ссылка или подтверждение'],
+    status:['الحالة المؤكدة','Confirmed status','Doğrulanmış durum','État confirmé','Подтверждённый статус'],
+    question:['السؤال المفتوح','Open question','Açık soru','Question ouverte','Открытый вопрос'],
+    impact:['الأثر','Impact','Etki','Impact','Влияние'],
+    decision:['القرار','Decision','Karar','Décision','Решение'],
+    options:['البدائل','Options','Seçenekler','Options','Варианты'],
+    customer:['متطلبات العميل','Customer requirements','Müşteri gereksinimleri','Besoins du client','Требования клиента'],
+    items:['الموديلات والكميات','Models and quantities','Modeller ve adetler','Modèles et quantités','Модели и количество'],
+    prices:['السعر والعملة المؤكدان','Confirmed price and currency','Onaylı fiyat ve para birimi','Prix et devise confirmés','Подтверждённая цена и валюта'],
+    dimensions:['الأبعاد والوحدات','Dimensions and units','Ölçüler ve birimler','Dimensions et unités','Размеры и единицы'],
+    spec:['المادة واللون والتشطيب','Material, color and finish','Malzeme, renk ve yüzey','Matière, couleur et finition','Материал, цвет и отделка'],
+    approval:['حالة الموافقة','Approval status','Onay durumu','État de validation','Статус согласования'],
+    change:['التعديل المطلوب','Requested change','İstenen değişiklik','Modification demandée','Запрошенное изменение'],
+    delay:['سبب التأخير الموثّق','Documented delay','Belgelenen gecikme nedeni','Cause documentée du retard','Подтверждённая причина задержки'],
+    handoff:['نقطة التسليم','Handoff location','Teslim noktası','Point de remise','Место передачи'],
+    access:['الدخول والطابق والمصعد','Access, floor and lift','Giriş, kat ve asansör','Accès, étage et ascenseur','Доступ, этаж и лифт'],
+    check:['التحقق المطلوب','Check required','Gerekli kontrol','Vérification requise','Необходимая проверка'],
+    resolution:['الحل أو الإجراء التصحيحي','Resolution or corrective action','Çözüm veya düzeltici işlem','Solution ou correction','Решение или исправление'],
+    risk:['الخطر المحتمل','Possible risk','Olası risk','Risque potentiel','Возможный риск'],
+    nextShift:['ملاحظات الوردية التالية','Notes for the next shift','Sonraki vardiya için notlar','Notes pour la prochaine équipe','Заметки следующей смене']
+  };
+  const rows=[
+    ['brief','review',['ملخص المحادثة','Conversation brief','Sohbet özeti','Résumé de la discussion','Обзор беседы'],'Summarize the key developments, separating confirmed outcomes from proposals.','context status action'],
+    ['decisions','review',['سجل القرارات','Decision log','Karar kaydı','Registre des décisions','Журнал решений'],'Identify expressly agreed decisions and any decision still awaiting confirmation.','decision owner source'],
+    ['open-questions','review',['أسئلة تحتاج جوابًا','Open questions','Açık sorular','Questions ouvertes','Открытые вопросы'],'Find questions that lack a clear answer in the selected excerpts. State when an answer cannot be verified.','question owner source'],
+    ['commitments','review',['الوعود والمواعيد','Commitments and dates','Taahhütler ve tarihleri','Engagements et dates','Обещания и сроки'],'Identify explicit commitments, quoting date wording accurately and marking ambiguity.','action owner time source'],
+    ['inquiry','sales',['استفسار العميل','Customer inquiry','Müşteri talebi','Demande du client','Запрос клиента'],'Summarize what the customer is asking for and identify details the team still needs.','customer items dimensions question'],
+    ['quote','sales',['تجهيز عرض السعر','Quote preparation','Teklif hazırlığı','Préparer un devis','Подготовка предложения'],'List stated quote inputs and missing inputs. Preserve currencies and amounts. Do not estimate prices.','items spec prices time'],
+    ['approval','sales',['متابعة موافقة العميل','Customer approval follow-up','Müşteri onay takibi','Suivi de validation client','Согласование с клиентом'],'Identify whether the customer agreed to a specific option and which detail remains unapproved.','options approval question time'],
+    ['objections','sales',['اعتراضات العميل','Customer objections','Müşteri itirazları','Objections du client','Возражения клиента'],'Identify the customer’s stated concerns and any documented response or unresolved issue.','customer impact resolution action'],
+    ['measurements','production',['تدقيق المقاسات','Measurement review','Ölçü kontrolü','Contrôler les mesures','Проверка размеров'],'Extract stated measurements and units. Flag ambiguous or conflicting values. Do not convert or infer measurements.','items dimensions check source'],
+    ['materials','production',['المواد والتشطيب','Materials and finishes','Malzeme ve yüzey','Matières et finitions','Материалы и отделка'],'Identify explicit material, color and finish choices. Flag missing specifications.','items spec approval source'],
+    ['handover','production',['تسليم الطلب للورشة','Workshop handoff','Atölyeye devir','Transfert à l’atelier','Передача в цех'],'Summarize the instruction the workshop needs, including approved specifications and unresolved dependencies.','items spec approval owner time'],
+    ['change-order','production',['طلب تعديل الإنتاج','Production change request','Üretim değişikliği','Modification de production','Изменение заказа'],'Distinguish the original specification from the requested change. Note documented impact and approval status.','change impact approval owner'],
+    ['appointment','delivery',['موعد التسليم','Delivery appointment','Teslimat randevusu','Rendez-vous de livraison','Согласование доставки'],'Identify proposed and confirmed delivery dates separately and preserve exact time wording.','time handoff owner approval'],
+    ['access','delivery',['جاهزية مكان التسليم','Site access check','Teslimat yeri erişimi','Accès au lieu de livraison','Доступ к месту доставки'],'Find stated delivery access details, including floor, lift and narrow access. Flag gaps.','handoff access dimensions check'],
+    ['delay','delivery',['متابعة تأخير التسليم','Delivery delay follow-up','Teslimat gecikme takibi','Suivi du retard de livraison','Отслеживание задержки'],'Identify the documented delay, affected promise, and the last confirmed update.','delay impact time action'],
+    ['installation','delivery',['تسليم وتركيب','Delivery and installation','Teslimat ve montaj','Livraison et montage','Доставка и монтаж'],'Identify installation responsibilities, site readiness and what is awaiting confirmation.','handoff access owner check'],
+    ['tasks','team',['مهام الفريق','Team tasks','Ekip görevleri','Tâches de l’équipe','Задачи команды'],'List action items and explicitly stated owners and dates. Leave unassigned work unassigned.','action owner time status'],
+    ['shift','team',['تسليم الوردية','Shift handover','Vardiya devri','Relève d’équipe','Передача смены'],'Organize completed work, pending work and blockers for the next shift.','status nextShift risk owner'],
+    ['blockers','team',['العوائق والأولويات','Blockers and priorities','Engeller ve öncelikler','Blocages et priorités','Препятствия и приоритеты'],'Identify any documented dependencies or blockers and the next stated action to resolve them.','risk impact resolution owner'],
+    ['agenda','team',['محاور الاجتماع','Meeting agenda','Toplantı gündemi','Ordre du jour','Повестка встречи'],'Identify unresolved topics suitable for the next meeting and the decisions needed.','question options decision owner'],
+    ['inspection','quality',['فحص الجودة','Quality inspection','Kalite kontrolü','Contrôle qualité','Проверка качества'],'Extract agreed acceptance criteria and issues that still need inspection.','items check status source'],
+    ['damage','quality',['بلاغ تلف أو نقص','Damage or missing pieces','Hasar veya eksik parça','Casse ou pièce manquante','Повреждение или недостача'],'Identify affected items, known quantity and reported evidence. Distinguish a report from verified damage.','items source impact resolution'],
+    ['warranty','quality',['متابعة الضمان','Warranty follow-up','Garanti takibi','Suivi de garantie','Гарантийное обращение'],'Summarize the reported defect and prior attempt to resolve it. Identify information needed for warranty review.','context items check resolution'],
+    ['recheck','quality',['إغلاق الإجراء التصحيحي','Corrective action closure','Düzeltici işlem kapanışı','Clôture de l’action corrective','Закрытие корректирующего действия'],'Identify the corrective action, who verified it, and evidence still required before closure.','resolution check owner source']
+  ];
+  const actions=Object.freeze(rows.map(([id,group,label,focus,fields])=>Object.freeze({
+    id,group,icon:icons[group],label:Object.freeze(label),focus,fields:Object.freeze(fields.split(' '))
+  })));
+  const byId=new Map(actions.map(action=>[action.id,action]));
+  function prepare(id,lang){
+    const action=byId.get(id);
+    if(!action)return {notes:[]};
+    const locale=Math.max(0,languages.indexOf(lang));
+    return {notes:[{text:[action.label[locale],...action.fields.map(field=>'☐ '+templates[field][locale])].join('\n'),refs:[]}]};
+  }
+  function focus(id){return byId.get(id)?.focus;}
+  const finalProviderErrors=new Set(['AI_PROVIDER_OUTPUT','AI_PROVIDER_UNAVAILABLE','AI_PROVIDER_TIMEOUT','AI_PROVIDER_REFUSAL','AI_RECEIPT_EXPIRED']);
+  const isFinalProviderError=code=>finalProviderErrors.has(code);
+  function createSource({roomId,lang,request,allowed,signal,receipts=new Map(),now=Date.now,id=()=>globalThis.crypto.randomUUID()}){
+    let preview=null,revision=0;
+    function check(){
+      if(signal?.aborted||!allowed())throw Object.assign(Error('ACCESS_DENIED'),{code:'ACCESS_DENIED'});
+    }
+    function invalidate(){revision++;preview=null;}
+    function current(){check();return preview&&preview.validUntil>now()?preview:null;}
+    async function load(){
+      invalidate();
+      if(!roomId||!allowed())return {evidence:[],aiAvailable:false};
+      const run=revision;
+      const status=await request('assistant.status',{},signal);
+      check();
+      if(run!==revision||!status.provider?.configured||!status.sources?.chat)return {evidence:[],aiAvailable:false};
+      const packet=await request('assistant.inspect',{mode:'chat',roomId},signal);
+      check();
+      if(run!==revision)return {evidence:[],aiAvailable:false};
+      const rows=packet.rows.filter(row=>row.source==='chat'&&row.text&&(!row.expiresAt||Date.parse(row.expiresAt)>now()));
+      const validUntil=Math.min(now()+60000,...rows.filter(row=>row.expiresAt).map(row=>Date.parse(row.expiresAt)));
+      preview={fingerprint:packet.fingerprint,rows,validUntil};
+      return {evidence:rows.map(({ref,text})=>({ref,text})),aiAvailable:true,validUntil};
+    }
+    async function analyze({actionId,selectedRefs}){
+      const prior=current(),selected=new Set(selectedRefs),instruction=focus(actionId);
+      if(!prior||!instruction||!selected.size)throw Object.assign(Error('AI_EVIDENCE_CHANGED'),{code:'AI_EVIDENCE_CHANGED'});
+      const refs=prior.rows.map(row=>row.ref).filter(ref=>selected.has(ref));
+      if(refs.length!==selected.size)throw Object.assign(Error('INVALID_ASSISTANT_INPUT'),{code:'INVALID_ASSISTANT_INPUT'});
+      const payload={mode:'chat',roomId,fingerprint:prior.fingerprint,refs,lang:lang(),focus:instruction};
+      const key=JSON.stringify(payload),requestId=receipts.get(key)||id();
+      receipts.set(key,requestId);
+      while(receipts.size>32)receipts.delete(receipts.keys().next().value);
+      let result;
+      try{result=await request('assistant.generate',{...payload,requestId},signal);}
+      catch(error){if(isFinalProviderError(error.code))receipts.delete(key);throw error;}
+      const {answer,fingerprint}=result;
+      if(current()!==prior||fingerprint!==prior.fingerprint)throw Object.assign(Error('AI_EVIDENCE_CHANGED'),{code:'AI_EVIDENCE_CHANGED'});
+      return {notes:answer.notes.map(note=>({text:note.summary,refs:note.refs.filter(ref=>selected.has(ref))}))};
+    }
+    function reference(ref){return current()?.rows.find(row=>row.ref===ref)?.record;}
+    return Object.freeze({load,analyze,reference,invalidate});
+  }
+  return Object.freeze({actions,prepare,focus,createSource,isFinalProviderError});
+});

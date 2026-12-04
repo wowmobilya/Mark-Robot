@@ -59,7 +59,7 @@
       if(!context.canShowShell()){hide();return;}
       const room=context.room(),thread=!!room,loading=!context.authorized()||!context.loaded()||thread&&!context.feedReady();
       publish({screen:thread?'thread':'rooms',scope,roomId:room?.id||'',title:thread?context.name(room):context.t('rooms'),loading,loadingText:loading?context.loadingText():'',items:loading?[]:items(thread),
-        replyTo:thread&&!loading?context.quote():null,draft:thread&&!loading?draft.value:'',revision,canSend:thread&&!loading&&!sending&&context.canCompose(),lang:context.language(),rtl:doc.documentElement.dir==='rtl',
+        replyTo:thread&&!loading?context.quote():null,draft:thread&&!loading&&context.draftReady?.()!==false?draft.value:'',revision,canSend:thread&&!loading&&!sending&&context.canCompose(),lang:context.language(),rtl:doc.documentElement.dir==='rtl',
         dark:doc.documentElement.dataset.theme==='dark',labels:{chats:context.t('rooms'),more:context.t('more'),send:context.t('send'),message:context.t('messageField'),back:context.t('back')}});
     }
     function schedule(){
@@ -81,6 +81,7 @@
         context.seen(m.ids.filter(id=>typeof id==='string'&&context.message(id)));
       }else if(m.type==='reply'||m.type==='react'||m.type==='cancelReply'){
         if(!context.room()||!context.canEdit()||m.revision!==revision)return false;
+        if(m.type!=='react'&&context.draftReady?.()===false)return false;
         if(m.type==='cancelReply'){if(!context.quote())return false;revision++;context.cancelReply();}
         else{
           const msg=context.message(m.id);if(!msg)return false;

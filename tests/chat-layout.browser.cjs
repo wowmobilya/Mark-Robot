@@ -8,6 +8,90 @@ const repo=path.resolve(__dirname,'..');
 const source=fs.readFileSync(path.join(repo,'index.html'),'utf8');
 const styles=[...source.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>|<link\b[^>]*rel="stylesheet"[^>]*href="([^"]+)"[^>]*>/gi)]
   .map(match=>match[1]||(!match[2]?.includes(':')&&fs.existsSync(path.join(repo,match[2].split('?')[0]))?fs.readFileSync(path.join(repo,match[2].split('?')[0]),'utf8'):'')).join('\n');
+test('room switches retain inbox rows and paint the authorized thread while the device draft loads',async t=>{
+  const browser=await (webKit?webkit:chromium).launch(webKit?{headless:true}:{executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true});t.after(()=>browser.close());
+  const page=await browser.newPage({viewport:{width:1280,height:840},reducedMotion:'no-preference'});
+  await page.route('https://room-navigation.test/',route=>route.fulfill({contentType:'text/html',body:'<!doctype html><html lang="ar" dir="rtl"><meta name="viewport" content="width=device-width,initial-scale=1"><main><section id="page-chat" class="page active"><div class="wf-ops-body"></div></section></main></html>'}));
+  await page.goto('https://room-navigation.test/');await page.addStyleTag({content:styles});
+  for(const file of ['modules/files/core.js','modules/chat/core.js','modules/chat/workspace.js'])await page.addScriptTag({path:path.join(repo,file)});
+  await page.evaluate(()=>{
+    const me={id:crypto.randomUUID(),name:'Worker',role:'owner'};
+    const rooms=['First room','Slow room','Ready room'].map(name=>({id:crypto.randomUUID(),kind:'group',role:'owner',name}));
+    const [first,slow,ready]=rooms;
+    const response=id=>({messages:[{id:String(rooms.findIndex(room=>room.id===id)+1),roomId:id,authorId:me.id,author:me.name,text:'Timeline '+rooms.find(room=>room.id===id).name,createdAt:'2026-01-01T00:00:00Z'}],prefs:{draftRevision:'1',draft:id===ready.id?'Saved ready-room draft':''}});
+    window.pendingNavigation={requests:[],replies:{},drafts:{},cacheRead:false};
+    const state=window.pendingNavigation;
+    WFChat.mount({lang:'ar',container:document.querySelector('.wf-ops-body'),params:{roomId:first.id},api:{
+      can:()=>true,getSession:()=>({currentAccount:me}),
+      localComposer:{get:id=>id===first.id?Promise.resolve(null):new Promise(resolve=>{state.drafts[id]=resolve;}),put:async()=>true},
+      readCached:async(action,p)=>{
+        if(action==='chat.feed'&&p.roomId===ready.id){state.cacheRead=true;return new Promise(resolve=>{state.resolveCache=resolve;});}
+        return null;
+      },
+      async request(action,p){
+        if(action==='chat.init')return {me};
+        if(action==='chat.rooms')return {rooms};
+        if(action==='chat.feed'){
+          state.requests.push(p.roomId);
+          if(p.roomId===slow.id)await new Promise(resolve=>{state.replies[p.roomId]=resolve;});
+          return response(p.roomId);
+        }
+        return {};
+      }
+    }});
+  });
+  await page.getByText('Timeline First room',{exact:true}).waitFor();
+  const slow=page.getByRole('button',{name:/Slow room/}),ready=page.getByRole('button',{name:/Ready room/});
+  const slowId=await slow.getAttribute('data-room-id'),readyId=await ready.getAttribute('data-room-id');
+  await page.evaluate(()=>{pendingNavigation.originalRows=[...document.querySelectorAll('.wf-chat-room')];});
+  await slow.click();
+  await page.waitForFunction(id=>pendingNavigation.requests.includes(id)&&pendingNavigation.drafts[id],slowId,{timeout:5000});
+  await page.evaluate(id=>{
+    const start=performance.now(),feed=document.querySelector('.wf-chat-feed');
+    const observer=new MutationObserver(()=>{
+      if(!feed.querySelector('[data-msg="3"]'))return;
+      observer.disconnect();pendingNavigation.readyPaint=performance.now()-start;
+    });
+    observer.observe(feed,{childList:true,subtree:true});
+    document.querySelector('[data-room-id="'+id+'"]').click();
+  },readyId);
+  await page.waitForFunction(()=>Number.isFinite(pendingNavigation.readyPaint),null,{timeout:5000});
+  const readyPaint=await page.evaluate(()=>pendingNavigation.readyPaint);
+  t.diagnostic('Ready thread reached the DOM in '+readyPaint.toFixed(1)+' ms from activation while its saved draft and cache read were held.');
+  assert.equal(await ready.getAttribute('aria-current'),'page');
+  assert.equal(await slow.getAttribute('aria-current'),'false');
+  assert(await page.evaluate(()=>pendingNavigation.originalRows.every((row,index)=>row===document.querySelectorAll('.wf-chat-room')[index])));
+  assert(await page.evaluate(()=>pendingNavigation.cacheRead));
+  const draft=page.locator('.wf-chat-composer textarea');
+  assert(await draft.isDisabled());
+  await page.evaluate(({slowId,readyId})=>{
+    pendingNavigation.replies[slowId]();
+    pendingNavigation.drafts[slowId]({stamp:'slow',value:{kind:'edit',text:'Do not show in the ready room',revision:'1'}});
+    pendingNavigation.resolveCache(null);
+    pendingNavigation.drafts[readyId]({stamp:'ready',value:{kind:'edit',text:'Saved ready-room draft',revision:'1'}});
+  },{slowId,readyId});
+  await page.waitForFunction(()=>!document.querySelector('.wf-chat-composer textarea').disabled);
+  assert.equal(await draft.inputValue(),'Saved ready-room draft');
+  assert.equal(await page.getByText('Timeline Slow room',{exact:true}).count(),0);
+  const before=await page.evaluate(id=>pendingNavigation.requests.filter(value=>value===id).length,readyId);
+  await ready.click();
+  assert.equal(await page.evaluate(id=>pendingNavigation.requests.filter(value=>value===id).length,readyId),before);
+
+  await page.setViewportSize({width:390,height:844});
+  const back=page.locator('.wf-chat-back');await back.focus();await back.press('Enter');
+  assert.equal(await page.evaluate(()=>document.activeElement?.dataset.roomId),readyId);
+  assert.equal(await page.locator('.wf-chat-side').evaluate(node=>getComputedStyle(node).animationName),'wf-chat-pane-in');
+  await page.evaluate(()=>{document.documentElement.dataset.wfMotion='reduced';});
+  await ready.press('Enter');
+  assert.equal(await page.locator('.wf-chat-main').evaluate(node=>getComputedStyle(node).animationName),'none');
+  assert.equal(await page.locator('[data-room-entry]').evaluate(node=>getComputedStyle(node).animationName),'none');
+  assert(await back.evaluate(node=>node===document.activeElement));
+  await page.evaluate(()=>{delete document.documentElement.dataset.wfMotion;});
+  assert.equal(await page.locator('[data-room-entry]').evaluate(node=>getComputedStyle(node).getPropertyValue('--chat-entry-shift').trim()),'-6px');
+  await page.emulateMedia({reducedMotion:'reduce'});
+  assert.equal(await page.locator('.wf-chat-main').evaluate(node=>getComputedStyle(node).animationName),'none');
+  assert.equal(await page.locator('[data-room-entry]').evaluate(node=>getComputedStyle(node).animationName),'none');
+});
 test('room managers can replace the default team and group glyphs with scoped photos',async t=>{
   const browser=await (webKit?webkit:chromium).launch(webKit?{headless:true}:{executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true});t.after(()=>browser.close());
   const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});

@@ -2,12 +2,12 @@
    No database, draft, cache or installed application is deleted by this module. */
 (() => {
   'use strict';
-  const INTERVAL=60000,GUARD='wf_app_update_reload_v1';
+  const INTERVAL=60000,CHAT_INTERVAL=15000,GUARD='wf_app_update_reload_v1';
   function blocking(safety){
     if(safety.dirty||safety.editing)return 'draft';
     if(safety.dialog)return 'dialog';
     if(safety.sessionUnsafe)return 'session';
-    if(safety.busy||safety.speech||safety.camera||safety.downloading)return 'busy';
+    if(safety.busy||safety.speech||safety.camera||safety.downloading||safety.waitForChatInbox)return 'busy';
     if(!safety.visible)return 'hidden';
     return '';
   }
@@ -17,7 +17,11 @@
       // Keystrokes and speech progress also ask for banner state. Without a
       // replacement worker there is no reload to guard or form to serialize.
       if(!target)return {available:false,reloaded,dismissed,reason:'',canReload:false,canAutoReload:false};
-      const safety=getSafety(),reason=blocking(safety);return {available:true,reloaded,dismissed,reason,canReload:!reloaded&&!reason,canAutoReload:!reloaded&&!dismissed&&!automaticSuppressed&&!safety.preserveResumedDocument&&!reason&&safety.route==='dashboard'&&safety.idle};
+      const safety=getSafety(),reason=blocking(safety);
+      const chatInbox=safety.route==='chat'&&safety.chatInboxIdle===true;
+      const autoRoute=chatInbox||safety.route==='dashboard'&&!safety.preserveResumedDocument;
+      return {available:true,reloaded,dismissed,reason,chatInbox,waitForChatInbox:!!safety.waitForChatInbox,
+        canReload:!reloaded&&!reason,canAutoReload:!reloaded&&!dismissed&&!automaticSuppressed&&!reason&&autoRoute&&safety.idle};
     };
     function changed(controller){
       if(!controller||controller.state!=='activated')return false;
@@ -72,13 +76,13 @@
     const rect=element.getBoundingClientRect?.();
     return !rect||!viewport||rect.bottom>viewport.top&&rect.top<viewport.bottom&&rect.right>viewport.left&&rect.left<viewport.right;
   }
-  const core={INTERVAL,blocking,createCoordinator,createChecker,createDraftTracker,visibleElement};
+  const core={INTERVAL,CHAT_INTERVAL,blocking,createCoordinator,createChecker,createDraftTracker,visibleElement};
   if(typeof module!=='undefined'&&module.exports){module.exports=core;return;}
   if(typeof document==='undefined'||window.WFAppUpdates)return;
   const androidHost=/\bMarkRobotAndroid\//.test(navigator.userAgent||'');
   // Android may be restoring a live task before it reports any visibility events.
   // Install the new worker in the background and leave the current document open.
-  let preserveResumedDocument=androidHost;
+  let preserveResumedDocument=androidHost,fromPageCache=false;
   const script=document.currentScript||document.querySelector('script[src*="app-updates.js"]');
   const release=String(script?.dataset.release||'174').replace(/[^a-zA-Z0-9._-]/g,'').slice(0,40)||'174';
   const copy={
@@ -100,6 +104,8 @@
   };
   const language=()=>copy[document.documentElement.lang]||copy.en;
   const state=()=>typeof S==='object'?S:{};
+  const activeRoute=()=>document.querySelector('.page.active')?.id?.replace(/^page-/,'')||'';
+  const phoneChat=(route=activeRoute())=>route==='chat'&&(androidHost||window.WFMarkChatApp===true);
   const isVisible=element=>{const view=window.visualViewport;return visibleElement(element,getComputedStyle,{left:view?.offsetLeft||0,top:view?.offsetTop||0,right:(view?.offsetLeft||0)+(view?.width||window.innerWidth),bottom:(view?.offsetTop||0)+(view?.height||window.innerHeight)});};
   const roots='#page-add-company,#page-add-product,#page-create-invoice,#page-payment-management,#page-cashboxes,#stab-company,#stab-bank,#stab-invoice,#stab-currency,#stab-app-identity,#stab-product-categories';
   const editor=element=>element?.closest?.(roots)||element?.closest?.('form')||null;
@@ -132,22 +138,30 @@
   progressDots.className='wf-startup-dots';progressDots.hidden=true;progressDots.setAttribute('aria-hidden','true');
   for(let i=0;i<4;i++)progressDots.append(document.createElement('span'));
   content.className='wf-app-update-copy';actions.className='wf-app-update-actions';refreshButton.type=laterButton.type='button';refreshButton.className='wf-app-update-refresh';laterButton.className='wf-app-update-later';content.append(title,detail,progress,progressCaption,progressDots);actions.append(refreshButton,laterButton);banner.append(avatar,content,actions);document.body.append(banner);
+  function chatInboxIdle(){
+    // A native-rendered inbox owns its search and keyboard outside the WebView.
+    if(nativeUpdateOpen||document.hasFocus?.()===false||navigator.onLine===false||
+      document.querySelector('#page-chat .wf-chat[data-native-chat-presented]'))return false;
+    try{return window.WFModules?.canAutoUpdateChatInbox?.()===true;}catch(_){return false;}
+  }
   function safety(){
     const data=state();let extra=false,downloading=false,sessionUnsafe=false;
+    const route=activeRoute(),requiresInbox=phoneChat(route),idleInbox=requiresInbox&&chatInboxIdle();
     try{
       const sessions=typeof window.WFCloud?.canResumeAfterReload==='function'?window.WFCloud:window.WFAccountAccess?.service;
-      sessionUnsafe=sessions?.canResumeAfterReload?.()===false;
+      const canResume=sessions?.canResumeAfterReload?.();
+      sessionUnsafe=canResume===false||requiresInbox&&canResume!==true;
     }catch(_){sessionUnsafe=true;}
     for(const check of guards.values()){try{if(check())extra=true;}catch(_){extra=true;}}
     try{downloading=[window.WFOfflineVoice,window.WFReferenceVoice].some(api=>api?.list().some(voice=>api.getStatus(voice.locale).state==='downloading'));}catch(_){downloading=true;}
     const active=document.activeElement;
     const focused=!!active?.matches?.('input:not([type="button"]):not([type="submit"]),textarea,select,[contenteditable="true"]')&&isVisible(active);
-    const route=document.querySelector('.page.active')?.id?.replace(/^page-/,'')||'';
     const dialogs=[...document.querySelectorAll('dialog[open],[aria-modal="true"],[role="dialog"],.modal-ov,.delete-modal-ov,.deliver-modal-ov,#currCalcModal,#wfsa,#wfRestoreModal,#wfUnifiedShareOverlay,#wfExcelShareReady')].some(isVisible);
     let pending=false;
     try{pending=!!(typeof WF_SAVE_PENDING!=='undefined'&&WF_SAVE_PENDING.size)||!!window.WF_RESTORE_WRITE_LOCK||!!(typeof WF_RESTORE_PENDING!=='undefined'&&WF_RESTORE_PENDING.busy)||!!(typeof WF_DRIVE_STATE!=='undefined'&&(WF_DRIVE_STATE.inFlight||WF_DRIVE_STATE.connectBusy));}catch(_){pending=true;}
     const media=[...document.querySelectorAll('audio,video')].some(item=>(item.srcObject?.active===true)||(!item.paused&&!item.ended));
-    return {route,preserveResumedDocument,visible:document.visibilityState==='visible',idle:Date.now()-lastInteraction>2500,
+    return {route,preserveResumedDocument,chatInboxIdle:idleInbox&&!fromPageCache,waitForChatInbox:requiresInbox&&!idleInbox,
+      visible:document.visibilityState==='visible',idle:Date.now()-lastInteraction>2500,
       dirty:drafts.dirty(),editing:focused||(route==='add-company'&&!!data.editCoId)||(route==='add-product'&&!!data.editPrId)||(route==='create-invoice'&&!!data.editInvId)||(!data.editInvId&&(!!data.invItems?.length||!!data.currentInvPayments?.length))||extra,
       dialog:dialogs,sessionUnsafe,busy:!ready||pending||media||!!document.querySelector('[aria-busy="true"]:not(#wfAppUpdate)'),
       speech:document.getElementById('wfGreetingRobot')?.dataset.voiceActive==='true'||!!window.speechSynthesis?.speaking||!!window.speechSynthesis?.pending,
@@ -196,7 +210,8 @@
     const wasHidden=banner.hidden,priorState=banner.dataset.state;
     const nativeOwnsWindow=androidHost&&(nativeUpdateOpen||document.hasFocus?.()===false);
     refreshButton.disabled=packageOffer?!!packageBlock:pendingInstall?(installing||navigator.onLine===false):!update.canReload;
-    banner.hidden=!available||dismissed||update.reloaded||nativeOwnsWindow;
+    const waitForChatInbox=update.available?update.waitForChatInbox:pendingInstall&&phoneChat()&&!chatInboxIdle();
+    banner.hidden=!available||dismissed||update.reloaded||nativeOwnsWindow||waitForChatInbox||!!update.chatInbox&&update.canAutoReload;
     banner.dataset.state=installing&&!update.available?'installing':pendingInstall&&installFailed||refreshButton.disabled?'blocked':'ready';
     const expressionURL=portraitURL+banner.dataset.state+'.svg';
     if(available&&face.src!==expressionURL)face.src=expressionURL;
@@ -209,6 +224,8 @@
   }
   const coordinator=createCoordinator({bootController:navigator.serviceWorker?.controller,release,getSafety:safety,readGuard,writeGuard,reload:()=>{
     window.WFStartupCover?.show?.();
+    // Commit a chat reload in the same turn as its final idle check.
+    if(phoneChat()){location.reload();return;}
     // Let the current document paint the cover before starting navigation.
     if(!window.WFStartupCover?.show){location.reload();return;}
     let navigating=false;
@@ -219,7 +236,8 @@
   function scheduleAuto(){
     clearTimeout(autoTimer);autoTimer=0;
     if(suspended||document.visibilityState!=='visible')return;
-    if(coordinator.status().canAutoReload)autoTimer=setTimeout(()=>coordinator.attempt(false),750);
+    const update=coordinator.status();
+    if(update.canAutoReload)autoTimer=setTimeout(()=>coordinator.attempt(false),update.chatInbox?0:750);
   }
   function revealUpdate(){
     if(coordinator.status().available)coordinator.reveal();
@@ -263,10 +281,11 @@
     if(coordinator.changed(controller)){render();scheduleAuto();}
   }
   function stopTimers(){clearTimeout(checkTimer);checkTimer=0;clearTimeout(autoTimer);autoTimer=0;clearInterval(tickTimer);tickTimer=0;}
+  const checkInterval=()=>androidHost||window.WFMarkChatApp===true?CHAT_INTERVAL:INTERVAL;
   function checkVisible(){
     clearTimeout(checkTimer);checkTimer=0;
     if(suspended||document.visibilityState!=='visible'){stopTimers();return;}
-    check();render();scheduleAuto();checkTimer=setTimeout(checkVisible,INTERVAL);
+    check();render();scheduleAuto();checkTimer=setTimeout(checkVisible,checkInterval());
   }
   function interaction(){lastInteraction=Date.now();clearTimeout(autoTimer);autoTimer=0;}
   document.addEventListener('pointerdown',event=>{interaction();drafts.begin(editor(event.target));},{passive:true,capture:true});
@@ -310,8 +329,9 @@
   });
   navigator.serviceWorker?.addEventListener('controllerchange',inspectController);
   document.addEventListener('visibilitychange',checkVisible);window.addEventListener('focus',checkVisible);window.addEventListener('online',checkVisible);
-  window.addEventListener('pagehide',event=>{suspended=true;if(event.persisted)preserveResumedDocument=true;stopTimers();});
-  window.addEventListener('pageshow',event=>{if(event.persisted)preserveResumedDocument=true;if(suspended||event.persisted){suspended=false;checkVisible();}});
+  function preserveCachedPage(event){if(event.persisted){fromPageCache=true;preserveResumedDocument=true;}}
+  window.addEventListener('pagehide',event=>{suspended=true;preserveCachedPage(event);stopTimers();});
+  window.addEventListener('pageshow',event=>{preserveCachedPage(event);if(suspended||event.persisted){suspended=false;checkVisible();}});
   window.addEventListener('resize',()=>render(),{passive:true});
   window.addEventListener('wf-robot-motion',event=>{cameraBusy=!!event.detail?.active||event.detail?.state==='requesting';render();});
   window.addEventListener('wf-robot-speaking',()=>render());window.addEventListener('wf-offline-voice-change',()=>render());
@@ -323,8 +343,8 @@
     render();
   }).observe(document.documentElement,{attributes:true,attributeFilter:['lang','data-wf-account-state']});
   new MutationObserver(records=>{for(const {target} of records)if((target.id==='stab-app-identity'||target.id==='stab-product-categories')&&target.getAttribute('aria-busy')!=='true')drafts.settled(target);}).observe(document.body,{subtree:true,attributes:true,attributeFilter:['aria-busy']});
-  window.WFAppUpdates={release,getSafety:safety,check:()=>check(true),status:()=>coordinator.status(),reveal:revealUpdate,refresh:()=>coordinator.attempt(true),markClean:root=>drafts.clean(typeof root==='string'?document.querySelector(root):root),registerGuard:(name,guard)=>{if(typeof guard==='function')guards.set(name,guard);return()=>guards.delete(name);}};
+  window.WFAppUpdates={release,getSafety:safety,check:()=>suspended?Promise.resolve(false):check(),status:()=>coordinator.status(),reveal:revealUpdate,refresh:()=>coordinator.attempt(true),markClean:root=>drafts.clean(typeof root==='string'?document.querySelector(root):root),registerGuard:(name,guard)=>{if(typeof guard==='function')guards.set(name,guard);return()=>guards.delete(name);}};
   aboutVersion();render();
-  function start(){ready=true;register().then(()=>{render();scheduleAuto();clearTimeout(checkTimer);if(!suspended&&document.visibilityState==='visible')checkTimer=setTimeout(checkVisible,INTERVAL);});}
+  function start(){ready=true;register().then(()=>{render();scheduleAuto();clearTimeout(checkTimer);if(!suspended&&document.visibilityState==='visible')checkTimer=setTimeout(checkVisible,checkInterval());});}
   if(document.readyState==='complete')start();else window.addEventListener('load',start,{once:true});
 })();

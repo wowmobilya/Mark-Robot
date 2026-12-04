@@ -526,7 +526,8 @@
     function temporary(error){return error?.status!==403&&!terminalAuth(error)&&(error?.code==='NETWORK'||[408,425,429].includes(error?.status)||error?.status>=500);}
     function unavailable(error){return ['NETWORK','SERVICE_UNAVAILABLE','RATE_LIMITED'].includes(error.code)||
       error.code==='CLOUD_ERROR'&&([408,425,429].includes(error.status)||error.status>=500);}
-    async function transport(action,payload={},token,{quiet=false}={}){
+    const requestCancelled=()=>Object.assign(Error('REQUEST_CANCELLED'),{code:'REQUEST_CANCELLED',local:true});
+    async function transport(action,payload={},token,{quiet=false,signal}={}){
       if(!configured||typeof fetcher!=='function')throw failure('CLOUD_UNCONFIGURED');
       const sentGeneration=generation;
       if(root.navigator?.onLine===false){
@@ -540,7 +541,10 @@
         checkGeneration(sentGeneration);payload={...payload,installationProof:proof};
       }
       const headers={'Content-Type':'application/json',apikey:config.publishableKey};if(token)headers.Authorization='Bearer '+token;
+      if(signal?.aborted)throw requestCancelled();
       const controller=typeof root.AbortController==='function'?new root.AbortController():null;
+      const abort=()=>controller?.abort(signal.reason);
+      signal?.addEventListener('abort',abort,{once:true});
       const timeout=controller?setTimeout(()=>controller.abort(),15000):null;
       let response,body;
       try{
@@ -555,10 +559,11 @@
           else throw error;
         }
       }catch(error){
+        if(signal?.aborted)throw requestCancelled();
         if(error?.code==='INVALID_RESPONSE'||error?.status===401||error?.status===403)throw error;
         if(!quiet&&sentGeneration===generation){connection='offline';lastError='NETWORK';emit();}
         throw failure('NETWORK');
-      }finally{if(timeout)clearTimeout(timeout);}
+      }finally{if(timeout)clearTimeout(timeout);signal?.removeEventListener('abort',abort);}
       if(!response.ok||body?.ok!==true){
         const error=failure(body?.error?.code||'CLOUD_ERROR',response.status||500,body?.error);
         if(!quiet&&sentGeneration===generation&&temporary(error)){connection='error';lastError=error.code;emit();}
@@ -686,20 +691,26 @@
         accessToken:session.access_token,userId:account.id,workspaceId,sessionVersion:account.sessionVersion});
     }
     async function request(action,payload={},options={}){
-      await ready;expire();const expected=generation;
+      await ready;
+      const assertNotCancelled=()=>{if(options.signal?.aborted)throw requestCancelled();};
+      assertNotCancelled();
+      expire();const expected=generation;
       if(options.authenticated===false)return transport(action,payload);
       await ensureAccess();checkGeneration(expected);
       // The local owner can lock or switch accounts while an access token refreshes.
       // Module callers supply their live local and cloud authorization guard.
       async function authorize(){
+        assertNotCancelled();
         await options.assertAuthorized?.();
+        assertNotCancelled();
         checkGeneration(expected);
       }
       await authorize();
       const firstToken=session.access_token;
-      const send=async token=>{const result=await transport(action,payload,token);checkGeneration(expected);await authorize();return result;};
+      const send=async token=>{const result=await transport(action,payload,token,{signal:options.signal});checkGeneration(expected);await authorize();return result;};
       try{
         try{return await send(firstToken);}catch(error){
+          assertNotCancelled();
           if(error?.local||error?.code!=='SESSION_EXPIRED'||!memberTag)throw error;
           checkGeneration(expected);
           if(session.access_token===firstToken)await refreshLive(expected,true);

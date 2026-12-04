@@ -1,5 +1,5 @@
 const test=require('node:test'),assert=require('node:assert/strict');
-const {blocking,createCoordinator,createChecker,createDraftTracker,visibleElement}=require('../app-updates.js');
+const {CHAT_INTERVAL,blocking,createCoordinator,createChecker,createDraftTracker,visibleElement}=require('../app-updates.js');
 const worker=(state='activated')=>({state});
 function coordinator(options={}){
   let safety={visible:true,idle:true,route:'dashboard'},stored=null,reloads=0,clock=1000;
@@ -109,17 +109,17 @@ test('legacy opacity-hidden, offscreen and parent-hidden dialogs do not block up
 });
 function browserFixture(userAgent=""){
   const vm=require('node:vm'),fs=require('node:fs'),events=()=>({handlers:{},addEventListener(name,fn){(this.handlers[name]??=[]).push(fn);},emit(name,event={}){for(const fn of this.handlers[name]||[])fn(event);}});
-  const ids=new Map(),timers=new Map();let timerID=0,reloads=0,registerArgs,scans=0;
+  const ids=new Map(),timers=new Map();let timerID=0,reloads=0,registerArgs,scans=0,clock=Date.now();
   function node(tag){return Object.assign(events(),{tagName:tag.toUpperCase(),dataset:{},children:[],attrs:{},hidden:false,classList:{add(){}},style:{setProperty(){}},append(...children){this.children.push(...children);for(const child of children)if(child.id)ids.set(child.id,child);},setAttribute(name,value){this.attrs[name]=value;},getAttribute(name){return this.attrs[name]??null;},removeAttribute(name){delete this.attrs[name];},getClientRects(){return this.hidden?[]:[{}];},querySelector(){return null;},querySelectorAll(){return [];}});}
   const page=node('section');page.id='page-dashboard';const robot=node('div');ids.set('wfGreetingRobot',robot);
   const document=Object.assign(events(),{baseURI:'https://example.invalid/',currentScript:{src:'https://example.invalid/app-updates.js',dataset:{release:'174'}},documentElement:{lang:'ar'},body:node('body'),visibilityState:'visible',readyState:'complete',activeElement:null,createElement:node,getElementById:id=>ids.get(id)||null,querySelector:selector=>selector==='.page.active'?page:null,querySelectorAll:()=>{scans++;return [];}});
   const registration=Object.assign(events(),{updates:0,async update(){this.updates++;}});
   const sw=Object.assign(events(),{controller:Object.assign(events(),worker()),async register(...args){registerArgs=args;return registration;}});
-  const context=Object.assign(events(),{document,navigator:{serviceWorker:sw,onLine:true,userAgent},S:{settings:{},invoices:[],payments:[]},location:{reload:()=>reloads++},getComputedStyle:()=>({visibility:'visible'}),sessionStorage:{getItem:()=>null,setItem(){}},MutationObserver:class{observe(){}},URL,queueMicrotask,console,setTimeout:(fn,delay)=>{timers.set(++timerID,{fn,delay,interval:false});return timerID;},clearTimeout:id=>timers.delete(id),setInterval:(fn,delay)=>{timers.set(++timerID,{fn,delay,interval:true});return timerID;},clearInterval:id=>timers.delete(id)});
+  const context=Object.assign(events(),{document,navigator:{serviceWorker:sw,onLine:true,userAgent},S:{settings:{},invoices:[],payments:[]},location:{reload:()=>reloads++},getComputedStyle:()=>({visibility:'visible'}),sessionStorage:{getItem:()=>null,setItem(){}},MutationObserver:class{observe(){}},Date:class extends Date{static now(){return clock;}},URL,queueMicrotask,console,setTimeout:(fn,delay)=>{timers.set(++timerID,{fn,delay,interval:false});return timerID;},clearTimeout:id=>timers.delete(id),setInterval:(fn,delay)=>{timers.set(++timerID,{fn,delay,interval:true});return timerID;},clearInterval:id=>timers.delete(id)});
   context.window=context;vm.createContext(context);
   vm.runInContext('let wfPendingSettingsLogo; const DEFAULT_WOW_LOGO="default-logo"; function resetSettingsLogo(){wfPendingSettingsLogo=DEFAULT_WOW_LOGO;}',context);
   vm.runInContext(fs.readFileSync(require.resolve('../app-updates.js'),'utf8'),context);
-  return {context,document,node,evaluate:source=>vm.runInContext(source,context),sw,registration,robot,page,ids,timers,get scans(){return scans;},get registerArgs(){return registerArgs;},get reloads(){return reloads;}};
+  return {context,document,node,evaluate:source=>vm.runInContext(source,context),advance:milliseconds=>{clock+=milliseconds;},sw,registration,robot,page,ids,timers,get scans(){return scans;},get registerArgs(){return registerArgs;},get reloads(){return reloads;}};
 }
 test('browser integration registers the real worker without cache reuse or an extra initial update fetch',async()=>{
   const f=browserFixture();await Promise.resolve();await Promise.resolve();await Promise.resolve();
@@ -282,6 +282,57 @@ test('cashbox module emits its acknowledgment after committed clearing, never af
 test('a replacement worker waits while the visible chat is open, including after returning from background',()=>{
   const a=coordinator();a.set({route:'chat',visible:false});a.api.changed(worker());assert.equal(a.api.attempt(),false);
   a.set({visible:true,idle:true});assert.equal(a.api.attempt(),false);assert.equal(a.reloads,0);
+});
+
+test('automatic updates in phone chat require a confirmed idle inbox and still recheck all live guards',()=>{
+  const a=coordinator();a.set({route:'chat',preserveResumedDocument:true,waitForChatInbox:true});
+  a.api.changed(worker());assert.equal(a.api.status().canReload,false);
+  a.set({chatInboxIdle:true,waitForChatInbox:false});assert.equal(a.api.status().canAutoReload,true);
+  for(const key of ['dirty','editing','dialog','busy','speech','camera','downloading','sessionUnsafe']){
+    a.set({[key]:true});assert.equal(a.api.attempt(),false,key);assert.equal(a.api.attempt(true),false,key);a.set({[key]:false});
+  }
+  a.set({chatInboxIdle:false,waitForChatInbox:true});assert.equal(a.api.attempt(),false);
+  a.set({chatInboxIdle:true,waitForChatInbox:false});assert.equal(a.api.attempt(),true);assert.equal(a.reloads,1);
+});
+
+test('standalone chat checks at the phone cadence and gets one reload as soon as the inbox is safe',async()=>{
+  const f=browserFixture();f.evaluate('Date.now=()=>1e13');f.context.WFMarkChatApp=true;f.page.id='page-chat';
+  let inbox=false,resumable=false;
+  f.context.WFModules={canAutoUpdateChatInbox:()=>inbox};
+  f.context.WFCloud={canResumeAfterReload:()=>resumable};
+  await settleUpdate();
+  assert.equal([...f.timers.values()].filter(timer=>timer.delay===CHAT_INTERVAL).length,1);
+  f.sw.controller={state:'activated',addEventListener(){}};f.sw.emit('controllerchange');
+  const banner=f.ids.get('wfAppUpdate');assert.equal(banner.hidden,true);assert.equal(f.context.WFAppUpdates.refresh(),false);
+  inbox=true;
+  const tick=[...f.timers.values()].find(timer=>timer.interval).fn;
+  tick();assert.equal(banner.hidden,false);assert.equal(f.context.WFAppUpdates.status().reason,'session');
+  resumable=true;tick();const ready=[...f.timers.values()].find(timer=>timer.delay===0&&!timer.interval);
+  assert(ready,'the settled inbox does not wait for the next update check');
+  inbox=false;ready.fn();assert.equal(f.reloads,0,'a chat action after scheduling cancels the automatic reload');
+  inbox=true;tick();[...f.timers.values()].find(timer=>timer.delay===0&&!timer.interval).fn();assert.equal(f.reloads,1);
+});
+
+test('Android checks coalesce with foreground and reconnect while native editing remains protected',async()=>{
+  const f=browserFixture('Android MarkRobotAndroid/0.6.39');f.evaluate('Date.now=()=>1e13');f.page.id='page-chat';
+  f.context.WFModules={canAutoUpdateChatInbox:()=>true};f.context.WFCloud={canResumeAfterReload:()=>true};
+  let nativeInbox=true;
+  const query=f.document.querySelector;
+  f.document.querySelector=selector=>selector==='#page-chat .wf-chat[data-native-chat-presented]'?(nativeInbox?f.node('section'):null):query(selector);
+  await settleUpdate();
+  f.context.emit('focus');f.context.emit('online');await settleUpdate();
+  assert.equal(await f.context.WFAppUpdates.check(),false);assert.equal(f.registration.updates,1);
+  f.sw.controller={state:'activated',addEventListener(){}};f.sw.emit('controllerchange');
+  assert.equal(f.context.WFAppUpdates.status().canReload,false);
+  nativeInbox=false;f.context.emit('wf-native-update-visibility',{detail:{open:true}});
+  assert.equal(f.context.WFAppUpdates.status().canAutoReload,false);
+  f.context.emit('wf-native-update-visibility',{detail:{open:false}});
+  assert.equal(f.context.WFAppUpdates.status().canAutoReload,true);
+  f.document.visibilityState='hidden';f.document.emit('visibilitychange');assert.equal(await f.context.WFAppUpdates.check(),false);
+  f.document.visibilityState='visible';f.advance(10000);
+  f.context.navigator.onLine=false;f.document.emit('visibilitychange');await settleUpdate();assert.equal(f.registration.updates,1);
+  f.context.navigator.onLine=true;f.context.emit('online');f.context.emit('focus');await settleUpdate();assert.equal(f.registration.updates,2);
+  assert.equal(f.reloads,0);
 });
 
 test('an Android task opening on the dashboard keeps its live document when a new update becomes ready',async()=>{

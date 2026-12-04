@@ -209,10 +209,21 @@
     const active=()=>sameSession()&&can(entry.definition.permission);
     entry.transport=transport?.view(entry.definition.permission,active);
     const scoped=entry.transport;
+    const chatAssistantActions=new Set(['assistant.status','assistant.inspect','assistant.generate',
+      'assistant.botStatus','assistant.botReply','assistant.botTranscribe']);
     const request=async(action,payload={},options={})=>{
       if(checkingSession())throw Object.assign(Error('SESSION_CHECKING'),{code:'SESSION_CHECKING',local:true});
       if(!active())throw failure();
-      const result=scoped?await scoped.request(action,payload,options):await cloud.request(action,payload,{authenticated:true});
+      let result;
+      if(entry.id==='chat'&&chatAssistantActions.has(action)){
+        // The feature has a separate grant. Its denial must not revoke Chat's offline binding.
+        const assertAuthorized=()=>{
+          if(options.signal?.aborted)throw Object.assign(Error('REQUEST_CANCELLED'),{code:'REQUEST_CANCELLED',local:true});
+          if(!active()||!session().authenticated||!can('assistant.view')||checkingSession())throw Object.assign(failure(),{local:true});
+        };
+        assertAuthorized();
+        result=await cloud.request(action,payload,{authenticated:true,assertAuthorized,signal:options.signal});
+      }else result=scoped?await scoped.request(action,payload,options):await cloud.request(action,payload,{authenticated:true});
       if(checkingSession())throw Object.assign(Error('SESSION_CHECKING'),{code:'SESSION_CHECKING',local:true});
       if(!active())throw failure();
       return result;
@@ -316,5 +327,6 @@
   function guard(){root.WFAppUpdates?.registerGuard?.('mark-robot-modules',()=>!!callUi?.hasActiveCall()||[...entries.values()].some(dirty));}
   guard();root.addEventListener('load',guard,{once:true});
   root.WFModules=Object.freeze({register,open,refresh:()=>{const entry=entries.get(current());if(entry&&mayLeave(entry))activate(entry,true);},
+    canAutoUpdateChatInbox:()=>current()==='chat'&&!revalidating()&&!callUi?.hasActiveCall?.()&&entries.get('chat')?.instance?.canAutoUpdateInbox?.()===true,
     getSession:session,canResumeSavedOwner:()=>ownerGrant?.canResumeAfterReload()===true,can,locale});
 })(typeof window==='object'?window:globalThis);

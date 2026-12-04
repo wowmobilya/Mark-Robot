@@ -726,6 +726,26 @@ html[data-theme=dark] #page-chat .wf-chat-receipt[data-read=true] {color:#70ceff
 
 html:not([data-theme=dark]) #page-chat .wf-chat-thread:has(.wf-chat-feed[data-wallpaper=plain]:not([data-mark-paper])) {background:#f9f6f0}
 
+/* The incoming pane is already interactive. Motion follows the new room's avatar. */
+@media(prefers-reduced-motion:no-preference){
+  html:not([data-wf-motion=reduced]) #page-chat .wf-chat:not([data-native-chat-presented]) [data-room-entry] {
+    --chat-entry-shift:6px;
+    animation:wf-chat-room-avatar-in 160ms cubic-bezier(.18,.72,.28,1);
+  }
+  html:not([data-wf-motion=reduced]) #page-chat .wf-chat:not([data-native-chat-presented]) [data-room-entry]:dir(rtl) {--chat-entry-shift:-6px}
+  @media(max-width:719px),(max-width:950px) and (max-height:500px){
+    html:not([data-wf-motion=reduced]) #page-chat .wf-chat:not([data-native-chat-presented])[data-screen=room] .wf-chat-main,
+    html:not([data-wf-motion=reduced]) #page-chat .wf-chat:not([data-native-chat-presented])[data-screen=rooms][data-room-return] .wf-chat-side {
+      animation:wf-chat-pane-in 130ms ease-out;
+    }
+  }
+}
+@keyframes wf-chat-room-avatar-in {
+  from {transform:translateX(var(--chat-entry-shift));opacity:.7}
+  to {transform:none;opacity:1}
+}
+@keyframes wf-chat-pane-in {from{opacity:.86}to{opacity:1}}
+
 #page-chat .wf-chat-paging .wf-chat-latest:not([hidden]) {position:relative;display:grid;place-items:center;min-width:44px;min-height:44px;border-radius:50%;padding:0}
 #page-chat .wf-chat-latest-count {position:absolute;inset-block-start:-.35rem;inset-inline-end:-.25rem;padding:0 .35rem;min-width:1.15rem;border-radius:1rem;background:var(--primary);color:var(--on-primary,#fff);font-size:.75rem}
 

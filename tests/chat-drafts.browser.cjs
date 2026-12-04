@@ -29,12 +29,13 @@ function fixture(t,initialDraft=''){
       if(payload.draftRevision===prefs.draftRevision){prefs.draft='';prefs.draftRevision=String(+prefs.draftRevision+1);}
       if(disconnectOnSend)await context.setOffline(true);return loseReceipt?{}:{id:'65'};
     });
-    await prepare(page,{hold,production,offset:hold||offline?70000:0});await page.locator('[data-msg="64"]').waitFor();
+    await prepare(page,{hold,production,offset:hold||offline?70000:0});await page.locator('[data-msg="64"]').waitFor();await waitForDraft(page);
     return page;
   }
   return {open,close,prefs,writes,sends,messages,holdNextDraft(){holdDraft=true;},resumeDraft(){resumeDraft();}};
 }
 const field=page=>page.locator('.wf-chat-composer textarea');
+const waitForDraft=page=>page.locator('.wf-chat-composer textarea:enabled').waitFor();
 async function diskRows(page,name){
   return page.evaluate(async name=>{
     const read=req=>new Promise((resolve,reject)=>{req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});
@@ -245,7 +246,7 @@ async function leaveFor(page,destination){
 async function returnFrom(page,destination){
   if(destination==='room list')await page.locator('.wf-chat-room').first().click();
   else await page.evaluate(()=>WFModules.open('chat'));
-  await page.locator('[data-msg="64"]').waitFor();
+  await page.locator('[data-msg="64"]').waitFor();await waitForDraft(page);
 }
 for(const destination of ['dashboard','room list'])for(const action of ['edit','send']){
   test('returning from '+destination+' observes a checkpoint another tab chose to '+action,async t=>{
@@ -253,7 +254,7 @@ for(const destination of ['dashboard','room list'])for(const action of ['edit','
     await first.context().setOffline(true);await field(first).fill('Draft committed before switching screens');
     const original=await committed(first,'composers',r=>r.sealed);
     await leaveFor(first,destination);
-    await prepare(second);await second.locator('[data-msg="64"]').waitFor();
+    await prepare(second);await second.locator('[data-msg="64"]').waitFor();await waitForDraft(second);
     assert.equal(await field(second).inputValue(),'Draft committed before switching screens');
     if(action==='edit')await field(second).fill('Newer draft in the other tab');
     else await field(second).press('Enter');
@@ -282,7 +283,7 @@ test('a retained room cannot submit its stale field while the current sent marke
   await first.locator('.wf-chat-room').first().click();await first.waitForFunction(()=>typeof finishCheckpointRead==='function');
   assert.equal(await field(first).isDisabled(),true);
   await field(first).dispatchEvent('keydown',{key:'Enter'});assert.equal((await diskRows(first,'jobs')).length,1);
-  await first.evaluate(()=>finishCheckpointRead());await first.locator('[data-msg="64"]').waitFor();
+  await first.evaluate(()=>finishCheckpointRead());await first.locator('[data-msg="64"]').waitFor();await waitForDraft(first);
   assert.equal(await field(first).inputValue(),'');assert.equal(await field(first).isDisabled(),false);
   assert.equal((await diskRows(first,'jobs')).length,1);assert.equal(f.sends.length,0);
 });

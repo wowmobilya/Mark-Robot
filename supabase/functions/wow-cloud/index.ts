@@ -48,7 +48,8 @@ const globals=globalThis as unknown as Record<string,unknown>;
 const policy=globals.WFAccountPolicy as {permissionKeys:string[]};
 const assistantProvider=createAssistantProvider({
   apiKey:Deno.env.get('OPENAI_API_KEY'),model:Deno.env.get('WOW_AI_MODEL'),
-  receiptKey:Deno.env.get('WOW_AI_RECEIPT_KEY')
+  receiptKey:Deno.env.get('WOW_AI_RECEIPT_KEY'),webSearchEnabled:Deno.env.get('WOW_AI_WEB_SEARCH')==='true',
+  transcribeModel:Deno.env.get('WOW_AI_TRANSCRIBE_MODEL')
 });
 const cadProvider=createAssistantProvider({
   apiKey:Deno.env.get('MARK_CAD_OPENAI_API_KEY'),model:Deno.env.get('MARK_CAD_OPENAI_MODEL'),
