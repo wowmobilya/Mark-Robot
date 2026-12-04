@@ -601,19 +601,26 @@ body:has(#page-cad.active) #mainContent { transition:none!important; }
 }
 .wf-cad .cad-camera [data-cad-action=takePhoto]:disabled {opacity:.55;}
 .wf-cad .cad-empty { background:transparent; margin:0; }
-.wf-cad .cad-welcome-title {
-  position:absolute; top:max(12px,env(safe-area-inset-top)); left:50%; transform:translateX(-50%);
-  display:inline-flex; align-items:center; gap:.42em; color:var(--cad-ink); pointer-events:none;
-  font-size:clamp(1.05rem,2.6vw,1.35rem); font-weight:700; line-height:1.35; white-space:nowrap;
+.wf-cad .cad-welcome-brand {
+  --cad-welcome-logo:clamp(146px,44vw,246px);
+  display:flex;align-items:center;justify-content:center;gap:clamp(8px,3vw,22px);
+  min-inline-size:0;max-inline-size:100%;margin-inline:auto;
 }
-.wf-cad[dir="rtl"] .cad-welcome-title { direction:rtl; }
-.wf-cad .cad-welcome-title svg { width:1.2em; height:1.2em; color:var(--cad-accent); }
-.wf-cad .cad-empty[hidden] + .cad-welcome-title { display:none; }
-.wf-cad .cad-empty .cad-welcome-face {
-  display:block;
-  width:min(72%,clamp(10rem,54vw,16rem),62vh);
-  height:auto;
-  margin:0 auto clamp(.4rem,1.5vh,.875rem);
+.wf-cad .cad-welcome-title {
+  min-inline-size:0;margin:0;position:relative;text-align:start;
+  padding-block-end:.38em;color:var(--cad-ink);
+  font-size:clamp(1.23rem,4.3vw,2.55rem);font-weight:800;line-height:1.13;text-wrap:balance;
+  overflow-wrap:anywhere;
+}
+.wf-cad .cad-welcome-title::after {
+  content:"";position:absolute;inset-inline-start:0;inset-block-end:0;
+  inline-size:min(3em,100%);block-size:3px;border-radius:4px;background:var(--cad-accent);
+  opacity:.72;
+}
+.wf-cad .cad-welcome-brand .cad-welcome-face {
+  display:block;flex:0 0 auto;
+  inline-size:min(var(--cad-welcome-logo),58%);block-size:auto;
+  aspect-ratio:1;object-fit:contain;
 }
 
 .wf-cad .cad-orbit-surface {touch-action:none;user-select:none;cursor:grab;outline-offset:-3px}
@@ -720,7 +727,6 @@ body:has(#page-cad.active) #mainContent { transition:none!important; }
 @media(max-height:500px) and (orientation:landscape) {
   #page-cad.active .cad-view-preview {padding:4px 54px;}
   #page-cad.active .cad-inline-preview > .cad-orbit-surface {height:calc(100dvh - 100px)!important;}
-  #page-cad.active .cad-empty .cad-welcome-face {width:auto;height:min(38dvh,125px);}
 }
 @media(min-width:620px) {
   .wf-cad .cad-sofa-cut-row { grid-template-columns:auto minmax(0,1fr) auto; }
@@ -936,8 +942,7 @@ body:has(#page-cad.active) #mainContent { transition:none!important; }
   display:grid;justify-items:center;gap:12px;inset-inline:56px;margin-inline:auto;inline-size:fit-content;
   max-inline-size:calc(100% - 112px);box-sizing:border-box;padding:0;
 }
-#page-cad.active .cad-empty .cad-welcome-face {width:clamp(150px,50vw,248px);max-width:100%;height:auto;margin:0;}
-#page-cad.active .cad-empty .cad-welcome-title {position:static;transform:none;font-size:clamp(1.05rem,2.2vw,1.4rem);}
+#page-cad.active .cad-empty .cad-welcome-brand {inline-size:min(100%,35rem);}
 #page-cad.active .cad-start-actions {pointer-events:auto;display:flex;gap:6px;flex-wrap:wrap;justify-content:center;}
 #page-cad.active .cad-start-actions .cad-button {min-height:44px;justify-content:center;gap:7px;padding:8px 12px;}
 #page-cad.active .cad-start-actions .cad-button:not(.cad-primary) {background:var(--card,#fff);}
@@ -966,7 +971,7 @@ body:has(#page-cad.active) #mainContent { transition:none!important; }
 }
 @media(max-height:450px) {
   #page-cad.active .cad-empty:not([hidden]) {gap:5px;}
-  #page-cad.active .cad-empty .cad-welcome-face {width:clamp(92px,30dvh,136px);height:auto;}
+  #page-cad.active .cad-empty .cad-welcome-brand {--cad-welcome-logo:clamp(110px,34dvh,138px);}
   #page-cad.active .cad-start-actions {display:flex;}
 }
 
@@ -1435,7 +1440,10 @@ dialog.cad-room-viewer{position:fixed;inset:0;margin:auto;padding:0;width:min(96
 }
 #page-cad.active .cad-empty .cad-category-grid { inline-size: min(100%,920px); }
 #page-cad.active .cad-empty:has(.cad-category-grid) .cad-welcome-title { color: var(--text); }
-#page-cad.active .cad-empty:has(.cad-category-grid) .cad-welcome-face { inline-size: clamp(68px,17vw,72px); }
+#page-cad.active .cad-empty:has(.cad-category-grid) .cad-welcome-brand { --cad-welcome-logo:clamp(112px,31vw,168px); }
+@media (max-height:450px) {
+  #page-cad.active .cad-empty:has(.cad-category-grid) .cad-welcome-brand { --cad-welcome-logo:clamp(92px,27dvh,120px); }
+}
 #page-cad.active .wf-cad:has(.cad-command-drawer[open]) .cad-stage .cad-category-grid { visibility: hidden; }
 @media (max-width:640px) {
   #page-cad.active .cad-stage:has(.cad-category-grid) .cad-empty:not([hidden]) {

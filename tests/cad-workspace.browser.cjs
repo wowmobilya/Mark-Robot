@@ -1578,7 +1578,8 @@ test('empty drawing greets with Mark and clears the face as soon as sketching st
   const face=page.locator('.cad-welcome-face');
   const title=page.locator('.cad-welcome-title');
   assert.equal(await title.innerText(),await page.evaluate(()=>WFCadCopy.ar.title));
-  assert.ok(await title.locator('svg').isVisible());
+  assert.equal(await title.locator('svg').count(),0);
+  assert.equal(await page.locator('.cad-welcome-brand .cad-welcome-face').count(),1);
   assert.ok(await face.isVisible());
   assert.equal(new URL(await face.getAttribute('src')).pathname,'/assets/mark-section/cad.webp');
   assert.equal(await face.getAttribute('data-mark-mascot'),'cad');
@@ -3296,7 +3297,16 @@ test('Arabic CAD welcome uses the Mark CAD name and emblem and About credits Mar
   const p=await fixture(t,{width:390,height:844,language:'ar',canvasRoute:true,drawerOpen:false});
   const welcome=p.locator('.cad-empty .cad-welcome-title');
   assert.equal(await welcome.innerText(),'مارك كاد');
-  assert.equal(await welcome.locator('svg.wf-mark-section-icon').count(),1);
+  assert.equal(await welcome.locator('svg.wf-mark-section-icon').count(),0);
+  const logo=p.locator('.cad-welcome-brand .cad-welcome-face');
+  for(const [width,height,minimum] of [[320,640,100],[390,844,110],[740,360,88],[1200,800,150]]){
+    await p.setViewportSize({width,height});
+    const [name,art,stage]=await Promise.all([welcome.boundingBox(),logo.boundingBox(),p.locator('.cad-stage').boundingBox()]);
+    assert.ok(art.width>=minimum,JSON.stringify({width,art}));
+    assert.ok(art.x>name.x&&Math.min(art.y+art.height,name.y+name.height)>Math.max(art.y,name.y));
+    assert.ok(name.x>=stage.x&&art.x+art.width<=stage.x+stage.width+1);
+  }
+  await p.setViewportSize({width:390,height:844});
   const centerTables=p.locator('.cad-category-card[data-cad-category=coffee-table]');
   assert.equal(await centerTables.locator('.cad-category-name').innerText(),'طاولات وسط');
   await openCanvasTools(p,'shortcutHelp');
@@ -3304,6 +3314,17 @@ test('Arabic CAD welcome uses the Mark CAD name and emblem and About credits Mar
   await about.locator('summary').tap();
   assert.equal(await about.locator('p').innerText(),'مالك ومؤسّس مارك روبوت: المهندس معتز بالله حاج شعبان. جميع حقوق مارك روبوت محفوظة للمهندس معتز بالله حاج شعبان.');
   assert.equal(await about.evaluate(n=>getComputedStyle(n).direction),'rtl');
+});
+test('CAD welcome places the large emblem next to the localized name in LTR',async t=>{
+  const p=await fixture(t,{width:320,height:640,language:'en',canvasRoute:true,drawerOpen:false});
+  const brand=p.locator('.cad-welcome-brand');
+  const title=brand.getByRole('heading',{name:'Mark CAD',exact:true});
+  const logo=brand.locator('img');
+  assert.equal(await logo.count(),1);
+  const [name,art]=await Promise.all([title.boundingBox(),logo.boundingBox()]);
+  assert.ok(art.width>=100&&art.x+art.width<=name.x);
+  await p.locator('.cad-category-card[data-cad-category=sofa]').click();
+  assert.equal(await p.locator('.cad-category-page:not([hidden])').isVisible(),true);
 });
 test('sofa category opens custom dimensions, builds from written measurements and expands its existing preview',async t=>{
   const p=await fixture(t,{width:320,height:640,language:'ar',canvasRoute:true,drawerOpen:false});

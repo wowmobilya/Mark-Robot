@@ -548,6 +548,15 @@
     ['The dashboard loads drawing tools when you open CAD. You can retry if the first load fails.','تحمّل لوحة التحكم أدوات الرسم عند فتح كاد، ويمكنك إعادة المحاولة إذا انقطع التحميل.','Çizim araçları CAD açıldığında yüklenir. Yükleme başarısız olursa yeniden deneyebilirsiniz.','Les outils de dessin se chargent à l’ouverture de la CAO. Vous pouvez réessayer en cas d’échec.','Инструменты загружаются при открытии CAD. При сбое загрузку можно повторить.']
   ];
   const releases={
+    '465':{
+      main:{
+        intro:['A clearer Mark CAD opening screen.','واجهة افتتاح أوضح لمارك كاد.','Mark CAD için daha net bir açılış ekranı.','Un écran d’accueil Mark CAD plus lisible.','Более наглядный экран Mark CAD.'],
+        entries:[
+          ['One clear CAD logo','شعار مارك كاد واحد وواضح','Tek ve belirgin CAD logosu','Un seul logo CAD bien visible','Один заметный логотип CAD'],
+          ['The larger engineer logo sits beside the localized section name and adapts to the phone’s available space.','شعار المهندس أكبر ويظهر بجانب اسم القسم بلغتك، ويتكيّف مع المساحة المتاحة على الهاتف.','Daha büyük mühendis logosu, yerelleştirilmiş bölüm adının yanında yer alır ve telefonun ekranına uyum sağlar.','Le grand logo de l’ingénieur est placé à côté du nom de la section et s’adapte à la place disponible sur le téléphone.','Увеличенный логотип инженера расположен рядом с названием раздела и подстраивается под размер экрана телефона.']
+        ]
+      }
+    },
     '464':{
       main:{
         intro:['Simpler and more reliable voice controls in Mark Personal.','أزرار صوت أبسط وأكثر استقراراً في مارك الشخصي.','Mark Kişisel’de daha sade ve güvenilir ses denetimleri.','Des commandes vocales plus simples dans Mark Personnel.','Упрощённые голосовые функции Личного Марка.'],

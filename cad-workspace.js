@@ -5523,10 +5523,10 @@
       const cadArtwork=root.WFMarkSectionIcons?.artwork?.('cad')||new URL('assets/mark-section/cad.webp',scriptBase).href;
       const welcomeFace=el('img','cad-welcome-face');
       welcomeFace.src=cadArtwork;welcomeFace.alt='';welcomeFace.dataset.markMascot='cad';
-      const welcomeTitle=el('div','cad-welcome-title',t('title'));
-      const markIcon=root.WFMarkSectionIcons?.svg('cad');
-      if(markIcon)welcomeTitle.insertAdjacentHTML('afterbegin',markIcon);
-      else welcomeTitle.prepend(icon('photo3d'));
+      const welcomeBrand=el('div','cad-welcome-brand');
+      const welcomeTitle=el('h2','cad-welcome-title',t('title'));
+      welcomeBrand.append(welcomeFace,welcomeTitle);
+      empty.prepend(welcomeBrand);
       if(onCanvasRoute){
         empty.dir=surface.dir;
         const actions=el('div','cad-category-grid');
@@ -5555,8 +5555,9 @@
           contextAction.textContent=label;contextAction.setAttribute('aria-label',label);contextAction.title=p?.name||label;
         };
         stage.append(contextAction);
-        empty.append(welcomeFace,welcomeTitle,actions);stage.append(board,viewHost,info,empty);
-      }else{empty.prepend(welcomeFace);stage.append(board,viewHost,info,empty,welcomeTitle);}
+        empty.append(actions);
+      }
+      stage.append(board,viewHost,info,empty);
       traceActions=createSketchPalette(intersectionButton);
       const help=el('div','cad-help'),face=el('img');
       face.src=cadArtwork;face.alt='';face.width=32;face.height=32;face.dataset.markMascot='cad';
