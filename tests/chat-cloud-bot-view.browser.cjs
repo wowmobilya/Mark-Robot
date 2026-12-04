@@ -679,6 +679,42 @@ test('settings have their own view and a reference generates a result inside the
   assert.equal(await result.count(),0);
 });
 
+test('gallery fallback prepares and improves a private image offline without touching the cloud',async t=>{
+  const page=await mount(t,{viewport:{width:360,height:700},configured:false});
+  await page.evaluate(()=>{
+    Object.defineProperty(navigator,'onLine',{value:false});
+    Object.defineProperty(window,'createImageBitmap',{value:undefined});
+  });
+  await page.locator('#trigger').click();
+  const drawer=page.getByRole('dialog');
+  await drawer.getByRole('button',{name:'Attach an image'}).waitFor();
+  const png=await page.evaluate(()=>{
+    const canvas=document.createElement('canvas');
+    canvas.width=24;canvas.height=16;
+    const g=canvas.getContext('2d');
+    g.fillStyle='rgb(54,54,54)';g.fillRect(0,0,24,16);
+    return canvas.toDataURL('image/png').split(',')[1];
+  });
+  const input=drawer.locator('input[type=file]');
+  await input.setInputFiles({name:'sample.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')});
+  await drawer.getByText('Photo prepared on your device.').waitFor();
+  await input.setInputFiles({name:'damaged.png',mimeType:'image/png',buffer:Buffer.from('invalid')});
+  await drawer.getByText('Could not prepare the image.',{exact:false}).waitFor();
+  assert.equal(await drawer.getByText('Photo prepared on your device.').isVisible(),true);
+  await drawer.getByRole('button',{name:'Improve lighting on device'}).click();
+  const local=drawer.getByRole('img',{name:'Lighting-enhanced copy'});
+  await local.waitFor();
+  assert.ok(await local.evaluate(async img=>{
+    await img.decode();
+    const c=document.createElement('canvas'),ctx=c.getContext('2d');
+    ctx.drawImage(img,0,0);
+    return ctx.getImageData(0,0,1,1).data[0];
+  })>65);
+  assert.match(await drawer.getByRole('link',{name:'Download image'}).getAttribute('href'),/^data:image\/jpeg;base64,/);
+  assert.equal(await drawer.getByRole('button',{name:'Create a similar image'}).isVisible(),false);
+  assert.deepEqual(await page.evaluate(()=>[requests.length,typeof variantPayload]),[0,'undefined']);
+});
+
 test('the standalone launcher stays quiet and provides retry after a genuine network failure',async t=>{
   const page=await mount(t,{viewport:{width:320,height:650}});
   let rejectShell,attempts=0;

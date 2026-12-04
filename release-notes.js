@@ -548,6 +548,15 @@
     ['The dashboard loads drawing tools when you open CAD. You can retry if the first load fails.','تحمّل لوحة التحكم أدوات الرسم عند فتح كاد، ويمكنك إعادة المحاولة إذا انقطع التحميل.','Çizim araçları CAD açıldığında yüklenir. Yükleme başarısız olursa yeniden deneyebilirsiniz.','Les outils de dessin se chargent à l’ouverture de la CAO. Vous pouvez réessayer en cas d’échec.','Инструменты загружаются при открытии CAD. При сбое загрузку можно повторить.']
   ];
   const releases={
+    '468':{
+      main:{
+        intro:['Photos in Mark Personal are easier to prepare and save.','اختيار الصور وحفظها أسهل في مارك الشخصي.','Mark Kişisel’de fotoğraf hazırlamak ve kaydetmek daha kolay.','Préparer et enregistrer des photos devient plus simple dans Mark Personnel.','Фотографии в Личном Марке стало проще готовить и сохранять.'],
+        entries:[
+          ['Gallery and lighting adjustment on your device','المعرض وتحسين الإضاءة على جهازك','Cihazda galeri ve ışık ayarı','Galerie et éclairage sur l’appareil','Галерея и улучшение освещения на устройстве'],
+          ['Choose a photo, improve its lighting and save a copy even when you are offline.','اختر صورة وحسّن إضاءتها واحفظ نسخة منها حتى بلا إنترنت.','Çevrimdışıyken bile fotoğraf seçin, ışığını iyileştirin ve bir kopyasını kaydedin.','Choisissez une photo, améliorez son éclairage et enregistrez une copie même hors ligne.','Даже без интернета выберите фото, улучшите освещение и сохраните копию.']
+        ]
+      }
+    },
     '467':{
       main:{
         intro:['A dedicated settings screen for Mark Personal.','شاشة إعدادات مستقلة لمارك الشخصي.','Mark Kişisel için ayrı ayarlar ekranı.','Un écran de réglages dédié à Mark Personnel.','Отдельный экран настроек Личного Марка.'],

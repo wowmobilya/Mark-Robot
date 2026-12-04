@@ -64,6 +64,10 @@ Cloud recording transcription is disabled on the free text project. Enable `MARK
 
 Image analysis is disabled by default. Enable `MARK_DAILY_COPILOT_GEMINI_IMAGES=true` only when the approved Gemini text project can receive these user-selected photos under its data terms. The personal route accepts one re-encoded JPEG up to 512 KiB and 2,048 pixels on either edge. The image goes with its question and is excluded from future requests. The server stores its request digest and normal encrypted answer receipt. No image is added to company files or conversation attachments. Review the upload disclosure and send only photos appropriate for the enabled provider. [Google image input guide](https://aistudio.google.com/docs/image-understanding)
 
+### Prepare and improve a photo on the device
+
+In an open authorized Mark Personal session, the gallery and lighting enhancement also work without a connection or enabled photo provider. The device decodes the selected photo, scales it to a maximum edge of 1,024 pixels and re-encodes it as a JPEG. Support for AVIF, HEIC and HEIF depends on the device decoder. A damaged or unsupported replacement leaves the previous selection available. Lighting enhancement lifts midtones, displays a downloadable copy in the current drawer and keeps the original available for another action. No local enhancement or download calls the provider or adds content to company records.
+
 ### Similar images from a gallery reference
 
 The explicit Create a similar image action sends one re-encoded gallery photo and the current direction only. It omits conversation history, search, model selectors, employee IDs and company context from the provider request. It uses a distinct, opt-in Gemini project with approved image handling and a project-level budget. Configure `MARK_DAILY_COPILOT_GEMINI_VARIANTS=true` and a separate `MARK_DAILY_COPILOT_GEMINI_VARIANT_KEY` only after accepting those conditions. The free text and transcription keys cannot enable the action. [Gemini image generation](https://ai.google.dev/gemini-api/docs/image-generation)

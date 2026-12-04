@@ -12,12 +12,16 @@
     sampleListen:['استمع لعينة صوت مارك','Listen to Mark’s voice sample','Mark’ın ses örneğini dinle','Écouter un extrait de la voix de Mark','Послушать образец голоса Марка'],
     sampleDownload:['تنزيل العينة العربية لصوت مارك','Download Mark’s Arabic voice sample','Mark’ın Arapça ses örneğini indir','Télécharger l’extrait vocal arabe de Mark','Скачать арабский образец голоса Марка'],
     variant:['أنشئ صورة شبيهة','Create a similar image','Benzer görsel oluştur','Créer une image similaire','Создать похожее изображение'],
+    photoLocal:['تحسين الإضاءة على الجهاز','Improve lighting on device','Işığı cihazda iyileştir','Améliorer la lumière sur l’appareil','Улучшить освещение на устройстве'],
+    photoLocalReady:['نسخة بإضاءة محسّنة','Lighting-enhanced copy','Işığı iyileştirilmiş kopya','Copie à l’éclairage amélioré','Копия с улучшенным освещением'],
+    photoOnDevice:['حُضّرت الصورة على جهازك.','Photo prepared on your device.','Fotoğraf cihazınızda hazırlandı.','Photo préparée sur votre appareil.','Фото подготовлено на вашем устройстве.'],
+    photoCloudUnavailable:['إنشاء صور شبيهة بالذكاء الاصطناعي غير مفعّل لهذا الحساب.','AI image variations are unavailable for this account.','Yapay zekâ ile benzer görsel üretimi bu hesapta kullanılamıyor.','Les variantes par IA sont indisponibles pour ce compte.','Создание похожих изображений с ИИ недоступно для этого аккаунта.'],
     variantSave:['تنزيل الصورة','Download image','Görseli indir','Télécharger l’image','Скачать изображение'],
     variantReady:['صورة شبيهة من مارك','Similar image from Mark','Mark’tan benzer görsel','Image similaire de Mark','Похожее изображение от Марка'],
     variantWorking:['مارك ينشئ الصورة…','Mark is creating the image…','Mark görseli oluşturuyor…','Mark crée l’image…','Марк создаёт изображение…'],
     imageReady:['الصورة جاهزة للإرسال مع السؤال','Image ready to send with your question','Görsel sorunuzla gönderilmeye hazır','Image prête à être envoyée avec la question','Фото готово к отправке с вопросом'],
     imageAlt:['الصورة المرفقة','Attached image','Ekli görsel','Image jointe','Прикреплённое фото'],
-    imageFailed:['تعذّر تجهيز الصورة. اختر صورة JPEG أو PNG أو WebP.','Could not prepare the image. Choose JPEG, PNG, or WebP.','Görsel hazırlanamadı. JPEG, PNG veya WebP seçin.','Impossible de préparer l’image. Choisissez JPEG, PNG ou WebP.','Не удалось подготовить фото. Выберите JPEG, PNG или WebP.'],
+    imageFailed:['تعذّر تجهيز الصورة. اختر صورة يدعمها جهازك، مثل JPEG أو PNG أو WebP.','Could not prepare the image. Choose a format your device supports, such as JPEG, PNG, or WebP.','Görsel hazırlanamadı. JPEG, PNG veya WebP seçin.','Impossible de préparer l’image. Choisissez JPEG, PNG ou WebP.','Не удалось подготовить фото. Выберите JPEG, PNG или WebP.'],
     imageConsent:['تُرسل الصورة المرفقة إلى Google عند إرسال السؤال.','An attached image is sent to Google when you send your question.','Ekli görsel, soruyu gönderdiğinizde Google’a iletilir.','L’image jointe est envoyée à Google avec la question.','При отправке вопроса фото передаётся в Google.'],
     imageRemove:['أزل الصورة','Remove image','Görseli kaldır','Retirer l’image','Удалить фото'],
     micStatus:['الصوت: التسجيل والتحويل إلى نص','Voice input: record and transcribe','Sesli giriş: kaydet ve yazıya dök','Entrée vocale : enregistrer et transcrire','Голосовой ввод: записать и расшифровать'],
@@ -127,7 +131,9 @@
     const offersVoice=()=>!!speak&&provider?.voiceConfigured===true&&String(language()).split('-')[0]==='ar';
     const canAnalyze=()=>provider?.imageConfigured===true;
     const canCreateVariant=()=>!!variant&&provider?.variantConfigured===true;
-    const canAttach=()=>(canAnalyze()||canCreateVariant())&&typeof root.createImageBitmap==='function';
+    const photoTypes=new Set(['image/jpeg','image/png','image/webp','image/avif','image/heic','image/heif']);
+    const jpegPrefix='data:image/jpeg;base64,';
+    const canAttach=()=>typeof root.URL?.createObjectURL==='function';
     const speechButtons=new WeakMap();
     function el(tag,value,cls){
       const node=doc.createElement(tag);
@@ -197,39 +203,83 @@
       image=null;imagePreview=null;imageWork=null;
       if(ui)ui.imageFile.value='';
     }
-    function photoJpeg(canvas,bitmap,edge){
-      const scale=Math.min(1,edge/Math.max(bitmap.width,bitmap.height));
-      canvas.width=Math.max(1,Math.round(bitmap.width*scale));
-      canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+    function loadPhoto(url){
+      const photo=el('img');
+      return new Promise((resolve,reject)=>{
+        photo.onload=()=>resolve(photo);
+        photo.onerror=()=>reject(Error());
+        photo.src=url;
+      });
+    }
+    async function decodePhoto(file){
+      if(typeof root.createImageBitmap==='function'){
+        try{return await root.createImageBitmap(file);}catch{/* Some native formats decode through the image element. */}
+      }
+      const url=root.URL.createObjectURL(file);
+      try{return await loadPhoto(url);}finally{root.URL.revokeObjectURL(url);}
+    }
+    function photoJpeg(canvas,bitmap,edge,improve=false){
+      const width=bitmap.naturalWidth||bitmap.width,height=bitmap.naturalHeight||bitmap.height;
+      if(!width||!height)throw Error();
+      const scale=Math.min(1,edge/Math.max(width,height));
+      canvas.width=Math.max(1,Math.round(width*scale));
+      canvas.height=Math.max(1,Math.round(height*scale));
       const context=canvas.getContext('2d',{alpha:false});
       context.fillStyle='#fff';context.fillRect(0,0,canvas.width,canvas.height);
       context.drawImage(bitmap,0,0,canvas.width,canvas.height);
+      if(improve){
+        const frame=context.getImageData(0,0,canvas.width,canvas.height);
+        // Lift dark midtones while retaining black and white points.
+        const curve=Uint8Array.from({length:256},(_,value)=>Math.round(255*(value/255)**.82));
+        for(let pixel=0;pixel<frame.data.length;pixel+=4){
+          frame.data[pixel]=curve[frame.data[pixel]];
+          frame.data[pixel+1]=curve[frame.data[pixel+1]];
+          frame.data[pixel+2]=curve[frame.data[pixel+2]];
+        }
+        context.putImageData(frame,0,0);
+      }
       return canvas.toDataURL('image/jpeg',.78);
     }
     async function attachImage(event){
       const file=event.target.files?.[0];
       event.target.value='';
       if(!file||!current()||!canAttach()||busy())return;
-      clearImage();
       const job={};imageWork=job;drawControls();
       let bitmap;
       try{
-        if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>12_000_000)throw Error();
-        bitmap=await root.createImageBitmap(file);
+        const extension=file.name.split('.').pop()?.toLowerCase();
+        const knownFile=photoTypes.has(file.type)||(!file.type&&['jpg','jpeg','png','webp','avif','heic','heif'].includes(extension));
+        if(!knownFile||!file.size||file.size>12_000_000)throw Error();
+        bitmap=await decodePhoto(file);
         if(!current()||imageWork!==job)return;
         const canvas=el('canvas');
-        const prefix='data:image/jpeg;base64,';
         const raw=photoJpeg(canvas,bitmap,1024);
-        if(!raw.startsWith(prefix)||raw.length-prefix.length>699052)throw Error();
+        if(!raw.startsWith(jpegPrefix)||raw.length-jpegPrefix.length>699052)throw Error();
         const thumbnail=photoJpeg(canvas,bitmap,224);
-        if(thumbnail.startsWith(prefix)&&thumbnail.length<=64_000)imagePreview=thumbnail;
-        image={mimeType:'image/jpeg',data:raw.slice(prefix.length)};
+        if(attempt?.image)attempt=null;
+        imagePreview=thumbnail.startsWith(jpegPrefix)&&thumbnail.length<=64_000?thumbnail:null;
+        image={mimeType:'image/jpeg',data:raw.slice(jpegPrefix.length)};
         useWeb=false;notice('');
       }catch{if(current()&&imageWork===job)notice(t('imageFailed'));}
       finally{
-        bitmap?.close();
+        bitmap?.close?.();
         if(imageWork===job){imageWork=null;drawControls();}
       }
+    }
+    async function enhancePhoto(){
+      if(!current()||!image||imageWork||busy())return;
+      const original=image,job={};
+      imageWork=job;drawControls();
+      try{
+        const photo=await loadPhoto(jpegPrefix+original.data);
+        if(!current()||imageWork!==job||image!==original)return;
+        const generatedImage=photoJpeg(el('canvas'),photo,1024,true);
+        if(!generatedImage.startsWith(jpegPrefix))throw Error();
+        addTurn({prompt:t('photoLocal'),text:t('photoLocalReady'),language:locale(language()),hasImage:true,
+          imagePreview,generatedImage,imageAlt:'photoLocalReady'});
+        notice('');
+      }catch{if(current()&&imageWork===job)notice(t('imageFailed'));}
+      finally{if(imageWork===job){imageWork=null;drawControls();}}
     }
     function drawTasks(){
       ui.tasksList.replaceChildren();
@@ -420,7 +470,11 @@
       ui.imagePreview.hidden=!imagePreview;
       if(imagePreview&&ui.imagePreview.getAttribute('src')!==imagePreview)ui.imagePreview.src=imagePreview;
       else if(!imagePreview)ui.imagePreview.removeAttribute('src');
-      ui.imageRemove.disabled=busy();
+      ui.imageRemove.disabled=busy()||!!imageWork;
+      ui.imageCaption.textContent=t(canAnalyze()||canCreateVariant()?'imageReady':'photoOnDevice');
+      ui.imageCloudNote.textContent=t(canAnalyze()||canCreateVariant()?'imageConsent':'photoCloudUnavailable');
+      ui.enhance.disabled=busy()||!!imageWork;
+      ui.enhance.hidden=!image;
       ui.makeVariant.hidden=!image||!canCreateVariant();
       ui.makeVariant.disabled=!online()||busy()||!!clip||!!imageWork;
       transcript.disabled=!online()||busy()||!canRecord();discard.disabled=!!voiceRequest;
@@ -491,9 +545,10 @@
         }
         if(role==='mark'&&turn.generatedImage){
           const preview=el('img',null,'wf-chat-cloud-message-photo');
-          preview.src=turn.generatedImage;preview.alt=t('variantReady');preview.decoding='async';
+          preview.src=turn.generatedImage;preview.alt=t(turn.imageAlt||'variantReady');preview.decoding='async';
           const download=el('a',t('variantSave'),'wf-chat-cloud-sample');
-          download.href=turn.generatedImage;download.download='Mark-Personal.jpg';
+          download.href=turn.generatedImage;
+          download.download=turn.imageAlt==='photoLocalReady'?'Mark-Personal-Lighting.jpg':'Mark-Personal.jpg';
           item.append(preview,download);
         }
         if(role==='mark'&&!turn.generatedImage){
@@ -542,6 +597,17 @@
       }catch(error){if(current()&&statusRequest===task){refreshModels();notice(error?.message||t('unavailable'));}}
       finally{if(statusRequest===task){statusRequest=null;drawControls();}}
     }
+    function addTurn(turn){
+      turns.push(turn);
+      const trimmed=turns.length>12;
+      if(trimmed)turns.shift();
+      if(doc.hidden)ui.historyOnResume=true;
+      else{
+        appendTurn(turn,true);
+        if(trimmed){ui.log.firstElementChild.remove();ui.log.firstElementChild.remove();}
+        ui.log.scrollTop=ui.log.scrollHeight;
+      }
+    }
     async function ask(event,makeVariant=false){
       event?.preventDefault();
       const prompt=draft.trim()||(makeVariant?t('variant'):'');
@@ -580,15 +646,7 @@
         const turn={prompt,text:makeVariant?t('variantReady'):answer.text,language:payload.lang,modelKey:selectedModel,hasImage:!!payload.image,imagePreview:payload.image?imagePreview:null,
           generatedImage,webSearched:!makeVariant&&answer.webSearched===true,references:makeVariant?null:answer.references,
           speechCapability:typeof speechCapability==='string'&&speechCapability.length<=4096?speechCapability:null};
-        turns.push(turn);
-        const trimmed=turns.length>12;
-        if(trimmed)turns.shift();
-        if(doc.hidden)ui.historyOnResume=true;
-        else{
-          appendTurn(turn,true);
-          if(trimmed){ui.log.firstElementChild.remove();ui.log.firstElementChild.remove();}
-          ui.log.scrollTop=ui.log.scrollHeight;
-        }
+        addTurn(turn);
         draft='';useWeb=false;useVoice=false;attempt=null;clearImage();ui.question.value='';notice('');
         request=null;drawControls();
       }catch(error){
@@ -936,7 +994,7 @@
         settingsButton.setAttribute('aria-expanded',String(show));
         if(show)settingsTitle.focus();else settingsButton.focus({preventScroll:true});
       }
-      const imageFile=el('input');imageFile.type='file';imageFile.accept='image/jpeg,image/png,image/webp';imageFile.hidden=true;
+      const imageFile=el('input');imageFile.type='file';imageFile.accept=[...photoTypes,'.heic','.heif'].join(',');imageFile.hidden=true;
       imageFile.addEventListener('change',attachImage);
       const imagePick=button(t('image'),()=>imageFile.click());
       if(icon)imagePick.prepend(icon('gallery'));
@@ -945,18 +1003,20 @@
       const imageReview=el('div',null,'wf-chat-cloud-attachment');
       const imageThumb=el('img');imageThumb.alt=t('imageAlt');imageThumb.decoding='async';
       const imageRemove=button(t('imageRemove'),()=>{clearImage();drawControls();question.focus();});
-      const imageNote=el('div');imageNote.append(el('strong',t('imageReady')),el('p',t('imageConsent')));
+      const imageNote=el('div'),imageCaption=el('strong'),imageCloudNote=el('p');
+      imageNote.append(imageCaption,imageCloudNote);
+      const enhance=button(t('photoLocal'),enhancePhoto);enhance.hidden=true;
       imageReview.append(imageThumb,imageNote,imageRemove);
       const actions=el('div',null,'wf-chat-cloud-actions'),slot=el('div',null,'wf-chat-cloud-submit-slot');
       const submit=el('button',t('ask'),'wf-chat-cloud-ask');submit.type='submit';
       const stop=button(t('stop'),stopWaiting),retry=button(t('retry'),checkStatus);
       if(icon){submit.prepend(icon('send'));stop.prepend(icon('stop'));retry.prepend(icon('retry'));}
-      slot.append(submit,stop);actions.append(start,finish,imagePick,makeVariant,slot,retry);
+      slot.append(submit,stop);actions.append(start,finish,imagePick,enhance,makeVariant,slot,retry);
       const feedback=el('p',null,'wf-chat-cloud-feedback');feedback.setAttribute('role','status');
       form.append(label,preview,imageFile,imageReview,actions,feedback);dialog.append(header,intro,conversation,form,settings);
       ui={dialog,openSettings,settingsVisible:false,samplePlayer,question,submit,stop,web,webField,webHint,log,voice,start,finish,preview,audio,transcript,discard,voiceUnavailable,
         reset:resetButton,retry,feedback,suggestions,copy,voiceField,voiceOption,modelField,modelSelect,textConsent,voiceConsent,
-        markVoiceStatus,imageFile,imagePick,imageReview,imagePreview:imageThumb,imageRemove,makeVariant,tasksPanel,tasksList,taskInput,taskAdd,
+        markVoiceStatus,imageFile,imagePick,imageReview,imagePreview:imageThumb,imageRemove,imageCaption,imageCloudNote,enhance,makeVariant,tasksPanel,tasksList,taskInput,taskAdd,
         installDictation:setupDictationButton};
       if(nativeSpeech)nativeSpeech.onmessage=onNativeSpeech;
       dialog.addEventListener('cancel',event=>{event.preventDefault();if(ui.settingsVisible)openSettings(false);else close();});
