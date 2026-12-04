@@ -29,6 +29,7 @@
     searched:['بحث مارك على الإنترنت','Mark searched the web','Mark internette aradı','Mark a cherché sur le Web','Марк выполнил поиск в интернете'],
     sources:['مصادر الويب','Web sources','Web kaynakları','Sources Web','Веб-источники'],
     unavailable:['خدمة المساعد غير متاحة لهذا الحساب الآن.','The assistant service is unavailable for this account right now.','Asistan hizmeti şu anda bu hesapta kullanılamıyor.','Le service est actuellement indisponible pour ce compte.','Служба помощника сейчас недоступна для этого аккаунта.'],
+    modelInactive:['لم يُفعّل خادم مارك نموذج المساعد بعد. يمكنك متابعة كتابة سؤالك هنا.','The assistant model has not been activated on the Mark server yet. You can keep drafting your question here.','Asistan modeli Mark sunucusunda henüz etkinleştirilmedi. Sorunuzu burada yazmaya devam edebilirsiniz.','Le modèle de l’assistant n’est pas encore activé sur le serveur Mark. Vous pouvez continuer à rédiger votre question ici.','Модель помощника ещё не подключена на сервере Mark. Вы можете продолжать писать вопрос здесь.'],
     offline:['انقطع الاتصال. بقي سؤالك هنا ويمكنك إرساله بعد عودة الإنترنت.','Connection lost. Your question is still here. Send it when you are back online.','Bağlantı kesildi. Sorunuz burada. İnternet geldiğinde gönderebilirsiniz.','Connexion interrompue. Votre question est conservée ici. Envoyez-la à votre reconnexion.','Связь прервалась. Ваш вопрос остался здесь. Отправьте его после восстановления связи.'],
     retry:['تحقق مجددًا','Check again','Yeniden kontrol et','Vérifier à nouveau','Проверить снова'],
     failed:['تعذّر الحصول على رد. ما زال سؤالك هنا.','Could not get a reply. Your question is still here.','Yanıt alınamadı. Sorunuz burada kaldı.','Aucune réponse reçue. Votre question est toujours ici.','Ответ не получен. Ваш вопрос остался здесь.'],
@@ -256,7 +257,7 @@
         provider=result?.provider;refreshModels();
         if(!provider?.webSearchConfigured)useWeb=false;
         if(!provider?.voiceConfigured)useVoice=false;
-        notice(provider?.configured===true?'':t('unavailable'));
+        notice(provider?.configured===true?'':t(provider?.configured===false?'modelInactive':'unavailable'));
       }catch(error){if(current()&&statusRequest===task){refreshModels();notice(error?.message||t('unavailable'));}}
       finally{if(statusRequest===task){statusRequest=null;drawControls();}}
     }

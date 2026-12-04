@@ -548,6 +548,17 @@
     ['The dashboard loads drawing tools when you open CAD. You can retry if the first load fails.','تحمّل لوحة التحكم أدوات الرسم عند فتح كاد، ويمكنك إعادة المحاولة إذا انقطع التحميل.','Çizim araçları CAD açıldığında yüklenir. Yükleme başarısız olursa yeniden deneyebilirsiniz.','Les outils de dessin se chargent à l’ouverture de la CAO. Vous pouvez réessayer en cas d’échec.','Инструменты загружаются при открытии CAD. При сбое загрузку можно повторить.']
   ];
   const releases={
+    '459':{
+      main:{
+        intro:['Open conversations directly and keep the full screen for messages.','افتح المحادثات مباشرة واستخدم كامل الشاشة للرسائل.','Sohbetleri doğrudan açın ve tüm ekranı mesajlara ayırın.','Ouvrez directement les discussions et utilisez tout l’écran pour les messages.','Открывайте список чатов сразу и используйте весь экран для сообщений.'],
+        entries:[
+          ['Single chat inbox','قائمة محادثات واحدة','Tek sohbet listesi','Une seule liste de discussions','Единый список чатов'],
+          ['On Android, an ordinary launch opens the shared chat inbox when your account has chat access. The bottom navigation returns when you leave a conversation.','عند فتح أندرويد بالطريقة المعتادة تظهر قائمة المحادثات للحسابات التي تملك صلاحية الدردشة. يظهر شريط التنقّل مجددًا عند الرجوع من المحادثة.','Android’de normal açılışta sohbet yetkiniz varsa ortak liste görüntülenir. Sohbetten çıkınca alt gezinme geri gelir.','Au lancement sur Android, la liste commune s’affiche si votre compte a accès aux discussions. La navigation inférieure revient en quittant une discussion.','При обычном запуске на Android список чатов открывается для аккаунтов с доступом к переписке. Нижняя навигация возвращается после выхода из чата.'],
+          ['Emoji and assistant status','الإيموجي وحالة المساعد','Emoji ve asistan durumu','Émojis et état de l’assistant','Эмодзи и состояние помощника'],
+          ['Browse and search emoji by group. If the assistant model is inactive, the status explains it and keeps the question editable.','تصفّح الإيموجي حسب المجموعة وابحث فيه. إذا كان نموذج المساعد غير مفعّل، توضّح الرسالة السبب وتبقي السؤال قابلًا للتعديل.','Emojilere gruba göre göz atın ve arama yapın. Asistan modeli etkin değilse açıklama gösterilir ve sorunuzu düzenleyebilirsiniz.','Parcourez les émojis par groupe et utilisez la recherche. Si le modèle est inactif, un message l’indique et la question reste modifiable.','Просматривайте эмодзи по группам и пользуйтесь поиском. Если модель отключена, помощник сообщает об этом и сохраняет возможность редактировать вопрос.']
+        ]
+      }
+    },
     '458':{
       main:{
         intro:['A personal assistant for everyday questions in Mark Chat.','مساعد شخصي للأسئلة اليومية داخل شات مارك.','Mark Sohbet’te günlük sorular için kişisel asistan.','Un assistant personnel pour les questions du quotidien dans Mark Chat.','Личный помощник для повседневных вопросов в Mark Chat.'],

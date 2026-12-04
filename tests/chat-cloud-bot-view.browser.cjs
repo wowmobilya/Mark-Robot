@@ -222,7 +222,7 @@ test('an unconfigured account can write a draft but cannot dispatch it',async t=
   const page=await mount(t,{viewport:{width:390,height:780},configured:false});
   await page.locator('#trigger').click();
   const drawer=page.getByRole('dialog');
-  await drawer.getByText('The assistant service is unavailable for this account right now.').waitFor();
+  await drawer.getByText('The assistant model has not been activated on the Mark server yet. You can keep drafting your question here.').waitFor();
   await drawer.getByRole('textbox').fill('Draft stays in the drawer');
   assert.equal(await drawer.getByRole('button',{name:'Ask Mark'}).isEnabled(),false);
   assert.equal(await drawer.getByRole('checkbox').count(),0);

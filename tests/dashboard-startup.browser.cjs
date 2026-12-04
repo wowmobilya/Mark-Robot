@@ -2,6 +2,35 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const path=require('node:path');
 const {chromium,webkit}=require('playwright');
+test('Android starts in the shared chat inbox and preserves an explicit destination',async t=>{
+ const root=path.resolve(__dirname,'..'),engine=process.env.BROWSER_ENGINE==='webkit'?webkit:chromium;
+ const browser=await engine.launch(engine===chromium?{executablePath:process.env.CHROMIUM_PATH}:{});
+ t.after(()=>browser.close());
+ const page=await browser.newPage({viewport:{width:390,height:844},serviceWorkers:'block',userAgent:'Fixture MarkRobotAndroid/0.6.35'});
+ await page.addInitScript(()=>{
+   window.nativeChatPages=[];
+   window.MarkNativeChatPort={postMessage:raw=>nativeChatPages.push(JSON.parse(raw).screen)};
+ });
+ await page.route('**/*',async route=>{
+  const url=new URL(route.request().url());
+  if(url.origin!=='https://android-launch.test')return route.abort();
+  const pathname=url.pathname.endsWith('/')?url.pathname+'index.html':url.pathname;
+  const file=path.resolve(root,'.'+pathname);
+  if(!file.startsWith(root+path.sep))return route.abort();
+  try{return await route.fulfill({path:file});}catch{return route.fulfill({status:404,body:''});}
+ });
+ await page.goto('https://android-launch.test/');
+ await page.locator('#page-chat.active').waitFor();
+ assert.equal(new URL(page.url()).hash,'#chat');
+ assert.equal(await page.evaluate(()=>typeof WFNativeChatAdapter), 'undefined');
+ assert.deepEqual(await page.evaluate(()=>nativeChatPages),[]);
+ await page.goto('https://android-launch.test/#dashboard');
+ await page.locator('#page-dashboard.active').waitFor();
+ await page.goto('https://android-launch.test/chat/');
+ await page.waitForFunction(()=>window.WFMarkChatApp===true);
+ await page.locator('#page-chat.active').waitFor();
+ assert.equal(new URL(page.url()).pathname,'/chat/');
+});
 
 test('fresh dashboard keeps robot identity in the card and loads Google only for account connection',async t=>{
  const root=path.resolve(__dirname,'..'),engine=process.env.BROWSER_ENGINE==='webkit'?webkit:chromium;

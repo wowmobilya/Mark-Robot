@@ -2289,9 +2289,17 @@
         if(!productionDraft&&api.can('files.view')&&api.can('files.export'))attachTile(act(t('nativeFiles'),chooseNativeFile),'folder');
         const emoji=moreTools('emoji',t('emoji'),'wf-chat-emoji-picker');emoji.summary.classList.add('wf-chat-emoji');emoji.menu.classList.add('wf-chat-emoji-menu');
         if(sending){emoji.summary.setAttribute('aria-disabled','true');emoji.summary.onclick=event=>event.preventDefault();}
-        for(const value of H.reactions){
-          const choice=act(value,()=>{if(sending||!room||!edit())return;draft.setRangeText(value,draft.selectionStart,draft.selectionEnd,'end');emoji.group.open=false;draft.dispatchEvent(new Event('input'));draft.focus();});
-          choice.dataset.emoji=value;emoji.menu.append(choice);
+        const insertEmoji=value=>{
+          if(sending||!room||!edit())return false;
+          const start=draft.selectionStart,end=draft.selectionEnd;
+          if(draft.value.length-end+start+value.length>draft.maxLength){status.textContent=t('quickTooLong');return false;}
+          draft.setRangeText(value,start,end,'end');emoji.group.open=false;
+          draft.dispatchEvent(new Event('input'));draft.focus();return true;
+        };
+        if(root.WFChatEmojiPicker){
+          root.WFChatEmojiPicker.attach({...emoji,owner:draft,fallback:H.reactions,locale:language,insert:insertEmoji});
+        }else for(const value of H.reactions){
+          const choice=act(value,()=>insertEmoji(value));choice.dataset.emoji=value;emoji.menu.append(choice);
         }
         emojiTools.append(emoji.group);
       }
