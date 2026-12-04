@@ -548,7 +548,7 @@
     ['The dashboard loads drawing tools when you open CAD. You can retry if the first load fails.','تحمّل لوحة التحكم أدوات الرسم عند فتح كاد، ويمكنك إعادة المحاولة إذا انقطع التحميل.','Çizim araçları CAD açıldığında yüklenir. Yükleme başarısız olursa yeniden deneyebilirsiniz.','Les outils de dessin se chargent à l’ouverture de la CAO. Vous pouvez réessayer en cas d’échec.','Инструменты загружаются при открытии CAD. При сбое загрузку можно повторить.']
   ];
   const releases={
-    '460':{
+    '461':{
       main:{
         intro:['A refreshed personal assistant and new section icons.','واجهة جديدة لمارك الشخصي ورموز جديدة للأقسام.','Yenilenen kişisel asistan ve yeni bölüm simgeleri.','Un assistant personnel repensé et de nouvelles icônes.','Обновлённый личный помощник и новые значки разделов.'],
         entries:[
@@ -1521,6 +1521,7 @@
   const titles=['What’s new','ما الجديد','Yenilikler','Nouveautés','Что нового'];
   const versions=['Version','الإصدار','Sürüm','Version','Версия'];
   const dismissals=['Got it','تم','Anladım','Compris','Понятно'];
+  releases['460']=releases['461'];
   function notesFor(release,surface,language){
     if(!Object.hasOwn(releases,release)||!['main','admin'].includes(surface))return null;
     const entry=releases[release][surface];if(!entry)return null;

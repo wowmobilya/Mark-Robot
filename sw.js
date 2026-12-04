@@ -1,6 +1,6 @@
 importScripts('./install-identity.js?v=282');
 importScripts('./modules/platform/push/wow-push-sw.js?v=283');
-const CACHE_NAME = 'wow-furniture-v460-cloud';
+const CACHE_NAME = 'wow-furniture-v461-cloud';
 const urlsToCache = [
   './assets/mark-section/cad.webp', './assets/mark-section/designer.webp', './assets/mark-section/chat.webp',
   './friday-sermon.css?v=445', './friday-sermon-sources.js?v=451', './friday-sermon.js?v=445',
@@ -102,7 +102,7 @@ const urlsToCache = [
   './review-center.css?v=1',
   './global-search.js?v=2',
   './global-search.css?v=1',
-  './mark-section-icons.js?v=460', './operations-workspace.js?v=453',
+  './mark-section-icons.js?v=452', './mark-section-icons.js?v=460', './operations-workspace.js?v=453',
   './operations-workspace.css?v=3',
   './package-label-core.js?v=6',
   './package-labels.js?v=8',
@@ -391,7 +391,7 @@ const urlsToCache = [
   './currency-calculator.js?v=8',
   './ui-i18n.js?v=282',
   './modern-ui.css?v=47',
-  './ui-identity.css?v=460',
+  './ui-identity.css?v=453', './ui-identity.css?v=460',
   './ui-navigation.js?v=460', './ui-navigation-motion.js?v=442',
   './ui-logo.js?v=4',
   './ui-settings.js?v=2',
@@ -451,7 +451,7 @@ const urlsToCache = [
   './robot-report.css?v=453',
   './developer-profile.js?v=276',
   './developer-profile.css?v=274',
-  './app-updates.js?v=460', './release-notes.js?v=456', './release-notes.js?v=460',
+  './app-updates.js?v=461', './release-notes.js?v=456', './release-notes.js?v=461',
   './app-updates.css?v=439',
   './release-notes.js?v=442', './release-notes.js?v=444', './release-notes.js?v=445', './release-notes.js?v=446', './release-notes.js?v=447', './release-notes.js?v=448', './release-notes.js?v=449', './release-notes.js?v=450', './release-notes.js?v=451', './release-notes.js?v=452', './release-notes.js?v=453', './release-notes.js?v=454', './release-notes.js?v=455',
   './release-notes.css?v=317',
