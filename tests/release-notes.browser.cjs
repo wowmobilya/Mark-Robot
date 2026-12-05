@@ -229,7 +229,7 @@ test('release details retain expanded items and keyboard focus as language chang
       await done.scrollIntoViewIfNeeded();
       assert(await done.evaluate(n=>{const r=n.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight;}));
       await page.evaluate(()=>document.querySelector('dialog[open]').close());
-      await dialog.waitFor({state:'detached'});
+      await page.locator('dialog.wf-release-notes').waitFor({state:'detached'});
       assert(await trigger.evaluate(n=>n===document.activeElement));
       await trigger.click();await done.click();
       assert.equal(await page.locator(dlg).count(),0);
