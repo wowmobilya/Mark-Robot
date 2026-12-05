@@ -20,7 +20,7 @@ async function fixture(t,{width=1100,height=850,language='en',capability=false,c
     if(/^mark-designer\/web\/[a-z0-9./_-]+\.(?:js|mjs|html|css|svg|jpg|hdr|webp)$/.test(name)&&require('node:fs').existsSync(path.join(root,name))){
       return route.fulfill({path:path.join(root,name),...(/\.(?:js|mjs)$/.test(name)?{contentType:'text/javascript'}:{})});
     }
-    if([...scripts,'modules/files/model-attachments.js','cad-assembly-glb.mjs','cad-model-studio.mjs','cad-arc01-sizes.mjs','ui-identity.css','cad-room-ar.mjs','modules/cad/render-direction.mjs','cad-entry.js','cad-assembly-tools.mjs','cad-seating-preview.mjs','cad-turntable.mjs','cad-sofa-workshop.mjs','cad-curved-suite.mjs','cad-cushion-fabric.mjs','cad-cushion-fabric-view.mjs','mark-designer/web/step-browser.js','mark-designer/web/catalogue-lookup.js','cad-workspace.css','cad-photo-ui.css','cad-face-sketch.mjs','cad-custom-finish.mjs','cad-furniture-finishes.mjs','cad-materials.mjs','cad-sheet-layout.mjs','cad-photo-extrusion.mjs','cad-photo-perspective.mjs','cad-perspective-worker.js','cad-parts-catalog.mjs','cad-design-command.mjs','cad-vector-ui.mjs','cad-vector-worker.js','cad-vector-ui.css','vendor/opencv-4.10/opencv.js','assets/mark-face.svg','assets/cad-mark-welcome.svg','assets/cad-wood-table.jpg','cad-glb.mjs','vendor/earcut/earcut.mjs'].includes(name))return route.fulfill({path:path.join(root,name),...(/\.(mjs|js)$/.test(name)?{contentType:'text/javascript'}:{})});
+    if([...scripts,'modules/files/model-attachments.js','modules/cad/foam-picker.mjs','cad-assembly-glb.mjs','cad-model-studio.mjs','cad-arc01-sizes.mjs','ui-identity.css','cad-room-ar.mjs','modules/cad/render-direction.mjs','cad-entry.js','cad-assembly-tools.mjs','cad-seating-preview.mjs','cad-turntable.mjs','cad-sofa-workshop.mjs','cad-curved-suite.mjs','cad-cushion-fabric.mjs','cad-cushion-fabric-view.mjs','mark-designer/web/step-browser.js','mark-designer/web/catalogue-lookup.js','cad-workspace.css','cad-photo-ui.css','cad-face-sketch.mjs','cad-custom-finish.mjs','cad-furniture-finishes.mjs','cad-materials.mjs','cad-sheet-layout.mjs','cad-photo-extrusion.mjs','cad-photo-perspective.mjs','cad-perspective-worker.js','cad-parts-catalog.mjs','cad-design-command.mjs','cad-vector-ui.mjs','cad-vector-worker.js','cad-vector-ui.css','vendor/opencv-4.10/opencv.js','assets/mark-face.svg','assets/cad-mark-welcome.svg','assets/cad-wood-table.jpg','cad-glb.mjs','vendor/earcut/earcut.mjs'].includes(name))return route.fulfill({path:path.join(root,name),...(/\.(mjs|js)$/.test(name)?{contentType:'text/javascript'}:{})});
     if(name)return route.abort();
     return route.fulfill({contentType:'text/html',body:'<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="cad-workspace.css"><link rel="stylesheet" href="cad-photo-ui.css"><link rel="stylesheet" href="cad-vector-ui.css"><link rel="stylesheet" href="mark-section-motion.css"></head><body style="margin:0"><div id="cad"></div>'+scripts.map(s=>'<script src="'+s+'"></script>').join('')+'</body></html>'});
   });
@@ -1210,7 +1210,14 @@ test('intersection snap is optional and places an exact corner',async t=>{
     const box=shape.getBBox(),point=shape.ownerSVGElement.createSVGPoint();point.x=box.x;point.y=box.y;
     const screen=point.matrixTransform(shape.getScreenCTM());return {x:screen.x,y:screen.y,worldX:box.x,worldY:-box.y};
   });
-  await p.mouse.move(corner.x+3,corner.y+3);
+  const passes=await p.locator('.cad-board').evaluate(async(board,{x,y})=>{
+    const read=board.getScreenCTM;let reads=0;
+    board.getScreenCTM=function(){reads++;return read.call(this);};
+    for(let i=30;i>=0;i--)board.dispatchEvent(new PointerEvent('pointermove',{clientX:x+3+i,clientY:y+3}));
+    await new Promise(requestAnimationFrame);delete board.getScreenCTM;
+    return reads;
+  },corner);
+  assert.equal(passes,1);
   assert.equal(await p.locator('[data-intersection-marker]').count(),1);
   await p.mouse.click(corner.x+3,corner.y+3);
   const value=await field(p,'vertices').inputValue();
@@ -3392,6 +3399,10 @@ test('CAD foam layers and elastic belt cuts survive project download and reopen'
   const rows=editor.locator('.cad-foam-row');
   await rows.nth(0).locator('[data-cad-field=foamThickness]').fill('45');
   await rows.nth(0).locator('[data-cad-field=foamMaterial]').fill('HR 35');
+  await rows.nth(1).locator('.cad-foam-picker summary').click();
+  assert.equal(await rows.nth(1).locator('.cad-foam-choices button svg').count(),7);
+  await rows.nth(1).locator('[data-foam-kind=VISCO]').click();
+  assert.equal(await rows.nth(1).locator('[data-cad-field=foamMaterial]').inputValue(),'VISCO');
   await rows.nth(1).locator('[data-cad-field=foamThickness]').fill('12.5');
   await rows.nth(1).locator('[data-cad-field=foamShape]').selectOption('ellipse');
   await rows.nth(1).locator('[data-cad-action=layerUp]').click();
@@ -3415,8 +3426,11 @@ test('CAD foam layers and elastic belt cuts survive project download and reopen'
   assert.deepEqual(core.webbingCuts({...part,type:'outline'}),[]);
   await p.locator('[data-file=project]').setInputFiles({name:'cushion.markcad.json',mimeType:'application/json',buffer:Buffer.from(raw)});
   await p.locator('.cad-part-row').first().click();
-  if(!await editor.evaluate(el=>el.open))await editor.locator('summary').click();
+  if(!await editor.evaluate(el=>el.open))await editor.locator(':scope > summary').click();
   assert.equal(await rows.count(),2);assert.equal(await field(p,'webAllowance').inputValue(),'25');
+  await btn(p,'upholsteryFoam').click();
+  assert.match(await rows.first().locator('.cad-foam-picker summary').innerText(),/Memory foam/);
+  assert.equal(await rows.nth(1).locator('[data-cad-field=foamMaterial]').inputValue(),'HR 35');
 });
 test('measured salon chooses a fitting sofa layout without resizing the set',async t=>{
   const p=await fixture(t,{width:390,height:844});
@@ -3758,7 +3772,8 @@ test('sofa category opens custom dimensions, builds from written measurements an
   const mode=btn(editor,'seatingPreview2');
   await mode.tap();
   assert.equal(await editor.getAttribute('data-preview-expanded'),'');
-  await mode.press('Escape');
+  assert.equal(await editor.locator('.cad-seating-tabs').isVisible(),false);
+  await editor.locator('.cad-presentation-visual').press('Escape');
   assert.equal(await editor.getAttribute('data-preview-expanded'),null);
   assert.equal(await editor.getAttribute('data-seating-view'),'2');
   await btn(editor,'cancel').tap();
@@ -3772,7 +3787,13 @@ test('the selected workspace view button expands and restores the same mode',asy
   await surface.evaluate(node=>{node.requestFullscreen=()=>Promise.reject(new Error('test fallback'));});
   await chooseView(p,'drawingView');
   await p.waitForFunction(()=>document.querySelector('.wf-cad').classList.contains('cad-expanded'));
-  await chooseView(p,'drawingView');
+  assert.equal(await surface.locator('.cad-mode-switch').isVisible(),false);
+  const exit=surface.locator('.cad-presentation-exit');
+  const drawing=surface.locator('.cad-presentation-visual');
+  assert.equal(await exit.evaluate(n=>getComputedStyle(n).opacity),'0');
+  const bounds=await drawing.boundingBox();
+  assert.ok(bounds.height>=842&&bounds.width>=388,JSON.stringify(bounds));
+  await drawing.tap();await exit.tap();
   assert.equal(await surface.evaluate(node=>node.classList.contains('cad-expanded')),false);
   await chooseView(p,'photo3d');
   await p.locator('.cad-inline-preview').waitFor();
@@ -3780,7 +3801,9 @@ test('the selected workspace view button expands and restores the same mode',asy
   await chooseView(p,'photo3d');
   await p.waitForFunction(()=>document.querySelector('.wf-cad').classList.contains('cad-expanded'));
   assert.equal(await p.locator('.cad-inline-preview').getAttribute('data-test-scene'),'same');
-  await chooseView(p,'photo3d');
+  const solid=surface.locator('.cad-presentation-visual');
+  assert.ok((await solid.boundingBox()).height>=842);
+  await solid.press('Escape');
   assert.equal(await surface.getAttribute('data-view'),'3');
   assert.equal(await surface.evaluate(node=>node.classList.contains('cad-expanded')),false);
 });
@@ -4052,7 +4075,7 @@ test('measurement and view controls form distinct tool families with localized a
 });
 
 async function serveArc01(p){
-  for(const file of ['cad-arc01.mjs','cad-arc01-project.mjs','cad-arc01-sizes.mjs','cad-arc01-editor-i18n.mjs','cad-arc01-route-i18n.mjs']){
+  for(const file of ['cad-arc01.mjs','cad-arc01-project.mjs','cad-arc01-sizes.mjs','cad-arc01-editor-i18n.mjs','cad-arc01-route-i18n.mjs','modules/cad/arc-foam-schedule.mjs','modules/cad/foam-picker.mjs']){
     await p.route('https://cad.invalid/'+file+'*',route=>route.fulfill({path:path.join(root,file),contentType:'text/javascript'}));
   }
   await p.route('https://cad.invalid/modules/cad/sofa-*.mjs*',route=>route.fulfill({path:path.join(root,new URL(route.request().url()).pathname.slice(1)),contentType:'text/javascript'}));
@@ -4097,6 +4120,43 @@ test('ARC-01 opens from the phone seating editor and returns to the same draft',
   assert.equal(await width.inputValue(),'2370');
   assert.equal(await picker.inputValue(),'sofaAssembly');
   assert.equal(await picker.evaluate(el=>el===document.activeElement),true);
+});
+test('wow sofa saves and reopens the ordered foam recipe for its selected ARC foam part',async t=>{
+  const p=await fixture(t,{width:390,height:844,language:'en',canvasRoute:true,drawerOpen:false});
+  await serveArc01(p);
+  await p.locator('[data-cad-category=sofa]').tap();await btn(p,'arc01Model').tap();
+  const arc=p.locator('[data-arc-workspace]'),parts=arc.locator('[data-arc-part]');
+  await parts.waitFor({timeout:45000});
+  const stage=id=>arc.locator('[data-arc-stage="'+id+'"]');
+  const recipe=arc.locator('.cad-arc-foam'),rows=recipe.locator('fieldset');
+  async function selectFoam(){
+    await stage('04_foam').click();await parts.selectOption('F01L');
+    if(!await recipe.evaluate(r=>r.open))await recipe.locator(':scope > summary').click();
+  }
+  await selectFoam();
+  await recipe.getByRole('button',{name:'Add layer'}).click();
+  await recipe.getByRole('button',{name:'Add layer'}).click();
+  await rows.nth(0).locator('.cad-foam-picker summary').click();
+  await rows.nth(0).locator('[data-foam-kind=VISCO]').click();
+  await rows.nth(0).getByLabel('Thickness (mm)').fill('21.5');
+  await rows.nth(1).getByLabel('Foam type').fill('Supplier HR-41');
+  await rows.nth(1).getByLabel('Thickness (mm)').fill('42');
+  await rows.nth(1).getByRole('button',{name:'Move toward base'}).click();
+  assert.match(await recipe.locator('output').innerText(),/63.5 mm/);
+  await stage('01_wood_parts').click();
+  assert.equal(await recipe.isHidden(),true);
+  await selectFoam();
+  assert.equal(await rows.first().getByLabel('Foam type').inputValue(),'Supplier HR-41');
+  const [download]=await Promise.all([p.waitForEvent('download'),arc.locator('[data-arc-save]').click()]);
+  const raw=await require('node:fs/promises').readFile(await download.path());
+  assert.deepEqual(JSON.parse(raw).foamRecipes.F01L,[{material:'Supplier HR-41',mm:42},{material:'VISCO',mm:21.5}]);
+  await arc.locator('[data-arc-back]').click();await arc.waitFor({state:'hidden'});
+  await p.locator('[data-file=project]').setInputFiles({name:'foam.markcad.json',mimeType:'application/json',buffer:raw});
+  await parts.waitFor({timeout:45000});await selectFoam();
+  assert.equal(await rows.count(),2);
+  assert.equal(await rows.nth(1).getByLabel('Thickness (mm)').inputValue(),'21.5');
+  assert.match(await rows.nth(1).locator('.cad-foam-picker summary').innerText(),/Memory foam/);
+  assert.match(await recipe.locator('output').innerText(),/63.5 mm/);
 });
 test('ARC-01 keeps invalid drafts open and saves the corrected project before exiting',async t=>{
   const p=await fixture(t,{width:390,height:844,language:'ar',canvasRoute:true,drawerOpen:false});
@@ -4150,6 +4210,8 @@ test('ARC-01 presents the actual package stages and workshop checks on the phone
   const viewer3d=editor.locator('model-viewer');
   await viewer3d.waitFor({timeout:45000});
   const arcTools=editor.locator('.cad-arc-tool-pane'),topBox=await viewer3d.boundingBox();
+  const paneBox=await arcTools.boundingBox();
+  assert.ok(paneBox.y+paneBox.height>=820&&paneBox.y+paneBox.height<=844,JSON.stringify(paneBox));
   await arcTools.evaluate(el=>{el.scrollTop=el.scrollHeight;});
   assert.ok(await arcTools.evaluate(el=>el.scrollTop>150));assert.deepEqual(await viewer3d.boundingBox(),topBox);
   await arcTools.evaluate(el=>{el.scrollTop=0;});
@@ -4166,10 +4228,33 @@ test('ARC-01 presents the actual package stages and workshop checks on the phone
     assert.deepEqual(await visibleArcParts(viewer3d),ids,stage.id);
   }
   await stageButton('01_wood_parts').tap();
+  const spacing=editor.locator('.cad-arc-explode'),slider=spacing.locator('[data-arc-explode]');
+  await spacing.locator('summary').tap();await slider.fill('75');
+  await p.waitForFunction(()=>document.querySelector('.cad-arc-explode output')?.textContent===new Intl.NumberFormat('ar',{style:'percent'}).format(.75));
+  const offsets=await viewer3d.evaluate(view=>{
+    const scene=view[Object.getOwnPropertySymbols(view).find(key=>key.description==='scene')];
+    let moved=false,restored=true;
+    scene.model.traverseVisible(mesh=>{
+      if(!mesh.isMesh)return;
+      const baseline=mesh.matrixWorld.clone();mesh.onBeforeRender();
+      moved ||= !baseline.equals(mesh.matrixWorld);mesh.onAfterRender();
+      restored &&= baseline.equals(mesh.matrixWorld);
+    });
+    return {moved,restored,src:view.src,dimensions:view.getDimensions()};
+  });
+  assert.equal(offsets.moved,true);assert.equal(offsets.restored,true);
+  await slider.fill('0');
+  await p.waitForFunction(()=>document.querySelector('.cad-arc-explode output')?.textContent===new Intl.NumberFormat('ar',{style:'percent'}).format(0));
+  assert.equal(await viewer3d.evaluate(v=>v.src),offsets.src);
+  assert.deepEqual(await viewer3d.evaluate(v=>v.getDimensions()),offsets.dimensions);
+  await slider.fill('50');
+  await stageButton('04_foam').tap();assert.equal(await slider.inputValue(),'0');
+  await stageButton('01_wood_parts').tap();
   const isolate=editor.locator('[data-arc-isolate]');
   await editor.locator('[data-arc-part]').selectOption('W01');
   await isolate.tap();
   assert.deepEqual(await visibleArcParts(viewer3d),['W01']);
+  assert.equal(await spacing.isHidden(),true);
   const studio=p.locator('dialog[data-cad-model-studio][open]');
   await editor.locator('[data-arc-studio]').tap();
   const stageViewer=studio.frameLocator('iframe');

@@ -240,6 +240,45 @@
     }
     function msg(key,detail=''){if(status){status.textContent=(key?t(key):'')+(detail?' '+detail:'');}}
     function handle(err){if(err?.message!=='scopeChanged')msg(copy.en[err?.message]?err.message:'failed');}
+    function presentDrawing(owner,visual,leave){
+      if(!visual||!owner.contains(visual))return;
+      const controller=new AbortController(),opts={signal:controller.signal,capture:true};
+      const path=[];
+      for(let node=visual.parentElement;node&&owner.contains(node);node=node.parentElement){
+        node.classList.add('cad-presentation-path');path.push(node);
+      }
+      const tabindex=visual.getAttribute('tabindex');
+      visual.setAttribute('tabindex','0');visual.classList.add('cad-presentation-visual');
+      const exit=el('button','cad-button cad-presentation-exit',t('restorePreview'));
+      exit.type='button';exit.addEventListener('click',leave);
+      owner.append(exit);owner.classList.add('cad-presenting');
+      visual.focus({preventScroll:true});
+      let touch=null;
+      owner.addEventListener('pointerdown',event=>{
+        if(!event.isPrimary||event.button!==0||exit.contains(event.target)){touch=null;return;}
+        touch={id:event.pointerId,x:event.clientX,y:event.clientY};
+      },opts);
+      owner.addEventListener('pointermove',event=>{
+        if(touch?.id===event.pointerId&&Math.hypot(event.clientX-touch.x,event.clientY-touch.y)>7)touch=null;
+      },opts);
+      owner.addEventListener('pointercancel',()=>{touch=null;},opts);
+      owner.addEventListener('pointerup',event=>{
+        if(touch?.id===event.pointerId)exit.classList.toggle('cad-visible');
+        touch=null;
+      },opts);
+      owner.addEventListener('keydown',event=>{
+        if(event.key==='Tab')exit.classList.add('cad-visible');
+        if(event.key==='Escape'){
+          event.preventDefault();event.stopImmediatePropagation();leave();
+        }
+      },opts);
+      return ()=>{
+        controller.abort();exit.remove();owner.classList.remove('cad-presenting');
+        path.forEach(node=>node.classList.remove('cad-presentation-path'));
+        visual.classList.remove('cad-presentation-visual');
+        if(tabindex===null)visual.removeAttribute('tabindex');else visual.setAttribute('tabindex',tabindex);
+      };
+    }
     function btn(key,fn,{small=false,primary=false}={}){
       const b=el('button',primary?'cad-button cad-primary':'cad-button');b.type='button';b.dataset.cadAction=key;
       const owner=epoch;
@@ -1301,11 +1340,20 @@
         ],{duration:180,easing:'cubic-bezier(.18,.72,.28,1)'});
         if(host===page)page.dataset.cadEntering='';
         target.style.visibility='hidden';
+        const flightEvents=new AbortController();
+        const preferenceObserver=new MutationObserver(()=>{
+          if(document.documentElement.dataset.wfMotion==='reduced')cancel();
+        });
         const clear=()=>{
+          flightEvents.abort();preferenceObserver.disconnect();
           clone.remove();target.style.removeProperty('visibility');delete page.dataset.cadEntering;
           if(cancelCategoryFlight===cancel)cancelCategoryFlight=null;
         };
         const cancel=()=>{animation.onfinish=animation.oncancel=null;animation.cancel();clear();};
+        const options={signal:flightEvents.signal};
+        root.matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change',cancel,options);
+        root.addEventListener('resize',cancel,options);
+        preferenceObserver.observe(document.documentElement,{attributes:true,attributeFilter:['data-wf-motion']});
         cancelCategoryFlight=cancel;animation.onfinish=animation.oncancel=clear;
       }
       function resetItem(){
@@ -1366,14 +1414,23 @@
         host.append(selectors,body,configure,notice);
         pageBack.hidden=host===modal;close.hidden=host===page;
         roomSample.hidden=host===modal;
+        (host===page&&category?.id==='sofa'?hero:selectors).append(roomSample);
       }
       function openPicker(section=null,card=null){
         if(!guard())return;
         if(!beforeAction())return;
         if(category&&!section)leaveCategory();
-        cancelCategoryFlight?.();
         const source=card?.querySelector('.cad-category-art img');
-        const from=canMovePhoto(source)?photoRect(source,source.naturalWidth,source.naturalHeight):null;
+        const returning=surface.querySelector(':scope > .cad-category-flight');
+        let from=null;
+        if(canMovePhoto(source)){
+          if(returning&&returning.src===source.src){
+            const {x,y,width,height}=returning.getBoundingClientRect();
+            if(width&&height)from={x,y,width,height};
+          }
+          from??=photoRect(source,source.naturalWidth,source.naturalHeight);
+        }
+        cancelCategoryFlight?.();
         category=section;originCard=card;resetItem();
         if(category){
           heroImage.src=source?.currentSrc||source?.src||new URL('assets/cad-home/'+category.id+'.webp',scriptBase).href;
@@ -1479,9 +1536,8 @@
         return active;
       }
       const sizing=btn('customSeating',()=>openSofaTool(sizing,'dimensions','[data-cad-field="sofaWidth"]'));
-      const smart=btn('smartSeating',()=>openSofaTool(smart,'tools','[data-cad-field="seatingVoiceCommand"]'),{primary:true});
+      const smart=btn('smartSeating',()=>openSofaTool(smart,'tools','[data-cad-field="seatingVoiceCommand"]'));
       const curved=btn('arcSuite',()=>{lastFamily=curved;openCurvedSuite(curved);});
-      curved.prepend(icon('sofa'));
       const drawFree=btn('freeSeatingOutline',()=>{
         if(!beforeAction())return;
         leaveCategory(true);
@@ -1491,11 +1547,32 @@
         const active=openSofaTool(manufacture,'preview','[data-cad-action=seatingPreview5]');
         active?.dispatchEvent(new Event('wf-cad-seating-manufacturing'));
       });
-      sizing.prepend(icon('ruler'));smart.prepend(icon('designCommand'));drawFree.prepend(icon('sketcher'));
-      manufacture.prepend(icon('modelTree'));
       const arcModel=btn('arc01Model',()=>openArcPackage(arcModel,null,notice));
-      arcModel.prepend(icon('sofa'));
-      seatingActions.append(arcModel,curved,sizing,smart,drawFree,manufacture);
+      // Drawn at the button's actual thumbnail scale; the neighbouring label owns its accessible name.
+      function toolDiagram(key){
+        const art=svg('svg',{viewBox:'0 0 64 36',class:'cad-sofa-tool-diagram','aria-hidden':'true',focusable:'false'});
+        const paths={
+          arcSuite:['M4 19Q31 -7 60 19L52 31Q32 16 12 31Z','M9 22Q31 3 55 22M20 10L25 23M41 10L37 23'],
+          customSeating:['M9 11Q9 8 12 8H52Q55 8 55 11V21H9ZM12 21V24M52 21V24','M9 30H55M9 26V33M55 26V33M33 9V20'],
+          smartSeating:['M4 5H34V18H14L8 23V18H4ZM10 10H27','M28 25Q28 22 31 22H54Q57 22 57 25V31H28ZM42 22V30M39 12H50V17M46 15L50 19L54 15'],
+          freeSeatingOutline:['M8 27C14 12 25 10 36 16Q43 20 49 11','M43 25L54 7L59 10L48 28L41 32ZM52 10L57 13']
+        };
+        for(const d of paths[key])art.append(svg('path',{d}));
+        return art;
+      }
+      for(const control of [curved,sizing,smart,drawFree])control.prepend(toolDiagram(control.dataset.cadAction));
+      for(const [control,row] of [[arcModel,7],[manufacture,8]]){
+        const thumb=el('span','cad-arc-raster');thumb.setAttribute('aria-hidden','true');
+        thumb.style.setProperty('--cad-image-row',String(row));control.prepend(thumb);
+      }
+      function actionGroup(key,buttons){
+        const section=el('section','cad-sofa-actions'),heading=el('h3','',t(key));
+        heading.id=prefix+'-'+key;section.setAttribute('aria-labelledby',heading.id);
+        const controls=el('div','cad-sofa-action-grid');controls.append(...buttons);
+        section.append(heading,controls);return section;
+      }
+      const cnc=btn('sofaCnc',()=>openArcPackage(cnc,null,notice,null,'cnc'));cnc.prepend(icon('drawingView'));
+      seatingActions.append(actionGroup('sofaModels',[arcModel,curved]),actionGroup('sofaDesignTools',[sizing,smart,drawFree,manufacture,cnc]));
       for(const key of [...familyNames,'bergere','wardrobeCarcass']){
         const family=btn(key==='sofaAssembly'?'seatingQuick':key,()=>{
           if(category){lastFamily=family;family.focus({preventScroll:true});}else modal.close();
@@ -1526,7 +1603,10 @@
         memory.hidden=!memoryItems.children.length;
       }
       const more=btn('catalogMore',()=>{limit+=30;list();});
-      const familyHeading=el('h4','',t('catalogAssemblies'));
+      const familyHeading=el('h4','',t('catalogAssemblies')),partsHeading=el('h4','cad-sofa-parts-title',t('sofaComponents'));
+      const sofaFamily=families.querySelector('[data-cad-action=sofaAssembly]');
+      // The thumbnail is prepended to the button. Preserve the action's own label node.
+      const sofaName=Array.from(sofaFamily.childNodes).find(node=>node.nodeType===Node.TEXT_NODE);
       function list(){
         const query=search.input.value.trim(),group=filter.input.value;
         if((scopedCommand?.host.dataset.designGroup||'')!==group){
@@ -1541,7 +1621,22 @@
           }
         }
         listMemory(!category&&!query&&!group);
+        const isSofa=category?.id==='sofa';
+        const name=isSofa?t('sofaAssemblyLabel'):t('seatingQuick');
+        sofaName.textContent=sofaFamily.title=name;sofaFamily.setAttribute('aria-label',name);
         const norm=s=>s.normalize('NFKD').replace(/[\u0300-\u036f\u064b-\u065f]/g,'').toLowerCase();
+        let actionCount=0;
+        if(isSofa){
+          for(const section of seatingActions.children){
+            let matches=0;
+            for(const button of section.querySelectorAll('button')){
+              button.hidden=!norm(button.textContent).includes(norm(query));
+              if(!button.hidden)matches++;
+            }
+            section.hidden=!matches;actionCount+=matches;
+          }
+        }
+        seatingActions.hidden=!actionCount;
         let familyCount=0;
         for(const b of families.children){
           const allowed=category?category.families.includes(b.dataset.cadAction):familyNames.includes(b.dataset.cadAction);
@@ -1551,6 +1646,8 @@
         families.hidden=familyHeading.hidden=!familyCount;
         const matches=library&&group!=='assemblies'?library.searchParts(query,category?.group||group):[];
         const parts=category?.parts?matches.filter(part=>category.parts.includes(part.id)):matches;
+        partsHeading.hidden=!isSofa||parts.length===0;
+        count.hidden=isSofa&&!query;
         items.replaceChildren();
         for(const entry of parts.slice(0,limit)){
           const b=el('button','cad-button cad-catalog-item');b.type='button';b.dataset.catalogId=entry.id;
@@ -1558,7 +1655,7 @@
           b.addEventListener('click',()=>configureItem(entry,b));items.append(b);
         }
         more.hidden=parts.length<=limit;
-        count.textContent=parts.length||familyCount?String(parts.length+familyCount)+' · '+t('catalogMatches'):t('catalogNone');
+        count.textContent=parts.length||familyCount||actionCount?String(parts.length+familyCount+actionCount)+' · '+t('catalogMatches'):t('catalogNone');
       }
       for(const control of [filter.input,search.input])control.addEventListener(control===search.input?'input':'change',()=>{limit=30;list();body.scrollTop=0;});
       modal.addEventListener('cancel',event=>{if(selectedItem){event.preventDefault();backToList();}});
@@ -1568,7 +1665,7 @@
         originCard=null;
         scopedCommand?.collapse();selectedItem=null;configure.hidden=true;selectors.hidden=body.hidden=false;
       });
-      body.append(seatingActions,commandHost,memory,familyHeading,families,count,items,more);moveContent(modal);
+      body.append(seatingActions,commandHost,memory,familyHeading,families,count,partsHeading,items,more);moveContent(modal);
       surface.addEventListener('close',()=>{
         if(category&&lastFamily&&!surface.querySelector('dialog[open]'))lastFamily.focus({preventScroll:true});
       },true);
@@ -2006,15 +2103,15 @@
         draw();show(2);
       }catch{if(dialog.open){status.textContent=t('previewUnavailable');}}
     }
-    async function openArcPackage(trigger,saved,notice,source){
+    async function openArcPackage(trigger,saved,notice,source,initialPanel){
       if(!beforeAction()||trigger?.disabled||arcPage||arcOpening)return;
       arcOpening=true;
       const owner=epoch,container=surface;
       const lockTrigger=trigger?.matches('button,select');
       if(lockTrigger)trigger.disabled=true;
       try{
-        const {openArc01}=await import(new URL('cad-arc01.mjs?v=518',scriptBase));
-        await openArc01({host:container,trigger,language:lang,saved,
+        const {openArc01}=await import(new URL('cad-arc01.mjs?v=521',scriptBase));
+        await openArc01({host:container,trigger,language:lang,saved,initialPanel,
           base:new URL('workshop-models/MUATAZ-ARC-01/',scriptBase),
           allowed:()=>alive&&owner===epoch&&surface===container&&guard(),
           onEnter:page=>{source?.pause();arcPage=page;if(lockTrigger)trigger.disabled=false;},
@@ -2446,7 +2543,7 @@
       const session=seatingSession,control=field('seatingFamily',undefined,'select'),pick=control.input;
       // Changing the selector navigates between drafts. It is not a model parameter.
       delete pick.dataset.cadField;pick.dataset.seatingFamily='';
-      pick.append(option('arc01','MUATAZ ARC 01'));
+      pick.append(option('arc01','wow sofa'));
       for(const family of seatingFamilies)pick.append(option(family,t(family)));
       pick.value=key;header.append(control.label);
       if(['sofaSet','sofaFrame','sofa'].includes(key)){
@@ -2679,16 +2776,21 @@
           }
         });
       }
+      let clearSeatPresentation=null,seatInvoker=null;
       function setPreviewExpanded(expanded){
         if(expanded){
+          seatInvoker=modeButtons[[2,3,5].indexOf(previewMode)];
           expandedFromPage=activePage;
           showPage('preview');
           dialog.setAttribute('data-preview-expanded','');
+          clearSeatPresentation=presentDrawing(dialog,previewMode===2?drawing:previewCanvas,()=>setPreviewExpanded(false));
         }else{
+          clearSeatPresentation?.();clearSeatPresentation=null;
           dialog.removeAttribute('data-preview-expanded');
           const restore=expandedFromPage;
           expandedFromPage='';
           if(restore)showPage(restore);
+          if(seatInvoker?.isConnected)seatInvoker.focus({preventScroll:true});seatInvoker=null;
         }
         body.scrollTop=0;
         syncPreviewModes();
@@ -4662,7 +4764,11 @@
         const previous=btn('layerUp',()=>{if(row.previousElementSibling)stack.insertBefore(row,row.previousElementSibling);changed();});
         const next=btn('layerDown',()=>{if(row.nextElementSibling)stack.insertBefore(row.nextElementSibling,row);changed();});
         const remove=btn('removeFoam',()=>{row.remove();changed();});
-        actions.append(previous,next,remove);row.append(heading,material.label,thick.label,shape.label,actions);
+        const samples=el('div','cad-foam-samples');
+        import(new URL('modules/cad/foam-picker.mjs?v=521',scriptBase)).then(({mountFoamPicker})=>{
+          mountFoamPicker(samples,{language:lang,materialInput:material.input,onChange:changed});
+        }).catch(()=>{/* The material field remains editable offline without the sample library. */});
+        actions.append(previous,next,remove);row.append(heading,samples,material.label,thick.label,shape.label,actions);
         stack.append(row);
       }
       for(const layer of part.foamLayers||[])addRow(layer);
@@ -5503,10 +5609,26 @@
       }
       return best;
     }
-    function markIntersection(position){
-      board.querySelector('[data-intersection-marker]')?.remove();
-      const found=intersectionAt(position);if(!found)return;
-      board.append(svg('circle',{cx:found[0],cy:-found[1],r:cam.u*7,fill:'none',stroke:'#e07a16','stroke-width':cam.u*2,'pointer-events':'none','data-intersection-marker':''}));
+    let snapFrame=0,snapPointer=null;
+    function clearIntersection(){
+      cancelAnimationFrame(snapFrame);snapFrame=0;snapPointer=null;
+      board?.querySelector('[data-intersection-marker]')?.remove();
+    }
+    function scheduleIntersection(e){
+      const owner=e.currentTarget;
+      snapPointer={clientX:e.clientX,clientY:e.clientY};
+      if(snapFrame)return;
+      snapFrame=requestAnimationFrame(()=>{
+        snapFrame=0;
+        const pointer=snapPointer;snapPointer=null;
+        if(!pointer||!alive||owner!==board||!owner.isConnected||mode!=='outline'||!intersectionSnap||gesture?.kind==='pinch'||!guard())return;
+        const found=intersectionAt(point(pointer));
+        const marker=board.querySelector('[data-intersection-marker]');
+        if(!found){marker?.remove();return;}
+        if(marker&&Number(marker.getAttribute('cx'))===found[0]&&Number(marker.getAttribute('cy'))===-found[1])return;
+        marker?.remove();
+        board.append(svg('circle',{cx:found[0],cy:-found[1],r:cam.u*7,fill:'none',stroke:'#e07a16','stroke-width':cam.u*2,'pointer-events':'none','data-intersection-marker':''}));
+      });
     }
     function pointerDown(e){
       if(e.currentTarget!==board||!guard()||e.button!==0||(parkedPreview&&planeDraftActive))return;
@@ -5599,7 +5721,7 @@
         if(Math.hypot(e.clientX-dimensionPress.start[0],e.clientY-dimensionPress.start[1])>10){clearTimeout(dimensionPress.timer);dimensionPress=null;}
         return;
       }
-      if(e.currentTarget===board&&mode==='outline'&&intersectionSnap&&guard())markIntersection(point(e));
+      if(e.currentTarget===board&&mode==='outline'&&intersectionSnap)scheduleIntersection(e);
       if(e.currentTarget!==board||!gesture||gesture.id!==e.pointerId||!guard())return;
       const g=gesture;
       if(g.kind==='pan'){
@@ -5644,6 +5766,7 @@
       if(!gesture||gesture.id!==e.pointerId)return;
       if(!guard())return;
       const g=gesture;
+      if(g.kind==='trace')clearIntersection();
       if(!cancelled&&['move','resize','corner'].includes(g.kind))pointerMove(e);
       gesture=null;
       if(cancelled){if(g.camera)cam=g.camera;paint();return;}
@@ -5751,7 +5874,8 @@
       const actions=el('div','cad-top-actions');files=el('div','cad-file-actions');files.hidden=true;
       const filesButton=btn('files',()=>{files.hidden=!files.hidden;if(files.hidden)closeCloudPage();filesButton.setAttribute('aria-expanded',String(!files.hidden));});
       filesButton.setAttribute('aria-expanded','false');actions.append(btn('photoTrace',photoTrace,{primary:true}),btn('save',()=>download('project'),{primary:true}),filesButton);
-      let fullChanging=false;
+      const fullOwner=surface;
+      let fullChanging=false,clearPresentation=null,fullInvoker=null;
       async function toggleFullscreen(invoker){
         if(fullChanging)return;
         fullChanging=true;
@@ -5759,18 +5883,28 @@
           if(surface.classList.contains('cad-expanded'))surface.classList.remove('cad-expanded');
           else if(document.fullscreenElement===surface)await document.exitFullscreen();
           else {
-            try { await surface.requestFullscreen(); }
-            catch { if(surface.isConnected)surface.classList.add('cad-expanded'); }
+            fullInvoker=invoker;
+            try { await fullOwner.requestFullscreen(); }
+            catch { if(fullOwner.isConnected)fullOwner.classList.add('cad-expanded'); }
           }
         }finally{
           fullChanging=false;
           syncFull();
-          if(invoker.isConnected)invoker.focus({preventScroll:true});
+
         }
       }
       const fullButton=btn('fullscreen',()=>toggleFullscreen(fullButton),{small:true});
       function syncFull(){
-        fullButton.setAttribute('aria-pressed',String(document.fullscreenElement===surface||surface.classList.contains('cad-expanded')));
+        if(fullOwner!==surface||!fullOwner.isConnected)return;
+        const expanded=document.fullscreenElement===fullOwner||fullOwner.classList.contains('cad-expanded');
+        if(expanded&&!clearPresentation){
+          const visual=currentView===2?board:viewHost?.querySelector('.cad-model-stage > svg');
+          clearPresentation=presentDrawing(fullOwner,visual,()=>toggleFullscreen(fullButton));
+        }else if(!expanded&&clearPresentation){
+          clearPresentation();clearPresentation=null;
+          if(fullInvoker?.isConnected)fullInvoker.focus({preventScroll:true});fullInvoker=null;
+        }
+        fullButton.setAttribute('aria-pressed',String(expanded));
         syncViewNavigation();
       }
       surface.addEventListener('fullscreenchange',syncFull);syncFull();
@@ -5866,7 +6000,7 @@
       gridLabel.append(gridSelect);appearancePanel.append(gridLabel);
       const intersectionButton=btn('intersectionSnap',()=>{
         intersectionSnap=!intersectionSnap;intersectionButton.setAttribute('aria-pressed',String(intersectionSnap));
-        board.querySelector('[data-intersection-marker]')?.remove();
+        clearIntersection();
         syncSketchPalette?.();
       });
       intersectionButton.setAttribute('aria-pressed',String(intersectionSnap));controls.append(intersectionButton);
@@ -6211,7 +6345,7 @@
         }
       });
       board.addEventListener('pointerdown',pointerDown);board.addEventListener('pointermove',pointerMove);
-      board.addEventListener('pointerleave',()=>board.querySelector('[data-intersection-marker]')?.remove());
+      board.addEventListener('pointerleave',clearIntersection);
       board.addEventListener('pointerup',e=>pointerEnd(e));board.addEventListener('pointercancel',e=>pointerEnd(e,true));
       board.addEventListener('lostpointercapture',e=>pointerEnd(e,true));
       board.addEventListener('wheel',e=>{if(e.ctrlKey&&guard()){e.preventDefault();zoom(e.deltaY>0?1.12:1/1.12,point(e));}},{passive:false});

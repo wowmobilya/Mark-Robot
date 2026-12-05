@@ -82,3 +82,14 @@ test('mobile request is limited to supported local design bounds',()=>{
   assert.equal(localProductionRequest({...base,dimensions:[2700,810,1030]}),null);
   assert.equal(localProductionRequest({...base,edits:{W01:{}}}),null);
 });
+
+test('foam workshop recipes round-trip for real foam parts in stack order and reject invalid inputs',()=>{
+  const project=defaults(model),id=model.parts.find(p=>p.group==='foam').part_id;
+  const layers=[{material:'HR 35',mm:80},{material:'VISCO',mm:15.5}];
+  const saved=validateProject({...project,foamRecipes:{[id]:layers}},model);
+  assert.deepEqual(validateProject(JSON.parse(JSON.stringify(saved)),model).foamRecipes[id],layers);
+  assert.equal(productionFile(saved),productionFile(project));
+  assert.deepEqual(validateProject(project,model).foamRecipes,undefined);
+  assert.throws(()=>validateProject({...project,foamRecipes:{W01:layers}},model));
+  for(const mm of [0,-5,'22',NaN])assert.throws(()=>validateProject({...project,foamRecipes:{[id]:[{material:'HR',mm}]}},model));
+});

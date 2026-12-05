@@ -8,11 +8,11 @@
   <link rel="icon" href="./mark-cad-studio.webp" type="image/webp">
   <title>معاينة المجسّم · مارك ديزاينر</title>
   <link rel="stylesheet" href="./room-appearance.css?v=497">
-  <link rel="stylesheet" href="./model-preview.css?v=512">
+  <link rel="stylesheet" href="./model-preview.css?v=521">
   <script defer src="./model-preview-language.js?v=512"></script>
   <script defer src="./room-appearance.js?v=453"></script>
-  <script type="module" src="./model-preview.js?v=515"></script>
-  <script type="module" src="./studio-fullscreen.js?v=512"></script>
+  <script type="module" src="./model-preview.js?v=521"></script>
+  <script type="module" src="./studio-fullscreen.js?v=521"></script>
   <script defer src="./production-estimate.js"></script>
 <link rel="stylesheet" href="./interaction-motion.css?v=497">
 </head>
@@ -40,6 +40,12 @@
     <div id="showroom-stage"></div>
     <figure id="showroom-catalog" hidden><img alt=""><figcaption>صورة كتالوج الغرفة مع كنبة الكتان</figcaption></figure>
   </section>
+    <div id="view-tools" role="group" hidden>
+      <div class="view-camera-tools"><button type="button" data-view-action="scene-zoom-in">＋</button><button type="button" data-view-action="scene-zoom-out">−</button><button type="button" data-view-action="scene-fit"></button></div>
+      <label id="view-explode" hidden><span></span><output for="view-explode-range"></output><input id="view-explode-range" type="range" min="0" max="100" step="1" value="0" dir="ltr"></label>
+      <small id="view-measures" hidden></small>
+    </div>
+    <button type="button" id="studio-exit-fullscreen" hidden>إنهاء ملء الشاشة</button>
     <figcaption id="filename">مجسّم ثلاثي الأبعاد</figcaption>
     </figure>
     <aside class="studio-tool-pane" id="studio-tool-pane" aria-label="أدوات العرض" tabindex="0">
@@ -106,5 +112,5 @@
   <dialog id="zoom" aria-labelledby="zoom-title"><header><h2 id="zoom-title">صورة التصميم</h2><button type="button" id="zoom-size" aria-pressed="false">تكبير</button><button type="button" id="close-zoom">إغلاق</button></header><div class="image-pan" tabindex="0"><img alt="صورة التصميم المكبّرة"></div></dialog>
 
   <script type="module" src="./showrooms.js?v=512"></script>
-  <script type="module" src="./studio-media-actions.js?v=512"></script>
+  <script type="module" src="./studio-media-actions.js?v=521"></script>
 </main></body></html>

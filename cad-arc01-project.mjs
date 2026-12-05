@@ -1,3 +1,5 @@
+import {validateFoamRecipes,foamSchedule} from './modules/cad/arc-foam-schedule.mjs?v=521';
+import {createExplodedParts} from './mark-designer/web/model-explode.mjs?v=521';
 import {normalizeRecords,shopRecords} from './modules/cad/sofa-shop-records.mjs';
 import {editorText,partText} from './cad-arc01-editor-i18n.mjs';
 import {workshopTools} from './modules/cad/sofa-workshop-tools.mjs';
@@ -38,7 +40,7 @@ const triplet=(v,check)=>Array.isArray(v)&&v.length===3&&v.every(check);
 const text=(value,max)=>typeof value==='string'&&value.trim().length>0&&value.length<=max;
 
 export function defaults(model){
-  return {format:projectFormat,version:1,source:'P01',units:'mm',name:'MUATAZ ARC 01',
+  return {format:projectFormat,version:1,source:'P01',units:'mm',name:'wow sofa',
     dimensions:axes.map(key=>model.nominal_dimensions_mm[key]),stage:model.stages[0].id,edits:{}};
 }
 
@@ -55,7 +57,7 @@ export function validateProject(project,model){
        !/^#[0-9a-f]{6}$/i.test(edit.color)||typeof edit.hidden!=='boolean')throw Error('Invalid part');
     edits[id]={size:[...edit.size],offset:[...edit.offset],material:edit.material.trim(),color:edit.color,hidden:edit.hidden};
   }
-  return {...defaults(model),name:project.name.trim(),dimensions:[...project.dimensions],stage:project.stage,edits,...normalizeRecords(project.shopRecords)};
+  return {...defaults(model),name:project.name.trim(),dimensions:[...project.dimensions],stage:project.stage,edits,...validateFoamRecipes(project.foamRecipes,model.parts),...normalizeRecords(project.shopRecords)};
 }
 
 export function readAssembly(bytes){
@@ -178,14 +180,45 @@ export async function editArc01({workspace,base,model,stages,navigation,support,
     const viewer=document.createElement('model-viewer');
     viewer.setAttribute('camera-controls','');viewer.setAttribute('touch-action','none');
     viewer.setAttribute('loading','eager');
-    viewer.setAttribute('alt','ARC 01');viewer.setAttribute('camera-orbit','26deg 68deg auto');
+    viewer.setAttribute('alt','wow sofa');viewer.setAttribute('camera-orbit','26deg 68deg auto');
     viewer.className='cad-arc-stage-model';
     if(matchMedia('(prefers-reduced-motion: reduce)').matches)viewer.interpolationDecay=0;
+    const frame=make('div','cad-arc-model-field'),spacing=make('details','cad-arc-explode');
+    const captions={
+      ar:['تفكيك الموديل','تباعد القطع'],en:['Exploded view','Part spacing'],
+      tr:['Patlatılmış görünüm','Parça aralığı'],fr:['Vue éclatée','Espacement des pièces'],
+      ru:['Разнесённый вид','Расстояние между деталями']
+    }[language]||['Exploded view','Part spacing'];
+    const slider=make('input'),output=make('output'),label=make('label');
+    const percent=new Intl.NumberFormat(language,{style:'percent'});
+    slider.type='range';slider.min='0';slider.max='100';slider.step='1';
+    slider.dataset.arcExplode='';slider.setAttribute('aria-label',captions[1]);
+    label.append(make('span','',captions[1]),output,slider);
+    spacing.append(make('summary','',captions[0]),label);frame.append(viewer,spacing);
+    let explosion=null,paintFrame=0;
+    function setSpacing(value){
+      slider.value=String(value);output.textContent=percent.format(value/100);
+      slider.setAttribute('aria-valuetext',output.textContent);explosion?.set(value);
+    }
+    function resetSpacing(){
+      cancelAnimationFrame(paintFrame);paintFrame=0;setSpacing(0);explosion=null;spacing.hidden=true;spacing.open=false;
+    }
+    resetSpacing();controller.signal.addEventListener('abort',resetSpacing,{once:true});
+    slider.addEventListener('input',()=>{
+      if(!paintFrame&&allowed()&&explosion)paintFrame=requestAnimationFrame(()=>{
+        paintFrame=0;if(allowed()&&explosion)setSpacing(slider.valueAsNumber);
+      });
+    });
     viewer.addEventListener('load',()=>{
+      if(url&&viewer.src===url&&viewer.loaded&&allowed()){
+        try{explosion=createExplodedParts(viewer);}catch{explosion=null;}
+        spacing.hidden=!explosion;
+      }
       for(const old of retired)URL.revokeObjectURL(old);
       retired.clear();
     });
     viewer.addEventListener('error',()=>{
+      resetSpacing();
       if(allowed())status.textContent=tr('تعذّر عرض المجسّم على هذا الجهاز. يمكنك فتح صورة المرحلة الأصلية أدناه.',
         'This device could not display the model. Open the original stage image below.');
     });
@@ -222,7 +255,8 @@ export async function editArc01({workspace,base,model,stages,navigation,support,
     const reset=make('button','cad-button',tr('استعادة القطعة الأصلية','Restore original part'));reset.type='button';
     actions.append(apply,save,reset);
     const manufacturing=make('details','cad-seating-stock');
-    manufacturing.append(make('summary','',tr('ملفات التصنيع حسب المقاس','Manufacturing files by size')));
+    manufacturing.dataset.arcManufacturing='';
+    manufacturing.append(make('summary','',tr('ملفات CNC و STEP حسب المقاس','CNC and STEP files by size')));
     const preset=field(manufacturing,tr('مقاس مفحوص (عرض × عمق × ارتفاع)','Verified size (width × depth × height)'),'select');
     preset.dataset.arcProductionWidth='';
     const initial=make('option','',tr('اختر المقاس','Choose size'));initial.value='';preset.append(initial);
@@ -255,7 +289,20 @@ export async function editArc01({workspace,base,model,stages,navigation,support,
 
     const reasons=make('ul','cad-muted');
     const report=make('dl','cad-sheet-settings');report.dataset.arcProductionReport='';
-    manufacturing.append(manufacturingStatus,reasons,report,modelLink,packageLink,requestButton);
+    const cncFiles=make('div','cad-tools'),cncNote=make('p','cad-muted');
+    cncFiles.dataset.arcOriginalDxf='';
+    const original=arcSizes.find(size=>size.original);
+    const drawings=[
+      ['ARM_INNER_RIB_PLY18',tr('ضلع الذراع الداخلي','Inner arm rib')],
+      ['ARM_OUTER_RIB_PLY18',tr('ضلع الذراع الخارجي','Outer arm rib')],
+      ['REAR_CURVED_BRIDGE_PLY18',tr('عارضة الظهر المنحنية','Curved rear bridge')]
+    ];
+    for(const [partId,label] of drawings){
+      const link=make('a','cad-button',label+' · DXF');link.download=partId+'.dxf';
+      link.addEventListener('click',event=>checkDownload(event,original.archive));
+      cncFiles.append(link);
+    }
+    manufacturing.append(manufacturingStatus,reasons,cncNote,cncFiles,report,modelLink,packageLink,requestButton);
     const issues={
       width:tr('هذا العرض غير منشور. اختر أحد الأعراض المفحوصة من القائمة.','Choose a published, verified width.'),
       depth:tr('العمق المحدد غير مفحوص لهذا العرض.','The selected depth is not verified for this width.'),
@@ -287,6 +334,16 @@ export async function editArc01({workspace,base,model,stages,navigation,support,
       try{read();blocked=productionIssues(project);path=productionFile(project);request=localProductionRequest(project);}catch{blocked=['invalid'];}
       requestButton.hidden=Boolean(path)||!request;
       packageLink.hidden=modelLink.hidden=!path;
+      cncNote.hidden=cncFiles.hidden=!path;
+      if(path){
+        cncFiles.hidden=path!==original.archive;
+        cncNote.textContent=cncFiles.hidden?tr('رسومات هذا المقاس داخل الحزمة في drawings/dxf، وجدول الحفر في drawings/drilling.csv.','Find the DXFs for this size in drawings/dxf and the bore table in drawings/drilling.csv inside the package.'):
+          tr('رسومات القص الأصلية P01 · 2700 × 1020 × 780 مم','Original P01 cutting drawings · 2700 × 1020 × 780 mm');
+      }
+      for(const link of cncFiles.children){
+        if(cncFiles.hidden)link.removeAttribute('href');
+        else link.href=new URL('drawings/dxf/'+link.download,base).href;
+      }
       reasons.hidden=Boolean(path);
       reasons.replaceChildren(...blocked.map(key=>make('li','',issues[key])));
       if(path){
@@ -311,10 +368,18 @@ export async function editArc01({workspace,base,model,stages,navigation,support,
         manufacturingStatus.textContent=tr('ملفات التصنيع غير متاحة لهذه الإعدادات.','No manufacturing package matches these settings.');
       }
     }
+    function checkDownload(event,expected){
+      if(allowed()&&expected){
+        try{read();if(productionFile(project)===expected)return true;}catch{/* Invalid fields have no matching files. */}
+      }
+      event.preventDefault();
+      if(allowed())updateProduction();
+      return false;
+    }
     packageLink.addEventListener('click',event=>{
-      const path=productionFile(project);
-      if(!allowed()||!packageLink.hasAttribute('href')||!path){event.preventDefault();return;}
-      if(path==='MUATAZ-ARC-01-complete-package.zip'){
+      const size=arcSizes.find(entry=>new URL(entry.archive,base).href===packageLink.getAttribute('href'));
+      if(!checkDownload(event,size?.archive))return;
+      if(size.original){
         event.preventDefault();
         workspace.querySelector('[data-arc-download]')?.click();
       }
@@ -332,9 +397,12 @@ export async function editArc01({workspace,base,model,stages,navigation,support,
     const stage=()=>model.stages.find(stage=>stage.id===stages.current);
     const activePart=()=>model.parts.find(piece=>piece.part_id===part.value);
     let displayedPart;
+    const {mountFoamPicker}=await import('./modules/cad/foam-picker.mjs?v=521');
+    const foam=foamSchedule(language,make,mountFoamPicker,markChanged);
     function fillPart(){
       displayedPart=part.value;
       const source=activePart();
+      foam.select(stages.current==='04_foam'&&source.group==='foam'?source.part_id:'',project.foamRecipes?.[source.part_id]);
       const value=project.edits[source.part_id]||partDefaults(assembly.gltf,source);
       sizes.forEach((input,i)=>input.value=Number(value.size[i].toFixed(6)));
       shifts.forEach((input,i)=>input.value=value.offset[i]);
@@ -355,12 +423,12 @@ export async function editArc01({workspace,base,model,stages,navigation,support,
       const isolatedId=isolated?displayedPart:null;
       const key=JSON.stringify([stage().id,project.dimensions,project.edits,isolatedId]);
       if(key===renderKey){updateProduction();return;}
-      renderKey=key;
+      resetSpacing();renderKey=key;
       const {file,count}=renderAssembly(assembly,model,project,stage(),isolatedId);
       stageFile=count?file:null;studio.disabled=!count;
       const [width,height,depth]=project.dimensions;
       dimensions.textContent='P01 · '+[width,depth,height].join(' × ')+' mm';
-      viewer.alt='ARC 01 · '+(isolatedId||workspace.querySelector('[data-arc-stage][aria-pressed=true]')?.getAttribute('aria-label')||stage().title_ar);
+      viewer.alt='wow sofa · '+(isolatedId||workspace.querySelector('[data-arc-stage][aria-pressed=true]')?.getAttribute('aria-label')||stage().title_ar);
       viewer.hidden=count===0;
       if(url)retired.add(url);
       url=count?URL.createObjectURL(file):null;
@@ -379,7 +447,7 @@ export async function editArc01({workspace,base,model,stages,navigation,support,
       const identical=modification.size.every((value,i)=>Math.abs(value-original.size[i])<.000001)&&
         modification.offset.every(value=>value===0)&&material.value===original.material&&color.value===original.color&&!hidden.checked;
       if(identical)delete edits[displayedPart];else edits[displayedPart]=modification;
-      project=validateProject({...project,name:name.value,dimensions:dims.map(input=>input.valueAsNumber),stage:stages.current,edits},model);
+      project=validateProject({...project,name:name.value,dimensions:dims.map(input=>input.valueAsNumber),stage:stages.current,edits,foamRecipes:foam.read(project.foamRecipes)},model);
     }
     function attempt(action){
       if(!allowed())return;
@@ -444,8 +512,8 @@ export async function editArc01({workspace,base,model,stages,navigation,support,
     tools.addEventListener('input',event=>event.stopPropagation());
     const records=shopRecords(language,project.shopRecords,value=>{project.shopRecords=value;markChanged();});
     records.addEventListener('input',event=>event.stopPropagation());
-    scroll.append(navigation,studio,status,overall,pieceControls,actions,manufacturing,tools,records,note,support);
-    panel.replaceChildren(viewer,scroll);
+    scroll.append(navigation,studio,status,foam.panel,overall,pieceControls,actions,manufacturing,tools,records,note,support);
+    panel.replaceChildren(frame,scroll);
     void pendingReports.then(data=>{reports=data;if(allowed())updateProduction();});
   }catch{
     controller.abort();panel.remove();delete stages.beforeChange;delete stages.afterChange;

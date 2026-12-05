@@ -1,7 +1,7 @@
 // model-viewer 4.4.0 exposes the glTF node associations on its local renderer.
 // Translate only the draw matrix during each draw call. The actual node TRS,
 // buffers, saved files and exported room remain assembled at every slider value.
-function renderParts(viewer){
+export function createExplodedParts(viewer){
   const scene=viewer[Object.getOwnPropertySymbols(viewer).find(key=>key.description==='scene')];
   const model=scene?.model,correlation=scene?.currentGLTF?.correlatedSceneGraph;
   const source=viewer.originalGltfJson;
@@ -97,7 +97,7 @@ export function explodedView(){
   window.addEventListener('pagehide',reset);
   return item=>{
     reset();control.open=false;viewer=item?.element;parts=null;
-    if(viewer&&owner())try{parts=renderParts(viewer);}catch{/* Other renderer versions can still show the assembled model. */}
+    if(viewer&&owner())try{parts=createExplodedParts(viewer);}catch{/* Other renderer versions can still show the assembled model. */}
     if(parts)control.querySelector('small').textContent=format.format(parts.count)+' '+copy[2];
     sync();
   };

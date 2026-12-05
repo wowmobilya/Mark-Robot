@@ -100,7 +100,7 @@ test("local GLB preview opens a chat file, measures it, changes lighting and cap
   await logo.evaluate(img => img.decode());
   assert.deepEqual(fs.readFileSync(path.join(root,'mark-designer/web/mark-cad-studio.webp')),
     fs.readFileSync(path.join(root,'assets/mark-section/cad.webp')));
-  await page.waitForFunction(()=>document.querySelector('#filename').textContent==='MUATAZ ARC 01');
+  await page.waitForFunction(()=>document.querySelector('#filename').textContent==='wow sofa');
   const arc=page.locator('model-viewer');
   const bounds=await arc.evaluate(v=>{const {x,y,z}=v.getDimensions();return [x,y,z];});
   for(const [index,expected] of [2.7,.78,1.02].entries())assert.ok(Math.abs(bounds[index]-expected)<.002);
@@ -119,17 +119,37 @@ test("local GLB preview opens a chat file, measures it, changes lighting and cap
   await studioFull.click();
   await page.waitForFunction(()=>['native','page'].includes(document.documentElement.dataset.studioFullscreen));
   assert.equal(await studioFull.getAttribute('aria-pressed'),'true');
-  await openSceneOptions(page,'#frame');
-  await page.locator('#frame').click();
-  await openSceneOptions(page);
-  await studioFull.click();
-  await page.waitForFunction(()=>!document.documentElement.hasAttribute('data-studio-fullscreen'));
+  let cadGuest;
+  async function leavePresentation(context, surface='#stage'){
+    const exit=context.locator('#studio-exit-fullscreen');
+    assert.equal(await exit.isHidden(),true);
+    assert.equal(await context.locator('.studio-tool-pane').isHidden(),true);
+    assert.equal(await context.locator('main > header').isHidden(),true);
+    await context.locator(surface).click({position:{x:20,y:25}});
+    if(context===cadGuest)assert.equal(await context.locator('#view-measures').isHidden(),true);
+    await exit.click();
+    await context.locator('html:not([data-studio-fullscreen])').waitFor();
+  }
+  await page.locator('#stage').click({position:{x:100,y:75}});
+  const tray=page.locator('#view-tools'),partRange=page.locator('#view-explode-range');
+  assert.equal(await partRange.isVisible(),true);
+  await partRange.fill('55');
+  await page.waitForFunction(()=>document.querySelector('#explode-range').value==='55'&&document.querySelector('#explode-value').textContent===document.querySelector('#view-explode output').textContent);
+  await partRange.fill('0');
+  assert.match(await tray.locator('#view-measures').innerText(),/سم/);
+  const preZoom=await arc.evaluate(v=>v.getFieldOfView());
+  await tray.locator('[data-view-action="scene-zoom-in"]').click();
+  await page.waitForFunction(fov=>document.querySelector('model-viewer').getFieldOfView()<fov,preZoom);
+  await tray.locator('[data-view-action="scene-fit"]').click();
+  await page.locator('#studio-exit-fullscreen').click();
+  await page.locator('html:not([data-studio-fullscreen])').waitFor();
   assert.equal(await studioFull.getAttribute('aria-pressed'),'false');
+  await page.locator('#frame').click();
   const menuFull=page.locator('#scene-expand');
   await openSceneOptions(page,'#scene-expand');
   await menuFull.click();
   await page.waitForFunction(()=>document.documentElement.hasAttribute('data-studio-fullscreen'));
-  await studioFull.click();
+  await leavePresentation(page);
   const fov=await arc.evaluate(v=>v.getFieldOfView());
   await page.locator('#arc-zoom-in').click();
   await page.waitForFunction(fov=>document.querySelector('model-viewer').getFieldOfView()<fov,fov);
@@ -142,8 +162,7 @@ test("local GLB preview opens a chat file, measures it, changes lighting and cap
     await openSceneOptions(page);
     await studioFull.click();
     assert.ok(await stream.evaluate(s=>s===document.querySelector('#room-camera').srcObject&&s.active));
-    await openSceneOptions(page);
-    await studioFull.click();
+    await leavePresentation(page);
     assert.ok(await stream.evaluate(s=>s===document.querySelector('#room-camera').srcObject&&s.active));
     await page.locator('#room-move').click();
     await arc.scrollIntoViewIfNeeded();
@@ -161,7 +180,7 @@ test("local GLB preview opens a chat file, measures it, changes lighting and cap
     await cdp.detach();
   }
   await page.goto(host+entry+'?example=arc01&width=2675');
-  await page.waitForFunction(()=>document.querySelector('#filename').textContent==='MUATAZ ARC 01 · 2675 mm');
+  await page.waitForFunction(()=>document.querySelector('#filename').textContent==='wow sofa · 2675 mm');
   const exact=page.locator('model-viewer');
   assert.match(await exact.evaluate(viewer=>viewer.src),/muataz-arc-01-w2675[.]glb/);
   assert.match(await exact.getAttribute('ios-src'),/muataz-arc-01-w2675[.]usdz/);
@@ -169,7 +188,7 @@ test("local GLB preview opens a chat file, measures it, changes lighting and cap
   assert.ok(Math.abs(rendered-2.675)<.002);
   assert.equal(await exact.getAttribute('ar-scale'),'fixed');
   await page.goto(host+entry+'?example=arc01&width=2675&depth=1040&height=800');
-  await page.waitForFunction(()=>document.querySelector('#filename').textContent==='MUATAZ ARC 01 · 2675 mm');
+  await page.waitForFunction(()=>document.querySelector('#filename').textContent==='wow sofa · 2675 mm');
   const combined=page.locator('model-viewer');
   const combinedDimensions=await combined.evaluate(v=>{const {x,y,z}=v.getDimensions();return [x,y,z];});
   for(const [index,expected] of [2.675,.8,1.04].entries())assert.ok(Math.abs(combinedDimensions[index]-expected)<.002);
@@ -239,29 +258,23 @@ test("local GLB preview opens a chat file, measures it, changes lighting and cap
       const original=await view.evaluate(v=>{v.jumpCameraToGoal();return v.getCameraOrbit().theta;});
       await view.evaluate(v=>{v.cameraOrbit='112deg 60deg auto';v.jumpCameraToGoal();});
       assert.ok(Math.abs(await view.evaluate(v=>v.getCameraOrbit().theta)-original)>.1);
+      assert.equal(await fit.isHidden(),true);
+      await leavePresentation(page,'#showroom-stage');
       await fit.click();
       await page.waitForFunction(theta=>Math.abs(document.querySelector('#showroom-stage model-viewer').getCameraOrbit().theta-theta)<.04,original);
       await page.locator('#showroom-photo').click();
       await page.locator('#showroom-catalog img').evaluate(img=>img.decode());
       assert.ok(await page.locator('#showroom-catalog img').evaluate(img=>img.naturalWidth>=1000));
       assert.equal(await fit.isHidden(),true);
-      assert.equal(await roomFull.getAttribute('aria-pressed'),'true');
+      await roomFull.click();
       await page.keyboard.press('Escape');
       await page.waitForFunction(()=>!document.documentElement.hasAttribute('data-studio-fullscreen'));
-      assert.equal(await page.locator('#showroom-dialog').isVisible(),true);
       assert.equal(await page.locator('#showroom-catalog').isVisible(),true);
       await roomFull.click();
-      await page.locator('#showroom-close').click();
+      await page.goBack();
       await page.waitForFunction(()=>!document.documentElement.hasAttribute('data-studio-fullscreen'));
-      await openSceneOptions(page);
-      await studioFull.click();
-      await openSceneOptions(page,'#showroom');
-      await page.locator('#showroom').selectOption('gallery');
-      await page.locator('#showroom-dialog').waitFor({state:'visible'});
+      assert.equal(await page.locator('#showroom-catalog').isVisible(),true);
       await page.locator('#showroom-close').click();
-      assert.equal(await studioFull.getAttribute('aria-pressed'),'true');
-      await openSceneOptions(page);
-      await studioFull.click();
       await openSceneOptions(page,'#showroom');
       await page.locator('#showroom').selectOption('gallery');
       await page.locator('#showroom-dialog').waitFor({state:'visible'});
@@ -288,7 +301,7 @@ test("local GLB preview opens a chat file, measures it, changes lighting and cap
   await page.locator('[data-arc-part-size=height]').fill('155');
   await page.locator('[data-arc-isolate]').click();
   await page.locator('[data-arc-studio]').click();
-  const cadStudio=page.frameLocator('[data-cad-model-studio] iframe');
+  const cadStudio=cadGuest=page.frameLocator('[data-cad-model-studio] iframe');
   await cadStudio.locator('#tools').waitFor({timeout:45000});
   assert.equal(await cadStudio.locator('#filename').innerText(),'ARC-01-W01.glb');
   const isolatedHeight=await cadStudio.locator('model-viewer').evaluate(v=>v.getDimensions().y);
@@ -309,14 +322,14 @@ test("local GLB preview opens a chat file, measures it, changes lighting and cap
   assert.equal(await cadStudio.locator('#studio-fullscreen').getAttribute('aria-pressed'),'true');
   for(const id of ['launch','width','photo','record','workshop-render','model-colors'])
     assert.equal(await cadStudio.locator('#'+id).isHidden(),true,id+' in fullscreen guest');
-  await openSceneOptions(cadStudio);
-  await cadStudio.locator('#studio-fullscreen').click();
+  await leavePresentation(cadStudio);
   await openSceneOptions(cadStudio,'#showroom');
   await cadStudio.locator('#showroom').selectOption('gallery');
   await cadStudio.locator('#showroom-stage model-viewer').waitFor();
   await cadStudio.locator('#showroom-fullscreen').click();
   for(const id of ['showroom-photo','showroom-download','showroom-snapshot','showroom-film','showroom-save-capture'])
     assert.equal(await cadStudio.locator('#'+id).isHidden(),true,id+' in fullscreen guest room');
+  await leavePresentation(cadStudio,'#showroom-stage');
   await cadStudio.locator('#showroom-close').click();
   assert.equal(await cadStudio.locator('#stage model-viewer').getAttribute('ar'),null);
   assert.equal(await cadStudio.locator('#width').textContent(),'');

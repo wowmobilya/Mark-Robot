@@ -37,3 +37,35 @@ test('reference preview preserves ARC stage, form value and keyboard focus on re
   await page.keyboard.press('Escape');
   assert.equal(await page.locator('#open').evaluate(e=>e===document.activeElement),true);
 });
+test('CNC shortcut opens the size-matched files and checks live dimensions again before download',async t=>{
+  const engine=process.env.BROWSER_ENGINE==='webkit'?webkit:chromium;
+  const browser=await engine.launch(engine===chromium?{executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium'}:{});
+  t.after(()=>browser.close());
+  const page=await browser.newPage({viewport:{width:390,height:844}}),root=path.resolve(__dirname,'..');
+  await page.route('https://arc.test/**',async route=>{
+    const p=new URL(route.request().url()).pathname;
+    if(p==='/')return route.fulfill({contentType:'text/html',body:'<button id="open">CNC</button><main></main>'});
+    if(!/^\/(?:cad-[\w-]+\.mjs|modules\/cad\/[\w-]+\.mjs|mark-designer\/web\/(?:[\w.-]+\.mjs|vendor\/[\w./-]+\.js)|workshop-models\/MUATAZ-ARC-01\/(?:data\/[\w-]+\.json|preview\/[\w-]+\.glb|production\/verified-reports\.json))$/.test(p))return route.abort();
+    return route.fulfill({path:path.join(root,p),contentType:/\.m?js$/.test(p)?'text/javascript':p.endsWith('.glb')?'model/gltf-binary':'application/json'});
+  });
+  await page.goto('https://arc.test/');
+  await page.evaluate(async()=>{
+    const {openArc01}=await import('/cad-arc01.mjs');
+    await openArc01({host:document.querySelector('main'),trigger:document.querySelector('#open'),base:'https://arc.test/workshop-models/MUATAZ-ARC-01/',language:'ar',initialPanel:'cnc',allowed:()=>true,labels:{view:'3D',close:'إغلاق',stages:'المراحل'}});
+  });
+  const panel=page.locator('details[data-arc-manufacturing][open]'),originals=panel.locator('[data-arc-original-dxf] a[href]'),archive=panel.locator('[data-arc-production-download]');
+  await panel.waitFor();assert.equal(await originals.count(),3);
+  assert.equal(await panel.locator('summary').evaluate(e=>e===document.activeElement),true);
+  await panel.locator('select').selectOption('2675');
+  assert.equal(await originals.count(),0);
+  assert.match(await archive.getAttribute('href'),/W2675\.zip$/);
+  assert.match(await panel.innerText(),/drawings\/drilling\.csv/);
+  await page.locator('[data-arc-dimension="width"]').evaluate(input=>input.value='2789');
+  assert.equal(await archive.evaluate(link=>link.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}))),false);
+  assert.equal(await archive.getAttribute('href'),null);
+  await panel.locator('select').selectOption('2700');
+  assert.equal(await originals.count(),3);
+  await page.locator('[data-arc-dimension="depth"]').evaluate(input=>input.value='1000');
+  assert.equal(await originals.first().evaluate(link=>link.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}))),false);
+  assert.equal(await originals.count(),0);
+});

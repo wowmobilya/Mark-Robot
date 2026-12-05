@@ -362,7 +362,7 @@ async function openFile(fileOrPromise, sample = false, editedFinish = false, arc
       element.setAttribute('ios-src',arcAsset('usdz'));
     }
     const url = arc ? arcAsset('glb') : URL.createObjectURL(file);
-    const item = {editedFinish,element,url,file,sample,arc,name:arc?('MUATAZ ARC 01'+(arcVariant?' · '+arcSize.width+' mm':'')):sample ? (linenSample ? tr('كنبة الكتان · كتالوج ضوء النهار') : tr('كنبة الاستوديو')) : file.name};
+    const item = {editedFinish,element,url,file,sample,arc,name:arc?('wow sofa'+(arcVariant?' · '+arcSize.width+' mm':'')):sample ? (linenSample ? tr('كنبة الكتان · كتالوج ضوء النهار') : tr('كنبة الاستوديو')) : file.name};
     loading = item;
     element.style.opacity = '0'; element.setAttribute('inert','');
     element.addEventListener('load', () => modelReady(item), {once:true});

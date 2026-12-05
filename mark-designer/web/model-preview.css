@@ -81,44 +81,24 @@ dialog h2{margin-inline-end:auto}
 
 .studio-view-actions{display:flex;align-items:center;flex-wrap:wrap;gap:.45rem}
 :is(#studio-fullscreen,#showroom-fullscreen)[aria-pressed=true]{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
-:root[data-studio-fullscreen]{background:var(--paper)}
-:root[data-studio-fullscreen] main{max-inline-size:none;min-height:100dvh;padding:clamp(.4rem,1.2vw,1rem)}
-:root[data-studio-fullscreen] main>header{
-  position:sticky;inset-block-start:env(safe-area-inset-top,0px);z-index:3;
-  background:var(--paper);border-block-end:1px solid var(--border);
-  margin-block-end:.5rem;padding-block:.3rem;
-}
-:root[data-studio-fullscreen] #stage,
-:root[data-studio-fullscreen] :is(#showroom-stage model-viewer,#showroom-catalog img){height:clamp(14rem,76dvh,90rem)}
-@media(max-width:55.99rem){
-  :root[data-studio-fullscreen] main>header .studio-face{width:2.2rem;height:2.2rem}
-  :root[data-studio-fullscreen] main>header .studio-brand h1{font-size:1.05rem}
-  :root[data-studio-fullscreen] #stage[data-camera-room]{height:clamp(12rem,68dvh,65rem)}
-}
-@media(max-height:31rem) and (orientation:landscape){
-  :root[data-studio-fullscreen] main>header{position:static}
-  :root[data-studio-fullscreen] #stage,
-  :root[data-studio-fullscreen] :is(#showroom-stage model-viewer,#showroom-catalog img){height:76dvh}
-}
-
 #showroom-catalog {overflow:auto;max-width:100%}
 #showroom-catalog img {width:calc(100% * var(--catalog-zoom,1));max-width:none;height:calc(min(60dvh,36rem) * var(--catalog-zoom,1))}
 
 /* The viewport and the tool shelf share the screen, never the scroll container. */
-html:has(.studio-workspace),body:has(.studio-workspace){height:100%;overflow:hidden}
-main.studio-workspace,:root[data-studio-fullscreen] main.studio-workspace {
+html:has(.studio-workspace),body:has(.studio-workspace){height:100%;height:100dvh;overflow:hidden}
+main.studio-workspace {
   display:grid;grid-template-rows:auto minmax(0,1fr);gap:.45rem;
   max-inline-size:110rem;block-size:100%;min-height:0;
   padding:clamp(.35rem,1.1vw,1rem);overflow:hidden;
 }
-.studio-workspace>header,:root[data-studio-fullscreen] .studio-workspace>header{
+.studio-workspace>header{
   position:static;margin:0;padding:.1rem .2rem;gap:.35rem;
 }
 .studio-workspace .preview-grid {
   min-block-size:0;min-inline-size:0;gap:.45rem;align-items:stretch;overflow:hidden;
-  grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,46%) minmax(0,1fr);
+  grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) fit-content(40%);
 }
-.studio-viewport {min-width:0;min-height:0;display:grid;grid-template-rows:minmax(0,1fr) auto}
+.studio-viewport {box-shadow:0 2px 7px #1a25330c;min-width:0;min-height:0;display:grid;grid-template-rows:minmax(0,1fr) auto}
 .studio-workspace .studio-viewport #stage,
 :root[data-studio-fullscreen] .studio-workspace .studio-viewport #stage {
   grid-row:1;inline-size:100%;height:100%;min-height:0;
@@ -155,6 +135,58 @@ main.studio-workspace,:root[data-studio-fullscreen] main.studio-workspace {
   .studio-view-actions {gap:.25rem}
   .studio-view-actions button {font-size:.88rem;padding-inline:.52rem}
 }
-@media(min-width:56rem),(min-width:38rem) and (max-height:31rem) and (orientation:landscape){
-  .studio-workspace .preview-grid {grid-template-columns:minmax(0,1fr) minmax(16rem,33%);grid-template-rows:minmax(0,1fr)}
+@media(min-width:56rem),(min-width:30rem) and (max-height:31rem) and (orientation:landscape){
+  .studio-workspace .preview-grid {grid-template-columns:minmax(0,1fr) clamp(13rem,32%,23rem);grid-template-rows:minmax(0,1fr)}
 }
+
+/* The soft studio surface follows the material-viewing canvas in the editor. */
+#stage:not([data-camera-room]):is([data-light="studio"],:not([data-light])) {
+  background:radial-gradient(ellipse at 50% 80%,var(--stage-edge),var(--stage-middle) 55%,var(--canvas-light,#f8fbfd));
+}
+:root[data-theme="dark"] {--canvas-light:#485e73}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--canvas-light:#485e73}}
+@media(max-width:55.99rem) and (orientation:portrait) {
+  .studio-tool-pane {align-self:stretch;scrollbar-gutter:auto}
+}
+@media(max-height:26rem) {
+  #empty {padding:.4rem;gap:.3rem}
+  #empty svg {width:1.6rem}
+}
+
+/* Keep the same live viewer and camera when entering presentation mode. */
+:root[data-studio-fullscreen] body {padding:0}
+:root[data-studio-fullscreen] main.studio-workspace {
+  position:fixed;inset:0;max-inline-size:none;padding:0;gap:0;grid-template-rows:minmax(0,1fr);
+}
+:root[data-studio-fullscreen] :is(main>header,.studio-tool-pane,.studio-viewport>figcaption,#showroom-dialog>header,#showroom-catalog>figcaption) {display:none}
+:root[data-studio-fullscreen] .studio-workspace .preview-grid,
+:root[data-studio-fullscreen] .studio-viewport,
+:root[data-studio-fullscreen] .studio-viewport #showroom-dialog {
+  grid-template: minmax(0,1fr) / minmax(0,1fr);gap:0;border:0;border-radius:0;padding:0;
+}
+:root[data-studio-fullscreen] .studio-viewport :is(#showroom-stage,#showroom-catalog) {grid-row:1}
+:root[data-studio-fullscreen] .studio-viewport #showroom-stage model-viewer,
+:root[data-studio-fullscreen] .studio-viewport #showroom-catalog img {border-radius:0}
+:root[data-studio-fullscreen] .studio-workspace .studio-viewport #showroom-catalog img {height:calc(100% * var(--catalog-zoom,1))}
+:root[data-studio-fullscreen] #empty button {display:none}
+#studio-exit-fullscreen {
+  position:fixed;z-index:8;
+  inset-block-start:max(.75rem,env(safe-area-inset-top));
+  inset-inline-end:.75rem;
+  left:auto;right:max(.75rem,env(safe-area-inset-right));
+  background:var(--surface);color:var(--ink);
+  border:1px solid var(--border);box-shadow:0 2px 8px #101b2833;
+}
+:root[dir="rtl"] #studio-exit-fullscreen {right:auto;left:max(.75rem,env(safe-area-inset-left))}
+.studio-viewport {position:relative}
+#view-tools {
+  position:absolute;z-index:7;inset-inline:0;inset-block-end:2rem;margin-inline:auto;width:max-content;
+  max-width:calc(100% - 1rem);border:1px solid var(--border);border-radius:.85rem;padding:.45rem .65rem;
+  background:var(--surface);color:var(--ink);box-shadow:0 2px 12px #101b2833;display:grid;gap:.3rem;
+}
+:root[data-studio-fullscreen] #view-tools {inset-block-end:max(.65rem,env(safe-area-inset-bottom))}
+#view-tools .view-camera-tools {display:flex;align-items:center;gap:.3rem;justify-content:center}
+#view-tools button {min-width:44px;min-height:44px;padding:.25rem .65rem}
+#view-explode {display:grid;grid-template-columns:1fr auto;align-items:center;font-weight:600;line-height:1.2}
+#view-explode input {grid-column:1/-1;width:100%;height:32px;margin:0;touch-action:pan-y;accent-color:var(--accent)}
+#view-measures {text-align:center;font-variant-numeric:tabular-nums}

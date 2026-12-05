@@ -128,7 +128,7 @@ function openDownload({host,trigger,base,language,labels,allowed,make}){
   host.append(dialog);dialog.showModal();void start();
 }
 
-export async function openArc01({host,trigger,base,language,labels,allowed,saved,onEnter,onLeave,onHome}) {
+export async function openArc01({host,trigger,base,language,labels,allowed,saved,onEnter,onLeave,onHome,initialPanel}) {
   async function read(path) {
     const response=await fetch(new URL(path,base),{signal:AbortSignal.timeout(10000)});
     if(!response.ok)throw Error('ARC-01 file unavailable');
@@ -152,9 +152,9 @@ export async function openArc01({host,trigger,base,language,labels,allowed,saved
     return a;
   }
   const workspace=make('section','cad-arc01-workspace');
-  workspace.dataset.arcWorkspace='';workspace.setAttribute('aria-label','MUATAZ ARC 01');
+  workspace.dataset.arcWorkspace='';workspace.setAttribute('aria-label','wow sofa');
   workspace.lang=language;workspace.dir=language==='ar'?'rtl':'ltr';
-  const title=make('h2','','MUATAZ ARC 01');title.tabIndex=-1;
+  const title=make('h2','','wow sofa');title.tabIndex=-1;
   const back={ar:'رجوع',en:'Back',tr:'Geri',fr:'Retour',ru:'Назад'};
   const close=make('button','cad-button',back[language]||back.en);
   close.type='button';close.dataset.arcBack='';
@@ -267,22 +267,39 @@ export async function openArc01({host,trigger,base,language,labels,allowed,saved
     showOperations();
   };
   operations.append(routeList);
+  const numbers=new Intl.NumberFormat(language==='ar'?'ar-u-nu-arab':language);
   for(const [index,id] of order.entries()){
     const stage=model.stages.find(stage=>stage.id===id);
     if(!stage)throw Error('Incomplete ARC-01 stages');
     const label=language==='ar'?stage.title_ar:(stageNames[language]||stageNames.en)[index];
-    const button=make('button','cad-button',(stageNames[language]||stageNames.en)[index]);
-    button.type='button';button.dataset.arcStage=id;button.setAttribute('aria-label',label);button.title=label;
+    const number=numbers.format(index+1),name=(stageNames[language]||stageNames.en)[index];
+    const button=make('button','cad-button');
+    const thumb=make('span','cad-arc-raster');thumb.setAttribute('aria-hidden','true');
+    thumb.style.setProperty('--cad-image-row',String(order.indexOf(id)));
+    button.append(make('span','cad-arc-step-number',number),thumb,make('span','cad-arc-step-name',name));
+    button.type='button';button.dataset.arcStage=id;button.setAttribute('aria-label',number+' · '+label);button.title=label;
     button.onclick=()=>{
       if(!allowed()||id===stages.current||stages.beforeChange?.()===false)return;
       stages.current=id;selectStage();stages.afterChange?.();
     };
     nav.append(button);
   }
+  function revealStep(){
+    const button=nav.querySelector('[aria-current=step]');
+    if(!button?.isConnected||nav.scrollWidth<=nav.clientWidth)return;
+    const bounds=nav.getBoundingClientRect(),step=button.getBoundingClientRect();
+    const delta=step.left<bounds.left?step.left-bounds.left:Math.max(0,step.right-bounds.right);
+    if(delta)nav.scrollLeft+=delta;
+  }
   function selectStage(){
     const [preview,indices]=stageAssets[stages.current];
-    for(const button of nav.children)button.setAttribute('aria-pressed',String(button.dataset.arcStage===stages.current));
-    const label=nav.querySelector('[aria-pressed=true]').getAttribute('aria-label');
+    for(const button of nav.children){
+      const selected=button.dataset.arcStage===stages.current;
+      button.setAttribute('aria-pressed',String(selected));
+      if(selected)button.setAttribute('aria-current','step');else button.removeAttribute('aria-current');
+    }
+    revealStep();
+    const label=nav.querySelector('[aria-current=step]').getAttribute('aria-label');
     stageTitle.textContent=label;
     image.alt=label;
     image.src=new URL('renders/'+preview,base).href;
@@ -314,8 +331,12 @@ export async function openArc01({host,trigger,base,language,labels,allowed,saved
     if(editorHost.querySelector('[data-arc-editor]')){nav.querySelector('[aria-pressed=true]').focus();return;}
     loadingModel=true;retryModel.hidden=true;
     try{
-      const {editArc01}=await import('./cad-arc01-project.mjs?v=518');
+      const {editArc01}=await import('./cad-arc01-project.mjs?v=521');
       if(active())await editArc01({workspace,base,model,stages,navigation,support,editorHost,dimensions,make,allowed:active,language,saved});
+      if(initialPanel==='cnc'&&active()){
+        const machining=workspace.querySelector('[data-arc-manufacturing]');
+        if(machining){machining.open=true;machining.querySelector('summary').focus();initialPanel=null;}
+      }
     }catch{if(active()){
       packageStatus.textContent=saved?labels.invalidProject:editorText(language,'تعذّر تحميل هندسة ARC 01.','Could not load the ARC 01 geometry.');
       retryModel.hidden=false;
@@ -340,7 +361,7 @@ export async function openArc01({host,trigger,base,language,labels,allowed,saved
     }catch{if(active())packageStatus.textContent=labels.invalidPackage;}
     finally{openPackage.disabled=false;}
   };
-  reference.append(view,download('preview/muataz-arc-01.glb','GLB · MUATAZ ARC 01 · P01'));
+  reference.append(view,download('preview/muataz-arc-01.glb','GLB · wow sofa · P01'));
   primaryFiles.append(packageButton,openPackage,download(files[13],labels.guide+' · P01'),local);
 
   support.append(packageStatus,retryModel,operations,reference,primaryFiles,status);
@@ -349,4 +370,5 @@ export async function openArc01({host,trigger,base,language,labels,allowed,saved
   host.dataset.arcWorkspaceActive='';host.append(workspace);
   title.focus({preventScroll:true});workspace.scrollIntoView({block:'start'});
   await editProject();
+  revealStep();
 }

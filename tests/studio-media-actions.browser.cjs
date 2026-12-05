@@ -24,6 +24,12 @@ test('image and film controls enlarge, close, download or share only permitted s
   assert.equal(await page.locator('#media-save').textContent(),'Enregistrer');
   await page.locator('#zoom-size').click();assert.equal(await page.locator('#zoom-size').getAttribute('aria-pressed'),'true');
   await page.locator('#media-fullscreen').click();assert.equal(await page.locator('#media-fullscreen').getAttribute('aria-pressed'),'true');
+  assert(await page.locator('#media-share').isHidden());
+  assert(await page.locator('#media-exit-fullscreen').isHidden());
+  const fills=await page.locator('.media-presentation').evaluate(el=>{const r=el.getBoundingClientRect();return Math.abs(r.width-innerWidth)<2&&Math.abs(r.height-innerHeight)<2;});
+  assert(fills);
+  await page.locator('#zoom .image-pan').tap({position:{x:80,y:100}});
+  await page.locator('#media-exit-fullscreen').click();
   const [download]=await Promise.all([page.waitForEvent('download'),page.locator('#media-share').click()]);
   assert.match(download.suggestedFilename(),/\.jpg$/);assert.ok(fs.statSync(await download.path()).size>1000);
   await page.locator('#close-zoom').click();
@@ -35,6 +41,15 @@ test('image and film controls enlarge, close, download or share only permitted s
   await page.waitForFunction(()=>document.querySelector('#zoom').open&&!document.querySelector('#media-share').disabled);
   assert.equal(await page.locator('#zoom-title').textContent(),'Vidéo du modèle');assert.ok(await page.locator('#zoom video').isVisible());
   await page.locator('#zoom-size').click();assert.equal(await page.locator('#zoom-size').getAttribute('aria-pressed'),'true');
+  // A mobile host may decline native fullscreen. Back should restore the same open video.
+  await page.locator('.media-presentation').evaluate(el=>{el.requestFullscreen=async()=>{throw new Error('unsupported');};});
+  await page.locator('#media-fullscreen').click();
+  assert.equal(await page.locator('#zoom video').evaluate(el=>el.controls),false);
+  await page.waitForFunction(()=>Boolean(history.state?.markMediaScreen));
+  await page.evaluate(()=>history.back());
+  await page.waitForFunction(()=>!document.querySelector('#zoom').classList.contains('media-full-window'));
+  assert(await page.locator('#zoom video').isVisible());
+  assert.equal(await page.locator('#zoom video').evaluate(el=>el.controls),true);
   await page.locator('#media-share').click();await page.waitForFunction(()=>window.shared?.endsWith('.mp4'));
   await page.locator('#close-zoom').click();
   await page.waitForFunction(()=>!document.querySelector('#zoom video').hasAttribute('src'));
