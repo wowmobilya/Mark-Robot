@@ -1,6 +1,6 @@
 importScripts('./install-identity.js?v=282');
 importScripts('./modules/platform/push/wow-push-sw.js?v=283');
-const CACHE_NAME = 'wow-furniture-v502-cloud';
+const CACHE_NAME = 'wow-furniture-v503-cloud';
 const urlsToCache = [
   './mark-section-motion.css?v=487',
   './assets/mark-section/cad.webp', './assets/mark-section/designer.webp', './assets/mark-section/chat.webp',
@@ -268,9 +268,9 @@ const urlsToCache = [
   './workflow-workspace.css?v=271',
   './cad-core.js?v=442', './cad-core.js?v=497', './cad-core.js?v=499', './cad-parts-catalog.mjs?v=406', './cad-design-command.mjs?v=497', './modules/cad/runtime-loader.mjs?v=480', './modules/cad/quick-tools.mjs?v=403', './modules/cad/advisor.mjs?v=422', './modules/cad/render-direction.mjs?v=401',
   './cad-recipe-core.js?v=271',
-  './cad-glb.mjs', './cad-glb.mjs?v=442', './cad-glb.mjs?v=499', './cad-face-sketch.mjs', './cad-face-sketch.mjs?v=350', './cad-assembly-tools.mjs?v=384', './vendor/earcut/earcut.mjs', './assets/cad-wood-table.jpg', './cad-copy.js?v=483', './cad-copy.js?v=499', './cad-copy.js?v=500', './cad-copy.js?v=501', './cad-copy.js?v=502',
+  './cad-glb.mjs', './cad-glb.mjs?v=442', './cad-glb.mjs?v=499', './cad-face-sketch.mjs', './cad-face-sketch.mjs?v=350', './cad-assembly-tools.mjs?v=384', './vendor/earcut/earcut.mjs', './assets/cad-wood-table.jpg', './cad-copy.js?v=483', './cad-copy.js?v=499', './cad-copy.js?v=500', './cad-copy.js?v=501', './cad-copy.js?v=502', './cad-copy.js?v=503',
   './cad-curved-suite.mjs?v=482', './cad-cushion-fabric.mjs?v=474', './cad-cushion-fabric-view.mjs?v=478',
-  './cad-workspace.js?v=495', './cad-workspace.js?v=497', './cad-workspace.js?v=499', './cad-workspace.js?v=500', './cad-workspace.js?v=501', './cad-workspace.js?v=502', './cad-arc01.mjs?v=501', './cad-arc01.mjs?v=502', './cad-home-motion.mjs?v=438', './cad-sheet-layout.mjs', './cad-sheet-layout.mjs?v=400',
+  './cad-workspace.js?v=495', './cad-workspace.js?v=497', './cad-workspace.js?v=499', './cad-workspace.js?v=500', './cad-workspace.js?v=501', './cad-workspace.js?v=502', './cad-workspace.js?v=503', './cad-arc01.mjs?v=501', './cad-arc01.mjs?v=502', './cad-arc01.mjs?v=503', './cad-home-motion.mjs?v=438', './cad-sheet-layout.mjs', './cad-sheet-layout.mjs?v=400',
   './assets/cad-home/sofa.webp', './assets/cad-home/bedroom.webp', './assets/cad-home/chairs.webp',
   './assets/cad-home/coffee-table.webp', './assets/cad-home/dresser.webp', './assets/cad-home/tv-stand.webp', './assets/cad-home/workspace-geometry.svg?v=453',
   './cad-cloud.js?v=272',
@@ -455,7 +455,7 @@ const urlsToCache = [
   './robot-report.css?v=453',
   './developer-profile.js?v=487',
   './developer-profile.css?v=487',
-  './app-updates.js?v=502', './release-notes-browser.js?v=502', './release-notes-browser.js?v=495',
+  './app-updates.js?v=503', './release-notes-browser.js?v=503', './release-notes-browser.js?v=495',
   './app-updates.css?v=439',
   './release-notes.js?v=442', './release-notes.js?v=444', './release-notes.js?v=445', './release-notes.js?v=446', './release-notes.js?v=447', './release-notes.js?v=448', './release-notes.js?v=449', './release-notes.js?v=450', './release-notes.js?v=451', './release-notes.js?v=452', './release-notes.js?v=453', './release-notes.js?v=454', './release-notes.js?v=455',
   './release-notes.css?v=317',

@@ -571,6 +571,15 @@
     ]
   };
   const releases={
+    '503':{
+      main:{
+        intro:['Open ARC 01 in your room on more phones.','اعرض ARC 01 في غرفتك على مزيد من الهواتف.','ARC 01’i daha fazla telefonda odanızda görüntüleyin.','Visualisez ARC 01 dans votre pièce sur davantage de téléphones.','Просматривайте ARC 01 в комнате на большем числе телефонов.'],
+        entries:[
+          ['Camera preview and package opening','معاينة بالكاميرا وفتح الحزمة','Kamera önizlemesi ve paket açma','Aperçu caméra et ouverture du dossier','Просмотр через камеру и открытие комплекта'],
+          ['Use the camera with manual placement where surface tracking is unavailable. Open the original ARC 01 ZIP from the model card to enter the 3D viewer.','عاين بالكاميرا مع وضع يدوي عند غياب تتبع الأسطح. افتح حزمة ARC 01 الأصلية من بطاقة الموديل للدخول إلى عارض 3D.','Yüzey takibi yoksa elle yerleştirmeli kamera önizlemesini kullanın. Orijinal ARC 01 ZIP dosyasını model kartından açın.','Sans suivi de surface, utilisez la caméra avec placement manuel. Ouvrez le ZIP ARC 01 depuis la fiche pour accéder à la visionneuse 3D.','Без отслеживания поверхностей используйте камеру с ручным размещением. Откройте оригинальный ZIP ARC 01 из карточки модели.']
+        ]
+      }
+    },
     '502':{
       main:{
         intro:['View MUATAZ ARC 01 in 3D and in your room.','عاين MUATAZ ARC 01 ثلاثي الأبعاد وفي غرفتك.','MUATAZ ARC 01’i 3B ve odanızda görün.','Visualisez MUATAZ ARC 01 en 3D et dans votre pièce.','Смотрите MUATAZ ARC 01 в 3D и в своей комнате.'],

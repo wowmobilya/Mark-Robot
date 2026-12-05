@@ -1494,12 +1494,13 @@
         const owner=epoch;
         arcModel.disabled=true;
         try{
-          const {openArc01}=await import(new URL('cad-arc01.mjs?v=502',scriptBase));
+          const {openArc01}=await import(new URL('cad-arc01.mjs?v=503',scriptBase));
           await openArc01({host:surface,trigger:arcModel,language:lang,
             base:new URL('workshop-models/MUATAZ-ARC-01/',scriptBase),
             allowed:()=>guard()&&owner===epoch,
             labels:{close:t('closeToolPanel'),stages:t('seatingStages'),prototype:t('arc01Prototype'),
-              package:t('arc01Package'),guide:t('arc01Guide'),image:t('arc01Image'),view:t('arc01View')}});
+              package:t('arc01Package'),guide:t('arc01Guide'),image:t('arc01Image'),view:t('arc01View'),
+              openPackage:t('arc01OpenPackage'),invalidPackage:t('arc01InvalidPackage')}});
         }catch{if(guard()&&owner===epoch)notice.textContent=t('previewUnavailable');}
         finally{arcModel.disabled=false;}
       });

@@ -4042,6 +4042,12 @@ test('ARC-01 presents the actual package stages and workshop checks on the phone
   await download.getByRole('button',{name:'إغلاق',exact:true}).tap();
   await download.waitFor({state:'hidden'});
   assert.equal(await p.locator('[data-cad-action=milanoDraft]').count(),0);
+  const local=dialog.locator('[data-arc-package]');
+  await local.setInputFiles({name:'unrelated.zip',mimeType:'application/zip',buffer:Buffer.from('other package')});
+  await dialog.getByText('اختر ملف ZIP الكامل', {exact:false}).waitFor();
+  await p.route('**/model-preview.html?example=arc01',route=>route.fulfill({status:200,contentType:'text/html',body:'<title>ARC 01</title>'}));
+  await local.setInputFiles(path.join(root,'workshop-models/MUATAZ-ARC-01/MUATAZ-ARC-01-complete-package.zip'));
+  await p.waitForURL('**/model-preview.html?example=arc01');
 });
 test('sofa set presets resize editable unit rows, preserve custom dimensions and insert one matching chair',async t=>{
   const p=await fixture(t,{width:390,height:844});

@@ -48,3 +48,12 @@ dialog h2{margin-inline-end:auto}
 #placement-options{display:grid;gap:.35rem}
 
 .studio-samples{display:flex;flex-wrap:wrap;gap:.6rem;margin-block:1rem}.studio-samples a{display:inline-flex;align-items:center;min-height:44px;padding:0 1rem;border:1px solid currentColor;border-radius:.65rem;color:inherit;text-decoration:none}
+
+#room-camera{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#stage[data-camera-room]{overflow:hidden;background:#182431}
+#stage[data-camera-room] model-viewer{transform:translate(var(--room-x,0%),var(--room-y,0%))}
+#stage[data-room-move]{touch-action:none;cursor:move}
+#stage[data-room-move] model-viewer{pointer-events:none}
+#room-controls{padding:.65rem 1rem;border-block-start:1px solid var(--border)}
+#room-controls [aria-pressed=true]{background:var(--accent);color:var(--on-accent)}
+#room-status{margin-block-start:.5rem;font-size:.88rem}

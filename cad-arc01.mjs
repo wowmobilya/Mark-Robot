@@ -33,6 +33,15 @@ const stageNames = {
 
 const archiveName='MUATAZ-ARC-01-complete-package.zip';
 const archiveSize=95926744;
+const archiveFingerprint='5391b1c8b0fd1d386d19d4f154f5f61f899ca233f12c996cc7f92a2e25c982d8';
+async function matchesArchive(file){
+  if(file.size!==archiveSize || !file.name.toLowerCase().endsWith('.zip') || !crypto.subtle)return false;
+  // Recognize the published archive without extracting or running any of its contents.
+  const sample=new Blob([file.slice(0,65536),file.slice(-65536)]);
+  const bytes=new Uint8Array(await crypto.subtle.digest('SHA-256',await sample.arrayBuffer()));
+  return Array.from(bytes,byte=>byte.toString(16).padStart(2,'0')).join('')===archiveFingerprint;
+}
+
 const browserArchive='https://wowmobilya.github.io/Mark-Robot/workshop-models/MUATAZ-ARC-01/'+archiveName;
 const downloadCopy={
   ar:['جارٍ تنزيل الحزمة','حفظ الملف','جارٍ الحفظ على الجهاز','تم الحفظ في التنزيلات','تعذّر إتمام التنزيل. أعد المحاولة.','إعادة المحاولة','فتح التنزيل في المتصفح'],
@@ -193,8 +202,26 @@ export async function openArc01({host,trigger,base,language,labels,allowed}) {
   const packageButton=make('button','cad-button',labels.package);
   packageButton.type='button';packageButton.dataset.arcDownload='';
   packageButton.onclick=()=>openDownload({host,base,language,labels,allowed,make,trigger:packageButton});
-  primaryFiles.append(view,packageButton,download('preview/muataz-arc-01.glb','GLB · MUATAZ ARC 01'),download(files[13],labels.guide));
-  dialog.append(header,dimensions,status,primaryFiles,stageLabel,figure,links,operations);
+  const openPackage=make('button','cad-button',labels.openPackage);
+  openPackage.type='button';
+  const local=make('input');local.type='file';local.accept='.zip,application/zip';local.hidden=true;local.dataset.arcPackage='';
+  const packageStatus=make('p','cad-status');packageStatus.setAttribute('role','status');
+  openPackage.onclick=()=>{if(allowed())local.click();};
+  local.onchange=async()=>{
+    const file=local.files?.[0];local.value='';
+    if(!file||!allowed())return;
+    openPackage.disabled=true;packageStatus.textContent='';
+    try{
+      const recognized=await matchesArchive(file);
+      if(!dialog.open||!allowed())return;
+      if(recognized)location.assign(view.href);
+      else packageStatus.textContent=labels.invalidPackage;
+    }catch{if(dialog.open&&allowed())packageStatus.textContent=labels.invalidPackage;}
+    finally{openPackage.disabled=false;}
+  };
+  primaryFiles.append(view,packageButton,openPackage,download('preview/muataz-arc-01.glb','GLB · MUATAZ ARC 01'),download(files[13],labels.guide),local);
+
+  dialog.append(header,dimensions,status,primaryFiles,packageStatus,stageLabel,figure,links,operations);
   dialog.addEventListener('close',()=>{dialog.remove();if(trigger.isConnected)trigger.focus({preventScroll:true});},{once:true});
   host.append(dialog);dialog.showModal();
 }

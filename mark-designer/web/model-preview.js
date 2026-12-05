@@ -1,3 +1,4 @@
+import {cameraRoom} from './camera-room.mjs?v=503';
 import {modelColors} from './model-colors.mjs';
 import {workshopRendering} from './model-workshop-render.mjs';
 // Validate the GLB manifest before giving the renderer a URL. Private models may only
@@ -20,6 +21,8 @@ const linenSample = new URLSearchParams(location.search).get('example') === 'lin
 const samplePath = linenSample ? './examples/linen-sofa' : './examples/studio-sofa';
 let version = 0, current, loading, library, localChoice = false, captureJob;
 let photoURL, movieURL;
+const room = cameraRoom({stage,video:get('room-camera'),tools:get('room-controls'),move:get('room-move'),close:get('room-close'),
+  onStatus:text=>{get('ar-hint').textContent=text;get('room-status').textContent=text;},onChange:updateAR});
 const workshopModelChanged = workshopRendering(()=>current?.file,blob=>{
   if(photoURL)URL.revokeObjectURL(photoURL);
   photoURL=URL.createObjectURL(blob);
@@ -198,20 +201,28 @@ function setLight(element = current?.element) {
   Object.assign(element, presets[key]);
   stage.dataset.light = key;
 }
+function trackedAvailable(item){
+  return Boolean(!item.nativeFailed && isSecureContext && item.element.canActivateAR &&
+    (item.webXR || document.createElement('a').relList.supports('ar')));
+}
 function updateAR() {
   if (!current) return;
-  const supported = current.element.canActivateAR && window.isSecureContext;
-  get('launch').disabled = !supported;
+  const supported = trackedAvailable(current);
+  get('launch').disabled = room.active() || !(supported || room.capable());
+  get('camera-fallback').hidden = !supported || !room.capable() || room.active();
+  if(room.active())return;
   // WebXR supports both wall and floor anchors. Quick Look controls placement natively.
   get('placement-options').hidden = !supported || !current.webXR || current.arc;
   const guidance = current.element.arPlacement === 'wall'
     ? 'وجّه الكاميرا نحو الجدار لوضع التصميم.'
     : 'وجّه الكاميرا نحو سطح مستوٍ لوضع المجسّم بحجم التصميم.';
   get('ar-hint').textContent = supported ? guidance
-    : 'يمكنك تدوير المجسّم هنا. لعرضه داخل الغرفة، افتحه عبر HTTPS على هاتف يدعم تتبّع الأسطح أو Quick Look.';
+    : room.capable() ? 'يفتح مارك معاينة بالكاميرا مع وضع يدوي على الأجهزة التي لا تدعم تتبع الأسطح.'
+      : 'الكاميرا غير متاحة في هذا المتصفح. يمكنك متابعة العرض ثلاثي الأبعاد.';
 }
 function clearMedia() {
   captureJob?.cancel();
+  room.stop();
   if (get('zoom').open) get('zoom').close();
   get('zoom').querySelector('img').removeAttribute('src');
   const movie = get('movie');
@@ -335,7 +346,10 @@ async function openFile(fileOrPromise, sample = false, editedFinish = false, arc
     element.addEventListener('ar-status', event => {
       if (current !== item) return;
       updateAR();
-      if (event.detail.status === 'failed') get('ar-hint').textContent = 'تعذّر بدء الواقع المعزز. تحقّق من أذونات الكاميرا ثم أعد المحاولة.';
+      if (event.detail.status === 'failed'){
+        item.nativeFailed=true;updateAR();
+        get('ar-hint').textContent='تعذّر تتبع الأسطح. اضغط «عرض في غرفتي» لتجربة معاينة الكاميرا.';
+      }
     });
     setLight(element); stage.append(element); element.src = url;
   } catch (error) { if (turn === version) notice(error.message); }
@@ -376,10 +390,19 @@ get('frame').onclick = () => {
   viewer.cameraTarget = 'auto auto auto'; viewer.cameraOrbit = current.framing; viewer.fieldOfView = 'auto';
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) viewer.jumpCameraToGoal();
 };
-get('launch').onclick = async () => {
+function openCamera(){
+  if(!current)return;
   captureJob?.cancel();
-  try { await current?.element.activateAR(); }
-  catch { get('ar-hint').textContent = 'تعذّر بدء الواقع المعزز. تحقّق من أذونات الكاميرا ثم أعد المحاولة.'; }
+  void room.start(current.element);
+}
+get('camera-fallback').onclick=openCamera;
+get('launch').onclick = async () => {
+  const item=current;
+  if(!item)return;
+  if(!trackedAvailable(item)){openCamera();return;}
+  captureJob?.cancel();
+  try { await item.element.activateAR(); }
+  catch { if(item===current){item.nativeFailed=true;updateAR();get('ar-hint').textContent='تعذّر تتبع الأسطح. اختر «عرض في غرفتي» لفتح معاينة الكاميرا.';} }
 };
 get('photo').onclick = async () => {
   const item = current;
@@ -402,10 +425,10 @@ if (sender && location.origin !== 'null') {
 } else if (arcSample) openArc();
 else if (new URLSearchParams(location.search).get('example') === 'sofa' || linenSample) openSample();
 window.addEventListener('pagehide', event => {
-  captureJob?.cancel();
+  captureJob?.cancel();room.stop();
   if (!event.persisted) { version++; clearMedia(); discard(loading); discard(current); current = loading = null; }
 });
-document.addEventListener('visibilitychange', () => { if (document.hidden) captureJob?.cancel(); else updateAR(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) {captureJob?.cancel();if(room.streaming())room.stop();} else updateAR(); });
 
 get('record').onclick = async () => {
   if (captureJob) { captureJob.cancel(); return; }

@@ -7,9 +7,9 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self' blob: data:; img-src 'self' blob: data:; media-src 'self' blob:; worker-src blob:; base-uri 'none'; form-action 'none'">
   <title>معاينة المجسّم · مارك ديزاينر</title>
   <link rel="stylesheet" href="./room-appearance.css?v=497">
-  <link rel="stylesheet" href="./model-preview.css">
+  <link rel="stylesheet" href="./model-preview.css?v=503">
   <script defer src="./room-appearance.js?v=453"></script>
-  <script type="module" src="./model-preview.js?v=502"></script>
+  <script type="module" src="./model-preview.js?v=503"></script>
   <script defer src="./production-estimate.js"></script>
 <link rel="stylesheet" href="./interaction-motion.css?v=497">
 </head>
@@ -20,15 +20,22 @@
   </header>
   <div class="preview-grid">
     <figure><div id="stage" aria-label="مساحة العرض">
+      <video id="room-camera" hidden muted autoplay playsinline aria-hidden="true"></video>
       <div id="empty"><svg aria-hidden="true" viewBox="0 0 64 64"><path d="m32 6 23 13v26L32 58 9 45V19zM9 19l23 13 23-13M32 32v26M20.5 12.5l23 13"/></svg>
         <h2>افتح تصميمك ثلاثي الأبعاد</h2><p>اختر مجسّم GLB بخامات مضمّنة، أو استكشف نموذج الكنب.</p>
         <button type="button" id="sample">جرّب نموذج الكنب</button>
       </div>
-    </div><figcaption id="filename">مجسّم ثلاثي الأبعاد</figcaption></figure>
+    </div><figcaption id="filename">مجسّم ثلاثي الأبعاد</figcaption>
+      <div id="room-controls" hidden>
+        <div class="capture"><button type="button" id="room-move" aria-pressed="false">تحريك الكنبة</button><button type="button" id="room-close">إغلاق الكاميرا</button></div>
+        <p id="room-status" role="status"></p>
+      </div>
+    </figure>
     <aside aria-label="أدوات العرض">
       <p id="feedback" role="status">يُفتح الملف على جهازك.</p>
       <div id="tools" hidden>
         <button type="button" id="launch" class="primary" disabled>عرض في غرفتي</button>
+        <button type="button" id="camera-fallback" hidden>معاينة بالكاميرا</button>
         <p id="ar-hint" role="status"></p>
         <a id="arc-browser" class="studio-samples" href="https://wowmobilya.github.io/Mark-Robot/mark-designer/web/model-preview.html?example=arc01" hidden>فتح العرض في متصفح الهاتف</a>
         <div id="arc-controls" class="capture" hidden><button type="button" id="arc-zoom-in">تقريب المجسّم</button><button type="button" id="arc-zoom-out">إبعاد المجسّم</button></div>

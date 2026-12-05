@@ -12,7 +12,7 @@ const model = fs.readFileSync(path.join(root,"flutter/smart_studio/assets/consol
 test("local GLB preview opens a chat file, measures it, changes lighting and captures media", async t => {
   const engine = process.env.BROWSER_ENGINE === "webkit" ? webkit : chromium;
   const browser = await engine.launch(engine === chromium ? {executablePath:process.env.CHROMIUM_PATH,
-    args:["--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader"]} : {});
+    args:["--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader","--use-fake-device-for-media-stream","--use-fake-ui-for-media-stream"]} : {});
   t.after(()=>browser.close());
   const page = await browser.newPage({viewport:{width:390,height:844},reducedMotion:"reduce"});
   const errors = [], external = [];
@@ -55,7 +55,9 @@ test("local GLB preview opens a chat file, measures it, changes lighting and cap
   const frame = page.frames().find(child=>child.url().includes(entry));
   await frame.waitForFunction(()=>document.querySelector("#filename").textContent==="design.glb",null,{timeout:45000});
   assert.match(await frame.locator("#width").innerText(),/سم/);
-  assert.equal(await frame.locator("#launch").isEnabled(),await frame.locator("model-viewer").evaluate(v=>v.canActivateAR));
+  const canShowRoom=await frame.evaluate(()=>Boolean(isSecureContext && (navigator.mediaDevices?.getUserMedia ||
+    document.createElement('a').relList.supports('ar')&&document.querySelector('model-viewer').canActivateAR)));
+  assert.equal(await frame.locator("#launch").isEnabled(),canShowRoom);
   await frame.locator("#light").selectOption("day");
   assert.equal(await frame.locator("model-viewer").evaluate(v=>v.exposure),1.17);
   await frame.locator("#frame").click();
@@ -104,6 +106,27 @@ test("local GLB preview opens a chat file, measures it, changes lighting and cap
   const fov=await arc.evaluate(v=>v.getFieldOfView());
   await page.locator('#arc-zoom-in').click();
   await page.waitForFunction(fov=>document.querySelector('model-viewer').getFieldOfView()<fov,fov);
+  if(engine===chromium){
+    await page.locator('#launch').click();
+    const video=page.locator('#room-camera');
+    await video.waitFor({state:'visible'});
+    assert.ok(await video.evaluate(v=>v.videoWidth>0&&v.srcObject.getVideoTracks().length===1));
+    const stream=await video.evaluateHandle(v=>v.srcObject);
+    await page.locator('#room-move').click();
+    await arc.scrollIntoViewIfNeeded();
+    const cdp=await page.context().newCDPSession(page);
+    await cdp.send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:2});
+    const area=await arc.boundingBox(), x=Math.round(area.x+area.width/2), y=Math.round(area.y+area.height/2);
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y,id:2}]});
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x+65,y:y+12,id:2}]});
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+    assert.ok(parseFloat(await page.locator('#stage').evaluate(stage=>stage.style.getPropertyValue('--room-x')))>0);
+    await page.locator('#room-close').click();
+    assert.equal(await video.evaluate(v=>v.srcObject),null);
+    assert.ok(await stream.evaluate(s=>s.getTracks().every(track=>track.readyState==='ended')));
+    await stream.dispose();
+    await cdp.detach();
+  }
   await page.setViewportSize({width:1100,height:780});
   await page.goto(host+entry+"?example=sofa");
   await page.waitForFunction(()=>document.querySelector("#filename").textContent==="كنبة الاستوديو");
