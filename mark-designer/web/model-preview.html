@@ -8,11 +8,11 @@
   <link rel="icon" href="./mark-cad-studio.webp" type="image/webp">
   <title>معاينة المجسّم · مارك ديزاينر</title>
   <link rel="stylesheet" href="./room-appearance.css?v=497">
-  <link rel="stylesheet" href="./model-preview.css?v=521">
-  <script defer src="./model-preview-language.js?v=512"></script>
+  <link rel="stylesheet" href="./model-preview.css?v=522">
+  <script defer src="./model-preview-language.js?v=522"></script>
   <script defer src="./room-appearance.js?v=453"></script>
-  <script type="module" src="./model-preview.js?v=521"></script>
-  <script type="module" src="./studio-fullscreen.js?v=521"></script>
+  <script type="module" src="./model-preview.js?v=522"></script>
+  <script type="module" src="./studio-fullscreen.js?v=522"></script>
   <script defer src="./production-estimate.js"></script>
 <link rel="stylesheet" href="./interaction-motion.css?v=497">
 </head>
@@ -86,6 +86,10 @@
         <label>الخامة<select></select></label><label>اللون<input type="color" value="#cabda7"></label><button type="button">تطبيق اللون</button><a hidden download>تنزيل التصميم المعدّل</a></details>
         <div id="placement-options" hidden><label for="placement">سطح التثبيت</label><select id="placement"><option value="floor">الأرضية</option><option value="wall">الجدار</option></select></div>
         <details id="media-tools" class="studio-group" open><summary>الصور والفيديو</summary><div class="studio-group-body">
+        <div id="arc-catalog-renders" class="capture" hidden>
+          <button id="arc-product-render" type="button">صورة المنتج الأصلية · P01</button>
+          <button id="arc-villa-render" type="button">رندر الكنبة في صالون الفيلا · P01</button>
+        </div>
         <button hidden id="workshop-render" type="button">إخراج صورة واقعية بالورشة</button>
         <p id="workshop-render-hint" role="status"></p>
         <div class="capture"><button type="button" id="photo">عرض لقطة</button><button type="button" id="record" hidden>تصوير دورة</button></div>
@@ -111,6 +115,6 @@
   </div>
   <dialog id="zoom" aria-labelledby="zoom-title"><header><h2 id="zoom-title">صورة التصميم</h2><button type="button" id="zoom-size" aria-pressed="false">تكبير</button><button type="button" id="close-zoom">إغلاق</button></header><div class="image-pan" tabindex="0"><img alt="صورة التصميم المكبّرة"></div></dialog>
 
-  <script type="module" src="./showrooms.js?v=512"></script>
+  <script type="module" src="./showrooms.js?v=522"></script>
   <script type="module" src="./studio-media-actions.js?v=521"></script>
 </main></body></html>

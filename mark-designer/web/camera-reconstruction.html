@@ -13,22 +13,24 @@ canvas{width:auto;height:auto;max-width:100%;touch-action:none;cursor:crosshair;
 .measure{display:grid;grid-template-columns:1fr 1fr;gap:.65rem}dialog{width:min(92vw,68rem);height:min(88dvh,58rem);padding:.65rem;border:1px solid var(--line);border-radius:1rem;color:var(--ink);background:var(--surface)}dialog::backdrop{background:#091725aa}
 dialog[open]{display:flex;flex-direction:column;gap:.4rem}dialog button{align-self:start}dialog iframe{flex:1;width:100%;border:0}
 @media(max-width:44rem){article{grid-template-columns:minmax(0,1fr)}.photo-stage{min-height:12rem}}
-</style><script type="module" src="./camera-reconstruction.js"></script><script defer src="./local-photo-shape.js"></script><script defer src="./production-estimate.js"></script></head><body><main>
+#scan-stage model-viewer{display:block;width:100%;height:clamp(13rem,35dvh,24rem);border-radius:.75rem;background:var(--base);touch-action:pan-y}
+.scan-quality{display:flex;align-items:center;gap:.5rem;min-height:44px}.scan-quality input{width:20px;height:20px}</style><script type="module" src="./camera-reconstruction.js?v=522"></script><script defer src="./local-photo-shape.js"></script><script defer src="./production-estimate.js"></script></head><body><main>
 <header><h1>مجسّم من صور القطعة</h1><p>صوّر القطعة كاملة أمام خلفية سادة. ثبّت ارتفاع الكاميرا عند منتصف القطعة، وابقَ على المسافة نفسها حولها. اختر اتجاه كل صورة قبل إضافتها.</p></header>
-<ol id="steps" class="controls" aria-label="مراحل تجهيز المجسّم" style="list-style-position:inside;padding-inline:0;gap:.5rem 1.25rem"><li>التقاط الزوايا</li><li>مراجعة حدود القطعة</li><li>تحديد المقاس</li><li>بناء المجسّم</li></ol>
+<ol id="steps" class="controls" aria-label="مراحل تجهيز المجسّم" style="list-style-position:inside;padding-inline:0;gap:.5rem 1.25rem"><li>التقاط الزوايا</li><li>عزل القطعة</li><li>ضبط المقياس</li><li>بناء المجسّم</li></ol>
 <article><section aria-labelledby="photos"><h2 id="photos">صور الدوران</h2><div id="slots" class="controls" role="group" aria-label="زاوية الصورة"></div>
 <div class="photo-stage"><p id="empty">أضف صورة أمامية للبدء.</p><canvas id="mask" tabindex="0" aria-label="صورة القطعة والحدود الملوّنة"></canvas><video id="live" playsinline muted hidden></video></div>
+<label class="scan-quality"><input type="checkbox" id="enhanced"> عزل محسّن على الجهاز · نحو ١٦ م.ب عند أول استخدام</label>
 <div class="controls"><button id="pick">اختيار صورة</button><input id="image" type="file" accept="image/jpeg,image/png,image/webp" hidden>
-<button id="camera">تشغيل الكاميرا</button><button id="snap" hidden>التقاط هذه الزاوية</button><button id="stop" hidden>إيقاف الكاميرا</button><button id="remove" hidden>حذف الزاوية</button></div>
+<button id="camera">تصوير تلقائي بالكاميرا</button><button id="snap" hidden>التقاط هذه الزاوية</button><button id="stop" hidden>إيقاف الكاميرا</button><button id="remove" hidden>حذف الزاوية</button></div>
 <div id="edit" hidden><p>تمثّل الطبقة الفيروزية ما سيُحتفظ به. صحّح الصورة بإضافة أجزاء من القطعة أو مسح الخلفية.</p><div class="controls">
 <button id="add" aria-pressed="true">إضافة بالفرشاة</button><button id="erase" aria-pressed="false">مسح بالفرشاة</button><button id="undo" disabled>تراجع</button></div>
 <label>حجم الفرشاة<input id="brush" type="range" min="1" max="16" value="5"></label><button id="review" class="action" type="button">تأكيد حدود هذه الزاوية</button></div><div id="local-photo-shape" hidden></div></section>
 <section aria-labelledby="build-title"><h2 id="build-title">بناء الشكل التقريبي</h2>
-<p>تعطي الصور الأربع شكلًا أقرب إلى حدود القطعة. الصورة الأمامية وحدها تنتج مقطعًا ممتدًا إلى العمق الذي تدخله. التجاويف غير المرئية تحتاج إلى تعديل لاحق.</p>
+<p>تعطي الصور الأربع شكلًا أقرب إلى حدود القطعة. بعد عزل الصورة الأمامية يظهر مجسّم تقريبي تلقائيًا. إذا تركت الأبعاد فارغة، يُعرض الشكل بمقياس افتراضي ويمكنك معايرته لاحقًا. التجاويف غير المرئية تحتاج إلى تعديل لاحق.</p>
 <div class="measure"><label>العرض المقاس من الأمام (سم)<input id="width" type="number" min="1" max="1500" step="any" inputmode="decimal" placeholder="مثلاً 180"></label>
 <label>العمق المقاس (سم)<input id="depth" type="number" min="1" max="1500" step="any" inputmode="decimal" placeholder="مثلاً 85"></label></div>
 <p id="scale-note">أدخل العمق أو أضف صورة الجانب عند ٩٠° لتقديره من العرض المقاس.</p>
 <div class="controls"><button id="build" class="primary">إنشاء المجسّم</button><button id="cancel" hidden>إلغاء البناء</button></div><progress id="progress" max="100" hidden aria-label="تقدّم بناء المجسّم"></progress>
 <p role="status" aria-live="polite" id="status"></p>
-<div id="result" hidden><p id="summary"></p><div class="controls"><button id="preview">معاينة المجسّم في غرفتي</button><a class="action" id="download" download="mark-camera-scan.glb">تنزيل GLB</a></div></div>
+<div id="result" hidden><div id="scan-stage"></div><p id="summary"></p><div class="controls"><button id="preview">معاينة المجسّم في غرفتي</button><button type="button" id="share-model" hidden>مشاركة المجسّم</button><a class="action" id="download" download="mark-camera-scan.glb">تنزيل GLB</a></div></div>
 </section></article><section data-production-estimate hidden></section><dialog id="viewer" aria-label="معاينة المجسّم المصوّر"><button id="close">إغلاق المعاينة</button></dialog></main></body></html>

@@ -75,8 +75,32 @@ test('adjustable separation draws real parts, retains assembled exports and lets
     assert.equal((await state())[2],rotated[2]);await cdp.detach();
   }
   await slider.fill('80');
-  await page.locator('#scene-options > summary').click();await page.selectOption('#showroom','gallery');
-  await page.locator('#showroom-stage model-viewer').waitFor({timeout:35000});await panel.waitFor({state:'hidden'});assert.equal(await slider.inputValue(),'0');
+  await page.locator('#scene-options > summary').click();await page.selectOption('#showroom-set','both');await page.selectOption('#showroom','gallery');
+  const roomViewer=page.locator('#showroom-stage model-viewer');
+  await page.waitForFunction(()=>document.querySelector('#showroom-stage model-viewer')?.loaded,null,{timeout:35000});
+  await panel.waitFor();assert.equal(await slider.inputValue(),'0');assert.equal(await panel.locator('small').textContent(),partCount);
+  await roomViewer.evaluate(v=>{
+    const scene=v[Object.getOwnPropertySymbols(v).find(s=>s.description==='scene')],map=scene.currentGLTF.correlatedSceneGraph.threeObjectMap;
+    const limit=v.originalGltfJson.scenes[v.originalGltfJson.scene??0].extras.markShowroomProductNodes;
+    window.inspectRoomHooks=[];scene.model.traverseVisible(mesh=>{
+      if(!mesh.isMesh)return;
+      let n=mesh;while(n&&!Number.isInteger(map.get(n)?.nodes))n=n.parent;
+      window.inspectRoomHooks.push({mesh,source:map.get(n).nodes<limit,hook:mesh.onBeforeRender});
+    });
+  });
+  await roomViewer.tap();const tray=page.locator('#view-tools');await tray.waitFor();
+  const dock=await tray.boundingBox(),roomBox=await roomViewer.boundingBox();
+  assert.ok(roomBox.y+roomBox.height<=dock.y+1,JSON.stringify({dock,roomBox}));
+  const range=tray.locator('#view-explode-range');await range.fill('66');
+  await page.waitForFunction(()=>document.querySelector('#explode-value').textContent.includes('66'));
+  const hooks=()=>page.evaluate(()=>window.inspectRoomHooks.map(r=>({source:r.source,changed:r.hook!==r.mesh.onBeforeRender})));
+  let rows=await hooks();assert.equal(rows.filter(r=>r.source&&r.changed).length,19);
+  assert.ok(rows.filter(r=>!r.source).length>60);assert.ok(rows.filter(r=>!r.source).every(r=>!r.changed));
+  await range.fill('0');await page.waitForFunction(()=>document.querySelector('#explode-value').textContent==='0%');
+  assert.ok((await hooks()).every(r=>!r.changed));
+  await page.locator('#showroom-photo').click();assert.ok(await panel.isHidden());
+  await page.locator('#showroom-photo').click();await panel.waitFor();
+
   await page.locator('#showroom-close').click();await panel.waitFor();
   await page.goto(base+'?example=linen');await panel.waitFor({timeout:35000});assert.ok(await panel.locator('small').textContent());
   for(const animated of [false,true]){
@@ -85,5 +109,17 @@ test('adjustable separation draws real parts, retains assembled exports and lets
     await page.waitForFunction(expected=>document.querySelector('#filename').textContent===expected,name);
     assert.equal(await panel.isHidden(),true,name);
   }
+  const {readAssembly,defaults,renderAssembly}=await import('../cad-arc01-project.mjs');
+  const model=require('../workshop-models/MUATAZ-ARC-01/data/manifest.json');
+  const buf=fs.readFileSync(path.join(root,'workshop-models/MUATAZ-ARC-01/preview/muataz-arc-01-project.glb'));
+  const assembly=readAssembly(buf.buffer.slice(buf.byteOffset,buf.byteOffset+buf.length));
+  const edited={...defaults(model),dimensions:[2600,760,1000],throwPillows:{count:2,size:400,finish:'olive'}};
+  const editedFile=renderAssembly(assembly,model,edited,model.stages[0]);
+  await page.locator('#file').setInputFiles({name:'edited-sofa.glb',mimeType:'model/gltf-binary',buffer:Buffer.from(await editedFile.file.arrayBuffer())});
+  await panel.waitFor();const editedParts=await panel.locator('small').textContent();
+  await page.locator('#scene-options > summary').click();await page.selectOption('#showroom','studio');
+  await page.waitForFunction(()=>document.querySelector('#showroom-stage model-viewer')?.loaded,null,{timeout:35000});
+  await panel.waitFor();assert.equal(await panel.locator('small').textContent(),editedParts);
+  assert.equal(await roomViewer.evaluate(v=>v.originalGltfJson.nodes.filter(n=>/^Throw.pillow/.test(n.name)).length),2);
   await page.goto(base+'?example=linen&guest=1');await page.locator('#tools:visible').waitFor();assert.equal(await panel.isHidden(),true);
 });

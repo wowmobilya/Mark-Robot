@@ -6,12 +6,13 @@ export function createExplodedParts(viewer){
   const model=scene?.model,correlation=scene?.currentGLTF?.correlatedSceneGraph;
   const source=viewer.originalGltfJson;
   if(!model||!correlation||!source||source.animations?.length||source.skins?.length)return;
+  const limit=source.scenes?.[source.scene??0]?.extras?.markShowroomProductNodes;
+  if(limit!==undefined&&(!Number.isInteger(limit)||limit<1||limit>source.nodes.length))return;
   model.updateWorldMatrix(true,true);
   const inverse=model.matrixWorld.clone().invert(),groups=new Map();
   let unsupported=false,modelBounds;
   model.traverseVisible(mesh=>{
     if(!mesh.isMesh)return;
-    if(mesh.isInstancedMesh||mesh.isSkinnedMesh||mesh.morphTargetInfluences?.length){unsupported=true;return;}
     let owner=mesh,index;
     while(owner&&owner!==model){
       index=correlation.threeObjectMap.get(owner)?.nodes;
@@ -19,6 +20,8 @@ export function createExplodedParts(viewer){
       owner=owner.parent;
     }
     if(!owner||owner===model){unsupported=true;return;}
+    if(limit!==undefined&&index>=limit)return;
+    if(mesh.isInstancedMesh||mesh.isSkinnedMesh||mesh.morphTargetInfluences?.length){unsupported=true;return;}
     const geometry=mesh.geometry;
     if(!geometry.boundingBox)geometry.computeBoundingBox();
     const bounds=geometry.boundingBox?.clone().applyMatrix4(inverse.clone().multiply(mesh.matrixWorld));
@@ -75,7 +78,8 @@ function owner(){
 export function explodedView(){
   const control=document.getElementById('explode-view'),slider=document.getElementById('explode-range'),value=document.getElementById('explode-value');
   const stage=document.getElementById('stage'),room=document.getElementById('showroom-dialog');
-  let parts=null,viewer=null,frame=0;
+  const showroomStage=document.getElementById('showroom-stage');
+  let parts=null,productParts=null,roomParts=null,viewer=null,roomViewer=null,frame=0;
   const copy=labels[document.documentElement.lang]||labels.en,format=new Intl.NumberFormat(document.documentElement.lang);
   control.querySelector('summary').textContent=copy[0];slider.setAttribute('aria-label',copy[1]);
   function apply(){
@@ -86,19 +90,30 @@ export function explodedView(){
   }
   function reset(){slider.value='0';apply();}
   function sync(){
-    control.hidden=!parts||!viewer?.isConnected||!room.hidden||stage.hidden||stage.hasAttribute('data-camera-room')||!owner();
+    const selected=room.hidden?
+      (viewer?.isConnected&&!stage.hidden&&!stage.hasAttribute('data-camera-room')?productParts:null):
+      (roomViewer?.isConnected&&!showroomStage.hidden?roomParts:null);
+    if(selected!==parts){reset();parts=selected;control.open=false;}
+    control.hidden=!parts||!owner();
     if(control.hidden){reset();control.open=false;}
+    else control.querySelector('small').textContent=format.format(parts.count)+' '+copy[2];
   }
   slider.oninput=()=>{if(!control.hidden&&!frame)frame=requestAnimationFrame(apply);};
   const watch=new MutationObserver(sync);
   watch.observe(stage,{attributes:true,attributeFilter:['hidden','data-camera-room']});
   watch.observe(room,{attributes:true,attributeFilter:['hidden']});
+  watch.observe(showroomStage,{attributes:true,attributeFilter:['hidden']});
+  document.addEventListener('mark-showroom-clear',()=>{roomParts=null;roomViewer=null;sync();});
+  document.addEventListener('mark-showroom-ready',()=>{
+    roomViewer=showroomStage.querySelector('model-viewer');roomParts=null;
+    if(productParts&&roomViewer?.loaded&&owner())try{roomParts=createExplodedParts(roomViewer);}catch{}
+    sync();
+  });
   for(const id of ['launch','camera-fallback'])document.getElementById(id).addEventListener('click',reset,true);
   window.addEventListener('pagehide',reset);
   return item=>{
-    reset();control.open=false;viewer=item?.element;parts=null;
-    if(viewer&&owner())try{parts=createExplodedParts(viewer);}catch{/* Other renderer versions can still show the assembled model. */}
-    if(parts)control.querySelector('small').textContent=format.format(parts.count)+' '+copy[2];
+    reset();control.open=false;viewer=item?.element;productParts=null;roomParts=null;roomViewer=null;
+    if(viewer&&owner())try{productParts=createExplodedParts(viewer);}catch{/* Other renderer versions can still show the assembled model. */}
     sync();
   };
 }

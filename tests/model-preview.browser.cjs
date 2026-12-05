@@ -109,6 +109,18 @@ test("local GLB preview opens a chat file, measures it, changes lighting and cap
   assert.match(await arc.getAttribute('ios-src'),/muataz-arc-01[.]usdz/);
   assert.equal(await arc.getAttribute('camera-controls'),'');
   assert.equal(await page.locator('#arc-controls').isVisible(),true);
+  const catalogRenders=page.locator('#arc-catalog-renders');
+  await catalogRenders.locator('#arc-villa-render').click();
+  await page.waitForFunction(()=>{const img=document.querySelector('#zoom[open] img');return img?.naturalWidth>=1200&&img.src.endsWith('/showroom-renders/wow-sofa-villa.webp');});
+  await page.locator('#zoom-size').click();
+  assert.equal(await page.locator('#zoom-size').getAttribute('aria-pressed'),'true');
+  const savedVilla=page.waitForEvent('download');
+  await page.locator('#media-save').click();
+  assert.match((await savedVilla).suggestedFilename(),/\.webp$/);
+  await page.locator('#close-zoom').click();
+  await catalogRenders.locator('#arc-product-render').click();
+  await page.waitForFunction(()=>document.querySelector('#zoom[open] img')?.src.endsWith('/renders/01_hero_front.png'));
+  await page.locator('#close-zoom').click();
   async function openSceneOptions(context,selector='#studio-fullscreen'){
     const target=context.locator(selector);
     if(await target.isVisible())return;
@@ -184,6 +196,7 @@ test("local GLB preview opens a chat file, measures it, changes lighting and cap
   const exact=page.locator('model-viewer');
   assert.match(await exact.evaluate(viewer=>viewer.src),/muataz-arc-01-w2675[.]glb/);
   assert.match(await exact.getAttribute('ios-src'),/muataz-arc-01-w2675[.]usdz/);
+  assert.ok(await catalogRenders.isHidden());
   const rendered=await exact.evaluate(v=>v.getDimensions().x);
   assert.ok(Math.abs(rendered-2.675)<.002);
   assert.equal(await exact.getAttribute('ar-scale'),'fixed');

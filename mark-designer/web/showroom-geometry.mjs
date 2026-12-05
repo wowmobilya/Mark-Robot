@@ -35,6 +35,9 @@ export function furnishRoom(bytes, type, bounds, center, texture, setLayout) {
     data.forEach((v,i)=>{const axis=i%size;lo[axis]=Math.min(lo[axis],v);hi[axis]=Math.max(hi[axis],v);});
     return doc.accessors.push({bufferView:append(data),componentType:5126,count:data.length/size,type:'VEC'+size,min:lo,max:hi})-1;
   }
+  // Only these nodes belonged to the selected design before the room and matching set were appended.
+  const scene=doc.scenes[doc.scene??0];
+  scene.extras={...scene.extras,markShowroomProductNodes:doc.nodes.length};
   if(setLayout?.selection){
     const frame=extendMatchingSet(doc,original,append,setLayout.selection,bounds,center);
     bounds=frame.bounds;center=frame.center;setLayout.frame=frame;

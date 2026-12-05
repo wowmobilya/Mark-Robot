@@ -157,6 +157,11 @@
   const returnFocus=doc.activeElement;
   const words=exitCopy[root.WFOperations.locale()]||exitCopy.en;
   const owner=instance,actor=scope(),args=Array.from(arguments),receiver=this;
+  if(dirty&&instance.requestArcLeave?.(()=>{
+   if(instance!==owner||scope()!==actor||!page.page.classList.contains('active'))return;
+   if(owner.hasUnsavedChanges())root.showPage.apply(receiver,args);
+   else previous.apply(receiver,args);
+  }))return false;
   const dialog=doc.createElement('dialog');
   if(typeof dialog.showModal!=='function'){
    if(root.confirm(words[0]+' '+words[dirty?2:1]))return previous.apply(this,args);

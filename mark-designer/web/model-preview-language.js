@@ -21,6 +21,9 @@
   document.documentElement.lang=locale;
   document.documentElement.dir=locale==='ar'?'rtl':'ltr';
   const dictionary={
+    "صورة المنتج الأصلية · P01":["Original product image · P01","Image originale du produit · P01","Özgün ürün görseli · P01","Исходное изображение изделия · P01"],
+    "رندر الكنبة في صالون الفيلا · P01":["Sofa render in the villa living room · P01","Rendu du canapé dans le salon de la villa · P01","Kanepenin villa salonunda renderı · P01","Рендер дивана в гостиной виллы · P01"],
+    "تعذّر تحميل صورة الكتالوج. أعد المحاولة.":["Could not load the catalogue image. Try again.","Impossible de charger l’image du catalogue. Réessayez.","Katalog görseli yüklenemedi. Tekrar deneyin.","Не удалось загрузить изображение каталога. Повторите попытку."],
     "المنظور والإضاءة": ["View and lighting","Vue et éclairage","Görünüm ve aydınlatma","Вид и освещение"],
     "الصور والفيديو": ["Photos and video","Photos et vidéo","Fotoğraflar ve video","Фото и видео"],
     "معاينة المجسّم · مارك ديزاينر": ["Model preview · Mark Designer", "Aperçu du modèle · Mark Designer", "Model önizlemesi · Mark Designer", "Просмотр модели · Mark Designer"],

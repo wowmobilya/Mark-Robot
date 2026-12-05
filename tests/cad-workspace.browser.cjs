@@ -868,6 +868,13 @@ test('automatic photo outline can precede calibration and can be reset or edited
   await canvas.waitFor();
   await dialog.locator('[data-cad-action="photoAiAuto"]').click();
   await p.waitForFunction(()=>document.querySelector('dialog.cad-photo-dialog .cad-status')?.textContent.includes('Review'));
+  const indicative=dialog.locator('.cad-photo-visual svg[data-geometry="indicative"]');
+  await indicative.locator('polygon').first().waitFor();
+  assert.equal(await dialog.locator('[aria-current=step]').innerText(),'Approximate 3D');
+  assert.equal(await canvas.isVisible(),true);
+  assert.match(await dialog.locator('.cad-photo-visual p').innerText(),/depth is illustrative/);
+  assert.ok(await dialog.locator('[data-cad-action="photoRotate"]').isVisible());
+  assert.equal(await p.locator('.cad-board [data-cad-shape]').count(),0);
   assert.equal(await canvas.evaluate(node=>node.getContext('2d').getImageData(1,1,1,1).data[3]),0);
   assert.equal(await canvas.evaluate(node=>node.getContext('2d').getImageData(Math.floor(node.width/2),Math.floor(node.height/2),1,1).data[3]),0);
   const [png]=await Promise.all([p.waitForEvent('download'),dialog.locator('[data-cad-action="exportCutout"]').click()]);
@@ -3049,7 +3056,7 @@ test('furniture home cards show transparent photos over workspace geometry and o
   const ids=['sofa','bedroom','chairs','coffee-table','dresser','tv-stand'];
   const example={sofa:'arm-foam',bedroom:'headboard',chairs:'back-splat','coffee-table':'table-apron',dresser:'console-skirt','tv-stand':'cable-comb'};
   const localizedSofa={ar:'كنب',en:'Sofas',tr:'Kanepeler',fr:'Canapés',ru:'Диваны'};
-  for(const [width,height,language] of [[320,568,'ar'],[844,390,'ar'],[844,390,'tr'],[1024,768,'en'],[1366,768,'fr'],[768,1024,'ru']]){
+  for(const [width,height,language] of [[320,568,'ar'],[390,844,'ar'],[844,390,'ar'],[844,390,'tr'],[1024,768,'en'],[1366,768,'fr'],[768,1024,'ru']]){
     const page=await fixture(t,{width,height,language,canvasRoute:true,drawerOpen:false});
     const cards=page.locator('button.cad-category-card');
     assert.deepEqual(await cards.evaluateAll(nodes=>nodes.map(n=>n.dataset.cadCategory)),ids);
@@ -3057,6 +3064,17 @@ test('furniture home cards show transparent photos over workspace geometry and o
     assert.equal(await page.locator('.cad-quick-tools [data-cad-action=seatingQuick],.cad-quick-tools [data-cad-action=coffeeQuick]').count(),0);
     const bounds=await page.locator('.cad-empty').evaluate(n=>[n.clientHeight,n.scrollHeight,n.clientWidth,n.scrollWidth]);
     assert.ok(bounds[1]<=bounds[0]+1&&bounds[3]<=bounds[2]+1,JSON.stringify({width,height,bounds}));
+    const home=await page.locator('.cad-empty').evaluate(el=>{
+      const box=n=>{const r=n.getBoundingClientRect();return {top:r.top,bottom:r.bottom,left:r.left,right:r.right,height:r.height};};
+      return {face:box(el.querySelector('.cad-welcome-face')),title:parseFloat(getComputedStyle(el.querySelector('.cad-welcome-title')).fontSize),
+        controls:[...el.querySelectorAll('button')].map(box)};
+    });
+    assert.ok(home.face.height>=48&&home.title>=24,JSON.stringify({width,height,home}));
+    assert.ok(home.controls.every(b=>b.top>=0&&b.bottom<=height+1&&b.left>=-1&&b.right<=width+1&&b.height>=44),JSON.stringify({width,height,home}));
+    if(process.env.CAD_HOME_CAPTURE){
+      await page.screenshot({path:path.join(process.env.CAD_HOME_CAPTURE,'home-'+width+'-'+language+'.png')});
+      console.log(JSON.stringify({width,height,language,face:home.face.height,title:home.title,scroll:bounds,buttons:home.controls.length}));
+    }
     const labels=await cards.allInnerTexts();
     assert.equal(labels[0],localizedSofa[language]);
     assert.equal(new Set(labels.map(label=>label.trim()).filter(Boolean)).size,6);
@@ -3745,8 +3763,14 @@ test('CAD welcome places the compact emblem next to the localized name in LTR',a
 test('sofa category opens custom dimensions, builds from written measurements and expands its existing preview',async t=>{
   const p=await fixture(t,{width:320,height:640,language:'ar',canvasRoute:true,drawerOpen:false});
   for(const [action,suffix] of [['homeOpenProject','.markcad.json'],['homeImportDxf','.dxf']]){
-    const [chooser]=await Promise.all([p.waitForEvent('filechooser'),btn(p,action).tap()]);
+    const command=btn(p,action),glyph=command.locator('svg.cad-icon');
+    assert.equal(await glyph.getAttribute('aria-hidden'),'true');assert.ok(await glyph.locator('path').getAttribute('d'));
+    const box=await command.boundingBox();assert.ok(box.height>=44&&box.x>=0&&box.x+box.width<=320);
+    const [chooser]=await Promise.all([p.waitForEvent('filechooser'),command.tap()]);
     assert.ok((await chooser.element().getAttribute('accept')).includes(suffix));
+    await command.focus();
+    const [keyboard]=await Promise.all([p.waitForEvent('filechooser'),command.press('Enter')]);
+    assert.ok((await keyboard.element().getAttribute('accept')).includes(suffix));
   }
   await p.locator('.cad-category-card[data-cad-category=sofa]').tap();
   const category=p.locator('.cad-category-page:not([hidden])');
@@ -4075,7 +4099,7 @@ test('measurement and view controls form distinct tool families with localized a
 });
 
 async function serveArc01(p){
-  for(const file of ['cad-arc01.mjs','cad-arc01-project.mjs','cad-arc01-sizes.mjs','cad-arc01-editor-i18n.mjs','cad-arc01-route-i18n.mjs','modules/cad/arc-foam-schedule.mjs','modules/cad/foam-picker.mjs']){
+  for(const file of ['cad-arc01.mjs','cad-arc01-project.mjs','cad-arc01-sizes.mjs','cad-arc01-editor-i18n.mjs','cad-arc01-route-i18n.mjs','modules/cad/arc-foam-schedule.mjs','modules/cad/arc-throw-pillows.mjs','modules/cad/foam-picker.mjs']){
     await p.route('https://cad.invalid/'+file+'*',route=>route.fulfill({path:path.join(root,file),contentType:'text/javascript'}));
   }
   await p.route('https://cad.invalid/modules/cad/sofa-*.mjs*',route=>route.fulfill({path:path.join(root,new URL(route.request().url()).pathname.slice(1)),contentType:'text/javascript'}));
@@ -4166,6 +4190,18 @@ test('ARC-01 keeps invalid drafts open and saves the corrected project before ex
   const arc=p.locator('[data-arc-workspace]'),width=arc.locator('[data-arc-dimension=width]');
   await width.waitFor({timeout:45000});await width.fill('1');await arc.locator('[data-arc-back]').tap();
   const prompt=arc.locator('[data-arc-exit]');
+  async function assertCentered(){
+    const box=await prompt.boundingBox(),view=await p.evaluate(()=>({width:visualViewport.width,height:visualViewport.height}));
+    assert(Math.abs(box.x+box.width/2-view.width/2)<2&&Math.abs(box.y+box.height/2-view.height/2)<2,JSON.stringify({box,view}));
+    for(const action of await prompt.locator('button').all()){
+      const b=await action.boundingBox();assert(b.height>=44&&b.y>=0&&b.y+b.height<=view.height);
+      assert.equal(await action.locator('svg[aria-hidden=true]').count(),1);
+    }
+  }
+  await assertCentered();assert.equal(await prompt.locator('[data-arc-exit-action=stay]').evaluate(n=>n===document.activeElement),true);
+  await p.setViewportSize({width:844,height:390});await assertCentered();
+  await p.setViewportSize({width:390,height:320});await assertCentered();
+  await p.setViewportSize({width:390,height:844});
   await prompt.locator('button').first().tap();
   assert.ok(await prompt.isVisible());assert.ok(await prompt.locator('[role=status]').textContent());
   await prompt.locator('button').last().tap();await width.fill('2750');await arc.locator('[data-arc-back]').tap();
@@ -4228,8 +4264,28 @@ test('ARC-01 presents the actual package stages and workshop checks on the phone
     assert.deepEqual(await visibleArcParts(viewer3d),ids,stage.id);
   }
   await stageButton('01_wood_parts').tap();
+  const rail=editor.locator('.cad-arc-view-rail'),modelField=editor.locator('.cad-arc-model-field');
+  const srcBefore=await viewer3d.evaluate(n=>n.src);
+  async function assertRailOutsideModel(){
+    const v=await viewer3d.boundingBox(),r=await rail.boundingBox();
+    assert(v&&r&&r.y>=v.y+v.height-1&&v.height>65,JSON.stringify({v,r}));
+    assert(r.x>=v.x-1&&r.x+r.width<=v.x+v.width+1);
+  }
+  await assertRailOutsideModel();
+  await rail.locator('[data-arc-view=in]').tap();await rail.locator('[data-arc-view=fit]').tap();
+  await modelField.evaluate(n=>{n.requestFullscreen=()=>Promise.reject(new Error('Page mode'));});
+  await rail.locator('[data-arc-view=fullscreen]').tap();
+  await p.waitForFunction(()=>document.querySelector('.cad-arc-model-field')?.hasAttribute('data-arc-expanded'));
+  assert.equal(await rail.isVisible(),false);
+  assert.ok((await viewer3d.boundingBox()).height>=842);
+  await viewer3d.tap();await assertRailOutsideModel();
+  await rail.locator('[data-arc-view=fullscreen]').tap();
+  assert.equal(await modelField.getAttribute('data-arc-expanded'),null);
+  assert.equal(await viewer3d.evaluate(n=>n.src),srcBefore);
+  await p.setViewportSize({width:844,height:390});await assertRailOutsideModel();
+  await p.setViewportSize({width:390,height:844});
   const spacing=editor.locator('.cad-arc-explode'),slider=spacing.locator('[data-arc-explode]');
-  await spacing.locator('summary').tap();await slider.fill('75');
+  await spacing.locator('summary').tap();await assertRailOutsideModel();await slider.fill('75');
   await p.waitForFunction(()=>document.querySelector('.cad-arc-explode output')?.textContent===new Intl.NumberFormat('ar',{style:'percent'}).format(.75));
   const offsets=await viewer3d.evaluate(view=>{
     const scene=view[Object.getOwnPropertySymbols(view).find(key=>key.description==='scene')];
@@ -4262,7 +4318,8 @@ test('ARC-01 presents the actual package stages and workshop checks on the phone
   assert.deepEqual(await visibleArcParts(stageViewer.locator('#stage model-viewer')),['W01']);
   await studio.locator('.cad-room-toolbar button').first().tap();
   await isolate.tap();
-  assert.equal(await dialog.locator('a[download][href$=".dxf"]').count(),3);
+  assert.equal(await dialog.locator('[data-arc-original-dxf] a[download][href$=".dxf"]').count(),3);
+  assert.equal(await dialog.locator('.cad-arc-support a[download][href$=".dxf"]').count(),3);
   const route=dialog.locator('[data-arc-route] > details');
   await route.locator(':scope > summary').tap();
   const scoped=routeSpec.operations.filter(op=>op.related_stage_ids.includes('01_wood_parts'));
@@ -4453,8 +4510,7 @@ test('confirmed save streams project before marking it saved; cancellation retai
  assert.deepEqual(await p.evaluate(()=>[savedClosed,savedDrawing.parts.length,space.hasUnsavedChanges()]),[true,1,false]);
 });
 
-test('confirmed file write returns from the main exit dialog to Mark Robot dashboard',async t=>{
- const p=await fixture(t);await btn(p,'panel').first().click();
+async function installCadNavigation(p){
  await p.evaluate(()=>{
   const host=document.querySelector('#cad');host.classList.add('active');
   const actor={id:'x',status:'active',role:'owner',sessionVersion:1,permissions:[]};
@@ -4468,10 +4524,165 @@ test('confirmed file write returns from the main exit dialog to Mark Robot dashb
   window.showSaveFilePicker=async()=>({createWritable:async()=>({write:async text=>{window.receivedParts=JSON.parse(text).parts.length},close:async()=>{window.closedFile=true}})});
  });
  await p.addScriptTag({url:'https://cad.invalid/cad-entry.js'});
- await p.evaluate(()=>{enterCad();showPage('dashboard')});
+ await p.evaluate(()=>enterCad());
+}
+test('dirty ARC offers save, discard or stay when leaving directly for another Mark section',async t=>{
+ const p=await fixture(t,{language:'en',width:390,height:844,canvasRoute:true,drawerOpen:false});
+ await serveArc01(p);await installCadNavigation(p);
+ await p.locator('[data-cad-category=sofa]').tap();await btn(p,'arc01Model').tap();
+ const width=p.locator('[data-arc-dimension=width]');await width.fill('2750');
+ const prompt=p.locator('[data-arc-exit]'),frame=p.locator('.cad-arc-model-field');
+ await frame.evaluate(n=>{n.requestFullscreen=()=>new Promise((_,reject)=>{window.rejectPendingFullscreen=()=>reject(new Error('Dismissed fullscreen'));});});
+ await frame.locator('[data-arc-view=fullscreen]').tap();
+ await p.evaluate(()=>{showPage('products');rejectPendingFullscreen();});await prompt.waitFor();
+ assert.equal(await frame.getAttribute('data-arc-expanded'),null);
+ await prompt.getByRole('button',{name:'Continue editing'}).click();
+ assert.equal(await p.evaluate(()=>window.returnedTo),undefined);assert.equal(await width.inputValue(),'2750');
+ await p.evaluate(()=>showPage('products'));
+ const [download]=await Promise.all([p.waitForEvent('download'),prompt.getByRole('button',{name:'Save and leave project'}).click()]);
+ assert.equal(JSON.parse(await require('node:fs/promises').readFile(await download.path(),'utf8')).dimensions[0],2750);
+ await p.waitForFunction(()=>window.returnedTo==='products');
+});
+test('confirmed file write returns from the main exit dialog to Mark Robot dashboard',async t=>{
+ const p=await fixture(t);await btn(p,'panel').first().click();await installCadNavigation(p);
+ await p.evaluate(()=>showPage('dashboard'));
  const dialog=p.locator('.cad-exit-dialog[open]');
  await dialog.getByRole('button',{name:'Save and leave drawing'}).click();
  await p.waitForFunction(()=>window.returnedTo==='dashboard');
  assert.deepEqual(await p.evaluate(()=>[receivedParts,closedFile,returnedTo]),[1,true,'dashboard']);
  assert.equal(await dialog.count(),0);
+});
+
+test('sofa production cards have distinct diagrams, optional motion and a direct camera return',async t=>{
+  const p=await fixture(t,{width:390,height:844,language:'ar',canvasRoute:true,drawerOpen:false});
+  await p.locator('.cad-category-card[data-cad-category=sofa]').tap();
+  const category=p.locator('.cad-category-page[data-cad-category=sofa]');
+  const capture=category.getByRole('button',{name:'تصوير قطعة',exact:true});
+  const cnc=category.locator('[data-cad-action=sofaCnc]');
+  const art=capture.locator('svg');
+  await capture.waitFor();
+  assert.equal(await capture.count(),1);
+  assert.equal(await capture.getAttribute('aria-haspopup'),'dialog');
+  assert.notEqual(await art.innerHTML(),await cnc.locator('svg').innerHTML());
+  const cards=category.locator('.cad-sofa-action-grid button');
+  const artwork=await cards.evaluateAll(nodes=>nodes.map(n=>{
+    const thumb=n.querySelector(':scope > [aria-hidden=true]');
+    return thumb?.outerHTML;
+  }));
+  assert.match(await category.locator('.cad-arc-raster').first().evaluate(n=>getComputedStyle(n).backgroundImage),/arc-details\.webp/);
+  assert.ok(artwork.every(Boolean));
+  assert.equal(new Set(artwork).size,artwork.length);
+  await p.keyboard.press('Tab');
+  await capture.focus();
+  assert.equal(await art.evaluate(n=>getComputedStyle(n).animationName),'none');
+  await p.emulateMedia({reducedMotion:'no-preference'});
+  assert.equal(await art.evaluate(n=>getComputedStyle(n).animationName),'cad-sofa-vibrate-3');
+  assert.equal(await art.evaluate(n=>getComputedStyle(n).animationIterationCount),'1');
+  await p.evaluate(()=>document.documentElement.dataset.wfMotion='reduced');
+  assert.equal(await art.evaluate(n=>getComputedStyle(n).animationName),'none');
+  for(const [width,height] of [[390,844],[768,1024],[1366,900]]){
+    await p.setViewportSize({width,height});
+    const box=await capture.boundingBox();
+    assert.ok(box.width>=44&&box.height>=44&&box.x>=-1&&box.x+box.width<=width+1);
+    assert.ok(await category.evaluate(n=>n.scrollWidth<=n.clientWidth+1));
+    if(process.env.CAD_SOFA_SCREENSHOT&&width===390){
+      await category.locator('.cad-sofa-action-grid').first().scrollIntoViewIfNeeded();
+      await p.screenshot({path:process.env.CAD_SOFA_SCREENSHOT});
+    }
+  }
+  await capture.tap();
+  await p.locator('dialog.cad-camera[open] video').waitFor();
+  assert.ok(await p.evaluate(()=>window.space.stepBack()));
+  await p.locator('dialog.cad-camera').waitFor({state:'detached'});
+  assert.ok(await capture.evaluate(n=>n===document.activeElement));
+  assert.ok(await category.isVisible());
+  await capture.tap();
+  await p.locator('.cad-camera [data-cad-action=cancel]').tap();
+  assert.ok(await capture.evaluate(n=>n===document.activeElement));
+  assert.equal(await p.evaluate(()=>window.space.hasUnsavedChanges()),false);
+});
+
+test('a photographed sofa part enters the active CAD drawing at its calibrated size',async t=>{
+  const p=await fixture(t,{language:'ar',width:390,height:844,drawerOpen:false,canvasRoute:true});
+  const image=await p.evaluate(()=>{
+    const canvas=document.createElement('canvas');canvas.width=300;canvas.height=200;
+    return canvas.toDataURL('image/png').split(',')[1];
+  });
+  await p.locator('.cad-category-card[data-cad-category=sofa]').tap();
+  const category=p.locator('.cad-category-page[data-cad-category=sofa]');
+  await category.locator('[data-cad-action=sofaCapture]').tap();
+  const [chooser]=await Promise.all([p.waitForEvent('filechooser'),p.locator('.cad-camera [data-cad-action=galleryPhoto]').tap()]);
+  await chooser.setFiles({name:'test-panel.png',mimeType:'image/png',buffer:Buffer.from(image,'base64')});
+  const editor=p.locator('.cad-photo-flow[open]'),canvas=editor.locator('canvas');
+  await canvas.waitFor();
+  for(const [x,y] of [[70,50],[170,50],[80,70],[180,70],[180,130],[80,130]]){
+    await canvas.scrollIntoViewIfNeeded();
+    const box=await canvas.boundingBox();
+    await p.mouse.click(box.x+x/300*box.width,box.y+y/200*box.height);
+  }
+  await editor.locator('[data-cad-field=photoDistance]').fill('100');
+  await editor.locator('[data-cad-field=photoThickness]').fill('18');
+  await editor.locator('[data-cad-action=photoApply]').tap();
+  await p.locator('.cad-board [data-cad-shape=outline]').waitFor();
+  assert.equal(await category.isVisible(),false);
+  const vertices=(await field(p,'vertices').inputValue()).split('\n').map(line=>line.split(',').map(Number));
+  const span=i=>Math.max(...vertices.map(v=>v[i]))-Math.min(...vertices.map(v=>v[i]));
+  assert.ok(Math.abs(span(0)-100)<1&&Math.abs(span(1)-60)<1);
+  assert.ok(await p.evaluate(()=>window.space.hasUnsavedChanges()));
+});
+
+test('ARC throw pillows persist, render with the edited project and disappear from fabrication stages',async t=>{
+  const p=await fixture(t,{width:390,height:844,language:'ar',canvasRoute:true,drawerOpen:false});
+  await serveArc01(p);await p.locator('[data-cad-category=sofa]').tap();await btn(p,'arc01Model').tap();
+  const arc=p.locator('[data-arc-workspace]'),panel=arc.locator('[data-arc-pillows]'),viewer=arc.locator('model-viewer');
+  await panel.locator('summary').tap({timeout:45000});
+  const add=panel.locator('[data-arc-pillow-add]'),remove=panel.locator('[data-arc-pillow-remove]');
+  assert.ok(await remove.isDisabled());await add.tap();await add.tap();
+  await panel.locator('select').nth(0).selectOption('450');await panel.locator('select').nth(1).selectOption('clay');
+  const count=async v=>(await visibleArcParts(v)).filter(name=>name.startsWith('Throw pillow')).length;
+  assert.equal(await count(viewer),2);
+  await arc.locator('[data-arc-stage="01_wood_parts"]').tap();assert.ok(await panel.isHidden());assert.equal(await count(viewer),0);
+  await arc.locator('[data-arc-stage="06_finished"]').tap();assert.equal(await count(viewer),2);
+  const [saved]=await Promise.all([p.waitForEvent('download'),arc.locator('[data-arc-save]').tap()]);
+  const data=JSON.parse(await require('node:fs/promises').readFile(await saved.path(),'utf8'));
+  assert.deepEqual(data.throwPillows,{count:2,size:450,finish:'clay'});
+  await arc.locator('header button').click();await arc.waitFor({state:'hidden'});
+  await p.locator('[data-file=project]').setInputFiles({name:'pillows.markcad.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))});
+  await panel.locator('summary').tap({timeout:45000});assert.equal(await panel.locator('select').last().inputValue(),'clay');
+  await arc.locator('[data-arc-studio]').tap();
+  const studio=p.locator('dialog[data-cad-model-studio][open]'),room=studio.frameLocator('iframe');
+  await room.locator('#tools:not([hidden])').waitFor({timeout:45000});
+  assert.equal(await count(room.locator('#stage model-viewer')),2);
+  assert.doesNotMatch(await room.locator('html').evaluate(()=>location.search),/example=arc01/);
+  await studio.locator('.cad-room-toolbar button').first().tap();
+  await remove.tap();await remove.tap();assert.ok(await remove.isDisabled());assert.equal(await count(viewer),0);
+});
+test('sofa manufacturing selections keep their native picker, pressed state and themed focus',async t=>{
+  const p=await fixture(t,{width:390,height:844,language:'ar',canvasRoute:true,drawerOpen:false});
+  await p.addStyleTag({url:'/ui-identity.css'});
+  await p.locator('.cad-category-card[data-cad-category=sofa]').tap();
+  const category=p.locator('.cad-category-page[data-cad-category=sofa]');
+  const arc=p.locator('[data-arc-workspace]');
+  await serveArc01(p);
+  await category.locator('[data-cad-action=arc01Model]').tap();
+  const stages=arc.locator('[data-arc-stage]');
+  await stages.nth(2).tap();
+  const part=arc.locator('select[data-arc-part]');
+  await part.selectOption({index:1});
+  const isolate=arc.locator('[data-arc-isolate]');
+  await isolate.tap();
+  assert.equal(await isolate.getAttribute('aria-pressed'),'true');
+  for(const theme of ['light','dark']){
+    await p.evaluate(theme=>document.documentElement.dataset.theme=theme,theme);
+    const pressed=await isolate.evaluate(n=>getComputedStyle(n).backgroundColor);
+    assert.equal(await stages.nth(2).evaluate(n=>getComputedStyle(n).backgroundColor),pressed);
+    assert.notEqual(await stages.first().evaluate(n=>getComputedStyle(n).backgroundColor),pressed);
+    assert.ok((await part.boundingBox()).height>=44);
+    if(theme==='dark'){
+      assert.equal(await part.evaluate(n=>getComputedStyle(n).colorScheme),'dark');
+      assert.notEqual(await part.evaluate(n=>getComputedStyle(n).backgroundColor),'rgb(255, 255, 255)');
+    }
+  }
+  await part.focus();await p.keyboard.press('ArrowDown');
+  assert.equal(await part.evaluate(n=>n===document.activeElement),true);
 });

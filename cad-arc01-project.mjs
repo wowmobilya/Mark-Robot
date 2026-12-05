@@ -1,3 +1,4 @@
+import {appendPillows,pillowControls,pillowIssue,validatePillows} from './modules/cad/arc-throw-pillows.mjs?v=522';
 import {validateFoamRecipes,foamSchedule} from './modules/cad/arc-foam-schedule.mjs?v=521';
 import {createExplodedParts} from './mark-designer/web/model-explode.mjs?v=521';
 import {normalizeRecords,shopRecords} from './modules/cad/sofa-shop-records.mjs';
@@ -22,16 +23,17 @@ export function productionIssues(project){
   if(!candidates.some(size=>size.height===height))issues.push('height');
   if(!issues.length&&!projectSize(project))issues.push('combination');
   if(Object.keys(project.edits).length)issues.push('parts');
+  if(project.throwPillows?.count)issues.push('pillows');
   return issues;
 }
 
 export function productionFile(project){
-  if(Object.keys(project.edits).length)return null;
+  if(project.throwPillows?.count||Object.keys(project.edits).length)return null;
   return projectSize(project)?.archive??null;
 }
 export function localProductionRequest(project){
   const [width,height,depth]=project.dimensions;
-  if(Object.keys(project.edits).length||![[width,2600,2800],[depth,1000,1040],[height,760,800]]
+  if(project.throwPillows?.count||Object.keys(project.edits).length||![[width,2600,2800],[depth,1000,1040],[height,760,800]]
     .every(([n,min,max])=>Number.isInteger(n)&&n>=min&&n<=max))return null;
   return {format:'markcad-arc01-production-request',source:'P01',units:'mm',width,depth,height};
 }
@@ -57,7 +59,7 @@ export function validateProject(project,model){
        !/^#[0-9a-f]{6}$/i.test(edit.color)||typeof edit.hidden!=='boolean')throw Error('Invalid part');
     edits[id]={size:[...edit.size],offset:[...edit.offset],material:edit.material.trim(),color:edit.color,hidden:edit.hidden};
   }
-  return {...defaults(model),name:project.name.trim(),dimensions:[...project.dimensions],stage:project.stage,edits,...validateFoamRecipes(project.foamRecipes,model.parts),...normalizeRecords(project.shopRecords)};
+  return {...defaults(model),name:project.name.trim(),dimensions:[...project.dimensions],stage:project.stage,edits,...validatePillows(project.throwPillows),...validateFoamRecipes(project.foamRecipes,model.parts),...normalizeRecords(project.shopRecords)};
 }
 
 export function readAssembly(bytes){
@@ -119,13 +121,17 @@ export function renderAssembly(assembly,model,project,stage,isolatedPart=null){
       }
     }
   }
+  const extra=isolatedPart?[]:appendPillows(gltf,parts,visible,project.throwPillows,assembly.binary.byteLength-8);
   gltf.scenes[gltf.scene].nodes=visible;
   const json=new TextEncoder().encode(JSON.stringify(gltf));
   const pad=(4-json.length%4)%4;
-  const header=new Uint32Array([0x46546c67,2,20+json.length+pad+assembly.binary.byteLength,json.length+pad,0x4e4f534a]);
+  const extraBytes=extra.reduce((sum,array)=>sum+array.byteLength,0);
+  const header=new Uint32Array([0x46546c67,2,20+json.length+pad+assembly.binary.byteLength+extraBytes,json.length+pad,0x4e4f534a]);
   // Reuse the immutable vertex payload across touch-driven stage and part changes.
   if(!binaryChunks.has(assembly))binaryChunks.set(assembly,new Blob([assembly.binary]));
-  return {file:new Blob([header,json,' '.repeat(pad),binaryChunks.get(assembly)],{type:'model/gltf-binary'}),count:visible.length};
+  const base=binaryChunks.get(assembly);
+  const buffers=extraBytes?[new Uint32Array([base.size-8+extraBytes,0x004e4942]),base.slice(8),...extra]:[base];
+  return {file:new Blob([header,json,' '.repeat(pad),...buffers],{type:'model/gltf-binary'}),count:visible.length};
 }
 
 // Current Android wrappers acknowledge the write. Legacy file pickers confirm only dispatch.
@@ -194,7 +200,89 @@ export async function editArc01({workspace,base,model,stages,navigation,support,
     slider.type='range';slider.min='0';slider.max='100';slider.step='1';
     slider.dataset.arcExplode='';slider.setAttribute('aria-label',captions[1]);
     label.append(make('span','',captions[1]),output,slider);
-    spacing.append(make('summary','',captions[0]),label);frame.append(viewer,spacing);
+    const viewLabels={
+      ar:['أدوات عرض المجسّم','تقريب','إبعاد','ضبط المنظور','ملء الشاشة','خروج من ملء الشاشة','تفكيك'],
+      en:['Model view controls','Zoom in','Zoom out','Fit model','Full screen','Exit full screen','Explode'],
+      tr:['Model görünüm araçları','Yaklaştır','Uzaklaştır','Görünüme sığdır','Tam ekran','Tam ekrandan çık','Parçala'],
+      fr:['Commandes du modèle','Agrandir','Réduire','Cadrer le modèle','Plein écran','Quitter le plein écran','Éclater'],
+      ru:['Управление видом','Приблизить','Отдалить','Вписать','Во весь экран','Выйти из полного экрана','Разнести']
+    }[language]||['Model view controls','Zoom in','Zoom out','Fit model','Full screen','Exit full screen','Explode'];
+    const rail=make('div','cad-arc-view-rail');
+    rail.setAttribute('role','group');rail.setAttribute('aria-label',viewLabels[0]);
+    function viewAction(id,text,glyph,run){
+      const button=make('button','cad-button cad-arc-view-action');button.type='button';button.dataset.arcView=id;
+      button.setAttribute('aria-label',text);button.title=text;
+      const mark=make('span','',glyph);mark.setAttribute('aria-hidden','true');button.append(mark);
+      button.onclick=()=>{if(allowed())run();};rail.append(button);return button;
+    }
+    viewAction('in',viewLabels[1],'+',()=>viewer.zoom(3));
+    viewAction('out',viewLabels[2],'−',()=>viewer.zoom(-3));
+    viewAction('fit',viewLabels[3],'◎',()=>{
+      viewer.cameraTarget='auto auto auto';viewer.cameraOrbit='26deg 68deg auto';viewer.fieldOfView='auto';
+      if(matchMedia('(prefers-reduced-motion: reduce)').matches)viewer.jumpCameraToGoal();
+    });
+    const expand=viewAction('fullscreen',viewLabels[4],'⛶',toggleView);
+    expand.setAttribute('aria-pressed','false');
+    spacing.append(make('summary','',viewLabels[6]),label);rail.append(spacing);frame.append(viewer,rail);
+    let expanded=false,pending=false,cancelPending=false,tap=null;
+    function syncExpanded(next){
+      expanded=next;tap=null;frame.toggleAttribute('data-arc-expanded',next);
+      rail.hidden=next;expand.setAttribute('aria-pressed',String(next));
+      expand.title=viewLabels[next?5:4];expand.setAttribute('aria-label',expand.title);
+      if(next){viewer.tabIndex=0;viewer.focus({preventScroll:true});}
+      else if(expand.isConnected)expand.focus({preventScroll:true});
+    }
+    function leaveView(){
+      if(!expanded){if(pending)cancelPending=true;return pending;}
+      if(document.fullscreenElement===frame)document.exitFullscreen().catch(()=>{});
+      if(frame.hasAttribute('popover')){if(frame.matches(':popover-open'))frame.hidePopover();frame.removeAttribute('popover');}
+      syncExpanded(false);return true;
+    }
+    async function toggleView(){
+      if(pending||leaveView())return;
+      pending=true;cancelPending=false;
+      try{
+        try{await frame.requestFullscreen();}catch{
+          if(cancelPending||!frame.isConnected||!allowed())return;
+          if(typeof frame.showPopover==='function'){
+            frame.setAttribute('popover','manual');
+            try{frame.showPopover();}catch{frame.removeAttribute('popover');}
+          }
+        }
+        if(cancelPending||!frame.isConnected||!allowed()){
+          if(document.fullscreenElement===frame)await document.exitFullscreen().catch(()=>{});
+          return;
+        }
+        syncExpanded(true);
+      }finally{pending=false;}
+    }
+    frame.addEventListener('fullscreenchange',()=>{
+      if(expanded&&document.fullscreenElement!==frame&&!frame.hasAttribute('popover'))syncExpanded(false);
+    });
+    stages.leaveExpanded=leaveView;
+    controller.signal.addEventListener('abort',()=>{leaveView();delete stages.leaveExpanded;},{once:true});
+    frame.addEventListener('pointerdown',event=>{
+      if(!expanded||!event.isPrimary||event.button!==0||!viewer.contains(event.target)){tap=null;return;}
+      tap={x:event.clientX,y:event.clientY,id:event.pointerId};
+    },true);
+    frame.addEventListener('pointermove',event=>{
+      if(tap?.id===event.pointerId&&Math.hypot(event.clientX-tap.x,event.clientY-tap.y)>8)tap=null;
+    },true);
+    frame.addEventListener('pointercancel',()=>{tap=null;},true);
+    frame.addEventListener('pointerup',event=>{
+      if(tap?.id===event.pointerId&&expanded)rail.hidden=!rail.hidden;
+      tap=null;
+    },true);
+    frame.addEventListener('keydown',event=>{
+      if(!expanded)return;
+      if(event.key==='Escape'){event.preventDefault();event.stopPropagation();leaveView();return;}
+      if(event.key==='Tab'){
+        rail.hidden=false;
+        const controls=[...frame.querySelectorAll('model-viewer,button,summary,input')].filter(n=>n.getClientRects().length);
+        const end=event.shiftKey?controls[0]:controls.at(-1);
+        if(document.activeElement===end){event.preventDefault();(event.shiftKey?controls.at(-1):controls[0]).focus();}
+      }
+    },true);
     let explosion=null,paintFrame=0;
     function setSpacing(value){
       slider.value=String(value);output.textContent=percent.format(value/100);
@@ -304,6 +392,7 @@ export async function editArc01({workspace,base,model,stages,navigation,support,
     }
     manufacturing.append(manufacturingStatus,reasons,cncNote,cncFiles,report,modelLink,packageLink,requestButton);
     const issues={
+      pillows:pillowIssue(language),
       width:tr('هذا العرض غير منشور. اختر أحد الأعراض المفحوصة من القائمة.','Choose a published, verified width.'),
       depth:tr('العمق المحدد غير مفحوص لهذا العرض.','The selected depth is not verified for this width.'),
       height:tr('الارتفاع المحدد غير مفحوص لهذا العرض.','The selected height is not verified for this width.'),
@@ -399,6 +488,12 @@ export async function editArc01({workspace,base,model,stages,navigation,support,
     let displayedPart;
     const {mountFoamPicker}=await import('./modules/cad/foam-picker.mjs?v=521');
     const foam=foamSchedule(language,make,mountFoamPicker,markChanged);
+    const pillows=pillowControls(language,make,field,project.throwPillows,next=>{
+      if(!allowed())return false;
+      try{read();if(next.count)project.throwPillows=next;else delete project.throwPillows;
+        markChanged();render();return true;
+      }catch{status.textContent=tr('راجع القيم المدخلة.','Check the entered values.');return false;}
+    });
     function fillPart(){
       displayedPart=part.value;
       const source=activePart();
@@ -421,7 +516,8 @@ export async function editArc01({workspace,base,model,stages,navigation,support,
     }
     function render(){
       const isolatedId=isolated?displayedPart:null;
-      const key=JSON.stringify([stage().id,project.dimensions,project.edits,isolatedId]);
+      pillows.hidden=!stage().visible_groups.includes('upholstery')||Boolean(isolatedId);
+      const key=JSON.stringify([stage().id,project.dimensions,project.edits,project.throwPillows,isolatedId]);
       if(key===renderKey){updateProduction();return;}
       resetSpacing();renderKey=key;
       const {file,count}=renderAssembly(assembly,model,project,stage(),isolatedId);
@@ -512,7 +608,7 @@ export async function editArc01({workspace,base,model,stages,navigation,support,
     tools.addEventListener('input',event=>event.stopPropagation());
     const records=shopRecords(language,project.shopRecords,value=>{project.shopRecords=value;markChanged();});
     records.addEventListener('input',event=>event.stopPropagation());
-    scroll.append(navigation,studio,status,foam.panel,overall,pieceControls,actions,manufacturing,tools,records,note,support);
+    scroll.append(navigation,studio,status,pillows,foam.panel,overall,pieceControls,actions,manufacturing,tools,records,note,support);
     panel.replaceChildren(frame,scroll);
     void pendingReports.then(data=>{reports=data;if(allowed())updateProduction();});
   }catch{

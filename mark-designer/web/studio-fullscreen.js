@@ -23,7 +23,7 @@ function syncTray(){
     action.setAttribute('aria-label',label);action.title=label;
     if(original.id==='scene-fit'){action.hidden=hasRoom&&fit.hidden;action.textContent=label;}
   }
-  explode.hidden=!valid||hasRoom||sourceGroup.hidden;
+  explode.hidden=!valid||catalog||sourceGroup.hidden;
   range.setAttribute('aria-label',sourceRange.getAttribute('aria-label'));
   explode.querySelector('span').textContent=sourceGroup.querySelector('summary').textContent;
   syncAmount();

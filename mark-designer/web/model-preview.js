@@ -1,6 +1,6 @@
 const tr=globalThis.MarkPreviewI18n?.t??(value=>value);
 import {findArcSize} from '../../cad-arc01-sizes.mjs?v=509';
-import {explodedView} from './model-explode.mjs?v=512';
+import {explodedView} from './model-explode.mjs?v=522';
 import {cameraRoom} from './camera-room.mjs?v=515';
 import {modelColors} from './model-colors.mjs?v=512';
 import {workshopRendering} from './model-workshop-render.mjs?v=512';
@@ -249,6 +249,7 @@ function updateAR() {
       : tr('الكاميرا غير متاحة في هذا المتصفح. يمكنك متابعة العرض ثلاثي الأبعاد.');
 }
 function clearMedia() {
+  get('arc-catalog-renders').hidden=true;
   captureJob?.cancel();
   room.stop();
   if (get('zoom').open) get('zoom').close();
@@ -261,7 +262,8 @@ function clearMedia() {
   if (movieURL) URL.revokeObjectURL(movieURL);
   photoURL = movieURL = null;
 }
-function showStill(url) {
+function showStill(url,description=tr('صورة التصميم')) {
+  get('still').alt=description;
   get('still').src = url;
   get('still-open').hidden = false; get('media').hidden = false;
 }
@@ -277,6 +279,7 @@ function showSampleMedia() {
 }
 function showZoom() {
   const dialog = get('zoom');
+  dialog.querySelector('img').alt=get('still').alt;
   dialog.querySelector('img').src = get('still').src;
   dialog.querySelector('.image-pan').removeAttribute('data-large');
   get('zoom-size').textContent = tr('تكبير'); get('zoom-size').setAttribute('aria-pressed','false');
@@ -289,6 +292,25 @@ get('zoom-size').onclick = () => {
   get('zoom-size').textContent = large ? tr('احتواء الصورة') : tr('تكبير');
   get('zoom-size').setAttribute('aria-pressed', String(large));
 };
+const productRender=new URL('renders/01_hero_front.png',arcBase).href;
+const villaRender=new URL('./showroom-renders/wow-sofa-villa.webp',location.href).href;
+const originalCatalog=item=>Boolean(item?.arc&&arcSize?.original&&!item.editedFinish&&!guest);
+let catalogRequest=0;
+for(const [id,url] of [['arc-product-render',productRender],['arc-villa-render',villaRender]]){
+  const button=get(id);
+  button.onclick=async()=>{
+    const item=current,turn=++catalogRequest;
+    if(!originalCatalog(item)||loading)return;
+    const image=new Image();image.src=url;
+    try{
+      await image.decode();
+      if(turn!==catalogRequest||current!==item||loading)return;
+      showStill(url,button.textContent);showZoom();
+    }catch{
+      if(turn===catalogRequest&&current===item&&!loading)notice(tr('تعذّر تحميل صورة الكتالوج. أعد المحاولة.'));
+    }
+  };
+}
 function modelReady(item) {
   if (loading !== item) return;
   clearMedia();
@@ -331,13 +353,17 @@ function modelReady(item) {
     for(const key of ['width','depth','height'])external.searchParams.set(key,arcSize[key]);
     get('arc-browser').href=external.href;
   }
-  if(item.arc&&!arcVariant)showStill(new URL('renders/01_hero_front.png',arcBase).href);
+  if(originalCatalog(item)){
+    get('arc-catalog-renders').hidden=false;
+    showStill(productRender,get('arc-product-render').textContent);
+  }
   get('record').hidden = guest || !window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream || typeof createImageBitmap !== 'function';
   notice(tr('اسحب لتدوير المجسّم واستخدم إصبعين للتقريب.'));
   updateAR();
 }
 async function openFile(fileOrPromise, sample = false, editedFinish = false, arc = false) {
   const turn = ++version;
+  ++catalogRequest;
   discard(loading); loading = null;
   notice(tr('جارٍ تجهيز المجسّم…'));
   try {

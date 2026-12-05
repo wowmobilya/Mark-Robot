@@ -35,12 +35,12 @@ function distanceAt(v,x,y,z){
   const a=Math.min(w-2,Math.floor(u)),b=Math.min(h-2,Math.floor(t)),i=b*w+a,f=u-a,g=t-b,d=v.field;
   return v.scale*((1-g)*((1-f)*d[i]+f*d[i+1])+g*((1-f)*d[i+w]+f*d[i+w+1]));
 }
-function encode(positions,normals,colors,min,max){
+function encode(positions,normals,colors,min,max,scaleMode){
   const xyz=new Float32Array(positions),nrm=new Float32Array(normals),rgb=new Uint8Array(colors);
   const arrays=[xyz,nrm,rgb];let length=0;
   const bufferViews=arrays.map(a=>{const offset=length;length+=a.byteLength;return {buffer:0,byteOffset:offset,byteLength:a.byteLength,target:34962};});
   const count=xyz.length/3;
-  const gltf={asset:{version:'2.0',generator:'Mark Designer silhouette reconstruction'},scene:0,scenes:[{nodes:[0]}],nodes:[{mesh:0}],
+  const gltf={asset:{version:'2.0',generator:'Mark Designer silhouette reconstruction',extras:{scaleMode}},scene:0,scenes:[{nodes:[0]}],nodes:[{mesh:0}],
     meshes:[{primitives:[{attributes:{POSITION:0,NORMAL:1,COLOR_0:2},material:0}]}],materials:[{pbrMetallicRoughness:{metallicFactor:0,roughnessFactor:.9}}],
     accessors:[{bufferView:0,componentType:5126,count,type:'VEC3',min,max},{bufferView:1,componentType:5126,count,type:'VEC3'},{bufferView:2,componentType:5121,normalized:true,count,type:'VEC4'}],
     bufferViews,buffers:[{byteLength:length}]};
@@ -53,13 +53,13 @@ function encode(positions,normals,colors,min,max){
 // Split crossing grid cells into six tetrahedra sharing the same cube diagonal.
 const offsets=[[0,0,0],[1,0,0],[1,1,0],[0,1,0],[0,0,1],[1,0,1],[1,1,1],[0,1,1]];
 const tetrahedra=[[0,1,2,6],[0,2,3,6],[0,3,7,6],[0,7,4,6],[0,4,5,6],[0,5,1,6]];
-export function reconstruct({views,widthM,depthM},progress=()=>{}){
+export function reconstruct({views,widthM,depthM,estimate=false},progress=()=>{}){
   if(!Array.isArray(views)||views.length<1||views.length>4||new Set(views.map(v=>v.angle)).size!==views.length||!Number.isFinite(widthM)||widthM<.01||widthM>15)throw Error('INVALID_VIEW');
   const cameras=views.map(prepare),front=cameras.find(v=>v.angle===0),side=cameras.find(v=>v.angle===90);
   if(!front)throw Error('NEED_FRONT');
   const height=front.bh*widthM/front.bw;
   for(const cam of cameras)cam.sx=cam.scale=height/cam.bh;
-  const depth=depthM??(side?side.bw*side.scale:null);
+  const depth=depthM??(side?side.bw*side.scale:estimate?Math.max(.01,Math.min(height*.65,widthM*.55)):null);
   if(!Number.isFinite(depth)||depth<.01||depth>15||height<.005||height>15)throw Error('NEED_DEPTH');
   if(side)side.sx=depth/side.bw;
   const step=Math.max(widthM,height,depth)/56;
@@ -115,7 +115,7 @@ export function reconstruct({views,widthM,depthM},progress=()=>{}){
     if(k%8===0)progress(35+Math.round(60*k/nz));
   }
   if(!positions.length)throw Error('EMPTY_HULL');
-  return {buffer:encode(positions,normals,colors,min,max),dimensions:{widthM:max[0]-min[0],heightM:max[1]-min[1],depthM:max[2]-min[2]},
+  return {buffer:encode(positions,normals,colors,min,max,estimate?'uncalibrated-preview':'user-scaled'),dimensions:{widthM:max[0]-min[0],heightM:max[1]-min[1],depthM:max[2]-min[2]},
     triangles:positions.length/9,method:views.length===1?'silhouette-extrusion':'visual-hull',views:views.length};
 }
 if(typeof WorkerGlobalScope!=='undefined'&&self instanceof WorkerGlobalScope){

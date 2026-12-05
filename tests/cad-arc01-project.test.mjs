@@ -93,3 +93,33 @@ test('foam workshop recipes round-trip for real foam parts in stack order and re
   assert.throws(()=>validateProject({...project,foamRecipes:{W01:layers}},model));
   for(const mm of [0,-5,'22',NaN])assert.throws(()=>validateProject({...project,foamRecipes:{[id]:[{material:'HR',mm}]}},model));
 });
+
+test('throw pillows are visual accessories in finished views and preserve original CNC geometry',async()=>{
+  const original=defaults(model);
+  const revision=validateProject({...original,dimensions:[2600,760,1000],throwPillows:{count:4,size:450,finish:'olive'}},model);
+  assert.deepEqual(validateProject(JSON.parse(JSON.stringify(revision)),model),revision);
+  assert.equal(productionFile(revision),null);assert.equal(localProductionRequest(revision),null);
+  assert.deepEqual(productionIssues(revision),['pillows']);
+  for(const stage of model.stages){
+    const {gltf,binary}=readAssembly(await renderAssembly(assembly,model,revision,stage).file.arrayBuffer());
+    const pillows=gltf.scenes[gltf.scene].nodes.map(i=>gltf.nodes[i]).filter(n=>n.extras?.role==='decorative-pillow');
+    assert.equal(pillows.length,stage.visible_groups.includes('upholstery')?4:0);
+    assert.equal(gltf.buffers[0].byteLength<=binary.byteLength-8,true);
+    if(!pillows.length)continue;
+    assert.deepEqual(pillows.map(p=>p.extras.seat),['U02','U03','U02','U03']);
+    assert.ok(pillows[0].translation[0]<pillows[2].translation[0]);
+    assert.equal(Math.abs(pillows[0].translation[0]),pillows[1].translation[0]);
+    assert.ok(pillows[0].rotation[0]<0);
+    assert.ok(Math.abs(pillows[0].translation[1]-pillows[0].scale[1]*.49-.44*760/780)<1e-8);
+    for(const n of pillows){
+      const primitive=gltf.meshes[n.mesh].primitives[0],position=gltf.accessors[primitive.attributes.POSITION];
+      assert.ok(position.count>2000);assert.match(gltf.materials[primitive.material].name,/olive/);
+      const view=gltf.bufferViews[position.bufferView];assert.ok(view.byteOffset>=assembly.binary.byteLength-8);
+    }
+  }
+  const isolated=readAssembly(await renderAssembly(assembly,model,revision,model.stages[0],'U02').file.arrayBuffer());
+  assert.equal(isolated.gltf.scenes[0].nodes.length,1);
+  assert.throws(()=>validateProject({...original,throwPillows:{count:5,size:350,finish:'clay'}},model));
+  const removed=validateProject({...original,throwPillows:{count:0,size:400,finish:'match'}},model);
+  assert.deepEqual(removed,original);assert.equal(productionFile(removed),productionFile(original));
+});

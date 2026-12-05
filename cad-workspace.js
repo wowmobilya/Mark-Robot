@@ -77,6 +77,8 @@
     fit:'M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6',fullscreen:'M4 9V4h5m6 0h5v5M20 15v5h-5M9 20H4v-5',backToMain:'M19 12H5m6-6-6 6 6 6',zoomIn:'M12 5v14M5 12h14',zoomOut:'M5 12h14',
     undo:'M9 5 3 11l6 6M4 11h9q7 0 7 7',redo:'m15 5 6 6-6 6m5-6h-9q-7 0-7 7',
     save:'M4 3h14l3 3v15H3V3zM7 3v6h9V3M7 21v-8h10v8',files:'M2 6h8l2 3h10l-2 11H3z',
+    homeOpenProject:'M3 17V6.5A1.5 1.5 0 0 1 4.5 5h4.1l2.2 2.4h6.7A1.5 1.5 0 0 1 19 9v1 M3 17.5l2.2-6.1A2 2 0 0 1 7.1 10H21l-2.5 7.2a2.5 2.5 0 0 1-2.4 1.8H4.7A1.7 1.7 0 0 1 3 17.5z',
+    homeImportDxf:'M8 3.5h7l4.5 4.6V19a1.5 1.5 0 0 1-1.5 1.5H8a1.5 1.5 0 0 1-1.5-1.5v-2 M14.5 4v5h4.6 M6.5 9V5A1.5 1.5 0 0 1 8 3.5 M2.5 13h10m-3.2-3.2L12.5 13l-3.2 3.2',
     desk:'M2 8h20v3H2zm3 3v9m14-9v9',shelf:'M4 3h16v18H4zM4 9h16M4 15h16',
     sofaFrame:'M3 5h18v14H3zM3 8h18M3 16h18M8 8v8m4-8v8m4-8v8',sofa:'M4 13V8q0-3 3-3h10q3 0 3 3v5M4 11H2v8h20v-8h-3v4H5v-4zM5 19v2m14-2v2',cabinet:'M3 3h18v18H3zM12 3v18M9 11v2m6-2v2',handoff:'M3 3h11v5m-3 13H3V3m5 12h13m-5-5 5 5-5 5'
   };
@@ -508,9 +510,12 @@
       commit({...project,parts:[...project.parts,p]},p.id,{fit:true});
     }
     let closeCamera=null;
-    function photoTrace(){
+    function photoTrace({trigger,onInsert}={}){
       if(!beforeAction())return;
       const owner=epoch;
+      function restoreTrigger(){
+        if(trigger?.isConnected&&trigger.getClientRects().length)trigger.focus({preventScroll:true});
+      }
       const offlinePack=import(new URL('cad-photo-pack.mjs',scriptBase).href);
       offlinePack.then(async pack=>{
         if(await pack.shouldAutoUpgradeCameraPack()&&alive&&owner===epoch&&guard())await pack.installCameraPack();
@@ -594,7 +599,9 @@
             const scale=Number(distance.input.value)/baseline(),format=measureFormat;
             dimensions.textContent=t('photoSize')+' '+format.format((Math.max(...xs)-Math.min(...xs))*scale)+' × '+format.format((Math.max(...ys)-Math.min(...ys))*scale)+' mm';
           }
-          const index=!hasOutline?0:calibrated?2:1;
+          const approximate=!preview.hidden&&preview.dataset.geometry==='indicative';
+          steps[2].textContent=t(approximate?'photoIndicativeStage':'photoStepReview');
+          const index=!hasOutline?0:calibrated||approximate?2:1;
           steps.forEach((label,i)=>{label.classList.toggle('is-current',i===index);if(i===index)label.setAttribute('aria-current','step');else label.removeAttribute('aria-current');});
         }
         const paintPhoto=()=>{
@@ -627,6 +634,7 @@
             ctx.lineWidth=radius/7;ctx.strokeStyle='#fff';ctx.stroke();
           }
           updatePhotoStage();
+          if(automaticPreview)void refreshPreview(false);
         };
         const photoPoint=event=>{const rect=canvas.getBoundingClientRect();return [(event.clientX-rect.left)*canvas.width/rect.width,(event.clientY-rect.top)*canvas.height/rect.height];};
         canvas.addEventListener('pointerdown',event=>{
@@ -690,20 +698,33 @@
         const restore=btn('photoRestore',()=>{isolated=false;restore.hidden=true;isolate.hidden=false;paintPhoto();});
         const isolate=btn('photoIsolate',()=>{isolated=true;restore.hidden=false;isolate.hidden=true;paintPhoto();});
         restore.hidden=true;isolate.hidden=true;
-        let quarterTurns=0;
-        const showPhoto=btn('photo2d',()=>{preview.hidden=true;preview.style.display='none';rotate.hidden=true;showPhoto.hidden=true;canvas.hidden=false;canvas.style.display='block';paintPhoto();});
-        const show3d=btn('photo3d',async()=>{
-          if(detectedHoles){applyError('photoHolesWarning');return;}
-          const d=Number(distance.input.value),depth=Number(thickness.input.value);
-          if(points.length<5||!Number.isFinite(d)||d<=0||!Number.isFinite(depth)||depth<=0){notice.textContent=t('photoInvalid');notice.scrollIntoView({block:'nearest'});return;}
-          if(baseline()<minBaseline){notice.textContent=t('photoShortRef');return;}
-          const scale=d/baseline();
-          if(!Number.isFinite(scale)){notice.textContent=t('photoInvalid');notice.scrollIntoView({block:'nearest'});return;}
+        let quarterTurns=0,automaticPreview=false,previewRevision=0,previewKey='';
+        const previewCaption=el('p','cad-photo-estimate-note');previewCaption.hidden=true;
+        function hideProjection(){
+          ++previewRevision;previewKey='';preview.hidden=true;preview.style.display='none';previewCaption.hidden=true;
+          rotate.hidden=true;showPhoto.hidden=true;canvas.hidden=false;canvas.style.display='block';
+        }
+        const showPhoto=btn('photo2d',()=>{automaticPreview=false;hideProjection();paintPhoto();});
+        const show3d=btn('photo3d',()=>refreshPreview(true));
+        async function refreshPreview(expand){
+          const contour=outlinePoints();
+          if(detectedHoles||contour.length<3){
+            hideProjection();
+            if(expand)applyError(detectedHoles?'photoHolesWarning':'photoInvalid');
+            return;
+          }
+          const reference=distance.input.valueAsNumber,depth=thickness.input.valueAsNumber;
+          const measured=Number.isFinite(reference)&&reference>0&&Number.isFinite(depth)&&depth>0&&baseline()>=minBaseline;
+          const scale=measured?reference/baseline():1;
+          const key=JSON.stringify([contour,scale,measured?depth:null,quarterTurns,expand]);
+          if(key===previewKey)return;
+          previewKey=key;const revision=++previewRevision;
           try{
-            const shape=core.makeOutline(points.slice(2).map(([x,y])=>[x*scale,y*scale]));
+            const shape=core.makeOutline(contour.map(([x,y])=>[x*scale,y*scale]));
             const {projectExtrusion}=await import(new URL('cad-photo-extrusion.mjs',scriptBase).href);
-            if(!alive||owner!==epoch||!guard()||!dialog.open)return;
-            const model=projectExtrusion(shape.points,depth,quarterTurns);
+            if(revision!==previewRevision||!alive||owner!==epoch||!guard()||!dialog.open)return;
+            const displayDepth=measured?depth:Math.max(...shape.points.flat())*.12;
+            const model=projectExtrusion(shape.points,displayDepth,quarterTurns);
             if(!model)throw Error('badGeometry');
             const all=[...model.top,...model.faces.flat()],xs=all.map(p=>p[0]),ys=all.map(p=>p[1]);
             const minX=Math.min(...xs),minY=Math.min(...ys),width=Math.max(...xs)-minX,height=Math.max(...ys)-minY;
@@ -712,10 +733,24 @@
             preview.replaceChildren();
             for(const face of model.faces)preview.append(svg('polygon',{points:face.map(p=>p.join(',')).join(' '),fill:'#81a5a8',stroke:'#36565b','stroke-width':pad/25}));
             preview.append(svg('polygon',{points:model.top.map(p=>p.join(',')).join(' '),fill:'#cbe0dc',stroke:'#36565b','stroke-width':pad/25}));
-            canvas.hidden=true;canvas.style.display='none';comparison.label.hidden=true;preview.hidden=false;preview.style.display='block';rotate.hidden=false;showPhoto.hidden=false;notice.textContent='';syncPrecision();preview.scrollIntoView({block:'nearest'});
-          }catch{notice.textContent=t('badGeometry');notice.scrollIntoView({block:'nearest'});}
+            preview.dataset.geometry=measured?'measured':'indicative';
+            preview.hidden=false;preview.style.display='block';
+            preview.style.height=expand?'300px':'clamp(112px,19dvh,180px)';
+            previewCaption.textContent=measured?'':t('photoIndicative');previewCaption.hidden=measured;
+            rotate.hidden=false;showPhoto.hidden=false;updatePhotoStage();
+            if(expand){
+              automaticPreview=false;canvas.hidden=true;canvas.style.display='none';comparison.label.hidden=true;
+              notice.textContent='';syncPrecision();preview.scrollIntoView({block:'nearest'});
+            }
+          }catch{
+            if(revision!==previewRevision)return;
+            hideProjection();if(expand)applyError('badGeometry');
+          }
+        }
+        const rotate=btn('photoRotate',()=>{quarterTurns=(quarterTurns+1)%4;void refreshPreview(canvas.hidden);});
+        for(const input of [distance.input,thickness.input])input.addEventListener('input',()=>{
+          if(automaticPreview||!preview.hidden)void refreshPreview(canvas.hidden);
         });
-        const rotate=btn('photoRotate',()=>{quarterTurns=(quarterTurns+1)%4;show3d.click();});
         rotate.hidden=true;showPhoto.hidden=true;
         preview.style.display='none';
         async function detectOutline(automatic){
@@ -761,8 +796,8 @@
               });
             }
             const {boundary,width:w,height:h,isolated:detectedImage,hasInteriorRings}=result;
-            detectedHoles=!!hasInteriorRings;
             if(!alive||owner!==epoch||!guard()||!dialog.open||JSON.stringify([points,pendingBoundary])!==original){detectedImage?.close();return;}
+            detectedHoles=!!hasInteriorRings;automaticPreview=automatic;
             const outline=boundary.map(([x,y])=>[x*canvas.width/w,y*canvas.height/h]);
             if(points.length<2){pendingBoundary=outline;}else{pendingBoundary=[];points.splice(2,points.length-2,...outline);}
             isolatedImage?.close();isolatedImage=detectedImage||null;
@@ -783,7 +818,12 @@
           if(!beforeAction()){applyError('pendingForm');return;}
           if(detectedHoles){applyError('photoHolesWarning');return;}
           const d=Number(distance.input.value),depth=Number(thickness.input.value);
-          if(points.length<5||!Number.isFinite(d)||d<=0){applyError('photoInvalid');return;}
+          if(points.length<5||!Number.isFinite(d)||d<=0){
+            applyError('photoInvalid');
+            if(canvas.hidden){showPhoto.click();notice.textContent=t('photoReferenceHint');}
+            if(points.length>=5)distance.input.focus();
+            return;
+          }
           if(!Number.isFinite(depth)||depth<=0){applyError('photoThicknessRequired');thickness.input.focus();return;}
           if(baseline()<minBaseline){applyError('photoShortRef');return;}
           const scale=d/baseline();
@@ -791,14 +831,14 @@
           try{
             const shape=core.makeOutline(points.slice(2).map(([x,y])=>[x*scale,y*scale]));
             const part={...shape,x:0,y:0,id:id(),name:t('outline')+' '+(project.parts.length+1),quantity:1,material:'',thickness:depth};
-            commit({...project,parts:[...project.parts,part]},part.id,{fit:true});dialog.close();
+            commit({...project,parts:[...project.parts,part]},part.id,{fit:true});dialog.close();onInsert?.();
           }catch{applyError('badGeometry');}
         },{primary:true});
         const cancel=btn('cancel',()=>dialog.close());
         dialog.classList.add('cad-photo-flow');
         const head=el('header','cad-photo-head');head.append(el('h3','',t('photoTrace')),cancel);
         const visual=el('div','cad-photo-visual'),detectOverlay=el('div','cad-photo-detect-overlay'),detectMessage=el('p');
-        detectOverlay.hidden=true;detectMessage.setAttribute('role','status');detectOverlay.append(detectMessage,stopDetection);visual.append(canvas,preview);
+        detectOverlay.hidden=true;detectMessage.setAttribute('role','status');detectOverlay.append(detectMessage,stopDetection);visual.append(canvas,preview,previewCaption);
         const detectActions=el('div','cad-photo-actions');detectActions.append(detectAuto,restore,isolate);
         const settings=el('div','cad-photo-settings');
         const recalibrate=btn('photoRecalibrate',()=>{
@@ -818,7 +858,7 @@
           openVectorReview({source,mmPerPixel:scale,language:lang,core,guard:check,onAccept(shapes){
             check();
             const additions=shapes.map(shape=>({...shape,id:id(),quantity:1,material:'',thickness:depth}));
-            commit({...project,parts:[...project.parts,...additions]},additions[0].id,{fit:true});dialog.close();
+            commit({...project,parts:[...project.parts,...additions]},additions[0].id,{fit:true});dialog.close();onInsert?.();
           }});
         });
         const paperReference=field('photoReferencePreset',undefined,'select');
@@ -918,7 +958,7 @@
         function closePhoto(){
           if(closeCamera!==closePhoto)return;
           cancelAnimationFrame(photoFrame);root.removeEventListener('online',refreshPack);closeCamera=null;cancelRequested=true;worker?.terminate();worker=null;rejectDetection?.(Error('cancelled'));
-          perspectiveToken++;perspectiveWorker?.terminate();perspectiveReject?.(Error('cancelled'));isolatedImage?.close();perspectiveState?.bitmap.close();bitmap.close();dialog.remove();
+          perspectiveToken++;perspectiveWorker?.terminate();perspectiveReject?.(Error('cancelled'));isolatedImage?.close();perspectiveState?.bitmap.close();bitmap.close();dialog.remove();restoreTrigger();
         }
         closeCamera?.();closeCamera=closePhoto;dialog.addEventListener('close',closePhoto,{once:true});
         surface.append(dialog);paintPhoto();dialog.showModal();root.addEventListener('online',refreshPack);refreshPack();
@@ -970,7 +1010,7 @@
       function stop(){
         if(closed)return;closed=true;clearInterval(lightTimer);stream?.getTracks().forEach(track=>track.stop());
         video.srcObject=null;camera.remove();document.removeEventListener('visibilitychange',hide);
-        if(closeCamera===stop)closeCamera=null;
+        if(closeCamera===stop)closeCamera=null;restoreTrigger();
       }
       function hide(){if(document.hidden)stop();}
       closeCamera?.();closeCamera=stop;document.addEventListener('visibilitychange',hide);
@@ -1555,7 +1595,9 @@
           arcSuite:['M4 19Q31 -7 60 19L52 31Q32 16 12 31Z','M9 22Q31 3 55 22M20 10L25 23M41 10L37 23'],
           customSeating:['M9 11Q9 8 12 8H52Q55 8 55 11V21H9ZM12 21V24M52 21V24','M9 30H55M9 26V33M55 26V33M33 9V20'],
           smartSeating:['M4 5H34V18H14L8 23V18H4ZM10 10H27','M28 25Q28 22 31 22H54Q57 22 57 25V31H28ZM42 22V30M39 12H50V17M46 15L50 19L54 15'],
-          freeSeatingOutline:['M8 27C14 12 25 10 36 16Q43 20 49 11','M43 25L54 7L59 10L48 28L41 32ZM52 10L57 13']
+          freeSeatingOutline:['M8 27C14 12 25 10 36 16Q43 20 49 11','M43 25L54 7L59 10L48 28L41 32ZM52 10L57 13'],
+          sofaCnc:['M8 7H54M26 7V16L30 20V24L33 20L37 16V7M27 15H36','M7 29H55V33H7ZM16 27V29M45 27V29'],
+          sofaCapture:['M8 10H21L25 5H38L42 10H55V30H8ZM47 14H50','M39 20A7 7 0 1 1 25 20A7 7 0 1 1 39 20Z']
         };
         for(const d of paths[key])art.append(svg('path',{d}));
         return art;
@@ -1571,8 +1613,10 @@
         const controls=el('div','cad-sofa-action-grid');controls.append(...buttons);
         section.append(heading,controls);return section;
       }
-      const cnc=btn('sofaCnc',()=>openArcPackage(cnc,null,notice,null,'cnc'));cnc.prepend(icon('drawingView'));
-      seatingActions.append(actionGroup('sofaModels',[arcModel,curved]),actionGroup('sofaDesignTools',[sizing,smart,drawFree,manufacture,cnc]));
+      const cnc=btn('sofaCnc',()=>openArcPackage(cnc,null,notice,null,'cnc'));cnc.prepend(toolDiagram('sofaCnc'));
+      const capture=btn('sofaCapture',()=>photoTrace({trigger:capture,onInsert:()=>leaveCategory(true)}));
+      capture.setAttribute('aria-haspopup','dialog');capture.prepend(toolDiagram('sofaCapture'));
+      seatingActions.append(actionGroup('sofaModels',[arcModel,curved]),actionGroup('sofaDesignTools',[sizing,smart,drawFree,manufacture,cnc,capture]));
       for(const key of [...familyNames,'bergere','wardrobeCarcass']){
         const family=btn(key==='sofaAssembly'?'seatingQuick':key,()=>{
           if(category){lastFamily=family;family.focus({preventScroll:true});}else modal.close();
@@ -2110,8 +2154,8 @@
       const lockTrigger=trigger?.matches('button,select');
       if(lockTrigger)trigger.disabled=true;
       try{
-        const {openArc01}=await import(new URL('cad-arc01.mjs?v=521',scriptBase));
-        await openArc01({host:container,trigger,language:lang,saved,initialPanel,
+        const {openArc01}=await import(new URL('cad-arc01.mjs?v=522',scriptBase));
+        await openArc01({host:container,trigger,language:lang,saved,initialPanel,icon,
           base:new URL('workshop-models/MUATAZ-ARC-01/',scriptBase),
           allowed:()=>alive&&owner===epoch&&surface===container&&guard(),
           onEnter:page=>{source?.pause();arcPage=page;if(lockTrigger)trigger.disabled=false;},
@@ -6389,7 +6433,7 @@
         const importTools=el('div','cad-tools');
         for(const [label,id,input] of [['open','homeOpenProject',prj],['importDxf','homeImportDxf',dxf]]){
           const action=btn(label,()=>{if(beforeAction()){fileToken++;input.click();}});
-          action.dataset.cadAction=id;importTools.append(action);
+          action.dataset.cadAction=id;action.prepend(icon(id));importTools.append(action);
         }
         empty.append(importTools,actions);
       }
@@ -6472,7 +6516,10 @@
     function unload(e){if(alive&&guard()&&changed()){e.preventDefault();e.returnValue='';}}
     refreshScope();if(typeof adapter.subscribe==='function')unsubscribe=adapter.subscribe(refreshScope);
     root.addEventListener('beforeunload',unload);
-    return {dispose,updateLanguage,refreshScope,canLeave,stepBack,canDownloadExitCopy,downloadExitCopy,saveExitFile,hasUnsavedChanges:()=>!!(alive&&guard()&&changed())};
+    return {dispose,updateLanguage,refreshScope,canLeave,stepBack,requestArcLeave:next=>{
+      if(!alive||!guard()||!arcPage?.dirty())return false;
+      arcPage.requestLeave(next);return true;
+    },canDownloadExitCopy,downloadExitCopy,saveExitFile,hasUnsavedChanges:()=>!!(alive&&guard()&&changed())};
   }
   const scriptBase=document.currentScript?.src||document.baseURI;
   root.WFCadWorkspace=Object.freeze({mount});

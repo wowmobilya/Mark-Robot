@@ -281,6 +281,32 @@ body:has(.wf-cad.cad-expanded) :is(#bottomNav,.topbar,.top-bar) {visibility:hidd
 .wf-cad .cad-exit-actions button { min-block-size:44px; flex:1 1 9rem; }
 .wf-cad .cad-exit-actions button:focus-visible { outline:2px solid var(--cad-accent); outline-offset:2px; }
 
+.wf-cad dialog.cad-arc-exit-dialog {
+  inset:auto;left:calc(var(--arc-visible-left,0px) + var(--arc-visible-width,100vw)/2);
+  top:calc(var(--arc-visible-top,0px) + var(--arc-visible-height,100dvh)/2);
+  transform:translate(-50%,-50%);margin:0!important;
+  --arc-safe-x:max(12px,env(safe-area-inset-left),env(safe-area-inset-right));
+  --arc-safe-y:max(12px,env(safe-area-inset-top),env(safe-area-inset-bottom));
+  inline-size:min(26rem,calc(var(--arc-visible-width,100vw) - 2*var(--arc-safe-x)));
+  max-block-size:calc(var(--arc-visible-height,100dvh) - 2*var(--arc-safe-y));
+  padding:clamp(14px,3vw,24px);overscroll-behavior:contain;
+  border-color:var(--cad-window-edge,var(--cad-rule));background:var(--card,#fff);color:var(--text,var(--cad-ink));text-align:start;
+}
+.wf-cad .cad-arc-exit-head {display:grid;grid-template-columns:44px 1fr;align-items:center;gap:0 12px;margin-block-end:16px}
+.wf-cad .cad-arc-exit-head>.cad-icon {grid-row:span 2;width:44px;height:44px;padding:9px;border-radius:12px;background:var(--cad-selection);color:var(--cad-selection-ink)}
+.wf-cad .cad-arc-exit-head h3 {font-size:1.15rem;line-height:1.3}
+.wf-cad .cad-arc-exit-dialog .cad-arc-exit-project {margin:0;color:var(--muted,var(--cad-muted));font-size:.82rem}
+.wf-cad .cad-arc-exit-actions {display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.wf-cad .cad-arc-exit-actions button {min-block-size:44px;white-space:normal;gap:7px;justify-content:center;text-align:center;line-height:1.3}
+.wf-cad .cad-arc-exit-actions [data-arc-exit-action=save] {grid-column:1/-1}
+.wf-cad .cad-arc-exit-dialog [role=status] {margin:12px 0 0}
+.wf-cad .cad-arc-exit-dialog [role=status]:empty {display:none}
+.wf-cad .cad-arc-exit-dialog:dir(rtl) [data-arc-exit-action=discard] svg {transform:scaleX(-1)}
+@media (prefers-reduced-motion:no-preference) {
+  .wf-cad .cad-arc-exit-dialog[open] {animation:cad-arc-exit-in .14s ease-out}
+}
+@keyframes cad-arc-exit-in {from{opacity:0}to{opacity:1}}
+
 /* Drawing workspace: grouped tools and a dedicated inspector. */
 .wf-cad { max-width:none; background:#eef3f4; }
 .wf-cad .cad-head { gap:16px; padding:2px 2px 14px; border-bottom:1px solid var(--cad-rule); }
@@ -2268,7 +2294,15 @@ html[data-wf-motion="reduced"] .wf-cad > .cad-tool-morph { display: none; }
   margin-block:auto;
 }
 #page-cad.active .cad-empty:has(.cad-category-grid) .cad-welcome-brand {
-  --cad-welcome-logo:clamp(36px,7dvh,64px);
+  --cad-welcome-logo:clamp(60px,10.3dvh,100px);
+  gap:clamp(8px,2vw,18px);
+}
+#page-cad.active .cad-empty:has(.cad-category-grid) .cad-welcome-title {
+  font-size:clamp(1.6rem,4.6vw,2.9rem);
+}
+@media(orientation:landscape) and (max-height:500px) {
+  #page-cad.active .cad-empty:has(.cad-category-grid) .cad-welcome-brand {--cad-welcome-logo:clamp(48px,15dvh,68px)}
+  #page-cad.active .cad-empty:has(.cad-category-grid) .cad-welcome-title {font-size:clamp(1.55rem,7dvh,2.2rem)}
 }
 #page-cad.active .cad-empty:has(.cad-category-grid) > .cad-tools {
   display:flex;flex-wrap:nowrap;justify-content:center;gap:6px;
@@ -2408,14 +2442,29 @@ html[data-wf-motion="reduced"] .wf-cad > .cad-tool-morph { display: none; }
 #page-cad.active .wf-cad > .cad-arc01-workspace:has(.cad-arc-tool-pane) {
   box-sizing:border-box;block-size:100%;max-block-size:100%;overflow:hidden;
 }
-.wf-cad .cad-arc-model-field {position:relative;min-block-size:0;min-inline-size:0}
-.wf-cad .cad-arc-explode {
-  position:absolute;inset-block-end:.4rem;inset-inline-end:.4rem;max-inline-size:calc(100% - .8rem);
-  border:1px solid var(--cad-window-edge);border-radius:.7rem;background:var(--cad-window-surface,var(--card,#fff));
+.wf-cad .cad-arc-model-field {
+  display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0;min-width:0;
+  overflow:hidden;border:1px solid var(--cad-window-edge);border-radius:14px;background:var(--cad-window-surface,var(--card,#fff));
 }
-.wf-cad .cad-arc-explode summary {box-sizing:border-box;min-block-size:44px;padding:.6rem .85rem;cursor:pointer}
-.wf-cad .cad-arc-explode label {display:grid;grid-template-columns:1fr auto;align-items:center;gap:.2rem .75rem;padding:0 .75rem .25rem}
-.wf-cad .cad-arc-explode input {grid-column:1/-1;max-inline-size:100%;width:12rem;min-block-size:44px;margin:0;accent-color:var(--cad-accent)}
+.wf-cad .cad-arc-model-field > .cad-arc-stage-model {
+  border:0;border-radius:0;box-sizing:border-box;background:radial-gradient(ellipse at 45% 36%,var(--card,#fff),var(--cad-window-wash));
+}
+.wf-cad .cad-arc-view-rail {
+  display:grid;grid-template-columns:repeat(4,minmax(36px,1fr)) minmax(0,1.5fr);gap:3px;
+  padding:3px;align-items:center;border-block-start:1px solid var(--cad-window-edge);
+}
+.wf-cad .cad-arc-view-rail[hidden],.wf-cad .cad-arc-explode[hidden] {display:none!important}
+.wf-cad .cad-arc-view-action {min-block-size:44px;padding:0 .15rem;font-size:1.25rem;justify-content:center}
+.wf-cad .cad-arc-explode {display:block;min-inline-size:0}
+.wf-cad .cad-arc-view-rail:has(.cad-arc-explode[open]) {grid-template-columns:repeat(4,minmax(36px,1fr))}
+.wf-cad .cad-arc-explode[open] {grid-column:1/-1;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center}
+.wf-cad .cad-arc-explode summary {display:list-item;box-sizing:border-box;align-content:center;min-block-size:44px;padding:.2rem;text-align:center;cursor:pointer}
+.wf-cad .cad-arc-explode[open]>label {display:grid;grid-template-columns:auto minmax(0,1fr) auto;
+  gap:.5rem;align-items:center;margin:0;padding:0 .5rem;font-size:.84rem}
+.wf-cad .cad-arc-explode input {grid-row:1;grid-column:2;min-width:0;width:100%;min-block-size:40px;margin:0;accent-color:var(--cad-accent)}
+.wf-cad .cad-arc-model-field[data-arc-expanded] {position:fixed;z-index:2147483000;inset:0;box-sizing:border-box;
+  inline-size:100%;block-size:100dvh;max-inline-size:none;max-block-size:none;margin:0;padding:0;border:0;border-radius:0}
+.wf-cad .cad-arc-model-field[data-arc-expanded] .cad-arc-view-rail {padding-block-end:max(3px,env(safe-area-inset-bottom))}
 /* Compact sofa catalogue: the product image and the room preview share one row. */
 .cad-category-page[data-cad-category=sofa]>.cad-category-hero {
   grid-template-columns:minmax(0,1fr) minmax(0,1fr);justify-items:stretch;align-items:center;
@@ -2478,7 +2527,8 @@ html[data-wf-motion="reduced"] .wf-cad > .cad-tool-morph { display: none; }
 
 .wf-cad .cad-arc-raster {
   display:block;flex:none;inline-size:45px;block-size:25px;border-radius:5px;
-  background:var(--cad-window-wash) url("assets/cad-home/arc-details.webp") center calc(var(--cad-image-row)*12.5%) / 100% 900% no-repeat;
+  background: url("assets/cad-home/arc-details.webp") center calc(var(--cad-image-row)*12.5%) / 100% 900% no-repeat;
+  background-color:var(--cad-window-wash,transparent);
 }
 .wf-cad .cad-sofa-tool-diagram {
   display:block;flex:none;inline-size:45px;block-size:25px;padding:2px;box-sizing:border-box;
@@ -2486,3 +2536,103 @@ html[data-wf-motion="reduced"] .wf-cad > .cad-tool-morph { display: none; }
   fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;
 }
 .wf-cad .cad-arc-stage-list .cad-arc-raster {inline-size:36px;block-size:20px}
+
+.wf-cad .cad-photo-estimate-note {margin:0;padding:.5rem .75rem;background:var(--card,#fff);color:var(--text2,#405864);font-size:.875rem;line-height:1.45}
+
+/* vibrate-3, adapted to 1px thumbnail motion for Mark CAD.
+ * Source: https://animista.net/play/attention/vibrate/vibrate-3
+ * Copyright 2017 Ana Travas
+ *
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions are met:
+ *
+ * 1. Redistributions of source code must retain the above copyright notice,
+ *    this list of conditions and the following disclaimer.
+ * 2. Redistributions in binary form must reproduce the above copyright notice,
+ *    this list of conditions and the following disclaimer in the documentation
+ *    and/or other materials provided with the distribution.
+ *
+ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+ * AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+ * IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+ * ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE
+ * LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+ * CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+ * SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+ * INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+ * CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+ * ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+ * POSSIBILITY OF SUCH DAMAGE.
+ */
+@keyframes cad-sofa-vibrate-3 {
+  0%,100% {transform:translate(0,0)}
+  15%,65% {transform:translate(-1px,-1px)}
+  30%,80% {transform:translate(1px,1px)}
+  45% {transform:translate(1px,-1px)}
+  55% {transform:translate(-1px,1px)}
+}
+@media (prefers-reduced-motion:no-preference) {
+  html:not([data-wf-motion="reduced"]) .cad-category-page[data-cad-category="sofa"] .cad-sofa-action-grid button:is(:active,:focus-visible)>:is(.cad-arc-raster,.cad-sofa-tool-diagram) {
+    animation:cad-sofa-vibrate-3 180ms linear 1;
+  }
+}
+
+/* Sofa catalogue and manufacturing controls use the live application palette. */
+.wf-cad :is(.cad-category-page[data-cad-category="sofa"],.cad-arc01-workspace) {
+  --sofa-surface:var(--card,#fff);
+  --sofa-ink:var(--text,#243247);
+  --sofa-muted:var(--text2,#52647a);
+  --sofa-edge:var(--hairline,var(--border,#d4dfe3));
+  --sofa-wash:color-mix(in srgb,var(--cad-accent) 9%,var(--sofa-surface));
+}
+#page-cad.active .cad-category-page[data-cad-category="sofa"] .cad-sofa-action-grid button.cad-button {
+  border-color:var(--sofa-edge);border-radius:14px;color:var(--sofa-ink);
+  padding:8px;gap:7px;min-block-size:52px;line-height:1.38;text-wrap:pretty;
+}
+#page-cad.active .cad-category-page[data-cad-category="sofa"] .cad-sofa-action-grid [data-cad-action="arc01Model"] {
+  background:var(--sofa-wash);border-color:color-mix(in srgb,var(--cad-accent) 45%,var(--sofa-edge));
+}
+.cad-category-page[data-cad-category="sofa"] .cad-sofa-action-grid :is(.cad-arc-raster,.cad-sofa-tool-diagram) {
+  inline-size:42px;block-size:30px;border-radius:8px;background-color:var(--sofa-wash);
+}
+.cad-category-page[data-cad-category="sofa"] .cad-sofa-action-grid .cad-sofa-tool-diagram {padding:3px}
+.cad-category-page[data-cad-category="sofa"] .cad-sofa-actions h3 {
+  display:flex;align-items:center;gap:7px;color:var(--sofa-ink);
+}
+.cad-category-page[data-cad-category="sofa"] .cad-sofa-actions h3::before {
+  content:"";inline-size:3px;block-size:.9em;background:var(--cad-accent);border-radius:2px;flex:none;
+}
+.wf-cad .cad-arc01-workspace {color:var(--sofa-ink)}
+.wf-cad .cad-arc01-workspace :is(.cad-field>span,.cad-status) {color:var(--sofa-muted)}
+.wf-cad .cad-arc01-workspace .cad-field :where(select,input:not([type=checkbox],[type=range],[type=color])) {
+  color:var(--sofa-ink);background-color:var(--input,var(--sofa-surface));
+  border:1px solid var(--sofa-edge);border-radius:11px;min-block-size:44px;padding-inline:10px;
+}
+.wf-cad .cad-arc01-workspace .cad-field select {
+  cursor:pointer;font-weight:620;border-inline-start:3px solid var(--cad-accent);
+  background-color:var(--sofa-wash);
+}
+.wf-cad .cad-arc01-workspace .cad-field select option {background:var(--sofa-surface);color:var(--sofa-ink)}
+[data-theme="dark"] .wf-cad .cad-arc01-workspace :is(select,input) {color-scheme:dark}
+.wf-cad .cad-arc01-workspace :is(.cad-tools,.cad-arc-stage-list,.cad-arc-part-tools,header) button.cad-button:not(.cad-primary) {
+  color:var(--sofa-ink);background:var(--sofa-surface);border-color:var(--sofa-edge);
+  border-radius:11px;min-block-size:44px;
+}
+.wf-cad .cad-arc01-workspace :is(.cad-arc-stage-list,.cad-arc-part-tools) button.cad-button[aria-pressed=true] {
+  background:var(--cad-accent);color:var(--cad-on-accent);border-color:var(--cad-accent);
+}
+.wf-cad .cad-arc01-workspace .cad-arc-step-number {
+  padding:2px 5px;min-inline-size:1.5rem;background:var(--sofa-wash);color:var(--sofa-muted);border-radius:5px;
+}
+.wf-cad .cad-arc01-workspace [aria-pressed=true] .cad-arc-step-number {
+  background:var(--cad-on-accent);color:var(--cad-accent);
+}
+.wf-cad .cad-arc01-workspace :is(.cad-arc-fields,.cad-arc-part-tools) summary {
+  cursor:pointer;min-block-size:44px;align-content:center;font-weight:700;color:var(--sofa-ink);
+}
+@media (hover:hover) and (pointer:fine) {
+  #page-cad.active .cad-category-page[data-cad-category="sofa"] .cad-sofa-action-grid button.cad-button:hover,
+  .wf-cad .cad-arc01-workspace :is(.cad-arc-stage-list,.cad-arc-part-tools) button.cad-button:not([aria-pressed=true]):hover {
+    border-color:var(--cad-accent);background:var(--sofa-wash);
+  }
+}

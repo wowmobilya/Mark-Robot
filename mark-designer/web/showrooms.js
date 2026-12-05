@@ -94,7 +94,7 @@ async function openRoom(){
     const {loadShowroomMaps}=await import('./showroom-maps.mjs?v=512');
     const [source,texture]=await Promise.all([original,loadShowroomMaps(type,getTexture)]);
     if(token!==sequence)return;
-    const {furnishRoom}=await import('./showroom-geometry.mjs?v=512');
+    const {furnishRoom}=await import('./showroom-geometry.mjs?v=522');
     if(token!==sequence)return;
     const setLayout={selection:seatingSet.value};
     let bounds=viewer.getDimensions(),center=viewer.getBoundingBoxCenter();

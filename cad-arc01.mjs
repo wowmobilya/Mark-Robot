@@ -128,7 +128,7 @@ function openDownload({host,trigger,base,language,labels,allowed,make}){
   host.append(dialog);dialog.showModal();void start();
 }
 
-export async function openArc01({host,trigger,base,language,labels,allowed,saved,onEnter,onLeave,onHome,initialPanel}) {
+export async function openArc01({host,trigger,base,language,labels,allowed,saved,onEnter,onLeave,onHome,initialPanel,icon}) {
   async function read(path) {
     const response=await fetch(new URL(path,base),{signal:AbortSignal.timeout(10000)});
     if(!response.ok)throw Error('ARC-01 file unavailable');
@@ -191,27 +191,48 @@ export async function openArc01({host,trigger,base,language,labels,allowed,saved
     dispose(!home||!onHome);
     if(home)onHome?.();
   }
-  function requestExit(home){
+  function requestExit(home,after){
     if(!active()||workspace.querySelector('[data-arc-exit]'))return;
-    if(!stages.dirty?.()){finishExit(home);return;}
-    const dialog=make('dialog','cad-sheet-dialog'),heading=make('h3','',exitCopy[0]);
-    dialog.dataset.arcExit='';dialog.setAttribute('aria-label',exitCopy[0]);
-    const row=make('div','cad-tools'),feedback=make('p','cad-muted');feedback.setAttribute('role','status');
-    const [save,discard,stay]=exitCopy.slice(1,4).map((label,index)=>{
+    if(stages.leaveExpanded?.()&&!after)return;
+    if(!stages.dirty?.()){if(after){dispose(false);after();}else finishExit(home);return;}
+    const dialog=make('dialog','cad-exit-dialog cad-arc-exit-dialog'),heading=make('h3','',exitCopy[0]);
+    heading.id='cad-arc-exit-title';dialog.dataset.arcExit='';dialog.setAttribute('aria-labelledby',heading.id);
+    const projectName=make('p','cad-arc-exit-project',title.textContent),head=make('div','cad-arc-exit-head');
+    if(icon)head.append(icon('projectReview'));head.append(projectName,heading);
+    const row=make('div','cad-arc-exit-actions'),feedback=make('p','cad-muted');feedback.setAttribute('role','status');
+    const actionLabels=exitCopy.slice(1,4);
+    if(after)actionLabels[0]=({ar:'حفظ ومغادرة المشروع',en:'Save and leave project',tr:'Kaydet ve projeden çık',fr:'Enregistrer et quitter le projet',ru:'Сохранить и выйти из проекта'})[language]||'Save and leave project';
+    const [save,discard,stay]=actionLabels.map((label,index)=>{
       const b=make('button',index===0?'cad-button cad-primary':'cad-button',label);
-      b.type='button';row.append(b);return b;
+      b.type='button';b.dataset.arcExitAction=['save','discard','stay'][index];
+      if(icon)b.prepend(icon(['save','browseBack','sketcher'][index]));row.append(b);return b;
     });
-    dialog.append(heading,row,feedback);workspace.append(dialog);
+    dialog.append(head,row,feedback);workspace.append(dialog);
+    // Keep the prompt inside the visible viewport when a mobile keyboard resizes or pans it.
+    const visible=window.visualViewport;
+    function position(){
+      if(!visible)return;
+      for(const [key,value] of Object.entries({top:visible.offsetTop,left:visible.offsetLeft,width:visible.width,height:visible.height}))
+        dialog.style.setProperty('--arc-visible-'+key,value+'px');
+    }
+    position();visible?.addEventListener('resize',position);visible?.addEventListener('scroll',position);
+    function leave(toHome){
+      if(!active())return;
+      dialog.close();
+      if(after){dispose(false);after();}else finishExit(toHome);
+    }
     let busy=false;
     dialog.addEventListener('cancel',event=>{if(busy)event.preventDefault();});
-    dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+    dialog.addEventListener('close',()=>{
+      visible?.removeEventListener('resize',position);visible?.removeEventListener('scroll',position);dialog.remove();
+    },{once:true});
     stay.onclick=()=>dialog.close();
-    discard.onclick=()=>{dialog.close();finishExit(home);};
+    discard.onclick=()=>leave(home);
     save.onclick=async()=>{
       busy=true;save.disabled=discard.disabled=stay.disabled=true;
       try{
-        if(await stages.save?.()&&active()){dialog.close();finishExit(true);return;}
-      }finally{busy=false;save.disabled=discard.disabled=stay.disabled=false;}
+        if(active()&&await stages.save?.()&&active()){leave(true);return;}
+      }catch{ /* Keep the editable project open and show the localized retry message. */ }finally{busy=false;save.disabled=discard.disabled=stay.disabled=false;}
       feedback.textContent=exitCopy[4];
     };
     dialog.showModal();stay.focus();
@@ -331,7 +352,7 @@ export async function openArc01({host,trigger,base,language,labels,allowed,saved
     if(editorHost.querySelector('[data-arc-editor]')){nav.querySelector('[aria-pressed=true]').focus();return;}
     loadingModel=true;retryModel.hidden=true;
     try{
-      const {editArc01}=await import('./cad-arc01-project.mjs?v=521');
+      const {editArc01}=await import('./cad-arc01-project.mjs?v=522');
       if(active())await editArc01({workspace,base,model,stages,navigation,support,editorHost,dimensions,make,allowed:active,language,saved});
       if(initialPanel==='cnc'&&active()){
         const machining=workspace.querySelector('[data-arc-manufacturing]');
@@ -366,7 +387,7 @@ export async function openArc01({host,trigger,base,language,labels,allowed,saved
 
   support.append(packageStatus,retryModel,operations,reference,primaryFiles,status);
   workspace.append(header,dimensions,navigation,editorHost,support);
-  onEnter?.({requestBack,requestHome:()=>requestExit(true),dispose,dirty:()=>Boolean(stages.dirty?.())});
+  onEnter?.({requestBack,requestHome:()=>requestExit(true),requestLeave:next=>requestExit(false,next),dispose,dirty:()=>Boolean(stages.dirty?.())});
   host.dataset.arcWorkspaceActive='';host.append(workspace);
   title.focus({preventScroll:true});workspace.scrollIntoView({block:'start'});
   await editProject();
