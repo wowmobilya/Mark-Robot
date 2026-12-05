@@ -14,6 +14,12 @@ const gap=field('gap','الفراغ بين شريطين|Gap between straps|Şeri
 const stretch=field('stretch','الاستطالة المقاسة|Measured elongation|Ölçülen uzama|Allongement mesuré|Измеренное удлинение','%',8);
 const tail=field('tail','طرف التثبيت الواحد|Fixing tail at each end|Uç sabitleme payı|Retour de fixation par bout|Припуск на каждый конец','mm',40);
 const strips=(span,s,gap)=>Math.floor((span+gap)/(s+gap));
+function gridLength(v){
+  const across=strips(v.a,v.s,v.gap),along=strips(v.b,v.s,v.gap);
+  if(across<1||along<1)return NaN;
+  const cut=span=>span/(1+v.stretch/100)+2*v.tail;
+  return (across*cut(v.b)+along*cut(v.a))/1000;
+}
 const tool=(id,title,inputs,unit,solve)=>({id:'padding-'+id,title:label(title),inputs,unit,calculate(v){
   if(inputs.some(([k,,u])=>!Number.isFinite(v?.[k])||v[k]<0||(!v[k]&&!['stretch','tail','gap'].includes(k))||(u==='pcs'&&!Number.isSafeInteger(v[k]))))return NaN;
   const value=solve(v);return Number.isFinite(value)&&value>=0?value:NaN;
@@ -32,7 +38,7 @@ export const paddingTools=[
  tool('wrap','مساحة لف الحشوة حول الأوجه الأربعة|Four-face batting wrap area|Dört yüz elyaf sarım alanı|Surface de ouate pour quatre faces|Площадь обёртки четырёх граней',[a,b,h],'m²',v=>2*(v.a+v.h)*v.b/1e6),
  tool('strips','أشرطة في الفتحة الصافية|Straps in clear opening|Net açıklıkta şerit sayısı|Sangles dans la baie utile|Ленты в чистом проёме',[b,strap,gap],'pcs',v=>strips(v.b,v.s,v.gap)),
  tool('webcut','طول قص الشريط المشدود|Relaxed strap cut length|Gerdirilecek şerit kesimi|Longueur de coupe de sangle au repos|Длина ленты до натяжения',[a,stretch,tail],'mm',v=>v.a/(1+v.stretch/100)+2*v.tail),
- tool('grid','إجمالي أشرطة الشبكة المتعامدة|Cross-webbing cut total|Çapraz kolon toplamı|Longueur de sangles croisées|Общий метраж сетки лент',[a,b,strap,gap,stretch,tail],'m',v=>(strips(v.a,v.s,v.gap)*(v.b/(1+v.stretch/100)+2*v.tail)+strips(v.b,v.s,v.gap)*(v.a/(1+v.stretch/100)+2*v.tail))/1000),
+ tool('grid','إجمالي أشرطة الشبكة المتعامدة|Cross-webbing cut total|Çapraz kolon toplamı|Longueur de sangles croisées|Общий метраж сетки лент',[a,b,strap,gap,stretch,tail],'m',gridLength),
  tool('clips','عدد مشابك النوابض|Spring clip count|Yay klipsi adedi|Nombre de clips de ressort|Число креплений пружин',[n,field('ends','مشابك لكل نابض|Clips per spring|Yay başına klips|Clips par ressort|Креплений на пружину','pcs',2)],'pcs',v=>v.n*v.ends),
  tool('shipping','حجم الشحن بالأبعاد المغلفة|Packed shipping volume|Paketli sevkiyat hacmi|Volume du colis emballé|Объём упакованного груза',[a,b,h],'m³',v=>v.a*v.b*v.h/1e9),
  tool('cycle','وقت إنتاج الدفعة المتتابع|Sequential batch time|Ardışık parti süresi|Durée séquentielle du lot|Время последовательной обработки партии',[n,field('minutes','زمن الوحدة المقاس|Measured cycle time|Ölçülen çevrim süresi|Temps unitaire mesuré|Измеренное время на единицу','min',18)],'min',v=>v.n*v.minutes),

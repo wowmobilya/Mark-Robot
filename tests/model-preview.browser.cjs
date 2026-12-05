@@ -27,7 +27,7 @@ test("local GLB preview opens a chat file, measures it, changes lighting and cap
     }
     if(pathname==='/arc-download'){
       res.writeHead(200,{'content-type':'text/html'});
-      return res.end('<button id="launch">ARC</button><script type="module">import {openArc01} from "/cad-arc01.mjs"; const trigger=document.querySelector("button"); trigger.onclick=()=>openArc01({host:document.body,trigger,base:new URL("/workshop-models/MUATAZ-ARC-01/",location.href),allowed:()=>true,language:"en",labels:{package:"Download package",close:"Close",stages:"Stages",view:"3D"}});</script>');
+      return res.end('<meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/cad-workspace.css"><button id="launch">ARC</button><script type="module">import {openArc01} from "/cad-arc01.mjs"; const trigger=document.querySelector("button"); trigger.onclick=()=>openArc01({host:document.body,trigger,base:new URL("/workshop-models/MUATAZ-ARC-01/",location.href),allowed:()=>true,language:"en",labels:{package:"Download package",close:"Close",stages:"Stages",view:"3D"}});</script>');
     }
     const file = path.resolve(root,"."+pathname);
     if (!file.startsWith(root+path.sep) || !fs.existsSync(file)) {res.writeHead(404);return res.end();}

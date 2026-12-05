@@ -21,3 +21,10 @@ test('inspection records survive serialization with input and legacy project lim
  assert.throws(()=>normalizeRecords({other:'unknown'}));
  assert.throws(()=>normalizeRecords({brief:'a'.repeat(1501)}));
 });
+
+test('cross-webbing requires strips on both axes and includes each fixing tail',()=>{
+ const grid=groups.flat().find(tool=>tool.id==='padding-grid');
+ const inputs={a:200,b:100,s:50,gap:0,stretch:0,tail:10};
+ assert.equal(grid.calculate(inputs),0.92);
+ for(const axis of ['a','b'])assert.ok(Number.isNaN(grid.calculate({...inputs,[axis]:49})));
+});
