@@ -1,8 +1,9 @@
+import {arcSizes} from '../cad-arc01-sizes.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
-import {readAssembly,defaults,partDefaults,renderAssembly,validateProject,productionFile,productionIssues} from '../cad-arc01-project.mjs';
+import {readAssembly,defaults,partDefaults,renderAssembly,validateProject,productionFile,productionIssues,localProductionRequest} from '../cad-arc01-project.mjs';
 
 const root=new URL('../workshop-models/MUATAZ-ARC-01/',import.meta.url);
 const model=JSON.parse(readFileSync(new URL('data/manifest.json',root)));
@@ -59,15 +60,25 @@ test('engineering packages are scoped to verified widths and unmodified construc
 test('published checks match the exact manufacturing packages',()=>{
   const base=defaults(model);
   const reports=JSON.parse(readFileSync(new URL('production/verified-reports.json',root)));
-  for(const width of [2600,2675,2700,2800]){
-    const report=reports[width];
-    const file=productionFile({...base,dimensions:[width,780,1020]});
+  for(const {id,width,height,depth} of arcSizes){
+    const report=reports[id];
+    const file=productionFile({...base,dimensions:[width,height,depth]});
     assert.equal(createHash('sha256').update(readFileSync(new URL(file,root))).digest('hex'),report.sha256);
     assert.equal(report.dimensions_mm.width,width);
+    assert.equal(report.dimensions_mm.depth,depth);
+    assert.equal(report.dimensions_mm.height,height);
     assert.equal(report.geometric_check,'passed');
     assert.equal(report.bore_count,116);
     assert.equal(report.structural_parts_checked,31);
     assert.equal(report.contact_pairs,51);
   }
   assert.deepEqual(productionIssues({...base,dimensions:[2799,790,1010],edits:{W01:{}}}),['width','depth','height','parts']);
+});
+
+test('mobile request is limited to supported local design bounds',()=>{
+  const base=defaults(model);
+  assert.deepEqual(localProductionRequest({...base,dimensions:[2700,790,1030]}),
+    {format:'markcad-arc01-production-request',source:'P01',units:'mm',width:2700,depth:1030,height:790});
+  assert.equal(localProductionRequest({...base,dimensions:[2700,810,1030]}),null);
+  assert.equal(localProductionRequest({...base,edits:{W01:{}}}),null);
 });

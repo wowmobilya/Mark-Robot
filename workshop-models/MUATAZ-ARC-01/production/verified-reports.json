@@ -63,5 +63,39 @@
     "geometric_check": "passed",
     "physical_fit_and_load_test": "required",
     "sha256": "1cdd58e612535f93cc091325a194c00785548fbd865cc8348895eaf89cfa4e92"
+  },
+  "2600-D1000-H760": {
+    "source": "P01",
+    "variant": "P01-W2600-D1000-H760",
+    "dimensions_mm": {
+      "width": 2600,
+      "depth": 1000,
+      "height": 760,
+      "seat_height": 420
+    },
+    "structural_parts_checked": 31,
+    "bore_count": 116,
+    "contact_pairs": 51,
+    "placed_STEP_tolerance_mm": 0.03,
+    "geometric_check": "passed",
+    "physical_fit_and_load_test": "required",
+    "sha256": "ba58e3208d0e8c7ec59f34cc78062066e077465565decd539da70ba2ca26e091"
+  },
+  "2675-D1040-H800": {
+    "source": "P01",
+    "variant": "P01-W2675-D1040-H800",
+    "dimensions_mm": {
+      "width": 2675,
+      "depth": 1040,
+      "height": 800,
+      "seat_height": 460
+    },
+    "structural_parts_checked": 31,
+    "bore_count": 116,
+    "contact_pairs": 51,
+    "placed_STEP_tolerance_mm": 0.03,
+    "geometric_check": "passed",
+    "physical_fit_and_load_test": "required",
+    "sha256": "3c99d3559ac47756c641e410f09d489180d003c5e3e9c7cd330b06a53b098ece"
   }
 }

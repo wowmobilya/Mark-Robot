@@ -571,6 +571,15 @@
     ]
   };
   const releases={
+    '509':{
+      main:{
+        intro:['ARC 01 now has checked depth and height variants.','أضيفت مقاسات مفحوصة تغيّر عرض ARC 01 وعمقه وارتفاعه.','ARC 01 için genişlik, derinlik ve yükseklik varyantları eklendi.','ARC 01 propose des variantes vérifiées de largeur, profondeur et hauteur.','У ARC 01 появились проверенные варианты ширины, глубины и высоты.'],
+        entries:[
+          ['Matching fabrication and room preview','تصنيع ومعاينة للمقاس المطابق','Ölçüye uygun imalat ve oda görünümü','Fabrication et aperçu à la bonne taille','Комплект изготовления и вид в комнате'],
+          ['Download the checked packages for 2600 × 1000 × 760 mm and 2675 × 1040 × 800 mm, or save a request for the local CAD generator.','نزّل الحزم المفحوصة للمقاسين 2600 × 1000 × 760 و2675 × 1040 × 800 مم، أو احفظ طلبًا للمولّد المحلي.','2600 × 1000 × 760 ve 2675 × 1040 × 800 mm paketlerini indirin veya yerel üretici için istek kaydedin.','Téléchargez les dossiers vérifiés aux deux dimensions ou enregistrez une demande pour le générateur CAO local.','Скачайте проверенные комплекты в двух размерах или сохраните запрос для локального генератора CAD.']
+        ]
+      }
+    },
     '508':{
       main:{
         intro:['Preview the exact ARC 01 size before downloading workshop files.','عاين عرض ARC 01 المطابق لحزمة التصنيع قبل تنزيلها.','Atölye dosyalarını indirmeden önce doğru ARC 01 ölçüsünü görüntüleyin.','Visualisez la taille exacte d’ARC 01 avant de télécharger le dossier.','Просмотрите подходящий размер ARC 01 перед загрузкой файлов.'],

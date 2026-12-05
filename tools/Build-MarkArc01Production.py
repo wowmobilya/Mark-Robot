@@ -16,11 +16,25 @@ from zipfile import ZipFile, ZIP_DEFLATED
 root = Path(__file__).resolve().parents[1]
 archive = root / 'workshop-models/MUATAZ-ARC-01/MUATAZ-ARC-01-complete-package.zip'
 
-def parameterize(source, width):
+HEIGHT_PLACEMENT = """
+for part in P.values():
+ part['shape']=part['shape'].translate((0,0,Z_EXT))
+ x,y,z=part['origin'];part['origin']=(x,y,z+Z_EXT)
+ if 'flat_to_assembly_translation_mm' in part['extra']:
+  part['extra']['flat_to_assembly_translation_mm'][2]+=Z_EXT
+for entry in [*CUTS,*CONNECTIONS]:
+ if 'center_world_mm' in entry:entry['center_world_mm'][2]+=Z_EXT
+ if 'center_mm' in entry:entry['center_mm'][2]+=Z_EXT
+for seam in SEAMS:
+ for point in seam['points_mm']:point[2]=round(point[2]+Z_EXT,4)
+shell=shell.translate((0,0,Z_EXT))
+"""
+
+def parameterize(source,width,depth=1020,height=780):
     # Width is taken by the long rails and seat spans. The two side assemblies
     # move as units so stock gauges and bore diameters are preserved.
     source = source.replace('# Load-bearing rectangular timber frame.',
-        f'WIDTH={width}\nD=WIDTH-2700\ndef edge(x):return x+(D/2 if x>0 else -D/2)\ndef spread(x):return x*(2400+D)/2400\n# Load-bearing rectangular timber frame.', 1)
+        f'WIDTH={width}\nDEPTH={depth}\nHEIGHT={height}\nY_EXT=DEPTH-1020\nZ_EXT=HEIGHT-780\nD=WIDTH-2700\ndef edge(x):return x+(D/2 if x>0 else -D/2)\ndef spread(x):return x*(2400+D)/2400\ndef shift_front(y):return y-Y_EXT/2\ndef shift_rear(y):return y+Y_EXT/2\n# Load-bearing rectangular timber frame.', 1)
     updates = {
         'box(2400,65,150,':'box(2400+D,65,150,',
         'box(2200,60,45,':'box(2200+D,60,45,',
@@ -60,6 +74,48 @@ def parameterize(source, width):
         lambda value:'edge('+value[0]+')',line[0]),source)
     if n!=1:
         raise ValueError('Original bridge not found')
+    if depth!=1020:
+        corrections={
+            '(0,-387.5,160)':'(0,shift_front(-387.5),160)',
+            '(0,367.5,160)':'(0,shift_rear(367.5),160)',
+            '(x,367.5,447.5)':'(x,shift_rear(367.5),447.5)',
+            '(0,367.5,682.5)':'(0,shift_rear(367.5),682.5)',
+            ',367.5,':',shift_rear(367.5),',
+            ',-355,':',shift_front(-355),', ',335,':',shift_rear(335),',
+            'box(65,690,150':'box(65,690+Y_EXT,150',
+            'box(50,690,95':'box(50,690+Y_EXT,95',
+            '(x,-385,235)':'(x,shift_front(-385),235)',
+            '[x,-385,235]':'[x,shift_front(-385),235]',
+            '[755,455,18]':'[755+Y_EXT,455,18]',
+            'enumerate([-310,290])':'enumerate([shift_front(-310),shift_rear(290)])',
+            'mount_y=-370 if j==0 else 350':'mount_y=shift_front(-370) if j==0 else shift_rear(350)',
+            "foot=cq.Workplane('YZ').polyline(points)":"points=[(shift_front(y0) if j==0 else shift_rear(y0),z0) for y0,z0 in points]\n  foot=cq.Workplane('YZ').polyline(points)",
+            'box(80,800,3':'box(80,800+Y_EXT,3',
+            "'WEBBING_LONG_800x80'":"f'WEBBING_LONG_{800+Y_EXT}x80'",
+            "sy=1020/b":"sy=DEPTH/b",
+            "box(1090+D/2,740,190)":"box(1090+D/2,740+Y_EXT,190)",
+            "translate((x,235,585))":"translate((x,shift_rear(235),585))",
+            'translate((0,-402.5,170))':'translate((0,shift_front(-402.5),170))',
+            'box(2440+D,810,150)':'box(2440+D,810+Y_EXT,150)',
+            'box(2350+D,790,2,':'box(2350+D,790+Y_EXT,2,',
+            '[2350+D,790]':'[2350+D,790+Y_EXT]', '[2390+D,830]':'[2390+D,830+Y_EXT]',
+            'rect(2330+D,700)':'rect(2330+D,700+Y_EXT)', '[2330+D,700]':'[2330+D,700+Y_EXT]', '[2390+D,760]':'[2390+D,760+Y_EXT]',
+            '(0,-441,99)':'(0,shift_front(-441),99)', 'box(22,740,24)':'box(22,740+Y_EXT,24)',
+            '[1090+D/2,740,190]':'[1090+D/2,740+Y_EXT,190]',
+            "'depth':1020":"'depth':DEPTH",
+        }
+        for old,new in corrections.items():
+            if old not in source:
+                raise ValueError(f'Original depth feature missing: {old}')
+            source=source.replace(old,new)
+        source=re.sub(r'(?m)^rib_wire=.*$',lambda line:re.sub(r'(?<![\w.])(755|600|450|230|75|15)(?=,)',lambda x:f'({x[0]}+Y_EXT*{x[0]}/755)',line[0]),source)
+        source=re.sub(r'(?m)^bridge_wire=.*$',lambda line:re.sub(r',(\d+(?:\.\d+)?)(?=\))',lambda y:',shift_rear('+y[1]+')',line[0]),source)
+    if height!=780:
+        # Stock height changes at the feet. The rest of the stack translates.
+        source=source.replace("foot=cq.Workplane('YZ').polyline(points)", "points=[(y0,z0 if z0 else -Z_EXT) for y0,z0 in points]\n  foot=cq.Workplane('YZ').polyline(points)")
+        source=source.replace("'height_mm':85","'height_mm':85+Z_EXT")
+        source=source.replace("'height':780","'height':HEIGHT").replace("'seat_height':440","'seat_height':440+Z_EXT")
+        source=source.replace("print('GEOMETRY_READY'",HEIGHT_PLACEMENT+"\nprint('GEOMETRY_READY'",1)
     return source
 
 def cutting_drawings(work,model):
@@ -82,7 +138,6 @@ def cutting_drawings(work,model):
     (work/'drawings'/'index.html').write_text('<!doctype html><meta charset="utf-8"><title>ARC 01 workshop drawings</title><h1>ARC 01 workshop drawings</h1><p>Dimensions in millimetres. Use the STEP geometry and drilling schedules for machining coordinates.</p><ul>'+''.join(rows)+'</ul>',encoding='utf-8')
 
 def verify_machining(work,model):
-    import cadquery as cq
     import ezdxf
     holes=model['machining_holes']
     connections=model['connections']
@@ -117,7 +172,7 @@ def signatures(model):
 def contacts(verification):
     return {tuple(sorted(contact['parts'])) for contact in verification['geometric_face_contacts']}
 
-def compare_interface(model,verification,baseline,baseline_verification,width):
+def compare_interface(model,verification,baseline,baseline_verification,width,depth,height):
     prior=signatures(baseline)
     revised=signatures(model)
     if prior.keys()!=revised.keys() or any(abs(prior[key]-revised[key])>.03 for key in prior):
@@ -125,14 +180,19 @@ def compare_interface(model,verification,baseline,baseline_verification,width):
     if contacts(verification)!=contacts(baseline_verification):
         raise ValueError('Structural contact pairs changed')
     inspected=next(part for part in model['parts'] if part['part_id']=='U01')
-    for nominal,actual in zip((width,1020,630),inspected['dimensions_mm']):
+    for nominal,actual in zip((width,depth,630),inspected['dimensions_mm']):
         if abs(nominal-actual)>.03:
             raise ValueError('Incorrect exterior dimensions')
+    if abs(inspected['bounds_mm']['max'][2]-height)>.03 or abs(min(
+        part['bounds_mm']['min'][2] for part in model['parts'] if part['category']=='base'))>.03:
+        raise ValueError('Incorrect height or floor datum')
     return len(contacts(verification))
 
-def build(width,output):
-    if not isinstance(width,int) or not 2600<=width<=2800:
-        raise ValueError('Supported width is 2600–2800 mm at the original depth and height')
+def build(width,output,depth=1020,height=780):
+    if type(width) is not int or not 2600<=width<=2800:
+        raise ValueError('Supported width is 2600–2800 mm')
+    if type(depth) is not int or type(height) is not int or not 1000<=depth<=1040 or not 760<=height<=800:
+        raise ValueError('Supported depth is 1000–1040 mm and height is 760–800 mm')
     with archive.open('rb') as handle:
         if hashlib.file_digest(handle,'sha256').hexdigest()!='9f582261a04f80523fe9b5c394911e001c2b86e45d181aec893a8919565ae807':
             raise ValueError('The source package differs from the verified ARC 01 P01 bundle')
@@ -146,18 +206,18 @@ def build(width,output):
                 path.parent.mkdir(exist_ok=True)
                 source=package.read(f'MUATAZ-ARC-01/cad/{file}').decode()
                 if file=='source_builder.py':
-                    source=parameterize(source,width)
+                    source=parameterize(source,width,depth,height)
                 path.write_text(source,encoding='utf-8')
         subprocess.run([sys.executable,str(work/'cad'/'source_builder.py')],check=True,
                        env={**os.environ,'PYTHONUTF8':'1'})
         model=json.loads((work/'data'/'manifest.json').read_text(encoding='utf-8'))
         verification=json.loads((work/'data'/'structural_geometry_check.json').read_text(encoding='utf-8'))
-        if verification['status']!='passed' or model['nominal_dimensions_mm']['width']!=width:
+        if verification['status']!='passed' or any(model['nominal_dimensions_mm'][k]!=v for k,v in [('width',width),('depth',depth),('height',height)]):
             raise ValueError('Engineering checks failed')
-        contact_count=compare_interface(model,verification,baseline,baseline_verification,width)
+        contact_count=compare_interface(model,verification,baseline,baseline_verification,width,depth,height)
         cutting_drawings(work,model)
         verify_machining(work,model)
-        report={'source':'P01','variant':f'P01-W{width}','dimensions_mm':model['nominal_dimensions_mm'],
+        report={'source':'P01','variant':f'P01-W{width}'+(f'-D{depth}-H{height}' if (depth,height)!=(1020,780) else ''),'dimensions_mm':model['nominal_dimensions_mm'],
                 'structural_parts_checked':verification['structural_piece_count'],'bore_count':len(model['machining_holes']),'contact_pairs':contact_count,
                 'placed_STEP_tolerance_mm':verification['STEP_placed_bounds_tolerance_mm'],
                 'geometric_check':'passed','physical_fit_and_load_test':'required'}
@@ -177,7 +237,21 @@ def build(width,output):
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser()
-    parser.add_argument('--width',type=int,required=True,help='Whole millimetres, 2600–2800; fit checks run before packaging')
+    sizing=parser.add_mutually_exclusive_group(required=True)
+    sizing.add_argument('--width',type=int,help='Whole millimetres, 2600–2800; fit checks run before packaging')
+    sizing.add_argument('--request',type=Path,help='A dimension request saved by the Mark CAD phone editor')
+    parser.add_argument('--depth',type=int,default=1020)
+    parser.add_argument('--height',type=int,default=780)
     parser.add_argument('--output',type=Path,required=True)
     args=parser.parse_args()
-    build(args.width,args.output)
+    if args.request:
+        if args.request.stat().st_size>4096:
+            parser.error('Invalid production request size')
+        request=json.loads(args.request.read_text(encoding='utf-8'))
+        if not isinstance(request,dict) or request.get('format')!='markcad-arc01-production-request' or request.get('source')!='P01' or request.get('units')!='mm':
+            parser.error('Invalid ARC 01 production request')
+        if any(type(request.get(field)) is not int for field in ('width','depth','height')):
+            parser.error('Dimensions must be whole millimetres')
+        build(request['width'],args.output,request['depth'],request['height'])
+    else:
+        build(args.width,args.output,args.depth,args.height)

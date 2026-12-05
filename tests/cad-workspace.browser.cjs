@@ -4012,6 +4012,7 @@ test('ARC-01 presents the actual package stages and workshop checks on the phone
   const p=await fixture(t,{width:390,height:844,language:'ar',canvasRoute:true,drawerOpen:false});
   await p.route('https://cad.invalid/cad-arc01.mjs*',route=>route.fulfill({path:path.join(root,'cad-arc01.mjs'),contentType:'text/javascript'}));
   await p.route('https://cad.invalid/cad-arc01-project.mjs*',route=>route.fulfill({path:path.join(root,'cad-arc01-project.mjs'),contentType:'text/javascript'}));
+  await p.route('https://cad.invalid/cad-arc01-sizes.mjs*',route=>route.fulfill({path:path.join(root,'cad-arc01-sizes.mjs'),contentType:'text/javascript'}));
   await p.route('**/model-viewer-4.4.0/model-viewer.min.js',route=>route.fulfill({path:path.join(root,'mark-designer/web/vendor/model-viewer-4.4.0/model-viewer.min.js'),contentType:'text/javascript'}));
   await p.route('https://cad.invalid/workshop-models/MUATAZ-ARC-01/**',route=>{
     const name=new URL(route.request().url()).pathname.slice(1);
@@ -4058,6 +4059,12 @@ test('ARC-01 presents the actual package stages and workshop checks on the phone
   await production.locator('summary').click();
   const files=production.locator('[data-arc-production-download]');
   const widths=production.locator('[data-arc-production-width]');
+  await widths.selectOption('2675-D1040-H800');
+  assert.match(await files.getAttribute('href'),/W2675-D1040-H800[.]zip$/);
+  const combinedLink=production.locator('[data-arc-production-preview]');
+  assert.match(await combinedLink.getAttribute('href'),/width=2675&depth=1040&height=800$/);
+  assert.equal(await editor.locator('[data-arc-dimension=depth]').inputValue(),'1040');
+  assert.equal(await editor.locator('[data-arc-dimension=height]').inputValue(),'800');
   await widths.selectOption('2675');
   assert.match(await files.getAttribute('href'),/W2675[.]zip$/);
   const matchingPreview=production.locator('[data-arc-production-preview]');
@@ -4073,7 +4080,10 @@ test('ARC-01 presents the actual package stages and workshop checks on the phone
   assert.equal(await files.isHidden(),true);
   assert.equal(await report.isHidden(),true);
   assert.equal(await matchingPreview.isHidden(),true);
-  assert.match(await production.locator('ul').innerText(),/الارتفاع المطلوب لهذه الحزم 780 مم/);
+  const [requestFile]=await Promise.all([p.waitForEvent('download'),production.locator('[data-arc-production-request]').click()]);
+  const request=JSON.parse(await require('node:fs/promises').readFile(await requestFile.path(),'utf8'));
+  assert.deepEqual(request,{format:'markcad-arc01-production-request',source:'P01',units:'mm',width:2800,depth:1020,height:800});
+  assert.match(await production.locator('ul').innerText(),/الارتفاع المحدد غير مفحوص لهذا العرض/);
   await editor.locator('[data-arc-dimension=height]').fill('780');
   assert.equal(await files.isVisible(),true);
   await editor.locator('[data-arc-part]').selectOption('W01');

@@ -1,23 +1,34 @@
 export const projectFormat='markcad-arc01';
 const axes=['width','height','depth'];
-const originalWidth=2700;
-const productionWidths=[2600,2675,2800];
-const listedWidths=[...productionWidths,originalWidth].sort((a,b)=>a-b);
+import {arcSizes,findArcSize} from './cad-arc01-sizes.mjs?v=509';
+
+function projectSize(project){
+  const [width,height,depth]=project.dimensions;
+  return findArcSize(width,depth,height);
+}
 
 export function productionIssues(project){
   const [width,height,depth]=project.dimensions;
+  const family=arcSizes.filter(size=>size.width===width);
   const issues=[];
-  if(!listedWidths.includes(width))issues.push('width');
-  if(depth!==1020)issues.push('depth');
-  if(height!==780)issues.push('height');
+  if(!family.length)issues.push('width');
+  const candidates=family.length?family:arcSizes;
+  if(!candidates.some(size=>size.depth===depth))issues.push('depth');
+  if(!candidates.some(size=>size.height===height))issues.push('height');
+  if(!issues.length&&!projectSize(project))issues.push('combination');
   if(Object.keys(project.edits).length)issues.push('parts');
   return issues;
 }
 
 export function productionFile(project){
-  if(productionIssues(project).length)return null;
-  const width=project.dimensions[0];
-  return width===originalWidth?'MUATAZ-ARC-01-complete-package.zip':`production/MUATAZ-ARC-01-W${width}.zip`;
+  if(Object.keys(project.edits).length)return null;
+  return projectSize(project)?.archive??null;
+}
+export function localProductionRequest(project){
+  const [width,height,depth]=project.dimensions;
+  if(Object.keys(project.edits).length||![[width,2600,2800],[depth,1000,1040],[height,760,800]]
+    .every(([n,min,max])=>Number.isInteger(n)&&n>=min&&n<=max))return null;
+  return {format:'markcad-arc01-production-request',source:'P01',units:'mm',width,depth,height};
 }
 const finite=(n,min,max)=>Number.isFinite(n)&&n>=min&&n<=max;
 const triplet=(v,check)=>Array.isArray(v)&&v.length===3&&v.every(check);
@@ -129,7 +140,7 @@ export async function editArc01({dialog,base,model,stagePicker,figure,make,allow
   dialog.addEventListener('close',()=>{controller.abort();if(url)URL.revokeObjectURL(url);for(const old of retired)URL.revokeObjectURL(old);},{once:true});
   try{
     let reports;
-    const pendingReports=fetch(new URL('production/verified-reports.json?v=507',base),{signal:controller.signal})
+    const pendingReports=fetch(new URL('production/verified-reports.json?v=509',base),{signal:controller.signal})
       .then(response=>response.ok?response.json():{}).catch(()=>({}));
     const [assembly]=await Promise.all([
       fetch(new URL('preview/muataz-arc-01-project.glb',base),{signal:controller.signal}).then(r=>{
@@ -176,34 +187,46 @@ export async function editArc01({dialog,base,model,stagePicker,figure,make,allow
     const reset=make('button','cad-button',tr('استعادة القطعة الأصلية','Restore original part'));reset.type='button';
     actions.append(apply,save,reset);
     const manufacturing=make('details','cad-seating-stock');
-    manufacturing.append(make('summary','',tr('ملفات التصنيع حسب العرض','Manufacturing files by width')));
-    const preset=field(manufacturing,tr('عرض مفحوص (مم)','Verified width (mm)'),'select');
+    manufacturing.append(make('summary','',tr('ملفات التصنيع حسب المقاس','Manufacturing files by size')));
+    const preset=field(manufacturing,tr('مقاس مفحوص (عرض × عمق × ارتفاع)','Verified size (width × depth × height)'),'select');
     preset.dataset.arcProductionWidth='';
-    const initial=make('option','',tr('اختر العرض','Choose width'));initial.value='';preset.append(initial);
-    for(const width of listedWidths){
-      const option=make('option','',String(width));option.value=String(width);preset.append(option);
+    const initial=make('option','',tr('اختر المقاس','Choose size'));initial.value='';preset.append(initial);
+    for(const size of arcSizes){
+      const option=make('option','',`${size.width} × ${size.depth} × ${size.height} mm`);option.value=size.id;preset.append(option);
     }
     const manufacturingStatus=make('p','cad-muted');
     manufacturingStatus.setAttribute('role','status');
     const packageLink=make('a','cad-button',tr('تنزيل ملفات التصنيع المطابقة','Download matching manufacturing files'));
     packageLink.dataset.arcProductionDownload='';
+    const requestButton=make('button','cad-button',tr('حفظ طلب التوليد المحلي','Save local fabrication request'));
+    requestButton.type='button';requestButton.dataset.arcProductionRequest='';
+    requestButton.onclick=()=>{
+      if(!allowed())return;
+      try{read();}catch{return;}
+      const request=localProductionRequest(project);
+      if(!request)return;
+      const file=URL.createObjectURL(new Blob([JSON.stringify(request,null,2)],{type:'application/json'}));
+      const link=document.createElement('a');link.href=file;link.download='ARC-01-production-request.json';
+      dialog.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(file),30000);
+    };
     const modelLink=make('a','cad-button',tr('معاينة 3D للمقاس المطابق','View matching size in 3D'));
     modelLink.dataset.arcProductionPreview='';
     modelLink.addEventListener('click',event=>{if(!allowed()||!productionFile(project))event.preventDefault();});
 
     const reasons=make('ul','cad-muted');
     const report=make('dl','cad-sheet-settings');report.dataset.arcProductionReport='';
-    manufacturing.append(manufacturingStatus,reasons,report,modelLink,packageLink);
+    manufacturing.append(manufacturingStatus,reasons,report,modelLink,packageLink,requestButton);
     const issues={
       width:tr('هذا العرض غير منشور. اختر أحد الأعراض المفحوصة من القائمة.','Choose a published, verified width.'),
-      depth:tr('العمق المطلوب لهذه الحزم 1020 مم.','These packages require a depth of 1020 mm.'),
-      height:tr('الارتفاع المطلوب لهذه الحزم 780 مم.','These packages require a height of 780 mm.'),
+      depth:tr('العمق المحدد غير مفحوص لهذا العرض.','The selected depth is not verified for this width.'),
+      height:tr('الارتفاع المحدد غير مفحوص لهذا العرض.','The selected height is not verified for this width.'),
+      combination:tr('تركيبة الأبعاد الحالية غير منشورة. اختر مقاساً مفحوصاً من القائمة.','This combination is not published. Choose a verified size.'),
       parts:tr('توجد تعديلات على قطع المشروع. استعد القطع المعدّلة لتستعمل الحزمة المفحوصة.','Restore the edited parts to use a verified package.'),
       invalid:tr('أكمل القيم الصالحة في حقول المشروع لتحديد الحزمة المطابقة.','Enter valid project values to match the package.')
     };
     function showReport(){
       const [width,height,depth]=project.dimensions;
-      const data=reports?.[width];
+      const data=reports?.[projectSize(project)?.id];
       const verified=data?.geometric_check==='passed'&&data.dimensions_mm?.width===width&&
         data.dimensions_mm.height===height&&data.dimensions_mm.depth===depth;
       report.hidden=!verified;
@@ -220,8 +243,9 @@ export async function editArc01({dialog,base,model,stagePicker,figure,make,allow
       }
     }
     function updateProduction(){
-      let path,blocked;
-      try{read();blocked=productionIssues(project);path=productionFile(project);}catch{blocked=['invalid'];}
+      let path,blocked,request;
+      try{read();blocked=productionIssues(project);path=productionFile(project);request=localProductionRequest(project);}catch{blocked=['invalid'];}
+      requestButton.hidden=Boolean(path)||!request;
       packageLink.hidden=modelLink.hidden=!path;
       reasons.hidden=Boolean(path);
       reasons.replaceChildren(...blocked.map(key=>make('li','',issues[key])));
@@ -230,7 +254,12 @@ export async function editArc01({dialog,base,model,stagePicker,figure,make,allow
         packageLink.href=url.href;packageLink.download=url.pathname.split('/').at(-1);
         const view=new URL('../../mark-designer/web/model-preview.html',base);
         view.searchParams.set('example','arc01');
-        view.searchParams.set('width',String(project.dimensions[0]));
+        const size=projectSize(project);
+        view.searchParams.set('width',String(size.width));
+        if(size.depth!==1020||size.height!==780){
+          view.searchParams.set('depth',String(size.depth));
+          view.searchParams.set('height',String(size.height));
+        }
         modelLink.href=view.href;
         manufacturingStatus.textContent=tr('الحزمة تطابق المقاس الحالي. يلزم اختبار التركيب والحمولة على عينة.',
           'The package matches the current dimensions. Physical fit and load tests are still required.');
@@ -251,7 +280,10 @@ export async function editArc01({dialog,base,model,stagePicker,figure,make,allow
     });
     preset.onchange=()=>{
       if(!preset.value)return;
-      dims[0].value=preset.value;preset.value='';dirty=true;
+      const size=arcSizes.find(size=>size.id===preset.value);
+      if(!size)return;
+      dims[0].value=size.width;dims[1].value=size.height;dims[2].value=size.depth;
+      preset.value='';dirty=true;
       attempt(()=>{read();render();});
       updateProduction();
     };

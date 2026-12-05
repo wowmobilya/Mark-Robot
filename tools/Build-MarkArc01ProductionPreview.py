@@ -13,15 +13,18 @@ root=Path(__file__).resolve().parents[1]
 production=root/'workshop-models/MUATAZ-ARC-01/production'
 builder=root/'tools/Build-MarkArc01Ar.py'
 
-def build(width,blender):
-    source=production/f'MUATAZ-ARC-01-W{width}.zip'
+def build(width,blender,depth=1020,height=780):
+    combined=(depth,height)!=(1020,780)
+    identifier=f'{width}-D{depth}-H{height}' if combined else str(width)
+    stem=f'muataz-arc-01-w{identifier.lower()}'
+    source=production/f'MUATAZ-ARC-01-W{identifier}.zip'
     reports=json.loads((production/'verified-reports.json').read_text(encoding='utf-8'))
     with source.open('rb') as handle:
-        if hashlib.file_digest(handle,'sha256').hexdigest()!=reports[str(width)]['sha256']:
+        if hashlib.file_digest(handle,'sha256').hexdigest()!=reports[identifier]['sha256']:
             raise ValueError('Production archive checksum differs')
     with tempfile.TemporaryDirectory(prefix=f'mark-arc01-ar-{width}-') as folder, ZipFile(source) as bundle:
         model=json.loads(bundle.read('data/manifest.json'))
-        assert model['nominal_dimensions_mm']['width']==width
+        assert all(model['nominal_dimensions_mm'][key]==size for key,size in [('width',width),('depth',depth),('height',height)])
         stage=next(item for item in model['stages'] if item['id']=='06_finished')
         work=Path(folder)
         meshes=work/'verified-meshes.zip'
@@ -47,11 +50,13 @@ def build(width,blender):
             preview.writestr(prefix+'data/manifest.json',json.dumps(model,ensure_ascii=False))
             preview.writestr(prefix+'PACKAGE_CONTENTS.json',json.dumps({'files':checks}))
         subprocess.run([str(blender),'-b','--factory-startup','--python-exit-code','2','--python',str(builder),
-                        '--',str(meshes),str(production/'preview'),f'muataz-arc-01-w{width}'],check=True)
+                        '--',str(meshes),str(production/'preview'),stem],check=True)
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser()
     parser.add_argument('--width',type=int,choices=[2600,2675,2800],required=True)
+    parser.add_argument('--depth',type=int,default=1020)
+    parser.add_argument('--height',type=int,default=780)
     parser.add_argument('--blender',type=Path,required=True)
     args=parser.parse_args()
-    build(args.width,args.blender)
+    build(args.width,args.blender,args.depth,args.height)

@@ -1,3 +1,4 @@
+import {findArcSize} from '../../cad-arc01-sizes.mjs?v=509';
 import {cameraRoom} from './camera-room.mjs?v=503';
 import {modelColors} from './model-colors.mjs';
 import {workshopRendering} from './model-workshop-render.mjs';
@@ -17,12 +18,10 @@ const presets = {
 const arcQuery = new URLSearchParams(location.search);
 const arcSample = arcQuery.get('example') === 'arc01';
 const arcWidth = arcQuery.get('width');
-const arcVariant = ['2600','2675','2800'].includes(arcWidth);
+const arcSize = findArcSize(Number(arcWidth??2700),Number(arcQuery.get('depth')??1020),Number(arcQuery.get('height')??780));
+const arcVariant = arcSize && !arcSize.original;
 const arcBase = new URL('../../workshop-models/MUATAZ-ARC-01/',location.href);
-const arcAsset = suffix => {
-  const path=arcVariant?'production/preview/muataz-arc-01-w'+arcWidth:'preview/muataz-arc-01';
-  return new URL(path+'.'+suffix+'?v='+(arcVariant?'508':'502'),arcBase).href;
-};
+const arcAsset = suffix => new URL(arcSize.model+'.'+suffix+'?v='+(arcVariant?'509':'502'),arcBase).href;
 const linenSample = new URLSearchParams(location.search).get('example') === 'linen';
 const samplePath = linenSample ? './examples/linen-sofa' : './examples/studio-sofa';
 let version = 0, current, loading, library, localChoice = false, captureJob;
@@ -305,7 +304,7 @@ function modelReady(item) {
   get('arc-browser').hidden = !item.arc || !window.MarkDeviceFiles;
   if(item.arc&&arcVariant){
     const external=new URL(get('arc-browser').href);
-    external.searchParams.set('width',arcWidth);
+    for(const key of ['width','depth','height'])external.searchParams.set(key,arcSize[key]);
     get('arc-browser').href=external.href;
   }
   if(item.arc&&!arcVariant)showStill(new URL('renders/01_hero_front.png',arcBase).href);
@@ -338,7 +337,7 @@ async function openFile(fileOrPromise, sample = false, editedFinish = false, arc
       element.setAttribute('ios-src',arcAsset('usdz'));
     }
     const url = arc ? arcAsset('glb') : URL.createObjectURL(file);
-    const item = {editedFinish,element,url,file,sample,arc,name:arc?('MUATAZ ARC 01'+(arcVariant?' · '+arcWidth+' mm':'')):sample ? (linenSample ? 'كنبة الكتان · كتالوج ضوء النهار' : 'كنبة الاستوديو') : file.name};
+    const item = {editedFinish,element,url,file,sample,arc,name:arc?('MUATAZ ARC 01'+(arcVariant?' · '+arcSize.width+' mm':'')):sample ? (linenSample ? 'كنبة الكتان · كتالوج ضوء النهار' : 'كنبة الاستوديو') : file.name};
     loading = item;
     element.style.opacity = '0'; element.setAttribute('inert','');
     element.addEventListener('load', () => modelReady(item), {once:true});
@@ -376,7 +375,7 @@ function openSample() {
   openFile(file, true);
 }
 function openArc(){
-  if(arcWidth!==null&&arcWidth!=='2700'&&!arcVariant){notice('لا توجد معاينة تصنيع لهذا العرض.');return;}
+  if(!arcSize){notice('لا توجد معاينة تصنيع لهذه الأبعاد.');return;}
   localChoice = true;
   const file=fetch(arcAsset('glb')).then(async response=>{
     if(!response.ok)throw Error('تعذّر فتح موديل ARC 01.');
