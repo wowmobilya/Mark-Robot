@@ -37,7 +37,7 @@
       const recorded=writeGuard({key,at:now()});
       // If a persistent loop guard is unavailable, leave the choice to the user.
       if(!manual&&!recorded){automaticSuppressed=true;onChange(status());return false;}
-      reloaded=true;onChange(status());reload();return true;
+      reloaded=true;onChange(status());reload(manual);return true;
     }
     return {changed,status,attempt,dismiss(){dismissed=true;onChange(status());},reveal(){dismissed=false;onChange(status());}};
   }
@@ -129,15 +129,14 @@
   const banner=document.createElement('aside');banner.id='wfAppUpdate';banner.hidden=true;banner.setAttribute('role','status');banner.setAttribute('aria-live','polite');
   const content=document.createElement('div'),title=document.createElement('strong'),detail=document.createElement('p'),actions=document.createElement('div'),refreshButton=document.createElement('button'),laterButton=document.createElement('button');
   const avatar=document.createElement('div'),face=document.createElement('img');
-  avatar.className='wf-app-update-avatar';avatar.setAttribute('aria-hidden','true');face.alt='';const portraitURL=new URL('assets/mark-update-',script?.src||document.baseURI).href;avatar.append(face);
-  let motionCleanup,motionGeneration=0,nativeUpdateOpen=document.documentElement.hasAttribute?.('data-mark-native-update-open')===true;
+  avatar.className='wf-app-update-avatar';avatar.setAttribute('aria-hidden','true');face.alt='';avatar.append(face);
+  const portraitURL=new URL('assets/mark-update-',script?.src||document.baseURI).href;
+  let manualCheck=false;
+  let nativeUpdateOpen=document.documentElement.hasAttribute?.('data-mark-native-update-open')===true;
   const progress=document.createElement('progress'),progressCaption=document.createElement('small');
   progress.className='wf-app-update-progress';progressCaption.className='wf-app-update-count';
   progressCaption.setAttribute('aria-live','off');
-  const progressDots=document.createElement('div');
-  progressDots.className='wf-startup-dots';progressDots.hidden=true;progressDots.setAttribute('aria-hidden','true');
-  for(let i=0;i<4;i++)progressDots.append(document.createElement('span'));
-  content.className='wf-app-update-copy';actions.className='wf-app-update-actions';refreshButton.type=laterButton.type='button';refreshButton.className='wf-app-update-refresh';laterButton.className='wf-app-update-later';content.append(title,detail,progress,progressCaption,progressDots);actions.append(refreshButton,laterButton);banner.append(avatar,content,actions);document.body.append(banner);
+  content.className='wf-app-update-copy';actions.className='wf-app-update-actions';refreshButton.type=laterButton.type='button';refreshButton.className='wf-app-update-refresh';laterButton.className='wf-app-update-later';content.append(title,detail,progress,progressCaption);actions.append(refreshButton,laterButton);banner.append(avatar,content,actions);document.body.append(banner);
   function chatInboxIdle(){
     // A native-rendered inbox owns its search and keyboard outside the WebView.
     if(nativeUpdateOpen||document.hasFocus?.()===false||navigator.onLine===false||
@@ -182,54 +181,85 @@
     return !!account&&account.status==='active'&&account.role!=='owner'&&!document.querySelector('#page-dashboard.active');
   }
   function setLabel(node,value){if(node.textContent!==value)node.textContent=value;}
-  function updateMotion(){
-    const generation=++motionGeneration;
-    motionCleanup?.();motionCleanup=null;
-    if(banner.hidden||!window.IntersectionObserver||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches||
-      document.documentElement.dataset.wfMotion==='reduced')return;
-    const url=new URL('cad-home-motion.mjs?v=438',script?.src||document.baseURI);
-    import(url.href).then(({mountCadHomeMotion})=>{
-      if(generation===motionGeneration&&!banner.hidden)motionCleanup=mountCadHomeMotion(face);
-    }).catch(()=>{});
-  }
   function render(update=coordinator.status()){
     const text=language(),pendingInstall=!update.available&&(installing||installFailed);
-    const packageOffer=!update.available&&!pendingInstall&&offerPackage();
+    const checking=manualCheck&&!update.available&&!installing;
+    const packageOffer=!update.available&&!pendingInstall&&!checking&&offerPackage();
     const packageBlock=packageOffer?blocking(safety()):'';
     const packageAction=packageLabel[document.documentElement.lang]||packageLabel.en;
-    const available=update.available||pendingInstall||packageOffer,dismissed=packageOffer?packageDismissed:update.available?update.dismissed:installDismissed;
+    const available=update.available||pendingInstall||checking||packageOffer,dismissed=packageOffer?packageDismissed:update.available?update.dismissed:installDismissed;
     const [filesChecked,activating]=progressCopy[document.documentElement.lang]||progressCopy.en;
     const staging=pendingInstall&&installing,finishing=staging&&['installed','activating'].includes(installingWorker?.state);
-    progressDots.hidden=!staging;
-    progress.hidden=!staging||!fileProgress||finishing;progressCaption.hidden=progress.hidden;
-    if(!progress.hidden){
+    const counted=staging&&!finishing&&fileProgress;
+    const phase=checking?'checking':finishing?'activating':staging?'installing':'idle';
+    banner.dataset.phase=phase;
+    progress.hidden=phase==='idle';progressCaption.hidden=!counted;
+    if(counted){
       progress.max=fileProgress.total;progress.value=fileProgress.checked;progress.setAttribute('aria-label',filesChecked);
       setLabel(progressCaption,filesChecked+' · \u2066'+fileProgress.checked+' / '+fileProgress.total+'\u2069');
+    }else{
+      progress.removeAttribute('value');
+      progress.setAttribute('aria-label',checking?text.checking:finishing?activating:text.preparing);
     }
-    setLabel(title,pendingInstall?(installFailed?text.installFailed:finishing?activating:text.preparing):text.title);setLabel(detail,pendingInstall?'':(text[packageBlock||update.reason]||text.ready));setLabel(refreshButton,packageOffer?packageAction:pendingInstall&&installFailed?text.check:text.refresh);setLabel(laterButton,text.later);
-    const wasHidden=banner.hidden,priorState=banner.dataset.state;
+    setLabel(title,checking?text.checking:pendingInstall?(installFailed?text.installFailed:finishing?activating:text.preparing):text.title);
+    setLabel(detail,pendingInstall||checking?'':(text[packageBlock||update.reason]||text.ready));
+    setLabel(refreshButton,packageOffer?packageAction:pendingInstall&&installFailed?text.check:text.refresh);setLabel(laterButton,text.later);
     const nativeOwnsWindow=androidHost&&(nativeUpdateOpen||document.hasFocus?.()===false);
-    refreshButton.disabled=packageOffer?!!packageBlock:pendingInstall?(installing||navigator.onLine===false):!update.canReload;
+    refreshButton.disabled=checking?true:packageOffer?!!packageBlock:pendingInstall?(installing||navigator.onLine===false):!update.canReload;
     const waitForChatInbox=update.available?update.waitForChatInbox:pendingInstall&&phoneChat()&&!chatInboxIdle();
     banner.hidden=!available||dismissed||update.reloaded||nativeOwnsWindow||waitForChatInbox||!!update.chatInbox&&update.canAutoReload;
     banner.dataset.state=installing&&!update.available?'installing':pendingInstall&&installFailed||refreshButton.disabled?'blocked':'ready';
     const expressionURL=portraitURL+banner.dataset.state+'.svg';
     if(available&&face.src!==expressionURL)face.src=expressionURL;
-    if(wasHidden!==banner.hidden||priorState!==banner.dataset.state)updateMotion();
     if(versionLabel)setLabel(versionLabel,text.version+' '+release);
     if(checkButton&&!checkButton.disabled)setLabel(checkButton,text.check);
     const ticking=update.available&&!update.dismissed&&!update.reloaded&&!suspended&&document.visibilityState==='visible';
     if(ticking&&!tickTimer)tickTimer=setInterval(()=>{render();scheduleAuto();},1000);
     if(!ticking){clearInterval(tickTimer);tickTimer=0;}
   }
-  const coordinator=createCoordinator({bootController:navigator.serviceWorker?.controller,release,getSafety:safety,readGuard,writeGuard,reload:()=>{
+  // One history entry, one manual reload. Never store form values, conversation IDs or credentials.
+  const returnKey='wfManualUpdateView';
+  function accountScope(){
+    const access=window.WFAccountAccess,snap=access?.service?.getSnapshot?.();
+    if(!snap)return null;
+    if(!snap.currentAccount?.id)return snap.configured===false&&!access.isRemote?.()?'local-unconfigured':null;
+    return JSON.stringify([access.isRemote?.()?'remote':'local',snap.workspaceId||'',snap.currentAccount.id]);
+  }
+  const tabKey=button=>button?.id?.match(/^wf-settings-tab-([a-z0-9-]+)$/)?.[1]||
+    button?.getAttribute('onclick')?.match(/^switchTab\('([a-z0-9-]+)'\);?$/)?.[1]||'';
+  function rememberView(){
+    try{
+      const route=activeRoute(),scope=accountScope();
+      if(!scope||!window.WFAccountAccess.canRoute(route)||!document.getElementById('page-'+route))return;
+      const tab=route==='settings'?tabKey(document.querySelector('#page-settings .tab-btn.active')):'';
+      history.replaceState({...history.state,[returnKey]:{route,tab,scope,hash:location.hash,at:Date.now()}},'');
+    }catch(_){}
+  }
+  function takeReturnView(){
+    try{
+      const marker=history.state?.[returnKey];if(!marker)return null;
+      const clean={...history.state};delete clean[returnKey];history.replaceState(clean,'');
+      if(marker.hash!==location.hash||Date.now()-marker.at<0||Date.now()-marker.at>120000)return null;
+      if(!accountScope()||marker.scope!==accountScope()||!window.WFAccountAccess.canRoute(marker.route))return {route:'dashboard'};
+      if(!document.getElementById('page-'+marker.route))return null;
+      return {route:marker.route,tab:marker.tab};
+    }catch(_){return null;}
+  }
+  function restoreSettings(tab){
+    if(!tab||activeRoute()!=='settings'||!window.WFAccountAccess?.canRoute('settings'))return;
+    const button=[...document.querySelectorAll('#page-settings .tab-btn')].find(b=>tabKey(b)===tab);
+    if(button&&!button.disabled&&button.getClientRects().length&&!button.closest('[hidden],[inert],[aria-hidden="true"]')&&
+      (!button.dataset.wfPermission||window.WFAccountAccess.can(button.dataset.wfPermission)))button.click();
+  }
+  const coordinator=createCoordinator({bootController:navigator.serviceWorker?.controller,release,getSafety:safety,readGuard,writeGuard,reload:manual=>{
+    const reload=()=>{if(manual)rememberView();location.reload();};
     window.WFStartupCover?.show?.();
     // Commit a chat reload in the same turn as its final idle check.
-    if(phoneChat()){location.reload();return;}
+    if(phoneChat()){reload();return;}
     // Let the current document paint the cover before starting navigation.
-    if(!window.WFStartupCover?.show){location.reload();return;}
+    if(!window.WFStartupCover?.show){reload();return;}
     let navigating=false;
-    const navigate=()=>{if(!navigating){navigating=true;location.reload();}};
+    const navigate=()=>{if(!navigating){navigating=true;reload();}};
     setTimeout(navigate,160);
     requestAnimationFrame(()=>requestAnimationFrame(navigate));
   },onChange:render});
@@ -250,7 +280,7 @@
     if(!versionLabel){versionLabel=document.createElement('span');about.append(versionLabel);}
     versionLabel.removeAttribute('data-wf-ui');versionLabel.removeAttribute('data-i18n');versionLabel.id='wfAppRelease';versionLabel.classList.add('wf-app-release');
     checkButton=document.createElement('button');checkButton.id='wfCheckAppUpdates';checkButton.type='button';checkButton.className='wf-app-check-updates';about.append(checkButton);
-    checkButton.addEventListener('click',async()=>{checkButton.disabled=true;checkButton.textContent=language().checking;const ok=await check(true);revealUpdate();checkButton.disabled=false;checkButton.textContent=ok?language().checked:language().failed;setTimeout(()=>{if(checkButton&&!checkButton.disabled)checkButton.textContent=language().check;},4000);});
+    checkButton.addEventListener('click',async()=>{checkButton.disabled=true;checkButton.textContent=language().checking;const ok=await checkFromUser();checkButton.disabled=false;checkButton.textContent=ok?language().checked:language().failed;setTimeout(()=>{if(checkButton&&!checkButton.disabled)checkButton.textContent=language().check;},4000);});
   }
   async function register(){
     if(registration)return registration;if(registering)return registering;
@@ -264,9 +294,14 @@
     return registering;
   }
   const check=createChecker({registration:register,visible:()=>document.visibilityState==='visible',online:()=>navigator.onLine!==false});
+  async function checkFromUser(){
+    if(manualCheck)return false;
+    manualCheck=true;revealUpdate();render();
+    try{return await check(true);}finally{manualCheck=false;render();}
+  }
   function observeInstalling(worker){
     if(!navigator.serviceWorker?.controller||!worker||worker===installingWorker)return;
-    fileProgress=null;installingWorker=worker;installing=true;installFailed=false;installDismissed=false;render();
+    fileProgress=null;installingWorker=worker;installing=true;installFailed=false;if(!manualCheck)installDismissed=false;render();
     const changed=()=>{
       if(worker!==installingWorker)return;
       if(worker.state==='redundant'){installing=false;installFailed=true;installingWorker=null;render();return;}
@@ -274,6 +309,7 @@
       if(worker.state==='activated'){installing=false;installFailed=false;installingWorker=null;inspectController();render();}
     };
     worker.addEventListener('statechange',changed);changed();
+    if(worker.state==='installing')try{worker.postMessage?.({type:'wf-shell-progress-request'});}catch{}
   }
   function inspectController(){
     const controller=navigator.serviceWorker?.controller;
@@ -312,7 +348,7 @@
   const savedInvoice=(_result,before)=>{const invoices=state().invoices||[];if(invoices.length!==before.length||invoices.some((invoice,index)=>invoice!==before[index]))drafts.clean(document.getElementById('page-create-invoice'));};savedInvoice.before=()=>[...(state().invoices||[])];wrap('saveInvoice',savedInvoice);
   const savedPayment=(_result,before)=>{const payments=state().payments||[];if(payments.length!==before.length||payments.some((payment,index)=>payment!==before[index]))drafts.clean(document.getElementById('page-payment-management'));};savedPayment.before=()=>[...(state().payments||[])];wrap('addPaymentToInv',savedPayment);
   refreshButton.addEventListener('click',()=>{
-    if(!coordinator.status().available&&installFailed&&!installing){check(true);return;}
+    if(!coordinator.status().available&&installFailed&&!installing){void checkFromUser();return;}
     if(!coordinator.status().available&&!installing&&!installFailed&&offerPackage()&&!blocking(safety())){
       // Legacy WebView hands a gesture on this official Pages origin to Android's browser.
       location.assign('https://wowmobilya.github.io/Mark-Robot/android-updates/releases/mark-robot-37.apk');
@@ -343,7 +379,7 @@
     render();
   }).observe(document.documentElement,{attributes:true,attributeFilter:['lang','data-wf-account-state']});
   new MutationObserver(records=>{for(const {target} of records)if((target.id==='stab-app-identity'||target.id==='stab-product-categories')&&target.getAttribute('aria-busy')!=='true')drafts.settled(target);}).observe(document.body,{subtree:true,attributes:true,attributeFilter:['aria-busy']});
-  window.WFAppUpdates={release,getSafety:safety,check:()=>suspended?Promise.resolve(false):check(),status:()=>coordinator.status(),reveal:revealUpdate,refresh:()=>coordinator.attempt(true),markClean:root=>drafts.clean(typeof root==='string'?document.querySelector(root):root),registerGuard:(name,guard)=>{if(typeof guard==='function')guards.set(name,guard);return()=>guards.delete(name);}};
+  window.WFAppUpdates={release,takeReturnView,restoreSettings,getSafety:safety,check:()=>suspended?Promise.resolve(false):check(),status:()=>coordinator.status(),reveal:revealUpdate,refresh:()=>coordinator.attempt(true),markClean:root=>drafts.clean(typeof root==='string'?document.querySelector(root):root),registerGuard:(name,guard)=>{if(typeof guard==='function')guards.set(name,guard);return()=>guards.delete(name);}};
   aboutVersion();render();
   function start(){ready=true;register().then(()=>{render();scheduleAuto();clearTimeout(checkTimer);if(!suspended&&document.visibilityState==='visible')checkTimer=setTimeout(checkVisible,checkInterval());});}
   if(document.readyState==='complete')start();else window.addEventListener('load',start,{once:true});

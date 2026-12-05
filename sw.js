@@ -1,6 +1,6 @@
 importScripts('./install-identity.js?v=282');
 importScripts('./modules/platform/push/wow-push-sw.js?v=283');
-const CACHE_NAME = 'wow-furniture-v518-cloud';
+const CACHE_NAME = 'wow-furniture-v519-cloud';
 const urlsToCache = [
   './mark-section-motion.css?v=487',
   './assets/mark-section/cad.webp', './assets/mark-section/designer.webp', './assets/mark-section/chat.webp',
@@ -356,7 +356,7 @@ const urlsToCache = [
   './mark-designer/web/step-browser.js', './mark-designer/web/step-browser.js?v=350',
   './mark-designer/web/styles.css', './mark-designer/web/styles.css?v=463',
   './mark-designer/web/trace.js', './cad-assembly-video.mjs?v=426', './mark-designer/web/trace-source.mjs?v=405', './mark-designer/web/photo-cad-profile.js?v=405',
-  './cad-workspace.css?v=518', './cad-photo-ui.css?v=441',
+  './modules/files/model-attachments.js?v=397', './cad-workspace.css?v=495', './cad-workspace.css?v=518', './cad-photo-ui.css?v=441',
   './mark-help.css?v=270',
   './mark-help-entry.css?v=270',
   './robot-face.js?v=487',
@@ -455,10 +455,10 @@ const urlsToCache = [
   './robot-report.css?v=453',
   './developer-profile.js?v=487',
   './developer-profile.css?v=487',
-  './app-updates.js?v=518', './release-notes-browser.js?v=518', './release-notes-browser.js?v=495',
-  './app-updates.css?v=439',
+  './app-updates.js?v=519', './release-notes-browser.js?v=519', './release-notes-browser.js?v=495',
+  './app-updates.css?v=519',
   './release-notes.js?v=442', './release-notes.js?v=444', './release-notes.js?v=445', './release-notes.js?v=446', './release-notes.js?v=447', './release-notes.js?v=448', './release-notes.js?v=449', './release-notes.js?v=450', './release-notes.js?v=451', './release-notes.js?v=452', './release-notes.js?v=453', './release-notes.js?v=454', './release-notes.js?v=455',
-  './release-notes.css?v=317',
+  './release-notes.css?v=519',
   './assets/robot-identity/ar.mp3?v=3',
   './assets/robot-identity/ar-EG.mp3?v=1',
   './assets/robot-identity/tr.mp3?v=2',
@@ -612,6 +612,12 @@ async function wfLoadGalleryMusic() {
   try { return await pending; }
   finally { if (galleryMusicLoad === pending) galleryMusicLoad = null; }
 }
+// A page opened during installation can request the latest real count.
+let wfInstallProgress=null;
+self.addEventListener('message',event=>{
+  if(event.data?.type==='wf-shell-progress-request'&&event.source?.type==='window'&&wfInstallProgress)
+    event.source.postMessage(wfInstallProgress);
+});
 async function wfPrecacheShell() {
   const cache = await caches.open(CACHE_NAME);
   const priorNames = (await caches.keys()).filter(name => name !== CACHE_NAME && name.startsWith('wow-furniture-'));
@@ -646,14 +652,14 @@ async function wfPrecacheShell() {
     }
   }
   let checked=0,lastReport=0;
-  const recipients=self.clients?.matchAll?.({type:'window',includeUncontrolled:true}).catch(()=>[]);
+  const recipients=()=>self.clients?.matchAll?.({type:'window',includeUncontrolled:true});
   function report(){
-    if(!recipients)return;
+    wfInstallProgress={type:'wf-shell-precache',checked,total:assets.length};
     const now=Date.now();
     if(checked!==assets.length&&now-lastReport<400)return;
     lastReport=now;
-    const message={type:'wf-shell-precache',checked,total:assets.length};
-    recipients.then(clients=>clients.forEach(client=>client.postMessage(message))).catch(()=>{});
+    const message=wfInstallProgress;
+    recipients()?.then(clients=>clients.forEach(client=>client.postMessage(message))).catch(()=>{});
   }
   async function worker() {
     while(next<assets.length){

@@ -35,3 +35,29 @@ dialog.wf-release-notes details { border:1px solid var(--border,#cedce2);border-
 dialog.wf-release-notes summary { cursor:pointer;padding:.8rem 0;min-height:44px; }
 dialog.wf-release-notes summary h3 { display:inline; }
 dialog.wf-release-notes details p { padding-block-end:.85rem; }
+dialog.wf-release-notes>header {
+  display:grid;grid-template-columns:minmax(0,1fr) auto;
+  grid-template-areas:"version published" "title title" "author author";
+  align-items:baseline;gap:.35rem .65rem;
+}
+dialog.wf-release-notes .wf-release-version {grid-area:version;line-height:1.5;}
+dialog.wf-release-notes .wf-release-published {
+  grid-area:published;max-inline-size:100%;text-align:end;overflow-wrap:anywhere;
+  color:var(--text2,var(--muted,#425966));font-size:.8rem;font-weight:500;
+  font-variant-numeric:tabular-nums;line-height:1.5;
+}
+dialog.wf-release-notes h2 {grid-area:title;margin:0;}
+dialog.wf-release-notes .wf-release-author {grid-area:author;align-items:center;margin-block-start:.25rem;}
+dialog.wf-release-notes .wf-release-portrait {
+  width:clamp(48px,9vw,65px);aspect-ratio:388/270;object-fit:contain;
+  border:0;border-radius:0;background:transparent;box-shadow:none;
+}
+[data-theme=dark] dialog.wf-release-notes .wf-release-portrait {filter:invert(.92) hue-rotate(180deg);}
+@media(max-width:430px) {
+  dialog.wf-release-notes>header {grid-template-columns:minmax(0,1fr);grid-template-areas:"version" "title" "published" "author";gap:.16rem;}
+  dialog.wf-release-notes .wf-release-published {text-align:start;}
+}
+@media(max-height:440px) {
+  dialog.wf-release-notes .wf-release-portrait {width:38px;}
+  dialog.wf-release-notes .wf-release-author {margin:0;}
+}

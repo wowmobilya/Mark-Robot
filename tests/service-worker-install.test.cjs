@@ -48,7 +48,7 @@ function fixture({fail=()=>false,seed=false,previousName='wow-furniture-v205-tes
   function install(){let pending;handlers.install({waitUntil(value){pending=value;}});return pending;}
   function activate(){let pending;handlers.activate({waitUntil(value){pending=value;}});return pending;}
   function request(asset,options={}){let pending;handlers.fetch({request:{url:url(asset),method:'GET',mode:'cors',headers:new Headers(),...options},respondWith(value){pending=value;}});return pending;}
-  return{context,install,activate,request,calls,requests,installModes,imports,stores,get maximum(){return maximum;},get skip(){return skip;}};
+  return{context,message:event=>handlers.message(event),install,activate,request,calls,requests,installModes,imports,stores,get maximum(){return maximum;},get skip(){return skip;}};
 }
 test('perspective correction code is available after installation without a network',async()=>{
   let offline=false;
@@ -428,4 +428,14 @@ test('offline navigation preserves the platform shell and does not replay enroll
   f.stores.get(f.context.qa.CACHE_NAME).set(url(page),response('invalid old copy'));
   assert.equal((await f.request(page,{mode:'navigate'})).type,'error');
  }
+});
+
+test('a tab joining an installation can recover the latest checked-file count',async()=>{
+ const f=fixture(),messages=[];
+ const source={type:'window',postMessage:data=>messages.push(data)};
+ const request=()=>f.message({data:{type:'wf-shell-progress-request'},source});
+ request();assert.equal(messages.length,0);
+ await f.install();request();
+ assert.equal(messages.length,1);assert.equal(messages[0].checked,messages[0].total);
+ assert.ok(messages[0].total>0);
 });

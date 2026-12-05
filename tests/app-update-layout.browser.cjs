@@ -17,10 +17,13 @@ test('a real replacement worker refreshes standalone chat once after the inbox a
     if(url.pathname==='/sw.js'){
       workerFetches.push(latest);
       response.writeHead(200,{'Content-Type':'text/javascript','Cache-Control':'no-store'});
-      return response.end(`const release=${latest};self.addEventListener('install',event=>event.waitUntil(self.skipWaiting()));
+      return response.end(`const release=${latest};self.addEventListener('install',event=>event.waitUntil((async()=>{
+          const cache=await caches.open('test-shell-'+release);
+          await cache.add('/shell?release='+release);
+          await self.skipWaiting();
+        })()));
         self.addEventListener('activate',event=>event.waitUntil(self.clients.claim()));
-        self.addEventListener('message',event=>{if(event.data==='activate-fixture')event.waitUntil(self.skipWaiting());});
-        self.addEventListener('fetch',event=>{if(event.request.mode==='navigate')event.respondWith(fetch('/shell?release='+release));});`);
+        self.addEventListener('fetch',event=>{if(event.request.mode==='navigate')event.respondWith(caches.open('test-shell-'+release).then(cache=>cache.match('/shell?release='+release)));});`);
     }
     const release=Number(url.searchParams.get('release'))||1;
     response.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});
@@ -47,9 +50,6 @@ test('a real replacement worker refreshes standalone chat once after the inbox a
       await page.getByRole('textbox',{name:'مسودة'}).fill('Keep the current draft');
       latest=2;
       assert.equal(await page.evaluate(()=>WFAppUpdates.check()),true);
-      // This fixture controls the activation boundary explicitly when a browser leaves the test worker waiting.
-      await page.waitForFunction(async()=>WFAppUpdates.status().available||!!(await navigator.serviceWorker.getRegistration())?.waiting,null,{timeout:20000});
-      await page.evaluate(async()=>{(await navigator.serviceWorker.getRegistration())?.waiting?.postMessage('activate-fixture');});
       await page.waitForFunction(()=>WFAppUpdates.status().available,null,{timeout:20000}).catch(async error=>{
         const details=await page.evaluate(async()=>{
           const reg=await navigator.serviceWorker.getRegistration();

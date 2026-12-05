@@ -22,7 +22,7 @@ async function fixture(context,surface,lang='en',authenticated=true,persistence=
         '<section id="content">'+(authenticated?'<nav class="platform-account-bar"></nav><section id="platform-page-home"></section><section id="platform-page-settings"><div data-admin-app-settings></div></section>':'')+'</section><footer class="platform-app-actions"></footer>';
       return route.fulfill({contentType:'text/html',body:'<!doctype html><html lang="'+lang+'" data-wf-account-state="ready"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/ui-identity.css"><link rel="stylesheet" href="/release-notes.css"><script defer src="/release-notes.js" data-release="'+release+'" data-surface="'+surface+'"></script></head><body>'+markup+'</body></html>'});
     }
-    if(!['/release-notes.js','/release-notes.css','/assets/mark-robot-logo.svg','/ui-identity.css'].includes(url.pathname))return route.abort();
+    if(!['/release-notes.js','/release-notes.css','/assets/mark-update-ready.svg','/ui-identity.css'].includes(url.pathname))return route.abort();
     return route.fulfill({path:path.join(root,url.pathname.slice(1))});
   });
   await page.goto('https://notes.test/'+(surface==='admin'?'platform/':''));
@@ -46,7 +46,7 @@ test('safe automatic opening, separate release acknowledgements and manual reope
     await main.evaluate(()=>document.querySelector('#page-dashboard').classList.add('active'));
     await main.clock.runFor(3500);assert.equal(await main.locator(dlg).count(),1);
     assert.equal(await main.locator(dlg).getAttribute('dir'),'rtl');
-    assert.equal(await main.locator('.wf-release-portrait').evaluate(img=>img.currentSrc),'https://notes.test/assets/mark-robot-logo.svg');
+    assert.equal(await main.locator('.wf-release-portrait').evaluate(img=>img.currentSrc),'https://notes.test/assets/mark-update-ready.svg');
     assert.equal(await main.locator('.wf-release-portrait').evaluate(img=>getComputedStyle(img).animationName),'none');
     await main.keyboard.press('Escape');assert.equal(await main.evaluate(key=>localStorage.getItem(key),seenKey('main','270')),'1');
     await main.reload();await main.clock.runFor(6000);assert.equal(await main.locator(dlg).count(),0);
@@ -183,5 +183,23 @@ test('real mobile login clears only the completed sign-in draft, and Escape retu
     assert.equal(await page.locator(dlg).count(),0,'one Escape dismisses the topmost dialog');
     assert.equal(await launcher.count(),1,'the sidebar stays open');
     assert(await launcher.evaluate(n=>document.activeElement===n));
+  }finally{await browser.close();}
+});
+
+test('release 519 shows its fixed Istanbul issue time in each language, without dating historical notes',async()=>{
+  const browser=await launch();
+  try{
+    for(const language of ['ar','en','tr','fr','ru']){
+      const context=await browser.newContext({timezoneId:'America/New_York'});
+      const page=await fixture(context,'main',language,true,true,'519');
+      await page.locator('.wf-release-notes-link').click();
+      const stamp=page.locator(dlg+' time');
+      assert.equal(await stamp.getAttribute('datetime'),'2026-12-05T19:26:33+03:00');
+      const expected=await page.evaluate(lang=>new Intl.DateTimeFormat(lang,{dateStyle:'long',timeStyle:'short',timeZone:'Europe/Istanbul',calendar:'gregory'}).format(new Date('2026-12-05T16:26:33Z')),language);
+      assert.ok((await stamp.textContent()).includes(expected));
+      await context.close();
+    }
+    const context=await browser.newContext();const page=await fixture(context,'main','en',true,true,'518');
+    await page.locator('.wf-release-notes-link').click();assert.equal(await page.locator(dlg+' time').count(),0);
   }finally{await browser.close();}
 });

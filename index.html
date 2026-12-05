@@ -6749,9 +6749,9 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 <script src="barcode-workspace.js?v=1" defer></script>
 <script src="touch-keyboard.js?v=484" defer></script>
 <script src="developer-profile.js?v=487" defer></script>
-<script src="app-updates.js?v=518" defer data-release="518"></script>
-<link rel="stylesheet" href="release-notes.css?v=317">
-<script src="release-notes-browser.js?v=518" defer data-surface="main" data-release="518"></script>
+<script src="app-updates.js?v=519" defer data-release="519"></script>
+<link rel="stylesheet" href="release-notes.css?v=519">
+<script src="release-notes-browser.js?v=519" defer data-surface="main" data-release="519"></script>
 <link rel="stylesheet" href="currency-calculator.css?v=11">
 <link rel="stylesheet" href="business-ui.css?v=1">
 <link rel="stylesheet" href="settings-responsive.css?v=6">
@@ -6781,7 +6781,7 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 <link rel="stylesheet" href="speech-controls.css?v=3">
 <link rel="stylesheet" href="robot-report.css?v=453">
 <link rel="stylesheet" href="developer-profile.css?v=487">
-<link rel="stylesheet" href="app-updates.css?v=439">
+<link rel="stylesheet" href="app-updates.css?v=519">
 <link rel="stylesheet" href="smart-card-settings.css?v=1">
 <link rel="stylesheet" href="settings-actions.css?v=1">
 <link rel="stylesheet" href="internal-workspace.css?v=2">
@@ -21354,6 +21354,7 @@ async function init(){
     let lang='ar';try{lang=localStorage.getItem('wf_lang')||'ar';}catch(_){}
     S.lang=['ar','en','tr','fr','ru'].includes(lang)?lang:'ar';
     document.documentElement.lang=S.lang;document.documentElement.dir=S.lang==='ar'?'rtl':'ltr';
+    window.WFAppUpdates?.takeReturnView?.();
     showPage('chat',false);history.replaceState({page:'chat'},'',location.pathname+location.search+'#chat');
     return;
   }
@@ -21401,7 +21402,8 @@ startGreetingRotation();
     navTxt.innerHTML=`<span>${wfEsc(parts[0])}</span> ${wfEsc(parts.slice(1).join(' '))}`;
   }
   // handle hash routing
-  const requested=window.location.hash.slice(1)||'dashboard';
+  const resume=window.WFAppUpdates?.takeReturnView?.();
+  const requested=resume?.route||window.location.hash.slice(1)||'dashboard';
   const hash=window.WFAccountAccess.initialRoute(requested);
 const validPages=['dashboard','companies','products','cart','invoices','add-company','add-product','create-invoice','select-client-type','select-invoice-type','payment-management','reports','exchange','settings','quick-barcode','notifications','package-labels','product-costs','invoice-archive','manufacturing','workflows','cad','material-library','cost-analysis','print-history','review-center','daily-tasks','global-search','purchase-planner','purchase-followup','gallery','gallery-orders','my-orders','gallery-studio','chat','files','finance','payroll','metals','assistant','server-admin'];
   if(document.getElementById('page-smart-studio'))validPages.push('smart-studio');
@@ -21416,6 +21418,7 @@ const validPages=['dashboard','companies','products','cart','invoices','add-comp
     showPage(hash,false);history.replaceState({page:hash},'',window.WFMarkChatApp?location.pathname+location.search+'#chat':'#'+hash);
   }
   else{showPage('dashboard',false);history.replaceState({page:'dashboard'},'','#dashboard');}
+  if(hash==='settings'&&resume?.route===hash)window.WFAppUpdates?.restoreSettings?.(resume.tab);
   // Preserve saved source and manual quotes until an explicit refresh.
   fetchRate({background:true,hasSaved:!!rateRow});
 

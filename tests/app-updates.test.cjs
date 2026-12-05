@@ -154,15 +154,30 @@ test('the native installer and the centered web update never share the screen',a
   f.document.hasFocus=()=>false;f.context.emit('blur');assert.equal(banner.hidden,true);
   f.document.hasFocus=()=>true;f.context.emit('focus');assert.equal(banner.hidden,false);
 });
+test('retry shows an indeterminate checking phase and preserves dismissal when installation starts',async()=>{
+  const f=browserFixture();await settleUpdate();
+  const failed=f.node('worker');failed.state='installing';
+  f.registration.installing=failed;f.registration.emit('updatefound');
+  failed.state='redundant';failed.emit('statechange');
+  const banner=f.ids.get('wfAppUpdate'),[retry,later]=banner.children[2].children;
+  let resolveCheck;f.registration.update=()=>new Promise(resolve=>{resolveCheck=resolve;});
+  retry.emit('click');await settleUpdate();
+  assert.equal(banner.dataset.phase,'checking');assert.equal(banner.children[1].children[2].hidden,false);
+  assert.equal(banner.children[1].children[3].hidden,true);
+  later.emit('click');assert.equal(banner.hidden,true);
+  const next=f.node('worker');next.state='installing';f.registration.installing=next;f.registration.emit('updatefound');
+  assert.equal(banner.dataset.phase,'installing');assert.equal(banner.hidden,true);
+  resolveCheck();await settleUpdate();assert.equal(banner.hidden,true);assert.equal(f.reloads,0);
+});
 test('shell preparation reports only verified counters from the installing worker',async()=>{
   const f=browserFixture();await settleUpdate();const worker=f.node('worker');worker.state='installing';
   f.registration.installing=worker;f.registration.emit('updatefound');
   const banner=f.ids.get('wfAppUpdate'),meter=banner.children[1].children[2],label=banner.children[1].children[3];
   const progress=(source,checked,total)=>f.sw.emit('message',{source,data:{type:'wf-shell-precache',checked,total}});
-  assert.equal(meter.hidden,true);progress({},1,4);assert.equal(meter.hidden,true);
+  assert.equal(meter.hidden,false);assert.equal(label.hidden,true);assert.equal(banner.dataset.phase,'installing');progress({},1,4);assert.equal(label.hidden,true);
   progress(worker,2,4);assert.equal(meter.value,2);assert.equal(meter.max,4);assert.match(label.textContent,/2 \/ 4/);
   progress(worker,1,4);progress(worker,5,4);assert.equal(meter.value,2);
-  worker.state='activating';worker.emit('statechange');assert.equal(meter.hidden,true);assert.equal(f.reloads,0);
+  worker.state='activating';worker.emit('statechange');assert.equal(meter.hidden,false);assert.equal(label.hidden,true);assert.equal(banner.dataset.phase,'activating');assert.equal(f.reloads,0);
 });
 for(const provider of ['local','cloud'])test('an update waits for a reload-safe '+provider+' session without signing out a memory-only account',async()=>{
   const f=browserFixture();await settleUpdate();
@@ -378,4 +393,30 @@ test('employee builds 33 through 35 open the signed new Android update only on e
     if(!current)assert.match(download.textContent,/0\.6\.31/);
     download.emit('click');assert.equal(target,current?'':'https://wowmobilya.github.io/Mark-Robot/android-updates/releases/mark-robot-37.apk');
   }
+});
+test('explicit refresh returns once to the visible authorized section and settings tab only',async()=>{
+ for(const route of ['cad','settings','products']){
+  const f=browserFixture();await settleUpdate();
+  const {context,document}=f,access={id:'a',allowed:true};
+  context.history={state:{page:'dashboard'},replaceState(state){this.state=state;}};
+  context.location.hash='#dashboard';f.page.id='page-'+route;f.ids.set(f.page.id,f.page);
+  context.WFAccountAccess={canRoute:()=>access.allowed,service:{getSnapshot:()=>({currentAccount:{id:access.id},workspaceId:'w'})}};
+  const button=f.node('button');button.id='wf-settings-tab-about';let clicks=0;
+  button.closest=()=>null;button.click=()=>{clicks++;};
+  const old=document.querySelector;document.querySelector=s=>s==='#page-settings .tab-btn.active'?button:old(s);
+  const all=document.querySelectorAll;document.querySelectorAll=s=>s==='#page-settings .tab-btn'?[button]:all(s);
+  f.sw.controller={state:'activated',addEventListener(){}};f.sw.emit('controllerchange');
+  assert.equal(context.WFAppUpdates.refresh(),true);
+  const stored=context.history.state.wfManualUpdateView;
+  assert.equal(stored.route,route);assert.equal(stored.tab,route==='settings'?'about':'');
+  const resumed=context.WFAppUpdates.takeReturnView();assert.equal(resumed.route,route);
+  context.WFAppUpdates.restoreSettings(resumed.tab);assert.equal(clicks,route==='settings'?1:0);
+  assert.equal(context.WFAppUpdates.takeReturnView(),null);
+  context.history.state.wfManualUpdateView=stored;access.allowed=false;
+  assert.equal(context.WFAppUpdates.takeReturnView().route,'dashboard');
+  context.history.state.wfManualUpdateView=stored;access.allowed=true;access.id='b';
+  assert.equal(context.WFAppUpdates.takeReturnView().route,'dashboard');
+  context.history.state.wfManualUpdateView=stored;context.location.hash='#files';
+  assert.equal(context.WFAppUpdates.takeReturnView(),null);
+ }
 });
