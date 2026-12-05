@@ -127,6 +127,17 @@ test("local GLB preview opens a chat file, measures it, changes lighting and cap
     await stream.dispose();
     await cdp.detach();
   }
+  await page.goto(host+entry+'?example=arc01&width=2675');
+  await page.waitForFunction(()=>document.querySelector('#filename').textContent==='MUATAZ ARC 01 · 2675 mm');
+  const exact=page.locator('model-viewer');
+  assert.match(await exact.evaluate(viewer=>viewer.src),/muataz-arc-01-w2675[.]glb/);
+  assert.match(await exact.getAttribute('ios-src'),/muataz-arc-01-w2675[.]usdz/);
+  const rendered=await exact.evaluate(v=>v.getDimensions().x);
+  assert.ok(Math.abs(rendered-2.675)<.002);
+  assert.equal(await exact.getAttribute('ar-scale'),'fixed');
+  await page.goto(host+entry+'?example=arc01&width=2601');
+  await page.waitForFunction(()=>document.querySelector('#feedback').textContent.includes('لا توجد معاينة تصنيع'));
+  assert.equal(await page.locator('model-viewer').count(),0);
   await page.setViewportSize({width:1100,height:780});
   await page.goto(host+entry+"?example=sofa");
   await page.waitForFunction(()=>document.querySelector("#filename").textContent==="كنبة الاستوديو");

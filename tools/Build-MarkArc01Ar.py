@@ -13,10 +13,13 @@ from pxr import Usd, UsdGeom
 
 root = Path(__file__).resolve().parents[1]
 package = root / 'workshop-models' / 'MUATAZ-ARC-01'
-output = package / 'preview'
-output.mkdir(exist_ok=True)
-project_mesh = "--project" in sys.argv
-with zipfile.ZipFile(package / 'MUATAZ-ARC-01-complete-package.zip') as archive:
+options=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []
+output=Path(options[1]) if len(options)==3 else package / 'preview'
+output.mkdir(parents=True,exist_ok=True)
+source=Path(options[0]) if len(options)==3 else package / 'MUATAZ-ARC-01-complete-package.zip'
+stem=options[2] if len(options)==3 else 'muataz-arc-01'
+project_mesh="--project" in options
+with zipfile.ZipFile(source) as archive:
     prefix = 'MUATAZ-ARC-01/'
     manifest = json.loads(archive.read(prefix+'data/manifest.json'))
     entries = json.loads(archive.read(prefix+'PACKAGE_CONTENTS.json'))['files']
@@ -66,8 +69,8 @@ with zipfile.ZipFile(package / 'MUATAZ-ARC-01-complete-package.zip') as archive:
                 for polygon in obj.data.polygons:
                     polygon.use_smooth = True
 
-glb = output / ('muataz-arc-01-project.glb' if project_mesh else 'muataz-arc-01.glb')
-usdz = output / 'muataz-arc-01.usdz'
+glb = output / (stem+('-project.glb' if project_mesh else '.glb'))
+usdz = output / (stem+'.usdz')
 bpy.ops.export_scene.gltf(filepath=str(glb), export_format='GLB', export_texcoords=False, export_animations=False)
 if project_mesh:
     payload = glb.read_bytes()

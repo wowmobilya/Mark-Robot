@@ -571,6 +571,15 @@
     ]
   };
   const releases={
+    '508':{
+      main:{
+        intro:['Preview the exact ARC 01 size before downloading workshop files.','عاين عرض ARC 01 المطابق لحزمة التصنيع قبل تنزيلها.','Atölye dosyalarını indirmeden önce doğru ARC 01 ölçüsünü görüntüleyin.','Visualisez la taille exacte d’ARC 01 avant de télécharger le dossier.','Просмотрите подходящий размер ARC 01 перед загрузкой файлов.'],
+        entries:[
+          ['Matching 3D and room preview','معاينة 3D والغرفة بالمقاس المطابق','Uyumlu 3B ve oda görünümü','Aperçu 3D et en situation','Подходящий 3D-вид и просмотр в комнате'],
+          ['Open the 2600, 2675 or 2800 mm finished sofa in 3D or place it at full scale on supported devices.','افتح الكنبة بالأعراض 2600 أو 2675 أو 2800 مم في عارض 3D أو اعرضها بالحجم الحقيقي على الأجهزة المدعومة.','2600, 2675 veya 2800 mm modeli 3B’de açın ya da uyumlu cihazlarda gerçek ölçüde yerleştirin.','Visualisez les versions 2600, 2675 ou 2800 mm en 3D ou placez-les à taille réelle sur un appareil compatible.','Откройте модели 2600, 2675 или 2800 мм в 3D или разместите их в натуральную величину на совместимом устройстве.']
+        ]
+      }
+    },
     '507':{
       main:{
         intro:['Review ARC 01 manufacturing checks in the editor.','راجع نتائج فحص تصنيع ARC 01 داخل المحرّر.','ARC 01 imalat kontrollerini düzenleyicide inceleyin.','Consultez les contrôles de fabrication ARC 01 dans l’éditeur.','Просматривайте проверки изготовления ARC 01 в редакторе.'],

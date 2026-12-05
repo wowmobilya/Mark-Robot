@@ -9,7 +9,7 @@
 | تطبيق أندرويد الأساسي | [مشروع أندرويد](android/) · [المصدر والموارد](android/app/src/main/) |
 | واجهة إدارة الشركات على الويب | [منصة الإدارة](platform/) |
 | مارك كاد والرسم ثنائي الأبعاد | [مساحة الرسم وأدوات التحرير](cad-workspace.js) · [محرك الأجزاء](cad-core.js) · [كتالوج قطع الرسم](cad-parts-catalog.mjs) · [أدوات الرسم السريع](modules/cad/quick-tools.mjs) · [مساعدة التصميم والمراجع](modules/cad/advisor.mjs) · [عرض الطقم في الغرفة](cad-room-ar.mjs) · [تصدير الطبقات ثلاثية الأبعاد](cad-glb.mjs) · [اختبارات أدوات الرسم](tests/cad-workspace.browser.cjs) |
-| تصنيع موديل ARC 01 | [محرّر المراحل](cad-arc01-project.mjs) · [مولّد STEP وDXF وفحوص التركيب](tools/Build-MarkArc01Production.py) |
+| تصنيع موديل ARC 01 | [محرّر المراحل](cad-arc01-project.mjs) · [مولّد STEP وDXF وفحوص التركيب](tools/Build-MarkArc01Production.py) · [معاينة ملفات STEP المفحوصة](tools/Build-MarkArc01ProductionPreview.py) |
 | رندر موديلات مارك كاد | [الصورة من المجسّم](cad-catalog-image.mjs) · [اقتراح زاوية التصوير](modules/cad/render-direction.mjs) |
 | دليل اختصارات كاد | [مكوّن React Native](modules/cad/react-native/shortcut-guide.jsx) · [بناء نسخة الويب](modules/cad/react-native/build.mjs) · تُحمّل نسخة الويب عند فتح دليل الاختصارات. |
 | مارك ديزاينر | [واجهة التصميم](mark-designer/web/) · [محرك النمذجة](mark-designer/engine/) |

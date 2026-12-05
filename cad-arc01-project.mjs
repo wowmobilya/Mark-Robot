@@ -187,9 +187,13 @@ export async function editArc01({dialog,base,model,stagePicker,figure,make,allow
     manufacturingStatus.setAttribute('role','status');
     const packageLink=make('a','cad-button',tr('تنزيل ملفات التصنيع المطابقة','Download matching manufacturing files'));
     packageLink.dataset.arcProductionDownload='';
+    const modelLink=make('a','cad-button',tr('معاينة 3D للمقاس المطابق','View matching size in 3D'));
+    modelLink.dataset.arcProductionPreview='';
+    modelLink.addEventListener('click',event=>{if(!allowed()||!productionFile(project))event.preventDefault();});
+
     const reasons=make('ul','cad-muted');
     const report=make('dl','cad-sheet-settings');report.dataset.arcProductionReport='';
-    manufacturing.append(manufacturingStatus,reasons,report,packageLink);
+    manufacturing.append(manufacturingStatus,reasons,report,modelLink,packageLink);
     const issues={
       width:tr('هذا العرض غير منشور. اختر أحد الأعراض المفحوصة من القائمة.','Choose a published, verified width.'),
       depth:tr('العمق المطلوب لهذه الحزم 1020 مم.','These packages require a depth of 1020 mm.'),
@@ -218,17 +222,21 @@ export async function editArc01({dialog,base,model,stagePicker,figure,make,allow
     function updateProduction(){
       let path,blocked;
       try{read();blocked=productionIssues(project);path=productionFile(project);}catch{blocked=['invalid'];}
-      packageLink.hidden=!path;
+      packageLink.hidden=modelLink.hidden=!path;
       reasons.hidden=Boolean(path);
       reasons.replaceChildren(...blocked.map(key=>make('li','',issues[key])));
       if(path){
         const url=new URL(path,base);
         packageLink.href=url.href;packageLink.download=url.pathname.split('/').at(-1);
+        const view=new URL('../../mark-designer/web/model-preview.html',base);
+        view.searchParams.set('example','arc01');
+        view.searchParams.set('width',String(project.dimensions[0]));
+        modelLink.href=view.href;
         manufacturingStatus.textContent=tr('الحزمة تطابق المقاس الحالي. يلزم اختبار التركيب والحمولة على عينة.',
           'The package matches the current dimensions. Physical fit and load tests are still required.');
         showReport();
       }else{
-        packageLink.removeAttribute('href');
+        packageLink.removeAttribute('href');modelLink.removeAttribute('href');
         report.hidden=true;report.replaceChildren();
         manufacturingStatus.textContent=tr('ملفات التصنيع غير متاحة لهذه الإعدادات.','No manufacturing package matches these settings.');
       }
