@@ -1,5 +1,6 @@
 // Inspection anchors are local to their part so measurements follow its rigid pose.
-export function mountAssemblyTools({el,svg,btn,field,option,t,geometry,part,pieces,project,preview,nav,
+import {mountJointAdhesive,adhesiveSummary} from './cad-joint-adhesive.mjs?v=524';
+export function mountAssemblyTools({el,svg,btn,field,option,t,lang='en',geometry,part,pieces,project,preview,nav,
   pretty,scriptBase,render,selectPart,active,commit,poseCamera}) {
   const layer=svg('g',{'pointer-events':'none','data-assembly-annotations':''});
   const byId=new Map(pieces.map(piece=>[piece.source.id,piece]));
@@ -73,9 +74,18 @@ export function mountAssemblyTools({el,svg,btn,field,option,t,geometry,part,piec
   });
   const fitting=field('jointType',undefined,'select');
   for(const key of ['minifix','zamak','dowel'])fitting.input.append(option(key,t(key)));
+  const glueName={ar:'لصق فقط',en:'Glue bond',tr:'Tutkallı bağlantı',fr:'Assemblage collé',ru:'Клеевое соединение'}[lang]||'Glue bond';
+  fitting.input.add(option('adhesive',glueName));
+  const adhesiveHost=el('div'),adhesive=mountJointAdhesive(adhesiveHost,lang);
   const connect=btn('recordJoint',()=>{
     if(!active()||!pairOfParts())return;
-    commit({...project,joints:[...(project.joints||[]),{type:fitting.input.value,ends:points.slice()}]});
+    try{
+      const glue=adhesive.read();
+      if(fitting.input.value==='adhesive'&&!glue){
+        const details=adhesiveHost.querySelector('details');details.open=true;details.querySelector('select').focus();return;
+      }
+      commit({...project,joints:[...(project.joints||[]),{type:fitting.input.value,ends:points.slice(),...(glue?{adhesive:glue}:{})}]});
+    }catch(error){result.textContent=error.message;}
   });
   const pairOfParts=()=>points.length===2&&points[0].partId!==points[1].partId;
   function sync(){
@@ -85,7 +95,7 @@ export function mountAssemblyTools({el,svg,btn,field,option,t,geometry,part,piec
   sync();
   const saved=el('ul','cad-muted');
   for(const [index,joint] of (project.joints||[]).entries()){
-    const row=el('li'),caption=t(joint.type)+' · '+joint.ends.map(e=>byId.get(e.partId).source.name).join(' ↔ ');
+    const row=el('li'),caption=(joint.type==='adhesive'?glueName:t(joint.type))+' · '+joint.ends.map(e=>byId.get(e.partId).source.name).join(' ↔ ')+(joint.adhesive?' · '+adhesiveSummary(joint.adhesive,lang):'');
     const remove=btn('removeJoint',()=>{
       if(active())commit({...project,joints:project.joints.filter((_,i)=>i!==index)});
     });
@@ -105,16 +115,16 @@ export function mountAssemblyTools({el,svg,btn,field,option,t,geometry,part,piec
         label.textContent=caption||'AB'[i];if(!caption||i===0)layer.append(label);
       }
     };
-    for(const joint of project.joints||[])if(!isolatedId||joint.ends.every(end=>end.partId===isolatedId))draw(joint.ends,t(joint.type),'#6f491d');
+    for(const joint of project.joints||[])if(!isolatedId||joint.ends.every(end=>end.partId===isolatedId))draw(joint.ends,joint.type==='adhesive'?glueName:t(joint.type),'#6f491d');
     const visiblePoints=isolatedId?points.filter(end=>end.partId===isolatedId):points;
     if(visiblePoints.length)draw(visiblePoints,'','#064e56');
   }
   const exportStep=btn('exportAssemblyStep',async()=>{
     if(!active()||exportStep.disabled)return;
-    await import(new URL('mark-designer/web/step-browser.js?v=350',scriptBase));
+    await import(new URL('mark-designer/web/step-browser.js?v=524',scriptBase));
     if(!active())return;
     const spec={name:project.name,parts:pieces.map(piece=>({
-      id:piece.source.name,outline:piece.points,origin:piece.pose.origin,plane:'xy',thickness:piece.depth,
+      id:piece.source.name,outline:piece.points,holes:piece.source.holes,origin:piece.pose.origin,plane:'xy',thickness:piece.depth,
       basis:[[1,0,0],[0,1,0],[0,0,1]].map(v=>piece.transform.vector(v))
     }))};
     const blob=new Blob([globalThis.MarkDesignerStep(spec)],{type:'application/step'});
@@ -122,7 +132,7 @@ export function mountAssemblyTools({el,svg,btn,field,option,t,geometry,part,piec
     a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
   });
   const stepHint=el('small','cad-muted',t('stepPlanarOnly'));
-  tools.append(current.label,view.label,measure,reset,mate,fitting.label,connect);
+  tools.append(current.label,view.label,measure,reset,mate,fitting.label,adhesiveHost,connect);
   details.append(el('summary','cad-button',t('assemblyInspection')),tools,el('p','cad-muted',t('pickPointHelp')),result,anchors,saved,exportStep,stepHint);
   nav.after(details);return {measuring:()=>enabled&&details.open,pick,paint,clear};
 }

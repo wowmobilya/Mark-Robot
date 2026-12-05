@@ -1,4 +1,4 @@
-/* AP214 planar B-rep. Each physical panel has oriented shared edges and a closed shell. */
+/* AP214 panel solids with shared edges and analytic cylindrical through-bores. */
 (function(root){
   "use strict";
   const sub=(a,b)=>a.map((n,i)=>n-b[i]);
@@ -32,10 +32,11 @@
       const area=poly.reduce((s,[x,y],i)=>s+x*poly[(i+1)%n][1]-y*poly[(i+1)%n][0],0);
       if(area<0)poly.reverse();
       const order={xy:[0,1,2],xz:[0,2,1],yz:[1,2,0]}[part.plane];
-      const coords=[0,part.thickness].flatMap(t=>poly.map(([x,y])=>{
+      const xyzAt=(x,y,t)=>{
         if(part.basis)return part.origin.map((n,i)=>n+x*part.basis[0][i]+y*part.basis[1][i]+t*part.basis[2][i]);
         const p=part.origin.slice();[x,y,t].forEach((v,i)=>p[order[i]]+=v);return p;
-      }));
+      };
+      const coords=[0,part.thickness].flatMap(t=>poly.map(([x,y])=>xyzAt(x,y,t)));
       const points=coords.map(point),verts=points.map(p=>add("VERTEX_POINT('',"+p+")"));
       const edges=new Map();
       function oriented(a,b){
@@ -48,9 +49,41 @@
         return add("ORIENTED_EDGE('',*,*,"+edges.get(key)+","+(a===lo?".T.":".F.")+")");
       }
       const base=Array.from({length:n},(_,i)=>i);
+      const capHoles=[[],[]], boreFaces=[];
+      const orientedEdge=(edge,forward)=>add("ORIENTED_EDGE('',*,*,"+edge+","+(forward?".T.":".F.")+")");
+      const edgeLoop=edges=>add("EDGE_LOOP('',("+edges+"))");
+      for(const hole of part.holes||[]){
+        const {x,y,diameter}=hole;
+        if(![x,y,diameter].every(Number.isFinite)||diameter<=0)throw Error("Invalid STEP bore");
+        const radius=diameter/2, center=xyzAt(x,y,0);
+        const up=unit(sub(xyzAt(x,y,1),center)), radial=unit(sub(xyzAt(x+1,y,0),center));
+        const rings=[0,part.thickness].map(t=>{
+          const frame=axis(point(xyzAt(x,y,t)),up,radial);
+          const circle=add("CIRCLE('',"+frame+","+nums([radius])+")");
+          const vertices=[radius,-radius].map(offset=>{
+            const v=xyzAt(x+offset,y,t),index=coords.length;
+            coords.push(v);points.push(point(v));verts.push(add("VERTEX_POINT('',"+points[index]+")"));return index;
+          });
+          const arcs=vertices.map((idx,i)=>add("EDGE_CURVE('',"+[verts[idx],verts[vertices[1-i]],circle]+",.T.)"));
+          return {frame,vertices,arcs};
+        });
+        const [low,high]=rings;
+        capHoles[0].push(add("FACE_BOUND('',"+edgeLoop(low.arcs.map(e=>orientedEdge(e,true)))+",.T.)"));
+        capHoles[1].push(add("FACE_BOUND('',"+edgeLoop(high.arcs.slice().reverse().map(e=>orientedEdge(e,false)))+",.T.)"));
+        const surface=add("CYLINDRICAL_SURFACE('',"+low.frame+","+nums([radius])+")");
+        for(let side=0;side<2;side++){
+          const next=1-side;
+          const loop=edgeLoop([orientedEdge(low.arcs[side],false),oriented(low.vertices[side],high.vertices[side]),
+            orientedEdge(high.arcs[side],true),oriented(high.vertices[next],low.vertices[next])]);
+          const bound=add("FACE_OUTER_BOUND('',"+loop+",.T.)");
+          boreFaces.push(add("ADVANCED_FACE('',("+bound+"),"+surface+",.F.)"));
+        }
+      }
       const loops=[base.slice().reverse(),base.map(i=>i+n),...base.map(i=>[i,(i+1)%n,(i+1)%n+n,i+n])];
-      const faces=loops.map(indices=>{
-        if(part.plane==="xz")indices.reverse();
+      const handedness=cross(sub(xyzAt(1,0,0),part.origin),sub(xyzAt(0,1,0),part.origin))
+        .reduce((sum,value,i)=>sum+value*(xyzAt(0,0,1)[i]-part.origin[i]),0);
+      const faces=loops.map((indices,faceIndex)=>{
+        if(handedness<0)indices.reverse();
         const xyz=indices.map(i=>coords[i]);
         // Newell normal also handles concave polygons and collinear leading vertices.
         const normal=[0,0,0];
@@ -59,9 +92,9 @@
         const plane=add("PLANE('',"+frame+")");
         const loop=add("EDGE_LOOP('',("+indices.map((a,i)=>oriented(a,indices[(i+1)%indices.length]))+"))");
         const bound=add("FACE_OUTER_BOUND('',"+loop+",.T.)");
-        return add("ADVANCED_FACE('',("+bound+"),"+plane+",.T.)");
+        return add("ADVANCED_FACE('',("+[bound,...(capHoles[faceIndex]||[])]+"),"+plane+",.T.)");
       });
-      const shell=add("CLOSED_SHELL('',("+faces+"))");
+      const shell=add("CLOSED_SHELL('',("+faces.concat(boreFaces)+"))");
       bodies.push(add("MANIFOLD_SOLID_BREP("+name(part.id)+","+shell+")"));
     }
     const rep=add("ADVANCED_BREP_SHAPE_REPRESENTATION('',("+bodies+"),"+dim+")");

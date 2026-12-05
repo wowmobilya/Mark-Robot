@@ -545,3 +545,62 @@ test('horseshoe console and oval wall mirror are independent templates with sepa
   assert.throws(()=>cad.template('entryConsole',key=>key,{width:0}));
   assert.throws(()=>cad.template('wallMirror',key=>key,{mirrorHeight:0}));
 });
+
+test('through bores use exact circle/fillet boundaries, concave profiles and positive web between bores',()=>{
+  const cut=(shape,x,y,diameter)=>cad.validatePart({...panel(shape),holes:[{x,y,diameter}]});
+  const circle={type:'circle',diameter:100},phi=Math.PI/64;
+  assert.doesNotThrow(()=>cut(circle,50+48.99*Math.cos(phi),50+48.99*Math.sin(phi),2));
+  assert.throws(()=>cut(circle,99,50,2));
+  assert.doesNotThrow(()=>cut({type:'rounded',width:180,height:100,radius:25},9,9,4));
+  assert.throws(()=>cut({type:'rounded',width:180,height:100,radius:25},6,6,4));
+  for(const [profile,x,y] of [['dRight',156,64],['dLeft',4,64],['dTop',64,156],['dBottom',64,4]]){
+    const horizontal=profile==='dRight'||profile==='dLeft';
+    assert.throws(()=>cut({type:'rounded',profile,width:horizontal?160:80,height:horizontal?80:160},x,y,2));
+  }
+  const outline={type:'outline',points:[[0,0],[200,0],[200,35],[80,35],[80,100],[0,100]]};
+  assert.throws(()=>cut(outline,95,55,5));assert.throws(()=>cut(outline,76,50,8));
+  assert.doesNotThrow(()=>cut(outline,75.99,50,8));
+  const holes=[{x:40,y:30,diameter:10},{x:50,y:30,diameter:10}];
+  assert.throws(()=>cad.validatePart(panel({holes})));
+  assert.throws(()=>cad.validatePart(panel({holes:Array(65).fill(holes[0])})));
+});
+test('project retains editable catalog identity, holes, joint glue and net material area',()=>{
+  const recipe={id:'front-seat-rail',settings:{width:'800',height:350,thickness:18,profile:'notch',amount:'15',cutWidth:'40',offset:'20',mirror:false,grade:'MDF',quantity:2}};
+  const first=panel({sofaCatalog:recipe,holes:[{x:42,y:32,diameter:8,kind:'dowel'}]});
+  const adhesive={type:'pva',areaCm2:120,spreadGm2:180,sides:2,openMinutes:0,clampMinutes:45};
+  const joint={type:'dowel',ends:[{partId:first.id,local:[42,32,0]},{partId:'other',local:[50,32,0]}],adhesive};
+  const p={...project([first,panel({id:'other'})]),joints:[joint]};
+  const saved=cad.parseProject(cad.exportProject(p));assert.deepEqual(saved,p);
+  assert.equal(cad.validateProject({...p,joints:[{...joint,type:'adhesive'}]}).joints[0].adhesive.type,'pva');
+  assert.throws(()=>cad.validateProject({...p,joints:[{type:'adhesive',ends:joint.ends}]}));
+  assert.equal(cad.area(saved.parts[0]),800*350-Math.PI*16);
+  for(const invalid of [{type:'organic'},{spreadGm2:0},{sides:3},{areaCm2:Infinity},{openMinutes:-1},{clampMinutes:10081}]){
+    assert.throws(()=>cad.validateProject({...p,joints:[{...joint,adhesive:{...adhesive,...invalid}}]}));
+  }
+  assert.throws(()=>cad.validatePart({...first,sofaCatalog:{id:'bad/path',settings:{}}}));
+});
+test('DXF groups drill circles with their own contour even when ordinary pieces overlap',()=>{
+  const holes=[{x:41.5,y:22,diameter:8,kind:'dowel'},{x:75,y:33,diameter:5,kind:'drill'},{x:110,y:54,diameter:9,kind:'bolt'}];
+  const p=project([panel({holes}),panel({id:'other',holes:[holes[0]]}),panel({id:'ring',type:'circle',diameter:80})]);
+  const dxf=cad.exportDxf(p),read=cad.importDxf(dxf);
+  assert.deepEqual(read.issues,[]);assert.equal(read.parts.length,3);assert.deepEqual(read.parts[0].holes,holes);
+  assert.deepEqual(read.parts[1].holes,[holes[0]]);assert.equal(read.parts[2].holes,undefined);
+  assert.match(dxf,/MARK_HOLE_DOWEL_100/);assert.match(dxf,/MARK_HOLE_DOWEL_104/);
+  const v=dxf.replaceAll('MARK_HOLE_DOWEL_104','MARK_HOLE_DOWEL_CAFE');
+  assert.equal(cad.importDxf(v).ok,false);
+  const reordered=dxf.replace(/(0\r\nLWPOLYLINE\r\n5\r\n100\r\n[\s\S]*?)(0\r\nCIRCLE\r\n5\r\n101\r\n[\s\S]*?)(?=0\r\nCIRCLE\r\n5\r\n102)/,'$2$1');
+  assert.deepEqual(cad.importDxf(reordered).parts[0].holes,holes);
+});
+test('nested bore centres follow stock quarter-turns and retain unique owners across DXF batches',async()=>{
+  const {planSheets,sheetDxf}=await import('../cad-sheet-layout.mjs');
+  const rail=panel({material:'MDF',width:150,height:40,quantity:1,holes:[{x:22,y:15,diameter:6,kind:'bolt'}]});
+  const [layout]=planSheets([rail],{width:60,height:180,kerf:3,margin:3,rotateMdf:true},cad);
+  assert.equal(layout.placements[0].rotated,true);
+  const dx=sheetDxf(layout,60,180,cad);assert.deepEqual(cad.importDxf(dx).parts[1].holes,[{x:25,y:22,diameter:6,kind:'bolt'}]);
+  const many={material:'MDF',placements:Array.from({length:270},(_,i)=>({part:rail,x:i*160,y:0}))};
+  const entities=sheetDxf(many,50000,200,cad).split('2\r\nENTITIES\r\n')[1];
+  const handles=[...entities.matchAll(/\r\n5\r\n([A-F0-9]+)\r\n100\r\nAcDbEntity/g)].map(m=>m[1]);
+  const owners=[...entities.matchAll(/MARK_HOLE_BOLT_([A-F0-9]+)/g)].map(m=>m[1]);
+  assert.equal(handles.length,541);assert.equal(new Set(handles).size,541);assert.equal(new Set(owners).size,270);
+  assert(owners.every(h=>handles.includes(h)));
+});

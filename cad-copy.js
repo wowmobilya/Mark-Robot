@@ -469,6 +469,7 @@
     seatingCutStock:['Cut stock and thickness','خامة القص وسماكتها','Kesim malzemesi ve kalınlık','Matière à découper et épaisseur','Материал раскроя и толщина'],
     seatingCutExportNote:['Exports include timber, deck and foam cuts. Upholstered arm volumes stay in the model.','تتضمن ملفات القص الخشب والكونتره والإسفنج. تبقى أحجام الذراع المنجّد في المجسّم.','Kesim dosyaları ahşap, tabla ve süngeri içerir; döşemeli kol hacimleri modelde kalır.','Les exports incluent le bois et la mousse. Les volumes d’accoudoirs restent dans le modèle.','Экспорт включает дерево и поролон. Объёмы обивки остаются в модели.'],
     seatingQuick:['Sofas','كنب','Kanepeler','Canapés','Диваны'],
+    editPieceWorkshop:['Edit part','تعديل القطعة','Parçayı düzenle','Modifier la pièce','Изменить деталь'],
     sofaCapture:['Photograph a part','تصوير قطعة','Parçayı fotoğrafla','Photographier une pièce','Сфотографировать деталь'],
     sofaCnc:['wow sofa · CNC drawings','wow sofa · رسومات CNC','wow sofa · CNC çizimleri','wow sofa · Plans CNC','wow sofa · Чертежи ЧПУ'],
     sofaModels:['Sofa models','موديلات الكنب','Kanepe modelleri','Modèles de canapés','Модели диванов'],

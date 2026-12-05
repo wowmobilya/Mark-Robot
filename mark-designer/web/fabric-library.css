@@ -6,3 +6,8 @@
 .fabric-choices button[aria-pressed=true]{outline:2px solid var(--accent);outline-offset:-2px}
 .fabric-choices img{width:100%;height:3rem;object-fit:cover;border-radius:.3rem}
 .fabric-choices span{font-size:.79rem;line-height:1.25;overflow-wrap:anywhere}
+#model-fabrics .fabric-dye-switch{display:flex;align-items:center;gap:.5rem;min-height:44px;cursor:pointer}
+#model-fabrics [type=checkbox]{width:1.25rem;height:1.25rem}
+#model-fabrics [type=color]{width:100%;min-height:44px}
+#model-fabrics [hidden]{display:none!important}
+#model-fabrics details>a{display:block;padding:.55rem 0}

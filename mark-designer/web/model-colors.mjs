@@ -1,5 +1,5 @@
 const tr=globalThis.MarkPreviewI18n?.t??(value=>value);
-import {mountFabrics} from './model-fabrics.mjs';
+import {mountFabrics} from './model-fabrics.mjs?v=524';
 /* A finish change becomes a portable GLB and a new source for images, video and AR. */
 export function modelColors(host, applyFile, report, canEdit) {
   const source=host.querySelector('select'), color=host.querySelector('[type=color]');

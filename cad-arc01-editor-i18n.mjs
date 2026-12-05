@@ -1,4 +1,5 @@
-const editorRows=`CNC and STEP files by size|Ölçüye göre CNC ve STEP dosyaları|Fichiers CNC et STEP par dimensions|Файлы ЧПУ и STEP по размеру
+const editorRows=`Could not load the selected fabric. Try again.|Seçilen kumaş yüklenemedi. Tekrar deneyin.|Impossible de charger le tissu choisi. Réessayez.|Не удалось загрузить выбранную ткань. Попробуйте ещё раз.
+CNC and STEP files by size|Ölçüye göre CNC ve STEP dosyaları|Fichiers CNC et STEP par dimensions|Файлы ЧПУ и STEP по размеру
 Inner arm rib|İç kol nervürü|Nervure intérieure d’accoudoir|Внутреннее ребро подлокотника
 Outer arm rib|Dış kol nervürü|Nervure extérieure d’accoudoir|Наружное ребро подлокотника
 Curved rear bridge|Kavisli arka travers|Traverse arrière cintrée|Задняя изогнутая перемычка

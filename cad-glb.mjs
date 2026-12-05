@@ -4,7 +4,7 @@ import {sketchWorldPoints} from './cad-face-sketch.mjs';
 import {packRoomGlb} from './mark-designer/web/room-mesh-glb.mjs';
 
 // CAD coordinates are millimetres in the XY plane. glTF is Y-up in metres.
-export function buildMaterialMesh(outline, thickness, material, textureBytes, faceSketches = [], faceColors = {}, foamLayers = [], baseTint) {
+export function buildMaterialMesh(outline, thickness, material, textureBytes, faceSketches = [], faceColors = {}, foamLayers = [], baseTint, holes = []) {
   if (!Number.isFinite(thickness) || thickness <= 0) throw Error('Invalid thickness');
   const points = outline.filter((p, i) => !i || Math.hypot(p[0]-outline[i-1][0], p[1]-outline[i-1][1]) > 1e-8);
   if (points.length > 1 && Math.hypot(points[0][0]-points.at(-1)[0], points[0][1]-points.at(-1)[1]) < 1e-8) points.pop();
@@ -12,22 +12,32 @@ export function buildMaterialMesh(outline, thickness, material, textureBytes, fa
   const area = points.reduce((sum,[x,y],i) => sum + x*points[(i+1)%n][1] - y*points[(i+1)%n][0], 0);
   if (n < 3 || !Number.isFinite(area) || !area) throw Error('Invalid outline');
   if (area < 0) points.reverse();
-  const caps = earcut(points.flat());
+  const segments=48;
+  const bores=holes.map(({x,y,diameter})=>{
+    if(![x,y,diameter].every(Number.isFinite)||diameter<=0)throw Error('Invalid bore');
+    // Clockwise interior loops give the cylindrical walls inward-facing normals.
+    return Array.from({length:segments},(_,i)=>{
+      const angle=-2*Math.PI*i/segments;
+      return [x+diameter/2*Math.cos(angle),y+diameter/2*Math.sin(angle)];
+    });
+  });
+  const rings=[points,...bores],capPoints=rings.flat(),capSize=capPoints.length;
+  const caps = earcut(capPoints.flat(),bores.map((_,i)=>n+i*segments));
   if (!caps.length) throw Error('Invalid mesh');
   const finish=finishes[material]||finishes.oak,[tileWidth,tileHeight]=finish.tile;
   const positions=[], uv=[], normals=[], indices=[];
-  for (const depth of [0, thickness]) for (const [x,y] of points) {
+  for (const depth of [0, thickness]) for (const [x,y] of capPoints) {
     positions.push(x/1000, depth/1000, -y/1000); uv.push(x/tileWidth,y/tileHeight);normals.push(0,depth===0?-1:1,0);
   }
   for (let i=0;i<caps.length;i+=3) {
-    const [a,b,c]=caps.slice(i,i+3); indices.push(c,b,a,a+n,b+n,c+n);
+    const [a,b,c]=caps.slice(i,i+3); indices.push(c,b,a,a+capSize,b+capSize,c+capSize);
   }
-  for (let i=0;i<n;i++) {
-    const j=(i+1)%n, offset=positions.length/3;
-    const length=Math.hypot(points[i][0]-points[j][0],points[i][1]-points[j][1]);
-    for (const [id,z,u] of [[i,0,0],[j,0,length],[j,thickness,length],[i,thickness,0]]) {
-      positions.push(points[id][0]/1000,z/1000,-points[id][1]/1000);uv.push(u/tileWidth,z/tileHeight);
-      normals.push((points[j][1]-points[i][1])/length,0,(points[j][0]-points[i][0])/length);
+  for(const ring of rings)for(let i=0;i<ring.length;i++){
+    const a=ring[i],b=ring[(i+1)%ring.length],offset=positions.length/3;
+    const length=Math.hypot(b[0]-a[0],b[1]-a[1]);
+    for(const [p,z,u] of [[a,0,0],[b,0,length],[b,thickness,length],[a,thickness,0]]){
+      positions.push(p[0]/1000,z/1000,-p[1]/1000);uv.push(u/tileWidth,z/tileHeight);
+      normals.push((b[1]-a[1])/length,0,(b[0]-a[0])/length);
     }
     indices.push(offset,offset+1,offset+2,offset,offset+2,offset+3);
   }
@@ -71,6 +81,8 @@ export function buildMaterialMesh(outline, thickness, material, textureBytes, fa
       while(Math.hypot(outline[(edge+1)%outline.length][0]-start[0],outline[(edge+1)%outline.length][1]-start[1])<=1e-8)edge=(edge+1)%outline.length;
       addTriangles('side:'+edge,caps.length*2+i*6,6);
     }
+    // New interior walls show the cut core material, independently of paint on either cap.
+    if(bores.length)addTriangles('bore',caps.length*2+n*6,bores.length*segments*6);
     const attributes=gltf.meshes[0].primitives[0].attributes;
     gltf.meshes[0].primitives=[];
     for(const [hex,triangles] of groups){

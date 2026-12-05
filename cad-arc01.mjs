@@ -1,5 +1,5 @@
 import {translatedOperation} from './cad-arc01-route-i18n.mjs';
-import {editorText} from './cad-arc01-editor-i18n.mjs';
+import {editorText} from './cad-arc01-editor-i18n.mjs?v=524';
 // The P01 package is millimetre-based. Its preview images come from the released CAD model.
 const stageAssets = {
   '00_design': ['01_hero_front.png', [0, 1, 2]],
@@ -336,7 +336,7 @@ export async function openArc01({host,trigger,base,language,labels,allowed,saved
     if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
     event.preventDefault();
     try{
-      const {openCadModelStudio}=await import('./cad-model-studio.mjs?v=512');
+      const {openCadModelStudio}=await import('./cad-model-studio.mjs?v=524');
       if(!active())return;
       const target=new URL(view.href);target.searchParams.set('lang',language);
       openCadModelStudio({host:workspace,trigger:view,url:target,allowed:active,title:view.textContent,closeLabel:labels.close});
@@ -352,7 +352,7 @@ export async function openArc01({host,trigger,base,language,labels,allowed,saved
     if(editorHost.querySelector('[data-arc-editor]')){nav.querySelector('[aria-pressed=true]').focus();return;}
     loadingModel=true;retryModel.hidden=true;
     try{
-      const {editArc01}=await import('./cad-arc01-project.mjs?v=522');
+      const {editArc01}=await import('./cad-arc01-project.mjs?v=524');
       if(active())await editArc01({workspace,base,model,stages,navigation,support,editorHost,dimensions,make,allowed:active,language,saved});
       if(initialPanel==='cnc'&&active()){
         const machining=workspace.querySelector('[data-arc-manufacturing]');

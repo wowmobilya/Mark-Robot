@@ -19,6 +19,7 @@ function turned(item){
   const part={...item.part};
   const rotatedEnd={dRight:'dTop',dTop:'dLeft',dLeft:'dBottom',dBottom:'dRight'}[part.profile];
   if(rotatedEnd)part.profile=rotatedEnd;
+  if(part.holes)part.holes=part.holes.map(h=>({...h,x:item.height-h.y,y:h.x}));
   if(part.type==='outline')part.points=part.points.map(([x,y])=>[item.height-y,x]);
   else if(part.type!=='circle'){part.width=item.height;part.height=item.width;}
   return {...item,part,width:item.height,height:item.width,rotated:true};
@@ -98,6 +99,7 @@ export function sheetDxf(sheet,width,height,core=globalThis.WFCadCore) {
   project.parts=[{type:'panel',id:'stock',name:'Stock',material:sheet.material,x:0,y:0,width,height,quantity:1},
     ...sheet.placements.map(({part,x,y},i)=>{
       const outline={type:part.type,id:'piece'+i,name:part.name,material:part.material,x,y,quantity:1};
+      if(part.holes)outline.holes=part.holes;
       if(part.type==='outline')outline.points=part.points;
       else if(part.type==='circle')outline.diameter=part.diameter;
       else{
@@ -108,27 +110,25 @@ export function sheetDxf(sheet,width,height,core=globalThis.WFCadCore) {
     })];
   // Keep the CAD core's exact arcs and closed contours; identify its stock rectangle separately for CAM selection.
   const sections=[],entityStart='0\r\nSECTION\r\n2\r\nENTITIES\r\n',end='0\r\nENDSEC\r\n0\r\nEOF\r\n';
-  let batch=[],vertices=0,nextHandle=256;
+  let batch=[],vertices=0,nextHandle=256;const layers=new Map([['0',7],['STOCK_REFERENCE',8],['CUT_PROFILES',7]]);
   function flush(){
-    const text=core.exportDxf({...project,parts:batch});
+    const text=core.exportDxf({...project,parts:batch},{firstHandle:nextHandle});
     const entities=text.slice(text.indexOf(entityStart)+entityStart.length,-end.length);
-    sections.push(entities.replace(/\r\n5\r\n[0-9A-F]+\r\n100\r\nAcDbEntity\r\n8\r\n0\r\n/g,()=>{
-      const handle=nextHandle++;
-      return '\r\n5\r\n'+handle.toString(16).toUpperCase()+'\r\n100\r\nAcDbEntity\r\n8\r\n'+(handle===256?'STOCK_REFERENCE':'CUT_PROFILES')+'\r\n';
+    sections.push(entities.replace(/\r\n5\r\n([0-9A-F]+)\r\n100\r\nAcDbEntity\r\n8\r\n([^\r\n]+)\r\n/g,(_,id,layer)=>{
+      nextHandle=parseInt(id,16)+1;
+      if(layer==='0')layer=id==='100'?'STOCK_REFERENCE':'CUT_PROFILES';
+      else layers.set(layer,3);
+      return '\r\n5\r\n'+id+'\r\n100\r\nAcDbEntity\r\n8\r\n'+layer+'\r\n';
     }));
     batch=[];vertices=0;
   }
   for(const part of project.parts){
-    const added=part.points?.length||0;
+    const added=(part.points?.length||0)+(part.holes?.length||0);
     if(batch.length>=core.limits.parts||vertices+added>core.limits.totalVertices)flush();
     batch.push(part);vertices+=added;
   }
   if(batch.length)flush();
-  const header=['0','SECTION','2','HEADER','9','$ACADVER','1','AC1015','9','$INSUNITS','70','4','9','$HANDSEED','5',nextHandle.toString(16).toUpperCase(),'0','ENDSEC'];
-  const layerTable=['0','SECTION','2','TABLES','0','TABLE','2','LAYER','5','2','330','0','100','AcDbSymbolTable','70','3'];
-  for(const [layer,color,handle] of [['0','7','10'],['STOCK_REFERENCE','8','11'],['CUT_PROFILES','7','12']]){
-    layerTable.push('0','LAYER','5',handle,'330','2','100','AcDbSymbolTableRecord','100','AcDbLayerTableRecord','2',layer,'70','0','62',color,'6','CONTINUOUS');
-  }
-  layerTable.push('0','ENDTAB','0','ENDSEC');
+  const header=['0','SECTION','2','HEADER','9','$ACADVER','1','AC1015','9','$INSUNITS','70','4','9','$HANDSEED','5',(nextHandle+layers.size).toString(16).toUpperCase(),'0','ENDSEC'];
+  const layerTable=core.dxfLayerTable(layers,nextHandle);
   return [...header,...layerTable].join('\r\n')+'\r\n'+entityStart+sections.join('')+end;
 }

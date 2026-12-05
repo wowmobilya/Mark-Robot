@@ -222,6 +222,9 @@
     return validateProject({...project,parts});
   }
   function area(p) {
+    return outerArea(p)-(p.holes||[]).reduce((sum,h)=>sum+Math.PI*(h.diameter/2)**2,0);
+  }
+  function outerArea(p) {
     if(endProfiles.includes(p.profile))return p.width*p.height-(2-Math.PI/2)*p.radius**2;
     if(p.type==='circle') return Math.PI*(p.diameter/2)**2;
     if(p.type==='outline') return Math.abs(signedArea(p.points));
@@ -362,6 +365,69 @@
     }
     return strips;
   }
+  const holeKinds=['drill','dowel','bolt'];
+  const maxPartHoles=64;
+  function insideClearance(p,x,y){
+    if(p.type==='circle'){const r=p.diameter/2;return r-Math.hypot(x-r,y-r);}
+    if(p.type==='outline'){
+      let inside=false,min=Infinity;
+      for(let i=0;i<p.points.length;i++){
+        const [ax,ay]=p.points[i],[bx,by]=p.points[(i+1)%p.points.length],dx=bx-ax,dy=by-ay;
+        const t=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy)));
+        min=Math.min(min,Math.hypot(x-ax-t*dx,y-ay-t*dy));
+        if((ay>y)!==(by>y)&&x<ax+(y-ay)*dx/dy)inside=!inside;
+      }
+      return inside?min:-min;
+    }
+    const {width:w,height:h}=p,r=p.radius||0;
+    if(endProfiles.includes(p.profile)){
+      const vertical=p.profile==='dTop'||p.profile==='dBottom',len=vertical?h:w;
+      const u=({dRight:x,dLeft:w-x,dTop:y,dBottom:h-y})[p.profile],v=vertical?x:y;
+      return Math.min(u,r-Math.hypot(Math.max(0,u-len+r),v-r));
+    }
+    const dx=Math.abs(x-w/2)-(w/2-r),dy=Math.abs(y-h/2)-(h/2-r);
+    return r-Math.hypot(Math.max(0,dx),Math.max(0,dy))-Math.min(0,Math.max(dx,dy));
+  }
+  function validateHoles(part,holes){
+    if(!Array.isArray(holes)||holes.length>maxPartHoles)fail('tooLarge');
+    const accepted=[];
+    for(const item of holes){
+      if(!item)fail('badGeometry');
+      const x=coordinate(item.x),y=coordinate(item.y),diameter=length(item.diameter),kind=item.kind??'drill',radius=diameter/2;
+      if(!holeKinds.includes(kind)||insideClearance(part,x,y)<=radius)fail('badGeometry');
+      if(accepted.some(h=>Math.hypot(x-h.x,y-h.y)<=(h.diameter+diameter)/2))fail('badGeometry');
+      accepted.push({x,y,diameter,kind});
+    }
+    return accepted;
+  }
+  function sofaCatalogRecipe(value){
+    if(!value||typeof value.id!=='string'||!/^[a-z0-9-]{1,64}$/.test(value.id)||!value.settings||
+      typeof value.settings!=='object'||Array.isArray(value.settings))fail('invalidProject');
+    const settings={};
+    for(const [key,v] of Object.entries(value.settings)){
+      if(['width','height','thickness','amount','cutWidth','offset','shape','quantity'].includes(key)){
+        if((typeof v!=='number'&&typeof v!=='string')||String(v).length>24||!String(v).trim()||
+          !Number.isFinite(Number(v))||Number(v)<0||Number(v)>limits.coordinate)fail('invalidProject');
+      }else if(key==='mirror'){if(typeof v!=='boolean')fail('invalidProject');}
+      else if(key==='profile'){if(!['original','rounded','chamfer','notch'].includes(v))fail('invalidProject');}
+      else if(key==='finish'){if(!['keep','plywood','oak','walnut','foam'].includes(v))fail('invalidProject');}
+      else if(key==='grade'){label(v,true);}
+      else fail('invalidProject');
+      settings[key]=v;
+    }
+    return {id:value.id,settings};
+  }
+  function jointAdhesive(value){
+    if(!value||!['pva','pu','contact','epoxy'].includes(value.type)||![1,2].includes(value.sides))fail('invalidProject');
+    function bounded(key,max,zeroAllowed){
+      const n=value[key];
+      if(!Number.isFinite(n)||(zeroAllowed?n<0:n<=0)||n>max)fail('badGeometry');
+      return n;
+    }
+    const result={type:value.type,areaCm2:bounded('areaCm2',1000000,false),spreadGm2:bounded('spreadGm2',10000,false),sides:value.sides};
+    for(const key of ['openMinutes','clampMinutes'])if(value[key]!==undefined)result[key]=bounded(key,10080,true);
+    return result;
+  }
   function validatePart(p) {
     if(!p||!['panel','rounded','circle','outline'].includes(p.type)) fail('badGeometry');
     const out={id:label(p.id),name:label(p.name),type:p.type,x:coordinate(p.x),y:coordinate(p.y),quantity:p.quantity,material:label(p.material,true)};
@@ -429,6 +495,8 @@
         if(!endProfiles.includes(p.profile)&&2*out.radius>Math.min(p.width,p.height))fail('badGeometry');
       }
     }
+    if(p.holes!==undefined){const holes=validateHoles(out,p.holes);if(holes.length)out.holes=holes;}
+    if(p.sofaCatalog!==undefined)out.sofaCatalog=sofaCatalogRecipe(p.sofaCatalog);
     if(p.edgeConstraints!==undefined){
       if(out.type!=='outline')fail('sketchConflict');
       const rules=validateEdgeConstraints(p.edgeConstraints,out.points);
@@ -459,6 +527,7 @@
     const parts=p.parts.map(part=>{
       vertices+=(part?.points?.length||0);if(vertices>limits.totalVertices) fail('tooLarge');
       const value=validatePart(part);
+      vertices+=value.holes?.length||0;
       for(const sketch of value.faceSketches||[])vertices+=sketch.points.length;
       if(vertices>limits.totalVertices)fail('tooLarge');
       if(ids.has(value.id)) fail('invalidProject');ids.add(value.id);return value;
@@ -467,13 +536,13 @@
     if(p.joints!==undefined){
       if(!Array.isArray(p.joints)||p.joints.length>limits.parts)fail('invalidProject');
       const joints=p.joints.map(joint=>{
-        if(!['minifix','zamak','dowel'].includes(joint?.type)||!Array.isArray(joint.ends)||joint.ends.length!==2)fail('invalidProject');
+        if(!['minifix','zamak','dowel','adhesive'].includes(joint?.type)||(joint.type==='adhesive'&&!joint.adhesive)||!Array.isArray(joint.ends)||joint.ends.length!==2)fail('invalidProject');
         const ends=joint.ends.map(end=>{
           if(!ids.has(end?.partId)||!Array.isArray(end.local)||end.local.length!==3)fail('badGeometry');
           return {partId:end.partId,local:Array.from(end.local,coordinate)};
         });
         if(ends[0].partId===ends[1].partId)fail('badGeometry');
-        return {type:joint.type,ends};
+        return {type:joint.type,ends,...(joint.adhesive===undefined?{}:{adhesive:jointAdhesive(joint.adhesive)})};
       });
       if(joints.length)validated.joints=joints;
     }
@@ -1074,24 +1143,38 @@
     return [[r,0,0],[w-r,0,bulge],[w,r,0],[w,h-r,bulge],[w-r,h,0],[r,h,bulge],[0,h-r,0],[0,r,bulge]]
       .filter((p,i,all)=>{const q=all[(i+1)%all.length];return p[0]!==q[0]||p[1]!==q[1];});
   }
-  function exportDxf(project) {
+  function dxfLayerTable(layers,firstHandle){
+    const values=[0,'SECTION',2,'TABLES',0,'TABLE',2,'LAYER',5,'2',330,'0',100,'AcDbSymbolTable',70,layers.size];
+    for(const [name,color] of layers)values.push(0,'LAYER',5,(firstHandle++).toString(16).toUpperCase(),330,'2',
+      100,'AcDbSymbolTableRecord',100,'AcDbLayerTableRecord',2,name,70,0,62,color,6,'CONTINUOUS');
+    values.push(0,'ENDTAB',0,'ENDSEC');return values;
+  }
+  function exportDxf(project,{firstHandle=256}={}) {
     const p=validateProject(project);if(!p.parts.length)fail('emptyDrawing');
     const pairs=[];const put=(...v)=>pairs.push(...v);
-    put(0,'SECTION',2,'HEADER',9,'$ACADVER',1,'AC1015',9,'$INSUNITS',70,4,9,'$HANDSEED',5,(p.parts.length+257).toString(16),0,'ENDSEC');
+    if(!Number.isSafeInteger(firstHandle)||firstHandle<256||firstHandle>0x7fffffff)fail('invalidDxf');
+    let next=firstHandle;const handle=()=>(next++).toString(16).toUpperCase(),layers=new Map([['0',7]]);
     // Entity geometry is emitted once per distinct part. Quantities and material
     // assignments are preserved in the editable project, separately from CAD geometry.
     put(0,'SECTION',2,'ENTITIES');
-    p.parts.forEach((part,i)=>{
-      const circle=part.type==='circle';
-      put(0,circle?'CIRCLE':'LWPOLYLINE',5,(256+i).toString(16).toUpperCase(),100,'AcDbEntity',8,'0');
+    p.parts.forEach(part=>{
+      const owner=handle(),circle=part.type==='circle';
+      put(0,circle?'CIRCLE':'LWPOLYLINE',5,owner,100,'AcDbEntity',8,'0');
       if(circle) put(100,'AcDbCircle',10,part.x+part.diameter/2,20,part.y+part.diameter/2,30,0,40,part.diameter/2);
       else {
         const pts=part.type==='outline'?part.points:endCap(part)||rectVertices(part.width,part.height,part.radius);
         put(100,'AcDbPolyline',90,pts.length,70,1);
         for(const [x,y,b] of pts){put(10,x+part.x,20,y+part.y);if(b)put(42,b);}
       }
+      for(const hole of part.holes||[]){
+        const layer='MARK_HOLE_'+hole.kind.toUpperCase()+'_'+owner;layers.set(layer,3);
+        put(0,'CIRCLE',5,handle(),100,'AcDbEntity',8,layer,100,'AcDbCircle',10,part.x+hole.x,20,part.y+hole.y,30,0,40,hole.diameter/2);
+      }
     });
-    put(0,'ENDSEC',0,'EOF');return pairs.join('\r\n')+'\r\n';
+    put(0,'ENDSEC',0,'EOF');
+    const table=layers.size>1?dxfLayerTable(layers,next):[];
+    const header=[0,'SECTION',2,'HEADER',9,'$ACADVER',1,'AC1015',9,'$INSUNITS',70,4,9,'$HANDSEED',5,(next+layers.size).toString(16).toUpperCase(),0,'ENDSEC'];
+    return header.concat(table,pairs).join('\r\n')+'\r\n';
   }
   const decimal=/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/;
   function num(s){if(typeof s!=='string'||!decimal.test(s)||!Number.isFinite(Number(s))) fail('badEntity');return Number(s);}
@@ -1120,7 +1203,7 @@
         unit=num(lines[i+3]?.trim());i+=2;
       } else if(section==='ENTITIES'){
         if(code===0){
-          if(entities.length>=limits.parts) fail('tooLarge');
+          if(entities.length>=limits.parts+limits.totalVertices) fail('tooLarge');
           entity={type:value,groups:[]};entities.push(entity);
         } else if(entity) entity.groups.push([code,value]);
         else if(code!==999)fail('invalidDxf');
@@ -1192,15 +1275,35 @@
     if(!unit)return bad('chooseUnits');
     if(!unitFactors.has(unit))return bad('unsupportedUnits',unit);
     if(!doc.entities.length)return bad('emptyDrawing',unit);
-    const issues=[],parts=[];let points=0;
+    const issues=[],parts=[],owners=new Map(),bores=[];let points=0;
+    const holeLayer=/^MARK_HOLE_(DRILL|DOWEL|BOLT)_([0-9A-F]{1,16})$/i;
     doc.entities.forEach((entity,i)=>{
       try{
         const p=readEntity(entity,unitFactors.get(unit),i);
-        points+=p.points?.length||0;if(points>limits.totalVertices)fail('tooLarge');
-        parts.push(p);
+        const layer=entity.groups.find(([code])=>code===8)?.[1]||'0';
+        const bore=holeLayer.exec(layer);
+        if(bore){
+          if(p.type!=='circle')fail('badEntity');
+          bores.push({p,owner:bore[2].toUpperCase(),kind:bore[1].toLowerCase()});points++;
+        }else{
+          if(parts.length>=limits.parts)fail('tooLarge');
+          const handle=entity.groups.find(([code])=>code===5)?.[1].toUpperCase();
+          if(handle)owners.set(handle,owners.has(handle)?null:p);
+          parts.push(p);points+=p.points?.length||0;
+        }
+        if(points>limits.totalVertices)fail('tooLarge');
       }catch(e){issues.push({code:e.message,entity:entity.type.slice(0,32),index:i+1});}
     });
+    if(!issues.length)try{
+      for(const {p,owner,kind} of bores){
+        const part=owners.get(owner);
+        if(!part)fail('badEntity');
+        const holes=part.holes??=[];if(holes.length>=maxPartHoles)fail('tooLarge');
+        holes.push({x:p.x+p.diameter/2-part.x,y:p.y+p.diameter/2-part.y,diameter:p.diameter,kind});
+      }
+      for(const part of parts)if(part.holes)part.holes=validateHoles(part,part.holes);
+    }catch(e){issues.push({code:e.message});}
     return {ok:issues.length===0,unit,issues,parts:issues.length?[]:parts};
   }
-  return Object.freeze({limits,emptyProject,validateProject,validatePart,isMirrorGlass,webbingCuts,webbingLayout,endCap,partVertices,assemblyXRange,makeOutline,constrainedEndpoint,editSketchEdge,editSketchCorner,boardCorners,setBoardCorners,size,area,summary,linearPattern,template,storagePresets,sofaSetPresets,normalizeSofaSetPreset,suggestSeatingDimensions,suggestTableDimensions,tableCommand,tableSupportBounds,seatingTables,sofaFramePlan,seatingAssembly,scopeKey,parseProject,exportProject,importDxf,exportDxf});
+  return Object.freeze({limits,emptyProject,validateProject,validatePart,isMirrorGlass,webbingCuts,webbingLayout,endCap,partVertices,assemblyXRange,makeOutline,constrainedEndpoint,editSketchEdge,editSketchCorner,boardCorners,setBoardCorners,size,area,summary,linearPattern,template,storagePresets,sofaSetPresets,normalizeSofaSetPreset,suggestSeatingDimensions,suggestTableDimensions,tableCommand,tableSupportBounds,seatingTables,sofaFramePlan,seatingAssembly,scopeKey,parseProject,exportProject,importDxf,exportDxf,dxfLayerTable});
 });

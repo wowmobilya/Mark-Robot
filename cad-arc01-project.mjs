@@ -1,8 +1,9 @@
+import {fabricAssignments,mergeFabrics,dressArcFile} from './modules/cad/arc-fabric-assignments.mjs?v=524';
 import {appendPillows,pillowControls,pillowIssue,validatePillows} from './modules/cad/arc-throw-pillows.mjs?v=522';
 import {validateFoamRecipes,foamSchedule} from './modules/cad/arc-foam-schedule.mjs?v=521';
 import {createExplodedParts} from './mark-designer/web/model-explode.mjs?v=521';
 import {normalizeRecords,shopRecords} from './modules/cad/sofa-shop-records.mjs';
-import {editorText,partText} from './cad-arc01-editor-i18n.mjs';
+import {editorText,partText} from './cad-arc01-editor-i18n.mjs?v=524';
 import {workshopTools} from './modules/cad/sofa-workshop-tools.mjs';
 export const projectFormat='markcad-arc01';
 const axes=['width','height','depth'];
@@ -59,7 +60,7 @@ export function validateProject(project,model){
        !/^#[0-9a-f]{6}$/i.test(edit.color)||typeof edit.hidden!=='boolean')throw Error('Invalid part');
     edits[id]={size:[...edit.size],offset:[...edit.offset],material:edit.material.trim(),color:edit.color,hidden:edit.hidden};
   }
-  return {...defaults(model),name:project.name.trim(),dimensions:[...project.dimensions],stage:project.stage,edits,...validatePillows(project.throwPillows),...validateFoamRecipes(project.foamRecipes,model.parts),...normalizeRecords(project.shopRecords)};
+  return {...defaults(model),name:project.name.trim(),dimensions:[...project.dimensions],stage:project.stage,edits,...validatePillows(project.throwPillows),...validateFoamRecipes(project.foamRecipes,model.parts),...normalizeRecords(project.shopRecords),...fabricAssignments(project.upholstery)};
 }
 
 export function readAssembly(bytes){
@@ -168,10 +169,10 @@ export async function editArc01({workspace,base,model,stages,navigation,support,
   const status=make('p','cad-muted',tr('جارٍ تجهيز قطع النموذج…','Loading model parts…'));
   status.setAttribute('role','status');
   panel.append(status);editorHost.append(panel);
-  let url=null,renderKey,stageFile;
+  let url=null,renderKey,stageFile,dressRun;
   const retired=new Set();
 
-  workspace.addEventListener('arc-workspace-leave',()=>{controller.abort();if(url)URL.revokeObjectURL(url);for(const old of retired)URL.revokeObjectURL(old);},{once:true,signal:controller.signal});
+  workspace.addEventListener('arc-workspace-leave',()=>{dressRun?.abort();controller.abort();if(url)URL.revokeObjectURL(url);for(const old of retired)URL.revokeObjectURL(old);},{once:true,signal:controller.signal});
   try{
     let reports;
     const pendingReports=fetch(new URL('production/verified-reports.json?v=509',base),{signal:controller.signal})
@@ -341,7 +342,17 @@ export async function editArc01({workspace,base,model,stages,navigation,support,
     const save=make('button','cad-button',tr('حفظ المشروع','Save project'));save.type='button';save.dataset.arcSave='';
     const apply=make('button','cad-button',tr('تطبيق التعديلات','Apply changes'));apply.type='button';apply.dataset.arcApply='';
     const reset=make('button','cad-button',tr('استعادة القطعة الأصلية','Restore original part'));reset.type='button';
-    actions.append(apply,save,reset);
+    const textiles=make('button','cad-button',({ar:'جدول التنجيد PDF',en:'Upholstery schedule PDF',tr:'Döşeme çizelgesi PDF',fr:'Fiche de garniture PDF',ru:'Ведомость обивки PDF'})[language]||'Upholstery schedule PDF');
+    textiles.type='button';textiles.dataset.arcTextilePdf='';
+    textiles.onclick=async()=>{
+      if(!allowed())return;
+      try{
+        read();
+        const {openArcTextilePdf}=await import('./cad-sofa-production-pdf.mjs?v=524');
+        if(allowed()&&workspace.isConnected)await openArcTextilePdf({project,lang:language,host:workspace,active:allowed});
+      }catch{if(allowed())status.textContent=tr('راجع القيم المدخلة.','Check the entered values.');}
+    };
+    actions.append(apply,save,reset,textiles);
     const manufacturing=make('details','cad-seating-stock');
     manufacturing.dataset.arcManufacturing='';
     manufacturing.append(make('summary','',tr('ملفات CNC و STEP حسب المقاس','CNC and STEP files by size')));
@@ -517,11 +528,11 @@ export async function editArc01({workspace,base,model,stages,navigation,support,
     function render(){
       const isolatedId=isolated?displayedPart:null;
       pillows.hidden=!stage().visible_groups.includes('upholstery')||Boolean(isolatedId);
-      const key=JSON.stringify([stage().id,project.dimensions,project.edits,project.throwPillows,isolatedId]);
+      const key=JSON.stringify([stage().id,project.dimensions,project.edits,project.throwPillows,project.upholstery,isolatedId]);
       if(key===renderKey){updateProduction();return;}
       resetSpacing();renderKey=key;
       const {file,count}=renderAssembly(assembly,model,project,stage(),isolatedId);
-      stageFile=count?file:null;studio.disabled=!count;
+      dressRun?.abort();stageFile=count?file:null;studio.disabled=!count;
       const [width,height,depth]=project.dimensions;
       dimensions.textContent='P01 · '+[width,depth,height].join(' × ')+' mm';
       viewer.alt='wow sofa · '+(isolatedId||workspace.querySelector('[data-arc-stage][aria-pressed=true]')?.getAttribute('aria-label')||stage().title_ar);
@@ -530,6 +541,14 @@ export async function editArc01({workspace,base,model,stages,navigation,support,
       url=count?URL.createObjectURL(file):null;
       if(url)viewer.src=url;else viewer.removeAttribute('src');
       status.textContent=count?(isolatedId||tr('قطع المرحلة','Stage parts')+' · '+count):tr('لا توجد قطع ظاهرة','No visible parts');
+      if(count&&project.upholstery?.length&&stage().visible_groups.some(g=>g==='upholstery'||g==='lining')){
+        const run=new AbortController();dressRun=run;stageFile=null;studio.disabled=true;
+        dressArcFile(file,project.upholstery,run.signal).then(dressed=>{
+          if(run.signal.aborted||!allowed()||renderKey!==key)return;
+          stageFile=dressed;studio.disabled=false;
+          if(url)retired.add(url);url=URL.createObjectURL(dressed);viewer.src=url;
+        }).catch(()=>{if(!run.signal.aborted&&allowed()){renderKey=null;status.textContent=tr('تعذر تحميل القماش المختار. أعد المحاولة.','Could not load the selected fabric. Try again.');}});
+      }
       updateProduction();
     }
     function read(){
@@ -553,11 +572,11 @@ export async function editArc01({workspace,base,model,stages,navigation,support,
     studio.onclick=async()=>{
       if(!allowed())return;
       try{
-        const {openCadModelStudio}=await import('./cad-model-studio.mjs?v=512');
+        const {openCadModelStudio}=await import('./cad-model-studio.mjs?v=524');
         if(!allowed())return;
         read();render();if(!stageFile)return;
         const size=productionFile(project)&&projectSize(project);
-        const exact=size&&!isolated&&['00_design','06_finished'].includes(stages.current);
+        const exact=size&&!project.upholstery?.length&&!isolated&&['00_design','06_finished'].includes(stages.current);
         const view=new URL('../../mark-designer/web/model-preview.html',base);
         view.searchParams.set('lang',language);
         if(exact){
@@ -566,7 +585,13 @@ export async function editArc01({workspace,base,model,stages,navigation,support,
         }
         const partLabel=isolated?displayedPart:stages.current;
         openCadModelStudio({host:workspace,trigger:studio,url:view,file:exact?null:new File([stageFile],'ARC-01-'+partLabel+'.glb',{type:'model/gltf-binary'}),
-          allowed,title:studio.textContent,closeLabel:tr('رجوع إلى المشروع','Back to project')});
+          allowed,onFabric:changes=>{
+            if(!allowed())return;
+            try{
+              const next=mergeFabrics(project.upholstery,changes);
+              project=validateProject({...project,...next},model);markChanged();render();
+            }catch{}
+          },title:studio.textContent,closeLabel:tr('رجوع إلى المشروع','Back to project')});
       }catch{status.textContent=tr('راجع المقاسات والقطع الظاهرة ثم أعد فتح الاستوديو.','Check the dimensions and visible parts, then reopen the studio.');}
     };
     isolate.onclick=()=>attempt(()=>{read();isolated=!isolated;isolate.setAttribute('aria-pressed',String(isolated));render();});

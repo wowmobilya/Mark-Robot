@@ -133,7 +133,7 @@
     new MutationObserver(update).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});bar.append(movie);
     movie.onclick=async()=>{
       try{
-        const {openAssemblyVideo}=await import('../../cad-assembly-video.mjs?v=426');
+        const {openAssemblyVideo}=await import('../../cad-assembly-video.mjs?v=524');
         const spec=designForRoom(),mesh=orbitMesh(spec,spec.cadBases),names=new Map(spec.parts.map(p=>[p.id,p.name||p.label||p.id]));
         const originalScope=designerFilingScope(),title=spec.name||spec.parameters?.name||'Mark Designer';
         openAssemblyVideo({lang:lang(),title,guard:()=>movie.isConnected&&designerFilingScope()===originalScope,save:async(blob,filename)=>{const link=document.createElement('a');link.download=filename;await downloadLink(link,title,blob,originalScope);},parts:mesh.parts.map(p=>({id:p.id,name:names.get(p.id)})),
@@ -142,7 +142,7 @@
             const draw=orbitSoftware(image),ctx=canvas.getContext('2d'),aspect=image.width/image.height;
             return visible=>{
               draw({...mesh,parts:mesh.parts.filter((_,i)=>visible.has(i))},{basis:orbitBasis(-.9,.47),scale:[.88/aspect,.88],explode:0},null);
-              ctx.fillStyle='#f3f1eb';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(image,0,0);
+              ctx.fillStyle='#ffffff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(image,0,0);
             };
           }});
       }catch{status.textContent=({ar:'تعذّر إعداد فيديو التجميع.',en:'Assembly video unavailable.',tr:'Montaj videosu açılamadı.',fr:'Vidéo de montage indisponible.',ru:'Видео сборки недоступно.'})[lang()]||'Assembly video unavailable.';}
@@ -246,7 +246,7 @@
   async function loadSalonExample(key){
     const names={facing:'صفّان متقابلان',line:'صف واحد',cornerLeft:'زاوية يسار',cornerRight:'زاوية يمين',horseshoe:'جلسة حول ثلاث جهات'};
     if(!Object.hasOwn(names,key))throw Error('Invalid salon layout');
-    const [,geometry,decor]=await Promise.all([import('../../cad-core.js?v=497'),import('../../cad-room-ar.mjs?v=426'),import('./salon-layout.mjs')]);
+    const [,geometry,decor]=await Promise.all([import('../../cad-core.js?v=524'),import('../../cad-room-ar.mjs?v=426'),import('./salon-layout.mjs')]);
     const params=new URLSearchParams(location.search),core=window.WFCadCore;
     const presets=core.sofaSetPresets;
     const preset=params.get('set')||'3321';
@@ -375,7 +375,7 @@
       const scope=typeof designerFilingScope==='function'?designerFilingScope():null;
       const allowed=()=>button.isConnected&&(scope===null||designerFilingScope()===scope);
       const spec=designForRoom(),mesh=orbitMesh(spec,spec.cadBases);
-      const [{makeRoomMeshGlb},{openCadModelStudio}]=await Promise.all([import('./room-mesh-glb.mjs'),import('../../cad-model-studio.mjs?v=511')]);
+      const [{makeRoomMeshGlb},{openCadModelStudio}]=await Promise.all([import('./room-mesh-glb.mjs'),import('../../cad-model-studio.mjs?v=524')]);
       if(!allowed())return;
       const data=makeRoomMeshGlb(sceneParts(mesh),mesh.parts.map(p=>p.id));
       openCadModelStudio({trigger:button,url:new URL('./model-preview.html',location.href),title:roomButtonLabel(),closeLabel:({ar:'إغلاق',tr:'Kapat',fr:'Fermer',ru:'Закрыть'})[document.documentElement.lang]||'Close',

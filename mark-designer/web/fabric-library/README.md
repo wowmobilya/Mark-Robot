@@ -18,3 +18,14 @@
 | [denim_fabric](https://polyhaven.com/a/denim_fabric) | Rob Tuytel (All) | 0.10000 × 0.10000 |
 | [knitted_fleece](https://polyhaven.com/a/knitted_fleece) | colormass (Photography), Rico Cilliers (Processing) | 0.26636 × 0.27040 |
 | [jersey_melange](https://polyhaven.com/a/jersey_melange) | colormass (Photography), Rico Cilliers (Processing) | 0.29062 × 0.27620 |
+
+New solid surface scans integrated in version 524 use the same CC0 license. The dye-ready luminance maps are local derivatives of their corresponding color captures. They preserve surface variation for user-selected colors. Supplier links in the interface are separate catalog references.
+
+| Capture | Artist credits | Width × height (m) |
+| --- | --- | --- |
+| [Natural teddy](https://polyhaven.com/a/curly_teddy_natural) | colormass, Rico Cilliers | 0.33580 × 0.33090 |
+| [Caban](https://polyhaven.com/a/caban) | colormass, Rico Cilliers | 0.27399 × 0.27330 |
+| [Polar fleece](https://polyhaven.com/a/polar_fleece) | colormass, Rico Cilliers | 0.27329 × 0.27150 |
+| [Bi-stretch](https://polyhaven.com/a/bi_stretch) | colormass, Rico Cilliers | 0.26456 × 0.26440 |
+| [White leather](https://polyhaven.com/a/leather_white) | Rob Tuytel | 0.30000 × 0.30000 |
+| [Cotton jersey](https://polyhaven.com/a/cotton_jersey) | colormass, Rico Cilliers | 0.26360 × 0.26380 |

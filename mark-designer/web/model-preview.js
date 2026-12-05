@@ -2,7 +2,7 @@ const tr=globalThis.MarkPreviewI18n?.t??(value=>value);
 import {findArcSize} from '../../cad-arc01-sizes.mjs?v=509';
 import {explodedView} from './model-explode.mjs?v=523';
 import {cameraRoom} from './camera-room.mjs?v=515';
-import {modelColors} from './model-colors.mjs?v=523';
+import {modelColors} from './model-colors.mjs?v=524';
 import {workshopRendering} from './model-workshop-render.mjs?v=512';
 // Validate the GLB manifest before giving the renderer a URL. Private models may only
 // reference embedded buffers and images. Decoder executables come from our local bundle.
@@ -53,7 +53,7 @@ const workshopModelChanged = guest?()=>{}:workshopRendering(()=>current?.file,bl
   showZoom();
 });
 
-const showColors=guest?()=>{}:modelColors(get('model-colors'),file=>openFile(file,false,true),notice,()=>!loading);
+const showColors=guest?()=>{}:modelColors(get('model-colors'),file=>openFile(file,false,true,false,current?.projectBound),notice,()=>!loading);
 function notice(text) { get('feedback').textContent = text; }
 function discard(item) {
   if (!item) return;
@@ -361,7 +361,7 @@ function modelReady(item) {
   notice(tr('اسحب لتدوير المجسّم واستخدم إصبعين للتقريب.'));
   updateAR();
 }
-async function openFile(fileOrPromise, sample = false, editedFinish = false, arc = false) {
+async function openFile(fileOrPromise, sample = false, editedFinish = false, arc = false, projectBound = false) {
   const turn = ++version;
   ++catalogRequest;
   discard(loading); loading = null;
@@ -388,7 +388,7 @@ async function openFile(fileOrPromise, sample = false, editedFinish = false, arc
       element.setAttribute('ios-src',arcAsset('usdz'));
     }
     const url = arc ? arcAsset('glb') : URL.createObjectURL(file);
-    const item = {editedFinish,element,url,file,sample,arc,name:arc?('wow sofa'+(arcVariant?' · '+arcSize.width+' mm':'')):sample ? (linenSample ? tr('كنبة الكتان · كتالوج ضوء النهار') : tr('كنبة الاستوديو')) : file.name};
+    const item = {editedFinish,projectBound,element,url,file,sample,arc,name:arc?('wow sofa'+(arcVariant?' · '+arcSize.width+' mm':'')):sample ? (linenSample ? tr('كنبة الكتان · كتالوج ضوء النهار') : tr('كنبة الاستوديو')) : file.name};
     loading = item;
     element.style.opacity = '0'; element.setAttribute('inert','');
     element.addEventListener('load', () => modelReady(item), {once:true});
@@ -432,7 +432,7 @@ function openArc(){
     if(!response.ok)throw Error(tr('تعذّر فتح موديل ARC 01.'));
     return new File([await response.blob()],'MUATAZ-ARC-01.glb',{type:'model/gltf-binary'});
   });
-  openFile(file,false,false,true);
+  openFile(file,false,false,true,arcSample);
 }
 get('sample').onclick = linkedRoom ? null : arcSample ? openArc : openSample;
 get('arc-zoom-in').onclick = () => current?.element.zoom(4);
@@ -479,7 +479,7 @@ get('photo').onclick = async () => {
 if (sender && location.origin !== 'null') {
   window.addEventListener('message', event => {
     if (event.origin !== location.origin || event.source !== sender || localChoice) return;
-    if (event.data?.type === 'mark-model-preview-file' && event.data.file instanceof File) openFile(event.data.file);
+    if (event.data?.type === 'mark-model-preview-file' && event.data.file instanceof File) openFile(event.data.file,false,false,false,source==='cad');
     if (event.data?.type === 'mark-model-preview-error') notice(tr('تعذّر فتح النموذج. حاول مجددًا أو اختر ملفًا من جهازك.'));
   });
   notice(source === 'chat' ? tr('جارٍ فتح مرفق مارك شات…') : source==='cad'?tr('جارٍ فتح مجسّم مارك CAD…'):tr('جارٍ فتح نموذج الكاميرا…'));

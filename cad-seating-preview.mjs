@@ -15,7 +15,7 @@ function paintedTones(part){
   return [rgba(color),rgba('#'+shade)];
 }
 const edgeColor=rgba('#51655e');
-const filmBackground=rgba('#f3f4f1');
+const filmBackground=rgba('#ffffff');
 
 const glassEdge=rgba('#667a88');
 const clamp01=value=>Math.max(0,Math.min(1,value));

@@ -20,7 +20,7 @@ async function fixture(t,{width=1100,height=850,language='en',capability=false,c
     if(/^mark-designer\/web\/[a-z0-9./_-]+\.(?:js|mjs|html|css|svg|jpg|hdr|webp)$/.test(name)&&require('node:fs').existsSync(path.join(root,name))){
       return route.fulfill({path:path.join(root,name),...(/\.(?:js|mjs)$/.test(name)?{contentType:'text/javascript'}:{})});
     }
-    if([...scripts,'modules/files/model-attachments.js','modules/cad/foam-picker.mjs','cad-assembly-glb.mjs','cad-model-studio.mjs','cad-arc01-sizes.mjs','ui-identity.css','cad-room-ar.mjs','modules/cad/render-direction.mjs','cad-entry.js','cad-assembly-tools.mjs','cad-sofa-part-editor.mjs','cad-seating-preview.mjs','cad-turntable.mjs','cad-sofa-workshop.mjs','cad-curved-suite.mjs','cad-cushion-fabric.mjs','cad-cushion-fabric-view.mjs','mark-designer/web/step-browser.js','mark-designer/web/catalogue-lookup.js','cad-workspace.css','cad-photo-ui.css','cad-face-sketch.mjs','cad-custom-finish.mjs','cad-furniture-finishes.mjs','cad-materials.mjs','cad-sheet-layout.mjs','cad-photo-extrusion.mjs','cad-photo-perspective.mjs','cad-perspective-worker.js','cad-parts-catalog.mjs','cad-design-command.mjs','cad-vector-ui.mjs','cad-vector-worker.js','cad-vector-ui.css','vendor/opencv-4.10/opencv.js','assets/mark-face.svg','assets/cad-mark-welcome.svg','assets/cad-wood-table.jpg','cad-glb.mjs','vendor/earcut/earcut.mjs'].includes(name))return route.fulfill({path:path.join(root,name),...(/\.(mjs|js)$/.test(name)?{contentType:'text/javascript'}:{})});
+    if([...scripts,'modules/files/model-attachments.js','modules/cad/foam-picker.mjs','cad-assembly-glb.mjs','cad-model-studio.mjs','cad-arc01-sizes.mjs','ui-identity.css','cad-room-ar.mjs','modules/cad/render-direction.mjs','cad-entry.js','cad-assembly-tools.mjs','cad-sofa-part-editor.mjs','cad-sofa-piece-workshop.mjs','cad-sofa-piece-joints.mjs','cad-sofa-joint-fit.mjs','cad-joint-adhesive.mjs','cad-sofa-production-guide.mjs','cad-sofa-production-pdf.mjs','cad-export-language.mjs','modules/gallery/exports.js','cad-seating-preview.mjs','cad-turntable.mjs','cad-sofa-workshop.mjs','cad-curved-suite.mjs','cad-cushion-fabric.mjs','cad-cushion-fabric-view.mjs','mark-designer/web/step-browser.js','mark-designer/web/catalogue-lookup.js','cad-workspace.css','cad-photo-ui.css','cad-face-sketch.mjs','cad-custom-finish.mjs','cad-furniture-finishes.mjs','cad-materials.mjs','cad-sheet-layout.mjs','cad-photo-extrusion.mjs','cad-photo-perspective.mjs','cad-perspective-worker.js','cad-parts-catalog.mjs','cad-design-command.mjs','cad-vector-ui.mjs','cad-vector-worker.js','cad-vector-ui.css','vendor/opencv-4.10/opencv.js','assets/mark-face.svg','assets/cad-mark-welcome.svg','assets/cad-wood-table.jpg','cad-glb.mjs','vendor/earcut/earcut.mjs'].includes(name))return route.fulfill({path:path.join(root,name),...(/\.(mjs|js)$/.test(name)?{contentType:'text/javascript'}:{})});
     if(name)return route.abort();
     return route.fulfill({contentType:'text/html',body:'<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="cad-workspace.css"><link rel="stylesheet" href="cad-photo-ui.css"><link rel="stylesheet" href="cad-vector-ui.css"><link rel="stylesheet" href="mark-section-motion.css"></head><body style="margin:0"><div id="cad"></div>'+scripts.map(s=>'<script src="'+s+'"></script>').join('')+'</body></html>'});
   });
@@ -3893,21 +3893,46 @@ test('mobile furniture picker and edited models draw their own geometry in the c
 test('assembly video edits the current model order and exports a decodable progressive model',async t=>{
   const p=await fixture(t,{width:390,height:844});
   await p.route('**/cad-assembly-video.mjs*',r=>r.fulfill({path:path.join(root,'cad-assembly-video.mjs'),contentType:'text/javascript'}));
+  for(const file of ['cad-assembly-voice.mjs','cad-sofa-production-guide.mjs','cad-export-language.mjs'])
+    await p.route('**/'+file+'*',r=>r.fulfill({path:path.join(root,file),contentType:'text/javascript'}));
+  await p.route('**/assets/country-flags/*.svg',r=>r.fulfill({path:path.join(root,new URL(r.request().url()).pathname.slice(1)),contentType:'image/svg+xml'}));
   await btn(p,'panel').first().click();await btn(p,'circle').first().click();await chooseView(p,'photo3d');
   await p.locator('[data-cad-action=assemblyVideo]').click();
-  const dialog=p.locator('dialog.mark-assembly-video[open]'),steps=dialog.locator('select');
+  const dialog=p.locator('dialog.mark-assembly-video[open]'),steps=dialog.locator('[data-assembly-step]');
   await steps.waitFor();assert.equal(await steps.locator('option').count(),2);
   await steps.selectOption('1');await dialog.getByRole('button',{name:'Up',exact:true}).click();
-  await dialog.locator('input').fill('Fit circle');assert.match(await steps.locator('option').first().textContent(),/Fit circle/);
+  await dialog.locator('[data-assembly-caption]').fill('Fit circle');assert.match(await steps.locator('option').first().textContent(),/Fit circle/);
   const exportButton=dialog.getByRole('button',{name:/Export video/});
   if(!await p.evaluate(()=>typeof MediaRecorder!=='undefined'&&!!HTMLCanvasElement.prototype.captureStream)){
     assert.equal(await exportButton.isDisabled(),true);
     assert.match(await dialog.getByRole('status').innerText(),/recording is unavailable/i);
     return;
   }
+  const locale=dialog.locator('[data-assembly-language]'),mode=dialog.locator('[data-assembly-voice]');
+  assert.deepEqual(await locale.locator('option').evaluateAll(opts=>opts.map(o=>o.value)),['ar','en','tr','fr','ru']);
+  await dialog.getByRole('radio',{name:'Türkçe'}).check();assert.notEqual(await dialog.locator('[data-assembly-caption]').inputValue(),'Fit circle');
+  await dialog.getByRole('radio',{name:'English'}).check();assert.equal(await dialog.locator('[data-assembly-caption]').inputValue(),'Fit circle');
+  await mode.selectOption('file');await exportButton.click();
+  await dialog.getByRole('status').filter({hasText:'The selected narration could not load'}).waitFor();
+  const sampleRate=16000,seconds=3,wav=Buffer.alloc(44+sampleRate*seconds*2);
+  wav.write('RIFF');wav.writeUInt32LE(wav.length-8,4);wav.write('WAVEfmt ',8);wav.writeUInt32LE(16,16);
+  wav.writeUInt16LE(1,20);wav.writeUInt16LE(1,22);wav.writeUInt32LE(sampleRate,24);wav.writeUInt32LE(sampleRate*2,28);
+  wav.writeUInt16LE(2,32);wav.writeUInt16LE(16,34);wav.write('data',36);wav.writeUInt32LE(wav.length-44,40);
+  for(let i=0;i<sampleRate*seconds;i++)wav.writeInt16LE(Math.round(Math.sin(2*Math.PI*330*i/sampleRate)*12000),44+2*i);
+  await dialog.locator('[data-assembly-audio]').setInputFiles({name:'narration.wav',mimeType:'audio/wav',buffer:wav});
+  await p.evaluate(()=>{
+    Object.defineProperty(navigator,'canShare',{configurable:true,value:({files})=>files.length===1&&files[0] instanceof File});
+    Object.defineProperty(navigator,'share',{configurable:true,value:async({files})=>{
+      const file=files[0];window.sharedVideo={name:file.name,type:file.type,bytes:[...new Uint8Array(await crypto.subtle.digest('SHA-256',await file.arrayBuffer()))]};
+    }});
+  });
   const [download]=await Promise.all([p.waitForEvent('download',{timeout:35000}),exportButton.click()]);
   assert.match(download.suggestedFilename(),/-assembly\.(mp4|webm)$/);
   const bytes=await require('node:fs/promises').readFile(await download.path());assert.ok(bytes.length>2048);
+  await dialog.getByRole('button',{name:'Share video…'}).click();await p.waitForFunction(()=>!!window.sharedVideo);
+  const sent=await p.evaluate(()=>window.sharedVideo);assert.equal(sent.name,download.suggestedFilename());
+  assert.deepEqual(sent.bytes,[...require('node:crypto').createHash('sha256').update(bytes).digest()]);
+  assert.ok(await dialog.locator('video[controls]').isVisible());
   const decoded=await p.evaluate(async({data,type})=>{
     const video=document.createElement('video');video.muted=true;
     video.src=URL.createObjectURL(new Blob([Uint8Array.from(atob(data),c=>c.charCodeAt(0))],{type}));
@@ -3916,10 +3941,15 @@ test('assembly video edits the current model order and exports a decodable progr
       const ctx=canvas.getContext('2d');
       function sample(){ctx.drawImage(video,0,0,video.videoWidth,video.videoHeight*.82,0,0,96,42);return canvas.toDataURL();}
       const first=sample();await new Promise(resolve=>video.onended=resolve);
-      return [video.videoWidth,video.videoHeight,video.currentTime,first!==sample()];
+      const context=new AudioContext();
+      try{
+        const sound=await context.decodeAudioData(await (await fetch(video.src)).arrayBuffer());
+        const channel=sound.getChannelData(0);let energy=0;for(let i=0;i<channel.length;i+=32)energy+=channel[i]**2;
+        return [video.videoWidth,video.videoHeight,video.currentTime,first!==sample(),Math.sqrt(energy*32/channel.length)];
+      }finally{await context.close();}
     }finally{URL.revokeObjectURL(video.src);}
   },{data:bytes.toString('base64'),type:download.suggestedFilename().endsWith('.mp4')?'video/mp4':'video/webm'});
-  assert.deepEqual(decoded.slice(0,2),[960,540]);assert.ok(decoded[2]>=2);assert.equal(decoded[3],true);
+  assert.deepEqual(decoded.slice(0,2),[1920,1080]);assert.ok(decoded[2]>=3);assert.equal(decoded[3],true);assert.ok(decoded[4]>.05,'Encoded audio must be audible');
 });
 test('smart design reviews a spoken or typed furniture request before inserting a measured model',async t=>{
   const page=await fixture(t,{canvasRoute:true,drawerOpen:false,width:390,height:844,language:'ar'});
@@ -4120,7 +4150,7 @@ test('measurement and view controls form distinct tool families with localized a
 });
 
 async function serveArc01(p){
-  for(const file of ['cad-arc01.mjs','cad-arc01-project.mjs','cad-arc01-sizes.mjs','cad-arc01-editor-i18n.mjs','cad-arc01-route-i18n.mjs','modules/cad/arc-foam-schedule.mjs','modules/cad/arc-throw-pillows.mjs','modules/cad/foam-picker.mjs']){
+  for(const file of ['cad-arc01.mjs','cad-arc01-project.mjs','cad-arc01-sizes.mjs','cad-arc01-editor-i18n.mjs','cad-arc01-route-i18n.mjs','modules/cad/arc-fabric-assignments.mjs','modules/cad/arc-foam-schedule.mjs','modules/cad/arc-throw-pillows.mjs','modules/cad/foam-picker.mjs']){
     await p.route('https://cad.invalid/'+file+'*',route=>route.fulfill({path:path.join(root,file),contentType:'text/javascript'}));
   }
   await p.route('https://cad.invalid/modules/cad/sofa-*.mjs*',route=>route.fulfill({path:path.join(root,new URL(route.request().url()).pathname.slice(1)),contentType:'text/javascript'}));
@@ -4786,6 +4816,20 @@ test('phone sofa part editor previews a real notch, restores its draft and saves
   const project=JSON.parse(await require('node:fs/promises').readFile(await file.path(),'utf8'));
   assert.equal(project.parts[0].quantity,3);assert.equal(project.parts[0].finish,'plywood');
   assert(project.parts[0].points.some(([x,y])=>x===160&&y===22));
+  assert.equal(project.parts[0].sofaCatalog.id,'front-seat-rail');
+  const drawer=p.locator('.cad-command-drawer');await drawer.locator('[data-cad-action=closeToolPanel]').tap();
+  await p.locator('[data-cad-action=editPieceWorkshop]').tap();
+  const work=p.locator('dialog[data-piece-workshop][open]');
+  await work.locator('[data-sofa-part-editor] summary').tap();
+  const set=k=>work.locator('[data-sofa-param="'+k+'"]');
+  assert.equal(await set('profile').inputValue(),'notch');assert.equal(await set('offset').inputValue(),'100');
+  await set('cutWidth').fill('90');await work.locator('[data-piece-action=apply]').tap();
+  await work.waitFor({state:'detached'});await openCanvasTools(p,'files');
+  const [again]=await Promise.all([p.waitForEvent('download'),btn(p,'save').click()]);
+  const restored=JSON.parse(await require('node:fs/promises').readFile(await again.path(),'utf8')).parts[0];
+  assert.equal(restored.id,project.parts[0].id);assert.equal(restored.sofaCatalog.settings.cutWidth,'90');
+  assert(restored.points.some(([x,y])=>x===190&&y===22));
+
 });
 
 test('sofa parts have 22 measured silhouettes and the library exposes them on the phone',async t=>{
@@ -4804,4 +4848,151 @@ test('sofa parts have 22 measured silhouettes and the library exposes them on th
   assert.equal(parts.length,22);
   assert.ok(parts.every(part=>part.width>44&&part.profile&&!part.clipped));
   assert.notEqual(parts.find(p=>p.id==='arm-cheek').profile,parts.find(p=>p.id==='rear-seat-rail').profile);
+});
+
+test('full set guide follows the selected support and keeps physical inspections as workshop operations',async t=>{
+  const p=await fixture(t,{language:'ar',width:390,height:844});
+  await openSeatingFamily(p,'sofaSet');
+  const panel=p.locator('.cad-sofa-set[open]'),guide=panel.locator('[data-set-guide]');
+  await guide.locator(':scope>summary').click();await guide.locator('ol>li').first().waitFor();
+  assert.equal(await guide.locator('ol>li').count(),10);
+  const support=guide.locator('ol>li').nth(4),content=async()=>support.textContent();
+  assert.match(await content(),/خشب معاكس/);
+  await panel.locator('[data-cad-field=seatSupport]').selectOption('webbing');
+  assert.match(await content(),/أحزمة المقعد المطاطية/);
+  assert(!/خشب معاكس/.test(await content()));
+  assert.equal(await guide.locator('ol>li').nth(7).locator('small').textContent(),'عملية ورشة');
+  assert.equal(await guide.locator('a[href^="https://"]').count(),3);
+});
+
+test('phone reopens a machined sofa part, moves bores, records a measured joint and exports the current cut',async t=>{
+  const p=await fixture(t,{width:390,height:844,language:'en',canvasRoute:true,drawerOpen:false});
+  const core=require('../cad-core.js'),fs=require('node:fs/promises');
+  const design=core.emptyProject('Fit drawing'),hole={x:45,y:30,diameter:8,kind:'dowel'};
+  const base={type:'panel',width:200,height:100,thickness:18,quantity:1,material:'Custom stock',holes:[hole]};
+  design.parts=[
+    {...base,id:'ra',name:'Rail A',x:10,y:20,pose:{origin:[0,0,0],rotation:[0,0,0]}},
+    {...base,id:'rb',name:'Rail B',x:240,y:20,pose:{origin:[0,0,18],rotation:[0,0,0]}}
+  ];
+  const load=async data=>p.locator('input[data-file=project]').setInputFiles({name:'fit.markcad.json',mimeType:'application/json',buffer:Buffer.from(data)});
+  await load(core.exportProject(design));
+  const shortcut=p.locator('[data-cad-action=editPieceWorkshop]'),panel=p.locator('dialog[data-piece-workshop][open]');
+  const action=k=>panel.locator('[data-piece-action="'+k+'"]'),input=k=>panel.locator('[data-piece-field="'+k+'"]');
+  await p.locator('.cad-board [data-part-id=ra] [data-cad-shape]').tap();
+  await shortcut.tap();await panel.waitFor();
+  await p.evaluate(()=>document.documentElement.dataset.theme='dark');
+  for(const [w,h] of [[320,690],[844,390],[1024,768],[390,844]]){
+    await p.setViewportSize({width:w,height:h});
+    const view=await panel.evaluate(d=>{
+      const footer=d.querySelector('footer').getBoundingClientRect(),body=d.getBoundingClientRect();
+      return {color:getComputedStyle(d).backgroundColor,ink:getComputedStyle(d).color,footer:footer.bottom<=body.bottom+.5,inside:d.scrollWidth<=d.clientWidth+1};
+    });
+    assert.deepEqual(view,{color:'rgb(255, 255, 255)',ink:'rgb(24, 45, 56)',footer:true,inside:true});
+  }
+  await input('width').fill('220');await action('holes').tap();await action('addBore').tap();
+  await input('x').fill('110');await input('y').fill('45');await input('diameter').fill('12');await panel.locator('[data-piece-pane=holes] [data-piece-field=kind]').selectOption('bolt');
+  await input('x').fill('0');assert.equal(await action('apply').isDisabled(),true);
+  assert.equal(await panel.locator('[data-piece-dxf]').getAttribute('href'),null);
+  await input('x').fill('120');
+  const [file]=await Promise.all([p.waitForEvent('download'),panel.locator('[data-piece-dxf]').tap()]);
+  const dxf=await fs.readFile(await file.path(),'utf8');
+  assert.match(dxf,/CIRCLE/);assert.match(dxf,/120\s+20\s+45\s+30\s+0\s+40\s+6/);
+  await action('joints').tap();await input('first').selectOption('0');
+  await panel.locator('[data-mating-bore="0"]').tap();
+  assert.match(await panel.locator('[data-piece-pane=joints]').innerText(),/Aligned within tolerance/);
+  const glue=panel.locator('details:has([data-adhesive=type])');await glue.locator('summary').tap();
+  await glue.locator('[data-adhesive=type]').selectOption('pva');await glue.locator('[data-adhesive=areaCm2]').fill('50');await glue.locator('[data-adhesive=spreadGm2]').fill('100');
+  await action('saveJoint').tap();await action('apply').tap();await panel.waitFor({state:'detached'});
+  await openCanvasTools(p,'files');const [saved]=await Promise.all([p.waitForEvent('download'),btn(p,'save').click()]);
+  const text=await fs.readFile(await saved.path(),'utf8'),out=core.parseProject(text);
+  assert.equal(out.parts[0].width,220);assert.deepEqual(out.parts[0].pose,design.parts[0].pose);
+  assert.equal(out.parts[0].holes[1].x,120);assert.equal(out.parts[0].material,'Custom stock');
+  assert.deepEqual(out.joints[0].ends,[{partId:'ra',local:[45,30,18]},{partId:'rb',local:[45,30,0]}]);assert.equal(out.joints[0].adhesive.type,'pva');
+  await btn(p,'undo').click();assert.equal(await p.locator('[data-part-id=ra] .cad-drawing-bore').count(),1);
+  p.once('dialog',d=>d.accept());await load(text);await p.waitForFunction(()=>document.querySelectorAll('[data-part-id=ra] .cad-drawing-bore').length===2);
+  const drawer=p.locator('.cad-command-drawer');if(await drawer.evaluate(n=>n.open))await drawer.locator('[data-cad-action=closeToolPanel]').tap();
+  await shortcut.tap();await action('joints').tap();await input('connection').selectOption('0');await action('removeJoint').tap();
+  await action('holes').tap();await input('bore').selectOption('1');await action('removeBore').tap();await action('apply').tap();
+  assert.equal(await p.locator('[data-part-id=ra] .cad-drawing-bore').count(),1);
+});
+
+test('production PDF switches language and report, previews pages, downloads and shares the same PDF file',async t=>{
+  const p=await fixture(t,{language:'ar',width:390,height:844});
+  await p.evaluate(()=>{
+    Object.defineProperty(navigator,'canShare',{configurable:true,value:data=>data.files[0]?.type==='application/pdf'});
+    Object.defineProperty(navigator,'share',{configurable:true,value:async({files})=>{window.sharedProduction={name:files[0].name,bytes:files[0].size};}});
+  });
+  await openSeatingFamily(p,'sofaSet');
+  const set=p.locator('.cad-sofa-set[open]');await set.locator('[data-cad-field=setPreset]').selectOption('1');
+  await set.locator('[data-set-pdf]').click();
+  const dialog=p.locator('[data-production-pdf][open]'),page=dialog.locator('[data-production-page]');
+  await dialog.locator('input[type=radio]').first().waitFor({state:'attached'});assert.equal(await dialog.locator('input[type=radio]').count(),5);
+  assert.equal(await dialog.getAttribute('dir'),'rtl');assert.match(await page.textContent(),/كتالوج تصنيع/);
+  const old=await page.textContent();await dialog.getByRole('button',{name:'التالية',exact:true}).click();assert.notEqual(await page.textContent(),old);
+  const pick=dialog.locator('label').filter({hasText:'Français'});await pick.click();
+  await dialog.locator('[data-production-report]').selectOption('materials');
+  await p.waitForFunction(()=>document.querySelector('[data-production-download]')?.disabled===false);
+  assert.equal(await dialog.getAttribute('lang'),'fr');assert.match(await page.textContent(),/Rapport des matières/);
+  const [download]=await Promise.all([p.waitForEvent('download'),dialog.locator('[data-production-download]').click()]);
+  const bytes=await require('node:fs/promises').readFile(await download.path());
+  assert.equal(bytes.subarray(0,8).toString(),'%PDF-1.4');assert.match(bytes.toString('latin1'),/\/Type \/Page\b/);assert.match(download.suggestedFilename(),/materials-fr\.pdf$/);
+  await dialog.locator('[data-production-share]').click();
+  assert.deepEqual(await p.evaluate(()=>window.sharedProduction),{name:download.suggestedFilename(),bytes:bytes.length});
+  await dialog.locator('details>summary').click();const src=await dialog.locator('iframe').getAttribute('src');assert.match(src,/^blob:/);
+  await dialog.getByRole('button',{name:'Fermer',exact:true}).click();assert.equal(await dialog.count(),0);assert.ok(await set.isVisible());
+});
+
+test('ARC phone studio applies an area textile and saves it into the reopened editable CAD project',async t=>{
+  const p=await fixture(t,{width:390,height:844,language:'en',canvasRoute:true,drawerOpen:false});await serveArc01(p);
+  await p.locator('[data-cad-category=sofa]').tap();await btn(p,'arc01Model').tap();
+  const arc=p.locator('[data-arc-workspace]');await arc.locator('[data-arc-part]').waitFor({timeout:45000});
+  await arc.locator('[data-arc-stage="06_finished"]').tap();await arc.locator('[data-arc-studio]').tap();
+  const studio=p.locator('dialog[data-cad-model-studio][open]'),room=studio.frameLocator('iframe');
+  await room.locator('#tools:visible').waitFor({timeout:45000});
+  const fabrics=room.locator('#model-fabrics');
+  await fabrics.locator(':scope > summary').tap();
+  const source=fabrics.locator('select:not([data-fabric-area]):not([data-fabric-supplier])');
+  const mat=await source.locator('option').evaluateAll(list=>list.find(o=>o.textContent==='ivory_fabric').value);
+  await source.selectOption(mat);await fabrics.locator('[data-fabric-area] option[value="n12:inner"]').waitFor({state:'attached'});
+  await fabrics.locator('[data-fabric-area]').selectOption('n12:inner');
+  await fabrics.locator('[data-fabric=polar_fleece]').tap();await fabrics.locator('[data-fabric-dye]').check();await fabrics.locator('[data-fabric-color]').fill('#638471');await fabrics.locator('[data-fabric-supplier]').selectOption('ahsen-02');
+  await fabrics.locator('[data-apply-fabric]').tap();
+  await room.locator('#model-colors a[download]:not([hidden])').waitFor({timeout:45000,state:'attached'});
+  await studio.locator('.cad-room-toolbar button').first().tap();
+  const [download]=await Promise.all([p.waitForEvent('download'),arc.locator('[data-arc-save]').tap()]);
+  const data=await require('node:fs/promises').readFile(await download.path(),'utf8');
+  assert.deepEqual(JSON.parse(data).upholstery,[{node:'U01',face:'inner',fabric:'polar_fleece',tint:'#638471',supplier:'ahsen-02'}]);
+  await arc.locator('header button').first().tap();await arc.waitFor({state:'hidden'});
+  await p.locator('[data-file=project]').setInputFiles({name:'finished.markcad.json',mimeType:'application/json',buffer:Buffer.from(data)});
+  const viewer=arc.locator('model-viewer');await arc.waitFor({state:'visible',timeout:30000});await viewer.waitFor({state:'attached',timeout:30000});
+  await p.waitForFunction(async()=>{
+    const view=document.querySelector('[data-arc-workspace] model-viewer');if(!view?.src)return false;
+    const b=await (await fetch(view.src)).arrayBuffer(),j=JSON.parse(new TextDecoder().decode(new Uint8Array(b,20,new DataView(b).getUint32(12,true))));
+    return j.materials.some(m=>m.extras?.markDye==='#638471'&&m.extras?.markUpholstery==='polar_fleece'&&m.extras?.markSupplierColor==='ahsen-02');
+  },null,{timeout:30000});
+  assert.equal(await viewer.count(),1);
+});
+
+test('ARC textile PDF uses the reopened face assignments, supplier references and saved digital dyes',async t=>{
+  const p=await fixture(t,{width:390,height:844,language:'en',canvasRoute:true,drawerOpen:false});await serveArc01(p);
+  const {defaults}=await import('../cad-arc01-project.mjs');
+  const manifest=require('../workshop-models/MUATAZ-ARC-01/data/manifest.json');
+  const project={...defaults(manifest),name:'ARC upholstered',upholstery:[
+    {node:'U01',face:'all',fabric:'rough_linen',tint:null},
+    {node:'U01',face:'inner',fabric:'polar_fleece',tint:'#638471',supplier:'ahsen-01'},
+    {node:'Throw pillow 2',face:'all',fabric:'wool_boucle',tint:'#aabbcc'}
+  ]};
+  await p.locator('[data-file=project]').setInputFiles({name:'reopened.markcad.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(project))});
+  const arc=p.locator('[data-arc-workspace]');await arc.locator('[data-arc-textile-pdf]').tap();
+  const dialog=arc.locator('[data-production-pdf][open]'),preview=dialog.locator('[data-production-page]');
+  assert.equal(await dialog.locator('[data-production-report]').isVisible(),false);
+  const text=await preview.textContent();assert.match(text,/U01 · Whole part/);assert.match(text,/U01 · Inner face/);
+  for(const word of ['rough_linen','polar_fleece','wool_boucle','BY Anadolu / Ahsen / 01','Roll width','140 cm','Stored assignment'])assert.ok(text.includes(word),word);
+  assert.equal(await preview.locator('rect[fill="#638471"]').count(),1);assert.equal(await preview.locator('rect[fill="#AABBCC"]').count(),1);
+  await dialog.locator('label').filter({hasText:'العربية'}).click();
+  await p.waitForFunction(()=>document.querySelector('[data-production-download]')?.disabled===false);
+  assert.match(await preview.textContent(),/الوجه الداخلي/);assert.equal(await dialog.getAttribute('dir'),'rtl');
+  const [result]=await Promise.all([p.waitForEvent('download'),dialog.locator('[data-production-download]').click()]);
+  const file=await require('node:fs/promises').readFile(await result.path());
+  assert.equal(file.subarray(0,8).toString(),'%PDF-1.4');assert.match(result.suggestedFilename(),/textiles-ar\.pdf$/);
 });

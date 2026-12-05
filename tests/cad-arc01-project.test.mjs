@@ -123,3 +123,22 @@ test('throw pillows are visual accessories in finished views and preserve origin
   const removed=validateProject({...original,throwPillows:{count:0,size:400,finish:'match'}},model);
   assert.deepEqual(removed,original);assert.equal(productionFile(removed),productionFile(original));
 });
+
+test('portable ARC project restores independent textiles on inner shell and one of two shared-instance throw pillows',async t=>{
+  const {fabricAssignments,mergeFabrics,dressArcFile}=await import('../modules/cad/arc-fabric-assignments.mjs');
+  const initial={...defaults(model),throwPillows:{count:2,size:400,finish:'match'}};
+  const rows=[{node:'Throw pillow 1',face:'all',fabric:'curly_teddy_natural',tint:'#556755'},{node:'U01',face:'inner',fabric:'velour_velvet',tint:'#c4b4a5'}];
+  const saved=validateProject({...initial,...mergeFabrics([],rows)},model),loaded=validateProject(JSON.parse(JSON.stringify(saved)),model);
+  assert.deepEqual(loaded.upholstery,rows);
+  assert.throws(()=>fabricAssignments([{...rows[0],node:'B01'}]));assert.throws(()=>fabricAssignments([{...rows[0],fabric:'not-real'}]));
+  assert.equal(mergeFabrics(rows,[{...rows[1],face:'all'}]).upholstery.length,2);
+  t.mock.method(globalThis,'fetch',async url=>new Response(readFileSync(url)));
+  const {file}=renderAssembly(assembly,model,loaded,model.stages.find(s=>s.id==='06_finished'));
+  const {gltf}=readAssembly(await (await dressArcFile(file,loaded.upholstery)).arrayBuffer());
+  const nodes=Object.fromEntries(gltf.nodes.map(n=>[n.name,n])),mesh=n=>gltf.meshes[nodes[n].mesh],m=i=>gltf.materials[i];
+  assert.notEqual(nodes['Throw pillow 1'].mesh,nodes['Throw pillow 2'].mesh);
+  assert.equal(m(mesh('Throw pillow 1').primitives[0].material).extras.markDye,'#556755');
+  assert.equal(m(mesh('Throw pillow 2').primitives[0].material).extras?.markDye,undefined);
+  const cover=face=>m(mesh('U01').primitives.find(p=>p.extras.markUpholsteryFace===face).material).extras;
+  assert.equal(cover('inner').markUpholstery,'velour_velvet');assert.equal(cover('outer')?.markDye,undefined);
+});

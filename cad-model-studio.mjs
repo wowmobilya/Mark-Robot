@@ -1,5 +1,5 @@
 // Open an in-memory CAD model in the same studio used for catalogue models.
-export function openCadModelStudio({host=document.body,trigger,url,file,allowed,title,closeLabel,extraControl}){
+export function openCadModelStudio({host=document.body,trigger,url,file,allowed,title,closeLabel,extraControl,onFabric}){
   if(!trigger?.isConnected||!allowed()||host.querySelector('dialog[data-cad-model-studio][open]'))return null;
   const canonical=new URL('./mark-designer/web/model-preview.html',import.meta.url);
   const target=new URL(url||canonical,document.baseURI);
@@ -30,12 +30,12 @@ export function openCadModelStudio({host=document.body,trigger,url,file,allowed,
   const control=extraControl?.({dialog,frame});if(control)bar.append(control);
   const permitted=()=>dialog.open&&dialog.isConnected&&trigger.isConnected&&allowed();
   const life=new AbortController();
-  if(file)window.addEventListener('message',event=>{
-    if(!permitted()||event.origin!==target.origin||event.source!==frame.contentWindow||
-      event.data?.type!=='mark-model-preview-ready')return;
-    // A frame may navigate within the same origin. Only the selected studio gets the bytes.
+  if(file||onFabric)window.addEventListener('message',event=>{
+    if(!permitted()||event.origin!==target.origin||event.source!==frame.contentWindow)return;
     try{if(frame.contentWindow.location.href!==target.href)return;}catch{return;}
-    event.source.postMessage({type:'mark-model-preview-file',file},target.origin);
+    if(file&&event.data?.type==='mark-model-preview-ready')
+      event.source.postMessage({type:'mark-model-preview-file',file},target.origin);
+    if(onFabric&&event.data?.type==='mark-model-fabric-applied')onFabric(event.data.upholstery);
   },{signal:life.signal});
   frame.src=target.href;dialog.append(bar,frame);host.append(dialog);
   const watch=setInterval(()=>{if(!permitted())release();},350);
