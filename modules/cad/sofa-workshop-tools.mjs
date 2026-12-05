@@ -2,6 +2,10 @@ import {frameTools} from './sofa-frame-tools.mjs';
 import {textileTools} from './sofa-textile-tools.mjs';
 import {paddingTools} from './sofa-padding-tools.mjs';
 export const groups=[frameTools,textileTools,paddingTools];
+export function formatWorkshopNumber(value,language){
+ const options=value!==0&&Math.abs(value)<0.0001?{maximumSignificantDigits:4}:{maximumFractionDigits:4};
+ return new Intl.NumberFormat(language,options).format(value);
+}
 export function workshopTools(language){
  const index=Math.max(0,['ar','en','tr','fr','ru'].indexOf(language));
  const t=s=>s.split('|')[index];
@@ -17,7 +21,7 @@ export function workshopTools(language){
  function choose(){
   const item=groups[group.selectedIndex][tool.selectedIndex];fields.replaceChildren();
   const inputs=item.inputs.map(([key,title,unit,value])=>{const l=node('label',title[index]+' ('+unit+')');const i=node('input');i.type='number';i.step=unit==='pcs'?'1':'any';i.min='0';i.value=value;l.append(i);fields.append(l);return [key,i];});
-  function compute(){const res=item.calculate(Object.fromEntries(inputs.map(([k,i])=>[k,i.valueAsNumber])));output.textContent=Number.isFinite(res)?new Intl.NumberFormat(language,{maximumFractionDigits:4}).format(res)+' '+item.unit:t('راجع القيم|Check inputs|Değerleri kontrol edin|Vérifiez les valeurs|Проверьте значения');}
+  function compute(){const res=item.calculate(Object.fromEntries(inputs.map(([k,i])=>[k,i.valueAsNumber])));output.textContent=Number.isFinite(res)?formatWorkshopNumber(res,language)+' '+item.unit:t('راجع القيم|Check inputs|Değerleri kontrol edin|Vérifiez les valeurs|Проверьте значения');}
   fields.oninput=compute;compute();
  }
  function category(){tool.replaceChildren(...groups[group.selectedIndex].map(i=>new Option(i.title[index])));choose();}
