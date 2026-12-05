@@ -3701,7 +3701,7 @@ test('Arabic CAD welcome uses the Mark CAD name and emblem and About credits Mar
   assert.equal(await welcome.innerText(),'مارك كاد');
   assert.equal(await welcome.locator('svg.wf-mark-section-icon').count(),0);
   const logo=p.locator('.cad-welcome-brand .cad-welcome-face');
-  for(const [width,height,minimum] of [[320,640,100],[390,844,110],[740,360,88],[1200,800,150]]){
+  for(const [width,height,minimum] of [[320,640,44],[390,844,58],[740,360,36],[1200,800,55]]){
     await p.setViewportSize({width,height});
     const [name,art,stage]=await Promise.all([welcome.boundingBox(),logo.boundingBox(),p.locator('.cad-stage').boundingBox()]);
     assert.ok(art.width>=minimum,JSON.stringify({width,art}));
@@ -3717,14 +3717,14 @@ test('Arabic CAD welcome uses the Mark CAD name and emblem and About credits Mar
   assert.equal(await about.locator('p').innerText(),'مالك ومؤسّس مارك روبوت: المهندس معتز بالله حاج شعبان. جميع حقوق مارك روبوت محفوظة للمهندس معتز بالله حاج شعبان.');
   assert.equal(await about.evaluate(n=>getComputedStyle(n).direction),'rtl');
 });
-test('CAD welcome places the large emblem next to the localized name in LTR',async t=>{
+test('CAD welcome places the compact emblem next to the localized name in LTR',async t=>{
   const p=await fixture(t,{width:320,height:640,language:'en',canvasRoute:true,drawerOpen:false});
   const brand=p.locator('.cad-welcome-brand');
   const title=brand.getByRole('heading',{name:'Mark CAD',exact:true});
   const logo=brand.locator('img');
   assert.equal(await logo.count(),1);
   const [name,art]=await Promise.all([title.boundingBox(),logo.boundingBox()]);
-  assert.ok(art.width>=100&&art.x+art.width<=name.x);
+  assert.ok(art.width>=44&&art.width<=64&&art.x+art.width<=name.x);
   await p.locator('.cad-category-card[data-cad-category=sofa]').click();
   assert.equal(await p.locator('.cad-category-page:not([hidden])').isVisible(),true);
 });
@@ -4088,15 +4088,30 @@ test('ARC-01 opens from the phone seating editor and returns to the same draft',
   assert.equal(await p.locator('dialog:modal').count(),0);
   assert.equal(await original.count(),0);
   await dimension.fill('2750');
-  p.once('dialog',message=>message.dismiss());
   await arc.locator('[data-arc-back]').click();
+  await arc.locator('[data-arc-exit] button').nth(2).click();
   assert.equal(await dimension.inputValue(),'2750');
-  p.once('dialog',message=>message.accept());
   await dimension.press('Escape');
+  await arc.locator('[data-arc-exit] button').nth(1).click();
   await arc.waitFor({state:'hidden'});
   assert.equal(await width.inputValue(),'2370');
   assert.equal(await picker.inputValue(),'sofaAssembly');
   assert.equal(await picker.evaluate(el=>el===document.activeElement),true);
+});
+test('ARC-01 keeps invalid drafts open and saves the corrected project before exiting',async t=>{
+  const p=await fixture(t,{width:390,height:844,language:'ar',canvasRoute:true,drawerOpen:false});
+  await serveArc01(p);
+  await p.locator('[data-cad-category=sofa]').tap();
+  await btn(p,'arc01Model').tap();
+  const arc=p.locator('[data-arc-workspace]'),width=arc.locator('[data-arc-dimension=width]');
+  await width.waitFor({timeout:45000});await width.fill('1');await arc.locator('[data-arc-back]').tap();
+  const prompt=arc.locator('[data-arc-exit]');
+  await prompt.locator('button').first().tap();
+  assert.ok(await prompt.isVisible());assert.ok(await prompt.locator('[role=status]').textContent());
+  await prompt.locator('button').last().tap();await width.fill('2750');await arc.locator('[data-arc-back]').tap();
+  const [download]=await Promise.all([p.waitForEvent('download'),prompt.locator('button').first().tap()]);
+  const file=JSON.parse(await require('node:fs/promises').readFile(await download.path(),'utf8'));
+  assert.equal(file.dimensions[0],2750);await arc.waitFor({state:'hidden'});
 });
 test('ARC-01 retries the model and keeps the stage chosen during a failed load',async t=>{
   const p=await fixture(t,{width:1024,height:768,language:'ar',canvasRoute:true,drawerOpen:false});
@@ -4271,4 +4286,107 @@ test('sofa set presets resize editable unit rows, preserve custom dimensions and
   const [file]=await Promise.all([p.waitForEvent('download'),btn(p,'save').click()]);
   const data=JSON.parse(await require('node:fs/promises').readFile(await file.path(),'utf8'));
   assert.ok(data.parts.length>1);assert.ok(data.parts.every(part=>part.furnitureUnit.name==='My armchair'&&part.furnitureUnit.seats===1));
+});
+
+test('category item back restores filtered result, focus and scroll and clears item-only validation',async t=>{
+  const page=await fixture(t,{width:390,height:844,language:'en',canvasRoute:true,drawerOpen:false});
+  const section=page.locator('.cad-category-page');
+  for(const id of ['sofa','bedroom','chairs','coffee-table','dresser','tv-stand']){
+    const card=page.locator('[data-cad-category="'+id+'"].cad-category-card');
+    await card.click();
+    const item=section.locator('[data-catalog-id]').first();await item.waitFor();
+    const name=await item.locator('span').textContent();
+    const search=section.locator('input[type=search]');await search.fill(name);
+    await item.click();const width=section.locator('[data-cad-field=catalog-width]');
+    await width.fill('-1');await page.keyboard.press('Escape');
+    assert.equal(await search.inputValue(),name);
+    assert.equal(await section.locator('.cad-status').textContent(),'');
+    assert.equal(await item.evaluate(e=>e===document.activeElement),true);
+    await item.click();assert.equal(await width.inputValue(),'-1');
+    await section.locator('[data-cad-action=catalogBack]').click();
+    await section.locator('[data-cad-action=categoryBack]').click();
+    assert.equal(await card.evaluate(e=>e===document.activeElement),true);
+  }
+});
+test('catalog Escape from item returns to filtered list before closing',async t=>{
+  const page=await fixture(t);await btn(page,'templates').click();
+  const modal=page.locator('.cad-catalog-picker'),item=modal.locator('[data-catalog-id]').first();
+  await item.click();await page.keyboard.press('Escape');
+  await item.waitFor();assert.ok(await item.evaluate(e=>e===document.activeElement));
+  await page.keyboard.press('Escape');await modal.waitFor({state:'hidden'});
+});
+
+test('category result scrolling preserves Back and the filter while keeping each field touch sized',async t=>{
+  for(const [width,height] of [[390,720],[900,600],[1280,800]]){
+    const page=await fixture(t,{width,height,language:'ar',canvasRoute:true,drawerOpen:false});
+    await page.locator('.cad-category-card[data-cad-category=sofa]').tap();
+    const category=page.locator('.cad-category-page:not([hidden])');
+    const back=category.locator('[data-cad-action=categoryBack]');
+    const result=category.locator('.cad-catalog-results');
+    await category.locator('[data-catalog-id]').first().waitFor();
+    const y=(await back.boundingBox()).y;
+    await result.evaluate(e=>{e.scrollTop=e.scrollHeight;});
+    assert.equal((await back.boundingBox()).y,y);
+    assert.ok(await category.locator('.cad-catalog-selectors :is(input,select):visible').evaluateAll(els=>els.length>0&&els.every(e=>e.getBoundingClientRect().height>=44)));
+    assert.ok(await category.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+    await back.tap();await category.waitFor({state:'hidden'});
+    assert.equal(await page.evaluate(()=>document.activeElement?.dataset.cadCategory),'sofa');
+  }
+});
+
+test('exit copy downloads committed geometry but refuses to omit pending properties',async t=>{
+  const p=await fixture(t);
+  assert.equal(await p.evaluate(()=>space.canDownloadExitCopy()),false);
+  await btn(p,'panel').first().click();
+  assert.equal(await p.evaluate(()=>space.canDownloadExitCopy()),true);
+  const result=p.waitForEvent('download');assert.equal(await p.evaluate(()=>space.downloadExitCopy()),true);
+  const copy=await result;
+  assert.match(copy.suggestedFilename(),/\.markcad\.json$/);
+  const data=JSON.parse(require('node:fs').readFileSync(await copy.path(),'utf8'));
+  assert.equal(data.parts.length,1);assert.equal(await p.evaluate(()=>space.hasUnsavedChanges()),false);
+  await field(p,'width').fill('222');
+  assert.equal(await p.evaluate(()=>space.canDownloadExitCopy()),false);
+  assert.equal(await p.evaluate(()=>space.downloadExitCopy()),false);
+  assert.equal(await field(p,'width').inputValue(),'222');
+});
+
+test('opening an empty outline is clean, invalid text and entered geometry count as work',async t=>{
+ const p=await fixture(t);
+ await btn(p,'outline').first().click();
+ assert.equal(await p.evaluate(()=>space.hasUnsavedChanges()),false);
+ await field(p,'vertices').fill('unfinished');
+ assert.equal(await p.evaluate(()=>space.hasUnsavedChanges()),true);
+});
+
+test('confirmed save streams project before marking it saved; cancellation retains edits',async t=>{
+ const p=await fixture(t);await btn(p,'panel').first().click();
+ await p.evaluate(()=>{window.showSaveFilePicker=async()=>{throw new DOMException('dismissed','AbortError')};});
+ assert.equal(await p.evaluate(()=>space.saveExitFile().catch(e=>e.name)),'AbortError');
+ assert.equal(await p.evaluate(()=>space.hasUnsavedChanges()),true);
+ await p.evaluate(()=>{window.showSaveFilePicker=async()=>({createWritable:async()=>({write:async text=>{window.savedDrawing=JSON.parse(text)},close:async()=>{window.savedClosed=true}})});});
+ assert.ok(await p.evaluate(()=>space.saveExitFile()));
+ assert.deepEqual(await p.evaluate(()=>[savedClosed,savedDrawing.parts.length,space.hasUnsavedChanges()]),[true,1,false]);
+});
+
+test('confirmed file write returns from the main exit dialog to Mark Robot dashboard',async t=>{
+ const p=await fixture(t);await btn(p,'panel').first().click();
+ await p.evaluate(()=>{
+  const host=document.querySelector('#cad');host.classList.add('active');
+  const actor={id:'x',status:'active',role:'owner',sessionVersion:1,permissions:[]};
+  document.documentElement.dataset.wfAccountState='ready';
+  window.WFAccountAccess={service:{getSnapshot:()=>({currentAccount:actor})},isRemote:()=>true};
+  window.WFAccountPolicy={canRoute:()=>true,can:()=>true};
+  window.WFCloud={getSnapshot:()=>({authenticated:true,workspaceId:'one',userId:'x',currentAccount:actor,sessionVersion:1,authGeneration:1,role:'owner'}),getConfig:()=>({endpoint:'https://example.invalid'})};
+  window.WFCadWorkspace={mount:()=>window.space};
+  window.WFOperations={locale:()=>'en',state:()=>({products:[]}),register:options=>{window.enterCad=options.onEnter;return {page:host,body:host}}};
+  window.showPage=id=>{window.returnedTo=id};
+  window.showSaveFilePicker=async()=>({createWritable:async()=>({write:async text=>{window.receivedParts=JSON.parse(text).parts.length},close:async()=>{window.closedFile=true}})});
+ });
+ await p.addScriptTag({url:'https://cad.invalid/cad-entry.js'});
+ await p.evaluate(()=>{enterCad();showPage('dashboard')});
+ const dialog=p.locator('.cad-exit-dialog[open]');
+ await dialog.getByRole('button',{name:'Save and leave drawing'}).click();
+ await p.waitForFunction(()=>window.returnedTo==='dashboard');
+ assert.deepEqual(await p.evaluate(()=>[receivedParts,closedFile,returnedTo]),[1,true,'dashboard']);
+ assert.equal(await dialog.count(),0);
 });

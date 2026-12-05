@@ -21,6 +21,11 @@ test('ARC workshop controls fit the scroll pane and remain touch-sized across la
    const inputs=[...pane.querySelectorAll('select,input,textarea,summary')];
    return {width:pane.clientWidth,content:pane.scrollWidth,smallest:Math.min(...inputs.map(i=>i.getBoundingClientRect().height))};
   },lang);
+  const menus=page.locator('.cad-seating-production select'),field=page.locator('.cad-seating-production input').first();
+  await menus.nth(1).selectOption({index:2});await field.fill('755');
+  await menus.first().selectOption({index:1});await menus.first().selectOption({index:0});
+  assert.equal(await menus.nth(1).evaluate(n=>n.selectedIndex),2);
+  assert.equal(await field.inputValue(),'755');
   assert.ok(metrics.content<=metrics.width+1,JSON.stringify({width,...metrics}));
   assert.ok(metrics.smallest>=44,JSON.stringify({width,...metrics}));
  }

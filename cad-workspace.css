@@ -2331,3 +2331,34 @@ html[data-wf-motion="reduced"] .wf-cad > .cad-tool-morph { display: none; }
 .cad-empty .cad-category-art::after {
   inset-inline-end:8px;inset-block-end:7px;border-inline-end-width:1px;border-block-end-width:1px;
 }
+
+/* Keep navigation in place while results and size settings scroll. */
+#page-cad.active .wf-cad > .cad-category-page:not([hidden]) {
+  overflow:hidden;grid-template-rows:auto auto auto minmax(0,1fr) auto;
+  gap:clamp(6px,1dvh,12px);
+}
+.cad-category-page > header {
+  min-block-size:48px;gap:10px;padding-block-end:6px;
+}
+.cad-category-page > header h2 {min-inline-size:0;overflow-wrap:anywhere;}
+.cad-category-page > header [data-cad-action=categoryBack] {flex:none;min-block-size:44px;}
+.cad-category-page > .cad-category-hero {
+  block-size:clamp(72px,17dvh,160px);
+  border:1px solid var(--hairline,var(--cad-rule));
+}
+.cad-category-page > :is(.cad-catalog-results,.cad-catalog-size) {
+  overscroll-behavior:contain;scroll-padding-block:8px;
+  padding:4px max(4px,.3rem) max(.6rem,env(safe-area-inset-bottom));
+}
+.cad-category-page .cad-catalog-selectors :is(select,input),
+.cad-category-page .cad-catalog-size :is(select,input:not([type=checkbox],[type=radio])) {
+  min-block-size:44px;min-inline-size:0;max-inline-size:100%;
+}
+.cad-category-page :is(button,select,input):focus-visible {outline:3px solid var(--cad-accent);outline-offset:1px;}
+@media(max-height:500px){
+  .cad-category-page > .cad-category-hero {block-size:clamp(36px,12dvh,60px);}
+}
+@media(max-height:340px){
+  #page-cad.active .wf-cad > .cad-category-page:not([hidden]) {min-block-size:0;overflow:auto;grid-template-rows:auto auto auto auto auto;}
+  .cad-category-page > header {position:sticky;inset-block-start:0;z-index:2;background:var(--card,#fff);}
+}

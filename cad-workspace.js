@@ -222,7 +222,7 @@
       return ()=>{checkScope();if(!recipeAllowed||generation!==recipeGeneration)throw Error('scopeChanged');};
     }
     function changed(){
-      return !!scope&&(arcPage?.dirty()||planeDraftActive||formDirty||titleDirty||trace.length>0||mode==='outline'||saved!==projectKey()||
+      return !!scope&&(arcPage?.dirty()||planeDraftActive||formDirty||titleDirty||trace.length>0||saved!==projectKey()||
         dialogDrafts.size>0||Array.from(surface?.querySelectorAll('dialog[open]')||[]).some(dialog=>dialogBack.get(dialog)?.dirty()));
     }
     function canLeave(){return !guard()||!changed()||root.confirm(t('discard'));}
@@ -1121,7 +1121,7 @@
       storedStock=restored?.get('sheetStockFilter:0')||'';
       calculate.click();
     }
-    let openCatalogEntry,openHomeCategory,backFromCategory,finishCategory,cancelCategoryFlight;
+    let openCatalogEntry,openHomeCategory,backFromCategory,leaveHomeCategory,finishCategory,cancelCategoryFlight;
     function designComposer(dialog,group,select,close,example){
       const panel=el('section','cad-design-composer');
       const request=field('designRequest','','text'),results=el('div','cad-sheet-controls'),status=el('output','cad-status');
@@ -1342,7 +1342,7 @@
         if(selectedItem){backToList();return true;}
         return leaveCategory();
       }
-      backFromCategory=categoryBack;finishCategory=()=>leaveCategory(true);
+      backFromCategory=categoryBack;leaveHomeCategory=leaveCategory;finishCategory=()=>leaveCategory(true);
       const header=el('header'),search=field('catalogSearch','','search',t('catalogSearch'));
       const filter=field('catalogGroup',undefined,'select',t('catalogGroup')),selectors=el('div','cad-catalog-selectors');
       const body=el('div','cad-catalog-results'),families=el('div','cad-family-buttons'),items=el('div','cad-catalog-parts');
@@ -1354,6 +1354,7 @@
       roomSample.dataset.cadAction='categoryRoomAR';
       notice.setAttribute('role','status');
       const familyNames=['shelf','desk','cabinet','storageStudio','sofaAssembly','coffeeTable','sideTable','nestingSet','entryConsole','wallMirror'];
+      let itemTrigger=null,listScroll=0;
       let library=null,loading=null,selectedItem=null,limit=30,scopedCommand,category=null,originCard=null;
       const commandHost=el('div','cad-catalog-command');
       const close=btn('closeToolPanel',()=>modal.close());
@@ -1453,12 +1454,14 @@
         }catch(e){notice.textContent=t(e.message==='badGeometry'?'badGeometry':'catalogInvalid');}
       },{primary:true});
       function backToList(){
-        const item=selectedItem&&items.querySelector('[data-catalog-id="'+selectedItem.id+'"]');
-        resetItem();hero.hidden=false;(item||search.input).focus({preventScroll:true});
+        const item=itemTrigger?.isConnected?itemTrigger:selectedItem&&items.querySelector('[data-catalog-id="'+selectedItem.id+'"]');
+        resetItem();hero.hidden=false;notice.textContent='';body.scrollTop=listScroll;
+        (item||search.input).focus({preventScroll:true});itemTrigger=null;
       }
       const back=btn('catalogBack',backToList);
       configure.append(selectedName,drawing,...dimensions.map(f=>f.label),add,back);configure.hidden=true;
-      function configureItem(entry){
+      function configureItem(entry,trigger=null){
+        itemTrigger=trigger;listScroll=body.scrollTop;
         cancelCategoryFlight?.();hero.hidden=true;scopedCommand?.collapse();selectedItem=entry;selectedName.textContent=entry.name[lang]||entry.name.en;notice.textContent='';
         (dialogDrafts.get(draftKey())||[entry.width,entry.height,entry.thickness]).forEach((v,i)=>dimensions[i].input.value=v);
         configure.hidden=false;body.hidden=true;selectors.hidden=true;updateDrawing();dimensions[0].input.focus();
@@ -1517,7 +1520,7 @@
           const family=row.id.startsWith('family/')&&familyNames.includes(id);
           if(!entry&&!family)continue;
           const b=el('button','cad-button',entry?(entry.name[lang]||entry.name.en):t(id==='sofaAssembly'?'seatingQuick':id));b.type='button';
-          b.dataset.cadSuggestion=row.id;b.onclick=()=>{if(!guard())return;if(entry)configureItem(entry);else families.querySelector('[data-cad-action="'+id+'"]').click();};
+          b.dataset.cadSuggestion=row.id;b.onclick=()=>{if(!guard())return;if(entry)configureItem(entry,b);else families.querySelector('[data-cad-action="'+id+'"]').click();};
           memoryItems.append(b);if(memoryItems.children.length===3)break;
         }
         memory.hidden=!memoryItems.children.length;
@@ -1552,12 +1555,13 @@
         for(const entry of parts.slice(0,limit)){
           const b=el('button','cad-button cad-catalog-item');b.type='button';b.dataset.catalogId=entry.id;
           b.append(el('span','',entry.name[lang]||entry.name.en),el('small','',entry.width+' × '+entry.height+' × '+entry.thickness+' mm'));
-          b.addEventListener('click',()=>configureItem(entry));items.append(b);
+          b.addEventListener('click',()=>configureItem(entry,b));items.append(b);
         }
         more.hidden=parts.length<=limit;
         count.textContent=parts.length||familyCount?String(parts.length+familyCount)+' · '+t('catalogMatches'):t('catalogNone');
       }
       for(const control of [filter.input,search.input])control.addEventListener(control===search.input?'input':'change',()=>{limit=30;list();body.scrollTop=0;});
+      modal.addEventListener('cancel',event=>{if(selectedItem){event.preventDefault();backToList();}});
       modal.addEventListener('close',()=>{
         if(modal.open||category)return;
         if(originCard?.isConnected&&!originCard.closest('[hidden]')&&!surface.querySelector('dialog[open]'))originCard.focus({preventScroll:true});
@@ -2009,11 +2013,18 @@
       const lockTrigger=trigger?.matches('button,select');
       if(lockTrigger)trigger.disabled=true;
       try{
-        const {openArc01}=await import(new URL('cad-arc01.mjs?v=516',scriptBase));
+        const {openArc01}=await import(new URL('cad-arc01.mjs?v=518',scriptBase));
         await openArc01({host:container,trigger,language:lang,saved,
           base:new URL('workshop-models/MUATAZ-ARC-01/',scriptBase),
           allowed:()=>alive&&owner===epoch&&surface===container&&guard(),
           onEnter:page=>{source?.pause();arcPage=page;if(lockTrigger)trigger.disabled=false;},
+          onHome:()=>{
+            if(!alive||owner!==epoch||surface!==container||!guard())return;
+            endSeatingSession(true);leaveHomeCategory?.();
+            const drawer=surface.querySelector('.cad-command-drawer[open]');if(drawer)drawer.open=false;
+            const home=surface.querySelector('.cad-empty:not([hidden]) .cad-category-card');
+            (home||board).focus({preventScroll:true});
+          },
           onLeave:restore=>{arcPage=null;if(restore&&alive&&owner===epoch&&surface===container)source?.resume();},
           labels:{close:t('closeToolPanel'),stages:t('seatingStages'),prototype:t('arc01Prototype'),
             package:t('arc01Package'),guide:t('arc01Guide'),image:t('arc01Image'),view:t('arc01View'),
@@ -5247,6 +5258,30 @@
     function filename(extension){
       return (Array.from(project.name.replace(/[^\p{L}\p{N}_. -]/gu,'_')).slice(0,70).join('')||'Drawing')+extension;
     }
+    function canDownloadExitCopy(){
+      return alive&&guard()&&!arcPage&&!planeDraftActive&&!formDirty&&!titleDirty&&!trace.length&&mode!=='outline'&&!gesture&&
+        !dialogDrafts.size&&!Array.from(surface.querySelectorAll('dialog[open]')).some(dialog=>dialogBack.get(dialog)?.dirty())&&saved!==projectKey();
+    }
+    async function saveExitFile(){
+      if(!canDownloadExitCopy()||typeof root.showSaveFilePicker!=='function')return false;
+      const snapshot=projectKey(),version=epoch,text=core.exportProject(project);
+      const file=await root.showSaveFilePicker({suggestedName:filename('.markcad.json'),types:[{description:'Mark CAD',accept:{'application/json':['.json']}}]});
+      const current=()=>version===epoch&&canDownloadExitCopy()&&snapshot===projectKey();
+      if(!current())return false;
+      const stream=await file.createWritable();
+      try{
+        if(!current()){await stream.abort();return false;}
+        await stream.write(text);
+        if(!current()){await stream.abort();return false;}
+        await stream.close();
+      }catch(error){try{await stream.abort();}catch{}throw error;}
+      if(!current())return false;
+      saved=snapshot;updateFlags();return true;
+    }
+    function downloadExitCopy(){
+      if(!canDownloadExitCopy())return false;
+      download('project');return true;
+    }
     function download(kind){
       if(!beforeAction())return;const text=kind==='project'?core.exportProject(project):core.exportDxf(project);
       const url=URL.createObjectURL(new Blob([text],{type:kind==='project'?'application/json':'application/dxf'}));
@@ -6303,7 +6338,7 @@
     function unload(e){if(alive&&guard()&&changed()){e.preventDefault();e.returnValue='';}}
     refreshScope();if(typeof adapter.subscribe==='function')unsubscribe=adapter.subscribe(refreshScope);
     root.addEventListener('beforeunload',unload);
-    return {dispose,updateLanguage,refreshScope,canLeave,stepBack,hasUnsavedChanges:()=>!!(alive&&guard()&&changed())};
+    return {dispose,updateLanguage,refreshScope,canLeave,stepBack,canDownloadExitCopy,downloadExitCopy,saveExitFile,hasUnsavedChanges:()=>!!(alive&&guard()&&changed())};
   }
   const scriptBase=document.currentScript?.src||document.baseURI;
   root.WFCadWorkspace=Object.freeze({mount});

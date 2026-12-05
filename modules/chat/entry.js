@@ -298,5 +298,5 @@
     for(const off of unsubscribes)off?.();for(const event of ['wf-cloud-session-change','wf-account-access-change'])root.removeEventListener(event,draw);
     header?.closest('.navbar')?.classList.remove('wf-chat-entry-visible');button?.remove();knownRooms.clear();readByRoom.clear();
   }});
-  if(doc.readyState==='loading')doc.addEventListener('DOMContentLoaded',start,{once:true});else start();
+  if(doc.readyState==='loading'&&!(doc.getElementById('wfHomeQuickTools')&&doc.querySelector('.navbar .wf-header-controls')))doc.addEventListener('DOMContentLoaded',start,{once:true});else start();
 })(globalThis);

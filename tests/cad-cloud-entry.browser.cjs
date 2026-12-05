@@ -128,7 +128,7 @@ async function fixture(t,{linked=false,shortToken=false,originPage='dashboard',v
       if(!file)return route.fulfill({contentType:'text/html; charset=utf-8',body:html});
       if(/^cad-[a-z0-9-]+\.mjs$/.test(file))return route.fulfill({contentType:'text/javascript',path:path.join(root,file)});
       if(file==='modules/cad/advisor.mjs')return route.fulfill({contentType:'text/javascript',path:path.join(root,file)});
-      if(scripts.includes(file)||styles.includes(file)||file==='assets/mark-face.svg')return route.fulfill({path:path.join(root,file)});
+      if(scripts.includes(file)||styles.includes(file)||['assets/mark-face.svg','assets/mark-section/cad.webp'].includes(file))return route.fulfill({path:path.join(root,file)});
       return route.abort();
     }
     if(url.origin!==project)return route.abort();
@@ -363,6 +363,8 @@ test('switching account while files.open is in flight fences the old signed down
 test('CAD back preserves the current drawing on Escape and confirms a dirty browser Back',async t=>{
   const {page}=await fixture(t,{linked:true});
   const back=page.locator('#page-cad [data-cad-action="backToMain"]');
+  await openProjectFiles(page);await button(page,'files').click();
+  await field(page,'name').fill('Desk draft');
   await page.locator('.cad-drawer-header [data-cad-action=closeToolPanel]').click();
   await back.click();
   const dialog=page.getByRole('dialog',{name:'Leave the drawing workspace?'});
@@ -458,11 +460,11 @@ test('an unfinished 3D drawing survives phone browser Back, resume and the exit 
   await page.locator('.cad-plane-controls [data-cad-action="cancel"]').click();
   await button(page,'backToMain').click();
   await button(page,'backToMain').click();
-  await page.locator('.cad-exit-dialog').getByRole('button',{name:'Leave drawing',exact:true}).click();
+  assert.equal(await page.locator('.cad-exit-dialog').count(),0);
   await page.locator('#page-dashboard.active').waitFor({state:'attached'});
 });
 
-test('desktop toolbar returns to the authorized company page that opened CAD',async t=>{
+test('desktop toolbar leaves dirty CAD for the dashboard after confirmation, even when opened from settings',async t=>{
   const {page}=await fixture(t,{linked:true,originPage:'settings'});
   await page.setViewportSize({width:1280,height:850});
   await button(page,'panel').click();
@@ -473,7 +475,7 @@ test('desktop toolbar returns to the authorized company page that opened CAD',as
   await button(page,'backToMain').click();assert.equal(await page.locator('.cad-command-drawer').evaluate(n=>n.open),false);
   await button(page,'backToMain').click();
   await page.locator('.cad-exit-dialog').getByRole('button',{name:'Leave without saving',exact:true}).click();
-  await page.locator('#page-settings.active').waitFor({state:'attached'});
+  await page.locator('#page-dashboard.active').waitFor({state:'attached'});
 });
 
 test('quick dimensions and unfinished 2D outlines survive Back and explicit discard remains available',async t=>{

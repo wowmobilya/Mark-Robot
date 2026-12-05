@@ -271,3 +271,18 @@ test('dashboard alerts keep the launcher in place for messages and calls',async 
     await page.close();
   }
 });
+
+test('Home never paints a two-button row while the authorised Chat entry is mounting',async t=>{
+  const browser=await (webKit?webkit:chromium).launch(webKit?{}:{executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium'});
+  t.after(()=>browser.close());
+  const p=await browser.newPage({viewport:{width:390,height:844}});
+  const row=source.match(/<div id="wfHomeQuickTools"[\s\S]*?<\/div>/)[0];
+  await p.setContent('<html data-wf-account-state="ready"><body>'+nav+'<section id="page-dashboard" class="active"><div class="wf-greeting-flip">'+row+'</div></section></body></html>');
+  await p.evaluate(()=>{window.WFAccountAccess={actor:()=>({id:'user'}),can:()=>true,canRoute:()=>true};});
+  await p.addScriptTag({path:path.join(repo,'home-quick-tools.js')});
+  await p.evaluate(()=>new Promise(requestAnimationFrame));
+  assert.equal(await p.locator('#wfHomeQuickTools').isVisible(),false);
+  await p.addScriptTag({path:path.join(repo,'modules/chat/entry.js')});
+  await p.locator('#wfHomeQuickTools').waitFor();
+  assert.equal(await p.locator('#wfHomeQuickTools > button:visible').count(),3);
+});

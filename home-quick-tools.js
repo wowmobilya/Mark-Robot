@@ -115,7 +115,11 @@
     event.stopPropagation();current?.dismiss();
   });
   function updateVisibility() {
-    const hidden = ![...tools.children].some(child => child!==hint&&!child.hidden);
+    // Chat moves between the navbar and Home; wait for the permitted centre
+    // button before revealing its neighbours, including during route returns.
+    const expectsChat=canOpen('chat')&&window.WFAccountAccess?.can?.('chat.view')===true;
+    const waiting=expectsChat&&!tools.querySelector('#wfMarkChatButton:not([hidden])');
+    const hidden = waiting||![...tools.children].some(child => child!==hint&&!child.hidden);
     if (tools.hidden !== hidden) tools.hidden = hidden;
     if(described&&(described.hidden||!tools.contains(described)))closeHint();
   }

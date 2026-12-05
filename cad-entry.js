@@ -87,7 +87,7 @@
   instance=root.WFCadWorkspace.mount(page.body,{language:root.WFOperations.locale(),adapter:{
    onBack:()=>{
     page.body.querySelector('[data-cad-action="backToMain"]')?.focus({preventScroll:true});
-    const destination=root.WFAccountAccess?.canRoute?.(drawingOrigin)===false?'dashboard':drawingOrigin;
+    const destination='dashboard';
     toolbarExit=true;
     try{return root.showPage(destination);}finally{toolbarExit=false;}
    },
@@ -149,7 +149,9 @@
   if(pushHistory===false&&instance.stepBack()){
    restoreCadHistory();return false;
   }
+  if(pushHistory===false){id='dashboard';arguments[0]='dashboard';}
   const dirty=instance.hasUnsavedChanges();
+  if(!dirty&&(toolbarExit||pushHistory===false))return previous.apply(this,arguments);
   if(id!=='dashboard'&&pushHistory!==false&&!dirty&&!toolbarExit)return previous.apply(this,arguments);
   const historyNavigation=pushHistory===false;
   const returnFocus=doc.activeElement;
@@ -164,14 +166,43 @@
   dialog.setAttribute('aria-labelledby','cad-exit-heading');dialog.setAttribute('aria-describedby','cad-exit-message');
   const heading=doc.createElement('h2'),message=doc.createElement('p'),actions=doc.createElement('div');
   const face=doc.createElement('img');face.className='cad-exit-face';face.alt='';
-  face.src=new URL('assets/mark-face.svg',assetBase).href;face.width=64;face.height=64;
+  face.src=root.WFMarkSectionIcons?.artwork?.('cad')||new URL('assets/mark-section/cad.webp',assetBase).href;face.width=64;face.height=64;
   heading.id='cad-exit-heading';heading.textContent=words[0];
   message.id='cad-exit-message';message.textContent=words[dirty?2:1];
   actions.className='cad-exit-actions';
   const stay=doc.createElement('button'),leave=doc.createElement('button');
   stay.type=leave.type='button';stay.className='cad-button cad-primary';leave.className='cad-button';
   stay.textContent=words[3];stay.autofocus=true;leave.textContent=words[dirty?5:4];
-  actions.append(stay,leave);dialog.append(face,heading,message,actions);
+  actions.append(stay);
+  if(dirty&&owner.canDownloadExitCopy?.()){
+   const copy=doc.createElement('button');copy.type='button';copy.className='cad-button';
+   const downloadCopy={ar:'تنزيل نسخة المشروع',en:'Download project copy',tr:'Proje kopyasını indir',fr:'Télécharger le projet',ru:'Скачать копию проекта'};
+   copy.textContent=downloadCopy[root.WFOperations.locale()]||downloadCopy.en;
+   const directSave=typeof root.showSaveFilePicker==='function'&&typeof owner.saveExitFile==='function';
+   if(directSave){
+    const labels={ar:'حفظ ومغادرة الرسم',en:'Save and leave drawing',tr:'Kaydet ve çık',fr:'Enregistrer et quitter',ru:'Сохранить и выйти'};
+    copy.textContent=labels[root.WFOperations.locale()]||labels.en;
+   }
+   copy.onclick=async()=>{
+    if(instance!==owner||scope()!==actor)return;
+    if(directSave){
+     copy.disabled=leave.disabled=true;
+     try{
+      if(await owner.saveExitFile()&&exitDialog===dialog)finishExit(true);
+     }catch(error){
+      if(error.name!=='AbortError'){
+       const errors={ar:'تعذّر حفظ الملف. ما زال الرسم مفتوحًا.',en:'The file could not be saved. Your drawing is still open.',tr:'Dosya kaydedilemedi. Çizim açık.',fr:'Échec de l’enregistrement. Le dessin reste ouvert.',ru:'Сохранить файл не удалось. Чертёж открыт.'};
+       message.textContent=errors[root.WFOperations.locale()]||errors.en;
+      }
+     }finally{copy.disabled=leave.disabled=false;}
+     return;
+    }
+    if(!owner.downloadExitCopy())return;
+    copy.disabled=true;message.textContent=words[1];leave.textContent=words[4];leave.focus();
+   };
+   actions.append(copy);
+  }
+  actions.append(leave);dialog.append(face,heading,message,actions);
   function finishExit(confirmed){
    if(exitDialog!==dialog)return;
    if(dialog.open)dialog.close(confirmed?'leave':'');

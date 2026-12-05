@@ -18,12 +18,14 @@ export function workshopTools(language){
  addSelect('القسم|Category|Kategori|Catégorie|Категория',group);
  addSelect('الحساب|Calculation|Hesap|Calcul|Расчёт',tool);
  ['الهيكل والوصلات|Frame and joints|İskelet ve bağlantılar|Structure et assemblages|Каркас и соединения','القماش والخياطة|Fabric and sewing|Kumaş ve dikiş|Tissu et couture|Ткань и шитьё','الحشوة والتعليق والإنتاج|Padding, suspension and production|Dolgu, süspansiyon ve üretim|Rembourrage, suspension et production|Наполнение, подвеска и производство'].forEach(s=>group.add(new Option(t(s))));
+ const drafts=new Map(),lastTool=new Map();
  function choose(){
-  const item=groups[group.selectedIndex][tool.selectedIndex];fields.replaceChildren();
-  const inputs=item.inputs.map(([key,title,unit,value])=>{const l=node('label',title[index]+' ('+unit+')');const i=node('input');i.type='number';i.step=unit==='pcs'?'1':'any';i.min='0';i.value=value;l.append(i);fields.append(l);return [key,i];});
+  const item=groups[group.selectedIndex][tool.selectedIndex];lastTool.set(group.selectedIndex,tool.selectedIndex);
+  const draft=drafts.get(item.id);fields.replaceChildren();
+  const inputs=item.inputs.map(([key,title,unit,value])=>{const l=node('label',title[index]+' ('+unit+')');const i=node('input');i.type='number';i.step=unit==='pcs'?'1':'any';i.min='0';i.value=draft?.[key]??value;l.append(i);fields.append(l);return [key,i];});
   function compute(){const res=item.calculate(Object.fromEntries(inputs.map(([k,i])=>[k,i.valueAsNumber])));output.textContent=Number.isFinite(res)?formatWorkshopNumber(res,language)+' '+item.unit:t('راجع القيم|Check inputs|Değerleri kontrol edin|Vérifiez les valeurs|Проверьте значения');}
-  fields.oninput=compute;compute();
+  fields.oninput=()=>{drafts.set(item.id,Object.fromEntries(inputs.map(([key,i])=>[key,i.value])));compute();};compute();
  }
- function category(){tool.replaceChildren(...groups[group.selectedIndex].map(i=>new Option(i.title[index])));choose();}
+ function category(){tool.replaceChildren(...groups[group.selectedIndex].map(i=>new Option(i.title[index])));tool.selectedIndex=lastTool.get(group.selectedIndex)??0;choose();}
  group.onchange=category;tool.onchange=choose;section.append(fields,output);category();return section;
 }

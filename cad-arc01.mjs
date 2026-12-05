@@ -128,7 +128,7 @@ function openDownload({host,trigger,base,language,labels,allowed,make}){
   host.append(dialog);dialog.showModal();void start();
 }
 
-export async function openArc01({host,trigger,base,language,labels,allowed,saved,onEnter,onLeave}) {
+export async function openArc01({host,trigger,base,language,labels,allowed,saved,onEnter,onLeave,onHome}) {
   async function read(path) {
     const response=await fetch(new URL(path,base),{signal:AbortSignal.timeout(10000)});
     if(!response.ok)throw Error('ARC-01 file unavailable');
@@ -180,7 +180,43 @@ export async function openArc01({host,trigger,base,language,labels,allowed,saved
     onLeave?.(restore);
     if(restore&&trigger.isConnected){trigger.focus({preventScroll:true});trigger.scrollIntoView({block:'nearest'});}
   }
-  const requestBack=()=>{if(!stages.confirmExit||stages.confirmExit())dispose(true);};
+  const exitCopy={
+    ar:['تغييرات غير محفوظة','حفظ والعودة إلى مارك كاد','خروج دون حفظ','متابعة التعديل','بقي المشروع مفتوحًا. تحقق من قيم المشروع واكتمال التنزيل.'],
+    en:['Unsaved changes','Save and return to CAD home','Leave without saving','Continue editing','The project is still open. Check the values and that the download completed.'],
+    tr:['Kaydedilmemiş değişiklikler','Kaydet ve CAD ana sayfasına dön','Kaydetmeden çık','Düzenlemeye devam et','Proje açık. Değerleri ve indirmenin tamamlandığını kontrol edin.'],
+    fr:['Modifications non enregistrées','Enregistrer et revenir à l’accueil CAO','Quitter sans enregistrer','Continuer la modification','Le projet reste ouvert. Vérifiez les valeurs et le téléchargement.'],
+    ru:['Несохранённые изменения','Сохранить и перейти на главную CAD','Выйти без сохранения','Продолжить редактирование','Проект открыт. Проверьте значения и завершение загрузки.']
+  }[language]||['Unsaved changes','Save and return to CAD home','Leave without saving','Continue editing','Check the values and download.'];
+  function finishExit(home){
+    dispose(!home||!onHome);
+    if(home)onHome?.();
+  }
+  function requestExit(home){
+    if(!active()||workspace.querySelector('[data-arc-exit]'))return;
+    if(!stages.dirty?.()){finishExit(home);return;}
+    const dialog=make('dialog','cad-sheet-dialog'),heading=make('h3','',exitCopy[0]);
+    dialog.dataset.arcExit='';dialog.setAttribute('aria-label',exitCopy[0]);
+    const row=make('div','cad-tools'),feedback=make('p','cad-muted');feedback.setAttribute('role','status');
+    const [save,discard,stay]=exitCopy.slice(1,4).map((label,index)=>{
+      const b=make('button',index===0?'cad-button cad-primary':'cad-button',label);
+      b.type='button';row.append(b);return b;
+    });
+    dialog.append(heading,row,feedback);workspace.append(dialog);
+    let busy=false;
+    dialog.addEventListener('cancel',event=>{if(busy)event.preventDefault();});
+    dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+    stay.onclick=()=>dialog.close();
+    discard.onclick=()=>{dialog.close();finishExit(home);};
+    save.onclick=async()=>{
+      busy=true;save.disabled=discard.disabled=stay.disabled=true;
+      try{
+        if(await stages.save?.()&&active()){dialog.close();finishExit(true);return;}
+      }finally{busy=false;save.disabled=discard.disabled=stay.disabled=false;}
+      feedback.textContent=exitCopy[4];
+    };
+    dialog.showModal();stay.focus();
+  }
+  const requestBack=()=>requestExit(false);
   close.onclick=requestBack;
   workspace.addEventListener('keydown',event=>{
     if(event.key!=='Escape'||event.defaultPrevented||event.isComposing||event.target.closest('dialog'))return;
@@ -278,7 +314,7 @@ export async function openArc01({host,trigger,base,language,labels,allowed,saved
     if(editorHost.querySelector('[data-arc-editor]')){nav.querySelector('[aria-pressed=true]').focus();return;}
     loadingModel=true;retryModel.hidden=true;
     try{
-      const {editArc01}=await import('./cad-arc01-project.mjs?v=516');
+      const {editArc01}=await import('./cad-arc01-project.mjs?v=518');
       if(active())await editArc01({workspace,base,model,stages,navigation,support,editorHost,dimensions,make,allowed:active,language,saved});
     }catch{if(active()){
       packageStatus.textContent=saved?labels.invalidProject:editorText(language,'تعذّر تحميل هندسة ARC 01.','Could not load the ARC 01 geometry.');
@@ -309,7 +345,7 @@ export async function openArc01({host,trigger,base,language,labels,allowed,saved
 
   support.append(packageStatus,retryModel,operations,reference,primaryFiles,status);
   workspace.append(header,dimensions,navigation,editorHost,support);
-  onEnter?.({requestBack,dispose,dirty:()=>Boolean(stages.dirty?.())});
+  onEnter?.({requestBack,requestHome:()=>requestExit(true),dispose,dirty:()=>Boolean(stages.dirty?.())});
   host.dataset.arcWorkspaceActive='';host.append(workspace);
   title.focus({preventScroll:true});workspace.scrollIntoView({block:'start'});
   await editProject();

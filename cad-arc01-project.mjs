@@ -103,12 +103,17 @@ export function renderAssembly(assembly,model,project,stage,isolatedPart=null){
     }
     if(edit){
       const mesh=gltf.meshes[node.mesh];
-      const chosen=edit.color;
-      const color=chosen.slice(1).match(/../g).map(pair=>toLinear(parseInt(pair,16)/255));
+      const recolor=edit.color.toLowerCase()!==nativeColor(assembly.gltf,node);
+      const rename=edit.material!==part.material;
+      if(!recolor&&!rename)continue;
+      const color=recolor?edit.color.slice(1).match(/../g).map(pair=>toLinear(parseInt(pair,16)/255)):null;
       for(const primitive of mesh.primitives){
         const previous=gltf.materials[primitive.material];
-        primitive.material=gltf.materials.push({...previous,name:edit?.material??previous.name,
-          pbrMetallicRoughness:{...previous.pbrMetallicRoughness,baseColorFactor:[...color,1]}})-1;
+        const next={...previous};
+        if(rename)next.name=edit.material;
+        if(recolor)next.pbrMetallicRoughness={...previous.pbrMetallicRoughness,
+          baseColorFactor:[...color,previous.pbrMetallicRoughness.baseColorFactor?.[3]??1]};
+        primitive.material=gltf.materials.push(next)-1;
       }
     }
   }
@@ -147,8 +152,7 @@ export async function editArc01({workspace,base,model,stages,navigation,support,
   let dirty=false,revision=0;
   const markChanged=()=>{dirty=true;revision++;};
   const controller=new AbortController();
-  const confirmClose=()=>!dirty||globalThis.confirm(tr('توجد تغييرات غير محفوظة في ARC 01. إغلاق؟','ARC 01 has unsaved edits. Close it?'));
-  stages.confirmExit=confirmClose;stages.dirty=()=>dirty;
+  stages.dirty=()=>dirty;
   const panel=make('section','cad-seating-production');
   panel.dataset.arcEditor='';
   const note=make('p','cad-muted',tr('تعديل هندسة العرض. قبل القص أو الحفر يجب إعادة توليد STEP والرسومات وفحص الوصلات. ملفات P01 مرجع للنسخة الأصلية.',
@@ -403,7 +407,7 @@ export async function editArc01({workspace,base,model,stages,navigation,support,
     };
     isolate.onclick=()=>attempt(()=>{read();isolated=!isolated;isolate.setAttribute('aria-pressed',String(isolated));render();});
     reset.onclick=()=>attempt(()=>{delete project.edits[part.value];markChanged();fillPart();render();});
-    save.onclick=async()=>{
+    stages.save=save.onclick=async()=>{
       if(!allowed()||save.disabled)return;
       const savedRevision=revision;
       const check=()=>{if(!allowed()||!workspace.isConnected)throw Error('Inactive project');};
@@ -412,7 +416,8 @@ export async function editArc01({workspace,base,model,stages,navigation,support,
       try{
         const file=new File([JSON.stringify(project,null,2)],'MUATAZ-ARC-01.markcad.json',{type:'application/json'});
         const complete=await downloadArcProject(file,window,workspace,check);
-        check();if(complete&&revision===savedRevision)dirty=false;
+        check();if(complete&&revision===savedRevision){dirty=false;return true;}
+        return false;
       }catch{
         if(allowed()&&workspace.isConnected)status.textContent=saveError;
       }finally{save.disabled=false;}
