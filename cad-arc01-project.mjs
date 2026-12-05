@@ -1,5 +1,13 @@
 export const projectFormat='markcad-arc01';
 const axes=['width','height','depth'];
+const productionWidths=[2600,2800];
+
+export function productionFile(project){
+  const [width,height,depth]=project.dimensions;
+  if(height!==780||depth!==1020||Object.keys(project.edits).length!==0)return null;
+  if(width===2700)return 'MUATAZ-ARC-01-complete-package.zip';
+  return productionWidths.includes(width)?`production/MUATAZ-ARC-01-W${width}.zip`:null;
+}
 const finite=(n,min,max)=>Number.isFinite(n)&&n>=min&&n<=max;
 const triplet=(v,check)=>Array.isArray(v)&&v.length===3&&v.every(check);
 const text=(value,max)=>typeof value==='string'&&value.trim().length>0&&value.length<=max;
@@ -104,9 +112,10 @@ export async function editArc01({dialog,base,model,stagePicker,figure,make,allow
   panel.append(title,note,status);
   figure.hidden=true;figure.after(panel);
   const controller=new AbortController();
-  let url=null;
+  let url=null,renderKey;
+  const retired=new Set();
   panel.addEventListener('input',()=>{dirty=true;});
-  dialog.addEventListener('close',()=>{controller.abort();if(url)URL.revokeObjectURL(url);},{once:true});
+  dialog.addEventListener('close',()=>{controller.abort();if(url)URL.revokeObjectURL(url);for(const old of retired)URL.revokeObjectURL(old);},{once:true});
   try{
     const [assembly]=await Promise.all([
       fetch(new URL('preview/muataz-arc-01-project.glb',base),{signal:controller.signal}).then(r=>{
@@ -117,9 +126,14 @@ export async function editArc01({dialog,base,model,stagePicker,figure,make,allow
     if(!dialog.open||!allowed())return;
     const viewer=document.createElement('model-viewer');
     viewer.setAttribute('camera-controls','');viewer.setAttribute('touch-action','pan-y');
+    viewer.setAttribute('loading','eager');
     viewer.setAttribute('alt','ARC 01');viewer.setAttribute('camera-orbit','26deg 68deg auto');
     viewer.style.cssText='width:100%;height:clamp(240px,48dvh,540px);min-width:0;background:var(--cad-canvas,var(--card))';
     if(matchMedia('(prefers-reduced-motion: reduce)').matches)viewer.interpolationDecay=0;
+    viewer.addEventListener('load',()=>{
+      for(const old of retired)URL.revokeObjectURL(old);
+      retired.clear();
+    });
     const fields=make('div','cad-sheet-settings');
     function field(parent,label,type,value,min,max){
       const row=make('label','cad-field');
@@ -147,6 +161,49 @@ export async function editArc01({dialog,base,model,stagePicker,figure,make,allow
     const apply=make('button','cad-button',tr('تطبيق التعديلات','Apply changes'));apply.type='button';apply.dataset.arcApply='';
     const reset=make('button','cad-button',tr('استعادة القطعة الأصلية','Restore original part'));reset.type='button';
     actions.append(apply,save,reset);
+    const manufacturing=make('details','cad-seating-stock');
+    manufacturing.append(make('summary','',tr('ملفات التصنيع حسب العرض','Manufacturing files by width')));
+    const preset=field(manufacturing,tr('عرض مفحوص (مم)','Verified width (mm)'),'select');
+    preset.dataset.arcProductionWidth='';
+    const initial=make('option','',tr('اختر العرض','Choose width'));initial.value='';preset.append(initial);
+    for(const width of [2600,2700,2800]){
+      const option=make('option','',String(width));option.value=String(width);preset.append(option);
+    }
+    const manufacturingStatus=make('p','cad-muted');
+    manufacturingStatus.setAttribute('role','status');
+    const packageLink=make('a','cad-button',tr('تنزيل ملفات التصنيع المطابقة','Download matching manufacturing files'));
+    packageLink.dataset.arcProductionDownload='';
+    manufacturing.append(manufacturingStatus,packageLink);
+    function updateProduction(){
+      let path;
+      try{read();path=productionFile(project);}catch{}
+      packageLink.hidden=!path;
+      if(path){
+        const url=new URL(path,base);
+        packageLink.href=url.href;packageLink.download=url.pathname.split('/').at(-1);
+        manufacturingStatus.textContent=tr('ملفات STEP وDXF ورسومات القطع والحفر لهذا العرض. يلزم اختبار التركيب والحمولة على عينة.',
+          'STEP, DXF, part drawings and drilling files for this width. Physical fit and load tests are still required.');
+      }else{
+        packageLink.removeAttribute('href');
+        manufacturingStatus.textContent=tr('ملفات التصنيع متاحة للأعراض 2600 و2700 و2800 مم مع عمق 1020 مم وارتفاع 780 مم، من دون تعديلات منفردة على القطع.',
+          'Manufacturing files are available for widths 2600, 2700 and 2800 mm at depth 1020 mm and height 780 mm, with original part settings.');
+      }
+    }
+    packageLink.addEventListener('click',event=>{
+      const path=productionFile(project);
+      if(!allowed()||!packageLink.hasAttribute('href')||!path){event.preventDefault();return;}
+      if(path==='MUATAZ-ARC-01-complete-package.zip'){
+        event.preventDefault();
+        dialog.querySelector('[data-arc-download]')?.click();
+      }
+    });
+    preset.onchange=()=>{
+      if(!preset.value)return;
+      dims[0].value=preset.value;preset.value='';dirty=true;
+      attempt(()=>{read();render();});
+      updateProduction();
+    };
+
     const stage=()=>model.stages.find(stage=>stage.id===stagePicker.value);
     const activePart=()=>model.parts.find(piece=>piece.part_id===part.value);
     let displayedPart;
@@ -166,12 +223,16 @@ export async function editArc01({dialog,base,model,stagePicker,figure,make,allow
       fillPart();
     }
     function render(){
+      const key=JSON.stringify([stage().id,project.dimensions,project.edits]);
+      if(key===renderKey){updateProduction();return;}
+      renderKey=key;
       const {file,count}=renderAssembly(assembly,model,project,stage());
       viewer.hidden=count===0;
-      if(url)URL.revokeObjectURL(url);
+      if(url)retired.add(url);
       url=count?URL.createObjectURL(file):null;
       if(url)viewer.src=url;else viewer.removeAttribute('src');
       status.textContent=count?tr('قطع المرحلة','Stage parts')+' · '+count:tr('لا توجد قطع ظاهرة','No visible parts');
+      updateProduction();
     }
     function read(){
       const original=partDefaults(assembly.gltf,activePart());
@@ -206,7 +267,8 @@ export async function editArc01({dialog,base,model,stagePicker,figure,make,allow
       attempt(()=>{read();stagePicker.value=next;previousStage=next;project.stage=next;dirty=true;fillStage();render();});
       onStage();
     },{signal:controller.signal});
-    panel.append(fields,viewer,partFields,actions);
+    panel.append(fields,viewer,partFields,actions,manufacturing);
+    panel.addEventListener('input',event=>{if(event.target!==part&&event.target!==preset)updateProduction();});
     fillStage();render();
   }catch{
     if(dialog.open&&allowed())status.textContent=tr('تعذّر تحميل هندسة التحرير.','Could not load the editing geometry.');

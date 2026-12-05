@@ -571,6 +571,15 @@
     ]
   };
   const releases={
+    '505':{
+      main:{
+        intro:['ARC 01 offers verified width variants.','أضيفت عروض مفحوصة رقميًا لموديل ARC 01.','ARC 01 için geometrisi denetlenmiş genişlikler eklendi.','ARC 01 propose des variantes de largeur vérifiées.','ARC 01 получил варианты ширины с геометрической проверкой.'],
+        entries:[
+          ['Manufacturing files by width','ملفات التصنيع حسب العرض','Genişliğe göre imalat dosyaları','Fichiers de fabrication par largeur','Файлы изготовления по ширине'],
+          ['Select 2600 or 2800 mm at the original depth and height to download matching STEP, DXF, cutting views, drilling schedules and the geometry check.','اختر عرض 2600 أو 2800 مم مع العمق والارتفاع الأصليين لتنزيل STEP وDXF ومساقط القص وجداول الحفر وتقرير الفحص الهندسي.','Özgün derinlik ve yükseklikte 2600 veya 2800 mm seçerek STEP, DXF, kesim görünümleri, delik tabloları ve geometri raporunu indirin.','Choisissez 2600 ou 2800 mm aux profondeur et hauteur d’origine pour télécharger STEP, DXF, vues de débit, perçages et contrôle géométrique.','Выберите 2600 или 2800 мм при исходной глубине и высоте, чтобы скачать STEP, DXF, виды раскроя, таблицы сверления и отчёт проверки.']
+        ]
+      }
+    },
     '504':{
       main:{
         intro:['Open the ARC 01 package in the Mark CAD editor.','افتح حزمة ARC 01 في محرّر مارك CAD.','ARC 01 paketini Mark CAD düzenleyicisinde açın.','Ouvrez le dossier ARC 01 dans l’éditeur Mark CAD.','Откройте комплект ARC 01 в редакторе Mark CAD.'],

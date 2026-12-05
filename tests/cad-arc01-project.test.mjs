@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {readAssembly,defaults,partDefaults,renderAssembly,validateProject} from '../cad-arc01-project.mjs';
+import {readAssembly,defaults,partDefaults,renderAssembly,validateProject,productionFile} from '../cad-arc01-project.mjs';
 
 const root=new URL('../workshop-models/MUATAZ-ARC-01/',import.meta.url);
 const model=JSON.parse(readFileSync(new URL('data/manifest.json',root)));
@@ -39,4 +39,18 @@ test('edited dimensions, material and visibility round trip without altering the
   assert.equal(gltf.materials[gltf.meshes[node.mesh].primitives[0].material].name,'Oak');
   assert.ok(!gltf.scenes[gltf.scene].nodes.some(i=>gltf.nodes[i].name==='W02'));
   assert.throws(()=>validateProject({...revision,dimensions:[-1,780,1020]},model));
+});
+
+test('engineering packages are scoped to verified widths and unmodified construction',()=>{
+  const base=defaults(model);
+  assert.equal(productionFile(base),'MUATAZ-ARC-01-complete-package.zip');
+  for(const width of [2600,2800]){
+    const file=productionFile({...base,dimensions:[width,780,1020]});
+    assert.equal(file,`production/MUATAZ-ARC-01-W${width}.zip`);
+    assert.ok(readFileSync(new URL(file,root)).length>1000000);
+  }
+  assert.equal(productionFile({...base,dimensions:[2799,780,1020]}),null);
+  assert.equal(productionFile({...base,dimensions:[2800,790,1020]}),null);
+  assert.equal(productionFile({...base,dimensions:[2800,780,1021]}),null);
+  assert.equal(productionFile({...base,edits:{W01:{material:'Oak'}}}),null);
 });

@@ -207,7 +207,7 @@ export async function openArc01({host,trigger,base,language,labels,allowed,saved
     if(!allowed()||edit.disabled)return;
     edit.disabled=true;
     try{
-      const {editArc01}=await import('./cad-arc01-project.mjs?v=504');
+      const {editArc01}=await import('./cad-arc01-project.mjs?v=505');
       if(dialog.open&&allowed())await editArc01({dialog,base,model,stagePicker,figure,make,allowed,language,saved,onStage:selectStage});
     }catch{if(dialog.open&&allowed()){packageStatus.textContent=labels.invalidProject;edit.disabled=false;}}
   }
