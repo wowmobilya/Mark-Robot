@@ -32,7 +32,11 @@ test('Designer camera scan segments four local views, exports GLB, opens the rea
   let fallbackAttempts=0;
   await page.route('**/neural-foreground.mjs?*',route=>{fallbackAttempts++;return route.abort();});
   await page.locator('#enhanced').check();
+  // Pause the first photo after the input handler starts decoding it. No second selection on resume.
+  await page.evaluate(()=>document.addEventListener('change',()=>window.dispatchEvent(new PageTransitionEvent('pagehide',{persisted:true})),{once:true}));
   await page.locator('#image').setInputFiles({name:'front.png',mimeType:'image/png',buffer:await png(96)});
+  assert.equal(await page.locator('#result').isVisible(),false);
+  await page.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true})));
   await page.locator('#result').waitFor({timeout:40000});
   assert.match(await page.locator('#summary').innerText(),/مقياس تقديري/);assert.equal(fallbackAttempts,1);
   assert.equal(await page.locator('#preview').isVisible(),false);
@@ -53,10 +57,21 @@ test('Designer camera scan segments four local views, exports GLB, opens the rea
       await page.locator('#result').waitFor();assert.equal(await page.evaluate(()=>scanInfo.method),'silhouette-extrusion');
     }
   }
-  await page.locator('#build').click();await page.locator('#result').waitFor();
+  await page.evaluate(()=>{
+    // Interrupt the real worker before it can return, then resume it from the four retained angles.
+    document.getElementById('build').click();
+    for(const type of ['pagehide','pagehide','pageshow','pageshow'])window.dispatchEvent(new PageTransitionEvent(type,{persisted:true}));
+  });
+  await page.locator('#result').waitFor();
   const info=await page.evaluate(()=>scanInfo);
   assert.equal(info.method,'visual-hull');assert.equal(info.views,4);
   assert(Math.abs(info.dimensions.widthM-1.8)<.08);assert(Math.abs(info.dimensions.depthM-.8)<.07);
+  const originalURL=await page.locator('#download').getAttribute('href');
+  await page.evaluate(()=>{for(const type of ['pagehide','pageshow'])window.dispatchEvent(new PageTransitionEvent(type,{persisted:true}));});
+  assert.equal(await page.locator('#download').getAttribute('href'),originalURL);
+  assert.equal(await page.locator('#slots button[data-filled=true]').count(),4);
+  assert.equal(await page.locator('#width').inputValue(),'180');assert.equal(await page.locator('#depth').inputValue(),'80');
+  assert.equal(await page.locator('#review').innerText(),'حدود الزاوية مؤكّدة ✓');
   const cutout=await page.evaluate(async()=>{const b=await MarkCameraScan.currentCutout();return [b.type,b.size];});
   assert.equal(cutout[0],'image/png');assert(cutout[1]>0);
   const [download]=await Promise.all([page.waitForEvent('download'),page.locator('#download').click()]);
@@ -88,5 +103,8 @@ test('Designer camera scan segments four local views, exports GLB, opens the rea
     assert(await page.evaluate(()=>{stopTestTimer();return scanTracks.every(track=>track.readyState==='ended');}));
     await page.waitForFunction(()=>document.querySelector('#scan-stage model-viewer')?.loaded);
   }
+  await page.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pagehide',{persisted:false})));
+  assert.equal(await page.locator('#download').getAttribute('href'),null);
+  assert.equal(await page.evaluate(()=>MarkCameraScan.currentCutout()),null);
   assert.deepEqual(external,[]);
 });

@@ -36,7 +36,7 @@ function clearResult(){
 }
 function stopBuild(){worker?.terminate();worker=null;get('cancel').hidden=get('progress').hidden=true;get('build').disabled=false;}
 function invalidate(){stopBuild();clearResult();}
-function cancelMask(){maskJob?.abort();maskJob=null;}
+function cancelMask(){maskJob?.controller.abort();maskJob=null;}
 function paint(){
   const v=slots.get(angle);
   window.dispatchEvent(new Event('mark-scan-cutout-change'));
@@ -65,11 +65,11 @@ async function readRaster(source,w,h){
   const context=c.getContext('2d',{willReadFrequently:true});context.fillStyle='#fff';context.fillRect(0,0,c.width,c.height);context.drawImage(source,0,0,c.width,c.height);
   return context.getImageData(0,0,c.width,c.height);
 }
-async function importImage(imagePromise){
-  cancelMask();const job=new AbortController();maskJob=job;
+async function importImage(loadRaster){
+  cancelMask();const job=new AbortController();maskJob={controller:job,loadRaster};
   invalidate();say('جارٍ تحديد حدود القطعة على جهازك…');
   try{
-    const data=await imagePromise;if(job.signal.aborted)return;
+    const data=await loadRaster();if(job.signal.aborted)return;
     let mask;
     if(enhanced.checked){
       say('جارٍ تجهيز العزل المحسّن على جهازك…');
@@ -99,16 +99,16 @@ async function importImage(imagePromise){
       maskJob=null;buildModel();
     }else say(mask.some(Boolean)?'أضف الصورة الأمامية عند ٠° لبدء البناء.':'تعذّر عزل القطعة تلقائيًا. حدّدها بفرشاة الإضافة أو اختر صورة بخلفية أوضح.');
   }catch{if(!job.signal.aborted)say('تعذّر قراءة الصورة. اختر صورة JPEG أو PNG أو WebP أصغر من ١٦ ميغابايت.');}
-  finally{if(maskJob===job)maskJob=null;}
+  finally{if(maskJob?.controller===job)maskJob=null;}
 }
 get('pick').onclick=()=>get('image').click();
 get('image').onchange=()=>{
   const f=get('image').files[0];get('image').value='';if(!f)return;stopCamera();paint();
-  importImage((async()=>{
+  importImage(async()=>{
     if(!['image/jpeg','image/png','image/webp'].includes(f.type)||f.size>16*1024*1024)throw Error('SIZE');
     const url=URL.createObjectURL(f),img=new Image();
     try{img.src=url;await img.decode();return await readRaster(img,img.naturalWidth,img.naturalHeight);}finally{URL.revokeObjectURL(url);}
-  })());
+  });
 };
 // Sample a tiny luminance image while the user lines up the item.
 function captureWhenSteady(video,ticket){
@@ -150,7 +150,7 @@ get('camera').onclick=async()=>{
   }}
 };
 get('stop').onclick=()=>{stopCamera();paint();say('');};
-get('snap').onclick=()=>{const v=get('live');if(!v.videoWidth)return;const data=readRaster(v,v.videoWidth,v.videoHeight);stopCamera();paint();importImage(data);};
+get('snap').onclick=()=>{const v=get('live');if(!v.videoWidth)return;const data=readRaster(v,v.videoWidth,v.videoHeight);stopCamera();paint();importImage(()=>data);};
 get('remove').onclick=()=>{cancelMask();stopCamera();invalidate();slots.delete(angle);paint();say('حُذفت الصورة من هذه الزاوية.');};
 for(const [id,value] of [['add',255],['erase',0]])get(id).onclick=()=>{pen=value;get('add').setAttribute('aria-pressed',String(!!pen));get('erase').setAttribute('aria-pressed',String(!pen));};
 function checkpoint(v){if(v.undo.length===6)v.undo.shift();v.undo.push(v.mask.slice());v.reviewed=false;invalidate();}
@@ -238,5 +238,20 @@ window.MarkCameraScan=Object.freeze({async currentCutout(){
   g.putImageData(cut,0,0);return new Promise(ok=>c.toBlob(ok,'image/png'));
 }});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){stopCamera();paint();}});
-window.addEventListener('pagehide',()=>{cancelMask();stopCamera();stopBuild();clearResult();closeSegmentation();slots.clear();paint();});
+let suspended=null;
+window.addEventListener('pagehide',event=>{
+  if(event.persisted){
+    // Completed angles and the downloadable Blob URL belong to this history entry.
+    suspended??={loadRaster:maskJob?.loadRaster,rebuild:Boolean(worker)};
+  }else{
+    suspended=null;clearResult();slots.clear();
+  }
+  drag=null;cancelMask();stopCamera();stopBuild();closeSegmentation();
+});
+window.addEventListener('pageshow',event=>{
+  if(!event.persisted||!suspended)return;
+  const work=suspended;suspended=null;paint();
+  if(work.loadRaster)void importImage(work.loadRaster);
+  else if(work.rebuild)buildModel();
+});
 paint();

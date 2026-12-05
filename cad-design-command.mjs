@@ -1,4 +1,4 @@
-import {groups,searchParts} from './cad-parts-catalog.mjs?v=406';
+import {groups,searchParts} from './cad-parts-catalog.mjs?v=523';
 
 const normalize=value=>String(value).toLowerCase().normalize('NFKD').replace(/[\p{M}ـ]/gu,'')
   .replace(/ı/g,'i').replace(/[٠-٩]/g,c=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(c)))

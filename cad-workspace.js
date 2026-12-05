@@ -7,7 +7,7 @@
   let serial=0;
   const unitNames={1:'in',2:'ft',4:'mm',5:'cm',6:'m'};
   const homeCategories=[
-    {id:'sofa',name:{ar:'كنب',en:'Sofas',tr:'Kanepeler',fr:'Canapés',ru:'Диваны'},families:['sofaAssembly'],parts:['seat-deck','front-seat-rail','arm-cheek','webbing-rail','seat-foam','arm-foam','back-foam']},
+    {id:'sofa',name:{ar:'كنب',en:'Sofas',tr:'Kanepeler',fr:'Canapés',ru:'Диваны'},families:['sofaAssembly'],parts:['seat-deck','front-seat-rail','rear-seat-rail','side-seat-rail','seat-crossmember','back-post','corner-gusset','arm-cheek','arm-cap-strip','sofa-plinth','leg-block','center-support-leg','webbing-rail','spring-clip-rail','seat-foam','arm-foam','back-foam','lumbar-pad','arm-cap','seat-boxing','bolster-end','shell-batting']},
     {id:'bedroom',name:{ar:'غرف نوم',en:'Bedrooms',tr:'Yatak odaları',fr:'Chambres',ru:'Спальни'},families:['wardrobeCarcass'],group:'beds'},
     {id:'chairs',name:{ar:'كراسي',en:'Chairs',tr:'Sandalyeler',fr:'Chaises',ru:'Стулья'},families:['bergere'],group:'seating'},
     {id:'coffee-table',name:{ar:'طاولات وسط',en:'Coffee tables',tr:'Orta sehpalar',fr:'Tables basses',ru:'Журнальные столики'},families:['coffeeTable','sideTable','nestingSet'],parts:['corner-tabletop','table-apron','trestle-foot','pedestal-web','end-table-leg','table-crossfoot']},
@@ -1218,7 +1218,7 @@
         const typed=request.input.value;
         results.replaceChildren();read.hidden=true;voiceStatus.textContent='';
         try{
-          const {resolveDesignCommand}=await import(new URL('cad-design-command.mjs?v=497',scriptBase));
+          const {resolveDesignCommand}=await import(new URL('cad-design-command.mjs?v=523',scriptBase));
           if(!panel.isConnected||!dialog.open||request.input.value!==typed||!guard())return;
           const choices=resolveDesignCommand(typed,group);
           status.textContent=choices.length?t('designReview'):t('designUnmatched');
@@ -1397,14 +1397,15 @@
         cancelCategoryFlight=cancel;animation.onfinish=animation.oncancel=clear;
       }
       function resetItem(){
-        selectedItem=null;configure.hidden=true;selectors.hidden=body.hidden=false;
+        selectedItem=null;partLoad++;partEditor=null;partToolsHost.replaceChildren();partToolsHost.hidden=true;
+        configure.hidden=true;selectors.hidden=body.hidden=false;
       }
       function leaveCategory(inserted=false){
         if(!category)return false;
         const card=originCard,target=card?.querySelector('.cad-category-art img');
         const moving=page.querySelector('.cad-category-flight');
         let from=null;
-        if(!inserted&&canMovePhoto(heroImage)){
+        if(!inserted&&category.id!=='sofa'&&canMovePhoto(heroImage)){
           if(moving){
             const {left,top,width,height}=moving.getBoundingClientRect();
             if(width>0&&height>0)from={x:left,y:top,width,height};
@@ -1450,11 +1451,12 @@
       const backGlyph=icon('browseBack');backGlyph.classList.add('cad-directional-icon');pageBack.prepend(backGlyph);
       function moveContent(host){
         host.append(header);
-        if(host===page){hero.hidden=false;host.append(hero);}
+        if(host===page){hero.hidden=false;host.append(hero,modeBar);modeBar.hidden=category?.id!=='sofa';}
         host.append(selectors,body,configure,notice);
         pageBack.hidden=host===modal;close.hidden=host===page;
         roomSample.hidden=host===modal;
-        (host===page&&category?.id==='sofa'?hero:selectors).append(roomSample);
+        selectors.append(roomSample);roomSample.hidden=host===modal||category?.id==='sofa';
+        productInfo.hidden=galleryNav.hidden=heroTools.hidden=host!==page||category?.id!=='sofa';
       }
       function openPicker(section=null,card=null){
         if(!guard())return;
@@ -1473,13 +1475,14 @@
         cancelCategoryFlight?.();
         category=section;originCard=card;resetItem();
         if(category){
-          heroImage.src=source?.currentSrc||source?.src||new URL('assets/cad-home/'+category.id+'.webp',scriptBase).href;
+          if(category.id!=='sofa')heroImage.src=source?.currentSrc||source?.src||new URL('assets/cad-home/'+category.id+'.webp',scriptBase).href;
           page.dataset.cadCategory=category.id;surface.dataset.cadCategoryPage=category.id;
           for(const node of surface.children){
             if(node===page||node.tagName==='DIALOG'||node.hidden)continue;
             node.hidden=true;node.inert=true;background.push(node);
           }
           moveContent(page);page.hidden=false;
+          if(category.id==='sofa'){sofaMode='design';setProduct(0);}
         }else moveContent(modal);
         title.textContent=category?(category.name[lang]||category.name.en):t('templates');
         seatingActions.hidden=category?.id!=='sofa';
@@ -1488,7 +1491,7 @@
         list();
         if(category){
           title.focus({preventScroll:true});
-          flyPhoto(source,heroImage,from,page);
+          if(category.id!=='sofa')flyPhoto(source,heroImage,from,page);
         }else{
           if(!modal.open)modal.showModal();
           search.input.focus({preventScroll:true});
@@ -1497,7 +1500,7 @@
         if(library)return;
         if(loading)return;
         notice.textContent=t('catalogLoading');
-        loading=import(new URL('cad-parts-catalog.mjs?v=406',scriptBase)).then(module=>{
+        loading=import(new URL('cad-parts-catalog.mjs?v=523',scriptBase)).then(module=>{
           if(!modal.isConnected)return;
           library=module;
           for(const [key,copy] of Object.entries(module.groups))filter.input.append(option(key,copy[lang]||copy.en));
@@ -1520,11 +1523,20 @@
       dimensions.forEach(f=>{f.input.min='0.001';f.input.step='any';f.input.required=true;});
       const drawing=svg('svg',{class:'cad-catalog-drawing','aria-hidden':'true'});
       const shape=svg('polygon',{fill:'#b6d6ce',stroke:'#24665a','vector-effect':'non-scaling-stroke'});drawing.append(shape);
+      const partToolsHost=el('div','cad-sofa-part-tools');
+      partToolsHost.hidden=true;
+      let partEditor=null,partLoad=0;
+      function readCatalogPart(){
+        const size=Object.fromEntries(['width','height','thickness'].map((k,i)=>[k,dimensions[i].input.valueAsNumber]));
+        const base=library.createCatalogPart(selectedItem.id,size,lang);
+        if(partToolsHost.hidden)return base;
+        if(!partEditor)throw Error('catalogLoadError');
+        return partEditor.apply(base);
+      }
       function updateDrawing(){
         if(!library||!selectedItem)return;
-        const size=Object.fromEntries(['width','height','thickness'].map((k,i)=>[k,dimensions[i].input.valueAsNumber]));
         try{
-          const part=library.createCatalogPart(selectedItem.id,size,lang),points=core.partVertices(part);
+          const part=readCatalogPart(),points=core.partVertices(part);
           const {width,height}=core.size(part),padding=Math.max(width,height)*.08;
           drawing.setAttribute('viewBox',[-padding,-padding,width+2*padding,height+2*padding].join(' '));
           shape.setAttribute('points',points.map(p=>p.join(',')).join(' '));add.disabled=false;notice.textContent='';
@@ -1544,26 +1556,61 @@
         if(!selectedItem||!library||!beforeAction())return;
         for(const f of dimensions)if(!f.input.reportValidity())return;
         try{
-          const size=Object.fromEntries(['width','height','thickness'].map((key,i)=>[key,dimensions[i].input.valueAsNumber]));
-          const part=library.createCatalogPart(selectedItem.id,size,lang);
+          const part=readCatalogPart();
           const id=selectedItem.id,key=draftKey();
-          if(insertTemplate('templates',undefined,[part],part.name)){if(key)dialogDrafts.delete(key);templateMemory('part/'+id);if(modal.open)modal.close();}
+          if(insertTemplate('templates',undefined,[part],part.name)){if(key){dialogDrafts.delete(key);dialogDrafts.delete(key+'-tools');}templateMemory('part/'+id);if(modal.open)modal.close();}
         }catch(e){notice.textContent=t(e.message==='badGeometry'?'badGeometry':'catalogInvalid');}
       },{primary:true});
       function backToList(){
         const item=itemTrigger?.isConnected?itemTrigger:selectedItem&&items.querySelector('[data-catalog-id="'+selectedItem.id+'"]');
-        resetItem();hero.hidden=false;notice.textContent='';body.scrollTop=listScroll;
+        resetItem();hero.hidden=false;modeBar.hidden=category?.id!=='sofa';notice.textContent='';body.scrollTop=listScroll;
         (item||search.input).focus({preventScroll:true});itemTrigger=null;
       }
       const back=btn('catalogBack',backToList);
-      configure.append(selectedName,drawing,...dimensions.map(f=>f.label),add,back);configure.hidden=true;
+      configure.append(selectedName,drawing,...dimensions.map(f=>f.label),partToolsHost,add,back);configure.hidden=true;
       function configureItem(entry,trigger=null){
+        const token=++partLoad;partEditor=null;partToolsHost.replaceChildren();
+        partToolsHost.hidden=!(category?.id==='sofa'&&['seating','upholstery'].includes(entry.group));
         itemTrigger=trigger;listScroll=body.scrollTop;
         cancelCategoryFlight?.();hero.hidden=true;scopedCommand?.collapse();selectedItem=entry;selectedName.textContent=entry.name[lang]||entry.name.en;notice.textContent='';
         (dialogDrafts.get(draftKey())||[entry.width,entry.height,entry.thickness]).forEach((v,i)=>dimensions[i].input.value=v);
-        configure.hidden=false;body.hidden=true;selectors.hidden=true;updateDrawing();dimensions[0].input.focus();
+        configure.hidden=false;body.hidden=true;selectors.hidden=true;modeBar.hidden=true;updateDrawing();dimensions[0].input.focus();
+        if(partToolsHost.hidden)return;
+        const key=draftKey()+'-tools';
+        const current=()=>token===partLoad&&selectedItem===entry&&configure.isConnected&&guard();
+        function loadEditor(){
+          partToolsHost.replaceChildren();add.disabled=true;notice.textContent=t('catalogLoading');
+          import(new URL('cad-sofa-part-editor.mjs?v=523',scriptBase)).then(({mountSofaPartEditor})=>{
+            if(!current())return;
+            partEditor=mountSofaPartEditor({host:partToolsHost,entry,lang,core,draft:dialogDrafts.get(key),onChange:()=>{
+              if(!current()||!partEditor)return;
+              if(partEditor.dirty())dialogDrafts.set(key,partEditor.snapshot());else dialogDrafts.delete(key);
+              updateDrawing();
+            }});
+            updateDrawing();
+          }).catch(()=>{
+            if(!current())return;
+            notice.textContent=t('catalogLoadError');
+            const retry=el('button','cad-button',({ar:'إعادة المحاولة',en:'Try again',tr:'Yeniden dene',fr:'Réessayer',ru:'Попробовать снова'})[lang]);
+            retry.type='button';retry.onclick=()=>{if(current())loadEditor();};partToolsHost.replaceChildren(retry);
+          });
+        }
+        loadEditor();
       }
       const thumbnails=new Map();
+      const sofaProfiles=new Map();
+      function sofaPartProfile(entry){
+        if(!sofaProfiles.has(entry.id)){
+          const part=library.createCatalogPart(entry.id),points=core.partVertices(part);
+          const margin=Math.max(entry.width,entry.height)*.08;
+          const profile=svg('svg',{class:'cad-sofa-part-profile','aria-hidden':'true',focusable:'false',
+            viewBox:[-margin,-margin,entry.width+2*margin,entry.height+2*margin].join(' ')});
+          profile.append(svg('polygon',{points:points.map(p=>p.join(',')).join(' '),'vector-effect':'non-scaling-stroke'}));
+          sofaProfiles.set(entry.id,profile);
+        }
+        return sofaProfiles.get(entry.id).cloneNode(true);
+      }
+
       function openSofaTool(button,pageName,selector){
         lastFamily=button;
         openSeatingWorkbench('sofaAssembly');
@@ -1607,16 +1654,105 @@
         const thumb=el('span','cad-arc-raster');thumb.setAttribute('aria-hidden','true');
         thumb.style.setProperty('--cad-image-row',String(row));control.prepend(thumb);
       }
-      function actionGroup(key,buttons){
-        const section=el('section','cad-sofa-actions'),heading=el('h3','',t(key));
-        heading.id=prefix+'-'+key;section.setAttribute('aria-labelledby',heading.id);
-        const controls=el('div','cad-sofa-action-grid');controls.append(...buttons);
-        section.append(heading,controls);return section;
-      }
       const cnc=btn('sofaCnc',()=>openArcPackage(cnc,null,notice,null,'cnc'));cnc.prepend(toolDiagram('sofaCnc'));
       const capture=btn('sofaCapture',()=>photoTrace({trigger:capture,onInsert:()=>leaveCategory(true)}));
       capture.setAttribute('aria-haspopup','dialog');capture.prepend(toolDiagram('sofaCapture'));
-      seatingActions.append(actionGroup('sofaModels',[arcModel,curved]),actionGroup('sofaDesignTools',[sizing,smart,drawFree,manufacture,cnc,capture]));
+      const copyForSofa={
+        ar:['التصميم','التصنيع','قطع الكنب','الموديل السابق','الموديل التالي','تعديل الموديل','عرض في غرفتي','مدار','الكنبة المنحنية','أدوات الكنب'],
+        en:['Design','Manufacturing','Sofa parts','Previous model','Next model','Edit model','View in my room','Madar','Curved sofa','Sofa tools'],
+        tr:['Tasarım','Üretim','Kanepe parçaları','Önceki model','Sonraki model','Modeli düzenle','Odamda göster','Madar','Kavisli kanepe','Kanepe araçları'],
+        fr:['Design','Fabrication','Pièces du canapé','Modèle précédent','Modèle suivant','Modifier le modèle','Voir dans ma pièce','Madar','Canapé courbe','Outils canapé'],
+        ru:['Дизайн','Производство','Детали дивана','Предыдущая модель','Следующая модель','Изменить модель','Посмотреть в комнате','Мадар','Изогнутый диван','Инструменты дивана']
+      };
+      const words=copyForSofa[lang]||copyForSofa.en;
+      const modes=['design','workshop','assemblies','library'],modeBar=el('nav','cad-sofa-mode-bar');
+      modeBar.setAttribute('aria-label',words[9]);modeBar.hidden=true;
+      let sofaMode='design',productIndex=0;
+      const makeCommand=(name,glyph,go)=>{
+        const button=el('button','cad-button',name);button.type='button';button.prepend(icon(glyph));
+        button.onclick=()=>{if(guard())go();};return button;
+      };
+      modes.forEach((mode,i)=>{
+        const name=mode==='assemblies'?t('catalogAssemblies'):words[mode==='library'?2:i];
+        const button=makeCommand(name,['drawFace','sofaFrame','cabinet','shelf'][i],()=>{
+          sofaMode=mode;search.input.value='';limit=30;list();body.scrollTop=0;
+        });
+        button.dataset.sofaMode=mode;modeBar.append(button);
+      });
+      const groups={design:[sizing,smart,drawFree],workshop:[manufacture,cnc,capture]};
+      for(const [mode,buttons] of Object.entries(groups)){
+        const strip=el('div','cad-sofa-action-grid');strip.dataset.sofaTools=mode;
+        strip.setAttribute('role','group');strip.setAttribute('aria-label',words[modes.indexOf(mode)]);
+        strip.append(...buttons);seatingActions.append(strip);
+      }
+      const productInfo=el('div','cad-sofa-product-info'),modelName=el('strong'),modelSub=el('span');
+      productInfo.setAttribute('aria-live','polite');productInfo.setAttribute('aria-atomic','true');
+      productInfo.append(modelName,modelSub);
+      const productModels=[
+        {name:'wow sofa',description:'MUATAZ ARC 01',image:'arc-sofa.webp',edit:arcModel},
+        {name:words[7],description:words[8],image:'madar-sofa.webp',edit:curved}
+      ];
+      const galleryNav=el('div','cad-sofa-gallery-nav'),progress=el('span');
+      const prev=makeCommand(words[3],'browseBack',()=>cycle(-1)),next=makeCommand(words[4],'browseBack',()=>cycle(1));
+      for(const [button,index,label] of [[prev,'prev',words[3]],[next,'next',words[4]]]){
+        button.dataset.sofaBrowse=index;button.setAttribute('aria-label',label);button.title=label;
+        button.lastChild.remove();
+      }
+      progress.setAttribute('aria-hidden','true');galleryNav.append(prev,progress,next);
+      const heroTools=el('div','cad-sofa-hero-actions');
+      const productRoom=roomArControl(async()=>{
+        const {buildCurvedSuite,curvedSuiteDefaults}=await import(new URL('cad-curved-suite.mjs?v=482',scriptBase));
+        return buildCurvedSuite(core,t,{...curvedSuiteDefaults,scope:'three'}).parts;
+      },notice,words[6],words[7],()=>category?.id==='sofa'&&productIndex===1);
+      productRoom.dataset.cadAction='sofaRoom';const openMadar=productRoom.onclick;
+      let openingArc=false,arcViewer=null;
+      productRoom.onclick=async()=>{
+        if(!guard())return;
+        if(productIndex===1){await openMadar();return;}
+        if(openingArc||arcViewer?.open)return;
+        openingArc=true;
+        const owner=epoch,allowed=()=>alive&&owner===epoch&&guard()&&category?.id==='sofa'&&productIndex===0;
+        try{
+          const {openCadModelStudio}=await import(new URL('cad-model-studio.mjs?v=512',scriptBase));
+          const url=new URL('mark-designer/web/model-preview.html',scriptBase);url.searchParams.set('example','arc01');url.searchParams.set('lang',lang);
+          if(allowed())arcViewer=openCadModelStudio({trigger:productRoom,url,allowed,title:words[6],closeLabel:t('closeToolPanel')});
+        }catch{if(allowed())notice.textContent=t('previewUnavailable');}
+        finally{openingArc=false;}
+      };
+      for(const model of productModels){
+        model.edit.replaceChildren(icon('drawFace'),document.createTextNode(words[5]));
+        model.edit.classList.add('cad-primary');
+        model.edit.setAttribute('aria-label',words[5]+' · '+model.name);model.edit.title=model.edit.getAttribute('aria-label');
+      }
+      heroTools.append(arcModel,curved,productRoom);
+      hero.append(productInfo,galleryNav,heroTools);
+      function setProduct(i){
+        productIndex=i;const model=productModels[i];hero.dataset.sofaModel=i===0?'arc01':'madar';
+        heroImage.src=new URL('assets/cad-home/'+model.image,scriptBase).href;
+        hero.style.setProperty('--sofa-photo','url("'+heroImage.src+'")');heroImage.alt=model.name+' · '+model.description;
+        modelName.textContent=model.name;modelSub.textContent=model.description;
+        progress.textContent=new Intl.NumberFormat(lang).format(i+1)+' / '+new Intl.NumberFormat(lang).format(productModels.length);
+        for(const item of productModels)item.edit.hidden=item!==model;
+        cnc.hidden=i!==0;
+      }
+      function cycle(delta){setProduct((productIndex+delta+productModels.length)%productModels.length);}
+      let gesture=null;
+      heroImage.draggable=false;
+      hero.addEventListener('pointerdown',e=>{
+        if(category?.id!=='sofa'||!e.isPrimary||e.button!==0||e.target.closest('button'))return;
+        gesture={id:e.pointerId,x:e.clientX,y:e.clientY};
+        hero.setPointerCapture(e.pointerId);
+      });
+      hero.addEventListener('pointerup',e=>{
+        if(!gesture||gesture.id!==e.pointerId)return;
+        const dx=e.clientX-gesture.x,dy=e.clientY-gesture.y;gesture=null;
+        if(Math.abs(dx)>38&&Math.abs(dx)>Math.abs(dy)*1.4)cycle((dx>0?1:-1)*(lang==='ar'?1:-1));
+      });
+      for(const event of ['pointercancel','lostpointercapture'])hero.addEventListener(event,()=>{gesture=null;});
+      hero.addEventListener('keydown',e=>{
+        if(category?.id!=='sofa'||!['ArrowLeft','ArrowRight'].includes(e.key))return;
+        e.preventDefault();cycle((e.key==='ArrowLeft'?-1:1)*(lang==='ar'?-1:1));
+      });
       for(const key of [...familyNames,'bergere','wardrobeCarcass']){
         const family=btn(key==='sofaAssembly'?'seatingQuick':key,()=>{
           if(category){lastFamily=family;family.focus({preventScroll:true});}else modal.close();
@@ -1669,32 +1805,31 @@
         const name=isSofa?t('sofaAssemblyLabel'):t('seatingQuick');
         sofaName.textContent=sofaFamily.title=name;sofaFamily.setAttribute('aria-label',name);
         const norm=s=>s.normalize('NFKD').replace(/[\u0300-\u036f\u064b-\u065f]/g,'').toLowerCase();
-        let actionCount=0;
+        const browsingParts=!isSofa||sofaMode==='library',browsingFamilies=!isSofa||sofaMode==='assemblies';
+        const actionCount=isSofa&&groups[sofaMode]?groups[sofaMode].length:0;
         if(isSofa){
-          for(const section of seatingActions.children){
-            let matches=0;
-            for(const button of section.querySelectorAll('button')){
-              button.hidden=!norm(button.textContent).includes(norm(query));
-              if(!button.hidden)matches++;
-            }
-            section.hidden=!matches;actionCount+=matches;
-          }
-        }
+          page.dataset.sofaMode=sofaMode;hero.tabIndex=0;
+          for(const button of modeBar.children)button.setAttribute('aria-pressed',String(button.dataset.sofaMode===sofaMode));
+          for(const strip of seatingActions.children)strip.hidden=strip.dataset.sofaTools!==sofaMode;
+        }else{delete page.dataset.sofaMode;hero.removeAttribute('tabindex');heroImage.alt='';}
+        if(!selectedItem)selectors.hidden=!(browsingParts||browsingFamilies);
         seatingActions.hidden=!actionCount;
         let familyCount=0;
         for(const b of families.children){
           const allowed=category?category.families.includes(b.dataset.cadAction):familyNames.includes(b.dataset.cadAction);
-          const show=allowed&&(!group||group==='assemblies')&&norm(b.textContent+' '+b.dataset.cadAction).includes(norm(query));
+          const show=browsingFamilies&&allowed&&(!group||group==='assemblies')&&norm(b.textContent+' '+b.dataset.cadAction).includes(norm(query));
           b.hidden=!show;if(show)familyCount++;
         }
         families.hidden=familyHeading.hidden=!familyCount;
-        const matches=library&&group!=='assemblies'?library.searchParts(query,category?.group||group):[];
+        const matches=browsingParts&&library&&group!=='assemblies'?library.searchParts(query,category?.group||group):[];
         const parts=category?.parts?matches.filter(part=>category.parts.includes(part.id)):matches;
+        if(isSofa)parts.sort((a,b)=>category.parts.indexOf(a.id)-category.parts.indexOf(b.id));
         partsHeading.hidden=!isSofa||parts.length===0;
         count.hidden=isSofa&&!query;
         items.replaceChildren();
         for(const entry of parts.slice(0,limit)){
           const b=el('button','cad-button cad-catalog-item');b.type='button';b.dataset.catalogId=entry.id;
+          if(isSofa)b.append(sofaPartProfile(entry));
           b.append(el('span','',entry.name[lang]||entry.name.en),el('small','',entry.width+' × '+entry.height+' × '+entry.thickness+' mm'));
           b.addEventListener('click',()=>configureItem(entry,b));items.append(b);
         }
@@ -1762,7 +1897,7 @@
       };
       return control;
     }
-    function roomArControl(parts,status,label){
+    function roomArControl(parts,status,label,modelName,isCurrent=()=>true){
       const language=document.documentElement.lang.split('-')[0];
       const labels={ar:['عرض في غرفتي','تعذّر تحميل عارض الغرفة.','الطقم أكبر من سعة رابط الغرفة.'],
         en:['View in my room','Room viewer unavailable.','This assembly exceeds the room link capacity.'],
@@ -1777,15 +1912,15 @@
         const owner=epoch;if(pending||viewer?.open||!guard())return;
         pending=true;
         try{
-          const scene=parts();
+          const scene=await parts();
           const [{makeCadAssemblyGlb},{openCadModelStudio},room]=await Promise.all([
-            import(new URL('cad-assembly-glb.mjs?v=511',scriptBase)),
+            import(new URL('cad-assembly-glb.mjs?v=523',scriptBase)),
             import(new URL('cad-model-studio.mjs?v=512',scriptBase)),
             import(new URL('cad-room-ar.mjs?v=499',scriptBase))
           ]);
-          const allowed=()=>guard()&&owner===epoch&&link.isConnected&&!link.closest('[hidden]');
+          const allowed=()=>guard()&&owner===epoch&&link.isConnected&&!link.closest('[hidden]')&&isCurrent();
           if(!allowed())return;
-          const file=new File([makeCadAssemblyGlb(scene,core)],(project.name||'Mark CAD')+'.glb',{type:'model/gltf-binary'});
+          const file=new File([makeCadAssemblyGlb(scene,core)],(modelName||project.name||'Mark CAD')+'.glb',{type:'model/gltf-binary'});
           // Existing Android installations accept the compact, same-origin room link when opening their browser.
           let externalURL;
           try{externalURL=new URL(room.roomUrl(scene,core,scriptBase));}

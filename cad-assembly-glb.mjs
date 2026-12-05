@@ -21,6 +21,8 @@ export function makeCadAssemblyGlb(parts,core){
     for(const material of gltf.materials)assembly.materials.push(material);
     for(const mesh of gltf.meshes){
       for(const primitive of mesh.primitives){
+        // Painted face groups share a source attribute map. Remap each primitive from its local IDs.
+        const attributes={};
         for(const [kind,id] of Object.entries(primitive.attributes)){
           if((kind==='POSITION'||kind==='NORMAL')&&!seen.has(id)){
             seen.add(id);
@@ -38,8 +40,9 @@ export function makeCadAssemblyGlb(parts,core){
               }
             }
           }
-          primitive.attributes[kind]=id+accessorOffset;
+          attributes[kind]=id+accessorOffset;
         }
+        primitive.attributes=attributes;
         if(primitive.indices!==undefined)primitive.indices+=accessorOffset;
         primitive.material+=materialOffset;
       }

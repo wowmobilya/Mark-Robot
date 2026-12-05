@@ -110,7 +110,7 @@ export function explodedView(){
     sync();
   });
   for(const id of ['launch','camera-fallback'])document.getElementById(id).addEventListener('click',reset,true);
-  window.addEventListener('pagehide',reset);
+  window.addEventListener('pagehide',event=>{if(!event.persisted)reset();});
   return item=>{
     reset();control.open=false;viewer=item?.element;productParts=null;roomParts=null;roomViewer=null;
     if(viewer&&owner())try{productParts=createExplodedParts(viewer);}catch{/* Other renderer versions can still show the assembled model. */}

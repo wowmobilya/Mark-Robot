@@ -10,8 +10,8 @@ export function modelColors(host, applyFile, report, canEdit) {
     applyFile:(file,item)=>active===item&&canEdit()?applyFile(file):undefined,
     lock:on=>{applyingFabric=on;apply.disabled=on;source.disabled=on;}
   });
-  function release(){if(assetUrl)URL.revokeObjectURL(assetUrl);assetUrl=null;download.hidden=true;}
-  window.addEventListener('pagehide',release);
+  function release(){if(assetUrl)URL.revokeObjectURL(assetUrl);assetUrl=null;download.removeAttribute('href');download.hidden=true;}
+  window.addEventListener('pagehide',event=>{if(!event.persisted)release();});
   function selectColor(){
     if(!source.value)return;
     const rgba=active?.element.model?.materials[Number(source.value)]?.pbrMetallicRoughness.baseColorFactor;

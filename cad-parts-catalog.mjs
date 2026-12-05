@@ -37,6 +37,14 @@ const profiles={
 // Each row is a different workshop component with its own stock dimensions and cutting profile.
 const rows=`
 seating
+rear-seat-rail|عارضة المقعد الخلفية|Rear seat rail|Arka oturak kaydı|Traverse arrière d’assise|Задняя царга сиденья|610 95 30|rect
+side-seat-rail|عارضة المقعد الجانبية|Side seat rail|Yan oturak kaydı|Traverse latérale d’assise|Боковая царга сиденья|550 95 30|rect
+seat-crossmember|دعامة عرضية للشاسيه|Frame crossmember|İskelet ara kaydı|Traverse intermédiaire du cadre|Поперечина каркаса|550 70 30|rect
+sofa-plinth|واجهة قاعدة الكنبة|Sofa plinth fascia|Kanepe baza ön paneli|Façade de socle du canapé|Передняя панель цоколя дивана|1650 75 18|rect
+leg-block|كتلة تثبيت الرجل|Leg mounting block|Ayak bağlantı takozu|Bloc de fixation de pied|Монтажный брусок ножки|100 85 35|rect
+arm-cap-strip|لوح تاج الذراع|Arm cap board|Kolçak üst tahtası|Planche de dessus d’accotoir|Верхняя планка подлокотника|700 150 18|clip
+spring-clip-rail|عارضة مشابك الزمبلك|Spring clip rail|Yay klipsi bağlantı kaydı|Traverse de fixation des ressorts|Планка крепления пружин|600 70 32|rect
+center-support-leg|رجل دعم وسطية|Center support leg|Orta destek ayağı|Pied de soutien central|Центральная опорная ножка|65 120 55|rect
 seat-deck|قاعدة المقعد|Seat deck|Oturak tablası|Plateau d’assise|Основание сиденья|590 550 15|clip
 front-seat-rail|عارضة المقعد الأمامية|Front seat rail|Ön oturak kaydı|Traverse avant d’assise|Передняя царга сиденья|610 95 30|rect
 back-post|قائم الظهر المائل|Raked back post|Eğimli sırt dikmesi|Montant de dossier incliné|Наклонная стойка спинки|120 805 32|wedge

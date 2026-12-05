@@ -2636,3 +2636,126 @@ html[data-wf-motion="reduced"] .wf-cad > .cad-tool-morph { display: none; }
     border-color:var(--cad-accent);background:var(--sofa-wash);
   }
 }
+
+/* The sofa department opens on the selected product. Parts share the same work surface. */
+#page-cad.active .wf-cad > .cad-category-page[data-cad-category=sofa]:not([hidden]) {
+  grid-template-rows:auto minmax(0,1fr) auto auto auto;gap:8px;align-content:stretch;
+}
+#page-cad.active .cad-category-page[data-cad-category=sofa] > .cad-category-hero {
+  position:relative;display:grid;grid-template: minmax(0,1fr) auto / minmax(0,1fr);
+  block-size:100%;min-block-size:0;padding:0;overflow:hidden;isolation:isolate;
+  background:#c4beb5;border:1px solid var(--sofa-edge);touch-action:pan-y pinch-zoom;
+}
+#page-cad.active .cad-category-page[data-cad-category=sofa] > .cad-category-hero > img {
+  grid-column:1;grid-row:1;max-block-size:none;align-self:stretch;object-fit:contain;
+  inline-size:100%;block-size:100%;user-select:none;-webkit-user-drag:none;
+}
+.cad-category-page[data-cad-category=sofa] .cad-sofa-product-info {
+  position:absolute;inset-block-start:0;inset-inline-start:0;z-index:1;pointer-events:none;
+  display:flex;align-items:baseline;flex-wrap:wrap;gap:.5em;max-inline-size:100%;
+  padding:8px 12px;background:var(--sofa-surface);color:var(--sofa-ink);border-end-end-radius:13px;
+}
+.cad-sofa-product-info strong {font-size:clamp(1.05rem,2vw,1.65rem);line-height:1.3}
+.cad-sofa-product-info span {font-size:.72rem;color:var(--sofa-muted);font-weight:650;letter-spacing:.035em}
+.cad-category-page[data-cad-category=sofa] .cad-sofa-gallery-nav {
+  grid-area:1/1;z-index:1;align-self:end;justify-self:center;display:flex;align-items:center;
+  gap:2px;margin:5px;background:var(--sofa-surface);color:var(--sofa-ink);border-radius:40px;
+}
+.cad-category-page[data-cad-category=sofa] .cad-sofa-gallery-nav span {
+  font-size:.78rem;direction:ltr;font-variant-numeric:tabular-nums;font-weight:700;
+}
+#page-cad.active .cad-category-page[data-cad-category=sofa] .cad-sofa-gallery-nav button {
+  background:transparent;color:inherit;border:0;min-inline-size:44px;min-block-size:44px;border-radius:50%;padding:0;
+}
+.cad-sofa-gallery-nav [data-sofa-browse=next] svg,.wf-cad[dir=rtl] .cad-sofa-gallery-nav [data-sofa-browse=prev] svg {transform:scaleX(-1)}
+.wf-cad[dir=rtl] .cad-sofa-gallery-nav [data-sofa-browse=next] svg {transform:none}
+.cad-category-page[data-cad-category=sofa] .cad-sofa-hero-actions {
+  grid-row:2;display:flex;justify-content:center;align-items:stretch;gap:6px;padding:7px;
+  background:var(--sofa-surface);border-block-start:1px solid var(--sofa-edge);
+}
+.cad-sofa-hero-actions .cad-button {flex:1 1 0;max-inline-size:20rem;min-block-size:44px}
+.cad-category-page[data-cad-category=sofa] > .cad-sofa-mode-bar {
+  grid-row:3;min-width:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:3px;border-radius:14px;background:var(--sofa-wash);padding:4px;
+}
+#page-cad.active .cad-sofa-mode-bar button.cad-button {
+  min-inline-size:0;min-block-size:44px;gap:5px;padding:4px 5px;border:1px solid transparent;
+  background:transparent;color:var(--sofa-muted);border-radius:10px;line-height:1.2;
+}
+#page-cad.active .cad-sofa-mode-bar button[aria-pressed=true] {
+  background:var(--cad-accent);border-color:var(--cad-accent);color:var(--cad-on-accent);
+}
+.cad-category-page[data-cad-category=sofa] > .cad-catalog-results {grid-row:4;min-block-size:0;padding:0;align-content:start}
+.cad-category-page[data-cad-category=sofa] .cad-seating-entry-actions:not([hidden]) {display:block;margin:0}
+.cad-category-page[data-cad-category=sofa] .cad-sofa-action-grid {display:flex;align-items:stretch;gap:0;background:var(--sofa-surface)}
+#page-cad.active .cad-category-page[data-cad-category=sofa] .cad-sofa-action-grid button.cad-button {
+  flex:1 1 0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;
+  border:0;border-radius:0;background:transparent;gap:2px;padding:3px 5px;min-block-size:48px;
+  text-align:center;line-height:1.25;overflow-wrap:anywhere;
+}
+.cad-category-page[data-cad-category=sofa] .cad-sofa-action-grid .cad-button+.cad-button {border-inline-start:1px solid var(--sofa-edge)!important}
+.cad-category-page[data-cad-category=sofa] .cad-sofa-action-grid :is(.cad-arc-raster,.cad-sofa-tool-diagram) {inline-size:33px;block-size:23px;background-color:transparent}
+#page-cad.active .wf-cad > .cad-category-page:is([data-sofa-mode=library],[data-sofa-mode=assemblies]):not([hidden]) {grid-template-rows:auto minmax(90px,.75fr) auto auto minmax(100px,1fr) auto}
+.cad-category-page:is([data-sofa-mode=library],[data-sofa-mode=assemblies])>.cad-catalog-selectors {grid-row:4}
+.cad-category-page:is([data-sofa-mode=library],[data-sofa-mode=assemblies])>.cad-catalog-results {grid-row:5}
+#page-cad.active .cad-category-page[data-sofa-mode=library] .cad-catalog-parts {display:block}
+#page-cad.active .cad-category-page[data-sofa-mode=library] .cad-catalog-parts .cad-catalog-item {
+  display:flex;justify-content:space-between;text-align:start;gap:8px;width:100%;min-height:44px;
+  border:0;border-block-end:1px solid var(--sofa-edge);border-radius:0;
+}
+#page-cad.active .cad-category-page[data-cad-category=sofa]:has(.cad-catalog-size:not([hidden])) {
+  grid-template-rows:auto minmax(0,1fr) auto;
+}
+.cad-category-page[data-cad-category=sofa]>.cad-catalog-size:not([hidden]) {grid-row:2}
+@media (max-width:650px) {
+  #page-cad.active .cad-sofa-mode-bar button.cad-button {flex-direction:column;font-size:.78rem}
+}
+@media (max-height:500px) {
+  #page-cad.active .wf-cad>.cad-category-page[data-cad-category=sofa]:not([hidden]) {min-block-size:0}
+  .cad-category-page[data-cad-category=sofa] .cad-sofa-hero-actions {padding:3px}
+  .cad-category-page[data-cad-category=sofa] .cad-sofa-gallery-nav {justify-self:end}
+}
+
+@media (max-aspect-ratio:1/1) {
+  .cad-category-page[data-cad-category=sofa] .cad-category-hero::before,
+  .cad-category-page[data-cad-category=sofa] .cad-category-hero::after {
+    content:"";grid-area:1/1;align-self:start;block-size:51%;inline-size:100%;pointer-events:none;
+    background-image:var(--sofa-photo);background-position:center top;background-size:100% 20000%;z-index:-1;
+  }
+  .cad-category-page[data-cad-category=sofa] .cad-category-hero::after {align-self:end;background-position:center bottom}
+}
+
+#page-cad.active .cad-category-page[data-sofa-mode=library] .cad-catalog-item:has(.cad-sofa-part-profile) {
+  display:grid;
+  grid-template-columns:32px minmax(0,1fr) auto;
+  align-items:center;
+}
+.cad-sofa-part-profile {
+  width:32px;
+  height:32px;
+  color:var(--sofa-ink);
+  fill:var(--sofa-edge);
+  stroke:currentColor;
+  stroke-width:1.1px;
+}
+.cad-catalog-item:has(.cad-sofa-part-profile) small { direction:ltr; unicode-bidi:isolate; }
+@media (max-width:420px) {
+  #page-cad.active .cad-category-page[data-sofa-mode=library] .cad-catalog-item:has(.cad-sofa-part-profile) {
+    grid-template-columns:32px minmax(0,1fr);
+    gap:1px 10px;
+  }
+  .cad-sofa-part-profile { grid-row:span 2; }
+  .cad-catalog-item:has(.cad-sofa-part-profile) small { justify-self:start; }
+}
+
+.cad-category-page[data-cad-category=sofa] .cad-sofa-part-tools {
+  grid-column:1/-1;min-inline-size:0;inline-size:100%;
+}
+.cad-sofa-part-tools .cad-appearance {padding:8px 10px;border:1px solid var(--sofa-edge);border-radius:12px}
+.cad-sofa-part-tools .cad-appearance summary {align-content:center;min-block-size:44px;color:var(--sofa-ink);cursor:pointer;font-weight:700}
+.cad-sofa-part-tools .cad-sheet-settings {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr));gap:8px;min-inline-size:0}
+.cad-sofa-part-tools .cad-sheet-settings .cad-field {min-inline-size:0}
+@media (max-aspect-ratio:1/1) {
+  .cad-category-page[data-cad-category=sofa] .cad-category-hero::before,
+  .cad-category-page[data-cad-category=sofa] .cad-category-hero::after {filter:blur(4px);transform:scale(1.035)}
+}

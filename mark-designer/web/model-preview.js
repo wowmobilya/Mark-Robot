@@ -1,8 +1,8 @@
 const tr=globalThis.MarkPreviewI18n?.t??(value=>value);
 import {findArcSize} from '../../cad-arc01-sizes.mjs?v=509';
-import {explodedView} from './model-explode.mjs?v=522';
+import {explodedView} from './model-explode.mjs?v=523';
 import {cameraRoom} from './camera-room.mjs?v=515';
-import {modelColors} from './model-colors.mjs?v=512';
+import {modelColors} from './model-colors.mjs?v=523';
 import {workshopRendering} from './model-workshop-render.mjs?v=512';
 // Validate the GLB manifest before giving the renderer a URL. Private models may only
 // reference embedded buffers and images. Decoder executables come from our local bundle.
