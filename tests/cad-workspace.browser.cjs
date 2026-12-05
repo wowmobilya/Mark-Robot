@@ -3048,6 +3048,8 @@ test('furniture home cards show transparent photos over workspace geometry and o
     assert.deepEqual(await cards.evaluateAll(nodes=>nodes.map(n=>n.dataset.cadCategory)),ids);
     assert.deepEqual(await page.locator('.cad-empty [data-cad-action]').evaluateAll(nodes=>nodes.map(n=>n.dataset.cadAction)),['homeOpenProject','homeImportDxf']);
     assert.equal(await page.locator('.cad-quick-tools [data-cad-action=seatingQuick],.cad-quick-tools [data-cad-action=coffeeQuick]').count(),0);
+    const bounds=await page.locator('.cad-empty').evaluate(n=>[n.clientHeight,n.scrollHeight,n.clientWidth,n.scrollWidth]);
+    assert.ok(bounds[1]<=bounds[0]+1&&bounds[3]<=bounds[2]+1,JSON.stringify({width,height,bounds}));
     const labels=await cards.allInnerTexts();
     assert.equal(labels[0],localizedSofa[language]);
     assert.equal(new Set(labels.map(label=>label.trim()).filter(Boolean)).size,6);
