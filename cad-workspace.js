@@ -2011,10 +2011,10 @@
     async function openArcPackage(trigger,saved,notice){
       if(!beforeAction()||trigger?.disabled||surface.querySelector('.cad-arc01-dialog[open]'))return;
       const owner=epoch;
-      const restoreButton=trigger?.tagName==='BUTTON';
-      if(restoreButton)trigger.disabled=true;
+      const lockTrigger=trigger?.matches('button,select');
+      if(lockTrigger)trigger.disabled=true;
       try{
-        const {openArc01}=await import(new URL('cad-arc01.mjs?v=509',scriptBase));
+        const {openArc01}=await import(new URL('cad-arc01.mjs?v=510',scriptBase));
         await openArc01({host:surface,trigger,language:lang,saved,
           base:new URL('workshop-models/MUATAZ-ARC-01/',scriptBase),
           allowed:()=>guard()&&owner===epoch,
@@ -2023,7 +2023,7 @@
             openPackage:t('arc01OpenPackage'),invalidPackage:t('arc01InvalidPackage'),
             edit:t('arc01EditProject'),invalidProject:t('invalidProject')}});
       }catch{if(guard()&&owner===epoch){if(notice)notice.textContent=t('previewUnavailable');else msg('previewUnavailable');}}
-      finally{if(restoreButton)trigger.disabled=false;}
+      finally{if(lockTrigger)trigger.disabled=false;}
     }
     function configureSofaSet(){
       if(!beforeAction())return;
@@ -2438,6 +2438,7 @@
       const session=seatingSession,control=field('seatingFamily',undefined,'select'),pick=control.input;
       // Changing the selector navigates between drafts. It is not a model parameter.
       delete pick.dataset.cadField;pick.dataset.seatingFamily='';
+      pick.append(option('arc01','MUATAZ ARC 01'));
       for(const family of seatingFamilies)pick.append(option(family,t(family)));
       pick.value=key;header.append(control.label);
       if(['sofaSet','sofaFrame','sofa'].includes(key)){
@@ -2460,7 +2461,12 @@
       }
       pick.addEventListener('change',()=>{
         const next=pick.value;pick.value=key;
-        if(!dialog.open||seatingSession!==session||!guard()||!seatingFamilies.includes(next)||next===key)return;
+        if(!dialog.open||seatingSession!==session||!guard()||next===key)return;
+        if(next==='arc01'){
+          void openArcPackage(pick,null,dialog.querySelector('.cad-status'));
+          return;
+        }
+        if(!seatingFamilies.includes(next))return;
         session.visits.push(key);visit(next);
       });
       return ()=>{

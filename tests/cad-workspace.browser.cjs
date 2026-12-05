@@ -1984,7 +1984,7 @@ test('one seating workbench opens every design and keeps each draft until Apply 
   assert.equal(await tools.locator('[data-cad-action=sofaFrame],[data-cad-action=sofa],[data-cad-action=bergere],[data-cad-action=seatingSuite],[data-cad-action=sofaSet]').count(),0);
   await btn(p,'sofaAssembly').click();
   const dialog=p.locator('dialog[open]'),pick=dialog.locator('[data-seating-family]');
-  assert.deepEqual(await pick.locator('option').evaluateAll(nodes=>nodes.map(n=>n.value)),['sofaAssembly','bergere','sofaSet','seatingSuite','sofaFrame','sofa']);
+  assert.deepEqual(await pick.locator('option').evaluateAll(nodes=>nodes.map(n=>n.value)),['arc01','sofaAssembly','bergere','sofaSet','seatingSuite','sofaFrame','sofa']);
   await chooseSeatingPage(p,'dimensions');
   await dialog.locator('[data-cad-field=sofaWidth]').fill('2380');
   await chooseSeatingPage(p,'preview');
@@ -4008,8 +4008,7 @@ test('measurement and view controls form distinct tool families with localized a
   }
 });
 
-test('ARC-01 presents the actual package stages and workshop checks on the phone layout',async t=>{
-  const p=await fixture(t,{width:390,height:844,language:'ar',canvasRoute:true,drawerOpen:false});
+async function serveArc01(p){
   await p.route('https://cad.invalid/cad-arc01.mjs*',route=>route.fulfill({path:path.join(root,'cad-arc01.mjs'),contentType:'text/javascript'}));
   await p.route('https://cad.invalid/cad-arc01-project.mjs*',route=>route.fulfill({path:path.join(root,'cad-arc01-project.mjs'),contentType:'text/javascript'}));
   await p.route('https://cad.invalid/cad-arc01-sizes.mjs*',route=>route.fulfill({path:path.join(root,'cad-arc01-sizes.mjs'),contentType:'text/javascript'}));
@@ -4018,21 +4017,95 @@ test('ARC-01 presents the actual package stages and workshop checks on the phone
     const name=new URL(route.request().url()).pathname.slice(1);
     return route.fulfill({path:path.join(root,name)});
   });
+}
+async function visibleArcParts(viewer){
+  return viewer.evaluate(async el=>{
+    const bytes=await (await fetch(el.src)).arrayBuffer();
+    const length=new DataView(bytes).getUint32(12,true);
+    const gltf=JSON.parse(new TextDecoder().decode(new Uint8Array(bytes,20,length)));
+    return gltf.scenes[gltf.scene].nodes.map(i=>gltf.nodes[i].name).sort();
+  });
+}
+test('ARC-01 opens from the phone seating editor and returns to the same draft',async t=>{
+  const p=await fixture(t,{width:390,height:844,language:'ar',canvasRoute:true});
+  await serveArc01(p);
+  await openAllTemplates(p);
+  await btn(p,'sofaAssembly').click();
+  await chooseSeatingPage(p,'dimensions');
+  const original=p.locator('dialog[open]:has([data-seating-family])');
+  const width=original.locator('[data-cad-field=sofaWidth]');
+  await width.fill('2370');
+  const picker=original.locator('[data-seating-family]');
+  await picker.selectOption('arc01');
+  const arc=p.locator('dialog.cad-arc01-dialog[open]');
+  const dimension=arc.locator('[data-arc-dimension=width]');
+  await dimension.waitFor({timeout:45000});
+  assert.equal(await dimension.inputValue(),'2700');
+  await arc.locator('header button').click();
+  await arc.waitFor({state:'hidden'});
+  assert.equal(await width.inputValue(),'2370');
+  assert.equal(await picker.inputValue(),'sofaAssembly');
+  assert.equal(await picker.evaluate(el=>el===document.activeElement),true);
+});
+test('ARC-01 retries the model and keeps the stage chosen during a failed load',async t=>{
+  const p=await fixture(t,{width:1024,height:768,language:'ar',canvasRoute:true,drawerOpen:false});
+  await serveArc01(p);
+  let requests=0;
+  await p.route('**/muataz-arc-01-project.glb',r=>++requests===1?r.fulfill({status:503}):r.fallback());
+  await p.locator('[data-cad-category=sofa]').tap();
+  await btn(p,'arc01Model').tap();
+  const dialog=p.locator('dialog.cad-arc01-dialog[open]');
+  const retry=dialog.getByRole('button',{name:'إعادة تحميل المجسّم'});
+  await retry.waitFor();
+  await dialog.locator('button[data-arc-stage="04_foam"]').tap();
+  await retry.tap();
+  const editor=dialog.locator('[data-arc-editor]');
+  const viewer=editor.locator('model-viewer');
+  await viewer.waitFor({timeout:45000});
+  assert.equal(requests,2);
+  assert.equal(await editor.count(),1);
+  assert.equal(await retry.isHidden(),true);
+  const ids=await visibleArcParts(viewer);
+  assert.ok(ids.includes('F01L'));
+  assert.ok(!ids.includes('W01'));
+});
+test('ARC-01 presents the actual package stages and workshop checks on the phone layout',async t=>{
+  const p=await fixture(t,{width:390,height:844,language:'ar',canvasRoute:true,drawerOpen:false});
+  await serveArc01(p);
   await p.locator('[data-cad-category=sofa]').tap();
   await btn(p,'arc01Model').tap();
   const dialog=p.locator('dialog.cad-arc01-dialog[open]');
   await dialog.waitFor();
   assert.match(await dialog.innerText(),/2700 × 1020 × 780 mm/);
-  const picker=dialog.locator('[data-arc-stage]');
-  assert.equal(await picker.locator('option').count(),7);
-  await picker.selectOption('03_webbing');
-  await p.waitForFunction(()=>document.querySelector('.cad-arc01-dialog img')?.naturalWidth>0);
-  assert.match(await dialog.locator('img').getAttribute('src'),/07_webbing.png$/);
-  await picker.selectOption('01_wood_parts');
+  const picker=dialog.locator('button[data-arc-stage]');
+  const editor=dialog.locator('[data-arc-editor]');
+  const viewer3d=editor.locator('model-viewer');
+  await viewer3d.waitFor({timeout:45000});
+  const manifest=require('../workshop-models/MUATAZ-ARC-01/data/manifest.json');
+  const routeSpec=require('../workshop-models/MUATAZ-ARC-01/data/manufacturing_route.json');
+  assert.equal(await picker.count(),manifest.stages.length);
+  const stageButton=id=>dialog.locator('button[data-arc-stage="'+id+'"]');
+  for(const stage of manifest.stages){
+    await stageButton(stage.id).tap();
+    assert.equal(await stageButton(stage.id).getAttribute('aria-pressed'),'true');
+    assert.equal(await dialog.locator('button[data-arc-stage][aria-pressed=true]').count(),1);
+    const ids=manifest.parts.filter(piece=>stage.visible_groups.includes(piece.group)).map(piece=>piece.part_id).sort();
+    assert.deepEqual(await editor.locator('[data-arc-part] option').evaluateAll(nodes=>nodes.map(n=>n.value).sort()),ids);
+    assert.deepEqual(await visibleArcParts(viewer3d),ids,stage.id);
+  }
+  await stageButton('01_wood_parts').tap();
+  const isolate=editor.locator('[data-arc-isolate]');
+  await editor.locator('[data-arc-part]').selectOption('W01');
+  await isolate.tap();
+  assert.deepEqual(await visibleArcParts(viewer3d),['W01']);
+  await isolate.tap();
   assert.equal(await dialog.locator('a[download][href$=".dxf"]').count(),3);
-  const route=dialog.locator('section > details');
+  const route=dialog.locator('[data-arc-route] > details');
   await route.locator(':scope > summary').tap();
-  assert.equal(await route.locator('details').count(),16);
+  const scoped=routeSpec.operations.filter(op=>op.related_stage_ids.includes('01_wood_parts'));
+  assert.equal(await route.locator('details:visible').count(),scoped.length);
+  await dialog.locator('[data-arc-all-operations]').tap();
+  assert.equal(await route.locator('details:visible').count(),routeSpec.operations.length);
   await route.locator('summary').filter({hasText:'OP10'}).tap();
   assert.match(await route.locator('details[open]').innerText(),/بعد التنفيذ/);
   const viewer=dialog.locator('a[href$="model-preview.html?example=arc01"]');
@@ -4050,7 +4123,7 @@ test('ARC-01 presents the actual package stages and workshop checks on the phone
   await dialog.getByText('اختر ملف ZIP الكامل', {exact:false}).waitFor();
   await p.route('**/model-preview.html?example=arc01',route=>route.fulfill({status:200,contentType:'text/html',body:'<title>ARC 01</title>'}));
   await local.setInputFiles(path.join(root,'workshop-models/MUATAZ-ARC-01/MUATAZ-ARC-01-complete-package.zip'));
-  const editor=dialog.locator('[data-arc-editor]');
+  assert.equal(await editor.count(),1);
   await editor.locator('[data-arc-dimension=width]').waitFor({timeout:45000});
   assert.equal(await editor.locator('[data-arc-part] option').count(),31);
   await p.waitForFunction(()=>document.querySelector('[data-arc-editor] model-viewer')?.loaded,null,{timeout:45000});
@@ -4103,7 +4176,7 @@ test('ARC-01 presents the actual package stages and workshop checks on the phone
   await p.locator('[data-file=project]').setInputFiles({name:'arc.markcad.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(file))});
   await editor.locator('[data-arc-dimension=width]').waitFor({timeout:45000});
   assert.equal(await editor.locator('[data-arc-dimension=width]').inputValue(),'2800');
-  await dialog.locator('[data-arc-stage]').selectOption('01_wood_parts');
+  assert.equal(await stageButton('01_wood_parts').getAttribute('aria-pressed'),'true');
   await editor.locator('[data-arc-part]').selectOption('W01');
   assert.equal(await editor.locator('[data-arc-part-size=height]').inputValue(),'145');
 });

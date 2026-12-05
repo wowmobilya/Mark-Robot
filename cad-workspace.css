@@ -2164,3 +2164,30 @@ html[data-wf-motion="reduced"] .wf-cad > .cad-tool-morph { display: none; }
     block-size:clamp(7.5rem,45dvh,15rem);
   }
 }
+
+.wf-cad .cad-arc01-dialog[open] {
+  inline-size:min(57rem,calc(100% - 16px)); grid-template-columns:minmax(0,1fr);
+  max-block-size:calc(100dvh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); overflow:auto;
+}
+.wf-cad .cad-arc01-dialog > header { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.wf-cad .cad-arc01-dialog > h4 { margin:0; }
+.wf-cad .cad-arc-stage-list {
+  display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,5.4rem),1fr)); gap:5px;
+}
+.wf-cad .cad-arc-stage-list > .cad-button { padding-inline:5px; min-block-size:44px; }
+.wf-cad .cad-arc-stage-list > [aria-pressed=true] { background:var(--cad-accent); color:var(--cad-on-accent); }
+.wf-cad .cad-arc-editor-host [data-arc-editor] { display:grid; gap:12px; min-inline-size:0; }
+.wf-cad .cad-arc-stage-model {
+  display:block; inline-size:100%; block-size:clamp(14rem,40dvh,29rem); min-inline-size:0;
+  border-radius:12px; border:1px solid var(--cad-window-edge); background:var(--cad-window-wash);
+}
+.wf-cad .cad-arc-fields { min-inline-size:0; margin:0; padding:10px; border:1px solid var(--cad-window-edge); border-radius:12px; }
+.wf-cad .cad-arc-fields legend { font-weight:700; padding-inline:.35rem; }
+.wf-cad .cad-arc-fields .cad-sheet-settings { grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr)); }
+.wf-cad .cad-arc-fields .cad-sheet-settings>:first-child { grid-column:auto; }
+.wf-cad .cad-arc-part-tools { display:flex; flex-wrap:wrap; align-items:end; gap:8px; margin-block-end:10px; }
+.wf-cad .cad-arc-part-tools > .cad-field { flex:1 1 15rem; min-inline-size:0; }
+.wf-cad .cad-arc-part-tools select { max-inline-size:100%; }
+.wf-cad .cad-arc-fields > button { margin-block-start:10px; }
+.wf-cad [data-arc-route] details details { margin-block-start:8px; }
+.wf-cad .cad-arc01-dialog > .cad-status:empty { display:none; }

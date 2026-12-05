@@ -79,14 +79,15 @@ export function partDefaults(gltf,part){
     color:nativeColor(gltf,node),material:part.material,hidden:false};
 }
 
-export function renderAssembly(assembly,model,project,stage){
+const binaryChunks=new WeakMap();
+export function renderAssembly(assembly,model,project,stage,isolatedPart=null){
   const gltf=structuredClone(assembly.gltf);
   const parts=new Map(model.parts.map(part=>[part.part_id,part]));
   const ratio=project.dimensions.map((dimension,i)=>dimension/model.nominal_dimensions_mm[axes[i]]);
   const visible=[];
   for(const [index,node] of gltf.nodes.entries()){
     const part=parts.get(node.name),edit=project.edits[node.name];
-    if(!part||!stage.visible_groups.includes(part.group)||edit?.hidden)continue;
+    if(!part||!stage.visible_groups.includes(part.group)||edit?.hidden||(isolatedPart&&part.part_id!==isolatedPart))continue;
     visible.push(index);
     const original=part.bounds_mm;
     const originalSize=[original.size[0],original.size[2],original.size[1]];
@@ -112,32 +113,31 @@ export function renderAssembly(assembly,model,project,stage){
   const json=new TextEncoder().encode(JSON.stringify(gltf));
   const pad=(4-json.length%4)%4;
   const header=new Uint32Array([0x46546c67,2,20+json.length+pad+assembly.binary.byteLength,json.length+pad,0x4e4f534a]);
-  return {file:new Blob([header,json,' '.repeat(pad),assembly.binary],{type:'model/gltf-binary'}),count:visible.length};
+  // Reuse the immutable vertex payload across touch-driven stage and part changes.
+  if(!binaryChunks.has(assembly))binaryChunks.set(assembly,new Blob([assembly.binary]));
+  return {file:new Blob([header,json,' '.repeat(pad),binaryChunks.get(assembly)],{type:'model/gltf-binary'}),count:visible.length};
 }
 
-export async function editArc01({dialog,base,model,stagePicker,figure,make,allowed,language,saved,onStage}){
+export async function editArc01({dialog,base,model,stages,editorHost,dimensions,make,allowed,language,saved}){
   const ar=language==='ar';
   const tr=(a,e)=>ar?a:e;
   let project=saved?validateProject(saved,model):defaults(model);
-  if(saved){stagePicker.value=project.stage;onStage();}
   let dirty=false;
+  const controller=new AbortController();
   const confirmClose=()=>!dirty||globalThis.confirm(tr('توجد تغييرات غير محفوظة في ARC 01. إغلاق؟','ARC 01 has unsaved edits. Close it?'));
   dialog.querySelector('header button').onclick=()=>{if(confirmClose())dialog.close();};
-  dialog.addEventListener('cancel',event=>{if(!confirmClose())event.preventDefault();});
+  dialog.addEventListener('cancel',event=>{if(!confirmClose())event.preventDefault();},{signal:controller.signal});
   const panel=make('section','cad-seating-production');
   panel.dataset.arcEditor='';
-  const title=make('h4','',tr('تحرير مشروع ARC 01','Edit ARC 01 project'));
   const note=make('p','cad-muted',tr('تعديل هندسة العرض. قبل القص أو الحفر يجب إعادة توليد STEP والرسومات وفحص الوصلات. ملفات P01 مرجع للنسخة الأصلية.',
     'Geometry edits are previews. Regenerate STEP and drawings and verify joints before cutting or drilling. P01 files reference the original.'));
-  const status=make('p','cad-status',tr('جارٍ تجهيز قطع النموذج…','Loading model parts…'));
+  const status=make('p','cad-muted',tr('جارٍ تجهيز قطع النموذج…','Loading model parts…'));
   status.setAttribute('role','status');
-  panel.append(title,note,status);
-  figure.hidden=true;figure.after(panel);
-  const controller=new AbortController();
+  panel.append(status);editorHost.append(panel);
   let url=null,renderKey;
   const retired=new Set();
   panel.addEventListener('input',()=>{dirty=true;});
-  dialog.addEventListener('close',()=>{controller.abort();if(url)URL.revokeObjectURL(url);for(const old of retired)URL.revokeObjectURL(old);},{once:true});
+  dialog.addEventListener('close',()=>{controller.abort();if(url)URL.revokeObjectURL(url);for(const old of retired)URL.revokeObjectURL(old);},{once:true,signal:controller.signal});
   try{
     let reports;
     const pendingReports=fetch(new URL('production/verified-reports.json?v=509',base),{signal:controller.signal})
@@ -153,11 +153,15 @@ export async function editArc01({dialog,base,model,stagePicker,figure,make,allow
     viewer.setAttribute('camera-controls','');viewer.setAttribute('touch-action','pan-y');
     viewer.setAttribute('loading','eager');
     viewer.setAttribute('alt','ARC 01');viewer.setAttribute('camera-orbit','26deg 68deg auto');
-    viewer.style.cssText='width:100%;height:clamp(240px,48dvh,540px);min-width:0;background:var(--cad-canvas,var(--card))';
+    viewer.className='cad-arc-stage-model';
     if(matchMedia('(prefers-reduced-motion: reduce)').matches)viewer.interpolationDecay=0;
     viewer.addEventListener('load',()=>{
       for(const old of retired)URL.revokeObjectURL(old);
       retired.clear();
+    });
+    viewer.addEventListener('error',()=>{
+      if(dialog.open&&allowed())status.textContent=tr('تعذّر عرض المجسّم على هذا الجهاز. يمكنك فتح صورة المرحلة الأصلية أدناه.',
+        'This device could not display the model. Open the original stage image below.');
     });
     const fields=make('div','cad-sheet-settings');
     function field(parent,label,type,value,min,max){
@@ -181,6 +185,9 @@ export async function editArc01({dialog,base,model,stagePicker,figure,make,allow
     const material=field(partFields,tr('اسم الخامة','Material name'),'text');material.maxLength=96;material.dataset.arcMaterial='';
     const color=field(partFields,tr('لون الخامة','Material color'),'color');
     const hidden=field(partFields,tr('إخفاء القطعة من التجميع','Hide part from assembly'),'checkbox');
+    const isolate=make('button','cad-button',tr('عزل القطعة المحددة','Isolate selected part'));
+    isolate.type='button';isolate.dataset.arcIsolate='';isolate.setAttribute('aria-pressed','false');
+    let isolated=false;
     const actions=make('div','cad-tools');
     const save=make('button','cad-button',tr('حفظ المشروع','Save project'));save.type='button';save.dataset.arcSave='';
     const apply=make('button','cad-button',tr('تطبيق التعديلات','Apply changes'));apply.type='button';apply.dataset.arcApply='';
@@ -288,7 +295,7 @@ export async function editArc01({dialog,base,model,stagePicker,figure,make,allow
       updateProduction();
     };
 
-    const stage=()=>model.stages.find(stage=>stage.id===stagePicker.value);
+    const stage=()=>model.stages.find(stage=>stage.id===stages.current);
     const activePart=()=>model.parts.find(piece=>piece.part_id===part.value);
     let displayedPart;
     function fillPart(){
@@ -300,22 +307,30 @@ export async function editArc01({dialog,base,model,stagePicker,figure,make,allow
       material.value=value.material;color.value=value.color;hidden.checked=value.hidden;
     }
     function fillStage(){
-      const options=model.parts.filter(piece=>stage().visible_groups.includes(piece.group));
+      const groups=stage().visible_groups;
+      const previous=model.stages.find(s=>stage().depends_on?.includes(s.id));
+      const added=groups.filter(group=>!previous?.visible_groups.includes(group));
+      const options=model.parts.filter(piece=>groups.includes(piece.group))
+        .sort((a,b)=>Number(added.includes(b.group))-Number(added.includes(a.group)));
       part.replaceChildren(...options.map(piece=>{
         const option=make('option','',piece.part_id+' · '+piece.name_ar);option.value=piece.part_id;return option;
       }));
       fillPart();
     }
     function render(){
-      const key=JSON.stringify([stage().id,project.dimensions,project.edits]);
+      const isolatedId=isolated?displayedPart:null;
+      const key=JSON.stringify([stage().id,project.dimensions,project.edits,isolatedId]);
       if(key===renderKey){updateProduction();return;}
       renderKey=key;
-      const {file,count}=renderAssembly(assembly,model,project,stage());
+      const {file,count}=renderAssembly(assembly,model,project,stage(),isolatedId);
+      const [width,height,depth]=project.dimensions;
+      dimensions.textContent='P01 · '+[width,depth,height].join(' × ')+' mm';
+      viewer.alt='ARC 01 · '+(isolatedId||stage().title_ar);
       viewer.hidden=count===0;
       if(url)retired.add(url);
       url=count?URL.createObjectURL(file):null;
       if(url)viewer.src=url;else viewer.removeAttribute('src');
-      status.textContent=count?tr('قطع المرحلة','Stage parts')+' · '+count:tr('لا توجد قطع ظاهرة','No visible parts');
+      status.textContent=count?(isolatedId||tr('قطع المرحلة','Stage parts')+' · '+count):tr('لا توجد قطع ظاهرة','No visible parts');
       updateProduction();
     }
     function read(){
@@ -329,13 +344,14 @@ export async function editArc01({dialog,base,model,stagePicker,figure,make,allow
       const identical=modification.size.every((value,i)=>Math.abs(value-original.size[i])<.000001)&&
         modification.offset.every(value=>value===0)&&material.value===original.material&&color.value===original.color&&!hidden.checked;
       if(identical)delete edits[displayedPart];else edits[displayedPart]=modification;
-      project=validateProject({...project,name:name.value,dimensions:dims.map(input=>input.valueAsNumber),stage:stagePicker.value,edits},model);
+      project=validateProject({...project,name:name.value,dimensions:dims.map(input=>input.valueAsNumber),stage:stages.current,edits},model);
     }
     function attempt(action){
       if(!allowed())return;
       try{action();}catch{status.textContent=tr('راجع القيم المدخلة.','Check the entered values.');}
     }
     apply.onclick=()=>attempt(()=>{read();render();});
+    isolate.onclick=()=>attempt(()=>{read();isolated=!isolated;isolate.setAttribute('aria-pressed',String(isolated));render();});
     reset.onclick=()=>attempt(()=>{delete project.edits[part.value];dirty=true;fillPart();render();});
     save.onclick=()=>attempt(()=>{
       read();render();
@@ -345,17 +361,26 @@ export async function editArc01({dialog,base,model,stagePicker,figure,make,allow
       setTimeout(()=>URL.revokeObjectURL(link.href),30000);
     });
     part.onchange=()=>{const next=part.value;part.value=displayedPart;attempt(()=>{read();part.value=next;fillPart();render();});};
-    let previousStage=stagePicker.value;
-    stagePicker.addEventListener('change',()=>{
-      const next=stagePicker.value;stagePicker.value=previousStage;
-      attempt(()=>{read();stagePicker.value=next;previousStage=next;project.stage=next;dirty=true;fillStage();render();});
-      onStage();
-    },{signal:controller.signal});
-    panel.append(fields,viewer,partFields,actions,manufacturing);
+    stages.beforeChange=()=>{
+      try{read();return true;}catch{status.textContent=tr('راجع القيم المدخلة.','Check the entered values.');return false;}
+    };
+    stages.afterChange=()=>{
+      project.stage=stages.current;
+      isolated=false;isolate.setAttribute('aria-pressed','false');fillStage();render();
+    };
+    const selector=part.closest('label');
+    const partTools=make('div','cad-arc-part-tools');partTools.append(selector,isolate);
+    const overall=make('fieldset','cad-arc-fields');
+    overall.append(make('legend','',tr('مقاسات الموديل','Model dimensions')),fields);
+    const pieceControls=make('fieldset','cad-arc-fields');
+    pieceControls.append(make('legend','',tr('تعديل قطعة من المرحلة','Edit a stage part')),partTools,partFields,reset);
+    panel.prepend(viewer);
+    panel.append(overall,pieceControls,actions,manufacturing,note);
     panel.addEventListener('input',event=>{if(event.target!==part&&event.target!==preset)updateProduction();});
     fillStage();render();
     void pendingReports.then(data=>{reports=data;if(dialog.open&&allowed())updateProduction();});
   }catch{
-    if(dialog.open&&allowed())status.textContent=tr('تعذّر تحميل هندسة التحرير.','Could not load the editing geometry.');
+    controller.abort();panel.remove();delete stages.beforeChange;delete stages.afterChange;
+    if(dialog.open&&allowed())throw Error('Could not load the editing geometry.');
   }
 }

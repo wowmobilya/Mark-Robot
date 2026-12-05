@@ -571,6 +571,7 @@
     ]
   };
   const releases={
+    '510':{"main": {"intro": ["Work with the ARC 01 model in Mark CAD.", "تحكّم بموديل ARC 01 داخل مارك CAD.", "Mark CAD içinde ARC 01 modeliyle çalışın.", "Modifiez le modèle ARC 01 dans Mark CAD.", "Редактируйте модель ARC 01 в Mark CAD."], "entries": [["Model and stages", "الموديل ومراحل التصنيع", "Model ve aşamalar", "Modèle et étapes", "Модель и этапы"], ["Open ARC 01 from the sofa editor and select a manufacturing stage to inspect its parts.", "افتح ARC 01 من محرر الكنب واختر مرحلة التصنيع لفحص قطعها.", "Kanepe düzenleyicisinden ARC 01’i açın ve parçaları incelemek için bir üretim aşaması seçin.", "Ouvrez ARC 01 depuis l’éditeur de canapé et choisissez une étape pour examiner ses pièces.", "Откройте ARC 01 в редакторе дивана и выберите этап изготовления для просмотра деталей."]]}},
     '509':{
       main:{
         intro:['ARC 01 now has checked depth and height variants.','أضيفت مقاسات مفحوصة تغيّر عرض ARC 01 وعمقه وارتفاعه.','ARC 01 için genişlik, derinlik ve yükseklik varyantları eklendi.','ARC 01 propose des variantes vérifiées de largeur, profondeur et hauteur.','У ARC 01 появились проверенные варианты ширины, глубины и высоты.'],
