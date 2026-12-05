@@ -1,8 +1,15 @@
+const tr=globalThis.MarkPreviewI18n?.t??(value=>value);
+import {mountFabrics} from './model-fabrics.mjs';
 /* A finish change becomes a portable GLB and a new source for images, video and AR. */
 export function modelColors(host, applyFile, report, canEdit) {
   const source=host.querySelector('select'), color=host.querySelector('[type=color]');
   const apply=host.querySelector('button'), download=host.querySelector('a');
-  let active, job, assetUrl;
+  let active, job, assetUrl, applyingFabric=false;
+  const updateFabrics=mountFabrics(host,{
+    canStart:()=>!job&&!applyingFabric&&canEdit(),
+    applyFile:(file,item)=>active===item&&canEdit()?applyFile(file):undefined,
+    lock:on=>{applyingFabric=on;apply.disabled=on;source.disabled=on;}
+  });
   function release(){if(assetUrl)URL.revokeObjectURL(assetUrl);assetUrl=null;download.hidden=true;}
   window.addEventListener('pagehide',release);
   function selectColor(){
@@ -17,7 +24,7 @@ export function modelColors(host, applyFile, report, canEdit) {
   }
   source.onchange=selectColor;
   apply.onclick=async()=>{
-    if(job||!active||!source.value||!canEdit())return;
+    if(job||applyingFabric||!active||!source.value||!canEdit())return;
     const item=active, material=item.element.model.materials[Number(source.value)];
     if(!material)return;
     const pbr=material.pbrMetallicRoughness, original=Array.from(pbr.baseColorFactor);
@@ -32,17 +39,17 @@ export function modelColors(host, applyFile, report, canEdit) {
       await applyFile(file);
       if(active===item) pbr.setBaseColorFactor(original);
     }catch{
-      if(active===item){pbr.setBaseColorFactor(original);report('تعذّر حفظ الخامة في المجسّم. أعد المحاولة.');}
+      if(active===item){pbr.setBaseColorFactor(original);report(tr('تعذّر حفظ الخامة في المجسّم. أعد المحاولة.'));}
     }finally{
       if(job===task){job=null;apply.disabled=false;source.disabled=false;}
     }
   };
   return item=>{
-    active=item;release();source.replaceChildren();
+    active=item;updateFabrics(item);release();source.replaceChildren();
     const mats=item?.element.model?.materials||[];
     // Isolated stage GLBs retain the archive's material definitions; only
     // materials used by the visible meshes have a loaded PBR counterpart.
-    for(const [i,m] of mats.entries())if(m.isLoaded&&m.isActive)source.add(new Option(m.name||'خامة '+(i+1),i));
+    for(const [i,m] of mats.entries())if(m.isLoaded&&m.isActive)source.add(new Option(m.name||tr('خامة ')+(i+1),i));
     host.hidden=!source.options.length;
     selectColor();
     if(item?.editedFinish){

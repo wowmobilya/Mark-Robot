@@ -9,6 +9,7 @@ export function openCadModelStudio({host=document.body,trigger,url,file,allowed,
     if(!(file instanceof File)||file.size<20||file.size>64*1024*1024||!/[.]glb$/i.test(file.name))throw Error('Invalid CAD geometry');
     const input=new URLSearchParams(target.search);
     target.search='?source=cad';target.hash='';
+    if(['ar','en','tr','fr','ru'].includes(input.get('lang')))target.searchParams.set('lang',input.get('lang'));
     if(input.get('mode')==='room')target.searchParams.set('mode','room');
     if(input.get('guest')==='1'){
       target.searchParams.set('mode','room');target.searchParams.set('guest','1');

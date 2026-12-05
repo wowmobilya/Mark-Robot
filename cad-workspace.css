@@ -2165,12 +2165,22 @@ html[data-wf-motion="reduced"] .wf-cad > .cad-tool-morph { display: none; }
   }
 }
 
-.wf-cad .cad-arc01-dialog[open] {
-  inline-size:min(57rem,calc(100% - 16px)); grid-template-columns:minmax(0,1fr);
-  max-block-size:calc(100dvh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); overflow:auto;
+.wf-cad[data-arc-workspace-active] > :not([data-arc-workspace]) {display:none!important}
+.wf-cad > .cad-arc01-workspace {
+  display:grid;grid-template-columns:minmax(0,1fr);align-content:start;
+  inline-size:100%;max-inline-size:72rem;min-inline-size:0;margin-inline:auto;
+  gap:clamp(.6rem,1.4vw,1.15rem);padding:clamp(.65rem,2vw,1.5rem);
+  background:var(--cad-window-surface,var(--card,#fff));color:var(--text,#243247);
+  border:1px solid var(--cad-window-edge);border-radius:1rem;
 }
-.wf-cad .cad-arc01-dialog > header { display:flex; align-items:center; justify-content:space-between; gap:12px; }
-.wf-cad .cad-arc01-dialog > h4 { margin:0; }
+#page-cad.active .cad-arc01-workspace {
+  max-block-size:calc(100dvh - 36px);overflow:auto;overscroll-behavior:contain;
+  scroll-padding-block:1rem;
+}
+.wf-cad .cad-arc01-workspace > header {display:flex;align-items:center;justify-content:space-between;gap:12px}
+.wf-cad .cad-arc01-workspace > header h2 {font-size:clamp(1.3rem,3vw,1.9rem);margin:0}
+.wf-cad .cad-arc01-workspace > :is(p,h4) {margin:0}
+.wf-cad .cad-arc01-workspace > .cad-tools {display:flex;align-items:center;flex-wrap:wrap;gap:.5rem}
 .wf-cad .cad-arc-stage-list {
   display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,5.4rem),1fr)); gap:5px;
 }
@@ -2178,7 +2188,7 @@ html[data-wf-motion="reduced"] .wf-cad > .cad-tool-morph { display: none; }
 .wf-cad .cad-arc-stage-list > [aria-pressed=true] { background:var(--cad-accent); color:var(--cad-on-accent); }
 .wf-cad .cad-arc-editor-host [data-arc-editor] { display:grid; gap:12px; min-inline-size:0; }
 .wf-cad .cad-arc-stage-model {
-  display:block; inline-size:100%; block-size:clamp(14rem,40dvh,29rem); min-inline-size:0;
+  display:block; inline-size:100%; block-size:clamp(14rem,40dvh,29rem); min-inline-size:0;touch-action:none;
   border-radius:12px; border:1px solid var(--cad-window-edge); background:var(--cad-window-wash);
 }
 .wf-cad .cad-arc-fields { min-inline-size:0; margin:0; padding:10px; border:1px solid var(--cad-window-edge); border-radius:12px; }
@@ -2190,4 +2200,25 @@ html[data-wf-motion="reduced"] .wf-cad > .cad-tool-morph { display: none; }
 .wf-cad .cad-arc-part-tools select { max-inline-size:100%; }
 .wf-cad .cad-arc-fields > button { margin-block-start:10px; }
 .wf-cad [data-arc-route] details details { margin-block-start:8px; }
-.wf-cad .cad-arc01-dialog > .cad-status:empty { display:none; }
+.wf-cad .cad-arc01-workspace > .cad-status:empty { display:none; }
+.wf-cad .cad-arc01-workspace:has(.cad-arc-tool-pane) {
+  block-size:min(88dvh,58rem);min-block-size:0;overflow:hidden;
+  grid-template-rows:auto auto minmax(0,1fr);align-content:stretch;
+}
+.wf-cad .cad-arc-editor-host:has(.cad-arc-tool-pane){min-height:0}
+.wf-cad .cad-arc-editor-host [data-arc-editor]:has(.cad-arc-tool-pane){
+  height:100%;min-height:0;grid-template-rows:minmax(0,43%) minmax(0,1fr);gap:.5rem;
+}
+.wf-cad .cad-arc-editor-host .cad-arc-stage-model {block-size:100%;min-block-size:0}
+.wf-cad .cad-arc-tool-pane {
+  display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:.65rem;
+  min-height:0;min-width:0;overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable;
+  padding:.25rem;scroll-padding:.35rem;
+}
+.wf-cad .cad-arc-navigation h4 {margin:.5rem 0 0}
+.wf-cad .cad-arc-support {display:grid;min-width:0;gap:.55rem}
+.wf-cad .cad-arc-support :is(p,.cad-status):empty {display:none}
+.wf-cad .cad-arc-fields summary {min-height:44px;align-content:center;font-weight:650;cursor:pointer}
+@media(min-width:56rem),(min-width:38rem) and (max-height:31rem) and (orientation:landscape){
+  .wf-cad .cad-arc-editor-host [data-arc-editor]:has(.cad-arc-tool-pane){grid-template-columns:minmax(0,1.24fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+}

@@ -1,3 +1,6 @@
+import {normalizeRecords,shopRecords} from './modules/cad/sofa-shop-records.mjs';
+import {editorText,partText} from './cad-arc01-editor-i18n.mjs';
+import {workshopTools} from './modules/cad/sofa-workshop-tools.mjs';
 export const projectFormat='markcad-arc01';
 const axes=['width','height','depth'];
 import {arcSizes,findArcSize} from './cad-arc01-sizes.mjs?v=509';
@@ -52,7 +55,7 @@ export function validateProject(project,model){
        !/^#[0-9a-f]{6}$/i.test(edit.color)||typeof edit.hidden!=='boolean')throw Error('Invalid part');
     edits[id]={size:[...edit.size],offset:[...edit.offset],material:edit.material.trim(),color:edit.color,hidden:edit.hidden};
   }
-  return {...defaults(model),name:project.name.trim(),dimensions:[...project.dimensions],stage:project.stage,edits};
+  return {...defaults(model),name:project.name.trim(),dimensions:[...project.dimensions],stage:project.stage,edits,...normalizeRecords(project.shopRecords)};
 }
 
 export function readAssembly(bytes){
@@ -118,15 +121,13 @@ export function renderAssembly(assembly,model,project,stage,isolatedPart=null){
   return {file:new Blob([header,json,' '.repeat(pad),binaryChunks.get(assembly)],{type:'model/gltf-binary'}),count:visible.length};
 }
 
-export async function editArc01({dialog,base,model,stages,editorHost,dimensions,make,allowed,language,saved}){
-  const ar=language==='ar';
-  const tr=(a,e)=>ar?a:e;
+export async function editArc01({workspace,base,model,stages,navigation,support,editorHost,dimensions,make,allowed,language,saved}){
+  const tr=(ar,en)=>editorText(language,ar,en);
   let project=saved?validateProject(saved,model):defaults(model);
   let dirty=false;
   const controller=new AbortController();
   const confirmClose=()=>!dirty||globalThis.confirm(tr('توجد تغييرات غير محفوظة في ARC 01. إغلاق؟','ARC 01 has unsaved edits. Close it?'));
-  dialog.querySelector('header button').onclick=()=>{if(confirmClose())dialog.close();};
-  dialog.addEventListener('cancel',event=>{if(!confirmClose())event.preventDefault();},{signal:controller.signal});
+  stages.confirmExit=confirmClose;stages.dirty=()=>dirty;
   const panel=make('section','cad-seating-production');
   panel.dataset.arcEditor='';
   const note=make('p','cad-muted',tr('تعديل هندسة العرض. قبل القص أو الحفر يجب إعادة توليد STEP والرسومات وفحص الوصلات. ملفات P01 مرجع للنسخة الأصلية.',
@@ -136,8 +137,8 @@ export async function editArc01({dialog,base,model,stages,editorHost,dimensions,
   panel.append(status);editorHost.append(panel);
   let url=null,renderKey,stageFile;
   const retired=new Set();
-  panel.addEventListener('input',()=>{dirty=true;});
-  dialog.addEventListener('close',()=>{controller.abort();if(url)URL.revokeObjectURL(url);for(const old of retired)URL.revokeObjectURL(old);},{once:true,signal:controller.signal});
+  panel.addEventListener('input',event=>{if(!support.contains(event.target))dirty=true;});
+  workspace.addEventListener('arc-workspace-leave',()=>{controller.abort();if(url)URL.revokeObjectURL(url);for(const old of retired)URL.revokeObjectURL(old);},{once:true,signal:controller.signal});
   try{
     let reports;
     const pendingReports=fetch(new URL('production/verified-reports.json?v=509',base),{signal:controller.signal})
@@ -148,9 +149,9 @@ export async function editArc01({dialog,base,model,stages,editorHost,dimensions,
       }).then(readAssembly),
       import(new URL('../../mark-designer/web/vendor/model-viewer-4.4.0/model-viewer.min.js',base))
     ]);
-    if(!dialog.open||!allowed())return;
+    if(!allowed())return;
     const viewer=document.createElement('model-viewer');
-    viewer.setAttribute('camera-controls','');viewer.setAttribute('touch-action','pan-y');
+    viewer.setAttribute('camera-controls','');viewer.setAttribute('touch-action','none');
     viewer.setAttribute('loading','eager');
     viewer.setAttribute('alt','ARC 01');viewer.setAttribute('camera-orbit','26deg 68deg auto');
     viewer.className='cad-arc-stage-model';
@@ -160,7 +161,7 @@ export async function editArc01({dialog,base,model,stages,editorHost,dimensions,
       retired.clear();
     });
     viewer.addEventListener('error',()=>{
-      if(dialog.open&&allowed())status.textContent=tr('تعذّر عرض المجسّم على هذا الجهاز. يمكنك فتح صورة المرحلة الأصلية أدناه.',
+      if(allowed())status.textContent=tr('تعذّر عرض المجسّم على هذا الجهاز. يمكنك فتح صورة المرحلة الأصلية أدناه.',
         'This device could not display the model. Open the original stage image below.');
     });
     const fields=make('div','cad-sheet-settings');
@@ -172,7 +173,7 @@ export async function editArc01({dialog,base,model,stages,editorHost,dimensions,
       row.append(make('span','',label),input);parent.append(row);return input;
     }
     const name=field(fields,tr('اسم المشروع','Project name'),'text',project.name);name.maxLength=96;
-    const axisLabels=ar?['العرض (مم)','الارتفاع (مم)','العمق (مم)']:['Width (mm)','Height (mm)','Depth (mm)'];
+    const axisLabels=[tr('العرض (مم)','Width (mm)'),tr('الارتفاع (مم)','Height (mm)'),tr('العمق (مم)','Depth (mm)')];
     const dims=axisLabels.map((label,i)=>field(fields,label,'number',project.dimensions[i],250,6000));
     dims.forEach((input,i)=>input.dataset.arcDimension=axes[i]);
     const partFields=make('div','cad-sheet-settings');
@@ -180,7 +181,7 @@ export async function editArc01({dialog,base,model,stages,editorHost,dimensions,
     part.dataset.arcPart='';
     const sizes=axisLabels.map(label=>field(partFields,label,'number',undefined,.1,6000));
     sizes.forEach((input,i)=>input.dataset.arcPartSize=axes[i]);
-    const shifts=(ar?['إزاحة العرض (مم)','إزاحة الارتفاع (مم)','إزاحة العمق (مم)']:['Width offset (mm)','Height offset (mm)','Depth offset (mm)'])
+    const shifts=[tr('إزاحة العرض (مم)','Width offset (mm)'),tr('إزاحة الارتفاع (مم)','Height offset (mm)'),tr('إزاحة العمق (مم)','Depth offset (mm)')]
       .map(label=>field(partFields,label,'number',0,-6000,6000));
     const material=field(partFields,tr('اسم الخامة','Material name'),'text');material.maxLength=96;material.dataset.arcMaterial='';
     const color=field(partFields,tr('لون الخامة','Material color'),'color');
@@ -216,7 +217,7 @@ export async function editArc01({dialog,base,model,stages,editorHost,dimensions,
       if(!request)return;
       const file=URL.createObjectURL(new Blob([JSON.stringify(request,null,2)],{type:'application/json'}));
       const link=document.createElement('a');link.href=file;link.download='ARC-01-production-request.json';
-      dialog.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(file),30000);
+      workspace.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(file),30000);
     };
     const modelLink=make('a','cad-button',tr('معاينة 3D للمقاس المطابق','View matching size in 3D'));
     modelLink.dataset.arcProductionPreview='';
@@ -262,6 +263,7 @@ export async function editArc01({dialog,base,model,stages,editorHost,dimensions,
         const url=new URL(path,base);
         packageLink.href=url.href;packageLink.download=url.pathname.split('/').at(-1);
         const view=new URL('../../mark-designer/web/model-preview.html',base);
+        view.searchParams.set('lang',language);
         view.searchParams.set('example','arc01');
         const size=projectSize(project);
         view.searchParams.set('width',String(size.width));
@@ -284,7 +286,7 @@ export async function editArc01({dialog,base,model,stages,editorHost,dimensions,
       if(!allowed()||!packageLink.hasAttribute('href')||!path){event.preventDefault();return;}
       if(path==='MUATAZ-ARC-01-complete-package.zip'){
         event.preventDefault();
-        dialog.querySelector('[data-arc-download]')?.click();
+        workspace.querySelector('[data-arc-download]')?.click();
       }
     });
     preset.onchange=()=>{
@@ -315,7 +317,7 @@ export async function editArc01({dialog,base,model,stages,editorHost,dimensions,
       const options=model.parts.filter(piece=>groups.includes(piece.group))
         .sort((a,b)=>Number(added.includes(b.group))-Number(added.includes(a.group)));
       part.replaceChildren(...options.map(piece=>{
-        const option=make('option','',piece.part_id+' · '+piece.name_ar);option.value=piece.part_id;return option;
+        const option=make('option','',piece.part_id+' · '+partText(piece.name_ar,language));option.value=piece.part_id;return option;
       }));
       fillPart();
     }
@@ -328,7 +330,7 @@ export async function editArc01({dialog,base,model,stages,editorHost,dimensions,
       stageFile=count?file:null;studio.disabled=!count;
       const [width,height,depth]=project.dimensions;
       dimensions.textContent='P01 · '+[width,depth,height].join(' × ')+' mm';
-      viewer.alt='ARC 01 · '+(isolatedId||stage().title_ar);
+      viewer.alt='ARC 01 · '+(isolatedId||workspace.querySelector('[data-arc-stage][aria-pressed=true]')?.getAttribute('aria-label')||stage().title_ar);
       viewer.hidden=count===0;
       if(url)retired.add(url);
       url=count?URL.createObjectURL(file):null;
@@ -355,21 +357,22 @@ export async function editArc01({dialog,base,model,stages,editorHost,dimensions,
     }
     apply.onclick=()=>attempt(()=>{read();render();});
     studio.onclick=async()=>{
-      if(!dialog.open||!allowed())return;
+      if(!allowed())return;
       try{
-        const {openCadModelStudio}=await import('./cad-model-studio.mjs?v=511');
-        if(!dialog.open||!allowed())return;
+        const {openCadModelStudio}=await import('./cad-model-studio.mjs?v=512');
+        if(!allowed())return;
         read();render();if(!stageFile)return;
         const size=productionFile(project)&&projectSize(project);
         const exact=size&&!isolated&&['00_design','06_finished'].includes(stages.current);
         const view=new URL('../../mark-designer/web/model-preview.html',base);
+        view.searchParams.set('lang',language);
         if(exact){
           for(const [key,value] of Object.entries({example:'arc01',width:size.width,depth:size.depth,height:size.height}))
             view.searchParams.set(key,value);
         }
         const partLabel=isolated?displayedPart:stages.current;
-        openCadModelStudio({trigger:studio,url:view,file:exact?null:new File([stageFile],'ARC-01-'+partLabel+'.glb',{type:'model/gltf-binary'}),
-          allowed:()=>dialog.open&&allowed(),title:studio.textContent,closeLabel:tr('رجوع إلى المشروع','Back to project')});
+        openCadModelStudio({host:workspace,trigger:studio,url:view,file:exact?null:new File([stageFile],'ARC-01-'+partLabel+'.glb',{type:'model/gltf-binary'}),
+          allowed,title:studio.textContent,closeLabel:tr('رجوع إلى المشروع','Back to project')});
       }catch{status.textContent=tr('راجع المقاسات والقطع الظاهرة ثم أعد فتح الاستوديو.','Check the dimensions and visible parts, then reopen the studio.');}
     };
     isolate.onclick=()=>attempt(()=>{read();isolated=!isolated;isolate.setAttribute('aria-pressed',String(isolated));render();});
@@ -378,7 +381,7 @@ export async function editArc01({dialog,base,model,stages,editorHost,dimensions,
       read();render();
       const link=document.createElement('a');
       link.href=URL.createObjectURL(new Blob([JSON.stringify(project,null,2)],{type:'application/json'}));
-      link.download='MUATAZ-ARC-01.markcad.json';dialog.append(link);link.click();link.remove();dirty=false;
+      link.download='MUATAZ-ARC-01.markcad.json';workspace.append(link);link.click();link.remove();dirty=false;
       setTimeout(()=>URL.revokeObjectURL(link.href),30000);
     });
     part.onchange=()=>{const next=part.value;part.value=displayedPart;attempt(()=>{read();part.value=next;fillPart();render();});};
@@ -391,17 +394,23 @@ export async function editArc01({dialog,base,model,stages,editorHost,dimensions,
     };
     const selector=part.closest('label');
     const partTools=make('div','cad-arc-part-tools');partTools.append(selector,isolate);
-    const overall=make('fieldset','cad-arc-fields');
-    overall.append(make('legend','',tr('مقاسات الموديل','Model dimensions')),fields);
-    const pieceControls=make('fieldset','cad-arc-fields');
-    pieceControls.append(make('legend','',tr('تعديل قطعة من المرحلة','Edit a stage part')),partTools,partFields,reset);
-    panel.prepend(viewer,studio);
-    panel.append(overall,pieceControls,actions,manufacturing,note);
-    panel.addEventListener('input',event=>{if(event.target!==part&&event.target!==preset)updateProduction();});
+    const overall=make('details','cad-arc-fields'),pieceControls=make('details','cad-arc-fields');
+    overall.open=true;pieceControls.open=true;
+    overall.append(make('summary','',tr('مقاسات الموديل','Model dimensions')),fields);
+    pieceControls.append(make('summary','',tr('تعديل قطعة من المرحلة','Edit a stage part')),partTools,partFields,reset);
+    panel.addEventListener('input',event=>{if(event.target!==part&&event.target!==preset&&!support.contains(event.target))updateProduction();});
     fillStage();render();
-    void pendingReports.then(data=>{reports=data;if(dialog.open&&allowed())updateProduction();});
+    const scroll=make('div','cad-arc-tool-pane');scroll.tabIndex=0;
+    scroll.setAttribute('role','region');scroll.setAttribute('aria-label',navigation.firstElementChild.getAttribute('aria-label'));
+    const tools=workshopTools(language);
+    tools.addEventListener('input',event=>event.stopPropagation());
+    const records=shopRecords(language,project.shopRecords,value=>{project.shopRecords=value;dirty=true;});
+    records.addEventListener('input',event=>event.stopPropagation());
+    scroll.append(navigation,studio,status,overall,pieceControls,actions,manufacturing,tools,records,note,support);
+    panel.replaceChildren(viewer,scroll);
+    void pendingReports.then(data=>{reports=data;if(allowed())updateProduction();});
   }catch{
     controller.abort();panel.remove();delete stages.beforeChange;delete stages.afterChange;
-    if(dialog.open&&allowed())throw Error('Could not load the editing geometry.');
+    if(allowed())throw Error('Could not load the editing geometry.');
   }
 }

@@ -1,3 +1,5 @@
+import {translatedOperation} from './cad-arc01-route-i18n.mjs';
+import {editorText} from './cad-arc01-editor-i18n.mjs';
 // The P01 package is millimetre-based. Its preview images come from the released CAD model.
 const stageAssets = {
   '00_design': ['01_hero_front.png', [0, 1, 2]],
@@ -126,14 +128,14 @@ function openDownload({host,trigger,base,language,labels,allowed,make}){
   host.append(dialog);dialog.showModal();void start();
 }
 
-export async function openArc01({host,trigger,base,language,labels,allowed,saved}) {
+export async function openArc01({host,trigger,base,language,labels,allowed,saved,onEnter,onLeave}) {
   async function read(path) {
     const response=await fetch(new URL(path,base),{signal:AbortSignal.timeout(10000)});
     if(!response.ok)throw Error('ARC-01 file unavailable');
     return response.json();
   }
   const [model,route]=await Promise.all([read('data/manifest.json'),read('data/manufacturing_route.json')]);
-  if(!allowed()||!trigger?.isConnected||(!saved&&!trigger.getClientRects().length))return;
+  if(!allowed()||host.querySelector('[data-arc-workspace]')||!trigger?.isConnected||(!saved&&!trigger.getClientRects().length))return;
   if(model.revision!=='P01'||route.revision!==model.revision||
     !Array.isArray(model.stages)||model.stages.length!==Object.keys(stageAssets).length||
     model.stages.some(stage=>!Object.hasOwn(stageAssets,stage.id))||
@@ -149,11 +151,13 @@ export async function openArc01({host,trigger,base,language,labels,allowed,saved
     a.href=new URL(path,base).href;a.download='';
     return a;
   }
-  const dialog=make('dialog','cad-sheet-dialog cad-arc01-dialog');
-  dialog.setAttribute('aria-label','MUATAZ ARC 01');
-  const title=make('h3','','MUATAZ ARC 01');
-  const close=make('button','cad-button',labels.close);
-  close.type='button';close.onclick=()=>dialog.close();
+  const workspace=make('section','cad-arc01-workspace');
+  workspace.dataset.arcWorkspace='';workspace.setAttribute('aria-label','MUATAZ ARC 01');
+  workspace.lang=language;workspace.dir=language==='ar'?'rtl':'ltr';
+  const title=make('h2','','MUATAZ ARC 01');title.tabIndex=-1;
+  const back={ar:'رجوع',en:'Back',tr:'Geri',fr:'Retour',ru:'Назад'};
+  const close=make('button','cad-button',back[language]||back.en);
+  close.type='button';close.dataset.arcBack='';
   const header=make('header');header.append(title,close);
   const size=model.nominal_dimensions_mm;
   const dimensions=make('p','cad-muted',`P01 · ${size.width} × ${size.depth} × ${size.height} mm`);dimensions.dir='ltr';
@@ -167,9 +171,26 @@ export async function openArc01({host,trigger,base,language,labels,allowed,saved
   })[language]||['Stage operations','Show full route','Original stage files and image · P01','Reload model'];
   const order=Object.keys(stageAssets);
   const stages={current:saved?.stage||order[0]};
+  const active=()=>workspace.isConnected&&allowed();
+  function dispose(restore=false){
+    if(!workspace.isConnected)return;
+    for(const child of workspace.querySelectorAll('dialog[open]'))child.close();
+    workspace.dispatchEvent(new Event('arc-workspace-leave'));
+    workspace.remove();delete host.dataset.arcWorkspaceActive;
+    onLeave?.(restore);
+    if(restore&&trigger.isConnected){trigger.focus({preventScroll:true});trigger.scrollIntoView({block:'nearest'});}
+  }
+  const requestBack=()=>{if(!stages.confirmExit||stages.confirmExit())dispose(true);};
+  close.onclick=requestBack;
+  workspace.addEventListener('keydown',event=>{
+    if(event.key!=='Escape'||event.defaultPrevented||event.isComposing||event.target.closest('dialog'))return;
+    event.preventDefault();event.stopPropagation();requestBack();
+  });
   if(!order.includes(stages.current))throw Error('Invalid ARC-01 stage');
   const nav=make('div','cad-arc-stage-list');nav.setAttribute('role','group');nav.setAttribute('aria-label',labels.stages);
   const stageTitle=make('h4');
+  const navigation=make('div','cad-arc-navigation'),support=make('div','cad-arc-support');
+  navigation.append(nav,stageTitle);
   const editorHost=make('div','cad-arc-editor-host');
   const figure=make('figure','cad-sofa-figure');
   const image=make('img');image.loading='lazy';image.decoding='async';image.style.width='100%';image.style.maxHeight='55dvh';image.style.objectFit='contain';
@@ -185,7 +206,7 @@ export async function openArc01({host,trigger,base,language,labels,allowed,saved
   const allOperations=make('button','cad-button',words[1]);allOperations.type='button';allOperations.dataset.arcAllOperations='';
   allOperations.setAttribute('aria-pressed','false');
   const rows=make('div');
-  rows.lang='ar';rows.dir='rtl';
+  rows.lang=language;rows.dir=language==='ar'?'rtl':'ltr';
   routeList.append(routeHeading,allOperations,rows);
   function showOperations(){
     const full=allOperations.getAttribute('aria-pressed')==='true';
@@ -193,13 +214,15 @@ export async function openArc01({host,trigger,base,language,labels,allowed,saved
     routeHeading.textContent=(full?words[1]:words[0])+' · '+applicable.length;
     rows.replaceChildren(...applicable.map(operation=>{
       const item=make('details','cad-seating-stock');
-      item.append(make('summary','',operation.operation_id+' · '+operation.title_ar));
-      for(const [heading,checks] of [['قبل التنفيذ',operation.input_checks],['بعد التنفيذ',operation.output_checks]]){
+      const {title,input,output,note}=translatedOperation(operation,language);
+      item.append(make('summary','',operation.operation_id+' · '+title));
+      for(const [heading,checks] of [[editorText(language,'قبل التنفيذ','Before starting'),input],
+        [editorText(language,'بعد التنفيذ','After completion'),output]]){
         const list=make('ul');
-        for(const check of checks)list.append(make('li','',check.description_ar));
+        for(const text of checks)list.append(make('li','',text));
         item.append(make('h5','',heading),list);
       }
-      item.append(make('p','cad-muted',operation.prototype_note_ar));
+      item.append(make('p','cad-muted',note));
       return item;
     }));
   }
@@ -237,18 +260,18 @@ export async function openArc01({host,trigger,base,language,labels,allowed,saved
   view.href=new URL('../../mark-designer/web/model-preview.html?example=arc01',base).href;
   const packageButton=make('button','cad-button',labels.package);
   packageButton.type='button';packageButton.dataset.arcDownload='';
-  packageButton.onclick=()=>openDownload({host,base,language,labels,allowed,make,trigger:packageButton});
+  packageButton.onclick=()=>openDownload({host:workspace,base,language,labels,allowed:active,make,trigger:packageButton});
   const retryModel=make('button','cad-button',words[3]);retryModel.type='button';retryModel.hidden=true;
   let loadingModel=false;
   async function editProject(){
-    if(!allowed()||loadingModel)return;
+    if(!active()||loadingModel)return;
     if(editorHost.querySelector('[data-arc-editor]')){nav.querySelector('[aria-pressed=true]').focus();return;}
     loadingModel=true;retryModel.hidden=true;
     try{
-      const {editArc01}=await import('./cad-arc01-project.mjs?v=511');
-      if(dialog.open&&allowed())await editArc01({dialog,base,model,stages,editorHost,dimensions,make,allowed,language,saved});
-    }catch{if(dialog.open&&allowed()){
-      packageStatus.textContent=saved?labels.invalidProject:(language==='ar'?'تعذّر تحميل هندسة ARC 01.':'Could not load the ARC 01 geometry.');
+      const {editArc01}=await import('./cad-arc01-project.mjs?v=512');
+      if(active())await editArc01({workspace,base,model,stages,navigation,support,editorHost,dimensions,make,allowed:active,language,saved});
+    }catch{if(active()){
+      packageStatus.textContent=saved?labels.invalidProject:editorText(language,'تعذّر تحميل هندسة ARC 01.','Could not load the ARC 01 geometry.');
       retryModel.hidden=false;
     }}
     finally{loadingModel=false;}
@@ -265,17 +288,19 @@ export async function openArc01({host,trigger,base,language,labels,allowed,saved
     openPackage.disabled=true;packageStatus.textContent='';
     try{
       const recognized=await matchesArchive(file);
-      if(!dialog.open||!allowed())return;
+      if(!active())return;
       if(recognized)await editProject();
       else packageStatus.textContent=labels.invalidPackage;
-    }catch{if(dialog.open&&allowed())packageStatus.textContent=labels.invalidPackage;}
+    }catch{if(active())packageStatus.textContent=labels.invalidPackage;}
     finally{openPackage.disabled=false;}
   };
   reference.append(view,download('preview/muataz-arc-01.glb','GLB · MUATAZ ARC 01 · P01'));
   primaryFiles.append(packageButton,openPackage,download(files[13],labels.guide+' · P01'),local);
 
-  dialog.append(header,dimensions,nav,stageTitle,editorHost,packageStatus,retryModel,operations,reference,primaryFiles,status);
-  dialog.addEventListener('close',()=>{dialog.remove();if(trigger.isConnected)trigger.focus({preventScroll:true});},{once:true});
-  host.append(dialog);dialog.showModal();
+  support.append(packageStatus,retryModel,operations,reference,primaryFiles,status);
+  workspace.append(header,dimensions,navigation,editorHost,support);
+  onEnter?.({requestBack,dispose,dirty:()=>Boolean(stages.dirty?.())});
+  host.dataset.arcWorkspaceActive='';host.append(workspace);
+  title.focus({preventScroll:true});workspace.scrollIntoView({block:'start'});
   await editProject();
 }

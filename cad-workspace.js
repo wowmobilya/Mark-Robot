@@ -167,7 +167,7 @@
     let currentView=2,viewSequence=0,planeDraftActive=false,solidCamera=null,parkedPreview=null;
     const dialogDrafts=new Map(),dialogBack=new WeakMap();
     const seatingFamilies=['sofaAssembly','bergere','sofaSet','seatingSuite','sofaFrame','sofa'];
-    let seatingSession=null,lastSeatingFamily='sofaAssembly';
+    let seatingSession=null,lastSeatingFamily='sofaAssembly',arcPage=null,arcOpening=false;
     const onCanvasRoute=!!host.closest('#page-cad');
     let syncCommandStages,syncCanvasAction,advisorDialog,unmountShortcutGuide,unmountToolMotion,cancelDockTracking;
     let observer,unsubscribe,editGeneration=0,intersectionSnap=false,drawerOpen=null,treeOpen=true,materialsOpen=!onCanvasRoute,positionOpen=false;
@@ -222,7 +222,7 @@
       return ()=>{checkScope();if(!recipeAllowed||generation!==recipeGeneration)throw Error('scopeChanged');};
     }
     function changed(){
-      return !!scope&&(planeDraftActive||formDirty||titleDirty||trace.length>0||mode==='outline'||saved!==projectKey()||
+      return !!scope&&(arcPage?.dirty()||planeDraftActive||formDirty||titleDirty||trace.length>0||mode==='outline'||saved!==projectKey()||
         dialogDrafts.size>0||Array.from(surface?.querySelectorAll('dialog[open]')||[]).some(dialog=>dialogBack.get(dialog)?.dirty()));
     }
     function canLeave(){return !guard()||!changed()||root.confirm(t('discard'));}
@@ -326,6 +326,7 @@
         if(navigation)navigation.go();else dialog.requestClose?dialog.requestClose():dialog.close();
         return true;
       }
+      if(arcPage){arcPage.requestBack();return true;}
       if(backFromCategory?.())return true;
       const closeDetails=details=>{
         details.open=false;details.querySelector('summary')?.focus({preventScroll:true});return true;
@@ -1634,7 +1635,7 @@
           const scene=parts();
           const [{makeCadAssemblyGlb},{openCadModelStudio},room]=await Promise.all([
             import(new URL('cad-assembly-glb.mjs?v=511',scriptBase)),
-            import(new URL('cad-model-studio.mjs?v=511',scriptBase)),
+            import(new URL('cad-model-studio.mjs?v=512',scriptBase)),
             import(new URL('cad-room-ar.mjs?v=499',scriptBase))
           ]);
           const allowed=()=>guard()&&owner===epoch&&link.isConnected&&!link.closest('[hidden]');
@@ -1661,7 +1662,8 @@
             external.dataset.cadAction='roomBrowserLink';
             return external;
           }:undefined;
-          viewer=openCadModelStudio({host:document.body,trigger:link,file,allowed,
+          const studioURL=new URL('mark-designer/web/model-preview.html',scriptBase);studioURL.searchParams.set('lang',language);
+          viewer=openCadModelStudio({host:document.body,trigger:link,url:studioURL,file,allowed,
             closeLabel:t('closeToolPanel'),title:words[0],extraControl});
         }catch(error){status.textContent=error.message?.startsWith('AR_')?words[2]:words[1];}
         finally{pending=false;}
@@ -2000,22 +2002,25 @@
         draw();show(2);
       }catch{if(dialog.open){status.textContent=t('previewUnavailable');}}
     }
-    async function openArcPackage(trigger,saved,notice){
-      if(!beforeAction()||trigger?.disabled||surface.querySelector('.cad-arc01-dialog[open]'))return;
-      const owner=epoch;
+    async function openArcPackage(trigger,saved,notice,source){
+      if(!beforeAction()||trigger?.disabled||arcPage||arcOpening)return;
+      arcOpening=true;
+      const owner=epoch,container=surface;
       const lockTrigger=trigger?.matches('button,select');
       if(lockTrigger)trigger.disabled=true;
       try{
-        const {openArc01}=await import(new URL('cad-arc01.mjs?v=511',scriptBase));
-        await openArc01({host:surface,trigger,language:lang,saved,
+        const {openArc01}=await import(new URL('cad-arc01.mjs?v=512',scriptBase));
+        await openArc01({host:container,trigger,language:lang,saved,
           base:new URL('workshop-models/MUATAZ-ARC-01/',scriptBase),
-          allowed:()=>guard()&&owner===epoch,
+          allowed:()=>alive&&owner===epoch&&surface===container&&guard(),
+          onEnter:page=>{source?.pause();arcPage=page;if(lockTrigger)trigger.disabled=false;},
+          onLeave:restore=>{arcPage=null;if(restore&&alive&&owner===epoch&&surface===container)source?.resume();},
           labels:{close:t('closeToolPanel'),stages:t('seatingStages'),prototype:t('arc01Prototype'),
             package:t('arc01Package'),guide:t('arc01Guide'),image:t('arc01Image'),view:t('arc01View'),
             openPackage:t('arc01OpenPackage'),invalidPackage:t('arc01InvalidPackage'),
             edit:t('arc01EditProject'),invalidProject:t('invalidProject')}});
       }catch{if(guard()&&owner===epoch){if(notice)notice.textContent=t('previewUnavailable');else msg('previewUnavailable');}}
-      finally{if(lockTrigger)trigger.disabled=false;}
+      finally{arcOpening=false;if(lockTrigger)trigger.disabled=false;}
     }
     function configureSofaSet(){
       if(!beforeAction())return;
@@ -2455,7 +2460,10 @@
         const next=pick.value;pick.value=key;
         if(!dialog.open||seatingSession!==session||!guard()||next===key)return;
         if(next==='arc01'){
-          void openArcPackage(pick,null,dialog.querySelector('.cad-status'));
+          void openArcPackage(pick,null,dialog.querySelector('.cad-status'),{
+            pause:()=>{dialogBack.get(dialog)?.stash();pause();dialog.close('cad-family');},
+            resume:()=>{if(seatingSession===session){dialog.showModal();resume();}}
+          });
           return;
         }
         if(!seatingFamilies.includes(next))return;
@@ -5623,7 +5631,7 @@
       paint();
     }
     function keydown(e){
-      if(e.defaultPrevented||e.isComposing||!guard()||e.target.closest('dialog,[contenteditable="true"]'))return;
+      if(e.defaultPrevented||e.isComposing||!guard()||e.target.closest('dialog,[data-arc-workspace],[contenteditable="true"]'))return;
       if(e.key==='Escape'){
         if(stepBack())e.preventDefault();
         else if(mode==='outline'&&!planeDraftActive&&!titleDirty&&!trace.length&&!inspector.querySelector('[data-cad-field="vertices"]').value.trim()){
@@ -5678,6 +5686,7 @@
 
     }
     function build(){
+      arcPage?.dispose();
       cancelCategoryFlight?.();
       cancelDockTracking?.();cancelDockTracking=null;
       unmountToolMotion?.();unmountToolMotion=null;
@@ -6261,6 +6270,7 @@
     }
     function updateLanguage(next){
       if(!alive||!copy[next]||next===lang)return;
+      if(arcPage?.dirty()&&!root.confirm(t('discard')))return;
       if(planeDraftActive)return;
       if(!guard()){lang=next;build();return;}
       const draft=formDirty?Array.from(inspector.querySelectorAll('[data-cad-field]'),n=>[n.dataset.cadField,n.value]):[];
@@ -6276,6 +6286,7 @@
       if(seatingKey){openSeatingWorkbench(seatingKey);if(seatingSession)seatingSession.visits=visits;}
     }
     function dispose(){
+      arcPage?.dispose();
       cancelDockTracking?.();cancelDockTracking=null;
       cancelCategoryFlight?.();
       unmountToolMotion?.();unmountToolMotion=null;

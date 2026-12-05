@@ -5,58 +5,90 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self' blob: data:; img-src 'self' blob: data:; media-src 'self' blob:; worker-src blob:; base-uri 'none'; form-action 'none'">
-  <link rel="icon" href="./mark-robot-logo.svg" type="image/svg+xml">
+  <link rel="icon" href="./mark-cad-studio.webp" type="image/webp">
   <title>معاينة المجسّم · مارك ديزاينر</title>
   <link rel="stylesheet" href="./room-appearance.css?v=497">
-  <link rel="stylesheet" href="./model-preview.css?v=511">
+  <link rel="stylesheet" href="./model-preview.css?v=512">
+  <script defer src="./model-preview-language.js?v=512"></script>
   <script defer src="./room-appearance.js?v=453"></script>
-  <script type="module" src="./model-preview.js?v=511"></script>
+  <script type="module" src="./model-preview.js?v=512"></script>
+  <script type="module" src="./studio-fullscreen.js?v=512"></script>
   <script defer src="./production-estimate.js"></script>
 <link rel="stylesheet" href="./interaction-motion.css?v=497">
 </head>
-<body><main>
+<body><main class="studio-workspace">
   <header>
-    <div class="studio-brand"><img class="studio-face" alt="" width="48" height="48" src="./mark-robot-logo.svg"><div><strong>مارك ديزاينر</strong><h1>معاينة المجسّم</h1></div></div>
-    <button type="button" id="pick-file">فتح ملف GLB</button><input hidden type="file" id="file" accept=".glb,model/gltf-binary">
+    <div class="studio-brand"><img class="studio-face" alt="مارك كاد" width="48" height="48" src="./mark-cad-studio.webp"><div><strong>مارك ديزاينر</strong><h1>معاينة المجسّم</h1></div></div>
+    <div class="studio-view-actions">
+      <button type="button" id="studio-fullscreen" aria-pressed="false">ملء الشاشة</button>
+      <button type="button" id="pick-file">فتح ملف GLB</button><input hidden type="file" id="file" accept=".glb,model/gltf-binary">
+    </div>
   </header>
   <div class="preview-grid">
-    <figure><div id="stage" aria-label="مساحة العرض">
+    <figure class="studio-viewport"><div id="stage" aria-label="مساحة العرض">
       <video id="room-camera" hidden muted autoplay playsinline aria-hidden="true"></video>
       <div id="empty"><svg aria-hidden="true" viewBox="0 0 64 64"><path d="m32 6 23 13v26L32 58 9 45V19zM9 19l23 13 23-13M32 32v26M20.5 12.5l23 13"/></svg>
         <h2>افتح تصميمك ثلاثي الأبعاد</h2><p>اختر مجسّم GLB بخامات مضمّنة، أو استكشف نموذج الكنب.</p>
         <button type="button" id="sample">جرّب نموذج الكنب</button>
       </div>
-    </div><figcaption id="filename">مجسّم ثلاثي الأبعاد</figcaption>
+    </div>
+  <section hidden id="showroom-dialog" aria-labelledby="showroom-title">
+    <header><h2 id="showroom-title">غرفة العرض</h2>
+      <button type="button" id="showroom-fullscreen" aria-pressed="false">ملء الشاشة</button>
+      <button type="button" id="showroom-fit" hidden>ضبط منظور الغرفة</button>
+      <button type="button" id="showroom-close">العودة إلى الاستوديو</button></header>
+    <div id="showroom-stage"></div>
+    <figure id="showroom-catalog" hidden><img alt=""><figcaption>صورة كتالوج الغرفة مع كنبة الكتان</figcaption></figure>
+  </section>
+    <figcaption id="filename">مجسّم ثلاثي الأبعاد</figcaption>
+    </figure>
+    <aside class="studio-tool-pane" id="studio-tool-pane" aria-label="أدوات العرض" tabindex="0">
+      <p id="feedback" role="status">يُفتح الملف على جهازك.</p>
+      <div id="tools" hidden>
+        <details id="scene-options" hidden><summary>الغرف وخيارات العرض</summary>
+        <div class="scene-options-body">
+        <label for="showroom">غرف العرض ثلاثية الأبعاد</label>
+        <select id="showroom"><option value="">اختر غرفة للمعاينة</option><option value="nordic">صالة إسكندنافية</option><option value="loft">لوفت صناعي</option><option value="coastal">بيت ساحلي</option><option value="gallery">الصالة المعاصرة</option><option value="library">مكتبة بالجوز</option><option value="japandi">صالة يابانية</option><option value="studio">استوديو فارغ · ضوء طبيعي</option></select>
+        <small>تُحمّل الخامات والإضاءة عند أول معاينة، نحو ٢ م.ب للاستوديو الفارغ وحتى ٢٫٧ م.ب للغرفة المفروشة.</small>
+
+
+          <div class="scene-actions"><button type="button" id="scene-expand">ملء الشاشة</button><button type="button" id="scene-zoom-in">تكبير العرض +</button><button type="button" id="scene-zoom-out">تصغير العرض −</button><button type="button" id="scene-fit">ضبط المنظور</button></div>
+        </div>
+      </details>
+      <details id="explode-view" hidden><summary>تفكيك الموديل</summary>
+        <div class="explode-controls"><small></small><input id="explode-range" type="range" min="0" max="100" step="1" value="0" dir="ltr" aria-label="تباعد القطع"><output for="explode-range" id="explode-value">0%</output></div>
+      </details>
+      <p id="showroom-feedback" role="status"></p>
       <div id="room-controls" hidden>
         <div class="capture"><button type="button" id="room-move" aria-pressed="false">تحريك الكنبة</button><button type="button" id="room-close">إغلاق الكاميرا</button></div>
         <p id="room-status" role="status"></p>
       </div>
-    </figure>
-    <aside aria-label="أدوات العرض">
-      <p id="feedback" role="status">يُفتح الملف على جهازك.</p>
-      <div id="tools" hidden>
+        <section id="showroom-actions"><button type="button" id="showroom-photo" aria-pressed="false">صورة كتالوج الغرفة</button>
+    <footer><button type="button" id="showroom-prev">الغرفة السابقة</button><button type="button" id="showroom-next">الغرفة التالية</button></footer></section>
         <button type="button" id="launch" class="primary" disabled>عرض في غرفتي</button>
         <button type="button" id="camera-fallback" hidden>معاينة بالكاميرا</button>
         <p id="ar-hint" role="status"></p>
         <a id="arc-browser" class="studio-samples" href="https://wowmobilya.github.io/Mark-Robot/mark-designer/web/model-preview.html?example=arc01" hidden>فتح العرض في متصفح الهاتف</a>
         <div id="arc-controls" class="capture" hidden><button type="button" id="arc-zoom-in">تقريب المجسّم</button><button type="button" id="arc-zoom-out">إبعاد المجسّم</button></div>
+        <details id="display-tools" class="studio-group" open><summary>المنظور والإضاءة</summary><div class="studio-group-body">
         <h2>أبعاد المجسّم</h2>
         <dl><div><dt>العرض</dt><dd id="width">—</dd></div><div><dt>العمق</dt><dd id="depth">—</dd></div><div><dt>الارتفاع</dt><dd id="height">—</dd></div></dl>
-        <label for="showroom">غرف العرض ثلاثية الأبعاد</label>
-        <select id="showroom"><option value="">اختر غرفة للمعاينة</option><option value="nordic">صالة إسكندنافية</option><option value="loft">لوفت صناعي</option><option value="coastal">بيت ساحلي</option><option value="gallery">الصالة المعاصرة</option><option value="library">مكتبة بالجوز</option><option value="japandi">صالة يابانية</option></select>
-        <small>تُحمّل الخامات والإضاءة عند أول معاينة، نحو ٢٫٧ م.ب مشتركة بين الغرف الست.</small>
-        <p id="showroom-feedback" role="status"></p>
         <label for="light">إضاءة المعاينة</label><select id="light"><option value="studio">استوديو ناعم</option><option value="day">نهار مشرق</option><option value="evening">مساء هادئ</option></select>
+        <button type="button" id="frame">إعادة ضبط المنظور</button>
+        </div></details>
         <details id="model-colors" hidden><summary>تعديل لون خامة المجسّم</summary>
         <label>الخامة<select></select></label><label>اللون<input type="color" value="#cabda7"></label><button type="button">تطبيق اللون</button><a hidden download>تنزيل التصميم المعدّل</a></details>
-        <button type="button" id="frame">إعادة ضبط المنظور</button>
         <div id="placement-options" hidden><label for="placement">سطح التثبيت</label><select id="placement"><option value="floor">الأرضية</option><option value="wall">الجدار</option></select></div>
+        <details id="media-tools" class="studio-group" open><summary>الصور والفيديو</summary><div class="studio-group-body">
         <button hidden id="workshop-render" type="button">إخراج صورة واقعية بالورشة</button>
         <p id="workshop-render-hint" role="status"></p>
         <div class="capture"><button type="button" id="photo">عرض لقطة</button><button type="button" id="record" hidden>تصوير دورة</button></div>
+          <section id="media" hidden aria-label="صور وفيديو التصميم">
+    <button type="button" id="still-open" hidden aria-label="تكبير صورة التصميم"><img id="still" alt="صورة التصميم"></button>
+    <video id="movie" hidden controls playsinline preload="metadata" aria-label="فيديو التصميم"></video>
+  </section>
+        </div></details>
       </div>
-    </aside>
-  </div>
   <nav aria-label="نماذج الاستوديو" class="studio-samples"><a href="?example=linen">كنبة كتان بضوء النهار</a><a href="?example=sofa">كنبة هلالية</a></nav>
   <details id="studio-sources"><summary>أدوات الاستوديو ومصادر الخامات</summary>
     <ul>
@@ -68,17 +100,11 @@
     </ul>
   </details>
   <section data-production-estimate hidden></section>
-  <section id="media" hidden aria-label="صور وفيديو التصميم">
-    <button type="button" id="still-open" hidden aria-label="تكبير صورة التصميم"><img id="still" alt="صورة التصميم"></button>
-    <video id="movie" hidden controls playsinline preload="metadata" aria-label="فيديو التصميم"></video>
-  </section>
+
+    </aside>
+  </div>
   <dialog id="zoom" aria-labelledby="zoom-title"><header><h2 id="zoom-title">صورة التصميم</h2><button type="button" id="zoom-size" aria-pressed="false">تكبير</button><button type="button" id="close-zoom">إغلاق</button></header><div class="image-pan" tabindex="0"><img alt="صورة التصميم المكبّرة"></div></dialog>
-  <dialog id="showroom-dialog" aria-labelledby="showroom-title">
-    <header><h2 id="showroom-title">غرفة العرض</h2><button type="button" id="showroom-close">العودة إلى الاستوديو</button></header>
-    <div id="showroom-stage"></div>
-    <figure id="showroom-catalog" hidden><img alt=""><figcaption>صورة كتالوج الغرفة مع كنبة الكتان</figcaption></figure>
-    <button type="button" id="showroom-photo" aria-pressed="false">صورة كتالوج الغرفة</button>
-    <footer><button type="button" id="showroom-prev">الغرفة السابقة</button><button type="button" id="showroom-next">الغرفة التالية</button></footer>
-  </dialog>
-  <script type="module" src="./showrooms.js?v=511"></script>
+
+  <script type="module" src="./showrooms.js?v=512"></script>
+  <script type="module" src="./studio-media-actions.js?v=512"></script>
 </main></body></html>

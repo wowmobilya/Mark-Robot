@@ -13,6 +13,7 @@ export async function loadShowroomMaps(type,load){
     return {color,normal,arm,repeat};
   }
   // All rooms share the polished stone, painted plaster, wool and timber scans.
-  const [floor,wall,rug,wood]=await Promise.all([surfaces.marble,surfaces.wall,surfaces.rug,surfaces.deck].map(read));
-  return {floor,wall,rug,wood};
+  const needed=type==='studio'?[surfaces.marble,surfaces.wall]:[surfaces.marble,surfaces.wall,surfaces.rug,surfaces.deck];
+  const [floor,wall,rug,wood]=await Promise.all(needed.map(read));
+  return type==='studio'?{floor,wall}:{floor,wall,rug,wood};
 }

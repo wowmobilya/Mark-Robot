@@ -1,11 +1,14 @@
+const tr=globalThis.MarkPreviewI18n?.t??(value=>value);
 import {findArcSize} from '../../cad-arc01-sizes.mjs?v=509';
-import {cameraRoom} from './camera-room.mjs?v=503';
-import {modelColors} from './model-colors.mjs?v=511';
-import {workshopRendering} from './model-workshop-render.mjs';
+import {explodedView} from './model-explode.mjs?v=512';
+import {cameraRoom} from './camera-room.mjs?v=512';
+import {modelColors} from './model-colors.mjs?v=512';
+import {workshopRendering} from './model-workshop-render.mjs?v=512';
 // Validate the GLB manifest before giving the renderer a URL. Private models may only
 // reference embedded buffers and images. Decoder executables come from our local bundle.
 const get = id => document.getElementById(id);
 const stage = get('stage');
+const setExplodedModel=explodedView();
 const arcQuery = new URLSearchParams(location.search);
 const source = arcQuery.get('source');
 const linkedRoom=source==='cad'&&arcQuery.get('mode')==='room';
@@ -14,7 +17,7 @@ const sharedFeatures=new Set((arcQuery.get('show')||'').split(','));
 const permits=feature=>!guest||sharedFeatures.has(feature);
 const sender = ['chat','camera','scan','cad'].includes(source) && (window.opener || (window.parent !== window && window.parent));
 const vendor = './vendor/model-viewer-4.4.0/';
-const number = new Intl.NumberFormat('ar-SY', {maximumFractionDigits: 1});
+const number = new Intl.NumberFormat(document.documentElement.lang==='ar'?'ar-SY':document.documentElement.lang, {maximumFractionDigits: 1});
 const presets = {
   studio: {environmentImage: 'neutral', exposure: 1, shadowIntensity: .85, shadowSoftness: .9},
   day: {environmentImage: 'legacy', exposure: 1.17, shadowIntensity: 1.2, shadowSoftness: .55},
@@ -32,7 +35,7 @@ let version = 0, current, loading, library, localChoice = false, captureJob;
 let photoURL, movieURL;
 if(linkedRoom){
   for(const element of [get('pick-file'),get('sample'),document.querySelector('nav.studio-samples')])element.hidden=true;
-  get('empty').querySelector('p').textContent='جارٍ استلام تصميم الغرفة…';
+  get('empty').querySelector('p').textContent=tr('جارٍ استلام تصميم الغرفة…');
 }
 if(guest){
   get('width').closest('dl').hidden=!permits('dimensions');
@@ -69,7 +72,7 @@ async function engine() {
 }
 const megabyte = 1024 * 1024;
 function checkRenderBudget(gltf) {
-  const message = 'تفاصيل المجسّم تتجاوز حدود المعاينة على الجهاز. خفّض دقة المجسّم أو الخامات ثم أعد التصدير.';
+  const message = tr('تفاصيل المجسّم تتجاوز حدود المعاينة على الجهاز. خفّض دقة المجسّم أو الخامات ثم أعد التصدير.');
   const maxDecoded = 192 * megabyte;
   const componentBytes = {5120:1,5121:1,5122:2,5123:2,5125:4,5126:4};
   const components = {SCALAR:1,VEC2:2,VEC3:3,VEC4:4,MAT2:4,MAT3:9,MAT4:16};
@@ -160,8 +163,8 @@ function imageArea(bytes) {
 async function checkTextureBudget(file,gltf,binaryHeader,isCurrent) {
   const images=gltf.images||[];
   if(!images.length)return;
-  const invalid='تعذّر التحقق من صورة خامة مضمّنة. صدّر الخامات بصيغة PNG أو JPEG.';
-  const limit='الخامات أكبر من سعة المعاينة. خفّض دقة الصور ثم أعد تصدير المجسّم.';
+  const invalid=tr('تعذّر التحقق من صورة خامة مضمّنة. صدّر الخامات بصيغة PNG أو JPEG.');
+  const limit=tr('الخامات أكبر من سعة المعاينة. خفّض دقة الصور ثم أعد تصدير المجسّم.');
   let total=0;
   function embeddedBytes(uri,start,length) {
     const body=uri.indexOf(',')+1,first=4*Math.floor(start/3);
@@ -191,23 +194,23 @@ async function checkTextureBudget(file,gltf,binaryHeader,isCurrent) {
 
 async function validate(file,isCurrent) {
   if (!file || file.size < 20 || file.size > 64 * megabyte || !/\.glb$/i.test(file.name))
-    throw Error('اختر ملف GLB بحجم يصل إلى 64 ميغابايت.');
+    throw Error(tr('اختر ملف GLB بحجم يصل إلى 64 ميغابايت.'));
   const header = new DataView(await file.slice(0, 20).arrayBuffer());
   const size = header.getUint32(12, true);
   if (header.getUint32(0,true) !== 0x46546c67 || header.getUint32(4,true) !== 2 ||
       header.getUint32(8,true) !== file.size || header.getUint32(16,true) !== 0x4e4f534a ||
       size === 0 || size > 8 * megabyte || size % 4 || size > file.size - 20)
-    throw Error('تعذّرت قراءة بنية الملف. صدّر المجسّم بصيغة GLB 2.0.');
+    throw Error(tr('تعذّرت قراءة بنية الملف. صدّر المجسّم بصيغة GLB 2.0.'));
   let gltf;
   try { gltf = JSON.parse(await file.slice(20,20 + size).text()); }
-  catch { throw Error('الملف تالف. أعد تصدير المجسّم.'); }
+  catch { throw Error(tr('الملف تالف. أعد تصدير المجسّم.')); }
   if (gltf?.asset?.version !== '2.0' || !Array.isArray(gltf.meshes) || !gltf.meshes.length)
-    throw Error('لم يُعثر على مجسّم ثلاثي الأبعاد داخل الملف.');
+    throw Error(tr('لم يُعثر على مجسّم ثلاثي الأبعاد داخل الملف.'));
   const resources = [...(gltf.buffers || []), ...(gltf.images || [])];
   for (const resource of resources) {
     if (resource.uri !== undefined && (typeof resource.uri !== 'string' ||
       !/^data:(?:image\/(?:png|jpeg|webp|avif|ktx2)|application\/(?:octet-stream|gltf-buffer));base64,/i.test(resource.uri)))
-      throw Error('يحتاج هذا الملف إلى موارد منفصلة. ضمّن الصور والخامات عند تصدير GLB.');
+      throw Error(tr('يحتاج هذا الملف إلى موارد منفصلة. ضمّن الصور والخامات عند تصدير GLB.'));
   }
   checkRenderBudget(gltf);
   await checkTextureBudget(file,gltf,20+size,isCurrent);
@@ -239,11 +242,11 @@ function updateAR() {
   // WebXR supports both wall and floor anchors. Quick Look controls placement natively.
   get('placement-options').hidden = !supported || !current.webXR || current.arc;
   const guidance = current.element.arPlacement === 'wall'
-    ? 'وجّه الكاميرا نحو الجدار لوضع التصميم.'
-    : 'وجّه الكاميرا نحو سطح مستوٍ لوضع المجسّم بحجم التصميم.';
+    ? tr('وجّه الكاميرا نحو الجدار لوضع التصميم.')
+    : tr('وجّه الكاميرا نحو سطح مستوٍ لوضع المجسّم بحجم التصميم.');
   get('ar-hint').textContent = supported ? guidance
-    : room.capable() ? 'يفتح مارك معاينة بالكاميرا مع وضع يدوي على الأجهزة التي لا تدعم تتبع الأسطح.'
-      : 'الكاميرا غير متاحة في هذا المتصفح. يمكنك متابعة العرض ثلاثي الأبعاد.';
+    : room.capable() ? tr('يفتح مارك معاينة بالكاميرا مع وضع يدوي على الأجهزة التي لا تدعم تتبع الأسطح.')
+      : tr('الكاميرا غير متاحة في هذا المتصفح. يمكنك متابعة العرض ثلاثي الأبعاد.');
 }
 function clearMedia() {
   captureJob?.cancel();
@@ -263,7 +266,7 @@ function showStill(url) {
   get('still-open').hidden = false; get('media').hidden = false;
 }
 get('movie').addEventListener('error', () => {
-  if (get('movie').hasAttribute('src')) notice('تعذّر تشغيل الفيديو في هذا المتصفح. يمكنك معاينة المجسّم والصورة.');
+  if (get('movie').hasAttribute('src')) notice(tr('تعذّر تشغيل الفيديو في هذا المتصفح. يمكنك معاينة المجسّم والصورة.'));
 });
 function showMovie(url) {
   get('movie').src = url; get('movie').hidden = false; get('media').hidden = false;
@@ -276,14 +279,14 @@ function showZoom() {
   const dialog = get('zoom');
   dialog.querySelector('img').src = get('still').src;
   dialog.querySelector('.image-pan').removeAttribute('data-large');
-  get('zoom-size').textContent = 'تكبير'; get('zoom-size').setAttribute('aria-pressed','false');
+  get('zoom-size').textContent = tr('تكبير'); get('zoom-size').setAttribute('aria-pressed','false');
   if (!dialog.open) dialog.showModal();
 }
 get('still-open').onclick = showZoom;
 get('close-zoom').onclick = () => get('zoom').close();
 get('zoom-size').onclick = () => {
   const large = get('zoom').querySelector('.image-pan').toggleAttribute('data-large');
-  get('zoom-size').textContent = large ? 'احتواء الصورة' : 'تكبير';
+  get('zoom-size').textContent = large ? tr('احتواء الصورة') : tr('تكبير');
   get('zoom-size').setAttribute('aria-pressed', String(large));
 };
 function modelReady(item) {
@@ -305,6 +308,7 @@ function modelReady(item) {
   }
   element.style.opacity = ''; element.removeAttribute('inert');
   get('empty').hidden = true; get('tools').hidden = false;
+  setExplodedModel(item);
   const dimensions = element.getDimensions();
   // Keep a low, flat surface legible from above, and show the long side of deep furniture.
   const flat = dimensions.y < .24 * Math.min(dimensions.x,dimensions.z);
@@ -317,7 +321,7 @@ function modelReady(item) {
     if (current === item) { item.webXR = supported; updateAR(); }
   }).catch(() => {});
   for (const [id,axis] of [['width','x'],['depth','z'],['height','y']])
-    get(id).textContent = permits('dimensions')?number.format(dimensions[axis] * 100) + ' سم':'';
+    get(id).textContent = permits('dimensions')?number.format(dimensions[axis] * 100) + tr(' سم'):'';
   get('filename').textContent = item.name;
   if (item.sample) showSampleMedia();
   get('arc-controls').hidden = !(item.arc||source==='cad');
@@ -329,13 +333,13 @@ function modelReady(item) {
   }
   if(item.arc&&!arcVariant)showStill(new URL('renders/01_hero_front.png',arcBase).href);
   get('record').hidden = guest || !window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream || typeof createImageBitmap !== 'function';
-  notice('اسحب لتدوير المجسّم واستخدم إصبعين للتقريب.');
+  notice(tr('اسحب لتدوير المجسّم واستخدم إصبعين للتقريب.'));
   updateAR();
 }
 async function openFile(fileOrPromise, sample = false, editedFinish = false, arc = false) {
   const turn = ++version;
   discard(loading); loading = null;
-  notice('جارٍ تجهيز المجسّم…');
+  notice(tr('جارٍ تجهيز المجسّم…'));
   try {
     const file = await fileOrPromise;
     const meshopt = await validate(file,()=>version===turn);
@@ -345,9 +349,9 @@ async function openFile(fileOrPromise, sample = false, editedFinish = false, arc
     if (meshopt) customElements.get('model-viewer').meshoptDecoderLocation = new URL(vendor + 'meshopt/meshopt_decoder.js', location.href).href;
     const element = document.createElement('model-viewer');
     for (const [attribute,value] of Object.entries({
-      'camera-controls':'', 'touch-action':'pan-y', 'interaction-prompt':'none', 'loading':'eager',
+      'camera-controls':'', 'touch-action':'none', 'interaction-prompt':'none', 'loading':'eager',
       'ar':'', 'ar-modes':'webxr quick-look', 'ar-scale':'fixed','ar-placement':'floor',
-      'xr-environment':'', 'camera-orbit':'30deg 68deg auto', 'alt':'معاينة ' + file.name
+      'xr-environment':'', 'camera-orbit':'30deg 68deg auto', 'alt':tr('معاينة ') + file.name
     })) element.setAttribute(attribute,value);
     if(!permits('ar'))element.removeAttribute('ar');
     // Provide a single translated AR action in the control panel.
@@ -358,19 +362,19 @@ async function openFile(fileOrPromise, sample = false, editedFinish = false, arc
       element.setAttribute('ios-src',arcAsset('usdz'));
     }
     const url = arc ? arcAsset('glb') : URL.createObjectURL(file);
-    const item = {editedFinish,element,url,file,sample,arc,name:arc?('MUATAZ ARC 01'+(arcVariant?' · '+arcSize.width+' mm':'')):sample ? (linenSample ? 'كنبة الكتان · كتالوج ضوء النهار' : 'كنبة الاستوديو') : file.name};
+    const item = {editedFinish,element,url,file,sample,arc,name:arc?('MUATAZ ARC 01'+(arcVariant?' · '+arcSize.width+' mm':'')):sample ? (linenSample ? tr('كنبة الكتان · كتالوج ضوء النهار') : tr('كنبة الاستوديو')) : file.name};
     loading = item;
     element.style.opacity = '0'; element.setAttribute('inert','');
     element.addEventListener('load', () => modelReady(item), {once:true});
     element.addEventListener('error', () => {
       if (item !== loading && item !== current) return;
-      notice('تعذّر رسم المجسّم. تحقّق من دعم WebGL وخامات الملف ثم أعد فتحه.');
+      notice(tr('تعذّر رسم المجسّم. تحقّق من دعم WebGL وخامات الملف ثم أعد فتحه.'));
       if (item === loading) { discard(loading); loading = null; }
       else {
-        clearMedia(); discard(current); current = null;
+        clearMedia(); setExplodedModel(null);discard(current); current = null;
         showColors(null); document.querySelector('[data-production-estimate]').hidden=true;
         get('tools').hidden = true; get('empty').hidden = false;
-        get('filename').textContent = 'مجسّم ثلاثي الأبعاد';
+        get('filename').textContent = tr('مجسّم ثلاثي الأبعاد');
       }
       if (item.sample && !current) showSampleMedia();
     });
@@ -379,7 +383,7 @@ async function openFile(fileOrPromise, sample = false, editedFinish = false, arc
       updateAR();
       if (event.detail.status === 'failed'){
         item.nativeFailed=true;updateAR();
-        get('ar-hint').textContent='تعذّر تتبع الأسطح. اضغط «عرض في غرفتي» لتجربة معاينة الكاميرا.';
+        get('ar-hint').textContent=tr('تعذّر تتبع الأسطح. اضغط «عرض في غرفتي» لتجربة معاينة الكاميرا.');
       }
     });
     setLight(element); stage.append(element); element.src = url;
@@ -390,16 +394,16 @@ function openSample() {
   localChoice = true;
   if (!current) showSampleMedia();
   const file = fetch(samplePath + '.glb').then(async response => {
-    if (!response.ok) throw Error('تعذّر فتح نموذج الكنب.');
+    if (!response.ok) throw Error(tr('تعذّر فتح نموذج الكنب.'));
     return new File([await response.blob()], samplePath.split('/').pop() + '.glb', {type:'model/gltf-binary'});
   });
   openFile(file, true);
 }
 function openArc(){
-  if(!arcSize){notice('لا توجد معاينة تصنيع لهذه الأبعاد.');return;}
+  if(!arcSize){notice(tr('لا توجد معاينة تصنيع لهذه الأبعاد.'));return;}
   localChoice = true;
   const file=fetch(arcAsset('glb')).then(async response=>{
-    if(!response.ok)throw Error('تعذّر فتح موديل ARC 01.');
+    if(!response.ok)throw Error(tr('تعذّر فتح موديل ARC 01.'));
     return new File([await response.blob()],'MUATAZ-ARC-01.glb',{type:'model/gltf-binary'});
   });
   openFile(file,false,false,true);
@@ -434,7 +438,7 @@ get('launch').onclick = async () => {
   if(!trackedAvailable(item)){openCamera();return;}
   captureJob?.cancel();
   try { await item.element.activateAR(); }
-  catch { if(item===current){item.nativeFailed=true;updateAR();get('ar-hint').textContent='تعذّر تتبع الأسطح. اختر «عرض في غرفتي» لفتح معاينة الكاميرا.';} }
+  catch { if(item===current){item.nativeFailed=true;updateAR();get('ar-hint').textContent=tr('تعذّر تتبع الأسطح. اختر «عرض في غرفتي» لفتح معاينة الكاميرا.');} }
 };
 get('photo').onclick = async () => {
   const item = current;
@@ -444,17 +448,17 @@ get('photo').onclick = async () => {
     if (current !== item || !blob) return;
     if (photoURL) URL.revokeObjectURL(photoURL);
     photoURL = URL.createObjectURL(blob); showStill(photoURL); showZoom();
-  } catch { notice('تعذّر التقاط صورة المجسّم.'); }
+  } catch { notice(tr('تعذّر التقاط صورة المجسّم.')); }
 };
 if (sender && location.origin !== 'null') {
   window.addEventListener('message', event => {
     if (event.origin !== location.origin || event.source !== sender || localChoice) return;
     if (event.data?.type === 'mark-model-preview-file' && event.data.file instanceof File) openFile(event.data.file);
-    if (event.data?.type === 'mark-model-preview-error') notice('تعذّر فتح النموذج. حاول مجددًا أو اختر ملفًا من جهازك.');
+    if (event.data?.type === 'mark-model-preview-error') notice(tr('تعذّر فتح النموذج. حاول مجددًا أو اختر ملفًا من جهازك.'));
   });
-  notice(source === 'chat' ? 'جارٍ فتح مرفق مارك شات…' : source==='cad'?'جارٍ فتح مجسّم مارك CAD…':'جارٍ فتح نموذج الكاميرا…');
+  notice(source === 'chat' ? tr('جارٍ فتح مرفق مارك شات…') : source==='cad'?tr('جارٍ فتح مجسّم مارك CAD…'):tr('جارٍ فتح نموذج الكاميرا…'));
   sender.postMessage({type:'mark-model-preview-ready'}, location.origin);
-} else if (linkedRoom) notice('افتح معاينة التصميم من رابط الغرفة.');
+} else if (linkedRoom) notice(tr('افتح معاينة التصميم من رابط الغرفة.'));
 else if (arcSample) openArc();
 else if (new URLSearchParams(location.search).get('example') === 'sofa' || linenSample) openSample();
 window.addEventListener('pagehide', event => {
@@ -487,8 +491,8 @@ get('record').onclick = async () => {
     captureJob = null;
     controls.forEach(control => control.disabled = false);
     viewer.cameraControls = true; viewer.cameraOrbit = orbit.toString(); viewer.jumpCameraToGoal();
-    recorderButton.textContent = 'تصوير دورة';
-    if (current === item && cancelled && !error) notice('أُلغي تصوير الدورة.');
+    recorderButton.textContent = tr('تصوير دورة');
+    if (current === item && cancelled && !error) notice(tr('أُلغي تصوير الدورة.'));
   }
   async function draw(angle) {
     viewer.cameraOrbit = angle + 'rad ' + orbit.phi + 'rad ' + orbit.radius + 'm';
@@ -509,23 +513,23 @@ get('record').onclick = async () => {
     captureJob = job;
     controls.forEach(control => control.disabled = true);
     viewer.cameraControls = false;
-    recorderButton.textContent = 'إلغاء التصوير';
-    notice('جارٍ تصوير دورة حول التصميم…');
+    recorderButton.textContent = tr('إلغاء التصوير');
+    notice(tr('جارٍ تصوير دورة حول التصميم…'));
     const type = ['video/webm;codecs=vp8','video/webm;codecs=vp9','video/mp4','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));
     await draw(orbit.theta);
     if (cancelled) return;
     stream = canvas.captureStream(24);
     recorder = new MediaRecorder(stream, type ? {mimeType:type} : {});
     recorder.ondataavailable = event => { if (event.data.size) chunks.push(event.data); };
-    recorder.onerror = () => { error = true; job.cancel(); notice('تعذّر تسجيل الفيديو في هذا المتصفح.'); };
+    recorder.onerror = () => { error = true; job.cancel(); notice(tr('تعذّر تسجيل الفيديو في هذا المتصفح.')); };
     recorder.onstop = () => {
       for (const track of stream.getTracks()) track.stop();
       if (cancelled || current !== item || captureJob && captureJob !== job) return;
       if (chunks.length) {
         if (movieURL) URL.revokeObjectURL(movieURL);
         movieURL = URL.createObjectURL(new Blob(chunks,{type:recorder.mimeType}));
-        showMovie(movieURL); notice('الفيديو جاهز للتشغيل أسفل المعاينة.');
-      } else notice('تعذّر إنشاء الفيديو. حاول مرة أخرى.');
+        showMovie(movieURL); notice(tr('الفيديو جاهز للتشغيل أسفل المعاينة.'));
+      } else notice(tr('تعذّر إنشاء الفيديو. حاول مرة أخرى.'));
     };
     recorder.start(500);
     stream.getVideoTracks()[0]?.requestFrame?.();
@@ -535,6 +539,6 @@ get('record').onclick = async () => {
       progress = Math.min(1,(performance.now() - start) / 5400);
       await draw(orbit.theta + progress * Math.PI * 2);
     }
-  } catch { cancelled = error = true; notice('تعذّر تصوير الدورة على هذا الجهاز. يمكنك عرض لقطة ثابتة.'); }
+  } catch { cancelled = error = true; notice(tr('تعذّر تصوير الدورة على هذا الجهاز. يمكنك عرض لقطة ثابتة.')); }
   finally { finish(); }
 };

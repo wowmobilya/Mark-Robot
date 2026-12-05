@@ -17,6 +17,7 @@ test('owners capture their actual room camera, download its PNG and film, and di
   const url='http://127.0.0.1:'+server.address().port+'/mark-designer/web/model-preview.html';
   const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true});
   await page.goto(url+'?example=sofa');await page.locator('#tools:visible').waitFor();
+  await page.locator('#scene-options summary').click();
   await page.selectOption('#showroom','gallery');
   const snap=page.locator('#showroom-snapshot'),stage=page.locator('#showroom-stage model-viewer'),film=page.locator('#showroom-film');
   const preview=page.locator('#showroom-capture-preview'),download=page.locator('#showroom-save-capture');

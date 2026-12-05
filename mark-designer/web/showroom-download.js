@@ -1,7 +1,8 @@
-import {mountShowroomCapture} from './showroom-capture.js?v=511';
+const tr=globalThis.MarkPreviewI18n?.t??(value=>value);
+import {mountShowroomCapture} from './showroom-capture.js?v=512';
 // Keep the exact furnished GLB selected in the studio on the viewing device.
-const footer=document.querySelector('#showroom-dialog footer');
-const dialog=footer?.closest('dialog');
+const footer=document.querySelector('#showroom-actions footer');
+const dialog=document.querySelector('#showroom-dialog');
 const format=new Intl.NumberFormat(document.documentElement.lang||'ar');
 function ownerView(){
   let frame=window;
@@ -20,17 +21,16 @@ if(dialog&&ownerView()){
   status.setAttribute('role','status');
   footer.append(button,status);
   let current=null,nativeLoader;
-  const valid=item=>current===item&&dialog.open&&dialog.isConnected&&ownerView();
+  const valid=item=>current===item&&!dialog.hidden&&dialog.isConnected&&ownerView();
   function clear(){current=null;button.hidden=true;button.disabled=false;status.textContent='';}
   document.addEventListener('mark-showroom-clear',clear);
-  dialog.addEventListener('close',clear);
   document.addEventListener('mark-showroom-ready',event=>{
     clear();
     const {blob,name}=event.detail||{};
     if(!(blob instanceof Blob)||!blob.size||!ownerView())return;
     const base=String(name||'Mark showroom').replace(/[<>:"/\\|?*\u0000-\u001f\u007f]/g,'_').replace(/[.]glb$/i,'').trim().slice(0,90);
     current=new File([blob],(base||'Mark showroom')+'.glb',{type:'model/gltf-binary'});
-    button.textContent='تنزيل الغرفة GLB · '+format.format(blob.size)+' بايت';button.hidden=false;
+    button.textContent=tr('تنزيل الغرفة GLB · ')+format.format(blob.size)+tr(' بايت');button.hidden=false;
   });
   async function saveFile(file,check,report){
       check();
@@ -46,21 +46,21 @@ if(dialog&&ownerView()){
           }).catch(error=>{nativeLoader=null;throw error;});
           await nativeLoader;check();
         }
-        report('جارٍ الحفظ…');
+        report(tr('جارٍ الحفظ…'));
         const path=await host.MarkModelAttachments.copyNative('Mark Showrooms',file,check,bytes=>{
-          report('جارٍ الحفظ · '+format.format(Math.floor(bytes/file.size*100))+'٪');
+          report(tr('جارٍ الحفظ · ')+format.format(Math.floor(bytes/file.size*100))+tr('٪'));
         });
-        check();report('حُفظ الملف في '+path);
+        check();report(tr('حُفظ الملف في ')+path);
       }else if(host.MarkDeviceFiles){
         if(file.size>18*1024*1024)throw Error('Older Android file limit');
         const data=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(file);});
         check();host.MarkDeviceFiles.postMessage(JSON.stringify({action:'save',name:file.name,type:file.type,bytes:data.split(',')[1]}));
-        report('اختر مكان الحفظ في الهاتف.');
+        report(tr('اختر مكان الحفظ في الهاتف.'));
       }else{
         const url=URL.createObjectURL(file),link=document.createElement('a');
         link.href=url;link.download=file.name;footer.append(link);link.click();link.remove();
         setTimeout(()=>URL.revokeObjectURL(url),30000);
-        report('أُرسل الملف إلى تنزيلات المتصفح.');
+        report(tr('أُرسل الملف إلى تنزيلات المتصفح.'));
       }
   }
   mountShowroomCapture(dialog,ownerView,saveFile);
@@ -72,7 +72,7 @@ if(dialog&&ownerView()){
     try{
       await saveFile(file,check,text=>{if(valid(file))status.textContent=text;});
     }catch(error){
-      if(valid(file))status.textContent=error.message==='Older Android file limit'?'حجم الملف يتجاوز حد هذه النسخة. افتح المعرض في المتصفح لتنزيله.':'تعذّر حفظ الغرفة. أعد المحاولة.';
+      if(valid(file))status.textContent=error.message==='Older Android file limit'?tr('حجم الملف يتجاوز حد هذه النسخة. افتح المعرض في المتصفح لتنزيله.'):tr('تعذّر حفظ الغرفة. أعد المحاولة.');
     }finally{if(valid(file))button.disabled=false;}
   };
 }

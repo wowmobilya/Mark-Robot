@@ -1,0 +1,228 @@
+// Only translate studio-authored labels. Filenames, material names and imported data stay untouched.
+(() => {
+  const locales=['en','fr','tr','ru'];
+  const normal=value=>{
+    const code=String(value||'').toLowerCase().split(/[-_]/)[0];
+    return code==='ar'||locales.includes(code)?code:'';
+  };
+  const params=new URLSearchParams(location.search);
+  let locale=normal(params.get('lang'))||normal(params.get('locale'));
+  // Check the hosting editor and then the same-origin app that owns that editor.
+  for(let host=window;!locale;){
+    try{
+      const next=host!==host.parent?host.parent:host===window?host.opener:null;
+      if(!next||next===host)break;
+      locale=normal(next.WFOperations?.locale?.())||normal(next.document.documentElement.lang);
+      host=next;
+    }catch{break;}
+  }
+  try{locale ||= normal(localStorage.getItem('mark-designer.language'));}catch{}
+  locale ||= 'ar';
+  document.documentElement.lang=locale;
+  document.documentElement.dir=locale==='ar'?'rtl':'ltr';
+  const dictionary={
+    "المنظور والإضاءة": ["View and lighting","Vue et éclairage","Görünüm ve aydınlatma","Вид и освещение"],
+    "الصور والفيديو": ["Photos and video","Photos et vidéo","Fotoğraflar ve video","Фото и видео"],
+    "معاينة المجسّم · مارك ديزاينر": ["Model preview · Mark Designer", "Aperçu du modèle · Mark Designer", "Model önizlemesi · Mark Designer", "Просмотр модели · Mark Designer"],
+    "مارك كاد": ["Mark CAD", "Mark CAD", "Mark CAD", "Mark CAD"],
+    "مارك ديزاينر": ["Mark Designer", "Mark Designer", "Mark Designer", "Mark Designer"],
+    "معاينة المجسّم": ["Model preview", "Aperçu du modèle", "Model önizlemesi", "Просмотр модели"],
+    "ملء الشاشة": ["Full screen", "Plein écran", "Tam ekran", "На весь экран"],
+    "فتح ملف GLB": ["Open GLB file", "Ouvrir un fichier GLB", "GLB dosyası aç", "Открыть файл GLB"],
+    "مساحة العرض": ["Viewing area", "Zone de visualisation", "Önizleme alanı", "Область просмотра"],
+    "افتح تصميمك ثلاثي الأبعاد": ["Open your 3D design", "Ouvrir votre modèle 3D", "3B tasarımınızı açın", "Откройте свою 3D-модель"],
+    "اختر مجسّم GLB بخامات مضمّنة، أو استكشف نموذج الكنب.": ["Choose a GLB with embedded materials or explore the sample sofa.", "Choisissez un GLB avec ses matériaux intégrés ou découvrez le canapé de démonstration.", "Malzemeleri gömülü bir GLB seçin veya örnek kanepeyi inceleyin.", "Выберите GLB со встроенными материалами или посмотрите образец дивана."],
+    "جرّب نموذج الكنب": ["Try the sample sofa", "Découvrir le canapé", "Örnek kanepeyi incele", "Посмотреть образец"],
+    "غرفة العرض": ["Showroom", "Salon d’exposition", "Sergi odası", "Выставочный зал"],
+    "ضبط منظور الغرفة": ["Fit the room to the view", "Cadrer la pièce", "Odayı ekrana sığdır", "Вместить комнату в кадр"],
+    "العودة إلى الاستوديو": ["Back to studio", "Retour au studio", "Stüdyoya dön", "Вернуться в студию"],
+    "صورة كتالوج الغرفة مع كنبة الكتان": ["Room catalogue photo with the linen sofa", "Photo du catalogue avec le canapé en lin", "Keten kanepe ile oda katalog görseli", "Фото комнаты с льняным диваном из каталога"],
+    "صورة كتالوج الغرفة": ["Room catalogue photo", "Photo du catalogue", "Oda katalog görseli", "Фото комнаты из каталога"],
+    "الغرفة السابقة": ["Previous room", "Pièce précédente", "Önceki oda", "Предыдущая комната"],
+    "الغرفة التالية": ["Next room", "Pièce suivante", "Sonraki oda", "Следующая комната"],
+    "مجسّم ثلاثي الأبعاد": ["3D model", "Modèle 3D", "3B model", "3D-модель"],
+    "الغرف وخيارات العرض": ["Rooms and viewing options", "Pièces et options d’affichage", "Odalar ve görünüm seçenekleri", "Комнаты и настройки вида"],
+    "غرف العرض ثلاثية الأبعاد": ["3D showrooms", "Salons d’exposition 3D", "3B sergi odaları", "Трёхмерные комнаты"],
+    "اختر غرفة للمعاينة": ["Choose a room", "Choisir une pièce", "Oda seçin", "Выберите комнату"],
+    "صالة إسكندنافية": ["Nordic living room", "Salon scandinave", "İskandinav salonu", "Скандинавская гостиная"],
+    "لوفت صناعي": ["Industrial loft", "Loft industriel", "Endüstriyel loft", "Индустриальный лофт"],
+    "بيت ساحلي": ["Coastal house", "Maison en bord de mer", "Sahil evi", "Прибрежный дом"],
+    "الصالة المعاصرة": ["Contemporary living room", "Salon contemporain", "Çağdaş salon", "Современная гостиная"],
+    "مكتبة بالجوز": ["Walnut library", "Bibliothèque en noyer", "Ceviz kitaplıklı oda", "Библиотека из ореха"],
+    "صالة يابانية": ["Japanese living room", "Salon japonais", "Japon tarzı salon", "Японская гостиная"],
+    "استوديو فارغ · ضوء طبيعي": ["Empty studio · natural light", "Studio vide · lumière naturelle", "Boş stüdyo · doğal ışık", "Пустая студия · дневной свет"],
+    "تُحمّل الخامات والإضاءة عند أول معاينة، نحو ٢ م.ب للاستوديو الفارغ وحتى ٢٫٧ م.ب للغرفة المفروشة.": ["Materials and lighting download on first use. About 2 MB for the empty studio and up to 2.7 MB for a furnished room.", "Les matériaux et l’éclairage se chargent à la première visite. Comptez environ 2 Mo pour le studio vide et jusqu’à 2,7 Mo pour une pièce meublée.", "Malzemeler ve aydınlatma ilk açılışta indirilir. Boş stüdyo yaklaşık 2 MB, mobilyalı oda en fazla 2,7 MB kullanır.", "Материалы и освещение загружаются при первом просмотре. Около 2 МБ для пустой студии и до 2,7 МБ для меблированной комнаты."],
+    "ضبط المنظور": ["Fit view", "Cadrer la vue", "Görünümü sığdır", "Вместить в кадр"],
+    "تحريك الكنبة": ["Move sofa", "Déplacer le canapé", "Kanepeyi taşı", "Переместить диван"],
+    "إغلاق الكاميرا": ["Close camera", "Fermer la caméra", "Kamerayı kapat", "Закрыть камеру"],
+    "أدوات العرض": ["Viewing tools", "Outils de visualisation", "Görüntüleme araçları", "Инструменты просмотра"],
+    "يُفتح الملف على جهازك.": ["The file opens on your device.", "Le fichier s’ouvre sur votre appareil.", "Dosya cihazınızda açılır.", "Файл открывается на вашем устройстве."],
+    "عرض في غرفتي": ["View in my room", "Voir chez moi", "Odamda görüntüle", "Посмотреть в моей комнате"],
+    "معاينة بالكاميرا": ["Camera preview", "Aperçu avec la caméra", "Kamera önizlemesi", "Просмотр через камеру"],
+    "فتح العرض في متصفح الهاتف": ["Open in your phone browser", "Ouvrir dans le navigateur du téléphone", "Telefon tarayıcısında aç", "Открыть в браузере телефона"],
+    "تقريب المجسّم": ["Zoom in on model", "Rapprocher le modèle", "Modeli yakınlaştır", "Приблизить модель"],
+    "إبعاد المجسّم": ["Zoom out from model", "Éloigner le modèle", "Modeli uzaklaştır", "Отдалить модель"],
+    "أبعاد المجسّم": ["Model dimensions", "Dimensions du modèle", "Model ölçüleri", "Размеры модели"],
+    "العرض": ["Width", "Largeur", "Genişlik", "Ширина"],
+    "العمق": ["Depth", "Profondeur", "Derinlik", "Глубина"],
+    "الارتفاع": ["Height", "Hauteur", "Yükseklik", "Высота"],
+    "إضاءة المعاينة": ["Preview lighting", "Éclairage de l’aperçu", "Önizleme aydınlatması", "Освещение при просмотре"],
+    "استوديو ناعم": ["Soft studio", "Studio doux", "Yumuşak stüdyo ışığı", "Мягкий студийный свет"],
+    "نهار مشرق": ["Bright daylight", "Lumière du jour", "Parlak gün ışığı", "Яркий дневной свет"],
+    "مساء هادئ": ["Quiet evening", "Soirée douce", "Sakin akşam", "Вечерний свет"],
+    "تعديل لون خامة المجسّم": ["Edit material colour", "Modifier la couleur du matériau", "Malzeme rengini düzenle", "Изменить цвет материала"],
+    "الخامة": ["Material", "Matériau", "Malzeme", "Материал"],
+    "اللون": ["Colour", "Couleur", "Renk", "Цвет"],
+    "تطبيق اللون": ["Apply colour", "Appliquer la couleur", "Rengi uygula", "Применить цвет"],
+    "تنزيل التصميم المعدّل": ["Download edited design", "Télécharger le modèle modifié", "Düzenlenen tasarımı indir", "Скачать изменённую модель"],
+    "إعادة ضبط المنظور": ["Reset view", "Réinitialiser la vue", "Görünümü sıfırla", "Сбросить вид"],
+    "سطح التثبيت": ["Placement surface", "Surface de placement", "Yerleştirme yüzeyi", "Поверхность размещения"],
+    "الأرضية": ["Floor", "Sol", "Zemin", "Пол"],
+    "الجدار": ["Wall", "Mur", "Duvar", "Стена"],
+    "إخراج صورة واقعية بالورشة": ["Render in the workshop", "Générer un rendu en atelier", "Atölyede gerçekçi görsel oluştur", "Создать реалистичный рендер в мастерской"],
+    "عرض لقطة": ["View snapshot", "Afficher un instantané", "Anlık görüntüyü göster", "Посмотреть снимок"],
+    "تصوير دورة": ["Record an orbit", "Filmer une rotation", "Dönüş videosu çek", "Записать облёт"],
+    "نماذج الاستوديو": ["Studio samples", "Modèles du studio", "Stüdyo örnekleri", "Образцы студии"],
+    "كنبة كتان بضوء النهار": ["Linen sofa in daylight", "Canapé en lin à la lumière du jour", "Gün ışığında keten kanepe", "Льняной диван при дневном свете"],
+    "كنبة هلالية": ["Crescent sofa", "Canapé en croissant", "Hilal kanepe", "Полукруглый диван"],
+    "أدوات الاستوديو ومصادر الخامات": ["Studio tools and material sources", "Outils du studio et sources des matériaux", "Stüdyo araçları ve malzeme kaynakları", "Инструменты студии и источники материалов"],
+    "model-viewer · العرض باللمس والواقع المعزز": ["model-viewer · touch controls and AR", "model-viewer · commandes tactiles et RA", "model-viewer · dokunmatik kontrol ve AR", "model-viewer · сенсорное управление и AR"],
+    "Blender Cycles · إخراج صور الغرف": ["Blender Cycles · room rendering", "Blender Cycles · rendu des pièces", "Blender Cycles · oda görselleştirmesi", "Blender Cycles · рендер комнат"],
+    "glTF · ملفات الغرف والأثاث بصيغة GLB": ["glTF · GLB room and furniture models", "glTF · pièces et meubles au format GLB", "glTF · GLB oda ve mobilya modelleri", "glTF · модели комнат и мебели в GLB"],
+    "CadQuery · هندسة قطع ARC 01 للتصنيع": ["CadQuery · ARC 01 fabrication geometry", "CadQuery · géométrie de fabrication ARC 01", "CadQuery · ARC 01 imalat geometrisi", "CadQuery · геометрия деталей ARC 01"],
+    "Poly Haven · خامات الأسطح": ["Poly Haven · surface textures", "Poly Haven · textures de surface", "Poly Haven · yüzey dokuları", "Poly Haven · текстуры поверхностей"],
+    "صور وفيديو التصميم": ["Design images and video", "Images et vidéos du modèle", "Tasarım görselleri ve videosu", "Изображения и видео модели"],
+    "تكبير صورة التصميم": ["Enlarge design image", "Agrandir l’image du modèle", "Tasarım görselini büyüt", "Увеличить изображение модели"],
+    "صورة التصميم": ["Design image", "Image du modèle", "Tasarım görseli", "Изображение модели"],
+    "فيديو التصميم": ["Design video", "Vidéo du modèle", "Tasarım videosu", "Видео модели"],
+    "تكبير": ["Zoom in", "Agrandir", "Yakınlaştır", "Увеличить"],
+    "إغلاق": ["Close", "Fermer", "Kapat", "Закрыть"],
+    "صورة التصميم المكبّرة": ["Enlarged design image", "Image agrandie du modèle", "Büyütülmüş tasarım görseli", "Увеличенное изображение модели"],
+    "جارٍ استلام تصميم الغرفة…": ["Receiving the room design…", "Réception du modèle…", "Oda tasarımı alınıyor…", "Получение модели комнаты…"],
+    "تفاصيل المجسّم تتجاوز حدود المعاينة على الجهاز. خفّض دقة المجسّم أو الخامات ثم أعد التصدير.": ["This model is too detailed for this device. Reduce the mesh or texture resolution and export it again.", "Ce modèle est trop détaillé pour cet appareil. Réduisez la résolution du maillage ou des textures et exportez-le à nouveau.", "Bu model cihaz için fazla ayrıntılı. Ağ veya doku çözünürlüğünü düşürüp yeniden dışa aktarın.", "Слишком сложная модель для этого устройства. Уменьшите плотность сетки или разрешение текстур и повторите экспорт."],
+    "تعذّر التحقق من صورة خامة مضمّنة. صدّر الخامات بصيغة PNG أو JPEG.": ["An embedded texture could not be verified. Export textures as PNG or JPEG.", "Impossible de vérifier une texture intégrée. Exportez les textures en PNG ou JPEG.", "Gömülü doku doğrulanamadı. Dokuları PNG veya JPEG olarak dışa aktarın.", "Не удалось проверить встроенную текстуру. Экспортируйте текстуры в PNG или JPEG."],
+    "الخامات أكبر من سعة المعاينة. خفّض دقة الصور ثم أعد تصدير المجسّم.": ["The textures exceed the preview limit. Reduce image resolution and export again.", "Les textures dépassent la capacité de l’aperçu. Réduisez leur résolution et exportez à nouveau.", "Dokular önizleme sınırını aşıyor. Çözünürlüğü düşürüp tekrar dışa aktarın.", "Текстуры слишком велики. Уменьшите разрешение и повторите экспорт."],
+    "اختر ملف GLB بحجم يصل إلى 64 ميغابايت.": ["Choose a GLB file up to 64 MB.", "Choisissez un fichier GLB de 64 Mo maximum.", "Boyutu en fazla 64 MB olan bir GLB dosyası seçin.", "Выберите GLB-файл размером до 64 МБ."],
+    "تعذّرت قراءة بنية الملف. صدّر المجسّم بصيغة GLB 2.0.": ["Could not read this file. Export the model as GLB 2.0.", "Impossible de lire ce fichier. Exportez le modèle en GLB 2.0.", "Dosya okunamadı. Modeli GLB 2.0 olarak dışa aktarın.", "Не удалось прочитать файл. Экспортируйте модель в GLB 2.0."],
+    "الملف تالف. أعد تصدير المجسّم.": ["The file is damaged. Export the model again.", "Le fichier est endommagé. Exportez à nouveau le modèle.", "Dosya bozuk. Modeli yeniden dışa aktarın.", "Файл повреждён. Повторите экспорт модели."],
+    "لم يُعثر على مجسّم ثلاثي الأبعاد داخل الملف.": ["No 3D model was found in this file.", "Ce fichier ne contient aucun modèle 3D.", "Dosyada 3B model bulunamadı.", "В файле нет 3D-модели."],
+    "يحتاج هذا الملف إلى موارد منفصلة. ضمّن الصور والخامات عند تصدير GLB.": ["This file uses external assets. Embed images and materials when exporting GLB.", "Ce fichier utilise des ressources externes. Intégrez les images et matériaux lors de l’export GLB.", "Dosya harici kaynak kullanıyor. GLB dışa aktarımında görsel ve malzemeleri dosyaya gömün.", "Файл ссылается на внешние ресурсы. При экспорте GLB встройте изображения и материалы."],
+    "وجّه الكاميرا نحو الجدار لوضع التصميم.": ["Point the camera at a wall to place the design.", "Dirigez la caméra vers un mur pour placer le modèle.", "Tasarımı yerleştirmek için kamerayı duvara yöneltin.", "Направьте камеру на стену, чтобы разместить модель."],
+    "وجّه الكاميرا نحو سطح مستوٍ لوضع المجسّم بحجم التصميم.": ["Point the camera at a flat surface to place the model at design size.", "Visez une surface plane pour placer le modèle à sa taille de conception.", "Modeli tasarım ölçüsünde yerleştirmek için kamerayı düz bir yüzeye yöneltin.", "Направьте камеру на плоскость, чтобы разместить модель в проектном размере."],
+    "يفتح مارك معاينة بالكاميرا مع وضع يدوي على الأجهزة التي لا تدعم تتبع الأسطح.": ["On devices without surface tracking, Mark opens a camera preview with manual placement.", "Sur les appareils sans suivi des surfaces, Mark permet de placer le modèle manuellement avec la caméra.", "Yüzey takibi olmayan cihazlarda Mark, kamerada elle yerleştirme sunar.", "На устройствах без отслеживания поверхностей Mark откроет камеру для ручного размещения."],
+    "الكاميرا غير متاحة في هذا المتصفح. يمكنك متابعة العرض ثلاثي الأبعاد.": ["Camera unavailable in this browser. You can still view the model in 3D.", "Caméra indisponible dans ce navigateur. Vous pouvez poursuivre en 3D.", "Bu tarayıcıda kamera kullanılamıyor. 3B görüntülemeye devam edebilirsiniz.", "Камера недоступна в этом браузере. Можно продолжить просмотр в 3D."],
+    "تعذّر تشغيل الفيديو في هذا المتصفح. يمكنك معاينة المجسّم والصورة.": ["This browser could not play the video. The model and image are available.", "Ce navigateur ne peut pas lire la vidéo. Le modèle et l’image restent disponibles.", "Bu tarayıcı videoyu oynatamadı. Modeli ve görseli inceleyebilirsiniz.", "Браузер не воспроизвёл видео. Модель и изображение доступны."],
+    "احتواء الصورة": ["Fit image", "Ajuster l’image", "Görseli sığdır", "Вписать изображение"],
+    " سم": [" cm", " cm", " cm", " см"],
+    "اسحب لتدوير المجسّم واستخدم إصبعين للتقريب.": ["Drag to rotate and pinch to zoom.", "Faites glisser pour pivoter et pincez pour zoomer.", "Döndürmek için sürükleyin, yakınlaştırmak için iki parmağınızı kullanın.", "Перетаскивайте для поворота, сводите и разводите пальцы для изменения масштаба."],
+    "جارٍ تجهيز المجسّم…": ["Preparing model…", "Préparation du modèle…", "Model hazırlanıyor…", "Подготовка модели…"],
+    "معاينة ": ["Preview of ", "Aperçu de ", "Önizleme · ", "Просмотр · "],
+    "كنبة الكتان · كتالوج ضوء النهار": ["Linen sofa · daylight catalogue", "Canapé en lin · catalogue lumière du jour", "Keten kanepe · gün ışığı kataloğu", "Льняной диван · каталог при дневном свете"],
+    "كنبة الاستوديو": ["Studio sofa", "Canapé du studio", "Stüdyo kanepesi", "Студийный диван"],
+    "تعذّر رسم المجسّم. تحقّق من دعم WebGL وخامات الملف ثم أعد فتحه.": ["Could not draw the model. Check WebGL support and file materials, then reopen it.", "Impossible d’afficher le modèle. Vérifiez WebGL et les matériaux, puis rouvrez le fichier.", "Model çizilemedi. WebGL desteğini ve malzemeleri kontrol edip yeniden açın.", "Не удалось отобразить модель. Проверьте поддержку WebGL и материалы, затем откройте файл снова."],
+    "تعذّر تتبع الأسطح. اضغط «عرض في غرفتي» لتجربة معاينة الكاميرا.": ["Surface tracking failed. Select “View in my room” to try the camera preview.", "Le suivi des surfaces a échoué. Choisissez « Voir chez moi » pour utiliser la caméra.", "Yüzey takibi başarısız. Kamera önizlemesi için “Odamda görüntüle” seçeneğini seçin.", "Не удалось отследить поверхность. Выберите «Посмотреть в моей комнате», чтобы открыть камеру."],
+    "تعذّر فتح نموذج الكنب.": ["Could not open the sample sofa.", "Impossible d’ouvrir le canapé de démonstration.", "Örnek kanepe açılamadı.", "Не удалось открыть образец дивана."],
+    "لا توجد معاينة تصنيع لهذه الأبعاد.": ["No fabrication preview exists for these dimensions.", "Aucun aperçu de fabrication pour ces dimensions.", "Bu ölçüler için imalat önizlemesi yok.", "Для этих размеров нет производственной модели для просмотра."],
+    "تعذّر فتح موديل ARC 01.": ["Could not open ARC 01.", "Impossible d’ouvrir ARC 01.", "ARC 01 açılamadı.", "Не удалось открыть ARC 01."],
+    "تعذّر تتبع الأسطح. اختر «عرض في غرفتي» لفتح معاينة الكاميرا.": ["Surface tracking failed. Select “View in my room” to open the camera.", "Le suivi a échoué. Choisissez « Voir chez moi » pour ouvrir la caméra.", "Yüzey takibi başarısız. Kamerayı açmak için “Odamda görüntüle” seçeneğini seçin.", "Не удалось отследить поверхность. Выберите «Посмотреть в моей комнате», чтобы открыть камеру."],
+    "تعذّر التقاط صورة المجسّم.": ["Could not capture the model image.", "Impossible de capturer l’image du modèle.", "Model görseli çekilemedi.", "Не удалось сделать снимок модели."],
+    "تعذّر فتح النموذج. حاول مجددًا أو اختر ملفًا من جهازك.": ["Could not open the model. Try again or choose a local file.", "Impossible d’ouvrir le modèle. Réessayez ou choisissez un fichier local.", "Model açılamadı. Yeniden deneyin veya cihazdan dosya seçin.", "Не удалось открыть модель. Повторите попытку или выберите файл на устройстве."],
+    "جارٍ فتح مرفق مارك شات…": ["Opening Mark Chat attachment…", "Ouverture de la pièce jointe Mark Chat…", "Mark Chat eki açılıyor…", "Открытие вложения Mark Chat…"],
+    "جارٍ فتح مجسّم مارك CAD…": ["Opening Mark CAD model…", "Ouverture du modèle Mark CAD…", "Mark CAD modeli açılıyor…", "Открытие модели Mark CAD…"],
+    "جارٍ فتح نموذج الكاميرا…": ["Opening camera model…", "Ouverture du modèle de la caméra…", "Kamera modeli açılıyor…", "Открытие модели с камеры…"],
+    "افتح معاينة التصميم من رابط الغرفة.": ["Open the design preview from the room link.", "Ouvrez l’aperçu du modèle depuis le lien de la pièce.", "Tasarım önizlemesini oda bağlantısından açın.", "Откройте модель по ссылке комнаты."],
+    "أُلغي تصوير الدورة.": ["Orbit recording cancelled.", "Enregistrement de la rotation annulé.", "Dönüş kaydı iptal edildi.", "Запись облёта отменена."],
+    "إلغاء التصوير": ["Cancel recording", "Annuler l’enregistrement", "Kaydı iptal et", "Отменить запись"],
+    "جارٍ تصوير دورة حول التصميم…": ["Recording a model orbit…", "Enregistrement d’une rotation…", "Modelin dönüşü kaydediliyor…", "Запись облёта модели…"],
+    "تعذّر تسجيل الفيديو في هذا المتصفح.": ["This browser could not record video.", "Impossible d’enregistrer une vidéo dans ce navigateur.", "Bu tarayıcıda video kaydedilemedi.", "Не удалось записать видео в этом браузере."],
+    "الفيديو جاهز للتشغيل أسفل المعاينة.": ["Your video is ready below the preview.", "La vidéo est prête sous l’aperçu.", "Video, önizlemenin altında hazır.", "Видео доступно под окном просмотра."],
+    "تعذّر إنشاء الفيديو. حاول مرة أخرى.": ["Could not create the video. Try again.", "Impossible de créer la vidéo. Réessayez.", "Video oluşturulamadı. Yeniden deneyin.", "Не удалось создать видео. Повторите попытку."],
+    "تعذّر تصوير الدورة على هذا الجهاز. يمكنك عرض لقطة ثابتة.": ["Could not record an orbit on this device. You can take a snapshot.", "Cet appareil ne peut pas filmer la rotation. Vous pouvez prendre une photo.", "Bu cihazda dönüş kaydedilemedi. Anlık görüntü çekebilirsiniz.", "Не удалось записать облёт на этом устройстве. Можно сделать снимок."],
+    "تنزيل الغرفة GLB · ": ["Download room GLB · ", "Télécharger la pièce GLB · ", "Odayı GLB olarak indir · ", "Скачать комнату в GLB · "],
+    " بايت": [" bytes", " octets", " bayt", " байт"],
+    "جارٍ الحفظ…": ["Saving…", "Enregistrement…", "Kaydediliyor…", "Сохранение…"],
+    "جارٍ الحفظ · ": ["Saving · ", "Enregistrement · ", "Kaydediliyor · ", "Сохранение · "],
+    "٪": ["%", " %", "%", " %"],
+    "حُفظ الملف في ": ["File saved to ", "Fichier enregistré dans ", "Kaydedildi · ", "Файл сохранён · "],
+    "اختر مكان الحفظ في الهاتف.": ["Choose where to save on your phone.", "Choisissez un emplacement sur votre téléphone.", "Telefonda kayıt konumunu seçin.", "Выберите место сохранения на телефоне."],
+    "أُرسل الملف إلى تنزيلات المتصفح.": ["File sent to browser downloads.", "Fichier envoyé aux téléchargements du navigateur.", "Dosya tarayıcı indirmelerine gönderildi.", "Файл передан в загрузки браузера."],
+    "حجم الملف يتجاوز حد هذه النسخة. افتح المعرض في المتصفح لتنزيله.": ["This version cannot save a file this large. Open the showroom in your browser to download it.", "Ce fichier dépasse la limite de cette version. Ouvrez le salon dans votre navigateur pour le télécharger.", "Dosya bu sürümün sınırını aşıyor. İndirmek için sergi odasını tarayıcıda açın.", "Файл превышает лимит этой версии. Откройте комнату в браузере, чтобы скачать его."],
+    "تعذّر حفظ الغرفة. أعد المحاولة.": ["Could not save the room. Try again.", "Impossible d’enregistrer la pièce. Réessayez.", "Oda kaydedilemedi. Yeniden deneyin.", "Не удалось сохранить комнату. Повторите попытку."],
+    "التقاط صورة تصميمي": ["Take a photo of my design", "Prendre une photo de mon modèle", "Tasarımımın fotoğrafını çek", "Сделать снимок моей модели"],
+    "تصوير جولة قصيرة": ["Record a short tour", "Filmer une courte visite", "Kısa tur kaydet", "Записать короткий обзор"],
+    "تنزيل اللقطة": ["Download snapshot", "Télécharger la capture", "Görüntüyü indir", "Скачать снимок"],
+    "جارٍ التقاط الصورة…": ["Taking photo…", "Prise de vue…", "Fotoğraf çekiliyor…", "Создание снимка…"],
+    "جارٍ تصوير الغرفة…": ["Recording room…", "Enregistrement de la pièce…", "Oda kaydediliyor…", "Запись комнаты…"],
+    "جولة تصميمي في الغرفة": ["Tour of my design in the room", "Visite de mon modèle dans la pièce", "Tasarımımın oda içinde turu", "Обзор моей модели в комнате"],
+    "لقطة التصميم الحالي في غرفة العرض": ["Snapshot of the current design in the showroom", "Capture du modèle actuel dans le salon", "Sergi odasındaki güncel tasarımın görseli", "Снимок текущей модели в выставочной комнате"],
+    "تنزيل فيديو الغرفة": ["Download room video", "Télécharger la vidéo", "Oda videosunu indir", "Скачать видео комнаты"],
+    "تنزيل صورة الغرفة": ["Download room photo", "Télécharger la photo", "Oda fotoğrafını indir", "Скачать фото комнаты"],
+    "الفيديو جاهز.": ["Video ready.", "Vidéo prête.", "Video hazır.", "Видео готово."],
+    "الصورة جاهزة.": ["Photo ready.", "Photo prête.", "Fotoğraf hazır.", "Снимок готов."],
+    "أُلغي التصوير.": ["Capture cancelled.", "Capture annulée.", "Çekim iptal edildi.", "Съёмка отменена."],
+    "تعذّر التقاط المشهد. أعد المحاولة.": ["Could not capture the scene. Try again.", "Impossible de capturer la scène. Réessayez.", "Sahne çekilemedi. Yeniden deneyin.", "Не удалось снять сцену. Повторите попытку."],
+    "تعذّر تنزيل اللقطة. أعد المحاولة.": ["Could not download the capture. Try again.", "Impossible de télécharger la capture. Réessayez.", "Görüntü indirilemedi. Yeniden deneyin.", "Не удалось скачать снимок. Повторите попытку."],
+    "العودة إلى المجسّم": ["Back to model", "Retour au modèle", "Modele dön", "Вернуться к модели"],
+    "كتالوج · ": ["Catalogue · ", "Catalogue · ", "Katalog · ", "Каталог · "],
+    "تعذّر تحميل صورة الكتالوج.": ["Could not load the catalogue photo.", "Impossible de charger la photo du catalogue.", "Katalog fotoğrafı yüklenemedi.", "Не удалось загрузить фото из каталога."],
+    "إنهاء ملء الشاشة": ["Exit full screen", "Quitter le plein écran", "Tam ekrandan çık", "Выйти из полноэкранного режима"],
+    "جارٍ تجهيز غرفة العرض…": ["Preparing showroom…", "Préparation du salon…", "Sergi odası hazırlanıyor…", "Подготовка комнаты…"],
+    "تعذّر عرض الغرفة. اختر الغرفة مرة أخرى.": ["Could not display the room. Select it again.", "Impossible d’afficher la pièce. Sélectionnez-la à nouveau.", "Oda görüntülenemedi. Tekrar seçin.", "Не удалось отобразить комнату. Выберите её снова."],
+    "تعذّر تجهيز الغرفة لهذا المجسّم. أعد المحاولة.": ["Could not prepare this room for the model. Try again.", "Impossible de préparer cette pièce pour ce modèle. Réessayez.", "Oda model için hazırlanamadı. Yeniden deneyin.", "Не удалось подготовить комнату для модели. Повторите попытку."],
+    "جارٍ طلب إذن الكاميرا…": ["Requesting camera permission…", "Demande d’accès à la caméra…", "Kamera izni isteniyor…", "Запрос доступа к камере…"],
+    "هذه معاينة بالكاميرا. ضع الكنبة يدويًا، والمقاس على الشاشة تقريبي ويتغيّر مع زاوية الهاتف.": ["Camera preview with manual placement. The on-screen size is approximate and changes with your phone’s angle.", "Aperçu caméra avec placement manuel. La taille à l’écran est approximative et varie avec l’angle du téléphone.", "Kamerada elle yerleştirme. Ekrandaki ölçü yaklaşık olup telefonun açısına göre değişir.", "Ручное размещение в камере. Размер на экране приблизительный и зависит от угла телефона."],
+    "توقفت الكاميرا. اضغط «عرض في غرفتي» لفتحها مجددًا.": ["Camera stopped. Select “View in my room” to reopen it.", "Caméra arrêtée. Choisissez « Voir chez moi » pour la rouvrir.", "Kamera durdu. Yeniden açmak için “Odamda görüntüle” seçeneğini seçin.", "Камера остановлена. Выберите «Посмотреть в моей комнате», чтобы открыть её снова."],
+    "اسمح للكاميرا من إعدادات التطبيق أو المتصفح ثم أعد المحاولة.": ["Allow camera access in app or browser settings, then try again.", "Autorisez la caméra dans les réglages de l’application ou du navigateur, puis réessayez.", "Uygulama veya tarayıcı ayarlarından kameraya izin verip yeniden deneyin.", "Разрешите доступ к камере в настройках приложения или браузера и повторите попытку."],
+    "تعذّر تشغيل الكاميرا. يمكنك الاستمرار في عرض 3D.": ["Could not start the camera. You can continue in 3D.", "Impossible de démarrer la caméra. Vous pouvez poursuivre en 3D.", "Kamera başlatılamadı. 3B görünüme devam edebilirsiniz.", "Не удалось включить камеру. Можно продолжить в 3D."],
+    "اسحب الكنبة إلى المكان المناسب على الصورة.": ["Drag the sofa into place on the image.", "Faites glisser le canapé à l’endroit voulu sur l’image.", "Kanepeyi görselde istediğiniz yere sürükleyin.", "Перетащите диван в нужное место на изображении."],
+    "اسحب لتدوير الكنبة، واستخدم إصبعين للتقريب والإبعاد.": ["Drag to rotate the sofa and pinch to zoom.", "Faites glisser le canapé pour le pivoter et pincez pour zoomer.", "Kanepeyi sürükleyerek döndürün, iki parmakla yakınlaştırıp uzaklaştırın.", "Перетаскивайте диван для поворота, сводите и разводите пальцы для изменения масштаба."],
+    "تعذّر حفظ الخامة في المجسّم. أعد المحاولة.": ["Could not save the material in the model. Try again.", "Impossible d’enregistrer le matériau du modèle. Réessayez.", "Malzeme modele kaydedilemedi. Yeniden deneyin.", "Не удалось сохранить материал в модели. Повторите попытку."],
+    "خامة ": ["Material ", "Matériau ", "Malzeme ", "Материал "],
+    "لإخراج صورة بخامات المجسّم وإضاءة نافذة، افتح الملف في ورشة مارك المحلية المزودة بـ Blender.": ["For a render with the model materials and window light, open the file in your local Mark workshop with Blender.", "Pour un rendu avec les matériaux du modèle et un éclairage de fenêtre, ouvrez le fichier dans l’atelier Mark local équipé de Blender.", "Model malzemeleri ve pencere ışığıyla görsel almak için dosyayı Blender yüklü yerel Mark atölyesinde açın.", "Чтобы получить рендер с материалами модели и светом из окна, откройте файл в локальной мастерской Mark с Blender."],
+    "يصنع Blender المحلي صورة 1920 × 1080 من المجسّم وخاماته.": ["Local Blender renders a 1920 × 1080 image from the model and its materials.", "Blender génère localement une image de 1920 × 1080 avec les matériaux du modèle.", "Yerel Blender, model ve malzemelerinden 1920 × 1080 görsel oluşturur.", "Локальный Blender создаёт изображение 1920 × 1080 с материалами модели."],
+    "جارٍ إعداد الخامات والإضاءة وتصـيير الصورة في الورشة…": ["Preparing materials and lighting, then rendering in the workshop…", "Préparation des matériaux, de la lumière et du rendu en atelier…", "Atölyede malzemeler, ışık ve görsel hazırlanıyor…", "Подготовка материалов, света и рендера в мастерской…"],
+    "تعذّر إخراج الصورة في الورشة.": ["Could not render the workshop image.", "Impossible de générer le rendu en atelier.", "Atölye görseli oluşturulamadı.", "Не удалось создать рендер в мастерской."],
+    "تعذّرت قراءة صورة الورشة.": ["Could not read the workshop image.", "Impossible de lire l’image de l’atelier.", "Atölye görseli okunamadı.", "Не удалось прочитать изображение мастерской."],
+    "صورة الورشة جاهزة. انقر عليها لتكبيرها.": ["Workshop image ready. Select it to enlarge.", "Le rendu est prêt. Cliquez dessus pour l’agrandir.", "Atölye görseli hazır. Büyütmek için dokunun.", "Рендер готов. Нажмите на него для увеличения."],
+    "انتهت مهلة التصيير في الورشة.": ["The workshop render timed out.", "Le délai du rendu en atelier a été dépassé.", "Atölye görseli için süre doldu.", "Время ожидания рендера истекло."],
+    "الهيكل": ["Frame", "Ossature", "İskelet", "Каркас"],
+    "دعم المقعد": ["Seat support", "Support d’assise", "Oturum desteği", "Опора сиденья"],
+    "الإسفنج": ["Foam", "Mousse", "Sünger", "Наполнитель"],
+    "التنجيد": ["Upholstery", "Garnissage", "Döşeme", "Обивка"],
+    "التجميع والفحص": ["Assembly and inspection", "Assemblage et contrôle", "Montaj ve kontrol", "Сборка и проверка"],
+    "تقدير وقت التصنيع وتكلفته · 5D": ["Manufacturing time and cost estimate · 5D", "Estimation du temps et du coût de fabrication · 5D", "İmalat süresi ve maliyet tahmini · 5D", "Оценка времени и стоимости изготовления · 5D"],
+    "أجر ساعة العمل": ["Hourly labour rate", "Tarif horaire", "Saatlik işçilik ücreti", "Стоимость часа работы"],
+    "العملة": ["Currency", "Devise", "Para birimi", "Валюта"],
+    "ساعات العمل": ["Labour hours", "Heures de travail", "Çalışma saati", "Часы работы"],
+    "تكلفة المواد": ["Material cost", "Coût des matériaux", "Malzeme maliyeti", "Стоимость материалов"],
+    "راجع القيم. استخدم أرقامًا موجبة أو صفرًا.": ["Check the values. Use positive numbers or zero.", "Vérifiez les valeurs. Saisissez des nombres positifs ou zéro.", "Değerleri kontrol edin. Pozitif sayı veya sıfır girin.", "Проверьте значения. Введите положительные числа или ноль."],
+    "أدخل وقت ومواد المراحل المطلوبة لحساب التقدير.": ["Enter time and materials for the stages you want to estimate.", "Indiquez le temps et les matériaux des étapes à estimer.", "Hesaplanacak aşamaların süresini ve malzeme maliyetini girin.", "Введите время и стоимость материалов для нужных этапов."],
+    "أكمل أجر الساعة وساعات ومواد كل مرحلة اخترتها. يمكنك إدخال صفر.": ["Complete the hourly rate, hours and materials for each selected stage. Zero is accepted.", "Indiquez le tarif horaire, les heures et les matériaux de chaque étape choisie. Zéro est accepté.", "Seçilen aşamalar için saat ücretini, süreyi ve malzeme maliyetini doldurun. Sıfır girebilirsiniz.", "Введите часовую ставку, время и материалы каждого выбранного этапа. Можно указать ноль."],
+    "للمراحل المدخلة (": ["Selected stages (", "Étapes saisies (", "Girilen aşamalar (", "Этапы ("],
+    " من ٥) · ": [" of 5) · ", " sur 5) · ", " / 5) · ", " из 5) · "],
+    " ساعة · مواد ": [" hours · materials ", " h · matériaux ", " saat · malzeme ", " ч · материалы "],
+    " · أجور ": [" · labour ", " · main-d’œuvre ", " · işçilik ", " · работа "],
+    " · المجموع ": [" · total ", " · total ", " · toplam ", " · итого "],
+    "تكبير العرض +": ["Zoom in +", "Agrandir +", "Yakınlaştır +", "Приблизить +"],
+    "تصغير العرض −": ["Zoom out −", "Réduire −", "Uzaklaştır −", "Отдалить −"],
+  };
+  const column=locales.indexOf(locale);
+  const t=source=>column<0?source:dictionary[source]?.[column]??source;
+  window.MarkPreviewI18n=Object.freeze({locale,t});
+  if(column<0)return;
+  const walk=document.createTreeWalker(document.documentElement,NodeFilter.SHOW_TEXT);
+  while(walk.nextNode()){
+    const node=walk.currentNode,original=node.nodeValue,trimmed=original.trim();
+    if(Object.hasOwn(dictionary,trimmed))node.nodeValue=original.replace(trimmed,t(trimmed));
+  }
+  for(const el of document.querySelectorAll('[aria-label],[alt],[title]')){
+    for(const key of ['aria-label','alt','title']){
+      const value=el.getAttribute(key);
+      if(value&&Object.hasOwn(dictionary,value))el.setAttribute(key,t(value));
+    }
+  }
+  // Keep an explicit standalone locale when browsing the built-in examples.
+  for(const link of document.querySelectorAll('a[href^="?example="],#arc-browser')){
+    const href=new URL(link.href);href.searchParams.set('lang',locale);link.href=href.href;
+  }
+})();

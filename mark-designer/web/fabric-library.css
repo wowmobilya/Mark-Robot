@@ -1,0 +1,8 @@
+#model-fabrics{margin-block:.6rem;min-width:0}
+#model-fabrics label{display:grid;gap:.3rem;margin:.55rem 0}
+#model-fabrics output{display:block;font-size:.9rem;margin-block:.3rem}
+#model-fabrics .fabric-choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,5.3rem),1fr));gap:.4rem;max-height:18rem;overflow:auto;overscroll-behavior:contain;margin-block:.65rem;padding:.2rem}
+.fabric-choices button{display:grid;grid-template-rows:3rem auto;align-content:start;gap:.25rem;padding:.24rem;border:1px solid var(--border);border-radius:.55rem;min-width:0}
+.fabric-choices button[aria-pressed=true]{outline:2px solid var(--accent);outline-offset:-2px}
+.fabric-choices img{width:100%;height:3rem;object-fit:cover;border-radius:.3rem}
+.fabric-choices span{font-size:.79rem;line-height:1.25;overflow-wrap:anywhere}

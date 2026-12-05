@@ -3971,6 +3971,7 @@ test('owner downloads the furnished CAD showroom at its exact size; Android uses
   await btn(p,'panel').first().click();await chooseView(p,'photo3d');await btn(p,'roomAR').click();
   const frame=p.frameLocator('.cad-room-viewer iframe');
   await frame.locator('#tools:not([hidden])').waitFor();
+  await frame.locator('#scene-options summary').click();
   await frame.locator('#showroom').selectOption('nordic');
   const download=frame.locator('#showroom-download:visible');
   await download.waitFor({timeout:45000});
@@ -3988,7 +3989,7 @@ test('owner downloads the furnished CAD showroom at its exact size; Android uses
     const request=JSON.parse(message);window.savedRoom={name:request.name,size:atob(request.bytes).length};
     this.onmessage({data:JSON.stringify({requestId:request.requestId,ok:true,path:'Download/Mark Robot/Models/Mark Showrooms/'+request.name})});
   }};});
-  await download.tap();await frame.locator('#showroom-dialog output').filter({hasText:'Download/Mark Robot'}).waitFor();
+  await download.tap();await frame.locator('#showroom-actions output').filter({hasText:'Download/Mark Robot'}).waitFor();
   assert.deepEqual(await p.evaluate(()=>window.savedRoom),{name:'Mark-nordic.glb',size:room.size});
   await p.goto('https://cad.invalid/mark-designer/web/model-preview.html?source=cad&mode=room&guest=1&show=export');
   await p.locator('#showroom-dialog').waitFor({state:'attached'});
@@ -4041,9 +4042,10 @@ test('measurement and view controls form distinct tool families with localized a
 });
 
 async function serveArc01(p){
-  await p.route('https://cad.invalid/cad-arc01.mjs*',route=>route.fulfill({path:path.join(root,'cad-arc01.mjs'),contentType:'text/javascript'}));
-  await p.route('https://cad.invalid/cad-arc01-project.mjs*',route=>route.fulfill({path:path.join(root,'cad-arc01-project.mjs'),contentType:'text/javascript'}));
-  await p.route('https://cad.invalid/cad-arc01-sizes.mjs*',route=>route.fulfill({path:path.join(root,'cad-arc01-sizes.mjs'),contentType:'text/javascript'}));
+  for(const file of ['cad-arc01.mjs','cad-arc01-project.mjs','cad-arc01-sizes.mjs','cad-arc01-editor-i18n.mjs','cad-arc01-route-i18n.mjs']){
+    await p.route('https://cad.invalid/'+file+'*',route=>route.fulfill({path:path.join(root,file),contentType:'text/javascript'}));
+  }
+  await p.route('https://cad.invalid/modules/cad/sofa-*.mjs*',route=>route.fulfill({path:path.join(root,new URL(route.request().url()).pathname.slice(1)),contentType:'text/javascript'}));
   await p.route('**/model-viewer-4.4.0/model-viewer.min.js',route=>route.fulfill({path:path.join(root,'mark-designer/web/vendor/model-viewer-4.4.0/model-viewer.min.js'),contentType:'text/javascript'}));
   await p.route('https://cad.invalid/workshop-models/MUATAZ-ARC-01/**',route=>{
     const name=new URL(route.request().url()).pathname.slice(1);
@@ -4069,11 +4071,18 @@ test('ARC-01 opens from the phone seating editor and returns to the same draft',
   await width.fill('2370');
   const picker=original.locator('[data-seating-family]');
   await picker.selectOption('arc01');
-  const arc=p.locator('dialog.cad-arc01-dialog[open]');
+  const arc=p.locator('section[data-arc-workspace]');
   const dimension=arc.locator('[data-arc-dimension=width]');
   await dimension.waitFor({timeout:45000});
   assert.equal(await dimension.inputValue(),'2700');
-  await arc.locator('header button').click();
+  assert.equal(await p.locator('dialog:modal').count(),0);
+  assert.equal(await original.count(),0);
+  await dimension.fill('2750');
+  p.once('dialog',message=>message.dismiss());
+  await arc.locator('[data-arc-back]').click();
+  assert.equal(await dimension.inputValue(),'2750');
+  p.once('dialog',message=>message.accept());
+  await dimension.press('Escape');
   await arc.waitFor({state:'hidden'});
   assert.equal(await width.inputValue(),'2370');
   assert.equal(await picker.inputValue(),'sofaAssembly');
@@ -4086,7 +4095,7 @@ test('ARC-01 retries the model and keeps the stage chosen during a failed load',
   await p.route('**/muataz-arc-01-project.glb',r=>++requests===1?r.fulfill({status:503}):r.fallback());
   await p.locator('[data-cad-category=sofa]').tap();
   await btn(p,'arc01Model').tap();
-  const dialog=p.locator('dialog.cad-arc01-dialog[open]');
+  const dialog=p.locator('section[data-arc-workspace]');
   const retry=dialog.getByRole('button',{name:'إعادة تحميل المجسّم'});
   await retry.waitFor();
   await dialog.locator('button[data-arc-stage="04_foam"]').tap();
@@ -4106,13 +4115,19 @@ test('ARC-01 presents the actual package stages and workshop checks on the phone
   await serveArc01(p);
   await p.locator('[data-cad-category=sofa]').tap();
   await btn(p,'arc01Model').tap();
-  const dialog=p.locator('dialog.cad-arc01-dialog[open]');
+  const dialog=p.locator('section[data-arc-workspace]');
   await dialog.waitFor();
+  assert.equal(await p.locator('dialog:modal').count(),0);
+  assert.equal(await p.locator('.cad-category-page:visible').count(),0);
   assert.match(await dialog.innerText(),/2700 × 1020 × 780 mm/);
   const picker=dialog.locator('button[data-arc-stage]');
   const editor=dialog.locator('[data-arc-editor]');
   const viewer3d=editor.locator('model-viewer');
   await viewer3d.waitFor({timeout:45000});
+  const arcTools=editor.locator('.cad-arc-tool-pane'),topBox=await viewer3d.boundingBox();
+  await arcTools.evaluate(el=>{el.scrollTop=el.scrollHeight;});
+  assert.ok(await arcTools.evaluate(el=>el.scrollTop>150));assert.deepEqual(await viewer3d.boundingBox(),topBox);
+  await arcTools.evaluate(el=>{el.scrollTop=0;});
   const manifest=require('../workshop-models/MUATAZ-ARC-01/data/manifest.json');
   const routeSpec=require('../workshop-models/MUATAZ-ARC-01/data/manufacturing_route.json');
   assert.equal(await picker.count(),manifest.stages.length);
@@ -4166,7 +4181,7 @@ test('ARC-01 presents the actual package stages and workshop checks on the phone
   assert.equal(await editor.locator('[data-arc-part] option').count(),31);
   await p.waitForFunction(()=>document.querySelector('[data-arc-editor] model-viewer')?.loaded,null,{timeout:45000});
   const before=await editor.locator('model-viewer').evaluate(viewer=>viewer.getDimensions().x);
-  const production=editor.locator('details');
+  const production=editor.locator('details').filter({has:p.locator('[data-arc-production-preview]')});
   await production.locator('summary').click();
   const files=production.locator('[data-arc-production-download]');
   const widths=production.locator('[data-arc-production-width]');

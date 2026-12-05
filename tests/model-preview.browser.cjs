@@ -95,10 +95,11 @@ test("local GLB preview opens a chat file, measures it, changes lighting and cap
   assert.equal(await frame.locator("#filename").innerText(),"design.glb");
   await page.goto(host+entry+'?example=arc01');
   const logo = page.locator('.studio-brand img');
-  assert.equal(await logo.getAttribute('src'), './mark-robot-logo.svg');
+  assert.equal(await logo.getAttribute('src'), './mark-cad-studio.webp');
+  assert.equal(await page.locator('link[rel=icon]').getAttribute('href'),await logo.getAttribute('src'));
   await logo.evaluate(img => img.decode());
-  assert.deepEqual(fs.readFileSync(path.join(root,'mark-designer/web/mark-robot-logo.svg')),
-    fs.readFileSync(path.join(root,'assets/mark-robot-logo.svg')));
+  assert.deepEqual(fs.readFileSync(path.join(root,'mark-designer/web/mark-cad-studio.webp')),
+    fs.readFileSync(path.join(root,'assets/mark-section/cad.webp')));
   await page.waitForFunction(()=>document.querySelector('#filename').textContent==='MUATAZ ARC 01');
   const arc=page.locator('model-viewer');
   const bounds=await arc.evaluate(v=>{const {x,y,z}=v.getDimensions();return [x,y,z];});
@@ -108,6 +109,27 @@ test("local GLB preview opens a chat file, measures it, changes lighting and cap
   assert.match(await arc.getAttribute('ios-src'),/muataz-arc-01[.]usdz/);
   assert.equal(await arc.getAttribute('camera-controls'),'');
   assert.equal(await page.locator('#arc-controls').isVisible(),true);
+  async function openSceneOptions(context,selector='#studio-fullscreen'){
+    const target=context.locator(selector);
+    if(await target.isVisible())return;
+    await context.locator('#scene-options > summary').click();
+  }
+  await openSceneOptions(page);
+  const studioFull=page.locator('#studio-fullscreen');
+  await studioFull.click();
+  await page.waitForFunction(()=>['native','page'].includes(document.documentElement.dataset.studioFullscreen));
+  assert.equal(await studioFull.getAttribute('aria-pressed'),'true');
+  await openSceneOptions(page,'#frame');
+  await page.locator('#frame').click();
+  await openSceneOptions(page);
+  await studioFull.click();
+  await page.waitForFunction(()=>!document.documentElement.hasAttribute('data-studio-fullscreen'));
+  assert.equal(await studioFull.getAttribute('aria-pressed'),'false');
+  const menuFull=page.locator('#scene-expand');
+  await openSceneOptions(page,'#scene-expand');
+  await menuFull.click();
+  await page.waitForFunction(()=>document.documentElement.hasAttribute('data-studio-fullscreen'));
+  await studioFull.click();
   const fov=await arc.evaluate(v=>v.getFieldOfView());
   await page.locator('#arc-zoom-in').click();
   await page.waitForFunction(fov=>document.querySelector('model-viewer').getFieldOfView()<fov,fov);
@@ -117,6 +139,12 @@ test("local GLB preview opens a chat file, measures it, changes lighting and cap
     await video.waitFor({state:'visible'});
     assert.ok(await video.evaluate(v=>v.videoWidth>0&&v.srcObject.getVideoTracks().length===1));
     const stream=await video.evaluateHandle(v=>v.srcObject);
+    await openSceneOptions(page);
+    await studioFull.click();
+    assert.ok(await stream.evaluate(s=>s===document.querySelector('#room-camera').srcObject&&s.active));
+    await openSceneOptions(page);
+    await studioFull.click();
+    assert.ok(await stream.evaluate(s=>s===document.querySelector('#room-camera').srcObject&&s.active));
     await page.locator('#room-move').click();
     await arc.scrollIntoViewIfNeeded();
     const cdp=await page.context().newCDPSession(page);
@@ -178,13 +206,14 @@ test("local GLB preview opens a chat file, measures it, changes lighting and cap
   assert.equal(await estimate.locator("details").getAttribute("open"),null);
   assert.ok(await inputs.evaluateAll(nodes=>nodes.every(input=>input.value==="")));
   assert.match(await estimate.locator("output").textContent(),/أدخل وقت/);
+  await page.setViewportSize({width:390,height:844});
   await page.goto(host+entry+"?example=linen&room=nordic");
   await page.waitForFunction(()=>document.querySelector('#filename').textContent.includes('الكتان'));
   assert.match(await page.locator('#filename').textContent(),/الكتان/);
   assert.equal(await page.locator('#still').evaluate(img=>img.naturalWidth),1920);
   const dimensionsBefore = await page.locator('#width').textContent();
-  await page.locator('#showroom-dialog[open]').waitFor({timeout:10000}).catch(async err=>{throw Error(err.message+' '+JSON.stringify(await page.evaluate(()=>[document.querySelector('#showroom-feedback').textContent,document.querySelector('#showroom').value,document.querySelector('#stage model-viewer')?.loaded]))+' '+errors);});
-  for(const key of ['nordic','loft','coastal','gallery','library','japandi']){
+  await page.locator('#showroom-dialog:not([hidden])').waitFor({timeout:10000}).catch(async err=>{throw Error(err.message+' '+JSON.stringify(await page.evaluate(()=>[document.querySelector('#showroom-feedback').textContent,document.querySelector('#showroom').value,document.querySelector('#stage model-viewer')?.loaded]))+' '+errors);});
+  for(const key of ['nordic','loft','coastal','gallery','library','japandi','studio']){
     await page.waitForFunction(key => {
       const view=document.querySelector('#showroom-stage model-viewer');
       return document.querySelector('#showroom').value===key && view?.dataset.showroom===key && view.loaded;
@@ -197,12 +226,47 @@ test("local GLB preview opens a chat file, measures it, changes lighting and cap
     assert.ok(scene.scenes[scene.scene??0].nodes.length>=2);
     assert.ok(!scene.nodes.some(n=>n.name==='Reading chair'),'room must not add an extra chair');
     if(key==='gallery'){
+      assert.equal(await page.locator('dialog[open]').count(),0);
+      assert.equal(await page.locator('#showroom-dialog').evaluate(el=>el.tagName),'SECTION');
+      assert.equal(await page.locator('#stage').isHidden(),true);
+      // Exercise the in-page fullscreen path on a device without the native API.
+      await page.evaluate(()=>Object.defineProperty(document,'fullscreenEnabled',{value:false,configurable:true}));
+      const roomFull=page.locator('#showroom-fullscreen'),fit=page.locator('#showroom-fit');
+      await roomFull.click();
+      await page.waitForFunction(()=>document.documentElement.dataset.studioFullscreen==='page');
+      assert.equal(await roomFull.getAttribute('aria-pressed'),'true');
+      const view=page.locator('#showroom-stage model-viewer');
+      const original=await view.evaluate(v=>{v.jumpCameraToGoal();return v.getCameraOrbit().theta;});
+      await view.evaluate(v=>{v.cameraOrbit='112deg 60deg auto';v.jumpCameraToGoal();});
+      assert.ok(Math.abs(await view.evaluate(v=>v.getCameraOrbit().theta)-original)>.1);
+      await fit.click();
+      await page.waitForFunction(theta=>Math.abs(document.querySelector('#showroom-stage model-viewer').getCameraOrbit().theta-theta)<.04,original);
       await page.locator('#showroom-photo').click();
       await page.locator('#showroom-catalog img').evaluate(img=>img.decode());
       assert.ok(await page.locator('#showroom-catalog img').evaluate(img=>img.naturalWidth>=1000));
-      await page.locator('#showroom-photo').click();
+      assert.equal(await fit.isHidden(),true);
+      assert.equal(await roomFull.getAttribute('aria-pressed'),'true');
+      await page.keyboard.press('Escape');
+      await page.waitForFunction(()=>!document.documentElement.hasAttribute('data-studio-fullscreen'));
+      assert.equal(await page.locator('#showroom-dialog').isVisible(),true);
+      assert.equal(await page.locator('#showroom-catalog').isVisible(),true);
+      await roomFull.click();
+      await page.locator('#showroom-close').click();
+      await page.waitForFunction(()=>!document.documentElement.hasAttribute('data-studio-fullscreen'));
+      await openSceneOptions(page);
+      await studioFull.click();
+      await openSceneOptions(page,'#showroom');
+      await page.locator('#showroom').selectOption('gallery');
+      await page.locator('#showroom-dialog').waitFor({state:'visible'});
+      await page.locator('#showroom-close').click();
+      assert.equal(await studioFull.getAttribute('aria-pressed'),'true');
+      await openSceneOptions(page);
+      await studioFull.click();
+      await openSceneOptions(page,'#showroom');
+      await page.locator('#showroom').selectOption('gallery');
+      await page.locator('#showroom-dialog').waitFor({state:'visible'});
     }
-    if(key!=='japandi')await page.locator('#showroom-next').click();
+    if(key!=='studio')await page.locator('#showroom-next').click();
   }
   await page.locator('#showroom-close').click();
   assert.equal(await page.locator('#width').textContent(),dimensionsBefore);
@@ -240,6 +304,20 @@ test("local GLB preview opens a chat file, measures it, changes lighting and cap
   assert.equal(await cadStudio.locator('#filename').innerText(),'shop.glb');
   for(const id of ['launch','camera-fallback','pick-file','width','photo','record','workshop-render','model-colors','sample'])
     assert.equal(await cadStudio.locator('#'+id).isHidden(),true,id);
+  await openSceneOptions(cadStudio);
+  await cadStudio.locator('#studio-fullscreen').click();
+  assert.equal(await cadStudio.locator('#studio-fullscreen').getAttribute('aria-pressed'),'true');
+  for(const id of ['launch','width','photo','record','workshop-render','model-colors'])
+    assert.equal(await cadStudio.locator('#'+id).isHidden(),true,id+' in fullscreen guest');
+  await openSceneOptions(cadStudio);
+  await cadStudio.locator('#studio-fullscreen').click();
+  await openSceneOptions(cadStudio,'#showroom');
+  await cadStudio.locator('#showroom').selectOption('gallery');
+  await cadStudio.locator('#showroom-stage model-viewer').waitFor();
+  await cadStudio.locator('#showroom-fullscreen').click();
+  for(const id of ['showroom-photo','showroom-download','showroom-snapshot','showroom-film','showroom-save-capture'])
+    assert.equal(await cadStudio.locator('#'+id).isHidden(),true,id+' in fullscreen guest room');
+  await cadStudio.locator('#showroom-close').click();
   assert.equal(await cadStudio.locator('#stage model-viewer').getAttribute('ar'),null);
   assert.equal(await cadStudio.locator('#width').textContent(),'');
   assert.deepEqual(external,[]);assert.deepEqual(errors,[]);

@@ -1,3 +1,4 @@
+const tr=globalThis.MarkPreviewI18n?.t??(value=>value);
 // Capture the same model-viewer and camera the owner is using in the room dialog.
 const tick=()=>new Promise(requestAnimationFrame);
 const movieSupported=()=>typeof MediaRecorder==='function'&&typeof HTMLCanvasElement.prototype.captureStream==='function'&&typeof createImageBitmap==='function';
@@ -62,16 +63,16 @@ async function film(viewer,signal){
 }
 
 export function mountShowroomCapture(dialog,ownerView,save){
-  const stage=dialog.querySelector('#showroom-stage'),footer=dialog.querySelector('footer');
+  const stage=dialog.querySelector('#showroom-stage'),actions=document.getElementById('showroom-actions'),footer=actions?.querySelector('footer');
   if(!stage||!footer)return;
   const button=(id,label)=>{
     const item=document.createElement('button');item.type='button';item.id=id;item.textContent=label;item.hidden=true;footer.append(item);return item;
   };
-  const photo=button('showroom-snapshot','التقاط صورة تصميمي'),video=button('showroom-film','تصوير جولة قصيرة'),download=button('showroom-save-capture','تنزيل اللقطة');
+  const photo=button('showroom-snapshot',tr('التقاط صورة تصميمي')),video=button('showroom-film',tr('تصوير جولة قصيرة')),download=button('showroom-save-capture',tr('تنزيل اللقطة'));
   const status=document.createElement('output');status.setAttribute('role','status');footer.append(status);
-  const preview=document.createElement('div');preview.id='showroom-capture-preview';preview.hidden=true;dialog.append(preview);
+  const preview=document.createElement('div');preview.id='showroom-capture-preview';preview.hidden=true;actions.append(preview);
   let room,job,url='',file;
-  const visible=()=>room&&room.scene===stage.firstElementChild&&room.scene.loaded&&dialog.open&&!stage.hidden&&!document.hidden&&ownerView();
+  const visible=()=>room&&room.scene===stage.firstElementChild&&room.scene.loaded&&!dialog.hidden&&!stage.hidden&&!document.hidden&&ownerView();
   function clearMedia(){
     const old=preview.firstElementChild;if(old?.tagName==='VIDEO'){old.pause();old.removeAttribute('src');old.load();}
     preview.replaceChildren();preview.hidden=true;
@@ -79,11 +80,10 @@ export function mountShowroomCapture(dialog,ownerView,save){
   }
   function sync(){
     const show=Boolean(visible());photo.hidden=!show;video.hidden=!show||!movieSupported();
-    photo.disabled=Boolean(job);video.disabled=job?.type==='photo';video.textContent=job?.type==='video'?'إلغاء التصوير':'تصوير جولة قصيرة';
+    photo.disabled=Boolean(job);video.disabled=job?.type==='photo';video.textContent=job?.type==='video'?tr('إلغاء التصوير'):tr('تصوير جولة قصيرة');
     if(!show){job?.controller.abort();job=null;clearMedia();status.textContent='';}
   }
   function reset(){room=null;sync();}
-  dialog.addEventListener('close',reset);
   document.addEventListener('mark-showroom-clear',reset);
   document.addEventListener('mark-showroom-ready',event=>{
     reset();const scene=stage.firstElementChild;
@@ -99,7 +99,7 @@ export function mountShowroomCapture(dialog,ownerView,save){
     if(!event.isTrusted||!visible())return;
     if(job){if(type==='video'&&job.type==='video')job.controller.abort();return;}
     const active={type,controller:new AbortController()},scene=room.scene;
-    job=active;clearMedia();sync();status.textContent=type==='photo'?'جارٍ التقاط الصورة…':'جارٍ تصوير الغرفة…';
+    job=active;clearMedia();sync();status.textContent=type==='photo'?tr('جارٍ التقاط الصورة…'):tr('جارٍ تصوير الغرفة…');
     try{
       const blob=type==='photo'?await scene.toBlob({mimeType:'image/png'}):await film(scene,active.controller.signal);
       if(job!==active||active.controller.signal.aborted||!visible()||!blob?.size)return;
@@ -107,12 +107,12 @@ export function mountShowroomCapture(dialog,ownerView,save){
       file=new File([blob],room.name+'.'+extension,{type:blob.type});url=URL.createObjectURL(file);
       const media=document.createElement(isVideo?'video':'img');
       media.style.maxWidth='100%';media.style.maxHeight='45dvh';
-      if(isVideo){media.controls=true;media.playsInline=true;media.setAttribute('aria-label','جولة تصميمي في الغرفة');}
-      else media.alt='لقطة التصميم الحالي في غرفة العرض';
+      if(isVideo){media.controls=true;media.playsInline=true;media.setAttribute('aria-label',tr('جولة تصميمي في الغرفة'));}
+      else media.alt=tr('لقطة التصميم الحالي في غرفة العرض');
       media.src=url;preview.replaceChildren(media);preview.hidden=false;
-      download.hidden=false;download.textContent=isVideo?'تنزيل فيديو الغرفة':'تنزيل صورة الغرفة';
-      status.textContent=isVideo?'الفيديو جاهز.':'الصورة جاهزة.';
-    }catch{if(job===active)status.textContent=active.controller.signal.aborted?'أُلغي التصوير.':'تعذّر التقاط المشهد. أعد المحاولة.';}
+      download.hidden=false;download.textContent=isVideo?tr('تنزيل فيديو الغرفة'):tr('تنزيل صورة الغرفة');
+      status.textContent=isVideo?tr('الفيديو جاهز.'):tr('الصورة جاهزة.');
+    }catch{if(job===active)status.textContent=active.controller.signal.aborted?tr('أُلغي التصوير.'):tr('تعذّر التقاط المشهد. أعد المحاولة.');}
     finally{if(job===active){job=null;sync();}}
   }
   photo.onclick=e=>capture(e,'photo');video.onclick=e=>capture(e,'video');
@@ -121,7 +121,7 @@ export function mountShowroomCapture(dialog,ownerView,save){
     if(!event.isTrusted||download.disabled||!chosen||!visible())return;
     download.disabled=true;
     try{await save(chosen,check,text=>{if(file===chosen&&visible())status.textContent=text;});}
-    catch{if(file===chosen&&visible())status.textContent='تعذّر تنزيل اللقطة. أعد المحاولة.';}
+    catch{if(file===chosen&&visible())status.textContent=tr('تعذّر تنزيل اللقطة. أعد المحاولة.');}
     finally{download.disabled=false;}
   };
 }

@@ -1,0 +1,16 @@
+@media screen {
+  #wfShellFullscreen { min-block-size:44px; }
+  #wfShellFullscreen .nav-icon svg { width:1.2rem; height:1.2rem; }
+  #wfShellFullscreen[aria-pressed=true] { color:var(--ui-accent); background:var(--ui-soft); }
+  html[data-wf-shell-expanded] body #mainContent {
+    max-inline-size:none !important;
+    padding-inline-start:max(3px,env(safe-area-inset-left,0px)) !important;
+    padding-inline-end:max(3px,env(safe-area-inset-right,0px)) !important;
+  }
+  html[dir=rtl][data-wf-shell-expanded] body #mainContent {
+    padding-inline-start:max(3px,env(safe-area-inset-right,0px)) !important;
+    padding-inline-end:max(3px,env(safe-area-inset-left,0px)) !important;
+  }
+  html[data-wf-shell-expanded] body #mainContent > .page.active { max-inline-size:none !important; }
+}
+.wf-shell-view-status { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
