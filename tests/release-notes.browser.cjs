@@ -179,10 +179,14 @@ test('real mobile login clears only the completed sign-in draft, and Escape retu
     const heading=settingsGroup.locator('.wf-group-toggle');
     if(await heading.getAttribute('aria-expanded')==='false')await heading.click();
     const launcher=settingsGroup.locator('#wfSidebarReleaseNotes');await launcher.click();
+    await page.evaluate(()=>showToast('First message'));
+    assert.equal(await page.locator(dlg+' #toastBox').count(),1);
     await page.keyboard.press('Escape');
     assert.equal(await page.locator(dlg).count(),0,'one Escape dismisses the topmost dialog');
     assert.equal(await launcher.count(),1,'the sidebar stays open');
     assert(await launcher.evaluate(n=>document.activeElement===n));
+    await page.evaluate(()=>showToast('Second message'));
+    assert.equal(await page.locator('body > #toastBox [data-wf-toast-copy]').last().textContent(),'Second message');
   }finally{await browser.close();}
 });
 
@@ -201,5 +205,38 @@ test('release 519 shows its fixed Istanbul issue time in each language, without 
     }
     const context=await browser.newContext();const page=await fixture(context,'main','en',true,true,'518');
     await page.locator('.wf-release-notes-link').click();assert.equal(await page.locator(dlg+' time').count(),0);
+  }finally{await browser.close();}
+});
+
+test('release details retain expanded items and keyboard focus as language changes, and native close can reopen',async()=>{
+  const browser=await launch();
+  try{
+    for(const surface of ['main','admin']){
+      const page=await fixture(await browser.newContext({viewport:{width:640,height:320}}),surface,'en',true,true,'438');
+      const trigger=page.locator('.wf-release-notes-link'),dialog=page.locator(dlg);
+      await trigger.click();
+      const sections=dialog.locator('details');
+      const first=sections.first().locator('summary'),second=sections.nth(1).locator('summary');
+      await first.click();await second.focus();await page.keyboard.press('Enter');
+      await page.evaluate(()=>document.documentElement.lang='ar');
+      assert.deepEqual(await sections.evaluateAll(nodes=>nodes.slice(0,2).map(n=>n.open)),[false,true]);
+      assert(await second.evaluate(n=>n===document.activeElement));
+      assert.equal(await second.innerText(),notesFor('438',surface,'ar').items[1].title);
+      assert.equal(await dialog.locator('a[href*="noto-emoji"]').count(),1);
+      await sections.evaluateAll(nodes=>nodes.forEach(n=>n.open=true));
+      assert(await dialog.evaluate(n=>n.scrollHeight>n.clientHeight+1&&getComputedStyle(n).overflowY==='auto'));
+      const done=dialog.locator('.wf-release-done');
+      await done.scrollIntoViewIfNeeded();
+      assert(await done.evaluate(n=>{const r=n.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight;}));
+      await page.evaluate(()=>document.querySelector('dialog[open]').close());
+      await dialog.waitFor({state:'detached'});
+      assert(await trigger.evaluate(n=>n===document.activeElement));
+      await trigger.click();await done.click();
+      assert.equal(await page.locator(dlg).count(),0);
+      await page.context().close();
+    }
+    const newer=await fixture(await browser.newContext(),'main','en',true,true,'519');
+    await newer.locator('.wf-release-notes-link').click();
+    assert.equal(await newer.locator(dlg+' a[href*="noto-emoji"]').count(),0);
   }finally{await browser.close();}
 });

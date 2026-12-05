@@ -6749,9 +6749,9 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 <script src="barcode-workspace.js?v=1" defer></script>
 <script src="touch-keyboard.js?v=484" defer></script>
 <script src="developer-profile.js?v=487" defer></script>
-<script src="app-updates.js?v=519" defer data-release="519"></script>
-<link rel="stylesheet" href="release-notes.css?v=519">
-<script src="release-notes-browser.js?v=519" defer data-surface="main" data-release="519"></script>
+<script src="app-updates.js?v=520" defer data-release="520"></script>
+<link rel="stylesheet" href="release-notes.css?v=520">
+<script src="release-notes-browser.js?v=520" defer data-surface="main" data-release="520"></script>
 <link rel="stylesheet" href="currency-calculator.css?v=11">
 <link rel="stylesheet" href="business-ui.css?v=1">
 <link rel="stylesheet" href="settings-responsive.css?v=6">
@@ -6781,7 +6781,7 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 <link rel="stylesheet" href="speech-controls.css?v=3">
 <link rel="stylesheet" href="robot-report.css?v=453">
 <link rel="stylesheet" href="developer-profile.css?v=487">
-<link rel="stylesheet" href="app-updates.css?v=519">
+<link rel="stylesheet" href="app-updates.css?v=520">
 <link rel="stylesheet" href="smart-card-settings.css?v=1">
 <link rel="stylesheet" href="settings-actions.css?v=1">
 <link rel="stylesheet" href="internal-workspace.css?v=2">
@@ -6868,7 +6868,11 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
     observer.disconnect();clearTimeout(timer);delete root.dataset.wfStartup;
   });
   observer.observe(root,{attributes:true,attributeFilter:['class','data-wf-account-state']});
-  window.WFStartupCover={show:()=>show('update'),fail};
+  function cancelUpdate(){
+    if(root.dataset.wfStartup!=='update')return;
+    clearTimeout(timer);delete root.dataset.wfStartup;
+  }
+  window.WFStartupCover={show:()=>show('update'),cancelUpdate,fail};
 })();
 </script>
 

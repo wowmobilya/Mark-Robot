@@ -571,6 +571,7 @@
     ]
   };
   const releases={
+    '520':{"issuedAt":"2026-12-05T19:35:14+03:00","main":{"intro":["What’s New is easier to read and navigate.","صار تصفّح تفاصيل «ما الجديد» أسهل.","Yenilikler penceresinde gezinmek artık daha kolay.","La fenêtre des nouveautés est plus facile à parcourir.","В окне новостей стало удобнее читать и перемещаться."],"entries":[["Reading release notes","قراءة تفاصيل الإصدار","Sürüm notlarını okuma","Lecture des nouveautés","Чтение заметок"],["Read long notes in landscape and keep your place when you change language.","تصفّح التفاصيل على الهاتف بالعرض، وتابع من الفقرة نفسها عند تغيير اللغة.","Telefonu yatay kullanırken uzun notları okuyun. Dil değiştirirken yerinizi koruyun.","Lisez les longues notes en mode paysage et gardez votre place en changeant de langue.","Читайте длинные заметки в альбомном режиме и сохраняйте место при смене языка."],["Before restarting","قبل إعادة التشغيل","Yeniden başlatmadan önce","Avant le redémarrage","Перед перезапуском"],["The app checks again just before restarting. A new edit or a change of section can interrupt the restart.","يعيد التطبيق الفحص قبل إعادة التشغيل مباشرة. إذا بدأت تعديلًا أو انتقلت إلى قسم آخر، يمكن إيقاف إعادة التشغيل لحماية عملك.","Uygulama yeniden başlamadan hemen önce tekrar kontrol eder. Yeni bir düzenleme veya bölüm değişikliği yeniden başlatmayı durdurabilir.","Un dernier contrôle a lieu avant le redémarrage. Une modification ou un changement de rubrique peut l’interrompre.","Перед перезапуском выполняется повторная проверка. Новая правка или переход в другой раздел может остановить перезапуск."]]},"admin":{"intro":["What’s New is easier to read and navigate.","صار تصفّح تفاصيل «ما الجديد» أسهل.","Yenilikler penceresinde gezinmek artık daha kolay.","La fenêtre des nouveautés est plus facile à parcourir.","В окне новостей стало удобнее читать и перемещаться."],"entries":[["Reading release notes","قراءة تفاصيل الإصدار","Sürüm notlarını okuma","Lecture des nouveautés","Чтение заметок"],["Read long notes in landscape and keep your place when you change language.","تصفّح التفاصيل على الهاتف بالعرض، وتابع من الفقرة نفسها عند تغيير اللغة.","Telefonu yatay kullanırken uzun notları okuyun. Dil değiştirirken yerinizi koruyun.","Lisez les longues notes en mode paysage et gardez votre place en changeant de langue.","Читайте длинные заметки в альбомном режиме и сохраняйте место при смене языка."]]}},
     '519':{"admin": {"intro": ["See the release date and time in What’s New.", "تعرّف إلى تاريخ الإصدار ووقت نشره من نافذة «ما الجديد».", "Yenilikler penceresinde sürüm tarihini ve saatini görün.", "Consultez la date et l’heure de publication dans les nouveautés.", "Дата и время публикации доступны в окне новостей."], "entries": [["Release details", "تفاصيل الإصدار", "Sürüm bilgileri", "Détails de la version", "Сведения о версии"], ["The date is tied to the release and shown in Istanbul time.", "ترى وقت إصدار النسخة بتوقيت إسطنبول حتى لو فتحت النافذة لاحقًا من منطقة زمنية أخرى.", "Sürüm zamanı İstanbul saatine göre gösterilir.", "La date de la version est affichée à l’heure d’Istanbul.", "Время выпуска отображается по Стамбулу."]]}, "issuedAt": "2026-12-05T19:26:33+03:00", "main": {"intro": ["An unframed Mark face and a single progress bar follow checking, installation and activation.", "وجه مارك بلا إطار وشريط واحد يتابع فحص التحديث وتثبيته وتفعيله.", "Çerçevesiz Mark yüzü ve tek çubuk kontrolü, kurulumu ve etkinleştirmeyi gösterir.", "Le visage de Mark sans cadre et une barre suivent la vérification, l’installation et l’activation.", "Лицо Марка без рамки и единая полоса для проверки, установки и активации."], "entries": [["Update window", "نافذة التحديث", "Güncelleme penceresi", "Fenêtre de mise à jour", "Окно обновления"], ["The moving bar shows activity until a file count is available. During installation it follows the actual count.", "يتحرك الشريط أثناء الفحص، ثم يعرض عدد الملفات التي فُحصت من إجمالي ملفات التحديث عندما تتوافر الأعداد.", "Dosya sayısı belli olana kadar çubuk hareket eder. Ardından gerçek sayıyı gösterir.", "La barre s’anime pendant la vérification puis suit le nombre réel de fichiers.", "Индикатор движется во время проверки, затем показывает фактическое число файлов."], ["Update from your section", "التحديث من داخل القسم", "Bulunduğunuz bölümde güncelleme", "Actualiser depuis une rubrique", "Обновление из раздела"], ["Choose Update now after saving your work. The app returns to the section if your account still has access.", "بعد حفظ عملك اضغط «تحديث الآن». يعود التطبيق إلى قسمك إذا ظل حسابك مخوّلًا لفتحه.", "Çalışmanızı kaydedip Şimdi güncelle seçeneğine dokunun. Yetkiniz sürüyorsa bölüm yeniden açılır.", "Enregistrez votre travail puis lancez la mise à jour. Votre rubrique se rouvre si votre compte y a toujours accès.", "Сохраните изменения и нажмите «Обновить». Раздел откроется снова, если у вашей учётной записи остался доступ."]]}},
     '518':{"main": {"intro": ["Return one step at a time, save ARC edits before leaving and resume workshop calculations.", "ارجع خطوة بخطوة، واحفظ تعديلات ARC قبل الخروج، وتابع حسابات الورشة من آخر قيمة أدخلتها.", "Adım adım geri dönün, çıkmadan ARC değişikliklerini kaydedin ve son hesabınızı sürdürün.", "Revenez étape par étape, enregistrez les modifications ARC et reprenez vos calculs.", "Возвращайтесь по шагам, сохраняйте изменения ARC перед выходом и продолжайте расчёты."], "entries": [["Home shortcuts", "أزرار الرئيسية", "Ana ekran", "Raccourcis", "Главный экран"], ["Chat appears together with your other permitted Mark tools.", "يظهر مارك شات مع أزرار مارك الأخرى من أول ظهور للمجموعة حسب صلاحيات الحساب.", "Sohbet ve diğer yetkili araçlar birlikte görünür.", "Le chat apparaît avec les autres outils autorisés.", "Чат появляется одновременно с другими доступными инструментами."],["Furniture sections", "أقسام الأثاث", "Mobilya bölümleri", "Catégories de mobilier", "Разделы мебели"], ["Return one step at a time, save ARC edits before leaving and resume workshop calculations.", "ارجع خطوة بخطوة، واحفظ تعديلات ARC قبل الخروج، وتابع حسابات الورشة من آخر قيمة أدخلتها.", "Adım adım geri dönün, çıkmadan ARC değişikliklerini kaydedin ve son hesabınızı sürdürün.", "Revenez étape par étape, enregistrez les modifications ARC et reprenez vos calculs.", "Возвращайтесь по шагам, сохраняйте изменения ARC перед выходом и продолжайте расчёты."]]}},
     '517':{"main": {"intro": ["Six furniture categories fit on the CAD home screen with quick project and DXF buttons.", "أقسام الأثاث الستة في شاشة واحدة مع زري فتح المشروع واستيراد DXF.", "Altı mobilya kategorisi ve dosya düğmeleri tek ekranda.", "Six catégories de meubles et les commandes de fichiers sur un écran.", "Шесть категорий мебели и кнопки открытия файлов на одном экране."], "entries": [["CAD home", "رئيسية مارك كاد", "CAD ana ekranı", "Accueil CAO", "Главная САПР"], ["Six furniture categories fit on the CAD home screen with quick project and DXF buttons.", "أقسام الأثاث الستة في شاشة واحدة مع زري فتح المشروع واستيراد DXF.", "Altı mobilya kategorisi ve dosya düğmeleri tek ekranda.", "Six catégories de meubles et les commandes de fichiers sur un écran.", "Шесть категорий мебели и кнопки открытия файлов на одном экране."]]}},
@@ -2300,23 +2301,40 @@
       stamp.textContent=label+' · '+date+' ('+zone+')';
       dialog.querySelector('h2').after(stamp);
     }
-    const list=dialog.querySelector('ul');list.replaceChildren();
+    const list=dialog.querySelector('ul');
     for(const [index,item] of copy.items.entries()){
-      const row=el('li'),title=el('h3'),body=el('p');title.textContent=item.title;body.textContent=item.body;const detail=el('details'),summary=el('summary');detail.open=list.children.length===0;summary.append(title);detail.append(summary,body);row.append(detail);list.append(row);
-      if(Number(release)>=438&&index===copy.items.length-1){
-        const source=el('a');
-        source.href='https://googlefonts.github.io/noto-emoji-animation/';
-        source.target='_blank';source.rel='noopener noreferrer';
-        source.textContent='Google Noto Animated Emoji · CC BY 4.0';
-        body.append(doc.createElement('br'),source);
+      let detail=list.children[index]?.firstElementChild;
+      if(!detail){
+        const row=el('li'),summary=el('summary'),body=el('p');
+        detail=el('details');detail.open=index===0;
+        summary.append(el('h3'));body.append(doc.createTextNode(''));
+        if(String(release)==='438'&&index===copy.items.length-1){
+          const source=el('a');
+          source.href='https://googlefonts.github.io/noto-emoji-animation/';
+          source.target='_blank';source.rel='noopener noreferrer';
+          source.textContent='Google Noto Animated Emoji · CC BY 4.0';
+          body.append(doc.createElement('br'),source);
+        }
+        detail.append(summary,body);row.append(detail);list.append(row);
       }
+      // Translate the existing controls so focus and disclosure state survive.
+      detail.querySelector('h3').textContent=item.title;
+      detail.querySelector('p').firstChild.data=item.body;
     }
     dialog.querySelector('.wf-release-done').textContent=copy.done;
   }
   function close(count){
     if(!dialog)return;
     if(count)acknowledge();
-    const closing=dialog;dialog=null;closing.close();closing.remove();
+    const closing=dialog;dialog=null;
+    if(closing.open)closing.close();
+    // showToast temporarily mounts the application's live region in the topmost dialog.
+    const notifications=closing.querySelector('#toastBox');
+    if(notifications){
+      const host=[...doc.querySelectorAll('dialog[open]')].at(-1)||doc.body;
+      host.append(notifications);notifications.style.position=host===doc.body?'fixed':'absolute';
+    }
+    closing.remove();
     if(priorFocus?.isConnected&&visible(priorFocus))priorFocus.focus({preventScroll:true});
     priorFocus=null;autoOpened=false;schedule();
   }
@@ -2334,6 +2352,7 @@
       if(event.key==='Escape'){event.preventDefault();event.stopPropagation();close(true);}
     });
     dialog.addEventListener('cancel',event=>{event.preventDefault();close(true);});
+    dialog.addEventListener('close',event=>{if(event.target===dialog)close(true);});
     doc.body.append(dialog);paint();dialog.showModal();title.focus({preventScroll:true});
   }
   function schedule(){

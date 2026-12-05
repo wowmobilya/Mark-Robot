@@ -420,3 +420,51 @@ test('explicit refresh returns once to the visible authorized section and settin
   assert.equal(context.WFAppUpdates.takeReturnView(),null);
  }
 });
+
+async function pendingCoverFixture(){
+  const f=browserFixture(),frames=[],writes=[];
+  let visible=false,cancellations=0,account='a';
+  f.context.WFStartupCover={show(){visible=true;},cancelUpdate(){visible=false;cancellations++;}};
+  f.context.WFAccountAccess={canRoute:()=>true,service:{getSnapshot:()=>({workspaceId:'w',currentAccount:{id:account}})}};
+  f.context.history={state:{},replaceState(state){this.state=state;}};
+  f.context.requestAnimationFrame=fn=>frames.push(fn);
+  f.context.sessionStorage.setItem=(key,value)=>writes.push([key,value]);
+  await settleUpdate();
+  f.sw.controller={state:'activated',addEventListener(){}};f.sw.emit('controllerchange');
+  return {...f,get reloadCount(){return f.reloads;},get visible(){return visible;},get cancellations(){return cancellations;},
+    writes,switchAccount(){account='b';},paint(){while(frames.length)frames.shift()();}};
+}
+test('a cover in flight rechecks the workspace and safely releases an interrupted update for retry',async()=>{
+  for(const interrupt of ['draft','navigation','account','background','native-dialog']){
+    const f=await pendingCoverFixture(),api=f.context.WFAppUpdates;
+    f.page.id='page-cad';f.ids.set(f.page.id,f.page);
+    assert.equal(api.refresh(),true);assert.equal(api.refresh(),false);
+    const fallback=[...f.timers.values()].find(t=>t.delay===160).fn;
+    let reset=()=>{};
+    if(interrupt==='draft')reset=api.registerGuard('cad',()=>true);
+    if(interrupt==='navigation'){f.page.id='page-products';f.ids.set(f.page.id,f.page);}
+    if(interrupt==='account')f.switchAccount();
+    if(interrupt==='background'){
+      f.document.visibilityState='hidden';f.document.emit('visibilitychange');
+      f.document.visibilityState='visible';f.document.emit('visibilitychange');
+    }
+    if(interrupt==='native-dialog'){
+      f.context.emit('wf-native-update-visibility',{detail:{open:true}});
+      reset=()=>f.context.emit('wf-native-update-visibility',{detail:{open:false}});
+    }
+    f.paint();fallback();
+    assert.equal(f.reloadCount,0,interrupt);assert.equal(f.cancellations,1,interrupt);
+    assert.equal(f.visible,false,interrupt);assert.equal(f.writes.length,0,interrupt);
+    assert.equal(f.context.history.state.wfManualUpdateView,undefined);
+    reset();assert.equal(api.refresh(),true);const retry=[...f.timers.values()].find(t=>t.delay===160).fn;
+    retry();f.paint();fallback();assert.equal(f.reloadCount,1);assert.equal(f.writes.length,1);
+  }
+});
+test('activity during an automatic update cover keeps the dashboard open without consuming the reload guard',async()=>{
+  const f=await pendingCoverFixture();f.advance(3000);
+  const tick=[...f.timers.values()].find(t=>t.interval&&t.delay===1000);
+  tick.fn();[...f.timers.values()].find(t=>t.delay===750).fn();
+  assert.equal(f.visible,true);
+  f.document.emit('pointerdown',{target:f.page});
+  f.paint();assert.equal(f.reloadCount,0);assert.equal(f.visible,false);assert.deepEqual(f.writes,[]);
+});

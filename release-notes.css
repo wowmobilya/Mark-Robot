@@ -61,3 +61,12 @@ dialog.wf-release-notes .wf-release-portrait {
   dialog.wf-release-notes .wf-release-portrait {width:38px;}
   dialog.wf-release-notes .wf-release-author {margin:0;}
 }
+@media (max-height:360px) {
+  dialog.wf-release-notes[open] {display:block;}
+  dialog.wf-release-notes ul {overflow:visible;}
+}
+dialog.wf-release-notes summary:focus-visible {
+  outline:2px solid var(--ui-accent,#35788f);
+  outline-offset:-2px;
+  border-radius:.65rem;
+}
