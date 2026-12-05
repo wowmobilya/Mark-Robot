@@ -4057,7 +4057,10 @@ test('ARC-01 presents the actual package stages and workshop checks on the phone
   const production=editor.locator('details');
   await production.locator('summary').click();
   const files=production.locator('[data-arc-production-download]');
-  await production.locator('[data-arc-production-width]').selectOption('2800');
+  const widths=production.locator('[data-arc-production-width]');
+  await widths.selectOption('2675');
+  assert.match(await files.getAttribute('href'),/W2675[.]zip$/);
+  await widths.selectOption('2800');
   assert.match(await files.getAttribute('href'),/W2800[.]zip$/);
   await editor.locator('model-viewer').scrollIntoViewIfNeeded();
   await p.waitForFunction(before=>document.querySelector('[data-arc-editor] model-viewer').getDimensions().x>before,before,{timeout:15000});

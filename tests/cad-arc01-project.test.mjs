@@ -44,7 +44,7 @@ test('edited dimensions, material and visibility round trip without altering the
 test('engineering packages are scoped to verified widths and unmodified construction',()=>{
   const base=defaults(model);
   assert.equal(productionFile(base),'MUATAZ-ARC-01-complete-package.zip');
-  for(const width of [2600,2800]){
+  for(const width of [2600,2675,2800]){
     const file=productionFile({...base,dimensions:[width,780,1020]});
     assert.equal(file,`production/MUATAZ-ARC-01-W${width}.zip`);
     assert.ok(readFileSync(new URL(file,root)).length>1000000);

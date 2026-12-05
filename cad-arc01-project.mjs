@@ -1,11 +1,13 @@
 export const projectFormat='markcad-arc01';
 const axes=['width','height','depth'];
-const productionWidths=[2600,2800];
+const originalWidth=2700;
+const productionWidths=[2600,2675,2800];
+const listedWidths=[...productionWidths,originalWidth].sort((a,b)=>a-b);
 
 export function productionFile(project){
   const [width,height,depth]=project.dimensions;
   if(height!==780||depth!==1020||Object.keys(project.edits).length!==0)return null;
-  if(width===2700)return 'MUATAZ-ARC-01-complete-package.zip';
+  if(width===originalWidth)return 'MUATAZ-ARC-01-complete-package.zip';
   return productionWidths.includes(width)?`production/MUATAZ-ARC-01-W${width}.zip`:null;
 }
 const finite=(n,min,max)=>Number.isFinite(n)&&n>=min&&n<=max;
@@ -166,7 +168,7 @@ export async function editArc01({dialog,base,model,stagePicker,figure,make,allow
     const preset=field(manufacturing,tr('عرض مفحوص (مم)','Verified width (mm)'),'select');
     preset.dataset.arcProductionWidth='';
     const initial=make('option','',tr('اختر العرض','Choose width'));initial.value='';preset.append(initial);
-    for(const width of [2600,2700,2800]){
+    for(const width of listedWidths){
       const option=make('option','',String(width));option.value=String(width);preset.append(option);
     }
     const manufacturingStatus=make('p','cad-muted');
@@ -185,8 +187,8 @@ export async function editArc01({dialog,base,model,stagePicker,figure,make,allow
           'STEP, DXF, part drawings and drilling files for this width. Physical fit and load tests are still required.');
       }else{
         packageLink.removeAttribute('href');
-        manufacturingStatus.textContent=tr('ملفات التصنيع متاحة للأعراض 2600 و2700 و2800 مم مع عمق 1020 مم وارتفاع 780 مم، من دون تعديلات منفردة على القطع.',
-          'Manufacturing files are available for widths 2600, 2700 and 2800 mm at depth 1020 mm and height 780 mm, with original part settings.');
+        manufacturingStatus.textContent=tr('عروض التصنيع المتاحة (مم): '+listedWidths.join('، ')+'. العمق 1020 مم والارتفاع 780 مم بإعدادات القطع الأصلية.',
+          'Available manufacturing widths (mm): '+listedWidths.join(', ')+'. Depth 1020 mm and height 780 mm with original part settings.');
       }
     }
     packageLink.addEventListener('click',event=>{

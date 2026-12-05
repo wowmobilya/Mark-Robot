@@ -571,6 +571,15 @@
     ]
   };
   const releases={
+    '506':{
+      main:{
+        intro:['The checked 2675 mm ARC 01 kit is ready to download.','حزمة ARC 01 المفحوصة بعرض 2675 مم متاحة للتنزيل.','Geometrisi denetlenen 2675 mm ARC 01 paketi indirilebilir.','Le dossier ARC 01 vérifié de 2675 mm est disponible.','Проверенный комплект ARC 01 шириной 2675 мм доступен для скачивания.'],
+        entries:[
+          ['ARC 01 manufacturing files','ملفات تصنيع ARC 01','ARC 01 imalat dosyaları','Fichiers de fabrication ARC 01','Файлы изготовления ARC 01'],
+          ['Select 2675 mm to download matching STEP, DXF, drilling schedules and the geometry report.','اختر عرض 2675 مم لتنزيل STEP وDXF وجداول الحفر وتقرير الفحص الهندسي.','STEP, DXF, delik tabloları ve geometri raporu için 2675 mm seçin.','Choisissez 2675 mm pour télécharger STEP, DXF, tableaux de perçage et rapport géométrique.','Выберите 2675 мм, чтобы скачать STEP, DXF, таблицы сверления и отчёт проверки.']
+        ]
+      }
+    },
     '505':{
       main:{
         intro:['ARC 01 offers verified width variants.','أضيفت عروض مفحوصة رقميًا لموديل ARC 01.','ARC 01 için geometrisi denetlenmiş genişlikler eklendi.','ARC 01 propose des variantes de largeur vérifiées.','ARC 01 получил варианты ширины с геометрической проверкой.'],

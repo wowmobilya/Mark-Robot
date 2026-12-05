@@ -2014,7 +2014,7 @@
       const restoreButton=trigger?.tagName==='BUTTON';
       if(restoreButton)trigger.disabled=true;
       try{
-        const {openArc01}=await import(new URL('cad-arc01.mjs?v=505',scriptBase));
+        const {openArc01}=await import(new URL('cad-arc01.mjs?v=506',scriptBase));
         await openArc01({host:surface,trigger,language:lang,saved,
           base:new URL('workshop-models/MUATAZ-ARC-01/',scriptBase),
           allowed:()=>guard()&&owner===epoch,
