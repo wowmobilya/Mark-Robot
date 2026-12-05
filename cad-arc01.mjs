@@ -178,28 +178,29 @@ export async function openArc01({host,trigger,base,language,labels,allowed,saved
   const links=make('div','cad-tools');
   const reference=make('details','cad-seating-stock');
   reference.append(make('summary','',words[2]),figure,links);
-  const operations=make('section');operations.lang='ar';operations.dir='rtl';
+  const operations=make('section');
   operations.dataset.arcRoute='';
   const routeList=make('details','cad-seating-stock');
   const routeHeading=make('summary');
   const allOperations=make('button','cad-button',words[1]);allOperations.type='button';allOperations.dataset.arcAllOperations='';
   allOperations.setAttribute('aria-pressed','false');
   const rows=make('div');
+  rows.lang='ar';rows.dir='rtl';
   routeList.append(routeHeading,allOperations,rows);
   function showOperations(){
     const full=allOperations.getAttribute('aria-pressed')==='true';
     const applicable=route.operations.filter(op=>full||op.related_stage_ids.includes(stages.current));
-    routeHeading.textContent=(full?'مسار التصنيع الكامل':words[0])+' · '+applicable.length;
+    routeHeading.textContent=(full?words[1]:words[0])+' · '+applicable.length;
     rows.replaceChildren(...applicable.map(operation=>{
-    const item=make('details','cad-seating-stock');
-    item.append(make('summary','',operation.operation_id+' · '+operation.title_ar));
-    for(const [heading,checks] of [['قبل التنفيذ',operation.input_checks],['بعد التنفيذ',operation.output_checks]]){
-      const list=make('ul');
-      for(const check of checks)list.append(make('li','',check.description_ar));
-      item.append(make('h5','',heading),list);
-    }
-    item.append(make('p','cad-muted',operation.prototype_note_ar));
-    return item;
+      const item=make('details','cad-seating-stock');
+      item.append(make('summary','',operation.operation_id+' · '+operation.title_ar));
+      for(const [heading,checks] of [['قبل التنفيذ',operation.input_checks],['بعد التنفيذ',operation.output_checks]]){
+        const list=make('ul');
+        for(const check of checks)list.append(make('li','',check.description_ar));
+        item.append(make('h5','',heading),list);
+      }
+      item.append(make('p','cad-muted',operation.prototype_note_ar));
+      return item;
     }));
   }
   allOperations.onclick=()=>{
@@ -246,7 +247,10 @@ export async function openArc01({host,trigger,base,language,labels,allowed,saved
     try{
       const {editArc01}=await import('./cad-arc01-project.mjs?v=510');
       if(dialog.open&&allowed())await editArc01({dialog,base,model,stages,editorHost,dimensions,make,allowed,language,saved});
-    }catch{if(dialog.open&&allowed()){packageStatus.textContent=labels.invalidProject;retryModel.hidden=false;}}
+    }catch{if(dialog.open&&allowed()){
+      packageStatus.textContent=saved?labels.invalidProject:(language==='ar'?'تعذّر تحميل هندسة ARC 01.':'Could not load the ARC 01 geometry.');
+      retryModel.hidden=false;
+    }}
     finally{loadingModel=false;}
   }
   retryModel.onclick=()=>{packageStatus.textContent='';void editProject();};
