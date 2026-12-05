@@ -1,7 +1,7 @@
 const tr=globalThis.MarkPreviewI18n?.t??(value=>value);
 // Manual placement on a local camera image. Projection stays relative to the screen.
 export function cameraRoom({stage,video,tools,move,close,onStatus,onChange}){
-  let session, point, x=0, y=0;
+  let session, point, frame=0, x=0, y=0;
   const capable=()=>Boolean(isSecureContext&&navigator.mediaDevices?.getUserMedia);
   function translate(){
     stage.style.setProperty('--room-x',(x*100)+'%');
@@ -10,7 +10,7 @@ export function cameraRoom({stage,video,tools,move,close,onStatus,onChange}){
   function stop(){
     const active=session;
     if(!active)return;
-    session=null;point=null;x=y=0;translate();
+    cancelAnimationFrame(frame);frame=0;session=null;point=null;x=y=0;translate();
     active.stream?.getTracks().forEach(track=>track.stop());
     video.pause();video.srcObject=null;video.hidden=true;tools.hidden=true;move.setAttribute('aria-pressed','false');
     stage.removeAttribute('data-camera-room');stage.removeAttribute('data-room-move');
@@ -50,14 +50,14 @@ export function cameraRoom({stage,video,tools,move,close,onStatus,onChange}){
   stage.addEventListener('pointerdown',event=>{
     if(!stage.hasAttribute('data-room-move')||!event.isPrimary||event.button!==0)return;
     stage.setPointerCapture(event.pointerId);
-    point={id:event.pointerId,clientX:event.clientX,clientY:event.clientY,x,y};
+    point={id:event.pointerId,clientX:event.clientX,clientY:event.clientY,width:Math.max(1,stage.clientWidth),height:Math.max(1,stage.clientHeight),x,y};
   });
   stage.addEventListener('pointermove',event=>{
     if(event.pointerId!==point?.id)return;
     const clamp=value=>Math.max(-.47,Math.min(.47,value));
-    x=clamp(point.x+(event.clientX-point.clientX)/stage.clientWidth);
-    y=clamp(point.y+(event.clientY-point.clientY)/stage.clientHeight);
-    translate();
+    x=clamp(point.x+(event.clientX-point.clientX)/point.width);
+    y=clamp(point.y+(event.clientY-point.clientY)/point.height);
+    if(!frame)frame=requestAnimationFrame(()=>{frame=0;translate();});
   });
   for(const name of ['pointerup','pointercancel','lostpointercapture'])stage.addEventListener(name,event=>{
     if(point?.id===event.pointerId)point=null;
