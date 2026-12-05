@@ -4032,7 +4032,15 @@ test('ARC-01 presents the actual package stages and workshop checks on the phone
   assert.equal(await route.locator('details').count(),16);
   await route.locator('summary').filter({hasText:'OP10'}).tap();
   assert.match(await route.locator('details[open]').innerText(),/بعد التنفيذ/);
-  assert.equal(await dialog.locator('a[download][href$="complete-package.zip"]').count(),1);
+  const viewer=dialog.locator('a[href$="model-preview.html?example=arc01"]');
+  assert.equal(await viewer.count(),1);
+  await p.route('**/MUATAZ-ARC-01-complete-package.zip',r=>r.fulfill({status:503}));
+  await dialog.locator('[data-arc-download]').tap();
+  const download=p.locator('.cad-arc01-download[open]');
+  await download.locator('button').filter({hasText:'إعادة المحاولة'}).waitFor();
+  assert.equal(await download.locator('progress').getAttribute('max'),'95926744');
+  await download.getByRole('button',{name:'إغلاق',exact:true}).tap();
+  await download.waitFor({state:'hidden'});
   assert.equal(await p.locator('[data-cad-action=milanoDraft]').count(),0);
 });
 test('sofa set presets resize editable unit rows, preserve custom dimensions and insert one matching chair',async t=>{

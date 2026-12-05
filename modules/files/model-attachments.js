@@ -85,29 +85,33 @@
     const digest=await crypto.subtle.digest('SHA-256',await new Blob(parts).arrayBuffer());
     return Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');
   }
-  async function copy(row,permission){
+  async function copyNative(model, file, check, onProgress=()=>{}){
     const port=window.MarkModelFiles;
-    if(port){
-      const meta={model:clean(row.model),name:clean(row.file.name)||'file',type:row.file.type||'application/octet-stream'};
-      let result;
-      if(row.file.size<=18*1024*1024){
-        const bytes=await base64(row.file);current(row.scope,permission);
-        result=await sendNative(port,{action:'save',...meta,bytes});
-      }else{
-        const id=crypto.randomUUID();current(row.scope,permission);
-        await sendNative(port,{action:'begin',...meta,size:row.file.size},id);
-        try{
-          const size=384*1024;
-          for(let pos=0;pos<row.file.size;pos+=size){
-            const part=row.file.slice(pos,pos+size),bytes=await base64(part);current(row.scope,permission);
-            const ack=await sendNative(port,{action:'chunk',offset:pos,bytes},id);
-            if(ack.offset!==pos+part.size)throw error('OFFSET_MISMATCH');
-          }
-          current(row.scope,permission);result=await sendNative(port,{action:'finish'},id);
-        }catch(ex){try{port.postMessage(JSON.stringify({action:'cancel',requestId:id}));}catch{}throw ex;}
-      }
-      if(typeof result.path!=='string'||!result.path)throw error('SAVE_FAILED');return result.path;
+    if(!port)throw error('SAVE_FAILED');
+    const meta={model:clean(model),name:clean(file.name)||'file',type:file.type||'application/octet-stream'};
+    let result;
+    if(file.size<=18*1024*1024){
+      const bytes=await base64(file);check();
+      result=await sendNative(port,{action:'save',...meta,bytes});
+    }else{
+      const id=crypto.randomUUID();check();
+      try{
+        await sendNative(port,{action:'begin',...meta,size:file.size},id);
+        const size=384*1024;
+        for(let pos=0;pos<file.size;pos+=size){
+          const part=file.slice(pos,pos+size),bytes=await base64(part);check();
+          const ack=await sendNative(port,{action:'chunk',offset:pos,bytes},id);
+          if(ack.offset!==pos+part.size)throw error('OFFSET_MISMATCH');
+          onProgress(ack.offset);
+        }
+        check();result=await sendNative(port,{action:'finish'},id);
+      }catch(ex){try{port.postMessage(JSON.stringify({action:'cancel',requestId:id}));}catch{}throw ex;}
     }
+    if(typeof result.path!=='string'||!result.path)throw error('SAVE_FAILED');
+    onProgress(file.size);return result.path;
+  }
+  async function copy(row,permission){
+    if(window.MarkModelFiles)return copyNative(row.model,row.file,()=>current(row.scope,permission));
     const root=await folder(row.scope);current(row.scope,permission);if(!root)return '';
     if(await root.queryPermission({mode:'readwrite'})!=='granted')throw error('FOLDER_PERMISSION');
     let dir=root;
@@ -255,5 +259,5 @@
     });
     link.dataset.modelFiles='';actions.append(link);
   }
-  window.MarkModelAttachments=Object.freeze({file,render,mountProduct,supportedPreview:f=>isPdf(f)||isVideo(f),reset,prepare,commit});
+  window.MarkModelAttachments=Object.freeze({file,render,copyNative,mountProduct,supportedPreview:f=>isPdf(f)||isVideo(f),reset,prepare,commit});
 })();

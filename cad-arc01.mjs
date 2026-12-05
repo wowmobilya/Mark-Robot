@@ -31,6 +31,91 @@ const stageNames = {
   ru: ['Проект', 'Раскрой', 'Каркас', 'Ленты', 'Пена', 'Набивка', 'Обивка']
 };
 
+const archiveName='MUATAZ-ARC-01-complete-package.zip';
+const archiveSize=95926744;
+const browserArchive='https://wowmobilya.github.io/Mark-Robot/workshop-models/MUATAZ-ARC-01/'+archiveName;
+const downloadCopy={
+  ar:['جارٍ تنزيل الحزمة','حفظ الملف','جارٍ الحفظ على الجهاز','تم الحفظ في التنزيلات','تعذّر إتمام التنزيل. أعد المحاولة.','إعادة المحاولة','فتح التنزيل في المتصفح'],
+  en:['Downloading package','Save file','Saving to device','Saved in Downloads','Download could not finish. Try again.','Retry','Open download in browser'],
+  tr:['Paket indiriliyor','Dosyayı kaydet','Cihaza kaydediliyor','İndirilenlere kaydedildi','İndirme tamamlanamadı.','Tekrar dene','Tarayıcıda aç'],
+  fr:['Téléchargement du dossier','Enregistrer le fichier','Enregistrement en cours','Enregistré dans Téléchargements','Téléchargement interrompu.','Réessayer','Ouvrir dans le navigateur'],
+  ru:['Загрузка комплекта','Сохранить файл','Сохранение на устройстве','Сохранено в загрузках','Загрузка не завершена.','Повторить','Открыть в браузере']
+};
+
+function openDownload({host,trigger,base,language,labels,allowed,make}){
+  if(host.querySelector('.cad-arc01-download[open]'))return;
+  const [loading,saveLabel,saving,saved,failed,retryLabel,browserLabel]=downloadCopy[language]||downloadCopy.en;
+  const dialog=make('dialog','cad-sheet-dialog cad-arc01-download');
+  dialog.setAttribute('aria-label',labels.package);
+  const progress=make('progress');progress.max=archiveSize;progress.value=0;
+  progress.style.width='100%';progress.setAttribute('aria-label',labels.package);
+  const status=make('p','cad-status',loading);status.setAttribute('role','status');
+  const counter=make('output');counter.dir='ltr';
+  const formatter=new Intl.NumberFormat(language,{maximumFractionDigits:1});
+  const cancel=make('button','cad-button',labels.close);
+  const save=make('button','cad-button',saveLabel);save.hidden=true;
+  const retry=make('button','cad-button',retryLabel);retry.hidden=true;
+  const direct=make('a','cad-button',browserLabel);direct.href=browserArchive;
+  const tools=make('div','cad-tools');tools.append(cancel,save,retry,direct);
+  dialog.append(make('h3','',labels.package),status,progress,counter,tools);
+  let controller,file,fileURL;
+  function check(){
+    if(controller.signal.aborted||!dialog.open||!allowed())throw Error('Download cancelled');
+  }
+  function report(bytes){
+    progress.value=bytes;
+    counter.textContent=formatter.format(bytes/1e6)+' / '+formatter.format(archiveSize/1e6)+' MB · '+Math.floor(bytes/archiveSize*100)+'%';
+  }
+  async function start(){
+    controller=new AbortController();
+    retry.hidden=save.hidden=true;
+    status.textContent=loading;report(0);
+    let reader;
+    try{
+      const response=await fetch(new URL(archiveName,base),{signal:controller.signal});
+      check();if(!response.ok||!response.body)throw Error('Download unavailable');
+      const chunks=[];let bytes=0;
+      reader=response.body.getReader();
+      try{
+        for(;;){
+          const {value,done}=await reader.read();check();
+          if(done)break;
+          bytes+=value.byteLength;if(bytes>archiveSize)throw Error('Unexpected size');
+          chunks.push(value);report(bytes);
+        }
+      }catch(error){void reader.cancel().catch(()=>{});throw error;}
+      finally{reader.releaseLock();}
+      if(bytes!==archiveSize)throw Error('Incomplete download');
+      file=new File(chunks,archiveName,{type:'application/zip'});
+      if(window.MarkDeviceFiles&&!window.MarkModelFiles){status.textContent=browserLabel;return;}
+      status.textContent=saveLabel;save.hidden=false;
+    }catch{if(dialog.open&&allowed()){status.textContent=failed;retry.hidden=false;}}
+  }
+  save.onclick=async()=>{
+    if(!file||save.disabled||!allowed())return;
+    if(window.MarkModelFiles&&window.MarkModelAttachments?.copyNative){
+      save.disabled=true;status.textContent=saving;report(0);
+      try{
+        await window.MarkModelAttachments.copyNative('MUATAZ ARC 01',file,check,report);
+        if(dialog.open&&allowed()){status.textContent=saved;save.hidden=true;}
+      }catch{if(dialog.open&&allowed())status.textContent=failed;}
+      finally{save.disabled=false;}
+    }else{
+      fileURL??=URL.createObjectURL(file);
+      const anchor=make('a');anchor.href=fileURL;anchor.download=archiveName;
+      dialog.append(anchor);anchor.click();anchor.remove();
+    }
+  };
+  cancel.onclick=()=>dialog.close();
+  retry.onclick=start;
+  dialog.addEventListener('close',()=>{
+    controller?.abort();
+    if(fileURL) setTimeout(()=>URL.revokeObjectURL(fileURL),30000);
+    dialog.remove();if(trigger.isConnected)trigger.focus({preventScroll:true});
+  },{once:true});
+  host.append(dialog);dialog.showModal();void start();
+}
+
 export async function openArc01({host,trigger,base,language,labels,allowed}) {
   async function read(path) {
     const response=await fetch(new URL(path,base),{signal:AbortSignal.timeout(10000)});
@@ -103,8 +188,13 @@ export async function openArc01({host,trigger,base,language,labels,allowed}) {
   stagePicker.onchange=selectStage;
   selectStage();
   const primaryFiles=make('div','cad-tools');
-  primaryFiles.append(download('MUATAZ-ARC-01-complete-package.zip',labels.package),download(files[13],labels.guide));
-  dialog.append(header,dimensions,status,stageLabel,figure,links,primaryFiles,operations);
+  const view=make('a','cad-button',labels.view);
+  view.href=new URL('../../mark-designer/web/model-preview.html?example=arc01',base).href;
+  const packageButton=make('button','cad-button',labels.package);
+  packageButton.type='button';packageButton.dataset.arcDownload='';
+  packageButton.onclick=()=>openDownload({host,base,language,labels,allowed,make,trigger:packageButton});
+  primaryFiles.append(view,packageButton,download('preview/muataz-arc-01.glb','GLB · MUATAZ ARC 01'),download(files[13],labels.guide));
+  dialog.append(header,dimensions,status,primaryFiles,stageLabel,figure,links,operations);
   dialog.addEventListener('close',()=>{dialog.remove();if(trigger.isConnected)trigger.focus({preventScroll:true});},{once:true});
   host.append(dialog);dialog.showModal();
 }

@@ -571,6 +571,15 @@
     ]
   };
   const releases={
+    '502':{
+      main:{
+        intro:['View MUATAZ ARC 01 in 3D and in your room.','عاين MUATAZ ARC 01 ثلاثي الأبعاد وفي غرفتك.','MUATAZ ARC 01’i 3B ve odanızda görün.','Visualisez MUATAZ ARC 01 en 3D et dans votre pièce.','Смотрите MUATAZ ARC 01 в 3D и в своей комнате.'],
+        entries:[
+          ['3D, AR and reliable downloads','معاينة وواقع معزز وتنزيل الملفات','3B, AR ve indirme','3D, RA et téléchargement','3D, AR и загрузка'],
+          ['Orbit and zoom the CAD-derived model. Place it on the floor at full scale on supported phones. Watch progress when downloading the complete ARC 01 package.','دوّر المجسّم وكبّره باللمس وثبّته على الأرض بحجمه الحقيقي على الهواتف المدعومة. تابع تقدم تنزيل الحزمة الكاملة واحفظها على جهازك.','Modeli döndürüp yakınlaştırın, desteklenen telefonlarda gerçek ölçüyle zemine yerleştirin ve paket indirme ilerlemesini izleyin.','Tournez et zoomez sur le modèle, placez-le au sol à taille réelle sur les téléphones compatibles et suivez le téléchargement.','Вращайте и приближайте модель, размещайте её на полу в натуральном размере на совместимых телефонах и следите за загрузкой.']
+        ]
+      }
+    },
     '501':{
       main:{
         intro:['MUATAZ ARC 01 is in the Mark CAD sofa library.','أُضيف موديل MUATAZ ARC 01 إلى قسم الكنب في مارك CAD.','MUATAZ ARC 01, Mark CAD koltuk kitaplığında.','MUATAZ ARC 01 est dans la bibliothèque de canapés Mark CAD.','MUATAZ ARC 01 доступен в библиотеке диванов Mark CAD.'],

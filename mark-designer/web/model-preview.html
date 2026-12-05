@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="./room-appearance.css?v=497">
   <link rel="stylesheet" href="./model-preview.css">
   <script defer src="./room-appearance.js?v=453"></script>
-  <script type="module" src="./model-preview.js"></script>
+  <script type="module" src="./model-preview.js?v=502"></script>
   <script defer src="./production-estimate.js"></script>
 <link rel="stylesheet" href="./interaction-motion.css?v=497">
 </head>
@@ -28,6 +28,10 @@
     <aside aria-label="أدوات العرض">
       <p id="feedback" role="status">يُفتح الملف على جهازك.</p>
       <div id="tools" hidden>
+        <button type="button" id="launch" class="primary" disabled>عرض في غرفتي</button>
+        <p id="ar-hint" role="status"></p>
+        <a id="arc-browser" class="studio-samples" href="https://wowmobilya.github.io/Mark-Robot/mark-designer/web/model-preview.html?example=arc01" hidden>فتح العرض في متصفح الهاتف</a>
+        <div id="arc-controls" class="capture" hidden><button type="button" id="arc-zoom-in">تقريب المجسّم</button><button type="button" id="arc-zoom-out">إبعاد المجسّم</button></div>
         <h2>أبعاد المجسّم</h2>
         <dl><div><dt>العرض</dt><dd id="width">—</dd></div><div><dt>العمق</dt><dd id="depth">—</dd></div><div><dt>الارتفاع</dt><dd id="height">—</dd></div></dl>
         <label for="light">إضاءة المعاينة</label><select id="light"><option value="studio">استوديو ناعم</option><option value="day">نهار مشرق</option><option value="evening">مساء هادئ</option></select>
@@ -35,8 +39,6 @@
         <label>الخامة<select></select></label><label>اللون<input type="color" value="#cabda7"></label><button type="button">تطبيق اللون</button><a hidden download>تنزيل التصميم المعدّل</a></details>
         <button type="button" id="frame">إعادة ضبط المنظور</button>
         <div id="placement-options" hidden><label for="placement">سطح التثبيت</label><select id="placement"><option value="floor">الأرضية</option><option value="wall">الجدار</option></select></div>
-        <button type="button" id="launch" class="primary" disabled>عرض في غرفتي</button>
-        <p id="ar-hint" role="status"></p>
         <button hidden id="workshop-render" type="button">إخراج صورة واقعية بالورشة</button>
         <p id="workshop-render-hint" role="status"></p>
         <div class="capture"><button type="button" id="photo">عرض لقطة</button><button type="button" id="record" hidden>تصوير دورة</button></div>

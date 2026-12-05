@@ -724,6 +724,7 @@
     arc01Prototype:['P01 prototype. Workshop approval and physical tests are pending.','عينة P01. اعتماد الورشة والاختبارات الفعلية قيد الانتظار.','P01 prototipi. Atölye onayı ve fiziksel testler bekleniyor.','Prototype P01. Validation atelier et essais physiques en attente.','Прототип P01. Требуются проверка в мастерской и физические испытания.'],
     arc01Package:['Download complete package','تنزيل الحزمة الكاملة','Tam paketi indir','Télécharger le dossier complet','Скачать полный комплект'],
     arc01Guide:['Manufacturing guide (Arabic)','دليل التصنيع','İmalat kılavuzu (Arapça)','Guide de fabrication (arabe)','Руководство по изготовлению (арабский)'],
+    arc01View:['3D and view in my room','عرض 3D وفي غرفتي','3D ve odamda göster','3D et aperçu dans ma pièce','3D и просмотр в комнате'],
     arc01Image:['Download stage image','تنزيل صورة المرحلة','Aşama görselini indir','Télécharger l’image de l’étape','Скачать изображение этапа'],
     milanoDraft:['Milano · design study','ميلانو · مسودة تصميم','Milano · tasarım taslağı','Milano · étude','Milano · эскиз'],
     milanoSeat:['Milano seat','مقعد ميلانو','Milano oturumu','Assise Milano','Сиденье Milano'],

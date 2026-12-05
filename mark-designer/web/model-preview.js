@@ -13,6 +13,9 @@ const presets = {
   day: {environmentImage: 'legacy', exposure: 1.17, shadowIntensity: 1.2, shadowSoftness: .55},
   evening: {environmentImage: 'neutral', exposure: .78, shadowIntensity: .65, shadowSoftness: 1}
 };
+const arcSample = new URLSearchParams(location.search).get('example') === 'arc01';
+const arcBase = new URL('../../workshop-models/MUATAZ-ARC-01/preview/',location.href);
+const arcAsset = suffix => new URL('muataz-arc-01.' + suffix + '?v=502',arcBase).href;
 const linenSample = new URLSearchParams(location.search).get('example') === 'linen';
 const samplePath = linenSample ? './examples/linen-sofa' : './examples/studio-sofa';
 let version = 0, current, loading, library, localChoice = false, captureJob;
@@ -30,7 +33,7 @@ function discard(item) {
   if (!item) return;
   item.arObserver?.disconnect();
   item.element.remove();
-  URL.revokeObjectURL(item.url);
+  if(!item.arc)URL.revokeObjectURL(item.url);
 }
 async function engine() {
   library ??= import('./vendor/model-viewer-4.4.0/model-viewer.min.js').then(() => {
@@ -200,7 +203,7 @@ function updateAR() {
   const supported = current.element.canActivateAR && window.isSecureContext;
   get('launch').disabled = !supported;
   // WebXR supports both wall and floor anchors. Quick Look controls placement natively.
-  get('placement-options').hidden = !supported || !current.webXR;
+  get('placement-options').hidden = !supported || !current.webXR || current.arc;
   const guidance = current.element.arPlacement === 'wall'
     ? 'وجّه الكاميرا نحو الجدار لوضع التصميم.'
     : 'وجّه الكاميرا نحو سطح مستوٍ لوضع المجسّم بحجم التصميم.';
@@ -281,11 +284,14 @@ function modelReady(item) {
     get(id).textContent = number.format(dimensions[axis] * 100) + ' سم';
   get('filename').textContent = item.name;
   if (item.sample) showSampleMedia();
+  get('arc-controls').hidden = !item.arc;
+  get('arc-browser').hidden = !item.arc || !window.MarkDeviceFiles;
+  if(item.arc)showStill(new URL('../renders/01_hero_front.png',arcBase).href);
   get('record').hidden = !window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream || typeof createImageBitmap !== 'function';
   notice('اسحب لتدوير المجسّم واستخدم إصبعين للتقريب.');
   updateAR();
 }
-async function openFile(fileOrPromise, sample = false, editedFinish = false) {
+async function openFile(fileOrPromise, sample = false, editedFinish = false, arc = false) {
   const turn = ++version;
   discard(loading); loading = null;
   notice('جارٍ تجهيز المجسّم…');
@@ -305,8 +311,12 @@ async function openFile(fileOrPromise, sample = false, editedFinish = false) {
     // Provide a single translated AR action in the control panel.
     const arSlot = document.createElement('span'); arSlot.slot = 'ar-button'; element.append(arSlot);
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) element.interpolationDecay = 0;
-    const url = URL.createObjectURL(file);
-    const item = {editedFinish,element, url, file, sample, name:sample ? (linenSample ? 'كنبة الكتان · كتالوج ضوء النهار' : 'كنبة الاستوديو') : file.name};
+    if(arc){
+      element.setAttribute('ar-modes','webxr scene-viewer quick-look');
+      element.setAttribute('ios-src',arcAsset('usdz'));
+    }
+    const url = arc ? arcAsset('glb') : URL.createObjectURL(file);
+    const item = {editedFinish,element,url,file,sample,arc,name:arc?'MUATAZ ARC 01':sample ? (linenSample ? 'كنبة الكتان · كتالوج ضوء النهار' : 'كنبة الاستوديو') : file.name};
     loading = item;
     element.style.opacity = '0'; element.setAttribute('inert','');
     element.addEventListener('load', () => modelReady(item), {once:true});
@@ -340,7 +350,17 @@ function openSample() {
   });
   openFile(file, true);
 }
-get('sample').onclick = openSample;
+function openArc(){
+  localChoice = true;
+  const file=fetch(arcAsset('glb')).then(async response=>{
+    if(!response.ok)throw Error('تعذّر فتح موديل ARC 01.');
+    return new File([await response.blob()],'MUATAZ-ARC-01.glb',{type:'model/gltf-binary'});
+  });
+  openFile(file,false,false,true);
+}
+get('sample').onclick = arcSample ? openArc : openSample;
+get('arc-zoom-in').onclick = () => current?.element.zoom(4);
+get('arc-zoom-out').onclick = () => current?.element.zoom(-4);
 get('pick-file').onclick = () => get('file').click();
 get('file').onchange = event => {
   const file = event.target.files[0]; event.target.value = '';
@@ -379,7 +399,8 @@ if (sender && location.origin !== 'null') {
   });
   notice(source === 'chat' ? 'جارٍ فتح مرفق مارك شات…' : 'جارٍ فتح نموذج الكاميرا…');
   sender.postMessage({type:'mark-model-preview-ready'}, location.origin);
-} else if (new URLSearchParams(location.search).get('example') === 'sofa' || linenSample) openSample();
+} else if (arcSample) openArc();
+else if (new URLSearchParams(location.search).get('example') === 'sofa' || linenSample) openSample();
 window.addEventListener('pagehide', event => {
   captureJob?.cancel();
   if (!event.persisted) { version++; clearMedia(); discard(loading); discard(current); current = loading = null; }

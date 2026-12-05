@@ -25,6 +25,10 @@ test("local GLB preview opens a chat file, measures it, changes lighting and cap
       res.writeHead(200,{"content-type":"text/html"});
       return res.end('<iframe title="model" style="width:100%;height:740px" src="'+entry+'?source=chat"></iframe><script>addEventListener("message",e=>{if(e.origin===location.origin&&e.source===frames[0]&&e.data.type==="mark-model-preview-ready")window.ready=true})</script>');
     }
+    if(pathname==='/arc-download'){
+      res.writeHead(200,{'content-type':'text/html'});
+      return res.end('<button id="launch">ARC</button><script type="module">import {openArc01} from "/cad-arc01.mjs"; const trigger=document.querySelector("button"); trigger.onclick=()=>openArc01({host:document.body,trigger,base:new URL("/workshop-models/MUATAZ-ARC-01/",location.href),allowed:()=>true,language:"en",labels:{package:"Download package",close:"Close",stages:"Stages",view:"3D"}});</script>');
+    }
     const file = path.resolve(root,"."+pathname);
     if (!file.startsWith(root+path.sep) || !fs.existsSync(file)) {res.writeHead(404);return res.end();}
     const types={".html":"text/html",".js":"text/javascript",".mjs":"text/javascript",".css":"text/css",".mp4":"video/mp4",".jpg":"image/jpeg",".svg":"image/svg+xml",".glb":"model/gltf-binary"};
@@ -87,6 +91,19 @@ test("local GLB preview opens a chat file, measures it, changes lighting and cap
   await frame.locator("#file").setInputFiles({name:"budget.glb",mimeType:"model/gltf-binary",buffer:Buffer.concat([header,bounded])});
   await frame.waitForFunction(()=>document.querySelector("#feedback").textContent.includes("تتجاوز حدود"));
   assert.equal(await frame.locator("#filename").innerText(),"design.glb");
+  await page.goto(host+entry+'?example=arc01');
+  await page.waitForFunction(()=>document.querySelector('#filename').textContent==='MUATAZ ARC 01');
+  const arc=page.locator('model-viewer');
+  const bounds=await arc.evaluate(v=>{const {x,y,z}=v.getDimensions();return [x,y,z];});
+  for(const [index,expected] of [2.7,.78,1.02].entries())assert.ok(Math.abs(bounds[index]-expected)<.002);
+  assert.equal(await arc.getAttribute('ar-scale'),'fixed');
+  assert.equal(await arc.getAttribute('ar-modes'),'webxr scene-viewer quick-look');
+  assert.match(await arc.getAttribute('ios-src'),/muataz-arc-01[.]usdz/);
+  assert.equal(await arc.getAttribute('camera-controls'),'');
+  assert.equal(await page.locator('#arc-controls').isVisible(),true);
+  const fov=await arc.evaluate(v=>v.getFieldOfView());
+  await page.locator('#arc-zoom-in').click();
+  await page.waitForFunction(fov=>document.querySelector('model-viewer').getFieldOfView()<fov,fov);
   await page.setViewportSize({width:1100,height:780});
   await page.goto(host+entry+"?example=sofa");
   await page.waitForFunction(()=>document.querySelector("#filename").textContent==="كنبة الاستوديو");
@@ -132,4 +149,18 @@ test("local GLB preview opens a chat file, measures it, changes lighting and cap
   assert.ok(savedColor[1]>savedColor[0] && savedColor[2]>savedColor[0],JSON.stringify(savedColor));
   assert.equal(await page.locator('#media').isHidden(),true);
   assert.deepEqual(external,[]);assert.deepEqual(errors,[]);
+  if(process.env.ARC_FULL_DOWNLOAD==='1'){
+    await page.goto(host+'/arc-download');
+    await page.locator('#launch').click();
+    await page.locator('[data-arc-download]').click();
+    const panel=page.locator('.cad-arc01-download[open]');
+    const save=panel.getByRole('button',{name:'Save file',exact:true});
+    await save.waitFor({timeout:45000});
+    assert.equal(await panel.locator('progress').evaluate(bar=>bar.value),95926744);
+    const [file]=await Promise.all([page.waitForEvent('download'),save.click()]);
+    assert.equal(file.suggestedFilename(),'MUATAZ-ARC-01-complete-package.zip');
+    const hash=require('node:crypto').createHash('sha256');
+    for await(const bytes of fs.createReadStream(await file.path()))hash.update(bytes);
+    assert.equal(hash.digest('hex'),'9f582261a04f80523fe9b5c394911e001c2b86e45d181aec893a8919565ae807');
+  }
 });
