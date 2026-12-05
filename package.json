@@ -10,7 +10,7 @@
     "test:icons": "node tests/icons.browser.cjs"
   },
   "devDependencies": {
-    "@electric-sql/pglite": "0.5.17",
+    "@electric-sql/pglite": "0.6.1",
     "acorn": "^8.17.0",
     "acorn-walk": "^8.3.5",
     "fake-indexeddb": "6.2.4",
