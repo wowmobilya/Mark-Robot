@@ -1,13 +1,18 @@
 import {findArcSize} from '../../cad-arc01-sizes.mjs?v=509';
 import {cameraRoom} from './camera-room.mjs?v=503';
-import {modelColors} from './model-colors.mjs';
+import {modelColors} from './model-colors.mjs?v=511';
 import {workshopRendering} from './model-workshop-render.mjs';
 // Validate the GLB manifest before giving the renderer a URL. Private models may only
 // reference embedded buffers and images. Decoder executables come from our local bundle.
 const get = id => document.getElementById(id);
 const stage = get('stage');
-const source = new URLSearchParams(location.search).get('source');
-const sender = ['chat','camera','scan'].includes(source) && (window.opener || (window.parent !== window && window.parent));
+const arcQuery = new URLSearchParams(location.search);
+const source = arcQuery.get('source');
+const linkedRoom=source==='cad'&&arcQuery.get('mode')==='room';
+const guest=linkedRoom&&arcQuery.get('guest')==='1';
+const sharedFeatures=new Set((arcQuery.get('show')||'').split(','));
+const permits=feature=>!guest||sharedFeatures.has(feature);
+const sender = ['chat','camera','scan','cad'].includes(source) && (window.opener || (window.parent !== window && window.parent));
 const vendor = './vendor/model-viewer-4.4.0/';
 const number = new Intl.NumberFormat('ar-SY', {maximumFractionDigits: 1});
 const presets = {
@@ -15,7 +20,6 @@ const presets = {
   day: {environmentImage: 'legacy', exposure: 1.17, shadowIntensity: 1.2, shadowSoftness: .55},
   evening: {environmentImage: 'neutral', exposure: .78, shadowIntensity: .65, shadowSoftness: 1}
 };
-const arcQuery = new URLSearchParams(location.search);
 const arcSample = arcQuery.get('example') === 'arc01';
 const arcWidth = arcQuery.get('width');
 const arcSize = findArcSize(Number(arcWidth??2700),Number(arcQuery.get('depth')??1020),Number(arcQuery.get('height')??780));
@@ -26,16 +30,27 @@ const linenSample = new URLSearchParams(location.search).get('example') === 'lin
 const samplePath = linenSample ? './examples/linen-sofa' : './examples/studio-sofa';
 let version = 0, current, loading, library, localChoice = false, captureJob;
 let photoURL, movieURL;
+if(linkedRoom){
+  for(const element of [get('pick-file'),get('sample'),document.querySelector('nav.studio-samples')])element.hidden=true;
+  get('empty').querySelector('p').textContent='جارٍ استلام تصميم الغرفة…';
+}
+if(guest){
+  get('width').closest('dl').hidden=!permits('dimensions');
+  const heading=get('width').closest('dl').previousElementSibling;
+  if(heading?.tagName==='H2')heading.hidden=!permits('dimensions');
+  get('workshop-render-hint').hidden=true;
+  get('photo').hidden=!permits('export');
+}
 const room = cameraRoom({stage,video:get('room-camera'),tools:get('room-controls'),move:get('room-move'),close:get('room-close'),
   onStatus:text=>{get('ar-hint').textContent=text;get('room-status').textContent=text;},onChange:updateAR});
-const workshopModelChanged = workshopRendering(()=>current?.file,blob=>{
+const workshopModelChanged = guest?()=>{}:workshopRendering(()=>current?.file,blob=>{
   if(photoURL)URL.revokeObjectURL(photoURL);
   photoURL=URL.createObjectURL(blob);
   showStill(photoURL);
   showZoom();
 });
 
-const showColors=modelColors(get('model-colors'),file=>openFile(file,false,true),notice,()=>!loading);
+const showColors=guest?()=>{}:modelColors(get('model-colors'),file=>openFile(file,false,true),notice,()=>!loading);
 function notice(text) { get('feedback').textContent = text; }
 function discard(item) {
   if (!item) return;
@@ -212,6 +227,11 @@ function trackedAvailable(item){
 }
 function updateAR() {
   if (!current) return;
+  if(!permits('ar')){
+    get('launch').disabled=true;
+    for(const id of ['launch','camera-fallback','ar-hint','placement-options','room-controls','arc-browser'])get(id).hidden=true;
+    return;
+  }
   const supported = trackedAvailable(current);
   get('launch').disabled = room.active() || !(supported || room.capable());
   get('camera-fallback').hidden = !supported || !room.capable() || room.active();
@@ -273,7 +293,7 @@ function modelReady(item) {
   current = item; loading = null;
   showColors(item);
   workshopModelChanged();
-  document.querySelector('[data-production-estimate]').hidden=false;
+  document.querySelector('[data-production-estimate]').hidden=guest;
   document.dispatchEvent(new Event('mark-preview-model-changed'));
   const element = item.element;
   // Device probing may finish after the model's load event. The vendor toggles
@@ -293,14 +313,14 @@ function modelReady(item) {
   element.cameraOrbit = item.framing;
   element.jumpCameraToGoal();
   get('placement').value = 'floor';
-  navigator.xr?.isSessionSupported('immersive-ar').then(supported => {
+  if(permits('ar'))navigator.xr?.isSessionSupported('immersive-ar').then(supported => {
     if (current === item) { item.webXR = supported; updateAR(); }
   }).catch(() => {});
   for (const [id,axis] of [['width','x'],['depth','z'],['height','y']])
-    get(id).textContent = number.format(dimensions[axis] * 100) + ' سم';
+    get(id).textContent = permits('dimensions')?number.format(dimensions[axis] * 100) + ' سم':'';
   get('filename').textContent = item.name;
   if (item.sample) showSampleMedia();
-  get('arc-controls').hidden = !item.arc;
+  get('arc-controls').hidden = !(item.arc||source==='cad');
   get('arc-browser').hidden = !item.arc || !window.MarkDeviceFiles;
   if(item.arc&&arcVariant){
     const external=new URL(get('arc-browser').href);
@@ -308,7 +328,7 @@ function modelReady(item) {
     get('arc-browser').href=external.href;
   }
   if(item.arc&&!arcVariant)showStill(new URL('renders/01_hero_front.png',arcBase).href);
-  get('record').hidden = !window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream || typeof createImageBitmap !== 'function';
+  get('record').hidden = guest || !window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream || typeof createImageBitmap !== 'function';
   notice('اسحب لتدوير المجسّم واستخدم إصبعين للتقريب.');
   updateAR();
 }
@@ -329,6 +349,7 @@ async function openFile(fileOrPromise, sample = false, editedFinish = false, arc
       'ar':'', 'ar-modes':'webxr quick-look', 'ar-scale':'fixed','ar-placement':'floor',
       'xr-environment':'', 'camera-orbit':'30deg 68deg auto', 'alt':'معاينة ' + file.name
     })) element.setAttribute(attribute,value);
+    if(!permits('ar'))element.removeAttribute('ar');
     // Provide a single translated AR action in the control panel.
     const arSlot = document.createElement('span'); arSlot.slot = 'ar-button'; element.append(arSlot);
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) element.interpolationDecay = 0;
@@ -383,13 +404,13 @@ function openArc(){
   });
   openFile(file,false,false,true);
 }
-get('sample').onclick = arcSample ? openArc : openSample;
+get('sample').onclick = linkedRoom ? null : arcSample ? openArc : openSample;
 get('arc-zoom-in').onclick = () => current?.element.zoom(4);
 get('arc-zoom-out').onclick = () => current?.element.zoom(-4);
-get('pick-file').onclick = () => get('file').click();
+get('pick-file').onclick = () => {if(!linkedRoom)get('file').click();};
 get('file').onchange = event => {
   const file = event.target.files[0]; event.target.value = '';
-  if (file) { localChoice = true; openFile(file); }
+  if (file&&!linkedRoom) { localChoice = true; openFile(file); }
 };
 get('light').onchange = () => setLight();
 get('placement').onchange = () => {
@@ -402,14 +423,14 @@ get('frame').onclick = () => {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) viewer.jumpCameraToGoal();
 };
 function openCamera(){
-  if(!current)return;
+  if(!current||!permits('ar'))return;
   captureJob?.cancel();
   void room.start(current.element);
 }
 get('camera-fallback').onclick=openCamera;
 get('launch').onclick = async () => {
   const item=current;
-  if(!item)return;
+  if(!item||!permits('ar'))return;
   if(!trackedAvailable(item)){openCamera();return;}
   captureJob?.cancel();
   try { await item.element.activateAR(); }
@@ -417,7 +438,7 @@ get('launch').onclick = async () => {
 };
 get('photo').onclick = async () => {
   const item = current;
-  if (!item) return;
+  if (!item||!permits('export')) return;
   try {
     const blob = await item.element.toBlob({mimeType:'image/png'});
     if (current !== item || !blob) return;
@@ -431,9 +452,10 @@ if (sender && location.origin !== 'null') {
     if (event.data?.type === 'mark-model-preview-file' && event.data.file instanceof File) openFile(event.data.file);
     if (event.data?.type === 'mark-model-preview-error') notice('تعذّر فتح النموذج. حاول مجددًا أو اختر ملفًا من جهازك.');
   });
-  notice(source === 'chat' ? 'جارٍ فتح مرفق مارك شات…' : 'جارٍ فتح نموذج الكاميرا…');
+  notice(source === 'chat' ? 'جارٍ فتح مرفق مارك شات…' : source==='cad'?'جارٍ فتح مجسّم مارك CAD…':'جارٍ فتح نموذج الكاميرا…');
   sender.postMessage({type:'mark-model-preview-ready'}, location.origin);
-} else if (arcSample) openArc();
+} else if (linkedRoom) notice('افتح معاينة التصميم من رابط الغرفة.');
+else if (arcSample) openArc();
 else if (new URLSearchParams(location.search).get('example') === 'sofa' || linenSample) openSample();
 window.addEventListener('pagehide', event => {
   captureJob?.cancel();room.stop();
@@ -442,6 +464,7 @@ window.addEventListener('pagehide', event => {
 document.addEventListener('visibilitychange', () => { if (document.hidden) {captureJob?.cancel();if(room.streaming())room.stop();} else updateAR(); });
 
 get('record').onclick = async () => {
+  if(guest)return;
   if (captureJob) { captureJob.cancel(); return; }
   const item = current;
   if (!item) return;

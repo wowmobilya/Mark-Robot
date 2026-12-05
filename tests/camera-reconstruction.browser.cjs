@@ -49,6 +49,7 @@ test('Designer camera scan segments four local views, exports GLB, opens the rea
   assert.equal(data.readUInt32LE(8),data.length);
   await page.locator('#preview').click();const frame=page.frameLocator('#viewer iframe');
   await frame.locator('#tools').waitFor({timeout:30000});
+  assert.match(await page.locator('#viewer iframe').getAttribute('allow'),/\bcamera\b/);
   assert.equal(await frame.locator('#filename').textContent(),'mark-camera-scan.glb');
   await page.locator('#close').click();await page.locator('#depth').fill('85');
   assert.equal(await page.locator('#result').isVisible(),false);

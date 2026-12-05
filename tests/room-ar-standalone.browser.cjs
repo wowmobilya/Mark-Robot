@@ -22,43 +22,25 @@ function serveRoomFiles(page, host = origin, directory = project) {
     if (!file.startsWith(directory + path.sep) || !existsSync(file)) {
       return route.fulfill({status:404,body:""});
     }
-    return route.fulfill({path:file});
+    return route.fulfill({path:file,...(/\.(?:js|mjs)$/.test(file)?{contentType:'text/javascript'}:{})});
   });
 }
 
-test('room viewer offers a supported AR session or an actionable device message',async t=>{
+test('old room links open their actual model in the shared studio with camera fallback',async t=>{
   const engine=process.env.BROWSER_ENGINE==='webkit'?webkit:chromium;
   const browser=await engine.launch(engine===chromium?{executablePath:process.env.CHROMIUM_PATH}:{});
   t.after(()=>browser.close());
-  for(const quickLook of [false,true]){
-    const page=await browser.newPage();
-    await page.addInitScript(supported=>{
-      Object.defineProperty(navigator,'xr',{value:{isSessionSupported:async()=>false},configurable:true});
-      const supports=DOMTokenList.prototype.supports;
-      DOMTokenList.prototype.supports=function(token){return token==='ar'?supported:supports.call(this,token);};
-      document.addEventListener('click',event=>{
-        const link=event.target.closest('a[rel=ar]');
-        if(link){window.lastQuickLook=link.href;event.preventDefault();}
-      });
-    },quickLook);
-    await serveRoomFiles(page);
-    const themeResponse = page.waitForResponse(response => new URL(response.url()).pathname === "/mark-night.css");
-    await page.goto(modelUrl);
-    const theme = await themeResponse;
-    assert.equal(theme.status(), 200);
-    assert.match(theme.headers()["content-type"], /^text\/css\b/);
-    const button=page.locator('#ar-launcher [data-room-start]');
-    if(quickLook){
-      assert.deepEqual(await button.evaluate(link=>[...link.children].map(node=>node.tagName)),['IMG']);
-      assert.ok(await button.getAttribute('aria-label'));
-      await button.click();assert.match(await page.evaluate(()=>window.lastQuickLook),/^blob:.*#allowsContentScaling=0$/);
-    }else{
-      await page.getByRole('status').filter({hasText:'AR Quick Look'}).waitFor();
-      assert.equal(await button.isDisabled(),true);
-      assert.equal(await page.locator('#ar-orbit').isVisible(),true);
-    }
-    assert.equal(await page.locator('video,[data-room-camera],#room-photo-choice').count(),0);await page.close();
-  }
+  const page=await browser.newPage();
+  await serveRoomFiles(page);
+  await page.goto(modelUrl);
+  const studio=page.frameLocator('#ar-orbit');
+  await studio.locator('#tools').waitFor();
+  assert.equal(await studio.locator('#filename').innerText(),'Mark-Room.glb');
+  const dims=await studio.locator('model-viewer').evaluate(el=>el.getDimensions());
+  for(const [axis,value] of Object.entries({x:2.2,y:.72,z:.85}))assert.ok(Math.abs(dims[axis]-value)<.0001);
+  assert.equal(await studio.locator('#launch').isVisible(),true);
+  if(await studio.locator('#launch').isDisabled())assert.ok(await studio.locator('#ar-hint').innerText());
+  assert.equal(await page.locator('[href*=com\\.google\\.ar\\.core]').count(),0);
 });
 
 test("standalone room shows design measurements and keeps theme independent of model size", async t => {
@@ -119,6 +101,7 @@ test("standalone room shows design measurements and keeps theme independent of m
         assert.equal(new URL(selectedLink).searchParams.get("view"),"top");
         await page.goto(selectedLink.replace("#model=","&photo=7&scene=linen#model="));
         assert.equal(await page.locator("#room-photo-credit").count(),0);
+        await page.frameLocator('#ar-orbit').locator('#tools').waitFor();
         assert.equal(await slider.inputValue(),"37");
         await slider.press("End");
         assert.equal(await slider.inputValue(),"100");
@@ -127,6 +110,7 @@ test("standalone room shows design measurements and keeps theme independent of m
         const legacy=new URL(selectedLink);
         legacy.searchParams.delete("explodePct");legacy.searchParams.set("explode","1");
         await page.goto(legacy.href);
+        await page.frameLocator('#ar-orbit').locator('#tools').waitFor();
         assert.equal(await slider.inputValue(),"100");
         assert.ok(await page.locator("#room-dimensions").isVisible());
         assert.equal(await page.locator("#room-share-shortcut").isVisible(),false);
@@ -150,23 +134,23 @@ test("standalone room shows design measurements and keeps theme independent of m
     });
   }
 });
-test('Android room viewer offers AR service recovery and detects installed support on return',async t=>{
+test('restricted customer links share only permitted controls with the studio',async t=>{
   const engine=process.env.BROWSER_ENGINE==='webkit'?webkit:chromium;
   const browser=await engine.launch(engine===chromium?{executablePath:process.env.CHROMIUM_PATH}:{});
   t.after(()=>browser.close());
-  const page=await browser.newPage({userAgent:'Mozilla/5.0 (Linux; Android 15) Chrome/150 Mobile'});
-  await page.addInitScript(()=>{
-    const supports=DOMTokenList.prototype.supports;
-    DOMTokenList.prototype.supports=function(token){return token==='ar'?false:supports.call(this,token);};
-    Object.defineProperty(navigator,'xr',{value:{isSessionSupported:async()=>Boolean(window.installed)}});
-  });
+  const page=await browser.newPage();
   await serveRoomFiles(page);
-  await page.goto(modelUrl);
-  const services=page.locator('#ar-launcher a[href*="com.google.ar.core"]'),start=page.locator('[data-room-start]');
-  await services.waitFor();assert.equal(await start.isDisabled(),true);
-  assert.equal(await services.getAttribute('href'),'https://play.google.com/store/apps/details?id=com.google.ar.core');
-  await page.evaluate(()=>{window.installed=true;window.dispatchEvent(new Event('pageshow'));});
-  await services.waitFor({state:'hidden'});assert.equal(await start.isEnabled(),true);
+  for(const show of ['parts','ar,dimensions,export']){
+    const url=new URL(modelUrl);url.searchParams.set('guest','1');url.searchParams.set('show',show);
+    await page.goto(url.href);
+    const frame=page.locator('#ar-orbit'),studio=page.frameLocator('#ar-orbit');
+    await studio.locator('#tools').waitFor();
+    assert.equal(await studio.locator('#launch').isVisible(),show.split(',').includes('ar'));
+    assert.equal(await studio.locator('#photo').isVisible(),show.includes('export'));
+    assert.equal(await studio.locator('#record').isVisible(),false);
+    assert.equal(await studio.locator('#pick-file').isVisible(),false);
+    if(show==='parts')assert.match(await frame.getAttribute('allow'),/camera 'none'/);
+  }
 });
 
 test('local workshop share opens the same geometry on a remotely reachable guest viewer',async t=>{
@@ -191,18 +175,24 @@ test('exploding the same assembly renders distinct intermediate geometry and rea
   const second={...model.parts[0],origin:[1200,240,1300],finish:'walnut'};
   await page.goto(handoff({parts:[...model.parts,second]},origin+viewerPath));
   const slider=page.getByRole('slider',{name:'تفكيك القطع'});
-  // Compare the actual render at one resolution. Scrolling the mobile controls can
-  // change the compositor pixel alignment of a page screenshot.
-  const frame=async()=>{
-    const [download]=await Promise.all([page.waitForEvent('download'),page.locator('#room-export').click()]);
-    return require('node:fs/promises').readFile(await download.path());
-  };
-  const assembled=await frame();
-  await slider.fill('35');const middle=await frame();
-  await slider.fill('100');const full=await frame();
-  assert.ok(!assembled.equals(middle)&&!middle.equals(full)&&!full.equals(assembled));
-  await page.locator('#room-reassemble').click();
-  assert.ok((await frame()).equals(assembled));
+  const frame=page.frameLocator('#ar-orbit');
+  await frame.locator('#tools').waitFor();
+  const oldFile=()=>frame.locator('model-viewer').evaluate(el=>el.src);
+  const data=()=>frame.locator('model-viewer').evaluate(async el=>{
+    const glb=await (await fetch(el.src)).arrayBuffer();
+    const n=new DataView(glb).getUint32(12,true);
+    return JSON.parse(new TextDecoder().decode(new Uint8Array(glb,20,n))).accessors.filter(a=>a.min).map(a=>a.min);
+  });
+  const waitChanged=async before=>page.waitForFunction(src=>{
+    const v=document.querySelector('#ar-orbit')?.contentDocument?.querySelector('model-viewer');
+    return v?.loaded&&v.src!==src;
+  },before);
+  const original=await data();
+  let before=await oldFile();await slider.fill('35');await waitChanged(before);const middle=await data();
+  before=await oldFile();await slider.fill('100');await waitChanged(before);const full=await data();
+  assert.notDeepEqual(original,middle);assert.notDeepEqual(middle,full);
+  before=await oldFile();await page.locator('#room-reassemble').click();await waitChanged(before);
+  assert.deepEqual(await data(),original);
 });
 
 test('the showroom switches between five life-size layouts of the same set',async t=>{

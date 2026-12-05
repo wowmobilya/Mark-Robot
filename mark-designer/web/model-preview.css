@@ -57,3 +57,14 @@ dialog h2{margin-inline-end:auto}
 #room-controls{padding:.65rem 1rem;border-block-start:1px solid var(--border)}
 #room-controls [aria-pressed=true]{background:var(--accent);color:var(--on-accent)}
 #room-status{margin-block-start:.5rem;font-size:.88rem}
+
+#showroom-dialog {width:min(94vw,64rem);max-width:96vw;max-height:92dvh;padding:clamp(.65rem,2vw,1.35rem);border:1px solid var(--border,#ccd5d7);border-radius:1rem;color:inherit;background:var(--surface,Canvas);}
+#showroom-dialog::backdrop {background:rgba(15,24,29,.63)}
+#showroom-dialog header,#showroom-dialog footer {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.5rem}
+#showroom-dialog footer {margin-top:.65rem}
+#showroom-stage model-viewer {position:relative;inset:auto;display:block;width:100%;height:min(60dvh,36rem);background:linear-gradient(#e8e4de,#c9c1b6);border-radius:.8rem;touch-action:pan-y}
+#showroom-feedback:empty {display:none}
+
+#showroom-catalog {margin:0;background:var(--surface);border:0}
+#showroom-catalog img {display:block;width:100%;height:min(60dvh,36rem);object-fit:contain;border-radius:.8rem}
+#showroom-photo {margin-block:.5rem}

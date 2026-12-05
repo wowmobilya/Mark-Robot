@@ -1555,7 +1555,7 @@
     function showModelAttachment(d,body,file,allowed,signal){
       const frame=el('iframe',null,'wf-chat-model-frame'),notice=el('p',t('loading'));
       frame.title=t('viewModel');frame.referrerPolicy='no-referrer';
-      frame.allow='xr-spatial-tracking; fullscreen';
+      frame.allow='camera; xr-spatial-tracking; fullscreen';
       notice.setAttribute('role','status');
       const unavailable=()=>{if(allowed())notice.textContent=t('modelUnavailable');};
       const timeout=setTimeout(unavailable,15000);

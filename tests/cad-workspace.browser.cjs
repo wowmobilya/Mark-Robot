@@ -17,7 +17,10 @@ async function fixture(t,{width=1100,height=850,language='en',capability=false,c
     if(/^assets\/cad-home\/[a-z-]+\.webp$/.test(name)||name==='assets/cad-home/workspace-geometry.svg')return route.fulfill({path:path.join(root,name)});
     if(name==='assets/mark-section/cad.webp'||name==='mark-section-motion.css')return route.fulfill({path:path.join(root,name)});
     if(/^assets\/cad-materials\/[a-z-]+\.jpg$/.test(name))return route.fulfill({path:path.join(root,name)});
-    if([...scripts,'ui-identity.css','cad-room-ar.mjs','modules/cad/render-direction.mjs','cad-entry.js','cad-assembly-tools.mjs','cad-seating-preview.mjs','cad-turntable.mjs','cad-sofa-workshop.mjs','cad-curved-suite.mjs','cad-cushion-fabric.mjs','cad-cushion-fabric-view.mjs','mark-designer/web/step-browser.js','mark-designer/web/catalogue-lookup.js','cad-workspace.css','cad-photo-ui.css','cad-face-sketch.mjs','cad-custom-finish.mjs','cad-furniture-finishes.mjs','cad-materials.mjs','cad-sheet-layout.mjs','cad-photo-extrusion.mjs','cad-photo-perspective.mjs','cad-perspective-worker.js','cad-parts-catalog.mjs','cad-design-command.mjs','cad-vector-ui.mjs','cad-vector-worker.js','cad-vector-ui.css','vendor/opencv-4.10/opencv.js','assets/mark-face.svg','assets/cad-mark-welcome.svg','assets/cad-wood-table.jpg','cad-glb.mjs','vendor/earcut/earcut.mjs'].includes(name))return route.fulfill({path:path.join(root,name),...(/\.(mjs|js)$/.test(name)?{contentType:'text/javascript'}:{})});
+    if(/^mark-designer\/web\/[a-z0-9./_-]+\.(?:js|mjs|html|css|svg|jpg|hdr|webp)$/.test(name)&&require('node:fs').existsSync(path.join(root,name))){
+      return route.fulfill({path:path.join(root,name),...(/\.(?:js|mjs)$/.test(name)?{contentType:'text/javascript'}:{})});
+    }
+    if([...scripts,'modules/files/model-attachments.js','cad-assembly-glb.mjs','cad-model-studio.mjs','cad-arc01-sizes.mjs','ui-identity.css','cad-room-ar.mjs','modules/cad/render-direction.mjs','cad-entry.js','cad-assembly-tools.mjs','cad-seating-preview.mjs','cad-turntable.mjs','cad-sofa-workshop.mjs','cad-curved-suite.mjs','cad-cushion-fabric.mjs','cad-cushion-fabric-view.mjs','mark-designer/web/step-browser.js','mark-designer/web/catalogue-lookup.js','cad-workspace.css','cad-photo-ui.css','cad-face-sketch.mjs','cad-custom-finish.mjs','cad-furniture-finishes.mjs','cad-materials.mjs','cad-sheet-layout.mjs','cad-photo-extrusion.mjs','cad-photo-perspective.mjs','cad-perspective-worker.js','cad-parts-catalog.mjs','cad-design-command.mjs','cad-vector-ui.mjs','cad-vector-worker.js','cad-vector-ui.css','vendor/opencv-4.10/opencv.js','assets/mark-face.svg','assets/cad-mark-welcome.svg','assets/cad-wood-table.jpg','cad-glb.mjs','vendor/earcut/earcut.mjs'].includes(name))return route.fulfill({path:path.join(root,name),...(/\.(mjs|js)$/.test(name)?{contentType:'text/javascript'}:{})});
     if(name)return route.abort();
     return route.fulfill({contentType:'text/html',body:'<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="cad-workspace.css"><link rel="stylesheet" href="cad-photo-ui.css"><link rel="stylesheet" href="cad-vector-ui.css"><link rel="stylesheet" href="mark-section-motion.css"></head><body style="margin:0"><div id="cad"></div>'+scripts.map(s=>'<script src="'+s+'"></script>').join('')+'</body></html>'});
   });
@@ -3734,13 +3737,12 @@ test('sofa category opens custom dimensions, builds from written measurements an
   await btn(editor,'applySeatingCommand').tap();
   assert.deepEqual(await Promise.all(['sofaWidth','sofaDepth','sofaSeats'].map(key=>editor.locator('[data-cad-field='+key+']').inputValue())),['2400','900','3']);
   await editor.locator('[data-seating-tab=preview]').tap();
-  await p.route('https://cad.invalid/mark-designer/web/room-ar.html*',route=>route.fulfill({contentType:'text/html',body:'<title>Room</title>'}));
   await btn(editor,'roomAR').tap();
   const room=p.locator('.cad-room-viewer[open]');
   await room.waitFor();
   const roomUrl=new URL(await room.locator('iframe').getAttribute('src'));
-  assert.equal(roomUrl.pathname,'/mark-designer/web/room-ar.html');
-  assert.ok(roomUrl.hash.length>40);
+  assert.equal(roomUrl.pathname,'/mark-designer/web/model-preview.html');
+  assert.equal(roomUrl.searchParams.get('source'),'cad');
   await btn(room,'closeToolPanel').tap();
   await room.waitFor({state:'hidden'});
   const mode=btn(editor,'seatingPreview2');
@@ -3915,7 +3917,7 @@ test('each category opens its room model and measured editors only preview valid
   let verifyViewerTheme=true;
   async function readModel(button){
     await button.tap();
-    await viewer.frameLocator('iframe').locator('#ar-orbit').waitFor();
+    await viewer.frameLocator('iframe').locator('#tools:not([hidden])').waitFor();
     if(verifyViewerTheme){
       verifyViewerTheme=false;
       const paint=()=>viewer.locator('.cad-room-toolbar').evaluate(n=>[getComputedStyle(n).color,getComputedStyle(n).backgroundColor]);
@@ -3928,8 +3930,11 @@ test('each category opens its room model and measured editors only preview valid
     }
     const src=new URL(await viewer.locator('iframe').getAttribute('src'));
     assert.equal(src.origin,new URL(page.url()).origin);
-    const scene=JSON.parse(Buffer.from(src.hash.slice('#model='.length),'base64url').toString('utf8'));
-    assert.ok(scene.items.length>0&&scene.outlines.length>0);
+    assert.equal(src.pathname,'/mark-designer/web/model-preview.html');assert.equal(src.searchParams.get('source'),'cad');
+    const scene=await viewer.frameLocator('iframe').locator('#stage model-viewer').evaluate(async el=>{
+      const bytes=await (await fetch(el.src)).arrayBuffer();
+      return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)));
+    });
     await viewer.locator('[data-cad-action=closeToolPanel]').tap();await viewer.waitFor({state:'hidden'});
     return scene;
   }
@@ -3951,16 +3956,45 @@ test('each category opens its room model and measured editors only preview valid
     await width.fill(String(dimensions.width));assert.ok(await room.isEnabled());
     const actual=await readModel(room);
     const expected=await page.evaluate(async({key,dimensions})=>{
-      const module=await import('/cad-room-ar.mjs?v=426');
+      const module=await import('/cad-assembly-glb.mjs?v=511');
       const parts=WFCadCore.template(key,k=>WFCadCopy.ar[k]||k,dimensions);
-      return new URL(module.roomUrl(parts,WFCadCore,location.href)).hash;
+      return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',module.makeCadAssemblyGlb(parts,WFCadCore))));
     },{key,dimensions});
-    assert.deepEqual(actual,JSON.parse(Buffer.from(expected.slice('#model='.length),'base64url').toString('utf8')));
+    assert.deepEqual(actual,expected);
     assert.equal(await page.locator('.cad-board [data-cad-shape]').count(),0);
     await editor.locator('[data-cad-action=cancel]').tap();
   }
 });
 
+test('owner downloads the furnished CAD showroom at its exact size; Android uses the main frame and guests have no room export',async t=>{
+  const p=await fixture(t,{width:390,height:844,language:'ar'});
+  await btn(p,'panel').first().click();await chooseView(p,'photo3d');await btn(p,'roomAR').click();
+  const frame=p.frameLocator('.cad-room-viewer iframe');
+  await frame.locator('#tools:not([hidden])').waitFor();
+  await frame.locator('#showroom').selectOption('nordic');
+  const download=frame.locator('#showroom-download:visible');
+  await download.waitFor({timeout:45000});
+  const room=await frame.locator('#showroom-stage model-viewer').evaluate(async el=>{
+    const bytes=await (await fetch(el.src)).arrayBuffer();
+    return {size:bytes.byteLength,hash:Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)))};
+  });
+  const digits=await download.evaluate((b,size)=>b.textContent.includes(new Intl.NumberFormat(document.documentElement.lang).format(size)),room.size);
+  assert.equal(digits,true);
+  const [file]=await Promise.all([p.waitForEvent('download'),download.tap()]);
+  assert.equal(file.suggestedFilename(),'Mark-nordic.glb');
+  const hash=require('node:crypto').createHash('sha256').update(await require('node:fs/promises').readFile(await file.path())).digest();
+  assert.deepEqual([...hash],room.hash);
+  await p.evaluate(()=>{window.MarkModelFiles={postMessage(message){
+    const request=JSON.parse(message);window.savedRoom={name:request.name,size:atob(request.bytes).length};
+    this.onmessage({data:JSON.stringify({requestId:request.requestId,ok:true,path:'Download/Mark Robot/Models/Mark Showrooms/'+request.name})});
+  }};});
+  await download.tap();await frame.locator('#showroom-dialog output').filter({hasText:'Download/Mark Robot'}).waitFor();
+  assert.deepEqual(await p.evaluate(()=>window.savedRoom),{name:'Mark-nordic.glb',size:room.size});
+  await p.goto('https://cad.invalid/mark-designer/web/model-preview.html?source=cad&mode=room&guest=1&show=export');
+  await p.locator('#showroom-dialog').waitFor({state:'attached'});
+  await p.evaluate(()=>document.dispatchEvent(new CustomEvent('mark-showroom-ready',{detail:{blob:new Blob(['guest']),name:'guest.glb'}})));
+  assert.equal(await p.locator('#showroom-download').count(),0);
+});
 test('room viewer keeps the model visible on unsupported devices and offers a deliberate tracked browser handoff',async t=>{
   const p=await fixture(t,{width:390,height:844});
   for(const name of ['cad-room-ar.mjs','mark-designer/web/room-ar.html','mark-designer/web/room-ar.js','mark-designer/web/orbit.js']){
@@ -3969,8 +4003,8 @@ test('room viewer keeps the model visible on unsupported devices and offers a de
   await p.evaluate(()=>{window.externalRoomCalls=[];window.MarkDeviceFiles={postMessage:s=>externalRoomCalls.push(s)};});
   await btn(p,'panel').first().click();await chooseView(p,'photo3d');await btn(p,'roomAR').click();
   const viewer=p.frameLocator('.cad-room-viewer iframe');
-  await viewer.locator('#ar-orbit').waitFor();
-  assert.equal(await viewer.locator('[data-room-camera],#room-photo-choice,#scene-picker').count(),0);
+  await viewer.locator('#tools:not([hidden])').waitFor();
+  assert.equal(await viewer.locator('#camera-fallback').count(),1);
   assert.deepEqual(await p.evaluate(()=>externalRoomCalls),[]);assert.equal(p.context().pages().length,1);
   const tracked=p.locator('[data-cad-action=roomTrackedBrowser]');
   await tracked.evaluate(button=>button.click());
@@ -3981,10 +4015,8 @@ test('room viewer keeps the model visible on unsupported devices and offers a de
   const url=new URL(handoff.url);
   assert.equal(url.origin,new URL(p.url()).origin);assert.equal(url.pathname,'/mark-designer/web/room-ar.html');
   assert.equal(url.search,'');assert.match(url.hash,/^#model=[A-Za-z0-9_-]+$/);
-  await viewer.locator('.room-browser-primary').tap();
-  const browserHandoff=await p.evaluate(()=>JSON.parse(externalRoomCalls.at(-1)));
-  assert.equal(browserHandoff.url,handoff.url,'the fallback opens exactly the same model through the native bridge');
-  assert.equal(await p.evaluate(()=>externalRoomCalls.length),2);
+  const model=await viewer.locator('#stage model-viewer').evaluate(el=>[el.loaded,el.getDimensions().x]);
+  assert.equal(model[0],true);assert.ok(model[1]>0);
 
   await p.locator('.cad-room-viewer [data-cad-action=closeToolPanel]').click();await p.locator('.cad-room-viewer').waitFor({state:'detached'});
 });
@@ -4098,6 +4130,12 @@ test('ARC-01 presents the actual package stages and workshop checks on the phone
   await editor.locator('[data-arc-part]').selectOption('W01');
   await isolate.tap();
   assert.deepEqual(await visibleArcParts(viewer3d),['W01']);
+  const studio=p.locator('dialog[data-cad-model-studio][open]');
+  await editor.locator('[data-arc-studio]').tap();
+  const stageViewer=studio.frameLocator('iframe');
+  await stageViewer.locator('#tools:not([hidden])').waitFor({timeout:45000});
+  assert.deepEqual(await visibleArcParts(stageViewer.locator('#stage model-viewer')),['W01']);
+  await studio.locator('.cad-room-toolbar button').first().tap();
   await isolate.tap();
   assert.equal(await dialog.locator('a[download][href$=".dxf"]').count(),3);
   const route=dialog.locator('[data-arc-route] > details');
@@ -4138,6 +4176,15 @@ test('ARC-01 presents the actual package stages and workshop checks on the phone
   assert.match(await combinedLink.getAttribute('href'),/width=2675&depth=1040&height=800$/);
   assert.equal(await editor.locator('[data-arc-dimension=depth]').inputValue(),'1040');
   assert.equal(await editor.locator('[data-arc-dimension=height]').inputValue(),'800');
+  await stageButton('06_finished').tap();
+  await editor.locator('[data-arc-studio]').tap();
+  const exact=new URL(await studio.locator('iframe').getAttribute('src'));
+  assert.deepEqual(['example','width','depth','height'].map(k=>exact.searchParams.get(k)),['arc01','2675','1040','800']);
+  await stageViewer.locator('#tools:not([hidden])').waitFor({timeout:45000});
+  const actualSize=await stageViewer.locator('#stage model-viewer').evaluate(el=>{const {x,y,z}=el.getDimensions();return [x,y,z];});
+  for(const [axis,want] of [2.675,.8,1.04].entries())assert.ok(Math.abs(actualSize[axis]-want)<.001);
+  await studio.locator('.cad-room-toolbar button').first().tap();
+  await stageButton('01_wood_parts').tap();
   await widths.selectOption('2675');
   assert.match(await files.getAttribute('href'),/W2675[.]zip$/);
   const matchingPreview=production.locator('[data-arc-production-preview]');

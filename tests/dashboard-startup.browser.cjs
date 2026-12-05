@@ -228,7 +228,7 @@ test('Home keeps invoice shortcuts and catalog options usable while business dat
  assert.equal(await page.locator('#s-total').textContent(),'—');
 });
 
-test('the first smart-card face opens daily tasks and synchronizes times without sending task text',async t=>{
+test('the daily tasks smart-card face opens tasks and synchronizes times without sending task text',async t=>{
  const root=path.resolve(__dirname,'..'),engine=process.env.BROWSER_ENGINE==='webkit'?webkit:chromium;
  const browser=await engine.launch(engine===chromium?{executablePath:process.env.CHROMIUM_PATH}:{});
  t.after(()=>browser.close());
@@ -279,6 +279,7 @@ test('the first smart-card face opens daily tasks and synchronizes times without
   };
  });
  const face=page.locator('#greetingCard[data-wf-daily-face]');
+ await page.locator('.wf-smart-page[aria-controls="greetingCard"]').click();
  await face.getByRole('heading',{name:'المهام اليومية'}).waitFor();
  assert.equal(await page.locator('.wf-greeting-flip').getAttribute('data-smart-face'),'greetingCard');
  assert.match(await face.locator('.wf-smart-daily-next').innerText(),/عنوان خاص/);
@@ -313,6 +314,7 @@ test('the first smart-card face opens daily tasks and synchronizes times without
  await page.evaluate(()=>finishFixtureTask());
  await page.waitForFunction(()=>dailyTaskRequests.filter(message=>message.action==='sync').at(-1)?.entries?.length===0);
  await page.evaluate(()=>showPage('dashboard'));
+ await page.locator('.wf-smart-page[aria-controls="greetingCard"]').click();
  assert.equal(await face.getByRole('progressbar').getAttribute('aria-valuenow'),'100');
  const one=await page.evaluate(()=>new Intl.NumberFormat(document.documentElement.lang).format(1));
  assert.equal(await face.locator('.wf-smart-daily-progress-count').innerText(),`${one} / ${one}`);

@@ -9,7 +9,7 @@
   const modal=el("dialog");modal.setAttribute("aria-label","معاينة تقدير الصورة");
   const preview=action("فتح التقدير ثلاثي الأبعاد",()=>{
     if(!file)return;
-    frame=el("iframe");frame.title="تقدير TripoSR";frame.allow="xr-spatial-tracking; fullscreen";
+    frame=el("iframe");frame.title="تقدير TripoSR";frame.allow="camera; xr-spatial-tracking; fullscreen";
     frame.referrerPolicy="no-referrer";frame.style.cssText="width:100%;min-height:60vh;border:0";
     frame.src="./model-preview.html?source=scan";modal.append(frame);modal.showModal();
   });

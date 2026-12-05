@@ -146,7 +146,7 @@ get('build').onclick=()=>{
   job.postMessage({views:[...slots.values()].map(({angle,width,height,rgba,mask})=>({angle,width,height,rgba,mask})),widthM:width.valueAsNumber/100,depthM:depth.value?depth.valueAsNumber/100:null});
 };
 get('cancel').onclick=()=>{stopBuild();say('أُلغي البناء. صورك جاهزة لإعادة المحاولة.');};
-get('preview').onclick=()=>{if(!file)return;closeFrame();frame=document.createElement('iframe');frame.title='معاينة المجسّم';frame.allow='xr-spatial-tracking; fullscreen';frame.referrerPolicy='no-referrer';frame.src='./model-preview.html?source=camera';get('viewer').append(frame);get('viewer').showModal();};
+get('preview').onclick=()=>{if(!file)return;closeFrame();frame=document.createElement('iframe');frame.title='معاينة المجسّم';frame.allow='camera; xr-spatial-tracking; fullscreen';frame.referrerPolicy='no-referrer';frame.src='./model-preview.html?source=camera';get('viewer').append(frame);get('viewer').showModal();};
 window.addEventListener('message',event=>{if(file&&location.origin!=='null'&&get('viewer').open&&event.origin===location.origin&&event.source===frame?.contentWindow&&event.data?.type==='mark-model-preview-ready')event.source.postMessage({type:'mark-model-preview-file',file},location.origin);});
 get('viewer').addEventListener('close',()=>{if(!get('viewer').open){frame?.remove();frame=null;}});get('close').onclick=closeFrame;
 window.MarkCameraScan=Object.freeze({async currentCutout(){

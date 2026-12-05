@@ -57,10 +57,6 @@
     .room-icon { inline-size: 1.15em; block-size: 1.15em; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
     .room-heading, figcaption { display: flex; align-items: center; gap: .55rem; }
     .room-heading .room-icon { color: var(--accent); }
-    .room-action { position: relative; }
-    .room-action > .room-icon { position: absolute; z-index: 1; inset-inline-start: .85rem; inset-block-start: .82rem; color: var(--on-accent); pointer-events: none; }
-    .room-action button { padding-inline: 2.75rem; }
-    .room-action:has(#ar-launcher:empty) > svg { display: none; }
     label { display: inline-flex; align-items: center; gap: .5rem; }
     select, button { min-block-size: 44px; padding: .5rem .85rem; border-radius: .65rem; font: inherit; }
     select { background: var(--surface); color: var(--ink); border: 1px solid var(--border); }
@@ -69,16 +65,11 @@
     :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
     .room-layout { display: grid; gap: 1rem; align-items: start; }
     figure, .room-controls { min-inline-size: 0; overflow-wrap: anywhere; border: 1px solid var(--border); border-radius: 1rem; background: var(--surface); }
-    #ar-orbit { display: block; inline-size: 100%; block-size: clamp(13rem, 43vh, 29rem); touch-action: none; border-radius: inherit; }
+    #ar-orbit { display: block; inline-size: 100%; block-size: clamp(13rem, 43vh, 29rem); border-radius: inherit; }
     #ar-orbit:focus-visible { outline-offset: -4px; }
     figcaption { padding: .6rem 1rem; border-block-start: 1px solid var(--border); font-size: .95rem; }
     .room-controls { padding: clamp(1rem, 2vw, 1.5rem); }
     #ar-measurements { margin-block: .45rem 1rem; font-size: 1.08rem; font-weight: 650; font-variant-numeric: tabular-nums; }
-    .room-action { margin-block-start: .8rem; }
-    #ar-launcher [data-room-start] { inline-size:100%; }
-    a[data-room-start] { display:block; min-block-size:44px; box-sizing:border-box; border:1px solid transparent; border-radius:.65rem; padding:.5rem 2.75rem; background:var(--accent); color:var(--on-accent); font:inherit; text-align:center; text-decoration:none; }
-    #ar-launcher a:not([data-room-start]):not([hidden]) { display:inline-flex; align-items:center; min-block-size:44px; color:var(--ink); }
-    #ar-launcher [role="status"]:not(:empty) { display: block; margin-block-start: .7rem; }
     @media (min-width: 60rem) {
       .room-layout { grid-template-columns: minmax(0, 1fr) minmax(17rem, 21rem); }
       #ar-orbit { block-size: clamp(23rem, 57vh, 36rem); }
@@ -123,23 +114,13 @@
     html[data-immersive] #ar-orbit { block-size: 100dvh; }
 
     .studio-brand { display:flex; align-items:center; gap:.85rem; }
-    .studio-face { display:block; flex:none; overflow:visible; }
-    .studio-eye, .studio-mouth { transform-box:fill-box; transform-origin:center; }
-    @media(prefers-reduced-motion:no-preference) {
-      .studio-face[data-reacting] { animation:studio-nod .55s ease-out; }
-      .studio-face[data-reacting] .studio-eye { animation:studio-blink .55s ease-out; }
-      .studio-face[data-reacting] .studio-mouth { animation:studio-smile .55s ease-out; }
-    }
-    @keyframes studio-nod { 35% { transform:translateY(-3px) rotate(-6deg); } }
-    @keyframes studio-blink { 22% { transform:scaleY(.14); } 42% { transform:scaleY(1); } }
-    @keyframes studio-smile { 55% { transform:scale(1.35,1.6); } }
     .studio-brand strong { color:var(--accent-ink); font-size:.9rem; }
     .room-layout > figure, figure:fullscreen {
       background:radial-gradient(ellipse at 50% 48%, var(--stage-center), var(--stage-middle) 63%, var(--stage-edge));
     }
     .viewport-tools button { border-radius:.75rem; }
     #room-expand { background:var(--accent); color:var(--on-accent); border-color:transparent; }
-    #room-expand:hover, #ar-launcher button:hover { box-shadow:inset 0 0 0 2px currentColor; }
+    #room-expand:hover { box-shadow:inset 0 0 0 2px currentColor; }
     .room-controls { border-radius:1.35rem; box-shadow:0 11px 30px #1a25330e; }
     .studio-render { margin-block-start:1rem; padding:.7rem 1rem; border:1px solid var(--border); border-radius:1rem; background:var(--surface); }
     .studio-render summary { cursor:pointer; font-weight:700; line-height:2; }
@@ -198,38 +179,24 @@
     #room-salon-layout { min-block-size:44px;max-inline-size:100%; }
     .room-salon-label { display:flex;flex-wrap:wrap;align-items:center;gap:.5rem; }
     .room-salon-label[hidden] { display:none; }
-    #room-ar-entry { display:grid; align-items:start; gap:.45rem; max-inline-size:34rem; padding:.75rem 1rem; background:var(--surface); border:1px solid var(--border); border-radius:1rem; }
-    #room-ar-entry .room-action { grid-row:1; }
-    #ar-launcher { display:grid; justify-items:start; gap:.35rem; }
-    #ar-launcher [role=status]:empty { display:none; }
-    #ar-launcher > [hidden],#room-ar-guide[hidden] { display:none!important; }
-    .room-action:has([data-room-start][hidden]) > svg { display:none; }
-    #ar-launcher .room-browser-primary {
-      display:grid;place-items:center;width:100%;min-height:44px;padding:.55rem .8rem;
-      border-radius:.75rem;background:var(--accent);color:var(--on-accent);font-weight:650;text-align:center;text-decoration:none;
-    }
-
-    #room-ar-entry[hidden],html[data-room-empty] #room-ar-entry { display:none; }
-    @media(max-width:40rem){ #room-ar-entry { inline-size:100%; } }
+    iframe#ar-orbit { border:0; inline-size:100%; display:block; }
+    html[data-room-empty] #ar-orbit { display:none; }
   </style>
   <link rel="stylesheet" href="../../mark-night.css?v=453"><link rel="stylesheet" href="./room-appearance.css?v=497">
   <script src="./orbit.js?v=497" defer></script>
   <script src="./room-appearance.js?v=453" defer></script>
   <script defer src="./room-fit-core.js"></script>
-  <script src="./room-ar.js?v=497" defer></script>
+  <script src="./room-ar.js?v=511" defer></script>
 <link rel="stylesheet" href="./interaction-motion.css?v=497">
+<style>
+  html:not([data-immersive]) .room-layout iframe#ar-orbit { block-size:clamp(24rem,84dvh,68rem); }
+  main > header:not(:has(label:not([hidden]),button:not([hidden]))) { display:none; }
+  @media(min-width:56rem){.room-layout { grid-template-rows:auto; }.room-layout > figure,.room-layout > .room-controls { grid-row:1; }}
+</style>
 </head>
 <body>
-  <main>
+  <main aria-label="معاينة تصميم الغرفة">
     <header>
-      <div class="studio-brand">
-        <svg class="studio-face" width="54" height="54" viewBox="60 -70 480 480" aria-hidden="true">
-          <g class="studio-eye"><use href="../../assets/mark-face.svg#eye" transform="translate(174 147.84)"/></g>
-          <g class="studio-eye"><use href="../../assets/mark-face.svg#eye" transform="translate(426 147.84)"/></g>
-          <path class="studio-mouth" d="M274 252.72Q300 273.72 326 252.72" fill="none" stroke="#171923" stroke-width="9" stroke-linecap="round"/>
-        </svg>
-        <div><strong>مارك كاد</strong><h1>معاينة الأثاث في غرفتي</h1></div>
-      </div>
       <label class="room-salon-label" hidden>ترتيب الصالون <select id="room-salon-layout"></select></label>
       <label class="room-salon-label" hidden>تشكيلة المقاعد <select id="room-salon-set" dir="ltr"></select></label>
       <div class="room-header-tools" aria-label="أدوات المعاينة" role="group">
@@ -250,7 +217,7 @@
           <a id="room-salon-example" href="./room-ar.html?salon=facing">قارن خمس ترتيبات للصالون</a>
         </div>
         <div class="room-canvas-stage">
-          <canvas id="ar-orbit" tabindex="0" aria-label="معاينة القطعة ثلاثية الأبعاد" aria-describedby="orbit-help"></canvas>
+          <iframe id="ar-orbit" title="استوديو معاينة القطعة" referrerpolicy="no-referrer" allow="camera; xr-spatial-tracking; fullscreen" allowfullscreen></iframe>
         </div>
         <figcaption id="orbit-help"><span>اسحب بإصبع للدوران، أو بإصبعين للتحريك والتقريب.</span><div class="viewport-tools" role="group" aria-label="زاوية العرض والتقريب">
             <div class="room-view-actions"><select id="room-view-angle" aria-label="اتجاه النظر">
@@ -277,10 +244,6 @@
           <form method="dialog"><button type="submit">إغلاق</button></form>
         </dialog>
       </figure>
-      <div id="room-ar-entry">
-        <p id="room-ar-guide">على الأجهزة الداعمة لتتبّع الأرضية، وجّه الكاميرا نحو الأرض ثم المس موضع القطعة لعرضها بحجم التصميم.</p>
-        <div class="room-action"><svg class="room-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 7.5h4L10 5h4l2 2.5h4a1 1 0 0 1 1 1V18a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8.5a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="3.25"/></svg><div id="ar-launcher"></div></div>
-      </div>
       <section class="room-controls" aria-labelledby="dimensions-title">
         <details id="room-accessories" hidden><summary>قطع تكمّل الصالون</summary><form id="room-accessories-form"><div></div><button type="submit">تطبيق على الصالون</button></form></details>
         <p id="room-export-status" role="status" hidden></p>

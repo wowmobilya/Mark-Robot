@@ -1632,45 +1632,37 @@
         pending=true;
         try{
           const scene=parts();
-          const module=await import(new URL('cad-room-ar.mjs?v=499',scriptBase));
-          if(!guard()||owner!==epoch||!link.isConnected||link.closest('[hidden]'))return;
-          const u=new URL(module.roomUrl(scene,core,scriptBase));
-          if(u.origin!==location.origin)throw Error('Invalid viewer origin');
-          const dlg=el('dialog','cad-room-viewer'),frame=el('iframe');
-          dlg.setAttribute('aria-label',words[0]);
-          frame.style.cssText='width:100%;height:100%;min-height:0;display:block;border:0';frame.title=words[0];frame.allowFullscreen=true;frame.allow='camera; fullscreen; xr-spatial-tracking';frame.src=u.href;
-          const controls=el('div','cad-room-toolbar'),close=btn('closeToolPanel',()=>dlg.close());
-          controls.append(close);
+          const [{makeCadAssemblyGlb},{openCadModelStudio},room]=await Promise.all([
+            import(new URL('cad-assembly-glb.mjs?v=511',scriptBase)),
+            import(new URL('cad-model-studio.mjs?v=511',scriptBase)),
+            import(new URL('cad-room-ar.mjs?v=499',scriptBase))
+          ]);
+          const allowed=()=>guard()&&owner===epoch&&link.isConnected&&!link.closest('[hidden]');
+          if(!allowed())return;
+          const file=new File([makeCadAssemblyGlb(scene,core)],(project.name||'Mark CAD')+'.glb',{type:'model/gltf-binary'});
+          // Existing Android installations accept the compact, same-origin room link when opening their browser.
+          let externalURL;
+          try{externalURL=new URL(room.roomUrl(scene,core,scriptBase));}
+          catch(error){if(!error.message?.startsWith('AR_'))throw error;}
           const names={ar:'فتح العارض في المتصفح',en:'Open viewer in browser',tr:'Görüntüleyiciyi tarayıcıda aç',fr:'Ouvrir la visionneuse dans le navigateur',ru:'Открыть просмотр в браузере'};
-          if(window.top===window && typeof window.MarkDeviceFiles?.postMessage==='function'){
-            const external=el('button','cad-button',names[language]||names.en);
-            external.type='button';external.dataset.cadAction='roomTrackedBrowser';
-            function openTrackedRoom(){
-              if(!guard()||owner!==epoch||!link.isConnected||!dlg.open||navigator.userActivation?.isActive===false)return false;
-              window.MarkDeviceFiles.postMessage(JSON.stringify({action:'roomAR',url:u.href}));
-              return true;
+          const extraControl=externalURL&&externalURL.origin===location.origin?({dialog})=>{
+            const name=names[language]||names.en;
+            if(window.top===window&&typeof window.MarkDeviceFiles?.postMessage==='function'){
+              const button=el('button','cad-button',name);
+              button.type='button';button.dataset.cadAction='roomTrackedBrowser';
+              button.onclick=event=>{
+                if(event.isTrusted&&allowed()&&dialog.open&&navigator.userActivation?.isActive!==false)
+                  window.MarkDeviceFiles.postMessage(JSON.stringify({action:'roomAR',url:externalURL.href}));
+              };
+              return button;
             }
-            external.onclick=event=>{if(event.isTrusted)openTrackedRoom();};
-            frame.addEventListener('load',()=>{
-              try{if(frame.contentWindow.location.origin===location.origin)frame.contentWindow.WFOpenRoomInBrowser=openTrackedRoom;}
-              catch{/* The viewer may have navigated to another origin. */}
-            });
-            controls.append(external);
-          }else{
-            const external=el('a','cad-button',names[language]||names.en);
-            external.href=u.href;external.target='_blank';external.rel='noopener noreferrer';
+            const external=el('a','cad-button',name);
+            external.href=externalURL.href;external.target='_blank';external.rel='noopener noreferrer';
             external.dataset.cadAction='roomBrowserLink';
-            controls.append(external);
-          }
-          dlg.append(controls,frame);document.body.append(dlg);
-          const watch=setInterval(()=>{if(!guard()||owner!==epoch||!link.isConnected)dlg.close();},350);
-          dlg.addEventListener('close',()=>{
-            clearInterval(watch);
-            try{frame.contentWindow?.dispatchEvent(new Event('wf-room-close'));}catch{/* The viewer may have navigated. */}
-            dlg.remove();
-            viewer=null;
-            if(link.isConnected)link.focus({preventScroll:true});
-          },{once:true});dlg.showModal();viewer=dlg;dlg.style.display='grid';
+            return external;
+          }:undefined;
+          viewer=openCadModelStudio({host:document.body,trigger:link,file,allowed,
+            closeLabel:t('closeToolPanel'),title:words[0],extraControl});
         }catch(error){status.textContent=error.message?.startsWith('AR_')?words[2]:words[1];}
         finally{pending=false;}
       };
@@ -2014,7 +2006,7 @@
       const lockTrigger=trigger?.matches('button,select');
       if(lockTrigger)trigger.disabled=true;
       try{
-        const {openArc01}=await import(new URL('cad-arc01.mjs?v=510',scriptBase));
+        const {openArc01}=await import(new URL('cad-arc01.mjs?v=511',scriptBase));
         await openArc01({host:surface,trigger,language:lang,saved,
           base:new URL('workshop-models/MUATAZ-ARC-01/',scriptBase),
           allowed:()=>guard()&&owner===epoch,

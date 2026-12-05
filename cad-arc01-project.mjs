@@ -134,7 +134,7 @@ export async function editArc01({dialog,base,model,stages,editorHost,dimensions,
   const status=make('p','cad-muted',tr('جارٍ تجهيز قطع النموذج…','Loading model parts…'));
   status.setAttribute('role','status');
   panel.append(status);editorHost.append(panel);
-  let url=null,renderKey;
+  let url=null,renderKey,stageFile;
   const retired=new Set();
   panel.addEventListener('input',()=>{dirty=true;});
   dialog.addEventListener('close',()=>{controller.abort();if(url)URL.revokeObjectURL(url);for(const old of retired)URL.revokeObjectURL(old);},{once:true,signal:controller.signal});
@@ -187,6 +187,8 @@ export async function editArc01({dialog,base,model,stages,editorHost,dimensions,
     const hidden=field(partFields,tr('إخفاء القطعة من التجميع','Hide part from assembly'),'checkbox');
     const isolate=make('button','cad-button',tr('عزل القطعة المحددة','Isolate selected part'));
     isolate.type='button';isolate.dataset.arcIsolate='';isolate.setAttribute('aria-pressed','false');
+    const studio=make('button','cad-button cad-primary',tr('عرض المرحلة في الاستوديو وغرفتي','View stage in studio and room'));
+    studio.type='button';studio.dataset.arcStudio='';
     let isolated=false;
     const actions=make('div','cad-tools');
     const save=make('button','cad-button',tr('حفظ المشروع','Save project'));save.type='button';save.dataset.arcSave='';
@@ -323,6 +325,7 @@ export async function editArc01({dialog,base,model,stages,editorHost,dimensions,
       if(key===renderKey){updateProduction();return;}
       renderKey=key;
       const {file,count}=renderAssembly(assembly,model,project,stage(),isolatedId);
+      stageFile=count?file:null;studio.disabled=!count;
       const [width,height,depth]=project.dimensions;
       dimensions.textContent='P01 · '+[width,depth,height].join(' × ')+' mm';
       viewer.alt='ARC 01 · '+(isolatedId||stage().title_ar);
@@ -351,6 +354,24 @@ export async function editArc01({dialog,base,model,stages,editorHost,dimensions,
       try{action();}catch{status.textContent=tr('راجع القيم المدخلة.','Check the entered values.');}
     }
     apply.onclick=()=>attempt(()=>{read();render();});
+    studio.onclick=async()=>{
+      if(!dialog.open||!allowed())return;
+      try{
+        const {openCadModelStudio}=await import('./cad-model-studio.mjs?v=511');
+        if(!dialog.open||!allowed())return;
+        read();render();if(!stageFile)return;
+        const size=productionFile(project)&&projectSize(project);
+        const exact=size&&!isolated&&['00_design','06_finished'].includes(stages.current);
+        const view=new URL('../../mark-designer/web/model-preview.html',base);
+        if(exact){
+          for(const [key,value] of Object.entries({example:'arc01',width:size.width,depth:size.depth,height:size.height}))
+            view.searchParams.set(key,value);
+        }
+        const partLabel=isolated?displayedPart:stages.current;
+        openCadModelStudio({trigger:studio,url:view,file:exact?null:new File([stageFile],'ARC-01-'+partLabel+'.glb',{type:'model/gltf-binary'}),
+          allowed:()=>dialog.open&&allowed(),title:studio.textContent,closeLabel:tr('رجوع إلى المشروع','Back to project')});
+      }catch{status.textContent=tr('راجع المقاسات والقطع الظاهرة ثم أعد فتح الاستوديو.','Check the dimensions and visible parts, then reopen the studio.');}
+    };
     isolate.onclick=()=>attempt(()=>{read();isolated=!isolated;isolate.setAttribute('aria-pressed',String(isolated));render();});
     reset.onclick=()=>attempt(()=>{delete project.edits[part.value];dirty=true;fillPart();render();});
     save.onclick=()=>attempt(()=>{
@@ -374,7 +395,7 @@ export async function editArc01({dialog,base,model,stages,editorHost,dimensions,
     overall.append(make('legend','',tr('مقاسات الموديل','Model dimensions')),fields);
     const pieceControls=make('fieldset','cad-arc-fields');
     pieceControls.append(make('legend','',tr('تعديل قطعة من المرحلة','Edit a stage part')),partTools,partFields,reset);
-    panel.prepend(viewer);
+    panel.prepend(viewer,studio);
     panel.append(overall,pieceControls,actions,manufacturing,note);
     panel.addEventListener('input',event=>{if(event.target!==part&&event.target!==preset)updateProduction();});
     fillStage();render();

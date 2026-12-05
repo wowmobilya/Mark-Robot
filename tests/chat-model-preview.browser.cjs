@@ -42,6 +42,7 @@ test('chat opens an authorized GLB in its bound model frame and drops late reque
   await page.emulateMedia({reducedMotion:'no-preference'});
   await page.evaluate(()=>document.documentElement.dataset.wfMotion='reduced');assert.equal(await motion(),'none');
   assert.equal(frame.url(),viewer);
+  assert.match(await frameHandle.getAttribute('allow'),/\bcamera\b/);
   const requests=await page.evaluate(()=>requestLog.filter(row=>row.action==='chat.asset'));
   assert.equal(requests.length,1);assert.equal(requests[0].payload.messageId,'63');
   // A ready signal from the parent must leave the handoff available to the actual viewer.
@@ -76,6 +77,7 @@ test('the model viewer renders a chat attachment without requesting the sample o
   await page.route('https://private.test/storage/**',r=>r.fulfill({body:data,contentType:asset.mime,headers:{'access-control-allow-origin':'*'}}));
   await prepare(page,{samples:[asset]});
   let sampleRequests=0;
+  await page.route('https://reentry.test/cad-arc01-sizes.mjs*',r=>r.fulfill({path:path.resolve(web,'../../cad-arc01-sizes.mjs'),contentType:'text/javascript'}));
   await page.route('https://reentry.test/mark-designer/web/**',async route=>{
     const pathname=new URL(route.request().url()).pathname;
     if(pathname.includes('/examples/'))sampleRequests++;

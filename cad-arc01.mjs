@@ -245,7 +245,7 @@ export async function openArc01({host,trigger,base,language,labels,allowed,saved
     if(editorHost.querySelector('[data-arc-editor]')){nav.querySelector('[aria-pressed=true]').focus();return;}
     loadingModel=true;retryModel.hidden=true;
     try{
-      const {editArc01}=await import('./cad-arc01-project.mjs?v=510');
+      const {editArc01}=await import('./cad-arc01-project.mjs?v=511');
       if(dialog.open&&allowed())await editArc01({dialog,base,model,stages,editorHost,dimensions,make,allowed,language,saved});
     }catch{if(dialog.open&&allowed()){
       packageStatus.textContent=saved?labels.invalidProject:(language==='ar'?'تعذّر تحميل هندسة ARC 01.':'Could not load the ARC 01 geometry.');

@@ -14,14 +14,17 @@ test('room appearance follows system or workspace without a second theme control
   t.after(() => browser.close());
   const page = await browser.newPage({viewport:{width:360,height:780}, colorScheme:'dark'});
   await page.route(origin + '/**', route => {
-    const filename = path.basename(new URL(route.request().url()).pathname);
+    const pathname=new URL(route.request().url()).pathname;
+    const filename=path.basename(pathname);
     if (filename === 'workspace.html') {
       const src=handoff(spec, origin + '/');
       return route.fulfill({body:`<!doctype html><html data-theme="dark"><iframe src="${src}"></iframe></html>`,contentType:'text/html'});
     }
     if (filename === 'mark-night.css') return route.fulfill({path:path.resolve(viewer, '../../mark-night.css')});
     if (filename === 'mark-face.svg') return route.fulfill({path:path.resolve(viewer, '../../assets/mark-face.svg')});
-    return route.fulfill({path:path.join(viewer,filename)});
+    const file=filename==='cad-arc01-sizes.mjs'?path.join(viewer,'../..',filename):path.resolve(viewer,'.'+pathname);
+    if(!require('fs').existsSync(file))return route.fulfill({status:404,body:''});
+    return route.fulfill({path:file,...(/\.m?js$/.test(file)?{contentType:'text/javascript'}:{})});
   });
   const url = handoff(spec, origin + '/');
   await page.goto(url);

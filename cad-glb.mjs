@@ -1,9 +1,10 @@
 import {finishes} from './cad-materials.mjs?v=499';
 import earcut from './vendor/earcut/earcut.mjs';
 import {sketchWorldPoints} from './cad-face-sketch.mjs';
+import {packRoomGlb} from './mark-designer/web/room-mesh-glb.mjs';
 
 // CAD coordinates are millimetres in the XY plane. glTF is Y-up in metres.
-export function makeMaterialGlb(outline, thickness, material, textureBytes, faceSketches = [], faceColors = {}, foamLayers = []) {
+export function buildMaterialMesh(outline, thickness, material, textureBytes, faceSketches = [], faceColors = {}, foamLayers = [], baseTint) {
   if (!Number.isFinite(thickness) || thickness <= 0) throw Error('Invalid thickness');
   const points = outline.filter((p, i) => !i || Math.hypot(p[0]-outline[i-1][0], p[1]-outline[i-1][1]) > 1e-8);
   if (points.length > 1 && Math.hypot(points[0][0]-points.at(-1)[0], points[0][1]-points.at(-1)[1]) < 1e-8) points.pop();
@@ -39,7 +40,8 @@ export function makeMaterialGlb(outline, thickness, material, textureBytes, face
   }
   const pos=new Float32Array(positions),min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];
   pos.forEach((v,i)=>{const axis=i%3;min[axis]=Math.min(min[axis],v);max[axis]=Math.max(max[axis],v);});
-  const channel=i=>{const n=parseInt(finish.color.slice(i,i+2),16)/255;return n<=.04045?n/12.92:((n+.055)/1.055)**2.4;};
+  const tint=/^#[a-f0-9]{6}$/i.test(baseTint)?baseTint:finish.color;
+  const channel=i=>{const n=parseInt(tint.slice(i,i+2),16)/255;return n<=.04045?n/12.92:((n+.055)/1.055)**2.4;};
   const color=textureBytes?[1,1,1,1]:[channel(1),channel(3),channel(5),1];
   const pbr={baseColorFactor:color,metallicFactor:finish.metallic??0,roughnessFactor:finish.roughness};
   const gltf={asset:{version:'2.0',generator:'Mark CAD'},scene:0,scenes:[{nodes:[0]}],nodes:[{mesh:0}],
@@ -125,13 +127,10 @@ export function makeMaterialGlb(outline, thickness, material, textureBytes, face
     gltf.scenes[0].nodes.push(gltf.nodes.push({mesh,name:layer.material})-1);
     foamBase+=layer.thickness;
   }
-  gltf.buffers=[{byteLength:binSize}];
-  const json=new TextEncoder().encode(JSON.stringify(gltf)),jsonSize=Math.ceil(json.length/4)*4;
-  const out=new Uint8Array(28+jsonSize+binSize),header=new DataView(out.buffer);
-  header.setUint32(0,0x46546c67,true);header.setUint32(4,2,true);header.setUint32(8,out.length,true);
-  header.setUint32(12,jsonSize,true);header.setUint32(16,0x4e4f534a,true);
-  out.fill(32,20,20+jsonSize);out.set(json,20);
-  header.setUint32(20+jsonSize,binSize,true);header.setUint32(24+jsonSize,0x004e4942,true);
-  for(const chunk of chunks)out.set(chunk.bytes,28+jsonSize+chunk.offset);
-  return out;
+  return {gltf,chunks,binSize};
+}
+
+export function makeMaterialGlb(...args) {
+  const {gltf,chunks,binSize}=buildMaterialMesh(...args);
+  return packRoomGlb(gltf,chunks,binSize);
 }

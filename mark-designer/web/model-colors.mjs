@@ -6,6 +6,7 @@ export function modelColors(host, applyFile, report, canEdit) {
   function release(){if(assetUrl)URL.revokeObjectURL(assetUrl);assetUrl=null;download.hidden=true;}
   window.addEventListener('pagehide',release);
   function selectColor(){
+    if(!source.value)return;
     const rgba=active?.element.model?.materials[Number(source.value)]?.pbrMetallicRoughness.baseColorFactor;
     if(!rgba)return;
     // glTF base color factors are linear. The color control uses sRGB.
@@ -16,7 +17,7 @@ export function modelColors(host, applyFile, report, canEdit) {
   }
   source.onchange=selectColor;
   apply.onclick=async()=>{
-    if(job||!active||!canEdit())return;
+    if(job||!active||!source.value||!canEdit())return;
     const item=active, material=item.element.model.materials[Number(source.value)];
     if(!material)return;
     const pbr=material.pbrMetallicRoughness, original=Array.from(pbr.baseColorFactor);
@@ -39,8 +40,10 @@ export function modelColors(host, applyFile, report, canEdit) {
   return item=>{
     active=item;release();source.replaceChildren();
     const mats=item?.element.model?.materials||[];
-    host.hidden=!mats.length;
-    for(const [i,m] of mats.entries())source.add(new Option(m.name||'خامة '+(i+1),i));
+    // Isolated stage GLBs retain the archive's material definitions; only
+    // materials used by the visible meshes have a loaded PBR counterpart.
+    for(const [i,m] of mats.entries())if(m.isLoaded&&m.isActive)source.add(new Option(m.name||'خامة '+(i+1),i));
+    host.hidden=!source.options.length;
     selectColor();
     if(item?.editedFinish){
       assetUrl=URL.createObjectURL(item.file);download.href=assetUrl;

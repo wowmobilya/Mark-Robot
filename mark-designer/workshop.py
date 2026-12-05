@@ -134,6 +134,8 @@ class Handler(SimpleHTTPRequestHandler):
     def translate_path(self,path):
         local=super().translate_path(path)
         relative=Path(local).relative_to(APP/"web")
+        if relative.as_posix() in {"cad-model-studio.mjs","cad-arc01-sizes.mjs","cad-room-ar.mjs","cad-face-sketch.mjs","cad-core.js","mark-night.css"}:
+            return str(APP.parent / relative)
         if len(relative.parts)>=2 and relative.parts[0]=="vendor" and relative.parts[1] in {"pdfjs","opencv-4.10"}:
             root=(APP.parent/"vendor"/relative.parts[1]).resolve()
             candidate=(root.joinpath(*relative.parts[2:])).resolve()

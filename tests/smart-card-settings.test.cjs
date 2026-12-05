@@ -4,14 +4,19 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const {pages, normalize, persist, copy} = require('../smart-card-settings.js');
 
-test('smart-card preferences default to six faces and manual playback', () => {
+test('smart-card opens on Mark and rotates by default while preserving saved choices and explicit motion consent', () => {
   const original = normalize();
   assert.deepEqual(original.order, pages);
   assert.deepEqual(original.visible, pages);
-  assert.equal(original.initial, pages[0]);
-  assert.equal(normalize({order:pages,visible:pages,initial:pages[4]}).initial,pages[0]);
+  assert.equal(original.initial, pages[4]);
+  assert.equal(normalize({order:pages,visible:pages,initial:pages[4]}).initial,pages[4]);
+  assert.equal(normalize({order:pages,visible:pages,initial:pages[0]}).initial,pages[0]);
   assert.equal(normalize({...original,initial:pages[4]}).initial,pages[4]);
-  assert.equal(original.autoplay, false);
+  assert.equal(original.autoplay,true);
+  assert.equal(original.autoplayExplicit,false);
+  assert.equal(normalize(original).autoplayExplicit,false);
+  assert.equal(normalize({autoplay:true}).autoplayExplicit,true);
+  assert.equal(normalize({},false).autoplay,false);
   const oldPages=pages.slice(0,-1);
   assert.deepEqual(normalize({visible:oldPages,order:oldPages}).visible,pages);
   assert.deepEqual(normalize({visible:[pages[4]],order:oldPages}).visible,[pages[4]]);

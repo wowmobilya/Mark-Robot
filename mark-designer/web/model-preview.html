@@ -5,17 +5,18 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self' blob: data:; img-src 'self' blob: data:; media-src 'self' blob:; worker-src blob:; base-uri 'none'; form-action 'none'">
+  <link rel="icon" href="./mark-robot-logo.svg" type="image/svg+xml">
   <title>معاينة المجسّم · مارك ديزاينر</title>
   <link rel="stylesheet" href="./room-appearance.css?v=497">
-  <link rel="stylesheet" href="./model-preview.css?v=503">
+  <link rel="stylesheet" href="./model-preview.css?v=511">
   <script defer src="./room-appearance.js?v=453"></script>
-  <script type="module" src="./model-preview.js?v=509"></script>
+  <script type="module" src="./model-preview.js?v=511"></script>
   <script defer src="./production-estimate.js"></script>
 <link rel="stylesheet" href="./interaction-motion.css?v=497">
 </head>
 <body><main>
   <header>
-    <div class="studio-brand"><img class="studio-face" alt="" width="48" height="48" src="./mark-face.svg"><div><strong>مارك ديزاينر</strong><h1>معاينة المجسّم</h1></div></div>
+    <div class="studio-brand"><img class="studio-face" alt="" width="48" height="48" src="./mark-robot-logo.svg"><div><strong>مارك ديزاينر</strong><h1>معاينة المجسّم</h1></div></div>
     <button type="button" id="pick-file">فتح ملف GLB</button><input hidden type="file" id="file" accept=".glb,model/gltf-binary">
   </header>
   <div class="preview-grid">
@@ -41,6 +42,10 @@
         <div id="arc-controls" class="capture" hidden><button type="button" id="arc-zoom-in">تقريب المجسّم</button><button type="button" id="arc-zoom-out">إبعاد المجسّم</button></div>
         <h2>أبعاد المجسّم</h2>
         <dl><div><dt>العرض</dt><dd id="width">—</dd></div><div><dt>العمق</dt><dd id="depth">—</dd></div><div><dt>الارتفاع</dt><dd id="height">—</dd></div></dl>
+        <label for="showroom">غرف العرض ثلاثية الأبعاد</label>
+        <select id="showroom"><option value="">اختر غرفة للمعاينة</option><option value="nordic">صالة إسكندنافية</option><option value="loft">لوفت صناعي</option><option value="coastal">بيت ساحلي</option><option value="gallery">الصالة المعاصرة</option><option value="library">مكتبة بالجوز</option><option value="japandi">صالة يابانية</option></select>
+        <small>تُحمّل الخامات والإضاءة عند أول معاينة، نحو ٢٫٧ م.ب مشتركة بين الغرف الست.</small>
+        <p id="showroom-feedback" role="status"></p>
         <label for="light">إضاءة المعاينة</label><select id="light"><option value="studio">استوديو ناعم</option><option value="day">نهار مشرق</option><option value="evening">مساء هادئ</option></select>
         <details id="model-colors" hidden><summary>تعديل لون خامة المجسّم</summary>
         <label>الخامة<select></select></label><label>اللون<input type="color" value="#cabda7"></label><button type="button">تطبيق اللون</button><a hidden download>تنزيل التصميم المعدّل</a></details>
@@ -53,10 +58,27 @@
     </aside>
   </div>
   <nav aria-label="نماذج الاستوديو" class="studio-samples"><a href="?example=linen">كنبة كتان بضوء النهار</a><a href="?example=sofa">كنبة هلالية</a></nav>
+  <details id="studio-sources"><summary>أدوات الاستوديو ومصادر الخامات</summary>
+    <ul>
+      <li><a href="https://github.com/google/model-viewer" target="_blank" rel="noopener noreferrer">model-viewer · العرض باللمس والواقع المعزز</a></li>
+      <li><a href="https://github.com/blender/blender" target="_blank" rel="noopener noreferrer">Blender Cycles · إخراج صور الغرف</a></li>
+      <li><a href="https://github.com/KhronosGroup/glTF" target="_blank" rel="noopener noreferrer">glTF · ملفات الغرف والأثاث بصيغة GLB</a></li>
+      <li><a href="https://github.com/CadQuery/cadquery" target="_blank" rel="noopener noreferrer">CadQuery · هندسة قطع ARC 01 للتصنيع</a></li>
+      <li><a href="https://polyhaven.com/textures" target="_blank" rel="noopener noreferrer">Poly Haven · خامات الأسطح</a></li>
+    </ul>
+  </details>
   <section data-production-estimate hidden></section>
   <section id="media" hidden aria-label="صور وفيديو التصميم">
     <button type="button" id="still-open" hidden aria-label="تكبير صورة التصميم"><img id="still" alt="صورة التصميم"></button>
     <video id="movie" hidden controls playsinline preload="metadata" aria-label="فيديو التصميم"></video>
   </section>
   <dialog id="zoom" aria-labelledby="zoom-title"><header><h2 id="zoom-title">صورة التصميم</h2><button type="button" id="zoom-size" aria-pressed="false">تكبير</button><button type="button" id="close-zoom">إغلاق</button></header><div class="image-pan" tabindex="0"><img alt="صورة التصميم المكبّرة"></div></dialog>
+  <dialog id="showroom-dialog" aria-labelledby="showroom-title">
+    <header><h2 id="showroom-title">غرفة العرض</h2><button type="button" id="showroom-close">العودة إلى الاستوديو</button></header>
+    <div id="showroom-stage"></div>
+    <figure id="showroom-catalog" hidden><img alt=""><figcaption>صورة كتالوج الغرفة مع كنبة الكتان</figcaption></figure>
+    <button type="button" id="showroom-photo" aria-pressed="false">صورة كتالوج الغرفة</button>
+    <footer><button type="button" id="showroom-prev">الغرفة السابقة</button><button type="button" id="showroom-next">الغرفة التالية</button></footer>
+  </dialog>
+  <script type="module" src="./showrooms.js?v=511"></script>
 </main></body></html>

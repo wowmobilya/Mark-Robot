@@ -12,7 +12,7 @@
     wfGreetingWeather:'wfWeatherTitle', wfGreetingLogo:'wfGreetingLogoTitle', wfGreetingRobot:'wfRobotTitle', wfPrayer:'wfPrayerTitle'
   };
   const robot = faces.find(panel => panel.id === 'wfGreetingRobot');
-  let initialFace = 0;
+  let initialFace = Math.max(0,faces.indexOf(robot));
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const weatherPanel = document.getElementById('wfGreetingWeather');
   const weatherTitle = document.getElementById('wfWeatherTitle');
@@ -115,10 +115,10 @@
   const autoplayKey = 'wf.smartCard.autoplay';
   let savedAutoplay = null;
   try { savedAutoplay = localStorage.getItem(autoplayKey); } catch (_) {}
-  let autoplay = savedAutoplay === 'true';
+  let autoplay = savedAutoplay !== 'false';
   let motionOptIn = savedAutoplay === 'true';
   let face = initialFace, robotSpeaking = false, reportOpen = false, interacting = false;
-  let activePanel = null;
+  let activePanel = null, entrance, entrancePending = true;
   let swipe = null, suppressTapUntil = 0;
   const phoneWidth = matchMedia('(max-width: 600px)');
   const isRtl = () => document.documentElement.dir === 'rtl';
@@ -128,7 +128,7 @@
   }
 
   function setAutoplay(enabled) {
-    if (enabled === autoplay) return;
+    if (enabled === autoplay && enabled === autoplayEnabled()) return;
     autoplay = enabled;
     if (enabled) motionOptIn = true;
     if (!enabled && animation?.automatic) cancelFlip();
@@ -187,7 +187,7 @@
     }
     initialFace = Math.max(0, faces.findIndex(panel => panel.id === prefs.initial));
     autoplay = prefs.autoplay;
-    motionOptIn = autoplay;
+    motionOptIn = autoplay && prefs.autoplayExplicit !== false;
     intervalSeconds = prefs.interval;
     if (card.dataset.smartDensity !== prefs.density) card.dataset.smartDensity = prefs.density;
     showFace(resetFace || !faces.includes(previous) ? initialFace : faces.indexOf(previous));
@@ -400,6 +400,16 @@
     }
   }
 
+  function startEntrance(){
+    const root=document.documentElement;
+    if(!entrancePending || !activePanel || root.dataset.wfStartup || root.dataset.wfAccountState==='locked')return;
+    entrancePending=false;
+    if(activePanel===robot && robot.animate && dashboard.classList.contains('active') && !document.hidden &&
+        ['', '#dashboard'].includes(window.location?.hash||'') && !reduced.matches && root.dataset.wfMotion!=='reduced'){
+      entrance=robot.animate([{translate:'0 6px',opacity:.65},{translate:'0 0',opacity:1}],
+        {duration:240,easing:'cubic-bezier(.25,.46,.45,.94)'});
+    }
+  }
   function showFace(index) {
     face = index;
     const next = faces[index];
@@ -408,7 +418,8 @@
       panel.inert = true;
       panel.setAttribute('aria-hidden', 'true');
     };
-    if (!activePanel) allFaces.filter(panel => panel !== next).forEach(hide);
+    const opening=!activePanel;
+    if (opening) allFaces.filter(panel => panel !== next).forEach(hide);
     else {
       if (activePanel.contains(document.activeElement)) card.focus({preventScroll:true});
       hide(activePanel);
@@ -417,6 +428,7 @@
     next.inert = false;
     next.setAttribute('aria-hidden', 'false');
     card.dataset.smartFace = next.id;
+    startEntrance();
     syncSelection();
     if (next.id === 'wfGreetingWeather') {
       // Apply the new face before formatting its forecast or starting a request.
@@ -479,6 +491,7 @@
   }
 
   function cancelFlip() {
+    entrance?.cancel();entrance=null;
     if (!animation) return;
     const {leaving, exit, entry} = animation;
     animation = null;
@@ -489,7 +502,7 @@
 
   function schedule() {
     clearTimeout(timer);
-    if (faces.length < 2 || !autoplayEnabled() || interacting || document.hidden || !dashboard.classList.contains('active') || animation || robotSpeaking || reportOpen || robot?.dataset.speaking === 'true' || robot?.dataset.tracking === 'true' ||
+    if (faces.length < 2 || !autoplayEnabled() || interacting || document.hidden || document.documentElement.dataset.wfStartup || document.documentElement.dataset.wfAccountState==='locked' || !dashboard.classList.contains('active') || animation || robotSpeaking || reportOpen || robot?.dataset.speaking === 'true' || robot?.dataset.tracking === 'true' ||
         (card.matches(':focus-within') && document.activeElement !== playback) ||
         (card.matches(':hover') && !playback.matches(':hover'))) return;
     timer = setTimeout(() => flip(face + 1, 1, true), intervalSeconds * 1000);
@@ -497,6 +510,7 @@
 
   playback.addEventListener('click', event => {
     event.stopPropagation();
+    playback.focus({preventScroll:true});
     setAutoplay(!autoplayEnabled());
   });
   card.addEventListener('pointerdown', event => {
@@ -566,7 +580,7 @@
     schedule();
   });
   function syncMotion() {
-    if (animation && (reduced.matches || document.documentElement.dataset.wfMotion === 'reduced')) {
+    if ((entrance || animation) && (reduced.matches || document.documentElement.dataset.wfMotion === 'reduced')) {
       cancelFlip();
     }
     syncPager();
@@ -589,8 +603,9 @@
   }).observe(dashboard, {attributes:true, attributeFilter:['class']});
   new MutationObserver(records => {
     if (records.some(record => record.attributeName === 'lang')) render();
+    startEntrance();
     syncMotion();
-  }).observe(document.documentElement, {attributes:true, attributeFilter:['lang', 'data-wf-motion']});
+  }).observe(document.documentElement, {attributes:true, attributeFilter:['lang', 'data-wf-motion','data-wf-startup','data-wf-account-state']});
   if (identityLogo) new MutationObserver(syncLogo).observe(identityLogo, {attributes:true, attributeFilter:['src']});
   const appName = document.querySelector('#wfSidebarBrand > strong');
   if (appName) new MutationObserver(syncLogo).observe(appName, {childList:true, subtree:true, characterData:true});

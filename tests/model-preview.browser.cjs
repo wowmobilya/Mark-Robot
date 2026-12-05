@@ -94,6 +94,11 @@ test("local GLB preview opens a chat file, measures it, changes lighting and cap
   await frame.waitForFunction(()=>document.querySelector("#feedback").textContent.includes("تتجاوز حدود"));
   assert.equal(await frame.locator("#filename").innerText(),"design.glb");
   await page.goto(host+entry+'?example=arc01');
+  const logo = page.locator('.studio-brand img');
+  assert.equal(await logo.getAttribute('src'), './mark-robot-logo.svg');
+  await logo.evaluate(img => img.decode());
+  assert.deepEqual(fs.readFileSync(path.join(root,'mark-designer/web/mark-robot-logo.svg')),
+    fs.readFileSync(path.join(root,'assets/mark-robot-logo.svg')));
   await page.waitForFunction(()=>document.querySelector('#filename').textContent==='MUATAZ ARC 01');
   const arc=page.locator('model-viewer');
   const bounds=await arc.evaluate(v=>{const {x,y,z}=v.getDimensions();return [x,y,z];});
@@ -173,10 +178,34 @@ test("local GLB preview opens a chat file, measures it, changes lighting and cap
   assert.equal(await estimate.locator("details").getAttribute("open"),null);
   assert.ok(await inputs.evaluateAll(nodes=>nodes.every(input=>input.value==="")));
   assert.match(await estimate.locator("output").textContent(),/أدخل وقت/);
-  await page.goto(host+entry+"?example=linen");
+  await page.goto(host+entry+"?example=linen&room=nordic");
   await page.waitForFunction(()=>document.querySelector('#filename').textContent.includes('الكتان'));
   assert.match(await page.locator('#filename').textContent(),/الكتان/);
   assert.equal(await page.locator('#still').evaluate(img=>img.naturalWidth),1920);
+  const dimensionsBefore = await page.locator('#width').textContent();
+  await page.locator('#showroom-dialog[open]').waitFor({timeout:10000}).catch(async err=>{throw Error(err.message+' '+JSON.stringify(await page.evaluate(()=>[document.querySelector('#showroom-feedback').textContent,document.querySelector('#showroom').value,document.querySelector('#stage model-viewer')?.loaded]))+' '+errors);});
+  for(const key of ['nordic','loft','coastal','gallery','library','japandi']){
+    await page.waitForFunction(key => {
+      const view=document.querySelector('#showroom-stage model-viewer');
+      return document.querySelector('#showroom').value===key && view?.dataset.showroom===key && view.loaded;
+    },key);
+    const scene=await page.locator('#showroom-stage model-viewer').evaluate(async view=>{
+      const bytes=await (await fetch(view.src)).arrayBuffer();
+      return JSON.parse(new TextDecoder().decode(new Uint8Array(bytes,20,new DataView(bytes).getUint32(12,true))));
+    });
+    assert.ok(scene.nodes.some(n=>n.name==='Mark showroom '+String.fromCharCode(183)+' '+key));
+    assert.ok(scene.scenes[scene.scene??0].nodes.length>=2);
+    assert.ok(!scene.nodes.some(n=>n.name==='Reading chair'),'room must not add an extra chair');
+    if(key==='gallery'){
+      await page.locator('#showroom-photo').click();
+      await page.locator('#showroom-catalog img').evaluate(img=>img.decode());
+      assert.ok(await page.locator('#showroom-catalog img').evaluate(img=>img.naturalWidth>=1000));
+      await page.locator('#showroom-photo').click();
+    }
+    if(key!=='japandi')await page.locator('#showroom-next').click();
+  }
+  await page.locator('#showroom-close').click();
+  assert.equal(await page.locator('#width').textContent(),dimensionsBefore);
   await page.locator('#model-colors summary').click();
   await page.locator('#model-colors input').fill('#40715c');
   await page.locator('#model-colors button').click();
@@ -188,6 +217,31 @@ test("local GLB preview opens a chat file, measures it, changes lighting and cap
   });
   assert.ok(savedColor[1]>savedColor[0] && savedColor[2]>savedColor[0],JSON.stringify(savedColor));
   assert.equal(await page.locator('#media').isHidden(),true);
+  await page.goto(host+'/arc-download');
+  await page.locator('#launch').click();
+  await page.locator('[data-arc-stage="01_wood_parts"]').click();
+  await page.locator('[data-arc-part]').selectOption('W01');
+  await page.locator('[data-arc-part-size=height]').fill('155');
+  await page.locator('[data-arc-isolate]').click();
+  await page.locator('[data-arc-studio]').click();
+  const cadStudio=page.frameLocator('[data-cad-model-studio] iframe');
+  await cadStudio.locator('#tools').waitFor({timeout:45000});
+  assert.equal(await cadStudio.locator('#filename').innerText(),'ARC-01-W01.glb');
+  const isolatedHeight=await cadStudio.locator('model-viewer').evaluate(v=>v.getDimensions().y);
+  assert.ok(Math.abs(isolatedHeight-.155)<.00001);
+  await page.locator('[data-cad-model-studio] button').first().click();
+  await page.evaluate(async()=>{
+    const {openCadModelStudio}=await import('/cad-model-studio.mjs');
+    const file=new File([await (await fetch('/flutter/smart_studio/assets/console.glb')).blob()],'shop.glb');
+    openCadModelStudio({trigger:document.querySelector('[data-arc-studio]'),file,
+      url:'/mark-designer/web/model-preview.html?source=cad&mode=room&guest=1&show=',allowed:()=>true,title:'Studio',closeLabel:'Close'});
+  });
+  await cadStudio.locator('#tools').waitFor({timeout:45000});
+  assert.equal(await cadStudio.locator('#filename').innerText(),'shop.glb');
+  for(const id of ['launch','camera-fallback','pick-file','width','photo','record','workshop-render','model-colors','sample'])
+    assert.equal(await cadStudio.locator('#'+id).isHidden(),true,id);
+  assert.equal(await cadStudio.locator('#stage model-viewer').getAttribute('ar'),null);
+  assert.equal(await cadStudio.locator('#width').textContent(),'');
   assert.deepEqual(external,[]);assert.deepEqual(errors,[]);
   if(process.env.ARC_FULL_DOWNLOAD==='1'){
     await page.goto(host+'/arc-download');

@@ -27,20 +27,19 @@
     saved: ['تم حفظ إعدادات البطاقة','Card settings saved','Kart ayarları kaydedildi','Réglages de la carte enregistrés','Настройки карточки сохранены'],
     error: ['تعذر حفظ إعدادات البطاقة. حاول مجددًا.','Couldn’t save the card settings. Try again.','Kart ayarları kaydedilemedi. Tekrar deneyin.','Impossible d’enregistrer les réglages. Réessayez.','Не удалось сохранить настройки. Попробуйте ещё раз.']
   };
-  function normalize(value, legacyAutoplay = false) {
+  function normalize(value, legacyAutoplay) {
     const pref = value && typeof value === 'object' ? value : {};
     const order = [...new Set((Array.isArray(pref.order) ? pref.order : []).filter(id => pages.includes(id)).concat(pages))];
     const allLegacyFacesVisible = Array.isArray(pref.visible) && Array.isArray(pref.order) &&
       !pref.order.includes('wfPrayer') && pages.slice(0,-1).every(id=>pref.visible.includes(id));
     const visible = order.filter(id => !Array.isArray(pref.visible) || pref.visible.includes(id) || (id==='wfPrayer' && allLegacyFacesVisible));
     if (!visible.length) visible.push(order[0]);
-    const allowedDefault = visible.includes(pages[0]) && visible.length === pages.length
-      && order.every((id, index) => id === pages[index]);
-    const initial = pref.initial === pages[4] && !pref.tasksOpeningSet && allowedDefault
-      ? pages[0] : pref.initial ?? pages[0];
+    const initial = pref.initial ?? 'wfGreetingRobot';
     return {
       order, visible, initial:visible.includes(initial) ? initial : visible[0], tasksOpeningSet:true,
-      autoplay:typeof pref.autoplay === 'boolean' ? pref.autoplay : legacyAutoplay,
+      autoplay:typeof pref.autoplay === 'boolean' ? pref.autoplay : legacyAutoplay ?? true,
+      autoplayExplicit:typeof pref.autoplayExplicit === 'boolean' ? pref.autoplayExplicit :
+        typeof pref.autoplay === 'boolean' || typeof legacyAutoplay === 'boolean',
       interval:Number.isFinite(pref.interval) ? Math.min(30,Math.max(5,Math.round(pref.interval))) : 10,
       density:pref.density === 'comfortable' ? 'comfortable' : 'normal'
     };
@@ -65,8 +64,11 @@
   const byId = id => document.getElementById(id);
   const workspace = byId('page-settings')?.querySelector('.wf-settings-workspace');
   if (!workspace) return;
-  let legacy = false;
-  try { legacy = localStorage.getItem('wf.smartCard.autoplay') === 'true'; } catch (_) {}
+  let legacy;
+  try {
+    const old=localStorage.getItem('wf.smartCard.autoplay');
+    if(old==='true'||old==='false')legacy=old==='true';
+  } catch (_) {}
   const current = () => normalize(S.settings.smartCard,legacy);
   let draft = null, baseline, writing = false, previewPage, revision = JSON.stringify(current()), queue = Promise.resolve();
   function saveChanges(changes) {
@@ -88,7 +90,7 @@
   window.WFSmartCardSettings = {
     current,
     async setAutoplay(autoplay) {
-      try { revision = JSON.stringify(await saveChanges({autoplay})); }
+      try { revision = JSON.stringify(await saveChanges({autoplay,autoplayExplicit:true})); }
       catch (_) { publish(current(),false); window.showToast?.(t('error'),'err'); }
     }
   };
@@ -141,7 +143,7 @@
   const interval=field('interval',node('select','fc'));
   for(let n=5;n<=30;n++) { const opt=node('option'); opt.value=String(n); interval.append(opt); }
   first.onchange=()=>change({initial:first.value}); density.onchange=()=>change({density:density.value});
-  auto.onchange=()=>change({autoplay:auto.checked}); interval.onchange=()=>change({interval:Number(interval.value)});
+  auto.onchange=()=>change({autoplay:auto.checked,autoplayExplicit:true}); interval.onchange=()=>change({interval:Number(interval.value)});
   const preview=node('div','wf-smart-settings-preview'), summary=node('div'), position=label('small','preview'), pageName=node('strong');
   summary.append(position,pageName); pageName.setAttribute('aria-live','polite');
   const next=button('next','btn btn-s',()=>{previewPage=draft.visible[(draft.visible.indexOf(previewPage)+1)%draft.visible.length]; drawPreview();});
@@ -188,8 +190,9 @@
     });
     if(restoreFocus && !focused.disabled && document.activeElement!==focused) focused.focus({preventScroll:true});
     first.replaceChildren(...draft.visible.map(id=>{const opt=node('option'); opt.value=id; opt.textContent=t(id); return opt;}));
-    first.value=draft.initial; density.value=draft.density; auto.checked=draft.autoplay; interval.value=String(draft.interval);
-    interval.disabled=!draft.autoplay || draft.visible.length===1;
+    const reduced=root.dataset?.wfMotion==='reduced'||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    first.value=draft.initial; density.value=draft.density; auto.checked=draft.autoplay&&(draft.autoplayExplicit||!reduced); interval.value=String(draft.interval);
+    interval.disabled=!auto.checked || draft.visible.length===1;
     drawPreview();
   }
   function translate() {
