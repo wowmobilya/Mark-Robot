@@ -2145,6 +2145,14 @@ test('seating workbench updates its scaled drawing and suggested cut sizes in la
   const resized=Number(await dialog.locator('[data-cad-field=sofaWidth]').inputValue());
   assert.ok(resized>2800&&resized%5===0);
   const plan=dialog.locator('.cad-sofa-plan');
+  const handleBox=await grip.boundingBox();
+  await p.mouse.move(handleBox.x+handleBox.width/2,handleBox.y+handleBox.height/2);
+  await p.mouse.down();
+  await p.mouse.move(handleBox.x+handleBox.width/2+12,handleBox.y+handleBox.height/2,{steps:4});
+  await p.waitForFunction(previous=>Number(document.querySelector('dialog[open] [data-cad-field=sofaWidth]').value)!==previous,resized);
+  await plan.evaluate(svg=>svg.dispatchEvent(new PointerEvent('lostpointercapture',{pointerId:1,bubbles:true})));
+  await p.mouse.up();
+  assert.equal(Number(await dialog.locator('[data-cad-field=sofaWidth]').inputValue()),resized);
   const viewWidth=()=>plan.evaluate(svg=>svg.viewBox.baseVal.width);
   await dialog.locator('.cad-seating-viewport [data-cad-action=zoomIn]').click();
   assert.equal(await viewWidth(),384);
@@ -3038,7 +3046,7 @@ test('furniture home cards show transparent photos over workspace geometry and o
     const page=await fixture(t,{width,height,language,canvasRoute:true,drawerOpen:false});
     const cards=page.locator('button.cad-category-card');
     assert.deepEqual(await cards.evaluateAll(nodes=>nodes.map(n=>n.dataset.cadCategory)),ids);
-    assert.equal(await page.locator('.cad-empty [data-cad-action]').count(),0);
+    assert.deepEqual(await page.locator('.cad-empty [data-cad-action]').evaluateAll(nodes=>nodes.map(n=>n.dataset.cadAction)),['homeOpenProject','homeImportDxf']);
     assert.equal(await page.locator('.cad-quick-tools [data-cad-action=seatingQuick],.cad-quick-tools [data-cad-action=coffeeQuick]').count(),0);
     const labels=await cards.allInnerTexts();
     assert.equal(labels[0],localizedSofa[language]);

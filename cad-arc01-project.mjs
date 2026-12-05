@@ -121,10 +121,31 @@ export function renderAssembly(assembly,model,project,stage,isolatedPart=null){
   return {file:new Blob([header,json,' '.repeat(pad),binaryChunks.get(assembly)],{type:'model/gltf-binary'}),count:visible.length};
 }
 
+// Current Android wrappers acknowledge the write. Legacy file pickers confirm only dispatch.
+export async function downloadArcProject(file,host,workspace,check){
+  check();
+  if(host.MarkModelFiles){
+    await host.MarkModelAttachments.copyNative('MUATAZ ARC 01',file,check);
+    return true;
+  }
+  if(host.MarkDeviceFiles){
+    const data=await new Promise((resolve,reject)=>{
+      const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(file);
+    });
+    check();host.MarkDeviceFiles.postMessage(JSON.stringify({action:'save',name:file.name,type:file.type,bytes:data.split(',')[1]}));
+    return false;
+  }
+  const link=document.createElement('a');
+  const url=URL.createObjectURL(file);link.href=url;link.download=file.name;
+  try{workspace.append(link);link.click();}finally{link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);}
+  return true;
+}
+
 export async function editArc01({workspace,base,model,stages,navigation,support,editorHost,dimensions,make,allowed,language,saved}){
   const tr=(ar,en)=>editorText(language,ar,en);
   let project=saved?validateProject(saved,model):defaults(model);
-  let dirty=false;
+  let dirty=false,revision=0;
+  const markChanged=()=>{dirty=true;revision++;};
   const controller=new AbortController();
   const confirmClose=()=>!dirty||globalThis.confirm(tr('توجد تغييرات غير محفوظة في ARC 01. إغلاق؟','ARC 01 has unsaved edits. Close it?'));
   stages.confirmExit=confirmClose;stages.dirty=()=>dirty;
@@ -137,7 +158,7 @@ export async function editArc01({workspace,base,model,stages,navigation,support,
   panel.append(status);editorHost.append(panel);
   let url=null,renderKey,stageFile;
   const retired=new Set();
-  panel.addEventListener('input',event=>{if(!support.contains(event.target))dirty=true;});
+
   workspace.addEventListener('arc-workspace-leave',()=>{controller.abort();if(url)URL.revokeObjectURL(url);for(const old of retired)URL.revokeObjectURL(old);},{once:true,signal:controller.signal});
   try{
     let reports;
@@ -208,16 +229,21 @@ export async function editArc01({workspace,base,model,stages,navigation,support,
     manufacturingStatus.setAttribute('role','status');
     const packageLink=make('a','cad-button',tr('تنزيل ملفات التصنيع المطابقة','Download matching manufacturing files'));
     packageLink.dataset.arcProductionDownload='';
+    const saveError=({ar:'تعذّر حفظ المشروع. أعد المحاولة.',tr:'Proje kaydedilemedi. Tekrar deneyin.',fr:'Échec de l’enregistrement. Réessayez.',ru:'Не удалось сохранить проект. Попробуйте ещё раз.'})[language]||'Could not save the project. Try again.';
     const requestButton=make('button','cad-button',tr('حفظ طلب التوليد المحلي','Save local fabrication request'));
     requestButton.type='button';requestButton.dataset.arcProductionRequest='';
-    requestButton.onclick=()=>{
-      if(!allowed())return;
+    requestButton.onclick=async()=>{
+      if(!allowed()||requestButton.disabled)return;
       try{read();}catch{return;}
       const request=localProductionRequest(project);
       if(!request)return;
-      const file=URL.createObjectURL(new Blob([JSON.stringify(request,null,2)],{type:'application/json'}));
-      const link=document.createElement('a');link.href=file;link.download='ARC-01-production-request.json';
-      workspace.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(file),30000);
+      requestButton.disabled=true;
+      try{
+        const file=new File([JSON.stringify(request,null,2)],'ARC-01-production-request.json',{type:'application/json'});
+        await downloadArcProject(file,window,workspace,()=>{if(!allowed()||!workspace.isConnected)throw Error('Inactive project');});
+      }catch{
+        if(allowed()&&workspace.isConnected)status.textContent=saveError;
+      }finally{requestButton.disabled=false;}
     };
     const modelLink=make('a','cad-button',tr('معاينة 3D للمقاس المطابق','View matching size in 3D'));
     modelLink.dataset.arcProductionPreview='';
@@ -294,7 +320,7 @@ export async function editArc01({workspace,base,model,stages,navigation,support,
       const size=arcSizes.find(size=>size.id===preset.value);
       if(!size)return;
       dims[0].value=size.width;dims[1].value=size.height;dims[2].value=size.depth;
-      preset.value='';dirty=true;
+      preset.value='';markChanged();
       attempt(()=>{read();render();});
       updateProduction();
     };
@@ -376,20 +402,27 @@ export async function editArc01({workspace,base,model,stages,navigation,support,
       }catch{status.textContent=tr('راجع المقاسات والقطع الظاهرة ثم أعد فتح الاستوديو.','Check the dimensions and visible parts, then reopen the studio.');}
     };
     isolate.onclick=()=>attempt(()=>{read();isolated=!isolated;isolate.setAttribute('aria-pressed',String(isolated));render();});
-    reset.onclick=()=>attempt(()=>{delete project.edits[part.value];dirty=true;fillPart();render();});
-    save.onclick=()=>attempt(()=>{
-      read();render();
-      const link=document.createElement('a');
-      link.href=URL.createObjectURL(new Blob([JSON.stringify(project,null,2)],{type:'application/json'}));
-      link.download='MUATAZ-ARC-01.markcad.json';workspace.append(link);link.click();link.remove();dirty=false;
-      setTimeout(()=>URL.revokeObjectURL(link.href),30000);
-    });
+    reset.onclick=()=>attempt(()=>{delete project.edits[part.value];markChanged();fillPart();render();});
+    save.onclick=async()=>{
+      if(!allowed()||save.disabled)return;
+      const savedRevision=revision;
+      const check=()=>{if(!allowed()||!workspace.isConnected)throw Error('Inactive project');};
+      try{read();render();}catch{status.textContent=tr('راجع القيم المدخلة.','Check the entered values.');return;}
+      save.disabled=true;
+      try{
+        const file=new File([JSON.stringify(project,null,2)],'MUATAZ-ARC-01.markcad.json',{type:'application/json'});
+        const complete=await downloadArcProject(file,window,workspace,check);
+        check();if(complete&&revision===savedRevision)dirty=false;
+      }catch{
+        if(allowed()&&workspace.isConnected)status.textContent=saveError;
+      }finally{save.disabled=false;}
+    };
     part.onchange=()=>{const next=part.value;part.value=displayedPart;attempt(()=>{read();part.value=next;fillPart();render();});};
     stages.beforeChange=()=>{
       try{read();return true;}catch{status.textContent=tr('راجع القيم المدخلة.','Check the entered values.');return false;}
     };
     stages.afterChange=()=>{
-      project.stage=stages.current;
+      revision++;project.stage=stages.current;
       isolated=false;isolate.setAttribute('aria-pressed','false');fillStage();render();
     };
     const selector=part.closest('label');
@@ -398,13 +431,13 @@ export async function editArc01({workspace,base,model,stages,navigation,support,
     overall.open=true;pieceControls.open=true;
     overall.append(make('summary','',tr('مقاسات الموديل','Model dimensions')),fields);
     pieceControls.append(make('summary','',tr('تعديل قطعة من المرحلة','Edit a stage part')),partTools,partFields,reset);
-    panel.addEventListener('input',event=>{if(event.target!==part&&event.target!==preset&&!support.contains(event.target))updateProduction();});
+    panel.addEventListener('input',event=>{if(event.target!==part&&event.target!==preset&&!support.contains(event.target)){markChanged();updateProduction();}});
     fillStage();render();
     const scroll=make('div','cad-arc-tool-pane');scroll.tabIndex=0;
     scroll.setAttribute('role','region');scroll.setAttribute('aria-label',navigation.firstElementChild.getAttribute('aria-label'));
     const tools=workshopTools(language);
     tools.addEventListener('input',event=>event.stopPropagation());
-    const records=shopRecords(language,project.shopRecords,value=>{project.shopRecords=value;dirty=true;});
+    const records=shopRecords(language,project.shopRecords,value=>{project.shopRecords=value;markChanged();});
     records.addEventListener('input',event=>event.stopPropagation());
     scroll.append(navigation,studio,status,overall,pieceControls,actions,manufacturing,tools,records,note,support);
     panel.replaceChildren(viewer,scroll);

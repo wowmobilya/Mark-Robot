@@ -258,6 +258,16 @@ export async function openArc01({host,trigger,base,language,labels,allowed,saved
   const primaryFiles=make('div','cad-tools');
   const view=make('a','cad-button',labels.view+' · P01');
   view.href=new URL('../../mark-designer/web/model-preview.html?example=arc01',base).href;
+  view.onclick=async event=>{
+    if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+    event.preventDefault();
+    try{
+      const {openCadModelStudio}=await import('./cad-model-studio.mjs?v=512');
+      if(!active())return;
+      const target=new URL(view.href);target.searchParams.set('lang',language);
+      openCadModelStudio({host:workspace,trigger:view,url:target,allowed:active,title:view.textContent,closeLabel:labels.close});
+    }catch{if(active())packageStatus.textContent=editorText(language,'تعذّر تحميل هندسة ARC 01.','Could not load the ARC 01 geometry.');}
+  };
   const packageButton=make('button','cad-button',labels.package);
   packageButton.type='button';packageButton.dataset.arcDownload='';
   packageButton.onclick=()=>openDownload({host:workspace,base,language,labels,allowed:active,make,trigger:packageButton});
@@ -268,7 +278,7 @@ export async function openArc01({host,trigger,base,language,labels,allowed,saved
     if(editorHost.querySelector('[data-arc-editor]')){nav.querySelector('[aria-pressed=true]').focus();return;}
     loadingModel=true;retryModel.hidden=true;
     try{
-      const {editArc01}=await import('./cad-arc01-project.mjs?v=512');
+      const {editArc01}=await import('./cad-arc01-project.mjs?v=516');
       if(active())await editArc01({workspace,base,model,stages,navigation,support,editorHost,dimensions,make,allowed:active,language,saved});
     }catch{if(active()){
       packageStatus.textContent=saved?labels.invalidProject:editorText(language,'تعذّر تحميل هندسة ARC 01.','Could not load the ARC 01 geometry.');

@@ -2009,7 +2009,7 @@
       const lockTrigger=trigger?.matches('button,select');
       if(lockTrigger)trigger.disabled=true;
       try{
-        const {openArc01}=await import(new URL('cad-arc01.mjs?v=512',scriptBase));
+        const {openArc01}=await import(new URL('cad-arc01.mjs?v=516',scriptBase));
         await openArc01({host:container,trigger,language:lang,saved,
           base:new URL('workshop-models/MUATAZ-ARC-01/',scriptBase),
           allowed:()=>alive&&owner===epoch&&surface===container&&guard(),
@@ -2934,8 +2934,10 @@
         if(event.pointerId!==drag?.pointer)return;
         cancelAnimationFrame(frameRequest);frameRequest=0;
         if(event.type==='pointerup')applyDrag();
-        if(event.type==='pointercancel')inputs[drag.axis].value=drag.initial;
-        drag=null;refresh();
+        else if(inputs[drag.axis].valueAsNumber!==drag.initial){
+          inputs[drag.axis].value=drag.initial;refresh();
+        }
+        drag=null;
       }
       for(const type of ['pointerup','pointercancel','lostpointercapture'])drawing.addEventListener(type,finishDrag);
       let view={x:0,y:0,w:480,h:210},pan=null,pinch=null;

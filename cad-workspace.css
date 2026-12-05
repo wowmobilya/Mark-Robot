@@ -2222,3 +2222,27 @@ html[data-wf-motion="reduced"] .wf-cad > .cad-tool-morph { display: none; }
 @media(min-width:56rem),(min-width:38rem) and (max-height:31rem) and (orientation:landscape){
   .wf-cad .cad-arc-editor-host [data-arc-editor]:has(.cad-arc-tool-pane){grid-template-columns:minmax(0,1.24fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
 }
+
+.wf-cad .cad-arc-tool-pane > details.cad-seating-production {
+  min-inline-size:0; padding:10px; border:1px solid var(--cad-window-edge); border-radius:12px;
+}
+.wf-cad .cad-arc-tool-pane > details.cad-seating-production > summary {
+  min-block-size:44px; align-content:center; font-weight:650; cursor:pointer;
+}
+.wf-cad .cad-arc-tool-pane > details.cad-seating-production > .cad-arc-fields {
+  display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr));
+  gap:.65rem; padding:0; border:0;
+}
+.wf-cad .cad-arc-tool-pane > details.cad-seating-production label,
+.wf-cad .cad-arc-tool-pane > details.cad-arc-fields > label {
+  display:grid; min-inline-size:0; gap:.3rem; margin-block:.45rem;
+}
+.wf-cad .cad-arc-tool-pane > details.cad-seating-production :is(input,select),
+.wf-cad .cad-arc-tool-pane > details.cad-arc-fields > label > textarea {
+  box-sizing:border-box; inline-size:100%; min-inline-size:0; min-block-size:44px;
+  padding:.5rem; border:1px solid var(--cad-window-edge); border-radius:8px;
+  background:var(--cad-window-surface,var(--card,#fff)); color:inherit; font:inherit;
+}
+.wf-cad .cad-arc-tool-pane > details.cad-seating-production output {
+  display:block; margin-block-start:.4rem; font-weight:700; font-variant-numeric:tabular-nums;
+}
