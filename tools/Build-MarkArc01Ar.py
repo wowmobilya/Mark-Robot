@@ -3,6 +3,7 @@ import hashlib
 import json
 import math
 import struct
+import sys
 from pathlib import Path
 import zipfile
 
@@ -14,13 +15,14 @@ root = Path(__file__).resolve().parents[1]
 package = root / 'workshop-models' / 'MUATAZ-ARC-01'
 output = package / 'preview'
 output.mkdir(exist_ok=True)
+project_mesh = "--project" in sys.argv
 with zipfile.ZipFile(package / 'MUATAZ-ARC-01-complete-package.zip') as archive:
     prefix = 'MUATAZ-ARC-01/'
     manifest = json.loads(archive.read(prefix+'data/manifest.json'))
     entries = json.loads(archive.read(prefix+'PACKAGE_CONTENTS.json'))['files']
     expected = {entry['path']: entry['sha256'] for entry in entries}
     stage = next(stage for stage in manifest['stages'] if stage['id'] == '06_finished')
-    pieces = [part for part in manifest['parts'] if part['group'] in stage['visible_groups']]
+    pieces = manifest['parts'] if project_mesh else [part for part in manifest['parts'] if part['group'] in stage['visible_groups']]
 
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.context.scene.unit_settings.system = 'METRIC'
@@ -54,7 +56,7 @@ with zipfile.ZipFile(package / 'MUATAZ-ARC-01-complete-package.zip') as archive:
             if material_name not in materials:
                 material = bpy.data.materials.new(material_name)
                 material.use_nodes = True
-                material.diffuse_color = (*swatches[material_name],1)
+                material.diffuse_color = (*swatches.get(material_name, {'foam':(.82,.72,.42),'padding':(.75,.74,.68),'webbing':(.15,.20,.16),'hardware':(.35,.29,.22)}.get(part['group'],(.48,.31,.16))),1)
                 shader = material.node_tree.nodes.get('Principled BSDF')
                 shader.inputs['Base Color'].default_value = material.diffuse_color
                 shader.inputs['Roughness'].default_value = .9 if 'fabric' in material_name else .72
@@ -64,9 +66,16 @@ with zipfile.ZipFile(package / 'MUATAZ-ARC-01-complete-package.zip') as archive:
                 for polygon in obj.data.polygons:
                     polygon.use_smooth = True
 
-glb = output / 'muataz-arc-01.glb'
+glb = output / ('muataz-arc-01-project.glb' if project_mesh else 'muataz-arc-01.glb')
 usdz = output / 'muataz-arc-01.usdz'
 bpy.ops.export_scene.gltf(filepath=str(glb), export_format='GLB', export_texcoords=False, export_animations=False)
+if project_mesh:
+    payload = glb.read_bytes()
+    gltf = json.loads(payload[20:20+struct.unpack_from('<I',payload,12)[0]])
+    assert sorted(node['name'] for node in gltf['nodes']) == sorted(part['part_id'] for part in pieces)
+    assert all(not any(key in node for key in ('matrix','translation','rotation','scale','children')) for node in gltf['nodes'])
+    print('Editable assembly:',len(pieces),'original mesh parts,',glb.stat().st_size,'bytes')
+    sys.exit(0)
 bpy.ops.wm.usd_export(filepath=str(usdz), convert_orientation=True, export_global_forward_selection='NEGATIVE_Z',
                       export_global_up_selection='Y', meters_per_unit=1, export_animation=False, root_prim_path='/ARC01')
 

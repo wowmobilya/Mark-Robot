@@ -1489,21 +1489,7 @@
       });
       sizing.prepend(icon('ruler'));smart.prepend(icon('designCommand'));drawFree.prepend(icon('sketcher'));
       manufacture.prepend(icon('modelTree'));
-      const arcModel=btn('arc01Model',async()=>{
-        if(!beforeAction()||arcModel.disabled||surface.querySelector('.cad-arc01-dialog[open]'))return;
-        const owner=epoch;
-        arcModel.disabled=true;
-        try{
-          const {openArc01}=await import(new URL('cad-arc01.mjs?v=503',scriptBase));
-          await openArc01({host:surface,trigger:arcModel,language:lang,
-            base:new URL('workshop-models/MUATAZ-ARC-01/',scriptBase),
-            allowed:()=>guard()&&owner===epoch,
-            labels:{close:t('closeToolPanel'),stages:t('seatingStages'),prototype:t('arc01Prototype'),
-              package:t('arc01Package'),guide:t('arc01Guide'),image:t('arc01Image'),view:t('arc01View'),
-              openPackage:t('arc01OpenPackage'),invalidPackage:t('arc01InvalidPackage')}});
-        }catch{if(guard()&&owner===epoch)notice.textContent=t('previewUnavailable');}
-        finally{arcModel.disabled=false;}
-      });
+      const arcModel=btn('arc01Model',()=>openArcPackage(arcModel,null,notice));
       arcModel.prepend(icon('sofa'));
       seatingActions.append(arcModel,curved,sizing,smart,drawFree,manufacture);
       for(const key of [...familyNames,'bergere','wardrobeCarcass']){
@@ -2021,6 +2007,23 @@
         rememberForm(dialog,'arcSuite',actions);
         draw();show(2);
       }catch{if(dialog.open){status.textContent=t('previewUnavailable');}}
+    }
+    async function openArcPackage(trigger,saved,notice){
+      if(!beforeAction()||trigger?.disabled||surface.querySelector('.cad-arc01-dialog[open]'))return;
+      const owner=epoch;
+      const restoreButton=trigger?.tagName==='BUTTON';
+      if(restoreButton)trigger.disabled=true;
+      try{
+        const {openArc01}=await import(new URL('cad-arc01.mjs?v=504',scriptBase));
+        await openArc01({host:surface,trigger,language:lang,saved,
+          base:new URL('workshop-models/MUATAZ-ARC-01/',scriptBase),
+          allowed:()=>guard()&&owner===epoch,
+          labels:{close:t('closeToolPanel'),stages:t('seatingStages'),prototype:t('arc01Prototype'),
+            package:t('arc01Package'),guide:t('arc01Guide'),image:t('arc01Image'),view:t('arc01View'),
+            openPackage:t('arc01OpenPackage'),invalidPackage:t('arc01InvalidPackage'),
+            edit:t('arc01EditProject'),invalidProject:t('invalidProject')}});
+      }catch{if(guard()&&owner===epoch){if(notice)notice.textContent=t('previewUnavailable');else msg('previewUnavailable');}}
+      finally{if(restoreButton)trigger.disabled=false;}
     }
     function configureSofaSet(){
       if(!beforeAction())return;
@@ -5083,7 +5086,13 @@
           if(file.size>core.limits.bytes)throw Error('tooLarge');
           const text=await file.text();check();if(own!==fileToken||v!==revision||!beforeAction())return;
           if(kind==='project'){
-            const value=core.parseProject(text);if(changed()&&!root.confirm(t('discard')))return;
+            let parsed;
+            try{parsed=JSON.parse(text);}catch{throw Error('invalidProject');}
+            if(parsed?.format==='markcad-arc01'){
+              await openArcPackage(document.activeElement||surface,parsed);
+              return;
+            }
+            const value=core.validateProject(parsed);if(changed()&&!root.confirm(t('discard')))return;
             reset(value,true);fitCamera();refresh();renderCloud();msg('opened');
           }else importText(text);
         }catch(e){if(alive&&epochScope(check)&&own===fileToken)handle(e);}

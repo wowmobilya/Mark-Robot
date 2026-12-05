@@ -571,6 +571,15 @@
     ]
   };
   const releases={
+    '504':{
+      main:{
+        intro:['Open the ARC 01 package in the Mark CAD editor.','افتح حزمة ARC 01 في محرّر مارك CAD.','ARC 01 paketini Mark CAD düzenleyicisinde açın.','Ouvrez le dossier ARC 01 dans l’éditeur Mark CAD.','Откройте комплект ARC 01 в редакторе Mark CAD.'],
+        entries:[
+          ['Editable project revisions','مراجعات مشروع قابلة للتعديل','Düzenlenebilir proje revizyonları','Révisions modifiables','Редактируемые версии проекта'],
+          ['Preview dimensional and material edits on the original part meshes. Save and reopen your revision. The original STEP and workshop drawings remain available.','عاين تعديلات المقاسات والخامات على مجسّمات القطع الأصلية، واحفظ المراجعة وافتحها من جديد. تبقى ملفات STEP ورسومات الورشة الأصلية متاحة.','Özgün parça geometrisinde ölçü ve malzeme değişikliklerini önizleyin. Revizyonu kaydedip yeniden açın. Özgün STEP ve çizimler erişilebilir.','Prévisualisez vos modifications sur les maillages d’origine. Enregistrez et rouvrez la révision. Les STEP et plans d’origine restent accessibles.','Просматривайте изменения размеров и материалов на исходных сетках. Сохраняйте и открывайте версию снова. Исходные STEP и чертежи остаются доступны.']
+        ]
+      }
+    },
     '503':{
       main:{
         intro:['Open ARC 01 in your room on more phones.','اعرض ARC 01 في غرفتك على مزيد من الهواتف.','ARC 01’i daha fazla telefonda odanızda görüntüleyin.','Visualisez ARC 01 dans votre pièce sur davantage de téléphones.','Просматривайте ARC 01 в комнате на большем числе телефонов.'],

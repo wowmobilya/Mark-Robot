@@ -1,0 +1,42 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {readAssembly,defaults,partDefaults,renderAssembly,validateProject} from '../cad-arc01-project.mjs';
+
+const root=new URL('../workshop-models/MUATAZ-ARC-01/',import.meta.url);
+const model=JSON.parse(readFileSync(new URL('data/manifest.json',root)));
+const asset=readFileSync(new URL('preview/muataz-arc-01-project.glb',root));
+const assembly=readAssembly(asset.buffer.slice(asset.byteOffset,asset.byteOffset+asset.byteLength));
+
+test('unedited assembly stages select original parts and preserve the exact source vertex bytes',async()=>{
+  assert.equal(assembly.gltf.nodes.length,161);
+  assert.deepEqual(new Set(assembly.gltf.nodes.map(n=>n.name)),new Set(model.parts.map(p=>p.part_id)));
+  for(const stage of model.stages){
+    const expected=model.parts.filter(p=>stage.visible_groups.includes(p.group)).map(p=>p.part_id);
+    const output=renderAssembly(assembly,model,defaults(model),stage);
+    assert.equal(output.count,expected.length);
+    const version=readAssembly(await output.file.arrayBuffer());
+    assert.deepEqual(new Set(version.gltf.scenes[version.gltf.scene].nodes.map(i=>version.gltf.nodes[i].name)),new Set(expected));
+    assert.deepEqual(version.gltf.nodes,assembly.gltf.nodes);
+    assert.deepEqual(new Uint8Array(version.binary),new Uint8Array(assembly.binary));
+  }
+});
+
+test('edited dimensions, material and visibility round trip without altering the base mesh',async()=>{
+  const source=model.parts.find(p=>p.part_id==='W01');
+  const w01=partDefaults(assembly.gltf,source);
+  const original=defaults(model);
+  const revision=validateProject({...original,dimensions:[2800,780,1020],edits:{
+    W01:{...w01,size:[2400,145,65],material:'Oak',color:'#458272',offset:[0,25,0]},
+    W02:{...partDefaults(assembly.gltf,model.parts.find(p=>p.part_id==='W02')),hidden:true}
+  }},model);
+  assert.deepEqual(validateProject(JSON.parse(JSON.stringify(revision)),model),revision);
+  const {file}=renderAssembly(assembly,model,revision,model.stages.find(s=>s.id==='01_wood_parts'));
+  const {gltf}=readAssembly(await file.arrayBuffer());
+  const node=gltf.nodes.find(n=>n.name==='W01');
+  assert.ok(Math.abs(node.scale[0]-2800/2700)<1e-10);
+  assert.ok(Math.abs(node.scale[1]-145/150)<1e-10);
+  assert.equal(gltf.materials[gltf.meshes[node.mesh].primitives[0].material].name,'Oak');
+  assert.ok(!gltf.scenes[gltf.scene].nodes.some(i=>gltf.nodes[i].name==='W02'));
+  assert.throws(()=>validateProject({...revision,dimensions:[-1,780,1020]},model));
+});

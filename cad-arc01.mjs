@@ -125,14 +125,14 @@ function openDownload({host,trigger,base,language,labels,allowed,make}){
   host.append(dialog);dialog.showModal();void start();
 }
 
-export async function openArc01({host,trigger,base,language,labels,allowed}) {
+export async function openArc01({host,trigger,base,language,labels,allowed,saved}) {
   async function read(path) {
     const response=await fetch(new URL(path,base),{signal:AbortSignal.timeout(10000)});
     if(!response.ok)throw Error('ARC-01 file unavailable');
     return response.json();
   }
   const [model,route]=await Promise.all([read('data/manifest.json'),read('data/manufacturing_route.json')]);
-  if(!allowed()||!trigger.isConnected||!trigger.getClientRects().length)return;
+  if(!allowed()||!trigger?.isConnected||(!saved&&!trigger.getClientRects().length))return;
   if(model.revision!=='P01'||route.revision!==model.revision||
     !Array.isArray(model.stages)||model.stages.length!==Object.keys(stageAssets).length||
     model.stages.some(stage=>!Object.hasOwn(stageAssets,stage.id))||
@@ -202,6 +202,16 @@ export async function openArc01({host,trigger,base,language,labels,allowed}) {
   const packageButton=make('button','cad-button',labels.package);
   packageButton.type='button';packageButton.dataset.arcDownload='';
   packageButton.onclick=()=>openDownload({host,base,language,labels,allowed,make,trigger:packageButton});
+  const edit=make('button','cad-button',labels.edit);edit.type='button';edit.dataset.arcEdit='';
+  async function editProject(saved){
+    if(!allowed()||edit.disabled)return;
+    edit.disabled=true;
+    try{
+      const {editArc01}=await import('./cad-arc01-project.mjs?v=504');
+      if(dialog.open&&allowed())await editArc01({dialog,base,model,stagePicker,figure,make,allowed,language,saved,onStage:selectStage});
+    }catch{if(dialog.open&&allowed()){packageStatus.textContent=labels.invalidProject;edit.disabled=false;}}
+  }
+  edit.onclick=()=>editProject();
   const openPackage=make('button','cad-button',labels.openPackage);
   openPackage.type='button';
   const local=make('input');local.type='file';local.accept='.zip,application/zip';local.hidden=true;local.dataset.arcPackage='';
@@ -214,14 +224,15 @@ export async function openArc01({host,trigger,base,language,labels,allowed}) {
     try{
       const recognized=await matchesArchive(file);
       if(!dialog.open||!allowed())return;
-      if(recognized)location.assign(view.href);
+      if(recognized)await editProject();
       else packageStatus.textContent=labels.invalidPackage;
     }catch{if(dialog.open&&allowed())packageStatus.textContent=labels.invalidPackage;}
     finally{openPackage.disabled=false;}
   };
-  primaryFiles.append(view,packageButton,openPackage,download('preview/muataz-arc-01.glb','GLB · MUATAZ ARC 01'),download(files[13],labels.guide),local);
+  primaryFiles.append(edit,view,packageButton,openPackage,download('preview/muataz-arc-01.glb','GLB · MUATAZ ARC 01'),download(files[13],labels.guide),local);
 
   dialog.append(header,dimensions,status,primaryFiles,packageStatus,stageLabel,figure,links,operations);
   dialog.addEventListener('close',()=>{dialog.remove();if(trigger.isConnected)trigger.focus({preventScroll:true});},{once:true});
   host.append(dialog);dialog.showModal();
+  if(saved)await editProject(saved);
 }

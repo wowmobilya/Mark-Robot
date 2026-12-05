@@ -4011,6 +4011,8 @@ test('measurement and view controls form distinct tool families with localized a
 test('ARC-01 presents the actual package stages and workshop checks on the phone layout',async t=>{
   const p=await fixture(t,{width:390,height:844,language:'ar',canvasRoute:true,drawerOpen:false});
   await p.route('https://cad.invalid/cad-arc01.mjs*',route=>route.fulfill({path:path.join(root,'cad-arc01.mjs'),contentType:'text/javascript'}));
+  await p.route('https://cad.invalid/cad-arc01-project.mjs*',route=>route.fulfill({path:path.join(root,'cad-arc01-project.mjs'),contentType:'text/javascript'}));
+  await p.route('**/model-viewer-4.4.0/model-viewer.min.js',route=>route.fulfill({path:path.join(root,'mark-designer/web/vendor/model-viewer-4.4.0/model-viewer.min.js'),contentType:'text/javascript'}));
   await p.route('https://cad.invalid/workshop-models/MUATAZ-ARC-01/**',route=>{
     const name=new URL(route.request().url()).pathname.slice(1);
     return route.fulfill({path:path.join(root,name)});
@@ -4047,7 +4049,31 @@ test('ARC-01 presents the actual package stages and workshop checks on the phone
   await dialog.getByText('اختر ملف ZIP الكامل', {exact:false}).waitFor();
   await p.route('**/model-preview.html?example=arc01',route=>route.fulfill({status:200,contentType:'text/html',body:'<title>ARC 01</title>'}));
   await local.setInputFiles(path.join(root,'workshop-models/MUATAZ-ARC-01/MUATAZ-ARC-01-complete-package.zip'));
-  await p.waitForURL('**/model-preview.html?example=arc01');
+  const editor=dialog.locator('[data-arc-editor]');
+  await editor.locator('[data-arc-dimension=width]').waitFor({timeout:45000});
+  assert.equal(await editor.locator('[data-arc-part] option').count(),31);
+  await p.waitForFunction(()=>document.querySelector('[data-arc-editor] model-viewer')?.loaded,null,{timeout:45000});
+  const before=await editor.locator('model-viewer').evaluate(viewer=>viewer.getDimensions().x);
+  await editor.locator('[data-arc-dimension=width]').fill('2800');
+  await editor.locator('[data-arc-part]').selectOption('W01');
+  await editor.locator('[data-arc-part-size=height]').fill('145');
+  await editor.locator('[data-arc-material]').fill('Oak');
+  const [saved]=await Promise.all([p.waitForEvent('download'),editor.locator('[data-arc-save]').click()]);
+  const file=JSON.parse(await require('node:fs/promises').readFile(await saved.path(),'utf8'));
+  assert.equal(file.format,'markcad-arc01');
+  assert.equal(file.dimensions[0],2800);
+  assert.equal(file.stage,'01_wood_parts');
+  await p.waitForFunction(before=>document.querySelector('[data-arc-editor] model-viewer').getDimensions().x>before,before,{timeout:45000});
+  assert.equal(file.edits.W01.material,'Oak');
+  assert.equal(file.edits.W01.size[1],145);
+  await dialog.locator('header button').click();
+  await dialog.waitFor({state:'hidden'});
+  await p.locator('[data-file=project]').setInputFiles({name:'arc.markcad.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(file))});
+  await editor.locator('[data-arc-dimension=width]').waitFor({timeout:45000});
+  assert.equal(await editor.locator('[data-arc-dimension=width]').inputValue(),'2800');
+  await dialog.locator('[data-arc-stage]').selectOption('01_wood_parts');
+  await editor.locator('[data-arc-part]').selectOption('W01');
+  assert.equal(await editor.locator('[data-arc-part-size=height]').inputValue(),'145');
 });
 test('sofa set presets resize editable unit rows, preserve custom dimensions and insert one matching chair',async t=>{
   const p=await fixture(t,{width:390,height:844});

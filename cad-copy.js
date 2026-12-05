@@ -725,6 +725,7 @@
     arc01Package:['Download complete package','تنزيل الحزمة الكاملة','Tam paketi indir','Télécharger le dossier complet','Скачать полный комплект'],
     arc01Guide:['Manufacturing guide (Arabic)','دليل التصنيع','İmalat kılavuzu (Arapça)','Guide de fabrication (arabe)','Руководство по изготовлению (арабский)'],
     arc01View:['3D and view in my room','عرض 3D وفي غرفتي','3D ve odamda göster','3D et aperçu dans ma pièce','3D и просмотр в комнате'],
+    arc01EditProject:['Edit project','تعديل المشروع','Projeyi düzenle','Modifier le projet','Редактировать проект'],
     arc01OpenPackage:['Open ARC 01 package','فتح حزمة ARC 01','ARC 01 paketini aç','Ouvrir le dossier ARC 01','Открыть комплект ARC 01'],
     arc01InvalidPackage:['Choose the complete ARC 01 ZIP package from Mark CAD.','اختر ملف ZIP الكامل لموديل ARC 01 الذي نزّلته من مارك CAD.','Mark CAD’den indirilen tam ARC 01 ZIP paketini seçin.','Choisissez le ZIP complet ARC 01 téléchargé depuis Mark CAD.','Выберите полный ZIP-комплект ARC 01 из Mark CAD.'],
     arc01Image:['Download stage image','تنزيل صورة المرحلة','Aşama görselini indir','Télécharger l’image de l’étape','Скачать изображение этапа'],
