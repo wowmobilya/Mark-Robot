@@ -4060,12 +4060,17 @@ test('ARC-01 presents the actual package stages and workshop checks on the phone
   const widths=production.locator('[data-arc-production-width]');
   await widths.selectOption('2675');
   assert.match(await files.getAttribute('href'),/W2675[.]zip$/);
+  const report=production.locator('[data-arc-production-report]');
+  await report.getByText('116',{exact:true}).waitFor();
+  assert.equal(await report.getByText('51',{exact:true}).count(),1);
   await widths.selectOption('2800');
   assert.match(await files.getAttribute('href'),/W2800[.]zip$/);
   await editor.locator('model-viewer').scrollIntoViewIfNeeded();
   await p.waitForFunction(before=>document.querySelector('[data-arc-editor] model-viewer').getDimensions().x>before,before,{timeout:15000});
   await editor.locator('[data-arc-dimension=height]').fill('800');
   assert.equal(await files.isHidden(),true);
+  assert.equal(await report.isHidden(),true);
+  assert.match(await production.locator('ul').innerText(),/الارتفاع المطلوب لهذه الحزم 780 مم/);
   await editor.locator('[data-arc-dimension=height]').fill('780');
   assert.equal(await files.isVisible(),true);
   await editor.locator('[data-arc-part]').selectOption('W01');

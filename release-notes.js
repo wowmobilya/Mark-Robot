@@ -571,6 +571,15 @@
     ]
   };
   const releases={
+    '507':{
+      main:{
+        intro:['Review ARC 01 manufacturing checks in the editor.','راجع نتائج فحص تصنيع ARC 01 داخل المحرّر.','ARC 01 imalat kontrollerini düzenleyicide inceleyin.','Consultez les contrôles de fabrication ARC 01 dans l’éditeur.','Просматривайте проверки изготовления ARC 01 в редакторе.'],
+        entries:[
+          ['Matching package and fit checks','مطابقة الحزمة وفحص التركيب','Paket eşleşmesi ve montaj kontrolleri','Dossier correspondant et contrôles','Подходящий комплект и проверки'],
+          ['See the inspection results for a matching package, or the dimensions and part edits that prevent a match.','شاهد نتيجة الفحص للحزمة المطابقة، أو المقاسات وتعديلات القطع التي تمنع المطابقة.','Paketin kontrol sonuçlarını veya eşleşmeyi engelleyen ölçü ve parça değişikliklerini görün.','Voyez les contrôles du dossier correspondant ou les dimensions et modifications qui empêchent la correspondance.','Просматривайте итоги проверки подходящего комплекта или размеры и изменения, мешающие совпадению.']
+        ]
+      }
+    },
     '506':{
       main:{
         intro:['The checked 2675 mm ARC 01 kit is ready to download.','حزمة ARC 01 المفحوصة بعرض 2675 مم متاحة للتنزيل.','Geometrisi denetlenen 2675 mm ARC 01 paketi indirilebilir.','Le dossier ARC 01 vérifié de 2675 mm est disponible.','Проверенный комплект ARC 01 шириной 2675 мм доступен для скачивания.'],

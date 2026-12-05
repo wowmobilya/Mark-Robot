@@ -2014,7 +2014,7 @@
       const restoreButton=trigger?.tagName==='BUTTON';
       if(restoreButton)trigger.disabled=true;
       try{
-        const {openArc01}=await import(new URL('cad-arc01.mjs?v=506',scriptBase));
+        const {openArc01}=await import(new URL('cad-arc01.mjs?v=507',scriptBase));
         await openArc01({host:surface,trigger,language:lang,saved,
           base:new URL('workshop-models/MUATAZ-ARC-01/',scriptBase),
           allowed:()=>guard()&&owner===epoch,
@@ -5089,7 +5089,7 @@
             let parsed;
             try{parsed=JSON.parse(text);}catch{throw Error('invalidProject');}
             if(parsed?.format==='markcad-arc01'){
-              await openArcPackage(document.activeElement||surface,parsed);
+              await openArcPackage(surface,parsed);
               return;
             }
             const value=core.validateProject(parsed);if(changed()&&!root.confirm(t('discard')))return;

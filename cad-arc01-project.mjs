@@ -4,11 +4,20 @@ const originalWidth=2700;
 const productionWidths=[2600,2675,2800];
 const listedWidths=[...productionWidths,originalWidth].sort((a,b)=>a-b);
 
-export function productionFile(project){
+export function productionIssues(project){
   const [width,height,depth]=project.dimensions;
-  if(height!==780||depth!==1020||Object.keys(project.edits).length!==0)return null;
-  if(width===originalWidth)return 'MUATAZ-ARC-01-complete-package.zip';
-  return productionWidths.includes(width)?`production/MUATAZ-ARC-01-W${width}.zip`:null;
+  const issues=[];
+  if(!listedWidths.includes(width))issues.push('width');
+  if(depth!==1020)issues.push('depth');
+  if(height!==780)issues.push('height');
+  if(Object.keys(project.edits).length)issues.push('parts');
+  return issues;
+}
+
+export function productionFile(project){
+  if(productionIssues(project).length)return null;
+  const width=project.dimensions[0];
+  return width===originalWidth?'MUATAZ-ARC-01-complete-package.zip':`production/MUATAZ-ARC-01-W${width}.zip`;
 }
 const finite=(n,min,max)=>Number.isFinite(n)&&n>=min&&n<=max;
 const triplet=(v,check)=>Array.isArray(v)&&v.length===3&&v.every(check);
@@ -119,6 +128,9 @@ export async function editArc01({dialog,base,model,stagePicker,figure,make,allow
   panel.addEventListener('input',()=>{dirty=true;});
   dialog.addEventListener('close',()=>{controller.abort();if(url)URL.revokeObjectURL(url);for(const old of retired)URL.revokeObjectURL(old);},{once:true});
   try{
+    let reports;
+    const pendingReports=fetch(new URL('production/verified-reports.json?v=507',base),{signal:controller.signal})
+      .then(response=>response.ok?response.json():{}).catch(()=>({}));
     const [assembly]=await Promise.all([
       fetch(new URL('preview/muataz-arc-01-project.glb',base),{signal:controller.signal}).then(r=>{
         if(!r.ok)throw Error('Model unavailable');return r.arrayBuffer();
@@ -175,20 +187,50 @@ export async function editArc01({dialog,base,model,stagePicker,figure,make,allow
     manufacturingStatus.setAttribute('role','status');
     const packageLink=make('a','cad-button',tr('تنزيل ملفات التصنيع المطابقة','Download matching manufacturing files'));
     packageLink.dataset.arcProductionDownload='';
-    manufacturing.append(manufacturingStatus,packageLink);
+    const reasons=make('ul','cad-muted');
+    const report=make('dl','cad-sheet-settings');report.dataset.arcProductionReport='';
+    manufacturing.append(manufacturingStatus,reasons,report,packageLink);
+    const issues={
+      width:tr('هذا العرض غير منشور. اختر أحد الأعراض المفحوصة من القائمة.','Choose a published, verified width.'),
+      depth:tr('العمق المطلوب لهذه الحزم 1020 مم.','These packages require a depth of 1020 mm.'),
+      height:tr('الارتفاع المطلوب لهذه الحزم 780 مم.','These packages require a height of 780 mm.'),
+      parts:tr('توجد تعديلات على قطع المشروع. استعد القطع المعدّلة لتستعمل الحزمة المفحوصة.','Restore the edited parts to use a verified package.'),
+      invalid:tr('أكمل القيم الصالحة في حقول المشروع لتحديد الحزمة المطابقة.','Enter valid project values to match the package.')
+    };
+    function showReport(){
+      const [width,height,depth]=project.dimensions;
+      const data=reports?.[width];
+      const verified=data?.geometric_check==='passed'&&data.dimensions_mm?.width===width&&
+        data.dimensions_mm.height===height&&data.dimensions_mm.depth===depth;
+      report.hidden=!verified;
+      report.replaceChildren();
+      if(!verified)return;
+      const facts=[
+        [tr('القطع الإنشائية المفحوصة','Structural parts checked'),data.structural_parts_checked],
+        [tr('الثقوب','Bores'),data.bore_count],
+        [tr('مواضع التلامس','Contact pairs'),data.contact_pairs],
+        [tr('سماح مقارنة حدود STEP','STEP bounds comparison tolerance'),data.placed_STEP_tolerance_mm+' mm']
+      ];
+      for(const [label,value] of facts){
+        const cell=make('div');cell.append(make('dt','',label),make('dd','',String(value)));report.append(cell);
+      }
+    }
     function updateProduction(){
-      let path;
-      try{read();path=productionFile(project);}catch{}
+      let path,blocked;
+      try{read();blocked=productionIssues(project);path=productionFile(project);}catch{blocked=['invalid'];}
       packageLink.hidden=!path;
+      reasons.hidden=Boolean(path);
+      reasons.replaceChildren(...blocked.map(key=>make('li','',issues[key])));
       if(path){
         const url=new URL(path,base);
         packageLink.href=url.href;packageLink.download=url.pathname.split('/').at(-1);
-        manufacturingStatus.textContent=tr('ملفات STEP وDXF ورسومات القطع والحفر لهذا العرض. يلزم اختبار التركيب والحمولة على عينة.',
-          'STEP, DXF, part drawings and drilling files for this width. Physical fit and load tests are still required.');
+        manufacturingStatus.textContent=tr('الحزمة تطابق المقاس الحالي. يلزم اختبار التركيب والحمولة على عينة.',
+          'The package matches the current dimensions. Physical fit and load tests are still required.');
+        showReport();
       }else{
         packageLink.removeAttribute('href');
-        manufacturingStatus.textContent=tr('عروض التصنيع المتاحة (مم): '+listedWidths.join('، ')+'. العمق 1020 مم والارتفاع 780 مم بإعدادات القطع الأصلية.',
-          'Available manufacturing widths (mm): '+listedWidths.join(', ')+'. Depth 1020 mm and height 780 mm with original part settings.');
+        report.hidden=true;report.replaceChildren();
+        manufacturingStatus.textContent=tr('ملفات التصنيع غير متاحة لهذه الإعدادات.','No manufacturing package matches these settings.');
       }
     }
     packageLink.addEventListener('click',event=>{
@@ -272,6 +314,7 @@ export async function editArc01({dialog,base,model,stagePicker,figure,make,allow
     panel.append(fields,viewer,partFields,actions,manufacturing);
     panel.addEventListener('input',event=>{if(event.target!==part&&event.target!==preset)updateProduction();});
     fillStage();render();
+    void pendingReports.then(data=>{reports=data;if(dialog.open&&allowed())updateProduction();});
   }catch{
     if(dialog.open&&allowed())status.textContent=tr('تعذّر تحميل هندسة التحرير.','Could not load the editing geometry.');
   }
