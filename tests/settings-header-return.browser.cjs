@@ -25,8 +25,12 @@ test('returning from Settings keeps the live header buttons and shared dock in t
     assert.equal(await page.locator('#wf-nav-main [data-page=cad] .wf-mark-section-icon').count(),1);
     assert.equal(await page.locator('#wf-nav-main [data-page=mark-designer] .wf-mark-section-icon').count(),1);
     await page.evaluate(() => document.querySelectorAll('dialog[open]').forEach(dialog => dialog.close()));
-    for (const preference of ['no-preference','reduce']) {
-      await page.emulateMedia({reducedMotion:preference});
+    for (const preference of ['no-preference','reduce','app-reduced']) {
+      await page.emulateMedia({reducedMotion:preference === 'reduce' ? 'reduce' : 'no-preference'});
+      await page.evaluate(value => {
+        if (value === 'app-reduced') document.documentElement.dataset.wfMotion = 'reduced';
+        else delete document.documentElement.dataset.wfMotion;
+      }, preference);
       const result = await page.evaluate(async () => {
         const frame = () => new Promise(requestAnimationFrame);
         const controls = ['desktopSidebarToggle','themeBtn','headerSettingsBtn'].map(id => document.getElementById(id));
@@ -42,6 +46,7 @@ test('returning from Settings keeps the live header buttons and shared dock in t
         }
         await frame();
         const baseline = buttons();
+        const cardAppearance = getComputedStyle(document.querySelector('#page-dashboard .stat-card')).animationName;
         gear.click();
         await frame();
         await frame();
@@ -51,7 +56,11 @@ test('returning from Settings keeps the live header buttons and shared dock in t
         tile.click();
         const opened = editor.open && dock.parentElement === editor;
         const titleMotion = editor.querySelector('.wf-settings-dialog-symbol').getAnimations().length;
+        const supportsDiscrete = CSS.supports('transition-behavior','allow-discrete');
+        const openingDuration = getComputedStyle(editor).transitionDuration;
         editor.close();
+        const closingDuration = getComputedStyle(editor).transitionDuration;
+        const closedImmediately = !editor.open && getComputedStyle(editor).pointerEvents === 'none';
         tile.click(); // The queued close event belongs to the previous visit.
         await frame();
         const reopened = editor.open && dock.parentElement === editor;
@@ -64,13 +73,20 @@ test('returning from Settings keeps the live header buttons and shared dock in t
         for(let i=0;i<3;i++) { gear.click(); goBack(); }
         snapshots.push(buttons());
         return {baseline, snapshots, opened, reopened, dockRestored, titleMotion, sectionIcon,
+          cardAppearance, supportsDiscrete, openingDuration, closingDuration, closedImmediately,
           home:document.getElementById('page-dashboard').classList.contains('active'),
           duplicateMenu:document.querySelectorAll('#'+menu.id).length};
       });
       assert(result.opened && result.reopened && result.dockRestored && result.home);
       assert.match(result.sectionIcon,/^url\(["']?data:image\/svg\+xml/);
       assert.equal(result.duplicateMenu,1);
-      assert.equal(result.titleMotion, preference === 'reduce' ? 0 : 1);
+      assert.equal(result.titleMotion, preference === 'no-preference' ? 1 : 0);
+      assert.equal(result.cardAppearance, preference === 'no-preference' ? 'wf-content-appear' : 'none');
+      assert.equal(result.closedImmediately, true);
+      if (result.supportsDiscrete && preference === 'no-preference') {
+        assert.equal(result.openingDuration.split(',')[0], '0.25s');
+        assert.equal(result.closingDuration.split(',')[0], '0.18s');
+      }
       for(const sample of [result.baseline,...result.snapshots]) {
         for(let i=0;i<sample.length;i++) {
           assert.equal(sample[i].hit,sample[i].id,`${engine.name()} ${width} ${preference} ${sample[i].id}`);
