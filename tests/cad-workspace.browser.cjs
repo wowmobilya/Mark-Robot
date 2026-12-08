@@ -5773,6 +5773,12 @@ test('bedroom mixed aluminium leaves and interior LED persist through reload and
   const material=studio.locator('[data-wardrobe-leaf-material="2"]');
   await material.selectOption('aluminium');
   await tab('review').tap();await studio.locator('[data-wardrobe-led]').check();
+  await page.waitForFunction(()=>{
+    const v=document.querySelector('model-viewer[data-wardrobe-renderer][data-state=ready]');
+    const materials=v?.model?.materials??[];
+    return materials.some(m=>m.name==='brushed-aluminium'&&m.pbrMetallicRoughness.metallicFactor>.5)&&
+      materials.some(m=>m.name==='Warm LED diffuser'&&m.emissiveFactor[0]>0);
+  },null,{timeout:20000});
   const [download]=await Promise.all([page.waitForEvent('download'),studio.locator('[data-cad-action=wardrobePack]').tap()]);
   const {unzipSync,strFromU8}=await import('../vendor/fflate/0.8.4/browser.mjs');
   const files=unzipSync(await require('node:fs/promises').readFile(await download.path()));
