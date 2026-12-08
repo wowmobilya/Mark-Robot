@@ -505,9 +505,10 @@ test('sidebar shortcuts keep visible catalog icons beside translated labels and 
     await page.setViewportSize({width,height});
     await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))));
     await page.evaluate(([lang,color])=>{setLang(lang);document.documentElement.dataset.theme=color;closeSidebar();wfSetSidebarCollapsed(false);if(innerWidth<=1024)wfToggleDesktopSidebar();},[language,theme]);
-    const settings=page.locator('[data-wf-section=settings] .wf-group-toggle'),search=page.locator('#wfSidebarSearch');
+    const search=page.locator('#wfSidebarSearch');
     for(const [selector,name] of icons){
-      if(await settings.getAttribute('aria-expanded')!=='true')await settings.click();
+      const section=page.locator('[data-wf-section='+(name==='support'?'settings':'resources')+'] .wf-group-toggle');
+      if(await section.getAttribute('aria-expanded')!=='true')await section.click();
       const row=page.locator(selector);await row.scrollIntoViewIfNeeded();await checkIcon(row,name);
       const caption=(await row.locator(':scope > span').nth(1).innerText()).trim();
       assert.ok(caption&&caption!==labels.get(name),'Shortcut label changes with language');labels.set(name,caption);
@@ -614,7 +615,7 @@ test('company directory finds late destinations and keeps local employee module 
     await WFAccountAccess.service.createAccount({role:'sales',name:'Directory staff',username:'directory_staff',password:'Staff-Directory-390',permissions:['search.view','files.view','invoices.view']});
     setLang('en');wfSetSidebarCollapsed(false);wfBackupCloseRestoreModal?.();
   });
-  assert.deepEqual(await page.locator('#wf-nav-main [data-wf-section]').evaluateAll(groups=>groups.map(g=>g.dataset.wfSection)),['home','sales','catalog','production','finance','team','settings']);
+  assert.deepEqual(await page.locator('#wf-nav-main [data-wf-section]').evaluateAll(groups=>groups.map(g=>g.dataset.wfSection)),['home','sales','catalog','production','finance','team','resources','settings']);
   assert.equal(await page.locator('#wf-nav-main .nav-item').evaluateAll(items=>items.every(item=>item.closest('[data-wf-section]'))),true);
   await toggle.click();
   const scope=page.locator('#wfSearchDialog .wf-search-scope');
@@ -636,7 +637,7 @@ test('company directory finds late destinations and keeps local employee module 
   const files=results.locator('[data-page="files"]');
   assert.equal(await files.evaluate(el=>el===document.activeElement),true);
   await files.press('Enter');await page.waitForFunction(()=>document.querySelector('.page.active')?.id==='page-files');
-  await page.waitForFunction(()=>document.querySelector('[data-wf-section="team"] .wf-group-toggle').getAttribute('aria-expanded')==='true');
+  await page.waitForFunction(()=>document.querySelector('[data-wf-section="resources"] .wf-group-toggle').getAttribute('aria-expanded')==='true');
   assert.equal(await page.locator('[data-wf-module-route="files"]').getAttribute('aria-current'),'page');
   await page.evaluate(()=>WFAccountAccess.service.signOut()).catch(()=>{});
   await page.locator(user).fill('directory_staff');await page.locator(pass).fill('Staff-Directory-390');await page.locator(submit).click();
@@ -857,4 +858,27 @@ test('returning to the app keeps permitted navigation visible while session acce
   await page.evaluate(()=>{releaseResume();return WFAccountAccess.whenRevalidated();});
   assert.equal(await nav.isVisible(),true);
   assert.equal(await page.evaluate(()=>WFAccountAccess.canRoute('invoices')),true);
+});
+
+test('phone drawer reverses rapidly and resources retain their original actions',async t=>{
+  const browser=await launch();t.after(()=>browser.close());
+  const context=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,serviceWorkers:'block'});
+  const {page}=await app(context,false,{keepOwner:true});
+  await page.waitForFunction(()=>!document.documentElement.classList.contains('wf-booting'));
+  await page.evaluate(()=>{window.wfBackupCloseRestoreModal?.();document.querySelectorAll('dialog[open]').forEach(d=>d.close());});
+  const drawer=page.locator('#sidebar');
+  for(let i=0;i<8;i++){
+    await page.locator('#hamburger').dispatchEvent('click');
+    assert.ok(await drawer.evaluate(el=>el.classList.contains('open')));
+    await page.locator('#wfSidebarClose').dispatchEvent('click');
+    assert.ok(await drawer.evaluate(el=>!el.classList.contains('open')));
+  }
+  await page.evaluate(()=>wfToggleDesktopSidebar());
+  const group=drawer.locator('[data-wf-section=resources]');
+  await group.locator('.wf-group-toggle').tap();
+  await group.locator('[data-settings-shortcut=website]').waitFor({state:'visible'});
+  assert.equal(await group.locator('#wfSidebarReleaseNotes').count(),1);
+  await drawer.locator('#wfDevCredit').tap();
+  assert.ok(await page.locator('#wfDevDialog').isVisible());
+  await page.locator('#wfDevDialog [data-dialog-close]').tap();
 });

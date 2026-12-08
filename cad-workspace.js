@@ -6442,7 +6442,7 @@
         const owner=epoch;
         const current=()=>alive&&owner===epoch&&shortcuts.isConnected&&guard();
         try{
-          const {mountGuide}=await import(new URL('modules/cad/shortcut-guide.web.mjs?v=426',scriptBase));
+          const {mountGuide}=await import(new URL('modules/cad/shortcut-guide.web.mjs?v=529',scriptBase));
           if(!current()||!shortcuts.open||unmountShortcutGuide)return;
           const design=getComputedStyle(surface);
           const color=(token,fallback)=>design.getPropertyValue(token).trim()||fallback;

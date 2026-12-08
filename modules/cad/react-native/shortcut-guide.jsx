@@ -1,4 +1,5 @@
-import { useLayoutEffect, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
+import * as Dialog from '@radix-ui/react-dialog';
 import { createRoot } from 'react-dom/client';
 import { Pressable, Text, TextInput, View } from 'react-native';
 
@@ -19,7 +20,7 @@ export function ShortcutGuide({commands, language, colors, onRun, onReady}) {
   const [placeholder,empty] = labels[language] || labels.en;
   const words = normalize(search).split(/\s+/);
   const matches = commands.filter(({label,keys}) => words.every(word => normalize(label+' '+keys).includes(word)));
-  useLayoutEffect(onReady,[onReady]);
+  useLayoutEffect(()=>{onReady?.();},[onReady]);
   const border = target => ({borderWidth:2,borderColor:focused===target?colors.accent:colors.line,borderRadius:9});
   return <View dir={rtl?'rtl':'ltr'} onLayout={e=>setWide(e.nativeEvent.layout.width>=470)} style={{gap:8}}>
     <TextInput accessibilityLabel={placeholder} placeholder={placeholder} value={search}
@@ -42,8 +43,45 @@ export function ShortcutGuide({commands, language, colors, onRun, onReady}) {
   </View>;
 }
 
+const paletteLabels = {
+  ar:['فتح لوحة الاختصارات','اختصارات الرسم','إغلاق'], en:['Open shortcut palette','Drawing shortcuts','Close'],
+  fr:['Ouvrir la palette','Raccourcis de dessin','Fermer'], tr:['Kısayol panelini aç','Çizim kısayolları','Kapat'],
+  ru:['Открыть палитру','Команды черчения','Закрыть']
+};
+
+function GuidePanel({host, ...props}) {
+  const [open,setOpen] = useState(false);
+  const [expand,title,close] = paletteLabels[props.language] || paletteLabels.en;
+  const direction = props.language === 'ar' ? 'rtl' : 'ltr';
+  const invoked = useRef(false);
+  useLayoutEffect(()=>{
+    const parents=[];
+    for(let node=host.parentElement;node;node=node.parentElement) if(node.tagName==='DETAILS') parents.push(node);
+    const sync=()=>{if(parents.some(node=>!node.open))setOpen(false);};
+    parents.forEach(node=>node.addEventListener('toggle',sync));
+    return ()=>parents.forEach(node=>node.removeEventListener('toggle',sync));
+  },[host]);
+  return <>
+    <Dialog.Root open={open} onOpenChange={value=>{if(value)invoked.current=false;setOpen(value);}}>
+      <Dialog.Trigger className="cad-button cad-palette-trigger">{expand}</Dialog.Trigger>
+      <Dialog.Portal container={document.fullscreenElement || document.body}>
+        <Dialog.Overlay className="cad-palette-overlay"/>
+        <Dialog.Content dir={direction} className="cad-shortcut-palette" aria-describedby={undefined}
+          style={{backgroundColor:props.colors.surface,color:props.colors.text,borderColor:props.colors.line}}
+          onCloseAutoFocus={event=>{if(invoked.current)event.preventDefault();}}>
+          <header><Dialog.Title>{title}</Dialog.Title><Dialog.Close className="cad-button" aria-label={close}>×</Dialog.Close></header>
+          <ShortcutGuide {...props} onReady={undefined} onRun={command=>{
+            invoked.current=true;setOpen(false);props.onRun(command);
+          }}/>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
+    <ShortcutGuide {...props}/>
+  </>;
+}
+
 export function mountGuide(host,props) {
   const tree=createRoot(host);
-  tree.render(<ShortcutGuide {...props}/>);
+  tree.render(<GuidePanel {...props} host={host}/>);
   return ()=>tree.unmount();
 }

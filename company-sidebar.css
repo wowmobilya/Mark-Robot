@@ -460,3 +460,22 @@
     border-color: var(--sidebar-outline); background: var(--sidebar-soft);
   }
 }
+
+@media screen {
+  html body #sidebar:not(.wf-icon-rail) :is(#wfDevCredit,#wfAccountSession) {
+    min-block-size:44px;
+    border-block-start:1px solid var(--sidebar-divider);
+    border-radius:var(--sidebar-row-radius);
+    padding-inline:12px;
+  }
+  html body #sidebar:not(.wf-icon-rail) #wf-nav-main .wf-nav-group > .nav-item[aria-current=page] {
+    border-inline-start:3px solid var(--sidebar-accent);
+    background:var(--sidebar-soft);
+  }
+}
+
+@media screen {
+ html body :is(#sidebar,#sideOv) { --wf-drawer-open:165ms;--wf-drawer-close:125ms; }
+ html body #sidebar:not(.wf-icon-rail) #wfDevCredit b,
+ html body #sidebar:not(.wf-icon-rail) #wfAccountSession strong { overflow-wrap:anywhere; }
+}

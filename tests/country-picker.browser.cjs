@@ -80,3 +80,31 @@ test('shared country picker preserves native selection and keyboard focus over t
     }),null);
   } finally { await browser.close(); }
 });
+
+test('Floating UI anchors the open picker and releases positioning on phone and close',async t=>{
+  const engine=process.env.BROWSER_ENGINE==='webkit'?webkit:chromium;
+  const browser=await engine.launch(engine===chromium?{executablePath:process.env.CHROMIUM_PATH}:{});
+  t.after(()=>browser.close());
+  const page=await browser.newPage({viewport:{width:1000,height:720},reducedMotion:'reduce'});
+  const root=path.resolve(__dirname,'..');
+  await page.route('https://picker.test/**',route=>{
+    const file=new URL(route.request().url()).pathname;
+    if(file==='/')return route.fulfill({contentType:'text/html',body:'<html dir="rtl"><meta name="viewport" content="width=device-width"><label style="display:block;width:180px"><select><option>TR</option></select></label><link rel="stylesheet" href="/country-picker.css"><script src="/country-picker.js"></script></html>'});
+    return route.fulfill({path:path.join(root,file),contentType:file.endsWith('.css')?'text/css':'text/javascript'});
+  });
+  await page.goto('https://picker.test/');
+  await page.evaluate(()=>WFCountryPicker.mount(document.querySelector('select'),{label:'Country'}));
+  const trigger=page.locator('.wf-country-picker-trigger'),dialog=page.locator('.wf-country-picker-dialog');
+  for(let i=0;i<4;i++){
+    await trigger.click();
+    await page.waitForFunction(()=>!!document.querySelector('.wf-country-picker-dialog')?.style.left);
+    const box=await dialog.boundingBox(),button=await trigger.boundingBox();
+    assert.ok(box.x>=0 && box.x+box.width<=1001 && box.y>=button.y+button.height-1);
+    await page.keyboard.press('Escape');
+    await dialog.waitFor({state:'hidden'});
+  }
+  await trigger.click();
+  await page.setViewportSize({width:390,height:844});
+  await page.waitForFunction(()=>!document.querySelector('.wf-country-picker-dialog').style.left);
+  assert.ok(await dialog.isVisible());
+});

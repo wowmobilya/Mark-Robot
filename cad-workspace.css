@@ -2791,3 +2791,14 @@ html[data-wf-motion="reduced"] .wf-cad > .cad-tool-morph { display: none; }
 .wf-cad .cad-piece-workshop :is(.cad-field,.cad-muted,.cad-status){color:var(--cad-muted)}
 .wf-cad .cad-piece-workshop :is(button,a,select,input,summary):focus-visible{outline:3px solid #165b7b;outline-offset:1px}
 .wf-cad:is(.cad-expanded,:fullscreen) .cad-piece-shortcut{display:none}
+
+.cad-palette-trigger { margin-block-end:.5rem; }
+.cad-palette-overlay { position:fixed;inset:0;background:rgb(15 32 41 / .4);z-index:2147483645; }
+.cad-shortcut-palette { position:fixed;inset:50% auto auto 50%;translate:-50% -50%;width:min(29rem,calc(100% - 24px));box-sizing:border-box;max-height:80dvh;overflow:auto;overscroll-behavior:contain;border:1px solid;border-radius:14px;padding:1rem;z-index:2147483646; }
+.cad-shortcut-palette header { display:flex;align-items:center;justify-content:space-between;gap:1rem;margin-bottom:.6rem; }
+.cad-shortcut-palette header h2 { font-size:1.1rem;margin:0; }
+.cad-shortcut-palette header button { min-width:44px;min-height:44px; }
+@media (prefers-reduced-motion:no-preference) {
+ html:not([data-wf-motion=reduced]) .cad-shortcut-palette[data-state=open] { animation:cad-palette-in 135ms ease-out; }
+ @keyframes cad-palette-in { from { opacity:.5;transform:translateY(5px); } }
+}

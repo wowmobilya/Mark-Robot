@@ -92,7 +92,14 @@
     results.hidden = buttons.length === 0;
   }
 
+  let anchorRequest = 0, detachAnchor;
+  function stopAnchor() {
+    anchorRequest++;
+    detachAnchor?.();
+    detachAnchor = undefined;
+  }
   function closePicker(restoreFocus = true) {
+    stopAnchor();
     const opener = active;
     active = null;
     if (dialog?.open) dialog.close();
@@ -193,6 +200,13 @@
     search.value = '';
     refreshOptions();
     if (!dialog.open) dialog.showModal();
+    stopAnchor();
+    const request = anchorRequest;
+    if (/^https?:|^file:/.test(scriptAddress)) {
+      import(new URL('modules/cad/floating-picker.web.mjs?v=529',scriptAddress).href).then(({anchorPicker})=>{
+        if (request===anchorRequest && active===view && dialog.open) detachAnchor=anchorPicker(view.button,dialog);
+      }).catch(()=>{}); // The native dialog is already open and usable offline.
+    }
     view.button.setAttribute('aria-expanded','true');
     search.focus({preventScroll:true});
     return true;

@@ -352,8 +352,9 @@
     catalog:{titles:['المنتجات والمعرض','Products and showroom','Ürünler ve mağaza','Produits et showroom','Товары и выставка'],icon:'package',routes:['products','add-product','quick-barcode','gallery','gallery-studio','wfShowroomCardsNav','package-labels','print-history']},
     production:{titles:['التصميم والإنتاج','Design and production','Tasarım ve üretim','Conception et production','Дизайн и производство'],icon:'design',routes:['cad','mark-designer','manufacturing','workflows','material-library','purchase-planner','purchase-followup']},
     finance:{titles:['المالية والتقارير','Finance and reports','Finans ve raporlar','Finances et rapports','Финансы и отчёты'],icon:'cost',routes:['reports','finance','cashboxes','exchange','payroll','metals','product-costs','cost-analysis','wfAccountStatementNav']},
-    team:{titles:['الفريق والملفات','Team and files','Ekip ve dosyalar','Équipe et fichiers','Команда и файлы'],icon:'users',routes:['chat','communications','files','assistant','wfNotificationsNav','notifications','wfMarkHelpNav']},
-    settings:{titles:['الإعدادات والدعم','Settings and support','Ayarlar ve destek','Paramètres et assistance','Настройки и поддержка'],icon:'settings',routes:['settings','support','website','wfSidebarReleaseNotes','server-admin','wfEmployeeSupportNav']}
+    team:{titles:['الفريق والتواصل','Team and communication','Ekip ve iletişim','Équipe et communication','Команда и связь'],icon:'users',routes:['chat','communications','assistant','wfNotificationsNav','notifications','wfMarkHelpNav']},
+    resources:{titles:['الملفات والموقع','Files and website','Dosyalar ve site','Fichiers et site','Файлы и сайт'],icon:'files',routes:['files','website','wfSidebarReleaseNotes']},
+    settings:{titles:['الإعدادات والدعم','Settings and support','Ayarlar ve destek','Paramètres et assistance','Настройки и поддержка'],icon:'settings',routes:['settings','support','server-admin','wfEmployeeSupportNav']}
   };
   const sectionFor=new Map(Object.entries(directorySections).flatMap(([section,config])=>config.routes.map(route=>[route,section])));
   const destinationOrder=new Map(Object.values(directorySections).flatMap(({routes})=>routes.map((route,index)=>[route,index])));

@@ -83,9 +83,21 @@ test('company and founder open the local React Native shortcut guide and invoke 
   const guide=page.locator('.cad-shortcut-browser');
   const search=guide.getByRole('textbox');
   await search.fill('pan');
-  assert.equal(await guide.getByRole('button').count(),1);
+  assert.equal(await guide.getByRole('button',{name:/Pan.*H/i}).count(),1);
+  const trigger=guide.getByRole('button',{name:'Open shortcut palette'});
+  for(let i=0;i<4;i++){
+   await trigger.tap();
+   const palette=page.getByRole('dialog',{name:'Drawing shortcuts'});
+   await palette.waitFor();
+   await page.keyboard.press('Escape');
+   await palette.waitFor({state:'hidden'});
+   assert.equal(await trigger.evaluate(el=>el===document.activeElement),true);
+  }
   await page.context().setOffline(true);
-  await guide.getByRole('button',{name:/Pan.*H/i}).click();
+  await trigger.tap();
+  const palette=page.getByRole('dialog',{name:'Drawing shortcuts'});
+  await palette.getByRole('textbox').fill('pan');
+  await palette.getByRole('button',{name:/Pan.*H/i}).tap();
   await page.waitForFunction(()=>document.querySelector('.wf-cad').dataset.tool==='pan');
   assert.equal(requests,1);assert.equal(flutter,0);
  }

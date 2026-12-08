@@ -47,11 +47,13 @@ test('smart-card turns immediately through rapid input in RTL and reduced motion
         ];
       });
       const activeAnimations = track.querySelector('#wfGreetingLogo').getAnimations();
-      const motion = activeAnimations.map(animation => ({
-        duration: animation.effect.getTiming().duration,
-        frames: animation.effect.getKeyframes().map(frame => [parseFloat(frame.translate), Number(frame.opacity)])
-      }));
+      const motion = activeAnimations.map(animation => {
+        const frames=animation.effect.getKeyframes();
+        const property='translate' in frames[0]?'translate':'opacity';
+        return {duration:animation.effect.getTiming().duration,property,values:frames.map(f=>parseFloat(f[property]))};
+      });
       await Promise.allSettled(activeAnimations.map(animation => animation.finished));
+      await new Promise(requestAnimationFrame);
       return {states, expected, motion, rtl, leftovers:track.querySelectorAll('[data-smart-leaving]').length,
         finalFace:selected(), resized:card.getBoundingClientRect().height !== initialBounds};
     });
@@ -59,24 +61,23 @@ test('smart-card turns immediately through rapid input in RTL and reduced motion
     assert.equal(result.finalFace, result.expected.at(-1));
     assert.equal(result.leftovers, 0);
     assert.equal(result.resized, false);
-    assert.deepEqual(result.motion, [{
-      duration: 240,
-      frames: [[(result.rtl ? -1 : 1)*(width<=600?22:32), .32], [0, 1]]
-    }]);
+    assert.deepEqual(result.motion, [
+      {duration:165,property:'translate',values:[(result.rtl?-1:1)*(width<=600?16:24),0]},
+      {duration:165,property:'opacity',values:[.6,1]}
+    ]);
 
     const reversing=await page.evaluate(async()=>{
       const card=document.querySelector('.wf-greeting-flip');
       const pick=id=>card.querySelector(`.wf-smart-page[aria-controls="${id}"]`).click();
       const previous=document.getElementById(card.dataset.smartFace);
       pick('tipCardStandalone');
-      const leaving=previous.getAnimations()[0];
-      leaving.currentTime=60;
+      for(const leaving of previous.getAnimations()) leaving.currentTime=60;
       const before=getComputedStyle(previous);
       const pose=[parseFloat(before.translate),Number(before.opacity)];
       pick(previous.id);
-      const reentry=previous.getAnimations()[0];
-      const first=reentry.effect.getKeyframes()[0];
-      await reentry.finished;
+      const animations=previous.getAnimations();
+      const first=Object.assign({},...animations.map(a=>a.effect.getKeyframes()[0]));
+      await Promise.allSettled(animations.map(a=>a.finished));
       return {pose,reentry:[parseFloat(first.translate),Number(first.opacity)]};
     });
     assert.ok(Math.abs(reversing.pose[0]-reversing.reentry[0])<.5);
@@ -95,7 +96,7 @@ test('smart-card turns immediately through rapid input in RTL and reduced motion
     await page.keyboard.press('ArrowRight');
     assert.equal(await pager.getAttribute('aria-controls'), 'wfGreetingWeather');
     assert.equal(await pager.evaluate(button => button === document.activeElement), true);
-    assert.equal(await page.locator('.wf-greeting-flip').evaluate(card => card.rtlEntry), width<=600?22:32);
+    assert.equal(await page.locator('.wf-greeting-flip').evaluate(card => card.rtlEntry), width<=600?16:24);
 
     const gestures = await page.evaluate(() => {
       const card=document.querySelector('.wf-greeting-flip');

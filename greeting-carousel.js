@@ -443,28 +443,21 @@
     const entering = faces[next];
     const animate = leaving?.animate && entering.animate && !document.hidden && !reduced.matches
       && document.documentElement.dataset.wfMotion !== 'reduced';
-    const travel = direction * (isRtl() ? -1 : 1) * (phoneWidth.matches ? 22 : 32);
-    const rest = {x:0, y:0, opacity:1};
-    const exitTarget = {x:-travel * .65, y:-3, opacity:0};
-    let departure = rest, arrival = {x:travel, y:6, opacity:.32};
+    const travel = direction * (isRtl() ? -1 : 1) * (phoneWidth.matches ? 16 : 24);
+    const rest = {x:0, opacity:1};
+    const exitTarget = {x:-travel * .5, opacity:0};
+    let departure = rest, arrival = {x:travel, opacity:.6};
     if (animate && animation) {
-      // Read the animation timeline without forcing layout on rapid taps.
-      departure = turnPose(animation.entry, animation.arrival, rest);
-      if (animation.leaving === entering) {
-        arrival = turnPose(animation.exit, animation.departure, animation.exitTarget);
-      }
+      departure = currentPose(leaving);
+      if (animation.leaving === entering) arrival = currentPose(entering);
     }
     cancelFlip();
     if (animate) leaving.dataset.smartLeaving = '';
     showFace(next);
     if (!animate) { schedule(); return; }
-    // Individual translation leaves each face's own layout transforms intact.
-    // Adapt Animista's short slide/fade for both directions (license in vendor/animista/slide-bottom.css).
-    const frame = ({x, y, opacity}) => ({translate:`${x}px ${y}px`, opacity});
-    const timing = {duration:240,easing:'cubic-bezier(.25,.46,.45,.94)'};
-    const exit = leaving.animate([frame(departure),frame(exitTarget)], {...timing,fill:'forwards'});
-    const entry = entering.animate([frame(arrival),frame(rest)], timing);
-    const turn = animation = {automatic, leaving, exit, entry, departure, arrival, exitTarget};
+    const exit = slideFace(leaving, departure, exitTarget);
+    const entry = slideFace(entering, arrival, rest);
+    const turn = animation = {automatic, leaving, exit, entry};
     const settle = () => {
       if (animation !== turn) return;
       cancelFlip();
@@ -473,13 +466,25 @@
     entry.finished.then(settle, settle);
   }
 
-  function turnPose(animation, start, end) {
-    const progress = animation.effect.getComputedTiming().progress ?? 0;
-    return {
-      x:start.x + (end.x-start.x)*progress,
-      y:start.y + (end.y-start.y)*progress,
-      opacity:start.opacity + (end.opacity-start.opacity)*progress
-    };
+  function currentPose(panel) {
+    const style = getComputedStyle(panel);
+    return {x:parseFloat(style.translate) || 0, opacity:Number(style.opacity)};
+  }
+
+  function slideFace(panel, start, end) {
+    const translate = [start.x+'px', end.x+'px'];
+    const opacity = [start.opacity, end.opacity];
+    if (!window.Motion?.animate) {
+      return panel.animate(translate.map((x,i)=>({translate:x,opacity:opacity[i]})),
+        {duration:165,easing:'cubic-bezier(.2,.75,.25,1)',fill:'both'});
+    }
+    const saved = {translate:panel.style.translate, opacity:panel.style.opacity};
+    const controls = window.Motion.animate(panel,{translate,opacity},
+      {duration:.165,ease:[.2,.75,.25,1]});
+    return {finished:controls.finished,cancel(){
+      controls.cancel();
+      Object.assign(panel.style,saved);
+    }};
   }
 
   function chooseFace(index, focusPager = false) {
