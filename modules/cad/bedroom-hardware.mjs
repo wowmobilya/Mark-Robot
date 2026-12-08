@@ -1,0 +1,110 @@
+const hinge='blum-clip-110-inserta',runner='blum-230m4500';
+const hingeSources=[
+  'https://d2.blum.com/services/BEC003/clp0001-td-032_td_dok_bau_%24sen_%24aof_%24v4.pdf#page=3',
+  'https://d2.blum.com/services/BEC003/concealedhinges_ep_dok_bus_%24sen-us_%24aof_%24v17.pdf',
+  'https://shop-ua.blum.com/catalog/clip-montazhni-planky/174h7100edueplv500ni',
+  'https://publications.blum.com/2024/catalogue/en/718/'
+];
+const runnerSources=[
+  'https://d2.blum.com/services/BEC003/me193535_fl_dok_bau_%24sen-ca_%24aof_%24v1.pdf#page=2',
+  'https://drawerdepot.com/uploaded_pdfs/Standard230M12InchWhite/Blum_standard%20pdf.pdf#page=4',
+  'https://publications.blum.com/2024/catalogue/en/426/'
+];
+export function validWardrobeSelection(value){
+  if(value===undefined)return true;
+  if(!value||typeof value!=='object'||Array.isArray(value))return false;
+  if(Object.keys(value).some(key=>!['hinge','runner','runnerPilotDepth'].includes(key)))return false;
+  return [undefined,'none',hinge].includes(value.hinge)&&[undefined,'none',runner].includes(value.runner)&&
+    (value.runnerPilotDepth===undefined||Number.isFinite(value.runnerPilotDepth));
+}
+export function fitsWardrobeRunner(bodyDepth){
+  // Inset drawer face, 18 mm, with the box front 4 mm farther back.
+  return bodyDepth-22>=453;
+}
+function hingeCount(door){
+  const kg=door.width*door.height*door.thickness*800/1e9+0.5;
+  if(door.width>600.000001||door.thickness!==18)return 0;
+  const threshold=[[750,6,2],[1500,12,3],[2100,17,4],[2500,22,5]];
+  return threshold.find(([height,weight])=>door.height<=height&&kg<=weight)?.[2]??0;
+}
+const mm=n=>Math.round(n*1000)/1000;
+export function buildWardrobeHardware(spec,parts){
+  const byId=new Map(parts.map(part=>[part.id,part]));
+  const operations=[],manualFasteners=[],issues=[],counts=new Map(),sources=new Set(),manual=new Set();
+  function item(code,quantity){counts.set(code,(counts.get(code)||0)+quantity);}
+  function problem(code,bay,partId){issues.push({code,bay,partId});}
+  function put(part,face,x,y,diameter,depth,hardware,role){
+    return {partId:part.id,face,x:mm(x),y:mm(y),diameter,depth,hardware,role};
+  }
+  function conflict(op){
+    const part=byId.get(op.partId),r=op.diameter/2;
+    if(op.depth<=0||op.depth>=part.thickness||op.x<r||op.x+r>part.width||
+       op.y<r||op.y+r>part.height)return true;
+    // A short shop pilot does not shorten the fastener installed in it.
+    const penetration=hole=>hole.role==='runner-system'?Math.max(14.5,hole.depth):hole.depth;
+    const collides=other=>other.partId===op.partId&&
+      (other.face===op.face||penetration(other)+penetration(op)>=part.thickness)&&
+      Math.hypot(other.x-op.x,other.y-op.y)<(other.diameter+op.diameter)/2+0.001;
+    return operations.some(collides)||manualFasteners.some(collides);
+  }
+  // Fixed runner rows take precedence over the movable vertical hinge positions.
+  for(const [i,bay] of spec.bays.entries()){
+    if(bay.hardware?.runner!==runner)continue;
+    runnerSources.forEach(s=>sources.add(s));manual.add('runnerMemberFix');manual.add('runnerPilotDepth');
+    const n=i+1,left=byId.get('upright-'+n),right=byId.get('upright-'+(n+1));
+    if(!bay.drawers){problem('noDrawer',n,left.id);continue;}
+    if(bay.doors){problem('runnerDoor',n,left.id);continue;}
+    if(!fitsWardrobeRunner(left.width)){problem('runnerDepth',n,left.id);continue;}
+    const depth=bay.hardware.runnerPilotDepth;
+    if(!(Number.isFinite(depth)&&depth>=1&&depth<=16)){problem('runnerPilotDepth',n,left.id);continue;}
+    for(let d=1;d<=bay.drawers;d++){
+      const bottom=byId.get('bay-'+n+'-drawer-'+d+'-bottom');
+      for(const [side,face] of [[left,'top'],[right,'bottom']]){
+        const inset=bottom.pose.origin[1]-side.pose.origin[1];
+        const row=bottom.pose.origin[2]-side.pose.origin[2]+14.5;
+        const holes=[37,165,261,389].map(x=>put(side,face,inset+x,row,5,depth,'230M4500','runner-system'));
+        // Reserve the front flange screw's volume, even though its bore is made through the actual rail.
+        const flange=put(side,face,inset+13.5,row+13.5,7,15.875,'606N','manual-clearance');
+        if(conflict(flange)||holes.some(conflict)){problem('drillConflict',n,side.id);continue;}
+        manualFasteners.push(flange);operations.push(...holes);
+      }
+      item('230M4500',1);item('661.1450.HG',8);item('606N',8);
+    }
+  }
+  for(const [i,bay] of spec.bays.entries()){
+    if(bay.hardware?.hinge!==hinge)continue;
+    hingeSources.forEach(s=>sources.add(s));manual.add('hingeWeight');
+    const n=i+1,prefix='bay-'+n+'-';
+    if(!bay.doors){problem('noDoor',n,'upright-'+n);continue;}
+    if(bay.drawers){problem('hingeDrawer',n,'upright-'+n);continue;}
+    const shelves=parts.filter(part=>part.id.startsWith(prefix+'shelf-'));
+    for(let leaf=0;leaf<bay.doors;leaf++){
+      const door=byId.get(prefix+'door-'+(leaf+1)),side=byId.get('upright-'+(n+leaf));
+      const count=hingeCount(door);
+      if(!count){problem('hingeSize',n,door.id);continue;}
+      const outer=leaf===0?i===0:n===spec.bays.length;
+      const profile=outer?'71B3590':'71B3690';
+      // Blum 0 mm plate gives overlay = drilling distance + 11 / + 1.5 respectively.
+      const cup=17.5+(outer?5:6.5),edgeX=offset=>leaf?door.width-offset:offset,face=leaf?'bottom':'top';
+      for(let h=0;h<count;h++){
+        const nominal=100+(door.height-200)*h/(count-1);
+        // Workshop hinge heights can move to clear shelves and through-divider fixings.
+        let placed=false;
+        for(const shift of [0,8,-8,16,-16,24,-24,32,-32,40,-40,48,-48]){
+          const y=mm(nominal+shift),worldZ=door.pose.origin[2]+y;
+          if(shelves.some(s=>worldZ>=s.pose.origin[2]-30&&worldZ<=s.pose.origin[2]+s.thickness+30))continue;
+          const mid=worldZ-side.pose.origin[2];
+          const holes=[put(door,'bottom',edgeX(cup),y,35,13,profile,'hinge-cup'),
+            ...[-22.5,22.5].map(delta=>put(door,'bottom',edgeX(cup+9.5),y+delta,8,13,profile,'hinge-inserta')),
+            ...[-16,16].map(delta=>put(side,face,37,mid+delta,5,11.5,'174H7100E','hinge-plate'))];
+          if(holes.some(conflict))continue;
+          operations.push(...holes);placed=true;break;
+        }
+        if(!placed){problem('drillConflict',n,side.id);break;}
+        item(profile,1);item('174H7100E',1);
+      }
+    }
+  }
+  return {operations:issues.length?[]:operations,items:issues.length?[]:Array.from(counts,([code,quantity])=>({code,quantity})),
+    issues,sources:[...sources],manual:[...manual]};
+}

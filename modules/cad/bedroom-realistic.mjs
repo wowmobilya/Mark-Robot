@@ -1,5 +1,5 @@
 import {makeCadAssemblyGlb} from '../../cad-assembly-glb.mjs?v=524';
-import {finishes} from '../../cad-materials.mjs?v=499';
+import {finishes} from '../../cad-materials.mjs?v=535';
 import {packRoomGlb} from '../../mark-designer/web/room-mesh-glb.mjs';
 
 const materialRoot=new URL('../../assets/cad-materials/wardrobe/',import.meta.url);
@@ -11,6 +11,12 @@ const wood={
   'american-walnut':{repeat:1000,grain:'x'},
   'turkish-walnut':{repeat:1000,grain:'x'}
 };
+function linearColor(hex){
+  return [0,2,4].map(i=>{
+    const value=parseInt(hex.slice(i,i+2),16)/255;
+    return value<=.04045?value/12.92:((value+.055)/1.055)**2.4;
+  });
+}
 const orbit='155deg 77deg auto';
 const labels=['Wardrobe in studio lighting','الخزانة بإضاءة الاستوديو','Stüdyo ışığında gardırop','Dressing sous éclairage studio','Шкаф при студийном освещении'];
 
@@ -29,6 +35,60 @@ function remapGrain(model,bin,primitive,part,profile,offset){
   }
 }
 
+// Sweep one continuous satin-metal pull in the local coordinates of the door's outer face.
+// Its axes come from the already posed CAD panel, including the module's display/explode transform.
+function doorPull(model,bin,part,panel,metal,append){
+  const pos=model.accessors[panel.attributes.POSITION],view=model.bufferViews[pos.bufferView];
+  const xyz=new Float32Array(bin.buffer,bin.byteOffset+view.byteOffset+(pos.byteOffset||0),pos.count*3);
+  const corner=i=>Array.from(xyz.subarray(3*i,3*i+3));
+  const origin=corner(4);
+  function direction(a,b){
+    const v=corner(b).map((n,i)=>n-xyz[a*3+i]),length=Math.hypot(...v);
+    return v.map(n=>n/length);
+  }
+  const width=direction(4,5),height=direction(4,7),out=direction(0,4);
+  const freeEdge=Math.min(38,part.width*.2),x=part.id.endsWith('-2')?freeEdge:part.width-freeEdge;
+  const mid=Math.min(1050,part.height*.5),half=Math.min(110,part.height*.2),bend=12,radius=6;
+  const low=mid-half,high=mid+half,stand=24;
+  const path=[[low,-.35,0,1]];
+  // [height, projection, tangent along height, tangent along projection] in mm.
+  for(let step=0;step<=8;step++){
+    const a=step*Math.PI/16;
+    path.push([low+bend*(1-Math.cos(a)),stand+bend*Math.sin(a),Math.sin(a),Math.cos(a)]);
+  }
+  for(let step=0;step<=8;step++){
+    const a=step*Math.PI/16;
+    path.push([high-bend+bend*Math.sin(a),stand+bend*Math.cos(a),Math.cos(a),-Math.sin(a)]);
+  }
+  path.push([high,-.35,0,-1]);
+  const positions=[],normals=[],colors=[],indices=[],rings=16;
+  const min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];
+  for(const [r,[y,z,ty,tz]] of path.entries()){
+    for(let j=0;j<rings;j++){
+      const a=j*2*Math.PI/rings,ac=Math.cos(a),as=Math.sin(a);
+      for(let axis=0;axis<3;axis++){
+        const n=width[axis]*ac+(height[axis]*tz-out[axis]*ty)*as;
+        const coord=origin[axis]+(x*width[axis]+y*height[axis]+z*out[axis]+n*radius)/1000;
+        const rounded=Math.fround(coord);
+        positions.push(rounded);normals.push(n);min[axis]=Math.min(min[axis],rounded);max[axis]=Math.max(max[axis],rounded);
+      }
+      colors.push(106,80,57,255); // Linear vertex tint over the shared satin aluminium base.
+      if(r<path.length-1){
+        const p=r*rings+j,q=r*rings+(j+1)%rings;
+        indices.push(p,q,p+rings,q,q+rings,p+rings);
+      }
+    }
+  }
+  function attribute(data,type,componentType,extra={}){
+    return model.accessors.push({bufferView:append(data,34962),count:positions.length/3,type,componentType,...extra})-1;
+  }
+  const attributes={POSITION:attribute(new Float32Array(positions),'VEC3',5126,{min,max}),
+    NORMAL:attribute(new Float32Array(normals),'VEC3',5126),
+    COLOR_0:attribute(new Uint8Array(colors),'VEC4',5121,{normalized:true})};
+  const index=model.accessors.push({bufferView:append(new Uint16Array(indices),34963),count:indices.length,type:'SCALAR',componentType:5123})-1;
+  return {attributes,indices:index,material:metal,extras:{accessory:'display-pull',partId:part.id}};
+}
+
 // Keep actual CAD transforms, independent part meshes and metre units. Each photographed
 // surface carries one shared set of embedded maps, regardless of the number of panels.
 export function makeRealisticWardrobeGlb(parts,core,textures){
@@ -41,10 +101,14 @@ export function makeRealisticWardrobeGlb(parts,core,textures){
   model.materials=[];model.images=[];model.textures=[];
   model.samplers=[{wrapS:10497,wrapT:10497,magFilter:9729,minFilter:9987}];
   const materialIndex=new Map();
+  function append(data,target){
+    const bytes=new Uint8Array(data.buffer,data.byteOffset,data.byteLength);
+    const id=model.bufferViews.push({buffer:0,byteOffset:size,byteLength:bytes.length,...(target?{target}:{})})-1;
+    chunks.push({offset:size,bytes});size+=Math.ceil(bytes.length/4)*4;return id;
+  }
   function appendMap(bytes){
     if(!(bytes instanceof Uint8Array)||bytes.length<4||bytes[0]!==255||bytes[1]!==216)throw Error('WARDROBE_TEXTURE');
-    const bufferView=model.bufferViews.push({buffer:0,byteOffset:size,byteLength:bytes.length})-1;
-    chunks.push({offset:size,bytes});size+=Math.ceil(bytes.length/4)*4;
+    const bufferView=append(bytes);
     const source=model.images.push({bufferView,mimeType:'image/jpeg'})-1;
     return model.textures.push({source,sampler:0})-1;
   }
@@ -53,6 +117,8 @@ export function makeRealisticWardrobeGlb(parts,core,textures){
     let item;
     if(key==='aluminium'){
       item={name:key,pbrMetallicRoughness:{baseColorFactor:[.67,.70,.74,1],metallicFactor:1,roughnessFactor:.29}};
+    }else if(finishes[key]?.solid){
+      item={name:key,pbrMetallicRoughness:{baseColorFactor:[...linearColor(finishes[key].color.slice(1)),1],metallicFactor:0,roughnessFactor:finishes[key].roughness}};
     }else{
       const maps=textures.get(key);
       if(!wood[key]||!maps)throw Error('WARDROBE_TEXTURE');
@@ -71,6 +137,7 @@ export function makeRealisticWardrobeGlb(parts,core,textures){
     mesh.name=part.name;
     const primitive=mesh.primitives[0];primitive.material=material(key);
     if(wood[key])remapGrain(model,bin,primitive,part,wood[key],i);
+    if(/^bay-\d+-door-[12]$/.test(part.id))mesh.primitives.push(doorPull(model,bin,part,primitive,material('aluminium'),append));
   }
   return packRoomGlb(model,chunks,size);
 }
@@ -121,7 +188,7 @@ export function mountRealisticWardrobe(host,core,lang='en'){
       stopWaiting=()=>finish();
       start=setTimeout(async()=>{
         try{
-          const keys=[...new Set(parts.map(p=>p.finish).filter(Boolean))];
+          const keys=[...new Set(parts.map(p=>p.finish).filter(key=>Object.hasOwn(wood,key)))];
           const [,textures]=await Promise.all([
             import('../../mark-designer/web/vendor/model-viewer-4.4.0/model-viewer.min.js'),
             Promise.all(keys.map(async k=>[k,await textureSet(k)]))

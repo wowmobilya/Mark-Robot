@@ -1,0 +1,81 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {buildWardrobeHardware} from '../modules/cad/bedroom-hardware.mjs';
+import {buildWardrobe,defaultWardrobe} from '../modules/cad/bedroom-wardrobe.mjs';
+import {parseWardrobeDesign,serializeWardrobeDesign} from '../modules/cad/bedroom-design-file.mjs';
+
+const hinge='blum-clip-110-inserta',runner='blum-230m4500';
+function make(spec){
+  const parts=buildWardrobe(spec),hardware=buildWardrobeHardware(spec,parts);
+  const attached=parts.flatMap(p=>(p.drilling||[]).map(op=>({partId:p.id,...op})));
+  assert.equal(attached.length,hardware.operations.length);
+  return {parts,...hardware};
+}
+function newRunner(){
+  const spec=defaultWardrobe();
+  Object.assign(spec.bays[0],{doors:0,drawers:1,rail:false,hardware:{runner,runnerPilotDepth:12}});
+  return spec;
+}
+test('actual outer INSERTA hinge and EXPANDO plate axes share the assembly datum',()=>{
+  const spec=defaultWardrobe();spec.bays[0].hardware={hinge};
+  const plan=make(spec);
+  assert.deepEqual(plan.issues,[]);
+  assert.equal(plan.operations.length,25);
+  assert.deepEqual(plan.items,[{code:'71B3590',quantity:5},{code:'174H7100E',quantity:5}]);
+  assert.deepEqual(plan.operations.slice(0,5).map(h=>[h.partId,h.face,h.x,h.y,h.diameter,h.depth]),[
+    ['bay-1-door-1','bottom',22.5,100,35,13],['bay-1-door-1','bottom',32,77.5,8,13],
+    ['bay-1-door-1','bottom',32,122.5,8,13],['upright-1','top',37,68,5,11.5],['upright-1','top',37,100,5,11.5]
+  ]);
+  assert.deepEqual(parseWardrobeDesign(serializeWardrobeDesign(spec)),spec);
+});
+test('right-hand cranked leaves mirror correctly and safely stagger through-divider drilling',()=>{
+  const spec=defaultWardrobe();
+  Object.assign(spec.bays[0],{doors:2,hardware:{hinge}});
+  Object.assign(spec.bays[1],{drawers:0,hardware:{hinge}});
+  const plan=make(spec);assert.deepEqual(plan.issues,[]);
+  const right=plan.parts.find(p=>p.id==='bay-1-door-2');
+  const first=right.drilling[0];assert.equal(first.x,right.width-24);assert.equal(first.hardware,'71B3690');
+  const board=plan.parts.find(p=>p.id==='upright-2');
+  const sides=board.drilling.filter(h=>h.face==='top'),other=board.drilling.filter(h=>h.face==='bottom');
+  assert.ok(sides.length&&other.length);
+  assert.ok(sides.every(a=>other.every(b=>Math.abs(a.y-b.y)>5)));
+});
+test('230M4500 adapts drawer geometry and uses a workshop-specified bore depth on each inside face',()=>{
+  const spec=newRunner();const plan=make(spec);assert.deepEqual(plan.issues,[]);
+  assert.deepEqual(plan.items,[{code:'230M4500',quantity:1},{code:'661.1450.HG',quantity:8},{code:'606N',quantity:8}]);
+  const bottom=plan.parts.find(p=>p.id==='bay-1-drawer-1-bottom');
+  assert.deepEqual([bottom.width,bottom.height,bottom.thickness],[576-25,450,16]);
+  const holes=plan.operations;assert.equal(holes.length,8);
+  assert.deepEqual(holes.map(h=>h.x),[59,187,283,411,59,187,283,411]);
+  assert.ok(holes.every(h=>h.y===26.5&&h.depth===12&&h.diameter===5));
+  assert.ok(holes.slice(0,4).every(h=>h.partId==='upright-1'&&h.face==='top'));
+  assert.ok(holes.slice(4).every(h=>h.partId==='upright-2'&&h.face==='bottom'));
+  assert.deepEqual(parseWardrobeDesign(serializeWardrobeDesign(spec)),spec);
+});
+test('cannot cut an unsupported selection or a shared-divider pair with colliding fixed runner rows',()=>{
+  const cases=[
+    [s=>{s.depth=360;},'runnerDepth'],
+    [s=>{delete s.bays[0].hardware.runnerPilotDepth;},'runnerPilotDepth'],
+    [s=>{s.bays[0].hardware.runnerPilotDepth=17;},'runnerPilotDepth'],
+    [s=>{s.bays[0].drawers=0;},'noDrawer'],
+    [s=>{s.bays[0].doors=1;},'runnerDoor'],
+    [s=>{s.bays[0].hardware={hinge};},'noDoor'],
+    [s=>{Object.assign(s.bays[1],{doors:0,hardware:{runner,runnerPilotDepth:3}});s.bays[0].hardware.runnerPilotDepth=3;},'drillConflict'],
+    [s=>{Object.assign(s.bays[0],{doors:1,hardware:{hinge}});},'hingeDrawer'],
+    [s=>{Object.assign(s.bays[0],{drawers:0,doors:1,hardware:{hinge}});s.width=2000;},'hingeSize']
+  ];
+  for(const [change,code] of cases){
+    const spec=newRunner();change(spec);const plan=make(spec);
+    assert.ok(plan.issues.some(i=>i.code===code),code);
+    assert.deepEqual(plan.operations,[]);assert.deepEqual(plan.items,[]);
+    assert.deepEqual(parseWardrobeDesign(serializeWardrobeDesign(spec)),spec);
+  }
+});
+test('existing designs retain their original dimensions; unsupported profiles and non-numeric depths rejected',()=>{
+  const spec=defaultWardrobe();const plan=make(spec);assert.deepEqual(plan.operations,[]);
+  const bottom=plan.parts.find(p=>p.id==='bay-2-drawer-1-bottom');
+  assert.deepEqual([bottom.width,bottom.height,bottom.thickness],[550,532,6]);
+  for(const bad of [{hinge:'other'},{runner:'other'},{handle:'unverified'},[],{runner,runnerPilotDepth:'12'}]){
+    spec.bays[0].hardware=bad;assert.throws(()=>buildWardrobe(spec),RangeError);
+  }
+});

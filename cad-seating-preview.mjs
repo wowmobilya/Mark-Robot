@@ -1,7 +1,10 @@
-import {compileFaceMesh,projectScene,projectPoint,partPose,rigidTransform} from './cad-face-sketch.mjs?v=350';
+import {compileFaceMesh,projectScene,pickFace,projectPoint,partPose,rigidTransform} from './cad-face-sketch.mjs?v=350';
 
 const webbingColor='#4f6459';
 const tones={
+  'matte-greige':['#b4a6a1','#918580'],
+  'matte-ivory':['#e5e0d6','#bcb6ae'],
+  'matte-graphite':['#44454a','#343539'],
   oak:['#bd9665','#966e46'],plywood:['#dcc390','#bd9d65'],
   'american-walnut':['#926c58','#745240'],'turkish-walnut':['#a27b57','#805d42'],
   webbing:[webbingColor,'#344b42'],foam:['#dfdfb0','#b0ba85'],upholstery:['#a8c5c4','#799e9e']
@@ -131,7 +134,7 @@ function paintEdges(vertices,face,screenScale,buffer,depth,width,height){
   }
 }
 
-function createPainter(element){
+function createPainter(element,retainProjection){
   const ctx=element.getContext('2d');if(!ctx)throw Error('previewUnavailable');
   let bitmap,pixels,depth;
   return function paint(shapes,camera,width,height,ratio,scale,panX,panY,framing){
@@ -142,12 +145,13 @@ function createPainter(element){
     }
     pixels.fill(framing?filmBackground:0);depth.fill(-Infinity);
     const faces=projectScene(shapes,camera);
-    if(!faces.length){ctx.clearRect(0,0,px,py);return;}
+    if(!faces.length){retainProjection?.(null);ctx.clearRect(0,0,px,py);return;}
     let l=Infinity,r=-Infinity,t=Infinity,b=-Infinity;
     if(!framing)for(const face of faces)for(const [x,y] of face.screen){l=Math.min(l,x);r=Math.max(r,x);t=Math.min(t,y);b=Math.max(b,y);}
     const zoom=framing?.zoom??.9*scale*Math.min(width/Math.max(1,r-l),height/Math.max(1,b-t));
     const [cx,cy]=framing?projectPoint(framing.center,camera):[(l+r)/2,(t+b)/2];
     const ox=width/2+panX-cx*zoom,oy=height/2+panY-cy*zoom;
+    retainProjection?.({faces,zoom,ox,oy,width,height});
     const polygons=faces.map(face=>face.screen.map(([x,y],i)=>({x:(x*zoom+ox)*ratio,y:(y*zoom+oy)*ratio,
       z:face.depthAt(face.uv[i])+(face.displayDepth||0)})));
     polygons.forEach((vertices,i)=>{
@@ -170,8 +174,21 @@ export function drawFurnitureThumbnail(canvas,core,parts){
   canvas.dataset.renderedParts=String(parts.length);
 }
 
-export function createSeatingPreview({element,core}){
-  const paint=createPainter(element),pointers=new Map();
+export function createSeatingPreview({element,core,enablePicking=false}){
+  let projection=null;
+  const paint=createPainter(element,enablePicking?value=>{projection=value;}:null),pointers=new Map();
+  function pickPart(clientX,clientY){
+    if(!projection||disposed||element.hidden)return null;
+    const rect=element.getBoundingClientRect();
+    if(!rect.width||!rect.height)return null;
+    const {faces,zoom,ox,oy,width,height}=projection;
+    const xy=[((clientX-rect.left)*width/rect.width-ox)/zoom,((clientY-rect.top)*height/rect.height-oy)/zoom];
+    const hit=pickFace(faces,xy);
+    if(!hit)return null;
+    const face=faces.find(f=>f.id===hit.face&&f.piece===hit.piece);
+    const [x,y,z]=rigidTransform(hit.piece.pose).point(face.localAt(hit.uv));
+    return {part:hit.piece.part,id:hit.piece.part.id,x,y,z};
+  }
   let shapes=[],frame=0,disposed=false,yaw=2.65,pitch=.46,scale=1,panX=0,panY=0,separation=0;
   function draw(){
     frame=0;
@@ -183,6 +200,7 @@ export function createSeatingPreview({element,core}){
   }
   function schedule(){if(!frame&&!disposed)frame=requestAnimationFrame(draw);}
   function setParts(parts,stage){
+    projection=null;
     const center=[0,0,0];
     shapes=parts.map(part=>{
       const vertices=core.partVertices(part),pose=partPose(part),projectMesh=compileFaceMesh(vertices,part.thickness,pose);
@@ -201,7 +219,8 @@ export function createSeatingPreview({element,core}){
         const depth=(shift[0]*Math.sin(camera.yaw)+shift[1]*Math.cos(camera.yaw))*Math.cos(camera.pitch)*Math.SQRT2+
           shift[2]*Math.sin(camera.pitch)*2/Math.sqrt(3);
         for(const face of faces){
-          face.screen=face.screen.map(([u,v])=>[u+x,v+y]);face.weight+=depth;face.displayDepth=depth;
+          face.screen=face.screen.map(([u,v])=>[u+x,v+y]);face.origin=[face.origin[0]+x,face.origin[1]+y];
+          const near=face.depthAt;face.depthAt=uv=>near(uv)+depth;face.weight+=depth;
         }
         return faces;
       }};
@@ -277,5 +296,5 @@ export function createSeatingPreview({element,core}){
     const framing={center,zoom:.90*Math.min(canvas.width/Math.max(w,1),canvas.height/Math.max(h,1))};
     return (fraction,visible)=>paintVideo(visible?pieces.filter((_,index)=>visible.has(index)):pieces,{yaw:start+fraction*Math.PI*2,pitch:elevation},canvas.width,canvas.height,1,1,0,0,framing);
   }
-  return {setParts,setSeparation,zoom,fit,top,orbit,destroy,catalogScene,turntableFrames};
+  return {setParts,setSeparation,zoom,fit,top,orbit,pickPart,destroy,catalogScene,turntableFrames};
 }

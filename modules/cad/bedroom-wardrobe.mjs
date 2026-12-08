@@ -1,13 +1,14 @@
+import {buildWardrobeHardware,validWardrobeSelection,fitsWardrobeRunner} from './bedroom-hardware.mjs?v=535';
 /* Native Mark CAD solids, in millimetres. X spans the front, +Y points
    towards the back panel and +Z points up. Dimensions are the outside envelope. */
 export const wardrobeLimits = Object.freeze({
   width:[350,4800], height:[600,3000], depth:[280,1000],
   bays:[1,6], shelves:[0,8], drawers:[0,4], doors:[0,2], weight:[0.5,2]
 });
-export const wardrobeFinishes = Object.freeze(['plywood','oak','turkish-walnut','american-walnut']);
+export const wardrobeFinishes = Object.freeze(['plywood','oak','turkish-walnut','american-walnut','matte-greige','matte-ivory','matte-graphite']);
 
 export function defaultWardrobe() {
-  return {width:1800,height:2200,depth:600,back:true,interiorFinish:'plywood',exteriorFinish:'oak',
+  return {width:1800,height:2200,depth:600,back:true,interiorFinish:'plywood',exteriorFinish:'matte-greige',
     bays:[
       {weight:1,shelves:1,drawers:0,doors:1,rail:true},
       {weight:1,shelves:3,drawers:2,doors:1,rail:false},
@@ -36,6 +37,9 @@ const names={
   oak:['Oak','بلوط','Meşe','Chêne','Дуб'],
   'turkish-walnut':['Turkish walnut','جوز تركي','Türk cevizi','Noyer de Turquie','Турецкий орех'],
   'american-walnut':['American walnut','جوز أمريكي','Amerikan cevizi','Noyer américain','Американский орех'],
+    'matte-greige':["Warm greige", "غريج دافئ", "Sıcak grej", "Grège chaud", "Тёплый серо-бежевый"],
+    'matte-ivory':["Ivory", "عاجي", "Fildişi", "Ivoire", "Слоновая кость"],
+    'matte-graphite':["Graphite", "غرافيت", "Grafit", "Graphite", "Графит"],
   metal:['Aluminium','ألمنيوم','Alüminyum','Aluminium','Алюминий']
 };
 function invalid(code) {
@@ -54,7 +58,7 @@ export function buildWardrobe(spec,lang='en') {
     ![spec.interiorFinish,spec.exteriorFinish].every(f=>wardrobeFinishes.includes(f)))invalid('size');
   for(const bay of spec.bays){
     if(!bay||!['shelves','drawers','doors'].every(key=>inRange(key,bay[key],true))||
-      typeof bay.rail!=='boolean'||!inRange('weight',bay.weight===undefined?1:bay.weight))invalid('size');
+      typeof bay.rail!=='boolean'||!validWardrobeSelection(bay.hardware)||!inRange('weight',bay.weight===undefined?1:bay.weight))invalid('size');
   }
 
   const {width,height,depth,bays,back,interiorFinish,exteriorFinish}=spec;
@@ -110,9 +114,10 @@ export function buildWardrobe(spec,lang='en') {
 
     for(let i=0;i<bay.drawers;i++){
       const id=bayId+'drawer-'+(i+1)+'-',name=bayName+label('drawer')+' '+(i+1)+' · ';
-      const z=gauge+i*pitch,sideGauge=12,runGap=13,baseGauge=6,sideHeight=115;
+      const blum=bay.hardware?.runner==='blum-230m4500'&&!bay.doors&&fitsWardrobeRunner(bodyDepth);
+      const z=gauge+i*pitch,sideGauge=blum?16:12,runGap=blum?12.5:13,baseGauge=blum?16:6,sideHeight=115;
       const boxX=x+runGap,boxWidth=clear-2*runGap,boxY=faceY+gauge+4;
-      const boxLength=bodyDepth-gauge-24,sideZ=z+12+baseGauge;
+      const boxLength=blum?450:bodyDepth-gauge-24,sideZ=z+12+baseGauge;
       panel(id+'front',name+label('front'),clear-4,pitch-4,gauge,
         [x+2,boxY,z+2],across,exteriorFinish);
       panel(id+'bottom',name+label('bottom'),boxWidth,boxLength,baseGauge,[boxX,boxY,z+12],flat,interiorFinish);
@@ -140,5 +145,12 @@ export function buildWardrobe(spec,lang='en') {
   }
   panel('upright-'+(bays.length+1),label('side')+' '+(bays.length+1),bodyDepth,insideHeight,gauge,
     [width-gauge,faceY,gauge],upright,exteriorFinish);
+  if(bays.some(bay=>bay.hardware)){
+    const lookup=new Map(parts.map(part=>[part.id,part]));
+    for(const {partId,...op} of buildWardrobeHardware(spec,parts).operations){
+      const part=lookup.get(partId);
+      (part.drilling??=[]).push(op);
+    }
+  }
   return parts;
 }

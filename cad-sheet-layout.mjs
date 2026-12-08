@@ -8,7 +8,7 @@ function normalizeMaterial(material){
 export function isWoodStock(part){
   const material=normalizeMaterial(part.material);
   if(part.fabrication===false||part.finish==='foam'||/foam|fabric|upholster|sunger|kumas|mousse|tissu|поролон|ткан|обивк|اسفنج|قماش|تنجيد/.test(material))return false;
-  if(['oak','walnut','plywood','american-walnut','turkish-walnut','veined-veneer','striped-veneer','marble-veneer'].includes(part.finish))return true;
+  if(['matte-ivory','matte-greige','matte-graphite','oak','walnut','plywood','american-walnut','turkish-walnut','veined-veneer','striped-veneer','marble-veneer'].includes(part.finish))return true;
   return /mdf|мдф|ام\s*دي\s*اف|خشب|كونتر|قشر|plywood|wood|timber|oak|walnut|veneer|birch|boardstock|contreplaque|bois|chene|noyer|placage|kontrplak|ahsap|ceviz|mese|sunta|фанер|древес|дерев|шпон|орех|дуб/.test(material);
 }
 function plainMdf(part){
@@ -19,6 +19,10 @@ function turned(item){
   const part={...item.part};
   const rotatedEnd={dRight:'dTop',dTop:'dLeft',dLeft:'dBottom',dBottom:'dRight'}[part.profile];
   if(rotatedEnd)part.profile=rotatedEnd;
+  if(part.drilling){
+    part.drilling=part.drilling.map(op=>({...op,x:item.height-op.y,y:op.x}));
+    part.drillingStock={width:item.height,height:item.width,thickness:part.thickness};
+  }
   if(part.holes)part.holes=part.holes.map(h=>({...h,x:item.height-h.y,y:h.x}));
   if(part.type==='outline')part.points=part.points.map(([x,y])=>[item.height-y,x]);
   else if(part.type!=='circle'){part.width=item.height;part.height=item.width;}
@@ -31,7 +35,8 @@ export function planSheets(parts,{width,height,kerf,margin,sets=1,stockKey,woodO
   if(!Number.isSafeInteger(sets)||sets<1)throw Error('badQuantity');
   const workWidth=width-2*margin,workHeight=height-2*margin;
   const groups=new Map();let total=0;
-  for(const part of parts){
+  for(const source of parts){
+    const part=source.drilling?.length?core.validatePart(source):source;
     const key=sheetStockKey(part);
     if(part.fabrication===false||(woodOnly&&!isWoodStock(part))||(stockKey&&key!==stockKey))continue;
     if(!Number.isSafeInteger(part.quantity)||part.quantity<1)throw Error('badQuantity');
@@ -94,12 +99,21 @@ export function planSheets(parts,{width,height,kerf,margin,sets=1,stockKey,woodO
     return sheets;
   }
 }
-export function sheetDxf(sheet,width,height,core=globalThis.WFCadCore) {
+export function sheetDrills(sheet,width){
+  return sheet.placements.flatMap(({part,x,y,set,copy},i)=>(part.drilling||[]).map(op=>({
+    ...op,piece:i+1,partId:part.id,name:part.name,set,copy,
+    setupX:op.face==='bottom'?width-x-op.x:x+op.x,setupY:y+op.y
+  })));
+}
+
+export function sheetDxf(sheet,width,height,core=globalThis.WFCadCore,face='top') {
+  if(!['top','bottom'].includes(face))throw Error('badGeometry');
+  const flipped=face==='bottom';
   const project=core.emptyProject('Sheet layout');
   project.parts=[{type:'panel',id:'stock',name:'Stock',material:sheet.material,x:0,y:0,width,height,quantity:1},
     ...sheet.placements.map(({part,x,y},i)=>{
       const outline={type:part.type,id:'piece'+i,name:part.name,material:part.material,x,y,quantity:1};
-      if(part.holes)outline.holes=part.holes;
+      if(part.holes&&!flipped)outline.holes=part.holes;
       if(part.type==='outline')outline.points=part.points;
       else if(part.type==='circle')outline.diameter=part.diameter;
       else{
@@ -110,13 +124,15 @@ export function sheetDxf(sheet,width,height,core=globalThis.WFCadCore) {
     })];
   // Keep the CAD core's exact arcs and closed contours; identify its stock rectangle separately for CAM selection.
   const sections=[],entityStart='0\r\nSECTION\r\n2\r\nENTITIES\r\n',end='0\r\nENDSEC\r\n0\r\nEOF\r\n';
-  let batch=[],vertices=0,nextHandle=256;const layers=new Map([['0',7],['STOCK_REFERENCE',8],['CUT_PROFILES',7]]);
+  let batch=[],vertices=0,nextHandle=256;const layers=new Map([['0',7],['STOCK_REFERENCE',8],[flipped?'PIECE_REFERENCE':'CUT_PROFILES',7]]);
   function flush(){
     const text=core.exportDxf({...project,parts:batch},{firstHandle:nextHandle});
     const entities=text.slice(text.indexOf(entityStart)+entityStart.length,-end.length);
-    sections.push(entities.replace(/\r\n5\r\n([0-9A-F]+)\r\n100\r\nAcDbEntity\r\n8\r\n([^\r\n]+)\r\n/g,(_,id,layer)=>{
+    const contours=flipped?entities.replace(/\r\n(10|42)\r\n([^\r\n]+)/g,(_,code,n)=>
+      '\r\n'+code+'\r\n'+(code==='10'?width-Number(n):-Number(n))):entities;
+    sections.push(contours.replace(/\r\n5\r\n([0-9A-F]+)\r\n100\r\nAcDbEntity\r\n8\r\n([^\r\n]+)\r\n/g,(_,id,layer)=>{
       nextHandle=parseInt(id,16)+1;
-      if(layer==='0')layer=id==='100'?'STOCK_REFERENCE':'CUT_PROFILES';
+      if(layer==='0')layer=id==='100'?'STOCK_REFERENCE':flipped?'PIECE_REFERENCE':'CUT_PROFILES';
       else layers.set(layer,3);
       return '\r\n5\r\n'+id+'\r\n100\r\nAcDbEntity\r\n8\r\n'+layer+'\r\n';
     }));
@@ -128,6 +144,13 @@ export function sheetDxf(sheet,width,height,core=globalThis.WFCadCore) {
     batch.push(part);vertices+=added;
   }
   if(batch.length)flush();
+  for(const op of sheetDrills(sheet,width)){
+    if(op.face!==face)continue;
+    const layer='BLUM_'+face.toUpperCase()+'_D'+op.diameter+'_Z'+op.depth;
+    layers.set(layer,flipped?6:5);
+    sections.push([0,'CIRCLE',5,(nextHandle++).toString(16).toUpperCase(),100,'AcDbEntity',8,layer,
+      100,'AcDbCircle',10,op.setupX,20,op.setupY,30,0,40,op.diameter/2].join('\r\n')+'\r\n');
+  }
   const header=['0','SECTION','2','HEADER','9','$ACADVER','1','AC1015','9','$INSUNITS','70','4','9','$HANDSEED','5',(nextHandle+layers.size).toString(16).toUpperCase(),'0','ENDSEC'];
   const layerTable=core.dxfLayerTable(layers,nextHandle);
   return [...header,...layerTable].join('\r\n')+'\r\n'+entityStart+sections.join('')+end;

@@ -65,7 +65,7 @@ test('texture grain follows the long face axis and photographs repeat at nominal
   }
 });
 test('missing or malformed material maps fail instead of silently replacing a wood finish',()=>{
-  const parts=buildWardrobe(defaultWardrobe()),textures=maps(['plywood','oak']);
+  const parts=buildWardrobe({...defaultWardrobe(),exteriorFinish:'oak'}),textures=maps(['plywood','oak']);
   assert.throws(()=>makeRealisticWardrobeGlb(parts,core,new Map()),/WARDROBE_TEXTURE/);
   textures.get('oak').normal=new Uint8Array(4);
   assert.throws(()=>makeRealisticWardrobeGlb(parts,core,textures),/WARDROBE_TEXTURE/);

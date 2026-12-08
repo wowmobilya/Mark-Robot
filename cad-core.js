@@ -8,7 +8,7 @@
   'use strict';
   const limits = Object.freeze({parts:256,vertices:128,totalVertices:8192,bytes:2000000,coordinate:1000000});
   const format = 'mark-furniture-cad';
-  const finishes = new Set(['oak','walnut','stone','travertine','american-walnut','turkish-walnut','veined-veneer','striped-veneer','marble-veneer','plywood','foam','mirror','webbing','custom']);
+  const finishes = new Set(['matte-greige','matte-ivory','matte-graphite','oak','walnut','stone','travertine','american-walnut','turkish-walnut','veined-veneer','striped-veneer','marble-veneer','plywood','foam','mirror','webbing','custom']);
   const mirrorGlassLabels=new Set(['consoleMirror','Mirror glass','زجاج المرآة','Ayna camı','Verre miroir','Зеркальное стекло']);
   function isMirrorGlass(part){
     return part.finish==='mirror'||(part.finish===undefined&&part.fabrication===false&&part.thickness===4&&
@@ -400,6 +400,24 @@
     }
     return accepted;
   }
+  // Blind bores use panel-local XY. Top is +local Z, bottom is Z=0.
+  function validateDrilling(part,operations,stock){
+    if(!Array.isArray(operations)||operations.length>128)fail('tooLarge');
+    if(!operations.length)return;
+    if(part.type!=='panel'||!part.thickness)fail('badGeometry');
+    if(stock&&(stock.width!==part.width||stock.height!==part.height||stock.thickness!==part.thickness))fail('drillingResize');
+    const accepted=[];
+    for(const op of operations){
+      if(!op||!['top','bottom'].includes(op.face))fail('badGeometry');
+      const x=coordinate(op.x),y=coordinate(op.y),diameter=length(op.diameter),depth=length(op.depth);
+      if(depth>=part.thickness||insideClearance(part,x,y)<=diameter/2)fail('badGeometry');
+      const overlaps=h=>Math.hypot(h.x-x,h.y-y)<(diameter+h.diameter)/2;
+      if(part.holes?.some(overlaps)||accepted.some(h=>overlaps(h)&&(h.face===op.face||h.depth+depth>=part.thickness)))fail('badGeometry');
+      accepted.push({x,y,diameter,depth,face:op.face,hardware:label(op.hardware),role:label(op.role)});
+    }
+    part.drilling=accepted;
+    part.drillingStock={width:part.width,height:part.height,thickness:part.thickness};
+  }
   function sofaCatalogRecipe(value){
     if(!value||typeof value.id!=='string'||!/^[a-z0-9-]{1,64}$/.test(value.id)||!value.settings||
       typeof value.settings!=='object'||Array.isArray(value.settings))fail('invalidProject');
@@ -496,6 +514,7 @@
       }
     }
     if(p.holes!==undefined){const holes=validateHoles(out,p.holes);if(holes.length)out.holes=holes;}
+    if(p.drilling!==undefined)validateDrilling(out,p.drilling,p.drillingStock);
     if(p.sofaCatalog!==undefined)out.sofaCatalog=sofaCatalogRecipe(p.sofaCatalog);
     if(p.edgeConstraints!==undefined){
       if(out.type!=='outline')fail('sketchConflict');
@@ -527,7 +546,7 @@
     const parts=p.parts.map(part=>{
       vertices+=(part?.points?.length||0);if(vertices>limits.totalVertices) fail('tooLarge');
       const value=validatePart(part);
-      vertices+=value.holes?.length||0;
+      vertices+=(value.holes?.length||0)+(value.drilling?.length||0);
       for(const sketch of value.faceSketches||[])vertices+=sketch.points.length;
       if(vertices>limits.totalVertices)fail('tooLarge');
       if(ids.has(value.id)) fail('invalidProject');ids.add(value.id);return value;
@@ -1151,6 +1170,7 @@
   }
   function exportDxf(project,{firstHandle=256}={}) {
     const p=validateProject(project);if(!p.parts.length)fail('emptyDrawing');
+    if(p.parts.some(part=>part.drilling?.length))fail('drillingSetups');
     const pairs=[];const put=(...v)=>pairs.push(...v);
     if(!Number.isSafeInteger(firstHandle)||firstHandle<256||firstHandle>0x7fffffff)fail('invalidDxf');
     let next=firstHandle;const handle=()=>(next++).toString(16).toUpperCase(),layers=new Map([['0',7]]);
@@ -1281,6 +1301,7 @@
       try{
         const p=readEntity(entity,unitFactors.get(unit),i);
         const layer=entity.groups.find(([code])=>code===8)?.[1]||'0';
+        if(/^BLUM_(TOP|BOTTOM)_D/.test(layer))fail('drillingSetups');
         const bore=holeLayer.exec(layer);
         if(bore){
           if(p.type!=='circle')fail('badEntity');

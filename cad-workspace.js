@@ -163,7 +163,7 @@
     let surface,board,inspector,takeoff,partList,status,toolsRow,traceActions,recipeBox,projectInput,info,docState,files,unitBox,homeWidth=1,viewHost,viewSwitch;
     let previewShare=54,modelFocus=false,finishCatalog,finishRequest;
     function loadDrawingFinishes(){
-      if(!finishRequest)finishRequest=import(new URL('cad-materials.mjs?v=499',scriptBase))
+      if(!finishRequest)finishRequest=import(new URL('cad-materials.mjs?v=535',scriptBase))
         .then(module=>{finishCatalog=module.finishes;if(alive&&currentView===2)paint();}).catch(()=>{});
     }
     let currentView=2,viewSequence=0,planeDraftActive=false,solidCamera=null,parkedPreview=null;
@@ -1170,7 +1170,7 @@
         const w=Number(width.input.value),h=Number(height.input.value),gap=Number(kerf.input.value),edge=Number(margin.input.value);
         if(![w,h,gap,edge].every(Number.isFinite)||w<=0||h<=0||gap<0||edge<0){notice.textContent=t('sheetError');return;}
         try{
-          const module=await import(new URL('cad-sheet-layout.mjs?v=524',scriptBase).href);
+          const module=await import(new URL('cad-sheet-layout.mjs?v=535',scriptBase).href);
           if(owner!==epoch||version!==revision||!guard()||!dialog.open)return;
           if(!planner){planner=module;refreshStock();}
           if(request!==planRequest)return;
@@ -1245,7 +1245,29 @@
               link.href=url;link.download='sheet-'+(index+1)+'.csv';dialog.append(link);
               try{link.click();}finally{link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}
             });
-            const exports=el('div','cad-sheet-controls');exports.append(exportButton,exportCsv);
+            const exports=el('div','cad-sheet-controls');
+            const bores=module.sheetDrills(sheet,w);
+            if(bores.length){
+              for(const op of bores){
+                const point=svg('circle',{cx:op.face==='bottom'?w-op.setupX:op.setupX,cy:op.setupY,r:op.diameter/2,
+                  fill:op.face==='top'?'#136bb1':'#b34225','pointer-events':'none',stroke:'currentColor','stroke-width':1});
+                geometry.append(point);
+              }
+              const pack=btn('blumSheetPack',async()=>{
+                if(pack.disabled||request!==planRequest||revision!==version||!guard())return;
+                pack.disabled=true;
+                try{
+                  const {drillSheetPack}=await import(new URL('modules/cad/bedroom-drill-pack.mjs?v=535',scriptBase));
+                  if(!dialog.open||!pack.isConnected||request!==planRequest||revision!==version||!guard())return;
+                  const bytes=drillSheetPack(sheet,w,h,core,index+1);
+                  const url=URL.createObjectURL(new Blob([bytes],{type:'application/zip'})),a=el('a');
+                  a.href=url;a.download='sheet-'+(index+1)+'-Blum.zip';dialog.append(a);
+                  try{a.click();}finally{a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);}
+                }catch{notice.textContent=t('sheetError');}
+                finally{pack.disabled=false;}
+              },{primary:true});
+              exports.append(pack,exportCsv);
+            }else exports.append(exportButton,exportCsv);
             section.append(label,view,selectedInfo,list,exports);results.append(section);
           });
           }
@@ -1557,7 +1579,7 @@
         const ticket=++bedroomLoad;
         const current=()=>ticket===bedroomLoad&&alive&&guard()&&category?.id==='bedroom'&&bedroomHost.isConnected;
         try{
-          const {mountBedroomStudio}=await import(new URL('modules/cad/bedroom-studio.mjs?v=534',scriptBase));
+          const {mountBedroomStudio}=await import(new URL('modules/cad/bedroom-studio.mjs?v=535',scriptBase));
           if(!current())return;
           bedroomHost.replaceChildren();
           bedroomStudio=mountBedroomStudio({host:bedroomHost,lang,t,core,
@@ -1568,7 +1590,7 @@
               const capturedSpec=structuredClone(spec);
               trigger.dataset.packing='1';trigger.setAttribute('aria-busy','true');
               try{
-                const {workshopZip}=await import(new URL('modules/cad/bedroom-workshop.mjs?v=532',scriptBase));
+                const {workshopZip}=await import(new URL('modules/cad/bedroom-workshop.mjs?v=535',scriptBase));
                 if(!current()||!trigger.isConnected)return;
                 const bytes=workshopZip(core,parts,capturedSpec,name);
                 const url=URL.createObjectURL(new Blob([bytes],{type:'application/zip'}));
@@ -4877,7 +4899,7 @@
         if(!geometry){
           try{
             [geometry,library,mirrorShader]=await Promise.all([import(new URL('cad-face-sketch.mjs?v=350',scriptBase)),
-              initial===5||pieces.some(piece=>piece.source.finish)?import(new URL('cad-materials.mjs?v=499',scriptBase)):null,
+              initial===5||pieces.some(piece=>piece.source.finish)?import(new URL('cad-materials.mjs?v=535',scriptBase)):null,
               pieces.some(piece=>piece.mirror)?import(new URL('cad-seating-preview.mjs?v=524',scriptBase)):null]);
           }
           catch{if(panel.isConnected&&sequence===viewSequence){note.textContent=t('previewUnavailable');}return;}
@@ -5789,7 +5811,9 @@
       download('project');return true;
     }
     function download(kind){
-      if(!beforeAction())return;const text=kind==='project'?core.exportProject(project):core.exportDxf(project);
+      if(!beforeAction())return;
+      if(kind!=='project'&&project.parts.some(part=>part.drilling?.length)){sheetLayout(project.parts,{portrait:true});return;}
+      const text=kind==='project'?core.exportProject(project):core.exportDxf(project);
       const url=URL.createObjectURL(new Blob([text],{type:kind==='project'?'application/json':'application/dxf'}));
       const a=el('a');a.href=url;a.download=filename(kind==='project'?'.markcad.json':'.dxf');
       document.body.append(a);try{a.click();}finally{a.remove();root.setTimeout(()=>URL.revokeObjectURL(url),1500);}

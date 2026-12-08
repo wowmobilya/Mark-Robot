@@ -545,6 +545,9 @@
     sheetBatchNumber:['Set','الطقم','Takım','Ensemble','Комплект'],
     sheetMore:['Next sheets','الألواح التالية','Sonraki levhalar','Panneaux suivants','Следующие листы'],
     sheetBack:['Previous sheets','الألواح السابقة','Önceki levhalar','Panneaux précédents','Предыдущие листы'],
+    drillingResize:['Resize panels with Blum machining in the wardrobe designer to recalculate the bores.','عدّل مقاس القطع المجهزة لـ Blum من مصمم الخزائن ليعيد حساب الحفر.','Delikleri yeniden hesaplamak için ölçüyü gardırop tasarımcısında değiştirin.','Redimensionnez ce panneau dans le configurateur pour recalculer les perçages.','Измените размеры в конструкторе для пересчёта отверстий.'],
+    drillingSetups:['This DXF contains machining setups. For editable parts open the Mark CAD project.','هذا DXF لتجهيز الماكينة. لتعديل القطع افتح مشروع مارك كاد.','Bu DXF işleme içindir. Düzenlemek için Mark CAD projesini açın.','Ce DXF contient des opérations FAO. Ouvrez le projet Mark CAD pour modifier les pièces.','Этот DXF предназначен для станка. Для редактирования откройте проект Mark CAD.'],
+    blumSheetPack:['Download sheet DXF + Blum drilling','تنزيل لوح DXF مع حفر Blum','Levha DXF ve Blum deliklerini indir','Télécharger le DXF et les perçages Blum','Скачать DXF листа со сверлением Blum'],
     sheetDxfHint:['DXF in millimetres. The stock border is a reference. Select cutting profiles and toolpaths in CAM.','ملف DXF بالملليمتر. حافة اللوح مرجع. حدّد خطوط القطع ومسارات الأداة في برنامج CAM.','DXF milimetredir. Levha sınırı referanstır. Kesim konturlarını ve takım yollarını CAM yazılımında seçin.','DXF en millimètres. Le bord du panneau est un repère. Sélectionnez les profils et parcours d’outil en FAO.','DXF в миллиметрах. Граница листа справочная. Выберите контуры реза и траектории инструмента в CAM.'],
     sheetWidth:['Sheet width (mm)','عرض اللوح (مم)','Levha genişliği (mm)','Largeur du panneau (mm)','Ширина листа (мм)'],
     sheetHeight:['Sheet height (mm)','طول اللوح (مم)','Levha boyu (mm)','Hauteur du panneau (mm)','Длина листа (мм)'],
@@ -784,6 +787,9 @@
     catalogMore:['Show more parts','عرض قطع إضافية','Daha fazla parça','Afficher plus de pièces','Показать ещё детали'],
     catalogMatches:['results','نتيجة','sonuç','résultats','результатов'],
     catalogNone:['No matching items','لا توجد نتائج مطابقة','Eşleşme yok','Aucun résultat','Совпадений нет'],
+    'material_matte-greige':["Warm greige", "غريج دافئ", "Sıcak grej", "Grège chaud", "Тёплый серо-бежевый"],
+    'material_matte-ivory':["Ivory", "عاجي", "Fildişi", "Ivoire", "Слоновая кость"],
+    'material_matte-graphite':["Graphite", "غرافيت", "Grafit", "Graphite", "Графит"],
     ready:['Drawing','الرسم','Çizim','Dessin','Чертёж']
   };
   const out={};['en','ar','tr','fr','ru'].forEach((lang,i)=>{out[lang]=Object.freeze(Object.fromEntries(Object.entries(rows).map(([k,v])=>[k,v[i]])));});

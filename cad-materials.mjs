@@ -1,6 +1,9 @@
 // Material tile dimensions describe the repeat in model millimetres.
 // Keep custom images local; trusted asset paths always come from this table.
 export const finishes = Object.freeze({
+  'matte-greige': {color:'#b4a6a1',roughness:.58,tile:[100,100],procedural:true,solid:true},
+  'matte-ivory': {color:'#e5e0d6',roughness:.58,tile:[100,100],procedural:true,solid:true},
+  'matte-graphite': {color:'#44454a',roughness:.58,tile:[100,100],procedural:true,solid:true},
   oak: {color:'#bf9969',roughness:.62,tile:[300,300],file:'assets/cad-wood-table.jpg'},
   'american-walnut': {color:'#715040',roughness:.56,tile:[380,380]},
   'turkish-walnut': {color:'#8a633e',roughness:.53,tile:[380,380]},
@@ -49,7 +52,7 @@ export function createMaterialPainter(defs, {prefix,key,image,vertices,width,hei
     defs.append(reflectedLight);
   } else if(key==='webbing') {
     pattern.append(node('path',{d:'M0 2h9 M0 6h9 M2 0v9 M6 0v9',stroke:'#a4b1a8','stroke-width':.5,opacity:.45}));
-  } else if(key!=='foam') {
+  } else if(key!=='foam'&&!finishes[key].solid) {
     const path=key==='stone'?'M0 15 17 20 32 11 50 16 M0 37 24 32 50 37':'M0 11 Q15 4 29 10T50 11 M0 30 Q14 24 30 30T50 30';
     pattern.append(node('path',{d:path,fill:'none',stroke:key==='stone'?'#77766e':key==='plywood'?'#9c744a':'#432e23','stroke-width':1.2,opacity:.58}));
   }

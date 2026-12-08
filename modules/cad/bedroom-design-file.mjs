@@ -1,4 +1,4 @@
-import {buildWardrobe} from './bedroom-wardrobe.mjs?v=532';
+import {buildWardrobe} from './bedroom-wardrobe.mjs?v=535';
 
 const maxBytes=16*1024;
 const format='mark-wardrobe-design';
@@ -14,7 +14,15 @@ function cleanSpec(spec){
   buildWardrobe(spec);
   const {width,height,depth,back,interiorFinish,exteriorFinish}=spec;
   return {width,height,depth,back,interiorFinish,exteriorFinish,
-    bays:spec.bays.map(({weight=1,shelves,drawers,doors,rail})=>({weight,shelves,drawers,doors,rail}))};
+    bays:spec.bays.map(({weight=1,shelves,drawers,doors,rail,hardware})=>{
+      const bay={weight,shelves,drawers,doors,rail};
+      if(hardware){
+        const selected={};
+        for(const key of ['hinge','runner','runnerPilotDepth'])if(hardware[key]!==undefined)selected[key]=hardware[key];
+        if(Object.keys(selected).length)bay.hardware=selected;
+      }
+      return bay;
+    })};
 }
 export function serializeWardrobeDesign(spec){
   return JSON.stringify({format,version:1,units:'mm',spec:cleanSpec(spec)},null,2);

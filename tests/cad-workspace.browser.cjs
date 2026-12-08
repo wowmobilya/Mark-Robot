@@ -21,7 +21,7 @@ async function fixture(t,{width=1100,height=850,language='en',capability=false,c
     if(/^mark-designer\/web\/[a-z0-9./_-]+\.(?:js|mjs|html|css|svg|jpg|hdr|webp)$/.test(name)&&require('node:fs').existsSync(path.join(root,name))){
       return route.fulfill({path:path.join(root,name),...(/\.(?:js|mjs)$/.test(name)?{contentType:'text/javascript'}:{})});
     }
-    if([...scripts,'modules/cad/bedroom-studio.mjs','modules/cad/bedroom-realistic.mjs','modules/cad/bedroom-models.mjs','modules/cad/bedroom-wardrobe.mjs','modules/cad/bedroom-workshop.mjs','modules/cad/bedroom-design-file.mjs','vendor/fflate/0.8.4/browser.mjs','modules/cad/photo-casework.mjs','modules/cad/photo-parts.mjs','modules/cad/photo-parts-worker.mjs','cad-photo-contour.mjs','modules/files/model-attachments.js','modules/cad/foam-picker.mjs','cad-assembly-glb.mjs','cad-model-studio.mjs','cad-arc01-sizes.mjs','ui-identity.css','cad-room-ar.mjs','modules/cad/render-direction.mjs','cad-entry.js','cad-assembly-tools.mjs','cad-sofa-part-editor.mjs','cad-sofa-piece-workshop.mjs','cad-sofa-piece-joints.mjs','cad-sofa-joint-fit.mjs','cad-joint-adhesive.mjs','cad-sofa-production-guide.mjs','cad-sofa-production-pdf.mjs','cad-export-language.mjs','modules/gallery/exports.js','cad-seating-preview.mjs','cad-turntable.mjs','cad-sofa-workshop.mjs','cad-curved-suite.mjs','cad-cushion-fabric.mjs','cad-cushion-fabric-view.mjs','mark-designer/web/step-browser.js','mark-designer/web/catalogue-lookup.js','cad-workspace.css','cad-photo-ui.css','cad-face-sketch.mjs','cad-custom-finish.mjs','cad-furniture-finishes.mjs','cad-materials.mjs','cad-sheet-layout.mjs','cad-photo-extrusion.mjs','cad-photo-perspective.mjs','cad-perspective-worker.js','cad-parts-catalog.mjs','cad-design-command.mjs','cad-vector-ui.mjs','cad-vector-worker.js','cad-vector-ui.css','vendor/opencv-4.10/opencv.js','assets/mark-face.svg','assets/cad-mark-welcome.svg','assets/cad-wood-table.jpg','cad-glb.mjs','vendor/earcut/earcut.mjs'].includes(name))return route.fulfill({path:path.join(root,name),...(/\.(mjs|js)$/.test(name)?{contentType:'text/javascript'}:{})});
+    if([...scripts,'modules/cad/bedroom-studio.mjs','modules/cad/bedroom-viewport.mjs','modules/cad/bedroom-hardware.mjs','modules/cad/bedroom-drill-pack.mjs','modules/cad/bedroom-realistic.mjs','modules/cad/bedroom-models.mjs','modules/cad/bedroom-wardrobe.mjs','modules/cad/bedroom-workshop.mjs','modules/cad/bedroom-design-file.mjs','vendor/fflate/0.8.4/browser.mjs','modules/cad/photo-casework.mjs','modules/cad/photo-parts.mjs','modules/cad/photo-parts-worker.mjs','cad-photo-contour.mjs','modules/files/model-attachments.js','modules/cad/foam-picker.mjs','cad-assembly-glb.mjs','cad-model-studio.mjs','cad-arc01-sizes.mjs','ui-identity.css','cad-room-ar.mjs','modules/cad/render-direction.mjs','cad-entry.js','cad-assembly-tools.mjs','cad-sofa-part-editor.mjs','cad-sofa-piece-workshop.mjs','cad-sofa-piece-joints.mjs','cad-sofa-joint-fit.mjs','cad-joint-adhesive.mjs','cad-sofa-production-guide.mjs','cad-sofa-production-pdf.mjs','cad-export-language.mjs','modules/gallery/exports.js','cad-seating-preview.mjs','cad-turntable.mjs','cad-sofa-workshop.mjs','cad-curved-suite.mjs','cad-cushion-fabric.mjs','cad-cushion-fabric-view.mjs','mark-designer/web/step-browser.js','mark-designer/web/catalogue-lookup.js','cad-workspace.css','cad-photo-ui.css','cad-face-sketch.mjs','cad-custom-finish.mjs','cad-furniture-finishes.mjs','cad-materials.mjs','cad-sheet-layout.mjs','cad-photo-extrusion.mjs','cad-photo-perspective.mjs','cad-perspective-worker.js','cad-parts-catalog.mjs','cad-design-command.mjs','cad-vector-ui.mjs','cad-vector-worker.js','cad-vector-ui.css','vendor/opencv-4.10/opencv.js','assets/mark-face.svg','assets/cad-mark-welcome.svg','assets/cad-wood-table.jpg','cad-glb.mjs','vendor/earcut/earcut.mjs'].includes(name))return route.fulfill({path:path.join(root,name),...(/\.(mjs|js)$/.test(name)?{contentType:'text/javascript'}:{})});
     if(name)return route.abort();
     return route.fulfill({contentType:'text/html',body:'<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="cad-workspace.css"><link rel="stylesheet" href="cad-photo-ui.css"><link rel="stylesheet" href="cad-vector-ui.css"><link rel="stylesheet" href="mark-section-motion.css"></head><body style="margin:0"><div id="cad"></div>'+scripts.map(s=>'<script src="'+s+'"></script>').join('')+'</body></html>'});
   });
@@ -5147,6 +5147,12 @@ test('TV 200 opens with sixteen editable parts and downloads its native project'
   assert.equal(await page.locator('.cad-board [data-cad-shape]').count(),16);
 });
 
+async function useFastWardrobeDrawing(studio){
+  const active=studio.locator('[data-wardrobe-realistic][aria-pressed=true]');
+  await active.tap();
+  await studio.locator('canvas[data-wardrobe-preview]').waitFor();
+}
+
 test('bedroom wardrobe supports keyboard and touch configuration, validation and native project output',async t=>{
   const core=require('../cad-core.js');
   for(const viewport of [{width:390,height:844,language:'ar'},{width:1366,height:768,language:'en'}]){
@@ -5166,9 +5172,12 @@ test('bedroom wardrobe supports keyboard and touch configuration, validation and
     const setting=key=>studio.locator('[data-wardrobe-field='+key+']');
     const tab=key=>studio.locator('[data-wardrobe-tab='+key+']');
     const apply=studio.locator('[data-cad-action=applyWardrobe]');
+    await useFastWardrobeDrawing(studio);
     const preview=studio.locator('canvas[data-wardrobe-preview]');
     await preview.waitFor();
     await page.waitForFunction(()=>Number(document.querySelector('[data-wardrobe-preview]')?.dataset.renderedParts)>0);
+    await activate(studio.locator('[data-wardrobe-view=interior]'));
+    await preview.evaluate(()=>new Promise(requestAnimationFrame));
     const interiorCount=Number(await preview.getAttribute('data-rendered-parts'));
     await activate(studio.locator('[data-wardrobe-view=exterior]'));
     await page.waitForFunction(count=>Number(document.querySelector('[data-wardrobe-preview]').dataset.renderedParts)>count,interiorCount);
@@ -5272,15 +5281,17 @@ test('bedroom workshop downloads editable settings and a consistent project pack
 test('wardrobe realistic materials render on the actual model and support phone orbit, pinch and rapid finish changes',async t=>{
   if(process.env.BROWSER_ENGINE&&process.env.BROWSER_ENGINE!=='chromium')return t.skip('CDP touch events require Chromium');
   const page=await fixture(t,{width:390,height:844,language:'ar',canvasRoute:true,drawerOpen:false});
+  const missing=[];page.on('requestfailed',req=>missing.push(new URL(req.url()).pathname));
   await page.locator('.cad-category-card[data-cad-category=bedroom]').tap();
   const studio=page.locator('[data-wardrobe-studio]');
-  const real=studio.locator('[data-wardrobe-realistic]');
-  await real.tap();
-  const viewer=studio.locator('model-viewer[data-wardrobe-renderer]');
+  // No user interaction after entering the bedroom section: its first resolved render must be PBR.
+  const viewer=studio.locator('model-viewer[data-wardrobe-renderer][data-state=ready]');
   await page.waitForFunction(()=>{
     const v=document.querySelector('model-viewer[data-wardrobe-renderer]');
     return v?.loaded&&v.dataset.state==='ready'&&v.model?.materials.length;
-  },null,{timeout:45000});
+  },null,{timeout:20000}).catch(async error=>{
+    throw new Error(JSON.stringify({reason:error.message,missing,message:await studio.locator('.cad-wardrobe-render-status').textContent()}));
+  });
   assert.equal(await studio.getAttribute('data-wardrobe-renderer'),'realistic');
   const surface=await viewer.evaluate(v=>({
     name:v.model.materials.map(m=>m.name),textured:v.model.materials.some(m=>!!m.pbrMetallicRoughness.baseColorTexture?.texture),
@@ -5291,6 +5302,21 @@ test('wardrobe realistic materials render on the actual model and support phone 
   const rect=await viewer.boundingBox();
   assert.ok(rect.width>=180&&rect.height>=100,JSON.stringify(rect));
   const cx=Math.round(rect.x+rect.width/2),cy=Math.round(rect.y+rect.height/2);
+  const initialBays=await studio.getAttribute('data-wardrobe-open-bays');
+  const hit=await viewer.evaluate((v,[x,y])=>Boolean(v.positionAndNormalFromPoint(x,y)),[cx,cy]);
+  assert.ok(hit,'the centre of the loaded model hits a real rendered surface');
+  const waitForChangedGeometry=source=>page.waitForFunction(old=>{
+    const v=document.querySelector('model-viewer[data-wardrobe-renderer][data-state=ready]');
+    return v?.loaded&&v.src!==old;
+  },source,{timeout:45000});
+  const oldSrc=await viewer.getAttribute('src');
+  await page.touchscreen.tap(cx,cy);
+  await page.waitForFunction(before=>document.querySelector('[data-wardrobe-studio]').dataset.wardrobeOpenBays!==before,initialBays);
+  await waitForChangedGeometry(oldSrc);
+  const openedSrc=await viewer.getAttribute('src');
+  await page.touchscreen.tap(cx,cy);
+  await page.waitForFunction(before=>document.querySelector('[data-wardrobe-studio]').dataset.wardrobeOpenBays===before,initialBays);
+  await waitForChangedGeometry(openedSrc);
   const session=await page.context().newCDPSession(page);
   const touch=(type,pts)=>session.send('Input.dispatchTouchEvent',{type,touchPoints:pts.map(([id,x,y])=>({id,x,y,radiusX:5,radiusY:5,force:1}))});
   const orbit=await viewer.evaluate(v=>v.getCameraOrbit().theta);
@@ -5306,12 +5332,12 @@ test('wardrobe realistic materials render on the actual model and support phone 
     const m=document.querySelector('model-viewer[data-wardrobe-renderer]');
     return Math.abs(m.getCameraOrbit().radius-radius)>.01||Math.abs(m.getFieldOfView()-fov)>.25;
   },zoom);
+  await studio.locator('[data-wardrobe-tab=finishes]').tap();
   const light=studio.locator('[data-wardrobe-lighting]');
   await light.selectOption('soft');
   assert.equal(await viewer.getAttribute('environment-image'),'neutral');
   await light.selectOption('studio');
   assert.match(await viewer.getAttribute('environment-image'),/studio_small_09_1k[.]hdr$/);
-  await studio.locator('[data-wardrobe-tab=finishes]').tap();
   const inspected=await viewer.evaluate(async v=>{
     // Wait for the simulated pinch to settle before using its zoom as the comparison baseline.
     let last=0,stable=0;
@@ -5338,11 +5364,11 @@ test('wardrobe realistic materials render on the actual model and support phone 
 
 test('wardrobe retains its CAD preview and editable dimensions if realistic preview cannot load',async t=>{
   const page=await fixture(t,{width:390,height:844,language:'en',canvasRoute:true,drawerOpen:false});
+  const failed=page.waitForEvent('requestfailed',r=>r.url().includes('/bedroom-realistic.mjs'));
   await page.route('**/bedroom-realistic.mjs*',r=>r.abort());
   await page.locator('.cad-category-card[data-cad-category=bedroom]').tap();
   const studio=page.locator('[data-wardrobe-studio]');
-  const failed=page.waitForEvent('requestfailed',r=>r.url().includes('/bedroom-realistic.mjs'));
-  await studio.locator('[data-wardrobe-realistic]').tap();await failed;
+  await failed;
   await studio.locator('canvas[data-wardrobe-preview]').waitFor();
   await studio.locator('[data-wardrobe-field=width]').fill('1950');
   await studio.locator('[data-wardrobe-tab=review]').tap();
@@ -5358,8 +5384,9 @@ test('closing Bedrooms before the realistic renderer loads cannot attach it to a
   const start=new Promise(resolve=>{begin=resolve;});
   const pause=new Promise(resolve=>{release=resolve;});
   await page.route('**/bedroom-realistic.mjs*',async route=>{begin();await pause;await route.fallback();});
-  await card.tap();await section.locator('[data-wardrobe-realistic]').tap();await start;
+  await card.tap();await start;
   await section.locator('[data-cad-action=categoryBack]').tap();await card.tap();
+  await useFastWardrobeDrawing(section.locator('[data-wardrobe-studio]'));
   const incoming=page.waitForResponse(response=>response.url().includes('/bedroom-realistic.mjs'));
   release();await incoming;
   await section.locator('[data-wardrobe-field=width]').fill('2000');
@@ -5392,7 +5419,12 @@ test('opening a wardrobe compartment and pulling its drawers changes only the in
   const page=await fixture(t,{width:390,height:844,language:'en',canvasRoute:true,drawerOpen:false});
   await page.locator('.cad-category-card[data-cad-category=bedroom]').tap();
   const studio=page.locator('[data-wardrobe-studio]'),canvas=studio.locator('canvas[data-wardrobe-preview]');
+  await useFastWardrobeDrawing(studio);
   await studio.locator('[data-wardrobe-view=exterior]').tap();
+  // The catalogue may initially showcase an open bay. Deliberately close all leaves before inspecting one.
+  const allDoors=studio.locator('[data-wardrobe-tool=doors]');
+  if(await allDoors.getAttribute('aria-pressed')!=='true')await allDoors.tap();
+  await allDoors.tap();assert.equal(await studio.getAttribute('data-wardrobe-open-bays'),'');
   await studio.locator('[data-wardrobe-tab=layout]').tap();
   await studio.locator('[data-wardrobe-field=bay]').selectOption('1');
   const door=studio.locator('[data-wardrobe-inspect=doors]'),drawer=studio.locator('[data-wardrobe-inspect=drawers]');
@@ -5412,5 +5444,258 @@ test('opening a wardrobe compartment and pulling its drawers changes only the in
   for(const part of actual.parts){
     const source=expected.find(p=>p.id===part.id);assert.ok(source,part.id);
     assert.deepEqual(part.pose,source.pose,part.id);
+  }
+});
+
+test('an older bedroom design opens with no hardware and keeps hardware drill files out of its CNC plan',async t=>{
+  const page=await fixture(t,{width:390,height:844,language:'ar',canvasRoute:true,drawerOpen:false});
+  const core=require('../cad-core.js');
+  await page.locator('.cad-category-card[data-cad-category=bedroom]').tap();
+  const studio=page.locator('[data-wardrobe-studio]');
+  const design={
+    format:'mark-wardrobe-design',version:1,units:'mm',
+    spec:{width:590,height:2200,depth:450,back:true,interiorFinish:'plywood',exteriorFinish:'oak',
+      bays:[{weight:1,shelves:2,drawers:1,doors:1,rail:false}]}
+  };
+  await studio.locator('[data-wardrobe-tab=review]').tap();
+  const [chooser]=await Promise.all([page.waitForEvent('filechooser'),studio.locator('[data-wardrobe-file=open]').tap()]);
+  await chooser.setFiles({name:'previous.markwardrobe.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(design))});
+  await studio.getByText('تم فتح تصميم الخزانة.',{exact:true}).waitFor();
+  await studio.locator('[data-cad-action=wardrobeCnc]').tap();
+  const dialog=page.locator('dialog.cad-sheet-dialog[open]');
+  await dialog.locator('[data-cad-action=sheetLayout]').tap();
+  await dialog.locator('.cad-sheet-preview').first().waitFor();
+  assert.equal(await dialog.locator('[data-cad-action=blumSheetPack]:visible').count(),0);
+  const [dxf]=await Promise.all([page.waitForEvent('download'),dialog.locator('[data-cad-action=exportDxf]').first().tap()]);
+  const source=await require('node:fs/promises').readFile(await dxf.path(),'utf8');
+  assert.ok(core.importDxf(source).ok);
+  assert.doesNotMatch(source,/BLUM_(TOP|BOTTOM)_D/);
+});
+
+test('Blum hinge CNC package carries independently located blind cup and plate holes on the correct sheet faces',async t=>{
+  const page=await fixture(t,{width:390,height:844,language:'en',canvasRoute:true,drawerOpen:false});
+  const core=require('../cad-core.js');
+  const {unzipSync,strFromU8}=await import('../vendor/fflate/0.8.4/browser.mjs');
+  await page.locator('.cad-category-card[data-cad-category=bedroom]').tap();
+  const studio=page.locator('[data-wardrobe-studio]');
+  await studio.locator('[data-wardrobe-tab=review]').tap();
+  await studio.locator('[data-wardrobe-tab=hardware]').tap();
+  const hinges=studio.locator('[data-wardrobe-hardware=hinges]');
+  await hinges.selectOption('blum-clip-110-inserta');
+  await hinges.selectOption('none');await hinges.selectOption('blum-clip-110-inserta');
+  await studio.locator('[data-wardrobe-drill-part]').selectOption('bay-1-door-1|bottom');
+  const boreView=studio.locator('[data-wardrobe-drill-preview]');
+  await boreView.waitFor();
+  assert.ok(await boreView.locator('circle').count()>=6);
+  await studio.locator('[data-wardrobe-drill-part]').selectOption('upright-1|top');
+  assert.ok(await boreView.locator('circle').count()>=4);
+  const supported=studio.locator('[data-cad-action=wardrobeHardwareCnc]');
+  assert.equal(await supported.isEnabled(),true);
+  await studio.locator('[data-wardrobe-tab=review]').tap();
+  await studio.locator('[data-cad-action=wardrobeCnc]').tap();
+  const dialog=page.locator('dialog.cad-sheet-dialog[open]');
+  await dialog.locator('[data-cad-action=sheetLayout]').tap();
+  await dialog.locator('[data-cad-action=blumSheetPack]').first().waitFor();
+  const sheetWidth=Number(await dialog.locator('[data-cad-field=sheetWidth]').inputValue());
+  const sections=dialog.locator('.cad-sheet-preview:has([data-cad-action=blumSheetPack])');
+  let checkedCup=false,checkedPlate=false;
+  for(const section of await sections.all()){
+    const positions=await section.locator('svg rect.cad-sheet-piece').evaluateAll(nodes=>nodes.map(n=>({
+      name:n.querySelector('title').textContent.split(' · ').slice(0,-1).join(' · '),
+      x:Number(n.getAttribute('x')),y:Number(n.getAttribute('y'))
+    })));
+    const [zip]=await Promise.all([page.waitForEvent('download'),section.locator('[data-cad-action=blumSheetPack]').tap()]);
+    const bytes=await require('node:fs/promises').readFile(await zip.path());
+    if(process.env.CAD_SETUP_CAPTURE)await require('node:fs/promises').writeFile(path.join(process.env.CAD_SETUP_CAPTURE,zip.suggestedFilename()),bytes);
+    const archive=unzipSync(bytes);
+    const file=(pattern)=>{const key=Object.keys(archive).find(k=>pattern.test(k));return key?strFromU8(archive[key]):'';};
+    const csv=file(/drilling\.csv$/).trim().split('\r\n');
+    const decode=line=>line.split(',').map(cell=>cell.replace(/^"|"$/g,''));
+    const headers=decode(csv[0]);
+    assert.deepEqual(headers,['piece','part_id','part_name','set','copy','hardware','role','face','panel_x_mm','panel_y_mm','setup_x_mm','setup_y_mm','diameter_mm','depth_mm']);
+    const rows=csv.slice(1).map(line=>Object.fromEntries(decode(line).map((value,i)=>[headers[i],value])));
+    assert.ok(rows.every(op=>op.hardware&&op.role&&Number(op.depth_mm)>0));
+    assert.ok(file(/setup\.txt$/).length>0);
+    function readSetup(pattern){
+      const text=file(pattern);assert.ok(text,pattern);
+      // The sketch importer must not flatten a blind CAM bore into a through-cut.
+      const imported=core.importDxf(text);
+      assert.equal(imported.unit,4);
+      if(text.includes('\r\nBLUM_'))assert.ok(!imported.ok&&imported.issues.some(issue=>issue.code==='drillingSetups'));
+      // Independently decode the ENTITIES section of the delivered NC drawing.
+      const groups=text.trim().split(/\r?\n/),records=[];
+      let entities=false,current=null;
+      for(let i=0;i<groups.length;i+=2){
+        const code=Number(groups[i]),value=groups[i+1];
+        if(!entities){if(code===2&&value==='ENTITIES')entities=true;continue;}
+        if(code===0&&value==='ENDSEC')break;
+        if(code===0){current={kind:value};records.push(current);}
+        else if(current)current[code]=value;
+      }
+      return records.map(record=>{
+        const radius=Number(record[40]);
+        return {name:record[8]+' entity',type:record.kind.toLowerCase(),diameter:2*radius,
+          x:Number(record[10])-radius,y:Number(record[20])-radius};
+      });
+    }
+    const front=readSetup(/-front\.dxf$/);
+    const back=file(/-back\.dxf$/)?readSetup(/-back\.dxf$/):[];
+    assert.ok(!back.some(p=>p.name.startsWith('CUT_PROFILES ')));
+    function hasBore(parts,layer,fittedX,fittedY,diameter){
+      return parts.some(p=>p.name.startsWith(layer+' ')&&p.type==='circle'&&p.diameter===diameter&&
+        Math.abs(p.x+p.diameter/2-fittedX)<.002&&Math.abs(p.y+p.diameter/2-fittedY)<.002);
+    }
+    for(const {name,x,y} of positions){
+      if(name==='Bay 1 · Door 1'){
+        // Door is drilled on the rear. A full-sheet X flip relocates its 35 mm cup.
+        assert.ok(hasBore(back,'BLUM_BOTTOM_D35_Z13',sheetWidth-(x+22.5),y+100,35));
+        // Blum TD-032/EN: 45 mm between the two INSERTA bores, with a 9.5 mm setback from the cup axis.
+        for(const dy of [-22.5,22.5]){
+          const dowel=back.find(p=>p.type==='circle'&&p.diameter===8&&p.name.startsWith('BLUM_BOTTOM_D8_Z')&&
+            Math.abs(p.x+4-sheetWidth+x+32)<.002&&Math.abs(p.y+4-y-100-dy)<.002);
+          assert.ok(dowel,'missing rear INSERTA fixing bore '+dy);
+        }
+        assert.ok(!front.some(p=>p.name.startsWith('BLUM_BOTTOM_')));
+        assert.ok(rows.some(op=>op.part_id==='bay-1-door-1'&&op.face==='bottom'&&
+          Number(op.panel_x_mm)===22.5&&Number(op.panel_y_mm)===100&&Number(op.depth_mm)===13&&
+          Math.abs(Number(op.setup_x_mm)-sheetWidth+x+22.5)<.002));
+        checkedCup=true;
+      }
+      if(name==='Side panel 1'){
+        // Door starts 2 mm above floor; upright starts at 18. The 32 mm pair straddles the cup centre.
+        const firstAxis=y+100+2-18;
+        const holes=front.filter(p=>p.type==='circle'&&p.name.startsWith('BLUM_TOP_D5_Z11.5 '));
+        for(const expectedY of [firstAxis-16,firstAxis+16]){
+          assert.ok(holes.some(p=>Math.abs(p.x+2.5-x-37)<.002&&Math.abs(p.y+2.5-expectedY)<.002));
+        }
+        checkedPlate=true;
+      }
+    }
+  }
+  assert.ok(checkedCup&&checkedPlate,JSON.stringify({checkedCup,checkedPlate}));
+});
+
+test('phone bedroom workspace keeps the model and editing tabs above the fold and changes projection, units, dimensions and doors',async t=>{
+  const page=await fixture(t,{width:390,height:844,language:'ar',canvasRoute:true,drawerOpen:false});
+  await page.locator('.cad-category-card[data-cad-category=bedroom]').tap();
+  const studio=page.locator('[data-wardrobe-studio]');
+  const model=studio.locator('canvas[data-wardrobe-preview]');
+  await page.waitForFunction(()=>document.querySelector('model-viewer[data-state=ready]')?.loaded,null,{timeout:45000});
+  if(process.env.CAD_HOME_CAPTURE)await page.screenshot({path:path.join(process.env.CAD_HOME_CAPTURE,'Bedroom-535.png')});
+  await useFastWardrobeDrawing(studio);
+  await page.waitForFunction(()=>Number(document.querySelector('[data-wardrobe-preview]')?.dataset.renderedParts)>0);
+  const bounds=await studio.evaluate(host=>{
+    const rect=n=>{const {x,y,width,height,bottom,right}=n.getBoundingClientRect();return {x,y,width,height,bottom,right};};
+    return {canvas:rect(host.querySelector('[data-wardrobe-preview]')),tabs:rect(host.querySelector('[role=tablist]')),
+      width:host.scrollWidth,client:host.clientWidth,outer:document.documentElement.scrollWidth};
+  });
+  assert.ok(bounds.canvas.y>=0&&bounds.canvas.height>=180&&bounds.canvas.bottom<844,JSON.stringify(bounds));
+  assert.ok(bounds.tabs.y>=bounds.canvas.bottom-2&&bounds.tabs.bottom<=844,JSON.stringify(bounds));
+  assert.ok(bounds.width<=bounds.client+1&&bounds.outer<=391,JSON.stringify(bounds));
+  const tool=key=>studio.locator('[data-wardrobe-tool='+key+']');
+  const before=model.evaluate(async c=>{await new Promise(requestAnimationFrame);return c.toDataURL();});
+  const old=await before;await tool('doors').tap();
+  assert.notEqual(await model.evaluate(async c=>{await new Promise(requestAnimationFrame);return c.toDataURL();}),old);
+  await tool('projection').tap();
+  const elevation=studio.locator('[data-wardrobe-elevation]');
+  await elevation.waitFor();assert.ok(await elevation.locator('path,rect,polygon,line').count()>0);
+  await tool('dimensions').tap();
+  const mm=await elevation.textContent();assert.match(mm,/mm/);
+  await tool('units').tap();const cm=await elevation.textContent();assert.match(cm,/cm/);
+  assert.notEqual(mm,cm);
+  await tool('units').tap();assert.equal(await elevation.textContent(),mm);
+  await tool('projection').tap();await model.waitFor();
+  const ruler=studio.locator('[data-wardrobe-dimensions]');
+  await ruler.waitFor();assert.match(await ruler.textContent(),/mm/);
+  await tool('dimensions').tap();await ruler.waitFor({state:'hidden'});
+  await studio.locator('[data-wardrobe-height="2000"]').tap();
+  await studio.locator('[data-wardrobe-height="2200"]').tap();
+  const action=studio.locator('[data-cad-action=applyWardrobe]');
+  assert.ok(await action.isEnabled());
+});
+
+test('the 450 mm drawer runner is blocked on a closed bay and a shallow carcass and restores when a compatible open bay is chosen',async t=>{
+  const page=await fixture(t,{width:1024,height:768,language:'en',canvasRoute:true,drawerOpen:false});
+  await page.locator('.cad-category-card[data-cad-category=bedroom]').tap();
+  const studio=page.locator('[data-wardrobe-studio]');
+  const tab=name=>studio.locator('[data-wardrobe-tab='+name+']');
+  async function tools(){await tab('review').click();await tab('hardware').click();}
+  await tools();
+  const runner=studio.locator('[data-wardrobe-hardware=runners]');
+  assert.equal(await runner.isDisabled(),true); // the first default compartment has no drawers
+  await studio.locator('[data-wardrobe-field=hardwareBay]').selectOption('1');
+  await runner.selectOption('blum-230m4500');
+  const cut=studio.locator('[data-cad-action=wardrobeHardwareCnc]');
+  assert.equal(await cut.isDisabled(),true);
+  assert.ok((await studio.locator('[data-wardrobe-hardware-status]').innerText()).length>0);
+  await tab('layout').click();await studio.locator('[data-wardrobe-field=doors]').selectOption('0');
+  await tools();assert.equal(await cut.isDisabled(),true);
+  await studio.locator('[data-wardrobe-field=runnerPilotDepth]').fill('12');
+  assert.equal(await cut.isEnabled(),true);
+  assert.ok(await studio.locator('[data-wardrobe-drill-part] option').count()>=2);
+  await tab('dimensions').click();await studio.locator('[data-wardrobe-field=depth]').fill('320');
+  await tools();assert.equal(await cut.isDisabled(),true);
+  await tab('dimensions').click();await studio.locator('[data-wardrobe-field=depth]').fill('600');
+  await tools();assert.equal(await cut.isEnabled(),true);
+  // Open drawer bay 2: the second/right divider is drilled on its back face.
+  await cut.click();
+  const dialog=page.locator('dialog.cad-sheet-dialog[open]');
+  await dialog.locator('[data-cad-action=sheetLayout]').click();
+  const packages=dialog.locator('[data-cad-action=blumSheetPack]');
+  await packages.first().waitFor();
+  const {unzipSync,strFromU8}=await import('../vendor/fflate/0.8.4/browser.mjs');
+  const runnerHoles=[];
+  for(const button of await packages.all()){
+    const [pack]=await Promise.all([page.waitForEvent('download'),button.click()]);
+    const bytes=await require('node:fs/promises').readFile(await pack.path());
+    if(process.env.CAD_SETUP_CAPTURE)await require('node:fs/promises').writeFile(path.join(process.env.CAD_SETUP_CAPTURE,'Runner-'+pack.suggestedFilename()),bytes);
+    const archive=unzipSync(bytes);
+    const [columns,...values]=strFromU8(archive['drilling.csv']).trim().split('\r\n').map(l=>l.split(',').map(v=>v.replace(/^"|"$/g,'')));
+    for(const row of values)runnerHoles.push(Object.fromEntries(columns.map((key,i)=>[key,row[i]])));
+  }
+  for(const [id,face] of [['upright-2','top'],['upright-3','bottom']]){
+    const ops=runnerHoles.filter(r=>r.hardware==='230M4500'&&r.part_id===id&&r.face===face&&Number(r.panel_y_mm)===26.5);
+    assert.deepEqual(ops.map(r=>Number(r.panel_x_mm)).sort((a,b)=>a-b),[59,187,283,411]);
+    assert.ok(ops.every(r=>r.diameter_mm==='5'&&r.depth_mm==='12'));
+  }
+  await dialog.locator('[data-cad-action=cancel]').click();
+  await runner.selectOption('none');assert.equal(await studio.locator('[data-wardrobe-drill-preview]').count(),0);
+});
+
+test('phone taps open and close a compartment directly in the model and the front elevation',async t=>{
+  const page=await fixture(t,{width:390,height:844,language:'ar',canvasRoute:true,drawerOpen:false});
+  await page.locator('.cad-category-card[data-cad-category=bedroom]').tap();
+  const studio=page.locator('[data-wardrobe-studio]'),canvas=studio.locator('[data-wardrobe-preview]');
+  await useFastWardrobeDrawing(studio);
+  await page.waitForFunction(()=>Number(document.querySelector('[data-wardrobe-preview]')?.dataset.renderedParts)>0);
+  const state=()=>studio.getAttribute('data-wardrobe-open-bays');
+  const baseline=await state();
+  const rect=await canvas.boundingBox(),x=Math.round(rect.x+rect.width*.5),y=Math.round(rect.y+rect.height*.56);
+  await page.touchscreen.tap(x,y);
+  const opened=await state();assert.notEqual(opened,baseline,'native model hit test');
+  await page.touchscreen.tap(x,y);assert.equal(await state(),baseline,'second touch closes the same compartment');
+  await studio.locator('[data-wardrobe-tool=projection]').tap();
+  const elevation=studio.locator('[data-wardrobe-elevation]');
+  async function hitBay(index,doorOnly=false){
+    const point=await elevation.evaluate((svg,{index,doorOnly})=>{
+      const selector='[data-bedroom-bay="'+index+'"]'+(doorOnly?'[data-bedroom-door]':'');
+      for(const poly of svg.querySelectorAll(selector)){
+        const r=poly.getBoundingClientRect();
+        if(r.width<1||r.height<1)continue;
+        const x=Math.round(r.x+r.width/2),y=Math.round(r.y+r.height/2);
+        if(document.elementFromPoint(x,y)?.closest(selector))return [x,y];
+      }
+      return null;
+    },{index,doorOnly});
+    assert.ok(point,'touchable projected compartment '+index);await page.touchscreen.tap(...point);
+  }
+  await hitBay(0,true);assert.notEqual(await state(),baseline);
+  await hitBay(0);assert.equal(await state(),baseline);
+  await studio.locator('[data-wardrobe-tool=projection]').tap();
+  if(process.env.CAD_HOME_CAPTURE){
+    if(!(await state()))await page.touchscreen.tap(x,y);
+    await studio.locator('[data-wardrobe-realistic]').tap();
+    await page.waitForFunction(()=>document.querySelector('model-viewer[data-state=ready]')?.loaded,null,{timeout:45000});
+    await page.screenshot({path:path.join(process.env.CAD_HOME_CAPTURE,'Bedroom-535-open.png')});
   }
 });

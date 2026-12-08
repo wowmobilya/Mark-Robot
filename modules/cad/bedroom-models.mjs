@@ -1,4 +1,4 @@
-import {defaultWardrobe} from './bedroom-wardrobe.mjs?v=532';
+import {defaultWardrobe} from './bedroom-wardrobe.mjs?v=535';
 
 // Outside dimensions in millimetres. Each starting model is a normal editable design.
 function model(id,names,width,height,depth,finish,bays){
@@ -20,6 +20,21 @@ export const wardrobeModels=[
   ]),
   model('twin',['خزانة مزدوجة','Double wardrobe','Çift gardırop','Dressing double','Двойной шкаф'],1240,2550,700,'turkish-walnut',[
     bay(1,0,1,true),bay(3,2,1,false)
+  ]),
+  model('compact-100',['خزانة مدمجة 100','Compact 100','Kompakt 100','Compact 100','Компакт 100'],1000,2000,600,'oak',[
+    bay(1,0,1,true),bay(3,2,1,false)
+  ]),
+  model('everyday-150',['خزانة يومية 150','Everyday 150','Günlük 150','Quotidien 150','Повседневный 150'],1500,2000,600,'turkish-walnut',[
+    bay(1,0,1,true),bay(4,0,1,false),bay(2,2,1,false)
+  ]),
+  model('family-200',['خزانة عائلية 200','Family 200','Aile 200','Famille 200','Семейный 200'],2000,2000,600,'oak',[
+    bay(1,0,2,true,2),bay(3,2,1,false),bay(4,0,1,false)
+  ]),
+  model('wall-260',['خزانة جدارية 260','Wall wardrobe 260','Duvar dolabı 260','Armoire murale 260','Шкаф 260'],2600,2300,500,'american-walnut',[
+    bay(2,0,2,true,2),bay(3,2,1,false),bay(5,0,1,false),bay(2,0,1,true)
+  ]),
+  model('walkin-400',['غرفة ملابس مفتوحة 400','Open dressing wall 400','Açık giyinme dolabı 400','Dressing ouvert 400','Открытая гардеробная 400'],4000,2750,500,'plywood',[
+    bay(2,0,0,true),bay(5,0,0,false),bay(3,3,0,false),bay(2,0,0,true),bay(5,0,0,false),bay(3,2,0,false)
   ]),
   model('display',['رفوف عريضة','Wide shelving','Geniş raflar','Rangements larges','Широкий стеллаж'],1510,2300,400,'oak',[
     bay(4,0,0,false),bay(3,2,0,false,1.25),bay(4,0,0,false)
