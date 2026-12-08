@@ -5803,7 +5803,8 @@ test('bedroom Minifix plan reopens with its workshop pilot and separates nested 
   await packages.first().waitFor();
   let cam=false,faceTotal=0,edgeTotal=0;
   for(const section of await packages.all()){
-    const archive=unzipSync(await fetchDownload(()=>section.locator('[data-cad-action=blumSheetPack]').tap()));
+    const bytes=await fetchDownload(()=>section.locator('[data-cad-action=blumSheetPack]').tap());
+    const archive=unzipSync(bytes);
     if(archive['edge-drilling.csv']){
       const schedule=decodeCsv(strFromU8(archive['edge-drilling.csv']).trim().split(/\r?\n/));
       edgeTotal+=schedule.length;assert.ok(archive['edge-setup.txt']);
@@ -5813,6 +5814,7 @@ test('bedroom Minifix plan reopens with its workshop pilot and separates nested 
     const rows=decodeCsv(strFromU8(archive['drilling.csv']).trim().split(/\r?\n/));
     faceTotal+=rows.length;
     const file=Object.keys(archive).find(name=>name.endsWith('-front.dxf'));
+    if(process.env.CAD_SETUP_CAPTURE)await require('node:fs/promises').writeFile(path.join(process.env.CAD_SETUP_CAPTURE,'Minifix-'+file.replace('-front.dxf','.zip')),bytes);
     const entities=rawDxfEntities(strFromU8(archive[file]));
     const spec=rows.find(row=>row.part_id==='upright-1'&&row.face==='top'&&row.panel_x_mm==='80'&&row.panel_y_mm==='34');
     if(spec){
