@@ -20,10 +20,8 @@ export function mountPieceJoints({core,host,project,part,lang,read,ui,onChange})
   let joints=structuredClone(project.joints||[]),editing=-1,result=null,pending=false,unmatched=false;
   const select=(key)=>field(host,key,t(key),'select'),choice=select('connection'),mate=select('target'),left=select('first'),right=select('second'),sideA=select('faceA'),sideB=select('faceB'),type=select('kind');
   for(const face of [sideA,sideB])for(const key of ['top','bottom'])face.add(new Option(t(key),key));
-  sideB.value='bottom';
   type.add(new Option(({ar:'لصق فقط',en:'Glue bond',tr:'Tutkallı bağlantı',fr:'Assemblage collé',ru:'Клеевое соединение'})[lang]||'Glue bond','adhesive'));
   for(const key of ['dowel','minifix','zamak'])type.add(new Option(key==='dowel'?t('diameterKind'):key,key));
-  type.value='dowel';
   const ns='http://www.w3.org/2000/svg',picker=document.createElementNS(ns,'svg');
   picker.setAttribute('class','cad-mate-picker');picker.setAttribute('role','img');picker.setAttribute('aria-label',t('second'));host.append(picker);
   const shape=(tag,attrs)=>{const e=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v);return e;};
@@ -91,6 +89,9 @@ export function mountPieceJoints({core,host,project,part,lang,read,ui,onChange})
       const ia=(p.holes||[]).findIndex(h=>same(a.local.slice(0,2),[h.x,h.y])),ib=(other?.holes||[]).findIndex(h=>same(b.local.slice(0,2),[h.x,h.y]));
       if(ia<0||ib<0){unmatched=true;result=null;record.disabled=false;diagram.replaceChildren();status.textContent=t('need');return;}
       left.value=String(ia);right.value=String(ib);sideA.value=a.local[2]===0?'bottom':'top';sideB.value=b.local[2]===0?'bottom':'top';refresh();
+    }else{
+      mate.selectedIndex=0;left.selectedIndex=0;right.selectedIndex=0;
+      sideA.value='top';sideB.value='bottom';type.value='dowel';refresh();
     }
   }
   choice.onchange=()=>{editing=Number(choice.value);pending=false;refreshChoices();load();onChange();};

@@ -1,6 +1,6 @@
 import {catalog,createCatalogPart} from './cad-parts-catalog.mjs?v=523';
 import {mountSofaPartEditor,configureSofaPart} from './cad-sofa-part-editor.mjs?v=523';
-import {mountPieceJoints} from './cad-sofa-piece-joints.mjs?v=524';
+import {mountPieceJoints} from './cad-sofa-piece-joints.mjs?v=525';
 
 const strings={
   geometry:['الشكل','Shape','Şekil','Forme','Форма'],holes:['الثقوب','Bores','Delikler','Perçages','Отверстия'],joints:['الوصلات','Joints','Bağlantılar','Assemblages','Соединения'],

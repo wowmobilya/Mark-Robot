@@ -4900,6 +4900,9 @@ test('phone reopens a machined sofa part, moves bores, records a measured joint 
   await action('joints').tap();await input('first').selectOption('0');
   await panel.locator('[data-mating-bore="0"]').tap();
   assert.match(await panel.locator('[data-piece-pane=joints]').innerText(),/Aligned within tolerance/);
+  const jointType=panel.locator('[data-piece-pane=joints] [data-piece-field=kind]');
+  await jointType.selectOption('minifix');await action('cancelJoint').tap();
+  assert.equal(await jointType.inputValue(),'dowel');
   const glue=panel.locator('details:has([data-adhesive=type])');await glue.locator('summary').tap();
   await glue.locator('[data-adhesive=type]').selectOption('pva');await glue.locator('[data-adhesive=areaCm2]').fill('50');await glue.locator('[data-adhesive=spreadGm2]').fill('100');
   await action('saveJoint').tap();await action('apply').tap();await panel.waitFor({state:'detached'});

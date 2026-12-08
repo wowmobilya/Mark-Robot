@@ -5072,7 +5072,7 @@
       };
       const back=()=>{if(!controller?.dirty()||root.confirm(t('discard')))close();};
       try{
-        const {openPieceWorkshop}=await import(new URL('cad-sofa-piece-workshop.mjs?v=524',scriptBase));
+        const {openPieceWorkshop}=await import(new URL('cad-sofa-piece-workshop.mjs?v=525',scriptBase));
         if(!allowed())return;
         dialog=el('dialog','cad-piece-workshop');dialog.dir=surface.dir;surface.append(dialog);dialog.showModal();
         pieceWorkshop={close,dirty:()=>controller?.dirty()||false};
