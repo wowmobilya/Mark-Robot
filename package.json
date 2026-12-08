@@ -15,5 +15,8 @@
     "acorn-walk": "^8.3.5",
     "fake-indexeddb": "6.2.4",
     "playwright": "^1.61.1"
+  },
+  "dependencies": {
+    "motion": "15.0.2"
   }
 }
