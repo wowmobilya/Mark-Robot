@@ -8,3 +8,7 @@ Resampled from Poly Haven 1K diffuse, OpenGL normal and packed ambient occlusion
 - oak: https://polyhaven.com/a/oak_veneer_01 — Jenelle van Heerden
 - american-walnut: https://polyhaven.com/a/american_walnut_veneer — Jenelle van Heerden
 - turkish-walnut: https://polyhaven.com/a/european_walnut_veneer_05 — Jenelle van Heerden
+
+The preview room's 512 px limewash and limed timber colour maps are locally graded derivatives of [White Plaster 02 by Rob Tuytel](https://polyhaven.com/a/white_plaster_02) and [Wood Floor Deck by Dimitrios Savva](https://polyhaven.com/a/wood_floor_deck). The floor's ORM derivative retains the original occlusion with roughness adjusted for an oiled matte finish. Normal maps and the plaster ORM use the original licensed showroom assets.
+
+The window panorama, `room-garden.jpg`, is a resized, colour-graded derivative of [Symmetrical Garden by Greg Zaal](https://polyhaven.com/a/symmetrical_garden), distributed under [CC0 1.0](https://polyhaven.com/license). The local 1536 × 768 JPEG comes from Poly Haven’s tonemapped photographic panorama. It is used on the exterior preview geometry.

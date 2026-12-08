@@ -1,0 +1,135 @@
+.wf-cad dialog.cad-wardrobe-type-dialog {
+  box-sizing: border-box;
+  width: min(720px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  margin: auto;
+  padding: clamp(16px, 3.2vw, 32px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--cad-rule);
+  border-radius: 24px;
+  background: var(--surface, var(--card, #fff));
+  color: var(--cad-ink);
+  box-shadow: 0 24px 78px rgb(24 38 43 / 22%);
+}
+.cad-wardrobe-type-dialog::backdrop { background: rgb(20 30 35 / 45%); }
+.cad-wardrobe-type-dialog header, .cad-wardrobe-type-dialog footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.cad-wardrobe-type-dialog header { align-items: flex-start; }
+.wf-cad .cad-wardrobe-type-intro h3 {
+  margin: 1px 0 5px;
+  color: inherit;
+  font-size: clamp(1.22rem, 3.4vw, 1.65rem);
+  line-height: 1.35;
+}
+.cad-wardrobe-type-intro p, .cad-wardrobe-type-card span, .cad-wardrobe-type-note {
+  margin: 0;
+  color: var(--cad-muted);
+  font-size: .9rem;
+  line-height: 1.5;
+}
+.wf-cad .cad-wardrobe-type-dialog button.cad-wardrobe-type-close {
+  flex: 0 0 44px;
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  border: 0;
+  background: var(--cad-selection);
+  color: var(--cad-ink);
+  font-size: 1.45rem;
+  line-height: 1;
+  justify-content: center;
+}
+.cad-wardrobe-type-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(8px, 2.2vw, 18px);
+  margin-block: clamp(15px, 3vw, 25px);
+}
+.cad-wardrobe-type-card {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto auto 1fr;
+  align-content: start;
+  min-width: 0;
+  overflow: hidden;
+  gap: 3px;
+  padding-bottom: 14px;
+  border: 2px solid var(--cad-rule);
+  border-radius: 16px;
+  background: var(--surface, var(--card, #fff));
+  color: var(--cad-ink);
+  text-align: start;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.cad-wardrobe-type-card[data-selected=true] {
+  border-color: var(--cad-accent);
+  background: color-mix(in srgb, var(--cad-selection) 62%, var(--surface, #fff));
+}
+.cad-wardrobe-type-card:has(input:focus-visible) { outline: 2px solid var(--cad-accent); outline-offset: 2px; }
+.cad-wardrobe-type-image {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1.4;
+  isolation: isolate;
+  margin-bottom: 7px;
+  background: radial-gradient(ellipse at 42% 18%, #fffdf9 0%, #f0ece6 63%, #ded9d1 100%);
+}
+.cad-wardrobe-type-image img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 3px 3px rgb(74 54 34 / 14%));
+}
+.cad-wardrobe-type-card input {
+  position: absolute;
+  inset-block-start: 8px;
+  inset-inline-end: 8px;
+  width: 17px;
+  height: 17px;
+  margin: 0;
+  accent-color: var(--cad-accent);
+}
+.cad-wardrobe-type-card strong, .cad-wardrobe-type-card span {
+  padding-inline: clamp(8px, 2vw, 15px);
+  overflow-wrap: anywhere;
+}
+.cad-wardrobe-type-card strong { font-size: clamp(.95rem, 2.5vw, 1.1rem); line-height: 1.4; }
+.cad-wardrobe-type-note { margin-block: -6px 16px; }
+.cad-wardrobe-type-dialog footer {
+  justify-content: end;
+  flex-wrap: wrap;
+  padding-block-start: 14px;
+  border-block-start: 1px solid var(--cad-rule);
+}
+.wf-cad .cad-wardrobe-type-dialog footer button {
+  min-height: 44px;
+  justify-content: center;
+  white-space: normal;
+  border-radius: 11px;
+  padding-inline: 20px;
+}
+.wf-cad .cad-wardrobe-type-dialog [data-wardrobe-type-confirm] { background: var(--cad-accent); color: var(--cad-on-accent); border-color: var(--cad-accent); }
+@media (max-width: 480px) {
+  .cad-wardrobe-type-dialog footer button { flex: 1 1 0; }
+  .cad-wardrobe-type-image { aspect-ratio: 1.18; }
+  .cad-wardrobe-type-card span, .cad-wardrobe-type-intro p { font-size: .83rem; }
+}
+@media (max-height: 480px) {
+  .cad-wardrobe-type-image { max-height: 86px; width: 100%; }
+  .cad-wardrobe-type-cards { margin-block: 10px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-wf-motion=reduced]) .cad-wardrobe-type-dialog[open] { animation: cad-wardrobe-picker-in 140ms ease-out; }
+  @keyframes cad-wardrobe-picker-in {
+    from { opacity: 0; transform: translateY(5px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+}

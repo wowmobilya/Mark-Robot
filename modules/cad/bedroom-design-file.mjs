@@ -1,4 +1,4 @@
-import {buildWardrobe} from './bedroom-wardrobe.mjs?v=537';
+import {buildConfiguredWardrobe} from './bedroom-corner.mjs?v=538';
 
 const maxBytes=16*1024;
 const format='mark-wardrobe-design';
@@ -11,14 +11,23 @@ const captions={
   restored:['Design opened.','تم فتح تصميم الخزانة.','Tasarım açıldı.','Projet ouvert.','Проект открыт.']
 };
 function cleanSpec(spec){
-  buildWardrobe(spec);
+  buildConfiguredWardrobe(spec);
   const {width,height,depth,back,interiorFinish,exteriorFinish}=spec;
   return {width,height,depth,back,interiorFinish,exteriorFinish,
+    ...(spec.endAngle?{endAngle:spec.endAngle}:{}),
     ...(spec.led!==undefined?{led:spec.led}:{}),
     ...(spec.joinery!==undefined?{joinery:spec.joinery}:{}),
     ...(spec.joineryPilotDepth!==undefined?{joineryPilotDepth:spec.joineryPilotDepth}:{}),
-    bays:spec.bays.map(({weight=1,shelves,drawers,doors,rail,hardware,leafMaterials})=>{
+    ...(spec.returnWing?{returnWing:{width:spec.returnWing.width,bays:cleanBays(spec.returnWing.bays)}}:{}),
+    bays:cleanBays(spec.bays)};
+}
+function cleanBays(bays){
+  return bays.map(({weight=1,shelves,drawers,doors,rail,hardware,leafMaterials,moduleLayout,led,hingeSide,doorMotion})=>{
       const bay={weight,shelves,drawers,doors,rail};
+      if(doorMotion!==undefined)bay.doorMotion=doorMotion;
+      if(hingeSide!==undefined)bay.hingeSide=hingeSide;
+      if(moduleLayout!==undefined)bay.moduleLayout=moduleLayout;
+      if(led!==undefined)bay.led=led;
       if(leafMaterials)bay.leafMaterials=[...leafMaterials];
       if(hardware){
         const selected={};
@@ -26,7 +35,7 @@ function cleanSpec(spec){
         if(Object.keys(selected).length)bay.hardware=selected;
       }
       return bay;
-    })};
+    });
 }
 function cleanName(value){
   if(value===undefined||value==='')return '';
@@ -38,13 +47,13 @@ export function wardrobeFilename(value){
   return /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:[.]|$)/i.test(name)?'_'+name:name;
 }
 export function serializeWardrobeDesign(spec,name){
-  return JSON.stringify({format,version:1,units:'mm',...(cleanName(name)?{name:cleanName(name)}:{}),spec:cleanSpec(spec)},null,2);
+  return JSON.stringify({format,version:spec.returnWing?2:1,units:'mm',...(cleanName(name)?{name:cleanName(name)}:{}),spec:cleanSpec(spec)},null,2);
 }
 function readDocument(text){
   if(typeof text!=='string')throw Error('invalid');
   if(text.length>maxBytes||new TextEncoder().encode(text).length>maxBytes)throw Error('size');
   const file=JSON.parse(text);
-  if(file?.format!==format||file.version!==1||file.units!=='mm')throw Error('invalid');
+  if(file?.format!==format||![1,2].includes(file.version)||file.units!=='mm'||(file.version===2)!==!!file.spec?.returnWing)throw Error('invalid');
   return {spec:cleanSpec(file.spec),name:cleanName(file.name)};
 }
 export function parseWardrobeDesign(text){

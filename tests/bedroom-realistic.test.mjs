@@ -70,3 +70,33 @@ test('missing or malformed material maps fail instead of silently replacing a wo
   textures.get('oak').normal=new Uint8Array(4);
   assert.throws(()=>makeRealisticWardrobeGlb(parts,core,textures),/WARDROBE_TEXTURE/);
 });
+
+test('the preview room floor and rear wall meet the native cabinet and remain outside the manufacturing assembly',()=>{
+  const surface=new URL('../mark-designer/web/showroom-materials/',import.meta.url);
+  const read=name=>readFileSync(new URL(name,surface));
+  const maps={
+    wall:['../../../assets/cad-materials/wardrobe/room-limewash.jpg','white_plaster_02-normal.jpg','white_plaster_02-arm.jpg'].map(read),
+    floor:['../../../assets/cad-materials/wardrobe/room-limed-timber.jpg','wood_floor_deck_nor_gl_1k.jpg','wood_floor_deck_arm_1k.jpg'].map(read)
+  };
+  const spec={...defaultWardrobe(),exteriorFinish:'matte-greige',interiorFinish:'matte-ivory'};
+  for(const width of [1200,3600]){
+    const parts=buildWardrobe({...spec,width}),original=structuredClone(parts),room={maps};
+    const {model}=unpack(makeRealisticWardrobeGlb(parts,core,new Map(),true,room));
+    const cabinetRoot=model.nodes[0],roomRoot=model.nodes.find(node=>node.name==='Fixed bedroom');
+    assert.equal(roomRoot.extras.previewOnly,true);
+    assert.ok(model.scenes[0].nodes.includes(model.nodes.indexOf(roomRoot)));
+    assert.ok(!cabinetRoot.children.includes(model.nodes.indexOf(roomRoot)));
+    const architecture=model.meshes[roomRoot.mesh].primitives;
+    const bounds=material=>model.accessors[architecture.find(p=>model.materials[p.material].name===material).attributes.POSITION];
+    const floor=bounds('Mark room / Oak floor'),plaster=bounds('Mark room / Mineral plaster');
+    const base=model.accessors[model.meshes[parts.findIndex(p=>p.id==='base')].primitives[0].attributes.POSITION];
+    const back=model.accessors[model.meshes[parts.findIndex(p=>p.id==='back')].primitives[0].attributes.POSITION];
+    assert.equal(base.min[1],floor.min[1]);
+    assert.equal(base.min[1],floor.max[1]);
+    assert.equal(cabinetRoot.scale[2],-1);
+    assert.ok(Math.abs(plaster.max[2]+back.min[2])<.00001,'outer cabinet back meets the room wall');
+    assert.deepEqual(parts,original);
+    assert.ok(Math.abs(room.bounds.cabinet.height-spec.height/1000)<.00001);
+    assert.ok(room.bounds.right-room.bounds.left>width/1000);
+  }
+});

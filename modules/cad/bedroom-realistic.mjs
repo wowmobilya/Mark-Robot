@@ -1,6 +1,9 @@
 import {makeCadAssemblyGlb} from '../../cad-assembly-glb.mjs?v=524';
+import {isRightHinged} from './bedroom-hinge-side.mjs?v=538';
+import {bifoldLeadAngle,bifoldSeamAngle} from './bedroom-bifold.mjs?v=538';
 import {finishes} from '../../cad-materials.mjs?v=536';
 import {packRoomGlb} from '../../mark-designer/web/room-mesh-glb.mjs';
+import {addBedroomRoom,anchorBedroomFrame,bedroomRoomBounds,loadBedroomRoomMaps} from './bedroom-room.mjs?v=538';
 
 const materialRoot=new URL('../../assets/cad-materials/wardrobe/',import.meta.url);
 const studioLight=new URL('../../mark-designer/web/showroom-materials/studio_small_09_1k.hdr',import.meta.url).href;
@@ -11,6 +14,18 @@ const wood={
   'american-walnut':{repeat:1000,grain:'x'},
   'turkish-walnut':{repeat:1000,grain:'x'}
 };
+export function wardrobeWoodKeys(parts){
+  return [...new Set(parts.map(p=>p.finish).filter(key=>Object.hasOwn(wood,key)))];
+}
+export async function loadWardrobeTextureSet(key,signal){
+  if(!Object.hasOwn(wood,key))throw Error('WARDROBE_TEXTURE');
+  const entries=await Promise.all(Object.entries(surfaceMaps).map(async([slot,suffix])=>{
+    const response=await fetch(new URL(key+suffix+'.jpg',materialRoot),{signal,mode:'same-origin',redirect:'error'});
+    if(!response.ok)throw Error('WARDROBE_TEXTURE');
+    return [slot,new Uint8Array(await response.arrayBuffer())];
+  }));
+  return Object.fromEntries(entries);
+}
 function linearColor(hex){
   return [0,2,4].map(i=>{
     const value=parseInt(hex.slice(i,i+2),16)/255;
@@ -46,9 +61,10 @@ function doorPull(model,bin,part,panel,metal,append){
     const v=corner(b).map((n,i)=>n-xyz[a*3+i]),length=Math.hypot(...v);
     return v.map(n=>n/length);
   }
-  const width=direction(4,5),height=direction(4,7),out=direction(0,4);
-  const freeEdge=Math.min(38,part.width*.2),x=part.id.endsWith('-2')?freeEdge:part.width-freeEdge;
-  const mid=Math.min(1050,part.height*.5),half=Math.min(110,part.height*.2),bend=12,radius=6;
+  const horizontal=part.previewExternalDrawer===true;
+  const width=horizontal?direction(4,7):direction(4,5),height=horizontal?direction(4,5):direction(4,7),out=direction(0,4);
+  const freeEdge=Math.min(38,part.width*.2),x=horizontal?part.height*.5:isRightHinged(part)&&part.doorMotion!=='bifold'?freeEdge:part.width-freeEdge;
+  const mid=horizontal?part.width*.5:Math.min(1050,part.height*.5),half=horizontal?Math.min(80,part.width*.22):Math.min(110,part.height*.2),bend=12,radius=6;
   const low=mid-half,high=mid+half,stand=24;
   const path=[[low,-.35,0,1]];
   // [height, projection, tangent along height, tangent along projection] in mm.
@@ -86,54 +102,76 @@ function doorPull(model,bin,part,panel,metal,append){
     NORMAL:attribute(new Float32Array(normals),'VEC3',5126),
     COLOR_0:attribute(new Uint8Array(colors),'VEC4',5121,{normalized:true})};
   const index=model.accessors.push({bufferView:append(new Uint16Array(indices),34963),count:indices.length,type:'SCALAR',componentType:5123})-1;
-  return {attributes,indices:index,material:metal,extras:{accessory:'display-pull',partId:part.id}};
+  return {attributes,indices:index,material:metal,extras:{accessory:horizontal?'drawer-pull':'display-pull',partId:part.id}};
 }
 
 const doorId=/^bay-(\d+)-door-([12])$/;
 function hingeClip(bay){return 'mark-hinge-'+bay;}
+const localId=p=>p.wardrobeLocalId||p.id;
+const localPose=p=>p.wardrobeLocalPose||p.pose;
+const clipBay=(part,id)=>(part.wardrobeRun==='return'?'wing-':'')+id[1];
 
 // Recover the assembled hinge datum from the two discrete poses supplied by inspectBay.
 // This keeps layout, finishes and texture buffers unchanged for repeated door operations.
 export function wardrobeDoorScene(parts){
-  const states=new Map();
+  const states=new Map(),leaves=new Map();
   const closed=parts.map(part=>{
-    const id=doorId.exec(part.id);
+    const id=doorId.exec(localId(part));
     if(!id)return part;
-    const right=id[2]==='2',angle=part.pose.rotation[2],open=angle===(right?90:-90);
-    if(part.pose.rotation[0]!==90||part.pose.rotation[1]!==0||(!open&&angle!==0))return part;
-    const [x,y,z]=part.pose.origin,w=right?part.width:0,t=part.thickness;
-    states.set(id[1],open);
+    const pose=localPose(part),right=isRightHinged(part),angle=pose.rotation[2];
+    const bifold=part.doorMotion==='bifold',open=bifold?!!part.wardrobeClosedPose:angle===(right?90:-90);
+    if(pose.rotation[0]!==90||pose.rotation[1]!==0||(!open&&angle!==0))return part;
+    const [x,y,z]=pose.origin,w=right?part.width:0,t=part.thickness;
+    states.set(clipBay(part,id),open||states.get(clipBay(part,id))===true);
+    leaves.set(part.id,open);
     const origin=open?[x-w+(right?t:-t),y+t+w,z]:[x,y,z];
-    return {...part,pose:{origin:origin.map(n=>Math.round(n*1e7)/1e7),rotation:[90,0,0]}};
+    const closed=bifold?(part.wardrobeClosedPose||pose):{origin:origin.map(n=>Math.round(n*1e7)/1e7),rotation:[90,0,0]};
+    const {wardrobeClosedPose,...assembled}=part;
+    if(part.wardrobeRun==='return'){
+      const [wx,wy,wz]=part.wardrobeRunOrigin,[u,v,h]=closed.origin;
+      return {...assembled,wardrobeLocalPose:closed,pose:{origin:[wx+v,wy-u,wz+h],rotation:[90,0,-90]}};
+    }
+    return {...assembled,pose:closed};
   });
-  return {closed,states};
+  return {closed,states,leaves};
 }
 function addHingeClips(model,bin,parts,append){
-  const clips=new Map(),outputs=new Map();
+  const clips=new Map(),outputs=new Map(),leaves=[];
+  const folds=new Map(),nested=new Set();
   function accessor(numbers,type,count,min,max){
     return model.accessors.push({bufferView:append(new Float32Array(numbers)),componentType:5126,count,type,min,max})-1;
   }
   let input;
   for(const [i,part] of parts.entries()){
-    const id=doorId.exec(part.id);if(!id||part.pose.rotation.join(',')!=='90,0,0')continue;
-    const hand=id[2]==='2'?1:-1,corner=hand===1?5:4,nodeIndex=model.nodes[0].children[i];
+    const id=doorId.exec(localId(part));if(!id||localPose(part).rotation.join(',')!=='90,0,0')continue;
+    const bay=clipBay(part,id);
+    const hand=isRightHinged(part)?1:-1,corner=hand===1?5:4,nodeIndex=model.nodes[0].children[i];
     const pos=model.accessors[model.meshes[i].primitives[0].attributes.POSITION],view=model.bufferViews[pos.bufferView];
     const xyz=new Float32Array(bin.buffer,bin.byteOffset+view.byteOffset+(pos.byteOffset||0),pos.count*3);
-    const pivot=Array.from(xyz.slice(corner*3,corner*3+3));
+    const vertex=j=>Array.from(xyz.subarray(j*3,j*3+3));
+    const bifold=part.doorMotion==='bifold',follower=bifold&&id[2]==='2';
+    const parent=folds.get(bay);
+    const pivot=follower&&parent?vertex(0).map((v,k)=>(v+parent.rearSeam[k])*.5):vertex(bifold?4:corner);
     model.nodes[nodeIndex].translation=pivot.map(n=>-n);
-    const node=model.nodes.push({name:part.id+'-hinge',translation:pivot,children:[nodeIndex]})-1;
+    const node=model.nodes.push({name:part.id+'-hinge',translation:follower&&parent?pivot.map((v,k)=>v-parent.pivot[k]):pivot,
+      children:[nodeIndex],extras:{hingeSide:bifold?'left':hand===1?'right':'left',...(bifold?{doorMotion:'bifold'}:{})}})-1;
     model.nodes[0].children[i]=node;
+    if(bifold&&!follower)folds.set(bay,{node,pivot,rearSeam:vertex(1)});
+    if(follower&&parent){model.nodes[parent.node].children.push(node);nested.add(node);}
     if(input===undefined)input=accessor([0,1,2],'SCALAR',3,[0],[2]);
-    if(!outputs.has(hand)){
-      const q=[0,hand*Math.SQRT1_2,0,Math.SQRT1_2];
+    const degrees=bifold?(follower?bifoldSeamAngle:bifoldLeadAngle):hand*90;
+    if(!outputs.has(degrees)){
+      const half=degrees*Math.PI/360,q=[0,Math.sin(half),0,Math.cos(half)];
       // Time 1 is fully open, held through 2 to avoid wrap at the clip boundary.
-      outputs.set(hand,accessor([0,0,0,1,...q,...q],'VEC4',3));
+      outputs.set(degrees,accessor([0,0,0,1,...q,...q],'VEC4',3));
     }
-    if(!clips.has(id[1]))clips.set(id[1],{name:hingeClip(id[1]),samplers:[],channels:[]});
-    const clip=clips.get(id[1]),sampler=clip.samplers.push({input,output:outputs.get(hand),interpolation:'LINEAR'})-1;
+    if(!clips.has(bay))clips.set(bay,{name:hingeClip(bay),samplers:[],channels:[]});
+    const clip=clips.get(bay),sampler=clip.samplers.push({input,output:outputs.get(degrees),interpolation:'LINEAR'})-1;
     clip.channels.push({target:{node,path:'rotation'},sampler});
+    leaves.push({name:'mark-leaf-'+part.id,samplers:[clip.samplers[sampler]],channels:[{target:{node,path:'rotation'},sampler:0}]});
   }
-  if(clips.size)model.animations=[...clips.values()];
+  if(nested.size)model.nodes[0].children=model.nodes[0].children.filter(node=>!nested.has(node));
+  if(clips.size)model.animations=[...clips.values(),...leaves];
 }
 function topLighting(model,bin,part,panel,parts,append){
   const pos=model.accessors[panel.attributes.POSITION],v=model.bufferViews[pos.bufferView];
@@ -142,10 +180,11 @@ function topLighting(model,bin,part,panel,parts,append){
   const x=axis(0,1,part.width),y=axis(0,3,part.height),z=axis(0,4,part.thickness);
   const positions=[],normals=[],indices=[];
   // Individual warm diffusers stop inside each bay; their lower faces sit below the top.
-  const posts=parts.filter(p=>/^upright-\d+$/.test(p.id)).sort((a,b)=>a.pose.origin[0]-b.pose.origin[0]);
+  const posts=parts.filter(p=>p.wardrobeRun===part.wardrobeRun&&/^upright-\d+$/.test(localId(p))).sort((a,b)=>localPose(a).origin[0]-localPose(b).origin[0]);
   for(let i=0;i<posts.length-1;i++){
-    const left=Math.max(20,posts[i].pose.origin[0]+posts[i].thickness-part.pose.origin[0]+8);
-    const right=Math.min(part.width-20,posts[i+1].pose.origin[0]-part.pose.origin[0]-8);
+    if(part.previewLedBays&&!part.previewLedBays.includes(i))continue;
+    const left=Math.max(20,localPose(posts[i]).origin[0]+posts[i].thickness-localPose(part).origin[0]+8);
+    const right=Math.min(part.width-20,localPose(posts[i+1]).origin[0]-localPose(part).origin[0]-8);
     if(right<=left)continue;
     const offset=positions.length/3,front=Math.min(38,part.height*.15);
     for(const [u,w] of [[left,front],[left,front+10],[right,front+10],[right,front]]){
@@ -216,7 +255,7 @@ function silverMirror(model,bin,part,panel,append,material){
 
 // Keep actual CAD transforms, independent part meshes and metre units. Each photographed
 // surface carries one shared set of embedded maps, regardless of the number of panels.
-export function makeRealisticWardrobeGlb(parts,core,textures,animateDoors=false){
+export function makeRealisticWardrobeGlb(parts,core,textures,animateDoors=false,room=null){
   const base=makeCadAssemblyGlb(parts,core),reader=new DataView(base.buffer,base.byteOffset,base.byteLength);
   const jsonSize=reader.getUint32(12,true);
   const model=JSON.parse(new TextDecoder().decode(base.subarray(20,20+jsonSize)));
@@ -260,22 +299,28 @@ export function makeRealisticWardrobeGlb(parts,core,textures,animateDoors=false)
     materialIndex.set(key,index);
     return index;
   }
+  if(room)anchorBedroomFrame(model,bin,parts);
   for(const [i,part] of parts.entries()){
     const mesh=model.meshes[i],key=part.finish||'aluminium';
     if(mesh?.primitives.length!==1)throw Error('WARDROBE_MESH');
     mesh.name=part.name;
     const primitive=mesh.primitives[0];primitive.material=material(key);
     if(wood[key])remapGrain(model,bin,primitive,part,wood[key],i);
-    if(/^bay-\d+-door-[12]$/.test(part.id))mesh.primitives.push(doorPull(model,bin,part,primitive,material('aluminium'),append));
-    if(part.id==='top'&&part.previewLed===true){
+    if((doorId.test(localId(part))&&!(part.doorMotion==='bifold'&&localId(part).endsWith('-1')))||part.previewExternalDrawer)
+      mesh.primitives.push(doorPull(model,bin,part,primitive,material('aluminium'),append));
+    if(localId(part)==='top'&&part.previewLed===true){
       const light=topLighting(model,bin,part,primitive,parts,append);if(light)mesh.primitives.push(light);
     }
   }
   if(animateDoors)addHingeClips(model,bin,parts,append);
   for(const [i,part] of parts.entries()){
-    if(part.finish==='mirror'&&doorId.test(part.id)){
+    if(part.finish==='mirror'&&doorId.test(localId(part))){
       const mesh=model.meshes[i];mesh.primitives.push(...silverMirror(model,bin,part,mesh.primitives[0],append,material));
     }
+  }
+  if(room){
+    room.bounds=bedroomRoomBounds(model,parts);
+    addBedroomRoom(model,append,appendMap,room.bounds,room.maps);
   }
   return packRoomGlb(model,chunks,size);
 }
@@ -291,6 +336,10 @@ function updateHinges(item,states,immediate=false){
   }
   let changed=false;
   for(const [bay,open] of states){
+    if(item.command?.partId===bay){
+      if(open)continue;
+      item.command.stop(false);
+    }
     const to=Number(open),prior=hinges.get(bay);
     if((prior?.to??0)===to&&!(snap&&prior?.moving))continue;
     const from=prior?sample(prior,now):0;
@@ -304,7 +353,7 @@ function updateHinges(item,states,immediate=false){
     for(const [bay,h] of hinges){
       if(!h.moving)continue;
       const n=sample(h,time);
-      viewer.appendAnimation(hingeClip(bay),{time:n,timeScale:0,weight:1});
+      viewer.appendAnimation('mark-leaf-'+bay,{time:n,timeScale:0,weight:1});
       h.moving=time<h.start+h.duration;moving||=h.moving;
     }
     viewer.dataset.doorMotion=moving?'moving':'idle';
@@ -320,7 +369,7 @@ function updateHinges(item,states,immediate=false){
 function pauseWhenStill(item){
   cancelAnimationFrame(item.pauseFrame);
   item.pauseFrame=requestAnimationFrame(()=>{item.pauseFrame=requestAnimationFrame(()=>{
-    if(!item.personPlaying&&![...item.hinges.values()].some(h=>h.moving))item.viewer.pause();
+    if(!item.command&&!item.personPlaying&&![...item.hinges.values()].some(h=>h.moving))item.viewer.pause();
     item.pauseFrame=0;
   });});
 }
@@ -328,10 +377,10 @@ function updatePersonPlayback(item,requested){
   if(!item||item.personKey==='off')return;
   const viewer=item.viewer,playing=!!requested&&!viewer.ownerDocument.hidden;
   if(item.personPlaying===playing)return;
-  if(!viewer.availableAnimations.includes('mark-person-wave'))throw Error('WARDROBE_PERSON_CLIP');
+  if(!viewer.availableAnimations.includes('mark-person-face'))throw Error('WARDROBE_PERSON_CLIP');
   const initial=item.personPlaying===undefined;
   item.personPlaying=playing;viewer.dataset.personPlaying=String(playing);
-  viewer.appendAnimation('mark-person-wave',{timeScale:playing?1:0,weight:1,...(initial?{time:0}:{})});
+  viewer.appendAnimation('mark-person-face',{timeScale:playing?1:0,weight:1,...(initial?{time:0}:{})});
   if(playing)cancelAnimationFrame(item.pauseFrame);
   else pauseWhenStill(item);
 }
@@ -347,20 +396,16 @@ function configureLighting(viewer,lighting){
 export function mountRealisticWardrobe(host,core,lang='en'){
   const cache=new Map(),life=new AbortController();
   let lighting='studio',sequence=0,loaded=null,pending=null,stopWaiting=null,request=null;
+  let room=false,roomMaps=null,walking=false,inspectionPose=null;
   let person={enabled:false,playing:false,side:'left',height:1750},latestParts=null;
   const personKey=p=>p.enabled?p.side+'-'+p.height:'off';
   function discard(item){
     if(!item)return;
-    cancelAnimationFrame(item.frame);cancelAnimationFrame(item.pauseFrame);item.viewer.remove();URL.revokeObjectURL(item.url);
+    item.command?.stop(false);cancelAnimationFrame(item.frame);cancelAnimationFrame(item.pauseFrame);item.viewer.remove();URL.revokeObjectURL(item.url);
   }
   function textureSet(key){
-    if(!wood[key])throw Error('WARDROBE_TEXTURE');
     if(!cache.has(key)){
-      const request=Promise.all(Object.entries(surfaceMaps).map(async([slot,suffix])=>{
-        const response=await fetch(new URL(key+suffix+'.jpg',materialRoot),{signal:life.signal,mode:'same-origin',redirect:'error'});
-        if(!response.ok)throw Error('WARDROBE_TEXTURE');
-        return [slot,new Uint8Array(await response.arrayBuffer())];
-      })).then(Object.fromEntries).catch(error=>{cache.delete(key);throw error;});
+      const request=loadWardrobeTextureSet(key,life.signal).catch(error=>{cache.delete(key);throw error;});
       cache.set(key,request);
     }
     return cache.get(key);
@@ -369,12 +414,13 @@ export function mountRealisticWardrobe(host,core,lang='en'){
   function update(parts){
     if(life.signal.aborted||!host.isConnected)return Promise.resolve();
     latestParts=parts;
-    const {closed,states}=wardrobeDoorScene(parts),layout=personKey(person),signature=layout+'|'+JSON.stringify(closed);
+    const {closed,leaves:states}=wardrobeDoorScene(parts),layout=personKey(person),signature=room+'|'+layout+'|'+JSON.stringify(closed);
     if(request?.signature===signature){request.states=states;return request.promise;}
     const id=++sequence;
     stopWaiting?.();stopWaiting=null;discard(pending);pending=null;request=null;
     if(loaded?.signature===signature){updateHinges(loaded,states);return Promise.resolve();}
-    const job={signature,states,person:{...person}};request=job;
+    loaded?.command?.stop(true);
+    const job={signature,states,room,person:{...person}};request=job;
     job.promise=new Promise((resolve,reject)=>{
       let done=false,drawFrame=0,start;
       function finish(error){
@@ -387,19 +433,23 @@ export function mountRealisticWardrobe(host,core,lang='en'){
       stopWaiting=()=>finish();
       start=setTimeout(async()=>{
         try{
-          const keys=[...new Set(parts.map(p=>p.finish).filter(key=>Object.hasOwn(wood,key)))];
-          const [,textures]=await Promise.all([
+          const keys=wardrobeWoodKeys(parts);
+          const [,textures,maps]=await Promise.all([
             import('../../mark-designer/web/vendor/model-viewer-4.4.0/model-viewer.min.js'),
-            Promise.all(keys.map(async k=>[k,await textureSet(k)]))
+            Promise.all(keys.map(async k=>[k,await textureSet(k)])),
+            job.room?(roomMaps??=loadBedroomRoomMaps(life.signal).catch(e=>{roomMaps=null;throw e;})):null
           ]);
           if(done||!current(id)){finish();return;}
           const component=customElements.get('model-viewer');
           if(!component)throw Error('WARDROBE_RENDER_ENGINE');
-          let glb=makeRealisticWardrobeGlb(closed,core,new Map(textures),true);
+          const architecture=maps?{maps}:null;
+          let glb=makeRealisticWardrobeGlb(closed,core,new Map(textures),true,architecture);
+          let startCommand;
           if(job.person.enabled){
-            const {addPersonToGlb}=await import('./bedroom-person.mjs?v=537');
+            const {addPersonToGlb,startPersonDoorCommand}=await import('./bedroom-person.mjs?v=538');
+            startCommand=startPersonDoorCommand;
             if(done||!current(id)){finish();return;}
-            glb=await addPersonToGlb(glb,job.person);
+            glb=await addPersonToGlb(glb,job.person,architecture?.bounds);
             if(done||!current(id)){finish();return;}
           }
           const viewer=host.ownerDocument.createElement('model-viewer');
@@ -408,11 +458,13 @@ export function mountRealisticWardrobe(host,core,lang='en'){
           for(const [k,v] of Object.entries({'camera-controls':'','loading':'eager','interaction-prompt':'none',
             'touch-action':'pan-y','camera-orbit':orbit,'field-of-view':'30deg','min-camera-orbit':'auto 5deg 24%',
             'max-camera-orbit':'auto 175deg 300%','tone-mapping':'aces','alt':labels[Math.max(0,['en','ar','tr','fr','ru'].indexOf(lang))]}))viewer.setAttribute(k,v);
-          if(matchMedia('(prefers-reduced-motion: reduce)').matches)viewer.interpolationDecay=0;
+          if(reducedDoorMotion(viewer))viewer.interpolationDecay=0;
           configureLighting(viewer,lighting);
           viewer.dataset.doorMotion='idle';
-          viewer.dataset.person=job.person.enabled?job.person.side:'off';viewer.dataset.personPlaying='false';
-          const item={viewer,signature,personKey:layout,hinges:new Map(),frame:0,pauseFrame:0,url:URL.createObjectURL(new Blob([glb],{type:'model/gltf-binary'}))};
+          viewer.dataset.person=job.person.enabled?job.person.side:'off';viewer.dataset.personPlaying='false';viewer.dataset.personDoorAction='idle';
+          const item={viewer,signature,startCommand,command:null,personKey:layout,person:job.person,bounds:architecture?.bounds,partIds:closed.map(p=>p.id),hinges:new Map(),frame:0,pauseFrame:0,url:URL.createObjectURL(new Blob([glb],{type:'model/gltf-binary'}))};
+          viewer.dataset.room=String(!!item.bounds);viewer.dataset.walk=String(!!item.bounds&&walking);
+          if(item.bounds)configureRoomControls(item);
           pending=item;viewer.tabIndex=-1;
           viewer.addEventListener('error',()=>{
             if(loaded===item&&!life.signal.aborted){loaded.viewer.dataset.state='error';host.dispatchEvent(new Event('wardrobe-preview-error'));}
@@ -424,13 +476,21 @@ export function mountRealisticWardrobe(host,core,lang='en'){
             updateHinges(item,job.states,true);
             // Keep the inspection viewpoint through finish and layout edits. The
             // assembly exporter re-centres each model, so scale pan by the new extents.
-            if(loaded){
+            if(item.bounds){
+              // Architectural extents never determine the framing of the cabinet.
+              if(loaded?.bounds&&(walking||loaded.personKey===layout)){
+                const previous=cameraPose(loaded.viewer),old=loaded.bounds,next=item.bounds;
+                if(walking||Math.abs(old.radius-next.radius)<.00001)applyPose(viewer,previous);
+                else frameRoom(item,previous.theta,previous.phi);
+              }else frameRoom(item);
+              viewer.jumpCameraToGoal();
+            }else if(loaded&&!loaded.bounds){
               const prior=loaded.viewer,previous=prior.getCameraOrbit(),target=prior.getCameraTarget();
               const before=prior.getDimensions(),after=viewer.getDimensions();
               const scale=Math.hypot(after.x,after.y,after.z)/Math.hypot(before.x,before.y,before.z);
               if(Number.isFinite(scale)&&scale>0){
                 viewer.cameraOrbit=previous.theta+'rad '+previous.phi+'rad '+previous.radius*scale+'m';
-                viewer.fieldOfView=prior.getFieldOfView()+'deg';
+                setVerticalFov(viewer,prior.getFieldOfView());
                 const oldCenter=prior.getBoundingBoxCenter(),newCenter=viewer.getBoundingBoxCenter();
                 viewer.cameraTarget=['x','y','z'].map(axis=>(newCenter[axis]+(target[axis]-oldCenter[axis])*after[axis]/before[axis])+'m').join(' ');
                 viewer.jumpCameraToGoal();
@@ -450,6 +510,20 @@ export function mountRealisticWardrobe(host,core,lang='en'){
     });
     return job.promise;
   }
+  function openWithPerson(candidates){
+    const item=loaded;
+    if(!item?.startCommand||item.command||request||!person.enabled||item.personKey!==personKey(person))return null;
+    const closed=candidates.filter(id=>item.partIds.includes(id)&&!item.hinges.get(id)?.to&&!item.hinges.get(id)?.moving);
+    const command=item.startCommand(item.viewer,closed,{
+      reduced:()=>reducedDoorMotion(item.viewer),
+      onStop(id,value){
+        item.hinges.set(id,{from:value,to:value,start:performance.now(),duration:0,moving:false});
+        item.command=null;pauseWhenStill(item);
+      }
+    });
+    if(command)item.command=command;
+    return command;
+  }
   function setPerson(settings={}){
     const next={enabled:!!settings.enabled,playing:!!settings.playing,side:settings.side==='right'?'right':'left',
       height:Number.isFinite(settings.height)?Math.min(2500,Math.max(500,settings.height)):1750};
@@ -466,16 +540,96 @@ export function mountRealisticWardrobe(host,core,lang='en'){
     lighting=mode==='soft'?'soft':'studio';
     for(const item of [loaded,pending])if(item)configureLighting(item.viewer,lighting);
   }
+  function cameraPose(v){
+    const {theta,phi,radius}=v.getCameraOrbit(),{x,y,z}=v.getCameraTarget();
+    return {theta,phi,radius,target:[x,y,z],fov:v.getFieldOfView()};
+  }
+  function setVerticalFov(viewer,degrees){
+    const aspect=Math.max(.01,viewer.clientWidth/Math.max(1,viewer.clientHeight));
+    const correction=Math.max(1,viewer.getIdealAspect()/aspect);
+    viewer.fieldOfView=2*Math.atan(Math.tan(degrees*Math.PI/360)/correction)*180/Math.PI+'deg';
+  }
+  function applyPose(v,pose){
+    v.cameraTarget=pose.target.map(n=>n+'m').join(' ');
+    v.cameraOrbit=pose.theta+'rad '+pose.phi+'rad '+pose.radius+'m';setVerticalFov(v,pose.fov);
+  }
+  function configureRoomControls(item){
+    const {viewer:v,bounds:b}=item;
+    v.dataset.walk=String(walking);
+    v.toggleAttribute('camera-controls',!walking);v.setAttribute('disable-pan','');v.setAttribute('disable-tap','');
+    v.setAttribute('touch-action','none');
+    if(walking){
+      v.minCameraOrbit='auto 8deg 0.08m';v.maxCameraOrbit='auto 172deg '+(2*b.radius)+'m';
+      v.minFieldOfView='12deg';v.maxFieldOfView='95deg';
+      return;
+    }
+    const maxRadius=b.radius*1.04;
+    // Limit elevation and orbit so the inspection camera stays indoors.
+    const phi=Math.acos(Math.min(.75,(b.height-b.cabinet.height*.51-.12)/maxRadius))*180/Math.PI;
+    v.minCameraOrbit=(b.corner?181:118)+'deg '+Math.max(37,phi)+'deg '+Math.max(.50,-b.cabinet.minZ+.20)+'m';
+    v.maxCameraOrbit=(b.corner?246:242)+'deg 91deg '+maxRadius+'m';
+    v.minFieldOfView='12deg';v.maxFieldOfView='85deg';
+  }
+  function frameRoom(item,theta=(item.bounds.corner?207:164)*Math.PI/180,phi=83*Math.PI/180){
+    const {viewer:v,bounds:b,person:p}=item;
+    const c=b.cabinet,extra=p.enabled?.78:0,mid=(c.minX+c.maxX)/2+(p.enabled?(p.side==='right'?-1:1)*extra*.5:0);
+    const height=Math.max(c.height,p.enabled?p.height/1000:0),aspect=Math.max(.35,v.clientWidth/Math.max(1,v.clientHeight));
+    const radius=b.radius;
+    const halfSize=Math.max(height*.59,(c.maxX-c.minX+extra)*.62/aspect);
+    const fov=2*Math.atan(halfSize/Math.max(.1,radius+.90*c.minZ));
+    // model-viewer widens the requested field when its auto-framed whole scene
+    // exceeds the viewport aspect. Undo that adaptation for the cabinet fit.
+    setVerticalFov(v,fov*180/Math.PI);
+    v.cameraTarget=mid+'m '+(height*.51)+'m 0m';
+    v.cameraOrbit=theta+'rad '+phi+'rad '+radius+'m';
+  }
+  function setRoom(enabled){
+    const next=!!enabled;
+    if(next===room)return request?.promise??Promise.resolve();
+    room=next;if(!room){walking=false;inspectionPose=null;}
+    return latestParts?update(latestParts):Promise.resolve();
+  }
+  function setWalkMode(enabled){
+    const item=loaded;if(!item?.bounds)return false;
+    const next=!!enabled;
+    if(next===walking)return true;
+    if(next)inspectionPose=cameraPose(item.viewer);
+    walking=next;configureRoomControls(item);
+    if(!walking){
+      if(inspectionPose)applyPose(item.viewer,inspectionPose);else frameRoom(item);
+      item.viewer.jumpCameraToGoal();inspectionPose=null;
+    }
+    return true;
+  }
   function fit(){
-    if(loaded){loaded.viewer.cameraTarget='auto auto auto';loaded.viewer.cameraOrbit=orbit;loaded.viewer.fieldOfView='30deg';}
+    if(loaded?.bounds&&!walking)frameRoom(loaded);
+    else if(loaded&&!walking){loaded.viewer.cameraTarget='auto auto auto';loaded.viewer.cameraOrbit=orbit;loaded.viewer.fieldOfView='30deg';}
+  }
+  function turnCamera(degrees){
+    if(!loaded||walking||!Number.isFinite(degrees))return;
+    const v=loaded.viewer,{theta,phi,radius}=v.getCameraOrbit();
+    v.cameraOrbit=(theta*180/Math.PI+degrees)+'deg '+phi+'rad '+radius+'m';
+  }
+  function pickCabinet(x,y){
+    const v=loaded?.viewer;
+    if(!v)return null;
+    // model-viewer's public hotspot-surface descriptor begins with the glTF mesh
+    // index. Our first meshes correspond 1:1 to the actual CAD parts. The room
+    // and the skinned person are appended after them and cannot toggle a door.
+    const surface=v.surfaceFromPoint(x,y);
+    if(!surface)return null;
+    const partId=loaded.partIds[Number(surface.split(' ',1)[0])];
+    if(!partId)return null;
+    const point=v.positionAndNormalFromPoint(x,y);
+    return point?{...point,partId}:null;
   }
   function zoom(factor){
     const v=loaded?.viewer;if(!v||!Number.isFinite(factor)||factor<=0)return;
     const {theta,phi,radius}=v.getCameraOrbit();
     v.cameraOrbit=theta+'rad '+phi+'rad '+radius/factor+'m';
   }
-  return {update,setPerson,setLighting,fit,zoom,destroy(){
+  return {update,setPerson,openWithPerson,settlePersonDoor:()=>loaded?.command?.stop(true),setLighting,setRoom,setWalkMode,fit,resetCamera:fit,turnCamera,zoom,pickCabinet,getRoomBounds:()=>loaded?.bounds||null,destroy(){
     life.abort();sequence++;stopWaiting?.();stopWaiting=null;
-    discard(pending);discard(loaded);pending=loaded=request=null;latestParts=null;cache.clear();
+    discard(pending);discard(loaded);pending=loaded=request=null;roomMaps=inspectionPose=latestParts=null;cache.clear();
   }};
 }

@@ -1,3 +1,4 @@
+import {bridgedLoft} from './bedroom-straight-layouts.mjs?v=538';
 /* Panel-local coordinates in millimetres. X points from front to rear on an
    upright, Y from base to top, Z through the board from its bottom face. */
 export const minifix={
@@ -39,8 +40,10 @@ export function wardrobeJoinery(spec,parts){
     // The inside faces conceal cams in the two outer sides. A shared upright
     // is machined once, from the bay on its +local Z side.
     const camFace=i===spec.bays.length?'bottom':'top',z=9;
+    const upperMate=bridgedLoft(spec.bays,i-1)?byId.get('bay-'+i+'-shelf-'+spec.bays[i-1].shelves):top;
+    if(!stock(upperMate)){issue(part.id,bay);continue;}
     for(const x of [80,part.width-80]){
-      for(const [mate,edge,camY,face] of [[base,'yMin',34,'top'],[top,'yMax',part.height-34,'bottom']]){
+      for(const [mate,edge,camY,face] of [[base,'yMin',34,'top'],[upperMate,'yMax',part.height-34,'bottom']]){
         const mateX=part.pose.origin[0]+z-mate.pose.origin[0],mateY=part.pose.origin[1]+x-mate.pose.origin[1];
         const entryWorldZ=part.pose.origin[2]+(edge==='yMax'?part.height:0);
         const mateWorldZ=mate.pose.origin[2]+(face==='top'?mate.thickness:0);

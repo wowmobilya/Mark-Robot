@@ -49,22 +49,29 @@ export function wardrobeClearDimensions(parts){
     function range(kind,low,high){
       if(high>low+.00001)openings.push({kind,low,high,mm:high-low});
     }
+    const fittings=[];
     for(let i=1;byId.has(prefix+'drawer-'+i+'-bottom');i++){
       const id=prefix+'drawer-'+i+'-',bottom=byId.get(id+'bottom'),side=byId.get(id+'side-1'),front=byId.get(id+'front');
-      range('drawerInside',bottom.pose.origin[2]+bottom.thickness,side.pose.origin[2]+side.height);
-      floor=Math.max(floor,front.pose.origin[2]+front.height);
+      fittings.push({kind:'drawerInside',low:front.pose.origin[2],high:front.pose.origin[2]+front.height,
+        insideLow:bottom.pose.origin[2]+bottom.thickness,insideHigh:side.pose.origin[2]+side.height});
     }
-    const rail=byId.get(prefix+'rail');
-    if(rail){
-      const underside=rail.pose.origin[2];
-      range('hanging',floor,underside);floor=underside+rail.diameter;
+    const center=(start+end)/2;
+    for(const shelf of byId.values()){
+      if(!/^bay-\d+-shelf-\d+$/.test(shelf.id)||shelf.pose.origin[0]>center||shelf.pose.origin[0]+shelf.width<center)continue;
+      const low=shelf.pose.origin[2];
+      fittings.push({kind:'shelf',low,high:low+shelf.thickness});
     }
-    for(let i=1;;i++){
-      const shelf=byId.get(prefix+'shelf-'+i),ceiling=shelf?.pose.origin[2]??top.pose.origin[2];
-      range(i===1&&rail?'aboveRail':'opening',floor,ceiling);
-      if(!shelf)break;
-      floor=ceiling+shelf.thickness;
+    for(const id of ['rail','upper-rail']){
+      const rail=byId.get(prefix+id);
+      if(rail)fittings.push({kind:'rail',low:rail.pose.origin[2],high:rail.pose.origin[2]+rail.diameter});
     }
+    let previous='';
+    for(const fit of fittings.sort((a,b)=>a.low-b.low)){
+      if(fit.low-floor>4.001)range(fit.kind==='rail'?'hanging':previous==='rail'?'aboveRail':'opening',floor,fit.low);
+      if(fit.kind==='drawerInside')range('drawerInside',fit.insideLow,fit.insideHigh);
+      floor=Math.max(floor,fit.high);previous=fit.kind;
+    }
+    range(previous==='rail'?'aboveRail':'opening',floor,top.pose.origin[2]);
     bays.push({index,start,end,mm:end-start,openings});
   }
   return bays;

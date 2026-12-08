@@ -1,4 +1,6 @@
-import {defaultWardrobe} from './bedroom-wardrobe.mjs?v=537';
+import {defaultWardrobe} from './bedroom-wardrobe.mjs?v=538';
+import {isRightHinged} from './bedroom-hinge-side.mjs?v=538';
+import {openBifoldPair} from './bedroom-bifold.mjs?v=538';
 
 // Outside dimensions in millimetres. Each starting model is a normal editable design.
 function model(id,names,width,height,depth,finish,bays){
@@ -47,14 +49,18 @@ export function inspectBay(parts,bayIndex,{doors=false,drawers=false}={}){
   const prefix='bay-'+(bayIndex+1)+'-';
   const bottom=parts.find(part=>part.id===prefix+'drawer-1-bottom');
   const travel=bottom?bottom.height*0.7:0;
+  const lead=doors&&parts.find(p=>p.id===prefix+'door-1'&&p.doorMotion==='bifold');
+  const follower=lead&&parts.find(p=>p.id===prefix+'door-2'&&p.doorMotion==='bifold');
+  const folded=follower?openBifoldPair(lead,follower):null;
   return parts.map(part=>{
     if(!part.id.startsWith(prefix))return part;
+    if(folded?.has(part.id))return folded.get(part.id);
     const [x,y,z]=part.pose.origin;
     if(drawers&&part.id.startsWith(prefix+'drawer-')){
       return {...part,pose:{...part.pose,origin:[x,y-travel,z]}};
     }
     if(!doors||!part.id.startsWith(prefix+'door-'))return part;
-    const right=part.id===prefix+'door-2';
+    const right=isRightHinged(part);
     const hingeX=right?x+part.width:x,hingeY=y-part.thickness;
     const dx=x-hingeX,dy=y-hingeY;
     const turn=right?1:-1;

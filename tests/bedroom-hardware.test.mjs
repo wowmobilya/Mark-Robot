@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import {buildWardrobeHardware} from '../modules/cad/bedroom-hardware.mjs';
 import {buildWardrobe,defaultWardrobe} from '../modules/cad/bedroom-wardrobe.mjs';
 import {parseWardrobeDesign,serializeWardrobeDesign} from '../modules/cad/bedroom-design-file.mjs';
+import {inspectBay} from '../modules/cad/bedroom-models.mjs';
+import {wardrobeDoorScene} from '../modules/cad/bedroom-realistic.mjs';
 
 const hinge='blum-clip-110-inserta',runner='blum-230m4500';
 function make(spec){
@@ -39,6 +41,20 @@ test('right-hand cranked leaves mirror correctly and safely stagger through-divi
   const sides=board.drilling.filter(h=>h.face==='top'),other=board.drilling.filter(h=>h.face==='bottom');
   assert.ok(sides.length&&other.length);
   assert.ok(sides.every(a=>other.every(b=>Math.abs(a.y-b.y)>5)));
+});
+
+test('single right-hand leaf pivots on its right edge, with matching cup and jamb drilling',()=>{
+  const spec=defaultWardrobe();spec.width=590;spec.bays=[{weight:1,shelves:5,drawers:0,rail:false,doors:1,hingeSide:'right',hardware:{hinge}}];
+  const plan=make(spec);assert.deepEqual(plan.issues,[]);
+  const door=plan.parts.find(p=>p.id==='bay-1-door-1'),cups=door.drilling.filter(h=>h.role==='hinge-cup');
+  assert.ok(cups.length>=2);assert.ok(cups.every(h=>h.x===door.width-22.5&&h.hardware==='71B3590'));
+  const plates=plan.operations.filter(h=>h.role==='hinge-plate');
+  assert.equal(plates.length,2*cups.length);assert.ok(plates.every(h=>h.partId==='upright-2'&&h.face==='bottom'));
+  const opened=inspectBay(plan.parts,0,{doors:true}),posed=opened.find(p=>p.id===door.id);
+  assert.equal(posed.pose.rotation[2],90);
+  const scene=wardrobeDoorScene(opened);assert.ok(scene.leaves.get(door.id));
+  assert.deepEqual(scene.closed.find(p=>p.id===door.id).pose,door.pose);
+  assert.deepEqual(parseWardrobeDesign(serializeWardrobeDesign(spec)),spec);
 });
 test('230M4500 adapts drawer geometry and uses a workshop-specified bore depth on each inside face',()=>{
   const spec=newRunner();const plan=make(spec);assert.deepEqual(plan.issues,[]);

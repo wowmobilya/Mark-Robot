@@ -1,10 +1,11 @@
 import {zipSync,strToU8} from '../../vendor/fflate/0.8.4/browser.mjs';
-import {minifix} from './bedroom-joinery.mjs?v=537';
-import {buildWardrobeHardware} from './bedroom-hardware.mjs?v=537';
-export {wardrobeFilename} from './bedroom-design-file.mjs?v=537';
-import {serializeWardrobeDesign} from './bedroom-design-file.mjs?v=537';
+import {minifix} from './bedroom-joinery.mjs?v=538';
+import {buildConfiguredHardware,cornerClearance,validateConfiguredPartCount} from './bedroom-corner.mjs?v=538';
+export {wardrobeFilename} from './bedroom-design-file.mjs?v=538';
+import {serializeWardrobeDesign} from './bedroom-design-file.mjs?v=538';
 
 export function workshopZip(core,parts,spec,name){
+  validateConfiguredPartCount(spec,parts.length);
   const project=core.exportProject({...core.emptyProject(name),parts});
   const rows=[['id','name','material','finish','width_mm','height_mm','thickness_mm','quantity','sheet_cut']];
   for(const p of parts){
@@ -17,14 +18,32 @@ export function workshopZip(core,parts,spec,name){
     'Wardrobe.markwardrobe.json':strToU8(serializeWardrobeDesign(spec,name)),
     'Parts.csv':strToU8('\uFEFF'+csv)
   };
+  if(spec.returnWing){
+    files['Corner-assembly.json']=strToU8(JSON.stringify({units:'mm',axes:{x:'primary width',y:'primary front to back',z:'up'},
+      primary:{width:spec.width,origin:[0,0,0]},returnWing:{width:spec.returnWing.width,partPrefix:'wing-',
+        origin:[spec.width+cornerClearance,-cornerClearance,0],rotationAboutZDegrees:-90},
+      insideCornerFillerWidth:cornerClearance,externalWallLengths:{primary:spec.width+cornerClearance+spec.depth,
+        return:spec.depth+cornerClearance+spec.returnWing.width},
+      installation:'Shop-fit the two front fillers and top caps at the blind corner. Confirm wall angles, fit, fixing and support on site. Operate adjacent corner leaves separately; verify swing and handle clearances with the selected hardware.',
+      installationAr:'تضبط حشوتا الزاوية وغطاءاها وتثبيتهما بعد قياس الحائط. تُفتح الضلف المتقابلة عند الزاوية بالتتابع ويُراجع خلوص المقابض والمفصلات قبل التصنيع.'
+    },null,2));
+  }
   const purchased=parts.filter(part=>['brushed-aluminium','mirror'].includes(part.finish)).map(part=>({
     partId:part.id,item:part.finish==='mirror'?'mirrored-door-assembly':'aluminium-front',quantity:part.quantity,
     nominalWidthMm:part.width,nominalHeightMm:part.height,sheetCut:false
   }));
-  if(spec.led)purchased.push({item:'warm-led-strip',quantity:1,location:'under-top-front',
-    installation:'Confirm strip length, power supply, wiring and mounting with the supplier.'});
+  for(const [run,assembly] of [['main',spec],['return',spec.returnWing]]){
+    if(!assembly)continue;
+    const lit=assembly.bays.flatMap((bay,i)=>(bay.led??spec.led)?[i+1]:[]);
+    if(lit.length)purchased.push({item:'warm-led-strip',quantity:1,run,bays:lit,location:'under-top-front',
+      installation:'Size the strip kit for the selected bays. Confirm wiring and drivers with the supplier.'});
+    assembly.bays.forEach((bay,i)=>{
+      if(bay.doorMotion==='bifold')purchased.push({item:'bi-fold-track-and-hinge-kit',quantity:1,run,bay:i+1,
+        installation:'Match the kit to the pair width and weight. Use the kit manufacturer drilling and installation template.'});
+    });
+  }
   if(purchased.length)files['Purchased-accessories.json']=strToU8(JSON.stringify(purchased,null,2));
-  const plan=buildWardrobeHardware(spec,parts);
+  const plan=buildConfiguredHardware(spec,parts);
   if(plan.issues.length)throw Error('badGeometry');
   const minifixItem=code=>code===minifix.housing||code===minifix.bolt;
   const blumItems=plan.items.filter(it=>!minifixItem(it.code));

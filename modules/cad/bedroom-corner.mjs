@@ -1,0 +1,147 @@
+import {matchingGridLayout} from './bedroom-module-library.mjs?v=538';
+import {bridgedLoft} from './bedroom-straight-layouts.mjs?v=538';
+import {buildWardrobe,wardrobeLimits} from './bedroom-wardrobe.mjs?v=538';
+import {buildWardrobeHardware} from './bedroom-hardware.mjs?v=538';
+
+export const cornerClearance = 65; // inside return reveals, mm
+const labels = {
+  en:['Return','Corner','Front filler','Return filler','Front cap','Return cap'],
+  ar:['الجناح الجانبي','الزاوية','حشوة الواجهة','حشوة الجناح','غطاء الواجهة','غطاء الجناح'],
+  tr:['Dönüş','Köşe','Ön dolgu','Yan dolgu','Ön üst kapama','Yan üst kapama'],
+  fr:['Retour','Angle','Fileur avant','Fileur de retour','Dessus avant','Dessus du retour'],
+  ru:['Боковое крыло','Угол','Передняя планка','Боковая планка','Передняя крышка','Боковая крышка']
+};
+export function defaultReturnWing() {
+  return {width:1000,bays:[{weight:1,shelves:3,drawers:0,doors:1,rail:false},
+    {weight:1,shelves:1,drawers:0,doors:1,rail:true}]};
+}
+function invalid(code) {
+  throw Object.assign(new RangeError(code),{code});
+}
+export function returnSpec(spec) {
+  if (spec?.returnWing===undefined) return null;
+  const {returnWing,...shared}=spec;
+  if (!returnWing || typeof returnWing!=='object' || Array.isArray(returnWing) || returnWing.endAngle!==undefined ||
+      !Number.isFinite(returnWing.width) || returnWing.width<wardrobeLimits.width[0] || returnWing.width>wardrobeLimits.width[1] ||
+      !Array.isArray(returnWing.bays) || returnWing.bays.length<1 || returnWing.bays.length>wardrobeLimits.bays[1]) invalid('size');
+  return {...shared,width:returnWing.width,bays:returnWing.bays};
+}
+function checkPartCount(count) {
+  // Node consumers can use the wardrobe design module without loading the browser's CAD singleton.
+  const limit=globalThis.WFCadCore?.limits.parts??256;
+  if(count>limit)invalid('partLimit');
+}
+export function validateConfiguredPartCount(spec, suppliedCount) {
+  if(suppliedCount!==undefined)checkPartCount(suppliedCount);
+  const wing=returnSpec(spec);
+  let count=wing?4:0; // two corner fillers and two caps
+  for(const run of wing?[spec,wing]:[spec]){
+    if(!Array.isArray(run?.bays)||run.bays.length<1||run.bays.length>wardrobeLimits.bays[1])invalid('size');
+    count+=3+Number(run.back===true)+run.bays.length; // base, top, optional back and n+1 uprights
+    for(const [index,bay] of run.bays.entries()){
+      if(!bay||!['shelves','drawers','doors'].every(k=>Number.isInteger(bay[k])&&bay[k]>=0&&bay[k]<=wardrobeLimits[k][1])||
+        typeof bay.rail!=='boolean')invalid('size');
+      const layout=matchingGridLayout(bay);
+      count+=bay.shelves+6*bay.drawers+bay.doors+(layout?.rails??Number(bay.rail))+(layout?.dividers??0);
+      if(bridgedLoft(run.bays,index))count--;
+    }
+  }
+  checkPartCount(count);
+  return count;
+}
+export function encodeWingPart(id) { return 'wing-' + id; }
+export function decodeWingPart(id) { return id.startsWith('wing-') ? id.slice(5) : null; }
+
+export function placeReturnParts(parts,spec,lang='en') {
+  const originX=spec.width+cornerClearance, originY=-cornerClearance;
+  const name=(labels[lang]||labels.en)[0];
+  return parts.map(part=>{
+    const {origin:[x,y,z],rotation:[rx,ry,rz]}=part.pose;
+    return {...part,id:encodeWingPart(part.id),name:name+' · '+part.name,
+      furnitureUnit:{id:'wardrobe-return',name},
+      wardrobeRun:'return',wardrobeLocalId:part.id,wardrobeLocalPose:part.pose,
+      wardrobeRunOrigin:[originX,originY,0],wardrobeRunAngle:-90,
+      pose:{origin:[originX+y,originY-x,z],rotation:[rx,ry,rz-90]}};
+  });
+}
+
+// Two front strips and their top closures enclose the inaccessible outside corner.
+// They are fitted trim, separately cut; the cabinet drilling rules do not apply to them.
+function cornerTrim(spec,template,lang) {
+  const {width:w,depth:d,height:h}=spec, gap=cornerClearance,t=18;
+  const names=labels[lang]||labels.en;
+  function panel(id,i,width,height,origin,rotation) {
+    return {type:'panel',id:'corner-'+id,name:names[i],furnitureUnit:{id:'wardrobe-corner',name:names[1]},
+      thickness:t,finish:spec.exteriorFinish,quantity:1,material:template.material,width,height,
+      x:0,y:0,pose:{origin,rotation}};
+  }
+  return [
+    panel('front-filler',2,gap,h-t,[w,t,0],[90,0,0]),
+    panel('return-filler',3,gap,h-t,[w+gap,-gap,0],[90,0,90]),
+    panel('front-cap',4,gap,d,[w,0,h-t],[0,0,0]),
+    panel('return-cap',5,d,d+gap,[w+gap,-gap,h-t],[0,0,0])
+  ];
+}
+export function buildConfiguredWardrobe(spec,lang='en') {
+  validateConfiguredPartCount(spec);
+  const primary=buildWardrobe(spec,lang);
+  if(spec.returnWing===undefined) return primary;
+  const wing=returnSpec(spec);
+  return assembleConfiguredWardrobe(spec,lang,primary,buildWardrobe(wing,lang));
+}
+export function assembleConfiguredWardrobe(spec,lang,primary,returnLocal){
+  validateConfiguredPartCount(spec);
+  checkPartCount(primary.length+(spec.returnWing===undefined?0:returnLocal.length+4));
+  if(spec.returnWing===undefined)return primary;
+  const returned=placeReturnParts(returnLocal,spec,lang);
+  const extra=[...returned,...cornerTrim(spec,primary[0],lang)];
+  let sheetX=Math.max(...primary.map(p=>p.x+(p.width??p.diameter)))+35;
+  for(const part of extra) {
+    part.x=sheetX; sheetX+=(part.width??part.diameter)+35;
+  }
+  return [...primary,...extra];
+}
+
+function unplaceReturn(part,spec) {
+  const id=decodeWingPart(part.id);
+  const [x,y,z]=part.pose.origin,[rx,ry,rz]=part.pose.rotation;
+  return {...part,id,pose:{origin:[-cornerClearance-y,x-spec.width-cornerClearance,z],rotation:[rx,ry,rz+90]}};
+}
+export function buildConfiguredHardware(spec,parts) {
+  if(spec.returnWing===undefined) return buildWardrobeHardware(spec,parts);
+  const mainParts=parts.filter(p=>decodeWingPart(p.id)===null&&!p.id.startsWith('corner-'));
+  const returned=parts.filter(p=>decodeWingPart(p.id)!==null).map(p=>unplaceReturn(p,spec));
+  const main=buildWardrobeHardware(spec,mainParts);
+  const wing=buildWardrobeHardware(returnSpec(spec),returned);
+  const qualify=op=>({...op,partId:encodeWingPart(op.partId),run:'return'});
+  const issues=[...main.issues,...wing.issues.map(qualify)];
+  const counts=new Map();
+  for (const {code,quantity} of [...main.items,...wing.items]) counts.set(code,(counts.get(code)||0)+quantity);
+  return {issues,operations:issues.length?[]:[...main.operations,...wing.operations.map(qualify)],
+    edgeOperations:issues.length?[]:[...main.edgeOperations,...wing.edgeOperations.map(qualify)],
+    items:issues.length?[]:Array.from(counts,([code,quantity])=>({code,quantity})),
+    sources:[...new Set([...main.sources,...wing.sources])],manual:[...new Set([...main.manual,...wing.manual])]};
+}
+export function locateWardrobeBay(spec,worldX,worldY,partId) {
+  if (partId?.startsWith('corner-'))return null;
+  const match=typeof partId==='string'&&/^(wing-)?bay-(\d+)-/.exec(partId);
+  if(match){
+    const run=match[1]?'return':'main',index=Number(match[2])-1;
+    if((match[1]?spec.returnWing:spec)?.bays[index])return {run,index};
+  }
+  const returnWing=spec.returnWing, margin=1;
+  let run='main', current=spec, x=worldX;
+  if(![worldX,worldY].every(Number.isFinite))return null;
+  if (returnWing&&worldY<= -cornerClearance+margin&&worldX>=spec.width+cornerClearance-margin&&worldX<=spec.width+cornerClearance+spec.depth+margin) {
+    current=returnWing;run='return';x=-cornerClearance-worldY;
+  } else if (worldY< -margin||worldY>spec.depth+margin) return null;
+  if (!Number.isFinite(x)||x< -margin||x>current.width+margin) return null;
+  const gauge=18, clear=current.width-(current.bays.length+1)*gauge;
+  const total=current.bays.reduce((sum,bay)=>sum+(bay.weight??1),0);
+  let stop=gauge/2;
+  for(const [index,bay] of current.bays.entries()){
+    stop+=gauge+clear*(bay.weight??1)/total;
+    if(x<=stop||index===current.bays.length-1)return {run,index};
+  }
+  return null;
+}

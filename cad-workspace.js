@@ -8,7 +8,7 @@
   const unitNames={1:'in',2:'ft',4:'mm',5:'cm',6:'m'};
   const homeCategories=[
     {id:'sofa',name:{ar:'كنب',en:'Sofas',tr:'Kanepeler',fr:'Canapés',ru:'Диваны'},families:['sofaAssembly'],parts:['seat-deck','front-seat-rail','rear-seat-rail','side-seat-rail','seat-crossmember','back-post','corner-gusset','arm-cheek','arm-cap-strip','sofa-plinth','leg-block','center-support-leg','webbing-rail','spring-clip-rail','seat-foam','arm-foam','back-foam','lumbar-pad','arm-cap','seat-boxing','bolster-end','shell-batting']},
-    {id:'bedroom',name:{ar:'غرف نوم',en:'Bedrooms',tr:'Yatak odaları',fr:'Chambres',ru:'Спальни'},families:[]},
+    {id:'bedroom',name:{ar:'خزائن الملابس',en:'Wardrobes',tr:'Gardıroplar',fr:'Dressings',ru:'Шкафы для одежды'},families:[]},
     {id:'chairs',name:{ar:'كراسي',en:'Chairs',tr:'Sandalyeler',fr:'Chaises',ru:'Стулья'},families:['bergere'],group:'seating'},
     {id:'coffee-table',name:{ar:'طاولات وسط',en:'Coffee tables',tr:'Orta sehpalar',fr:'Tables basses',ru:'Журнальные столики'},families:['coffeeTable','sideTable','nestingSet'],parts:['corner-tabletop','table-apron','trestle-foot','pedestal-web','end-table-leg','table-crossfoot']},
     {id:'dresser',name:{ar:'درسوار',en:'Console tables',tr:'Dresuarlar',fr:'Consoles',ru:'Консоли'},families:['entryConsole','wallMirror'],parts:['console-skirt','drawer-front','drawer-bottom','mirror-crest','face-stile','cabinet-gable']},
@@ -1579,7 +1579,7 @@
         const ticket=++bedroomLoad;
         const current=()=>ticket===bedroomLoad&&alive&&guard()&&category?.id==='bedroom'&&bedroomHost.isConnected;
         try{
-          const {mountBedroomStudio}=await import(new URL('modules/cad/bedroom-studio.mjs?v=537',scriptBase));
+          const {mountBedroomStudio}=await import(new URL('modules/cad/bedroom-studio.mjs?v=538',scriptBase));
           if(!current())return;
           bedroomHost.replaceChildren();
           bedroomStudio=mountBedroomStudio({host:bedroomHost,lang,t,core,
@@ -1590,7 +1590,7 @@
               const capturedSpec=structuredClone(spec);
               trigger.dataset.packing='1';trigger.setAttribute('aria-busy','true');
               try{
-                const {workshopZip,wardrobeFilename}=await import(new URL('modules/cad/bedroom-workshop.mjs?v=537',scriptBase));
+                const {workshopZip,wardrobeFilename}=await import(new URL('modules/cad/bedroom-workshop.mjs?v=538',scriptBase));
                 if(!current()||!trigger.isConnected)return;
                 const bytes=workshopZip(core,parts,capturedSpec,name);
                 const url=URL.createObjectURL(new Blob([bytes],{type:'application/zip'}));
@@ -1644,7 +1644,7 @@
         cancelCategoryFlight?.();
         category=section;originCard=card;resetItem();
         if(category){
-          if(category.id!=='sofa')heroImage.src=source?.currentSrc||source?.src||new URL('assets/cad-home/'+(category.id==='bedroom'?'wardrobe-showroom':category.id)+'.webp',scriptBase).href;
+          if(category.id!=='sofa')heroImage.src=source?.currentSrc||source?.src||new URL('assets/cad-home/'+(category.id==='bedroom'?'wardrobe-cutout':category.id)+'.webp',scriptBase).href;
           page.dataset.cadCategory=category.id;surface.dataset.cadCategoryPage=category.id;
           for(const node of surface.children){
             if(node===page||node.tagName==='DIALOG'||node.hidden)continue;
@@ -6793,7 +6793,7 @@
           const arrow=svg('svg',{viewBox:'0 0 24 24','aria-hidden':'true',fill:'none',stroke:'currentColor','stroke-width':2});
           arrow.append(svg('path',{d:'m9 5 7 7-7 7'}));
           card.type='button';card.dataset.cadCategory=category.id;card.setAttribute('aria-controls',prefix+'-category-page');
-          image.src=new URL('assets/cad-home/'+(category.id==='bedroom'?'wardrobe-showroom':category.id)+'.webp',scriptBase).href;image.alt='';image.decoding='async';
+          image.src=new URL('assets/cad-home/'+(category.id==='bedroom'?'wardrobe-cutout':category.id)+'.webp',scriptBase).href;image.alt='';image.decoding='async';
           art.append(image);caption.append(name,arrow);card.append(art,caption);
           card.addEventListener('click',()=>openHomeCategory(category,card));actions.append(card);
         }
