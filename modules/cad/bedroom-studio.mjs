@@ -339,7 +339,7 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack}){
       if(alive&&session===current)stopRealism(label('fallback'));
     });
     try{
-      const module=await import('./bedroom-realistic.mjs?v=533');
+      const module=await import('./bedroom-realistic.mjs?v=534');
       if(!alive||session!==current)return;
       const renderer=await module.mountRealisticWardrobe(mount,core,lang);
       if(!alive||session!==current){renderer.destroy();return;}

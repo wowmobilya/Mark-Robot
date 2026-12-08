@@ -107,6 +107,8 @@ export function mountRealisticWardrobe(host,core,lang='en'){
     const id=++sequence;
     stopWaiting?.();discard(pending);pending=null;
     if(!current(id))return Promise.resolve();
+    const signature=JSON.stringify(parts);
+    if(loaded?.signature===signature)return Promise.resolve();
     return new Promise((resolve,reject)=>{
       let done=false,drawFrame=0,start;
       function finish(error){
@@ -130,13 +132,13 @@ export function mountRealisticWardrobe(host,core,lang='en'){
           const glb=makeRealisticWardrobeGlb(parts,core,new Map(textures));
           const viewer=host.ownerDocument.createElement('model-viewer');
           viewer.dataset.wardrobeRenderer='';viewer.dataset.state='loading';
-          viewer.style.cssText='display:block;position:absolute;inset:0;width:100%;height:100%;opacity:0;--poster-color:transparent;';
+          viewer.style.cssText='display:block;position:absolute;inset:0;width:100%;height:100%;opacity:0;pointer-events:none;--poster-color:transparent;';
           for(const [k,v] of Object.entries({'camera-controls':'','loading':'eager','interaction-prompt':'none',
             'touch-action':'pan-y','camera-orbit':orbit,'field-of-view':'30deg','min-camera-orbit':'auto 5deg 24%',
             'max-camera-orbit':'auto 175deg 300%','tone-mapping':'aces','alt':labels[Math.max(0,['en','ar','tr','fr','ru'].indexOf(lang))]}))viewer.setAttribute(k,v);
           if(matchMedia('(prefers-reduced-motion: reduce)').matches)viewer.interpolationDecay=0;
           configureLighting(viewer,lighting);
-          const item={viewer,url:URL.createObjectURL(new Blob([glb],{type:'model/gltf-binary'}))};
+          const item={viewer,signature,url:URL.createObjectURL(new Blob([glb],{type:'model/gltf-binary'}))};
           pending=item;viewer.tabIndex=-1;
           viewer.addEventListener('error',()=>{
             if(loaded===item&&!life.signal.aborted){loaded.viewer.dataset.state='error';host.dispatchEvent(new Event('wardrobe-preview-error'));}
@@ -160,7 +162,7 @@ export function mountRealisticWardrobe(host,core,lang='en'){
             drawFrame=requestAnimationFrame(()=>{drawFrame=requestAnimationFrame(()=>{
               if(current(id)&&pending===item&&!done){
                 discard(loaded);loaded=item;pending=null;
-                viewer.style.opacity='1';viewer.tabIndex=0;viewer.dataset.state='ready';
+                viewer.style.opacity='1';viewer.style.pointerEvents='auto';viewer.tabIndex=0;viewer.dataset.state='ready';
               }
               finish();
             });});
