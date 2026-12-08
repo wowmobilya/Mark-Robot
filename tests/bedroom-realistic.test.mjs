@@ -76,7 +76,7 @@ test('the preview room floor and rear wall meet the native cabinet and remain ou
   const read=name=>readFileSync(new URL(name,surface));
   const maps={
     wall:['../../../assets/cad-materials/wardrobe/room-limewash.jpg','white_plaster_02-normal.jpg','white_plaster_02-arm.jpg'].map(read),
-    floor:['../../../assets/cad-materials/wardrobe/room-limed-timber.jpg','wood_floor_deck_nor_gl_1k.jpg','wood_floor_deck_arm_1k.jpg'].map(read)
+    floor:['../../../assets/cad-materials/wardrobe/room-porcelain.jpg'].map(read)
   };
   const spec={...defaultWardrobe(),exteriorFinish:'matte-greige',interiorFinish:'matte-ivory'};
   for(const width of [1200,3600]){
@@ -88,13 +88,21 @@ test('the preview room floor and rear wall meet the native cabinet and remain ou
     assert.ok(!cabinetRoot.children.includes(model.nodes.indexOf(roomRoot)));
     const architecture=model.meshes[roomRoot.mesh].primitives;
     const bounds=material=>model.accessors[architecture.find(p=>model.materials[p.material].name===material).attributes.POSITION];
-    const floor=bounds('Mark room / Oak floor'),plaster=bounds('Mark room / Mineral plaster');
+    const floor=bounds('Mark room / Porcelain floor'),plaster=bounds('Mark room / Mineral plaster');
     const base=model.accessors[model.meshes[parts.findIndex(p=>p.id==='base')].primitives[0].attributes.POSITION];
     const back=model.accessors[model.meshes[parts.findIndex(p=>p.id==='back')].primitives[0].attributes.POSITION];
     assert.equal(base.min[1],floor.min[1]);
     assert.equal(base.min[1],floor.max[1]);
     assert.equal(cabinetRoot.scale[2],-1);
     assert.ok(Math.abs(plaster.max[2]+back.min[2])<.00001,'outer cabinet back meets the room wall');
+    const bed=bounds('Mark room / Suite upholstery'),quilt=bounds('Mark room / Suite duvet');
+    const furnitureArea=room.bounds.obstacles.find(box=>box.maxX<room.bounds.cabinet.minX);
+    assert.ok(furnitureArea,'the walk camera accounts for the upholstered suite');
+    for(const fabric of [bed,quilt]){
+      assert.ok(fabric.min[0]>=furnitureArea.minX&&fabric.max[0]<=furnitureArea.maxX);
+      assert.ok(fabric.min[2]>=furnitureArea.minZ&&fabric.max[2]<=furnitureArea.maxZ);
+    }
+    assert.ok(room.bounds.cabinet.minX-furnitureArea.maxX>=.65,'clear aisle beside the wardrobe');
     assert.deepEqual(parts,original);
     assert.ok(Math.abs(room.bounds.cabinet.height-spec.height/1000)<.00001);
     assert.ok(room.bounds.right-room.bounds.left>width/1000);

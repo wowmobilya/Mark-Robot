@@ -71,10 +71,17 @@ export function mountWardrobeShowroom(host,{lang,models,onDesign,onResume,getDra
     chip.append(glyph(kind),doc.createTextNode(names[index]));chip.onclick=()=>selectFilter(kind);filters.append(chip);
   }
   function asset(path){return new URL('../../assets/cad-home/'+path,import.meta.url).href;}
+  const preloaded=new Set();let warming=false;
+  function warm(url){
+    if(warming||preloaded.size>=5||preloaded.has(url)||doc.defaultView.navigator.connection?.saveData)return;
+    warming=true;preloaded.add(url);
+    const img=new doc.defaultView.Image();img.fetchPriority='low';
+    img.onload=img.onerror=()=>{warming=false;};img.src=url;
+  }
   function product(kind,id,label,spec){
     const card=el('article','cad-wardrobe-product');card.dataset.showroomFamily=kind;card.dataset.showroomId=id;
     const design=el('button','cad-wardrobe-product-open');design.type='button';
-    const photo=el('img','cad-wardrobe-product-photo');photo.alt='';photo.width=520;photo.height=378;photo.decoding='async';photo.loading='lazy';
+    const photo=el('img','cad-wardrobe-product-photo');photo.alt='';photo.draggable=false;photo.width=520;photo.height=378;photo.decoding='async';photo.loading='lazy';
     const caption=el('span','cad-wardrobe-product-caption'),name=el('bdi','cad-wardrobe-product-name',label);name.dir='auto';
     const measure=el('span','cad-wardrobe-product-measure'),size=el('bdi');
     const primary=spec.width/10+(spec.returnWing?'+'+spec.returnWing.width/10:'');
@@ -83,33 +90,41 @@ export function mountWardrobeShowroom(host,{lang,models,onDesign,onResume,getDra
     design.setAttribute('aria-label',copy.edit[index]+' · '+label+' · '+size.textContent);
     design.append(photo,caption);card.append(design);cards.push(card);return {card,design,photo,size};
   }
+  function finishOptions(product,initial){
+    const {card,photo}=product,{showroomFamily,showroomId}=card.dataset;
+    const address=key=>asset('wardrobes/gallery-'+showroomFamily+'-'+showroomId+'-'+key+'.webp');
+    const shades=el('div','cad-wardrobe-product-shades'),label=el('span','cad-wardrobe-product-finish');
+    shades.setAttribute('role','group');shades.setAttribute('aria-label',product.design.getAttribute('aria-label'));
+    function choose(key){
+      if(card.dataset.showroomFinish===key)return;
+      card.dataset.showroomFinish=key;photo.src=address(key);
+      label.textContent=copy.shades[finishes.indexOf(key)][index];
+      for(const option of shades.children)option.setAttribute('aria-pressed',String(option.dataset.showroomSwatch===key));
+    }
+    finishes.forEach((key,k)=>{
+      const b=el('button');b.type='button';b.dataset.showroomSwatch=key;b.setAttribute('aria-label',copy.shades[k][index]);
+      b.title=copy.shades[k][index];b.style.setProperty('--wardrobe-swatch',tones[k]);
+      b.onfocus=()=>{if(b.matches(':focus-visible')&&key!==card.dataset.showroomFinish)warm(address(key));};
+      b.onclick=()=>choose(key);shades.append(b);
+    });
+    card.append(label,shades);choose(initial);return ()=>card.dataset.showroomFinish;
+  }
   const first=['custom','family-200','twin'];
   const order=m=>first.includes(m.id)?first.indexOf(m.id):first.length;
   const ordered=[...models].sort((a,b)=>order(a)-order(b));
   ordered.forEach((m,i)=>{
     const label=m.id==='custom'?copy.starter[index]:(m.name[lang]||m.name.en);
-    const {card,design,photo}=product('mark',m.id,label,m.spec);
+    const item=product('mark',m.id,label,m.spec),{card,design}=item;
     card.dataset.showroomModel=m.id;design.dataset.showroomDesign=m.id;
-    const swatches=el('div','cad-wardrobe-product-shades');swatches.setAttribute('role','group');swatches.setAttribute('aria-label',label);
-    let selected;
-    function pick(id){
-      selected=id;photo.src=asset(m.id==='custom'&&id==='oak'?'wardrobe-gallery-room.webp':'wardrobes/'+m.id+'-'+id+'.webp');
-      for(const b of swatches.children)b.setAttribute('aria-pressed',String(b.dataset.showroomSwatch===id));
-    }
-    finishes.forEach((c,k)=>{
-      const b=el('button');b.type='button';b.dataset.showroomSwatch=c;
-      b.setAttribute('aria-label',copy.shades[k][index]);b.title=copy.shades[k][index];b.style.setProperty('--wardrobe-swatch',tones[k]);b.onclick=()=>pick(c);swatches.append(b);
-    });
-    design.onclick=()=>onDesign(m.id,selected);card.append(swatches);
-    pick(m.id==='custom'?'oak':finishes[i%finishes.length]);
+    const finish=finishOptions(item,m.id==='custom'?'oak':finishes[i%finishes.length]);
+    design.onclick=()=>onDesign(m.id,finish());
   });
   function addStart(kind,id,model,label,base){
     const exteriorFinish=kind==='grid'?'matte-greige':'oak',spec={...base,interiorFinish:'oak',exteriorFinish};
-    const {design,photo,size}=product(kind,id,label,spec);
+    const item=product(kind,id,label,spec),{design,size}=item,finish=finishOptions(item,exteriorFinish);
     design.dataset[{grid:'showroomQuick',straight:'showroomStraight',shape:'showroomShape'}[kind]]=id;
-    photo.src=asset('wardrobes/start-'+kind+'-'+id+'.webp');
     const name=kind==='grid'?label+' · '+size.textContent:label;
-    design.onclick=()=>onDesign(model,exteriorFinish,{spec,name,entryView:kind==='grid'&&id==='twin'?'grid6':undefined});
+    design.onclick=()=>onDesign(model,finish(),{spec:{...spec,exteriorFinish:finish()},name,entryView:kind==='grid'&&id==='twin'?'grid6':undefined});
   }
   for(const {kind,id,model,title,spec} of quickWardrobeModels(models))addStart(kind,id,model,title,spec);
   for(const start of shapeStarts)addStart('shape',start.id,'custom',start.names[index],start.create());
@@ -119,8 +134,16 @@ export function mountWardrobeShowroom(host,{lang,models,onDesign,onResume,getDra
     if(i<2)card.querySelector('img').loading='eager';deck.append(card);
   });
   selectFilter('all');
-  host.append(root);let previous=null;
-  function show(){const draft=getDraft?.();root.hidden=false;resume.hidden=!draft;resume.textContent=copy.resume[index]+(draft?.name?' · '+draft.name:'');previous?.focus({preventScroll:true});}
-  function hide(){previous=root.contains(doc.activeElement)?doc.activeElement:null;root.hidden=true;}
+  host.append(root);let previous=null,scrollTop=0;
+  root.addEventListener('click',event=>{
+    const trigger=event.target.closest('button');if(trigger)previous=trigger;
+  },true);
+  function show(){
+    const draft=getDraft?.();root.hidden=false;resume.hidden=!draft;resume.textContent=copy.resume[index]+(draft?.name?' · '+draft.name:'');
+    root.scrollTop=scrollTop;previous?.focus({preventScroll:true});
+  }
+  function hide(){
+    scrollTop=root.scrollTop;root.hidden=true;
+  }
   show();return {show,hide,destroy:()=>root.remove()};
 }

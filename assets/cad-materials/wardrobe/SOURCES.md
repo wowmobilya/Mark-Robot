@@ -14,3 +14,9 @@ The preview room's 512 px limewash and limed timber colour maps are locally grad
 The window panorama, `room-garden.jpg`, is a resized, colour-graded derivative of [Symmetrical Garden by Greg Zaal](https://polyhaven.com/a/symmetrical_garden), distributed under [CC0 1.0](https://polyhaven.com/license). The local 1536 × 768 JPEG comes from Poly Haven’s tonemapped photographic panorama. It is used on the exterior preview geometry.
 
 The wardrobe gallery oak cover is a local Cycles render of the native 1800 x 2200 x 600 mm studio wardrobe using these finish maps and an original plaster-wall and stone-floor scene.
+
+The five room picker photographs are Cycles renders of the same native wardrobe and room meshes used by the interactive editor. They use the local finish maps, plaster, flooring, and the licensed garden panorama listed above.
+
+The 210 showroom finish photographs are locally rendered in Cycles with the native wardrobe geometry. Within each set of six the studio architecture, product pose and framing are fixed.
+
+The suite porcelain map is a locally desaturated and graded derivative of the bundled travertine scan used for the stone room. Bedroom upholstery, quilts, folded throws, bedside furniture, curtains and architecture are procedurally modelled for Mark CAD.

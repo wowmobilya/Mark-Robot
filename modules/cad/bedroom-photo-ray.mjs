@@ -1,4 +1,4 @@
-import {makeRealisticWardrobeGlb,loadWardrobeTextureSet,wardrobeWoodKeys} from './bedroom-realistic.mjs?v=539';
+import {makeRealisticWardrobeGlb,loadWardrobeTextureSet,wardrobeWoodKeys} from './bedroom-realistic.mjs?v=540';
 
 const studioLight=new URL('../../mark-designer/web/showroom-materials/studio_small_09_1k.hdr',import.meta.url);
 

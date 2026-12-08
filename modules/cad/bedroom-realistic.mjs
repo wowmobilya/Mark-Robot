@@ -3,7 +3,8 @@ import {isRightHinged} from './bedroom-hinge-side.mjs?v=538';
 import {bifoldLeadAngle,bifoldSeamAngle} from './bedroom-bifold.mjs?v=538';
 import {finishes} from '../../cad-materials.mjs?v=536';
 import {packRoomGlb} from '../../mark-designer/web/room-mesh-glb.mjs';
-import {addBedroomRoom,anchorBedroomFrame,bedroomRoomBounds,loadBedroomRoomMaps} from './bedroom-room.mjs?v=539';
+import {addBedroomRoom,anchorBedroomFrame,bedroomRoomBounds,loadBedroomRoomMaps} from './bedroom-room.mjs?v=540';
+import {wardrobeRoomPresetId} from './bedroom-room-presets.mjs?v=540';
 
 const materialRoot=new URL('../../assets/cad-materials/wardrobe/',import.meta.url);
 const studioLight=new URL('../../mark-designer/web/showroom-materials/studio_small_09_1k.hdr',import.meta.url).href;
@@ -320,7 +321,7 @@ export function makeRealisticWardrobeGlb(parts,core,textures,animateDoors=false,
   }
   if(room){
     room.bounds=bedroomRoomBounds(model,parts);
-    addBedroomRoom(model,append,appendMap,room.bounds,room.maps);
+    addBedroomRoom(model,append,appendMap,room.bounds,room.maps,room.preset);
   }
   return packRoomGlb(model,chunks,size);
 }
@@ -387,8 +388,9 @@ function updatePersonPlayback(item,requested){
 
 function configureLighting(viewer,lighting){
   const soft=lighting==='soft';
+  const daylight={walnut:1.05,travertine:.98,sage:1.03,loft:1.09}[viewer.dataset.roomPreset]??1;
   viewer.setAttribute('environment-image',soft?'neutral':studioLight);
-  viewer.setAttribute('exposure',soft?'1.06':'1');
+  viewer.setAttribute('exposure',String((soft?1.06:1)*daylight));
   viewer.setAttribute('shadow-intensity',soft?'.66':'1.05');
   viewer.setAttribute('shadow-softness',soft?'1':'.72');
 }
@@ -396,7 +398,8 @@ function configureLighting(viewer,lighting){
 export function mountRealisticWardrobe(host,core,lang='en'){
   const cache=new Map(),life=new AbortController();
   let lighting='studio',sequence=0,loaded=null,pending=null,stopWaiting=null,request=null;
-  let room=false,roomMaps=null,walking=false,inspectionPose=null,roomView='default';
+  const roomMaps=new Map();
+  let room=false,roomPreset='linen',walking=false,inspectionPose=null,roomView='default';
   let person={enabled:false,playing:false,side:'left',height:1750},latestParts=null;
   const personKey=p=>p.enabled?p.side+'-'+p.height:'off';
   function discard(item){
@@ -414,13 +417,13 @@ export function mountRealisticWardrobe(host,core,lang='en'){
   function update(parts){
     if(life.signal.aborted||!host.isConnected)return Promise.resolve();
     latestParts=parts;
-    const {closed,leaves:states}=wardrobeDoorScene(parts),layout=personKey(person),signature=room+'|'+layout+'|'+JSON.stringify(closed);
+    const {closed,leaves:states}=wardrobeDoorScene(parts),layout=personKey(person),signature=(room?roomPreset:'studio')+'|'+layout+'|'+JSON.stringify(closed);
     if(request?.signature===signature){request.states=states;return request.promise;}
     const id=++sequence;
     stopWaiting?.();stopWaiting=null;discard(pending);pending=null;request=null;
     if(loaded?.signature===signature){updateHinges(loaded,states);return Promise.resolve();}
     loaded?.command?.stop(true);
-    const job={signature,states,room,person:{...person}};request=job;
+    const job={signature,states,room,roomPreset,person:{...person}};request=job;
     job.promise=new Promise((resolve,reject)=>{
       let done=false,drawFrame=0,start;
       function finish(error){
@@ -437,12 +440,12 @@ export function mountRealisticWardrobe(host,core,lang='en'){
           const [,textures,maps]=await Promise.all([
             import('../../mark-designer/web/vendor/model-viewer-4.4.0/model-viewer.min.js'),
             Promise.all(keys.map(async k=>[k,await textureSet(k)])),
-            job.room?(roomMaps??=loadBedroomRoomMaps(life.signal).catch(e=>{roomMaps=null;throw e;})):null
+            job.room?loadBedroomRoomMaps(life.signal,job.roomPreset,roomMaps):null
           ]);
           if(done||!current(id)){finish();return;}
           const component=customElements.get('model-viewer');
           if(!component)throw Error('WARDROBE_RENDER_ENGINE');
-          const architecture=maps?{maps}:null;
+          const architecture=maps?{maps,preset:job.roomPreset}:null;
           let glb=makeRealisticWardrobeGlb(closed,core,new Map(textures),true,architecture);
           let startCommand;
           if(job.person.enabled){
@@ -459,6 +462,7 @@ export function mountRealisticWardrobe(host,core,lang='en'){
             'touch-action':'none','camera-orbit':orbit,'field-of-view':'30deg','min-camera-orbit':'auto 5deg 24%',
             'max-camera-orbit':'auto 175deg 300%','tone-mapping':'aces','alt':labels[Math.max(0,['en','ar','tr','fr','ru'].indexOf(lang))]}))viewer.setAttribute(k,v);
           if(reducedDoorMotion(viewer))viewer.interpolationDecay=0;
+          if(architecture)viewer.dataset.roomPreset=job.roomPreset;
           configureLighting(viewer,lighting);
           viewer.dataset.doorMotion='idle';
           viewer.dataset.person=job.person.enabled?job.person.side:'off';viewer.dataset.personPlaying='false';viewer.dataset.personDoorAction='idle';
@@ -544,8 +548,14 @@ export function mountRealisticWardrobe(host,core,lang='en'){
     const {theta,phi,radius}=v.getCameraOrbit(),{x,y,z}=v.getCameraTarget();
     return {theta,phi,radius,target:[x,y,z],fov:v.getFieldOfView()};
   }
+  function viewportAspect(viewer){
+    // The renderer sizes its canvas from ResizeObserver.contentRect. Keeping
+    // subpixel dimensions prevents cumulative zoom drift after room switches.
+    const {width,height}=viewer.getBoundingClientRect();
+    return Math.max(.01,width/Math.max(1,height));
+  }
   function setVerticalFov(viewer,degrees){
-    const aspect=Math.max(.01,viewer.clientWidth/Math.max(1,viewer.clientHeight));
+    const aspect=viewportAspect(viewer);
     const correction=Math.max(1,viewer.getIdealAspect()/aspect);
     viewer.fieldOfView=2*Math.atan(Math.tan(degrees*Math.PI/360)/correction)*180/Math.PI+'deg';
   }
@@ -589,7 +599,7 @@ export function mountRealisticWardrobe(host,core,lang='en'){
     const raised=roomView==='grid6'&&!b.corner;
     theta??=radians(raised?213:b.corner?207:164);phi??=radians(raised?62:83);
     const c=b.cabinet,extra=p.enabled?.78:0,mid=(c.minX+c.maxX)/2+(p.enabled?(p.side==='right'?-1:1)*extra*.5:0);
-    const height=Math.max(c.height,p.enabled?p.height/1000:0),aspect=Math.max(.35,v.clientWidth/Math.max(1,v.clientHeight));
+    const height=Math.max(c.height,p.enabled?p.height/1000:0),aspect=Math.max(.35,viewportAspect(v));
     const radius=inspectionRadius(b,height*.51);
     const halfSize=Math.max(height*.59,(c.maxX-c.minX+extra)*.62/aspect);
     let halfAngle=halfSize/Math.max(.1,radius+.90*c.minZ);
@@ -618,6 +628,12 @@ export function mountRealisticWardrobe(host,core,lang='en'){
     if(next===room)return request?.promise??Promise.resolve();
     room=next;if(!room){walking=false;inspectionPose=null;}
     return latestParts?update(latestParts):Promise.resolve();
+  }
+  function setRoomPreset(value){
+    const next=wardrobeRoomPresetId(value);
+    if(next===roomPreset)return request?.promise??Promise.resolve();
+    roomPreset=next;
+    return room&&latestParts?update(latestParts):Promise.resolve();
   }
   function setRoomViewPreset(preset){
     roomView=preset==='grid6'?'grid6':'default';
@@ -662,8 +678,8 @@ export function mountRealisticWardrobe(host,core,lang='en'){
     const {theta,phi,radius}=v.getCameraOrbit();
     v.cameraOrbit=theta+'rad '+phi+'rad '+radius/factor+'m';
   }
-  return {update,setPerson,openWithPerson,settlePersonDoor:()=>loaded?.command?.stop(true),setLighting,setRoom,setRoomViewPreset,setWalkMode,fit,resetCamera:fit,turnCamera,zoom,pickCabinet,getRoomBounds:()=>loaded?.bounds||null,destroy(){
+  return {update,setPerson,openWithPerson,settlePersonDoor:()=>loaded?.command?.stop(true),setLighting,setRoom,setRoomPreset,setRoomViewPreset,setWalkMode,fit,resetCamera:fit,turnCamera,zoom,pickCabinet,getRoomBounds:()=>loaded?.bounds||null,destroy(){
     life.abort();sequence++;stopWaiting?.();stopWaiting=null;
-    discard(pending);discard(loaded);pending=loaded=request=null;roomMaps=inspectionPose=latestParts=null;cache.clear();
+    discard(pending);discard(loaded);pending=loaded=request=null;inspectionPose=latestParts=null;roomMaps.clear();cache.clear();
   }};
 }

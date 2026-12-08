@@ -1,4 +1,10 @@
-const width=1440, height=1200;
+const roomCopy={
+  en:['Save room photo · 4K','Open the 3D room view and wait for it to load.','Room photo downloaded · 3840 × 2160'],
+  ar:['تنزيل صورة الغرفة · 4K','افتح عرض الغرفة ثلاثي الأبعاد وانتظر ظهور الخزانة.','تم تنزيل صورة الغرفة · 3840 × 2160'],
+  tr:['Oda fotoğrafını indir · 4K','3B oda görünümünü açın ve yüklenmesini bekleyin.','Oda fotoğrafı indirildi · 3840 × 2160'],
+  fr:['Télécharger la vue de la pièce · 4K','Ouvrez la vue 3D de la pièce et attendez son chargement.','Photo de la pièce téléchargée · 3840 × 2160'],
+  ru:['Сохранить фото комнаты · 4K','Откройте 3D-вид комнаты и дождитесь загрузки.','Фото комнаты сохранено · 3840 × 2160']
+};
 const light=new URL('../../mark-designer/web/showroom-materials/studio_small_09_1k.hdr',import.meta.url);
 const copy={
   en:['Save studio photo','Rendering your design…','Studio photo downloaded · 1440 × 1200','The design changed. Take a new photo.','Could not render the photo. Try again.'],
@@ -20,17 +26,23 @@ function encode(canvas) {
   return new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(Error('PHOTO_ENCODE')),'image/png'));
 }
 
-async function studioImage(parts,core,doc,signal) {
+async function studioImage(parts,core,doc,signal,roomPhoto) {
+  const width=roomPhoto?3840:1440,height=roomPhoto?2160:1200;
   const [,render]=await whileActive(Promise.all([
     import('../../mark-designer/web/vendor/model-viewer-4.4.0/model-viewer.min.js'),
-    import('./bedroom-realistic.mjs?v=539')
+    import('./bedroom-realistic.mjs?v=540')
   ]),signal);
   const maps=await Promise.all(render.wardrobeWoodKeys(parts).map(async key=>[key,await render.loadWardrobeTextureSet(key,signal)]));
   const hdr=await fetch(light,{signal,mode:'same-origin',redirect:'error',cache:'force-cache'});
   if(!hdr.ok)throw Error('PHOTO_LIGHT');
   await hdr.arrayBuffer();
   signal.throwIfAborted();
-  const glb=render.makeRealisticWardrobeGlb(parts,core,new Map(maps),false);
+  let architecture=null;
+  if(roomPhoto){
+    const {loadBedroomRoomMaps}=await import('./bedroom-room.mjs?v=540');
+    architecture={maps:await loadBedroomRoomMaps(signal,roomPhoto.key),preset:roomPhoto.key};
+  }
+  const glb=render.makeRealisticWardrobeGlb(parts,core,new Map(maps),false,architecture);
   const model=doc.createElement('model-viewer');
   const src=URL.createObjectURL(new Blob([glb],{type:'model/gltf-binary'}));
   try{
@@ -48,12 +60,22 @@ async function studioImage(parts,core,doc,signal) {
       'camera-orbit':(parts.some(p=>p.wardrobeRun==='return')?'207':'158')+'deg 82deg auto',
       'field-of-view':'27deg','tone-mapping':'aces',exposure:'1.04','shadow-intensity':'1.05','shadow-softness':'.83'
     }))model.setAttribute(name,value);
+    if(roomPhoto){
+      for(const [key,value] of Object.entries(roomPhoto.lighting))if(value!==null)model.setAttribute(key,value);
+      model.minCameraOrbit='auto 0deg 0.01m';model.maxCameraOrbit='auto 180deg 100m';
+      model.minFieldOfView='2deg';model.maxFieldOfView='170deg';
+      model.cameraOrbit=roomPhoto.orbit;model.cameraTarget=roomPhoto.target;
+    }
     const ready=new Promise((resolve,reject)=>{
       model.addEventListener('load',resolve,{once:true,signal});
       model.addEventListener('error',()=>reject(Error('PHOTO_RENDER')),{once:true,signal});
     });
     doc.body.append(model);model.src=src;
     await whileActive(ready,signal);
+    if(roomPhoto){
+      const correction=Math.max(1,model.getIdealAspect()/(width/height));
+      model.fieldOfView=2*Math.atan(Math.tan(roomPhoto.fov*Math.PI/360)/correction)*180/Math.PI+'deg';
+    }
     model.jumpCameraToGoal();
     let scale=1;
     for(let pass=0;pass<2;pass++){
@@ -89,45 +111,56 @@ const rayCopy={
   fr:['Photo studio par lancer de rayons · 960 × 800','Préparation de l’éclairage…','Rendu de la photo studio','Annuler le rendu','Rendu annulé.','Photo studio téléchargée · 960 × 800'],
   ru:['Студийное фото с трассировкой · 960 × 800','Подготовка студийного света…','Визуализация фото','Отменить рендеринг','Рендеринг отменён.','Студийное фото скачано · 960 × 800']
 };
-export function mountWardrobePhoto(host,{lang,getParts,getCore,getName}) {
+export function mountWardrobePhoto(host,{lang,getParts,getCore,getName,getRoomView,getRoomPreset}) {
   const doc=host.ownerDocument,labels=copy[lang]||copy.en,ray=rayCopy[lang]||rayCopy.en;
   function makeButton(text){const el=doc.createElement('button');el.type='button';el.className='cad-button';el.textContent=text;return el;}
+  const roomLabels=roomCopy[lang]||roomCopy.en,roomButton=makeButton(roomLabels[0]);
+  roomButton.dataset.wardrobeRoomPhoto='';
   const button=makeButton(labels[0]),traced=makeButton(ray[0]),cancel=makeButton(ray[3]),status=doc.createElement('p');
   button.dataset.wardrobePhoto='';traced.dataset.wardrobePhotoRays='';cancel.dataset.wardrobePhotoCancel='';cancel.hidden=true;
   status.className='cad-status';status.setAttribute('role','status');status.hidden=true;
-  host.append(button,traced,cancel,status);
+  host.append(roomButton,button,traced,cancel,status);
   let active=null,disposed=false;
-  async function capture(highQuality){
+  async function capture(mode){
+    const highQuality=mode==='ray',isRoom=mode==='room';
     if(active||disposed)return;
+    let roomPhoto=null;
+    if(isRoom){
+      const view=getRoomView?.();
+      if(!view){status.hidden=false;status.textContent=roomLabels[1];return;}
+      const {theta,phi,radius}=view.getCameraOrbit(),{x,y,z}=view.getCameraTarget();
+      const lighting=Object.fromEntries(['tone-mapping','environment-image','exposure','shadow-intensity','shadow-softness'].map(key=>[key,view.getAttribute(key)]));
+      roomPhoto={key:getRoomPreset(),orbit:theta+'rad '+phi+'rad '+radius+'m',target:[x,y,z].map(v=>v+'m').join(' '),fov:view.getFieldOfView(),lighting};
+    }
     const job=new AbortController();active=job;
-    const timeout=setTimeout(()=>job.abort(Error('PHOTO_TIMEOUT')),highQuality?120000:45000);
-    const current=highQuality?traced:button;
-    button.disabled=traced.disabled=true;cancel.hidden=!highQuality;current.setAttribute('aria-busy','true');status.hidden=false;status.textContent=highQuality?ray[1]:labels[1];
+    const timeout=setTimeout(()=>job.abort(Error('PHOTO_TIMEOUT')),highQuality||isRoom?120000:45000);
+    const current=isRoom?roomButton:highQuality?traced:button;
+    roomButton.disabled=button.disabled=traced.disabled=true;cancel.hidden=!(highQuality||isRoom);current.setAttribute('aria-busy','true');status.hidden=false;status.textContent=highQuality?ray[1]:labels[1];
     try{
       const parts=getParts(),name=getName?.()||'Wardrobe',snapshot=JSON.stringify(parts);
       if(!parts?.length)throw Error('PHOTO_EMPTY');
       let blob;
       if(highQuality){
-        const {renderStudioRays}=await import('./bedroom-photo-ray.mjs?v=539');job.signal.throwIfAborted();
+        const {renderStudioRays}=await import('./bedroom-photo-ray.mjs?v=540');job.signal.throwIfAborted();
         let last=-1;
         blob=await renderStudioRays(JSON.parse(snapshot),getCore(),doc,job.signal,value=>{
           const step=Math.floor(value/10)*10;if(step!==last){status.textContent=ray[2]+' · '+step+'%';last=step;}
         });
-      }else blob=await studioImage(JSON.parse(snapshot),getCore(),doc,job.signal);
+      }else blob=await studioImage(JSON.parse(snapshot),getCore(),doc,job.signal,roomPhoto);
       const {wardrobeFilename}=await import('./bedroom-design-file.mjs?v=538');
       job.signal.throwIfAborted();
       if(disposed||!host.isConnected)return;
-      if(JSON.stringify(getParts())!==snapshot||(getName?.()||'Wardrobe')!==name){status.textContent=labels[3];return;}
+      if((isRoom&&getRoomPreset()!==roomPhoto.key)||JSON.stringify(getParts())!==snapshot||(getName?.()||'Wardrobe')!==name){status.textContent=labels[3];return;}
       const link=doc.createElement('a'),url=URL.createObjectURL(blob);
-      link.href=url;link.download=wardrobeFilename(name)+(highQuality?'-studio-ray.png':'-studio.png');host.append(link);
+      link.href=url;link.download=wardrobeFilename(name)+(isRoom?'-room-'+roomPhoto.key+'-4k.png':highQuality?'-studio-ray.png':'-studio.png');host.append(link);
       try{link.click();}finally{link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);}
-      status.textContent=highQuality?ray[5]:labels[2];
+      status.textContent=isRoom?roomLabels[2]:highQuality?ray[5]:labels[2];
     }catch{if(!disposed&&host.isConnected)status.textContent=job.signal.reason?.message==='PHOTO_CANCEL'?ray[4]:labels[4];}
     finally{
       clearTimeout(timeout);active=null;
-      if(!disposed){button.disabled=traced.disabled=false;cancel.hidden=true;current.removeAttribute('aria-busy');}
+      if(!disposed){roomButton.disabled=button.disabled=traced.disabled=false;cancel.hidden=true;current.removeAttribute('aria-busy');}
     }
   }
-  button.onclick=()=>capture(false);traced.onclick=()=>capture(true);cancel.onclick=()=>active?.abort(Error('PHOTO_CANCEL'));
-  return {dispose(){disposed=true;active?.abort();for(const el of [button,traced,cancel,status]){el.onclick=null;el.remove();}}};
+  roomButton.onclick=()=>capture('room');button.onclick=()=>capture('studio');traced.onclick=()=>capture('ray');cancel.onclick=()=>active?.abort(Error('PHOTO_CANCEL'));
+  return {dispose(){disposed=true;active?.abort();for(const el of [roomButton,button,traced,cancel,status]){el.onclick=null;el.remove();}}};
 }
