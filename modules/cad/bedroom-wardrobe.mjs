@@ -1,11 +1,11 @@
-import {buildWardrobeHardware,validWardrobeSelection,fitsWardrobeRunner} from './bedroom-hardware.mjs?v=535';
+import {buildWardrobeHardware,validWardrobeSelection,fitsWardrobeRunner} from './bedroom-hardware.mjs?v=536';
 /* Native Mark CAD solids, in millimetres. X spans the front, +Y points
    towards the back panel and +Z points up. Dimensions are the outside envelope. */
 export const wardrobeLimits = Object.freeze({
   width:[350,4800], height:[600,3000], depth:[280,1000],
   bays:[1,6], shelves:[0,8], drawers:[0,4], doors:[0,2], weight:[0.5,2]
 });
-export const wardrobeFinishes = Object.freeze(['plywood','oak','turkish-walnut','american-walnut','matte-greige','matte-ivory','matte-graphite']);
+export const wardrobeFinishes = Object.freeze(['plywood','oak','turkish-walnut','american-walnut','matte-greige','matte-ivory','matte-graphite','matte-sage','matte-rose']);
 
 export function defaultWardrobe() {
   return {width:1800,height:2200,depth:600,back:true,interiorFinish:'plywood',exteriorFinish:'matte-greige',
@@ -40,6 +40,9 @@ const names={
     'matte-greige':["Warm greige", "غريج دافئ", "Sıcak grej", "Grège chaud", "Тёплый серо-бежевый"],
     'matte-ivory':["Ivory", "عاجي", "Fildişi", "Ivoire", "Слоновая кость"],
     'matte-graphite':["Graphite", "غرافيت", "Grafit", "Graphite", "Графит"],
+    'matte-rose':["Dusty rose", "وردي مطفي", "Pudra", "Rose poudré", "Пыльная роза"],
+    'matte-sage':["Sage", "أخضر مريمي", "Adaçayı", "Sauge", "Шалфей"],
+    'brushed-aluminium':["Aluminium front (purchased)", "واجهة ألمنيوم جاهزة", "Hazır alüminyum kapak", "Façade aluminium achetée", "Покупной алюминиевый фасад"],
   metal:['Aluminium','ألمنيوم','Alüminyum','Aluminium','Алюминий']
 };
 function invalid(code) {
@@ -54,10 +57,11 @@ function inRange(key,value,integer=false) {
 
 export function buildWardrobe(spec,lang='en') {
   if(!spec||!['width','depth','height'].every(key=>inRange(key,spec[key]))||
-    typeof spec.back!=='boolean'||!Array.isArray(spec.bays)||!inRange('bays',spec.bays.length,true)||
+    (spec.led!==undefined&&typeof spec.led!=='boolean')||typeof spec.back!=='boolean'||!Array.isArray(spec.bays)||!inRange('bays',spec.bays.length,true)||
     ![spec.interiorFinish,spec.exteriorFinish].every(f=>wardrobeFinishes.includes(f)))invalid('size');
   for(const bay of spec.bays){
     if(!bay||!['shelves','drawers','doors'].every(key=>inRange(key,bay[key],true))||
+      (bay.leafMaterials!==undefined&&(!Array.isArray(bay.leafMaterials)||bay.leafMaterials.length>2||!bay.leafMaterials.every(k=>k==='aluminium'||k==='wood')))||
       typeof bay.rail!=='boolean'||!validWardrobeSelection(bay.hardware)||!inRange('weight',bay.weight===undefined?1:bay.weight))invalid('size');
   }
 
@@ -84,6 +88,7 @@ export function buildWardrobe(spec,lang='en') {
   const insideHeight=height-2*gauge;
   panel('base',label('base'),width,bodyDepth,gauge,[0,faceY,0],flat,exteriorFinish);
   panel('top',label('top'),width,bodyDepth,gauge,[0,faceY,height-gauge],flat,exteriorFinish);
+  if(spec.led)parts.at(-1).previewLed=true;
   if(back)panel('back',label('back'),width,height,backGauge,[0,depth,0],across,interiorFinish);
 
   const weightSum=bays.reduce((sum,b)=>sum+(b.weight??1),0);
@@ -137,8 +142,10 @@ export function buildWardrobe(spec,lang='en') {
       const right=last?width-reveal:x+clear+gauge/2-reveal/2;
       const leaf=(right-left-(bay.doors-1)*reveal)/bay.doors;
       for(let i=0;i<bay.doors;i++){
+        const metal=bay.leafMaterials?.[i]==='aluminium';
         panel(bayId+'door-'+(i+1),bayName+label('door')+' '+(i+1),leaf,height-2*reveal,gauge,
-          [left+i*(leaf+reveal),gauge,reveal],across,exteriorFinish);
+          [left+i*(leaf+reveal),gauge,reveal],across,metal?'brushed-aluminium':exteriorFinish);
+        if(metal)parts.at(-1).fabrication=false;
       }
     }
     edge=x+clear;

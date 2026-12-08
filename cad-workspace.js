@@ -163,7 +163,7 @@
     let surface,board,inspector,takeoff,partList,status,toolsRow,traceActions,recipeBox,projectInput,info,docState,files,unitBox,homeWidth=1,viewHost,viewSwitch;
     let previewShare=54,modelFocus=false,finishCatalog,finishRequest;
     function loadDrawingFinishes(){
-      if(!finishRequest)finishRequest=import(new URL('cad-materials.mjs?v=535',scriptBase))
+      if(!finishRequest)finishRequest=import(new URL('cad-materials.mjs?v=536',scriptBase))
         .then(module=>{finishCatalog=module.finishes;if(alive&&currentView===2)paint();}).catch(()=>{});
     }
     let currentView=2,viewSequence=0,planeDraftActive=false,solidCamera=null,parkedPreview=null;
@@ -1170,7 +1170,7 @@
         const w=Number(width.input.value),h=Number(height.input.value),gap=Number(kerf.input.value),edge=Number(margin.input.value);
         if(![w,h,gap,edge].every(Number.isFinite)||w<=0||h<=0||gap<0||edge<0){notice.textContent=t('sheetError');return;}
         try{
-          const module=await import(new URL('cad-sheet-layout.mjs?v=535',scriptBase).href);
+          const module=await import(new URL('cad-sheet-layout.mjs?v=536',scriptBase).href);
           if(owner!==epoch||version!==revision||!guard()||!dialog.open)return;
           if(!planner){planner=module;refreshStock();}
           if(request!==planRequest)return;
@@ -1257,7 +1257,7 @@
                 if(pack.disabled||request!==planRequest||revision!==version||!guard())return;
                 pack.disabled=true;
                 try{
-                  const {drillSheetPack}=await import(new URL('modules/cad/bedroom-drill-pack.mjs?v=535',scriptBase));
+                  const {drillSheetPack}=await import(new URL('modules/cad/bedroom-drill-pack.mjs?v=536',scriptBase));
                   if(!dialog.open||!pack.isConnected||request!==planRequest||revision!==version||!guard())return;
                   const bytes=drillSheetPack(sheet,w,h,core,index+1);
                   const url=URL.createObjectURL(new Blob([bytes],{type:'application/zip'})),a=el('a');
@@ -1579,7 +1579,7 @@
         const ticket=++bedroomLoad;
         const current=()=>ticket===bedroomLoad&&alive&&guard()&&category?.id==='bedroom'&&bedroomHost.isConnected;
         try{
-          const {mountBedroomStudio}=await import(new URL('modules/cad/bedroom-studio.mjs?v=535',scriptBase));
+          const {mountBedroomStudio}=await import(new URL('modules/cad/bedroom-studio.mjs?v=536',scriptBase));
           if(!current())return;
           bedroomHost.replaceChildren();
           bedroomStudio=mountBedroomStudio({host:bedroomHost,lang,t,core,
@@ -1590,7 +1590,7 @@
               const capturedSpec=structuredClone(spec);
               trigger.dataset.packing='1';trigger.setAttribute('aria-busy','true');
               try{
-                const {workshopZip}=await import(new URL('modules/cad/bedroom-workshop.mjs?v=535',scriptBase));
+                const {workshopZip}=await import(new URL('modules/cad/bedroom-workshop.mjs?v=536',scriptBase));
                 if(!current()||!trigger.isConnected)return;
                 const bytes=workshopZip(core,parts,capturedSpec,name);
                 const url=URL.createObjectURL(new Blob([bytes],{type:'application/zip'}));
@@ -4899,7 +4899,7 @@
         if(!geometry){
           try{
             [geometry,library,mirrorShader]=await Promise.all([import(new URL('cad-face-sketch.mjs?v=350',scriptBase)),
-              initial===5||pieces.some(piece=>piece.source.finish)?import(new URL('cad-materials.mjs?v=535',scriptBase)):null,
+              initial===5||pieces.some(piece=>piece.source.finish)?import(new URL('cad-materials.mjs?v=536',scriptBase)):null,
               pieces.some(piece=>piece.mirror)?import(new URL('cad-seating-preview.mjs?v=524',scriptBase)):null]);
           }
           catch{if(panel.isConnected&&sequence===viewSequence){note.textContent=t('previewUnavailable');}return;}

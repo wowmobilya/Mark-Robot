@@ -790,6 +790,9 @@
     'material_matte-greige':["Warm greige", "غريج دافئ", "Sıcak grej", "Grège chaud", "Тёплый серо-бежевый"],
     'material_matte-ivory':["Ivory", "عاجي", "Fildişi", "Ivoire", "Слоновая кость"],
     'material_matte-graphite':["Graphite", "غرافيت", "Grafit", "Graphite", "Графит"],
+    'material_matte-rose':["Dusty rose", "وردي مطفي", "Pudra", "Rose poudré", "Пыльная роза"],
+    'material_matte-sage':["Sage", "أخضر مريمي", "Adaçayı", "Sauge", "Шалфей"],
+    'material_brushed-aluminium':["Aluminium front (purchased)", "واجهة ألمنيوم جاهزة", "Hazır alüminyum kapak", "Façade aluminium achetée", "Покупной алюминиевый фасад"],
     ready:['Drawing','الرسم','Çizim','Dessin','Чертёж']
   };
   const out={};['en','ar','tr','fr','ru'].forEach((lang,i)=>{out[lang]=Object.freeze(Object.fromEntries(Object.entries(rows).map(([k,v])=>[k,v[i]])));});

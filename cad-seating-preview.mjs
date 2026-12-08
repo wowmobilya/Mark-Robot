@@ -5,6 +5,9 @@ const tones={
   'matte-greige':['#b4a6a1','#918580'],
   'matte-ivory':['#e5e0d6','#bcb6ae'],
   'matte-graphite':['#44454a','#343539'],
+  'matte-rose':['#d5c2bf','#ad9996'],
+  'matte-sage':['#becac5','#94a29c'],
+  'brushed-aluminium':['#abb1b6','#878d92'],
   oak:['#bd9665','#966e46'],plywood:['#dcc390','#bd9d65'],
   'american-walnut':['#926c58','#745240'],'turkish-walnut':['#a27b57','#805d42'],
   webbing:[webbingColor,'#344b42'],foam:['#dfdfb0','#b0ba85'],upholstery:['#a8c5c4','#799e9e']

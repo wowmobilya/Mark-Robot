@@ -1,4 +1,4 @@
-import {defaultWardrobe} from './bedroom-wardrobe.mjs?v=535';
+import {defaultWardrobe} from './bedroom-wardrobe.mjs?v=536';
 
 // Outside dimensions in millimetres. Each starting model is a normal editable design.
 function model(id,names,width,height,depth,finish,bays){

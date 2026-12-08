@@ -8,7 +8,7 @@
   'use strict';
   const limits = Object.freeze({parts:256,vertices:128,totalVertices:8192,bytes:2000000,coordinate:1000000});
   const format = 'mark-furniture-cad';
-  const finishes = new Set(['matte-greige','matte-ivory','matte-graphite','oak','walnut','stone','travertine','american-walnut','turkish-walnut','veined-veneer','striped-veneer','marble-veneer','plywood','foam','mirror','webbing','custom']);
+  const finishes = new Set(['matte-sage','matte-rose','brushed-aluminium','matte-greige','matte-ivory','matte-graphite','oak','walnut','stone','travertine','american-walnut','turkish-walnut','veined-veneer','striped-veneer','marble-veneer','plywood','foam','mirror','webbing','custom']);
   const mirrorGlassLabels=new Set(['consoleMirror','Mirror glass','زجاج المرآة','Ayna camı','Verre miroir','Зеркальное стекло']);
   function isMirrorGlass(part){
     return part.finish==='mirror'||(part.finish===undefined&&part.fabrication===false&&part.thickness===4&&

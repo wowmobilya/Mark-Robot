@@ -1,6 +1,6 @@
 import {zipSync,strToU8} from '../../vendor/fflate/0.8.4/browser.mjs';
-import {buildWardrobeHardware} from './bedroom-hardware.mjs?v=535';
-import {serializeWardrobeDesign} from './bedroom-design-file.mjs?v=535';
+import {buildWardrobeHardware} from './bedroom-hardware.mjs?v=536';
+import {serializeWardrobeDesign} from './bedroom-design-file.mjs?v=536';
 
 export function workshopZip(core,parts,spec,name){
   const project=core.exportProject({...core.emptyProject(name),parts});
@@ -15,6 +15,13 @@ export function workshopZip(core,parts,spec,name){
     'Wardrobe.markwardrobe.json':strToU8(serializeWardrobeDesign(spec)),
     'Parts.csv':strToU8('\uFEFF'+csv)
   };
+  const purchased=parts.filter(part=>part.finish==='brushed-aluminium').map(part=>({
+    partId:part.id,item:'aluminium-front',quantity:part.quantity,
+    nominalWidthMm:part.width,nominalHeightMm:part.height,sheetCut:false
+  }));
+  if(spec.led)purchased.push({item:'warm-led-strip',quantity:1,location:'under-top-front',
+    installation:'Confirm strip length, power supply, wiring and mounting with the supplier.'});
+  if(purchased.length)files['Purchased-accessories.json']=strToU8(JSON.stringify(purchased,null,2));
   const plan=buildWardrobeHardware(spec,parts);
   if(plan.issues.length)throw Error('badGeometry');
   if(plan.items.length){

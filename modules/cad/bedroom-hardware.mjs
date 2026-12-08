@@ -80,6 +80,7 @@ export function buildWardrobeHardware(spec,parts){
     const shelves=parts.filter(part=>part.id.startsWith(prefix+'shelf-'));
     for(let leaf=0;leaf<bay.doors;leaf++){
       const door=byId.get(prefix+'door-'+(leaf+1)),side=byId.get('upright-'+(n+leaf));
+      if(door.fabrication===false){problem('metalDoor',n,door.id);continue;}
       const count=hingeCount(door);
       if(!count){problem('hingeSize',n,door.id);continue;}
       const outer=leaf===0?i===0:n===spec.bays.length;

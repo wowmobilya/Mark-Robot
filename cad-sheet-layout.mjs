@@ -8,7 +8,7 @@ function normalizeMaterial(material){
 export function isWoodStock(part){
   const material=normalizeMaterial(part.material);
   if(part.fabrication===false||part.finish==='foam'||/foam|fabric|upholster|sunger|kumas|mousse|tissu|поролон|ткан|обивк|اسفنج|قماش|تنجيد/.test(material))return false;
-  if(['matte-ivory','matte-greige','matte-graphite','oak','walnut','plywood','american-walnut','turkish-walnut','veined-veneer','striped-veneer','marble-veneer'].includes(part.finish))return true;
+  if(['matte-sage','matte-rose','matte-ivory','matte-greige','matte-graphite','oak','walnut','plywood','american-walnut','turkish-walnut','veined-veneer','striped-veneer','marble-veneer'].includes(part.finish))return true;
   return /mdf|мдф|ام\s*دي\s*اف|خشب|كونتر|قشر|plywood|wood|timber|oak|walnut|veneer|birch|boardstock|contreplaque|bois|chene|noyer|placage|kontrplak|ahsap|ceviz|mese|sunta|фанер|древес|дерев|шпон|орех|дуб/.test(material);
 }
 function plainMdf(part){

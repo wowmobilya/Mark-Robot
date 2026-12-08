@@ -79,3 +79,21 @@ test('existing designs retain their original dimensions; unsupported profiles an
     spec.bays[0].hardware=bad;assert.throws(()=>buildWardrobe(spec),RangeError);
   }
 });
+
+test('purchased leaf and LED choices persist, and timber cup drills cannot be exported on metal',()=>{
+  const spec=defaultWardrobe();
+  spec.led=true;spec.bays[0].doors=2;
+  spec.bays[0].leafMaterials=['wood','aluminium'];
+  spec.exteriorFinish='matte-sage';spec.interiorFinish='matte-rose';
+  const restored=parseWardrobeDesign(serializeWardrobeDesign(spec));
+  assert.deepEqual(restored.bays[0].leafMaterials,['wood','aluminium']);
+  assert.equal(restored.led,true);
+  const parts=buildWardrobe(restored);
+  assert.equal(parts.find(p=>p.id==='top').previewLed,true);
+  const right=parts.find(p=>p.id==='bay-1-door-2');
+  assert.equal(right.fabrication,false);assert.equal(right.finish,'brushed-aluminium');
+  restored.bays[0].hardware={hinge};
+  const plan=buildWardrobeHardware(restored,buildWardrobe(restored));
+  assert.ok(plan.issues.some(i=>i.code==='metalDoor'&&i.partId===right.id));
+  assert.ok(!plan.operations.some(i=>i.partId===right.id));
+});

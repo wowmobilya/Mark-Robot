@@ -1,15 +1,23 @@
-import {drawWardrobeElevation,drawWardrobeDimensions} from './bedroom-viewport.mjs?v=535';
-import {buildWardrobeHardware} from './bedroom-hardware.mjs?v=535';
-import {buildWardrobe, defaultWardrobe, wardrobeLimits, wardrobeFinishes} from './bedroom-wardrobe.mjs?v=535';
-import {inspectBay,wardrobeModels} from './bedroom-models.mjs?v=535';
-import {mountWardrobeFiles} from './bedroom-design-file.mjs?v=535';
+import {mountWardrobePalettes} from './bedroom-palettes.mjs?v=536';
+import {drawWardrobeElevation,drawWardrobeDimensions} from './bedroom-viewport.mjs?v=536';
+import {buildWardrobeHardware} from './bedroom-hardware.mjs?v=536';
+import {buildWardrobe, defaultWardrobe, wardrobeLimits, wardrobeFinishes} from './bedroom-wardrobe.mjs?v=536';
+import {inspectBay,wardrobeModels} from './bedroom-models.mjs?v=536';
+import {mountWardrobeFiles} from './bedroom-design-file.mjs?v=536';
 import {rigidTransform} from '../../cad-face-sketch.mjs?v=350';
-import {createSeatingPreview,drawFurnitureThumbnail} from '../../cad-seating-preview.mjs?v=535';
+import {createSeatingPreview,drawFurnitureThumbnail} from '../../cad-seating-preview.mjs?v=536';
 
 const captions = {
   title: ['Wardrobe designer','مصمّم خزائن الملابس','Gardırop tasarımcısı','Créateur de dressing','Конструктор шкафов'],
   dimensionsTool: ['Show dimensions','عرض المقاسات','Ölçüleri göster','Afficher les cotes','Показать размеры'],
   units: ['Display unit','وحدة القياس','Ölçü birimi','Unité','Единица измерения'],
+  leafLeft:['Left leaf','الضلفة اليسرى','Sol kapak','Vantail gauche','Левая створка'],
+  leafRight:['Right leaf','الضلفة اليمنى','Sağ kapak','Vantail droit','Правая створка'],
+  singleLeaf:['Door material','خامة الباب','Kapak malzemesi','Matériau de porte','Материал двери'],
+  wood:['Wood','خشب','Ahşap','Bois','Дерево'],
+  aluminium:['Aluminium','ألمنيوم','Alüminyum','Aluminium','Алюминий'],
+  led:['Interior LED lighting','إنارة LED داخلية','İç LED aydınlatma','Éclairage LED intérieur','Внутренняя LED-подсветка'],
+  moreTools:['View tools','أدوات العرض','Görünüm araçları','Outils de vue','Инструменты вида'],
   projection: ['Front elevation','المسقط الأمامي','Ön görünüş','Élévation de face','Вид спереди'],
   details: ['Details','التفاصيل','Detay','Détails','Детали'],
   cabinet: ['Cabinet dimensions','مقاسات الخزانة','Dolap ölçüleri','Dimensions du caisson','Размеры корпуса'],
@@ -26,7 +34,15 @@ const captions = {
   hingeDrawer: ['Internal drawers need verified hinge clearance.','تتطلب الأدراج الداخلية خلوصًا مؤكّدًا عن المفصلة.','İç çekmece için menteşe boşluğunu doğrulayın.','Vérifiez le dégagement de la charnière pour les tiroirs intérieurs.','Проверьте зазор петли для внутренних ящиков.'],
   hingeWeight: ['Weigh the finished door before installation.','تحقّق من الوزن الفعلي للباب بعد التشطيب.','Montajdan önce bitmiş kapağı tartın.','Pesez la porte finie avant le montage.','Взвесьте готовую дверь перед монтажом.'],
   runnerFix: ['Fit the front flange and drawer members through the metal with #6 screws.','ثبّت الشفة الأمامية وسكك الدرج عبر المعدن ببراغي رقم 6.','Ön flanşı ve çekmece raylarını metal üzerinden #6 vidalarla sabitleyin.','Fixez la bride avant et les coulisses de tiroir à travers le métal avec des vis nº 6.','Закрепите фланец и детали ящика через металл шурупами № 6.'],
+  metalDoor:['Choose a wood leaf for this hinge drilling pattern, or remove this hinge from the aluminium front.','اختر ضلفة خشبية لاستخدام مخطط تثقيب هذه المفصلة، أو ألغِ المفصلة عن واجهة الألمنيوم الجاهزة.','Bu menteşe delik şeması için ahşap kapak seçin veya hazır alüminyum kapaktaki menteşeyi kaldırın.','Choisissez un vantail en bois pour ce perçage, ou retirez cette charnière de la façade en aluminium.','Выберите деревянную створку для этой схемы сверления или снимите петлю с алюминиевого фасада.'],
   issueGeneral: ['Review the marked fitting before export.','راجع التجهيز المحدد قبل التصدير.','Dışa aktarmadan önce donanımı kontrol edin.','Vérifiez la ferrure avant l’export.','Проверьте фурнитуру перед экспортом.'],
+  copyBay: ['Copy layout to next compartment','انسخ التوزيع إلى الخانة التالية','Düzeni sonraki bölmeye kopyala','Copier dans le compartiment suivant','Скопировать в следующую секцию'],
+  modulePrev: ['Previous layouts','التوزيعات السابقة','Önceki düzenler','Agencements précédents','Предыдущие варианты'],
+  moduleNext: ['Next layouts','التوزيعات التالية','Sonraki düzenler','Agencements suivants','Следующие варианты'],
+  moduleDrawers: ['Drawer stack','مجموعة أدراج','Çekmece grubu','Colonne de tiroirs','Блок ящиков'],
+  moduleMixed: ['Shelves and drawers','رفوف وأدراج','Raf ve çekmece','Étagères et tiroirs','Полки и ящики'],
+  moduleRail: ['Rail and drawers','علاقة وأدراج','Askı ve çekmece','Penderie et tiroirs','Штанга и ящики'],
+  moduleOpen: ['Open bay','خانة فارغة','Boş bölme','Compartiment vide','Пустая секция'],
   gallery: ['Wardrobe collection','مجموعة الخزائن','Gardırop koleksiyonu','Collection de dressings','Коллекция шкафов'],
   prevModel: ['Previous model','الموديل السابق','Önceki model','Modèle précédent','Предыдущая модель'],
   nextModel: ['Next model','الموديل التالي','Sonraki model','Modèle suivant','Следующая модель'],
@@ -79,6 +95,39 @@ const captions = {
   bayHeight: ['Increase the height or remove fittings from the compartment.','زِد الارتفاع أو خفّف تجهيزات الخانة.','Yüksekliği artırın veya bölmedeki donanımı azaltın.','Augmentez la hauteur ou retirez des éléments du compartiment.','Увеличьте высоту или уберите элементы секции.'],
   size: ['Check the dimensions and compartment settings.','راجع المقاسات وإعدادات الخانات.','Ölçüleri ve bölme ayarlarını kontrol edin.','Vérifiez les dimensions et les compartiments.','Проверьте размеры и параметры секций.']
 };
+const moduleLayouts=[
+  {id:'hanging',caption:'hanging',shelves:1,drawers:0,rail:true},
+  {id:'shelves',caption:'shelves',shelves:4,drawers:0,rail:false},
+  {id:'drawer-stack',caption:'moduleDrawers',shelves:1,drawers:4,rail:false},
+  {id:'shelf-drawers',caption:'moduleMixed',shelves:3,drawers:2,rail:false},
+  {id:'hanging-drawers',caption:'moduleRail',shelves:0,drawers:2,rail:true},
+  {id:'open',caption:'moduleOpen',shelves:0,drawers:0,rail:false}
+];
+const units={mm:1,cm:10,in:25.4};
+function moduleDiagram({shelves,drawers,rail}){
+  const ns='http://www.w3.org/2000/svg',image=document.createElementNS(ns,'svg');
+  image.setAttribute('viewBox','0 0 72 112');image.setAttribute('aria-hidden','true');
+  function add(tag,attrs){
+    const el=document.createElementNS(ns,tag);
+    for(const [name,value] of Object.entries(attrs))el.setAttribute(name,String(value));
+    image.append(el);
+  }
+  add('rect',{x:10,y:4,width:52,height:103,fill:'var(--ward-surface)',stroke:'currentColor','stroke-width':2});
+  for(let i=0;i<drawers;i++)add('rect',{x:12,y:96-i*9,width:48,height:8,fill:'currentColor',opacity:.38});
+  const bottom=105-drawers*9,space=bottom-6-(rail?40:0);
+  for(let i=1;i<=shelves;i++){
+    const y=6+i*space/(shelves+1);add('path',{d:'M11 '+y+'h50',stroke:'currentColor','stroke-width':2});
+  }
+  if(rail){
+    const y=shelves?6+shelves*space/(shelves+1)+5:12;
+    add('path',{d:'M14 '+y+'h44',stroke:'currentColor','stroke-width':1.6});
+    for(const x of [25,45]){
+      const d='M'+(x-1)+' '+(y+1)+'q0-3 3-2q3 2-1 5v2l8 5q2 2-1 2h-16q-3 0-1-2l8-5';
+      add('path',{d,stroke:'currentColor',fill:'none','stroke-width':1.15});
+    }
+  }
+  return image;
+}
 const stages=['dimensions','layout','finishes','doors','review'],allStages=[...stages,'hardware'];
 const finishKeys={plywood:'plywoodStock', oak:'caseOak','turkish-walnut':'material_turkish-walnut','american-walnut':'material_american-walnut'};
 let sequence=0;
@@ -100,6 +149,7 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack}){
   const index=Math.max(0,['en','ar','tr','fr','ru'].indexOf(lang));
   const label=key=>captions[key][index];
   const format=new Intl.NumberFormat(lang,{maximumFractionDigits:3,useGrouping:false});
+  const displayFormat=new Intl.NumberFormat(lang,{maximumFractionDigits:2,useGrouping:false});
   const uid='cad-wardrobe-'+(++sequence);
   const spec=defaultWardrobe();
   let alive=true, selected=0, active='dimensions', view='exterior', exploded=false, parts=[], preset='';
@@ -144,9 +194,9 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack}){
   });
   viewportTool('dimensions',label('dimensionsTool'),'M3 16 16 3l5 5L8 21z M14 5l3 3 M11 8l2 2 M8 11l3 3 M5 14l2 2','',()=>{measured=!measured;draw();});
   viewportTool('units',label('units'),'','MM',()=>{
-    unit=unit==='mm'?'cm':'mm';syncDimensions();refresh();
+    unit=unit==='mm'?'cm':unit==='cm'?'in':'mm';syncDimensions();refresh();
   });
-  viewportTool('projection',label('projection'),'','2D',()=>{elevation=!elevation;draw();});
+  viewportTool('projection',label('projection'),'','2D',()=>{elevation=!elevation;if(active==='layout')measured=elevation;draw();});
   viewportTool('explode',label('separate'),'M2 6l5-2 4 2v11l-4 3-5-3z M7 8v12 M14 6l4-2 4 2v11l-4 3-4-3z M18 8v12','',()=>{exploded=!exploded;draw();});
   const surface=node('div','cad-wardrobe-viewport'), materialStatus=node('p','cad-wardrobe-render-status');
   materialStatus.setAttribute('role','status');materialStatus.hidden=true;
@@ -176,13 +226,39 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack}){
     const control=button(glyph,action);control.title=t(key);control.setAttribute('aria-label',t(key));navigation.append(control);
   }
   navigation.classList.add('cad-wardrobe-camera-tools');
-  surface.append(navigation);
+  const viewSettings=node('div','cad-wardrobe-view-settings');
+  viewSettings.id=uid+'-camera';
+  const more=button('',()=>setMore(!moreOpen));
+  const moreIcon=graphic('M4 7h5m4 0h7M4 17h9m4 0h3 M9 4v6m4 4v6');
+  more.append(moreIcon);more.dataset.wardrobeMore='';more.title=label('moreTools');
+  more.setAttribute('aria-label',label('moreTools'));more.setAttribute('aria-controls',viewSettings.id);
+  let moreOpen=false;
+  function setMore(value){
+    moreOpen=value;viewSettings.hidden=!value;more.setAttribute('aria-expanded',String(value));
+  }
+  setMore(false);stage.append(more,viewSettings);surface.append(navigation);
+  root.addEventListener('pointerdown',event=>{
+    if(moreOpen&&!viewSettings.contains(event.target)&&!more.contains(event.target))setMore(false);
+  },true);
+  root.addEventListener('keydown',event=>{
+    if(event.key==='Escape'&&moreOpen){event.stopPropagation();setMore(false);more.focus();}
+  });
   const controls=node('div','cad-wardrobe-controls'),tabs=node('div','cad-wardrobe-tabs');
   tabs.setAttribute('role','tablist');tabs.setAttribute('aria-label',label('title'));
   const panels=new Map(),tabButtons=new Map(),fields={};
   let chosenModel='',customDraft=null;
+  let previousView=null,panelAnimation=null;
   function selectStage(key,focus=false){
-    active=key;
+    const old=active,changed=old!==key;
+    if(changed&&key==='layout'){
+      previousView={view,elevation,measured,exploded,flatZoom,allDoors,open:[...openBays]};
+      view='exterior';allDoors=true;elevation=measured=exploded=false;flatZoom=1;
+    }else if(changed&&old==='layout'&&previousView){
+      ({view,elevation,measured,exploded,flatZoom,allDoors}=previousView);
+      openBays.clear();for(const i of previousView.open)if(spec.bays[i]?.doors)openBays.add(i);
+      previousView=null;
+    }
+    active=key;root.dataset.wardrobePanel=key;
     for(const item of allStages){
       const current=item===key,tab=tabButtons.get(item);
       panels.get(item).hidden=!current;
@@ -191,8 +267,21 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack}){
     if(key==='review')showReview();
     if(key==='hardware')showHardware();
     if(key==='finishes'&&!attempted&&parts.length)startRealism();
+    if(changed){
+      panelAnimation?.cancel?.();panelAnimation=null;
+      if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&document.documentElement.dataset.wfMotion!=='reduced'){
+        const start=(lang==='ar'?-1:1)*(allStages.indexOf(key)>allStages.indexOf(old)?8:-8);
+        const panel=panels.get(key);
+        panelAnimation=window.Motion?.animate?
+          window.Motion.animate(panel,{x:[start,0],opacity:[.92,1]},{duration:.12,ease:'easeOut'}):
+          panel.animate?.([{transform:'translateX('+start+'px)',opacity:.92},{transform:'translateX(0)',opacity:1}],{duration:120,easing:'ease-out'});
+      }
+      if(old==='layout'||key==='layout')draw();
+    }
     if(focus)tabButtons.get(key).focus();
   }
+  const swipeHandle=node('div','cad-wardrobe-swipe-handle');swipeHandle.dataset.wardrobeSwipeHandle='';
+  swipeHandle.setAttribute('aria-hidden','true');tabs.prepend(swipeHandle);
   controls.append(tabs);
   for(const [i,key] of allStages.entries()){
     const tab=button(label(key==='review'?'details':key),()=>selectStage(key));
@@ -208,7 +297,45 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack}){
     });
     if(key!=='hardware')tabs.append(tab);controls.append(panel);panels.set(key,panel);tabButtons.set(key,tab);
   }
+  let swipe=null,ignoreTabClick=null;
+  tabs.addEventListener('click',event=>{
+    if(ignoreTabClick&&event.detail&&ignoreTabClick.contains(event.target)){
+      event.preventDefault();event.stopImmediatePropagation();ignoreTabClick=null;
+    }
+  },true);
+  controls.addEventListener('pointerdown',event=>{
+    ignoreTabClick=null;
+    if(event.pointerType==='mouse'||!event.isPrimary||swipe){swipe=null;return;}
+    const panel=event.target.closest('[role=tabpanel]'),tab=event.target.closest('[role=tablist] [role=tab]');
+    if(!tab&&!event.target.closest('[data-wardrobe-swipe-handle]')&&(!panel||event.target.closest('input,select,textarea,button,a,summary,[data-wardrobe-module-strip]')))return;
+    swipe={id:event.pointerId,x:event.clientX,y:event.clientY,panel,tab,key:active};
+  });
+  controls.addEventListener('pointermove',event=>{
+    if(swipe?.id!==event.pointerId)return;
+    if(Math.abs(event.clientY-swipe.y)>16&&Math.abs(event.clientY-swipe.y)>Math.abs(event.clientX-swipe.x))swipe=null;
+  });
+  controls.addEventListener('pointercancel',()=>{swipe=null;});
+  controls.addEventListener('pointerup',event=>{
+    const track=swipe;swipe=null;
+    if(track?.id!==event.pointerId||track.key!==active)return;
+    const dx=event.clientX-track.x,dy=event.clientY-track.y;
+    if(Math.abs(dx)<48||Math.abs(dx)<1.6*Math.abs(dy))return;
+    const step=Math.sign(dx)*(lang==='ar'?1:-1),i=stages.indexOf(active==='hardware'?'review':active);
+    if(stages[i+step]){
+      ignoreTabClick=track.tab;selectStage(stages[i+step]);
+    }
+  });
   panels.get('finishes').prepend(lights);
+  let compactMode=null;
+  function adaptCamera(){
+    const compact=root.clientWidth<=760;
+    if(compact===compactMode)return;
+    compactMode=compact;setMore(false);
+    if(compact)viewSettings.append(toolbar,navigation,lights);
+    else{stage.append(toolbar);surface.append(navigation);panels.get('finishes').prepend(lights);}
+    root.dataset.wardrobeCompact=String(compact);
+  }
+  const cameraLayout=new ResizeObserver(adaptCamera);cameraLayout.observe(root);
   function field(panel,key,caption,type,onChange){
     const wrapper=node('label','cad-field'),input=node(type==='select'?'select':'input');
     if(type!=='select')input.type=type;
@@ -304,7 +431,7 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack}){
   for(const value of ['2000','2200','custom']){
     const trigger=button(value==='custom'?label('custom'):value.slice(0,-1)+' cm',()=>{
       if(value==='custom'){fields.height.focus();fields.height.select();return;}
-      fields.height.value=Number(value)/(unit==='cm'?10:1);
+      fields.height.value=Number(value)/units[unit];
       fields.height.dispatchEvent(new Event('input',{bubbles:true}));
     });
     trigger.dataset.wardrobeHeight=value;heightButtons.set(value,trigger);heightTray.append(trigger);
@@ -333,7 +460,7 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack}){
     trigger.dataset.wardrobePreset=key;presetTray.append(trigger);presetButtons.set(key,trigger);
   }
   for(const [key,caption] of [['width','sofaWidth'],['height','caseHeight'],['depth','sofaDepth']]){
-    const input=field('dimensions',key,t(caption),'number',value=>{spec[key]=value*(unit==='cm'?10:1);preset='';});
+    const input=field('dimensions',key,t(caption),'number',value=>{spec[key]=value*units[unit];preset='';});
     [input.min,input.max]=wardrobeLimits[key];input.step='any';input.required=true;input.setAttribute('aria-describedby',uid+'-status');input.value=spec[key];
   }
   const sizeSummary=node('h4','cad-wardrobe-size-title'),sizeValue=node('bdi');
@@ -350,7 +477,50 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack}){
   const back=field('dimensions','back',t('back'),'checkbox',value=>{spec.back=value;});back.checked=spec.back;
   const baySwitch=node('div','cad-wardrobe-bay-strip');
   baySwitch.setAttribute('role','group');baySwitch.setAttribute('aria-label',label('layout'));
-  panels.get('layout').append(baySwitch);
+  baySwitch.dataset.wardrobeBayStrip='';stage.append(baySwitch);
+  const carousel=node('div','cad-wardrobe-modules'),moduleStrip=node('div','cad-wardrobe-module-strip'),moduleButtons=new Map();
+  moduleStrip.dataset.wardrobeModuleStrip='';moduleStrip.setAttribute('role','group');moduleStrip.setAttribute('aria-label',label('layout'));
+  function slideModules(direction){
+    const cards=[...moduleButtons.values()],rect=moduleStrip.getBoundingClientRect(),rtl=lang==='ar';
+    const start=rtl?rect.right:rect.left;
+    const nearest=cards.map(card=>Math.abs((rtl?card.getBoundingClientRect().right:card.getBoundingClientRect().left)-start));
+    const index=nearest.indexOf(Math.min(...nearest)),target=cards[Math.max(0,Math.min(cards.length-1,index+direction))];
+    const distance=rtl?target.getBoundingClientRect().right-start:target.getBoundingClientRect().left-start;
+    moduleStrip.scrollBy({left:distance,behavior:'auto'});
+  }
+  function moduleArrow(dir,key,tick){
+    const arrow=button(lang==='ar'?(dir<0?'›':'‹'):tick,()=>slideModules(dir));
+    arrow.dataset.wardrobeModulePage=dir<0?'prev':'next';arrow.title=label(key);arrow.setAttribute('aria-label',label(key));return arrow;
+  }
+  carousel.append(moduleArrow(-1,'modulePrev','‹'),moduleStrip,moduleArrow(1,'moduleNext','›'));
+  panels.get('layout').prepend(carousel);
+  const copyBay=button(label('copyBay'),()=>{
+    const from=spec.bays[selected],next=selected+1;if(next>=spec.bays.length)return;
+    const bays=spec.bays.slice();
+    bays[next]={...bays[next],shelves:from.shelves,drawers:from.drawers,rail:from.rail};
+    try{buildWardrobe({...spec,bays},lang);}
+    catch(error){if(!(error instanceof RangeError))throw error;status.textContent=label(error.code==='bayHeight'?'bayHeight':'size');return;}
+    spec.bays=bays;chosenModel='';model.value='';preset='';selected=next;syncBay();refresh();
+  });
+  copyBay.dataset.wardrobeCopyBay='';panels.get('layout').append(copyBay);
+  for(const layout of moduleLayouts){
+    const trigger=button('',()=>{
+      const bay={...spec.bays[selected],shelves:layout.shelves,drawers:layout.drawers,rail:layout.rail};
+      const bays=spec.bays.slice();bays[selected]=bay;
+      try{buildWardrobe({...spec,bays},lang);}
+      catch(error){if(!(error instanceof RangeError))throw error;status.textContent=label(error.code==='bayHeight'?'bayHeight':'size');return;}
+      spec.bays=bays;chosenModel='';model.value='';preset='';
+      syncBay();refresh();
+    });
+    trigger.dataset.wardrobeModule=layout.id;
+    trigger.append(moduleDiagram(layout),node('span','',label(layout.caption)));
+    moduleButtons.set(layout.id,trigger);moduleStrip.append(trigger);
+  }
+  function syncModuleCards(){
+    const bay=spec.bays[selected];
+    for(const layout of moduleLayouts)moduleButtons.get(layout.id).setAttribute('aria-pressed',
+      String(layout.shelves===bay.shelves&&layout.drawers===bay.drawers&&layout.rail===bay.rail));
+  }
   function selectBay(value){
     const focusBay=baySwitch.contains(document.activeElement);
     selected=Number(value);syncBay();draw();
@@ -363,6 +533,26 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack}){
   field('doors','doorBay',label('bay'),'select',selectBay);
   const leafSelector=field('doors','doorLeaves',label('doors'),'select',value=>{spec.bays[selected].doors=Number(value);fields.doors.value=value;preset='';});
   range('doors').forEach(n=>choice(leafSelector,n,format.format(n)));
+  const leafFields=['leafLeft','leafRight'].map((key,i)=>{
+    const input=field('doors',key,label(key),'select',value=>{
+      const bay=spec.bays[selected],materials=Array.from({length:bay.doors},(_,n)=>bay.leafMaterials?.[n]||'wood');
+      materials[i]=value;bay.leafMaterials=materials;
+    });
+    input.dataset.wardrobeLeafMaterial=String(i+1);
+    for(const material of ['wood','aluminium'])choice(input,material,label(material));
+    return input;
+  });
+  const led=field('review','led',label('led'),'checkbox',value=>{spec.led=value;});led.dataset.wardrobeLed='';
+  function syncOptions(){
+    const bay=spec.bays[selected];
+    leafFields.forEach((input,i)=>{
+      input.parentElement.hidden=i>=bay.doors;
+      input.disabled=i>=bay.doors;
+      input.previousElementSibling.textContent=label(bay.doors===1?'singleLeaf':i===0?'leafLeft':'leafRight');
+      input.value=bay.leafMaterials?.[i]||'wood';
+    });
+    led.checked=Boolean(spec.led);
+  }
   const changeBay=(key,value)=>{spec.bays[selected][key]=value;preset='';};
   numberSelect('weight',label('weight'),[.5,.75,1,1.25,1.5,1.75,2],value=>changeBay('weight',value));
   for(const key of ['shelves','drawers','doors'])numberSelect(key,label(key),range(key),value=>changeBay(key,value));
@@ -385,6 +575,7 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack}){
       input.replaceChildren();spec.bays.forEach((_,i)=>choice(input,i,label('bay')+' '+format.format(i+1)));
       input.value=String(selected);
     }
+    syncModuleCards();copyBay.disabled=selected+1>=spec.bays.length;
     // Mirrors the elevation. A wider compartment gets a wider hit target.
     baySwitch.replaceChildren();
     spec.bays.forEach((bay,i)=>{
@@ -399,7 +590,7 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack}){
       choice(fields.weight,weight,format.format(weight));fields.weight.lastElementChild.dataset.custom='';
     }
     for(const key of ['weight','shelves','drawers','doors'])fields[key].value=String(spec.bays[selected][key]??1);
-    fields.rail.checked=spec.bays[selected].rail;fields.doorLeaves.value=String(spec.bays[selected].doors);
+    syncOptions();fields.rail.checked=spec.bays[selected].rail;fields.doorLeaves.value=String(spec.bays[selected].doors);
   }
   const hardwarePanel=panels.get('hardware'),hardwareControls={};
   for(const [key,id,caption] of [['hinge','blum-clip-110-inserta','Blum CLIP top BLUMOTION 110° INSERTA'],['runner','blum-230m4500','Blum STANDARD 230M4500 · 450 mm']]){
@@ -424,7 +615,7 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack}){
   hardwareCnc.dataset.cadAction='wardrobeHardwareCnc';
   hardwarePanel.append(hardwareStatus,shopping,drillLabel,drillView,sourceLinks,hardwareCnc);
   hardwareParts.onchange=()=>{drillGroup=hardwareParts.value;showHardware();};
-  const issues={hingeDrawer:'hingeDrawer',runnerPilotDepth:'pilotHint',hingeSize:'issueHinge',runnerDepth:'issueDepth',runnerDoor:'issueDoor',drillConflict:'issueConflict',noDoor:'issueMissing',noDrawer:'issueMissing'};
+  const issues={metalDoor:'metalDoor',hingeDrawer:'hingeDrawer',runnerPilotDepth:'pilotHint',hingeSize:'issueHinge',runnerDepth:'issueDepth',runnerDoor:'issueDoor',drillConflict:'issueConflict',noDoor:'issueMissing',noDrawer:'issueMissing'};
   function showHardware(){
     const bay=spec.bays[selected];
     for(const [key,input] of Object.entries(hardwareControls)){
@@ -491,6 +682,13 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack}){
     panels.get('finishes').append(finishes);
     input.value=spec[key];
   }
+  const smartPalette=mountWardrobePalettes(panels.get('finishes'),{
+    lang,getSpec:()=>spec,apply:(inside,outside)=>{
+      spec.interiorFinish=inside;spec.exteriorFinish=outside;
+      fields.interiorFinish.value=inside;fields.exteriorFinish.value=outside;
+      chosenModel='';model.value='';refresh();
+    }
+  });
   const review=panels.get('review'),list=node('ul','cad-wardrobe-list');
   const fileActions=node('div','cad-wardrobe-files'), workshop=node('div','cad-wardrobe-files');
   const nesting=button(label('cut'),()=>{if(parts.length)cut(parts);});
@@ -498,7 +696,7 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack}){
   nesting.dataset.cadAction='wardrobeCnc';bundle.dataset.cadAction='wardrobePack';
   workshop.append(nesting,bundle);review.append(tabButtons.get('hardware'),fileActions,workshop,list);
   function restoreSpec(saved){
-    Object.assign(spec,saved,{bays:saved.bays.map(bay=>({...bay}))});
+    spec.led=false;Object.assign(spec,saved,{bays:saved.bays.map(bay=>({...bay}))});
     syncDimensions();for(const key of ['interiorFinish','exteriorFinish'])fields[key].value=spec[key];
     fields.bays.value=String(spec.bays.length);fields.back.checked=spec.back;
     selected=0;preset='';view='exterior';allDoors=false;openBays.clear();exploded=false;syncBay();frontCamera();session?.controller?.fit();refresh();
@@ -576,7 +774,7 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack}){
       const viewer=session?.host.querySelector('model-viewer[data-state=ready]');
       const hit=viewer?.positionAndNormalFromPoint(event.clientX,event.clientY);
       if(hit){
-        const ranges=visibleParts().map(core.assemblyXRange);
+        const ranges=parts.map(core.assemblyXRange);
         const center=(Math.min(...ranges.map(r=>r[0]))+Math.max(...ranges.map(r=>r[1])))/2;
         index=bayAtX(hit.position.x*1000+center);
       }
@@ -584,7 +782,8 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack}){
       const hit=preview.pickPart(event.clientX,event.clientY);
       if(hit){const bay=/^bay-(\d+)-/.exec(hit.id);index=bay?Number(bay[1])-1:bayAtX(hit.x);}
     }
-    toggleDoorByTouch(index);
+    if(active==='layout'&&elevation&&spec.bays[index])selectBay(index);
+    else toggleDoorByTouch(index);
   },true);
   function materialParts(visible){
     if(!exploded)return visible;
@@ -638,7 +837,7 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack}){
       if(alive&&session===current)stopRealism(label('fallback'));
     });
     try{
-      const module=await import('./bedroom-realistic.mjs?v=535');
+      const module=await import('./bedroom-realistic.mjs?v=536');
       if(!alive||session!==current)return;
       const renderer=await module.mountRealisticWardrobe(mount,core,lang);
       if(!alive||session!==current){renderer.destroy();return;}
@@ -648,8 +847,8 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack}){
   }
   function syncDimensions(){
     for(const [key,caption] of [['width','sofaWidth'],['height','caseHeight'],['depth','sofaDepth']]){
-      const input=fields[key],factor=unit==='cm'?10:1;
-      input.value=Number.isFinite(spec[key])?spec[key]/factor:'';
+      const input=fields[key],factor=units[unit];
+      input.value=Number.isFinite(spec[key])?Number((spec[key]/factor).toFixed(unit==='in'?2:4)):'';
       [input.min,input.max]=wardrobeLimits[key].map(value=>value/factor);
       input.parentElement.querySelector('span').textContent=t(caption).replace(/mm|мм|مم/gi,unit);
     }
@@ -659,19 +858,21 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack}){
     preview.setParts(visible,'full');preview.setSeparation(exploded?55:0);
   }
   function draw(){
+    syncModuleCards();
     const openIndices=spec.bays.flatMap((bay,i)=>bay.doors&&(allDoors||openBays.has(i))?[i]:[]);
     root.dataset.wardrobeOpenBays=openIndices.join(',');
     root.dataset.wardrobeSelectedBay=String(selected);
-    sizeValue.textContent=parts.length?[spec.width,spec.depth].map(n=>format.format(n/(unit==='cm'?10:1))).join(' × ')+' '+unit:'';
-    toolButtons.get('units').textContent=unit.toUpperCase();
+    sizeValue.textContent=parts.length?[spec.width,spec.depth].map(n=>displayFormat.format(n/units[unit])).join(' × ')+' '+unit:'';
+    toolButtons.get('units').textContent=unit.toUpperCase();toolButtons.get('units').setAttribute('aria-label',label('units')+' · '+unit.toUpperCase());
     for(const [key,pressed] of [['doors',allDoors],['dimensions',measured],['explode',exploded],['projection',elevation]])toolButtons.get(key).setAttribute('aria-pressed',String(pressed));
     if(openIndices.length&&!allDoors)toolButtons.get('doors').setAttribute('aria-pressed','mixed');
     svg.style.display=elevation?'block':'none';dimensionSvg.style.display=measured&&!elevation?'block':'none';
     svg.replaceChildren();dimensionSvg.replaceChildren();
     if(parts.length){
-      const settings={width:spec.width,height:spec.height,depth:spec.depth,dimensions:measured,unit,lang};
+      const settings={width:spec.width,height:spec.height,depth:spec.depth,dimensions:measured,unit,lang,selectedBay:selected,measurementParts:parts};
       if(elevation){
-        drawWardrobeElevation(svg,materialParts(visibleParts()),core,settings);
+        const front=visibleParts();
+        drawWardrobeElevation(svg,materialParts(active==='layout'?front.filter(part=>!/^bay-\d+-door-/.test(part.id)):front),core,settings);
         const box=svg.viewBox.baseVal,scale=flatZoom*(exploded ? .64 : 1);
         const w=box.width/scale,h=box.height/scale;
         svg.setAttribute('viewBox',[(box.width-w)/2,(box.height-h)/2,w,h].join(' '));
@@ -690,10 +891,11 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack}){
     split.setAttribute('aria-pressed',String(exploded));
     const visible=visibleParts();
     if(canvas.hidden)drawingDirty=true;else drawFast(visible);
-    if(session)syncMaterial(visible);
+    if(session&&!elevation)syncMaterial(visible);
     realism.disabled=!parts.length&&!session;
   }
   function refresh(){
+    smartPalette.sync();syncOptions();
     for(const [id,card] of picks)card.setAttribute('aria-pressed',String(id===chosenModel));
     title.textContent=wardrobeModels.find(item=>item.id===chosenModel)?.name[lang]||label('title');
     for(const chip of swatches)chip.setAttribute('aria-pressed',String(spec[chip.dataset.wardrobeSurface]===chip.dataset.wardrobeSwatch));
@@ -711,7 +913,7 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack}){
       hardware=buildWardrobeHardware(spec,parts);
       fields.doorLeaves.value=String(spec.bays[selected].doors);
       for(const [key,control] of heightButtons)control.setAttribute('aria-pressed',String(key===String(spec.height)||key==='custom'&&![2000,2200].includes(spec.height)));
-      const measures=dimensions.map(dim=>node('bdi','',label(dim)+' '+format.format(spec[dim])+' mm'));
+      const measures=dimensions.map(dim=>node('bdi','',label(dim)+' '+displayFormat.format(spec[dim]/units[unit])+' '+unit));
       summary.replaceChildren(measures[0],' × ',measures[1],' × ',measures[2],' · ',node('bdi','',t('parts')+' '+format.format(parts.length)));
       status.textContent='';
     }catch(error){
@@ -725,10 +927,10 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack}){
     if(active==='review')showReview();
     draw();
   }
-  showRenderer(false);syncBay();selectStage('dimensions');refresh();
+  adaptCamera();showRenderer(false);syncBay();selectStage('dimensions');refresh();
   // Paint the CAD surface first; external textures and WebGL never delay touch or editing.
   requestAnimationFrame(()=>requestAnimationFrame(()=>{
     if(alive&&root.isConnected&&!attempted&&parts.length)startRealism();
   }));
-  return {destroy(){alive=false;visibleCards?.disconnect();stopRealism();fileTools?.dispose?.();preview.destroy();root.remove();}};
+  return {destroy(){alive=false;cameraLayout.disconnect();panelAnimation?.cancel?.();visibleCards?.disconnect();stopRealism();fileTools?.dispose?.();preview.destroy();root.remove();}};
 }
